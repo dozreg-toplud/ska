@@ -3,6 +3,8 @@ import lemmas.RunS.RunMeanMono
 import lemmas.RunS.RunBornTail
 import lemmas.RunS.RunBlurTrace
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `[%mean p b q body k]` with a constant (sub-form 2 of SPEC-CASES 6.9, Hoon lines 4303 to 4343)
 
 Track RN1, round of 2026-12-16 (Fable).  `+mean-konst` (Hoon line 4603) gives `[~ n]`: the arm of the trap is

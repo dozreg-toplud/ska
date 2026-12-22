@@ -1,5 +1,7 @@
 import lemmas.Fin.FinMono
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (PROG), the definitions: the oracle of the laws by fuel, the compiled program and its oracle
 (track FIN, run six, 2026-12-20)
 

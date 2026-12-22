@@ -1,6 +1,8 @@
 import lemmas.Total.GAvail
 import lemmas.Total.GSwap
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The path clauses when a chain with a cold exit is put behind `last` (track TOT, run twenty-four, task 1)
 

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunMerge
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Tidy needs (track RN1, 2026-12-13; the flat need 2026-12-15)
 
 Two facts about the shape of every lazy need that `$` of `+run` takes in a goal or hands back.  Both are facts

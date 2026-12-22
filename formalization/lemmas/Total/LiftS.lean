@@ -1,6 +1,8 @@
 import lemmas.RunS.RunOpsNext
 import lemmas.RunS.RunTenLaw
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The arms that read `sofp.gen`, at a state where no label names a part (track TOT, run eleven, 2026-12-21)
 
 At mono `&` no soft call is ever made, so `sofp.gen` is empty for the whole run of a body.  At such a state

@@ -1,5 +1,7 @@
 import lemmas.Total.ColDone
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `finish` at a pessimized shape returns: `+coerce-soft` (track TOT, run nine, 2026-12-20)
 
 `finPes_some_ret`: the end of `finish` at a pessimized shape `np` (`+coerce-soft` of Hoon 6673, then

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunCall
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The direct call that is not soft, toward a goal with a need (`mono` `|`)
 
 Track RN1, round of 2026-12-16, Stage 4 part 3b (SPEC-CASES sections 5.2 (ALLOC), 5.6 (CALL), 5.7).

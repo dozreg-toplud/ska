@@ -3,6 +3,8 @@ import lemmas.RunS.RunBondStep
 import lemmas.RunS.RunRecW
 import lemmas.Run.NommAWalk
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of `[%6 p q r]` from the laws of `p`, `q` and `r` (track RN1, 2026-12-15, on the flat lazy need,
 soft calls open)
 

@@ -1,3 +1,4 @@
+import lemmas.Bwd.BwdSeam
 import lemmas.Bwd.BwdExecSim
 import lemmas.Bwd.BwdMinkStop
 import lemmas.Bwd.BwdProgTop
@@ -27,6 +28,8 @@ import lemmas.Bwd.BwdEnvRead
 import lemmas.Bwd.BwdEnvTab
 import lemmas.Bwd.BwdSure
 import lemmas.Bwd.BwdTop
+
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-! # Track BWD: every module of `lemmas/Bwd` (kept in the build set of the track, so that a clash of names
 between two files of the directory, or with a file of another track that both import, is seen by a build). -/

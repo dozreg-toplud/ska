@@ -1,6 +1,8 @@
 import lemmas.Run.LawsSix
 import lemmas.Run.OracleAt
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) and the frame law as Props
 
 `SpecRun.lean` sections 5 and 8.  Restated on 2026-12-15 for the compiler of `005da1b5`: the requests carry

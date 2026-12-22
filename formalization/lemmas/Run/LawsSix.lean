@@ -1,5 +1,7 @@
 import lemmas.Run.Run
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The laws of the arms of the `%6` case (SPEC-SIX section 4, SPEC-LAX section 3) as Props
 
 Restated on 2026-12-15 for the compiler of `005da1b5` (the lax join and the flat lazy need).  No theorem here.

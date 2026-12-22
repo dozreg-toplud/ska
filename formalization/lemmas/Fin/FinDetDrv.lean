@@ -3,6 +3,8 @@ import lemmas.Fin.FinShapeStart
 import lemmas.Total.GhostRun
 import lemmas.Total.InlCache
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (NEED-DET), part (c), the driver: the table of trees at the tables that the driver leaves (track FIN, run seventeen)
 

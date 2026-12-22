@@ -11,6 +11,8 @@ import lemmas.RunS.RunRecSplit
 import lemmas.RunS.RunFamSplit
 import lemmas.RunS.RunNamesSplit
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) for the cons `[p q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES section 7.4.  Hoon lines 3917 to 3929:
@@ -69,6 +71,7 @@ theorem spl_splits : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g'
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
     have hlt2 : ∀ x ∈ T.flatMap Spt.regs, x < s.g.re := fun x hx =>
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨K, S, hl, P, hok1, hndn, hregn, hunp1, hrun1⟩ := split_step (gul := A 0) hok step (hlax t (by simp)) nd1 hlt1
       (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx))
       (hT t (by simp)).1 (hT t (by simp)).2 (hPl t (by simp))

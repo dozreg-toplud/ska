@@ -1,5 +1,7 @@
 import lemmas.Total.RetPast
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+copy` keeps the clauses (track TOT, run four, 2026-12-17)
 
 `+copy-lazy` unites two needs of one noun.  Its crash sites and what excludes each (report, section 6.5):

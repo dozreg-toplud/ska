@@ -48,7 +48,7 @@ def p1 (fixed : Bool) (run : GenCheck.Runner) (nm : Nomm) (L : Lazy LS) (th : Jm
   match run nm (CGoalL.next L th) g0 with
   | Option.none => Option.none
   | some (nex, g1) =>
-    match putS nex.laz.sure s, minkF libT (A 0) 500 [] s (fol nm) with
+    match putS nex.laz.sure s, minkF libRow (A 0) 500 [] s (fol nm) with
     | some ps, some (Tone.zero v) =>
       let bl := codeOf g1 nex s
       let w := if fixed then walk bl th.there 4000 (regsL ps) [] (Termin.hop nex.th) else

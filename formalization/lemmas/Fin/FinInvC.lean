@@ -1,6 +1,8 @@
 import lemmas.Fin.FinPureStatic
 import lemmas.Total.StartWhole
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The one invariant of the assembly, its proved parts (track FIN, run eighteen, task 6)
 

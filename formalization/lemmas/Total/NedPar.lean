@@ -1,5 +1,7 @@
 import lemmas.Total.SoftStepCases
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (NED-PAR) in the weak form and (NED-REQ): the two named premises of the step of kind `%mean` (track TOT, run twenty-five, task 1)
 

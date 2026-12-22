@@ -1,5 +1,7 @@
 import lemmas.Fin.FinPre
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Toward `CoerceSim`: `+coerce-lazy` at blocks is a walk with a gate (track FIN, run four, 2026-12-20)
 
 Step (A) of the plan of the report, section 24.1.  At a state where neither the block of the `next` nor the

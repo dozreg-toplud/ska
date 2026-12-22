@@ -1,6 +1,8 @@
 import lemmas.RunS.RunMeetLax
 import lemmas.RunS.RunSixNext
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The walk of `+lerf` (track RN1, 2026-12-15)
 
 `+lerf` (Hoon line 4896) walks the entries of a lazy need.  At the block of an entry its gate (line 4909) takes the

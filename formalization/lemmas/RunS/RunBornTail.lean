@@ -4,6 +4,8 @@ import lemmas.RunS.RunBorn
 import lemmas.RunS.RunSix
 import lemmas.RunS.RunFamBorn
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The ending of a direct call toward a need with entries (track RN1, Opus 5.5, 2026-12-16)
 
 `pair_tail` (`RunPair.lean`) and `direct_tail` (`RunDirect.lean`) take the need of the subject as a sure part

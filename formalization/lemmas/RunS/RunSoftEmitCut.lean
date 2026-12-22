@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmit
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of `+soft-cut` (Hoon line 5716): what its ops do to a store
 
 Track RN1, item B of the plan of 2026-12-17 (Fable 5.2, sixteenth run): the first piece of (SOFT-EMIT).

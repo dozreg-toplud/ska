@@ -1,6 +1,8 @@
 import lemmas.RunS.RunPairGoal
 import lemmas.RunS.RunSplitSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The ending of a pair for a part toward a need with entries
 
 Track RN1, round of 2026-12-16 (Fable).  The cons `[p q]` toward `[%next laz th]` (Hoon lines 3917 to 3929) and

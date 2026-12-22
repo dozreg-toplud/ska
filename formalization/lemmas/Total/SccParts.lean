@@ -1,5 +1,7 @@
 import lemmas.Total.NeedKeeps
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # What one compile of an SCC does to the cache (track TOT, run twenty-five, the lift)
 

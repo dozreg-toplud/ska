@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmitFlagSeg
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The run law of `+soft-walk-emit` and of `+soft-walks` (Hoon lines 5878, 5862)
 
 Track RL2, run two (Fable 5.2, 2026-12-20): step 1 of the debt (WALK-LAW) of the Hoon round of 2026-12-20.

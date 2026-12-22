@@ -1,5 +1,7 @@
 import lemmas.Total.KerfOps
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # Replacing the prefixes of the blocks of a graph (track TOT, run twenty-one)
 

@@ -1,5 +1,7 @@
 import lemmas.Total.GExt
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The flag path of `+soft-emit` on block graphs: the join block and the split of the epilogue (track TOT, run
 twenty-four, task 1)

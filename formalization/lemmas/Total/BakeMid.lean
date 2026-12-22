@@ -1,6 +1,8 @@
 import lemmas.Total.StraightMap
 import lemmas.Total.ColPes
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The load of the baked registers: `BakeMid` (track TOT, run twenty-two, task 1)
 

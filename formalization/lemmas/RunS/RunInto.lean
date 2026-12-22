@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSplit
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (INTO): the law of `+into` for a need with no soft entry (track RN1, 2026-12-16) (Fable)
 
 `+into` (Hoon line 6410) takes the need of an edited noun apart into the need of the new part and the need of

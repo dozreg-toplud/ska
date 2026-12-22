@@ -1,6 +1,8 @@
 import lemmas.Total.RetKern
 import lemmas.Total.RetLeaf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Totality of `+run` at mono `|`: `+soft-from` returns, and the case `[%0 ax]` (track TOT, 2026-12-17)
 
 At mono `|` a need can have entries at SOFT LABELS (`sofp.gen`), and `[%0 ax]` goes through `+soft-from` (Hoon

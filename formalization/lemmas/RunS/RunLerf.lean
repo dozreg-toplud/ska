@@ -1,6 +1,8 @@
 import lemmas.RunS.RunLaxOrd
 import lemmas.RunS.RunFamLerf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of `+lerf` (track RN1, 2026-12-15)
 
 `+lerf` (Hoon line 4896) is called by the case `[%6 p q r]` of `+run` toward `[%next laz th]` when an entry of

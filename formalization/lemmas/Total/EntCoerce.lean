@@ -1,5 +1,7 @@
 import lemmas.Total.TermSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The clause `entry` through `+coerce-lazy` (track TOT, run thirteen)
 
 `tailStraight_of3` (`TermSoft.lean`) leaves of `TailHyp.straight` the clause `entry` at the state in front of

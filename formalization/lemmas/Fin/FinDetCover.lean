@@ -3,6 +3,8 @@ import lemmas.Fin.FinGate
 import lemmas.Fin.FinEnvPure
 import lemmas.Total.ColTree
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (NEED-DET), part (b): the need of a member covers its laze (track FIN, run sixteen)
 

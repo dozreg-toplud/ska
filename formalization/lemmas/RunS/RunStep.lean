@@ -2,6 +2,8 @@ import lemmas.RunS.RunFlow
 import lemmas.RunS.RunCopyNeed
 import lemmas.RunS.RunEpiPath
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Steps of the state at one lazy block, and what they mean (track RN1, 2026-12-15)
 
 `+meet` works at one lazy block `o`: it makes registers and proxies, puts ops in front of `o`, and for a `%lax`

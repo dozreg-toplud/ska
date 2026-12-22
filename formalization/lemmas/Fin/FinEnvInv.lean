@@ -1,5 +1,7 @@
 import lemmas.Fin.FinEnvSure
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The fields `nolax`, `surNoLax` and `bell` of the driver's environment (track FIN, run eight, 2026-12-20)
 
 Item C, second part.  The three fields of `EnvOK` that are facts about the driver's STATE (not about one

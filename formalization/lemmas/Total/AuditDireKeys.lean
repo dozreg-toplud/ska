@@ -1,5 +1,7 @@
 import lemmas.Total.DireKeys
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `lemmas/Total/DireKeys.lean` (track TOT, run twenty): the statements and their axioms. -/
 
 open Formalization.SkaModel.Total

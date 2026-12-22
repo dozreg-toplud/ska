@@ -2,6 +2,8 @@ import lemmas.RunS.RunSoftSubj
 import lemmas.RunS.RunLaxOrd
 import lemmas.RunS.SoftBlocks
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The walk over the text of `+soft-emit` with an owner for every new block
 
 (Track RN1, twenty-eighth run, Fable 5.2, 2026-12-17.)

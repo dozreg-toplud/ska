@@ -1,5 +1,7 @@
 import lemmas.Total.ColPes
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The shape that `member` hands back is strictly normal (track TOT, run nine, 2026-12-20)
 
 `memberDone_snorm`: the need of the straight that `member` at `%done` returns is strictly normal (`SNormO`: no

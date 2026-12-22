@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdEnvRead
 import lemmas.Fin.FinPureStatic
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (PURE-T), (SURE-READ-T) and (SURE-T) at the tables of the pokes (track BWD, run three, 2026-12-22)
 
 The converse of the contract takes three TOTAL facts of the environment of a compile: (PURE-T) (`PureOKT`: a

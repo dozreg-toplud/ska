@@ -2,6 +2,8 @@ import lemmas.Fin.FinShapeRun
 import lemmas.Bwd.BwdSure
 import lemmas.Bwd.BwdFol
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (SHAPE-SURE-T): the node laws (track BWD, run two, 2026-12-22)
 
 Track FIN's L1 (`lemmas/Fin/FinShapeLaw.lean`) says of the sure need of `+run-shape`: on a subject that does not

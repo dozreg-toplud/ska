@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeEat
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The arms of `+run` that leave `soft.gen` as it is (track FIN, run thirteen)
 

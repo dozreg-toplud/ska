@@ -1,5 +1,7 @@
 import lemmas.Total.DirePes
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `PesGraph.lean`, `PesReg.lean`, `PesWalk.lean`, `PesMidProof.lean` and `DirePes.lean` (track TOT, run
 twenty-two, task 1). -/
 

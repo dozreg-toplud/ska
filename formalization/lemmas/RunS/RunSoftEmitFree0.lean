@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftEmitFree1
 import lemmas.RunS.RunStepSet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+soft-emit` for a call that is no tail call, on the free path (Fable 5.2, 2026-12-17, track RN1, twenty-fifth run)
 
 Item B of the plan, debt D23.  A call of kind 0 (`%call`) that `+soft-emit` closes with tries on the free path

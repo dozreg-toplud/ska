@@ -1,6 +1,8 @@
 import lemmas.Fin.FinEnvDef
 import lemmas.Total.MsgKept
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The sweep loop of `+compile-scc-in` ends (track TOT, run thirteen, task 3)
 
 The loop is Hoon lines 3726 to 3763 of `desk/lib/nock-compilation.hoon`; its model is `Drv.sweepLoop`

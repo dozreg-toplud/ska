@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftGate
 import lemmas.RunS.RunShapeMede
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (ENT-SHAPE): the halves (track RN1, thirty-third run, Fable 5.2, 2026-12-21)
 
 `+soft-split` hands the halves of the need of an entry on at the parts `descend (node, pre) i` (`softMake_half`
@@ -46,6 +48,7 @@ theorem softSplit_shape {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEn
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) :
     ∀ p, HoonMap.get s.sofp e.o = some p → ∀ b ∈ bh ++ bt, ∀ q, HoonMap.get s'.sofp b.o = some q →
       ShapeTr p e.sure.ned q b.sure.ned := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨p1, sh, st, g1, K, hg, _, _, ⟨s3, e3, e4⟩, S, _⟩ := softSplit_gate h hd hnl hnd hreg
   intro p hp b hb q hq cn hs
   rw [hg] at hp; cases hp

@@ -1,5 +1,7 @@
 import lemmas.Fin.FinEnvSure
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Task 5: `MonoOK` / `NaryOK` of the entries that the driver model builds (track FIN, run eight, 2026-12-20)
 
 What (ENV) gives for the table, with what is left printed premise by premise.

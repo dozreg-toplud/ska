@@ -3,6 +3,8 @@ import lemmas.Total.TermHop
 import lemmas.Total.LaxOrd
 import lemmas.RunS.RunMeetLax
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Totality of `+run`: `+meet`, `+meet-moves`, `+whole-into`, `+meet-lax` return (track TOT, run seven, 2026-12-20)
 
 The walk of `+lerf` (Hoon 4909) meets the need of each lazy block from the need that `+lax-ord` allocated.  This

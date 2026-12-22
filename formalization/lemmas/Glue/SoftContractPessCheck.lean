@@ -67,7 +67,7 @@ theorem pesS_not_contract {lib : Lib} {N : Needs} {c : Straight FM} (hn : c.need
   HoonMap.get c.blocks 2 == some ⟨[], [Pole.imm (A 0) 3, Pole.con 3 0 4], Termin.jsp bellS 4⟩) == some true
 -- the subject `[0 5]`: the plain need cannot split it, `+mink` crashes with fuel `1`
 #guard plainS.map (fun c => (SkaModel.split c.need (C (A 0) (A 5))).isNone) == some true
-#guard minkF libT (A 0) 1 [] (C (A 0) (A 5)) bellS.fol == some (Tone.two [])
+#guard minkF libRow (A 0) 1 [] (C (A 0) (A 5)) bellS.fol == some (Tone.two [])
 
 #check @plainS_contract
 #check @pesS_not_contract
@@ -129,8 +129,8 @@ def fallOf (p : PessData.PessRec) (fill : Noun)
       fitsB d.cape d.data s && (SkaModel.split c0.need s).isNone &&
         match SkaModel.split c.need s with
         | some args =>
-          (execEntry libT O1 () c args [] (A 0)).map Prod.fst == some (Tone.zero (A 4242)) &&
-            (execEntry libT O0 () c args [] (A 0)).isNone
+          (execEntry libRow O1 () c args [] (A 0)).map Prod.fst == some (Tone.zero (A 4242)) &&
+            (execEntry libRow O0 () c args [] (A 0)).isNone
         | none => false
     | _, _ => false
   | _, _, _ => false

@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeFree
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+look-ord` over looks that lie under one another, taken DESCENDANTS FIRST (track FIN, Fable 5.2, run thirteen,
 2026-12-22)

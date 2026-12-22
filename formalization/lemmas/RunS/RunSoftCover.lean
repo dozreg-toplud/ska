@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftEmitMean
 import lemmas.RunS.RunSoftEmitFree0
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (COVER) and the open subject under a part handed on (sections 1 to 6 of `RunSoftSubj.lean`, moved)
 
 Track RL2, run two (Fable 5.2, 2026-12-20): the first six sections of `RunSoftSubj.lean`, word for word, in a

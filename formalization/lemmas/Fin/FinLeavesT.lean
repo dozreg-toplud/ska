@@ -2,6 +2,8 @@ import lemmas.Fin.FinKeep
 import lemmas.Fin.FinRe
 import lemmas.RunS.RunSoftRecord
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The leaves of `+soft-done` are a theorem (track FIN, run three, 2026-12-17)
 
 `DoneLeaves` (D1 to D5 of `FinLeaves.lean`: what the blocks behind `+coerce-lazy` and `+soft-done` are asked to

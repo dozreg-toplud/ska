@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftEmitMeanStep
 import lemmas.RunS.RunSoftEmitFlag1
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+soft-emit` for a deferred `%mean` (Fable 5.2, 2026-12-17, track RN1, twenty-fifth run)
 
 Item B of the plan, debt D23.  A call of kind 2 (the deferred `%mean`) that `+soft-emit` closes with tries: the

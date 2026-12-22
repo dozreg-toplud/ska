@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeLaw
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # L1, (SHAPE-SURE), proved: `runShape_sure` (track FIN, run ten, 2026-12-21)
 
 The induction over the nomm that puts the node laws of `FinShapeLaw.lean` together along the text of

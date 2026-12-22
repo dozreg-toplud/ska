@@ -1,5 +1,7 @@
 import lemmas.RunS.RunReq
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Runs on two stores and two codes (track RN1, 2026-12-10)
 
 The layer that every law with emitted operations reads.  A law of an arm that puts operations in front of a block

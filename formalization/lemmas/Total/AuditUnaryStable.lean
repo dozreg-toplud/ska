@@ -1,5 +1,7 @@
 import lemmas.Total.UnaryStable
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `lemmas/Total/UnaryStable.lean` (track TOT, run fifteen): the statements and their axioms. -/
 
 open Formalization.SkaModel.Total

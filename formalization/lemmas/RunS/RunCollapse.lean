@@ -2,6 +2,8 @@ import lemmas.RunS.RunKernSoft
 import lemmas.RunS.RunHold
 import lemmas.RunS.RunCallN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The gate of `+collapse-lazy-atom` at an entry at a block (track RN1, 2026-12-17, Fable 5.2)
 
 `+collapse-lazy-atom` (Hoon line 6012) hands back a register `r` that may be OLD (the register of the sure part
@@ -706,7 +708,7 @@ theorem collapse_gate_soft (N r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (
       OpsSem N (fun a => read r a = some v) [] (([⟨oL, sur, v, whole⟩] : List Req).filter (·.o == x)) := by
     intro x hx
     have hxo : x ≠ oL := fun e => by rw [e, hp] at hx; cases hx
-    exact @opsSem_other N (fun a => read r a = some v) ⟨oL, sur, v, whole⟩ x hxo
+    exact @opsSem_other _ _ N (fun a => read r a = some v) ⟨oL, sur, v, whole⟩ x hxo
   have hsofp : ∀ l, HoonMap.get (HoonMap.del s.sofp oL) l =
       if l ∈ ([⟨oL, sur, v, whole⟩] : List Req).map (·.o) then Option.none else HoonMap.get s.sofp l := by
     intro l
@@ -1447,6 +1449,7 @@ theorem FamHome.atCollapseWalkS (N r o : Nat) : ∀ (es : List (LazyEnt LS)) (s 
     have hw' : WalkPre N s.g ([(⟨e.o, e.sure, A 0, whole⟩ : Req)] ++
         rest.map fun e => ⟨e.o, e.sure, A 0, whole⟩) := hw
     have hme : e ∈ e :: rest := List.mem_cons_self ..
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨K1, R1, w1, _, _⟩, hJ1⟩ := collapse_gateS N r o 0 e.o e.sure s s1 h1 hJ hw'.left (hrn e hme)
     rw [List.map_cons, List.nodup_cons] at hnd
     have hone : ∀ q ∈ [(⟨e.o, e.sure, A 0, whole⟩ : Req)], q.o = e.o := fun q hq => by
@@ -1506,6 +1509,7 @@ theorem collapse_walk_fam {s s' : GenSf TM} {r o : Nat} {lok : LS} {ents : List 
     (hob : ∃ b, HoonMap.get (unpM s.g) o = some b) (hso : HoonMap.get s.soft o = none)
     (hO : Own s o ∨ ∀ m, (fillReq m ⟨o, ⟨Need.this r, lok⟩, A 0, whole⟩).isSome = true)
     (pre : KernFamPre s ents) : FamHome s' ∧ FamFr s s' ∧ NoFam s' r := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   have hno : HoonMap.get s.sofp o = none := hok.not_label (by obtain ⟨b, hb⟩ := hob; rw [hb]; rfl)
   unfold walkLazyS at hw
   obtain ⟨u, s1, h1, h2⟩ := bind_some hw

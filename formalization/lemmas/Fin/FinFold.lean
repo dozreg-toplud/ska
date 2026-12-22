@@ -1,5 +1,7 @@
 import lemmas.Fin.FinHop
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # What `+to-straight` makes of the blocks (track FIN, 2026-12-17)
 
 `toStraightF` (`Run/Model/Ska/ToStraight.lean`) has three ways through the blocks: the renaming path (the inputs

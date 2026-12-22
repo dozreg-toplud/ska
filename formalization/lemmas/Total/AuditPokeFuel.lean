@@ -1,5 +1,7 @@
 import lemmas.Total.PokeFuel
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `lemmas/Total/OptN.lean` and `lemmas/Total/PokeFuel.lean` (track TOT, run fifteen): the statements and
 their axioms. -/
 

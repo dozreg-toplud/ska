@@ -1,5 +1,7 @@
 import lemmas.RunS.RunHintCore
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) at a static hint with an effect, `[%11 tag q]` with `tag` in `$hint-static` (Hoon lines 4275 to 4281)
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES sections 6.4 to 6.7.

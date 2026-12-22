@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdSeven
 import lemmas.Bwd.BwdMonoFin
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part twelve: from the per-nomm law to the root (track BWD, run one, 2026-12-22)
 
 (RUN-BWD) at the root call of `+run` (`RunBwdDone`, `RunBwdDoneH`: the premises of `finBwdX_of_steps` and of

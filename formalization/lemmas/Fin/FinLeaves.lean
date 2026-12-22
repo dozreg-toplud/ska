@@ -1,6 +1,8 @@
 import lemmas.Fin.FinCompose
 import lemmas.RunS.RunSoftEmitFree0
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # What the states of a member compile are asked to hold (track FIN, 2026-12-17)
 
 The piece laws of (FIN) take facts about two states of the compile that the invariant of the states (`StOK`,

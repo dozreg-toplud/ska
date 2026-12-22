@@ -1,5 +1,7 @@
 import lemmas.Total.PesReg
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # Regions of emitted blocks with scopes (track TOT, run twenty-four, task 1)
 

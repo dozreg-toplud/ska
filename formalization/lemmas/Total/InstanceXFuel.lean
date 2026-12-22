@@ -1,6 +1,8 @@
 import lemmas.Total.InstanceXRet
 import lemmas.Ska.AnaFuel
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # Past its bounds the instance does not depend on its fuels (track TOT, run sixteen, task 1 (c))
 

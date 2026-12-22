@@ -1,5 +1,7 @@
 import lemmas.Total.RetFork
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Axioms of `lemmas/Total/RetFork.lean` (track TOT, run five). -/
 
 open Formalization.SkaModel.Total

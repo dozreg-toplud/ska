@@ -1,5 +1,7 @@
 import lemmas.Total.RegFastWire
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `RegFastUni.lean`, `RegFastRet.lean`, `RegFastWire.lean` (track TOT, run nineteen, task 1). -/
 
 open Formalization.SkaModel.Total

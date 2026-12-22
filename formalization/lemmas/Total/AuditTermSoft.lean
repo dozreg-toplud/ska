@@ -1,5 +1,7 @@
 import lemmas.Total.TermSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Audit of `lemmas/Total/TermSoft.lean` (track TOT, run twelve) -/
 
 open Formalization.SkaModel.Total

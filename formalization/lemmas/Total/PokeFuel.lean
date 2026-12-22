@@ -1,6 +1,8 @@
 import lemmas.Total.Instance
 import lemmas.Total.OptN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The poke model in which `+optimize` has fuel (track TOT, run fifteen)
 

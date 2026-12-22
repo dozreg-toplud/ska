@@ -1,5 +1,7 @@
 import lemmas.RunS.RunPair
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The block of the indirect call (Hoon line 3973)
 
 Track RN1, round of 2026-12-16, Stage 4 part 1 (SPEC-CASES section 5.3, (NOK)).

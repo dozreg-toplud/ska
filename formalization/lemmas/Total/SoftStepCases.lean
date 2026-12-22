@@ -1,6 +1,8 @@
 import lemmas.Total.SoftStepNoTry
 import lemmas.Total.DirePes
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `SoftStepN` by cases: what is left of `SoftMid` (track TOT, run twenty-three, task 2)
 

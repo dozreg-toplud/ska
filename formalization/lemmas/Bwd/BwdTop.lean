@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdRoot
 import lemmas.Bwd.BwdArgs
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part fourteen: (BWD) of a function from the backward law of its nomm (track BWD, run one, 2026-12-22)
 
 The pieces of the track in one line each: the per-nomm backward law toward `%done` (`RunBwdLawG`, `BwdSeven.lean`)

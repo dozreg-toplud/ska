@@ -1,5 +1,7 @@
 import lemmas.Total.Plan
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The cache exactly the Hoon's: what is compiled is what was asked (track TOT, run seventeen, task 1)
 
 The Hoon compiles a callee outside the SCC ON DEMAND: `+callee-need` (Hoon 4575) calls `+callee-compiled` (4590 to

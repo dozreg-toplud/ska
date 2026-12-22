@@ -1,6 +1,8 @@
 import lemmas.Total.EntCoerce
 import lemmas.Total.PesNorm
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (ENTRY-RUN) is a theorem (track TOT, run thirteen)
 
 `EntCoerce.lean` left of `TailHyp.straight` one clause of the run of a function body, the named hypothesis

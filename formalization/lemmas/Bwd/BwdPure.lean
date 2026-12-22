@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdRet
 import lemmas.Fin.FinEnvPure
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part five: (PURE-T), a bell whose flag `pure` is `&` RETURNS: the statements (track BWD, 2026-12-22)
 
 The compiled code emits no call of a callee whose flag `pure` is `&` when the goal needs nothing of the product

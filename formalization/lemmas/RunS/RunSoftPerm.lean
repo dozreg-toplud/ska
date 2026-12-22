@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSplit
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The order of the requests at the labels of one soft call does not matter
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES section 7.15.  `RunS` takes the requests at the soft labels of

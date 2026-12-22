@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftCut
 import lemmas.RunS.RunShapeDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (ENT-SHAPE) and `+sure-require-look` (track RN1, thirty-third run, Fable 5.2, 2026-12-21)
 
 The gates of `+kern`, `+mede` and `+collapse-lazy-atom` record at a soft label the need that

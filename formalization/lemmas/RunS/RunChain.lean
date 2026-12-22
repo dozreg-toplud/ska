@@ -1,5 +1,7 @@
 import lemmas.RunS.RunEpiPath
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (CHAIN): `last` and `plain` of an open call have one way in
 
 (Track RN1, fortieth run, Fable 5.2, 2026-12-22.)

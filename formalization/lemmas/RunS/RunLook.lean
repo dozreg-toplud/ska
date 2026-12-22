@@ -3,6 +3,8 @@ import lemmas.RunS.Looks
 import lemmas.RunS.RunReq
 import lemmas.Ska.SockFacts
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+sure-require-look` (track RN1, 2026-12-10, restated 2026-12-15 for the lax join)
 
 `+sure-require-look` (Hoon line 7366) gives the need of a sure part a register at each looked-at axis that the

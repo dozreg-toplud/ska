@@ -1,6 +1,8 @@
 import lemmas.RunS.RunMono
 import lemmas.RunS.RunCallN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The direct call at `mono` `&`: the blocks of the call, from `+mono-try-call` to the block of `+kerf`
 
 Track RN1, round of 2026-12-16, Stage 4 part 5 (SPEC-CASES section 5.9; Hoon lines 4059 to 4087 and 7329 to
@@ -744,6 +746,7 @@ theorem monoMid_ext {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1) {out
       (∃ b, HoonMap.get (unpM s3.g) o = some b ∧ b.par = []) ∧ Jmps s1 s3 (fun t => t = out) ∧
       EJ s1.g.bo s1 s3 (fun t => t = out) ∧ NoJmp s3 o ∧
       ∀ x, NoDef s1 x → x ≠ pro → x ∉ flattenNeed subNed → (x < s1.g.re ∨ x = s1.g.re + 1) → NoDef s3 x := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨rfl, X2, hlt, _, hbO, _⟩ := monoMid_cases hok hsn0 hout hpro hpc hplO hplP hsr hsc h
   have e2re : (monoS2 plO plP s1 out pro).g.re = s1.g.re + 4 := rfl
   have e2bo : (monoS2 plO plP s1 out pro).g.bo = s1.g.bo + 3 := rfl
@@ -1736,6 +1739,7 @@ theorem monoTail_ext {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b 
       (∃ bk, HoonMap.get (unpM s3.g) o = some bk ∧ bk.par = []) ∧ Jmps s0 s3 NoT ∧
       EJ s0.g.bo s0 s3 NoT ∧ NoJmp s3 o ∧
       ∀ x, NoDef s0 x → x ∉ flattenNeed subNed → x < s0.g.re + 1 → NoDef s3 x := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨rfl, X2, hlt, hbO, _⟩ := monoTail_cases hok hsn0 hsr hsc h
   have e2re : (monoT2 b rin subNed s0).g.re = s0.g.re + 1 := rfl
   have e2bo : (monoT2 b rin subNed s0).g.bo = s0.g.bo + 2 := rfl

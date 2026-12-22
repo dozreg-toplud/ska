@@ -1,6 +1,8 @@
 import lemmas.Total.PokeFuelX
 import lemmas.Compiler.TreapKey
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit (track TOT, run seventeen, task 4): the theorems of the instance at the ONE instance of `Treap` with
 proved laws that builds on this head, `Compiler.FinMap` (`lemmas/Compiler/TreapKey.lean`): a lookup with a finite
 support, whose `tap`, `rap`, `toNoun`, `setNoun` are read off the treap that `+put:by` builds on the encoded keys

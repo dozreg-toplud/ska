@@ -1,6 +1,8 @@
 import lemmas.RunS.RunPrep
 import lemmas.RunS.RunSixPre
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Requests up to order; the hop law and the ops law in rider form (track RN1, 2026-12-10)
 
 (RUN) writes the requests of a run as one list, and a run reads the list block by block (`filter`).  Most of the

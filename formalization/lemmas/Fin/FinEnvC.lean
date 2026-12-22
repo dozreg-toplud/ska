@@ -1,6 +1,8 @@
 import lemmas.Fin.FinEnvDef
 import lemmas.Total.ColDone
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Item C: the fields of `EnvOK` that are facts of one definition (track FIN, run eight, 2026-12-20)
 
 * `not_envOK_sofTest`, `not_envOK_sofTest_sndOf`: **`EnvOK.sof` is FALSE of an environment whose test is

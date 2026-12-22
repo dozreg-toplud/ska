@@ -1,6 +1,8 @@
 import lemmas.RunS.SoftKeeps
 import lemmas.RunS.RunBase
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Statics of `+soft-done` for the finish track, part 2: the blocks and the targets of the terminators
 
 (Track RN1, twenty-seventh run, Fable 5.2, 2026-12-17.)  This file imports the model of `+soft-emit`, part 1

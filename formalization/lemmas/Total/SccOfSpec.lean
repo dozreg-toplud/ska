@@ -1,6 +1,8 @@
 import lemmas.Total.InstanceX
 import lemmas.Total.ScanArmRet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+scc-of` gives the class (track TOT, run sixteen, task 3)
 

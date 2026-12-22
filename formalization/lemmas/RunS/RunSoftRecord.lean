@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftDone
 import lemmas.RunS.SoftBlocks
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `softRecord`: phase I of the fold of `+soft-done`
 
 (Track RN1, twenty-seventh run, Fable 5.2, 2026-12-17.)
@@ -272,6 +274,7 @@ theorem recordLaw_of (w : World σ) {s : GenSf TM} {t : Jmp} {rq : List Req} (ho
 theorem softRecord_ok {s : GenSf TM} {L : List Req} {store : Regs} {t : Jmp} (hok : StOK s) (hpre : RecPre s t L)
     {sR : GenSf TM} {rq1 : List Req} {store1 : Regs} (hrec : softRecord L s store [] = some (sR, rq1, store1)) :
     StOK sR ∧ sR.g.bo = s.g.bo ∧ s.g.re ≤ sR.g.re := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨h1, _, h2, h3, _⟩ := softRecord_run (σ := Unit) ⟨fun _ _ _ _ _ _ => none, fun _ _ _ _ => none⟩ (A 0) t L s store [] sR rq1 store1
     hrec hok (fun a ha => by cases ha) hpre.regs hpre.lab hpre.apart hpre.there hpre.args
   exact ⟨h1, h2, h3⟩

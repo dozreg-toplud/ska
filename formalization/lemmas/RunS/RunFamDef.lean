@@ -1,5 +1,7 @@
 import lemmas.RunS.RunHop
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (HOME) by families: the definitions (track RN1, run thirty-five, Fable 5.2, 2026-12-21)
 
 The hypotheses `hH` and `hA` of `preR_of` (`RunSoftRest.lean`) say of every register that an open call writes or

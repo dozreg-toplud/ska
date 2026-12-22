@@ -1,6 +1,8 @@
 import lemmas.Total.NaryWire
 import lemmas.Total.GapFields
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # A `%dire` poke returns (track TOT, run twenty-one, task 2)
 

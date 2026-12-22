@@ -1,6 +1,8 @@
 import lemmas.Opt.OptArm
 import lemmas.Total.OptWire
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # From the input invariant of the totality track to `OptIn` (track OPT, run one, task 3)
 

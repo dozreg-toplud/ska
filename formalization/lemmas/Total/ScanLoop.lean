@@ -4,6 +4,8 @@ import lemmas.Ska.Tarjan
 import lemmas.Ska.PokeAna
 import lemmas.Total.ColeMatch
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The scan with the poke's own `+tarjan` and SCC loop (track TOT, run sixteen, task 2): the model
 

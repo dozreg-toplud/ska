@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSimSet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+soft-emit` for a tail call on the free path (Fable 5.2, 2026-12-17, track RN1, twenty-fourth run)
 
 Item B of the plan, debt D23.  A tail call (kind 1) that `+soft-emit` closes with tries on the FREE path
@@ -478,6 +480,7 @@ theorem hardCuts_own_req {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall}
     (hr : ∀ q ∈ e.req.reverse, read (unproxy s.g.cond q.1) a = some (V (condOrg s.g.cond q.1)))
     {H : HCut} (hH : hardCuts e.sur e.b.less (condOrg s.g.cond) V e.req.reverse = some H) :
     ∀ x ∈ H.own, ∃ q ∈ e.req, x.1 ∈ flattenNeed q.2.1 := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨_, _, R⟩ := cuts_run hok he hR hc O scry st tr a [] V hr
   rw [hH] at R
   obtain ⟨m1, _, P⟩ := R

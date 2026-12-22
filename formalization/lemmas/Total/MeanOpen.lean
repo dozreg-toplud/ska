@@ -2,6 +2,8 @@ import lemmas.Total.NedPar
 import lemmas.Total.SoftConsCold
 import lemmas.Total.TermSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The text of `+soft-emit` of a deferred `%mean` behind `+soft-cons` (track TOT, run twenty-five, task 1)
 

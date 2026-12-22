@@ -2,6 +2,8 @@ import lemmas.Fin.FinShapeSoM
 import lemmas.Fin.FinShapeBake
 import lemmas.Total.ShapeRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The walk: `+run-shape` against `+run`, the invariant and the law by cases (track FIN, run thirteen, task 3)
 

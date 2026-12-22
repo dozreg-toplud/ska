@@ -1,6 +1,8 @@
 import lemmas.Opt.OptInOK
 import lemmas.Fin.FinGapC
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The distance (OPT) of the assembly, reduced to one straight (track OPT, run one)
 

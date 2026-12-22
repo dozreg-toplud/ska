@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftFlag
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+soft-emit` for one call (Fable 5.2, 2026-12-17, track RN1)
 
 Item B of the plan, debt D23, twenty-second Fable run.  The closed code of one soft call against the open code

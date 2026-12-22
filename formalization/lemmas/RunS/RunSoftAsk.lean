@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftHyb
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The invariant `AllOK` behind one `softAsk`
 
 (Track RN1, twenty-ninth run, Fable 5.2, 2026-12-17.)

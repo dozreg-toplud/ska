@@ -52,6 +52,8 @@ import lemmas.Run.Model.Ska.SofModel
 import lemmas.Run.Model.Ska.Types
 import lemmas.Run.Model.Spec
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Requests and `Run` (SPEC-SIX section 2, SPEC-LAX section 2)
 
 The definitions of `scratch-2026-12-10/track-sr1/SpecRun.lean`, sections 1 and 2, over model definitions only:

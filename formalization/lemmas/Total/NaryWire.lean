@@ -2,6 +2,8 @@ import lemmas.Total.PreWire
 import lemmas.Total.PreOptN
 import lemmas.Total.SccArm
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # A predicate of the straights by arguments, through the driver (track TOT, run twenty-one, task 2)
 

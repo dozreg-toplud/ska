@@ -3,6 +3,8 @@ import lemmas.RunS.RunNamesCollapse
 import lemmas.RunS.RunSplit
 import lemmas.RunS.RunEpiPath
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (COLLAPSE) for every need: the law of `+collapse-lazy-atom` (track RN1, 2026-12-17, Fable 5.2)
 
 `+collapse-lazy-atom` (Hoon line 6012) for a goal `[%next laz th]` whose need is not none-equivalent hands back a

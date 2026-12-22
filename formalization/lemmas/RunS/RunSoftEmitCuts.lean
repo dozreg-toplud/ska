@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmitCons
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (SOFT-EMIT): the loop of `+soft-emit` over the recorded requests (track RN1, Fable 5.2, 2026-12-17)
 
 `softCutsM` (Hoon line 5449) cuts the recorded requests of one call in order, each by `+soft-cut` (`softCutM`,

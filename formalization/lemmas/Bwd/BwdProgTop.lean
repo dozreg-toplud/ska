@@ -6,6 +6,8 @@ import lemmas.Bwd.BwdContract
 import lemmas.Fin.FinAdapt
 import lemmas.Fin.FinEnvTop
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part twenty-two: the converse of a function from the ONE-DIRECTIONAL laws of the pieces, and at the table (track BWD, run three, 2026-12-22)
 
 Route (B) reads the converse off a forward law at two totalizations of the answers (`ret_of_tot`, `BwdAbs.lean`):

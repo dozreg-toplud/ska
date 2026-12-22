@@ -1,5 +1,7 @@
 import lemmas.Total.PreGraph
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The clause `first` of the path clauses, without paths (track TOT, run twenty-three, task 2)
 

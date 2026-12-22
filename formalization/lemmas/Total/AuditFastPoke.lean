@@ -1,5 +1,7 @@
 import lemmas.Total.FastPoke
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `FastPoke.lean` (track TOT, run nineteen): statements and axioms. -/
 
 open Formalization.SkaModel.Total

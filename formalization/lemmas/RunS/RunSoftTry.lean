@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmitCuts
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of `+soft-try` (Fable 5.2, 2026-12-17, track RN1)
 
 `+soft-try` (Hoon line 5643, `softTry`) emits the blocks of one try of a soft call that is being closed: the

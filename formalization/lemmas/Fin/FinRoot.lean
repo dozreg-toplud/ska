@@ -2,6 +2,8 @@ import lemmas.Fin.FinContract
 import lemmas.Fin.FinQRetPure
 import lemmas.Ska.PokeAna
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The root bell of a `%full` poke: the subject fits it and its formula is the ovum's (track FIN, run seventeen,
 2026-12-22)
 

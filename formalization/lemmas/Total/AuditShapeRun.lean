@@ -1,5 +1,7 @@
 import lemmas.Total.ShapeRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Audit of `lemmas/Total/ShapeRun.lean` (track TOT, run twelve) -/
 
 open Formalization.SkaModel.Total

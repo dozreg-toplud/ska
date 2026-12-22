@@ -2,6 +2,8 @@ import lemmas.Ska.OptRingBase
 import lemmas.Ska.OptAliasBack
 import lemmas.Ska.OptTrim
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+optimize` and the rings: `+alias` and `+trim-trace-hints` (track O1)
 

@@ -76,21 +76,21 @@ with the split) answer as `+mink` with `k` levels. -/
 def walkRun (T : Table FM) (b : Bell) (hd : Noun) (k : Nat) : Bool :=
   walkXs.all fun x =>
     let s := C hd x
-    let mk := minkF libT (A 0) 800 [] s b.fol
+    let mk := minkF libRow (A 0) 800 [] s b.fol
     (match mk with | some (Tone.two _) => true | _ => false) &&
     (match T b false, T b true with
      | some cN, some cW =>
        (match SkaModel.split cN.need s with
-        | some args => (execEntry libT (tableOracle libT T k) () cN args [] (A 0)).map Prod.fst == mk
+        | some args => (execEntry libRow (tableOracle libRow T k) () cN args [] (A 0)).map Prod.fst == mk
         | Option.none => false) &&
-       (execEntry libT (tableOracle libT T k) () cW [s] [] (A 0)).map Prod.fst == mk
+       (execEntry libRow (tableOracle libRow T k) () cW [s] [] (A 0)).map Prod.fst == mk
      | _, _ => false)
 
 #guard walkRun tableFg bellWF nounWF 12
 #guard walkRun tableABg bellWA hdAB 12 && walkRun tableABg bellWB hdAB 12
 -- too few levels: no answer on the longest list (six calls)
 #guard match tableFg bellWF true with
-  | some cW => (execEntry libT (tableOracle libT tableFg 3) () cW [C nounWF (walkXs.getD 4 (A 0))] [] (A 0)).isNone
+  | some cW => (execEntry libRow (tableOracle libRow tableFg 3) () cW [C nounWF (walkXs.getD 4 (A 0))] [] (A 0)).isNone
   | Option.none => false
 
 section

@@ -4,6 +4,8 @@ import lemmas.Run.Model.Ska.FolLoop
 import lemmas.Ska.NommAgree
 import lemmas.Ska.MinkTrace
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The reference over answers (`nommA`): what the walk of (RUN) takes of it
 
 Beside `nommA_ref` (`Run/NommAFacts.lean`: at the answers of the reference `nommA` IS `nommF`):

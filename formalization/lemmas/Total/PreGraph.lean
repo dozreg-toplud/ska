@@ -1,5 +1,7 @@
 import lemmas.Total.PreOpt
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The clauses of a block graph through a renaming and through the chase (track TOT, run twenty, 2 c)
 

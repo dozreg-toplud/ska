@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftTries
 import lemmas.RunS.RunShapeStep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (ENT-SHAPE): the strict cover of a request from the shape of its need (track RN1, thirty-third run, Fable 5.2, 2026-12-21)
 
 The strict cover (`coverAtS`, in `ReqCov` of `RunSoftTries.lean`, in `TriesAt` and in `CallOK.tries`) was a

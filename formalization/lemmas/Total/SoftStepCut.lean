@@ -1,6 +1,8 @@
 import lemmas.Total.SoftStepNoTry
 import lemmas.Total.GAvStep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The cuts of one `softEmit`, whatever they hand on (track TOT, run twenty-four, task 1)
 

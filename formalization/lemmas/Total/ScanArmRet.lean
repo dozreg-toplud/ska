@@ -2,6 +2,8 @@ import lemmas.Total.ScanLoopRet
 import lemmas.Total.Glue
 import lemmas.Ska.RegsKeep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The scan arm with the poke's `+tarjan` and SCC loop returns, and what it keeps (track TOT, run sixteen)
 

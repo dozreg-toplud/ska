@@ -1,5 +1,7 @@
 import lemmas.Bwd.BwdShapeLaw
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (SHAPE-SURE-T), proved: `runShape_sureT` (track BWD, run two, 2026-12-22)
 
 The induction over the nomm that puts the total node laws of `BwdShapeLaw.lean` together along the text of

@@ -1,6 +1,8 @@
 import lemmas.Run.RunSoft
 import lemmas.Compiler.TreapList
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `Run` on a state with no open soft call, block by block (track RN1, 2026-12-10)
 
 Plumbing for the proofs about `Run` (`lemmas/Run/Run.lean`); no statement about an arm of the compiler here.

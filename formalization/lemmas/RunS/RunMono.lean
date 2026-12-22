@@ -1,6 +1,8 @@
 import lemmas.RunS.RunEpiPath
 import lemmas.RunS.RunCallN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The direct call at `mono` `&`: the two blocks of the call and `+mono-try-call`
 
 Track RN1, round of 2026-12-16, Stage 4 part 5 (SPEC-CASES section 5.9; Hoon lines 4059 to 4087 and 7329 to
@@ -948,6 +950,7 @@ theorem mono_loopE (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM)
     rw [eRh] at hlh hrun
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨Xt, Jt⟩, Dt, Pt⟩ := mono_loopU fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
@@ -1015,6 +1018,7 @@ theorem mono_loopE (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM)
     have hrnlt : rn < s.g.re := hreg rn (by simp [flattenNeed])
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨Xt, Jt⟩, Dt, Pt⟩ := mono_loopU fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
@@ -1111,6 +1115,7 @@ theorem mono_loop_nodef (fail : Nat) (x : Nat) : ∀ (ned : Need) (r o : Nat) (s
     rw [eRh] at hlh hrun
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨Xt, Jt⟩, Dt, _⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
@@ -1168,6 +1173,7 @@ theorem mono_loop_nodef (fail : Nat) (x : Nat) : ∀ (ned : Need) (r o : Nat) (s
     have hrnlt : rn < s.g.re := hreg rn (by simp [flattenNeed])
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨Xt, Jt⟩, Dt, _⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
@@ -1270,6 +1276,7 @@ theorem mono_loop_quiet (fail : Nat) (x ep : Nat) : ∀ (ned : Need) (r o : Nat)
     rw [eRh] at hlh hrun
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨Xt, Jt⟩, Dt, _⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
@@ -1336,6 +1343,7 @@ theorem mono_loop_quiet (fail : Nat) (x ep : Nat) : ∀ (ned : Need) (r o : Nat)
     have hrnlt : rn < s.g.re := hreg rn (by simp [flattenNeed])
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨Xt, Jt⟩, Dt, _⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl

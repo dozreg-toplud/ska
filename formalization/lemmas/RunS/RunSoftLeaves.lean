@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftPre
 import lemmas.RunS.RunSoftRecord
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # What `+run` toward `%done` leaves for the soft calls: the statics that need no new clause
 
 (Track RN1, thirtieth run, Fable 5.2, 2026-12-20.)

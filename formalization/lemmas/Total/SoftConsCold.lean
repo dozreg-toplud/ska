@@ -4,6 +4,8 @@ import lemmas.RunS.RunSoftWalkN
 import lemmas.RunS.RunSoftEmitStatic
 import lemmas.RunS.RunSoftEmitFree1
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The static of `+soft-cons` with the parts handed on (track TOT, run twenty-four, task 1)
 

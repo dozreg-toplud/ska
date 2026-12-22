@@ -1,6 +1,8 @@
 import lemmas.Fin.FinLeaves
 import lemmas.Fin.FinSame
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BAKE): the law of `+bake-need` and of the `%imm` ops that load the baked registers (track FIN, 2026-12-17)
 
 `member` of `+compile-scc-in` (Hoon 3588 to 3608) takes `ned-final`, cuts out of it what the sock of the bell knows

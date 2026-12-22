@@ -1,5 +1,8 @@
 import lemmas.Fin.FinProgDef
 
+/-- (LIB) this file is a counterexample by evaluation (`decide`): it stands at the library of the rows. -/
+local instance libRowAt : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
+
 /-! # Why the oracle of the laws is `OracleAt`: two witnesses against `OracleOK` (track FIN, run six, 2026-12-20)
 
 **Witness 1** (`not_oracleOK`): `OracleOK` (`Run/LawRun.lean`) has NO MODEL on a table with a baked part that the

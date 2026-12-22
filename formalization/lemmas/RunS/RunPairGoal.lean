@@ -1,5 +1,7 @@
 import lemmas.RunS.RunPair
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The ending of a pair toward a goal with entries
 
 Track RN1, round of 2026-12-16 (Fable).  `pair_tail` of `RunPair.lean` is the ending shared by the paths of

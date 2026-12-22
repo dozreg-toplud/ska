@@ -42,8 +42,8 @@ with ten levels, against `+mink` on `f`. -/
 def zRun (nm : Nomm) (f s : Noun) : Bool :=
   match zN, zW, (finishLUCM (S := LS) envZ nm : Option (Straight FM)) with
   | some cN, some cW, some c =>
-      (execEntry libT (tableOracle libT (table2 bellZ cN cW) 10) () c [s] [] (A 0)).map Prod.fst ==
-        minkF libT (A 0) 500 [] s f
+      (execEntry libRow (tableOracle libRow (table2 bellZ cN cW) 10) () c [s] [] (A 0)).map Prod.fst ==
+        minkF libRow (A 0) 500 [] s f
   | _, _, _ => false
 
 -- the entries exist, and the need read is the n-ary entry's (`hneed`)
@@ -58,7 +58,7 @@ def zRun (nm : Nomm) (f s : Noun) : Bool :=
 -- `closed_slotCallFour`: the `%cal` and the `%csl`, through the merge block
 #guard zRun (Nomm.n4 (slotCall bellZ)) (n2 (A 4) (slotCallFol bellZ)) (C (A 5) (A 7))
 #guard zRun (Nomm.n4 (slotCall bellZ)) (n2 (A 4) (slotCallFol bellZ)) (A 5)
-#guard minkF libT (A 0) 500 [] (C (A 5) (A 7)) (n2 (A 4) (slotCallFol bellZ)) == some (Tone.zero (A 8))
+#guard minkF libRow (A 0) 500 [] (C (A 5) (A 7)) (n2 (A 4) (slotCallFol bellZ)) == some (Tone.zero (A 8))
 
 /-! ## The self-recursive `R` on its own table
 
@@ -82,8 +82,8 @@ levels, against `+mink` on `f`. -/
 def rRun (k : Nat) (nm : Nomm) (f s : Noun) : Bool :=
   match rN, rW, (finishLUCM (S := LS) envD nm : Option (Straight FM)) with
   | some cN, some cW, some c =>
-      (execEntry libT (tableOracle libT (table2 bellR cN cW) k) () c [s] [] (A 0)).map Prod.fst ==
-        minkF libT (A 0) 500 [] s f
+      (execEntry libRow (tableOracle libRow (table2 bellR cN cW) k) () c [s] [] (A 0)).map Prod.fst ==
+        minkF libRow (A 0) 500 [] s f
   | _, _, _ => false
 
 #guard rN.map (·.need) == envD.need bellR
@@ -91,7 +91,7 @@ def rRun (k : Nat) (nm : Nomm) (f s : Noun) : Bool :=
 #guard rRun 10 dtNomm dtFolD (C (A 1) (C (A 2) (A 3)))
 #guard rRun 10 dtNomm dtFolD (A 7)
 #guard rRun 10 (Nomm.n4 dtNomm) (n2 (A 4) dtFolD) (C (A 0) (C (A 0) (C (A 0) (A 0))))
-#guard minkF libT (A 0) 500 [] (C (A 1) (C (A 2) (A 3))) dtFolD == some (Tone.zero (A 3))
+#guard minkF libRow (A 0) 500 [] (C (A 1) (C (A 2) (A 3))) dtFolD == some (Tone.zero (A 3))
 -- too few levels for the loop: the table's oracle gives no answer, `+mink` does
 #guard !(rRun 2 dtNomm dtFolD (C (A 1) (C (A 2) (C (A 3) (A 4)))))
 

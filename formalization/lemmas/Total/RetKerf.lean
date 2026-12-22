@@ -1,5 +1,7 @@
 import lemmas.Total.RetCollapse
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+kerf` reading `sofp.gen`, and the case `%12` at mono `|` (track TOT, run four, 2026-12-17)
 
 `+kern` meets a need from one new register.  Its gate is the gate of `+collapse-lazy-atom` at a soft entry

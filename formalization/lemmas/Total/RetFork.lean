@@ -1,6 +1,8 @@
 import lemmas.Total.RetSix
 import lemmas.RunS.RunJoin
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The case `%6` toward `%next`: `+fork-sure`, `+sect`, and the case where the need has no entry
 (track TOT, run five, 2026-12-17)
 

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunZero
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (PAST): the law of `+past` (Hoon line 5839), as a step after a run
 
 Track RN1, round of 2026-12-16, Stage 4 (the case `[%2 p q info]`, SPEC-CASES section 5.1).

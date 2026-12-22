@@ -2,6 +2,8 @@ import lemmas.RunS.RunSoftRun
 import lemmas.RunS.RunHintStep
 import lemmas.RunS.RunHintCore
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The entry of a block whose need `+split-need` takes apart (track RN1, 2026-12-16) (Fable)
 
 `+split-need` (Hoon line 6452) takes a need about a cell apart into a need about its head and a need about its

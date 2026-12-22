@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmitTail
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The closed segment of the flag path of `+soft-emit` (Fable 5.2, 2026-12-17, track RN1, twenty-fourth run)
 
 Item B of the plan, debt D23.  A call that `+soft-emit` closes with tries on the flag path (`flag`, Hoon line
