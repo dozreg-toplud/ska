@@ -46,7 +46,7 @@ theorem Unused.quiet {s : GenSf TM} {x : Nat} (h : Unused s x) (ep : Nat) : Quie
 epilogue is `ep`. -/
 theorem Quiet.home {s : GenSf TM} {ep x : Nat} (h : Quiet s ep x) (o : Nat) {c : SoftCall} {body : Noun}
     (hk : c.kin = 2) (ha : c.aux = some (ep, body)) : Home s o c x :=
-  ⟨fun y b hb hy => h.blk y b hb (fun e => hy (Or.inr (Or.inr ⟨hk, body, by rw [e]; exact ha⟩))),
+  ⟨fun y b hb hy => h.blk y b hb (fun e => hy (Or.inr (Or.inr (Or.inl ⟨hk, body, by rw [e]; exact ha⟩)))),
     fun ep' body' b _ ha' hb => by
       rw [ha] at ha'
       cases ha'

@@ -451,10 +451,10 @@ theorem WI.shrink {s : GenSf TM} {P P' : Nat → Nat → Prop} (h : WI need s P)
 def cut (P : Nat → Nat → Prop) (o : Nat) (N : List Nat) : Nat → Nat → Prop :=
   fun o' r => P o' r ∧ ¬ (o' = o ∧ r ∈ N)
 
-/-- The block `x` is no plain block and no epilogue of an open call. -/
+/-- The block `x` is no plain block, no `last` block and no epilogue of an open call. -/
 def NoPE (s : GenSf TM) (x : Nat) : Prop :=
   ∀ o2 e2, HoonMap.get s.soft o2 = some e2 →
-    e2.plain ≠ x ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x
+    e2.plain ≠ x ∧ e2.last ≠ x ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x
 
 /-- The register `y`, read through the proxies, is no recorded and no pending need register of the call `e2` at
 `o2`, and no op of the block of its bond defines it. -/
@@ -536,7 +536,7 @@ theorem WExt.ofCalls {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hsofp : s'
   · obtain ⟨e2, h2, ek, eo, ep, ea, el, _⟩ := hcall o2 e2' h2'
     exact ⟨e2, h2, ek, eo, ep, ea, el⟩
   · obtain ⟨e2, h2, ek, eo, ep, ea, el, _⟩ := hcall o2 e2' h2'
-    rw [ek, ep, ea]
+    rw [ek, ep, ea, el]
     exact hx o2 e2 h2
   · obtain ⟨e2, h2, ek, eo, ep, ea, el, hf⟩ := hcall o2 e2' h2'
     exact hf y hy.1 (hy.2 o2 e2 h2)

@@ -434,7 +434,7 @@ theorem awa_start_jump {bl : Map Blob} (hS : AliasSSAB bl) (hpn : ParNodup bl) {
   have hoff : ∀ x, x ∉ bo.par → (fun x => read x Rp) x = (fun x => read x regs) x := by
     intro x hx
     simp only [read]
-    rw [Comp.evalPass_frame hpass x hx]
+    rw [Opt.evalPass_frame hpass x hx]
   exact ⟨aedge_aok hst him hed hpa hq hlq hmq hpb hok hj' hjo hpar hoff hnm hnmi hDo,
     aedge_abinv hst him hed hpa hq hlq hmq hpb hab (aedge_taken_mem hj') hjo (fun x h => Or.inl h)
       (fun x h => Or.inr h) hfr (fun x hx => (hDo x hx).imp (fun h => ⟨h.1, h.2.1⟩) id) hself⟩

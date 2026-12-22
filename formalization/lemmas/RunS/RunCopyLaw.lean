@@ -259,8 +259,9 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
     (fun t ht o' c hc => by
       rcases X.blk t ht with h | ⟨h1, _⟩
       · have h3 := hok.plain_lt (o := o') (c := c) hc
+        have h4 := hok.last_lt (o := o') (c := c) hc
         rw [h]; omega
-      · exact (C.goal.own.ent _ h1 o' c hc).2.1.symm)
+      · exact ⟨(C.goal.own.ent _ h1 o' c hc).2.1.symm, (C.goal.own.ent _ h1 o' c hc).1.symm⟩)
   have hbo : gb.bo = s.g.bo + 1 := congrArg (fun g : Gen TM => g.bo) P.rest
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
@@ -558,8 +559,9 @@ theorem copy_fam {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
     (fun t ht o' c hc => by
       rcases X.blk t ht with h | ⟨h1, _⟩
       · have h3 := hok.plain_lt (o := o') (c := c) hc
+        have h4 := hok.last_lt (o := o') (c := c) hc
         rw [h]; omega
-      · exact (C.goal.own.ent _ h1 o' c hc).2.1.symm)
+      · exact ⟨(C.goal.own.ent _ h1 o' c hc).2.1.symm, (C.goal.own.ent _ h1 o' c hc).1.symm⟩)
   -- a request of the two needs at a block that is no soft label names registers in no family
   have hfree : ∀ q, q ∈ about (A 0) s.g.bo first.laz whole ++ about (A 0) s.g.bo second whole →
       HoonMap.get s.sofp q.o = none → ∀ x ∈ flattenNeed q.sur.ned, NoFam s x := by
@@ -679,8 +681,9 @@ theorem copy_names {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex 
     (fun t ht o' c hc => by
       rcases X.blk t ht with h | ⟨h1, _⟩
       · have h3 := hok.plain_lt (o := o') (c := c) hc
+        have h4 := hok.last_lt (o := o') (c := c) hc
         rw [h]; omega
-      · exact (C.goal.own.ent _ h1 o' c hc).2.1.symm)
+      · exact ⟨(C.goal.own.ent _ h1 o' c hc).2.1.symm, (C.goal.own.ent _ h1 o' c hc).1.symm⟩)
   have hcd : gb.cond = (hopS s first.th).g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
   intro x ep hx hr hep _ hq

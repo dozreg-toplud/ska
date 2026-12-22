@@ -376,7 +376,21 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
           · exact Or.inr ⟨b', h1, hp'⟩
           · rcases h2 with h2 | ⟨h2, _⟩
             · rw [h2, hno] at hc; cases hc
-            · rw [h.soft_none h2] at hc; cases hc)),
+            · rw [h.soft_none h2] at hc; cases hc)
+        (fun k c hc b hxb => by
+          -- `last` has no tag ((SHAPE)), the block that is cut has one
+          have hlo : c.last ≠ o := fun e => by
+            have := (h.dom.shape k c hc).ltag
+            rw [e] at this; rw [this] at htg; cases htg
+          have hk' := hkeep c.last (by rw [hxb]; rfl)
+          cases hx' : HoonMap.get s'.g.blocks c.last with
+          | none => rw [hx'] at hk'; cases hk'
+          | some b' =>
+            rcases hb c.last b' hx' with ⟨_, h1⟩ | ⟨h2, _⟩
+            · rw [hxb] at h1; cases h1; rfl
+            · rcases h2 with h2 | ⟨h2, _⟩
+              · exact absurd h2 hlo
+              · exact absurd (h.lab c.last b hxb).1 (Nat.not_lt.2 h2))),
     h.soft.mono hso hsp hbol hre hkeep ?softl⟩
   case acycS =>
     intro x e he hk
@@ -597,7 +611,7 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
       (fun r hr hx => by
         show HoonMap.get (HoonMap.put s.g.cond R (g, tag)) r = none
         rw [HoonMap.get_put, if_neg (by omega)]; exact hx) rfl rfl
-      (hn o ho rfl).1 (hn o ho rfl).2 (fun x hx => by
+      (hn o ho rfl).1 (fun o' c hc => ((hn o ho rfl).2 o' c hc).1) (fun x hx => by
         show (HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks x).isSome = true
         rw [cutG_blocks]
         by_cases hxo : x = o

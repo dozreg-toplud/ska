@@ -25,10 +25,11 @@ open Lazy
 
 /-- A home block of a call is one of its labels. -/
 theorem HomeB.ownLab {o : Nat} {c : SoftCall} {y : Nat} (h : HomeB o c y) : OwnLab o c y := by
-  rcases h with e | e | e
+  rcases h with e | e | e | e
   · exact Or.inr (Or.inl e)
   · exact Or.inr (Or.inr (Or.inr (Or.inl e)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr e)))
+  · exact Or.inr (Or.inr (Or.inl e))
 
 /-- The block of the bond of an open call is a home block of no other open call ((OWN-APART)). -/
 theorem HomeB.apart {s : GenSf TM} (hok : StOK s) {o o' : Nat} {c c' : SoftCall}
@@ -78,17 +79,17 @@ theorem FamHome.record {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hg :
     FamHome sb ∧ FamFr sa sb ∧ FamKeep sa sb := by
   -- every call behind the step is a call before it with the same fields, its requests with `q` at `po`
   have key : ∀ o e', HoonMap.get sb.soft o = some e' → ∃ e, HoonMap.get sa.soft o = some e ∧
-      e'.ned = e.ned ∧ e'.kin = e.kin ∧ e'.pro = e.pro ∧ e'.aux = e.aux ∧ e'.plain = e.plain ∧
+      e'.ned = e.ned ∧ e'.kin = e.kin ∧ e'.pro = e.pro ∧ e'.aux = e.aux ∧ (e'.plain = e.plain ∧ e'.last = e.last) ∧
       (∀ q' ∈ e'.req, q' ∈ e.req ∨ (o = po ∧ e = c ∧ q' = q)) ∧ (∀ q' ∈ e.req, q' ∈ e'.req) := by
     intro o e' he'
     by_cases ho : o = po
     · rw [ho, hpo] at he'
       cases he'
-      exact ⟨c, by rw [ho]; exact hc, rfl, rfl, rfl, rfl, rfl,
+      exact ⟨c, by rw [ho]; exact hc, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩,
         fun q' hq' => (List.mem_cons.1 hq').elim (fun e => Or.inr ⟨ho, rfl, e⟩) Or.inl,
         fun q' hq' => List.mem_cons_of_mem _ hq'⟩
     · rw [hoth o ho] at he'
-      exact ⟨e', he', rfl, rfl, rfl, rfl, rfl, fun q' hq' => Or.inl hq', fun q' hq' => hq'⟩
+      exact ⟨e', he', rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, fun q' hq' => Or.inl hq', fun q' hq' => hq'⟩
   have key2 : ∀ o e, HoonMap.get sa.soft o = some e → ∃ e', HoonMap.get sb.soft o = some e' := by
     intro o e he
     by_cases ho : o = po
@@ -119,11 +120,11 @@ theorem FamHome.record {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hg :
     have nf : ¬ NoFam sa x := fun n => n o e he hf0
     have hhome : ∀ y, HomeB o e' y → HomeB o e y := fun y hy => by
       unfold HomeB at hy ⊢
-      rw [hpl, hk, ha] at hy
+      rw [hpl.1, hpl.2, hk, ha] at hy
       exact hy
     refine ⟨fun y b hb hnh hx => H.blk y b (by rw [← hg]; exact hb) (fun hh => hnh (by
         unfold HomeB at hh ⊢
-        rw [hpl, hk, ha]
+        rw [hpl.1, hpl.2, hk, ha]
         exact hh)) hx,
       fun ep body b hk2 ha2 hb hx => H.epi ep body b (by rw [← hk]; exact hk2) (by rw [← ha]; exact ha2)
         (by rw [← hg]; exact hb) hx,
@@ -263,7 +264,7 @@ theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
             cases ha'
             have := (hok.dom.shape po c hc).pos.1
             omega
-          · exact HomeB.apart hok he hc ho (Or.inr (Or.inr ⟨hk, body, ha⟩))
+          · exact HomeB.apart hok he hc ho (Or.inr (Or.inr (Or.inl ⟨hk, body, ha⟩)))
         · rw [hoth ep hy] at hb'
           exact H.epi ep body b' hk ha hb' hx
       · rw [hso] at he'
@@ -410,17 +411,17 @@ theorem FamHome.recordNW {sa sb : GenSf TM} (h : FamHome sa) (hap : BondApart sa
         (∃ e, HoonMap.get sa.soft o = some e ∧ Fam sa o e x) ∨
           (o = po ∧ x ∈ flattenNeed q.2.1 ∧ Unused sa x) := by
   have key : ∀ o e', HoonMap.get sb.soft o = some e' → ∃ e, HoonMap.get sa.soft o = some e ∧
-      e'.ned = e.ned ∧ e'.kin = e.kin ∧ e'.pro = e.pro ∧ e'.aux = e.aux ∧ e'.plain = e.plain ∧
+      e'.ned = e.ned ∧ e'.kin = e.kin ∧ e'.pro = e.pro ∧ e'.aux = e.aux ∧ (e'.plain = e.plain ∧ e'.last = e.last) ∧
       (∀ q' ∈ e'.req, q' ∈ e.req ∨ (o = po ∧ e = c ∧ q' = q)) ∧ (∀ q' ∈ e.req, q' ∈ e'.req) := by
     intro o e' he'
     by_cases ho : o = po
     · rw [ho, hpo] at he'
       cases he'
-      exact ⟨c, by rw [ho]; exact hc, rfl, rfl, rfl, rfl, rfl,
+      exact ⟨c, by rw [ho]; exact hc, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩,
         fun q' hq' => (List.mem_cons.1 hq').elim (fun e => Or.inr ⟨ho, rfl, e⟩) Or.inl,
         fun q' hq' => List.mem_cons_of_mem _ hq'⟩
     · rw [hoth o ho] at he'
-      exact ⟨e', he', rfl, rfl, rfl, rfl, rfl, fun q' hq' => Or.inl hq', fun q' hq' => hq'⟩
+      exact ⟨e', he', rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, fun q' hq' => Or.inl hq', fun q' hq' => hq'⟩
   have key2 : ∀ o e, HoonMap.get sa.soft o = some e → ∃ e', HoonMap.get sb.soft o = some e' := by
     intro o e he
     by_cases ho : o = po
@@ -452,7 +453,7 @@ theorem FamHome.recordNW {sa sb : GenSf TM} (h : FamHome sa) (hap : BondApart sa
       have nf : ¬ NoFam sa x := fun n => n o e he hf0
       refine ⟨fun y b hb hnh hx => H.blk y b (by rw [← hg]; exact hb) (fun hh => hnh (by
           unfold HomeB at hh ⊢
-          rw [hpl, hk, ha]
+          rw [hpl.1, hpl.2, hk, ha]
           exact hh)) hx,
         fun ep body b hk2 ha2 hb hx => H.epi ep body b (by rw [← hk]; exact hk2) (by rw [← ha]; exact ha2)
           (by rw [← hg]; exact hb) hx,

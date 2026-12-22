@@ -177,8 +177,9 @@ theorem SplW.fam : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
         cases hq : HoonMap.get s.soft o with
         | none => rfl
         | some c => exact absurd (Or.inl rfl) (hHB o c hq)
-      have hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ o :=
-        fun o' c hc e => hHB o' c hc (Or.inr (Or.inl e.symm))
+      have hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ o ∧ c.last ≠ o :=
+        fun o' c hc => ⟨fun e => hHB o' c hc (Or.inr (Or.inl e.symm)),
+          fun e => hHB o' c hc (Or.inr (Or.inr (Or.inr e.symm)))⟩
       obtain ⟨hok1, hcd, hbo, hre, hrg, _⟩ := split_step_nodef hok step nd1 hlt1 hnc1 hts hpo
       obtain ⟨_, hn0⟩ := splitSure_some step
       obtain ⟨K, S, P0, _, hregn, hKr⟩ := splitNeed_specL hn0 hok.nodrop nd1 hlt1
@@ -390,10 +391,11 @@ theorem split_fam {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Na
           fun x hx => kp0.noFam (hGF x (Or.inr ⟨e, he, hn', by rw [e2]; exact hx⟩))⟩
         have hc' : HoonMap.get s.soft o' = some c := hc
         rw [← e1] at hh
-        rcases hh with e' | e' | ⟨hk, body, ha⟩
+        rcases hh with e' | e' | ⟨hk, body, ha⟩ | e'
         · rw [← e', a3] at hc'; cases hc'
         · exact (a2 o' c hc').2.1 e'
-        · exact (a2 o' c hc').2.2 e.o body hk ha rfl)
+        · exact (a2 o' c hc').2.2 e.o body hk ha rfl
+        · exact (a2 o' c hc').1 e')
     (fun t ht p hp => by
       rcases List.mem_cons.1 ht with rfl | ht
       · have hp' : HoonMap.get s.sofp s.g.bo = some p := hp
@@ -575,8 +577,9 @@ theorem IntW.fam {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
         cases hq : HoonMap.get s.soft o with
         | none => rfl
         | some c => exact absurd (Or.inl rfl) (hHB o c hq)
-      have hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ o :=
-        fun o' c hc e => hHB o' c hc (Or.inr (Or.inl e.symm))
+      have hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ o ∧ c.last ≠ o :=
+        fun o' c hc => ⟨fun e => hHB o' c hc (Or.inr (Or.inl e.symm)),
+          fun e => hHB o' c hc (Or.inr (Or.inr (Or.inr e.symm)))⟩
       obtain ⟨hok1, hcd, hbo, hre, hrg, _⟩ := into_step_nodef hok step nd1 hlt1 hnc1 hts hpo
       obtain ⟨lr, _, _, hn0⟩ := intoSure_some step
       obtain ⟨_, sibs, C, Mu, I, _, P0⟩ := intoNeed_specL hn0 hok.nodrop nd1 hlt1
@@ -776,10 +779,11 @@ theorem into_fam {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy 
           fun x hx => kp0.noFam (hGF x (Or.inr ⟨e, he, hn', by rw [e2]; exact hx⟩))⟩
         have hc' : HoonMap.get s.soft o' = some c := hc
         rw [← e1] at hh
-        rcases hh with e' | e' | ⟨hk, body, ha⟩
+        rcases hh with e' | e' | ⟨hk, body, ha⟩ | e'
         · rw [← e', a3] at hc'; cases hc'
         · exact (a2 o' c hc').2.1 e'
-        · exact (a2 o' c hc').2.2 e.o body hk ha rfl)
+        · exact (a2 o' c hc').2.2 e.o body hk ha rfl
+        · exact (a2 o' c hc').1 e')
     (fun t ht p hp => by
       rcases List.mem_cons.1 ht with rfl | ht
       · have hp' : HoonMap.get s.sofp s.g.bo = some p := hp

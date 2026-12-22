@@ -241,7 +241,7 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
     · rw [if_neg ho] at hp''; cases hp''
   have hU := unpM_prep hp (fun o p hp' x hx => (hK1 o p hp' x hx).2)
   have hbo : gp.bo = s.g.bo := by rw [hp.rest]
-  refine ⟨StOK_prep hok hp (fun o p hp' x hx => (hK1 o p hp' x hx).1) (NoPl.at1Or hnb (hpl.imp id (fun h o' c hc => ((h o' c hc).2.1).symm))), rfl, rfl, by rw [hp.rest], by rw [hp.rest],
+  refine ⟨StOK_prep hok hp (fun o p hp' x hx => (hK1 o p hp' x hx).1) (NoPl.at1Or hnb (hpl.imp id (fun h o' c hc => ⟨((h o' c hc).2.1).symm, ((h o' c hc).1).symm⟩))), rfl, rfl, by rw [hp.rest], by rw [hp.rest],
     Nat.le_of_eq hbo.symm, hp.re_le, fun x _ => hU x, Jmps.prepU rfl _ hU, EJ.prepU hok.elt _ rfl _ hU,
     fun t h => h.prepU rfl _ hU,
     fun x hx hd => ?_, fun hH hNF => ?_, fun ep x hKx _ hq => ?_⟩
@@ -397,7 +397,7 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
   exact
     { fam := hF
       names := hNm
-      ok := hwk.ok H.ok ⟨fun o' c hc => (by
+      ok := hwk.ok H.ok ⟨fun o' c hc => ⟨(by
         have hc' : HoonMap.get s.soft o' = some c := by rw [← H.soft]; exact hc
         have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc').2.1
         by_cases hco : c.plain = o
@@ -405,7 +405,15 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
           rw [hco]
           exact hK0 hth (fun e he heo =>
             hE ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) (heo.trans hco.symm))
-        · exact hwk.nil _ (hLo _ hco hE)), noPl2_of_nil hwk.nil (about_nb hos
+        · exact hwk.nil _ (hLo _ hco hE)), (by
+        have hc' : HoonMap.get s.soft o' = some c := by rw [← H.soft]; exact hc
+        have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.last := fun q hq => (hG.own.ent q hq o' c hc').1
+        by_cases hco : c.last = o
+        · have hth : o = th := ho.resolve_left (by have := hok.last_lt hc'; omega)
+          rw [hco]
+          exact hK0 hth (fun e he heo =>
+            hE ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) (heo.trans hco.symm))
+        · exact hwk.nil _ (hLo _ hco hE))⟩, noPl2_of_nil hwk.nil (about_nb hos
           (fun q hq => by rw [H.soft]; exact EntAt.soft_none hok (hG.ent q hq)) _ _)⟩
       th_nojmp := fun h => hwk.noJmp (H.jall _ h)
       own := hG.ownP hok ((OwnAll.sameF H.soft (fun x c hc => by
