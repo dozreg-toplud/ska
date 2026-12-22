@@ -523,7 +523,7 @@ theorem softEmitMean_tg (aux : Option (Nat × Noun)) (out plain : Nat) (flag : N
       · exact Tg.crash
       · split
         · exact Tg.crash
-        · refine Tg.bind (Tg.emit epi hepi) (fun epa hepa => ?_)
+        · refine Tg.bind (Tg.emit _ hepi) (fun epa hepa => ?_)
           refine Tg.bind (Tg.emit _ hepi) (fun epb hepb => ?_)
           exact Tg.emir _ _ (Or.inr rfl) rfl (by tgt_tac)
 

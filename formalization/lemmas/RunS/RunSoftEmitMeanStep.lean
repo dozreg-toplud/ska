@@ -11,8 +11,9 @@ set `D` only, and the closed code must find its flag `f` when it comes to the ep
 2. `PAft`, `aft_step`: a block of both codes as a step of `runSoft_sim_le`, on stores that agree on `D` and in
    traces that are the same up to the content of mean frames, the closed store holding `f`.
 3. `runSoft_parHop`: a block `[par ~ %hop t]`.
-4. `popOp`, `stepX_body`, `epil_run`: the epilogue of the closed code, `[~ ~ %brz f epa epb]` with `epa` and `epb`
-   a pop each and the same terminator, does what one block `[~ [pop] fin]` does.
+4. `popOp`, `stepX_body`, `epil_run`: the epilogue of the closed code, `[~ pre %brz f epa epb]` with `epa` and
+   `epb` a pop each and the same terminator, does what one block `[~ (weld pre [pop]) fin]` does (the round of
+   2026-12-22: the ops `pre` stay in front of the test of the flag).
 
 Nothing here is executed. -/
 
@@ -219,8 +220,8 @@ theorem runSoft_parHop {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook σ
 def popOp : Pole := Pole.hce (A 0) (A 0)
 
 /-- The registers that the epilogue block of a deferred `%mean` names outside its pop: those of the ops in front
-of its last op (the goal's ops, which `+soft-emit` keeps in both copies of the block since the round of
-2026-12-21), and those of its terminator. -/
+of its last op (the goal's ops, which `+soft-emit` keeps in the epilogue block, in front of the test of the
+flag, since the round of 2026-12-22), and those of its terminator. -/
 def epiNames (b : Blob) : List Nat := b.body.dropLast.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
 
 theorem epiNames_fin {b : Blob} {y : Nat} (h : y ∈ Opt.finRegs b.fin) : y ∈ epiNames b :=
@@ -266,18 +267,20 @@ theorem stepX_body {O : Oracle σ} {scry : Noun} {X : Hook σ} {par : List Nat} 
   simp only [h]
 
 /-- **The epilogue of the closed code**, entered on a store that holds the flag `f`: the block
-`[~ ~ %brz f epa epb]`, with `epa` a block `[~ (weld pre [p]) fin]` whose last op only pops a frame and `epb`
-the block `[~ (weld pre [%hde %mean rum body]) fin]` (the round of 2026-12-21: both copies keep the ops `pre`
-in front of the pop), does what the one block `[~ (weld pre [pop]) fin]` does at the label of the epilogue. -/
+`[~ pre %brz f epa epb]`, with `epa` a block `[~ [p]~ fin]` whose op only pops a frame and `epb` the block
+`[~ [%hde %mean rum body]~ fin]` (the round of 2026-12-22: the ops `pre` in front of the pop stay in the
+epilogue block, in front of the test of the flag, and the two copies hold the pop alone), does what the one
+block `[~ (weld pre [pop]) fin]` does at the label of the epilogue, when no op of `pre` writes the flag. -/
 theorem epil_run {O : Oracle σ} {scry : Noun} {bl' : TM Blob} {X' : Hook σ} {rq : List Req}
     {epil epa epb f rum : Nat} {pre : List Pole} {p : Pole} {body : Noun} {fin : Termin}
-    (kE : HoonMap.get bl' epil = some ⟨[], [], Termin.brz f (jmp0 epa) (jmp0 epb)⟩)
-    (kA : HoonMap.get bl' epa = some ⟨[], pre ++ [p], fin⟩)
-    (kB : HoonMap.get bl' epb = some ⟨[], pre ++ [Pole.hde Tag.mean rum body], fin⟩)
+    (kE : HoonMap.get bl' epil = some ⟨[], pre, Termin.brz f (jmp0 epa) (jmp0 epb)⟩)
+    (kA : HoonMap.get bl' epa = some ⟨[], [p], fin⟩)
+    (kB : HoonMap.get bl' epb = some ⟨[], [Pole.hde Tag.mean rum body], fin⟩)
     (hp : ∀ (st : σ) (m : Regs) (tr : Trace), runOps O scry st m tr [p] = runOps O scry st m tr [popOp])
     (hXE : X'.Inert epil) (hXA : X'.Inert epa) (hXB : X'.Inert epb)
     (hrA : rq.filter (·.o == epa) = []) (hrB : rq.filter (·.o == epb) = [])
     (hrqf : ∀ q ∈ rq, f ∉ flattenNeed q.sur.ned)
+    (hpf : f ∉ pre.filterMap Opt.aliasDst)
     (st : σ) (m : Regs) (tr : Trace) (hf : ∃ v, read f m = some v) :
     runSoft O bl' X' rq scry st m tr ⟨[], epil⟩ =
       (stepX O scry X' ⟨[], pre ++ [popOp], fin⟩ (rq.filter (·.o == epil)) st m tr ⟨[], epil⟩).bind
@@ -287,7 +290,7 @@ theorem epil_run {O : Oracle σ} {scry : Noun} {bl' : TM Blob} {X' : Hook σ} {r
   change (HoonMap.get bl' epil).bind _ = _
   rw [kE]
   simp only [Option.bind_some]
-  show (stepX O scry X' ⟨[], [], Termin.brz f (jmp0 epa) (jmp0 epb)⟩ (rq.filter (·.o == epil)) st m tr
+  show (stepX O scry X' ⟨[], pre, Termin.brz f (jmp0 epa) (jmp0 epb)⟩ (rq.filter (·.o == epil)) st m tr
     ⟨[], epil⟩).bind _ = _
   rw [stepX_inert hXE', stepX_inert hXE', blockStep_nopar O scry _ rfl, blockStep_nopar O scry _ rfl]
   unfold blockRest
@@ -298,27 +301,43 @@ theorem epil_run {O : Oracle σ} {scry : Noun} {bl' : TM Blob} {X' : Hook σ} {r
     have hv2 : read f m2 = some v := by
       rw [read_congr (fills_get _ m m2 h2 f (fun q hq => hrqf q (List.mem_filter.1 hq).1))]
       exact hv
-    have hA : runSoft O bl' X' rq scry st m2 tr (jmp0 epa) =
-        ((runOps O scry st m2 tr (pre ++ [popOp])).bind fun x =>
-          match x.1 with
-          | Tone.zero _ => finStep O scry fin x.2.2.2 x.2.1 x.2.2.1
-          | _ => some (.inl (x.1, x.2.2.2))).bind (runCont (runSoft O bl' X' rq scry)) := by
-      rw [← runOps_last_congr O scry pre hp]
-      exact runSoft_plain kA rfl hXA hrA st m2 tr
-    have hB : runSoft O bl' X' rq scry st m2 tr (jmp0 epb) =
-        ((runOps O scry st m2 tr (pre ++ [popOp])).bind fun x =>
-          match x.1 with
-          | Tone.zero _ => finStep O scry fin x.2.2.2 x.2.1 x.2.2.1
-          | _ => some (.inl (x.1, x.2.2.2))).bind (runCont (runSoft O bl' X' rq scry)) := by
-      rw [← runOps_last_congr O scry pre (fun st m tr => runOps_hdeMean O scry rum body st m tr)]
-      exact runSoft_plain kB rfl hXB hrB st m2 tr
-    show ((runOps O scry st m2 tr []).bind fun x =>
+    show ((runOps O scry st m2 tr pre).bind fun x =>
         match x.1 with
         | Tone.zero _ => finStep O scry (Termin.brz f (jmp0 epa) (jmp0 epb)) x.2.2.2 x.2.1 x.2.2.1
-        | _ => some (.inl (x.1, x.2.2.2))).bind (runCont (runSoft O bl' X' rq scry)) = _
-    simp only [runOps, Option.bind_some, finStep, hv2, runCont]
-    by_cases h0 : v = A 0
-    · rw [if_pos h0]; exact hA
-    · rw [if_neg h0]; exact hB
+        | _ => some (.inl (x.1, x.2.2.2))).bind (runCont (runSoft O bl' X' rq scry)) =
+      ((runOps O scry st m2 tr (pre ++ [popOp])).bind fun x =>
+        match x.1 with
+        | Tone.zero _ => finStep O scry fin x.2.2.2 x.2.1 x.2.2.1
+        | _ => some (.inl (x.1, x.2.2.2))).bind (runCont (runSoft O bl' X' rq scry))
+    rw [runOps_append]
+    cases h3 : runOps O scry st m2 tr pre with
+    | none => rfl
+    | some y =>
+      obtain ⟨ton, rg, tr1, s1⟩ := y
+      cases ton with
+      | one b => rfl
+      | two b => rfl
+      | zero z =>
+        have hv3 : read f rg = some v := by
+          rw [read_congr ((runOps_wrote _ _ _ _ _ _ _ _ h3).1 f hpf)]
+          exact hv2
+        have hA : runSoft O bl' X' rq scry s1 rg tr1 (jmp0 epa) =
+            ((runOps O scry s1 rg tr1 [popOp]).bind fun x =>
+              match x.1 with
+              | Tone.zero _ => finStep O scry fin x.2.2.2 x.2.1 x.2.2.1
+              | _ => some (.inl (x.1, x.2.2.2))).bind (runCont (runSoft O bl' X' rq scry)) := by
+          rw [← hp]
+          exact runSoft_plain kA rfl hXA hrA s1 rg tr1
+        have hB : runSoft O bl' X' rq scry s1 rg tr1 (jmp0 epb) =
+            ((runOps O scry s1 rg tr1 [popOp]).bind fun x =>
+              match x.1 with
+              | Tone.zero _ => finStep O scry fin x.2.2.2 x.2.1 x.2.2.1
+              | _ => some (.inl (x.1, x.2.2.2))).bind (runCont (runSoft O bl' X' rq scry)) := by
+          rw [← runOps_hdeMean O scry rum body]
+          exact runSoft_plain kB rfl hXB hrB s1 rg tr1
+        simp only [Option.bind_some, finStep, hv3, runCont]
+        by_cases h0 : v = A 0
+        · rw [if_pos h0]; exact hA
+        · rw [if_neg h0]; exact hB
 
 end Formalization.SkaModel.RunSpec

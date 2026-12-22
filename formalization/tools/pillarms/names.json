@@ -15085,21 +15085,21 @@
 "s5/get-idom": {
 "arm": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 4
 ]
 },
 "s5/get-idom/$": {
 "arm": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 301
 ]
 },
 "s5/get-idom/$/^0/$": {
 "arm": [],
 "in": [
-"nh5e53694487d7",
+"nha990ceebc075",
 2
 ]
 },
@@ -15111,28 +15111,28 @@
 "s5/get-idom/$/^0/nca": {
 "arm": [],
 "in": [
-"nh5e53694487d7",
+"nha990ceebc075",
 3
 ]
 },
 "s5/get-idom/$/^0/nca/$": {
 "arm": [],
 "in": [
-"nh5e53694487d7",
+"nha990ceebc075",
 61
 ]
 },
 "s5/get-idom/$/^0/nca/$/^0/$": {
 "arm": [],
 "in": [
-"nh5e53694487d7",
+"nha990ceebc075",
 15869
 ]
 },
 "s5/get-ipdom": {
 "arm": [],
 "in": [
-"nh671cd0b08929",
+"nhb9d60067a6ea",
 6
 ]
 },
@@ -15195,14 +15195,14 @@
 "s5/optimize-once": {
 "arm": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 20
 ]
 },
 "s5/optimize-once/$": {
 "arm": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 1325
 ]
 },
@@ -15363,35 +15363,35 @@
 "s5/remove-hops": {
 "arm": [],
 "in": [
-"nh671cd0b08929",
+"nhb9d60067a6ea",
 2
 ]
 },
 "s5/remove-hops/$": {
 "arm": [],
 "in": [
-"nh671cd0b08929",
+"nhb9d60067a6ea",
 173
 ]
 },
 "s5/remove-hops/$/^0/$": {
 "arm": [],
 "in": [
-"nh671cd0b08929",
+"nhb9d60067a6ea",
 45596413
 ]
 },
 "s5/remove-hops/$/^0/$/^0/$": {
 "arm": [],
 "in": [
-"nh671cd0b08929",
+"nhb9d60067a6ea",
 186762911741
 ]
 },
 "s5/remove-hops/$/^0/$/^0/$/^0/$": {
 "arm": [],
 "in": [
-"nh671cd0b08929",
+"nhb9d60067a6ea",
 200535149509372509693
 ]
 },
@@ -15461,35 +15461,35 @@
 "s5/switch-chains": {
 "arm": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 22
 ]
 },
 "s5/switch-chains/$": {
 "arm": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 1453
 ]
 },
 "s5/switch-chains/$/^0/$": {
 "arm": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 5955501
 ]
 },
 "s5/switch-chains/$/^1/$": {
 "arm": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 3049226109
 ]
 },
 "s5/switch-chains/$/^1/$/^0/$": {
 "arm": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 799336329379581
 ]
 },
@@ -15648,21 +15648,21 @@
 "s5/trim-trace-hints": {
 "arm": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 3
 ]
 },
 "s5/trim-trace-hints/$": {
 "arm": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 237
 ]
 },
 "s5/trim-trace-hints/$/^0/$": {
 "arm": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 60909
 ]
 },
@@ -17500,8 +17500,8 @@
 "s6/comp/$/soft-emit/$/^0/$": {
 "arm": [],
 "in": [
-"comp.h9441d8d7be73",
-24573
+"comp.h84ec7bd353e5",
+516093
 ]
 },
 "s6/comp/$/soft-emit/$/^1/$": {
@@ -17514,22 +17514,22 @@
 "s6/comp/$/soft-emit/$/^2/$": {
 "arm": [],
 "in": [
-"comp.h9441d8d7be73",
-34275589885
+"comp.h84ec7bd353e5",
+549671665405
 ]
 },
 "s6/comp/$/soft-emit/$/^3/$": {
 "arm": [],
 "in": [
-"comp.h9441d8d7be73",
-133938941
+"comp.h07981520aca4",
+48893
 ]
 },
 "s6/comp/$/soft-emit/$/^4/$": {
 "arm": [],
 "in": [
-"comp.hc3803d767cd5",
-65453
+"comp.h07981520aca4",
+8322989
 ]
 },
 "s6/comp/$/soft-emit/$/^4/$/^0/$": {
@@ -27986,7 +27986,7 @@
 },
 "s5": {
 "battery": [
-"nh671cd0b08929"
+"nhb9d60067a6ea"
 ],
 "core": []
 },
@@ -28246,13 +28246,13 @@
 "s5/get-idom": {
 "battery": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 301
 ]
 },
 "s5/get-idom/$/^0": {
 "battery": [
-"nh5e53694487d7"
+"nha990ceebc075"
 ]
 },
 "s5/get-idom/$/^0/$/^0": {
@@ -28263,14 +28263,14 @@
 "s5/get-idom/$/^0/nca": {
 "battery": [],
 "in": [
-"nh5e53694487d7",
+"nha990ceebc075",
 61
 ]
 },
 "s5/get-idom/$/^0/nca/$/^0": {
 "battery": [],
 "in": [
-"nh5e53694487d7",
+"nha990ceebc075",
 15869
 ]
 },
@@ -28319,7 +28319,7 @@
 "s5/optimize-once": {
 "battery": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 1325
 ]
 },
@@ -28443,28 +28443,28 @@
 "s5/remove-hops": {
 "battery": [],
 "in": [
-"nh671cd0b08929",
+"nhb9d60067a6ea",
 173
 ]
 },
 "s5/remove-hops/$/^0": {
 "battery": [],
 "in": [
-"nh671cd0b08929",
+"nhb9d60067a6ea",
 45596413
 ]
 },
 "s5/remove-hops/$/^0/$/^0": {
 "battery": [],
 "in": [
-"nh671cd0b08929",
+"nhb9d60067a6ea",
 186762911741
 ]
 },
 "s5/remove-hops/$/^0/$/^0/$/^0": {
 "battery": [],
 "in": [
-"nh671cd0b08929",
+"nhb9d60067a6ea",
 200535149509372509693
 ]
 },
@@ -28513,28 +28513,28 @@
 "s5/switch-chains": {
 "battery": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 1453
 ]
 },
 "s5/switch-chains/$/^0": {
 "battery": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 5955501
 ]
 },
 "s5/switch-chains/$/^1": {
 "battery": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 3049226109
 ]
 },
 "s5/switch-chains/$/^1/$/^0": {
 "battery": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 799336329379581
 ]
 },
@@ -28686,14 +28686,14 @@
 "s5/trim-trace-hints": {
 "battery": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 237
 ]
 },
 "s5/trim-trace-hints/$/^0": {
 "battery": [],
 "in": [
-"nh45f1c30f99db",
+"nh69d2c22759a1",
 60909
 ]
 },
@@ -29886,8 +29886,8 @@
 "s6/comp/$/soft-emit/$/^0": {
 "battery": [],
 "in": [
-"comp.h9441d8d7be73",
-24573
+"comp.h84ec7bd353e5",
+516093
 ]
 },
 "s6/comp/$/soft-emit/$/^1": {
@@ -29900,22 +29900,22 @@
 "s6/comp/$/soft-emit/$/^2": {
 "battery": [],
 "in": [
-"comp.h9441d8d7be73",
-34275589885
+"comp.h84ec7bd353e5",
+549671665405
 ]
 },
 "s6/comp/$/soft-emit/$/^3": {
 "battery": [],
 "in": [
-"comp.h9441d8d7be73",
-133938941
+"comp.h07981520aca4",
+48893
 ]
 },
 "s6/comp/$/soft-emit/$/^4": {
 "battery": [],
 "in": [
-"comp.hc3803d767cd5",
-65453
+"comp.h07981520aca4",
+8322989
 ]
 },
 "s6/comp/$/soft-emit/$/^4/$/^0": {
@@ -32383,8 +32383,8 @@
 }
 },
 "pill": {
-"bytes": 800893,
-"sha256": "0934c41d967f1414ad945418b989adaeba2563642d181dfe9c633ef9a67d6ef5"
+"bytes": 800896,
+"sha256": "498832f2a6bcd2f5b7fec1c68e7e4ec8ccd8e1e88470379bbcbea79fe678f1b3"
 },
 "unlocated": {
 "s12/vast/cram/^1/parse/down/^0/$/^0/$/^0": "no battery of that shape in the arm",
