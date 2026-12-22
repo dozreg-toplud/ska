@@ -821,12 +821,38 @@ theorem cut_use {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t 
     (hok : GOK G) (hok' : GOK (cutG G o b tag g t t0 t1 R)) (ho : o < G.bo)
     (hb : HoonMap.get G.blocks o = some b) (hpar : b.par = []) (hR : G.re ≤ R)
     (ht : ∀ x ∈ flattenNeed t, x < G.re ∧ HoonMap.get G.cond x = none)
-    (hfresh : ∀ x, x ∈ flattenNeed t0 ∨ x ∈ flattenNeed t1 → G.re ≤ x ∧ x < R) (P : Nat → Prop) (hg : P g) :
+    (hfresh : ∀ x, x ∈ flattenNeed t0 ∨ x ∈ flattenNeed t1 → G.re ≤ x ∧ x < R) (P : Nat → Prop) (hg : P g)
+    (hPt : ∀ x ∈ flattenNeed t, P x) :
     UseG G (cutG G o b tag g t t0 t1 R) o P := by
   obtain ⟨Uo, Uif, U0, U1, Uj, Uin⟩ := cut_unp (tag := tag) (g := g) (t := t) (t0 := t0) (t1 := t1) hok ho hb
     hpar hR ht hfresh
   obtain ⟨bu, hbu⟩ : ∃ bu, HoonMap.get (unpM G) o = some bu := ⟨_, by rw [get_unpM, hb]; rfl⟩
-  refine ⟨fun y b' hy hb' x hx => ?_, fun k e hk => ?_⟩
+  refine ⟨fun y b' hy hb' x hx => ?_, fun k e hk => ?_, fun y b' hy hb' x hx => ?_⟩
+  rotate_left 2
+  · -- the parameters: the join takes the registers of `t`; the block `in` has those that `o` had
+    have hlt : y < G.bo + 5 := hok'.unp_lt hb'
+    by_cases h0 : y = o
+    · rw [h0, Uo] at hb'; cases hb'
+      first | cases hx | simp at hx
+    by_cases h4 : y = G.bo + 4
+    · rw [h4, Uif] at hb'; cases hb'
+      first | cases hx | simp at hx
+    by_cases h1 : y = G.bo
+    · rw [h1, U0] at hb'; cases hb'
+      first | cases hx | simp at hx
+    by_cases h2 : y = G.bo + 1
+    · rw [h2, U1] at hb'; cases hb'
+      first | cases hx | simp at hx
+    by_cases h3 : y = G.bo + 3
+    · rw [h3, Uj] at hb'; cases hb'
+      exact Or.inr (Or.inl (hPt x hx))
+    by_cases h5 : y = G.bo + 2
+    · rw [h5, (Uin bu hbu).1] at hb'; cases hb'
+      exact Or.inr (Or.inr ⟨_, hbu, hx⟩)
+    · exfalso
+      rcases hy with hy | hy
+      · exact h0 hy
+      · omega
   · have hlt : y < G.bo + 5 := hok'.unp_lt hb'
     by_cases h0 : y = o
     · rw [h0, Uo] at hb'; cases hb'
@@ -933,7 +959,7 @@ theorem meetLaxLaw {o g r : Nat} {h tt t : Need}
   have UC : UseG G G3 o (fun x => x ∈ flattenNeed (Need.lax g r h tt) ∨ x ∈ flattenNeed t) := by
     rw [hG3]
     exact cut_use pre.ok (by rw [← hG3]; exact ok3) pre.ho hb hpar hR pre.treg hfresh _
-      (Or.inl (by simp [flattenNeed]))
+      (Or.inl (by simp [flattenNeed])) (fun x hx => Or.inr hx)
   have UAll : UseG G G' o (fun x => x ∈ flattenNeed (Need.lax g r h tt) ∨ x ∈ flattenNeed t) :=
     UseG.trans pre.ok
       (UseG.trans pre.ok UC sC Y0 s0 (Or.inr (Nat.le_refl _)) (fun x hx => by

@@ -1302,6 +1302,13 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           · cases hb
             simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, ha0] at hy
           · rw [B.ok.unpM_none hx] at hb; cases hb)
+      (fun x b hx hb => by
+        rw [U5] at hb
+        split at hb
+        · cases hb; rfl
+        · split at hb
+          · cases hb; rfl
+          · rw [B.ok.unpM_none hx] at hb; cases hb)
     obtain ⟨g6, f6⟩ := PC.fam hH5
     have f26 : FamFr s2 s6 := f5.trans f6 (by omega)
     have sp26 : ∀ l, l < s2.g.bo → HoonMap.get s6.sofp l = HoonMap.get s2.sofp l := fun l hl => by
