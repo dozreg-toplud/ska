@@ -36,9 +36,14 @@ table, and then runs the new code.  This file says how the two meet.
    * `FullF` (totality track): a `%full` poke at a formula that is a cell and not under `%bare` returns an `%ir`
      with one argument, the need `this`, a block 0 with no parameter (what `topBody` asks before it runs it);
    * `ProgF` / `ProgB` ((PROG) and its converse at the poke): the hybrid of the table `PG st1` of the state
-     behind the poke, run on the code of the poke, against the reference on `[u f]`.  `progF_of_mono` gives
-     `ProgF` from `prog_top_subj_le` where the code of the poke is the entry by subject of a bell of the table
-     that the subject fits and the reference by nomm is the reference by formula there (`FullMono`);
+     behind the poke, run on the code of the poke, against the reference on `[u f]`.  `FullMono` says where the
+     code of the poke stands in the table (the entry by subject of a bell that the subject fits, whose formula is
+     the ovum's).  From it `progRef_of_mono` gives (PROG) at the poke over the hybrid of `nkRef`.  **`ProgF` does
+     NOT follow from the present (PROG)**: it bounds the indirect calls by the fuel of the reference by FORMULA
+     (the measure of the induction), and (PROG) bounds them by the fuel of the reference by NOMM, which is larger
+     at every `%9` (`code_agree`).  What is missing is that the indirect calls met in the run of the nomm return
+     below the fuel of `+mink` on `[u f]`: the forward agreement of the nomm with `+mink` over call ANSWERS
+     capped below that fuel, and (PROG) over such answers;
    * `SimF` / `SimB` (the simulation of the hybrid by the interpreter and back, at the code of the poke): the one
      place where the table GROWS.  What it needs of the state (not proved here, see the report, section 76): the
      table `PG` and the code table are monotone along `Ext` at the bells a code of the table calls, a `%dire`
@@ -373,35 +378,60 @@ theorem nok_both (hrefl : ∀ st, Ext st st) (hfull : FullF poke Inv) (hprogF : 
     NokFwd poke Inv Ext n ∧ NokBwd poke Inv Ext n :=
   ⟨nokFwd_all hrefl hfull hprogF hsimF n, nokBwd_all hrefl hprogB hsimB n⟩
 
-/-! ## 4. (PROG) at the poke from (PROG) of the table -/
+/-! ## 4. The code of the poke in the table; (PROG) at the poke over the reference -/
 
 /-- **The code of a `%full` poke is an entry by subject of the table behind it**: of a bell that the subject
-fits, whose nomm computes on the subject what the formula does. -/
+fits, whose formula is the formula of the ovum.  The poke hands out `+optimize` of the `mono.cache` entry, so `PG`
+is to be the table of the OPTIMIZED straights (of the caches, or of the totality track's ghost table). -/
 def FullMono (CD : σ → Bell → Option Nomm) : Prop :=
   ∀ (st : σ) (u f : Noun) (b : Bell) (c : Straight TM) (new : Noun) (st1 : σ), Inv st →
     poke st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st1) →
-    ∃ b' nm, CD st1 b' = some nm ∧ (PG st1).mono b' = some c ∧ SkaModel.Fits b'.less u ∧
-      ∀ m r, minkF libT (A 0) m [] u f = some r → nommF libT (A 0) (CD st1) m [] u nm = some r
+    ∃ b' nm, CD st1 b' = some nm ∧ (PG st1).mono b' = some c ∧ SkaModel.Fits b'.less u ∧ b'.fol = f
 
-/-- **`ProgF` from (PROG) of the table of every state behind a `%full` poke.** -/
-theorem progF_of_mono {CD : σ → Bell → Option Nomm} (hmono : FullMono (poke := poke) (Inv := Inv) (PG := PG) CD)
+/-- **At a bell of the table the reference by nomm is the reference by formula** on the subjects that fit the
+bell (`nomm_agree`), in both directions.  THE FUELS DIFFER: the nomm of `[9 a c]` is a `%7` over a `%2`, so it
+needs one more than `+mink` at every such call (executed, `fin/r16/W9.lean`: `[9 2 0 1]` on `[[1 42] 0]` returns
+at the fuel 2 by formula and at 3 by nomm), and a folded part needs less. -/
+theorem code_agree {code : Bell → Option Nomm} (hc : CodeOK libT code) {b' : Bell} {nm : Nomm} {u gul : Noun}
+    (hcd : code b' = some nm) (hfit : SkaModel.Fits b'.less u) (t : Trace) (r : Tone) :
+    (∃ n, minkF libT gul n t u b'.fol = some r) ↔ ∃ m, nommF libT gul code m t u nm = some r :=
+  nomm_agree libT gul code hc (hc b' nm hcd) hfit t r
+
+/-- **(PROG) at the code of a `%full` poke, over the reference**: where the reference returns on `[u f]`, the
+hybrid of the table behind the poke with the REFERENCE at the indirect calls (`nkRef`, no bound) returns the same
+on the code of the poke, up to the content of mean frames. -/
+def ProgRef : Prop :=
+  ∀ (st : σ) (u f : Noun) (b : Bell) (c : Straight TM) (new : Noun) (st1 : σ) (m : Nat) (r : Tone),
+    Inv st → poke st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st1) →
+    minkF libT (A 0) m [] u f = some r →
+    ∃ d r0, execEntry libT (progO (PG st1) nkRef d) () c [u] [] (A 0) = some (r0, ()) ∧
+      blur (some r0) = blur (some r)
+
+/-- **`ProgRef` from (PROG) of the table of every state behind a `%full` poke.**  This is NOT `ProgF`: `ProgF`
+bounds the indirect calls of the hybrid by the fuel of the reference BY FORMULA, and (PROG) bounds them by the fuel
+of the reference BY NOMM, which is larger (`code_agree`).  `ProgF` needs the forward agreement of the nomm with
+`+mink` with the indirect calls answered below the fuel of `+mink`, and (PROG) over such answers: both wait for
+the law (RUN) over call answers. -/
+theorem progRef_of_mono {CD : σ → Bell → Option Nomm} (hmono : FullMono (poke := poke) (Inv := Inv) (PG := PG) CD)
     (htab : ∀ (st : σ) (u f : Noun) (b : Bell) (c : Straight TM) (new : Noun) (st1 : σ), Inv st →
       poke st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st1) →
       CodeOK libT (CD st1) ∧ FolOK (CD st1) ∧ NeedDet (CD st1) (PG st1).need ∧ (PG st1).Closed ∧
         (∀ b nm str, CD st1 b = some nm → (PG st1).nary b = some str → NaryOK (PG st1).need (CD st1) b nm str) ∧
         (∀ b nm str, CD st1 b = some nm → (PG st1).mono b = some str → MonoOK (PG st1).need (CD st1) nm str)) :
-    ProgF poke Inv PG := by
-  intro N st u f b c new st1 m r hI hp hm hr
-  obtain ⟨b', nm, hcd, hmo, hfit, href⟩ := hmono st u f b c new st1 hI hp
-  obtain ⟨hc, hfol, hdet, hcl, hNa, hMo⟩ := htab st u f b c new st1 hI hp
-  have h := prog_top_subj_le (nk := nkBelow N) (N := N) (d := 2 * m) hc hfol hdet hcl hNa hMo
-    (fun u f r m hm hr => nkBelow_fwd hm hr) hcd hmo hfit (href m r hr) hm (by omega)
-  cases he : execEntry libT (progO (PG st1) (nkBelow N) (2 * m)) () c [u] [] (A 0) with
+    ProgRef (poke := poke) (Inv := Inv) (PG := PG) := by
+  intro st u f b c new st1 m r hI hp hr
+  obtain ⟨b', nm, hcd, hmo, hfit, hfol⟩ := hmono st u f b c new st1 hI hp
+  obtain ⟨hc, hfolOK, hdet, hcl, hNa, hMo⟩ := htab st u f b c new st1 hI hp
+  subst hfol
+  obtain ⟨m', hm'⟩ := (code_agree hc hcd hfit [] r).1 ⟨m, hr⟩
+  have h := prog_top_subj (nk := nkRef) (N := m' + 1) (d := 2 * m') hc hfolOK hdet hcl hNa hMo
+    (fun u f r m _ hr => nkRef_fwd hr) hcd hmo hfit hm' (by omega) (by omega)
+  cases he : execEntry libT (progO (PG st1) nkRef (2 * m')) () c [u] [] (A 0) with
   | none => rw [he] at h; cases r <;> simp [RunSpec.blur] at h
   | some x =>
     obtain ⟨r0, ⟨⟩⟩ := x
     rw [he] at h
-    exact ⟨2 * m, r0, he, h⟩
+    exact ⟨2 * m', r0, he, h⟩
 
 end Assembly
 
@@ -409,6 +439,7 @@ end Assembly
 #print axioms prog_top_subj_le
 #print axioms prog_top_args_le
 #print axioms nok_both
-#print axioms progF_of_mono
+#print axioms code_agree
+#print axioms progRef_of_mono
 
 end Formalization.SkaModel.RunSpec
