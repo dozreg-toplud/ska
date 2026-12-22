@@ -1670,6 +1670,590 @@ theorem into_rel {sofs : LS} {ρ : Rens} {axe o : Nat} {l : Laze LS} {z zd zr : 
       fun lb hl hne => F.old lb (by show lb < g1.bo; rw [hbo]; exact hl) hne,
       fun lb hl hn => F.non lb (by show lb < g1.bo; rw [hbo]; exact hl) hn⟩, new'⟩
 
+/-! ## The arm `+laze-split` against `+split` with `+soft-split`
+
+The same walk as for `+into`: `splitNed` is `stepO true`, so the algebra is that of one step of the trap.  The spin
+(`split_run`, `splitspin_rel`) and the step law (`split_rel`) are those of `+into` with the halves `hdO`, `tlO`. -/
+
+theorem splitNed_eq (a : NeedOrd) : splitNed a = stepO true a := by cases a <;> rfl
+
+/-- The shapes of the halves. -/
+def hdO (a : NeedOrd) : NeedOrd := (stepO true a).1
+
+def tlO (a : NeedOrd) : NeedOrd := (stepO true a).2
+
+theorem pieces_hd {l : List NeedOrd} (h : Pieces l) : Pieces (l.map hdO) :=
+  ⟨fun y hy => by
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hy
+      exact (stepO_pc true (h.1 x hx)).1,
+    List.pairwise_map.2 (h.2.imp_of_mem (fun ha hb hab => (stepO_apart true hab).1))⟩
+
+theorem pieces_tl {l : List NeedOrd} (h : Pieces l) : Pieces (l.map tlO) :=
+  ⟨fun y hy => by
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hy
+      exact (stepO_pc true (h.1 x hx)).2,
+    List.pairwise_map.2 (h.2.imp_of_mem (fun ha hb hab => (stepO_apart true hab).2))⟩
+
+/-- Both halves go through the union of a block of pieces. -/
+theorem split_blk : ∀ (l : List NeedOrd), Pieces l →
+    hdO (blkU l) = blkU (l.map hdO) ∧ tlO (blkU l) = blkU (l.map tlO) := by
+  intro l
+  induction l with
+  | nil => intro _; exact ⟨rfl, rfl⟩
+  | cons x l ih =>
+    intro h
+    obtain ⟨i1, i2⟩ := ih h.tail
+    obtain ⟨pcl, apl⟩ := blk_facts l h.tail
+    have hx : Pc x := h.1 x List.mem_cons_self
+    have hxl : Apart x (blkU l) := apl x (fun z hz => (List.pairwise_cons.1 h.2).1 z hz)
+    have u := stepO_uni true hxl.symm pcl hx
+    have e1 : hdO (uniOrd (blkU l) x) = uniOrd (hdO (blkU l)) (hdO x) := congrArg Prod.fst u
+    have e2 : tlO (uniOrd (blkU l) x) = uniOrd (tlO (blkU l)) (tlO x) := congrArg Prod.snd u
+    have hd := pieces_hd h
+    have hr := pieces_tl h
+    rw [List.map_cons] at hd hr
+    rw [blkU_cons h, List.map_cons, List.map_cons, blkU_cons hd, blkU_cons hr, e1, e2, i1, i2]
+    exact ⟨rfl, rfl⟩
+
+/-- `+split-need` read on shapes, in any state. -/
+theorem splitNeed_ord {ned nh nt : Need} {o : Nat} {g g' : Gen TM} (e : splitNeed ned o g = some ((nh, nt), g')) :
+    needToOrd nh = hdO (needToOrd ned) ∧ needToOrd nt = tlO (needToOrd ned) ∧ g'.bo = g.bo := by
+  cases ned with
+  | pair p q =>
+    have e' : some ((p, q), g) = some ((nh, nt), g') := e
+    cases e'; exact ⟨rfl, rfl, rfl⟩
+  | none =>
+    have e' : some ((Need.none, Need.none), g) = some ((nh, nt), g') := e
+    cases e'; exact ⟨rfl, rfl, rfl⟩
+  | this r =>
+    obtain ⟨rh, g1, e1, ea⟩ := bindC_some e
+    have e1' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (rh, g1) := e1
+    cases e1'
+    obtain ⟨rt, g2, e2, eb⟩ := bindC_some ea
+    have e2' : some (g.re + 1, ({ g with re := g.re + 1 + 1 } : Gen TM)) = some (rt, g2) := e2
+    cases e2'
+    obtain ⟨u, g3, e3, ec⟩ := bindC_some eb
+    have ec' : some ((Need.this g.re, Need.this (g.re + 1)), g3) = some ((nh, nt), g') := ec
+    cases ec'
+    exact ⟨rfl, rfl, (addOps_bo e3).trans rfl⟩
+  | both r h t =>
+    obtain ⟨⟨r1, n1⟩, g1, e1, ea⟩ := bindC_some e
+    obtain ⟨⟨r2, n2⟩, g2, e2, eb⟩ := bindC_some ea
+    obtain ⟨u, g3, e3, ec⟩ := bindC_some eb
+    have ec' : some ((n1, n2), g3) = some ((nh, nt), g') := ec
+    cases ec'
+    obtain ⟨m1, b1⟩ := mustAt_ord e1
+    obtain ⟨m2, b2⟩ := mustAt_ord e2
+    exact ⟨m1, m2, by rw [addOps_bo e3, b2, b1]⟩
+  | lax gg r h t =>
+    obtain ⟨u, g1, e1, ea⟩ := bindC_some e
+    have ea' : some ((h, t), g1) = some ((nh, nt), g') := ea
+    cases ea'
+    exact ⟨rfl, rfl, addOps_bo e1⟩
+
+/-- The looks of the head half, of the tail half, and no crash on the axis 0. -/
+def HLk (lok : LS) (y : Nat) : Prop := ∃ a ∈ HoonSet.toList lok, 4 ≤ a ∧ cap a = 2 ∧ y = mas a
+
+def TLk (lok : LS) (y : Nat) : Prop := ∃ a ∈ HoonSet.toList lok, 4 ≤ a ∧ cap a ≠ 2 ∧ y = mas a
+
+def ZLk (lok : LS) : Prop := ∀ a ∈ HoonSet.toList lok, a ≠ 0
+
+/-- `+split-sure` read on shapes (the clauses in the places of those of `intoSure_ord`). -/
+theorem splitSure_ord {o : Nat} {sur sh sT : Sure LS} {g g' : Gen TM}
+    (h : splitSure sur o g = some ((sh, sT), g')) :
+    True ∧ g'.bo = g.bo ∧ needToOrd sh.ned = hdO (needToOrd sur.ned) ∧
+      needToOrd sT.ned = tlO (needToOrd sur.ned) ∧ True ∧ ZLk sur.lok ∧
+      (∀ y, y ∈ HoonSet.toList sh.lok ↔ HLk sur.lok y) ∧ (∀ y, y ∈ HoonSet.toList sT.lok ↔ TLk sur.lok y) := by
+  unfold splitSure at h
+  obtain ⟨⟨lh, lt⟩, hl, h⟩ := Option.bind_eq_some_iff.1 h
+  obtain ⟨⟨⟨nh, nt⟩, g1⟩, hs, h⟩ := Option.map_eq_some_iff.1 h
+  cases h
+  obtain ⟨k1, k2, k3⟩ := splitLok_spec hl
+  obtain ⟨a1, a2, a3⟩ := splitNeed_ord hs
+  exact ⟨trivial, a3, a1, a2, trivial, k1, k2, k3⟩
+
+theorem lazeSplitSure_char (s : SureO LS) (hg : ZLk s.lok) :
+    ∃ lh lt, lazeSplitSure s = some (⟨hdO s.ned, lh⟩, ⟨tlO s.ned, lt⟩) ∧
+      (∀ y, y ∈ HoonSet.toList lh ↔ HLk s.lok y) ∧ (∀ y, y ∈ HoonSet.toList lt ↔ TLk s.lok y) := by
+  obtain ⟨lh, lt, e, _, _⟩ := splitLokS_ret s.lok (fun h => hg 0 h rfl)
+  have e' : splitLok s.lok = some (lh, lt) := e
+  obtain ⟨_, k2, k3⟩ := splitLok_spec e'
+  refine ⟨lh, lt, ?_, k2, k3⟩
+  unfold lazeSplitSure
+  rw [e, splitNed_eq]; rfl
+
+/-- A run of two `+soft-make`s. -/
+theorem two_made {j : Nat} {way : LazyWay} {s0 st' : GenSf TM} {d1 d2 : Nat × Nat} {s1 s2 : Sure LS}
+    {b1 b2 : List (LazyEnt LS)} (m : Mk j way s0 [(d1, s1, b1), (d2, s2, b2)] st')
+    (hlab0 : ∀ l q, HoonMap.get s0.sofp l = some q → l < s0.g.bo) :
+    s0.g.bo ≤ st'.g.bo ∧ LabOK st' ∧ (∀ lb, lb < s0.g.bo → HoonMap.get st'.sofp lb = HoonMap.get s0.sofp lb) ∧
+      (∀ y ∈ b1 ++ b2, y.way = way ∧ s0.g.bo ≤ y.o ∧ y.o < st'.g.bo ∧ sureEmpty y.sure = false ∧
+        ∃ q, HoonMap.get st'.sofp y.o = some q ∧ q.o = j) ∧
+      ((b1 = [] ∧ sureEmpty s1 = true) ∨ ∃ l, b1 = [⟨l, way, s1⟩]) ∧
+      ((b2 = [] ∧ sureEmpty s2 = true) ∨ ∃ l, b2 = [⟨l, way, s2⟩]) := by
+  obtain ⟨_, _, m3, m4, m5, m6, _⟩ := m.st hlab0
+  have ne := Mk.ne m
+  have h1 := m6 _ List.mem_cons_self
+  have h2 := m6 _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  refine ⟨m3, fun lb q hq => ?_, m4, fun y hy => ?_, ?_, ?_⟩
+  · by_cases hl : lb < s0.g.bo
+    · exact Nat.lt_of_lt_of_le hl m3
+    · exact (m5 lb q (Nat.le_of_not_lt hl) hq).2.1
+  · rcases List.mem_append.1 hy with hy | hy
+    · rcases h1 with ⟨e, _⟩ | ⟨l, e, c1, c2, c3⟩
+      · have e' : b1 = [] := e
+        rw [e'] at hy; exact absurd hy List.not_mem_nil
+      · have e' : b1 = [⟨l, way, s1⟩] := e
+        have hn := ne _ List.mem_cons_self y hy
+        rw [e'] at hy
+        rw [List.mem_singleton.1 hy] at hn ⊢
+        exact ⟨rfl, c1, c2, hn, _, c3, rfl⟩
+    · rcases h2 with ⟨e, _⟩ | ⟨l, e, c1, c2, c3⟩
+      · have e' : b2 = [] := e
+        rw [e'] at hy; exact absurd hy List.not_mem_nil
+      · have e' : b2 = [⟨l, way, s2⟩] := e
+        have hn := ne _ (List.mem_cons_of_mem _ List.mem_cons_self) y hy
+        rw [e'] at hy
+        rw [List.mem_singleton.1 hy] at hn ⊢
+        exact ⟨rfl, c1, c2, hn, _, c3, rfl⟩
+  · rcases h1 with ⟨e, he⟩ | ⟨l, e, _⟩
+    · exact Or.inl ⟨e, he⟩
+    · exact Or.inr ⟨l, e⟩
+  · rcases h2 with ⟨e, he⟩ | ⟨l, e, _⟩
+    · exact Or.inl ⟨e, he⟩
+    · exact Or.inr ⟨l, e⟩
+
+/-- What `+soft-split` does with one soft entry, read on shapes (the fields of `SoftOut`). -/
+structure SplitOut (x : LazyEnt LS) (c : Nat) (st st' : GenSf TM) (bd out : List (LazyEnt LS)) : Prop where
+  bo : st.g.bo ≤ st'.g.bo
+  lab : ∀ lb q, HoonMap.get st'.sofp lb = some q → lb < st'.g.bo
+  old : ∀ lb, lb < st.g.bo → lb ≠ x.o → HoonMap.get st'.sofp lb = HoonMap.get st.sofp lb
+  new : ∀ y ∈ bd ++ out, y.way = x.way ∧ st.g.bo ≤ y.o ∧ y.o < st'.g.bo ∧
+    ∃ q, HoonMap.get st'.sofp y.o = some q ∧ q.o = c
+  dnd : Dec (bd.map ndO) [hdO (needToOrd x.sure.ned)]
+  rcd : Dec (out.map ndO) [tlO (needToOrd x.sure.ned)]
+  glk : ZLk x.sure.lok
+  dlk : ∀ y, (∃ e ∈ bd, y ∈ HoonSet.toList e.sure.lok) ↔ HLk x.sure.lok y
+  rlk : ∀ y, (∃ e ∈ out, y ∈ HoonSet.toList e.sure.lok) ↔ TLk x.sure.lok y
+  nemp : ∀ y ∈ bd ++ out, sureEmpty y.sure = false
+
+/-- The entries of one made piece decompose its shape, and carry its looks but the look at the noun itself. -/
+theorem piece_dec {way : LazyWay} {t : Sure LS} {b : List (LazyEnt LS)} {r : NeedOrd} (hr : needToOrd t.ned = r)
+    (hp : Pc r) (hb : (b = [] ∧ sureEmpty t = true) ∨ ∃ l, b = [⟨l, way, t⟩]) :
+    Dec (b.map ndO) [r] ∧ ∀ y, y ≠ 1 → ((∃ e ∈ b, y ∈ HoonSet.toList e.sure.lok) ↔ y ∈ HoonSet.toList t.lok) := by
+  rcases hb with ⟨e, he⟩ | ⟨l, e⟩
+  · subst e
+    have hn : r = NeedOrd.none := by rw [← hr, sureEmpty_ned he]; rfl
+    refine ⟨by rw [hn]; exact Dec.nil_none, fun y hy => ⟨?_, fun h => absurd (sureEmpty_lok he y h) hy⟩⟩
+    rintro ⟨e, he', _⟩; exact absurd he' List.not_mem_nil
+  · subst e
+    refine ⟨by show Dec [needToOrd t.ned] [r]; rw [hr]; exact Dec.one hp, fun y _ => ⟨?_, fun h => ?_⟩⟩
+    · rintro ⟨e, he', hy⟩
+      rw [List.mem_singleton.1 he'] at hy; exact hy
+    · exact ⟨_, List.mem_singleton.2 rfl, h⟩
+
+set_option maxHeartbeats 800000 in
+theorem softSplit_blk {x : LazyEnt LS} {st st' : GenSf TM} {bd out : List (LazyEnt LS)} {p : SoftPart}
+    (hp : HoonMap.get st.sofp x.o = some p) (hlab : ∀ l q, HoonMap.get st.sofp l = some q → l < st.g.bo)
+    (hpc : Pc (needToOrd x.sure.ned)) (h : softSplit x st = some ((bd, out), st')) :
+    SplitOut x p.o st st' bd out := by
+  obtain ⟨p', sh, sT, g1, hg, _, hsure, s3, emk1, emk2⟩ := softSplit_eq h
+  have ep : p' = p := by rw [hp] at hg; exact (Option.some.inj hg).symm
+  subst ep
+  obtain ⟨_, hbo, ed, erc, _, glk, kd, kr⟩ := splitSure_ord hsure
+  have mAll : Mk p'.o x.way ⟨g1, st.soft, HoonMap.del st.sofp x.o⟩
+      [(descend (p'.node, p'.pre) 0, sh, bd), (descend (p'.node, p'.pre) 1, sT, out)] st' :=
+    Mk.cons emk1 (Mk.cons emk2 (Mk.nil _))
+  obtain ⟨m1, m2, m3, m4, m5, m6⟩ := two_made mAll (fun l q hq => by
+    have hq' : HoonMap.get (HoonMap.del st.sofp x.o) l = some q := hq
+    rw [HoonMap.get_del] at hq'
+    split at hq'
+    · cases hq'
+    · show l < g1.bo
+      rw [hbo]; exact hlab l q hq')
+  have m1' : g1.bo ≤ st'.g.bo := m1
+  have pcs := stepO_pc true hpc
+  obtain ⟨dD, lD⟩ := piece_dec ed.symm.symm pcs.1 m5
+  obtain ⟨dR, lR⟩ := piece_dec erc.symm.symm pcs.2 m6
+  refine ⟨by rw [← hbo]; exact m1', m2, ?_, ?_, dD, dR, glk, ?_, ?_, fun y hy => (m4 y hy).2.2.2.1⟩
+  · intro lb hl hne
+    have e1 : HoonMap.get st'.sofp lb = HoonMap.get (HoonMap.del st.sofp x.o) lb :=
+      m3 lb (by show lb < g1.bo; rw [hbo]; exact hl)
+    rw [e1, HoonMap.get_del, if_neg hne]
+  · intro y hy
+    obtain ⟨a1, a2, a3, _, a5⟩ := m4 y hy
+    have a2' : g1.bo ≤ y.o := a2
+    exact ⟨a1, by rw [← hbo]; exact a2', a3, a5⟩
+  · intro y
+    constructor
+    · rintro ⟨e, he, hy⟩
+      by_cases y1 : y = 1
+      · exfalso
+        rcases m5 with ⟨e0, _⟩ | ⟨l, e0⟩
+        · rw [e0] at he; exact absurd he List.not_mem_nil
+        · rw [e0] at he; rw [List.mem_singleton.1 he] at hy
+          obtain ⟨a, _, h4, _, hm⟩ := (kd y).1 hy
+          have := mas_ge2 h4; omega
+      · exact (kd y).1 ((lD y y1).1 ⟨e, he, hy⟩)
+    · intro hy
+      obtain ⟨a, _, h4, _, hm⟩ := hy
+      have y1 : y ≠ 1 := by have := mas_ge2 h4; omega
+      exact (lD y y1).2 ((kd y).2 ⟨a, ‹_›, h4, ‹_›, hm⟩)
+  · intro y
+    constructor
+    · rintro ⟨e, he, hy⟩
+      by_cases y1 : y = 1
+      · exfalso
+        rcases m6 with ⟨e0, _⟩ | ⟨l, e0⟩
+        · rw [e0] at he; exact absurd he List.not_mem_nil
+        · rw [e0] at he; rw [List.mem_singleton.1 he] at hy
+          obtain ⟨a, _, h4, _, hm⟩ := (kr y).1 hy
+          have := mas_ge2 h4; omega
+      · exact (kr y).1 ((lR y y1).1 ⟨e, he, hy⟩)
+    · intro hy
+      obtain ⟨a, _, h4, _, hm⟩ := hy
+      have y1 : y ≠ 1 := by have := mas_ge2 h4; omega
+      exact (lR y y1).2 ((kr y).2 ⟨a, ‹_›, h4, ‹_›, hm⟩)
+
+theorem splitEntS_none {x : LazyEnt LS} {st st1 : GenSf TM} {b c : List (LazyEnt LS)}
+    (hn : HoonMap.get st.sofp x.o = Option.none) (h : splitEntS x st = some ((b, c), st1)) :
+    ∃ sd sr g1, splitSure x.sure x.o st.g = some ((sd, sr), g1) ∧ st1 = { st with g := g1 } ∧
+      b = entIf x.o x.way sd ∧ c = entIf x.o x.way sr := by
+  unfold splitEntS at h
+  obtain ⟨sof, s0, e0, h⟩ := bind_some h
+  have e0' : some (HoonMap.get st.sofp x.o, st) = some (sof, s0) := e0
+  cases e0'
+  rw [hn] at h
+  have h' : liftS (splitEnt x) st = some ((b, c), st1) := h
+  obtain ⟨g1, e1, rfl⟩ := liftS_inv h'
+  unfold splitEnt at e1
+  obtain ⟨⟨sd, sr⟩, g2, e2, e3⟩ := bindC_some e1
+  have e3' : some ((entIf x.o x.way sd, entIf x.o x.way sr), g2) = some ((b, c), g1) := e3
+  cases e3'
+  exact ⟨sd, sr, _, e2, rfl, rfl, rfl⟩
+
+theorem splitEntS_some {x : LazyEnt LS} {st st1 : GenSf TM}
+    {r : List (LazyEnt LS) × List (LazyEnt LS)} {p : SoftPart} (hp : HoonMap.get st.sofp x.o = some p)
+    (h : splitEntS x st = some (r, st1)) : softSplit x st = some (r, st1) := by
+  unfold splitEntS at h
+  obtain ⟨sof, s0, e0, h⟩ := bind_some h
+  have e0' : some (HoonMap.get st.sofp x.o, st) = some (sof, s0) := e0
+  cases e0'
+  rw [hp] at h
+  exact h
+
+set_option maxHeartbeats 1600000 in
+/-- **A block of soft entries of one call under the gate of `+split`**: the entries made decompose the halves of
+the pieces of the block, are new labels of the call, and the looks are those of the entries of the block. -/
+theorem split_run {c : Nat} : ∀ (blk rs : List (LazyEnt LS)) (st st' : GenSf TM)
+    (don rec : List (List (LazyEnt LS))),
+    (∀ x ∈ blk, ∃ p, HoonMap.get st.sofp x.o = some p ∧ p.o = c) → Pieces (blk.map ndO) → LabOK st →
+    (∀ x ∈ blk, x.o < st.g.bo) → blk.Pairwise (fun x y => x.o ≠ y.o) →
+    spinSplit splitEntS (blk ++ rs) st = some ((don, rec), st') →
+    ∃ ds rcs st1 don' rec', don = ds ++ don' ∧ rec = rcs ++ rec' ∧
+      spinSplit splitEntS rs st1 = some ((don', rec'), st') ∧ Frm blk st st1 ∧
+      (∀ y ∈ ds.flatten ++ rcs.flatten, st.g.bo ≤ y.o ∧ y.o < st1.g.bo ∧ sureEmpty y.sure = false ∧
+        (∃ q, HoonMap.get st1.sofp y.o = some q ∧ q.o = c) ∧ ∃ x ∈ blk, y.way = x.way) ∧
+      Dec (ds.flatten.map ndO) ((blk.map ndO).map hdO) ∧
+      Dec (rcs.flatten.map ndO) ((blk.map ndO).map tlO) ∧
+      (∀ x ∈ blk, ZLk x.sure.lok) ∧
+      (∀ y, (∃ e ∈ ds.flatten, y ∈ HoonSet.toList e.sure.lok) ↔ ∃ x ∈ blk, HLk x.sure.lok y) ∧
+      (∀ y, (∃ e ∈ rcs.flatten, y ∈ HoonSet.toList e.sure.lok) ↔ ∃ x ∈ blk, TLk x.sure.lok y) := by
+  intro blk
+  induction blk with
+  | nil =>
+    intro rs st st' don rec _ _ hlab _ _ hrun
+    refine ⟨[], [], st, don, rec, rfl, rfl, hrun, ⟨Nat.le_refl _, hlab, fun _ _ _ => rfl, fun _ _ h => h⟩,
+      fun y hy => absurd hy List.not_mem_nil, Dec.nil, Dec.nil, fun x hx => absurd hx List.not_mem_nil, ?_, ?_⟩
+    · intro y; constructor
+      · rintro ⟨e, he, _⟩; exact absurd he List.not_mem_nil
+      · rintro ⟨x, hx, _⟩; exact absurd hx List.not_mem_nil
+    · intro y; constructor
+      · rintro ⟨e, he, _⟩; exact absurd he List.not_mem_nil
+      · rintro ⟨x, hx, _⟩; exact absurd hx List.not_mem_nil
+  | cons x blk ih =>
+    intro rs st st' don rec hsoft hpcs hlab hfr hnd hrun
+    obtain ⟨b, c', st1, bs, cs, e1, e2, rfl, rfl⟩ := spin_cons hrun
+    obtain ⟨p, hp, hpo⟩ := hsoft x List.mem_cons_self
+    have hpx : Pc (needToOrd x.sure.ned) := hpcs.1 (ndO x) (List.mem_map_of_mem List.mem_cons_self)
+    have SO := softSplit_blk hp hlab hpx (splitEntS_some hp e1)
+    rw [hpo] at SO
+    have hx_ne : ∀ y ∈ blk, x.o ≠ y.o := (List.pairwise_cons.1 hnd).1
+    obtain ⟨ds, rcs, st2, don', rec', rfl, rfl, e3, F, new', dD, dR, gl, dl, rl⟩ := ih rs st1 st' bs cs
+      (fun y hy => by
+        obtain ⟨q, hq, hqo⟩ := hsoft y (List.mem_cons_of_mem _ hy)
+        exact ⟨q, by rw [SO.old y.o (hfr y (List.mem_cons_of_mem _ hy)) (fun e => hx_ne y hy e.symm)]; exact hq, hqo⟩)
+      hpcs.tail SO.lab (fun y hy => Nat.lt_of_lt_of_le (hfr y (List.mem_cons_of_mem _ hy)) SO.bo)
+      (List.pairwise_cons.1 hnd).2 e2
+    refine ⟨b :: ds, c' :: rcs, st2, don', rec', rfl, rfl, e3, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · refine ⟨Nat.le_trans SO.bo F.bo, F.lab, fun lb hl hne => ?_, fun lb hl hn => ?_⟩
+      · rw [F.old lb (Nat.lt_of_lt_of_le hl SO.bo) (fun y hy => hne y (List.mem_cons_of_mem _ hy))]
+        exact SO.old lb hl (fun e => hne x List.mem_cons_self e.symm)
+      · apply F.non lb (Nat.lt_of_lt_of_le hl SO.bo)
+        rw [SO.old lb hl (fun e => by rw [e, hp] at hn; cases hn)]; exact hn
+    · intro y hy
+      have hy' : y ∈ b ++ c' ∨ y ∈ ds.flatten ++ rcs.flatten := by
+        rw [List.flatten_cons, List.flatten_cons] at hy
+        rcases List.mem_append.1 hy with h | h
+        · rcases List.mem_append.1 h with h | h
+          · exact Or.inl (List.mem_append_left _ h)
+          · exact Or.inr (List.mem_append_left _ h)
+        · rcases List.mem_append.1 h with h | h
+          · exact Or.inl (List.mem_append_right _ h)
+          · exact Or.inr (List.mem_append_right _ h)
+      rcases hy' with hy' | hy'
+      · obtain ⟨w1, w2, w3, q, hq, hqo⟩ := SO.new y hy'
+        refine ⟨w2, Nat.lt_of_lt_of_le w3 F.bo, SO.nemp y hy', ⟨q, ?_, hqo⟩, x, List.mem_cons_self, w1⟩
+        rw [F.old y.o w3 (fun z hz e => by have := hfr z (List.mem_cons_of_mem _ hz); omega)]; exact hq
+      · obtain ⟨w2, w3, w4, w5, z, hz, w6⟩ := new' y hy'
+        exact ⟨Nat.le_trans SO.bo w2, w3, w4, w5, z, List.mem_cons_of_mem _ hz, w6⟩
+    · have := Dec.app SO.dnd dD (pieces_hd hpcs)
+      rw [List.flatten_cons, List.map_append]
+      exact this
+    · have := Dec.app SO.rcd dR (pieces_tl hpcs)
+      rw [List.flatten_cons, List.map_append]
+      exact this
+    · intro z hz
+      rcases List.mem_cons.1 hz with rfl | hz
+      · exact SO.glk
+      · exact gl z hz
+    · intro y
+      rw [List.flatten_cons]
+      constructor
+      · rintro ⟨e, he, hy⟩
+        rcases List.mem_append.1 he with he | he
+        · exact ⟨x, List.mem_cons_self, (SO.dlk y).1 ⟨e, he, hy⟩⟩
+        · obtain ⟨z, hz, hd⟩ := (dl y).1 ⟨e, he, hy⟩
+          exact ⟨z, List.mem_cons_of_mem _ hz, hd⟩
+      · rintro ⟨z, hz, hd⟩
+        rcases List.mem_cons.1 hz with rfl | hz
+        · obtain ⟨e, he, hy⟩ := (SO.dlk y).2 hd
+          exact ⟨e, List.mem_append_left _ he, hy⟩
+        · obtain ⟨e, he, hy⟩ := (dl y).2 ⟨z, hz, hd⟩
+          exact ⟨e, List.mem_append_right _ he, hy⟩
+    · intro y
+      rw [List.flatten_cons]
+      constructor
+      · rintro ⟨e, he, hy⟩
+        rcases List.mem_append.1 he with he | he
+        · exact ⟨x, List.mem_cons_self, (SO.rlk y).1 ⟨e, he, hy⟩⟩
+        · obtain ⟨z, hz, hd⟩ := (rl y).1 ⟨e, he, hy⟩
+          exact ⟨z, List.mem_cons_of_mem _ hz, hd⟩
+      · rintro ⟨z, hz, hd⟩
+        rcases List.mem_cons.1 hz with rfl | hz
+        · obtain ⟨e, he, hy⟩ := (SO.rlk y).2 hd
+          exact ⟨e, List.mem_append_left _ he, hy⟩
+        · obtain ⟨e, he, hy⟩ := (rl y).2 ⟨z, hz, hd⟩
+          exact ⟨e, List.mem_append_right _ he, hy⟩
+
+set_option maxHeartbeats 3200000 in
+/-- **The spin of the gate of `+split` keeps the relation by blocks**: where the spin of `+split` (with `+soft-split`
+at the soft labels) answers on the entries of the lazy need, the `turn` of `+laze-split` answers on the entries of
+the `laze`, and the two lists of head halves, and the two of tail halves, are related by blocks in the state
+behind. -/
+theorem splitspin_rel {sofs : LS} {ρ : Rens} {sofp : TM SoftPart} {le : List (LazeEnt LS)}
+    {ze : List (LazyEnt LS)} (hB : BlkE sofs sofp ρ le ze) :
+    ∀ (st st' : GenSf TM) (don rec : List (List (LazyEnt LS))),
+      (∀ x ∈ ze, HoonMap.get st.sofp x.o = HoonMap.get sofp x.o) → LabOK st → (∀ x ∈ ze, x.o < st.g.bo) →
+      ze.Pairwise (fun x y => x.o = y.o → HoonMap.get sofp x.o = Option.none) →
+      spinSplit splitEntS ze st = some ((don, rec), st') →
+      ∃ halves, le.mapM (fun e => (lazeSplitSure e.sure).map fun (ed, er) =>
+          (lazeEntIf e.o e.way ed, lazeEntIf e.o e.way er)) = some halves ∧
+        BlkE sofs st'.sofp ρ (halves.map Prod.fst).flatten don.flatten ∧
+        BlkE sofs st'.sofp ρ (halves.map Prod.snd).flatten rec.flatten ∧
+        Frm ze st st' ∧ ∀ y ∈ don.flatten ++ rec.flatten, y.o < st'.g.bo := by
+  induction hB with
+  | nil =>
+    intro st st' don rec _ hlab _ _ hrun
+    have hrun' : some ((([] : List (List (LazyEnt LS))), ([] : List (List (LazyEnt LS)))), st) =
+        some ((don, rec), st') := hrun
+    cases hrun'
+    exact ⟨[], rfl, BlkE.nil, BlkE.nil, ⟨Nat.le_refl _, hlab, fun _ _ _ => rfl, fun _ _ h => h⟩,
+      fun y hy => absurd hy List.not_mem_nil⟩
+  | @one e x r rs h1 h2 h3 h4 h5 h6 hrest ih =>
+    intro st st' don rec hag hlab hfr hnd hrun
+    obtain ⟨b, c, st1, bs, cs, e1, e2, rfl, rfl⟩ := spin_cons hrun
+    have hxn : HoonMap.get st.sofp x.o = Option.none := by rw [hag x List.mem_cons_self]; exact h2
+    obtain ⟨sd, sr, g1, es, rfl, rfl, rfl⟩ := splitEntS_none hxn e1
+    obtain ⟨_, hbo, ed, erc, _, glk, kd, kr⟩ := splitSure_ord es
+    have tl := toList_ext h6
+    obtain ⟨ld, lr, eL, k2, k3⟩ := lazeSplitSure_char e.sure (by unfold ZLk; rw [tl]; exact glk)
+    obtain ⟨halves, eH, B1, B2, F, new'⟩ := ih ({ st with g := g1 }) st' bs cs
+      (fun y hy => hag y (List.mem_cons_of_mem _ hy))
+      (fun lb q hq => by show lb < g1.bo; rw [hbo]; exact hlab lb q hq)
+      (fun y hy => by show y.o < g1.bo; rw [hbo]; exact hfr y (List.mem_cons_of_mem _ hy))
+      (List.pairwise_cons.1 hnd).2 e2
+    have hxlt : x.o < g1.bo := by rw [hbo]; exact hfr x List.mem_cons_self
+    have hx' : HoonMap.get st'.sofp x.o = Option.none := F.non x.o hxlt hxn
+    have fbo : g1.bo ≤ st'.g.bo := F.bo
+    have nD : (⟨hdO e.sure.ned, ld⟩ : SureO LS).ned = needToOrd sd.ned := by
+      show hdO e.sure.ned = _; rw [h5, ed]
+    have nR : (⟨tlO e.sure.ned, lr⟩ : SureO LS).ned = needToOrd sr.ned := by
+      show tlO e.sure.ned = _; rw [h5, erc]
+    have lD : SetEq (⟨hdO e.sure.ned, ld⟩ : SureO LS).lok sd.lok := fun y => by
+      show y ∈ HoonSet.toList ld ↔ _
+      rw [k2 y, kd y]; unfold HLk; rw [tl]
+    have lR : SetEq (⟨tlO e.sure.ned, lr⟩ : SureO LS).lok sr.lok := fun y => by
+      show y ∈ HoonSet.toList lr ↔ _
+      rw [k3 y, kr y]; unfold TLk; rw [tl]
+    refine ⟨(lazeEntIf e.o e.way ⟨hdO e.sure.ned, ld⟩, lazeEntIf e.o e.way ⟨tlO e.sure.ned, lr⟩) :: halves,
+      ?_, ?_, ?_, ?_, ?_⟩
+    · rw [List.mapM_cons, eL, eH]; rfl
+    · rw [List.map_cons, List.flatten_cons, List.flatten_cons]
+      exact one_ent h1 hx' h3 h4 nD lD B1
+    · rw [List.map_cons, List.flatten_cons, List.flatten_cons]
+      exact one_ent h1 hx' h3 h4 nR lR B2
+    · refine ⟨Nat.le_trans (Nat.le_of_eq hbo.symm) fbo, F.lab, fun lb hl hne => ?_, fun lb hl hn => ?_⟩
+      · exact F.old lb (by show lb < g1.bo; rw [hbo]; exact hl) (fun y hy => hne y (List.mem_cons_of_mem _ hy))
+      · exact F.non lb (by show lb < g1.bo; rw [hbo]; exact hl) hn
+    · intro y hy
+      rw [List.flatten_cons, List.flatten_cons] at hy
+      have hent : ∀ (t : Sure LS), y ∈ entIf x.o x.way t → y.o < st'.g.bo := fun t ht => by
+        unfold entIf at ht
+        split at ht
+        · exact absurd ht List.not_mem_nil
+        · rw [List.mem_singleton.1 ht]
+          exact Nat.lt_of_lt_of_le hxlt fbo
+      rcases List.mem_append.1 hy with hy | hy
+      · rcases List.mem_append.1 hy with hy | hy
+        · exact hent _ hy
+        · exact new' y (List.mem_append_left _ hy)
+      · rcases List.mem_append.1 hy with hy | hy
+        · exact hent _ hy
+        · exact new' y (List.mem_append_right _ hy)
+  | @soft e blk c r rs h1 hne hms hall hpcs hned hlok hrest ih =>
+    intro st st' don rec hag hlab hfr hnd hrun
+    have hsoft : ∀ x ∈ blk, ∃ p, HoonMap.get st.sofp x.o = some p ∧ p.o = c := fun x hx => by
+      obtain ⟨p, hp, hpo⟩ := (hall x hx).1
+      exact ⟨p, by rw [hag x (List.mem_append_left _ hx)]; exact hp, hpo⟩
+    obtain ⟨hnd1, hnd2, hnd3⟩ := List.pairwise_append.1 hnd
+    have hdist : blk.Pairwise (fun x y => x.o ≠ y.o) := hnd1.imp_of_mem (fun {a} {b} ha hb hab e => by
+      obtain ⟨p, hp, _⟩ := (hall a ha).1
+      rw [hab e] at hp; cases hp)
+    obtain ⟨ds, rcs, st1, don', rec', rfl, rfl, e2, F1, new1, dD, dR, gl, dl, rl⟩ :=
+      split_run blk rs st st' don rec hsoft hpcs hlab (fun x hx => hfr x (List.mem_append_left _ hx)) hdist hrun
+    obtain ⟨halves, eH, B1, B2, F, new'⟩ := ih st1 st' don' rec'
+      (fun y hy => by
+        rw [F1.old y.o (hfr y (List.mem_append_right _ hy)) (fun x hx e => by
+          obtain ⟨p, hp, _⟩ := (hall x hx).1
+          rw [hnd3 x hx y hy e] at hp; cases hp)]
+        exact hag y (List.mem_append_right _ hy))
+      F1.lab (fun y hy => Nat.lt_of_lt_of_le (hfr y (List.mem_append_right _ hy)) F1.bo) hnd2 e2
+    obtain ⟨x0, hx0⟩ := List.exists_mem_of_ne_nil blk hne
+    have hgl : ZLk e.sure.lok := fun a ha => by
+      obtain ⟨x, hx, hax⟩ := (hlok a).1 ha
+      exact gl x hx a hax
+    obtain ⟨ld, lr, eL, k2, k3⟩ := lazeSplitSure_char e.sure hgl
+    have hpcs' : Pieces (blk.map ndO) := hpcs
+    have hned' : e.sure.ned = blkU (blk.map ndO) := hned
+    obtain ⟨ib1, ib2⟩ := split_blk _ hpcs'
+    have hnew : ∀ y ∈ ds.flatten ++ rcs.flatten,
+        ((∃ p, HoonMap.get st'.sofp y.o = some p ∧ p.o = c) ∧ WayR ρ.mf e.way y.way) ∧
+          sureEmpty y.sure = false ∧ y.o < st'.g.bo := fun y hy => by
+      obtain ⟨w1, w2, w3, ⟨q, hq, hqo⟩, x, hx, w5⟩ := new1 y hy
+      refine ⟨⟨⟨q, ?_, hqo⟩, by rw [w5]; exact (hall x hx).2⟩, w3, Nat.lt_of_lt_of_le w2 F.bo⟩
+      rw [F.old y.o w2 (fun z hz e => by have := hfr z (List.mem_append_right _ hz); omega)]; exact hq
+    refine ⟨(lazeEntIf e.o e.way ⟨hdO e.sure.ned, ld⟩, lazeEntIf e.o e.way ⟨tlO e.sure.ned, lr⟩) :: halves,
+      ?_, ?_, ?_, ?_, ?_⟩
+    · rw [List.mapM_cons, eL, eH]; rfl
+    · rw [List.map_cons, List.flatten_cons, List.flatten_append]
+      refine soft_ent h1 hms (fun y hy => (hnew y (List.mem_append_left _ hy)).1)
+        (fun y hy => (hnew y (List.mem_append_left _ hy)).2.1) dD.1 ?_ (fun y => ?_) B1
+      · show hdO e.sure.ned = _
+        rw [hned', ib1, dD.2.1]
+      · show y ∈ HoonSet.toList ld ↔ _
+        rw [k2 y, dl y]
+        constructor
+        · rintro ⟨a, ha, hg, hy1⟩
+          obtain ⟨x, hx, hax⟩ := (hlok a).1 ha
+          exact ⟨x, hx, a, hax, hg, hy1⟩
+        · rintro ⟨x, hx, a, hax, hg, hy1⟩
+          exact ⟨a, (hlok a).2 ⟨x, hx, hax⟩, hg, hy1⟩
+    · rw [List.map_cons, List.flatten_cons, List.flatten_append]
+      refine soft_ent h1 hms (fun y hy => (hnew y (List.mem_append_right _ hy)).1)
+        (fun y hy => (hnew y (List.mem_append_right _ hy)).2.1) dR.1 ?_ (fun y => ?_) B2
+      · show tlO e.sure.ned = _
+        rw [hned', ib2, dR.2.1]
+      · show y ∈ HoonSet.toList lr ↔ _
+        rw [k3 y, rl y]
+        constructor
+        · rintro ⟨a, ha, hg, hy1⟩
+          obtain ⟨x, hx, hax⟩ := (hlok a).1 ha
+          exact ⟨x, hx, a, hax, hg, hy1⟩
+        · rintro ⟨x, hx, a, hax, hg, hy1⟩
+          exact ⟨a, (hlok a).2 ⟨x, hx, hax⟩, hg, hy1⟩
+    · refine ⟨Nat.le_trans F1.bo F.bo, F.lab, fun lb hl hne' => ?_, fun lb hl hn => ?_⟩
+      · rw [F.old lb (Nat.lt_of_lt_of_le hl F1.bo) (fun y hy => hne' y (List.mem_append_right _ hy))]
+        exact F1.old lb hl (fun y hy => hne' y (List.mem_append_left _ hy))
+      · exact F.non lb (Nat.lt_of_lt_of_le hl F1.bo) (F1.non lb hl hn)
+    · intro y hy
+      rw [List.flatten_append, List.flatten_append] at hy
+      rcases List.mem_append.1 hy with hy | hy
+      · rcases List.mem_append.1 hy with hy | hy
+        · exact (hnew y (List.mem_append_left _ hy)).2.2
+        · exact new' y (List.mem_append_left _ hy)
+      · rcases List.mem_append.1 hy with hy | hy
+        · exact (hnew y (List.mem_append_right _ hy)).2.2
+        · exact new' y (List.mem_append_right _ hy)
+
+/-- **The arm `+laze-split` against `+split` with `+soft-split`: the step law of the relation by blocks.**  Where
+the body of `+split` answers on a lazy need related by blocks to a `laze`, `+laze-split` answers on the `laze`, and
+the head halves are related by blocks, and the tail halves are, in the state behind, under the same renamings.
+The premises beside the relation: every soft label is below `bo-gen`, every label of an entry is, and a soft label
+is the label of one entry only.  The frame `Frm` says what the step does to the labels. -/
+theorem split_rel {sofs : LS} {ρ : Rens} {o : Nat} {l : Laze LS} {z zd zr : Lazy LS} {st st' : GenSf TM}
+    (hR : RelB sofs st.sofp ρ l z) (hlab : LabOK st) (hfr : ∀ x ∈ z.ents, x.o < st.g.bo)
+    (hnd : z.ents.Pairwise (fun x y => x.o = y.o → HoonMap.get st.sofp x.o = Option.none))
+    (hrun : splitLoopS z o st = some ((zd, zr), st')) :
+    ∃ ld lr, lazeSplit l = some (ld, lr) ∧ RelB sofs st'.sofp ρ ld zd ∧ RelB sofs st'.sofp ρ lr zr ∧
+      Frm z.ents st st' ∧ ∀ y ∈ zd.ents ++ zr.ents, y.o < st'.g.bo := by
+  unfold splitLoopS at hrun
+  obtain ⟨⟨sd, sr⟩, s1, e1, hrun⟩ := bind_some hrun
+  obtain ⟨g1, es, rfl⟩ := liftS_inv e1
+  obtain ⟨h0, hbo, ed, erc, _, glk, kd, kr⟩ := splitSure_ord es
+  have tl := toList_ext hR.lok
+  obtain ⟨ld, lr, eL, k2, k3⟩ := lazeSplitSure_char l.sure (by unfold ZLk; rw [tl]; exact glk)
+  have nD : hdO l.sure.ned = needToOrd sd.ned := by rw [hR.ned, ed]
+  have nR : tlO l.sure.ned = needToOrd sr.ned := by rw [hR.ned, erc]
+  have lD : SetEq ld sd.lok := fun y => by rw [k2 y, kd y]; unfold HLk; rw [tl]
+  have lR : SetEq lr sr.lok := fun y => by rw [k3 y, kr y]; unfold TLk; rw [tl]
+  have spin : ∃ don rec, spinSplit splitEntS z.ents ({ st with g := g1 }) = some ((don, rec), st') ∧
+      zd = ⟨sd, don.flatten⟩ ∧ zr = ⟨sr, rec.flatten⟩ := by
+    dsimp only at hrun
+    by_cases he : z.ents.isEmpty = true
+    · rw [if_pos he] at hrun
+      have hrun' : some (((⟨sd, []⟩ : Lazy LS), (⟨sr, []⟩ : Lazy LS)), ({ st with g := g1 } : GenSf TM)) =
+          some ((zd, zr), st') := hrun
+      cases hrun'
+      have e0 : z.ents = [] := List.isEmpty_iff.1 he
+      exact ⟨[], [], by rw [e0]; rfl, rfl, rfl⟩
+    · rw [if_neg he] at hrun
+      obtain ⟨⟨don, rec⟩, s2, e2, hrun⟩ := bind_some hrun
+      have hrun' : some (((⟨sd, don.flatten⟩ : Lazy LS), (⟨sr, rec.flatten⟩ : Lazy LS)), s2) =
+          some ((zd, zr), st') := hrun
+      cases hrun'
+      exact ⟨don, rec, e2, rfl, rfl⟩
+  obtain ⟨don, rec, e2, rfl, rfl⟩ := spin
+  obtain ⟨halves, eH, B1, B2, F, new'⟩ := splitspin_rel hR.ents ({ st with g := g1 }) st' don rec (fun _ _ => rfl)
+    (fun lb q hq => by show lb < g1.bo; rw [hbo]; exact hlab lb q hq)
+    (fun y hy => by show y.o < g1.bo; rw [hbo]; exact hfr y hy) hnd e2
+  have fbo : g1.bo ≤ st'.g.bo := F.bo
+  have eI : lazeSplit l = some (⟨⟨hdO l.sure.ned, ld⟩, (halves.map Prod.fst).flatten⟩,
+      ⟨⟨tlO l.sure.ned, lr⟩, (halves.map Prod.snd).flatten⟩) := by
+    unfold lazeSplit
+    rw [eL]
+    simp only [Option.bind_some]
+    by_cases he : l.ents.isEmpty = true
+    · have e0 : l.ents = [] := List.isEmpty_iff.1 he
+      rw [e0] at eH
+      have : halves = [] := by rw [List.mapM_nil] at eH; exact (Option.some.inj eH).symm
+      rw [if_pos he, this]; rfl
+    · rw [if_neg he, eH]; rfl
+  exact ⟨_, _, eI, ⟨nD, lD, B1⟩, ⟨nR, lR, B2⟩,
+    ⟨Nat.le_trans (Nat.le_of_eq hbo.symm) fbo, F.lab,
+      fun lb hl hne => F.old lb (by show lb < g1.bo; rw [hbo]; exact hl) hne,
+      fun lb hl hn => F.non lb (by show lb < g1.bo; rw [hbo]; exact hl) hn⟩, new'⟩
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
@@ -1685,3 +2269,5 @@ open Formalization.SkaModel.RunSpec.Drv in
 #print axioms softInto_blk
 open Formalization.SkaModel.RunSpec.Drv in
 #print axioms into_rel
+open Formalization.SkaModel.RunSpec.Drv in
+#print axioms split_rel
