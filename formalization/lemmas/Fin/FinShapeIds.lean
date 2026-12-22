@@ -99,7 +99,7 @@ theorem past_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv} {
     (hrun : pastL cod nex nom region g = some (nex', g')) :
     ∃ l' rs', lazePast env l nom rs = some (l', rs') ∧ RelB sofs sofp ρ l' nex'.laz ∧ rs'.sofs = rs.sofs ∧
       ((rs' = rs ∧ g' = g ∧ nex' = nex ∧ l' = l) ∨
-        (rs'.idg = rs.idg + 1 ∧ g'.bo = g.bo + 1 ∧ ∃ pre, nex'.laz.ents = pre ++ nex.laz.ents ∧
+        (rs'.idg = rs.idg + 1 ∧ g'.bo = g.bo + 1 ∧ nex'.th = jmp0 g.bo ∧ ∃ pre, nex'.laz.ents = pre ++ nex.laz.ents ∧
           ∀ y ∈ pre, y.o = g.bo ∧ sureEmpty y.sure = false)) := by
   have hse := sureEmptyO_eq hR.ned hR.lok
   unfold pastL at hrun
@@ -138,7 +138,7 @@ theorem past_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv} {
         have hb2 := setTag_inv e2
         refine ⟨⟨SureO.bunt, ⟨rs.idg, [], l.sure⟩ :: l.ents⟩, { rs with idg := rs.idg + 1 }, ?_,
           relB_bunt (BlkE.one (⟨rs.idg, [], l.sure⟩ : LazeEnt LS) (⟨g.bo, [], nex.laz.sure⟩ : LazyEnt LS)
-            hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), rfl, Or.inr ⟨rfl, by rw [hb2, hb1],
+            hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), rfl, Or.inr ⟨rfl, by rw [hb2, hb1], rfl,
               [⟨g.bo, [], nex.laz.sure⟩], rfl, fun y hy => ?_⟩⟩
         · unfold lazePast
           rw [if_neg he', ← hcod, hh]; rfl
@@ -157,7 +157,7 @@ theorem pastIf_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv}
     (hrun : pastIfL snd nex nom region g = some (nex', g')) :
     ∃ l' rs', lazePastIf env l nom rs = some (l', rs') ∧ RelB sofs sofp ρ l' nex'.laz ∧ rs'.sofs = rs.sofs ∧
       ((rs' = rs ∧ g' = g ∧ nex' = nex ∧ l' = l) ∨
-        (rs'.idg = rs.idg + 1 ∧ g'.bo = g.bo + 1 ∧ ∃ pre, nex'.laz.ents = pre ++ nex.laz.ents ∧
+        (rs'.idg = rs.idg + 1 ∧ g'.bo = g.bo + 1 ∧ nex'.th = jmp0 g.bo ∧ ∃ pre, nex'.laz.ents = pre ++ nex.laz.ents ∧
           ∀ y ∈ pre, y.o = g.bo ∧ sureEmpty y.sure = false)) := by
   have hse := sureEmptyO_eq hR.ned hR.lok
   have hsm : HoonSet.small l.sure.lok = HoonSet.small nex.laz.sure.lok :=
@@ -194,7 +194,7 @@ theorem pastIf_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv}
         rw [hs']; rfl
       refine ⟨⟨SureO.bunt, ⟨rs.idg, [], l.sure⟩ :: l.ents⟩, { rs with idg := rs.idg + 1 }, ?_,
         relB_bunt (BlkE.one (⟨rs.idg, [], l.sure⟩ : LazeEnt LS) (⟨g.bo, [], nex.laz.sure⟩ : LazyEnt LS)
-          hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), rfl, Or.inr ⟨rfl, by rw [hb2, hb1],
+          hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), rfl, Or.inr ⟨rfl, by rw [hb2, hb1], rfl,
             [⟨g.bo, [], nex.laz.sure⟩], rfl, fun y hy => ?_⟩⟩
       · have fin : (Option.bind ((lazeEntNe (⟨rs.idg, [], l.sure⟩ : LazeEnt LS)).map
             (fun e => (e, ({ rs with idg := rs.idg + 1 } : Comp.RSt LS))))
@@ -223,7 +223,7 @@ theorem bound_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {region : List Na
     {nex nex' : NextL LS} {g g' : Gen TM} {i : Nat} (hR : RelB sofs sofp ρ l nex.laz)
     (hfresh : sofsHas sofs i = false) (hnew : HoonMap.get sofp g.bo = Option.none) (hmo : ρ.mo i g.bo)
     (hrun : lazyBound nex region g = some (nex', g')) :
-    RelB sofs sofp ρ (lazeBound i l) nex'.laz ∧ g'.bo = g.bo + 1 ∧
+    RelB sofs sofp ρ (lazeBound i l) nex'.laz ∧ g'.bo = g.bo + 1 ∧ nex'.th = jmp0 g.bo ∧
       ∃ pre, nex'.laz.ents = pre ++ nex.laz.ents ∧ ∀ y ∈ pre, y.o = g.bo ∧ sureEmpty y.sure = false := by
   unfold lazyBound at hrun
   obtain ⟨o, g1, e1, hrun⟩ := bindC_some hrun
@@ -236,7 +236,7 @@ theorem bound_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {region : List Na
         some (nex', g') := hrun
     cases hrun'
     refine ⟨relB_bunt (one_ent (e := (⟨i, [], l.sure⟩ : LazeEnt LS)) (x := (⟨g.bo, [], nex.laz.sure⟩ : LazyEnt LS))
-      hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), by rw [hb2, hb1], entIf g.bo [] nex.laz.sure, rfl,
+      hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), by rw [hb2, hb1], rfl, entIf g.bo [] nex.laz.sure, rfl,
       fun y hy => ?_⟩
     unfold entIf at hy
     split at hy
