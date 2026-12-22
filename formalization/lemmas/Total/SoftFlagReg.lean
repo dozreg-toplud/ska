@@ -121,7 +121,8 @@ theorem softTry_reg {lo0 K : Nat} {src : Nat} {ned : Need} {pre fl nxt n : Nat} 
         (g.re ≤ r ∧ r < g'.re) ∨ r = pre) ∧
       (∀ x r, Tm x r → g.bo ≤ x ∧ x + 1 < g'.bo ∧ g.re ≤ r ∧ r < g'.re) ∧
       (∀ x b j r, g.bo ≤ x → HoonMap.get g'.blocks x = some b → j ∈ getJmps b.fin → Tm j.there r →
-        r ∈ blockDefs b ∨ ∃ y b', x < y ∧ lo y ≤ x ∧ HoonMap.get g'.blocks y = some b' ∧ r ∈ blockDefs b') := by
+        r ∈ blockDefs b ∨ ∃ y b', x < y ∧ lo y ≤ x ∧ HoonMap.get g'.blocks y = some b' ∧ r ∈ blockDefs b') ∧
+      (∀ x r, Tm x r → ∃ y b', g.bo ≤ y ∧ HoonMap.get g'.blocks y = some b' ∧ r ∈ blockDefs b') := by
   unfold softTry at hrun
   obtain ⟨merge, g1, h1, hrun⟩ := bindC_some hrun
   obtain ⟨em, e1⟩ := emitC_at hd h1
@@ -467,7 +468,7 @@ theorem softTry_reg {lo0 K : Nat} {src : Nat} {ned : Need} {pre fl nxt n : Nat} 
       · omega)
   refine ⟨hn', by omega, by omega, fun b hb => (SG.shape n b (by omega) hb).1, ?_,
     _, fun x r => x = g.bo + 1 ∧ r ∈ flattenNeed tem,
-    RC.mono (Nat.le_refl _) (fun r h => h) (fun x r _ h => h) (fun r h => h) (fun r h => h), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    RC.mono (Nat.le_refl _) (fun r h => h) (fun x r _ h => h) (fun r h => h) (fun r h => h), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [SG.keep g.bo (by omega), hget6, if_neg (by omega), hget3, if_neg (by omega), hget1, if_pos rfl]
   · show (if g.bo < g6.bo then (if g.bo < g3.bo then (if g.bo < g1.bo then lo0 else g.bo + 1) else g.bo + 2)
       else g6.bo) = lo0
@@ -574,6 +575,10 @@ theorem softTry_reg {lo0 K : Nat} {src : Nat} {ned : Need} {pre fl nxt n : Nat} 
       show (if y < g6.bo then _ else g6.bo) ≤ x
       rw [if_neg (by omega)]
       omega
+  · -- they are defined by blocks of the try
+    intro x r hT
+    obtain ⟨y, b', hy, hb', hd'⟩ := cov r hT.2
+    exact ⟨y, b', by omega, hb', hd'⟩
 
 #print axioms softTry_reg
 
@@ -616,12 +621,13 @@ theorem softFlagLoop_reg (f0 lo0 K : Nat) : ∀ (L : List (Nat × Nat × Need)) 
           (r ∈ F ∧ ∀ z bz, g.bo ≤ z → HoonMap.get g'.blocks z = some bz → r ∈ bz.par → x < z)) ∧
       (∀ x r, Tm x r → g.bo ≤ x ∧ x + 1 < g'.bo ∧ g.re ≤ r ∧ r < g'.re) ∧
       (∀ x b j r, g.bo ≤ x → HoonMap.get g'.blocks x = some b → j ∈ getJmps b.fin → Tm j.there r →
-        r ∈ blockDefs b ∨ ∃ y b', x < y ∧ lo y ≤ x ∧ HoonMap.get g'.blocks y = some b' ∧ r ∈ blockDefs b')
+        r ∈ blockDefs b ∨ ∃ y b', x < y ∧ lo y ≤ x ∧ HoonMap.get g'.blocks y = some b' ∧ r ∈ blockDefs b') ∧
+      (∀ x r, Tm x r → ∃ y b', g.bo ≤ y ∧ HoonMap.get g'.blocks y = some b' ∧ r ∈ blockDefs b')
   | [], F, nxt, g, res, g', hrun, hd, hl, hnx, hlo, hlen, hnd, hK, hKg, hFn, hF, hf0, hsrc, hpair, hnp => by
     have e : some ((nxt, f0), g) = some (res, g') := hrun
     cases e
     refine ⟨Nat.le_refl _, fun h => absurd rfl h, fun _ => 0, fun _ _ => False, Reg.refl hl _ _ _ _ _, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro t Lr h; cases h
     · intro x b r hx hb; exact absurd (hl x b hb) (Nat.not_lt.mpr hx)
     · intro t ht; cases ht
@@ -630,6 +636,7 @@ theorem softFlagLoop_reg (f0 lo0 K : Nat) : ∀ (L : List (Nat × Nat × Need)) 
     · intro x b j r hx hb; exact absurd (hl x b hb) (Nat.not_lt.mpr hx)
     · intro x r h; exact h.elim
     · intro x b j r hx hb; exact absurd (hl x b hb) (Nat.not_lt.mpr hx)
+    · intro x r h; exact h.elim
   | _ :: _, [], nxt, g, res, g', hrun, hd, hl, hnx, hlo, hlen, hnd, hK, hKg, hFn, hF, hf0, hsrc, hpair, hnp => by
     simp at hlen
   | (q, rr, ned) :: tops, fl :: fla, nxt, g, res, g', hrun, hd, hl, hnx, hlo, hlen, hnd, hK, hKg, hFn, hF, hf0,
@@ -655,12 +662,12 @@ theorem softFlagLoop_reg (f0 lo0 K : Nat) : ∀ (L : List (Nat × Nat × Need)) 
       cases fla with
       | nil => exact hf0
       | cons p fla' => exact (hF p (List.mem_cons_of_mem _ List.mem_cons_self)).2
-    obtain ⟨e1, hb1, hre1, p1, hgm, lo1, Tm1, R1, hlo1, hpar1, hbd1, hex1, harg1, hT1, hT2⟩ :=
+    obtain ⟨e1, hb1, hre1, p1, hgm, lo1, Tm1, R1, hlo1, hpar1, hbd1, hex1, harg1, hT1, hT2, hT3⟩ :=
       softTry_reg (lo0 := lo0) (K := K) h1' hd hl hnx hlo hn1 hK1 hKg hFfl hprelt (hsrc _ List.mem_cons_self)
         (hpair _ List.mem_cons_self) hnp
     have hd1 := R1.drop.trans hd
     have hlen' : fla.length = tops.length := by simpa using hlen
-    obtain ⟨hre2, hfirst, lo2, Tm2, R2, E2, E3, E4, E5, E6, E7, T1, T2⟩ :=
+    obtain ⟨hre2, hfirst, lo2, Tm2, R2, E2, E3, E4, E5, E6, E7, T1, T2, T3⟩ :=
       softFlagLoop_reg f0 lo0 K tops fla n g1 (fir', f') g' h2 hd1 R1.lab (by omega) (by omega) hlen' hn2 hK2
         (by omega) hFn'
         (fun x hx => ⟨(hF x (List.mem_cons_of_mem _ hx)).1, by
@@ -780,7 +787,7 @@ theorem softFlagLoop_reg (f0 lo0 K : Nat) : ∀ (L : List (Nat × Nat × Need)) 
             omega
           · omega)
     refine ⟨by omega, fun _ => ⟨hent.1, by omega, hent.2, fl, fla, rfl, rfl⟩,
-      fun y => if y < g1.bo then lo1 y else lo2 y, fun x r => Tm1 x r ∨ Tm2 x r, RA, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      fun y => if y < g1.bo then lo1 y else lo2 y, fun x r => Tm1 x r ∨ Tm2 x r, RA, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro t Lr hL
       cases hL
       refine ⟨fl, fla, rfl, up _ _ hgm, ?_⟩
@@ -882,6 +889,12 @@ theorem softFlagLoop_reg (f0 lo0 K : Nat) : ∀ (L : List (Nat × Nat × Need)) 
             show (if y < g1.bo then lo1 y else lo2 y) ≤ x
             rw [if_neg (by omega)]
             exact hly
+    · intro x r hT
+      rcases hT with c | c
+      · obtain ⟨y, b', hy, hb', hd'⟩ := hT3 x r c
+        exact ⟨y, b', hy, up y b' hb', hd'⟩
+      · obtain ⟨y, b', hy, hb', hd'⟩ := T3 x r c
+        exact ⟨y, b', by omega, hb', hd'⟩
 
 #print axioms softFlagLoop_reg
 

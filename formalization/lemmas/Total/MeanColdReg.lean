@@ -52,7 +52,10 @@ theorem meanCold_reg {B N M : Nat} {gj gf gW : Comp.Gen TM} {Sx Sa : Nat → Pro
       some ⟨[], kon ++ [Pole.hdp Tag.mean rub body], Termin.hop ⟨[some rub], N⟩⟩ ∧
     ∃ lo, Reg B (N + 1) gj gW lo (fun t => N ≤ t) (fun _ r => Sx r) (fun r => Sa r ∨ r = rub)
         (fun r => (B ≤ r ∧ r < M) ∨ (gj.re ≤ r ∧ r < gW.re)) ∧
-      (∀ x b j, N + 1 ≤ x → HoonMap.get gW.blocks x = some b → j ∈ getJmps b.fin → j.there = N → x = N + 1) := by
+      (∀ x b j, N + 1 ≤ x → HoonMap.get gW.blocks x = some b → j ∈ getJmps b.fin → j.there = N → x = N + 1) ∧
+      (∀ x b j r, N + 2 ≤ x → HoonMap.get gW.blocks x = some b → j ∈ getJmps b.fin → some r ∈ j.args →
+        Sa r ∨ (B ≤ r ∧ ∃ y b', N + 2 ≤ y ∧ HoonMap.get gW.blocks y = some b' ∧
+          r ∈ b'.body.filterMap aliasDst)) := by
   have hdsts : (kon ++ [Pole.hdp Tag.mean rub body]).filterMap aliasDst = kon.filterMap aliasDst :=
     defs_snoc_none rfl
   have KK : KonOK (fun r => Sx r ∨ ∃ w ∈ wal, r = w.2.2.2) (kon ++ [Pole.hdp Tag.mean rub body]) := by
@@ -171,12 +174,16 @@ theorem meanCold_reg {B N M : Nat} {gj gf gW : Comp.Gen TM} {Sx Sa : Nat → Pro
       rcases h2 with ⟨w, hw', c⟩ | h2
       · exact hkw w hw' (by rw [← c]; exact h1)
       · omega)
-  refine ⟨e3, by omega, p3, ?_, _, RA, fun x b j hx hb hj hjN => ?_⟩
+  refine ⟨e3, by omega, p3, ?_, _, RA, fun x b j hx hb hj hjN => ?_, fun x b j r hx hb hj hr => ?_⟩
   · rw [R3.keep (N + 1) (by omega)]
     exact hgf'
   · refine Nat.le_antisymm (Nat.le_of_not_lt fun hlt => ?_) hx
     have h1 : N + 1 ≤ j.there := (R3.jmp x b j (by omega) hb hj).2.1
     omega
+  · rcases R3.arg x b j r (by omega) hb hj hr with ⟨w, hw', c⟩ | ⟨hB', y, b', hy, hb', hd⟩
+    · rw [c]
+      exact Or.inl (hwal w hw').2.2.2.2.2
+    · exact Or.inr ⟨hB', y, b', by omega, hb', hd⟩
 
 #print axioms meanCold_reg
 
