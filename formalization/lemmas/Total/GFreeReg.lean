@@ -115,10 +115,11 @@ theorem freeExt_of_reg {G G' : BG} {h o l p L0 first : Nat} {body X bo : List Po
     (hfirst : first + 1 = g'.bo) (hfL : L0 ≤ first)
     (hT : ∀ t, T t → L0 ≤ t ∨ t = p ∨ Xo t)
     (hDf : ∀ r, Dfs r → u r = r ∧ (r ∈ X.filterMap aliasDst ∨ (¬ GDefd G r ∧ ¬ GRead G r)))
-    (hB : ∀ r, B ≤ r → u r = r ∧ ∀ y b j, G y = some b → j ∈ getJmps b.fin → some r ∉ j.args)
+    (hB : ∀ r, B ≤ r → u r = r)
+    (hXa : ∀ r ∈ X.filterMap aliasDst, ∀ y b j, G y = some b → j ∈ getJmps b.fin → some r ∉ j.args)
     (hS : ∀ x r, Src x r → GFrom G 0 l → avOf G 0 l (u r) ∧ u r ∉ X.filterMap aliasDst)
     (hA : ∀ r, ASrc r → u r < B ∧ ∀ z bz, GFrom G p z → G z = some bz → u r ∉ bz.par)
-    (hPb : ∀ z bz r, GFrom G p z → G z = some bz → r ∈ bz.par → r < B)
+    (hXB : ∀ r ∈ X.filterMap aliasDst, r < B)
     (hP : ∀ x b j, L0 ≤ x → HoonMap.get g'.blocks x = some b → j ∈ getJmps b.fin → j.there = p →
       ∀ r ∈ X.filterMap aliasDst,
         ∃ y b', x ≤ y ∧ lo y ≤ x ∧ HoonMap.get g'.blocks y = some b' ∧ r ∈ blockDefs b')
@@ -371,9 +372,11 @@ theorem freeExt_of_reg {G G' : BG} {h o l p L0 first : Nat} {body X bo : List Po
     have hr : r ∈ b0.par.map u := hr
     obtain ⟨d, hd, e⟩ := List.mem_map.1 hr
     have hBd := R.par z b0 d (by omega) hb0 hd
-    rw [(hB d hBd).1] at e
+    rw [hB d hBd] at e
     rw [← e]
-    exact (hB d hBd).2 y b j hb hj
+    rcases (hDf d (R.defs z b0 d (by omega) hb0 (List.mem_append_left _ hd))).2 with c | c
+    · exact hXa d c y b j hb hj
+    · exact fun hm => c.2 ⟨y, b, b.body.length, hb, Or.inr ⟨rfl, finRegs_of_arg hj hm⟩⟩
   · -- nArgN
     intro y b j r z bz hy hb hj hr hz hbz hpar
     obtain ⟨b0, hb0, e⟩ := newB y b hy hb
@@ -386,11 +389,11 @@ theorem freeExt_of_reg {G G' : BG} {h o l p L0 first : Nat} {body X bo : List Po
     have hpar : r ∈ bz0.par.map u := hpar
     obtain ⟨d, hd, e''⟩ := List.mem_map.1 hpar
     have hBd := R.par z bz0 d (by omega) hbz0 hd
-    rw [(hB d hBd).1] at e''
+    rw [hB d hBd] at e''
     rcases R.arg y b0 j0 r0 (by omega) hb0 hj0 hr0 with c | ⟨c0, y', b', hy', hb', hd'⟩
     · have := (hA r0 c).1
       omega
-    · rw [(hB r0 c0).1] at e
+    · rw [hB r0 c0] at e
       have e3 : d = r0 := by omega
       subst e3
       have hm' : d ∈ blockDefs b' := List.mem_append_right _ hd'
@@ -407,12 +410,14 @@ theorem freeExt_of_reg {G G' : BG} {h o l p L0 first : Nat} {body X bo : List Po
     obtain ⟨j0, hj0, e⟩ := newJ b0 j hj
     subst e
     obtain ⟨r0, hr0, e⟩ := argU j0 r hr
-    rcases R.arg y b0 j0 r0 (by omega) hb0 hj0 hr0 with c | ⟨c0, _⟩
+    rcases R.arg y b0 j0 r0 (by omega) hb0 hj0 hr0 with c | ⟨c0, y', b', hy', hb', hd'⟩
     · rw [← e] at hpar
       exact (hA r0 c).2 z bz hz hbz hpar
-    · rw [(hB r0 c0).1] at e
-      have := hPb z bz r hz hbz hpar
-      omega
+    · rw [hB r0 c0] at e
+      rcases (hDf r0 (R.defs y' b' r0 hy' hb' (List.mem_append_right _ hd'))).2 with c | c
+      · have := hXB r0 c
+        omega
+      · exact c.1 ⟨z, bz, hbz, List.mem_append_left _ (by rw [e]; exact hpar)⟩
 
 #print axioms freeExt_of_reg
 
