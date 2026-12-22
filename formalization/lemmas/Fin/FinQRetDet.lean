@@ -47,9 +47,10 @@ open Nock
 
 /-- The nomm keeps a call under every bake: no `+know` output of it passes
 `+safe-fol-fol` or `+safe-nomm`.  A `%6` keeps one if its test does (then it
-is not folded) or both branches do. -/
+is not folded) or both branches do.  A crash `[%0 0]` counts as one (run fifteen, the `+safe-fol-fol` round:
+`+know` hands it back unchanged, and the fixed test fails it). -/
 def KC : Nomm → Prop
-  | Nomm.n0 _ => False
+  | Nomm.n0 a => a = 0
   | Nomm.n1 _ => False
   | Nomm.n2 _ _ _ => True
   | Nomm.cons p q => KC p ∨ KC q
