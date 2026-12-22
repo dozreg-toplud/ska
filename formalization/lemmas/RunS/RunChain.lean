@@ -1,4 +1,4 @@
-import lemmas.RunS.RunEpiBorn
+import lemmas.RunS.RunEpiPath
 
 /-! # (CHAIN): `last` and `plain` of an open call have one way in
 
@@ -26,9 +26,14 @@ open call that is no tail call), so that `outL` and `outP` are in it, and for EV
   are `last` and `plain` of no call.  Neither the block of the bond nor `last` is the home of a new block
   (`EJh.noHome`: (SHAPE) says they are hops to old labels), so no block that `+meet-lax` makes jumps to `last` or
   `plain`.
-* `Chain.born`: (CHAIN) behind the birth of a call (`bornS`).
+* `ChainAt.step`: the same of ONE call, whose `last` and `plain` no target is.
+* `ChainN n s`: the clause that the posts carry (`Post.chain`, `PostN1.chain`): a call open at a block at or
+  above `n` has its `plain` at or above `n`, and (CHAIN).  It asks nothing of the targets of the goal: a target
+  below `n` is below `plain`.  `ChainN.ofSame`, `ChainN.seq` (a call behind a call), `Chain.ofN` ((CHAIN) of the
+  whole state behind a call).
+* `Chain.born`, `ChainN.born` (`RunChainBorn.lean`): behind the birth of a call (`bornS`).
 
-NO LAW CARRIES THE CLAUSE YET: the field `chain` of the posts is the next step (RESUME FABLE-40). -/
+The posts carry the clause since the same run (`Post.chain` in `RunLaw.lean`, `PostN1.chain` in `RunNext.lean`). -/
 
 namespace Formalization.SkaModel.RunSpec
 
@@ -170,11 +175,11 @@ def OwnLP (s : GenSf TM) (t : Nat) : Prop :=
 
 theorem Own.lp {s : GenSf TM} {t : Nat} (h : Own s t) : OwnLP s t := fun x c hc => ⟨(h x c hc).1, (h x c hc).2.1⟩
 
-/-- **(CHAIN) of an old call behind a step** with the frame of the edges toward targets that are `last` and
-`plain` of no call of the state before.  The call was open at the same block; where it goes on is an old
-label. -/
-theorem Chain.step {s s' : GenSf TM} {T : Nat → Prop} (hC : Chain s) (hE : EJ s.g.bo s s' T) (hok : StOK s)
-    (hok' : StOK s') (hT : ∀ t, T t → t < s.g.bo → OwnLP s t) {o : Nat} {c c' : SoftCall}
+/-- **(CHAIN) of one old call behind a step** with the frame of the edges toward targets that are neither
+`last` nor `plain` of the call.  The call was open at the same block; where it goes on is an old label. -/
+theorem ChainAt.step {s s' : GenSf TM} {T : Nat → Prop} {o : Nat} {c c' : SoftCall} (hCc : ChainAt s o c)
+    (hE : EJ s.g.bo s s' T) (hok : StOK s) (hok' : StOK s')
+    (hT : ∀ t, T t → t < s.g.bo → t ≠ c.last ∧ t ≠ c.plain)
     (hc : HoonMap.get s.soft o = some c) (hc' : HoonMap.get s'.soft o = some c')
     (hout : c'.kin ≠ 1 → c'.out < s.g.bo) : ChainAt s' o c' := by
   obtain ⟨h, H⟩ := hE
@@ -185,7 +190,6 @@ theorem Chain.step {s s' : GenSf TM} {T : Nat → Prop} (hC : Chain s) (hE : EJ 
   have ep : c'.plain = c.plain := by have := S.pos; have := S'.pos; omega
   have hl : c.last < s.g.bo := hok.last_lt hc
   have hp : c.plain < s.g.bo := hok.plain_lt hc
-  have hCc := hC o c hc
   -- the edges of the block of the bond and of `last` behind the step go to old labels
   have eO : ∀ t, Edge s' o t → t < s.g.bo := by
     intro t he
@@ -225,7 +229,7 @@ theorem Chain.step {s s' : GenSf TM} {T : Nat → Prop} (hC : Chain s) (hE : EJ 
       | none =>
         rcases H.spine u _ hu hf he with ⟨hge, _⟩ | ⟨hlt, hTt⟩
         · omega
-        · exact absurd rfl (hT _ hTt hlt o c hc).1
+        · exact absurd rfl (hT _ hTt hlt).1
       | some c0 =>
         rcases H.home u _ c0 hu hf he with ⟨hge, _⟩ | ⟨_, he0⟩
         · omega
@@ -243,13 +247,21 @@ theorem Chain.step {s s' : GenSf TM} {T : Nat → Prop} (hC : Chain s) (hE : EJ 
       | none =>
         rcases H.spine u _ hu hf he with ⟨hge, _⟩ | ⟨hlt, hTt⟩
         · omega
-        · exact absurd rfl (hT _ hTt hlt o c hc).2
+        · exact absurd rfl (hT _ hTt hlt).2
       | some c0 =>
         rcases H.home u _ c0 hu hf he with ⟨hge, _⟩ | ⟨_, he0⟩
         · omega
         · have e0 : c0 = c.last := hCc.2 c0 he0
           subst e0
           exact absurd hf (H.noHome hok' eL u hu)
+
+/-- **(CHAIN) of an old call behind a step** with the frame of the edges toward targets that are `last` and
+`plain` of no call of the state before. -/
+theorem Chain.step {s s' : GenSf TM} {T : Nat → Prop} (hC : Chain s) (hE : EJ s.g.bo s s' T) (hok : StOK s)
+    (hok' : StOK s') (hT : ∀ t, T t → t < s.g.bo → OwnLP s t) {o : Nat} {c c' : SoftCall}
+    (hc : HoonMap.get s.soft o = some c) (hc' : HoonMap.get s'.soft o = some c')
+    (hout : c'.kin ≠ 1 → c'.out < s.g.bo) : ChainAt s' o c' :=
+  (hC o c hc).step hE hok hok' (fun t ht hlt => hT t ht hlt o c hc) hc hc' hout
 
 /-- **(CHAIN) behind a step that opens no call**: the frame of the edges, the targets are `last` and `plain` of
 no call, and every call of the state behind is a call of the state before at the same block. -/
@@ -268,123 +280,72 @@ theorem hold_same {s s' : GenSf TM} (hok : StOK s) (hso : s'.soft = s.soft) :
   intro o c' hc'
   rw [hso] at hc'
   exact ⟨c', hc', fun hk => hok.soft.out o c' hc' hk⟩
+/-! ## The clause of the posts -/
 
-/-! ## (CHAIN) behind a birth -/
+/-- **(CHAIN) of the calls that a call of `$` opens**: a call open at a block at or above `n` has its `plain` at
+or above `n` (`+soft-bond` emits the four blocks of a call in a row), and (CHAIN). -/
+def ChainN (n : Nat) (s : GenSf TM) : Prop :=
+  ∀ o c, HoonMap.get s.soft o = some c → n ≤ o → n ≤ c.plain ∧ ChainAt s o c
 
-section
-variable (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat)
+theorem ChainN.chain {s : GenSf TM} (h : ChainN 0 s) : Chain s := fun o c hc => (h o c hc (Nat.zero_le _)).2
 
-/-- **(CHAIN) behind the birth of a call**: the targets of the block of the call and where the call goes on are
-old labels that are `last` and `plain` of no open call. -/
-theorem Chain.born (hok : StOK s1) (hok' : StOK (bornS s1 B c region)) (hC : Chain s1)
-    (hB : ∀ t ∈ finTargets B.fin, t < s1.g.bo ∧ OwnLP s1 t)
-    (hout : c.kin ≠ 1 → c.out < s1.g.bo ∧ OwnLP s1 c.out) : Chain (bornS s1 B c region) := by
-  have hE : EJ s1.g.bo s1 (bornS s1 B c region) (fun t => t ∈ finTargets B.fin ∨ (c.kin ≠ 1 ∧ t = c.out)) :=
-    EJ.born s1 B c region hok (fun t ht => Or.inr (Or.inl ht)) (fun hk => Or.inr (Or.inr ⟨hk, rfl⟩))
-  have hT : ∀ t, (t ∈ finTargets B.fin ∨ (c.kin ≠ 1 ∧ t = c.out)) → t < s1.g.bo → OwnLP s1 t := by
-    intro t ht _
-    rcases ht with ht | ⟨hk, rfl⟩
-    · exact (hB t ht).2
-    · exact (hout hk).2
+/-- Every call of the state behind is at a block where a call of the well formed state before is open: none is
+at or above its `bo-gen`. -/
+theorem ChainN.ofOld {s s' : GenSf TM} (hok : StOK s)
+    (hold : ∀ o c', HoonMap.get s'.soft o = some c' → ∃ c, HoonMap.get s.soft o = some c) :
+    ChainN s.g.bo s' := fun o c' hc' hn => by
+  obtain ⟨c, hc⟩ := hold o c' hc'
+  have := hok.key_lt hc
+  omega
+
+theorem ChainN.ofSame {s s' : GenSf TM} (hok : StOK s) (hso : s'.soft = s.soft) : ChainN s.g.bo s' :=
+  ChainN.ofOld hok (fun o c' hc' => ⟨c', by rw [← hso]; exact hc'⟩)
+
+theorem ChainN.refl {s : GenSf TM} (hok : StOK s) : ChainN s.g.bo s := ChainN.ofSame hok rfl
+
+/-- The clause reads the blocks and the calls only. -/
+theorem ChainN.same {n : Nat} {s s' : GenSf TM} (h : ChainN n s) (hg : s'.g.blocks = s.g.blocks)
+    (hso : s'.soft = s.soft) : ChainN n s' := fun o c hc hn => by
+  rw [hso] at hc
+  obtain ⟨h1, h2⟩ := h o c hc hn
+  exact ⟨h1, fun u he => h2.1 u (he.same hg hso), fun u he => h2.2 u (he.same hg hso)⟩
+
+/-- **A call behind a call.**  The second has the frame of the edges toward targets of which those at or above
+`n` are `last` and `plain` of no call (the block that the first hands back, (OWN)); a target below `n` is below
+`plain` of every call that the first opened. -/
+theorem ChainN.seq {n : Nat} {s1 s' : GenSf TM} {T : Nat → Prop} (h1 : ChainN n s1) (h2 : ChainN s1.g.bo s')
+    (hE : EJ s1.g.bo s1 s' T) (hok1 : StOK s1) (hok' : StOK s') (hn : n ≤ s1.g.bo)
+    (hso : ∀ o, o < s1.g.bo → HoonMap.get s'.soft o = HoonMap.get s1.soft o)
+    (hT : ∀ t, T t → n ≤ t → t < s1.g.bo → OwnLP s1 t) : ChainN n s' := by
+  intro o c' hc' ho
+  rcases Nat.lt_or_ge o s1.g.bo with hlt | hge
+  · have hc1 : HoonMap.get s1.soft o = some c' := by rw [← hso o hlt]; exact hc'
+    obtain ⟨hp, hCc⟩ := h1 o c' hc1 ho
+    refine ⟨hp, hCc.step hE hok1 hok' (fun t ht htl => ?_) hc1 hc' (fun hk => hok1.soft.out o c' hc1 hk)⟩
+    rcases Nat.lt_or_ge t n with h | h
+    · have := (hok1.dom.shape o c' hc1).pos
+      constructor <;> omega
+    · exact hT t ht h htl o c' hc1
+  · obtain ⟨hp, hCc⟩ := h2 o c' hc' hge
+    exact ⟨by omega, hCc⟩
+
+/-- A step that opens no call, behind a call. -/
+theorem ChainN.then {n : Nat} {s1 s' : GenSf TM} {T : Nat → Prop} (h1 : ChainN n s1)
+    (hE : EJ s1.g.bo s1 s' T) (hok1 : StOK s1) (hok' : StOK s') (hn : n ≤ s1.g.bo) (hso : s'.soft = s1.soft)
+    (hT : ∀ t, T t → n ≤ t → t < s1.g.bo → OwnLP s1 t) : ChainN n s' :=
+  h1.seq (ChainN.ofSame hok1 hso) hE hok1 hok' hn (fun o _ => by rw [hso]) hT
+
+/-- **(CHAIN) of the whole state behind a call**: from (CHAIN) before it, the clause of the post, the frame of the
+edges, and targets that are `last` and `plain` of no call. -/
+theorem Chain.ofN {s s' : GenSf TM} {T : Nat → Prop} (hC : Chain s) (hN : ChainN s.g.bo s')
+    (hE : EJ s.g.bo s s' T) (hok : StOK s) (hok' : StOK s')
+    (hso : ∀ o, o < s.g.bo → HoonMap.get s'.soft o = HoonMap.get s.soft o)
+    (hT : ∀ t, T t → t < s.g.bo → OwnLP s t) : Chain s' := by
   intro o c' hc'
-  have hlt : o < s1.g.bo + 5 := hok'.key_lt hc'
-  by_cases h2 : o = s1.g.bo + 2
-  · -- the call just born
-    subst h2
-    have S' := hok'.dom.shape _ c' hc'
-    have el : c'.last = s1.g.bo + 1 := by have := S'.pos; omega
-    have ep : c'.plain = s1.g.bo := by have := S'.pos; omega
-    have hsrc : ∀ u t, Edge (bornS s1 B c region) u t → s1.g.bo ≤ t → s1.g.bo ≤ u := by
-      intro u t he ht
-      rcases Nat.lt_or_ge u s1.g.bo with hu | hu
-      · exfalso
-        have e1 : HoonMap.get (unpM (bornS s1 B c region).g) u = HoonMap.get (unpM s1.g) u := by
-          rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-        have e2 : HoonMap.get (bornS s1 B c region).soft u = HoonMap.get s1.soft u := by
-          rw [bornS_soft, if_neg (by omega), if_neg (by omega)]
-        have he0 : Edge s1 u t := by
-          unfold Edge at he ⊢
-          rw [e1, e2] at he
-          exact he
-        have := (Edge.lt hok he0).2
-        omega
-      · exact hu
-    have hul : ∀ u t, Edge (bornS s1 B c region) u t → u < s1.g.bo + 5 := fun u t he =>
-      (Edge.lt hok' he).1
-    constructor
-    · intro u he
-      rw [el] at he
-      have h1 := hsrc u _ he (by omega)
-      have h5 := hul u _ he
-      by_cases u3 : u = s1.g.bo + 3
-      · subst u3
-        have := edge_born_head s1 B c region hok he
-        omega
-      by_cases u1 : u = s1.g.bo + 1
-      · subst u1
-        have := edge_born_last s1 B c region hok he
-        omega
-      by_cases u0 : u = s1.g.bo
-      · subst u0
-        have := (hB _ (edge_born_plain s1 B c region he)).1
-        omega
-      by_cases u4 : u = s1.g.bo + 4
-      · exfalso
-        subst u4
-        rcases he.targ with ⟨b, hb, _⟩ | ⟨c2, hc2, _, _⟩
-        · rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
-          rw [get_unpM] at hb
-          cases hg : HoonMap.get s1.g.blocks (s1.g.bo + 4) with
-          | none => rw [hg] at hb; cases hb
-          | some b0 =>
-            have := (hok.lab _ b0 hg).1
-            omega
-        · rw [bornS_soft, if_neg (by omega), if_neg (by omega), hok.soft_none (by omega)] at hc2
-          cases hc2
-      omega
-    · intro u he
-      rw [ep] at he
-      rw [el]
-      have h1 := hsrc u _ he (Nat.le_refl _)
-      have h5 := hul u _ he
-      by_cases u3 : u = s1.g.bo + 3
-      · subst u3
-        have := edge_born_head s1 B c region hok he
-        omega
-      by_cases u2 : u = s1.g.bo + 2
-      · subst u2
-        rcases edge_born_bond s1 B c region he with e | ⟨hk, e⟩
-        · omega
-        · have := (hout hk).1
-          omega
-      by_cases u0 : u = s1.g.bo
-      · subst u0
-        have := (hB _ (edge_born_plain s1 B c region he)).1
-        omega
-      by_cases u4 : u = s1.g.bo + 4
-      · exfalso
-        subst u4
-        rcases he.targ with ⟨b, hb, _⟩ | ⟨c2, hc2, _, _⟩
-        · rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
-          rw [get_unpM] at hb
-          cases hg : HoonMap.get s1.g.blocks (s1.g.bo + 4) with
-          | none => rw [hg] at hb; cases hb
-          | some b0 =>
-            have := (hok.lab _ b0 hg).1
-            omega
-        · rw [bornS_soft, if_neg (by omega), if_neg (by omega), hok.soft_none (by omega)] at hc2
-          cases hc2
-      omega
-  · -- an old call
-    have hc0 : HoonMap.get s1.soft o = some c' := by
-      have h := hc'
-      rw [bornS_soft, if_neg h2] at h
-      by_cases h0 : o = s1.g.bo
-      · rw [if_pos h0] at h; cases h
-      · rw [if_neg h0] at h; exact h
-    exact hC.step hE hok hok' hT hc0 hc' (fun hk => hok.soft.out o c' hc0 hk)
-
-end
+  rcases Nat.lt_or_ge o s.g.bo with hlt | hge
+  · have hc : HoonMap.get s.soft o = some c' := by rw [← hso o hlt]; exact hc'
+    exact hC.step hE hok hok' hT hc hc' (fun hk => hok.soft.out o c' hc hk)
+  · exact (hN o c' hc' hge).2
 
 end Formalization.SkaModel.RunSpec
 
@@ -397,4 +358,6 @@ open Formalization.SkaModel.RunSpec in
 open Formalization.SkaModel.RunSpec in
 #print axioms Chain.step
 open Formalization.SkaModel.RunSpec in
-#print axioms Chain.born
+#print axioms ChainN.seq
+open Formalization.SkaModel.RunSpec in
+#print axioms Chain.ofN
