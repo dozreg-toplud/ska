@@ -4,7 +4,7 @@ import lemmas.Total.PesMidProof
 /-!
 # The `%dire` poke returns, with `PesMid` proved (track TOT, run twenty-two, task 1)
 
-`pesMid : PesMid` (`PesMidProof.lean`) is put into `finishOpt_of_steps`, `reachI_invS` and `direAnswersS`: of the
+`pesMid : PesMid` (`PesMidProof.lean`) is put into `finishOpt_of_steps`, `reachI_invNS` and `direAnswersS`: of the
 five statements of the steps behind the walk (`FinishMid.lean`), `BakeMid`, `PesMid` and `StraightN` are
 theorems, and `CoerceMid` and `SoftMid` are the two premises left of `FinishOpt`.
 -/
@@ -29,7 +29,7 @@ theorem reachI_invT (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : En
     (hWN : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hot : H)
     {st : CSt M TM (JX M Regs) H (CRX M)}
     (h : ReachI lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (emptyN hot) st) : InvXN lib RGN st :=
-  reachI_invS A0 hrf hsoft hW hWN hC hS pesMid hot h
+  reachI_invNS A0 hrf hsoft hW hWN hC hS pesMid hot h
 
 /-- **A `%dire` poke at a bell with code returns from every state of the full model-level reach**, by subject
 and by arguments, from the two statements left. -/

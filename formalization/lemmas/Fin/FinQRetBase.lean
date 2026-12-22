@@ -257,7 +257,11 @@ theorem CodeOKK.toCodeOK {lib : Lib} {code : Bell → Option Nomm} (h : CodeOKK 
 
 /-- **A nomm that keeps a call fails `+safe-nomm` and `+safe-fol-fol`.** -/
 theorem KC.not_safe : ∀ {n : Nomm}, KC n → safeNomm n = false ∧ safeFolFol n = false
-  | Nomm.n0 _, h | Nomm.n1 _, h => h.elim
+  | Nomm.n0 a, h => by
+    have h0 : a = 0 := h
+    subst h0
+    exact ⟨rfl, by simp [safeFolFol]⟩
+  | Nomm.n1 _, h => h.elim
   | Nomm.n2 _ _ _, _ | Nomm.n3 _, _ | Nomm.n4 _, _ | Nomm.n5 _ _, _ | Nomm.n6 _ _ _, _
   | Nomm.n7 _ _, _ | Nomm.n10 _ _ _, _ | Nomm.n12 _ _, _ => ⟨rfl, rfl⟩
   | Nomm.cons p q, h => by

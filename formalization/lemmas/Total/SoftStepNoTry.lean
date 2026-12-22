@@ -424,7 +424,35 @@ theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
         · exact ⟨b, hb0, rfl, rfl⟩
       have hdel : ∀ k, reqOps (HoonMap.del s.soft o) k = if k = e.head then [] else reqOps s.soft k :=
         fun k => reqOps_del hinj he k
-      refine ⟨?_, ?_, ?_, ⟨?_, ?_⟩, ⟨hM.given.1, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_⟩, hdr, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ⟨?_, ?_⟩, ⟨hM.given.1, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_⟩, hdr, ?_, ?_, ?_, ?_, ?_⟩
+      rotate_right 2
+      · -- psrc
+        intro k op r z bz hop hr hf hz
+        rw [hdel] at hop
+        split at hop
+        · cases hop
+        · have hsame := midView_same (o := ent) (giv := giv) (pre := reqOps s.soft)
+            (pre' := reqOps (HoonMap.del s.soft o)) (g := s.g)
+            (g' := { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) })
+            hcd hold
+          obtain ⟨bz0, hz0, _, hpz⟩ := hsame z bz hz
+          rw [← hpz]
+          have hr : r ∈ aliasReads (renPole (unproxy g1.cond) op) := hr
+          rw [hcd] at hr
+          exact hM.psrc k op r z bz0 hop hr
+            (gFrom_same (fun k b' hb' => by
+              obtain ⟨b0, hb0, hfin, _⟩ := hsame k b' hb'
+              exact ⟨b0, hb0, hfin⟩) hf) hz0
+      · -- rsrc
+        intro k k' op r hop hr
+        show unproxy g1.cond r ∉ _
+        rw [hcd]
+        rw [hdel] at hop ⊢
+        split at hop
+        · cases hop
+        · split
+          · exact List.not_mem_nil
+          · exact hM.rsrc k k' op r hop hr
       · -- par
         intro k b hb
         rcases hcase k b hb with ⟨_, hbe⟩ | ⟨_, hb0⟩
