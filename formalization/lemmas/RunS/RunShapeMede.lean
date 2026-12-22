@@ -1,6 +1,8 @@
 import lemmas.RunS.RunMedeSoft
 import lemmas.RunS.RunShapeLook
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (ENT-SHAPE): the halves of a place, and the records of `+mede` (track RN1, thirty-third run, Fable 5.2,
 2026-12-21)
 

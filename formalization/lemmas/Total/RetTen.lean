@@ -1,6 +1,8 @@
 import lemmas.Total.RetInto
 import lemmas.Total.RetHint
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The case `%10` of the induction at mono `|` (track TOT, run seven, 2026-12-20)
 
 `+run` at `[%10 [a v] q]` (Hoon `+run`, the case `%10`; model `runLCS2`, `SccLoopSoft2.lean`): `+simple-next` of

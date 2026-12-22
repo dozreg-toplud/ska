@@ -1,5 +1,7 @@
 import lemmas.Total.RetSoftLeaf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 open Formalization.SkaModel.Total
 
 #print axioms softFromEnt_ret

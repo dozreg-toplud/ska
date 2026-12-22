@@ -1,5 +1,7 @@
 import lemmas.RunS.RunStep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (USES) of a step at one block (track RN1, run thirty-six, Fable 5.2, 2026-12-21)
 
 The pass of (HOME) (`RunFamDef.lean`) asks of every step which registers the blocks that it changes or makes

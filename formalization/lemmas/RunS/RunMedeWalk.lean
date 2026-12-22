@@ -5,6 +5,8 @@ import lemmas.RunS.RunBondStep
 import lemmas.RunS.RunRecW
 import lemmas.RunS.RunEpiPath
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The walk of `+mede` over a need with entries at blocks and at soft labels (track RN1, Opus 5.5, 2026-12-16)
 
 `+walk-lazy` with the gate of `+mede` (Hoon lines 5967 to 5991) over the sure part of a need and its entries.  At
@@ -441,9 +443,9 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
     rcases Classical.em (x = c.head) with h2 | h2
     · simp only [if_pos h2]
       rw [hKH]
-      exact @OpsSem.immAbove N KH (fun q hq => Nat.le_trans hN (g.kh q hq).1)
+      exact @OpsSem.immAbove _ _ N KH (fun q hq => Nat.le_trans hN (g.kh q hq).1)
     · simp only [if_neg h2]
-      exact @OpsSem.nil N _
+      exact @OpsSem.nil _ _ N _
   -- imm
   · intro x hxs
     have h1 : x ≠ sp.o := fun e => by rw [e, hc] at hxs; cases hxs
@@ -451,9 +453,9 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
     rcases Classical.em (x = c.head) with h2 | h2
     · simp only [if_pos h2]
       rw [hKH]
-      exact @ImmAt.immOps KH g.khnd
+      exact @ImmAt.immOps _ _ KH g.khnd
     · simp only [if_neg h2]
-      exact @ImmAt.nil _
+      exact @ImmAt.nil _ _ _
   -- hreg
   · intro x q hq
     by_cases h2 : x = c.head
@@ -748,17 +750,17 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
       rw [h1.sofp]; split
       · rfl
       · exact hxp
-    have a2 : OpsSem N (fun _ => True) _ _ := @WkM.sem N s1 s2 L2 K2 H2 KB2 R2 h2 x hxs1 hxp1
+    have a2 : OpsSem N (fun _ => True) _ _ := @WkM.sem _ _ N s1 s2 L2 K2 H2 KB2 R2 h2 x hxs1 hxp1
     rw [hU1] at a2
     rw [List.map_append, List.filter_append]
-    exact @OpsSem.append N _ _ _ _ _ (h1.sem x hxs hxp) a2
+    exact @OpsSem.append _ _ N _ _ _ _ _ (h1.sem x hxs hxp) a2
       (fun q hq e he => hap q (List.mem_filter.1 hq).1 e (List.mem_filter.1 he).1)
   -- imm
   · intro x hxs
-    have a2 : ImmAt _ _ := @WkM.imm N s1 s2 L2 K2 H2 KB2 R2 h2 x (h1.soft_none hxs)
+    have a2 : ImmAt _ _ := @WkM.imm _ _ N s1 s2 L2 K2 H2 KB2 R2 h2 x (h1.soft_none hxs)
     rw [hU1] at a2
     rw [List.map_append]
-    refine @ImmAt.append _ _ _ _ (h1.imm x hxs) a2 (fun p hp r hr q hq => ?_)
+    refine @ImmAt.append _ _ _ _ _ _ (h1.imm x hxs) a2 (fun p hp r hr q hq => ?_)
     obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp
     rw [poleRegs_renPole] at hr
     obtain ⟨r0, hr0, rfl⟩ := List.mem_map.1 hr
@@ -1572,6 +1574,7 @@ theorem FamHome.atMedeWalkS {N : Nat} (k : Noun) : ∀ (es : List (LazyEnt LS)) 
     obtain ⟨u1, s1, h1, h2⟩ := bind_some hwk
     have hw' : WalkPre N s.g ([(⟨e.o, e.sure, k, whole⟩ : Req)] ++ rest.map fun e => ⟨e.o, e.sure, k, whole⟩) := hw
     have hme : e ∈ e :: rest := List.mem_cons_self ..
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨K1, H1, KB1, R1, w1⟩ := wkM_gate k h1 hok hw'.left (hE e hme)
     rw [List.map_cons, List.nodup_cons] at hnd
     have hno : ∀ q ∈ rest.map (fun e => (⟨e.o, e.sure, k, whole⟩ : Req)),

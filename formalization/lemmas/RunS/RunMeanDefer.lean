@@ -1,5 +1,7 @@
 import lemmas.RunS.RunMeanKonst
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The deferred `[%mean p b q body k]` at `mono` `|` (sub-form 3 of SPEC-CASES 6.9, Hoon lines 4303 to 4343)
 
 Track RN1, round of 2026-12-16 (Fable).  `+mean-konst` gives `~` and the arm of the trap has a need `b-ned`:
@@ -22,19 +24,19 @@ Track RN1, round of 2026-12-16 (Fable).  `+mean-konst` gives `~` and the arm of 
 
 The registers of `sub-ned` are made BEFORE `+simple-next`: toward `%done` or `%pick` the register of the goal
 is higher than they are.  So the law of what follows `+simple-next` is stated from a state `sx` in which the
-registers of `sub-ned` are old but apart from everything (`DeferLaw`): its frame facts are from `sx` with
+registers of `sub-ned` are old but apart from everything (`DeferLawA`): its frame facts are from `sx` with
 `re-gen` set back to `R`, the `re-gen` before the registers were made (as `kerf_then_rew` for a call), and its
 equation ends in what the goal does with the product WITH the request of `sub-ned` about the trap still riding
-(`DeferEq`).  `defer_next` and `defer_flat` turn such a law into the law of the case toward a goal with a need
+(`DeferEqA`).  `defer_next` and `defer_flat` turn such a law into the law of the case toward a goal with a need
 and toward `%done` and `%pick`; there the request is dropped (`RunS_drop_rider`, `KS_flat_drop`).
 
-This file proves `DeferLaw` when `+sound` of `p` and `b-ned` holds (`defer_sound`): no soft call.  The trap
+This file proves `DeferLawA` when `+sound` of `p` and `b-ned` holds (`defer_sound`): no soft call.  The trap
 has the parts of `sub-ned` ((SOUND)), `%hmp` reads them and pushes `[%meaf bell parts]`, where the plain
 interpreter pushes `[%mean trap]`: both are mean frames, and the plain interpreter does not read their content
 (`nommF_blur`).
 
 Contents: `PostN.rew_base`, `map_unproxy_fix`, `blur_match2`, `meanDeferEnd`, `meanDeferS`, `runLCS2_meanDefer`,
-`DeferEq`, `DeferLaw`, `defer_sound`, `defer_next`, `defer_flat`, `law_meanDefer_of`, `law_meanDefer_sound`.
+`DeferEqA`, `DeferLawA`, `defer_sound`, `defer_next`, `defer_flat`, `law_meanDefer_of`, `law_meanDefer_sound`.
 ((TRAP-CELL) is a theorem since run eighteen of track FIN: `trap_cell`, `RunTrapFit.lean`.)
 -/
 
@@ -51,6 +53,8 @@ open Lazy
 variable {Ev : Prop}
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-- The frame facts of a run from a state hold from the state with `re-gen` set back. -/
 theorem PostN1.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
@@ -185,27 +189,27 @@ the plain interpreter on the `%mean`, then what the goal does with the product. 
 the two forms that the registers of `subNed` may be left in: the request of `subNed` about a noun that has its
 parts still rides (a sound trap: `%hmp` read the registers that the request fills); or the store differs from
 the world's only at the registers of `subNed` (a soft call: the bond wrote them, a failed try wrote 0). -/
-def DeferEq (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (subNed : Need)
+def DeferEqA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (subNed : Need)
     (laz : Lazy LS) (th : Jmp) (R : Nat) (sx sb : GenSf TM) (nex : NextL LS) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
     WOld w (rew sx R) (laz :: rs.map (·.1)) → NeedsOK (rew sx R) (rs.map (·.1)) →
     RidersApart ((laz, A 0, whole) :: rs) → LabApart sx laz (ridersE rs ++ w.frames) →
-    OracleAt w.O code env.need fuel 0 → FitsS code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
-    (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
+    OracleAtA w.O ans gul code env fuel 0 → FitsS (gul := gul) code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
+    (nommA libT gul ans fuel w.trace subj nm).isSome = true →
     ∃ f', ∀ K : Noun → Option Tone,
       (∀ v trap fP, fits subNed trap = true →
-        RunSpec.blur (KS w sx (CGoalL.next laz th) v f' ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs)) =
+        RunSpec.blur (KS (gul := gul) w sx (CGoalL.next laz th) v f' ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs)) =
           RunSpec.blur (K v)) →
       (∀ v (mK : Regs), (∀ k, k ∉ flattenNeed subNed → HoonMap.get mK k = HoonMap.get w.store k) →
-        RunSpec.blur (KS { w with store := mK } sx (CGoalL.next laz th) v f' rs) = RunSpec.blur (K v)) →
-      RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj nm with
+        RunSpec.blur (KS (gul := gul) { w with store := mK } sx (CGoalL.next laz th) v f' rs) = RunSpec.blur (K v)) →
+      RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj nm with
           | some (Tone.zero v) => K v
           | r => r)
 
 /-- **The law of the deferred `%mean` after `+simple-next`**, with registers of `subNed` that are old in `sx`,
 not below `R`, no proxies and not of the goal's need. -/
-def DeferLaw (E : GenSf TM → Req → Prop) (pre : GenSf TM → Prop)
+def DeferLawA (ans : CallAns) (gul : Noun) (E : GenSf TM → Req → Prop) (pre : GenSf TM → Prop)
     (run : NextL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm)
     (sup : Option Nomm) (nm : Nomm) (subNed : Need) : Prop :=
   ∀ (R : Nat) (laz : Lazy LS) (th : Jmp) (region : List Nat) (sx sb : GenSf TM) (nex : NextL LS),
@@ -216,7 +220,7 @@ def DeferLaw (E : GenSf TM → Req → Prop) (pre : GenSf TM → Prop)
     (∀ x ∈ flattenNeed subNed, x ∉ lazyRegs laz) → (∀ x ∈ flattenNeed subNed, NoDef sx x) →
     (∀ x ∈ flattenNeed subNed, Unused sx x) →
     pre sb ∧ PostN (rew sx R) sb laz th region nex ∧ Ents E sb nex.laz ∧
-      DeferEq env code sup nm subNed laz th R sx sb nex
+      DeferEqA ans gul env code sup nm subNed laz th R sx sb nex
 
 set_option maxHeartbeats 3200000 in
 /-- **The deferred `%mean` whose trap is sound** (`+sound` of `p` and `b-ned`): no soft call.  The trap
@@ -224,12 +228,12 @@ formula runs toward the need `subNed`; `%hmp` reads the parts of the trap and pu
 the code of `q` runs, `%hme` pops the frame. -/
 theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hen : EnvOK env snd code) {sup : Option Nomm}
+    (hen : EnvOK (gul := gul) env snd code) {sup : Option Nomm}
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
     {bNed : NeedOrd} (hs : snd p bNed = true) (hnlo : ordNoLax bNed = true)
     {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed) :
-    DeferLaw E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
+    DeferLawA ans gul E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
       subNed := by
   intro R laz th region sx sb nex h hpa hok hG hg hS hR hreg hcn hnl hno hun
   unfold meanDeferEnd at h
@@ -248,7 +252,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (twin_copyLS (D := fun _ => False) nt nb.laz).toLift h7c
   have huX : ∀ x ∈ flattenNeed subNed, x < sx.g.re ∧ HoonMap.get sx.g.cond x = none :=
     fun x hx => ⟨(hreg x hx).2, hcn x hx⟩
-  obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core env snd code hpre hE hen rq q hq
+  obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq
     (Pole.hme b (flattenNeed subNed) body) (Pole.hmp b (flattenNeed subNed) body) rfl rfl hpa hok hG hg hS
     (fun x hx => huX x hx) (fun x hx => huX x hx)
     (fun c hc => by
@@ -262,7 +266,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     have hx : x ∈ flattenNeed subNed := by
       rcases h with h | h <;> simpa [Opt.poleRegs] using h
     exact (hreg x hx).1)
-  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal env code hpre hE rp p hp region PQ
+  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rp p hp region PQ
     (surP := ⟨subNed, HoonSet.empty⟩)
     (fun r hr => ⟨(hreg r hr).1, Nat.lt_of_lt_of_le (hreg r hr).2 PB.re_le⟩)
     hnd
@@ -282,26 +286,26 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   -- the equation
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hRd hSome
   cases fuel with
-  | zero => simp [nommF] at hSome
+  | zero => simp [nommF, nommA] at hSome
   | succ m =>
-    have hn : nommF libT (A 0) code (m + 1) w.trace subj (Nomm.mean p b q body k) =
-        tbind (nommF libT (A 0) code m w.trace subj p) fun trap =>
-          nommF libT (A 0) code m ((Tag.mean, trap) :: w.trace) subj q := by
-      simp only [nommF, nommStep, tbind_ret]
+    have hn : nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) =
+        tbind (nommA libT gul ans m w.trace subj p) fun trap =>
+          nommA libT gul ans m (ans.frm b k trap :: w.trace) subj q := by
+      simp only [nommA, nommStepA, tbind_ret]
     have hhd : hinted env.cod (Nomm.mean p b q body k) = some true := rfl
     have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := fun r hr =>
       hasParts_hinted env.cod _ r.1 r.2.1 hhd (hRd r hr)
     have hFh := hF.1.meanDyn.hintD
     rw [hn] at hSome
-    have hSh : (nommF libT (A 0) code m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
+    have hSh : (nommA libT gul ans m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
     obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO.pred ⟨hFh.1, hF.2⟩
       (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSh
-    have hT' : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code m w.trace subj p with
-          | some (Tone.zero c) => RunNexS w s5 ⟨nb.laz, jmp0 prol⟩ subj fc
+    have hT' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans m w.trace subj p with
+          | some (Tone.zero c) => RunNexS (gul := gul) w s5 ⟨nb.laz, jmp0 prol⟩ subj fc
               (riders prol ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs))
           | x => x) := hT
-    cases hcv : nommF libT (A 0) code m w.trace subj p with
+    cases hcv : nommA libT gul ans m w.trace subj p with
     | none => rw [hcv] at hSh; cases hSh
     | some tc =>
       rw [hcv] at hT' hSome
@@ -313,10 +317,10 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
         refine ⟨f, fun K _ _ => ?_⟩
         rw [hn, hcv]; exact hT'
       | zero c =>
-        have hSq : (nommF libT (A 0) code m ((Tag.mean, c) :: w.trace) subj q).isSome = true := hSome
+        have hSq : (nommA libT gul ans m (ans.frm b k c :: w.trace) subj q).isSome = true := hSome
         -- (SOUND): the trap has the parts of the need
         have hfx : fits subNed c = true := by
-          have h1 := hen.sound p bNed hs subj m w.trace c hFh.1 hcv
+          have h1 := hen.sound p bNed hs subj _ w.trace c hFh.1 (nommA_prod hO hcv).choose_spec
           rw [← hord, ← fits_ord] at h1
           exact h1
         cases hm0 : fillNeed fP subNed c w.store with
@@ -326,11 +330,11 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
         | some m0 =>
         obtain ⟨vals, _, hrd0⟩ := fill_split fP subNed c w.store m0 (by rw [hord]; exact hnlo) hnd hm0
         -- the two traces are the same up to the content of mean frames
-        have hbl : RunSpec.blur (nommF libT (A 0) code m
+        have hbl : RunSpec.blur (nommA libT gul ans m
               ((Tag.meaf, C b.toNoun (listNoun id vals)) :: w.trace) subj q) =
-            RunSpec.blur (nommF libT (A 0) code m ((Tag.mean, c) :: w.trace) subj q) :=
-          nommF_blur_top code (A 0) m w.trace subj q _ _ (by rw [blurFrame_meaf, blurFrame_mean])
-        have hSq' : (nommF libT (A 0) code m ((Tag.meaf, C b.toNoun (listNoun id vals)) :: w.trace) subj
+            RunSpec.blur (nommA libT gul ans m (ans.frm b k c :: w.trace) subj q) :=
+          nommA_blur_top hO m w.trace subj q _ _ (by rw [blurFrame_meaf, hO.frm, blurFrame_mean])
+        have hSq' : (nommA libT gul ans m ((Tag.meaf, C b.toNoun (listNoun id vals)) :: w.trace) subj
             q).isSome = true := by
           rw [blur_isSome hbl]; exact hSq
         have hWb : WOld w sx
@@ -398,19 +402,19 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
             have hm2 : List.mapM (fun x => read x m') (flattenNeed subNed) = some vals := hm
             simp [execPole, localPole, hm2])
           hWb hNb hRAb hLAb hO.pred ⟨hFh.2, hF.2⟩ hHb hRDb hSq'
-        have hT2 : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-            RunSpec.blur (RunS w s5 (jmp0 prol) (about subj prol nb.laz fc ++
+        have hT2 : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+            RunSpec.blur (RunS (gul := gul) w s5 (jmp0 prol) (about subj prol nb.laz fc ++
               riders prol ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs))) := hT'
         rw [riders_cons] at hB
-        have hB2 : RunSpec.blur (RunS w s5 (jmp0 prol) (about subj prol nb.laz fc ++
+        have hB2 : RunSpec.blur (RunS (gul := gul) w s5 (jmp0 prol) (about subj prol nb.laz fc ++
               riders prol ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs))) =
-            RunSpec.blur (match nommF libT (A 0) code m
+            RunSpec.blur (match nommA libT gul ans m
                 ((Tag.meaf, C b.toNoun (listNoun id vals)) :: w.trace) subj q with
-              | some (Tone.zero v) => KS w sx (CGoalL.next laz th) v f'
+              | some (Tone.zero v) => KS (gul := gul) w sx (CGoalL.next laz th) v f'
                   ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs)
               | r => r) := hB
-        have e2 : nommF libT (A 0) code (m + 1) w.trace subj (Nomm.mean p b q body k) =
-            nommF libT (A 0) code m ((Tag.mean, c) :: w.trace) subj q := by
+        have e2 : nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) =
+            nommA libT gul ans m (ans.frm b k c :: w.trace) subj q := by
           rw [hn, hcv]; rfl
         refine ⟨f', fun K hK _ => ?_⟩
         rw [e2]
@@ -425,9 +429,9 @@ theorem defer_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     {sup : Option Nomm} (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell)
     (body : Noun) (k : Option Noun) (bNed : NeedOrd)
     (CORE : ∀ subNed, (flattenNeed subNed).Nodup → needToOrd subNed = bNed → NoPNN subNed →
-      DeferLaw E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
+      DeferLawA ans gul E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
         subNed) :
-    RunLawNG (Ents E) pre (meanDeferS snd rp rq p q b body bNed) env code sup (Nomm.mean p b q body k) := by
+    RunLawNGA ans gul (Ents E) pre (meanDeferS snd rp rq p q b body bNed) env code sup (Nomm.mean p b q body k) := by
   intro laz th region sa sb nex h hps hok hG hg hS
   unfold meanDeferS at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
@@ -447,22 +451,22 @@ theorem defer_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
   obtain ⟨f', hK⟩ := EQ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
   refine ⟨f', ?_⟩
-  show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-    RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj (Nomm.mean p b q body k) with
-      | some (Tone.zero v) => KS w sa (CGoalL.next laz th) v f' rs
+  show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+    RunSpec.blur (match nommA libT gul ans fuel w.trace subj (Nomm.mean p b q body k) with
+      | some (Tone.zero v) => KS (gul := gul) w sa (CGoalL.next laz th) v f' rs
       | r => r)
   obtain ⟨bt, hbt, hpt⟩ := hG.th_blk
   have hta : th = jmp0 th.there := by
     have ha := hG.th_args
     cases th with
     | mk a t => cases ha; rfl
-  refine hK (fun v => KS w sa (CGoalL.next laz th) v f' rs) (fun v trap fP hfx => ?_) (fun v mK hmK => ?_)
+  refine hK (fun v => KS (gul := gul) w sa (CGoalL.next laz th) v f' rs) (fun v trap fP hfx => ?_) (fun v mK hmK => ?_)
   case refine_2 =>
     -- the store that a bond wrote: it is the world's below `re-gen` of `sa`
     rw [KS_rew]
     congr 1
-    have e3 : ∀ w0 : World σ, KS w0 sa (CGoalL.next laz th) v f' rs =
-        RunS w0 sa (jmp0 th.there) (riders th.there ((laz, v, f') :: rs)) := fun w0 => by
+    have e3 : ∀ w0 : World σ, KS (gul := gul) w0 sa (CGoalL.next laz th) v f' rs =
+        RunS (gul := gul) w0 sa (jmp0 th.there) (riders th.there ((laz, v, f') :: rs)) := fun w0 => by
       rw [riders_cons, ← hta]; rfl
     rw [e3, e3]
     refine RunS_agree_riders hok _ hG.th_blk hG.th_soft w mK _
@@ -489,19 +493,19 @@ theorem defer_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     · exact ⟨hG.regs, fun e he => (hG.ent e he).lt hok⟩
     · exact hN l hl
   have hW' : WOld w sa (((laz, v, f') :: rs : List Rider).map (·.1)) := hW
-  have D := RunS_drop_rider hok th.there ⟨bt, hbt, hpt⟩ hG.th_soft w subNed trap fP
+  have D := RunS_drop_rider (gul := gul) hok th.there ⟨bt, hbt, hpt⟩ hG.th_soft w subNed trap fP
     ((laz, v, f') :: rs) hW' NG (fun r hr => (hreg r hr).1) hfx
-  have SW := RunS_reqEq (s := sa) w (jmp0 th.there)
+  have SW := RunS_reqEq (gul := gul) (s := sa) w (jmp0 th.there)
     (riders_swap th.there laz v f' (ofSure ⟨subNed, HoonSet.empty⟩) trap fP rs (fun x hx hx' => by
       rw [lazyRegs_ofSure] at hx'
       have := (hreg x hx').1; have := hG.regs x hx; omega))
     (by simp only [riders_cons, labs_append, z, List.nil_append])
-  have e1 : KS w sa (CGoalL.next laz th) v f' ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs) =
-      RunS w sa (jmp0 th.there)
+  have e1 : KS (gul := gul) w sa (CGoalL.next laz th) v f' ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs) =
+      RunS (gul := gul) w sa (jmp0 th.there)
         (riders th.there ((laz, v, f') :: (ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs)) := by
     rw [riders_cons, ← hta]; rfl
-  have e3 : KS w sa (CGoalL.next laz th) v f' rs =
-      RunS w sa (jmp0 th.there) (riders th.there ((laz, v, f') :: rs)) := by
+  have e3 : KS (gul := gul) w sa (CGoalL.next laz th) v f' rs =
+      RunS (gul := gul) w sa (jmp0 th.there) (riders th.there ((laz, v, f') :: rs)) := by
     rw [riders_cons, ← hta]; rfl
   rw [e1, e3, SW]; exact D
 
@@ -514,9 +518,9 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     {sup : Option Nomm} (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell)
     (body : Noun) (k : Option Noun) (bNed : NeedOrd)
     (CORE : ∀ subNed, (flattenNeed subNed).Nodup → needToOrd subNed = bNed → NoPNN subNed →
-      DeferLaw E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
+      DeferLawA ans gul E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
         subNed) :
-    RunLawG (Ents E) pre (meanDeferS snd rp rq p q b body bNed) env code sup (Nomm.mean p b q body k) := by
+    RunLawGA ans gul (Ents E) pre (meanDeferS snd rp rq p q b body bNed) env code sup (Nomm.mean p b q body k) := by
   intro goal region sa sb nex hr hflat hps hok hG hst
   unfold meanDeferS at hr
   obtain ⟨subNed, s0, ha, h⟩ := bind_some hr
@@ -528,7 +532,7 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     rfl
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hG0 : GoalOK (rew sa M) goal := by cases goal <;> exact hG
-  obtain ⟨hpx, Pq, Eq, g1⟩ := zero_flat (sup := none) (G := Ents E) (fun s sur => Ents.ofSure E s sur) hpre env
+  obtain ⟨hpx, Pq, Eq, g1⟩ := zero_flat (gul := gul) (sup := none) (G := Ents E) (fun s sur => Ents.ofSure E s sur) hpre env
     code 1 goal region (rew sa M) sx nz hz hflat (hpre.same (s := sa) (s' := rew sa M) rfl hps) hok0 hG0
     ⟨hst.norm, hst.keys, hst.lax⟩
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
@@ -568,16 +572,16 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       omega
   obtain ⟨f1, hK⟩ := EQ w subj rs fuel f hW1 hN1 hA1 hL1 hO hF hR hS
   refine ⟨whole, ?_⟩
-  show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-    RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj (Nomm.mean p b q body k) with
-      | some (Tone.zero u) => KS w sa goal u whole rs
+  show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+    RunSpec.blur (match nommA libT gul ans fuel w.trace subj (Nomm.mean p b q body k) with
+      | some (Tone.zero u) => KS (gul := gul) w sa goal u whole rs
       | r => r)
-  refine hK (fun v => KS w sa goal v whole rs) (fun v trap fP hfx => ?_) (fun v mK hmK => ?_)
+  refine hK (fun v => KS (gul := gul) w sa goal v whole rs) (fun v trap fP hfx => ?_) (fun v mK hmK => ?_)
   case refine_2 =>
     -- the store that a bond wrote: `+simple-next` in the world with that store, then the goal, which reads
     -- nothing at or above `re-gen` of `sa`
-    have hz1 : nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
-      nommF_zero_some code 0 w.trace v v 1 (slot?_one v)
+    have hz1 : nommA libT gul ans 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
+      nommA_zero_some ans gul 0 w.trace v v 1 (slot?_one v)
     have hWm : WOld { w with store := mK } (rew sa M) (rs.map (·.1)) :=
       ⟨fun k x hk => by
         by_cases hkS : k ∈ flattenNeed subNed
@@ -591,13 +595,13 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       ⟨fun y hy => Nat.lt_of_lt_of_le ((hN l hl).1 y hy) hM, (hN l hl).2⟩
     obtain ⟨f', hqE0⟩ := Eq { w with store := mK } v rs 1 f1 hWm hNm hRA (fun e r hr => hD e r hr) (hO.oneS hS)
       (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
-    have hqE : RunSpec.blur (RunNexS { w with store := mK } sx nz v f1 (riders nz.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
-          | some (Tone.zero u) => KS { w with store := mK } (rew sa M) goal u f' rs
+    have hqE : RunSpec.blur (RunNexS (gul := gul) { w with store := mK } sx nz v f1 (riders nz.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans 1 w.trace v (Nomm.n0 1) with
+          | some (Tone.zero u) => KS (gul := gul) { w with store := mK } (rew sa M) goal u f' rs
           | r => r) := hqE0
     rw [hz1] at hqE
-    have hd : KS { w with store := mK } (rew sa M) goal v f' rs = KS w sa goal v whole rs :=
-      (KS_rew { w with store := mK } sa M goal v f' rs).trans
+    have hd : KS (gul := gul) { w with store := mK } (rew sa M) goal v f' rs = KS (gul := gul) w sa goal v whole rs :=
+      (KS_rew (gul := gul) { w with store := mK } sa M goal v f' rs).trans
         (KS_flat_agree hok hflat hG w mK v f' whole rs hRA
           (fun x hx => hmK x (fun hxS => by have := (hreg x hxS).1; omega))
           (fun e he y hy => by
@@ -605,31 +609,31 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
             · obtain ⟨r, hr, hrg⟩ := ridersE_regs he
               exact (hN r.1 (List.mem_map_of_mem hr)).1 y (hrg y hy)
             · exact ((hW.frames e he).2 y hy).1))
-    have e0 : KS { w with store := mK } sx (CGoalL.next nz.laz nz.th) v f1 rs =
-        RunNexS { w with store := mK } sx nz v f1 (riders nz.th.there rs) := rfl
+    have e0 : KS (gul := gul) { w with store := mK } sx (CGoalL.next nz.laz nz.th) v f1 rs =
+        RunNexS (gul := gul) { w with store := mK } sx nz v f1 (riders nz.th.there rs) := rfl
     rw [e0]
     exact hqE.trans (congrArg RunSpec.blur hd)
   obtain ⟨hW0, hN0, hRA0⟩ := new_rider_old hM hreg w rs trap fP hW hN hRA
-  have hz1 : nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
-    nommF_zero_some code 0 w.trace v v 1 (slot?_one v)
+  have hz1 : nommA libT gul ans 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
+    nommA_zero_some ans gul 0 w.trace v v 1 (slot?_one v)
   obtain ⟨f', hqE0⟩ := Eq w v ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs) 1 f1 hW0 hN0 hRA0
     (fun e r hr => by
       rcases List.mem_cons.1 hr with rfl | hr
       · exact hasParts_fits subNed trap hfx
       · exact hD e r hr) (hO.oneS hS) (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
-  have hqE : RunSpec.blur (RunNexS w sx nz v f1
+  have hqE : RunSpec.blur (RunNexS (gul := gul) w sx nz v f1
         (riders nz.th.there ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs))) =
-      RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
-        | some (Tone.zero u) => KS w (rew sa M) goal u f'
+      RunSpec.blur (match nommA libT gul ans 1 w.trace v (Nomm.n0 1) with
+        | some (Tone.zero u) => KS (gul := gul) w (rew sa M) goal u f'
             ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs)
         | r => r) := hqE0
   rw [hz1] at hqE
-  have hd : KS w (rew sa M) goal v f' ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs) =
-      KS w sa goal v whole rs :=
-    (KS_rew w sa M goal v f' _).trans
+  have hd : KS (gul := gul) w (rew sa M) goal v f' ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs) =
+      KS (gul := gul) w sa goal v whole rs :=
+    (KS_rew (gul := gul) w sa M goal v f' _).trans
       (KS_flat_drop hok hflat hG w v f' whole subNed trap fP rs hW hN (fun y hy => (hreg y hy).1) hfx)
-  have e0 : KS w sx (CGoalL.next nz.laz nz.th) v f1 ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs) =
-      RunNexS w sx nz v f1 (riders nz.th.there ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs)) := rfl
+  have e0 : KS (gul := gul) w sx (CGoalL.next nz.laz nz.th) v f1 ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs) =
+      RunNexS (gul := gul) w sx nz v f1 (riders nz.th.there ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs)) := rfl
   rw [e0]
   exact hqE.trans (congrArg RunSpec.blur hd)
 
@@ -639,9 +643,9 @@ theorem law_meanDefer_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hk : meanKonst env b = none) (hbn : env.need b = some bNed)
     (CORE : ∀ subNed, (flattenNeed subNed).Nodup → needToOrd subNed = bNed → NoPNN subNed →
-      DeferLaw E (EnvIf Ev env.need) (meanDeferEnd snd (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q b body bNed
+      DeferLawA ans gul E (EnvIf Ev env.need) (meanDeferEnd snd (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q b body bNed
         subNed) env code sup (Nomm.mean p b q body k) subNed) :
-    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
+    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) := by
   rw [runLCS2_meanDefer env snd sup p b q body k bNed hk hbn]
   exact ⟨defer_flat env snd code PreOK.envIf hE _ _ p q b body k bNed CORE,
@@ -652,15 +656,15 @@ SPEC-CASES 6.9 when `+sound` of `p` and the need of the arm holds: no soft call)
 in every class of needs given entry by entry: from the laws of `p` and `q`.  Of `env` it takes (SOUND) and that
 the need of the arm has no `%lax` part (`EnvOK`). -/
 theorem law_meanDefer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hen : EnvOK env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
+    (hen : EnvOK (gul := gul) env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (bNed : NeedOrd) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hk : meanKonst env b = none) (hbn : env.need b = some bNed) (hs : snd p bNed = true)
-    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) :=
-  law_meanDefer_of env snd code sup p b q body k bNed hE hk hbn (fun _ hnd hord hnn =>
-    defer_sound env snd code PreOK.envIf hE hen _ _ p q b body k hp.next hq.next hs (hen.nolax b _ hbn) hnd hord
+  law_meanDefer_of (gul := gul) env snd code sup p b q body k bNed hE hk hbn (fun _ hnd hord hnn =>
+    defer_sound (gul := gul) env snd code PreOK.envIf hE hen _ _ p q b body k hp.next hq.next hs (hen.nolax b _ hbn) hnd hord
       hnn)
 
 end Formalization.SkaModel.RunSpec

@@ -2,6 +2,8 @@ import lemmas.RunS.RunSoftShape
 import lemmas.RunS.RunEntStep
 import lemmas.RunS.RunBondAlg
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (BOND-POS): fact (F) of the recorded requests, by position in the callee's need (track RN1, Fable 5.2,
 thirty-third run, 2026-12-21)
@@ -43,6 +45,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
+
+variable {gul : Noun}
 
 /-- **Every register of the need of a try of a need of (ENT-SHAPE) stands strictly below the top of the
 callee's need at the node, and the node is not 0** (`shape_tries` by position). -/
@@ -126,14 +130,14 @@ need at the node of a recorded request or of a soft label of the call.  From the
 the state handed back has it too: the registers of the records of an open call are distinct, and no op of the
 block of its bond writes one. -/
 theorem run_bondPos (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hR : ReqN s0) (hB : BondPos s0) (hW : RecW s0) :
     BondPos s1 ∧ RecW s1 := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
+  have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   exact H.2.1.own.old.2.2.2 bAlg hR ⟨hB, hW⟩
 
@@ -142,14 +146,14 @@ theorem run_bondPos (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 call names a register of the need of a try of a recorded request of the call.  It was the field `rfree` of
 `S1Rest`. -/
 theorem run_reqFree (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : SoftNone s0) :
     ∀ o e, HoonMap.get s1.soft o = some e → ∀ q ∈ e.req, ReqFree s1 o e q := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
+  have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   exact reqFree_of_bondPos
     (run_bondPos env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre (ReqN.ofNone h0) (BondPos.none h0)
@@ -162,14 +166,14 @@ that has it, the record of every open call that is not a deferred `%mean` holds 
 record keeps its callee, need and kind (`RecK`, from the frame of the recorded requests), and a call is born with
 the need that the model read in `env.need` (`EnvIf.born`).  It was the premise `henv` of `run_preR_of`. -/
 theorem run_envSoft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hE0 : EnvSoft env.need s0) :
     EnvSoft env.need s1 := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  exact ((closesP (Ev := True) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial
+  exact ((closesPA (gul := gul) (ans := default) (Ev := True) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial
     (fun _ => hE0) hok trivial hpre).1 trivial
 
 /-- **`S1Rest.pre` IS A THEOREM OF `+run`** (run 40): the pre-record invariant at the state that `+run` toward
@@ -182,16 +186,16 @@ thirty-ninth run.  What the START state owes: (FAM-HOME), (REQ-NODES), (BOND-POS
 six from `SoftNone` (`run_preR_of_none`).  The facts of the pending registers are `run_pend`; the labels are
 `StOK`. -/
 theorem run_preR_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
     (hF0 : FamHome s0) (hR0 : ReqN s0) (hB0 : BondPos s0) (hW0 : RecW s0) (hC0 : Chain s0)
     (hE0 : EnvSoft env.need s0) :
     PreR env.need s1 (PendP s1 nex.laz) := by
-  have henv := run_envSoft env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre hE0
-  obtain ⟨a1, a2, a3, a4⟩ := run_pend env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
-  have P := (run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre).1
+  have henv := run_envSoft (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre hE0
+  obtain ⟨a1, a2, a3, a4⟩ := run_pend (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  have P := (run_done_post (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre).1
   have hC1 : Chain s1 := P.chainAll hok hC0 (fun t ht _ => (ht : False).elim)
   have hS : ∀ o e, HoonMap.get s1.soft o = some e → CallS env.need s1 o e :=
     fun o e he => callS_of P.ok hC1 he (henv o e he)
@@ -202,12 +206,12 @@ theorem run_preR_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 
 /-- `run_preR_of` from a state with no soft call open. -/
 theorem run_preR_of_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : SoftNone s0) :
     PreR env.need s1 (PendP s1 nex.laz) :=
-  run_preR_of env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre (FamHome.ofNone h0) (ReqN.ofNone h0)
+  run_preR_of (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre (FamHome.ofNone h0) (ReqN.ofNone h0)
     (BondPos.none h0) (RecW.ofNone h0) (Chain.ofNone h0) (EnvSoft.ofNone h0)
 
 end Formalization.SkaModel.RunSpec

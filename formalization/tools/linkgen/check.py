@@ -704,7 +704,15 @@ class Checker:
             if tag == 'mean':
                 if not (is_atom(htag) and NODES[htag] == MEAN) or ex[1] != nx:
                     fail('%mean', 'shape')
-                _, cp = self.chk(K, clue, ks[0]); R, cq = self.chk(K, nx, ks[1])
+                S, cp = self.chk(K, clue, ks[0])
+                # Annot.mean since f92525a7: the trap's product fits the bell's sock, and its head is the bell's formula
+                if S is not VOID:
+                    G, gdef = k_slot2(S, 2)
+                    if not gdef or not k_eq_noun(G, tail(ex[0])):
+                        fail('%mean', 'head of the trap is not known to be the bell\'s formula')
+                    if not k_le(S, self.less[ex[0]]):
+                        fail('%mean', 'the trap does not fit the bell')
+                R, cq = self.chk(K, nx, ks[1])
                 return R, ('mean', cp, ex[0], cq, ex[2])
             want = NODES[htag] if is_atom(htag) else 0
             if tag != 11 or not ex[1] or ex[0] != want or ex[2] != nx:

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunFamLeaf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The pass of (HOME): the gates at a soft label (track RN1, Fable 5.2, run 36)
 

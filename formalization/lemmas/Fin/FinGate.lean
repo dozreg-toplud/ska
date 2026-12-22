@@ -1,6 +1,8 @@
 import lemmas.Fin.FinSure
 import lemmas.RunS.RunTrapFit
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Toward `CoerceSim`: the law of the gate of `+coerce-lazy` at a block (track FIN, run five, 2026-12-20)
 
 Step (B) of the plan of the report, section 24.1: `GateLaw` (`RunS/RunMede.lean`) for `coerceGate`

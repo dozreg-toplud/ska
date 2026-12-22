@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+# usage: python3 tools/linkgen/l2gen.py TABLE ARM [ARM...]     (light; run from formalization/)
+"""l2gen.py (track PIL): LAYER TWO of an arm, generated.
+
+Layer one (gen.py, lemmas/Link/Gen/TABLE/Links.lean) says that `+mink` on the arm's Nock is the nomm of the dump.
+Layer two says that on the subject built from typed arguments this is the MODEL FUNCTION of the tracks:
+
+    minkR lib gul tr [fol [sample ctx]] fol = some (Tone.zero (enc (model args)))
+
+What is read, and from where:
+  * the sample and its molds: the `|=` line of the arm in desk/lib/nock-compilation.hoon;
+  * the Lean type and the encoder of a mold: MOLDS below (written once per mold; the encoders of the molds
+    that have none in the model are in lemmas/Link/Molds.lean);
+  * the model function: the camel case of the arm's name in `Formalization.SkaModel.Comp`, unless SPEC names it;
+  * the row of the arm and the name of its formula: lemmas/Link/Gen/TABLE/Links.lean.
+The proof is one script for every arm: the induction of the model function (`fun_induction`), layer one, the
+simp set that runs the nomm (`l2_simp`), a case split wherever the Nock looks into an encoded argument
+(`l2_peek`), and the split of what is left.  Lean checks all of it; nothing here is trusted.
+Writes lemmas/Link/Gen/TABLE/L2.lean.
+"""
+import sys, os, re
+HERE = os.path.dirname(os.path.abspath(__file__))
+FORM = os.path.normpath(os.path.join(HERE, '..', '..'))
+HOON = os.path.join(FORM, '..', 'desk', 'lib', 'nock-compilation.hoon')
+
+# mold -> (Lean type, encoder as a format, simp lemmas that open the encoder)
+MOLDS = {
+    'need-ordered': ('NeedOrd', '{}.toNoun', ['NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+    'lay': ('Lay', '(layNoun {})', ['layNoun']),
+    '?': ('Bool', '(flag {})', []),
+    '@': ('Nat', '(A {})', []),
+}
+# mold -> (decoder, "is an encoding", simp lemmas that compute them): what a caller needs to hand the arm a noun
+# that it built (lemmas/Link/Molds.lean)
+DECS = {
+    'need-ordered': ('ordDec', 'OrdIs', ['OrdIs', 'ordDec', 'ordDec_pair', 'ordDec_toNoun', 'ordIs_toNoun']),
+    'lay': ('layDec', 'LayIs', ['LayIs', 'layDec', 'layDec_layNoun', 'layIs_layNoun']),
+}
+# per arm, what the defaults do not give: model (the function), imports, recursive (default True),
+# partial (the model returns an Option: the theorem is stated where it returns), extra (simp lemmas),
+# pre (tactic lines before the script: the facts about callees outside the table)
+SPEC = {
+    's6/movable/$': dict(),
+    's6/lay-join/$': dict(),
+    's6/lay-slot/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)'],
+                          pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)'],
+                          disch='first | omega | (apply hmp; omega)'),
+    's6/uni-need-ord/$': dict(model='uniOrd', extra=['consOrd', 'uniBoth']),
+    's6/lax-ord/$': dict(extra=['laxSh', 'laxSt', 'ordHed', 'ordTel', 'consOrd', 'layHed', 'layTel']),
+    's6/lay-edit/$': dict(partial=True, extra=['layHed', 'layTel'], hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+}
+IMPORTS = ['lemmas.Link.L2Base', 'lemmas.Link.Molds', 'lemmas.Run.Model.Ska.CompTop', 'lemmas.Compiler.Axes',
+           'lemmas.Hoon.Layer1', 'lemmas.Ska.Sock']
+# THE CALLEES OUTSIDE THE TABLE: an arm of the library with a link that stands (lemmas/Hoon), written once per
+# arm: the fact a caller's script needs, as tactic lines, `{j}` the callee's row in the caller's table.
+# It is the standing link moved to `minkR` on the formula `fol{j}` and to the model's own function.
+STDLIB = {
+    's16/cap/$': [
+        'have hcap{j} : ∀ (a : Nat) (gul : Noun) (tr : Trace), 2 ≤ a →',
+        '      minkR lib gul tr (C Pill.cap.battery (C (A a) Pill.layer1)) fol{j} = some (Tone.zero (A (cap a))) := fun a gul tr h => by',
+        '    rw [← Compiler.capF_eq_cap, show fol{j} = Pill.cap.battery by kernel_rfl]',
+        '    exact minkR_of_nock lib gul tr (Hoon.cap_gate Pill.layer1 Hoon.arith_layer1.2.2.2.2.2.2.2.2.2.2.1 a h)'],
+    's16/mas/$': [
+        'have hmas{j} : ∀ (a : Nat) (gul : Noun) (tr : Trace), 2 ≤ a →',
+        '      minkR lib gul tr (C Pill.mas.battery (C (A a) Pill.layer1)) fol{j} = some (Tone.zero (A (mas a))) := fun a gul tr h => by',
+        '    obtain ⟨hadd, _, hmul, _, _, _, _, _, _, _, hdiv, hmod⟩ := Hoon.arith_layer1',
+        '    rw [← Compiler.masF_eq_mas, show fol{j} = Pill.mas.battery by kernel_rfl]',
+        '    exact minkR_of_nock lib gul tr (Hoon.mas_gate Pill.layer1 ⟨hadd, hmod, hmul, hdiv⟩ a h)'],
+}
+STDFACT = {'s16/cap/$': 'hcap{j}', 's16/mas/$': 'hmas{j}'}
+
+
+def camel(s):
+    p = s.split('-')
+    return p[0] + ''.join(x.capitalize() for x in p[1:])
+
+
+def hoon_header(arm):
+    """([(name, mold)], result mold) of the gate `++  arm`"""
+    L = open(HOON, encoding='utf8').read().split('\n')
+    for i, l in enumerate(L):
+        if re.match(r'\s*\+\+  ' + re.escape(arm) + r'(\s|$)', l):
+            for j in range(i, i + 6):
+                m = re.match(r'\s*(?:\+\+  \S+\s+)?\|=\s+(.*)$', L[j]) or re.search(r'\|=\(([^ ]+) ', L[j])
+                if m:
+                    sam = m.group(1).strip()
+                    res = None
+                    for k in range(j, j + 3):
+                        r = re.search(r'\^-\s+(\S+)', L[k]) or re.search(r'`([a-z?@-]+)`', L[k])
+                        if r:
+                            res = r.group(1); break
+                    if sam.startswith('['):
+                        args = [tuple(x.split('=', 1)) for x in sam.strip('[]').split()]
+                    else:
+                        args = [tuple(sam.split('=', 1))]
+                    return args, res
+    sys.exit('no gate header for ' + arm)
+
+
+def called_rows(links, root):
+    """the rows that the nomm `root` of Links.lean calls directly, the rows with no arm name followed"""
+    body = dict(re.findall(r'noncomputable def (\S+) : Nomm := (.*)', links))
+    seen = set(); rows = set(); todo = [root]
+    while todo:
+        x = todo.pop()
+        if x in seen or x not in body: continue
+        seen.add(x)
+        for n in re.findall(r'\bn\d+\b', body[x]):
+            todo.append(n)
+        for r in re.findall(r'bellAt st tab (\d+)', body[x]):
+            if int(r) not in rows:
+                rows.add(int(r)); todo.append('«row%s/».nomm' % r)
+    return rows
+
+
+def sample_noun(encs):
+    if len(encs) == 1:
+        return encs[0]
+    return '(C %s %s)' % (encs[0], sample_noun(encs[1:]))
+
+
+def main():
+    table = sys.argv[1]; arms = sys.argv[2:]
+    links = open(os.path.join(FORM, 'lemmas', 'Link', 'Gen', table, 'Links.lean'), encoding='utf8').read()
+    out = ['import lemmas.Link.Gen.%s.Links' % table] + ['import ' + m for m in IMPORTS]
+    out += ['', '/-', 'Generated by tools/linkgen/l2gen.py (track PIL) from the gate headers of the Hoon and the layer one of',
+            'gen.py; do not edit.  Arms: %s.' % ' '.join(arms), '-/', '', 'set_option maxRecDepth 100000', 'set_option maxHeartbeats 4000000', '',
+            'namespace Formalization', 'namespace Link', 'namespace Gen.%s' % table, '',
+            'open Nock SkaModel SkaModel.Comp Compiler', '']
+    thms = []
+    done = []      # the arms of this file that have their layer two: (fact name, tactic lines, simp lemmas)
+    # the bells with no arm name (the body of a `~+`, a trap): their layer one, on the formula's name
+    rows = [int(x) for x in re.findall(r'theorem «row(\d+)/»\.run ', links)]
+    for r in rows:
+        out += ['theorem row%d_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row%d/».row.k x) :' % (r, r),
+                '    minkR lib gul t x fol%d = nommG lib gul t x «row%d/».nomm :=' % (r, r),
+                '  (show st.env «row%d/».row.f = fol%d by kernel_rfl) ▸ «row%d/».run lib gul t hx' % (r, r, r), '']
+    rowsimp = ', '.join('row%d_run' % r for r in rows)
+    rownomm = ['«row%d/».nomm' % r for r in rows]
+    for arm in arms:
+        sp = SPEC.get(arm, {})
+        q = '«%s»' % arm
+        name = arm[:-2] if arm.endswith('/$') else arm
+        short = name.split('/')[-1]
+        m = re.search(r'theorem %s\.at : tab\.get (\d+) = ' % re.escape(q), links)
+        if not m: sys.exit('no row of ' + arm)
+        j = int(m.group(1))
+        if 'def fol%d ' % j not in links:
+            out += ['/-- The Nock of `%s`. -/' % arm, 'def fol%d : Noun := st.env %s.row.f' % (j, q), '']
+        args, res = hoon_header(short)
+        model = sp.get('model', camel(short))
+        tys = [MOLDS[mo] for (_, mo) in args]
+        rty = MOLDS[res]
+        binders = ' '.join('(%s : %s)' % (a, t[0]) for (a, _), t in zip(args, tys))
+        sample = sample_noun([t[1].format(a) for (a, _), t in zip(args, tys)])
+        call = '%s %s' % (model, ' '.join(a for a, _ in args))
+        simps = []
+        for t in tys + [rty]:
+            for s in t[2]:
+                if s not in simps: simps.append(s)
+        simps = ['%s.nomm' % q] + rownomm + simps + sp.get('extra', [])
+        sl = ', '.join(simps)
+        t = short.replace('-', '_')
+        out += ['/-- What the bell of `%s` knows of the context of its gate. -/' % arm,
+                'abbrev %s_ctxK : K := K.slotP st [true, true] %s.row.k' % (t, q), '',
+                'theorem %s_fol : st.env %s.row.f = fol%d := by kernel_rfl' % (t, q, j), '',
+                'theorem %s_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st %s.row.k x) :' % (t, q),
+                '    minkR lib gul t x fol%d = nommG lib gul t x %s.nomm := %s_fol ▸ %s.run lib gul t hx' % (j, q, t, q), '']
+        if sp.get('partial'):
+            concl = ('∀ r, %s = some r →\n    ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (C %s ctx)) fol%d = some (Tone.zero %s)'
+                     % (call, j, sample, j, rty[1].format('r')))
+        else:
+            concl = ('∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (C %s ctx)) fol%d\n      = some (Tone.zero %s)'
+                     % (j, sample, j, rty[1].format('(' + call + ')')))
+        nommtxt = links
+        thm = '«%s».l2' % name
+        thms.append(thm)
+        out += ['/-- **Layer two of `+%s`** (generated): on the gate with the sample `[%s]`, the Nock of the pill is `%s`. -/'
+                % (short, ' '.join(a for a, _ in args), model),
+                'theorem %s (lib : Lib) {ctx : Noun} (hctx : den st %s_ctxK ctx) %s%s :' % (thm, t, binders, ''.join(' ' + h for h in sp.get('hyps', []))),
+                '    ' + concl + ' := by']
+        out += ['  ' + l for l in sp.get('pre', [])]
+        facts = []
+        for cj, cn in re.findall(r'/-- the formula of row (\d+): (\S+) -/', links):
+            if cn in STDLIB and int(cj) in called_rows(links, '%s.nomm' % q):
+                out += ['  ' + l.format(j=cj) for l in STDLIB[cn]]
+                facts.append(STDFACT[cn].format(j=cj))
+        decsimps = []
+        callees = called_rows(links, '%s.nomm' % q)
+        for (cj, hn, lines_, ds) in done:
+            if cj not in callees: continue
+            out += ['  ' + l for l in lines_]
+            facts.append(hn)
+            decsimps += [x for x in ds if x not in decsimps]
+        if sp.get('recursive', True):
+            out += ['  fun_induction %s <;> intros' % call]
+        else:
+            out += ['  unfold %s; intros' % model]
+        fl = ', '.join(facts + ['*'])
+        ex = ', '.join(simps[1 + len(rownomm):])     # the encoders and what the arm adds: for the hypotheses
+        steps = (['  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))',
+                  '  all_goals (try contradiction)',
+                  '  all_goals (try (obtain ⟨_, _, _⟩ := ‹Exists _›))',
+                  '  all_goals (try l2_ih)',
+                  '  all_goals (try subst_vars)'] if sp.get('partial') else []) + [
+                '  all_goals (try simp +zetaDelta [%s] at *)' % ex if not sp.get('partial') else None,
+                '  all_goals (try rw [%s_run lib _ _ (by den_fit)])' % t,
+                '  all_goals (try l2_simp [%s])' % sl,
+                '  iterate 4 (all_goals (try (l2_peek <;> (try simp +zetaDelta [%s] at *) <;> try l2_simp [%s])))' % (ex, sl),
+                '  all_goals (try (repeat\' split) <;> simp_all [%s])' % ', '.join(x for x in simps[1 + len(rownomm):]),
+                '  all_goals (try grind)', '']
+        steps = [x for x in steps if x is not None]
+        if facts or rows:
+            i = [k for k, x in enumerate(steps) if 'simp_all' in x][-1]
+            alts = ['l2_simp [%s]' % sl]
+            for r in rows: alts.append('(rw [row%d_run lib _ _ (by den_fit)])' % r)
+            dis = sp.get('disch', 'omega')
+            if decsimps:
+                dis = 'first | %s | (simp [%s])' % (dis.replace('first | ', ''), ', '.join(decsimps + simps[1 + len(rownomm):]))
+            if facts: alts.append('(simp (disch := %s) [%s])' % (dis, ', '.join(facts + decsimps + ['*'])))
+            alts.append('(l2_peek <;> (try simp +zetaDelta [%s] at *) <;> try l2_simp [%s])' % (ex, sl))
+            # the Hoon recurses where the model does not (`$(a b, b a)`): layer one again
+            alts.append('(rw [%s_run lib _ _ (by den_fit)])' % t)
+            alts.append('l2_split_if')
+            steps[i:i] = ['  iterate %d (all_goals (try (first | %s)))' % (sp.get('rounds', 8), ' | '.join(alts))]
+        out += [x for x in steps if x is not None]
+        # the fact of this arm for the callers after it in the file: on nouns that are encodings
+        if all(mo in DECS for (_, mo) in args) and not sp.get('partial') and not sp.get('hyps'):
+            xs = ['x%d' % k for k in range(len(args))]
+            ds = [DECS[mo] for (_, mo) in args]
+            hn = 'h_' + t
+            dsam = sample_noun(xs)
+            fl_ = ['have %s : ∀ (%s : Noun), %s → ∀ (gul : Noun) (tr : Trace),' % (hn, ' '.join(xs), ' → '.join('%s %s' % (d[1], x) for d, x in zip(ds, xs))),
+                   '      minkR lib gul tr (C fol%d (C %s ctx)) fol%d = some (Tone.zero %s) := by' % (j, dsam, j, rty[1].format('(%s %s)' % (model, ' '.join('(%s %s)' % (d[0], x) for d, x in zip(ds, xs))))),
+                   '    intro %s %s gul tr' % (' '.join(xs), ' '.join('h%d' % k for k in range(len(args)))),
+                   '    have h := %s lib (ctx := ctx) (by den_fit) %s gul tr' % (thm, ' '.join('(%s %s)' % (d[0], x) for d, x in zip(ds, xs))),
+                   '    rw [%s] at h' % ', '.join('show %s = %s from h%d' % (tys[k][1].format('(%s %s)' % (ds[k][0], xs[k])), xs[k], k) for k in range(len(args))),
+                   '    exact h']
+            alld = []
+            for d in ds:
+                alld += [x for x in d[2] if x not in alld]
+            done.append((j, hn, fl_, alld))
+    out += ['#print axioms %s' % t for t in thms]
+    out += ['', 'end Gen.%s' % table, 'end Link', 'end Formalization', '']
+    p = os.path.join(FORM, 'lemmas', 'Link', 'Gen', table, 'L2.lean')
+    open(p, 'w', encoding='utf8').write('\n'.join(out))
+    print('%s: %d lines, %d arms' % (p, len(out), len(arms)))
+
+
+main()

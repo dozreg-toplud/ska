@@ -5,6 +5,8 @@ import lemmas.RunS.RunSoftInto
 import lemmas.RunS.RunSoftEmitRel
 import lemmas.RunS.RunSoftCut
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The arm `+laze-into` against `+into` with `+soft-into`: the algebra (track FIN, run twelve)
 

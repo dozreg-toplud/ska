@@ -1,5 +1,7 @@
 import lemmas.Total.RetHint
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+need-ord-alloc-regs`, `+soft-new`, `+soft-bond` and the case `%mean` at mono `|` (track TOT, run five)
 
 * `ShapeOK ord`: a shape that `+need-ord-alloc-regs` (Hoon 6744) takes and that a soft entry may have: no cell of

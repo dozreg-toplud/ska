@@ -46,8 +46,19 @@ namespace Comp
 
 open Nock Lazy
 
-/-- A library for formulas without hints and scries. -/
-def libT : Lib := ⟨fun _ _ => Option.none, fun _ => Option.none, fun _ _ => Option.none, fun _ => A 0⟩
+/-- A library for formulas without hints and scries: the library of the EXECUTED ROWS (`#eval`, `#guard`,
+`decide`), which take it by `local instance : LibAt libRow := ⟨⟩`.  No law reads it. -/
+def libRow : Lib := ⟨fun _ _ => Option.none, fun _ => Option.none, fun _ _ => Option.none, fun _ => A 0⟩
+
+/-- **The library the laws stand at**, as an instance of the section: a file of laws opens with
+`variable {libS : Lib} [LibAt libS]`, a law that names the library takes the two, so it holds at every library, and
+the top takes it at the pill's library by `law (libS := lib)` under `haveI : LibAt lib := ⟨⟩`.  There is NO global
+instance. -/
+class LibAt (lib : outParam Lib) : Prop
+
+/-- **The library of the section** (`LibAt`).  The name is historic: until 2026-12-22 `libT` was a constant, the
+library that `libRow` is now; no law ever read a field of it. -/
+@[reducible] def libT {lib : Lib} [LibAt lib] : Lib := lib
 
 variable {Map : Type → Type} [HoonMap Map]
 

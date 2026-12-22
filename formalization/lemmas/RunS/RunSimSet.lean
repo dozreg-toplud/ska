@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmitFlag1
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Ops on two stores that agree on a set of registers (Fable 5.2, 2026-12-17, track RN1, twenty-fourth run)
 
 `RunSim.lean` section 2 with a set `D` of registers in place of the registers below a bound `N`: ops that name

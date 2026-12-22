@@ -1,5 +1,7 @@
 import lemmas.Total.ColRank
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The loop of `+inter2-collapse` ends (track TOT, run eight, 2026-12-20)
 
 The chain argument of the old tree (`lemmas/Ska/ShapeColAlgFix.lean`, for shapes without `%lax`), with the rank of

@@ -3,6 +3,8 @@ import lemmas.RunS.RunShapeStep
 import lemmas.RunS.RunEntStep
 import lemmas.RunS.RunInto
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (SPLIT) for a need with entries at soft labels: the walk
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES section 7.15.  `+split` (Hoon line 6499) walks the entries of
@@ -29,6 +31,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. Tools for `SoftReqs` -/
 
@@ -131,6 +134,7 @@ theorem softSplit_st {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt L
       s'.g.tags = s.g.tags ∧
       (∀ x, x ≠ p.o → HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x) ∧
       (∀ b ∈ bh ++ bt, noLax b.sure.ned = true ∧ (NoPNN e.sure.ned → NoPNN b.sure.ned)) := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨p, sh, st, g1, K, hg, hl, hs, ⟨s3, e3, e4⟩, S, hprep, hnd', hregs, hK, nl1, nl2, hcut⟩ :=
     softSplit_gate h hok.nodrop hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK S.pure e3 e4
@@ -326,8 +330,8 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
         ∀ t ∈ T, (HoonMap.get s.sofp t.o).isSome = true → q.o ≠ t.o) →
       L1.Pairwise ApartR → SoftReqs s L1 →
       (∀ q ∈ labs s (L2 ++ w.frames), ∀ r ∈ flattenNeed q.sur.ned, r ∉ regsOf (labs s L1)) →
-      RunS w s' (jmp0 o) (L1 ++ (T.flatMap (Wst.news x y fh ft) ++ L2)) =
-        RunS w s (jmp0 o) (L1 ++ (T.map (Wst.old x y fh ft) ++ L2))
+      RunS (gul := gul) w s' (jmp0 o) (L1 ++ (T.flatMap (Wst.news x y fh ft) ++ L2)) =
+        RunS (gul := gul) w s (jmp0 o) (L1 ++ (T.map (Wst.old x y fh ft) ++ L2))
   | [], s, s', M, hok, _, _, _, _, _, _, _, _ => by
     cases M
     exact ⟨hok, rfl, Nat.le_refl _, Nat.le_refl _, rfl, List.nodup_nil, (fun t ht => by cases ht),
@@ -346,7 +350,7 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
     obtain ⟨hbo0, hts0⟩ := hT (⟨o, sur, hs, ts⟩ : Wst) (by simp)
     have hbo0 : o < s.g.bo := hbo0
-    obtain ⟨K, S, hl, P, hok1, hndn, hregn, hunp1, hrun1⟩ := split_step hok step (hlax (⟨o, sur, hs, ts⟩ : Wst) (by simp)) nd1 hlt1
+    obtain ⟨K, S, hl, P, hok1, hndn, hregn, hunp1, hrun1⟩ := split_step (gul := gul) hok step (hlax (⟨o, sur, hs, ts⟩ : Wst) (by simp)) nd1 hlt1
       (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)) hn (hts0 hn)
       (hPl (⟨o, sur, hs, ts⟩ : Wst) (by simp))
     have hre1 : s.g.re ≤ gb.re := P.re_le
@@ -566,9 +570,9 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
       have hab : labs s [(⟨o, sh, x, fh⟩ : Req), ⟨o, st, y, ft⟩] = [] := labs_nil_of (fun q hq => by
         simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
         rcases hq with rfl | rfl <;> exact hn)
-      have eN : RunS w (⟨gb, s.soft, s.sofp⟩ : GenSf TM) (jmp0 o0)
+      have eN : RunS (gul := gul) w (⟨gb, s.soft, s.sofp⟩ : GenSf TM) (jmp0 o0)
             ((L1 ++ Wst.news x y fh ft (⟨o, sur, hs, ts⟩ : Wst)) ++ (T.map (Wst.old x y fh ft) ++ L2)) =
-          RunS w (⟨gb, s.soft, s.sofp⟩ : GenSf TM) (jmp0 o0)
+          RunS (gul := gul) w (⟨gb, s.soft, s.sofp⟩ : GenSf TM) (jmp0 o0)
             (L1 ++ ([(⟨o, sh, x, fh⟩ : Req), ⟨o, st, y, ft⟩] ++ (T.map (Wst.old x y fh ft) ++ L2))) := by
         refine RunS_reqEq w _ ?_ ?_
         · rw [List.append_assoc]
@@ -819,9 +823,9 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
         List.pairwise_append.2 ⟨hA, List.pairwise_singleton _ _, fun a ha b' hb' r hr hr' => by
           rw [List.mem_singleton.1 hb'] at hr'
           exact (hctx1 a (by simp [ha]) r hr).2.1 hr'⟩
-      have p1 : RunS w s (jmp0 o0) (([Wst.old x y fh ft (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)] ++ L1) ++ (T.map (Wst.old x y fh ft) ++ L2)) =
-          RunS w s (jmp0 o0) ((L1 ++ [Wst.old x y fh ft (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)]) ++ (T.map (Wst.old x y fh ft) ++ L2)) :=
-        RunS_perm w hok _ List.perm_append_comm hAE hSE (fun q hq r hr => by
+      have p1 : RunS (gul := gul) w s (jmp0 o0) (([Wst.old x y fh ft (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)] ++ L1) ++ (T.map (Wst.old x y fh ft) ++ L2)) =
+          RunS (gul := gul) w s (jmp0 o0) ((L1 ++ [Wst.old x y fh ft (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)]) ++ (T.map (Wst.old x y fh ft) ++ L2)) :=
+        RunS_perm (gul := gul) w hok _ List.perm_append_comm hAE hSE (fun q hq r hr => by
           obtain ⟨k1, k2, k3⟩ := keyR q (mem_labs hq) (labs_some hq) r hr
           refine ⟨k1, fun h => ?_⟩
           rw [labs_append, regsOf_append] at h
@@ -831,7 +835,7 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
             rw [List.mem_singleton.1 (mem_labs ha)] at hra
             exact k2 hra) o0 ho0 hsf
       -- (2) the gate of `+soft-split`
-      have g1 := softSplit_run w step hok hnl nd1 hlt1 hnc1 (L1 ++ (T.map (Wst.old x y fh ft) ++ L2))
+      have g1 := softSplit_run (gul := gul) w step hok hnl nd1 hlt1 hnc1 (L1 ++ (T.map (Wst.old x y fh ft) ++ L2))
         (fun q hq => by
           rw [List.append_assoc] at hq
           rcases List.mem_append.1 hq with hq | hq
@@ -903,9 +907,9 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
           rcases (hNr a (mem_labs ha) r hra).2 with h' | h'
           · exact k2 h'
           · omega
-      have p2 : RunS w s1 (jmp0 o0) ((Wst.news x y fh ft (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) ++ L1) ++ (T.map (Wst.old x y fh ft) ++ L2)) =
-          RunS w s1 (jmp0 o0) ((L1 ++ Wst.news x y fh ft (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)) ++ (T.map (Wst.old x y fh ft) ++ L2)) :=
-        RunS_perm w hok1 _ List.perm_append_comm hAN hSN hTN o0 (by omega) (by rw [hsoft]; exact hsf)
+      have p2 : RunS (gul := gul) w s1 (jmp0 o0) ((Wst.news x y fh ft (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) ++ L1) ++ (T.map (Wst.old x y fh ft) ++ L2)) =
+          RunS (gul := gul) w s1 (jmp0 o0) ((L1 ++ Wst.news x y fh ft (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)) ++ (T.map (Wst.old x y fh ft) ++ L2)) :=
+        RunS_perm (gul := gul) w hok1 _ List.perm_append_comm hAN hSN hTN o0 (by omega) (by rw [hsoft]; exact hsf)
       -- (4) the rest of the walk
       obtain ⟨b1, hb11, hb12⟩ := hkeepB o0 b hb1
       have r2 := hrun w o0 x y fh ft (L1 ++ Wst.news x y fh ft (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)) L2 (by rw [hsoft]; exact hsf) ⟨b1, hb11, hb12.trans hb2⟩
@@ -1122,8 +1126,8 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     ∀ {σ : Type} (w : World σ) (x y : Noun) (fh ft : Form) (rs : List Rider),
       WOld w s (nex.laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) →
       RidersApart ((nex.laz, A 0, whole) :: rs) → LabApart s nex.laz (ridersE rs ++ w.frames) →
-      ∃ f', RunS w s' (jmp0 o) (riders o ((hed, x, fh) :: (tel, y, ft) :: rs)) =
-        RunS w s nex.th (riders nex.th.there ((nex.laz, Noun.cell x y, f') :: rs)) := by
+      ∃ f', RunS (gul := gul) w s' (jmp0 o) (riders o ((hed, x, fh) :: (tel, y, ft) :: rs)) =
+        RunS (gul := gul) w s nex.th (riders nex.th.there ((nex.laz, Noun.cell x y, f') :: rs)) := by
   obtain ⟨rfl, T, M, k1, k2, k3⟩ := splitLS_splW h hok
   clear h
   obtain ⟨bt, hbt, hpar⟩ := G.th_blk
@@ -1168,7 +1172,7 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     have e' : t.o = s.g.bo := e
     omega
   obtain ⟨hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hKp, hFr, hTg, kH, kT, aHT, hT1, hrun⟩ :=
-    splW_law ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T) (s := hopS s nex.th) M hok1
+    splW_law (gul := gul) ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T) (s := hopS s nex.th) M hok1
     (fun t ht => by
       rcases List.mem_cons.1 ht with rfl | ht
       · exact lx0
@@ -1375,9 +1379,9 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       (fun q _ r _ h => by simp [labs, regsOf] at h)
     rw [List.nil_append, List.nil_append] at r
     -- the side of the need
-    have eR : RunS w (hopS s nex.th) (jmp0 s.g.bo)
+    have eR : RunS (gul := gul) w (hopS s nex.th) (jmp0 s.g.bo)
           (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map (Wst.old x y fh ft) ++ riders s.g.bo rs) =
-        RunS w (emitS s ⟨[], [], Termin.hop nex.th⟩) (jmp0 s.g.bo)
+        RunS (gul := gul) w (emitS s ⟨[], [], Termin.hop nex.th⟩) (jmp0 s.g.bo)
           (riders s.g.bo ((nex.laz, Noun.cell x y, F) :: rs)) := by
       have e0 : ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map (Wst.old x y fh ft) = (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map Wst.spt).map
           (fun t => (⟨t.o, t.sur, Noun.cell x y, splitForm fh ft t.sur.ned⟩ : Req)) := by
@@ -1463,10 +1467,10 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       · have h3' : s.g.re ≤ r := h3
         omega
       · exact h2 (List.mem_flatMap.2 ⟨t, ht, h3⟩)
-    have eL : RunS w s' (jmp0 s.g.bo) (riders s.g.bo ((hed, x, fh) :: (tel, y, ft) :: rs)) =
-        RunS w s' (jmp0 s.g.bo) (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.news x y fh ft) ++ riders s.g.bo rs) := by
+    have eL : RunS (gul := gul) w s' (jmp0 s.g.bo) (riders s.g.bo ((hed, x, fh) :: (tel, y, ft) :: rs)) =
+        RunS (gul := gul) w s' (jmp0 s.g.bo) (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.news x y fh ft) ++ riders s.g.bo rs) := by
       rw [riders_cons, riders_cons, ← List.append_assoc]
-      exact RunS_perm w hok' _ (hperm x y fh ft) (pairwise_of_nodup (by rw [hNR]; exact nN)) hSB hTB
+      exact RunS_perm (gul := gul) w hok' _ (hperm x y fh ft) (pairwise_of_nodup (by rw [hNR]; exact nN)) hSB hTB
         s.g.bo hbo1 (by rw [hso1]; exact hok.soft_none (Nat.le_refl _))
     rw [eL, r]
     exact eR
@@ -1569,6 +1573,7 @@ theorem softSplit_nodef {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEn
     (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond r = none) {x : Nat} (hN : NoDef s x)
     (hx : x ∈ flattenNeed e.sure.ned → x ∈ (bh ++ bt).flatMap fun b => flattenNeed b.sure.ned) :
     NoDef s' x := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨p, sh, st, g1, K, hg, hl, hs, ⟨s3, e3, e4⟩, S, hprep, hnd', hregs, hK, nl1, nl2, hcut⟩ :=
     softSplit_gate h hok.nodrop hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK S.pure e3 e4

@@ -1,5 +1,7 @@
 import lemmas.Total.TermKerf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+compile-unary` returns (track TOT, runs eleven and twelve, 2026-12-21)
 
 The code by subject of a function (`+compile-unary`, Hoon 3416 to 3446 of `desk/lib/nock-compilation.hoon`):

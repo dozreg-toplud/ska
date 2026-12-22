@@ -52,6 +52,8 @@ import lemmas.Run.Model.Ska.SofModel
 import lemmas.Run.Model.Ska.Types
 import lemmas.Run.Model.Spec
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Requests and `Run` (SPEC-SIX section 2, SPEC-LAX section 2)
 
 The definitions of `scratch-2026-12-10/track-sr1/SpecRun.lean`, sections 1 and 2, over model definitions only:
@@ -208,10 +210,10 @@ def softRecord : List Req → GenSf TM → Regs → List Req → Option (GenSf T
 /-- **`Run g t (requests)`**: the outcome of the open code of the state from the jump `t` under the requests `rq`
 and those of the other frames.  The state is first closed as `+soft-done` will close it (`softRecord`, then
 `softDone softEmit`); the open code is `unpM`, the blocks with every proxy read as its `def` in `cond`. -/
-def Run (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) : Option Tone :=
+def Run (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) (gul : Noun := A 0) : Option Tone :=
   (softRecord (rq ++ w.frames) s w.store []).bind fun (s1, rq1, store1) =>
     (softDone softEmit TreapMap.tap s1).bind fun g1 =>
-      (runFrom w.O (unpM g1) rq1 (A 0) w.st store1 w.trace t).map (·.1)
+      (runFrom w.O (unpM g1) rq1 gul w.st store1 w.trace t).map (·.1)
 
 /-- The same world with the register `r` holding `v`. -/
 def World.holding (w : World σ) (r : Nat) (v : Noun) : World σ := { w with store := HoonMap.put w.store r (some v) }
@@ -271,9 +273,9 @@ def Eqn.holdsIn (e : Eqn) (w : World σ) (s : GenSf TM) : Prop :=
   if softFree s then e.holds else SoftBlind w.O s → e.blur.holds
 
 /-- `Run g then.nex (laz.nex @ v  and  more)`. -/
-def RunNex (w : World σ) (s : GenSf TM) (nex : NextL LS) (v : Noun) (f : Form) (more : List Req := []) :
+def RunNex (w : World σ) (s : GenSf TM) (nex : NextL LS) (v : Noun) (f : Form) (more : List Req := []) (gul : Noun := A 0) :
     Option Tone :=
-  Run w s nex.th (about v nex.th.there nex.laz f ++ more)
+  Run (gul := gul) w s nex.th (about v nex.th.there nex.laz f ++ more)
 
 /-- A crash with the trace that the run started with. -/
 def crash (w : World σ) : Option Tone := some (Tone.two w.trace)
@@ -358,12 +360,12 @@ def riders (t : Nat) (rs : List Rider) : List Req := rs.flatMap fun r => about r
 
 /-- `K g G v`: what the goal does with the product `v` in the state `s`, its need met in the form `f`, the riders
 at its target. -/
-def K (w : World σ) (s : GenSf TM) (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider := []) : Option Tone :=
+def K (w : World σ) (s : GenSf TM) (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider := []) (gul : Noun := A 0) : Option Tone :=
   match goal with
-  | CGoalL.next laz th => Run w s th (about v th.there laz f ++ riders th.there rs)
+  | CGoalL.next laz th => Run (gul := gul) w s th (about v th.there laz f ++ riders th.there rs)
   | CGoalL.done => some (Tone.zero v)
   | CGoalL.pick z o =>
-    if v = A 0 then Run w s z (riders z.there rs) else if v = A 1 then Run w s o (riders o.there rs) else crash w
+    if v = A 0 then Run (gul := gul) w s z (riders z.there rs) else if v = A 1 then Run (gul := gul) w s o (riders o.there rs) else crash w
 
 /-- The needs of a goal. -/
 def goalNeeds : CGoalL LS → List (Lazy LS)

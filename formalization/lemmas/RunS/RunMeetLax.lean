@@ -1,5 +1,7 @@
 import lemmas.RunS.RunMeet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+meet-lax`, and the law of `+meet` (track RN1, 2026-12-15)
 
 `+meet-lax` (Hoon line 5073) meets a need `t` from a `%lax` part `[%lax g r h tt]`.  It puts BLOCKS in front of

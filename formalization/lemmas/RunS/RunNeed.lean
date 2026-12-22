@@ -1,14 +1,16 @@
 import lemmas.RunS.RunMerge
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Tidy needs (track RN1, 2026-12-13; the flat need 2026-12-15)
 
 Two facts about the shape of every lazy need that `$` of `+run` takes in a goal or hands back.  Both are facts
 about the nouns alone: no premise on the state.
 
-* `NormA` (of `RunLaw.lean`): no request of the need, sure or entry, holds a `%pair` of two `%none`s.
+* `NormA` (of `RunLawA.lean`): no request of the need, sure or entry, holds a `%pair` of two `%none`s.
   `+cons-need` never makes one, and `+copy-need-make-ops` of two such pairs would drop a cell that both needs
   take apart.
-* `KeysOK` (`RunLaw.lean`), (TAG) of design Q: no two entries of the need are at one block.  `+copy-lazy`
+* `KeysOK` (`RunLawA.lean`), (TAG) of design Q: no two entries of the need are at one block.  `+copy-lazy`
   indexes the entries of its second need by their blocks and loses an entry whose block is held twice.
 * `Tidy`: both.
 
@@ -31,6 +33,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
+
+variable {ans : CallAns}
 
 /-! ## 1. Normal needs -/
 

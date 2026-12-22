@@ -1,6 +1,8 @@
 import lemmas.Fin.FinShapeRunCong
 import lemmas.Fin.FinEnvSrc
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (NEED-TAB), repaired: the needs that a final compile read are the needs of the table (track FIN, run eleven)
 

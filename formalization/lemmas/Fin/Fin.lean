@@ -2,6 +2,8 @@ import lemmas.RunS.RunSoftEmit
 import lemmas.Run.Model.Ska.Member
 import lemmas.Ska.Interp
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (FIN): the code that a compiled function really gets (track FIN, item B2 of the plan, 2026-12-17)
 
 `cls_lawRUNP_closed_done` (`RunS/RunSoftEmit.lean`) speaks of the code of `+run` closed by `+soft-done`, run as

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSplit
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The order of the requests at the labels of one soft call does not matter
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES section 7.15.  `RunS` takes the requests at the soft labels of
@@ -22,6 +24,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-- The cut of nouns whose needs name every register once: the registers that receive a noun are named once, and
 none is in the need of a failed try. -/
@@ -127,7 +130,7 @@ theorem RunS_perm (w : World σ) {s : GenSf TM} (hok : StOK s) {L L' : List Req}
     (hA : L.Pairwise ApartR) (hS : SoftReqs s L)
     (hT : ∀ q ∈ labs s (T ++ w.frames), ∀ r ∈ flattenNeed q.sur.ned, r < s.g.re ∧ r ∉ regsOf (labs s L))
     (o : Nat) (ho : o < s.g.bo) (hso : HoonMap.get s.soft o = none) :
-    RunS w s (jmp0 o) (L' ++ T) = RunS w s (jmp0 o) (L ++ T) := by
+    RunS (gul := gul) w s (jmp0 o) (L' ++ T) = RunS (gul := gul) w s (jmp0 o) (L ++ T) := by
   have hA' : L'.Pairwise ApartR := (hp.pairwise_iff (fun {a b} h => ApartR.symm h)).2 hA
   have hRE : ReqEq ((L ++ T) ++ w.frames) ((L' ++ T) ++ w.frames) :=
     ReqEq.append (ReqEq.append (reqEq_of_perm hp hA').symm (ReqEq.refl _)) (ReqEq.refl _)
@@ -139,10 +142,10 @@ theorem RunS_perm (w : World σ) {s : GenSf TM} (hok : StOK s) {L L' : List Req}
     | some b => cases b; rfl
   case hE =>
     intro x _ _ st tr a a' hA0
-    exact entryRel_same w.O (A 0) st tr (hRE x a) hA0
+    exact entryRel_same w.O gul st tr (hRE x a) hA0
   case hEB =>
     intro x _ _ st tr a a' hA0
-    exact entryRel_same w.O (A 0) st tr (hRE x a) hA0
+    exact entryRel_same w.O gul st tr (hRE x a) hA0
   case hR =>
     intro x e he J hJ
     have hsub := filter_atBond_sub s L x
@@ -180,11 +183,11 @@ theorem RunS_perm (w : World σ) {s : GenSf TM} (hok : StOK s) {L L' : List Req}
     · -- both stuck
       have h1 : pend s L x = Option.none := e2
       have h2 : pend s L' x = Option.none := e1
-      exact softX_respKS (G := []) (G' := []) (Stable.true _) w.O (A 0) Option.none he he (fun _ _ => rfl)
+      exact softX_respKS (G := []) (G' := []) (Stable.true _) w.O gul Option.none he he (fun _ _ => rfl)
         (by rw [eL, h1]; rfl) (by rw [eL', h2]; rfl) hsrc (hok.soft.regs x e he).1
         (hok.soft.regs x e he).2 (fun z hz => (hok.soft.req x e he z hz).2) (fun R hR => by cases hR)
         (fun y ⟨t, ht, _⟩ => by cases ht)
-        (splitCut_perm w.O (A 0) e.sur e.b.less (List.Perm.refl _) (fun c hc => by
+        (splitCut_perm w.O gul e.sur e.b.less (List.Perm.refl _) (fun c hc => by
           rw [cutAll_nil] at hc; cases hc
           exact ⟨List.nodup_nil, List.nodup_nil, fun o ho => (by cases ho)⟩))
         (fun _ _ _ _ _ => trivial)
@@ -227,8 +230,8 @@ theorem RunS_perm (w : World σ) {s : GenSf TM} (hok : StOK s) {L L' : List Req}
                 rw [et, ih T0 hM]
         rw [key _ G e1]
         exact (sublist_regsOf hsub).nodup hS.nodup
-      have hK : SplitCut w.O (A 0) s.g.re (fun _ => True) e.sur e.b.less [] G G' :=
-        splitCut_perm w.O (A 0) e.sur e.b.less hpp (fun c hc => by
+      have hK : SplitCut w.O gul s.g.re (fun _ => True) e.sur e.b.less [] G G' :=
+        splitCut_perm w.O gul e.sur e.b.less hpp (fun c hc => by
           obtain ⟨a1, a2⟩ := cutAll_apart e.sur e.b.less G c hGnd hc
           exact ⟨nodes_tries hok e.sur e.b.less x ((hsub.map _).nodup hS.lab) hpx hc, a1, a2⟩)
       have hTR : ∀ y, TReg G y ∨ TReg G' y → TReg G y := by
@@ -236,7 +239,7 @@ theorem RunS_perm (w : World σ) {s : GenSf TM} (hok : StOK s) {L L' : List Req}
         rcases hy with hy | ⟨t, ht, hyt⟩
         · exact hy
         · exact ⟨t, hpp.subset ht, hyt⟩
-      refine softX_respKS (G := G) (G' := G') (Stable.true _) w.O (A 0) (pend s (T ++ w.frames) x) he he
+      refine softX_respKS (G := G) (G' := G') (Stable.true _) w.O gul (pend s (T ++ w.frames) x) he he
         (fun _ _ => rfl) (by rw [eL, hG]; rfl) (by rw [eL', hG']; rfl) hsrc (hok.soft.regs x e he).1
         (hok.soft.regs x e he).2 (fun z hz => (hok.soft.req x e he z hz).2)
         (fun R hR t ht r hr => (hRq hR r ⟨t, ht, hr⟩).1) ?_ hK (fun _ _ _ _ _ => trivial) ?_ ?_ J hJ

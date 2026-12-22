@@ -1,9 +1,11 @@
 import lemmas.RunS.RunCopy
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # What the case `[%6 p q r]` under a goal without a need uses, besides `+copy` and `+past-fork`
 (track RN1, 2026-12-10)
 
-* `Run_hop_need`: `Run_hop` of `RunLaw.lean` where the requests at the hop block are the sure part of a need and
+* `Run_hop_need`: `Run_hop` of `RunLawA.lean` where the requests at the hop block are the sure part of a need and
   the sure parts of the riders: the run is `RunNex` of that need with the riders, as (RUN) has it.
 * The steps of the model that the case threads: `bind_some` (one step of `CMS`), `setTag_eq`, `liftO_eq`.
 * Small facts: `hinted_six`, `tbind_isSome`, `unpM_lt`.
@@ -20,6 +22,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-- **A hop block in front of a need.**  The state `s'` has at `o` an empty hop to the block `t` of `s`; the
 requests at `o` are requests that do nothing, the sure part of the need `laz`, and the sure parts of the riders;
@@ -48,7 +52,7 @@ theorem RunS_hop_need {s s' : GenSf TM}
     (hiii : ∀ x, x < s.g.bo → x ≠ t → ∀ m, fills m ((rq' ++ w.frames).filter (·.o == x)) =
       fills m (((about subj t laz f ++ (MID ++ riders t rs)) ++ F).filter (·.o == x)))
     (hX : ∀ x, x < s.g.bo → HSame s' s (rq' ++ w.frames) ((about subj t laz f ++ (MID ++ riders t rs)) ++ F) x) :
-    RunS w s' ⟨[], o⟩ rq' = RunS { w with frames := F } s ⟨[], t⟩ (about subj t laz f ++ (MID ++ riders t rs)) := by
+    RunS (gul := gul) w s' ⟨[], o⟩ rq' = RunS (gul := gul) { w with frames := F } s ⟨[], t⟩ (about subj t laz f ++ (MID ++ riders t rs)) := by
   refine RunS_hop hok hfr o t b ho hso hb hpar { w with frames := F } w rfl rfl rfl _ rq' hX ?_ hiii
   have e : ((about subj t laz f ++ (MID ++ riders t rs)) ++ F).filter (·.o == t) =
       ⟨t, laz.sure, subj, f⟩ :: ((entries subj laz f).filter (·.o == t) ++ (MID.filter (·.o == t) ++

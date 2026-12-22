@@ -1,5 +1,7 @@
 import lemmas.Total.Term
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (TERM) through the prelude of `+meet-lax` (track TOT, run twelve, 2026-12-21)
 
 `+insert-hop` is the one arm that moves the target of a block.  The prelude of `+meet-lax` (Hoon 5078 to 5085)

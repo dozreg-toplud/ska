@@ -1,6 +1,8 @@
 import lemmas.Total.RetGoal
 import lemmas.RunS.RunMedeSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `[%0 ax]` above the axis 1 keeps the clauses (track TOT, run three, 2026-12-17)
 
 At an axis above 1 the case `[%0 ax]` of `+run` at mono `|` runs `+soft-from` and then `+from`.  `+soft-from`

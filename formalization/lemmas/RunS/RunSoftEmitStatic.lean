@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftWalkRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+soft-emit` with tries, unfolded (Fable 5.2, 2026-12-17, track RN1, twenty-fourth run)
 
 Item B of the plan, debt D23.  The static side of `+soft-emit` (the model `softEmit`, with the walks of the round of 2026-12-20) for a call whose cuts hand
@@ -118,6 +120,7 @@ theorem cons_walks_regs {s : GenSf TM} (hok : StOK s) {topsC : List (Nat × Nat 
     {wal : List SoftWalk} {kon : List Pole} {rub : Nat}
     (hcons : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) ned axe k g1 = some ((wal, kon, rub), g2)) :
     g1.re ≤ g2.re ∧ ∀ j ∈ wal, unproxy s.g.cond j.1 < g2.re ∧ g1.re ≤ j.2.2.2 := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨_, hre2, hwS, _, _⟩ := soft_cons (unproxy s.g.cond) s.g.re (fun y hy => unproxy_ge hok hy) _ _ _ _ _ _
     _ _ _ hcons
   refine ⟨hre2, fun j hj => ?_⟩

@@ -1,5 +1,7 @@
 import lemmas.Total.GExt
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The flag path of `+soft-emit` on block graphs: the join block and the split of the epilogue (track TOT, run
 twenty-four, task 1)
@@ -74,7 +76,7 @@ theorem gExt_one {G G' : BG} {N : Nat → Prop} {c hm : Nat} {A2 : Nat → Nat �
     (nPar : ∀ z bz r, N z → G' z = some bz → r ∈ bz.par →
       ∀ y b j, G y = some b → j ∈ getJmps b.fin → some r ∉ j.args)
     (nArg : ∀ y b j r z bz, N y → G' y = some b → j ∈ getJmps b.fin → some r ∈ j.args →
-      GFrom G (homeOf N hm j.there) (homeOf N hm z) → G' z = some bz → r ∉ bz.par) :
+      GFrom G' j.there z → GFrom G (homeOf N hm j.there) (homeOf N hm z) → G' z = some bz → r ∉ bz.par) :
     GExt G G' N (homeOf N hm) A2 Mv := by
   have hcN : ¬ N c := fun h => by rw [fresh c h] at hc; cases hc
   have oldN : ∀ x b, G x = some b → ¬ N x := fun x b hb h => by rw [fresh x h] at hb; cases hb
@@ -347,7 +349,7 @@ theorem joinExt {G G' : BG} {p J out rum : Nat} {pb : List Pole}
     rw [List.mem_singleton.1 hr] at hpass
     exact hrr ⟨y, b, b.body.length, hb, Or.inr ⟨rfl, finRegs_of_arg hj hpass⟩⟩
   · -- nArg
-    intro y b j r z bz hy hb hj hr _ _
+    intro y b j r z bz hy hb hj hr _ _ _
     have eb := newB y b hy hb
     subst eb
     have ej := hop_jmp hj
@@ -577,7 +579,7 @@ theorem splitExt {G G' : BG} {ep epa epb f : Nat} {eb : List Pole} {hm hd : Pole
     subst eb'
     cases hr
   · -- nArg
-    intro y b j r z bz hy hyb hj hr hz hbz
+    intro y b j r z bz hy hyb hj hr _ hz hbz
     obtain ⟨op, eb', _, _⟩ := newB y b hy hyb
     subst eb'
     have hjN : ¬ (j.there = epa ∨ j.there = epb) := fun h => h.elim (hcl ep _ j hep hj).1 (hcl ep _ j hep hj).2

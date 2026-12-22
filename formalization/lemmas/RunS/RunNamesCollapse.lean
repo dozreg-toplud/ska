@@ -1,6 +1,8 @@
 import lemmas.RunS.RunCollapse
 import lemmas.RunS.RunKernSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (QUIET) across the walk of `+collapse-lazy-atom` (track RN1, thirty-eighth run, Fable 5.2)
 
 The leaves of the frame of the NAMES of a call (`Names`, `RunFamNames.lean`) at the walk of
@@ -110,6 +112,7 @@ theorem Quiet.atCollapseWalkS (N r o : Nat) {ep x : Nat} (hxr : x ≠ r) :
     have hw' : WalkPre N s.g ([(⟨e.o, e.sure, A 0, whole⟩ : Req)] ++
         rest.map fun e => ⟨e.o, e.sure, A 0, whole⟩) := hw
     have hme : e ∈ e :: rest := List.mem_cons_self ..
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨K1, R1, w1, _, _⟩, hJ1⟩ := collapse_gateS N r o 0 e.o e.sure s s1 h1 hJ hw'.left (hrn e hme)
     rw [List.map_cons, List.nodup_cons] at hnd
     have hone : ∀ q ∈ [(⟨e.o, e.sure, A 0, whole⟩ : Req)], q.o = e.o := fun q hq => by
@@ -162,6 +165,7 @@ theorem collapse_walk_quiet {s s' : GenSf TM} {r o : Nat} {lok : LS} {ents : Lis
     (pre : KernPre0 s ents) {ep x : Nat} (hx : x < s.g.re) (hxr : x ≠ r)
     (hxe : ∀ e ∈ ents, x ∉ flattenNeed e.sure.ned) (hep : ep < s.g.bo) (hne : ∀ e ∈ ents, e.o ≠ ep)
     (hu : Quiet s ep x) : Quiet s' ep x := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   have hno : HoonMap.get s.sofp o = none := hok.not_label (by obtain ⟨b, hb⟩ := hob; rw [hb]; rfl)
   unfold walkLazyS at hw
   obtain ⟨u, s1, h1, h2⟩ := bind_some hw

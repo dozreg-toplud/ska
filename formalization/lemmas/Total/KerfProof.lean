@@ -3,6 +3,8 @@ import lemmas.Total.KerfGraph
 import lemmas.Total.KerfShape
 import lemmas.RunS.RunPrep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The step of `+kerf` is a theorem (track TOT, run twenty-one)
 

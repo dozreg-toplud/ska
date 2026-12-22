@@ -1,5 +1,7 @@
 import lemmas.Total.StartCache
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The cache at the start of a poke: `Whole` (track TOT, run twenty-one, task 3)
 

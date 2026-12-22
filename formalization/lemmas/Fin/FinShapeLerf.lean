@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeFork
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The arm `+laze-lerf` against `+lerf` (track FIN, run twelve): the law up to its two clauses on blocks
 

@@ -1,5 +1,7 @@
 import lemmas.Fin.FinEnvRead
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (WAY-SUM): the corrected statement of L2, and what follows from it at once (track FIN, run ten)
 

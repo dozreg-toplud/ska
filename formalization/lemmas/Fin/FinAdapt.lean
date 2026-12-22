@@ -6,6 +6,8 @@ import lemmas.RunS.RunSoftShape
 import lemmas.RunS.RunBondPos
 import lemmas.RunS.RunSoftRest
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The adapters of the soft-call track's theorems (track FIN, run five, task 5)
 

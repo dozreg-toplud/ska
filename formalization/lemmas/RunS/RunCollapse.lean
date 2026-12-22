@@ -2,6 +2,8 @@ import lemmas.RunS.RunKernSoft
 import lemmas.RunS.RunHold
 import lemmas.RunS.RunCallN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The gate of `+collapse-lazy-atom` at an entry at a block (track RN1, 2026-12-17, Fable 5.2)
 
 `+collapse-lazy-atom` (Hoon line 6012) hands back a register `r` that may be OLD (the register of the sure part
@@ -33,6 +35,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. Ops that fill a need from the noun in `r` and leave `r` -/
 
@@ -705,7 +708,7 @@ theorem collapse_gate_soft (N r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (
       OpsSem N (fun a => read r a = some v) [] (([⟨oL, sur, v, whole⟩] : List Req).filter (·.o == x)) := by
     intro x hx
     have hxo : x ≠ oL := fun e => by rw [e, hp] at hx; cases hx
-    exact @opsSem_other N (fun a => read r a = some v) ⟨oL, sur, v, whole⟩ x hxo
+    exact @opsSem_other _ _ N (fun a => read r a = some v) ⟨oL, sur, v, whole⟩ x hxo
   have hsofp : ∀ l, HoonMap.get (HoonMap.del s.sofp oL) l =
       if l ∈ ([⟨oL, sur, v, whole⟩] : List Req).map (·.o) then Option.none else HoonMap.get s.sofp l := by
     intro l
@@ -1447,6 +1450,7 @@ theorem FamHome.atCollapseWalkS (N r o : Nat) : ∀ (es : List (LazyEnt LS)) (s 
     have hw' : WalkPre N s.g ([(⟨e.o, e.sure, A 0, whole⟩ : Req)] ++
         rest.map fun e => ⟨e.o, e.sure, A 0, whole⟩) := hw
     have hme : e ∈ e :: rest := List.mem_cons_self ..
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨K1, R1, w1, _, _⟩, hJ1⟩ := collapse_gateS N r o 0 e.o e.sure s s1 h1 hJ hw'.left (hrn e hme)
     rw [List.map_cons, List.nodup_cons] at hnd
     have hone : ∀ q ∈ [(⟨e.o, e.sure, A 0, whole⟩ : Req)], q.o = e.o := fun q hq => by
@@ -1506,6 +1510,7 @@ theorem collapse_walk_fam {s s' : GenSf TM} {r o : Nat} {lok : LS} {ents : List 
     (hob : ∃ b, HoonMap.get (unpM s.g) o = some b) (hso : HoonMap.get s.soft o = none)
     (hO : Own s o ∨ ∀ m, (fillReq m ⟨o, ⟨Need.this r, lok⟩, A 0, whole⟩).isSome = true)
     (pre : KernFamPre s ents) : FamHome s' ∧ FamFr s s' ∧ NoFam s' r := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   have hno : HoonMap.get s.sofp o = none := hok.not_label (by obtain ⟨b, hb⟩ := hob; rw [hb]; rfl)
   unfold walkLazyS at hw
   obtain ⟨u, s1, h1, h2⟩ := bind_some hw
@@ -1609,8 +1614,8 @@ theorem collapse_walk_law (s : GenSf TM) (o r : Nat) (lok : LS) (ents : List (La
     ∀ {σ : Type} (w : World σ) (n : Nat) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
       NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
       LabApart s laz (ridersE rs ++ w.frames) →
-      RunS w s' (jmp0 o) (about (A n) o (ofSure ⟨Need.this r, HoonSet.empty⟩) f ++ riders o rs) =
-        RunS w s (jmp0 o) (about (A n) o laz whole ++ riders o rs) := by
+      RunS (gul := gul) w s' (jmp0 o) (about (A n) o (ofSure ⟨Need.this r, HoonSet.empty⟩) f ++ riders o rs) =
+        RunS (gul := gul) w s (jmp0 o) (about (A n) o laz whole ++ riders o rs) := by
   obtain ⟨bt, hbt, hpar⟩ := hG.th_blk
   have hbt : HoonMap.get (unpM s.g) o = some bt := hbt
   have hno : HoonMap.get s.sofp o = none := hok.not_label (by rw [hbt]; rfl)
@@ -1767,7 +1772,7 @@ theorem collapse_walk_law (s : GenSf TM) (o r : Nat) (lok : LS) (ents : List (La
           obtain ⟨q', hq', ho, _⟩ := entries_o hq
           rw [← hqx, ← ho, hnb q' hq'] at he; cases he))]
       rfl
-    · refine softX_resp_recH (R := R x) hSX w.O (A 0) hok (Nat.le_refl _) he
+    · refine softX_resp_recH (R := R x) hSX w.O gul hok (Nat.le_refl _) he
         (by rw [hsoftX x, he]; rfl) (fun k hk => hwk.cond_old k hk) ?_
         (fun a a' ha e => by show read r a' = some v; rw [read_congr e]; exact ha)
         (hRr x) (hndf.req x e he) (hndf.pro x e he) ?_ J hJ
@@ -1801,12 +1806,12 @@ theorem collapse_walk_law (s : GenSf TM) (o r : Nat) (lok : LS) (ents : List (La
         · exact (outF q h1 _ hm).2 hrIn
   · intro x hxo hbx st tr a a' hA hp
     rw [fq'x x hxo]
-    refine entryRel_of_sem (hsemK x (hok.not_label hbx)) w.O (A 0) st tr _ _ _ a a' (FRel.fills _ hA) ?_ (hswap x a)
+    refine entryRel_of_sem (hsemK x (hok.not_label hbx)) w.O gul st tr _ _ _ a a' (FRel.fills _ hA) ?_ (hswap x a)
     intro y hy
     show read r y = some v
     rw [read_congr (hkeepP x a' y hy)]; exact hp
   · rw [fq'o]
-    refine entryRel_of_sem (hsemK o hno) w.O (A 0) w.st w.trace _
+    refine entryRel_of_sem (hsemK o hno) w.O gul w.st w.trace _
       (⟨o, ⟨Need.this r, HoonSet.empty⟩, v, f⟩ :: ((riders o rs).filter (·.o == o) ++ w.frames.filter (·.o == o)))
       _ w.store w.store (FRel.fills _ (Agree.refl _ _)) ?_ ?_
     · intro y hy
@@ -1884,8 +1889,8 @@ theorem collapse_law_this (s : GenSf TM) (th r0 : Nat) (lok : LS) (ents : List (
       WOld w s ((⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS) :: rs.map (·.1)) →
       NeedsOK s (rs.map (·.1)) → RidersApart (((⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS), A 0, whole) :: rs) →
       LabApart s ⟨⟨Need.this r0, lok⟩, ents⟩ (ridersE rs ++ w.frames) →
-      RunS w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, A n, f) :: rs)) =
-        RunS w s (jmp0 th) (riders th (((⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS), A n, whole) :: rs)) := by
+      RunS (gul := gul) w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, A n, f) :: rs)) =
+        RunS (gul := gul) w s (jmp0 th) (riders th (((⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS), A n, whole) :: rs)) := by
   unfold collapseLazyAtomLS at h
   rw [if_neg (fun h => h rfl)] at h
   by_cases hne : noneEquivalentL (⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS) = true
@@ -1923,7 +1928,7 @@ theorem collapse_law_this (s : GenSf TM) (th r0 : Nat) (lok : LS) (ents : List (
   obtain ⟨u2, s5, hw, hp⟩ := bind_some h4
   have hp' : some (some (r0, th), s5) = some (some (r, o), s') := hp
   cases hp'
-  have hlaw := collapse_walk_law _ _ _ lok ents _ rfl _ hw hok hG hkeys
+  have hlaw := collapse_walk_law (gul := gul) _ _ _ lok ents _ rfl _ hw hok hG hkeys
     (fun m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl)
   refine ⟨rfl, rfl, hlaw.1, ?_⟩
   intro σ w n f rs hW hN hRA hLA
@@ -1947,8 +1952,8 @@ theorem collapse_law_none (s : GenSf TM) (th : Nat) (lok : LS) (ents : List (Laz
       WOld w s ((⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS) :: rs.map (·.1)) →
       NeedsOK s (rs.map (·.1)) → RidersApart (((⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS), A 0, whole) :: rs) →
       LabApart s ⟨⟨Need.none, lok⟩, ents⟩ (ridersE rs ++ w.frames) →
-      RunS w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, A n, f) :: rs)) =
-        RunS w s (jmp0 th) (riders th (((⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS), A n, whole) :: rs)) := by
+      RunS (gul := gul) w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, A n, f) :: rs)) =
+        RunS (gul := gul) w s (jmp0 th) (riders th (((⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS), A n, whole) :: rs)) := by
   unfold collapseLazyAtomLS at h
   rw [if_neg (fun h => h rfl)] at h
   by_cases hne : noneEquivalentL (⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS) = true
@@ -2015,7 +2020,7 @@ theorem collapse_law_none (s : GenSf TM) (th : Nat) (lok : LS) (ents : List (Laz
       rcases List.mem_cons.1 hx with rfl | hx
       · exact (NoDef.of_ge hok (Nat.le_refl _)).same rfl rfl rfl
       · exact (hG.once x hx).same rfl rfl rfl
-  have hlaw := collapse_walk_law _ _ _ lok ents _ rfl _ hw hok3 hG3 hkeys
+  have hlaw := collapse_walk_law (gul := gul) _ _ _ lok ents _ rfl _ hw hok3 hG3 hkeys
     (fun m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl)
   refine ⟨rfl, rfl, hlaw.1, ?_⟩
   intro σ w n f rs hW hN hRA hLA
@@ -2070,10 +2075,10 @@ theorem collapse_law_none (s : GenSf TM) (th : Nat) (lok : LS) (ents : List (Laz
       · obtain ⟨r1, hr1, hin⟩ := riders_regs he
         exact (hN r1.1 (List.mem_map.2 ⟨r1, hr1, rfl⟩)).1 x (hin x hx)
     · exact ((hW.frames e he).2 x hx).1
-  have d1 := RunS_drop_freshN hok th hG.th_blk hG.th_soft w ⟨th, ⟨Need.this s2.g.re, lok⟩, A n, whole⟩ rfl
+  have d1 := RunS_drop_freshN (gul := gul) hok th hG.th_blk hG.th_soft w ⟨th, ⟨Need.this s2.g.re, lok⟩, A n, whole⟩ rfl
     (entries (A n) (⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS) whole ++ riders th rs)
     (fun m => ⟨_, hqr m, Agree.put_right (Agree.refl _ _) _ _ (Nat.le_refl _)⟩) hreg
-  have d2 := RunS_drop_freshN hok th hG.th_blk hG.th_soft w ⟨th, ⟨Need.none, lok⟩, A n, whole⟩ rfl
+  have d2 := RunS_drop_freshN (gul := gul) hok th hG.th_blk hG.th_soft w ⟨th, ⟨Need.none, lok⟩, A n, whole⟩ rfl
     (entries (A n) (⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS) whole ++ riders th rs)
     (fun m => ⟨m, hqn m, Agree.refl _ _⟩) hreg
   exact d1.trans d2.symm

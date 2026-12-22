@@ -1,5 +1,7 @@
 import lemmas.RunS.RunEpiPath
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (CHAIN): `last` and `plain` of an open call have one way in
 
 (Track RN1, fortieth run, Fable 5.2, 2026-12-22.)
@@ -33,7 +35,7 @@ open call that is no tail call), so that `outL` and `outP` are in it, and for EV
   whole state behind a call).
 * `Chain.born`, `ChainN.born` (`RunChainBorn.lean`): behind the birth of a call (`bornS`).
 
-The posts carry the clause since the same run (`Post.chain` in `RunLaw.lean`, `PostN1.chain` in `RunNext.lean`). -/
+The posts carry the clause since the same run (`Post.chain` in `RunLawA.lean`, `PostN1.chain` in `RunNext.lean`). -/
 
 namespace Formalization.SkaModel.RunSpec
 
@@ -42,6 +44,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
+
+variable {ans : CallAns}
 
 /-- **(CHAIN) of one open call**: every edge into `last` is from the block of the bond, every edge into `plain`
 is from `last`. -/

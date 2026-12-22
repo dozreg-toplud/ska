@@ -2,6 +2,8 @@ import lemmas.RunS.RunSoftDone
 import lemmas.RunS.SoftWalk
 import lemmas.Run.Model.Ska.Member
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The hybrid step: one invariant of the open calls that one `softEmit` keeps
 
 (Track RN1, twenty-eighth run, Fable 5.2, 2026-12-17.)

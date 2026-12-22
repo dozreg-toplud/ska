@@ -11,6 +11,8 @@ import lemmas.RunS.RunRecSplit
 import lemmas.RunS.RunFamSplit
 import lemmas.RunS.RunNamesSplit
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) for the cons `[p q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES section 7.4.  Hoon lines 3917 to 3929:
@@ -46,6 +48,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-! ## 1. The halves of a tidy need are tidy -/
 
@@ -67,7 +71,8 @@ theorem spl_splits : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g'
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
     have hlt2 : ∀ x ∈ T.flatMap Spt.regs, x < s.g.re := fun x hx =>
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
-    obtain ⟨K, S, hl, P, hok1, hndn, hregn, hunp1, hrun1⟩ := split_step hok step (hlax t (by simp)) nd1 hlt1
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
+    obtain ⟨K, S, hl, P, hok1, hndn, hregn, hunp1, hrun1⟩ := split_step (gul := A 0) hok step (hlax t (by simp)) nd1 hlt1
       (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx))
       (hT t (by simp)).1 (hT t (by simp)).2 (hPl t (by simp))
     have hre1 := P.re_le
@@ -412,7 +417,7 @@ laws of `p` and `q`. -/
 theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEP : ∀ s q, pre s → StOK s → E s q → PieceQ s q)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
     (region : List Nat) {s1 s2 s3 s4 s5 s6 s7 : GenSf TM} (hok : StOK s1) (hp1 : pre s1)
     {laz : Lazy LS} {th : Jmp} (G : GoalN s1 laz th) (gE : Ents E s1 laz)
     (hst : StatPre s1 (CGoalL.next laz th) region)
@@ -423,14 +428,14 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (h4 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h5 : rp (CGoalL.next nexh.laz nexFol.th) region s5 = some (nexSub, s6))
     (h6 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7)) :
-    pre s7 ∧ PostN s1 s7 laz th region nex ∧ RunEqN env code sup (Nomm.cons p q) laz th s1 s7 nex ∧
+    pre s7 ∧ PostN s1 s7 laz th region nex ∧ RunEqNA ans gul env code sup (Nomm.cons p q) laz th s1 s7 nex ∧
       Ents E s7 nex.laz := by
   have hnorm : NormA laz := hst.norm laz (List.mem_singleton.2 rfl)
   have hkeys : KeysOK laz := hst.keys laz (List.mem_singleton.2 rfl)
   have hlax : laxOK laz = true := hst.lax laz (List.mem_singleton.2 rfl)
   have hSP1 : SoftPiece s1 laz := fun q hq => hEP _ _ hp1 hok (gE q hq)
   obtain ⟨hLS, ok2, so2, o_eq, bo_lt, re2, cd2, regs2, nd2, sofpF, entC, keep2, oblk, frame2, tags2, kh, kt, aHT, lh, lt,
-    hNrm, run2⟩ := split_runS h1 hok G hlax hkeys hSP1
+    hNrm, run2⟩ := split_runS (gul := gul) h1 hok G hlax hkeys hSP1
   obtain ⟨nh, nt⟩ := hNrm hnorm
   obtain ⟨ndh, ndt, ndht⟩ := List.nodup_append.1 nd2
   have entW : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, ∃ e ∈ entries (A 0) laz whole,
@@ -485,8 +490,8 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     PostN.same region ok2 Fh.goalN
       ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact nh), fun l h => (by rw [List.mem_singleton.1 h]; exact kh),
         fun l h => (by rw [List.mem_singleton.1 h]; exact lh)⟩ rfl (Nat.le_refl _) (fun _ => rfl) rfl rfl rfl rfl
-  obtain ⟨Pst, _, gh3, hrideh, e32, p32⟩ := past_thenN (env := env) (code := code) (sup := none)
-    (nm := Nomm.n0 1) hE q ok2 P0 (RunEqN.id env code s2 hed (jmp0 o)) gh2 h2
+  obtain ⟨Pst, _, gh3, hrideh, e32, p32⟩ := past_thenN (gul := gul) (env := env) (code := code) (sup := none)
+    (nm := Nomm.n0 1) hE q ok2 P0 (RunEqNA.id (ans := default) env code s2 hed (jmp0 o)) gh2 h2
   have Fh3 : PostN s1 s3 laz th region nexh := Fh.then Pst
   have hp3 : pre s3 := hpre.same e32 hp2
   have hFt3 : FamP s1 s3 laz tel := fun hG => by
@@ -542,7 +547,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   obtain ⟨hp4, Pq, EQ0, gQ0⟩ := hq tel nexh.th region s3 s4 nexFol0 h3 hp3 Fh3.ok Ft3.goalN gt3
     ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact nt), fun l h => (by rw [List.mem_singleton.1 h]; exact kt),
       fun l h => (by rw [List.mem_singleton.1 h]; exact lt)⟩
-  obtain ⟨PQ3, EQ, gQ, hride, e54, _⟩ := past_thenN hE p Fh3.ok Pq EQ0 gQ0 h4
+  obtain ⟨PQ3, EQ, gQ, hride, e54, _⟩ := past_thenN (gul := gul) hE p Fh3.ok Pq EQ0 gQ0 h4
   have hp5 : pre s5 := hpre.same e54 hp4
   have PQ1 : PostN s1 s5 laz th region nexFol := Ft3.then PQ3
   have r35 := PQ3.re_le
@@ -571,7 +576,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · have := (Fh3.regs r hrH).2; omega
     · exact dHT r hrH h
   -- `p` toward the head, and `+copy`
-  obtain ⟨hp7, PP, gb, RUN⟩ := pair_tailN env code hpre hE hEP rp p hp region PQ1
+  obtain ⟨hp7, PP, gb, RUN⟩ := pair_tailN (gul := gul) env code hpre hE hEP rp p hp region PQ1
     (fun r hr => ⟨(Fh3.regs r hr).1, by have := (Fh3.regs r hr).2; omega⟩)
     Fh3.nodup
     (fun r hr => by rw [PQ3.cond_old r (Fh3.regs r hr).2]; exact Fh3.ncond r hr)
@@ -632,11 +637,11 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   intro σ w subj rs fuel f hW hNd hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.cons
   cases fuel with
-  | zero => simp [nommF] at hS
+  | zero => simp [nommF, nommA] at hS
   | succ n =>
-  have hn2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.cons p q) =
-      tbind (nommF libT (A 0) code n w.trace subj p) fun a =>
-        tbind (nommF libT (A 0) code n w.trace subj q) fun b => some (Tone.zero (C a b)) := rfl
+  have hn2 : nommA libT gul ans (n + 1) w.trace subj (Nomm.cons p q) =
+      tbind (nommA libT gul ans n w.trace subj p) fun a =>
+        tbind (nommA libT gul ans n w.trace subj q) fun b => some (Tone.zero (C a b)) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
   obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hNd hRA hLA hO.pred hFp
@@ -686,33 +691,33 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           rcases hY x hx with h | h
           · have := rlt a.1 (List.mem_map.2 ⟨a, ha, rfl⟩) x hx'; omega
           · exact (List.pairwise_cons.1 hRA).1 a ha x h hx', (List.pairwise_cons.1 hRA).2⟩⟩
-  cases hpv : nommF libT (A 0) code n w.trace subj p with
+  cases hpv : nommA libT gul ans n w.trace subj p with
   | none => rw [hpv] at hSp; cases hSp
   | some tp =>
     rw [hpv] at hE1 hS
     cases tp with
     | one x =>
-      have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.cons p q) = some (Tone.one x) := by
+      have e2 : nommA libT gul ans (n + 1) w.trace subj (Nomm.cons p q) = some (Tone.one x) := by
         rw [hn2, hpv]; rfl
       refine ⟨f, ?_⟩
-      show RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.cons p q) with
-          | some (Tone.zero u) => KS w s1 (CGoalL.next laz th) u f rs
+      show RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.cons p q) with
+          | some (Tone.zero u) => KS (gul := gul) w s1 (CGoalL.next laz th) u f rs
           | r => r)
       rw [e2]
       exact hE1
     | two x =>
-      have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.cons p q) = some (Tone.two x) := by
+      have e2 : nommA libT gul ans (n + 1) w.trace subj (Nomm.cons p q) = some (Tone.two x) := by
         rw [hn2, hpv]; rfl
       refine ⟨f, ?_⟩
-      show RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.cons p q) with
-          | some (Tone.zero u) => KS w s1 (CGoalL.next laz th) u f rs
+      show RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.cons p q) with
+          | some (Tone.zero u) => KS (gul := gul) w s1 (CGoalL.next laz th) u f rs
           | r => r)
       rw [e2]
       exact hE1
     | zero vp =>
-      have hS2 : (tbind (nommF libT (A 0) code n w.trace subj q) fun b =>
+      have hS2 : (tbind (nommA libT gul ans n w.trace subj q) fun b =>
           some (Tone.zero (C vp b))).isSome = true := hS
       have hSq := tbind_isSome _ _ hS2
       have hLA3 : LabApart s3 tel (ridersE ((nexh.laz, vp, fP) :: rs) ++ w.frames) := by
@@ -744,46 +749,46 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           rcases List.mem_cons.1 hr with rfl | hr
           · exact ridesOn_of_rides env.cod q nexh.laz vp hrideh
           · exact (ridesOn_cons env.cod p q r.1 r.2.1 (hR r hr)).2) hSq
-      have hE2' : RunSpec.blur (RunNexS w s5 nexFol subj fc
+      have hE2' : RunSpec.blur (RunNexS (gul := gul) w s5 nexFol subj fc
             (riders nexFol.th.there ((nexh.laz, vp, fP) :: rs))) =
-          RunSpec.blur (match nommF libT (A 0) code n w.trace subj q with
-            | some (Tone.zero vq) => KS w s3 (CGoalL.next tel nexh.th) vq fq ((nexh.laz, vp, fP) :: rs)
+          RunSpec.blur (match nommA libT gul ans n w.trace subj q with
+            | some (Tone.zero vq) => KS (gul := gul) w s3 (CGoalL.next tel nexh.th) vq fq ((nexh.laz, vp, fP) :: rs)
             | r => r) := hE2
-      cases hqv : nommF libT (A 0) code n w.trace subj q with
+      cases hqv : nommA libT gul ans n w.trace subj q with
       | none => rw [hqv] at hSq; cases hSq
       | some tq =>
         rw [hqv] at hE2'
         cases tq with
         | one x =>
-          have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.cons p q) = some (Tone.one x) := by
+          have e2 : nommA libT gul ans (n + 1) w.trace subj (Nomm.cons p q) = some (Tone.one x) := by
             rw [hn2, hpv, hqv]; rfl
           refine ⟨f, ?_⟩
-          show RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
-            RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.cons p q) with
-              | some (Tone.zero u) => KS w s1 (CGoalL.next laz th) u f rs
+          show RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+            RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.cons p q) with
+              | some (Tone.zero u) => KS (gul := gul) w s1 (CGoalL.next laz th) u f rs
               | r => r)
           rw [e2]
           exact hE1.trans hE2'
         | two x =>
-          have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.cons p q) = some (Tone.two x) := by
+          have e2 : nommA libT gul ans (n + 1) w.trace subj (Nomm.cons p q) = some (Tone.two x) := by
             rw [hn2, hpv, hqv]; rfl
           refine ⟨f, ?_⟩
-          show RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
-            RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.cons p q) with
-              | some (Tone.zero u) => KS w s1 (CGoalL.next laz th) u f rs
+          show RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+            RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.cons p q) with
+              | some (Tone.zero u) => KS (gul := gul) w s1 (CGoalL.next laz th) u f rs
               | r => r)
           rw [e2]
           exact hE1.trans hE2'
         | zero vq =>
-          have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.cons p q) =
+          have e2 : nommA libT gul ans (n + 1) w.trace subj (Nomm.cons p q) =
               some (Tone.zero (C vp vq)) := by
             rw [hn2, hpv, hqv]; rfl
           -- the two halves at the block of `+split` are the need of the goal about the cell
           obtain ⟨bk, hbk, hpar⟩ := Fh3.th_blk
           have nlt : HoonMap.get s3.sofp nexh.th.there = none := Fh3.ok.not_label (by rw [hbk]; rfl)
-          have st1 : KS w s3 (CGoalL.next tel nexh.th) vq fq ((nexh.laz, vp, fP) :: rs) =
-              RunNexS w s3 nexh vp fP (riders nexh.th.there ((tel, vq, fq) :: rs)) :=
-            RunS_swapN w Fh3.ok Fh3.th_args nlt (unpM_lt Fh3.ok (by rw [hbk]; rfl)) Fh3.th_soft
+          have st1 : KS (gul := gul) w s3 (CGoalL.next tel nexh.th) vq fq ((nexh.laz, vp, fP) :: rs) =
+              RunNexS (gul := gul) w s3 nexh vp fP (riders nexh.th.there ((tel, vq, fq) :: rs)) :=
+            RunS_swapN (gul := gul) w Fh3.ok Fh3.th_args nlt (unpM_lt Fh3.ok (by rw [hbk]; rfl)) Fh3.th_soft
               Ft3.keys Fh3.keys Ft3.nodup Fh3.nodup (fun r hr => (Ft3.regs r hr).2) (fun r hr => (Fh3.regs r hr).2)
               (fun q hq => hEP _ _ hp3 Fh3.ok (gt3 q hq)) (fun q hq => hEP _ _ hp3 Fh3.ok (gh3 q hq))
               (fun a ha b hb heq => by have := hsh b hb a ha heq.symm; rw [heq]; exact this)
@@ -794,29 +799,29 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
                 (fun y hy => (Fh3.ent y hy).2.lt Fh3.ok) l (List.mem_cons_of_mem _ hl))
               (apart tel nexh.laz vp fP (fun x hx => (Ft3.regs x hx).1) (fun x hx => (Fh3.regs x hx).1)
                 (fun x hx hx' => dHT x hx' hx)) vq fq vp fP
-          have st2 := past_run (cod := env.cod) q ok2 P0 h2 w vp fP ((tel, vq, fq) :: rs)
+          have st2 := past_run (gul := gul) (cod := env.cod) q ok2 P0 h2 w vp fP ((tel, vq, fq) :: rs)
             (wold s2 hed tel Fh.bo_le Fh.re_le (fun x hx => (Fh.regs x hx).1) (fun x hx => (Ft.regs x hx).1))
             (needs s2 tel Fh.bo_le Fh.re_le (fun x hx => (Ft.regs x hx).2)
               (fun y hy => (Ft.ent y hy).2.lt ok2))
             (apart hed tel vq fq (fun x hx => (Fh.regs x hx).1) (fun x hx => (Ft.regs x hx).1)
               (fun x hx hx' => ndht x hx x hx' rfl))
           obtain ⟨f', st3⟩ := run2 w vp vq fP fq rs hW hNd hRA hLA
-          have hfr : KS w s3 (CGoalL.next tel nexh.th) vq fq ((nexh.laz, vp, fP) :: rs) =
-              KS w s1 (CGoalL.next laz th) (C vp vq) f' rs := by
+          have hfr : KS (gul := gul) w s3 (CGoalL.next tel nexh.th) vq fq ((nexh.laz, vp, fP) :: rs) =
+              KS (gul := gul) w s1 (CGoalL.next laz th) (C vp vq) f' rs := by
             rw [st1, st2]
-            show RunS w s2 (jmp0 o) (about vp o hed fP ++ riders o ((tel, vq, fq) :: rs)) =
-              RunS w s1 th (about (C vp vq) th.there laz f' ++ riders th.there rs)
+            show RunS (gul := gul) w s2 (jmp0 o) (about vp o hed fP ++ riders o ((tel, vq, fq) :: rs)) =
+              RunS (gul := gul) w s1 th (about (C vp vq) th.there laz f' ++ riders th.there rs)
             rw [← riders_cons, ← riders_cons]
             exact st3
           refine ⟨f', ?_⟩
-          show RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
-            RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.cons p q) with
-              | some (Tone.zero u) => KS w s1 (CGoalL.next laz th) u f' rs
+          show RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+            RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.cons p q) with
+              | some (Tone.zero u) => KS (gul := gul) w s1 (CGoalL.next laz th) u f' rs
               | r => r)
           rw [e2]
           refine (hE1.trans hE2').trans ?_
-          show RunSpec.blur (KS w s3 (CGoalL.next tel nexh.th) vq fq ((nexh.laz, vp, fP) :: rs)) =
-            RunSpec.blur (KS w s1 (CGoalL.next laz th) (C vp vq) f' rs)
+          show RunSpec.blur (KS (gul := gul) w s3 (CGoalL.next tel nexh.th) vq fq ((nexh.laz, vp, fP) :: rs)) =
+            RunSpec.blur (KS (gul := gul) w s1 (CGoalL.next laz th) (C vp vq) f' rs)
           rw [hfr]
 
 end Formalization.SkaModel.RunSpec

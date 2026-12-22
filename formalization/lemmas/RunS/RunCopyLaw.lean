@@ -2,6 +2,8 @@ import lemmas.RunS.RunNeed
 import lemmas.RunS.RunEpiPath
 import lemmas.RunS.RunNamesLeaf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of `+copy` (track RN1, 2026-12-10; the merging `+copy-lazy` 2026-12-13; the flat need 2026-12-15)
 
 `+copy` (Hoon line 6287) merges a second need into the need of a `next`: a new block that hops to the target of
@@ -27,6 +29,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 2. What `+copy` may assume and what it hands back -/
 
@@ -73,7 +76,7 @@ theorem famGoal_sure {s3 s5 : GenSf TM} {surP : Sure LS} (hn : ∀ r ∈ flatten
     fun _ he => (by cases he)⟩
 
 /-- What `+copy` hands back, from the state `s` to `s'` with `nex`. -/
-structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex : NextL LS) : Prop where
+structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex : NextL LS) (gul : Noun := A 0) : Prop where
   ok : StOK s'
   soft : s'.soft = s.soft
   sofp : s'.sofp = s.sofp
@@ -106,8 +109,8 @@ structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex 
   run : ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider),
     WOld w s (first.laz :: second :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) →
     RidersApart ((first.laz, A 0, whole) :: (second, A 0, whole) :: rs) →
-    ∃ f', RunS w s' nex.th (riders nex.th.there ((nex.laz, v, f) :: rs)) =
-      RunS w s first.th (riders first.th.there ((first.laz, v, f') :: (second, v, f') :: rs))
+    ∃ f', RunS (gul := gul) w s' nex.th (riders nex.th.there ((nex.laz, v, f) :: rs)) =
+      RunS (gul := gul) w s first.th (riders first.th.there ((first.laz, v, f') :: (second, v, f') :: rs))
   /-- (JUMPS), since 2026-12-17: the new block hops to the `then` of the `next`; the other blocks keep their
   jump targets -/
   jumps : Jmps s s' (fun t => t = first.th.there)
@@ -123,7 +126,7 @@ structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex 
 /-- `+copy` changes the open code of no block of a bond: its ops go in front of the blocks of the entries of the
 second need, and the place of an entry is no block of a bond. -/
 theorem CopyPost.bfr {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
-    (L : CopyPost s s' first second nex) (hok : StOK s) (CP : CopyPre s first second) : BFr s s' :=
+    (L : CopyPost (gul := gul) s s' first second nex) (hok : StOK s) (CP : CopyPre s first second) : BFr s s' :=
   fun o c hc => L.frame o (hok.key_lt hc) (fun q hq e => by
     have := (CP.ent q hq).soft_none hok
     rw [e, hc] at this; cases this)
@@ -131,7 +134,7 @@ theorem CopyPost.bfr {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {ne
 /-- (OWN) of the need that `+copy` hands back: its target is a new block, its entries are at the places of the
 entries of the two needs, and `+copy` changes no soft call. -/
 theorem CopyPost.ownG {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
-    (L : CopyPost s s' first second nex) (hok : StOK s) (C : CopyPre s first second) : OwnG s' nex.laz nex.th :=
+    (L : CopyPost (gul := gul) s s' first second nex) (hok : StOK s) (C : CopyPre s first second) : OwnG s' nex.laz nex.th :=
   ⟨fun _ => (Own.of_ge hok L.th_new).same L.soft, fun q hq => (by
     obtain ⟨e, he, heo⟩ := (L.ent q hq).2
     rw [← heo]
@@ -225,7 +228,7 @@ needs may have entries at the same blocks (`MergeOK`), and entries at soft label
 their order. -/
 theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
     (h : liftS (copyL first second) s = some (nex, s')) (hok : StOK s)
-    (C : CopyPre s first second) : CopyPost s s' first second nex := by
+    (C : CopyPre s first second) : CopyPost (gul := gul) s s' first second nex := by
   obtain ⟨gb, hc, rfl⟩ := liftS_some h
   clear h
   obtain ⟨bt, hbt, hpar⟩ := C.goal.th_blk
@@ -254,7 +257,7 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       · exact hs
       · have hs' : (HoonMap.get s.sofp t.o).isSome = true := hs
         rw [hno] at hs'; cases hs'
-  obtain ⟨hok', P, hunp, nN, rN, rK, cov, hrun⟩ := mer_law T (s := hopS s first.th) X.mer hok1 ndT
+  obtain ⟨hok', P, hunp, nN, rN, rK, cov, hrun⟩ := mer_law (gul := gul) T (s := hopS s first.th) X.mer hok1 ndT
     (fun x hx => hlt x (hin x hx)) (fun x hx => hnc x (hin x hx)) hTo
     (fun t ht o' c hc => by
       rcases X.blk t ht with h | ⟨h1, _⟩
@@ -469,8 +472,8 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       rw [riders_cons, riders_cons, List.nil_append, labsU_append, labsU_append, labsU_append, labsU_append, lT2,
         List.nil_append, lU, lA, lA, lE, lE, lE, ← List.append_assoc, ← List.map_append,
         X.labs (fun o => (HoonMap.get s.sofp o).isSome) (fun e he m hm hem => by rw [C.apart e he m hm hem]; rfl)]
-    show RunS w ⟨gb, s.soft, s.sofp⟩ (jmp0 s.g.bo) (riders s.g.bo ((nex.laz, v, f) :: rs)) =
-      RunS w (hopS s first.th) (jmp0 s.g.bo) (riders s.g.bo ((first.laz, v, F) :: (second, v, F) :: rs))
+    show RunS (gul := gul) w ⟨gb, s.soft, s.sofp⟩ (jmp0 s.g.bo) (riders s.g.bo ((nex.laz, v, f) :: rs)) =
+      RunS (gul := gul) w (hopS s first.th) (jmp0 s.g.bo) (riders s.g.bo ((first.laz, v, F) :: (second, v, F) :: rs))
     rw [RunS_reqEqU (s := ⟨gb, s.soft, s.sofp⟩) w _ eN lN, RunS_reqEqU (s := hopS s first.th) w _ eO lO]
     refine hrun w s.g.bo v f [] (U'.map (reV v f) ++ riders s.g.bo rs) (hok.soft_none (Nat.le_refl _))
       ⟨_, by rw [U1, if_pos rfl], rfl⟩ (fun q hq x hx => ?_)
@@ -526,6 +529,7 @@ no family, and new registers.  An entry at a soft label stays as it is. -/
 theorem copy_fam {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
     (h : liftS (copyL first second) s = some (nex, s')) (hok : StOK s) (C : CopyPre s first second)
     (hG : FamG s first.laz) (hG2 : GFree s second ∧ PendFam s second) : FamG s' nex.laz ∧ FamFr s s' := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨gb, hc, rfl⟩ := liftS_some h
   clear h
   obtain ⟨bt, hbt, hpar⟩ := C.goal.th_blk
@@ -554,7 +558,7 @@ theorem copy_fam {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       · exact hs
       · have hs' : (HoonMap.get s.sofp t.o).isSome = true := hs
         rw [hno] at hs'; cases hs'
-  obtain ⟨hok', P, hunp, nN, rN, rK, _, _⟩ := mer_law T (s := hopS s first.th) X.mer hok1 ndT
+  obtain ⟨hok', P, hunp, nN, rN, rK, _, _⟩ := mer_law (gul := A 0) T (s := hopS s first.th) X.mer hok1 ndT
     (fun x hx => hlt x (hin x hx)) (fun x hx => hnc x (hin x hx)) hTo
     (fun t ht o' c hc => by
       rcases X.blk t ht with h | ⟨h1, _⟩
@@ -648,6 +652,7 @@ registers of the needs merged and new registers.  No block is excused (the ops g
 theorem copy_names {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
     (h : liftS (copyL first second) s = some (nex, s')) (hok : StOK s) (C : CopyPre s first second)
     (E : Nat → Prop) : Names s s' (fun x => x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second) E := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨gb, hc, rfl⟩ := liftS_some h
   clear h
   obtain ⟨bt, hbt, hpar⟩ := C.goal.th_blk
@@ -676,7 +681,7 @@ theorem copy_names {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex 
       · exact hs
       · have hs' : (HoonMap.get s.sofp t.o).isSome = true := hs
         rw [hno] at hs'; cases hs'
-  obtain ⟨hok', P, hunp, nN, rN, rK, _, _⟩ := mer_law T (s := hopS s first.th) X.mer hok1 ndT
+  obtain ⟨hok', P, hunp, nN, rN, rK, _, _⟩ := mer_law (gul := A 0) T (s := hopS s first.th) X.mer hok1 ndT
     (fun x hx => hlt x (hin x hx)) (fun x hx => hnc x (hin x hx)) hTo
     (fun t ht o' c hc => by
       rcases X.blk t ht with h | ⟨h1, _⟩

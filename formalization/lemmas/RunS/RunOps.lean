@@ -1,5 +1,7 @@
 import lemmas.RunS.RunPrep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # What an op writes, and an op under two renamings (track RN1, 2026-12-11)
 
 Facts about one op, a body and a terminator of the interpreter of the model that do not depend on where the

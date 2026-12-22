@@ -251,6 +251,17 @@ class Gen:
         raise ValueError(h)
 
     # ---- nouns that the store does not take apart ----
+    def cells(self, i, cap):
+        """the number of cells of the noun, counted up to cap + 1"""
+        if is_atom(i):
+            return 0
+        n = 1
+        for kid in NODES[i]:
+            n += self.cells(kid, cap - n)
+            if n > cap:
+                return n
+        return n
+
     def nexpr(self, i, out, memo):
         if is_atom(i):
             return '(A %d)' % NODES[i]
@@ -258,7 +269,9 @@ class Gen:
         if e is not None:
             return e
         nm = self.pillname.get(i)
-        if nm:
+        # track PIL: a small literal (a tag with its `~`, a short tuple) is written out, so that a layer two
+        # computes with it; a name of lemmas/Pill is opaque to `simp`
+        if nm and self.cells(i, 6) > 6:
             e = 'Pill.' + nm[0]
         else:
             h, t = NODES[i]
@@ -306,6 +319,8 @@ end Formalization
 def main():
     args = sys.argv[1:]
     pill = None; outdir = os.path.join(T.FORM, 'lemmas', 'Link', 'Gen'); fuel = 4000
+    debug = '--debug' in args
+    if debug: args.remove('--debug')
     if '--pill' in args:
         i = args.index('--pill'); pill = args[i + 1]; del args[i:i + 2]
     if '--out' in args:
@@ -431,14 +446,18 @@ def main():
                 f.write('theorem row%d_ok : (chk st tab fuel row%d.c row%d.k (.r row%d.f)).isSome = true := by kernel_rfl\n\n' % (j, j, j, j))
         f.write(FOOT % name)
     # a file to find the row that fails, with the compiled check (not part of the library)
-    with open(os.path.join(sdir, 'debug.lean.txt'), 'w') as f:
-        f.write('import %s.Tab\nopen Formalization Link Gen.%s\n' % (mod, name))
-        f.write('#eval (List.range %d).filter fun j => match tab.get j with | some row => !(rowOK st tab %d row) | none => true\n' % (nchecked, fuel))
+    if debug:
+        with open(os.path.join(sdir, 'debug.lean.txt'), 'w') as f:
+            f.write('import %s.Tab\nopen Formalization Link Gen.%s\n' % (mod, name))
+            f.write('#eval (List.range %d).filter fun j => match tab.get j with | some row => !(rowOK st tab %d row) | none => true\n' % (nchecked, fuel))
     # Links.lean: layer one of the roots
     lout = []; ldefs = []
-    for b in roots:
+    # track PIL: a bell with no arm name (the body of a `~+`, a trap) has its layer one too, as `rowJ`: the nomm
+    # of a caller reaches it by a direct call, and a layer two runs through it
+    extra = [b for b in checked if b not in roots and L.bell_name(d, b) is None] if how == '--closed' else []
+    for b in roots + extra:
         j = g.index[b]
-        nm = L.bell_name(d, b)
+        nm = L.bell_name(d, b) or 'row%d/' % j
         q = '«%s»' % nm
         bells = set()
         nt = g.nomm_term(cert_terms[b], ldefs, memo, bells)
@@ -459,7 +478,9 @@ def main():
             if ('bell%d_fol' % jj) not in g.cnt:
                 g.cnt['bell%d_fol' % jj] = 1
                 cb = g.rows[jj]
-                lout.append('/-- the formula of row %d: %s -/\n@[link_gen] theorem bell%d_fol : (bellAt st tab %d).fol = %s := by kernel_rfl\n' % (jj, L.bell_name(d, cb), jj, jj, g.nexpr(tail(cb), ldefs, memo)))
+                # track PIL: the formula has a name (`folJ`), so that a layer two states its theorem on it and the
+                # call sites of the nomm meet the same term
+                lout.append('/-- the formula of row %d: %s -/\ndef fol%d : Noun := %s\n\n@[link_gen] theorem bell%d_fol : (bellAt st tab %d).fol = fol%d := by kernel_rfl\n' % (jj, L.bell_name(d, cb), jj, g.nexpr(tail(cb), ldefs, memo), jj, jj, jj))
     with open(os.path.join(sdir, 'Links.lean'), 'w') as f:
         f.write('import %s.Ok\nimport lemmas.Link.Attr\n\n' % mod + HEAD % (note, name))
         chunks = [x.split()[2] for x in ldefs if x.startswith('noncomputable def n')]

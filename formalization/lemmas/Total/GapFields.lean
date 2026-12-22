@@ -1,6 +1,8 @@
 import lemmas.Assembly
 import lemmas.Total.DirePoke
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The fields `halting`, `invStart`, `invKept` of `Assembly.Gap`, as far as the types allow (track TOT, run twenty)
 
 `Gap lib pk InvC` (`lemmas/Assembly.lean`, read only) asks its fields of a poke on NOUNS,

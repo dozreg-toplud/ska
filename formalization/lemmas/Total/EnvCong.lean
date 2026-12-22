@@ -2,6 +2,8 @@ import lemmas.Total.DrvStatic
 import lemmas.Fin.FinMono
 import lemmas.Fin.FinEnvCong
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The congruence of the compile at the called bells (track TOT, run twenty-three, task 4)
 

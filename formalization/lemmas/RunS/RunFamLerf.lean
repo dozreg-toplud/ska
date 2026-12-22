@@ -2,6 +2,8 @@ import lemmas.RunS.RunLerfGate
 import lemmas.RunS.RunFamUse
 import lemmas.RunS.RunFamNames
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The pass of (HOME): the gate and the walk of `+lerf` at blocks that are no soft labels (track RN1, Fable 5.2, run 36)
 
@@ -45,6 +47,7 @@ theorem FamHome.atLerfGate {N : Nat} {l : Need} {s : GenSf TM} {g' : Gen TM} {x 
     (ho : ∀ o' c, HoonMap.get s.soft o' = some c → ¬ HomeB o' c x)
     (hl : ∀ y ∈ flattenNeed l, NoFam s y) (hs : ∀ y ∈ flattenNeed sur.ned, NoFam s y) :
     FamHome ⟨g', s.soft, s.sofp⟩ ∧ FamFr s ⟨g', s.soft, s.sofp⟩ ∧ FamKeep s ⟨g', s.soft, s.sofp⟩ := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨st, _, _, U⟩ := lerfGate_law hg pre
   obtain ⟨a, b⟩ := h.use hok st U ho (fun y hy => hy.elim (hl y) (hs y))
   exact ⟨a, b, FamKeep.use hok st ho⟩
@@ -65,6 +68,7 @@ theorem FamHome.atLerfWalk {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS))
     have gpre : GPre N l s.g e.o e.sure :=
       ⟨pre.ok, pre.ho e (by simp), pre.hN, pre.lreg, pre.sreg e (by simp), pre.nodup e (by simp),
         pre.lax e (by simp)⟩
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨s1, _, _, _⟩ := lerfGate_law hg gpre
     obtain ⟨h1, f1, k1⟩ := h.atLerfGate hok hg gpre (ho e (by simp)) hl (hs e (by simp))
     have hok1 : StOK ⟨g1, s.soft, s.sofp⟩ :=
@@ -141,6 +145,7 @@ theorem Quiet.atLerfGate {N : Nat} {l : Need} {s : GenSf TM} {g' : Gen TM} {o : 
     (hok : StOK s) (hg : lerfGate l o sur s.g = some ((), g')) (pre : GPre N l s.g o sur) {ep x : Nat}
     (hx : x < s.g.re) (hxl : x ∉ flattenNeed l) (hxs : x ∉ flattenNeed sur.ned) (hne : o ≠ ep)
     (hep : ep < s.g.bo) (h : Quiet s ep x) : Quiet ⟨g', s.soft, s.sofp⟩ ep x := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨st, _, _, U⟩ := lerfGate_law hg pre
   exact Quiet.use hok st U hx (fun hP => hP.elim hxl hxs) hne hep h
 
@@ -162,6 +167,7 @@ theorem Quiet.atLerfWalk {N : Nat} {l : Need} {ep x : Nat} (hxl : x ∉ flattenN
     have gpre : GPre N l s.g e.o e.sure :=
       ⟨pre.ok, pre.ho e (by simp), pre.hN, pre.lreg, pre.sreg e (by simp), pre.nodup e (by simp),
         pre.lax e (by simp)⟩
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨s1, _, _, _⟩ := lerfGate_law hg gpre
     have h1 := Quiet.atLerfGate hok hg gpre hx hxl (hxe e (by simp)) (hne e (by simp)) hep h
     have hok1 : StOK ⟨g1, s.soft, s.sofp⟩ :=

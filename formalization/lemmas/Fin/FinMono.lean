@@ -1,5 +1,7 @@
 import lemmas.Fin.FinAdapt
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (FIN) at `mono` `&`: the code of a function of its whole subject (track FIN, run five, task 6)
 
@@ -113,7 +115,7 @@ theorem fin_mono_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
         (s := GenSf.ofGen gen0) (s' := s1) (a := nex) hr
       have hsn1 : SoftNone s1 := fun x => by rw [hsoft1]; exact HoonMap.get_empty x
       have hsf1 : softFree s1 = true := softFree_of_none hsn1
-      have hK := kerf_lawS (laz := nex.laz) (th := nex.th) hk hok1 (Post.goalN stOK_gen0 (show GoalOK _ CGoalL.done from trivial) hP) hP.keys
+      have hK := kerf_lawS (gul := A 0) (laz := nex.laz) (th := nex.th) hk hok1 (Post.goalN stOK_gen0 (show GoalOK _ CGoalL.done from trivial) hP) hP.keys
         (fun q _ p _ c hc => by rw [hsn1 p.o] at hc; cases hc)
       have hok2 := hK.ok
       have hsf2 : softFree s2 = true := softFree_of_none (fun x => hK.soft_keys x (hsn1 x))

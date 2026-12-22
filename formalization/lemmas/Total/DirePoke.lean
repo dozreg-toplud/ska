@@ -3,6 +3,8 @@ import lemmas.Total.FastPoke
 import lemmas.Total.InterpKeeps
 import lemmas.Total.KerfProof
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The interpreter's steps keep the invariant; `halts` over the full model-level reach (track TOT, run twenty)
 
 `Reach` of `core/Statement.lean` has four constructors: `id`, `poke` (`%full`, `%fast`), `top` (`+eval-top`) and

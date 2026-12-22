@@ -19,6 +19,7 @@ import lemmas.RunS.RunCallN
 import lemmas.RunS.RunChain
 import lemmas.RunS.RunChainBorn
 import lemmas.RunS.RunClose
+import lemmas.RunS.RunRef
 import lemmas.RunS.RunCoSoft
 import lemmas.RunS.RunCollapse
 import lemmas.RunS.RunCollapseLaw
@@ -171,3 +172,5 @@ import lemmas.RunS.RunZero
 import lemmas.RunS.SoftBlocks
 import lemmas.RunS.SoftKeeps
 import lemmas.RunS.SoftWalk
+
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]

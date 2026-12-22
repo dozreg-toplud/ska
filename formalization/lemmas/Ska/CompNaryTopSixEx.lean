@@ -84,8 +84,8 @@ against `+mink`: `none` when it does not compile, else whether every subject
 agrees. -/
 def sixWholeOK (nm : Nomm) (f : Noun) (ss : List Noun) : Option Bool :=
   (finishLUCM (S := LS) (Map := FM) envD nm).map fun c =>
-    ss.all fun s => (execEntry libT (tableOracle libT tableRR2 12) () c [s] [] (A 0)).map Prod.fst ==
-      minkF libT (A 0) 800 [] s f
+    ss.all fun s => (execEntry libRow (tableOracle libRow tableRR2 12) () c [s] [] (A 0)).map Prod.fst ==
+      minkF libRow (A 0) 800 [] s f
 
 def sixWhole : List (Option Bool) := sixCases.map fun (nm, f, ss) => sixWholeOK nm f ss
 
@@ -142,20 +142,20 @@ n-ary one entered with the split) answer the same with `k` levels. -/
 def walkRunLW (k : Nat) : Bool :=
   walkXs.all fun x =>
     let s := C nounLW x
-    let mk := minkF libT (A 0) 800 [] s nounLW
+    let mk := minkF libRow (A 0) 800 [] s nounLW
     mk == some (Tone.zero (lastAtom x)) &&
     (match tableLWg bellLW false, tableLWg bellLW true with
      | some cN, some cW =>
        (match SkaModel.split cN.need s with
-        | some args => (execEntry libT (tableOracle libT tableLWg k) () cN args [] (A 0)).map Prod.fst == mk
+        | some args => (execEntry libRow (tableOracle libRow tableLWg k) () cN args [] (A 0)).map Prod.fst == mk
         | Option.none => false) &&
-       (execEntry libT (tableOracle libT tableLWg k) () cW [s] [] (A 0)).map Prod.fst == mk
+       (execEntry libRow (tableOracle libRow tableLWg k) () cW [s] [] (A 0)).map Prod.fst == mk
      | _, _ => false)
 
 #guard walkRunLW 12
 -- too few levels: no answer on the longest list (six calls)
 #guard match tableLWg bellLW true with
-  | some cW => (execEntry libT (tableOracle libT tableLWg 3) () cW [C nounLW (walkXs.getD 4 (A 0))] [] (A 0)).isNone
+  | some cW => (execEntry libRow (tableOracle libRow tableLWg 3) () cW [C nounLW (walkXs.getD 4 (A 0))] [] (A 0)).isNone
   | Option.none => false
 
 end Comp

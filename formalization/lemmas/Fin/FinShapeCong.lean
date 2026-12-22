@@ -1,6 +1,8 @@
 import lemmas.Fin.FinShapeLoop
 import lemmas.Fin.FinShapeMsg
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (ENV-CONG) of `+run-shape`, and (NEED-FIX) on the sweep side (track FIN, run ten)
 

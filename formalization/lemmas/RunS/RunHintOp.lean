@@ -2,6 +2,8 @@ import lemmas.RunS.RunHint
 import lemmas.RunS.RunPair
 import lemmas.RunS.RunCallN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The blocks of a hint: (PROL) and (EPIL) (SPEC-CASES section 6.6)
 
 Track RN1, round of 2026-12-16 (Fable).  The forms of `[%11 p q]` that emit ops of their own (Hoon lines 4275
@@ -26,6 +28,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-- The world with another trace. -/
 def World.tr (w : World σ) (t : Trace) : World σ := ⟨w.O, w.st, w.store, w.frames, t⟩
@@ -80,12 +83,12 @@ theorem RunS_viaBT {s s' : GenSf TM} (hok : StOK s)
     (w : World σ) (rq rq' : List Req)
     (hX : ∀ x, x < s.g.bo → HSame s' s (rq' ++ w.frames) (rq ++ w.frames) x)
     (m2 : Regs) (tr2 : Trace)
-    (hstep : blockStep w.O (A 0) bo ((rq' ++ w.frames).filter (·.o == o)) w.st w.store w.trace ⟨[], o⟩ =
+    (hstep : blockStep w.O gul bo ((rq' ++ w.frames).filter (·.o == o)) w.st w.store w.trace ⟨[], o⟩ =
       some (.inr (w.st, m2, tr2, ⟨[], t⟩)))
     (hT : fills m2 ((rq' ++ w.frames).filter (·.o == t)) = fills w.store ((rq ++ w.frames).filter (·.o == t)))
     (hrq : ∀ x, x < s.g.bo → x ≠ t → ∀ m, fills m ((rq' ++ w.frames).filter (·.o == x)) =
       fills m ((rq ++ w.frames).filter (·.o == x))) :
-    RunS w s' ⟨[], o⟩ rq' = RunS (w.tr tr2) s ⟨[], t⟩ rq := by
+    RunS (gul := gul) w s' ⟨[], o⟩ rq' = RunS (gul := gul) (w.tr tr2) s ⟨[], t⟩ rq := by
   obtain ⟨rank, hrank, hrankS⟩ := hok.acyc
   have ht := unpM_targets hok rank hrank hb
   rw [RunS_eq, RunS_eq]
@@ -113,10 +116,10 @@ theorem RunS_viaBT_at {s s' : GenSf TM} (hok : StOK s)
     (t : Nat) (b : Blob) (hb : HoonMap.get (unpM s.g) t = some b) (hpar : b.par = [])
     (w : World σ) (S S2 E : List Req) (hE : ∀ q ∈ E, q.o < s.g.bo) (hF : ∀ q ∈ w.frames, q.o < s.g.bo)
     (m2 : Regs) (tr2 : Trace)
-    (hstep : blockStep w.O (A 0) bo (S.map (atO s.g.bo)) w.st w.store w.trace ⟨[], s.g.bo⟩ =
+    (hstep : blockStep w.O gul bo (S.map (atO s.g.bo)) w.st w.store w.trace ⟨[], s.g.bo⟩ =
       some (.inr (w.st, m2, tr2, ⟨[], t⟩)))
     (hm2 : fills w.store S2 = some m2) :
-    RunS w s' ⟨[], s.g.bo⟩ (S.map (atO s.g.bo) ++ E) = RunS (w.tr tr2) s ⟨[], t⟩ (S2.map (atO t) ++ E) := by
+    RunS (gul := gul) w s' ⟨[], s.g.bo⟩ (S.map (atO s.g.bo) ++ E) = RunS (gul := gul) (w.tr tr2) s ⟨[], t⟩ (S2.map (atO t) ++ E) := by
   have ht : t < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
   have zE : E.filter (·.o == s.g.bo) = [] := filter_o_nil (fun q hq => Nat.ne_of_lt (hE q hq))
   have zF : w.frames.filter (·.o == s.g.bo) = [] := filter_o_nil (fun q hq => Nat.ne_of_lt (hF q hq))
@@ -151,9 +154,9 @@ theorem hint_block {s : GenSf TM} (hok : StOK s) (t : Nat)
     (hW : WOld w s (rs.map (·.1))) (hN : NeedsOK s (rs.map (·.1))) (hRA : RidersApart rs)
     (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
     (hop : ∀ m1, fills w.store (ridersS s.g.bo rs) = some m1 →
-      execPole libT w.O (A 0) w.st op m1 w.trace = some (Tone.zero (A 0), m1, tr2, w.st)) :
-    RunS w (emitS s ⟨[], [op], Termin.hop (jmp0 t)⟩) (jmp0 s.g.bo) (riders s.g.bo rs) =
-      RunS (w.tr tr2) s (jmp0 t) (riders t rs) := by
+      execPole libT w.O gul w.st op m1 w.trace = some (Tone.zero (A 0), m1, tr2, w.st)) :
+    RunS (gul := gul) w (emitS s ⟨[], [op], Termin.hop (jmp0 t)⟩) (jmp0 s.g.bo) (riders s.g.bo rs) =
+      RunS (gul := gul) (w.tr tr2) s (jmp0 t) (riders t rs) := by
   obtain ⟨bt, hbt, hpt⟩ := ht
   have n1 : HoonMap.get s.sofp s.g.bo = none := hok.sofp_none (Nat.le_refl _)
   have n2 : HoonMap.get s.sofp t = none := hok.not_label (by rw [hbt]; rfl)
@@ -172,17 +175,17 @@ theorem hint_block {s : GenSf TM} (hok : StOK s) (t : Nat)
   | some m1 =>
   have hS1 : ∀ x, fills w.store (ridersS x rs) = some m1 := fun x => by
     rw [← ridersS_atO x s.g.bo, fills_atO]; exact hm1
-  have hst : blockStep w.O (A 0) ⟨[], [op], Termin.hop ⟨[], t⟩⟩ (ridersS s.g.bo rs) w.st w.store w.trace
+  have hst : blockStep w.O gul ⟨[], [op], Termin.hop ⟨[], t⟩⟩ (ridersS s.g.bo rs) w.st w.store w.trace
       ⟨[], s.g.bo⟩ = some (.inr (w.st, m1, tr2, ⟨[], t⟩)) := by
     have h' : (ridersS s.g.bo rs).foldlM fillReq w.store = some m1 := hm1
     simp [blockStep, evalPass, evalPassLoop, h', runOps, hop m1 hm1, finStep]
-  have stepA : RunS w (emitS s ⟨[], [op], Termin.hop (jmp0 t)⟩) (jmp0 s.g.bo) (riders s.g.bo rs) =
-      RunS w (emitS s ⟨[], [op], Termin.hop (jmp0 t)⟩) ⟨[], s.g.bo⟩ (ridersS s.g.bo rs ++ ridersE rs) := by
+  have stepA : RunS (gul := gul) w (emitS s ⟨[], [op], Termin.hop (jmp0 t)⟩) (jmp0 s.g.bo) (riders s.g.bo rs) =
+      RunS (gul := gul) w (emitS s ⟨[], [op], Termin.hop (jmp0 t)⟩) ⟨[], s.g.bo⟩ (ridersS s.g.bo rs ++ ridersE rs) := by
     refine RunS_reqEq w _ (riders_split _ rs hRA) ?_
     show labs s (riders s.g.bo rs) = labs s (ridersS s.g.bo rs ++ ridersE rs)
     rw [labs_riders n1, labs_append, labs_ridersS n1, List.nil_append]
   rw [stepA]
-  have stepB := RunS_viaBT_at hok hfr rfl rfl rfl _ hblk t bt hbt hpt w (ridersS 0 rs) (ridersS 0 rs)
+  have stepB := RunS_viaBT_at (gul := gul) hok hfr rfl rfl rfl _ hblk t bt hbt hpt w (ridersS 0 rs) (ridersS 0 rs)
     (ridersE rs) hEl hFl m1 tr2 (by rw [ridersS_atO]; exact hst) (hS1 0)
   rw [ridersS_atO, ridersS_atO] at stepB
   rw [stepB]

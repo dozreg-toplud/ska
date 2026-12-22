@@ -1,6 +1,8 @@
 import lemmas.Total.ColCover
 import lemmas.RunS.LaxOpen
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+coerce-lazy` returns (track TOT, run eight, 2026-12-20)
 
 `coerceLazyLS` (`lemmas/Run/Model/Ska/CoerceLazy.lean`; Hoon `++  coerce-lazy`, `++  coerce-sure`) meets the sure

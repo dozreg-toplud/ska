@@ -1,6 +1,8 @@
 import lemmas.Total.SoftWalkReg
 import lemmas.Total.PesWalk
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The walks of a soft call and the chain of its tries as regions (track TOT, run twenty-four, task 1)
 

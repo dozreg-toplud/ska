@@ -1,5 +1,7 @@
 import lemmas.Total.SoftFold
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `SoftFold.lean` (track TOT, run twenty-three, task 2): `+soft-done` as a fold of one step. -/
 
 open Formalization.SkaModel.Total

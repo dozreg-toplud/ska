@@ -76,8 +76,8 @@ def naryOK (nm : Nomm) (f : Noun) (ord : NeedOrd) (less : Cape) (ss : List Noun)
       if capeOK less s then
         match SkaModel.split c.need s with
         | some args =>
-          (acc.1 + 1, acc.2 && (execEntry libT (tableOracle libT tableRR2 12) () c args [] (A 0)).map Prod.fst ==
-            minkF libT (A 0) 800 [] s f)
+          (acc.1 + 1, acc.2 && (execEntry libRow (tableOracle libRow tableRR2 12) () c args [] (A 0)).map Prod.fst ==
+            minkF libRow (A 0) 800 [] s f)
         | Option.none => acc
       else acc) (0, true)
 
@@ -119,7 +119,7 @@ def naryShape (nm : Nomm) : Bool × Bool :=
 def naryZeros (nm : Nomm) (ord : NeedOrd) (less : Cape) (ss : List Noun) : Nat :=
   match naryCode nm ord less with
   | some c => (ss.filter fun s => capeOK less s && match SkaModel.split c.need s with
-      | some args => match execEntry libT (tableOracle libT tableRR2 12) () c args [] (A 0) with
+      | some args => match execEntry libRow (tableOracle libRow tableRR2 12) () c args [] (A 0) with
         | some (Tone.zero _, _) => true
         | _ => false
       | Option.none => false).length

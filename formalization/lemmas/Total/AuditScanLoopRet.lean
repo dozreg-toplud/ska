@@ -1,5 +1,7 @@
 import lemmas.Total.ScanLoopRet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `lemmas/Total/ScanLoopRet.lean` (track TOT, run sixteen): the statements and their axioms. -/
 
 open Formalization.SkaModel.Total

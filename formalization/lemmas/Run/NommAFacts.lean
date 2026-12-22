@@ -2,6 +2,8 @@ import lemmas.Run.Model.Ska.NommA
 import lemmas.Run.Model.Ska.CompDirect
 import lemmas.Ska.NommAgree
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The reference over answers (`nommA`): its facts
 
 `nommA` (`Run/Model/Ska/NommA.lean`) is the text of `nommF` with the direct calls answered by `ask`, the indirect

@@ -1,6 +1,8 @@
 import lemmas.Fin.FinQRetPure
 import lemmas.Fin.FinDetDrv
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # A nomm that `+eval-finalized` classes pure runs STATICALLY (track FIN, run seventeen, 2026-12-22)
 
 `efGo_pure` (`FinEnvPure.lean`) says of a nomm that the trap `nomm-loop` of `+eval-finalized` answers `pure`:

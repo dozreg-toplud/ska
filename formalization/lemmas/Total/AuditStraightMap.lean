@@ -1,5 +1,7 @@
 import lemmas.Total.StraightMap
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `StraightMap.lean` (track TOT, run twenty-two, task 1): `StraightN` is a theorem: `+to-straight` of
 any entry need (the map path with `+rer` numbering by first meeting included) gives `OptOK` from `MidN`. -/
 

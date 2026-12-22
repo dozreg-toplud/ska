@@ -1,5 +1,7 @@
 import lemmas.Fin.FinEnvStat
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (SURE-READ) of the driver's environment, reduced to (SURE-OF) of one compile (track FIN, run eight, 2026-12-20)
 
 Item E, the reduction.  `SureRead env code` says of every callee: a subject that fits its bell and is an atom at

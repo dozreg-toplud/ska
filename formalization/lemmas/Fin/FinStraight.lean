@@ -2,6 +2,8 @@ import lemmas.Fin.FinInput
 import lemmas.Fin.FinExec
 import lemmas.Fin.FinBake
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (STRAIGHT): `+to-straight` keeps the run (track FIN, 2026-12-17)
 
 `straight_law_of`: the law `StraightLaw` of `Fin.lean`, as stated there, for ANY blocks `g` on which

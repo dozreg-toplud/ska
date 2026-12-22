@@ -1,5 +1,7 @@
 import lemmas.Fin.FinCoSim
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Toward `CoerceSim`: what the ops of `sure-loop` do (track FIN, run five, 2026-12-20)
 
 Step (B1) of the plan of the report, section 24.1: the ops that `sure-loop` of `+coerce-sure` (Hoon line 6822)

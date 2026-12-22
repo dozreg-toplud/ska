@@ -1,6 +1,8 @@
 import lemmas.RunS.RunFamLeaf
 import lemmas.RunS.RunMeetLax
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The pass of (HOME): a step at a block that is at home of no call (track RN1, Fable 5.2, run 36)
 
@@ -114,6 +116,7 @@ theorem FamHome.meet {s : GenSf TM} {g' : Gen TM} {o : Nat} {l t : Need} (h : Fa
     (ho : ∀ o' c, HoonMap.get s.soft o' = some c → ¬ HomeB o' c o)
     (hl : ∀ x ∈ flattenNeed l, NoFam s x) (ht : ∀ x ∈ flattenNeed t, NoFam s x) :
     FamHome ⟨g', s.soft, s.sofp⟩ ∧ FamFr s ⟨g', s.soft, s.sofp⟩ := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨st, _, _, U⟩ := meet_law o l t s.g g' hm pre
   exact h.use hok st U ho (fun x hx => hx.elim (hl x) (ht x))
 

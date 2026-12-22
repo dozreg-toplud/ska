@@ -1,6 +1,8 @@
 import lemmas.Run.RunSoft
 import lemmas.Compiler.TreapList
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `Run` on a state with no open soft call, block by block (track RN1, 2026-12-10)
 
 Plumbing for the proofs about `Run` (`lemmas/Run/Run.lean`); no statement about an arm of the compiler here.
@@ -30,6 +32,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. Maps -/
 
@@ -111,7 +114,7 @@ theorem softDone_softFree (s : GenSf TM) (h : softFree s = true) :
 other frames. -/
 theorem Run_softFree (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) (h : softFree s = true)
     (hl : NoLabel s) :
-    Run w s t rq = (runFrom w.O (unpM s.g) (rq ++ w.frames) (A 0) w.st w.store w.trace t).map (·.1) := by
+    Run (gul := gul) w s t rq = (runFrom w.O (unpM s.g) (rq ++ w.frames) gul w.st w.store w.trace t).map (·.1) := by
   unfold Run
   rw [softRecord_noSoft s hl]
   simp [softDone_softFree s h]

@@ -2,6 +2,8 @@ import lemmas.Total.ColPes
 import lemmas.Total.UnaryRet
 import lemmas.Compiler.TreapList
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (TERM) through `+soft-done`, from its return (track TOT, run twelve, 2026-12-21)
 
 `+soft-emit` is the one place of the compile of a body where a block that is already there gets another

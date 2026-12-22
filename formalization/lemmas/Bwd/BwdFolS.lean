@@ -4,6 +4,8 @@ import lemmas.Fin.FinInline
 import lemmas.Fin.FinQRet
 import lemmas.Fin.FinQRetTab
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part sixteen: the recursion from `CodeOKS` (track BWD, run one, 2026-12-22)
 
 After the Hoon round of `+safe-fol-fol` the two premises `CodeOK` and `FolOK` of the recursion are ONE fact of the

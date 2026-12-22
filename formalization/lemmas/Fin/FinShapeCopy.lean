@@ -3,6 +3,8 @@ import lemmas.RunS.RunNeed
 import lemmas.RunS.RunMerge
 import lemmas.Total.RetCopy
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The arm `+laze-copy` against `+copy-lazy` (track FIN, run twelve)
 

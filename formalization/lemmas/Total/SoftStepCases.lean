@@ -1,6 +1,8 @@
 import lemmas.Total.SoftStepNoTry
 import lemmas.Total.DirePes
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `SoftStepN` by cases: what is left of `SoftMid` (track TOT, run twenty-three, task 2)
 
@@ -36,7 +38,8 @@ def HasTries (s : GenSf TM) (e : SoftCall) : Prop :=
 
 /-- **One `softEmit` of an open call with tries, of the kind `kin`**, at a state with (TERM) on single blocks and
 `StartOK` of every open call at the entry jump.  Proved for the kinds 0 and 1 (`softStepTries01`,
-`SoftStepTries.lean`); NOT proved for the kind 2. -/
+`SoftStepTries.lean`), and for the kind 2 under the two named premises `NedPar` and `NedReq` of track RN1
+(`softStepTries2`, `SoftStepMean.lean`, run twenty-five). -/
 def SoftStepTriesK (kin : Nat → Prop) : Prop :=
   ∀ (need : Bell → Option NeedOrd) (s : GenSf TM) (ent : Nat) (giv : List Nat) (o : Nat) (e : SoftCall)
     (g' : Comp.Gen TM),
@@ -50,8 +53,9 @@ def SoftStepTriesK (kin : Nat → Prop) : Prop :=
 (`softStepTries01`, `SoftStepTries.lean`). -/
 def SoftStepTries01 : Prop := SoftStepTriesK fun k => k ≠ 2
 
-/-- **The step with tries of a deferred `%mean`** (kind 2): a NAMED PREMISE, not proved (provable as stated only
-since the Hoon round of 2026-12-22, which keeps the goal's ops in the epilogue block). -/
+/-- **The step with tries of a deferred `%mean`** (kind 2): since run twenty-five a theorem under `NedPar` and
+`NedReq` (`softStepTries2 : NedPar → NedReq → SoftStepTries2`, `SoftStepMean.lean`); provable as stated only since
+the Hoon round of 2026-12-22, which keeps the goal's ops in the epilogue block. -/
 def SoftStepTries2 : Prop := SoftStepTriesK fun k => k = 2
 
 /-- **`SoftStepN` from the two steps with tries**: the calls with no request and with no try are theorems. -/

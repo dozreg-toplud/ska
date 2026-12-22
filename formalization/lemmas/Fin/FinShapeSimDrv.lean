@@ -1,6 +1,8 @@
 import lemmas.Fin.FinShapeSim
 import lemmas.Total.DrvStatic
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (SHAPE-SIM) at the final compiles of the driver (track FIN, run thirteen)
 

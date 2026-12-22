@@ -19,6 +19,10 @@ import lemmas.Fin.FinClosed
 import lemmas.Fin.FinRoot
 import lemmas.Fin.FinClsSide
 import lemmas.Fin.FinCapeNorm
+import lemmas.Fin.FinInvC
+import lemmas.Fin.FinGapC
+import lemmas.Fin.FinFrameBlur
+import lemmas.Fin.FinNommAns
 import lemmas.Fin.FinContract
 import lemmas.Fin.FinNommCap
 import lemmas.Fin.FinDetSame
@@ -42,6 +46,7 @@ import lemmas.Fin.FinInput
 import lemmas.Fin.FinKeep
 import lemmas.Fin.FinLeaves
 import lemmas.Fin.FinLeavesT
+import lemmas.Fin.FinMeanKonst
 import lemmas.Fin.FinMono
 import lemmas.Fin.FinNoLax
 import lemmas.Fin.FinOk4
@@ -110,6 +115,8 @@ import lemmas.Fin.FinStraight
 import lemmas.Fin.FinSure
 import lemmas.Fin.FinTop
 import lemmas.Fin.FinTries
+
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-!
 # Every module of `lemmas/Fin` (track FIN): a guard against two modules that cannot be imported together

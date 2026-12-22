@@ -133,16 +133,16 @@ def iW : Option (Straight FM) := finishLUCM (S := LS) envI ind23
 def iRun (nm : Nomm) (f s : Noun) : Bool :=
   match iN, iW, (finishLUCM (S := LS) envI nm : Option (Straight FM)) with
   | some cN, some cW, some c =>
-      (execEntry libT (tableOracle libT (table2 bellI cN cW) 10) () c [s] [] (A 0)).map Prod.fst ==
-        minkF libT (A 0) 500 [] s f
+      (execEntry libRow (tableOracle libRow (table2 bellI cN cW) 10) () c [s] [] (A 0)).map Prod.fst ==
+        minkF libRow (A 0) 500 [] s f
   | _, _, _ => false
 
 /-- The callee's n-ary code on the table, against `+mink`. -/
 def iRunN (s : Noun) : Bool :=
   match iN, iW with
   | some cN, some cW => match SkaModel.split cN.need s with
-    | some args => (execEntry libT (tableOracle libT (table2 bellI cN cW) 10) () cN args [] (A 0)).map Prod.fst ==
-        minkF libT (A 0) 500 [] s ind23F
+    | some args => (execEntry libRow (tableOracle libRow (table2 bellI cN cW) 10) () cN args [] (A 0)).map Prod.fst ==
+        minkF libRow (A 0) 500 [] s ind23F
     | Option.none => false
   | _, _ => false
 
@@ -156,7 +156,7 @@ def iRunN (s : Noun) : Bool :=
 #guard iRun (slotCall bellI) (slotCallFol bellI) (A 5)
 #guard iRun (Nomm.n4 (slotCall bellI)) (n2 (A 4) (slotCallFol bellI)) (C (A 5) (C (A 4) (C (A 0) (A 1))))
 #guard iRun (Nomm.n4 (slotCall bellI)) (n2 (A 4) (slotCallFol bellI)) (A 5)
-#guard minkF libT (A 0) 500 [] (C (A 5) (C (A 4) (C (A 0) (A 1)))) (n2 (A 4) (slotCallFol bellI)) ==
+#guard minkF libRow (A 0) 500 [] (C (A 5) (C (A 4) (C (A 0) (A 1)))) (n2 (A 4) (slotCallFol bellI)) ==
   some (Tone.zero (A 7))
 -- `closed_treeNary`
 #guard iRunN (C (A 5) (C (A 4) (C (A 0) (A 1))))

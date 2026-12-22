@@ -1,5 +1,7 @@
 import lemmas.RunS.RunTwo
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Two parts toward two registers of one block (track RN1, 2026-12-17, Fable; SPEC-CASES section 8)
 
 The ending shared by `[%5 p q]` and `[%12 p q]` (and by the indirect call, which was proved first and has its
@@ -33,6 +35,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-! ## 1. A state with more registers and more blocks changes nothing old -/
 
@@ -91,7 +95,7 @@ set_option maxHeartbeats 3200000 in
 theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
     (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo)
     (X : CallExt s1 s3 region) (hp3 : pre s3) (rP rQ ob : Nat)
@@ -114,16 +118,16 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
-      OracleAt w.O code env.need n 0 → FitsS code sup p subj → FitsS code sup q subj →
+      OracleAtA w.O ans gul code env n 0 → FitsS (gul := gul) code sup p subj → FitsS (gul := gul) code sup q subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) → (∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true) →
-      (nommF libT (A 0) code n w.trace subj p).isSome = true →
-      (∀ vp, nommF libT (A 0) code n w.trace subj p = some (Tone.zero vp) →
-        (nommF libT (A 0) code n w.trace subj q).isSome = true) →
-      ∃ fq fP, RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code n w.trace subj p with
+      (nommA libT gul ans n w.trace subj p).isSome = true →
+      (∀ vp, nommA libT gul ans n w.trace subj p = some (Tone.zero vp) →
+        (nommA libT gul ans n w.trace subj q).isSome = true) →
+      ∃ fq fP, RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans n w.trace subj p with
           | some (Tone.zero vp) =>
-            (match nommF libT (A 0) code n w.trace subj q with
-              | some (Tone.zero vq) => RunS w s3 (jmp0 ob)
+            (match nommA libT gul ans n w.trace subj q with
+              | some (Tone.zero vq) => RunS (gul := gul) w s3 (jmp0 ob)
                   (riders ob ((ofSure (lazyReg rQ), vq, fq) :: (ofSure (lazyReg rP), vp, fP) :: rs))
               | x => x)
           | x => x)) ∧
@@ -153,10 +157,10 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   obtain ⟨hp4, PQ0, EQ0, gQ0⟩ := hq (ofSure (lazyReg rQ)) (jmp0 ob) region s3 s4 nexFol0 h4 hp3
     X.ok hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl)
   -- `+past`
-  obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN hE p X.ok PQ0 EQ0 gQ0 h5
+  obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN (gul := gul) hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
   -- `p` toward its register, and `+copy`
-  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ⟩ := pair_tail env code hpre hE rp p hp region hlt1 X
+  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ⟩ := pair_tail (gul := gul) env code hpre hE rp p hp region hlt1 X
     (surQ := lazyReg rQ) (surP := lazyReg rP)
     (fun r hr => by rw [rQe r hr]; exact hQ1)
     (fun r hr => by rw [rPe r hr]; exact ⟨hP1, hP3⟩)
@@ -170,7 +174,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   -- (RUN)
   intro σ w subj rs n f hW hN hRA hO hFp hFq hRp hRq hSp hSq'
   obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hRp hSp
-  cases hpv : nommF libT (A 0) code n w.trace subj p with
+  cases hpv : nommA libT gul ans n w.trace subj p with
   | none => rw [hpv] at hSp; cases hSp
   | some tp =>
     rw [hpv] at hE1
@@ -222,14 +226,14 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           rcases List.mem_cons.1 hr with rfl | hr
           · exact ridesOn_parts env.cod q _ _ (hasParts_lazyReg _ _)
           · exact hRq r hr) hSq
-      have hE2' : RunSpec.blur (RunNexS w s5 nexFol subj fc
+      have hE2' : RunSpec.blur (RunNexS (gul := gul) w s5 nexFol subj fc
             (riders nexFol.th.there ((ofSure (lazyReg rP), vp, fP) :: rs))) =
-          RunSpec.blur (match nommF libT (A 0) code n w.trace subj q with
-            | some (Tone.zero vq) => KS w s3 (CGoalL.next (ofSure (lazyReg rQ)) (jmp0 ob)) vq fq
+          RunSpec.blur (match nommA libT gul ans n w.trace subj q with
+            | some (Tone.zero vq) => KS (gul := gul) w s3 (CGoalL.next (ofSure (lazyReg rQ)) (jmp0 ob)) vq fq
                 ((ofSure (lazyReg rP), vp, fP) :: rs)
             | r => r) := hE2
       refine ⟨fq, fP, ?_⟩
-      cases hqv : nommF libT (A 0) code n w.trace subj q with
+      cases hqv : nommA libT gul ans n w.trace subj q with
       | none => rw [hqv] at hSq; cases hSq
       | some tq =>
         rw [hqv] at hE2'
@@ -238,9 +242,9 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         | two x => exact hE1.trans hE2'
         | zero vq =>
           refine (hE1.trans hE2').trans ?_
-          show RunSpec.blur (KS w s3 (CGoalL.next (ofSure (lazyReg rQ)) (jmp0 ob)) vq fq
+          show RunSpec.blur (KS (gul := gul) w s3 (CGoalL.next (ofSure (lazyReg rQ)) (jmp0 ob)) vq fq
               ((ofSure (lazyReg rP), vp, fP) :: rs)) =
-            RunSpec.blur (RunS w s3 (jmp0 ob)
+            RunSpec.blur (RunS (gul := gul) w s3 (jmp0 ob)
               (riders ob ((ofSure (lazyReg rQ), vq, fq) :: (ofSure (lazyReg rP), vp, fP) :: rs)))
           rw [riders_cons _ (ofSure (lazyReg rQ))]; rfl
 

@@ -1,6 +1,8 @@
 import lemmas.RunS.RunBondEnt
 import lemmas.RunS.RunRecW
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (REC-W) across the walks of `+split` and `+into`
 
 Track RN1, fortieth run (2026-12-22, Fable 5.2), step c of the brief: two of the four sites of (REC-W) that run
@@ -87,6 +89,7 @@ theorem softSplit_recW {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
     (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond r = none)
     (hN : ∀ r ∈ flattenNeed e.sure.ned, NoDef s r) (hW : RecW s) : RecW s' := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨p, sh, st, g1, K, hg, hl, hs, ⟨s3, e3, e4⟩, S, hprep, hnd', hregs, hK, nl1, nl2, hcut⟩ :=
     softSplit_gate h hok.nodrop hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK S.pure e3 e4
@@ -249,6 +252,7 @@ theorem softInto_recW {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bh bt : Li
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
     (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond r = none)
     (hN : ∀ r ∈ flattenNeed e.sure.ned, NoDef s r) (hW : RecW s) : RecW s' := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash, hNP, nd, sibs, I, hLn⟩ :=
     softInto_gate h hok hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsure⟩ :=

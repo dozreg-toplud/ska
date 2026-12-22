@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftSubj
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The hooks of a state, for the fold of `+soft-done` over the calls
 
 Track RN1, item B (Fable 5.2, twenty-sixth run, 2026-12-17).

@@ -1,5 +1,7 @@
 import lemmas.Total.NaryC
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `ExecCong.lean` and `NaryC.lean` (track TOT, run twenty-two, task 2 (a), (b)). -/
 
 open Formalization.SkaModel.Total

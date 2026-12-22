@@ -1,6 +1,8 @@
 import lemmas.RunS.RunPrep
 import lemmas.RunS.RunSixPre
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Requests up to order; the hop law and the ops law in rider form (track RN1, 2026-12-10)
 
 (RUN) writes the requests of a run as one list, and a run reads the list block by block (`filter`).  Most of the
@@ -27,6 +29,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. Requests up to order -/
 
@@ -67,7 +70,7 @@ theorem ReqEq.swap3 {A B : List Req} (C : List Req) (h : Apart A B) : ReqEq (A +
 /-- **A run does not tell apart two lists of requests that do the same at every block** and are the same at the
 soft labels up to their forms. -/
 theorem RunS_reqEqU {s : GenSf TM} (w : World σ) (j : Jmp)
-    {L L' : List Req} (h : ReqEq L L') (hl : labsU s L = labsU s L') : RunS w s j L = RunS w s j L' := by
+    {L L' : List Req} (h : ReqEq L L') (hl : labsU s L = labsU s L') : RunS (gul := gul) w s j L = RunS (gul := gul) w s j L' := by
   rw [RunS_eq, RunS_eq]
   congr 1
   exact runSoft_frame (fun _ => True) (fun _ _ => rfl) (fun o _ m => (h.append (ReqEq.refl w.frames)) o m)
@@ -77,8 +80,8 @@ theorem RunS_reqEqU {s : GenSf TM} (w : World σ) (j : Jmp)
 /-- **A run does not tell apart two lists of requests that do the same at every block** and are the same at the
 soft labels. -/
 theorem RunS_reqEq {s : GenSf TM} (w : World σ) (j : Jmp)
-    {L L' : List Req} (h : ReqEq L L') (hl : labs s L = labs s L') : RunS w s j L = RunS w s j L' :=
-  RunS_reqEqU w j h (labsU_of_labs hl)
+    {L L' : List Req} (h : ReqEq L L') (hl : labs s L = labs s L') : RunS (gul := gul) w s j L = RunS (gul := gul) w s j L' :=
+  RunS_reqEqU (gul := gul) w j h (labsU_of_labs hl)
 
 /-- Two requests name no register in common. -/
 def ApartR (q e : Req) : Prop := ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned
@@ -234,8 +237,8 @@ other requests `E` and those of the other frames at old blocks. -/
 theorem RunS_hop_at {s : GenSf TM} (hok : StOK s) (th : Jmp) (ha : th.args = [])
     (b : Blob) (hb : HoonMap.get (unpM s.g) th.there = some b) (hpar : b.par = [])
     (w : World σ) (S E : List Req) (hE : ∀ q ∈ E, q.o < s.g.bo) (hF : ∀ q ∈ w.frames, q.o < s.g.bo) :
-    RunS w (emitS s ⟨[], [], Termin.hop th⟩) (jmp0 s.g.bo) (S.map (atO s.g.bo) ++ E) =
-      RunS w s th (S.map (atO th.there) ++ E) := by
+    RunS (gul := gul) w (emitS s ⟨[], [], Termin.hop th⟩) (jmp0 s.g.bo) (S.map (atO s.g.bo) ++ E) =
+      RunS (gul := gul) w s th (S.map (atO th.there) ++ E) := by
   have ht : th.there < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
   have zE : E.filter (·.o == s.g.bo) = [] := filter_o_nil (fun q hq => Nat.ne_of_lt (hE q hq))
   have zF : w.frames.filter (·.o == s.g.bo) = [] := filter_o_nil (fun q hq => Nat.ne_of_lt (hF q hq))
@@ -262,7 +265,7 @@ theorem hop_law {s : GenSf TM} (hok : StOK s) (th : Jmp) (ha : th.args = [])
     (hb : ∃ b, HoonMap.get (unpM s.g) th.there = some b ∧ b.par = [])
     (w : World σ) (rs : List Rider) (hRA : RidersApart rs) (hE : ∀ q ∈ ridersE rs, q.o < s.g.bo)
     (hF : ∀ q ∈ w.frames, q.o < s.g.bo) :
-    RunS w (emitS s ⟨[], [], Termin.hop th⟩) (jmp0 s.g.bo) (riders s.g.bo rs) = RunS w s th (riders th.there rs) := by
+    RunS (gul := gul) w (emitS s ⟨[], [], Termin.hop th⟩) (jmp0 s.g.bo) (riders s.g.bo rs) = RunS (gul := gul) w s th (riders th.there rs) := by
   obtain ⟨b, hb, hpar⟩ := hb
   have n1 : HoonMap.get s.sofp s.g.bo = none := hok.sofp_none (Nat.le_refl _)
   have n2 : HoonMap.get s.sofp th.there = none := hok.not_label (by rw [hb]; rfl)
@@ -270,7 +273,7 @@ theorem hop_law {s : GenSf TM} (hok : StOK s) (th : Jmp) (ha : th.args = [])
       (show labs s _ = labs s _ by rw [labs_riders n1, labs_append, labs_ridersS n1, List.nil_append]),
     RunS_reqEq w _ (riders_split _ rs hRA)
       (by rw [labs_riders n2, labs_append, labs_ridersS n2, List.nil_append])]
-  have := RunS_hop_at hok th ha b hb hpar w (ridersS th.there rs) (ridersE rs) hE hF
+  have := RunS_hop_at (gul := gul) hok th ha b hb hpar w (ridersS th.there rs) (ridersE rs) hE hF
   rwa [ridersS_atO, ridersS_atO] at this
 
 /-! ## 3. Ops in front of blocks -/
@@ -299,11 +302,11 @@ theorem RunS_prep {s s' : GenSf TM} (hok : StOK s)
     (hlab : labsU s (L' ++ w.frames) = labsU s (L ++ w.frames))
     (hreg : ∀ q ∈ labs s (L ++ w.frames), ∀ r ∈ flattenNeed q.sur.ned, r < s.g.re)
     (hE : ∀ x, x ≠ o → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree s.g.re a a' → P a' →
-      EntryRel w.O (A 0) s.g.re P (K x) st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
+      EntryRel w.O gul s.g.re P (K x) st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
         ((L' ++ w.frames).filter (·.o == x)))
-    (hE2 : EntryRel w.O (A 0) s.g.re P (K o) w.st w.trace (fills w.store ((L ++ w.frames).filter (·.o == o)))
+    (hE2 : EntryRel w.O gul s.g.re P (K o) w.st w.trace (fills w.store ((L ++ w.frames).filter (·.o == o)))
       w.store ((L' ++ w.frames).filter (·.o == o))) :
-    RunS w s' (jmp0 o) L' = RunS w s (jmp0 o) L := by
+    RunS (gul := gul) w s' (jmp0 o) L' = RunS (gul := gul) w s (jmp0 o) L := by
   obtain ⟨bt, hbt, hpar⟩ := hb
   obtain ⟨rank, hrank, hrankS⟩ := hok.acyc
   have htl := unpM_targets hok rank hrank hbt
@@ -323,7 +326,7 @@ theorem RunS_prep {s s' : GenSf TM} (hok : StOK s)
   · intro x hx st tr a a' hA hp
     exact hE x (fun e => by rw [e] at hx; exact Nat.lt_irrefl _ hx.2) st tr a a' hA hp
   · intro x hx
-    exact hookOK_of hok (Nat.le_refl _) hP _ K w.O (A 0)
+    exact hookOK_of hok (Nat.le_refl _) hP _ K w.O gul
       (fun y _ => by rw [hsoft]) hcond (fun y e _ he => hK y e he)
       (fun y e _ _ => by rw [pend_sofp hsofp, pend_of_labsU hlab]) hreg
       (fun y e hy he hk => ⟨hok.soft.out y e he hk, Nat.lt_trans (hrankS y e he hk) hy.2⟩) x hx
@@ -358,7 +361,7 @@ theorem NeedsOK.sure_lt {s : GenSf TM} {rs : List Rider} (hN : NeedsOK s (rs.map
 
 theorem RunNex_eta (w : World σ) (s : GenSf TM) (nex : NextL LS) (v : Noun) (f : Form) (more : List Req)
     (h : nex.th.args = []) :
-    RunNex w s nex v f more = Run w s ⟨[], nex.th.there⟩ (about v nex.th.there nex.laz f ++ more) := by
+    RunNex (gul := gul) w s nex v f more = Run (gul := gul) w s ⟨[], nex.th.there⟩ (about v nex.th.there nex.laz f ++ more) := by
   unfold RunNex
   rw [← jmp_eta nex.th h]
 

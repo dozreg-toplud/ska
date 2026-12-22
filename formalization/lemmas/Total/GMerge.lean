@@ -1,6 +1,8 @@
 import lemmas.Total.GFree
 import lemmas.Total.PesMidProof
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # A merge block behind a block that ends a path (track TOT, run twenty-four, task 1)
 

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The run of a state with ops in front of its blocks, the blocks of bonds too, on a store of its own
 (track RN1, run 40, Fable 5.2, 2026-12-22)
 
@@ -27,6 +29,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. The hooks at the block of a bond: records, and ops that write some of the nouns -/
 
@@ -279,19 +282,19 @@ theorem RunS_prepK2 {s s' : GenSf TM} (hok : StOK s)
     (w : World σ) (m' : Regs) (L L' : List Req)
     (hX : ∀ x, HoonMap.get s.soft x = none → HoonMap.get s'.soft x = none)
     (hR : ∀ x e, HoonMap.get s.soft x = some e → ∀ J : Jmp → Prop, (e.kin ≠ 1 → J (jmp0 e.out)) →
-      Hook.RespK w.O (A 0) s.g.re P J (K x) (softX w.O (A 0) s (L ++ w.frames))
-        (softX w.O (A 0) s' (L' ++ w.frames)) x)
+      Hook.RespK w.O gul s.g.re P J (K x) (softX w.O gul s (L ++ w.frames))
+        (softX w.O gul s' (L' ++ w.frames)) x)
     (hE : ∀ x, x ≠ o → HoonMap.get s.soft x = none → (HoonMap.get (unpM s.g) x).isSome = true →
       ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree s.g.re a a' → P a' →
-      EntryRel w.O (A 0) s.g.re P (K x) st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
+      EntryRel w.O gul s.g.re P (K x) st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
         ((L' ++ w.frames).filter (·.o == x)))
     (hEB : ∀ x e, HoonMap.get s.soft x = some e → ∀ (st : σ) (tr : Trace) (a a' : Regs),
       Agree s.g.re a a' → P a' →
-      EntryRel w.O (A 0) s.g.re P [] st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
+      EntryRel w.O gul s.g.re P [] st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
         ((L' ++ w.frames).filter (·.o == x)))
-    (hE2 : EntryRel w.O (A 0) s.g.re P (K o) w.st w.trace (fills w.store ((L ++ w.frames).filter (·.o == o)))
+    (hE2 : EntryRel w.O gul s.g.re P (K o) w.st w.trace (fills w.store ((L ++ w.frames).filter (·.o == o)))
       m' ((L' ++ w.frames).filter (·.o == o))) :
-    RunS { w with store := m' } s' (jmp0 o) L' = RunS w s (jmp0 o) L := by
+    RunS (gul := gul) { w with store := m' } s' (jmp0 o) L' = RunS (gul := gul) w s (jmp0 o) L := by
   obtain ⟨bt, hbt, hpar⟩ := hb
   obtain ⟨rank, hrank, hrankS⟩ := hok.acyc
   have htl := unpM_targets hok rank hrank hbt

@@ -1,6 +1,8 @@
 import lemmas.RunS.RunShapeDef
 import lemmas.RunS.RunEntDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of an emitted hop block (track RN1, 2026-12-10)
 
 `=^  o  gen  (emit ~ ~ %hop t)` is the first line of `+copy` (Hoon line 6329), of `+kerf` (5080), of `+split`
@@ -29,6 +31,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-- Two nodes of the subject of a callee are apart: one of them is no node (0: no part of the noun is the
 callee's), or none of the two holds the other. -/
@@ -1053,18 +1056,18 @@ theorem softX_congr (O : Oracle σ) (scry : Noun) {s' s : GenSf TM} (h1 : s'.sof
   simp only [softX, softFill, softJump, takenAt, h1, h3, h1', h2']
 
 theorem RunS_eq (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) :
-    RunS w s t rq = (runSoft w.O (unpM s.g) (softX w.O (A 0) s (rq ++ w.frames)) (rq ++ w.frames) (A 0) w.st
+    RunS (gul := gul) w s t rq = (runSoft w.O (unpM s.g) (softX w.O gul s (rq ++ w.frames)) (rq ++ w.frames) gul w.st
       w.store w.trace t).map (·.1) := rfl
 
 /-- **The law of an emitted hop block.**  The run from the new block is the requests at it, honoured on the
 store, then the run of the old state from the target of the hop. -/
 theorem RunS_emit_hop (s : GenSf TM) (t : Jmp) (hok : StOK s) (ht : t.there < s.g.bo)
     (w : World σ) (rq : List Req) :
-    RunS w (emitS s ⟨[], [], Termin.hop t⟩) (jmp0 s.g.bo) rq =
+    RunS (gul := gul) w (emitS s ⟨[], [], Termin.hop t⟩) (jmp0 s.g.bo) rq =
       match ((rq ++ w.frames).filter (·.o == s.g.bo)).foldlM fillReq w.store with
       | Option.none => some (Tone.two w.trace)
-      | some regs2 => RunS { w with store := regs2 } s (renJmp (unproxy s.g.cond) t) rq := by
-  have hXe : softX w.O (A 0) (emitS s ⟨[], [], Termin.hop t⟩) (rq ++ w.frames) = softX w.O (A 0) s (rq ++ w.frames) :=
+      | some regs2 => RunS (gul := gul) { w with store := regs2 } s (renJmp (unproxy s.g.cond) t) rq := by
+  have hXe : softX w.O gul (emitS s ⟨[], [], Termin.hop t⟩) (rq ++ w.frames) = softX w.O gul s (rq ++ w.frames) :=
     softX_congr _ _ rfl rfl rfl _
   rw [RunS_eq, hXe, runSoft_eq]
   have hget : HoonMap.get (unpM (emitS s ⟨[], [], Termin.hop t⟩).g) (jmp0 s.g.bo).there =
@@ -1073,7 +1076,7 @@ theorem RunS_emit_hop (s : GenSf TM) (t : Jmp) (hok : StOK s) (ht : t.there < s.
   rw [hget]
   simp only [Option.bind_some]
   rw [stepX_inert (softX_inert (hok.soft_none (Nat.le_refl _)))]
-  have hstep : blockStep w.O (A 0) ⟨[], [], Termin.hop (renJmp (unproxy s.g.cond) t)⟩
+  have hstep : blockStep w.O gul ⟨[], [], Termin.hop (renJmp (unproxy s.g.cond) t)⟩
       ((rq ++ w.frames).filter (·.o == (jmp0 s.g.bo).there)) w.st w.store w.trace (jmp0 s.g.bo) =
       match ((rq ++ w.frames).filter (·.o == s.g.bo)).foldlM fillReq w.store with
       | Option.none => some (.inl (Tone.two w.trace, w.st))

@@ -1,4 +1,7 @@
 import lemmas.RunS.RunClose
+import lemmas.RunS.RunRef
+
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-! # (SOFT-EMIT), law 5.7 of SPEC-SOFT: the statement, and the tops at `mono` `|` for the CLOSED code
 
@@ -8,13 +11,13 @@ At `mono` `|` the tops of `RunClose.lean` speak of the OPEN code: `cls_lawRUNSP`
 calls still open (`RunS`), and `cls_lawRUNP` asks `softFree s1`.  The code that a function body really gets is
 closed by `+soft-done` (Hoon line 5411), which calls `+soft-emit` (5436).  `Run` is that code: it records the
 requests at soft labels as `+kern` would (`softRecord`), closes the state (`softDone softEmit`) and runs the
-blocks.  Law 5.7 says that the two are the same, up to the content of mean frames.
+blocks.  LawA 5.7 says that the two are the same, up to the content of mean frames.
 
 1. `SoftEmit w s t rq`: law 5.7 at one state, one jump and one list of requests, for an oracle that does not
    see the content of mean frames (`OracleTrace`: clause (b) of `OracleBlind`).  NOT PROVED HERE.  The pieces of its proof are in
    `RunSoftEmitCut.lean` (`+soft-cut`) and the files after it.
 2. `K_closed`: the right side of (RUN), `K` of the closed code against `KS` of the open code.
-3. `cls_lawRUNP_closed`, `cls_lawRUNP_closed_done`: `cls_lawRUNP` WITHOUT `softFree s1`, for the state after
+3. `cls_lawRUNP_closed`, `cls_lawRUNP_closed_doneA`: `cls_lawRUNP` WITHOUT `softFree s1`, for the state after
    `+soft-done`, FROM law 5.7 at the states `s1` and `s0`.  The premises beyond those of `cls_lawRUNSP` are
    exactly: `+soft-done` closes the state under the requests (`Closes`), and law 5.7 there (`SoftEmit`).
 
@@ -38,6 +41,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-- **The oracle does not see the content of mean frames**: clause (b) of `OracleBlind` (`Run/LawRun.lean`)
 alone.  On two traces that are the same up to that content it answers the same, up to that content.  It is the
@@ -57,8 +62,8 @@ closes the state under the requests without a crash, the closed code (`Run`) run
 soft steps (`RunS`), up to the content of mean frames, for an oracle that does not see that content.  The
 executed forms are the rows
 `emitSoft`, `emitFree` (every sub-run) and `closedDone` (against the plain interpreter) of the harness. -/
-def SoftEmit (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) : Prop :=
-  Closes w s rq = true → OracleTrace w.O → blur (Run w s t rq) = blur (RunS w s t rq)
+def SoftEmit (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) (gul : Noun := A 0) : Prop :=
+  Closes w s rq = true → OracleTrace w.O → blur (Run (gul := gul) w s t rq) = blur (RunS (gul := gul) w s t rq)
 
 /-- The runs that `K` makes at a goal: the jump and the requests of each. -/
 def kRuns (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider) : List (Jmp × List Req) :=
@@ -71,17 +76,17 @@ def kRuns (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider) : List (Jmp
 the runs that `K` makes. -/
 theorem K_closed {w : World σ} {s : GenSf TM} (hB : OracleTrace w.O)
     (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider)
-    (hE : ∀ x ∈ kRuns goal v f rs, Closes w s x.2 = true ∧ SoftEmit w s x.1 x.2) :
-    blur (K w s goal v f rs) = blur (KS w s goal v f rs) := by
+    (hE : ∀ x ∈ kRuns goal v f rs, Closes w s x.2 = true ∧ SoftEmit (gul := gul) w s x.1 x.2) :
+    blur (K (gul := gul) w s goal v f rs) = blur (KS (gul := gul) w s goal v f rs) := by
   cases goal with
   | done => rfl
   | next laz th =>
     obtain ⟨hc, he⟩ := hE (th, about v th.there laz f ++ riders th.there rs) (by simp [kRuns])
     exact he hc hB
   | pick z o =>
-    show blur (if v = A 0 then Run w s z (riders z.there rs) else if v = A 1 then Run w s o (riders o.there rs)
+    show blur (if v = A 0 then Run (gul := gul) w s z (riders z.there rs) else if v = A 1 then Run (gul := gul) w s o (riders o.there rs)
         else crash w) =
-      blur (if v = A 0 then RunS w s z (riders z.there rs) else if v = A 1 then RunS w s o (riders o.there rs)
+      blur (if v = A 0 then RunS (gul := gul) w s z (riders z.there rs) else if v = A 1 then RunS (gul := gul) w s o (riders o.there rs)
         else crash w)
     by_cases h0 : v = A 0
     · rw [if_pos h0, if_pos h0]
@@ -101,8 +106,8 @@ closes `s1` under the requests of the need handed back and of the riders (`hC1`)
 the same two at the runs that `K` makes at `s0` (`hE0`). -/
 theorem cls_lawRUNP_closed (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf sup nm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf sup nm)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd sup nm goal region s0 = some (nex, s1))
     (hok : StOK s0)
@@ -112,38 +117,74 @@ theorem cls_lawRUNP_closed (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hLA : ∀ laz ∈ goalNeeds goal, LabApart s0 laz (ridersE rs ++ w.frames))
-    (hO : OracleAt w.O code env.need fuel 0)
-    (hF : Fits code nm subj) (hSup : SupOK code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true)
+    (hO : OracleAtA w.O ans gul code env fuel 0)
+    (hF : Fits (gul := gul) code nm subj) (hSup : SupOK (gul := gul) code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f ++ riders nex.th.there rs) = true)
-    (hE1 : SoftEmit w s1 nex.th (about subj nex.th.there nex.laz f ++ riders nex.th.there rs))
-    (hE0 : ∀ v f', ∀ x ∈ kRuns goal v f' rs, Closes w s0 x.2 = true ∧ SoftEmit w s0 x.1 x.2) :
-    ∃ f', (eqRUN w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
-  obtain ⟨f', he⟩ := cls_lawRUNSP env snd code sup nm hc hen hsr hcl s0 s1 goal region nex h hok hg hG hpre w
+    (hE1 : SoftEmit (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f ++ riders nex.th.there rs))
+    (hE0 : ∀ v f', ∀ x ∈ kRuns goal v f' rs, Closes w s0 x.2 = true ∧ SoftEmit (gul := gul) w s0 x.1 x.2) :
+    ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
+  obtain ⟨f', he⟩ := cls_lawRUNSP (gul := gul) env snd code sup nm hc hen hsr hcl s0 s1 goal region nex h hok hg hG hpre w
     subj rs fuel f hw hA hD hLA hO hF hSup hrd hs
   refine ⟨f', ?_⟩
   have hB : OracleTrace w.O := hO.trace
-  have hL : blur (RunNex w s1 nex subj f (riders nex.th.there rs)) =
-      blur (RunNexS w s1 nex subj f (riders nex.th.there rs)) := hE1 hC1 hB
-  have hR : blur (match nommF libT (A 0) code fuel w.trace subj nm with
-        | some (Tone.zero v) => K w s0 goal v f' rs
+  have hL : blur (RunNex (gul := gul) w s1 nex subj f (riders nex.th.there rs)) =
+      blur (RunNexS (gul := gul) w s1 nex subj f (riders nex.th.there rs)) := hE1 hC1 hB
+  have hR : blur (match nommA libT gul ans fuel w.trace subj nm with
+        | some (Tone.zero v) => K (gul := gul) w s0 goal v f' rs
         | r => r) =
-      blur (match nommF libT (A 0) code fuel w.trace subj nm with
-        | some (Tone.zero v) => KS w s0 goal v f' rs
+      blur (match nommA libT gul ans fuel w.trace subj nm with
+        | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
         | r => r) := by
     split
-    · exact K_closed hB goal _ f' rs (hE0 _ f')
+    · exact K_closed (gul := gul) hB goal _ f' rs (hE0 _ f')
     · rfl
-  show blur (RunNex w s1 nex subj f (riders nex.th.there rs)) = blur (match nommF libT (A 0) code fuel w.trace subj nm with
-        | some (Tone.zero v) => K w s0 goal v f' rs
+  show blur (RunNex (gul := gul) w s1 nex subj f (riders nex.th.there rs)) = blur (match nommA libT gul ans fuel w.trace subj nm with
+        | some (Tone.zero v) => K (gul := gul) w s0 goal v f' rs
         | r => r)
   rw [hL, hR]
   exact he
 
 /-- **The body of a function at `mono` `|`, CLOSED** (`cls_lawRUNP_closed` toward `%done`, under `sup` `~`,
 with no rider): the code that `+soft-done` makes of the state after `+run` gives what the plain interpreter
-gives, up to the content of mean frames.  Beyond the premises of `cls_lawRUNSP_done` it takes: `+soft-done`
+gives, up to the content of mean frames.  Beyond the premises of `cls_lawRUNSP_doneA` it takes: `+soft-done`
 closes `s1` under the requests of the need handed back, and law 5.7 there. -/
+theorem cls_lawRUNP_closed_doneA (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+    (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm)
+    (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
+    (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
+    (hw : w.okS s0 [] = true)
+    (hO : OracleAtA w.O ans gul code env fuel 0)
+    (hF : Fits (gul := gul) code nm subj)
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hC1 : Closes w s1 (about subj nex.th.there nex.laz f) = true)
+    (hE1 : SoftEmit (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f)) :
+    blur (Run (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f)) =
+      blur (nommA libT gul ans fuel w.trace subj nm) := by
+  obtain ⟨f', he⟩ := cls_lawRUNP_closed (gul := gul) env snd code none nm hc hen hsr hcl s0 s1 CGoalL.done region nex h hok
+    trivial (fun _ hl => by cases hl) hpre w subj [] fuel f hw List.Pairwise.nil (fun _ _ hr => by cases hr)
+    (fun _ hl => by cases hl) hO hF (fun _ e => by cases e) (fun _ hx => by cases hx) hs
+    (by simpa [riders] using hC1) (by simpa [riders] using hE1) (fun _ _ x hx => by simp [kRuns] at hx)
+  have he' : blur (Run (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f ++ riders nex.th.there [])) =
+      blur (match nommA libT gul ans fuel w.trace subj nm with
+        | some (Tone.zero v) => K (gul := gul) w s0 CGoalL.done v f' []
+        | r => r) := he
+  have e1 : about subj nex.th.there nex.laz f ++ riders nex.th.there [] = about subj nex.th.there nex.laz f := by
+    simp [riders]
+  rw [e1] at he'
+  rw [he']
+  cases hn : nommA libT gul ans fuel w.trace subj nm with
+  | none => rfl
+  | some r => cases r <;> rfl
+
+/-! ## The roots at the answers of the reference, under their names -/
+
+/-- `cls_lawRUNP_closed_doneA` at the answers of the reference itself (`CallAns.ref`, `RunRef.lean`): the statement as it
+was before the answers were a parameter, which `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read. -/
 theorem cls_lawRUNP_closed_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
@@ -159,21 +200,11 @@ theorem cls_lawRUNP_closed_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f) = true)
     (hE1 : SoftEmit w s1 nex.th (about subj nex.th.there nex.laz f)) :
     blur (Run w s1 nex.th (about subj nex.th.there nex.laz f)) =
-      blur (nommF libT (A 0) code fuel w.trace subj nm) := by
-  obtain ⟨f', he⟩ := cls_lawRUNP_closed env snd code none nm hc hen hsr hcl s0 s1 CGoalL.done region nex h hok
-    trivial (fun _ hl => by cases hl) hpre w subj [] fuel f hw List.Pairwise.nil (fun _ _ hr => by cases hr)
-    (fun _ hl => by cases hl) hO hF (fun _ e => by cases e) (fun _ hx => by cases hx) hs
-    (by simpa [riders] using hC1) (by simpa [riders] using hE1) (fun _ _ x hx => by simp [kRuns] at hx)
-  have he' : blur (Run w s1 nex.th (about subj nex.th.there nex.laz f ++ riders nex.th.there [])) =
-      blur (match nommF libT (A 0) code fuel w.trace subj nm with
-        | some (Tone.zero v) => K w s0 CGoalL.done v f' []
-        | r => r) := he
-  have e1 : about subj nex.th.there nex.laz f ++ riders nex.th.there [] = about subj nex.th.there nex.laz f := by
-    simp [riders]
-  rw [e1] at he'
-  rw [he']
-  cases hn : nommF libT (A 0) code fuel w.trace subj nm with
-  | none => rfl
-  | some r => cases r <;> rfl
+      blur (nommF libT (A 0) code fuel w.trace subj nm) :=
+  by
+  have he := cls_lawRUNP_closed_doneA (gul := A 0) (ans := CallAns.ref code (A 0)) env snd code nm hc hen hsr hcl s0 s1
+    region nex h hok hpre w subj fuel f hw (OracleAtA.ofRef hO) hF (by rw [nommA_ref]; exact hs) hC1 hE1
+  rw [nommA_ref] at he
+  exact he
 
 end Formalization.SkaModel.RunSpec

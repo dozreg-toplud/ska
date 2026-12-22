@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeMove
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The looks of a soft block: the clause that the arm `+laze-lerf` reads (track FIN, run twelve)
 

@@ -1,6 +1,8 @@
 import lemmas.Total.RetBody
 import lemmas.Total.LiftS
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The run of a function body at mono `&` (track TOT, run eleven, 2026-12-21)
 
 At mono `&` the model of `$` of `+run` is `liftS (runLCHR env snd true ..)` (`runModel true`,

@@ -1,5 +1,7 @@
 import lemmas.Total.RetCons
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+collapse-lazy-atom` and the cases `%3`, `%4`, `%5`, `%7` at mono `|` (track TOT, run four, 2026-12-17)
 
 `+collapse-lazy-atom` meets a need with an atom in one register.  Its crash sites and what excludes each:

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunShapeDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The clauses of an entry at a soft label: definitions (track RN1, Fable 5.2, thirty-third run, 2026-12-21)
 

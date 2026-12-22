@@ -1,5 +1,7 @@
 import lemmas.Ska.OptRingBase
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+optimize` and the rings: `+remove-useless-branching` and `+remove-empty-middle` (track O1)
 

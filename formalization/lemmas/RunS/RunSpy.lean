@@ -1,5 +1,7 @@
 import lemmas.RunS.RunPairB
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) at `[%12 p q]` (Hoon lines 4345 to 4357), in the world of (RUN): no scry gate
 
 Track RN1, 2026-12-17 (Fable), SPEC-CASES section 8 (8.4, finding F-J; 8.5 item 1).
@@ -42,6 +44,7 @@ open Lazy
 variable {Ev : Prop}
 
 variable {σ : Type}
+variable {ans : CallAns}
 
 /-! ## 1. The block of the scry, with no scry gate -/
 
@@ -108,7 +111,7 @@ register, `+past`, `p` (the reference) toward its register, `+copy`.  From the l
 theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (hp : RunLawNGA ans (A 0) (Ents E) pre rp env code sup p) (hq : RunLawNGA ans (A 0) (Ents E) pre rq env code sup q)
     (region : List Nat) {s1 s4 s5 s6 sb : GenSf TM} (hok : StOK s1) (hp1 : pre s1) (out pro : Nat)
     (hG : GoalN s1 (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out))
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -119,7 +122,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     (h6 : rp (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN s1 sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region nex ∧
-      RunEqN env code sup (Nomm.n12 p q) (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) s1 sb nex ∧
+      RunEqNA ans (A 0) env code sup (Nomm.n12 p q) (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) s1 sb nex ∧
       Ents E sb nex.laz := by
   obtain ⟨bt, hbt, hpt⟩ := hG.th_blk
   have hbt : HoonMap.get (unpM s1.g) out = some bt := hbt
@@ -166,7 +169,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_refl _)
-  obtain ⟨hpb, PP, gb, RUN, PN0, JT⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
+  obtain ⟨hpb, PP, gb, RUN, PN0, JT⟩ := pairB_core (gul := A 0) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) (s1.g.re + 1) s1.g.re s1.g.bo (Nat.le_refl _) (Nat.le_succ _) (by rw [hre3]; omega)
     (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_succ _))
     (by
@@ -228,11 +231,11 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.twelve
   cases fuel with
-  | zero => simp [nommF] at hS
+  | zero => simp [nommF, nommA] at hS
   | succ n =>
-  have hn2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n12 p q) =
-      tbind (nommF libT (A 0) code n w.trace subj p) fun _ =>
-        tbind (nommF libT (A 0) code n w.trace subj q) fun _ => some (Tone.two w.trace) := rfl
+  have hn2 : nommA libT (A 0) ans (n + 1) w.trace subj (Nomm.n12 p q) =
+      tbind (nommA libT (A 0) ans n w.trace subj p) fun _ =>
+        tbind (nommA libT (A 0) ans n w.trace subj q) fun _ => some (Tone.two w.trace) := rfl
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := fun r hr =>
     hasParts_twelve env.cod p q r.1 r.2.1 (hR r hr)
@@ -247,11 +250,11 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     (fun vp hvp => by rw [hvp] at hS; exact tbind_isSome _ _ hS)
   refine ⟨f, ?_⟩
   show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-    RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n12 p q) with
+    RunSpec.blur (match nommA libT (A 0) ans (n + 1) w.trace subj (Nomm.n12 p q) with
       | some (Tone.zero u) => KS w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) u f rs
       | r => r)
   rw [hn2]
-  cases hpv : nommF libT (A 0) code n w.trace subj p with
+  cases hpv : nommA libT (A 0) ans n w.trace subj p with
   | none => rw [hpv] at hSp; cases hSp
   | some tp =>
     rw [hpv] at hE1 hS
@@ -259,8 +262,8 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     | one x => exact hE1
     | two x => exact hE1
     | zero vp =>
-      have hSq : (nommF libT (A 0) code n w.trace subj q).isSome = true := tbind_isSome _ _ hS
-      cases hqv : nommF libT (A 0) code n w.trace subj q with
+      have hSq : (nommA libT (A 0) ans n w.trace subj q).isSome = true := tbind_isSome _ _ hS
+      cases hqv : nommA libT (A 0) ans n w.trace subj q with
       | none => rw [hqv] at hSq; cases hSq
       | some tq =>
         rw [hqv] at hE1
@@ -283,7 +286,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
 theorem twelve_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (hp : RunLawNGA ans (A 0) (Ents E) pre rp env code sup p) (hq : RunLawNGA ans (A 0) (Ents E) pre rq env code sup q)
     (region : List Nat) {laz : Lazy LS} {th : Jmp} {s0 s1 s4 s5 s6 sb : GenSf TM} (hok : StOK s0) (hp0 : pre s0)
     {out pro : Nat} (KF : KerfPostS s0 s1 laz th out pro)
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -293,12 +296,12 @@ theorem twelve_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : G
     (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h6 : rp (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
-    pre sb ∧ PostN s0 sb laz th region nex ∧ RunEqN env code sup (Nomm.n12 p q) laz th s0 sb nex ∧
+    pre sb ∧ PostN s0 sb laz th region nex ∧ RunEqNA ans (A 0) env code sup (Nomm.n12 p q) laz th s0 sb nex ∧
       Ents E sb nex.laz := by
-  obtain ⟨hG1, _⟩ := kerf_mid (region := region) hok KF
+  obtain ⟨hG1, _⟩ := kerf_mid (gul := A 0) (region := region) hok KF
   obtain ⟨hpb, P, R, g⟩ := twelve_core env code hpre hE rp rq p q hp hq region KF.ok
     (hpre s0 s1 (RecK.of_reqOld hok.softTop KF.soft_keys KF.req_old) hp0) out pro hG1 h4 h5 h6 h7
-  obtain ⟨P', R'⟩ := kerf_thenS KF P R
+  obtain ⟨P', R'⟩ := kerf_thenS (gul := A 0) KF P R
   exact ⟨hpb, P', R', g⟩
 
 /-! ## 4. The two models, and the law -/
@@ -306,16 +309,16 @@ theorem twelve_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : G
 /-- **(RUN) at `[%12 p q]` toward a goal with a need, `mono` `|`** (`runLCS2`), whatever soft calls are open. -/
 theorem twelve_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
-    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
-    RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n12 p q)) env code sup (Nomm.n12 p q) := by
+    (hp : RunLawNGA ans (A 0) (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : RunLawNGA ans (A 0) (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    RunLawNGA ans (A 0) (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n12 p q)) env code sup (Nomm.n12 p q) := by
   intro laz th region sa sb nex h hps hok hG hg hst
   rw [runLCS2] at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h
   have hsn' : some ((⟨laz, th⟩ : NextL LS), sa) = some (nx, s0) := hsn
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := bind_some h
-  have KF := kerf_lawS hk hok hG (hst.keys laz (List.mem_singleton.2 rfl)) (fun q hq => hE.sh _ _ (hg q hq))
+  have KF := kerf_lawS (gul := A 0) hk hok hG (hst.keys laz (List.mem_singleton.2 rfl)) (fun q hq => hE.sh _ _ (hg q hq))
   obtain ⟨rPath, s2, h1, h⟩ := bind_some h
   cases (re_eq s1).symm.trans h1
   obtain ⟨rRef, s2', h2, h⟩ := bind_some h
@@ -331,9 +334,9 @@ theorem twelve_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
 theorem twelve_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNG (Ents E) SoftNone (runH env snd sup p) env code sup p)
-    (hq : RunLawNG (Ents E) SoftNone (runH env snd sup q) env code sup q) :
-    RunLawNG (Ents E) SoftNone (runH env snd sup (Nomm.n12 p q)) env code sup (Nomm.n12 p q) := by
+    (hp : RunLawNGA ans (A 0) (Ents E) SoftNone (runH env snd sup p) env code sup p)
+    (hq : RunLawNGA ans (A 0) (Ents E) SoftNone (runH env snd sup q) env code sup q) :
+    RunLawNGA ans (A 0) (Ents E) SoftNone (runH env snd sup (Nomm.n12 p q)) env code sup (Nomm.n12 p q) := by
   intro laz th region sa sb nex h hps hok hG hg hst
   have h : liftS (runLCHR env snd true sup (Nomm.n12 p q) (CGoalL.next laz th) region) sa = some (nex, sb) := h
   simp only [runLCHR, runLCHG, runLCX] at h
@@ -342,7 +345,7 @@ theorem twelve_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := liftS_bind_some h
   have hns : NoSoftEnt sa laz := NoSoftEnt.of_none hok hps laz
-  have KF := (kerf_law hk hok hG hns).toS hns hok hG hps (kerf_names hk hok hG hns)
+  have KF := (kerf_law (gul := A 0) hk hok hG hns).toS hns hok hG hps (kerf_names hk hok hG hns)
   obtain ⟨rPath, s2, h1, h⟩ := liftS_bind_some h
   cases (re_eq s1).symm.trans h1
   obtain ⟨rRef, s2', h2, h⟩ := liftS_bind_some h
@@ -359,9 +362,9 @@ theorem twelve_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
 by entry: from the laws of `p` and `q`.  In the world of (RUN), which has no scry gate. -/
 theorem law_twelve (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n12 p q)) env code sup (Nomm.n12 p q) := by
+    (hp : LawA ans (A 0) (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : LawA ans (A 0) (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    LawA ans (A 0) (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n12 p q)) env code sup (Nomm.n12 p q) := by
   have hn := twelve_nextS env snd code sup p q hE hp.next hq.next
   have hrun : ∀ (goal : CGoalL LS) (region : List Nat) (sa : GenSf TM) r,
       runLCS2 env snd sup (Nomm.n12 p q) goal region sa = some r →
@@ -378,9 +381,9 @@ theorem law_twelve (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 /-- **The law of `[%12 p q]`, `mono` `&`**, from a state with no soft call open. -/
 theorem law_twelve_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p)
-    (hq : Law (Ents E) SoftNone (runH env snd sup q) env code sup q) :
-    Law (Ents E) SoftNone (runH env snd sup (Nomm.n12 p q)) env code sup (Nomm.n12 p q) := by
+    (hp : LawA ans (A 0) (Ents E) SoftNone (runH env snd sup p) env code sup p)
+    (hq : LawA ans (A 0) (Ents E) SoftNone (runH env snd sup q) env code sup q) :
+    LawA ans (A 0) (Ents E) SoftNone (runH env snd sup (Nomm.n12 p q)) env code sup (Nomm.n12 p q) := by
   have hn := twelve_nextH env snd code sup p q hE hp.next hq.next
   have hrun : ∀ (goal : CGoalL LS) (region : List Nat) (sa : GenSf TM) r,
       runH env snd sup (Nomm.n12 p q) goal region sa = some r →

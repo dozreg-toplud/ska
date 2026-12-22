@@ -3,6 +3,8 @@ import lemmas.RunS.Looks
 import lemmas.RunS.RunReq
 import lemmas.Ska.SockFacts
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+sure-require-look` (track RN1, 2026-12-10, restated 2026-12-15 for the lax join)
 
 `+sure-require-look` (Hoon line 7366) gives the need of a sure part a register at each looked-at axis that the
@@ -37,6 +39,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
 
 /-! ## 1. Results of fills, forms -/
 
@@ -272,7 +275,7 @@ theorem lopS_imms : ∀ (rs : List Nat) (m : Regs),
     simp only [List.map_cons, lopS]
     exact lopS_imms rs _
 
-/-- **Law L1 for `+lax-whole`**: its ops meet the part `[%lax g r h t]` with the noun of the source register
+/-- **LawA L1 for `+lax-whole`**: its ops meet the part `[%lax g r h t]` with the noun of the source register
 whole, with 0 in the flag and in every register of the parts. -/
 theorem lopS_laxWhole (w g r : Nat) (h t : Need) (m : Regs) (v : Noun) (hw : read w m = some v) (hgr : g ≠ r) :
     lopS (laxWholeOps w g r h t) m = some (fillWhole (fun _ => A 0) g r h t v m) := by

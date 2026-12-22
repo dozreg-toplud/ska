@@ -69,11 +69,11 @@ def splitsB : NeedOrd → Cape → Noun → Bool
 
 /-- The products of `f` on the subjects (`Img`). -/
 def img (xs : List Noun) (f : Noun) : List Noun :=
-  xs.filterMap fun x => match minkF libT (A 0) fuel [] x f with | some (Tone.zero y) => some y | _ => none
+  xs.filterMap fun x => match minkF libRow (A 0) fuel [] x f with | some (Tone.zero y) => some y | _ => none
 
 /-- `QDirect.ret`/`.mink` on the subjects: `fq` returns the callee's formula. -/
 def retB (xs : List Noun) (fq fol : Noun) : Bool :=
-  xs.all fun x => match minkF libT (A 0) fuel [] x fq with | some (Tone.zero y) => y == fol | _ => false
+  xs.all fun x => match minkF libRow (A 0) fuel [] x fq with | some (Tone.zero y) => y == fol | _ => false
 
 /-- The first premise of `CallTreeDN.direct` that fails (`0`: none): 1 no need, 2 a ring, 3 `sof`,
 4 pure, 5 `cod`, 6 `safeFolFol`/`%6` in `q`, 7 `SplitsLess`, 8 `fq`, 9 a product of `p` outside the
@@ -429,7 +429,7 @@ since B4 they ask `CalleeNec` (the callee crashes at once there, with the trace 
 does something else, `2` the noun splits, `3` no answer within the fuel. -/
 def necOne (bl : Bell) (bNed : NeedOrd) (u : Noun) : Nat :=
   if (split bNed u).isSome then 2 else
-  match minkF libT (A 0) fuel [] u bl.fol with
+  match minkF libRow (A 0) fuel [] u bl.fol with
   | some (Tone.two []) => 0
   | some _ => 1
   | none => 3
@@ -491,7 +491,7 @@ def cxRuns (nm : Nomm) (fol : Noun) : Option (List Nat) :=
 #guard necOne cxBell (NeedOrd.pair NeedOrd.this NeedOrd.this) (A 5) = 1
 -- the code and `+mink` disagree (`3`) at `[0 5]` and `[[0 0] 5]`, with and without the `%6`
 #guard (cxRuns cxY cxFolY, cxRuns cxX cxFolX) = (some [3, 3, 0, 0], some [3, 3, 0, 0])
-#guard cxSubs.map (fun x => minkF libT (A 0) fuel [] x cxFolX) =
+#guard cxSubs.map (fun x => minkF libRow (A 0) fuel [] x cxFolX) =
   [some (Tone.zero (A 0)), some (Tone.zero (A 0)), some (Tone.zero (A 0)), some (Tone.two [])]
 
 

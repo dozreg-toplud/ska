@@ -1,5 +1,7 @@
 import lemmas.Total.Order
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `lemmas/Total/Order.lean` (track TOT, run fourteen): the statements and their axioms. -/
 
 open Formalization.SkaModel.Total

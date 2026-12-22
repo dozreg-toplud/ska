@@ -1,6 +1,8 @@
 import lemmas.Run.LawsSix
 import lemmas.Run.OracleAt
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) and the frame law as Props
 
 `SpecRun.lean` sections 5 and 8.  Restated on 2026-12-15 for the compiler of `005da1b5`: the requests carry
@@ -19,6 +21,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
 
 /-! ## 5. (RUN) -/
 
@@ -31,31 +34,31 @@ is safe for fol-fol, since all executable code is required to be present in the 
 
 The walk is the walk of the plain interpreter: every part of a nomm is run on the subject of the nomm, but the
 tail of a `%7`, which is run on the products of its head. -/
-def FolAt (code : Bell → Option Nomm) : Nomm → Noun → Prop
-  | Nomm.cons p q, x => FolAt code p x ∧ FolAt code q x
-  | Nomm.n0 _, _ => True
-  | Nomm.n1 _, _ => True
-  | Nomm.n2 p q Option.none, x => FolAt code p x ∧ FolAt code q x
-  | Nomm.n2 p q (some _), x => FolAt code p x ∧ FolAt code q x ∧
-      (safeFolFol q = true → ∀ m t r, nommF libT (A 0) code m t x q = some r → ∃ g, r = Tone.zero g)
-  | Nomm.n3 p, x => FolAt code p x
-  | Nomm.n4 p, x => FolAt code p x
-  | Nomm.n5 p q, x => FolAt code p x ∧ FolAt code q x
-  | Nomm.n6 p q r, x => FolAt code p x ∧ FolAt code q x ∧ FolAt code r x
-  | Nomm.n7 p q, x => FolAt code p x ∧
-      ∀ m t v, nommF libT (A 0) code m t x p = some (Tone.zero v) → FolAt code q v
-  | Nomm.n10 _ v q, x => FolAt code v x ∧ FolAt code q x
-  | Nomm.n11s _ q _, x => FolAt code q x
-  | Nomm.n11d _ h q _, x => FolAt code h x ∧ FolAt code q x
-  | Nomm.n12 p q, x => FolAt code p x ∧ FolAt code q x
-  | Nomm.mean p _ q _ _, x => FolAt code p x ∧ FolAt code q x
+def FolAt (code : Bell → Option Nomm) : Nomm → Noun → (gul : Noun := A 0) → Prop
+  | Nomm.cons p q, x, gul => FolAt (gul := gul) code p x ∧ FolAt (gul := gul) code q x
+  | Nomm.n0 _, _, gul => True
+  | Nomm.n1 _, _, gul => True
+  | Nomm.n2 p q Option.none, x, gul => FolAt (gul := gul) code p x ∧ FolAt (gul := gul) code q x
+  | Nomm.n2 p q (some _), x, gul => FolAt (gul := gul) code p x ∧ FolAt (gul := gul) code q x ∧
+      (safeFolFol q = true → ∀ m t r, nommF libT gul code m t x q = some r → ∃ g, r = Tone.zero g)
+  | Nomm.n3 p, x, gul => FolAt (gul := gul) code p x
+  | Nomm.n4 p, x, gul => FolAt (gul := gul) code p x
+  | Nomm.n5 p q, x, gul => FolAt (gul := gul) code p x ∧ FolAt (gul := gul) code q x
+  | Nomm.n6 p q r, x, gul => FolAt (gul := gul) code p x ∧ FolAt (gul := gul) code q x ∧ FolAt (gul := gul) code r x
+  | Nomm.n7 p q, x, gul => FolAt (gul := gul) code p x ∧
+      ∀ m t v, nommF libT gul code m t x p = some (Tone.zero v) → FolAt (gul := gul) code q v
+  | Nomm.n10 _ v q, x, gul => FolAt (gul := gul) code v x ∧ FolAt (gul := gul) code q x
+  | Nomm.n11s _ q _, x, gul => FolAt (gul := gul) code q x
+  | Nomm.n11d _ h q _, x, gul => FolAt (gul := gul) code h x ∧ FolAt (gul := gul) code q x
+  | Nomm.n12 p q, x, gul => FolAt (gul := gul) code p x ∧ FolAt (gul := gul) code q x
+  | Nomm.mean p _ q _ _, x, gul => FolAt (gul := gul) code p x ∧ FolAt (gul := gul) code q x
 
 /-- **What (RUN) takes of the subject.**  The annotation of `nm` holds on it: every direct call of `nm` meets a
 subject that fits its bell, and its formula part returns the formula of the bell when it returns.  And (FOL),
 since 2026-12-16: a formula part that the code does not run returns (`FolAt`).  Take the parts of a `Fits` by
 the lemmas `Fits.six`, `Fits.seven`, `Fits.two`, `Fits.simple`, not by its definition. -/
-def Fits (code : Bell → Option Nomm) (nm : Nomm) (subj : Noun) : Prop :=
-  (∃ (P : Noun → Prop) (f : Noun), Annot libT code P f nm ∧ P subj) ∧ FolAt code nm subj
+def Fits (code : Bell → Option Nomm) (nm : Nomm) (subj : Noun) (gul : Noun := A 0) : Prop :=
+  (∃ (P : Noun → Prop) (f : Noun), Annot libT code P f nm ∧ P subj) ∧ FolAt (gul := gul) code nm subj
 
 /-- **The oracle is blind where (RUN) is** (the second half of what (RUN) takes of the oracle, decided on
 2026-12-16 after the witnesses `X1-blind.lean` and `X2-mean.lean` of track RN1).
@@ -114,6 +117,16 @@ def runModel (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (su
 
 /-- **(RUN)**, with the riders `rs`: on the left their sure parts are fetched at `then.nex`, on the right at the
 target of the goal.  The need handed back is met in the form `f`, the goal's need in the form `f'`. -/
+def eqRUNA (ans : CallAns) (gul : Noun) (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm) (goal : CGoalL LS)
+    (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) : Eqn :=
+  RunNex (gul := gul) w s1 nex subj f (riders nex.th.there rs) ≐
+  match nommA libT gul ans fuel w.trace subj nm with
+  | some (Tone.zero v) => K (gul := gul) w s0 goal v f' rs
+  | r => r
+
+/-- `eqRUNA` at the answers of the reference itself, in the text it had before the answers were a
+parameter: the form that `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read (`lemmas/RunS/RunRef.lean` gives it
+from `eqRUNA`). -/
 def eqRUN (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm) (goal : CGoalL LS)
     (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) : Eqn :=
   RunNex w s1 nex subj f (riders nex.th.there rs) ≐
@@ -121,14 +134,14 @@ def eqRUN (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : Gen
   | some (Tone.zero v) => K w s0 goal v f' rs
   | r => r
 
-def lawRUN (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) : Prop :=
+def lawRUNA (ans : CallAns) (gul : Noun) (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) : Prop :=
   ∀ (s0 s1 : GenSf TM) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
     runModel mono env snd sup nm goal region s0 = some (nex, s1) →
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
-      w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true → OracleAt w.O code env.need fuel 0 → Fits code nm subj →
+      w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true → OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code nm subj →
       (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
-      (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
-      ∃ f', (eqRUN w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1
+      (nommA libT gul ans fuel w.trace subj nm).isSome = true →
+      ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1
 
 /-! ## 8. Frame -/
 
@@ -147,7 +160,7 @@ def frameOK (s s' : GenSf TM) (goal : CGoalL LS) : Bool :=
     (goalBlocks s goal).contains e.1 || decide (HoonMap.get s'.g.blocks e.1 = some e.2)) &&
   (TreapMap.tap s.g.cond).all fun e => decide (HoonMap.get s'.g.cond e.1 = some e.2)
 
-/-- **Law 8, frame.** -/
+/-- **LawA 8, frame.** -/
 def lawFrame (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : Prop :=
   ∀ (s0 s1 : GenSf TM) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
     runModel mono env snd sup nm goal region s0 = some (nex, s1) → stateOK s0 (goalNeeds goal) = true →

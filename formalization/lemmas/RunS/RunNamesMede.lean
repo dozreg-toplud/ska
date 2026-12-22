@@ -1,6 +1,8 @@
 import lemmas.RunS.RunMedeWalk
 import lemmas.RunS.RunNamesLeaf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The pass of (NAMES): the walk of `+mede` over a need, soft labels included
 
 Track RN1, thirty-eighth run (2026-12-22, Fable 5.2).  The twin of `medeS_fam` for the frame of the names of a
@@ -90,6 +92,7 @@ theorem Quiet.atMedeWalkS {N : Nat} (k : Noun) {ep x : Nat} : ∀ (es : List (La
     obtain ⟨u1, s1, h1, h2⟩ := bind_some hwk
     have hw' : WalkPre N s.g ([(⟨e.o, e.sure, k, whole⟩ : Req)] ++ rest.map fun e => ⟨e.o, e.sure, k, whole⟩) := hw
     have hme : e ∈ e :: rest := List.mem_cons_self ..
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨K1, H1, KB1, R1, w1⟩ := wkM_gate k h1 hok hw'.left (hE e hme)
     rw [List.map_cons, List.nodup_cons] at hnd
     have hno : ∀ q ∈ rest.map (fun e => (⟨e.o, e.sure, k, whole⟩ : Req)),

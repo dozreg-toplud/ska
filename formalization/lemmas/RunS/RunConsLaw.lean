@@ -1,10 +1,12 @@
 import lemmas.RunS.RunConsN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of the cons `[p q]`
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES section 7.4.  Hoon lines 3900 to 3929.
 
-`law_cons`: the cons has `Law` in every class of needs with (PIECE), from the laws of its two parts.
+`law_cons`: the cons has `LawA` in every class of needs with (PIECE), from the laws of its two parts.
 
 * toward `[%next laz th]`: `cons_next` (`RunConsN.lean`), entries at blocks and at soft labels;
 * toward `%pick`: `cons_pickS` (`RunCons.lean`);
@@ -29,15 +31,17 @@ open Lazy
 variable {Ev : Prop}
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-- **(RUN) for the cons `[p q]` toward `[%next laz th]`, `mono` `|`** (`runLCS2`), whatever soft calls are open,
 in every class of needs with (PIECE): from the laws of `p` and `q` toward a goal with a need. -/
 theorem cons_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hEP : ∀ s q, E s q → PieceQ s q)
-    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
-    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
-    RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.cons p q)) env code sup (Nomm.cons p q) := by
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.cons p q)) env code sup (Nomm.cons p q) := by
   intro laz th region sa sb nex h hps hok G gE hst
   rw [runLCS2] at h
   rotate_left
@@ -50,7 +54,7 @@ theorem cons_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨nexFol0, s4, h3, h⟩ := bind_some h
   obtain ⟨nexFol, s5, h4, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h5, h6⟩ := bind_some h
-  exact cons_next env code PreOK.envIf hE (fun s q _ _ h => hEP s q h) _ _ p q hp hq region hok hps G gE hst h1 h2
+  exact cons_next (gul := gul) env code PreOK.envIf hE (fun s q _ _ h => hEP s q h) _ _ p q hp hq region hok hps G gE hst h1 h2
     h3 h4 h5
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h6)
 
@@ -59,22 +63,22 @@ theorem cons_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 theorem law_cons (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hEP : ∀ s q, E s q → PieceQ s q)
-    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.cons p q)) env code sup (Nomm.cons p q) := by
-  have hn := cons_nextS env snd code sup p q hE hEP hp.next hq.next
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.cons p q)) env code sup (Nomm.cons p q) := by
+  have hn := cons_nextS (gul := gul) env snd code sup p q hE hEP hp.next hq.next
   refine ⟨?_, hn⟩
   intro goal region sa sb nex hr hflat hps hok hG hst
   cases goal with
   | next laz th => exact hflat.elim
-  | pick z oo => exact cons_pickS env snd code sup p q hE hp.next hq.next z oo region hr hps hok
+  | pick z oo => exact cons_pickS (gul := gul) env snd code sup p q hE hp.next hq.next z oo region hr hps hok
   | done =>
     -- the run toward `%done` is `+simple-next`, then the run toward the need of the new register
     let run' : CGoalL LS → List Nat → CMS TM (NextL LS) := fun g region =>
       match g with
       | CGoalL.pick _ _ => fun _ => none
       | g => runLCS2 env snd sup (Nomm.cons p q) g region
-    have hn' : RunLawNG (Ents E) (EnvIf Ev env.need) run' env code sup (Nomm.cons p q) :=
+    have hn' : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) run' env code sup (Nomm.cons p q) :=
       fun laz th region sa sb nex h => hn laz th region sa sb nex h
     have hrun : ∀ goal region sa r, run' goal region sa = some r →
         ∃ nz s1, liftS (simpleNextL goal) sa = some (nz, s1) ∧
@@ -101,7 +105,7 @@ theorem law_cons (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
           rotate_left
           · intro e; cases e
           exact h'
-    exact flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf hrun hn' CGoalL.done region sa sb nex hr
+    exact flat_of_simple (gul := gul) (fun s sur => Ents.ofSure E s sur) PreOK.envIf hrun hn' CGoalL.done region sa sb nex hr
       hflat hps hok hG hst
 
 /-! ## The cons at `mono` `&` -/
@@ -156,9 +160,9 @@ theorem splitLS_lift (nex : NextL LS) (s : GenSf TM) (hs : ∀ l, HoonMap.get s.
 open, in every class of needs given entry by entry. -/
 theorem cons_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNG (Ents E) SoftNone (runH env snd sup p) env code sup p)
-    (hq : RunLawNG (Ents E) SoftNone (runH env snd sup q) env code sup q) :
-    RunLawNG (Ents E) SoftNone (runH env snd sup (Nomm.cons p q)) env code sup (Nomm.cons p q) := by
+    (hp : RunLawNGA ans gul (Ents E) SoftNone (runH env snd sup p) env code sup p)
+    (hq : RunLawNGA ans gul (Ents E) SoftNone (runH env snd sup q) env code sup q) :
+    RunLawNGA ans gul (Ents E) SoftNone (runH env snd sup (Nomm.cons p q)) env code sup (Nomm.cons p q) := by
   intro laz th region sa sb nex h hps hok G gE hst
   have h : liftS (runLCHR env snd true sup (Nomm.cons p q) (CGoalL.next laz th) region) sa = some (nex, sb) := h
   simp only [runLCHR, runLCHG, runLCX] at h
@@ -177,7 +181,7 @@ theorem cons_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       have h0 := hok.sofp l p0 hl
       rw [hps p0.o] at h0; cases h0
   have h1' : splitLS ⟨laz, th⟩ sa = some ((hed, tel, o), s2) := by rw [splitLS_lift _ sa hnl]; exact h1
-  exact cons_next env code PreOK.none hE
+  exact cons_next (gul := gul) env code PreOK.none hE
     (fun s q (hs : SoftNone s) _ _ p0 _ c hc => by rw [hs p0.o] at hc; cases hc)
     (runH env snd sup p) (runH env snd sup q) p q hp hq region hok hps G gE hst h1' h2 h3 h4 h5 h6
 
@@ -185,21 +189,21 @@ theorem cons_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 given entry by entry, from the laws of `p` and `q`. -/
 theorem law_cons_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p)
-    (hq : Law (Ents E) SoftNone (runH env snd sup q) env code sup q) :
-    Law (Ents E) SoftNone (runH env snd sup (Nomm.cons p q)) env code sup (Nomm.cons p q) := by
-  have hn := cons_nextH env snd code sup p q hE hp.next hq.next
+    (hp : LawA ans gul (Ents E) SoftNone (runH env snd sup p) env code sup p)
+    (hq : LawA ans gul (Ents E) SoftNone (runH env snd sup q) env code sup q) :
+    LawA ans gul (Ents E) SoftNone (runH env snd sup (Nomm.cons p q)) env code sup (Nomm.cons p q) := by
+  have hn := cons_nextH (gul := gul) env snd code sup p q hE hp.next hq.next
   refine ⟨?_, hn⟩
   intro goal region sa sb nex hr hflat hps hok hG hst
   cases goal with
   | next laz th => exact hflat.elim
-  | pick z oo => exact cons_pickH env snd code sup p q hE hp.next hq.next z oo region hr hps hok
+  | pick z oo => exact cons_pickH (gul := gul) env snd code sup p q hE hp.next hq.next z oo region hr hps hok
   | done =>
     let run' : CGoalL LS → List Nat → CMS TM (NextL LS) := fun g region =>
       match g with
       | CGoalL.pick _ _ => fun _ => none
       | g => runH env snd sup (Nomm.cons p q) g region
-    have hn' : RunLawNG (Ents E) SoftNone run' env code sup (Nomm.cons p q) :=
+    have hn' : RunLawNGA ans gul (Ents E) SoftNone run' env code sup (Nomm.cons p q) :=
       fun laz th region sa sb nex h => hn laz th region sa sb nex h
     have hrun : ∀ goal region sa r, run' goal region sa = some r →
         ∃ nz s1, liftS (simpleNextL goal) sa = some (nz, s1) ∧
@@ -224,7 +228,7 @@ theorem law_cons_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
             region) s0 = some r
           simp only [runLCHR, runLCHG, runLCX, pure_bind]
           exact h'
-    exact flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.none hrun hn' CGoalL.done region sa sb nex hr
+    exact flat_of_simple (gul := gul) (fun s sur => Ents.ofSure E s sur) PreOK.none hrun hn' CGoalL.done region sa sb nex hr
       hflat hps hok hG hst
 
 end Formalization.SkaModel.RunSpec

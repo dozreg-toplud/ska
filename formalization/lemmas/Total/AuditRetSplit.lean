@@ -1,5 +1,7 @@
 import lemmas.Total.RetSplit
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Axioms of the theorems of `RetSplit.lean` (track TOT, run three, 2026-12-17). -/
 
 open Formalization.SkaModel.Total

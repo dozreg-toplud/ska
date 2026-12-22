@@ -1,5 +1,7 @@
 import lemmas.Total.InstanceXFuel
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `lemmas/Total/InstanceXFuel.lean` (track TOT, run sixteen): the statements and their axioms. -/
 
 open Formalization.SkaModel.Total

@@ -1,6 +1,8 @@
 import lemmas.Fin.FinShapeInto
 import lemmas.RunS.RunZero
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The arm `+laze-from` against `+soft-from` with `+from` (track FIN, run twelve)
 

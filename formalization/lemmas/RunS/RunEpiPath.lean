@@ -1,5 +1,7 @@
 import lemmas.RunS.RunHop
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (EPI-DOM): the pure theory of the path frames
 
 (Track RN1, thirty-fourth run, Fable 5.2, 2026-12-21.)

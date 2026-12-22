@@ -1,5 +1,7 @@
 import lemmas.Bwd.BwdHyb
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part thirteen: `ArgsDet` is a theorem (track BWD, run one, 2026-12-22)
 
 `ArgsDet` (`BwdDef.lean`: of two subjects that fit the bell and split alike by its need, where the reference

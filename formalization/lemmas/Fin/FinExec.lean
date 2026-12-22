@@ -1,5 +1,7 @@
 import lemmas.Fin.FinSame
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The two interpreters (track FIN, 2026-12-17)
 
 The specification runs code by two definitions: `runFrom` (`Run/Run.lean`: block code, with requests) and `execBlob`

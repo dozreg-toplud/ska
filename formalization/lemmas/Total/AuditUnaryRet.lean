@@ -1,5 +1,7 @@
 import lemmas.Total.UnaryDone
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Axiom audit of `lemmas/Total/UnaryRet.lean` and `UnaryDone.lean` (track TOT, run eleven), and the statements. -/
 
 open Formalization.SkaModel.Total

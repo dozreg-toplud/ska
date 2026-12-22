@@ -1,5 +1,7 @@
 import lemmas.RunS.RunDirect
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The block of a direct call that is not soft: `[~ [(call-op ~ pro)]~ %hop ~ out]`
 
 Track RN1, round of 2026-12-16, Stage 4 part 3a (SPEC-CASES section 5.6, (CALL)).
@@ -36,6 +38,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. The registers of a need that is filled hold what `split` gives -/
 
@@ -123,8 +126,8 @@ crash with the trace of the entry. -/
 theorem RunS_entry_crash {s : GenSf TM} (w : World σ) (t : Nat) (b : Blob) (rq : List Req)
     (hb : HoonMap.get (unpM s.g) t = some b) (hpar : b.par = []) (hso : HoonMap.get s.soft t = none)
     (hf : fills w.store ((rq ++ w.frames).filter (·.o == t)) = none) :
-    RunS w s ⟨[], t⟩ rq = some (Tone.two w.trace) := by
-  rw [RunS_block w t b rq hb hso, blockStep_nopar w.O (A 0) b hpar]
+    RunS (gul := gul) w s ⟨[], t⟩ rq = some (Tone.two w.trace) := by
+  rw [RunS_block w t b rq hb hso, blockStep_nopar w.O gul b hpar]
   unfold blockRest
   unfold fills at hf
   rw [hf]
@@ -278,11 +281,11 @@ theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     (hfx : fits subNed x = true) (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
     (ton : Tone)
     (hO : ∀ vals, split (needToOrd subNed) x = some vals →
-      w.O.call w.st bl md vals w.trace (A 0) = some (ton, w.st)) :
-    RunS w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
+      w.O.call w.st bl md vals w.trace gul = some (ton, w.st)) :
+    RunS (gul := gul) w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
         (riders s1.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs)) =
       match ton with
-      | Tone.zero v => RunS w s1 (jmp0 out)
+      | Tone.zero v => RunS (gul := gul) w s1 (jmp0 out)
           (riders out ((ofSure ⟨Need.this pro, HoonSet.empty⟩, v, f) ::
             (ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs))
       | Tone.one b => some (Tone.one b)
@@ -325,13 +328,13 @@ theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
   have hrd : (flattenNeed subNed).mapM (fun r => read r m1) = some vals := by
     rw [← hrd0]
     exact mapM_congr_mem (fun r hr => read_congr (fills_get _ _ _ hm1 r (fun q hq => noR q hq r hr)))
-  have hst := blockStep_call w.O (A 0) pl bl (flattenNeed subNed) pro s1.g.bo out
+  have hst := blockStep_call w.O gul pl bl (flattenNeed subNed) pro s1.g.bo out
     (⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersS s1.g.bo rs)
     w.st w.st w.store m1 w.trace vals ton hpl (hS1 _) hrd (hO vals hsp)
   -- the sure parts first, then the entries
-  have stepA : RunS w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
+  have stepA : RunS (gul := gul) w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
         (riders s1.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs)) =
-      RunS w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) ⟨[], s1.g.bo⟩
+      RunS (gul := gul) w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) ⟨[], s1.g.bo⟩
         ((⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersS s1.g.bo rs) ++ ridersE rs) := by
     refine RunS_reqEq w _ (L := [⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ riders s1.g.bo rs)
       (L' := [⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ (ridersS s1.g.bo rs ++ ridersE rs))
@@ -347,7 +350,7 @@ theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
       List.append_nil, List.append_nil]
   cases ton with
   | zero v =>
-    have stepB := RunS_viaB_at hok hfr rfl rfl rfl _ hblk out bt hbt hpt w
+    have stepB := RunS_viaB_at (gul := gul) hok hfr rfl rfl rfl _ hblk out bt hbt hpt w
       ((⟨0, ⟨subNed, HoonSet.empty⟩, x, fP⟩ : Req) :: ridersS 0 rs)
       (((⟨0, ⟨subNed, HoonSet.empty⟩, x, fP⟩ : Req) :: ridersS 0 rs) ++
         [⟨0, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩])
@@ -370,10 +373,10 @@ theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
       labs_nil_of (fun q hq => by rw [List.mem_singleton.1 hq]; exact n2)
     have zp : labs s1 [(⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩ : Req)] = [] :=
       labs_nil_of (fun q hq => by rw [List.mem_singleton.1 hq]; exact n2)
-    have stepC : RunS w s1 ⟨[], out⟩
+    have stepC : RunS (gul := gul) w s1 ⟨[], out⟩
           ((([⟨out, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ ridersS out rs) ++
             [⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩]) ++ ridersE rs) =
-        RunS w s1 ⟨[], out⟩
+        RunS (gul := gul) w s1 ⟨[], out⟩
           ([⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] ++
             ([⟨out, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ riders out rs)) := by
       refine RunS_reqEq w _ ?_ ?_
@@ -404,7 +407,7 @@ theorem call_block_crash {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1))) (hRA' : RidersApart rs)
     (hfail : fits subNed x = false ∨ ∃ r ∈ rs, hasParts r.1.sure r.2.1 = false) :
-    RunS w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
+    RunS (gul := gul) w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
         (riders s1.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs)) = some (Tone.two w.trace) := by
   have n1 : HoonMap.get s1.sofp s1.g.bo = none := hok.sofp_none (Nat.le_refl _)
   have hEl : ∀ q ∈ ridersE rs, q.o < s1.g.bo := hN.ridersE_lt hok
@@ -413,9 +416,9 @@ theorem call_block_crash {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
   have eS : ∀ y, ((⟨0, ⟨subNed, HoonSet.empty⟩, x, fP⟩ : Req) :: ridersS 0 rs).map (atO y) =
       ⟨y, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersS y rs := by
     intro y; rw [List.map_cons, ridersS_atO]; rfl
-  have stepA : RunS w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
+  have stepA : RunS (gul := gul) w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
         (riders s1.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs)) =
-      RunS w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) ⟨[], s1.g.bo⟩
+      RunS (gul := gul) w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) ⟨[], s1.g.bo⟩
         ((⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersS s1.g.bo rs) ++ ridersE rs) := by
     refine RunS_reqEq w _ (L := [⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ riders s1.g.bo rs)
       (L' := [⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ (ridersS s1.g.bo rs ++ ridersE rs))

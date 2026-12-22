@@ -1,5 +1,7 @@
 import lemmas.Fin.FinRen
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+chase`: jumps past the bypassable blocks (track FIN, 2026-12-17)
 
 `+to-straight` replaces every jump of every terminator by its `+chase` (the jump at the end of a chain of

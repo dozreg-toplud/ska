@@ -1,6 +1,8 @@
 import lemmas.RunS.RunStep
 import lemmas.RunS.RunMerge
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The moves of `+meet-moves` (track RN1, 2026-12-15)
 
 `+meet-moves` (Hoon line 5011) meets a need `t` of a noun from a need `l` of it that was met before, by moves and
