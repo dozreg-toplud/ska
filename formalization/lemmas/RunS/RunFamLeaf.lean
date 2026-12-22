@@ -15,7 +15,8 @@ holds the first leaves of the pass over the laws, each for a kind of step that m
   laws: `Prep K`);
 * `FamHome.emit`: the same for `+emit` of a block.
 
-No law cites them yet.  What they do not cover: a gate that records a request or puts ops in front of the block
+`FamHome.hop`, `FamHome.prep1` (thirty-eighth run): a new block that names no register, ops in front of one
+block.  What these do not cover: a gate that records a request or puts ops in front of the block
 of a bond, the birth of a call, and the cut of `+meet-lax` (which moves the code of a block to a new one).
 -/
 
@@ -184,5 +185,75 @@ theorem FamHome.emit {s : GenSf TM} (h : FamHome s) (hok : StOK s) (b : Blob)
         exact Or.inl (hb x (List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hxp⟩)))
       · exact Or.inl (hb x (List.mem_append_right _ hx))
     · rw [if_neg hy] at hb'; exact Or.inr ⟨b', hb', hx⟩
+
+/-- A register below `re-gen` that is in no family stays in none across a frame of the families. -/
+theorem FamFr.noFam {sa sb : GenSf TM} (h : FamFr sa sb) {x : Nat} (n : NoFam sa x) (hx : x < sa.g.re) :
+    NoFam sb x := fun o c' hc' hf => by
+  obtain ⟨c, hc, hf0⟩ := h.old o c' x hc' hf hx
+  exact n o c hc hf0
+
+/-- **(FAM-HOME) across a new block that names no register** (the hop block of `+lerf`), in a state with the
+same calls and proxies (thirty-eighth run). -/
+theorem FamHome.hop {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : sb.soft = sa.soft)
+    (hcond : sb.g.cond = sa.g.cond) {b0 : Blob}
+    (hU : ∀ x, HoonMap.get (unpM sb.g) x = if x = sa.g.bo then some b0 else HoonMap.get (unpM sa.g) x)
+    (hb0 : ∀ x, x ∉ b0.body.flatMap Opt.poleRegs ++ Opt.finRegs b0.fin) :
+    FamHome sb ∧ FamFr sa sb ∧ FamKeep sa sb := by
+  have hbond : ∀ o c, HoonMap.get sa.soft o = some c →
+      HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o := fun o c hc => by
+    rw [hU, if_neg (Nat.ne_of_lt (hok.key_lt hc))]
+  refine (fun (k : FamHome sb ∧ FamFr sa sb) => ⟨k.1, k.2, FamKeep.same hso hbond⟩) ?_
+  refine h.frame hok hso hbond (fun y b' hb' x hx => ?_) (fun y b' hb' x hx => ?_)
+    (fun k e hk => Or.inl (by rw [← hcond]; exact hk)) (fun r _ => by rw [hcond])
+  · rw [hU] at hb'
+    by_cases hy : y = sa.g.bo
+    · rw [if_pos hy] at hb'; cases hb'
+      exact absurd hx (hb0 x)
+    · rw [if_neg hy] at hb'; exact Or.inr ⟨b', hb', hx⟩
+  · rw [hU] at hb'
+    by_cases hy : y = sa.g.bo
+    · rw [if_pos hy] at hb'; cases hb'
+      refine absurd ?_ (hb0 x)
+      rcases List.mem_append.1 hx with hx | hx
+      · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hx
+        exact List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hxp⟩)
+      · exact List.mem_append_right _ hx
+    · rw [if_neg hy] at hb'; exact Or.inr ⟨b', hb', hx⟩
+
+/-- **(FAM-HOME) across ops put in front of ONE block that is the block of no bond**, when the ops name registers
+that are in no family and the proxies are the same (thirty-eighth run; `FamHome.prep` at one block). -/
+theorem FamHome.prep1 {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hok' : StOK sb)
+    (hso : sb.soft = sa.soft) (hcond : sb.g.cond = sa.g.cond) (hbo : sb.g.bo = sa.g.bo) {o : Nat} {K : List Pole}
+    {b0 : Blob} (ho : HoonMap.get sa.soft o = none) (hb : HoonMap.get (unpM sa.g) o = some b0)
+    (hat : HoonMap.get (unpM sb.g) o = some ⟨b0.par, K ++ b0.body, b0.fin⟩)
+    (hfr : ∀ y, y ≠ o → y < sa.g.bo → HoonMap.get (unpM sb.g) y = HoonMap.get (unpM sa.g) y)
+    (hK : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, NoFam sa x) : FamHome sb ∧ FamFr sa sb ∧ FamKeep sa sb := by
+  have hnone : ∀ t : GenSf TM, StOK t → ∀ y, t.g.bo ≤ y → HoonMap.get (unpM t.g) y = none := by
+    intro t ht y hy
+    rw [get_unpM]
+    cases hb : HoonMap.get t.g.blocks y with
+    | none => rfl
+    | some b => have := (ht.lab y b hb).1; omega
+  have hunp : ∀ y, HoonMap.get (unpM sb.g) y =
+      (HoonMap.get (unpM sa.g) y).map fun b => ⟨b.par, (if y = o then K else []) ++ b.body, b.fin⟩ := by
+    intro y
+    by_cases hy : y = o
+    · rw [hy, hat, hb, if_pos rfl]; rfl
+    · rw [if_neg hy]
+      by_cases hlt : y < sa.g.bo
+      · rw [hfr y hy hlt]
+        cases HoonMap.get (unpM sa.g) y <;> rfl
+      · rw [hnone sa hok y (Nat.le_of_not_lt hlt), hnone sb hok' y (by rw [hbo]; exact Nat.le_of_not_lt hlt)]
+        rfl
+  have hKb : ∀ o' c, HoonMap.get sa.soft o' = some c → (if o' = o then K else []) = [] := fun o' c hc => by
+    rw [if_neg (fun e => by rw [e, ho] at hc; cases hc)]
+  obtain ⟨a, b⟩ := h.prep hok hso hcond (K := fun y => if y = o then K else []) hunp
+    (fun y p hp x hx => by
+      by_cases hy : y = o
+      · rw [if_pos hy] at hp; exact hK p hp x hx
+      · rw [if_neg hy] at hp; cases hp) hKb
+  refine ⟨a, b, FamKeep.same hso (fun o' c hc => ?_)⟩
+  rw [hunp, hKb o' c hc]
+  cases HoonMap.get (unpM sa.g) o' <;> rfl
 
 end Formalization.SkaModel.RunSpec

@@ -1,4 +1,5 @@
 import lemmas.RunS.RunLaxOrd
+import lemmas.RunS.RunFamLerf
 
 /-! # The law of `+lerf` (track RN1, 2026-12-15)
 
@@ -316,6 +317,10 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   a register of the need handed back -/
   defs : Defs s s' (fun x => x ∈ lazyRegs laz)
   once : ∀ x ∈ flattenNeed nex'.laz.sure.ned, NoDef s' x
+  /-- (HOME), since 2026-12-22 (run 38): `+lerf` as a step of the families (`FamP`, `RunFamDef.lean`): from
+  (FAM-HOME), (GOAL-FREE) and (PEND-FAM) of the goal's need, the same of the need handed back, and the frame of
+  the families.  Proved by `lerf_famP` (`RunFamLerf.lean`) around the walk. -/
+  fam : FamP s s' laz nex'.laz
 
 /-- **The law of `+lerf`** (Hoon line 4896), whatever soft calls are open, for a `next` that is a goal of the
 state and has no entry at a soft label, with (TAG), (LAXIN) and no pair of two `%none`s in its sure need. -/
@@ -502,6 +507,27 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
             have := hG.regs x (hentreg e he x hm); have := (hlreg x h1).1; omega)
             (ND2 x (NoDef.of_ge hok (hlreg x h1).1))
         · exact NoDef.of_ge ok3S h1.1)
+      fam := by
+        have e3 : (⟨g3, s2.soft, s2.sofp⟩ : GenSf TM) = ⟨g3, s.soft, s.sofp⟩ := by rw [hs2]; rfl
+        exact lerf_famP (s3 := ⟨g3, s.soft, s.sofp⟩) (s' := ⟨g', s.soft, s.sofp⟩) hok (by rw [hs2]; rfl)
+          (by rw [hs2]; rfl) hc2 (by rw [hre2]; exact hre1) U2
+          (fun x hx => by
+            rw [hbt0] at hx
+            simp [renBlob, renFin, renJmp, Opt.finRegs, Opt.jmpRegs, hG.th_args] at hx)
+          (fun y hy => by rw [hre2]; exact hlreg y hy) (fun y hy => hG.regs y (hsnreg y hy))
+          (fun h2 hl2 hGF2 _ => by
+            obtain ⟨a, b, _⟩ := FamHome.atLerfWalk laz.ents s2 g3 h2 hok2 hw wpre
+              (fun e he o' c hc => Own.noHome (hG.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩))
+                (hentso e he) o' c (by rw [hs2] at hc; exact hc))
+              hl2 (fun e he y hy => hGF2 y (Or.inr ⟨e, he, by rw [hs2]; exact hns e he, hy⟩))
+            rw [e3] at a b
+            exact ⟨a, b⟩)
+          ok3S sw.re_le rfl ok5S rfl (hc5.trans hc4) (hbo5.trans hbo4)
+          (by
+            rw [sw.frameU hok2.gok s.g.bo (by rw [hbo2]; omega) (fun ⟨e, he, heq⟩ => by
+              have := hentlt e he; omega), U2, if_pos rfl])
+          hbN frB (fun p hp x hx => (C.kregs p hp x hx).imp id (Or.imp id (·.1)))
+          (fun x hx => (C.regs x hx).imp id (Or.imp id (·.1)))
       soft := rfl
       sofp_old := fun _ _ => rfl
       sofp_sub := fun _ _ h => h

@@ -1,7 +1,5 @@
 import lemmas.RunS.RunLerfGate
-import lemmas.RunS.RunLerfSoft
 import lemmas.RunS.RunFamUse
-import lemmas.RunS.RunFamGate
 
 /-!
 # The pass of (HOME): the gate and the walk of `+lerf` at blocks that are no soft labels (track RN1, Fable 5.2, run 36)
@@ -14,7 +12,13 @@ run (`UseG`, from the law of `+meet`), and here it is read at the state level.
 * `FamHome.atLerfWalk`: the same across the walk over the entries (several OLD blocks, so no single `UseG`): by
   induction, the registers of `l` and of the later entries stay in no family by (FAM-KEEP).
 
-No post cites them yet (the site is `lerf` in `RunLerf.lean`).
+* `lerf_famP` (thirty-eighth run): **the rest of `+lerf` around the walk**: the one need in new registers, the
+  hop block, the walk (taken as a hypothesis: `FamHome.atLerfWalk` here, `FamHome.atLerfWalkS` of
+  `RunLerfSoft.lean`), the merge with the sure need and its moves in the hop block, as a step `FamP`.  It is the
+  field `fam` of `LerfPost` (`RunLerf.lean`), proved inside `lerf_law` and `lerf_lawS`.
+
+The gate and the walk at soft labels (`FamHome.atLerfGateS`, `FamHome.atLerfWalkS`) are in `RunLerfSoft.lean`
+since the thirty-eighth run, in front of `lerf_lawS`.
 -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -77,150 +81,55 @@ theorem FamHome.atLerfWalk {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS))
       (fun e' he' y hy => k1.noFam (hs e' (by simp [he']) y hy))
     exact ⟨h2, f1.trans f2 s1.re_le, k1.trans k2⟩
 
-/-- **(FAM-HOME) across the gate of `+lerf` at an entry at a soft label** (thirty-seventh run): the registers of
-`l` are in no family, those of the entry's need are in the family of the call that the label names ((PEND-FAM)).
-The moves go in front of the block of the bond of that call; their destinations are registers of the entry's
-need, or NEW registers of the look (`lerfGate_softF`), which join the family: so (FAM-KEEP) holds but for
-registers at or above `re-gen` of the state before, in the family of that call. -/
-theorem FamHome.atLerfGateS {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : Sure LS} {sp : SoftPart}
-    {c : SoftCall} (h : FamHome s) (hg : lerfGateS l x sur s = some ((), s')) (pre : GPreS N l s x sur sp c)
-    (hl : ∀ y ∈ flattenNeed l, NoFam s y) (hs : ∀ y ∈ flattenNeed sur.ned, Fam s sp.o c y) :
-    FamHome s' ∧ FamFr s s' ∧
-      ∀ o c' y, HoonMap.get s'.soft o = some c' → Fam s' o c' y →
-        (∃ c0, HoonMap.get s.soft o = some c0 ∧ Fam s o c0 y) ∨ (o = sp.o ∧ s.g.re ≤ y) := by
-  have hok := pre.ok
-  obtain ⟨st, ok', hso, _, _, K, hu, _, _, T, hT, hTr, hcn, hco, hbo⟩ := lerfGate_softF hg pre
-  have hnone : ∀ t : GenSf TM, StOK t → ∀ y, t.g.bo ≤ y → HoonMap.get (unpM t.g) y = none := by
-    intro t ht y hy
-    rw [get_unpM]
-    cases hb : HoonMap.get t.g.blocks y with
-    | none => rfl
-    | some b => have := (ht.lab y b hb).1; omega
-  have hoth : ∀ y, y ≠ sp.o → HoonMap.get (unpM s'.g) y = HoonMap.get (unpM s.g) y := by
-    intro y hy
-    by_cases hlt : y < s.g.bo
-    · exact st.frameU hok.gok y hlt hy
-    · rw [hnone s hok y (Nat.le_of_not_lt hlt), hnone s' ok' y (by rw [hbo]; exact Nat.le_of_not_lt hlt)]
-  have hpo : HoonMap.get (unpM s'.g) sp.o =
-      (HoonMap.get (unpM s.g) sp.o).map fun b => ⟨b.par, K ++ b.body, b.fin⟩ := by
-    cases hb : HoonMap.get (unpM s.g) sp.o with
-    | none =>
-      exfalso
-      have hk := hok.soft.key sp.o c pre.call
-      rw [get_unpM] at hb
-      cases hb0 : HoonMap.get s.g.blocks sp.o with
-      | none => rw [hb0] at hk; cases hk
-      | some b0 => rw [hb0] at hb; cases hb
-    | some b => rw [hu b hb]; rfl
-  have hdst : ∀ p ∈ K, ∀ y ∈ famOp p, y ∈ T := by
-    intro p hp y hy
-    have L := hT p hp
-    refine L.dst (d := y) ?_
-    cases p <;> first
-      | exact L.elim
-      | (simp [famOp, Opt.aliasDst] at hy; simp [Opt.aliasDst, hy])
-  have hTf : ∀ y ∈ T, Fam s sp.o c y ∨ (s.g.re ≤ y ∧ HoonMap.get s'.g.cond y = none) := fun y hy =>
-    (hTr y hy).2.elim (fun h1 => Or.inl (hs y h1)) Or.inr
-  have hK : ∀ p ∈ K, ∀ y ∈ Opt.poleRegs p, NoFam s y ∨ Fam s sp.o c y := by
-    intro p hp y hy
-    rcases (hT p hp).regs y hy with h1 | h1
-    · exact Or.inl (hl y h1)
-    · rcases hTf y h1 with h2 | h2
-      · exact Or.inr h2
-      · exact Or.inl (NoFam.of_ge hok h2.1)
-  have hKf : ∀ p ∈ K, ∀ y ∈ famOp p, Fam s sp.o c y ∨
-      (s.g.re ≤ y ∧ HoonMap.get s'.g.cond y = none ∧ ∀ k d, HoonMap.get s'.g.cond k = some d → d.1 ≠ y) := by
-    intro p hp y hy
-    have hyT := hdst p hp y hy
-    rcases hTf y hyT with h2 | h2
-    · exact Or.inl h2
-    · refine Or.inr ⟨h2.1, h2.2, fun k d hk e => ?_⟩
-      rcases hcn k d hk with h3 | h3
-      · have := (hok.cond k d h3).2
-        omega
-      · exact (hTr y hyT).1 (e ▸ h3.2)
-  have hcond : ∀ k d, HoonMap.get s'.g.cond k = some d →
-      HoonMap.get s.g.cond k = some d ∨ (NoFam s k ∧ NoFam s d.1) := fun k d hk =>
-    (hcn k d hk).elim Or.inl (fun h3 => Or.inr ⟨NoFam.of_ge hok h3.1, hl d.1 h3.2⟩)
-  obtain ⟨a, b, k⟩ := h.bond hok hso pre.call hoth hpo hK hKf hcond (fun r hr => unproxy_congr (hco r hr))
-  exact ⟨a, b, fun o c' y hc' hf => (k o c' y hc' hf).elim Or.inl (fun h4 => Or.inr ⟨h4.1, h4.2.1⟩)⟩
-
-/-- A register below `re-gen` that is in no family stays in none across a frame of the families. -/
-theorem FamFr.noFam {sa sb : GenSf TM} (h : FamFr sa sb) {x : Nat} (n : NoFam sa x) (hx : x < sa.g.re) :
-    NoFam sb x := fun o c' hc' hf => by
-  obtain ⟨c, hc, hf0⟩ := h.old o c' x hc' hf hx
-  exact n o c hc hf0
-
-/-- **(FAM-HOME) across the walk of `+lerf` reading `sofp.gen`** (thirty-seventh run): the registers of `l` are
-in no family; an entry at a block is at a home block of no open call and its need is of registers in no family
-((OWN), (GOAL-FREE)); the need of an entry at a soft label is of registers of the family of the call that the
-label names ((PEND-FAM)). -/
-theorem FamHome.atLerfWalkS {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)) (s s' : GenSf TM),
-    FamHome s → walkEntsS (lerfGateS l) ents s = some ((), s') → WPreS N l s ents →
-    (∀ y ∈ flattenNeed l, NoFam s y) →
-    (∀ e ∈ ents, HoonMap.get s.sofp e.o = none →
-      (∀ o' c, HoonMap.get s.soft o' = some c → ¬ HomeB o' c e.o) ∧ ∀ y ∈ flattenNeed e.sure.ned, NoFam s y) →
-    (∀ e ∈ ents, ∀ sp, HoonMap.get s.sofp e.o = some sp → ∀ y ∈ flattenNeed e.sure.ned,
-      ∃ c, HoonMap.get s.soft sp.o = some c ∧ Fam s sp.o c y) →
-    FamHome s' ∧ FamFr s s'
-  | [], s, s', h, hw, _, _, _, _ => by
-    have h' : some ((), s) = some ((), s') := hw
-    cases h'
-    exact ⟨h, FamFr.refl s⟩
-  | e :: rest, s, s', h, hw, pre, hl, hB, hS => by
-    have h' : (lerfGateS l e.o e.sure >>= fun _ => walkEntsS (lerfGateS l) rest) s = some ((), s') := hw
-    obtain ⟨u, s1, hg, hw'⟩ := bind_some h'
-    have hm : e ∈ [e] := List.mem_singleton.2 rfl
-    have hme : e ∈ e :: rest := List.mem_cons_self ..
-    have hok := pre.ok
-    have w1 := lerfW_one hg pre.head
-    have one : FamHome s1 ∧ FamFr s s1 := by
-      cases hp : HoonMap.get s.sofp e.o with
-      | none =>
-        obtain ⟨e1, e2, hg0⟩ := twin_lerfGate (D := fun x => x = e.o) l e.o e.sure rfl s () s1 hg
-          (fun o ho => by rw [ho]; exact hp)
-        obtain ⟨hlt, _⟩ := pre.ho e hme hp
-        have es : (⟨s1.g, s.soft, s.sofp⟩ : GenSf TM) = s1 := by
-          cases s1 with
-          | mk g1 a b =>
-            have e1' : a = s.soft := e1
-            have e2' : b = s.sofp := e2
-            subst e1' e2'; rfl
-        obtain ⟨a, b, _⟩ := h.atLerfGate hok hg0
-          ⟨hok.gok, hlt, pre.hN, pre.lreg, pre.sreg e hme, pre.nodup e hme, pre.lax e hme⟩
-          (hB e hme hp).1 hl (hB e hme hp).2
-        rw [es] at a b
-        exact ⟨a, b⟩
-      | some sp =>
-        obtain ⟨c0, hc0⟩ := Option.isSome_iff_exists.1 (hok.sofp e.o sp hp)
-        have hnl := pre.piece e hme sp hp c0 hc0
-        obtain ⟨a, b, _⟩ := h.atLerfGateS hg
-          ⟨hok, pre.hN, pre.lreg, pre.sreg e hme, pre.nodup e hme, hp, hc0, hnl⟩ hl
-          (fun y hy => by
-            obtain ⟨c, hc, hf⟩ := hS e hme sp hp y hy
-            rw [hc0] at hc
-            cases hc
-            exact hf)
-        exact ⟨a, b⟩
-    obtain ⟨h1, f1⟩ := one
-    obtain ⟨hko, _⟩ := List.nodup_cons.1 pre.keys
-    have hsp : ∀ e' ∈ rest, HoonMap.get s1.sofp e'.o = HoonMap.get s.sofp e'.o := fun e' he' =>
-      w1.sofp_out e'.o (fun a ha => by
-        rw [List.mem_singleton.1 ha]
-        exact fun heq => hko (List.mem_map.2 ⟨e', he', heq.symm⟩))
-    have hlt : ∀ e' ∈ rest, ∀ y ∈ flattenNeed e'.sure.ned, y < s.g.re := fun e' he' y hy =>
-      Nat.lt_of_lt_of_le (pre.sreg e' (List.mem_cons_of_mem _ he') y hy).1 pre.hN
-    obtain ⟨h2, f2⟩ := FamHome.atLerfWalkS rest s1 s' h1 hw' (pre.tail w1)
-      (fun y hy => f1.noFam (hl y hy) (pre.lreg y hy).2)
-      (fun e' he' hp' => by
-        have hp0 : HoonMap.get s.sofp e'.o = none := by rw [← hsp e' he']; exact hp'
-        obtain ⟨b1, b2⟩ := hB e' (List.mem_cons_of_mem _ he') hp0
-        refine ⟨fun o' c hc => b1 o' c (by rw [← w1.soft]; exact hc), fun y hy => ?_⟩
-        exact f1.noFam (b2 y hy) (hlt e' he' y hy))
-      (fun e' he' sp' hp' y hy => by
-        have hp0 : HoonMap.get s.sofp e'.o = some sp' := by rw [← hsp e' he']; exact hp'
-        obtain ⟨c, hc, hf⟩ := hS e' (List.mem_cons_of_mem _ he') sp' hp0 y hy
-        exact f1.grow sp'.o c y hc hf)
-    exact ⟨h2, f1.trans f2 w1.step.re_le⟩
+/-- **The rest of `+lerf` around the walk, as a step of the families** (thirty-eighth run).  From `s` (the goal's
+need `laz`) through `s2` (the one need `l` in new registers, the hop block `bt0` at `bo-gen`, which names no
+register), the walk to `s3` (hypothesis `hW`: what the walk keeps, from (FAM-HOME), the registers of `l` in no
+family, (GOAL-FREE) and (PEND-FAM) of `laz` in `s2`), and the moves `K` of the merge in front of the hop block,
+to `s'`: the registers of `K` and of the need `ned` handed back are those of the goal's sure need, those of `l`
+or new.  The need handed back has no entry. -/
+theorem lerf_famP {s s2 s3 s' : GenSf TM} {laz : Lazy LS} {l ned : Need} {lok : LS} {K : List Pole} {bt0 : Blob}
+    (hok : StOK s) (hso2 : s2.soft = s.soft) (hsp2 : s2.sofp = s.sofp) (hc2 : s2.g.cond = s.g.cond)
+    (hre2 : s.g.re ≤ s2.g.re)
+    (U2 : ∀ x, HoonMap.get (unpM s2.g) x = if x = s.g.bo then some bt0 else HoonMap.get (unpM s.g) x)
+    (hbt0 : ∀ x, x ∉ bt0.body.flatMap Opt.poleRegs ++ Opt.finRegs bt0.fin)
+    (hlreg : ∀ y ∈ flattenNeed l, s.g.re ≤ y ∧ y < s2.g.re)
+    (hsreg : ∀ y ∈ flattenNeed laz.sure.ned, y < s.g.re)
+    (hW : FamHome s2 → (∀ y ∈ flattenNeed l, NoFam s2 y) → GFree s2 laz → PendFam s2 laz →
+      FamHome s3 ∧ FamFr s2 s3)
+    (ok3 : StOK s3) (hre3 : s2.g.re ≤ s3.g.re) (hso3 : s3.soft = s.soft) (ok' : StOK s')
+    (hso' : s'.soft = s3.soft) (hc' : s'.g.cond = s3.g.cond) (hbo' : s'.g.bo = s3.g.bo)
+    (hb3 : HoonMap.get (unpM s3.g) s.g.bo = some bt0)
+    (hbN : HoonMap.get (unpM s'.g) s.g.bo = some ⟨bt0.par, K ++ bt0.body, bt0.fin⟩)
+    (hfr : ∀ x, x ≠ s.g.bo → x < s3.g.bo → HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s3.g) x)
+    (hK : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, x ∈ flattenNeed laz.sure.ned ∨ x ∈ flattenNeed l ∨ s3.g.re ≤ x)
+    (hned : ∀ x ∈ flattenNeed ned, x ∈ flattenNeed laz.sure.ned ∨ x ∈ flattenNeed l ∨ s3.g.re ≤ x) :
+    FamP s s' laz ⟨⟨ned, lok⟩, []⟩ := by
+  intro ⟨hH, hGF, hPF⟩
+  -- the hop block
+  obtain ⟨h2, f2, k2⟩ := hH.hop hok hso2 hc2 U2 hbt0
+  have hl2 : ∀ y ∈ flattenNeed l, NoFam s2 y := fun y hy => k2.noFam (NoFam.of_ge hok (hlreg y hy).1)
+  have hGF2 : GFree s2 laz := fun x hx => k2.noFam (hGF x (by
+    rcases hx with hx | ⟨e, he, hp, hx⟩
+    · exact Or.inl hx
+    · exact Or.inr ⟨e, he, by rw [← hsp2]; exact hp, hx⟩))
+  have hPF2 : PendFam s2 laz := fun e he p hp r hr => by
+    obtain ⟨c, hc, hf⟩ := hPF e he p (by rw [← hsp2]; exact hp) r hr
+    exact f2.grow p.o c r hc hf
+  -- the walk
+  obtain ⟨h3, f3⟩ := hW h2 hl2 hGF2 hPF2
+  -- the registers of the moves and of the need handed back are in no family
+  have hno3 : ∀ x, (x ∈ flattenNeed laz.sure.ned ∨ x ∈ flattenNeed l ∨ s3.g.re ≤ x) → NoFam s3 x := by
+    intro x hx
+    rcases hx with h1 | h1 | h1
+    · exact f3.noFam (hGF2 x (Or.inl h1)) (Nat.lt_of_lt_of_le (hsreg x h1) hre2)
+    · exact f3.noFam (hl2 x h1) (hlreg x h1).2
+    · exact NoFam.of_ge ok3 h1
+  -- the moves in the hop block
+  obtain ⟨h5, f5, k5⟩ := h3.prep1 ok3 ok' hso' hc' hbo' (o := s.g.bo) (K := K)
+    (by rw [hso3]; exact hok.soft_none (Nat.le_refl _)) hb3 hbN hfr (fun p hp x hx => hno3 x (hK p hp x hx))
+  refine ⟨⟨h5, fun x hx => ?_, fun e he => by cases he⟩, (f2.trans f3 hre2).trans f5 (Nat.le_trans hre2 hre3)⟩
+  rcases hx with hx | ⟨e, he, _⟩
+  · exact k5.noFam (hno3 x (hned x hx))
+  · cases he
 
 end Formalization.SkaModel.RunSpec
