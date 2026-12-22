@@ -45,12 +45,13 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 /-! ## What is handed -/
 
 /-- **(NEED-KEEPS): the needs a `%dire` answers with only grow over a `%dire` and a `%full` poke**, under FIN's
-`InvM`.  The second half of `PokeSteps`. -/
-structure NeedKeeps (lib : Lib)
+`InvM`.  The second half of `PokeSteps`.  ONE library: the section's (`libT`), in every clause of `InvM`; the top
+takes it at the pill's library by `(libS := lib)`.  (So also `NeedRun`, `PokeRun`.) -/
+structure NeedKeeps
     (pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))) : Prop where
-  dire : ∀ st b m p st', QRet.InvM lib st → pk st (Ovum.dire b m) = some (p, st') →
+  dire : ∀ st b m p st', QRet.InvM libT st → pk st (Ovum.dire b m) = some (p, st') →
     SkaModel.needOf pk st ≤ SkaModel.needOf pk st'
-  full : ∀ st s f p st', QRet.InvM lib st → pk st (Ovum.full s f) = some (p, st') →
+  full : ∀ st s f p st', QRet.InvM libT st → pk st (Ovum.full s f) = some (p, st') →
     SkaModel.needOf pk st ≤ SkaModel.needOf pk st'
 
 /-! ## Asked of track FIN -/
@@ -137,9 +138,9 @@ def RunAgree : Prop :=
 /-- **The glue, one: the need a `%dire` by arguments answers with.**  It is the need of the cached straight, or
 (no straight cached) the need of the straight that a run at the state, from the cache of the state, leaves at the
 bell, the bell in an SCC of the list. -/
-def NeedRun (lib : Lib)
+def NeedRun
     (pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))) : Prop :=
-  ∀ st a nd, QRet.InvM lib st → SkaModel.needOf pk st a false = some nd →
+  ∀ st a nd, QRet.InvM libT st → SkaModel.needOf pk st a false = some nd →
     (∃ s, Treap.get st.cache.nary a = some s ∧ s.need = nd) ∨
     (Treap.get st.cache.nary a = none ∧ ∃ l c s, RunAt st.long st.jets (cacheOf st.cache) l c ∧
       (∃ so ∈ l, a ∈ so.1) ∧ Drv.get c.nary a = some s ∧ s.need = nd)
@@ -148,9 +149,9 @@ def NeedRun (lib : Lib)
 state behind; the cache keeps its straights and their sure needs; and either it is the cache as it was, or there
 is a run at the state behind, from the cache before, and every straight of the cache behind is one of the cache
 before or (at a bell of an SCC of the list) the one the run leaves, with the sure need the run leaves. -/
-def PokeRun (lib : Lib)
+def PokeRun
     (pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))) : Prop :=
-  ∀ st o p st', QRet.InvM lib st → ((∃ b m, o = Ovum.dire b m) ∨ ∃ s f, o = Ovum.full s f) →
+  ∀ st o p st', QRet.InvM libT st → ((∃ b m, o = Ovum.dire b m) ∨ ∃ s f, o = Ovum.full s f) →
     pk st o = some (p, st') →
     GrowS st.long st.jets st'.long st'.jets ∧
     (∀ b s, Drv.get (cacheOf st.cache).nary b = some s →
