@@ -695,7 +695,7 @@ theorem collapse_gate_soft (N r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (
   dsimp only at h
   have hnd : (flattenNeed sur.ned).Nodup := by simpa [regsOf] using hw.nodup
   have hin : ∀ x ∈ flattenNeed sur.ned, x ∈ regsOf [(⟨oL, sur, v, whole⟩ : Req)] := fun x hx => by simp [regsOf, hx]
-  obtain ⟨hg1, hre1, _, hreg', _⟩ := sureRequireLook_sem sur s.g g1 ned' lop h3' hnd
+  obtain ⟨hg1, hre1, hndn, hreg', _⟩ := sureRequireLook_sem sur s.g g1 ned' lop h3' hnd
     (fun x hx => Nat.lt_of_lt_of_le (hw.lt x (hin x hx)) hw.re)
   have hd1 : g1.drop = false := by rw [hg1]; exact hw.drop
   have hc1 : g1.cond = s.g.cond := by rw [hg1]
@@ -721,7 +721,8 @@ theorem collapse_gate_soft (N r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (
     subst hl0
     refine ⟨⟨fun _ => [], ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ x hx => (by cases hx),
       fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
-      fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx)⟩,
+      fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx),
+      fun _ _ _ => List.nodup_nil⟩,
       fun _ y hy => (by cases hy)⟩,
       Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
@@ -808,7 +809,12 @@ theorem collapse_gate_soft (N r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (
           rcases softRel_one hrel with ⟨_, e, _⟩ | ⟨_, e, _⟩
           · exact Or.inl e
           · exact Or.inr (Or.inl e)
-        · rw [if_neg ho] at hx'; cases hx')⟩, ?_⟩, ?_, ?_⟩
+        · rw [if_neg ho] at hx'; cases hx'), (fun _ _ o0 => by
+        by_cases ho : o0 = p.o
+        · simp only [if_pos ho]
+          simpa using hndn
+        · simp only [if_neg ho]
+          exact List.nodup_nil)⟩, ?_⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]

@@ -1067,19 +1067,19 @@ theorem SFInv.unp {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I :
     HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o := by
   rw [get_unpM, get_unpM, I.blocks, I.cond]
 
+/-- (REC-W) is kept by `+soft-from` (thirty-ninth run): the open calls and the open code are the same. -/
+theorem SFInv.recW {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es')
+    (h : RecW s) : RecW s' := h.frame I.soft (fun o _ _ => I.unp o)
+
 /-- (BOND-POS) is kept by `+soft-from` (thirty-fourth run): no block changes its open code, and a label named
 anew names the call and the node that it named. -/
 theorem SFInv.bk {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') :
-    BK s s' := fun al _ hB =>
+    BK s s' := BK.mk (fun al _ hB =>
   hB.ofFrame al I.soft (fun o _ _ => I.unp o) (fun l p' hl => by
     by_cases hlt : l < s.g.bo
     · exact ⟨l, p', I.old l p' hlt hl, rfl, al.subRefl _⟩
     · obtain ⟨_, e, _, p, hp, hpo, hnode⟩ := I.new l p' (Nat.le_of_not_lt hlt) hl
-      exact ⟨e.o, p, hp, hpo, by rw [hnode]; exact al.subRefl _⟩)
-
-/-- (REC-W) is kept by `+soft-from` (thirty-ninth run): the open calls and the open code are the same. -/
-theorem SFInv.recW {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es')
-    (h : RecW s) : RecW s' := h.frame I.soft (fun o _ _ => I.unp o)
+      exact ⟨e.o, p, hp, hpo, by rw [hnode]; exact al.subRefl _⟩)) I.recW
 
 /-- **The state after `+soft-from` is well formed.** -/
 theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es')

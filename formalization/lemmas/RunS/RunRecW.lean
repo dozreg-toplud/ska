@@ -13,7 +13,12 @@ that `preR_of` (`RunSoftCover.lean`) and `run_preR_of` (`RunSoftRest.lean`) take
   bonds: `BFr`), `RecW.step` (a step that puts records in front of `req` and ops in front of the block of a
   bond: what it owes).
 
-WHAT IS NOT HERE: no law carries (REC-W) yet.  It does not follow from (FAM-HOME): the block of the bond is a
+SINCE THE FORTIETH RUN the definitions `recRegs`, `RecW` and the lemmas `RecW.ofNone`, `RecW.frame` stand in
+`RunHop.lean`, in front of `BK`, and the frame `BK` of (OWN) carries (REC-W) with (BOND-POS): every law hands
+it, and `run_bondPos` hands `RecW` of the state that `+run` hands back.  The paragraph below is the state of the
+thirty-ninth run, kept for the list of the sites.
+
+WHAT WAS NOT HERE (run 39): no law carried (REC-W).  It does not follow from (FAM-HOME): the block of the bond is a
 home block of its call, and `Home` says nothing of two records of one call.  The sites that owe `RecW.step` are
 the sites of `BK` (`WkS.bondPos`, `WkM.bondPos`, `LerfPost.bondPos`, `SFInv.bk`, `SplW.bk`, `IntW.bk`,
 `bornS_bondPos`); everywhere else it is `RecW.frame`.  The statement was not executed as a row of its own: it
@@ -24,18 +29,6 @@ namespace Formalization.SkaModel.RunSpec
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
-
-/-- The registers of the needs of the recorded requests of a call, oldest record first. -/
-def recRegs (c : SoftCall) : List Nat := c.req.reverse.flatMap fun q => flattenNeed q.2.1
-
-/-- **(REC-W)**: the registers of the records of an open call are distinct, and no op of the block of its bond
-writes one (in the open code). -/
-def RecW (s : GenSf TM) : Prop :=
-  ∀ o c, HoonMap.get s.soft o = some c → (recRegs c).Nodup ∧
-    ∀ b, HoonMap.get (unpM s.g) o = some b → ∀ r ∈ recRegs c, r ∉ b.body.filterMap Opt.aliasDst
-
-theorem RecW.ofNone {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none) : RecW s :=
-  fun o c hc => by rw [h o] at hc; cases hc
 
 /-- **(REC-W) is the two write facts of the records** (`hnd`, `hRD` of `preR_of`). -/
 theorem recW_iff {s : GenSf TM} : RecW s ↔
@@ -54,15 +47,6 @@ theorem recW_iff {s : GenSf TM} : RecW s ↔
     obtain ⟨bO, hbO, rfl⟩ := Option.map_eq_some_iff.1 hb
     obtain ⟨q, hq, hr'⟩ := List.mem_flatMap.1 hr
     exact h2 o c hc q (List.mem_reverse.1 hq) r hr' bO hbO
-
-/-- **(REC-W) behind a step that keeps the open calls and the open code of the blocks of their bonds.** -/
-theorem RecW.frame {s s' : GenSf TM} (h : RecW s) (hso : s'.soft = s.soft) (hbf : BFr s s') : RecW s' := by
-  intro o c hc
-  rw [hso] at hc
-  obtain ⟨h1, h2⟩ := h o c hc
-  refine ⟨h1, fun b hb => ?_⟩
-  rw [hbf o c hc] at hb
-  exact h2 b hb
 
 /-- **What a step owes to (REC-W)**: every open call behind it is the open call at the same block before it
 with records `Rn` in front of its `req`; the registers of the needs of `Rn` are distinct and none of them is a

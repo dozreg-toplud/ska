@@ -120,17 +120,22 @@ theorem reqFree_of_bondPos {s : GenSf TM} (hB : BondPos s) (hok : StOK s) (hS : 
 nomm of `Cls`, `mono` `|`, from a state that has it with (REQ-NODES) (the first state has no soft call), no op of
 the open code of the block of the bond of an open call names a register strictly below a top of the callee's
 need at the node of a recorded request or of a soft label of the call.  From the (OWN) frame of the law
-(`Post.own.old`, its conjunct `BK`), with the pure facts `bAlg`. -/
+(`Post.own.old`, its conjunct `BK`), with the pure facts `bAlg`.
+
+**(REC-W) IS A THEOREM OF `+run`** (run 40): the same conjunct `BK` carries (REC-W) since the fortieth run, so
+the state handed back has it too: the registers of the records of an open call are distinct, and no op of the
+block of its bond writes one. -/
 theorem run_bondPos (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
-    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hR : ReqN s0) (hB : BondPos s0) : BondPos s1 := by
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hR : ReqN s0) (hB : BondPos s0) (hW : RecW s0) :
+    BondPos s1 ∧ RecW s1 := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
     trivial hpre
-  exact H.2.1.own.old.2.2.2 bAlg hR hB
+  exact H.2.1.own.old.2.2.2 bAlg hR ⟨hB, hW⟩
 
 /-- **Fact (F) of every recorded request IS A THEOREM OF `+run`** (run 34): in the state that `+run` toward
 `%done` hands back from a state with no soft call open, no op of the body of the block of the bond of an open
@@ -147,7 +152,47 @@ theorem run_reqFree (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
     trivial hpre
   exact reqFree_of_bondPos
-    (run_bondPos env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre (ReqN.ofNone h0) (BondPos.none h0))
+    (run_bondPos env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre (ReqN.ofNone h0) (BondPos.none h0)
+      (RecW.ofNone h0)).1
     H.2.1.ok (H.2.1.own.old.2.1 (ReqShAll.none h0))
 
+/-- **What is left of `S1Rest.pre`** at the state that `+run` toward `%done` hands back: `CallS` of every open
+call (`callS_of`: seven clauses of it), and nothing else.  The two write facts of the records (`hnd`, `hRD` of
+`preR_of`) are (REC-W) of the state handed back, a theorem since the fortieth run (`run_bondPos`, the frame `BK`
+of every law).  (FAM-HOME) and (PEND-FAM) of the state handed back are the field `fam` of the post since the
+thirty-ninth run.  What the START state owes: (FAM-HOME), (REQ-NODES), (BOND-POS), (REC-W), all four from
+`SoftNone` (`run_preR_of_none`).  The facts of the pending registers are `run_pend`; the labels are `StOK`. -/
+theorem run_preR_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
+    (hF0 : FamHome s0) (hR0 : ReqN s0) (hB0 : BondPos s0) (hW0 : RecW s0)
+    (hS : ∀ o e, HoonMap.get s1.soft o = some e → CallS env.need s1 o e) :
+    PreR env.need s1 (PendP s1 nex.laz) := by
+  obtain ⟨a1, a2, a3, a4⟩ := run_pend env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  have P := (run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre).1
+  obtain ⟨⟨hF, _, hP⟩, _⟩ := P.fam hF0
+  obtain ⟨hnd, hRD⟩ := recW_iff.1
+    (run_bondPos env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre hR0 hB0 hW0).2
+  exact preR_of_fam P.ok hF hP hS hnd hRD a1 a2 a3 a4
+
+/-- `run_preR_of` from a state with no soft call open. -/
+theorem run_preR_of_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : SoftNone s0)
+    (hS : ∀ o e, HoonMap.get s1.soft o = some e → CallS env.need s1 o e) :
+    PreR env.need s1 (PendP s1 nex.laz) :=
+  run_preR_of env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre (FamHome.ofNone h0) (ReqN.ofNone h0)
+    (BondPos.none h0) (RecW.ofNone h0) hS
+
 end Formalization.SkaModel.RunSpec
+
+open Formalization.SkaModel.RunSpec in
+#print axioms run_bondPos
+open Formalization.SkaModel.RunSpec in
+#print axioms run_preR_of
+open Formalization.SkaModel.RunSpec in
+#print axioms run_preR_of_none

@@ -559,7 +559,7 @@ theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out 
 /-! ## 6. The frame of (BOND-POS) of the whole walks of `+split` and `+into` (run 34)
 
 The walks `SplW` and `IntW` are steps at blocks that are no bonds (`+split-sure`, `+into-sure` at an entry that is
-no soft label) and the two gates (`+soft-split`, `+soft-into`); `BK` of the walk is the composition. -/
+no soft label) and the two gates (`+soft-split`, `+soft-into`); `BKP` of the walk is the composition. -/
 
 set_option maxHeartbeats 1600000 in
 /-- **(BOND-POS) across a walk of `+split`**, when every entry at a soft label meets the three clauses. -/
@@ -572,10 +572,10 @@ theorem SplW.bk : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s �
     (∀ t ∈ T, ∀ p c, HoonMap.get s.sofp t.o = some p → HoonMap.get s.soft p.o = some c →
       EntR c.ned p.node t.sur.ned p.pre ∧ noLax t.sur.ned = true) →
     (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
-    BK s s'
+    BKP s s'
   | [], s, s', M, _, _, _, _, _, _, _, _, _ => by
     cases M
-    exact BK.refl _
+    exact BKP.refl _
   | t :: T, s, s', M, hok, hlax, hnd, hlt, hnc, hT, hlabs, hpc, hPl => by
     cases M with
     | @blk _ _ gb o sur sh st hs ts _ hn step hh ht rest =>
@@ -608,7 +608,7 @@ theorem SplW.bk : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s �
         (List.nodup_cons.1 hlabs).2
         (fun t' ht' => hpc t' (List.mem_cons_of_mem _ ht'))
         (fun t' ht' => hPl t' (List.mem_cons_of_mem _ ht'))
-      have b1 : BK s ⟨gb, s.soft, s.sofp⟩ := BK.frameEq rfl (fun o' c hc => by
+      have b1 : BKP s ⟨gb, s.soft, s.sofp⟩ := BKP.frameEq rfl (fun o' c hc => by
         have hne : o' ≠ o := fun e => by rw [e, hts0 hn] at hc; cases hc
         show HoonMap.get (unpM gb) o' = _
         rw [hunp1 o']
@@ -663,10 +663,10 @@ theorem IntW.bk (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s s
     (∀ t ∈ T, ∀ p c, HoonMap.get s.sofp t.o = some p → HoonMap.get s.soft p.o = some c →
       EntR c.ned p.node t.sur.ned p.pre ∧ noLax t.sur.ned = true) →
     (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
-    BK s s'
+    BKP s s'
   | [], s, s', M, _, _, _, _, _, _, _, _, _ => by
     cases M
-    exact BK.refl _
+    exact BKP.refl _
   | t :: T, s, s', M, hok, hlax, hnd, hlt, hnc, hT, hlabs, hpc, hPl => by
     cases M with
     | @blk _ _ gb o sur sh st hs ts _ hn step hh ht rest =>
@@ -699,7 +699,7 @@ theorem IntW.bk (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s s
         (List.nodup_cons.1 hlabs).2
         (fun t' ht' => hpc t' (List.mem_cons_of_mem _ ht'))
         (fun t' ht' => hPl t' (List.mem_cons_of_mem _ ht'))
-      have b1 : BK s ⟨gb, s.soft, s.sofp⟩ := BK.frameEq rfl (fun o' c hc => by
+      have b1 : BKP s ⟨gb, s.soft, s.sofp⟩ := BKP.frameEq rfl (fun o' c hc => by
         have hne : o' ≠ o := fun e => by rw [e, hts0 hn] at hc; cases hc
         show HoonMap.get (unpM gb) o' = _
         rw [hunp1 o']
@@ -816,25 +816,25 @@ theorem walk_hyps {s : GenSf TM} {nex : NextL LS} {T : List Wst} (T0 : List Wst)
     · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm
 
 /-- **The frame of (BOND-POS) of `+split`** toward a goal whose entries are in the class `ShQ`. -/
-theorem split_bk {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+theorem split_bkp {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
     (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
     (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz)
-    (hSh : ∀ q ∈ entries (A 0) nex.laz whole, ShQ s q) : BK s s' := by
+    (hSh : ∀ q ∈ entries (A 0) nex.laz whole, ShQ s q) : BKP s s' := by
   obtain ⟨rfl, T, M, k1, _, _⟩ := splitLS_splW h hok
   obtain ⟨hok1, a1, a2, a3, a4, a5, a6, a7, a8⟩ := walk_hyps _ rfl hok G hlax hkeys hSh k1
   have b := SplW.bk _ M hok1 a1 a2 a3 a4 a5 a6 a7 a8
-  have b0 : BK s (hopS s nex.th) := BK.frameEq rfl (BFr.emit hok _) rfl
+  have b0 : BKP s (hopS s nex.th) := BKP.frameEq rfl (BFr.emit hok _) rfl
   exact fun al hR hB => b al (hR.sub rfl (LabSub.of_eq rfl)) (b0 al hR hB)
 
 /-- **The frame of (BOND-POS) of `+into`** toward a goal whose entries are in the class `ShQ`. -/
-theorem into_bk {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+theorem into_bkp {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
     (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
     (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz)
-    (hSh : ∀ q ∈ entries (A 0) nex.laz whole, ShQ s q) : BK s s' := by
+    (hSh : ∀ q ∈ entries (A 0) nex.laz whole, ShQ s q) : BKP s s' := by
   obtain ⟨rfl, T, M, k1, _, _⟩ := intoLS_intW h hok
   obtain ⟨hok1, a1, a2, a3, a4, a5, a6, a7, a8⟩ := walk_hyps _ rfl hok G hlax hkeys hSh k1
   have b := IntW.bk axe _ M hok1 a1 a2 a3 a4 a5 a6 a7 a8
-  have b0 : BK s (hopS s nex.th) := BK.frameEq rfl (BFr.emit hok _) rfl
+  have b0 : BKP s (hopS s nex.th) := BKP.frameEq rfl (BFr.emit hok _) rfl
   exact fun al hR hB => b al (hR.sub rfl (LabSub.of_eq rfl)) (b0 al hR hB)
 
 end Formalization.SkaModel.RunSpec

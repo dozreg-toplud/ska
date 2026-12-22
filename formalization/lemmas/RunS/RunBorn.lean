@@ -722,7 +722,7 @@ theorem owns_bornS {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat)
     (hq : c.req = []) (hok : StOK s1) :
     OwnsX (fun o => c.kin = 2 ∧ ∃ body, c.aux = some (o, body)) s1 (bornS s1 B c region) := by
   refine ⟨fun o ho hex h x c' hc' => ?_, fun hR x c' hc' q hq' => ?_, fun hR => ⟨fun x c' hc' => ?_,
-    fun l p hl c' hc' x hx => ?_⟩, fun _ _ hB => bornS_bondPos B c region hok hB⟩
+    fun l p hl c' hc' x hx => ?_⟩, BK.mk (fun _ _ hB => bornS_bondPos B c region hok hB) (bornS_recW B c region hok hq)⟩
   · rw [bornS_soft] at hc'
     split at hc'
     · cases hc'
