@@ -1,0 +1,88 @@
+import lemmas.Total.DrvStatic
+import lemmas.Fin.FinMono
+
+/-!
+# The congruence of the compile at the called bells: the STATEMENT (track TOT, run twenty-three, task 4)
+
+The ghost route of ruling R2 needs: a bell compiled twice, under two environments, gives the same output.  The
+model's plan compiles every bell that a nomm calls before the caller, so the two environments of the two compiles
+read alike at every bell that the nomm calls.  What is then needed is a CONGRUENCE of the compile in its
+environment at those bells.  It is stated here as a `def`, **`EnvCong`**; nothing is proved in this file.  It
+replaces (ENV-MONO) of the brief (withdrawn by the coordinator); its proof is track FIN's
+(`lemmas/Fin/FinShapeRunCong.lean` has the field `need` at mono `|`: `runModel_cong`, `memberDone_cong`;
+`lemmas/Fin/FinShapeCong.lean` has `+run-shape` in `need`, `sure`, `jet`: `runShape_cong`).
+
+* THE BELLS: `callB nm` (`DrvStatic.lean`: the callees of the direct calls `[%2 p q [b key]]` and of the
+  `[%mean p b q]` of the nomm; the same list as FIN's `Drv.callsOf`), and for `member` at `%done` the bell `b`
+  of the function itself too (`finishS` is handed `env.ring` and `b`).
+* THE FIELDS, of a `CallEnv` (`CallAgree`): `need`, `sure`, `pure`, `ring`, `cod` at the bells; `sof` at a
+  bell of the set and three nomms that call only bells of the set (`sof (made p sup) p q b b-ned`: `+hinted`
+  reads `cod` at the bells that `p` and `q` call, `+sound` reads the code table from the bells of the first);
+  and the `snd` argument of the run (`sndOf` of the code table) at a nomm that calls only bells of the set.
+* THE FIELDS, of a `ShapeEnv` (`ShapeAgree`, the sweeps `%may` and `%must`): `need`, `sure`, `jet`, `pure` at the
+  bells; the code table `cod` is read through `+sound-far` alone (`soundS`), so it is asked at depth 3 from a
+  nomm that calls only bells of the set.
+* THE THREE COMPILES: `memberDone` (mono `|`, `%done`), `memberSweep` (`%may`, `%must`), `unaryDone` (mono `&`).
+
+Rows (executed, run twenty-three, task 1, `T/t23/ghost/`; 20 streams): `env-cong` done 2268, sweep 1986, unary
+1388 facts, 0 false: each compile under the cache cut down to the bells that the nomm calls and the members of
+the SCC gives what it gives under the compile's cache.  The rows hold the code table fixed; `pure`, `ring`, `cod`,
+`snd` of the statement are not varied by them.
+-/
+
+namespace Formalization.SkaModel.Total
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.RunSpec
+open Formalization.Compiler (TreapMap)
+
+/-- **Two call environments, with their `snd`, read alike at the bells `bs`.** -/
+structure CallAgree (bs : List Bell) (env env' : CallEnv) (snd snd' : Nomm → NeedOrd → Bool) : Prop where
+  need : ∀ b ∈ bs, env'.need b = env.need b
+  sure : ∀ b ∈ bs, env'.sure b = env.sure b
+  pure : ∀ b ∈ bs, env'.pure b = env.pure b
+  ring : ∀ b ∈ bs, env'.ring b = env.ring b
+  cod : ∀ b ∈ bs, env'.cod b = env.cod b
+  sof : ∀ (m p q : Nomm) (b : Bell) (nd : NeedOrd), b ∈ bs → (∀ x ∈ callB m, x ∈ bs) → (∀ x ∈ callB p, x ∈ bs) →
+    (∀ x ∈ callB q, x ∈ bs) → env'.sof m p q b nd = env.sof m p q b nd
+  snd : ∀ (m : Nomm) (nd : NeedOrd), (∀ x ∈ callB m, x ∈ bs) → snd' m nd = snd m nd
+
+/-- **Two environments of `+run-shape` read alike at the bells `bs`.** -/
+structure ShapeAgree (bs : List Bell) (senv senv' : ShapeEnv) : Prop where
+  need : ∀ b ∈ bs, senv'.need b = senv.need b
+  sure : ∀ b ∈ bs, senv'.sure b = senv.sure b
+  jet : ∀ b ∈ bs, senv'.jet b = senv.jet b
+  pure : ∀ b ∈ bs, senv'.pure b = senv.pure b
+  cod : ∀ (m : Nomm) (nd : NeedOrd), (∀ x ∈ callB m, x ∈ bs) → soundFar senv'.cod 3 m nd = soundFar senv.cod 3 m nd
+
+/-- **(ENV-CONG), the congruence of the compile at the called bells.**  A NAMED PREMISE of the ghost route (task 4
+of run twenty-three), not proved here; owner: track FIN.  The three compiles of the model's driver give the same
+output under two environments that read alike at the bells that the nomm calls: `member` at `%done` (and at the
+bell of the function), `member` in a sweep, and the compile by subject. -/
+def EnvCong : Prop :=
+  (∀ (env env' : CallEnv) (snd snd' : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (keep : Bool)
+      (was prev : Option NeedOrd) (topB : NeedOrd),
+      CallAgree (b :: callB nm) env env' snd snd' →
+      memberDone env' snd' b nm keep was prev topB = memberDone env snd b nm keep was prev topB) ∧
+  (∀ (senv senv' : ShapeEnv) (b : Bell) (nm : Nomm) (must keep : Bool) (was prev : Option NeedOrd) (topB : NeedOrd),
+      ShapeAgree (callB nm) senv senv' →
+      memberSweep senv' b nm must keep was prev topB = memberSweep senv b nm must keep was prev topB) ∧
+  (∀ (env env' : CallEnv) (snd snd' : Nomm → NeedOrd → Bool) (nm : Nomm),
+      CallAgree (callB nm) env env' snd snd' → unaryDone env' snd' nm = unaryDone env snd nm)
+
+/-- The agreement is reflexive. -/
+theorem CallAgree.refl (bs : List Bell) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : CallAgree bs env env snd snd :=
+  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ _ _ _ _ _ _ => rfl,
+    fun _ _ _ => rfl⟩
+
+/-- The agreement at a set of bells is the agreement at every smaller one. -/
+theorem CallAgree.mono {bs bs' : List Bell} {env env' : CallEnv} {snd snd' : Nomm → NeedOrd → Bool}
+    (h : CallAgree bs env env' snd snd') (hs : ∀ b ∈ bs', b ∈ bs) : CallAgree bs' env env' snd snd' :=
+  ⟨fun b hb => h.need b (hs b hb), fun b hb => h.sure b (hs b hb), fun b hb => h.pure b (hs b hb),
+    fun b hb => h.ring b (hs b hb), fun b hb => h.cod b (hs b hb),
+    fun m p q b nd hb hm hp hq => h.sof m p q b nd (hs b hb) (fun x hx => hs x (hm x hx)) (fun x hx => hs x (hp x hx))
+      (fun x hx => hs x (hq x hx)),
+    fun m nd hm => h.snd m nd (fun x hx => hs x (hm x hx))⟩
+
+end Formalization.SkaModel.Total
