@@ -1,3 +1,0 @@
-import lemmas.Link.Gen.Movable.Tab
-open Formalization Link Gen.Movable
-#eval (List.range 1).filter fun j => match tab.get j with | some row => !(rowOK st tab 4000 row) | none => true
