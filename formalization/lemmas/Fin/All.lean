@@ -5,6 +5,7 @@ import lemmas.Fin.FinBake
 import lemmas.Fin.FinCoBlock
 import lemmas.Fin.FinCoSim
 import lemmas.Fin.FinCompose
+import lemmas.Fin.FinDetSame
 import lemmas.Fin.FinEnvC
 import lemmas.Fin.FinEnvCong
 import lemmas.Fin.FinEnvDef
