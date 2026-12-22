@@ -1,5 +1,4 @@
-import lemmas.Compiler.OptLinkTotalAlias
-import lemmas.Ska.CompEntry
+import lemmas.Total.OptCarry.OptLinkTotalAlias
 
 /-!
 # `EntryOK` of raw code from four static facts
@@ -11,7 +10,7 @@ from four facts of the blocks, none of them about executions:
 
 * `DefFirst` (a field of track D's `OptIn`): on every path of blocks from
   `0`, a register with a definition is read only after one;
-* `Compiler.ReadsIn n` (track D's `optInput_*`): a register a reachable
+* `TotOpt.ReadsIn n` (track D's `optInput_*`): a register a reachable
   block reads is defined in the map or is below `n`;
 * `NoPoison`: no reachable jump passes `~` (so no register is ever
   poisoned, and a real read fails only on a register that is not there);
@@ -47,6 +46,7 @@ namespace SkaModel
 namespace Glue
 
 open Nock Opt Path
+open TotOpt TotOpt.Opt
 
 section
 variable {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] {σ : Type}
@@ -135,17 +135,33 @@ theorem pure_put {regs : Map (Option Noun)} {d : Nat} {v : Noun} (h : Pure regs)
   · simp
   · exact h r
 
+/-- The registers of the entry: argument `i` in the register `k + i` (the statement of `Comp.get_regsFrom`,
+`lemmas/Ska/CompEntry.lean`, which is behind the old model of the compiler; restated here by track OPT, run one). -/
+theorem get_regsFrom : ∀ (vs : List Noun) (k : Nat) (m : Map (Option Noun)) (x : Nat),
+    HoonMap.get (regsFrom k vs m) x =
+      if k ≤ x ∧ x < k + vs.length then vs[x - k]?.map some else HoonMap.get m x
+  | [], k, m, x => by simp only [regsFrom, List.length_nil, Nat.add_zero]; rw [if_neg (by omega)]
+  | v :: vs, k, m, x => by
+    simp only [regsFrom, get_regsFrom vs (k + 1), HoonMap.get_put, List.length_cons]
+    by_cases e : x = k
+    · subst e; rw [if_neg (by omega), if_pos rfl, if_pos (by omega), Nat.sub_self]; rfl
+    · by_cases h1 : k + 1 ≤ x ∧ x < k + 1 + vs.length
+      · rw [if_pos h1, if_pos (by omega)]
+        have : x - k = (x - (k + 1)) + 1 := by omega
+        rw [this]; simp
+      · rw [if_neg h1, if_neg e, if_neg (by omega)]
+
 theorem pure_regsOf (vals : List Noun) : Pure (regsOf (Map := Map) vals) := by
   intro r
   unfold regsOf
-  rw [Comp.get_regsFrom]
+  rw [get_regsFrom]
   split
   · cases vals[r - 0]? <;> simp
   · rw [HoonMap.get_empty]; simp
 
 theorem present_regsOf {vals : List Noun} {r : Nat} (h : r < vals.length) : Present (regsOf (Map := Map) vals) r := by
   unfold Present regsOf
-  rw [Comp.get_regsFrom, if_pos (by omega)]
+  rw [get_regsFrom, if_pos (by omega)]
   simp [List.getElem?_eq_getElem h]
 
 /-! ## One op -/
@@ -754,7 +770,7 @@ theorem phase2_of {b : Blob} {i : Nat} {y : Cfg σ Map} (h : Phase1 b i y ∨ Ph
   · exact h
 
 /-- **A read at op `i` (or at the end) is of a register in the file.** -/
-theorem reads_present {n : Nat} {bl : Map Blob} (hD : DefFirst bl) (hR : Compiler.ReadsIn n bl)
+theorem reads_present {n : Nat} {bl : Map Blob} (hD : DefFirst bl) (hR : TotOpt.ReadsIn n bl)
     {y : Cfg σ Map} {p : List Nat} {b : Blob} {i : Nat} (hB : BPath bl (y.lab :: p)) (hb : HoonMap.get bl y.lab = some b)
     (hpast : ∀ r, (r < n ∨ ∃ o' ∈ p, ∃ b', HoonMap.get bl o' = some b' ∧ r ∈ blockDefs b') → Present y.regs r)
     (h2 : Phase2 b i y) {r : Nat} (hr : ReadAt b i r) : Present y.regs r := by
@@ -784,7 +800,7 @@ theorem einv_entry {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → P
 /-- **`EInv` is kept by every step.** -/
 theorem einv_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat}
     {W : Nat → BrFacts → (Nat → Prop) → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W)
+    (hD : DefFirst c.blocks) (hR : TotOpt.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W)
     {x y : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O c gul x e y) (hx : EInv n c.blocks W x) :
     EInv n c.blocks W y := by
   obtain ⟨p, b, i, hB, hb, hfin, hbody, ⟨F, P, hWF, hpois⟩, hpast, hph⟩ := hx
@@ -898,7 +914,7 @@ theorem einv_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n
 
 theorem einv_steps {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat}
     {W : Nat → BrFacts → (Nat → Prop) → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W)
+    (hD : DefFirst c.blocks) (hR : TotOpt.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W)
     {x y : Cfg σ Map} {es : List (Nat × Nat)} (hs : Steps lib O c gul x es y) (hx : EInv n c.blocks W x) :
     EInv n c.blocks W y := by
   induction hs with
@@ -908,7 +924,7 @@ theorem einv_steps {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {
 /-- At an action of a configuration, a register it reads (as `DefFirst` counts reads: `%mov` sources
 and jump arguments too) is in the file. -/
 theorem einv_present {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → Prop) → Prop}
-    (hD : DefFirst bl) (hR : Compiler.ReadsIn n bl) {y : Cfg σ Map} (hy : EInv n bl W y)
+    (hD : DefFirst bl) (hR : TotOpt.ReadsIn n bl) {y : Cfg σ Map} (hy : EInv n bl W y)
     (hp : y.params = []) (hq : y.b.par = []) {k : Nat}
     (hk : (∃ p rest, y.b.body = p :: rest ∧ k ∈ aliasReads p) ∨ (y.b.body = [] ∧ k ∈ finRegs y.b.fin)) :
     Present y.regs k := by
@@ -922,7 +938,7 @@ theorem einv_present {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat →
 
 /-- **A real read reads a value**: in the file, and no poison by the certificate. -/
 theorem einv_read {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → Prop) → Prop} {gul : Noun}
-    (hD : DefFirst bl) (hR : Compiler.ReadsIn n bl) (hW : PoisAnn (HoonMap.get bl) W) {y : Cfg σ Map} (hy : EInv n bl W y)
+    (hD : DefFirst bl) (hR : TotOpt.ReadsIn n bl) (hW : PoisAnn (HoonMap.get bl) W) {y : Cfg σ Map} (hy : EInv n bl W y)
     (hp : y.params = []) (hq : y.b.par = []) {k : Nat}
     (hk : (∃ p rest, y.b.body = p :: rest ∧ k ∈ poleReads gul p) ∨ (y.b.body = [] ∧ k ∈ finReads y.b.fin)) :
     ∃ v, read k y.regs = some v := by
@@ -948,7 +964,7 @@ theorem einv_read {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → Pr
 /-- **`EntryOK` from the four static facts**: `DefFirst`, `ReadsIn` at the
 argument count, `NoPoison`, `CelGuard`, and at least `nargs` entry values;
 for every oracle, scry gate, state and trace. -/
-theorem entryOK_of {c : Straight Map} (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn c.nargs c.blocks)
+theorem entryOK_of {c : Straight Map} (hD : DefFirst c.blocks) (hR : TotOpt.ReadsIn c.nargs c.blocks)
     (hP : NoPoison c.blocks) (hG : CelGuard c.blocks) {vals : List Noun} (hn : c.nargs ≤ vals.length)
     (lib : Lib) (O : Oracle σ) (gul : Noun) (st : σ) (t : Trace) : EntryOK lib O c gul st vals t := by
   have hW := poisAnn_of_noPoison hP
