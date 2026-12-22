@@ -367,16 +367,18 @@ theorem treeEnt_of_run_made {T : Tab} (hI : InlGraph T) (hhot : ∀ a, T.hot a =
 `naryOK_ghost_step`, `lemmas/Total/GhostRun.lean`, is the same step for `NaryOK`).  `Q` holds the start cache
 (`hsub`) and has `TreeEnt` at its own needs (`hQ`); the run compiles again no bell at another need (`hsame`, the
 totality track's `NeedSame`).  Then every entry of the joined table has `TreeEnt` at the needs of the joined
-table. -/
+table.  The predicate `P` of the pure bells is any that the flags of the table imply (`hfp`): the flags
+themselves, or a semantic one that goes up over the pokes (`PureS`, `FinPureStatic.lean`). -/
 theorem treeEnt_ghost_step {T : Tab} (hI : InlGraph T) (hhot : ∀ a, T.hot a = Option.none)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {fuel : Nat}
     {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Ev} (htb : Total.TabOK T)
     (hls : ListStat T l c0) (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
     (hc0 : CacheOK c0) (h : compileAll T fuel l c0 [] = some (c, log)) {Q : Tbl (Straight TM)}
+    {P : Bell → Prop} (hfp : ∀ a, FlagB T a → P a)
     (hsub : ∀ b s, get c0.nary b = some s → get Q b = some s)
-    (hQ : ∀ b s, get Q b = some s → TreeEnt T.code (gneed (get Q)) (FlagB T) b s.need)
+    (hQ : ∀ b s, get Q b = some s → TreeEnt T.code (gneed (get Q)) P b s.need)
     (hsame : NeedSame c.nary (get Q)) :
-    ∀ b s, gjoin c.nary Q b = some s → TreeEnt T.code (gneed (gjoin c.nary Q)) (FlagB T) b s.need := by
+    ∀ b s, gjoin c.nary Q b = some s → TreeEnt T.code (gneed (gjoin c.nary Q)) P b s.need := by
   have hkeep := compileAll_keep hhot htb l _ _ c log hls hcov hpart hw hc0 (fun _ h => by cases h)
     (fun _ h => by cases h) h
   intro b s hg
@@ -396,7 +398,7 @@ theorem treeEnt_ghost_step {T : Tab} (hI : InlGraph T) (hhot : ∀ a, T.hot a = 
       exact (hQ b s (hsub b s h0)).mono (fun _ _ hc => hc) (gneed_join hsame) (fun _ hp => hp)
     | none =>
       exact (treeEnt_of_run_made hI hhot hn htb hls hcov hpart hw hc0 h hcb h0).mono (fun _ _ hc => hc)
-        (tabNeed_join c Q) (fun _ hp => hp)
+        (tabNeed_join c Q) hfp
 
 /-! ## 5. `TreeTab` and (NEED-DET) at a table of straights -/
 
