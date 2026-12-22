@@ -7,6 +7,7 @@ import lemmas.RunS.RunSeven
 import lemmas.RunS.RunHintCore
 import lemmas.RunS.RunMeanSoft
 import lemmas.RunS.RunBondEnt
+import lemmas.RunS.RunFamSplit
 
 /-! # (RUN) for the cons `[p q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
@@ -437,9 +438,9 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have hEJ : EJ s1.g.bo s1 s2 (fun t => t = th.there) :=
     split_ej h1 hok so2 (by obtain ⟨b, hb, _⟩ := G.th_blk; exact unpM_lt hok (by rw [hb]; rfl)) keep2
       (by rw [← o_eq]; exact oblk)
-  -- the pass of (HOME): the leaf `LeavesL.split`
-  have hFS : Leaves → FamG s1 laz → FamG s2 hed ∧ FamG s2 tel ∧ FamFr s1 s2 := fun Lv hG =>
-    Lv.late.split ⟨laz, th⟩ hed tel o s1 s2 h1 hok (G.needFam hok hkeys) G.th_args G.th_blk G.th_soft hlax hSP1 hG
+  -- the pass of (HOME): `+split` as a step of the families (`split_fam`, a leaf until the thirty-eighth run)
+  have hFS : Leaves → FamG s1 laz → FamG s2 hed ∧ FamG s2 tel ∧ FamFr s1 s2 := fun _ hG =>
+    split_fam (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1 hG
   have Fh : PostN s1 s2 laz th region ⟨hed, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))

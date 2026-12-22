@@ -136,9 +136,9 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hEJ : EJ s1.g.bo s1 s2 (fun t => t = th.there) :=
     into_ej h1 hok so2 (by obtain ⟨b, hb, _⟩ := G.th_blk; exact unpM_lt hok (by rw [hb]; rfl)) keep2
       (by rw [← o_eq]; exact oblk)
-  -- the pass of (HOME): the leaf `LeavesL.into`
-  have hFS : Leaves → FamG s1 laz → FamG s2 don ∧ FamG s2 rcp ∧ FamFr s1 s2 := fun Lv hG =>
-    Lv.late.into ⟨laz, th⟩ axe don rcp o s1 s2 h1 hok (G.needFam hok hkeys) G.th_args G.th_blk G.th_soft hlax hSP1 hG
+  -- the pass of (HOME): `+into` as a step of the families (`into_fam`, a leaf until the thirty-eighth run)
+  have hFS : Leaves → FamG s1 laz → FamG s2 don ∧ FamG s2 rcp ∧ FamFr s1 s2 := fun _ hG =>
+    into_fam (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1 hG
   have Fh : PostN s1 s2 laz th region ⟨rcp, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (into_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))

@@ -193,8 +193,11 @@ by one above the laws.  PROVED (and so no fields any more): the gate of `+mede` 
 blocks and at soft labels (the field `fam` of `HeadOK` and `collapse_walk_fam`, inside `collapse_post`,
 `RunCollapseLaw.lean`: the law `collapse_lawS` takes no leaf) and the walk of `+mede`, soft labels included
 (`medeS_fam`, `RunMedeWalk.lean` section 5: `FamHome.atMedeLabel` from `GateS`, by `FamHome.bond`, `FamHome.prep`
-and `FamHome.recordsN`).  The fields of `LeavesL` are NOT proved, and no row
-has tested their statements: they are hypotheses. -/
+and `FamHome.recordsN`), and `+split` and `+into` of a need with entries at soft labels (`split_fam`, `into_fam`,
+`RunFamSplit.lean`: `FamHome.prep` at the block of an entry at a block, `FamHome.bond` at the block of the bond
+for an entry at a soft label, the new registers operands of the `con` ops).  What is left in `LeavesL` is
+`deferNames` alone, which is NOT a leaf of one function, is NOT proved, and no row has tested its statement as
+it stands here: it is a hypothesis. -/
 
 /-- A register that a gate may read: below `re-gen`, no proxy, in no family. -/
 def RegOK (s : GenSf TM) (y : Nat) : Prop := y < s.g.re ∧ HoonMap.get s.g.cond y = none ∧ NoFam s y
@@ -274,31 +277,13 @@ def DeferNames (snd : Nomm → NeedOrd → Bool) (rq : CGoalL LS → List Nat �
     (∀ x ∈ flattenNeed subNed, x < sx.g.re ∧ x ∉ lazyRegs nx.laz ∧ Unused sx x) → (flattenNeed subNed).Nodup →
     ∀ r ∈ flattenNeed subNed, ∀ (o : Nat) (c : SoftCall), c.kin = 2 → c.aux = some (epil, body) → Home s4 o c r
 
-/-- **The leaves of the pass at soft labels that are not theorems yet.** -/
+/-- **What the pass still assumes**: no leaf of one function is left (thirty-eighth run); the one field is the
+frame of the names of a call at a deferred `%mean` (finding F2 of the run). -/
 structure LeavesL : Prop where
   /-- NOT a leaf of one function (see `DeferNames`): the names behind the bracket of a deferred `%mean`, for the
   run of the compiler. -/
   deferNames : ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (b : Bell)
     (body : Noun) (subNed : Need), DeferNames snd (runLCS2 env snd sup q) q b body subNed
-  /-- `+split` (Hoon line 5788) of a need of the class (PIECE): a hop block with the `con` ops of the sure part,
-  the `con` ops in front of the blocks of the entries, and for an entry at a soft label the `con` op in the block
-  of the bond and two new labels of the same call (`+soft-split`).  Both halves are needs of the pass. -/
-  split : ∀ (nex : NextL LS) (hed tel : Lazy LS) (o : Nat) (s s' : GenSf TM),
-    splitLS nex s = some ((hed, tel, o), s') → StOK s → NeedFam s nex.laz → nex.th.args = [] →
-    (∃ b, HoonMap.get (unpM s.g) nex.th.there = some b ∧ b.par = []) → HoonMap.get s.soft nex.th.there = none →
-    laxOK nex.laz = true →
-    (∀ q ∈ entries (A 0) nex.laz whole, ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
-      noLax q.sur.ned = true ∧ ∀ x ∈ c.req, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed x.2.1) →
-    FamG s nex.laz → FamG s' hed ∧ FamG s' tel ∧ FamFr s s'
-  /-- `+into` (Hoon line 5850) of a need of the class (PIECE), the same with the ops along the axis
-  (`+soft-into`). -/
-  into : ∀ (nex : NextL LS) (axe : Nat) (hed tel : Lazy LS) (o : Nat) (s s' : GenSf TM),
-    intoLS nex axe s = some ((hed, tel, o), s') → StOK s → NeedFam s nex.laz → nex.th.args = [] →
-    (∃ b, HoonMap.get (unpM s.g) nex.th.there = some b ∧ b.par = []) → HoonMap.get s.soft nex.th.there = none →
-    laxOK nex.laz = true →
-    (∀ q ∈ entries (A 0) nex.laz whole, ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
-      noLax q.sur.ned = true ∧ ∀ x ∈ c.req, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed x.2.1) →
-    FamG s nex.laz → FamG s' hed ∧ FamG s' tel ∧ FamFr s s'
 
 /-- **The leaves of the pass that are not theorems yet.** -/
 structure Leaves : Prop where
