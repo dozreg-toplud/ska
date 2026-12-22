@@ -21,6 +21,7 @@ import lemmas.Fin.FinClsSide
 import lemmas.Fin.FinCapeNorm
 import lemmas.Fin.FinInvC
 import lemmas.Fin.FinGapC
+import lemmas.Fin.FinFrameBlur
 import lemmas.Fin.FinContract
 import lemmas.Fin.FinNommCap
 import lemmas.Fin.FinDetSame
