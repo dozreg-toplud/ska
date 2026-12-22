@@ -1,0 +1,171 @@
+import lemmas.Bwd.BwdHyb
+import lemmas.Bwd.BwdExecSim
+
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
+/-! # (BWD): the state-free oracle of the converse, with an escape (track BWD, run three, 2026-12-23)
+
+The contract (`lemmas/Ska/Contract.lean`: `ContractBwd`) is asked against an oracle WITH A STATE (the compiler's
+core) that is backward only at the legitimate calls: on a subject that fits the bell, with the arguments that the
+need of the bell splits of it.  The converse of track BWD (`FinBwd`, `FinBwdX`, `BwdDef.lean`) is about oracles
+that return their state unchanged.  The bridge is the simulation with an escape (`execEntry_simE`,
+`BwdExecSim.lean`) into the oracle defined here:
+
+* `LegitCall need b m vals`: a call the reference knows: by subject, on a subject that fits the bell; by
+  arguments, the split of SOME subject that fits.
+* `escO need e`: the oracle that answers nothing at a legitimate call and the ESCAPE `e` at any other.  It is a
+  backward oracle (`escO_bwd`: every clause of `OracleBwd` is asked at a legitimate call, and a subject that
+  `+soft-cons` rebuilds of one that fits, fits: `Reb.fits`), and it does not read its trace (`escO_trace`).
+* `escH code need e` = `hybL code need (escO need e)`: THE REFERENCE AT A LEGITIMATE CALL, THE ESCAPE AT ANY
+  OTHER (`escH_call_legit`, `escH_call_esc`, `escH_nok`).  State unchanged.
+* `escH_exact`: it is an EXACT oracle (`OracleX`: right at every fuel, and backward), by `hybL_exact`, under the
+  named premises of the hybrid ((NEED-DET) in its two directions and `ArgsDet`).  So (FIN) and (BWD) both speak
+  of a run under it: such a run returns exactly when the reference returns, the same up to the content of mean
+  frames.
+
+* `ret_of_simE`, `ret_of_simE_mono`: **(BWD) against an oracle with a state, the part "returns"**: an oracle
+  that `escH` simulates up to the escape (`OracleSimE`), with (BWD) for the exact oracles (`FinBwdX`): where the
+  code returns under it, the reference returns.
+
+A run under the oracle of the contract is simulated by the run under `escH` (`execEntry_simE`): it returns, and
+its answer is related to the first one or is `e`.  Two escapes tell the two apart (not written yet: it needs
+the outcome of a run under an exact oracle, (FIN) at that oracle).  The simulation itself, from
+`Contract.OracleBwd`, is NOT here: it needs the reference by formula against the reference by nomm on the callee
+(`nomm_agree`), the gate as a variable in `lemmas/Bwd`, and the relation of the code's trace at a call to the
+reference's (the frame relation of track RN1).
+-/
+
+namespace Formalization.SkaModel.RunSpec
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.Compiler (TreapMap)
+open Lazy
+
+variable {σ : Type}
+
+/-- **A call the reference knows**: by subject, on a subject that fits the bell; by arguments, the split of some
+subject that fits. -/
+def LegitCall (need : Bell → Option NeedOrd) (b : Bell) (m : Bool) (vals : List Noun) : Prop :=
+  if m = true then ∃ y, vals = [y] ∧ SkaModel.Fits b.less y
+  else ∃ x, SkaModel.Fits b.less x ∧ (need b).bind (fun nd => split nd x) = some vals
+
+theorem LegitCall.subj {need : Bell → Option NeedOrd} {b : Bell} {y : Noun} (h : SkaModel.Fits b.less y) :
+    LegitCall need b true [y] := by
+  unfold LegitCall
+  rw [if_pos rfl]
+  exact ⟨y, rfl, h⟩
+
+theorem LegitCall.args {need : Bell → Option NeedOrd} {b : Bell} {x : Noun} {vals : List Noun}
+    (h : SkaModel.Fits b.less x) (hs : (need b).bind (fun nd => split nd x) = some vals) :
+    LegitCall need b false vals := by
+  unfold LegitCall
+  rw [if_neg (by decide)]
+  exact ⟨x, h, hs⟩
+
+/-- **The escape**: nothing at a legitimate call, the tone `e` at any other; no indirect call. -/
+noncomputable def escO (need : Bell → Option NeedOrd) (e : Tone) : Oracle σ :=
+  ⟨fun st b m vals _ _ => open Classical in if LegitCall need b m vals then none else some (e, st),
+   fun _ _ _ _ => none⟩
+
+theorem escO_call_legit {need : Bell → Option NeedOrd} {e : Tone} {st : σ} {b : Bell} {m : Bool}
+    {vals : List Noun} {t : Trace} {gul : Noun} (h : LegitCall need b m vals) :
+    (escO need e).call st b m vals t gul = none :=
+  if_pos h
+
+theorem escO_call_esc {need : Bell → Option NeedOrd} {e : Tone} {st : σ} {b : Bell} {m : Bool}
+    {vals : List Noun} {t : Trace} {gul : Noun} (h : ¬ LegitCall need b m vals) :
+    (escO need e).call st b m vals t gul = some (e, st) :=
+  if_neg h
+
+/-- **The escape is a backward oracle**: it answers at no call that `OracleBwd` asks about. -/
+theorem escO_bwd (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (e : Tone) :
+    OracleBwd (escO (σ := σ) need e) code need where
+  args := by
+    intro st b nm x vals t a _ hx hs h
+    rw [escO_call_legit (LegitCall.args hx hs)] at h
+    cases h
+  subj := by
+    intro st b nm x t a _ hx h
+    rw [escO_call_legit (LegitCall.subj hx)] at h
+    cases h
+  soft := by
+    intro st b nm nd x y t a _ _ hx hreb h
+    rw [escO_call_legit (LegitCall.subj (Reb.fits hx hreb))] at h
+    cases h
+  nok := by
+    intro st u f a h
+    cases h
+
+/-- The escape does not read its trace. -/
+theorem escO_trace (need : Bell → Option NeedOrd) (e : Tone) : TraceBlind (escO (σ := σ) need e) :=
+  fun _ _ _ _ _ _ _ _ => ⟨rfl, rfl⟩
+
+/-- **The oracle of the converse**: the reference at a legitimate call, the escape at any other. -/
+noncomputable def escH (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (e : Tone) : Oracle σ :=
+  hybL code need (escO need e)
+
+section
+variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {e : Tone}
+
+theorem escH_call_esc {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {gul : Noun}
+    (h : ¬ LegitCall need b m vals) : (escH code need e).call st b m vals t gul = some (e, st) :=
+  hybL_call_some (escO_call_esc h)
+
+theorem escH_call_legit {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace}
+    (h : LegitCall need b m vals) :
+    (escH code need e).call st b m vals t (A 0) = (fallL code need b m vals t).map fun r => (r, st) := by
+  rw [escH, hybL_call_none (escO_call_legit h), if_pos rfl]
+
+theorem escH_nok {st : σ} {u f : Noun} :
+    (escH code need e).nok st u f (A 0) = (refN u f).map fun r => (r, st) := by
+  rw [escH, hybL_nok_none (O := escO need e) rfl, if_pos rfl]
+
+/-- **The oracle of the converse is exact**: right at every fuel, and backward. -/
+theorem escH_exact (hdet : NeedDet code need) (hdetT : NeedDetT code need) (hargs : ArgsDet code need)
+    (e : Tone) : OracleX (escH (σ := σ) code need e) code need :=
+  hybL_exact (escO_bwd need code e) (escO_trace need e) hdet hdetT hargs
+
+/-- The oracle of the converse does not read the content of mean frames. -/
+theorem escH_trace (hargs : ArgsDet code need) (e : Tone) : TraceBlind (escH (σ := σ) code need e) :=
+  hybL_trace (escO_trace need e) hargs
+
+/-- **(BWD) against an oracle with a state, the part "returns"**: if the oracle `O` (any state type, any
+invariant `I`, any relation `T` on tones) is simulated by the oracle of the converse up to the escape
+(`OracleSimE`), then where the code returns under `O`, the reference returns.  What is left of the bridge to
+`ContractBwd` is that simulation: it is `Contract.OracleBwd` read at the legitimate calls. -/
+theorem ret_of_simE {τ : Type} {T : Tone → Tone → Prop} {P : Trace → Prop} {I : τ → σ → Prop} {E : Prop}
+    (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
+    (he : ∀ p, e ≠ Tone.zero p) {O : Oracle τ} (hsim : OracleSimE T P I E e O (escH (σ := σ) code need e))
+    {b : Bell} {nm : Nomm} {str : Straight TM} (hX : FinBwdX need code b nm str)
+    (hdet : NeedDet code need) (hdetT : NeedDetT code need) (hargs : ArgsDet code need)
+    {s : τ} {q : σ} (hI : I s q) {trace : Trace} (hP : P trace) {subj : Noun} {vals : List Noun}
+    (hf : Fits code nm subj) (hb : SkaModel.Fits b.less subj) (hs : split str.need subj = some vals)
+    (h : (execEntry libT O s str vals trace (A 0)).isSome = true) :
+    ∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true := by
+  obtain ⟨⟨ton, s'⟩, hrun⟩ := Option.isSome_iff_exists.1 h
+  obtain ⟨ton', q', hB, -⟩ := execEntry_simE hT hpush hpop he hsim libT str vals trace (A 0) hI hP hrun
+  exact hX _ q trace subj vals (escH_exact hdet hdetT hargs e) hf hb hs (by rw [hB]; rfl)
+
+/-- The same at `mono` `&`. -/
+theorem ret_of_simE_mono {τ : Type} {T : Tone → Tone → Prop} {P : Trace → Prop} {I : τ → σ → Prop} {E : Prop}
+    (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
+    (he : ∀ p, e ≠ Tone.zero p) {O : Oracle τ} (hsim : OracleSimE T P I E e O (escH (σ := σ) code need e))
+    {nm : Nomm} {str : Straight TM} (hX : FinMonoBwdX need code nm str)
+    (hdet : NeedDet code need) (hdetT : NeedDetT code need) (hargs : ArgsDet code need)
+    {s : τ} {q : σ} (hI : I s q) {trace : Trace} (hP : P trace) {subj : Noun}
+    (hf : Fits code nm subj)
+    (h : (execEntry libT O s str [subj] trace (A 0)).isSome = true) :
+    ∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true := by
+  obtain ⟨⟨ton, s'⟩, hrun⟩ := Option.isSome_iff_exists.1 h
+  obtain ⟨ton', q', hB, -⟩ := execEntry_simE hT hpush hpop he hsim libT str [subj] trace (A 0) hI hP hrun
+  exact hX _ q trace subj (escH_exact hdet hdetT hargs e) hf (by rw [hB]; rfl)
+
+end
+
+end Formalization.SkaModel.RunSpec
+
+#print axioms Formalization.SkaModel.RunSpec.escO_bwd
+#print axioms Formalization.SkaModel.RunSpec.escH_exact
+#print axioms Formalization.SkaModel.RunSpec.ret_of_simE
+#print axioms Formalization.SkaModel.RunSpec.ret_of_simE_mono
