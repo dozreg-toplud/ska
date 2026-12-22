@@ -106,7 +106,7 @@ def NaryOK (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : B
     Cls env snd code false sf none nm ∧
     memberDone env snd b nm keep was prev topB = some out ∧ out.str = str ∧
     ∀ (pes : Option NeedOrd) (S : MemberSteps env snd b nm pes str),
-      capeNorm S.cape = true ∧ SoftOwed S ∧
+      capeNorm S.cape = true ∧
       (pes.isSome = true → env.need b = some str.need)
 
 /-- **(FIN) at `mono` `&` of an entry that is the model's compile**: `fin_mono` at the needs of the table. -/
@@ -124,11 +124,11 @@ theorem finAt_of_nary {need : Bell → Option NeedOrd} {code : Bell → Option N
   obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw⟩ := h
   subst hstr
   obtain ⟨pes, ⟨S⟩⟩ := memberDone_steps hm
-  obtain ⟨hcn, hS, hnb⟩ := hOw pes S
+  obtain ⟨hcn, hnb⟩ := hOw pes S
   cases pes with
-  | none => exact FinAt.need_le (fin_of_cls env snd code b nm hc hen hsr hcl S hcn hS) hle
+  | none => exact FinAt.need_le (fin_of_cls env snd code b nm hc hen hsr hcl S hcn) hle
   | some np =>
-    exact FinAt.need_le (fin_of_cls_pes env snd code b nm hc hen hsr hcl S hcn hS hcb (hnb rfl)) hle
+    exact FinAt.need_le (fin_of_cls_pes env snd code b nm hc hen hsr hcl S hcn hcb (hnb rfl)) hle
 
 /-! ## 3. The table -/
 
