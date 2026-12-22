@@ -147,7 +147,10 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (fun _ _ x hx => by
       have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
       rw [e]; exact hnT)
-  have PQ : PostN sa s5 laz th region ⟨nb.laz, jmp0 prol⟩ := P0.then PB
+  have PQ : PostN sa s5 laz th region ⟨nb.laz, jmp0 prol⟩ := P0.thenX PB (fun x h => by
+    have e : x = sa.g.re := by
+      rcases h with h | h <;> simpa [Opt.poleRegs] using h
+    rw [e]; exact Nat.le_refl _)
   have rT : ∀ r, r ∈ flattenNeed (lazyReg sa.g.re : Sure LS).ned → r = sa.g.re := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have re5 : sa.g.re < s5.g.re := Nat.lt_of_lt_of_le (Nat.lt_succ_self _) PB.re_le

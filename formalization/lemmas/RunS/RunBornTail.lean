@@ -1022,7 +1022,16 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
           (fun e => by rw [e]; simp [ofSure, flattenNeed]) id)
         hun (fun x hx => (hreg x hx).1)
         (fun _ => ⟨by simp [ofSure, flattenNeed, newRec], fun hm => by have := (hreg pro hm).2; omega⟩))
-    (fun h => h.no.elim), gb, ?_⟩
+    (fun _ => by
+      rw [hs3]
+      exact Names.born (Names.sameU (sa := rew s1 sa.g.re) (sb := s1) rfl (fun _ => rfl) rfl _ _) hok1
+        (Nat.le_refl _) _ _ region rfl
+        (fun x hx =>
+          (callBlk_bregs hpl _ (unproxy_fix hpc) (fun y hy => unproxy_fix (hsc y hy)) out x hx).elim
+            (fun e => Or.inr (by rw [e, lazyRegs_ofSure]; simp [flattenNeed]))
+            (fun h => Or.inl (hreg x h).1))
+        (fun x hx => Or.inl (hreg x hx).1)
+        (fun _ => Or.inr (by rw [lazyRegs_ofSure]; simp [flattenNeed, newRec]))), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -2109,7 +2118,21 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
           rw [unproxy_fix (hsc y hy')]; exact hy'))
         (fun r hr => Unused.reSet.1 (Unused.of_ge hok (hreg r hr).1)) (fun x hx => (hreg x hx).1)
         (fun h0 => by simp [newRec] at h0))
-    (fun h => h.no.elim)), ?_, gb⟩
+    (fun _ => by
+      rw [hs3]
+      exact Names.born (Names.sameU (sa := sa) (sb := rew sa M) rfl (fun _ => rfl) rfl _ _) hok0
+        (Nat.le_refl _) _ _ region rfl
+        (fun x hx => Or.inl (by
+          have hx' : x ∈ Opt.finRegs (renFin (unproxy (rew sa M).g.cond)
+              (jumpOpR b (env.ring b) none (flattenNeed subNed))) := by
+            simpa [bregs, renBlob] using hx
+          rw [finRegs_renFin] at hx'
+          obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx'
+          have hy' : y ∈ flattenNeed subNed := by
+            rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hy <;> simpa [Opt.finRegs] using hy
+          rw [unproxy_fix (hsc y hy')]; exact (hreg y hy').1))
+        (fun x hx => Or.inl (hreg x hx).1)
+        (fun h0 => by simp [newRec] at h0))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

@@ -778,6 +778,49 @@ theorem monoMid_ext {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1) {out
     · rw [e, XL.frame _ (by rw [e2bo]; omega), hbO]; exact ⟨_, rfl, rfl⟩
     · exact hb
 
+/-- **(NAMES) of the blocks of the call at `mono` `&`** (Fable 5.2, run 39): the blocks name `pro`, the registers
+of the need of the call and new registers only. -/
+theorem monoMid_quiet {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1) {out pro : Nat} (hout : out < s1.g.bo)
+    (hpro : pro < s1.g.re) (hpc : HoonMap.get s1.g.cond pro = none)
+    {bl : Bell} {plO : Nat → Pole} {plP : Nat → Nat → Pole} {subNed : Need} {mdO : Bool}
+    (hplO : ∀ d, CallOp (plO d) bl (flattenNeed subNed) d mdO) (hplP : ∀ s d, CallOp (plP s d) bl [s] d true)
+    (hsr : ∀ r ∈ flattenNeed subNed, r < s1.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
+    {subPes o : Nat} (h : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3)) :
+    ∀ x ep, x < s1.g.re → x ≠ pro → x ∉ flattenNeed subNed → ep < s1.g.bo → Quiet s1 ep x → Quiet s3 ep x := by
+  obtain ⟨rfl, X2, hlt, hbM, hbO, hbP⟩ := monoMid_cases hok hsn0 hout hpro hpc hplO hplP hsr hsc h
+  have e2re : (monoS2 plO plP s1 out pro).g.re = s1.g.re + 4 := rfl
+  have e2bo : (monoS2 plO plP s1 out pro).g.bo = s1.g.bo + 3 := rfl
+  intro x ep hx hxp hxn hep hQ
+  have Q2 : Quiet (monoS2 plO plP s1 out pro) ep x := by
+    refine hQ.newBlocks hok hep X2.soft X2.cond X2.frame (fun y b hy hb hm => ?_)
+    have hlt3 : y < s1.g.bo + 3 := unpM_lt X2.ok (by rw [hb]; rfl)
+    have hy3 : y = s1.g.bo ∨ y = s1.g.bo + 1 ∨ y = s1.g.bo + 2 := by omega
+    rcases hy3 with rfl | rfl | rfl
+    · rw [hbM] at hb; cases hb
+      simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hm; omega
+    · rw [hbO] at hb; cases hb
+      simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, Opt.finRegs, Opt.jmpRegs,
+        List.mem_append] at hm
+      rcases hm with hm | hm
+      · rcases (callOp_regs (hplO (s1.g.re + 2))).2 x hm with h1 | h1
+        · omega
+        · exact hxn h1
+      · simp at hm; omega
+    · rw [hbP] at hb; cases hb
+      simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, Opt.finRegs, Opt.jmpRegs,
+        List.mem_append] at hm
+      rcases hm with hm | hm
+      · rcases (callOp_regs (hplP (s1.g.re + 1) (s1.g.re + 3))).2 x hm with h1 | h1
+        · omega
+        · simp at h1; omega
+      · simp at hm; omega
+  exact mono_loop_quiet (s1.g.bo + 2) x ep subNed (s1.g.re + 1) (s1.g.bo + 1) _ s3 o hlt X2.ok
+    (fun t => by rw [X2.soft]; exact hsn0 t)
+    (by rw [e2re]; omega) (fun k hk => by rw [e2re]; have := hsr k hk; omega)
+    (by rw [monoS2_cond]; exact cond_none_of_ge hok (by omega))
+    (fun k hk => by rw [monoS2_cond]; exact hsc k hk) (by rw [e2bo]; omega) (by rw [e2bo]; omega)
+    (by rw [e2re]; omega) (by omega) hxn (by rw [e2bo]; omega) Q2
+
 /-- **What the proof of the call at `mono` `&` takes of the need of the call and of the op of its first block**
 (the block `opt`, entered when the product of the subject part has the parts of the need).  `md` false: the op
 is on the registers of the need `bNed`, the callee's need (`%cal`, `%caf`, `%cam`).  `md` true: the op hands the
@@ -894,7 +937,12 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
     (fun h => absurd (show o < s1.g.bo from h) (by omega)) (E3.base (sa := rew s1 sa.g.re) rfl rfl)
     (fun _ => NJ3) (fun hs => BornP.same (s := rew s1 sa.g.re) hs X3.soft _)
     (fun _ => FamX.ofNone (s1 := rew s1 sa.g.re) hp1 hp3 (fun e he => by cases he))
-    (fun h => h.no.elim), gb, ?_⟩
+    (fun _ x ep hx hr hep _ hq =>
+      monoMid_quiet hok1 hp1 hout hre1 hpc hplO hplP hsr hsc h3 x ep
+        (Nat.lt_of_lt_of_le hx (Nat.le_trans hM (Nat.le_trans hprM (Nat.le_of_lt hre1))))
+        (fun e => hr (by rw [lazyRegs_ofSure]; simp [flattenNeed, e]))
+        (fun hk => by have h1 := (hreg x hk).1; have h2 : x < sa.g.re := hx; omega) hep
+        (Quiet.reSet.2 hq)), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -1728,6 +1776,36 @@ theorem monoTail_ext {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b 
     · rw [e, XL.frame _ (by rw [e2bo]; omega), hbO]; exact ⟨_, rfl, rfl⟩
     · exact hb
 
+/-- **(NAMES) of the tail blocks of the call at `mono` `&`** (Fable 5.2, run 39): the blocks name the registers of
+the need of the call and new registers only. -/
+theorem monoTail_quiet {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Noun}
+    {subNed : Need}
+    (hsr : ∀ r ∈ flattenNeed subNed, r < s0.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none)
+    {subPes o : Nat} (h : liftS (monoTailG b rin subNed) s0 = some ((subPes, o), s3)) :
+    ∀ x ep, x < s0.g.re → x ∉ flattenNeed subNed → ep < s0.g.bo → Quiet s0 ep x → Quiet s3 ep x := by
+  obtain ⟨rfl, X2, hlt, hbO, hbP⟩ := monoTail_cases hok hsn0 hsr hsc h
+  have e2re : (monoT2 b rin subNed s0).g.re = s0.g.re + 1 := rfl
+  have e2bo : (monoT2 b rin subNed s0).g.bo = s0.g.bo + 2 := rfl
+  have e2c : (monoT2 b rin subNed s0).g.cond = s0.g.cond := rfl
+  intro x ep hx hxn hep hQ
+  have Q2 : Quiet (monoT2 b rin subNed s0) ep x := by
+    refine hQ.newBlocks hok hep X2.soft X2.cond X2.frame (fun y bk hy hb hm => ?_)
+    have hlt3 : y < s0.g.bo + 2 := unpM_lt X2.ok (by rw [hb]; rfl)
+    have hy3 : y = s0.g.bo ∨ y = s0.g.bo + 1 := by omega
+    rcases hy3 with rfl | rfl
+    · rw [hbO] at hb; cases hb
+      rcases jumpOpR_cases b rin (flattenNeed subNed) with e | ⟨n, e⟩ <;> rw [e] at hm <;>
+        simp [Opt.finRegs] at hm <;> exact hxn hm
+    · rw [hbP] at hb; cases hb
+      rcases jumpOpR_some_cases b rin s0.g.re (flattenNeed subNed) with e | ⟨n, e⟩ <;> rw [e] at hm <;>
+        simp [Opt.finRegs] at hm <;> omega
+  exact mono_loop_quiet (s0.g.bo + 1) x ep subNed s0.g.re s0.g.bo _ s3 o hlt X2.ok
+    (fun t => by rw [X2.soft]; exact hsn0 t)
+    (by rw [e2re]; omega) (fun k hk => by rw [e2re]; have := hsr k hk; omega)
+    (by rw [e2c]; exact cond_none_of_ge hok (by omega))
+    (fun k hk => by rw [e2c]; exact hsc k hk) (by rw [e2bo]; omega) (by rw [e2bo]; omega)
+    (by rw [e2re]; omega) (by omega) hxn (by rw [e2bo]; omega) Q2
+
 set_option maxHeartbeats 3200000 in
 /-- **The direct call at `mono` `&` toward `%done` with no memo key** (the model `callDMR`, lifted; Hoon lines
 4054 to 4069): the tail call.  The registers of the need of the call, the blocks `opt` and `pes` that are jump
@@ -1813,7 +1891,11 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (fun h => absurd (show callBlock < sa.g.bo from h) (by have h' : sa.g.bo ≤ callBlock := hoge; omega))
     ((E3.base (sa := sa) rfl rfl).wide (fun _ _ h => h.elim)) (fun _ => NJ3)
     (fun hs => BornP.same (s := sa) hs X3.soft _)
-    (fun _ => FamX.ofNone hps hp3 (fun e he => by cases he)) (fun h => h.no.elim)), ?_, gb⟩
+    (fun _ => FamX.ofNone hps hp3 (fun e he => by cases he))
+    (fun _ x ep hx _ hep _ hq =>
+      monoTail_quiet hok0 hps hsr hsc hcb x ep (Nat.lt_of_lt_of_le hx hM)
+        (fun hk => by have h1 := (hreg x hk).1; have h2 : x < sa.g.re := hx; omega) hep
+        (Quiet.reSet.1 hq))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

@@ -136,6 +136,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core env snd code hpre hE hen rq q hq (Pole.hce n body)
     (Pole.hcp n body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
     (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ _ x hx => by cases hx) (fun _ _ x hx => by cases hx)
+  have PB := PB.toPostN (fun x _ h => by rcases h with h | h <;> cases h)
   obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal env code hpre hE rp p hp region PB (surP := Sure.bunt)
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     (by simp [Sure.bunt, flattenNeed])

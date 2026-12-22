@@ -309,11 +309,9 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
 /-- **`q` toward a goal with a need, then `p` toward what `q` handed back**: together they hand back what a call
 toward the goal hands back.  Every field of `PostN` that names the goal's need composes in its own shape: this
 is what the fields `blk`, `lab_new` and the second halves of `cond` and `ent_tag` are stated for. -/
-theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
-    (Pq : PostN sa s1 laz th region nq) (Pp : PostN1 s1 sb nq.laz nq.th region nex)
-    (hF : Leaves → FamP sa sb laz nex.laz)
-    (hN : NamesTodo → Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
-    PostN sa sb laz th region nex where
+theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
+    (Pq : PostN1 sa s1 laz th region nq) (Pp : PostN1 s1 sb nq.laz nq.th region nex) :
+    PostN1 sa sb laz th region nex where
   defs := Pq.defs.trans Pp.defs Pq.re_le (fun x hx h => (Pq.regs x h).1.resolve_left (by omega))
   once := Pp.once
   ok := Pp.ok
@@ -337,8 +335,6 @@ theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     · omega
     · exact h'.trans h2)
   born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
-  names := hN
-  fam := hF
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
   own := OwnP.trans Pq.own.old Pp.own Pq.bo_le (fun h1 h2 => by
@@ -410,6 +406,15 @@ theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     rcases Pp.lab_new q hq p hp with h | ⟨e, he, p', hp', hpo⟩
     · exact Or.inl (Nat.le_trans Pq.bo_le h)
     · rw [← hpo]; exact Pq.lab_new e he p' hp'
+
+/-- `PostN1.then` with the step of the families and (NAMES) of the two steps together given apart (a step that
+names registers that are not of its goal's need composes only behind the steps that made them). -/
+theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
+    (Pq : PostN sa s1 laz th region nq) (Pp : PostN1 s1 sb nq.laz nq.th region nex)
+    (hF : Leaves → FamP sa sb laz nex.laz)
+    (hN : NamesTodo → Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
+    PostN sa sb laz th region nex :=
+  { toPostN1 := Pq.toPostN1.then Pp, fam := hF, names := hN }
 
 /-- **`q` toward a goal with a need, then `p` toward what `q` handed back**: the steps of the families compose
 (`FamP.then`); the other clauses are `PostN.thenG`. -/

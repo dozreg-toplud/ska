@@ -98,7 +98,9 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (h5 : liftS (emit ⟨[], [opP], Termin.hop nb.th⟩) s4 = some (prol, sb))
     (hnE : Leaves → FamG sa laz → ∀ x ∈ Opt.poleRegs opE, NoFam sa x)
     (hnP : Leaves → FamG sa laz → ∀ x ∈ Opt.poleRegs opP, NoFam sa x) :
-    pre sb ∧ PostN sa sb laz th region ⟨nb.laz, jmp0 prol⟩ ∧ Ents E sb nb.laz ∧ nb.laz.sure = Sure.bunt ∧
+    pre sb ∧
+    PostNX (fun x => x ∈ Opt.poleRegs opE ∨ x ∈ Opt.poleRegs opP) sa sb laz th region ⟨nb.laz, jmp0 prol⟩ ∧
+    Ents E sb nb.laz ∧ nb.laz.sure = Sure.bunt ∧
     (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (RD : Regs → Prop) (subj : Noun) (rs : List Rider) (n : Nat)
         (f : Form),
       (∀ m : Regs, execPole libT w.O (A 0) w.st opE m (T w.trace) = some (Tone.zero (A 0), m, w.trace, w.st)) →
@@ -129,12 +131,22 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   have ok2 : StOK (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) :=
     StOK_emitOp F1.ok G1.th_args ht1 G1.th_soft opE hdE (fun x hx => by rw [F3r]; exact (huE x hx).1)
   have P12 := emit_post region opE F1.ok G1 St1 ok2 hdE
-  have PA2 := F1.thenG P12 (fun Lv hF => by
+  have PA2 := F1.toPostN1.then P12
+  have FA2 : Leaves → FamP sa (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) laz n1.laz := fun Lv hF => by
     obtain ⟨g1, f1⟩ := F1.fam Lv hF
     obtain ⟨g2, f2⟩ := emit_fam opE F1.ok G1 (fun x hx => by
       rw [unproxy_noProxy (by rw [F3c]; exact (huE x hx).2)]
       exact f1.noFam (hnE Lv hF x hx) (huE x hx).1) g1
-    exact ⟨g2, f1.trans f2 F1.re_le⟩) (fun h => h.no.elim)
+    exact ⟨g2, f1.trans f2 F1.re_le⟩
+  -- (NAMES): the block of `opE` names the registers of `opE`, which are excused
+  have NA2 : NamesTodo → Names sa (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩)
+      (fun x => x ∈ lazyRegs laz ∨ (x ∈ Opt.poleRegs opE ∨ x ∈ Opt.poleRegs opP))
+      (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) := fun Lv =>
+    Names.emitAfter ((F1.names Lv).wide (fun _ _ h => Or.inl h) (fun _ _ h => h)) F1.ok F1.bo_le _ (fun x hx => by
+      have hx' : x ∈ Opt.poleRegs opE := by
+        simp [Opt.finRegs, Opt.jmpRegs, G1.th_args] at hx; exact hx
+      rw [unproxy_noProxy (by rw [F3c]; exact (huE x hx').2)]
+      exact Or.inr (Or.inr (Or.inl hx')))
   have G2 := P12.goalN
   have St2 : StatPre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (CGoalL.next n1.laz (jmp0 s1.g.bo)) region :=
     StatPre.of_next P12.norm P12.keys P12.lax
@@ -142,11 +154,21 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   have g2 : Ents E (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) n1.laz :=
     fun x hx => hE.mono s1 _ x (F2 x hx) rfl (fun _ _ => rfl)
   obtain ⟨hp3, P23, R23, g3⟩ := hq n1.laz (jmp0 s1.g.bo) region _ s3 nf h2q pre2 ok2 G2 g2 St2
-  have PA3 := PA2.then P23
+  have PA3 := PA2.then P23.toPostN1
+  have FA3 : Leaves → FamP sa s3 laz nf.laz := fun Lv => (FA2 Lv).then (P23.fam Lv) PA2.re_le
+  have NA3 : NamesTodo → Names sa s3
+      (fun x => x ∈ lazyRegs laz ∨ (x ∈ Opt.poleRegs opE ∨ x ∈ Opt.poleRegs opP))
+      (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) := fun Lv =>
+    Names.thenP (NA2 Lv) PA2.toPostN0 (P23.names Lv)
   have G3 := P23.goalN
   have St3 : StatPre s3 (CGoalL.next nf.laz nf.th) region := StatPre.of_next P23.norm P23.keys P23.lax
   obtain ⟨P34, g4, hbunt, hnb, hs43, F6⟩ := lazyBound_step env code hE region P23.ok G3 St3 g3 h3
-  have PA4 := PA3.then P34
+  have PA4 := PA3.then P34.toPostN1
+  have FA4 : Leaves → FamP sa s4 laz nb.laz := fun Lv => (FA3 Lv).then (P34.fam Lv) PA3.re_le
+  have NA4 : NamesTodo → Names sa s4
+      (fun x => x ∈ lazyRegs laz ∨ (x ∈ Opt.poleRegs opE ∨ x ∈ Opt.poleRegs opP))
+      (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) := fun Lv =>
+    Names.thenP (NA3 Lv) PA3.toPostN0 (P34.names Lv)
   have G4 := P34.goalN
   have St4 : StatPre s4 (CGoalL.next nb.laz nb.th) region := StatPre.of_next P34.norm P34.keys P34.lax
   obtain ⟨bk4, hbk4, hpar4⟩ := G4.th_blk
@@ -156,25 +178,32 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     StOK_emitOp P34.ok G4.th_args ht4 G4.th_soft opP hdP
       (fun x hx => Nat.lt_of_lt_of_le (huP x hx).1 PA4.re_le)
   have P45 := emit_post region opP P34.ok G4 St4 ok5 hdP
-  refine ⟨hpre.same (s := s3) hs43 hp3, PA4.thenG P45 (fun Lv hF => by
-      obtain ⟨g4', f4⟩ := PA4.fam Lv hF
-      obtain ⟨g5, f5⟩ := emit_fam opP P34.ok G4 (fun x hx => by
-        rw [unproxy_noProxy (by rw [PA4.cond_old x (huP x hx).1]; exact (huP x hx).2)]
-        exact f4.noFam (hnP Lv hF x hx) (huP x hx).1) g4'
-      exact ⟨g5, f4.trans f5 PA4.re_le⟩) (fun h => h.no.elim),
+  refine ⟨hpre.same (s := s3) hs43 hp3,
+    { toPostN1 := PA4.then P45
+      fam := fun Lv hF => by
+        obtain ⟨g4', f4⟩ := FA4 Lv hF
+        obtain ⟨g5, f5⟩ := emit_fam opP P34.ok G4 (fun x hx => by
+          rw [unproxy_noProxy (by rw [PA4.cond_old x (huP x hx).1]; exact (huP x hx).2)]
+          exact f4.noFam (hnP Lv hF x hx) (huP x hx).1) g4'
+        exact ⟨g5, f4.trans f5 PA4.re_le⟩
+      names := fun Lv => Names.emitAfter (NA4 Lv) P34.ok PA4.bo_le _ (fun x hx => by
+        have hx' : x ∈ Opt.poleRegs opP := by
+          simp [Opt.finRegs, Opt.jmpRegs, G4.th_args] at hx; exact hx
+        rw [unproxy_noProxy (by rw [PA4.cond_old x (huP x hx').1]; exact (huP x hx').2)]
+        exact Or.inr (Or.inr (Or.inr hx'))) },
     fun x hx => hE.mono s4 _ x (g4 x hx) rfl (fun _ _ => rfl), hbunt, ?_⟩
   intro σ w T RD subj rs n f hopE hopP hW hN hRA hLA hO hF hH hRD hSome
   have W1 := WOld.post F1 hW
   have N1 := NeedsOK.post F1 hN
-  have W2 := WOld.post PA2 hW
-  have N2 := NeedsOK.post PA2 hN
-  have A2 := RidersApart.post PA2 hN hRA (A 0) whole
-  have L2 := LabApart.post PA2 hok hG hW hN hLA
-  have W3 := WOld.post PA3 hW
-  have N3 := NeedsOK.post PA3 hN
-  have A3 := RidersApart.post PA3 hN hRA (A 0) whole
-  have W4 := WOld.post PA4 hW
-  have N4 := NeedsOK.post PA4 hN
+  have W2 := WOld.post0 PA2.toPostN0 hW
+  have N2 := NeedsOK.post0 PA2.toPostN0 hN
+  have A2 := RidersApart.post0 PA2.toPostN0 hN hRA (A 0) whole
+  have L2 := LabApart.post0 PA2.toPostN0 hok hG hW hN hLA
+  have W3 := WOld.post0 PA3.toPostN0 hW
+  have N3 := NeedsOK.post0 PA3.toPostN0 hN
+  have A3 := RidersApart.post0 PA3.toPostN0 hN hRA (A 0) whole
+  have W4 := WOld.post0 PA4.toPostN0 hW
+  have N4 := NeedsOK.post0 PA4.toPostN0 hN
   -- (PROL)
   have hc4 : ∀ x ∈ Opt.poleRegs opP, HoonMap.get s4.g.cond x = none := fun x hx => by
     rw [PA4.cond_old x (huP x hx).1]; exact (huP x hx).2
@@ -183,7 +212,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     · exact ⟨G4.regs, fun e he => (G4.ent e he).lt P34.ok⟩
     · exact N4 l hl
   have stepP := hint_block P34.ok nb.th.there ⟨bk4, hbk4, hpar4⟩ opP (hrP _ hc4) w ((nb.laz, subj, f) :: rs)
-    (T w.trace) W4 N4' (RidersApart.post PA4 hN hRA subj f)
+    (T w.trace) W4 N4' (RidersApart.post0 PA4.toPostN0 hN hRA subj f)
     (fun r hr => by
       rcases List.mem_cons.1 hr with rfl | hr
       · show hasParts nb.laz.sure subj = true
@@ -305,7 +334,7 @@ theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨hpb, P, gE, _, EQ⟩ := bracket_core env snd code hpre hE hen rq q hq (Pole.hse tag body)
     (Pole.hsp tag body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
     (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ _ x hx => by cases hx) (fun _ _ x hx => by cases hx)
-  refine ⟨hpb, P, ?_, gE⟩
+  refine ⟨hpb, P.toPostN (fun x _ h => by rcases h with h | h <;> cases h), ?_, gE⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
   cases fuel with
   | zero => simp [nommF] at hSome

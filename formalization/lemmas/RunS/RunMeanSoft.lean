@@ -56,7 +56,8 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
     (hNJ : NoJmp s5 t) (hOw : Own s5 t) (hE : EJ s4.g.bo s4 s5 (fun x => x = nb.th.there))
     (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t)
-    (hF : Leaves → FamP sa s5 laz nb.laz) :
+    (hF : Leaves → FamP sa s5 laz nb.laz)
+    (hN : NamesTodo → Names sa s5 (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
     PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ := by
   have b1 := P.bo_le
   have b2 := X.bo_le
@@ -128,7 +129,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
       lab_new := fun q hq p hp => by
         rw [X.sofp_old _ (eo q hq)] at hp
         exact P.lab_new q hq p hp
-      names := fun h => h.no.elim
+      names := hN
       fam := hF }
 
 /-- `PostN.extX` when no old label is taken. -/
@@ -138,9 +139,10 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
     (hNJ : NoJmp s5 t) (hOw : Own s5 t) (hE : EJ s4.g.bo s4 s5 (fun x => x = nb.th.there))
     (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t)
-    (hF : Leaves → FamP sa s5 laz nb.laz) :
+    (hF : Leaves → FamP sa s5 laz nb.laz)
+    (hN : NamesTodo → Names sa s5 (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
     PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ :=
-  P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft hJ hD hNJ hOw hE hB hF
+  P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft hJ hD hNJ hOw hE hB hF hN
 
 set_option maxHeartbeats 3200000 in
 /-- **The bracket of a hint without the prologue block**: `+past-if`, the block `epil` of the op `opE`, the
@@ -167,10 +169,12 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (h2q : rq (CGoalL.next n1.laz (jmp0 epil)) region s2 = some (nf, s3))
     (h3 : liftS (lazyBound nf region) s3 = some (nb, s4))
     (hnE : Leaves → FamG sa laz → ∀ x ∈ Opt.poleRegs opE, NoFam sa x) :
-    pre s4 ∧ PostN sa s4 laz th region nb ∧ Ents E s4 nb.laz ∧ nb.laz.sure = Sure.bunt ∧
+    pre s4 ∧ PostNX (fun x => x ∈ Opt.poleRegs opE) sa s4 laz th region nb ∧ Ents E s4 nb.laz ∧
+    nb.laz.sure = Sure.bunt ∧
     (sa.g.bo ≤ epil ∧ epil < s4.g.bo ∧ (∀ q ∈ entries (A 0) nb.laz whole, q.o ≠ epil) ∧
       (∀ u, u < sa.g.bo → ∀ o, ¬ Before s4 o epil u) ∧
-      ∀ o' c', HoonMap.get s4.soft o' = some c' → ¬ OwnLab o' c' epil) ∧
+      (∀ o' c', HoonMap.get s4.soft o' = some c' → ¬ OwnLab o' c' epil) ∧
+      (NamesTodo → ∀ x ∈ Opt.poleRegs opE, x ∉ lazyRegs laz → Unused sa x → Quiet s4 epil x)) ∧
     (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       (∀ m : Regs, execPole libT w.O (A 0) w.st opE m (T w.trace) = some (Tone.zero (A 0), m, w.trace, w.st)) →
       WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
@@ -198,12 +202,22 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have ok2 : StOK (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) :=
     StOK_emitOp F1.ok G1.th_args ht1 G1.th_soft opE hdE (fun x hx => by rw [F3r]; exact (huE x hx).1)
   have P12 := emit_post region opE F1.ok G1 St1 ok2 hdE
-  have PA2 := F1.thenG P12 (fun Lv hF => by
+  have PA2 := F1.toPostN1.then P12
+  have FA2 : Leaves → FamP sa (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) laz n1.laz := fun Lv hF => by
     obtain ⟨g1, f1⟩ := F1.fam Lv hF
     obtain ⟨g2, f2⟩ := emit_fam opE F1.ok G1 (fun x hx => by
       rw [unproxy_noProxy (by rw [F3c]; exact (huE x hx).2)]
       exact f1.noFam (hnE Lv hF x hx) (huE x hx).1) g1
-    exact ⟨g2, f1.trans f2 F1.re_le⟩) (fun h => h.no.elim)
+    exact ⟨g2, f1.trans f2 F1.re_le⟩
+  -- (NAMES): the block of `opE` names the registers of `opE`, which are excused
+  have NA2 : NamesTodo → Names sa (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩)
+      (fun x => x ∈ lazyRegs laz ∨ x ∈ Opt.poleRegs opE)
+      (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) := fun Lv =>
+    Names.emitAfter ((F1.names Lv).wide (fun _ _ h => Or.inl h) (fun _ _ h => h)) F1.ok F1.bo_le _ (fun x hx => by
+      have hx' : x ∈ Opt.poleRegs opE := by
+        simp [Opt.finRegs, Opt.jmpRegs, G1.th_args] at hx; exact hx
+      rw [unproxy_noProxy (by rw [F3c]; exact (huE x hx').2)]
+      exact Or.inr (Or.inr hx'))
   have G2 := P12.goalN
   have St2 : StatPre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (CGoalL.next n1.laz (jmp0 s1.g.bo)) region :=
     StatPre.of_next P12.norm P12.keys P12.lax
@@ -211,11 +225,43 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have g2 : Ents E (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) n1.laz :=
     fun x hx => hE.mono s1 _ x (F2 x hx) rfl (fun _ _ => rfl)
   obtain ⟨hp3, P23, R23, g3⟩ := hq n1.laz (jmp0 s1.g.bo) region _ s3 nf h2q pre2 ok2 G2 g2 St2
-  have PA3 := PA2.then P23
+  have PA3 := PA2.then P23.toPostN1
+  have FA3 : Leaves → FamP sa s3 laz nf.laz := fun Lv => (FA2 Lv).then (P23.fam Lv) PA2.re_le
+  have NA3 : NamesTodo → Names sa s3 (fun x => x ∈ lazyRegs laz ∨ x ∈ Opt.poleRegs opE)
+      (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) := fun Lv =>
+    Names.thenP (NA2 Lv) PA2.toPostN0 (P23.names Lv)
   have G3 := P23.goalN
   have St3 : StatPre s3 (CGoalL.next nf.laz nf.th) region := StatPre.of_next P23.norm P23.keys P23.lax
   obtain ⟨P34, g4, hbunt, hnb, hs43, F6⟩ := lazyBound_step env code hE region P23.ok G3 St3 g3 h3
-  have PA4 := PA3.then P34
+  have PA4 := PA3.then P34.toPostN1
+  have FA4 : Leaves → FamP sa s4 laz nb.laz := fun Lv => (FA3 Lv).then (P34.fam Lv) PA3.re_le
+  have NA4 : NamesTodo → Names sa s4 (fun x => x ∈ lazyRegs laz ∨ x ∈ Opt.poleRegs opE)
+      (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) := fun Lv =>
+    Names.thenP (NA3 Lv) PA3.toPostN0 (P34.names Lv)
+  -- the registers of `opE` that occurred nowhere are named by the last op of the epilogue block alone
+  have hEpQ : NamesTodo → ∀ x ∈ Opt.poleRegs opE, x ∉ lazyRegs laz → Unused sa x → Quiet s4 s1.g.bo x :=
+    fun Lv x hx hxl hU => by
+      have hx1 : x < s1.g.re := by rw [F3r]; exact (huE x hx).1
+      have hn1 : x ∉ lazyRegs n1.laz := fun h =>
+        (F1.regs x h).1.elim (fun h' => by have := (huE x hx).1; omega) hxl
+      have U1 : Unused s1 x := by
+        rcases pastIfL_cases snd ⟨laz, th⟩ q region sa s1 n1 hok.nodrop h1 with ⟨_, e, _⟩ | ⟨_, e, _⟩
+        · rw [e]; exact hU
+        · rw [e]; exact hU.past th hG.th_args region
+      have Q2 : Quiet (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) s1.g.bo x :=
+        U1.emitPop _ (fun y hy => by simp [Opt.finRegs, Opt.jmpRegs, G1.th_args] at hy)
+      have Q3 : Quiet s3 s1.g.bo x := P23.names Lv x s1.g.bo hx1 hn1 (Nat.lt_succ_self _)
+        (fun ⟨e, he, heq⟩ => by have := (G1.ent e he).lt F1.ok; omega) Q2
+      have hn3 : x ∉ lazyRegs nf.laz := fun h =>
+        (P23.regs x h).1.elim (fun h' => by have h'' : s1.g.re ≤ x := h'; omega) hn1
+      exact P34.names Lv x s1.g.bo (Nat.lt_of_lt_of_le hx1 P23.re_le) hn3
+        (by have b2 : s1.g.bo + 1 ≤ s3.g.bo := P23.bo_le; omega)
+        (fun ⟨e, he, heq⟩ => by
+          rcases (P23.ent e he).1 with h | ⟨e1, he1, ee⟩
+          · have h' : s1.g.bo + 1 ≤ e.o := h
+            omega
+          · have := (G1.ent e1 he1).lt F1.ok
+            omega) Q3
   have G4 := P34.goalN
   have St4 : StatPre s4 (CGoalL.next nb.laz nb.th) region := StatPre.of_next P34.norm P34.keys P34.lax
   have hEp : sa.g.bo ≤ s1.g.bo ∧ s1.g.bo < s4.g.bo ∧ ∀ q ∈ entries (A 0) nb.laz whole, q.o ≠ s1.g.bo := by
@@ -259,17 +305,18 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     · exact n1' e
     · exact n2' e
     · exact n3' _ body hk2 ha rfl
-  refine ⟨hpre.same (s := s3) hs43 hp3, PA4, g4, hbunt, ⟨hEp.1, hEp.2.1, hEp.2.2, hEpF, hEpO⟩, ?_⟩
+  refine ⟨hpre.same (s := s3) hs43 hp3, { toPostN1 := PA4, fam := FA4, names := NA4 }, g4, hbunt,
+    ⟨hEp.1, hEp.2.1, hEp.2.2, hEpF, hEpO, hEpQ⟩, ?_⟩
   intro σ w T subj rs n f hopE hW hN hRA hLA hO hF hH hSome
   have W1 := WOld.post F1 hW
   have N1 := NeedsOK.post F1 hN
-  have W2 := WOld.post PA2 hW
-  have N2 := NeedsOK.post PA2 hN
-  have A2 := RidersApart.post PA2 hN hRA (A 0) whole
-  have L2 := LabApart.post PA2 hok hG hW hN hLA
-  have W3 := WOld.post PA3 hW
-  have N3 := NeedsOK.post PA3 hN
-  have A3 := RidersApart.post PA3 hN hRA (A 0) whole
+  have W2 := WOld.post0 PA2.toPostN0 hW
+  have N2 := NeedsOK.post0 PA2.toPostN0 hN
+  have A2 := RidersApart.post0 PA2.toPostN0 hN hRA (A 0) whole
+  have L2 := LabApart.post0 PA2.toPostN0 hok hG hW hN hLA
+  have W3 := WOld.post0 PA3.toPostN0 hW
+  have N3 := NeedsOK.post0 PA3.toPostN0 hN
+  have A3 := RidersApart.post0 PA3.toPostN0 hN hRA (A 0) whole
   have hbo : nb.th.there = s3.g.bo := by rw [hnb]; rfl
   rw [hbo]
   -- (LAZY-BOUND)
@@ -361,7 +408,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have hnlo' : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hnlo
   have hnl' : noLax subNed = true := by rw [noLax_ord]; exact hnlo'
   -- the bracket, up to `+lazy-bound`
-  obtain ⟨_, PB, gB, hbunt, ⟨hepA, hepB, hepE, hepF, hepO⟩, EQB⟩ := bracket_pre env snd code PreOK.any hE hen rq q hq
+  obtain ⟨_, PB, gB, hbunt, ⟨hepA, hepB, hepE, hepF, hepO, hepQ⟩, EQB⟩ := bracket_pre env snd code PreOK.any hE hen rq q hq
     (Pole.hme b (flattenNeed subNed) body) rfl hpa hok hG hg hS
     (fun x hx => huX x hx)
     (fun c hc => by
@@ -483,8 +530,9 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       obtain ⟨c0, hc0, hf0⟩ := g4.2.2 e he p hp r hr
       obtain ⟨c', hc', hf'⟩ := hgrow _ c0 r hc0 hf0
       exact ⟨c', by rw [hS5]; exact hc', by rw [hS5]; exact hf'⟩
+  have hXB : ∀ x, x ∈ Opt.poleRegs (Pole.hme b (flattenNeed subNed) body) → R ≤ x := fun x h => (hreg x h).1
   have PQ : PostN (rew sx R) S5 laz th region ⟨nb.laz, jmp0 (s4.g.bo + 3)⟩ :=
-    (PB.rew_base hR).extX X (fun o ho e => by
+    (PB.rew_base hR hXB).extX X (fun o ho e => by
         have h1 : o < sx.g.bo := ho
         omega) (fun q hq e => hepE q hq e) (by omega) hb5 hso5 (by
       rw [hS5]
@@ -511,6 +559,19 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
           (fun g hg => by simp [finTargets, jmp0] at hg; exact hg) (fun _ => rfl)
           (fun _ ep body ha => by cases ha; exact ⟨hepB, fun u hu => hepF u hu _⟩))
       hFQ
+      (fun Lv => by
+        rw [hS5]
+        refine Names.born ((PB.rew_base hR hXB).names Lv) PB.ok PB.bo_le _ _ region rfl (fun x hx => ?_)
+          (fun x hx => Or.inl (hreg x hx).1) (fun hk => by cases hk)
+        have hren : renBlob (unproxy s4.g.cond) (⟨[], [Pole.hmp b (flattenNeed subNed) body],
+            Termin.hop (jmp0 nb.th.there)⟩ : Blob) =
+            ⟨[], [Pole.hmp b (flattenNeed subNed) body], Termin.hop (jmp0 nb.th.there)⟩ := by
+          show (⟨[], [Pole.hmp b ((flattenNeed subNed).map (unproxy s4.g.cond)) body],
+            Termin.hop (jmp0 nb.th.there)⟩ : Blob) = _
+          rw [map_unproxy_fix (v := flattenNeed subNed) hsc]
+        rw [hren] at hx
+        simp [bregs, Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+        exact Or.inl (hreg x hx).1)
   have eo4 : ∀ q ∈ entries (A 0) nb.laz whole, q.o < s4.g.bo := fun q hq => EntAt.lt PB.ok (PB.ent q hq).2
   have NP : NewNeed E (rew s4 R) S5 region (softLaz (s4.g.bo + 4) subNed) := by
     rw [hS5]
@@ -599,12 +660,12 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
             exact Nat.lt_of_lt_of_le a1 hR, (hN l hl).2⟩
         have rlt : ∀ r ∈ rs, ∀ y ∈ lazyRegs r.1, y < R := fun r hr y hy =>
           (hN r.1 (List.mem_map_of_mem hr)).1 y hy
-        have hW4 : WOld w s4 (((nb.laz, subj, fc) :: rs : List Rider).map (·.1)) := WOld.post PB hWx
+        have hW4 : WOld w s4 (((nb.laz, subj, fc) :: rs : List Rider).map (·.1)) := WOld.post0 PB.toPostN0 hWx
         have hN4 : NeedsOK s4 (((nb.laz, subj, fc) :: rs : List Rider).map (·.1)) := fun l hl => by
           rcases List.mem_cons.1 hl with rfl | hl
           · exact ⟨G4.regs, fun e he => (G4.ent e he).lt PB.ok⟩
-          · exact NeedsOK.post PB hNx l hl
-        have hRA4 : RidersApart ((nb.laz, subj, fc) :: rs) := RidersApart.post PB hNx hRA subj fc
+          · exact NeedsOK.post0 PB.toPostN0 hNx l hl
+        have hRA4 : RidersApart ((nb.laz, subj, fc) :: rs) := RidersApart.post0 PB.toPostN0 hNx hRA subj fc
         have hH4 : ∀ r ∈ ((nb.laz, subj, fc) :: rs : List Rider), hasParts r.1.sure r.2.1 = true := fun r hr => by
           rcases List.mem_cons.1 hr with rfl | hr
           · show hasParts nb.laz.sure subj = true
