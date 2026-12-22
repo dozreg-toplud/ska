@@ -9,8 +9,8 @@ What (ENV) gives for the table, with what is left printed premise by premise.
 * `monoOK_of_unary`: so it is `MonoOK`, from (ENV) at that compile (`EnvOK`) and (NEED-TAB): the needs of that
   environment are needs of the table.
 * `naryOK_of_ev`: an entry by arguments that is `memberDone` of the nomm of the CODE TABLE in the environment
-  of a logged compile is `NaryOK`, from (ENV) at that compile (`EnvOK`, `SureRead`), (NEED-TAB), and the four
-  premises that are not this track's: `Cls`, (CAPE-NORM), `S1Rest`, `SoftOwed`, and the need of the bell itself
+  of a logged compile is `NaryOK`, from (ENV) at that compile (`EnvOK`, `SureRead`), (NEED-TAB), and the
+  premises that are not this track's: `Cls`, (CAPE-NORM), and the need of the bell itself
   at a pessimized shape.  The driver compiles `T.inl b`: the theorem applies where that is the nomm of the code
   table ((INLINE), report section 51).
 

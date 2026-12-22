@@ -12,6 +12,7 @@ import lemmas.Fin.FinDetTree
 import lemmas.Fin.FinDetWalk
 import lemmas.Fin.FinDetCover
 import lemmas.Fin.FinDetTab
+import lemmas.Fin.FinDetDrv
 import lemmas.Fin.FinContract
 import lemmas.Fin.FinNommCap
 import lemmas.Fin.FinDetSame

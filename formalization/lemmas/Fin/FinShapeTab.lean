@@ -22,8 +22,8 @@ compile runs with an empty `map-local` and `top`, so `+callee-need` answers `[%n
 * `envOK_ovr`: `EnvOK` of the overridden environment from `EnvOK` and `SureRead` of the driver's;
 * **`naryOK_of_tab`**: `NaryOK` of every entry of the table, in the overridden environment ((ENV-CONG) of the
   `+run` model: `memberDone_cong`).  (NEED-TAB) is no hypothesis; the fourth conjunct under `MemberSteps` (the
-  need of the bell itself at a pessimized shape) is discharged too.  What is left as premises: `Cls`, (CAPE-NORM),
-  `S1Rest`, `SoftOwed` (track RN1's), stated ON THE OVERRIDDEN ENVIRONMENT.
+  need of the bell itself at a pessimized shape) is discharged too.  What is left as premises: `Cls`, (CAPE-NORM)
+  (track RN1's), stated ON THE OVERRIDDEN ENVIRONMENT.
 * **`naryOK_of_run_stat`**: the same with `EnvOK` and `SureRead` from `env_of_run_stat`.
 
 No hypothesis relates `+run-shape` to `+run` (run fourteen): `SimSum T` is gone; in its place the totality
@@ -517,8 +517,7 @@ theorem envOK_ovr {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell
 environment of its final compile with the need of the bell itself read from the table.  Premises: no hot jet (the
 top has no `%jets` poke); the totality track's statics (`Total.TabOK T`, (T-MEMBER), (L-ORDER)); of the list of
 SCCs `SccCov` and `ListPart`; (ENV) at the final compiles;
-and, ON THE OVERRIDDEN ENVIRONMENT, the premises of the tops that are not this track's: `Cls`, (CAPE-NORM),
-`S1Rest`, `SoftOwed`. -/
+and, ON THE OVERRIDDEN ENVIRONMENT, the premises of the tops that are not this track's: `Cls`, (CAPE-NORM). -/
 theorem naryOK_of_tab {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache} {log : List Ev}
     (hhot : ∀ a, T.hot a = Option.none) (htb : Total.TabOK T) (hmb : ∀ so, so ∈ l → Total.Members T so.2)
     (hord : Total.ListOrder T l (fun _ => False)) (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l)
