@@ -873,7 +873,7 @@ theorem medeGate_leaf (k : Noun) : GateLeaf (medeGate k) (fun _ => False) := by
     rw [if_neg (fun e => by rw [e, hsoft] at hc'; cases hc')]
   have hok' : StOK ⟨g', s.soft, s.sofp⟩ := StOK_prep hok hP2
     (fun y p hp x hx => (hat y p hp x hx).elim (fun h => Nat.lt_of_lt_of_le (hreg x h).1 hP2.re_le) (fun h => h.2))
-    (NoPl.at1 hsoft (fun o' c hc' _ e => hnh o' c hc' (Or.inr (Or.inl e.symm))))
+    (NoPl.at1 hsoft (fun o' c hc' e => hnh o' c hc' (Or.inr (Or.inl e.symm))))
   have hunp := unpM_prep hP2 (fun y p hp x hx =>
     (hat y p hp x hx).elim (fun h => (hreg x h).2.1) (fun h => cond_none_of_ge hok h.1))
   obtain ⟨a, b⟩ := hH.prep hok (sb := ⟨g', s.soft, s.sofp⟩) rfl hc hunp
@@ -927,7 +927,7 @@ theorem medeGate_quiet (k : Noun) : GateQLeaf (medeGate k) (fun _ => False) := b
     | some c => exact absurd (Or.inl rfl) (hnh o c e)
   have hok' : StOK ⟨g', s.soft, s.sofp⟩ := StOK_prep hok hP2
     (fun y p hp x hx => (hat y p hp x hx).elim (fun h => Nat.lt_of_lt_of_le (hreg x h).1 hP2.re_le) (fun h => h.2))
-    (NoPl.at1 hsoft (fun o' c hc' _ e => hnh o' c hc' (Or.inr (Or.inl e.symm))))
+    (NoPl.at1 hsoft (fun o' c hc' e => hnh o' c hc' (Or.inr (Or.inl e.symm))))
   have hunp := unpM_prep hP2 (fun y p hp x hx =>
     (hat y p hp x hx).elim (fun h => (hreg x h).2) (fun h => cond_none_of_ge hok h.1))
   exact ⟨hok', hP2.re_le, Nat.le_of_eq hbo.symm, fun k _ => by rw [hc],
@@ -1112,7 +1112,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       rcases hwk.cond_new x e h with h' | ⟨_, _, _, _, _, hQ, _⟩
       · exact Or.inl h'
       · exact hQ.elim
-    case ok => exact hwk.ok hok1 ⟨fun o c hc hk => hwk.nil _ (by
+    case ok => exact hwk.ok hok1 ⟨fun o c hc => hwk.nil _ (by
       have hlt : c.plain < sa.g.bo := hok.plain_lt (o := o) hc
       rw [fA _ (Nat.ne_of_lt hlt)]
       exact filter_o_nil (fun q hq' => by

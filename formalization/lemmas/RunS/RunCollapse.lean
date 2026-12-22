@@ -1452,7 +1452,7 @@ theorem FamHome.atCollapseWalkS (N r o : Nat) : ∀ (es : List (LazyEnt LS)) (s 
       rw [List.mem_singleton.1 hq]
     -- the state behind the gate is well formed
     have ok1 : StOK s1 := w1.ok hok
-      ⟨fun o' c hc _ => w1.nil _ (filter_o_nil (fun q hq => by
+      ⟨fun o' c hc => w1.nil _ (filter_o_nil (fun q hq => by
           rw [hone q hq]; exact (pre.own e hme o' c hc).2.1)),
         noPl2_of_nil w1.nil (fun q hq => by rw [hone q hq]; exact pre.nb e hme)⟩
     -- the registers of the entries
@@ -1526,7 +1526,7 @@ theorem collapse_walk_fam {s s' : GenSf TM} {r o : Nat} {lok : LS} {ents : List 
   have hone : ∀ q ∈ [(⟨o, ⟨Need.this r, lok⟩, A 0, whole⟩ : Req)], q.o = o := fun q hq => by
     rw [List.mem_singleton.1 hq]
   have ok1 : StOK s1 := w1.ok hok
-    ⟨fun o' c hc _ => hO.elim
+    ⟨fun o' c hc => hO.elim
         (fun hOo => w1.nil _ (filter_o_nil (fun q hq => by rw [hone q hq]; exact (hOo o' c hc).2.1)))
         (fun hall => n1 hall _),
       noPl2_of_nil w1.nil (fun q hq => by rw [hone q hq]; exact hso)⟩
@@ -1646,7 +1646,7 @@ theorem collapse_walk_law (s : GenSf TM) (o r : Nat) (lok : LS) (ents : List (La
     rw [about_eq, filter_cons_ne (Ne.symm hx)]
   refine ⟨(by
     obtain ⟨K0, R, hwk, _, hK⟩ := walk 0
-    refine hwk.ok hok ⟨fun o' c hc hk => ?_, noPl2_of_nil hwk.nil (about_nb hso hnb _ _)⟩
+    refine hwk.ok hok ⟨fun o' c hc => ?_, noPl2_of_nil hwk.nil (about_nb hso hnb _ _)⟩
     have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc).2.1
     by_cases hco : c.plain = o
     · rw [hco]

@@ -447,7 +447,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
   -- the state stays well formed with its soft calls: no changed block is the block of a bond
   have ok3S : StOK (⟨g3, s.soft, s.sofp⟩ : GenSf TM) := by
     have h3 := sw.okS s2 rfl hok2 (fun x _ ⟨e, he, heq⟩ => by
-      rw [← heq]; exact ⟨by rw [hs2]; exact hentso e he, fun o c hc _ e' => by
+      rw [← heq]; exact ⟨by rw [hs2]; exact hentso e he, fun o c hc e' => by
         rw [hs2] at hc
         exact (hG.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o c hc).2.1 e'.symm⟩)
     rw [hs2] at h3

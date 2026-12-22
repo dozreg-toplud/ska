@@ -156,7 +156,7 @@ theorem Step.trans {g g1 g2 : Gen TM} {T T' : Nat → Prop} {Tg : List Nat → P
     fun s e hs hn => h2.okS ⟨g1, s.soft, s.sofp⟩ rfl (h1.okS s e hs hn) (fun x _ hx' => by
       by_cases hx : x < g.bo
       · exact hn x hx (hT x hx hx')
-      · exact ⟨hs.soft_none (by rw [e]; omega), fun o c hc _ he => by
+      · exact ⟨hs.soft_none (by rw [e]; omega), fun o c hc he => by
           have h3 := hs.plain_lt (o := o) (c := c) hc
           rw [e] at h3; omega⟩),
     fun t ht h => h2.jmp t (Nat.lt_of_lt_of_le ht h1.bo_le) (h1.jmp t ht h),

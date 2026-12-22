@@ -318,7 +318,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
     (T.map (·.o)).Nodup →
     (∀ t ∈ T, ∀ p c, HoonMap.get s.sofp t.o = some p → HoonMap.get s.soft p.o = some c →
       noLax t.sur.ned = true ∧ ∀ z ∈ c.req, ∀ r ∈ t.regs, r ∉ flattenNeed z.2.1) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ t.o) →
     LabSub s s' ∧
     StOK s' ∧ s'.soft = s.soft ∧ s.g.bo ≤ s'.g.bo ∧ s.g.re ≤ s'.g.re ∧ s'.g.cond = s.g.cond ∧
     (T.flatMap Wst.nregs).Nodup ∧
@@ -1199,7 +1199,7 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
       · have hp' : HoonMap.get s.sofp s.g.bo = some p := hp
         rw [hbo_no] at hp'; cases hp'
       · exact hSP _ (hTq t ht) p hp c hc)
-    (fun t ht o' c hc _ => by
+    (fun t ht o' c hc => by
       rcases List.mem_cons.1 ht with rfl | ht
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         show c.plain ≠ s.g.bo
@@ -1664,7 +1664,7 @@ theorem IntW.nodef {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
     (∀ x ∈ T.flatMap Wst.regs, HoonMap.get s.g.cond x = none) →
     (∀ t ∈ T, t.o < s.g.bo) → (T.map (·.o)).Nodup →
     (∀ t ∈ T, (HoonMap.get s.sofp t.o).isSome = true → noLax t.sur.ned = true) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ t.o) →
     (∀ t ∈ T, HoonMap.get s.soft t.o = none) →
     s.g.re ≤ s'.g.re ∧ (∀ t ∈ T, ∀ z ∈ t.nregs, z < s'.g.re ∧ (s.g.re ≤ z ∨ z ∈ t.regs)) ∧
     ∀ x, (x ∈ T.flatMap Wst.nregs ∨ (x < s.g.re ∧ x ∉ T.flatMap Wst.regs) ∨ s'.g.re ≤ x) →
@@ -1832,7 +1832,7 @@ theorem into_defs {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
         have hp' : HoonMap.get s.sofp t.o = some p := hp
         obtain ⟨c0, hc0⟩ := isSome_get (hok.sofp t.o p hp')
         exact (hSP _ (hTq t ht) p hp' c0 hc0).1)
-    (fun t ht o' c hc _ => by
+    (fun t ht o' c hc => by
       rcases List.mem_cons.1 ht with rfl | ht
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         show c.plain ≠ s.g.bo
