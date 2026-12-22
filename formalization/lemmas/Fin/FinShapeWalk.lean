@@ -1,4 +1,4 @@
-import lemmas.Fin.FinShapeEat
+import lemmas.Fin.FinShapeSoM
 import lemmas.Fin.FinShapeBake
 import lemmas.Total.ShapeRun
 
@@ -76,6 +76,7 @@ structure StI (ρ : Rens) (rs : Comp.RSt LS) (st : GenSf TM) : Prop where
   mob : ∀ a b, ρ.mo a b → a < rs.idg ∧ b < st.g.bo
   mfb : ∀ a b, ρ.mf a b → a < rs.idg ∧ b < st.g.bo
   msb : ∀ a b, ρ.ms a b → a < rs.idg
+  top : SoftTop st
 
 /-- **The law of the walk for a pair of runs**, in the form that composes. -/
 def WalkF (rS : GoalS LS → SM LS (Laze LS)) (rL : CGoalL LS → List Nat → CMS TM (NextL LS)) : Prop :=
@@ -136,23 +137,24 @@ theorem Rens.le_addMo (ρ : Rens) (i o : Nat) : ρ.Le (ρ.addMo i o) :=
 /-- The invariant behind a step that moves the counters only. -/
 theorem StI.step {ρ : Rens} {rs rs' : Comp.RSt LS} {st st' : GenSf TM} (h : StI ρ rs st) (hlab : LabOK st')
     (hbo : st.g.bo ≤ st'.g.bo) (hid : rs.idg ≤ rs'.idg)
-    (hfresh : ∀ i, rs'.idg ≤ i → sofsHas rs'.sofs i = false) : StI ρ rs' st' :=
+    (hfresh : ∀ i, rs'.idg ≤ i → sofsHas rs'.sofs i = false) (hks : KsS st st') : StI ρ rs' st' :=
   ⟨hlab, hfresh, h.mo1, h.mf1, fun a b hab => by have := h.mob a b hab; omega,
-    fun a b hab => by have := h.mfb a b hab; omega, fun a b hab => by have := h.msb a b hab; omega⟩
+    fun a b hab => by have := h.mfb a b hab; omega, fun a b hab => by have := h.msb a b hab; omega,
+    h.top.step hks hbo⟩
 
 theorem StI.gen {ρ : Rens} {rs : Comp.RSt LS} {st : GenSf TM} (h : StI ρ rs st) {g' : Gen TM}
     (hbo : st.g.bo ≤ g'.bo) : StI ρ rs { st with g := g' } :=
   h.step (fun l q hq => by
     have := h.lab l q hq
     show l < g'.bo
-    omega) hbo (Nat.le_refl _) h.fresh
+    omega) hbo (Nat.le_refl _) h.fresh (KsS.refl _)
 
 /-- The invariant with the fresh pair of an identifier and a block. -/
 theorem StI.addMo {ρ : Rens} {rs rs' : Comp.RSt LS} {st st' : GenSf TM} (h : StI ρ rs st)
     (hid : rs'.idg = rs.idg + 1) (hsofs : rs'.sofs = rs.sofs) (hbo : st'.g.bo = st.g.bo + 1)
-    (hsofp : st'.sofp = st.sofp) : StI (ρ.addMo rs.idg st.g.bo) rs' st' := by
+    (hsofp : st'.sofp = st.sofp) (hsoft : st'.soft = st.soft) : StI (ρ.addMo rs.idg st.g.bo) rs' st' := by
   refine ⟨fun l q hq => ?_, fun i hi => ?_, ⟨@fun a b b' h1 h2 => ?_, @fun a a' b h1 h2 => ?_⟩, h.mf1,
-    fun a b hab => ?_, fun a b hab => ?_, fun a b hab => ?_⟩
+    fun a b hab => ?_, fun a b hab => ?_, fun a b hab => ?_, h.top.step (KsS.of_eq hsoft) (by omega)⟩
   · rw [hsofp] at hq
     have := h.lab l q hq
     omega
@@ -195,7 +197,7 @@ theorem past_step {senv : ShapeEnv} {cod : Bell → Option Bool} {nom : Nomm} {r
   rcases alt with ⟨rfl, rfl, rfl, rfl⟩ | ⟨hid, hbo, eth, pre, epre, hpre⟩
   · exact ⟨_, _, ρ, [], e, Rens.Le.refl ρ, hR, hI, rfl, Nat.le_refl _, Nat.le_refl _, rfl,
       fun y hy => absurd hy List.not_mem_nil, fun h => h⟩
-  · refine ⟨l', rs', _, pre, e, ρ.le_addMo _ _, ?_, hI.addMo hid hsof hbo rfl, hsof, by omega, by omega, epre,
+  · refine ⟨l', rs', _, pre, e, ρ.le_addMo _ _, ?_, hI.addMo hid hsof hbo rfl rfl, hsof, by omega, by omega, epre,
       fun y hy => ⟨(hpre y hy).1, by omega, (hpre y hy).2⟩, fun _ => ?_⟩
     · rw [hsof]
       exact R
@@ -228,6 +230,7 @@ theorem copy_step {ρ : Rens} {rs : Comp.RSt LS} {s4 st' : GenSf TM} {nex1 nex :
     ∃ l, lazeCopyM l1 l2 rs = some (l, rs) ∧ RelB rs.sofs st'.sofp ρ l nex.laz ∧ StI ρ rs st' ∧
       (∀ e ∈ nex.laz.ents, e.o < st'.g.bo ∧ sureEmpty e.sure = false) ∧
       Own st'.sofp (nex.laz.ents ++ K) ∧ s4.g.bo ≤ st'.g.bo ∧ st'.sofp = s4.sofp ∧ ThOK st' nex.th.there := by
+  have hsoC := copyLS_so _ _ _ _ _ hrun
   unfold copyLS at hrun
   obtain ⟨o, s5, e5, hrun⟩ := bind_some hrun
   obtain ⟨g5, eE, rfl⟩ := liftS_inv e5
@@ -252,7 +255,7 @@ theorem copy_step {ρ : Rens} {rs : Comp.RSt LS} {s4 st' : GenSf TM} {nex1 nex :
   · exact I4.step (fun lb q hq => by
       rw [sofC'] at hq
       have := I4.lab lb q hq
-      omega) (by omega) (Nat.le_refl _) I4.fresh
+      omega) (by omega) (Nat.le_refl _) I4.fresh (KsS.of_eq hsoC)
   · intro e he
     obtain ⟨⟨b, hb, eo⟩, hne⟩ := entsC e he
     have hbb : b.o < s4.g.bo := by
@@ -502,6 +505,7 @@ theorem walk_consNext {senv : ShapeEnv} {env : CallEnv} {p q : Nomm}
       (∀ k ∈ K, HoonMap.get st'.sofp k.o = HoonMap.get st.sofp k.o) ∧
       (∀ i, i < rs.idg → sofsHas rs'.sofs i = sofsHas rs.sofs i) ∧ ThOK st' nex.th.there := by
   obtain ⟨⟨hed, tel, o⟩, s1, e1, hrun⟩ := bind_some hrun
+  have hso1 := splitLS_so _ _ _ _ e1
   unfold splitLS at e1
   obtain ⟨o', sA, eE, e1⟩ := bind_some e1
   obtain ⟨gA, eEm, rfl⟩ := liftS_inv eE
@@ -528,7 +532,7 @@ theorem walk_consNext {senv : ShapeEnv} {env : CallEnv} {p q : Nomm}
   rw [eSp] at es'
   cases es'
   have fb : gA.bo ≤ s1.g.bo := F.bo
-  have IB : StI ρ rs s1 := hI.step F.lab (by omega) (Nat.le_refl _) hI.fresh
+  have IB : StI ρ rs s1 := hI.step F.lab (by omega) (Nat.le_refl _) hI.fresh (KsS.of_eq hso1)
   have th0 : ThOK s1 st.g.bo := ⟨by omega, F.non _ (by show st.g.bo < gA.bo; omega)
     (labOK_none hI.lab _ (Nat.le_refl _))⟩
   obtain ⟨l', rs', ρ', eN, le, RN, IN, frN, ON, boN, idN, KN, sfN, thN⟩ :=
@@ -721,7 +725,8 @@ theorem walk_n0 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
           rw [runShape, if_neg h0, if_neg h1]
           show (lazeFrom ax (simpleS gS)).map (·, rs) = _
           rw [eL]; rfl
-        exact ⟨l', rs, ρ, eS, Rens.Le.refl ρ, RF, hI.step F.lab (by omega) (Nat.le_refl _) hI.fresh,
+        exact ⟨l', rs, ρ, eS, Rens.Le.refl ρ, RF,
+          hI.step F.lab (by omega) (Nat.le_refl _) hI.fresh (KsS.of_eq (softFrom_so (s := ({ st with g := g1 } : GenSf TM)) eF)),
           lazeOK_final hs hsup hgo eS, fun x hx => ⟨frF x hx, neF x hx⟩, OF, by omega, Nat.le_refl _, KF,
           fun _ _ => rfl, ⟨by show next.th.there < st'.g.bo; omega, F.non _ tb tn⟩⟩
 
@@ -744,6 +749,7 @@ theorem walk_n10 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → B
   obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
   obtain ⟨R, b1, en, tb, tn⟩ := simple_step hG (labOK_none hI.lab) hth eS
   obtain ⟨⟨don, rec, o⟩, s2, e2, hrun⟩ := bind_some hrun
+  have hso2 := intoLS_so _ _ _ _ _ e2
   unfold intoLS at e2
   obtain ⟨o', sA, eE, e2⟩ := bind_some e2
   obtain ⟨gA, eEm, rfl⟩ := liftS_inv eE
@@ -776,7 +782,7 @@ theorem walk_n10 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → B
   rw [eI] at es'
   cases es'
   have fb : gA.bo ≤ s2.g.bo := F.bo
-  have IB : StI ρ rs s2 := hI.step F.lab (by omega) (Nat.le_refl _) hI.fresh
+  have IB : StI ρ rs s2 := hI.step F.lab (by omega) (Nat.le_refl _) hI.fresh (KsS.of_eq hso2)
   have th0 : ThOK s2 g1.bo := ⟨by omega, F.non _ (by show g1.bo < gA.bo; omega) (labOK_none hI.lab _ b1)⟩
   obtain ⟨l', rs', ρ', eN, le, RN, IN, frN, ON, boN, idN, KN, sfN, thN⟩ :=
     walk_node (x := v) (y := q) hQ hV hcv hcq hhv hhq Rr Rd okb oka IB
@@ -909,7 +915,7 @@ theorem pastIf_step {senv : ShapeEnv} {snd : Nomm → NeedOrd → Bool} {nom : N
   rcases alt with ⟨rfl, rfl, rfl, rfl⟩ | ⟨hid, hbo, eth, pre, epre, hpre⟩
   · exact ⟨_, _, ρ, [], e, Rens.Le.refl ρ, hR, hI, rfl, Nat.le_refl _, Nat.le_refl _, rfl,
       fun y hy => absurd hy List.not_mem_nil, fun h => h⟩
-  · refine ⟨l', rs', _, pre, e, ρ.le_addMo _ _, ?_, hI.addMo hid hsof hbo rfl, hsof, by omega, by omega, epre,
+  · refine ⟨l', rs', _, pre, e, ρ.le_addMo _ _, ?_, hI.addMo hid hsof hbo rfl rfl, hsof, by omega, by omega, epre,
       fun y hy => ⟨(hpre y hy).1, by omega, (hpre y hy).2⟩, fun _ => ?_⟩
     · rw [hsof]
       exact R
@@ -927,7 +933,7 @@ theorem bound_step {region : List Nat} {ρ : Rens} {rs : Comp.RSt LS} {st : GenS
   obtain ⟨R, hbo, eth, pre, epre, hpre⟩ := bound_rel (ρ := ρ.addMo rs.idg st.g.bo) (i := rs.idg)
     (hR.move (ρ.le_addMo _ _) (fun _ _ => rfl) (fun _ _ => rfl)) (hI.fresh _ (Nat.le_refl _))
     (labOK_none hI.lab _ (Nat.le_refl _)) (Or.inr ⟨rfl, rfl⟩) hrun
-  exact ⟨_, pre, ρ.le_addMo _ _, R, hI.addMo rfl rfl hbo rfl, hbo, epre, hpre,
+  exact ⟨_, pre, ρ.le_addMo _ _, R, hI.addMo rfl rfl hbo rfl rfl, hbo, epre, hpre,
     by rw [eth]; exact thOK_fresh hI.lab (by omega)⟩
 
 set_option maxHeartbeats 1600000 in
@@ -1165,17 +1171,17 @@ theorem walk_n11d {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
 /-! ## The cases whose goal is consumed: `%1`, `%3`, `%4`, `%5`, `%12` -/
 
 theorem StI.same {ρ : Rens} {rs : Comp.RSt LS} {s s' : GenSf TM} (h : StI ρ rs s) (hsofp : s'.sofp = s.sofp)
-    (hbo : s.g.bo ≤ s'.g.bo) : StI ρ rs s' :=
+    (hbo : s.g.bo ≤ s'.g.bo) (hsoft : s'.soft = s.soft := by rfl) : StI ρ rs s' :=
   h.step (fun l q hq => by rw [hsofp] at hq; exact Nat.lt_of_lt_of_le (h.lab l q hq) hbo) hbo (Nat.le_refl _)
-    h.fresh
+    h.fresh (KsS.of_eq hsoft)
 
 /-- **An arm that consumes the entries of the goal** (frame `Frm`): the invariant, the ownership of the other
 entries alive and what their labels name stay. -/
 theorem eat_step {ρ : Rens} {rs : Comp.RSt LS} {z K : List (LazyEnt LS)} {st st' : GenSf TM} (hF : Frm z st st')
-    (hI : StI ρ rs st) (hO : Own st.sofp (z ++ K)) (hK : ∀ k ∈ K, k.o < st.g.bo) :
+    (hks : KsS st st') (hI : StI ρ rs st) (hO : Own st.sofp (z ++ K)) (hK : ∀ k ∈ K, k.o < st.g.bo) :
     StI ρ rs st' ∧ Own st'.sofp K ∧ ∀ k ∈ K, HoonMap.get st'.sofp k.o = HoonMap.get st.sofp k.o := by
   obtain ⟨O, Kf⟩ := own_step (res := []) hF hO hK (fun y hy => absurd hy List.not_mem_nil) (fun lb _ => by simp)
-  exact ⟨hI.step hF.lab hF.bo (Nat.le_refl _) hI.fresh, O, Kf⟩
+  exact ⟨hI.step hF.lab hF.bo (Nat.le_refl _) hI.fresh hks, O, Kf⟩
 
 theorem blkE_nil_iff {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (LazeEnt LS)} {B : List (LazyEnt LS)}
     (h : BlkE sofs sofp ρ A B) : A = [] ↔ B = [] := by
@@ -1214,7 +1220,7 @@ theorem walk_reg {rpS : GoalS LS → SM LS (Laze LS)} {rp : CGoalL LS → List N
     {nex : NextL LS} {K : List (LazyEnt LS)}
     (hrun : rp (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 oc)) region sC = some (nex, st'))
     (I1 : StI ρ rs s1) (O1 : Own s1.sofp K) (hK1 : ∀ k ∈ K, k.o < s1.g.bo) (hsofp : sC.sofp = s1.sofp)
-    (hbo : s1.g.bo ≤ sC.g.bo) (hoc : ThOK sC oc) :
+    (hbo : s1.g.bo ≤ sC.g.bo) (hoc : ThOK sC oc) (hsoft : sC.soft = s1.soft := by rfl) :
     ∃ l rs' ρ', rpS (GoalS.next thisL) rs = some (l, rs') ∧ ρ.Le ρ' ∧ RelB rs'.sofs st'.sofp ρ' l nex.laz ∧
       StI ρ' rs' st' ∧ LazeOK rs'.idg l ∧
       (∀ x ∈ nex.laz.ents, x.o < st'.g.bo ∧ sureEmpty x.sure = false) ∧
@@ -1223,7 +1229,7 @@ theorem walk_reg {rpS : GoalS LS → SM LS (Laze LS)} {rp : CGoalL LS → List N
       (∀ i, i < rs.idg → sofsHas rs'.sofs i = sofsHas rs.sofs i) ∧ ThOK st' nex.th.there := by
   obtain ⟨l, rs', ρ', eS, le, R, I, ok, fr, O, bo, id, Kf, sf, th⟩ :=
     hP (GoalS.next thisL) (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 oc)) region rs sC st' ρ nex K
-      (GoalR.next _ (relB_sure rfl (fun _ => Iff.rfl) rfl)) (lazeOK_this _) (I1.same hsofp hbo)
+      (GoalR.next _ (relB_sure rfl (fun _ => Iff.rfl) rfl)) (lazeOK_this _) (I1.same hsofp hbo hsoft)
       (fun e he => absurd he List.not_mem_nil) (by show Own sC.sofp K; rw [hsofp]; exact O1)
       (fun k hk => Nat.lt_of_lt_of_le (hK1 k hk) hbo)
       (fun lb hlb => by rw [List.mem_singleton.1 hlb]; exact hoc) hrun
@@ -1244,8 +1250,8 @@ theorem walk_n1 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
     obtain ⟨o, s1, e1, hrun⟩ := bind_some hrun
     have hrun' : some ((⟨Lazy.ofSure Sure.bunt, jmp0 o⟩ : NextL LS), s1) = some (nex, st') := hrun
     cases hrun'
-    obtain ⟨F, rfl, hb, hno⟩ := medeLS_frm hI.lab e1
-    obtain ⟨I1, O1, K1⟩ := eat_step F hI hO hK
+    obtain ⟨F, rfl, hb, hno, ks⟩ := medeLS_frm hI.lab e1
+    obtain ⟨I1, O1, K1⟩ := eat_step F ks hI hO hK
     exact ⟨noneL, rs, ρ, eSh, Rens.Le.refl ρ, relB_bunt BlkE.nil, I1, lazeOK_none _,
       fun e he => absurd he List.not_mem_nil, O1, F.bo, Nat.le_refl _, K1, fun _ _ => rfl, ⟨hb, hno⟩⟩
   | done =>
@@ -1337,15 +1343,15 @@ theorem walk_n4 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
   | @next l laz th R =>
     dsimp only at hrun
     obtain ⟨a, s1, e1, hrun⟩ := bind_some hrun
-    have F := collapse_frm hI.lab (hth _ (List.mem_singleton.2 rfl)).2 e1
-    obtain ⟨I1, O1, K1⟩ := eat_step F hI hO hK
+    obtain ⟨F, ks⟩ := collapse_frm hI.lab (hth _ (List.mem_singleton.2 rfl)).2 e1
+    obtain ⟨I1, O1, K1⟩ := eat_step F ks hI hO hK
     obtain ⟨⟨pro, th'⟩, s2, e2, hrun⟩ := bind_some hrun
-    have mid : s2.sofp = s1.sofp ∧ s1.g.bo ≤ s2.g.bo := by
+    have mid : s2.sofp = s1.sofp ∧ s1.g.bo ≤ s2.g.bo ∧ s2.soft = s1.soft := by
       cases a with
       | some x =>
         have e2' : some (x, s1) = some ((pro, th'), s2) := e2
         cases e2'
-        exact ⟨rfl, Nat.le_refl _⟩
+        exact ⟨rfl, Nat.le_refl _, rfl⟩
       | none =>
         obtain ⟨r, sr, er, e2⟩ := bind_some e2
         obtain ⟨gr, fr', rfl⟩ := liftS_inv er
@@ -1353,7 +1359,7 @@ theorem walk_n4 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
         · rw [if_pos ha] at e2
           have e2' : some ((r, th.there), ({ s1 with g := gr } : GenSf TM)) = some ((pro, th'), s2) := e2
           cases e2'
-          exact ⟨rfl, Nat.le_of_eq (re_inv fr').symm⟩
+          exact ⟨rfl, Nat.le_of_eq (re_inv fr').symm, rfl⟩
         · rw [if_neg ha] at e2
           cases e2
     obtain ⟨arg, s3, e3, hrun⟩ := bind_some hrun
@@ -1363,14 +1369,14 @@ theorem walk_n4 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
     have b3 : g3.bo = s2.g.bo := re_inv f3
     obtain ⟨rfl, b4'⟩ := emit_inv f4
     have b4 : g4.bo = g3.bo + 1 := b4'
-    have m2 := mid.2
+    have m2 := mid.2.1
     obtain ⟨l', rs', ρ', eS, le, R', I, ok, fr, O, bo, id, Kf, sf, th⟩ :=
       walk_reg hP hrun I1 O1 (fun k hk => Nat.lt_of_lt_of_le (hK k hk) F.bo) mid.1
         (by show s1.g.bo ≤ g4.bo; omega)
         ⟨by show g3.bo < g4.bo; omega, by
           show HoonMap.get s2.sofp g3.bo = Option.none
           rw [mid.1]
-          exact labOK_none I1.lab _ (by omega)⟩
+          exact labOK_none I1.lab _ (by omega)⟩ mid.2.2
     exact ⟨l', rs', ρ', eS, le, R', I, ok, fr, O, Nat.le_trans F.bo bo, id,
       fun k hk => (Kf k hk).trans (K1 k hk), sf, th⟩
 
@@ -1437,8 +1443,8 @@ theorem walk_n3 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
         rw [if_neg (by rw [hne]; exact hn)]
       rw [eSh]
       obtain ⟨a, s1, e1, hrun⟩ := bind_some hrun
-      have F := collapse_frm hI.lab (hth _ (List.mem_singleton.2 rfl)).2 e1
-      obtain ⟨I1, O1, K1⟩ := eat_step F hI hO hK
+      obtain ⟨F, ks⟩ := collapse_frm hI.lab (hth _ (List.mem_singleton.2 rfl)).2 e1
+      obtain ⟨I1, O1, K1⟩ := eat_step F ks hI hO hK
       cases a with
       | none =>
         have hrun' : (Option.none : Option (NextL LS × GenSf TM)) = some (nex, st') := hrun
@@ -1526,8 +1532,8 @@ theorem walk_n5 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
     obtain ⟨a, s3, e3, eo⟩ := bind_some eo
     have IA : StI ρ rs ({ ({ st with g := g1 } : GenSf TM) with g := g2 } : GenSf TM) :=
       hI.same rfl (by show st.g.bo ≤ g2.bo; omega)
-    have F := collapse_frm IA.lab (hth _ (List.mem_singleton.2 rfl)).2 e3
-    obtain ⟨I1, O1, K1⟩ := eat_step F IA hO (fun k hk => by have := hK k hk; show k.o < g2.bo; omega)
+    obtain ⟨F, ks⟩ := collapse_frm IA.lab (hth _ (List.mem_singleton.2 rfl)).2 e3
+    obtain ⟨I1, O1, K1⟩ := eat_step F ks IA hO (fun k hk => by have := hK k hk; show k.o < g2.bo; omega)
     have fb : g2.bo ≤ s3.g.bo := F.bo
     cases a with
     | none =>
@@ -1571,9 +1577,9 @@ theorem walk_n12 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → B
   obtain ⟨R, b1, en, tb, tn⟩ := simple_step hG (labOK_none hI.lab) hth eS
   obtain ⟨⟨out, pro⟩, s2, e2, hrun⟩ := bind_some hrun
   have IA : StI ρ rs ({ st with g := g1 } : GenSf TM) := hI.gen b1
-  obtain ⟨F, -, -, -⟩ := kerfS_frm IA.lab e2
+  obtain ⟨F, -, -, -, ks⟩ := kerfS_frm IA.lab e2
   have hO' : Own st.sofp (next.laz.ents ++ K) := by rw [en]; exact hO
-  obtain ⟨I1, O1, K1⟩ := eat_step F IA hO' (fun k hk => by have := hK k hk; show k.o < g1.bo; omega)
+  obtain ⟨I1, O1, K1⟩ := eat_step F ks IA hO' (fun k hk => by have := hK k hk; show k.o < g1.bo; omega)
   have fb : g1.bo ≤ s2.g.bo := F.bo
   obtain ⟨rPath, s3, e3, hrun⟩ := bind_some hrun
   obtain ⟨g3, f3, rfl⟩ := liftS_inv e3
@@ -1628,7 +1634,7 @@ theorem walk_n7 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
 theorem stI_start : StI ⟨fun _ _ => False, fun _ _ => False, fun _ _ => False⟩ (rsSt0 : Comp.RSt LS)
     (GenSf.ofGen (gen0 : Gen TM)) := by
   refine ⟨fun l q hq => ?_, fun i _ => ?_, ⟨fun h => h.elim, fun h => h.elim⟩, ⟨fun h => h.elim, fun h => h.elim⟩,
-    fun _ _ h => h.elim, fun _ _ h => h.elim, fun _ _ h => h.elim⟩
+    fun _ _ h => h.elim, fun _ _ h => h.elim, fun _ _ h => h.elim, fun x _ => HoonMap.get_empty x⟩
   · rw [show HoonMap.get (GenSf.ofGen (gen0 : Gen TM)).sofp l = Option.none from HoonMap.get_empty l] at hq
     cases hq
   · unfold sofsHas

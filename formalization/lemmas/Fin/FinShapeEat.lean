@@ -138,22 +138,39 @@ theorem doneBlocks_bo : BoM (doneBlocks : CM TM (Nat × Nat)) := by
 
 /-! ## Steps of `CMS` that only retire labels -/
 
-/-- A step of `CMS` that does not lower `bo-gen` and changes `sofp.gen` only by retiring labels of `L`. -/
+/-- **No call is opened** between two states: a block with no entry in `soft.gen` has none after. -/
+def KsS (s s' : GenSf TM) : Prop := ∀ x, HoonMap.get s.soft x = Option.none → HoonMap.get s'.soft x = Option.none
+
+theorem KsS.refl (s : GenSf TM) : KsS s s := fun _ h => h
+
+theorem KsS.trans {s s1 s2 : GenSf TM} (h : KsS s s1) (h' : KsS s1 s2) : KsS s s2 := fun x hx => h' x (h x hx)
+
+theorem KsS.of_eq {s s' : GenSf TM} (h : s'.soft = s.soft) : KsS s s' := fun x hx => by rw [h]; exact hx
+
+/-- No call is open at a block at or above `bo-gen`. -/
+def SoftTop (s : GenSf TM) : Prop := ∀ x, s.g.bo ≤ x → HoonMap.get s.soft x = Option.none
+
+theorem SoftTop.step {s s' : GenSf TM} (h : SoftTop s) (hk : KsS s s') (hbo : s.g.bo ≤ s'.g.bo) : SoftTop s' :=
+  fun x hx => hk x (h x (Nat.le_trans hbo hx))
+
+/-- A step of `CMS` that does not lower `bo-gen`, changes `sofp.gen` only by retiring labels of `L`, and opens no
+call in `soft.gen` (a block with no entry there has none after it). -/
 def SfM {α : Type} (L : List Nat) (m : CMS TM α) : Prop :=
   ∀ s a s', m s = some (a, s') → s.g.bo ≤ s'.g.bo ∧
-    ∀ lb, HoonMap.get s'.sofp lb = HoonMap.get s.sofp lb ∨ (lb ∈ L ∧ HoonMap.get s'.sofp lb = Option.none)
+    (∀ lb, HoonMap.get s'.sofp lb = HoonMap.get s.sofp lb ∨ (lb ∈ L ∧ HoonMap.get s'.sofp lb = Option.none)) ∧
+    ∀ x, HoonMap.get s.soft x = Option.none → HoonMap.get s'.soft x = Option.none
 
 theorem SfM.pure {α : Type} {L : List Nat} (a : α) : SfM L (Pure.pure a : CMS TM α) := fun s b s' h => by
   have h' : some (a, s) = some (b, s') := h
   cases h'
-  exact ⟨Nat.le_refl _, fun _ => Or.inl rfl⟩
+  exact ⟨Nat.le_refl _, fun _ => Or.inl rfl, fun _ h => h⟩
 
 theorem SfM.bind {α β : Type} {L : List Nat} {m : CMS TM α} {f : α → CMS TM β} (hm : SfM L m)
     (hf : ∀ a, SfM L (f a)) : SfM L (m >>= f) := fun s b s' h => by
   obtain ⟨a, s1, e1, e2⟩ := bind_some h
-  obtain ⟨b1, k1⟩ := hm s a s1 e1
-  obtain ⟨b2, k2⟩ := hf a s1 b s' e2
-  refine ⟨Nat.le_trans b1 b2, fun lb => ?_⟩
+  obtain ⟨b1, k1, t1⟩ := hm s a s1 e1
+  obtain ⟨b2, k2, t2⟩ := hf a s1 b s' e2
+  refine ⟨Nat.le_trans b1 b2, fun lb => ?_, fun x h => t2 x (t1 x h)⟩
   rcases k2 lb with h2 | ⟨m2, h2⟩
   · rcases k1 lb with h1 | ⟨m1, h1⟩
     · exact Or.inl (h2.trans h1)
@@ -170,39 +187,39 @@ theorem SfM.ite {α : Type} {L : List Nat} {c : Prop} [Decidable c] {a b : CMS T
 
 theorem SfM.mono {α : Type} {L L' : List Nat} {m : CMS TM α} (h : SfM L m) (hL : ∀ x ∈ L, x ∈ L') :
     SfM L' m := fun s a s' e => by
-  obtain ⟨b, k⟩ := h s a s' e
-  refine ⟨b, fun lb => ?_⟩
+  obtain ⟨b, k, t⟩ := h s a s' e
+  refine ⟨b, fun lb => ?_, t⟩
   rcases k lb with h1 | ⟨m1, h1⟩
   · exact Or.inl h1
   · exact Or.inr ⟨hL lb m1, h1⟩
 
 theorem SfM.lift {α : Type} {L : List Nat} {m : CM TM α} (h : BoM m) : SfM L (liftS m) := fun s a s' e => by
   obtain ⟨g1, e1, rfl⟩ := liftS_inv e
-  exact ⟨h s.g a g1 e1, fun _ => Or.inl rfl⟩
+  exact ⟨h s.g a g1 e1, fun _ => Or.inl rfl, fun _ h => h⟩
 
 theorem SfM.ofKe {α : Type} {L : List Nat} {m : CMS TM α} (h : KeM m) : SfM L m := fun s a s' e => by
   have k := h s a s' e
-  exact ⟨Nat.le_of_eq k.bo.symm, fun _ => Or.inl (by rw [k.sofp])⟩
+  exact ⟨Nat.le_of_eq k.bo.symm, fun _ => Or.inl (by rw [k.sofp]), k.soft0⟩
 
 theorem SfM.get {L : List Nat} : SfM L (MonadState.get : CMS TM (GenSf TM)) := fun s a s' h => by
   have h' : some (s, s) = some (a, s') := h
   cases h'
-  exact ⟨Nat.le_refl _, fun _ => Or.inl rfl⟩
+  exact ⟨Nat.le_refl _, fun _ => Or.inl rfl, fun _ h => h⟩
 
 theorem SfM.sofpGet {L : List Nat} (l : Nat) : SfM L (sofpGet l : CMS TM (Option SoftPart)) := fun s a s' h => by
   have h' : some (HoonMap.get s.sofp l, s) = some (a, s') := h
   cases h'
-  exact ⟨Nat.le_refl _, fun _ => Or.inl rfl⟩
+  exact ⟨Nat.le_refl _, fun _ => Or.inl rfl, fun _ h => h⟩
 
 theorem SfM.softHead {L : List Nat} (o : Nat) : SfM L (softHead o : CMS TM Nat) := fun s a s' h => by
   obtain ⟨c, _, e⟩ := Option.map_eq_some_iff.1 h
   cases e
-  exact ⟨Nat.le_refl _, fun _ => Or.inl rfl⟩
+  exact ⟨Nat.le_refl _, fun _ => Or.inl rfl, fun _ h => h⟩
 
 theorem SfM.softEnd (l : Nat) : SfM [l] (softEnd l : CMS TM Unit) := fun s a s' h => by
   have h' : some ((), ({ s with sofp := HoonMap.del s.sofp l } : GenSf TM)) = some (a, s') := h
   cases h'
-  refine ⟨Nat.le_refl _, fun lb => ?_⟩
+  refine ⟨Nat.le_refl _, fun lb => ?_, fun _ h => h⟩
   show HoonMap.get (HoonMap.del s.sofp l) lb = HoonMap.get s.sofp lb ∨ _
   rw [HoonMap.get_del]
   by_cases hl : lb = l
@@ -387,7 +404,8 @@ theorem kernS_sf (o : Nat) (laz : Lazy LS) : SfM (o :: laz.ents.map (·.o)) (ker
 /-- **The frame of `+kerf`**: the block it makes is the next one. -/
 theorem kerfS_frm {nex : NextL LS} {st st' : GenSf TM} {o r : Nat} (hlab : LabOK st)
     (hrun : kerfS nex st = some ((o, r), st')) :
-    Frm nex.laz.ents st st' ∧ o = st.g.bo ∧ st.g.bo < st'.g.bo ∧ HoonMap.get st'.sofp o = Option.none := by
+    Frm nex.laz.ents st st' ∧ o = st.g.bo ∧ st.g.bo < st'.g.bo ∧ HoonMap.get st'.sofp o = Option.none ∧
+      KsS st st' := by
   unfold kerfS at hrun
   obtain ⟨o', sA, eE, hrun⟩ := bind_some hrun
   obtain ⟨gA, eEm, rfl⟩ := liftS_inv eE
@@ -395,13 +413,13 @@ theorem kerfS_frm {nex : NextL LS} {st st' : GenSf TM} {o r : Nat} (hlab : LabOK
   have hrun' : some ((o', r'), sB) = some ((o, r), st') := hrun
   cases hrun'
   obtain ⟨rfl, hb⟩ := emit_inv eEm
-  obtain ⟨hb2, hs⟩ := kernS_sf _ _ _ _ _ eK
+  obtain ⟨hb2, hs, hks⟩ := kernS_sf _ _ _ _ _ eK
   have hb2' : gA.bo ≤ st'.g.bo := hb2
   have hno : HoonMap.get st'.sofp st.g.bo = Option.none := by
     rcases hs st.g.bo with h | ⟨_, h⟩
     · rw [h]; exact labOK_none hlab _ (Nat.le_refl _)
     · exact h
-  refine ⟨frm_of_sf hlab (by omega) hs fun lb hm => ?_, rfl, by omega, hno⟩
+  refine ⟨frm_of_sf hlab (by omega) hs fun lb hm => ?_, rfl, by omega, hno, hks⟩
   rcases List.mem_cons.1 hm with rfl | hm
   · exact Or.inr (labOK_none hlab _ (Nat.le_refl _))
   · obtain ⟨x, hx, e⟩ := List.mem_map.1 hm
@@ -410,7 +428,8 @@ theorem kerfS_frm {nex : NextL LS} {st st' : GenSf TM} {o r : Nat} (hlab : LabOK
 /-- **The frame of `+mede`.** -/
 theorem medeLS_frm {th : Jmp} {som : Noun} {laz : Lazy LS} {st st' : GenSf TM} {o : Nat} (hlab : LabOK st)
     (hrun : medeLS th som laz st = some (o, st')) :
-    Frm laz.ents st st' ∧ o = st.g.bo ∧ st.g.bo < st'.g.bo ∧ HoonMap.get st'.sofp o = Option.none := by
+    Frm laz.ents st st' ∧ o = st.g.bo ∧ st.g.bo < st'.g.bo ∧ HoonMap.get st'.sofp o = Option.none ∧
+      KsS st st' := by
   unfold medeLS at hrun
   obtain ⟨o', sA, eE, hrun⟩ := bind_some hrun
   obtain ⟨gA, eEm, rfl⟩ := liftS_inv eE
@@ -434,13 +453,13 @@ theorem medeLS_frm {th : Jmp} {som : Noun} {laz : Lazy LS} {st st' : GenSf TM} {
       have hrun' : some (st.g.bo, s2) = some (o, st') := hrun
       cases hrun'
       rfl
-  obtain ⟨hb2, hs⟩ := tail _ _ _ hrun
+  obtain ⟨hb2, hs, hks⟩ := tail _ _ _ hrun
   have hb2' : gA.bo ≤ st'.g.bo := hb2
   have hno : HoonMap.get st'.sofp st.g.bo = Option.none := by
     rcases hs st.g.bo with h | ⟨_, h⟩
     · rw [h]; exact labOK_none hlab _ (Nat.le_refl _)
     · exact h
-  refine ⟨frm_of_sf hlab (by omega) hs fun lb hm => ?_, ho, by omega, by rw [ho]; exact hno⟩
+  refine ⟨frm_of_sf hlab (by omega) hs fun lb hm => ?_, ho, by omega, by rw [ho]; exact hno, hks⟩
   rcases List.mem_cons.1 hm with rfl | hm
   · exact Or.inr (labOK_none hlab _ (Nat.le_refl _))
   · obtain ⟨x, hx, e⟩ := List.mem_map.1 hm
@@ -450,7 +469,7 @@ set_option maxHeartbeats 800000 in
 /-- **The frame of `+collapse-lazy-atom`**, where the block of the goal's jump is no soft label. -/
 theorem collapse_frm {nex : NextL LS} {st st' : GenSf TM} {a : Option (Nat × Nat)} (hlab : LabOK st)
     (hth : HoonMap.get st.sofp nex.th.there = Option.none)
-    (hrun : collapseLazyAtomLS nex st = some (a, st')) : Frm nex.laz.ents st st' := by
+    (hrun : collapseLazyAtomLS nex st = some (a, st')) : Frm nex.laz.ents st st' ∧ KsS st st' := by
   have triv : ∀ g' : Gen TM, st.g.bo ≤ g'.bo → Frm nex.laz.ents st ({ st with g := g' } : GenSf TM) :=
     fun g' hb => frm_of_sf (L := []) hlab hb (fun _ => Or.inl rfl) (fun lb hm => absurd hm List.not_mem_nil)
   unfold collapseLazyAtomLS at hrun
@@ -462,7 +481,7 @@ theorem collapse_frm {nex : NextL LS} {st st' : GenSf TM} {a : Option (Nat × Na
     · rw [if_pos hn] at hrun
       have hrun' : some ((Option.none : Option (Nat × Nat)), st) = some (a, st') := hrun
       cases hrun'
-      exact triv st.g (Nat.le_refl _)
+      exact ⟨triv st.g (Nat.le_refl _), KsS.refl _⟩
     · rw [if_neg hn] at hrun
       obtain ⟨⟨nedSure, lop⟩, s1, e1, hrun⟩ := bind_some hrun
       obtain ⟨g1, f1, rfl⟩ := liftS_inv e1
@@ -487,14 +506,14 @@ theorem collapse_frm {nex : NextL LS} {st st' : GenSf TM} {a : Option (Nat × Na
             ({ ({ ({ st with g := g1 } : GenSf TM) with g := g2 } : GenSf TM) with g := g3 } : GenSf TM)) =
             some (a, st') := hrun
         cases hrun'
-        exact triv g3 (by omega)
+        exact ⟨triv g3 (by omega), KsS.refl _⟩
       · rw [if_neg hd] at hrun
         obtain ⟨u2, s5, e5, hrun⟩ := bind_some hrun
         have hrun' : some (some (r, there), s5) = some (a, st') := hrun
         cases hrun'
-        obtain ⟨hb5, hs⟩ := walkLazyS_sf (collapseGateS_sf r there) there _ _ _ _ e5
+        obtain ⟨hb5, hs, hks⟩ := walkLazyS_sf (collapseGateS_sf r there) there _ _ _ _ e5
         have hb5' : g3.bo ≤ st'.g.bo := hb5
-        refine frm_of_sf hlab (by omega) hs fun lb hm => ?_
+        refine ⟨frm_of_sf hlab (by omega) hs fun lb hm => ?_, hks⟩
         rcases List.mem_cons.1 hm with rfl | hm
         · rcases hthere with rfl | hge
           · exact Or.inr hth
@@ -688,7 +707,8 @@ set_option maxHeartbeats 800000 in
 label.  (Where it answers `~` the state is the state before: `lerfS_none`.) -/
 theorem lerfS_frm {nex nx : NextL LS} {q r : Nomm} {st st' : GenSf TM} (hlab : LabOK st)
     (hrun : lerfS nex q r st = some (some nx, st')) :
-    Frm nex.laz.ents st st' ∧ nx.th.there < st'.g.bo ∧ HoonMap.get st'.sofp nx.th.there = Option.none := by
+    Frm nex.laz.ents st st' ∧ nx.th.there < st'.g.bo ∧ HoonMap.get st'.sofp nx.th.there = Option.none ∧
+      KsS st st' := by
   unfold lerfS at hrun
   dsimp only at hrun
   obtain ⟨lo, s0, e0, hrun⟩ := bind_some hrun
@@ -738,13 +758,13 @@ theorem lerfS_frm {nex nx : NextL LS} {q r : Nomm} {st st' : GenSf TM} (hlab : L
     · rw [if_neg hd] at hr
       obtain ⟨u, sb, eb, hr⟩ := bind_some hr
       exact restInv _ hr
-  obtain ⟨hb4, hs⟩ := tail _ _ _ hrun
+  obtain ⟨hb4, hs, hks⟩ := tail _ _ _ hrun
   have hb4' : g3.bo ≤ st'.g.bo := hb4
   have hno : HoonMap.get st'.sofp g2.bo = Option.none := by
     rcases hs g2.bo with h | ⟨_, h⟩
     · rw [h]; exact labOK_none hlab _ (by omega)
     · exact h
-  refine ⟨frm_of_sf (s := st) hlab (by omega) hs fun lb hm => ?_, by rw [hnx]; omega, by rw [hnx]; exact hno⟩
+  refine ⟨frm_of_sf (s := st) hlab (by omega) hs fun lb hm => ?_, by rw [hnx]; omega, by rw [hnx]; exact hno, hks⟩
   rcases List.mem_cons.1 hm with e | hm
   · rw [e]; exact Or.inr (labOK_none hlab _ (by omega))
   · obtain ⟨x, hx, e⟩ := List.mem_map.1 hm

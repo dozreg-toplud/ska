@@ -218,9 +218,11 @@ theorem Rens.le_addSect (ρ : Rens) (i o : Nat) : ρ.Le (ρ.addSect i o) :=
 /-- The invariant with the pairs of a fork. -/
 theorem StI.addSect {ρ : Rens} {rs rs' : Comp.RSt LS} {st st' : GenSf TM} (h : StI ρ rs st)
     (hid : rs'.idg = rs.idg + 2) (hsofs : rs'.sofs = rs.sofs) (hbo : st.g.bo + 2 ≤ st'.g.bo)
-    (hsofp : st'.sofp = st.sofp) : StI (ρ.addSect rs.idg st.g.bo) rs' st' := by
+    (hsofp : st'.sofp = st.sofp) (hsoft : st'.soft = st.soft := by rfl) :
+    StI (ρ.addSect rs.idg st.g.bo) rs' st' := by
   refine ⟨fun l q hq => ?_, fun i hi => ?_, ⟨@fun a b b' h1 h2 => ?_, @fun a a' b h1 h2 => ?_⟩,
-    ⟨@fun a b b' h1 h2 => ?_, @fun a a' b h1 h2 => ?_⟩, fun a b hab => ?_, fun a b hab => ?_, fun a b hab => ?_⟩
+    ⟨@fun a b b' h1 h2 => ?_, @fun a a' b h1 h2 => ?_⟩, fun a b hab => ?_, fun a b hab => ?_, fun a b hab => ?_,
+    h.top.step (KsS.of_eq hsoft) (by omega)⟩
   · rw [hsofp] at hq
     have := h.lab l q hq
     omega
@@ -650,8 +652,8 @@ theorem walk_n6 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
       · -- `+lerf` answers `~`: `+kerf`
         dsimp only at hrun2
         obtain ⟨⟨out, pro⟩, s2, eK, hrun3⟩ := bind_some hrun2
-        obtain ⟨F, rfl, hb, hno⟩ := kerfS_frm hI.lab eK
-        obtain ⟨I1, O1, K1⟩ := eat_step F hI hO hK
+        obtain ⟨F, rfl, hb, hno, ks⟩ := kerfS_frm hI.lab eK
+        obtain ⟨I1, O1, K1⟩ := eat_step F ks hI hO hK
         obtain ⟨l2, rs', ρ', eS, le, R', I', fr', O', bo', id', Kf', sf', th'⟩ :=
           walk_sixSimple hP hQ hR hqO (lS := thisL) (sur := ⟨Need.this pro, HoonSet.empty⟩) rfl rfl
             (fun _ => Iff.rfl) (lazeOK_this _) I1 O1 (fun k hk => Nat.lt_of_lt_of_le (hK k hk) F.bo) hrun3
@@ -659,8 +661,8 @@ theorem walk_n6 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
           fun k hk => (Kf' k hk).trans (K1 k hk), sf', th'⟩
       · -- `+lerf` answers a need
         dsimp only at hrun2
-        obtain ⟨F, thl, thn⟩ := lerfS_frm hI.lab eL
-        obtain ⟨I1, O1, K1⟩ := eat_step F hI hO hK
+        obtain ⟨F, thl, thn, ks⟩ := lerfS_frm hI.lab eL
+        obtain ⟨I1, O1, K1⟩ := eat_step F ks hI hO hK
         obtain ⟨⟨nsur, nents⟩, nth⟩ := nx
         dsimp only at hnx
         subst hnx
@@ -707,9 +709,9 @@ theorem walk_n2_ind {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
   obtain ⟨R, b1, en, tb, tn⟩ := simple_step hG (labOK_none hI.lab) hth eS
   obtain ⟨⟨out, pro⟩, s2, e2, hrun⟩ := bind_some hrun
   have IA : StI ρ rs ({ st with g := g1 } : GenSf TM) := hI.gen b1
-  obtain ⟨F, -, -, -⟩ := kerfS_frm IA.lab e2
+  obtain ⟨F, -, -, -, ks⟩ := kerfS_frm IA.lab e2
   have hO' : Own st.sofp (next.laz.ents ++ K) := by rw [en]; exact hO
-  obtain ⟨I1, O1, K1⟩ := eat_step F IA hO' (fun k hk => by have := hK k hk; show k.o < g1.bo; omega)
+  obtain ⟨I1, O1, K1⟩ := eat_step F ks IA hO' (fun k hk => by have := hK k hk; show k.o < g1.bo; omega)
   have fb : g1.bo ≤ s2.g.bo := F.bo
   obtain ⟨rSub, s3, e3, hrun⟩ := bind_some hrun
   obtain ⟨g3, f3, rfl⟩ := liftS_inv e3
