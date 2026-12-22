@@ -1,4 +1,5 @@
 import lemmas.Total.GExtReg
+import lemmas.Total.GAvStep
 
 /-!
 # The flag path of a deferred `%mean`, on block graphs (track TOT, run twenty-five, task 1)
@@ -817,6 +818,547 @@ theorem MeanCx.x2 (C : MeanCx D) :
       omega
 
 #print axioms MeanCx.x2
+
+/-! ## Step 3: the cold blocks behind `last` -/
+
+theorem homeOf_self {N : Nat → Prop} {hm a : Nat} (h : hm ≠ a) : ∀ y, homeOf N hm y = a → y = a := by
+  intro y hy
+  by_cases c : N y
+  · rw [homeOf_new c] at hy; exact absurd hy h
+  · rwa [homeOf_old c] at hy
+
+/-- The ops of the head block behind the chain. -/
+theorem MD.bh'_op {i : Nat} {op : Pole} (hop : D.bh'.body[i]? = some op) :
+    (i < D.opsR.length ∧ D.bh.body[i]? = some op) ∨ op = Pole.imm (A 0) D.gW.re := by
+  have hop : (D.opsR ++ [Pole.imm (A 0) D.gW.re])[i]? = some op := hop
+  by_cases hi : i < D.opsR.length
+  · rw [List.getElem?_append_left hi] at hop
+    refine Or.inl ⟨hi, ?_⟩
+    show (D.opsR ++ D.XR)[i]? = some op
+    rw [List.getElem?_append_left hi]
+    exact hop
+  · rw [List.getElem?_append_right (Nat.le_of_not_lt hi)] at hop
+    cases hk : i - D.opsR.length with
+    | zero =>
+      rw [hk] at hop
+      exact Or.inr (Option.some.inj hop).symm
+    | succ k => rw [hk] at hop; cases hop
+
+/-- The jumps of the view behind the chain. -/
+theorem MeanCx.g2_jmp (C : MeanCx D) {x : Nat} {b : Blob} {j : Jmp} (h : D.G2 x = some b)
+    (hj : j ∈ getJmps b.fin) :
+    (x = D.head ∧ j.there = D.first) ∨
+    ((D.gp.bo ≤ x ∧ x < D.gL.bo) ∧ j.there < x ∧ ((j.there = D.o ∧ x = D.gp.bo) ∨ D.gp.bo ≤ j.there)) ∨
+    (x = D.plain ∧ j.there = D.N) ∨ (x = D.N ∧ j.there = D.out) ∨
+    (x ≠ D.head ∧ x ≠ D.plain ∧ x ≠ D.N ∧ ¬ (D.gp.bo ≤ x ∧ x < D.gL.bo) ∧ D.G0 x = some b) := by
+  rcases C.g2_cases h with ⟨c1, c2⟩ | ⟨c1, b0, hb0, e⟩ | ⟨c1, c2, c3⟩
+  · rw [c2] at hj
+    have := hop_jmp hj
+    subst this
+    exact Or.inl ⟨c1, rfl⟩
+  · subst e
+    obtain ⟨j0, hj0, e⟩ := ren_jmp hj
+    subst e
+    obtain ⟨j1, j2, _⟩ := C.R2.jmp x b0 j0 c1.1 hb0 hj0
+    refine Or.inr (Or.inl ⟨c1, j1, ?_⟩)
+    by_cases hlt : j0.there < D.gp.bo
+    · obtain ⟨e1, e2⟩ := C.e6 x b0 j0 c1.1 hb0 hj0 hlt
+      exact Or.inl ⟨e2, e1⟩
+    · exact Or.inr (Nat.le_of_not_lt hlt)
+  · rcases C.g1_jmp c3 hj with ⟨d1, d2⟩ | ⟨d1, d2⟩ | ⟨d1, d2, d3⟩
+    · exact Or.inr (Or.inr (Or.inl ⟨d1, by rw [d2]⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d1, by rw [d2]⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨c1, d1, d2, c2, d3⟩)))
+
+theorem MeanCx.pred2O (C : MeanCx D) {x : Nat} {b : Blob} {j : Jmp} (h : D.G2 x = some b)
+    (hj : j ∈ getJmps b.fin) (hjo : j.there = D.o) : x = D.gp.bo := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  obtain ⟨a1, a2, a3, a4⟩ := C.aft D.out (GFrom.refl _)
+  rcases C.g2_jmp h hj with ⟨_, c⟩ | ⟨_, _, c⟩ | ⟨_, c⟩ | ⟨_, c⟩ | ⟨c1, _, _, _, c⟩
+  · omega
+  · rcases c with c | c
+    · exact c.2
+    · omega
+  · omega
+  · omega
+  · exact absurd (C.predO x b j c hj hjo) c1
+
+theorem MeanCx.pred2L (C : MeanCx D) {x : Nat} {b : Blob} {j : Jmp} (h : D.G2 x = some b)
+    (hj : j ∈ getJmps b.fin) (hjo : j.there = D.last) : x = D.o := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  obtain ⟨a1, a2, a3, a4⟩ := C.aft D.out (GFrom.refl _)
+  rcases C.g2_jmp h hj with ⟨_, c⟩ | ⟨_, _, c⟩ | ⟨_, c⟩ | ⟨_, c⟩ | ⟨c1, _, _, _, c⟩
+  · omega
+  · omega
+  · omega
+  · omega
+  · exact C.predL x b j c hj hjo
+
+theorem MeanCx.pred2P (C : MeanCx D) {x : Nat} {b : Blob} {j : Jmp} (h : D.G2 x = some b)
+    (hj : j ∈ getJmps b.fin) (hjo : j.there = D.plain) : x = D.last := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  obtain ⟨a1, a2, a3, a4⟩ := C.aft D.out (GFrom.refl _)
+  rcases C.g2_jmp h hj with ⟨_, c⟩ | ⟨_, _, c⟩ | ⟨_, c⟩ | ⟨_, c⟩ | ⟨c1, _, _, _, c⟩
+  · omega
+  · omega
+  · omega
+  · omega
+  · exact C.predP x b j c hj hjo
+
+theorem MeanCx.g2_o (C : MeanCx D) : D.G2 D.o = some ⟨[], D.boR, Termin.hop ⟨[], D.last⟩⟩ := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  rw [MD.g2_old (by omega) (by omega), MD.g1_old (by omega) (by omega)]
+  exact C.h0o
+
+theorem MeanCx.g2_l (C : MeanCx D) : D.G2 D.last = some D.bl := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  rw [MD.g2_old (by omega) (by omega), MD.g1_old (by omega) (by omega)]
+  exact C.h0l
+
+theorem MeanCx.g2_p (C : MeanCx D) : D.G2 D.plain = some ⟨[], [D.hmp], Termin.hop ⟨[none], D.N⟩⟩ := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  rw [MD.g2_old (by omega) (by omega)]
+  exact C.g1_p
+
+theorem MeanCx.g2_J (C : MeanCx D) : D.G2 D.N = some ⟨[D.M], [], Termin.hop ⟨[], D.out⟩⟩ := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  rw [MD.g2_old (by omega) (by omega)]
+  exact C.g1_J
+
+/-- The flag is no proxy: it is above the old registers. -/
+theorem MeanCx.uf (C : MeanCx D) : D.u D.f = D.f := by
+  obtain ⟨r1, r2, r3, r4, r5⟩ := C.rg
+  have := (C.hF D.f C.fF).1
+  exact C.ufix D.f (by omega)
+
+/-- The flag is available at the block of the bond behind the chain. -/
+theorem MeanCx.av2_of (C : MeanCx D) : avOf D.G2 0 D.o D.f ∧ GDefd D.G2 D.f := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  obtain ⟨pn, hW⟩ := C.e2
+  have hW2 := C.g2_newB (Nat.le_refl _) hW
+  have hd : D.f ∈ blockDefs (renBlob D.u ⟨pn ++ [D.f], [], Termin.hop (jmp0 D.o)⟩) := by
+    have := ren_def (u := D.u) (par_defs (b := ⟨pn ++ [D.f], [], Termin.hop (jmp0 D.o)⟩)
+      (List.mem_append_right _ List.mem_cons_self))
+    rw [C.uf] at this
+    exact this
+  exact ⟨avOf_one hW2 (fun x bx j hb hj hjo => C.pred2O hb hj hjo) (by omega) (Or.inr hd), _, _, hW2, hd⟩
+
+/-- The registers of the view behind the chain. -/
+theorem MeanCx.g2_reg (C : MeanCx D) {k : Nat} {b : Blob} (h : D.G2 k = some b) :
+    (∀ r ∈ blockDefs b, r < D.B ∨ r = D.M ∨ D.gW.re ≤ r) ∧ ∀ i r, ReadAt b i r → r < D.B ∨ D.gW.re ≤ r := by
+  obtain ⟨r1, r2, r3, r4, r5⟩ := C.rg
+  rcases C.g2_cases h with ⟨c1, c2⟩ | ⟨c1, b0, hb0, e⟩ | ⟨c1, c2, c3⟩
+  · subst c2
+    refine ⟨fun r hr => ?_, fun i r hr => ?_⟩
+    · rcases MD.bh'_defs hr with c | c
+      · refine Or.inl ((C.reg0 _ _ C.h0h).1 r ?_)
+        show r ∈ ([] : List Nat) ++ (D.opsR ++ D.XR).filterMap aliasDst
+        rw [List.nil_append, List.filterMap_append]
+        exact List.mem_append_left _ c
+      · exact Or.inr (Or.inr (by omega))
+    · rcases readAt_inv hr with ⟨op, hop, hrr⟩ | ⟨_, hf⟩
+      · rcases MD.bh'_op hop with ⟨_, c⟩ | c
+        · exact Or.inl ((C.reg0 _ _ C.h0h).2 i r (readAt_body (b := D.bh) c hrr))
+        · rw [c] at hrr
+          exact absurd hrr (imm_reads _ _ _)
+      · have hf : r ∈ finRegs (Termin.hop ⟨[], D.first⟩) := hf
+        simp [finRegs, jmpRegs] at hf
+  · subst e
+    refine ⟨fun r hr => ?_, fun i r hr => C.chain_read c1.1 hb0 hr⟩
+    obtain ⟨d, hd, e⟩ := ren_def_inv hr
+    obtain ⟨e1, e2⟩ := C.chain_def c1.1 hb0 hd
+    rw [← e, e1]
+    rcases e2 with c | c
+    · exact Or.inl c.2
+    · exact Or.inr (Or.inr (by omega))
+  · obtain ⟨h1, h2⟩ := C.g1_reg c3
+    exact ⟨fun r hr => (h1 r hr).elim Or.inl (fun c => Or.inr (Or.inl c)), fun i r hr => Or.inl (h2 i r hr)⟩
+
+theorem MeanCx.g3_l (C : MeanCx D) : D.G3 D.last = some D.bl' := by
+  show (if D.last = D.last ∨ (D.gj.bo ≤ D.last ∧ D.last < D.gW.bo) then D.G4 D.last else D.G2 D.last) = _
+  rw [if_pos (Or.inl rfl)]
+  exact C.h4l
+
+theorem MeanCx.g3_new (C : MeanCx D) {x : Nat} (h1 : D.gj.bo ≤ x) (h2 : x < D.gW.bo) :
+    D.G3 x = (HoonMap.get D.gW.blocks x).map (renBlob D.u) := by
+  show (if x = D.last ∨ (D.gj.bo ≤ x ∧ x < D.gW.bo) then D.G4 x else D.G2 x) = _
+  rw [if_pos (Or.inr ⟨h1, h2⟩)]
+  exact C.h4w x h1 h2
+
+theorem MeanCx.g3_cases (C : MeanCx D) {x : Nat} {b : Blob} (h : D.G3 x = some b) :
+    (x = D.last ∧ b = D.bl') ∨
+    ((D.gj.bo ≤ x ∧ x < D.gW.bo) ∧ ∃ b0, HoonMap.get D.gW.blocks x = some b0 ∧ b = renBlob D.u b0) ∨
+    (x ≠ D.last ∧ ¬ (D.gj.bo ≤ x ∧ x < D.gW.bo) ∧ D.G2 x = some b) := by
+  by_cases h1 : x = D.last
+  · rw [h1, C.g3_l] at h
+    exact Or.inl ⟨h1, (Option.some.inj h).symm⟩
+  · by_cases h2 : D.gj.bo ≤ x ∧ x < D.gW.bo
+    · rw [C.g3_new h2.1 h2.2] at h
+      cases hg : HoonMap.get D.gW.blocks x with
+      | none => rw [hg] at h; cases h
+      | some b0 =>
+        rw [hg] at h
+        exact Or.inr (Or.inl ⟨h2, b0, rfl, (Option.some.inj h).symm⟩)
+    · rw [MD.g3_old h1 h2] at h
+      exact Or.inr (Or.inr ⟨h1, h2, h⟩)
+
+theorem MeanCx.g3_J (C : MeanCx D) : D.G3 D.N = some ⟨[D.M], [], Termin.hop ⟨[], D.out⟩⟩ := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  rw [MD.g3_old (by omega) (by omega)]
+  exact C.g2_J
+
+theorem MeanCx.g3_aft (C : MeanCx D) {t : Nat} (h : GFrom D.G0 D.out t) : D.G3 t = D.G0 t := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  obtain ⟨a1, a2, a3, a4⟩ := C.aft t h
+  have htN : t < D.N := by
+    rcases gFrom_last h with c | ⟨y, b, j, _, hb, hj, e⟩
+    · omega
+    · have := C.closed0 y b j hb hj
+      omega
+  rw [MD.g3_old a2 (by omega)]
+  exact C.g2_aft h
+
+/-- A definition before the cold blocks is one behind them. -/
+theorem MeanCx.keep3 (C : MeanCx D) {r : Nat} (h : GDefd D.G2 r) : GDefd D.G3 r := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  obtain ⟨k, b, hb, hr⟩ := h
+  by_cases hk : k = D.last
+  · rw [hk, C.g2_l] at hb
+    cases hb
+    cases hr
+  · have hkN : ¬ (D.gj.bo ≤ k ∧ k < D.gW.bo) := by
+      intro hkN
+      rw [MD.g2_old (by omega) (by omega), MD.g1_old (by omega) (by omega), C.fresh0 k (by omega)] at hb
+      cases hb
+    exact ⟨k, b, by rw [MD.g3_old hk hkN]; exact hb, hr⟩
+
+/-- Behind a cold block below `y` the code stays below `y` among the cold blocks, or is at the join block, or at a
+block reached from `out` before. -/
+def MD.Q3 (D : MD) (y t : Nat) : Prop := (D.gj.bo ≤ t ∧ t < y) ∨ t = D.N ∨ GFrom D.G0 D.out t
+
+theorem MeanCx.reach3 (C : MeanCx D) {y : Nat} (hy : y ≤ D.gW.bo) {t z : Nat} (h : GFrom D.G3 t z) :
+    D.Q3 y t → D.Q3 y z := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  induction h with
+  | refl x => exact fun h => h
+  | @step x z b j hb hj _ ih =>
+    intro hq
+    refine ih ?_
+    rcases hq with c | c | c
+    · rw [C.g3_new c.1 (by omega)] at hb
+      cases hg : HoonMap.get D.gW.blocks x with
+      | none => rw [hg] at hb; cases hb
+      | some b0 =>
+        rw [hg] at hb
+        cases hb
+        obtain ⟨j0, hj0, e⟩ := ren_jmp hj
+        subst e
+        obtain ⟨j1, j2, _⟩ := C.R3.jmp x b0 j0 c.1 hg hj0
+        have j2 : D.N ≤ j0.there := j2
+        by_cases hN : j0.there = D.N
+        · exact Or.inr (Or.inl hN)
+        · exact Or.inl ⟨by show D.gj.bo ≤ j0.there; omega, by show j0.there < y; omega⟩
+    · rw [c, C.g3_J] at hb
+      cases hb
+      rw [hop_jmp hj]
+      exact Or.inr (Or.inr (GFrom.refl _))
+    · rw [C.g3_aft c] at hb
+      exact Or.inr (Or.inr (c.snoc hb hj))
+
+set_option maxHeartbeats 1600000 in
+theorem MeanCx.x3 (C : MeanCx D) :
+    GExt D.G2 D.G3 (fun x => D.gj.bo ≤ x ∧ x < D.gW.bo) (homeOf (fun x => D.gj.bo ≤ x ∧ x < D.gW.bo) D.plain)
+      (fun x r => AvR D.G3 D.gW.bo D.lo3 (fun r => avOf D.G2 0 D.last r) x r ∨ False) (fun _ => False) := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  obtain ⟨r1, r2, r3, r4, r5⟩ := C.rg
+  have I1 := gInv_ext C.x1 C.inv0
+  have I2 := gInv_ext C.x2 I1
+  have AV2 := av_of_first I2.gFirst
+  have nN1 : ¬ (D.last = D.N) := by omega
+  have nN2 : ¬ (D.gp.bo ≤ D.last ∧ D.last < D.gL.bo) := by omega
+  have noDef : ∀ r, r ∉ blockDefs D.bl := by
+    intro r hr
+    cases hr
+  refine regExt (G := D.G2) (G' := D.G3) (c := D.last) (hm := D.plain) (bc := D.bl) (bc' := D.bl') (u := D.u)
+    (Ex := fun _ _ => False) (AvC := fun r => avOf D.G2 0 D.last r) (Mv := fun _ => False)
+    C.R3 (fun x h1 h2 => C.g3_new h1 h2) (by omega) ?fresh ?closed (by omega) C.g2_l C.g3_l
+    (fun x h1 h2 => MD.g3_old h2 h1) rfl ?cedgeN ?cedgeO ?hT ?cRead ?cDef ?cJ (fun r h _ => Or.inl h) ?eNO
+    (fun x r h => h.elim) (fun x b j r _ _ _ h => h.elim) ?hDf ?hS
+    (fun r hr => absurd hr (noDef r)) (fun r h => h.elim) (fun r x k h => h.elim) ?cFr ?nPar ?nArg
+  case fresh =>
+    intro x h1 h2
+    rw [MD.g2_old (by omega) (by omega), MD.g1_old (by omega) (by omega)]
+    exact C.fresh0 x (by omega)
+  case closed =>
+    intro x b j hb hj
+    obtain ⟨a1, a2, a3, a4⟩ := C.aft D.out (GFrom.refl _)
+    rcases C.g2_jmp hb hj with ⟨_, c⟩ | ⟨_, _, c⟩ | ⟨_, c⟩ | ⟨_, c⟩ | ⟨_, _, _, _, c⟩
+    · omega
+    · omega
+    · omega
+    · omega
+    · have := C.closed0 x b j c hj
+      omega
+  case cedgeN =>
+    intro j hj hn
+    rcases brz_jmps hj with c | c
+    · rw [c] at hn
+      have hn : D.gj.bo ≤ D.plain ∧ D.plain < D.gW.bo := hn
+      omega
+    · rw [c]
+      exact ⟨Or.inr ⟨⟨[], D.plain⟩, hop_mem_jmps _, rfl⟩, l11⟩
+  case cedgeO =>
+    intro j hj hn
+    rcases brz_jmps hj with c | c
+    · rw [c]
+      exact ⟨⟨⟨[], D.plain⟩, hop_mem_jmps _, rfl⟩, fun r hr => absurd hr (noDef r)⟩
+    · rw [c] at hn
+      exact absurd (show D.gj.bo ≤ D.fail ∧ D.fail < D.gW.bo from ⟨by omega, by omega⟩) hn
+  case hT =>
+    intro t ht
+    have ht : D.N ≤ t := ht
+    by_cases c : t = D.N
+    · exact Or.inr ⟨_, ⟨[none], D.N⟩, C.g2_p, hop_mem_jmps _, c.symm⟩
+    · exact Or.inl (by omega)
+  case cRead =>
+    intro i r hr
+    rcases readAt_inv hr with ⟨op, hop, _⟩ | ⟨_, hf⟩
+    · have hop : ([] : List Pole)[i]? = some op := hop
+      simp at hop
+    · have e := brz_regs (f := D.f) (a := D.plain) (b := D.fail) hf
+      rw [e]
+      refine Or.inr (Or.inl ⟨avOf_one C.g2_o (fun x bx j hb hj hjo => C.pred2L hb hj hjo) (by omega)
+        (Or.inl C.av2_of.1), C.keep3 C.av2_of.2⟩)
+  case cDef =>
+    intro i op r hop _
+    have hop : ([] : List Pole)[i]? = some op := hop
+    simp at hop
+  case cJ =>
+    intro j r hj hr
+    rcases brz_jmps hj with c | c <;> (rw [c] at hr; cases hr)
+  case eNO =>
+    intro x b j r hx hb hj hjn hh hav
+    rw [C.g3_new hx.1 hx.2] at hb
+    cases hg : HoonMap.get D.gW.blocks x with
+    | none => rw [hg] at hb; cases hb
+    | some b0 =>
+      rw [hg] at hb
+      cases hb
+      obtain ⟨j0, hj0, e⟩ := ren_jmp hj
+      subst e
+      obtain ⟨j1, j2, _⟩ := C.R3.jmp x b0 j0 hx.1 hg hj0
+      have j2 : D.N ≤ j0.there := j2
+      have hjn : ¬ (D.gj.bo ≤ j0.there ∧ j0.there < D.gW.bo) := hjn
+      have ej : j0.there = D.N := by omega
+      have hav : avOf D.G2 0 D.N r := by rw [← ej]; exact hav
+      rcases AV2.edge D.plain _ ⟨[none], D.N⟩ hh C.g2_p (hop_mem_jmps _) r hav with c | c
+      · have hl : GFrom D.G2 0 D.last :=
+          gFrom_pred (fun x bx j hb hj hjo => C.pred2P hb hj hjo) (by omega) hh
+        rcases AV2.edge D.last _ ⟨[], D.plain⟩ hl C.g2_l (hop_mem_jmps _) r c with c | c
+        · exact Or.inl (Or.inl (Or.inl c))
+        · exact absurd c (noDef r)
+      · have c : r ∈ ([] : List Nat) ++ [D.hmp].filterMap aliasDst := c
+        simp [C.hmpD] at c
+  case hDf =>
+    intro r hr
+    have hr : (D.B ≤ r ∧ r < D.M) ∨ (D.gj.re ≤ r ∧ r < D.gW.re) := hr
+    refine ⟨C.ufix r (by omega), Or.inr ⟨?_, ?_⟩⟩
+    · rintro ⟨k, b, hb, hd⟩
+      have := (C.g2_reg hb).1 r hd
+      omega
+    · rintro ⟨k, b, i, hb, hd⟩
+      have := (C.g2_reg hb).2 i r hd
+      omega
+  case hS =>
+    intro x r hs hh
+    have hl : GFrom D.G2 0 D.last := gFrom_pred (fun x bx j hb hj hjo => C.pred2P hb hj hjo) (by omega) hh
+    have hl1 : GFrom D.G1 0 D.last := by
+      have := C.x2.reach0 hl
+      rwa [homeOf_old (N := fun x => D.gp.bo ≤ x ∧ x < D.gL.bo) nN2] at this
+    have hl0 : GFrom D.G0 0 D.last := by
+      have := C.x1.reach0 hl1
+      rwa [homeOf_old (N := (· = D.N)) nN1] at this
+    have c2 : avOf D.G2 0 D.last (D.u r) := C.x2.av I1 nN2 (C.x1.av C.inv0 nN1 (C.sx0 r hs hl0))
+    obtain ⟨o', b', _, hb', hd'⟩ := avOf_def hl c2
+    exact ⟨Or.inl c2, C.keep3 ⟨o', b', hb', hd'⟩⟩
+  case cFr =>
+    intro r k s' _ hs _
+    obtain ⟨b, hb, hd⟩ := site_defs hs
+    rw [C.g3_l] at hb
+    cases hb
+    cases hd
+  case nPar =>
+    intro z b0 d hz hb0 hd y b j hb hj ha
+    have h1 : (D.B ≤ d ∧ d < D.M) ∨ (D.gj.re ≤ d ∧ d < D.gW.re) := C.R3.defs z b0 d hz hb0 (par_defs hd)
+    have := (C.g2_reg hb).2 _ d (arg_read hj ha)
+    omega
+  case nArg =>
+    intro _ y b0 j0 r0 z bz hy hb0 hj0 hr0 hz hbz hm
+    have hyL := C.R3.lab y b0 hb0
+    obtain ⟨j1, j2, _⟩ := C.R3.jmp y b0 j0 hy hb0 hj0
+    have j2 : D.N ≤ j0.there := j2
+    have hq : D.Q3 y j0.there := by
+      by_cases c : j0.there = D.N
+      · exact Or.inr (Or.inl c)
+      · exact Or.inl ⟨by omega, j1⟩
+    -- what the jump passes
+    have harg : (y = D.N + 1 ∧ r0 = D.rub) ∨ (D.N + 2 ≤ y ∧ (D.Sa r0 ∨ (D.B ≤ r0 ∧ ∃ y' b', D.N + 2 ≤ y' ∧
+        HoonMap.get D.gW.blocks y' = some b' ∧ r0 ∈ b'.body.filterMap aliasDst))) := by
+      by_cases hy1 : y = D.N + 1
+      · obtain ⟨kon, hk⟩ := C.c3f0
+        rw [hy1, hk] at hb0
+        cases hb0
+        have := hop_jmp hj0
+        subst this
+        exact Or.inl ⟨hy1, Option.some.inj (List.mem_singleton.1 hr0)⟩
+      · exact Or.inr ⟨by omega, C.c3arg y b0 j0 r0 (by omega) hb0 hj0 hr0⟩
+    rcases C.reach3 (Nat.le_of_lt hyL) hz hq with c | c | c
+    · rw [C.g3_new c.1 (by omega)] at hbz
+      cases hg : HoonMap.get D.gW.blocks z with
+      | none => rw [hg] at hbz; cases hbz
+      | some bz0 =>
+        rw [hg] at hbz
+        cases hbz
+        obtain ⟨d, hd, e⟩ := List.mem_map.1 (show D.u r0 ∈ bz0.par.map D.u from hm)
+        have hdB := C.R3.par z bz0 d (by omega) hg hd
+        rw [C.ufix d hdB] at e
+        rcases harg with ⟨h1, _⟩ | ⟨h1, h2 | ⟨h2, y', b', hy', hb', hd'⟩⟩
+        · omega
+        · have := C.saB r0 h2
+          omega
+        · rw [C.ufix r0 h2] at e
+          subst e
+          have ez := C.R3.ddis z bz0 y' b' d (by omega) (by omega) hg hb' (par_defs hd) (body_defs hd')
+          rw [← ez, hg] at hb'
+          cases hb'
+          have nd : (bz0.par ++ bz0.body.filterMap aliasDst).Nodup := C.R3.dnd z bz0 (by omega) hg
+          exact (List.nodup_append.1 nd).2.2 d hd d hd' rfl
+    · rw [c, C.g3_J] at hbz
+      cases hbz
+      have hm : D.u r0 ∈ [D.M] := hm
+      have em := List.mem_singleton.1 hm
+      rcases harg with ⟨_, h1⟩ | ⟨_, h2 | ⟨h2, y', b', hy', hb', hd'⟩⟩
+      · have := C.rubM
+        rw [h1] at em
+        omega
+      · have := C.saB r0 h2
+        omega
+      · have h3 : (D.B ≤ r0 ∧ r0 < D.M) ∨ (D.gj.re ≤ r0 ∧ r0 < D.gW.re) :=
+          C.R3.defs y' b' r0 (by omega) hb' (body_defs hd')
+        rw [C.ufix r0 h2] at em
+        omega
+    · rw [C.g3_aft c] at hbz
+      rcases harg with ⟨_, h1⟩ | ⟨_, h2 | ⟨h2, _⟩⟩
+      · rw [h1] at hm
+        exact C.rubPar z bz c hbz hm
+      · exact C.saPar r0 h2 z bz c hbz hm
+      · rw [C.ufix r0 h2] at hm
+        have := (C.reg0 z bz hbz).1 r0 (par_defs hm)
+        omega
+
+#print axioms MeanCx.x3
+
+/-! ## Step 4: the two copies of the epilogue, and the results -/
+
+theorem MeanCx.g3_e (C : MeanCx D) : D.G3 D.ep = some ⟨[], D.ebR ++ [D.hme], D.efin⟩ := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  rw [MD.g3_old (by omega) (by omega), MD.g2_old (by omega) (by omega), MD.g1_old (by omega) (by omega)]
+  exact C.h0e
+
+/-- The jumps of the view behind the cold blocks go below the labels of the two copies. -/
+theorem MeanCx.g3_jlt (C : MeanCx D) {x : Nat} {b : Blob} {j : Jmp} (h : D.G3 x = some b)
+    (hj : j ∈ getJmps b.fin) : j.there < D.gL.bo := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  rcases C.g3_cases h with ⟨_, c⟩ | ⟨c1, b0, hb0, e⟩ | ⟨_, _, c⟩
+  · rw [c] at hj
+    rcases brz_jmps hj with c | c
+    · rw [c]; show D.plain < D.gL.bo; omega
+    · rw [c]; show D.fail < D.gL.bo; omega
+  · subst e
+    obtain ⟨j0, hj0, e⟩ := ren_jmp hj
+    subst e
+    obtain ⟨j1, _, _⟩ := C.R3.jmp x b0 j0 c1.1 hb0 hj0
+    show j0.there < D.gL.bo
+    omega
+  · rcases C.g2_jmp c hj with ⟨_, c⟩ | ⟨_, c, _⟩ | ⟨_, c⟩ | ⟨_, c⟩ | ⟨_, _, _, _, c⟩
+    · omega
+    · omega
+    · omega
+    · omega
+    · have := C.closed0 x b j c hj
+      omega
+
+set_option maxHeartbeats 1600000 in
+theorem MeanCx.x4 (C : MeanCx D) :
+    GExt D.G3 D.G4 (fun x => x = D.gL.bo ∨ x = D.gL.bo + 1)
+      (homeOf (fun x => x = D.gL.bo ∨ x = D.gL.bo + 1) D.ep)
+      (fun _ r => avOf D.G3 0 D.ep r ∨ r ∈ D.ebR.filterMap aliasDst) (fun _ => False) := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  have I1 := gInv_ext C.x1 C.inv0
+  have I2 := gInv_ext C.x2 I1
+  have I3 := gInv_ext C.x3 I2
+  have d1 : GDom D.G1 0 D.o D.ep :=
+    C.x1.dom (homeOf_self (by omega)) (fun h => by have h : D.ep = D.N := h; omega) C.dom0
+  have d2 : GDom D.G2 0 D.o D.ep :=
+    C.x2.dom (homeOf_self (by omega)) (fun h => by have h : D.gp.bo ≤ D.ep ∧ D.ep < D.gL.bo := h; omega) d1
+  have d2l : GDom D.G2 0 D.last D.ep :=
+    gDom_step d2 (fun b j hb hj => by rw [C.g2_o] at hb; cases hb; rw [hop_jmp hj]) (by omega)
+  have d2p : GDom D.G2 0 D.plain D.ep :=
+    gDom_step d2l (fun b j hb hj => by rw [C.g2_l] at hb; cases hb; rw [hop_jmp hj]) (by omega)
+  have d2N : GDom D.G2 0 D.N D.ep :=
+    gDom_step d2p (fun b j hb hj => by rw [C.g2_p] at hb; cases hb; rw [hop_jmp hj]) (by omega)
+  have hM2 : avOf D.G2 0 D.ep D.M := gDom_def d2N C.g2_J (by show D.M ∈ [D.M] ++ _; simp)
+  have hf2 : avOf D.G2 0 D.ep D.f := gDom_av d2 C.av2_of.1
+  have epN3 : ¬ (D.gj.bo ≤ D.ep ∧ D.ep < D.gW.bo) := by omega
+  have none3 : ∀ x, D.gL.bo ≤ x → D.G3 x = none := by
+    intro x hx
+    rw [MD.g3_old (by omega) (by omega), MD.g2_old (by omega) (by omega), MD.g1_old (by omega) (by omega)]
+    exact C.fresh0 x (by omega)
+  refine splitExt I3 C.g3_e C.hmeD C.hdeD (fun r hr => ?_) (C.x3.av I2 epN3 hf2) (C.keep3 C.av2_of.2)
+    (none3 _ (Nat.le_refl _)) (none3 _ (by omega)) (by omega) (by omega)
+    (fun x b j hb hj => by have := C.g3_jlt hb hj; omega) C.h4e C.h4a C.h4b ?hold
+  · rw [C.hdeR r hr]
+    exact ⟨C.x3.av I2 epN3 hM2, D.N, _, C.g3_J, by show D.M ∈ [D.M] ++ _; simp⟩
+  case hold =>
+    intro x h1 h2 h3
+    by_cases c3 : x = D.last ∨ (D.gj.bo ≤ x ∧ x < D.gW.bo)
+    · show D.G4 x = (if x = D.last ∨ (D.gj.bo ≤ x ∧ x < D.gW.bo) then D.G4 x else D.G2 x)
+      rw [if_pos c3]
+    · rw [MD.g3_old (fun h => c3 (Or.inl h)) (fun h => c3 (Or.inr h))]
+      by_cases c2 : x = D.head ∨ (D.gp.bo ≤ x ∧ x < D.gL.bo)
+      · show D.G4 x = (if x = D.head ∨ (D.gp.bo ≤ x ∧ x < D.gL.bo) then D.G4 x else D.G1 x)
+        rw [if_pos c2]
+      · rw [MD.g2_old (fun h => c2 (Or.inl h)) (fun h => c2 (Or.inr h))]
+        by_cases c1 : x = D.plain ∨ x = D.N
+        · show D.G4 x = (if x = D.plain ∨ x = D.N then D.G4 x else D.G0 x)
+          rw [if_pos c1]
+        · rw [MD.g1_old (fun h => c1 (Or.inl h)) (fun h => c1 (Or.inr h))]
+          exact C.h4o x (fun h => c1 (Or.inl h)) (fun h => c1 (Or.inr h)) (fun h => c2 (Or.inl h))
+            (fun h => c2 (Or.inr h)) (fun h => c3 (Or.inl h)) (fun h => c3 (Or.inr h)) h1 h2 h3
+
+/-- **The path clauses of the view behind the flag path.** -/
+theorem MeanCx.view (C : MeanCx D) : GInv (fun _ => False) D.G4 0 :=
+  gInv_ext C.x4 (gInv_ext C.x3 (gInv_ext C.x2 (gInv_ext C.x1 C.inv0)))
+
+/-- **Reach behind the flag path, between labels that were there before, is reach before.** -/
+theorem MeanCx.reach (C : MeanCx D) {x z : Nat} (hx : x < D.N) (hz : z < D.N) (h : GFrom D.G4 x z) :
+    GFrom D.G0 x z := by
+  obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13⟩ := C.lbl
+  have h3 := C.x4.reach h
+  rw [homeOf_old (N := fun x => x = D.gL.bo ∨ x = D.gL.bo + 1) (by omega),
+    homeOf_old (N := fun x => x = D.gL.bo ∨ x = D.gL.bo + 1) (by omega)] at h3
+  have h2 := C.x3.reach h3
+  rw [homeOf_old (N := fun x => D.gj.bo ≤ x ∧ x < D.gW.bo) (by omega),
+    homeOf_old (N := fun x => D.gj.bo ≤ x ∧ x < D.gW.bo) (by omega)] at h2
+  have h1 := C.x2.reach h2
+  rw [homeOf_old (N := fun x => D.gp.bo ≤ x ∧ x < D.gL.bo) (by omega),
+    homeOf_old (N := fun x => D.gp.bo ≤ x ∧ x < D.gL.bo) (by omega)] at h1
+  have h0 := C.x1.reach h1
+  rw [homeOf_old (N := (· = D.N)) (by omega), homeOf_old (N := (· = D.N)) (by omega)] at h0
+  exact h0
+
+#print axioms MeanCx.view
+#print axioms MeanCx.reach
 
 end mean
 
