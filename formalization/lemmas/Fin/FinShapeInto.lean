@@ -535,6 +535,330 @@ theorem emb_pair {s : Nat} (hs : 1 ≤ s) {x y : NeedOrd} (hx : NormO x) (hy : N
       · simp only [SubO]; exact ⟨subO_refl _, trivial⟩
       · simp only [SubO]; exact ⟨trivial, subO_refl _⟩
 
+/-! ## The run side read on shapes -/
+
+theorem ord_eq_none {n : Need} : needToOrd n = NeedOrd.none ↔ n = Need.none := by
+  cases n <;> simp [needToOrd]
+
+theorem ord_consNeed (a b : Need) : needToOrd (consNeed a b) = consOrd (needToOrd a) (needToOrd b) := by
+  unfold consNeed consOrd
+  by_cases h : a = Need.none ∧ b = Need.none
+  · rw [if_pos h, if_pos ⟨ord_eq_none.2 h.1, ord_eq_none.2 h.2⟩]; rfl
+  · rw [if_neg h, if_neg (fun h' => h ⟨ord_eq_none.1 h'.1, ord_eq_none.1 h'.2⟩)]; rfl
+
+/-- A sibling of the way, on shapes. -/
+def er (e : Bool × Need) : Bool × NeedOrd := (e.1, needToOrd e.2)
+
+theorem ord_rollSibs : ∀ (sibs : List (Bool × Need)), needToOrd (rollSibs sibs) = rollS (sibs.map er)
+  | [] => rfl
+  | (h, off) :: rest => by
+    show needToOrd (Comp.side h (rollSibs rest) off) =
+      if h = true then consOrd (rollS (rest.map er)) (needToOrd off) else consOrd (needToOrd off) (rollS (rest.map er))
+    unfold Comp.side
+    cases h
+    · simp only [Bool.false_eq_true, if_false]; rw [ord_consNeed, ord_rollSibs rest]
+    · simp only [if_true]; rw [ord_consNeed, ord_rollSibs rest]
+
+/-- The flags of the way to an axis: the siblings top down, each with whether the way went into the head. -/
+inductive Wy : Nat → List (Bool × Need) → Prop
+  | stop (rut : Nat) : rut ≤ 1 → Wy rut []
+  | step (rut : Nat) (h : Bool) (off : Need) (rest : List (Bool × Need)) : 2 ≤ rut → h = decide (cap rut = 2) →
+      Wy (mas rut) rest → Wy rut ((h, off) :: rest)
+
+theorem addOps_bo {o : Nat} {ops : List Pole} {g g1 : Gen TM} {u : Unit} (e : addOps o ops g = some (u, g1)) :
+    g1.bo = g.bo := by
+  unfold addOps at e
+  split at e
+  · cases e; rfl
+  · obtain ⟨b, _, hb⟩ := Option.map_eq_some_iff.1 e
+    cases hb; rfl
+
+theorem mustAt_ord {o : Nat} {n n' : Need} {r : Nat} {g g' : Gen TM} (e : mustAt o n g = some ((r, n'), g')) :
+    needToOrd n' = lazeMust (needToOrd n) ∧ g'.bo = g.bo := by
+  cases n with
+  | lax gg rr h t =>
+    obtain ⟨w, g1, e1, e⟩ := bindC_some e
+    have e1' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (w, g1) := e1
+    cases e1'
+    obtain ⟨u, g2, e2, e3⟩ := bindC_some e
+    have e' : some ((g.re, Need.this g.re), g2) = some ((r, n'), g') := e3
+    cases e'
+    exact ⟨rfl, (addOps_bo e2).trans rfl⟩
+  | both r0 h t =>
+    have e' : some ((r0, Need.both r0 h t), g) = some ((r, n'), g') := e
+    cases e'; exact ⟨rfl, rfl⟩
+  | this r0 =>
+    have e' : some ((r0, Need.this r0), g) = some ((r, n'), g') := e
+    cases e'; exact ⟨rfl, rfl⟩
+  | pair p q =>
+    obtain ⟨w, g1, e1, e⟩ := bindC_some e
+    have e1' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (w, g1) := e1
+    cases e1'
+    have e' : some ((g.re, Need.both g.re p q), ({ g with re := g.re + 1 } : Gen TM)) = some ((r, n'), g') := e
+    cases e'; exact ⟨rfl, rfl⟩
+  | none =>
+    obtain ⟨w, g1, e1, e⟩ := bindC_some e
+    have e1' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (w, g1) := e1
+    cases e1'
+    have e' : some ((g.re, Need.this g.re), ({ g with re := g.re + 1 } : Gen TM)) = some ((r, n'), g') := e
+    cases e'; exact ⟨rfl, rfl⟩
+
+/-- **The loop of `+into-need` read on shapes**, in any state (dropping or not, `%lax` or not): the need of the
+new part has the shape `dn`, the siblings of the way those of `intoP`, and `bo-gen` is kept. -/
+theorem intoLoop_ord (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole)
+    (g g' : Gen TM) (nd nr : Need), intoLoop o axe ned tack ops g = some ((nd, nr), g') →
+    needToOrd nd = dn axe (needToOrd ned) ∧ g'.bo = g.bo ∧
+      ∃ sibs, Wy axe sibs ∧ nr = rollTack (sibs.reverse ++ tack) ∧
+        sibs.map er = (intoP axe (needToOrd ned)).2 := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | ind axe ih =>
+    intro ned tack ops g g' nd nr h
+    by_cases h1 : axe ≤ 1
+    · unfold intoLoop at h
+      rw [dif_pos h1] at h
+      obtain ⟨u, g1, e1, h⟩ := bindC_some h
+      have h' : some ((ned, rollTack tack), g1) = some ((nd, nr), g') := h
+      cases h'
+      exact ⟨by rw [dn_le h1], addOps_bo e1, [], Wy.stop _ h1, rfl, by rw [intoP_le h1]; rfl⟩
+    · have h2 : 2 ≤ axe := by omega
+      have hm := mas_lt axe h2
+      unfold intoLoop at h
+      rw [dif_neg h1] at h
+      have fin : ∀ (hb : Bool) (on off : Need) (ops' : List Pole) (g2 : Gen TM), hb = decide (cap axe = 2) →
+          g2.bo = g.bo → stepO hb (needToOrd ned) = (needToOrd on, needToOrd off) →
+          intoLoop o (mas axe) on ((hb, off) :: tack) ops' g2 = some ((nd, nr), g') →
+          needToOrd nd = dn axe (needToOrd ned) ∧ g'.bo = g.bo ∧
+            ∃ sibs, Wy axe sibs ∧ nr = rollTack (sibs.reverse ++ tack) ∧
+              sibs.map er = (intoP axe (needToOrd ned)).2 := by
+        intro hb on off ops' g2 ehb hbo hstep hrun
+        obtain ⟨i1, i2, sibs, w, enr, es⟩ := ih (mas axe) hm on _ _ g2 g' nd nr hrun
+        subst ehb
+        refine ⟨by rw [dn_step h2, hstep]; exact i1, by rw [i2, hbo], (_, off) :: sibs,
+          Wy.step _ _ off sibs h2 rfl w, by rw [enr, List.reverse_cons, List.append_assoc]; rfl, ?_⟩
+        rw [intoP_step h2, hstep, List.map_cons, es]; rfl
+      cases ned with
+      | none =>
+        refine fin _ Need.none Need.none ops g ?_ ?_ ?_ h
+        · rfl
+        · rfl
+        · rfl
+      | this r =>
+        obtain ⟨l, g1, e1, h⟩ := bindC_some h
+        have e1' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (l, g1) := e1
+        cases e1'
+        obtain ⟨r', g2, e2, h⟩ := bindC_some h
+        have e2' : some (g.re + 1, ({ g with re := g.re + 1 + 1 } : Gen TM)) = some (r', g2) := e2
+        cases e2'
+        refine fin _ _ _ _ _ ?_ ?_ ?_ h
+        · rfl
+        · rfl
+        · rfl
+      | pair p q =>
+        refine fin _ _ _ ops g ?_ ?_ ?_ h
+        · rfl
+        · rfl
+        · generalize decide (cap axe = 2) = b; cases b <;> rfl
+      | both r hh t =>
+        obtain ⟨⟨r1, n1⟩, g1, e1, h⟩ := bindC_some h
+        obtain ⟨⟨r2, n2⟩, g2, e2, h⟩ := bindC_some h
+        obtain ⟨m1, b1⟩ := mustAt_ord e1
+        obtain ⟨m2, b2⟩ := mustAt_ord e2
+        refine fin _ _ _ _ g2 ?_ ?_ ?_ h
+        · rfl
+        · rw [b2, b1]
+        · simp only [needToOrd, stepO]
+          generalize decide (cap axe = 2) = b; cases b <;> simp [m1, m2]
+      | lax gg r hh t =>
+        refine fin _ _ _ _ g ?_ ?_ ?_ h
+        · rfl
+        · rfl
+        · generalize decide (cap axe = 2) = b; cases b <;> rfl
+
+/-- The looks of the new part, of the edited noun, and no crash of `+gep`. -/
+def DLk (axe : Nat) (lok : LS) (y : Nat) : Prop :=
+  ∃ a ∈ HoonSet.toList lok, gep axe a = some (some y) ∧ y ≠ 1
+
+def RLk (axe : Nat) (lok : LS) (y : Nat) : Prop :=
+  (axe ≠ 1 ∧ y = axe) ∨ ∃ a ∈ HoonSet.toList lok, gep axe a = some Option.none ∧ y = a
+
+def GLk (axe : Nat) (lok : LS) : Prop := ∀ a ∈ HoonSet.toList lok, ∃ v, gep axe a = some v
+
+theorem lok_char {axe : Nat} {lok ld lr : LS}
+    (e : (HoonSet.toList lok).foldl (intoStep axe) (some (HoonSet.empty, HoonSet.empty)) = some (ld, lr)) :
+    GLk axe lok ∧ (∀ y, y ∈ HoonSet.toList ld ↔ DLk axe lok y) ∧
+      (∀ y, y ∈ HoonSet.toList (if axe = 1 then lr else HoonSet.put lr axe) ↔ RLk axe lok y) := by
+  obtain ⟨k1, k2, k3⟩ := IntoLook.foldl_intoStep axe _ _ _ _ _ e
+  refine ⟨k1, fun y => ?_, fun y => ?_⟩
+  · rw [k2]; constructor
+    · rintro (e | e)
+      · exact absurd e (HoonSet.mem_empty y)
+      · exact e
+    · exact Or.inr
+  · unfold RLk
+    by_cases a1 : axe = 1
+    · rw [if_pos a1, k3]; constructor
+      · rintro (e | e)
+        · exact absurd e (HoonSet.mem_empty y)
+        · exact Or.inr e
+      · rintro (e | e)
+        · exact absurd a1 e.1
+        · exact Or.inr e
+    · rw [if_neg a1, HoonSet.mem_put, k3]; constructor
+      · rintro (e | e | e)
+        · exact Or.inl ⟨a1, e⟩
+        · exact absurd e (HoonSet.mem_empty y)
+        · exact Or.inr e
+      · rintro (e | e)
+        · exact Or.inl e.2
+        · exact Or.inr (Or.inr e)
+
+/-- **`+into-sure` read on shapes.** -/
+theorem intoSure_ord {axe o : Nat} {sur sd sr : Sure LS} {g g' : Gen TM}
+    (h : intoSure axe sur o g = some ((sd, sr), g')) :
+    axe ≠ 0 ∧ g'.bo = g.bo ∧ needToOrd sd.ned = dn axe (needToOrd sur.ned) ∧
+      needToOrd sr.ned = rc axe (needToOrd sur.ned) ∧
+      (∃ sibs, Wy axe sibs ∧ sr.ned = rollSibs sibs ∧ sibs.map er = (intoP axe (needToOrd sur.ned)).2) ∧
+      GLk axe sur.lok ∧ (∀ y, y ∈ HoonSet.toList sd.lok ↔ DLk axe sur.lok y) ∧
+      (∀ y, y ∈ HoonSet.toList sr.lok ↔ RLk axe sur.lok y) := by
+  unfold intoSure at h
+  obtain ⟨⟨ld, lr⟩, hl, h⟩ := Option.bind_eq_some_iff.1 h
+  obtain ⟨⟨⟨nd, nr⟩, g1⟩, hs, h⟩ := Option.map_eq_some_iff.1 h
+  cases h
+  have hl' := hl
+  unfold intoLok at hl'
+  obtain ⟨k1, hd, hr⟩ := lok_char hl'
+  unfold intoNeed at hs
+  by_cases h0 : axe = 0
+  · rw [if_pos h0] at hs; cases hs
+  · rw [if_neg h0] at hs
+    by_cases h1 : axe = 1
+    · rw [if_pos h1] at hs
+      have hs' : some ((sur.ned, Need.none), g) = some ((nd, nr), g') := hs
+      cases hs'
+      exact ⟨h0, rfl, by rw [dn_le (by omega)], by rw [rc_le (by omega)]; rfl,
+        ⟨[], Wy.stop _ (by omega), rfl, by rw [intoP_le (by omega)]; rfl⟩, k1, hd, hr⟩
+    · rw [if_neg h1] at hs
+      obtain ⟨i1, i2, sibs, w, enr, es⟩ := intoLoop_ord o axe _ _ _ _ _ _ _ hs
+      rw [List.append_nil, rollTack_rev] at enr
+      exact ⟨h0, i2, i1, by show needToOrd nr = _; rw [enr, ord_rollSibs, es]; rfl, ⟨sibs, w, enr, es⟩, k1, hd, hr⟩
+
+theorem foldl_intoStep_some (axe : Nat) (h0 : axe ≠ 0) : ∀ (xs : List Nat) (d r : LS),
+    (∀ x ∈ xs, ∃ v, gep axe x = some v) → ∃ ld lr, xs.foldl (intoStep axe) (some (d, r)) = some (ld, lr) := by
+  intro xs
+  induction xs with
+  | nil => intro d r _; exact ⟨d, r, rfl⟩
+  | cons x xs ih =>
+    intro d r hg
+    obtain ⟨v, hv⟩ := hg x List.mem_cons_self
+    have hrest : ∀ y ∈ xs, ∃ v, gep axe y = some v := fun y hy => hg y (List.mem_cons_of_mem _ hy)
+    rw [List.foldl_cons]
+    have : ∃ d' r', intoStep axe (some (d, r)) x = some (d', r') := by
+      unfold intoStep
+      simp only [Option.bind_some, if_neg h0, hv]
+      cases v with
+      | none => exact ⟨_, _, rfl⟩
+      | some u =>
+        by_cases hu : u = 1
+        · exact ⟨d, r, by simp [hu]⟩
+        · exact ⟨HoonSet.put d u, r, by simp [hu]⟩
+    obtain ⟨d', r', e⟩ := this
+    rw [e]; exact ih d' r' hrest
+
+theorem intoLokS_eq {axe : Nat} (h0 : axe ≠ 0) (lok : LS) :
+    intoLokS axe lok = ((HoonSet.toList lok).foldl (intoStep axe) (some (HoonSet.empty, HoonSet.empty))).map
+      fun (d, r) => (d, if axe = 1 then r else HoonSet.put r axe) := by
+  unfold intoLokS
+  have key : ∀ (l : List Nat) (init : Option (LS × LS)) (F : Option (LS × LS) → Nat → Option (LS × LS)),
+      (∀ acc a, F acc a = intoStep axe acc a) → l.foldl F init = l.foldl (intoStep axe) init := by
+    intro l
+    induction l with
+    | nil => intros; rfl
+    | cons a r ih => intro init F hF; rw [List.foldl_cons, List.foldl_cons, hF, ih _ F hF]
+  rw [key]
+  intro acc l
+  unfold intoStep
+  cases acc with
+  | none => rfl
+  | some pr =>
+    obtain ⟨d, r⟩ := pr
+    simp only [Option.bind_some, if_neg h0]
+    cases gep axe l with
+    | none => rfl
+    | some u =>
+      cases u with
+      | none => rfl
+      | some v =>
+        simp only [Option.map_some]
+        split <;> rfl
+
+/-- **`+laze-into-sure`** where `+gep` does not crash on the looks. -/
+theorem lazeIntoSure_char {axe : Nat} (h0 : axe ≠ 0) (s : SureO LS) (hg : GLk axe s.lok) :
+    ∃ ld lr, lazeIntoSure axe s = some (⟨dn axe s.ned, ld⟩, ⟨rc axe s.ned, lr⟩) ∧
+      (∀ y, y ∈ HoonSet.toList ld ↔ DLk axe s.lok y) ∧ (∀ y, y ∈ HoonSet.toList lr ↔ RLk axe s.lok y) := by
+  obtain ⟨ld, lr, e⟩ := foldl_intoStep_some axe h0 (HoonSet.toList s.lok) HoonSet.empty HoonSet.empty hg
+  obtain ⟨_, k2, k3⟩ := lok_char e
+  refine ⟨ld, if axe = 1 then lr else HoonSet.put lr axe, ?_, k2, k3⟩
+  unfold lazeIntoSure
+  rw [if_neg h0, intoLokS_eq h0, e, intoNed_eq h0]; rfl
+
+/-! ## One soft entry: the pieces of `+soft-into` -/
+
+set_option maxHeartbeats 800000 in
+/-- **The loop of `+soft-into`** on the need of the edited noun, by the flags of the way alone (RN1's
+`softIntoLoop_spec` asks `IntoN`, which is of a state that emits code and of a need with no `%lax`). -/
+theorem softIntoLoop_wy (p : SoftPart) (way : LazyWay) (bd : List (LazyEnt LS)) :
+    ∀ {rut : Nat} {sibs : List (Bool × Need)}, Wy rut sibs →
+    ∀ (s : Nat) (out : List (LazyEnt LS)) (st st' : GenSf TM) (res : List (LazyEnt LS) × List (LazyEnt LS)),
+      1 ≤ s → softIntoLoop p way bd (rollSibs sibs) s rut out st = some (res, st') →
+      ∃ L : PieceL, res = (bd, L.reverse.flatMap (·.2.2) ++ out) ∧ Mk p.o way st L st' ∧ SibL p s sibs L := by
+  intro rut sibs I
+  induction I with
+  | stop rut h1 =>
+    intro s out st st' res hs hrun
+    unfold softIntoLoop at hrun
+    rw [dif_pos h1] at hrun
+    have hrun' : some ((bd, out), st) = some (res, st') := hrun
+    cases hrun'
+    exact ⟨[], rfl, Mk.nil _, SibL.nil s⟩
+  | step rut h off sibs h2 eh I ih =>
+    intro s out st st' res hs hrun
+    by_cases hnn : rollSibs sibs = Need.none ∧ off = Need.none
+    · have e0 : rollSibs ((h, off) :: sibs) = Need.none := by
+        show Comp.side h (rollSibs sibs) _ = _
+        unfold Comp.side consNeed; rw [hnn.1, hnn.2]; cases h <;> simp
+      rw [e0] at hrun
+      unfold softIntoLoop at hrun
+      rw [dif_neg (by omega)] at hrun
+      have hrun' : some ((bd, out), st) = some (res, st') := hrun
+      cases hrun'
+      obtain ⟨L, e1, m1, s1⟩ := sibL_pad p way ((h, off) :: sibs) (fun x hx => by
+        rcases List.mem_cons.1 hx with rfl | hx
+        · exact hnn.2
+        · exact rollSibs_none hnn.1 x hx) s st
+      exact ⟨L, by rw [e1]; rfl, m1, s1⟩
+    · have e0 : rollSibs ((h, off) :: sibs) =
+          Need.pair (if h then rollSibs sibs else off) (if h then off else rollSibs sibs) := by
+        show Comp.side h (rollSibs sibs) _ = _
+        unfold Comp.side consNeed
+        cases h
+        · simp only [Bool.false_eq_true, if_false]
+          rw [if_neg (fun hh => hnn ⟨hh.2, hh.1⟩)]
+        · simp only [if_true]
+          rw [if_neg hnn]
+      rw [e0] at hrun
+      obtain ⟨b, st1, d, e, hd, hrest⟩ := softIntoLoop_pair h2 hs eh hrun
+      have eoff : (if h then (if h then off else rollSibs sibs) else (if h then rollSibs sibs else off)) = off := by
+        cases h <;> rfl
+      have eon : (if h then (if h then rollSibs sibs else off) else (if h then off else rollSibs sibs)) =
+          rollSibs sibs := by
+        cases h <;> rfl
+      rw [eoff] at e hd
+      rw [eon] at hrest
+      obtain ⟨L, e1, m1, s1⟩ := ih (2 * s + (if h then 0 else 1)) (b ++ out) st1 st' res (by omega) hrest
+      refine ⟨(d, _, b) :: L, ?_, Mk.cons e m1, SibL.cons s h _ sibs L d b hd s1⟩
+      rw [e1]; simp
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
