@@ -1,4 +1,5 @@
-import lemmas.Total.NeedKeeps
+import lemmas.Fin.FinShapeStart
+import lemmas.Total.DrvFinal
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -22,6 +23,11 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compi
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
+
+/-- **(SURE-DOM)**: a bell with a sure need in the cache has a straight in it.  (A clause of the invariant `InvXW`,
+`StartWhole.lean`; the definition stands here, below the invariants, since run twenty-five.) -/
+def SureDom (c : Drv.Cache) : Prop :=
+  ∀ b, (Drv.get c.sure b).isSome = true → (Drv.get c.nary b).isSome = true
 
 /-- The sure needs outside the SCC are those of `c0`. -/
 def SureOut (scc : List Bell) (c0 c : Drv.Cache) : Prop :=
@@ -256,3 +262,7 @@ theorem compileScc_sureDom {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c
       | none => exact this
 
 end Formalization.SkaModel.Total
+
+#print axioms Formalization.SkaModel.Total.compileScc_fin
+#print axioms Formalization.SkaModel.Total.compileScc_whole
+#print axioms Formalization.SkaModel.Total.compileScc_sureDom

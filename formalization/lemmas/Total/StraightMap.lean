@@ -583,7 +583,7 @@ theorem straight_optOK_gen {g : Comp.Gen TM} {o : Nat} {str : Straight TM} (hpre
     {ρ : Nat → Nat} (hinj : RInj ρ) {In : Nat → Prop} (loc : GLoc (unpG g)) (inv : GInv In (unpG g) o)
     (hin : ∀ r, In r → ρ r < str.nargs) {start : Blob} (hs : HoonMap.get g.blocks o = some start)
     (hren : renameBlocks (HoonMap.put (HoonMap.del g.blocks o) 0 start) (fun r => ρ (unproxy g.cond r)) =
-      some str.blocks) : OptOK str := by
+      some str.blocks) (hcnt : Comp.countArgs str.need = some str.nargs) : OptOK str := by
   have hbs := strBs_of hs
   have ho0 : o ≠ 0 := fun e => by rw [e, hpre.zero] at hs; cases hs
   have hbs0 : HoonMap.get (HoonMap.put (HoonMap.del g.blocks o) 0 start) 0 = some start := by
@@ -681,7 +681,7 @@ theorem straight_optOK_gen {g : Comp.Gen TM} {o : Nat} {str : Straight TM} (hpre
           (kept_in m b (by rw [hbs.1 m hm0 hmo]; exact hb) (fun hx => hnb hx.2))
         exact ⟨m, b', hb', labOf_pos hm0⟩
   have F0 : (HoonMap.get str.blocks 0).isSome = true := kept_in 0 _ hbs0 (fun hx => hx.1 rfl)
-  exact optOK_of_g (chased_loc hC L1) F0 (chased_inv hC I1)
+  exact optOK_of_g (chased_loc hC L1) F0 (chased_inv hC I1) hcnt
 
 
 /-! ## From `MidN` to the clauses of the blocks -/
@@ -841,6 +841,6 @@ theorem midN_inv {g : Comp.Gen TM} {o : Nat} {giv : List Nat} (hz : HoonMap.get 
 theorem straightN : StraightN := by
   intro g o ned str hpre hM h
   obtain ⟨start, ρ, hs, hinj, hlt, hren⟩ := toStraightF_specN (fun r hr => (hM.given.2.1 r hr).1) h
-  exact straight_optOK_gen hpre hinj (gLoc_unp hpre hM) (midN_inv hpre.zero hM) hlt hs hren
+  exact straight_optOK_gen hpre hinj (gLoc_unp hpre hM) (midN_inv hpre.zero hM) hlt hs hren (toStraightF_cnt h)
 
 end Formalization.SkaModel.Total
