@@ -26,6 +26,10 @@ traces that stand**.
   the run the outcome of the totalized reference at BOTH fakes, hence the reference returns (`ret_of_fakes`) and
   the outcome is its outcome; (FIN) makes the run under the oracle of the converse itself that outcome too.
 
+* `Stands.push_stop`, `Stands.of_same`: the set of traces of the clause against the two laws that the walk
+  asks of a goodness predicate (kept by a push of a frame the reference pushes; the same on two traces whose
+  frames stand for the same frames).
+
 Why the clause is at the oracle hypothesis and cannot be a corollary of the law as it is: an oracle gated on
 `Stands` is not blind to the content of mean frames (`OracleO.trace`: `[%meaf junk]` and `[%meaf good]` blur
 alike and only one stands), so it is not an oracle of the present law.
@@ -234,8 +238,47 @@ theorem traceInMono_of_law {env : CallEnv} (hle : ∀ a nd, env.need a = some nd
 
 end
 
+/-! ## 4. The set of traces of the clause against the two laws of a goodness predicate
+
+`Stands lib N` is the set that (LAW-IN) asks its oracle at.  The walk of track RN1 takes a goodness predicate of
+traces with two laws; here they are for this set, against `FrameRel` as it is. -/
+
+/-- **A frame that the reference pushes keeps the set**: a frame with a tag that `+mink` keeps (`stopTag`: a
+hint frame, the frame `[%mean trap]` of the reference, the `%hunk` frame of `%12`) stands for itself. -/
+theorem Stands.push_stop {lib : Lib} {N : Needs} {t : Trace} {tag : Nat} {d : Noun} (ht : stopTag tag = true)
+    (h : Stands lib N t) : Stands lib N ((tag, d) :: t) :=
+  let ⟨tm, htm⟩ := h
+  ⟨(tag, d) :: tm, Forall2.cons (FrameRel.same ht) htm⟩
+
+/-- A trace that stands has a tail that stands. -/
+theorem Stands.tail {lib : Lib} {N : Needs} {f : Frame} {t : Trace} (h : Stands lib N (f :: t)) : Stands lib N t := by
+  obtain ⟨tm, htm⟩ := h
+  cases htm with
+  | cons _ h2 => exact ⟨_, h2⟩
+
+/-- **Two traces whose frames stand for the same frames of `+mink` are both in the set or both out of it.** -/
+theorem Stands.of_same {lib : Lib} {N : Needs} {t t' : Trace}
+    (h : Forall2 (fun f g => ∀ m, FrameRel lib N f m ↔ FrameRel lib N g m) t t') :
+    Stands lib N t ↔ Stands lib N t' := by
+  induction h with
+  | nil => exact Iff.rfl
+  | cons hab _ ih =>
+    constructor
+    · rintro ⟨tm, htm⟩
+      cases htm with
+      | cons h1 h2 =>
+        obtain ⟨tm', h'⟩ := ih.1 ⟨_, h2⟩
+        exact ⟨_ :: tm', Forall2.cons ((hab _).1 h1) h'⟩
+    · rintro ⟨tm, htm⟩
+      cases htm with
+      | cons h1 h2 =>
+        obtain ⟨tm', h'⟩ := ih.2 ⟨_, h2⟩
+        exact ⟨_ :: tm', Forall2.cons ((hab _).2 h1) h'⟩
+
 end Formalization.SkaModel.RunSpec
 
+#print axioms Formalization.SkaModel.RunSpec.Stands.push_stop
+#print axioms Formalization.SkaModel.RunSpec.Stands.of_same
 #print axioms Formalization.SkaModel.RunSpec.OracleOAt.congr
 #print axioms Formalization.SkaModel.RunSpec.nommO_tot_of_nommF
 #print axioms Formalization.SkaModel.RunSpec.traceIn_core
