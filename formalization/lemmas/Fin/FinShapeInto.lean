@@ -859,6 +859,339 @@ theorem softIntoLoop_wy (p : SoftPart) (way : LazyWay) (bd : List (LazyEnt LS)) 
       refine ⟨(d, _, b) :: L, ?_, Mk.cons e m1, SibL.cons s h _ sibs L d b hd s1⟩
       rw [e1]; simp
 
+theorem pc_rollS : ∀ (sibs : List (Bool × NeedOrd)), (∀ y ∈ sibs, Pc y.2) → Pc (rollS sibs)
+  | [], _ => trivial
+  | (h, off) :: rest, hp => by
+    have i := pc_rollS rest (fun y hy => hp y (List.mem_cons_of_mem _ hy))
+    have ho : Pc off := hp (h, off) List.mem_cons_self
+    show Pc (if h = true then consOrd (rollS rest) off else consOrd off (rollS rest))
+    split
+    · exact pc_cons i ho
+    · exact pc_cons ho i
+
+theorem intoP_pc : ∀ (axe : Nat) (a : NeedOrd), Pc a → ∀ y ∈ (intoP axe a).2, Pc y.2 := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | ind axe ih =>
+    intro a ha y hy
+    by_cases h1 : axe ≤ 1
+    · rw [intoP_le h1] at hy; cases hy
+    · have h2 : 2 ≤ axe := by omega
+      rw [intoP_step h2] at hy
+      rcases List.mem_cons.1 hy with rfl | hy
+      · exact (stepO_pc _ ha).2
+      · exact ih _ (mas_lt axe h2) _ (stepO_pc _ ha).1 y hy
+
+/-- `emb_pair` by the flag of the way: the piece of the sibling and the shape of the rest of the way. -/
+theorem emb_side {s : Nat} (hs : 1 ≤ s) (h : Bool) {R o : NeedOrd} (hR : NormO R) (ho : NormO o) :
+    uniOrd (emb (2 * s + (if h then 1 else 0)) o) (emb (2 * s + (if h then 0 else 1)) R) =
+        emb s (if h = true then consOrd R o else consOrd o R) ∧
+      Apart (emb (2 * s + (if h then 0 else 1)) R) (emb (2 * s + (if h then 1 else 0)) o) ∧
+      SubO (emb (2 * s + (if h then 0 else 1)) R) (emb s (if h = true then consOrd R o else consOrd o R)) ∧
+      SubO (emb (2 * s + (if h then 1 else 0)) o) (emb s (if h = true then consOrd R o else consOrd o R)) := by
+  cases h
+  · obtain ⟨u, a, s1, s2⟩ := emb_pair hs ho hR
+    exact ⟨u, a.symm, s2, s1⟩
+  · obtain ⟨u, a, s1, s2⟩ := emb_pair hs hR ho
+    exact ⟨by rw [uniOrd_comm]; exact u, a, s1, s2⟩
+
+/-- The shape of a piece that `+soft-make` was asked for, and of an entry. -/
+def pcO (x : (Nat × Nat) × Sure LS × List (LazyEnt LS)) : NeedOrd := needToOrd x.2.1.ned
+
+def ndO (y : LazyEnt LS) : NeedOrd := needToOrd y.sure.ned
+
+/-- **The pieces of the siblings of the way** are pieces pairwise apart, unite to the shape of the edited noun
+(placed at the axis the loop starts from), are inside it, and have no looks. -/
+theorem sibL_pieces {p : SoftPart} : ∀ {s : Nat} {sibs : List (Bool × Need)} {L : PieceL}, SibL p s sibs L → 1 ≤ s →
+    (∀ y ∈ sibs, Pc (needToOrd y.2)) →
+    Pieces (L.reverse.map pcO) ∧ blkU (L.reverse.map pcO) = emb s (rollS (sibs.map er)) ∧
+      (∀ x ∈ L, SubO (pcO x) (emb s (rollS (sibs.map er)))) ∧ ∀ x ∈ L, x.2.1.lok = HoonSet.empty := by
+  intro s sibs L hL
+  induction hL with
+  | nil s =>
+    intro _ _
+    refine ⟨⟨fun x hx => absurd hx List.not_mem_nil, List.Pairwise.nil⟩, ?_, fun x hx => absurd hx List.not_mem_nil,
+      fun x hx => absurd hx List.not_mem_nil⟩
+    show NeedOrd.none = emb s NeedOrd.none
+    exact (emb_none s).symm
+  | cons s h off rest L pl b hpl hrest ih =>
+    intro hs hpc
+    obtain ⟨i1, i2, i3, i4⟩ := ih (by omega) (fun y hy => hpc y (List.mem_cons_of_mem _ hy))
+    have hoff : Pc (needToOrd off) := hpc (h, off) List.mem_cons_self
+    have hR : Pc (rollS (rest.map er)) := pc_rollS _ (fun y hy => by
+      obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hy
+      exact hpc z (List.mem_cons_of_mem _ hz))
+    obtain ⟨u, ap, s1, s2⟩ := emb_side hs h hR.norm hoff.norm
+    have eR : rollS (((h, off) :: rest).map er) = if h = true then consOrd (rollS (rest.map er)) (needToOrd off)
+        else consOrd (needToOrd off) (rollS (rest.map er)) := rfl
+    have e0 : pcO (pl, (⟨if off = Need.none then Need.none else fromPath off (2 * s + (if h then 1 else 0)),
+        HoonSet.empty⟩ : Sure LS), b) = emb (2 * s + (if h then 1 else 0)) (needToOrd off) := by
+      show needToOrd (if off = Need.none then Need.none else fromPath off (2 * s + (if h then 1 else 0))) = _
+      by_cases ho : off = Need.none
+      · rw [if_pos ho, ho]; exact (emb_none _).symm
+      · rw [if_neg ho, emb_ne (fun e => ho (ord_eq_none.1 e)), ord_fromPath]
+    rw [eR]
+    have erev : (((pl, (⟨if off = Need.none then Need.none else fromPath off (2 * s + (if h then 1 else 0)),
+        HoonSet.empty⟩ : Sure LS), b) :: L).reverse.map pcO) =
+        L.reverse.map pcO ++ [emb (2 * s + (if h then 1 else 0)) (needToOrd off)] := by
+      rw [List.reverse_cons, List.map_append, List.map_cons, List.map_nil, e0]
+    rw [erev]
+    refine ⟨⟨fun z hz => ?_, List.pairwise_append.2 ⟨i1.2, List.pairwise_singleton _ _, fun a ha c hc => ?_⟩⟩, ?_,
+      fun x hx => ?_, fun x hx => ?_⟩
+    · rcases List.mem_append.1 hz with hz | hz
+      · exact i1.1 z hz
+      · rw [List.mem_singleton.1 hz]; exact emb_pc hoff _
+    · rw [List.mem_singleton.1 hc]
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.1 ha
+      exact apart_sub ap (i3 x (List.mem_reverse.1 hx)) (subO_refl _)
+    · show (L.reverse.map pcO ++ [emb (2 * s + (if h then 1 else 0)) (needToOrd off)]).foldl
+        (fun a x => uniOrd x a) NeedOrd.none = _
+      rw [List.foldl_append]
+      show uniOrd _ (blkU (L.reverse.map pcO)) = _
+      rw [i2]; exact u
+    · rcases List.mem_cons.1 hx with rfl | hx
+      · rw [e0]; exact s2
+      · exact subO_trans (i3 x hx) s1
+    · rcases List.mem_cons.1 hx with rfl | hx
+      · rfl
+      · exact i4 x hx
+
+/-- What `Mk.st` says of every piece: no entry for a piece that asks nothing, else the one entry of the piece. -/
+def Made (way : LazyWay) (M : PieceL) : Prop :=
+  ∀ x ∈ M, (x.2.2 = [] ∧ sureEmpty x.2.1 = true) ∨ ∃ l, x.2.2 = [⟨l, way, x.2.1⟩]
+
+theorem sureEmpty_ned {s : Sure LS} (h : sureEmpty s = true) : s.ned = Need.none := by
+  unfold sureEmpty at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.1
+
+theorem sureEmpty_lok {s : Sure LS} (h : sureEmpty s = true) : ∀ y ∈ HoonSet.toList s.lok, y = 1 := by
+  unfold sureEmpty at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  exact (HoonSet.small_iff _).1 h.2
+
+theorem made_sub {way : LazyWay} : ∀ (M : PieceL), Made way M → ((M.flatMap (·.2.2)).map ndO).Sublist (M.map pcO)
+  | [], _ => List.Sublist.slnil
+  | x :: M, h => by
+    have ih := made_sub M (fun y hy => h y (List.mem_cons_of_mem _ hy))
+    simp only [List.flatMap_cons, List.map_append, List.map_cons]
+    rcases h x List.mem_cons_self with ⟨e, _⟩ | ⟨l, e⟩
+    · rw [e]; exact List.Sublist.cons _ ih
+    · rw [e]; exact List.Sublist.cons_cons _ ih
+
+theorem made_fold {way : LazyWay} : ∀ (M : PieceL), Made way M → ∀ (acc : NeedOrd),
+    ((M.flatMap (·.2.2)).map ndO).foldl (fun a z => uniOrd z a) acc = (M.map pcO).foldl (fun a z => uniOrd z a) acc
+  | [], _, _ => rfl
+  | x :: M, h, acc => by
+    have ih := made_fold M (fun y hy => h y (List.mem_cons_of_mem _ hy))
+    simp only [List.flatMap_cons, List.map_append, List.map_cons, List.foldl_append, List.foldl_cons]
+    rcases h x List.mem_cons_self with ⟨e, he⟩ | ⟨l, e⟩
+    · have : pcO x = NeedOrd.none := by unfold pcO; rw [sureEmpty_ned he]; rfl
+      rw [e, this, uni_none_l]; exact ih acc
+    · rw [e]; exact ih _
+
+/-- A decomposition: `E` are pieces pairwise apart, unite to the union of the roots `rs`, each inside a root. -/
+def Dec (E rs : List NeedOrd) : Prop := Pieces E ∧ blkU E = blkU rs ∧ ∀ z ∈ E, ∃ r ∈ rs, SubO z r
+
+theorem blkU_one (r : NeedOrd) : blkU [r] = r := by
+  show uniOrd r NeedOrd.none = r
+  exact uni_none_r r
+
+theorem Dec.nil_none : Dec [] [NeedOrd.none] :=
+  ⟨⟨fun x hx => absurd hx List.not_mem_nil, List.Pairwise.nil⟩, (by rw [blkU_one]; rfl),
+    fun z hz => absurd hz List.not_mem_nil⟩
+
+theorem Dec.one {r : NeedOrd} (h : Pc r) : Dec [r] [r] :=
+  ⟨⟨fun x hx => (by rw [List.mem_singleton.1 hx]; exact h), List.pairwise_singleton _ _⟩, rfl,
+    fun z hz => ⟨r, List.mem_cons_self, (by rw [List.mem_singleton.1 hz]; exact subO_refl _)⟩⟩
+
+theorem Dec.app {E1 E2 rs : List NeedOrd} {r : NeedOrd} (h1 : Dec E1 [r]) (h2 : Dec E2 rs) (hp : Pieces (r :: rs)) :
+    Dec (E1 ++ E2) (r :: rs) := by
+  refine ⟨⟨fun z hz => ?_, List.pairwise_append.2 ⟨h1.1.2, h2.1.2, fun a ha b hb => ?_⟩⟩, ?_, fun z hz => ?_⟩
+  · rcases List.mem_append.1 hz with hz | hz
+    · exact h1.1.1 z hz
+    · exact h2.1.1 z hz
+  · obtain ⟨r1, hr1, s1⟩ := h1.2.2 a ha
+    obtain ⟨r2, hr2, s2⟩ := h2.2.2 b hb
+    rw [List.mem_singleton.1 hr1] at s1
+    exact apart_sub ((List.pairwise_cons.1 hp.2).1 r2 hr2) s1 s2
+  · have e1 : blkU (E1 ++ E2) = uniOrd (blkU E2) (blkU E1) := by
+      show (E1 ++ E2).foldl (fun a x => uniOrd x a) NeedOrd.none = _
+      rw [List.foldl_append]; exact blk_acts h2.1 _
+    rw [e1, h1.2.1, h2.2.1, blkU_one, blkU_cons hp]
+  · rcases List.mem_append.1 hz with hz | hz
+    · obtain ⟨r1, hr1, s1⟩ := h1.2.2 z hz
+      rw [List.mem_singleton.1 hr1] at s1
+      exact ⟨r, List.mem_cons_self, s1⟩
+    · obtain ⟨r2, hr2, s2⟩ := h2.2.2 z hz
+      exact ⟨r2, List.mem_cons_of_mem _ hr2, s2⟩
+
+/-- **What `+soft-into` does with one soft entry**, read on shapes: the labels made are new and name the call of
+the entry, the old labels but the entry's stay; the entries of the new part are a decomposition of `dn`, those of
+the edited noun a decomposition of `rc`; the looks are those of `+into-sure`. -/
+structure SoftOut (axe : Nat) (x : LazyEnt LS) (c : Nat) (st st' : GenSf TM) (bd out : List (LazyEnt LS)) :
+    Prop where
+  ax : axe ≠ 0
+  bo : st.g.bo ≤ st'.g.bo
+  lab : ∀ lb q, HoonMap.get st'.sofp lb = some q → lb < st'.g.bo
+  old : ∀ lb, lb < st.g.bo → lb ≠ x.o → HoonMap.get st'.sofp lb = HoonMap.get st.sofp lb
+  new : ∀ y ∈ bd ++ out, y.way = x.way ∧ st.g.bo ≤ y.o ∧ y.o < st'.g.bo ∧
+    ∃ q, HoonMap.get st'.sofp y.o = some q ∧ q.o = c
+  dnd : Dec (bd.map ndO) [dn axe (needToOrd x.sure.ned)]
+  rcd : Dec (out.map ndO) [rc axe (needToOrd x.sure.ned)]
+  glk : GLk axe x.sure.lok
+  dlk : ∀ y, (∃ e ∈ bd, y ∈ HoonSet.toList e.sure.lok) ↔ DLk axe x.sure.lok y
+  rlk : ∀ y, (∃ e ∈ out, y ∈ HoonSet.toList e.sure.lok) ↔ RLk axe x.sure.lok y
+
+set_option maxHeartbeats 1600000 in
+theorem softInto_blk {x : LazyEnt LS} {axe : Nat} {st st' : GenSf TM} {bd out : List (LazyEnt LS)} {p : SoftPart}
+    (hp : HoonMap.get st.sofp x.o = some p) (hlab : ∀ l q, HoonMap.get st.sofp l = some q → l < st.g.bo)
+    (hpc : Pc (needToOrd x.sure.ned)) (h : softInto x axe st = some ((bd, out), st')) :
+    SoftOut axe x p.o st st' bd out := by
+  obtain ⟨p', don, rec, g1, dd, dl, bd', bl, s3, sl, hg, _, hsure, emk1, _, emk2, _, hloop⟩ := softInto_eq h
+  have ep : p' = p := by rw [hp] at hg; exact (Option.some.inj hg).symm
+  subst ep
+  obtain ⟨h0, hbo, ed, erc, ⟨sibs, w, esib, es⟩, glk, kd, kr⟩ := intoSure_ord hsure
+  rw [esib] at hloop
+  obtain ⟨L, eres, mL, sL⟩ := softIntoLoop_wy p' x.way bd' w 1 bl sl st' _ (Nat.le_refl 1) hloop
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj eres
+  have mAll : Mk p'.o x.way ⟨g1, st.soft, HoonMap.del st.sofp x.o⟩
+      ((dd, don, bd) :: (dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl) :: L) st' := Mk.cons emk1 (Mk.cons emk2 mL)
+  obtain ⟨_, _, m3, m4, m5, m6, _⟩ := mAll.st (fun l q hq => by
+    have hq' : HoonMap.get (HoonMap.del st.sofp x.o) l = some q := hq
+    rw [HoonMap.get_del] at hq'
+    split at hq'
+    · cases hq'
+    · show l < g1.bo
+      rw [hbo]; exact hlab l q hq')
+  have m3' : g1.bo ≤ st'.g.bo := m3
+  have b1 : st.g.bo ≤ st'.g.bo := by rw [← hbo]; exact m3'
+  have hxd : (dd, don, bd) ∈ ((dd, don, bd) :: (dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl) :: L) :=
+    List.mem_cons_self
+  have hxl : (dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl) ∈
+      ((dd, don, bd) :: (dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl) :: L) :=
+    List.mem_cons_of_mem _ List.mem_cons_self
+  have hL : ∀ x' ∈ L, x' ∈ ((dd, don, bd) :: (dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl) :: L) :=
+    fun x' hx' => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hx')
+  have hmade : ∀ x' ∈ ((dd, don, bd) :: (dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl) :: L), ∀ y ∈ x'.2.2,
+      y.way = x.way ∧ y.sure = x'.2.1 ∧ st.g.bo ≤ y.o ∧ y.o < st'.g.bo ∧
+        ∃ q, HoonMap.get st'.sofp y.o = some q ∧ q.o = p'.o := by
+    intro x' hx' y hy
+    rcases m6 x' hx' with ⟨e, _⟩ | ⟨l, e, c1, c2, c3⟩
+    · rw [e] at hy; cases hy
+    · rw [e] at hy
+      rw [List.mem_singleton.1 hy]
+      have c1' : g1.bo ≤ l := c1
+      exact ⟨rfl, rfl, by rw [← hbo]; exact c1', c2, _, c3, rfl⟩
+  have hMade : ∀ (M : PieceL),
+      (∀ x' ∈ M, x' ∈ ((dd, don, bd) :: (dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl) :: L)) → Made x.way M := by
+    intro M hM x' hx'
+    rcases m6 x' (hM x' hx') with ⟨e, he⟩ | ⟨l, e, _⟩
+    · exact Or.inl ⟨e, he⟩
+    · exact Or.inr ⟨l, e⟩
+  have hsp : ∀ y ∈ sibs, Pc (needToOrd y.2) := fun y hy => by
+    have : er y ∈ (intoP axe (needToOrd x.sure.ned)).2 := by rw [← es]; exact List.mem_map_of_mem hy
+    exact intoP_pc axe _ hpc _ this
+  obtain ⟨q1, q2, q3, q4⟩ := sibL_pieces sL (Nat.le_refl 1) hsp
+  rw [emb_one, es] at q2 q3
+  refine ⟨h0, b1, ?_, ?_, ?_, ?_, ?_, glk, ?_, ?_⟩
+  · intro lb q hq
+    by_cases hl : lb < g1.bo
+    · exact Nat.lt_of_lt_of_le hl m3'
+    · exact (m5 lb q (Nat.le_of_not_lt hl) hq).2.1
+  · intro lb hl hne
+    have e1 : HoonMap.get st'.sofp lb = HoonMap.get (HoonMap.del st.sofp x.o) lb :=
+      m4 lb (by show lb < g1.bo; rw [hbo]; exact hl)
+    rw [e1, HoonMap.get_del, if_neg hne]
+  · intro y hy
+    have : ∃ x' ∈ ((dd, don, bd) :: (dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl) :: L), y ∈ x'.2.2 := by
+      rcases List.mem_append.1 hy with hy | hy
+      · exact ⟨_, hxd, hy⟩
+      · rcases List.mem_append.1 hy with hy | hy
+        · obtain ⟨x', hx', hy'⟩ := List.mem_flatMap.1 hy
+          exact ⟨x', hL x' (List.mem_reverse.1 hx'), hy'⟩
+        · exact ⟨_, hxl, hy⟩
+    obtain ⟨x', hx', hy'⟩ := this
+    obtain ⟨a1, _, a3, a4, a5⟩ := hmade x' hx' y hy'
+    exact ⟨a1, a3, a4, a5⟩
+  · rcases m6 _ hxd with ⟨e, he⟩ | ⟨l, e, _⟩
+    · have e' : bd = [] := e
+      have hn : don.ned = Need.none := sureEmpty_ned he
+      have : dn axe (needToOrd x.sure.ned) = NeedOrd.none := by rw [← ed, hn]; rfl
+      rw [this, e']; exact Dec.nil_none
+    · have e' : bd = [⟨l, x.way, don⟩] := e
+      rw [e']
+      show Dec [needToOrd don.ned] _
+      rw [ed]; exact Dec.one (into_pc axe _ hpc).1
+  · have hMr : Made x.way (L.reverse ++ [(dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl)]) := hMade _ (fun x' hx' => by
+      rcases List.mem_append.1 hx' with hx' | hx'
+      · exact hL x' (List.mem_reverse.1 hx')
+      · rw [List.mem_singleton.1 hx']; exact hxl)
+    have eflat : (L.reverse ++ [(dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl)]).flatMap (·.2.2) =
+        L.reverse.flatMap (·.2.2) ++ bl := by simp
+    have ePM : (L.reverse ++ [(dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl)]).map pcO =
+        L.reverse.map pcO ++ [NeedOrd.none] := by rw [List.map_append]; rfl
+    have hPM : Pieces ((L.reverse ++ [(dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl)]).map pcO) := by
+      rw [ePM]
+      refine ⟨fun z hz => ?_, List.pairwise_append.2 ⟨q1.2, List.pairwise_singleton _ _, fun a _ c hc => ?_⟩⟩
+      · rcases List.mem_append.1 hz with hz | hz
+        · exact q1.1 z hz
+        · rw [List.mem_singleton.1 hz]; trivial
+      · rw [List.mem_singleton.1 hc]; exact Apart.none_r a
+    have sub := made_sub _ hMr
+    have fo := made_fold _ hMr NeedOrd.none
+    rw [eflat] at sub fo
+    refine ⟨⟨fun z hz => hPM.1 z (sub.subset hz), hPM.2.sublist sub⟩, ?_, fun z hz => ?_⟩
+    · show ((L.reverse.flatMap (·.2.2) ++ bl).map ndO).foldl (fun a z => uniOrd z a) NeedOrd.none = _
+      rw [fo, ePM, List.foldl_append, blkU_one]
+      show uniOrd NeedOrd.none (blkU (L.reverse.map pcO)) = _
+      rw [uni_none_l, q2]; rfl
+    · have hz' := sub.subset hz
+      rw [ePM] at hz'
+      rcases List.mem_append.1 hz' with hz' | hz'
+      · obtain ⟨x', hx', rfl⟩ := List.mem_map.1 hz'
+        exact ⟨_, List.mem_cons_self, q3 x' (List.mem_reverse.1 hx')⟩
+      · rw [List.mem_singleton.1 hz']; exact ⟨_, List.mem_cons_self, subO_none_l _⟩
+  · intro y
+    constructor
+    · rintro ⟨e, he, hy⟩
+      obtain ⟨_, a2, _⟩ := hmade _ hxd e he
+      rw [a2] at hy
+      exact (kd y).1 hy
+    · intro hy
+      have hy' := (kd y).2 hy
+      obtain ⟨_, _, _, hne⟩ := hy
+      rcases m6 _ hxd with ⟨_, he⟩ | ⟨l, e, _⟩
+      · exact absurd (sureEmpty_lok he y hy') hne
+      · have e' : bd = [⟨l, x.way, don⟩] := e
+        exact ⟨_, by rw [e']; exact List.mem_singleton.2 rfl, hy'⟩
+  · intro y
+    constructor
+    · rintro ⟨e, he, hy⟩
+      rcases List.mem_append.1 he with he | he
+      · obtain ⟨x', hx', he'⟩ := List.mem_flatMap.1 he
+        obtain ⟨_, a2, _⟩ := hmade x' (hL x' (List.mem_reverse.1 hx')) e he'
+        rw [a2, q4 x' (List.mem_reverse.1 hx')] at hy
+        exact absurd hy (HoonSet.mem_empty y)
+      · obtain ⟨_, a2, _⟩ := hmade _ hxl e he
+        rw [a2] at hy
+        exact (kr y).1 hy
+    · intro hy
+      have hy' := (kr y).2 hy
+      rcases m6 _ hxl with ⟨_, he⟩ | ⟨l, e, _⟩
+      · have hall : ∀ z ∈ HoonSet.toList rec.lok, z = 1 :=
+          sureEmpty_lok (s := (⟨Need.none, rec.lok⟩ : Sure LS)) he
+        have y1 : y = 1 := hall y hy'
+        exfalso
+        by_cases a1 : axe = 1
+        · rcases hy with ⟨ha, _⟩ | ⟨a, ha, hg, rfl⟩
+          · exact ha a1
+          · rw [a1, y1, gep_one (Nat.le_refl 1)] at hg; cases hg
+        · have : axe ∈ HoonSet.toList rec.lok := (kr axe).2 (Or.inl ⟨a1, rfl⟩)
+          exact a1 (hall axe this)
+      · have e' : bl = [⟨l, x.way, (⟨Need.none, rec.lok⟩ : Sure LS)⟩] := e
+        exact ⟨_, List.mem_append_right _ (by rw [e']; exact List.mem_singleton.2 rfl), hy'⟩
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
@@ -870,3 +1203,5 @@ open Formalization.SkaModel.RunSpec.Drv in
 #print axioms apart_sub
 open Formalization.SkaModel.RunSpec.Drv in
 #print axioms emb_pair
+open Formalization.SkaModel.RunSpec.Drv in
+#print axioms softInto_blk
