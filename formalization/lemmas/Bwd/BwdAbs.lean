@@ -740,17 +740,24 @@ theorem Run_mono {O O' : Oracle σ} (hle : OracleLe O O') (st : σ) (trace : Tra
   exact Option.bind_eq_some_iff.2 ⟨(s1, rq1, store1), hx, Option.bind_eq_some_iff.2 ⟨g1, hg,
     Option.map_eq_some_iff.2 ⟨y, runFrom_mono hle _ _ _ _ _ _ _ y hy, rfl⟩⟩⟩
 
-/-- **(RUN-BWD) at the root from the abstract forward law at two totalizations** (route (B)).  The hypotheses
-beyond the forward law: law 5.7 at every world (`SoftEmitAt`, as track FIN's composition takes it), and the three
-facts of the analysis in their total form. -/
-theorem runBwdDone_of_abs (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (s1 : GenSf TM)
-    (nex : NextL LS) (hL : RunDoneO env code nm s1 nex) (hE : SoftEmitAt env s1 nex)
+/-- **The converse at a run that the forward law over answers describes** (route (B), the argument itself).
+`X O'` is a run of closed code as a function of its oracle: it grows with the oracle (`hmono`), and the forward law
+over answers equates it, up to the content of mean frames, with the reference over the answers `ask`, `mk0` at
+every oracle that is right for them (`hL`).  Then where it returns under an exact oracle, the reference returns:
+at the two totalizations of the limit answers the law gives outcomes that cannot both be fakes. -/
+theorem ret_of_tot (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) {O : Oracle σ} (trace : Trace)
+    (subj : Noun) (X : Oracle σ → Option Tone) (hO : OracleX O code env.need)
+    (hmono : ∀ O' a, OracleLe O O' → X O = some a → X O' = some a)
+    (hL : ∀ (O' : Oracle σ) (ask : Trace → Noun → Bell → Option Tone) (mk0 : Noun → Noun → Option Tone),
+      AskOK env code ask mk0 → OracleO O' code env.need ask mk0 →
+      (nommO libT (A 0) ask (mkOf mk0) trace subj nm).isSome = true →
+      RunSpec.blur (X O') = RunSpec.blur (nommO libT (A 0) ask (mkOf mk0) trace subj nm))
     (hpT : Drv.PureOKT env code)
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
       Drv.SureAtT code b ned)
-    (hrT : ∀ b, Drv.SureReadAtT code b (env.sure b)) :
-    RunBwdDone env code nm s1 nex := by
-  intro σ O st trace subj f hO hF hC1 _ hrun
+    (hrT : ∀ b, Drv.SureReadAtT code b (env.sure b))
+    (hrun : (X O).isSome = true) :
+    ∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true := by
   obtain ⟨a, ha⟩ := Option.isSome_iff_exists.1 hrun
   have key : ∀ (fk : Trace → Tone) (fk0 : Tone) (Bad : Tone → Prop), FakeOK fk fk0 Bad →
       (∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true) ∨
@@ -764,10 +771,8 @@ theorem runBwdDone_of_abs (env : CallEnv) (code : Bell → Option Nomm) (nm : No
         show ∃ r, (mkT fk0 s f).map (Tone.app t) = some r
         unfold mkT
         cases refN s f <;> exact ⟨_, rfl⟩) nm trace subj
-    have hC1' : Closes (World.enter (totO fk fk0 O) st trace) s1 (about subj nex.th.there nex.laz f) = true :=
-      hC1
-    have e := hL (totO fk fk0 O) st trace subj _ _ f hA hOO hF (by rw [hr]; rfl) hC1' (hE _ subj f)
-    rw [Run_mono (totO_le fk fk0 O) st trace s1 nex.th _ a ha, hr] at e
+    have e := hL (totO fk fk0 O) _ _ hA hOO (by rw [hr]; rfl)
+    rw [hmono _ a (totO_le fk fk0 O) ha, hr] at e
     rcases nommO_bad libT (A 0) hf.np (ask := askL code) (mk := mkOf refN)
         (fun t s b r h => by
           cases hS : refS code b s t with
@@ -801,6 +806,80 @@ theorem runBwdDone_of_abs (env : CallEnv) (code : Bell → Option Nomm) (nm : No
   have e3 : RunSpec.blur (some (Tone.two x1)) = RunSpec.blur (some (Tone.one x2)) := e1.symm.trans e2
   simp [RunSpec.blur] at e3
 
+/-- **(RUN-BWD) at the root from the abstract forward law at two totalizations** (route (B)), `mono` `|`.  The
+hypotheses beyond the forward law: law 5.7 at every world (`SoftEmitAt`, as track FIN's composition takes it),
+and the three facts of the analysis in their total form. -/
+theorem runBwdDone_of_abs (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (s1 : GenSf TM)
+    (nex : NextL LS) (hL : RunDoneO env code nm s1 nex) (hE : SoftEmitAt env s1 nex)
+    (hpT : Drv.PureOKT env code)
+    (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
+      Drv.SureAtT code b ned)
+    (hrT : ∀ b, Drv.SureReadAtT code b (env.sure b)) :
+    RunBwdDone env code nm s1 nex := by
+  intro σ O st trace subj f hO hF hC1 _ hrun
+  exact ret_of_tot env code nm trace subj
+    (fun O' => Run (World.enter O' st trace) s1 nex.th (about subj nex.th.there nex.laz f)) hO
+    (fun O' a hle ha => Run_mono hle st trace s1 nex.th _ a ha)
+    (fun O' ask mk0 hA hOO hs => hL O' st trace subj ask mk0 f hA hOO hF hs hC1 (hE _ subj f)) hpT hsT hrT hrun
+
+/-- **The abstract law at the root call toward `%done`, `mono` `&`**: the closed code is the code of `+run`
+itself (no soft call is open), so no law 5.7 is taken. -/
+def RunDoneOH (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (s1 : GenSf TM) (nex : NextL LS) : Prop :=
+  ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (ask : Trace → Noun → Bell → Option Tone)
+    (mk0 : Noun → Noun → Option Tone),
+    AskOK env code ask mk0 → OracleO O code env.need ask mk0 → Fits code nm subj →
+    (nommO libT (A 0) ask (mkOf mk0) trace subj nm).isSome = true →
+    RunSpec.blur (Run (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz whole)) =
+      RunSpec.blur (nommO libT (A 0) ask (mkOf mk0) trace subj nm)
+
+/-- The root form at `mono` `&` from the law at one call of `$`. -/
+theorem runDoneOH_of_runEqO {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) {s1 : GenSf TM} {nex : NextL LS}
+    (hr : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (h : RunEqO env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex) :
+    RunDoneOH env code nm s1 nex := by
+  have hP := post_gen0_mono env snd code nm hc hen nex s1 hr
+  have hok1 := hP.ok
+  obtain ⟨hsoft1, _⟩ := liftS_soft (m := runLCHR env snd true Option.none nm CGoalL.done [])
+    (s := GenSf.ofGen gen0) (s' := s1) (a := nex) hr
+  have hsn1 : SoftNone s1 := fun x => by rw [hsoft1]; exact HoonMap.get_empty x
+  have hsf1 : softFree s1 = true := softFree_of_none hsn1
+  intro σ O st trace subj ask mk0 hA hO hF hs
+  obtain ⟨f', he⟩ := h (World.enter O st trace) subj [] ask mk0 whole
+    ⟨fun k x hk => (by
+        rw [show HoonMap.get (World.enter O st trace).store k = none from HoonMap.get_empty k] at hk
+        cases hk),
+      fun q hq => (by cases hq)⟩
+    (fun _ hl => by cases hl) List.Pairwise.nil (fun _ _ hr => by cases hr) hA hO (FitsS.ofNone hF)
+    (fun _ hx => by cases hx) hs
+  have he' : RunSpec.blur (RunS (World.enter O st trace) s1 nex.th
+        (about subj nex.th.there nex.laz whole ++ riders nex.th.there [])) =
+      RunSpec.blur (match nommO libT (A 0) ask (mkOf mk0) trace subj nm with
+        | some (Tone.zero v) => KS (World.enter O st trace) (GenSf.ofGen gen0) CGoalL.done v f' []
+        | r => r) := he
+  have e1 : about subj nex.th.there nex.laz whole ++ riders nex.th.there [] =
+      about subj nex.th.there nex.laz whole := by
+    simp [riders]
+  rw [e1, RunS_free _ hok1 hsf1] at he'
+  rw [he']
+  cases hn : nommO libT (A 0) ask (mkOf mk0) trace subj nm with
+  | none => rfl
+  | some r => cases r <;> rfl
+
+/-- **(RUN-BWD) at the root from the abstract forward law at two totalizations**, `mono` `&`. -/
+theorem runBwdDoneH_of_abs (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (s1 : GenSf TM)
+    (nex : NextL LS) (hL : RunDoneOH env code nm s1 nex)
+    (hpT : Drv.PureOKT env code)
+    (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
+      Drv.SureAtT code b ned)
+    (hrT : ∀ b, Drv.SureReadAtT code b (env.sure b)) :
+    RunBwdDoneH env code nm s1 nex := by
+  intro σ O st trace subj hO hF hrun
+  exact ret_of_tot env code nm trace subj
+    (fun O' => Run (World.enter O' st trace) s1 nex.th (about subj nex.th.there nex.laz whole)) hO
+    (fun O' a hle ha => Run_mono hle st trace s1 nex.th _ a ha)
+    (fun O' ask mk0 hA hOO hs => hL O' st trace subj ask mk0 hA hOO hF hs) hpT hsT hrT hrun
+
 /-- **(BWD) of a function by arguments at a shape that is not pessimized, by route (B)**: from the abstract
 forward law at the root call of `+run`, the three total facts, track FIN's laws of the pieces at the states of
 the compile, and (NEED-DET) in its two directions.  No backward walk over the nomm. -/
@@ -820,6 +899,44 @@ theorem finBwd_of_abs (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     (finBwdX_of_steps env snd code b nm S
       (runBwdDone_of_abs env code nm S.s1 S.nex (runDoneO_of_runEqO hL) hE hpT hsT hrT) hCo hBa hSt hE)
 
+/-- **(BWD) of a function by arguments at a pessimized shape, by route (B)**: from the same and (SOFT). -/
+theorem finBwd_of_abs_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
+    (nm : Nomm) {np : NeedOrd} {str : Straight TM} (S : MemberSteps env snd b nm (some np) str)
+    (hL : RunEqO env code Option.none nm CGoalL.done (GenSf.ofGen gen0) S.s1 S.nex)
+    (hpT : Drv.PureOKT env code)
+    (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
+      Drv.SureAtT code b ned)
+    (hrT : ∀ b, Drv.SureReadAtT code b (env.sure b))
+    (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
+    (hSo : ∀ nd first g', coerceSoftM b (env.ring b) np S.bak.1 S.nex.th.there S.g4 = some ((nd, first), g') →
+      toStraightF g'.cond g'.blocks nd first = some str →
+      SoftLaw b S.g4 S.bak.1 S.nex.th.there g' nd first ∧ StraightLaw g' nd first str)
+    (hE : SoftEmitAt env S.s1 S.nex)
+    (hcb : code b = some nm) (hnb : env.need b = some str.need)
+    (h1 : NeedDet code env.need) (h2 : NeedDetT code env.need) :
+    FinBwd env.need code b nm str :=
+  finBwd_of_exactN h1 h2
+    (finBwdX_of_steps_pes env snd code b nm S
+      (runBwdDone_of_abs env code nm S.s1 S.nex (runDoneO_of_runEqO hL) hE hpT hsT hrT) hCo hBa hSo hE hcb hnb)
+
+/-- **(BWD) of the code by subject, by route (B)**: from the abstract forward law at the root call of `+run` at
+`mono` `&`, the three total facts, and (NEED-DET) in its two directions. -/
+theorem finMonoBwd_of_abs (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) {str : Straight TM}
+    (h : unaryDone env snd nm = some str)
+    (hL : ∀ nex s1, runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+      RunEqO env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex)
+    (hpT : Drv.PureOKT env code)
+    (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
+      Drv.SureAtT code b ned)
+    (hrT : ∀ b, Drv.SureReadAtT code b (env.sure b))
+    (h1 : NeedDet code env.need) (h2 : NeedDetT code env.need) :
+    FinMonoBwd env.need code nm str :=
+  finMonoBwd_of_exactN h1 h2
+    (finMonoBwdX_of_run env snd code nm hc hen h
+      (fun nex s1 hr => runBwdDoneH_of_abs env code nm s1 nex (runDoneOH_of_runEqO hc hen hr (hL nex s1 hr))
+        hpT hsT hrT))
+
 end Formalization.SkaModel.RunSpec
 
 open Formalization.SkaModel.RunSpec in
@@ -828,3 +945,7 @@ open Formalization.SkaModel.RunSpec in
 #print axioms runBwdDone_of_abs
 open Formalization.SkaModel.RunSpec in
 #print axioms finBwd_of_abs
+open Formalization.SkaModel.RunSpec in
+#print axioms finBwd_of_abs_pes
+open Formalization.SkaModel.RunSpec in
+#print axioms finMonoBwd_of_abs
