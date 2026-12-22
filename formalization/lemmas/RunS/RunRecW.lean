@@ -101,6 +101,34 @@ theorem RecW.step {s s' : GenSf TM} (h : RecW s)
     · obtain ⟨q, hq, hr'⟩ := hnew r hr
       exact hn q hq r hr'
 
+/-- **`RecW.step` from (ONCE)**: the form that a gate pays.  The registers of the new records and the
+destinations of the ops put in front of the block of the bond are written by nothing of the state before
+(`NoDef`: a register of the goal's need by (ONCE), a new register by `NoDef.of_ge`); what the gate adds of its
+own is that the registers of its records are distinct and that none of its ops writes one of them. -/
+theorem RecW.stepN {s s' : GenSf TM} (h : RecW s)
+    (hst : ∀ o c', HoonMap.get s'.soft o = some c' → ∃ c Rn, HoonMap.get s.soft o = some c ∧
+      c'.req = Rn ++ c.req ∧ (Rn.reverse.flatMap fun q => flattenNeed q.2.1).Nodup ∧
+      (∀ q ∈ Rn, ∀ r ∈ flattenNeed q.2.1, NoDef s r) ∧
+      ∀ b', HoonMap.get (unpM s'.g) o = some b' → ∃ b K, HoonMap.get (unpM s.g) o = some b ∧
+        b'.body = K ++ b.body ∧
+        ∀ d ∈ K.filterMap Opt.aliasDst, NoDef s d ∧ ∀ q ∈ Rn, d ∉ flattenNeed q.2.1) : RecW s' := by
+  refine h.step (fun o c' hc' => ?_)
+  obtain ⟨c, Rn, hc, hreq, hnd, hN, hbl⟩ := hst o c' hc'
+  refine ⟨c, Rn, hc, hreq, hnd, fun q hq r hr hm => ?_, fun b' hb' => ?_⟩
+  · unfold recRegs at hm
+    obtain ⟨q0, hq0, hr0⟩ := List.mem_flatMap.1 hm
+    exact (hN q hq r hr).req o c hc q0 (List.mem_reverse.1 hq0) hr0
+  · obtain ⟨b, K, hb, hbody, hK⟩ := hbl b' hb'
+    refine ⟨b, K, hb, hbody, fun q hq r hr hm => ?_, fun d hd hm => ?_⟩
+    · rw [hbody, List.filterMap_append] at hm
+      rcases List.mem_append.1 hm with hm | hm
+      · exact (hK r hm).2 q hq hr
+      · exact (hN q hq r hr).blk o b hb
+          (List.mem_append_right _ (by unfold Opt.blockDefs; exact List.mem_append_right _ hm))
+    · unfold recRegs at hm
+      obtain ⟨q0, hq0, hr0⟩ := List.mem_flatMap.1 hm
+      exact (hK d hd).1.req o c hc q0 (List.mem_reverse.1 hq0) hr0
+
 end Formalization.SkaModel.RunSpec
 
 open Formalization.SkaModel.RunSpec in
@@ -109,3 +137,5 @@ open Formalization.SkaModel.RunSpec in
 #print axioms RecW.frame
 open Formalization.SkaModel.RunSpec in
 #print axioms RecW.step
+open Formalization.SkaModel.RunSpec in
+#print axioms RecW.stepN

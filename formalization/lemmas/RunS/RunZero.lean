@@ -1,5 +1,6 @@
 import lemmas.RunS.RunSeven
 import lemmas.RunS.RunBondStep
+import lemmas.RunS.RunRecW
 
 /-! # (RUN) at `[%0 ax]` (track RN1, round of 2026-12-16, Stage 3)
 
@@ -1075,6 +1076,10 @@ theorem SFInv.bk {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : 
     · exact ⟨l, p', I.old l p' hlt hl, rfl, al.subRefl _⟩
     · obtain ⟨_, e, _, p, hp, hpo, hnode⟩ := I.new l p' (Nat.le_of_not_lt hlt) hl
       exact ⟨e.o, p, hp, hpo, by rw [hnode]; exact al.subRefl _⟩)
+
+/-- (REC-W) is kept by `+soft-from` (thirty-ninth run): the open calls and the open code are the same. -/
+theorem SFInv.recW {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es')
+    (h : RecW s) : RecW s' := h.frame I.soft (fun o _ _ => I.unp o)
 
 /-- **The state after `+soft-from` is well formed.** -/
 theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es')
