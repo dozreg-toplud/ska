@@ -1,6 +1,8 @@
 import lemmas.Total.InlCache
 import lemmas.Ska.RegsKeep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `FullAnswers` of the instance with nothing chosen but fuel, and its invariant (track TOT, run sixteen)
 

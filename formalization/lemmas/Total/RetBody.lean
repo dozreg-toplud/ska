@@ -1,6 +1,8 @@
 import lemmas.Total.RetInd
 import lemmas.Run.Model.Ska.Member
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The run of a function body at mono `|` returns (track TOT, run five, 2026-12-17)
 
 `member` runs `+run` of the nomm of a function on `[%done ~]` from the empty state (Hoon 3552; `memberRes`,

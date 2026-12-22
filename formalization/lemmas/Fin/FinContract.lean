@@ -1,6 +1,8 @@
 import lemmas.Fin.FinProgTop
 import lemmas.Ska.Statements
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The contract at the indirect call: the induction of the assembly (track FIN, run sixteen, task 3)
 

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftAsk
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The invariant `AllOK` behind a `%mov` put in front of the body of the block of a bond
 
 (Track RN1, twenty-ninth run, Fable 5.2, 2026-12-17.)

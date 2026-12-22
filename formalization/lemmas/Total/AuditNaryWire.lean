@@ -1,5 +1,7 @@
 import lemmas.Total.NaryWire
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `NaryWire.lean` (track TOT, run twenty-one, task 2): a predicate of the straights by arguments through
 the driver. -/
 

@@ -2,6 +2,8 @@ import lemmas.RunS.RunSim
 import lemmas.RunS.RunLaw
 import lemmas.RunS.RunLook
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Ops put in front of blocks against requests (track RN1, 2026-12-10)
 
 An arm that meets a need by code (`+mede`, `+kern`, `+copy`) puts ops in front of the lazy blocks of the need

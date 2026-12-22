@@ -1,6 +1,8 @@
 import lemmas.Total.FinChase
 import lemmas.Total.ColMember
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+to-straight` returns (track TOT, run eight, 2026-12-20)
 
 `toStraightF_ret`: `+to-straight` of the block `o` with the need `ned` returns on a block graph with

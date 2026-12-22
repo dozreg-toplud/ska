@@ -2,6 +2,8 @@ import lemmas.Run.NommAFacts
 import lemmas.Ska.NommAgree
 import lemmas.Run.Model.Ska.Interp
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The nomm agrees with `+mink` with the indirect calls answered below the fuel of `+mink` (track FIN, run sixteen)
 

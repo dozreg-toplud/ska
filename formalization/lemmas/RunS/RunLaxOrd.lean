@@ -1,5 +1,7 @@
 import lemmas.RunS.RunLerfGate
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The pure laws of the lax join: `+lay-of`, `+lax-ord`, `+need-ord-alloc-regs` (track RN1, 2026-12-15)
 
 `+lerf` (Hoon line 4896) asks the product of a fork for ONE need, `(lax-ord (lazy-want laz) (lay-of q %p)

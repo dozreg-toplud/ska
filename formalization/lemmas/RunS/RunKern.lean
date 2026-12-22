@@ -1,6 +1,8 @@
 import lemmas.RunS.RunJoin
 import lemmas.RunS.RunEpiPath
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of `+kern` (track RN1, 2026-12-10)
 
 `+kern` (Hoon line 5109) meets a lazy need from one new register `r`: `+walk-lazy` over the need with a gate that

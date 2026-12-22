@@ -1,5 +1,7 @@
 import lemmas.Total.StartCache
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The semantics of a nomm when the code table grows (track TOT, run twenty-one, task 3)
 

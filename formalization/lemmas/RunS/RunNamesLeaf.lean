@@ -1,5 +1,7 @@
 import lemmas.RunS.RunFamLeaf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The generic leaves of (QUIET) and (NAMES) (track RN1, thirty-eighth run, Fable 5.2)
 
 `Quiet s ep x` (the register occurs nowhere in the state but in the last op of the block `ep`) and

@@ -1,6 +1,8 @@
 import lemmas.Ska.OptRingBranch
 import lemmas.Ska.OptSwitch
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+optimize` and the rings: `+switch-chains` (track O1)
 

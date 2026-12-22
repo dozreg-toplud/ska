@@ -1,5 +1,7 @@
 import lemmas.Total.Tidy
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The clauses on a goal as ONE bundle that the arms keep (track TOT, 2026-12-17)
 
 The leaf lemmas of `RetSoftLeaf` and `RetSoftMede` take clauses on the goal as hypotheses.  For the induction on

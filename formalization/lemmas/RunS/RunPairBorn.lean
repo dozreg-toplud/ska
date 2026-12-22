@@ -1,6 +1,8 @@
 import lemmas.RunS.RunPairGoal
 import lemmas.RunS.RunBornTail
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The ending of a pair toward a goal with entries, the first run toward a born need
 
 Track RN1, round of 2026-12-16 (Fable).  `pair_tailGoal` (`RunPairGoal.lean`) is the ending of a hint with a

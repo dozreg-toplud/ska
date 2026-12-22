@@ -1,5 +1,7 @@
 import lemmas.Fin.FinNommCap
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The reference over answers follows `+mink`, for any answers; the answers of the run (track FIN, run eighteen)
 

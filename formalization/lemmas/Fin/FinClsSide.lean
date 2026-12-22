@@ -3,6 +3,8 @@ import lemmas.Total.DrvFinal
 import lemmas.RunS.RunClose
 import lemmas.RunS.RunMeanDefer
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `ClsSide` at the compiles of the driver (track FIN, runs seventeen and eighteen, 2026-12-22)
 
 `fin_of_cls` (`FinAdapt.lean`) takes `Cls env snd code false sf none nm` of the inlined nomm of the member, and

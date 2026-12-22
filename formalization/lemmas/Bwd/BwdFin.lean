@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdHyb
 import lemmas.Fin.FinCompose
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part nine: from (BWD) at the root call of `+run` to (BWD) of the function (track BWD, run one, 2026-12-22)
 
 Track FIN composes (FIN) at a function from RN1's top and the laws of the pieces behind `+run` (`fin_of_steps`,

@@ -1,5 +1,7 @@
 import lemmas.Fin.FinFold
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+to-straight` as one renaming (track FIN, 2026-12-17)
 
 `toStraightF_spec`: when `+to-straight` returns on a need whose registers are distinct and none of them a proxy,

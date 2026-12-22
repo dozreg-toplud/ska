@@ -1,5 +1,7 @@
 import lemmas.Total.PreStraight
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `lemmas/Total/PreStraight.lean` (track TOT, run twenty): the statements and their axioms. -/
 
 open Formalization.SkaModel Formalization.SkaModel.Total

@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeMean
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (SHAPE-SIM) is a theorem (track FIN, run thirteen)
 

@@ -1,6 +1,8 @@
 import lemmas.Fin.FinNommCap
 import lemmas.RunS.RunBlurTrace
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The oracle of the laws over answers, at the capped answers of the forward assembly
 
 Track FIN's forward induction of the assembly goes over the answers `CallAns.cap code gul c`

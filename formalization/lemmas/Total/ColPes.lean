@@ -1,6 +1,8 @@
 import lemmas.Total.PesShape
 import lemmas.Total.SoftRe
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `member` at `%done` returns, at a pessimized shape too (track TOT, run nine, 2026-12-20)
 
 `memberDone_pes_ret`: `memberDone_ret` of `ColDone.lean` without its hypothesis (PES) on `finish`.  The finish at

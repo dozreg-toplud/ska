@@ -1,5 +1,7 @@
 import lemmas.RunS.RunLook
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (TERM): a terminator is well formed (track TOT, run twelve, 2026-12-21)
 
 `+to-straight` chases every jump of every terminator (`+chase`, `+chase-fin`).  Its crash sites ask of the block

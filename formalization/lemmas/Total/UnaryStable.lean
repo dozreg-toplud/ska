@@ -1,5 +1,7 @@
 import lemmas.Total.ScanUnary
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+compile-unary` past its fuel bound: one result, and a cache with strictly normal needs (track TOT, run fifteen)
 

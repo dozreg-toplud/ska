@@ -1,5 +1,7 @@
 import lemmas.RunS.RunInc
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+forl` (Hoon line 6230): a loobean into a register, from two blocks
 Track RN1, 2026-12-17 (Fable), SPEC-CASES section 8.2 ((FORL)).
 ```

@@ -2,6 +2,8 @@ import lemmas.Total.ScanTab
 import lemmas.Ska.PokeFlags
 import lemmas.Ska.KnowMeets
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The SCC loop of `+ska-poke` returns (track TOT, run fifteen, task 3)
 

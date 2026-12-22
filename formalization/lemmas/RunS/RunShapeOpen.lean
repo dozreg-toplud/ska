@@ -3,6 +3,8 @@ import lemmas.RunS.RunSoftInto
 import lemmas.RunS.RunShapeMede
 import lemmas.RunS.LaxOpen
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (ENT-SHAPE) along `+coerce-sure` at a soft label (track RN1, fortieth run, Fable 5.2, 2026-12-22)
 
 What the checked walk of `+coerce-lazy` needs of the need of an entry at a soft label, for fact (C) of each

@@ -1,5 +1,7 @@
 import lemmas.Run.LawRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) at a state with open soft calls: the open code with the soft step (Phase E, 2026-12-15)
 
 `Run` of `Run.lean` reads a state with open soft calls as the state that `+soft-done` would make of it.  That

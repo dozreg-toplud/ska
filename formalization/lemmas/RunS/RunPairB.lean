@@ -1,5 +1,7 @@
 import lemmas.RunS.RunTwo
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Two parts toward two registers of one block (track RN1, 2026-12-17, Fable; SPEC-CASES section 8)
 
 The ending shared by `[%5 p q]` and `[%12 p q]` (and by the indirect call, which was proved first and has its

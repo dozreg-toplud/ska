@@ -1,6 +1,8 @@
 import lemmas.Total.DireRet
 import lemmas.Total.FinishWire
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The `%dire` poke returns, with `FinishOpt` replaced by the statements of its steps (track TOT, run twenty-two)
 

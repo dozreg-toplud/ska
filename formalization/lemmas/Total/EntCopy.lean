@@ -1,6 +1,8 @@
 import lemmas.Total.RetCopy
 import lemmas.Total.FinKeep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # Track TOT, run thirteen: the block that `+copy` hands back is no target
 

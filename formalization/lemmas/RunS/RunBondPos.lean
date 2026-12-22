@@ -2,6 +2,8 @@ import lemmas.RunS.RunSoftShape
 import lemmas.RunS.RunEntStep
 import lemmas.RunS.RunBondAlg
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (BOND-POS): fact (F) of the recorded requests, by position in the callee's need (track RN1, Fable 5.2,
 thirty-third run, 2026-12-21)

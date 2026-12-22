@@ -1,5 +1,7 @@
 import lemmas.Total.ScanUnary
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (T-RANK), (S-CLASS), (T-SCC-CODE) are theorems (track TOT, run fifteen, task 2)
 

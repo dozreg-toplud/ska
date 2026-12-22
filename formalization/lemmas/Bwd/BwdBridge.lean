@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdAbs
 import lemmas.RunS.RunRef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part twenty: the bridge from the law over answers to the converse (track BWD, run two)
 
 The walk of (RUN) over answers (`RunEqA ans ..`, `lemmas/RunS`, after the port) gives the abstract law of route

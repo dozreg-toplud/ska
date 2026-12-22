@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmitNoTry
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The closed code of a soft call with tries: the store of its segment (Fable 5.2, 2026-12-17, track RN1)
 
 Item B of the plan, debt D23, twenty-third run.  The closed code of `+soft-emit` runs, between the head of a

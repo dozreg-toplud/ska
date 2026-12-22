@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSixSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The result in the shape of `lawRUNSA` (track RN1, 2026-12-15, restated 2026-12-16)
 
 `lawRUNSA` (`lemmas/Run/RunSoft.lean`) is the statement (RUN) with soft calls open that the harness executes.

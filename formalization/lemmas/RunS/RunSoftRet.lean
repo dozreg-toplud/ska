@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftEmitMean
 import lemmas.RunS.RunSoftTries
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (SOFT-RET): what `+soft-emit` of an open call needs in order to return (track RN1, run forty-one, Fable 5.2, 2026-12-22)
 
 `softDone` (`lemmas/Run/Model/Ska/SccLoopSoftFin.lean`) runs `softEmit o e` (`SccLoopSoftTry.lean`) of every open

@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftRest
 import lemmas.RunS.RunSoftAsk
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (TRIES-ANY-RE) from three facts of each recorded request (track RN1, thirty-first run, Fable 5.2, 2026-12-20)
 
 `TriesAt s o e` (`RunSoftHyb.lean`) speaks of the cuts of ALL the recorded requests of an open call, made at any

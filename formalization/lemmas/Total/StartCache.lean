@@ -1,6 +1,8 @@
 import lemmas.Fin.FinShapeStart
 import lemmas.Total.DireRet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The cache at the start of a poke: `CacheOK` (track TOT, run twenty-one, task 3)
 

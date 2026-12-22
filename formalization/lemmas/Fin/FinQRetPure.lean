@@ -1,6 +1,8 @@
 import lemmas.Fin.FinQRetCons
 import lemmas.Total.NommGrow
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (PURE) at the tables of the pokes (track FIN, run fifteen)
 

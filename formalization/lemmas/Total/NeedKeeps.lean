@@ -1,6 +1,8 @@
 import lemmas.Fin.FinGapC
 import lemmas.Fin.FinSccCong
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The needs a `%dire` answers with only grow: the statements (track TOT, run twenty-five, the lift)
 

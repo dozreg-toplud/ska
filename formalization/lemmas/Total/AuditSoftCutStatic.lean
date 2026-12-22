@@ -1,5 +1,7 @@
 import lemmas.Total.SoftCutStatic
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `SoftCutStatic.lean` (track TOT, run twenty-three, task 2): the ops of `+soft-cut`, statically. -/
 
 open Formalization.SkaModel.Total

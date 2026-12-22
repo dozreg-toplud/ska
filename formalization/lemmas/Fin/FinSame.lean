@@ -2,6 +2,8 @@ import lemmas.Fin.Fin
 import lemmas.RunS.RunStepSet
 import lemmas.RunS.RunSimSet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Runs on stores with the same content (track FIN, 2026-12-17)
 
 A store is a map; two maps with the same content need not be the same term.  The piece laws of (FIN) compare runs

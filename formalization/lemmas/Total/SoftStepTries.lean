@@ -1,6 +1,8 @@
 import lemmas.Total.SoftStepCall
 import lemmas.Total.SoftStepCases
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The step with tries of a call and of a tail call is a theorem (track TOT, run twenty-four, task 1)
 

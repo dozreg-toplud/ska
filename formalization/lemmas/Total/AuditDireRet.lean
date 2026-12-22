@@ -1,5 +1,7 @@
 import lemmas.Total.DireRet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `DireRet.lean` (track TOT, run twenty-one, task 2): a `%dire` poke returns.  `WalkPre`, `WalkPreN`
 and `FinishOpt` are premises (definitions, not proved). -/
 

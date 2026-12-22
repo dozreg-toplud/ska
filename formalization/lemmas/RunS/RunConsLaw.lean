@@ -1,5 +1,7 @@
 import lemmas.RunS.RunConsN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of the cons `[p q]`
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES section 7.4.  Hoon lines 3900 to 3929.

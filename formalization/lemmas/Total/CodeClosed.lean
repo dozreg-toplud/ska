@@ -1,6 +1,8 @@
 import lemmas.Total.DireGap
 import lemmas.Total.ExecCong
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (CODE-CLOSED) at the call graph, and `%dire` at a called bell (track TOT, run twenty-three, task 3)
 

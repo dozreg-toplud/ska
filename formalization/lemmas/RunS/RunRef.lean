@@ -3,6 +3,8 @@ import lemmas.RunS.RunSixLaw
 import lemmas.RunS.RunNext
 import lemmas.Run.NommAWalk
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The laws at the answers of the reference: the forms before the answers were a parameter
 
 The walk of (RUN) is over `nommA` at any answers `ans` that the oracle of the code stands for (`OracleAtA`).  At

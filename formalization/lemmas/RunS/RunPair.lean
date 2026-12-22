@@ -1,5 +1,7 @@
 import lemmas.RunS.RunPast
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The ending shared by every path of `[%2 p q info]` (and by the cons)
 
 Track RN1, round of 2026-12-16, Stage 4 (SPEC-CASES section 5.10).

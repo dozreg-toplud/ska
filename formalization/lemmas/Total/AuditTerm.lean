@@ -1,6 +1,8 @@
 import lemmas.Total.TermKerf
 import lemmas.Total.TermHop
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Axiom audit of `lemmas/Total/Term.lean`, `TermHop.lean` and `TermKerf.lean` (track TOT, run twelve), and the
 statements. -/
 

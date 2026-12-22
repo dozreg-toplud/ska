@@ -1,6 +1,8 @@
 import lemmas.RunS.RunFamDef
 import lemmas.RunS.RunPrep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The leaves of the pass of (HOME): steps that open no call and record nothing (track RN1, Fable 5.2, run 35)
 

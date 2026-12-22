@@ -1,5 +1,7 @@
 import lemmas.Run.LawRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The laws of the arms outside the `%6` case (SPEC-RUN sections 4, 6, 8) as Props
 
 `SpecRun.lean` sections 4, 6 and 7, unchanged.  No theorem here. -/

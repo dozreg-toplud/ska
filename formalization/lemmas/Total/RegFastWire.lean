@@ -1,6 +1,8 @@
 import lemmas.Total.RegFastRet
 import lemmas.Total.OptWire
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The poke of the instance with the model of `+register-fast` (track TOT, run nineteen, task 1)
 

@@ -4,6 +4,8 @@ import lemmas.Total.SoftColdReg
 import lemmas.Total.FreeMid
 import lemmas.Total.TermSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # One `softEmit` of a tail call with tries (track TOT, run twenty-four, task 1)
 

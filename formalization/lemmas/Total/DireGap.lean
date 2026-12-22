@@ -1,6 +1,8 @@
 import lemmas.Total.GapFields
 import lemmas.Total.DirePes
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The `%dire` statement over a bridge (track TOT, run twenty-two, task 4: `direGapI`)
 

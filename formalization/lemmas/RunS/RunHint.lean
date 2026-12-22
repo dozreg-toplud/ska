@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSeven
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) at the hints `[%11 p q]` (Hoon lines 4267 to 4302)
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES section 6.

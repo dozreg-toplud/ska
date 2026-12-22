@@ -1,5 +1,7 @@
 import lemmas.RunS.RunConsN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) for the edit `[%10 [a v] q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
 Track RN1, round of 2026-12-17 (Fable), SPEC-CASES sections 7.0, 7.2 and 7.4.  Hoon lines 4254 to 4266:

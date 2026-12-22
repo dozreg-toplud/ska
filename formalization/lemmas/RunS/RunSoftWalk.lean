@@ -2,6 +2,8 @@ import lemmas.RunS.RunSoftCut
 import lemmas.RunS.RunSix
 import lemmas.RunS.RunBondStep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+walk-lazy` with a gate that records at a soft entry (track RN1, 2026-12-15)
 
 At an entry at a soft label the gate of `+kern` puts no op in front of a block: it records the request at the
@@ -529,7 +531,7 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
       rw [h1.sofp]; split
       · rfl
       · exact hx
-    exact @OpsSem.append N P _ _ _ _ (h1.sem x hx) (h2.sem x hx1)
+    exact @OpsSem.append _ _ N P _ _ _ _ (h1.sem x hx) (h2.sem x hx1)
       (fun q hq e he => hap q (List.mem_filter.1 hq).1 e (List.mem_filter.1 he).1)
   · intro l
     rw [h2.sofp, h1.sofp, List.map_append]

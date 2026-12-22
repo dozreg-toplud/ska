@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdHyb
 import lemmas.RunS.RunSeven
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part eleven: the per-nomm law (RUN-BWD) and its step at `[%7 p q]` (track BWD, run one, 2026-12-22)
 
 The twin of RN1's (RUN) at one call of `$` (`RunEq`, `RunEqN`, `RunS/RunLaw.lean`, `RunS/RunNext.lean`): the same

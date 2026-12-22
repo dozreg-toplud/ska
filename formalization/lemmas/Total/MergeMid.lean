@@ -2,6 +2,8 @@ import lemmas.Total.GMerge
 import lemmas.Total.FreeMid
 import lemmas.Total.SoftStepNoTry
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `MidN` behind the merge block of a call (track TOT, run twenty-four, task 1)
 

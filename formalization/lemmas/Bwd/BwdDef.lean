@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdMono
 import lemmas.Ska.NommAgree
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part two: the statement (track BWD, run one, 2026-12-22)
 
 **The converse of (FIN)**: when the compiled code of a function RETURNS, the reference (`nommF`, and so `+mink`,

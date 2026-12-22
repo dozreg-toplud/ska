@@ -2,6 +2,8 @@ import lemmas.Run.LawsSix
 import lemmas.Run.Model.Ska.NommA
 import lemmas.Ska.MinkTrace
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The oracle of the laws, by fuel (`OracleAt`), and the subject that `+soft-cons` rebuilds (`Reb`)
 
 Moved here from `lemmas/Fin/FinProgDef.lean` on 2026-12-20 (track FIN, run seven), the same text and the same

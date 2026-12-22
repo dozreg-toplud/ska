@@ -1,6 +1,8 @@
 import lemmas.Total.GFlag
 import lemmas.Total.GFreeReg
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `GExt` from a region of emitted blocks (track TOT, run twenty-five, task 1)
 

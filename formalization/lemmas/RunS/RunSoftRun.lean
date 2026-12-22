@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftInto
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # RUN-S: the gates of `+soft-split` and `+soft-into` as equations of runs (track RN1, Fable 5.2, 2026-12-16)
 
 `softSplit_law` and `softInto_law` compare the hooks of the state before and after the gate at the block of the

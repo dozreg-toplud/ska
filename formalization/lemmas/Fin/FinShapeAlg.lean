@@ -4,6 +4,8 @@ import lemmas.Total.PesShape
 import lemmas.Total.ShapeRun
 import lemmas.Run.Model.Ska.CompCall
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The algebra under the way-sum (track FIN, run twelve)
 

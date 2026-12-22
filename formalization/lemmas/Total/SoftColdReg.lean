@@ -1,5 +1,7 @@
 import lemmas.Total.SoftChainReg
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The blocks of the free path of `+soft-emit` as one run (track TOT, run twenty-four, task 1)
 

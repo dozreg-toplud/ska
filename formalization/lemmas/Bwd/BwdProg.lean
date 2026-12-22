@@ -1,5 +1,7 @@
 import lemmas.Bwd.BwdDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part three: the recursion (track BWD, run one, 2026-12-22)
 
 **The oracle of the compiled program is a backward oracle, at every depth** (`prog_bwd`).  The knot is an

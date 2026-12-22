@@ -4,6 +4,8 @@ import lemmas.RunS.RunEntDef
 import lemmas.RunS.RunFamLeaf
 import lemmas.RunS.RunNamesLeaf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) in the form the induction over `+run` needs, for goals WITH a need (track RN1, 2026-12-10)
 
 The statement for a goal `[%next laz then]`.  The equation is `eqRUNA` of `lemmas/Run/LawRun.lean`, unchanged.

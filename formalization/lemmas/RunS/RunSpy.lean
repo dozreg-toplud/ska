@@ -1,5 +1,7 @@
 import lemmas.RunS.RunPairB
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) at `[%12 p q]` (Hoon lines 4345 to 4357), in the world of (RUN): no scry gate
 
 Track RN1, 2026-12-17 (Fable), SPEC-CASES section 8 (8.4, finding F-J; 8.5 item 1).

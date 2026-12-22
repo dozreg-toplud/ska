@@ -1,5 +1,7 @@
 import lemmas.Total.FinPes
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (PES-W) of what `+msg-need-ord-kept` returns (track TOT, run nine, 2026-12-20)
 
 `msgOrdKept_pesW`: the shape `np` that `+msg-need-ord-kept` (Hoon 7511) makes of the shape of a need `ned` and a

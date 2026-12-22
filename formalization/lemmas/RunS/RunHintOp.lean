@@ -2,6 +2,8 @@ import lemmas.RunS.RunHint
 import lemmas.RunS.RunPair
 import lemmas.RunS.RunCallN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The blocks of a hint: (PROL) and (EPIL) (SPEC-CASES section 6.6)
 
 Track RN1, round of 2026-12-16 (Fable).  The forms of `[%11 p q]` that emit ops of their own (Hoon lines 4275

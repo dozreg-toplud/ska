@@ -1,6 +1,8 @@
 import lemmas.RunS.RunTenN
 import lemmas.RunS.RunConsLaw
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of the edit `[%10 [a v] q]`
 
 Track RN1, round of 2026-12-17 (Fable), SPEC-CASES section 7.4.  Hoon lines 4254 to 4266.

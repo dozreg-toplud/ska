@@ -27,6 +27,8 @@ import lemmas.RunS.RunInc
 import lemmas.RunS.RunForl
 import lemmas.RunS.RunOpsNext
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 
 `Cls env snd code mono sf sup nm`: every case of `$` that the run of `nm`, compiled under `sup`, goes through is

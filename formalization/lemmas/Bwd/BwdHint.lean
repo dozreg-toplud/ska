@@ -1,5 +1,7 @@
 import lemmas.Bwd.BwdPure
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part seven: (HINT-T), a nomm that `+hinted` answers `|` RETURNS (track BWD, run one, 2026-12-22)
 
 `+hinted` (Hoon 8205 to 8233; the model `hinted`, `Run/Model/Ska/CompModel.lean`) is the compiler's word for "this

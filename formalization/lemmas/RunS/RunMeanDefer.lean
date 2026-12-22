@@ -1,5 +1,7 @@
 import lemmas.RunS.RunMeanKonst
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The deferred `[%mean p b q body k]` at `mono` `|` (sub-form 3 of SPEC-CASES 6.9, Hoon lines 4303 to 4343)
 
 Track RN1, round of 2026-12-16 (Fable).  `+mean-konst` gives `~` and the arm of the trap has a need `b-ned`:

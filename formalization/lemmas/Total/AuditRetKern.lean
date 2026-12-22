@@ -1,5 +1,7 @@
 import lemmas.Total.RetKern
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 open Formalization.SkaModel.Total
 
 #print axioms kernLoop_ret

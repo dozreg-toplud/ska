@@ -1,5 +1,7 @@
 import lemmas.RunS.RunLoob
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `[%4 p]` toward the goals without a need, and `[%5 p q]` toward `%done` (section 6: `five_done`,
 `five_flatS`, `five_flatH`, the half `flat` of the law of `[%5 p q]`)
 Track RN1, 2026-12-17 (Fable), SPEC-CASES section 8 (8.3 item 2, 8.5 item 4).

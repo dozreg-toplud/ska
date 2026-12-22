@@ -1,6 +1,8 @@
 import lemmas.Total.Plan
 import lemmas.Total.Order
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+inlined` returns (track TOT, run fourteen, task 3)
 
 `member` compiles `(inlined b ..)` (Hoon 3507 of `desk/lib/nock-compilation.hoon`), the nomm of the code table with

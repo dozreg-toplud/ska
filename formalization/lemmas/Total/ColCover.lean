@@ -1,5 +1,7 @@
 import lemmas.Total.ColBake
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The product of `+shape-collapse` is above every node of its tree (track TOT, run eight, 2026-12-20)
 
 `+coerce-sure` (Hoon `++  coerce-sure`, the loop `sure-loop`) meets the need of every entry from the registers of

@@ -2,6 +2,8 @@ import lemmas.RunS.RunSoftCut
 import lemmas.RunS.RunFlow
 import lemmas.RunS.RunCopyNeed
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Ops in front of the block of a bond, against requests at soft labels (track RN1, 2026-12-15)
 
 `+lerf` at a soft entry (Hoon lines 4912 to 4924) puts moves in front of the body of the block of the bond of the

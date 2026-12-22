@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeWalk
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The walk of `+run-shape` against `+run` at `%6` (track FIN, run thirteen, task 3)
 

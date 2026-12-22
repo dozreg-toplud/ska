@@ -1,5 +1,7 @@
 import lemmas.Total.ColShape
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+bake-need`, `+sure-of`, and the record `res` of `member` (track TOT, run eight, 2026-12-20)
 
 * `bakeGo_some`: `+bake-need` (Hoon `++  bake-need`, model `bakeNeed`) returns on a need with no `%lax`, at every

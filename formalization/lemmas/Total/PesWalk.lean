@@ -1,5 +1,7 @@
 import lemmas.Total.PesReg
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The registers of the walk of `+coerce-soft`, of `+soft-cons` and of the tries (track TOT, run twenty-two)
 

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunHintOp
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The steps of a hint that are no run of `$`, as what a call hands back
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES sections 6.4 to 6.6.  The forms of `[%11 p q]` that emit ops

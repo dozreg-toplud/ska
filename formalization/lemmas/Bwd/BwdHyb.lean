@@ -1,5 +1,7 @@
 import lemmas.Bwd.BwdRet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part six: it is enough to prove (BWD) for the exact oracles (track BWD, run one, 2026-12-22)
 
 A walk of (BWD) over the nomm wants the forward law (RUN) of a part as soon as the part is known to return: "the

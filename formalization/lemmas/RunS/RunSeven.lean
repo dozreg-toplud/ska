@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSixSoft
 import lemmas.Ska.NommAgree
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) at `[%7 p q]` (track RN1, round of 2026-12-16, Stage 2)
 
 The Hoon (line 4253 of `nock-compilation.hoon`):

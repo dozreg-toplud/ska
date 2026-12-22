@@ -1,6 +1,8 @@
 import lemmas.Fin.FinQRetTab
 import lemmas.Fin.FinShapeStart
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The consumers of (Q-RET) at the tables of the pokes (track FIN, run fifteen)
 

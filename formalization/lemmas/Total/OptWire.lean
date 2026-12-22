@@ -1,6 +1,8 @@
 import lemmas.Total.PokeFuelX
 import lemmas.Total.OptPassesTot
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The Hoon's `+optimize` in the poke of the instance (track TOT, run eighteen, 1 c)
 

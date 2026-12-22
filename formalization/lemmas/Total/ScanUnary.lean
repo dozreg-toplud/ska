@@ -1,6 +1,8 @@
 import lemmas.Total.ScanTab
 import lemmas.Total.Inlined
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+compile-unary` returns on the table that the scan leaves (track TOT, run fourteen)
 

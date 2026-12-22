@@ -1,6 +1,8 @@
 import lemmas.Total.CodeClosed
 import lemmas.Total.EnvCong
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `CodeClosed.lean` (track TOT, run twenty-three, task 3: (CODE-CLOSED) at the call graph, `%dire` at a
 called bell) and of `EnvCong.lean` (task 4: the statement of the congruence, and `envCong` carried over from track FIN's `Drv.envCong`). -/
 

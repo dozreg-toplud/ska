@@ -5,6 +5,8 @@ import lemmas.Total.DrvStatic
 import lemmas.Fin.FinShapeTop
 import lemmas.Fin.FinShapeSimDrv
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (NEED-FIX) from (SHAPE-SIM): the final pass of a recursive SCC finds the shapes of the sweeps (track FIN, run ten)
 

@@ -2,6 +2,8 @@ import lemmas.Total.Instance
 import lemmas.Total.ScanLoop
 import lemmas.Total.Demand
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The instance that is the Hoon's function (track TOT, run sixteen, task 1): the definitions
 

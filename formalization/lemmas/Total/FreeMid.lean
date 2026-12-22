@@ -1,6 +1,8 @@
 import lemmas.Total.GFreeReg
 import lemmas.Total.FinishMid
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `MidN` behind the free path of one `softEmit` (track TOT, run twenty-four, task 1)
 

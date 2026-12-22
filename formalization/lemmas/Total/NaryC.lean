@@ -1,5 +1,7 @@
 import lemmas.Total.ExecCong
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The contract of an entry by arguments across the cut: `NaryOKc` (track TOT, run twenty-two, task 2 (a), (b))
 

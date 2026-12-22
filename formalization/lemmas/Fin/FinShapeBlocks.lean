@@ -1,6 +1,8 @@
 import lemmas.Fin.FinShapeAlg
 import lemmas.Fin.FinShapeSum
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # Related by blocks => `WaySum` (track FIN, run twelve, task 1b)
 

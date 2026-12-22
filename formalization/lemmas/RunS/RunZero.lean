@@ -2,6 +2,8 @@ import lemmas.RunS.RunSeven
 import lemmas.RunS.RunBondStep
 import lemmas.RunS.RunRecW
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) at `[%0 ax]` (track RN1, round of 2026-12-16, Stage 3)
 
 Hoon line 3930.  The case emits at most one block (`+bomb`, or `+simple-next` toward a goal without a need); its

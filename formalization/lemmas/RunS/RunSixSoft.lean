@@ -1,5 +1,7 @@
 import lemmas.RunS.RunLerfSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `[%6 p q r]` toward a need with entries at soft labels (track RN1, 2026-12-15, Phase E, milestones M2, M3)
 
 The case `[%6 p q r]` toward `[%next laz th]` (`sixNextLCS`, Hoon lines 4201 to 4213) has three branches.

@@ -1,6 +1,8 @@
 import lemmas.RunS.RunMoves
 import lemmas.RunS.RunUse
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+meet`: the statement and the cases without a flag (track RN1, 2026-12-15)
 
 `+meet` (Hoon line 4975) works in one lazy block `o`.  The registers of a need `l` of a noun hold its parts when

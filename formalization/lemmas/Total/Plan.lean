@@ -1,5 +1,7 @@
 import lemmas.Total.DrvFinal
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The order premises of the driver go: a list of SCCs from a rank of the asks (track TOT, run fourteen, task 2)
 
 The Hoon has no list of SCCs: a callee outside the SCC is compiled ON DEMAND (`+callee-need` 4575,

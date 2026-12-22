@@ -1,5 +1,7 @@
 import lemmas.RunS.RunDirect
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The block of a direct call that is not soft: `[~ [(call-op ~ pro)]~ %hop ~ out]`
 
 Track RN1, round of 2026-12-16, Stage 4 part 3a (SPEC-CASES section 5.6, (CALL)).

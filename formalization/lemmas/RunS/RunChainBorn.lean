@@ -1,6 +1,8 @@
 import lemmas.RunS.RunChain
 import lemmas.RunS.RunEpiBorn
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (CHAIN) behind the birth of a call
 
 (Track RN1, fortieth run, Fable 5.2, 2026-12-22.)  `Chain.born`: (CHAIN) of the whole state behind `bornS`.

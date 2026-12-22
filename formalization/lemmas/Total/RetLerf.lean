@@ -1,5 +1,7 @@
 import lemmas.Total.RetMeet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Totality of `+run`: `+lerf` returns (track TOT, run seven, 2026-12-20)
 
 `LerfOK q r` (`RetFork.lean`) was the open item of the case `%6` toward a goal `%next` whose need has entries.

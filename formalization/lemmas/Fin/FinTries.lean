@@ -2,6 +2,8 @@ import lemmas.Fin.FinGate
 import lemmas.RunS.RunShapeOpen
 import lemmas.RunS.RunBondPos
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The checked walk of `+coerce-lazy` does not fail (track RN1, fortieth run, Fable 5.2, 2026-12-22)
 
 `coerceLazyLT` (`FinPre.lean`) is the model of `+coerce-lazy` with ONE check: (TRIES-ANY-RE) of every open call

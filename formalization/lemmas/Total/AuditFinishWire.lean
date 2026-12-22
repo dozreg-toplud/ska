@@ -1,5 +1,7 @@
 import lemmas.Total.DireSteps
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `FinishWire.lean` and `DireSteps.lean` (track TOT, run twenty-two, task 1). -/
 
 open Formalization.SkaModel.Total

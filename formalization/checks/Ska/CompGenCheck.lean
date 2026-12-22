@@ -222,7 +222,7 @@ def semG (ps qs : List Nomm) : Nat × Nat × Nat :=
     match (finishLUC (S := LS) envR nm : Option (Straight FM)) with
     | some cd =>
       let ok := (SixCheck.subjects.filter fun s =>
-        (execEntry libT oracleR () cd [s] [] (A 0)).map Prod.fst == minkF libT (A 0) 500 [] s (fol nm)).length
+        (execEntry libRow oracleR () cd [s] [] (A 0)).map Prod.fst == minkF libRow (A 0) 500 [] s (fol nm)).length
       (a + 1, c + SixCheck.subjects.length, d + ok)
     | Option.none => (a, c, d)) (0, 0, 0)
 
@@ -232,7 +232,7 @@ def semGH (ps qs : List Nomm) : Nat × Nat × Nat :=
     match (finishLUCH (S := LS) (Map := FM) envH sndH nm : Option (Straight FM)) with
     | some cd =>
       let ok := (SixCheck.subjects.filter fun s =>
-        toneOK ((execEntry libT oracleD () cd [s] [] (A 0)).map Prod.fst) (minkF libT (A 0) 500 [] s (folH nm))).length
+        toneOK ((execEntry libRow oracleD () cd [s] [] (A 0)).map Prod.fst) (minkF libRow (A 0) 500 [] s (folH nm))).length
       (a + 1, c + SixCheck.subjects.length, d + ok)
     | Option.none => (a, c, d)) (0, 0, 0)
 

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSimSet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # One block on two stores that agree on a set of registers (Fable 5.2, 2026-12-17, track RN1, twenty-fourth run)
 
 Item B of the plan, debt D23.  After a failed try of a call that is no tail call, or of a deferred `%mean`, the

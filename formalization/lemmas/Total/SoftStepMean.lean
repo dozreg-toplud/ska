@@ -6,6 +6,8 @@ import lemmas.Total.SoftStepTail
 import lemmas.Total.NedPar
 import lemmas.Total.SoftStepTries
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # One `softEmit` of a deferred `%mean` with tries (track TOT, run twenty-five, task 1)
 

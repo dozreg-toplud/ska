@@ -1,5 +1,7 @@
 import lemmas.Total.NommGrow
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `NommGrow.lean` (track TOT, run twenty-one, task 3): the semantics of a nomm under a code table that
 grows. -/
 

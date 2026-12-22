@@ -323,7 +323,7 @@ def sem (nm : Nomm) : List (List Nat × List (Nat × Bool)) :=
     readers.map fun r =>
       let w := match r with | some r => Nomm.n7 s r | none => s
       let steps := (sitesAt env Option.none w CGoalL.done gen0).map stepK
-      let val := fun x => match minkF libT (A 0) fuel [] x (folOf w) with | some (Tone.zero _) => true | _ => false
+      let val := fun x => match minkF libRow (A 0) fuel [] x (folOf w) with | some (Tone.zero _) => true | _ => false
       match finishLFC (S := LS) (Map := FM) env w NeedOrd.this Cape.no (fun n => (n, [])) with
       | some st => (steps, subs6.map fun x => (runOne env.need (folOf w) st x, val x))
       | none => (steps, [(7, false)])

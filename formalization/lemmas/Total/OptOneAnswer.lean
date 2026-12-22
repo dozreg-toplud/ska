@@ -1,5 +1,7 @@
 import lemmas.Total.OptWire
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The fuelled `+optimize` has one answer (track TOT, run eighteen, 1 c)
 

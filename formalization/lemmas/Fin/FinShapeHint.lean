@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeSem
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (HINTED-LAW): a nomm that `+hinted` answers `|` ends in a product or in a crash with the trace it was
 entered with (track FIN, run ten, 2026-12-21)
 

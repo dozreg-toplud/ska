@@ -1,6 +1,8 @@
 import lemmas.Total.ScanLoop
 import lemmas.Ska.TarjanSound
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The poke's `+tarjan` and SCC loop return (track TOT, run sixteen, task 2)
 

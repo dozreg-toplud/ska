@@ -2,6 +2,8 @@ import lemmas.Total.FinishMid
 import lemmas.Total.TermSoft
 import lemmas.RunS.RunSoftPre
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+soft-done` as a fold of one step (track TOT, run twenty-three, task 2)
 

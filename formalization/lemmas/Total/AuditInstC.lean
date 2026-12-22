@@ -1,6 +1,8 @@
 import lemmas.Total.FastPoke
 import lemmas.Total.TreapC
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit (track TOT, run nineteen): the theorems of the poke at the computable instance `CMap` of `Treap`, the
 instance over which the rows run. -/
 

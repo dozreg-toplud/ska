@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftLeaves
 import lemmas.RunS.RunFamDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The rest of `S1Pre` at the state that `+run` hands back (track RN1, thirty-first run, Fable 5.2, 2026-12-20)
 
 The finish track's `S1Rest need s nex` (`lemmas/Fin/FinAdapt.lean`) holds the five facts that its `S1Pre` takes

@@ -2,6 +2,8 @@ import lemmas.RunS.RunCallN
 import lemmas.RunS.RunHint
 import lemmas.Ska.MinkTrace
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The plain interpreter does not read the content of mean frames
 
 Track RN1, round of 2026-12-16 (Fable), for `[%mean p b q body k]` with a constant or a deferred trap
