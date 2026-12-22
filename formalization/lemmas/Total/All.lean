@@ -312,6 +312,7 @@ import lemmas.Total.RetSoftMede
 import lemmas.Total.RetSplit
 import lemmas.Total.RetTen
 import lemmas.Total.RootSock
+import lemmas.Total.RunFacts
 import lemmas.Total.ScanArmRet
 import lemmas.Total.ScanFlags
 import lemmas.Total.ScanLoop
@@ -322,6 +323,7 @@ import lemmas.Total.SccArm
 import lemmas.Total.Scc
 import lemmas.Total.SccLoopRet
 import lemmas.Total.SccOfSpec
+import lemmas.Total.SccParts
 import lemmas.Total.ShapeRun
 import lemmas.Total.SofS
 import lemmas.Total.SoftChainReg
