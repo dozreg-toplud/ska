@@ -12,12 +12,13 @@ gen.py; do not edit.  Arms: s6/movable/$.
 -/
 
 set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
 
 namespace Formalization
 namespace Link
 namespace Gen.Movable
 
-open Nock SkaModel SkaModel.Comp
+open Nock SkaModel SkaModel.Comp Compiler
 
 /-- What the bell of `s6/movable/$` knows of the context of its gate. -/
 abbrev movable_ctxK : K := K.slotP st [true, true] «s6/movable/$».row.k
@@ -32,9 +33,10 @@ theorem «s6/movable».l2 (lib : Lib) {ctx : Noun} (hctx : den st movable_ctxK c
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol0 (C (C l.toNoun t.toNoun) ctx)) fol0
       = some (Tone.zero (flag (movable l t))) := by
   fun_induction movable l t <;> intros
+  all_goals (try simp +zetaDelta [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax] at *)
   all_goals (try rw [movable_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/movable/$».nomm, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax])
-  iterate 4 (all_goals (try (l2_peek <;> try l2_simp [«s6/movable/$».nomm, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax])))
+  iterate 4 (all_goals (try (l2_peek <;> (try simp +zetaDelta [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax] at *) <;> try l2_simp [«s6/movable/$».nomm, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax])))
   all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax])
   all_goals (try grind)
 

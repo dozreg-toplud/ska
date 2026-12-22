@@ -1,3 +1,0 @@
-import lemmas.Link.Gen.Lay.Tab
-open Formalization Link Gen.Lay
-#eval (List.range 3).filter fun j => match tab.get j with | some row => !(rowOK st tab 4000 row) | none => true
