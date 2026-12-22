@@ -88,30 +88,35 @@ structure CutS (B org src x : Nat) (N : List Nat) (got : SoftGot) (g : Comp.Gen 
   cov : ∀ r ∈ N, r ∈ ops.filterMap aliasDst ∨ ∃ t ∈ tops, r ∈ flattenNeed t.2.2
   topr : ∀ t ∈ tops, ∀ r ∈ flattenNeed t.2.2, r ∈ N ∧ r ∉ ops.filterMap aliasDst
   topnd : (tops.flatMap fun t => flattenNeed t.2.2).Nodup
-  tops : ∀ t ∈ tops, t.2.1 = src ∨ t.2.1 ∈ ops.filterMap aliasDst ∨
+  tsrc : ∀ t ∈ tops, t.2.1 = src ∨ t.2.1 ∈ ops.filterMap aliasDst ∨
     ∃ y, 2 * x ≤ y ∧ got.lookup (org, y) = some t.2.1
   rd : RdOK (fun r => r = src ∨ ∃ y, 2 * x ≤ y ∧ got.lookup (org, y) = some r) ops
   tab : ∀ key v, got'.lookup key = some v → got.lookup key = some v ∨ v ∈ ops.filterMap aliasDst
   gotB : ∀ key v, got'.lookup key = some v → B ≤ v
+  topk : ∀ t ∈ tops, ∀ a b c d, t.2.2 ≠ Need.lax a b c d
 
 /-- A part handed on whole. -/
 theorem cutS_top {B org src x : Nat} {got : SoftGot} {g : Comp.Gen TM} (node : Nat) (ned : Need)
-    (hN : (flattenNeed ned).Nodup) (hgot : ∀ key v, got.lookup key = some v → B ≤ v) :
+    (hN : (flattenNeed ned).Nodup) (hgot : ∀ key v, got.lookup key = some v → B ≤ v)
+    (hk : ∀ a b c d, ned ≠ Need.lax a b c d) :
     CutS B org src x (flattenNeed ned) got g [] [(node, src, ned)] got g := by
   refine ⟨rfl, Nat.le_refl _, fun d hd => absurd hd List.not_mem_nil, List.nodup_nil,
     fun r hr => Or.inr ⟨_, List.mem_singleton.2 rfl, hr⟩, fun t ht r hr => ?_, by simpa using hN,
-    fun t ht => ?_, trivial, fun key v h => Or.inl h, hgot⟩
+    fun t ht => ?_, trivial, fun key v h => Or.inl h, hgot, fun t ht => ?_⟩
   · rw [List.mem_singleton.1 ht] at hr
     exact ⟨hr, List.not_mem_nil⟩
   · rw [List.mem_singleton.1 ht]
     exact Or.inl rfl
+  · rw [List.mem_singleton.1 ht]
+    exact hk
 
 /-- No op, no top. -/
 theorem cutS_nil {B org src x : Nat} {got : SoftGot} {g : Comp.Gen TM}
     (hgot : ∀ key v, got.lookup key = some v → B ≤ v) : CutS B org src x [] got g [] [] got g :=
   ⟨rfl, Nat.le_refl _, fun d hd => absurd hd List.not_mem_nil, List.nodup_nil,
     fun r hr => absurd hr List.not_mem_nil, fun t ht => absurd ht List.not_mem_nil, List.nodup_nil,
-    fun t ht => absurd ht List.not_mem_nil, trivial, fun key v h => Or.inl h, hgot⟩
+    fun t ht => absurd ht List.not_mem_nil, trivial, fun key v h => Or.inl h, hgot,
+    fun t ht => absurd ht List.not_mem_nil⟩
 
 /-- The move of the noun whole. -/
 theorem cutS_mov {B org src x r : Nat} {got : SoftGot} {g : Comp.Gen TM}
@@ -119,7 +124,7 @@ theorem cutS_mov {B org src x r : Nat} {got : SoftGot} {g : Comp.Gen TM}
   ⟨rfl, Nat.le_refl _, fun d hd => Or.inl hd, nodup_single _,
     fun r' hr => Or.inl hr, fun t ht => absurd ht List.not_mem_nil, List.nodup_nil,
     fun t ht => absurd ht List.not_mem_nil, ⟨fun r' hr => Or.inl (reads_mov hr), trivial⟩,
-    fun key v h => Or.inl h, hgot⟩
+    fun key v h => Or.inl h, hgot, fun t ht => absurd ht List.not_mem_nil⟩
 
 /-! ## The walk into a cell -/
 
@@ -210,7 +215,7 @@ theorem cutS_join {B org src x : Nat} {pr Nh Nt : List Nat} {pfx celL hedL talL 
     rw [Eall]
     simp only [List.mem_append]
   refine ⟨hgen, by omega, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ST.gotB⟩
+    ?_, ?_, ST.gotB, fun t ht => (List.mem_append.1 ht).elim (SH.topk t) (ST.topk t)⟩
   · -- dst
     intro d hd
     rcases (mem_all d).1 hd with c | c | c | c | c
@@ -316,7 +321,7 @@ theorem cutS_join {B org src x : Nat} {pr Nh Nt : List Nat} {pfx celL hedL talL 
         cases hu : useH with
         | true => rfl
         | false => rw [(nH hu).2] at ht; exact absurd ht List.not_mem_nil
-      rcases SH.tops t ht with c | c | ⟨y, hy, c⟩
+      rcases SH.tsrc t ht with c | c | ⟨y, hy, c⟩
       · rcases hrhD hu with d | d
         · exact Or.inr (Or.inl ((mem_all _).2 (Or.inr (Or.inl (by rw [c]; exact d)))))
         · exact Or.inr (Or.inr ⟨2 * x, Nat.le_refl _, by rw [c]; exact d⟩)
@@ -329,7 +334,7 @@ theorem cutS_join {B org src x : Nat} {pr Nh Nt : List Nat} {pfx celL hedL talL 
         cases hu : useT with
         | true => rfl
         | false => rw [(nT hu).2] at ht; exact absurd ht List.not_mem_nil
-      rcases ST.tops t ht with c | c | ⟨y, hy, c⟩
+      rcases ST.tsrc t ht with c | c | ⟨y, hy, c⟩
       · rcases hrtD hu with d | d
         · exact Or.inr (Or.inl ((mem_all _).2 (Or.inr (Or.inr (Or.inr (Or.inl (by rw [c]; exact d)))))))
         · exact Or.inr (Or.inr ⟨2 * x + 1, by omega, by rw [c]; exact d⟩)
@@ -533,7 +538,7 @@ theorem softCut_static (B : Nat) (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (n
     split at hk
     · have hk' := Option.some.inj hk
       cases hk'
-      exact cutS_top node (Need.this r) hN hgot
+      exact cutS_top node (Need.this r) hN hgot (fun _ _ _ _ h => by cases h)
     · have hne : src ≠ r := fun e => hsrc (by rw [e]; exact List.mem_singleton.2 rfl)
       rw [if_neg hne] at hk
       have hk' := Option.some.inj hk
@@ -571,7 +576,7 @@ theorem softCut_static (B : Nat) (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (n
       · simp [crashM] at hk
       · have hk' := Option.some.inj hk
         cases hk'
-        exact cutS_top node (Need.pair h t) hN hgot
+        exact cutS_top node (Need.pair h t) hN hgot (fun _ _ _ _ h => by cases h)
       · exact go hk
     · exact go hk
   | Need.both r h t, src, x, node, pre, got, chk, g, g', ops, tops, got', chk', hN, hB, hg, hsrc, hx, hgot, hk => by
@@ -613,7 +618,7 @@ theorem softCut_static (B : Nat) (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (n
       · simp [crashM] at hk
       · have hk' := Option.some.inj hk
         cases hk'
-        exact cutS_top node (Need.both r h t) hN hgot
+        exact cutS_top node (Need.both r h t) hN hgot (fun _ _ _ _ h => by cases h)
       · exact go hk
     · exact go hk
 
@@ -630,14 +635,15 @@ structure CutsS (B : Nat) (S : Nat → Prop) (N : List Nat) (g : Comp.Gen TM) (o
   cov : ∀ r ∈ N, r ∈ ops.filterMap aliasDst ∨ ∃ t ∈ tops, r ∈ flattenNeed t.2.2
   topr : ∀ t ∈ tops, ∀ r ∈ flattenNeed t.2.2, r ∈ N ∧ r ∉ ops.filterMap aliasDst
   topnd : (tops.flatMap fun t => flattenNeed t.2.2).Nodup
-  tops : ∀ t ∈ tops, S t.2.1 ∨ t.2.1 ∈ ops.filterMap aliasDst
+  tsrc : ∀ t ∈ tops, S t.2.1 ∨ t.2.1 ∈ ops.filterMap aliasDst
   rd : RdOK S ops
   tab : ∀ key v, got.lookup key = some v → v ∈ ops.filterMap aliasDst ∧ B ≤ v
+  topk : ∀ t ∈ tops, ∀ a b c d, t.2.2 ≠ Need.lax a b c d
 
 theorem cutsS_nil (B : Nat) (S : Nat → Prop) (g : Comp.Gen TM) : CutsS B S [] g [] [] [] :=
   ⟨fun d hd => absurd hd List.not_mem_nil, List.nodup_nil, fun r hr => absurd hr List.not_mem_nil,
     fun t ht => absurd ht List.not_mem_nil, List.nodup_nil, fun t ht => absurd ht List.not_mem_nil, trivial,
-    fun key v h => by simp at h⟩
+    fun key v h => by simp at h, fun t ht => absurd ht List.not_mem_nil⟩
 
 set_option maxHeartbeats 1600000 in
 /-- **The loop of `+soft-emit` over the requests has the spec.** -/
@@ -682,7 +688,8 @@ theorem softCuts_static (B : Nat) (S : Nat → Prop) (axs : List (Nat × Nat)) (
     have cA : ∀ d ∈ acc.1.filterMap aliasDst, (d ∈ N ∧ d < B) ∨ (B ≤ d ∧ d < g.re) := fun d hd =>
       (hI.dst d hd).imp (fun c => ⟨c, hBN d c⟩) id
     have hI1 : CutsS B S (N ++ flattenNeed ned) g1 (acc.1 ++ o) (acc.2 ++ t) got1 := by
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+        fun t' ht' => (List.mem_append.1 ht').elim (hI.topk t') (C.topk t')⟩
       · intro d hd
         rw [List.filterMap_append] at hd
         rcases List.mem_append.1 hd with c | c
@@ -735,8 +742,8 @@ theorem softCuts_static (B : Nat) (S : Nat → Prop) (axs : List (Nat × Nat)) (
       · intro t' ht'
         rw [List.filterMap_append]
         rcases List.mem_append.1 ht' with ht' | ht'
-        · exact (hI.tops t' ht').imp id (List.mem_append_left _)
-        · rcases C.tops t' ht' with c | c | ⟨y, _, c⟩
+        · exact (hI.tsrc t' ht').imp id (List.mem_append_left _)
+        · rcases C.tsrc t' ht' with c | c | ⟨y, _, c⟩
           · exact Or.inl (by rw [c]; exact (hS _ List.mem_cons_self).1)
           · exact Or.inr (List.mem_append_right _ c)
           · exact Or.inr (List.mem_append_left _ (hI.tab _ _ c).1)
