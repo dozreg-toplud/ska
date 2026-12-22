@@ -141,13 +141,16 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       have := hc sa.g.re (by simp [Opt.poleRegs])
       simp [renPole, unproxy_fix this])
     h1' h2 h2q h3 h5
-    (fun _ _ x hx => by
+    (fun _ x hx => by
       have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
       rw [e]; exact hnT)
-    (fun _ _ x hx => by
+    (fun _ x hx => by
       have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
       rw [e]; exact hnT)
-  have PQ : PostN sa s5 laz th region ⟨nb.laz, jmp0 prol⟩ := P0.then PB
+  have PQ : PostN sa s5 laz th region ⟨nb.laz, jmp0 prol⟩ := P0.thenX PB (fun x h => by
+    have e : x = sa.g.re := by
+      rcases h with h | h <;> simpa [Opt.poleRegs] using h
+    rw [e]; exact Nat.le_refl _)
   have rT : ∀ r, r ∈ flattenNeed (lazyReg sa.g.re : Sure LS).ned → r = sa.g.re := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have re5 : sa.g.re < s5.g.re := Nat.lt_of_lt_of_le (Nat.lt_succ_self _) PB.re_le
@@ -165,10 +168,10 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hx)
       · exact Nat.lt_irrefl _ (hG.regs _ hx))
     trivial rfl gB (rides_of_empty env.cod h _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7 (fun _ => rfl)
-    (fun Lv hF r hr => by
+    (fun hF r hr => by
       rw [rT r hr]
-      obtain ⟨g0', _⟩ := P0.fam Lv hF
-      obtain ⟨_, fB⟩ := PB.fam Lv g0'
+      obtain ⟨g0', _⟩ := P0.fam hF
+      obtain ⟨_, fB⟩ := PB.fam g0'
       exact fB.noFam hnT (Nat.lt_succ_self _))
   refine ⟨hpb, PP, ?_, gb⟩
   -- (RUN)

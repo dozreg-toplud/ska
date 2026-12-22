@@ -391,11 +391,11 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   /-- (FAM-HOME), since 2026-12-22 (Fable 5.2, run 38): the pass of (HOME) by families.  From (FAM-HOME) before
   the call: (FAM-HOME) behind it, (GOAL-FREE) and (PEND-FAM) of the need handed back, and the frame of the
   families.  Executed: harness H74c, rows `sFam3*`, `sGoalBlkFree3`, `sPendInFam3`. -/
-  fam : Leaves → FamHome sa → FamG sb nex.laz ∧ FamFr sa sb
-  /-- (NAMES), since 2026-12-22 (Fable 5.2, run 38), UNDER THE STAGING MARKER `NamesTodo` while the pass runs: an
+  fam : FamHome sa → FamG sb nex.laz ∧ FamFr sa sb
+  /-- (NAMES), since 2026-12-22 (Fable 5.2, run 38), proved at every site since run 39: an
   old register that is quiet at an old block (it occurs nowhere but in the last op of the block) is quiet there
   behind the call.  A goal without a need excuses no register and no block. -/
-  names : NamesTodo → Names sa sb (fun _ => False) (fun _ => False)
+  names : Names sa sb (fun _ => False) (fun _ => False)
 
 /-- The frame of the records of a call: the old calls are the same. -/
 theorem Post.recFr {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}

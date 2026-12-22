@@ -89,8 +89,8 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
   norm := hst.norm laz (List.mem_singleton.2 rfl)
   keys := hst.keys laz (List.mem_singleton.2 rfl)
   lab_new := fun q hq p hp => Or.inr ⟨q, hq, p, by rw [← hsofp]; exact hp, rfl⟩
-  names := fun _ => Names.sameU hsoft hU hcond _ _
-  fam := fun _ hF => FamG.sameS hsoft hsofp hU hcond hF
+  names := Names.sameU hsoft hU hcond _ _
+  fam := fun hF => FamG.sameS hsoft hsofp hU hcond hF
 
 /-- **A step that emits one block that jumps to the goal's target hands back the goal's entries at the new
 block**, with a need `laz'` that has the entries of the goal's need and no register but the goal's. -/

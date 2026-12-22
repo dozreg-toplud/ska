@@ -1,5 +1,6 @@
 import lemmas.RunS.RunLerf
 import lemmas.RunS.RunBondStep
+import lemmas.RunS.RunRecW
 
 /-! # The law of `[%6 p q r]` from the laws of `p`, `q` and `r` (track RN1, 2026-12-15, on the flat lazy need,
 soft calls open)
@@ -203,6 +204,23 @@ theorem LerfPost.bondPos {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo : Need
     · exact Or.inr ⟨q.o, sp, hsp, rfl, L.sofp_in q hq, h1⟩
     · exact Or.inl h1
 
+/-- **(REC-W) IS KEPT BY `+lerf`** (thirty-ninth run; `RunRecW.lean`): the gate records nothing; a destination
+of an op put in front of the block of a bond is a new register or a register of an entry of the need
+(`LerfPost.breg`), which nothing writes before by (ONCE) of the need. -/
+theorem LerfPost.recW {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo : NeedOrd} {nex' : NextL LS}
+    (L : LerfPost s s' laz th lo nex') (hok : StOK s) (hO : Once s laz) (h : RecW s) : RecW s' := by
+  refine h.stepN (fun o c' hc' => ?_)
+  rw [L.soft] at hc'
+  refine ⟨c', [], hc', rfl, List.nodup_nil, fun q hq => (by cases hq), fun b' hb' => ?_⟩
+  obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1
+    (show (HoonMap.get (unpM s.g) o).isSome = true by rw [isSome_unpM]; exact hok.soft.key o c' hc')
+  obtain ⟨K, hK, hreg⟩ := L.breg o c' hc' b b' hb hb'
+  refine ⟨b, K, hb, hK, fun d hd => ⟨?_, fun q hq => (by cases hq)⟩⟩
+  obtain ⟨op, hop, hdst⟩ := List.mem_filterMap.1 hd
+  rcases hreg op hop d (aliasDst_mem hdst) with h1 | ⟨q, hq, _, _, _, hyq⟩
+  · exact NoDef.of_ge hok h1
+  · exact hO d (mem_lazyRegs.2 (Or.inr ⟨q, hq, hyq⟩))
+
 /-- The product of `[%6 p q r]` is a product of `q` or of `r`, so it fits the lay of one of them, and it has the
 parts that `+lax-ord` asks for outright. -/
 theorem six_parts {code : Bell → Option Nomm} {laz : Lazy LS} {p q r : Nomm} {lo : NeedOrd} {fuel : Nat}
@@ -282,9 +300,9 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
         th_nojmp := fun _ => hP.th_nojmp (NoJmp.of_ge L.ok hth)
         own := OwnP.transNew (Owns.same L.soft hbk (LabSub.of_sub L.sofp_sub)) hP.own (by omega) hth
         edges := fun _ => L.edges.seq (hP.edges L.ok.elt) (by omega) (Or.inl (Nat.le_refl _)) (fun _ => L.nojmp)
-        names := fun Lv => L.names.trans (hP.names Lv) hre (by omega)
+        names := L.names.trans (hP.names) hre (by omega)
           (fun x hx h => (hreg x h).1.resolve_left (by omega)) (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)
-        fam := fun Lv => L.fam.then (hP.fam Lv) hre
+        fam := L.fam.then (hP.fam) hre
         born := fun hs => hP.bornAfter L.ok.lite (by omega) (BornP.same hs L.soft _)
         soft_keys := fun o ho h => hP.soft_keys o (by omega) (by rw [L.soft]; exact h)
         soft_old := fun o ho _ => by

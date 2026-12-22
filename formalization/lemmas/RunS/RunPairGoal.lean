@@ -51,7 +51,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     {nexSub : NextL LS} (h6 : rp (CGoalL.next (ofSure surP) nexFol.th) region s5 = some (nexSub, s6))
     {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
     (hPl : nexFol.th.there < s1.g.bo → noLax surP.ned = true)
-    (hPN : Leaves → FamG s1 lazG → ∀ r ∈ flattenNeed surP.ned, NoFam s5 r) :
+    (hPN : FamG s1 lazG → ∀ r ∈ flattenNeed surP.ned, NoFam s5 r) :
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
@@ -271,7 +271,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
             · exact (noE he').elim
           · rw [sp56 _ (eF x he).2] at hp
             exact PQ.lab_new x he p hp
-        names := fun Lv => ((PQ.names Lv).trans (PP.names Lv) r35 b35
+        names := ((PQ.names).trans (PP.names) r35 b35
             (fun x hx h => by rw [lazyRegs_ofSure] at h; exact absurd (hPr x h).1 (by omega))
             (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)).trans (copy_names h7 PP.ok CP (fun _ => False))
             (by omega) (by omega)
@@ -280,8 +280,8 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
               · exact absurd (rSub x h).1 (by omega)
               · exact (rFol x h).1.resolve_left (by omega))
             (fun _ _ h => h.elim)
-        fam := fun Lv hG => copy_tail_fam Lv (PQ.fam Lv) (PP.fam Lv)
-          (fun _ _ => ⟨fun x hx => hx.elim (fun h => hPN Lv hG x h) (fun ⟨_, he, _⟩ => (by cases he)),
+        fam := fun hG => copy_tail_fam (PQ.fam) (PP.fam)
+          (fun _ _ => ⟨fun x hx => hx.elim (fun h => hPN hG x h) (fun ⟨_, he, _⟩ => (by cases he)),
             fun _ he => (by cases he)⟩) h7 PP.ok CP r35 r56 (fun x hx => (rFol x hx).2)
           (fun e he => sp56 _ (eF ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2) hG }
   · -- the class of the need handed back

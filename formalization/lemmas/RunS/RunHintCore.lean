@@ -19,7 +19,8 @@ into `T t` and `epil-op` turns `T t` back into `t`, the code from `prol`, with r
 does what the plain interpreter does with `q` in the trace `T t`, and then the goal in the trace `t`.
 
 Contents: `RunEqN.id`, `past_step`, `World.tr_self`, `WOld.post`, `NeedsOK.post`,
-`RidersApart.post`, `LabApart.post`, `ReqEq.drop_nop`, `bracket_core`.
+`RidersApart.post`, `LabApart.post` (each with a twin `.post0` over `PostN0`), `PostNX`, `PostN.thenX`,
+`Names.thenP`, `Unused.past`, `ReqEq.drop_nop`, `lazyBound_step`.
 -/
 
 set_option maxRecDepth 8000
@@ -73,8 +74,8 @@ theorem World.tr_self (w : World σ) (t : Trace) : (w.tr t).tr w.trace = w := by
 
 /-- A world that is old for a state and the goal's need is old for the state after a call and the need handed
 back. -/
-theorem WOld.post {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN sa sb laz th region nex) {w : World σ} {rs : List Rider} (hW : WOld w sa (laz :: rs.map (·.1))) :
+theorem WOld.post0 {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN0 sa sb laz th region nex) {w : World σ} {rs : List Rider} (hW : WOld w sa (laz :: rs.map (·.1))) :
     WOld w sb (nex.laz :: rs.map (·.1)) :=
   ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) P.re_le, fun e he => by
     obtain ⟨ho, hrg⟩ := hW.frames e he
@@ -88,14 +89,14 @@ theorem WOld.post {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List N
       · exact hne laz List.mem_cons_self h
     · exact hne l (List.mem_cons_of_mem _ hl)⟩
 
-theorem NeedsOK.post {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN sa sb laz th region nex) {rs : List Rider} (hN : NeedsOK sa (rs.map (·.1))) :
+theorem NeedsOK.post0 {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN0 sa sb laz th region nex) {rs : List Rider} (hN : NeedsOK sa (rs.map (·.1))) :
     NeedsOK sb (rs.map (·.1)) := fun l hl =>
   ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) P.re_le,
     fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) P.bo_le⟩
 
-theorem RidersApart.post {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN sa sb laz th region nex) {rs : List Rider} (hN : NeedsOK sa (rs.map (·.1)))
+theorem RidersApart.post0 {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN0 sa sb laz th region nex) {rs : List Rider} (hN : NeedsOK sa (rs.map (·.1)))
     (hRA : RidersApart ((laz, A 0, whole) :: rs)) (v : Noun) (f : Form) : RidersApart ((nex.laz, v, f) :: rs) :=
   List.pairwise_cons.2 ⟨fun b hb x hx hx' => by
     rcases (P.regs x hx).1 with h | h
@@ -103,8 +104,8 @@ theorem RidersApart.post {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region :
       omega
     · exact (List.pairwise_cons.1 hRA).1 b hb x h hx', (List.pairwise_cons.1 hRA).2⟩
 
-theorem LabApart.post {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN sa sb laz th region nex) (hok : StOK sa) (hG : GoalN sa laz th) {w : World σ} {rs : List Rider}
+theorem LabApart.post0 {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN0 sa sb laz th region nex) (hok : StOK sa) (hG : GoalN sa laz th) {w : World σ} {rs : List Rider}
     (hW : WOld w sa (laz :: rs.map (·.1))) (hN : NeedsOK sa (rs.map (·.1)))
     (hL : LabApart sa laz (ridersE rs ++ w.frames)) : LabApart sb nex.laz (ridersE rs ++ w.frames) :=
   fun e he hs x hx hxe => by
@@ -124,6 +125,82 @@ theorem LabApart.post {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
             cases hs
         · exact hl
       exact hL e0 he0 hs0 x hx (hxe.trans heq.symm)
+
+theorem WOld.post {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN sa sb laz th region nex) {w : World σ} {rs : List Rider} (hW : WOld w sa (laz :: rs.map (·.1))) :
+    WOld w sb (nex.laz :: rs.map (·.1)) := WOld.post0 P.toPostN0 hW
+
+theorem NeedsOK.post {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN sa sb laz th region nex) {rs : List Rider} (hN : NeedsOK sa (rs.map (·.1))) :
+    NeedsOK sb (rs.map (·.1)) := NeedsOK.post0 P.toPostN0 hN
+
+theorem RidersApart.post {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN sa sb laz th region nex) {rs : List Rider} (hN : NeedsOK sa (rs.map (·.1)))
+    (hRA : RidersApart ((laz, A 0, whole) :: rs)) (v : Noun) (f : Form) : RidersApart ((nex.laz, v, f) :: rs) :=
+  RidersApart.post0 P.toPostN0 hN hRA v f
+
+theorem LabApart.post {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN sa sb laz th region nex) (hok : StOK sa) (hG : GoalN sa laz th) {w : World σ} {rs : List Rider}
+    (hW : WOld w sa (laz :: rs.map (·.1))) (hN : NeedsOK sa (rs.map (·.1)))
+    (hL : LabApart sa laz (ridersE rs ++ w.frames)) : LabApart sb nex.laz (ridersE rs ++ w.frames) :=
+  LabApart.post0 P.toPostN0 hok hG hW hN hL
+
+/-! ## 1b. What the bracket of a hint hands back (Fable 5.2, run 39)
+
+The ops of the bracket (`%hde`, `%hme` and their prologue ops) name registers that are not of the goal's need:
+the token of a dynamic hint, the registers of `sub-ned` of a deferred `%mean`.  Those registers are below
+`re-gen` of the state the bracket starts from, so (NAMES) with the goal's registers alone excused is false of
+the bracket (finding F4 of run 38).  The bracket hands back `PostNX X`: `PostN` with the registers `X` of its
+ops excused as well.  The caller made those registers in front of the bracket: from the state where they are
+new, (NAMES) is the plain one (`PostN.thenX`, `PostNX.rew_base`). -/
+
+/-- `PostN` with (NAMES) excusing also the registers `X`. -/
+structure PostNX (X : Nat → Prop) (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat)
+    (nex : NextL LS) : Prop extends PostN1 sa sb laz th region nex where
+  fam : FamP sa sb laz nex.laz
+  names : Names sa sb (fun x => x ∈ lazyRegs laz ∨ X x)
+    (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)
+
+/-- No old register is of `X`: the plain post. -/
+theorem PostNX.toPostN {X : Nat → Prop} {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat}
+    {nex : NextL LS} (P : PostNX X sa sb laz th region nex) (hX : ∀ x, x < sa.g.re → ¬ X x) :
+    PostN sa sb laz th region nex :=
+  { toPostN1 := P.toPostN1, fam := P.fam
+    names := (P.names).wide (fun x hx h => h.elim id (fun h' => absurd h' (hX x hx)))
+      (fun _ _ h => h) }
+
+/-- **A step, then a bracket whose ops name registers that are new for the step.** -/
+theorem PostN.thenX {X : Nat → Prop} {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat}
+    {nq nex : NextL LS} (Pq : PostN sa s1 laz th region nq) (Pp : PostNX X s1 sb nq.laz nq.th region nex)
+    (hX : ∀ x, X x → sa.g.re ≤ x) : PostN sa sb laz th region nex :=
+  Pq.thenG Pp.toPostN1 ((Pq.fam).then (Pp.fam) Pq.re_le)
+    ((Pq.names).trans (Pp.names) Pq.re_le Pq.bo_le
+      (fun x hx h => h.elim (fun h' => (Pq.regs x h').1.resolve_left (by omega))
+        (fun h' => absurd (hX x h') (by omega)))
+      (fun ep hep ⟨q, hq, e⟩ => by
+        rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩
+        · omega
+        · exact ⟨e', he', heq.trans e⟩))
+
+/-- (NAMES) with more registers excused, then (NAMES) of a call toward what the first step handed back. -/
+theorem Names.thenP {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq : NextL LS}
+    {X : Nat → Prop}
+    (h1 : Names sa s1 (fun x => x ∈ lazyRegs laz ∨ X x) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o))
+    (Pq : PostN0 sa s1 laz th region nq)
+    (h2 : Names s1 sb (fun x => x ∈ lazyRegs nq.laz) (fun o => ∃ q ∈ entries (A 0) nq.laz whole, q.o = o)) :
+    Names sa sb (fun x => x ∈ lazyRegs laz ∨ X x) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
+  h1.trans h2 Pq.re_le Pq.bo_le (fun x hx h => Or.inl ((Pq.regs x h).1.resolve_left (by omega)))
+    (fun ep hep ⟨q, hq, e⟩ => by
+      rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩
+      · omega
+      · exact ⟨e', he', heq.trans e⟩)
+
+/-- A register that occurs nowhere occurs nowhere behind the block of `+past`. -/
+theorem Unused.past {s : GenSf TM} {x : Nat} (h : Unused s x) (t : Jmp) (ht : t.args = []) (region : List Nat) :
+    Unused (pastS s t region) x := by
+  have e : Unused (emitS s ⟨[], [], Termin.hop t⟩) x :=
+    h.emitOf rfl (fun _ => rfl) rfl _ (fun y hy => by simp [Opt.finRegs, Opt.jmpRegs, ht] at hy)
+  exact ⟨fun y b hb => e.blk y b hb, e.nprox, e.ndef, e.call⟩
 
 /-- A request that does nothing may be dropped. -/
 theorem ReqEq.drop_nop (B : Req) (L : List Req) (hB : ∀ m, fillReq m B = some m) : ReqEq (B :: L) L := by
@@ -195,7 +272,7 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
             omega)) rfl rfl)
         (EJ.tail (sb := emitS s ⟨[], [], Termin.hop nf.th⟩)
           (EJ.emit hok _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)) rfl rfl),
-        (fun _ hF => by
+        (fun hF => by
           obtain ⟨h5, f5, _⟩ := hF.1.newBare hok (sb := pastS s nf.th region) rfl rfl
             (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
             (fun x b hx hb y hy => by
@@ -207,7 +284,7 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
           have g5 : FamG (pastS s nf.th region) nf.laz := FamG.fly f5 h5 hF.2 hG.regs (fun e he => rfl)
           exact ⟨⟨g5.1, fun x hx => g5.2.1 x (hx.elim
             (fun h => absurd h (by simp [Sure.bunt, flattenNeed])) Or.inr), g5.2.2⟩, f5⟩),
-        fun _ => Names.newBare hok (sb := pastS s nf.th region) rfl rfl
+        Names.newBare hok (sb := pastS s nf.th region) rfl rfl
           (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
           (fun x b hx hb y hy => by
             rw [pastS_get] at hb

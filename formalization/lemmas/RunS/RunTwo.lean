@@ -328,7 +328,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     rw [hs3]
     exact (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := reS (reS s1)) rfl rfl _ (fun hm => by
       have e : s1.g.bo = out := List.mem_singleton.1 hm
-      omega)) (fun hs => BornP.same hs hso3 _) (fun _ => by
+      omega)) (fun hs => BornP.same hs hso3 _) (by
     rw [hs3]
     exact FamX.ofEmit (sa := s1) (s := reS (reS s1)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
       (by show s1.g.re ≤ s1.g.re + 1 + 1; omega) _
@@ -338,7 +338,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         · omega
         · omega
         · rw [h]; exact Or.inr ⟨hpc, Or.inl (by simp [ofSure, flattenNeed])⟩)
-      (fun x hx => by rw [rQ x hx]; omega) (fun x hx => by rw [rP x hx]; omega)) (fun _ => by
+      (fun x hx => by rw [rQ x hx]; omega) (fun x hx => by rw [rP x hx]; omega)) (by
     rw [hs3]
     exact Names.ofEmit (sa := s1) (s := reS (reS s1)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
       (Nat.le_refl _) _

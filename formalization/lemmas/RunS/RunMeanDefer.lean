@@ -50,9 +50,9 @@ open Lazy
 variable {σ : Type}
 
 /-- The frame facts of a run from a state hold from the state with `re-gen` set back. -/
-theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN sa sb laz th region nex) {R : Nat} (hR : R ≤ sa.g.re) :
-    PostN (rew sa R) sb laz th region nex where
+theorem PostN1.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN1 sa sb laz th region nex) {R : Nat} (hR : R ≤ sa.g.re) :
+    PostN1 (rew sa R) sb laz th region nex where
   defs := P.defs.base (sa := rew sa R) hR rfl rfl rfl
   once := P.once
   ok := P.ok
@@ -65,11 +65,6 @@ theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   soft_keys := P.soft_keys
   soft_old := P.soft_old
   req_old := P.req_old.base (sa := rew sa R) (Nat.le_refl _) hR rfl
-  names := fun Lv x ep hx hr hep he hq =>
-    P.names Lv x ep (Nat.lt_of_lt_of_le hx hR) hr hep he (Quiet.reSet.2 hq)
-  fam := fun Lv hG => by
-    obtain ⟨g, f⟩ := P.fam Lv (FamG.reSet.2 hG)
-    exact ⟨g, f.reL hR⟩
   sofp_old := P.sofp_old
   cond_old := fun k hk => P.cond_old k (Nat.lt_of_lt_of_le hk hR)
   keep := P.keep
@@ -93,6 +88,31 @@ theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   norm := P.norm
   keys := P.keys
   lab_new := P.lab_new
+
+/-- The frame facts, the step of the families and (NAMES) of a run from a state hold from the state with `re-gen`
+set back. -/
+theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN sa sb laz th region nex) {R : Nat} (hR : R ≤ sa.g.re) :
+    PostN (rew sa R) sb laz th region nex :=
+  { toPostN1 := P.toPostN1.rew_base hR
+    names := fun x ep hx hr hep he hq =>
+      P.names x ep (Nat.lt_of_lt_of_le hx hR) hr hep he (Quiet.reSet.2 hq)
+    fam := fun hG => by
+      obtain ⟨g, f⟩ := P.fam (FamG.reSet.2 hG)
+      exact ⟨g, f.reL hR⟩ }
+
+/-- **What a bracket hands back, from the state with `re-gen` set back below the registers of its ops**: the
+plain post (the registers that the ops name are new there). -/
+theorem PostNX.rew_base {X : Nat → Prop} {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat}
+    {nex : NextL LS} (P : PostNX X sa sb laz th region nex) {R : Nat} (hR : R ≤ sa.g.re)
+    (hX : ∀ x, X x → R ≤ x) : PostN (rew sa R) sb laz th region nex :=
+  { toPostN1 := P.toPostN1.rew_base hR
+    names := fun x ep hx hr hep he hq =>
+      P.names x ep (Nat.lt_of_lt_of_le hx hR)
+        (fun h => h.elim hr (fun h' => absurd (hX x h') (Nat.not_le_of_lt hx))) hep he (Quiet.reSet.2 hq)
+    fam := fun hG => by
+      obtain ⟨g, f⟩ := P.fam (FamG.reSet.2 hG)
+      exact ⟨g, f.reL hR⟩ }
 
 theorem map_unproxy_fix {c : TM (Nat × List Nat)} : ∀ {v : List Nat}, (∀ x ∈ v, HoonMap.get c x = none) →
     v.map (unproxy c) = v
@@ -233,8 +253,11 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (fun c hc => by
       show Pole.hmp b ((flattenNeed subNed).map (unproxy c)) body = _
       rw [map_unproxy_fix (v := flattenNeed subNed) hc])
-    h1 h2 h2q h3 h5 (fun _ _ x hx => (hun x hx).noFam) (fun _ _ x hx => (hun x hx).noFam)
-  have PQ : PostN (rew sx R) s5 laz th region ⟨nb.laz, jmp0 prol⟩ := PB.rew_base hR
+    h1 h2 h2q h3 h5 (fun _ x hx => (hun x hx).noFam) (fun _ x hx => (hun x hx).noFam)
+  have PQ : PostN (rew sx R) s5 laz th region ⟨nb.laz, jmp0 prol⟩ := PB.rew_base hR (fun x h => by
+    have hx : x ∈ flattenNeed subNed := by
+      rcases h with h | h <;> simpa [Opt.poleRegs] using h
+    exact (hreg x hx).1)
   obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal env code hpre hE rp p hp region PQ
     (surP := ⟨subNed, HoonSet.empty⟩)
     (fun r hr => ⟨(hreg r hr).1, Nat.lt_of_lt_of_le (hreg r hr).2 PB.re_le⟩)
@@ -248,8 +271,8 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     hnn (by rw [laxIn_ord, hord]; exact laxInO_noLax bNed hnlo) gB
     (rides_of_empty env.cod p _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7
     (fun _ => by show noLax subNed = true; rw [noLax_ord, hord]; exact hnlo)
-    (fun Lv hF r hr => by
-      obtain ⟨_, fB⟩ := PB.fam Lv (FamG.reSet.2 hF)
+    (fun hF r hr => by
+      obtain ⟨_, fB⟩ := PB.fam (FamG.reSet.2 hF)
       exact fB.noFam (hun r hr).noFam (hreg r hr).2)
   refine ⟨hpb, PP, gb, ?_⟩
   -- the equation

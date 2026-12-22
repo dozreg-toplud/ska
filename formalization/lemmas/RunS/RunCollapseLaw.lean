@@ -356,8 +356,8 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
   have hRO := hwk.reqOld
   rw [hregsL] at hRO
   exact
-    { fam := fun _ => hF
-      names := fun _ => hNm
+    { fam := hF
+      names := hNm
       ok := hwk.ok H.ok ⟨fun o' c hc hk => (by
         have hc' : HoonMap.get s.soft o' = some c := by rw [← H.soft]; exact hc
         have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc').2.1

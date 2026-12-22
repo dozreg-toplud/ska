@@ -166,7 +166,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (hPlx : nexFol.th.there < s1.g.bo → noLax lazG.sure.ned = true → noLax lazP.sure.ned = true)
     (hOwE : ∀ q ∈ entries (A 0) lazP whole, Own s5 q.o)
     (hOwT : nexFol.th.there < s1.g.bo → noLax lazP.sure.ned = false → Own s5 nexFol.th.there)
-    (hPN : Leaves → FamG s1 lazG → GFree s5 lazP ∧ PendFam s5 lazP) :
+    (hPN : FamG s1 lazG → GFree s5 lazP ∧ PendFam s5 lazP) :
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
@@ -419,7 +419,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
             · rw [← hpo]; exact hPl e he' p' hp'
           · rw [sp56F x he (Or.inl hs)] at hp
             exact PQ.lab_new x he p hp
-        names := fun Lv => ((PQ.names Lv).trans (PP.names Lv) r35 b35
+        names := ((PQ.names).trans (PP.names) r35 b35
             (fun x hx h => (hPr x h).1.resolve_left (by omega))
             (fun ep hep ⟨q, hq, e⟩ => by
               rcases (hPe q hq).1 with h | ⟨e', he', heq⟩
@@ -431,7 +431,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
               · exact (rSub x h).1.resolve_left (by omega)
               · exact (rFol x h).1.resolve_left (by omega))
             (fun _ _ h => h.elim)
-        fam := fun Lv hG => copy_tail_fam Lv (PQ.fam Lv) (PP.fam Lv) (fun _ _ => hPN Lv hG) h7 PP.ok CP r35 r56
+        fam := fun hG => copy_tail_fam (PQ.fam) (PP.fam) (fun _ _ => hPN hG) h7 PP.ok CP r35 r56
           (fun x hx => (rFol x hx).2) hspF hG }
   · -- the class of the need handed back: an entry at a label is an entry of one of the two needs; the class of
     -- an entry of the need that rides, after the run of `p`, by the clause of SPEC-CASES 7.4 (b)

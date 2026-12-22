@@ -355,7 +355,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         exact (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := reS (reS s1)) rfl rfl _ (fun hm => by
           simp [finTargets] at hm; omega)⟩)
     (fun hs => BT (by rw [hs3]; exact BornP.same hs (by rfl) _))
-    (fun Lv hH => FX Sure.bunt Lv (by
+    (fun hH => FX Sure.bunt (by
       rw [hs3]
       exact FamX.ofEmit (sa := s1) (s := reS (reS s1)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
         (by show s1.g.re ≤ s1.g.re + 1 + 1; omega) _
@@ -371,7 +371,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           have e : x = s1.g.re := by simpa [lazyReg, flattenNeed] using hx
           omega)))
       (FamG.ofSureFree hH (fun x hx => by cases hx)))
-    (fun Lv => (NX Sure.bunt Lv (by
+    ((NX Sure.bunt (by
       rw [hs3]
       exact Names.ofEmit (sa := s1) (s := reS (reS s1)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
         (Nat.le_refl _) _
@@ -787,10 +787,10 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
     (hF : FamHome sa → FamHome s2 ∧ FamFr sa s2)
     (hNm : Names sa s2 (fun _ => False) (fun _ => False)) :
     Post sa sb CGoalL.done region nex where
-  names := fun Lv => hNm.trans (P.names Lv) X.re_le X.bo_le (fun _ _ h => h) (fun _ _ h => h)
-  fam := fun Lv hH => by
+  names := hNm.trans (P.names) X.re_le X.bo_le (fun _ _ h => h) (fun _ _ h => h)
+  fam := fun hH => by
     obtain ⟨h2, f2⟩ := hF hH
-    obtain ⟨g, f⟩ := P.fam Lv h2
+    obtain ⟨g, f⟩ := P.fam h2
     exact ⟨g, f2.trans f X.re_le⟩
   born := fun hs => P.bornAfter X.ok.lite X.bo_le (hB hs 0) (fun g _ _ => hB hs g)
   edges := fun hok => (hE.trans (P.edges X.ok.elt) X.bo_le (fun t h => Or.inr ⟨(hT t h).1,
