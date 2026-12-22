@@ -479,7 +479,7 @@ theorem rgoodK_op11s_plain (IHK : GoRGoodK lib code bus W go) {p : Nat} {a b : N
     fun hv hpv => Gq.kc hv hpv⟩
 
 theorem rgoodK_op11d (IH : GoRGood lib code bus W go) (IHK : GoRGoodK lib code bus W go) (hM : GoMono go)
-    {tag : Nat} {h1 h2 f : Noun}
+    (hA : GoArm go) {tag : Nat} {h1 h2 f : Noun}
     (hs : shape fol = Shape.op11d tag h1 h2 f)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) (hW : WCov W gen') :
     RGoodK lib code bus W fol sub out := by
@@ -518,9 +518,23 @@ theorem rgoodK_op11d (IH : GoRGood lib code bus W go) (IHK : GoRGoodK lib code b
       have htag := meanArm_tag ha (by rw [harm]; simp)
       subst htag
       subst harm
-      obtain ⟨co, _, _, _, hco, hn⟩ := meanArm_call ha
+      obtain ⟨co, cp, cq, ck, hco, hn⟩ := meanArm_call ha
+      have hW2 := hW.of_le (hM _ _ _ _ _ _ _ _ hf1)
+      -- the two facts of the direct call `[2 [0 1] 0 2]` on the products of the trap formula (as in
+      -- `rgood_op11d`, `lemmas/Ska/FolLoopRel.lean`)
+      have Gh := IH _ _ _ _ _ _ _ _ hh1 (hW2.of_le (meanArm_mono hM ha))
+      have Gco := IH _ _ _ _ _ _ _ _ hco hW2
+      have harm := Gco.annot.arm_call rfl hn
+      obtain ⟨hpl, hwa⟩ := hA _ _ _ _ _ _ _ _ _ _ _ hco hn
+      have htrap : ∀ x gul y, RSub bus W sub x → Mink lib gul [] x (C h1 h2) (Tone.zero y) →
+          Fits bl.less y ∧ ∃ t, y = C bl.fol t := by
+        intro x gul y ⟨X', hx⟩ hm
+        have R := Gh.prod X' x gul y hx hm
+        exact ⟨harm.1 y ⟨X', R⟩, rp_arm_cell R hpl fun r hr => hW2 r (hwa r hr)⟩
       exact ⟨AnnotK.mean Kh.annot Kf.annot
-        ((IHK _ _ _ _ _ _ _ _ hco (hW.of_le (hM _ _ _ _ _ _ _ _ hf1))).annot.toAnnot.n2_code hn), fun d he hW' => Kf.detK d he hW',
+        ((IHK _ _ _ _ _ _ _ _ hco hW2).annot.toAnnot.n2_code hn)
+        (fun x gul y hx hm => (htrap x gul y hx hm).1) (fun x gul y hx hm => (htrap x gul y hx hm).2),
+        fun d he hW' => Kf.detK d he hW',
         fun hs P => Kf.safK (hsaf hs) P, fun hv hpv => Or.inr (Kf.kc hv hpv)⟩
 
 /-! ## A hint whose tag is a cell, analysed as under `%$` -/

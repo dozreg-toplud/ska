@@ -1,6 +1,7 @@
 import lemmas.RunS.RunEpiBorn
 import lemmas.RunS.RunChainBorn
 import lemmas.RunS.RunMeanDefer
+import lemmas.RunS.RunTrapFit
 import lemmas.RunS.RunBornMean
 import lemmas.RunS.RunPairBorn
 
@@ -28,9 +29,10 @@ The parts of the trap are fetched softly: the push never crashes.  `RunMeanDefer
   a store that differs at the registers of `sub-ned`;
 * the plain interpreter does not read the content of a mean frame (`nommF_blur`).
 
-Premises, beside `EnvOK` and the class holding the born entry (`BornIn`): (TRAP-CELL) (`TrapCell`), and the
-sock of the bell is not `%void`.  Both are facts of the analysis (the bell is made from the sock of the product
-of `p`, Hoon lines 2699 to 2708; a bell's sock is never `%void`, line 1939).
+Premises, beside `EnvOK` and the class holding the born entry (`BornIn`): `CodeOK` and a normal sock of the
+bell, which give (TRAP-CELL) at the subject of the node (`trap_cell`, `RunTrapFit.lean`; since run eighteen of
+track FIN), and the sock of the bell is not `%void`.  They are facts of the analysis (the bell is made from the
+sock of the product of `p`, Hoon lines 2699 to 2708; a bell's sock is never `%void`, line 1939).
 
 Contents: `PostN.ext`, `bracket_pre`, `defer_soft`, `law_meanDefer_soft`.
 -/
@@ -393,7 +395,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun)
     (hp : RunLawNG (Ents E) (EnvIf Ev env.need) rp env code sup p) (hq : RunLawNG (Ents E) (EnvIf Ev env.need) rq env code sup q)
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hs : snd p bNed = false) (hnlo : ordNoLax bNed = true)
-    (htc : TrapCell code p b) (hvoid : b.less ≠ Sock.void)
+    (hc : CodeOK libT code) (htc : Drv.sockNorm b.less = true) (hvoid : b.less ≠ Sock.void)
     {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed) :
     DeferLaw E (EnvIf Ev env.need) (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
       subNed := by
@@ -693,7 +695,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         obtain ⟨fr, mK, hfr, hmK, hBorn⟩ := born_law2 PB.ok nb.th.there ⟨bk4, hbk4, hpar4⟩ G4.th_soft b body subNed
           hnlo' hnl' hnd hsc none NeedOrd.none 0 (some (epil, body)) none region (by rw [← hS5]; exact X)
           w c fP ((nb.laz, subj, fc) :: rs) hW4 hN4 hRA4 hdis hH4 hvoid
-          (fun z a hz hza => htc subj m w.trace c hFh.1 hcv z a hz hza)
+          (fun z a hz hza => trap_cell hc htc hF.1 hcv hz hza)
         have hBorn' : KS w S5 (CGoalL.next (softLaz (s4.g.bo + 4) subNed) (jmp0 (s4.g.bo + 3))) c fP
               ((nb.laz, subj, fc) :: rs) =
             RunS { w with store := mK, trace := fr :: w.trace } s4 (jmp0 nb.th.there)
@@ -737,18 +739,18 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 6.9 when `+sound` of `p` and the need of the arm is false: (BORN-MEAN)), whatever soft calls are open, in every
 class of needs given entry by entry that holds the born entry (`BornIn`): from the laws of `p` and `q`.  Of
 `env` it takes that the need of an arm has no `%lax` part (`EnvOK`).  Premises that are facts of the analysis:
-(TRAP-CELL) and a bell sock that is not `%void`. -/
+`CodeOK`, a normal bell sock (they give (TRAP-CELL), `trap_cell`) and a bell sock that is not `%void`. -/
 theorem law_meanDefer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hen : EnvOK env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (bNed : NeedOrd) {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
     (hk : meanKonst env b k = none) (hbn : env.need b = some bNed) (hs : snd p bNed = false)
-    (htc : TrapCell code p b) (hvoid : b.less ≠ Sock.void)
+    (hc : CodeOK libT code) (htc : Drv.sockNorm b.less = true) (hvoid : b.less ≠ Sock.void)
     (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
     (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
     Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) :=
   law_meanDefer_of env snd code sup p b q body k bNed hE hk hbn (fun _ hnd hord hnn =>
-    defer_soft env snd code hE hEB hen _ _ p q b body k hp.next hq.next hbn hs (hen.nolax b _ hbn) htc hvoid hnd
+    defer_soft env snd code hE hEB hen _ _ p q b body k hp.next hq.next hbn hs (hen.nolax b _ hbn) hc htc hvoid hnd
       hord hnn)
 
 end Formalization.SkaModel.RunSpec

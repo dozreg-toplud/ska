@@ -159,7 +159,7 @@ theorem annot_sff_returns {lib : Lib} {code : Bell → Option Nomm} {P : Noun �
     obtain ⟨c, mc⟩ := i1 (safeFolFol_of_safeNomm hs.1.2) (sffOn_of_safeNomm hs.1.2) x gul hx
     obtain ⟨g, mg⟩ := i2 hs.2 ho x gul hx
     exact ⟨g, mink_ctag_iff.mpr (mink_mk_n11d _ mc mg)⟩
-  | mean _ _ _ i1 i2 =>
+  | mean _ _ _ _ _ i1 i2 =>
     intro hs ho x gul hx
     simp only [safeFolFol, Bool.and_eq_true] at hs
     obtain ⟨c, mc⟩ := i1 (safeFolFol_of_safeNomm hs.1) (sffOn_of_safeNomm hs.1) x gul hx
