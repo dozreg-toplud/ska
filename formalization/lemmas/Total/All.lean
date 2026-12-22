@@ -322,6 +322,7 @@ import lemmas.Total.SccArm
 import lemmas.Total.Scc
 import lemmas.Total.SccLoopRet
 import lemmas.Total.SccOfSpec
+import lemmas.Total.SccParts
 import lemmas.Total.ShapeRun
 import lemmas.Total.SofS
 import lemmas.Total.SoftChainReg
