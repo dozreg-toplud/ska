@@ -31,6 +31,7 @@ theorem FrameRel.blurFrame {lib : Lib} {N : Needs} {fi fm : Frame} (h : FrameRel
   | same _ => rfl
   | meaf _ _ _ _ _ => simp [RunSpec.blurFrame]
   | meac _ => simp [RunSpec.blurFrame]
+  | mear _ => simp [RunSpec.blurFrame]
 
 /-- **Related traces have the same `map blurFrame`.** -/
 theorem forall2_frameRel_blur {lib : Lib} {N : Needs} {ti tm : Trace} (h : Forall2 (FrameRel lib N) ti tm) :
