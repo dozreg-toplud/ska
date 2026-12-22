@@ -823,6 +823,115 @@ theorem mede_gate (N : Nat) (k : Noun) :
       rw [e']
       exact opsSem_other (q := ⟨o, sur, k, whole⟩) hxo
 
+/-- **The leaf of the gate of `+mede` at a block** (the pass of (HOME), thirty-eighth run): the ops of the looks
+and of the constant go in front of the block of the entry, which is a home block of no open call; they name
+registers of the entry's need, which are in no family and no proxies, and new registers. -/
+theorem medeGate_leaf (k : Noun) : GateLeaf (medeGate k) (fun _ => False) := by
+  intro o sur s g' h hok hH ⟨hob, hnh, hreg, hnd⟩ _
+  unfold medeGate at h
+  obtain ⟨⟨ned', lop⟩, g1, h1, h⟩ := bindC_some h
+  obtain ⟨u, g2, h2, h3⟩ := bindC_some h
+  obtain ⟨hg1, hre1, hnd', hreg', hlreg, _⟩ := sureRequireLook_sem sur s.g g1 ned' lop h1 hnd
+    (fun r hr => (hreg r hr).1)
+  have hd1 : g1.drop = false := by rw [hg1]; exact hok.nodrop
+  have hP1 := prep_addOps g1 g2 o lop hd1 h2
+  have hd2 : g2.drop = false := by rw [hP1.rest]; exact hd1
+  obtain ⟨K, hP, hKr, _⟩ := medeLoop_sem o k ned' g2 g' h3 hd2 hnd'
+  have hPre : Prep (fun _ => []) s.g g1 := by rw [hg1]; exact Prep.re s.g _ hre1
+  have hre2 : g1.re ≤ g2.re := hP1.re_le
+  have hre3 : g2.re ≤ g'.re := hP.re_le
+  have hP2 : Prep (at1 o (K ++ lop)) s.g g' := ((hPre.trans hP1).trans hP).of_eq (fun x => by
+    simp only [at1]; split <;> simp)
+  have hrg : ∀ p ∈ K ++ lop, ∀ x ∈ Opt.poleRegs p, x ∈ flattenNeed sur.ned ∨ (s.g.re ≤ x ∧ x < g'.re) := by
+    intro p hp x hx
+    rcases List.mem_append.1 hp with hp | hp
+    · rcases hKr p hp x hx with h | ⟨h, h'⟩
+      · rcases hreg' x h with h | ⟨a, b⟩
+        · exact Or.inl h
+        · exact Or.inr ⟨a, by omega⟩
+      · exact Or.inr ⟨by omega, h'⟩
+    · rcases hlreg p hp x hx with h | ⟨a, b⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨a, by omega⟩
+  have hat : ∀ y, ∀ p ∈ at1 o (K ++ lop) y, ∀ x ∈ Opt.poleRegs p,
+      x ∈ flattenNeed sur.ned ∨ (s.g.re ≤ x ∧ x < g'.re) := by
+    intro y p hp x hx
+    simp only [at1] at hp
+    split at hp
+    · exact hrg p hp x hx
+    · cases hp
+  have hc : g'.cond = s.g.cond := by rw [hP2.rest]
+  have hbo : g'.bo = s.g.bo := by rw [hP2.rest]
+  have hsoft : HoonMap.get s.soft o = none := by
+    cases e : HoonMap.get s.soft o with
+    | none => rfl
+    | some c => exact absurd (Or.inl rfl) (hnh o c e)
+  have hbond : ∀ o' c, HoonMap.get s.soft o' = some c → at1 o (K ++ lop) o' = [] := fun o' c hc' => by
+    simp only [at1]
+    rw [if_neg (fun e => by rw [e, hsoft] at hc'; cases hc')]
+  have hok' : StOK ⟨g', s.soft, s.sofp⟩ := StOK_prep hok hP2
+    (fun y p hp x hx => (hat y p hp x hx).elim (fun h => Nat.lt_of_lt_of_le (hreg x h).1 hP2.re_le) (fun h => h.2))
+    (NoPl.at1 hsoft (fun o' c hc' _ e => hnh o' c hc' (Or.inr (Or.inl e.symm))))
+  have hunp := unpM_prep hP2 (fun y p hp x hx =>
+    (hat y p hp x hx).elim (fun h => (hreg x h).2.1) (fun h => cond_none_of_ge hok h.1))
+  obtain ⟨a, b⟩ := hH.prep hok (sb := ⟨g', s.soft, s.sofp⟩) rfl hc hunp
+    (fun y p hp x hx => (hat y p hp x hx).elim (fun h => (hreg x h).2.2) (fun h => NoFam.of_ge hok h.1)) hbond
+  refine ⟨hok', a, b, FamKeep.same rfl (fun o' c hc' => ?_), hP2.re_le, Nat.le_of_eq hbo.symm,
+    fun k _ => by rw [hc]⟩
+  rw [hunp o', hbond o' c hc']
+  cases HoonMap.get (unpM s.g) o' <;> rfl
+
+/-- **The leaf of the gate of `+mede` at a block for (QUIET)**: the ops go in front of the block of the entry and
+name registers of the entry's need and new registers (the text of `medeGate_leaf` without the families). -/
+theorem medeGate_quiet (k : Noun) : GateQLeaf (medeGate k) (fun _ => False) := by
+  intro o sur s g' h hok ⟨hob, hnh, hreg, hnd⟩ _
+  unfold medeGate at h
+  obtain ⟨⟨ned', lop⟩, g1, h1, h⟩ := bindC_some h
+  obtain ⟨u, g2, h2, h3⟩ := bindC_some h
+  obtain ⟨hg1, hre1, hnd', hreg', hlreg, _⟩ := sureRequireLook_sem sur s.g g1 ned' lop h1 hnd
+    (fun r hr => (hreg r hr).1)
+  have hd1 : g1.drop = false := by rw [hg1]; exact hok.nodrop
+  have hP1 := prep_addOps g1 g2 o lop hd1 h2
+  have hd2 : g2.drop = false := by rw [hP1.rest]; exact hd1
+  obtain ⟨K, hP, hKr, _⟩ := medeLoop_sem o k ned' g2 g' h3 hd2 hnd'
+  have hPre : Prep (fun _ => []) s.g g1 := by rw [hg1]; exact Prep.re s.g _ hre1
+  have hre2 : g1.re ≤ g2.re := hP1.re_le
+  have hre3 : g2.re ≤ g'.re := hP.re_le
+  have hP2 : Prep (at1 o (K ++ lop)) s.g g' := ((hPre.trans hP1).trans hP).of_eq (fun x => by
+    simp only [at1]; split <;> simp)
+  have hrg : ∀ p ∈ K ++ lop, ∀ x ∈ Opt.poleRegs p, x ∈ flattenNeed sur.ned ∨ (s.g.re ≤ x ∧ x < g'.re) := by
+    intro p hp x hx
+    rcases List.mem_append.1 hp with hp | hp
+    · rcases hKr p hp x hx with h | ⟨h, h'⟩
+      · rcases hreg' x h with h | ⟨a, b⟩
+        · exact Or.inl h
+        · exact Or.inr ⟨a, by omega⟩
+      · exact Or.inr ⟨by omega, h'⟩
+    · rcases hlreg p hp x hx with h | ⟨a, b⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨a, by omega⟩
+  have hat : ∀ y, ∀ p ∈ at1 o (K ++ lop) y, ∀ x ∈ Opt.poleRegs p,
+      x ∈ flattenNeed sur.ned ∨ (s.g.re ≤ x ∧ x < g'.re) := by
+    intro y p hp x hx
+    simp only [at1] at hp
+    split at hp
+    · exact hrg p hp x hx
+    · cases hp
+  have hc : g'.cond = s.g.cond := by rw [hP2.rest]
+  have hbo : g'.bo = s.g.bo := by rw [hP2.rest]
+  have hsoft : HoonMap.get s.soft o = none := by
+    cases e : HoonMap.get s.soft o with
+    | none => rfl
+    | some c => exact absurd (Or.inl rfl) (hnh o c e)
+  have hok' : StOK ⟨g', s.soft, s.sofp⟩ := StOK_prep hok hP2
+    (fun y p hp x hx => (hat y p hp x hx).elim (fun h => Nat.lt_of_lt_of_le (hreg x h).1 hP2.re_le) (fun h => h.2))
+    (NoPl.at1 hsoft (fun o' c hc' _ e => hnh o' c hc' (Or.inr (Or.inl e.symm))))
+  have hunp := unpM_prep hP2 (fun y p hp x hx =>
+    (hat y p hp x hx).elim (fun h => (hreg x h).2) (fun h => cond_none_of_ge hok h.1))
+  exact ⟨hok', hP2.re_le, Nat.le_of_eq hbo.symm, fun k _ => by rw [hc],
+    fun ep x hx hP _ _ hq => hq.prep hok (sb := ⟨g', s.soft, s.sofp⟩) rfl hc hunp
+      (fun y p hp hm => (hat y p hp x hm).elim (fun h => hP (Or.inl h)) (fun h => by omega))⟩
+
 /-! ## 4. The case -/
 
 /-- The requests at the goal's target on the side of (RUN) that has them all (the need's sure part, its entries
@@ -945,7 +1054,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         rw [← ho]; exact hq q' hq''))]
     rfl
   have hpost : PostN sa ⟨gb, sa.soft, sa.sofp⟩ laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
-    refine ⟨⟨?ok, ?bo, hre, ?frame, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl,
+    refine ⟨⟨⟨?ok, ?bo, hre, ?frame, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl,
       fun x hx => hwk.cond_old x hx, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
       hok.soft_none (Nat.le_refl _), ?regs, ?nodup,
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _,
@@ -964,7 +1073,33 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         have e : sa.g.bo = tt := List.mem_singleton.1 hm; omega)).prepU
         (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp,
       fun _ => EJ.hopPrep (s' := ⟨gb, sa.soft, sa.sofp⟩) hok ⟨[], tt⟩ htlt rfl K hunp,
-      fun hs => BornP.same hs (by rfl) _⟩
+      fun hs => BornP.same hs (by rfl) _⟩, ?fam, ?names⟩
+    case names =>
+      -- the pass of (NAMES): the hop block names no register; the walk of the gate at blocks
+      intro _ x ep hx hr hep he hq
+      have q0 : Quiet (hopS sa ⟨[], tt⟩) ep x := hq.emit hok hep _ (by
+        simp [renBlob, renFin, renJmp, Opt.finRegs, Opt.jmpRegs])
+      have W := WalkQ.lazy (medeGate_quiet k) hok1 hw (fun _ hf => hf.elim)
+        ⟨Nat.lt_succ_self _, Own.noHome ((Own.of_ge hok (Nat.le_refl _)).same rfl) (hok.soft_none (Nat.le_refl _)),
+          fun y hy => ⟨hG.regs y (mem_lazyRegs.2 (Or.inl hy)), hG.ncond y (mem_lazyRegs.2 (Or.inl hy))⟩,
+          lazyRegs_nodup_sure hG.nodup⟩
+        (fun e he' => by
+          have h0 := hG.entPre0 hok he' (hns e he')
+          exact ⟨Nat.lt_succ_of_lt h0.1, h0.2.1, h0.2.2.1, h0.2.2.2⟩)
+      exact W.quiet ep x hx (fun h => h.elim hr (fun hf => hf)) (Nat.lt_succ_of_lt hep)
+        (fun h => h.elim (fun e => by omega) (fun ⟨e, he', e2⟩ =>
+          he ⟨⟨e.o, e.sure, A 0, whole⟩, List.mem_map.2 ⟨e, he', rfl⟩, e2⟩)) q0
+    case fam =>
+      -- the pass of (HOME): the hop block names no register; the walk of the gate at blocks
+      rintro L ⟨hH, hGF, hPF⟩
+      have G0 : GateFam sa (hopS sa ⟨[], tt⟩).g := GateFam.emit hH hok _ hok1 (fun x hx => by
+        simp [Opt.finRegs, Opt.jmpRegs] at hx)
+      have G1 : GateFam (hopS sa ⟨[], tt⟩) gb :=
+        GateFam.lazy (medeGate_leaf k) hok1 G0.home hw (fun _ hf => hf.elim)
+          ⟨Nat.lt_succ_self _, Own.noHome ((Own.of_ge hok (Nat.le_refl _)).same rfl) (hok.soft_none (Nat.le_refl _)),
+            fun y hy => (hG.sureReg hGF y hy).next G0, lazyRegs_nodup_sure hG.nodup⟩
+          (fun e he => (hG.entPre hok hGF he (hns e he)).next G0)
+      exact ⟨FamG.ofSureFree G1.home (fun x hx => by cases hx), G0.fr.trans G1.fr G0.re_le⟩
     case tags =>
       intro o _
       show HoonMap.get gb.tags o = _

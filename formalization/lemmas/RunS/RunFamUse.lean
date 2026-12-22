@@ -25,14 +25,6 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
-/-- A label that belongs to no call and is no block of a bond is a home block of no open call. -/
-theorem Own.noHome {s : GenSf TM} {y : Nat} (h : Own s y) (hn : HoonMap.get s.soft y = none) :
-    ∀ o c, HoonMap.get s.soft o = some c → ¬ HomeB o c y := fun o c hc hh => by
-  rcases hh with e | e | ⟨hk, body, ha⟩
-  · rw [e, hc] at hn; cases hn
-  · exact (h o c hc).2.1 e
-  · exact (h o c hc).2.2 y body hk ha rfl
-
 /-- A register that a block names which is a home block of no open call is in no family. -/
 theorem FamHome.noFam_named {s : GenSf TM} (h : FamHome s) {y : Nat} {b : Blob}
     (hb : HoonMap.get (unpM s.g) y = some b)

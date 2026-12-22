@@ -1226,4 +1226,374 @@ theorem WkM.ownAll {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List 
   · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq)
   · exact Or.inl hq
 
+/-! ## 5. The pass of (HOME): the walk of `+mede` as a step of the families (run 38) -/
+
+theorem poleRegs_immOps {L : List (Nat × Noun)} {p : Pole} (hp : p ∈ immOps L) {x : Nat}
+    (hx : x ∈ Opt.poleRegs p) : ∃ q ∈ L, x = q.1 := by
+  obtain ⟨q, hq, rfl⟩ := mem_immOps hp
+  exact ⟨q, hq, by simpa [Opt.poleRegs] using hx⟩
+
+theorem famOp_immOps {L : List (Nat × Noun)} {p : Pole} (hp : p ∈ immOps L) {x : Nat}
+    (hx : x ∈ famOp p) : ∃ q ∈ L, x = q.1 := by
+  obtain ⟨q, hq, rfl⟩ := mem_immOps hp
+  exact ⟨q, hq, by simpa [famOp, Opt.aliasDst] using hx⟩
+
+set_option maxHeartbeats 1600000 in
+/-- **(FAM-HOME) across the gate of `+mede` at an entry at a soft label**, from what the gate leaves (`GateS`):
+the immediates `KB` in front of the block of the bond are into registers of the entry's need, which are in the
+family of the call ((PEND-FAM)), or into new registers, which join it; the immediates `KH` in front of the head
+of the call are into new registers, in no family; the records are of sources of `KH` and of needs of registers
+of the entry's need or of new registers that nothing names.  Three steps: the block of the bond (`FamHome.bond`),
+the head (`FamHome.prep`), the records (`FamHome.recordsN`). -/
+theorem FamHome.atMedeLabel {cal : List Nat} {sur : NeedOrd} {kk : Sock} {T : Taken} {o : Nat} {sp : SoftPart}
+    {c : SoftCall} {s s' : GenSf TM} {KB KH : List (Nat × Noun)} {R : List Rec} {ned : Need}
+    (G : GateS cal sur kk T o sp c s s' KB KH R (fun x => x ∈ flattenNeed ned ∨ (s.g.re ≤ x ∧ x < s'.g.re)))
+    (h : FamHome s) (hok : StOK s) (hc : HoonMap.get s.soft sp.o = some c)
+    (hne : c.head ≠ sp.o) (hhs : HoonMap.get s.soft c.head = none)
+    (hNc : ∀ x ∈ flattenNeed ned, HoonMap.get s.g.cond x = none)
+    (hNf : ∀ x ∈ flattenNeed ned, Fam s sp.o c x) :
+    FamHome s' ∧ FamFr s s' := by
+  have hre : s.g.re ≤ s'.g.re := G.prep.re_le
+  have hrest := G.prep.rest
+  have hcond : s'.g.cond = s.g.cond := by rw [hrest]
+  have hKHn : ∀ q ∈ KH, HoonMap.get s.g.cond q.1 = none := fun q hq => cond_none_of_ge hok (G.kh q hq).1
+  obtain ⟨bh, hbh, _⟩ := (hok.dom.shape sp.o c hc).head
+  have hblk : ∀ y, HoonMap.get s'.g.blocks y = (HoonMap.get s.g.blocks y).map fun b =>
+      ⟨b.par, (if y = sp.o then immOps KB else if y = c.head then immOps KH else []) ++ b.body, b.fin⟩ :=
+    G.prep.blocks
+  have hKB : ∀ p ∈ immOps KB, ∀ x ∈ Opt.poleRegs p,
+      HoonMap.get s.g.cond x = none ∧ x < s'.g.re ∧ (Fam s sp.o c x ∨ s.g.re ≤ x) := by
+    intro p hp x hx
+    obtain ⟨q, hq, rfl⟩ := poleRegs_immOps hp hx
+    rcases G.kb q hq with h1 | h1
+    · exact ⟨hNc _ h1, Nat.lt_of_lt_of_le (Fam.lt hok hc (hNf _ h1)) hre, Or.inl (hNf _ h1)⟩
+    · exact ⟨cond_none_of_ge hok h1.1, h1.2, Or.inr h1.1⟩
+  -- the state with the immediates in front of the block of the bond alone
+  obtain ⟨gb, hgb⟩ : ∃ gb : Gen TM, gb = { s'.g with blocks := HoonMap.put s'.g.blocks c.head bh } := ⟨_, rfl⟩
+  have hgbb : gb.blocks = HoonMap.put s'.g.blocks c.head bh := by rw [hgb]
+  have hgbr : gb.re = s'.g.re := by rw [hgb]
+  have hgbc : gb.cond = s.g.cond := by rw [hgb]; exact hcond
+  have Pb : Prep (fun y => if y = sp.o then immOps KB else []) s.g gb := by
+    refine ⟨fun y => ?_, ?_, by rw [hgbr]; exact hre⟩
+    · show HoonMap.get gb.blocks y = (HoonMap.get s.g.blocks y).map fun b =>
+        ⟨b.par, (if y = sp.o then immOps KB else []) ++ b.body, b.fin⟩
+      rw [hgbb, HoonMap.get_put]
+      by_cases hy : y = c.head
+      · subst hy
+        rw [if_pos rfl, hbh]
+        simp [hne]
+      · rw [if_neg hy, hblk y]
+        by_cases hy2 : y = sp.o
+        · simp only [if_pos hy2]
+        · simp only [if_neg hy2, if_neg hy]
+    · rw [hgb]
+      exact congrArg (fun g : Gen TM => ({ g with blocks := HoonMap.put s'.g.blocks c.head bh } : Gen TM)) hrest
+  have Ph : Prep (fun y => if y = c.head then immOps KH else []) gb s'.g := by
+    refine ⟨fun y => ?_, by rw [hgb], by rw [hgbr]; exact Nat.le_refl _⟩
+    show HoonMap.get s'.g.blocks y = (HoonMap.get gb.blocks y).map fun b =>
+      ⟨b.par, (if y = c.head then immOps KH else []) ++ b.body, b.fin⟩
+    rw [hgbb, HoonMap.get_put]
+    by_cases hy : y = c.head
+    · subst hy
+      rw [if_pos rfl, hblk c.head, hbh]
+      simp [hne]
+    · rw [if_neg hy]
+      simp only [if_neg hy]
+      cases HoonMap.get s'.g.blocks y <;> rfl
+  have okb : StOK (⟨gb, s.soft, s.sofp⟩ : GenSf TM) := StOK_prep hok Pb
+    (fun y p hp x hx => by
+      have hp' : p ∈ (if y = sp.o then immOps KB else []) := hp
+      by_cases hy : y = sp.o
+      · rw [if_pos hy] at hp'; rw [hgbr]; exact (hKB p hp' x hx).2.1
+      · rw [if_neg hy] at hp'; cases hp')
+    ⟨fun o' c' hc' hk => by
+        show (if c'.plain = sp.o then immOps KB else []) = []
+        rw [if_neg (fun e => by have := hok.dom.plainNB o' c' hc'; rw [e, hc] at this; cases this)],
+      fun o' c' hc' p hp => by
+        have hp' : p ∈ (if o' = sp.o then immOps KB else []) := hp
+        by_cases hy : o' = sp.o
+        · rw [if_pos hy] at hp'
+          obtain ⟨q, _, rfl⟩ := mem_immOps hp'
+          rfl
+        · rw [if_neg hy] at hp'; cases hp'⟩
+  have Ub : ∀ y, HoonMap.get (unpM gb) y = (HoonMap.get (unpM s.g) y).map fun b =>
+      ⟨b.par, (if y = sp.o then immOps KB else []) ++ b.body, b.fin⟩ :=
+    unpM_prep Pb (fun y p hp x hx => by
+      have hp' : p ∈ (if y = sp.o then immOps KB else []) := hp
+      by_cases hy : y = sp.o
+      · rw [if_pos hy] at hp'; exact (hKB p hp' x hx).1
+      · rw [if_neg hy] at hp'; cases hp')
+  have Uh : ∀ y, HoonMap.get (unpM s'.g) y = (HoonMap.get (unpM gb) y).map fun b =>
+      ⟨b.par, (if y = c.head then immOps KH else []) ++ b.body, b.fin⟩ :=
+    unpM_prep Ph (fun y p hp x hx => by
+      have hp' : p ∈ (if y = c.head then immOps KH else []) := hp
+      by_cases hy : y = c.head
+      · rw [if_pos hy] at hp'
+        obtain ⟨q, hq, rfl⟩ := poleRegs_immOps hp' hx
+        rw [hgbc]; exact hKHn q hq
+      · rw [if_neg hy] at hp'; cases hp')
+  -- the block of the bond
+  obtain ⟨hHb, fb, kb⟩ := h.bond (sb := ⟨gb, s.soft, s.sofp⟩) hok rfl hc (K := immOps KB)
+    (fun y hy => by
+      show HoonMap.get (unpM gb) y = _
+      rw [Ub y]
+      simp only [if_neg hy]
+      cases HoonMap.get (unpM s.g) y <;> rfl)
+    (by
+      show HoonMap.get (unpM gb) sp.o = _
+      rw [Ub sp.o, if_pos rfl])
+    (fun p hp x hx => (hKB p hp x hx).2.2.elim Or.inr (fun h1 => Or.inl (NoFam.of_ge hok h1)))
+    (fun p hp x hx => by
+      obtain ⟨q, hq, rfl⟩ := famOp_immOps hp hx
+      rcases G.kb q hq with h1 | h1
+      · exact Or.inl (hNf _ h1)
+      · refine Or.inr ⟨h1.1, ?_, fun k d hk => ?_⟩
+        · show HoonMap.get gb.cond q.1 = none
+          rw [hgbc]; exact cond_none_of_ge hok h1.1
+        · have hk' : HoonMap.get gb.cond k = some d := hk
+          rw [hgbc] at hk'
+          have := (hok.cond k d hk').2
+          omega)
+    (fun k e hk => Or.inl (by
+      have hk' : HoonMap.get gb.cond k = some e := hk
+      rw [hgbc] at hk'; exact hk'))
+    (fun r _ => by show unproxy gb.cond r = _; rw [hgbc])
+  -- the head of the call
+  have hKHnf : ∀ q ∈ KH, NoFam (⟨gb, s.soft, s.sofp⟩ : GenSf TM) q.1 := fun q hq o' c' hc' hf => by
+    rcases kb o' c' q.1 hc' hf with ⟨c0, hc0, hf0⟩ | ⟨_, _, p, hp, hx⟩
+    · have := Fam.lt hok hc0 hf0
+      have := (G.kh q hq).1
+      omega
+    · obtain ⟨q0, hq0, e⟩ := famOp_immOps hp hx
+      have := G.kbkh q0 hq0 q hq
+      omega
+  obtain ⟨hH1, f1⟩ := hHb.prep (sb := ⟨s'.g, s.soft, s.sofp⟩) okb rfl
+    (by show s'.g.cond = gb.cond; rw [hgbc, hcond])
+    (K := fun y => if y = c.head then immOps KH else []) Uh
+    (fun y p hp x hx => by
+      have hp' : p ∈ (if y = c.head then immOps KH else []) := hp
+      by_cases hy : y = c.head
+      · rw [if_pos hy] at hp'
+        obtain ⟨q, hq, rfl⟩ := poleRegs_immOps hp' hx
+        exact hKHnf q hq
+      · rw [if_neg hy] at hp'; cases hp')
+    (fun o' c' hc' => by
+      have hc'' : HoonMap.get s.soft o' = some c' := hc'
+      show (if o' = c.head then immOps KH else []) = []
+      rw [if_neg (fun e => by rw [e, hhs] at hc''; cases hc'')])
+  have ok1 : StOK (⟨s'.g, s.soft, s.sofp⟩ : GenSf TM) := StOK_prep okb Ph
+    (fun y p hp x hx => by
+      have hp' : p ∈ (if y = c.head then immOps KH else []) := hp
+      by_cases hy : y = c.head
+      · rw [if_pos hy] at hp'
+        obtain ⟨q, hq, rfl⟩ := poleRegs_immOps hp' hx
+        exact (G.kh q hq).2
+      · rw [if_neg hy] at hp'; cases hp')
+    ⟨fun o' c' hc' hk => by
+        have hc'' : HoonMap.get s.soft o' = some c' := hc'
+        show (if c'.plain = c.head then immOps KH else []) = []
+        rw [if_neg (fun e => hok.plain_ne_head hc'' hk hc e.symm)],
+      fun o' c' hc' p hp => by
+        have hc'' : HoonMap.get s.soft o' = some c' := hc'
+        have hp' : p ∈ (if o' = c.head then immOps KH else []) := hp
+        by_cases hy : o' = c.head
+        · rw [hy, hhs] at hc''; cases hc''
+        · rw [if_neg hy] at hp'; cases hp'⟩
+  -- the records
+  have hsrcU : ∀ z ∈ R, unproxy s'.g.cond z.1 = z.1 ∧ ∃ q ∈ KH, q.1 = z.1 := fun z hz => by
+    obtain ⟨⟨q, hq, e⟩, _⟩ := G.recs z hz
+    exact ⟨by rw [hcond, ← e]; exact unproxy_fix (hKHn q hq), q, hq, e⟩
+  have hgrow1 : ∀ x, Fam s sp.o c x → Fam (⟨s'.g, s.soft, s.sofp⟩ : GenSf TM) sp.o c x := fun x hf => by
+    obtain ⟨c1, hc1, hf1⟩ := fb.grow sp.o c x hc hf
+    obtain ⟨c2, hc2, hf2⟩ := f1.grow sp.o c1 x hc1 hf1
+    have e : HoonMap.get s.soft sp.o = some c2 := hc2
+    rw [hc] at e; cases e; exact hf2
+  have hUn : ∀ z ∈ R, ∀ x ∈ flattenNeed z.2.1,
+      Fam s sp.o c x ∨ Unused (⟨s'.g, s.soft, s.sofp⟩ : GenSf TM) x := by
+    intro z hz x hxz
+    rcases (G.recs z hz).2 x hxz with h1 | h1
+    · exact Or.inl (hNf x h1)
+    · have U0 := Unused.of_ge hok h1.1
+      refine Or.inr ⟨fun y b hb hx => ?_, by show HoonMap.get s'.g.cond x = none; rw [hcond]; exact U0.nprox,
+        fun k e hk => U0.ndef k e (by rw [← hcond]; exact hk), fun y e' he' => by
+          obtain ⟨a, b, d⟩ := U0.call y e' he'
+          refine ⟨a, b, fun q hq => ?_⟩
+          show unproxy s'.g.cond q.1 ≠ x ∧ _
+          rw [hcond]; exact d q hq⟩
+      have hb' : HoonMap.get (unpM s'.g) y = some b := hb
+      rw [Uh y, Ub y] at hb'
+      cases hb0 : HoonMap.get (unpM s.g) y with
+      | none => rw [hb0] at hb'; cases hb'
+      | some b0 =>
+        rw [hb0] at hb'
+        simp only [Option.map_some, Option.some.injEq] at hb'
+        subst hb'
+        simp only [List.flatMap_append, List.mem_append] at hx
+        rcases hx with (hx | hx | hx) | hx
+        · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hx
+          by_cases hy : y = c.head
+          · rw [if_pos hy] at hp
+            obtain ⟨q, hq, rfl⟩ := poleRegs_immOps hp hxp
+            have := G.rkh z hz _ hxz q hq
+            omega
+          · rw [if_neg hy] at hp; cases hp
+        · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hx
+          by_cases hy : y = sp.o
+          · rw [if_pos hy] at hp
+            obtain ⟨q, hq, rfl⟩ := poleRegs_immOps hp hxp
+            exact G.apart q hq z hz hxz
+          · rw [if_neg hy] at hp; cases hp
+        · exact U0.blk y b0 hb0 (List.mem_append_left _ hx)
+        · exact U0.blk y b0 hb0 (List.mem_append_right _ hx)
+  have hsoft1 : HoonMap.get s'.soft sp.o = some { c with req := R ++ c.req } := by rw [G.soft, if_pos rfl]
+  obtain ⟨hH', gr, kp⟩ := FamHome.recordsN (sa := ⟨s'.g, s.soft, s.sofp⟩) (po := sp.o) (c := c) hc R s' hH1
+    (BondApart.of_ok ok1) rfl hsoft1 (fun o' ho' => by rw [G.soft, if_neg ho'])
+    (fun z hz => by
+      obtain ⟨hu, q, hq, e⟩ := hsrcU z hz
+      show NoFam _ (unproxy s'.g.cond z.1)
+      rw [hu, ← e]
+      exact f1.noFam (hKHnf q hq) (by show q.1 < gb.re; rw [hgbr]; exact (G.kh q hq).2))
+    (fun z hz z' hz' x hx => by
+      obtain ⟨hu, q, hq, e⟩ := hsrcU z hz
+      show unproxy s'.g.cond z.1 ≠ x
+      rw [hu, ← e]
+      have := G.rkh z' hz' x hx q hq
+      omega)
+    (fun z hz x hx => (hUn z hz x hx).imp (hgrow1 x) id)
+  refine ⟨hH', ⟨fun o' c' x hc' hf hx => ?_, fun o' c0 x hc0 hf => ?_⟩⟩
+  · rcases kp o' c' x hc' hf with ⟨e, he, hfe⟩ | ⟨ho', z, hz, hxz⟩
+    · obtain ⟨e1, he1, hf1⟩ := f1.old o' e x he hfe (by show x < gb.re; rw [hgbr]; omega)
+      exact fb.old o' e1 x he1 hf1 hx
+    · rcases (G.recs z hz).2 x hxz with h1 | h1
+      · rw [ho']; exact ⟨c, hc, hNf x h1⟩
+      · omega
+  · obtain ⟨c1, hc1, hf1⟩ := fb.grow o' c0 x hc0 hf
+    obtain ⟨c2, hc2, hf2⟩ := f1.grow o' c1 x hc1 hf1
+    exact gr o' c2 x hc2 hf2
+
+/-- What the walk of `+mede` over the entries asks of them for (FAM-HOME): an entry at a block is at a block of
+the state that is a home block of no open call, and its need is of registers in no family ((GOAL-FREE)); the
+need of an entry at a soft label is of registers of the family of the call of the label ((PEND-FAM)). -/
+structure MedeFamPre (s : GenSf TM) (es : List (LazyEnt LS)) : Prop where
+  blk : ∀ e ∈ es, HoonMap.get s.sofp e.o = none → e.o < s.g.bo ∧
+    (∀ o' c, HoonMap.get s.soft o' = some c → ¬ HomeB o' c e.o) ∧ ∀ y ∈ flattenNeed e.sure.ned, NoFam s y
+  lab : ∀ e ∈ es, ∀ sp, HoonMap.get s.sofp e.o = some sp → ∀ y ∈ flattenNeed e.sure.ned,
+    ∃ c, HoonMap.get s.soft sp.o = some c ∧ Fam s sp.o c y
+
+/-- **(FAM-HOME) across the walk of `+mede`** over entries at blocks (`medeGate_leaf`) and at soft labels
+(`FamHome.atMedeLabel`). -/
+theorem FamHome.atMedeWalkS {N : Nat} (k : Noun) : ∀ (es : List (LazyEnt LS)) (s s' : GenSf TM),
+    FamHome s → StOK s → walkEntsS (medeGateS k) es s = some ((), s') →
+    WalkPre N s.g (es.map fun e => ⟨e.o, e.sure, k, whole⟩) →
+    (∀ e ∈ es, EntM s ⟨e.o, e.sure, k, whole⟩) → (es.map (·.o)).Nodup →
+    (∀ e ∈ es, ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.plain ≠ e.o) →
+    MedeFamPre s es → FamHome s' ∧ FamFr s s'
+  | [], s, s', h, _, hwk, _, _, _, _, _ => by
+    simp only [walkEntsS] at hwk
+    have h' : some ((), s) = some ((), s') := hwk
+    cases h'
+    exact ⟨h, FamFr.refl s⟩
+  | e :: rest, s, s', h, hok, hwk, hw, hE, hnd, hpl, pre => by
+    simp only [walkEntsS] at hwk
+    obtain ⟨u1, s1, h1, h2⟩ := bind_some hwk
+    have hw' : WalkPre N s.g ([(⟨e.o, e.sure, k, whole⟩ : Req)] ++ rest.map fun e => ⟨e.o, e.sure, k, whole⟩) := hw
+    have hme : e ∈ e :: rest := List.mem_cons_self ..
+    obtain ⟨K1, H1, KB1, R1, w1⟩ := wkM_gate k h1 hok hw'.left (hE e hme)
+    rw [List.map_cons, List.nodup_cons] at hnd
+    have hno : ∀ q ∈ rest.map (fun e => (⟨e.o, e.sure, k, whole⟩ : Req)),
+        q.o ∉ [(⟨e.o, e.sure, k, whole⟩ : Req)].map (·.o) := by
+      intro q hq hm
+      obtain ⟨e', he', rfl⟩ := List.mem_map.1 hq
+      simp only [List.map_cons, List.map_nil, List.mem_singleton] at hm
+      exact hnd.1 (by rw [← hm]; exact List.mem_map_of_mem he')
+    have ok1 : StOK s1 :=
+      w1.ok hok (w1.noPl hok (fun q hq => by cases List.mem_singleton.1 hq; exact hpl e hme))
+    -- the registers of the entries
+    have hsreg : ∀ e' ∈ e :: rest, ∀ y ∈ flattenNeed e'.sure.ned,
+        y < s.g.re ∧ HoonMap.get s.g.cond y = none := by
+      intro e' he' y hy
+      have hm : y ∈ regsOf ((e :: rest).map fun e => (⟨e.o, e.sure, k, whole⟩ : Req)) :=
+        mem_regsOf.2 ⟨⟨e'.o, e'.sure, k, whole⟩, List.mem_map.2 ⟨e', he', rfl⟩, hy⟩
+      exact ⟨Nat.lt_of_lt_of_le (hw.lt y hm) hw.re, hw.nc y hm⟩
+    have hndp : (flattenNeed e.sure.ned).Nodup := by simpa [regsOf] using hw'.left.nodup
+    -- the gate
+    have hg1 : FamHome s1 ∧ FamFr s s1 := by
+      rcases hE e hme with ⟨hp, _⟩ | ⟨sp, c, hp, hc, hne, hhs, hnl⟩
+      · have hp' : HoonMap.get s.sofp e.o = none := hp
+        obtain ⟨e1, e2, h0⟩ := twin_medeGate (D := fun y => y = e.o) k e.o e.sure rfl s () s1 h1
+          (fun o ho => by rw [ho]; exact hp')
+        obtain ⟨b1, b2, b3⟩ := pre.blk e hme hp'
+        have G := medeGate_leaf k e.o e.sure s s1.g h0 hok h
+          ⟨b1, b2, fun y hy => ⟨(hsreg e hme y hy).1, (hsreg e hme y hy).2, b3 y hy⟩, hndp⟩
+          (fun y hy => hy.elim)
+        have es : (⟨s1.g, s.soft, s.sofp⟩ : GenSf TM) = s1 := by
+          cases s1 with
+          | mk g1 a b =>
+            have e1' : a = s.soft := e1
+            have e2' : b = s.sofp := e2
+            subst e1' e2'; rfl
+        have a := G.home
+        have b := G.fr
+        rw [es] at a b
+        exact ⟨a, b⟩
+      · have hp' : HoonMap.get s.sofp e.o = some sp := hp
+        obtain ⟨KB, KH, R, g, _⟩ := medeGate_soft [] c.sur c.b.less h1 hok.nodrop hp' hc hne hnl hndp
+          (fun x hx => (hsreg e hme x hx).1) (fun r hr => by cases hr)
+        exact FamHome.atMedeLabel g h hok hc hne hhs (fun x hx => (hsreg e hme x hx).2)
+          (fun x hx => by
+            obtain ⟨c0, hc0, hf⟩ := pre.lab e hme sp hp' x hx
+            rw [hc] at hc0; cases hc0; exact hf)
+    obtain ⟨hf1, f1⟩ := hg1
+    -- the rest of the entries behind the gate
+    have hsp : ∀ e' ∈ rest, HoonMap.get s1.sofp e'.o = HoonMap.get s.sofp e'.o := fun e' he' => by
+      rw [w1.sofp, if_neg (fun hm => by
+        rw [List.map_singleton, List.mem_singleton] at hm
+        have hm' : e'.o = e.o := hm
+        exact hnd.1 (hm' ▸ List.mem_map_of_mem he'))]
+    have pre1 : MedeFamPre s1 rest :=
+      ⟨fun e' he' hp => by
+          have hp0 : HoonMap.get s.sofp e'.o = none := by rw [← hsp e' he']; exact hp
+          obtain ⟨b1, b2, b3⟩ := pre.blk e' (List.mem_cons_of_mem _ he') hp0
+          refine ⟨by rw [w1.bo]; exact b1, fun o' c1 hc1 hh => ?_, fun y hy =>
+            f1.noFam (b3 y hy) (hsreg e' (List.mem_cons_of_mem _ he') y hy).1⟩
+          obtain ⟨c0, hc0, rfl⟩ := w1.soft_some hc1
+          exact b2 o' c0 hc0 hh,
+        fun e' he' sp hp y hy => by
+          have hp0 : HoonMap.get s.sofp e'.o = some sp := by rw [← hsp e' he']; exact hp
+          obtain ⟨c, hc, hf⟩ := pre.lab e' (List.mem_cons_of_mem _ he') sp hp0 y hy
+          exact f1.grow sp.o c y hc hf⟩
+    obtain ⟨hf2, f2⟩ := FamHome.atMedeWalkS k rest s1 s' hf1 ok1 h2 (hw'.nextM w1)
+      (fun e' he' => (hE e' (List.mem_cons_of_mem _ he')).next w1 (hno _ (List.mem_map_of_mem he'))) hnd.2
+      (fun e' he' => w1.plain_next (hpl e' (List.mem_cons_of_mem _ he'))) pre1
+    exact ⟨hf2, f1.trans f2 w1.re_le⟩
+
+/-- **The walk of `+mede` over a need, soft labels included, as a step of the families** (the leaf `medeS` of the
+thirty-eighth run, now a theorem): from the premises of `walkM`, the head block a block of the state that is a
+home block of no open call, and (GOAL-FREE), (PEND-FAM) of the need. -/
+theorem medeS_fam {N : Nat} (k : Noun) (o : Nat) (laz : Lazy LS) (s s' : GenSf TM)
+    (hw : walkLazyS (medeGateS k) o laz s = some ((), s')) (hok : StOK s)
+    (hwp : WalkPre N s.g (about k o laz whole))
+    (hE : ∀ q ∈ about k o laz whole, EntM s q) (hnd : ((about k o laz whole).map (·.o)).Nodup)
+    (hpl : ∀ q ∈ about k o laz whole, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ q.o)
+    (hO : BlkFree s o) (Nf : NeedFam s laz) (hF : FamG s laz) : FamHome s' ∧ FamFr s s' := by
+  obtain ⟨hH, hGF, hPF⟩ := hF
+  have hmem : ∀ e ∈ (⟨o, default, laz.sure⟩ : LazyEnt LS) :: laz.ents,
+      (⟨e.o, e.sure, k, whole⟩ : Req) ∈ about k o laz whole := by
+    intro e he
+    rcases List.mem_cons.1 he with rfl | he
+    · exact List.mem_cons_self ..
+    · exact List.mem_cons_of_mem _ (List.mem_map_of_mem he)
+  have hnd' : (o :: (laz.ents.map fun e => (⟨e.o, e.sure, k, whole⟩ : Req)).map (·.o)).Nodup := hnd
+  rw [List.map_map] at hnd'
+  refine FamHome.atMedeWalkS (N := N) k ((⟨o, default, laz.sure⟩ : LazyEnt LS) :: laz.ents) s s' hH hok hw hwp
+    (fun e he => hE _ (hmem e he)) hnd' (fun e he => hpl _ (hmem e he)) ⟨fun e he hp => ?_, fun e he sp hp y hy => ?_⟩
+  · rcases List.mem_cons.1 he with rfl | he
+    · exact ⟨hO.1, hO.2.2, fun y hy => hGF y (Or.inl hy)⟩
+    · obtain ⟨a, b, c⟩ := Nf.ent e he
+      exact ⟨a hp, Own.noHome b c, fun y hy => hGF y (Or.inr ⟨e, he, hp, hy⟩)⟩
+  · rcases List.mem_cons.1 he with rfl | he
+    · have hp' : HoonMap.get s.sofp o = some sp := hp
+      rw [hO.2.1] at hp'; cases hp'
+    · exact hPF e he sp hp y hy
+
 end Formalization.SkaModel.RunSpec

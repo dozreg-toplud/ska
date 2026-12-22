@@ -192,7 +192,35 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
       exact (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := reS (reS s1)) rfl rfl _ (fun hm => by
         have e : s1.g.bo = out := List.mem_singleton.1 hm
         omega))
-    (fun hs => BornP.same hs hso3 _), ?_, gb⟩
+    (fun hs => BornP.same hs hso3 _)
+    (fun _ => by
+      rw [hs3]
+      exact FamX.ofEmit (sa := s1) (s := reS (reS s1)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
+        (by show s1.g.re ≤ s1.g.re + 1 + 1; omega) _
+        (fun x hx => by
+          simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+          rcases hx with rfl | rfl | rfl
+          all_goals first
+            | exact Or.inl (Nat.le_succ _)
+            | exact Or.inl (Nat.le_refl _)
+            | exact Or.inr ⟨hG.ncond _ (by rw [lazyRegs_ofSure]; simp [flattenNeed]),
+                Or.inl (by simp [flattenNeed, ofSure])⟩)
+        (fun x hx => Or.inl (by rw [rQ x hx]; exact Nat.le_refl _))
+        (fun x hx => Or.inl (by
+          have e : x = s1.g.re + 1 := by simpa [lazyReg, flattenNeed] using hx
+          omega)))
+    (fun _ => by
+      rw [hs3]
+      exact Names.ofEmit (sa := s1) (s := reS (reS s1)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
+        (Nat.le_refl _) _
+        (fun x hx => by
+          simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+          rcases hx with rfl | rfl | rfl
+          all_goals first
+            | exact Or.inl (Nat.le_succ _)
+            | exact Or.inl (Nat.le_refl _)
+            | exact Or.inr ⟨hG.ncond _ (by rw [lazyRegs_ofSure]; simp [flattenNeed]),
+                by simp [flattenNeed, ofSure]⟩)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.twelve
@@ -311,7 +339,7 @@ theorem twelve_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := liftS_bind_some h
   have hns : NoSoftEnt sa laz := NoSoftEnt.of_none hok hps laz
-  have KF := (kerf_law hk hok hG hns).toS hns hok hG
+  have KF := (kerf_law hk hok hG hns).toS hns hok hG hps (kerf_names hk hok hG hns)
   obtain ⟨rPath, s2, h1, h⟩ := liftS_bind_some h
   cases (re_eq s1).symm.trans h1
   obtain ⟨rRef, s2', h2, h⟩ := liftS_bind_some h

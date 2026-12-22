@@ -186,15 +186,6 @@ theorem MemberSteps.laxFlat_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
   obtain ⟨h1, h2⟩ := (S.preStS_of hc hen hsr hcl).laxFlat
   exact ⟨by rw [← laxFlatR_eq]; exact h1, fun e he => by rw [← laxFlatR_eq]; exact h2 e he⟩
 
-theorem nodup_of_flatMap {α : Type} (f : α → List Nat) : ∀ L : List α, (L.flatMap f).Nodup → ∀ a ∈ L, (f a).Nodup
-  | [], _, a, ha => by cases ha
-  | b :: L, h, a, ha => by
-    rw [List.flatMap_cons] at h
-    obtain ⟨h1, h2, _⟩ := List.nodup_append.1 h
-    rcases List.mem_cons.1 ha with rfl | ha
-    · exact h1
-    · exact nodup_of_flatMap f L h2 a ha
-
 /-- **What `S1Pre` still takes beside `PreStS`** (the one fact that the soft-call track still owes), at
 the pending registers `PendP`: the pre-record invariant (the three facts behind (TRIES) of every open call are
 theorems of `+run`: the strict cover and the nodes apart since the thirty-third run, `MemberSteps.reqCov_of`,

@@ -1,5 +1,6 @@
 import lemmas.RunS.RunNeed
 import lemmas.RunS.RunEpiPath
+import lemmas.RunS.RunNamesLeaf
 
 /-! # The law of `+copy` (track RN1, 2026-12-10; the merging `+copy-lazy` 2026-12-13; the flat need 2026-12-15)
 
@@ -63,6 +64,13 @@ structure CopyPre (s : GenSf TM) (first : NextL LS) (second : Lazy LS) : Prop wh
   once2 : Once s second
   /-- (OWN), since 2026-12-20: no entry of the second need is at `last` or `plain` of an open soft call -/
   own2 : ∀ q ∈ entries (A 0) second whole, Own s q.o
+
+/-- The goal of the second part when it is a sure need whose registers are in no family before the first. -/
+theorem famGoal_sure {s3 s5 : GenSf TM} {surP : Sure LS} (hn : ∀ r ∈ flattenNeed surP.ned, NoFam s3 r)
+    (hr : ∀ r ∈ flattenNeed surP.ned, r < s3.g.re) (f : FamFr s3 s5) :
+    GFree s5 (ofSure surP) ∧ PendFam s5 (ofSure surP) :=
+  ⟨fun x hx => hx.elim (fun h => f.noFam (hn x h) (hr x h)) (fun ⟨_, he, _⟩ => (by cases he)),
+    fun _ he => (by cases he)⟩
 
 /-- What `+copy` hands back, from the state `s` to `s'` with `nex`. -/
 structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex : NextL LS) : Prop where
@@ -507,5 +515,199 @@ theorem copy_softs {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex 
   rcases List.mem_append.1 hf with h1 | h1
   · exact Or.inl (List.mem_map.2 ⟨e, (List.mem_filter.1 h1).1, rfl⟩)
   · exact Or.inr (List.mem_map.2 ⟨e, (List.mem_filter.1 h1).1, rfl⟩)
+
+/-! ## 4. `+copy` as a step of the families (thirty-eighth run) -/
+
+/-- **`+copy` as a step of the families** (the pass of (HOME)): the hop block names no register; the merges put
+ops in front of the new block and of blocks that hold an entry of both needs, which are no soft labels and no
+blocks of bonds; the ops and the merged needs name registers of the needs merged, which are block registers, in
+no family, and new registers.  An entry at a soft label stays as it is. -/
+theorem copy_fam {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
+    (h : liftS (copyL first second) s = some (nex, s')) (hok : StOK s) (C : CopyPre s first second)
+    (hG : FamG s first.laz) (hG2 : GFree s second ∧ PendFam s second) : FamG s' nex.laz ∧ FamFr s s' := by
+  obtain ⟨gb, hc, rfl⟩ := liftS_some h
+  clear h
+  obtain ⟨bt, hbt, hpar⟩ := C.goal.th_blk
+  obtain ⟨T, U, X⟩ := copy_mer hc hok C
+  obtain ⟨hok1, hndTU, hmem⟩ := X.pre hok C
+  obtain ⟨ndT, ndU, ndTU⟩ := List.nodup_append.1 hndTU
+  have hin : ∀ x ∈ T.flatMap Tri.regs, x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second := fun x hx =>
+    (hmem x).1 (List.mem_append_left _ hx)
+  have hlt : ∀ x, x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second → x < s.g.re := fun x hx =>
+    hx.elim (C.goal.regs x) (C.regs x)
+  have hnc : ∀ x, x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second → HoonMap.get s.g.cond x = none := fun x hx =>
+    hx.elim (C.goal.ncond x) (C.ncond x)
+  -- the block of a merge is no soft label and no block of a bond
+  have hTo : ∀ t ∈ T, HoonMap.get s.sofp t.o = none ∧ HoonMap.get s.soft t.o = none := by
+    intro t ht
+    rcases X.blk t ht with h | ⟨h1, h2⟩
+    · rw [h]; exact ⟨hok.sofp_none (Nat.le_refl _), hok.soft_none (Nat.le_refl _)⟩
+    · obtain ⟨e, he, hee⟩ := List.mem_map.1 h1
+      obtain ⟨m, hm, hmm⟩ := List.mem_map.1 h2
+      have heo : e.o = t.o := congrArg Req.o hee
+      have hmo : m.o = t.o := congrArg Req.o hmm
+      have hno : HoonMap.get s.sofp t.o = none := by
+        rw [← heo]; exact C.apart e he m hm (heo.trans hmo.symm)
+      refine ⟨hno, ?_⟩
+      rcases C.goal.ent _ h1 with ⟨_, hs⟩ | hs
+      · exact hs
+      · have hs' : (HoonMap.get s.sofp t.o).isSome = true := hs
+        rw [hno] at hs'; cases hs'
+  obtain ⟨hok', P, hunp, nN, rN, rK, _, _⟩ := mer_law T (s := hopS s first.th) X.mer hok1 ndT
+    (fun x hx => hlt x (hin x hx)) (fun x hx => hnc x (hin x hx)) hTo
+    (fun t ht o' c hc _ => by
+      rcases X.blk t ht with h | ⟨h1, _⟩
+      · have h3 := hok.plain_lt (o := o') (c := c) hc
+        rw [h]; omega
+      · exact (C.goal.own.ent _ h1 o' c hc).2.1.symm)
+  -- a request of the two needs at a block that is no soft label names registers in no family
+  have hfree : ∀ q, q ∈ about (A 0) s.g.bo first.laz whole ++ about (A 0) s.g.bo second whole →
+      HoonMap.get s.sofp q.o = none → ∀ x ∈ flattenNeed q.sur.ned, NoFam s x := by
+    intro q hq hp x hx
+    rcases List.mem_append.1 hq with hq | hq
+    · rw [about_eq] at hq
+      rcases List.mem_cons.1 hq with rfl | hq
+      · exact hG.2.1 x (Or.inl hx)
+      · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
+        exact hG.2.1 x (Or.inr ⟨e, he, hp, hx⟩)
+    · rw [about_eq] at hq
+      rcases List.mem_cons.1 hq with rfl | hq
+      · exact hG2.1 x (Or.inl hx)
+      · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
+        exact hG2.1 x (Or.inr ⟨e, he, hp, hx⟩)
+  have hTreg : ∀ t ∈ T, ∀ x ∈ t.regs, NoFam s x := by
+    intro t ht x hx
+    have hL : t.oldL (A 0) whole ∈ triOldW (A 0) whole T := List.mem_flatMap.2 ⟨t, ht, by simp⟩
+    have hR : t.oldR (A 0) whole ∈ triOldW (A 0) whole T := List.mem_flatMap.2 ⟨t, ht, by simp⟩
+    rcases List.mem_append.1 hx with hx | hx
+    · exact hfree _ (X.olds.mem_iff.2 (List.mem_append_left _ hL)) (hTo t ht).1 x hx
+    · exact hfree _ (X.olds.mem_iff.2 (List.mem_append_left _ hR)) (hTo t ht).1 x hx
+  -- the hop block
+  obtain ⟨h1, f1, k1⟩ := hG.1.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _)
+    ⟨[], [], Termin.hop first.th⟩ (fun x hx => by simp [Opt.finRegs, Opt.jmpRegs, C.goal.th_args] at hx)
+  -- the merges
+  have hcd : gb.cond = (hopS s first.th).g.cond := by
+    have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
+  have hKb : ∀ o c, HoonMap.get (hopS s first.th).soft o = some c → triK T o = [] := fun o c hc' =>
+    triK_nil_of (fun t ht e => by
+      have h0 := (hTo t ht).2
+      have hc0 : HoonMap.get s.soft o = some c := hc'
+      rw [e, hc0] at h0; cases h0)
+  have hKn : ∀ y, ∀ p ∈ triK T y, ∀ x ∈ Opt.poleRegs p, NoFam (hopS s first.th) x := by
+    intro y p hp x hx
+    obtain ⟨t, ht, _, hpt⟩ := mem_triK.1 hp
+    rcases (rK t ht p hpt x hx).2 with h | h
+    · exact NoFam.of_ge hok1 h
+    · exact k1.noFam (hTreg t ht x h)
+  obtain ⟨h2, f2⟩ := h1.prep hok1 (sb := ⟨gb, s.soft, s.sofp⟩) rfl hcd hunp hKn hKb
+  have k2 : FamKeep (hopS s first.th) ⟨gb, s.soft, s.sofp⟩ := FamKeep.same rfl (fun o c hc' => by
+    rw [hunp o, hKb o c hc']
+    cases HoonMap.get (unpM (hopS s first.th).g) o <;> rfl)
+  have keep : ∀ x, NoFam s x → NoFam ⟨gb, s.soft, s.sofp⟩ x := fun x hx => k2.noFam (k1.noFam hx)
+  have fr : FamFr s ⟨gb, s.soft, s.sofp⟩ := f1.trans f2 (Nat.le_refl _)
+  -- a request of the merged need at a block that is no soft label names registers in no family
+  have hnew : ∀ q ∈ about (A 0) s.g.bo nex.laz whole, HoonMap.get s.sofp q.o = none →
+      ∀ x ∈ flattenNeed q.sur.ned, NoFam ⟨gb, s.soft, s.sofp⟩ x := by
+    intro q hq hp x hx
+    rcases List.mem_append.1 (X.news.mem_iff.1 hq) with hq | hq
+    · obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hq
+      rcases (rN t ht x hx).2 with h | h
+      · exact k2.noFam (NoFam.of_ge hok1 h)
+      · exact keep x (hTreg t ht x h)
+    · exact keep x (hfree q (X.olds.mem_iff.2 (List.mem_append_right _ hq)) hp x hx)
+  refine ⟨⟨h2, fun x hx => ?_, fun e he p hp r hr => ?_⟩, fr⟩
+  · rcases hx with hx | ⟨e, he, hp, hx⟩
+    · exact hnew ⟨s.g.bo, nex.laz.sure, A 0, whole⟩ (by rw [about_eq]; exact List.mem_cons_self ..)
+        (hok.sofp_none (Nat.le_refl _)) x hx
+    · exact hnew ⟨e.o, e.sure, A 0, whole⟩
+        (by rw [about_eq]; exact List.mem_cons_of_mem _ (List.mem_map.2 ⟨e, he, rfl⟩)) hp x hx
+  · have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ about (A 0) s.g.bo nex.laz whole := by
+      rw [about_eq]; exact List.mem_cons_of_mem _ (List.mem_map.2 ⟨e, he, rfl⟩)
+    have hp' : HoonMap.get s.sofp e.o = some p := hp
+    rcases List.mem_append.1 (X.news.mem_iff.1 hq) with hq | hq
+    · obtain ⟨t, ht, e1⟩ := List.mem_map.1 hq
+      have eo : t.o = e.o := congrArg Req.o e1
+      have h0 := (hTo t ht).1
+      rw [eo, hp'] at h0; cases h0
+    · rcases X.stay _ hq with h1' | h1'
+      · obtain ⟨e', he', ee⟩ := List.mem_map.1 h1'
+        have eo : e'.o = e.o := congrArg Req.o ee
+        have es : e'.sure = e.sure := congrArg Req.sur ee
+        obtain ⟨c, hc', hf⟩ := hG.2.2 e' he' p (by rw [eo]; exact hp') r (by rw [es]; exact hr)
+        exact fr.grow p.o c r hc' hf
+      · obtain ⟨e', he', ee⟩ := List.mem_map.1 h1'
+        have eo : e'.o = e.o := congrArg Req.o ee
+        have es : e'.sure = e.sure := congrArg Req.sur ee
+        obtain ⟨c, hc', hf⟩ := hG2.2 e' he' p (by rw [eo]; exact hp') r (by rw [es]; exact hr)
+        exact fr.grow p.o c r hc' hf
+
+/-- **`+copy` for (NAMES)**: the hop block names no register; the merges put ops in front of blocks, which name
+registers of the needs merged and new registers.  No block is excused (the ops go in front). -/
+theorem copy_names {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
+    (h : liftS (copyL first second) s = some (nex, s')) (hok : StOK s) (C : CopyPre s first second)
+    (E : Nat → Prop) : Names s s' (fun x => x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second) E := by
+  obtain ⟨gb, hc, rfl⟩ := liftS_some h
+  clear h
+  obtain ⟨bt, hbt, hpar⟩ := C.goal.th_blk
+  obtain ⟨T, U, X⟩ := copy_mer hc hok C
+  obtain ⟨hok1, hndTU, hmem⟩ := X.pre hok C
+  obtain ⟨ndT, ndU, ndTU⟩ := List.nodup_append.1 hndTU
+  have hin : ∀ x ∈ T.flatMap Tri.regs, x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second := fun x hx =>
+    (hmem x).1 (List.mem_append_left _ hx)
+  have hlt : ∀ x, x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second → x < s.g.re := fun x hx =>
+    hx.elim (C.goal.regs x) (C.regs x)
+  have hnc : ∀ x, x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second → HoonMap.get s.g.cond x = none := fun x hx =>
+    hx.elim (C.goal.ncond x) (C.ncond x)
+  -- the block of a merge is no soft label and no block of a bond
+  have hTo : ∀ t ∈ T, HoonMap.get s.sofp t.o = none ∧ HoonMap.get s.soft t.o = none := by
+    intro t ht
+    rcases X.blk t ht with h | ⟨h1, h2⟩
+    · rw [h]; exact ⟨hok.sofp_none (Nat.le_refl _), hok.soft_none (Nat.le_refl _)⟩
+    · obtain ⟨e, he, hee⟩ := List.mem_map.1 h1
+      obtain ⟨m, hm, hmm⟩ := List.mem_map.1 h2
+      have heo : e.o = t.o := congrArg Req.o hee
+      have hmo : m.o = t.o := congrArg Req.o hmm
+      have hno : HoonMap.get s.sofp t.o = none := by
+        rw [← heo]; exact C.apart e he m hm (heo.trans hmo.symm)
+      refine ⟨hno, ?_⟩
+      rcases C.goal.ent _ h1 with ⟨_, hs⟩ | hs
+      · exact hs
+      · have hs' : (HoonMap.get s.sofp t.o).isSome = true := hs
+        rw [hno] at hs'; cases hs'
+  obtain ⟨hok', P, hunp, nN, rN, rK, _, _⟩ := mer_law T (s := hopS s first.th) X.mer hok1 ndT
+    (fun x hx => hlt x (hin x hx)) (fun x hx => hnc x (hin x hx)) hTo
+    (fun t ht o' c hc _ => by
+      rcases X.blk t ht with h | ⟨h1, _⟩
+      · have h3 := hok.plain_lt (o := o') (c := c) hc
+        rw [h]; omega
+      · exact (C.goal.own.ent _ h1 o' c hc).2.1.symm)
+  have hcd : gb.cond = (hopS s first.th).g.cond := by
+    have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
+  intro x ep hx hr hep _ hq
+  have q1 : Quiet (hopS s first.th) ep x := hq.emit hok hep _ (by
+    simp [renBlob, renFin, renJmp, Opt.finRegs, Opt.jmpRegs, C.goal.th_args])
+  exact q1.prep hok1 (sb := ⟨gb, s.soft, s.sofp⟩) rfl hcd hunp (fun y p hp hm => by
+    obtain ⟨t, ht, _, hpt⟩ := mem_triK.1 hp
+    rcases (rK t ht p hpt x hm).2 with h | h
+    · have h' : s.g.re ≤ x := h
+      omega
+    · exact hr (hin x (List.mem_flatMap.2 ⟨t, ht, h⟩)))
+
+/-- **The ending of a case with two parts as a step of the families** (thirty-eighth run): the first part from
+`s3` to `s5` toward `nexFol`, the second from `s5` to `s6` toward `nexSub` with `nexFol` riding, then `+copy`.
+`hGP` is the goal of the second part in the state behind the first. -/
+theorem copy_tail_fam (Lv : Leaves) {s3 s5 s6 s7 : GenSf TM} {lQ lazP : Lazy LS} {nexFol nexSub nex : NextL LS}
+    (hQ : FamP s3 s5 lQ nexFol.laz) (hP : FamP s5 s6 lazP nexSub.laz)
+    (hGP : FamHome s5 → FamFr s3 s5 → GFree s5 lazP ∧ PendFam s5 lazP)
+    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7)) (ok6 : StOK s6) (CP : CopyPre s6 nexSub nexFol.laz)
+    (r35 : s3.g.re ≤ s5.g.re) (r56 : s5.g.re ≤ s6.g.re)
+    (hreg : ∀ x ∈ lazyRegs nexFol.laz, x < s5.g.re)
+    (hsp : ∀ e ∈ nexFol.laz.ents, HoonMap.get s6.sofp e.o = HoonMap.get s5.sofp e.o) :
+    FamP s3 s7 lQ nex.laz := fun hG => by
+  obtain ⟨g5, f5⟩ := hQ hG
+  obtain ⟨g6, f6⟩ := hP ⟨g5.1, hGP g5.1 f5⟩
+  have gF := FamG.fly f6 g6.1 g5.2 hreg hsp
+  obtain ⟨g7, f7⟩ := copy_fam h7 ok6 CP g6 gF.2
+  exact ⟨g7, (f5.trans f6 r35).trans f7 (by omega)⟩
 
 end Formalization.SkaModel.RunSpec

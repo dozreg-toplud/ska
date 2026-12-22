@@ -179,7 +179,7 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
       simp [lazyRegs, about, entries, Sure.bunt, hned, flattenNeed]
     have ok' := pastS_ok hok nf.th region ht ha hG.th_soft
     have P : PostN s (pastS s nf.th region) nf.laz nf.th region ⟨⟨Sure.bunt, nf.laz.ents⟩, jmp0 s.g.bo⟩ :=
-      hop_post region hok ok' hG rfl rfl (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
+      ⟨hop_post region hok ok' hG rfl rfl (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
         ⟨_, by rw [pastS_get, if_pos rfl], rfl⟩ rfl rfl rfl
         (fun x hx => by rw [pastS_tags, if_neg (Nat.ne_of_lt hx)]) rfl (fun r hr => by rw [← eR]; exact hr)
         (by rw [eR]; exact hG.nodup)
@@ -194,7 +194,27 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
             have e : s.g.bo = nf.th.there := List.mem_singleton.1 hm
             omega)) rfl rfl)
         (EJ.tail (sb := emitS s ⟨[], [], Termin.hop nf.th⟩)
-          (EJ.emit hok _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)) rfl rfl)
+          (EJ.emit hok _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)) rfl rfl),
+        (fun _ hF => by
+          obtain ⟨h5, f5, _⟩ := hF.1.newBare hok (sb := pastS s nf.th region) rfl rfl
+            (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
+            (fun x b hx hb y hy => by
+              rw [pastS_get] at hb
+              split at hb
+              · cases hb
+                simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, hG.th_args] at hy
+              · rw [hok.unpM_none hx] at hb; cases hb)
+          have g5 : FamG (pastS s nf.th region) nf.laz := FamG.fly f5 h5 hF.2 hG.regs (fun e he => rfl)
+          exact ⟨⟨g5.1, fun x hx => g5.2.1 x (hx.elim
+            (fun h => absurd h (by simp [Sure.bunt, flattenNeed])) Or.inr), g5.2.2⟩, f5⟩),
+        fun _ => Names.newBare hok (sb := pastS s nf.th region) rfl rfl
+          (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
+          (fun x b hx hb y hy => by
+            rw [pastS_get] at hb
+            split at hb
+            · cases hb
+              simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, hG.th_args] at hy
+            · rw [hok.unpM_none hx] at hb; cases hb) _ _⟩
     refine ⟨P, fun q hq => hE.mono s _ q (g q hq) rfl (fun _ _ => rfl), rfl, rfl, rfl,
       fun w v f rs hW hN hRA => ?_⟩
     rw [← key w v f rs hW hN hRA]

@@ -188,4 +188,51 @@ theorem FamHome.softAsk {s s' : GenSf TM} {l src : Nat} {ned : Need} {x : Nat} (
     (fun o ho => by show HoonMap.get (HoonMap.put s.soft p.o _) o = _; rw [HoonMap.get_put, if_neg ho])
     hsrc (hned p c hp hc)
 
+/-! ## The birth as the step in front of the two parts of a soft call (thirty-eighth run) -/
+
+/-- A register that occurs nowhere is at home of any call. -/
+theorem Unused.home {s : GenSf TM} {x : Nat} (h : Unused s x) (o : Nat) (e : SoftCall) : Home s o e x :=
+  ⟨fun y b hb _ => h.blk y b hb,
+    fun ep body b _ _ hb hx => by
+      rcases List.mem_append.1 hx with hx | hx
+      · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hx
+        exact h.blk ep b hb (List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hxp⟩))
+      · exact h.blk ep b hb (List.mem_append_right _ hx),
+    fun y e' he' q hq => ((h.call y e' he').2.2 q hq).1, fun y e' he' _ => (h.call y e' he').1,
+    fun y e' he' hk => (h.call y e' he').2.1 hk, h.nprox, fun k c hk => h.ndef k c hk,
+    fun y e' he' _ q hq => ((h.call y e' he').2.2 q hq).2⟩
+
+/-- **The birth of a soft call that is no deferred `%mean`, as the step in front of the two parts**, from the
+state `s1` with `re-gen` set back to `R`, where the registers of the callee's need are new: they occur nowhere in
+`s1` (`kerf_unusedS`); the block of the call names them and registers of the goal's sure need; behind the birth
+the callee's need at the main label is of the family of the new call. -/
+theorem FamXL.born {s1 : GenSf TM} {R : Nat} (hok : StOK s1) (hR : R ≤ s1.g.re) (B : Blob) (c : SoftCall)
+    (region : List Nat) {laz : Lazy LS} (hpl : c.plain = s1.g.bo) (hq : c.req = []) (hk : c.kin ≠ 2)
+    (hB : ∀ x ∈ bregs (renBlob (unproxy s1.g.cond) B), x ∈ flattenNeed laz.sure.ned ∨ x ∈ flattenNeed c.ned)
+    (hun : ∀ r ∈ flattenNeed c.ned, Unused s1 r) (hnew : ∀ x ∈ flattenNeed c.ned, R ≤ x)
+    (hpro : c.kin = 0 → c.pro ∈ flattenNeed laz.sure.ned ∧ c.pro ∉ flattenNeed c.ned) :
+    FamXL (⟨{ s1.g with re := R }, s1.soft, s1.sofp⟩ : GenSf TM) (bornS s1 B c region) laz (ofSure Sure.bunt)
+      (softLaz (s1.g.bo + 4) c.ned) := fun hG => by
+  have hH1 : FamHome s1 := FamHome.reSet.2 hG.1
+  have hgo : ∀ x ∈ flattenNeed laz.sure.ned, NoFam s1 x := fun x hx => hG.2.1 x (Or.inl hx)
+  obtain ⟨hH3, hold, hgrow⟩ := hH1.born hok B c region hpl hq (fun h => absurd h hk)
+    (fun x hx => (hB x hx).elim (hgo x) (fun h => (hun x h).noFam))
+    (fun x hx => (hun x hx).noFam) (fun x hx => (hun x hx).home _ _)
+    (fun h0 => ⟨hgo _ (hpro h0).1, (hpro h0).2⟩)
+  have f3 : FamFr (⟨{ s1.g with re := R }, s1.soft, s1.sofp⟩ : GenSf TM) (bornS s1 B c region) :=
+    FamFr.ofBorn (FamFr.reL (FamFr.refl s1) hR) hnew hold hgrow
+  refine ⟨⟨FamG.ofSureFree hH3 (fun x hx => by cases hx), f3⟩, fun x hx => ?_, fun e he p hp r hr => ?_⟩
+  · rcases hx with hx | ⟨e, he, hp, _⟩
+    · cases hx
+    · have he' : e ∈ [(⟨s1.g.bo + 4, [], ⟨c.ned, HoonSet.empty⟩⟩ : LazyEnt LS)] := he
+      rw [List.mem_singleton.1 he', bornS_sofp, if_pos rfl] at hp
+      cases hp
+  · have he' : e ∈ [(⟨s1.g.bo + 4, [], ⟨c.ned, HoonSet.empty⟩⟩ : LazyEnt LS)] := he
+    rw [List.mem_singleton.1 he'] at hp hr
+    rw [bornS_sofp, if_pos rfl] at hp
+    cases hp
+    exact ⟨bornRec c s1.g.bo, by rw [bornS_soft, if_pos rfl], Or.inl hr⟩
+
+#print axioms FamXL.born
+
 end Formalization.SkaModel.RunSpec
