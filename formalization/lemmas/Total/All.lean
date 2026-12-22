@@ -167,6 +167,7 @@ import lemmas.Total.GFree
 import lemmas.Total.GFreeReg
 import lemmas.Total.GhostRun
 import lemmas.Total.Glue
+import lemmas.Total.GMerge
 import lemmas.Total.GSwap
 import lemmas.Total.InlCache
 import lemmas.Total.Inlined
