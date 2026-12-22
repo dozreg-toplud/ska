@@ -32,7 +32,8 @@ open Formalization.SkaModel.TotOpt.Opt (ReadAt)
 /-- **The blocks emitted from `g` to `g'`** (see the head of the file).  `B`: a bound below the parameters and
 the registers passed that are no sources; `lo0`: a bound below the scopes; `T`: the targets; `Src`: the registers
 read from outside; `ASrc`: the registers passed from outside; `Dfs`: the registers defined. -/
-structure Reg (B lo0 : Nat) (g g' : Comp.Gen TM) (lo : Nat → Nat) (T Src ASrc Dfs : Nat → Prop) : Prop where
+structure Reg (B lo0 : Nat) (g g' : Comp.Gen TM) (lo : Nat → Nat) (T : Nat → Prop) (Src : Nat → Nat → Prop)
+    (ASrc Dfs : Nat → Prop) : Prop where
   keep : ∀ x, x < g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x
   bo : g.bo ≤ g'.bo
   re : g.re ≤ g'.re
@@ -43,7 +44,7 @@ structure Reg (B lo0 : Nat) (g g' : Comp.Gen TM) (lo : Nat → Nat) (T Src ASrc 
     j.there < x ∧ T j.there ∧ ∀ y, g.bo ≤ y → j.there < y → y < x → j.there < lo y
   lob : ∀ y, g.bo ≤ y → y < g'.bo → lo0 ≤ lo y
   read : ∀ x b i r, g.bo ≤ x → HoonMap.get g'.blocks x = some b → ReadAt b i r →
-    r ∈ b.par ∨ r ∈ (b.body.take i).filterMap aliasDst ∨ Src r ∨
+    r ∈ b.par ∨ r ∈ (b.body.take i).filterMap aliasDst ∨ Src x r ∨
       ∃ y b', x < y ∧ lo y ≤ x ∧ HoonMap.get g'.blocks y = some b' ∧ r ∈ blockDefs b'
   defs : ∀ x b r, g.bo ≤ x → HoonMap.get g'.blocks x = some b → r ∈ blockDefs b → Dfs r
   dnd : ∀ x b, g.bo ≤ x → HoonMap.get g'.blocks x = some b → (blockDefs b).Nodup
@@ -59,7 +60,8 @@ structure Reg (B lo0 : Nat) (g g' : Comp.Gen TM) (lo : Nat → Nat) (T Src ASrc 
   regs : ∀ x b, g.bo ≤ x → HoonMap.get g'.blocks x = some b →
     ∀ r ∈ b.par ++ (b.body.flatMap poleRegs ++ finRegs b.fin), r < g'.re
 
-theorem Reg.refl {B lo0 : Nat} {g : Comp.Gen TM} (hl : Lab g) (lo : Nat → Nat) (T Src ASrc Dfs : Nat → Prop) :
+theorem Reg.refl {B lo0 : Nat} {g : Comp.Gen TM} (hl : Lab g) (lo : Nat → Nat) (T : Nat → Prop)
+    (Src : Nat → Nat → Prop) (ASrc Dfs : Nat → Prop) :
     Reg B lo0 g g lo T Src ASrc Dfs :=
   ⟨fun _ _ => rfl, Nat.le_refl _, Nat.le_refl _, rfl, rfl, hl,
    fun x b j hx hb => absurd (hl x b hb) (Nat.not_lt.mpr hx),
@@ -74,26 +76,28 @@ theorem Reg.refl {B lo0 : Nat} {g : Comp.Gen TM} (hl : Lab g) (lo : Nat → Nat)
    fun x b j hx hb => absurd (hl x b hb) (Nat.not_lt.mpr hx),
    fun x b hx hb => absurd (hl x b hb) (Nat.not_lt.mpr hx)⟩
 
-theorem Reg.mono {B lo0 lo0' : Nat} {g g' : Comp.Gen TM} {lo : Nat → Nat} {T S A D T' S' A' D' : Nat → Prop}
-    (h : Reg B lo0 g g' lo T S A D) (hlo : lo0' ≤ lo0) (hT : ∀ r, T r → T' r) (hS : ∀ r, S r → S' r)
+theorem Reg.mono {B lo0 lo0' : Nat} {g g' : Comp.Gen TM} {lo : Nat → Nat} {T A D T' A' D' : Nat → Prop}
+    {S S' : Nat → Nat → Prop}
+    (h : Reg B lo0 g g' lo T S A D) (hlo : lo0' ≤ lo0) (hT : ∀ r, T r → T' r)
+    (hS : ∀ x r, g.bo ≤ x → S x r → S' x r)
     (hA : ∀ r, A r → A' r) (hD : ∀ r, D r → D' r) : Reg B lo0' g g' lo T' S' A' D' :=
   ⟨h.keep, h.bo, h.re, h.cond, h.drop, h.lab,
    fun x b j hx hb hj => ⟨(h.jmp x b j hx hb hj).1, hT _ (h.jmp x b j hx hb hj).2.1, (h.jmp x b j hx hb hj).2.2⟩,
    fun y hy hy' => Nat.le_trans hlo (h.lob y hy hy'),
-   fun x b i r hx hb hr => (h.read x b i r hx hb hr).imp id (Or.imp id (Or.imp (hS r) id)),
+   fun x b i r hx hb hr => (h.read x b i r hx hb hr).imp id (Or.imp id (Or.imp (hS x r hx) id)),
    fun x b r hx hb hr => hD r (h.defs x b r hx hb hr), h.dnd, h.ddis, h.par,
    fun x b j r hx hb hj hr => (h.arg x b j r hx hb hj hr).imp (hA r) id, h.arity, h.two, h.regs⟩
 
 /-- **Two runs of blocks, one after the other.** -/
 theorem Reg.app {B lo0 : Nat} {g g1 g2 : Comp.Gen TM} {lo1 lo2 : Nat → Nat}
-    {T1 S1 A1 D1 T2 S2 A2 D2 T S A D : Nat → Prop}
+    {T1 A1 D1 T2 A2 D2 T A D : Nat → Prop} {S1 S2 S : Nat → Nat → Prop}
     (h1 : Reg B lo0 g g1 lo1 T1 S1 A1 D1) (h2 : Reg B lo0 g1 g2 lo2 T2 S2 A2 D2)
     (hT1 : ∀ t, T1 t → T t) (hT2 : ∀ t, T2 t → T t)
     (hcross : ∀ x b j, g1.bo ≤ x → HoonMap.get g2.blocks x = some b → j ∈ getJmps b.fin →
       ∀ y, g.bo ≤ y → y < g1.bo → j.there < y → j.there < lo1 y)
-    (hs1 : ∀ r, S1 r → S r ∨
-      ∃ y b', g1.bo ≤ y ∧ lo2 y ≤ g.bo ∧ HoonMap.get g2.blocks y = some b' ∧ r ∈ blockDefs b')
-    (hs2 : ∀ r, S2 r → S r)
+    (hs1 : ∀ x r, g.bo ≤ x → x < g1.bo → S1 x r → S x r ∨
+      ∃ y b', g1.bo ≤ y ∧ lo2 y ≤ x ∧ HoonMap.get g2.blocks y = some b' ∧ r ∈ blockDefs b')
+    (hs2 : ∀ x r, g1.bo ≤ x → S2 x r → S x r)
     (ha1 : ∀ r, A1 r → A r ∨
       (B ≤ r ∧ ∃ y b', g1.bo ≤ y ∧ HoonMap.get g2.blocks y = some b' ∧ r ∈ b'.body.filterMap aliasDst))
     (ha2 : ∀ r, A2 r → A r)
@@ -130,18 +134,18 @@ theorem Reg.app {B lo0 : Nat} {g g1 g2 : Comp.Gen TM} {lo1 lo2 : Nat → Nat}
     · rcases h1.read x b i r hx (low x b c hb) hr with a | a | a | ⟨y, b', hy1, hy2, hy3, hy4⟩
       · exact Or.inl a
       · exact Or.inr (Or.inl a)
-      · rcases hs1 r a with a | ⟨y, b', hy1, hy2, hy3, hy4⟩
+      · rcases hs1 x r hx c a with a | ⟨y, b', hy1, hy2, hy3, hy4⟩
         · exact Or.inr (Or.inr (Or.inl a))
         · refine Or.inr (Or.inr (Or.inr ⟨y, b', by omega, ?_, hy3, hy4⟩))
           show (if y < g1.bo then lo1 y else lo2 y) ≤ x
-          rw [if_neg (by omega)]; omega
+          rw [if_neg (by omega)]; exact hy2
       · refine Or.inr (Or.inr (Or.inr ⟨y, b', hy1, ?_, up y b' hy3, hy4⟩))
         show (if y < g1.bo then lo1 y else lo2 y) ≤ x
         rw [if_pos (h1.lab y b' hy3)]; exact hy2
     · rcases h2.read x b i r (by omega) hb hr with a | a | a | ⟨y, b', hy1, hy2, hy3, hy4⟩
       · exact Or.inl a
       · exact Or.inr (Or.inl a)
-      · exact Or.inr (Or.inr (Or.inl (hs2 r a)))
+      · exact Or.inr (Or.inr (Or.inl (hs2 x r (by omega) a)))
       · refine Or.inr (Or.inr (Or.inr ⟨y, b', hy1, ?_, hy3, hy4⟩))
         show (if y < g1.bo then lo1 y else lo2 y) ≤ x
         rw [if_neg (by omega)]; exact hy2
@@ -194,11 +198,11 @@ theorem Reg.app {B lo0 : Nat} {g g1 g2 : Comp.Gen TM} {lo1 lo2 : Nat → Nat}
 
 /-- **`+emit` of one block.** -/
 theorem reg_emit {B lo0 : Nat} {g g' : Comp.Gen TM} {b : Blob} {x : Nat} (lo : Nat → Nat)
-    {T Src ASrc Dfs : Nat → Prop}
+    {T : Nat → Prop} {Src : Nat → Nat → Prop} {ASrc Dfs : Nat → Prop}
     (hrun : (emit b : CM TM Nat) g = some (x, g')) (hd : g.drop = false) (hl : Lab g)
     (hj : ∀ j ∈ getJmps b.fin, j.there < g.bo ∧ T j.there)
     (hlo : lo0 ≤ lo g.bo)
-    (hrd : ∀ i r, ReadAt b i r → r ∈ b.par ∨ r ∈ (b.body.take i).filterMap aliasDst ∨ Src r)
+    (hrd : ∀ i r, ReadAt b i r → r ∈ b.par ∨ r ∈ (b.body.take i).filterMap aliasDst ∨ Src g.bo r)
     (hdf : ∀ r ∈ blockDefs b, Dfs r) (hnd : (blockDefs b).Nodup) (hpar : ∀ r ∈ b.par, B ≤ r)
     (harg : ∀ j ∈ getJmps b.fin, ∀ r, some r ∈ j.args → ASrc r ∨ (B ≤ r ∧ r ∈ b.body.filterMap aliasDst))
     (har : ∀ j ∈ getJmps b.fin, ∀ b2, HoonMap.get g.blocks j.there = some b2 → j.args.length = b2.par.length)
