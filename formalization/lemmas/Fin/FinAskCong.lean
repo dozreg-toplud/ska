@@ -1,6 +1,8 @@
 import lemmas.Fin.FinEnvCong
 import lemmas.Fin.FinShapeRunCong
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The walks read the need and the sure need only at the bells they ask (track FIN, run eighteen)
 
