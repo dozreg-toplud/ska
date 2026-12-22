@@ -42,12 +42,38 @@ macro_rules
   | `(tactic| l2_simp [$ts,*]) => `(tactic| simp [nommG, link_gen, nock_exec, mink_exec, eqCode, stopTag,
       Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot, flag, $ts,*, *])
 
-/-- **Open an encoded value where the Nock looks into it**: the goal holds `slot? n (enc e)`, `wut (enc e)` or
-`_ = enc e` (the nomm reads a part of an encoded value whose constructor is not known).  When `e` is a variable it
-is split by its constructors; when it is a computed value (the result of a callee) it is named first, in the
-hypotheses too.  This is the decode by the mold, done where the Nock asks for it. -/
-elab "l2_peek" : tactic => Lean.Elab.Tactic.withMainContext do
-  let g ← Lean.Elab.Tactic.getMainTarget
+/-- At most `n` rounds of a step; it ends at the first round where the step fails (no goal moves). -/
+syntax "l2_rounds " num ppSpace tacticSeq : tactic
+macro_rules
+  | `(tactic| l2_rounds $n $seq:tacticSeq) => match n.1.toNat with
+    | 0 => `(tactic| skip)
+    | k+1 => `(tactic| first | (($seq:tacticSeq); l2_rounds $(Lean.quote k) $seq:tacticSeq) | skip)
+
+/-- **Where the run of the nomm stands**: the term that the next step of the evaluation needs, found by walking
+down the first argument of `tbind`, the scrutinee of a `match`, the argument of `okOr`, the left side of the goal's
+equation and the content of a returned tone. -/
+partial def stuckAt (e : Lean.Expr) : Lean.MetaM Lean.Expr := do
+  let e := e.consumeMData
+  if e.isAppOfArity ``Eq 3 then return ← stuckAt (e.getArg! 1)
+  if e.isAppOfArity ``Formalization.SkaModel.tbind 2 then return ← stuckAt (e.getArg! 0)
+  if e.isAppOfArity ``Formalization.SkaModel.okOr 2 then return ← stuckAt (e.getArg! 1)
+  if e.isAppOfArity ``Option.some 2 then return ← stuckAt (e.getArg! 1)
+  if e.isAppOfArity ``Formalization.SkaModel.Tone.zero 1 then return ← stuckAt (e.getArg! 0)
+  if let some m ← Lean.Meta.matchMatcherApp? e then
+    if h : 0 < m.discrs.size then return ← stuckAt m.discrs[0]
+  return e
+
+/-- **Open an encoded value where the Nock looks into it, and only there**: the next step of the run
+(`stuckAt`) holds `slot? n (enc e)`, `wut (enc e)` or `_ = enc e` (the nomm reads a part of an encoded value whose
+constructor is not known).  When `e` is a variable it is split by its constructors; when it is a computed value
+(the result of a callee) it is named first, in the hypotheses too.  This is the decode by the mold, done where the
+Nock asks for it: an argument that the taken branch does not read stays a variable.  `l2_peek!` looks in the whole
+goal instead (eager). -/
+syntax "l2_peek" ("!")? : tactic
+elab_rules : tactic
+  | `(tactic| l2_peek $[!%$eager]?) => Lean.Elab.Tactic.withMainContext do
+  let g0 ← Lean.instantiateMVars (← Lean.Elab.Tactic.getMainTarget)
+  let g1 ← if eager.isSome then pure g0 else stuckAt g0
   let enc (e : Lean.Expr) : Bool := e.isApp && e.appFn!.isConst && !(e.appFn!.constName! == ``Nock.Noun.atom)
     && !(e.appFn!.constName! == ``Nock.A)
   let encVar (e : Lean.Expr) : Bool := enc e && e.appArg!.isFVar
@@ -55,23 +81,54 @@ elab "l2_peek" : tactic => Lean.Elab.Tactic.withMainContext do
     (e.isAppOfArity ``Nock.slot? 2 && p e.appArg!) ||
     (e.isAppOfArity ``Nock.wut 1 && p e.appArg!) ||
     (e.isAppOfArity ``Eq 3 && p e.appArg! && e.appFn!.appFn!.appArg!.isConstOf ``Nock.Noun)
+  -- a read through the cells that the nomm built: walk the axis down to the value it ends in
+  let rec walk (bits : List Bool) (x : Lean.Expr) : Lean.MetaM (Option Lean.Expr) := do
+    match bits with
+    | [] => return none
+    | b :: rest =>
+      let x' ← Lean.Meta.whnfR x
+      if x'.isAppOfArity ``Nock.Noun.cell 2 then walk rest (x'.getArg! (if b then 1 else 0))
+      else return some x
+  let bitsOf (n : Nat) : List Bool := ((Nat.toDigits 2 n).drop 1).map (· == '1')
+  let mut g := g1
+  if g.isAppOfArity ``Nock.slot? 2 then
+    if let some n := (g.getArg! 0).nat? then
+      if let some v ← walk (bitsOf n) (g.getArg! 1) then
+        g := Lean.mkApp2 (Lean.mkConst ``Nock.slot?) (Lean.mkNatLit 2) v
   match g.find? (hit encVar) with
   | some x =>
     let fv := x.appArg!.appArg!.fvarId!
     let subgoals ← (← Lean.Elab.Tactic.getMainGoal).cases fv
     Lean.Elab.Tactic.replaceMainGoal (subgoals.map (·.mvarId)).toList
   | none =>
-    let some x := g.find? (hit fun e => enc e && !e.hasLooseBVars) | Lean.throwError "l2_peek: the goal reads no encoded value"
+    let some x := g.find? (hit fun e => enc e && !e.hasLooseBVars) | Lean.throwError "l2_peek: the next step reads no encoded value"
+    -- a computed value: name it by an equation `e = v` (kept: it says what the callee returned), rewrite with
+    -- it everywhere (`simp` carries the instances along, `generalize` does not), split `v`
     let e := x.appArg!.appArg!
-    let hyps := (← Lean.getLCtx).foldl (init := #[]) fun acc d => if d.isImplementationDetail then acc else acc.push d.fvarId
-    let (_, vs, g') ← (← Lean.Elab.Tactic.getMainGoal).generalizeHyp #[{ expr := e }] hyps
-    let subgoals ← g'.cases vs[0]!
-    Lean.Elab.Tactic.replaceMainGoal (subgoals.map (·.mvarId)).toList
+    let stx ← Lean.Elab.Term.exprToSyntax e
+    Lean.Elab.Tactic.evalTactic (← `(tactic|
+      (obtain ⟨v, hv⟩ : ∃ v, $stx = v := ⟨_, rfl⟩
+       try simp only [hv] at *
+       cases v)))
+
+/-- **The hypotheses in the form the run meets them**: a conjunction is two hypotheses, an equation of a
+variable is substituted (an induction hypothesis then speaks of the same terms as the goal), an equation of two
+constructor applications is the equations of their fields. -/
+syntax "l2_hyps" : tactic
+macro_rules
+  | `(tactic| l2_hyps) => `(tactic| ((try injections); (repeat (cases ‹_ ∧ _›)); (try subst_vars)))
+
+/-- **The hypotheses normalized to a fixed point**: `simp` with the encoders at every hypothesis, then `l2_hyps`,
+until neither moves (a substitution can make a test of another hypothesis decidable). -/
+syntax "l2_norm" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| l2_norm [$ts,*]) => `(tactic|
+      ((try l2_hyps) <;> (repeat ((simp +zetaDelta [$ts,*] at *) <;> (try l2_hyps)))))
 
 /-- **Decide a test that the Nock makes and the hypotheses do not settle as written**: an `if c then _ else _` of
 the goal whose condition is closed is split into the two cases of `c` (the hypotheses then settle one of them). -/
 elab "l2_split_if" : tactic => Lean.Elab.Tactic.withMainContext do
-  let g ← Lean.Elab.Tactic.getMainTarget
+  let g ← stuckAt (← Lean.instantiateMVars (← Lean.Elab.Tactic.getMainTarget))
   let some x := g.find? (fun e => e.isAppOfArity ``ite 5 && !(e.getArg! 1).hasLooseBVars)
     | Lean.throwError "l2_split_if: no closed test in the goal"
   let (a, b) ← (← Lean.Elab.Tactic.getMainGoal).byCases (x.getArg! 1)
