@@ -2,6 +2,7 @@ import lemmas.RunS.RunLaw
 import lemmas.RunS.RunShapeDef
 import lemmas.RunS.RunEntDef
 import lemmas.RunS.RunFamLeaf
+import lemmas.RunS.RunNamesLeaf
 
 /-! # (RUN) in the form the induction over `+run` needs, for goals WITH a need (track RN1, 2026-12-10)
 
@@ -322,6 +323,24 @@ theorem GoalN.entPre {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz
   exact ⟨hb, Own.noHome (hG.own.ent _ hq) (EntAt.soft_none hok (hG.ent _ hq)),
     fun y hy => ⟨hG.regs y (mem_lazyRegs.2 (Or.inr ⟨_, hq, hy⟩)), hG.ncond y (mem_lazyRegs.2 (Or.inr ⟨_, hq, hy⟩)),
       hGF y (Or.inr ⟨e, he, hp, hy⟩)⟩, lazyRegs_nodup_ent hG.nodup he⟩
+
+/-- **What the gate of a walk asks of an entry of a goal's need at a block, without the families** (for
+(QUIET)). -/
+theorem GoalN.entPre0 {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th) (hok : StOK s)
+    {e : LazyEnt LS} (he : e ∈ laz.ents) (hp : HoonMap.get s.sofp e.o = none) : EntPre0 s e.o e.sure := by
+  have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) laz whole := List.mem_map.2 ⟨e, he, rfl⟩
+  have hb : e.o < s.g.bo := by
+    rcases hG.ent _ hq with ⟨hb, _⟩ | hl
+    · have hb' : (HoonMap.get (unpM s.g) e.o).isSome = true := hb
+      rw [isSome_unpM] at hb'
+      cases hb0 : HoonMap.get s.g.blocks e.o with
+      | none => rw [hb0] at hb'; cases hb'
+      | some b' => exact (hok.lab _ b' hb0).1
+    · have hl' : (HoonMap.get s.sofp e.o).isSome = true := hl
+      rw [hp] at hl'; cases hl'
+  exact ⟨hb, Own.noHome (hG.own.ent _ hq) (EntAt.soft_none hok (hG.ent _ hq)),
+    fun y hy => ⟨hG.regs y (mem_lazyRegs.2 (Or.inr ⟨_, hq, hy⟩)), hG.ncond y (mem_lazyRegs.2 (Or.inr ⟨_, hq, hy⟩))⟩,
+    lazyRegs_nodup_ent hG.nodup he⟩
 
 /-- The registers of the sure part of a goal's need are registers that a gate may read. -/
 theorem GoalN.sureReg {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th) (hGF : GFree s laz) :

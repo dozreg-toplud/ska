@@ -203,7 +203,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     obtain ⟨g2, f2⟩ := emit_fam opE F1.ok G1 (fun x hx => by
       rw [unproxy_noProxy (by rw [F3c]; exact (huE x hx).2)]
       exact f1.noFam (hnE Lv hF x hx) (huE x hx).1) g1
-    exact ⟨g2, f1.trans f2 F1.re_le⟩)
+    exact ⟨g2, f1.trans f2 F1.re_le⟩) (fun h => h.no.elim)
   have G2 := P12.goalN
   have St2 : StatPre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (CGoalL.next n1.laz (jmp0 s1.g.bo)) region :=
     StatPre.of_next P12.norm P12.keys P12.lax

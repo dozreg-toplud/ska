@@ -107,7 +107,9 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     th_nojmp := P.th_nojmp
     edges := P.edges
     born := P.born
-    names := fun h => h.no.elim
+    names := fun Lv => (P.names Lv).wide
+      (fun x _ h => mem_lazyRegs.2 (Or.inl (by rw [lazyRegs_ofSure] at h; exact h)))
+      (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)
     fam := fun Lv => (P.fam Lv).ofSure
     own := P.own
     soft_keys := P.soft_keys

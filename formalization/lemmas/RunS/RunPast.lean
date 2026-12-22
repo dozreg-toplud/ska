@@ -253,7 +253,15 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
             ((NoJmp.of_ge P.ok (Nat.le_refl _)).emit _ (fun hm => by
               have e : s4.g.bo = nex0.th.there := List.mem_singleton.1 hm
               omega)) rfl rfl
-          names := fun h => h.no.elim
+          names := fun Lv => (P.names Lv).trans
+            (Names.newBare P.ok (sb := pastS s4 nex0.th region) rfl rfl U
+              (fun x b hx hb y hy => by
+                rw [pastS_get] at hb
+                split at hb
+                · cases hb
+                  simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, P.th_args] at hy
+                · rw [P.ok.unpM_none hx] at hb; cases hb) (fun _ => False) (fun _ => False))
+            hre hbo (fun _ _ h => h.elim) (fun _ _ h => h.elim)
           fam := fun Lv hF => by
             obtain ⟨g4, f4⟩ := P.fam Lv hF
             obtain ⟨h5, f5, _⟩ := g4.1.newBare P.ok (sb := pastS s4 nex0.th region) rfl rfl U

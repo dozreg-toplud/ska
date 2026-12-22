@@ -534,7 +534,10 @@ theorem two_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
 /-- What `+kerf` leaves at a need with no entry at a soft label, in the terms of `+kerf` reading `sofp.gen`. -/
 theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K : KerfPost s s' laz th o r)
     (hns : NoSoftEnt s laz) (hok : StOK s) (hG : GoalN s laz th)
-    (hps : ∀ o, HoonMap.get s.soft o = none) : KerfPostS s s' laz th o r where
+    (hps : ∀ o, HoonMap.get s.soft o = none)
+    (hN : Names s s' (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
+    KerfPostS s s' laz th o r where
+  names := hN
   fam := FamP.ofNone hps (fun o => by rw [K.soft]; exact hps o) (fun e he => by cases he)
   ok := K.ok
   o_eq := K.o_eq
@@ -611,7 +614,7 @@ theorem two_nextH (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := liftS_bind_some h
   have hns : NoSoftEnt sa laz := NoSoftEnt.of_none hok hps laz
-  have KF := (kerf_law hk hok hG hns).toS hns hok hG hps
+  have KF := (kerf_law hk hok hG hns).toS hns hok hG hps (kerf_names hk hok hG hns)
   obtain ⟨rSub, s2, h1, h⟩ := liftS_bind_some h
   cases (re_eq s1).symm.trans h1
   obtain ⟨rFol, s2', h2, h⟩ := liftS_bind_some h

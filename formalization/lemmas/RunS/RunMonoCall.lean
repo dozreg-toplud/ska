@@ -1164,7 +1164,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     env code 1 goal region (rew sa M) sx nz hz hflat hps0 hok0 hG0 ⟨hst.norm, hst.keys, hst.lax⟩
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
   have hns : NoSoftEnt sx nz.laz := NoSoftEnt.of_none Pq.ok hpx nz.laz
-  have KF := (kerf_law hk Pq.ok hGz hns).toS hns Pq.ok hGz hpx
+  have KF := (kerf_law hk Pq.ok hGz hns).toS hns Pq.ok hGz hpx (kerf_names hk Pq.ok hGz hns)
   have hp1 : SoftNone s1 := PreOK.none sx s1 (fun o ho' => KF.soft_keys o ho') hpx
   -- the state in which the blocks of the call are emitted
   have hbox : sa.g.bo ≤ sx.g.bo := Pq.bo_le
@@ -1334,7 +1334,7 @@ theorem two_monoH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := liftS_bind_some hcb
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hns : NoSoftEnt (rew sa M) laz := NoSoftEnt.of_none hok0 hps laz
-  have KF := (kerf_law hk hok0 (hG.rew hM) hns).toS hns hok0 (hG.rew hM) hps
+  have KF := (kerf_law hk hok0 (hG.rew hM) hns).toS hns hok0 (hG.rew hM) hps (kerf_names hk hok0 (hG.rew hM) hns)
   obtain ⟨nexFol0, s4, h4, h⟩ := liftS_bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := liftS_bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := liftS_bind_some h

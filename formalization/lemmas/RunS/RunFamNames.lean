@@ -1,5 +1,6 @@
 import lemmas.RunS.RunFamGate
 import lemmas.RunS.RunFamUse
+import lemmas.RunS.RunNamesLeaf
 
 /-! # The frame of the NAMES of a call: the vocabulary (track RN1, thirty-eighth run, Fable 5.2)
 
@@ -81,118 +82,9 @@ theorem Unused.emitPop {s : GenSf TM} {x : Nat} (hu : Unused s x) (b : Blob)
     obtain ⟨y, hy, e⟩ := hx'
     exact hb y hy e.symm
 
-/-! ## The generic leaves of (QUIET) (the thirty-eighth run, second part)
+/-! ## (QUIET) across a step with (USES)
 
-A register that is quiet at `ep` stays quiet across a step that names it nowhere new.  The leaves follow those of
-(FAM-HOME) (`FamHome.frame`, `.prep`, `.use`, `.emit`), with the register in place of a family. -/
-
-/-- **(QUIET) across a step that opens no call and records nothing**: a block other than `ep` that names the
-register behind the step is one that named it before (or holds the code of one, as the new block of a cut does);
-the same of the ops in front of the last op of `ep` and of its terminator; a new proxy is not the register and
-does not stand for it. -/
-theorem Quiet.frame {sa sb : GenSf TM} {ep x : Nat} (h : Quiet sa ep x) (hok : StOK sa) (hso : sb.soft = sa.soft)
-    (hreg : ∀ y b', HoonMap.get (unpM sb.g) y = some b' → y ≠ ep → x ∈ bregs b' →
-      ∃ y' b, y' ≠ ep ∧ HoonMap.get (unpM sa.g) y' = some b ∧ x ∈ bregs b)
-    (hfin : ∀ b', HoonMap.get (unpM sb.g) ep = some b' →
-      x ∈ b'.body.dropLast.flatMap Opt.poleRegs ++ Opt.finRegs b'.fin →
-      (∃ b, HoonMap.get (unpM sa.g) ep = some b ∧ x ∈ b.body.dropLast.flatMap Opt.poleRegs ++ Opt.finRegs b.fin) ∨
-        ∃ y' b, y' ≠ ep ∧ HoonMap.get (unpM sa.g) y' = some b ∧ x ∈ bregs b)
-    (hcond : ∀ k e, HoonMap.get sb.g.cond k = some e → HoonMap.get sa.g.cond k = some e ∨ (k ≠ x ∧ e.1 ≠ x))
-    (hun : ∀ r, r < sa.g.re → unproxy sb.g.cond r = unproxy sa.g.cond r) : Quiet sb ep x := by
-  refine ⟨fun y b' hb' hy hx => ?_, fun b' hb' hx => ?_, ?_, fun k e hk => ?_, fun y e' he' => ?_⟩
-  · obtain ⟨y', b, hy', hb, hxb⟩ := hreg y b' hb' hy hx
-    exact h.blk y' b hb hy' hxb
-  · rcases hfin b' hb' hx with ⟨b, hb, hxb⟩ | ⟨y', b, hy', hb, hxb⟩
-    · exact h.epi b hb hxb
-    · exact h.blk y' b hb hy' hxb
-  · cases hk : HoonMap.get sb.g.cond x with
-    | none => rfl
-    | some e =>
-      rcases hcond x e hk with h1 | ⟨h1, _⟩
-      · rw [h.nprox] at h1; cases h1
-      · exact absurd rfl h1
-  · rcases hcond k e hk with h1 | ⟨_, h2⟩
-    · exact h.ndef k e h1
-    · exact h2
-  · rw [hso] at he'
-    obtain ⟨a, b, c⟩ := h.call y e' he'
-    refine ⟨a, b, fun q hq => ⟨?_, (c q hq).2⟩⟩
-    rw [hun q.1 (hok.soft.req y e' he' q hq).1]
-    exact (c q hq).1
-
-/-- A state with the same open code, calls and proxies. -/
-theorem Quiet.sameU {sa sb : GenSf TM} {ep x : Nat} (h : Quiet sa ep x) (hso : sb.soft = sa.soft)
-    (hU : ∀ y, HoonMap.get (unpM sb.g) y = HoonMap.get (unpM sa.g) y) (hcond : sb.g.cond = sa.g.cond) :
-    Quiet sb ep x :=
-  ⟨fun y b hb => h.blk y b (by rw [← hU]; exact hb), fun b hb => h.epi b (by rw [← hU]; exact hb),
-    by rw [hcond]; exact h.nprox, fun k e hk => h.ndef k e (by rw [← hcond]; exact hk),
-    fun y e' he' => by rw [hcond]; exact h.call y e' (by rw [← hso]; exact he')⟩
-
-/-- The same state with `re-gen` set to another value. -/
-theorem Quiet.reSet {s : GenSf TM} {N ep x : Nat} :
-    Quiet s ep x ↔ Quiet (⟨{ s.g with re := N }, s.soft, s.sofp⟩ : GenSf TM) ep x :=
-  ⟨fun h => ⟨fun y b hb => h.blk y b hb, fun b hb => h.epi b hb, h.nprox, fun k e hk => h.ndef k e hk,
-      fun y e' he' => h.call y e' he'⟩,
-    fun h => ⟨fun y b hb => h.blk y b hb, fun b hb => h.epi b hb, h.nprox, fun k e hk => h.ndef k e hk,
-      fun y e' he' => h.call y e' he'⟩⟩
-
-/-- **(QUIET) across ops put in front of blocks** (`K`, as the open code reads them) that do not name the
-register, the proxies and the calls the same.  The block `ep` may be one of them: its last op stays the last. -/
-theorem Quiet.prep {sa sb : GenSf TM} {ep x : Nat} (h : Quiet sa ep x) (hok : StOK sa) (hso : sb.soft = sa.soft)
-    (hcond : sb.g.cond = sa.g.cond) {K : Nat → List Pole}
-    (hunp : ∀ y, HoonMap.get (unpM sb.g) y =
-      (HoonMap.get (unpM sa.g) y).map fun b => ⟨b.par, K y ++ b.body, b.fin⟩)
-    (hK : ∀ y, ∀ p ∈ K y, x ∉ Opt.poleRegs p) : Quiet sb ep x := by
-  have old : ∀ y b', HoonMap.get (unpM sb.g) y = some b' →
-      ∃ b, HoonMap.get (unpM sa.g) y = some b ∧ b' = ⟨b.par, K y ++ b.body, b.fin⟩ := by
-    intro y b' hb'
-    rw [hunp] at hb'
-    cases hb : HoonMap.get (unpM sa.g) y with
-    | none => rw [hb] at hb'; cases hb'
-    | some b => rw [hb] at hb'; exact ⟨b, rfl, (Option.some.inj hb').symm⟩
-  refine h.frame hok hso (fun y b' hb' hy hx => ?_) (fun b' hb' hx => ?_)
-    (fun k e hk => Or.inl (by rw [← hcond]; exact hk)) (fun r _ => by rw [hcond])
-  · obtain ⟨b, hb, rfl⟩ := old y b' hb'
-    refine ⟨y, b, hy, hb, ?_⟩
-    rcases List.mem_append.1 hx with hx | hx
-    · rw [List.flatMap_append] at hx
-      rcases List.mem_append.1 hx with hx | hx
-      · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hx
-        exact absurd hxp (hK y p hp)
-      · exact List.mem_append_left _ hx
-    · exact List.mem_append_right _ hx
-  · obtain ⟨b, hb, rfl⟩ := old ep b' hb'
-    refine Or.inl ⟨b, hb, ?_⟩
-    rcases List.mem_append.1 hx with hx | hx
-    · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hx
-      rcases mem_dropLast_append hp with hp | hp
-      · exact absurd hxp (hK ep p hp)
-      · exact List.mem_append_left _ (List.mem_flatMap.2 ⟨p, hp, hxp⟩)
-    · exact List.mem_append_right _ hx
-
-/-- **(QUIET) across new blocks that do not name the register**, the old blocks, the calls and the proxies the
-same. -/
-theorem Quiet.newBlocks {sa sb : GenSf TM} {ep x : Nat} (h : Quiet sa ep x) (hok : StOK sa) (hep : ep < sa.g.bo)
-    (hso : sb.soft = sa.soft) (hcond : sb.g.cond = sa.g.cond)
-    (hold : ∀ y, y < sa.g.bo → HoonMap.get (unpM sb.g) y = HoonMap.get (unpM sa.g) y)
-    (hnew : ∀ y b, sa.g.bo ≤ y → HoonMap.get (unpM sb.g) y = some b → x ∉ bregs b) : Quiet sb ep x := by
-  refine h.frame hok hso (fun y b' hb' hy hx => ?_) (fun b' hb' hx => ?_)
-    (fun k e hk => Or.inl (by rw [← hcond]; exact hk)) (fun r _ => by rw [hcond])
-  · by_cases hlt : y < sa.g.bo
-    · exact ⟨y, b', hy, by rw [← hold y hlt]; exact hb', hx⟩
-    · exact absurd hx (hnew y b' (Nat.le_of_not_lt hlt) hb')
-  · exact Or.inl ⟨b', by rw [← hold ep hep]; exact hb', hx⟩
-
-/-- **(QUIET) across `+emit`** of a block that does not name the register as the open code reads the block. -/
-theorem Quiet.emit {s : GenSf TM} {ep x : Nat} (h : Quiet s ep x) (hok : StOK s) (hep : ep < s.g.bo) (b : Blob)
-    (hb : x ∉ bregs (renBlob (unproxy s.g.cond) b)) : Quiet (emitS s b) ep x := by
-  refine h.newBlocks hok hep rfl rfl (fun y hy => ?_) (fun y b' hy hb' => ?_)
-  · rw [get_unpM_emitS, if_neg (by omega)]
-  · rw [get_unpM_emitS] at hb'
-    by_cases e : y = s.g.bo
-    · rw [if_pos e] at hb'; cases hb'; exact hb
-    · rw [if_neg e] at hb'
-      have := hok.gok.unp_lt hb'; omega
+The other generic leaves are in `RunNamesLeaf.lean`. -/
 
 /-- **(QUIET) across a step at a block other than `ep`**: a register below `re-gen` that is not of the (USES) of
 the step. -/
@@ -228,25 +120,6 @@ theorem Quiet.use {s : GenSf TM} {g' : Gen TM} {o : Nat} {P : Nat → Prop} {Tg 
     rw [unproxy_congr (st.cond_old q.1 (hok.soft.req y e' he'' q hq).1)]
     exact ((h.call y e' he'').2.2 q hq).1
 
-/-- **(QUIET) across a change of the calls alone**: the open code and the proxies the same, and no call of the
-state behind names the register in its need, as its product, or in a recorded request. -/
-theorem Quiet.ofCalls {sa sb : GenSf TM} {ep x : Nat} (h : Quiet sa ep x) (hg : sb.g = sa.g)
-    (hc : ∀ y e', HoonMap.get sb.soft y = some e' →
-      (∃ e0, HoonMap.get sa.soft y = some e0 ∧ e'.ned = e0.ned ∧ (e'.kin = 0 → e0.kin = 0 ∧ e'.pro = e0.pro) ∧
-        ∀ q ∈ e'.req, q ∈ e0.req ∨ (unproxy sa.g.cond q.1 ≠ x ∧ x ∉ flattenNeed q.2.1)) ∨
-      (x ∉ flattenNeed e'.ned ∧ (e'.kin = 0 → e'.pro ≠ x) ∧
-        ∀ q ∈ e'.req, unproxy sa.g.cond q.1 ≠ x ∧ x ∉ flattenNeed q.2.1)) : Quiet sb ep x := by
-  refine ⟨fun y b hb => h.blk y b (by rw [← hg]; exact hb), fun b hb => h.epi b (by rw [← hg]; exact hb),
-    by rw [hg]; exact h.nprox, fun k e hk => h.ndef k e (by rw [← hg]; exact hk), fun y e' he' => ?_⟩
-  rw [hg]
-  rcases hc y e' he' with ⟨e0, he0, e1, e2, e3⟩ | h2
-  · obtain ⟨a, b, c⟩ := h.call y e0 he0
-    refine ⟨by rw [e1]; exact a, fun hk => by rw [(e2 hk).2]; exact b (e2 hk).1, fun q hq => ?_⟩
-    rcases e3 q hq with h3 | h3
-    · exact c q h3
-    · exact h3
-  · exact h2
-
 end Formalization.SkaModel.RunSpec
 
 open Formalization.SkaModel.RunSpec in
@@ -256,8 +129,4 @@ open Formalization.SkaModel.RunSpec in
 open Formalization.SkaModel.RunSpec in
 #print axioms Names.trans
 open Formalization.SkaModel.RunSpec in
-#print axioms Quiet.prep
-open Formalization.SkaModel.RunSpec in
 #print axioms Quiet.use
-open Formalization.SkaModel.RunSpec in
-#print axioms Quiet.ofCalls

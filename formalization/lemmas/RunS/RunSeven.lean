@@ -240,7 +240,9 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
     · omega
     · rw [h']; exact h2)
   born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
-  names := fun h => h.no.elim
+  names := fun Lv => (Pq.names Lv).trans (Pp.names Lv) Pq.re_le Pq.bo_le
+    (fun x hx h => by have := (Pq.regs x h).1; omega)
+    (fun ep hep ⟨q, hq, e⟩ => by have := (Pq.ent q hq).1; omega)
   fam := fun Lv hH => by
     obtain ⟨g1, f1⟩ := Pq.fam Lv hH
     obtain ⟨g2, f2⟩ := Pp.fam Lv g1
@@ -309,7 +311,8 @@ toward the goal hands back.  Every field of `PostN` that names the goal's need c
 is what the fields `blk`, `lab_new` and the second halves of `cond` and `ent_tag` are stated for. -/
 theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
     (Pq : PostN sa s1 laz th region nq) (Pp : PostN1 s1 sb nq.laz nq.th region nex)
-    (hF : Leaves → FamP sa sb laz nex.laz) :
+    (hF : Leaves → FamP sa sb laz nex.laz)
+    (hN : NamesTodo → Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
     PostN sa sb laz th region nex where
   defs := Pq.defs.trans Pp.defs Pq.re_le (fun x hx h => (Pq.regs x h).1.resolve_left (by omega))
   once := Pp.once
@@ -334,7 +337,7 @@ theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     · omega
     · exact h'.trans h2)
   born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
-  names := fun h => h.no.elim
+  names := hN
   fam := hF
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
@@ -414,6 +417,12 @@ theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     (Pq : PostN sa s1 laz th region nq) (Pp : PostN s1 sb nq.laz nq.th region nex) :
     PostN sa sb laz th region nex :=
   Pq.thenG Pp.toPostN1 (fun Lv => (Pq.fam Lv).then (Pp.fam Lv) Pq.re_le)
+    (fun Lv => (Pq.names Lv).trans (Pp.names Lv) Pq.re_le Pq.bo_le
+      (fun x hx h => (Pq.regs x h).1.resolve_left (by omega))
+      (fun ep hep ⟨q, hq, e⟩ => by
+        rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩
+        · omega
+        · exact ⟨e', he', heq.trans e⟩))
 
 /-! ## 3. The two equations compose -/
 

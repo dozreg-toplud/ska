@@ -134,7 +134,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     obtain ⟨g2, f2⟩ := emit_fam opE F1.ok G1 (fun x hx => by
       rw [unproxy_noProxy (by rw [F3c]; exact (huE x hx).2)]
       exact f1.noFam (hnE Lv hF x hx) (huE x hx).1) g1
-    exact ⟨g2, f1.trans f2 F1.re_le⟩)
+    exact ⟨g2, f1.trans f2 F1.re_le⟩) (fun h => h.no.elim)
   have G2 := P12.goalN
   have St2 : StatPre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (CGoalL.next n1.laz (jmp0 s1.g.bo)) region :=
     StatPre.of_next P12.norm P12.keys P12.lax
@@ -161,7 +161,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
       obtain ⟨g5, f5⟩ := emit_fam opP P34.ok G4 (fun x hx => by
         rw [unproxy_noProxy (by rw [PA4.cond_old x (huP x hx).1]; exact (huP x hx).2)]
         exact f4.noFam (hnP Lv hF x hx) (huP x hx).1) g4'
-      exact ⟨g5, f4.trans f5 PA4.re_le⟩),
+      exact ⟨g5, f4.trans f5 PA4.re_le⟩) (fun h => h.no.elim),
     fun x hx => hE.mono s4 _ x (g4 x hx) rfl (fun _ _ => rfl), hbunt, ?_⟩
   intro σ w T RD subj rs n f hopE hopP hW hN hRA hLA hO hF hH hRD hSome
   have W1 := WOld.post F1 hW

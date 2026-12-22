@@ -629,6 +629,29 @@ theorem Forked.fam {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {
         simp [Opt.finRegs, Opt.jmpRegs] at hy
       · rw [F.ok.unpM_none (by rw [F.bo]; omega)] at hb; cases hb
 
+/-- **`+fork-sure` in the pass of (NAMES)**: the three new blocks name the registers of the copies, which are
+new. -/
+theorem Forked.names {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok : StOK s0) (R E : Nat → Prop) : Names s0 sF R E := by
+  obtain rfl := F.o0_eq
+  obtain rfl := F.o1_eq
+  refine Names.newBlocks hok F.soft F.cond F.frame (fun x b hx hb y hy => Or.inl ?_) E
+  have key : ∀ (n : Need), (∀ z ∈ flattenNeed n, s0.g.re ≤ z) →
+      y ∈ Opt.finRegs (Termin.hop ⟨(flattenNeed n).map some, s0.g.bo + 2⟩) → s0.g.re ≤ y := by
+    intro n hn hy
+    simp [Opt.finRegs, Opt.jmpRegs] at hy
+    exact hn y hy
+  by_cases h0 : x = s0.g.bo
+  · rw [h0, F.b0] at hb; cases hb
+    exact key sur0.ned (fun z hz => (F.fresh z (Or.inl hz)).1) (by simpa using hy)
+  · by_cases h1 : x = s0.g.bo + 1
+    · rw [h1, F.b1] at hb; cases hb
+      exact key sur1.ned (fun z hz => (F.fresh z (Or.inr hz)).1) (by simpa using hy)
+    · by_cases h2 : x = s0.g.bo + 2
+      · rw [h2, F.bj] at hb; cases hb
+        simp [Opt.finRegs, Opt.jmpRegs] at hy
+      · rw [F.ok.unpM_none (by rw [F.bo]; omega)] at hb; cases hb
+
 /-- (JUMPS) of `+fork-sure`: the copies hop to the join, the join to the goal's target. -/
 theorem Forked.jmps {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
     (F : Forked s0 sF laz th o0 o1 sur0 sur1) : Jmps s0 sF (fun t => t = th.there) := by
@@ -1337,7 +1360,31 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         (BornP.seqE P1.ok.epiLt (by have := P1.bo_le; omega) bF0 (P0.born P1.ok.softTop) P0.recFr
           (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
         (BornP.keep P1.ok.epiLt (by have := P1.bo_le; omega) bF1 (P0.born P1.ok.softTop) P0.recFr
-          (P0.edges P1.ok.elt).pfr ht1)⟩, ?fam, fun h => h.no.elim⟩, ?run, g7, by have := T.th_new; omega⟩
+          (P0.edges P1.ok.elt).pfr ht1)⟩, ?fam, ?names⟩, ?run, g7, by have := T.th_new; omega⟩
+  case names =>
+    -- the pass of (NAMES): `+fork-sure`, the branches toward the copies, the tail
+    intro Lv
+    have nF := F.names hok0 (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)
+    refine (((nF.trans (P1.names Lv) hreF (by omega) (fun x hx h => ?_) (fun ep hep h => ?_)).trans
+      (P0.names Lv) (by omega) (by omega) (fun x hx h => ?_) (fun ep hep h => ?_)).trans
+      (T.names Lv) (by omega) (by omega) (fun x hx h => ?_) (fun ep hep h => ?_))
+    · rw [lazyRegs_ofSure] at h
+      have := (F.fresh x (Or.inr h)).1; omega
+    · obtain ⟨q, hq, _⟩ := h; cases hq
+    · rw [lazyRegs_ofSure] at h
+      have := (F.fresh x (Or.inl h)).1; omega
+    · obtain ⟨q, hq, _⟩ := h; cases hq
+    · rcases h with h | h
+      · rcases (reg0 x h).1 with h' | h'
+        · omega
+        · have := (F.fresh x (Or.inl h')).1; omega
+      · rcases (reg1 x h).1 with h' | h'
+        · omega
+        · have := (F.fresh x (Or.inr h')).1; omega
+    · obtain ⟨q, hq, e⟩ := h
+      rcases hq with hq | hq
+      · have := ent0 q hq; omega
+      · have := ent1 q hq; omega
   case fam =>
     -- the pass of (HOME): `+fork-sure`, the branches toward the copies, the first need in flight, the tail
     rintro Lv ⟨hH, _, _⟩

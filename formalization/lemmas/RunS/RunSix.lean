@@ -1236,7 +1236,29 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           (fun a => PC.th_nojmp (NoJmp.of_ge hok5 a))
       exact BornP.gate PC.ok.epiLt (by omega) b6 (fun x hx => by rw [L.soft]; exact PC.ok.soft_none hx)
         (RecFr.of_lt (fun o _ => by rw [L.soft])) L.edges (Or.inl hth7)
-        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam, fun h => h.no.elim⟩, ?_, ?_⟩
+        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam, ?names⟩, ?_, ?_⟩
+  case names =>
+    -- the pass of (NAMES): two hop blocks that name no register, the test, `+copy`
+    intro Lv
+    have n5 : Names s2 s5 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
+        (fun o => ∃ q, (q ∈ entries (A 0) nex0.laz whole ∨ q ∈ entries (A 0) nex1.laz whole) ∧ q.o = o) :=
+      Names.newBare B.ok so5 hc5
+        (fun x hx => by rw [U5, if_neg (by omega), if_neg (by omega)])
+        (fun x b hx hb y hy => by
+          rw [U5] at hb
+          split at hb
+          · cases hb
+            simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, ha1] at hy
+          · split at hb
+            · cases hb
+              simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, ha0] at hy
+            · rw [B.ok.unpM_none hx] at hb; cases hb) _ _
+    have hre25 : s2.g.re ≤ s5.g.re := by rw [hs5]; exact Nat.le_refl _
+    exact ((n5.trans (PC.names Lv) hre25 (by omega) (fun _ _ h => h.elim) (fun _ _ h => h.elim)).trans
+      (copy_names hlast' PC.ok CP _) hre56 (by have := PC.bo_le; omega) (fun x hx h => by
+        rcases h with h | h
+        · have := (PC.regs x h).1; omega
+        · rw [sideNeed_regs] at h; exact List.mem_append.1 h) (fun _ _ h => h))
   case fam =>
     -- the pass of (HOME): two hop blocks that name no register, the test, the need of the fork, `+copy`
     rintro Lv hH ⟨hF0, hQ0⟩ ⟨hF1, hQ1⟩
@@ -1751,7 +1773,19 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         (fun g hg hge => absurd (GoalOK.pickT_lt hok0 hG hg) (Nat.not_lt.2 hge)) (P0.born P1.ok.softTop)
         P0.recFr (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
       (BornP.keep P1.ok.epiLt P1.bo_le (P1.born hs) (P0.born P1.ok.softTop) P0.recFr
-        (P0.edges P1.ok.elt).pfr ht1), ?fam, fun h => h.no.elim⟩, ?_, g7⟩
+        (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names⟩, ?_, g7⟩
+  case names =>
+    -- the pass of (NAMES): the two branches, then the tail, which excuses what the branches made
+    intro Lv
+    exact ((P1.names Lv).trans (P0.names Lv) P1.re_le P1.bo_le (fun _ _ h => h) (fun _ _ h => h)).trans
+      (T.names Lv) (Nat.le_trans P1.re_le P0.re_le) (Nat.le_trans P1.bo_le P0.bo_le) (fun x hx h => by
+        rcases h with h | h
+        · have := (P0.regs x h).1; have := P1.re_le; omega
+        · have := (P1.regs x h).1; omega) (fun ep hep h => by
+        obtain ⟨q, hq, e⟩ := h
+        rcases hq with hq | hq
+        · have := eb0 _ _ q hq; have := P1.bo_le; omega
+        · have := eb1 _ _ q hq; have := P1.bo_le; omega)
   case fam =>
     -- the pass of (HOME): the two branches, the need of the first in flight across the second, the tail
     intro Lv hH

@@ -327,7 +327,7 @@ theorem twelve_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := liftS_bind_some h
   have hns : NoSoftEnt sa laz := NoSoftEnt.of_none hok hps laz
-  have KF := (kerf_law hk hok hG hns).toS hns hok hG hps
+  have KF := (kerf_law hk hok hG hns).toS hns hok hG hps (kerf_names hk hok hG hns)
   obtain ⟨rPath, s2, h1, h⟩ := liftS_bind_some h
   cases (re_eq s1).symm.trans h1
   obtain ⟨rRef, s2', h2, h⟩ := liftS_bind_some h

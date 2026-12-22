@@ -1,5 +1,5 @@
 import lemmas.RunS.RunCollapse
-import lemmas.RunS.RunNamesKern
+import lemmas.RunS.RunKernSoft
 
 /-! # (QUIET) across the walk of `+collapse-lazy-atom` (track RN1, thirty-eighth run, Fable 5.2)
 

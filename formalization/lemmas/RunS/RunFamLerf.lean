@@ -1,5 +1,6 @@
 import lemmas.RunS.RunLerfGate
 import lemmas.RunS.RunFamUse
+import lemmas.RunS.RunFamNames
 
 /-!
 # The pass of (HOME): the gate and the walk of `+lerf` at blocks that are no soft labels (track RN1, Fable 5.2, run 36)
@@ -131,5 +132,81 @@ theorem lerf_famP {s s2 s3 s' : GenSf TM} {laz : Lazy LS} {l ned : Need} {lok : 
   rcases hx with hx | ⟨e, he, _⟩
   · exact k5.noFam (hno3 x (hned x hx))
   · cases he
+
+/-! ## (QUIET) across the gate and the walk of `+lerf` at blocks, and the rest of `+lerf` for (NAMES) -/
+
+/-- **(QUIET) across the gate of `+lerf`** at a block other than `ep` (the gate may cut the block: `+meet-lax`). -/
+theorem Quiet.atLerfGate {N : Nat} {l : Need} {s : GenSf TM} {g' : Gen TM} {o : Nat} {sur : Sure LS}
+    (hok : StOK s) (hg : lerfGate l o sur s.g = some ((), g')) (pre : GPre N l s.g o sur) {ep x : Nat}
+    (hx : x < s.g.re) (hxl : x ∉ flattenNeed l) (hxs : x ∉ flattenNeed sur.ned) (hne : o ≠ ep)
+    (hep : ep < s.g.bo) (h : Quiet s ep x) : Quiet ⟨g', s.soft, s.sofp⟩ ep x := by
+  obtain ⟨st, _, _, U⟩ := lerfGate_law hg pre
+  exact Quiet.use hok st U hx (fun hP => hP.elim hxl hxs) hne hep h
+
+/-- **(QUIET) across the walk of `+lerf`** over entries at blocks that are home blocks of no open call, none at
+`ep`. -/
+theorem Quiet.atLerfWalk {N : Nat} {l : Need} {ep x : Nat} (hxl : x ∉ flattenNeed l) :
+    ∀ (ents : List (LazyEnt LS)) (s : GenSf TM) (g' : Gen TM),
+    StOK s → walkEnts (lerfGate l) ents s.g = some ((), g') → WPre N l s.g ents →
+    (∀ e ∈ ents, ∀ o' c, HoonMap.get s.soft o' = some c → ¬ HomeB o' c e.o) →
+    x < s.g.re → (∀ e ∈ ents, x ∉ flattenNeed e.sure.ned) → ep < s.g.bo → (∀ e ∈ ents, e.o ≠ ep) →
+    Quiet s ep x → Quiet ⟨g', s.soft, s.sofp⟩ ep x
+  | [], s, g', _, hw, _, _, _, _, _, _, h => by
+    obtain ⟨_, hgg⟩ := pureC_some hw
+    subst hgg
+    exact h
+  | e :: rest, s, g', hok, hw, pre, ho, hx, hxe, hep, hne, h => by
+    obtain ⟨u, g1, hg, hw'⟩ := bindC_some hw
+    obtain ⟨_, hkr⟩ := List.nodup_cons.1 pre.keys
+    have gpre : GPre N l s.g e.o e.sure :=
+      ⟨pre.ok, pre.ho e (by simp), pre.hN, pre.lreg, pre.sreg e (by simp), pre.nodup e (by simp),
+        pre.lax e (by simp)⟩
+    obtain ⟨s1, _, _, _⟩ := lerfGate_law hg gpre
+    have h1 := Quiet.atLerfGate hok hg gpre hx hxl (hxe e (by simp)) (hne e (by simp)) hep h
+    have hok1 : StOK ⟨g1, s.soft, s.sofp⟩ :=
+      s1.okS s rfl hok (fun y _ (hy : y = e.o) => by rw [hy]; exact bare_of_noHome (ho e (by simp)))
+    have wpre : WPre N l g1 rest :=
+      ⟨s1.ok pre.ok, Nat.le_trans pre.hN s1.re_le,
+        fun y hy => ⟨(pre.lreg y hy).1, Nat.lt_of_lt_of_le (pre.lreg y hy).2 s1.re_le⟩, hkr,
+        fun e' he' => Nat.lt_of_lt_of_le (pre.ho e' (by simp [he'])) s1.bo_le,
+        fun e' he' y hy => by
+          have := pre.sreg e' (by simp [he']) y hy
+          refine ⟨this.1, ?_⟩
+          rw [s1.cond_old y (Nat.lt_of_lt_of_le this.1 pre.hN)]; exact this.2,
+        fun e' he' => pre.nodup e' (by simp [he']), fun e' he' => pre.lax e' (by simp [he'])⟩
+    exact Quiet.atLerfWalk hxl rest ⟨g1, s.soft, s.sofp⟩ g' hok1 hw' wpre
+      (fun e' he' => ho e' (by simp [he'])) (Nat.lt_of_lt_of_le hx s1.re_le)
+      (fun e' he' => hxe e' (by simp [he'])) (Nat.lt_of_lt_of_le hep s1.bo_le)
+      (fun e' he' => hne e' (by simp [he'])) h1
+
+/-- **The rest of `+lerf` around the walk, for (NAMES)** (the analogue of `lerf_famP`): the hop block `bt0` at
+`bo-gen` names no register; the walk (hypothesis `hW`) keeps a register that is quiet at a block, when the
+register is none of `l` and of the goal's need and the block holds no entry; the moves `K` of the merge go in
+front of the hop block and name registers of the goal's sure need, of `l`, and new registers. -/
+theorem lerf_names {s s2 s3 s' : GenSf TM} {laz : Lazy LS} {l : Need} {K : List Pole} {bt0 : Blob}
+    (hok : StOK s) (hso2 : s2.soft = s.soft) (hc2 : s2.g.cond = s.g.cond) (hre2 : s.g.re ≤ s2.g.re)
+    (hbo2 : s.g.bo ≤ s2.g.bo)
+    (U2 : ∀ x, HoonMap.get (unpM s2.g) x = if x = s.g.bo then some bt0 else HoonMap.get (unpM s.g) x)
+    (hbt0 : ∀ x, x ∉ bt0.body.flatMap Opt.poleRegs ++ Opt.finRegs bt0.fin)
+    (hlreg : ∀ y ∈ flattenNeed l, s.g.re ≤ y ∧ y < s2.g.re)
+    (hW : ∀ ep x, x < s2.g.re → x ∉ flattenNeed l → x ∉ lazyRegs laz → ep < s2.g.bo →
+      (∀ e ∈ laz.ents, e.o ≠ ep) → Quiet s2 ep x → Quiet s3 ep x)
+    (ok3 : StOK s3) (hre3 : s2.g.re ≤ s3.g.re) (ok' : StOK s')
+    (hso' : s'.soft = s3.soft) (hc' : s'.g.cond = s3.g.cond) (hbo' : s'.g.bo = s3.g.bo)
+    (hb3 : HoonMap.get (unpM s3.g) s.g.bo = some bt0)
+    (hbN : HoonMap.get (unpM s'.g) s.g.bo = some ⟨bt0.par, K ++ bt0.body, bt0.fin⟩)
+    (hfr : ∀ x, x ≠ s.g.bo → x < s3.g.bo → HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s3.g) x)
+    (hK : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, x ∈ flattenNeed laz.sure.ned ∨ x ∈ flattenNeed l ∨ s3.g.re ≤ x) :
+    Names s s' (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) := by
+  intro x ep hx hr hep he hq
+  have q2 : Quiet s2 ep x := hq.hop hok hso2 hc2 U2 hbt0 hep
+  have q3 := hW ep x (Nat.lt_of_lt_of_le hx hre2) (fun h => by have := (hlreg x h).1; omega) hr
+    (Nat.lt_of_lt_of_le hep hbo2)
+    (fun e he' e2 => he ⟨⟨e.o, e.sure, A 0, whole⟩, List.mem_map.2 ⟨e, he', rfl⟩, e2⟩) q2
+  exact q3.prep1 ok3 ok' hso' hc' hbo' hb3 hbN hfr (fun p hp hm => by
+    rcases hK p hp x hm with h1 | h1 | h1
+    · exact hr (mem_lazyRegs.2 (Or.inl h1))
+    · have := (hlreg x h1).1; omega
+    · omega)
 
 end Formalization.SkaModel.RunSpec
