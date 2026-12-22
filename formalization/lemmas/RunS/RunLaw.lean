@@ -1,5 +1,6 @@
 import lemmas.RunS.RunReq
 import lemmas.RunS.RunEpiPath
+import lemmas.RunS.RunChain
 import lemmas.RunS.RunFamDef
 
 /-! # (RUN) in the form the induction over `+run` needs, for goals without a need (track RN1, 2026-12-10)
@@ -396,6 +397,11 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   old register that is quiet at an old block (it occurs nowhere but in the last op of the block) is quiet there
   behind the call.  A goal without a need excuses no register and no block. -/
   names : Names sa sb (fun _ => False) (fun _ => False)
+  /-- (CHAIN), since 2026-12-22 (Fable 5.2, run 40; `ChainN`, `RunChain.lean`): a call that the call of `$` opens
+  has its `plain` at a new label, every edge into its `last` is from the block of its bond, and every edge into
+  its `plain` is from its `last`.  With the frame of the edges it gives (CHAIN) of the whole state behind
+  (`Post.chainAll`), which is the clauses `lastPred`, `outL`, `plainPred`, `outP` of `CallS`. -/
+  chain : SoftTop sa → ChainN sa.g.bo sb
 
 /-- The frame of the records of a call: the old calls are the same. -/
 theorem Post.recFr {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
@@ -409,6 +415,32 @@ theorem Post.bornAfter {s1 s' : GenSf TM} {goal : CGoalL LS} {region : List Nat}
     (h1 : ∀ g, PickT goal g → n ≤ g → BornP n s1 g) : BornP n s' nex.th.there :=
   BornP.seqP hl.epi hn h0 h1 (P.born hl.top) P.recFr (P.edges hl.elt) P.th_new
     (fun a => P.th_nojmp (NoJmp.of_elt hl.elt a))
+
+theorem Post.softFr {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post sa sb goal region nex) (hl : SoftLt sa) : SoftFr sa sb := SoftFr.of_eq hl P.soft_old
+
+/-- (OWN) of the block handed back by a call, seen from a base `n` at or below the call: at or above `n` it
+belongs to no call, when the targets of the goal at or above `n` belong to none. -/
+theorem Post.ownTh {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post sa sb goal region nex) {n : Nat} (h : ∀ t, PickT goal t → n ≤ t → Own sa t)
+    (hn : n ≤ nex.th.there) : Own sb nex.th.there := by
+  rcases Nat.lt_or_ge nex.th.there sa.g.bo with hlt | hge
+  · exact P.own.old.1 _ hlt (h _ (P.th_new.resolve_left (by omega)) hn)
+  · exact P.own.th hge
+
+/-- **(CHAIN) behind a call behind a step** (`ChainN.seq` in the terms of the law): the targets of the goal at or
+above `n` are `last` and `plain` of no open call. -/
+theorem Post.chainAfter {s1 s' : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post s1 s' goal region nex) (hok1 : StOK s1) {n : Nat} (hn : n ≤ s1.g.bo) (h1 : ChainN n s1)
+    (hT : ∀ t, PickT goal t → n ≤ t → t < s1.g.bo → OwnLP s1 t) : ChainN n s' :=
+  h1.seq (P.chain hok1.softTop) (P.edges hok1.elt) hok1 P.ok hn (P.softFr hok1.softLt) hT
+
+/-- **(CHAIN) of the whole state behind a call** toward a goal whose targets are `last` and `plain` of no open
+call. -/
+theorem Post.chainAll {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post sa sb goal region nex) (hok : StOK sa) (hC : Chain sa)
+    (hT : ∀ t, PickT goal t → t < sa.g.bo → OwnLP sa t) : Chain sb :=
+  hC.ofN (P.chain hok.softTop) (P.edges hok.elt) hok P.ok (P.softFr hok.softLt) hT
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left

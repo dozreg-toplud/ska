@@ -176,6 +176,13 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
           omega)
       born := fun hs => P.bornAfter (KF.ok.lite.same rfl rfl rfl) (n := sa.g.bo) (by show sa.g.bo ≤ s1.g.bo; omega)
         ((BornP.keys (s := sa) hs KF.soft_keys o).tail (s' := rew s1 sa.g.re) rfl rfl)
+      chain := fun hs =>
+        (show ChainN sa.g.bo s1 from ChainN.ofKeys hs KF.soft_keys).seq (P.chain KF.ok.softTop)
+          ((P.edges (KF.ok.elt.same rfl rfl rfl)).base (sa := s1) rfl rfl) KF.ok P.ok
+          (by show sa.g.bo ≤ s1.g.bo; omega) (P.softFr KF.ok.softLt) (fun t ht _ _ => by
+            have e : t = o := ht
+            subst e
+            exact KF.own_o.lp)
       edges := fun hok =>
         (KF.edges.base (sa := sa) rfl rfl).seq ((P.edges (KF.ok.elt.same rfl rfl rfl)).base (sa := s1) rfl rfl)
           (by show sa.g.bo ≤ s1.g.bo; omega) (Or.inl (by show sa.g.bo ≤ o; omega))
@@ -637,6 +644,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     hnn hlax h4 h5 h6 h7
     (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))
     (fun _ _ => (Own.of_ge hok1 (Nat.le_refl _)).same hso3)
+    (fun _ => (Own.of_ge hok1 (Nat.le_refl _)).same hso3) (fun hs => ChainN.ofSame hs hso3)
   refine ⟨hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out) (by
     rw [hs3]
     exact Jmps.emitOf (sa := rew s1 sa.g.re) (s := s1) rfl rfl (Nat.le_refl _) _ (fun t ht => by
@@ -1084,6 +1092,13 @@ theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Na
     exact Pp.th_lax h1 (Pq.th_lax (h2 ▸ h))
   born := fun hs => Pp.bornAfter (Pq.ok.lite.same rfl rfl rfl) (n := sa.g.bo) Pq.bo_le
     ((Pq.born (hs.same (s' := rew sa M) rfl rfl)).tail (s' := rew s1 sa.g.re) rfl rfl)
+  chain := fun hs =>
+    (show ChainN sa.g.bo s1 from Pq.chain (hs.same (s' := rew sa M) rfl rfl)).seq (Pp.chain Pq.ok.softTop)
+      ((Pp.edges (Pq.ok.elt.same rfl rfl rfl)).base (sa := s1) rfl rfl) Pq.ok Pp.ok Pq.bo_le
+      (Pp.softFr Pq.ok.softLt) (fun t ht hn _ => by
+        have e : t = nq.th.there := ht
+        subst e
+        exact (Pq.own.th hn).lp)
   edges := fun hok =>
     ((Pq.edges (hok.same rfl rfl rfl)).base (sa := sa) rfl rfl).seq
       ((Pp.edges (Pq.ok.elt.same rfl rfl rfl)).base (sa := s1) rfl rfl) Pq.bo_le Pq.th_new
@@ -1509,7 +1524,7 @@ toward a goal without a need hands back, when the block handed back is new. -/
 theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (goal : CGoalL LS)
     (P : PostN0 sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex) (hJ : Jmps sa sb (PickT goal))
     (hN : NoJmp sa nex.th.there → NoJmp sb nex.th.there) (hE : ELt sa → EJ sa.g.bo sa sb (PickT goal))
-    (hB : SoftTop sa → BornP sa.g.bo sb nex.th.there)
+    (hB : SoftTop sa → BornP sa.g.bo sb nex.th.there) (hC : SoftTop sa → ChainN sa.g.bo sb)
     (hF : FamHome sa → FamG sb nex.laz ∧ FamFr sa sb)
     (hNm : Names sa sb (fun _ => False) (fun _ => False)) :
     Post sa sb goal region nex where
@@ -1517,6 +1532,7 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
   fam := hF
   edges := hE
   born := hB
+  chain := hC
   defs := P.defs.wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
   once := P.once
   ok := P.ok
@@ -1581,7 +1597,7 @@ theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (go
     show t ≠ sa.g.bo
     omega))) P.th_nojmp (fun hok => (P.edges hok).wide (fun t ht h => absurd h (by
     show t ≠ sa.g.bo
-    omega))) P.born (fun hH => P.fam (FamG.ofSureFree hH (fun x hx => by cases hx)))
+    omega))) P.born P.chain (fun hH => P.fam (FamG.ofSureFree hH (fun x hx => by cases hx)))
     ((P.names).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
       (fun _ _ ⟨q, hq, _⟩ => by cases hq))
 
@@ -1795,6 +1811,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
     (fun h => absurd (show sa.g.bo < sa.g.bo from h) (Nat.lt_irrefl _))
     (fun _ _ => (Own.of_ge hok (Nat.le_refl _)).same rfl)
+    (fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl) (fun hs => ChainN.ofSame hs rfl)
   refine ⟨trivial, PostN.toFlat CGoalL.done (PP Sure.bunt ⟨[], sa.g.bo⟩
     (Jmps.emitOf (sa := sa) (s := rew sa M) rfl rfl (Nat.le_refl _) _ (fun t ht => by
       rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))

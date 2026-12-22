@@ -313,6 +313,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     (fun r hr hr' => by have a := rP r hr; have b := rQ r hr'; omega)
     trivial rfl PQ gQ hride hp5 h6 h7 (fun h => absurd h (Nat.lt_irrefl _))
     (fun _ _ => (Own.of_ge hok (Nat.le_refl _)).same hso3)
+    (fun _ => (Own.of_ge hok (Nat.le_refl _)).same hso3) (fun hs => ChainN.ofSame hs hso3)
   refine ⟨hpb, PP _ _ (by
     rw [hs3]
     exact Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by

@@ -929,6 +929,7 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
     (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) h4 h5 h6 h7
     (fun h => absurd (show o < s1.g.bo from h) (by omega))
     (fun _ h => Bool.noConfusion (show true = false from h))
+    (fun _ => (Own.of_ge hok1 (show s1.g.bo ≤ o by omega)).same X3.soft) (fun hs => ChainN.ofSame hs X3.soft)
   refine ⟨hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out) (J3.base (sa := rew s1 sa.g.re) (Nat.le_refl _) rfl rfl)
     (fun x hx hn hN => N3 x (hN.same rfl rfl rfl)
       (fun e => hn (by rw [lazyRegs_ofSure]; simp [flattenNeed, e]))
@@ -1883,6 +1884,8 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) h4' h5 h6 h7
     (fun h => absurd (show callBlock < sa.g.bo from h) (by have h' : sa.g.bo ≤ callBlock := hoge; omega))
     (fun _ h => Bool.noConfusion (show true = false from h))
+    (fun _ => (Own.of_ge hok (show sa.g.bo ≤ callBlock from hoge)).same X3.soft)
+    (fun hs => ChainN.ofSame hs X3.soft)
   refine ⟨hpb, PostN.toFlat CGoalL.done (PP Sure.bunt ⟨[], sa.g.bo⟩
     ((J3.base (sa := sa) (Nat.le_refl _) rfl rfl).wide (fun _ _ h => h.elim))
     (fun x hx _ hN => N3 x (hN.same rfl rfl rfl)

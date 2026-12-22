@@ -102,7 +102,8 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (h4 : rq (CGoalL.next (ofSure (lazyReg rQ)) (jmp0 ob)) region s3 = some (nexFol0, s4))
     (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h6 : rp (CGoalL.next (ofSure (lazyReg rP)) nexFol.th) region s5 = some (nexSub, s6))
-    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
+    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb))
+    (hOb : s1.g.bo ≤ ob → Own s3 ob) (hC3 : SoftTop s1 → ChainN s1.g.bo s3) :
     pre sb ∧ (∀ (surG : Sure LS) (thG : Jmp), Jmps s1 s3 (fun t => t = thG.there) →
       Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       ((jmp0 ob).there < s1.g.bo → (jmp0 ob).there = thG.there) →
@@ -142,7 +143,8 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       PostN1 s1 sb (ofSure surG) thG region nex) ∧
     (∀ surG : Sure LS, Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False) →
       Names s1 sb (fun x => x ∈ lazyRegs (ofSure surG))
-        (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) := by
+        (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) ∧
+    (SoftTop s1 → ChainN s1.g.bo sb) := by
   have rQe : ∀ r, r ∈ flattenNeed (lazyReg rQ : Sure LS).ned → r = rQ := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have rPe : ∀ r, r ∈ flattenNeed (lazyReg rP : Sure LS).ned → r = rP := fun r hr => by
@@ -163,7 +165,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (fun r hr => by rw [rPe r hr]; exact hPo)
     (fun r hr hr' => hPQ ((rPe r hr).symm.trans (rQe r hr')))
     trivial rfl PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
-    (fun _ h => Bool.noConfusion (show true = false from h))
+    (fun _ h => Bool.noConfusion (show true = false from h)) hOb hC3
   refine ⟨hpb, PP, gb, ?_, PN0, JT, NJ⟩
   -- (RUN)
   intro σ w subj rs n f hW hN hRA hO hFp hFq hRp hRq hSp hSq'

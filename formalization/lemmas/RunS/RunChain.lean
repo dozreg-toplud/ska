@@ -280,6 +280,16 @@ theorem hold_same {s s' : GenSf TM} (hok : StOK s) (hso : s'.soft = s.soft) :
   intro o c' hc'
   rw [hso] at hc'
   exact ⟨c', hc', fun hk => hok.soft.out o c' hc' hk⟩
+/-- A label at or above `bo-gen` of a state with the same calls is `last` and `plain` of none. -/
+theorem OwnLP.of_top {s s' : GenSf TM} (hs : SoftTop s) (hok' : StOK s') (hso : s'.soft = s.soft) {t : Nat}
+    (ht : s.g.bo ≤ t) : OwnLP s' t := fun x c hc => by
+  have S := (hok'.dom.shape x c hc).pos
+  have hx : x < s.g.bo := by
+    rcases Nat.lt_or_ge x s.g.bo with h | h
+    · exact h
+    · rw [hso, hs x h] at hc; cases hc
+  constructor <;> omega
+
 /-! ## The clause of the posts -/
 
 /-- **(CHAIN) of the calls that a call of `$` opens**: a call open at a block at or above `n` has its `plain` at
@@ -289,19 +299,26 @@ def ChainN (n : Nat) (s : GenSf TM) : Prop :=
 
 theorem ChainN.chain {s : GenSf TM} (h : ChainN 0 s) : Chain s := fun o c hc => (h o c hc (Nat.zero_le _)).2
 
-/-- Every call of the state behind is at a block where a call of the well formed state before is open: none is
-at or above its `bo-gen`. -/
-theorem ChainN.ofOld {s s' : GenSf TM} (hok : StOK s)
+/-- Every call of the state behind is at a block where a call of the state before is open: none is at or above
+its `bo-gen`. -/
+theorem ChainN.ofOld {s s' : GenSf TM} (hs : SoftTop s)
     (hold : ∀ o c', HoonMap.get s'.soft o = some c' → ∃ c, HoonMap.get s.soft o = some c) :
     ChainN s.g.bo s' := fun o c' hc' hn => by
   obtain ⟨c, hc⟩ := hold o c' hc'
-  have := hok.key_lt hc
-  omega
+  rw [hs o hn] at hc
+  cases hc
 
-theorem ChainN.ofSame {s s' : GenSf TM} (hok : StOK s) (hso : s'.soft = s.soft) : ChainN s.g.bo s' :=
-  ChainN.ofOld hok (fun o c' hc' => ⟨c', by rw [← hso]; exact hc'⟩)
+/-- No call is opened where none was open (the form of `BornP.keys`). -/
+theorem ChainN.ofKeys {s s' : GenSf TM} (hs : SoftTop s)
+    (hk : ∀ x, HoonMap.get s.soft x = Option.none → HoonMap.get s'.soft x = Option.none) : ChainN s.g.bo s' :=
+  fun o c' hc' hn => by
+    rw [hk o (hs o hn)] at hc'
+    cases hc'
 
-theorem ChainN.refl {s : GenSf TM} (hok : StOK s) : ChainN s.g.bo s := ChainN.ofSame hok rfl
+theorem ChainN.ofSame {s s' : GenSf TM} (hs : SoftTop s) (hso : s'.soft = s.soft) : ChainN s.g.bo s' :=
+  ChainN.ofKeys hs (fun x h => by rw [hso]; exact h)
+
+theorem ChainN.refl {s : GenSf TM} (hs : SoftTop s) : ChainN s.g.bo s := ChainN.ofSame hs rfl
 
 /-- The clause reads the blocks and the calls only. -/
 theorem ChainN.same {n : Nat} {s s' : GenSf TM} (h : ChainN n s) (hg : s'.g.blocks = s.g.blocks)
@@ -310,22 +327,45 @@ theorem ChainN.same {n : Nat} {s s' : GenSf TM} (h : ChainN n s) (hg : s'.g.bloc
   obtain ⟨h1, h2⟩ := h o c hc hn
   exact ⟨h1, fun u he => h2.1 u (he.same hg hso), fun u he => h2.2 u (he.same hg hso)⟩
 
+/-- **The frame of the old calls** that the clause reads: a call open at an old block behind the step was open
+at that block, and where it goes on is an old label. -/
+def SoftFr (s s' : GenSf TM) : Prop :=
+  ∀ o c', o < s.g.bo → HoonMap.get s'.soft o = some c' →
+    ∃ c, HoonMap.get s.soft o = some c ∧ (c'.kin ≠ 1 → c'.out < s.g.bo)
+
+theorem SoftFr.of_eq {s s' : GenSf TM} (hl : SoftLt s)
+    (h : ∀ o, o < s.g.bo → HoonMap.get s'.soft o = HoonMap.get s.soft o) : SoftFr s s' :=
+  fun o c' ho hc' => by
+    rw [h o ho] at hc'
+    exact ⟨c', hc', fun hk => (hl o c' hc' hk).2⟩
+
+theorem SoftFr.of_same {s s' : GenSf TM} (hl : SoftLt s) (hso : s'.soft = s.soft) : SoftFr s s' :=
+  SoftFr.of_eq hl (fun o _ => by rw [hso])
+
+/-- From a frame of the records that keeps the kind and `out`. -/
+theorem SoftFr.of_rec {s s' : GenSf TM} (hl : SoftLt s)
+    (h : ∀ o, o < s.g.bo → ∀ c', HoonMap.get s'.soft o = some c' →
+      ∃ c, HoonMap.get s.soft o = some c ∧ c'.kin = c.kin ∧ c'.out = c.out) : SoftFr s s' :=
+  fun o c' ho hc' => by
+    obtain ⟨c, hc, e1, e2⟩ := h o ho c' hc'
+    exact ⟨c, hc, fun hk => by rw [e2]; exact (hl o c hc (by rw [← e1]; exact hk)).2⟩
+
 /-- **A call behind a call.**  The second has the frame of the edges toward targets of which those at or above
 `n` are `last` and `plain` of no call (the block that the first hands back, (OWN)); a target below `n` is below
 `plain` of every call that the first opened. -/
 theorem ChainN.seq {n : Nat} {s1 s' : GenSf TM} {T : Nat → Prop} (h1 : ChainN n s1) (h2 : ChainN s1.g.bo s')
-    (hE : EJ s1.g.bo s1 s' T) (hok1 : StOK s1) (hok' : StOK s') (hn : n ≤ s1.g.bo)
-    (hso : ∀ o, o < s1.g.bo → HoonMap.get s'.soft o = HoonMap.get s1.soft o)
+    (hE : EJ s1.g.bo s1 s' T) (hok1 : StOK s1) (hok' : StOK s') (hn : n ≤ s1.g.bo) (hso : SoftFr s1 s')
     (hT : ∀ t, T t → n ≤ t → t < s1.g.bo → OwnLP s1 t) : ChainN n s' := by
   intro o c' hc' ho
   rcases Nat.lt_or_ge o s1.g.bo with hlt | hge
-  · have hc1 : HoonMap.get s1.soft o = some c' := by rw [← hso o hlt]; exact hc'
-    obtain ⟨hp, hCc⟩ := h1 o c' hc1 ho
-    refine ⟨hp, hCc.step hE hok1 hok' (fun t ht htl => ?_) hc1 hc' (fun hk => hok1.soft.out o c' hc1 hk)⟩
+  · obtain ⟨c, hc1, hout⟩ := hso o c' hlt hc'
+    obtain ⟨hp, hCc⟩ := h1 o c hc1 ho
+    have S := (hok1.dom.shape o c hc1).pos
+    have S' := (hok'.dom.shape o c' hc').pos
+    refine ⟨by omega, hCc.step hE hok1 hok' (fun t ht htl => ?_) hc1 hc' hout⟩
     rcases Nat.lt_or_ge t n with h | h
-    · have := (hok1.dom.shape o c' hc1).pos
-      constructor <;> omega
-    · exact hT t ht h htl o c' hc1
+    · constructor <;> omega
+    · exact hT t ht h htl o c hc1
   · obtain ⟨hp, hCc⟩ := h2 o c' hc' hge
     exact ⟨by omega, hCc⟩
 
@@ -333,18 +373,17 @@ theorem ChainN.seq {n : Nat} {s1 s' : GenSf TM} {T : Nat → Prop} (h1 : ChainN 
 theorem ChainN.then {n : Nat} {s1 s' : GenSf TM} {T : Nat → Prop} (h1 : ChainN n s1)
     (hE : EJ s1.g.bo s1 s' T) (hok1 : StOK s1) (hok' : StOK s') (hn : n ≤ s1.g.bo) (hso : s'.soft = s1.soft)
     (hT : ∀ t, T t → n ≤ t → t < s1.g.bo → OwnLP s1 t) : ChainN n s' :=
-  h1.seq (ChainN.ofSame hok1 hso) hE hok1 hok' hn (fun o _ => by rw [hso]) hT
+  h1.seq (ChainN.ofSame hok1.softTop hso) hE hok1 hok' hn (SoftFr.of_same hok1.softLt hso) hT
 
 /-- **(CHAIN) of the whole state behind a call**: from (CHAIN) before it, the clause of the post, the frame of the
 edges, and targets that are `last` and `plain` of no call. -/
 theorem Chain.ofN {s s' : GenSf TM} {T : Nat → Prop} (hC : Chain s) (hN : ChainN s.g.bo s')
-    (hE : EJ s.g.bo s s' T) (hok : StOK s) (hok' : StOK s')
-    (hso : ∀ o, o < s.g.bo → HoonMap.get s'.soft o = HoonMap.get s.soft o)
+    (hE : EJ s.g.bo s s' T) (hok : StOK s) (hok' : StOK s') (hso : SoftFr s s')
     (hT : ∀ t, T t → t < s.g.bo → OwnLP s t) : Chain s' := by
   intro o c' hc'
   rcases Nat.lt_or_ge o s.g.bo with hlt | hge
-  · have hc : HoonMap.get s.soft o = some c' := by rw [← hso o hlt]; exact hc'
-    exact hC.step hE hok hok' hT hc hc' (fun hk => hok.soft.out o c' hc hk)
+  · obtain ⟨c, hc, hout⟩ := hso o c' hlt hc'
+    exact hC.step hE hok hok' hT hc hc' hout
   · exact (hN o c' hc' hge).2
 
 end Formalization.SkaModel.RunSpec

@@ -1,4 +1,5 @@
 import lemmas.RunS.RunEpiBorn
+import lemmas.RunS.RunChainBorn
 import lemmas.RunS.RunMeanDefer
 import lemmas.RunS.RunBornMean
 import lemmas.RunS.RunPairBorn
@@ -55,7 +56,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
     (hNJ : NoJmp s5 t) (hOw : Own s5 t) (hE : EJ s4.g.bo s4 s5 (fun x => x = nb.th.there))
-    (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t)
+    (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t) (hC : ChainN s4.g.bo s5)
     (hF : FamP sa s5 laz nb.laz)
     (hN : Names sa s5 (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
     PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ := by
@@ -68,6 +69,11 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     { ok := X.ok
       th_nojmp := fun _ => hNJ
       born := fun hs => hB (P.born hs)
+      chain := fun hs => (P.chain hs).seq hC hE P.ok X.ok P.bo_le (SoftFr.of_eq P.ok.softLt X.soft_old)
+        (fun t ht hn _ => by
+          have e : t = nb.th.there := ht
+          subst e
+          exact (P.own.th hn).lp)
       edges := fun hok => (P.edges hok).seqT hE P.bo_le
         (P.tgt hok (Nat.le_refl _) ⟨Or.inr rfl, fun a => NoJmp.of_elt hok a⟩)
       own := ⟨P.own.old.transX X.owns P.bo_le hexA, fun _ => hOw,
@@ -138,11 +144,11 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
     (hNJ : NoJmp s5 t) (hOw : Own s5 t) (hE : EJ s4.g.bo s4 s5 (fun x => x = nb.th.there))
-    (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t)
+    (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t) (hC : ChainN s4.g.bo s5)
     (hF : FamP sa s5 laz nb.laz)
     (hN : Names sa s5 (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
     PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ :=
-  P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft hJ hD hNJ hOw hE hB hF hN
+  P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft hJ hD hNJ hOw hE hB hC hF hN
 
 set_option maxHeartbeats 3200000 in
 /-- **The bracket of a hint without the prologue block**: `+past-if`, the block `epil` of the op `opE`, the
@@ -552,6 +558,11 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         exact BornP.born s4 _ _ region PB.ok (n := sx.g.bo) (th1 := nb.th.there) PB.bo_le h ht4
           (fun g hg => by simp [finTargets, jmp0] at hg; exact hg) (fun _ => rfl)
           (fun _ ep body ha => by cases ha; exact ⟨hepB, fun u hu => hepF u hu _⟩))
+      (by
+        have ok5 := X.ok
+        rw [hS5] at ok5 ⊢
+        exact ChainN.born s4 _ _ region PB.ok ok5
+          (fun t ht => by simp [finTargets, jmp0] at ht; rw [ht]; exact ht4) (fun _ => ht4))
       hFQ
       (by
         rw [hS5]

@@ -156,8 +156,10 @@ theorem run_reqFree (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       (RecW.ofNone h0)).1
     H.2.1.ok (H.2.1.own.old.2.1 (ReqShAll.none h0))
 
-/-- **What is left of `S1Rest.pre`** at the state that `+run` toward `%done` hands back: `CallS` of every open
-call (`callS_of`: seven clauses of it), and nothing else.  The two write facts of the records (`hnd`, `hRD` of
+/-- **What is left of `S1Rest.pre`** at the state that `+run` toward `%done` hands back: the clause `env` of
+`CallS` of every open call (the bell of a call that is not a deferred `%mean` is in `env.need` under the need of
+the call's record), and nothing else.  The facts of `last` and `plain` of every open call are (CHAIN), a clause of
+the post of every law since the fortieth run (`Post.chainAll`); the START state owes it (`hC0`), from `SoftNone`.  The two write facts of the records (`hnd`, `hRD` of
 `preR_of`) are (REC-W) of the state handed back, a theorem since the fortieth run (`run_bondPos`, the frame `BK`
 of every law).  (FAM-HOME) and (PEND-FAM) of the state handed back are the field `fam` of the post since the
 thirty-ninth run.  What the START state owes: (FAM-HOME), (REQ-NODES), (BOND-POS), (REC-W), all four from
@@ -167,11 +169,14 @@ theorem run_preR_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
-    (hF0 : FamHome s0) (hR0 : ReqN s0) (hB0 : BondPos s0) (hW0 : RecW s0)
-    (hS : ∀ o e, HoonMap.get s1.soft o = some e → CallS env.need s1 o e) :
+    (hF0 : FamHome s0) (hR0 : ReqN s0) (hB0 : BondPos s0) (hW0 : RecW s0) (hC0 : Chain s0)
+    (henv : ∀ o e, HoonMap.get s1.soft o = some e → e.kin ≠ 2 → env.need e.b = some (needToOrd e.ned)) :
     PreR env.need s1 (PendP s1 nex.laz) := by
   obtain ⟨a1, a2, a3, a4⟩ := run_pend env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   have P := (run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre).1
+  have hC1 : Chain s1 := P.chainAll hok hC0 (fun t ht _ => (ht : False).elim)
+  have hS : ∀ o e, HoonMap.get s1.soft o = some e → CallS env.need s1 o e :=
+    fun o e he => callS_of P.ok hC1 he (henv o e he)
   obtain ⟨⟨hF, _, hP⟩, _⟩ := P.fam hF0
   obtain ⟨hnd, hRD⟩ := recW_iff.1
     (run_bondPos env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre hR0 hB0 hW0).2
@@ -183,10 +188,10 @@ theorem run_preR_of_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
     (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : SoftNone s0)
-    (hS : ∀ o e, HoonMap.get s1.soft o = some e → CallS env.need s1 o e) :
+    (henv : ∀ o e, HoonMap.get s1.soft o = some e → e.kin ≠ 2 → env.need e.b = some (needToOrd e.ned)) :
     PreR env.need s1 (PendP s1 nex.laz) :=
   run_preR_of env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre (FamHome.ofNone h0) (ReqN.ofNone h0)
-    (BondPos.none h0) (RecW.ofNone h0) hS
+    (BondPos.none h0) (RecW.ofNone h0) (Chain.ofNone h0) henv
 
 end Formalization.SkaModel.RunSpec
 
