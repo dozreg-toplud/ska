@@ -261,13 +261,15 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
         simp [entries, List.map_map]
       rw [e]; exact hkeys
   have hplA : ∀ q ∈ about k sa.g.bo laz whole, ∀ o' c, HoonMap.get (hopS sa ⟨[], tt⟩).soft o' = some c →
-      c.plain ≠ q.o := by
-    intro q hq o' c hc e'
+      c.plain ≠ q.o ∧ c.last ≠ q.o := by
+    intro q hq o' c hc
     have hc' : HoonMap.get sa.soft o' = some c := hc
     rcases habout q hq with e | ⟨q', hq'', ho, _⟩
     · have := hok.plain_lt hc'
+      have := hok.last_lt hc'
       omega
-    · rw [← ho] at e'; exact (hG.own.ent q' hq'' o' c hc').2.1 e'.symm
+    · rw [← ho]
+      exact ⟨fun e' => (hG.own.ent q' hq'' o' c hc').2.1 e'.symm, fun e' => (hG.own.ent q' hq'' o' c hc').1 e'.symm⟩
   obtain ⟨K0, H, KB, R, wk⟩ := walkM (N := sa.g.re) k sa.g.bo laz _ sb hw hok1 hwp hEM hnd hplA
   have hre : sa.g.re ≤ sb.g.re := wk.re_le
   have hgb_bo : sb.g.bo = sa.g.bo + 1 := wk.bo

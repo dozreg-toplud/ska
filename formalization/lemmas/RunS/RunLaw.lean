@@ -241,6 +241,28 @@ theorem StOK.plain_free {s : GenSf TM} (h : StOK s) {o : Nat} {c : SoftCall}
       rw [e, h.dom.plainNB o c hc] at h1; cases h1
     · exact h.plain_ne_head hc h2 e⟩
 
+/-- `last` of an open call is the head of no open call ((POS) for its own head, (OWN-APART) for another). -/
+theorem StOK.last_ne_head {s : GenSf TM} (h : StOK s) {o : Nat} {c : SoftCall}
+    (hc : HoonMap.get s.soft o = some c) {o2 : Nat} {c2 : SoftCall}
+    (h2 : HoonMap.get s.soft o2 = some c2) : c2.head ≠ c.last := by
+  intro e
+  by_cases eo : o = o2
+  · subst eo
+    rw [hc] at h2; cases h2
+    have := (h.dom.shape o c hc).pos; omega
+  · exact h.dom.apart o c o2 c2 hc h2 eo c.last (Or.inr (Or.inr (Or.inl rfl))) (Or.inl e.symm)
+
+/-- `last` of an open call against a need whose entries belong to no call, as `StOK.plain_free`. -/
+theorem StOK.last_free {s : GenSf TM} (h : StOK s) {o : Nat} {c : SoftCall}
+    (hc : HoonMap.get s.soft o = some c) {laz : Lazy LS}
+    (hE : ∀ q ∈ entries (A 0) laz whole, Own s q.o) :
+    c.last < s.g.bo ∧ (∀ q ∈ entries (A 0) laz whole, q.o ≠ c.last) ∧ ¬ SoftBlk s laz c.last :=
+  ⟨h.last_lt hc, fun q hq => (hE q hq o c hc).1, fun ⟨q, hq, p, hp, hb⟩ => by
+    rcases hb with e | ⟨c2, h2, e⟩
+    · have h1 := h.sofp _ p hp
+      rw [e, h.dom.lastNB o c hc] at h1; cases h1
+    · exact h.last_ne_head hc h2 e⟩
+
 /-- Ops that go only in front of the entries of a need and of the blocks of the bond and the heads of its
 entries at soft labels, when the entries belong to no call. -/
 theorem NoPl.of_frame {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {K : Nat → List Pole}
@@ -248,9 +270,11 @@ theorem NoPl.of_frame {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {K : Nat →
     (hK : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → ¬ SoftBlk s laz x → K x = [])
     (hp : ∀ o c, HoonMap.get s.soft o = some c → ∀ p ∈ K o, pureOp p = true) :
     NoPl s K :=
-  ⟨fun o c hc => (by
+  ⟨fun o c hc => ⟨(by
     obtain ⟨a, b, d⟩ := hok.plain_free hc hE
-    exact hK _ a b d), hp⟩
+    exact hK _ a b d), (by
+    obtain ⟨a, b, d⟩ := hok.last_free hc hE
+    exact hK _ a b d)⟩, hp⟩
 
 /-- The same when ops may go in front of the goal's target if the sure need holds `%lax`. -/
 theorem NoPl.of_goal {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {th : Jmp} (G : OwnG s laz th)
@@ -258,12 +282,17 @@ theorem NoPl.of_goal {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {th : Jmp} (G
     (hK : ∀ x, x < s.g.bo → (x = th.there → noLax laz.sure.ned = true) →
       (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → ¬ SoftBlk s laz x → K x = [])
     (hp : ∀ o c, HoonMap.get s.soft o = some c → ∀ p ∈ K o, pureOp p = true) : NoPl s K :=
-  ⟨fun o c hc => (by
+  ⟨fun o c hc => ⟨(by
     obtain ⟨a, b, d⟩ := hok.plain_free hc G.ent
     refine hK _ a (fun e => ?_) b d
     cases hn : noLax laz.sure.ned with
     | true => rfl
-    | false => exact absurd e.symm ((G.th hn o c hc).2.1)), hp⟩
+    | false => exact absurd e.symm ((G.th hn o c hc).2.1)), (by
+    obtain ⟨a, b, d⟩ := hok.last_free hc G.ent
+    refine hK _ a (fun e => ?_) b d
+    cases hn : noLax laz.sure.ned with
+    | true => rfl
+    | false => exact absurd e.symm ((G.th hn o c hc).1))⟩, hp⟩
 
 /-- A step that opens no call, toward a goal without a need. -/
 theorem OwnP.ofAll {sa sb : GenSf TM} {nex : NextL LS} (hok : StOK sa) (hA : OwnAll sa sb)

@@ -416,10 +416,11 @@ theorem GateFam.emit {s : GenSf TM} (h : FamHome s) (hok : StOK s) (b : Blob) (h
 /-- A label that belongs to no call and is no block of a bond is a home block of no open call. -/
 theorem Own.noHome {s : GenSf TM} {y : Nat} (h : Own s y) (hn : HoonMap.get s.soft y = none) :
     ∀ o c, HoonMap.get s.soft o = some c → ¬ HomeB o c y := fun o c hc hh => by
-  rcases hh with e | e | ⟨hk, body, ha⟩
+  rcases hh with e | e | ⟨hk, body, ha⟩ | e
   · rw [e, hc] at hn; cases hn
   · exact (h o c hc).2.1 e
   · exact (h o c hc).2.2 y body hk ha rfl
+  · exact (h o c hc).1 e
 
 theorem nodup_of_flatMap {α : Type} (f : α → List Nat) : ∀ (L : List α), (L.flatMap f).Nodup →
     ∀ a ∈ L, (f a).Nodup

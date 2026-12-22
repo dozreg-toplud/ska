@@ -1116,7 +1116,7 @@ theorem into_step {s : GenSf TM} {gb : Gen TM} {o axe : Nat} {sur sd sr : Sure L
     (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re)
     (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none)
     (hto : HoonMap.get s.sofp o = none) (hts : HoonMap.get s.soft o = none)
-    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ o) :
+    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ o ∧ c.last ≠ o) :
     ∃ K, Prep (at1 o K) s.g gb ∧ StOK ⟨gb, s.soft, s.sofp⟩ ∧
     (flattenNeed sd.ned ++ flattenNeed sr.ned).Nodup ∧
     (∀ z ∈ flattenNeed sd.ned ++ flattenNeed sr.ned, z < gb.re ∧ (z ∈ flattenNeed sur.ned ∨ s.g.re ≤ z)) ∧
@@ -1247,7 +1247,7 @@ theorem inl_law (axe : Nat) : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, I
     (T.flatMap Spt.regs).Nodup → (∀ x ∈ T.flatMap Spt.regs, x < s.g.re) →
     (∀ x ∈ T.flatMap Spt.regs, HoonMap.get s.g.cond x = none) →
     (∀ t ∈ T, HoonMap.get s.sofp t.o = none ∧ HoonMap.get s.soft t.o = none) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ t.o ∧ c.last ≠ t.o) →
     ∃ KK : Nat → List Pole, StOK ⟨g', s.soft, s.sofp⟩ ∧ Prep KK s.g g' ∧
     (∀ x, HoonMap.get (unpM g') x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, KK x ++ b.body, b.fin⟩) ∧
@@ -1610,11 +1610,12 @@ theorem into_law {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {don rcp : Lazy 
     (fun t ht o' c hc => by
       rcases List.mem_cons.1 ht with rfl | ht
       · have h3 := hok.plain_lt (o := o') (c := c) hc
-        show c.plain ≠ s.g.bo
+        have h4 := hok.last_lt (o := o') (c := c) hc
+        show c.plain ≠ s.g.bo ∧ c.last ≠ s.g.bo
         omega
       · obtain ⟨e, he, heo, _⟩ := hTk t ht
         rw [← heo]
-        exact (G.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o' c hc).2.1.symm)
+        exact ⟨(G.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o' c hc).2.1.symm, (G.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o' c hc).1.symm⟩)
   have hbo : g'.bo = s.g.bo + 1 := congrArg (fun g : Gen TM => g.bo) P.rest
   have hcd : g'.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
@@ -1986,7 +1987,7 @@ theorem into_step_nodef {s : GenSf TM} {gb : Gen TM} {axe o : Nat} {sur sd sr : 
     (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re)
     (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none)
     (hts : HoonMap.get s.soft o = none)
-    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ o) :
+    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ o ∧ c.last ≠ o) :
     StOK ⟨gb, s.soft, s.sofp⟩ ∧ gb.cond = s.g.cond ∧ gb.bo = s.g.bo ∧ s.g.re ≤ gb.re ∧
     (∀ z ∈ flattenNeed sd.ned ++ flattenNeed sr.ned, z < gb.re ∧ (z ∈ flattenNeed sur.ned ∨ s.g.re ≤ z)) ∧
     ∀ x, NoDef s x → (x ∈ flattenNeed sd.ned ++ flattenNeed sr.ned ∨ (x < s.g.re ∧ x ∉ flattenNeed sur.ned) ∨

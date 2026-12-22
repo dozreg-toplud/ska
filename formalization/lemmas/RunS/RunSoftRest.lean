@@ -268,10 +268,11 @@ theorem callP_of {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Na
     have hN := aftN_of ok he hk hpl
     refine ⟨hN, fun bO hb x b hR hsk hx => ?_, fun bO hb x e' hR he' => ?_⟩
     · have hnh : ¬ HomeB o e x := by
-        rintro (h | h | ⟨h1, h2⟩)
+        rintro (h | h | ⟨h1, h2⟩ | h)
         · exact (hN x hR).2.2.2 h
         · exact (hN x hR).2.2.1 h
         · exact hsk (hs2 x h1 h2)
+        · exact (hN x hR).2.1 h
       have hlt := unp_regs_lt ok hx
       refine ⟨fun p hp r hr => ?_, fun r hr => ?_⟩
       · have hm : r ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin :=

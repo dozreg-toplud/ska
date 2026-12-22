@@ -461,7 +461,7 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
       (h.dom.shape.mono (s' := s') (fun o c' hc' => by
           obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun o c hc x _ b hx => ⟨b, hx, rfl, rfl⟩) (fun o c hc x _ hx => hx)
-        (hq := fun o c _ b' hb' p hp' => Or.inr ⟨b', hb', hp'⟩)
+        (hq := fun o c _ b' hb' p hp' => Or.inr ⟨b', hb', hp'⟩) (hl := fun o c _ b hb => hb)
         (fun o c hc r hr hn => by
           cases hk : HoonMap.get s'.g.cond r with
           | none => rfl
@@ -1013,8 +1013,9 @@ theorem FamHome.atKernWalkS (r o : Nat) (v : Noun) : ∀ (es : List (LazyEnt LS)
       rw [List.mem_singleton.1 hq]
     -- the state behind the gate is well formed
     have ok1 : StOK s1 := w1.ok hok
-      ⟨fun o' c hc => w1.nil _ (filter_o_nil (fun q hq => by
-          rw [hone q hq]; exact (pre.own e hme o' c hc).2.1)),
+      ⟨fun o' c hc => ⟨w1.nil _ (filter_o_nil (fun q hq => by
+          rw [hone q hq]; exact (pre.own e hme o' c hc).2.1)), w1.nil _ (filter_o_nil (fun q hq => by
+          rw [hone q hq]; exact (pre.own e hme o' c hc).1))⟩,
         noPl2_of_nil w1.nil (fun q hq => by rw [hone q hq]; exact pre.nb e hme)⟩
     -- the registers of the entries
     have hsreg : ∀ e' ∈ e :: rest, ∀ y ∈ flattenNeed e'.sure.ned,
@@ -1119,8 +1120,9 @@ theorem kern_famS {s s' : GenSf TM} {o : Nat} {laz : Lazy LS} {r : Nat}
   have hone : ∀ q ∈ [(⟨o, laz.sure, A 0, whole⟩ : Req)], q.o = o := fun q hq => by
     rw [List.mem_singleton.1 hq]
   have ok1 : StOK s1 := w1.ok hok1
-    ⟨fun o' c hc => w1.nil _ (filter_o_nil (fun q hq => by
-        rw [hone q hq]; exact (hOo o' c hc).2.1)),
+    ⟨fun o' c hc => ⟨w1.nil _ (filter_o_nil (fun q hq => by
+        rw [hone q hq]; exact (hOo o' c hc).2.1)), w1.nil _ (filter_o_nil (fun q hq => by
+        rw [hone q hq]; exact (hOo o' c hc).1))⟩,
       noPl2_of_nil w1.nil (fun q hq => by rw [hone q hq]; exact hso)⟩
   have hsure : ∀ y ∈ flattenNeed laz.sure.ned, y < s.g.re ∧ HoonMap.get s.g.cond y = none := fun y hy =>
     ⟨hG.regs y (mem_lazyRegs.2 (Or.inl hy)), hG.ncond y (mem_lazyRegs.2 (Or.inl hy))⟩
@@ -1397,8 +1399,9 @@ theorem Unused.atKernWalkS (r o : Nat) (v : Noun) {x : Nat} (hxr : x ≠ r) :
       rw [List.mem_singleton.1 hq]
     -- the state behind the gate is well formed
     have ok1 : StOK s1 := w1.ok hok
-      ⟨fun o' c hc => w1.nil _ (filter_o_nil (fun q hq => by
-          rw [hone q hq]; exact (pre.own e hme o' c hc).2.1)),
+      ⟨fun o' c hc => ⟨w1.nil _ (filter_o_nil (fun q hq => by
+          rw [hone q hq]; exact (pre.own e hme o' c hc).2.1)), w1.nil _ (filter_o_nil (fun q hq => by
+          rw [hone q hq]; exact (pre.own e hme o' c hc).1))⟩,
         noPl2_of_nil w1.nil (fun q hq => by rw [hone q hq]; exact pre.nb e hme)⟩
     -- the registers of the entries
     have hsreg : ∀ e' ∈ e :: rest, ∀ y ∈ flattenNeed e'.sure.ned,
@@ -1479,8 +1482,9 @@ theorem kern_unusedS {s s' : GenSf TM} {o : Nat} {laz : Lazy LS} {r : Nat}
   have hone : ∀ q ∈ [(⟨o, laz.sure, A 0, whole⟩ : Req)], q.o = o := fun q hq => by
     rw [List.mem_singleton.1 hq]
   have ok1 : StOK s1 := w1.ok hok1
-    ⟨fun o' c hc => w1.nil _ (filter_o_nil (fun q hq => by
-        rw [hone q hq]; exact (hOo o' c hc).2.1)),
+    ⟨fun o' c hc => ⟨w1.nil _ (filter_o_nil (fun q hq => by
+        rw [hone q hq]; exact (hOo o' c hc).2.1)), w1.nil _ (filter_o_nil (fun q hq => by
+        rw [hone q hq]; exact (hOo o' c hc).1))⟩,
       noPl2_of_nil w1.nil (fun q hq => by rw [hone q hq]; exact hso)⟩
   have hsure : ∀ y ∈ flattenNeed laz.sure.ned, y < s.g.re ∧ HoonMap.get s.g.cond y = none := fun y hy =>
     ⟨hG.regs y (mem_lazyRegs.2 (Or.inl hy)), hG.ncond y (mem_lazyRegs.2 (Or.inl hy))⟩
@@ -1696,12 +1700,17 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
     obtain ⟨⟨K0, R, hwk⟩, hnc⟩ := walk (A 0)
     have hunp := hwk.unpM hok1
     have hre : s.g.re + 1 ≤ s'.g.re := hwk.re_le
-    refine ⟨hwk.ok hok1 ⟨fun o' c hc => hwk.nil _ (by
+    refine ⟨hwk.ok hok1 ⟨fun o' c hc => ⟨hwk.nil _ (by
         have hne : c.plain ≠ o := fun e => (hOo o' c hc).2.1 e.symm
         rw [aboutAt _ _ hne]
         exact filter_o_nil (fun q hq' => by
           obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
-          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2.1)),
+          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2.1)), hwk.nil _ (by
+        have hne : c.last ≠ o := fun e => (hOo o' c hc).1 e.symm
+        rw [aboutAt _ _ hne]
+        exact filter_o_nil (fun q hq' => by
+          obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
+          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).1))⟩,
         noPl2_of_nil hwk.nil (about_nb hG.th_soft (fun q hq => EntAt.soft_none hok (hG.ent q hq)) _ _)⟩, rfl, by omega, hwk.bo, hwk.tags, ?_, ?_, ?_, hnc, ?_,
       fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk), ?_, ?_, ?_, ?_,
       (by have h := hwk.reqOld; rw [hregs] at h; exact h.base (Nat.le_refl _) (Nat.le_succ _) rfl),
@@ -2059,8 +2068,9 @@ theorem Quiet.atKernWalkS (r o : Nat) (v : Noun) {ep x : Nat} (hxr : x ≠ r) :
       rw [List.mem_singleton.1 hq]
     -- the state behind the gate is well formed
     have ok1 : StOK s1 := w1.ok hok
-      ⟨fun o' c hc => w1.nil _ (filter_o_nil (fun q hq => by
-          rw [hone q hq]; exact (pre.own e hme o' c hc).2.1)),
+      ⟨fun o' c hc => ⟨w1.nil _ (filter_o_nil (fun q hq => by
+          rw [hone q hq]; exact (pre.own e hme o' c hc).2.1)), w1.nil _ (filter_o_nil (fun q hq => by
+          rw [hone q hq]; exact (pre.own e hme o' c hc).1))⟩,
         noPl2_of_nil w1.nil (fun q hq => by rw [hone q hq]; exact pre.nb e hme)⟩
     -- the registers of the entries
     have hsreg : ∀ e' ∈ e :: rest, ∀ y ∈ flattenNeed e'.sure.ned,
@@ -2143,8 +2153,9 @@ theorem kern_quietS {s s' : GenSf TM} {o : Nat} {laz : Lazy LS} {r : Nat}
   have hone : ∀ q ∈ [(⟨o, laz.sure, A 0, whole⟩ : Req)], q.o = o := fun q hq => by
     rw [List.mem_singleton.1 hq]
   have ok1 : StOK s1 := w1.ok hok1
-    ⟨fun o' c hc => w1.nil _ (filter_o_nil (fun q hq => by
-        rw [hone q hq]; exact (hOo o' c hc).2.1)),
+    ⟨fun o' c hc => ⟨w1.nil _ (filter_o_nil (fun q hq => by
+        rw [hone q hq]; exact (hOo o' c hc).2.1)), w1.nil _ (filter_o_nil (fun q hq => by
+        rw [hone q hq]; exact (hOo o' c hc).1))⟩,
       noPl2_of_nil w1.nil (fun q hq => by rw [hone q hq]; exact hso)⟩
   have hsure : ∀ y ∈ flattenNeed laz.sure.ned, y < s.g.re ∧ HoonMap.get s.g.cond y = none := fun y hy =>
     ⟨hG.regs y (mem_lazyRegs.2 (Or.inl hy)), hG.ncond y (mem_lazyRegs.2 (Or.inl hy))⟩
@@ -2230,7 +2241,8 @@ theorem kernGate_quiet (r o : Nat) : GateQLeaf (kernGate r o) (fun x => x = r) :
   intro oL sur s g' h hok ⟨hob, hnh, hreg, hnd⟩ hR
   obtain ⟨st, U⟩ := kernGate_use h hok.gok (hR r rfl).1 (hR r rfl).2 hob hreg hnd
   have hbare : Bare s oL := by
-    refine ⟨?_, fun o c hc e => hnh o c hc (Or.inr (Or.inl e.symm))⟩
+    refine ⟨?_, fun o c hc => ⟨fun e => hnh o c hc (Or.inr (Or.inl e.symm)),
+      fun e => hnh o c hc (Or.inr (Or.inr (Or.inr e.symm)))⟩⟩
     cases hc : HoonMap.get s.soft oL with
     | none => rfl
     | some c => exact absurd (Or.inl rfl) (hnh oL c hc)

@@ -506,7 +506,10 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
           -- (PLAIN2X): the prologue block of a deferred `%mean` is the block that `+soft-new` was handed
           show HoonMap.get (bornS s1 B c region).g.blocks c.plain = some _
           rw [hpl, bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
-          exact congrArg some (hB2x hk ep body ha)⟩
+          exact congrArg some (hB2x hk ep body ha), by
+          -- (LAST-EMPTY): `last` is the hop block that `+soft-bond` emits
+          show HoonMap.get (bornS s1 B c region).g.blocks (s1.g.bo + 1) = some ⟨[], [], Termin.hop (jmp0 c.plain)⟩
+          rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_pos rfl, hpl]; rfl⟩
     · rw [if_neg h2] at hc'
       by_cases h0 : k = s1.g.bo
       · rw [if_pos h0] at hc'; cases hc'
@@ -525,7 +528,7 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
             have hk := h.key_lt hc'
             rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
             exact H.bpure b hb p hp, fun hk => hold _ _ (H.plain1 hk),
-            fun hk ep body ha => hold _ _ (H.plain2x hk ep body ha)⟩
+            fun hk ep body ha => hold _ _ (H.plain2x hk ep body ha), hold _ _ H.lastE⟩
   · rw [bornS_blocks] at hx
     rw [bornS_soft] at hc'
     by_cases h3 : x = s1.g.bo + 3
