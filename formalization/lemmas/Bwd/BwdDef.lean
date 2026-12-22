@@ -24,8 +24,8 @@ does not return, and a code that returned `0` there would satisfy them: (BWD) is
 * `NeedDetT code need`: (NEED-DET) backward, the termination half.  Where the reference returns on the subject
   `y` that `+soft-cons` rebuilds of `x` (`Reb`), it returns on `x`.  The forward (NEED-DET) (`NeedDet`,
   `Fin/FinProg.lean`) goes from `x` to `y`.
-* `ArgsDetT code need`: two subjects that fit the bell and split alike by its need: where the reference returns
-  on one it returns on the other.  (Asked by `BwdHyb.lean` only.) -/
+* `ArgsDet code need`: two subjects that fit the bell and split alike by its need: where the reference returns
+  on one it returns on the other, the same up to the content of mean frames.  (Asked by `BwdHyb.lean` only.) -/
 
 namespace Formalization.SkaModel.RunSpec
 
@@ -109,13 +109,16 @@ def NeedDetT (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) : Pr
     SkaModel.Fits b.less x → Reb nd b.less x y →
     (nommF libT (A 0) code m t y nm).isSome = true → ∃ m', (nommF libT (A 0) code m' t x nm).isSome = true
 
-/-- **The reference does not see what the need leaves out, termination** (a NAMED PREMISE, a statement about the
-reference and the need alone): of two subjects that fit the bell and split alike by its need, where the reference
-returns on one it returns on the other. -/
-def ArgsDetT (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) : Prop :=
-  ∀ b nm nd x y vals t m, code b = some nm → need b = some nd →
-    SkaModel.Fits b.less x → SkaModel.Fits b.less y → split nd x = some vals → split nd y = some vals →
-    (nommF libT (A 0) code m t x nm).isSome = true → ∃ m', (nommF libT (A 0) code m' t y nm).isSome = true
+/-- **The reference does not see what the need leaves out** (a NAMED PREMISE, a statement about the reference and
+the need alone): of two subjects that fit the bell and split alike by its need, where the reference returns on
+one it returns on the other, the same up to the content of mean frames.  (The value half follows from the forward
+recursion where the bell has a straight by arguments, `prog_args`: both outcomes are the outcome of the one run of
+the code on the one split.  The termination half is new.) -/
+def ArgsDet (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) : Prop :=
+  ∀ b nm x y vals t m r, code b = some nm → SkaModel.Fits b.less x → SkaModel.Fits b.less y →
+    (need b).bind (fun nd => split nd x) = some vals → (need b).bind (fun nd => split nd y) = some vals →
+    nommF libT (A 0) code m t x nm = some r →
+    ∃ m' r', nommF libT (A 0) code m' t y nm = some r' ∧ blur (some r') = blur (some r)
 
 theorem FinBwd.toX {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
     {str : Straight TM} (h : FinBwd need code b nm str) : FinBwdX need code b nm str :=
