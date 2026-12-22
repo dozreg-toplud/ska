@@ -58,8 +58,8 @@ def mkOf (mk0 : Noun → Noun → Option Tone) : Trace → Noun → Noun → Opt
 /-- **What the abstract law takes of the answers.** -/
 structure AskOK (env : CallEnv) (code : Bell → Option Nomm) (ask : Trace → Noun → Bell → Option Tone)
     (mk0 : Noun → Noun → Option Tone) : Prop where
-  prod : ∀ t x b nb v, code b = some nb → ask t x b = some (Tone.zero v) →
-    ∃ m, nommF libT (A 0) code m t x nb = some (Tone.zero v)
+  prod : ∀ t x b v, ask t x b = some (Tone.zero v) →
+    ∃ nb m, code b = some nb ∧ nommF libT (A 0) code m t x nb = some (Tone.zero v)
   prodN : ∀ u f v, mk0 u f = some (Tone.zero v) → ∃ m, minkF libT (A 0) m [] u f = some (Tone.zero v)
   pure : ∀ b nb, (env.pure b = true ∨ env.cod b = some true) → code b = some nb → ∀ x, SkaModel.Fits b.less x →
     ∀ t r, ask t x b = some r → ∃ v, r = Tone.zero v
@@ -155,10 +155,11 @@ law as they are. -/
 theorem askOK_fuel {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     (hen : EnvOK env snd code) (hsr : SureRead env code) (n : Nat) :
     AskOK env code (askF code (A 0) n) (fun u f => minkF libT (A 0) n [] u f) where
-  prod := fun t x b nb v hb h => by
+  prod := fun t x b v h => by
     have h' : ((code b).bind fun nb => nommF libT (A 0) code n t x nb) = some (Tone.zero v) := h
-    rw [hb] at h'
-    exact ⟨n, h'⟩
+    cases hb : code b with
+    | none => rw [hb] at h'; cases h'
+    | some nb => rw [hb] at h'; exact ⟨nb, n, rfl, h'⟩
   prodN := fun u f v h => ⟨n, h⟩
   pure := fun b nb hp hb x hx t r h => by
     have h' : ((code b).bind fun nb => nommF libT (A 0) code n t x nb) = some r := h
@@ -489,15 +490,12 @@ theorem askOK_tot {env : CallEnv} {code : Bell → Option Nomm} {fk : Trace → 
       Drv.SureAtT code b ned)
     (hrT : ∀ b, Drv.SureReadAtT code b (env.sure b)) :
     AskOK env code (askT code fk) (mkT fk0) where
-  prod := fun t x b nb v hb h => by
+  prod := fun t x b v h => by
     cases hS : refS code b x t with
     | some r =>
       rw [askT_some hS] at h
       cases h
-      obtain ⟨nm, m, hb', hr⟩ := refS_some hS
-      rw [hb] at hb'
-      cases hb'
-      exact ⟨m, hr⟩
+      exact refS_some hS
     | none =>
       rw [askT_none hS] at h
       have e : fk t = Tone.zero v := Option.some.inj h
