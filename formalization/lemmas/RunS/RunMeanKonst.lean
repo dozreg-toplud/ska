@@ -135,7 +135,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       RunEqN env code sup (Nomm.mean p b q body k) laz th sa sb nex ∧ Ents E sb nex.laz := by
   obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core env snd code hpre hE hen rq q hq (Pole.hce n body)
     (Pole.hcp n body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
-    (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5
+    (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ _ x hx => by cases hx) (fun _ _ x hx => by cases hx)
   obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal env code hpre hE rp p hp region PB (surP := Sure.bunt)
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     (by simp [Sure.bunt, flattenNeed])
@@ -143,6 +143,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     trivial rfl gB (rides_of_empty env.cod p _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7 (fun _ => rfl)
+    (fun _ _ r hr => by simp [Sure.bunt, flattenNeed] at hr)
   refine ⟨hpb, PP, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
@@ -252,7 +253,7 @@ theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have hd5 : s5.g.drop = false := by
     obtain ⟨_, PB, _⟩ := bracket_core env snd code PreOK.any hE hen rq q hq (Pole.hce n body)
       (Pole.hcp n body) rfl rfl hps hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
-      (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5
+      (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ _ x hx => by cases hx) (fun _ _ x hx => by cases hx)
     exact PB.ok.nodrop
   cases hs : snd p NeedOrd.none with
   | false =>

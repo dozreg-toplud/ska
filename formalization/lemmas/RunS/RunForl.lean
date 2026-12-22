@@ -300,6 +300,56 @@ theorem forl_run {s : GenSf TM} (hok : StOK s) (r o : Nat) (b : Blob)
     forl_run_aux hok r o b hb hpar hso hr hrc _ _ _ (by omega) (Nat.le_succ _) (forlS_blk hok r o hrc).2.2
       w S E hE hF⟩
 
+/-- The three blocks of `+forl` name new registers: a step of the families (thirty-eighth run). -/
+theorem forlS_fam {s : GenSf TM} (hok : StOK s) (r o : Nat) (ho : o < s.g.bo)
+    (hso : HoonMap.get s.soft o = none) (hr : r < s.g.re) (hH : FamHome s) :
+    FamHome (forlS s r o) ∧ FamFr s (forlS s r o) ∧ FamKeep s (forlS s r o) := by
+  have X1 : CallExt s (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩) [] := by
+    refine ((CallExt.refl hok []).re.re).emit _ ?_ ?_ ?_ ?_
+    · intro t ht
+      simp [finTargets, jmp0] at ht
+      rw [ht]; exact ho
+    · intro x hx
+      simp [Opt.blockDefs] at hx
+      show x < s.g.re + 1 + 1
+      omega
+    · intro x hx
+      simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+    · intro t ht
+      simp [finTargets, jmp0] at ht
+      rw [ht]; exact hso
+  have X2 : CallExt s (emitS (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
+      ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩) [] := by
+    refine X1.emit _ ?_ ?_ ?_ ?_
+    · intro t ht
+      simp [finTargets] at ht
+      show t < s.g.bo + 1
+      omega
+    · intro x hx
+      simp [Opt.blockDefs, Opt.aliasDst] at hx
+      show x < s.g.re + 1 + 1
+      omega
+    · intro x hx
+      simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx
+      show x < s.g.re + 1 + 1
+      omega
+    · intro t ht
+      simp [finTargets] at ht
+      rw [ht]; exact hok.soft_none (Nat.le_refl _)
+  obtain ⟨a1, f1, k1⟩ := hH.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
+    (by show s.g.re ≤ s.g.re + 1 + 1; omega) ⟨[r], [], Termin.hop (jmp0 o)⟩
+    (fun x hx => by simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx)
+  obtain ⟨a2, f2, k2⟩ := a1.emitRe X1.ok X1.ok rfl (fun _ => rfl) rfl (Nat.le_refl _)
+    ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩ (fun x hx => Or.inr (by
+      have e : x = s.g.re := by simpa [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] using hx
+      rw [e]; exact k1.noFam (NoFam.unp_ge hok (Nat.le_refl _))))
+  obtain ⟨a3, f3, k3⟩ := a2.emitRe X2.ok X2.ok rfl (fun _ => rfl) rfl (Nat.le_refl _)
+    ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.hop ⟨[some (s.g.re + 1)], s.g.bo⟩⟩ (fun x hx => Or.inr (by
+      have e : x = s.g.re + 1 := by simpa [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] using hx
+      rw [e]; exact k2.noFam (k1.noFam (NoFam.unp_ge hok (Nat.le_succ _)))))
+  exact ⟨a3, (f1.trans f2 (by show s.g.re ≤ s.g.re + 1 + 1; omega)).trans f3
+    (by show s.g.re ≤ s.g.re + 1 + 1; omega), (k1.trans k2).trans k3⟩
+
 /-- The state after `+forl` only adds blocks and registers. -/
 theorem forlS_ext {s : GenSf TM} (hok : StOK s) (region : List Nat) (r o : Nat) (ho : o < s.g.bo)
     (hso : HoonMap.get s.soft o = none) (hr : r < s.g.re) : CallExt s (forlS s r o) region := by

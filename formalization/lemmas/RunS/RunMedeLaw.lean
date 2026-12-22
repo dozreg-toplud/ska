@@ -311,7 +311,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
     rw [hKdef, wk.nil x hU]
     rfl
   have hpost : PostN sa sb laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
-    refine ⟨⟨wk.ok hok1 (wk.noPl hok1 hplA), by omega, hre, ?frame, fun x _ h => wk.soft_none h, ?sold, ?spold,
+    refine ⟨⟨⟨wk.ok hok1 (wk.noPl hok1 hplA), by omega, hre, ?frame, fun x _ h => wk.soft_none h, ?sold, ?spold,
       fun x _ => wk.cond x, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
       wk.soft_none hbo_s, ?regs, ?nodup,
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
@@ -335,7 +335,19 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
       fun _ => (EJ.emit hok ⟨[], [], Termin.hop ⟨[], tt⟩⟩
         (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)).trans (wk.ej hok1 (fun _ => False))
         (Nat.le_succ _) (fun _ hf => hf.elim),
-      fun hs => BornP.keys (s := sa) hs (fun x h => wk.soft_none h) _⟩
+      fun hs => BornP.keys (s := sa) hs (fun x h => wk.soft_none h) _⟩, ?fam⟩
+    case fam =>
+      -- the pass of (HOME): the hop block names no register; the walk is the leaf `LeavesL.medeS`
+      rintro Lv ⟨hH, hGF, hPF⟩
+      obtain ⟨h1, f1, _⟩ := hH.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _)
+        ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun x hx => by simp [Opt.finRegs, Opt.jmpRegs] at hx)
+      have g1 : FamG (hopS sa ⟨[], tt⟩) laz := FamG.fly f1 h1 ⟨hGF, hPF⟩ hG.regs (fun _ _ => rfl)
+      obtain ⟨h2, f2⟩ := Lv.late.medeS k sa.g.bo laz _ sb hw hok1
+        ((hG.needFam hok hkeys).mono (Nat.le_refl _) rfl (Nat.le_succ _) rfl rfl)
+        ⟨Nat.lt_succ_self _, hbo_p,
+          Own.noHome ((Own.of_ge hok (Nat.le_refl _)).same rfl) (hok.soft_none (Nat.le_refl _))⟩
+        (fun e he p hp c hc => hpc _ (List.mem_map.2 ⟨e, he, rfl⟩) p hp c hc) g1
+      exact ⟨FamG.ofSureFree h2 (fun x hx => by cases hx), f1.trans f2 (Nat.le_refl _)⟩
     case sold =>
       intro x hx hq
       have hr := (wk.rnil x (fun q hq' p hp => by

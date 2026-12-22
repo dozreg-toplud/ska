@@ -1,5 +1,6 @@
 import lemmas.RunS.RunReq
 import lemmas.RunS.RunEpiPath
+import lemmas.RunS.RunFamDef
 
 /-! # (RUN) in the form the induction over `+run` needs, for goals without a need (track RN1, 2026-12-10)
 
@@ -387,6 +388,10 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   is behind no epilogue, and no old block is (`BornP`, `RunEpiPath.lean`).  Executed in shadows: harness H71,
   rows `sEpiFrBorn`, `sEpiFrOld`. -/
   born : SoftTop sa → BornP sa.g.bo sb nex.th.there
+  /-- (FAM-HOME), since 2026-12-22 (Fable 5.2, run 38): the pass of (HOME) by families.  From (FAM-HOME) before
+  the call: (FAM-HOME) behind it, (GOAL-FREE) and (PEND-FAM) of the need handed back, and the frame of the
+  families.  Executed: harness H74c, rows `sFam3*`, `sGoalBlkFree3`, `sPendInFam3`. -/
+  fam : Leaves → FamHome sa → FamG sb nex.laz ∧ FamFr sa sb
 
 /-- The frame of the records of a call: the old calls are the same. -/
 theorem Post.recFr {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}

@@ -892,7 +892,8 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
       (fun hk => by have h1 := (hreg x hk).1; have h2 : x < sa.g.re := hx; omega)
       (Or.inl (by have h2 : x < sa.g.re := hx; omega)))
     (fun h => absurd (show o < s1.g.bo from h) (by omega)) (E3.base (sa := rew s1 sa.g.re) rfl rfl)
-    (fun _ => NJ3) (fun hs => BornP.same (s := rew s1 sa.g.re) hs X3.soft _), gb, ?_⟩
+    (fun _ => NJ3) (fun hs => BornP.same (s := rew s1 sa.g.re) hs X3.soft _)
+    (fun _ => FamX.ofNone (s1 := rew s1 sa.g.re) hp1 hp3 (fun e he => by cases he)), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -1163,7 +1164,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     env code 1 goal region (rew sa M) sx nz hz hflat hps0 hok0 hG0 ⟨hst.norm, hst.keys, hst.lax⟩
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
   have hns : NoSoftEnt sx nz.laz := NoSoftEnt.of_none Pq.ok hpx nz.laz
-  have KF := (kerf_law hk Pq.ok hGz hns).toS hns Pq.ok hGz
+  have KF := (kerf_law hk Pq.ok hGz hns).toS hns Pq.ok hGz hpx
   have hp1 : SoftNone s1 := PreOK.none sx s1 (fun o ho' => KF.soft_keys o ho') hpx
   -- the state in which the blocks of the call are emitted
   have hbox : sa.g.bo ≤ sx.g.bo := Pq.bo_le
@@ -1333,7 +1334,7 @@ theorem two_monoH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := liftS_bind_some hcb
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hns : NoSoftEnt (rew sa M) laz := NoSoftEnt.of_none hok0 hps laz
-  have KF := (kerf_law hk hok0 (hG.rew hM) hns).toS hns hok0 (hG.rew hM)
+  have KF := (kerf_law hk hok0 (hG.rew hM) hns).toS hns hok0 (hG.rew hM) hps
   obtain ⟨nexFol0, s4, h4, h⟩ := liftS_bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := liftS_bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := liftS_bind_some h
@@ -1810,7 +1811,8 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
       (Nat.lt_succ_of_lt (Nat.lt_of_lt_of_le hx hM)))
     (fun h => absurd (show callBlock < sa.g.bo from h) (by have h' : sa.g.bo ≤ callBlock := hoge; omega))
     ((E3.base (sa := sa) rfl rfl).wide (fun _ _ h => h.elim)) (fun _ => NJ3)
-    (fun hs => BornP.same (s := sa) hs X3.soft _)), ?_, gb⟩
+    (fun hs => BornP.same (s := sa) hs X3.soft _)
+    (fun _ => FamX.ofNone hps hp3 (fun e he => by cases he))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

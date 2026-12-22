@@ -605,6 +605,30 @@ structure Forked (s0 sF : GenSf TM) (laz : Lazy LS) (th : Jmp) (o0 o1 : Nat) (su
     else if o = s0.g.bo + 2 then some ⟨flattenNeed laz.sure.ned, [], Termin.hop ⟨[], th.there⟩⟩
     else HoonMap.get s0.g.blocks o
 
+/-- **`+fork-sure` in the pass of (HOME)** (thirty-eighth run): the three new blocks name the registers of the
+copies, which are new. -/
+theorem Forked.fam {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok : StOK s0) (h : FamHome s0) :
+    FamHome sF ∧ FamFr s0 sF ∧ FamKeep s0 sF := by
+  obtain rfl := F.o0_eq
+  obtain rfl := F.o1_eq
+  refine h.newBlocks hok F.soft F.cond F.frame (fun x b hx hb y hy => ?_)
+  have key : ∀ (n : Need), (∀ z ∈ flattenNeed n, s0.g.re ≤ z) →
+      y ∈ Opt.finRegs (Termin.hop ⟨(flattenNeed n).map some, s0.g.bo + 2⟩) → NoFam s0 y := by
+    intro n hn hy
+    simp [Opt.finRegs, Opt.jmpRegs] at hy
+    exact NoFam.of_ge hok (hn y hy)
+  by_cases h0 : x = s0.g.bo
+  · rw [h0, F.b0] at hb; cases hb
+    exact key sur0.ned (fun z hz => (F.fresh z (Or.inl hz)).1) (by simpa using hy)
+  · by_cases h1 : x = s0.g.bo + 1
+    · rw [h1, F.b1] at hb; cases hb
+      exact key sur1.ned (fun z hz => (F.fresh z (Or.inr hz)).1) (by simpa using hy)
+    · by_cases h2 : x = s0.g.bo + 2
+      · rw [h2, F.bj] at hb; cases hb
+        simp [Opt.finRegs, Opt.jmpRegs] at hy
+      · rw [F.ok.unpM_none (by rw [F.bo]; omega)] at hb; cases hb
+
 /-- (JUMPS) of `+fork-sure`: the copies hop to the join, the join to the goal's target. -/
 theorem Forked.jmps {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
     (F : Forked s0 sF laz th o0 o1 sur0 sur1) : Jmps s0 sF (fun t => t = th.there) := by
@@ -1250,7 +1274,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     rw [T.sofp_old l (by omega), hsp0 l (by omega), hsp1 l (by omega), F.sofp]
   have cd : ∀ k, k < s0.g.re → HoonMap.get s7.g.cond k = HoonMap.get s0.g.cond k := fun k hk => by
     rw [T.cond_old k (by omega), P0.cond_old k (by omega), P1.cond_old k (by omega), F.cond]
-  refine ⟨hp7, ⟨⟨T.ok, by omega, by omega, fun o ho _ _ _ => fr o ho, fun o ho h => by rw [so o ho]; exact h,
+  refine ⟨hp7, ⟨⟨⟨T.ok, by omega, by omega, fun o ho _ _ _ => fr o ho, fun o ho h => by rw [so o ho]; exact h,
     fun o ho _ => so o ho, fun l hl _ => sp l hl, cd, ?keep, T.th_args,
     Or.inl (by have := T.th_new; omega), T.th_blk, ?ent, T.th_soft, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag,
     ?blk, T.lax, T.norm, T.keys, ?lab, ReqOld.of_eq so, fun h => absurd h (by have := T.th_new; omega),
@@ -1313,7 +1337,23 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         (BornP.seqE P1.ok.epiLt (by have := P1.bo_le; omega) bF0 (P0.born P1.ok.softTop) P0.recFr
           (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
         (BornP.keep P1.ok.epiLt (by have := P1.bo_le; omega) bF1 (P0.born P1.ok.softTop) P0.recFr
-          (P0.edges P1.ok.elt).pfr ht1)⟩, ?run, g7, by have := T.th_new; omega⟩
+          (P0.edges P1.ok.elt).pfr ht1)⟩, ?fam⟩, ?run, g7, by have := T.th_new; omega⟩
+  case fam =>
+    -- the pass of (HOME): `+fork-sure`, the branches toward the copies, the first need in flight, the tail
+    rintro Lv ⟨hH, _, _⟩
+    obtain ⟨hHF, fF, kF⟩ := F.fam hok0 hH
+    have n1 : ∀ x ∈ flattenNeed sur1.ned, NoFam sF x := fun x hx =>
+      kF.noFam (NoFam.of_ge hok0 (F.fresh x (Or.inr hx)).1)
+    have n0 : ∀ x ∈ flattenNeed sur0.ned, NoFam sF x := fun x hx =>
+      kF.noFam (NoFam.of_ge hok0 (F.fresh x (Or.inl hx)).1)
+    obtain ⟨gA, fA⟩ := P1.fam Lv (FamG.ofSureFree hHF n1)
+    obtain ⟨gB, fB⟩ := P0.fam Lv (FamG.ofSureFree gA.1 (fun x hx =>
+      fA.noFam (n0 x hx) (F.fresh x (Or.inl hx)).2))
+    have gA3 : FamG s3 nex1.laz := FamG.fly fB gB.1 gA.2 (fun x hx => (reg1 x hx).2)
+      (fun e he => hsp0 _ (ent1 _ (List.mem_map.2 ⟨e, he, rfl⟩)).2)
+    obtain ⟨g7', f7⟩ := T.fam Lv gB.1 gB.2 gA3.2
+    exact ⟨g7', ((fF.trans fA hreF).trans fB (by have := P1.re_le; omega)).trans f7
+      (by have := P1.re_le; have := P0.re_le; omega)⟩
   case lab =>
     intro x hx p hp
     refine Or.inl ?_

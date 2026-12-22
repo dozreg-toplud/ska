@@ -945,7 +945,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         rw [← ho]; exact hq q' hq''))]
     rfl
   have hpost : PostN sa ⟨gb, sa.soft, sa.sofp⟩ laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
-    refine ⟨⟨?ok, ?bo, hre, ?frame, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl,
+    refine ⟨⟨⟨?ok, ?bo, hre, ?frame, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl,
       fun x hx => hwk.cond_old x hx, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
       hok.soft_none (Nat.le_refl _), ?regs, ?nodup,
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _,
@@ -964,7 +964,18 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         have e : sa.g.bo = tt := List.mem_singleton.1 hm; omega)).prepU
         (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp,
       fun _ => EJ.hopPrep (s' := ⟨gb, sa.soft, sa.sofp⟩) hok ⟨[], tt⟩ htlt rfl K hunp,
-      fun hs => BornP.same hs (by rfl) _⟩
+      fun hs => BornP.same hs (by rfl) _⟩, ?fam⟩
+    case fam =>
+      -- the pass of (HOME): the hop block names no register; the walk of the gate at blocks
+      rintro L ⟨hH, hGF, hPF⟩
+      have G0 : GateFam sa (hopS sa ⟨[], tt⟩).g := GateFam.emit hH hok _ hok1 (fun x hx => by
+        simp [Opt.finRegs, Opt.jmpRegs] at hx)
+      have G1 : GateFam (hopS sa ⟨[], tt⟩) gb :=
+        GateFam.lazy (L.medeGate k) hok1 G0.home hw (fun _ hf => hf.elim)
+          ⟨Nat.lt_succ_self _, Own.noHome ((Own.of_ge hok (Nat.le_refl _)).same rfl) (hok.soft_none (Nat.le_refl _)),
+            fun y hy => (hG.sureReg hGF y hy).next G0, lazyRegs_nodup_sure hG.nodup⟩
+          (fun e he => (hG.entPre hok hGF he (hns e he)).next G0)
+      exact ⟨FamG.ofSureFree G1.home (fun x hx => by cases hx), G0.fr.trans G1.fr G0.re_le⟩
     case tags =>
       intro o _
       show HoonMap.get gb.tags o = _

@@ -206,8 +206,8 @@ theorem Post.goalN {sa s1 : GenSf TM} {goal : CGoalL LS} {region : List Nat} {ne
     | next _ _ => cases h
 
 /-- The same of a call toward a goal with a need. -/
-theorem PostN.goalN {sa s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN sa s1 laz th region nex) : GoalN s1 nex.laz nex.th :=
+theorem PostN0.goalN {sa s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN0 sa s1 laz th region nex) : GoalN s1 nex.laz nex.th :=
   ⟨P.th_args, P.th_blk, P.th_soft, fun q hq => (P.ent q hq).2, fun r hr => (P.regs r hr).2, P.nodup, P.ncond,
     P.once, P.own.g⟩
 
@@ -240,6 +240,10 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
     · omega
     · rw [h']; exact h2)
   born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
+  fam := fun Lv hH => by
+    obtain ⟨g1, f1⟩ := Pq.fam Lv hH
+    obtain ⟨g2, f2⟩ := Pp.fam Lv g1
+    exact ⟨g2, f1.trans f2 Pq.re_le⟩
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
   own := OwnP.trans Pq.own.old Pp.own Pq.bo_le (fun h1 h2 => by
@@ -302,8 +306,9 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
 /-- **`q` toward a goal with a need, then `p` toward what `q` handed back**: together they hand back what a call
 toward the goal hands back.  Every field of `PostN` that names the goal's need composes in its own shape: this
 is what the fields `blk`, `lab_new` and the second halves of `cond` and `ent_tag` are stated for. -/
-theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
-    (Pq : PostN sa s1 laz th region nq) (Pp : PostN s1 sb nq.laz nq.th region nex) :
+theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
+    (Pq : PostN sa s1 laz th region nq) (Pp : PostN1 s1 sb nq.laz nq.th region nex)
+    (hF : Leaves → FamP sa sb laz nex.laz) :
     PostN sa sb laz th region nex where
   defs := Pq.defs.trans Pp.defs Pq.re_le (fun x hx h => (Pq.regs x h).1.resolve_left (by omega))
   once := Pp.once
@@ -328,6 +333,7 @@ theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     · omega
     · exact h'.trans h2)
   born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
+  fam := hF
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
   own := OwnP.trans Pq.own.old Pp.own Pq.bo_le (fun h1 h2 => by
@@ -399,6 +405,13 @@ theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     rcases Pp.lab_new q hq p hp with h | ⟨e, he, p', hp', hpo⟩
     · exact Or.inl (Nat.le_trans Pq.bo_le h)
     · rw [← hpo]; exact Pq.lab_new e he p' hp'
+
+/-- **`q` toward a goal with a need, then `p` toward what `q` handed back**: the steps of the families compose
+(`FamP.then`); the other clauses are `PostN.thenG`. -/
+theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
+    (Pq : PostN sa s1 laz th region nq) (Pp : PostN s1 sb nq.laz nq.th region nex) :
+    PostN sa sb laz th region nex :=
+  Pq.thenG Pp.toPostN1 (fun Lv => (Pq.fam Lv).then (Pp.fam Lv) Pq.re_le)
 
 /-! ## 3. The two equations compose -/
 

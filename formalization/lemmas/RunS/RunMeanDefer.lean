@@ -65,6 +65,9 @@ theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   soft_keys := P.soft_keys
   soft_old := P.soft_old
   req_old := P.req_old.base (sa := rew sa R) (Nat.le_refl _) hR rfl
+  fam := fun Lv hG => by
+    obtain ⟨g, f⟩ := P.fam Lv (FamG.reSet.2 hG)
+    exact ⟨g, f.reL hR⟩
   sofp_old := P.sofp_old
   cond_old := fun k hk => P.cond_old k (Nat.lt_of_lt_of_le hk hR)
   keep := P.keep
@@ -185,6 +188,7 @@ def DeferLaw (E : GenSf TM → Req → Prop) (pre : GenSf TM → Prop)
     (∀ x ∈ flattenNeed subNed, R ≤ x ∧ x < sx.g.re) →
     (∀ x ∈ flattenNeed subNed, HoonMap.get sx.g.cond x = none) →
     (∀ x ∈ flattenNeed subNed, x ∉ lazyRegs laz) → (∀ x ∈ flattenNeed subNed, NoDef sx x) →
+    (∀ x ∈ flattenNeed subNed, Unused sx x) →
     pre sb ∧ PostN (rew sx R) sb laz th region nex ∧ Ents E sb nex.laz ∧
       DeferEq env code sup nm subNed laz th R sx sb nex
 
@@ -201,7 +205,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed) :
     DeferLaw E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
       subNed := by
-  intro R laz th region sx sb nex h hpa hok hG hg hS hR hreg hcn hnl hno
+  intro R laz th region sx sb nex h hpa hok hG hg hS hR hreg hcn hnl hno hun
   unfold meanDeferEnd at h
   obtain ⟨n1, s1, h1, h⟩ := bind_some h
   obtain ⟨epil, s2, h2, h⟩ := bind_some h
@@ -227,7 +231,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (fun c hc => by
       show Pole.hmp b ((flattenNeed subNed).map (unproxy c)) body = _
       rw [map_unproxy_fix (v := flattenNeed subNed) hc])
-    h1 h2 h2q h3 h5
+    h1 h2 h2q h3 h5 (fun _ _ x hx => (hun x hx).noFam) (fun _ _ x hx => (hun x hx).noFam)
   have PQ : PostN (rew sx R) s5 laz th region ⟨nb.laz, jmp0 prol⟩ := PB.rew_base hR
   obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal env code hpre hE rp p hp region PQ
     (surP := ⟨subNed, HoonSet.empty⟩)
@@ -242,6 +246,9 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     hnn (by rw [laxIn_ord, hord]; exact laxInO_noLax bNed hnlo) gB
     (rides_of_empty env.cod p _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7
     (fun _ => by show noLax subNed = true; rw [noLax_ord, hord]; exact hnlo)
+    (fun Lv hF r hr => by
+      obtain ⟨_, fB⟩ := PB.fam Lv (FamG.reSet.2 hF)
+      exact fB.noFam (hun r hr).noFam (hreg r hr).2)
   refine ⟨hpb, PP, gb, ?_⟩
   -- the equation
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hRd hSome
@@ -405,6 +412,7 @@ theorem defer_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (fun x hx => cond_none_of_ge hok (hreg x hx).1)
     (fun x hx hx' => by have := hG.regs x hx'; have := (hreg x hx).1; omega)
     (fun x hx => NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok (hreg x hx).1) rfl rfl rfl)
+    (fun x hx => Unused.reSet.1 (Unused.of_ge hok (hreg x hx).1))
   have PP' : PostN sa sb laz th region nex := PP
   refine ⟨hpb, PP', ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
@@ -502,6 +510,8 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (fun x hx hx' => by have h1 : M ≤ x := (Pq.regs x hx').1; have := (hreg x hx).2; omega)
     (fun x hx => Pq.defs x (hreg x hx).2 (fun h => h)
       (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok (hreg x hx).1) rfl rfl rfl))
+    (fun x hx => simple_flat_unused hflat hok0 hG0 hsn (hreg x hx).2
+      (Unused.reSet.1 (Unused.of_ge hok (hreg x hx).1)))
   refine ⟨hpb, Post.then_rew hM Pq Pk, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hW1 : WOld w (rew sx sa.g.re) (nz.laz :: rs.map (·.1)) :=

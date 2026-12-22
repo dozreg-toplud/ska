@@ -305,15 +305,7 @@ thirty-seventh run at the gate of `+lerf`), so the recorded need may hold regist
 not hold.  `FamHome.record` asks that the recorded need is of registers of the family already; `FamHome.recordN`
 lets them also be registers that occur nowhere in the state (`Unused`), which join the family of that call. -/
 
-/-- The register occurs nowhere in the state: no block of the open code names it, it is no proxy and what no
-proxy stands for, and no open call has it in its need, as its product, as the source or in the need of a
-recorded request. -/
-structure Unused (s : GenSf TM) (x : Nat) : Prop where
-  blk : ∀ y b, HoonMap.get (unpM s.g) y = some b → x ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
-  nprox : HoonMap.get s.g.cond x = none
-  ndef : ∀ k e, HoonMap.get s.g.cond k = some e → e.1 ≠ x
-  call : ∀ y e', HoonMap.get s.soft y = some e' → x ∉ flattenNeed e'.ned ∧ (e'.kin = 0 → e'.pro ≠ x) ∧
-    ∀ q ∈ e'.req, unproxy s.g.cond q.1 ≠ x ∧ x ∉ flattenNeed q.2.1
+/-! `Unused` (the register occurs nowhere in the state) is in `RunFamDef.lean`, with the leaves that read it. -/
 
 /-- A register at or above `re-gen` occurs nowhere. -/
 theorem Unused.of_ge {s : GenSf TM} (hok : StOK s) {x : Nat} (hx : s.g.re ≤ x) : Unused s x := by
@@ -341,6 +333,43 @@ theorem Unused.noFam {s : GenSf TM} {x : Nat} (h : Unused s x) : NoFam s x := fu
   · exact ((h.call o c hc).2.2 q hq).2 h1
   · obtain ⟨p, hp, hx⟩ := List.mem_flatMap.1 h1
     exact h.blk o b hb (List.mem_append_left _ (List.mem_flatMap.2 ⟨p, hp, famOp_sub hx⟩))
+
+/-- A register that occurs nowhere occurs nowhere in the state with `re-gen` set to another value. -/
+theorem Unused.reSet {s : GenSf TM} {N x : Nat} :
+    Unused s x ↔ Unused (⟨{ s.g with re := N }, s.soft, s.sofp⟩ : GenSf TM) x :=
+  ⟨fun h => ⟨fun y b hb => h.blk y b hb, h.nprox, fun k e hk => h.ndef k e hk, fun y e' he' => h.call y e' he'⟩,
+    fun h => ⟨fun y b hb => h.blk y b hb, h.nprox, fun k e hk => h.ndef k e hk, fun y e' he' => h.call y e' he'⟩⟩
+
+/-- **A register that occurs nowhere, across `+emit` of a block that does not name it** as the open code reads
+the block, from a state with the same open code, calls and proxies. -/
+theorem Unused.emitOf {sa s : GenSf TM} {x : Nat} (hu : Unused sa x) (hso : s.soft = sa.soft)
+    (hU : ∀ y, HoonMap.get (unpM s.g) y = HoonMap.get (unpM sa.g) y) (hcond : s.g.cond = sa.g.cond) (b : Blob)
+    (hb : ∀ y ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, unproxy sa.g.cond y ≠ x) :
+    Unused (emitS s b) x := by
+  have hc : (emitS s b).g.cond = sa.g.cond := hcond
+  refine ⟨fun y b' hb' hm => ?_, by rw [hc]; exact hu.nprox, fun k e hk => hu.ndef k e (by rw [← hc]; exact hk),
+    fun y e' he' => ?_⟩
+  · rw [get_unpM_emitS] at hb'
+    split at hb'
+    · cases hb'
+      have hx' : ∃ y ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x = unproxy s.g.cond y := by
+        rcases List.mem_append.1 hm with hx | hx
+        · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hx
+          obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp
+          rw [poleRegs_renPole] at hxp
+          obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hxp
+          exact ⟨y, List.mem_append_left _ (List.mem_flatMap.2 ⟨p0, hp0, hy⟩), rfl⟩
+        · have hx2 : x ∈ Opt.finRegs (renFin (unproxy s.g.cond) b.fin) := hx
+          rw [finRegs_renFin] at hx2
+          obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx2
+          exact ⟨y, List.mem_append_right _ hy, rfl⟩
+      obtain ⟨y, hy, e⟩ := hx'
+      rw [hcond] at e
+      exact hb y hy e.symm
+    · rw [hU] at hb'; exact hu.blk y b' hb' hm
+  · have he0 : HoonMap.get sa.soft y = some e' := by rw [← hso]; exact he'
+    obtain ⟨a, b0, c0⟩ := hu.call y e' he0
+    exact ⟨a, b0, fun q hq => ⟨by rw [hc]; exact (c0 q hq).1, (c0 q hq).2⟩⟩
 
 /-- **(FAM-HOME) across a recorded request whose need may hold registers that occur nowhere**: the call at `po`
 gets the request `q`; a register of its need is in the family of that call already or occurs nowhere in the

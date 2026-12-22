@@ -64,6 +64,53 @@ structure CopyPre (s : GenSf TM) (first : NextL LS) (second : Lazy LS) : Prop wh
   /-- (OWN), since 2026-12-20: no entry of the second need is at `last` or `plain` of an open soft call -/
   own2 : ∀ q ∈ entries (A 0) second whole, Own s q.o
 
+/-- What the leaf of `+copy` in the pass of (HOME) asks (`Leaves.copy`), from `CopyPre` (thirty-eighth run). -/
+theorem CopyPre.leaf {s : GenSf TM} {first : NextL LS} {second : Lazy LS} (C : CopyPre s first second)
+    (hok : StOK s) :
+    (∀ y ∈ lazyRegs first.laz ++ lazyRegs second, y < s.g.re ∧ HoonMap.get s.g.cond y = none) ∧
+    (∀ e ∈ first.laz.ents ++ second.ents, (HoonMap.get s.sofp e.o = none → e.o < s.g.bo) ∧
+      (∀ x c, HoonMap.get s.soft x = some c → e.o ≠ c.last ∧ e.o ≠ c.plain ∧
+        ∀ ep body, c.kin = 2 → c.aux = some (ep, body) → e.o ≠ ep) ∧ HoonMap.get s.soft e.o = none) := by
+  refine ⟨fun y hy => ?_, fun e he => ?_⟩
+  · rcases List.mem_append.1 hy with hy | hy
+    · exact ⟨C.goal.regs y hy, C.goal.ncond y hy⟩
+    · exact ⟨C.regs y hy, C.ncond y hy⟩
+  · have key : EntAt s e.o ∧ Own s e.o := by
+      rcases List.mem_append.1 he with he | he
+      · have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) first.laz whole := List.mem_map.2 ⟨e, he, rfl⟩
+        exact ⟨C.goal.ent _ hq, C.goal.own.ent _ hq⟩
+      · have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) second whole := List.mem_map.2 ⟨e, he, rfl⟩
+        exact ⟨C.ent _ hq, C.own2 _ hq⟩
+    refine ⟨fun hp => ?_, key.2, EntAt.soft_none hok key.1⟩
+    rcases key.1 with ⟨hb, _⟩ | hl
+    · exact unpM_lt hok hb
+    · rw [hp] at hl; cases hl
+
+/-- **The ending of a case with two parts as a step of the families** (thirty-eighth run): the first part from
+`s3` to `s5` toward `nexFol`, the second from `s5` to `s6` toward `nexSub` with `nexFol` riding, then `+copy`.
+`hGP` is the goal of the second part in the state behind the first. -/
+theorem copy_tail_fam (Lv : Leaves) {s3 s5 s6 s7 : GenSf TM} {lQ lazP : Lazy LS} {nexFol nexSub nex : NextL LS}
+    (hQ : FamP s3 s5 lQ nexFol.laz) (hP : FamP s5 s6 lazP nexSub.laz)
+    (hGP : FamHome s5 → FamFr s3 s5 → GFree s5 lazP ∧ PendFam s5 lazP)
+    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7)) (ok6 : StOK s6) (CP : CopyPre s6 nexSub nexFol.laz)
+    (r35 : s3.g.re ≤ s5.g.re) (r56 : s5.g.re ≤ s6.g.re)
+    (hreg : ∀ x ∈ lazyRegs nexFol.laz, x < s5.g.re)
+    (hsp : ∀ e ∈ nexFol.laz.ents, HoonMap.get s6.sofp e.o = HoonMap.get s5.sofp e.o) :
+    FamP s3 s7 lQ nex.laz := fun hG => by
+  obtain ⟨g5, f5⟩ := hQ hG
+  obtain ⟨g6, f6⟩ := hP ⟨g5.1, hGP g5.1 f5⟩
+  have gF := FamG.fly f6 g6.1 g5.2 hreg hsp
+  obtain ⟨g7, f7⟩ := Lv.copy _ _ _ _ _ h7 ok6 CP.goal.th_args (CP.leaf ok6).1 CP.nodup (CP.leaf ok6).2
+    CP.apart g6 gF.2
+  exact ⟨g7, (f5.trans f6 r35).trans f7 (by omega)⟩
+
+/-- The goal of the second part when it is a sure need whose registers are in no family before the first. -/
+theorem famGoal_sure {s3 s5 : GenSf TM} {surP : Sure LS} (hn : ∀ r ∈ flattenNeed surP.ned, NoFam s3 r)
+    (hr : ∀ r ∈ flattenNeed surP.ned, r < s3.g.re) (f : FamFr s3 s5) :
+    GFree s5 (ofSure surP) ∧ PendFam s5 (ofSure surP) :=
+  ⟨fun x hx => hx.elim (fun h => f.noFam (hn x h) (hr x h)) (fun ⟨_, he, _⟩ => (by cases he)),
+    fun _ he => (by cases he)⟩
+
 /-- What `+copy` hands back, from the state `s` to `s'` with `nex`. -/
 structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex : NextL LS) : Prop where
   ok : StOK s'

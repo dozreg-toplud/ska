@@ -177,6 +177,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (thQ.there < s1.g.bo → thQ.there = thG.there) →
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thQ.there → NoJmp s3 thQ.there) →
       (SoftTop s1 → BornP s1.g.bo s3 thQ.there) →
+      (Leaves → FamX s1 s3 (ofSure surG) (ofSure surQ) surP) →
       PostN s1 s7 (ofSure surG) thG region nex) ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -193,7 +194,14 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (∀ T : Nat → Prop, Jmps s1 s3 T → (thQ.there < s1.g.bo → T thQ.there) → Jmps s1 s7 T) ∧
     NoJmp s7 nex.th.there ∧
     (∀ T : Nat → Prop, EJ s1.g.bo s1 s3 T → TgtOK s1.g.bo s3 T thQ.there → EJ s1.g.bo s1 s7 T) ∧
-    (BornP s1.g.bo s3 thQ.there → BornP s1.g.bo s7 nex.th.there) := by
+    (BornP s1.g.bo s3 thQ.there → BornP s1.g.bo s7 nex.th.there) ∧
+    (∀ surG : Sure LS, Leaves → FamX s1 s3 (ofSure surG) (ofSure surQ) surP → FamP s1 s7 (ofSure surG) nex.laz) ∧
+    (∀ (surG : Sure LS) (thG : Jmp), Jmps s1 s3 (fun t => t = thG.there) →
+      Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
+      (thQ.there < s1.g.bo → thQ.there = thG.there) →
+      EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thQ.there → NoJmp s3 thQ.there) →
+      (SoftTop s1 → BornP s1.g.bo s3 thQ.there) →
+      PostN1 s1 s7 (ofSure surG) thG region nex) := by
   have noE : ∀ {sur : Sure LS} {x : Req}, x ∈ entries (A 0) (ofSure sur) whole → False := fun hx => by cases hx
   have noB : ∀ {s : GenSf TM} {sur : Sure LS} {o : Nat}, SoftBlk s (ofSure sur) o → False :=
     fun ⟨_, hy, _⟩ => noE hy
@@ -450,10 +458,22 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have BT : BornP s1.g.bo s3 thQ.there → BornP s1.g.bo s7 nex.th.there := fun hB =>
     BornP.gateS PP.ok (by omega) (PP.bornAfter PQ.ok.lite (by omega) (PQ.bornAfter X.ok.lite b13 hB)) L.soft
       L.edges (Or.inl hth7) (fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7))
-  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' hE hN hB => ⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
+  -- the pass of (HOME): the step in front, the two parts, `+copy`
+  have FX : ∀ surG : Sure LS, Leaves → FamX s1 s3 (ofSure surG) (ofSure surQ) surP →
+      FamP s1 s7 (ofSure surG) nex.laz := fun surG Lv hFX hG => by
+    obtain ⟨⟨g3, f3⟩, hn⟩ := hFX hG
+    obtain ⟨g7, f7⟩ := copy_tail_fam Lv (PQ.fam Lv) (PP.fam Lv)
+      (fun _ f => famGoal_sure hn (fun r hr => (hPr r hr).2) f) h7 PP.ok CP r35 r56
+      (fun x hx => (rFol x hx).2)
+      (fun e he => sp56 _ (eF ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2) g3
+    exact ⟨g7, f3.trans f7 r13⟩
+  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' hE hN hB hFX => ⟨⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
       fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩,
-      fun hs => BT (hB hs)⟩, ?_, ?_, PN0, JT,
-    L.th_nojmp (NoJmp.of_ge PP.ok hth7), ET, BT⟩
+      fun hs => BT (hB hs)⟩, fun Lv hG => FX surG Lv (hFX Lv) hG⟩, ?_, ?_, PN0, JT,
+    L.th_nojmp (NoJmp.of_ge PP.ok hth7), ET, BT, FX,
+    fun surG thG hJ hD hG' hE hN hB => ⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
+      fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩,
+      fun hs => BT (hB hs)⟩⟩
   · -- the class of the need handed back
     intro x hx
     cases hs : HoonMap.get s7.sofp x.o with

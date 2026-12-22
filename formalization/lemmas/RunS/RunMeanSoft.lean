@@ -55,7 +55,8 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
     (hNJ : NoJmp s5 t) (hOw : Own s5 t) (hE : EJ s4.g.bo s4 s5 (fun x => x = nb.th.there))
-    (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t) :
+    (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t)
+    (hF : Leaves → FamP sa s5 laz nb.laz) :
     PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ := by
   have b1 := P.bo_le
   have b2 := X.bo_le
@@ -126,7 +127,8 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
       keys := P.keys
       lab_new := fun q hq p hp => by
         rw [X.sofp_old _ (eo q hq)] at hp
-        exact P.lab_new q hq p hp }
+        exact P.lab_new q hq p hp
+      fam := hF }
 
 /-- `PostN.extX` when no old label is taken. -/
 theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nb : NextL LS}
@@ -134,9 +136,10 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
     (hNJ : NoJmp s5 t) (hOw : Own s5 t) (hE : EJ s4.g.bo s4 s5 (fun x => x = nb.th.there))
-    (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t) :
+    (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t)
+    (hF : Leaves → FamP sa s5 laz nb.laz) :
     PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ :=
-  P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft hJ hD hNJ hOw hE hB
+  P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft hJ hD hNJ hOw hE hB hF
 
 set_option maxHeartbeats 3200000 in
 /-- **The bracket of a hint without the prologue block**: `+past-if`, the block `epil` of the op `opE`, the
@@ -161,7 +164,8 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (h1 : liftS (pastIfL snd ⟨laz, th⟩ q region) sa = some (n1, s1))
     (h2 : liftS (emit ⟨[], [opE], Termin.hop n1.th⟩) s1 = some (epil, s2))
     (h2q : rq (CGoalL.next n1.laz (jmp0 epil)) region s2 = some (nf, s3))
-    (h3 : liftS (lazyBound nf region) s3 = some (nb, s4)) :
+    (h3 : liftS (lazyBound nf region) s3 = some (nb, s4))
+    (hnE : Leaves → FamG sa laz → ∀ x ∈ Opt.poleRegs opE, NoFam sa x) :
     pre s4 ∧ PostN sa s4 laz th region nb ∧ Ents E s4 nb.laz ∧ nb.laz.sure = Sure.bunt ∧
     (sa.g.bo ≤ epil ∧ epil < s4.g.bo ∧ (∀ q ∈ entries (A 0) nb.laz whole, q.o ≠ epil) ∧
       (∀ u, u < sa.g.bo → ∀ o, ¬ Before s4 o epil u) ∧
@@ -193,7 +197,12 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have ok2 : StOK (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) :=
     StOK_emitOp F1.ok G1.th_args ht1 G1.th_soft opE hdE (fun x hx => by rw [F3r]; exact (huE x hx).1)
   have P12 := emit_post region opE F1.ok G1 St1 ok2 hdE
-  have PA2 := F1.then P12
+  have PA2 := F1.thenG P12 (fun Lv hF => by
+    obtain ⟨g1, f1⟩ := F1.fam Lv hF
+    obtain ⟨g2, f2⟩ := emit_fam opE F1.ok G1 (fun x hx => by
+      rw [unproxy_noProxy (by rw [F3c]; exact (huE x hx).2)]
+      exact f1.noFam (hnE Lv hF x hx) (huE x hx).1) g1
+    exact ⟨g2, f1.trans f2 F1.re_le⟩)
   have G2 := P12.goalN
   have St2 : StatPre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (CGoalL.next n1.laz (jmp0 s1.g.bo)) region :=
     StatPre.of_next P12.norm P12.keys P12.lax
@@ -329,10 +338,11 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hp : RunLawNG (Ents E) AnySoft rp env code sup p) (hq : RunLawNG (Ents E) AnySoft rq env code sup q)
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hs : snd p bNed = false) (hnlo : ordNoLax bNed = true)
     (htc : TrapCell code p b) (hvoid : b.less ≠ Sock.void)
-    {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed) :
+    {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed)
+    (hNm : Leaves → DeferNames snd rq q b body subNed) :
     DeferLaw E AnySoft (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
       subNed := by
-  intro R laz th region sx sb nex h hpa hok hG hg hS hR hreg hcn hnl hno
+  intro R laz th region sx sb nex h hpa hok hG hg hS hR hreg hcn hnl hno hun
   unfold meanDeferEnd at h
   obtain ⟨n1, s1, h1, h⟩ := bind_some h
   obtain ⟨epil, s2, h2, h⟩ := bind_some h
@@ -356,7 +366,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (fun c hc => by
       show Pole.hme b ((flattenNeed subNed).map (unproxy c)) body = _
       rw [map_unproxy_fix (v := flattenNeed subNed) hc])
-    h1 h2 h2q h3
+    h1 h2 h2q h3 (fun _ _ x hx => (hun x hx).noFam)
   have G4 := PB.goalN
   obtain ⟨bk4, hbk4, hpar4⟩ := G4.th_blk
   have ht4 : nb.th.there < s4.g.bo := unpM_lt PB.ok (by rw [hbk4]; rfl)
@@ -428,6 +438,50 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have hso5 : HoonMap.get S5.soft (s4.g.bo + 3) = none := by
     rw [hS5, bornS_soft, if_neg (by omega), if_neg (by omega)]
     exact PB.ok.soft_none (by omega)
+  -- the pass of (HOME): the bracket, then the birth; the registers of `sub-ned` are at home of the new call
+  -- by the names behind the bracket (`DeferNames`)
+  have hFQ : Leaves → FamP (rew sx R) S5 laz nb.laz := fun Lv hG0 => by
+    obtain ⟨g4, f4⟩ := PB.fam Lv (FamG.reSet.2 hG0)
+    have hn4 : ∀ r ∈ flattenNeed subNed, NoFam s4 r := fun r hr => f4.noFam (hun r hr).noFam (hreg r hr).2
+    have hren : renBlob (unproxy s4.g.cond) (⟨[], [Pole.hmp b (flattenNeed subNed) body],
+        Termin.hop (jmp0 nb.th.there)⟩ : Blob) =
+        ⟨[], [Pole.hmp b (flattenNeed subNed) body], Termin.hop (jmp0 nb.th.there)⟩ := by
+      show (⟨[], [Pole.hmp b ((flattenNeed subNed).map (unproxy s4.g.cond)) body],
+        Termin.hop (jmp0 nb.th.there)⟩ : Blob) = _
+      rw [map_unproxy_fix (v := flattenNeed subNed) hsc]
+    obtain ⟨hH5, hold, hgrow⟩ := g4.1.born PB.ok ⟨[], [Pole.hmp b (flattenNeed subNed) body],
+        Termin.hop (jmp0 nb.th.there)⟩
+      (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some (epil, body)) none) region rfl rfl
+      (fun _ ep bd ha => by cases ha; exact hepB)
+      (fun x hx => by
+        rw [hren] at hx
+        simp [bregs, Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+        exact hn4 x hx)
+      hn4
+      (fun r hr => hNm Lv ⟨laz, th⟩ region sx s1 _ s3 s4 n1 nf nb epil h1 h2 h2q h3 hok hG.th_args hG.th_blk
+        hG.th_soft (fun y hy => ⟨hG.regs y hy, hG.ncond y hy⟩) hG.nodup (hS.keys laz (List.mem_singleton.2 rfl))
+        (fun e he => ⟨fun _ => EntAt.lt hok (hG.ent _ (List.mem_map.2 ⟨e, he, rfl⟩)),
+          hG.own.ent _ (List.mem_map.2 ⟨e, he, rfl⟩),
+          EntAt.soft_none hok (hG.ent _ (List.mem_map.2 ⟨e, he, rfl⟩))⟩)
+        (fun x hx => ⟨(hreg x hx).2, hnl x hx, hun x hx⟩) hnd r hr _ _ rfl rfl)
+      (fun hk => by cases hk)
+    have hsp : ∀ e ∈ nb.laz.ents, HoonMap.get S5.sofp e.o = HoonMap.get s4.sofp e.o := fun e he =>
+      X.sofp_old _ (EntAt.lt PB.ok (PB.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2)
+    have f5 : FamFr (rew sx R) S5 := by
+      rw [hS5]; exact FamFr.ofBorn (f4.reL hR) (fun x hx => (hreg x hx).1) hold hgrow
+    refine ⟨⟨by rw [hS5]; exact hH5, fun x hx o c' hc' hf => ?_, fun e he p hp r hr => ?_⟩, f5⟩
+    · have hx4 : BlkReg s4 nb.laz x :=
+        hx.imp id (fun ⟨e, he, hp, hy⟩ => ⟨e, he, by rw [← hsp e he]; exact hp, hy⟩)
+      rw [hS5] at hc' hf
+      rcases hold o c' x hc' hf with ⟨_, hxn⟩ | ⟨c0, hc0, hf0⟩
+      · rcases (PB.regs _ hx4.mem).1 with h | h
+        · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (hreg x hxn).2 h)
+        · exact hnl x hxn h
+      · exact g4.2.1 x hx4 o c0 hc0 hf0
+    · rw [hsp e he] at hp
+      obtain ⟨c0, hc0, hf0⟩ := g4.2.2 e he p hp r hr
+      obtain ⟨c', hc', hf'⟩ := hgrow _ c0 r hc0 hf0
+      exact ⟨c', by rw [hS5]; exact hc', by rw [hS5]; exact hf'⟩
   have PQ : PostN (rew sx R) S5 laz th region ⟨nb.laz, jmp0 (s4.g.bo + 3)⟩ :=
     (PB.rew_base hR).extX X (fun o ho e => by
         have h1 : o < sx.g.bo := ho
@@ -455,6 +509,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         exact BornP.born s4 _ _ region PB.ok (n := sx.g.bo) (th1 := nb.th.there) PB.bo_le h ht4
           (fun g hg => by simp [finTargets, jmp0] at hg; exact hg) (fun _ => rfl)
           (fun _ ep body ha => by cases ha; exact ⟨hepB, fun u hu => hepF u hu _⟩))
+      hFQ
   have eo4 : ∀ q ∈ entries (A 0) nb.laz whole, q.o < s4.g.bo := fun q hq => EntAt.lt PB.ok (PB.ent q hq).2
   have NP : NewNeed E (rew s4 R) S5 region (softLaz (s4.g.bo + 4) subNed) := by
     rw [hS5]
@@ -481,6 +536,20 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (fun p' hp' => X.soft_old _ (PB.ok.lab_lt hp')))
     (rides_of_empty env.cod p _ (by rw [hbunt]; exact sureEmpty_bunt)) trivial h6' h7
     (fun h => absurd (show s4.g.bo + 3 < sx.g.bo from h) (by have h' : sx.g.bo ≤ s4.g.bo := PB.bo_le; omega))
+    (fun _ _ => by
+      rw [hS5]
+      refine ⟨fun x hx => ?_, fun e he p' hp' r hr => ?_⟩
+      · rcases hx with hx | ⟨e, he, hp', _⟩
+        · cases hx
+        · have he' : e ∈ [(⟨s4.g.bo + 4, [], ⟨subNed, HoonSet.empty⟩⟩ : LazyEnt LS)] := he
+          rw [List.mem_singleton.1 he', bornS_sofp, if_pos rfl] at hp'
+          cases hp'
+      · have he' : e ∈ [(⟨s4.g.bo + 4, [], ⟨subNed, HoonSet.empty⟩⟩ : LazyEnt LS)] := he
+        rw [List.mem_singleton.1 he'] at hp' hr
+        rw [bornS_sofp, if_pos rfl] at hp'
+        cases hp'
+        exact ⟨bornRec (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some (epil, body)) none)
+          s4.g.bo, by rw [bornS_soft, if_pos rfl], Or.inl hr⟩)
   refine ⟨hpb, PP, gb, ?_⟩
   -- the equation
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hRd hSome
@@ -609,6 +678,6 @@ theorem law_meanDefer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
       (Nomm.mean p b q body k) :=
   law_meanDefer_of env snd code sup p b q body k bNed hE hk hbn (fun _ hnd hord hnn =>
     defer_soft env snd code hE hEB hen _ _ p q b body k hp.next hq.next hbn hs (hen.nolax b _ hbn) htc hvoid hnd
-      hord hnn)
+      hord hnn (fun Lv => Lv.late.deferNames env snd sup q b body _))
 
 end Formalization.SkaModel.RunSpec

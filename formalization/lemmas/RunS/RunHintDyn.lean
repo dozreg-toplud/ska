@@ -124,6 +124,8 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have S0 : StatPre (reS sa) (CGoalL.next laz th) region := StatPre.of_next P0.norm P0.keys P0.lax
   have g0 : Ents E (reS sa) laz := fun x hx => hE.mono sa _ x (hg x hx) rfl (fun _ _ => rfl)
   have hcT : HoonMap.get sa.g.cond sa.g.re = none := cond_none_of_ge hok (Nat.le_refl _)
+  -- the new register `toke` is in no family
+  have hnT : NoFam (reS sa) sa.g.re := fun o c hc hf => NoFam.of_ge hok (Nat.le_refl _) o c hc hf
   obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core env snd code hpre hE hen rq q hq (Pole.hde tag sa.g.re body)
     (Pole.hdp tag sa.g.re body) rfl rfl (hpre.same (s := sa) (s' := reS sa) rfl hpa) ok0 G0 g0 S0
     (fun x hx => by
@@ -139,6 +141,12 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       have := hc sa.g.re (by simp [Opt.poleRegs])
       simp [renPole, unproxy_fix this])
     h1' h2 h2q h3 h5
+    (fun _ _ x hx => by
+      have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
+      rw [e]; exact hnT)
+    (fun _ _ x hx => by
+      have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
+      rw [e]; exact hnT)
   have PQ : PostN sa s5 laz th region ⟨nb.laz, jmp0 prol⟩ := P0.then PB
   have rT : ∀ r, r ∈ flattenNeed (lazyReg sa.g.re : Sure LS).ned → r = sa.g.re := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
@@ -157,6 +165,11 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hx)
       · exact Nat.lt_irrefl _ (hG.regs _ hx))
     trivial rfl gB (rides_of_empty env.cod h _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7 (fun _ => rfl)
+    (fun Lv hF r hr => by
+      rw [rT r hr]
+      obtain ⟨g0', _⟩ := P0.fam Lv hF
+      obtain ⟨_, fB⟩ := PB.fam Lv g0'
+      exact fB.noFam hnT (Nat.lt_succ_self _))
   refine ⟨hpb, PP, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome

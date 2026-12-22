@@ -165,7 +165,8 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
     (hPlx : nexFol.th.there < s1.g.bo → noLax lazG.sure.ned = true → noLax lazP.sure.ned = true)
     (hOwE : ∀ q ∈ entries (A 0) lazP whole, Own s5 q.o)
-    (hOwT : nexFol.th.there < s1.g.bo → noLax lazP.sure.ned = false → Own s5 nexFol.th.there) :
+    (hOwT : nexFol.th.there < s1.g.bo → noLax lazP.sure.ned = false → Own s5 nexFol.th.there)
+    (hPN : Leaves → FamG s1 lazG → GFree s5 lazP ∧ PendFam s5 lazP) :
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
@@ -233,6 +234,18 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     rw [heq] at h5 h6
     rw [h5, h6] at hs
     rcases hs with hs | hs <;> cases hs
+  have hspF : ∀ e ∈ nexFol.laz.ents, HoonMap.get s6.sofp e.o = HoonMap.get s5.sofp e.o := fun e he => by
+    by_cases hs : (HoonMap.get s6.sofp e.o).isSome = true ∨ (HoonMap.get s5.sofp e.o).isSome = true
+    · exact sp56F ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) hs
+    · have a : HoonMap.get s6.sofp e.o = none := by
+        cases h : HoonMap.get s6.sofp e.o with
+        | none => rfl
+        | some v => exact absurd (Or.inl (by rw [h]; rfl)) hs
+      have b : HoonMap.get s5.sofp e.o = none := by
+        cases h : HoonMap.get s5.sofp e.o with
+        | none => rfl
+        | some v => exact absurd (Or.inr (by rw [h]; rfl)) hs
+      rw [a, b]
   -- the last step
   have CP : CopyPre s6 nexSub nexFol.laz :=
     { goal := PP.goalN
@@ -405,7 +418,9 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
             · exact Or.inl (by omega)
             · rw [← hpo]; exact hPl e he' p' hp'
           · rw [sp56F x he (Or.inl hs)] at hp
-            exact PQ.lab_new x he p hp }
+            exact PQ.lab_new x he p hp
+        fam := fun Lv hG => copy_tail_fam Lv (PQ.fam Lv) (PP.fam Lv) (fun _ _ => hPN Lv hG) h7 PP.ok CP r35 r56
+          (fun x hx => (rFol x hx).2) hspF hG }
   · -- the class of the need handed back: an entry at a label is an entry of one of the two needs; the class of
     -- an entry of the need that rides, after the run of `p`, by the clause of SPEC-CASES 7.4 (b)
     intro x hx

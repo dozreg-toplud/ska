@@ -218,8 +218,10 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
     (regs : ∀ x ∈ lazyRegs X, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs laz))
     (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true)
     (hJ : Jmps s s' (fun t => t = th.there)) (hD : Defs s s' (fun x => x ∈ lazyRegs laz)) (hO : Once s' X)
-    (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there)) :
+    (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
+    (hF : Leaves → FamP s s' laz X) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
+  fam := hF
   edges := fun _ => hEJ
   born := fun hs => BornP.same hs soft _
   defs := hD
@@ -308,8 +310,10 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
     (regs : ∀ x ∈ lazyRegs X, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs laz))
     (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true)
     (hJ : Jmps s s' (fun t => t = th.there)) (hD : Defs s s' (fun x => x ∈ lazyRegs laz)) (hO : Once s' X)
-    (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there)) :
+    (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
+    (hF : Leaves → FamP s s' laz X) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
+  fam := hF
   edges := fun _ => hEJ
   born := fun hs => BornP.same hs soft _
   defs := hD
@@ -433,16 +437,19 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have hEJ : EJ s1.g.bo s1 s2 (fun t => t = th.there) :=
     split_ej h1 hok so2 (by obtain ⟨b, hb, _⟩ := G.th_blk; exact unpM_lt hok (by rw [hb]; rfl)) keep2
       (by rw [← o_eq]; exact oblk)
+  -- the pass of (HOME): the leaf `LeavesL.split`
+  have hFS : Leaves → FamG s1 laz → FamG s2 hed ∧ FamG s2 tel ∧ FamFr s1 s2 := fun Lv hG =>
+    Lv.late.split ⟨laz, th⟩ hed tel o s1 s2 h1 hok (G.needFam hok hkeys) G.th_args G.th_blk G.th_soft hlax hSP1 hG
   have Fh : PostN s1 s2 laz th region ⟨hed, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (split_jmps h1 hok so2) hD1
-      (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo hEJ
+      (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo hEJ (fun Lv hG => ⟨(hFS Lv hG).1, (hFS Lv hG).2.2⟩)
   have Ft : PostN s1 s2 laz th region ⟨tel, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (split_jmps h1 hok so2) hD1
-      (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo hEJ
+      (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo hEJ (fun Lv hG => ⟨(hFS Lv hG).2.1, (hFS Lv hG).2.2⟩)
   have hp2 : pre s2 := hpre.same so2 hp1
   -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
   have gX : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, E s2 q := fun q hq => by
@@ -470,6 +477,11 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (nm := Nomm.n0 1) hE q ok2 P0 (RunEqN.id env code s2 hed (jmp0 o)) gh2 h2
   have Fh3 : PostN s1 s3 laz th region nexh := Fh.then Pst
   have hp3 : pre s3 := hpre.same e32 hp2
+  have hFt3 : Leaves → FamP s1 s3 laz tel := fun Lv hG => by
+    obtain ⟨gh, f12⟩ := Fh.fam Lv hG
+    obtain ⟨gt, _⟩ := Ft.fam Lv hG
+    obtain ⟨g3, f23⟩ := Pst.fam Lv gh
+    exact ⟨FamG.fly f23 g3.1 ⟨gt.2.1, gt.2.2⟩ Ft.goalN.regs (fun e he => by rw [p32]), f12.trans f23 Fh.re_le⟩
   obtain ⟨Ft3, hrh⟩ : PostN s1 s3 laz th region ⟨tel, nexh.th⟩ ∧ lazyRegs nexh.laz = lazyRegs hed := by
     rcases pastL_cases _ _ _ _ _ _ _ ok2.nodrop h2 with ⟨rfl, rfl, _⟩ | ⟨_, _, rfl, rfl⟩
     · exact ⟨Ft, rfl⟩
@@ -503,7 +515,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           simp [finTargets, jmp0] at ht
           obtain ⟨b, hb, _⟩ := Fh.goalN.th_blk
           have h2 : (HoonMap.get (unpM s2.g) (jmp0 o).there).isSome = true := by rw [hb]; rfl
-          rw [ht]; exact ⟨unpM_lt ok2 h2, h⟩)).tail (s' := pastS s2 (jmp0 o) region) rfl rfl)
+          rw [ht]; exact ⟨unpM_lt ok2 h2, h⟩)).tail (s' := pastS s2 (jmp0 o) region) rfl rfl) hFt3
   have gt3 : Ents E s3 tel := fun q hq => hE.mono s2 s3 q (gt2 q hq) (by rw [p32]) (fun p _ => by rw [e32])
   -- an entry of the head need and an entry of the tail half at one block: the block is no soft label
   have hsh : ∀ q ∈ entries (A 0) nexh.laz whole, ∀ e ∈ entries (A 0) tel whole, q.o = e.o →
@@ -594,6 +606,13 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       have b12 := bo_lt
       have b23 := Pst.bo_le
       omega))
+    (fun Lv hG => by
+      obtain ⟨g3h, _⟩ := Fh3.fam Lv hG
+      obtain ⟨g3t, _⟩ := Ft3.fam Lv hG
+      obtain ⟨g5, f35⟩ := PQ3.fam Lv g3t
+      have g := FamG.fly f35 g5.1 ⟨g3h.2.1, g3h.2.2⟩ (fun r hr => (Fh3.regs r hr).2)
+        (fun e he => tr35 ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩))
+      exact ⟨g.2.1, g.2.2⟩)
   refine ⟨hp7, PP, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hNd hRA hLA hO hF hR hS
