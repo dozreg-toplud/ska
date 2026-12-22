@@ -92,6 +92,7 @@ import lemmas.Fin.FinSoftW
 import lemmas.Fin.FinStraight
 import lemmas.Fin.FinSure
 import lemmas.Fin.FinTop
+import lemmas.Fin.FinTries
 
 /-!
 # Every module of `lemmas/Fin` (track FIN): a guard against two modules that cannot be imported together

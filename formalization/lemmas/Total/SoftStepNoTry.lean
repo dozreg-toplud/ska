@@ -346,7 +346,7 @@ theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
             rcases CS.tsrc _ ht with ⟨q', hq', e'⟩ | c'
             · obtain ⟨q2, hq2, hd2⟩ := hNmem.1 (CS.topr _ ht d hd).1
               exact hsrcN q' hq' q2 hq2 (by rw [← e', hsd]; exact hd2)
-            · exact (CS.topr _ ht d hd).2 (by rw [← hsd]; exact c')
+            · exact (CS.topr _ ht d hd).2 (by rw [← hsd]; exact c'.1)
           cases ned' with
           | none => exact absurd c List.not_mem_nil
           | lax a b c' d => exact absurd rfl (CS.topk _ ht a b c' d)
@@ -369,7 +369,7 @@ theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
         obtain ⟨t, ht, d, e', _, _⟩ := softMoves_mem hop
         rw [e'] at hr
         rw [reads_mov hr]
-        exact CS.tsrc t ht
+        exact (CS.tsrc t ht).imp id And.left
       have wreg : ∀ op ∈ opsC ++ softMoves topsC, ∀ x ∈ poleRegs op, x < g1.re := by
         intro op hop x hx
         have hdlt : ∀ d ∈ (opsC ++ softMoves topsC).filterMap aliasDst, d < g1.re := by

@@ -424,7 +424,7 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
     (hbond : ∀ e, HoonMap.get s.soft x = some e → (∀ p ∈ ops, pureOp p = true) ∧
       ∀ y ∈ (ops.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst, P x y ∧ ¬ P' x y)
     (hown : ops ≠ [] → ∀ o2 e2, HoonMap.get s.soft o2 = some e2 →
-      (e2.kin = 0 → e2.plain ≠ x) ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x)
+      (e2.kin ≠ 2 → e2.plain ≠ x) ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x)
     (hoth : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ x → e2.kin ≠ 1 → Reach s e2.out x →
       ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 →
       ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
@@ -570,7 +570,7 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
     · obtain ⟨c1, c2, c3⟩ := C.bond bO2 (hold o2 bO2 h2x hb2)
       exact ⟨c1, fun r h => c2 r (ndp _ _ _ h), c3⟩
   · have K := C.k0 hk
-    exact ⟨hsame _ _ K.plain (hne0 _ (fun ho => ((hown ho o2 e2 h2').1 hk))), K.proNP, K.plainNB,
+    exact ⟨hsame _ _ K.plain (hne0 _ (fun ho => ((hown ho o2 e2 h2').1 (by omega)))), K.proNP, K.plainNB,
       aft o2 e2 _ h2' (by rw [hk]; decide) K.aft⟩
   · obtain ⟨ep, body, K⟩ := C.k2 hk
     obtain ⟨pla, hpla, fpla⟩ := K.plain
@@ -660,7 +660,7 @@ theorem preR_opsFree {x : Nat} {bX : Blob} {ops : List Pole}
     (hlt : ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs p, y < s.g.re)
     (hnb : HoonMap.get s.soft x = none)
     (hown : ops ≠ [] → ∀ o2 e2, HoonMap.get s.soft o2 = some e2 →
-      (e2.kin = 0 → e2.plain ≠ x) ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x)
+      (e2.kin ≠ 2 → e2.plain ≠ x) ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x)
     (hoth : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ x → e2.kin ≠ 1 → Reach s e2.out x →
       ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 →
       ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
@@ -776,7 +776,8 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
     · have S := D.shape o c hc
       exact ⟨S.head, S.bond, S.last, S.htag, S.ltag, S.nodup,
         fun r hr => (hcold r ((I.regs o c hc).1 r hr)).trans (S.nprox r hr), S.nolax, S.bell, S.plain0,
-        S.kin, S.pos, S.aux2, fun hk => (hcold _ ((I.regs o c hc).2 hk)).trans (S.pronp hk), S.plain2, S.ptag, S.bpure⟩
+        S.kin, S.pos, S.aux2, fun hk => (hcold _ ((I.regs o c hc).2 hk)).trans (S.pronp hk), S.plain2, S.ptag, S.bpure,
+        S.plain1⟩
   · have he' : HoonMap.get s.soft o = some e := he
     have C := hR.call o e he'
     refine ⟨fun r h => ?_, fun q hq h => ?_, C.nodup, fun r h q hq hm => ?_, fun r h => ?_, C.kin, C.env,

@@ -445,4 +445,6 @@ theorem gInv_free (F : FreeExt G G' h o l p L0 first body X bo Xo Sx A2) (hG : G
 
 end free
 
+#print axioms gInv_free
+
 end Formalization.SkaModel.Total

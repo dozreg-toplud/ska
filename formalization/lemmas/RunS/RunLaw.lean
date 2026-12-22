@@ -232,7 +232,7 @@ theorem OwnG.freshN {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL L
 /-- `plain` of an open call of kind 0 against a need whose entries belong to no call: it is below `bo-gen`, it is
 no entry, and it is neither the block of the bond nor the head of the call of an entry at a soft label. -/
 theorem StOK.plain_free {s : GenSf TM} (h : StOK s) {o : Nat} {c : SoftCall}
-    (hc : HoonMap.get s.soft o = some c) (hk : c.kin = 0) {laz : Lazy LS}
+    (hc : HoonMap.get s.soft o = some c) (hk : c.kin ≠ 2) {laz : Lazy LS}
     (hE : ∀ q ∈ entries (A 0) laz whole, Own s q.o) :
     c.plain < s.g.bo ∧ (∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain) ∧ ¬ SoftBlk s laz c.plain :=
   ⟨h.plain_lt hc, fun q hq => (hE q hq o c hc).2.1, fun ⟨q, hq, p, hp, hb⟩ => by

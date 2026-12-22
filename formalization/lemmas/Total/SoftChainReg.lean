@@ -198,4 +198,7 @@ theorem seg_reg {L0 e B lo0 : Nat} {g g' : Comp.Gen TM} {src dfs : Nat → Prop}
     rw [(h.shape x b hx hb).1, List.nil_append] at hr
     exact (h.shape x b hx hb).2.2 r hr
 
+#print axioms softWalks_reg
+#print axioms seg_reg
+
 end Formalization.SkaModel.Total

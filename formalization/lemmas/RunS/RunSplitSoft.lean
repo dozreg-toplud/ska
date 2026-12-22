@@ -301,7 +301,7 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
     (T.map (·.o)).Nodup →
     (∀ t ∈ T, ∀ p c, HoonMap.get s.sofp t.o = some p → HoonMap.get s.soft p.o = some c →
       noLax t.sur.ned = true ∧ ∀ z ∈ c.req, ∀ r ∈ t.regs, r ∉ flattenNeed z.2.1) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ t.o) →
     StOK s' ∧ s'.soft = s.soft ∧ s.g.bo ≤ s'.g.bo ∧ s.g.re ≤ s'.g.re ∧ s'.g.cond = s.g.cond ∧
     (T.flatMap Wst.nregs).Nodup ∧
     (∀ t ∈ T, ∀ x ∈ t.nregs, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ t.regs)) ∧
@@ -1615,7 +1615,7 @@ theorem SplW.nodef : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK 
     (∀ x ∈ T.flatMap Wst.regs, HoonMap.get s.g.cond x = none) →
     (∀ t ∈ T, t.o < s.g.bo) → (T.map (·.o)).Nodup →
     (∀ t ∈ T, (HoonMap.get s.sofp t.o).isSome = true → noLax t.sur.ned = true) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ t.o) →
     (∀ t ∈ T, HoonMap.get s.soft t.o = none) →
     (∀ t ∈ T, ∀ z ∈ t.nregs, s.g.re ≤ z ∨ z ∈ t.regs) ∧
     ∀ x, (x ∈ T.flatMap Wst.regs → x ∈ T.flatMap Wst.nregs) → NoDef s x → NoDef s' x

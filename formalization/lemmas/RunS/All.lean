@@ -104,6 +104,7 @@ import lemmas.RunS.RunShapeDef
 import lemmas.RunS.RunShapeInto
 import lemmas.RunS.RunShapeLook
 import lemmas.RunS.RunShapeMede
+import lemmas.RunS.RunShapeOpen
 import lemmas.RunS.RunShapeStep
 import lemmas.RunS.RunSim
 import lemmas.RunS.RunSimSet
