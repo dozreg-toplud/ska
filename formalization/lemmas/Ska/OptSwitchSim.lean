@@ -198,7 +198,7 @@ theorem swA_pass {x x' : Cfg σ Map} (hA : SwA c.blocks c'.blocks I Z x x') {R R
     fun k hk => by simp at hk, fun k hk => ?_⟩
   by_cases hkp : k ∈ x.b.par
   · exact hpar k hkp
-  · rw [Comp.evalPassLoop_frame _ _ _ _ hR1 k hkp, Comp.evalPassLoop_frame _ _ _ _ hR1' k hkp]
+  · rw [Opt.evalPassLoop_frame _ _ _ _ hR1 k hkp, Opt.evalPassLoop_frame _ _ _ _ hR1' k hkp]
     exact hag k hk
 
 /-- After an op. -/
