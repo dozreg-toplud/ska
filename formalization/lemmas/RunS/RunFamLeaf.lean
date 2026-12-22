@@ -90,7 +90,9 @@ theorem FamHome.frame {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso :
         ∃ b, HoonMap.get (unpM sa.g) y = some b ∧ x ∈ b.body.dropLast.flatMap Opt.poleRegs ++ Opt.finRegs b.fin)
     (hcond : ∀ k e, HoonMap.get sb.g.cond k = some e →
       HoonMap.get sa.g.cond k = some e ∨ (NoFam sa k ∧ NoFam sa e.1))
-    (hun : ∀ r, r < sa.g.re → unproxy sb.g.cond r = unproxy sa.g.cond r) :
+    (hun : ∀ r, r < sa.g.re → unproxy sb.g.cond r = unproxy sa.g.cond r)
+    (hpar : ∀ y b', HoonMap.get (unpM sb.g) y = some b' → ∀ x ∈ b'.par, NoFam sa x ∨
+      ∃ b, HoonMap.get (unpM sa.g) y = some b ∧ x ∈ b.par) :
     FamHome sb ∧ FamFr sa sb := by
   refine ⟨fun o c hc x hf => ?_, FamFr.same hso hbond⟩
   rw [hso] at hc
@@ -101,7 +103,8 @@ theorem FamHome.frame {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso :
   have H := h o c hc x hf0
   have nf : ¬ NoFam sa x := fun n => n o c hc hf0
   refine ⟨fun y b' hb' hhome hx => ?_, fun ep body b' hk ha hb' hx => ?_, fun y e' he' q hq => ?_,
-    fun y e' he' hne => ?_, fun y e' he' hk => ?_, ?_, fun k e hk => ?_, fun y e' he' hne => ?_⟩
+    fun y e' he' hne => ?_, fun y e' he' hk => ?_, ?_, fun k e hk => ?_, fun y e' he' hne => ?_,
+    fun y b' hb' hx => ?_⟩
   · rcases hreg y b' hb' x hx with h1 | ⟨b, hb, hxb⟩
     · exact nf h1
     · exact H.blk y b hb hhome hxb
@@ -123,6 +126,9 @@ theorem FamHome.frame {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso :
     · exact H.ndef k e h1
     · exact fun e' => nf (e' ▸ h2)
   · rw [hso] at he'; exact H.oth y e' he' hne
+  · rcases hpar y b' hb' x hx with h1 | ⟨b, hb, hxb⟩
+    · exact nf h1
+    · exact H.par y b hb hxb
 
 /-- **(FAM-HOME) across ops put in front of blocks that are no blocks of bonds** (`K`, as the open code reads
 them), when the ops name registers that are in no family and the proxies are the same. -/
@@ -141,6 +147,7 @@ theorem FamHome.prep {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
     | some b => rw [hb] at hb'; exact ⟨b, rfl, (Option.some.inj hb').symm⟩
   refine h.frame hok hso (fun o c hc => ?_) (fun y b' hb' x hx => ?_) (fun y b' hb' x hx => ?_)
     (fun k e hk => Or.inl (by rw [← hcond]; exact hk)) (fun r _ => by rw [hcond])
+    (fun y b' hb' x hx => by obtain ⟨b, hb, rfl⟩ := old y b' hb'; exact Or.inr ⟨b, hb, hx⟩)
   · rw [hunp, hKb o c hc]
     cases HoonMap.get (unpM sa.g) o <;> rfl
   · obtain ⟨b, hb, rfl⟩ := old y b' hb'
@@ -162,12 +169,18 @@ theorem FamHome.prep {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
 /-- **(FAM-HOME) across `+emit`** of a block whose registers, as the open code reads them, are in no family. -/
 theorem FamHome.emit {s : GenSf TM} (h : FamHome s) (hok : StOK s) (b : Blob)
     (hb : ∀ x ∈ (renBlob (unproxy s.g.cond) b).body.flatMap Opt.poleRegs ++
-      Opt.finRegs (renBlob (unproxy s.g.cond) b).fin, NoFam s x) :
+      Opt.finRegs (renBlob (unproxy s.g.cond) b).fin, NoFam s x)
+    (hp : ∀ x ∈ (renBlob (unproxy s.g.cond) b).par, NoFam s x := by intro x hx; first | cases hx | simp at hx) :
     FamHome (emitS s b) ∧ FamFr s (emitS s b) := by
   have hne : ∀ o c, HoonMap.get s.soft o = some c → o ≠ s.g.bo := fun o c hc e => by
     have := hok.key_lt hc; omega
   refine h.frame hok rfl (fun o c hc => ?_) (fun y b' hb' x hx => ?_) (fun y b' hb' x hx => ?_)
-    (fun k e hk => Or.inl hk) (fun r _ => rfl)
+    (fun k e hk => Or.inl hk) (fun r _ => rfl) (fun y b' hb' x hx => by
+      rw [get_unpM_emitS] at hb'
+      by_cases hy : y = s.g.bo
+      · rw [if_pos hy] at hb'; cases hb'
+        exact Or.inl (hp x hx)
+      · rw [if_neg hy] at hb'; exact Or.inr ⟨b', hb', hx⟩)
   · rw [get_unpM_emitS, if_neg (hne o c hc)]
   · rw [get_unpM_emitS] at hb'
     by_cases hy : y = s.g.bo
@@ -194,14 +207,20 @@ same calls and proxies (thirty-eighth run). -/
 theorem FamHome.hop {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : sb.soft = sa.soft)
     (hcond : sb.g.cond = sa.g.cond) {b0 : Blob}
     (hU : ∀ x, HoonMap.get (unpM sb.g) x = if x = sa.g.bo then some b0 else HoonMap.get (unpM sa.g) x)
-    (hb0 : ∀ x, x ∉ b0.body.flatMap Opt.poleRegs ++ Opt.finRegs b0.fin) :
+    (hb0 : ∀ x, x ∉ b0.body.flatMap Opt.poleRegs ++ Opt.finRegs b0.fin)
+    (hp0 : b0.par = [] := by rfl) :
     FamHome sb ∧ FamFr sa sb ∧ FamKeep sa sb := by
   have hbond : ∀ o c, HoonMap.get sa.soft o = some c →
       HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o := fun o c hc => by
     rw [hU, if_neg (Nat.ne_of_lt (hok.key_lt hc))]
   refine (fun (k : FamHome sb ∧ FamFr sa sb) => ⟨k.1, k.2, FamKeep.same hso hbond⟩) ?_
   refine h.frame hok hso hbond (fun y b' hb' x hx => ?_) (fun y b' hb' x hx => ?_)
-    (fun k e hk => Or.inl (by rw [← hcond]; exact hk)) (fun r _ => by rw [hcond])
+    (fun k e hk => Or.inl (by rw [← hcond]; exact hk)) (fun r _ => by rw [hcond]) (fun y b' hb' x hx => by
+      rw [hU] at hb'
+      by_cases hy : y = sa.g.bo
+      · rw [if_pos hy] at hb'; cases hb'
+        rw [hp0] at hx; cases hx
+      · rw [if_neg hy] at hb'; exact Or.inr ⟨b', hb', hx⟩)
   · rw [hU] at hb'
     by_cases hy : y = sa.g.bo
     · rw [if_pos hy] at hb'; cases hb'
@@ -278,7 +297,8 @@ theorem Home.sameU {sa sb : GenSf TM} (hso : sb.soft = sa.soft)
    fun y e' he => h.pro y e' (by rw [← hso]; exact he),
    by rw [hcond]; exact h.nprox,
    fun k c' hk => h.ndef k c' (by rw [← hcond]; exact hk),
-   fun y e' he => h.oth y e' (by rw [← hso]; exact he)⟩
+   fun y e' he => h.oth y e' (by rw [← hso]; exact he),
+   fun y b hb => h.par y b (by rw [← hU]; exact hb)⟩
 
 /-- **A state with the same open code, calls, soft labels and proxies**: the families and what they say of a
 need are the same (no premise on the state). -/
@@ -300,6 +320,7 @@ theorem FamHome.sameU {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso :
   obtain ⟨a, b⟩ := h.frame hok hso (fun o _ _ => hU o) (fun y b' hb' x hx => Or.inr ⟨b', by rw [← hU]; exact hb', hx⟩)
     (fun y b' hb' x hx => Or.inr ⟨b', by rw [← hU]; exact hb', hx⟩)
     (fun k e hk => Or.inl (by rw [← hcond]; exact hk)) (fun r _ => by rw [hcond])
+    (fun y b' hb' x hx => Or.inr ⟨b', by rw [← hU]; exact hb', hx⟩)
   exact ⟨a, b, FamKeep.same hso (fun o _ _ => hU o)⟩
 
 /-- **(FAM-HOME) across `+emit` of a block whose registers, as WRITTEN, are new of an earlier state `sa` with the
@@ -309,7 +330,8 @@ theorem FamHome.emitRe {sa s : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hoks 
     (hU : ∀ x, HoonMap.get (unpM s.g) x = HoonMap.get (unpM sa.g) x) (hcond : s.g.cond = sa.g.cond)
     (hre : sa.g.re ≤ s.g.re) (b : Blob)
     (hb : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin,
-      sa.g.re ≤ x ∨ NoFam sa (unproxy sa.g.cond x)) :
+      sa.g.re ≤ x ∨ NoFam sa (unproxy sa.g.cond x))
+    (hp : ∀ x ∈ b.par, sa.g.re ≤ x ∨ NoFam sa (unproxy sa.g.cond x) := by intro x hx; first | cases hx | simp at hx) :
     FamHome (emitS s b) ∧ FamFr sa (emitS s b) ∧ FamKeep sa (emitS s b) := by
   obtain ⟨h1, f1, k1⟩ := h.sameU hok hso hU hcond
   have hne : ∀ o c, HoonMap.get s.soft o = some c → o ≠ s.g.bo := fun o c hc e => by
@@ -333,7 +355,14 @@ theorem FamHome.emitRe {sa s : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hoks 
     rcases hb y hy with hge | hn
     · exact k1.noFam (NoFam.unp_ge hok hge)
     · exact k1.noFam hn
-  obtain ⟨h2, f2⟩ := h1.emit hoks b hreg
+  have hpr : ∀ x ∈ (renBlob (unproxy s.g.cond) b).par, NoFam s x := by
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.1 (show x ∈ b.par.map (unproxy s.g.cond) from hx)
+    rw [hcond]
+    rcases hp y hy with hge | hn
+    · exact k1.noFam (NoFam.unp_ge hok hge)
+    · exact k1.noFam hn
+  obtain ⟨h2, f2⟩ := h1.emit hoks b hreg hpr
   exact ⟨h2, f1.trans f2 hre, k1.trans (FamKeep.same rfl (fun o c hc => by
     rw [get_unpM_emitS, if_neg (hne o c hc)]))⟩
 
@@ -344,9 +373,10 @@ theorem FamG.ofSureFree {s : GenSf TM} {sur : Sure LS} (h : FamHome s)
 
 /-- **`+emit` of a block that names no register, toward the empty need** (`+bomb`). -/
 theorem FamHome.emitBunt {s : GenSf TM} (h : FamHome s) (hok : StOK s) (b : Blob)
-    (hb : ∀ x, x ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin) :
+    (hb : ∀ x, x ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin)
+    (hp : ∀ x ∈ b.par, s.g.re ≤ x ∨ NoFam s (unproxy s.g.cond x) := by intro x hx; first | cases hx | simp at hx) :
     FamG (emitS s b) (ofSure Sure.bunt) ∧ FamFr s (emitS s b) := by
-  obtain ⟨a1, a2, _⟩ := h.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) b (fun x hx => absurd hx (hb x))
+  obtain ⟨a1, a2, _⟩ := h.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) b (fun x hx => absurd hx (hb x)) hp
   exact ⟨FamG.ofSureFree a1 (fun x hx => by cases hx), a2⟩
 
 /-- (GOAL-FREE) of a need whose registers are all in no family. -/
@@ -408,9 +438,10 @@ theorem GateFam.lazy {f : Nat → Sure LS → CM TM Unit} {R : Nat → Prop} (hf
 
 /-- **`+emit` as a gate's step**: a block whose registers, as written, are new or in no family. -/
 theorem GateFam.emit {s : GenSf TM} (h : FamHome s) (hok : StOK s) (b : Blob) (hok' : StOK (emitS s b))
-    (hb : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, s.g.re ≤ x ∨ NoFam s (unproxy s.g.cond x)) :
+    (hb : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, s.g.re ≤ x ∨ NoFam s (unproxy s.g.cond x))
+    (hp : ∀ x ∈ b.par, s.g.re ≤ x ∨ NoFam s (unproxy s.g.cond x) := by intro x hx; first | cases hx | simp at hx) :
     GateFam s (emitS s b).g := by
-  obtain ⟨a1, a2, a3⟩ := h.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) b hb
+  obtain ⟨a1, a2, a3⟩ := h.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) b hb hp
   exact ⟨hok', a1, a2, a3, Nat.le_refl _, Nat.le_succ _, fun _ _ => rfl⟩
 
 /-- A label that belongs to no call and is no block of a bond is a home block of no open call. -/
@@ -454,13 +485,17 @@ theorem FamHome.newBlocks {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (h
     (hcond : sb.g.cond = sa.g.cond)
     (hold : ∀ x, x < sa.g.bo → HoonMap.get (unpM sb.g) x = HoonMap.get (unpM sa.g) x)
     (hnew : ∀ x b, sa.g.bo ≤ x → HoonMap.get (unpM sb.g) x = some b →
-      ∀ y ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, NoFam sa y) :
+      ∀ y ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, NoFam sa y)
+    (hnp : ∀ x b, sa.g.bo ≤ x → HoonMap.get (unpM sb.g) x = some b → ∀ y ∈ b.par, NoFam sa y) :
     FamHome sb ∧ FamFr sa sb ∧ FamKeep sa sb := by
   have hbond : ∀ o c, HoonMap.get sa.soft o = some c →
       HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o := fun o c hc => hold o (hok.key_lt hc)
   refine (fun (k : FamHome sb ∧ FamFr sa sb) => ⟨k.1, k.2, FamKeep.same hso hbond⟩) ?_
   refine h.frame hok hso hbond (fun y b' hb' x hx => ?_) (fun y b' hb' x hx => ?_)
-    (fun k e hk => Or.inl (by rw [← hcond]; exact hk)) (fun r _ => by rw [hcond])
+    (fun k e hk => Or.inl (by rw [← hcond]; exact hk)) (fun r _ => by rw [hcond]) (fun y b' hb' x hx => by
+      by_cases hy : y < sa.g.bo
+      · exact Or.inr ⟨b', by rw [← hold y hy]; exact hb', hx⟩
+      · exact Or.inl (hnp y b' (Nat.le_of_not_lt hy) hb' x hx))
   · by_cases hy : y < sa.g.bo
     · exact Or.inr ⟨b', by rw [← hold y hy]; exact hb', hx⟩
     · exact Or.inl (hnew y b' (Nat.le_of_not_lt hy) hb' x hx)
@@ -477,9 +512,11 @@ theorem FamHome.newBare {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso
     (hcond : sb.g.cond = sa.g.cond)
     (hold : ∀ x, x < sa.g.bo → HoonMap.get (unpM sb.g) x = HoonMap.get (unpM sa.g) x)
     (hnew : ∀ x b, sa.g.bo ≤ x → HoonMap.get (unpM sb.g) x = some b →
-      ∀ y, y ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin) :
+      ∀ y, y ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin)
+    (hnp : ∀ x b, sa.g.bo ≤ x → HoonMap.get (unpM sb.g) x = some b → b.par = []) :
     FamHome sb ∧ FamFr sa sb ∧ FamKeep sa sb :=
   h.newBlocks hok hso hcond hold (fun x b hx hb y hy => absurd hy (hnew x b hx hb y))
+    (fun x b hx hb y hy => by rw [hnp x b hx hb] at hy; cases hy)
 
 /-- A block register of a need is a register of the need. -/
 theorem BlkReg.mem {s : GenSf TM} {laz : Lazy LS} {x : Nat} (h : BlkReg s laz x) : x ∈ lazyRegs laz :=
@@ -515,9 +552,15 @@ theorem FamX.ofEmit {sa s : GenSf TM} {laz : Lazy LS} {surQ surP : Sure LS} (hok
     (hb : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin,
       sa.g.re ≤ x ∨ (HoonMap.get sa.g.cond x = none ∧ (x ∈ flattenNeed laz.sure.ned ∨ NoFam sa x)))
     (hq : ∀ x ∈ flattenNeed surQ.ned, sa.g.re ≤ x ∨ x ∈ flattenNeed laz.sure.ned ∨ NoFam sa x)
-    (hp : ∀ x ∈ flattenNeed surP.ned, sa.g.re ≤ x ∨ x ∈ flattenNeed laz.sure.ned ∨ NoFam sa x) :
+    (hp : ∀ x ∈ flattenNeed surP.ned, sa.g.re ≤ x ∨ x ∈ flattenNeed laz.sure.ned ∨ NoFam sa x)
+    (hbp : ∀ x ∈ b.par,
+      sa.g.re ≤ x ∨ (HoonMap.get sa.g.cond x = none ∧ (x ∈ flattenNeed laz.sure.ned ∨ NoFam sa x)) := by
+        intro x hx; first | cases hx | simp at hx) :
     FamX sa (emitS s b) laz (ofSure surQ) surP := fun hG => by
   obtain ⟨a1, a2, a3⟩ := hG.1.emitRe hok hoks hso hU hcond hre b (fun x hx => (hb x hx).imp id (fun ⟨hc, hm⟩ => by
+    have e : unproxy sa.g.cond x = x := by simp [unproxy, hc]
+    rw [e]; exact hm.elim (fun hm => hG.2.1 x (Or.inl hm)) id))
+    (fun x hx => (hbp x hx).imp id (fun ⟨hc, hm⟩ => by
     have e : unproxy sa.g.cond x = x := by simp [unproxy, hc]
     rw [e]; exact hm.elim (fun hm => hG.2.1 x (Or.inl hm)) id))
   have hn : ∀ x, (sa.g.re ≤ x ∨ x ∈ flattenNeed laz.sure.ned ∨ NoFam sa x) → NoFam (emitS s b) x := fun x h =>
@@ -541,10 +584,10 @@ theorem Home.reSet {s : GenSf TM} {N o : Nat} {c : SoftCall} {x : Nat} :
     Home s o c x ↔ Home (⟨{ s.g with re := N }, s.soft, s.sofp⟩ : GenSf TM) o c x :=
   ⟨fun H => ⟨fun y b hb => H.blk y b hb, fun ep body b hk ha hb => H.epi ep body b hk ha hb,
       fun y e' he' => H.src y e' he', fun y e' he' => H.ned y e' he', fun y e' he' => H.pro y e' he', H.nprox,
-      fun k c' hk => H.ndef k c' hk, fun y e' he' => H.oth y e' he'⟩,
+      fun k c' hk => H.ndef k c' hk, fun y e' he' => H.oth y e' he', fun y b hb => H.par y b hb⟩,
     fun H => ⟨fun y b hb => H.blk y b hb, fun ep body b hk ha hb => H.epi ep body b hk ha hb,
       fun y e' he' => H.src y e' he', fun y e' he' => H.ned y e' he', fun y e' he' => H.pro y e' he', H.nprox,
-      fun k c' hk => H.ndef k c' hk, fun y e' he' => H.oth y e' he'⟩⟩
+      fun k c' hk => H.ndef k c' hk, fun y e' he' => H.oth y e' he', fun y b hb => H.par y b hb⟩⟩
 
 theorem FamHome.reSet {s : GenSf TM} {N : Nat} :
     FamHome s ↔ FamHome (⟨{ s.g with re := N }, s.soft, s.sofp⟩ : GenSf TM) :=
