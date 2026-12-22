@@ -189,7 +189,9 @@ def NoFam (s : GenSf TM) (x : Nat) : Prop := ∀ o c, HoonMap.get s.soft o = som
 The posts carry the pass as a field `fam` that takes `Leaves`: the facts of the gates of the walks, each a
 statement about one function of the model.  The sites of the posts compose them; the leaves are to be proved one
 by one above the laws.  PROVED (and so no fields any more): the gate of `+mede` at a block (`medeGate_leaf`,
-`RunMede.lean`) and `+copy` (`copy_fam`, `RunCopyLaw.lean`).  The fields of `LeavesL` are NOT proved, and no row
+`RunMede.lean`), `+copy` (`copy_fam`, `RunCopyLaw.lean`) and `+collapse-lazy-atom` with its walk over entries at
+blocks and at soft labels (the field `fam` of `HeadOK` and `collapse_walk_fam`, inside `collapse_post`,
+`RunCollapseLaw.lean`: the law `collapse_lawS` takes no leaf).  The fields of `LeavesL` are NOT proved, and no row
 has tested their statements: they are hypotheses. -/
 
 /-- A register that a gate may read: below `re-gen`, no proxy, in no family. -/
@@ -284,18 +286,6 @@ structure LeavesL : Prop where
     (∀ e ∈ laz.ents, ∀ p, HoonMap.get s.sofp e.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
       noLax e.sure.ned = true ∧ ∀ x ∈ c.req, ∀ r ∈ flattenNeed e.sure.ned, r ∉ flattenNeed x.2.1) →
     FamG s laz → FamHome s' ∧ FamFr s s'
-  /-- `+collapse-lazy-atom` (Hoon line 6012) toward a need that is not none-equivalent: the ops of
-  `+sure-require-look` and of `+lax-whole` in front of the target (or a new block that crashes), then the walk of
-  its gate over the entries, soft labels included.  The target is a block without parameters that is no block of
-  a bond, and at home of no call when the sure part holds a `%lax` ((OWN)); an entry at a soft label holds no
-  `%lax`. -/
-  collapse : ∀ (laz : Lazy LS) (th r o : Nat) (s s' : GenSf TM),
-    collapseLazyAtomLS ⟨laz, jmp0 th⟩ s = some (some (r, o), s') → StOK s → NeedFam s laz →
-    (∃ b, HoonMap.get (unpM s.g) th = some b ∧ b.par = []) → HoonMap.get s.soft th = none →
-    (noLax laz.sure.ned = false → Own s th) →
-    (∀ e ∈ laz.ents, ∀ p, HoonMap.get s.sofp e.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
-      noLax e.sure.ned = true) →
-    FamG s laz → FamG s' (ofSure ⟨Need.this r, HoonSet.empty⟩) ∧ FamFr s s'
   /-- `+split` (Hoon line 5788) of a need of the class (PIECE): a hop block with the `con` ops of the sure part,
   the `con` ops in front of the blocks of the entries, and for an entry at a soft label the `con` op in the block
   of the bond and two new labels of the same call (`+soft-split`).  Both halves are needs of the pass. -/
