@@ -165,11 +165,13 @@ structure GExt (G G' : BG) (N : Nat → Prop) (π : Nat → Nat) (A2 : Nat → N
   nUniq : ∀ r s s', N s.1 → N s'.1 → GDefSite G' r s → GDefSite G' r s' → s = s'
   /-- a fresh register defined at an old block is defined nowhere else -/
   frOld : ∀ r s s', ¬ N s.1 → ¬ GDefd G r → GDefSite G' r s → GDefSite G' r s' → s' = s
-  /-- the parameters of the new blocks and the arguments of their jumps -/
+  /-- the parameters of the new blocks and the arguments of their jumps (`nArg` has both reaches, the one behind
+  the step and the one of the homes before it: a new block may pass a parameter of another new block of the same
+  home, and only the order of the new blocks refutes that the other is below the target) -/
   nPar : ∀ z bz r, N z → G' z = some bz → r ∈ bz.par →
     ∀ y b j, G y = some b → j ∈ getJmps b.fin → some r ∉ j.args
   nArg : ∀ y b j r z bz, N y → G' y = some b → j ∈ getJmps b.fin → some r ∈ j.args →
-    GFrom G (π j.there) (π z) → G' z = some bz → r ∉ bz.par
+    GFrom G' j.there z → GFrom G (π j.there) (π z) → G' z = some bz → r ∉ bz.par
 
 section ext
 
@@ -320,7 +322,7 @@ theorem gInv_ext (X : GExt G G' N π A2 Mv) (hG : GInv (fun _ => False) G 0) : G
   · -- down
     intro y b j hb hj r hr z bz hz hbz
     by_cases hyN : N y
-    · exact X.nArg y b j r z bz hyN hb hj hr (X.reach hz) hbz
+    · exact X.nArg y b j r z bz hyN hb hj hr hz (X.reach hz) hbz
     · obtain ⟨bG, hbG, hjG⟩ := X.oldJ y b j r hyN hb hj hr
       have hjt := X.closed y bG j hbG hjG
       by_cases hzN : N z
