@@ -348,6 +348,7 @@ import lemmas.Total.StartCache
 import lemmas.Total.StartWhole
 import lemmas.Total.StraightMap
 import lemmas.Total.SweepEnds
+import lemmas.Total.TabStable
 import lemmas.Total.TermHop
 import lemmas.Total.TermKerf
 import lemmas.Total.Term
