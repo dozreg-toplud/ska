@@ -224,11 +224,12 @@ theorem gLoc_map (h : GLoc (HoonMap.get bl)) (h0 : (HoonMap.get bl 0).isSome = t
 
 /-- **`OptOK` of a straight** whose blocks, read as a function, have the clauses, with its arguments given. -/
 theorem optOK_of_g {s : Straight TM} (hL : GLoc (HoonMap.get s.blocks))
-    (h0 : (HoonMap.get s.blocks 0).isSome = true) (hI : GInv (· < s.nargs) (HoonMap.get s.blocks) 0) : OptOK s := by
+    (h0 : (HoonMap.get s.blocks 0).isSome = true) (hI : GInv (· < s.nargs) (HoonMap.get s.blocks) 0)
+    (hcnt : Comp.countArgs s.need = some s.nargs) : OptOK s := by
   obtain ⟨⟨ρ, hS⟩, hpar, hnl⟩ := gLoc_map hL h0
   obtain ⟨hdown, hfirst, honce, hreads⟩ := gInv_map hI
   exact optOK_of_reads hS (TotOpt.Opt.totInv_iff.mpr
-    ⟨hpar, Opt.downPar_passOK hdown, hS.acyclic, hdown, hfirst, hnl, honce⟩) hreads
+    ⟨hpar, Opt.downPar_passOK hdown, hS.acyclic, hdown, hfirst, hnl, honce⟩) hreads hcnt
 
 end
 
