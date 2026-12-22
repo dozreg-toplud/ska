@@ -52,6 +52,8 @@ open Lazy
 variable {Ev : Prop}
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-- Two outcomes that are the same up to the content of mean frames are both there or both not. -/
 theorem blur_isSome {a b : Option Tone} (h : RunSpec.blur a = RunSpec.blur b) : a.isSome = b.isSome := by
@@ -120,9 +122,9 @@ run.  The trap formula runs toward the empty need; the bracket of the hinted for
 `%hce n`; the frame of the code is `[%meac n]` where the plain interpreter has `[%mean trap]`. -/
 theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hen : EnvOK env snd code) {sup : Option Nomm}
+    (hen : EnvOK (gul := gul) env snd code) {sup : Option Nomm}
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (n body : Noun) (k : Option Noun)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s2 s3 s4 s5 s6 sb : GenSf TM}
     {n1 nf nb nt nex : NextL LS} {epil prol : Nat}
     (hpa : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hg : Ents E sa laz)
@@ -135,12 +137,12 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (h6 : rp (CGoalL.next (ofSure Sure.bunt) (jmp0 prol)) region s5 = some (nt, s6))
     (h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
-      RunEqN env code sup (Nomm.mean p b q body k) laz th sa sb nex ∧ Ents E sb nex.laz := by
-  obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core env snd code hpre hE hen rq q hq (Pole.hce n body)
+      RunEqNA ans gul env code sup (Nomm.mean p b q body k) laz th sa sb nex ∧ Ents E sb nex.laz := by
+  obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hce n body)
     (Pole.hcp n body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
     (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
   have PB := PB.toPostN (fun x _ h => by rcases h with h | h <;> cases h)
-  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal env code hpre hE rp p hp region PB (surP := Sure.bunt)
+  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rp p hp region PB (surP := Sure.bunt)
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     (by simp [Sure.bunt, flattenNeed])
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
@@ -152,51 +154,51 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
   cases fuel with
-  | zero => simp [nommF] at hSome
+  | zero => simp [nommF, nommA] at hSome
   | succ m =>
-    have hn : nommF libT (A 0) code (m + 1) w.trace subj (Nomm.mean p b q body k) =
-        tbind (nommF libT (A 0) code m w.trace subj p) fun trap =>
-          nommF libT (A 0) code m ((Tag.mean, trap) :: w.trace) subj q := by
-      simp only [nommF, nommStep, tbind_ret]
+    have hn : nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) =
+        tbind (nommA libT gul ans m w.trace subj p) fun trap =>
+          nommA libT gul ans m (ans.frm b k trap :: w.trace) subj q := by
+      simp only [nommA, nommStepA, tbind_ret]
     have hhd : hinted env.cod (Nomm.mean p b q body k) = some true := rfl
     have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := fun r hr =>
       hasParts_hinted env.cod _ r.1 r.2.1 hhd (hR r hr)
     have hFh := hF.1.meanDyn.hintD
     rw [hn] at hSome
-    have hSh : (nommF libT (A 0) code m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
+    have hSh : (nommA libT gul ans m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
     obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO.pred ⟨hFh.1, hF.2⟩
       (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSh
-    have hT' : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code m w.trace subj p with
-          | some (Tone.zero c) => RunNexS w s5 ⟨nb.laz, jmp0 prol⟩ subj fc
+    have hT' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans m w.trace subj p with
+          | some (Tone.zero c) => RunNexS (gul := gul) w s5 ⟨nb.laz, jmp0 prol⟩ subj fc
               (riders prol ((ofSure Sure.bunt, c, fP) :: rs))
           | x => x) := hT
-    cases hcv : nommF libT (A 0) code m w.trace subj p with
+    cases hcv : nommA libT gul ans m w.trace subj p with
     | none => rw [hcv] at hSh; cases hSh
     | some tc =>
       rw [hcv] at hT' hSome
       cases tc with
       | one x =>
         refine ⟨f, ?_⟩
-        show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-          RunSpec.blur (match nommF libT (A 0) code (m + 1) w.trace subj (Nomm.mean p b q body k) with
-            | some (Tone.zero v) => KS w sa (CGoalL.next laz th) v f rs
+        show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+          RunSpec.blur (match nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) with
+            | some (Tone.zero v) => KS (gul := gul) w sa (CGoalL.next laz th) v f rs
             | r => r)
         rw [hn, hcv]; exact hT'
       | two x =>
         refine ⟨f, ?_⟩
-        show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-          RunSpec.blur (match nommF libT (A 0) code (m + 1) w.trace subj (Nomm.mean p b q body k) with
-            | some (Tone.zero v) => KS w sa (CGoalL.next laz th) v f rs
+        show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+          RunSpec.blur (match nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) with
+            | some (Tone.zero v) => KS (gul := gul) w sa (CGoalL.next laz th) v f rs
             | r => r)
         rw [hn, hcv]; exact hT'
       | zero c =>
-        have hSq : (nommF libT (A 0) code m ((Tag.mean, c) :: w.trace) subj q).isSome = true := hSome
+        have hSq : (nommA libT gul ans m (ans.frm b k c :: w.trace) subj q).isSome = true := hSome
         -- the two traces are the same up to the content of mean frames
-        have hbl : RunSpec.blur (nommF libT (A 0) code m ((Tag.meac, n) :: w.trace) subj q) =
-            RunSpec.blur (nommF libT (A 0) code m ((Tag.mean, c) :: w.trace) subj q) :=
-          nommF_blur_top code (A 0) m w.trace subj q _ _ (by rw [blurFrame_meac, blurFrame_mean])
-        have hSq' : (nommF libT (A 0) code m ((Tag.meac, n) :: w.trace) subj q).isSome = true := by
+        have hbl : RunSpec.blur (nommA libT gul ans m ((Tag.meac, n) :: w.trace) subj q) =
+            RunSpec.blur (nommA libT gul ans m (ans.frm b k c :: w.trace) subj q) :=
+          nommA_blur_top hO m w.trace subj q _ _ (by rw [blurFrame_meac, hO.frm, blurFrame_mean])
+        have hSq' : (nommA libT gul ans m ((Tag.meac, n) :: w.trace) subj q).isSome = true := by
           rw [blur_isSome hbl]; exact hSq
         obtain ⟨f', hB⟩ := EQB w (fun t => (Tag.meac, n) :: t) (fun _ => True) subj rs m fc
           (fun m' => by simp [execPole, localPole, popTrace])
@@ -211,38 +213,38 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
           fun m' => fillReq_empty m' _ _ c fP sureEmpty_bunt
         have z : labs s5 [(⟨prol, Sure.bunt, c, fP⟩ : Req)] = [] :=
           labs_nil_of (fun q hq => by rw [List.mem_singleton.1 hq]; exact no)
-        have hdrop : RunNexS w s5 ⟨nb.laz, jmp0 prol⟩ subj fc (riders prol ((ofSure Sure.bunt, c, fP) :: rs)) =
-            RunS w s5 (jmp0 prol) (riders prol ((nb.laz, subj, fc) :: rs)) := by
-          show RunS w s5 (jmp0 prol) (about subj prol nb.laz fc ++ riders prol ((ofSure Sure.bunt, c, fP) :: rs)) =
-            RunS w s5 (jmp0 prol) (riders prol ((nb.laz, subj, fc) :: rs))
+        have hdrop : RunNexS (gul := gul) w s5 ⟨nb.laz, jmp0 prol⟩ subj fc (riders prol ((ofSure Sure.bunt, c, fP) :: rs)) =
+            RunS (gul := gul) w s5 (jmp0 prol) (riders prol ((nb.laz, subj, fc) :: rs)) := by
+          show RunS (gul := gul) w s5 (jmp0 prol) (about subj prol nb.laz fc ++ riders prol ((ofSure Sure.bunt, c, fP) :: rs)) =
+            RunS (gul := gul) w s5 (jmp0 prol) (riders prol ((nb.laz, subj, fc) :: rs))
           rw [riders_cons, riders_cons]
           refine RunS_reqEq w _
             (L := about subj prol nb.laz fc ++ ([⟨prol, Sure.bunt, c, fP⟩] ++ riders prol rs))
             ((ReqEq.refl _).append (ReqEq.drop_nop _ _ hBn)) ?_
           simp only [labs_append, z, List.nil_append]
           rfl
-        have e2 : nommF libT (A 0) code (m + 1) w.trace subj (Nomm.mean p b q body k) =
-            nommF libT (A 0) code m ((Tag.mean, c) :: w.trace) subj q := by
+        have e2 : nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) =
+            nommA libT gul ans m (ans.frm b k c :: w.trace) subj q := by
           rw [hn, hcv]; rfl
         refine ⟨f', ?_⟩
-        show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-          RunSpec.blur (match nommF libT (A 0) code (m + 1) w.trace subj (Nomm.mean p b q body k) with
-            | some (Tone.zero v) => KS w sa (CGoalL.next laz th) v f' rs
+        show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+          RunSpec.blur (match nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) with
+            | some (Tone.zero v) => KS (gul := gul) w sa (CGoalL.next laz th) v f' rs
             | r => r)
         rw [e2]
-        have hT2 : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-            RunSpec.blur (RunNexS w s5 ⟨nb.laz, jmp0 prol⟩ subj fc
+        have hT2 : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+            RunSpec.blur (RunNexS (gul := gul) w s5 ⟨nb.laz, jmp0 prol⟩ subj fc
               (riders prol ((ofSure Sure.bunt, c, fP) :: rs))) := hT'
         rw [hT2, hdrop]
-        exact hB.trans (blur_match hbl fun v => KS w sa (CGoalL.next laz th) v f' rs)
+        exact hB.trans (blur_match hbl fun v => KS (gul := gul) w sa (CGoalL.next laz th) v f' rs)
 
 /-- **(RUN) at `%mean` with a constant toward a goal with a need, `mono` `|`.** -/
 theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK env snd code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK (gul := gul) env snd code)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (n body : Noun) (k : Option Noun)
     (sup : Option Nomm)
-    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) rp env code sup p) (hq : RunLawNG (Ents E) (EnvIf Ev env.need) rq env code sup q) :
-    RunLawNG (Ents E) (EnvIf Ev env.need) (meanKonstS snd rp rq p q b n body) env code sup (Nomm.mean p b q body k) := by
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code sup p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code sup q) :
+    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (meanKonstS snd rp rq p q b n body) env code sup (Nomm.mean p b q body k) := by
   intro laz th region sa sb nex h hps hok hG hg hS
   unfold meanKonstS at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h
@@ -255,7 +257,7 @@ theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   obtain ⟨prol, s5, h5, h⟩ := bind_some h
   obtain ⟨na, s5', ha, h⟩ := bind_some h
   have hd5 : s5.g.drop = false := by
-    obtain ⟨_, PB, _⟩ := bracket_core env snd code PreOK.envIf hE hen rq q hq (Pole.hce n body)
+    obtain ⟨_, PB, _⟩ := bracket_core (gul := gul) env snd code PreOK.envIf hE hen rq q hq (Pole.hce n body)
       (Pole.hcp n body) rfl rfl hps hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
       (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
     exact PB.ok.nodrop
@@ -277,17 +279,17 @@ theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     have ha' : some ((⟨ofSure Sure.bunt, jmp0 prol⟩ : NextL LS), s5) = some (na, s5') := ha
     cases ha'
     obtain ⟨nt, s6, h6, h7⟩ := bind_some h
-    exact konst_core env snd code PreOK.envIf hE hen rp rq p q b n body k hp hq hps hok hG hg hS h1 h2 h2q h3 h5
+    exact konst_core (gul := gul) env snd code PreOK.envIf hE hen rp rq p q b n body k hp hq hps hok hG hg hS h1 h2 h2q h3 h5
       h6 ((twin_copyLS (D := fun _ => False) nt nb.laz).toLift h7)
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem konst_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK env snd code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK (gul := gul) env snd code)
     (rp rq : CGoalL LS → List Nat → CM TM (NextL LS)) (p q : Nomm) (b : Bell) (n body : Noun) (k : Option Noun)
     (sup : Option Nomm)
-    (hp : RunLawNG (Ents E) SoftNone (fun g r => liftS (rp g r)) env code sup p)
-    (hq : RunLawNG (Ents E) SoftNone (fun g r => liftS (rq g r)) env code sup q) :
-    RunLawNG (Ents E) SoftNone (fun g r => liftS (meanKonstR snd rp rq p q n body g r)) env code sup
+    (hp : RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (rp g r)) env code sup p)
+    (hq : RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (rq g r)) env code sup q) :
+    RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (meanKonstR snd rp rq p q n body g r)) env code sup
       (Nomm.mean p b q body k) := by
   intro laz th region sa sb nex h hps hok hG hg hS
   have h : liftS (meanKonstR snd rp rq p q n body (CGoalL.next laz th) region) sa = some (nex, sb) := h
@@ -308,7 +310,7 @@ theorem konst_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     rw [hs] at h
     simp only [Bool.not_true, Bool.false_eq_true, if_false] at h
     obtain ⟨nt, s6, h6, h7⟩ := liftS_bind_some h
-    exact konst_core env snd code PreOK.none hE hen (fun g r => liftS (rp g r)) (fun g r => liftS (rq g r))
+    exact konst_core (gul := gul) env snd code PreOK.none hE hen (fun g r => liftS (rp g r)) (fun g r => liftS (rq g r))
       p q b n body k hp hq hps hok hG hg hS h1 h2 h2q h3 h5 h6 h7
 
 /-- The model of `$` at `%mean` with a constant, `mono` `|`. -/
@@ -336,15 +338,15 @@ SPEC-CASES 6.9), whatever soft calls are open, in every class of needs given ent
 `p` and `q`.  Of `env` it takes (SOUND) only (`EnvOK`), for the sure part that `+past-if` leaves at the
 epilogue.  No premise about the constant. -/
 theorem law_meanKonst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hen : EnvOK env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
+    (hen : EnvOK (gul := gul) env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (n : Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hk : meanKonst env b = some n)
-    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) := by
   rw [runLCS2_meanKonst env snd sup p b q body k n hk]
-  have hn := konst_nextS env snd code hE hen _ _ p q b n body k sup hp.next hq.next
+  have hn := konst_nextS (gul := gul) env snd code hE hen _ _ p q b n body k sup hp.next hq.next
   refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf (fun goal region sa r h => ?_) hn, hn⟩
   unfold meanKonstS at h
   obtain ⟨nz, s1, hsn, h⟩ := bind_some h
@@ -355,15 +357,15 @@ theorem law_meanKonst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem law_meanKonst_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hen : EnvOK env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
+    (hen : EnvOK (gul := gul) env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (n : Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hk : meanKonst env b = some n)
-    (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p)
-    (hq : Law (Ents E) SoftNone (runH env snd sup q) env code sup q) :
-    Law (Ents E) SoftNone (runH env snd sup (Nomm.mean p b q body k)) env code sup
+    (hp : LawA ans gul (Ents E) SoftNone (runH env snd sup p) env code sup p)
+    (hq : LawA ans gul (Ents E) SoftNone (runH env snd sup q) env code sup q) :
+    LawA ans gul (Ents E) SoftNone (runH env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) := by
   rw [runH_meanKonst env snd sup p b q body k n hk]
-  have hn := konst_nextH env snd code hE hen (runLCHR env snd true sup p) (runLCHR env snd true sup q) p q b n
+  have hn := konst_nextH (gul := gul) env snd code hE hen (runLCHR env snd true sup p) (runLCHR env snd true sup q) p q b n
     body k sup hp.next hq.next
   refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.none (fun goal region sa r h => ?_) hn, hn⟩
   have h : liftS (meanKonstR snd (runLCHR env snd true sup p) (runLCHR env snd true sup q) p q n body goal
@@ -387,8 +389,8 @@ statement of 2026-12-16, over `k`, was FALSE of the Hoon of that day: track FIN,
 A statement, NOT a premise: no theorem of this track takes it, because (RUN) is stated up to the content of
 mean frames and the constant is nowhere else.  It is not proved here: for the environment of the driver its
 truth is the soundness of the sock of `+eval-finalized` under `pure` (track FIN: `efGo_pure`). -/
-def MeanOK (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) : Prop :=
+def MeanOK (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (gul : Noun := A 0) : Prop :=
   ∀ n, meanKonst env b = some n → ∀ nb, code b = some nb → ∀ x, SkaModel.Fits b.less x →
-    ∀ m t r, nommF libT (A 0) code m t x nb = some r → r = Tone.zero n
+    ∀ m t r, nommF libT gul code m t x nb = some r → r = Tone.zero n
 
 end Formalization.SkaModel.RunSpec

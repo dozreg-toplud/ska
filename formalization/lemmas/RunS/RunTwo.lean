@@ -48,6 +48,8 @@ open Lazy
 variable {Ev : Prop}
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-! ## 1. The annotation, and the riders of an indirect call -/
 
@@ -66,23 +68,23 @@ theorem annot_two {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} {
 
 /-- `Fits` of an indirect call gives `Fits` of its two parts on the same subject. -/
 theorem Fits.two {code : Bell → Option Nomm} {p q : Nomm} {subj : Noun}
-    (h : Fits code (Nomm.n2 p q none) subj) : Fits code p subj ∧ Fits code q subj := by
+    (h : Fits (gul := gul) code (Nomm.n2 p q none) subj) : Fits (gul := gul) code p subj ∧ Fits (gul := gul) code q subj := by
   obtain ⟨⟨P, f, hA, hP⟩, hF⟩ := h
   obtain ⟨⟨_, hAp⟩, _, hAq⟩ := annot_two hA rfl
-  have hF' : FolAt code p subj ∧ FolAt code q subj := by simpa only [FolAt] using hF
+  have hF' : FolAt (gul := gul) code p subj ∧ FolAt (gul := gul) code q subj := by simpa only [FolAt] using hF
   exact ⟨⟨⟨P, _, hAp, hP⟩, hF'.1⟩, ⟨⟨P, _, hAq, hP⟩, hF'.2⟩⟩
 
 /-- Every noun fits `[%0 ax]`: it holds no call. -/
-theorem Fits.simple (code : Bell → Option Nomm) (ax : Nat) (v : Noun) : Fits code (Nomm.n0 ax) v :=
+theorem Fits.simple (code : Bell → Option Nomm) (ax : Nat) (v : Noun) : Fits (gul := gul) code (Nomm.n0 ax) v :=
   ⟨⟨fun _ => True, _, Annot.n0, trivial⟩, by simp only [FolAt]⟩
 
 theorem FitsS.two {code : Bell → Option Nomm} {sup : Option Nomm} {p q : Nomm} {subj : Noun}
-    (h : FitsS code sup (Nomm.n2 p q none) subj) : FitsS code sup p subj ∧ FitsS code sup q subj :=
+    (h : FitsS (gul := gul) code sup (Nomm.n2 p q none) subj) : FitsS (gul := gul) code sup p subj ∧ FitsS (gul := gul) code sup q subj :=
   ⟨⟨h.1.two.1, h.2⟩, ⟨h.1.two.2, h.2⟩⟩
 
 /-- Every noun fits `[%0 ax]` compiled under no `sup`. -/
-theorem FitsS.simple (code : Bell → Option Nomm) (ax : Nat) (v : Noun) : FitsS code none (Nomm.n0 ax) v :=
-  FitsS.ofNone (Fits.simple code ax v)
+theorem FitsS.simple (code : Bell → Option Nomm) (ax : Nat) (v : Noun) : FitsS (gul := gul) code none (Nomm.n0 ax) v :=
+  FitsS.ofNone (gul := gul) (Fits.simple code ax v)
 
 /-- `+hinted` is true of an indirect call, so a need that rides on one is about a noun that has every part that
 its sure part names. -/
@@ -122,14 +124,14 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
     {code : Bell → Option Nomm} {nm : Nomm}
     (hrun : ∀ goal region sa r, run goal region sa = some r →
       ∃ nz s1, liftS (simpleNextL goal) sa = some (nz, s1) ∧ run (CGoalL.next nz.laz nz.th) region s1 = some r)
-    (hn : RunLawNG G pre run env code sup nm) : RunLawG G pre run env code sup nm := by
+    (hn : RunLawNGA ans gul G pre run env code sup nm) : RunLawGA ans gul G pre run env code sup nm := by
   intro goal region sa sb nex hr hflat hps hok hG hst
   obtain ⟨nz, s1, hsn, hrn⟩ := hrun goal region sa _ hr
   have hz : zeroRun 1 goal sa = some (nz, s1) := by
     unfold zeroRun
     rw [if_neg (by decide), cms_bind_some _ hsn, if_pos rfl]
     rfl
-  obtain ⟨hpre1, Pq, Eq, g1⟩ := zero_flat (sup := none) hG0 hpre env code 1 goal region sa s1 nz hz hflat hps hok hG hst
+  obtain ⟨hpre1, Pq, Eq, g1⟩ := zero_flat (gul := gul) (sup := none) hG0 hpre env code 1 goal region sa s1 nz hz hflat hps hok hG hst
   obtain ⟨hpreb, Pp, Ep, gb⟩ := hn nz.laz nz.th region s1 sb nex hrn hpre1 Pq.ok (Pq.goalN hok hG) g1
     (StatPre.of_next Pq.norm Pq.keys Pq.lax)
   refine ⟨hpreb, Pq.then Pp, ?_, gb⟩
@@ -156,45 +158,45 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
     · have := hN.ridersE_lt hok x hx; omega
     · have := (hW.frames x hx).1; omega
   obtain ⟨f1, hpE0⟩ := Ep w subj rs fuel f hW1 hN1 hA1 hL1 hO hF hR hS
-  have hpE : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-      RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj nm with
-        | some (Tone.zero v) => RunNexS w s1 nz v f1 (riders nz.th.there rs)
+  have hpE : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+      RunSpec.blur (match nommA libT gul ans fuel w.trace subj nm with
+        | some (Tone.zero v) => RunNexS (gul := gul) w s1 nz v f1 (riders nz.th.there rs)
         | r => r) := hpE0
-  cases hv : nommF libT (A 0) code fuel w.trace subj nm with
+  cases hv : nommA libT gul ans fuel w.trace subj nm with
   | none => rw [hv] at hS; cases hS
   | some tp =>
     rw [hv] at hpE
     cases tp with
     | zero v =>
-      have hz1 : nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
-        nommF_zero_some code 0 w.trace v v 1 (slot?_one v)
+      have hz1 : nommA libT gul ans 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
+        nommA_zero_some ans gul 0 w.trace v v 1 (slot?_one v)
       obtain ⟨f', hqE0⟩ := Eq w v rs 1 f1 hW hN hRA hD (hO.one hv) (FitsS.simple code 1 v)
         (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
-      have hqE : RunSpec.blur (RunNexS w s1 nz v f1 (riders nz.th.there rs)) =
-          RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
-            | some (Tone.zero u) => KS w sa goal u f' rs
+      have hqE : RunSpec.blur (RunNexS (gul := gul) w s1 nz v f1 (riders nz.th.there rs)) =
+          RunSpec.blur (match nommA libT gul ans 1 w.trace v (Nomm.n0 1) with
+            | some (Tone.zero u) => KS (gul := gul) w sa goal u f' rs
             | r => r) := hqE0
       rw [hz1] at hqE
       refine ⟨f', ?_⟩
-      show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj nm with
-          | some (Tone.zero u) => KS w sa goal u f' rs
+      show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj nm with
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f' rs
           | r => r)
       rw [hv]
       exact hpE.trans hqE
     | one x =>
       refine ⟨f, ?_⟩
-      show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj nm with
-          | some (Tone.zero u) => KS w sa goal u f rs
+      show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj nm with
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs
           | r => r)
       rw [hv]
       exact hpE
     | two x =>
       refine ⟨f, ?_⟩
-      show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj nm with
-          | some (Tone.zero u) => KS w sa goal u f rs
+      show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj nm with
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs
           | r => r)
       rw [hv]
       exact hpE
@@ -247,7 +249,7 @@ the laws of `p` and `q`, in one class of needs given entry by entry and under on
 theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
     (region : List Nat) {s1 s4 s5 s6 sb : GenSf TM} (hok : StOK s1) (hp1 : pre s1) (out pro : Nat)
     (hG : GoalN s1 (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out))
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -258,7 +260,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     (h6 : rp (CGoalL.next (ofSure (lazyReg s1.g.re)) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN s1 sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region nex ∧
-      RunEqN env code sup (Nomm.n2 p q none) (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) s1 sb nex ∧
+      RunEqNA ans gul env code sup (Nomm.n2 p q none) (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) s1 sb nex ∧
       Ents E sb nex.laz := by
   obtain ⟨bt, hbt, hpt⟩ := hG.th_blk
   have hbt : HoonMap.get (unpM s1.g) out = some bt := hbt
@@ -299,10 +301,10 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   obtain ⟨hp4, PQ0, EQ0, gQ0⟩ := hq (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo) region s3 s4 nexFol0 h4 hp3
     X.ok hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl)
   -- `+past`
-  obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN hE p X.ok PQ0 EQ0 gQ0 h5
+  obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN (gul := gul) hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
   -- `p` toward the register of the subject, and `+copy`
-  obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail env code hpre hE rp p hp region (fun o h => unpM_lt hok h) X
+  obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail (gul := gul) env code hpre hE rp p hp region (fun o h => unpM_lt hok h) X
     (surQ := lazyReg (s1.g.re + 1)) (surP := lazyReg s1.g.re)
     (fun r hr => by rw [rQ r hr]; omega)
     (fun r hr => by rw [rP r hr, hre3]; omega)
@@ -355,11 +357,11 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.two
   cases fuel with
-  | zero => simp [nommF] at hS
+  | zero => simp [nommF, nommA] at hS
   | succ n =>
-  have hn2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q none) =
-      tbind (nommF libT (A 0) code n w.trace subj p) fun s' =>
-        tbind (nommF libT (A 0) code n w.trace subj q) fun f' => minkF libT (A 0) n w.trace s' f' := rfl
+  have hn2 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n2 p q none) =
+      tbind (nommA libT gul ans n w.trace subj p) fun s' =>
+        tbind (nommA libT gul ans n w.trace subj q) fun f' => ans.askN n w.trace s' f' := rfl
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := fun r hr =>
     hasParts_two env.cod p q r.1 r.2.1 (hR r hr)
@@ -370,34 +372,34 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hSp := tbind_isSome _ _ hS
   obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW1 hN hRA' hO.pred hFp
     (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSp
-  cases hpv : nommF libT (A 0) code n w.trace subj p with
+  cases hpv : nommA libT gul ans n w.trace subj p with
   | none => rw [hpv] at hSp; cases hSp
   | some tp =>
     rw [hpv] at hE1 hS
     cases tp with
     | one x =>
-      have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q none) = some (Tone.one x) := by
+      have e2 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n2 p q none) = some (Tone.one x) := by
         rw [hn2, hpv]; rfl
       refine ⟨f, ?_⟩
-      show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q none) with
-          | some (Tone.zero u) => KS w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) u f rs
+      show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n2 p q none) with
+          | some (Tone.zero u) => KS (gul := gul) w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) u f rs
           | r => r)
       rw [e2]
       exact hE1
     | two x =>
-      have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q none) = some (Tone.two x) := by
+      have e2 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n2 p q none) = some (Tone.two x) := by
         rw [hn2, hpv]; rfl
       refine ⟨f, ?_⟩
-      show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q none) with
-          | some (Tone.zero u) => KS w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) u f rs
+      show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n2 p q none) with
+          | some (Tone.zero u) => KS (gul := gul) w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) u f rs
           | r => r)
       rw [e2]
       exact hE1
     | zero vp =>
-      have hS2 : (tbind (nommF libT (A 0) code n w.trace subj q) fun f' =>
-          minkF libT (A 0) n w.trace vp f').isSome = true := hS
+      have hS2 : (tbind (nommA libT gul ans n w.trace subj q) fun f' =>
+          ans.askN n w.trace vp f').isSome = true := hS
       have hSq := tbind_isSome _ _ hS2
       -- the world and the riders of the run of `q`: the riders, and the need of the register of the subject
       have hW3 : WOld w s3 (ofSure (lazyReg (s1.g.re + 1)) ::
@@ -442,78 +444,78 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           rcases List.mem_cons.1 hr with rfl | hr
           · exact ridesOn_parts env.cod q _ _ (hasParts_lazyReg _ _)
           · exact ridesOn_parts env.cod q r.1 r.2.1 (hH r hr)) hSq
-      have hE2' : RunSpec.blur (RunNexS w s5 nexFol subj fc
+      have hE2' : RunSpec.blur (RunNexS (gul := gul) w s5 nexFol subj fc
             (riders nexFol.th.there ((ofSure (lazyReg s1.g.re), vp, fP) :: rs))) =
-          RunSpec.blur (match nommF libT (A 0) code n w.trace subj q with
-            | some (Tone.zero vq) => KS w s3 (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo)) vq fq
+          RunSpec.blur (match nommA libT gul ans n w.trace subj q with
+            | some (Tone.zero vq) => KS (gul := gul) w s3 (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo)) vq fq
                 ((ofSure (lazyReg s1.g.re), vp, fP) :: rs)
             | r => r) := hE2
-      cases hqv : nommF libT (A 0) code n w.trace subj q with
+      cases hqv : nommA libT gul ans n w.trace subj q with
       | none => rw [hqv] at hSq; cases hSq
       | some tq =>
         rw [hqv] at hE2' hS2
         cases tq with
         | one x =>
-          have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q none) = some (Tone.one x) := by
+          have e2 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n2 p q none) = some (Tone.one x) := by
             rw [hn2, hpv, hqv]; rfl
           refine ⟨f, ?_⟩
-          show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-            RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q none) with
+          show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+            RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n2 p q none) with
               | some (Tone.zero u) =>
-                  KS w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) u f rs
+                  KS (gul := gul) w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) u f rs
               | r => r)
           rw [e2]
           exact hE1.trans hE2'
         | two x =>
-          have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q none) = some (Tone.two x) := by
+          have e2 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n2 p q none) = some (Tone.two x) := by
             rw [hn2, hpv, hqv]; rfl
           refine ⟨f, ?_⟩
-          show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-            RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q none) with
+          show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+            RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n2 p q none) with
               | some (Tone.zero u) =>
-                  KS w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) u f rs
+                  KS (gul := gul) w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) u f rs
               | r => r)
           rw [e2]
           exact hE1.trans hE2'
         | zero vq =>
           -- the oracle answers the indirect call as `+mink`
-          have hS3 : (minkF libT (A 0) n w.trace vp vq).isSome = true := hS2
-          rw [minkF_trace] at hS3
-          cases hm : minkF libT (A 0) n [] vp vq with
+          have hS3 : (ans.askN n w.trace vp vq).isSome = true := hS2
+          rw [hO.mkTr] at hS3
+          cases hm : ans.askN n [] vp vq with
           | none => rw [hm] at hS3; cases hS3
           | some ton =>
-            have hOn : w.O.nok w.st vp vq (A 0) = some (ton, w.st) := hO.nok w.st vp vq ton n (Nat.lt_succ_self n) hm
-            have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q none) =
+            have hOn : w.O.nok w.st vp vq gul = some (ton, w.st) := hO.nok w.st vp vq ton n (Nat.lt_succ_self n) hm
+            have e2 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n2 p q none) =
                 some (Tone.app w.trace ton) := by
               rw [hn2, hpv, hqv]
-              show minkF libT (A 0) n w.trace vp vq = _
-              rw [minkF_trace, hm]; rfl
-            have NB := nok_block hok out pro ⟨bt, hbt, hpt⟩ hG.th_soft hpro hpc w vp vq fq fP f rs hW1 hN hRA hH
+              show ans.askN n w.trace vp vq = _
+              rw [hO.mkTr, hm]; rfl
+            have NB := nok_block (gul := gul) hok out pro ⟨bt, hbt, hpt⟩ hG.th_soft hpro hpc w vp vq fq fP f rs hW1 hN hRA hH
               ton hOn
             rw [← hs3] at NB
-            have hKS : KS w s3 (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo)) vq fq
+            have hKS : KS (gul := gul) w s3 (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo)) vq fq
                   ((ofSure (lazyReg s1.g.re), vp, fP) :: rs) =
-                RunS w s3 (jmp0 s1.g.bo) (riders s1.g.bo
+                RunS (gul := gul) w s3 (jmp0 s1.g.bo) (riders s1.g.bo
                   ((ofSure (lazyReg (s1.g.re + 1)), vq, fq) :: (ofSure (lazyReg s1.g.re), vp, fP) :: rs)) := by
               rw [riders_cons _ (ofSure (lazyReg (s1.g.re + 1)))]; rfl
-            have hE2'' : RunSpec.blur (RunNexS w s5 nexFol subj fc
+            have hE2'' : RunSpec.blur (RunNexS (gul := gul) w s5 nexFol subj fc
                   (riders nexFol.th.there ((ofSure (lazyReg s1.g.re), vp, fP) :: rs))) =
-                RunSpec.blur (KS w s3 (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo)) vq fq
+                RunSpec.blur (KS (gul := gul) w s3 (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo)) vq fq
                   ((ofSure (lazyReg s1.g.re), vp, fP) :: rs)) := hE2'
             rw [hKS, NB] at hE2''
             refine ⟨f, ?_⟩
-            show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-              RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q none) with
+            show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+              RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n2 p q none) with
                 | some (Tone.zero u) =>
-                    KS w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) u f rs
+                    KS (gul := gul) w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) u f rs
                 | r => r)
             rw [e2]
             refine (hE1.trans hE2'').trans ?_
             cases ton with
             | zero v =>
-              show RunSpec.blur (RunS w s1 (jmp0 out)
+              show RunSpec.blur (RunS (gul := gul) w s1 (jmp0 out)
                   (riders out ((ofSure ⟨Need.this pro, HoonSet.empty⟩, v, f) :: rs))) =
-                RunSpec.blur (KS w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) v f rs)
+                RunSpec.blur (KS (gul := gul) w s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) v f rs)
               rw [riders_cons]; rfl
             | one b => rfl
             | two tr => rfl
@@ -523,9 +525,9 @@ of the indirect call toward the goal's need, from the state before `+kerf`. -/
 theorem two_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
     (region : List Nat) {laz : Lazy LS} {th : Jmp} {s0 s1 s4 s5 s6 sb : GenSf TM} (hok : StOK s0) (hp0 : pre s0)
-    {out pro : Nat} (KF : KerfPostS s0 s1 laz th out pro)
+    {out pro : Nat} (KF : KerfPostS (gul := gul) s0 s1 laz th out pro)
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : rq (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo)) region
       (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩) =
@@ -533,22 +535,22 @@ theorem two_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
     (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h6 : rp (CGoalL.next (ofSure (lazyReg s1.g.re)) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
-    pre sb ∧ PostN s0 sb laz th region nex ∧ RunEqN env code sup (Nomm.n2 p q none) laz th s0 sb nex ∧
+    pre sb ∧ PostN s0 sb laz th region nex ∧ RunEqNA ans gul env code sup (Nomm.n2 p q none) laz th s0 sb nex ∧
       Ents E sb nex.laz := by
-  obtain ⟨hG1, _⟩ := kerf_mid (region := region) hok KF
-  obtain ⟨hpb, P, R, g⟩ := two_core env code hpre hE rp rq p q hp hq region KF.ok
+  obtain ⟨hG1, _⟩ := kerf_mid (gul := gul) (region := region) hok KF
+  obtain ⟨hpb, P, R, g⟩ := two_core (gul := gul) env code hpre hE rp rq p q hp hq region KF.ok
     (hpre s0 s1 (RecK.of_reqOld hok.softTop KF.soft_keys KF.req_old) hp0) out pro hG1 h4 h5 h6 h7
-  obtain ⟨P', R'⟩ := kerf_thenS KF P R
+  obtain ⟨P', R'⟩ := kerf_thenS (gul := gul) KF P R
   exact ⟨hpb, P', R', g⟩
 
 /-! ## 5. The two models -/
 
 /-- What `+kerf` leaves at a need with no entry at a soft label, in the terms of `+kerf` reading `sofp.gen`. -/
-theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K : KerfPost s s' laz th o r)
+theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K : KerfPost (gul := gul) s s' laz th o r)
     (hns : NoSoftEnt s laz) (hok : StOK s) (hG : GoalN s laz th)
     (hps : ∀ o, HoonMap.get s.soft o = none)
     (hN : Names s s' (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
-    KerfPostS s s' laz th o r where
+    KerfPostS (gul := gul) s s' laz th o r where
   names := hN
   fam := FamP.ofNone hps (fun o => by rw [K.soft]; exact hps o) (fun e he => by cases he)
   ok := K.ok
@@ -589,15 +591,15 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
 open, the entries of the need at blocks or at soft labels. -/
 theorem two_nextS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (sup : Option Nomm)
-    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) rp env code sup p) (hq : RunLawNG (Ents E) (EnvIf Ev env.need) rq env code sup q) :
-    RunLawNG (Ents E) (EnvIf Ev env.need) (callLS env rp rq p q none sup) env code sup (Nomm.n2 p q none) := by
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code sup p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code sup q) :
+    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (callLS env rp rq p q none sup) env code sup (Nomm.n2 p q none) := by
   intro laz th region sa sb nex h hps hok hG hg hst
   unfold callLS at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h
   have hsn' : some ((⟨laz, th⟩ : NextL LS), sa) = some (nx, s0) := hsn
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := bind_some h
-  have KF := kerf_lawS hk hok hG (hst.keys laz (List.mem_singleton.2 rfl)) (fun q hq => hE.sh _ _ (hg q hq))
+  have KF := kerf_lawS (gul := gul) hk hok hG (hst.keys laz (List.mem_singleton.2 rfl)) (fun q hq => hE.sh _ _ (hg q hq))
   obtain ⟨rSub, s2, h1, h⟩ := bind_some h
   cases (re_eq s1).symm.trans h1
   obtain ⟨rFol, s2', h2, h⟩ := bind_some h
@@ -607,16 +609,16 @@ theorem two_nextS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
-  exact two_after_kerf env code PreOK.envIf hE rp rq p q hp hq region hok hps KF h4 h5 h6
+  exact two_after_kerf (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region hok hps KF h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **The same at `mono` `&`** (the model `callLR`, lifted), from a state with no soft call open: `+kerf` does
 not read `sofp.gen`, and no entry of the goal's need is at a soft label. -/
 theorem two_nextH (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CM TM (NextL LS)) (p q : Nomm) (sup : Option Nomm)
-    (hp : RunLawNG (Ents E) SoftNone (fun g r => liftS (rp g r)) env code sup p)
-    (hq : RunLawNG (Ents E) SoftNone (fun g r => liftS (rq g r)) env code sup q) :
-    RunLawNG (Ents E) SoftNone (fun g r => liftS (callLR env rp rq p q none sup g r)) env code sup
+    (hp : RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (rp g r)) env code sup p)
+    (hq : RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (rq g r)) env code sup q) :
+    RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (callLR env rp rq p q none sup g r)) env code sup
       (Nomm.n2 p q none) := by
   intro laz th region sa sb nex h hps hok hG hg hst
   have h : liftS (callLR env rp rq p q none sup (CGoalL.next laz th) region) sa = some (nex, sb) := h
@@ -626,7 +628,7 @@ theorem two_nextH (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := liftS_bind_some h
   have hns : NoSoftEnt sa laz := NoSoftEnt.of_none hok hps laz
-  have KF := (kerf_law hk hok hG hns).toS hns hok hG hps (kerf_names hk hok hG hns)
+  have KF := (kerf_law (gul := gul) hk hok hG hns).toS hns hok hG hps (kerf_names hk hok hG hns)
   obtain ⟨rSub, s2, h1, h⟩ := liftS_bind_some h
   cases (re_eq s1).symm.trans h1
   obtain ⟨rFol, s2', h2, h⟩ := liftS_bind_some h
@@ -636,22 +638,22 @@ theorem two_nextH (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
   obtain ⟨nexFol0, s4, h4, h⟩ := liftS_bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := liftS_bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := liftS_bind_some h
-  exact two_after_kerf env code PreOK.none hE (fun g r => liftS (rp g r)) (fun g r => liftS (rq g r)) p q hp hq
+  exact two_after_kerf (gul := gul) env code PreOK.none hE (fun g r => liftS (rp g r)) (fun g r => liftS (rq g r)) p q hp hq
     region hok hps KF h4 h5 h6 h7
 
 /-- **The law of the indirect call `[%2 p q ~]`, `mono` `|`**, whatever soft calls are open, in every class of
 needs given entry by entry: from the laws of `p` and `q`.  No premise on `env`, on `sup` or on the class. -/
 theorem law_two_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n2 p q none)) env code sup (Nomm.n2 p q none) := by
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n2 p q none)) env code sup (Nomm.n2 p q none) := by
   have e : (runLCS2 env snd sup (Nomm.n2 p q none) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
       callLS env (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q none sup := by
     funext goal region
     rw [runLCS2]
   rw [e]
-  have hn := two_nextS env code hE _ _ p q sup hp.next hq.next
+  have hn := two_nextS (gul := gul) env code hE _ _ p q sup hp.next hq.next
   refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf (fun goal region sa r h => ?_) hn, hn⟩
   unfold callLS at h
   obtain ⟨nz, s1, hsn, h⟩ := bind_some h
@@ -664,15 +666,15 @@ theorem law_two_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
 class of needs given entry by entry. -/
 theorem law_two_none_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p)
-    (hq : Law (Ents E) SoftNone (runH env snd sup q) env code sup q) :
-    Law (Ents E) SoftNone (runH env snd sup (Nomm.n2 p q none)) env code sup (Nomm.n2 p q none) := by
+    (hp : LawA ans gul (Ents E) SoftNone (runH env snd sup p) env code sup p)
+    (hq : LawA ans gul (Ents E) SoftNone (runH env snd sup q) env code sup q) :
+    LawA ans gul (Ents E) SoftNone (runH env snd sup (Nomm.n2 p q none)) env code sup (Nomm.n2 p q none) := by
   have e : runH env snd sup (Nomm.n2 p q none) = fun goal region =>
       liftS (callLR env (runLCHR env snd true sup p) (runLCHR env snd true sup q) p q none sup goal region) := by
     funext goal region
     simp only [runH, runLCHR, runLCHG, runLCX, callLMR]
   rw [e]
-  have hn := two_nextH env code hE (runLCHR env snd true sup p) (runLCHR env snd true sup q) p q sup hp.next
+  have hn := two_nextH (gul := gul) env code hE (runLCHR env snd true sup p) (runLCHR env snd true sup q) p q sup hp.next
     hq.next
   refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.none (fun goal region sa r h => ?_) hn, hn⟩
   have h : liftS (callLR env (runLCHR env snd true sup p) (runLCHR env snd true sup q) p q none sup goal region)

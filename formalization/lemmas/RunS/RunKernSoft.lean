@@ -42,6 +42,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. The steps of the gate -/
 
@@ -1636,8 +1637,8 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
     ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
       NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
       LabApart s laz (ridersE rs ++ w.frames) →
-      RunS w s' (jmp0 o) (about v o (ofSure ⟨Need.this r, HoonSet.empty⟩) f ++ riders o rs) =
-        RunS w s (jmp0 o) (about v o laz whole ++ riders o rs) := by
+      RunS (gul := gul) w s' (jmp0 o) (about v o (ofSure ⟨Need.this r, HoonSet.empty⟩) f ++ riders o rs) =
+        RunS (gul := gul) w s (jmp0 o) (about v o laz whole ++ riders o rs) := by
   obtain ⟨bt, hbt, hpar⟩ := hG.th_blk
   have hbt : HoonMap.get (unpM s.g) o = some bt := hbt
   have hno : HoonMap.get s.sofp o = none := hok.not_label (by rw [hbt]; rfl)
@@ -1884,7 +1885,7 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
           obtain ⟨q', hq', ho, _⟩ := entries_o hq
           rw [← hqx, ← ho, hnb q' hq'] at he; cases he))]
       rfl
-    · refine softX_resp_rec (R := R x) hStable w.O (A 0) hok (Nat.le_refl _) he
+    · refine softX_resp_rec (R := R x) hStable w.O gul hok (Nat.le_refl _) he
         (by rw [hsoftX hwk x, he]; rfl) (fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk)) ?_
         (fun a a' ha e => by show read s.g.re a' = some v; rw [read_congr e]; exact ha)
         (fun y hy hm => by
@@ -1929,12 +1930,12 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         · exact Nat.lt_irrefl _ (outF q h1 _ hm).1
   · intro x hxo hbx st tr a a' hA hp
     rw [fq'x x hxo]
-    refine entryRel_of_sem (hsemK x (hok.not_label hbx)) w.O (A 0) st tr _ _ _ a a' (FRel.fills _ hA) ?_ (hswap x a)
+    refine entryRel_of_sem (hsemK x (hok.not_label hbx)) w.O gul st tr _ _ _ a a' (FRel.fills _ hA) ?_ (hswap x a)
     intro y hy
     show read s.g.re y = some v
     rw [read_congr (hkeepP x a' y hy)]; exact hp
   · rw [fq'o]
-    refine entryRel_of_sem (hsemK o hno) w.O (A 0) w.st w.trace _
+    refine entryRel_of_sem (hsemK o hno) w.O gul w.st w.trace _
       ((riders o rs).filter (·.o == o) ++ w.frames.filter (·.o == o)) _ w.store w.store ?_ ?_ (hswap o w.store)
     · rw [fills_cons, fillReq_this]
       exact FRel.fills _ (Agree.put_right (Agree.refl _ _) _ _ (Nat.le_refl _))
@@ -2328,7 +2329,7 @@ theorem kerf_namesS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
 
 /-- **What `+kerf` leaves** (Hoon line 5088), from the state `s` to `s'` with the block `o` and the register `r`,
 for the `next` of the need `laz` and the target `th`, the entries of the need at blocks or at soft labels. -/
-structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Prop where
+structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) (gul : Noun := A 0) : Prop where
   ok : StOK s'
   o_eq : o = s.g.bo
   r_eq : r = s.g.re
@@ -2364,8 +2365,8 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : P
   of the need about `v` -/
   run : ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
     NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) → LabApart s laz (ridersE rs ++ w.frames) →
-    RunS w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, v, f) :: rs)) =
-      RunS w s th (riders th.there ((laz, v, whole) :: rs))
+    RunS (gul := gul) w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, v, f) :: rs)) =
+      RunS (gul := gul) w s th (riders th.there ((laz, v, whole) :: rs))
   /-- (JUMPS), since 2026-12-17: the new block hops to the target, `+kern` makes no jump -/
   jumps : Jmps s s' (fun t => t = th.there)
   /-- (EPI-DOM), since 2026-12-21 (run 34): the frame of the edges; the one new block hops to the target -/
@@ -2389,7 +2390,7 @@ is a goal of the state, the entries of its need at blocks or at soft labels, no 
 theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
     (h : kerfS ⟨laz, th⟩ s = some ((o, r), s')) (hok : StOK s)
     (hG : GoalN s laz th) (hkeys : KeysOK laz) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ s q) :
-    KerfPostS s s' laz th o r := by
+    KerfPostS (gul := gul) s s' laz th o r := by
   have hfam := kerf_famS h hok hG hkeys
   have hk : kernS s.g.bo laz (hopS s th) = some (r, s') ∧ o = s.g.bo := by
     unfold kerfS at h
@@ -2418,7 +2419,7 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
       hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
       ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
-  obtain ⟨KP, KR⟩ := kern_lawS (hopS s th) s.g.bo laz r s' hk hok1 hG1 hkeys
+  obtain ⟨KP, KR⟩ := kern_lawS (gul := gul) (hopS s th) s.g.bo laz r s' hk hok1 hG1 hkeys
     ((Own.of_ge hok (Nat.le_refl _)).same rfl) (fun q hq => hsh q hq)
   refine ⟨KP.ok, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, KP.sofp, KP.soft_keys,
     KP.soft_some, KP.soft_old, KP.req_old.base (Nat.le_succ _) (Nat.le_refl _) rfl, ?_,

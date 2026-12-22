@@ -35,6 +35,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
 
 /-! ## 1. The run with two hooks at a block -/
 
@@ -274,23 +275,23 @@ def softX (O : Oracle σ) (scry : Noun) (s : GenSf TM) (rq : List Req) : Hook σ
 /-- **`RunS g t (requests)`**: the outcome of the open code of the state from the jump `t`, the soft calls open.
 A request at a block is honoured on entry to it, as in `Run`.  A request at a soft label is honoured on entry to
 the block of the bond of its call. -/
-def RunS (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) : Option Tone :=
-  (runSoft w.O (unpM s.g) (softX w.O (A 0) s (rq ++ w.frames)) (rq ++ w.frames) (A 0) w.st w.store w.trace t).map
+def RunS (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) (gul : Noun := A 0) : Option Tone :=
+  (runSoft w.O (unpM s.g) (softX w.O gul s (rq ++ w.frames)) (rq ++ w.frames) gul w.st w.store w.trace t).map
     (·.1)
 
 /-- `RunS g then.nex (laz.nex @ v  and  more)`. -/
-def RunNexS (w : World σ) (s : GenSf TM) (nex : NextL LS) (v : Noun) (f : Form) (more : List Req := []) :
+def RunNexS (w : World σ) (s : GenSf TM) (nex : NextL LS) (v : Noun) (f : Form) (more : List Req := []) (gul : Noun := A 0) :
     Option Tone :=
-  RunS w s nex.th (about v nex.th.there nex.laz f ++ more)
+  RunS (gul := gul) w s nex.th (about v nex.th.there nex.laz f ++ more)
 
 /-- `K` of `Run.lean` with `RunS`. -/
-def KS (w : World σ) (s : GenSf TM) (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider := []) :
+def KS (w : World σ) (s : GenSf TM) (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider := []) (gul : Noun := A 0) :
     Option Tone :=
   match goal with
-  | CGoalL.next laz th => RunS w s th (about v th.there laz f ++ riders th.there rs)
+  | CGoalL.next laz th => RunS (gul := gul) w s th (about v th.there laz f ++ riders th.there rs)
   | CGoalL.done => some (Tone.zero v)
   | CGoalL.pick z o =>
-    if v = A 0 then RunS w s z (riders z.there rs) else if v = A 1 then RunS w s o (riders o.there rs)
+    if v = A 0 then RunS (gul := gul) w s z (riders z.there rs) else if v = A 1 then RunS (gul := gul) w s o (riders o.there rs)
     else crash w
 
 /-! ## 4. The statements -/
@@ -320,7 +321,17 @@ def stateOKS (s : GenSf TM) (ls : List (Lazy LS)) : Bool :=
 /-- The premises that every law shares, with soft labels: `stateOKS` and `World.old`. -/
 def World.okS (w : World σ) (s : GenSf TM) (ls : List (Lazy LS)) : Bool := stateOKS s ls && w.old s ls
 
-/-- **(RUN) with the soft calls open**: `eqRUN` of `LawRun.lean` with `RunS` on both sides. -/
+/-- **(RUN) with the soft calls open**: `eqRUNA` of `LawRun.lean` with `RunS` on both sides. -/
+def eqRUNSA (ans : CallAns) (gul : Noun) (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm)
+    (goal : CGoalL LS) (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) : Eqn :=
+  RunNexS (gul := gul) w s1 nex subj f (riders nex.th.there rs) ≐
+  match nommA libT gul ans fuel w.trace subj nm with
+  | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
+  | r => r
+
+/-- `eqRUNSA` at the answers of the reference itself, in the text it had before the answers were a
+parameter: the form that `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read (`lemmas/RunS/RunRef.lean` gives it
+from `eqRUNSA`). -/
 def eqRUNS (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm)
     (goal : CGoalL LS) (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) : Eqn :=
   RunNexS w s1 nex subj f (riders nex.th.there rs) ≐
@@ -328,16 +339,16 @@ def eqRUNS (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : Ge
   | some (Tone.zero v) => KS w s0 goal v f' rs
   | r => r
 
-/-- **(RUN) at every state**: `lawRUN` with `RunS`, the conclusion up to the content of mean frames whether or not
+/-- **(RUN) at every state**: `lawRUNA` with `RunS`, the conclusion up to the content of mean frames whether or not
 a soft call is open. -/
-def lawRUNS (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) : Prop :=
+def lawRUNSA (ans : CallAns) (gul : Noun) (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) : Prop :=
   ∀ (s0 s1 : GenSf TM) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
     runModel mono env snd sup nm goal region s0 = some (nex, s1) →
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
-      w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true → OracleAt w.O code env.need fuel 0 → Fits code nm subj →
+      w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true → OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code nm subj →
       (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
-      (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
-      ∃ f', (eqRUNS w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds
+      (nommA libT gul ans fuel w.trace subj nm).isSome = true →
+      ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds
 
 /-- The blocks that a goal lets the code of `$` change, with soft labels: its target, the lazy blocks of its need,
 and for an entry at a soft label the block of the bond of its call (where `+lerf` puts the moves, Hoon line 4922)
@@ -356,7 +367,7 @@ def frameOKS (s s' : GenSf TM) (goal : CGoalL LS) : Bool :=
     (goalBlocksS s goal).contains e.1 || decide (HoonMap.get s'.g.blocks e.1 = some e.2)) &&
   (TreapMap.tap s.g.cond).all fun e => decide (HoonMap.get s'.g.cond e.1 = some e.2)
 
-/-- **Law 8, frame, with soft labels.** -/
+/-- **LawA 8, frame, with soft labels.** -/
 def lawFrameS (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : Prop :=
   ∀ (s0 s1 : GenSf TM) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
     runModel mono env snd sup nm goal region s0 = some (nex, s1) → stateOKS s0 (goalNeeds goal) = true →
@@ -369,73 +380,73 @@ def Closes (w : World σ) (s : GenSf TM) (rq : List Req) : Bool :=
 /-- **(SOFT-EMIT), what `+soft-done` computes.**  A state that `+soft-done` closes runs, closed, as the open state
 does with the soft steps, up to the content of mean frames, for an oracle that does not see the callee's subject
 outside its need. -/
-def SoftEmitLaw (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) : Prop :=
-  Closes w s rq = true → SoftBlind w.O s → blur (Run w s t rq) = blur (RunS w s t rq)
+def SoftEmitLaw (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) (gul : Noun := A 0) : Prop :=
+  Closes w s rq = true → SoftBlind w.O s → blur (Run (gul := gul) w s t rq) = blur (RunS (gul := gul) w s t rq)
 
 /-- **With no soft call open and no soft label `RunS` is `Run`.** -/
-def RunSFree (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) : Prop :=
-  softFree s = true → (∀ l, HoonMap.get s.sofp l = Option.none) → RunS w s t rq = Run w s t rq
+def RunSFree (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) (gul : Noun := A 0) : Prop :=
+  softFree s = true → (∀ l, HoonMap.get s.sofp l = Option.none) → RunS (gul := gul) w s t rq = Run (gul := gul) w s t rq
 
 /-! ## 5. The laws of SPEC-SIX and SPEC-LAX with the soft calls open
 
 The equations of `LawsSix.lean` with `RunS` for `Run`.  Each law is the one of `LawsSix.lean` with its equation
 here, and it concludes the equation itself at every state (`Eqn.holds`): no premise on the oracle, no blur. -/
 
-/-- Law 1, `+kerf`, with `RunS`.  At a soft entry `+kern` records the request (`+soft-ask`) and retires the
+/-- LawA 1, `+kerf`, with `RunS`.  At a soft entry `+kern` records the request (`+soft-ask`) and retires the
 label: the recorded request is the request at the label. -/
-def eqKerfS (w : World σ) (s s' : GenSf TM) (nex : NextL LS) (out pro : Nat) (v : Noun) : Eqn :=
-  RunS (w.holding pro v) s' (jmp0 out) [] ≐ RunNexS w s nex v whole
+def eqKerfS (w : World σ) (s s' : GenSf TM) (nex : NextL LS) (out pro : Nat) (v : Noun) (gul : Noun := A 0) : Eqn :=
+  RunS (gul := gul) (w.holding pro v) s' (jmp0 out) [] ≐ RunNexS (gul := gul) w s nex v whole
 
-def lawKerfS : Prop :=
+def lawKerfS (gul : Noun := A 0) : Prop :=
   ∀ (s s' : GenSf TM) (nex : NextL LS) (out pro : Nat), kerfS nex s = some ((out, pro), s') →
-    ∀ {σ : Type} (w : World σ) (v : Noun), w.okS s [nex.laz] = true → (eqKerfS w s s' nex out pro v).holds
+    ∀ {σ : Type} (w : World σ) (v : Noun), w.okS s [nex.laz] = true → (eqKerfS (gul := gul) w s s' nex out pro v).holds
 
-/-- Law 2, `+fork-sure`, with `RunS`. -/
+/-- LawA 2, `+fork-sure`, with `RunS`. -/
 def eqForkSureS (w : World σ) (s s' : GenSf TM) (sur : Sure LS) (o : Nat) (suri : Sure LS) (oi : Nat) (v : Noun)
-    (f f' : Form) : Eqn :=
-  RunS w s' (jmp0 oi) [⟨oi, suri, v, f⟩] ≐ RunS w s (jmp0 o) [⟨o, sur, v, f'⟩]
+    (f f' : Form) (gul : Noun := A 0) : Eqn :=
+  RunS (gul := gul) w s' (jmp0 oi) [⟨oi, suri, v, f⟩] ≐ RunS (gul := gul) w s (jmp0 o) [⟨o, sur, v, f'⟩]
 
-/-- Law 4, `+sect`, with `RunS`. -/
-def eqSectS (w : World σ) (s s' : GenSf TM) (lazy : Lazy LS) (b : Nat) (nexi : NextL LS) (v : Noun) (f : Form) :
+/-- LawA 4, `+sect`, with `RunS`. -/
+def eqSectS (w : World σ) (s s' : GenSf TM) (lazy : Lazy LS) (b : Nat) (nexi : NextL LS) (v : Noun) (f : Form) (gul : Noun := A 0) :
     Eqn :=
-  RunS w s' (jmp0 b) (about v b lazy f) ≐ RunNexS w s nexi v f
+  RunS (gul := gul) w s' (jmp0 b) (about v b lazy f) ≐ RunNexS (gul := gul) w s nexi v f
 
-/-- Law 6, `+copy`, with `RunS`. -/
+/-- LawA 6, `+copy`, with `RunS`. -/
 def eqCopyS (w : World σ) (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex : NextL LS) (v : Noun)
-    (f f' : Form) : Eqn :=
-  RunNexS w s' nex v f ≐ RunNexS w s first v f' (about v first.th.there second f')
+    (f f' : Form) (gul : Noun := A 0) : Eqn :=
+  RunNexS (gul := gul) w s' nex v f ≐ RunNexS (gul := gul) w s first v f' (about v first.th.there second f')
 
 /-- L2, `+copy-need-make-ops`, with `RunS`. -/
 def eqCopyNeedS (w : World σ) (s s' : GenSf TM) (o : Nat) (l r ned : Need) (v : Noun) (j : Jmp) (rq : List Req)
-    (f f' : Form) : Eqn :=
-  RunS w s' j (⟨o, nedS ned, v, f⟩ :: rq) ≐ RunS w s j (⟨o, nedS l, v, f'⟩ :: ⟨o, nedS r, v, f'⟩ :: rq)
+    (f f' : Form) (gul : Noun := A 0) : Eqn :=
+  RunS (gul := gul) w s' j (⟨o, nedS ned, v, f⟩ :: rq) ≐ RunS (gul := gul) w s j (⟨o, nedS l, v, f'⟩ :: ⟨o, nedS r, v, f'⟩ :: rq)
 
 /-- L5, `+meet`, with `RunS`. -/
 def eqMeetS (w : World σ) (s s' : GenSf TM) (o : Nat) (l t : Need) (v : Noun) (j : Jmp) (rq : List Req)
-    (f f' : Form) : Eqn :=
-  RunS (w.having l v f) s' j rq ≐ RunS (w.having l v f) s j (⟨o, nedS t, v, f'⟩ :: rq)
+    (f f' : Form) (gul : Noun := A 0) : Eqn :=
+  RunS (gul := gul) (w.having l v f) s' j rq ≐ RunS (gul := gul) (w.having l v f) s j (⟨o, nedS t, v, f'⟩ :: rq)
 
 /-- L6, `+lerf`, where it answers `[~ nex']`, with `RunS`.  At a soft entry that moves alone meet, the moves go
 to the block of the bond and the label is retired: the moves are the request at the label. -/
-def eqLerfS (w : World σ) (s s' : GenSf TM) (nex nex' : NextL LS) (v : Noun) (f f' : Form) : Eqn :=
-  RunNexS w s' nex' v f ≐ RunNexS w s nex v f'
+def eqLerfS (w : World σ) (s s' : GenSf TM) (nex nex' : NextL LS) (v : Noun) (f f' : Form) (gul : Noun := A 0) : Eqn :=
+  RunNexS (gul := gul) w s' nex' v f ≐ RunNexS (gul := gul) w s nex v f'
 
-def lawLerfS : Prop :=
+def lawLerfS (gul : Noun := A 0) : Prop :=
   ∀ (s s' : GenSf TM) (nex nex' : NextL LS) (q r : Nomm) (lo : NeedOrd),
     lerfS nex q r s = some (some nex', s') → loOf nex.laz q r = some lo →
     ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form), w.okS s [nex.laz] = true → hasPartsOrd lo v = true →
-      ∃ f', (eqLerfS w s s' nex nex' v f f').holds
+      ∃ f', (eqLerfS (gul := gul) w s s' nex nex' v f f').holds
 
 /-- **The gate of `+lerf` at one entry** (`lerfGateS`), soft or not: a run from any block under any other
 requests, with the need `l` met for the noun, as with the request of the entry. -/
 def eqLerfGateS (w : World σ) (s s' : GenSf TM) (l : Need) (o : Nat) (sur : Sure LS) (v : Noun) (j : Jmp)
-    (rq : List Req) (f f' : Form) : Eqn :=
-  RunS (w.having l v f) s' j rq ≐ RunS (w.having l v f) s j (⟨o, sur, v, f'⟩ :: rq)
+    (rq : List Req) (f f' : Form) (gul : Noun := A 0) : Eqn :=
+  RunS (gul := gul) (w.having l v f) s' j rq ≐ RunS (gul := gul) (w.having l v f) s j (⟨o, sur, v, f'⟩ :: rq)
 
 /-- **The gate of `+kern` at one entry** (`kernGateS`), soft or not: a run from any block under any other
 requests, with the noun in `r`, as with the request of the entry. -/
 def eqKernGateS (w : World σ) (s s' : GenSf TM) (r o oLaz : Nat) (sur : Sure LS) (v : Noun) (j : Jmp)
-    (rq : List Req) : Eqn :=
-  RunS (w.holding r v) s' j rq ≐ RunS (w.holding r v) s j (⟨oLaz, sur, v, whole⟩ :: rq)
+    (rq : List Req) (gul : Noun := A 0) : Eqn :=
+  RunS (gul := gul) (w.holding r v) s' j rq ≐ RunS (gul := gul) (w.holding r v) s j (⟨oLaz, sur, v, whole⟩ :: rq)
 
 end Formalization.SkaModel.RunSpec

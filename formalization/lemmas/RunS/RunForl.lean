@@ -27,6 +27,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. A run across two new blocks -/
 
@@ -109,14 +110,14 @@ theorem RunS_viaB2 {s s' : GenSf TM} (hok : StOK s)
     (w : World σ) (rq rq' : List Req)
     (hX : ∀ x, x < s.g.bo → HSame s' s (rq' ++ w.frames) (rq ++ w.frames) x)
     (m1 m2 : Regs)
-    (hstep : blockStep w.O (A 0) bo ((rq' ++ w.frames).filter (·.o == o)) w.st w.store w.trace ⟨[], o⟩ =
+    (hstep : blockStep w.O gul bo ((rq' ++ w.frames).filter (·.o == o)) w.st w.store w.trace ⟨[], o⟩ =
       some (.inr (w.st, m1, w.trace, j2)))
-    (hstep2 : blockStep w.O (A 0) b2 ((rq' ++ w.frames).filter (·.o == j2.there)) w.st m1 w.trace j2 =
+    (hstep2 : blockStep w.O gul b2 ((rq' ++ w.frames).filter (·.o == j2.there)) w.st m1 w.trace j2 =
       some (.inr (w.st, m2, w.trace, ⟨[], t⟩)))
     (hT : fills m2 ((rq' ++ w.frames).filter (·.o == t)) = fills w.store ((rq ++ w.frames).filter (·.o == t)))
     (hrq : ∀ x, x < s.g.bo → x ≠ t → ∀ m, fills m ((rq' ++ w.frames).filter (·.o == x)) =
       fills m ((rq ++ w.frames).filter (·.o == x))) :
-    RunS w s' ⟨[], o⟩ rq' = RunS w s ⟨[], t⟩ rq := by
+    RunS (gul := gul) w s' ⟨[], o⟩ rq' = RunS (gul := gul) w s ⟨[], t⟩ rq := by
   obtain ⟨rank, hrank, hrankS⟩ := hok.acyc
   have ht := unpM_targets hok rank hrank hb
   rw [RunS_eq, RunS_eq]
@@ -148,11 +149,11 @@ theorem RunS_viaB2_at {s s' : GenSf TM} (hok : StOK s)
     (t : Nat) (b : Blob) (hb : HoonMap.get (unpM s.g) t = some b) (hpar : b.par = [])
     (w : World σ) (S S2 E : List Req) (hE : ∀ q ∈ E, q.o < s.g.bo) (hF : ∀ q ∈ w.frames, q.o < s.g.bo)
     (m1 m2 : Regs)
-    (hstep : blockStep w.O (A 0) bo (S.map (atO o)) w.st w.store w.trace ⟨[], o⟩ =
+    (hstep : blockStep w.O gul bo (S.map (atO o)) w.st w.store w.trace ⟨[], o⟩ =
       some (.inr (w.st, m1, w.trace, j2)))
-    (hstep2 : blockStep w.O (A 0) b2 [] w.st m1 w.trace j2 = some (.inr (w.st, m2, w.trace, ⟨[], t⟩)))
+    (hstep2 : blockStep w.O gul b2 [] w.st m1 w.trace j2 = some (.inr (w.st, m2, w.trace, ⟨[], t⟩)))
     (hm2 : fills w.store S2 = some m2) :
-    RunS w s' ⟨[], o⟩ (S.map (atO o) ++ E) = RunS w s ⟨[], t⟩ (S2.map (atO t) ++ E) := by
+    RunS (gul := gul) w s' ⟨[], o⟩ (S.map (atO o) ++ E) = RunS (gul := gul) w s ⟨[], t⟩ (S2.map (atO t) ++ E) := by
   have ht : t < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
   have zE : ∀ x, s.g.bo ≤ x → E.filter (·.o == x) = [] := fun x hx =>
     filter_o_nil (fun q hq => by have := hE q hq; omega)
@@ -254,8 +255,8 @@ theorem forl_run_aux {s : GenSf TM} (hok : StOK s) (r o : Nat) (b : Blob)
     (hblk : HoonMap.get (unpM (forlS s r o).g) j =
       some ⟨[], [Pole.imm c ri], Termin.hop ⟨[some ri], s.g.bo⟩⟩)
     (w : World σ) (S E : List Req) (hE : ∀ q ∈ E, q.o < s.g.bo) (hF : ∀ q ∈ w.frames, q.o < s.g.bo) :
-    RunS w (forlS s r o) ⟨[], j⟩ (S.map (atO j) ++ E) =
-      RunS w s ⟨[], o⟩ ((S ++ [(⟨0, ⟨Need.pair (Need.this ri) (Need.this r), HoonSet.empty⟩, Noun.cell c c,
+    RunS (gul := gul) w (forlS s r o) ⟨[], j⟩ (S.map (atO j) ++ E) =
+      RunS (gul := gul) w s ⟨[], o⟩ ((S ++ [(⟨0, ⟨Need.pair (Need.this ri) (Need.this r), HoonSet.empty⟩, Noun.cell c c,
         whole⟩ : Req)]).map (atO o) ++ E) := by
   have hfr : ∀ x, x < s.g.bo → HoonMap.get (unpM (forlS s r o).g) x = HoonMap.get (unpM s.g) x := by
     intro x hx
@@ -289,11 +290,11 @@ theorem forl_run {s : GenSf TM} (hok : StOK s) (r o : Nat) (b : Blob)
     (hb : HoonMap.get (unpM s.g) o = some b) (hpar : b.par = []) (hso : HoonMap.get s.soft o = none)
     (hr : r < s.g.re) (hrc : HoonMap.get s.g.cond r = none)
     (w : World σ) (S E : List Req) (hE : ∀ q ∈ E, q.o < s.g.bo) (hF : ∀ q ∈ w.frames, q.o < s.g.bo) :
-    RunS w (forlS s r o) ⟨[], s.g.bo + 1⟩ (S.map (atO (s.g.bo + 1)) ++ E) =
-        RunS w s ⟨[], o⟩ ((S ++ [(⟨0, ⟨Need.pair (Need.this s.g.re) (Need.this r), HoonSet.empty⟩,
+    RunS (gul := gul) w (forlS s r o) ⟨[], s.g.bo + 1⟩ (S.map (atO (s.g.bo + 1)) ++ E) =
+        RunS (gul := gul) w s ⟨[], o⟩ ((S ++ [(⟨0, ⟨Need.pair (Need.this s.g.re) (Need.this r), HoonSet.empty⟩,
           Noun.cell (A 0) (A 0), whole⟩ : Req)]).map (atO o) ++ E) ∧
-      RunS w (forlS s r o) ⟨[], s.g.bo + 2⟩ (S.map (atO (s.g.bo + 2)) ++ E) =
-        RunS w s ⟨[], o⟩ ((S ++ [(⟨0, ⟨Need.pair (Need.this (s.g.re + 1)) (Need.this r), HoonSet.empty⟩,
+      RunS (gul := gul) w (forlS s r o) ⟨[], s.g.bo + 2⟩ (S.map (atO (s.g.bo + 2)) ++ E) =
+        RunS (gul := gul) w s ⟨[], o⟩ ((S ++ [(⟨0, ⟨Need.pair (Need.this (s.g.re + 1)) (Need.this r), HoonSet.empty⟩,
           Noun.cell (A 1) (A 1), whole⟩ : Req)]).map (atO o) ++ E) :=
   ⟨forl_run_aux hok r o b hb hpar hso hr hrc _ _ _ (by omega) (Nat.le_refl _) (forlS_blk hok r o hrc).2.1
       w S E hE hF,

@@ -28,6 +28,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. Hooks with no op -/
 
@@ -61,16 +62,16 @@ theorem RunS_prepK {s s' : GenSf TM} (hok : StOK s) (K : Nat → List Pole)
     (w : World σ) (L L' : List Req)
     (hX : ∀ x, HoonMap.get s.soft x = none → HoonMap.get s'.soft x = none)
     (hR : ∀ x e, HoonMap.get s.soft x = some e → ∀ J : Jmp → Prop, (e.kin ≠ 1 → J (jmp0 e.out)) →
-      Hook.RespK w.O (A 0) s.g.re (fun _ => True) J (K x) (softX w.O (A 0) s (L ++ w.frames))
-        (softX w.O (A 0) s' (L' ++ w.frames)) x)
+      Hook.RespK w.O gul s.g.re (fun _ => True) J (K x) (softX w.O gul s (L ++ w.frames))
+        (softX w.O gul s' (L' ++ w.frames)) x)
     (hE : ∀ x, HoonMap.get s.soft x = none → (HoonMap.get (unpM s.g) x).isSome = true →
       ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree s.g.re a a' →
-      EntryRel w.O (A 0) s.g.re (fun _ => True) (K x) st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
+      EntryRel w.O gul s.g.re (fun _ => True) (K x) st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
         ((L' ++ w.frames).filter (·.o == x)))
     (hEB : ∀ x e, HoonMap.get s.soft x = some e → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree s.g.re a a' →
-      EntryRel w.O (A 0) s.g.re (fun _ => True) [] st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
+      EntryRel w.O gul s.g.re (fun _ => True) [] st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
         ((L' ++ w.frames).filter (·.o == x))) :
-    RunS w s' (jmp0 o) L' = RunS w s (jmp0 o) L := by
+    RunS (gul := gul) w s' (jmp0 o) L' = RunS (gul := gul) w s (jmp0 o) L := by
   obtain ⟨rank, hrank, hrankS⟩ := hok.acyc
   have hdom := hok.dom
   rw [RunS_eq, RunS_eq]
@@ -153,10 +154,10 @@ theorem gate_run (w : World σ) {s s' : GenSf TM} (hok : StOK s) {p : SoftPart} 
     (hRo : ∀ q ∈ R ++ w.frames, q.o ≠ E.o ∧ q.o < s.g.bo)
     (hRlt : ∀ q ∈ R ++ w.frames, ∀ r ∈ flattenNeed q.sur.ned, r < s.g.re)
     (hresp : ∀ c, HoonMap.get s.soft p.o = some c → ∀ J : Jmp → Prop, (c.kin ≠ 1 → J (jmp0 c.out)) →
-      Hook.RespK w.O (A 0) s.g.re (fun _ => True) J K (softX w.O (A 0) s (E :: (R ++ w.frames)))
-        (softX w.O (A 0) s' (Pc ++ (R ++ w.frames))) p.o)
+      Hook.RespK w.O gul s.g.re (fun _ => True) J K (softX w.O gul s (E :: (R ++ w.frames)))
+        (softX w.O gul s' (Pc ++ (R ++ w.frames))) p.o)
     (o : Nat) (ho : o < s.g.bo) (hso : HoonMap.get s.soft o = none) :
-    RunS w s' (jmp0 o) (Pc ++ R) = RunS w s (jmp0 o) (E :: R) := by
+    RunS (gul := gul) w s' (jmp0 o) (Pc ++ R) = RunS (gul := gul) w s (jmp0 o) (E :: R) := by
   have hcond : s'.g.cond = s.g.cond := by
     rw [hgg]; show g1.cond = _; rw [hprep.rest]
   have hunp1 : unpM s'.g = unpM g1 := by rw [hgg]; rfl
@@ -189,11 +190,11 @@ theorem gate_run (w : World σ) {s s' : GenSf TM} (hok : StOK s) {p : SoftPart} 
     intro x hx hbx st tr a a' hA
     have hxp : x ≠ p.o := fun e0 => by rw [← e0, hx] at hpo; cases hpo
     rw [if_neg hxp, hfil x (by rw [← isSome_unpM]; exact hbx)]
-    exact entryRel_same w.O (A 0) st tr rfl hA
+    exact entryRel_same w.O gul st tr rfl hA
   case hEB =>
     intro x c hc st tr a a' hA
     rw [hfil x (hok.soft.key x c hc)]
-    exact entryRel_same w.O (A 0) st tr rfl hA
+    exact entryRel_same w.O gul st tr rfl hA
   case hR =>
     intro x c hc J hJ
     by_cases hxp : x = p.o
@@ -208,9 +209,9 @@ theorem gate_run (w : World σ) {s s' : GenSf TM} (hok : StOK s) {p : SoftPart} 
             obtain ⟨_, r, hr, hro⟩ := hPc q hq
             exact ⟨r, hr, fun e0 => hxp (by rw [← e0, hro])⟩),
           pend_congr_sofp _ (fun q hq => hkeep q.o (hRo q hq).2 (hRo q hq).1)]
-      refine (softX_resp (Stable.true _) w.O (A 0) hc (by rw [hsoft]; exact hc) (fun z _ => by rw [hcond]) hp
+      refine (softX_resp (Stable.true _) w.O gul hc (by rw [hsoft]; exact hc) (fun z _ => by rw [hcond]) hp
         ?_ (hok.soft.regs x c hc).1 (hok.soft.regs x c hc).2 (fun z hz => (hok.soft.req x c hc z hz).2)
-        ?_ J hJ).toK w.O (A 0)
+        ?_ J hJ).toK w.O gul
       · intro z hz
         have h1 := (hok.soft.req x c hc z hz).1
         unfold unproxy
@@ -243,11 +244,11 @@ theorem softSplit_run (w : World σ) {e : LazyEnt LS} {s s' : GenSf TM} {bh bt :
     (hrec : ∀ p c, HoonMap.get s.sofp e.o = some p → HoonMap.get s.soft p.o = some c →
       ∀ z ∈ c.req, ∀ r ∈ flattenNeed e.sure.ned, r ∉ flattenNeed z.2.1)
     (x y : Noun) (f fh ft : Form) (o : Nat) (ho : o < s.g.bo) (hso : HoonMap.get s.soft o = none) :
-    RunS w s' (jmp0 o) (bh.map (fun b => (⟨b.o, b.sure, x, fh⟩ : Req)) ++
+    RunS (gul := gul) w s' (jmp0 o) (bh.map (fun b => (⟨b.o, b.sure, x, fh⟩ : Req)) ++
         bt.map (fun b => (⟨b.o, b.sure, y, ft⟩ : Req)) ++ R) =
-      RunS w s (jmp0 o) ((⟨e.o, e.sure, Noun.cell x y, f⟩ : Req) :: R) := by
+      RunS (gul := gul) w s (jmp0 o) ((⟨e.o, e.sure, Noun.cell x y, f⟩ : Req) :: R) := by
   obtain ⟨p, K, g1, sh, st, hg, hprep, hK, hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsh, hst,
-    hnd', hregs, nl1, nl2, hresp⟩ := softSplit_law (P := fun _ => True) w.O (A 0) h hok hnl hnd hreg
+    hnd', hregs, nl1, nl2, hresp⟩ := softSplit_law (P := fun _ => True) w.O gul h hok hnl hnd hreg
       (Stable.true _) (fun _ _ _ _ _ => trivial) (R ++ w.frames) hRo hRr x y f fh ft
   refine gate_run w hok (⟨e.o, e.sure, Noun.cell x y, f⟩ : Req) _ R hg hprep ?_ hsoft hgg hkeep ?_ hRo
     (fun q hq r hr => (hRr q hq r hr).1) ?_ o ho hso
@@ -282,11 +283,11 @@ theorem softInto_run (w : World σ) {e : LazyEnt LS} {axe : Nat} {s s' : GenSf T
       ∀ z ∈ c.req, ∀ r ∈ flattenNeed e.sure.ned, r ∉ flattenNeed z.2.1)
     (d r x : Noun) (hx : edit? axe d r = some x) (f fd fr : Form) (o : Nat) (ho : o < s.g.bo)
     (hso : HoonMap.get s.soft o = none) :
-    RunS w s' (jmp0 o) (bd.map (fun b => (⟨b.o, b.sure, d, fd⟩ : Req)) ++
+    RunS (gul := gul) w s' (jmp0 o) (bd.map (fun b => (⟨b.o, b.sure, d, fd⟩ : Req)) ++
         out.map (fun b => (⟨b.o, b.sure, r, fr⟩ : Req)) ++ R) =
-      RunS w s (jmp0 o) ((⟨e.o, e.sure, x, f⟩ : Req) :: R) := by
+      RunS (gul := gul) w s (jmp0 o) ((⟨e.o, e.sure, x, f⟩ : Req) :: R) := by
   obtain ⟨p, K, g1, hg, ha, hprep, hK, hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hpc, hresp⟩ :=
-    softInto_law (P := fun _ => True) w.O (A 0) h hok hnl hnd hreg (Stable.true _) (fun _ _ _ _ _ => trivial)
+    softInto_law (P := fun _ => True) w.O gul h hok hnl hnd hreg (Stable.true _) (fun _ _ _ _ _ => trivial)
       (R ++ w.frames) hRo hRr d r f fd fr
   refine gate_run w hok (⟨e.o, e.sure, x, f⟩ : Req) _ R hg hprep ?_ hsoft hgg hkeep ?_ hRo
     (fun q hq r hr => (hRr q hq r hr).1) ?_ o ho hso

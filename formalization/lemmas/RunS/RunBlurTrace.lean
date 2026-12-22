@@ -165,4 +165,114 @@ theorem nommF_blur_top (code : Bell → Option Nomm) (gul : Noun) (n : Nat) (t :
     RunSpec.blur (nommF libT gul code n (f :: t) s nm) = RunSpec.blur (nommF libT gul code n (f' :: t) s nm) :=
   nommF_blur code gul n _ _ s nm (by rw [List.map_cons, List.map_cons, h])
 
+/-! ## The reference over answers does not read the content of mean frames -/
+
+set_option maxHeartbeats 1600000 in
+/-- **The reference over answers does not read the content of mean frames, where the answers below its fuel do
+not** (the twin of `nommF_blur`): `htr`, a direct call answered the same up to that content in two traces that are
+the same up to it; `hmk`, an indirect call answered from a trace as from the empty trace.  Both are asked BELOW the
+fuel only, so the fact can be proved of answers that are themselves a reference (`CallAns.ref`, `CallAns.cap`) by
+induction on the fuel.  The frame of `%mean` (`ans.frm`) is the same on both sides: nothing is asked of it. -/
+theorem nommA_blur_lt (gul : Noun) (ans : CallAns) :
+    ∀ (n : Nat), (∀ m, m < n → ∀ b x t t', t.map blurFrame = t'.map blurFrame →
+        RunSpec.blur (ans.ask m t x b) = RunSpec.blur (ans.ask m t' x b)) →
+      (∀ m, m < n → ∀ t u f, ans.askN m t u f = (ans.askN m [] u f).map (Tone.app t)) →
+      ∀ (t t' : Trace) (s : Noun) (nm : Nomm), t.map blurFrame = t'.map blurFrame →
+        RunSpec.blur (nommA libT gul ans n t s nm) = RunSpec.blur (nommA libT gul ans n t' s nm) := by
+  intro n
+  induction n with
+  | zero => intro _ _ t t' s nm _; rfl
+  | succ n ih =>
+    intro htr hmk t t' s nm h
+    have ih := ih (fun m hm => htr m (Nat.lt_succ_of_lt hm)) (fun m hm => hmk m (Nat.lt_succ_of_lt hm))
+    show RunSpec.blur (nommStepA libT gul (ans.ask n) (nommA libT gul ans n) (ans.askN n) ans.frm t s nm) =
+      RunSpec.blur (nommStepA libT gul (ans.ask n) (nommA libT gul ans n) (ans.askN n) ans.frm t' s nm)
+    cases nm with
+    | cons p q =>
+      exact blur_tbind (ih t t' s p h) fun a => blur_tbind (ih t t' s q h) fun b => rfl
+    | n0 axis =>
+      simp only [nommStepA]
+      cases slot? axis s with
+      | none => exact blur_two h
+      | some p => rfl
+    | n1 k => rfl
+    | n2 p q info =>
+      cases info with
+      | none =>
+        refine blur_tbind (ih t t' s p h) fun s' => blur_tbind (ih t t' s q h) fun f' => ?_
+        show RunSpec.blur (ans.askN n t s' f') = RunSpec.blur (ans.askN n t' s' f')
+        rw [hmk n (Nat.lt_succ_self n) t, hmk n (Nat.lt_succ_self n) t']
+        exact blur_app h _
+      | some bk =>
+        obtain ⟨b, k⟩ := bk
+        refine blur_tbind (ih t t' s p h) fun s' => blur_tbind (ih t t' s q h) fun _ => ?_
+        exact htr n (Nat.lt_succ_self n) b s' t t' h
+    | n3 p => exact blur_tbind (ih t t' s p h) fun _ => rfl
+    | n4 p =>
+      refine blur_tbind (ih t t' s p h) fun x => ?_
+      cases x with
+      | atom a => rfl
+      | cell a b => exact blur_two h
+    | n5 p q => exact blur_tbind (ih t t' s p h) fun a => blur_tbind (ih t t' s q h) fun b => rfl
+    | n6 p q r =>
+      refine blur_tbind (ih t t' s p h) fun x => ?_
+      rcases x with (_ | _ | a) | ⟨a, b⟩
+      · exact ih t t' s q h
+      · exact ih t t' s r h
+      · exact blur_two h
+      · exact blur_two h
+    | n7 p q => exact blur_tbind (ih t t' s p h) fun s' => ih t t' s' q h
+    | n10 a v q =>
+      simp only [nommStepA]
+      by_cases ha : a = 0
+      · rw [if_pos ha, if_pos ha]; exact blur_two h
+      · rw [if_neg ha, if_neg ha]
+        refine blur_tbind (ih t t' s q h) fun x => blur_tbind (ih t t' s v h) fun y => ?_
+        cases edit? a y x with
+        | none => exact blur_two h
+        | some r => rfl
+    | n11s tag q body => exact blur_tbind (ih t t' s q h) fun _ => rfl
+    | n11d tag hh q body =>
+      refine blur_tbind (ih t t' s hh h) fun c => blur_tbind (ih _ _ s q ?_) fun _ => rfl
+      cases stopTag tag
+      · exact h
+      · show ((tag, c) :: t).map blurFrame = ((tag, c) :: t').map blurFrame
+        rw [List.map_cons, List.map_cons, h]
+    | n12 p q =>
+      refine blur_tbind (ih t t' s p h) fun r => blur_tbind (ih t t' s q h) fun path => ?_
+      by_cases hg : gul = A 0
+      · simp only [if_pos hg]; exact blur_two h
+      · simp only [if_neg hg]
+        cases libT.slam gul (C r path) with
+        | none => rfl
+        | some res =>
+          show RunSpec.blur ((scryDecode res).bind _) = RunSpec.blur ((scryDecode res).bind _)
+          cases scryDecode res with
+          | none => rfl
+          | some d =>
+            cases d with
+            | block => rfl
+            | hunk => exact blur_two (by rw [List.map_cons, List.map_cons, h])
+            | val v => rfl
+    | mean p b q body k =>
+      refine blur_tbind (ih t t' s p h) fun trap => blur_tbind (ih _ _ s q ?_) fun _ => rfl
+      rw [List.map_cons, List.map_cons, h]
+
+/-- **The reference over the answers that the oracle of the code stands for does not read the content of mean
+frames** (fields `tr`, `mkTr` of `OracleAtA`), at every fuel. -/
+theorem nommA_blur {σ : Type} {O : Oracle σ} {ans : CallAns} {gul : Noun} {code : Bell → Option Nomm}
+    {env : CallEnv} {n k : Nat} (hO : OracleAtA O ans gul code env n k) (m : Nat) (t t' : Trace) (s : Noun)
+    (nm : Nomm) (h : t.map blurFrame = t'.map blurFrame) :
+    RunSpec.blur (nommA libT gul ans m t s nm) = RunSpec.blur (nommA libT gul ans m t' s nm) :=
+  nommA_blur_lt gul ans m (fun m' _ b x t t' h => hO.tr m' b x t t' h) (fun m' _ t u f => hO.mkTr m' t u f)
+    t t' s nm h
+
+/-- The case that `%mean` uses (the twin of `nommF_blur_top`): two traces whose top frames are mean frames of any
+content, over the same trace. -/
+theorem nommA_blur_top {σ : Type} {O : Oracle σ} {ans : CallAns} {gul : Noun} {code : Bell → Option Nomm}
+    {env : CallEnv} {n k : Nat} (hO : OracleAtA O ans gul code env n k) (m : Nat) (t : Trace) (s : Noun)
+    (nm : Nomm) (f f' : Frame) (h : blurFrame f = blurFrame f') :
+    RunSpec.blur (nommA libT gul ans m (f :: t) s nm) = RunSpec.blur (nommA libT gul ans m (f' :: t) s nm) :=
+  nommA_blur hO m _ _ s nm (by rw [List.map_cons, List.map_cons, h])
+
 end Formalization.SkaModel.RunSpec
