@@ -286,6 +286,11 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
                 · cases hb
                   simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, P.th_args] at hy
                 · rw [P.ok.unpM_none hx] at hb; cases hb)
+              (fun x b hx hb => by
+                rw [pastS_get] at hb
+                split at hb
+                · cases hb; rfl
+                · rw [P.ok.unpM_none hx] at hb; cases hb)
             have g5 : FamG (pastS s4 nex0.th region) nex0.laz :=
               FamG.fly f5 h5 g4.2 (fun x hx => (P.regs x hx).2) (fun e he => rfl)
             exact ⟨g5.toEntry no, f4.trans f5 hre⟩

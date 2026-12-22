@@ -195,7 +195,8 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
     have U0 := UseG.refl pre.ok x (fun y => y ∈ flattenNeed l ∨ y ∈ flattenNeed sur.ned)
     refine ⟨s1, fun v ml hh => ⟨whole, ?_⟩, fun y _ _ hy => by rw [hg1]; exact hy,
       ⟨fun y b' hy hb' z hz => U0.new y b' hy (by rw [← hU1]; exact hb') z hz,
-        fun k e hk => Or.inl (by rw [← hc1]; exact hk)⟩⟩
+        fun k e hk => Or.inl (by rw [← hc1]; exact hk),
+        fun y b' hy hb' z hz => U0.par y b' hy (by rw [← hU1]; exact hb') z hz⟩⟩
     intro b hb
     refine ⟨b, by rw [hU1]; exact hb, ?_⟩
     intro σ O scry bl Xh rq _ st tr a a' hA hp

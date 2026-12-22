@@ -677,7 +677,8 @@ theorem kernGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
     subst hgg
     have U0 := UseG.refl hok oL (fun y => y = r ∨ y ∈ flattenNeed sur.ned)
     exact ⟨s1, ⟨fun y b' hy hb' z hz => U0.new y b' hy (by rw [← hU1]; exact hb') z hz,
-      fun k e hk => Or.inl (by rw [← hc1]; exact hk)⟩⟩
+      fun k e hk => Or.inl (by rw [← hc1]; exact hk),
+      fun y b' hy hb' z hz => U0.par y b' hy (by rw [← hU1]; exact hb') z hz⟩⟩
   · rw [if_neg hne] at h
     obtain ⟨u, ga, ha, h⟩ := bindC_some h
     obtain ⟨src, g2, h2, h⟩ := bindC_some h
@@ -796,6 +797,7 @@ theorem FamHome.ask {s s' : GenSf TM} {r n oL : Nat} {ned' : Need} {sp : SoftPar
   rcases hs' with rfl | ⟨tag, node, pre, c, hc, rfl⟩
   · exact h.frame hok rfl (fun _ _ _ => rfl) (fun y b' hb' x hx => Or.inr ⟨b', hb', hx⟩)
       (fun y b' hb' x hx => Or.inr ⟨b', hb', hx⟩) (fun k e hk => Or.inl hk) (fun _ _ => rfl)
+      (fun y b' hb' x hx => Or.inr ⟨b', hb', hx⟩)
   · have hd := hok.nodrop
     -- the proxy
     have s1 : Step s.g { s.g with re := n } (fun _ => False) (fun _ => True) := step_reN s.g hd n hn _ _
@@ -832,7 +834,7 @@ theorem FamHome.ask {s s' : GenSf TM} {r n oL : Nat} {ned' : Need} {sp : SoftPar
         · rw [if_pos hkn] at hk; cases hk
           exact Or.inr ⟨NoFam.of_ge hok (by omega), hr⟩
         · rw [if_neg hkn] at hk; exact Or.inl hk)
-      hun
+      hun (fun y b' hb' x hx => Or.inr ⟨b', by rw [← hU]; exact hb', hx⟩)
     -- the record
     have hcm : HoonMap.get sm.soft sp.o = some c := by rw [hsoft]; exact hc
     have hsrcU : unproxy sm.g.cond n = r := by
@@ -840,7 +842,8 @@ theorem FamHome.ask {s s' : GenSf TM} {r n oL : Nat} {ned' : Need} {sp : SoftPar
     have hU' : ∀ x, s.g.re ≤ x → x < n → Unused sm x := by
       intro x h1 h2
       have U0 := Unused.of_ge hok h1
-      refine ⟨fun y b hb => U0.blk y b (by rw [← hU]; exact hb), ?_, fun k e hk => ?_, fun y e' he' => ?_⟩
+      refine ⟨fun y b hb => U0.blk y b (by rw [← hU]; exact hb), ?_, fun k e hk => ?_, fun y e' he' => ?_,
+        fun y b hb => U0.par y b (by rw [← hU]; exact hb)⟩
       · rw [hgetc, if_neg (by omega)]; exact U0.nprox
       · rw [hgetc] at hk
         by_cases hkn : k = n
@@ -1093,7 +1096,8 @@ theorem kern_famS {s s' : GenSf TM} {o : Nat} {laz : Lazy LS} {r : Nat}
   -- the state with the new register has the same families
   have hH0 : FamHome (⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩ : GenSf TM) :=
     (hH.frame (sb := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hok rfl (fun _ _ _ => rfl) (fun y b' hb' x hx => Or.inr ⟨b', hb', hx⟩)
-      (fun y b' hb' x hx => Or.inr ⟨b', hb', hx⟩) (fun k e hk => Or.inl hk) (fun r _ => rfl)).1
+      (fun y b' hb' x hx => Or.inr ⟨b', hb', hx⟩) (fun k e hk => Or.inl hk) (fun r _ => rfl)
+      (fun y b' hb' x hx => Or.inr ⟨b', hb', hx⟩)).1
   have f0 : FamFr s (⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩ : GenSf TM) :=
     FamFr.same rfl (fun _ _ _ => rfl)
   have hr0 : NoFam (⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩ : GenSf TM) s.g.re :=
@@ -1251,7 +1255,18 @@ theorem Unused.use {s : GenSf TM} {g' : Gen TM} {o : Nat} {P : Nat → Prop} {Tg
     (hok : StOK s) (st : Step s.g g' (· = o) Tg) (hu : UseG s.g g' o P) {x : Nat} (hx : x < s.g.re)
     (hP : ¬ P x) (h : Unused s x) : Unused ⟨g', s.soft, s.sofp⟩ x := by
   refine ⟨fun y b' hb' hm => ?_, ?_, fun k e hk he => ?_, fun y e' he' =>
-    ⟨(h.call y e' he').1, (h.call y e' he').2.1, fun q hq => ⟨?_, ((h.call y e' he').2.2 q hq).2⟩⟩⟩
+    ⟨(h.call y e' he').1, (h.call y e' he').2.1, fun q hq => ⟨?_, ((h.call y e' he').2.2 q hq).2⟩⟩,
+    fun y b' hb' hm => ?_⟩
+  rotate_right
+  · have hb'' : HoonMap.get (unpM g') y = some b' := hb'
+    by_cases hy : y = o ∨ s.g.bo ≤ y
+    · rcases hu.par y b' hy hb'' x hm with h1 | h1 | ⟨b, hb, hxb⟩
+      · omega
+      · exact hP h1
+      · exact h.par o b hb hxb
+    · have hy' := not_or.1 hy
+      rw [st.frameU hok.gok y (Nat.lt_of_not_le hy'.2) hy'.1] at hb''
+      exact h.par y b' hb'' hm
   · have hb'' : HoonMap.get (unpM g') y = some b' := hb'
     by_cases hy : y = o ∨ s.g.bo ≤ y
     · rcases hu.new y b' hy hb'' x hm with h1 | h1 | ⟨b, hb, hxb⟩
@@ -1283,7 +1298,8 @@ theorem Unused.ask {s s' : GenSf TM} {r n oL : Nat} {ned' : Need} {sp : SoftPart
           HoonMap.put s.soft sp.o { c with req := (n, ned', node, pre) :: c.req }, HoonMap.del s.sofp oL⟩)
     {x : Nat} (hx : x < s.g.re) (hxr : x ≠ r) (hxn : x ∉ flattenNeed ned') (h : Unused s x) : Unused s' x := by
   rcases hs' with rfl | ⟨tag, node, pre, c, hc, rfl⟩
-  · exact ⟨fun y b hb => h.blk y b hb, h.nprox, fun k e hk => h.ndef k e hk, fun y e' he' => h.call y e' he'⟩
+  · exact ⟨fun y b hb => h.blk y b hb, h.nprox, fun k e hk => h.ndef k e hk, fun y e' he' => h.call y e' he',
+      fun y b hb => h.par y b hb⟩
   · have hd := hok.nodrop
     -- the proxy
     have s1 : Step s.g { s.g with re := n } (fun _ => False) (fun _ => True) := step_reN s.g hd n hn _ _
@@ -1305,7 +1321,8 @@ theorem Unused.ask {s s' : GenSf TM} {r n oL : Nat} {ned' : Need} {sp : SoftPart
         exact okm.unpM_none (Nat.le_of_not_lt hy)
     have hun : ∀ z, z < s.g.re → unproxy (HoonMap.put s.g.cond n (r, tag)) z = unproxy s.g.cond z := fun z hz =>
       unproxy_congr (by rw [HoonMap.get_put, if_neg (by omega)])
-    refine ⟨fun y b hb hm => h.blk y b (by rw [← hU]; exact hb) hm, ?_, fun k e hk he => ?_, fun y e' he' => ?_⟩
+    refine ⟨fun y b hb hm => h.blk y b (by rw [← hU]; exact hb) hm, ?_, fun k e hk he => ?_, fun y e' he' => ?_,
+      fun y b hb hm => h.par y b (by rw [← hU]; exact hb) hm⟩
     · show HoonMap.get (HoonMap.put s.g.cond n (r, tag)) x = none
       rw [HoonMap.get_put, if_neg (by omega)]; exact h.nprox
     · have hk' : HoonMap.get (HoonMap.put s.g.cond n (r, tag)) k = some e := hk
@@ -1567,7 +1584,14 @@ theorem kerf_unusedS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
         · cases hb'
           simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, hG.th_args] at hm
         · exact hu.blk y b hb' hm,
-      hu.nprox, fun k e hk => hu.ndef k e hk, fun y e' he' => hu.call y e' he'⟩
+      hu.nprox, fun k e hk => hu.ndef k e hk, fun y e' he' => hu.call y e' he',
+      fun y b hb hm => by
+        have hb' : HoonMap.get (unpM (hopS s th).g) y = some b := hb
+        rw [U1] at hb'
+        split at hb'
+        · cases hb'
+          simp [renBlob] at hm
+        · exact hu.par y b hb' hm⟩
   exact kern_unusedS hk hok1 hG1 hkeys ((Own.of_ge hok (Nat.le_refl _)).same rfl) hx hxl hu1
 
 /-- **What `+kern` at the block `o` leaves**, from the state `s` to `s'` with the register `r`, the entries of the

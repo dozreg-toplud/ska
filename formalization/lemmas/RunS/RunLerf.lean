@@ -518,6 +518,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
           (fun x hx => by
             rw [hbt0] at hx
             simp [renBlob, renFin, renJmp, Opt.finRegs, Opt.jmpRegs, hG.th_args] at hx)
+          hp0
           (fun y hy => by rw [hre2]; exact hlreg y hy) (fun y hy => hG.regs y (hsnreg y hy))
           (fun h2 hl2 hGF2 _ => by
             obtain ⟨a, b, _⟩ := FamHome.atLerfWalk laz.ents s2 g3 h2 hok2 hw wpre

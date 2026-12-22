@@ -42,7 +42,7 @@ theorem FamHome.born {s1 : GenSf TM} (h : FamHome s1) (hok : StOK s1) (B : Blob)
     (hB : ∀ x ∈ bregs (renBlob (unproxy s1.g.cond) B), NoFam s1 x)
     (hN : ∀ x ∈ flattenNeed c.ned, NoFam s1 x)
     (hH : ∀ x ∈ flattenNeed c.ned, Home s1 (s1.g.bo + 2) (bornRec c s1.g.bo) x)
-    (hpro : c.kin = 0 → NoFam s1 c.pro ∧ c.pro ∉ flattenNeed c.ned) :
+    (hpro : c.kin = 0 → NoFam s1 c.pro ∧ c.pro ∉ flattenNeed c.ned) (hBp : B.par = [] := by rfl) :
     FamHome (bornS s1 B c region) ∧
     (∀ o c' x, HoonMap.get (bornS s1 B c region).soft o = some c' → Fam (bornS s1 B c region) o c' x →
       (o = s1.g.bo + 2 ∧ x ∈ flattenNeed c.ned) ∨ ∃ c0, HoonMap.get s1.soft o = some c0 ∧ Fam s1 o c0 x) ∧
@@ -67,6 +67,20 @@ theorem FamHome.born {s1 : GenSf TM} (h : FamHome s1) (hok : StOK s1) (B : Blob)
     split at hb
     · rename_i hk; cases hb; exact Or.inr (Or.inl ⟨hk, rfl⟩)
     · exact Or.inr (Or.inr ⟨hok.gok.unp_lt hb, hb⟩)
+  -- its parameters: none, or those of an old block
+  have parC : ∀ k b, HoonMap.get (unpM (bornS s1 B c region).g) k = some b →
+      b.par = [] ∨ (k < s1.g.bo ∧ HoonMap.get (unpM s1.g) k = some b) := by
+    intro k b hb
+    rw [bornS_unpM] at hb
+    split at hb
+    · cases hb; exact Or.inl rfl
+    split at hb
+    · cases hb; exact Or.inl rfl
+    split at hb
+    · cases hb; exact Or.inl rfl
+    split at hb
+    · cases hb; exact Or.inl (by simp [renBlob, hBp])
+    · exact Or.inr ⟨hok.gok.unp_lt hb, hb⟩
   -- a call behind the birth: the new one, or an old one
   have softC : ∀ o c', HoonMap.get (bornS s1 B c region).soft o = some c' →
       (o = s1.g.bo + 2 ∧ c' = bornRec c s1.g.bo) ∨ (o < s1.g.bo ∧ HoonMap.get s1.soft o = some c') := by
@@ -103,7 +117,12 @@ theorem FamHome.born {s1 : GenSf TM} (h : FamHome s1) (hok : StOK s1) (B : Blob)
       have hx := (famNew x).1 hf
       have HH := hH x hx
       refine ⟨fun y b hb hhome hxb => ?_, fun ep body b hk ha hb hxb => ?_, fun y e' he' q hq' => ?_,
-        fun y e' he' hne => ?_, fun y e' he' hk => ?_, HH.nprox, HH.ndef, fun y e' he' hne q hq' => ?_⟩
+        fun y e' he' hne => ?_, fun y e' he' hk => ?_, HH.nprox, HH.ndef, fun y e' he' hne q hq' => ?_,
+        fun y b hb hxb => ?_⟩
+      rotate_right
+      · rcases parC y b hb with h1 | ⟨_, h1⟩
+        · rw [h1] at hxb; cases hxb
+        · exact HH.par y b h1 hxb
       · rcases unpC y b hb with h1 | ⟨h1, _⟩ | ⟨_, h1⟩
         · have hxb' : x ∈ bregs b := hxb
           rw [h1] at hxb'; cases hxb'
@@ -130,7 +149,12 @@ theorem FamHome.born {s1 : GenSf TM} (h : FamHome s1) (hok : StOK s1) (B : Blob)
       have H := h o c' hc0 x hf0
       have nf : ¬ NoFam s1 x := fun n => n o c' hc0 hf0
       refine ⟨fun y b hb hhome hxb => ?_, fun ep body b hk ha hb hxb => ?_, fun y e' he' q hq' => ?_,
-        fun y e' he' hne => ?_, fun y e' he' hk => ?_, H.nprox, H.ndef, fun y e' he' hne q hq' => ?_⟩
+        fun y e' he' hne => ?_, fun y e' he' hk => ?_, H.nprox, H.ndef, fun y e' he' hne q hq' => ?_,
+        fun y b hb hxb => ?_⟩
+      rotate_right
+      · rcases parC y b hb with h1 | ⟨_, h1⟩
+        · rw [h1] at hxb; cases hxb
+        · exact H.par y b h1 hxb
       · rcases unpC y b hb with h1 | ⟨_, h1⟩ | ⟨_, h1⟩
         · have hxb' : x ∈ bregs b := hxb
           rw [h1] at hxb'; cases hxb'
@@ -200,7 +224,7 @@ theorem Unused.home {s : GenSf TM} {x : Nat} (h : Unused s x) (o : Nat) (e : Sof
       · exact h.blk ep b hb (List.mem_append_right _ hx),
     fun y e' he' q hq => ((h.call y e' he').2.2 q hq).1, fun y e' he' _ => (h.call y e' he').1,
     fun y e' he' hk => (h.call y e' he').2.1 hk, h.nprox, fun k c hk => h.ndef k c hk,
-    fun y e' he' _ q hq => ((h.call y e' he').2.2 q hq).2⟩
+    fun y e' he' _ q hq => ((h.call y e' he').2.2 q hq).2, h.par⟩
 
 /-- **The birth of a soft call that is no deferred `%mean`, as the step in front of the two parts**, from the
 state `s1` with `re-gen` set back to `R`, where the registers of the callee's need are new: they occur nowhere in
@@ -210,7 +234,8 @@ theorem FamXL.born {s1 : GenSf TM} {R : Nat} (hok : StOK s1) (hR : R ≤ s1.g.re
     (region : List Nat) {laz : Lazy LS} (hpl : c.plain = s1.g.bo) (hq : c.req = []) (hk : c.kin ≠ 2)
     (hB : ∀ x ∈ bregs (renBlob (unproxy s1.g.cond) B), x ∈ flattenNeed laz.sure.ned ∨ x ∈ flattenNeed c.ned)
     (hun : ∀ r ∈ flattenNeed c.ned, Unused s1 r) (hnew : ∀ x ∈ flattenNeed c.ned, R ≤ x)
-    (hpro : c.kin = 0 → c.pro ∈ flattenNeed laz.sure.ned ∧ c.pro ∉ flattenNeed c.ned) :
+    (hpro : c.kin = 0 → c.pro ∈ flattenNeed laz.sure.ned ∧ c.pro ∉ flattenNeed c.ned)
+    (hBp : B.par = [] := by rfl) :
     FamXL (⟨{ s1.g with re := R }, s1.soft, s1.sofp⟩ : GenSf TM) (bornS s1 B c region) laz (ofSure Sure.bunt)
       (softLaz (s1.g.bo + 4) c.ned) := fun hG => by
   have hH1 : FamHome s1 := FamHome.reSet.2 hG.1
@@ -218,7 +243,7 @@ theorem FamXL.born {s1 : GenSf TM} {R : Nat} (hok : StOK s1) (hR : R ≤ s1.g.re
   obtain ⟨hH3, hold, hgrow⟩ := hH1.born hok B c region hpl hq (fun h => absurd h hk)
     (fun x hx => (hB x hx).elim (hgo x) (fun h => (hun x h).noFam))
     (fun x hx => (hun x hx).noFam) (fun x hx => (hun x hx).home _ _)
-    (fun h0 => ⟨hgo _ (hpro h0).1, (hpro h0).2⟩)
+    (fun h0 => ⟨hgo _ (hpro h0).1, (hpro h0).2⟩) hBp
   have f3 : FamFr (⟨{ s1.g with re := R }, s1.soft, s1.sofp⟩ : GenSf TM) (bornS s1 B c region) :=
     FamFr.ofBorn (FamFr.reL (FamFr.refl s1) hR) hnew hold hgrow
   refine ⟨⟨FamG.ofSureFree hH3 (fun x hx => by cases hx), f3⟩, fun x hx => ?_, fun e he p hp r hr => ?_⟩

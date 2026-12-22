@@ -616,13 +616,26 @@ structure Forked (s0 sF : GenSf TM) (laz : Lazy LS) (th : Jmp) (o0 o1 : Nat) (su
     else HoonMap.get s0.g.blocks o
 
 /-- **`+fork-sure` in the pass of (HOME)** (thirty-eighth run): the three new blocks name the registers of the
-copies, which are new. -/
+copies, which are new.  The parameters of the join are the registers of the sure part of the goal's need, which
+are in no family (`hfree`, from (GOAL-FREE); since the forty-first run, for the field `par` of `Home`). -/
 theorem Forked.fam {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
-    (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok : StOK s0) (h : FamHome s0) :
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok : StOK s0) (h : FamHome s0)
+    (hfree : ∀ y ∈ flattenNeed laz.sure.ned, NoFam s0 y) :
     FamHome sF ∧ FamFr s0 sF ∧ FamKeep s0 sF := by
   obtain rfl := F.o0_eq
   obtain rfl := F.o1_eq
-  refine h.newBlocks hok F.soft F.cond F.frame (fun x b hx hb y hy => ?_)
+  refine h.newBlocks hok F.soft F.cond F.frame (fun x b hx hb y hy => ?_) (fun x b hx hb y hy => ?_)
+  rotate_left
+  · by_cases h0 : x = s0.g.bo
+    · rw [h0, F.b0] at hb; cases hb
+      first | cases hy | simp at hy
+    · by_cases h1 : x = s0.g.bo + 1
+      · rw [h1, F.b1] at hb; cases hb
+        first | cases hy | simp at hy
+      · by_cases h2 : x = s0.g.bo + 2
+        · rw [h2, F.bj] at hb; cases hb
+          exact hfree y hy
+        · rw [F.ok.unpM_none (by rw [F.bo]; omega)] at hb; cases hb
   have key : ∀ (n : Need), (∀ z ∈ flattenNeed n, s0.g.re ≤ z) →
       y ∈ Opt.finRegs (Termin.hop ⟨(flattenNeed n).map some, s0.g.bo + 2⟩) → NoFam s0 y := by
     intro n hn hy
@@ -1419,8 +1432,8 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       · have := ent1 q hq; omega
   case fam =>
     -- the pass of (HOME): `+fork-sure`, the branches toward the copies, the first need in flight, the tail
-    rintro ⟨hH, _, _⟩
-    obtain ⟨hHF, fF, kF⟩ := F.fam hok0 hH
+    rintro ⟨hH, hGF, _⟩
+    obtain ⟨hHF, fF, kF⟩ := F.fam hok0 hH (fun y hy => hGF y (Or.inl hy))
     have n1 : ∀ x ∈ flattenNeed sur1.ned, NoFam sF x := fun x hx =>
       kF.noFam (NoFam.of_ge hok0 (F.fresh x (Or.inr hx)).1)
     have n0 : ∀ x ∈ flattenNeed sur0.ned, NoFam sF x := fun x hx =>

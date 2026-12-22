@@ -93,7 +93,7 @@ theorem lerf_famP {s s2 s3 s' : GenSf TM} {laz : Lazy LS} {l ned : Need} {lok : 
     (hok : StOK s) (hso2 : s2.soft = s.soft) (hsp2 : s2.sofp = s.sofp) (hc2 : s2.g.cond = s.g.cond)
     (hre2 : s.g.re ≤ s2.g.re)
     (U2 : ∀ x, HoonMap.get (unpM s2.g) x = if x = s.g.bo then some bt0 else HoonMap.get (unpM s.g) x)
-    (hbt0 : ∀ x, x ∉ bt0.body.flatMap Opt.poleRegs ++ Opt.finRegs bt0.fin)
+    (hbt0 : ∀ x, x ∉ bt0.body.flatMap Opt.poleRegs ++ Opt.finRegs bt0.fin) (hbp0 : bt0.par = [])
     (hlreg : ∀ y ∈ flattenNeed l, s.g.re ≤ y ∧ y < s2.g.re)
     (hsreg : ∀ y ∈ flattenNeed laz.sure.ned, y < s.g.re)
     (hW : FamHome s2 → (∀ y ∈ flattenNeed l, NoFam s2 y) → GFree s2 laz → PendFam s2 laz →
@@ -108,7 +108,7 @@ theorem lerf_famP {s s2 s3 s' : GenSf TM} {laz : Lazy LS} {l ned : Need} {lok : 
     FamP s s' laz ⟨⟨ned, lok⟩, []⟩ := by
   intro ⟨hH, hGF, hPF⟩
   -- the hop block
-  obtain ⟨h2, f2, k2⟩ := hH.hop hok hso2 hc2 U2 hbt0
+  obtain ⟨h2, f2, k2⟩ := hH.hop hok hso2 hc2 U2 hbt0 hbp0
   have hl2 : ∀ y ∈ flattenNeed l, NoFam s2 y := fun y hy => k2.noFam (NoFam.of_ge hok (hlreg y hy).1)
   have hGF2 : GFree s2 laz := fun x hx => k2.noFam (hGF x (by
     rcases hx with hx | ⟨e, he, hp, hx⟩

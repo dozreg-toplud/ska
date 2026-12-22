@@ -516,7 +516,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         simp [bregs, Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
         exact hn4 x hx)
       hn4
-      (fun r hr => (hepQ r hr (hnl r hr) (hun r hr)).home _ rfl rfl)
+      (fun r hr => (hepQ r hr (hnl r hr) (hun r hr)).home (PB.defs r (hreg r hr).2 (hnl r hr) (hno r hr)) _ rfl rfl)
       (fun hk => by cases hk)
     have hsp : ∀ e ∈ nb.laz.ents, HoonMap.get S5.sofp e.o = HoonMap.get s4.sofp e.o := fun e he =>
       X.sofp_old _ (EntAt.lt PB.ok (PB.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2)

@@ -200,7 +200,7 @@ theorem Unused.past {s : GenSf TM} {x : Nat} (h : Unused s x) (t : Jmp) (ht : t.
     Unused (pastS s t region) x := by
   have e : Unused (emitS s ⟨[], [], Termin.hop t⟩) x :=
     h.emitOf rfl (fun _ => rfl) rfl _ (fun y hy => by simp [Opt.finRegs, Opt.jmpRegs, ht] at hy)
-  exact ⟨fun y b hb => e.blk y b hb, e.nprox, e.ndef, e.call⟩
+  exact ⟨fun y b hb => e.blk y b hb, e.nprox, e.ndef, e.call, fun y b hb => e.par y b hb⟩
 
 /-- A request that does nothing may be dropped. -/
 theorem ReqEq.drop_nop (B : Req) (L : List Req) (hB : ∀ m, fillReq m B = some m) : ReqEq (B :: L) L := by
@@ -280,6 +280,11 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
               split at hb
               · cases hb
                 simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, hG.th_args] at hy
+              · rw [hok.unpM_none hx] at hb; cases hb)
+            (fun x b hx hb => by
+              rw [pastS_get] at hb
+              split at hb
+              · cases hb; rfl
               · rw [hok.unpM_none hx] at hb; cases hb)
           have g5 : FamG (pastS s nf.th region) nf.laz := FamG.fly f5 h5 hF.2 hG.regs (fun e he => rfl)
           exact ⟨⟨g5.1, fun x hx => g5.2.1 x (hx.elim

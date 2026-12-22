@@ -1087,7 +1087,8 @@ theorem gate_use_core {r o oL : Nat} {sur : Sure LS} {g g1 g' : Gen TM} {ned' : 
   rcases hT with rfl | ⟨ga, ha, hT⟩
   · have U0 := UseG.refl hok oL (fun y => y = r ∨ y ∈ flattenNeed sur.ned)
     exact ⟨s1, ⟨fun y b' hy hb' z hz => U0.new y b' hy (by rw [← hU1]; exact hb') z hz,
-      fun k e hk => Or.inl (by rw [← hc1]; exact hk)⟩, hb1, fun _ => hc1,
+      fun k e hk => Or.inl (by rw [← hc1]; exact hk),
+      fun y b' hy hb' z hz => U0.par y b' hy (by rw [← hU1]; exact hb') z hz⟩, hb1, fun _ => hc1,
       [], fun b hb => by rw [hU1]; exact hb, fun p hp => by cases hp⟩
   -- the ops of the looks
   obtain ⟨sA, hcA, hreA, hboA, huA⟩ := step_addOps (Tg := fun tag => HoonMap.get g.tags oL = some tag) ha ok1

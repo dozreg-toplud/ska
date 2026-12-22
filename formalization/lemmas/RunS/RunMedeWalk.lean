@@ -1484,7 +1484,16 @@ theorem FamHome.atMedeLabel {cal : List Nat} {sur : NeedOrd} {kk : Sock} {T : Ta
           obtain ⟨a, b, d⟩ := U0.call y e' he'
           refine ⟨a, b, fun q hq => ?_⟩
           show unproxy s'.g.cond q.1 ≠ x ∧ _
-          rw [hcond]; exact d q hq⟩
+          rw [hcond]; exact d q hq, fun y b hb hx => by
+          have hb' : HoonMap.get (unpM s'.g) y = some b := hb
+          rw [Uh y, Ub y] at hb'
+          cases hb0 : HoonMap.get (unpM s.g) y with
+          | none => rw [hb0] at hb'; cases hb'
+          | some b0 =>
+            rw [hb0] at hb'
+            simp only [Option.map_some, Option.some.injEq] at hb'
+            subst hb'
+            exact U0.par y b0 hb0 hx⟩
       have hb' : HoonMap.get (unpM s'.g) y = some b := hb
       rw [Uh y, Ub y] at hb'
       cases hb0 : HoonMap.get (unpM s.g) y with

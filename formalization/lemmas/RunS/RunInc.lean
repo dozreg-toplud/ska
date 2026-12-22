@@ -242,10 +242,12 @@ theorem inc_don_run {s1 : GenSf TM} (hok : StOK s1) (w : World σ) (v : Noun) (f
 /-- **Two registers by `+re` and one block that names new registers only**, toward the need of a new register:
 a step of the families (thirty-eighth run). -/
 theorem emitRe_post {s1 : GenSf TM} (hok : StOK s1) (b : Blob) (rA : Nat) (hA : s1.g.re ≤ rA)
-    (hb : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, s1.g.re ≤ x) (hH : FamHome s1) :
+    (hb : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, s1.g.re ≤ x) (hH : FamHome s1)
+    (hbp : b.par = [] := by rfl) :
     FamG (emitS (reS (reS s1)) b) (ofSure (lazyReg rA)) ∧ FamFr s1 (emitS (reS (reS s1)) b) := by
   obtain ⟨a1, f1, k1⟩ := hH.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
     (by show s1.g.re ≤ s1.g.re + 1 + 1; omega) b (fun x hx => Or.inl (hb x hx))
+    (fun x hx => by rw [hbp] at hx; cases hx)
   refine ⟨FamG.ofSureFree a1 (fun x hx => ?_), f1⟩
   have e : x = rA := by simpa [lazyReg, flattenNeed] using hx
   rw [e]; exact k1.noFam (NoFam.of_ge hok hA)
