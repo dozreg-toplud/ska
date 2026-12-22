@@ -233,6 +233,66 @@ theorem FamXL.born {s1 : GenSf TM} {R : Nat} (hok : StOK s1) (hR : R ≤ s1.g.re
     cases hp
     exact ⟨bornRec c s1.g.bo, by rw [bornS_soft, if_pos rfl], Or.inl hr⟩
 
+/-! ## (NAMES) across the birth of a soft call (Fable 5.2, run 39) -/
+
+/-- **(QUIET) across the birth of a soft call**: the block of the call does not name the register, which is
+none of the need of the call and not its product.  The hop blocks name nothing; the new record has no request. -/
+theorem Quiet.born {s1 : GenSf TM} {ep x : Nat} (h : Quiet s1 ep x) (hok : StOK s1) (hep : ep < s1.g.bo)
+    (B : Blob) (c : SoftCall) (region : List Nat) (hq : c.req = [])
+    (hB : x ∉ bregs (renBlob (unproxy s1.g.cond) B)) (hN : x ∉ flattenNeed c.ned)
+    (hpro : c.kin = 0 → c.pro ≠ x) : Quiet (bornS s1 B c region) ep x := by
+  have unpC : ∀ k b, HoonMap.get (unpM (bornS s1 B c region).g) k = some b →
+      bregs b = [] ∨ (k = s1.g.bo ∧ b = renBlob (unproxy s1.g.cond) B) ∨
+        (k < s1.g.bo ∧ HoonMap.get (unpM s1.g) k = some b) := by
+    intro k b hb
+    rw [bornS_unpM] at hb
+    split at hb
+    · cases hb; exact Or.inl (bregs_hopB _)
+    split at hb
+    · cases hb; exact Or.inl (bregs_hopB _)
+    split at hb
+    · cases hb; exact Or.inl (bregs_hopB _)
+    split at hb
+    · rename_i hk; cases hb; exact Or.inr (Or.inl ⟨hk, rfl⟩)
+    · exact Or.inr (Or.inr ⟨hok.gok.unp_lt hb, hb⟩)
+  refine ⟨fun y b hb hy hm => ?_, fun b hb hm => ?_, h.nprox, h.ndef, fun y e' he' => ?_⟩
+  · rcases unpC y b hb with e | ⟨_, rfl⟩ | ⟨_, hb0⟩
+    · have hm' : x ∈ bregs b := hm
+      rw [e] at hm'; cases hm'
+    · exact hB hm
+    · exact h.blk y b hb0 hy hm
+  · rcases unpC ep b hb with e | ⟨e, _⟩ | ⟨_, hb0⟩
+    · have hm' : x ∈ bregs b := by
+        rcases List.mem_append.1 hm with hm | hm
+        · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hm
+          exact List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hxp⟩)
+        · exact List.mem_append_right _ hm
+      rw [e] at hm'; cases hm'
+    · omega
+    · exact h.epi b hb0 hm
+  · rw [bornS_soft] at he'
+    split at he'
+    · cases he'
+      exact ⟨hN, hpro, fun q hq' => by
+        have hq'' : q ∈ c.req := hq'
+        rw [hq] at hq''; cases hq''⟩
+    split at he'
+    · cases he'
+    · exact h.call y e' he'
+
+/-- **(NAMES) across the birth of a soft call at the right end**: the registers that the block of the call
+names, those of the need of the call and its product are new of the left end or excused. -/
+theorem Names.born {sa s1 : GenSf TM} {R E : Nat → Prop} (h : Names sa s1 R E) (hok : StOK s1)
+    (hbo : sa.g.bo ≤ s1.g.bo) (B : Blob) (c : SoftCall) (region : List Nat) (hq : c.req = [])
+    (hB : ∀ x ∈ bregs (renBlob (unproxy s1.g.cond) B), sa.g.re ≤ x ∨ R x)
+    (hN : ∀ x ∈ flattenNeed c.ned, sa.g.re ≤ x ∨ R x) (hpro : c.kin = 0 → sa.g.re ≤ c.pro ∨ R c.pro) :
+    Names sa (bornS s1 B c region) R E :=
+  fun x ep hx hr hep hE hq' =>
+    (h x ep hx hr hep hE hq').born hok (Nat.lt_of_lt_of_le hep hbo) B c region hq
+      (fun hm => (hB x hm).elim (fun h => by omega) hr) (fun hm => (hN x hm).elim (fun h => by omega) hr)
+      (fun hk e => (hpro hk).elim (fun h => by omega) (fun h => hr (e ▸ h)))
+
 #print axioms FamXL.born
+#print axioms Names.born
 
 end Formalization.SkaModel.RunSpec

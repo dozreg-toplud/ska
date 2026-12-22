@@ -81,6 +81,21 @@ theorem pastS_tags (s : GenSf TM) (t : Jmp) (region : List Nat) (o : Nat) :
   show HoonMap.get (HoonMap.put s.g.tags s.g.bo region) o = _
   rw [HoonMap.get_put]
 
+/-- **(NAMES) across the block of `+past` at the right end** (Fable 5.2, run 39): the block names nothing. -/
+theorem Names.past {sa s : GenSf TM} {R E : Nat → Prop} (h : Names sa s R E) (hok : StOK s)
+    (hre : sa.g.re ≤ s.g.re) (hbo : sa.g.bo ≤ s.g.bo) (t : Jmp) (ht : t.args = []) (region : List Nat) :
+    Names sa (pastS s t region) R E :=
+  h.trans
+    (Names.newBare hok (sb := pastS s t region) rfl rfl
+      (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
+      (fun x b hx hb y hy => by
+        rw [pastS_get] at hb
+        split at hb
+        · cases hb
+          simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, ht] at hy
+        · rw [hok.unpM_none hx] at hb; cases hb) (fun _ => False) (fun _ => False))
+    hre hbo (fun _ _ h => h.elim) (fun _ _ h => h.elim)
+
 theorem pastS_ok {s : GenSf TM} (h : StOK s) (t : Jmp) (region : List Nat) (ht : t.there < s.g.bo)
     (ha : t.args = []) (hts : HoonMap.get s.soft t.there = none) : StOK (pastS s t region) := by
   have a := StOK_emit h ⟨[], [], Termin.hop t⟩ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
@@ -253,7 +268,7 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
             ((NoJmp.of_ge P.ok (Nat.le_refl _)).emit _ (fun hm => by
               have e : s4.g.bo = nex0.th.there := List.mem_singleton.1 hm
               omega)) rfl rfl
-          names := fun Lv => (P.names Lv).trans
+          names := (P.names).trans
             (Names.newBare P.ok (sb := pastS s4 nex0.th region) rfl rfl U
               (fun x b hx hb y hy => by
                 rw [pastS_get] at hb
@@ -262,8 +277,8 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
                   simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, P.th_args] at hy
                 · rw [P.ok.unpM_none hx] at hb; cases hb) (fun _ => False) (fun _ => False))
             hre hbo (fun _ _ h => h.elim) (fun _ _ h => h.elim)
-          fam := fun Lv hF => by
-            obtain ⟨g4, f4⟩ := P.fam Lv hF
+          fam := fun hF => by
+            obtain ⟨g4, f4⟩ := P.fam hF
             obtain ⟨h5, f5, _⟩ := g4.1.newBare P.ok (sb := pastS s4 nex0.th region) rfl rfl U
               (fun x b hx hb y hy => by
                 rw [pastS_get] at hb

@@ -12,10 +12,8 @@ Here they are theorems of the table read off the scan with the model of `+inline
 proved (`lemmas/Total`: `InvB`, `CallsCover`, `SccIs`, `inlWalk_ret`, `inlOK_scan`, `downU_scan`, `sccOrd_mem`,
 `plan_mem`; imported, not copied).
 
-* `inlinedM_retK`: `inlinedM_retC` of the totality track with the transfer asked AT THE CANDIDATES of `+inlined`
-  only (a callee alone in its SCC that does not call itself).  The relation needed here, "reached, and in
-  `calls` if in the SCC of the bell", does not pass through an arbitrary direct callee, so `inlinedM_retC` as it
-  is stated does not give it.
+* `inlinedM_retK` is the totality track's (`lemmas/Total/Scc.lean`, taken over from this file in its run
+  nineteen; the copy that stood here is deleted in run thirteen).
 * `cover_inl`: a callee of the inlined nomm of `b` that lies in the SCC of `b` is in `T.calls b`: a callee that
   came in through an inlined candidate `c` and lies in the SCC of `b` would put `c` into that SCC, and a
   candidate is alone in its SCC and does not call itself.
@@ -32,25 +30,6 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.Compiler (TreapMap)
 open Formalization.SkaModel.Ana Formalization.SkaModel.Bake
 open Formalization.SkaModel.Total
-
-/-- **`+inlined` returns, and every callee of its nomm stands in `C` to the bell**, for any `C` that holds of the
-callees of the code nomm and passes from an inlined CANDIDATE to the caller. -/
-theorem inlinedM_retK {T : Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {C : Bell → Bell → Prop}
-    (h10 : ∀ b m, T.code b = some m → Axis10 m) (hself : ∀ b, b ∈ (S b).1)
-    (hdU : ∀ b k, k ∈ asksU T S b → rk k < rk b) (hi : InlOK T S)
-    (hstep : ∀ b m k, T.code b = some m → k ∈ callB m → C b k)
-    (htr : ∀ b m c k, T.code b = some m → c ∈ infoB m → inlCand T S c = true → C c k → C b k) :
-    ∀ (n : Nat) (b : Bell), (∃ m, T.code b = some m) → rk b < n →
-      ∃ r, inlinedM T S n b = some r ∧ Axis10 r ∧ ∀ k, k ∈ callB r → C b k
-  | 0, _, _, h => absurd h (Nat.not_lt_zero _)
-  | n + 1, b, ⟨m, hm⟩, hn => by
-    obtain ⟨r, hr, r1, r2⟩ := inlWalk_ret (T := T) (S := S) (rec := inlinedM T S n)
-      (C := fun k => C b k) m (h10 b m hm) (fun k hk => hstep b m k hm hk) (fun c hc hcand => by
-        have := inlCand_rank hself hdU hi hm hc hcand
-        obtain ⟨r', h1, h2, h3⟩ := inlinedM_retK h10 hself hdU hi hstep htr n c
-          (hi.closed b m hm c (infoB_sub_callB m c hc)) (by omega)
-        exact ⟨r', h1, h2, fun k hk => htr b m c k hm hc hcand (h3 k hk)⟩)
-    exact ⟨r, by simp only [inlinedM, hm, Option.bind_some, hr], r1, r2⟩
 
 /-- A candidate of `+inlined` among the direct callees of `b` is not in the SCC of `b`. -/
 theorem inlCand_out {T : Tab} {S : Bell → List Bell × List Bell} (hself : ∀ b, b ∈ (S b).1) (hi : InlOK T S)
@@ -188,7 +167,6 @@ end Formalization.SkaModel.RunSpec
 
 section Axioms
 open Formalization.SkaModel.RunSpec.Drv
-#print axioms inlinedM_retK
 #print axioms cover_inl
 #print axioms sccCov_scan
 #print axioms listPart_plan

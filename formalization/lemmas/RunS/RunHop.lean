@@ -1480,16 +1480,56 @@ theorem BondPos.step {s s' : GenSf TM} (h : BondPos s) (al : BAlg)
 theorem BFr.emit {s : GenSf TM} (hok : StOK s) (b : Blob) : BFr s (emitS s b) :=
   BFr.of_lt hok (fun o ho => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)])
 
-/-- **The frame of (BOND-POS)**, which the frame of (OWN) carries since the thirty-fourth run: the step keeps
+/-- The registers of the needs of the recorded requests of a call, oldest record first. -/
+def recRegs (c : SoftCall) : List Nat := c.req.reverse.flatMap fun q => flattenNeed q.2.1
+
+/-- **(REC-W)** (thirty-ninth run; the lemmas in `RunRecW.lean`): the registers of the records of an open call
+are distinct, and no op of the block of its bond writes one (in the open code). -/
+def RecW (s : GenSf TM) : Prop :=
+  ∀ o c, HoonMap.get s.soft o = some c → (recRegs c).Nodup ∧
+    ∀ b, HoonMap.get (unpM s.g) o = some b → ∀ r ∈ recRegs c, r ∉ b.body.filterMap Opt.aliasDst
+
+theorem RecW.ofNone {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none) : RecW s :=
+  fun o c hc => by rw [h o] at hc; cases hc
+
+/-- **(REC-W) behind a step that keeps the open calls and the open code of the blocks of their bonds.** -/
+theorem RecW.frame {s s' : GenSf TM} (h : RecW s) (hso : s'.soft = s.soft) (hbf : BFr s s') : RecW s' := by
+  intro o c hc
+  rw [hso] at hc
+  obtain ⟨h1, h2⟩ := h o c hc
+  refine ⟨h1, fun b hb => ?_⟩
+  rw [hbf o c hc] at hb
+  exact h2 b hb
+
+/-- **The half (BOND-POS) of the frame** (the statement of `BK` until the fortieth run): the step keeps
 (BOND-POS), given (REQ-NODES) with (LAB-REQ) before it and the pure facts `BAlg` (theorems, `bAlg`). -/
-def BK (s s' : GenSf TM) : Prop := BAlg → ReqN s → BondPos s → BondPos s'
+def BKP (s s' : GenSf TM) : Prop := BAlg → ReqN s → BondPos s → BondPos s'
+
+theorem BKP.refl (s : GenSf TM) : BKP s s := fun _ _ h => h
+
+/-- A step that keeps the open calls, makes no soft label and changes the open code of no block of a bond. -/
+theorem BKP.frame {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s')
+    (hsp : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p) : BKP s s' :=
+  fun _ _ hB => hB.frame hso hsp hbf
+
+theorem BKP.frameEq {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s') (hsp : s'.sofp = s.sofp) :
+    BKP s s' :=
+  BKP.frame hso hbf (fun l p h => by rw [hsp] at h; exact h)
+
+/-- **The frame of (BOND-POS) and (REC-W)**, which the frame of (OWN) carries (since the thirty-fourth run for
+(BOND-POS), since the fortieth for (REC-W)): the step keeps the two, given (REQ-NODES) with (LAB-REQ) before it
+and the pure facts `BAlg` (theorems, `bAlg`).  A site pays the two halves apart (`BK.mk`). -/
+def BK (s s' : GenSf TM) : Prop := BAlg → ReqN s → BondPos s ∧ RecW s → BondPos s' ∧ RecW s'
+
+theorem BK.mk {s s' : GenSf TM} (h1 : BKP s s') (h2 : RecW s → RecW s') : BK s s' :=
+  fun al hR hB => ⟨h1 al hR hB.1, h2 hB.2⟩
 
 theorem BK.refl (s : GenSf TM) : BK s s := fun _ _ h => h
 
 /-- A step that keeps the open calls, makes no soft label and changes the open code of no block of a bond. -/
 theorem BK.frame {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s')
     (hsp : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p) : BK s s' :=
-  fun _ _ hB => hB.frame hso hsp hbf
+  BK.mk (BKP.frame hso hbf hsp) (fun h => h.frame hso hbf)
 
 theorem BK.frameEq {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s') (hsp : s'.sofp = s.sofp) :
     BK s s' :=

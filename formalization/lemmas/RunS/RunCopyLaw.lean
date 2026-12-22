@@ -696,7 +696,7 @@ theorem copy_names {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex 
 /-- **The ending of a case with two parts as a step of the families** (thirty-eighth run): the first part from
 `s3` to `s5` toward `nexFol`, the second from `s5` to `s6` toward `nexSub` with `nexFol` riding, then `+copy`.
 `hGP` is the goal of the second part in the state behind the first. -/
-theorem copy_tail_fam (Lv : Leaves) {s3 s5 s6 s7 : GenSf TM} {lQ lazP : Lazy LS} {nexFol nexSub nex : NextL LS}
+theorem copy_tail_fam {s3 s5 s6 s7 : GenSf TM} {lQ lazP : Lazy LS} {nexFol nexSub nex : NextL LS}
     (hQ : FamP s3 s5 lQ nexFol.laz) (hP : FamP s5 s6 lazP nexSub.laz)
     (hGP : FamHome s5 → FamFr s3 s5 → GFree s5 lazP ∧ PendFam s5 lazP)
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7)) (ok6 : StOK s6) (CP : CopyPre s6 nexSub nexFol.laz)

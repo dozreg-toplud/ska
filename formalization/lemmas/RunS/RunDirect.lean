@@ -107,10 +107,10 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     th_nojmp := P.th_nojmp
     edges := P.edges
     born := P.born
-    names := fun Lv => (P.names Lv).wide
+    names := (P.names).wide
       (fun x _ h => mem_lazyRegs.2 (Or.inl (by rw [lazyRegs_ofSure] at h; exact h)))
       (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)
-    fam := fun Lv => (P.fam Lv).ofSure
+    fam := (P.fam).ofSure
     own := P.own
     soft_keys := P.soft_keys
     soft_old := fun o ho _ => P.soft_old o ho (fun x hx => (noE hx).elim)
@@ -252,8 +252,8 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
       Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) → (thA.there < s1.g.bo → thA.there = thG.there) →
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thA.there → NoJmp s3 thA.there) →
       (SoftTop s1 → BornP s1.g.bo s3 thA.there) →
-      (Leaves → FamX s1 s3 (ofSure surG) (ofSure Sure.bunt) surP) →
-      (NamesTodo → Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
+      (FamX s1 s3 (ofSure surG) (ofSure Sure.bunt) surP) →
+      (Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -497,8 +497,8 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     h4 h5 h6 h7 (fun _ => rfl) (fun _ h => Bool.noConfusion (show true = false from h))
   refine ⟨hpb, (PP laz.sure th (Jmps.refl _ _) (Defs.refl _ _) (fun _ => rfl) (EJ.refl hok.elt _)
     (fun a => NoJmp.of_ge hok a) (fun hs => BornP.same hs rfl _)
-    (fun _ => FamX.refl (fun x hx => by cases hx) (fun x hx => by cases hx))
-    (fun _ => Names.refl _ _ _)).unsure, ?_, gb⟩
+    (FamX.refl (fun x hx => by cases hx) (fun x hx => by cases hx))
+    (Names.refl _ _ _)).unsure, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
   cases fuel with

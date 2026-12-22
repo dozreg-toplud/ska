@@ -326,6 +326,10 @@ structure WkS (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s s' : GenSf TM)
   of a soft label of `L` of the call -/
   rsb : ∀ o, ∀ x ∈ R o, ∃ q ∈ L, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧
     (x.2.2.1 = 0 ∨ x.2.2.1 = p.node ∨ (p.node ≠ 0 ∧ under p.node x.2.2.1))
+  /-- (REC-W), since 2026-12-22 (run 40): the registers of the needs of the records at a call are distinct, when
+  the registers of the requests of `L` are distinct and below `re-gen` -/
+  rdis : (regsOf L).Nodup → (∀ r ∈ regsOf L, r < s.g.re) → ∀ o,
+    ((R o).reverse.flatMap fun x => flattenNeed x.2.1).Nodup
 
 namespace WkS
 
@@ -381,7 +385,8 @@ theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM)
     fun _ _ => OpsSem.nil N P, fun l => by simp, fun o => ?_, fun _ _ => rfl, fun _ x hx => (by cases hx),
     fun o e _ a' _ => TakenR.refl _ _ _ (some []), fun _ x hx => (by cases hx),
     fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
-    fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx)⟩
+    fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx),
+    fun _ _ _ => List.nodup_nil⟩
   cases HoonMap.get s.soft o <;> rfl
 
 /-- A walk that reads no soft label is a walk with no record. -/
@@ -391,7 +396,7 @@ theorem WkS.of_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM
   refine ⟨w.prep, w.cond_old, ?_, w.regs, w.nil, fun x _ => w.sem x, fun l => ?_, fun o => ?_, fun _ _ => rfl,
     fun _ x hx => (by cases hx), fun o e _ a' _ => ?_, fun _ x hx => (by cases hx), w.dfs,
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
-    fun _ x hx => (by cases hx)⟩
+    fun _ x hx => (by cases hx), fun _ _ _ => List.nodup_nil⟩
   · intro k e hk
     rcases w.cond_new k e hk with h | ⟨a, b, c, q, hq, hQ, ht⟩
     · exact Or.inl h
@@ -438,7 +443,29 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
       · obtain ⟨q, hq, p, hp, ho, hs⟩ := h2.rsb o x hx
         exact ⟨q, List.mem_append_right _ hq, p, hsp' _ _ hp, ho, hs⟩
       · obtain ⟨q, hq, p, hp, ho, hs⟩ := h1.rsb o x hx
-        exact ⟨q, List.mem_append_left _ hq, p, hp, ho, hs⟩)⟩
+        exact ⟨q, List.mem_append_left _ hq, p, hp, ho, hs⟩),
+    (fun hnd hlt o => by
+      have hnd' : (regsOf L1 ++ regsOf L2).Nodup := by rw [← regsOf_append]; exact hnd
+      obtain ⟨n1, n2, n3⟩ := List.nodup_append.1 hnd'
+      have hl1 : ∀ r ∈ regsOf L1, r < s.g.re := fun r hr => hlt r (mem_regsOf_left hr)
+      have hl2 : ∀ r ∈ regsOf L2, r < s.g.re := fun r hr => hlt r (mem_regsOf_right hr)
+      show ((R2 o ++ R1 o).reverse.flatMap fun x => flattenNeed x.2.1).Nodup
+      rw [List.reverse_append, List.flatMap_append]
+      refine List.nodup_append.2 ⟨h1.rdis n1 hl1 o,
+        h2.rdis n2 (fun r hr => Nat.lt_of_lt_of_le (hl2 r hr) h1.re_le) o, fun a ha b hb hab => ?_⟩
+      obtain ⟨x1, hx1, ha1⟩ := List.mem_flatMap.1 ha
+      obtain ⟨x2, hx2, hb2⟩ := List.mem_flatMap.1 hb
+      have hx1' := List.mem_reverse.1 hx1
+      have hx2' := List.mem_reverse.1 hx2
+      have alt := (h1.rreg o x1 hx1').2 a ha1
+      subst hab
+      rcases h1.rnew o x1 hx1' a ha1 with c1 | ⟨q1, hq1, c1⟩
+      · rcases h2.rnew o x2 hx2' a hb2 with c2 | ⟨q2, hq2, c2⟩
+        · omega
+        · have := hl2 a (List.mem_flatMap.2 ⟨q2, hq2, c2⟩); omega
+      · rcases h2.rnew o x2 hx2' a hb2 with c2 | ⟨q2, hq2, c2⟩
+        · omega
+        · exact n3 a (List.mem_flatMap.2 ⟨q1, hq1, c1⟩) a (List.mem_flatMap.2 ⟨q2, hq2, c2⟩) rfl)⟩
   rotate_left 11
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp

@@ -1261,26 +1261,33 @@ theorem softEmitMean_wk (hP : P.OK) (K : WFact → Prop) (aux : Option (Nat × N
           | cons a l => exact absurd (Or.inl (by rw [hp]; simp)) hchk
         split
         · exact Wlk.crash
-        refine Wlk.bind (Wlk.emit hP epil hE epi (fun t ht => by ctx_tac) ?_) (fun epa => ?_)
-        · intro x hx
-          unfold allRegs at hx
-          rw [hpar, List.nil_append] at hx
-          ctx_tac
+        refine Wlk.bind (Wlk.emit hP epil hE _ (fun t ht => by ctx_tac) ?_) (fun epa => ?_)
+        · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
+          · have hp' : p ∈ epi.body := by
+              cases hgl : epi.body.getLast? with
+              | none => rw [hgl] at hp; cases hp
+              | some q =>
+                rw [hgl] at hp
+                rw [List.mem_singleton.1 hp]
+                exact List.mem_of_getLast? hgl
+            have : x ∈ useRegs epi := List.mem_append_left _ (List.mem_flatMap.2 ⟨p, hp', hx⟩)
+            ctx_tac
+          · have : x ∈ useRegs epi := List.mem_append_right _ hx
+            ctx_tac
         refine Wlk.bind (Wlk.emit hP epil hE _ (fun t ht => by ctx_tac) ?_) (fun epb => ?_)
         · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
-          · rcases List.mem_append.1 hp with hp | hp
-            · have : x ∈ useRegs epi :=
-                List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hx⟩)
-              ctx_tac
-            · rw [List.mem_singleton.1 hp] at hx
-              simp only [Opt.poleRegs, List.mem_singleton] at hx
-              subst hx; ctx_tac
+          · rw [List.mem_singleton.1 hp] at hx
+            simp only [Opt.poleRegs, List.mem_singleton] at hx
+            subst hx; ctx_tac
           · have : x ∈ useRegs epi := List.mem_append_right _ hx
             ctx_tac
         refine Wlk.emir hP epil hE _ (by tgt_wk) ?_
-        refine allRegs_of _ (fun x hx => by cases hx) (fun p hp => by cases hp) (fun x hx => ?_)
-        simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
-        subst hx; ctx_tac
+        refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
+        · have : x ∈ useRegs epi :=
+            List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hx⟩)
+          ctx_tac
+        · simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+          subst hx; ctx_tac
 
 /-- What the walk of `+soft-emit` asks of the owners of a call: `head`, `last`, `plain` and the epilogue are
 owners; `out` is an old label below `plain`, `plain` is below `last`; the owners `head` and `last` may name the

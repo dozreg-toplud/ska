@@ -1,5 +1,6 @@
 import lemmas.RunS.RunMonoCall
 import lemmas.RunS.RunBornCut
+import lemmas.RunS.RunRecW
 
 /-! # (BORN): the soft call is born, `+soft-new` and `+soft-bond` (track RN1, Opus 5.5, 2026-12-16)
 
@@ -686,13 +687,42 @@ theorem bornS_bondPos {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List N
         omega
       · rw [if_neg h4] at hp; exact hl l p hp hpo
 
+/-- **(REC-W) across the birth of a call** (thirty-ninth run; `RunRecW.lean`): the new call has no record, and the
+calls that were open keep their records and the open code of the blocks of their bonds. -/
+theorem bornS_recW {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat) (hok : StOK s1)
+    (hq : c.req = []) (h : RecW s1) : RecW (bornS s1 B c region) := by
+  intro o c' hc'
+  rw [bornS_soft] at hc'
+  by_cases h2 : o = s1.g.bo + 2
+  · rw [if_pos h2] at hc'
+    cases hc'
+    have e : recRegs (bornRec c s1.g.bo) = [] := by
+      unfold recRegs
+      show (c.req.reverse.flatMap fun q => flattenNeed q.2.1) = []
+      rw [hq]; rfl
+    rw [e]
+    exact ⟨List.nodup_nil, fun _ _ r hr => by cases hr⟩
+  · rw [if_neg h2] at hc'
+    by_cases h0 : o = s1.g.bo
+    · rw [if_pos h0] at hc'; cases hc'
+    · rw [if_neg h0] at hc'
+      have hlt : o < s1.g.bo := by
+        have hk := hok.soft.key o c' hc'
+        cases hb0 : HoonMap.get s1.g.blocks o with
+        | none => rw [hb0] at hk; cases hk
+        | some b0 => exact (hok.lab o b0 hb0).1
+      obtain ⟨h1, hd⟩ := h o c' hc'
+      refine ⟨h1, fun b hb => ?_⟩
+      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+      exact hd b hb
+
 /-- **The frame of (OWN) across the birth of a call**: the new call has its `plain` block at `bo-gen` of the
 state before and its `last` block right after, both new; the calls that were open keep theirs. -/
 theorem owns_bornS {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat) (hpl : c.plain = s1.g.bo)
     (hq : c.req = []) (hok : StOK s1) :
     OwnsX (fun o => c.kin = 2 ∧ ∃ body, c.aux = some (o, body)) s1 (bornS s1 B c region) := by
   refine ⟨fun o ho hex h x c' hc' => ?_, fun hR x c' hc' q hq' => ?_, fun hR => ⟨fun x c' hc' => ?_,
-    fun l p hl c' hc' x hx => ?_⟩, fun _ _ hB => bornS_bondPos B c region hok hB⟩
+    fun l p hl c' hc' x hx => ?_⟩, BK.mk (fun _ _ hB => bornS_bondPos B c region hok hB) (bornS_recW B c region hok hq)⟩
   · rw [bornS_soft] at hc'
     split at hc'
     · cases hc'

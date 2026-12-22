@@ -389,9 +389,29 @@ theorem Names.prep {sa sb : GenSf TM} (hok : StOK sa) (hso : sb.soft = sa.soft)
   fun x _ hx hr _ _ hq => hq.prep hok hso hcond hunp (fun y p hp hm =>
     (hK y p hp x hm).elim (fun h => by omega) hr)
 
+/-- (NAMES) reaches a state with the same open code, calls and proxies as its right end. -/
+theorem Names.sameR {sa s s' : GenSf TM} {R E : Nat → Prop} (h : Names sa s R E) (hso : s'.soft = s.soft)
+    (hU : ∀ y, HoonMap.get (unpM s'.g) y = HoonMap.get (unpM s.g) y) (hcond : s'.g.cond = s.g.cond) :
+    Names sa s' R E :=
+  fun x ep hx hr hep hE hq => (h x ep hx hr hep hE hq).sameU hso hU hcond
+
+/-- **(NAMES) across one more block at the right end**: its registers, as the open code reads them, are new of
+the left end or excused. -/
+theorem Names.emitAfter {sa s : GenSf TM} {R E : Nat → Prop} (h : Names sa s R E) (hoks : StOK s)
+    (hbo : sa.g.bo ≤ s.g.bo) (b : Blob)
+    (hb : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin,
+      sa.g.re ≤ unproxy s.g.cond x ∨ R (unproxy s.g.cond x)) : Names sa (emitS s b) R E := by
+  intro x ep hx hr hep hE hq
+  refine (h x ep hx hr hep hE hq).emit hoks (Nat.lt_of_lt_of_le hep hbo) b (fun hm => ?_)
+  obtain ⟨y, hy, rfl⟩ := mem_regs_ren hm
+  rcases hb y hy with hge | hR
+  · exact absurd hge (Nat.not_le.2 hx)
+  · exact hr hR
+
 end Formalization.SkaModel.RunSpec
 
 open Formalization.SkaModel.RunSpec in
+
 #print axioms Quiet.prep
 open Formalization.SkaModel.RunSpec in
 #print axioms Quiet.ofCalls

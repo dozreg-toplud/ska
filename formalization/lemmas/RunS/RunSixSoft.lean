@@ -192,8 +192,8 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         th_nojmp := P.th_nojmp
         edges := P.edges
         born := P.born
-        names := fun Lv => (P.names Lv).wide (fun x _ h => lazyRegs_sure h) (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)
-        fam := fun Lv => (P.fam Lv).ofSure
+        names := (P.names).wide (fun x _ h => lazyRegs_sure h) (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)
+        fam := (P.fam).ofSure
         own := P.own
         soft_keys := P.soft_keys
         soft_old := fun o ho _ => P.soft_old o ho (fun x hx => (noE hx).elim)
@@ -323,9 +323,9 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
           omega)
         born := fun hs => P.bornAfter KF.ok.lite (by omega) (BornP.keys hs KF.soft_keys _)
         edges := fun hok0 => KF.edges.seq (P.edges KF.ok.elt) (by omega) (Or.inl (by show s0.g.bo ≤ o; omega)) (fun h => KF.nojmp (NoJmp.of_elt hok0 h))
-        names := fun Lv => KF.names.trans (P.names Lv) (by omega) (by omega)
+        names := KF.names.trans (P.names) (by omega) (by omega)
           (fun x hx h => by have := mem_regs_thisS h; omega) (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)
-        fam := fun Lv => KF.fam.then (P.fam Lv) (by omega)
+        fam := KF.fam.then (P.fam) (by omega)
         th_nojmp := fun h => P.th_nojmp (by
           rcases P.th_new with h' | h'
           · exact NoJmp.of_ge KF.ok h'
@@ -489,8 +489,8 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
       obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (region := region) hok L
       obtain ⟨P, R, g, hth⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
         region hnone1 s1 sb nex h2 L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
-      obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (fun al hR hB => L.bondPos al hok hR hB
-        (fun q hq p hp c hc => (hsh q hq p hp c hc).1))
+      obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (BK.mk (fun al hR hB => L.bondPos al hok hR hB
+        (fun q hq p hp c hc => (hsh q hq p hp c hc).1)) (L.recW hok hG.once))
       exact ⟨P', R', g⟩
     | none =>
       have hs1 := lerfS_none hl

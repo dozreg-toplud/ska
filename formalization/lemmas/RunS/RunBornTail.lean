@@ -97,8 +97,8 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       (thQ.there < s1.g.bo → thQ.there = thG.there) →
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thQ.there → NoJmp s3 thQ.there) →
       (SoftTop s1 → BornP s1.g.bo s3 thQ.there) →
-      (Leaves → FamXL s1 s3 (ofSure surG) (ofSure surQ) lazP) →
-      (NamesTodo → Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
+      (FamXL s1 s3 (ofSure surG) (ofSure surQ) lazP) →
+      (Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
       PostN s1 s7 (ofSure surG) thG region nex) ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -289,9 +289,9 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   refine ⟨hpre.same L.soft hp6, fun surG thG hJ hXd hG' hEJ hNJ hBo hFX hNm => ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
-        names := fun Lv => ((((hNm Lv).trans (PQ.names Lv) r13 b13
+        names := ((((hNm).trans (PQ.names) r13 b13
             (fun x hx h => by rw [lazyRegs_ofSure] at h; exact absurd (hQr x h) (by omega))
-            (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)).trans (PP.names Lv) (by omega) (by omega)
+            (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)).trans (PP.names) (by omega) (by omega)
             (fun x hx h => absurd (NP.regs x h).1 (by omega))
             (fun ep hep ⟨q, hq, e⟩ => absurd (pO q hq).1 (by omega))).trans
             (copy_names h7 PP.ok CP (fun _ => False)) (by omega) (by omega)
@@ -300,9 +300,9 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
               · exact absurd (rSub x h).1 (by omega)
               · exact absurd (rFol x h).1 (by omega))
             (fun _ _ h => h)).wide (fun _ _ h => h) (fun _ _ h => h.elim)
-        fam := fun Lv hG => by
-          obtain ⟨⟨g3, f3⟩, hP3⟩ := hFX Lv hG
-          obtain ⟨g7, f7⟩ := copy_tail_fam Lv (PQ.fam Lv) (PP.fam Lv)
+        fam := fun hG => by
+          obtain ⟨⟨g3, f3⟩, hP3⟩ := hFX hG
+          obtain ⟨g7, f7⟩ := copy_tail_fam (PQ.fam) (PP.fam)
             (fun h5 f => (FamG.fly f h5 hP3 (fun x hx => (NP.regs x hx).2)
               (fun e he => sp35 _ (pO ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2)).2)
             h7 PP.ok CP r35 r56 (fun x hx => (rFol x hx).2)
@@ -618,8 +618,8 @@ theorem direct_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf 
       Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) → (thA.there < s1.g.bo → thA.there = thG.there) →
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thA.there → NoJmp s3 thA.there) →
       (SoftTop s1 → BornP s1.g.bo s3 thA.there) →
-      (Leaves → FamXL s1 s3 (ofSure surG) (ofSure Sure.bunt) lazP) →
-      (NamesTodo → Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
+      (FamXL s1 s3 (ofSure surG) (ofSure Sure.bunt) lazP) →
+      (Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -1014,7 +1014,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         (fun hm => by simp [finTargets, jmp0] at hm; omega)
         (fun _ e => by have e' : out = s1.g.bo + 3 := e; omega))
     (fun hs => by rw [hs3]; exact BornP.bornK s1 _ _ region hs (by show (0 : Nat) ≠ 2; decide) _)
-    (fun _ => by
+    (by
       rw [hs3]
       exact FamXL.born (R := sa.g.re) hok1 (Nat.le_trans hM (Nat.le_trans hprM (Nat.le_of_lt hre1))) _ _ region
         (laz := ofSure ⟨Need.this pro, HoonSet.empty⟩) rfl rfl (by show (0 : Nat) ≠ 2; decide)
@@ -1022,7 +1022,16 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
           (fun e => by rw [e]; simp [ofSure, flattenNeed]) id)
         hun (fun x hx => (hreg x hx).1)
         (fun _ => ⟨by simp [ofSure, flattenNeed, newRec], fun hm => by have := (hreg pro hm).2; omega⟩))
-    (fun h => h.no.elim), gb, ?_⟩
+    (by
+      rw [hs3]
+      exact Names.born (Names.sameU (sa := rew s1 sa.g.re) (sb := s1) rfl (fun _ => rfl) rfl _ _) hok1
+        (Nat.le_refl _) _ _ region rfl
+        (fun x hx =>
+          (callBlk_bregs hpl _ (unproxy_fix hpc) (fun y hy => unproxy_fix (hsc y hy)) out x hx).elim
+            (fun e => Or.inr (by rw [e, lazyRegs_ofSure]; simp [flattenNeed]))
+            (fun h => Or.inl (hreg x h).1))
+        (fun x hx => Or.inl (hreg x hx).1)
+        (fun _ => Or.inr (by rw [lazyRegs_ofSure]; simp [flattenNeed, newRec]))), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -2094,7 +2103,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
         (fun h1 => absurd rfl h1))
     (fun hs => by
       rw [hs3]; exact BornP.bornK (rew sa M) _ _ region hs (by show (1 : Nat) ≠ 2; decide) _)
-    (fun _ => by
+    (by
       rw [hs3]
       exact FamXL.born (s1 := rew sa M) (R := sa.g.re) hok0 hM _ _ region (laz := ofSure Sure.bunt) rfl rfl
         (by show (1 : Nat) ≠ 2; decide)
@@ -2109,7 +2118,21 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
           rw [unproxy_fix (hsc y hy')]; exact hy'))
         (fun r hr => Unused.reSet.1 (Unused.of_ge hok (hreg r hr).1)) (fun x hx => (hreg x hx).1)
         (fun h0 => by simp [newRec] at h0))
-    (fun h => h.no.elim)), ?_, gb⟩
+    (by
+      rw [hs3]
+      exact Names.born (Names.sameU (sa := sa) (sb := rew sa M) rfl (fun _ => rfl) rfl _ _) hok0
+        (Nat.le_refl _) _ _ region rfl
+        (fun x hx => Or.inl (by
+          have hx' : x ∈ Opt.finRegs (renFin (unproxy (rew sa M).g.cond)
+              (jumpOpR b (env.ring b) none (flattenNeed subNed))) := by
+            simpa [bregs, renBlob] using hx
+          rw [finRegs_renFin] at hx'
+          obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx'
+          have hy' : y ∈ flattenNeed subNed := by
+            rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hy <;> simpa [Opt.finRegs] using hy
+          rw [unproxy_fix (hsc y hy')]; exact (hreg y hy').1))
+        (fun x hx => Or.inl (hreg x hx).1)
+        (fun h0 => by simp [newRec] at h0))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

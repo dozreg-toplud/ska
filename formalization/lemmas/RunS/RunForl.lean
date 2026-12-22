@@ -300,25 +300,6 @@ theorem forl_run {s : GenSf TM} (hok : StOK s) (r o : Nat) (b : Blob)
     forl_run_aux hok r o b hb hpar hso hr hrc _ _ _ (by omega) (Nat.le_succ _) (forlS_blk hok r o hrc).2.2
       w S E hE hF⟩
 
-/-- (NAMES) reaches a state with the same open code, calls and proxies as its right end. -/
-theorem Names.sameR {sa s s' : GenSf TM} {R E : Nat → Prop} (h : Names sa s R E) (hso : s'.soft = s.soft)
-    (hU : ∀ y, HoonMap.get (unpM s'.g) y = HoonMap.get (unpM s.g) y) (hcond : s'.g.cond = s.g.cond) :
-    Names sa s' R E :=
-  fun x ep hx hr hep hE hq => (h x ep hx hr hep hE hq).sameU hso hU hcond
-
-/-- **(NAMES) across one more block at the right end**: its registers, as the open code reads them, are new of
-the left end or excused. -/
-theorem Names.emitAfter {sa s : GenSf TM} {R E : Nat → Prop} (h : Names sa s R E) (hoks : StOK s)
-    (hbo : sa.g.bo ≤ s.g.bo) (b : Blob)
-    (hb : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin,
-      sa.g.re ≤ unproxy s.g.cond x ∨ R (unproxy s.g.cond x)) : Names sa (emitS s b) R E := by
-  intro x ep hx hr hep hE hq
-  refine (h x ep hx hr hep hE hq).emit hoks (Nat.lt_of_lt_of_le hep hbo) b (fun hm => ?_)
-  obtain ⟨y, hy, rfl⟩ := mem_regs_ren hm
-  rcases hb y hy with hge | hR
-  · exact absurd hge (Nat.not_le.2 hx)
-  · exact hr hR
-
 /-- **(NAMES) across the three blocks of `+forl`**: they name only their own two new registers (the register
 `r` is a parameter of the first block, named by no op and no end of a block). -/
 theorem forlS_names {sa s : GenSf TM} {R E : Nat → Prop} (h : Names sa s R E) (hre : sa.g.re ≤ s.g.re)

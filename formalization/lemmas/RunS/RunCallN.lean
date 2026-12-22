@@ -148,13 +148,13 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
           (KF.defs x (Nat.lt_of_lt_of_le hx hM) hn (NoDef.same (s := sa) (s' := rew sa M) hd rfl rfl rfl))
           rfl rfl rfl)
       once := P.once
-      names := fun Lv x ep hx hn hep he hq =>
-        P.names Lv x ep hx (fun h => by have := mem_regs_thisS h; omega) (by show ep < s1.g.bo; omega)
+      names := fun x ep hx hn hep he hq =>
+        P.names x ep hx (fun h => by have := mem_regs_thisS h; omega) (by show ep < s1.g.bo; omega)
           (fun ⟨q, hq', _⟩ => noE hq')
           (Quiet.reSet.1 (KF.names x ep (Nat.lt_of_lt_of_le hx hM) hn hep he (Quiet.reSet.1 hq)))
-      fam := fun Lv hG => by
+      fam := fun hG => by
         obtain ⟨g1, f1⟩ := KF.fam (FamG.reSet.1 hG)
-        obtain ⟨g7, f7⟩ := P.fam Lv (FamG.reSet.1 g1)
+        obtain ⟨g7, f7⟩ := P.fam (FamG.reSet.1 g1)
         exact ⟨g7, FamFr.trans (FamFr.reR (f1.ofReL hM)) f7 (Nat.le_refl _)⟩
       bo_le := by omega
       re_le := hre7
@@ -658,7 +658,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         have e : s1.g.bo = out := List.mem_singleton.1 hm
         omega))
     (fun hs => BornP.same (s := rew s1 sa.g.re) hs hso3 _)
-    (fun _ hG => by
+    (fun hG => by
       -- the block of the call names the registers of the need of the call, which occur nowhere, and `pro`
       have hX : FamX s1 s3 (ofSure ⟨Need.this pro, HoonSet.empty⟩) (ofSure Sure.bunt) ⟨subNed, HoonSet.empty⟩ := by
         rw [hs3]
@@ -671,7 +671,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
           (fun x hx => by cases hx) (fun x hx => Or.inr (Or.inr (hun x hx).noFam))
       obtain ⟨⟨g3, f3⟩, hn⟩ := hX (FamG.reSet.2 hG)
       exact ⟨⟨g3, f3.reL (Nat.le_trans hM (Nat.le_trans hprM (Nat.le_of_lt hre1)))⟩, hn⟩)
-    (fun _ => by
+    (by
       -- (NAMES): the block of the call names `pro` and the registers of the need of the call, which are new
       -- for the state with `re-gen` set back
       rw [hs3]
@@ -1052,15 +1052,15 @@ theorem two_callS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nq nex : NextL LS} {M : Nat}
     (hM : sa.g.re ≤ M) (Pq : Post (rew sa M) s1 goal region nq)
     (Pp : PostN (rew s1 sa.g.re) sb nq.laz nq.th region nex) : Post sa sb goal region nex where
-  names := fun Lv x ep hx _ hep _ hq =>
-    Pp.names Lv x ep hx (fun h => by have h1 : M ≤ x := (Pq.regs x h).1; omega)
+  names := fun x ep hx _ hep _ hq =>
+    Pp.names x ep hx (fun h => by have h1 : M ≤ x := (Pq.regs x h).1; omega)
       (Nat.lt_of_lt_of_le hep Pq.bo_le)
       (fun ⟨q, hq', e⟩ => by have h : sa.g.bo ≤ q.o := (Pq.ent q hq').1; omega)
-      (Quiet.reSet.1 (Pq.names Lv x ep (Nat.lt_of_lt_of_le hx hM) (fun h => h) hep (fun h => h)
+      (Quiet.reSet.1 (Pq.names x ep (Nat.lt_of_lt_of_le hx hM) (fun h => h) hep (fun h => h)
         (Quiet.reSet.1 hq)))
-  fam := fun Lv hH => by
-    obtain ⟨g1, f1⟩ := Pq.fam Lv (FamHome.reSet.1 hH)
-    obtain ⟨g2, f2⟩ := Pp.fam Lv (FamG.reSet.1 g1)
+  fam := fun hH => by
+    obtain ⟨g1, f1⟩ := Pq.fam (FamHome.reSet.1 hH)
+    obtain ⟨g2, f2⟩ := Pp.fam (FamG.reSet.1 g1)
     exact ⟨g2, FamFr.trans (FamFr.reR (f1.ofReL hM)) f2 (Nat.le_refl _)⟩
   defs := fun x hx _ hd => Pp.defs x hx (fun h => by have h1 : M ≤ x := (Pq.regs x h).1; omega)
     (NoDef.same (s := s1) (s' := rew s1 sa.g.re)
@@ -1510,8 +1510,8 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
     (P : PostN0 sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex) (hJ : Jmps sa sb (PickT goal))
     (hN : NoJmp sa nex.th.there → NoJmp sb nex.th.there) (hE : ELt sa → EJ sa.g.bo sa sb (PickT goal))
     (hB : SoftTop sa → BornP sa.g.bo sb nex.th.there)
-    (hF : Leaves → FamHome sa → FamG sb nex.laz ∧ FamFr sa sb)
-    (hNm : NamesTodo → Names sa sb (fun _ => False) (fun _ => False)) :
+    (hF : FamHome sa → FamG sb nex.laz ∧ FamFr sa sb)
+    (hNm : Names sa sb (fun _ => False) (fun _ => False)) :
     Post sa sb goal region nex where
   names := hNm
   fam := hF
@@ -1581,8 +1581,8 @@ theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (go
     show t ≠ sa.g.bo
     omega))) P.th_nojmp (fun hok => (P.edges hok).wide (fun t ht h => absurd h (by
     show t ≠ sa.g.bo
-    omega))) P.born (fun Lv hH => P.fam Lv (FamG.ofSureFree hH (fun x hx => by cases hx)))
-    (fun Lv => (P.names Lv).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
+    omega))) P.born (fun hH => P.fam (FamG.ofSureFree hH (fun x hx => by cases hx)))
+    ((P.names).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
       (fun _ _ ⟨q, hq, _⟩ => by cases hq))
 
 /-- The step of the block `[~ ~ jump-op]` for a jump op with arguments, `%jmp` or `%jmf`, when its requests can
@@ -1805,13 +1805,13 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (fun _ => (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := rew sa M) rfl rfl _ (fun ht => by
       rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))
     (fun hs => BornP.same hs (by rfl) _)
-    (fun _ => FamX.ofEmit (sa := sa) (s := rew sa M) hok (StOK_rew hok hM) rfl (fun _ => rfl) rfl hM _
+    (FamX.ofEmit (sa := sa) (s := rew sa M) hok (StOK_rew hok hM) rfl (fun _ => rfl) rfl hM _
       (fun x hx => by
         have hx' : x ∈ flattenNeed subNed := by
           rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hx <;> simpa [Opt.finRegs] using hx
         exact Or.inl (hreg x hx').1)
       (fun x hx => by cases hx) (fun x hx => Or.inl (hreg x hx).1))
-    (fun _ => Names.ofEmit (sa := sa) (s := rew sa M) hok (StOK_rew hok hM) rfl (fun _ => rfl) rfl
+    (Names.ofEmit (sa := sa) (s := rew sa M) hok (StOK_rew hok hM) rfl (fun _ => rfl) rfl
       (Nat.le_refl _) _
       (fun x hx => by
         have hx' : x ∈ flattenNeed subNed := by

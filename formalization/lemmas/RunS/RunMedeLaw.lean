@@ -327,7 +327,10 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
           · rw [e, hbo_p] at hp'; cases hp'
           · have := hsh q' hq'' p (by rw [ho]; exact hp')
             rw [hs] at this
-            exact this) hok1)) (fun _ => rfl)
+            exact this) hok1 (by rw [hregs]; exact hG.nodup)
+          (fun x hx => by
+            rw [hregs] at hx
+            exact (hG.once.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [Opt.blockDefs])) x hx))) (fun _ => rfl)
         (fun q hq => by cases hq)⟩,
       (fun t ht hn hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [finTargets]; exact hn))),
       fun hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun hm => by
@@ -339,7 +342,6 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
       fun hs => BornP.keys (s := sa) hs (fun x h => wk.soft_none h) _⟩, ?fam, ?names⟩
     case names =>
       -- the pass of (NAMES): the hop block names no register; the walk is `medeS_names`
-      intro _
       exact (Names.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) ⟨[], [], Termin.hop ⟨[], tt⟩⟩
         (fun x hx => by simp [Opt.finRegs, Opt.jmpRegs] at hx)).trans
         (medeS_names k sa.g.bo laz _ sb hw hok1 hwp hEM hnd hplA
@@ -350,7 +352,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
         (fun ep hep h => h.elim (fun e => absurd e (by omega)) id)
     case fam =>
       -- the pass of (HOME): the hop block names no register; the walk is `medeS_fam`
-      rintro _ ⟨hH, hGF, hPF⟩
+      rintro ⟨hH, hGF, hPF⟩
       obtain ⟨h1, f1, _⟩ := hH.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _)
         ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun x hx => by simp [Opt.finRegs, Opt.jmpRegs] at hx)
       have g1 : FamG (hopS sa ⟨[], tt⟩) laz := FamG.fly f1 h1 ⟨hGF, hPF⟩ hG.regs (fun _ _ => rfl)

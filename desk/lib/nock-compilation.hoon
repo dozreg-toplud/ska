@@ -5561,14 +5561,15 @@
       =^  f=@uvre  gen  (flag(gen gen) fail)
       =/  epi=blob  (~(got by blocks.gen) epil)
       ?>  ?=([~ * %hop *] epi)
-      ::  the ops in front of the pop are the goal's: both copies keep them
+      ::  the ops in front of the pop are the goal's: they stay in the
+      ::  epilogue block, in front of the test of the flag, and the two
+      ::  copies hold the pop alone (so no register is defined twice)
       ::
       ?>  ?=([%hme *] (rear `(list pole)`body.epi))
-      =^  epa=@uwoo  gen  (emit epi)
-      =^  epb=@uwoo  gen
-        (emit ~ (snoc (snip body.epi) [%hde %mean rum body]) fin.epi)
+      =^  epa=@uwoo  gen  (emit ~ [(rear `(list pole)`body.epi)]~ fin.epi)
+      =^  epb=@uwoo  gen  (emit ~ [%hde %mean rum body]~ fin.epi)
       ::
-      (emir epil ~ ~ %brz f ~^epa ~^epb)
+      (emir epil ~ (snip `(list pole)`body.epi) %brz f ~^epa ~^epb)
     ::  the call of the subject version
     ::
     =^  pes=@uwoo  gen

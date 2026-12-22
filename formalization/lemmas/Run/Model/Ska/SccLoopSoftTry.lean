@@ -320,11 +320,12 @@ def softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → 
     if epi.par ≠ [] ∨ hopJmp epi.fin = Option.none then crashM else do
     -- `?>  ?=([%hme *] (rear body.epi))`: the last op of the epilogue is the pop of the deferred frame
     if epi.body.getLast?.map Pole.isHme ≠ some true then crashM else do
-    let epa ← emit epi
-    -- the ops in front of the pop are the goal's: the copy for the failed try keeps them (the round of
-    -- 2026-12-21; before it the copy held the `%hde` alone)
-    let epb ← emit ⟨[], epi.body.dropLast ++ [Pole.hde Tag.mean rum body], epi.fin⟩
-    emir epil ⟨[], [], Termin.brz f (jmp0 epa) (jmp0 epb)⟩
+    -- the ops in front of the pop are the goal's: they stay in the epilogue block, in front of the test of the
+    -- flag, and the two copies hold the pop alone (the round of 2026-12-22: no register is defined twice; the
+    -- round of 2026-12-21 kept them in both copies, and before it the copy of the failed try had lost them)
+    let epa ← emit ⟨[], epi.body.getLast?.toList, epi.fin⟩
+    let epb ← emit ⟨[], [Pole.hde Tag.mean rum body], epi.fin⟩
+    emir epil ⟨[], epi.body.dropLast, Termin.brz f (jmp0 epa) (jmp0 epb)⟩
 
 /-- **`+soft-emit`** (Hoon line 5437), the ring `rin.s` a parameter of the subject-version call of
 `%tail` and `%call`: `jumpOpR` / `callOpR` of it (`%jsp` / `%cal` / `%csl` without a ring, `%jsf` /
