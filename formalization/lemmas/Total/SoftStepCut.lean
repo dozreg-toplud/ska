@@ -1,4 +1,5 @@
 import lemmas.Total.SoftStepNoTry
+import lemmas.Total.GAvStep
 
 /-!
 # The cuts of one `softEmit`, whatever they hand on (track TOT, run twenty-four, task 1)
@@ -227,7 +228,12 @@ theorem softStep_cut {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat}
     {bH : Blob} (hbH : HoonMap.get s.g.blocks e.head = some bH)
     (hM : MidN s.g ent giv (reqOps s.soft)) :
     MidN { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) } ent giv
-      (preCut s.soft e.head (tryOps (softTriesP topsC))) := by
+      (preCut s.soft e.head (tryOps (softTriesP topsC))) ∧
+    (e.head ≠ 0 → GFrom (midView { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) } ent giv
+        (preCut s.soft e.head (tryOps (softTriesP topsC)))) 0 e.head → ∀ q ∈ e.req,
+      unproxy s.g.cond q.1 ∈ (bH.body.map (renPole (unproxy s.g.cond))).filterMap aliasDst ∨
+      avOf (midView { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) } ent giv
+        (preCut s.soft e.head (tryOps (softTriesP topsC)))) 0 e.head (unproxy s.g.cond q.1)) := by
   have hok := hA.ok
   have hinj := headInj_of hA
   have hR := (hA.call o e he).req
@@ -424,7 +430,65 @@ theorem softStep_cut {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat}
     (pre' := preCut s.soft e.head (tryOps (softTriesP topsC))) (g := s.g)
     (g' := { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) })
     hcd hold
-  refine ⟨?_, ?_, ?_, ⟨?_, ?_⟩, ⟨hM.given.1, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_⟩, hdr, ?_, ?_, ?_, ?_, ?_⟩
+  -- the exchange at the head block, and the sources of the requests behind it
+  have hvothG : ∀ k, k ≠ e.head →
+      midView { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) } ent giv
+        (preCut s.soft e.head (tryOps (softTriesP topsC))) k = midView s.g ent giv (reqOps s.soft) k := by
+    intro k hk
+    unfold midView
+    by_cases h0 : k = 0
+    · rw [if_pos h0, if_pos h0]
+    · rw [if_neg h0, if_neg h0]
+      show (HoonMap.get (HoonMap.put g1.blocks e.head _) k).map _ = _
+      rw [hget, if_neg hk, preCut_ne _ _ hk, hcd]
+  have hhG : e.head ≠ 0 → midView s.g ent giv (reqOps s.soft) e.head =
+      some ⟨[], bH.body.map (renPole (unproxy s.g.cond)) ++ (reqOne e).map (renPole (unproxy s.g.cond)), renFin (unproxy s.g.cond) bH.fin⟩ := by
+    intro h0
+    unfold midView
+    rw [if_neg h0, hbH, reqOps_some hinj he]
+    simp only [Option.map_some, hpH, List.map_nil, List.map_append]
+  have hhG' : e.head ≠ 0 → midView { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) } ent giv
+      (preCut s.soft e.head (tryOps (softTriesP topsC))) e.head =
+      some ⟨[], bH.body.map (renPole (unproxy s.g.cond)) ++
+        ((opsC ++ softMoves topsC) ++ tryOps (softTriesP topsC)).map (renPole (unproxy s.g.cond)), renFin (unproxy s.g.cond) bH.fin⟩ := by
+    intro h0
+    unfold midView
+    rw [if_neg h0]
+    show (HoonMap.get (HoonMap.put g1.blocks e.head _) e.head).map _ = _
+    rw [hget, if_pos rfl, preCut_head, hcd]
+    simp only [Option.map_some, List.map_nil, List.map_append, List.append_assoc]
+  have hsubG : ∀ r ∈ ((reqOne e).map (renPole (unproxy s.g.cond))).filterMap aliasDst,
+      r ∈ (((opsC ++ softMoves topsC) ++ tryOps (softTriesP topsC)).map (renPole (unproxy s.g.cond))).filterMap aliasDst := by
+    intro r hr
+    rw [defs_ren, reqOne_dsts] at hr
+    rw [defs_ren]
+    obtain ⟨x, hx, e'⟩ := List.mem_map.1 hr
+    obtain ⟨q, hq, hxq⟩ := List.mem_flatMap.1 hx
+    exact List.mem_map.2 ⟨x, wcov q hq x hxq, e'⟩
+  have hAV : e.head ≠ 0 → GFrom (midView { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) } ent giv
+        (preCut s.soft e.head (tryOps (softTriesP topsC)))) 0 e.head → ∀ q ∈ e.req,
+      unproxy s.g.cond q.1 ∈ (bH.body.map (renPole (unproxy s.g.cond))).filterMap aliasDst ∨
+      avOf (midView { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) } ent giv
+        (preCut s.soft e.head (tryOps (softTriesP topsC)))) 0 e.head (unproxy s.g.cond q.1) := by
+    intro h0 hx q hq
+    have hmem : renPole (unproxy s.g.cond) (Pole.cel q.1) ∈ (reqOne e).map (renPole (unproxy s.g.cond)) :=
+      List.mem_map.2 ⟨_, List.mem_append_left _ (List.mem_map.2 ⟨q, hq, rfl⟩), rfl⟩
+    have hrd : unproxy s.g.cond q.1 ∈ aliasReads (renPole (unproxy s.g.cond) (Pole.cel q.1)) := by
+      show unproxy s.g.cond q.1 ∈ [unproxy s.g.cond q.1]
+      exact List.mem_singleton.2 rfl
+    have hnA : unproxy s.g.cond q.1 ∉ ((reqOne e).map (renPole (unproxy s.g.cond))).filterMap aliasDst := by
+      intro hB
+      rw [defs_ren, reqOne_dsts] at hB
+      obtain ⟨d, hd, e'⟩ := List.mem_map.1 hB
+      obtain ⟨q', hq', c⟩ := List.mem_flatMap.1 hd
+      rw [unproxy_fix (hR.nprox q' hq' d c)] at e'
+      exact hR.src q hq q' hq' (by rw [← e']; exact c)
+    rcases swap_read_av hM.view (hhG h0) (hhG' h0) hvothG hsubG (swap_from (hhG h0) (hhG' h0) hvothG hx) hmem hrd
+      hnA with c | c | c
+    · cases c
+    · exact Or.inl c
+    · exact Or.inr c
+  refine ⟨⟨?_, ?_, ?_, ⟨?_, ?_⟩, ⟨hM.given.1, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_⟩, hdr, ?_, ?_, ?_, ?_, ?_⟩, hAV⟩
   rotate_right 2
   · -- psrc
     intro k op r z bz hop hr hf hz
