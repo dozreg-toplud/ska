@@ -19,10 +19,10 @@ every key" (`Same`, stated with no instance on `κ`, so the type needs none).  E
   `tap` is descending `+gor` (what `+tap:by` gives on a treap ordered by `+gor`), `rap` the pre-order of the treap
   (the root is the `+mor`-first key, the left part the `+gor`-smaller keys), `toNoun` and `setNoun` that treap.
 
-**All six laws are proved** (`get_empty`, `get_put`, `get_del`, `mem_tap`, `mem_rap`, `ext`): the instance has no
-axiom and no `noncomputable`.  What is NOT proved: that the ORDER of `tap` and `rap` and the nouns of `toNoun` and
-`setNoun` are the Hoon's (the class has no law about them).  The rows execute that against the dumps of the real
-Hoon.
+**All six laws are proved** (`get_empty`, `get_put`, `get_del`, `mem_tap`, `mem_rap`, `ext`): the instance is
+computable and stands on `propext` and `Quot.sound` alone.  What is NOT proved: that the ORDER of `tap` and `rap`
+and the nouns of `toNoun` and `setNoun` are the Hoon's (the class has no law about them).  The rows execute that
+against the dumps of the real Hoon.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -373,7 +373,8 @@ theorem mem_canon [TKey κ] : ∀ (l : List (κ × ν)) (z : GK × (κ × ν)),
 theorem canon_same [TKey κ] {a b : List (κ × ν)} (h : Same a b) : canon a = canon b :=
   sortedK_ext _ _ (canon_sorted a) (canon_sorted b) fun z => by
     rw [mem_canon, mem_canon]
-    exact ⟨fun ⟨k, v, hf, e⟩ => ⟨k, v, (h k v).mp hf, e⟩, fun ⟨k, v, hf, e⟩ => ⟨k, v, (h k v).mpr hf, e⟩⟩
+    exact ⟨fun ⟨k, v, hf, e⟩ => ⟨k, v, (h k v).mp hf, e⟩,
+      fun ⟨k, v, hf, e⟩ => ⟨k, v, (h k v).mpr hf, e⟩⟩
 
 theorem mem_canon_snd [TKey κ] (l : List (κ × ν)) (k : κ) (v : ν) :
     (∃ z, z ∈ canon l ∧ z.2 = (k, v)) ↔ First l k v := by
@@ -436,14 +437,16 @@ theorem get_del [DecidableEq κ] (m : CMap κ ν) (k k' : κ) :
   induction m using Quot.ind with
   | mk l => exact look_eraseK k l k'
 
-theorem mem_tap [DecidableEq κ] [TKey κ] (m : CMap κ ν) (k : κ) (v : ν) : (k, v) ∈ tap m ↔ get m k = some v := by
+theorem mem_tap [DecidableEq κ] [TKey κ] (m : CMap κ ν) (k : κ) (v : ν) :
+    (k, v) ∈ tap m ↔ get m k = some v := by
   induction m using Quot.ind with
   | mk l =>
     show (k, v) ∈ ((canon l).map Prod.snd).reverse ↔ look l k = some v
     rw [List.mem_reverse, List.mem_map, look_iff]
     exact mem_canon_snd l k v
 
-theorem mem_rap [DecidableEq κ] [TKey κ] (m : CMap κ ν) (k : κ) (v : ν) : (k, v) ∈ rap m ↔ get m k = some v := by
+theorem mem_rap [DecidableEq κ] [TKey κ] (m : CMap κ ν) (k : κ) (v : ν) :
+    (k, v) ∈ rap m ↔ get m k = some v := by
   induction m using Quot.ind with
   | mk l =>
     show (k, v) ∈ (preT ((canon l).length + 1) (canon l)).map Prod.snd ↔ look l k = some v
