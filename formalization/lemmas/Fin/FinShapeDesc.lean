@@ -29,8 +29,8 @@ model whatever its exact text, once its list is shown to be `DescFirst`.
   for a look the piece has.  So the members of the `m` of a piece are members of the `m` of its entry, which part
   pairwise, and `free_blk` (`FinShapeFree.lean`) is the algebra of the block once the pieces carry their `m`.
 
-NOT here (owed against the round's model): that the list of the model's `+looks` (the axes sorted from the largest
-down) is `DescFirst`; it needs `Above a b → a < b`.
+* `above_lt`, `off_or_above`, **`descFirst_of_sorted`**: a list of axes in which every later one is the smaller
+  number is `DescFirst`: what the round's `+looks` (the axes sorted from the largest down) gives.
 -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -441,6 +441,129 @@ theorem leaves_sup {Le Lx : List Nat} (hsub : ∀ c ∈ Lx, c ∈ Le) (c : Nat)
     (h : c ∈ Le ∧ ∀ b ∈ Le, ¬ Above c b) (hx : c ∈ Lx) : c ∈ Lx ∧ ∀ b ∈ Lx, ¬ Above c b :=
   ⟨hx, fun b hb => h.2 b (hsub b hb)⟩
 
+/-! ## A list of axes from the largest down is `DescFirst` -/
+
+theorem ax_cap_four {a : Nat} (h : 4 ≤ a) : cap a = cap (a / 2) := by
+  obtain ⟨c, rfl⟩ : ∃ c, a = c + 4 := ⟨a - 4, by omega⟩
+  rw [cap]
+
+theorem ax_mas_four {a : Nat} (h : 4 ≤ a) : mas a = a % 2 + mas (a / 2) * 2 := by
+  obtain ⟨c, rfl⟩ : ∃ c, a = c + 4 := ⟨a - 4, by omega⟩
+  rw [mas]
+
+theorem ax_mas_small {a : Nat} (h : a = 2 ∨ a = 3) : mas a = 1 := by
+  rcases h with rfl | rfl <;> simp [mas]
+
+theorem ax_mas_pos : ∀ (a : Nat), 2 ≤ a → 1 ≤ mas a := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    intro h
+    by_cases h4 : 4 ≤ a
+    · rw [ax_mas_four h4]; have := ih (a / 2) (by omega) (by omega); omega
+    · rw [ax_mas_small (by omega)]; omega
+
+theorem ax_mas_ge2 {a : Nat} (h : 4 ≤ a) : 2 ≤ mas a := by
+  rw [ax_mas_four h]; have := ax_mas_pos (a / 2) (by omega); omega
+
+theorem ax_cap_23 : ∀ (a : Nat), 2 ≤ a → cap a = 2 ∨ cap a = 3 := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    intro h
+    rcases (by omega : a = 2 ∨ a = 3 ∨ 4 ≤ a) with rfl | rfl | h4
+    · simp [cap]
+    · simp [cap]
+    · rw [ax_cap_four h4]; exact ih (a / 2) (by omega) (by omega)
+
+theorem ax_cap_small {a : Nat} (h : a = 2 ∨ a = 3) : cap a = a := by
+  rcases h with rfl | rfl <;> simp [cap]
+
+/-- An axis of two or more is fixed by its `+cap` and its `+mas`. -/
+theorem ax_inj : ∀ (a b : Nat), 2 ≤ a → 2 ≤ b → (cap a = 2 ↔ cap b = 2) → mas a = mas b → a = b := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    intro b ha hb hc hm
+    by_cases h4 : 4 ≤ a
+    · by_cases h4' : 4 ≤ b
+      · rw [ax_mas_four h4, ax_mas_four h4'] at hm
+        rw [ax_cap_four h4, ax_cap_four h4'] at hc
+        have e2 : mas (a / 2) = mas (b / 2) := by omega
+        have := ih (a / 2) (by omega) (b / 2) (by omega) (by omega) hc e2
+        omega
+      · have := ax_mas_ge2 h4; rw [ax_mas_small (by omega : b = 2 ∨ b = 3)] at hm; omega
+    · by_cases h4' : 4 ≤ b
+      · have := ax_mas_ge2 h4'; rw [ax_mas_small (by omega : a = 2 ∨ a = 3)] at hm; omega
+      · rw [ax_cap_small (by omega), ax_cap_small (by omega)] at hc
+        omega
+
+/-- Under the same `+cap`, the order of two axes is the order of their `+mas`. -/
+theorem ax_lt : ∀ (a b : Nat), 2 ≤ a → 2 ≤ b → (cap a = 2 ↔ cap b = 2) → mas a < mas b → a < b := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    intro b ha hb hc hm
+    by_cases h4' : 4 ≤ b
+    · by_cases h4 : 4 ≤ a
+      · rw [ax_mas_four h4, ax_mas_four h4'] at hm
+        rw [ax_cap_four h4, ax_cap_four h4'] at hc
+        by_cases e : mas (a / 2) = mas (b / 2)
+        · have := ax_inj (a / 2) (b / 2) (by omega) (by omega) hc e
+          omega
+        · have := ih (a / 2) (by omega) (b / 2) (by omega) (by omega) hc (by omega)
+          omega
+      · omega
+    · rw [ax_mas_small (by omega : b = 2 ∨ b = 3)] at hm
+      have := ax_mas_pos a ha
+      omega
+
+/-- **An axis that lies above another is the smaller number.** -/
+theorem above_lt : ∀ (b a : Nat), Above a b → a < b := by
+  intro b
+  induction b using Nat.strongRecOn with
+  | ind b ih =>
+    intro a h
+    have hb := above_ge h
+    by_cases h1 : a ≤ 1
+    · omega
+    · have ha : 2 ≤ a := by omega
+      obtain ⟨e, r⟩ := (cellAt_path hb ha).1 h
+      exact ax_lt a b ha hb e.symm (ih _ (mas_lt b hb) _ r)
+
+/-- **Two axes part, or one lies above the other.** -/
+theorem off_or_above : ∀ (a b : Nat), 1 ≤ a → 1 ≤ b → a ≠ b → Off a b ∨ Above b a ∨ Above a b := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    intro b ha1 hb1 hne
+    by_cases ha : 2 ≤ a
+    · by_cases hb : 2 ≤ b
+      · by_cases e : (cap a = 2 ↔ cap b = 2)
+        · have hm : mas a ≠ mas b := fun hm => hne (ax_inj a b ha hb e hm)
+          rcases ih _ (mas_lt a ha) (mas b) (ax_mas_pos a ha) (ax_mas_pos b hb) hm with h | h | h
+          · exact Or.inl ((off_step ha).2 ⟨hb, fun _ => h⟩)
+          · exact Or.inr (Or.inl ((cellAt_path ha hb).2 ⟨e, h⟩))
+          · exact Or.inr (Or.inr ((cellAt_path hb ha).2 ⟨e.symm, h⟩))
+        · exact Or.inl ((off_step ha).2 ⟨hb, fun e' => absurd e' e⟩)
+      · exact Or.inr (Or.inl (above_of_le (by omega) ha))
+    · exact Or.inr (Or.inr (above_of_le (by omega) (by omega)))
+
+/-- **A list of axes from the largest down is `DescFirst`**: what the round's `+looks` gives. -/
+theorem descFirst_of_sorted {l : List Nat} (h1 : ∀ a ∈ l, 1 ≤ a) (hs : l.Pairwise (fun a b => b < a)) :
+    DescFirst l := by
+  unfold DescFirst
+  induction l with
+  | nil => exact List.Pairwise.nil
+  | cons a r ih =>
+    obtain ⟨hr, hs'⟩ := List.pairwise_cons.1 hs
+    refine List.pairwise_cons.2 ⟨fun b hb => ?_, ih (fun c hc => h1 c (List.mem_cons_of_mem _ hc)) hs'⟩
+    have hlt := hr b hb
+    rcases off_or_above a b (h1 a (by simp)) (h1 b (List.mem_cons_of_mem _ hb)) (by omega) with h | h | h
+    · exact Or.inl h
+    · exact Or.inr h
+    · have := above_lt _ _ h; omega
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
@@ -450,3 +573,4 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.Drv.off_symm
 #print axioms Formalization.SkaModel.RunSpec.Drv.above_trans
 #print axioms Formalization.SkaModel.RunSpec.Drv.leaves_iff
+#print axioms Formalization.SkaModel.RunSpec.Drv.descFirst_of_sorted
