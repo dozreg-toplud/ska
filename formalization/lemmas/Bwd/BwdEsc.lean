@@ -28,8 +28,13 @@ that return their state unchanged.  The bridge is the simulation with an escape 
   code returns under it, the reference returns.
 
 A run under the oracle of the contract is simulated by the run under `escH` (`execEntry_simE`): it returns, and
-its answer is related to the first one or is `e`.  Two escapes tell the two apart (not written yet: it needs
-the outcome of a run under an exact oracle, (FIN) at that oracle).  The simulation itself, from
+its answer is related to the first one or is `e`.  Two escapes tell the two apart:
+
+* `out_of_simE`, `out_of_simE_mono`: **the same with the outcome**, from the simulation at two escapes that differ after `blur`
+  (`blur_one_ne`: two blocks), (BWD) for the exact oracles and (FIN) (`FinAt`): the reference returns `r`, and
+  the answer under the oracle with a state is `T`-related to a tone that is `r` up to the content of mean frames.
+
+The simulation itself, from
 `Contract.OracleBwd`, is NOT here: it needs the reference by formula against the reference by nomm on the callee
 (`nomm_agree`), the gate as a variable in `lemmas/Bwd`, and the relation of the code's trace at a call to the
 reference's (the frame relation of track RN1).
@@ -161,6 +166,75 @@ theorem ret_of_simE_mono {τ : Type} {T : Tone → Tone → Prop} {P : Trace →
   obtain ⟨ton', q', hB, -⟩ := execEntry_simE hT hpush hpop he hsim libT str [subj] trace (A 0) hI hP hrun
   exact hX _ q trace subj (escH_exact hdet hdetT hargs e) hf (by rw [hB]; rfl)
 
+/-- **(BWD) against an oracle with a state, with the outcome**: the oracle `O` is simulated by the oracle of the
+converse at TWO escapes that differ after `blur`.  Where the code returns `ton` under `O`, the reference returns
+some `r`, and `ton` is related by `T` to a tone that is `r` up to the content of mean frames.
+
+Nothing is asked of the escapes but that they differ: (FIN) at the two exact oracles makes the two runs equal up
+to `blur`, so they did not both end in their escape, and the one that did not is `T`-related to the run under
+`O`. -/
+theorem out_of_simE {τ : Type} {T : Tone → Tone → Prop} {P : Trace → Prop} {I : τ → σ → Prop} {E0 E1 : Prop}
+    (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
+    {e0 e1 : Tone} (he0 : ∀ p, e0 ≠ Tone.zero p) (he1 : ∀ p, e1 ≠ Tone.zero p)
+    (hne : blur (some e0) ≠ blur (some e1)) {O : Oracle τ}
+    (h0 : OracleSimE T P I E0 e0 O (escH (σ := σ) code need e0))
+    (h1 : OracleSimE T P I E1 e1 O (escH (σ := σ) code need e1))
+    {b : Bell} {nm : Nomm} {str : Straight TM} (hX : FinBwdX need code b nm str) (hF : FinAt need code b nm str)
+    (hdet : NeedDet code need) (hdetT : NeedDetT code need) (hargs : ArgsDet code need)
+    {s : τ} {q : σ} (hI : I s q) {trace : Trace} (hP : P trace) {subj : Noun} {vals : List Noun}
+    (hf : Fits code nm subj) (hb : SkaModel.Fits b.less subj) (hs : split str.need subj = some vals)
+    {ton : Tone} {s' : τ} (hrun : execEntry libT O s str vals trace (A 0) = some (ton, s')) :
+    ∃ fuel r x, nommF libT (A 0) code fuel trace subj nm = some r ∧ T ton x ∧ blur (some x) = blur (some r) := by
+  obtain ⟨x0, q0, hB0, c0⟩ := execEntry_simE hT hpush hpop he0 h0 libT str vals trace (A 0) hI hP hrun
+  obtain ⟨x1, q1, hB1, c1⟩ := execEntry_simE hT hpush hpop he1 h1 libT str vals trace (A 0) hI hP hrun
+  have X0 := escH_exact (σ := σ) hdet hdetT hargs e0
+  have X1 := escH_exact (σ := σ) hdet hdetT hargs e1
+  obtain ⟨fuel, hfu⟩ := hX _ q trace subj vals X0 hf hb hs (by rw [hB0]; rfl)
+  obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hfu
+  have F0 := hF _ q trace subj vals fuel ((X0.fwd (fuel + 1)).weaken (Nat.le_succ _) (Nat.le_refl _)) hf hb hfu hs
+  have F1 := hF _ q trace subj vals fuel ((X1.fwd (fuel + 1)).weaken (Nat.le_succ _) (Nat.le_refl _)) hf hb hfu hs
+  rw [hB0, hr] at F0
+  rw [hB1, hr] at F1
+  rcases c0 with ⟨t0, -⟩ | ⟨-, rfl⟩
+  · exact ⟨fuel, r, x0, hr, t0, F0⟩
+  · rcases c1 with ⟨t1, -⟩ | ⟨-, rfl⟩
+    · exact ⟨fuel, r, x1, hr, t1, F1⟩
+    · exact absurd (F0.trans F1.symm) hne
+
+/-- The same at `mono` `&`. -/
+theorem out_of_simE_mono {τ : Type} {T : Tone → Tone → Prop} {P : Trace → Prop} {I : τ → σ → Prop} {E0 E1 : Prop}
+    (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
+    {e0 e1 : Tone} (he0 : ∀ p, e0 ≠ Tone.zero p) (he1 : ∀ p, e1 ≠ Tone.zero p)
+    (hne : blur (some e0) ≠ blur (some e1)) {O : Oracle τ}
+    (h0 : OracleSimE T P I E0 e0 O (escH (σ := σ) code need e0))
+    (h1 : OracleSimE T P I E1 e1 O (escH (σ := σ) code need e1))
+    {nm : Nomm} {str : Straight TM} (hX : FinMonoBwdX need code nm str) (hF : FinMonoAt need code nm str)
+    (hdet : NeedDet code need) (hdetT : NeedDetT code need) (hargs : ArgsDet code need)
+    {s : τ} {q : σ} (hI : I s q) {trace : Trace} (hP : P trace) {subj : Noun}
+    (hf : Fits code nm subj)
+    {ton : Tone} {s' : τ} (hrun : execEntry libT O s str [subj] trace (A 0) = some (ton, s')) :
+    ∃ fuel r x, nommF libT (A 0) code fuel trace subj nm = some r ∧ T ton x ∧ blur (some x) = blur (some r) := by
+  obtain ⟨x0, q0, hB0, c0⟩ := execEntry_simE hT hpush hpop he0 h0 libT str [subj] trace (A 0) hI hP hrun
+  obtain ⟨x1, q1, hB1, c1⟩ := execEntry_simE hT hpush hpop he1 h1 libT str [subj] trace (A 0) hI hP hrun
+  have X0 := escH_exact (σ := σ) hdet hdetT hargs e0
+  have X1 := escH_exact (σ := σ) hdet hdetT hargs e1
+  obtain ⟨fuel, hfu⟩ := hX _ q trace subj X0 hf (by rw [hB0]; rfl)
+  obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hfu
+  have F0 := hF.2 _ q trace subj fuel (X0.fwd fuel) hf hfu
+  have F1 := hF.2 _ q trace subj fuel (X1.fwd fuel) hf hfu
+  rw [hB0, hr] at F0
+  rw [hB1, hr] at F1
+  rcases c0 with ⟨t0, -⟩ | ⟨-, rfl⟩
+  · exact ⟨fuel, r, x0, hr, t0, F0⟩
+  · rcases c1 with ⟨t1, -⟩ | ⟨-, rfl⟩
+    · exact ⟨fuel, r, x1, hr, t1, F1⟩
+    · exact absurd (F0.trans F1.symm) hne
+
+/-- Two blocks that differ, differ after `blur`: the escapes of `out_of_simE`. -/
+theorem blur_one_ne : blur (some (Tone.one (A 0))) ≠ blur (some (Tone.one (A 1))) := by
+  intro h
+  cases h
+
 end
 
 end Formalization.SkaModel.RunSpec
@@ -169,3 +243,5 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.escH_exact
 #print axioms Formalization.SkaModel.RunSpec.ret_of_simE
 #print axioms Formalization.SkaModel.RunSpec.ret_of_simE_mono
+#print axioms Formalization.SkaModel.RunSpec.out_of_simE
+#print axioms Formalization.SkaModel.RunSpec.out_of_simE_mono
