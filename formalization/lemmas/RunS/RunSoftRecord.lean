@@ -28,6 +28,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-! ## 1. One request at a soft label -/
 
@@ -257,9 +259,9 @@ structure RecPre (s : GenSf TM) (t : Jmp) (L : List Req) : Prop where
 
 /-- **`RecordLaw` proved** (phase I of the fold): from the invariant of the state and `RecPre`. -/
 theorem recordLaw_of (w : World σ) {s : GenSf TM} {t : Jmp} {rq : List Req} (hok : StOK s)
-    (hpre : RecPre s t (rq ++ w.frames)) : RecordLaw w s t rq := by
+    (hpre : RecPre s t (rq ++ w.frames)) : RecordLaw (gul := gul) w s t rq := by
   intro sR rq1 store1 hrec
-  obtain ⟨_, hnone, _, _, hrun⟩ := softRecord_run w.O (A 0) t (rq ++ w.frames) s w.store [] sR rq1 store1 hrec hok
+  obtain ⟨_, hnone, _, _, hrun⟩ := softRecord_run w.O gul t (rq ++ w.frames) s w.store [] sR rq1 store1 hrec hok
     (fun a ha => by cases ha) hpre.regs hpre.lab hpre.apart hpre.there hpre.args
   refine ⟨hnone, fun r hr => ?_⟩
   have := hrun w.st w.trace
@@ -279,8 +281,8 @@ at every hybrid state. -/
 theorem soft_done_rec {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req)
     (hok : StOK s) (hpre : RecPre s t (rq ++ w.frames)) (hH : DoneOK need w s t rq)
     (hCl : Closes w s rq = true) (hB : OracleTrace w.O) :
-    ∀ r, RunS w s t rq = some r → ∃ r', Run w s t rq = some r' ∧ blur (some r) = blur (some r') :=
-  soft_done w s t rq (recordLaw_of w hok hpre) hH hCl hB
+    ∀ r, RunS (gul := gul) w s t rq = some r → ∃ r', Run (gul := gul) w s t rq = some r' ∧ blur (some r) = blur (some r') :=
+  soft_done (gul := gul) w s t rq (recordLaw_of w hok hpre) hH hCl hB
 
 /-! ## 4. `RecPre` behind `+run` -/
 
@@ -352,32 +354,32 @@ soft label), `+soft-done` closes `s1` under the requests of the need handed back
 (debt D25, the tower pass). -/
 theorem cls_lawRUNP_done_rec (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm)
     (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
     (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
     (hw : w.okS s0 [] = true)
-    (hO : OracleAt w.O code env.need fuel 0)
-    (hF : Fits code nm subj)
-    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true)
+    (hO : OracleAtA w.O ans gul code env fuel 0)
+    (hF : Fits (gul := gul) code nm subj)
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
     (hfr : ∀ q ∈ w.frames, HoonMap.get s0.sofp q.o = none)
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f) = true)
     (hH1 : DoneOK env.need w s1 nex.th (about subj nex.th.there nex.laz f)) :
-    blur (Run w s1 nex.th (about subj nex.th.there nex.laz f)) =
-      blur (nommF libT (A 0) code fuel w.trace subj nm) := by
+    blur (Run (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f)) =
+      blur (nommA libT gul ans fuel w.trace subj nm) := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   have hP : Post s0 s1 CGoalL.done region nex :=
-    ((closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok trivial
+    ((closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok trivial
       hpre).2.1
   have hW : WOld w s0 [] := by
     have hw' := hw
     unfold World.okS at hw'
     rw [Bool.and_eq_true] at hw'
     exact wOld_of_old hw'.2
-  exact cls_lawRUNP_done_open env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre w subj fuel f hw hO hF hs
+  exact cls_lawRUNP_done_open (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre w subj fuel f hw hO hF hs
     hC1 (recordLaw_of w hP.ok (recPre_of_post hP w hW hfr subj f)) hH1
 
 /-! ## 5. The statics of `SoftBlocks.lean` at a state of the invariant -/

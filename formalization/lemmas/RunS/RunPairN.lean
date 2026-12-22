@@ -43,6 +43,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-- The requests of one need about a noun meet `SoftReqs`: the need has each label once and each register once,
 below `re-gen`, and is in the class (PIECE). -/
@@ -75,8 +77,8 @@ theorem RunS_swapN (w : World σ) {s : GenSf TM} (hok : StOK s) {j : Jmp} (hja :
     (rs : List Rider) {va vb : Noun} {fa fb : Form}
     (hW : WOld w s (l1 :: l2 :: rs.map (·.1))) (hN : NeedsOK s (rs.map (·.1)))
     (hRA : RidersApart ((l1, va, fa) :: (l2, vb, fb) :: rs)) (v1 : Noun) (f1 : Form) (v2 : Noun) (f2 : Form) :
-    RunS w s j (about v1 j.there l1 f1 ++ riders j.there ((l2, v2, f2) :: rs)) =
-      RunS w s j (about v2 j.there l2 f2 ++ riders j.there ((l1, v1, f1) :: rs)) := by
+    RunS (gul := gul) w s j (about v1 j.there l1 f1 ++ riders j.there ((l2, v2, f2) :: rs)) =
+      RunS (gul := gul) w s j (about v2 j.there l2 f2 ++ riders j.there ((l1, v1, f1) :: rs)) := by
   have dPF : ∀ x, x ∈ lazyRegs l1 → x ∈ lazyRegs l2 → False := fun x h1 h2 =>
     (List.pairwise_cons.1 hRA).1 (l2, vb, fb) List.mem_cons_self x h1 h2
   have hSP : SoftReqs s (about v1 j.there l1 f1) := softReqs_about hnl k1 n1 r1 P1 v1 f1
@@ -117,12 +119,12 @@ theorem RunS_swapN (w : World σ) {s : GenSf TM} (hok : StOK s) {j : Jmp} (hja :
     rw [regsOf_append, regsOf_about, regsOf_about]
     exact List.nodup_append.2 ⟨n1, n2, fun a ha b hb e => dPF a ha (by rw [e]; exact hb)⟩)
   have key : ∀ j' : Jmp, j' = jmp0 j.there →
-      RunS w s j' (about v1 j.there l1 f1 ++ (about v2 j.there l2 f2 ++ riders j.there rs)) =
-      RunS w s j' (about v2 j.there l2 f2 ++ (about v1 j.there l1 f1 ++ riders j.there rs)) := by
+      RunS (gul := gul) w s j' (about v1 j.there l1 f1 ++ (about v2 j.there l2 f2 ++ riders j.there rs)) =
+      RunS (gul := gul) w s j' (about v2 j.there l2 f2 ++ (about v1 j.there l1 f1 ++ riders j.there rs)) := by
     intro j' hj
     subst hj
     rw [← List.append_assoc, ← List.append_assoc]
-    exact (RunS_perm w hok (riders j.there rs) List.perm_append_comm hAA hSS hTT j.there hlt hso).symm
+    exact (RunS_perm (gul := gul) w hok (riders j.there rs) List.perm_append_comm hAA hSS hTT j.there hlt hso).symm
   rw [riders_cons, riders_cons]
   refine key j ?_
   cases hth : j with
@@ -138,7 +140,7 @@ toward a goal `[%next lazG thG]` from the state `s1` (`PQ`). -/
 theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEP : ∀ s q, pre s → StOK s → E s q → PieceQ s q)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (region : List Nat)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
     {s1 s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {lazP : Lazy LS}
     {nexFol : NextL LS} (PQ : PostN s1 s5 lazG thG region nexFol)
     (hPr : ∀ r ∈ lazyRegs lazP, (s1.g.re ≤ r ∨ r ∈ lazyRegs lazG) ∧ r < s5.g.re)
@@ -171,13 +173,13 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
       LabApart s1 lazG (ridersE rs ++ w.frames) →
-      OracleAt w.O code env.need fuel 0 → FitsS code sup p subj →
+      OracleAtA w.O ans gul code env fuel 0 → FitsS (gul := gul) code sup p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
-      (nommF libT (A 0) code fuel w.trace subj p).isSome = true →
-      ∃ fc fP, RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj p with
+      (nommA libT gul ans fuel w.trace subj p).isSome = true →
+      ∃ fc fP, RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with
           | some (Tone.zero vp) =>
-              RunNexS w s5 nexFol subj fc (riders nexFol.th.there ((lazP, vp, fP) :: rs))
+              RunNexS (gul := gul) w s5 nexFol subj fc (riders nexFol.th.there ((lazP, vp, fP) :: rs))
           | x => x)) := by
   have b35 := PQ.bo_le
   have r35 := PQ.re_le
@@ -271,7 +273,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       nodup := List.nodup_append.2 ⟨PP.nodup, PQ.nodup, fun a ha b hb e => dSF a ha (by rw [e]; exact hb)⟩
       ncond := fun x hx => by rw [PP.cond_old x (rFol x hx).2]; exact PQ.ncond x hx
       merge := mergeOK_of_tidy PP.keys PQ.keys PQ.norm PP.lax PQ.lax }
-  have L := copy_law h7 PP.ok CP
+  have L := copy_law (gul := gul) h7 PP.ok CP
   have TY := copyPost_tidy h7 ⟨PP.keys, PP.norm⟩ ⟨PQ.keys, PQ.norm⟩ PP.lax PQ.lax
   have b67 := L.bo_le
   have r67 := L.re_le
@@ -559,29 +561,29 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         · have hs1 := hPo q hq (by omega) hs
           rw [← h0] at hs1
           exact hLA1 e0 he0 hs1 e he1 (heq.trans h0.symm)
-    obtain ⟨fp, hpE⟩ : ∃ fp, RunSpec.blur (RunNexS w s6 nexSub subj fc
+    obtain ⟨fp, hpE⟩ : ∃ fp, RunSpec.blur (RunNexS (gul := gul) w s6 nexSub subj fc
           (riders nexSub.th.there ((nexFol.laz, subj, fc) :: rs))) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj p with
-          | some (Tone.zero v) => KS w s5 (CGoalL.next lazP nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with
+          | some (Tone.zero v) => KS (gul := gul) w s5 (CGoalL.next lazP nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
           | x => x) :=
       EP w subj ((nexFol.laz, subj, fc) :: rs) fuel fc hW5 hN5 hA5 hLA5 hO hF hRp hS
     refine ⟨fc, fp, ?_⟩
-    have lhsE : RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj p with
-          | some (Tone.zero v) => KS w s5 (CGoalL.next lazP nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
+    have lhsE : RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with
+          | some (Tone.zero v) => KS (gul := gul) w s5 (CGoalL.next lazP nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
           | x => x) := by
       rw [← hpE]
       congr 1
     rw [lhsE]
     obtain ⟨bk, hbk, hpar⟩ := PQ.th_blk
-    cases hpv : nommF libT (A 0) code fuel w.trace subj p with
+    cases hpv : nommA libT gul ans fuel w.trace subj p with
     | none => rfl
     | some tp =>
       cases tp with
       | zero vp =>
-        show RunSpec.blur (RunS w s5 nexFol.th (about vp nexFol.th.there lazP fp ++
+        show RunSpec.blur (RunS (gul := gul) w s5 nexFol.th (about vp nexFol.th.there lazP fp ++
             riders nexFol.th.there ((nexFol.laz, subj, fc) :: rs))) =
-          RunSpec.blur (RunS w s5 nexFol.th (about subj nexFol.th.there nexFol.laz fc ++
+          RunSpec.blur (RunS (gul := gul) w s5 nexFol.th (about subj nexFol.th.there nexFol.laz fc ++
             riders nexFol.th.there ((lazP, vp, fp) :: rs)))
         congr 1
         -- the two needs change places: (PERM), the requests at the labels of one call in either order
@@ -633,14 +635,14 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           rw [regsOf_append, regsOf_about, regsOf_about]
           exact List.nodup_append.2 ⟨hPn, PQ.nodup, fun a ha b hb e => dPF a ha (by rw [e]; exact hb)⟩)
         have key : ∀ j : Jmp, j = jmp0 nexFol.th.there →
-            RunS w s5 j (about vp nexFol.th.there lazP fp ++
+            RunS (gul := gul) w s5 j (about vp nexFol.th.there lazP fp ++
               (about subj nexFol.th.there nexFol.laz fc ++ riders nexFol.th.there rs)) =
-            RunS w s5 j (about subj nexFol.th.there nexFol.laz fc ++
+            RunS (gul := gul) w s5 j (about subj nexFol.th.there nexFol.laz fc ++
               (about vp nexFol.th.there lazP fp ++ riders nexFol.th.there rs)) := by
           intro j hj
           subst hj
           rw [← List.append_assoc, ← List.append_assoc]
-          exact (RunS_perm w PQ.ok (riders nexFol.th.there rs) List.perm_append_comm hAA hSS hTT
+          exact (RunS_perm (gul := gul) w PQ.ok (riders nexFol.th.there rs) List.perm_append_comm hAA hSS hTT
             nexFol.th.there (unpM_lt PQ.ok (by rw [hbk]; rfl)) PQ.th_soft).symm
         rw [riders_cons, riders_cons]
         refine key nexFol.th ?_

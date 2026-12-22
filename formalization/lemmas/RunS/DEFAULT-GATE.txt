@@ -1,0 +1,62 @@
+THE THEOREMS OF lemmas/RunS AND lemmas/Run THAT STILL STAND AT THE DEFAULT SCRY GATE (`gul = A 0`)
+
+Written by the port of the walk to call answers (track BWD; the list is the output of the port's `gate.py list`,
+regenerated with it).  After the port the walk (`RunS`, the posts, the laws, the closing class) carries the scry
+gate as a trailing parameter `(gul : Noun := A 0)`, and its theorems hold at every gate.  The ones below do not
+yet, for the reason written beside each:
+
+  "gated defs at the default: X .."  the statement mentions the gated definition X without naming a gate, so it
+                                     reads X at `A 0`;
+  "a constant gate"                  the statement names `A 0` (the facts of `%12`, which the walk has only at
+                                     the constant gate);
+  "old forms: X .."                  the statement is about the reference `nommF` (the form before call answers:
+                                     `OracleAt`, `Law`, `eqRUNS`, ..), which the port keeps as the instance
+                                     `CallAns.ref` and which has no gate parameter of its own to vary here.
+
+The three builders of the closing class (`Cls.of_forms_H`, `Cls.of_side`, `Cls.all_H`) are the default-gate form
+of "under `gul = A 0`": a `Cls` holds `ClsG.twelve`, the one statement of the walk that carries `gul = A 0`.  The
+seven theorems at the end meet such a builder and take `(hg : gul = A 0)` instead.  Both are temporary: they go
+when `%12` is proved at a variable gate (track RN1).
+
+lemmas/Run/OracleAt.lean
+  OracleAt.weaken: old forms: OracleAt
+  OracleAt.pred: old forms: OracleAt
+  OracleAt.one: old forms: OracleAt
+  OracleAt.oneS: old forms: OracleAt
+lemmas/RunS/RunClose.lean
+  Cls.of_forms_H: gated defs at the default: Cls
+  Cls.of_side: gated defs at the default: Cls
+  Cls.all_H: gated defs at the default: Cls
+  closesP: gated defs at the default: Cls EnvOK SureRead; old forms: Law
+  closes_H: gated defs at the default: Cls EnvOK; old forms: Law
+  cls_lawRUNSP_done: gated defs at the default: Cls EnvOK Fits SureRead; a constant gate; old forms: OracleAt eqRUNS
+  all_lawRUN_H_done: gated defs at the default: EnvOK Fits; a constant gate; old forms: OracleAt eqRUN
+lemmas/RunS/RunRef.lean
+  OracleAtA.ofRef: old forms: OracleAt
+  RunEqA.ref: old forms: RunEq
+  RunEqNA.ref: old forms: RunEqN
+  RunLawGA.ref: old forms: RunLawG
+  RunLawNGA.ref: old forms: RunLawNG
+  LawA.ref: old forms: Law
+lemmas/RunS/RunSoftEmit.lean
+  cls_lawRUNP_closed_done: gated defs at the default: Cls EnvOK Fits Run SoftEmit SureRead; a constant gate; old forms: OracleAt
+lemmas/RunS/RunSpy.lean
+  blockStep_spy: a constant gate
+  spy_run: gated defs at the default: RunS
+  Fits.twelve: gated defs at the default: Fits
+  FitsS.twelve: gated defs at the default: FitsS
+  twelve_core: a constant gate
+  twelve_after_kerf: gated defs at the default: KerfPostS; a constant gate
+  twelve_nextS: a constant gate
+  twelve_nextH: a constant gate
+  law_twelve: a constant gate
+  law_twelve_H: a constant gate
+28 theorems at the default gate
+under `hg : gul = A 0` (they meet a builder of `Cls`, which builds `ClsG.twelve`):
+  lemmas/RunS/RunClose.lean: forms_law_H
+  lemmas/RunS/RunClose.lean: law_all_H
+  lemmas/RunS/RunClose.lean: side_lawP
+  lemmas/RunS/RunClose.lean: all_lawRUNS_H
+  lemmas/RunS/RunClose.lean: all_lawRUN_H
+  lemmas/RunS/RunClose.lean: all_lawRUNS_H_done
+  lemmas/RunS/RunClose.lean: all_lawRUN_H_doneA

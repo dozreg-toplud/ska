@@ -43,6 +43,8 @@ open Lazy
 variable {Ev : Prop}
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-- `+past-if` does not read `re-gen` and does not change it. -/
 theorem pastIfL_re (snd : Nomm → NeedOrd → Bool) (nex : NextL LS) (nom : Nomm) (region : List Nat)
@@ -100,10 +102,10 @@ steps of its run.  The product `c` of the hint formula is in the register `toke`
 trace, as in Nock. -/
 theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hen : EnvOK env snd code) {sup : Option Nomm}
+    (hen : EnvOK (gul := gul) env snd code) {sup : Option Nomm}
     (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun)
     (hdy : hintDynamic tag = true)
-    (hh : RunLawNG (Ents E) pre rh env code sup h) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (hh : RunLawNGA ans gul (Ents E) pre rh env code sup h) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s2 s3 s4 s5 s6 sb : GenSf TM}
     {n1 nf nb nt nex : NextL LS} {epil prol : Nat}
     (hpa : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hg : Ents E sa laz)
@@ -116,243 +118,15 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (h6 : rh (CGoalL.next (ofSure (lazyReg s1.g.re)) (jmp0 prol)) region s5 = some (nt, s6))
     (h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
-      RunEqN env code sup (Nomm.n11d tag h q body) laz th sa sb nex ∧ Ents E sb nex.laz := by
-  obtain ⟨h1', hre1⟩ := pastIfL_re snd ⟨laz, th⟩ q region sa s1 n1 hok.nodrop h1
-  rw [hre1] at h2 h5 h6
-  have ok0 : StOK (reS sa) := StOK_re hok
-  have P0 : PostN sa (reS sa) laz th region ⟨laz, th⟩ :=
-    PostN.same region ok0 hG hS rfl (Nat.le_succ _) (fun _ => rfl) rfl rfl rfl rfl
-  have G0 := P0.goalN
-  have S0 : StatPre (reS sa) (CGoalL.next laz th) region := StatPre.of_next P0.norm P0.keys P0.lax
-  have g0 : Ents E (reS sa) laz := fun x hx => hE.mono sa _ x (hg x hx) rfl (fun _ _ => rfl)
-  have hcT : HoonMap.get sa.g.cond sa.g.re = none := cond_none_of_ge hok (Nat.le_refl _)
-  -- the new register `toke` is in no family
-  have hnT : NoFam (reS sa) sa.g.re := fun o c hc hf => NoFam.of_ge hok (Nat.le_refl _) o c hc hf
-  obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core env snd code hpre hE hen rq q hq (Pole.hde tag sa.g.re body)
-    (Pole.hdp tag sa.g.re body) rfl rfl (hpre.same (s := sa) (s' := reS sa) rfl hpa) ok0 G0 g0 S0
-    (fun x hx => by
-      have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
-      rw [e]; exact ⟨Nat.lt_succ_self _, hcT⟩)
-    (fun x hx => by
-      have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
-      rw [e]; exact ⟨Nat.lt_succ_self _, hcT⟩)
-    (fun c hc => by
-      have := hc sa.g.re (by simp [Opt.poleRegs])
-      simp [renPole, unproxy_fix this])
-    (fun c hc => by
-      have := hc sa.g.re (by simp [Opt.poleRegs])
-      simp [renPole, unproxy_fix this])
-    h1' h2 h2q h3 h5
-    (fun _ x hx => by
-      have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
-      rw [e]; exact hnT)
-    (fun _ x hx => by
-      have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
-      rw [e]; exact hnT)
-  have PQ : PostN sa s5 laz th region ⟨nb.laz, jmp0 prol⟩ := P0.thenX PB (fun x h => by
-    have e : x = sa.g.re := by
-      rcases h with h | h <;> simpa [Opt.poleRegs] using h
-    rw [e]; exact Nat.le_refl _)
-  have rT : ∀ r, r ∈ flattenNeed (lazyReg sa.g.re : Sure LS).ned → r = sa.g.re := fun r hr => by
-    simpa [lazyReg, flattenNeed] using hr
-  have re5 : sa.g.re < s5.g.re := Nat.lt_of_lt_of_le (Nat.lt_succ_self _) PB.re_le
-  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal env code hpre hE rh h hh region PQ (surP := lazyReg sa.g.re)
-    (fun r hr => by rw [rT r hr]; exact ⟨Nat.le_refl _, re5⟩)
-    (by simp [lazyReg, flattenNeed])
-    (fun r hr => by rw [rT r hr, PB.cond_old _ (Nat.lt_succ_self _)]; exact hcT)
-    (fun r hr => by
-      rw [rT r hr]
-      exact PB.defs _ (Nat.lt_succ_self _) (fun hl => Nat.lt_irrefl _ (hG.regs _ hl))
-        (NoDef.same (NoDef.of_ge hok (Nat.le_refl _)) rfl rfl rfl))
-    (fun r hr hr' => by
-      rw [rT r hr] at hr'
-      rcases (PB.regs _ hr').1 with hx | hx
-      · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hx)
-      · exact Nat.lt_irrefl _ (hG.regs _ hx))
-    trivial rfl gB (rides_of_empty env.cod h _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7 (fun _ => rfl)
-    (fun hF r hr => by
-      rw [rT r hr]
-      obtain ⟨g0', _⟩ := P0.fam hF
-      obtain ⟨_, fB⟩ := PB.fam g0'
-      exact fB.noFam hnT (Nat.lt_succ_self _))
-  refine ⟨hpb, PP, ?_, gb⟩
-  -- (RUN)
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
-  cases fuel with
-  | zero => simp [nommF] at hSome
-  | succ n =>
-    have hn : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n11d tag h q body) =
-        tbind (nommF libT (A 0) code n w.trace subj h) fun c =>
-          nommF libT (A 0) code n (if stopTag tag then (tag, c) :: w.trace else w.trace) subj q := by
-      simp only [nommF, nommStep, tbind_ret]
-    have hhd : hinted env.cod (Nomm.n11d tag h q body) = some true := by rw [hinted, hdy]; rfl
-    have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := fun r hr =>
-      hasParts_hinted env.cod _ r.1 r.2.1 hhd (hR r hr)
-    have hFh := hF.1.hintD
-    rw [hn] at hSome
-    have hSh : (nommF libT (A 0) code n w.trace subj h).isSome = true := by
-      cases hx : nommF libT (A 0) code n w.trace subj h with
-      | none => rw [hx] at hSome; cases hSome
-      | some _ => rfl
-    obtain ⟨fc, fP, hT⟩ := EQT w subj rs n f hW hN hRA hO.pred ⟨hFh.1, hF.2⟩
-      (fun r hr => ridesOn_parts env.cod h r.1 r.2.1 (hH r hr)) hSh
-    have hT' : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code n w.trace subj h with
-          | some (Tone.zero c) => RunNexS w s5 ⟨nb.laz, jmp0 prol⟩ subj fc
-              (riders prol ((ofSure (lazyReg sa.g.re), c, fP) :: rs))
-          | x => x) := hT
-    cases hcv : nommF libT (A 0) code n w.trace subj h with
-    | none => rw [hcv] at hSh; cases hSh
-    | some tc =>
-      rw [hcv] at hT' hSome
-      cases tc with
-      | one x =>
-        refine ⟨f, ?_⟩
-        show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-          RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n11d tag h q body) with
-            | some (Tone.zero v) => KS w sa (CGoalL.next laz th) v f rs
-            | r => r)
-        rw [hn, hcv]; exact hT'
-      | two x =>
-        refine ⟨f, ?_⟩
-        show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-          RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n11d tag h q body) with
-            | some (Tone.zero v) => KS w sa (CGoalL.next laz th) v f rs
-            | r => r)
-        rw [hn, hcv]; exact hT'
-      | zero c =>
-        have hSq : (nommF libT (A 0) code n (if stopTag tag then (tag, c) :: w.trace else w.trace) subj
-            q).isSome = true := hSome
-        have hWb : WOld w (reS sa)
-            (laz :: (((ofSure (lazyReg sa.g.re), c, fP) :: rs : List Rider).map (·.1))) :=
-          ⟨fun k x hk => Nat.lt_succ_of_lt (hW.store k x hk), fun e he => ⟨(hW.frames e he).1, fun r hr => by
-            obtain ⟨a1, a2⟩ := (hW.frames e he).2 r hr
-            refine ⟨Nat.lt_succ_of_lt a1, fun l hl => ?_⟩
-            simp only [List.map_cons, List.mem_cons] at hl
-            rcases hl with rfl | rfl | hl
-            · exact a2 _ List.mem_cons_self
-            · intro hx
-              rw [lazyRegs_ofSure] at hx
-              have := rT r hx; omega
-            · exact a2 l (List.mem_cons_of_mem _ hl)⟩⟩
-        have hNb : NeedsOK (reS sa) (((ofSure (lazyReg sa.g.re), c, fP) :: rs : List Rider).map (·.1)) :=
-          fun l hl => by
-            simp only [List.map_cons, List.mem_cons] at hl
-            rcases hl with rfl | hl
-            · refine ⟨fun r hr => ?_, fun e he => ?_⟩
-              · rw [lazyRegs_ofSure] at hr; rw [rT r hr]; exact Nat.lt_succ_self _
-              · cases he
-            · exact ⟨fun r hr => Nat.lt_succ_of_lt ((hN l hl).1 r hr), (hN l hl).2⟩
-        have hRAb : RidersApart ((laz, A 0, whole) :: (ofSure (lazyReg sa.g.re), c, fP) :: rs) := by
-          obtain ⟨ha, hb⟩ := List.pairwise_cons.1 hRA
-          refine List.pairwise_cons.2 ⟨fun b hb' x hx hx' => ?_,
-            List.pairwise_cons.2 ⟨fun b hb' x hx hx' => ?_, hb⟩⟩
-          · rcases List.mem_cons.1 hb' with rfl | hb'
-            · have hx' : x ∈ lazyRegs (ofSure (lazyReg sa.g.re)) := hx'
-              rw [lazyRegs_ofSure] at hx'
-              have := rT x hx'; have := hG.regs x hx; omega
-            · exact ha b hb' x hx hx'
-          · have hx : x ∈ lazyRegs (ofSure (lazyReg sa.g.re)) := hx
-            rw [lazyRegs_ofSure] at hx
-            have := rT x hx
-            have := (hN b.1 (List.mem_map.2 ⟨b, hb', rfl⟩)).1 x hx'; omega
-        have hLAb : LabApart (reS sa) laz (ridersE ((ofSure (lazyReg sa.g.re), c, fP) :: rs) ++ w.frames) := by
-          rw [ridersE_cons]
-          exact hLA
-        have hHb : ∀ r ∈ ((ofSure (lazyReg sa.g.re), c, fP) :: rs : List Rider),
-            hasParts r.1.sure r.2.1 = true := fun r hr => by
-          rcases List.mem_cons.1 hr with rfl | hr
-          · exact hasParts_lazyReg _ _
-          · exact hH r hr
-        have hRDb : ∀ m1 o, fills w.store (ridersS o ((ofSure (lazyReg sa.g.re), c, fP) :: rs)) = some m1 →
-            read sa.g.re m1 = some c := fun m1 o hm => by
-          rw [show ridersS o ((ofSure (lazyReg sa.g.re), c, fP) :: rs) =
-              (⟨o, ⟨Need.this sa.g.re, HoonSet.empty⟩, c, fP⟩ : Req) :: ridersS o rs from rfl, fills_cons,
-            fillReq_this] at hm
-          have hm' : fills (HoonMap.put w.store sa.g.re (some c)) (ridersS o rs) = some m1 := hm
-          have hgt := fills_get _ _ _ hm' sa.g.re (fun e he hx => by
-            simp only [ridersS, List.mem_map] at he
-            obtain ⟨r, hr, rfl⟩ := he
-            have := (hN r.1 (List.mem_map.2 ⟨r, hr, rfl⟩)).1 sa.g.re (mem_lazyRegs.2 (Or.inl hx))
-            exact Nat.lt_irrefl _ this)
-          rw [read_congr hgt]; exact read_put _ _ _
-        obtain ⟨f', hB⟩ := EQB w (fun t => if stopTag tag then (tag, c) :: t else t)
-          (fun m => read sa.g.re m = some c) subj ((ofSure (lazyReg sa.g.re), c, fP) :: rs) n fc
-          (fun m => by
-            cases hs : stopTag tag <;> simp [execPole, localPole, hs, popTrace])
-          (fun m hm => by
-            cases hs : stopTag tag <;> simp [execPole, localPole, hs, hm])
-          hWb hNb hRAb hLAb hO.pred ⟨hFh.2, hF.2⟩ hHb hRDb hSq
-        have hT2 : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-            RunSpec.blur (RunS w s5 (jmp0 prol) (about subj prol nb.laz fc ++
-              riders prol ((ofSure (lazyReg sa.g.re), c, fP) :: rs))) := hT'
-        rw [riders_cons] at hB
-        have hB2 : RunSpec.blur (RunS w s5 (jmp0 prol) (about subj prol nb.laz fc ++
-              riders prol ((ofSure (lazyReg sa.g.re), c, fP) :: rs))) =
-            RunSpec.blur (match nommF libT (A 0) code n (if stopTag tag then (tag, c) :: w.trace else w.trace)
-                subj q with
-              | some (Tone.zero v) => KS w (reS sa) (CGoalL.next laz th) v f'
-                  ((ofSure (lazyReg sa.g.re), c, fP) :: rs)
-              | r => r) := hB
-        have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n11d tag h q body) =
-            nommF libT (A 0) code n (if stopTag tag then (tag, c) :: w.trace else w.trace) subj q := by
-          rw [hn, hcv]; rfl
-        refine ⟨f', ?_⟩
-        show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-          RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n11d tag h q body) with
-            | some (Tone.zero v) => KS w sa (CGoalL.next laz th) v f' rs
-            | r => r)
-        rw [e2]
-        refine hT2.trans (hB2.trans ?_)
-        cases hqv : nommF libT (A 0) code n (if stopTag tag then (tag, c) :: w.trace else w.trace) subj q with
-        | none => rfl
-        | some tq =>
-          cases tq with
-          | one x => rfl
-          | two x => rfl
-          | zero v =>
-            -- the register of the hint is new: nothing after the hint reads it
-            show RunSpec.blur (KS w (reS sa) (CGoalL.next laz th) v f'
-              ((ofSure (lazyReg sa.g.re), c, fP) :: rs)) = RunSpec.blur (KS w sa (CGoalL.next laz th) v f' rs)
-            congr 1
-            obtain ⟨bt, hbt, hpt⟩ := hG.th_blk
-            have hta : th = jmp0 th.there := by
-              have ha := hG.th_args
-              cases th with
-              | mk a t => cases ha; rfl
-            have no : HoonMap.get sa.sofp th.there = none := hok.not_label (by rw [hbt]; rfl)
-            have z : labs sa (about c th.there (ofSure (lazyReg sa.g.re)) fP) = [] :=
-              labs_nil_of (fun e he => by
-                have he : e ∈ [(⟨th.there, lazyReg sa.g.re, c, fP⟩ : Req)] := he
-                rw [List.mem_singleton.1 he]; exact no)
-            have NG : NeedsOK sa (((laz, v, f') :: rs : List Rider).map (·.1)) := fun l hl => by
-              simp only [List.map_cons, List.mem_cons] at hl
-              rcases hl with rfl | hl
-              · exact ⟨hG.regs, fun e he => (hG.ent e he).lt hok⟩
-              · exact hN l hl
-            have D := RunS_drop_rider hok th.there ⟨bt, hbt, hpt⟩ hG.th_soft w (Need.this sa.g.re) c fP
-              ((laz, v, f') :: rs) hW NG (fun r hr => by simp [flattenNeed] at hr; omega) rfl
-            have SW := RunS_reqEq (s := sa) w (jmp0 th.there)
-              (riders_swap th.there laz v f' (ofSure (lazyReg sa.g.re)) c fP rs (fun x hx hx' => by
-                rw [lazyRegs_ofSure] at hx'
-                have := rT x hx'; have := hG.regs x hx; omega))
-              (by simp only [riders_cons, labs_append, z, List.nil_append])
-            have e1 : KS w (reS sa) (CGoalL.next laz th) v f' ((ofSure (lazyReg sa.g.re), c, fP) :: rs) =
-                RunS w sa (jmp0 th.there)
-                  (riders th.there ((laz, v, f') :: (ofSure (lazyReg sa.g.re), c, fP) :: rs)) := by
-              rw [riders_cons, ← hta]; rfl
-            have e3 : KS w sa (CGoalL.next laz th) v f' rs =
-                RunS w sa (jmp0 th.there) (riders th.there ((laz, v, f') :: rs)) := by
-              rw [riders_cons, ← hta]; rfl
-            rw [e1, e3, SW]; exact D
+      RunEqNA ans gul env code sup (Nomm.n11d tag h q body) laz th sa sb nex ∧ Ents E sb nex.laz := sorry -- STUB (BWD port, script commit): the hand proof is in the next commits (hand2.py)
 
 /-- **(RUN) at the dynamic hint that keeps a frame toward a goal with a need, `mono` `|`.** -/
 theorem dyn_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK env snd code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK (gul := gul) env snd code)
     (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun) (sup : Option Nomm)
-    (hdy : hintDynamic tag = true) (hh : RunLawNG (Ents E) (EnvIf Ev env.need) rh env code sup h)
-    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) rq env code sup q) :
-    RunLawNG (Ents E) (EnvIf Ev env.need) (hintDynS snd rh rq tag q body) env code sup (Nomm.n11d tag h q body) := by
+    (hdy : hintDynamic tag = true) (hh : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rh env code sup h)
+    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code sup q) :
+    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (hintDynS snd rh rq tag q body) env code sup (Nomm.n11d tag h q body) := by
   intro laz th region sa sb nex hr hps hok hG hg hS
   unfold hintDynS at hr
   obtain ⟨nx, s0, hsn, hr⟩ := bind_some hr
@@ -366,17 +140,17 @@ theorem dyn_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨nb, s4, h3, hr⟩ := bind_some hr
   obtain ⟨prol, s5, h5, hr⟩ := bind_some hr
   obtain ⟨nt, s6, h6, h7⟩ := bind_some hr
-  exact dyn_core env snd code PreOK.envIf hE hen rh rq tag h q body hdy hh hq hps hok hG hg hS h1 h2 h2q h3 h5 h6
+  exact dyn_core (gul := gul) env snd code PreOK.envIf hE hen rh rq tag h q body hdy hh hq hps hok hG hg hS h1 h2 h2q h3 h5 h6
     ((twin_copyLS (D := fun _ => False) nt nb.laz).toLift h7)
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem dyn_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK env snd code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK (gul := gul) env snd code)
     (rh rq : CGoalL LS → List Nat → CM TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun) (sup : Option Nomm)
     (hdy : hintDynamic tag = true)
-    (hh : RunLawNG (Ents E) SoftNone (fun g r => liftS (rh g r)) env code sup h)
-    (hq : RunLawNG (Ents E) SoftNone (fun g r => liftS (rq g r)) env code sup q) :
-    RunLawNG (Ents E) SoftNone (fun g r => liftS (hintDynR snd rh rq tag q body g r)) env code sup
+    (hh : RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (rh g r)) env code sup h)
+    (hq : RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (rq g r)) env code sup q) :
+    RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (hintDynR snd rh rq tag q body g r)) env code sup
       (Nomm.n11d tag h q body) := by
   intro laz th region sa sb nex hr hps hok hG hg hS
   have hr : liftS (hintDynR snd rh rq tag q body (CGoalL.next laz th) region) sa = some (nex, sb) := hr
@@ -392,7 +166,7 @@ theorem dyn_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨nb, s4, h3, hr⟩ := liftS_bind_some hr
   obtain ⟨prol, s5, h5, hr⟩ := liftS_bind_some hr
   obtain ⟨nt, s6, h6, h7⟩ := liftS_bind_some hr
-  exact dyn_core env snd code PreOK.none hE hen (fun g r => liftS (rh g r)) (fun g r => liftS (rq g r)) tag h q
+  exact dyn_core (gul := gul) env snd code PreOK.none hE hen (fun g r => liftS (rh g r)) (fun g r => liftS (rq g r)) tag h q
     body hdy hh hq hps hok hG hg hS h1 h2 h2q h3 h5 h6 h7
 
 /-- The model of `$` at a dynamic hint that keeps a frame, `mono` `|`. -/
@@ -418,14 +192,14 @@ theorem runH_hintDyn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Op
 whatever soft calls are open, in every class of needs given entry by entry: from the laws of `h` and `q`.  Of
 `env` it takes (SOUND) only (`EnvOK`), for the sure part that `+past-if` leaves at the epilogue. -/
 theorem law_hintDyn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hen : EnvOK env snd code) (sup : Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun)
+    (hen : EnvOK (gul := gul) env snd code) (sup : Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hdy : hintDynamic tag = true)
-    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup hh) env code sup hh)
-    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n11d tag hh q body)) env code sup
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup hh) env code sup hh)
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n11d tag hh q body)) env code sup
       (Nomm.n11d tag hh q body) := by
   rw [runLCS2_hintDyn env snd sup tag hh q body hdy]
-  have hn := dyn_nextS env snd code hE hen _ _ tag hh q body sup hdy hp.next hq.next
+  have hn := dyn_nextS (gul := gul) env snd code hE hen _ _ tag hh q body sup hdy hp.next hq.next
   refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf (fun goal region sa r h => ?_) hn, hn⟩
   unfold hintDynS at h
   obtain ⟨nz, s1, hsn, h⟩ := bind_some h
@@ -436,13 +210,13 @@ theorem law_hintDyn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem law_hintDyn_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hen : EnvOK env snd code) (sup : Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun)
+    (hen : EnvOK (gul := gul) env snd code) (sup : Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hdy : hintDynamic tag = true)
-    (hp : Law (Ents E) SoftNone (runH env snd sup hh) env code sup hh)
-    (hq : Law (Ents E) SoftNone (runH env snd sup q) env code sup q) :
-    Law (Ents E) SoftNone (runH env snd sup (Nomm.n11d tag hh q body)) env code sup (Nomm.n11d tag hh q body) := by
+    (hp : LawA ans gul (Ents E) SoftNone (runH env snd sup hh) env code sup hh)
+    (hq : LawA ans gul (Ents E) SoftNone (runH env snd sup q) env code sup q) :
+    LawA ans gul (Ents E) SoftNone (runH env snd sup (Nomm.n11d tag hh q body)) env code sup (Nomm.n11d tag hh q body) := by
   rw [runH_hintDyn env snd sup tag hh q body hdy]
-  have hn := dyn_nextH env snd code hE hen (runLCHR env snd true sup hh) (runLCHR env snd true sup q) tag hh q
+  have hn := dyn_nextH (gul := gul) env snd code hE hen (runLCHR env snd true sup hh) (runLCHR env snd true sup q) tag hh q
     body sup hdy hp.next hq.next
   refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.none (fun goal region sa r h => ?_) hn, hn⟩
   have h : liftS (hintDynR snd (runLCHR env snd true sup hh) (runLCHR env snd true sup q) tag q body goal region)

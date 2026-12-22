@@ -26,8 +26,10 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
-/-! ## 1. Law L3: `+lay-of` -/
+/-! ## 1. LawA L3: `+lay-of` -/
 
 theorem tbind_zero {x : Option Tone} {k : Noun → Option Tone} {v : Noun} (h : tbind x k = some (Tone.zero v)) :
     ∃ a, x = some (Tone.zero a) ∧ k a = some (Tone.zero v) := by
@@ -177,15 +179,15 @@ theorem layEdit_fits : ∀ (axe : Nat), 1 ≤ axe → ∀ (rec don lay : Lay) (t
 termination_by axe => axe
 decreasing_by all_goals exact mas_lt axe (by omega)
 
-/-- **Law L3, `+lay-of`**: the product of a formula fits the lay of the formula, for a subject that fits the lay
+/-- **LawA L3, `+lay-of`**: the product of a formula fits the lay of the formula, for a subject that fits the lay
 of the subject. -/
-theorem law_layOf (code : Bell → Option Nomm) : lawLayOf code := by
+theorem law_layOf (code : Bell → Option Nomm) : lawLayOf (gul := gul) code := by
   intro nm sub lay s v fuel
   induction fuel generalizing nm sub lay s v with
   | zero => intro t _ _ h; cases h
   | succ n ih =>
     intro t hl hs h
-    have h' : nommStep libT (A 0) code (nommF libT (A 0) code n) (minkF libT (A 0) n) t s nm =
+    have h' : nommStep libT gul code (nommF libT gul code n) (minkF libT gul n) t s nm =
         some (Tone.zero v) := h
     cases nm with
     | cons a b =>
@@ -303,7 +305,7 @@ theorem law_layOf (code : Bell → Option Nomm) : lawLayOf code := by
       cases h'
       exact ih b sub lay s v _ hl hs hx
 
-/-! ## 2. Law L4: `+lax-ord` -/
+/-! ## 2. LawA L4: `+lax-ord` -/
 
 /-- (LAXIN) of a shape: inside a `%lax` part there is no pair and no `%both` (`laxIn` of `Run.lean`). -/
 def laxInO : Bool → NeedOrd → Bool
@@ -451,7 +453,7 @@ theorem laxOrd_all : ∀ (n : Nat) (s : NeedOrd) (a b : Lay), s.size ≤ n →
       rw [e] at hin ⊢
       exact hin
 
-/-- **Law L4, `+lax-ord`**: a noun that fits the lay of either branch has every part that the need names. -/
+/-- **LawA L4, `+lax-ord`**: a noun that fits the lay of either branch has every part that the need names. -/
 theorem law_laxOrd : lawLaxOrd := fun s a b v h => (laxOrd_all _ s a b (Nat.le_refl _)).2.2 v h
 
 /-- The shape that `+lax-ord` gives has no pair inside a `%lax` part. -/

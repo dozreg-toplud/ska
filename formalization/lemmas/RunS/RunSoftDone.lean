@@ -25,6 +25,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-! ## 1. The label sets
 
@@ -479,12 +481,12 @@ theorem softX_strip (O : Oracle σ) (scry : Noun) (s : GenSf TM) {rq : List Req}
 /-- **Phase I of the fold, `softRecord`** (NOT proved here; executed, row `recRun` of H48): the state behind
 `softRecord` runs, with its calls open and under the requests left, as the state before it under all the
 requests; and no request left is at a soft label. -/
-def RecordLaw (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) : Prop :=
+def RecordLaw (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) (gul : Noun := A 0) : Prop :=
   ∀ sR rq1 store1, softRecord (rq ++ w.frames) s w.store [] = some (sR, rq1, store1) →
     (∀ q ∈ rq1, HoonMap.get sR.sofp q.o = none) ∧
-    ∀ r, runSoft w.O (unpM s.g) (softX w.O (A 0) s (rq ++ w.frames)) (rq ++ w.frames) (A 0) w.st w.store w.trace
+    ∀ r, runSoft w.O (unpM s.g) (softX w.O gul s (rq ++ w.frames)) (rq ++ w.frames) gul w.st w.store w.trace
         t = some r →
-      runSoft w.O (unpM sR.g) (softX w.O (A 0) sR rq1) rq1 (A 0) w.st store1 w.trace t = some r
+      runSoft w.O (unpM sR.g) (softX w.O gul sR rq1) rq1 gul w.st store1 w.trace t = some r
 
 /-- **`CallOK` at every hybrid state of `+soft-done`** on the state `s` under the requests `rq`: `HybOK` from
 the state behind `softRecord`, its soft labels forgotten, over `~(tap by soft.gen)`. -/
@@ -497,9 +499,9 @@ open code with the soft steps (`RunS`) is a result of the closed code (`Run`), u
 for an oracle that does not see the content of mean frames (`OracleTrace`).  Under `RecordLaw` (phase I) and
 `DoneOK` (`CallOK` at every hybrid state: debt D25). -/
 theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req)
-    (hR : RecordLaw w s t rq) (hH : DoneOK need w s t rq) (hCl : Closes w s rq = true)
+    (hR : RecordLaw (gul := gul) w s t rq) (hH : DoneOK need w s t rq) (hCl : Closes w s rq = true)
     (hB : OracleTrace w.O) :
-    ∀ r, RunS w s t rq = some r → ∃ r', Run w s t rq = some r' ∧ blur (some r) = blur (some r') := by
+    ∀ r, RunS (gul := gul) w s t rq = some r → ∃ r', Run (gul := gul) w s t rq = some r' ∧ blur (some r) = blur (some r') := by
   intro r hr
   unfold Closes at hCl
   cases hrec : softRecord (rq ++ w.frames) s w.store [] with
@@ -513,14 +515,14 @@ theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM)
       obtain ⟨hnl, hrun⟩ := hR sR rq1 store1 hrec
       have hH' := hH sR rq1 store1 hrec
       unfold RunS at hr
-      cases h0 : runSoft w.O (unpM s.g) (softX w.O (A 0) s (rq ++ w.frames)) (rq ++ w.frames) (A 0) w.st w.store
+      cases h0 : runSoft w.O (unpM s.g) (softX w.O gul s (rq ++ w.frames)) (rq ++ w.frames) gul w.st w.store
           w.trace t with
       | none => rw [h0] at hr; cases hr
       | some r0 =>
         rw [h0] at hr
         have hr0 : r0.1 = r := Option.some.inj hr
         have h1 := hrun r0 h0
-        rw [softX_strip w.O (A 0) sR hnl] at h1
+        rw [softX_strip w.O gul sR hnl] at h1
         -- the fold
         have hD : softDoneL softEmit (TreapMap.tap sR.soft) sR.g = some ((), g1) := by
           unfold softDone at hd
@@ -541,7 +543,7 @@ theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM)
               rw [hl] at hd
               obtain ⟨u, g⟩ := p
               cases hd; rfl
-        obtain ⟨r', hr', hb, _⟩ := softDoneL_run w.O (A 0) hB rq1 t (TreapMap.tap sR.soft)
+        obtain ⟨r', hr', hb, _⟩ := softDoneL_run w.O gul hB rq1 t (TreapMap.tap sR.soft)
           ⟨sR.g, sR.soft, HoonMap.empty⟩ g1 (fun x => HoonMap.get_empty x)
           (by
             rw [List.nodup_iff_pairwise_ne, List.pairwise_map]
@@ -552,52 +554,52 @@ theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM)
         rw [hrec]
         simp only [Option.bind_some, hd, hr', Option.map_some]
 
-/-- **The body of a function at `mono` `|`, CLOSED, without `SoftEmit`** (`cls_lawRUNP_closed_done` with law 5.7
+/-- **The body of a function at `mono` `|`, CLOSED, without `SoftEmit`** (`cls_lawRUNP_closed_doneA` with law 5.7
 replaced by its two parts in the direction open => closed): the code that `+soft-done` makes of the state after
 `+run` gives what the plain interpreter gives, up to the content of mean frames.  Beyond the premises of
-`cls_lawRUNSP_done`: `+soft-done` closes `s1` under the requests of the need handed back (`hC1`), `RecordLaw`
+`cls_lawRUNSP_doneA`: `+soft-done` closes `s1` under the requests of the need handed back (`hC1`), `RecordLaw`
 there (phase I, NOT proved) and `DoneOK` there (debt D25, the tower pass). -/
 theorem cls_lawRUNP_done_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm)
     (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
     (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
     (hw : w.okS s0 [] = true)
-    (hO : OracleAt w.O code env.need fuel 0)
-    (hF : Fits code nm subj)
-    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true)
+    (hO : OracleAtA w.O ans gul code env fuel 0)
+    (hF : Fits (gul := gul) code nm subj)
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f) = true)
-    (hR1 : RecordLaw w s1 nex.th (about subj nex.th.there nex.laz f))
+    (hR1 : RecordLaw (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f))
     (hH1 : DoneOK env.need w s1 nex.th (about subj nex.th.there nex.laz f)) :
-    blur (Run w s1 nex.th (about subj nex.th.there nex.laz f)) =
-      blur (nommF libT (A 0) code fuel w.trace subj nm) := by
-  obtain ⟨f', he⟩ := cls_lawRUNSP_done env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre w subj fuel f hw
+    blur (Run (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f)) =
+      blur (nommA libT gul ans fuel w.trace subj nm) := by
+  obtain ⟨f', he⟩ := cls_lawRUNSP_doneA (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre w subj fuel f hw
     hO hF hs
-  have he' : blur (RunS w s1 nex.th (about subj nex.th.there nex.laz f ++ riders nex.th.there [])) =
-      blur (match nommF libT (A 0) code fuel w.trace subj nm with
-        | some (Tone.zero v) => KS w s0 CGoalL.done v f' []
+  have he' : blur (RunS (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f ++ riders nex.th.there [])) =
+      blur (match nommA libT gul ans fuel w.trace subj nm with
+        | some (Tone.zero v) => KS (gul := gul) w s0 CGoalL.done v f' []
         | r => r) := he
   have e1 : about subj nex.th.there nex.laz f ++ riders nex.th.there [] = about subj nex.th.there nex.laz f := by
     simp [riders]
   rw [e1] at he'
-  have e2 : blur (match nommF libT (A 0) code fuel w.trace subj nm with
-        | some (Tone.zero v) => KS w s0 CGoalL.done v f' []
-        | r => r) = blur (nommF libT (A 0) code fuel w.trace subj nm) := by
-    cases hn : nommF libT (A 0) code fuel w.trace subj nm with
+  have e2 : blur (match nommA libT gul ans fuel w.trace subj nm with
+        | some (Tone.zero v) => KS (gul := gul) w s0 CGoalL.done v f' []
+        | r => r) = blur (nommA libT gul ans fuel w.trace subj nm) := by
+    cases hn : nommA libT gul ans fuel w.trace subj nm with
     | none => rfl
     | some r => cases r <;> rfl
   rw [e2] at he'
-  cases hrs : RunS w s1 nex.th (about subj nex.th.there nex.laz f) with
+  cases hrs : RunS (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f) with
   | none =>
     rw [hrs] at he'
-    cases hn : nommF libT (A 0) code fuel w.trace subj nm with
+    cases hn : nommA libT gul ans fuel w.trace subj nm with
     | none => rw [hn] at hs; cases hs
     | some r => rw [hn] at he'; cases r <;> cases he'
   | some r =>
-    obtain ⟨r', hr', hb⟩ := soft_done w s1 nex.th _ hR1 hH1 hC1 hO.trace r hrs
+    obtain ⟨r', hr', hb⟩ := soft_done (gul := gul) w s1 nex.th _ hR1 hH1 hC1 hO.trace r hrs
     rw [hr', ← hb, ← hrs]; exact he'
 
 end Formalization.SkaModel.RunSpec

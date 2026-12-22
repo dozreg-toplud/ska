@@ -29,6 +29,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 set_option maxHeartbeats 1600000 in
 /-- **The run of `p` toward a sure need, with the need `nexFol` of what came before riding, and `+copy`**, when
@@ -37,7 +39,7 @@ sure need `surP` are new for `s1`, below `re-gen` of `s5`, no proxies, and not i
 theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (region : List Nat)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
     {s1 s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {surP : Sure LS}
     {nexFol : NextL LS} (PQ : PostN s1 s5 lazG thG region nexFol)
     (hPr : ∀ r ∈ flattenNeed surP.ned, s1.g.re ≤ r ∧ r < s5.g.re)
@@ -55,13 +57,13 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
-      OracleAt w.O code env.need fuel 0 → FitsS code sup p subj →
+      OracleAtA w.O ans gul code env fuel 0 → FitsS (gul := gul) code sup p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
-      (nommF libT (A 0) code fuel w.trace subj p).isSome = true →
-      ∃ fc fP, RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj p with
+      (nommA libT gul ans fuel w.trace subj p).isSome = true →
+      ∃ fc fP, RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with
           | some (Tone.zero vp) =>
-              RunNexS w s5 nexFol subj fc (riders nexFol.th.there ((ofSure surP, vp, fP) :: rs))
+              RunNexS (gul := gul) w s5 nexFol subj fc (riders nexFol.th.there ((ofSure surP, vp, fP) :: rs))
           | x => x)) := by
   have noE : ∀ {sur : Sure LS} {x : Req}, x ∈ entries (A 0) (ofSure sur) whole → False := fun hx => by cases hx
   have noB : ∀ {s : GenSf TM} {sur : Sure LS} {o : Nat}, SoftBlk s (ofSure sur) o → False :=
@@ -143,7 +145,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         have a := eS q hq
         have b := (eF e he).2
         omega) (pairOK_of_noPNN _ _ PQ.norm.1) PP.lax PQ.lax }
-  have L := copy_law h7 PP.ok CP
+  have L := copy_law (gul := gul) h7 PP.ok CP
   have TY := copyPost_tidy h7 ⟨PP.keys, PP.norm⟩ ⟨PQ.keys, PQ.norm⟩ PP.lax PQ.lax
   have b67 := L.bo_le
   have r67 := L.re_le
@@ -377,29 +379,29 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
           rcases (rFol x hx).1 with h | h
           · have := rlt a.1 (List.mem_map.2 ⟨a, ha, rfl⟩) x hx'; omega
           · exact (List.pairwise_cons.1 hRA).1 a ha x h hx', (List.pairwise_cons.1 hRA).2⟩⟩
-    obtain ⟨fp, hpE⟩ : ∃ fp, RunSpec.blur (RunNexS w s6 nexSub subj fc
+    obtain ⟨fp, hpE⟩ : ∃ fp, RunSpec.blur (RunNexS (gul := gul) w s6 nexSub subj fc
           (riders nexSub.th.there ((nexFol.laz, subj, fc) :: rs))) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj p with
-          | some (Tone.zero v) => KS w s5 (CGoalL.next (ofSure surP) nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with
+          | some (Tone.zero v) => KS (gul := gul) w s5 (CGoalL.next (ofSure surP) nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
           | x => x) :=
       EP w subj ((nexFol.laz, subj, fc) :: rs) fuel fc hW5 hN5 hA5 (fun q hq => (noE hq).elim) hO hF hRp hS
     refine ⟨fc, fp, ?_⟩
-    have lhsE : RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj p with
-          | some (Tone.zero v) => KS w s5 (CGoalL.next (ofSure surP) nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
+    have lhsE : RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with
+          | some (Tone.zero v) => KS (gul := gul) w s5 (CGoalL.next (ofSure surP) nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
           | x => x) := by
       rw [← hpE]
       congr 1
     rw [lhsE]
     obtain ⟨bk, hbk, hpar⟩ := PQ.th_blk
-    cases hpv : nommF libT (A 0) code fuel w.trace subj p with
+    cases hpv : nommA libT gul ans fuel w.trace subj p with
     | none => rfl
     | some tp =>
       cases tp with
       | zero vp =>
-        show RunSpec.blur (RunS w s5 nexFol.th (about vp nexFol.th.there (ofSure surP) fp ++
+        show RunSpec.blur (RunS (gul := gul) w s5 nexFol.th (about vp nexFol.th.there (ofSure surP) fp ++
             riders nexFol.th.there ((nexFol.laz, subj, fc) :: rs))) =
-          RunSpec.blur (RunS w s5 nexFol.th (about subj nexFol.th.there nexFol.laz fc ++
+          RunSpec.blur (RunS (gul := gul) w s5 nexFol.th (about subj nexFol.th.there nexFol.laz fc ++
             riders nexFol.th.there ((ofSure surP, vp, fp) :: rs)))
         congr 1
         rw [← riders_cons, ← riders_cons]

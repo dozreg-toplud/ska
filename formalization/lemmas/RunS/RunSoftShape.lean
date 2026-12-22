@@ -33,6 +33,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {gul : Noun}
+
 /-! ## 1. The shape -/
 
 theorem RootR.inner {n e : Need} (h : RootR n e) : ∀ x ∈ innerRegs e, x ∈ flattenNeed n := by
@@ -523,15 +525,15 @@ toward `%done` hands back, at every nomm of `Cls`, `mono` `|`, the need of every
 label meets `EntR` ((ENT-SHAPE), (ENT-REG), (ENT-PATH) with (ENT-OFF)) at the part of its label, against the
 need in the record of its call.  From the closure in the class of the round (`closesP`). -/
 theorem run_entR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → ∀ c, HoonMap.get s1.soft p.o = some c →
       EntR c.ned p.node e.sure.ned p.pre := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
+  have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   intro e he p hp c hc'
   have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole := List.mem_map.2 ⟨e, he, rfl⟩
@@ -541,20 +543,20 @@ theorem run_entR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
 of `Cls`, `mono` `|`, the need of every entry of `nex.laz` at a soft label is of (ENT-SHAPE) at the part of its
 label, against the need in the record of its call.  The first clause of `run_entR`. -/
 theorem run_entShape (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → ∀ c, HoonMap.get s1.soft p.o = some c →
       ShapeE c.ned p.node e.sure.ned p.pre :=
-  fun e he p hp c hc' => (run_entR env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre e he p hp c hc').shape
+  fun e he p hp c hc' => (run_entR (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre e he p hp c hc').shape
 
 /-- **Fact (C) of an ask of the whole need of an entry that `+run` hands back**: the request that asks for the
 whole need of an entry of `nex.laz` at a soft label, at the part of the label, has (COVER) strict alone, and
 the registers of its tries are registers of the callee's need. -/
 theorem run_entCov (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → ∀ c, HoonMap.get s1.soft p.o = some c →
@@ -562,8 +564,8 @@ theorem run_entCov (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       ReqCov c (src, e.sure.ned, p.node, p.pre) ∧
       ∀ x ∈ triesRegs (reqTops c.sur c.b.less (src, e.sure.ned, p.node, p.pre)), x ∈ flattenNeed c.ned := by
   intro e he p hp c hc' hnd src
-  have hs := run_entShape env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre e he p hp c hc'
-  have hnl := run_entNoLax env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre e he p hp
+  have hs := run_entShape (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre e he p hp c hc'
+  have hnl := run_entNoLax (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre e he p hp
   exact ⟨shape_reqCov (q := (src, e.sure.ned, p.node, p.pre)) hs hnl hnd,
     shape_reqTries (q := (src, e.sure.ned, p.node, p.pre)) hs⟩
 
@@ -572,13 +574,13 @@ of `Cls`, `mono` `|`, from a state whose recorded requests have it (the first st
 recorded request of every open call is of (ENT-SHAPE) against the need in the record of its call, at its node and
 prefix, and holds no `%lax`.  From the (OWN) frame of the law (`Post.own.old`), in the class of the round. -/
 theorem run_reqSh (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqShAll s0) : ReqShAll s1 := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
+  have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   exact H.2.1.own.old.2.1 h0
 
@@ -587,13 +589,13 @@ that `+run` toward `%done` hands back, at every nomm of `Cls`, `mono` `|`, from 
 state has no soft call), the nodes of the recorded requests of every open call are apart, and the node of every
 soft label is apart from the node of every recorded request of its call.  From the (OWN) frame of the law. -/
 theorem run_reqN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqN s0) : ReqN s1 := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
+  have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   exact H.2.1.own.old.2.2.1 h0
 
@@ -606,15 +608,15 @@ toward `%done` hands back, every recorded request of every open call has (COVER)
 (`ReqCov`), and the registers of its tries are registers of the callee's need.  From (REQ-SHAPE) (`run_reqSh`),
 `shape_reqCov` and (SHAPE) of the state (the callee's need names no register twice). -/
 theorem run_reqCov (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqShAll s0) :
     ∀ o c, HoonMap.get s1.soft o = some c → ∀ q ∈ c.req,
       ReqCov c q ∧ ∀ x ∈ triesRegs (reqTops c.sur c.b.less q), x ∈ flattenNeed c.ned := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
+  have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   intro o c hc' q hq
   have hs := H.2.1.own.old.2.1 h0 o c hc' q hq

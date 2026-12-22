@@ -27,7 +27,7 @@ Two things are needed beside the two laws, and both are said here plainly.
    (`lemmas/Ska/NommAgree.lean`), which holds of a table whose every nomm is annotated (`CodeOK`); it is false of
    an arbitrary table, where a bell may be given the wrong nomm.  `[%1 k]` and `[%6 p q r]` never asked: they do
    not change the subject.
-2. **`GoalOK` says that the targets of a `%pick` are no blocks of a bond** (`RunLaw.lean`, strengthened the same
+2. **`GoalOK` says that the targets of a `%pick` are no blocks of a bond** (`RunLawA.lean`, strengthened the same
    day).  `q` toward `[%pick z o]` may hand back `then = z` (`[%1 0]` does), and `p` then runs toward
    `[%next nex z]`, of which `GoalN` asks that `z` is no block of a bond.  Every `%pick` that the Hoon makes is at
    two blocks emitted just before (lines 4108, 4114, 4279), which are no blocks of a bond.
@@ -51,6 +51,8 @@ open Lazy
 variable {Ev : Prop}
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-! ## 1. The annotation of `[%7 p q]` -/
 
@@ -127,7 +129,7 @@ theorem annot_seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {P : N
     obtain ⟨a1, a2, hb'⟩ := annot_cell hb
     refine ⟨⟨_, Annot.cons hb' hr⟩, _, _, hq, fun x gul m t v hx hv => ?_⟩
     cases m with
-    | zero => simp [nommF] at hv
+    | zero => simp [nommF, nommA] at hv
     | succ m' =>
       rw [nommF_cons] at hv
       obtain ⟨y, hy, h2⟩ := tbind_zero hv
@@ -142,7 +144,7 @@ theorem annot_seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {P : N
     intro p q e; cases e
     refine ⟨⟨_, Annot.n1⟩, _, _, hq, fun x gul m t v hx hv => ?_⟩
     cases m with
-    | zero => simp [nommF] at hv
+    | zero => simp [nommF, nommA] at hv
     | succ m' =>
       rw [nommF_n1] at hv
       cases hv
@@ -157,21 +159,21 @@ theorem annot_seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {P : N
 /-- `Fits` of a `%7` gives `Fits` of its head on the same subject, and `Fits` of its tail on every product of
 the head under `nommF`. -/
 theorem Fits.seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {subj : Noun}
-    (h : Fits code (Nomm.n7 p q) subj) : Fits code p subj ∧
-      ∀ m t v, nommF libT (A 0) code m t subj p = some (Tone.zero v) → Fits code q v := by
+    (h : Fits (gul := gul) code (Nomm.n7 p q) subj) : Fits (gul := gul) code p subj ∧
+      ∀ m t v, nommF libT gul code m t subj p = some (Tone.zero v) → Fits (gul := gul) code q v := by
   obtain ⟨⟨P, f, hA, hP⟩, hF⟩ := h
   obtain ⟨⟨gp, hAp⟩, Q, gq, hAq, hQ⟩ := annot_seven hc hA p q rfl
-  have hF' : FolAt code p subj ∧
-      ∀ m t v, nommF libT (A 0) code m t subj p = some (Tone.zero v) → FolAt code q v := by
+  have hF' : FolAt (gul := gul) code p subj ∧
+      ∀ m t v, nommF libT gul code m t subj p = some (Tone.zero v) → FolAt (gul := gul) code q v := by
     simpa only [FolAt] using hF
-  exact ⟨⟨⟨P, gp, hAp, hP⟩, hF'.1⟩, fun m t v hv => ⟨⟨Q, gq, hAq, hQ subj (A 0) m t v hP hv⟩, hF'.2 m t v hv⟩⟩
+  exact ⟨⟨⟨P, gp, hAp, hP⟩, hF'.1⟩, fun m t v hv => ⟨⟨Q, gq, hAq, hQ subj gul m t v hP hv⟩, hF'.2 m t v hv⟩⟩
 
 /-- **`FitsS` of `[%7 p q]`**: the head under the same `sup`, and the tail, compiled under the head, on every
 product of the head: such a product is a product of the head on a subject that fits it, which is (SUP) for the
 tail. -/
 theorem FitsS.seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {sup : Option Nomm} {p q : Nomm}
-    {subj : Noun} (h : FitsS code sup (Nomm.n7 p q) subj) : FitsS code sup p subj ∧
-      ∀ m t v, nommF libT (A 0) code m t subj p = some (Tone.zero v) → FitsS code (some p) q v :=
+    {subj : Noun} (h : FitsS (gul := gul) code sup (Nomm.n7 p q) subj) : FitsS (gul := gul) code sup p subj ∧
+      ∀ m t v, nommF libT gul code m t subj p = some (Tone.zero v) → FitsS (gul := gul) code (some p) q v :=
   ⟨⟨(h.1.seven hc).1, h.2⟩, fun m t v hv => ⟨(h.1.seven hc).2 m t v hv, fun p0 e => by
     cases e; exact ⟨subj, m, t, (h.1.seven hc).1, hv⟩⟩⟩
 
@@ -441,53 +443,53 @@ product `v` is `K` of `[%next nq]` at `v`, which is the left side of `q`'s equat
 `nommF` of `[%7 p q]` is `nommF` of `q` on the product of `p`. -/
 theorem seven_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 sb : GenSf TM) (p q : Nomm)
     (goal : CGoalL LS) (nq nex : NextL LS) (subj : Noun) (f : Form) (rs : List Rider)
-    (hS : (nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n7 p q)).isSome = true)
-    (hp : ∃ f1, (eqRUNS w code n s1 sb p (CGoalL.next nq.laz nq.th) nex subj f f1 rs).blur.holds ∧
-      ∀ v, nommF libT (A 0) code n w.trace subj p = some (Tone.zero v) →
-        (nommF libT (A 0) code n w.trace v q).isSome = true →
-        ∃ f', (eqRUNS w code n sa s1 q goal nq v f1 f' rs).blur.holds) :
-    ∃ f', (eqRUNS w code (n + 1) sa sb (Nomm.n7 p q) goal nex subj f f' rs).blur.holds := by
-  have hn7 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n7 p q) =
-      tbind (nommF libT (A 0) code n w.trace subj p) fun v => nommF libT (A 0) code n w.trace v q := rfl
+    (hS : (nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q)).isSome = true)
+    (hp : ∃ f1, (eqRUNSA ans gul w code n s1 sb p (CGoalL.next nq.laz nq.th) nex subj f f1 rs).blur.holds ∧
+      ∀ v, nommA libT gul ans n w.trace subj p = some (Tone.zero v) →
+        (nommA libT gul ans n w.trace v q).isSome = true →
+        ∃ f', (eqRUNSA ans gul w code n sa s1 q goal nq v f1 f' rs).blur.holds) :
+    ∃ f', (eqRUNSA ans gul w code (n + 1) sa sb (Nomm.n7 p q) goal nex subj f f' rs).blur.holds := by
+  have hn7 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q) =
+      tbind (nommA libT gul ans n w.trace subj p) fun v => nommA libT gul ans n w.trace v q := rfl
   obtain ⟨f1, hpE0, hqE0⟩ := hp
-  have hpE : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-      RunSpec.blur (match nommF libT (A 0) code n w.trace subj p with
-        | some (Tone.zero v) => RunNexS w s1 nq v f1 (riders nq.th.there rs)
+  have hpE : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+      RunSpec.blur (match nommA libT gul ans n w.trace subj p with
+        | some (Tone.zero v) => RunNexS (gul := gul) w s1 nq v f1 (riders nq.th.there rs)
         | r => r) := hpE0
-  cases hpv : nommF libT (A 0) code n w.trace subj p with
+  cases hpv : nommA libT gul ans n w.trace subj p with
   | none => rw [hn7, hpv] at hS; cases hS
   | some tp =>
     rw [hpv] at hpE
     cases tp with
     | zero v =>
-      have e7 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n7 p q) =
-          nommF libT (A 0) code n w.trace v q := by rw [hn7, hpv]; rfl
+      have e7 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q) =
+          nommA libT gul ans n w.trace v q := by rw [hn7, hpv]; rfl
       rw [e7] at hS
       obtain ⟨f', hqE⟩ := hqE0 v hpv hS
       refine ⟨f', ?_⟩
-      show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n7 p q) with
-          | some (Tone.zero u) => KS w sa goal u f' rs
+      show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q) with
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f' rs
           | r => r)
       rw [e7]
       exact hpE.trans hqE
     | one x =>
-      have e7 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n7 p q) = some (Tone.one x) := by
+      have e7 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q) = some (Tone.one x) := by
         rw [hn7, hpv]; rfl
       refine ⟨f, ?_⟩
-      show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n7 p q) with
-          | some (Tone.zero u) => KS w sa goal u f rs
+      show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q) with
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs
           | r => r)
       rw [e7]
       exact hpE
     | two x =>
-      have e7 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n7 p q) = some (Tone.two x) := by
+      have e7 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q) = some (Tone.two x) := by
         rw [hn7, hpv]; rfl
       refine ⟨f, ?_⟩
-      show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n7 p q) with
-          | some (Tone.zero u) => KS w sa goal u f rs
+      show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q) with
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs
           | r => r)
       rw [e7]
       exact hpE
@@ -498,120 +500,23 @@ theorem seven_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 s
 `[%next nex]`, in one class `G`. -/
 theorem seven_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm}
-    (hc : CodeOK libT code) (hp : RunLawNG G pre rp env code sup p) (hq : RunLawG G pre rq env code (some p) q) :
-    RunLawG G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup
-      (Nomm.n7 p q) := by
-  intro goal region sa sb nex hr hflat hpre hok hG hst
-  obtain ⟨nq, s1, hrq, hrp⟩ := bind_some hr
-  obtain ⟨hpre1, Pq, Eq, g1⟩ := hq goal region sa s1 nq hrq hflat hpre hok hG hst
-  obtain ⟨hpreb, Pp, Ep, gb⟩ := hp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok (Pq.goalN hok hG) g1
-    (StatPre.of_next Pq.norm Pq.keys Pq.lax)
-  refine ⟨hpreb, Pq.then Pp, ?_, gb⟩
-  intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
-  obtain ⟨hFp, hFq⟩ := hF.seven hc
-  cases fuel with
-  | zero => simp [nommF] at hS
-  | succ n =>
-  have hh := hinted_seven env.cod p q
-  -- the world, the riders and the need that `q` handed back, in the state between
-  have hW1 : WOld w s1 (nq.laz :: rs.map (·.1)) :=
-    ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) Pq.re_le, fun e he => by
-      obtain ⟨ho, hrg⟩ := hW.frames e he
-      refine ⟨Nat.lt_of_lt_of_le ho Pq.bo_le, fun r hr => ?_⟩
-      obtain ⟨hlt, hne⟩ := hrg r hr
-      refine ⟨Nat.lt_of_lt_of_le hlt Pq.re_le, fun l hl => ?_⟩
-      rcases List.mem_cons.1 hl with rfl | hl
-      · intro hx; have := (Pq.regs r hx).1; omega
-      · exact hne l hl⟩
-  have hN1 : NeedsOK s1 (rs.map (·.1)) := fun l hl =>
-    ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) Pq.re_le,
-      fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) Pq.bo_le⟩
-  have hA1 : RidersApart ((nq.laz, A 0, whole) :: rs) :=
-    List.pairwise_cons.2 ⟨fun b hb x hx hx' => by
-      have a := (hN b.1 (List.mem_map.2 ⟨b, hb, rfl⟩)).1 x hx'
-      have := (Pq.regs x hx).1; omega, hRA⟩
-  have hL1 : LabApart s1 nq.laz (ridersE rs ++ w.frames) := fun e he _ x hx hxe => by
-    have h1 := (Pq.ent e he).1
-    rcases List.mem_append.1 hx with hx | hx
-    · have := hN.ridersE_lt hok x hx; omega
-    · have := (hW.frames x hx).1; omega
-  refine seven_eq w code n sa s1 sb p q goal nq nex subj f rs hS ?_
-  have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO.pred hFp
-    (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr)) hSp
-  exact ⟨f1, hpE, fun v hpv hSq => Eq w v rs n f1 hW hN hRA hD hO.pred (hFq n w.trace v hpv)
-    (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr)) hSq⟩
+    (hc : CodeOK libT code) (hp : RunLawNGA ans gul G pre rp env code sup p) (hq : RunLawGA ans gul G pre rq env code (some p) q) :
+    RunLawGA ans gul G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup
+      (Nomm.n7 p q) := sorry -- STUB (BWD port, script commit): the hand proof is in the next commits (hand2.py)
 
 /-- **(RUN) at `[%7 p q]` toward a goal with a need in the class `G`.** -/
 theorem seven_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm}
-    (hc : CodeOK libT code) (hp : RunLawNG G pre rp env code sup p) (hq : RunLawNG G pre rq env code (some p) q) :
-    RunLawNG G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup
-      (Nomm.n7 p q) := by
-  intro laz th region sa sb nex hr hpre hok hG hg hst
-  obtain ⟨nq, s1, hrq, hrp⟩ := bind_some hr
-  obtain ⟨hpre1, Pq, Eq, g1⟩ := hq laz th region sa s1 nq hrq hpre hok hG hg hst
-  obtain ⟨hpreb, Pp, Ep, gb⟩ := hp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok Pq.goalN g1
-    (StatPre.of_next Pq.norm Pq.keys Pq.lax)
-  refine ⟨hpreb, Pq.then Pp, ?_, gb⟩
-  intro σ w subj rs fuel f hW hN hRA hL hO hF hR hS
-  obtain ⟨hFp, hFq⟩ := hF.seven hc
-  cases fuel with
-  | zero => simp [nommF] at hS
-  | succ n =>
-  have hh := hinted_seven env.cod p q
-  have hW1 : WOld w s1 (nq.laz :: rs.map (·.1)) :=
-    ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) Pq.re_le, fun e he => by
-      obtain ⟨ho, hrg⟩ := hW.frames e he
-      refine ⟨Nat.lt_of_lt_of_le ho Pq.bo_le, fun r hr => ?_⟩
-      obtain ⟨hlt, hne⟩ := hrg r hr
-      refine ⟨Nat.lt_of_lt_of_le hlt Pq.re_le, fun l hl => ?_⟩
-      rcases List.mem_cons.1 hl with rfl | hl
-      · intro hx
-        rcases (Pq.regs r hx).1 with h | h
-        · omega
-        · exact hne laz List.mem_cons_self h
-      · exact hne l (List.mem_cons_of_mem _ hl)⟩
-  have hN1 : NeedsOK s1 (rs.map (·.1)) := fun l hl =>
-    ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) Pq.re_le,
-      fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) Pq.bo_le⟩
-  have hA1 : RidersApart ((nq.laz, A 0, whole) :: rs) :=
-    List.pairwise_cons.2 ⟨fun b hb x hx hx' => by
-      rcases (Pq.regs x hx).1 with h | h
-      · have a := (hN b.1 (List.mem_map.2 ⟨b, hb, rfl⟩)).1 x hx'
-        omega
-      · exact (List.pairwise_cons.1 hRA).1 b hb x h hx', (List.pairwise_cons.1 hRA).2⟩
-  have hL1 : LabApart s1 nq.laz (ridersE rs ++ w.frames) := fun e he hs x hx hxe => by
-    rcases (Pq.ent e he).1 with h1 | ⟨e0, he0, heq⟩
-    · rcases List.mem_append.1 hx with hx | hx
-      · have := hN.ridersE_lt hok x hx; omega
-      · have := (hW.frames x hx).1; omega
-    · -- an entry of the goal's need that is at a soft label after `q` was at one before: a block stays a block
-      have hs0 : (HoonMap.get sa.sofp e0.o).isSome = true := by
-        rcases hG.ent e0 he0 with ⟨hb, _⟩ | hl
-        · cases hb' : HoonMap.get (unpM sa.g) e0.o with
-          | none => rw [hb'] at hb; cases hb
-          | some b =>
-            obtain ⟨b1, hb1, _⟩ := Pq.keep e0.o b hb'
-            have hno := Pq.ok.not_label (o := e0.o) (by rw [hb1]; rfl)
-            rw [heq] at hno
-            rw [hno] at hs
-            cases hs
-        · exact hl
-      exact hL e0 he0 hs0 x hx (hxe.trans heq.symm)
-  refine seven_eq w code n sa s1 sb p q (CGoalL.next laz th) nq nex subj f rs hS ?_
-  have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO.pred hFp
-    (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr)) hSp
-  exact ⟨f1, hpE, fun v hpv hSq => Eq w v rs n f1 hW hN hRA hL hO.pred (hFq n w.trace v hpv)
-    (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr)) hSq⟩
+    (hc : CodeOK libT code) (hp : RunLawNGA ans gul G pre rp env code sup p) (hq : RunLawNGA ans gul G pre rq env code (some p) q) :
+    RunLawNGA ans gul G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup
+      (Nomm.n7 p q) := sorry -- STUB (BWD port, script commit): the hand proof is in the next commits (hand2.py)
 
 /-- **The law of `[%7 p q]` from the laws of `p` and `q`, in whatever class of needs and under whatever premise
 on the soft calls the two are stated in.**  The only other premise is on the table: `CodeOK`. -/
 theorem seven_law {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm}
-    (hc : CodeOK libT code) (hp : Law G pre rp env code sup p) (hq : Law G pre rq env code (some p) q) :
-    Law G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup (Nomm.n7 p q) :=
+    (hc : CodeOK libT code) (hp : LawA ans gul G pre rp env code sup p) (hq : LawA ans gul G pre rq env code (some p) q) :
+    LawA ans gul G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup (Nomm.n7 p q) :=
   ⟨seven_flat hc hp.next hq.flat, seven_next hc hp.next hq.next⟩
 
 /-- The model of `$` at `[%7 p q]`, `mono` `|`: `q` with `sup` set to `p`, then `p` toward what `q` handed
@@ -636,19 +541,19 @@ theorem runH_seven (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Opti
 of `p` and the law of `q` compiled with `sup` set to `p`. -/
 theorem law_seven (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (p q : Nomm) {G : GenSf TM → Lazy LS → Prop} (hc : CodeOK libT code)
-    (hp : Law G (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
-    (hq : Law G (EnvIf Ev env.need) (runLCS2 env snd (some p) q) env code (some p) q) :
-    Law G (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n7 p q)) env code sup (Nomm.n7 p q) := by
+    (hp : LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd (some p) q) env code (some p) q) :
+    LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n7 p q)) env code sup (Nomm.n7 p q) := by
   rw [runLCS2_seven]
-  exact seven_law hc hp hq
+  exact seven_law (gul := gul) hc hp hq
 
 /-- **The law of `[%7 p q]`, `mono` `&`**, from a state with no soft call open. -/
 theorem law_seven_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (p q : Nomm) {G : GenSf TM → Lazy LS → Prop} (hc : CodeOK libT code)
-    (hp : Law G SoftNone (runH env snd sup p) env code sup p)
-    (hq : Law G SoftNone (runH env snd (some p) q) env code (some p) q) :
-    Law G SoftNone (runH env snd sup (Nomm.n7 p q)) env code sup (Nomm.n7 p q) := by
+    (hp : LawA ans gul G SoftNone (runH env snd sup p) env code sup p)
+    (hq : LawA ans gul G SoftNone (runH env snd (some p) q) env code (some p) q) :
+    LawA ans gul G SoftNone (runH env snd sup (Nomm.n7 p q)) env code sup (Nomm.n7 p q) := by
   rw [runH_seven]
-  exact seven_law hc hp hq
+  exact seven_law (gul := gul) hc hp hq
 
 end Formalization.SkaModel.RunSpec

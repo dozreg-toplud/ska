@@ -29,6 +29,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. The pieces of `+soft-into` name no register twice -/
 
@@ -345,8 +346,8 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
         ∀ t ∈ T, (HoonMap.get s.sofp t.o).isSome = true → q.o ≠ t.o) →
       L1.Pairwise ApartR → SoftReqs s L1 →
       (∀ q ∈ labs s (L2 ++ w.frames), ∀ r ∈ flattenNeed q.sur.ned, r ∉ regsOf (labs s L1)) →
-      RunS w s' (jmp0 o) (L1 ++ (T.flatMap (Wst.news dn rn fd fr) ++ L2)) =
-        RunS w s (jmp0 o) (L1 ++ (T.map (Wst.oldI axe xn fd fr) ++ L2))
+      RunS (gul := gul) w s' (jmp0 o) (L1 ++ (T.flatMap (Wst.news dn rn fd fr) ++ L2)) =
+        RunS (gul := gul) w s (jmp0 o) (L1 ++ (T.map (Wst.oldI axe xn fd fr) ++ L2))
   | [], s, s', M, hok, _, _, _, _, _, _, _, _ => by
     cases M
     exact ⟨LabSub.of_eq rfl, hok, rfl, Nat.le_refl _, Nat.le_refl _, rfl, List.nodup_nil, (fun t ht => by cases ht),
@@ -365,7 +366,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
     obtain ⟨hbo0, hts0⟩ := hT (⟨o, sur, hs, ts⟩ : Wst) (by simp)
     have hbo0 : o < s.g.bo := hbo0
-    obtain ⟨K, P, hok1, hndn, hregn, hunp1, hrun1⟩ := into_step hok step (hlax (⟨o, sur, hs, ts⟩ : Wst) (by simp)) nd1 hlt1
+    obtain ⟨K, P, hok1, hndn, hregn, hunp1, hrun1⟩ := into_step (gul := gul) hok step (hlax (⟨o, sur, hs, ts⟩ : Wst) (by simp)) nd1 hlt1
       (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)) hn (hts0 hn)
       (hPl (⟨o, sur, hs, ts⟩ : Wst) (by simp))
     have hre1 : s.g.re ≤ gb.re := P.re_le
@@ -586,9 +587,9 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
       have hab : labs s [(⟨o, sh, dn, fd⟩ : Req), ⟨o, st, rn, fr⟩] = [] := labs_nil_of (fun q hq => by
         simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
         rcases hq with rfl | rfl <;> exact hn)
-      have eN : RunS w (⟨gb, s.soft, s.sofp⟩ : GenSf TM) (jmp0 o0)
+      have eN : RunS (gul := gul) w (⟨gb, s.soft, s.sofp⟩ : GenSf TM) (jmp0 o0)
             ((L1 ++ Wst.news dn rn fd fr (⟨o, sur, hs, ts⟩ : Wst)) ++ (T.map (Wst.oldI axe xn fd fr) ++ L2)) =
-          RunS w (⟨gb, s.soft, s.sofp⟩ : GenSf TM) (jmp0 o0)
+          RunS (gul := gul) w (⟨gb, s.soft, s.sofp⟩ : GenSf TM) (jmp0 o0)
             (L1 ++ ([(⟨o, sh, dn, fd⟩ : Req), ⟨o, st, rn, fr⟩] ++ (T.map (Wst.oldI axe xn fd fr) ++ L2))) := by
         refine RunS_reqEq w _ ?_ ?_
         · rw [List.append_assoc]
@@ -839,9 +840,9 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
         List.pairwise_append.2 ⟨hA, List.pairwise_singleton _ _, fun a ha b' hb' r hr hr' => by
           rw [List.mem_singleton.1 hb'] at hr'
           exact (hctx1 a (by simp [ha]) r hr).2.1 hr'⟩
-      have p1 : RunS w s (jmp0 o0) (([Wst.oldI axe xn fd fr (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)] ++ L1) ++ (T.map (Wst.oldI axe xn fd fr) ++ L2)) =
-          RunS w s (jmp0 o0) ((L1 ++ [Wst.oldI axe xn fd fr (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)]) ++ (T.map (Wst.oldI axe xn fd fr) ++ L2)) :=
-        RunS_perm w hok _ List.perm_append_comm hAE hSE (fun q hq r hr => by
+      have p1 : RunS (gul := gul) w s (jmp0 o0) (([Wst.oldI axe xn fd fr (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)] ++ L1) ++ (T.map (Wst.oldI axe xn fd fr) ++ L2)) =
+          RunS (gul := gul) w s (jmp0 o0) ((L1 ++ [Wst.oldI axe xn fd fr (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)]) ++ (T.map (Wst.oldI axe xn fd fr) ++ L2)) :=
+        RunS_perm (gul := gul) w hok _ List.perm_append_comm hAE hSE (fun q hq r hr => by
           obtain ⟨k1, k2, k3⟩ := keyR q (mem_labs hq) (labs_some hq) r hr
           refine ⟨k1, fun h => ?_⟩
           rw [labs_append, regsOf_append] at h
@@ -851,7 +852,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
             rw [List.mem_singleton.1 (mem_labs ha)] at hra
             exact k2 hra) o0 ho0 hsf
       -- (2) the gate of `+soft-into`
-      have g1 := softInto_run w step hok hnl nd1 hlt1 hnc1 (L1 ++ (T.map (Wst.oldI axe xn fd fr) ++ L2))
+      have g1 := softInto_run (gul := gul) w step hok hnl nd1 hlt1 hnc1 (L1 ++ (T.map (Wst.oldI axe xn fd fr) ++ L2))
         (fun q hq => by
           rw [List.append_assoc] at hq
           rcases List.mem_append.1 hq with hq | hq
@@ -923,9 +924,9 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
           rcases (hNr a (mem_labs ha) r hra).2 with h' | h'
           · exact k2 h'
           · omega
-      have p2 : RunS w s1 (jmp0 o0) ((Wst.news dn rn fd fr (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) ++ L1) ++ (T.map (Wst.oldI axe xn fd fr) ++ L2)) =
-          RunS w s1 (jmp0 o0) ((L1 ++ Wst.news dn rn fd fr (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)) ++ (T.map (Wst.oldI axe xn fd fr) ++ L2)) :=
-        RunS_perm w hok1 _ List.perm_append_comm hAN hSN hTN o0 (by omega) (by rw [hsoft]; exact hsf)
+      have p2 : RunS (gul := gul) w s1 (jmp0 o0) ((Wst.news dn rn fd fr (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) ++ L1) ++ (T.map (Wst.oldI axe xn fd fr) ++ L2)) =
+          RunS (gul := gul) w s1 (jmp0 o0) ((L1 ++ Wst.news dn rn fd fr (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)) ++ (T.map (Wst.oldI axe xn fd fr) ++ L2)) :=
+        RunS_perm (gul := gul) w hok1 _ List.perm_append_comm hAN hSN hTN o0 (by omega) (by rw [hsoft]; exact hsf)
       -- (4) the rest of the walk
       obtain ⟨b1, hb11, hb12⟩ := hkeepB o0 b hb1
       have r2 := hrun w o0 xn dn rn fd fr (L1 ++ Wst.news dn rn fd fr (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst)) L2 hedit (by rw [hsoft]; exact hsf) ⟨b1, hb11, hb12.trans hb2⟩
@@ -1118,11 +1119,11 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
       edit? axe dn rn = some xn →
       WOld w s (nex.laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) →
       RidersApart ((nex.laz, A 0, whole) :: rs) → LabApart s nex.laz (ridersE rs ++ w.frames) →
-      ∃ f', RunS w s' (jmp0 o) (riders o ((hed, dn, fd) :: (tel, rn, fr) :: rs)) =
-        RunS w s nex.th (riders nex.th.there ((nex.laz, xn, f') :: rs))) ∧
+      ∃ f', RunS (gul := gul) w s' (jmp0 o) (riders o ((hed, dn, fd) :: (tel, rn, fr) :: rs)) =
+        RunS (gul := gul) w s nex.th (riders nex.th.there ((nex.laz, xn, f') :: rs))) ∧
     ∀ {σ : Type} (w : World σ) (dn rn : Noun) (fd fr : Form) (rs : List Rider),
       edit? axe dn rn = Option.none →
-      RunS w s' (jmp0 o) (riders o ((hed, dn, fd) :: (tel, rn, fr) :: rs)) = some (Tone.two w.trace) := by
+      RunS (gul := gul) w s' (jmp0 o) (riders o ((hed, dn, fd) :: (tel, rn, fr) :: rs)) = some (Tone.two w.trace) := by
   obtain ⟨rfl, T, M, k1, k2, k3⟩ := intoLS_intW h hok
   clear h
   have hstep0 : ∃ gb, intoSure axe nex.laz.sure s.g.bo (hopS s nex.th).g = some ((hed.sure, tel.sure), gb) := by
@@ -1184,7 +1185,7 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
     have e' : t.o = s.g.bo := e
     omega
   obtain ⟨hLS', hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hKp, hFr, hTg, kH, kT, aHT, hT1, hrun⟩ :=
-    intW_law axe ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T) (s := hopS s nex.th) M hok1
+    intW_law (gul := gul) axe ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T) (s := hopS s nex.th) M hok1
     (fun t ht => by
       rcases List.mem_cons.1 ht with rfl | ht
       · exact lx0
@@ -1393,9 +1394,9 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
       (fun q _ r _ h => by simp [labs, regsOf] at h)
     rw [List.nil_append, List.nil_append] at r
     -- the side of the need
-    have eR : RunS w (hopS s nex.th) (jmp0 s.g.bo)
+    have eR : RunS (gul := gul) w (hopS s nex.th) (jmp0 s.g.bo)
           (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map (Wst.oldI axe xn fd fr) ++ riders s.g.bo rs) =
-        RunS w (emitS s ⟨[], [], Termin.hop nex.th⟩) (jmp0 s.g.bo)
+        RunS (gul := gul) w (emitS s ⟨[], [], Termin.hop nex.th⟩) (jmp0 s.g.bo)
           (riders s.g.bo ((nex.laz, xn, F) :: rs)) := by
       have e0 : ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map (Wst.oldI axe xn fd fr) = (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map Wst.spt).map
           (fun t => (⟨t.o, t.sur, xn, intoForm fd fr axe t.sur.ned⟩ : Req)) := by
@@ -1481,10 +1482,10 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
       · have h3' : s.g.re ≤ r := h3
         omega
       · exact h2 (List.mem_flatMap.2 ⟨t, ht, h3⟩)
-    have eL : RunS w s' (jmp0 s.g.bo) (riders s.g.bo ((hed, dn, fd) :: (tel, rn, fr) :: rs)) =
-        RunS w s' (jmp0 s.g.bo) (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.news dn rn fd fr) ++ riders s.g.bo rs) := by
+    have eL : RunS (gul := gul) w s' (jmp0 s.g.bo) (riders s.g.bo ((hed, dn, fd) :: (tel, rn, fr) :: rs)) =
+        RunS (gul := gul) w s' (jmp0 s.g.bo) (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.news dn rn fd fr) ++ riders s.g.bo rs) := by
       rw [riders_cons, riders_cons, ← List.append_assoc]
-      exact RunS_perm w hok' _ (hperm dn rn fd fr) (pairwise_of_nodup (by rw [hNR]; exact nN)) hSB hTB
+      exact RunS_perm (gul := gul) w hok' _ (hperm dn rn fd fr) (pairwise_of_nodup (by rw [hNR]; exact nN)) hSB hTB
         s.g.bo hbo1 (by rw [hso1]; exact hok.soft_none (Nat.le_refl _))
     rw [eL, r]
     exact eR

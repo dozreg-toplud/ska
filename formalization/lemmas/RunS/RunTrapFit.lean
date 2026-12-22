@@ -14,15 +14,17 @@ sock of the bell of the node and is a cell whose head is the formula of the bell
 * `trap_cell`: (TRAP-CELL), which the law of the deferred `%mean` with a soft call takes (`defer_soft`,
   `RunMeanSoft.lean`): where `+cell-sure` says that the sock of the bell knows a cell, the trap is no atom.
 
-(TRAP-CELL) was a premise `TrapCell code p b` of `Cls.meanSoft` until run eighteen.  That form could not hold: it
+(TRAP-CELL) was a premise `TrapCell code p b` of `ClsG.meanSoft` until run eighteen.  That form could not hold: it
 asked every subject that fits the trap nomm `p` ALONE, and `[[%1 k] %0 1]` fits every noun while the bell is
 tied to the trap only through the node (a Lean witness was in `lemmas/Fin/FinTrapCell.lean` of commit
-`dc7006fa`).  It is a theorem at the subjects that fit the node; `Cls.meanSoft` keeps the static fact
+`dc7006fa`).  It is a theorem at the subjects that fit the node; `ClsG.meanSoft` keeps the static fact
 `Drv.sockNorm b.less = true`. -/
 
 namespace Formalization.SkaModel.RunSpec
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+
+variable {gul : Noun}
 
 /-- **A normalized cape**: no cell of two capes that know nothing (`[| |]` is `|`). -/
 def capeNorm : Cape → Bool
@@ -122,7 +124,7 @@ theorem annot_mean_trap {lib : Lib} {code : Bell → Option Nomm} :
 fits the sock of the bell of the node and is a cell whose head is the formula of the bell.  At every gate and
 every trace. -/
 theorem trap_of_fits {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {b : Bell} {body : Noun}
-    {k : Option Noun} {x : Noun} (hf : Fits code (Nomm.mean p b q body k) x) {gul : Noun} {m : Nat} {t : Trace}
+    {k : Option Noun} {x : Noun} (hf : Fits (gul := gul) code (Nomm.mean p b q body k) x) {gul : Noun} {m : Nat} {t : Trace}
     {trap : Noun} (hm : nommF libT gul code m t x p = some (Tone.zero trap)) :
     SkaModel.Fits b.less trap ∧ ∃ tl, trap = C b.fol tl := by
   obtain ⟨⟨P, f, hA, hP⟩, -⟩ := hf
@@ -137,8 +139,8 @@ of the soft call of kind `%mean` cuts the trap by the need of the arm with `sure
 atom where the sock knows a cell the model has no branch.  (The fit is asked of the NODE: the bell is tied to
 the trap only through it, and the trap nomm alone fits subjects on which the fact is false.) -/
 theorem trap_cell {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {b : Bell} {body : Noun}
-    {k : Option Noun} (hn : Drv.sockNorm b.less = true) {x : Noun} (hf : Fits code (Nomm.mean p b q body k) x)
-    {m : Nat} {t : Trace} {trap : Noun} (hm : nommF libT (A 0) code m t x p = some (Tone.zero trap))
+    {k : Option Noun} (hn : Drv.sockNorm b.less = true) {x : Noun} (hf : Fits (gul := gul) code (Nomm.mean p b q body k) x)
+    {m : Nat} {t : Trace} {trap : Noun} (hm : nommF libT gul code m t x p = some (Tone.zero trap))
     {z a : Nat} (hz : sureAt z NeedOrd.none b.less = some true) (hs : slot? z trap = some (Noun.atom a)) :
     False :=
   Drv.sureAt_none_cell z b.less trap a hn (trap_of_fits hc hf hm).1 hz hs

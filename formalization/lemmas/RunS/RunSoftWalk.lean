@@ -30,6 +30,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. The requests at the labels of a call, list by list -/
 
@@ -165,14 +166,14 @@ theorem RunS_prepX {s s' : GenSf TM} (hok : StOK s)
     (w : World σ) (L L' : List Req)
     (hX : ∀ x, HoonMap.get s.soft x = none → HoonMap.get s'.soft x = none)
     (hR : ∀ x e, HoonMap.get s.soft x = some e → K x = [] ∧ ∀ J : Jmp → Prop, (e.kin ≠ 1 → J (jmp0 e.out)) →
-      Hook.Resp s.g.re P J (softX w.O (A 0) s (L ++ w.frames)) (softX w.O (A 0) s' (L' ++ w.frames)) x)
+      Hook.Resp s.g.re P J (softX w.O gul s (L ++ w.frames)) (softX w.O gul s' (L' ++ w.frames)) x)
     (hE : ∀ x, x ≠ o → (HoonMap.get (unpM s.g) x).isSome = true → ∀ (st : σ) (tr : Trace) (a a' : Regs),
       Agree s.g.re a a' → P a' →
-      EntryRel w.O (A 0) s.g.re P (K x) st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
+      EntryRel w.O gul s.g.re P (K x) st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
         ((L' ++ w.frames).filter (·.o == x)))
-    (hE2 : EntryRel w.O (A 0) s.g.re P (K o) w.st w.trace (fills w.store ((L ++ w.frames).filter (·.o == o)))
+    (hE2 : EntryRel w.O gul s.g.re P (K o) w.st w.trace (fills w.store ((L ++ w.frames).filter (·.o == o)))
       w.store ((L' ++ w.frames).filter (·.o == o))) :
-    RunS w s' (jmp0 o) L' = RunS w s (jmp0 o) L := by
+    RunS (gul := gul) w s' (jmp0 o) L' = RunS (gul := gul) w s (jmp0 o) L := by
   obtain ⟨bt, hbt, hpar⟩ := hb
   obtain ⟨rank, hrank, hrankS⟩ := hok.acyc
   have htl := unpM_targets hok rank hrank hbt

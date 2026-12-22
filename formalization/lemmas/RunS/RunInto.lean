@@ -21,6 +21,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. Immediates, moves and conses on one store -/
 
@@ -1127,8 +1128,8 @@ theorem into_step {s : GenSf TM} {gb : Gen TM} {o axe : Nat} {sur sd sr : Sure L
       HoonMap.get s.soft o0 = none →
       (∃ b, HoonMap.get (unpM s.g) o0 = some b ∧ b.par = []) →
       (∀ q ∈ L1 ++ L2 ++ w.frames, ∀ z ∈ flattenNeed q.sur.ned, z < s.g.re ∧ z ∉ flattenNeed sur.ned) →
-      RunS w ⟨gb, s.soft, s.sofp⟩ (jmp0 o0) (L1 ++ ⟨o, sd, d, fd⟩ :: ⟨o, sr, r, fr⟩ :: L2) =
-        RunS w s (jmp0 o0) (L1 ++ ⟨o, sur, x, intoForm fd fr axe sur.ned⟩ :: L2) := by
+      RunS (gul := gul) w ⟨gb, s.soft, s.sofp⟩ (jmp0 o0) (L1 ++ ⟨o, sd, d, fd⟩ :: ⟨o, sr, r, fr⟩ :: L2) =
+        RunS (gul := gul) w s (jmp0 o0) (L1 ++ ⟨o, sur, x, intoForm fd fr axe sur.ned⟩ :: L2) := by
   obtain ⟨lr, hl, hlr, hn⟩ := intoSure_some hs
   obtain ⟨_, sibs, C, Mu, I, enr, P0⟩ := intoNeed_specL hn hok.nodrop hnd hlt
   obtain ⟨_, hndn0, hregn0, hKf, _⟩ := I.facts hnd hlt
@@ -1179,7 +1180,7 @@ theorem into_step {s : GenSf TM} {gb : Gen TM} {o axe : Nat} {sur sd sr : Sure L
       (by show labs s _ = labs s _; simp [labs, List.filter_cons, hto]),
     RunS_reqEq w _ e2 (by simp [labs, List.filter_cons, hto])]
   have claim : ∀ x0 (st0 : σ) (tr : Trace) (a a' : Regs), Agree s.g.re a a' →
-      EntryRel w.O (A 0) s.g.re (fun _ => True) (at1 o (C ++ Mu) x0) st0 tr
+      EntryRel w.O gul s.g.re (fun _ => True) (at1 o (C ++ Mu) x0) st0 tr
         (fills a ((((⟨o, sur, x, F⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0))) a'
         ((((⟨o, sd, d, fd⟩ : Req) :: ⟨o, sr, r, fr⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0)) := by
     intro x0 st0 tr a a' hAg
@@ -1196,7 +1197,7 @@ theorem into_step {s : GenSf TM} {gb : Gen TM} {o axe : Nat} {sur sd sr : Sure L
       subst hF
       rw [esr]
       exact into_entry I hnd hlt hlax hl hedit x0 fd fr _
-        (fun q hq z hz => hctx q (List.mem_filter.1 hq).1 z hz) w.O (A 0) st0 tr a a' hAg
+        (fun q hq z hz => hctx q (List.mem_filter.1 hq).1 z hz) w.O gul st0 tr a a' hAg
     · rw [show at1 o (C ++ Mu) x0 = [] from if_neg hx]
       have f1 : (((⟨o, sur, x, F⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0) =
           ((L1 ++ L2) ++ w.frames).filter (·.o == x0) :=
@@ -1206,10 +1207,10 @@ theorem into_step {s : GenSf TM} {gb : Gen TM} {o axe : Nat} {sur sd sr : Sure L
         (filter_cons_ne (q := (⟨o, sd, d, fd⟩ : Req)) (Ne.symm hx)).trans
           (filter_cons_ne (q := (⟨o, sr, r, fr⟩ : Req)) (Ne.symm hx))
       rw [f1, f2]
-      exact entryRel_same w.O (A 0) st0 tr rfl hAg
+      exact entryRel_same w.O gul st0 tr rfl hAg
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
-  exact RunS_prep (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o (C ++ Mu)) hunp rfl rfl
+  exact RunS_prep (gul := gul) (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o (C ++ Mu)) hunp rfl rfl
     (fun k _ => by show HoonMap.get gb.cond k = _; rw [hcd])
     (fun x0 e he => if_neg (fun h => by rw [h, hts] at he; cases he)) o0 hb hso w _ _
     (labsU_of_labs (by show labs s _ = labs s _; simp [labs, List.filter_cons, hto]))
@@ -1259,8 +1260,8 @@ theorem inl_law (axe : Nat) : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, I
       HoonMap.get s.soft o = none →
       (∃ b, HoonMap.get (unpM s.g) o = some b ∧ b.par = []) →
       (∀ q ∈ L1 ++ L2 ++ w.frames, ∀ z ∈ flattenNeed q.sur.ned, z < s.g.re ∧ z ∉ T.flatMap Spt.regs) →
-      RunS w ⟨g', s.soft, s.sofp⟩ (jmp0 o) (L1 ++ (T.flatMap (Spt.news d r fd fr) ++ L2)) =
-        RunS w s (jmp0 o) (L1 ++ (T.map (Spt.oldI axe x fd fr) ++ L2))
+      RunS (gul := gul) w ⟨g', s.soft, s.sofp⟩ (jmp0 o) (L1 ++ (T.flatMap (Spt.news d r fd fr) ++ L2)) =
+        RunS (gul := gul) w s (jmp0 o) (L1 ++ (T.map (Spt.oldI axe x fd fr) ++ L2))
   | [], s, g', M, hok, _, _, _, _, _, _ => by
     cases M
     refine ⟨fun _ => [], hok, Prep.refl s.g, fun x => ?_, fun _ _ => rfl, List.nodup_nil,
@@ -1275,7 +1276,7 @@ theorem inl_law (axe : Nat) : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, I
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
     have hlt2 : ∀ x ∈ T.flatMap Spt.regs, x < s.g.re := fun x hx =>
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
-    obtain ⟨K, P, hok1, hndn, hreg1, hunp1, hrun1⟩ := into_step hok step (hlax t (by simp)) nd1 hlt1
+    obtain ⟨K, P, hok1, hndn, hreg1, hunp1, hrun1⟩ := into_step (gul := gul) hok step (hlax t (by simp)) nd1 hlt1
       (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx))
       (hT t (by simp)).1 (hT t (by simp)).2 (hPl t (by simp))
     have hre1 := P.re_le
@@ -1511,7 +1512,7 @@ theorem fills_none_has : ∀ (L : List Req) (m : Regs) (q : Req), q ∈ L → (�
 
 /-- What `+into` hands back, from the state `s` to `s'` with the need `don` of the new part and the need `rcp` of
 the edited noun at the new block `o`. -/
-structure IntoPost (axe : Nat) (s s' : GenSf TM) (nex : NextL LS) (don rcp : Lazy LS) (o : Nat) : Prop where
+structure IntoPost (axe : Nat) (s s' : GenSf TM) (nex : NextL LS) (don rcp : Lazy LS) (o : Nat) (gul : Noun := A 0) : Prop where
   ok : StOK s'
   soft : s'.soft = s.soft
   sofp : s'.sofp = s.sofp
@@ -1539,15 +1540,15 @@ structure IntoPost (axe : Nat) (s s' : GenSf TM) (nex : NextL LS) (don rcp : Laz
     edit? axe d r = some x →
     WOld w s (nex.laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) →
     RidersApart ((nex.laz, A 0, whole) :: rs) →
-    ∃ f', RunS w s' (jmp0 o) (riders o ((don, d, fd) :: (rcp, r, fr) :: rs)) =
-      RunS w s nex.th (riders nex.th.there ((nex.laz, x, f') :: rs))
+    ∃ f', RunS (gul := gul) w s' (jmp0 o) (riders o ((don, d, fd) :: (rcp, r, fr) :: rs)) =
+      RunS (gul := gul) w s nex.th (riders nex.th.there ((nex.laz, x, f') :: rs))
   /-- the axis is not 0 -/
   ax : 1 ≤ axe
   /-- (RUN), second line: where `r` has no part at `axe`, the new code crashes on entry to the new block, with
   the trace of the entry -/
   crash : ∀ {σ : Type} (w : World σ) (d r : Noun) (fd fr : Form) (rs : List Rider),
     edit? axe d r = Option.none →
-    RunS w s' (jmp0 o) (riders o ((don, d, fd) :: (rcp, r, fr) :: rs)) = some (Tone.two w.trace)
+    RunS (gul := gul) w s' (jmp0 o) (riders o ((don, d, fd) :: (rcp, r, fr) :: rs)) = some (Tone.two w.trace)
 
 set_option maxHeartbeats 1600000 in
 /-- **(INTO), the law of `+into`** (Hoon line 6410) for a need with no entry at a soft label.  For the noun `x`
@@ -1557,7 +1558,7 @@ need about `x`.  Where `r` has no part at `axe`, the run of the new code is a cr
 the look at `axe` that `+into-sure` adds (Hoon line 6356) fails. -/
 theorem into_law {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {don rcp : Lazy LS} {o : Nat}
     (h : intoLS nex axe s = some ((don, rcp, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
-    (hN : NoSoftEnt s nex.laz) (hlax : laxOK nex.laz = true) : IntoPost axe s s' nex don rcp o := by
+    (hN : NoSoftEnt s nex.laz) (hlax : laxOK nex.laz = true) : IntoPost (gul := gul) axe s s' nex don rcp o := by
   obtain ⟨rfl, i1, i2, T, M, k1, k2, k3⟩ := intoLS_inl h hok hN
   obtain ⟨g', so, sp⟩ := s'
   have i1' : so = s.soft := i1
@@ -1605,7 +1606,7 @@ theorem into_law {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {don rcp : Lazy 
       rw [← hes]; exact lxe e he
   have hndT : ((⟨s.g.bo, nex.laz.sure, don.sure, rcp.sure⟩ :: T : List Spt).flatMap Spt.regs).Nodup := by
     rw [hTr]; exact G.nodup
-  obtain ⟨KK, hok', P, hunp, hKK, nN, rN, hrun⟩ := inl_law axe _ (s := hopS s nex.th) M' hok1 hlaxT hndT
+  obtain ⟨KK, hok', P, hunp, hKK, nN, rN, hrun⟩ := inl_law (gul := gul) axe _ (s := hopS s nex.th) M' hok1 hlaxT hndT
     (fun x hx => G.regs x (by rw [← hTr]; exact hx)) (fun x hx => G.ncond x (by rw [← hTr]; exact hx)) hTo
     (fun t ht o' c hc => by
       rcases List.mem_cons.1 ht with rfl | ht
@@ -1721,8 +1722,8 @@ theorem into_law {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {don rcp : Lazy 
     have nop : ∀ (L : List Req), ∀ q ∈ L, (!sureEmpty q.sur) = false → ∀ m, fillReq m q = some m :=
       fun L q _ hq m => fillReq_empty m q.o q.sur q.v q.f (by simpa using hq)
     -- the side of the halves
-    have eL : RunS w ⟨g', s.soft, s.sofp⟩ (jmp0 s.g.bo) (riders s.g.bo ((don, d, fd) :: (rcp, r, fr) :: rs)) =
-        RunS w ⟨g', s.soft, s.sofp⟩ (jmp0 s.g.bo)
+    have eL : RunS (gul := gul) w ⟨g', s.soft, s.sofp⟩ (jmp0 s.g.bo) (riders s.g.bo ((don, d, fd) :: (rcp, r, fr) :: rs)) =
+        RunS (gul := gul) w ⟨g', s.soft, s.sofp⟩ (jmp0 s.g.bo)
           ((⟨s.g.bo, nex.laz.sure, don.sure, rcp.sure⟩ :: T : List Spt).flatMap (Spt.news d r fd fr) ++
             riders s.g.bo rs) := by
       rw [riders_cons, riders_cons, about_eq, about_eq, hEnt (fun t => t.sh) don d fd k2,
@@ -1761,10 +1762,10 @@ theorem into_law {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {don rcp : Lazy 
           labs_nil_of hlabN]
         rfl
     -- the side of the need
-    have eR : RunS w (hopS s nex.th) (jmp0 s.g.bo)
+    have eR : RunS (gul := gul) w (hopS s nex.th) (jmp0 s.g.bo)
           ((⟨s.g.bo, nex.laz.sure, don.sure, rcp.sure⟩ :: T : List Spt).map (Spt.oldI axe x fd fr) ++
             riders s.g.bo rs) =
-        RunS w (emitS s ⟨[], [], Termin.hop nex.th⟩) (jmp0 s.g.bo)
+        RunS (gul := gul) w (emitS s ⟨[], [], Termin.hop nex.th⟩) (jmp0 s.g.bo)
           (riders s.g.bo ((nex.laz, x, F) :: rs)) := by
       rw [riders_cons, about_eq, entries_keys, ← k1, List.map_map]
       refine RunS_reqEq w _ (ReqEq.append ?_ (ReqEq.refl _)) ?_

@@ -36,6 +36,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 set_option maxHeartbeats 3200000 in
 /-- **The run of `p` toward a born need `lazP`, with the need `nexFol` of what came before riding, and
@@ -48,7 +50,7 @@ need of what came before riding FIRST among the riders (the order in which the l
 theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (region : List Nat)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
     {s1 sK s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {lazP : Lazy LS}
     {nexFol : NextL LS} (PQ : PostN s1 s5 lazG thG region nexFol)
     (hK1 : s1.g.bo ≤ sK.g.bo) (hK5 : sK.g.bo ≤ s5.g.bo) (hKr : s1.g.re ≤ sK.g.re)
@@ -65,13 +67,13 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
-      OracleAt w.O code env.need fuel 0 → FitsS code sup p subj →
+      OracleAtA w.O ans gul code env fuel 0 → FitsS (gul := gul) code sup p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
-      (nommF libT (A 0) code fuel w.trace subj p).isSome = true →
-      ∃ fc fP, RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj p with
+      (nommA libT gul ans fuel w.trace subj p).isSome = true →
+      ∃ fc fP, RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with
           | some (Tone.zero vp) =>
-              KS w s5 (CGoalL.next lazP nexFol.th) vp fP ((nexFol.laz, subj, fc) :: rs)
+              KS (gul := gul) w s5 (CGoalL.next lazP nexFol.th) vp fP ((nexFol.laz, subj, fc) :: rs)
           | x => x)) := by
   have b35 := PQ.bo_le
   have r35 := PQ.re_le
@@ -152,7 +154,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         have a := eS q hq
         have b := eF e he
         omega) (pairOK_of_noPNN _ _ PQ.norm.1) PP.lax PQ.lax }
-  have L := copy_law h7 PP.ok CP
+  have L := copy_law (gul := gul) h7 PP.ok CP
   have TY := copyPost_tidy h7 ⟨PP.keys, PP.norm⟩ ⟨PQ.keys, PQ.norm⟩ PP.lax PQ.lax
   have b67 := L.bo_le
   have r67 := L.re_le
@@ -398,10 +400,10 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           obtain ⟨q', hq', ho, _⟩ := entries_o he
           have := (hN r.1 (List.mem_map_of_mem hr)).2 q' hq'; omega
       · have := (hW.frames e he).1; omega
-    obtain ⟨fp, hpE⟩ : ∃ fp, RunSpec.blur (RunNexS w s6 nexSub subj fc
+    obtain ⟨fp, hpE⟩ : ∃ fp, RunSpec.blur (RunNexS (gul := gul) w s6 nexSub subj fc
           (riders nexSub.th.there ((nexFol.laz, subj, fc) :: rs))) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj p with
-          | some (Tone.zero v) => KS w s5 (CGoalL.next lazP nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with
+          | some (Tone.zero v) => KS (gul := gul) w s5 (CGoalL.next lazP nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
           | x => x) :=
       EP w subj ((nexFol.laz, subj, fc) :: rs) fuel fc hW5 hN5 hA5 hLA hO hF hRp hS
     refine ⟨fc, fp, ?_⟩

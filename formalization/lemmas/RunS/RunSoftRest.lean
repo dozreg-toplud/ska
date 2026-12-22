@@ -23,6 +23,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {gul : Noun}
+
 /-- A register of the sure need or of the need of an entry is a register of the lazy need. -/
 theorem mem_lazyRegs_of {l : Lazy LS} {o x : Nat} {sur : Sure LS}
     (hm : (x, sur) ∈ ((o, l.sure) :: l.ents.map fun e => (e.o, e.sure))) {d : Nat}
@@ -92,8 +94,8 @@ theorem preStS_free {s : GenSf TM} {nex : NextL LS} (R : PreStS s nex) (hO : Onc
 /-- `S1Rest.free` at the state that `+run` toward `%done` hands back, from `StOK s0` and the run of a nomm of
 `Cls`. -/
 theorem run_free (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     ∀ x sur, (x, sur) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) →
@@ -108,13 +110,13 @@ third clause of (OWN)): `then.nex` and the label of every entry of the need hand
 open deferred `%mean`.  Executed before: harness H53 / H70, rows `sNexTOwn`, `sNexEOwn` (their `ownB53` reads
 the epilogue), 0 false. -/
 theorem run_epi (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     ∀ x sur, (x, sur) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) →
       ∀ o2 e2, HoonMap.get s1.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x := by
-  obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  obtain ⟨hP, _⟩ := run_done_post (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   have hnew : s0.g.bo ≤ nex.th.there := hP.th_new.resolve_right (fun h => h)
   intro x sur hx o2 e2 he2 ep body hk ha
   rcases List.mem_cons.1 hx with hx | hx
@@ -129,13 +131,13 @@ the clause `born` of the law): from a state with no open call, `then.nex` is beh
 deferred `%mean`, that is, every way from `then.nex` to the epilogue passes the block of the bond.  Executed
 before in shadows: harness H71, rows `sEpiFrBorn`, `sEpiFrOld`, `sEpiFrRec`, 0 false. -/
 theorem run_before (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ∀ x, HoonMap.get s0.soft x = none) :
     ∀ x e, HoonMap.get s1.soft x = some e → e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
       ¬ Before s1 x epil nex.th.there := by
-  obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  obtain ⟨hP, _⟩ := run_done_post (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   intro x e he hk epil body ha
   rcases Nat.lt_or_ge x s0.g.bo with hx | hx
   · rw [hP.soft_old x hx, h0 x] at he; cases he
@@ -398,8 +400,8 @@ theorem preStS_pend {s : GenSf TM} {nex : NextL LS} (R : PreStS s nex) (hO : Onc
 /-- The four facts of the pending registers at the state that `+run` toward `%done` hands back, from `StOK s0`
 and the run of a nomm of `Cls`: the hypotheses `hPR`, `hPD`, `hplt`, `hPP` of `preR_of`. -/
 theorem run_pend (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     (∀ y r, PendP s1 nex.laz y r → ∀ o e, HoonMap.get s1.soft o = some e → ∀ q ∈ e.req,
