@@ -183,6 +183,7 @@ import lemmas.Total.KerfProof
 import lemmas.Total.KerfShape
 import lemmas.Total.LaxOrd
 import lemmas.Total.LiftS
+import lemmas.Total.MergeMid
 import lemmas.Total.MsgKept
 import lemmas.Total.NaryC
 import lemmas.Total.NaryWire

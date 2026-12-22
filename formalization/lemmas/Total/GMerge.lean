@@ -52,7 +52,7 @@ structure MergeExt (G G' : BG) (e p m out a mm pro : Nat) (op op' : Pole) : Prop
   hp : G p = some ⟨[], [op], Termin.hop ⟨[], out⟩⟩
   hd : aliasDst op = some pro
   hd' : aliasDst op' = some a
-  hrd : aliasReads op' = aliasReads op
+  hrd : ∀ r, r ∈ aliasReads op' → r ∈ aliasReads op
   /-- `m` is a new label, no block jumps to it, and it is not the entry -/
   hm : G m = none
   hmj : ∀ x b j, G x = some b → j ∈ getJmps b.fin → j.there ≠ m
@@ -277,7 +277,8 @@ theorem gInv_merge (M : MergeExt G G' e p m out a mm pro op op') (hG : GInv In G
     · -- the block `p`
       rcases readAt_inv hr with ⟨o1, ho1, hr1⟩ | ⟨hi, hf⟩
       · obtain ⟨hi0, ho1e⟩ := single_get ho1
-        rw [ho1e, M.hrd] at hr1
+        rw [ho1e] at hr1
+        replace hr1 := M.hrd _ hr1
         have hrG : ReadAt ⟨[], [op], Termin.hop ⟨[], out⟩⟩ 0 r :=
           readAt_body (b := ⟨[], [op], Termin.hop ⟨[], out⟩⟩) (i := 0) rfl hr1
         rw [hx, filt_ne _ M.pm] at hpG
@@ -367,7 +368,8 @@ theorem gInv_merge (M : MergeExt G G' e p m out a mm pro op op') (hG : GInv In G
     rcases M.blk hb with ⟨hx, rfl⟩ | ⟨hx, rfl⟩ | ⟨hxp, hxm, hb0⟩
     · rcases readAt_inv hr with ⟨o1, ho1, hr1⟩ | ⟨hi, hf⟩
       · obtain ⟨hi0, ho1e⟩ := single_get ho1
-        rw [ho1e, M.hrd] at hr1
+        rw [ho1e] at hr1
+        replace hr1 := M.hrd _ hr1
         have hop : GFrom G e p := by
           rw [← hx]
           exact (M.reach ho (by rw [hx]; exact M.pm)).1 M.hme.symm
