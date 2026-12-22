@@ -15,6 +15,7 @@ gen.py; do not edit.  Arms: s6/comp/$/add-ops/$.
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
+set_option Elab.async false
 
 namespace Formalization
 namespace Link
@@ -32,6 +33,7 @@ theorem add_ops_fol : st.env «s6/comp/$/add-ops/$».row.f = fol0 := by kernel_r
 theorem add_ops_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/comp/$/add-ops/$».row.k x) :
     minkR lib gul t x fol0 = nommG lib gul t x «s6/comp/$/add-ops/$».nomm := add_ops_fol ▸ «s6/comp/$/add-ops/$».run lib gul t hx
 
+l2_timed "s6/comp/$/add-ops/$" in
 /-- **Layer two of `+add-ops`** (generated): on the gate with the sample `[o ops]`, the Nock of the pill is `addOps`. -/
 theorem «s6/comp/$/add-ops».l2 (lib : Lib) {bat pay fr : Noun} (g : Gen (TreapMap Hoon.mugF)) (hctx : den st add_ops_ctxK (C bat (C (genNoun g fr) pay))) (o : Nat) (ops : List Pole) (hrun : g.drop = false) (hl2 : slot? 262143 pay = some Pill.layer2) :
     ∀ r, addOps o ops g = some r →

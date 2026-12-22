@@ -15,6 +15,7 @@ gen.py; do not edit.  Arms: s6/comp/$/must/$.
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
+set_option Elab.async false
 
 namespace Formalization
 namespace Link
@@ -32,6 +33,7 @@ theorem must_fol : st.env «s6/comp/$/must/$».row.f = fol0 := by kernel_rfl
 theorem must_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/comp/$/must/$».row.k x) :
     minkR lib gul t x fol0 = nommG lib gul t x «s6/comp/$/must/$».nomm := must_fol ▸ «s6/comp/$/must/$».run lib gul t hx
 
+l2_timed "s6/comp/$/must/$" in
 /-- **Layer two of `+must`** (generated): on the gate with the sample `[ned]`, the Nock of the pill is `must`. -/
 theorem «s6/comp/$/must».l2 (lib : Lib) {bat pay fr : Noun} (g : Gen (TreapMap Hoon.mugF)) (hctx : den st must_ctxK (C bat (C (genNoun g fr) pay))) (ned : Need) (hrun : g.drop = false) :
     ∀ r, must ned g = some r →

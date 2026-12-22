@@ -173,6 +173,14 @@ elab "l2_ih" : tactic => Lean.Elab.Tactic.withMainContext do
     if done then break
   unless done do Lean.throwError "l2_ih: no induction hypothesis to take"
 
+/-- **The time of one generated theorem** (wall, elaboration and kernel; the file sets `Elab.async false`): the
+line `L2TIME name ms` of the build log, read by `tools/linkgen/progress.py`. -/
+elab "l2_timed " n:str " in " c:command : command => do
+  let t0 ← IO.monoMsNow
+  Lean.Elab.Command.elabCommand c
+  let t1 ← IO.monoMsNow
+  Lean.logInfo m!"L2TIME {n.getString} {t1 - t0} ms"
+
 /-! ## The shapes of the encoders (a function of the mold) -/
 
 @[simp] theorem NeedOrd.wut_toNoun (n : NeedOrd) : wut n.toNoun = A 0 := by cases n <;> rfl

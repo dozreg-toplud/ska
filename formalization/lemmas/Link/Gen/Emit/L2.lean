@@ -15,6 +15,7 @@ gen.py; do not edit.  Arms: s6/comp/$/emir/$ s6/comp/$/emit/$.
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
+set_option Elab.async false
 
 namespace Formalization
 namespace Link
@@ -33,6 +34,7 @@ theorem emir_fol : st.env «s6/comp/$/emir/$».row.f = fol0 := by kernel_rfl
 theorem emir_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/comp/$/emir/$».row.k x) :
     minkR lib gul t x fol0 = nommG lib gul t x «s6/comp/$/emir/$».nomm := emir_fol ▸ «s6/comp/$/emir/$».run lib gul t hx
 
+l2_timed "s6/comp/$/emir/$" in
 /-- **Layer two of `+emir`** (generated): on the gate with the sample `[o blob]`, the Nock of the pill is `emir`. -/
 theorem «s6/comp/$/emir».l2 (lib : Lib) {bat pay fr : Noun} (g : Gen (TreapMap Hoon.mugF)) (hctx : den st emir_ctxK (C bat (C (genNoun g fr) pay))) (o : Nat) (blob : Blob) (hrun : g.drop = false) (hl2 : slot? 262143 pay = some Pill.layer2) :
     ∀ r, emir o blob g = some r →
@@ -56,6 +58,7 @@ theorem emit_fol : st.env «s6/comp/$/emit/$».row.f = fol1 := by kernel_rfl
 theorem emit_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/comp/$/emit/$».row.k x) :
     minkR lib gul t x fol1 = nommG lib gul t x «s6/comp/$/emit/$».nomm := emit_fol ▸ «s6/comp/$/emit/$».run lib gul t hx
 
+l2_timed "s6/comp/$/emit/$" in
 /-- **Layer two of `+emit`** (generated): on the gate with the sample `[blob]`, the Nock of the pill is `emit`. -/
 theorem «s6/comp/$/emit».l2 (lib : Lib) {bat pay fr : Noun} (g : Gen (TreapMap Hoon.mugF)) (hctx : den st emit_ctxK (C bat (C (genNoun g fr) pay))) (blob : Blob) (hrun : g.drop = false) (hl2 : slot? 262143 pay = some Pill.layer2) :
     ∀ r, emit blob g = some r →
