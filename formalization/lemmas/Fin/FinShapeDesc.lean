@@ -30,6 +30,7 @@ model whatever its exact text, once its list is shown to be `DescFirst`.
   pairwise, and `free_blk` (`FinShapeFree.lean`) is the algebra of the block once the pieces carry their `m`.
 
 * **`desc_piece`**: a soft piece under (DC) asks `wOf` of its need with such an `m`, and has `PcLk`.
+* **`desc_blk`**: the block: what the pieces ask with their looks unites to what the entry asks.
 * `above_lt`, `off_or_above`, **`descFirst_of_sorted`**: a list of axes in which every later one is the smaller
   number is `DescFirst`: what the round's `+looks` (the axes sorted from the largest down) gives.
 -/
@@ -595,6 +596,64 @@ theorem desc_piece {Le : List Nat} {X : NeedOrd} {L : List Nat} (hX : X = NeedOr
   · subst h
     exact Or.inr (List.eq_nil_of_subset_nil (fun c hcm => hs.subset hcm))
 
+/-- **A soft block under (DC), by lists.**  `me`: the looks of the entry with no look of the entry under them;
+`mOf i`: those of the piece `i` (as `desc_piece` gives them).  Every look of the entry is a look of a piece, and
+the union of the needs is `%none` at the members of `me`: what the pieces ask with their looks agrees pairwise
+and unites to the union of the needs with the paths of `me`, which is what the entry asks (`lookFold_desc0`). -/
+theorem desc_blk {Le me : List Nat} (hme : me.Pairwise Off)
+    (hmeI : ∀ c, c ∈ me ↔ c ∈ Le ∧ ∀ b ∈ Le, ¬ Above c b)
+    (items : List (NeedOrd × List Nat)) (mOf : NeedOrd × List Nat → List Nat)
+    (hP : Pieces (items.map Prod.fst))
+    (hm : ∀ i ∈ items, PcLk (i.1, mOf i) ∧ (∀ c, c ∈ mOf i ↔ c ∈ i.2 ∧ ∀ b ∈ i.2, ¬ Above c b) ∧
+      (∀ c ∈ mOf i, c ∈ Le ∧ ∀ b ∈ Le, ¬ Above c b))
+    (hsub : ∀ i ∈ items, ∀ c ∈ i.2, c ∈ Le) (hcov : ∀ c ∈ Le, ∃ i ∈ items, c ∈ i.2)
+    (hN : ∀ a ∈ me, NoneAt (blkU (items.map Prod.fst)) a) :
+    PiecesA (items.map fun i => wOf (i.1, mOf i)) ∧
+      blkU (items.map fun i => wOf (i.1, mOf i)) = uniOrd (PU me) (blkU (items.map Prod.fst)) := by
+  have e1 : (items.map fun i => (i.1, mOf i)).map Prod.fst = items.map Prod.fst := by
+    rw [List.map_map]; rfl
+  have e2 : (items.map fun i => (i.1, mOf i)).map wOf = items.map fun i => wOf (i.1, mOf i) := by
+    rw [List.map_map]; rfl
+  have hmem : ∀ c, c ∈ (items.map fun i => (i.1, mOf i)).flatMap Prod.snd ↔ c ∈ me := by
+    intro c
+    constructor
+    · intro h
+      obtain ⟨i', hi', hc⟩ := List.mem_flatMap.1 h
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hi'
+      exact (hmeI c).2 ((hm i hi).2.2 c hc)
+    · intro h
+      obtain ⟨hcL, hleaf⟩ := (hmeI c).1 h
+      obtain ⟨i, hi, hci⟩ := hcov c hcL
+      exact List.mem_flatMap.2 ⟨(i.1, mOf i), List.mem_map.2 ⟨i, hi, rfl⟩,
+        ((hm i hi).2.1 c).2 ⟨hci, fun b hb => hleaf b (hsub i hi b hb)⟩⟩
+  obtain ⟨hA, hE⟩ := free_blk hme (items.map fun i => (i.1, mOf i)) (by rw [e1]; exact hP)
+    (fun i' hi' => by obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hi'; exact (hm i hi).1)
+    (fun i' hi' a ha => by
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hi'
+      exact (hmeI a).2 ((hm i hi).2.2 a ha))
+    (by rw [e1]; exact hN)
+  rw [e2] at hA hE
+  rw [e1] at hE
+  refine ⟨hA, ?_⟩
+  rw [hE]
+  have hall : AllA (((items.map fun i => (i.1, mOf i)).flatMap Prod.snd).map pathO ++ me.map pathO) := by
+    rw [← List.map_append]
+    exact paths_allA hme (fun a ha => by
+      rcases List.mem_append.1 ha with h | h
+      · exact (hmem a).1 h
+      · exact h)
+  have hpu : PU ((items.map fun i => (i.1, mOf i)).flatMap Prod.snd) = PU me := by
+    unfold PU
+    refine blkA_ext hall (fun x => ?_)
+    constructor
+    · intro hx
+      obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hx
+      exact List.mem_map.2 ⟨a, (hmem a).1 ha, rfl⟩
+    · intro hx
+      obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hx
+      exact List.mem_map.2 ⟨a, (hmem a).2 ha, rfl⟩
+  rw [hpu]
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
@@ -606,3 +665,4 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.Drv.leaves_iff
 #print axioms Formalization.SkaModel.RunSpec.Drv.descFirst_of_sorted
 #print axioms Formalization.SkaModel.RunSpec.Drv.desc_piece
+#print axioms Formalization.SkaModel.RunSpec.Drv.desc_blk
