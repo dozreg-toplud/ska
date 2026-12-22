@@ -25,7 +25,7 @@ what the two walks keep between the steps, and the law of the walk AT ONE NOMM i
   labels (`ThOK`), and so is the block of the jump handed back.  (The walk of `+collapse-lazy-atom` runs its gate
   at the block of the goal's jump too: were it a soft label, the gate would retire it.)
 
-PROVED here: `simSum_of_walk`: `SimSum T` from `WalkAt` at every nomm of the table (and (S-STATIC) for the sweep's
+PROVED here: `simAt_of_walk`: (SHAPE-SIM) at one compile from `WalkAt` at its nomm (and (S-STATIC) for the sweep's
 return), so the statement of the walk is enough at the top; the cases `walk_cons`, `walk_n0`, `walk_n1`,
 `walk_n3`, `walk_n4`, `walk_n5`, `walk_n7`, `walk_n10`, `walk_n11s`, `walk_n11d`, `walk_n12`, each from the law at
 the sub-nomms.  The case `%6`, the indirect call and the induction over the nomm are in `FinShapeSix.lean`.
@@ -1628,7 +1628,7 @@ theorem walk_n7 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
   rw [runShape]
   exact sm_bind r1 r2
 
-/-! ## The top: `SimSum` from the law of the walk -/
+/-! ## The top: (SHAPE-SIM) at one compile from the law of the walk -/
 
 /-- The two states at the start of a compile are under the invariant, with the empty renaming. -/
 theorem stI_start : StI ⟨fun _ _ => False, fun _ _ => False, fun _ _ => False⟩ (rsSt0 : Comp.RSt LS)
@@ -1685,14 +1685,6 @@ theorem simAt_of_walk {T : Tab} {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache}
     rw [hl, hlaz]
     exact relB_waySum I.mf1 R
 
-/-- **`SimSum T` from the law of the walk** at every nomm of the table, and (S-STATIC) of the nomms. -/
-theorem simSum_of_walk {T : Tab}
-    (hsh : ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm), T.inl b = some nm →
-      StOK scc ml [] c → Total.ShOK (senvOf T scc ml [] c) nm)
-    (hw : ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm), T.inl b = some nm →
-      StOK scc ml [] c → WalkAt (senvOf T scc ml [] c) (envOf T scc ml [] c) (sndOf T.code) nm) : SimSum T :=
-  fun scc ml c b nm r st hinl hst hm => simAt_of_walk (hsh scc ml c b nm hinl hst) (hw scc ml c b nm hinl hst) hm
-
 end Drv
 end Formalization.SkaModel.RunSpec
 
@@ -1721,4 +1713,4 @@ open Formalization.SkaModel.RunSpec.Drv in
 open Formalization.SkaModel.RunSpec.Drv in
 #print axioms walk_n7
 open Formalization.SkaModel.RunSpec.Drv in
-#print axioms simSum_of_walk
+#print axioms simAt_of_walk

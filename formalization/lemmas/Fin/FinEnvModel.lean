@@ -91,14 +91,17 @@ theorem rdHyp_model : RdHyp tabL where
     rcases h with h | h
     · cases h
     · cases h
-  done := fun _ _ _ b _ r _ _ _ _ _ _ _ => sureReadAt_loop b r.sur
+  done := fun _ _ _ b _ r _ _ _ _ _ _ _ _ => sureReadAt_loop b r.sur
   sweep := fun _ _ _ _ b _ _ r _ _ _ _ _ _ => sureReadAt_loop b r.sur
 
-/-- With it, (ENV) at every compile of a run of the driver on the table of the loop, with no hypothesis. -/
+/-- With it, (ENV) at every compile of a run of the driver on the table of the loop, with no hypothesis of
+`RdHyp` (the totality track's statics of the table and of the list stand as in `env_of_run`). -/
 theorem env_of_run_loop {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache} {log : List Ev}
+    (ht : Total.TabOK tabL) (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2)
+    (hmb : ∀ so, so ∈ l → Total.Members tabL so.2) (hord : Total.ListOrder tabL l (fun _ => False))
     (h : compileAll tabL fuel l ⟨[], []⟩ [] = some (c, log)) :
     ∀ e ∈ log, EnvOK (e.env tabL) (sndOf tabL.code) tabL.code ∧ SureRead (e.env tabL) tabL.code :=
-  env_of_run rdHyp_model h
+  env_of_run rdHyp_model ht hsame hmb hord h
 
 end Drv
 end Formalization.SkaModel.RunSpec

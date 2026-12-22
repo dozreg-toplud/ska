@@ -15,8 +15,8 @@ import lemmas.RunS.RunLaxOrd
 * **`shapeSim_of_sum`**: both conjuncts of (SHAPE-SIM) (the Hoon's assert `%shape-mismatch`, and `.sur`) from
   `WaySum`.
 
-So L3 is a theorem, and (SHAPE-SIM) is exactly L2 in its way-sum form (`SimSum`, stated in `FinShapeSum.lean`,
-executed in rows, not proved).
+So L3 is a theorem, and (SHAPE-SIM) is exactly L2 in its way-sum form (`WaySum` of `FinShapeSum.lean`; the law is
+`simAt` of `FinShapeSim.lean`, at the driver's compiles `simAt_member` of `FinShapeSimDrv.lean`).
 -/
 
 namespace Formalization.SkaModel.RunSpec
