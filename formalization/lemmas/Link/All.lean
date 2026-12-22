@@ -1,0 +1,8 @@
+import lemmas.Glue.LibPillLeaves
+import lemmas.Link.Readable
+
+/-! # Track PIL: every module that the track makes build on the common head
+
+The build set of the track: `lake build lemmas.Link.All` (and the audit's all-imports file may import this module
+alone).  A module is added here when it builds on the head of the track; the old link files that do not build are
+not here (the map of them is in the report `track-PIL.md`). -/

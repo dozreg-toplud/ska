@@ -173,7 +173,7 @@ theorem annot_run {lib : Lib} {code : Bell → Option Nomm} : ∀ {P : Noun → 
     have : stopTag 0 = false := by decide
     rw [this]
     exact ih2 gul t x hx
-  | mean _ _ _ ih1 ih2 =>
+  | mean _ _ _ _ _ ih1 ih2 =>
     intro gul t x hx
     rw [minkR_op11d, ih1 gul t x hx]
     simp only [nommG]
