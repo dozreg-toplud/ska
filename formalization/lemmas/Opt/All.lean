@@ -1,3 +1,5 @@
+import lemmas.Opt.OptArm
 import lemmas.Opt.PassFrame
+import lemmas.Opt.SwitchSame
 
 /-! Every module of `lemmas/Opt` (track OPT); regenerate with the track's `mkall.sh`. -/
