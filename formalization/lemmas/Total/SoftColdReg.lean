@@ -32,23 +32,23 @@ open Formalization.SkaModel.TotOpt.Opt (ReadAt)
 
 set_option maxHeartbeats 3200000 in
 /-- **The blocks of the free path behind `+soft-cons`** (see the head of the file). -/
-theorem cold_reg {B N K : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → Nat} {T1 A1 D1 : Nat → Prop}
+theorem cold_reg {B N K M : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → Nat} {T1 A1 D1 : Nat → Prop}
     {Sx Sa : Nat → Prop} {wal : List SoftWalk} {kon : List Pole} {rub fail0 fail first plain : Nat}
     {req : List (Nat × Need)}
     (R1 : Reg B N g2 gp lo1 T1 (fun _ r => r = rub) A1 D1)
     (hN : g2.bo = N) (hbp : gp.bo = N + 1) (hdp : gp.drop = false)
     (hpp : ∀ b2, HoonMap.get gp.blocks N = some b2 → b2.par = [])
-    (hT1 : ∀ t, T1 t → t ≠ plain) (hD1 : ∀ r, D1 r → g2.re ≤ r ∧ r < gp.re)
+    (hT1 : ∀ t, T1 t → t ≠ plain) (hD1 : ∀ r, D1 r → M ≤ r ∧ r < gp.re) (hBM : B ≤ M) (hMle : M ≤ g2.re)
     (hBK : K ≤ B) (hB2 : B ≤ g2.re) (hpl : plain < N)
     (hppl : ∀ b2, HoonMap.get g2.blocks plain = some b2 → b2.par = [])
     (hf0 : (emit ⟨[], kon, Termin.hop (jmp0 N)⟩ : CM TM Nat) gp = some (fail0, gf))
     (hw : (softWalksM wal fail0 : CM TM Nat) gf = some (fail, gW))
     (hfold : (req.foldlM (fun nxt (rm : Nat × Need) => monoTryLoop fail rm.2 rm.1 nxt) plain : CM TM Nat) gW =
       some (first, g6))
-    (hwal : ∀ w ∈ wal, w.1 < g2.re ∧ w.2.2.2 < g2.re ∧ B ≤ w.2.2.2 ∧ needHasNone w.2.1 = true ∧ Sx w.1 ∧ Sa w.1)
+    (hwal : ∀ w ∈ wal, w.1 < g2.re ∧ w.2.2.2 < M ∧ B ≤ w.2.2.2 ∧ needHasNone w.2.1 = true ∧ Sx w.1 ∧ Sa w.1)
     (hwnd : (wal.map (·.2.2.2)).Nodup)
     (hknd : (kon.filterMap aliasDst).Nodup)
-    (hkd : ∀ d ∈ kon.filterMap aliasDst, B ≤ d ∧ d < g2.re)
+    (hkd : ∀ d ∈ kon.filterMap aliasDst, B ≤ d ∧ d < M)
     (hkw : ∀ w ∈ wal, w.2.2.2 ∉ kon.filterMap aliasDst)
     (hkr : ∀ p ∈ kon, ∀ x ∈ poleRegs p, x < g2.re)
     (hK : KonOK (fun r => Sx r ∨ ∃ w ∈ wal, r = w.2.2.2) kon)
@@ -57,7 +57,7 @@ theorem cold_reg {B N K : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → Nat
     (hrs : ∀ rm ∈ req, rm.1 < g2.re ∧ Sx rm.1) (hrne : ∃ rm ∈ req, rm.2 ≠ Need.none) :
     first + 1 = g6.bo ∧ N ≤ first ∧
     ∃ lo, Reg B N g2 g6 lo (fun t => T1 t ∨ N ≤ t ∨ t = plain) (fun _ r => Sx r) (fun r => A1 r ∨ Sa r)
-        (fun r => r ∈ reqFlat req ∨ (B ≤ r ∧ r < g6.re)) ∧
+        (fun r => r ∈ reqFlat req ∨ D1 r ∨ (B ≤ r ∧ r < M) ∨ (gp.re ≤ r ∧ r < g6.re)) ∧
       (∀ x b j, N ≤ x → HoonMap.get g6.blocks x = some b → j ∈ getJmps b.fin → j.there = plain →
         ∀ r ∈ reqFlat req, ∃ y b', x ≤ y ∧ lo y ≤ x ∧ HoonMap.get g6.blocks y = some b' ∧ r ∈ blockDefs b') ∧
       (∀ r ∈ reqFlat req, ∃ y b', N ≤ y ∧ HoonMap.get g6.blocks y = some b' ∧ r ∈ blockDefs b') ∧
@@ -151,7 +151,7 @@ theorem cold_reg {B N K : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → Nat
       omega)
   -- the walks behind them
   have RB := Reg.app (T := fun t => T1 t ∨ N ≤ t) (S := fun _ r => Sx r) (A := fun r => A1 r ∨ Sa r)
-    (D := fun r => B ≤ r ∧ r < gW.re) RA R3
+    (D := fun r => D1 r ∨ (B ≤ r ∧ r < M) ∨ (gp.re ≤ r ∧ r < gW.re)) RA R3
     (fun t ht => ht) (fun t ht => Or.inr (by have ht : N + 1 ≤ t := ht; omega))
     (fun x b j hx hb hj y hy hy' hlt' => by
       have h1 : N + 1 ≤ j.there := (R3.jmp x b j hx hb hj).2.1
@@ -172,15 +172,13 @@ theorem cold_reg {B N K : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → Nat
       exact Or.inr (hwal w hw').2.2.2.2.2)
     (fun r hr => by
       rcases hr with h1 | h1
-      · have := hD1 r h1
-        exact ⟨by omega, by omega⟩
-      · have := hkd r h1
-        exact ⟨by omega, by omega⟩)
+      · exact Or.inl h1
+      · exact Or.inr (Or.inl (hkd r h1)))
     (fun r hr => by
       rcases hr with ⟨w, hw', c⟩ | h2
       · have := hwal w hw'
-        exact ⟨by omega, by omega⟩
-      · exact ⟨by omega, by omega⟩)
+        exact Or.inr (Or.inl ⟨by omega, by omega⟩)
+      · exact Or.inr (Or.inr ⟨by omega, by omega⟩))
     (fun r h1 h2 => by
       rcases h1 with h1 | h1
       · have := hD1 r h1
@@ -194,7 +192,7 @@ theorem cold_reg {B N K : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → Nat
         · omega)
   -- the chain behind them
   have RC := Reg.app (T := fun t => T1 t ∨ N ≤ t ∨ t = plain) (S := fun _ r => Sx r) (A := fun r => A1 r ∨ Sa r)
-    (D := fun r => r ∈ reqFlat req ∨ (B ≤ r ∧ r < g6.re)) RB R4
+    (D := fun r => r ∈ reqFlat req ∨ D1 r ∨ (B ≤ r ∧ r < M) ∨ (gp.re ≤ r ∧ r < g6.re)) RB R4
     (fun t ht => ht.elim Or.inl (fun c => Or.inr (Or.inl c)))
     (fun t ht => by
       rcases ht with c | c | c
@@ -215,16 +213,29 @@ theorem cold_reg {B N K : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → Nat
       rw [c]
       exact (hrs rm hrm).2)
     (fun r hr => Or.inl hr) (fun r hr => hr.elim)
-    (fun r hr => Or.inr ⟨hr.1, by omega⟩)
+    (fun r hr => by
+      rcases hr with c | c | c
+      · exact Or.inr (Or.inl c)
+      · exact Or.inr (Or.inr (Or.inl c))
+      · exact Or.inr (Or.inr (Or.inr ⟨c.1, by omega⟩)))
     (fun r hr => by
       rcases hr with c | c
       · exact Or.inl c
-      · exact Or.inr ⟨by omega, c.2⟩)
+      · exact Or.inr (Or.inr (Or.inr ⟨by omega, c.2⟩)))
     (fun r h1 h2 => by
+      have hd1 : D1 r → M ≤ r ∧ r < gp.re := hD1 r
       rcases h2 with c | c
       · have := hrK r c
-        omega
-      · omega)
+        rcases h1 with h1 | h1 | h1
+        · have := hd1 h1
+          omega
+        · omega
+        · omega
+      · rcases h1 with h1 | h1 | h1
+        · have := hd1 h1
+          omega
+        · omega
+        · omega)
   have hfi : first + 1 = g6.bo := by
     rw [hfirst]
     unfold prevL

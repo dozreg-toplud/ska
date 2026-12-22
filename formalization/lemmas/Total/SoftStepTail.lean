@@ -428,7 +428,7 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       (softTriesP topsC).flatMap fun t => flattenNeed t.2.2 := by
     unfold reqFlat
     rw [List.flatMap_map]
-  obtain ⟨hfirst, hfL, lo, R, hP, hdK, hfp⟩ := cold_reg (B := g1.re) (N := g2.bo) (K := s.g.re)
+  obtain ⟨hfirst, hfL, lo, R, hP, hdK, hfp⟩ := cold_reg (B := g1.re) (N := g2.bo) (K := s.g.re) (M := g2.re)
     (Sx := fun r => (∃ t ∈ topsC, r = t.2.1) ∨ nonTop ((topsC.map fun t => (t.1, t.2.1)).reverse) e.ned 1 r)
     (Sa := fun r => ∃ t ∈ topsC, r = t.2.1)
     (plain := e.plain) (req := (softTriesP topsC).map fun t => (t.2.1, t.2.2))
@@ -437,7 +437,7 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       rw [hgetpN] at hb2
       cases hb2
       rfl)
-    (fun t ht => False.elim ht) (fun r hr => False.elim hr) hle h2re (by omega)
+    (fun t ht => False.elim ht) (fun r hr => False.elim hr) h2re (Nat.le_refl _) hle h2re (by omega)
     (fun b2 hb2 => by
       rw [h2bl, hbl, hpl] at hb2
       cases hb2
@@ -728,7 +728,13 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       · exact Or.inl c
       · exact Or.inr (Or.inl c))
     (fun r hr => by
-      rcases hr with c | ⟨c, _⟩
+      have hge : r ∈ reqFlat ((softTriesP topsC).map fun t => (t.2.1, t.2.2)) ∨ g1.re ≤ r := by
+        rcases hr with c | c | c | c
+        · exact Or.inl c
+        · exact False.elim c
+        · exact Or.inr c.1
+        · exact Or.inr (by have := c.1; omega)
+      rcases hge with c | c
       · rw [hrf] at c
         exact ⟨dtfix r c, Or.inl (by rw [hXd]; exact c)⟩
       · refine ⟨unproxy_ge hok (by omega), Or.inr ⟨?_, ?_⟩⟩
@@ -738,9 +744,32 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
         · rintro ⟨k, b, i, hb, hd⟩
           have := (hGlt k b hb).2 i r hd
           omega)
-    (fun r hr => ⟨unproxy_ge hok (by omega), fun y b j hb hj hm => by
-      have := (hGlt y b hb).2 b.body.length r (Or.inr ⟨rfl, finRegs_of_arg hj hm⟩)
-      omega⟩)
+    (fun r hr => unproxy_ge hok (by omega))
+    (fun r hr y b j hb hj hm => by
+      rw [hXd] at hr
+      rw [hG] at hb
+      unfold midView at hb
+      split at hb
+      · cases hb
+        have hj : j ∈ [(⟨[], ent⟩ : Jmp)] := hj
+        rw [List.mem_singleton.1 hj] at hm
+        cases hm
+      · cases hbA : HoonMap.get gA.blocks y with
+        | none => rw [hbA] at hb; cases hb
+        | some bA =>
+          rw [hbA] at hb
+          cases hb
+          have hj : j ∈ getJmps (renFin (unproxy gA.cond) bA.fin) := hj
+          rw [getJmps_ren] at hj
+          obtain ⟨j0, hj0, rfl⟩ := List.mem_map.1 hj
+          obtain ⟨a0, ha0, ea⟩ := List.mem_map.1 hm
+          cases a0 with
+          | none => cases ea
+          | some r0 =>
+            have ea : unproxy gA.cond r0 = r := Option.some.inj ea
+            refine hMA.args y bA j0 r0 hbA hj0 ha0 e.head ?_
+            rw [ea, hpreA_h, tryOps_dsts]
+            exact hr)
     (fun x r hsrc hl => hSsrc r hsrc hl)
     (fun r hr => by
       rcases hr with c | ⟨t, ht, rfl⟩
@@ -749,10 +778,10 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
         rw [hGpz z hz, hGp] at hbz
         cases hbz
         exact List.not_mem_nil)
-    (fun z bz r hz hbz hr => by
-      rw [hGpz z hz, hGp] at hbz
-      cases hbz
-      exact absurd hr List.not_mem_nil)
+    (fun r hr => by
+      rw [hXd] at hr
+      have := dtlt r hr
+      omega)
     (fun x b j hx hb hj hjp r hr => hP x b j hx hb hj hjp r (by rw [hrf, ← hXd]; exact hr))
     (fun x b j _ _ _ hxo => False.elim hxo)
     (fun r hr => hdK r (by rw [hrf, ← hXd]; exact hr))
@@ -806,7 +835,13 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
   · -- the registers defined by the new blocks
     intro r hr
     rw [hAc]
-    rcases hr with c | ⟨c, _⟩
+    have hge : r ∈ reqFlat ((softTriesP topsC).map fun t => (t.2.1, t.2.2)) ∨ g1.re ≤ r := by
+      rcases hr with c | c | c | c
+      · exact Or.inl c
+      · exact False.elim c
+      · exact Or.inr c.1
+      · exact Or.inr (by have := c.1; omega)
+    rcases hge with c | c
     · rw [hrf] at c
       obtain ⟨q, hq, hx⟩ := dtN r c
       refine ⟨hR.nprox q hq r hx, fun hg => hM.gpre r hg e.head ?_⟩
