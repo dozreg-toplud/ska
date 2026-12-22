@@ -1,5 +1,6 @@
 import lemmas.Ska.CallGraph
 import lemmas.Ska.Bake
+import lemmas.Ska.EvalFin
 
 /-!
 # `+know`: a function's nomm evaluated as socks under its bake
@@ -30,14 +31,6 @@ namespace Bake
 
 /-- A site: the callee's code bell and what the caller knows of its subject. -/
 abbrev Site := Bell × Sock
-
-/-- `?(hint-safe %fast %memo)`: the hints a literal can drop. -/
-def hintFree (tag : Nat) : Bool := hintSafe tag || tag == Tag.fast || tag == Tag.memo
-
-/-- A fully known sock's data: `?=(^ sock)` and `(all:ca cape)`. -/
-def known : Sock → Option Noun
-  | Sock.mk c d => if Ca.all c = true then some d else none
-  | Sock.void => none
 
 /-- The literal of a folded nomm, `?=([%1 *] nomm)`. -/
 def lit : Nomm → Option Noun

@@ -63,7 +63,7 @@ def lpEf : Noun :=
 
 /-- the `~(jab by acc)` that writes the flags, 41 cells. -/
 def lpJab : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffffffff)))) (C (A 9) (C (A 379) (C (A 10) (C (C (A 6) (C (A 0) (A 61))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 0) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) (C (A 10) (C (C (A 3) (C (C (A 0) (A 28)) (C (A 0) (A 29)))) (C (A 0) (A 6))))) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffffffff)))) (C (A 9) (C (A 379) (C (A 10) (C (C (A 6) (C (A 0) (A 61))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 0) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) (C (A 10) (C (C (A 3) (C (C (A 0) (A 58)) (C (A 0) (A 59)))) (C (A 0) (A 6))))) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
 
 /-- the gate of `loc2`: `=/  [pure total]  (eval-finalized b acc)` then `+jab:by`, 57 cells. -/
 def lpG2 : Noun :=

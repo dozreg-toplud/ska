@@ -52,6 +52,9 @@ structure TabAgree (bs : List Bell) (T T' : Tab) : Prop where
   hot : ∀ b ∈ bs, T'.hot b = T.hot b
   calls : ∀ b ∈ bs, T'.calls b = T.calls b
   code : ∀ (m : Nomm) (nd : NeedOrd), (∀ x ∈ callB m, x ∈ bs) → soundFar T'.code 3 m nd = soundFar T.code 3 m nd
+  /-- `+mean-konst` at the bell (round of 2026-12-22, track RN1: it runs `+eval-finalized` on the bell's entry
+  of the code table). -/
+  konst : ∀ b ∈ bs, Drv.konstOf T' b = Drv.konstOf T b
 
 /-- **Two caches read alike at the bells `bs`**: the need of the straight by arguments, and the sure need.
 (The text of `Total.CacheAgree`.) -/
@@ -92,7 +95,8 @@ theorem mem_sccBells_call {T : Tab} {scc : List Bell} {b x : Bell} {nm : Nomm} (
 theorem ShapeAgree.mono {bs bs' : List Bell} {senv senv' : ShapeEnv} (h : ShapeAgree bs senv senv')
     (hs : ∀ b ∈ bs', b ∈ bs) : ShapeAgree bs' senv senv' :=
   ⟨fun b hb => h.need b (hs b hb), fun b hb => h.sure b (hs b hb), fun b hb => h.jet b (hs b hb),
-    fun b hb => h.pure b (hs b hb), fun m nd hm => h.cod m nd (fun x hx => hs x (hm x hx))⟩
+    fun b hb => h.pure b (hs b hb), fun m nd hm => h.cod m nd (fun x hx => hs x (hm x hx)),
+    fun b hb => h.konst b (hs b hb)⟩
 
 /-- `+callee-need` under two tables and two caches that read alike. -/
 theorem needOf_agree {bs : List Bell} {T T' : Tab} {c c' : Cache} (HT : TabAgree bs T T')
@@ -121,6 +125,10 @@ theorem senvOf_agree {bs : List Bell} {T T' : Tab} {c c' : Cache} (HT : TabAgree
     rw [HT.hot x hx]
   pure := HT.flag
   cod := HT.code
+  konst := fun x hx => by
+    show konS T' x = konS T x
+    unfold konS
+    rw [HT.konst x hx]
 
 /-- The call environments of the two runs, with their `snd`, read alike. -/
 theorem envOf_agree {bs : List Bell} {T T' : Tab} {c c' : Cache} (HT : TabAgree bs T T')
@@ -142,6 +150,9 @@ theorem envOf_agree {bs : List Bell} {T T' : Tab} {c c' : Cache} (HT : TabAgree 
   snd := fun m nd hm => by
     unfold sndOf
     rw [HT.code m nd hm]
+  konst := fun x hx => by
+    show (konstOf T' x).getD Option.none = (konstOf T x).getD Option.none
+    rw [HT.konst x hx]
 
 /-! ## The caches behind a compile -/
 

@@ -86,11 +86,18 @@ theorem walkAt_env {T : Tab} (hT : HotOK T) {scc : List Bell} {ml : Tbl NeedOrd}
       show (T.flag b).getD false = pu
       rw [show T.flag b = some pu from h]
       rfl
+  have hko : ∀ b kon, (senvOf T scc ml [] c).konst b = some kon → ((envOf T scc ml [] c).konst b).isSome = kon :=
+    fun b kon h => by
+      have h' : (konstOf T b).map Option.isSome = some kon := h
+      show ((konstOf T b).getD Option.none).isSome = kon
+      cases hv : konstOf T b with
+      | none => rw [hv] at h'; cases h'
+      | some v => rw [hv] at h'; exact Option.some.inj h'
   have hpc : ∀ b n, (senvOf T scc ml [] c).need b = some n → NormO n → Pc n :=
     fun b n h hn => pc_of_norm hn (stOK_need hT hst b n h).1
   walkAt_all rfl hsn
     (fun p q b k ihp ihq => walk_n2_dir rfl hpu (fun _ => rfl) hpc envOf_sof ihp ihq)
-    (fun p b q body k ihp ihq => walk_mean hsn hpu (fun _ => rfl) hpc ihp ihq) nm
+    (fun p b q body k ihp ihq => walk_mean hsn hko (fun _ => rfl) hpc ihp ihq) nm
 
 /-- **(SHAPE-SIM) at one compile.**  In the environment of a final compile that returns, under the invariant of
 its state and (S-STATIC) of its nomm, the `%must` sweep compile returns and its `laze` has the way-sum of the

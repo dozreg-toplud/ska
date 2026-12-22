@@ -1906,7 +1906,7 @@
     %-  ~(rep in scc)
     |=  [b=bell acc=_loc1]
     ^+  acc
-    =/  [pure=? total=?]  (eval-finalized b acc)
+    =/  [* pure=? total=?]  (eval-finalized b acc)
     (~(jab by acc) b |=(=code-entry code-entry(pure pure, total total)))
   ::
   =/  new-cores=(jug path sock)
@@ -1945,10 +1945,9 @@
   =*  hint-pure  ,?(hint-safe %fast %memo)
   ~%  %eval-finalized  ..ride  ~
   |=  [b=bell code=(map bell code-entry)]
-  ^-  [pure=? total=?]
+  ^-  [s=sock pure=? total=?]
   =/  sub=sock  less.b
   =/  =nomm  nomm:(~(got by code) b)
-  =<  +
   |^  ^-  [s=sock pure=? total=?]
   =*  nomm-loop  $
   ?-    nomm
@@ -4304,7 +4303,7 @@
         [%mean *]
       ::  A known product of a pure arm is pushed as a constant: no call
       ::
-      =/  konst=(unit *)  (mean-konst b.nomm k.nomm)
+      =/  konst=(unit *)  (mean-konst b.nomm)
       ::  The subject will already be a single noun and we don't bother with
       ::  mono version of the mean bell: just push the trap as is
       ::
@@ -4544,7 +4543,7 @@
       =^  i  gen  id
       =/  l-fol=laze  (laze-bound i l-fol)
       =^  ned=need-ordered  gen
-        ?^  (mean-konst b.nomm k.nomm)  [[%none ~] gen]
+        ?^  (mean-konst b.nomm)  [[%none ~] gen]
         (callee-need b.nomm)
       ::  as +run does ($soft-call)
       ::
@@ -4598,14 +4597,17 @@
     [need:(~(got by m) b-callee) gen]
   ::
   ::  The constant to push for a deferred %mean instead of its arm: the arm's
-  ::  product, when it is known and the call could be omitted
+  ::  product, when +eval-finalized knows it from the sock of the bell and
+  ::  the call could be omitted
   ::
   ++  mean-konst
-    |=  [b=bell k=(unit *)]
+    |=  b=bell
     ^-  (unit *)
-    ?~  k  ~
-    ?.  pure:(~(got by code.long-ska) b)  ~
-    k
+    =/  [s=sock pure=? *]  (eval-finalized b code.long-ska)
+    ?.  pure  ~
+    ?.  ?=(^ s)  ~
+    ?.  (all:ca cape.s)  ~
+    `data.s
   ::
   ::  +ent-if: the entry of block .o for the sure need .sur, unless it asks
   ::  for nothing: an entry that needs nothing is not made.  It would get no

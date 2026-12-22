@@ -478,12 +478,12 @@ theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} 
 (a static hypothesis: row `totNeedDef`) and under (SND). -/
 theorem runKeepsE_mean {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {p q : Nomm} {b : Bell}
     {body : Noun} {k : Option Noun}
-    (hb : meanKonst env b k = Option.none → ∃ n, env.need b = some n ∧ ShapeOK n)
+    (hb : meanKonst env b = Option.none → ∃ n, env.need b = some n ∧ ShapeOK n)
     (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeepsE env snd R (Nomm.mean p b q body k) := by
   intro hh sup goal region s hf h0
   obtain ⟨hhp, hhq⟩ := hh
   simp only [stepS]
-  cases hk : meanKonst env b k with
+  cases hk : meanKonst env b with
   | some x =>
     dsimp only
     exact (mean_core hs hp hq hhp hhq sup region b body (bNed := NeedOrd.none) trivial
@@ -500,7 +500,7 @@ theorem runKeepsE_mean {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Ru
 /-- **`[%mean p b q]`**. -/
 theorem runKeeps_mean {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {p q : Nomm} {b : Bell}
     {body : Noun} {k : Option Noun}
-    (hb : meanKonst env b k = Option.none → ∃ n, env.need b = some n ∧ ShapeOK n)
+    (hb : meanKonst env b = Option.none → ∃ n, env.need b = some n ∧ ShapeOK n)
     (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.mean p b q body k) :=
   (runKeepsE_mean hs hb hp hq).toR
 

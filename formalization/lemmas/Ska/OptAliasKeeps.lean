@@ -252,8 +252,8 @@ theorem get_put_isSome {R : Map (Option Noun)} {x d : Nat} {u : Option Noun} (h 
     (HoonMap.get (HoonMap.put R d u) x).isSome := by
   rw [HoonMap.get_put]; split <;> simp_all
 
-theorem poleWr_dst {op : Pole} {x : Nat} (h : aliasDst op ≠ some x) : x ∉ Comp.poleWr op := by
-  cases op <;> simp_all [Comp.poleWr, aliasDst] <;> exact fun e => h e.symm
+theorem poleWr_dst {op : Pole} {x : Nat} (h : aliasDst op ≠ some x) : x ∉ Opt.poleWr op := by
+  cases op <;> simp_all [Opt.poleWr, aliasDst] <;> exact fun e => h e.symm
 
 section
 variable {σ : Type}
@@ -331,7 +331,7 @@ theorem apres_op {pick : List Nat → Nat} {st st2 : ABody} {op : Pole} {res : O
     · rw [awk_op_old h d hdst]
       apply hR2'
       apply hp d hd
-      rw [← Comp.execPole_frame lib O gul hx d (poleWr_dst hdst)]
+      rw [← Opt.execPole_frame lib O gul hx d (poleWr_dst hdst)]
       exact hs
     · exact absurd hd hdst
 
@@ -358,7 +358,7 @@ theorem apass_par : ∀ (args : List (Option Nat)) (par : List Nat) (regs R : Ma
         · exact e
         · exact absurd e hxp
       subst hxe
-      rw [Comp.evalPassLoop_frame args par R1 R h2 x hxp]
+      rw [Opt.evalPassLoop_frame args par R1 R h2 x hxp]
       cases a with
       | none =>
         simp only [Option.some.injEq] at h1; subst h1
@@ -480,15 +480,15 @@ theorem akp_edge {bl : Map Blob} (hS : AliasSSAB bl) (hpn : ParNodup bl) {pre l 
     rw [← awa_argV]
     exact aedge_pass j'.args bo.par regs' Rp' hu' (hpn o bo hbo) hloop2 k x hk
   have hoff : ∀ x, x ∉ bo.par → (fun x => read x Rp) x = (fun x => read x regs) x := by
-    intro x hx; simp only [read]; rw [Comp.evalPass_frame hpass x hx]
+    intro x hx; simp only [read]; rw [Opt.evalPass_frame hpass x hx]
   have hoff' : ∀ x, x ∉ bo.par → (fun x => read x Rp') x = (fun x => read x regs') x := by
-    intro x hx; simp only [read]; rw [Comp.evalPass_frame hpass' x hx]
+    intro x hx; simp only [read]; rw [Opt.evalPass_frame hpass' x hx]
   refine ⟨Rp', hpass', aedge_kept hst him hed hpa hq hlq hmq hpb hok hk hj' hjo hargs hau hpar hpar' hoff hoff'
     hnm hnmi (fun x hx => (hDo x hx).imp (fun h => ⟨h.1, h.2.2.2⟩) id), ?_⟩
   intro d hd hs
   rcases hDo d hd with ⟨h1, -, h3, h4⟩ | ⟨h1, h2⟩
-  · rw [Comp.evalPass_frame hpass d h3] at hs
-    rw [Comp.evalPass_frame hpass' _ h4]
+  · rw [Opt.evalPass_frame hpass d h3] at hs
+    rw [Opt.evalPass_frame hpass' _ h4]
     exact hP d h1 hs
   · rw [h2]
     exact apass_par _ _ _ _ hloop2 d h1

@@ -80,7 +80,7 @@ def blkG : Blob := ⟨[], [], Termin.jmp bG []⟩
 def strG : Straight TM := ⟨NeedOrd.none, 0, HoonMap.put HoonMap.empty 0 blkG⟩
 def envG : CallEnv :=
   ⟨fun b => if b = bG then some NeedOrd.none else Option.none, fun _ => NeedOrd.none, fun _ => false,
-   fun _ => Option.none, fun _ => some false, fun _ _ _ _ _ => false⟩
+   fun _ => Option.none, fun _ => some false, fun _ _ _ _ _ => false, fun _ => Option.none⟩
 /-- The program: the code of the bell, by arguments. -/
 def progG : Prog := ⟨fun b => if b = bG then some strG else Option.none, fun _ => Option.none⟩
 

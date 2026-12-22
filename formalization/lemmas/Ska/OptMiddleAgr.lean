@@ -1,6 +1,6 @@
 import lemmas.Ska.OptMiddleBlocks
 import lemmas.Ska.OptRegLe
-import lemmas.Ska.CompFrame
+import lemmas.Opt.PassFrame
 
 /-!
 # Registers that agree on a set, for `+remove-empty-middle`
@@ -318,7 +318,7 @@ theorem passLoop_agr : ∀ (A A' : List (Option Nat)) (P : List Nat) (R R' : Map
           by_cases hkp : k ∈ ps
           · exact ih k hkp
           · rcases List.mem_cons.mp hk with rfl | hk'
-            · rw [Comp.evalPassLoop_frame _ _ _ _ e1 k hkp, Comp.evalPassLoop_frame _ _ _ _ e2 k hkp]
+            · rw [Opt.evalPassLoop_frame _ _ _ _ e1 k hkp, Opt.evalPassLoop_frame _ _ _ _ e2 k hkp]
               simp [HoonMap.get_put]
             · exact absurd hk' hkp
 

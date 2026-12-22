@@ -96,6 +96,9 @@ structure ShapeEnv where
   jet : Bell → Bool
   pure : Bell → Option Bool
   cod : Bell → Option Nomm
+  /-- `?^ (mean-konst b)` (round of 2026-12-22): whether `+mean-konst` gives a constant for the bell; `none`
+  where `+eval-finalized` of the bell crashes. -/
+  konst : Bell → Option Bool
 
 /-- The monad: the state, `none` for a crash. -/
 abbrev SM (S : Type) := StateT (RSt S) Option
@@ -349,11 +352,8 @@ def softTest (env : ShapeEnv) (p q : Nomm) (b : Bell) (_k : Option Noun) (ned su
   (soundS env (made p sup) ned).bind fun s => if s then some false else
     orB (needSoft ned sur b.less) (orB (hinted env.pure p) (hinted env.pure q))
 
-/-- `?^ (mean-konst b k)`. -/
-def meanKonstS (env : ShapeEnv) (b : Bell) (k : Option Noun) : Option Bool :=
-  match k with
-  | Option.none => some false
-  | some _ => env.pure b
+/-- `?^ (mean-konst b)` (round of 2026-12-22: the bell alone). -/
+def meanKonstS (env : ShapeEnv) (b : Bell) : Option Bool := env.konst b
 
 /-! ## `+laze-lerf` -/
 
@@ -503,7 +503,7 @@ def runShape (env : ShapeEnv) : Option Nomm → Nomm → GoalS S → SM S (Laze 
     let gol ← lazePastIf env (simpleS goal) q
     let lf ← runShape env sup q (GoalS.next gol)
     let i ← idS
-    let kon ← shLiftS (meanKonstS env b k)
+    let kon ← shLiftS (meanKonstS env b)
     let ned ← (if kon then pure NeedOrd.none else shLiftS (env.need b) : SM S NeedOrd)
     let snd ← shLiftS (soundS env p ned)
     let la ← (if snd then pure (nedL ned) else do

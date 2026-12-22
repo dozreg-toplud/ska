@@ -1,5 +1,6 @@
 import lemmas.Fin.FinProgTop
 import lemmas.Run.Model.Ska.MemberSweep
+import lemmas.Ska.EvalFin
 
 /-! # The driver of `+compile-scc-in` and the environment it hands to a compile (track FIN, run eight, 2026-12-20)
 
@@ -93,6 +94,14 @@ def sofTestS (snd : Nomm → NeedOrd → Bool) (cod : Bell → Option Bool) (sur
     Nomm → Nomm → Nomm → Bell → NeedOrd → Bool :=
   fun m p q c nd => !(snd m nd) && (orB (needSoft nd (sure c) c.less) (orB (hinted cod p) (hinted cod q))).getD true
 
+/-- **`(mean-konst b)`** on the driver's table (round of 2026-12-22, Hoon 4603; track RN1): `+eval-finalized` of
+the bell on `code.long-ska` (`PokeF.meanKonstF`: the nomm `T.code`, the flags `T.flag`).  `none`: it crashes;
+`some none`: no constant. -/
+def konstOf (T : Tab) (b : Bell) : Option (Option Noun) := PokeF.meanKonstF T.code T.flag b
+
+/-- `?^ (mean-konst b)` on the driver's table: whether `+mean-konst` gives a constant; `none` where it crashes. -/
+def konS (T : Tab) (b : Bell) : Option Bool := (konstOf T b).map Option.isSome
+
 /-- **The environment of a compile**: what `+run` reads of the door `comp scc long-ska jets-hot map-local top b`
 and of `cache.gen`. -/
 def envOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache) : CallEnv where
@@ -102,6 +111,7 @@ def envOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache) : CallE
   ring := T.cole
   cod := T.flag
   sof := sofTestS (sndOf T.code) T.flag (sureOf T c)
+  konst := fun b => (konstOf T b).getD Option.none
 
 /-- The same for `+run-shape`. -/
 def senvOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache) : ShapeEnv where
@@ -110,6 +120,7 @@ def senvOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache) : Shap
   jet := fun b => (T.hot b).isSome
   pure := T.flag
   cod := T.code
+  konst := konS T
 
 /-- The kind of a compile. -/
 inductive Kind

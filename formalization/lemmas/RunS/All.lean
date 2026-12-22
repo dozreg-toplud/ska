@@ -147,6 +147,7 @@ import lemmas.RunS.RunSoftPerm
 import lemmas.RunS.RunSoftPre
 import lemmas.RunS.RunSoftRecord
 import lemmas.RunS.RunSoftRest
+import lemmas.RunS.RunSoftRet
 import lemmas.RunS.RunSoftRun
 import lemmas.RunS.RunSoftShape
 import lemmas.RunS.RunSoftSplit
