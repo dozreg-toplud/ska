@@ -40,7 +40,7 @@ def Called (env : CallEnv) : Nomm → Prop
   | Nomm.n11d _ h q _ => Called env h ∧ Called env q
   | Nomm.n12 p q => Called env p ∧ Called env q
   | Nomm.mean p b q _ k =>
-      (meanKonst env b k = Option.none → ∃ n, env.need b = some n ∧ ShapeOK n) ∧ Called env p ∧ Called env q
+      (meanKonst env b = Option.none → ∃ n, env.need b = some n ∧ ShapeOK n) ∧ Called env p ∧ Called env q
 
 /-- **The induction**: under (SND), (SOF), (CALLED) and (N10-AXIS), every nomm has `RunKeeps`. -/
 theorem runKeeps_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd) :

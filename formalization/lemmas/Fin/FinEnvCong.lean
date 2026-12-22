@@ -51,6 +51,8 @@ structure CallAgree (bs : List Bell) (env env' : CallEnv) (snd snd' : Nomm → N
   sof : ∀ (m p q : Nomm) (b : Bell) (nd : NeedOrd), b ∈ bs → (∀ x ∈ callB m, x ∈ bs) → (∀ x ∈ callB p, x ∈ bs) →
     (∀ x ∈ callB q, x ∈ bs) → env'.sof m p q b nd = env.sof m p q b nd
   snd : ∀ (m : Nomm) (nd : NeedOrd), (∀ x ∈ callB m, x ∈ bs) → snd' m nd = snd m nd
+  /-- `+mean-konst` at the bell (round of 2026-12-22, track RN1). -/
+  konst : ∀ b ∈ bs, env'.konst b = env.konst b
 
 /-- **Two environments of `+run-shape` read alike at the bells `bs`.**  (The text of `Total.ShapeAgree`.) -/
 structure ShapeAgree (bs : List Bell) (senv senv' : ShapeEnv) : Prop where
@@ -59,6 +61,8 @@ structure ShapeAgree (bs : List Bell) (senv senv' : ShapeEnv) : Prop where
   jet : ∀ b ∈ bs, senv'.jet b = senv.jet b
   pure : ∀ b ∈ bs, senv'.pure b = senv.pure b
   cod : ∀ (m : Nomm) (nd : NeedOrd), (∀ x ∈ callB m, x ∈ bs) → soundFar senv'.cod 3 m nd = soundFar senv.cod 3 m nd
+  /-- `?^ (mean-konst b)` at the bell (round of 2026-12-22, track RN1). -/
+  konst : ∀ b ∈ bs, senv'.konst b = senv.konst b
 
 /-- **(ENV-CONG), the congruence of the compile at the called bells.**  (The text of `Total.EnvCong`.)  Proved
 below: `envCong`. -/
@@ -80,7 +84,7 @@ theorem CallAgree.mono {bs bs' : List Bell} {env env' : CallEnv} {snd snd' : Nom
     fun b hb => h.ring b (hs b hb), fun b hb => h.cod b (hs b hb),
     fun m p q b nd hb hm hp hq => h.sof m p q b nd (hs b hb) (fun x hx => hs x (hm x hx)) (fun x hx => hs x (hp x hx))
       (fun x hx => hs x (hq x hx)),
-    fun m nd hm => h.snd m nd (fun x hx => hs x (hm x hx))⟩
+    fun m nd hm => h.snd m nd (fun x hx => hs x (hm x hx)), fun b hb => h.konst b (hs b hb)⟩
 
 /-- The `sup` of a run (the `p` of an enclosing `[%7 p q]`) calls only bells of `bs`. -/
 def SupIn (bs : List Bell) (sup : Option Nomm) : Prop := ∀ s, sup = some s → ∀ x ∈ callB s, x ∈ bs
@@ -177,11 +181,9 @@ theorem pastIfL_agree {snd snd' : Nomm → NeedOrd → Bool} (nom : Nomm) (h : �
   unfold pastIfL
   rw [h]
 
-/-- `+mean-konst` reads `pure` at the bell. -/
-theorem meanKonst_agree {env env' : CallEnv} (b : Bell) (h : env'.pure b = env.pure b) (k : Option Noun) :
-    meanKonst env' b k = meanKonst env b k := by
-  unfold meanKonst
-  rw [h]
+/-- `+mean-konst` reads the environment at the bell. -/
+theorem meanKonst_agree {env env' : CallEnv} (b : Bell) (h : env'.konst b = env.konst b) :
+    meanKonst env' b = meanKonst env b := h
 
 omit [HoonMapKeys Map] in
 /-- The block of a memo-keyed call reads `ring` and `sure` at the callee. -/
@@ -370,7 +372,7 @@ theorem runLCS2_agree {bs : List Bell} {env env' : CallEnv} {snd snd' : Nomm →
     have hb : b ∈ bs := h b (by simp [callB])
     have hp := ihp sup hp' hs
     have hq := ihq sup hq' hs
-    have hk := meanKonst_agree b (H.pure b hb) k
+    have hk := meanKonst_agree b (H.konst b hb)
     have hn := H.need b hb
     have hsn : ∀ nd, snd' p nd = snd p nd := fun nd => H.snd p nd hp'
     have hpi := pastIfL_agree (S := S) (Map := Map) q (fun nd => H.snd q nd hq')
@@ -601,7 +603,7 @@ theorem runLCX_agree {bs : List Bell} {env env' : CallEnv} {snd snd' : Nomm → 
     have hb : b ∈ bs := h b (by simp [callB])
     have hp := ihp sup hp'
     have hq := ihq sup hq'
-    have hk := meanKonst_agree b (H.pure b hb) k
+    have hk := meanKonst_agree b (H.konst b hb)
     have hsn : ∀ nd, snd' p nd = snd p nd := fun nd => H.snd p nd hp'
     have hpi := pastIfL_agree (S := S) (Map := Map) q (fun nd => H.snd q nd hq')
     funext goal region
@@ -657,11 +659,9 @@ theorem softTest_agree {senv senv' : ShapeEnv} (p q : Nomm) (sup : Option Nomm)
   unfold softTest soundS
   rw [hm, hp, hq]
 
-/-- `?^ (mean-konst b k)` reads `pure` at the bell. -/
-theorem meanKonstS_agree {senv senv' : ShapeEnv} (b : Bell) (h : senv'.pure b = senv.pure b) (k : Option Noun) :
-    Comp.meanKonstS senv' b k = Comp.meanKonstS senv b k := by
-  unfold Comp.meanKonstS
-  rw [h]
+/-- `?^ (mean-konst b)` reads the environment at the bell. -/
+theorem meanKonstS_agree {senv senv' : ShapeEnv} (b : Bell) (h : senv'.konst b = senv.konst b) :
+    Comp.meanKonstS senv' b = Comp.meanKonstS senv b := h
 
 /-- The case `[^ *]` under `[%next laz]` reads the environment in `+laze-past` at `p` and `q`. -/
 theorem consNext_agree {senv senv' : ShapeEnv} (rp rq : GoalS S → SM S (Laze S)) (p q : Nomm)
@@ -836,7 +836,7 @@ theorem runShape_agree {bs : List Bell} {senv senv' : ShapeEnv} (H : ShapeAgree 
     have hb : b ∈ bs := h b (by simp [callB])
     have hp := ihp sup hp' hs
     have hq := ihq sup hq' hs
-    have hk := meanKonstS_agree b (H.pure b hb) k
+    have hk := meanKonstS_agree b (H.konst b hb)
     have hn := H.need b hb
     have hsd : ∀ nd, soundS senv' p nd = soundS senv p nd := fun nd => H.cod p nd hp'
     have hpi := lazePastIf_agree (S := S) q (fun nd => H.cod q nd hq')

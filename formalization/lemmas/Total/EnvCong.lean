@@ -49,6 +49,8 @@ structure CallAgree (bs : List Bell) (env env' : CallEnv) (snd snd' : Nomm → N
   sof : ∀ (m p q : Nomm) (b : Bell) (nd : NeedOrd), b ∈ bs → (∀ x ∈ callB m, x ∈ bs) → (∀ x ∈ callB p, x ∈ bs) →
     (∀ x ∈ callB q, x ∈ bs) → env'.sof m p q b nd = env.sof m p q b nd
   snd : ∀ (m : Nomm) (nd : NeedOrd), (∀ x ∈ callB m, x ∈ bs) → snd' m nd = snd m nd
+  /-- `+mean-konst` at the bell (round of 2026-12-22, track RN1). -/
+  konst : ∀ b ∈ bs, env'.konst b = env.konst b
 
 /-- **Two environments of `+run-shape` read alike at the bells `bs`.** -/
 structure ShapeAgree (bs : List Bell) (senv senv' : ShapeEnv) : Prop where
@@ -57,6 +59,8 @@ structure ShapeAgree (bs : List Bell) (senv senv' : ShapeEnv) : Prop where
   jet : ∀ b ∈ bs, senv'.jet b = senv.jet b
   pure : ∀ b ∈ bs, senv'.pure b = senv.pure b
   cod : ∀ (m : Nomm) (nd : NeedOrd), (∀ x ∈ callB m, x ∈ bs) → soundFar senv'.cod 3 m nd = soundFar senv.cod 3 m nd
+  /-- `?^ (mean-konst b)` at the bell (round of 2026-12-22, track RN1). -/
+  konst : ∀ b ∈ bs, senv'.konst b = senv.konst b
 
 /-- **(ENV-CONG), the congruence of the compile at the called bells.**  Proved below (`envCong`) from track FIN's
 `Drv.envCong`.  The three compiles of the model's driver give the same
@@ -76,7 +80,7 @@ def EnvCong : Prop :=
 /-- The agreement is reflexive. -/
 theorem CallAgree.refl (bs : List Bell) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : CallAgree bs env env snd snd :=
   ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ _ _ _ _ _ _ => rfl,
-    fun _ _ _ => rfl⟩
+    fun _ _ _ => rfl, fun _ _ => rfl⟩
 
 /-- The agreement at a set of bells is the agreement at every smaller one. -/
 theorem CallAgree.mono {bs bs' : List Bell} {env env' : CallEnv} {snd snd' : Nomm → NeedOrd → Bool}
@@ -85,17 +89,17 @@ theorem CallAgree.mono {bs bs' : List Bell} {env env' : CallEnv} {snd snd' : Nom
     fun b hb => h.ring b (hs b hb), fun b hb => h.cod b (hs b hb),
     fun m p q b nd hb hm hp hq => h.sof m p q b nd (hs b hb) (fun x hx => hs x (hm x hx)) (fun x hx => hs x (hp x hx))
       (fun x hx => hs x (hq x hx)),
-    fun m nd hm => h.snd m nd (fun x hx => hs x (hm x hx))⟩
+    fun m nd hm => h.snd m nd (fun x hx => hs x (hm x hx)), fun b hb => h.konst b (hs b hb)⟩
 
 /-- The agreement of this file is track FIN's. -/
 theorem CallAgree.toDrv {bs : List Bell} {env env' : CallEnv} {snd snd' : Nomm → NeedOrd → Bool}
     (h : CallAgree bs env env' snd snd') : Drv.CallAgree bs env env' snd snd' :=
-  ⟨h.need, h.sure, h.pure, h.ring, h.cod, h.sof, h.snd⟩
+  ⟨h.need, h.sure, h.pure, h.ring, h.cod, h.sof, h.snd, h.konst⟩
 
 /-- The agreement of the sweeps of this file is track FIN's. -/
 theorem ShapeAgree.toDrv {bs : List Bell} {senv senv' : ShapeEnv} (h : ShapeAgree bs senv senv') :
     Drv.ShapeAgree bs senv senv' :=
-  ⟨h.need, h.sure, h.jet, h.pure, h.cod⟩
+  ⟨h.need, h.sure, h.jet, h.pure, h.cod, h.konst⟩
 
 /-- **(ENV-CONG) is a theorem**: the congruence of the three compiles at the called bells, from track FIN's
 `Drv.envCong` (`lemmas/Fin/FinEnvCong.lean`). -/

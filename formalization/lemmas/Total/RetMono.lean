@@ -664,7 +664,7 @@ With a constant of `+mean-konst` the case is the text of `stepS` (the need of th
 the bell there. -/
 
 theorem monoStep_meanK (hsnd : SndOK snd) (sup : Option Nomm) (p q : Nomm) (b : Bell) (body : Noun)
-    (k : Option Noun) {n : Noun} (hk : meanKonst env b k = some n) (goal : CGoalL LS) (region : List Nat)
+    (k : Option Noun) {n : Noun} (hk : meanKonst env b = some n) (goal : CGoalL LS) (region : List Nat)
     (s : GenSf TM) (hs : NoPart s) :
     stepS env snd (runMS env snd) sup (Nomm.mean p b q body k) goal region s =
       liftS (runLCHR env snd true sup (Nomm.mean p b q body k) goal region) s := by
@@ -681,7 +681,7 @@ theorem monoStep_meanK (hsnd : SndOK snd) (sup : Option Nomm) (p q : Nomm) (b : 
   exact rcopy _ s hs
 
 theorem monoStep_meanD (sup : Option Nomm) (p q : Nomm) (b : Bell) (body : Noun)
-    (k : Option Noun) (hk : meanKonst env b k = Option.none) (goal : CGoalL LS) (region : List Nat)
+    (k : Option Noun) (hk : meanKonst env b = Option.none) (goal : CGoalL LS) (region : List Nat)
     (s : GenSf TM) (hs : NoPart s) :
     stepS env snd (runMS env snd) sup (Nomm.n11d Tag.mean p q body) goal region s =
       liftS (runLCHR env snd true sup (Nomm.mean p b q body k) goal region) s := by
@@ -708,7 +708,7 @@ theorem RunKeepsR.ofStep {nm : Nomm}
 theorem monoKeeps_mean (hsnd : SndOK snd) {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
     (hp : RunKeepsR env (runMS env snd) p) (hq : RunKeepsR env (runMS env snd) q) :
     RunKeepsR env (runMS env snd) (Nomm.mean p b q body k) := by
-  cases hk : meanKonst env b k with
+  cases hk : meanKonst env b with
   | some n =>
     exact RunKeepsR.ofStep (fun sup goal region s hs => monoStep_meanK hsnd sup p q b body k hk goal region s hs)
       (runKeeps_mean hsnd (fun h => by rw [hk] at h; cases h) hp hq)

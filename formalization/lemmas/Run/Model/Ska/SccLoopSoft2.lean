@@ -230,7 +230,7 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
       let nexToke ← runLCS2 env snd sup h (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
       copyLS nexToke nexFol2.laz
   | sup, Nomm.mean p b q body k, goal, region =>
-      let konst := meanKonst env b k
+      let konst := meanKonst env b
       match (match konst with | some _ => some NeedOrd.none | Option.none => env.need b) with
       | Option.none => fun _ => Option.none
       | some bNed => do

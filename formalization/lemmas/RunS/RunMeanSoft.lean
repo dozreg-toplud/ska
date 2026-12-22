@@ -743,7 +743,7 @@ class of needs given entry by entry that holds the born entry (`BornIn`): from t
 theorem law_meanDefer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hen : EnvOK env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (bNed : NeedOrd) {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
-    (hk : meanKonst env b k = none) (hbn : env.need b = some bNed) (hs : snd p bNed = false)
+    (hk : meanKonst env b = none) (hbn : env.need b = some bNed) (hs : snd p bNed = false)
     (hc : CodeOK libT code) (htc : Drv.sockNorm b.less = true) (hvoid : b.less ≠ Sock.void)
     (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
     (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :

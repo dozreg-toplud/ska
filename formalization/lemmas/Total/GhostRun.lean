@@ -183,6 +183,9 @@ structure TabAgree (bs : List Bell) (T T' : Drv.Tab) : Prop where
   hot : ∀ b ∈ bs, T'.hot b = T.hot b
   calls : ∀ b ∈ bs, T'.calls b = T.calls b
   code : ∀ (m : Nomm) (nd : NeedOrd), (∀ x ∈ callB m, x ∈ bs) → soundFar T'.code 3 m nd = soundFar T.code 3 m nd
+  /-- `+mean-konst` at the bell (round of 2026-12-22, track RN1: it runs `+eval-finalized` on the bell's entry
+  of the code table). -/
+  konst : ∀ b ∈ bs, Drv.konstOf T' b = Drv.konstOf T b
 
 /-- **Two caches read alike at the bells `bs`**: the need of the straight by arguments, and the sure need. -/
 structure CacheAgree (bs : List Bell) (c c' : Drv.Cache) : Prop where

@@ -114,9 +114,12 @@ theorem hinted_of {cod : Bell → Option Bool} : ∀ nm : Nomm, (∀ k, k ∈ ca
       ihq (fun k hk => h k (List.mem_cons_of_mem _ (List.mem_append_right _ hk)))⟩
 
 /-- **(CALLED) from the callees whose need is asked** (`needB`): the need of each is defined and is a strictly
-normal shape.  `flag` is the table that `pure` of the environment reads. -/
-theorem called_of {env : CallEnv} {flag : Bell → Option Bool} (hpu : ∀ b, env.pure b = (flag b).getD false) :
-    ∀ nm : Nomm, (∀ k, k ∈ needB flag nm → ∃ n, env.need k = some n ∧ ShapeOK n) → Called env nm := by
+normal shape.  `kon` is the test `?^ (mean-konst b)` that `needB` reads: where the environment has no constant
+it does not say `&` (round of 2026-12-22, track RN1: `+mean-konst` takes the bell alone; the hypothesis was about
+the flags `pure`). -/
+theorem called_of {env : CallEnv} {kon : Bell → Option Bool}
+    (hko : ∀ b, env.konst b = Option.none → kon b ≠ some true) :
+    ∀ nm : Nomm, (∀ k, k ∈ needB kon nm → ∃ n, env.need k = some n ∧ ShapeOK n) → Called env nm := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -168,15 +171,8 @@ theorem called_of {env : CallEnv} {flag : Bell → Option Bool} (hpu : ∀ b, en
     refine ⟨fun hk => g b (List.mem_append_left _ ?_),
       ihp (fun k hk => g k (List.mem_append_right _ (List.mem_append_left _ hk))),
       ihq (fun k hk => g k (List.mem_append_right _ (List.mem_append_right _ hk)))⟩
-    cases k with
-    | none => simp
-    | some x =>
-      have hpb : env.pure b = false := by
-        cases e : env.pure b with
-        | false => rfl
-        | true => simp [meanKonst, e] at hk
-      have hf : flag b ≠ some true := fun e => by rw [hpu b, e] at hpb; cases hpb
-      simp [hf]
+    have hf : kon b ≠ some true := hko b hk
+    simp [hf]
 
 /-- (SOF) holds of the environment of the driver by the definition of its test `sof`. -/
 theorem sofOK_envOf (T : Drv.Tab) (scc : List Bell) (ml top : Drv.Tbl NeedOrd) (c : Drv.Cache) :
@@ -206,7 +202,16 @@ theorem finalStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : 
   · exact hinted_of nm (fun k hk => by
       obtain ⟨m', hm'⟩ := hcall k hk
       exact ht.flag k m' hm')
-  · refine called_of (flag := T.flag) (fun _ => rfl) nm (fun k hk => ?_)
+  · refine called_of (kon := Drv.konS T) (fun x hx e => by
+      have hx' : (Drv.konstOf T x).getD Option.none = Option.none := hx
+      have e' : (Drv.konstOf T x).map Option.isSome = some true := e
+      cases hv : Drv.konstOf T x with
+      | none => rw [hv] at e'; cases e'
+      | some v =>
+        rw [hv] at hx' e'
+        cases v with
+        | none => cases e'
+        | some _ => cases hx') nm (fun k hk => ?_)
     show ∃ n, Drv.needOf T scc ml [] c k = some n ∧ ShapeOK n
     unfold Drv.needOf
     cases hh : T.hot k with
@@ -411,7 +416,7 @@ the 65 SCCs of the tie table; with the list reversed, 40 false. -/
 def ListOrder (T : Drv.Tab) : List (List Bell × List Bell) → (Bell → Prop) → Prop
   | [], _ => True
   | (scc, order) :: l, P =>
-    (∀ b, b ∈ order → ∀ nm, T.inl b = some nm → ∀ k, k ∈ needB T.flag nm → T.hot k = Option.none → k ∉ scc → P k) ∧
+    (∀ b, b ∈ order → ∀ nm, T.inl b = some nm → ∀ k, k ∈ needB (Drv.konS T) nm → T.hot k = Option.none → k ∉ scc → P k) ∧
       ListOrder T l (fun k => P k ∨ k ∈ scc)
 
 theorem ListOrder.mono {T : Drv.Tab} : ∀ (l : List (List Bell × List Bell)) {P Q : Bell → Prop},

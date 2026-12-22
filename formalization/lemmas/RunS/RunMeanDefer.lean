@@ -171,7 +171,7 @@ def meanDeferS (snd : Nomm → NeedOrd → Bool) (rp rq : CGoalL LS → List Nat
 
 /-- The model of `$` at the deferred `%mean`, `mono` `|`. -/
 theorem runLCS2_meanDefer (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p : Nomm)
-    (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun) (bNed : NeedOrd) (hk : meanKonst env b k = none)
+    (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun) (bNed : NeedOrd) (hk : meanKonst env b = none)
     (hbn : env.need b = some bNed) :
     (runLCS2 env snd sup (Nomm.mean p b q body k) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
       meanDeferS snd (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q b body bNed := by
@@ -637,7 +637,7 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 theorem law_meanDefer_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun) (bNed : NeedOrd)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hk : meanKonst env b k = none) (hbn : env.need b = some bNed)
+    (hk : meanKonst env b = none) (hbn : env.need b = some bNed)
     (CORE : ∀ subNed, (flattenNeed subNed).Nodup → needToOrd subNed = bNed → NoPNN subNed →
       DeferLaw E (EnvIf Ev env.need) (meanDeferEnd snd (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q b body bNed
         subNed) env code sup (Nomm.mean p b q body k) subNed) :
@@ -654,7 +654,7 @@ the need of the arm has no `%lax` part (`EnvOK`). -/
 theorem law_meanDefer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hen : EnvOK env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (bNed : NeedOrd) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hk : meanKonst env b k = none) (hbn : env.need b = some bNed) (hs : snd p bNed = true)
+    (hk : meanKonst env b = none) (hbn : env.need b = some bNed) (hs : snd p bNed = true)
     (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
     (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
     Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup

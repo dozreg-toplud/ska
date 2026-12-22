@@ -17,10 +17,10 @@ namespace Compiler
 open Nock Pill Hoon
 
 def rmkBunt : Noun :=
-  (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (A 0))
+  (C (C (A 1) (A 0)) (C (A 0) (A 0)))
 
 def rmkGate : Noun :=
-  (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 7) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 2036))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 0) (A 6)))) (C (C (A 0) (A 13)) (C (A 1) (A 0))))))))
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x57de) (C (A 0) (A 1023)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 0) (A 2036)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 0) (A 10)) (C (C (A 6) (C (C (A 3) (C (A 0) (A 4))) (C (C (A 6) (C (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 8191)))) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 24))) (C (A 0) (A 2)))))))) (C (C (C (A 1) (A 0)) (C (A 0) (A 9))) (C (A 1) (A 0))))) (C (A 1) (A 0))))) (C (A 1) (A 0)))))))
 
 def rmkArm : Noun :=
   (C (A 8) (C (C (A 1) rmkBunt) (C (C (A 1) rmkGate) (C (A 0) (A 1)))))

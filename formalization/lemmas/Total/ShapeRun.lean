@@ -769,12 +769,14 @@ theorem lazeLerf_ret {n : Nat} (sofs : LS) {laz : Laze LS} {q r : Nomm} (h : Laz
 def BellOK (env : ShapeEnv) (b : Bell) : Prop :=
   (∃ pu, env.pure b = some pu) ∧ (∃ n, env.need b = some n ∧ NormO n) ∧ b.less ≠ Sock.void
 
-/-- What `+run-shape` asks of the tables for the bell of a `%mean`: its flag `pure`, a sock that is not `%void`,
+/-- What `+run-shape` asks of the tables for the bell of a `%mean`: that `+mean-konst` returns on it (round of
+2026-12-22, track RN1: `+mean-konst` takes the bell alone and runs `+eval-finalized` on it; the clause was "its
+flag `pure`", and the field `k` of the nomm is not read), a sock that is not `%void`,
 and its need (normal) ONLY when `+mean-konst` gives nothing (no constant, or the bell is not pure): with a constant
 the Hoon takes `[%none ~]` and does not call `+callee-need` (line 4547), and such a bell may never be compiled
 (run thirteen, row `oOrder` of `total/sweep/Sw2.lean`: two of the tie programs). -/
-def MeanOK (env : ShapeEnv) (b : Bell) (k : Option Noun) : Prop :=
-  (∃ pu, env.pure b = some pu) ∧ (meanKonstS env b k = some false → ∃ n, env.need b = some n ∧ NormO n) ∧
+def MeanOK (env : ShapeEnv) (b : Bell) (_k : Option Noun) : Prop :=
+  (∃ kon, meanKonstS env b = some kon) ∧ (meanKonstS env b = some false → ∃ n, env.need b = some n ∧ NormO n) ∧
     b.less ≠ Sock.void
 
 /-- `+sound` returns on the nomm, whatever the need. -/
@@ -1321,16 +1323,11 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShO
       (fun st => hp (GoalS.next thisL) st (lazeOK_this _)) hs.1.hinted).weaken
   | mean p b q body k ihp ihq =>
     intro sup hs hsup goal st hg
-    obtain ⟨⟨⟨pu, epu⟩, hneed, hless⟩, hsp, hsq, hshp, hshq⟩ := hs
+    obtain ⟨⟨⟨kon, ekon⟩, hneed, hless⟩, hsp, hsq, hshp, hshq⟩ := hs
     have hp := ihp sup hshp hsup
     have hq := ihq sup hshq hsup
     rw [runShape]
     refine hintBody_bind hg hsq hq (fun lf i st3 hi e3 okf oldf => ?_)
-    have hkon : ∃ kon, meanKonstS env b k = some kon := by
-      cases k with
-      | none => exact ⟨_, rfl⟩
-      | some _ => exact ⟨pu, epu⟩
-    obtain ⟨kon, ekon⟩ := hkon
     refine SR.bind (SR.lift ekon (Q := fun a st' => kon = a ∧ st3 = st') ⟨rfl, rfl⟩) ?_
     rintro _ _ ⟨rfl, rfl⟩
     refine SR.bind (Q := fun ned st' => st3 = st' ∧ NormO ned) ?_ ?_

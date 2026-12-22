@@ -77,7 +77,8 @@ def senvOf (tab : List (Noun × Nomm × Bool)) (d : DecS) : ShapeEnv :=
     pure := fun b => match tab.find? (·.1 == b.toNoun) with
       | some x => some x.2.2
       | none => (look all b.toNoun).map (·.pure)
-    cod := fun b => (tab.find? (·.1 == b.toNoun)).map (·.2.1) }
+    cod := fun b => (tab.find? (·.1 == b.toNoun)).map (·.2.1)
+    konst := fun b => (konstTab tab b).map Option.isSome }
 
 /-- **The compile of one function in a sweep against its record.**  `0`: every item agrees.  `1` the record does not
 decode; `2` the bell's sock is not the record's `less`; `3` `sweepRes` is `none`; `4` the `laze` of `+run-shape`

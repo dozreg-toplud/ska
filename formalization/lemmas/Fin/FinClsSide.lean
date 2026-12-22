@@ -35,7 +35,7 @@ wherever `env` has one, the same constants of `%mean`, and a sock at every bell 
 the bells of the callees (`Total.callB`: direct calls and `%mean`s). -/
 theorem clsSide_of_called {env env' : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     (hneed : ∀ a n, env.need a = some n → ∃ n', env'.need a = some n')
-    (hmk : ∀ b k, Comp.meanKonst env' b k = Comp.meanKonst env b k)
+    (hmk : ∀ b, Comp.meanKonst env' b = Comp.meanKonst env b)
     (hv : ∀ a n, env'.need a = some n → a.less ≠ Sock.void) :
     ∀ nm : Nomm, Total.Called env nm → (∀ b, b ∈ Total.callB nm → sockNorm b.less = true) →
       ClsSide env' snd code nm := by
@@ -85,7 +85,7 @@ theorem clsSide_of_called {env env' : CallEnv} {snd : Nomm → NeedOrd → Bool}
     obtain ⟨hm, hp, hq⟩ := hc
     refine ⟨ihp hp (fun b hb => ht b (by simp [Total.callB, hb])), ihq hq (fun b hb => ht b (by simp [Total.callB, hb])), ?_⟩
     intro hk
-    have hk' : Comp.meanKonst env b k = none := by rw [← hmk]; exact hk
+    have hk' : Comp.meanKonst env b = none := by rw [← hmk]; exact hk
     obtain ⟨n, hn, -⟩ := hm hk'
     obtain ⟨n', hn'⟩ := hneed b n hn
     exact ⟨n', hn', fun _ => ⟨ht b (by simp [Total.callB]), hv b n' hn'⟩⟩
@@ -123,7 +123,7 @@ theorem clsSide_of_run {T : Tab} (hT : HotOK T) (htb : Total.TabOK T)
       show needOf T e.scc e.ml e.top e.c a = some n
       rw [htop]
       exact hn
-  · intro b k
+  · intro b
     unfold Ev.env
     rw [htop]
     rfl

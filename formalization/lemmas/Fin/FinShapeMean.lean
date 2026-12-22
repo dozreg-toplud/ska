@@ -66,12 +66,13 @@ theorem bond_step {ρ : Rens} {rs : Comp.RSt LS} {sC sD : GenSf TM} {cb : Nat} {
   · rw [spD, HoonMap.get_put, if_pos rfl]
 
 set_option maxHeartbeats 6400000 in
-/-- **The case `%mean`.**  The environments agree on what the case reads: the flag `pure` (`+mean-konst`) and
+/-- **The case `%mean`.**  The environments agree on what the case reads: whether `+mean-konst` gives a constant
+(`hkoE`; round of 2026-12-22, track RN1: it reads the bell alone, the hypothesis was about the flag `pure`) and
 the need of the bell; `+sound` on the run side is `+sound`; a normal need of the table is a piece. -/
 theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
     {body : Noun} {k : Option Noun}
     (hsn : ∀ nom ned b, soundS senv nom ned = some b → snd nom ned = b)
-    (hpuE : ∀ b pu, senv.pure b = some pu → env.pure b = pu)
+    (hkoE : ∀ b kon, senv.konst b = some kon → (env.konst b).isSome = kon)
     (hndE : ∀ b, env.need b = senv.need b)
     (hpcE : ∀ b n, senv.need b = some n → NormO n → Pc n)
     (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) :
@@ -79,15 +80,15 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
   intro sup hs hsup gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
   have hs' : Total.MeanOK senv b k ∧ Total.SndS senv p ∧ Total.SndS senv q ∧ Total.ShOK senv p ∧
       Total.ShOK senv q := hs
-  obtain ⟨⟨⟨pu, hpuS⟩, hneedM, hless⟩, hsp, hsq, hsP, hsQ⟩ := hs'
+  obtain ⟨⟨⟨kon0, hkS0⟩, hneedM, hless⟩, hsp, hsq, hsP, hsQ⟩ := hs'
   have hP := hp sup hsP hsup
   have hQ := hq sup hsQ hsup
-  have hpuR : env.pure b = pu := hpuE b pu hpuS
+  have hkR : (meanKonst env b).isSome = kon0 := hkoE b kon0 hkS0
   rw [runLCS2.eq_def] at hrun
   dsimp only at hrun
   -- the constant and the need, as both sides take them
   obtain ⟨ned, kon, hkS, hnS, hpcN, fe, fp, hrunC⟩ : ∃ (ned : NeedOrd) (kon : Bool),
-      Comp.meanKonstS senv b k = some kon ∧
+      Comp.meanKonstS senv b = some kon ∧
       (∀ r : Comp.RSt LS, (if kon = true then pure NeedOrd.none else shLiftS (senv.need b) : SM LS NeedOrd) r =
         some (ned, r)) ∧
       Pc ned ∧ ∃ fe fp : Need → Pole,
@@ -104,8 +105,8 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
           softBond ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ region : CMS TM (NextL LS))
         let nexTrap ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexArg.th) region
         copyLS nexTrap nexFol2.laz : CMS TM (NextL LS)) st = some (nex, st') := by
-    have noK : Comp.meanKonstS senv b k = some false → meanKonst env b k = Option.none →
-        ∃ (ned : NeedOrd) (kon : Bool), Comp.meanKonstS senv b k = some kon ∧
+    have noK : Comp.meanKonstS senv b = some false → meanKonst env b = Option.none →
+        ∃ (ned : NeedOrd) (kon : Bool), Comp.meanKonstS senv b = some kon ∧
           (∀ r : Comp.RSt LS, (if kon = true then pure NeedOrd.none else shLiftS (senv.need b) : SM LS NeedOrd) r =
             some (ned, r)) ∧ Pc ned ∧ env.need b = some ned ∧ kon = false := by
       intro hkS hkR
@@ -115,32 +116,22 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
       show shLiftS (senv.need b) r = _
       rw [hnB]
       rfl
-    rcases k with _ | n
-    · obtain ⟨ned, kon, hkS, hnS, hpcN, hnR, -⟩ := noK rfl rfl
-      have hk0 : meanKonst env b Option.none = Option.none := rfl
-      rw [hk0] at hrun
+    cases hmk : meanKonst env b with
+    | none =>
+      have hk0 : kon0 = false := by rw [hmk] at hkR; exact hkR.symm
+      subst hk0
+      obtain ⟨ned, kon, hkS, hnS, hpcN, hnR, -⟩ := noK hkS0 hmk
+      rw [hmk] at hrun
       dsimp only at hrun
       rw [hnR] at hrun
       dsimp only at hrun
       exact ⟨ned, kon, hkS, hnS, hpcN, _, _, hrun⟩
-    · cases pu with
-      | false =>
-        have hk0 : meanKonst env b (some n) = Option.none := by
-          show (if env.pure b = true then some n else Option.none) = Option.none
-          rw [hpuR, if_neg Bool.false_ne_true]
-        obtain ⟨ned, kon, hkS, hnS, hpcN, hnR, -⟩ := noK hpuS hk0
-        rw [hk0] at hrun
-        dsimp only at hrun
-        rw [hnR] at hrun
-        dsimp only at hrun
-        exact ⟨ned, kon, hkS, hnS, hpcN, _, _, hrun⟩
-      | true =>
-        have hk0 : meanKonst env b (some n) = some n := by
-          show (if env.pure b = true then some n else Option.none) = some n
-          rw [hpuR, if_pos rfl]
-        rw [hk0] at hrun
-        dsimp only at hrun
-        exact ⟨NeedOrd.none, true, hpuS, fun r => by rw [if_pos rfl]; rfl, trivial, _, _, hrun⟩
+    | some n =>
+      have hk0 : kon0 = true := by rw [hmk] at hkR; exact hkR.symm
+      subst hk0
+      rw [hmk] at hrun
+      dsimp only at hrun
+      exact ⟨NeedOrd.none, true, hkS0, fun r => by rw [if_pos rfl]; rfl, trivial, _, _, hrun⟩
   clear hrun
   obtain ⟨sb, hsb⟩ := hsp ned
   have hsbR : snd p ned = sb := hsn _ _ _ hsb
