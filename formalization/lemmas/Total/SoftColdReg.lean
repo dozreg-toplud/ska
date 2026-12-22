@@ -12,9 +12,9 @@ from the label `N`:
 * the chain of the tries (`+mono-try-call` of each), from `first` down to `plain`, with the side exit `fail`.
 
 The registers read from outside are in `Sx`, those passed from outside in `Sa` (or what the block `pes` passes);
-the registers defined are those of the needs of the tries or new.  The two facts about the chain that the step
+the registers defined are those of the needs of the tries or new.  The facts about the chain that the step
 needs are given with it: a new block that jumps to `plain` is the lowest block of the chain, above which (in its
-scope) every register of the needs of the tries is defined.
+scope) every register of the needs of the tries is defined; the block `first` has no parameter.
 -/
 
 set_option linter.unusedSectionVars false
@@ -60,7 +60,8 @@ theorem cold_reg {B N K : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → Nat
         (fun r => r ∈ reqFlat req ∨ (B ≤ r ∧ r < g6.re)) ∧
       (∀ x b j, N ≤ x → HoonMap.get g6.blocks x = some b → j ∈ getJmps b.fin → j.there = plain →
         ∀ r ∈ reqFlat req, ∃ y b', x ≤ y ∧ lo y ≤ x ∧ HoonMap.get g6.blocks y = some b' ∧ r ∈ blockDefs b') ∧
-      (∀ r ∈ reqFlat req, ∃ y b', N ≤ y ∧ HoonMap.get g6.blocks y = some b' ∧ r ∈ blockDefs b') := by
+      (∀ r ∈ reqFlat req, ∃ y b', N ≤ y ∧ HoonMap.get g6.blocks y = some b' ∧ r ∈ blockDefs b') ∧
+      (∀ b, HoonMap.get g6.blocks first = some b → b.par = []) := by
   have hre1 := R1.re
   -- the block `fail0`
   obtain ⟨ef, ebf, erf, ecf, edf, hgf, R2⟩ := reg_emit (B := B) (lo0 := N) (fun _ => N) (T := fun t => t = N)
@@ -229,7 +230,8 @@ theorem cold_reg {B N K : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → Nat
     unfold prevL
     rw [if_neg (by omega)]
     omega
-  refine ⟨hfi, by omega, _, RC, fun x b j hx hb hj hjp r hr => ?_, fun r hr => ?_⟩
+  refine ⟨hfi, by omega, _, RC, fun x b j hx hb hj hjp r hr => ?_, fun r hr => ?_,
+    fun b hb => (SG.shape first b (by omega) hb).1⟩
   · -- a new block that jumps to `plain` is the lowest block of the chain
     have hxW : gW.bo ≤ x := by
       refine Nat.le_of_not_lt fun hlt' => ?_

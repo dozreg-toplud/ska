@@ -159,8 +159,10 @@ import lemmas.Total.FinishWire
 import lemmas.Total.FinKeep
 import lemmas.Total.FinPes
 import lemmas.Total.FinStraight
+import lemmas.Total.FreeMid
 import lemmas.Total.GapFields
 import lemmas.Total.GAvail
+import lemmas.Total.GAvStep
 import lemmas.Total.GFree
 import lemmas.Total.GFreeReg
 import lemmas.Total.GhostRun
@@ -312,6 +314,7 @@ import lemmas.Total.SccOfSpec
 import lemmas.Total.ShapeRun
 import lemmas.Total.SofS
 import lemmas.Total.SoftChainReg
+import lemmas.Total.SoftColdReg
 import lemmas.Total.SoftConsCold
 import lemmas.Total.SoftCutStatic
 import lemmas.Total.SoftFold
