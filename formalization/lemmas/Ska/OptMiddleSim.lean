@@ -89,7 +89,7 @@ theorem midI_pass {lab : Nat} {b0 : Blob} {f' : Termin} {params params' : List (
   intro k hk
   by_cases hkp : k ∈ b0.par
   · exact hpar k hkp
-  · rw [Comp.evalPassLoop_frame _ _ _ _ hR k hkp, Comp.evalPassLoop_frame _ _ _ _ hR' k hkp]
+  · rw [Opt.evalPassLoop_frame _ _ _ _ hR k hkp, Opt.evalPassLoop_frame _ _ _ _ hR' k hkp]
     apply hag k
     rcases hk with h | ⟨-, -, h⟩
     · exact Or.inl h
