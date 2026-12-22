@@ -344,6 +344,285 @@ theorem walk_node {senv : ShapeEnv} {env : CallEnv} {x y : Nomm}
   · intro i hi
     rw [sf4 i (by omega), sof3, sf2 i (by omega), sof1]
 
+/-! ## More steps: the final invariant of the shape side, simple goals, `+copy` -/
+
+/-- The invariant of the laze that the shape walk returns: the totality track's `runShape_ret`. -/
+theorem lazeOK_final {senv : ShapeEnv} {nm : Nomm} {sup : Option Nomm} (hs : Total.ShOK senv nm)
+    (hsup : Total.SupOK senv sup) {gS : GoalS LS} {rs rs' : Comp.RSt LS} {l : Laze LS}
+    (hgo : LazeOK rs.idg (simpleS gS)) (e : runShape senv sup nm gS rs = some (l, rs')) : LazeOK rs'.idg l :=
+  (SR.got (runShape_ret senv nm sup hs hsup gS rs hgo) e).2.1
+
+/-- Needs with no entry are related where their sure parts are. -/
+theorem relB_sure {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {g : Laze LS} {z : Sure LS}
+    (hn : g.sure.ned = needToOrd z.ned) (hl : SetEq g.sure.lok z.lok) (he : g.ents = []) :
+    RelB sofs sofp ρ g (Lazy.ofSure z) :=
+  ⟨hn, hl, by rw [he]; exact BlkE.nil⟩
+
+/-- **`+copy` as a step of the walk.** -/
+theorem copy_step {ρ : Rens} {rs : Comp.RSt LS} {s4 st' : GenSf TM} {nex1 nex : NextL LS} {z2 : Lazy LS}
+    {l1 l2 : Laze LS} {K : List (LazyEnt LS)} (I4 : StI ρ rs s4)
+    (R1 : RelB rs.sofs s4.sofp ρ l1 nex1.laz) (R2 : RelB rs.sofs s4.sofp ρ l2 z2)
+    (ok1 : LazeOK rs.idg l1) (ok2 : LazeOK rs.idg l2)
+    (fr1 : ∀ e ∈ nex1.laz.ents, e.o < s4.g.bo ∧ sureEmpty e.sure = false)
+    (fr2 : ∀ e ∈ z2.ents, e.o < s4.g.bo ∧ sureEmpty e.sure = false)
+    (O4 : Own s4.sofp (nex1.laz.ents ++ (z2.ents ++ K)))
+    (hrun : copyLS nex1 z2 s4 = some (nex, st')) :
+    ∃ l, lazeCopyM l1 l2 rs = some (l, rs) ∧ RelB rs.sofs st'.sofp ρ l nex.laz ∧ StI ρ rs st' ∧
+      (∀ e ∈ nex.laz.ents, e.o < st'.g.bo ∧ sureEmpty e.sure = false) ∧
+      Own st'.sofp (nex.laz.ents ++ K) ∧ s4.g.bo ≤ st'.g.bo ∧ st'.sofp = s4.sofp := by
+  unfold copyLS at hrun
+  obtain ⟨o, s5, e5, hrun⟩ := bind_some hrun
+  obtain ⟨g5, eE, rfl⟩ := liftS_inv e5
+  obtain ⟨laz, s6, e6, hrun⟩ := bind_some hrun
+  have hrun' : some ((⟨laz, jmp0 o⟩ : NextL LS), s6) = some (nex, st') := hrun
+  cases hrun'
+  obtain ⟨_, hb5⟩ := emit_inv eE
+  obtain ⟨l, eC, RC, sofC, _, boC, entsC⟩ := copy_rel I4.mo1 I4.mf1 (sofs := rs.sofs)
+    (st := { s4 with g := g5 }) R1 R2 ⟨ok1.sure.1, fun e he => (ok1.ent e he).1.1⟩
+    ⟨ok2.sure.1, fun e he => (ok2.ent e he).1.1⟩ e6
+  have boC' : st'.g.bo = g5.bo := boC
+  have sofC' : st'.sofp = s4.sofp := sofC
+  have O5 : Own st'.sofp (laz.ents ++ K) := copy_own (st := { s4 with g := g5 }) sofC (by
+    intro lb p hs
+    have := O4 lb p hs
+    simp only [List.map_append, List.count_append] at this ⊢
+    omega) e6
+  refine ⟨l, ?_, RC, ?_, ?_, O5, by omega, sofC'⟩
+  · show (lazeCopy rs.sofs l1 l2).map (·, rs) = some (l, rs)
+    rw [eC]; rfl
+  · exact I4.step (fun lb q hq => by
+      rw [sofC'] at hq
+      have := I4.lab lb q hq
+      omega) (by omega) (Nat.le_refl _) I4.fresh
+  · intro e he
+    obtain ⟨⟨b, hb, eo⟩, hne⟩ := entsC e he
+    have hbb : b.o < s4.g.bo := by
+      rcases List.mem_append.1 hb with hb | hb
+      · exact (fr1 b hb).1
+      · exact (fr2 b hb).1
+    refine ⟨by rw [eo]; omega, ?_⟩
+    rcases hne with h | h
+    · exact h
+    · rcases List.mem_append.1 h with h | h
+      · exact (fr1 e h).2
+      · exact (fr2 e h).2
+
+/-! ## Two sub-runs from goals with no entry -/
+
+set_option maxHeartbeats 1600000 in
+/-- **Two sub-runs from goals with no entry** (a cell under `%pick`, `%5`, `%12`, `%2` without a bell): the run
+of the second, `+past`, the run of the first, `+copy`. -/
+theorem walk_bin {senv : ShapeEnv} {env : CallEnv} {y : Nomm}
+    {r1S r2S : GoalS LS → SM LS (Laze LS)} {r1 r2 : CGoalL LS → List Nat → CMS TM (NextL LS)}
+    (h1 : WalkF r1S r1) (h2 : WalkF r2S r2)
+    (hcy : hinted env.cod y = hinted senv.pure y) (hy : ∃ b, hinted senv.pure y = some b)
+    {g1 g2 : Laze LS} {z1 z2 : Sure LS} {th2 : Jmp} {region : List Nat} {rs : Comp.RSt LS}
+    {sB st' : GenSf TM} {ρ : Rens} {nex : NextL LS} {K : List (LazyEnt LS)}
+    (R1 : ∀ sofs sofp ρ, RelB sofs sofp ρ g1 (Lazy.ofSure z1))
+    (R2 : ∀ sofs sofp ρ, RelB sofs sofp ρ g2 (Lazy.ofSure z2))
+    (ok1 : ∀ n, LazeOK n g1) (ok2 : ∀ n, LazeOK n g2) (hI : StI ρ rs sB)
+    (hO : Own sB.sofp K) (hK : ∀ k ∈ K, k.o < sB.g.bo)
+    (hrun : (do
+      let nex2 ← r2 (CGoalL.next (Lazy.ofSure z2) th2) region
+      let nex2 ← liftS (pastL env.cod nex2 y region)
+      let nex1 ← r1 (CGoalL.next (Lazy.ofSure z1) nex2.th) region
+      copyLS nex1 nex2.laz : CMS TM (NextL LS)) sB = some (nex, st')) :
+    ∃ l rs' ρ', (do
+        let l2 ← r2S (GoalS.next g2)
+        let l2 ← lazePast senv l2 y
+        let l1 ← r1S (GoalS.next g1)
+        lazeCopyM l1 l2 : SM LS (Laze LS)) rs = some (l, rs') ∧
+      ρ.Le ρ' ∧ RelB rs'.sofs st'.sofp ρ' l nex.laz ∧ StI ρ' rs' st' ∧
+      (∀ e ∈ nex.laz.ents, e.o < st'.g.bo ∧ sureEmpty e.sure = false) ∧
+      Own st'.sofp (nex.laz.ents ++ K) ∧ sB.g.bo ≤ st'.g.bo ∧ rs.idg ≤ rs'.idg ∧
+      (∀ k ∈ K, HoonMap.get st'.sofp k.o = HoonMap.get sB.sofp k.o) ∧
+      (∀ i, i < rs.idg → sofsHas rs'.sofs i = sofsHas rs.sofs i) := by
+  obtain ⟨nex2, s2, e2, hrun⟩ := bind_some hrun
+  obtain ⟨nex2', s3, e3, hrun⟩ := bind_some hrun
+  obtain ⟨g3, eP3, rfl⟩ := liftS_inv e3
+  obtain ⟨nex1, s4, e4, hrun⟩ := bind_some hrun
+  obtain ⟨l2, rs2, ρ2, eS2, le2, R2', I2, ok2', fr2, O2, bo2, id2, K2, sf2⟩ :=
+    h2 (GoalS.next g2) (CGoalL.next (Lazy.ofSure z2) th2) region rs sB s2 ρ nex2 K
+      (GoalR.next _ (R2 _ _ _)) (ok2 _) hI (fun e he => absurd he List.not_mem_nil) hO hK e2
+  obtain ⟨l2', rs3, ρ3, pre3, eS3, le3, R3, I3, sof3, id3, bo3, ents3, hpre3⟩ :=
+    past_step (senv := senv) I2 R2' hcy eP3
+  have ok3 : LazeOK rs3.idg l2' := (SR.got (lazePast_ret ok2' hy) eS3).2.1
+  have new3 : ∀ e ∈ pre3, HoonMap.get s2.sofp e.o = Option.none := fun e he => by
+    rw [(hpre3 e he).1]; exact labOK_none I2.lab _ (Nat.le_refl _)
+  have fr3 : ∀ e ∈ nex2'.laz.ents, e.o < g3.bo ∧ sureEmpty e.sure = false := fun e he => by
+    rw [ents3] at he
+    rcases List.mem_append.1 he with he | he
+    · obtain ⟨a, b, c⟩ := hpre3 e he
+      exact ⟨by omega, c⟩
+    · have := fr2 e he
+      exact ⟨by omega, this.2⟩
+  have O3 : Own s2.sofp (nex2'.laz.ents ++ K) := by
+    intro lb p hs
+    have c0 := pre_count0 new3 hs
+    have := O2 lb p hs
+    rw [ents3]
+    simp only [List.map_append, List.count_append] at this ⊢
+    omega
+  obtain ⟨l1, rs4, ρ4, eS4, le4, R1', I4, ok1', fr1, O4, bo4, id4, K4, sf4⟩ :=
+    h1 (GoalS.next g1) (CGoalL.next (Lazy.ofSure z1) nex2'.th) region rs3 ({ s2 with g := g3 } : GenSf TM) s4 ρ3
+      nex1 (nex2'.laz.ents ++ K) (GoalR.next _ (R1 _ _ _)) (ok1 _) I3
+      (fun e he => absurd he List.not_mem_nil) O3 (fun k hk => by
+        show k.o < g3.bo
+        rcases List.mem_append.1 hk with hk | hk
+        · exact (fr3 k hk).1
+        · have := hK k hk
+          omega) e4
+  have b4' : g3.bo ≤ s4.g.bo := bo4
+  have R3' : RelB rs4.sofs s4.sofp ρ4 l2' nex2'.laz := R3.move le4
+    (fun e he => sf4 e.o (ok3.ent e he).2.2) (fun e he => K4 e (List.mem_append_left _ he))
+  obtain ⟨l, eC, RC, IC, frC, OC, boC, sofC⟩ := copy_step I4 R1' R3' ok1' (ok3.mono id4) fr1
+    (fun e he => ⟨by have := (fr3 e he).1; omega, (fr3 e he).2⟩) O4 hrun
+  refine ⟨l, rs4, ρ4, sm_bind eS2 (sm_bind eS3 (sm_bind eS4 eC)), le2.trans (le3.trans le4), RC, IC, frC, OC,
+    by omega, by omega, ?_, ?_⟩
+  · intro k hk
+    rw [sofC, K4 k (List.mem_append_right _ hk)]
+    exact K2 k hk
+  · intro i hi
+    rw [sf4 i (by omega), sof3, sf2 i hi]
+
+/-! ## The case of a cell -/
+
+set_option maxHeartbeats 1600000 in
+/-- **A cell under `%next`**: `+split`, then the two halves. -/
+theorem walk_consNext {senv : ShapeEnv} {env : CallEnv} {p q : Nomm}
+    {rpS rqS : GoalS LS → SM LS (Laze LS)} {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)}
+    (hp : WalkF rpS rp) (hq : WalkF rqS rq)
+    (hcp : hinted env.cod p = hinted senv.pure p) (hcq : hinted env.cod q = hinted senv.pure q)
+    (hhp : ∃ b, hinted senv.pure p = some b) (hhq : ∃ b, hinted senv.pure q = some b)
+    {l : Laze LS} {laz : Lazy LS} {th : Jmp} {region : List Nat} {rs : Comp.RSt LS}
+    {st st' : GenSf TM} {ρ : Rens} {nex : NextL LS} {K : List (LazyEnt LS)}
+    (R : RelB rs.sofs st.sofp ρ l laz) (ok : LazeOK rs.idg l) (hI : StI ρ rs st)
+    (hfr : ∀ x ∈ laz.ents, x.o < st.g.bo ∧ sureEmpty x.sure = false)
+    (hO : Own st.sofp (laz.ents ++ K)) (hK : ∀ k ∈ K, k.o < st.g.bo)
+    (hrun : (do
+      let (hed, tel, o) ← splitLS ⟨laz, th⟩
+      let nexh ← liftS (pastL env.cod ⟨hed, jmp0 o⟩ q region)
+      let nex2 ← rq (CGoalL.next tel nexh.th) region
+      let nex2 ← liftS (pastL env.cod nex2 p region)
+      let nex1 ← rp (CGoalL.next nexh.laz nex2.th) region
+      copyLS nex1 nex2.laz : CMS TM (NextL LS)) st = some (nex, st')) :
+    ∃ l' rs' ρ', consNext senv rpS rqS p q l rs = some (l', rs') ∧
+      ρ.Le ρ' ∧ RelB rs'.sofs st'.sofp ρ' l' nex.laz ∧ StI ρ' rs' st' ∧
+      (∀ e ∈ nex.laz.ents, e.o < st'.g.bo ∧ sureEmpty e.sure = false) ∧
+      Own st'.sofp (nex.laz.ents ++ K) ∧ st.g.bo ≤ st'.g.bo ∧ rs.idg ≤ rs'.idg ∧
+      (∀ k ∈ K, HoonMap.get st'.sofp k.o = HoonMap.get st.sofp k.o) ∧
+      (∀ i, i < rs.idg → sofsHas rs'.sofs i = sofsHas rs.sofs i) := by
+  obtain ⟨⟨hed, tel, o⟩, s1, e1, hrun⟩ := bind_some hrun
+  unfold splitLS at e1
+  obtain ⟨o', sA, eE, e1⟩ := bind_some e1
+  obtain ⟨gA, eEm, rfl⟩ := liftS_inv eE
+  obtain ⟨⟨h, t⟩, sB, eL, e1⟩ := bind_some e1
+  have e1' : some ((h, t, o'), sB) = some ((hed, tel, o), s1) := e1
+  cases e1'
+  obtain ⟨_, hbA⟩ := emit_inv eEm
+  have labA : LabOK ({ st with g := gA } : GenSf TM) := fun lb q hq => by
+    have := hI.lab lb q hq
+    show lb < gA.bo
+    omega
+  have frA : ∀ x ∈ laz.ents, x.o < ({ st with g := gA } : GenSf TM).g.bo := fun x hx => by
+    have := (hfr x hx).1
+    show x.o < gA.bo
+    omega
+  have hKA : ∀ k ∈ K, k.o < ({ st with g := gA } : GenSf TM).g.bo := fun k hk => by
+    have := hK k hk
+    show k.o < gA.bo
+    omega
+  obtain ⟨ld, lr, eSp, Rd, Rr, F, frS⟩ := split_rel (st := ({ st with g := gA } : GenSf TM)) R labA frA
+    (own_pairwise _ hO.left) eL
+  obtain ⟨OS, KS, neS⟩ := split_own (K := K) labA frA (blkE_pc R.ents) F hO hKA eL
+  obtain ⟨a, b, es', oka, okb, -, -⟩ := lazeSplit_ret ok
+  rw [eSp] at es'
+  cases es'
+  have fb : gA.bo ≤ s1.g.bo := F.bo
+  have IB : StI ρ rs s1 := hI.step F.lab (by omega) (Nat.le_refl _) hI.fresh
+  obtain ⟨l', rs', ρ', eN, le, RN, IN, frN, ON, boN, idN, KN, sfN⟩ :=
+    walk_node (x := q) (y := p) hp hq hcq hcp hhq hhp Rd Rr oka okb IB (fun e he => ⟨frS e he, neS e he⟩) OS
+      (fun k hk => by have := hK k hk; omega) hrun
+  refine ⟨l', rs', ρ', ?_, le, RN, IN, frN, ON, by omega, idN, fun k hk => by rw [KN k hk]; exact KS k hk, sfN⟩
+  unfold consNext
+  refine sm_bind (a := (ld, lr)) (st1 := rs) ?_ eN
+  show (lazeSplit l).map (·, rs) = some ((ld, lr), rs)
+  rw [eSp]; rfl
+
+set_option maxHeartbeats 1600000 in
+/-- **The case of a cell.** -/
+theorem walk_cons {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
+    (hc : env.cod = senv.pure) (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) :
+    WalkAt senv env snd (Nomm.cons p q) := by
+  intro sup hs hsup gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hrun
+  have hP := hp sup hs.1 hsup
+  have hQ := hq sup hs.2 hsup
+  have hcp : hinted env.cod p = hinted senv.pure p := by rw [hc]
+  have hcq : hinted env.cod q = hinted senv.pure q := by rw [hc]
+  have hhp := Total.ShOK.hinted hs.1
+  have hhq := Total.ShOK.hinted hs.2
+  have fin := fun {l : Laze LS} {rs' : Comp.RSt LS} (e : runShape senv sup (Nomm.cons p q) gS rs = some (l, rs')) =>
+    lazeOK_final hs hsup hgo e
+  rw [runLCS2.eq_def] at hrun
+  dsimp only at hrun
+  obtain ⟨goal', s0, e0, hrun⟩ := bind_some hrun
+  cases hG with
+  | pick z o =>
+    have e0' : some ((CGoalL.pick z o : CGoalL LS), st) = some (goal', s0) := e0
+    cases e0'
+    dsimp only at hrun
+    obtain ⟨ob, sb, eb, hrun⟩ := bind_some hrun
+    obtain ⟨gb, eeb, rfl⟩ := liftS_inv eb
+    obtain ⟨_, hbb⟩ := emit_inv eeb
+    obtain ⟨l, rs', ρ', eN, le, RN, IN, frN, ON, boN, idN, KN, sfN⟩ :=
+      walk_bin (senv := senv) (y := p) (g1 := noneL) (g2 := noneL) (z1 := Sure.bunt) (z2 := Sure.bunt) hP hQ hcp hhp
+        (fun _ _ _ => relB_bunt BlkE.nil) (fun _ _ _ => relB_bunt BlkE.nil) lazeOK_none lazeOK_none
+        (hI.gen (g' := gb) (by omega)) hO (fun k hk => by
+          have := hK k hk
+          show k.o < gb.bo
+          omega) hrun
+    have eS : runShape senv sup (Nomm.cons p q) GoalS.pick rs = some (l, rs') := by
+      rw [runShape]
+      exact eN
+    have boN' : gb.bo ≤ st'.g.bo := boN
+    exact ⟨l, rs', ρ', eS, le, RN, IN, fin eS, frN, ON, by omega, idN, KN, sfN⟩
+  | done =>
+    obtain ⟨r, sa, ea, e0⟩ := bind_some e0
+    obtain ⟨ga, era, rfl⟩ := liftS_inv ea
+    obtain ⟨o, sb, eb, e0⟩ := bind_some e0
+    obtain ⟨gb, eeb, rfl⟩ := liftS_inv eb
+    have e0' : some ((CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 o) : CGoalL LS),
+        ({ ({ st with g := ga } : GenSf TM) with g := gb } : GenSf TM)) = some (goal', s0) := e0
+    cases e0'
+    dsimp only at hrun
+    have b1 := re_inv era
+    obtain ⟨_, b2'⟩ := emit_inv eeb
+    have b2 : gb.bo = ga.bo + 1 := b2'
+    clear b2'
+    obtain ⟨l, rs', ρ', eN, le, RN, IN, frN, ON, boN, idN, KN, sfN⟩ :=
+      walk_consNext (senv := senv) (l := thisL) hP hQ hcp hcq hhp hhq
+        (relB_sure rfl (fun _ => Iff.rfl) rfl) (lazeOK_this _)
+        ((hI.gen (g' := ga) (by omega)).gen (g' := gb) (by show ga.bo ≤ gb.bo; omega))
+        (fun e he => absurd he List.not_mem_nil) hO (fun k hk => by
+          have := hK k hk
+          show k.o < gb.bo
+          omega) hrun
+    have eS : runShape senv sup (Nomm.cons p q) GoalS.done rs = some (l, rs') := by
+      rw [runShape]
+      exact eN
+    have boN' : gb.bo ≤ st'.g.bo := boN
+    exact ⟨l, rs', ρ', eS, le, RN, IN, fin eS, frN, ON, by omega, idN, KN, sfN⟩
+  | @next l laz th R =>
+    have e0' : some ((CGoalL.next laz th : CGoalL LS), st) = some (goal', s0) := e0
+    cases e0'
+    dsimp only at hrun
+    obtain ⟨l', rs', ρ', eN, le, RN, IN, frN, ON, boN, idN, KN, sfN⟩ :=
+      walk_consNext (senv := senv) hP hQ hcp hcq hhp hhq R hgo hI hfr hO hK hrun
+    have eS : runShape senv sup (Nomm.cons p q) (GoalS.next l) rs = some (l', rs') := by
+      rw [runShape]
+      exact eN
+    exact ⟨l', rs', ρ', eS, le, RN, IN, fin eS, frN, ON, boN, idN, KN, sfN⟩
+
 /-! ## The case `%7` -/
 
 /-- **`%7`**: the walk of the second formula, then the walk of the first toward what it handed back. -/
@@ -426,6 +705,10 @@ theorem simSum_of_walk {T : Tab}
 end Drv
 end Formalization.SkaModel.RunSpec
 
+open Formalization.SkaModel.RunSpec.Drv in
+#print axioms walk_node
+open Formalization.SkaModel.RunSpec.Drv in
+#print axioms walk_cons
 open Formalization.SkaModel.RunSpec.Drv in
 #print axioms walk_n7
 open Formalization.SkaModel.RunSpec.Drv in
