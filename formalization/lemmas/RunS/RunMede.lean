@@ -823,6 +823,64 @@ theorem mede_gate (N : Nat) (k : Noun) :
       rw [e']
       exact opsSem_other (q := ⟨o, sur, k, whole⟩) hxo
 
+/-- **The leaf of the gate of `+mede` at a block** (the pass of (HOME), thirty-eighth run): the ops of the looks
+and of the constant go in front of the block of the entry, which is a home block of no open call; they name
+registers of the entry's need, which are in no family and no proxies, and new registers. -/
+theorem medeGate_leaf (k : Noun) : GateLeaf (medeGate k) (fun _ => False) := by
+  intro o sur s g' h hok hH ⟨hob, hnh, hreg, hnd⟩ _
+  unfold medeGate at h
+  obtain ⟨⟨ned', lop⟩, g1, h1, h⟩ := bindC_some h
+  obtain ⟨u, g2, h2, h3⟩ := bindC_some h
+  obtain ⟨hg1, hre1, hnd', hreg', hlreg, _⟩ := sureRequireLook_sem sur s.g g1 ned' lop h1 hnd
+    (fun r hr => (hreg r hr).1)
+  have hd1 : g1.drop = false := by rw [hg1]; exact hok.nodrop
+  have hP1 := prep_addOps g1 g2 o lop hd1 h2
+  have hd2 : g2.drop = false := by rw [hP1.rest]; exact hd1
+  obtain ⟨K, hP, hKr, _⟩ := medeLoop_sem o k ned' g2 g' h3 hd2 hnd'
+  have hPre : Prep (fun _ => []) s.g g1 := by rw [hg1]; exact Prep.re s.g _ hre1
+  have hre2 : g1.re ≤ g2.re := hP1.re_le
+  have hre3 : g2.re ≤ g'.re := hP.re_le
+  have hP2 : Prep (at1 o (K ++ lop)) s.g g' := ((hPre.trans hP1).trans hP).of_eq (fun x => by
+    simp only [at1]; split <;> simp)
+  have hrg : ∀ p ∈ K ++ lop, ∀ x ∈ Opt.poleRegs p, x ∈ flattenNeed sur.ned ∨ (s.g.re ≤ x ∧ x < g'.re) := by
+    intro p hp x hx
+    rcases List.mem_append.1 hp with hp | hp
+    · rcases hKr p hp x hx with h | ⟨h, h'⟩
+      · rcases hreg' x h with h | ⟨a, b⟩
+        · exact Or.inl h
+        · exact Or.inr ⟨a, by omega⟩
+      · exact Or.inr ⟨by omega, h'⟩
+    · rcases hlreg p hp x hx with h | ⟨a, b⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨a, by omega⟩
+  have hat : ∀ y, ∀ p ∈ at1 o (K ++ lop) y, ∀ x ∈ Opt.poleRegs p,
+      x ∈ flattenNeed sur.ned ∨ (s.g.re ≤ x ∧ x < g'.re) := by
+    intro y p hp x hx
+    simp only [at1] at hp
+    split at hp
+    · exact hrg p hp x hx
+    · cases hp
+  have hc : g'.cond = s.g.cond := by rw [hP2.rest]
+  have hbo : g'.bo = s.g.bo := by rw [hP2.rest]
+  have hsoft : HoonMap.get s.soft o = none := by
+    cases e : HoonMap.get s.soft o with
+    | none => rfl
+    | some c => exact absurd (Or.inl rfl) (hnh o c e)
+  have hbond : ∀ o' c, HoonMap.get s.soft o' = some c → at1 o (K ++ lop) o' = [] := fun o' c hc' => by
+    simp only [at1]
+    rw [if_neg (fun e => by rw [e, hsoft] at hc'; cases hc')]
+  have hok' : StOK ⟨g', s.soft, s.sofp⟩ := StOK_prep hok hP2
+    (fun y p hp x hx => (hat y p hp x hx).elim (fun h => Nat.lt_of_lt_of_le (hreg x h).1 hP2.re_le) (fun h => h.2))
+    (NoPl.at1 hsoft (fun o' c hc' _ e => hnh o' c hc' (Or.inr (Or.inl e.symm))))
+  have hunp := unpM_prep hP2 (fun y p hp x hx =>
+    (hat y p hp x hx).elim (fun h => (hreg x h).2.1) (fun h => cond_none_of_ge hok h.1))
+  obtain ⟨a, b⟩ := hH.prep hok (sb := ⟨g', s.soft, s.sofp⟩) rfl hc hunp
+    (fun y p hp x hx => (hat y p hp x hx).elim (fun h => (hreg x h).2.2) (fun h => NoFam.of_ge hok h.1)) hbond
+  refine ⟨hok', a, b, FamKeep.same rfl (fun o' c hc' => ?_), hP2.re_le, Nat.le_of_eq hbo.symm,
+    fun k _ => by rw [hc]⟩
+  rw [hunp o', hbond o' c hc']
+  cases HoonMap.get (unpM s.g) o' <;> rfl
+
 /-! ## 4. The case -/
 
 /-- The requests at the goal's target on the side of (RUN) that has them all (the need's sure part, its entries
@@ -971,7 +1029,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       have G0 : GateFam sa (hopS sa ⟨[], tt⟩).g := GateFam.emit hH hok _ hok1 (fun x hx => by
         simp [Opt.finRegs, Opt.jmpRegs] at hx)
       have G1 : GateFam (hopS sa ⟨[], tt⟩) gb :=
-        GateFam.lazy (L.medeGate k) hok1 G0.home hw (fun _ hf => hf.elim)
+        GateFam.lazy (medeGate_leaf k) hok1 G0.home hw (fun _ hf => hf.elim)
           ⟨Nat.lt_succ_self _, Own.noHome ((Own.of_ge hok (Nat.le_refl _)).same rfl) (hok.soft_none (Nat.le_refl _)),
             fun y hy => (hG.sureReg hGF y hy).next G0, lazyRegs_nodup_sure hG.nodup⟩
           (fun e he => (hG.entPre hok hGF he (hns e he)).next G0)

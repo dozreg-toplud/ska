@@ -188,7 +188,9 @@ def NoFam (s : GenSf TM) (x : Nat) : Prop := ∀ o c, HoonMap.get s.soft o = som
 
 The posts carry the pass as a field `fam` that takes `Leaves`: the facts of the gates of the walks, each a
 statement about one function of the model.  The sites of the posts compose them; the leaves are to be proved one
-by one above the laws.  NONE IS PROVED YET, and no row has tested their statements: they are hypotheses. -/
+by one above the laws.  PROVED (and so no fields any more): the gate of `+mede` at a block (`medeGate_leaf`,
+`RunMede.lean`) and `+copy` (`copy_fam`, `RunCopyLaw.lean`).  The fields of `LeavesL` are NOT proved, and no row
+has tested their statements: they are hypotheses. -/
 
 /-- A register that a gate may read: below `re-gen`, no proxy, in no family. -/
 def RegOK (s : GenSf TM) (y : Nat) : Prop := y < s.g.re ∧ HoonMap.get s.g.cond y = none ∧ NoFam s y
@@ -318,21 +320,6 @@ structure LeavesL : Prop where
 structure Leaves : Prop where
   /-- the leaves stated in the vocabulary of a walk over a need, soft labels included -/
   late : LeavesL
-  /-- the gate of `+mede` (Hoon line 5975) at a block: the looks, the constant into the registers of the need -/
-  medeGate : ∀ k : Noun, GateLeaf (medeGate k) (fun _ => False)
-  /-- `+copy` (Hoon line 5916) of a `next` and a second need: a hop block, the merge of the sure parts in it, the
-  merges of the entries at blocks that hold an entry of both.  The registers of the two needs are below `re-gen`,
-  no proxies, none twice; every entry at a block is at a block of the state, every entry belongs to no call and
-  is at no block of a bond; no soft label holds an entry of both. -/
-  copy : ∀ (first : NextL LS) (second : Lazy LS) (s s' : GenSf TM) (nex : NextL LS),
-    liftS (copyL first second) s = some (nex, s') → StOK s → first.th.args = [] →
-    (∀ y ∈ lazyRegs first.laz ++ lazyRegs second, y < s.g.re ∧ HoonMap.get s.g.cond y = none) →
-    (lazyRegs first.laz ++ lazyRegs second).Nodup →
-    (∀ e ∈ first.laz.ents ++ second.ents, (HoonMap.get s.sofp e.o = none → e.o < s.g.bo) ∧
-      (∀ x c, HoonMap.get s.soft x = some c → e.o ≠ c.last ∧ e.o ≠ c.plain ∧
-        ∀ ep body, c.kin = 2 → c.aux = some (ep, body) → e.o ≠ ep) ∧ HoonMap.get s.soft e.o = none) →
-    (∀ e ∈ first.laz.ents, ∀ m ∈ second.ents, e.o = m.o → HoonMap.get s.sofp e.o = none) →
-    FamG s first.laz → GFree s second ∧ PendFam s second → FamG s' nex.laz ∧ FamFr s s'
 
 /-! ## With no soft call open there is no family (the laws at `mono` `&`) -/
 

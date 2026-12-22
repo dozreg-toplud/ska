@@ -1288,8 +1288,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           rw [a, sp26 _ (eb1 _ _ _ hq).2] at hp
           obtain ⟨c, hc, hf⟩ := hQ1 e0 he0 p hp x hx
           exact f26.grow p.o c x hc hf
-    obtain ⟨g7, f7⟩ := Lv.copy _ _ _ _ _ hlast' PC.ok PC.th_args (CP.leaf PC.ok).1 CP.nodup (CP.leaf PC.ok).2
-      CP.apart g6 hside
+    obtain ⟨g7, f7⟩ := copy_fam hlast' PC.ok CP g6 hside
     exact ⟨g7, f26.trans f7 hre56⟩
   · -- frame
     intro o ho hn0 hn1
