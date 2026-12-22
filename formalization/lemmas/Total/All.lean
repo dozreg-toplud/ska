@@ -184,6 +184,7 @@ import lemmas.Total.KerfGraph
 import lemmas.Total.KerfOps
 import lemmas.Total.KerfProof
 import lemmas.Total.KerfShape
+import lemmas.Total.KonstRet
 import lemmas.Total.LaxOrd
 import lemmas.Total.LiftS
 import lemmas.Total.MeanColdReg
@@ -194,6 +195,7 @@ import lemmas.Total.MsgKept
 import lemmas.Total.NaryC
 import lemmas.Total.NaryWire
 import lemmas.Total.NedPar
+import lemmas.Total.NeedKeeps
 import lemmas.Total.NommGrow
 import lemmas.Total.OptCarry.CompFrame
 import lemmas.Total.OptCarry.OptAliasAll
