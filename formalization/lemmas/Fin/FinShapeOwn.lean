@@ -114,13 +114,23 @@ def GateLab (f : LazyEnt LS → CMS TM (List (LazyEnt LS) × List (LazyEnt LS)))
     st.g.bo ≤ st1.g.bo ∧ LabOK st1 ∧
     (∀ lb, lb < st.g.bo → HoonMap.get st.sofp lb = Option.none → HoonMap.get st1.sofp lb = Option.none) ∧
     ((HoonMap.get st.sofp x.o = Option.none ∧ ∀ y ∈ b ++ c, y.o = x.o) ∨
-      ((∀ lb, ((b ++ c).map (·.o)).count lb ≤ 1) ∧ ∀ y ∈ b ++ c, st.g.bo ≤ y.o ∧ y.o < st1.g.bo))
+      ((∀ lb, ((b ++ c).map (·.o)).count lb ≤ 1) ∧ ∀ y ∈ b ++ c, st.g.bo ≤ y.o ∧ y.o < st1.g.bo)) ∧
+    ∀ y ∈ b ++ c, sureEmpty y.sure = false
 
 theorem mem_entIf_o {o : Nat} {w : LazyWay} {t : Sure LS} {y : LazyEnt LS} (h : y ∈ entIf o w t) : y.o = o := by
   unfold entIf at h
   split at h
   · exact absurd h List.not_mem_nil
   · rw [List.mem_singleton.1 h]
+
+theorem mem_entIf_ne {o : Nat} {w : LazyWay} {t : Sure LS} {y : LazyEnt LS} (h : y ∈ entIf o w t) :
+    sureEmpty y.sure = false := by
+  unfold entIf at h
+  split at h
+  · exact absurd h List.not_mem_nil
+  · rename_i hs
+    rw [List.mem_singleton.1 h]
+    simpa using hs
 
 theorem gateLab_into (axe : Nat) : GateLab (intoEntS axe) := by
   intro x st st1 b c hlab hx hpc h
@@ -129,14 +139,17 @@ theorem gateLab_into (axe : Nat) : GateLab (intoEntS axe) := by
     obtain ⟨sd, sr, g1, es, rfl, rfl, rfl⟩ := intoEntS_none hs h
     obtain ⟨_, hbo, _⟩ := intoSure_ord es
     refine ⟨Nat.le_of_eq hbo.symm, fun l q hq => by show l < g1.bo; rw [hbo]; exact hlab l q hq,
-      fun lb _ hn => hn, Or.inl ⟨rfl, fun y hy => ?_⟩⟩
-    rcases List.mem_append.1 hy with hy | hy
-    · exact mem_entIf_o hy
-    · exact mem_entIf_o hy
+      fun lb _ hn => hn, Or.inl ⟨rfl, fun y hy => ?_⟩, fun y hy => ?_⟩
+    · rcases List.mem_append.1 hy with hy | hy
+      · exact mem_entIf_o hy
+      · exact mem_entIf_o hy
+    · rcases List.mem_append.1 hy with hy | hy
+      · exact mem_entIf_ne hy
+      · exact mem_entIf_ne hy
   | some p =>
     have SO := softInto_blk hs hlab (hpc p hs) (intoEntS_some hs h)
     refine ⟨SO.bo, SO.lab, fun lb hl hn => ?_,
-      Or.inr ⟨SO.nod, fun y hy => ⟨(SO.new y hy).2.1, (SO.new y hy).2.2.1⟩⟩⟩
+      Or.inr ⟨SO.nod, fun y hy => ⟨(SO.new y hy).2.1, (SO.new y hy).2.2.1⟩⟩, SO.nemp⟩
     rw [SO.old lb hl (fun e => by rw [e, hs] at hn; cases hn)]
     exact hn
 
@@ -147,14 +160,17 @@ theorem gateLab_split : GateLab splitEntS := by
     obtain ⟨sd, sr, g1, es, rfl, rfl, rfl⟩ := splitEntS_none hs h
     obtain ⟨_, hbo, _⟩ := splitSure_ord es
     refine ⟨Nat.le_of_eq hbo.symm, fun l q hq => by show l < g1.bo; rw [hbo]; exact hlab l q hq,
-      fun lb _ hn => hn, Or.inl ⟨rfl, fun y hy => ?_⟩⟩
-    rcases List.mem_append.1 hy with hy | hy
-    · exact mem_entIf_o hy
-    · exact mem_entIf_o hy
+      fun lb _ hn => hn, Or.inl ⟨rfl, fun y hy => ?_⟩, fun y hy => ?_⟩
+    · rcases List.mem_append.1 hy with hy | hy
+      · exact mem_entIf_o hy
+      · exact mem_entIf_o hy
+    · rcases List.mem_append.1 hy with hy | hy
+      · exact mem_entIf_ne hy
+      · exact mem_entIf_ne hy
   | some p =>
     have SO := softSplit_blk hs hlab (hpc p hs) (splitEntS_some hs h)
     refine ⟨SO.bo, SO.lab, fun lb hl hn => ?_,
-      Or.inr ⟨SO.nod, fun y hy => ⟨(SO.new y hy).2.1, (SO.new y hy).2.2.1⟩⟩⟩
+      Or.inr ⟨SO.nod, fun y hy => ⟨(SO.new y hy).2.1, (SO.new y hy).2.2.1⟩⟩, SO.nemp⟩
     rw [SO.old lb hl (fun e => by rw [e, hs] at hn; cases hn)]
     exact hn
 
@@ -169,17 +185,19 @@ theorem spin_lab {f : LazyEnt LS → CMS TM (List (LazyEnt LS) × List (LazyEnt 
       (∀ lb, lb < st.g.bo → HoonMap.get st.sofp lb = Option.none → HoonMap.get st'.sofp lb = Option.none) ∧
       (∀ y ∈ don.flatten ++ rec.flatten, st.g.bo ≤ y.o ∨
         ((∃ x ∈ ze, y.o = x.o) ∧ HoonMap.get st'.sofp y.o = Option.none)) ∧
-      ∀ lb, st.g.bo ≤ lb → ((don.flatten ++ rec.flatten).map (·.o)).count lb ≤ 1
+      (∀ lb, st.g.bo ≤ lb → ((don.flatten ++ rec.flatten).map (·.o)).count lb ≤ 1) ∧
+      ∀ y ∈ don.flatten ++ rec.flatten, sureEmpty y.sure = false
   | [], st, st', don, rec, hlab, _, _, hrun => by
     have hrun' : some ((([] : List (List (LazyEnt LS))), ([] : List (List (LazyEnt LS)))), st) =
         some ((don, rec), st') := hrun
     cases hrun'
-    exact ⟨Nat.le_refl _, hlab, fun _ _ h => h, fun y hy => absurd hy List.not_mem_nil, fun lb _ => Nat.zero_le _⟩
+    exact ⟨Nat.le_refl _, hlab, fun _ _ h => h, fun y hy => absurd hy List.not_mem_nil, fun lb _ => Nat.zero_le _,
+      fun y hy => absurd hy List.not_mem_nil⟩
   | x :: rest, st, st', don, rec, hlab, hfr, hpc, hrun => by
     obtain ⟨b, c, st1, bs, cs, e1, e2, rfl, rfl⟩ := spin_cons hrun
     have hxlt := hfr x List.mem_cons_self
-    obtain ⟨g1, g2, g3, g4⟩ := hf x st st1 b c hlab hxlt (hpc x List.mem_cons_self) e1
-    obtain ⟨i1, i2, i3, i4, i5⟩ := spin_lab hf rest st1 st' bs cs g2
+    obtain ⟨g1, g2, g3, g4, g5⟩ := hf x st st1 b c hlab hxlt (hpc x List.mem_cons_self) e1
+    obtain ⟨i1, i2, i3, i4, i5, i6⟩ := spin_lab hf rest st1 st' bs cs g2
       (fun y hy => Nat.lt_of_lt_of_le (hfr y (List.mem_cons_of_mem _ hy)) g1)
       (fun y hy p hp => by
         cases hs : HoonMap.get st.sofp y.o with
@@ -189,18 +207,20 @@ theorem spin_lab {f : LazyEnt LS → CMS TM (List (LazyEnt LS) × List (LazyEnt 
       rcases i4 y hy with h | ⟨⟨x', hx', e⟩, _⟩
       · exact Or.inl h
       · exact Or.inr (by rw [e]; exact hfr x' (List.mem_cons_of_mem _ hx'))
-    refine ⟨Nat.le_trans g1 i1, i2, fun lb hl hn => i3 lb (Nat.lt_of_lt_of_le hl g1) (g3 lb hl hn), ?_, ?_⟩
-    · intro y hy
+    have hmem : ∀ y, y ∈ (b :: bs).flatten ++ (c :: cs).flatten → y ∈ b ++ c ∨ y ∈ bs.flatten ++ cs.flatten := by
+      intro y hy
       rw [List.flatten_cons, List.flatten_cons] at hy
-      have hy' : y ∈ b ++ c ∨ y ∈ bs.flatten ++ cs.flatten := by
-        rcases List.mem_append.1 hy with hy | hy
-        · rcases List.mem_append.1 hy with hy | hy
-          · exact Or.inl (List.mem_append_left _ hy)
-          · exact Or.inr (List.mem_append_left _ hy)
-        · rcases List.mem_append.1 hy with hy | hy
-          · exact Or.inl (List.mem_append_right _ hy)
-          · exact Or.inr (List.mem_append_right _ hy)
-      rcases hy' with hy | hy
+      rcases List.mem_append.1 hy with hy | hy
+      · rcases List.mem_append.1 hy with hy | hy
+        · exact Or.inl (List.mem_append_left _ hy)
+        · exact Or.inr (List.mem_append_left _ hy)
+      · rcases List.mem_append.1 hy with hy | hy
+        · exact Or.inl (List.mem_append_right _ hy)
+        · exact Or.inr (List.mem_append_right _ hy)
+    refine ⟨Nat.le_trans g1 i1, i2, fun lb hl hn => i3 lb (Nat.lt_of_lt_of_le hl g1) (g3 lb hl hn), ?_, ?_,
+      fun y hy => (hmem y hy).elim (g5 y) (i6 y)⟩
+    · intro y hy
+      rcases hmem y hy with hy | hy
       · rcases g4 with ⟨hn, hall⟩ | ⟨_, hall⟩
         · refine Or.inr ⟨⟨x, List.mem_cons_self, hall y hy⟩, ?_⟩
           rw [hall y hy]
@@ -266,7 +286,8 @@ theorem into_own {axe o : Nat} {z zd zr : Lazy LS} {st st' : GenSf TM} {K : List
     (hO : Own st.sofp (z.ents ++ K)) (hK : ∀ k ∈ K, k.o < st.g.bo)
     (hrun : intoLoopLS axe z o st = some ((zd, zr), st')) :
     Own st'.sofp ((zd.ents ++ zr.ents) ++ K) ∧
-      ∀ k ∈ K, HoonMap.get st'.sofp k.o = HoonMap.get st.sofp k.o := by
+      (∀ k ∈ K, HoonMap.get st'.sofp k.o = HoonMap.get st.sofp k.o) ∧
+      ∀ y ∈ zd.ents ++ zr.ents, sureEmpty y.sure = false := by
   unfold intoLoopLS at hrun
   obtain ⟨⟨sd, sr⟩, s1, e1, hrun⟩ := bind_some hrun
   obtain ⟨g1, es, rfl⟩ := liftS_inv e1
@@ -288,7 +309,7 @@ theorem into_own {axe o : Nat} {z zd zr : Lazy LS} {st st' : GenSf TM} {K : List
       cases hrun'
       exact ⟨don, rec, e2, rfl, rfl⟩
   obtain ⟨don, rec, e2, rfl, rfl⟩ := spin
-  obtain ⟨_, _, _, i4, i5⟩ := spin_lab (gateLab_into axe) z.ents ({ st with g := g1 }) st' don rec
+  obtain ⟨_, _, _, i4, i5, i6⟩ := spin_lab (gateLab_into axe) z.ents ({ st with g := g1 }) st' don rec
     (fun lb q hq => by show lb < g1.bo; rw [hbo]; exact hlab lb q hq)
     (fun y hy => by show y.o < g1.bo; rw [hbo]; exact hfr y hy) hpc e2
   have i4' : ∀ y ∈ don.flatten ++ rec.flatten, st.g.bo ≤ y.o ∨ HoonMap.get st'.sofp y.o = Option.none :=
@@ -296,7 +317,8 @@ theorem into_own {axe o : Nat} {z zd zr : Lazy LS} {st st' : GenSf TM} {K : List
       rcases i4 y hy with h | ⟨_, h⟩
       · exact Or.inl (by have h' : g1.bo ≤ y.o := h; rw [hbo] at h'; exact h')
       · exact Or.inr h
-  exact own_step hF hO hK i4' (fun lb hl => i5 lb (by show g1.bo ≤ lb; rw [hbo]; exact hl))
+  obtain ⟨o1, o2⟩ := own_step hF hO hK i4' (fun lb hl => i5 lb (by show g1.bo ≤ lb; rw [hbo]; exact hl))
+  exact ⟨o1, o2, i6⟩
 
 /-- **`+split` keeps ownership**, with the frame over the other entries alive. -/
 theorem split_own {o : Nat} {z zd zr : Lazy LS} {st st' : GenSf TM} {K : List (LazyEnt LS)}
@@ -305,7 +327,8 @@ theorem split_own {o : Nat} {z zd zr : Lazy LS} {st st' : GenSf TM} {K : List (L
     (hO : Own st.sofp (z.ents ++ K)) (hK : ∀ k ∈ K, k.o < st.g.bo)
     (hrun : splitLoopS z o st = some ((zd, zr), st')) :
     Own st'.sofp ((zd.ents ++ zr.ents) ++ K) ∧
-      ∀ k ∈ K, HoonMap.get st'.sofp k.o = HoonMap.get st.sofp k.o := by
+      (∀ k ∈ K, HoonMap.get st'.sofp k.o = HoonMap.get st.sofp k.o) ∧
+      ∀ y ∈ zd.ents ++ zr.ents, sureEmpty y.sure = false := by
   unfold splitLoopS at hrun
   obtain ⟨⟨sd, sr⟩, s1, e1, hrun⟩ := bind_some hrun
   obtain ⟨g1, es, rfl⟩ := liftS_inv e1
@@ -327,7 +350,7 @@ theorem split_own {o : Nat} {z zd zr : Lazy LS} {st st' : GenSf TM} {K : List (L
       cases hrun'
       exact ⟨don, rec, e2, rfl, rfl⟩
   obtain ⟨don, rec, e2, rfl, rfl⟩ := spin
-  obtain ⟨_, _, _, i4, i5⟩ := spin_lab gateLab_split z.ents ({ st with g := g1 }) st' don rec
+  obtain ⟨_, _, _, i4, i5, i6⟩ := spin_lab gateLab_split z.ents ({ st with g := g1 }) st' don rec
     (fun lb q hq => by show lb < g1.bo; rw [hbo]; exact hlab lb q hq)
     (fun y hy => by show y.o < g1.bo; rw [hbo]; exact hfr y hy) hpc e2
   have i4' : ∀ y ∈ don.flatten ++ rec.flatten, st.g.bo ≤ y.o ∨ HoonMap.get st'.sofp y.o = Option.none :=
@@ -335,7 +358,8 @@ theorem split_own {o : Nat} {z zd zr : Lazy LS} {st st' : GenSf TM} {K : List (L
       rcases i4 y hy with h | ⟨_, h⟩
       · exact Or.inl (by have h' : g1.bo ≤ y.o := h; rw [hbo] at h'; exact h')
       · exact Or.inr h
-  exact own_step hF hO hK i4' (fun lb hl => i5 lb (by show g1.bo ≤ lb; rw [hbo]; exact hl))
+  obtain ⟨o1, o2⟩ := own_step hF hO hK i4' (fun lb hl => i5 lb (by show g1.bo ≤ lb; rw [hbo]; exact hl))
+  exact ⟨o1, o2, i6⟩
 
 /-! ## `+from` -/
 

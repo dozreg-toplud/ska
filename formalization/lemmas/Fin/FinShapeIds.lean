@@ -98,15 +98,16 @@ theorem past_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv} {
     (hfresh : sofsHas sofs rs.idg = false) (hnew : HoonMap.get sofp g.bo = Option.none) (hmo : ρ.mo rs.idg g.bo)
     (hrun : pastL cod nex nom region g = some (nex', g')) :
     ∃ l' rs', lazePast env l nom rs = some (l', rs') ∧ RelB sofs sofp ρ l' nex'.laz ∧ rs'.sofs = rs.sofs ∧
-      ((rs' = rs ∧ g' = g ∧ nex' = nex) ∨
-        (rs'.idg = rs.idg + 1 ∧ g'.bo = g.bo + 1 ∧ ∀ y ∈ nex'.laz.ents, y.o = g.bo ∨ y ∈ nex.laz.ents)) := by
+      ((rs' = rs ∧ g' = g ∧ nex' = nex ∧ l' = l) ∨
+        (rs'.idg = rs.idg + 1 ∧ g'.bo = g.bo + 1 ∧ ∃ pre, nex'.laz.ents = pre ++ nex.laz.ents ∧
+          ∀ y ∈ pre, y.o = g.bo ∧ sureEmpty y.sure = false)) := by
   have hse := sureEmptyO_eq hR.ned hR.lok
   unfold pastL at hrun
   by_cases he : sureEmpty nex.laz.sure = true
   · rw [if_pos he] at hrun
     have hrun' : some (nex, g) = some (nex', g') := hrun
     cases hrun'
-    refine ⟨l, rs, ?_, hR, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩
+    refine ⟨l, rs, ?_, hR, rfl, Or.inl ⟨rfl, rfl, rfl, rfl⟩⟩
     unfold lazePast
     rw [if_pos (by rw [hse]; exact he)]; rfl
   · rw [if_neg he] at hrun
@@ -122,7 +123,7 @@ theorem past_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv} {
         rw [hh] at hrun
         have hrun' : some (nex, g) = some (nex', g') := hrun
         cases hrun'
-        refine ⟨l, rs, ?_, hR, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩
+        refine ⟨l, rs, ?_, hR, rfl, Or.inl ⟨rfl, rfl, rfl, rfl⟩⟩
         unfold lazePast
         rw [if_neg he', ← hcod, hh]; rfl
       | true =>
@@ -137,12 +138,12 @@ theorem past_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv} {
         have hb2 := setTag_inv e2
         refine ⟨⟨SureO.bunt, ⟨rs.idg, [], l.sure⟩ :: l.ents⟩, { rs with idg := rs.idg + 1 }, ?_,
           relB_bunt (BlkE.one (⟨rs.idg, [], l.sure⟩ : LazeEnt LS) (⟨g.bo, [], nex.laz.sure⟩ : LazyEnt LS)
-            hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), rfl, Or.inr ⟨rfl, by rw [hb2, hb1], fun y hy => ?_⟩⟩
+            hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), rfl, Or.inr ⟨rfl, by rw [hb2, hb1],
+              [⟨g.bo, [], nex.laz.sure⟩], rfl, fun y hy => ?_⟩⟩
         · unfold lazePast
           rw [if_neg he', ← hcod, hh]; rfl
-        · rcases List.mem_cons.1 hy with rfl | hy
-          · exact Or.inl rfl
-          · exact Or.inr hy
+        · rw [List.mem_singleton.1 hy]
+          exact ⟨rfl, by simpa using he⟩
 
 /-! ## `+past-if` -/
 
@@ -155,8 +156,9 @@ theorem pastIf_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv}
     (hfresh : sofsHas sofs rs.idg = false) (hnew : HoonMap.get sofp g.bo = Option.none) (hmo : ρ.mo rs.idg g.bo)
     (hrun : pastIfL snd nex nom region g = some (nex', g')) :
     ∃ l' rs', lazePastIf env l nom rs = some (l', rs') ∧ RelB sofs sofp ρ l' nex'.laz ∧ rs'.sofs = rs.sofs ∧
-      ((rs' = rs ∧ g' = g ∧ nex' = nex) ∨
-        (rs'.idg = rs.idg + 1 ∧ g'.bo = g.bo + 1 ∧ ∀ y ∈ nex'.laz.ents, y.o = g.bo ∨ y ∈ nex.laz.ents)) := by
+      ((rs' = rs ∧ g' = g ∧ nex' = nex ∧ l' = l) ∨
+        (rs'.idg = rs.idg + 1 ∧ g'.bo = g.bo + 1 ∧ ∃ pre, nex'.laz.ents = pre ++ nex.laz.ents ∧
+          ∀ y ∈ pre, y.o = g.bo ∧ sureEmpty y.sure = false)) := by
   have hse := sureEmptyO_eq hR.ned hR.lok
   have hsm : HoonSet.small l.sure.lok = HoonSet.small nex.laz.sure.lok :=
     Bool.eq_iff_iff.2 (by rw [HoonSet.small_iff, HoonSet.small_iff, toList_ext hR.lok])
@@ -165,7 +167,7 @@ theorem pastIf_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv}
   · rw [if_pos hc] at hrun
     have hrun' : some (nex, g) = some (nex', g') := hrun
     cases hrun'
-    refine ⟨l, rs, ?_, hR, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩
+    refine ⟨l, rs, ?_, hR, rfl, Or.inl ⟨rfl, rfl, rfl, rfl⟩⟩
     have h1 : HoonSet.small l.sure.lok = true := by rw [hsm]; exact hc.1
     unfold lazePastIf
     rw [if_pos h1, hsnd h1, hR.ned, hc.2]; rfl
@@ -192,7 +194,8 @@ theorem pastIf_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv}
         rw [hs']; rfl
       refine ⟨⟨SureO.bunt, ⟨rs.idg, [], l.sure⟩ :: l.ents⟩, { rs with idg := rs.idg + 1 }, ?_,
         relB_bunt (BlkE.one (⟨rs.idg, [], l.sure⟩ : LazeEnt LS) (⟨g.bo, [], nex.laz.sure⟩ : LazyEnt LS)
-          hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), rfl, Or.inr ⟨rfl, by rw [hb2, hb1], fun y hy => ?_⟩⟩
+          hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), rfl, Or.inr ⟨rfl, by rw [hb2, hb1],
+            [⟨g.bo, [], nex.laz.sure⟩], rfl, fun y hy => ?_⟩⟩
       · have fin : (Option.bind ((lazeEntNe (⟨rs.idg, [], l.sure⟩ : LazeEnt LS)).map
             (fun e => (e, ({ rs with idg := rs.idg + 1 } : Comp.RSt LS))))
             fun p => some ((⟨SureO.bunt, p.1 :: l.ents⟩ : Laze LS), p.2)) =
@@ -209,9 +212,8 @@ theorem pastIf_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv}
           exact fin
         · rw [if_neg h1]
           exact fin
-      · rcases List.mem_cons.1 hy with rfl | hy
-        · exact Or.inl rfl
-        · exact Or.inr hy
+      · rw [List.mem_singleton.1 hy]
+        exact ⟨rfl, by simpa using hs⟩
 
 /-! ## `+lazy-bound` -/
 
@@ -222,7 +224,7 @@ theorem bound_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {region : List Na
     (hfresh : sofsHas sofs i = false) (hnew : HoonMap.get sofp g.bo = Option.none) (hmo : ρ.mo i g.bo)
     (hrun : lazyBound nex region g = some (nex', g')) :
     RelB sofs sofp ρ (lazeBound i l) nex'.laz ∧ g'.bo = g.bo + 1 ∧
-      ∀ y ∈ nex'.laz.ents, y.o = g.bo ∨ y ∈ nex.laz.ents := by
+      ∃ pre, nex'.laz.ents = pre ++ nex.laz.ents ∧ ∀ y ∈ pre, y.o = g.bo ∧ sureEmpty y.sure = false := by
   unfold lazyBound at hrun
   obtain ⟨o, g1, e1, hrun⟩ := bindC_some hrun
   obtain ⟨u, g2, e2, hrun⟩ := bindC_some hrun
@@ -234,13 +236,13 @@ theorem bound_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {region : List Na
         some (nex', g') := hrun
     cases hrun'
     refine ⟨relB_bunt (one_ent (e := (⟨i, [], l.sure⟩ : LazeEnt LS)) (x := (⟨g.bo, [], nex.laz.sure⟩ : LazyEnt LS))
-      hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), by rw [hb2, hb1], fun y hy => ?_⟩
-    rcases List.mem_append.1 hy with hy | hy
-    · unfold entIf at hy
-      split at hy
-      · exact absurd hy List.not_mem_nil
-      · rw [List.mem_singleton.1 hy]; exact Or.inl rfl
-    · exact Or.inr hy
+      hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), by rw [hb2, hb1], entIf g.bo [] nex.laz.sure, rfl,
+      fun y hy => ?_⟩
+    unfold entIf at hy
+    split at hy
+    · exact absurd hy List.not_mem_nil
+    · rename_i hs
+      rw [List.mem_singleton.1 hy]; exact ⟨rfl, by simpa using hs⟩
   · rw [if_neg ha] at hrun
     have hrun' : (Option.none : Option (NextL LS × Gen TM)) = some (nex', g') := hrun
     cases hrun'
