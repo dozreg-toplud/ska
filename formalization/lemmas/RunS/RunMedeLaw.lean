@@ -260,7 +260,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
     · have e : (entries k laz whole).map (·.o) = (entries (A 0) laz whole).map (·.o) := by
         simp [entries, List.map_map]
       rw [e]; exact hkeys
-  have hplA : ∀ q ∈ about k sa.g.bo laz whole, ∀ o' c, HoonMap.get (hopS sa ⟨[], tt⟩).soft o' = some c → c.kin = 0 →
+  have hplA : ∀ q ∈ about k sa.g.bo laz whole, ∀ o' c, HoonMap.get (hopS sa ⟨[], tt⟩).soft o' = some c → c.kin ≠ 2 →
       c.plain ≠ q.o := by
     intro q hq o' c hc _ e'
     have hc' : HoonMap.get sa.soft o' = some c := hc
