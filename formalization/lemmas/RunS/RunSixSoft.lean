@@ -33,6 +33,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 2. A request that asks for nothing, at a soft label -/
@@ -149,15 +151,16 @@ soft calls are open, the entries at blocks or at soft labels: the one fork towar
 theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
     (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawG (Ents E) AnySoft rp env code sup p)
-    (hq : RunLawNG (Ents E) AnySoft rq env code sup q) (hr : RunLawNG (Ents E) AnySoft rr env code sup r) (laz : Lazy LS)
+    (hp : RunLawG (Ents E) (EnvIf Ev env.need) rp env code sup p)
+    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) rq env code sup q) (hr : RunLawNG (Ents E) (EnvIf Ev env.need) rr env code sup r) (laz : Lazy LS)
     (th : Jmp)
     (region : List Nat)
     (hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true)
     (sa sb : GenSf TM) (nex : NextL LS)
-    (h : sixNextSimpleCS rp rq rr laz th region sa = some (nex, sb))
+    (h : sixNextSimpleCS rp rq rr laz th region sa = some (nex, sb)) (hp0 : EnvIf Ev env.need sa)
     (hok : StOK sa) (hG : GoalN sa laz th) (hpre : StatPre sa (CGoalL.next laz th) region) :
-    PostN sa sb laz th region nex ∧ RunEqN env code sup (Nomm.n6 p q r) laz th sa sb nex ∧ Ents E sb nex.laz := by
+    EnvIf Ev env.need sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code sup (Nomm.n6 p q r) laz th sa sb nex ∧
+      Ents E sb nex.laz := by
   have hm : laz ∈ goalNeeds (CGoalL.next laz th) := List.mem_singleton.2 rfl
   have noE : ∀ {x : Req}, x ∈ entries (A 0) (ofSure laz.sure) whole → False := fun hx => by cases hx
   have h' : sixNextSimpleCS rp rq rr (ofSure laz.sure) th region sa = some (nex, sb) := h
@@ -177,9 +180,9 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
     exact this.1
   have hpre' : StatPre sa (CGoalL.next (ofSure laz.sure) th) region :=
     StatPre.of_sure (hpre.norm laz hm).1 hlax
-  obtain ⟨P, R, g, _⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr (ofSure laz.sure) th region rfl sa sb
-    nex h' hok hG' (NoSoftEnt.ofSure _ _) hpre'
-  refine ⟨?_, ?_, g⟩
+  obtain ⟨S, P, R, g, _⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr (ofSure laz.sure) th region rfl sa sb
+    nex h' hp0 hok hG' (NoSoftEnt.ofSure _ _) hpre'
+  refine ⟨S, ?_, ?_, g⟩
   · exact
       { ok := P.ok
         bo_le := P.bo_le
@@ -467,14 +470,15 @@ needs without entries.  The need is one that (PIECE) holds of (`SoftPiece`). -/
 theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
     (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawG (Ents E) AnySoft rp env code sup p)
-    (hq : RunLawNG (Ents E) AnySoft rq env code sup q) (hr : RunLawNG (Ents E) AnySoft rr env code sup r) (laz : Lazy LS)
+    (hp : RunLawG (Ents E) (EnvIf Ev env.need) rp env code sup p)
+    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) rq env code sup q) (hr : RunLawNG (Ents E) (EnvIf Ev env.need) rr env code sup r) (laz : Lazy LS)
     (th : Jmp)
     (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS)
-    (h : sixNextLCS rp rq rr q r laz th region sa = some (nex, sb)) (hok : StOK sa) (hG : GoalN sa laz th)
+    (h : sixNextLCS rp rq rr q r laz th region sa = some (nex, sb)) (hp0 : EnvIf Ev env.need sa) (hok : StOK sa)
+    (hG : GoalN sa laz th)
     (hpc : SoftPiece sa laz) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ sa q)
     (hpre : StatPre sa (CGoalL.next laz th) region) :
-    PostN sa sb laz th region nex ∧ RunEqN env code sup (Nomm.n6 p q r) laz th sa sb nex ∧ Ents E sb nex.laz := by
+    EnvIf Ev env.need sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code sup (Nomm.n6 p q r) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold sixNextLCS at h
   by_cases hne : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
   · rw [if_pos hne] at h
@@ -489,11 +493,11 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
       subst he ht
       have h2 : sixNextSimpleCS rp rq rr (ofSure sur) (jmp0 sa.g.bo) region s1 = some (nex, sb) := h2
       obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (region := region) hok L
-      obtain ⟨P, R, g, hth⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
-        region hnone1 s1 sb nex h2 L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
+      obtain ⟨S, P, R, g, hth⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
+        region hnone1 s1 sb nex h2 (PreOK.envIf.same L.soft hp0) L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
       obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (BK.mk (fun al hR hB => L.bondPos al hok hR hB
         (fun q hq p hp c hc => (hsh q hq p hp c hc).1)) (L.recW hok hG.once))
-      exact ⟨P', R', g⟩
+      exact ⟨S, P', R', g⟩
     | none =>
       have hs1 := lerfS_none hl
       rw [hs1] at h2
@@ -502,14 +506,15 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
           some (nex, sb) := h3
       have KF := kerf_lawS hk hok hG (hpre.keys laz (List.mem_singleton.2 rfl)) hsh
       obtain ⟨hG1, hpre1⟩ := kerf_mid (region := region) hok KF
-      obtain ⟨P, R, g, _⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr
-        (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region rfl s2 sb nex h3' KF.ok hG1
+      obtain ⟨S, P, R, g, _⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr
+        (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region rfl s2 sb nex h3'
+        (PreOK.envIf sa s2 (RecK.of_reqOld hok.softTop KF.soft_keys KF.req_old) hp0) KF.ok hG1
         (NoSoftEnt.ofSure _ _) hpre1
       obtain ⟨P', R'⟩ := kerf_thenS KF P R
-      exact ⟨P', R', g⟩
+      exact ⟨S, P', R', g⟩
   · rw [if_neg hne] at h
     have hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by simpa using hne
-    exact six_next_noneS env code hE rp rq rr p q r hp hq hr laz th region hnone sa sb nex h hok hG hpre
+    exact six_next_noneS env code hE rp rq rr p q r hp hq hr laz th region hnone sa sb nex h hp0 hok hG hpre
 
 /-! ## 6. The step of the induction at `[%6 p q r]` -/
 
@@ -521,15 +526,15 @@ the class of the needs with no entry at a soft label is another.  Since 2026-12-
 of the need handed back, so it composes with the laws of the other cases with no premise. -/
 theorem law_sixS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E) (hPc : ∀ s q, E s q → PieceQ s q)
-    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q)
-    (hr : Law (Ents E) AnySoft (runLCS2 env snd sup r) env code sup r) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n6 p q r)) env code sup (Nomm.n6 p q r) :=
+    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q)
+    (hr : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup r) env code sup r) :
+    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n6 p q r)) env code sup (Nomm.n6 p q r) :=
   ⟨six_flat env snd code sup p q r hE hp.flat hq.flat hr.flat,
-    fun laz th region sa sb nex h _ hok hG hg hpre => by
+    fun laz th region sa sb nex h hp0 hok hG hg hpre => by
     have h' : sixNextLCS (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) q r laz th
         region sa = some (nex, sb) := by simpa only [runLCS2] using h
-    exact ⟨trivial, sixNextLCS_lawS env code hE _ _ _ p q r hp.flat hq.next hr.next laz th region sa
-      sb nex h' hok hG (fun x hx => hPc _ _ (hg x hx)) (fun x hx => hE.sh _ _ (hg x hx)) hpre⟩⟩
+    exact sixNextLCS_lawS env code hE _ _ _ p q r hp.flat hq.next hr.next laz th region sa
+      sb nex h' hp0 hok hG (fun x hx => hPc _ _ (hg x hx)) (fun x hx => hE.sh _ _ (hg x hx)) hpre⟩
 
 end Formalization.SkaModel.RunSpec

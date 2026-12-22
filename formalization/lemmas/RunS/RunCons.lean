@@ -25,6 +25,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-- An annotated cons is annotated in its two parts on the same subjects. -/
@@ -251,12 +253,12 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
 class of needs given entry by entry: from the laws of `p` and `q` toward a goal with a need. -/
 theorem cons_pickS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q)
+    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q)
     (z oo : Jmp) (region : List Nat) {sa sb : GenSf TM} {nex : NextL LS}
     (h : runLCS2 env snd sup (Nomm.cons p q) (CGoalL.pick z oo) region sa = some (nex, sb))
-    (hps : AnySoft sa) (hok : StOK sa) :
-    AnySoft sb ∧ Post sa sb (CGoalL.pick z oo) region nex ∧
+    (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) :
+    (EnvIf Ev env.need) sb ∧ Post sa sb (CGoalL.pick z oo) region nex ∧
       RunEq env code sup (Nomm.cons p q) (CGoalL.pick z oo) sa sb nex ∧ Ents E sb nex.laz := by
   rw [runLCS2] at h
   rotate_left
@@ -269,7 +271,7 @@ theorem cons_pickS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
-  exact cons_pick env code PreOK.any hE _ _ p q hp hq region hok hps z oo h4 h5 h6
+  exact cons_pick env code PreOK.envIf hE _ _ p q hp hq region hok hps z oo h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **(RUN) for the cons `[p q]` toward `%pick`, `mono` `&`** (`runH`), from a state with no soft call open, in

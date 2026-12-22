@@ -370,7 +370,7 @@ theorem cls_lawRUNP_done_rec (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   have hP : Post s0 s1 CGoalL.done region nex :=
-    ((closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok trivial
+    ((closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok trivial
       hpre).2.1
   have hW : WOld w s0 [] := by
     have hw' := hw

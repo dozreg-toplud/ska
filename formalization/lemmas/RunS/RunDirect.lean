@@ -40,6 +40,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 1. A need that asks nothing -/
@@ -616,19 +618,19 @@ theorem two_dropS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hc : CodeOK libT code) (hen : EnvOK env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
-    (sup : Option Nomm) (hp : RunLawNG (Ents E) AnySoft rp env code sup p)
-    (hq : RunLawNG (Ents E) AnySoft rq env code sup q) {laz : Lazy LS} {th : Jmp} {region : List Nat}
+    (sup : Option Nomm) (hp : RunLawNG (Ents E) (EnvIf Ev env.need) rp env code sup p)
+    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) rq env code sup q) {laz : Lazy LS} {th : Jmp} {region : List Nat}
     {sa sb : GenSf TM} {nex : NextL LS} (hpure : env.pure b = true) (hnone : noneEquivalentL laz = true)
     (h : callLS env rp rq p q (some (b, key)) sup (CGoalL.next laz th) region sa = some (nex, sb))
-    (hps : AnySoft sa) (hok : StOK sa) (hG : GoalN sa laz th) :
-    AnySoft sb ∧ PostN sa sb laz th region nex ∧
+    (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) (hG : GoalN sa laz th) :
+    (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
       RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
   simp only [hpure, hnone, Bool.and_self, if_true] at h
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
-  exact drop_core env code hc hen.pure PreOK.any hE rp rq p q b key hp hq region hok hps hG hpure hnone h4 h5 h6
+  exact drop_core env code hc hen.pure PreOK.envIf hE rp rq p q b key hp hq region hok hps hG hpure hnone h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **The dropped call at `mono` `&`** (the model `callDMR`, lifted), from a state with no soft call open. -/

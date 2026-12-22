@@ -529,7 +529,7 @@ theorem naryOK_of_tab {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)}
       ∃ sf, Cls (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) b nm pes out.str),
-      capeNorm S.cape = true ∧ S1Rest (ovr (e.env T) b (tabNeed c b)).need S.s1 S.nex ∧ SoftOwed S) :
+      capeNorm S.cape = true ∧ SoftOwed S) :
     NaryOK (tabNeed c) T.code b nm s := by
   obtain ⟨e, he, hk, hb, nm', out, hnm', hm, rfl⟩ := compileAll_src h b s hg
   rw [hinl] at hnm'
@@ -564,8 +564,8 @@ theorem naryOK_of_tab {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)}
     rw [htb] at hn
     cases hn
     exact hcok.nary e.b out.str hg
-  · obtain ⟨h1, h2, h3⟩ := hrest e he hk rfl out pes S
-    exact ⟨h1, h2, h3, fun _ => by rw [ovr_need, if_pos rfl]; exact htb⟩
+  · obtain ⟨h1, h3⟩ := hrest e he hk rfl out pes S
+    exact ⟨h1, h3, fun _ => by rw [ovr_need, if_pos rfl]; exact htb⟩
 
 /-- **The same with (ENV) from `env_of_run_stat`**: `NaryOK` of every entry by arguments, from the statics of the
 table, (INLINE) (`InlAnnot T`), the totality track's statics (`Total.TabOK T`, (T-MEMBER), (L-ORDER)), the list
@@ -583,7 +583,7 @@ theorem naryOK_of_run_stat {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc :
       ∃ sf, Cls (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) b nm pes out.str),
-      capeNorm S.cape = true ∧ S1Rest (ovr (e.env T) b (tabNeed c b)).need S.s1 S.nex ∧ SoftOwed S) :
+      capeNorm S.cape = true ∧ SoftOwed S) :
     NaryOK (tabNeed c) T.code b nm s :=
   naryOK_of_tab hhot htb hmb hord hcov hpart h hg hinl
     (fun e he _ => env_of_run_stat

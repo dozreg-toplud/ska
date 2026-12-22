@@ -39,6 +39,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 1. The block of the scry, with no scry gate -/
@@ -304,9 +306,9 @@ theorem twelve_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : G
 /-- **(RUN) at `[%12 p q]` toward a goal with a need, `mono` `|`** (`runLCS2`), whatever soft calls are open. -/
 theorem twelve_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    RunLawNG (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n12 p q)) env code sup (Nomm.n12 p q) := by
+    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n12 p q)) env code sup (Nomm.n12 p q) := by
   intro laz th region sa sb nex h hps hok hG hg hst
   rw [runLCS2] at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h
@@ -323,7 +325,7 @@ theorem twelve_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
-  exact twelve_after_kerf env code PreOK.any hE _ _ p q hp hq region hok hps KF h4 h5 h6
+  exact twelve_after_kerf env code PreOK.envIf hE _ _ p q hp hq region hok hps KF h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
@@ -357,9 +359,9 @@ theorem twelve_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
 by entry: from the laws of `p` and `q`.  In the world of (RUN), which has no scry gate. -/
 theorem law_twelve (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n12 p q)) env code sup (Nomm.n12 p q) := by
+    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n12 p q)) env code sup (Nomm.n12 p q) := by
   have hn := twelve_nextS env snd code sup p q hE hp.next hq.next
   have hrun : ∀ (goal : CGoalL LS) (region : List Nat) (sa : GenSf TM) r,
       runLCS2 env snd sup (Nomm.n12 p q) goal region sa = some r →
@@ -371,7 +373,7 @@ theorem law_twelve (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     refine ⟨nz, s1, hg, ?_⟩
     rw [runLCS2]
     exact h'
-  exact ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.any hrun hn, hn⟩
+  exact ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf hrun hn, hn⟩
 
 /-- **The law of `[%12 p q]`, `mono` `&`**, from a state with no soft call open. -/
 theorem law_twelve_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

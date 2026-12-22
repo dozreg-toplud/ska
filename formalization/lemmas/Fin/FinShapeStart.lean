@@ -323,7 +323,7 @@ theorem naryOK_of_run_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc 
       ∃ sf, Cls (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) b nm pes out.str),
-      capeNorm S.cape = true ∧ S1Rest (ovr (e.env T) b (tabNeed c b)).need S.s1 S.nex ∧ SoftOwed S) :
+      capeNorm S.cape = true ∧ SoftOwed S) :
     NaryOK (tabNeed c) T.code b nm s := by
   have hkeep := compileAll_keep hhot htb l _ _ c log hls hcov hpart hw hc0 (fun _ h => by cases h)
     (fun _ h => by cases h) h
@@ -367,8 +367,8 @@ theorem naryOK_of_run_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc 
       rw [htb] at hn'
       cases hn'
       exact hcok.nary e.b out.str hg
-    · obtain ⟨h1, h2, h3⟩ := hrest e he hk rfl out pes S
-      exact ⟨h1, h2, h3, fun _ => by rw [ovr_need, if_pos rfl]; exact htb⟩
+    · obtain ⟨h1, h3⟩ := hrest e he hk rfl out pes S
+      exact ⟨h1, h3, fun _ => by rw [ovr_need, if_pos rfl]; exact htb⟩
 
 /-! ## `+compile-unary` behind the run -/
 

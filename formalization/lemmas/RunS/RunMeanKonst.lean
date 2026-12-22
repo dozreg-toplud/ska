@@ -48,6 +48,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-- Two outcomes that are the same up to the content of mean frames are both there or both not. -/
@@ -238,8 +240,8 @@ theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK env snd code)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (n body : Noun) (k : Option Noun)
     (sup : Option Nomm)
-    (hp : RunLawNG (Ents E) AnySoft rp env code sup p) (hq : RunLawNG (Ents E) AnySoft rq env code sup q) :
-    RunLawNG (Ents E) AnySoft (meanKonstS snd rp rq p q b n body) env code sup (Nomm.mean p b q body k) := by
+    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) rp env code sup p) (hq : RunLawNG (Ents E) (EnvIf Ev env.need) rq env code sup q) :
+    RunLawNG (Ents E) (EnvIf Ev env.need) (meanKonstS snd rp rq p q b n body) env code sup (Nomm.mean p b q body k) := by
   intro laz th region sa sb nex h hps hok hG hg hS
   unfold meanKonstS at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h
@@ -252,7 +254,7 @@ theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   obtain ⟨prol, s5, h5, h⟩ := bind_some h
   obtain ⟨na, s5', ha, h⟩ := bind_some h
   have hd5 : s5.g.drop = false := by
-    obtain ⟨_, PB, _⟩ := bracket_core env snd code PreOK.any hE hen rq q hq (Pole.hce n body)
+    obtain ⟨_, PB, _⟩ := bracket_core env snd code PreOK.envIf hE hen rq q hq (Pole.hce n body)
       (Pole.hcp n body) rfl rfl hps hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
       (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
     exact PB.ok.nodrop
@@ -274,7 +276,7 @@ theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     have ha' : some ((⟨ofSure Sure.bunt, jmp0 prol⟩ : NextL LS), s5) = some (na, s5') := ha
     cases ha'
     obtain ⟨nt, s6, h6, h7⟩ := bind_some h
-    exact konst_core env snd code PreOK.any hE hen rp rq p q b n body k hp hq hps hok hG hg hS h1 h2 h2q h3 h5
+    exact konst_core env snd code PreOK.envIf hE hen rp rq p q b n body k hp hq hps hok hG hg hS h1 h2 h2q h3 h5
       h6 ((twin_copyLS (D := fun _ => False) nt nb.laz).toLift h7)
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
@@ -336,13 +338,13 @@ theorem law_meanKonst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     (hen : EnvOK env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (n : Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hk : meanKonst env b k = some n)
-    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
+    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) := by
   rw [runLCS2_meanKonst env snd sup p b q body k n hk]
   have hn := konst_nextS env snd code hE hen _ _ p q b n body k sup hp.next hq.next
-  refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.any (fun goal region sa r h => ?_) hn, hn⟩
+  refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf (fun goal region sa r h => ?_) hn, hn⟩
   unfold meanKonstS at h
   obtain ⟨nz, s1, hsn, h⟩ := bind_some h
   refine ⟨nz, s1, hsn, ?_⟩

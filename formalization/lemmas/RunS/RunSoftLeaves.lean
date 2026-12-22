@@ -44,7 +44,7 @@ theorem run_done_post (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     Post s0 s1 CGoalL.done region nex ∧ Ents (PieceE env.need) s1 nex.laz := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
+  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   exact ⟨H.2.1, H.2.2.2⟩
 

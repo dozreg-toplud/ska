@@ -1421,4 +1421,21 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     · rfl
     · exact hbl
 
+/-- **(ENV) at a birth**: the state after `+soft-new` and `+soft-bond` keeps (ENV) when the born record holds the
+need of its callee (or is a deferred `%mean`); the other records are those of the state before. -/
+theorem EnvIf.born {Ev : Prop} {need : Bell → Option NeedOrd} {s1 : GenSf TM} (B : Blob) (c : SoftCall)
+    (region : List Nat) (h : EnvIf Ev need s1) (hc : c.kin ≠ 2 → need c.b = some (needToOrd c.ned)) :
+    EnvIf Ev need (bornS s1 B c region) := by
+  intro hE o c' hc' hk
+  rw [bornS_soft] at hc'
+  by_cases h2 : o = s1.g.bo + 2
+  · rw [if_pos h2] at hc'
+    cases hc'
+    exact hc hk
+  · rw [if_neg h2] at hc'
+    by_cases h0 : o = s1.g.bo
+    · rw [if_pos h0] at hc'; cases hc'
+    · rw [if_neg h0] at hc'
+      exact h hE o c' hc' hk
+
 end Formalization.SkaModel.RunSpec

@@ -585,9 +585,9 @@ theorem RunLawG.mono {G G' : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → 
 
 /-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`
 (`runLCS2`), whatever soft calls are open. -/
-def RunLaw (G : GenSf TM → Lazy LS → Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+def RunLaw (Ev : Prop) (G : GenSf TM → Lazy LS → Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
-  RunLawG G AnySoft (runLCS2 env snd sup nm) env code sup nm
+  RunLawG G (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm
 
 /-- The model of `$` at `mono` `&`, as `runModel` of `LawRun.lean` has it: `runLCHR` on the code, `soft.gen`
 kept. -/
