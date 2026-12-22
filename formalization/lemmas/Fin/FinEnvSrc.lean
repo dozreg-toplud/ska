@@ -11,8 +11,8 @@ that is `memberDone` in the environment of a logged compile.  Here:
   write `sure.cache` only).
 * `naryOK_of_run`: so an entry by arguments of the driver's table is `NaryOK`, with what is left listed premise
   by premise: `HotOK` (the jets, an input), (INLINE) at the bell (`T.inl b` is the nomm of the code table),
-  (PURE) and (SURE-READ) at the compile, (NEED-TAB), and the four premises of the tops that are not about the
-  environment (`Cls`, (CAPE-NORM), `S1Rest`, `SoftOwed`, the need of the bell itself at a pessimized shape).
+  (PURE) and (SURE-READ) at the compile, (NEED-TAB), and the premises of the tops that are not about the
+  environment (`Cls`, (CAPE-NORM), the need of the bell itself at a pessimized shape).
 * `monoOK_of_run`: an entry by subject is `MonoOK` from `HotOK`, (PURE) and (SURE-READ) at its compile, and
   (NEED-TAB).
 

@@ -37,9 +37,7 @@ read `OracleAt` alone; `FinAtS` and `OracleSame` have left the tops.
   `SureRead env code` (how `env.sure` is built); `Cls env snd code false sf none nm` (the closure of the cases of
   (RUN) at `mono` `|`); `memberDone env snd b nm keep was prev topB = some out` with `out.str = str` (the model's
   compile by arguments); and at the states of that compile: (CAPE-NORM) `capeNorm S.cape` (HOON: the cape of a
-  bell holds no `[| |]`), `S1Rest env.need S.s1 S.nex` (one fact, `pre`, owed by the soft-call track), `SoftOwed S`
-  (the simulation across `+coerce-lazy` where an entry of the need is at a soft label; waits on the author's
-  ruling on the `.up` asks), and at a pessimized shape that the environment knows the need of the bell itself
+  bell holds no `[| |]`), and at a pessimized shape that the environment knows the need of the bell itself
   (`env.need b = some str.need`: the fall calls the bell by subject).
 
 The environment is one per entry, not one per table: the Hoon compiles SCC by SCC and each compile sees the needs
@@ -96,8 +94,8 @@ def MonoOK (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : 
     (∀ a nd, env.need a = some nd → need a = some nd) ∧ EnvOK env snd code ∧ unaryDone env snd nm = some str
 
 /-- **An entry by arguments is the model's compile, with what the tops still take of it**: `memberDone` in such
-an environment, the closure of the cases of (RUN), and at the states of the compile (CAPE-NORM), `S1Rest`,
-`SoftOwed`, and at a pessimized shape the need of the bell itself in the environment. -/
+an environment, the closure of the cases of (RUN), and at the states of the compile (CAPE-NORM),
+and at a pessimized shape the need of the bell itself in the environment. -/
 def NaryOK (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) :
     Prop :=
   ∃ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sf : Bool) (keep : Bool) (was prev : Option NeedOrd)
