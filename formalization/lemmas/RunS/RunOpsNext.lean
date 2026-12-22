@@ -624,7 +624,7 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (EJ.emitOf (sa := s1) (s := reS s1) (StOK_re hok1) rfl rfl _ (fun x hx => by
         simp [finTargets, jmp0] at hx; exact Or.inr hx))
       (fun hs => BornP.same hs (by rfl) _) (fun hs => ChainN.ofSame hs rfl)
-      (fun hG => (FamX.ofEmit (sa := s1) (s := reS s1) (surP := Sure.bunt) hok1 (StOK_re hok1) rfl
+      (fun hG => ((FamX.ofEmit (sa := s1) (s := reS s1) (surP := Sure.bunt) hok1 (StOK_re hok1) rfl
         (fun _ => rfl) rfl (Nat.le_succ _) _
         (fun x hx => by
           simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
@@ -634,7 +634,7 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         (fun x hx => Or.inl (by
           have e : x = s1.g.re := by simpa [lazyReg, flattenNeed] using hx
           omega))
-        (fun x hx => by simp [Sure.bunt, flattenNeed] at hx) hG).1)
+        (fun x hx => by simp [Sure.bunt, flattenNeed] at hx)) hG).1)
       ((Names.ofEmit (sa := s1) (s := reS s1) (sur := ⟨Need.this pro, HoonSet.empty⟩) hok1
         (StOK_re hok1) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
         (fun x hx => by
@@ -1041,6 +1041,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       (fun hs => BornP.same hs (by rfl) _) (fun hs => ChainN.ofSame hs rfl)
       (fun hG => by
         obtain ⟨a3, f3, k3⟩ := forlS_fam hok1 r o ht hst hr hG.1
+          (fun o' c hc => hG.2.1 r (Or.inl (by simp [ofSure, flattenNeed])) o' c hc) hrc
         obtain ⟨a4, f4, k4⟩ := a3.emitRe hok2 (StOK_re hok2) rfl (fun _ => rfl) rfl (Nat.le_succ _)
           ⟨[], [], Termin.clq (forlS s1 r o).g.re (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩
           (fun x hx => Or.inl (by
@@ -1607,6 +1608,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     have hnz : ∀ y, sa.g.re ≤ y → y < sa.g.re + 2 → NoFam s1 y := fun y h1 h2 =>
       fC.noFam (fun o c hc hf => NoFam.of_ge hok h1 o c hc hf) (by show y < sa.g.re + 1 + 1; omega)
     obtain ⟨a3, f3, k3⟩ := forlS_fam hok1 r o ht hst1 hr g1.1
+      (fun o' c hc => g1.2.1 r (Or.inl (by simp [ofSure, flattenNeed])) o' c hc) hrc
     have hX : FamX (rew s1 sa.g.re) (emitS (forlS s1 r o) ⟨[], [], Termin.eqq sa.g.re (sa.g.re + 1)
         (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩) (ofSure ⟨Need.this r, HoonSet.empty⟩)
         (ofSure (lazyReg (sa.g.re + 1))) (lazyReg sa.g.re) := fun _ => by
