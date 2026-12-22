@@ -27,6 +27,8 @@ WHAT IS ASKED OF THE CACHE AT THE START OF A POKE, exactly:
   that the run logged.
 * `env_of_run_start`, `env_of_run_sim_start`: (ENV) at every compile of the run.
 * `naryOK_of_run_start`: `NaryOK` of every entry at the end.
+* `compileUnary_all`: the cache behind `+compile-unary` is the cache of the run with the SCC of `func` at the
+  end of the list, so all of the above says the same of it; `env_of_unary_start`: (ENV) at its compiles.
 * `tabX_hot`: the totality track's table has no hot jet (the top has no `%jets` poke: `hot` of `scanTab` is
   the empty map, and `withInl` and `tabX` change `inl` only).
 -/
@@ -349,6 +351,62 @@ theorem naryOK_of_run_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc 
     · obtain ⟨h1, h2, h3⟩ := hrest e he hk rfl out pes S
       exact ⟨h1, h2, h3, fun _ => by rw [ovr_need, if_pos rfl]; exact htb⟩
 
+/-! ## `+compile-unary` behind the run -/
+
+theorem compileAll_append {T : Tab} {fuel : Nat} : ∀ (l l' : List (List Bell × List Bell)) (c : Cache)
+    (log : List Ev), compileAll T fuel (l ++ l') c log =
+      (compileAll T fuel l c log).bind fun r => compileAll T fuel l' r.1 r.2
+  | [], l', c, log => rfl
+  | (scc, order) :: l, l', c, log => by
+    simp only [List.cons_append, compileAll]
+    cases compileScc T fuel scc order c log with
+    | none => rfl
+    | some r => simp only [Option.bind_some]; exact compileAll_append l l' r.2.1 r.2.2
+
+/-- **The cache behind `+compile-unary` is the cache of the run with the SCC of `func` at the end of the list**,
+and its log is that run's with the compile by subject in front.  So the results about `Drv.compileAll` from a
+start cache say the same of the cache that `+compile-unary` leaves. -/
+theorem compileUnary_all {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
+    {log : List Ev} {scc order : List Bell} {func : Bell} {s : Straight TM} {c' : Cache} {log' : List Ev}
+    (h : compileAll T fuel l c0 [] = some (c, log))
+    (hu : compileUnary T fuel scc order func c log = some (s, c', log')) :
+    ∃ log1 ev, compileAll T fuel (l ++ [(scc, order)]) c0 [] = some (c', log1) ∧ log' = ev :: log1 ∧
+      ev.kind = Kind.unary := by
+  unfold compileUnary at hu
+  simp only [Option.bind_eq_some_iff] at hu
+  obtain ⟨⟨fin, c1, log1⟩, h1, nm, -, hu⟩ := hu
+  simp only [Option.map_eq_some_iff, Prod.mk.injEq] at hu
+  obtain ⟨s', -, -, rfl, rfl⟩ := hu
+  refine ⟨log1, _, ?_, rfl, rfl⟩
+  rw [compileAll_append, h]
+  simp only [Option.bind_some, compileAll, h1]
+
+/-- **(ENV) at every compile of the run and of `+compile-unary` behind it, from a start cache**
+(`env_of_unary` is the case of the empty cache). -/
+theorem env_of_unary_start {T : Tab} (H : RdHyp T) {fuel : Nat} {l : List (List Bell × List Bell)}
+    {c0 c : Cache} {log : List Ev} {scc order : List Bell} {func : Bell} {s : Straight TM} {c' : Cache}
+    {log' : List Ev} (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log))
+    (hu : compileUnary T fuel scc order func c log = some (s, c', log')) :
+    ∀ e ∈ log', EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code := by
+  obtain ⟨⟨hc, hl⟩, hr, hlr⟩ := compileAll_rd H l _ _ c log hc0 (fun _ h => by cases h) hr0
+    (fun _ h => by cases h) h
+  have hmem : ∀ b ∈ scc, b.less ≠ Sock.void := by
+    unfold compileUnary at hu
+    simp only [Option.bind_eq_some_iff] at hu
+    obtain ⟨r, h1, -⟩ := hu
+    exact compileScc_mem hc h1
+  unfold compileUnary at hu
+  simp only [Option.bind_eq_some_iff] at hu
+  obtain ⟨⟨fin, c1, log1⟩, h1, nm, -, hu⟩ := hu
+  simp only [Option.map_eq_some_iff, Prod.mk.injEq] at hu
+  obtain ⟨s', -, -, rfl, rfl⟩ := hu
+  obtain ⟨hf, hc1, hl1⟩ := compileScc_ok hc hl h1
+  obtain ⟨hr1, hlr1⟩ := compileScc_rd H hc hl hr hlr h1
+  intro e he
+  rcases List.mem_cons.mp he with rfl | he
+  · exact st_env H ⟨hmem, tblOK_map hf, tblOK_nil, hc1⟩ hr1
+  · exact hlr1 e he
+
 /-! ## The totality track's table has no hot jet -/
 
 section Hot
@@ -376,5 +434,7 @@ open Formalization.SkaModel.RunSpec.Drv
 #print axioms compileAll_src_start
 #print axioms env_of_run_sim_start
 #print axioms naryOK_of_run_start
+#print axioms compileUnary_all
+#print axioms env_of_unary_start
 #print axioms tabX_hot
 end Axioms
