@@ -357,7 +357,8 @@ theorem OwnP.base {sa sa' sb : GenSf TM} {nex : NextL LS} (P : OwnP sa' sb nex) 
 /-- A later state with the same calls (`last` and `plain` kept). -/
 theorem OwnP.after {sa sb sb' : GenSf TM} {nex : NextL LS} (P : OwnP sa sb nex) (hA : OwnAll sb sb') :
     OwnP sa sb' nex :=
-  ⟨⟨fun o ho h => (P.old.1 o ho h).all hA, fun h => hA.reqSh (P.old.2.1 h), fun h => hA.2.1 (P.old.2.2.1 h),
+  ⟨⟨fun o ho h => (P.old.1 o ho h).all hA, ⟨fun h => hA.reqSh (P.old.2.1.1 h), fun h => hA.reqNorm (P.old.2.1.2 h)⟩,
+      fun h => hA.2.1 (P.old.2.2.1 h),
       fun al h hB => hA.2.2 al (P.old.2.2.1 h) (P.old.2.2.2 al h hB)⟩,
     fun h => (P.th h).all hA, P.g.all hA⟩
 
@@ -566,6 +567,31 @@ theorem StatPre.lax {s : GenSf TM} {goal : CGoalL LS} {region : List Nat} (h : S
 
 theorem StatPre.normB {s : GenSf TM} {goal : CGoalL LS} {region : List Nat} (h : StatPre s goal region) :
     ∀ l ∈ goalNeeds goal, NormB l := fun l hl => (h.laxB l hl).2
+
+/-- The needs of the requests of a need in the normal form are normal (for (REQ-NORM), run 44). -/
+theorem normT_about {v : Noun} {o : Nat} {l : Lazy LS} {f : Form} (hn : NormA l) (hb : NormB l) :
+    ∀ q ∈ about v o l f, NormT q.sur.ned := by
+  intro q hq
+  rw [about_eq] at hq
+  rcases List.mem_cons.1 hq with rfl | hq
+  · exact (normT_iff _).2 ⟨hn.1, hb.1⟩
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
+    exact (normT_iff _).2 ⟨hn.2 ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩), hb.2 e he⟩
+
+/-- The same from the needs of the entries. -/
+theorem normT_aboutE {v : Noun} {o : Nat} {sur : Sure LS} {ents : List (LazyEnt LS)} {f : Form}
+    (h1 : NormT sur.ned) (hE : ∀ e ∈ ents, NormT e.sure.ned) :
+    ∀ q ∈ about v o (⟨sur, ents⟩ : Lazy LS) f, NormT q.sur.ned := by
+  intro q hq
+  rw [about_eq] at hq
+  rcases List.mem_cons.1 hq with rfl | hq
+  · exact h1
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
+    exact hE e he
+
+/-- The needs of the entries of a need in the normal form are normal. -/
+theorem normT_ents {l : Lazy LS} (hn : NormA l) (hb : NormB l) : ∀ e ∈ l.ents, NormT e.sure.ned :=
+  fun e he => (normT_iff _).2 ⟨hn.2 ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩), hb.2 e he⟩
 
 theorem keysOK_ofSure (s : Sure LS) : KeysOK (ofSure s) := List.nodup_nil
 

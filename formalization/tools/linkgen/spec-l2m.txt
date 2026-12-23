@@ -33,3 +33,10 @@
 # `+msg-ca`, `+cape-size`: the model functions are LIVE in built files outside `lemmas/Run/Model` (no port)
 's8/msg-ca/$': dict(model='msgCa', imports=['lemmas.Ska.RunStep', 'lemmas.Link.ModelEq.Enc'], extra=['Cape.toNoun', 'capeNoun_inj_iff']),
 's8/cape-size/$': dict(model='capeSize', imports=['lemmas.Compiler.CapeSize'], extra=['Cape.toNoun'], hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)']),
+'s6/count-args/$': dict(partial=True, open='fun_induction countArgs args <;> intros <;> l2_opt', extra=['slotLit'], imports=['lemmas.Run.Model.Ska.ToStraight', 'lemmas.Link.ModelEq.Tac'], hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+'s6/comp/$/set-tag/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/copy-tag/$': dict(door=True, recursive=False, rename={'from': 'frm', 'to': 'tos'}, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/need-ord-edit/$': dict(partial=True, open='fun_induction needOrdEdit axe ned <;> intros <;> l2_opt', extra=['consOrd', 'slotLit'], imports=['lemmas.Link.ModelEq.Tac'], hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+'s6/gep/$': dict(partial=True, recursive=False, extra=['if_lt_of_le'], hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)'], disch='first | omega | assumption | (apply metF_mono; omega) | (exact Nat.two_pow_pos _) | (simp [nock_exec, *]; done)', imports=['lemmas.Link.ModelEq.Bits', 'lemmas.Link.ModelEq.Enc']),
+# +forl: NOT TRIED at layer two: layer one fails ('subject does not fit the callee') alone and with +emit in the table
+'s6/comp/$/forl/$': dict(door=True, recursive=False, inline=['re', 'jmp0'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),

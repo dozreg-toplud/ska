@@ -1,0 +1,15 @@
+# Helper k2's entries (format: the head of spec.txt).
+'s8/safe-nomm/$': dict(extra=['hintSafeMemo', 'hintSafe', 'stopTag', 'Tag.memo']),
+'s8/safe-fol-fol/$': dict(extra=['hintSafeMemo', 'hintSafe', 'stopTag', 'Tag.memo']),
+# `+lay-of` is an arm of the door that calls three arms of the ride: their links hold at the context slot 31 of its
+# gate's.  The generator states the fact of a pure callee on the caller's own `ctx` only, so the three ride as premises.
+'s6/comp/$/lay-of/$': dict(partial=True, open='fun_induction layOf nomm sub <;> intros <;> (try simp only [Option.pure_def, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, reduceCtorEq] at *) <;> (try contradiction) <;> (try (repeat l2_cases_hyp)) <;> (try (repeat l2_ih))', disch='first | omega | assumption | (simp; done)', assume=[
+    '(h_lay_join : ∀ (c : Noun), slot? 31 ctx = some c → ∀ (a b : Lay), ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/lay-join/$} (C (C (layNoun a) (layNoun b)) c)) {row:s6/lay-join/$} = some (Tone.zero (layNoun (layJoin a b))))',
+    '(h_lay_slot : ∀ (c : Noun), slot? 31 ctx = some c → ∀ (a : Lay) (axe : Nat), axe ≠ 0 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/lay-slot/$} (C (C (layNoun a) (A axe)) c)) {row:s6/lay-slot/$} = some (Tone.zero (layNoun (laySlot a axe))))',
+    '(h_lay_edit : ∀ (c : Noun), slot? 31 ctx = some c → ∀ (rec : Lay) (axe : Nat) (don : Lay) (r : Lay), layEdit rec axe don = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/lay-edit/$} (C (C (layNoun rec) (C (A axe) (layNoun don))) c)) {row:s6/lay-edit/$} = some (Tone.zero (layNoun r)))',
+    ]),
+# the model's `do` is opened to its witnesses before the run (the standing step does not open a `bind`)
+'s4/validate-cape/$': dict(model='Cape.ofNoun?', partial=True, imports=['lemmas.Ska.Types'], open='fun_induction Cape.ofNoun? n <;> intros <;> (try simp only [Option.pure_def, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, reduceCtorEq] at *) <;> (try contradiction) <;> (try (repeat l2_cases_hyp)) <;> (try (repeat l2_ih))'),
+# its callee `+validate-cape` is partial: its link is taken at the witness that `Bell.ofNoun?_some` gives
+'s4/validate-bell/$': dict(model='Bell.ofNoun?', partial=True, recursive=False,
+    open='intro r he; obtain ⟨c, d, f, g, c2, rfl, hc, rfl⟩ := Bell.ofNoun?_some he; have h_vc := «s4/validate-cape».l2 lib (ctx := ctx) (by den_fit) c c2 hc'),

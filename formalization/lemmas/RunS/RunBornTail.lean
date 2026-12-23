@@ -1301,7 +1301,8 @@ theorem two_callS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = true)
     (hdrop : (env.pure b && noneEquivalentL laz) = false)
     (h : callLS env rp rq p q (some (b, none)) sup (CGoalL.next laz th) region sa = some (nex, sb))
-    (hps : EnvIf Ev env.need sa) (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) (hg : Ents E sa laz) :
+    (hps : EnvIf Ev env.need sa) (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) (hg : Ents E sa laz)
+    (hnormA : NormA laz) (hnormB : NormB laz) :
     (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code sup (Nomm.n2 p q (some (b, none))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
@@ -1315,7 +1316,7 @@ theorem two_callS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
   have KF := kerf_lawS (gul := gul) hk (StOK_rew hok hM) (hG.rew hM) hkeys
-    (fun q hq p hp c hc => hE.sh sa q (hg q hq) p hp c hc)
+    (fun q hq p hp c hc => hE.sh sa q (hg q hq) p hp c hc) hnormA hnormB
   obtain ⟨o, s2, he, hcb⟩ := bind_some hcb
   cases (emit_eq s1 _ KF.ok.nodrop).symm.trans he
   obtain ⟨u, s2', hn, hcb⟩ := bind_some hcb
@@ -1471,7 +1472,7 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     ⟨hst.norm, hst.keys, hst.laxB⟩
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
-  have KF := kerf_lawS (gul := gul) hk Pq.ok hGz Pq.keys (fun q hq => hE.sh _ _ (gz q hq))
+  have KF := kerf_lawS (gul := gul) hk Pq.ok hGz Pq.keys (fun q hq => hE.sh _ _ (gz q hq)) Pq.norm Pq.normB
   obtain ⟨o', s2, he, hcb⟩ := bind_some hcb
   cases (emit_eq s1 _ KF.ok.nodrop).symm.trans he
   obtain ⟨u, s2', hn, hcb⟩ := bind_some hcb
@@ -1616,7 +1617,7 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     ⟨hst.norm, hst.keys, hst.laxB⟩
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
-  have KF := kerf_lawS (gul := gul) hk Pq.ok hGz Pq.keys (fun q hq => hE.sh _ _ (gz q hq))
+  have KF := kerf_lawS (gul := gul) hk Pq.ok hGz Pq.keys (fun q hq => hE.sh _ _ (gz q hq)) Pq.norm Pq.normB
   obtain ⟨o', s2, he, hcb⟩ := bind_some hcb
   cases (emit_eq s1 _ KF.ok.nodrop).symm.trans he
   obtain ⟨u, s2', hn, hcb⟩ := bind_some hcb
@@ -2299,6 +2300,7 @@ theorem law_two_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
       exact two_dropS (gul := gul) env snd code hc hen hE _ _ p q b none sup hp.next hq.next hd.1 hd.2 hr hps hok hG
     · exact two_callS_soft (gul := gul) env snd code hc hen hsr hE hEB _ _ p q b sup hp.next hq.next hbn hsof
         (Bool.not_eq_true _ ▸ hd) hr hps hok hG (hst.keys laz (List.mem_singleton.2 rfl)) hg
+        (hst.norm laz (List.mem_singleton.2 rfl)) (hst.normB laz (List.mem_singleton.2 rfl))
 
 /-! ## The soft call with a memo key that is an atom
 
@@ -2318,7 +2320,8 @@ theorem two_camS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = true)
     (hdrop : (env.pure b && noneEquivalentL laz) = false)
     (h : callLS env rp rq p q (some (b, some (Noun.atom a))) sup (CGoalL.next laz th) region sa = some (nex, sb))
-    (hps : EnvIf Ev env.need sa) (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) (hg : Ents E sa laz) :
+    (hps : EnvIf Ev env.need sa) (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) (hg : Ents E sa laz)
+    (hnormA : NormA laz) (hnormB : NormB laz) :
     (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code sup (Nomm.n2 p q (some (b, some (Noun.atom a)))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
@@ -2333,7 +2336,7 @@ theorem two_camS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
   have KF := kerf_lawS (gul := gul) hk (StOK_rew hok hM) (hG.rew hM) hkeys
-    (fun q hq p hp c hc => hE.sh sa q (hg q hq) p hp c hc)
+    (fun q hq p hp c hc => hE.sh sa q (hg q hq) p hp c hc) hnormA hnormB
   obtain ⟨o, s2, he, hcb⟩ := bind_some hcb
   cases (emit_eq s1 _ KF.ok.nodrop).symm.trans he
   obtain ⟨u, s2', hn, hcb⟩ := bind_some hcb
@@ -2442,5 +2445,6 @@ theorem law_two_cam_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
       exact two_dropS (gul := gul) env snd code hc hen hE _ _ p q b _ sup hp.next hq.next hd.1 hd.2 hr hps hok hG
     · exact two_camS_soft (gul := gul) env snd code hc hen hsr hE hEB _ _ p q b a sup hp.next hq.next hbn hsof
         (Bool.not_eq_true _ ▸ hd) hr hps hok hG (hst.keys laz (List.mem_singleton.2 rfl)) hg
+        (hst.norm laz (List.mem_singleton.2 rfl)) (hst.normB laz (List.mem_singleton.2 rfl))
 
 end Formalization.SkaModel.RunSpec

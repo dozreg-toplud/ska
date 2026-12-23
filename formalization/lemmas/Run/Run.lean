@@ -427,6 +427,34 @@ def NoBNN : Need → Prop
 /-- No request of the need holds a `%both` of two `%none`s: the sure part and every entry. -/
 def NormB (l : Lazy LS) : Prop := NoBNN l.sure.ned ∧ ∀ e ∈ l.ents, NoBNN e.sure.ned
 
+/-- **The normal form of a need** (the comment of `+$  need`): no `%pair` of two `%none`s and no `%both` of two
+`%none`s, at any depth. -/
+def NormT : Need → Prop
+  | Need.pair p q => ¬(p = Need.none ∧ q = Need.none) ∧ NormT p ∧ NormT q
+  | Need.both _ h t => ¬(h = Need.none ∧ t = Need.none) ∧ NormT h ∧ NormT t
+  | Need.lax _ _ h t => NormT h ∧ NormT t
+  | _ => True
+
+/-- The normal form is its two halves: `NoPNN` (no `%pair` of two `%none`s) and `NoBNN` (no `%both` of two). -/
+theorem normT_iff : ∀ n : Need, NormT n ↔ NoPNN n ∧ NoBNN n
+  | Need.none => by simp [NormT, NoPNN, NoBNN]
+  | Need.this _ => by simp [NormT, NoPNN, NoBNN]
+  | Need.pair p q => by
+    simp only [NormT, NoPNN, NoBNN, normT_iff p, normT_iff q]
+    constructor
+    · rintro ⟨h, ⟨a, b⟩, c, d⟩; exact ⟨⟨h, a, c⟩, b, d⟩
+    · rintro ⟨⟨h, a, c⟩, b, d⟩; exact ⟨h, ⟨a, b⟩, c, d⟩
+  | Need.both _ p q => by
+    simp only [NormT, NoPNN, NoBNN, normT_iff p, normT_iff q]
+    constructor
+    · rintro ⟨h, ⟨a, b⟩, c, d⟩; exact ⟨⟨a, c⟩, h, b, d⟩
+    · rintro ⟨⟨a, c⟩, h, b, d⟩; exact ⟨h, ⟨a, b⟩, c, d⟩
+  | Need.lax _ _ p q => by
+    simp only [NormT, NoPNN, NoBNN, normT_iff p, normT_iff q]
+    constructor
+    · rintro ⟨⟨a, b⟩, c, d⟩; exact ⟨⟨a, c⟩, b, d⟩
+    · rintro ⟨⟨a, c⟩, b, d⟩; exact ⟨⟨a, b⟩, c, d⟩
+
 /-- (TAG): no two entries of the need are at the same block. -/
 def KeysOK (l : Lazy LS) : Prop := ((entries (A 0) l whole).map (·.o)).Nodup
 

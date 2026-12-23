@@ -514,6 +514,7 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
       have h3' : sixNextSimpleCS rp rq rr (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region s2 =
           some (nex, sb) := h3
       have KF := kerf_lawS (gul := gul) hk hok hG (hpre.keys laz (List.mem_singleton.2 rfl)) hsh
+        (hpre.norm laz (List.mem_singleton.2 rfl)) (hpre.normB laz (List.mem_singleton.2 rfl))
       obtain ⟨hG1, hpre1⟩ := kerf_mid (gul := gul) (region := region) hok KF
       obtain ⟨S, P, R, g, _⟩ := six_next_simple (gul := gul) env code hE rp rq rr p q r hp hq hr
         (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region rfl s2 sb nex h3'

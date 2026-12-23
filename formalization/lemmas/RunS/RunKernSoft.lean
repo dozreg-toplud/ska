@@ -1,3 +1,4 @@
+import lemmas.RunS.RunNormLook
 import lemmas.RunS.RunSoftWalk
 import lemmas.RunS.RunRecW
 import lemmas.RunS.RunShapeLook
@@ -176,7 +177,7 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
     refine ⟨⟨fun _ => [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ x hx => (by cases hx),
       fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
       fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx),
-      fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx)⟩,
+      fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx)⟩,
       Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
       rw [hg', hg1]; exact Prep.re s.g _ hre1
@@ -278,6 +279,13 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
           rw [List.mem_singleton.1 hx']
           exact look_rec_fits axs sur s.g g1 ned' [] h3' p hrel hnew
             (hL _ (List.mem_singleton.2 rfl) p hp ho.symm)
+        · rw [if_neg ho] at hx'; cases hx'), (fun o0 hL x hx => by
+        have hx' : x ∈ (if o0 = p.o then [(g1.re, ned', node', pre')] else []) := hx
+        by_cases ho : o0 = p.o
+        · rw [if_pos ho] at hx'
+          rw [List.mem_singleton.1 hx']
+          have hq := hL _ (List.mem_singleton.2 rfl) p hp ho.symm
+          exact sureRequireLook_norm h3' hq.1 hq.2
         · rw [if_neg ho] at hx'; cases hx')⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
@@ -580,8 +588,8 @@ wrote ((ONCE)). -/
 theorem WkS.ownAll {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
     {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hsh : ∀ q ∈ L, ShQ s q)
     (hN : NodesOK s.sofp) (hok : StOK s) (hnb : ∀ q ∈ L, HoonMap.get s.soft q.o = none)
-    (hnd : (regsOf L).Nodup) (hlt : ∀ r ∈ regsOf L, r < s.g.re) (hNd : ∀ r ∈ regsOf L, NoDef s r) :
-    OwnAll s s' := by
+    (hnd : (regsOf L).Nodup) (hlt : ∀ r ∈ regsOf L, r < s.g.re) (hNd : ∀ r ∈ regsOf L, NoDef s r)
+    (hnm : ∀ q ∈ L, NormT q.sur.ned) : OwnAll s s' := by
   refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hN (fun o => ⟨(w.rnd hN o).1, fun m hm =>
     (w.rnd hN o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩),
     BK.mk (fun al _ hB => w.bondPos hB al hok hnb) (w.recW hok hnb hnd hlt hNd)⟩
@@ -589,9 +597,11 @@ theorem WkS.ownAll {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenS
   refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_, rfl, rfl⟩
   rcases List.mem_append.1 hq with hq | hq
   · have hR := w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq
-    exact Or.inr ⟨hR.1, hR.2, w.rpre x q hq, fun axs hax =>
+    exact Or.inr ⟨⟨hR.1, hR.2, w.rpre x q hq, fun axs hax =>
       w.rfit x axs (axs_new hok he0 hax) (fun q0 hq0 p hp ho =>
-        (hsh q0 hq0).fits hok (regsOf_nodup_mem hnd q0 hq0) hp (c := e0) (by rw [ho]; exact he0) hax) q hq⟩
+        (hsh q0 hq0).fits hok (regsOf_nodup_mem hnd q0 hq0) hp (c := e0) (by rw [ho]; exact he0) hax) q hq⟩,
+      w.rnorm x (fun q0 hq0 p hp ho =>
+        ⟨((hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)).2, hnm q0 hq0⟩) q hq⟩
   · exact Or.inl hq
 
 /-- (DEFS) of a walk with records: an op put in front defines a new register or a register of a request, and so
@@ -1681,7 +1691,7 @@ holds `v` is the run of the old code from `o` with the requests of the need abou
 a soft label of an entry of the need. -/
 theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf TM)
     (hk : kernS o laz s = some (r, s')) (hok : StOK s) (hG : GoalN s laz (jmp0 o)) (hkeys : KeysOK laz)
-    (hOo : Own s o) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ s q) :
+    (hOo : Own s o) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ s q) (hnorm : NormA laz) (hnormB : NormB laz) :
     KernPostS s s' o laz r ∧
     ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
       NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
@@ -1781,7 +1791,8 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         · exact hso
         · exact hnb q hq) (by rw [hregs]; exact hG.nodup)
         (fun x hx => by rw [hregs] at hx; exact Nat.lt_succ_of_lt (hG.regs x hx))
-        (fun x hx => by rw [hregs] at hx; exact (hG.once x hx).same rfl rfl rfl)), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).prepB hwk.prep rfl⟩
+        (fun x hx => by rw [hregs] at hx; exact (hG.once x hx).same rfl rfl rfl)
+        (normT_about hnorm hnormB)), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).prepB hwk.prep rfl⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -2442,7 +2453,8 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) (gu
 is a goal of the state, the entries of its need at blocks or at soft labels, no two at one. -/
 theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
     (h : kerfS ⟨laz, th⟩ s = some ((o, r), s')) (hok : StOK s)
-    (hG : GoalN s laz th) (hkeys : KeysOK laz) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ s q) :
+    (hG : GoalN s laz th) (hkeys : KeysOK laz) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ s q)
+    (hnorm : NormA laz) (hnormB : NormB laz) :
     KerfPostS (gul := gul) s s' laz th o r := by
   have hfam := kerf_famS h hok hG hkeys
   have hk : kernS s.g.bo laz (hopS s th) = some (r, s') ∧ o = s.g.bo := by
@@ -2473,7 +2485,7 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
       ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
   obtain ⟨KP, KR⟩ := kern_lawS (gul := gul) (hopS s th) s.g.bo laz r s' hk hok1 hG1 hkeys
-    ((Own.of_ge hok (Nat.le_refl _)).same rfl) (fun q hq => hsh q hq)
+    ((Own.of_ge hok (Nat.le_refl _)).same rfl) (fun q hq => hsh q hq) hnorm hnormB
   refine ⟨KP.ok, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, KP.sofp, KP.soft_keys,
     KP.soft_some, KP.soft_old, KP.req_old.base (Nat.le_succ _) (Nat.le_refl _) rfl, ?_,
     fun t _ hn hj => KP.jumps t (hj.emit _ (by simp [finTargets]; exact hn)),

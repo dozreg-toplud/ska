@@ -55,33 +55,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
-/-- **The normal form of a need** (the comment of `+$  need`): no `%pair` of two `%none`s and no `%both` of two
-`%none`s, at any depth. -/
-def NormT : Need → Prop
-  | Need.pair p q => ¬(p = Need.none ∧ q = Need.none) ∧ NormT p ∧ NormT q
-  | Need.both _ h t => ¬(h = Need.none ∧ t = Need.none) ∧ NormT h ∧ NormT t
-  | Need.lax _ _ h t => NormT h ∧ NormT t
-  | _ => True
-
-/-- The normal form is its two halves: `NoPNN` (no `%pair` of two `%none`s) and `NoBNN` (no `%both` of two). -/
-theorem normT_iff : ∀ n : Need, NormT n ↔ NoPNN n ∧ NoBNN n
-  | Need.none => by simp [NormT, NoPNN, NoBNN]
-  | Need.this _ => by simp [NormT, NoPNN, NoBNN]
-  | Need.pair p q => by
-    simp only [NormT, NoPNN, NoBNN, normT_iff p, normT_iff q]
-    constructor
-    · rintro ⟨h, ⟨a, b⟩, c, d⟩; exact ⟨⟨h, a, c⟩, b, d⟩
-    · rintro ⟨⟨h, a, c⟩, b, d⟩; exact ⟨h, ⟨a, b⟩, c, d⟩
-  | Need.both _ p q => by
-    simp only [NormT, NoPNN, NoBNN, normT_iff p, normT_iff q]
-    constructor
-    · rintro ⟨h, ⟨a, b⟩, c, d⟩; exact ⟨⟨a, c⟩, h, b, d⟩
-    · rintro ⟨⟨a, c⟩, h, b, d⟩; exact ⟨h, ⟨a, b⟩, c, d⟩
-  | Need.lax _ _ p q => by
-    simp only [NormT, NoPNN, NoBNN, normT_iff p, normT_iff q]
-    constructor
-    · rintro ⟨⟨a, b⟩, c, d⟩; exact ⟨⟨a, c⟩, b, d⟩
-    · rintro ⟨⟨a, c⟩, b, d⟩; exact ⟨⟨a, b⟩, c, d⟩
+/- `NormT` (the normal form of a need) and `normT_iff` stood here; since 2026-12-23 (run 44) they are in
+`lemmas/Run/Run.lean`, beside `NoPNN` and `NoBNN`, so that `RunHop.lean` and `RunNormLook.lean` can name them. -/
 
 /-- **(SOFT-RET), the precondition**: what `softEmit o e` reads of the `gen` `g` and of the record `e` of the open
 call at the block `o`.  See the head of the file for the arm's line behind each field. -/
