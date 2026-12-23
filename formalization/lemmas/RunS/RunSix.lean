@@ -545,9 +545,9 @@ theorem annot_six {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} {
       (∃ b, Annot libT code P b p) ∧ (∃ c, Annot libT code P c q) ∧ (∃ d, Annot libT code P d r) := by
   induction h with
   | n6 hb hc hd => intro e; cases e; exact ⟨⟨_, hb⟩, ⟨_, hc⟩, ⟨_, hd⟩⟩
-  | memo _ _ ih => exact ih
-  | six0 _ _ ih => exact ih
-  | six1 _ _ ih => exact ih
+  | memo _ _ _hfs ih => exact ih
+  | six0 _ _ _hfs ih => exact ih
+  | six1 _ _ _hfs ih => exact ih
   | _ => intro e; cases e
 
 /-- `Fits` of a `%6` gives `Fits` of its three parts on the same subject. -/

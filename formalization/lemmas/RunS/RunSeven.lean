@@ -69,7 +69,7 @@ theorem annot_cell {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop}
   | n1 => exact ⟨_, _, Annot.n1⟩
   | indirect h1 h2 => exact ⟨_, _, Annot.indirect h1 h2⟩
   | direct h1 h2 h3 h4 h5 => exact ⟨_, _, Annot.direct h1 h2 h3 h4 h5⟩
-  | inline h1 h2 h3 => exact ⟨_, _, Annot.inline h1 h2 h3⟩
+  | inline h1 h2 h3 h4 => exact ⟨_, _, Annot.inline h1 h2 h3 h4⟩
   | n3 h1 => exact ⟨_, _, Annot.n3 h1⟩
   | n4 h1 => exact ⟨_, _, Annot.n4 h1⟩
   | n5 h1 h2 => exact ⟨_, _, Annot.n5 h1 h2⟩
@@ -81,14 +81,14 @@ theorem annot_cell {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop}
   | n11s h1 => exact ⟨_, _, Annot.n11s h1⟩
   | n11d h1 h2 => exact ⟨_, _, Annot.n11d h1 h2⟩
   | n11c h1 h2 => rename_i x y h f p q; exact ⟨_, _, Annot.n11c (x := x) (y := y) h1 h2⟩
-  | mean h1 h2 h3 h4 h5 => exact ⟨_, _, Annot.mean h1 h2 h3 h4 h5⟩
+  | mean h1 h2 h3 h4 h5 h6 => exact ⟨_, _, Annot.mean h1 h2 h3 h4 h5 h6⟩
   | n12 h1 h2 => exact ⟨_, _, Annot.n12 h1 h2⟩
   | bare _ => exact ⟨_, _, Annot.indirect Annot.n0 Annot.n1⟩
-  | memo h1 h2 => exact ⟨_, _, Annot.memo h1 h2⟩
+  | memo h1 h2 h3 => exact ⟨_, _, Annot.memo h1 h2 h3⟩
   | crash _ => exact ⟨_, _, Annot.n0⟩
   | fold _ => exact ⟨_, _, Annot.n1⟩
-  | six0 h1 h2 => rename_i b c d; exact ⟨_, _, Annot.six0 (d := d) h1 h2⟩
-  | six1 h1 h2 => rename_i b c d; exact ⟨_, _, Annot.six1 (c := c) h1 h2⟩
+  | six0 h1 h2 h3 => rename_i b c d; exact ⟨_, _, Annot.six0 (d := d) h1 h2 h3⟩
+  | six1 h1 h2 h3 => rename_i b c d; exact ⟨_, _, Annot.six1 (c := c) h1 h2 h3⟩
   | n8g h1 h2 h3 => exact ⟨_, _, Annot.n8g h1 h2 h3⟩
   | n8l h1 h2 => exact ⟨_, _, Annot.n8l h1 h2⟩
   | bareLit _ _ => exact ⟨_, _, Annot.indirect Annot.n1 Annot.n1⟩
@@ -109,7 +109,7 @@ theorem annot_seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {P : N
       (∃ g, Annot libT code P g p) ∧ ∃ (Q : Noun → Prop) (g : Noun), Annot libT code Q g q ∧
         ∀ x gul m t v, P x → nommF libT gul code m t x p = some (Tone.zero v) → Q v := by
   induction h with
-  | inline hb _ hq _ _ =>
+  | inline hb _ hq _hfs _ _ =>
     intro p q e; cases e
     exact ⟨⟨_, hb⟩, _, _, hq, fun x gul m t v hx hv => img_nomm hc hb hx hv⟩
   | n7 hb hq _ _ =>
@@ -154,9 +154,9 @@ theorem annot_seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {P : N
       obtain ⟨hby, hxd⟩ := hb x gul hx
       subst hxd
       exact ⟨_, _, gul, hx, hby, rfl⟩
-  | memo _ _ ih => exact ih
-  | six0 _ _ ih => exact ih
-  | six1 _ _ ih => exact ih
+  | memo _ _ _hfs ih => exact ih
+  | six0 _ _ _hfs ih => exact ih
+  | six1 _ _ _hfs ih => exact ih
   | _ => intro p q e; cases e
 
 /-- `Fits` of a `%7` gives `Fits` of its head on the same subject, and `Fits` of its tail on every product of

@@ -117,10 +117,10 @@ theorem annot_mean_trap {lib : Lib} {code : Bell → Option Nomm} :
         (∀ x gul y, P x → Mink lib gul [] x h (Tone.zero y) → ∃ t, y = C b.fol t) := by
   intro P f n hA
   induction hA with
-  | mean h1 _ _ hl hc _ _ => intro p q b body k e; cases e; exact ⟨_, h1, hl, hc⟩
-  | memo _ _ ih => intro p q b body k e; exact ih e
-  | six0 _ _ ih => intro p q b body k e; exact ih e
-  | six1 _ _ ih => intro p q b body k e; exact ih e
+  | mean h1 _ _ hl hc _hfc _ _ => intro p q b body k e; cases e; exact ⟨_, h1, hl, hc⟩
+  | memo _ _ _hfs ih => intro p q b body k e; exact ih e
+  | six0 _ _ _hfs ih => intro p q b body k e; exact ih e
+  | six1 _ _ _hfs ih => intro p q b body k e; exact ih e
   | _ => intro p q b body k e; cases e
 
 /-- **The trap of a `%mean` node fits its bell**: on a subject that fits the node, a product of the trap nomm

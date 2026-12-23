@@ -158,9 +158,9 @@ theorem annot_direct {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun
         ∀ x gul y, P x → Mink libT gul [] x b (Tone.zero y) → SkaModel.Fits bl.less y := by
   induction h with
   | direct hb hc hnb hfit _ => intro e; cases e; exact ⟨_, _, _, hb, hc, hnb, hfit⟩
-  | memo _ _ ih => exact ih
-  | six0 _ _ ih => exact ih
-  | six1 _ _ ih => exact ih
+  | memo _ _ _hfs ih => exact ih
+  | six0 _ _ _hfs ih => exact ih
+  | six1 _ _ _hfs ih => exact ih
   | _ => intro e; cases e
 
 /-- **`Fits` of a direct call**: `Fits` of its two parts on the same subject, (FOL) of its formula part, a nomm

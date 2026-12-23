@@ -143,9 +143,9 @@ theorem annot_hintS {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun}
     {body : Noun} (h : Annot libT code P f nm) : nm = Nomm.n11s tag q body → ∃ c, Annot libT code P c q := by
   induction h with
   | n11s hq => intro e; cases e; exact ⟨_, hq⟩
-  | memo _ _ ih => exact ih
-  | six0 _ _ ih => exact ih
-  | six1 _ _ ih => exact ih
+  | memo _ _ _hfs ih => exact ih
+  | six0 _ _ _hfs ih => exact ih
+  | six1 _ _ _hfs ih => exact ih
   | _ => intro e; cases e
 
 /-- The annotation of a dynamic hint gives that of the hint formula and of the hinted formula, on the same
@@ -156,9 +156,9 @@ theorem annot_hintD {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun}
   induction h with
   | n11d hp hq => intro e; cases e; exact ⟨⟨_, hp⟩, ⟨_, hq⟩⟩
   | n11c hp hq => intro e; cases e; exact ⟨⟨_, hp⟩, ⟨_, hq⟩⟩
-  | memo _ _ ih => exact ih
-  | six0 _ _ ih => exact ih
-  | six1 _ _ ih => exact ih
+  | memo _ _ _hfs ih => exact ih
+  | six0 _ _ _hfs ih => exact ih
+  | six1 _ _ _hfs ih => exact ih
   | _ => intro e; cases e
 
 /-- `Fits` of a static hint gives `Fits` of the hinted formula on the same subject. -/

@@ -80,22 +80,23 @@ section Shape
 variable {S : Type} [HoonSet S]
 
 /-- **The order of two environments of `+run-shape`**: they differ in `need` and `sure` alone; the needs grow, the
-sure needs agree where the smaller environment has a need. -/
+sure needs agree where the smaller environment has a need and the bell is no jet (at a jet the sure need is not
+read: `b-sur` is `[%none ~]`, Hoon 4016). -/
 structure ShapeLe (env env' : ShapeEnv) : Prop where
   need : NeedLe env.need env'.need
-  sure : SureAt env.need env.sure env'.sure
+  sure : ∀ b nd, env.need b = some nd → env.jet b = false → env'.sure b = env.sure b
   jet : env'.jet = env.jet
   pure : env'.pure = env.pure
   cod : env'.cod = env.cod
   konst : env'.konst = env.konst
 
 theorem ShapeLe.refl (env : ShapeEnv) : ShapeLe env env :=
-  ⟨fun _ _ h => h, fun _ _ _ => rfl, rfl, rfl, rfl, rfl⟩
+  ⟨fun _ _ h => h, fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl⟩
 
 theorem ShapeLe.mk' {n n' : Bell → Option NeedOrd} {s s' : Bell → NeedOrd} (j : Bell → Bool)
     (pu : Bell → Option Bool) (cd : Bell → Option Nomm) (kn : Bell → Option Bool) (hn : NeedLe n n')
     (hs : SureAt n s s') : ShapeLe ⟨n, s, j, pu, cd, kn⟩ ⟨n', s', j, pu, cd, kn⟩ :=
-  ⟨hn, hs, rfl, rfl, rfl, rfl⟩
+  ⟨hn, fun b nd h _ => hs b nd h, rfl, rfl, rfl, rfl⟩
 
 theorem lazePast_shapeLe {env env' : ShapeEnv} (h : ShapeLe env env') (l : Laze S) (nom : Nomm) :
     lazePast env' l nom = lazePast env l nom := by
@@ -200,18 +201,23 @@ theorem runShape_le {env env' : ShapeEnv} (h : ShapeLe env env') :
       refine SLe.bind (SLe.refl _) (fun lf => ?_)
       refine SLe.bind ?_ (fun ls => SLe.refl _)
       refine SLe.ite _ (ihp _ _) ?_
+      have hsj : ∀ nd, env.need b = some nd → (if env.jet b = true then NeedOrd.none else env'.sure b) =
+          (if env.jet b = true then NeedOrd.none else env.sure b) := fun nd hnd => by
+        cases hj : env.jet b with
+        | true => rfl
+        | false => simp only [Bool.false_eq_true, if_false]; exact h.sure b nd hnd hj
       cases k with
       | none =>
         dsimp only
         refine needBind_le h.need b (fun nd hnd => ?_)
-        rw [h.sure b nd hnd]
+        rw [hsj nd hnd]
         repeat' sle_step
       | some k =>
         cases k with
         | atom a =>
           dsimp only
           refine needBind_le h.need b (fun nd hnd => ?_)
-          rw [h.sure b nd hnd]
+          rw [hsj nd hnd]
           repeat' sle_step
         | cell x y =>
           dsimp only
@@ -519,6 +525,14 @@ theorem liftS_le {α : Type} {m m' : CM Map α} (h : SLe m m') : SLe (liftS m) (
   | some p => rw [h s.g p e]; rw [e] at hr; exact hr
 
 end RunM
+
+/-- (MONO-RUN-M) for the walk of the statements at mono `&`. -/
+theorem runModel_true_le {env env' : CallEnv} (h : CallLeM env env') (snd : Nomm → NeedOrd → Bool)
+    (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) :
+    SLe (runModel true env snd sup nm goal region) (runModel true env' snd sup nm goal region) := by
+  unfold runModel
+  simp only [↓reduceIte]
+  exact liftS_le (runLCHR_le h snd nm sup goal region)
 
 /-- **(MONO-RUN) for the walk of the statements** (`runModel`, both modes): where the walk returns under an
 environment, it returns the same value and state under every environment above it. -/

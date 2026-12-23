@@ -46,6 +46,20 @@ none; backward, the code before first runs the dropped ops at its head
 **`trim_keeps`**: `+trim-trace-hints` keeps the code (`Keeps`), on a `topo`
 with `TopoOK`, a `rev` that lists every member of `topo` jumping to a block
 (`TopoInv`, so `rev = revCfg` in particular), and `TrimBr`.
+
+**Up to a set of keys `E`** (track OPT, run three, 2026-12-23; the executor
+half of (BR)).  The plain bracket `TrimBr` is false at the join of a
+deferred `%mean` of `+soft-emit` (two ways in bring frames of different
+keys).  The simulation runs on the stack read by `eraseOp E`
+(`TrimBrE E`, `lemmas/Ska/OptTrim.lean`): a hint op of a key of `E` is a
+frame without key.  It needs one more fact, that no key of `E` is dropped
+(`hE`).  Then a hint op of a key of `E` is kept, pushes the same frame on
+both traces and pops the top of both (`kept_poleE`: `TrR` does not tell a
+frame of a kept key from a frame without key, `TrR.unkey`, `TrR.key`; the
+executor's pop looks at no key), and a dropped op has a key outside `E`, so
+`eraseOp E` leaves it (`eraseOp_drop`).  **`trim_keeps_ofE`**,
+**`trim_keepsE`** (with the walk: `trimWalk_safeE`, for every `E` of keys
+the pass keeps); `trim_keeps_of` is the instance at no key.
 -/
 
 set_option linter.unusedSectionVars false
@@ -503,6 +517,59 @@ theorem kept_pole {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {op : Pole}
   | csf => exact crash rfl rfl (by simp [brOp, traceKey])
   | csm => exact crash rfl rfl (by simp [brOp, traceKey])
 
+/-- A frame of a key that is not dropped and a frame without key are the same to `TrR`. -/
+theorem TrR.unkey {D : TKey → Prop} {k : TKey} {g : List (Option TKey)} {t t' : Trace}
+    (h : TrR D (some k :: g) t t') (hk : ¬ D k) : TrR D (none :: g) t t' := by
+  obtain ⟨f, t1, t1', rfl, rfl, h1⟩ := h.inv_keep (fun k' e => by cases e; exact hk)
+  exact TrR.keep f (fun _ e => by cases e) h1
+
+theorem TrR.key {D : TKey → Prop} {k : TKey} {g : List (Option TKey)} {t t' : Trace}
+    (h : TrR D (none :: g) t t') (hk : ¬ D k) : TrR D (some k :: g) t t' := by
+  obtain ⟨f, t1, t1', rfl, rfl, h1⟩ := h.inv_keep (fun k' e => by cases e)
+  exact TrR.keep f (fun k' e => by cases e; exact hk) h1
+
+theorem TAg.mono {D : TKey → Prop} {g g' : List (Option TKey)}
+    {r r' : Option (Tone × Map (Option Noun) × Trace × σ)} (h : TAg D g r r')
+    (hg : ∀ t t', TrR D g t t' → TrR D g' t t') : TAg D g' r r' := by
+  match r, r', h with
+  | none, none, _ => trivial
+  | some (ton, R, t, s), some (ton', R', t', s'), h =>
+    exact ⟨h.1, h.2.1, h.2.2.1, fun n hn => hg _ _ (h.2.2.2 n hn)⟩
+
+/-- **A kept op, on the stack read up to `E`** (track OPT, run three): `kept_pole` with the hint ops of the keys
+of `E` read as frames without key.  A kept key of `E` pushes the same frame on both traces and pops the top of
+both; `TrR` does not tell a frame of a kept key from a frame without key. -/
+theorem kept_poleE {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {op : Pole} {R : Map (Option Noun)}
+    {E : TKey → Bool} {D : TKey → Prop} {gm g1 : List (Option TKey)} {t t' : Trace} (hr : TrR D gm t t')
+    (hb : brOp gm (eraseOp E op) = some g1)
+    (hk : ∀ b k, traceKey op = some (b, k) → ¬ D k) (hc : traceKey op = none → notCrashing op = false → t = t') :
+    TAg D g1 (execPole lib O gul st op R t) (execPole lib O gul st op R t') := by
+  cases e : traceKey op with
+  | none =>
+    rw [eraseOp_none e] at hb
+    exact kept_pole hr hb hk hc
+  | some p =>
+    obtain ⟨b, k⟩ := p
+    cases hE : E k with
+    | false =>
+      rw [eraseOp_out e hE] at hb
+      exact kept_pole hr hb hk hc
+    | true =>
+      have hnd : ¬ D k := hk b k e
+      cases b with
+      | true =>
+        rw [eraseOp_push e hE, brOp_hunkP, Option.some.injEq] at hb
+        subst hb
+        have hb' : brOp gm op = some (some k :: gm) := by simp only [brOp, e]
+        exact (kept_pole (lib := lib) (O := O) (gul := gul) (st := st) (R := R) hr hb' hk hc).mono
+          fun _ _ h => h.unkey hnd
+      | false =>
+        rw [eraseOp_pop e hE] at hb
+        have hg := brOp_hunkE hb
+        subst hg
+        have hb' : brOp (some k :: g1) op = some g1 := by simp only [brOp, e, if_true]
+        exact kept_pole (hr.key hnd) hb' hk hc
+
 end
 
 /-! ## The simulation -/
@@ -549,17 +616,20 @@ theorem br_next {g gm gend : List (Option TKey)} {pre rest : List Pole} {p : Pol
 
 section Sim
 variable {σ : Type} {lib : Lib} {O : Oracle σ} {gul : Noun} {c c' : Straight Map}
-  {K : Nat → List (Option TKey)} {uns : Uns} {opened : List TKey}
+  {E : TKey → Bool} {K : Nat → List (Option TKey)} {uns : Uns} {opened : List TKey}
 
 /-- **The relation**: the same label, parameters, registers and state; the
 body after is the body before filtered; the body before is a suffix of its
 block's body whose prefix has the bracketed stack `gm`, and the traces are in
-`TrR` of `gm`. -/
-def TrimI (bl : Map Blob) (K : Nat → List (Option TKey)) (uns : Uns) (opened : List TKey) (x x' : Cfg σ Map) : Prop :=
+`TrR` of `gm`.  The stack is read up to `E` (`eraseOp E`; track OPT, run
+three): the hint ops of the keys of `E`, which the pass keeps, are frames
+without key. -/
+def TrimI (E : TKey → Bool) (bl : Map Blob) (K : Nat → List (Option TKey)) (uns : Uns) (opened : List TKey)
+    (x x' : Cfg σ Map) : Prop :=
   x'.lab = x.lab ∧ x'.params = x.params ∧ x'.regs = x.regs ∧ x'.st = x.st ∧ Reach bl x.lab ∧
   x'.b = { x.b with body := x.b.body.filter (tkeep uns opened) } ∧
   ∃ b0 pre gm, HoonMap.get bl x.lab = some b0 ∧ x.b.fin = b0.fin ∧ b0.body = pre ++ x.b.body ∧
-    brBody (K x.lab) pre = some gm ∧ TrR (TDrop uns opened) gm x.t x'.t
+    brBody (K x.lab) (pre.map (eraseOp E)) = some gm ∧ TrR (TDrop uns opened) gm x.t x'.t
 
 /-- The head of the body before is a dropped op. -/
 def TDropped (uns : Uns) (opened : List TKey) (x : Cfg σ Map) : Prop :=
@@ -582,30 +652,48 @@ theorem tdropped_endOf {x : Cfg σ Map} (hd : TDropped uns opened x) : endOf lib
     | true => obtain ⟨rfl, -⟩ := push_exec he e; rfl
     | false => obtain ⟨rfl, -⟩ := pop_exec he e; rfl
 
-variable (TB : TrimBr c.blocks K) (TS : TrimSafe c.blocks K uns)
+variable (TB : TrimBrE E c.blocks K) (TS : TrimSafeE E c.blocks K uns)
+  (hE : ∀ k, E k = true → ¬ TDrop uns opened k)
   (hc' : ∀ o, HoonMap.get c'.blocks o = (HoonMap.get c.blocks o).map fun b =>
     { b with body := b.body.filter (tkeep uns opened) })
-include TB TS
+include TB TS hE
+
+omit TB TS in
+/-- A dropped op is not erased: its key is outside `E`. -/
+theorem eraseOp_drop {p : Pole} {b : Bool} {k : TKey} (he : traceKey p = some (b, k)) (hd : TDrop uns opened k) :
+    eraseOp E p = p := by
+  cases hk : E k with
+  | false => exact eraseOp_out he hk
+  | true => exact absurd hd (hE k hk)
 
 /-- The facts at the next op of the body before. -/
-theorem trimI_op {x x' : Cfg σ Map} {p : Pole} {rest : List Pole} (hr : TrimI c.blocks K uns opened x x')
+theorem trimI_op {x x' : Cfg σ Map} {p : Pole} {rest : List Pole} (hr : TrimI E c.blocks K uns opened x x')
     (hbd : x.b.body = p :: rest) :
     ∃ b0 pre gm g1, HoonMap.get c.blocks x.lab = some b0 ∧ x.b.fin = b0.fin ∧ b0.body = pre ++ p :: rest ∧
-      brBody (K x.lab) pre = some gm ∧ TrR (TDrop uns opened) gm x.t x'.t ∧ brOp gm p = some g1 ∧
-      brBody (K x.lab) (pre ++ [p]) = some g1 ∧
+      brBody (K x.lab) (pre.map (eraseOp E)) = some gm ∧ TrR (TDrop uns opened) gm x.t x'.t ∧
+      brOp gm (eraseOp E p) = some g1 ∧
+      brBody (K x.lab) ((pre ++ [p]).map (eraseOp E)) = some g1 ∧
       (traceKey p = none → notCrashing p = false → x.t = x'.t) := by
   obtain ⟨-, -, -, -, hreach, -, b0, pre, gm, hb0, hfin, hpre, hgm, htr⟩ := hr
   rw [hbd] at hpre
   obtain ⟨gend, hgend, -⟩ := TB.2 x.lab b0 hreach hb0
-  rw [hpre] at hgend
+  rw [hpre, List.map_append, List.map_cons] at hgend
   obtain ⟨g1, h1, h2⟩ := br_next hgend hgm
-  refine ⟨b0, pre, gm, g1, hb0, hfin, hpre, hgm, htr, h1, h2, fun he hn => htr.eq fun k hk hd => ?_⟩
-  have := (TS x.lab b0 hreach hb0).1 pre p rest gm hpre hgm he hn k hk
-  rw [hd.1] at this; cases this
+  refine ⟨b0, pre, gm, g1, hb0, hfin, hpre, hgm, htr, h1, by rw [List.map_append]; exact h2,
+    fun he hn => htr.eq fun k hk hd => ?_⟩
+  have hbe : ({ b0 with body := b0.body.map (eraseOp E) } : Blob).body =
+      pre.map (eraseOp E) ++ eraseOp E p :: rest.map (eraseOp E) := by
+    show b0.body.map (eraseOp E) = _
+    rw [hpre, List.map_append, List.map_cons]
+  have := (TS x.lab b0 hreach hb0).1 (pre.map (eraseOp E)) (eraseOp E p) (rest.map (eraseOp E)) gm hbe hgm
+    (by rw [eraseOp_none he]; exact he) (by rw [eraseOp_none he]; exact hn) k hk
+  cases hk' : E k with
+  | true => exact hE k hk' hd
+  | false => simp [hd.1, hk'] at this
 
 /-- At the end of the body before, the stack is the one every jump target
 starts with, and a loud end sees equal traces. -/
-theorem trimI_fin {x x' : Cfg σ Map} (hr : TrimI c.blocks K uns opened x x') (hbd : x.b.body = []) :
+theorem trimI_fin {x x' : Cfg σ Map} (hr : TrimI E c.blocks K uns opened x x') (hbd : x.b.body = []) :
     ∃ b0, HoonMap.get c.blocks x.lab = some b0 ∧ x.b.fin = b0.fin ∧
       (∀ j ∈ getJmps b0.fin, TrR (TDrop uns opened) (K j.there) x.t x'.t) ∧
       (finQuiet x.b.fin = false → x.t = x'.t) := by
@@ -616,18 +704,23 @@ theorem trimI_fin {x x' : Cfg σ Map} (hr : TrimI c.blocks K uns opened x x') (h
   cases hgend
   refine ⟨b0, hb0, hfin, fun j hj => by rw [hK j hj]; exact htr, fun hq => htr.eq fun k hk hd => ?_⟩
   rw [hfin] at hq
-  have := (TS x.lab b0 hreach hb0).2 hq gm (by rw [hpre]; exact hgm) k hk
-  rw [hd.1] at this; cases this
+  have hbe : brBody (K x.lab) ({ b0 with body := b0.body.map (eraseOp E) } : Blob).body = some gm := by
+    show brBody (K x.lab) (b0.body.map (eraseOp E)) = some gm
+    rw [hpre]; exact hgm
+  have := (TS x.lab b0 hreach hb0).2 hq gm hbe k hk
+  cases hk' : E k with
+  | true => exact hE k hk' hd
+  | false => simp [hd.1, hk'] at this
 
 include hc'
 
 /-- The jump after from the jump before. -/
-theorem trim_jump {x x' : Cfg σ Map} {j : Jmp} {b2 : Blob} (hr : TrimI c.blocks K uns opened x x')
+theorem trim_jump {x x' : Cfg σ Map} {j : Jmp} {b2 : Blob} (hr : TrimI E c.blocks K uns opened x x')
     (hbd : x.b.body = []) (htk : taken x.regs x.b.fin = some j) (hb2 : HoonMap.get c.blocks j.there = some b2) :
     HoonMap.get c'.blocks j.there = some { b2 with body := b2.body.filter (tkeep uns opened) } ∧
-    TrimI c.blocks K uns opened (⟨j.there, b2, j.args, x.regs, x.t, x.st⟩ : Cfg σ Map)
+    TrimI E c.blocks K uns opened (⟨j.there, b2, j.args, x.regs, x.t, x.st⟩ : Cfg σ Map)
       ⟨j.there, { b2 with body := b2.body.filter (tkeep uns opened) }, j.args, x'.regs, x'.t, x'.st⟩ := by
-  obtain ⟨b0, hb0, hfin, hK, -⟩ := trimI_fin TB TS hr hbd
+  obtain ⟨b0, hb0, hfin, hK, -⟩ := trimI_fin TB TS hE hr hbd
   have hreach := hr.2.2.2.2.1
   rw [hfin] at htk
   refine ⟨by rw [hc', hb2]; rfl, rfl, rfl, hr.2.2.1, hr.2.2.2.1, Reach.jump hreach hb0 (taken_mem htk), rfl,
@@ -635,8 +728,8 @@ theorem trim_jump {x x' : Cfg σ Map} {j : Jmp} {b2 : Blob} (hr : TrimI c.blocks
 
 /-- **Forward**: a step of the code before is a step after or none. -/
 theorem trim_fwd_step {x y x' : Cfg σ Map} {es : List (Nat × Nat)} (hs : Step lib O c gul x es y)
-    (hr : TrimI c.blocks K uns opened x x') :
-    ∃ es' y', Steps lib O c' gul x' es' y' ∧ TrimI c.blocks K uns opened y y' := by
+    (hr : TrimI E c.blocks K uns opened x x') :
+    ∃ es' y', Steps lib O c' gul x' es' y' ∧ TrimI E c.blocks K uns opened y y' := by
   obtain ⟨lab, b, params, regs, t, st⟩ := x
   obtain ⟨lab', b', params', regs', t', st'⟩ := x'
   have hr0 := hr
@@ -652,17 +745,18 @@ theorem trim_fwd_step {x y x' : Cfg σ Map} {es : List (Nat × Nat)} (hs : Step 
   | @op p rest n R2 t2 st2 hp hq hbd hpole =>
     simp only at hp hq hbd hpole
     subst hp
-    obtain ⟨b0, pre, gm, g1, hb0, hfin, hpre, hgm, htr, hg1, hpre1, hcr⟩ := trimI_op TB TS hr0 hbd
+    obtain ⟨b0, pre, gm, g1, hb0, hfin, hpre, hgm, htr, hg1, hpre1, hcr⟩ := trimI_op TB TS hE hr0 hbd
     simp only at hb0 hfin hgm htr hpre1 hcr
     cases hk : trimDrop uns opened p with
     | true =>
       obtain ⟨bk, k, he, hd⟩ := trimDrop_true hk
+      rw [eraseOp_drop hE he hd] at hg1
       obtain ⟨-, rfl, rfl, htr2⟩ := drop_pole htr hg1 he hd hpole
       refine ⟨[], _, Steps.refl _, rfl, rfl, rfl, rfl, hreach, ?_, b0, pre ++ [p], g1, hb0, hfin,
         by rw [hpre]; simp, hpre1, htr2⟩
       simp only [hbd, List.filter_cons, tkeep, hk, Bool.not_true, Bool.false_eq_true, if_false]
     | false =>
-      have hkp := kept_pole (lib := lib) (O := O) (gul := gul) (st := st) (R := regs) htr hg1
+      have hkp := kept_poleE (lib := lib) (O := O) (gul := gul) (st := st) (R := regs) htr hg1
         (trimDrop_false hk) hcr
       obtain ⟨t2', h2', htr2⟩ := hkp.fwd hpole
       refine ⟨_, _, Steps.step (Step.op (x := ⟨lab, { b with body := b.body.filter (tkeep uns opened) }, [], regs, t', st⟩)
@@ -672,15 +766,15 @@ theorem trim_fwd_step {x y x' : Cfg σ Map} {es : List (Nat × Nat)} (hs : Step 
   | @jump j b2 hp hq hbd htk hb2 =>
     simp only at hp hq hbd htk hb2
     subst hp
-    obtain ⟨hb2', hr2⟩ := trim_jump TB TS hc' hr0 hbd htk hb2
+    obtain ⟨hb2', hr2⟩ := trim_jump TB TS hE hc' hr0 hbd htk hb2
     refine ⟨_, _, Steps.step (Step.jump (x := ⟨lab, { b with body := b.body.filter (tkeep uns opened) }, [], regs, t', st⟩)
       rfl hq (by simp [hbd]) htk hb2') (Steps.refl _), hr2⟩
 
 /-- **Backward**: out of the normal form, a step after is matched by one step
 before. -/
 theorem trim_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Step lib O c' gul x' es' y')
-    (hr : TrimI c.blocks K uns opened x x') (hnd : ¬ TDropped uns opened x) :
-    ∃ es y, Steps lib O c gul x es y ∧ TrimI c.blocks K uns opened y y' := by
+    (hr : TrimI E c.blocks K uns opened x x') (hnd : ¬ TDropped uns opened x) :
+    ∃ es y, Steps lib O c gul x es y ∧ TrimI E c.blocks K uns opened y y' := by
   obtain ⟨lab, b, params, regs, t, st⟩ := x
   obtain ⟨lab', b', params', regs', t', st'⟩ := x'
   have hr0 := hr
@@ -706,9 +800,9 @@ theorem trim_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Ste
       | false =>
         simp only [List.filter_cons, tkeep, hk, Bool.not_false, if_true, List.cons.injEq] at hbd
         obtain ⟨rfl, rfl⟩ := hbd
-        obtain ⟨b0, pre, gm, g1, hb0, hfin, hpre, hgm, htr, hg1, hpre1, hcr⟩ := trimI_op TB TS hr0 hb
+        obtain ⟨b0, pre, gm, g1, hb0, hfin, hpre, hgm, htr, hg1, hpre1, hcr⟩ := trimI_op TB TS hE hr0 hb
         simp only at hb0 hfin hgm htr hpre1 hcr
-        have hkp := kept_pole (lib := lib) (O := O) (gul := gul) (st := st) (R := regs) htr hg1
+        have hkp := kept_poleE (lib := lib) (O := O) (gul := gul) (st := st) (R := regs) htr hg1
           (trimDrop_false hk) hcr
         obtain ⟨t2, h2, htr2⟩ := hkp.bwd hpole
         exact ⟨_, _, Steps.step (Step.op (x := ⟨lab, b, [], regs, t, st⟩) (rest := rest) rfl hq hb h2) (Steps.refl _),
@@ -726,16 +820,16 @@ theorem trim_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Ste
         | false => simp [List.filter_cons, tkeep, hk] at hbd
     rw [hc'] at hb2'
     obtain ⟨b2, hb2, rfl⟩ := Option.map_eq_some_iff.mp hb2'
-    obtain ⟨-, hr2⟩ := trim_jump TB TS hc' hr0 hb htk' hb2
+    obtain ⟨-, hr2⟩ := trim_jump TB TS hE hc' hr0 hb htk' hb2
     exact ⟨_, _, Steps.step (Step.jump (x := ⟨lab, b, [], regs, t, st⟩) rfl hq hb htk' hb2) (Steps.refl _), hr2⟩
 
 omit hc' in
 /-- **The normal form**: the code before runs the dropped ops at its head,
 which do not crash (their reads hold values by `ReadsOK`, a pop finds the
 frame of its key). -/
-theorem trim_norm (l : List Pole) : ∀ {x x' : Cfg σ Map}, x.b.body = l → TrimI c.blocks K uns opened x x' →
+theorem trim_norm (l : List Pole) : ∀ {x x' : Cfg σ Map}, x.b.body = l → TrimI E c.blocks K uns opened x x' →
     (∀ es z k, Steps lib O c gul x es z → ReadsAt gul z k → ∃ v, read k z.regs = some v) →
-    ∃ es z, Steps lib O c gul x es z ∧ TrimI c.blocks K uns opened z x' ∧ ¬ TDropped uns opened z := by
+    ∃ es z, Steps lib O c gul x es z ∧ TrimI E c.blocks K uns opened z x' ∧ ¬ TDropped uns opened z := by
   induction l with
   | nil =>
     intro x x' hl0 hr _
@@ -751,7 +845,8 @@ theorem trim_norm (l : List Pole) : ∀ {x x' : Cfg σ Map}, x.b.body = l → Tr
       simp only [List.cons.injEq] at hbd
       obtain ⟨rfl, rfl⟩ := hbd
       obtain ⟨bk, k, he, hdk⟩ := trimDrop_true hdr
-      obtain ⟨b0, pre, gm, g1, hb0, hfin, hpre, hgm, htr, hg1, hpre1, -⟩ := trimI_op TB TS hr hbd'
+      obtain ⟨b0, pre, gm, g1, hb0, hfin, hpre, hgm, htr, hg1, hpre1, -⟩ := trimI_op TB TS hE hr hbd'
+      rw [eraseOp_drop hE he hdk] at hg1
       have hsome := drop_isSome (lib := lib) (O := O) (gul := gul) (st := x.st) (R := x.regs) htr hg1 he hdk
         (fun r hr' => hl [] x r (Steps.refl _) ⟨hp, hq, Or.inl ⟨q, l, hbd', hr'⟩⟩)
       obtain ⟨res, hres⟩ := Option.isSome_iff_exists.mp hsome
@@ -760,7 +855,7 @@ theorem trim_norm (l : List Pole) : ∀ {x x' : Cfg σ Map}, x.b.body = l → Tr
       have hs : Step lib O c gul x [] ⟨x.lab, { x.b with body := l }, x.params, x.regs, t2, x.st⟩ :=
         Step.op hp hq hbd' hres
       obtain ⟨hl', hpe, hrg, hst, hreach, hb', -⟩ := hr
-      have hr2 : TrimI c.blocks K uns opened ⟨x.lab, { x.b with body := l }, x.params, x.regs, t2, x.st⟩ x' := by
+      have hr2 : TrimI E c.blocks K uns opened ⟨x.lab, { x.b with body := l }, x.params, x.regs, t2, x.st⟩ x' := by
         refine ⟨hl', hpe, hrg, hst, hreach, ?_, b0, pre ++ [q], g1, hb0, hfin, by rw [hpre]; simp, hpre1, htr2⟩
         rw [hb', hbd']
         simp [List.filter_cons, tkeep, hdr]
@@ -770,7 +865,7 @@ theorem trim_norm (l : List Pole) : ∀ {x x' : Cfg σ Map}, x.b.body = l → Tr
 
 omit hc' in
 /-- **An end out of the normal form is the same end.** -/
-theorem trim_endOf {x x' : Cfg σ Map} (hr : TrimI c.blocks K uns opened x x') (hnd : ¬ TDropped uns opened x) :
+theorem trim_endOf {x x' : Cfg σ Map} (hr : TrimI E c.blocks K uns opened x x') (hnd : ¬ TDropped uns opened x) :
     endOf lib O gul x' = endOf lib O gul x := by
   have hr0 := hr
   obtain ⟨hl, hpe, hrg, hst, hreach, hb', -⟩ := hr
@@ -782,7 +877,7 @@ theorem trim_endOf {x x' : Cfg σ Map} (hr : TrimI c.blocks K uns opened x x') (
     obtain ⟨hp, hq⟩ := hne
     cases hbd : x.b.body with
     | nil =>
-      obtain ⟨b0, hb0, hfin, -, hloud⟩ := trimI_fin TB TS hr0 hbd
+      obtain ⟨b0, hb0, hfin, -, hloud⟩ := trimI_fin TB TS hE hr0 hbd
       cases hq' : finQuiet x.b.fin with
       | false =>
         have ht := hloud hq'
@@ -804,8 +899,8 @@ theorem trim_endOf {x x' : Cfg σ Map} (hr : TrimI c.blocks K uns opened x x') (
       cases hk : trimDrop uns opened p with
       | true => exact (hnd ⟨hp, hq, p, rest, hbd, hk⟩).elim
       | false =>
-        obtain ⟨b0, pre, gm, g1, -, -, -, -, htr, hg1, -, hcr⟩ := trimI_op TB TS hr0 hbd
-        have hkp := kept_pole (lib := lib) (O := O) (gul := gul) (st := x.st) (R := x.regs) htr hg1
+        obtain ⟨b0, pre, gm, g1, -, -, -, -, htr, hg1, -, hcr⟩ := trimI_op TB TS hE hr0 hbd
+        have hkp := kept_poleE (lib := lib) (O := O) (gul := gul) (st := x.st) (R := x.regs) htr hg1
           (trimDrop_false hk) hcr
         have hb'' : x'.b.body = p :: rest.filter (tkeep uns opened) := by
           rw [hb']; simp [hbd, List.filter_cons, tkeep, hk]
@@ -823,10 +918,10 @@ theorem trim_endOf {x x' : Cfg σ Map} (hr : TrimI c.blocks K uns opened x x') (
         · exact hkp.elim
         · obtain ⟨rfl, rfl, rfl, -⟩ := hkp; cases ton <;> rfl
 
-omit TB TS hc' in
+omit TB TS hE hc' in
 /-- A real read after, out of the normal form, is a real read before, of the
 same register file. -/
-theorem trim_reads {x x' : Cfg σ Map} {k : Nat} (hr : TrimI c.blocks K uns opened x x')
+theorem trim_reads {x x' : Cfg σ Map} {k : Nat} (hr : TrimI E c.blocks K uns opened x x')
     (hnd : ¬ TDropped uns opened x) (hk : ReadsAt gul x' k) : ReadsAt gul x k ∧ x'.regs = x.regs := by
   obtain ⟨hl, hpe, hrg, hst, hreach, hb', -⟩ := hr
   refine ⟨?_, hrg⟩
@@ -856,7 +951,7 @@ theorem trim_reads {x x' : Cfg σ Map} {k : Nat} (hr : TrimI c.blocks K uns open
 
 /-- **Forward, on paths.** -/
 theorem trim_fwd {x z : Cfg σ Map} {es : List (Nat × Nat)} (hs : Steps lib O c gul x es z) {r : Tone × σ}
-    (he : endOf lib O gul z = some r) : ∀ {x' : Cfg σ Map}, TrimI c.blocks K uns opened x x' →
+    (he : endOf lib O gul z = some r) : ∀ {x' : Cfg σ Map}, TrimI E c.blocks K uns opened x x' →
       ∃ es' z', Steps lib O c' gul x' es' z' ∧ endOf lib O gul z' = some r := by
   induction hs with
   | refl y =>
@@ -864,35 +959,38 @@ theorem trim_fwd {x z : Cfg σ Map} {es : List (Nat × Nat)} (hs : Steps lib O c
     refine ⟨[], x', Steps.refl _, ?_⟩
     by_cases hd : TDropped uns opened y
     · rw [tdropped_endOf hd] at he; cases he
-    · rw [trim_endOf TB TS hr hd]; exact he
+    · rw [trim_endOf TB TS hE hr hd]; exact he
   | step s _ ih =>
     intro x' hr
-    obtain ⟨es1, y', hs1, hr1⟩ := trim_fwd_step TB TS hc' s hr
+    obtain ⟨es1, y', hs1, hr1⟩ := trim_fwd_step TB TS hE hc' s hr
     obtain ⟨es2, z', hs2, he'⟩ := ih he hr1
     exact ⟨_, z', steps_trans hs1 hs2, he'⟩
 
 /-- **Backward, on paths**, to the normal form. -/
 theorem trim_bwd {x' z' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Steps lib O c' gul x' es' z') :
     ∀ {x : Cfg σ Map}, (∀ es z k, Steps lib O c gul x es z → ReadsAt gul z k → ∃ v, read k z.regs = some v) →
-    TrimI c.blocks K uns opened x x' →
-    ∃ es z, Steps lib O c gul x es z ∧ TrimI c.blocks K uns opened z z' ∧ ¬ TDropped uns opened z := by
+    TrimI E c.blocks K uns opened x x' →
+    ∃ es z, Steps lib O c gul x es z ∧ TrimI E c.blocks K uns opened z z' ∧ ¬ TDropped uns opened z := by
   induction hs with
-  | refl => intro x hl hr; exact trim_norm TB TS _ rfl hr hl
+  | refl => intro x hl hr; exact trim_norm TB TS hE _ rfl hr hl
   | step s _ ih =>
     intro x hl hr
-    obtain ⟨es1, x1, hs1, hr1, hnd1⟩ := trim_norm TB TS _ rfl hr hl
-    obtain ⟨es2, y, hs2, hr2⟩ := trim_bwd_step TB TS hc' s hr1 hnd1
+    obtain ⟨es1, x1, hs1, hr1, hnd1⟩ := trim_norm TB TS hE _ rfl hr hl
+    obtain ⟨es2, y, hs2, hr2⟩ := trim_bwd_step TB TS hE hc' s hr1 hnd1
     obtain ⟨es3, z, hs3, hr3, hnd3⟩ :=
       ih (fun es z k hz => hl _ z k (steps_trans (steps_trans hs1 hs2) hz)) hr2
     exact ⟨_, z, steps_trans (steps_trans hs1 hs2) hs3, hr3, hnd3⟩
 
 end Sim
 
-/-- **The code after keeps the code before**, for any blocks after that are
+/-- **The code after keeps the code before, under the bracket up to `E`** (track
+OPT, run three; the executor half of (BR)), for any blocks after that are
 the blocks before with the hint ops of dropped keys taken out, given
-`TrimBr` and `TrimSafe` of the unsafe keys. -/
-theorem trim_keeps_of (c : Straight Map) {K : Nat → List (Option TKey)} {uns : Uns} {opened : List TKey}
-    {bl' : Map Blob} (TB : TrimBr c.blocks K) (TS : TrimSafe c.blocks K uns) (h0 : (HoonMap.get c.blocks 0).isSome)
+`TrimBrE E`, `TrimSafeE E` of the unsafe keys, and that no key of `E` is
+dropped. -/
+theorem trim_keeps_ofE (c : Straight Map) {E : TKey → Bool} {K : Nat → List (Option TKey)} {uns : Uns}
+    {opened : List TKey} {bl' : Map Blob} (TB : TrimBrE E c.blocks K) (TS : TrimSafeE E c.blocks K uns)
+    (hE : ∀ k, E k = true → ¬ TDrop uns opened k) (h0 : (HoonMap.get c.blocks 0).isSome)
     (hbl : ∀ o, HoonMap.get bl' o = (HoonMap.get c.blocks o).map fun b =>
       { b with body := b.body.filter (tkeep uns opened) }) : Keeps c (withBlocks c bl') := by
   obtain ⟨b0, hb0⟩ := Option.isSome_iff_exists.mp h0
@@ -905,26 +1003,26 @@ theorem trim_keeps_of (c : Straight Map) {K : Nat → List (Option TKey)} {uns :
     rw [hbl, hb0]; rfl
   let x0 : Path.Cfg σ Map := ⟨0, b0, [], regsOf vals, t, st⟩
   let x0' : Path.Cfg σ Map := ⟨0, { b0 with body := b0.body.filter (tkeep uns opened) }, [], regsOf vals, t, st⟩
-  have hr0 : TrimI c.blocks K uns opened x0 x0' :=
+  have hr0 : TrimI E c.blocks K uns opened x0 x0' :=
     ⟨rfl, rfl, rfl, rfl, Reach.zero, rfl, b0, [], K 0, hb0, rfl, rfl, rfl, by
       show TrR _ (K 0) t t
       rw [TB.1]; exact TrR.nil t⟩
   have hl0 : ∀ es z k, Steps lib O c gul x0 es z → ReadsAt gul z k → ∃ v, read k z.regs = some v :=
     fun es z k hz hk => hok es z k ⟨b0, hb0, hz⟩ hk
   have back : ∀ es' y', Path.FromEntry (lib := lib) (O := O) (c := withBlocks c bl') (gul := gul) st vals t es' y' →
-      ∃ es y, Path.Steps lib O c gul x0 es y ∧ TrimI c.blocks K uns opened y y' ∧ ¬ TDropped uns opened y := by
+      ∃ es y, Path.Steps lib O c gul x0 es y ∧ TrimI E c.blocks K uns opened y y' ∧ ¬ TDropped uns opened y := by
     rintro es' y' ⟨b0'', hb0'', hs'⟩
     rw [hb0'] at hb0''; cases hb0''
-    exact trim_bwd TB TS hc' hs' hl0 hr0
+    exact trim_bwd TB TS hE hc' hs' hl0 hr0
   refine ⟨Option.ext fun r => ⟨fun h' => ?_, fun h' => ?_⟩, fun es' y' k hy' hk => ?_,
     fun es' y' k hy' hk => ?_, fun es' y' p rest hy' hp hq hb hsa => ?_⟩
   · obtain ⟨es', y', hy', he'⟩ := (Path.execEntry_iff_path (c := withBlocks c bl') st vals t r).mp h'
     obtain ⟨es, y, hs, hn, hnd⟩ := back es' y' hy'
     exact (Path.execEntry_iff_path (c := c) st vals t r).mpr
-      ⟨es, y, ⟨b0, hb0, hs⟩, by rw [← trim_endOf TB TS hn hnd]; exact he'⟩
+      ⟨es, y, ⟨b0, hb0, hs⟩, by rw [← trim_endOf TB TS hE hn hnd]; exact he'⟩
   · obtain ⟨es, y, ⟨b0'', hb0'', hs⟩, he⟩ := (Path.execEntry_iff_path (c := c) st vals t r).mp h'
     rw [hb0] at hb0''; cases hb0''
-    obtain ⟨es', z', hs', he'⟩ := trim_fwd TB TS hc' hs he hr0
+    obtain ⟨es', z', hs', he'⟩ := trim_fwd TB TS hE hc' hs he hr0
     exact (Path.execEntry_iff_path (c := withBlocks c bl') st vals t r).mpr ⟨es', z', ⟨_, hb0', hs'⟩, he'⟩
   · obtain ⟨es, y, hs, hn, hnd⟩ := back es' y' hy'
     obtain ⟨hk', hrg⟩ := trim_reads hn hnd hk
@@ -951,11 +1049,33 @@ theorem trim_keeps_of (c : Straight Map) {K : Nat → List (Option TKey)} {uns :
         rw [hbd] at hb
         simp only [List.filter_cons, tkeep, hk, Bool.not_false, if_true, List.cons.injEq] at hb
         obtain ⟨rfl, -⟩ := hb
-        obtain ⟨b1, pre, gm, g1, -, -, -, -, htr, hg1, -, hcr⟩ := trimI_op TB TS hn0 hbd
-        have hkp := kept_pole (lib := lib) (O := O) (gul := gul) (st := y.st) (R := y.regs) htr hg1
+        obtain ⟨b1, pre, gm, g1, -, -, -, -, htr, hg1, -, hcr⟩ := trimI_op TB TS hE hn0 hbd
+        have hkp := kept_poleE (lib := lib) (O := O) (gul := gul) (st := y.st) (R := y.regs) htr hg1
           (trimDrop_false hk) hcr
         rw [hst, hrg, hkp.isSome]
         exact hloc es y q rest0 ⟨b0, hb0, hs⟩ hp0 hq0 hbd hsa
+
+/-- `TrimSafe` is `TrimSafeE` at no key. -/
+theorem trimSafeE_false {bl : Map Blob} {K : Nat → List (Option TKey)} {uns : Uns} (h : TrimSafe bl K uns) :
+    TrimSafeE (fun _ => false) bl K uns := by
+  intro o b hr hb
+  have hm : ∀ l : List Pole, l.map (eraseOp fun _ => false) = l := fun l => by
+    induction l with
+    | nil => rfl
+    | cons a l ih => simp only [List.map_cons, eraseOp_false, ih]
+  have hu : (fun k => uns k || false) = uns := by funext k; simp
+  show SafeAt K (fun k => uns k || false) o { b with body := b.body.map (eraseOp fun _ => false) }
+  rw [hu, hm]
+  exact h o b hr hb
+
+/-- **The code after keeps the code before**, for any blocks after that are
+the blocks before with the hint ops of dropped keys taken out, given
+`TrimBr` and `TrimSafe` of the unsafe keys: `trim_keeps_ofE` at no key. -/
+theorem trim_keeps_of (c : Straight Map) {K : Nat → List (Option TKey)} {uns : Uns} {opened : List TKey}
+    {bl' : Map Blob} (TB : TrimBr c.blocks K) (TS : TrimSafe c.blocks K uns) (h0 : (HoonMap.get c.blocks 0).isSome)
+    (hbl : ∀ o, HoonMap.get bl' o = (HoonMap.get c.blocks o).map fun b =>
+      { b with body := b.body.filter (tkeep uns opened) }) : Keeps c (withBlocks c bl') :=
+  trim_keeps_ofE c (trimBrE_false.mpr TB) (trimSafeE_false TS) (fun _ h => by cases h) h0 hbl
 
 section
 variable [MapKeys Map]
@@ -1020,6 +1140,25 @@ theorem trim_keeps (c : Straight Map) {topo : List Nat} {rev : Map (List Nat)} {
   obtain ⟨uns, hu, rfl⟩ := Option.map_eq_some_iff.mp h
   have h0 : (HoonMap.get c.blocks 0).isSome := ht.2.2.1 0 (List.mem_of_mem_head? ht.2.1)
   exact trim_keeps_of c TB (trimWalk_safe TB ht hrev hu) h0 (trimRun_get c.blocks uns (trimOpened c.blocks))
+
+/-- **`+trim-trace-hints` keeps the code under the bracket up to `E`** (track OPT, run three), on a `topo` with
+`TopoOK` and a `rev` that lists every member of `topo` jumping to a block, for every set `E` of keys the pass
+keeps (unsafe after the walk, or opened by no op). -/
+theorem trim_keepsE (c : Straight Map) {E : TKey → Bool} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
+    {K : Nat → List (Option TKey)} (ht : TopoOK c.blocks topo)
+    (hrev : ∀ o b j, o ∈ topo → HoonMap.get c.blocks o = some b → j ∈ getJmps b.fin → o ∈ getJa rev j.there)
+    (TB : TrimBrE E c.blocks K)
+    (hE : ∀ uf, trimWalk c.blocks rev topo HoonMap.empty (fun _ => false) = some uf →
+      ∀ k, E k = true → uf k = true ∨ k ∉ trimOpened c.blocks)
+    (h : trimTraceHints c.blocks topo rev = some bl') : Keeps c (withBlocks c bl') := by
+  unfold trimTraceHints at h
+  obtain ⟨uns, hu, rfl⟩ := Option.map_eq_some_iff.mp h
+  have h0 : (HoonMap.get c.blocks 0).isSome := ht.2.2.1 0 (List.mem_of_mem_head? ht.2.1)
+  refine trim_keeps_ofE c TB (trimWalk_safeE TB ht hrev hu) (fun k hk hd => ?_) h0
+    (trimRun_get c.blocks uns (trimOpened c.blocks))
+  rcases hE uns hu k hk with h1 | h1
+  · rw [hd.1] at h1; cases h1
+  · exact h1 hd.2
 
 /-- **The preservation statement of `+trim-trace-hints` under `TrimBr`
 holds.** -/

@@ -112,6 +112,21 @@ theorem goArm_of_goR {n : Nat} {go : FolGo} (h : GoR P n go) : GoArm go := by
       (fun sub mk bc df gen r hr' => folR_slot2 (hgo' _ _ _ _ _ _ r.1 r.2 hr')) hst hn
     exact ⟨hpl, fun r hr' => by rw [← Gen.erase_want he]; exact hw r hr'⟩
 
+/-- (track FIN, run twenty) A result of `fol-loop` that is called safe has a `+safe-nomm` nomm
+(`folStep_safN`, level by level): what (FUEL-SAME) of a `%memo` clue is read from. -/
+theorem folR_safN {n : Nat} : ∀ {fol : Noun} {sub : Anno} {mk : Option Noun} {bc df : Bool} {gen gen' : Gen}
+    {out : FolOut}, FolR P n fol sub mk bc df gen out gen' → out.saf = true → safeNomm out.nomm = true := by
+  induction n with
+  | zero => intro _ _ _ _ _ _ _ _ h; exact h.elim
+  | succ n ih =>
+    intro fol sub mk bc df gen gen' out h hsaf
+    obtain ⟨tab, go, g', _, hgo, hst, _⟩ := h
+    exact folStep_safN (tab := tab) (fun _ _ _ _ _ _ _ _ hg => ih (hgo _ _ _ _ _ _ _ _ hg))
+      _ _ _ _ _ _ _ _ hst hsaf
+
+theorem goSafN_of_goR {n : Nat} {go : FolGo} (h : GoR P n go) : GoSafN go :=
+  fun _ _ _ _ _ _ _ _ hg => folR_safN (h _ _ _ _ _ _ _ _ hg)
+
 theorem folR_quote {k : Nat} {g : Noun} {sub : Anno} {mk : Option Noun} {bc df : Bool}
     {gen gen' : Gen} {out : FolOut} (h : FolR P k (quote g) sub mk bc df gen out gen') :
     out = ⟨Nomm.n1 g, ⟨Sock.mk Cape.yes g, A 0⟩, true⟩ := by
@@ -304,7 +319,7 @@ theorem folR_rgood {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W : C
       simp only [folStep, hs, if_true] at h
       exact rgood_bareR (IH _ _ _ _ _ _ _ _ h hW') (hgo _ _ _ _ _ _ _ _ h)
     · exact rgood_op11s_plain IH hs hp h hW'
-  | op11d tag h1 h2 f => exact rgood_op11d IH hM (goArm_of_goR hgo) hs h hW'
+  | op11d tag h1 h2 f => exact rgood_op11d IH hM (goArm_of_goR hgo) (goSafN_of_goR hgo) hs h hW'
   | op11c x y h1 h2 f => exact rgood_op11c IH hs h hW'
   | op12 a b q => exact rgood_op12 IH hM hs h hW'
   | other => exact rgood_other hs h

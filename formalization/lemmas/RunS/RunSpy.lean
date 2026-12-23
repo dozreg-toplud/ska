@@ -361,9 +361,9 @@ theorem annot_twelve {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun
       (∃ b, Annot libT code P b p) ∧ (∃ c, Annot libT code P c q) := by
   induction h with
   | n12 hb hc => intro e; cases e; exact ⟨⟨_, hb⟩, ⟨_, hc⟩⟩
-  | memo _ _ ih => exact ih
-  | six0 _ _ ih => exact ih
-  | six1 _ _ ih => exact ih
+  | memo _ _ _hfs ih => exact ih
+  | six0 _ _ _hfs ih => exact ih
+  | six1 _ _ _hfs ih => exact ih
   | _ => intro e; cases e
 
 theorem Fits.twelve {code : Bell → Option Nomm} {p q : Nomm} {subj : Noun}
