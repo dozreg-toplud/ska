@@ -32,5 +32,29 @@ theorem lazeSplit_eq (laz : Laze S) :
 
 #print axioms lazeSplit_eq
 
+/-! ## A `+roll` that counts
+
+The gate `|=  [x=item acc=@]  ?.  (test x)  acc  +(acc)` handed to `+roll`: the fold of the gate's model is the
+count that a model writes with `filter` and `length`.  The form is the one `roll_l2` asks (`hr`): an arm's entry
+takes it by a `pre` line (`+recursive-call`). -/
+
+theorem countFold_l2 {α : Type} (q : α → Prop) [DecidablePred q] (L : List α) (n : Nat) :
+    L.foldlM (fun (acc : Nat) (x : α) => some (if q x then acc + 1 else acc)) n
+      = some (n + (L.filter (fun x => decide (q x))).length) := by
+  induction L generalizing n with
+  | nil => rfl
+  | cons x L ih =>
+    have h1 : (x :: L).foldlM (fun (acc : Nat) (x : α) => some (if q x then acc + 1 else acc)) n
+        = L.foldlM (fun (acc : Nat) (x : α) => some (if q x then acc + 1 else acc)) (if q x then n + 1 else n) := rfl
+    rw [h1, ih]
+    by_cases h : q x <;> simp [h, List.filter_cons] <;> omega
+
+theorem countFold0_l2 {α : Type} (q : α → Prop) [DecidablePred q] (L : List α) :
+    L.foldlM (fun (acc : Nat) (x : α) => some (if q x then acc + 1 else acc)) 0
+      = some (L.filter (fun x => decide (q x))).length :=
+  (countFold_l2 q L 0).trans (by rw [Nat.zero_add])
+
+#print axioms countFold0_l2
+
 end Link
 end Formalization

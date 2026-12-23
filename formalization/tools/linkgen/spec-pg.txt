@@ -12,3 +12,21 @@
     # link is taken at that way before the run (the hypotheses are normalized with the goal)
     pre=['have h_e1 := fun gul tr => «s6/comp/$/ent-if».l2 lib (ctx := ctx) (by den_fit!) o [(f, y)] laz.sure gul tr'],
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `+recursive-call` (Hoon 862; helper k1's entry in spec-k1.txt has the statement, the keys here are merged into it).
+# The gate of its `+roll` is INLINED in the bell of `+roll`: form `item=(NAME, MOLD), acc=(NAME, MOLD), step=` of the
+# gate key under `roll_l2` (l2gen.py `roll_inl_alt`).  The model counts with `filter` / `length`: `countFold0_l2`
+# (lemmas/Link/Pg/Gates.lean) is the fold of the gate's model in those words.  Its loop is a trap of its own bell.
+'s8/recursive-call/$': dict(
+    fold=dict(thm='roll_l2', item=('id', 'identity'), acc=('acc', '@'), step='if id.2 = kid.2 then acc + 1 else acc',
+              open=['Pill.recursive_call.cnt', 'Ana.identNoun']),
+    pre=['have h_cnt := countFold0_l2 (fun (id : Ana.Ident) => id.2 = kid.2) stk'],
+    imports=['lemmas.Link.Pg.Gates']),
+'s8/recursive-call/$/^1/$': dict(model='recLoop', call='recLoop heSock heOn (Ana.gCore g) kid stk', partial=True,
+    imports=['lemmas.Link.Mold.Ana', 'lemmas.Link.Mold.Identity'], extra=['rcNoun', 'identNoun_mk'],
+    pre=['try simp only [hitTest, Compiler.gitG_gCore, Ana.FDatum.core, Option.bind_eq_some_iff] at *',
+         'try (obtain ⟨w, hw1, hw2⟩ := ‹∃ _, _›; cases w <;> simp only [Bool.false_eq_true, eq_self, if_true, if_false, ↓reduceIte, Option.some.injEq, Bool.true_eq_false, reduceCtorEq] at hw2)'],
+    disch='(simp only [flag, decide_eq_true_eq]; split <;> first | rfl | (exfalso; omega))',
+    trap=dict(of='s8/recursive-call/$', name='loop', res='(unit [?(%rec %he) identity])',
+              vars=[('heOn', '?'), ('kid', 'identity'), ('stk', '(list identity)'), ('g', 'callgraph')],
+              subj='C {fol} (C {heOn} (C same (C {row:s8/recursive-call/$} (C (C {kid} (C {stk} {g})) {ctx}))))'),
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),
