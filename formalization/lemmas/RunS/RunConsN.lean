@@ -622,7 +622,11 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · have := (Fh3.regs r hrH).2; omega
     · exact dHT r hrH h
   -- `p` toward the head, and `+copy`
-  obtain ⟨hp7, PP, gb, RUN⟩ := pair_tailN (gul := gul) env code hpre hE hEP rp p hp region PQ1
+  -- the rider form of `PQ1` (the tail half and `q`, the need of the head half riding): WAITS FOR THE FORM OF
+  -- `+split` (`Total.VwG s1 s2 laz.ents th.there (flattenNeed laz.sure.ned) (hed.ents ++ tel.ents) o
+  -- (flattenNeed hed.sure.ned ++ flattenNeed tel.sure.ned)`), then `VwG.frame` / `VwG.rideThen` over `PQ3`
+  obtain ⟨hp7, PP, gb, RUN⟩ := pair_tailN (gul := gul) env code hpre hE hEP rp p hp region PQ1.toH
+    (fun hT _ _ => hT.g _ _ _ _ _ _ _ _)
     (fun r hr => ⟨(Fh3.regs r hr).1, by have := (Fh3.regs r hr).2; omega⟩)
     Fh3.nodup
     (fun r hr => by rw [PQ3.cond_old r (Fh3.regs r hr).2]; exact Fh3.ncond r hr)
