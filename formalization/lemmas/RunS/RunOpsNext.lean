@@ -53,7 +53,7 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
     (surG : Sure LS) (thG : Jmp)
     (rA ob : Nat) (hA1 : s1.g.re ≤ rA) (hA3 : rA < s3.g.re) (hAc : HoonMap.get s3.g.cond rA = none)
     (hob : s1.g.bo ≤ ob) (hblk : ∃ b, HoonMap.get (unpM s3.g) ob = some b ∧ b.par = [])
-    (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (fun t => t = thG.there))
+    (hsoft : HoonMap.get s3.soft ob = none) (hcl : CelLab s3 ob) (hJ : Jmps s1 s3 (fun t => t = thG.there))
     (hD : Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG))) (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob)
     (hOw : Own s3 ob) (hEJ : EJ s1.g.bo s1 s3 (fun t => t = thG.there))
     (hB : SoftTop s1 → BornP s1.g.bo s3 ob) (hC : SoftTop s1 → ChainN s1.g.bo s3)
@@ -62,6 +62,8 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
       (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) :
     PostN s1 s3 (ofSure surG) thG region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
   shape := X.shape
+  celKeep := X.celKeep
+  celG := CelG.ofSure _ hcl
   names := hNm
   fam := hF
   edges := fun _ => hEJ
@@ -286,6 +288,8 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
   · exact
       { ok := P0.ok
         shape := P0.shape
+        celKeep := P0.celKeep
+        celG := CelG.ofSure _ P0.celG.thC
         th_nojmp := P0.th_nojmp
         own := hG.ownP hok (OwnAll.sameF rfl (BFr.of_all (fun _ => rfl))) (Or.inr rfl) (fun _ _ => rfl) (fun q hq => by cases hq)
         bo_le := P0.bo_le
@@ -601,6 +605,7 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     refine ((CallExt.refl hok1 region).re).emit (hNew := newOK_hop (t := jmp0 t) List.nodup_nil rfl (by simp [jmp0])
       (jmpOK_nil rfl (par_nil_of_unp ⟨bt, hbt, hpt⟩))) _ ?_ ?_ ?_ ?_
       (hp := fun d hd => by simp [Opt.blockDefs, Opt.aliasDst] at hd; rw [hd]; exact hpc)
+      (hcl := by intro x hx; simp [finTargets, jmp0] at hx; rw [hx]; exact G1.cel.thC.same rfl)
     · intro x hx
       simp [finTargets, jmp0] at hx
       rw [hx]; exact ht
@@ -620,6 +625,7 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     X0.postN hok1 _ _ s1.g.re s1.g.bo (Nat.le_refl _) (by show s1.g.re < s1.g.re + 1; omega)
       (cond_none_of_ge hok1 (Nat.le_refl _)) (Nat.le_refl _)
       ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok1.soft_none (Nat.le_refl _))
+      (CelLab.emitS_new (reS s1) (by ops_celO))
       (Jmps.emitOf (sa := s1) (s := reS s1) rfl rfl (Nat.le_refl _) _ (fun x hx => by
         simp [finTargets, jmp0] at hx; exact Or.inr hx))
       (Defs.emitOf (sa := s1) (s := reS s1) hok1 rfl rfl rfl _ (fun d hd => by
@@ -1036,6 +1042,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       (by show (forlS s1 r o).g.re < (forlS s1 r o).g.re + 1; omega)
       (cond_none_of_ge hok2 (Nat.le_refl _)) (by omega)
       ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok2.soft_none (Nat.le_refl _))
+      (CelLab.emitS_new (reS (forlS s1 r o)) opsCel_nil)
       F.1 F.2.1 (F.2.2 _ (by omega))
       (by
         have h0 : NoJmp (reS (reS s1)) (s1.g.bo + 3) := (NoJmp.of_ge hok1 (by omega)).same rfl rfl
@@ -1273,6 +1280,8 @@ theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region
     (hNm : Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
     PostN sa sb laz th region nex where
   shape := fun hS => Pp.shape ((Pq.shape hS).same rfl)
+  celKeep := Pq.celKeep.trans (fun o ho h => Pp.celKeep o ho (h.same rfl)) Pq.bo_le
+  celG := Pp.celG
   names := hNm
   fam := hF
   born := fun hs => Pp.bornAfter (Pq.ok.lite.same rfl rfl rfl) (n := sa.g.bo) Pq.bo_le
@@ -1610,7 +1619,8 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have hG3 : GoalN (emitS (forlS s1 r o) ⟨[], [], Termin.eqq sa.g.re (sa.g.re + 1) (jmp0 (s1.g.bo + 1))
       (jmp0 (s1.g.bo + 2))⟩) (ofSure (lazyReg (sa.g.re + 1))) (jmp0 (forlS s1 r o).g.bo) := by
     refine ⟨rfl, ⟨_, hb3, rfl⟩, hok2.soft_none (Nat.le_refl _), fun x hx => (by cases hx), fun y hy => ?_, ?_,
-      fun y hy => ?_, fun y hy => ?_, OwnG.ofSure _ ((Own.of_ge hok2 (Nat.le_refl _)).same rfl)⟩
+      fun y hy => ?_, fun y hy => ?_, OwnG.ofSure _ ((Own.of_ge hok2 (Nat.le_refl _)).same rfl),
+      CelG.ofSure _ (CelLab.emitS_new (forlS s1 r o) opsCel_nil)⟩
     · rw [mem_regs_thisS hy]
       show sa.g.re + 1 < (forlS s1 r o).g.re
       omega
@@ -1988,7 +1998,8 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
   have X0 : CallExt sa (emitS (reS (reS sa)) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
       Termin.hop (jmp0 tt)⟩) region := by
     refine ((CallExt.refl hok region).re.re).emit (hNew := newOK_hop (t := jmp0 tt) List.nodup_nil rfl (by simp [jmp0])
-      (jmpOK_nil rfl (par_nil_of_unp ⟨bt, hbt, hpt⟩))) _ ?_ ?_ ?_ ?_
+      (jmpOK_nil rfl (par_nil_of_unp ⟨bt, hbt, hpt⟩)))
+      (hcl := by intro x hx; simp [finTargets, jmp0] at hx; rw [hx]; exact hG.cel.thC.same rfl) _ ?_ ?_ ?_ ?_
     · intro x hx
       simp [finTargets, jmp0] at hx
       rw [hx]; exact ht
@@ -2022,7 +2033,8 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
   have hG3 : GoalN (emitS (reS (reS sa)) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)], Termin.hop (jmp0 tt)⟩)
       (ofSure (lazyReg (sa.g.re + 1))) (jmp0 sa.g.bo) := by
     refine ⟨rfl, ⟨_, hb, rfl⟩, hok.soft_none (Nat.le_refl _), fun x hx => (by cases hx), fun y hy => ?_, ?_,
-      fun y hy => ?_, fun y hy => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same rfl)⟩
+      fun y hy => ?_, fun y hy => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same rfl),
+      CelG.ofSure _ (CelLab.emitS_new (reS (reS sa)) (by ops_celO))⟩
     · rw [mem_regs_thisS hy]
       show sa.g.re + 1 < sa.g.re + 1 + 1
       omega
