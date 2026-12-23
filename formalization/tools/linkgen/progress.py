@@ -55,8 +55,11 @@ OFFTOP = {
     's4/hot-stale': 'the same: only the `%jets` branch calls it',
     's4/del-bells': 'the same: only the `%jets` branch calls it',
     's8/ska-cole-settle': 'the same: only the `%jets` branch calls it',
-    's7/map-regs': 'no bell in the dump of the pill',
+    's9/ring': 'a mold gate; its callers (PIL, in the dump): the item gate of `(list (pair ring jets-comp-info))` in the `%jets` branch of the mold `ovum` (Hoon 9860), and `hot-stale`',
+    's7/jets-comp-info': 'a mold gate; its only caller is the same item gate of the `%jets` branch of the mold `ovum`',
 }
+# NOT in the list: `s7/map-regs`.  It has two bells in the dump (`s7/map-regs/$/$`, called by the straightener
+# `to-straight/$/^3/$/^0/$` at Hoon 7154, and its gate `s7/map-regs/$/$/^1/$` under `+turn`): it is on the top.
 
 def norm(p):
     c = p.rstrip('+').split('/')

@@ -4,6 +4,8 @@ import lemmas.Link.Mold.Ana
 import lemmas.Link.Mold.Anno
 import lemmas.Link.Mold.Bell
 import lemmas.Link.Mold.BellGraph
+import lemmas.Link.Mold.CodeTab
+import lemmas.Link.Mold.Cole
 import lemmas.Link.Mold.Graph
 import lemmas.Link.Mold.Identity
 import lemmas.Link.Mold.Inter1
@@ -13,6 +15,8 @@ import lemmas.Link.Mold.LookSet
 import lemmas.Link.Mold.Nomm
 import lemmas.Link.Mold.Regs
 import lemmas.Link.Mold.Sock
+import lemmas.Link.Mold.Soft
+import lemmas.Link.Mold.SoftWalk
 import lemmas.Link.State.Molds
 
 /-!

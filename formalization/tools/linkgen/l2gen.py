@@ -599,7 +599,7 @@ def turn_alt(fo, F, sp, arms, door):
         pty = ' × '.join(par(mold(gmold[a])[0]) if k < len(items) - 1 else mold(gmold[a])[0] for k, a in enumerate(items))
         pn = sample_noun([mold(gmold[a])[1].format(proj[a] if '.' not in proj[a] else '(%s)' % proj[a]) for a in items])
         gbind = [a for a, _ in gargs if a not in gtrap.get('fix', {})]
-        ghy = [(re.match(r'\((\w+)', h).group(1) if h in sp.get('hyps', []) else '(by first | assumption | (simp [nock_exec, *]; done))') for h in gsp.get('hyps', [])]
+        ghy = [(re.match(r'\((\w+)', h).group(1) if h in sp.get('hyps', []) else '(by den_fit!)' if re.match(r'\(hk_', h) else '(by first | assumption | (simp [nock_exec, *]; done))') for h in gsp.get('hyps', [])]
         # a callee of the gate that rides as a hypothesis (`assume` of the gate's entry) is found at the arm
         ghy += ['(by assumption)' for _ in gsp.get('assume', [])]
         barg = ' '.join('(%s)' % proj.get(a, a) for a in gbind)
@@ -697,7 +697,9 @@ def fold_alt(fo, sp, arms, door):
     for h in gsp.get('hyps', []):
         n = re.match(r'\((\w+)', h).group(1)
         # a hypothesis the caller has under the same name and text; any other is found where the theorem asks
-        ghy.append(n if h in sp.get('hyps', []) else '(by first | assumption | (simp [nock_exec, *]; done))')
+        # a hypothesis `hk_NAME` of the gate (PIL's template leaf `{part:NAME}`: what the gate's bell knows of a place
+        # of its subject) is a `den` fact of the caller's store
+        ghy.append(n if h in sp.get('hyps', []) else '(by den_fit!)' if n.startswith('hk_') else '(by first | assumption | (simp [nock_exec, *]; done))')
     barg = ' '.join('(%s)' % proj.get(a, a) for a in gbind)
     xs_ = ' '.join('_' for _ in gargs); rf = ' '.join('rfl' for _ in gargs)
     intro = "intro p v hv s s' hi h gul tr" if F['item'] == 'kv' else "intro p hp s s' hi h gul tr"
