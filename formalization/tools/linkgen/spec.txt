@@ -59,6 +59,12 @@
 #   when `bunt` is not the literal.  No gate header is read.  The theorem: `(sam : Noun) (hs : sam = BUNT) : .. (C
 #   fol (C sam ctx)) fol = some (Tone.zero BUNT)`; a caller closes `hs` by `rfl`),
 # skip (statements of the file that this arm must not use: a list of entry names, as in the layer-two list),
+# tail (run ten: the budget, in thousands of heartbeats, of the script's last `simp_all` on a goal that still holds a
+#   run; default 25000, `TAIL_BUDGET` of l2gen.py.  An arm over it shows the warning `l2_tail: the goal still holds
+#   a run ..`: nearly always an open run to read with where.sh, rarely an arm that closes there and needs more),
+# norm (run ten, default True: the last alternative of the loop, `l2_stuck`: where no other step moves a goal that
+#   still holds a run, the hypotheses that are no `∀` are opened once more with the arm's encoders, `inline` and the
+#   monad lemmas, then `l2_hyps`, `l2_drops`.  `norm=False` leaves it out),
 # assume (A CALLEE WITH NO LINK YET, AS A HYPOTHESIS of the theorem: a NAMED PREMISE, counted apart by
 #   progress.py; `{row:ARM}` is the callee's battery),
 # open (a tactic in place of `unfold model`: the model restated, `lemmas/Link/ModelAux.lean`),

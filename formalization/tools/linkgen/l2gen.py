@@ -1681,7 +1681,12 @@ def main():
                 alts.append('((l2_split_sym at he) <;> (try l2_norm [%s]))' % ex)
             else:
                 alts.append('(l2_split_sym at he)' if trap and not trap.get('rec', True) and (door or sp.get('partial')) else 'l2_split_if')
-            steps[i:i] = ['  l2_rounds %d (any_goals (first | %s))' % (sp.get('rounds', 40), ' | '.join(alts))]
+            # THE HYPOTHESIS ROUND (run ten), LAST: where no step above moves a goal that still holds a run, the model's
+            # hypotheses are opened once more (after a split inside the loop they are not in the form a callee's step
+            # reads) and the mode facts of the new states are derived; `norm=False` in an entry leaves it out
+            if sp.get('norm', True):
+                alts.append('(l2_stuck [%s]%s)' % (ex, (' <;> (try l2_drops)' + (' <;> (try l2_dropsS)' if sf else '')) if door else ''))
+            steps[i:i] =['  l2_rounds %d (any_goals (first | %s))' % (sp.get('rounds', 40), ' | '.join(alts))]
         out += [x for x in steps if x is not None]
         # the fact of this arm for the callers after it in the file: on nouns that are encodings
         if trap:
