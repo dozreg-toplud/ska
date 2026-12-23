@@ -71,8 +71,8 @@ import lemmas.Link.Gen.KernNeed.L2
 import lemmas.Link.Gen.MonoTry.L2
 import lemmas.Link.Gen.Sound.L2
 import lemmas.Link.Gen.IntoSure.L2
-import lemmas.Link.Gen.Meet.L2
 import lemmas.Link.Gen.PgUni.L2
+import lemmas.Link.Gen.LazeIntoSure.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All

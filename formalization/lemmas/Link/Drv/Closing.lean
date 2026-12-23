@@ -34,6 +34,47 @@ file is the induction that ties the two, on the SCC order (`rk`, strong inductio
 
 `stripS C X` is `C` without the sure needs at `X`; at the entry of a class the cache has none (`stripS_eq`).
 No model of the compiler is opened.
+
+## The members' entries of `sure.cache` across a compile on demand (run four; "SureQ")
+
+Inside the compile of the class of `x` the Nock holds the running sure needs of the members in the REAL
+`sure.cache` (`member` writes at Hoon 3571, reads at 3562, the walk reads by `+callee-sure`), and the view `viewX`
+strips them.  So the Nock's side of `BodyLink` needs: a compile on demand inside the class (the leaf, from `c1` to
+`c'`) leaves the members' entries of the real cache as they were.  Run three proposed a clause of `Q`,
+`SureQ c c' := ∀ a, get c'.nary a = none → get c'.sure a = get c.sure a`, to be proved on the Nock's side of every
+class.  It is NOT added: the fact is a theorem of the MODEL's step already (TOT's `dem_b1`, second clause: a
+derivation `Dem` changes a sure need only where it leaves a straight), and the closing induction has `Dem` and
+`Reads` for every nested step.  So `leaf_level` hands it on in the leaf's end predicate, for the members:
+
+    fun c' => NLeaf c1 k nd c' ∧ ∀ a ∈ (S x).1, Drv.get (co c').sure a = Drv.get (co c1).sure a
+
+and `BodyLink` / `HBody` take the leaf with that predicate (a stronger hypothesis: `BodyLink` is weaker to prove,
+`Q` and `closingX_arm` do not move).
+
+THE WRITTEN ATTEMPT AGAINST IT, by hand-built pairs of caches (2026-12-23 22:55, by reading; no value run):
+1. The case named by the coordinator: a compile on demand inside the class that DOES reach a member of the outer
+   class.  Bells `x`, `k`; classes `S x = ([x], [x])`, `S k = ([k], [k])`; the member `x` asks `k`
+   (`asksOf T (S x) = [k]`) and `k` asks `x` back (`asksOf T (S k) = [x]`).  Inside the class of `x`, behind one
+   sweep: `c1 = ⟨nary := [], sure := [(x, n1)]⟩`.  The compile on demand of `k` compiles `x` on demand inside
+   itself (a miss at `c1`), which writes a straight and a sure need at `x`:
+   `c' = ⟨nary := [(k, sk), (x, sx)], sure := [(k, nk), (x, n2)]⟩` with `n2 ≠ n1`.  At this pair the clause for
+   the members is FALSE (`get c'.sure x = n2 ≠ n1`), while run three's `SureQ c1 c'` is true (it is vacuous at `x`,
+   which has a straight in `c'`): `SureQ` alone would not have given what the Nock's side needs here.  The pair
+   is excluded by a hypothesis of `leaf_level` that is a theorem at the instance: `AskRank` (`hC.rank`; at the
+   instance `askRankX`, from `SccsOK` and the class of the root): `rk k < rk x` and `rk x < rk k`.  In the proof
+   it is `ask_apart` inside `leaf_keeps` (no member of the outer class gets a straight: `hout'`).  On the Hoon's
+   side the same pair needs `sccs.cache` wrong (`x` and `k` call each other and are two classes); with the true
+   classes `k` is a member and `+callee-need` reads `map-local`, no compile on demand.
+2. A crash of the nested class between its write at 3571 and its end (3650) would leave a sure need at a bell
+   with no straight: `c' = ⟨nary := [], sure := [(k, nk), (x, n1)]⟩`.  The clause holds at this pair (it speaks
+   of the members of the OUTER class only), and no run makes it: there is no product, the hypothesis `NScc c1 k c'`
+   of the leaf says the Nock returned.
+3. Junk in the entry cache: `c1 = ⟨nary := [], sure := [(k, j), (x, n1)]⟩` (a sure need at the ask `k` with no
+   straight).  `PB.sure` at `x` excludes it (`k` is under `x`); if it were there, the nested compile would end in
+   `sure := [(k, nk), (k, j), (x, n1)]`: the entry of `x` is as it was, the clause holds.
+4. The nested class is in the cache already (a hit): `c' = c1`, the clause is `rfl`.
+No counterexample under the hypotheses of `leaf_level`; the pair of try 1 is the reason why the clause is stated
+for the members and derived from `dem_b1` + `ask_apart`, not from `SureQ`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -215,7 +256,8 @@ theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : B1Ctx T S rk c0 U b) (
     (σ : Type) (g : σ) (k : Bell) (nd : NeedOrd) (c1 : κ) (hP1 : PX co T S c0 U x c1)
     (hnd : needN V k = some nd) :
     ArmGrowK (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
-      (fun C (s : σ) => (needN C k).map fun v => (v, s)) g c1 (nd, g) (NLeaf c1 k nd) := by
+      (fun C (s : σ) => (needN C k).map fun v => (v, s)) g c1 (nd, g)
+      (fun c' => NLeaf c1 k nd c' ∧ ∀ a ∈ (S x).1, Drv.get (co c').sure a = Drv.get (co c1).sure a) := by
   have hS := hC.cls
   have hr := hC.rank
   obtain ⟨sV, hsV, hndV⟩ := Option.map_eq_some_iff.mp hnd
@@ -229,7 +271,7 @@ theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : B1Ctx T S rk c0 U b) (
       exact (Option.some.inj this).symm
     subst hs_eq
     refine armGrowK_leaf (fun C => needN C k) g ((growLaws_X co T S x).nil c1) hP1 ?_
-      (fun e2 h2 => absurd h2 ((growLaws_X co T S x).none c1 e2)) (hndV ▸ HLeafHit c1 k s hg)
+      (fun e2 h2 => absurd h2 ((growLaws_X co T S x).none c1 e2)) ⟨hndV ▸ HLeafHit c1 k s hg, fun _ _ => rfl⟩
     show (Drv.get (co c1).nary k).map _ = some nd
     rw [hg]
     exact congrArg some hndV
@@ -256,7 +298,18 @@ theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : B1Ctx T S rk c0 U b) (
       rw [hUk] at this
       exact (Option.some.inj this).symm
     subst hs_eq
-    refine leaf_arm g hRD hkA ⟨hpb', hout'⟩ ?_ (hndV ▸ HLeafMiss k (hx.trans (AskReach.step hkA (AskReach.refl k))) c1 c1' s hg hN hc1')
+    -- the model's step changes a sure need only where it leaves a straight (`dem_b1`), and no member got one
+    have hkeep : ∀ a ∈ (S x).1, Drv.get (co c1').sure a = Drv.get (co c1).sure a := fun a ha => by
+      obtain ⟨-, h2, -, -, -⟩ := dem_b1 hC hD k rfl (hx.trans (AskReach.step hkA (AskReach.refl k))) hpk.le
+        hpk.whole hpk.keys hpk.sure
+      rcases h2 a with h | h
+      · exact ((hRd a).2).trans h
+      · have hn : Drv.get (co c1').nary a = Option.none := hout' a ha
+        rw [(hRd a).1] at hn
+        rw [hn] at h
+        cases h
+    refine leaf_arm g hRD hkA ⟨hpb', hout'⟩ ?_
+      ⟨hndV ▸ HLeafMiss k (hx.trans (AskReach.step hkA (AskReach.refl k))) c1 c1' s hg hN hc1', hkeep⟩
     show (Drv.get (co c1').nary k).map _ = some nd
     rw [hc1']
     exact congrArg some hndV
@@ -272,13 +325,15 @@ theorem closing {rk : Bell → Nat} {b : Bell} (hC : B1Ctx T S rk c0 U b)
     (HLeafMiss : ∀ k, AskReach T S b k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
     (HBody : ∀ x, AskReach T S b x → ∀ c, PX co T S c0 U x c →
+      (∀ a ∈ (S x).1, Drv.get (co c).sure a = Option.none) →
       ∀ (V : Drv.Cache) (fuel : Nat) (r : Drv.Tbl (Straight TM) × Drv.Tbl NeedOrd),
         sccE T fuel (S x).1 (S x).2 V = some r → CacheLe [] V U →
         (∀ k s, Drv.get V.nary k = some s → k ∈ asksOf T (S x)) →
         (∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) →
         (∀ (σ : Type) (g : σ) (k : Bell) (nd : NeedOrd) (c1 : κ), PX co T S c0 U x c1 → needN V k = some nd →
           ArmGrowK (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
-            (fun C (s : σ) => (needN C k).map fun v => (v, s)) g c1 (nd, g) (NLeaf c1 k nd)) →
+            (fun C (s : σ) => (needN C k).map fun v => (v, s)) g c1 (nd, g)
+            (fun c' => NLeaf c1 k nd c' ∧ ∀ a ∈ (S x).1, Drv.get (co c').sure a = Drv.get (co c1).sure a)) →
         ArmGrowK (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
           (fun C (_ : Unit) => sccE T fuel (S x).1 (S x).2 C) () c r
           (fun c' => ∃ c'', NScc c x c'' ∧ Reads (co c'') (classEnd (viewX co S x c') r))) :
@@ -309,7 +364,12 @@ theorem closing {rk : Bell → Nat} {b : Bell} (hC : B1Ctx T S rk c0 U b)
           ∃ c', NScc c k c' ∧ ∃ D, Dem T S (co c) (S k) D ∧ Reads (co c') D := fun k hk c1 hp1 =>
         closing hC HHit HLeafHit HLeafMiss HBody n k (by have := hr.down x k hk; omega)
           (hx.trans (AskReach.step hk (AskReach.refl k))) c1 hp1
-      have hbody := HBody x hx c hPx V fuel r hsc hVU hVA hVS
+      have hcs : ∀ a ∈ (S x).1, Drv.get (co c).sure a = Option.none := fun a ha => by
+        have h := stripS_sure_in (C := co c) (X := (S x).1) ha
+        have e : stripS (co c) (S x).1 = co c := hfe
+        rw [e] at h
+        exact h
+      have hbody := HBody x hx c hPx hcs V fuel r hsc hVU hVA hVS
         (fun σ g k nd c1 hP1 hnd => leaf_level hC hx HLeafHit HLeafMiss IH hVU hVA σ g k nd c1 hP1 hnd)
       obtain ⟨c', -, ⟨c'', hN, hRd⟩, hDem⟩ := dem_of_class (f := viewX co S x) (so := S x)
         (by rw [hfe]; exact hmiss) (fun c' hP' => hP'.2) hbody
