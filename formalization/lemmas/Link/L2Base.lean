@@ -1,6 +1,7 @@
 import lemmas.Link.Readable
 import lemmas.Ska.MinkExec
 import lemmas.KernelRfl
+import lemmas.Run.NoSubWalk
 
 /-!
 # Layer two, the part written once (track PIL)
@@ -12,6 +13,12 @@ arguments, that is the model function.  This file holds what every generated lay
 * `den_fit`: "this noun fits this knowledge", by the shape of the knowledge: an unknown part is `trivial`, a
   hypothesis about the context is taken, a literal is one kernel evaluation, a cell is split.
 * `l2_run`: the simp set that runs a nomm on a subject of known shape.
+
+WHY `lemmas.Run.NoSubWalk` IS IMPORTED HERE (it is used by nothing below): a generated table splits the `match`es
+of the model functions it links, and Lean makes the equation of a `match` (`f.match_1.congr_eq_1..`) on demand,
+in the module that asks first.  Track NS's files (`lemmas/Run/NoSub*.lean`) split 133 definitions of the walk;
+a table that made the same equation by itself could not be imported together with them ("environment already
+contains ..").  Every generated table and every mold file imports this file, so they all see NS's equations.
 -/
 
 namespace Formalization
