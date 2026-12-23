@@ -2090,7 +2090,7 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
           simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
           rcases hx with rfl | rfl
           · exact Or.inl (Nat.le_refl _)
-          · exact Or.inl (Nat.le_succ _)))).unsure
+          · exact Or.inl (Nat.le_succ _)))).unsure hn
   refine ⟨hpb, PB, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
