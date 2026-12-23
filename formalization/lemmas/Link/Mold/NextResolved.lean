@@ -1,5 +1,6 @@
 import lemmas.Link.L2Base
 import lemmas.Link.MoldsGen
+import lemmas.Link.L2Fold
 import lemmas.Link.Mold.Lazy
 import lemmas.Run.Model.Ska.CoerceSoftArm
 import lemmas.Compiler.TreapMap
@@ -42,9 +43,7 @@ theorem coerceTry_eq (fail : Nat) (req : List (Nat × Need)) (nxt : Nat) :
     funext k
     exact ih k
 
-/-- `crashM` returns nothing: it keeps the mode vacuously. -/
-instance keepsDrop_crashM {α : Type} : KeepsDrop (crashM : CM (TreapMap Hoon.mugF) α) :=
-  ⟨fun _ _ h => by simp [crashM] at h⟩
+/- `crashM` keeps the mode: the instance `keepsDrop_crashM` of `lemmas/Link/L2Fold.lean` (any `Map`). -/
 
 /-- `keeps_drop` with two induction hypotheses `∀ ned req, KeepsDrop ..` used by `exact` (local, for the walk). -/
 syntax "k8_keeps" ident ident : tactic
