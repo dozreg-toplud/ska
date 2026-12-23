@@ -182,6 +182,16 @@ structure PreOptN (nex : NextL LS) (s : GenSf TM) : Prop where
   sure part or of an entry at a block no invariant of the walk gives it, and nothing reads it there -/
   qsrc : ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s.sofp e.o = some p → ∀ x ∈ flattenNeed e.sure.ned,
     ∀ k op r, op ∈ reqOps s.soft k → r ∈ aliasReads op → unproxy s.g.cond r ≠ x
+  /-- (CEL; local; run twenty-six, the ruling of 2026-12-23; rows of track OPT first: 0 false at 2425 end states
+  of the walk at mono `|`) seen through `unproxy`, a `%hed` / `%tal` of a register is behind a `%cel` of it in its
+  own body, with no write of the register between (`+kern-need`).  The FIRST case of `PreOpt.cel` alone: at mono
+  `|` there is no `+mono-try-call`.  The text is track OPT's `Opt.CelBodyW s.g` (`lemmas/Opt/CelWalk.lean`), word
+  for word -/
+  cel : ∀ o b i p r, HoonMap.get s.g.blocks o = Option.some b →
+    (b.body.map (renPole (unproxy s.g.cond)))[i]? = Option.some p → Glue.splitReg p = Option.some r →
+    ∃ j : Nat, j < i ∧ (b.body.map (renPole (unproxy s.g.cond)))[j]? = Option.some (Pole.cel r) ∧
+      ∀ l, j < l → l < i → ∀ q, (b.body.map (renPole (unproxy s.g.cond)))[l]? = Option.some q →
+        aliasDst q ≠ Option.some r
   /-- (POIS-W; local; run twenty-five, from track OPT's probe, rows first) no jump of a block passes `~`: the walk
   passes registers only (at `+sect`: `sect_plain` of the walk's track); the one `~` of the code is made later, by
   `+soft-emit` at the join of a deferred `%mean`.  LAST field: its name shadows `Option.some` behind it -/
@@ -213,14 +223,20 @@ theorem preViewN_noSoft {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get 
   unfold preViewN preView entOwn entSoft entRegs
   simp [softHome_noSoft h, hq, reqOps_empty, e0, fillOps]
 
-/-- **On a state with no soft call and no soft label, `PreOptN` is `PreOpt`.** -/
+/-- **On a state with no soft call and no soft label, `PreOptN` is `PreOpt` with the cell guard in the body
+form** (run twenty-six: `PreOpt.cel` has the second case, of `+mono-try-call`, which `PreOptN.cel` has not). -/
 theorem preOptN_iff {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get s.sofp o = none)
-    (hq : s.soft = HoonMap.empty) : PreOptN nex s ↔ PreOpt nex s := by
+    (hq : s.soft = HoonMap.empty) : PreOptN nex s ↔ PreOpt nex s ∧
+  (∀ o b i p r, HoonMap.get s.g.blocks o = Option.some b →
+    (b.body.map (renPole (unproxy s.g.cond)))[i]? = Option.some p → Glue.splitReg p = Option.some r →
+    ∃ j : Nat, j < i ∧ (b.body.map (renPole (unproxy s.g.cond)))[j]? = Option.some (Pole.cel r) ∧
+      ∀ l, j < l → l < i → ∀ q, (b.body.map (renPole (unproxy s.g.cond)))[l]? = Option.some q →
+        aliasDst q ≠ Option.some r) := by
   constructor
   · intro p
-    exact ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, by rw [← preViewN_noSoft h hq]; exact p.view,
-      p.nodef, p.some⟩
-  · intro p
+    exact ⟨⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, by rw [← preViewN_noSoft h hq]; exact p.view,
+      p.nodef, fun o b i q r hb hq' hs => Or.inl (p.cel o b i q r hb hq' hs), p.some⟩, p.cel⟩
+  · rintro ⟨p, hcel⟩
     refine ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, fun o b j r _ _ _ k => ?_,
       fun r _ k hk => by rw [hq, reqOps_empty] at hk; simp at hk,
       by rw [preViewN_noSoft h hq]; exact p.view,
@@ -229,7 +245,7 @@ theorem preOptN_iff {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get s.so
       p.nodef,
       fun e _ p c hp => (by rw [h e.o] at hp; cases hp),
       fun o c hc => (by rw [hq, HoonMap.get_empty] at hc; cases hc),
-      fun e _ p hp => (by rw [h e.o] at hp; cases hp), p.some⟩
+      fun e _ p hp => (by rw [h e.o] at hp; cases hp), hcel, p.some⟩
     rw [hq, reqOps_empty]
     have e0 : ∀ l : List (LazyEnt LS), l.filter (fun _ => false) = [] := fun l => by
       induction l with
@@ -262,22 +278,24 @@ def WalkPreN : Prop :=
     runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     PreOptN nex s1
 
-/-- **"The walk gives `PreOptN`", at either mono**: ONE statement for the track of the walk (run twenty-six: at
-`sndOf code`, with the two static premises in front). -/
+/-- **"The walk gives `PreOpt` at mono `&` and `PreOptN` at mono `|`"**: ONE statement for the track of the walk
+(run twenty-six: at `sndOf code`, with the two static premises in front; and the conclusion by the mode, since the
+cell guard of `PreOptN` is the body form, which the walk at mono `&` does not have). -/
 def WalkPreB : Prop :=
   ∀ (mono : Bool) (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
     Hinted env.cod nm → (if mono then CalledM env nm else Called env nm ∧ SofOK env (sndOf code)) → Axis10 nm →
     runModel mono env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
-    PreOptN nex s1
+    if mono then PreOpt nex s1 else PreOptN nex s1
 
-/-- **`WalkPre` is `PreOptN` of the walk at mono `&`.** -/
-theorem walkPre_iff : WalkPre ↔
+/-- **`WalkPre` from `PreOptN` of the walk at mono `&`** (one way only since run twenty-six: `PreOptN.cel` is
+the body form, which the walk at mono `&` does not have). -/
+theorem walkPre_of_n : (
     ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
       EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
       Hinted env.cod nm → CalledM env nm → Axis10 nm →
       runModel true env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
-      PreOptN nex s1 := by
+      PreOptN nex s1) → WalkPre := by
   have hs : ∀ {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : NextL LS} {s1 : GenSf TM},
       runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
       (∀ o, HoonMap.get s1.sofp o = none) ∧ s1.soft = HoonMap.empty := by
@@ -285,15 +303,11 @@ theorem walkPre_iff : WalkPre ↔
     refine ⟨fun o => ?_, (runModel_true_sofp h).1⟩
     rw [(runModel_true_sofp h).2]
     exact HoonMap.get_empty o
-  constructor
-  · intro h env code nm nex s1 a a' b c d e
-    exact (preOptN_iff (hs e).1 (hs e).2).mpr (h env code nm nex s1 a a' b c d e)
-  · intro h env code nm nex s1 a a' b c d e
-    exact (preOptN_iff (hs e).1 (hs e).2).mp (h env code nm nex s1 a a' b c d e)
+  intro h env code nm nex s1 a a' b c d e
+  exact ((preOptN_iff (hs e).1 (hs e).2).mp (h env code nm nex s1 a a' b c d e)).1
 
 /-- **The one statement is the two.** -/
 theorem walkPreB_iff : WalkPreB ↔ WalkPre ∧ WalkPreN := by
-  rw [walkPre_iff]
   constructor
   · intro h
     exact ⟨fun env code nm nex s1 a a' b c d e => h true env code nm nex s1 a a' b c d e,
