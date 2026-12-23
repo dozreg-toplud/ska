@@ -95,7 +95,7 @@ def passesG (sf : Nat) : Passes TM := (Total.passesH sf).guard
 
 /-- `passesG` has `GuardPasses`. -/
 theorem passesG_ok : GuardPasses passesG := fun sf =>
-  ⟨_, headD_mem, by show (Total.passesH sf).alias = _; rw [passesH_eq], rfl,
+  ⟨_, Total.pickH_mem, by show (Total.passesH sf).alias = _; rw [passesH_eq], rfl,
     by show (Total.passesH sf).switch = _; rw [passesH_eq]⟩
 
 namespace QRetO
@@ -134,7 +134,7 @@ that `passesH` names the checked pass (false today; `rfl` after the one-line cha
 theorem keepsCache_of_passes (hT : ∀ sf, (Total.passesH sf).trim = trimGuard)
     {pk : StX M H → Ovum → Option (Prod TM × StX M H)} : KeepsCache (M := M) (H := H) pk :=
   keepsCache_guard (Ps := Total.passesH) fun sf =>
-    ⟨_, headD_mem, by rw [passesH_eq], hT sf, by rw [passesH_eq]⟩
+    ⟨_, Total.pickH_mem, by rw [passesH_eq], hT sf, by rw [passesH_eq]⟩
 
 end QRetO
 end Opt
