@@ -215,7 +215,7 @@ theorem Post.goalN {sa s1 : GenSf TM} {goal : CGoalL LS} {region : List Nat} {ne
 
 /-- The same of a call toward a goal with a need.  Since 2026-12-23 (run 46) of `PostN1`, which holds (G). -/
 theorem PostN1.goalN {sa s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN1 sa s1 laz th region nex) : GoalN s1 nex.laz nex.th :=
+    {W : Prop} (P : PostN1 sa s1 laz th region nex W) : GoalN s1 nex.laz nex.th :=
   ⟨P.th_args, P.th_blk, P.th_soft, fun q hq => (P.ent q hq).2, fun r hr => (P.regs r hr).2, P.nodup, P.ncond,
     P.once, P.own.g, P.celG⟩
 
@@ -321,12 +321,24 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
     · rw [← hpo]; exact Pq.lab_new e he p' hp'
   th_soft := fun _ => Pp.th_soft
 
+/-- A law whose flag holds is the law of a whole call. -/
+theorem PostN1.whole {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    {W : Prop} (P : PostN1 sa sb laz th region nex W) (h : W) : PostN1 sa sb laz th region nex :=
+  { P with vw := fun _ => P.vw h }
+
 /-- **`q` toward a goal with a need, then `p` toward what `q` handed back**: together they hand back what a call
 toward the goal hands back.  Every field of `PostN` that names the goal's need composes in its own shape: this
-is what the fields `blk`, `lab_new` and the second halves of `cond` and `ent_tag` are stated for. -/
+is what the fields `blk`, `lab_new` and the second halves of `cond` and `ent_tag` are stated for.
+
+THE FLAGS (2026-12-23, track VL): the two parts carry any flags `W1`, `W2`; the composition is at the flag `W`
+(a whole by default), which must give both (`hW`).  Two wholes compose to a whole with no argument, and this is
+the only way to a whole that pays nothing; with a half among the parts the caller writes
+`Pq.then Pp False (fun h => h.elim)`.  The fields `born` and `chain` are `PostN1.bornAfter` and
+`PostN1.chainAfter` of `RunNext.lean` written out (those two are stated for a whole). -/
 theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
-    (Pq : PostN1 sa s1 laz th region nq) (Pp : PostN1 s1 sb nq.laz nq.th region nex) :
-    PostN1 sa sb laz th region nex where
+    {W1 W2 : Prop} (Pq : PostN1 sa s1 laz th region nq W1) (Pp : PostN1 s1 sb nq.laz nq.th region nex W2)
+    (W : Prop := True) (hW : W → W1 ∧ W2 := by intro _; exact ⟨trivial, trivial⟩) :
+    PostN1 sa sb laz th region nex W where
   defs := Pq.defs.trans Pp.defs Pq.re_le (fun x hx h => (Pq.regs x h).1.resolve_left (by omega))
   entReg := EntReg.trans Pq.entReg Pp.entReg Pq.bo_le Pq.re_le
   once := Pp.once
@@ -350,14 +362,23 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     rcases Pq.th_new with h2 | h2
     · omega
     · exact h'.trans h2)
-  born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
+  born := fun hs => BornP.seqE Pq.ok.lite.epi Pq.bo_le (Pq.born hs) (Pp.born Pq.ok.lite.top)
+    (ReqOld.recFr Pp.req_old) (Pp.edges Pq.ok.lite.elt) Pp.th_new
+    (fun a => Pp.th_nojmp (NoJmp.of_elt Pq.ok.lite.elt a))
   shape := fun hS => Pp.shape (Pq.shape hS)
   celKeep := Pq.celKeep.trans Pp.celKeep Pq.bo_le
   parKeep := Pq.parKeep.trans Pp.parKeep Pq.bo_le
   celG := Pp.celG
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
-  chain := fun hs => Pp.chainAfter Pq.ok Pq.bo_le (Pq.chain hs) (fun hn _ => (Pq.own.th hn).lp)
+  chain := fun hs => (Pq.chain hs).seq (Pp.chain Pq.ok.softTop) (Pp.edges Pq.ok.elt) Pq.ok Pp.ok Pq.bo_le
+    (SoftFr.of_rec Pq.ok.softLt (fun o ho c' hc' => by
+      obtain ⟨c, hc, _, _, hk, _, _, hout, _⟩ := Pp.req_old o ho c' hc'
+      exact ⟨c, hc, hk, hout⟩))
+    (fun t ht h1 _ => by
+      have e : t = nq.th.there := ht
+      subst e
+      exact (Pq.own.th h1).lp)
   own := OwnP.trans Pq.own.old Pp.own Pq.bo_le (fun h1 h2 => by
     have e : nex.th.there = nq.th.there := Pp.th_new.resolve_left (by omega)
     rw [e] at h1 ⊢; exact Pq.own.th h1)
@@ -384,7 +405,8 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     obtain ⟨b1, hb1, hp1⟩ := Pq.keep o b hb
     obtain ⟨b2, hb2, hp2⟩ := Pp.keep o b1 hb1
     exact ⟨b2, hb2, hp2.trans hp1⟩
-  vw := fun _ hT hok hG => Pq.toPostN0.vwThen hG (Pq.vw trivial hT hok hG) (Pp.vw trivial hT Pq.ok Pq.goalN) rfl rfl rfl rfl rfl Pq.re_le
+  vw := fun w hT hok hG => (Pq.whole (hW w).1).toPostN0.vwThen hG (Pq.vw (hW w).1 hT hok hG)
+    (Pp.vw (hW w).2 hT Pq.ok Pq.goalN) rfl rfl rfl rfl rfl Pq.re_le
   front := fun o b ho hb hne => by
     obtain ⟨K1, h1⟩ := Pq.front o b ho hb hne
     exact front_trans h1 (Pp.front o _ (Nat.lt_of_lt_of_le ho Pq.bo_le) h1 (fun q hq e => by
@@ -439,11 +461,12 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
 /-- `PostN1.then` with the step of the families and (NAMES) of the two steps together given apart (a step that
 names registers that are not of its goal's need composes only behind the steps that made them). -/
 theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
-    (Pq : PostN sa s1 laz th region nq) (Pp : PostN1 s1 sb nq.laz nq.th region nex)
+    {W1 W2 : Prop} (Pq : PostN sa s1 laz th region nq W1) (Pp : PostN1 s1 sb nq.laz nq.th region nex W2)
     (hF : FamP sa sb laz nex.laz)
-    (hN : Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
-    PostN sa sb laz th region nex :=
-  { toPostN1 := Pq.toPostN1.then Pp, fam := hF, names := hN }
+    (hN : Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o))
+    (W : Prop := True) (hW : W → W1 ∧ W2 := by intro _; exact ⟨trivial, trivial⟩) :
+    PostN sa sb laz th region nex W :=
+  { toPostN1 := Pq.toPostN1.then Pp W hW, fam := hF, names := hN }
 
 /-- **`q` toward a goal with a need, then `p` toward what `q` handed back**: the steps of the families compose
 (`FamP.then`); the other clauses are `PostN.thenG`. -/
