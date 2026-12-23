@@ -21,8 +21,8 @@ noncomputable def n1 : Nomm := (Nomm.n6 (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1)) (Nomm.
 noncomputable def n2 : Nomm := (Nomm.n6 n0 n1 (Nomm.n2 (Nomm.n0 1) (Nomm.n1 Pill.nhda8fbbcd91ce) (some (Prod.mk (bellAt st tab 2) (some (A 0))))))
 noncomputable def n3 : Nomm := (Nomm.n7 (Nomm.n0 1) n2)
 noncomputable def n4 : Nomm := (Nomm.cons n3 (Nomm.n0 1))
-def x461 : Noun := C (C (A 0) (A 1)) (C (A 6) (C Pill.comp.ha5658211f050 (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6))))))) (C (C (A 0) (A 6)) (C (A 0) (A 0))))) (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) Pill.nhda8fbbcd91ce)))))
-noncomputable def n6 : Nomm := (Nomm.cons (Nomm.cons (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 7) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 7) x461) Pill.comp.hbc3df32630ef))) (Nomm.n0 1))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 56) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none))))) (Nomm.n0 25)) (Nomm.n0 13))
+def x472 : Noun := C (C (A 0) (A 1)) (C (A 6) (C Pill.comp.ha5658211f050 (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6))))))) (C (C (A 0) (A 6)) (C (A 0) (A 0))))) (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) Pill.nhda8fbbcd91ce)))))
+noncomputable def n6 : Nomm := (Nomm.cons (Nomm.cons (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 7) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 7) x472) Pill.comp.hbc3df32630ef))) (Nomm.n0 1))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 56) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none))))) (Nomm.n0 25)) (Nomm.n0 13))
 noncomputable def n7 : Nomm := (Nomm.n6 (Nomm.n6 (Nomm.n3 (Nomm.n0 6)) (Nomm.n6 (Nomm.n3 (Nomm.n0 12)) (Nomm.n3 (Nomm.n0 13)) (Nomm.n1 (A 1))) (Nomm.n1 (A 1))) n6 (Nomm.n0 0))
 noncomputable def n8 : Nomm := (Nomm.cons n7 (Nomm.n0 1))
 noncomputable def n9 : Nomm := (Nomm.cons (Nomm.n0 1) (Nomm.n0 1))
@@ -46,7 +46,7 @@ theorem «s4/validate-cape/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Nou
   «s4/validate-cape/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s4/validate-cape/$».at row0_ok gul t hx
 
 /-- the formula of row 0: s4/validate-cape/$ -/
-def fol0 : Noun := (C (A 8) (C (C (A 7) x461) Pill.comp.hbc3df32630ef))
+def fol0 : Noun := (C (A 8) (C (C (A 7) x472) Pill.comp.hbc3df32630ef))
 
 @[link_gen] theorem bell0_fol : (bellAt st tab 0).fol = fol0 := by kernel_rfl
 
