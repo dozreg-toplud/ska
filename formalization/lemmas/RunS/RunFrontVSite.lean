@@ -196,6 +196,114 @@ theorem VwN.noneReg {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {x : Nat} (hok 
   rw [e] at h0
   exact VwN.unsure (noneEq_noFill hn) (VwG.toN h0)
 
+/-! ## 4c. The hop block of `+past`: the sure need becomes the entry of the new block -/
+
+/-- **The view behind the hop block of `+past`, the sure need as the entry of the new block, is the view before
+with one block on top** (the one-block form of `forkMid_onTop` of `RunVwSix.lean`). -/
+theorem pastHop_onTop {s : GenSf TM} {E F : List (LazyEnt LS)} {th : Jmp} (sur : Sure LS) (hok : StOK s)
+    (ha : th.args = []) (ht : th.there < s.g.bo) :
+    OnTop (viewE (E ++ F) s) (viewE (⟨s.g.bo, [], sur⟩ :: (E ++ F)) (emitS s (hopB th))) s.g.bo := by
+  have hsn : softHome s s.g.bo = none := softHome_none_of (sofp_none_of_ge hok (Nat.le_refl _))
+  refine ⟨fun k b' hk hb' => ?_, fun k b j hb hj => ?_, fun k b' hk hb' j hj => ?_⟩
+  · rw [viewE_emitS_old _ s (hopB th) (Nat.ne_of_lt hk)] at hb'
+    refine viewE_simAt (fun x hx => ?_) (fun x hx => ?_) hb'
+    · obtain ⟨e', he', h1, h2, h3⟩ := mem_entOwnL.1 hx
+      rcases List.mem_cons.1 he' with h | h
+      · rw [h] at h2
+        have h2' : s.g.bo = k := h2
+        omega
+      · exact mem_entOwnL.2 ⟨e', h, h1, h2, h3⟩
+    · obtain ⟨e', he', h1, h3⟩ := mem_entSoftL.1 hx
+      rcases List.mem_cons.1 he' with h | h
+      · rw [h] at h1
+        have h1' : softHome s s.g.bo = some k := h1
+        rw [hsn] at h1'; cases h1'
+      · exact mem_entSoftL.2 ⟨e', h, h1, h3⟩
+  · obtain ⟨br, hbr, hjj⟩ := viewE_viewOf _ s hb
+    exact (hok.lab _ _ hbr).2 _ (hjj j hj)
+  · have hraw : ∀ b0, HoonMap.get (emitS s (hopB th)).g.blocks k = some b0 → b0 = hopB th := by
+      intro b0 h
+      have h' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo (hopB th)) k = some b0 := h
+      rw [HoonMap.get_put] at h'
+      by_cases h2 : k = s.g.bo
+      · rw [if_pos h2] at h'; exact (Option.some.inj h').symm
+      · rw [if_neg h2] at h'
+        exact absurd (hok.lab k b0 h').1 (Nat.not_lt.2 hk)
+    refine ⟨fun r hr => ?_, ?_⟩
+    · obtain ⟨b0, hb0, hm⟩ := viewE_args_raw hb' hj hr
+      rw [finRegs_renFin] at hm
+      rw [hraw b0 hb0] at hm
+      simp [finRegs, Opt.jmpRegs, ha] at hm
+    · obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf _ _ hb'
+      have hm := hjj j hj
+      rw [hraw b0 hb0] at hm
+      have e' : j.there = th.there := by simpa [hopB, finTargets] using hm
+      omega
+
+/-- **The hop block of `+past` between two sides**: the side before is the target `th` with the sure registers of
+`sur` and the entries `E`; the side behind is the new block with no sure register and the entry `[bo-gen sur]` in
+front of `E`.  (LIVE): what is live at the new block is filled by none of the registers of `sur` (they are the
+fills of the new entry) and was live at `th` (`Live.topHop`).  (ARG): the new block passes nothing and nothing
+jumps to it (`OnTop`).  (SRC): no old block defines more, and the new entry is at no soft label. -/
+theorem VwG.pastHop {s : GenSf TM} {E : List (LazyEnt LS)} {th : Jmp} (sur : Sure LS) (hok : StOK s)
+    (ha : th.args = []) (ht : th.there < s.g.bo) :
+    VwG s (emitS s (hopB th)) E th.there (flattenNeed sur.ned) (⟨s.g.bo, [], sur⟩ :: E) s.g.bo [] := by
+  have hn0 : s.g.bo ≠ 0 := by omega
+  have hsn' : softHome (emitS s (hopB th)) s.g.bo = none :=
+    softHome_none_of (s := emitS s (hopB th)) (sofp_none_of_ge hok (Nat.le_refl _))
+  refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F hF hA hFr h0 => ?_⟩
+  · intro h' hh' r hr
+    rw [List.mem_singleton.1 hh'] at hr
+    have hr' : Live (viewE (⟨s.g.bo, [], sur⟩ :: (E ++ F)) (emitS s (hopB th))) s.g.bo r := hr
+    obtain ⟨hn, h2⟩ := Live.topHop (ents := ⟨s.g.bo, [], sur⟩ :: (E ++ F)) (s := s) (j := th)
+      (g := flattenNeed sur.ned) hn0 (reqOps_nil (fun o c hc => Nat.ne_of_lt (hok.head_lt hc))) ha
+      (fun x hx => mem_entOwnL.2 ⟨⟨s.g.bo, [], sur⟩, List.mem_cons_self, hsn', rfl, hx⟩) hr'
+    have h3 := (Live.emitS_old (s := s) (b := hopB th) hok.lab ht).1 h2
+    have h4 : Live (viewE (E ++ F) s) th.there r :=
+      Live.viewE_ents rfl rfl rfl
+        (fun k x hx => by
+          obtain ⟨e, he, a1, a2, a3⟩ := mem_entOwnL.1 hx
+          exact mem_entOwnL.2 ⟨e, List.mem_cons_of_mem _ he, a1, a2, a3⟩)
+        (fun k x hx => by
+          obtain ⟨e, he, a1, a3⟩ := mem_entSoftL.1 hx
+          exact Or.inr (mem_entSoftL.2 ⟨e, List.mem_cons_of_mem _ he, a1, a3⟩)) h3
+    exact Or.inr ⟨hn, th.there, List.mem_singleton.2 rfl, h4⟩
+  · have OT := pastHop_onTop (E := E) (F := F) sur hok ha ht
+    exact ⟨OT.argND hND, OT.argNS (Nat.le_refl _) _⟩
+  · have OT := pastHop_onTop (E := E) (F := F) sur hok ha ht
+    refine ⟨fun o c hc q hq hd => h0.1 o c hc q hq (OT.defB hd (hok.key_lt hc)), ?_⟩
+    have a : SrcAp (E ++ F) (emitS s (hopB th)) := SrcAp.eq rfl rfl rfl h0.2
+    intro o c hc q hq e he hh
+    rcases List.mem_cons.1 he with h | h
+    · rw [h] at hh
+      have hh' : softHome (emitS s (hopB th)) s.g.bo = some c.head := hh
+      rw [hsn'] at hh'; cases hh'
+    · exact a o c hc q hq e h hh
+
+/-- **The hop block of `+past` as the clauses of a call** toward `[laz th]`, in a state `s'` whose blocks,
+proxies, calls and soft labels are those behind the hop block (`pastS` of `RunPast.lean` adds a tag): the need
+handed back is `pastNex`. -/
+theorem VwN.pastHop {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (hok : StOK s) (ha : th.args = [])
+    (ht : th.there < s.g.bo) (hbl : s'.g.blocks = (emitS s (hopB th)).g.blocks)
+    (hc : s'.g.cond = (emitS s (hopB th)).g.cond) (hso : s'.soft = (emitS s (hopB th)).soft)
+    (hsp : s'.sofp = (emitS s (hopB th)).sofp) :
+    VwN s s' laz th ⟨⟨Sure.bunt, ⟨s.g.bo, [], laz.sure⟩ :: laz.ents⟩, jmp0 s.g.bo⟩ := by
+  have h := VwG.pastHop (E := laz.ents) laz.sure hok ha ht
+  have hV : ∀ ents, viewE ents s' = viewE ents (emitS s (hopB th)) := fun ents => viewE_eq hbl hc hso hsp
+  refine VwG.toN ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F hF hA hFr h0 => ?_⟩
+  · have b := h.live F hF hA
+    show LiveRel _ (viewE _ s') _ _ _ _
+    rw [hV]
+    exact b
+  · have b := h.arg F X hF hA hFr hX hND hNS
+    show ArgND (viewE _ s') ∧ ArgNS (viewE _ s') _ _
+    rw [hV]
+    exact b
+  · obtain ⟨b1, b2⟩ := h.src F hF hA hFr h0
+    show SrcNDv (viewE _ s') s' ∧ SrcAp _ s'
+    rw [hV]
+    exact ⟨SrcNDv.eq hc hso b1, SrcAp.eq hc hso hsp b2⟩
+
 end Formalization.SkaModel.Total
 
 namespace Formalization.SkaModel.RunSpec
@@ -303,5 +411,6 @@ end Formalization.SkaModel.RunSpec
 
 #print axioms Formalization.SkaModel.Total.VwG.ofFrontW
 #print axioms Formalization.SkaModel.Total.VwN.noneReg
+#print axioms Formalization.SkaModel.Total.VwN.pastHop
 #print axioms Formalization.SkaModel.RunSpec.kerf_vw
 #print axioms Formalization.SkaModel.RunSpec.kerf_then_vw

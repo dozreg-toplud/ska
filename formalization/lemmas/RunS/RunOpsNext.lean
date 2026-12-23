@@ -1670,7 +1670,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         simp [finTargets, jmp0] at ht; omega)).1.base (sa := rew s1 sa.g.re) rfl rfl)
       (fun _ => (forl_fin_ej hok1 r o (by omega) (forlS s1 r o) rfl rfl rfl _ (fun t ht => by
         simp [finTargets, jmp0] at ht; omega)).2)
-      (fun hs => BornP.same (s := rew s1 sa.g.re) hs (by rfl) _)
+      (fun hs => BornP.same (s := rew s1 sa.g.re) hs (by rfl) _) (fun hT _ _ => hT.g _ _ _ _ _ _ _ _)
   have P0 : PostN sa (reS (reS sa)) laz th region ⟨laz, th⟩ :=
     PostN.same region (StOK_re (StOK_re hok)) hG hst rfl (by show sa.g.re ≤ sa.g.re + 1 + 1; omega)
       (fun _ => rfl) rfl rfl rfl rfl
@@ -2108,7 +2108,7 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
           simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
           rcases hx with rfl | rfl
           · exact Or.inl (Nat.le_refl _)
-          · exact Or.inl (Nat.le_succ _)))).unsure hn
+          · exact Or.inl (Nat.le_succ _))) (fun hT _ _ => hT.g _ _ _ _ _ _ _ _)).unsure hn
   refine ⟨hpb, PB, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS

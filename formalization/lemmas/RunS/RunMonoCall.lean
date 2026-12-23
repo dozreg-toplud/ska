@@ -1103,7 +1103,7 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
         (Nat.lt_of_lt_of_le hx (Nat.le_trans hM (Nat.le_trans hprM (Nat.le_of_lt hre1))))
         (fun e => hr (by rw [lazyRegs_ofSure]; simp [flattenNeed, e]))
         (fun hk => by have h1 := (hreg x hk).1; have h2 : x < sa.g.re := hx; omega) hep
-        (Quiet.reSet.2 hq)), gb, ?_⟩
+        (Quiet.reSet.2 hq)) (fun hT _ _ => hT.g _ _ _ _ _ _ _ _), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -2150,7 +2150,7 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (fun x ep hx _ hep _ hq =>
       monoTail_quiet hok0 hps hsr hsc hcb x ep (Nat.lt_of_lt_of_le hx hM)
         (fun hk => by have h1 := (hreg x hk).1; have h2 : x < sa.g.re := hx; omega) hep
-        (Quiet.reSet.1 hq))), ?_, gb⟩
+        (Quiet.reSet.1 hq)) (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim)) (fun hT => hT.f _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

@@ -731,7 +731,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
           simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
           rcases (callOp_regs' hpl).2 x hx with h | h
           · rw [h]; exact ⟨hpc, Or.inr (by simp [flattenNeed])⟩
-          · exact ⟨hsc x h, Or.inl (hreg x h).1⟩)), gb, ?_⟩
+          · exact ⟨hsc x h, Or.inl (hreg x h).1⟩)) (fun hT _ _ => hT.g _ _ _ _ _ _ _ _), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -1595,7 +1595,8 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
     (hB : SoftTop sa → BornP sa.g.bo sb nex.th.there) (hC : SoftTop sa → ChainN sa.g.bo sb)
     (hF : FamHome sa → FamG sb nex.laz ∧ FamFr sa sb)
     (hNm : Names sa sb (fun _ => False) (fun _ => False)) (hSh : BlkShape sa → BlkShape sb)
-    (hK : CelKeep sa sb) (hPK : ParKeep sa sb) (hCG : CelG sb nex.laz nex.th) :
+    (hK : CelKeep sa sb) (hPK : ParKeep sa sb) (hCG : CelG sb nex.laz nex.th)
+    (hV : Total.VwTodo → Total.VwF sa sb (Total.flatHeads goal) nex) :
     Post sa sb goal region nex where
   shape := hSh
   celKeep := hK
@@ -1614,7 +1615,7 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
   frame := fun o ho => P.frame o ho (fun _ => rfl) (fun q hq => by cases hq) (fun ⟨y, hy, _⟩ => by cases hy)
   th_lax := fun h => P.th_lax h rfl
   jumps := hJ
-  vw := fun hT _ _ => hT.f _ _ _ _
+  vw := fun hT _ _ => hV hT
   th_nojmp := hN
   own := P.own
   soft_old := fun o ho => P.soft_old o ho (fun q hq => by cases hq)
@@ -1667,14 +1668,15 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
 
 /-- The same of a run that jumps to no old block. -/
 theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (goal : CGoalL LS)
-    (P : PostN sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex) : Post sa sb goal region nex :=
+    (P : PostN sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex)
+    (hV : Total.VwTodo → Total.VwF sa sb (Total.flatHeads goal) nex) : Post sa sb goal region nex :=
   P.toPostN0.toFlat goal (P.jumps.wide (fun t ht h => absurd h (by
     show t ≠ sa.g.bo
     omega))) P.th_nojmp (fun hok => (P.edges hok).wide (fun t ht h => absurd h (by
     show t ≠ sa.g.bo
     omega))) P.born P.chain (fun hH => P.fam (FamG.ofSureFree hH (fun x hx => by cases hx)))
     ((P.names).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
-      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) P.shape P.celKeep P.parKeep P.celG
+      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) P.shape P.celKeep P.parKeep P.celG hV
 
 /-- The step of the block `[~ ~ jump-op]` for a jump op with arguments, `%jmp` or `%jmf`, when its requests can
 be honoured and its argument registers hold nouns: the oracle's answer is the outcome. -/
@@ -1913,7 +1915,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
       (fun x hx => by
         have hx' : x ∈ flattenNeed subNed := by
           rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hx <;> simpa [Opt.finRegs] using hx
-        exact Or.inl (hreg x hx').1))), ?_, gb⟩
+        exact Or.inl (hreg x hx').1)) (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim)) (fun hT => hT.f _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

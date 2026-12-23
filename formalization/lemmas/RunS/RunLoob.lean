@@ -356,7 +356,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (fun _ => (Own.of_ge hok (Nat.le_refl _)).same hso3) (fun hs => ChainN.ofSame hs hso3)
   refine ⟨hpb, (PN0 Sure.bunt ⟨[], s1.g.bo⟩ (by
     rw [hs3]
-    exact Defs.emitOf (sa := s1) (s := reS (reS s1)) hok rfl rfl rfl _ (by simp [Opt.blockDefs]))).toFlat _ (JT _ (by
+    exact Defs.emitOf (sa := s1) (s := reS (reS s1)) hok rfl rfl rfl _ (by simp [Opt.blockDefs])) (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim)).toFlat _ (JT _ (by
     rw [hs3]
     exact Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
       simp [finTargets] at ht; exact Or.inr ht))
@@ -395,7 +395,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           rcases hx' with rfl | rfl
           · exact Or.inl (Nat.le_refl _)
           · exact Or.inl (Nat.le_succ _)))).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
-      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) ST KT PT GT, ?_, gb⟩
+      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) ST KT PT GT (fun hT => hT.f _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
