@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # usage: python3 tools/linkgen/l2gen.py TABLE ARM [ARM...]     (light; run from formalization/)
 #        python3 tools/linkgen/l2gen.py --spec [ARM...]         (print the merged SPEC table and exit)
+#        python3 tools/linkgen/l2gen.py --mold MOLD...          (print what the generator makes of each mold)
+#        python3 tools/linkgen/l2gen.py --mold-index            (write lemmas/Link/Mold/All.lean: every mold module)
 """l2gen.py (track PIL): LAYER TWO of an arm, generated.
 
 Layer one (gen.py, lemmas/Link/Gen/TABLE/Links.lean) says that `+mink` on the arm's Nock is the nomm of the dump.
@@ -10,8 +12,8 @@ Layer two says that on the subject built from typed arguments this is the MODEL 
 
 What is read, and from where:
   * the sample and its molds: the `|=` line of the arm in desk/lib/nock-compilation.hoon;
-  * the Lean type and the encoder of a mold: MOLDS below (written once per mold; the encoders of the molds
-    that have none in the model are in lemmas/Link/Molds.lean);
+  * the Lean type and the encoder of a mold: DATA, tools/linkgen/molds.txt and molds-*.txt (`mold_entry`; the
+    Lean side of a mold is lemmas/Link/Mold/NAME.lean, the older ones lemmas/Link/Molds.lean, MoldsGen.lean);
   * the model function: the camel case of the arm's name in `Formalization.SkaModel.Comp`, unless SPEC names it;
   * SPEC, what an arm needs beyond the defaults: DATA, tools/linkgen/spec.txt and spec-*.txt (`load_spec`);
   * the row of the arm and the name of its formula: lemmas/Link/Gen/TABLE/Links.lean.
@@ -25,37 +27,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FORM = os.path.normpath(os.path.join(HERE, '..', '..'))
 HOON = os.path.join(FORM, '..', 'desk', 'lib', 'nock-compilation.hoon')
 
-# mold -> (Lean type, encoder as a format, simp lemmas that open the encoder)
-MOLDS = {
-    # `$need-inter2`, `$cape`: by their encoders, never opened (the trap of the collapse reads neither)
-    '[at=@ pre=@]': ('Nat × Nat', '(C (A {0}.1) (A {0}.2))', []),
-    '(unit @)': ('Option Nat', '(unitNoun A {})', ['unitNoun_l2_none', 'unitNoun_l2_some']),
-    'need-inter2': ('I2', '{}.toNoun', []),
-    'cape': ('Cape', '{}.toNoun', []),
-    'need-ordered': ('NeedOrd', '{}.toNoun', ['NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
-    'lay': ('Lay', '(layNoun {})', ['layNoun']),
-    '?': ('Bool', '(flag {})', []),
-    '@': ('Nat', '(A {})', []),
-    '@uwoo': ('Nat', '(A {})', []),
-    '@uvre': ('Nat', '(A {})', []),
-    '@uxid': ('Nat', '(A {})', []),
-    '@ud': ('Nat', '(A {})', []),
-    '(list pole)': ('List Pole', '(listNoun Pole.toNoun {})', []),
-    'blob': ('Blob', '{}.toNoun', []),
-    '(list @uvre)': ('List Nat', '(listNoun A {})', ['listNoun']),
-    '(lest pole)': ('List Pole', '(listNoun Pole.toNoun {})', ['listNoun', 'listNoun_map', 'listNoun_map_append', 'Pole.toNoun', 'Tag.mov', 'Tag.imm']),
-    'need': ('Need', '(needNoun {})', ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
-    '(pair @uvre $>(?(%both %this) need))': ('Nat × Need', '(C (A {0}.1) (needNoun {0}.2))', ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
-    '[need (list pole)]': ('Need × List Pole', '(C (needNoun {0}.1) (listNoun Pole.toNoun {0}.2))',
-                           ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax',
-                            'listNoun', 'Pole.toNoun', 'Tag.mov', 'Tag.imm']),
-    # `+$  sure  [ned=need lok=(set @)]`: the set by the encoder of the class (`HoonSet.toNoun`)
-    'sure': ('Sure S', '(C (needNoun {0}.ned) (HoonSet.toNoun {0}.lok))',
-             ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
-    '[need need]': ('Need × Need', '(C (needNoun {0}.1) (needNoun {0}.2))', ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
-    # the product `^+  gen` of an arm of the door `+comp`: the model returns no value, the state is the product
-    'gen': ('Unit', None, []),
-}
 # THE DOOR `+comp` (`|_  gen=line-short`, Hoon line 3882): an arm of it is a gate whose context is the door's
 # core `[battery gen payload]`; the model threads `Gen` (`CM`), the Hoon the noun `genNoun g fr`, `fr` the frame
 # `[cache soft sofp sofs]` (lemmas/Link/MoldsGen.lean).  The theorem is stated where the model returns.
@@ -67,16 +38,13 @@ DOOR_HYPS = ['(hrun : g.drop = false)']
 CM_SIMPS = ['bind', 'StateT.bind', 'pure', 'StateT.pure', 'Option.bind_some', 'Option.bind_eq_some_iff', 'Option.map_eq_some_iff',
             'Option.some.injEq', 'Prod.mk.injEq', 'Bool.false_eq_true', '↓reduceIte', 'reduceCtorEq', 'Prod.exists',
             'exists_and_left', 'exists_eq_left', 'exists_eq_right', 'exists_eq_left\'', 'exists_eq_right\'', 'true_and', 'and_true']
-# mold -> (decoder, "is an encoding", simp lemmas that compute them): what a caller needs to hand the arm a noun
-# that it built (lemmas/Link/Molds.lean)
-DECS = {
-    'need-ordered': ('ordDec', 'OrdIs', ['OrdIs', 'ordDec', 'ordDec_pair', 'ordDec_toNoun', 'ordIs_toNoun']),
-    'lay': ('layDec', 'LayIs', ['LayIs', 'layDec', 'layDec_layNoun', 'layIs_layNoun']),
-}
-# THE SPEC TABLE: per arm, what the defaults do not give.  It is DATA, in tools/linkgen/spec.txt (track PIL) and
-# tools/linkgen/spec-*.txt (other tracks; `spec-l2m.txt` is track L2M's): the keys are documented at the head of
-# spec.txt.  Nothing of it is executed: the files are parsed by `ast`.
+# THE TABLES ARE DATA, parsed by `ast`, nothing of them executed; the keys are documented at the head of each:
+#   SPEC   per arm, what the defaults do not give: tools/linkgen/spec.txt (track PIL) and spec-*.txt (other
+#          tracks; `spec-l2m.txt` is track L2M's);
+#   MOLDS  per mold, the Lean type, the encoder and its simp lemmas: tools/linkgen/molds.txt (track PIL) and
+#          molds-*.txt (one file per helper).  THE KIT: S/pil/MOLD-KIT.md.
 SPEC_LISTS = ('extra', 'hyps', 'pre', 'inline', 'assume', 'imports')
+MOLD_LISTS = ('simp', 'imports')
 
 
 def _spec_value(n, f):
@@ -90,10 +58,11 @@ def _spec_value(n, f):
     sys.exit('%s:%d: not a literal (strings, lists, tuples, numbers, True/False/None, dict(k=v))' % (f, getattr(n, 'lineno', 0) - 1))
 
 
-def load_spec(files=None):
+def load_table(stem, lists, files=None):
+    """the entries of tools/linkgen/STEM.txt and STEM-*.txt, a later entry merged over an earlier one"""
     import ast, glob
     if files is None:
-        files = [os.path.join(HERE, 'spec.txt')] + sorted(glob.glob(os.path.join(HERE, 'spec-*.txt')))
+        files = [os.path.join(HERE, stem + '.txt')] + sorted(glob.glob(os.path.join(HERE, stem + '-*.txt')))
     spec = {}
     for f in files:
         try:
@@ -103,10 +72,10 @@ def load_spec(files=None):
         for k, v in zip(tree.keys, tree.values):
             arm = _spec_value(k, f); e = _spec_value(v, f)
             if not isinstance(arm, str) or not isinstance(e, dict):
-                sys.exit("%s:%d: an entry is  'ARM': dict(..)," % (f, k.lineno - 1))
+                sys.exit("%s:%d: an entry is  'NAME': dict(..)," % (f, k.lineno - 1))
             old = spec.setdefault(arm, {})
             for key, val in e.items():
-                if key in SPEC_LISTS:
+                if key in lists:
                     if not isinstance(val, list): sys.exit('%s:%d: %s of %s is a list' % (f, k.lineno - 1, key, arm))
                     old[key] = old.get(key, []) + [x for x in val if x not in old.get(key, [])]
                 else:
@@ -115,7 +84,98 @@ def load_spec(files=None):
     return spec
 
 
+def load_spec(files=None):
+    return load_table('spec', SPEC_LISTS, files)
+
+
 SPEC = load_spec()
+MOLDTAB = load_table('molds', MOLD_LISTS)
+for _k, _e in MOLDTAB.items():
+    if 'type' not in _e or 'enc' not in _e: sys.exit('molds: %s has no `type` or no `enc` (%s)' % (_k, ' '.join(_e['_files'])))
+MOLD_USED = []      # the molds with an entry that a run has used (for the imports of the generated file)
+
+
+def _split_top(s):
+    """the parts of `a=M1 [b c] (list d)` at depth 0"""
+    parts = []; depth = 0; cur = ''
+    for ch in s:
+        if ch in '([': depth += 1
+        if ch in ')]': depth -= 1
+        if ch == ' ' and depth == 0:
+            if cur: parts.append(cur)
+            cur = ''
+        else: cur += ch
+    if cur: parts.append(cur)
+    return parts
+
+
+def mold_fn(e):
+    """the encoder of a mold entry as a function"""
+    if e.get('fn'): return e['fn']
+    enc = e['enc']
+    if enc == '{}.toNoun' and re.fullmatch(r'[A-Za-z0-9_.]+', e['type']): return e['type'] + '.toNoun'
+    m = re.fullmatch(r'\(([^{}]+) \{0?\}\)', enc)
+    if m: return m.group(1) if ' ' not in m.group(1) else '(%s)' % m.group(1)
+    return '(fun x => %s)' % enc.format('x')
+
+
+def mold_entry(mo):
+    """the entry of a mold: its own (molds*.txt), or DERIVED from its parts; None if a part has none"""
+    mo = mo.strip()
+    if mo in MOLDTAB:
+        if mo not in MOLD_USED: MOLD_USED.append(mo)
+        return MOLDTAB[mo]
+    if re.fullmatch(r'@[a-z]+', mo): return mold_entry('@')
+    m = re.fullmatch(r'\((list|lest|unit|pair|trel|qual) (.+)\)', mo)
+    if m and m.group(1) in ('list', 'lest'):
+        e = mold_entry(m.group(2))
+        if e is None or e['enc'] is None: return None
+        return dict(type='List %s' % (e['type'] if ' ' not in e['type'] else '(%s)' % e['type']), enc='(listNoun %s {})' % mold_fn(e),
+                    simp=['listNoun'] + [x for x in e.get('simp', []) if x != 'listNoun'])
+    if m and m.group(1) == 'unit':
+        e = mold_entry(m.group(2))
+        if e is None or e['enc'] is None: return None
+        us = ['unitNoun_l2_none', 'unitNoun_l2_some']
+        return dict(type='Option %s' % (e['type'] if ' ' not in e['type'] else '(%s)' % e['type']), enc='(unitNoun %s {})' % mold_fn(e),
+                    simp=us + [x for x in e.get('simp', []) if x not in us])
+    parts = None
+    if m: parts = _split_top(m.group(2))
+    elif mo.startswith('[') and mo.endswith(']'): parts = _split_top(mo[1:-1])
+    if parts and len(parts) >= 2:
+        es = []
+        for x in parts:
+            # a face: `a=M`, `=sock` (the face is the mold's name)
+            fm = re.match(r'[a-z0-9-]*=(.+)$', x)
+            e = mold_entry(fm.group(1) if fm else x)
+            if e is None or e['enc'] is None: return None
+            es.append(e)
+        acc = lambda k: '{0}' + ''.join(['.2'] * k) + ('.1' if k < len(es) - 1 else '')
+        tys = [(e['type'] if '×' not in e['type'] else '(%s)' % e['type']) for e in es[:-1]] + [es[-1]['type']]
+        def cell(k):
+            # the part's value is a projection of the whole, `{0}` of the product's own format
+            x = es[k]['enc'].replace('{}', '{0}').replace('{0}', '\x00').replace('\x00', acc(k))
+            return x if k == len(es) - 1 else '(C %s %s)' % (x, cell(k + 1))
+        simp = []
+        for e in es: simp += [x for x in e.get('simp', []) if x not in simp]
+        return dict(type=' × '.join(tys), enc=cell(0), simp=simp)
+    return None
+
+
+def has_mold(mo):
+    return mold_entry(mo) is not None
+
+
+def mold(mo):
+    """(Lean type, encoder as a format, simp lemmas) of a mold"""
+    e = mold_entry(mo)
+    if e is None: sys.exit('no mold %s: an entry of tools/linkgen/molds*.txt (S/pil/MOLD-KIT.md)' % mo)
+    return (e['type'], e['enc'], list(e.get('simp', [])))
+
+
+def mold_dec(mo):
+    """(decoder, "is an encoding", simp lemmas) of a mold that has a decoder, else None"""
+    e = MOLDTAB.get(mo, {}).get('dec')
+    return (e['fn'], e['pred'], e['simp']) if e else None
 IMPORTS = ['lemmas.Link.L2Base', 'lemmas.Link.Molds', 'lemmas.Link.MoldsGen', 'lemmas.Link.StdLib', 'lemmas.Link.Lib.All', 'lemmas.Link.ModelAux',
            'lemmas.Run.Model.Ska.CompTop', 'lemmas.Run.Model.Ska.ShapeCollapse', 'lemmas.Run.Model.Ska.CollapseSpecSoft', 'lemmas.Run.Model.Ska.CoerceSoft', 'lemmas.Run.Model.Ska.CoerceLazy', 'lemmas.Compiler.Axes', 'lemmas.Hoon.Layer1', 'lemmas.Ska.Sock']
 # THE CALLEES OUTSIDE THE TABLE: an arm of the library with a link that stands (lemmas/Hoon), written once per
@@ -159,6 +219,32 @@ if os.path.exists(REG):
         if _arm != '-': STDARMS.append(_arm)
 
 
+MODEL_DEFS = None
+
+
+def model_defs():
+    """name -> the modules that define it, over the model tree (lemmas/Run/Model, Link/ModelAux, Link/ModelEq)"""
+    global MODEL_DEFS
+    if MODEL_DEFS is None:
+        import glob
+        MODEL_DEFS = {}
+        fs = sorted(glob.glob(os.path.join(FORM, 'lemmas', 'Run', 'Model', '**', '*.lean'), recursive=True))
+        fs += sorted(glob.glob(os.path.join(FORM, 'lemmas', 'Link', 'ModelEq', '*.lean')))
+        fs += [os.path.join(FORM, 'lemmas', 'Link', 'ModelAux.lean')]
+        # the live models outside lemmas/Run/Model (the driver, the analysis, the optimizer, the registration;
+        # the list of "main", 2026-12-23): a name defined in lemmas/Run/Model too is taken from there
+        for pat in ('Ska/Bake.lean', 'Ska/CallGraph.lean', 'Ska/Analysis.lean', 'Ska/EvalFin.lean', 'Ska/PokeFlags.lean', 'Ska/Opt*.lean',
+                    'Ska/PokeModel.lean', 'Ska/Types.lean', 'Total/RegFast.lean', 'Total/PokeFuel.lean', 'Total/Inlined.lean',
+                    'Total/SccArm.lean', 'Total/InstanceX.lean', 'Fin/FinEnvDef.lean'):
+            fs += sorted(glob.glob(os.path.join(FORM, 'lemmas', pat)))
+        for f in fs:
+            mod = os.path.relpath(f, FORM)[:-5].replace(os.sep, '.')
+            for m in re.finditer(r'^(?:@\[[^\]]*\]\s*)?(?:noncomputable |private |protected |partial )*(?:def|abbrev) ([^\s:({\[]+)',
+                                 open(f, encoding='utf8').read(), re.M):
+                MODEL_DEFS.setdefault(m.group(1).split('.')[-1], []).append(mod)
+    return MODEL_DEFS
+
+
 def camel(s):
     p = s.split('-')
     return p[0] + ''.join(x.capitalize() for x in p[1:])
@@ -168,9 +254,20 @@ SAMPLE_TREE = {}      # the tree of a nested sample, by the arm's short name (fi
 
 
 def hoon_header(arm):
-    """([(name, mold)], result mold) of the gate `++  arm`"""
+    """([(name, mold)], result mold) of the gate `++  arm`.  `arm` is the short name (the first `++  arm` of the
+    file) or the path of the dump (`s6/comp/$/run`: the first `++  run` AFTER `++  comp`, so that an arm of a core
+    is not taken for an arm of the same name before it)"""
     L = open(HOON, encoding='utf8').read().split('\n')
+    start = 0
+    if '/' in arm:
+        comps = [c for c in arm.split('/')[1:] if c != '$' and not c.startswith('^')]
+        for c in comps[:-1]:
+            for i in range(start, len(L)):
+                if re.match(r'\s*\+\+  ' + re.escape(c) + r'(\s|$)', L[i]):
+                    start = i + 1; break
+        arm = comps[-1]
     for i, l in enumerate(L):
+        if i < start: continue
         if re.match(r'\s*\+\+  ' + re.escape(arm) + r'(\s|$)', l):
             for j in range(i, i + 6):
                 m = re.match(r'\s*(?:\+\+  \S+\s+)?\|=\s+(.*)$', L[j]) or re.search(r'\|=\(([^ ]+) ', L[j])
@@ -216,7 +313,9 @@ def called_rows(links, root):
         x = todo.pop()
         if x in seen or x not in body: continue
         seen.add(x)
-        for n in re.findall(r'\bn\d+\b', body[x]):
+        # a shared piece `n12` of the nomm; NOT the constructors `Nomm.n6` (found by track L2M: they sent the walk
+        # into the pieces `n6`, `n7` of another arm of the table, and the arm got the callee facts of that arm)
+        for n in re.findall(r'(?<![.\w])n\d+\b', body[x]):
             todo.append(n)
         for r in re.findall(r'bellAt st tab (\d+)', body[x]):
             if int(r) not in rows:
@@ -289,11 +388,36 @@ def main():
             print(repr(a) + ':'); pprint.pprint(SPEC[a], width=150, sort_dicts=False)
         print('%d entries' % len(SPEC))
         return
+    if sys.argv[1:2] == ['--mold']:
+        for mo in sys.argv[2:]:
+            e = mold_entry(mo)
+            if e is None: print('%r: NO MOLD (no entry, and not derived: a part has none)' % mo); continue
+            print('%r:%s' % (mo, '' if mo in MOLDTAB else '   (derived)'))
+            print('  type     %s\n  enc      %s\n  fn       %s\n  simp     %s' % (e['type'], e['enc'], mold_fn(e) if e['enc'] else None, ', '.join(e.get('simp', []))))
+            print('  imports  %s' % ' '.join(x for k in MOLD_USED for x in MOLDTAB[k].get('imports', [])))
+            del MOLD_USED[:]
+        return
+    if sys.argv[1:2] == ['--mold-index']:
+        mods = []
+        for e in MOLDTAB.values(): mods += [m for m in e.get('imports', []) if m not in mods]
+        p = os.path.join(FORM, 'lemmas', 'Link', 'Mold', 'All.lean')
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        txt = '\n'.join(['import ' + m for m in sorted(mods)] + ['', '/-!', '# Every module of a mold of tools/linkgen/molds*.txt (track PIL)', '',
+                         'Generated by `tools/linkgen/l2gen.py --mold-index` (run by tools/linkgen/regen.sh); do not edit.  It makes',
+                         '`lake build lemmas.Link.All` build the Lean side of a mold that no generated table uses yet.', '-/', ''])
+        if not os.path.exists(p) or open(p, encoding='utf8').read() != txt: open(p, 'w', encoding='utf8').write(txt)
+        print('%s: %d modules' % (p, len(mods)))
+        return
     table = sys.argv[1]; arms = sys.argv[2:]
     links = open(os.path.join(FORM, 'lemmas', 'Link', 'Gen', table, 'Links.lean'), encoding='utf8').read()
     imports = list(IMPORTS)
     for arm in arms:
         imports += [m for m in SPEC.get(arm, {}).get('imports', []) if m not in imports]
+        # the module of the model function, found by its name in the model tree (the first, if several define it)
+        sp_ = SPEC.get(arm, {})
+        nm_ = arm[:-2] if arm.endswith('/$') else arm
+        mods = model_defs().get(sp_.get('model', camel((sp_['trap']['of'][:-2] if 'trap' in sp_ else nm_).split('/')[-1])).split('.')[-1], [])
+        if mods and not any(m in imports for m in mods): imports.append(mods[0])
     out = ['import lemmas.Link.Gen.%s.Links' % table] + ['import ' + m for m in imports]
     out += ['', '/-', 'Generated by tools/linkgen/l2gen.py (track PIL) from the gate headers of the Hoon and the layer one of',
             'gen.py; do not edit.  Arms: %s.' % ' '.join(arms), '-/', '', 'set_option maxRecDepth 100000', 'set_option maxHeartbeats 4000000', 'set_option Elab.async false', '',
@@ -341,12 +465,12 @@ def main():
             stale = '{door0}' in subj_leaves(tsub)
             if dpath is None: sys.exit('the subject template of %s names neither the door nor the context' % arm)
         else:
-            args, res = hoon_header(short)
+            args, res = hoon_header(name)
             # a face that is a Lean keyword (`at`), or that the model names otherwise
             args = [(sp.get('rename', {}).get(a, a), mo) for a, mo in args]
         model = sp.get('model', camel(short))
-        tys = [MOLDS[mo] for (_, mo) in args]
-        rty = MOLDS[res[1]] if isinstance(res, tuple) else MOLDS[res]
+        tys = [mold(mo) for (_, mo) in args]
+        rty = mold(res[1]) if isinstance(res, tuple) else mold(res)
         door = sp.get('door')
         binders = ' '.join('(%s : %s)' % (a, t[0]) for (a, _), t in zip(args, tys))
         ctx = DOOR_CTX if door else 'ctx'
@@ -538,7 +662,9 @@ def main():
             ex = ', '.join(x for x in ['Option.bind_eq_some_iff', 'Option.map_eq_some_iff', ex] if x)
         steps = (['  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))',
                   '  all_goals (try contradiction)',
-                  '  all_goals (try (obtain ⟨_, _, _⟩ := ‹Exists _›))',
+                  # a witness that the model's hypothesis holds AS WRITTEN (`Option.map_eq_some_iff`); not `‹Exists _›`,
+                  # which also finds `hctx` (`den` of a cell is an existence up to unfolding) and takes it apart
+                  '  all_goals (try (repeat l2_cases_hyp))',
                   '  all_goals (try l2_ih)',
                   '  all_goals (try subst_vars)'] if sp.get('partial') and sp.get('recursive', True) else []) + [
                 '  all_goals (try l2_norm [%s])' % ex if not (sp.get('partial') or door or trap) else None,
@@ -582,7 +708,7 @@ def main():
                 for k, a in enumerate(acc):
                     proj[a] = 's.1' + ''.join(['.2'] * k) + ('.1' if k < len(acc) - 1 else '')
                 gcall = re.sub(r'\b(%s)\b' % '|'.join(re.escape(a) for a in proj), lambda m: proj[m.group(1)], gsp['call'])
-                gres = MOLDS[gsp['trap']['res']]
+                gres = mold(gsp['trap']['res'])
                 gmold = dict(gargs)
                 Gty_ = 'Gen (TreapMap Hoon.mugF)'
                 ghy = [re.match(r'\((\w+)', h).group(1) for h in gsp.get('hyps', [])]
@@ -590,7 +716,7 @@ def main():
                             '(by assumption) (by first | rfl | (simp [listNoun]; done)) (by first | rfl | (simp [%s]; done)) (by first | rfl | assumption) '
                             '(fun p s s\' hi h => (drop_of (m := %s) h).trans hi) '
                             '(fun p _ s s\' hi h gul tr => «%s».l2 lib %s %s s.2 s\' %s (by den_door) hi h %s gul tr)])' % (
-                                MOLDS[gmold[ro['item']]][1].format('p'), gres[0], Gty_, gres[1].format('s.1'), gcall,
+                                mold(gmold[ro['item']])[1].format('p'), gres[0], Gty_, gres[1].format('s.1'), gcall,
                                 ', '.join(gres[2]), gcall, gname, ' '.join('(%s)' % proj[a] for a, _ in gargs), ' '.join(ghy),
                                 ' '.join('_' for _ in gargs), ' '.join('rfl' for _ in gargs)))
             for hn, nargs in rwfacts:
@@ -600,6 +726,10 @@ def main():
             alts.append('l2_ctx')
             # the Hoon recurses where the model does not (`$(a b, b a)`): layer one again
             if sp.get('again'): alts.append('(rw [%s_run lib _ _ (by den_fit)])' % t)
+            # a partial recursive model that matches on its own calls (`orB (f a) (f b)`): the hypothesis is split,
+            # and the induction hypotheses are taken at the values the cases name
+            if sp.get('partial') and sp.get('recursive', True) and not trap and not door:
+                alts.append('(l2_hsplit <;> (try l2_norm [%s]) <;> (try (repeat l2_ih)))' % ex)
             # a test decided: in a gate whose model is not opened by cases, the model's own tests are settled with it
             if sp.get('partial') and not sp.get('recursive', True):
                 alts.append('((l2_split_sym at he) <;> (try l2_norm [%s]))' % ex)
@@ -643,7 +773,7 @@ def main():
                 # the arm keeps the mode of `gen` (for a caller that calls another arm after it)
                 out += ['instance «%s».keeps %s : KeepsDrop (%s : CM (TreapMap Hoon.mugF) _) := by' % (name, binders, call0),
                         '  unfold %s; keeps_drop' % model, '']
-        elif not sp.get('partial') and ('binders' in sp or not all(mo in DECS for (_, mo) in args)):
+        elif not sp.get('partial') and ('binders' in sp or not all(mold_dec(mo) for (_, mo) in args)):
             # a pure arm called with encodings of typed values (a part of the caller's own argument): the fact as it
             # is, on the caller's context: its own (a pure caller), or the door with any `gen` that is not dropping
             hn = 'h_' + t
@@ -660,9 +790,9 @@ def main():
                    '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (j, sample, dctx, j, rty[1].format('(' + call + ')')),
                    '    fun g\' %s hd gul tr => %s lib (ctx := %s) (by den_door) %s %s gul tr' % (' '.join(an), thm, dctx, ' '.join(an), ' '.join(others))] + norm
             done.append((j, hn, (fl_, fd_), 'typed', len(args)))
-        elif all(mo in DECS for (_, mo) in args) and not sp.get('partial') and not sp.get('hyps'):
+        elif all(mold_dec(mo) for (_, mo) in args) and not sp.get('partial') and not sp.get('hyps'):
             xs = ['x%d' % k for k in range(len(args))]
-            ds = [DECS[mo] for (_, mo) in args]
+            ds = [mold_dec(mo) for (_, mo) in args]
             hn = 'h_' + t
             dsam = sample_noun(xs)
             fl_ = ['have %s : ∀ (%s : Noun), %s → ∀ (gul : Noun) (tr : Trace),' % (hn, ' '.join(xs), ' → '.join('%s %s' % (d[1], x) for d, x in zip(ds, xs))),
@@ -683,6 +813,11 @@ def main():
     if assumed:
         out += ['', '-- ASSUMED: a callee with no link yet is a hypothesis of: ' + ' '.join(assumed)]
     out += ['', 'end Gen.%s' % table, 'end Link', 'end Formalization', '']
+    # the modules of the molds that the arms of this table used
+    mimp = []
+    for k in MOLD_USED: mimp += ['import ' + m for m in MOLDTAB[k].get('imports', []) if 'import ' + m not in mimp and 'import ' + m not in out]
+    k0 = max(i for i, l in enumerate(out[:40]) if l.startswith('import '))
+    out[k0 + 1:k0 + 1] = mimp
     p = os.path.join(FORM, 'lemmas', 'Link', 'Gen', table, 'L2.lean')
     open(p, 'w', encoding='utf8').write('\n'.join(out))
     print('%s: %d lines, %d arms' % (p, len(out), len(arms)))

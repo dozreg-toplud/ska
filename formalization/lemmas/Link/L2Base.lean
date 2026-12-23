@@ -96,6 +96,35 @@ elab_rules : tactic
     if let some n := (g.getArg! 0).nat? then
       if let some v ← walk (bitsOf n) (g.getArg! 1) then
         g := Lean.mkApp2 (Lean.mkConst ``Nock.slot?) (Lean.mkNatLit 2) v
+  -- A NON-RECURSIVE ENCODER THAT THE RUN HAS TURNED INTO ITS `match` (the simproc `slotLit` leaves `whnfD` of the part
+  -- it stops at: `slot? 2 (match k with | Sock.void => .. | Sock.mk c d => ..)`; found by track L2M at
+  -- `Termin.toNoun w.fin`): the scrutinee is the encoded value; a variable is split, a computed value is named first
+  let env ← Lean.getEnv
+  let matchDiscr (e : Lean.Expr) : Option Lean.Expr := do
+    let .const n _ := e.getAppFn | none
+    let info ← Lean.Meta.getMatcherInfoCore? env n
+    let args := e.getAppArgs
+    if info.numDiscrs ≥ 1 && args.size > info.numParams + 1 then some args[info.numParams + 1]! else none
+  let hitM (e : Lean.Expr) : Bool :=
+    (e.isAppOfArity ``Nock.slot? 2 || e.isAppOfArity ``Nock.wut 1) && (matchDiscr e.appArg!).isSome
+  if let some x := g.find? hitM then
+    if let some d := matchDiscr x.appArg! then
+      if d.isFVar then
+        let subgoals ← (← Lean.Elab.Tactic.getMainGoal).cases d.fvarId!
+        Lean.Elab.Tactic.replaceMainGoal (subgoals.map (·.mvarId)).toList
+        return
+      else if !d.hasLooseBVars then
+        let stx ← Lean.Elab.Term.exprToSyntax d
+        Lean.Elab.Tactic.evalTactic (← `(tactic|
+          (obtain ⟨v, hv⟩ : ∃ v, $stx = v := ⟨_, rfl⟩
+           try simp only [hv] at *
+           cases v)))
+        return
+  -- a test `?=(^ x)` of a RAW noun of the sample (the `data=*` of a sock), a variable: it is split
+  if let some x := g.find? (fun e => e.isAppOfArity ``Nock.wut 1 && e.appArg!.isFVar) then
+    let subgoals ← (← Lean.Elab.Tactic.getMainGoal).cases x.appArg!.fvarId!
+    Lean.Elab.Tactic.replaceMainGoal (subgoals.map (·.mvarId)).toList
+    return
   match g.find? (hit encVar) with
   | some x =>
     let fv := x.appArg!.appArg!.fvarId!
@@ -149,11 +178,13 @@ macro_rules
   | `(tactic| l2_hyps) => `(tactic| ((repeat l2_inj); (repeat l2_cases_hyp); (try subst_vars)))
 
 /-- **The hypotheses normalized to a fixed point**: `simp` with the encoders at every hypothesis, then `l2_hyps`,
-until neither moves (a substitution can make a test of another hypothesis decidable). -/
+until neither moves (a substitution can make a test of another hypothesis decidable).  `Bool.forall_bool` is
+kept out: it would turn an induction hypothesis `∀ r : Bool, model = some r → ..` into its two instances, which
+`l2_ih` no longer reads. -/
 syntax "l2_norm" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| l2_norm [$ts,*]) => `(tactic|
-      ((try l2_hyps) <;> (repeat ((simp +zetaDelta [$ts,*] at *) <;> (try l2_hyps)))))
+      ((try l2_hyps) <;> (repeat ((simp +zetaDelta [-Bool.forall_bool, $ts,*] at *) <;> (try l2_hyps)))))
 
 /-- **Decide a test that the Nock makes and the hypotheses do not settle as written**: an `if c then _ else _` of
 the goal whose condition is closed is split into the two cases of `c` (the hypotheses then settle one of them). -/
@@ -225,7 +256,9 @@ elab "l2_ih" : tactic => Lean.Elab.Tactic.withMainContext do
   let mut done := false
   for h in lctx do
     if h.isImplementationDetail then continue
-    let ht ← Lean.instantiateMVars h.type
+    -- `fun_induction` leaves the hypothesis under an annotation (`mdata`), or as the motive applied, where no
+    -- `simp` has touched it (first met at `+sure-at`: a model into `Option Bool`)
+    let ht := (← Lean.instantiateMVars h.type).consumeMData.headBeta.consumeMData
     unless ht.isForall && ht.bindingBody!.isForall do continue
     for e in lctx do
       if e.isImplementationDetail then continue
@@ -247,6 +280,35 @@ elab "l2_ih" : tactic => Lean.Elab.Tactic.withMainContext do
   unless done do Lean.throwError "l2_ih: no induction hypothesis to take"
 
 open Lean Elab Tactic Meta in
+/-- **The model's hypothesis is a `match` on its own recursive calls** (`orB (f a) (f b) = some r`, opened: `match f
+a, f b with | some true, _ => some true | ..`): the run stands at the Nock's call and no hypothesis says what the
+model's call returned.  The first hypothesis that is an equation AS WRITTEN whose left side is a `match` on a term
+that is neither a variable nor a constructor application is split by the cases of that `match`; each case then
+holds the equations `f a = some v` that an induction hypothesis asks for (`l2_ih`). -/
+elab "l2_hsplit" : tactic => withMainContext do
+  let env ← getEnv
+  let goal ← getMainGoal
+  let others := (← getGoals).drop 1
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    unless t.isAppOfArity ``Eq 3 do continue
+    let lhs := (t.getArg! 1).consumeMData
+    let .const n _ := lhs.getAppFn | continue
+    let some info := Lean.Meta.getMatcherInfoCore? env n | continue
+    let args := lhs.getAppArgs
+    unless args.size ≥ info.numParams + 1 + info.numDiscrs do continue
+    let discrs := args.extract (info.numParams + 1) (info.numParams + 1 + info.numDiscrs)
+    let isCtor (e : Expr) : Bool := match e.getAppFn with
+      | .const c _ => (match env.find? c with | some (.ctorInfo _) => true | _ => false)
+      | _ => false
+    unless discrs.any (fun x => !x.isFVar && !isCtor x) do continue
+    let some gs ← Lean.Meta.splitLocalDecl? goal d.fvarId | continue
+    setGoals (gs ++ others)
+    return
+  throwError "l2_hsplit: no hypothesis is a match on a computed value"
+
+open Lean Elab Tactic Meta in
 /-- **A recursive call of the arm itself** (a trap that calls `$`): rewrite the goal with an induction hypothesis,
 that is a local hypothesis that is a `∀` ending in `minkR .. = ..`.  Its premises are closed by `tac`, in their
 order: the model's hypothesis (`model args g = some r`, by `assumption`) stands before the equations of the
@@ -257,7 +319,7 @@ elab "l2_rec " "(" tac:tacticSeq ")" : tactic => withMainContext do
   let others := (← getGoals).drop 1
   for h in ← getLCtx do
     if h.isImplementationDetail then continue
-    let ht ← instantiateMVars h.type
+    let ht := (← instantiateMVars h.type).consumeMData.headBeta.consumeMData
     unless ht.isForall do continue
     let concl := ht.getForallBody
     unless concl.isAppOfArity ``Eq 3 && (concl.getArg! 1).isAppOf ``Formalization.SkaModel.minkR do continue
