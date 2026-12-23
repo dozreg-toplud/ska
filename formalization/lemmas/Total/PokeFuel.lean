@@ -196,10 +196,12 @@ theorem fullAnswers_fuel_inst [Opt.MapKeys TM] (A0 : Arms M TM J H CR) (Ps : Nat
     {jetsOf : J → R → J} {newOf : R → Noun} {RG : R → Prop} (coleOf : J → Bell → Option Noun)
     (sureOf : CR → Drv.Tbl NeedOrd) (setSure : CR → Drv.Tbl NeedOrd → CR)
     (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG) (hsoft : SoftRetAll M lib coleOf)
+    (hcok : ∀ st, InvC (M := M) (H := H) (CR := CR) lib regOf RG st →
+      Drv.CacheOK ⟨Treap.tap st.cache.nary, sureOf st.cache.rest⟩)
     (hopt : OptInAll (armsOf A0 env jet fold frozen regOf jetsOf newOf coleOf sureOf setSure) Ps
       (InvC (M := M) (H := H) (CR := CR) lib regOf RG)) :
     FullAnswers (pokeSF (armsOf A0 env jet fold frozen regOf jetsOf newOf coleOf sureOf setSure) (optArm Ps))
       (InvC (M := M) (H := H) (CR := CR) lib regOf RG) :=
-  fullAnswers_fuel _ _ (fullAnswers_inst A0 coleOf sureOf setSure hhe hfast hsoft) (optAnswers_of_in hopt)
+  fullAnswers_fuel _ _ (fullAnswers_inst A0 coleOf sureOf setSure hhe hfast hsoft hcok) (optAnswers_of_in hopt)
 
 end Formalization.SkaModel.Total

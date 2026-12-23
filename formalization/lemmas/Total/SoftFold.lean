@@ -152,6 +152,7 @@ from it without passing the block of the bond, (EPI-DOM)). -/
 def SoftPre : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
+    EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
     runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
     collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
@@ -223,8 +224,8 @@ theorem softDoneL_mid (hS : SoftStepN) {need : Bell → Option NeedOrd} (ent : N
 
 /-- **`SoftMid` from the invariant of the open calls at s3 and the step of one `softEmit`.** -/
 theorem softMid_of_step (hP : SoftPre) (hS : SoftStepN) : SoftMid := by
-  intro env code nm nex s1 cape nedF g2 s3 g3 hsof hh hc ha hrun hpre hcol hco hM hD
-  obtain ⟨P, hR, hT, hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco
+  intro env code nm nex s1 cape nedF g2 s3 g3 hes hno hsof hh hc ha hrun hpre hcol hco hM hD
+  obtain ⟨P, hR, hT, hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc ha hrun hpre hcol hco
   obtain ⟨nex', s1', nedF', g2', bak, sur, hrun', -, hcol', -, -, -, -, -, -, -, hres⟩ :=
     memberRes_ret hsof hh hc ha cape (A 0)
   rw [hrun] at hrun'

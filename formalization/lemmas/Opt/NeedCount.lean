@@ -136,7 +136,7 @@ theorem memberDone_count {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : 
 
 /-- **The totality track's `MemberQ` at `NeedCount`.** -/
 theorem memberQ_count : MemberQ (fun _ s => NeedCount s) :=
-  fun env code b nm keep was prev out _ _ _ _ _ h => memberDone_count h
+  fun env code b nm keep was prev out _ _ _ _ _ _ _ h => memberDone_count h
 
 end Opt
 end SkaModel

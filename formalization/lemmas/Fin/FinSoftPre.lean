@@ -201,7 +201,7 @@ def S1Static : Prop :=
 
 /-- **`Total.SoftPre` from (S1-STATIC).** -/
 theorem softPre_of_static (h : S1Static) : Total.SoftPre := by
-  intro env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco
+  intro env code nm nex s1 cape nedF g2 s3 _ _ hsof hh hc ha hrun hpre hcol hco
   exact ((h env code nm nex s1 hsof hh hc ha hrun hpre).walk hcol hco).2
 
 end Formalization.SkaModel.RunSpec

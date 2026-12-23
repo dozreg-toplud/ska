@@ -105,8 +105,8 @@ theorem softDoneL_cel {need : Bell → Option NeedOrd} (ent : Nat) (giv : List N
 track's `SoftMid` with `CelLocal` in the place of `MidN` (the proof of `softMid_of_step` with the fold above). -/
 theorem celDone_of_step (hP : SoftPre) (env : CallEnv) (code : Bell → Option Nomm)
     (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape) (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM)
-    (g3 : Comp.Gen TM) (hsof : SofOK env (sndOf code)) (hh : Hinted env.cod nm) (hc : Called env nm)
-    (ha : Axis10 nm)
+    (g3 : Comp.Gen TM) (hes : EnvStat env (sndOf code)) (hno : ∀ k, k ∈ callB nm → Drv.sockNorm k.less = true)
+    (hsof : SofOK env (sndOf code)) (hh : Hinted env.cod nm) (hc : Called env nm) (ha : Axis10 nm)
     (hrun : runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hpre : PreOptN nex s1)
     (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
@@ -115,7 +115,7 @@ theorem celDone_of_step (hP : SoftPre) (env : CallEnv) (code : Bell → Option N
     (hD : softDone softEmit TreapMap.tap s3 = some g3) (entC : Nat) (hent : entC < s3.g.bo)
     (hL : CelLocal (renView s3.g.blocks (unproxy s3.g.cond)) entC) :
     CelLocal (renView g3.blocks (unproxy g3.cond)) entC := by
-  obtain ⟨P, hR, hT', hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco
+  obtain ⟨P, hR, hT', hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc ha hrun hpre hcol hco
   obtain ⟨nex', s1', nedF', g2', bak, sur, hrun', -, hcol', -, -, -, -, -, -, -, hres⟩ :=
     memberRes_ret hsof hh hc ha cape (A 0)
   rw [hrun] at hrun'

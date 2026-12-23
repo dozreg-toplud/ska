@@ -116,6 +116,7 @@ def OptInvX (M : Type → Type → Type) [Treap M] (R : Type) (lib : Lib) : Prop
     InvB lib L → CallsCover L.code → CallsIn L.code → FlagsOK L.code j.flags → realOf L.code func = some nm →
     SccsOK L.code c.sccs → (∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func) →
     InlInv L j c.rest.inl → NaryOK (Treap.tap c.nary) →
+    RunSpec.Drv.CacheOK ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ →
     ∀ u, unaryRunX sccFuelX L j c.sccs scc c.rest.inl func ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩
         (unaFuelX (R := R) sccFuelX func scc L j c) = some u → OptOK u.1
 
@@ -170,7 +171,7 @@ theorem rootMonoX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     obtain ⟨w, hw, e⟩ := Option.map_eq_some_iff.mp hu2
     have hok : OptOK w.1 :=
       ho r.2.1 r.2.2.1 ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) q.1 r.1 nb hB hcov hin hfl hnb
-        hS' hcls hinl hI.inv.nary w hw
+        hS' hcls hinl hI.inv.nary hI.inv.cok w hw
     subst e
     refine ⟨hok, fun b s0 hb => ?_⟩
     simp only [Treap.get_put] at hb

@@ -131,6 +131,7 @@ at the state behind `+coerce-lazy` (half 2a). -/
 theorem softDone_ret_of_softPre (hP : SoftPre) :
     ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
       (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
+      EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
       SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
       runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
       PreOptN nex s1 →
@@ -138,9 +139,9 @@ theorem softDone_ret_of_softPre (hP : SoftPre) :
       coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
       (∀ x e, HoonMap.get s3.soft x = some e → RetPre s3.g x e) →
       ∃ g3, softDone softEmit TreapMap.tap s3 = some g3 := by
-  intro env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco hRP
-  have hM := coerceMid_of_softPre hP env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco
-  obtain ⟨P, hR, hT, hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco
+  intro env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc ha hrun hpre hcol hco hRP
+  have hM := coerceMid_of_softPre hP env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc ha hrun hpre hcol hco
+  obtain ⟨P, hR, hT, hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc ha hrun hpre hcol hco
   obtain ⟨nex', s1', nedF', g2', bak, sur, hrun', -, hcol', -, -, -, -, -, -, -, hres⟩ :=
     memberRes_ret hsof hh hc ha cape (A 0)
   rw [hrun] at hrun'
@@ -170,6 +171,7 @@ every open call at the state behind `+coerce-lazy`, under the hypotheses of `Sof
 theorem softRet_of (hP : SoftPre) (hWN : WalkPreN)
     (h2a : ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM)
       (cape : Cape) (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
+      EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
       SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
       runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
       PreOptN nex s1 →
@@ -177,15 +179,15 @@ theorem softRet_of (hP : SoftPre) (hWN : WalkPreN)
       coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
       ∀ x e, HoonMap.get s3.soft x = some e → RetPre s3.g x e)
     (T : Drv.Tab) (scc : List Bell) : SoftRet T scc := by
-  intro b hb nm hinl ml c cape dat hml hcd hh hca h10 r st s3 hres hco
+  intro b hb nm hinl ml c cape dat hml hcd hst hno hh hca h10 r st s3 hres hco
   have hsof := sofOK_envOf T scc ml [] c
   obtain ⟨nex, s1, nedF, g2, bak, sur, hrun, -, hcol, -, -, -, -, -, -, -, hres'⟩ :=
     memberRes_ret hsof hh hca h10 cape dat
   rw [hres'] at hres
   cases hres
-  have hpre := hWN _ _ nm nex s1 (sndOK_sndOf T.code) hsof hh hca h10 hrun
-  exact softDone_ret_of_softPre hP _ T.code nm nex s1 cape nedF g2 s3 hsof hh hca h10 hrun hpre hcol hco
-    (h2a _ T.code nm nex s1 cape nedF g2 s3 hsof hh hca h10 hrun hpre hcol hco)
+  have hpre := hWN _ T.code nm nex s1 hst hno hsof hh hca h10 hrun
+  exact softDone_ret_of_softPre hP _ T.code nm nex s1 cape nedF g2 s3 hst hno hsof hh hca h10 hrun hpre hcol hco
+    (h2a _ T.code nm nex s1 cape nedF g2 s3 hst hno hsof hh hca h10 hrun hpre hcol hco)
 
 section instance_
 
@@ -197,6 +199,7 @@ hypothesis `InvB`, not used here). -/
 theorem softRetX_of {M : Type → Type → Type} [Treap M] {R : Type} (hP : SoftPre) (hWN : WalkPreN)
     (h2a : ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM)
       (cape : Cape) (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
+      EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
       SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
       runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
       PreOptN nex s1 →
