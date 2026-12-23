@@ -254,6 +254,12 @@ theorem softCutT_rel (sur : NeedOrd) (k : Sock) (org : Nat) (ned : Need) :
       · simp only [hn, ↓reduceIte]
         cut_go ihh iht hg hc
 
+/-- The noun of a key of `got` and `chk`, `[org axis]`: the instance that the twin is to be read at.  It is a
+definition, NOT a global instance (the tree has no instance of `TKey` at a pair; whoever states the link fixes
+it); it shows that the class argument of `softCutT_rel` is inhabited. -/
+def pairKey : TKey (Nat × Nat) :=
+  ⟨fun p => C (A p.1) (A p.2), fun a b h => by cases a; cases b; cases h; rfl⟩
+
 end Link
 end Formalization
 
