@@ -119,6 +119,13 @@ structure PreR (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat 
   disj : ∀ o e o' e', HoonMap.get s.soft o = some e → HoonMap.get s.soft o' = some e' → o ≠ o' →
     ∀ x ∈ ownL o e, x ∉ ownL o' e'
   lt : ∀ o e, HoonMap.get s.soft o = some e → ∀ x ∈ ownL o e, x < s.g.bo
+  /-- (NED-PAR), since the forty-first run: no register of the callee's need of an open call is a parameter of a
+  block (`Extra.par`). -/
+  par : ∀ o e, HoonMap.get s.soft o = some e → ∀ r ∈ flattenNeed e.ned, ∀ z bz,
+    HoonMap.get s.g.blocks z = some bz → r ∉ bz.par
+  /-- (NED-REQ) over the recorded and the pending need registers (`Extra.nedOth`). -/
+  nedOth : ∀ o e o' e', HoonMap.get s.soft o = some e → HoonMap.get s.soft o' = some e' → o ≠ o' →
+    ∀ r, NdP P o' e' r → r ∉ flattenNeed e.ned
 
 /-- (TRIES-ANY-RE) of every open call. -/
 def TriesAll (s : GenSf TM) : Prop := ∀ o e, HoonMap.get s.soft o = some e → TriesAt s o e
@@ -167,7 +174,8 @@ theorem CallP.callOK (C : CallP need s P o e) (hT : TriesAt s o e) : CallOK need
 /-- **(a)** The pre-record invariant and (TRIES-ANY-RE) of every open call give `AllOK`. -/
 theorem PreR.allOK (hR : PreR need s P) (hT : TriesAll s) : AllOK need s := by
   refine ⟨hR.ok, fun o e h => (hR.call o e h).callOK (hT o e h), hR.nodup, hR.disj, hR.lt,
-    fun o e h hk _ bO hb x e' hx he' q hq r hr => ?_, hT⟩
+    fun o e h hk _ bO hb x e' hx he' q hq r hr => ?_, hT, hR.par,
+    fun o e o' e' h h' hne q hq r hr => hR.nedOth o e o' e' h h' hne r (Or.inl ⟨q, hq, hr⟩)⟩
   obtain ⟨skip, A⟩ := (hR.call o e h).aft hk
   exact ((A.hooks bO hb x e' hx he').2.2.2 r (Or.inl ⟨q, hq, hr⟩)).failD
 
@@ -203,7 +211,8 @@ theorem CallP.mono {P' : Nat → Nat → Prop} (hP : ∀ o r, P' o r → P o r) 
 
 /-- **(b)** `PreR` with fewer pending registers. -/
 theorem PreR.mono {P' : Nat → Nat → Prop} (hR : PreR need s P) (hP : ∀ o r, P' o r → P o r) : PreR need s P' :=
-  ⟨hR.ok, fun o e h => (hR.call o e h).mono hP, hR.nodup, hR.disj, hR.lt⟩
+  ⟨hR.ok, fun o e h => (hR.call o e h).mono hP, hR.nodup, hR.disj, hR.lt, hR.par,
+    fun o e o' e' h h' hne r hr => hR.nedOth o e o' e' h h' hne r (hr.mono hP)⟩
 
 theorem AftP.noLab {skip : Nat → Prop} (sp : TM SoftPart) (A : AftP s P o e skip) :
     AftP ⟨s.g, s.soft, sp⟩ P o e skip :=
@@ -221,7 +230,7 @@ theorem CallP.noLab (sp : TM SoftPart) (C : CallP need s P o e) : CallP need ⟨
 /-- **(b)** `PreR` does not read the soft labels beyond `StOK`. -/
 theorem PreR.sofp (hR : PreR need s P) {sp : TM SoftPart} (hok : StOK ⟨s.g, s.soft, sp⟩) :
     PreR need ⟨s.g, s.soft, sp⟩ P :=
-  ⟨hok, fun o e h => (hR.call o e h).noLab sp, hR.nodup, hR.disj, hR.lt⟩
+  ⟨hok, fun o e h => (hR.call o e h).noLab sp, hR.nodup, hR.disj, hR.lt, hR.par, hR.nedOth⟩
 
 end basic
 
@@ -309,7 +318,8 @@ theorem preR_ask (hR : PreR need s P) (hc : HoonMap.get s.soft o = some c) (hq1 
         · exact fp _ _ (hsrcF o2 e0 h0 bO hb)
         · exact fp _ _ (a1 q' hq'')
   refine ⟨asked_stOK hR.ok hc hq1 hq2, fun o2 e2 h2 => ?_, fun o2 e2 h2 => ?_,
-    fun o2 e2 o3 e3 h2 h3 hne => ?_, fun o2 e2 h2 => ?_⟩
+    fun o2 e2 o3 e3 h2 h3 hne => ?_, fun o2 e2 h2 => ?_, fun o2 e2 h2 r hr z bz hbz => ?_,
+    fun o2 e2 o3 e3 h2 h3 hne r hr => ?_⟩
   · obtain ⟨e0, rq, h0, rfl, hrq'⟩ := hold o2 e2 h2
     have hrq : (o2 ≠ o ∧ rq = e0.req) ∨ (o2 = o ∧ rq = q :: e0.req) := hrq'.imp id (fun h => ⟨h.1, h.2.2⟩)
     have C := hR.call o2 e0 h0
@@ -366,6 +376,12 @@ theorem preR_ask (hR : PreR need s P) (hc : HoonMap.get s.soft o = some c) (hq1 
     rw [e10, e10']; exact hR.disj o2 e0 o3 e0' h0 h0' hne
   · obtain ⟨e0, h0, _, _, _, _, _, _, _, _, _, e10⟩ := hsome o2 e2 h2
     rw [e10]; exact hR.lt o2 e0 h0
+  · obtain ⟨e0, rq, h0, rfl, _⟩ := hold o2 e2 h2
+    exact hR.par o2 e0 h0 r hr z bz hbz
+  · obtain ⟨e0, rq, h0, rfl, _⟩ := hold o2 e2 h2
+    obtain ⟨e0', rq', h0', rfl, hrq'⟩ := hold o3 e3 h3
+    exact hR.nedOth o2 e0 o3 e0' h0 h0' hne r
+      ((ndP_ask hP (hrq'.imp id (fun h => ⟨h.1, h.2.2⟩)) r).1 hr)
 
 /-- (TRIES-ANY-RE) of every open call behind an ask: of the asked call it is a hypothesis. -/
 theorem triesAll_ask (hT : TriesAll s) (hc : HoonMap.get s.soft o = some c)
@@ -537,7 +553,18 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
       exact ⟨fun q hq => fp o2 e2 h2 bO2 hb2 bO0 hb0 _ (a1 q hq),
         fun r hr => fp o2 e2 h2 bO2 hb2 bO0 hb0 r (a2 r hr), fun hk' => fp o2 e2 h2 bO2 hb2 bO0 hb0 _ (a3 hk'),
         fun r hr => fp o2 e2 h2 bO2 hb2 bO0 hb0 r (a4 r (ndp _ _ _ hr))⟩
-  refine ⟨hok', fun o2 e2 h2 => ?_, hR.nodup, hR.disj, hR.lt⟩
+  have hparF : ∀ o e, HoonMap.get s.soft o = some e → ∀ r ∈ flattenNeed e.ned, ∀ z bz,
+      HoonMap.get (fronted s x bX ops).g.blocks z = some bz → r ∉ bz.par := by
+    intro o e he r hr z bz hbz
+    rw [fronted_blk] at hbz
+    by_cases hz : z = x
+    · rw [if_pos hz] at hbz
+      cases hbz
+      exact hR.par o e he r hr x bX hbX
+    · rw [if_neg hz] at hbz
+      exact hR.par o e he r hr z bz hbz
+  refine ⟨hok', fun o2 e2 h2 => ?_, hR.nodup, hR.disj, hR.lt, hparF,
+    fun o e o' e' h h' hne r hr => hR.nedOth o e o' e' h h' hne r (hr.mono hP')⟩
   have h2' : HoonMap.get s.soft o2 = some e2 := h2
   have C := hR.call o2 e2 h2'
   obtain ⟨bO0, hb0⟩ := Option.isSome_iff_exists.1 (hR.ok.soft.key o2 e2 h2')
@@ -769,7 +796,15 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
           · have hm' : r ∈ (bO.body.map (renPole (unproxy cond'))).filterMap Opt.aliasDst := hm
             rw [hbody o bO hb] at hm'
             exact absurd (dst_lt hok hb r hm') (Nat.not_lt.2 h1)
-  refine ⟨?_, fun o e he => ?_, hR.nodup, hR.disj, hR.lt⟩
+  have hnO : ∀ o e o' e', HoonMap.get s.soft o = some e → HoonMap.get s.soft o' = some e' → o ≠ o' →
+      ∀ r, NdP P' o' e' r → r ∉ flattenNeed e.ned := by
+    intro o e o' e' h h' hne r hr hmem
+    rcases hr with hr | hr
+    · exact hR.nedOth o e o' e' h h' hne r (Or.inl hr) hmem
+    · rcases hP o' r hr with h1 | ⟨h1, _⟩
+      · exact hR.nedOth o e o' e' h h' hne r (Or.inr h1) hmem
+      · exact absurd ((hok.soft.regs o e h).1 r hmem) (Nat.not_lt.2 h1)
+  refine ⟨?_, fun o e he => ?_, hR.nodup, hR.disj, hR.lt, hR.par, hnO⟩
   · have D := hok.dom
     have I := hok.soft
     refine ⟨hok.nodrop, hok.lab, hok.acyc, fun o b hb x hx => Nat.lt_of_lt_of_le (hok.defs o b hb x hx) hre,

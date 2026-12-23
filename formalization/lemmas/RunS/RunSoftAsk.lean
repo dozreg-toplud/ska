@@ -293,7 +293,8 @@ theorem allOK_ask (hA : AllOK need s) (hc : HoonMap.get s.soft o = some c) (hq1 
     (hX : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ o → e2.kin ≠ 1 → e2.req ≠ [] →
       ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 → Reach s e2.out o →
         FailD s e2 (bO2.body.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond q.1) ∧
-        ∀ r ∈ flattenNeed q.2.1, FailD s e2 (bO2.body.map (renPole (unproxy s.g.cond))) r) :
+        ∀ r ∈ flattenNeed q.2.1, FailD s e2 (bO2.body.map (renPole (unproxy s.g.cond))) r)
+    (hN : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ o → ∀ r ∈ flattenNeed q.2.1, r ∉ flattenNeed e2.ned) :
     AllOK need (asked s o c q) := by
   have hsome := fun x e (h : HoonMap.get (asked s o c q).soft x = some e) => asked_some (q := q) hc h
   have hnone := fun x (h : HoonMap.get s.soft x = none) => asked_none (q := q) hc h
@@ -339,7 +340,7 @@ theorem allOK_ask (hA : AllOK need s) (hc : HoonMap.get s.soft o = some c) (hq1 
         rw [e1]; exact K.outP o' e0 h0 (by rw [← e2']; exact hk')
   · have E := hA.ex
     refine ⟨fun o2 e2 h2 => ?_, fun o2 e2 o3 e3 h2 h3 hne => ?_, fun o2 e2 h2 => ?_, fun o2 e2 h2 => ?_,
-      fun o2 e2 h2 => ?_⟩
+      fun o2 e2 h2 => ?_, fun o2 e2 h2 r hr z bz hbz => ?_, fun o2 e2 o3 e3 h2 h3 hne q' hq' r hr => ?_⟩
     · obtain ⟨e0, h0, _, _, _, _, _, _, _, _, _, e10⟩ := hsome o2 e2 h2
       rw [e10]; exact E.nodup o2 e0 h0
     · obtain ⟨e0, h0, _, _, _, _, _, _, _, _, _, e10⟩ := hsome o2 e2 h2
@@ -359,6 +360,16 @@ theorem allOK_ask (hA : AllOK need s) (hc : HoonMap.get s.soft o = some c) (hq1 
     · rcases asked_old hc h2 with ⟨rfl, rfl⟩ | ⟨hne, h2'⟩
       · exact hT
       · exact E.tries o2 e2 h2'
+    · obtain ⟨e0, h0, _, _, _, _, _, e6, _⟩ := hsome o2 e2 h2
+      rw [e6] at hr
+      exact E.par o2 e0 h0 r hr z bz hbz
+    · obtain ⟨e0, h0, _, _, _, _, _, e6, _⟩ := hsome o2 e2 h2
+      rw [e6]
+      rcases asked_old hc h3 with ⟨rfl, rfl⟩ | ⟨_, h3'⟩
+      · rcases List.mem_cons.1 hq' with rfl | hq''
+        · exact hN o2 e0 h0 hne r hr
+        · exact E.nedOth o2 e0 _ c h0 hc hne q' hq'' r hr
+      · exact E.nedOth o2 e0 o3 e3 h0 h3' hne q' hq' r hr
 
 end ask
 
@@ -377,10 +388,12 @@ theorem allOK_softAsk {need : Bell → Option NeedOrd} {s s' : GenSf TM} {l src 
       ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ p.o → e2.kin ≠ 1 → e2.req ≠ [] →
         ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 → Reach s e2.out p.o →
           FailD s e2 (bO2.body.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond src) ∧
-          ∀ r ∈ flattenNeed ned, FailD s e2 (bO2.body.map (renPole (unproxy s.g.cond))) r) :
+          ∀ r ∈ flattenNeed ned, FailD s e2 (bO2.body.map (renPole (unproxy s.g.cond))) r)
+    (hN : ∀ p, HoonMap.get s.sofp l = some p → ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ p.o →
+      ∀ r ∈ flattenNeed ned, r ∉ flattenNeed e2.ned) :
     AllOK need s' := by
   obtain ⟨p, node, pre, c, hp, hr, hc, rfl⟩ := softAsk_some h hA.ok.nodrop
   obtain ⟨hC, hT, hL, hX⟩ := hH p node pre c hp hr hc
-  exact allOK_ask hA hc hq1 hq2 hC hT hL hX
+  exact allOK_ask hA hc hq1 hq2 hC hT hL hX (hN p hp)
 
 end Formalization.SkaModel.RunSpec
