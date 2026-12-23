@@ -114,8 +114,8 @@ theorem gateTest_spec (lib : Lib) {α : Type} (pn : α → Noun) (p : α → Boo
   rw [(key x hx).2]
   exact (key x hx).1
 
-/-- A filter of the encodings by `gateTest` is the encoding of the filter by `p`. -/
-theorem filter_gateTest {α : Type} (pn : α → Noun) (p q : α → Bool) (t : Noun → Bool) (L : List α)
+/-- A filter of the encodings by a test that is `q` on them is the encoding of the filter by `q`. -/
+theorem filter_gateTest {α : Type} (pn : α → Noun) (q : α → Bool) (t : Noun → Bool) (L : List α)
     (h : ∀ x ∈ L, t (pn x) = q x) :
     (L.map pn).filter t = (L.filter q).map pn := by
   induction L with
@@ -137,7 +137,7 @@ theorem skim_l2 (lib : Lib) {α : Type} (pn : α → Noun) (p : α → Bool) {L 
   subst hl
   obtain ⟨h1, h2⟩ := gateTest_spec lib pn p hf
   have h := skim_gate c bp bs bc (gateTest bp bc) (L.map pn) h1
-  rw [filter_gateTest pn p p _ L h2] at h
+  rw [filter_gateTest pn p _ L h2] at h
   rw [listNoun_listN, listNoun_listN]
   exact minkR_of_nock lib gul tr h
 
@@ -152,7 +152,7 @@ theorem skip_l2 (lib : Lib) {α : Type} (pn : α → Noun) (p : α → Bool) {L 
   subst hl
   obtain ⟨h1, h2⟩ := gateTest_spec lib pn p hf
   have h := skip_gate c bp bs bc (gateTest bp bc) (L.map pn) h1
-  rw [filter_gateTest pn p (fun x => !p x) _ L (fun x hx => by rw [h2 x hx])] at h
+  rw [filter_gateTest pn (fun x => !p x) _ L (fun x hx => by rw [h2 x hx])] at h
   rw [listNoun_listN, listNoun_listN]
   exact minkR_of_nock lib gul tr h
 
@@ -196,6 +196,103 @@ theorem lien_l2 (lib : Lib) {α : Type} (pn : α → Noun) (p : α → Bool) {L 
   rw [listNoun_listN]
   exact minkR_of_nock lib gul tr h
 
+
+/-! ## `+sort` -/
+
+/-- The quicksort of `+sort` on a list of the model: `p c x` puts `c` before the pivot `x` (the typed twin of
+`Hoon.qsort`). -/
+def qsortT {α : Type} (p : α → α → Bool) : List α → List α
+  | [] => []
+  | x :: xs => qsortT p (xs.filter (fun c => p c x)) ++ x :: qsortT p (xs.filter (fun c => !p c x))
+termination_by l => l.length
+decreasing_by
+  all_goals
+    simp only [List.length_cons]
+    apply Nat.lt_succ_of_le
+    rw [List.length_unattach]
+    exact Nat.le_trans (List.length_filter_le _ _) (by rw [List.length_attach]; exact Nat.le_refl _)
+
+/-- The quicksort of the encodings by an order that is `p` on them is the encoding of the typed quicksort. -/
+theorem qsort_map {α : Type} (pn : α → Noun) (p : α → α → Bool) (P : Noun → Noun → Bool) :
+    ∀ (n : Nat) (L : List α), L.length ≤ n → (∀ x ∈ L, ∀ y ∈ L, P (pn x) (pn y) = p x y) →
+      qsort P (L.map pn) = (qsortT p L).map pn := by
+  intro n
+  induction n with
+  | zero =>
+    intro L hn _
+    have : L = [] := List.length_eq_zero_iff.mp (Nat.le_zero.mp hn)
+    subst this
+    simp [qsort, qsortT]
+  | succ n ih =>
+    intro L hn h
+    cases L with
+    | nil => simp [qsort, qsortT]
+    | cons x xs =>
+      have hl : xs.length ≤ n := by simpa using hn
+      have e1 : (xs.map pn).filter (fun c => P c (pn x)) = (xs.filter fun c => p c x).map pn :=
+        filter_gateTest pn (fun c => p c x) _ xs (fun y hy => h y (by simp [hy]) x (by simp))
+      have e2 : (xs.map pn).filter (fun c => !P c (pn x)) = (xs.filter fun c => !p c x).map pn :=
+        filter_gateTest pn (fun c => !p c x) _ xs (fun y hy => by rw [h y (by simp [hy]) x (by simp)])
+      have ha := ih (xs.filter fun c => p c x) (Nat.le_trans (List.length_filter_le _ _) hl)
+        (fun a ha b hb => h a (List.mem_cons_of_mem _ (List.mem_filter.1 ha).1) b
+          (List.mem_cons_of_mem _ (List.mem_filter.1 hb).1))
+      have hb := ih (xs.filter fun c => !p c x) (Nat.le_trans (List.length_filter_le _ _) hl)
+        (fun a ha b hb => h a (List.mem_cons_of_mem _ (List.mem_filter.1 ha).1) b
+          (List.mem_cons_of_mem _ (List.mem_filter.1 hb).1))
+      rw [List.map_cons, qsort, qsortT, e1, e2, ha, hb, List.map_append, List.map_cons]
+
+/-- The comparison of a gate `[bp _ bc]` on two nouns, read off its Nock. -/
+def gateCmp (bp bc x y : Noun) : Bool := nock (C bp (C (C x y) bc)) bp == some (A 0)
+
+/-- **`+sort`** with a gate whose comparison is `p` (`p x y`: `x` goes before `y`), asked at the members of the
+list: the quicksort `qsortT p`.  The call form of `roll_l2`. -/
+theorem sort_l2 (lib : Lib) {α : Type} (pn : α → Noun) (p : α → α → Bool) {L : List α} {xl bp bs bc : Noun}
+    (hl : xl = listNoun pn L)
+    (hf : ∀ x ∈ L, ∀ y ∈ L, ∀ (gul : Noun) (tr : Trace),
+      minkR lib gul tr (C bp (C (C (pn x) (pn y)) bc)) bp = some (Tone.zero (flag (p x y))))
+    (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C sort.battery (C (C xl (C bp (C bs bc))) layer2)) sort.battery
+      = some (Tone.zero (listNoun pn (qsortT p L))) := by
+  subst hl
+  have key : ∀ x ∈ L, ∀ y ∈ L, nock (C bp (C (C (pn x) (pn y)) bc)) bp = some (loob (p x y)) ∧
+      gateCmp bp bc (pn x) (pn y) = p x y := by
+    intro x hx y hy
+    have hn := nock_of_minkR (hf x hx y hy (A 0) [])
+    refine ⟨hn, ?_⟩
+    unfold gateCmp
+    rw [hn]
+    cases p x y <;> simp [flag]
+  have h := sort_gate layer2 ⟨skid.arm_at, weld.arm_at⟩ bp bs bc (gateCmp bp bc) (L.map pn) (by
+    intro a ha b hb
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp ha
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hb
+    rw [(key x hx y hy).2]
+    exact (key x hx y hy).1)
+  rw [qsort_map pn p _ L.length L (Nat.le_refl _) (fun x hx y hy => (key x hx y hy).2)] at h
+  rw [listNoun_listN, listNoun_listN]
+  exact minkR_of_nock lib gul tr h
+
+/-- The members of the quicksort are those of the list. -/
+theorem mem_qsortT {α : Type} (p : α → α → Bool) :
+    ∀ (n : Nat) (L : List α), L.length ≤ n → ∀ y, y ∈ qsortT p L ↔ y ∈ L := by
+  intro n
+  induction n with
+  | zero =>
+    intro L hn y
+    have : L = [] := List.length_eq_zero_iff.mp (Nat.le_zero.mp hn)
+    subst this
+    simp [qsortT]
+  | succ n ih =>
+    intro L hn y
+    cases L with
+    | nil => simp [qsortT]
+    | cons x xs =>
+      have hl : xs.length ≤ n := by simpa using hn
+      rw [qsortT, List.mem_append, List.mem_cons,
+        ih _ (Nat.le_trans (List.length_filter_le _ _) hl), ih _ (Nat.le_trans (List.length_filter_le _ _) hl),
+        List.mem_filter, List.mem_filter, List.mem_cons]
+      cases hp : p y x <;> simp [hp] <;> exact Or.comm
+
 #print axioms flop_l2
 #print axioms zing_l2
 #print axioms lent_l2
@@ -208,6 +305,7 @@ theorem lien_l2 (lib : Lib) {α : Type} (pn : α → Noun) (p : α → Bool) {L 
 #print axioms skip_l2
 #print axioms levy_l2
 #print axioms lien_l2
+#print axioms sort_l2
 
 end Link
 end Formalization
