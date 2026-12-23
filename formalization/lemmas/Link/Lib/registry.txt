@@ -70,3 +70,14 @@ s10/ca/yea | Pill.ca.yea.battery | simp | caYea_l2
 s10/ca/dif | Pill.ca.dif.battery | rw | caDif_l2 lib _ _ _ _ _ (by assumption)
 s10/ca/pat | Pill.ca.pat.battery | rw | caPat_l2 lib _ _ _ _ _ (by assumption)
 s10/ca/lot | Pill.ca.lot.battery | rw | caLot_l2 lib _ _ _ _ _ (by assumption)
+# The core `+pi`, `+distribute`, `+double-int` (lemmas/Link/Lib/Pi.lean); context `C pi.battery Pill.lib`, resp.
+# `Pill.lib`.  `+slot:pi` and `+edit:pi` at an axis that is not 0.
+s10/pi/cons | Pill.pi.cons.battery | simp | piCons_l2
+s10/pi/hed | Pill.pi.hed.battery | simp | piHed_l2
+s10/pi/tel | Pill.pi.tel.battery | simp | piTel_l2
+s10/pi/slot | Pill.pi.slot.battery | rw | piSlot_l2 lib _ _ _ _ (by omega)
+s10/pi/compose | Pill.pi.compose.battery | simp | piCompose_l2
+s10/pi/edit | Pill.pi.edit.battery | rw | piEdit_l2 lib _ _ _ _ _ (by omega)
+s10/pi/prune | Pill.pi.prune.battery | simp | piPrune_l2
+s10/distribute | Pill.distribute.battery | simp | distribute_l2
+s10/double-int | Pill.double_int.battery | simp | doubleInt_l2
