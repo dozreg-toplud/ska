@@ -58,9 +58,10 @@ variable {ans : CallAns}
 variable {gul : Noun}
 
 /-- **What a run handed back, after blocks that change nothing old** (`CallExt`), with a new block `t` as the
-target: still what a call toward the goal hands back. -/
+target: still what a call toward the goal hands back.  At any flag `W`, the same in and out (a half gives a
+half). -/
 theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nb : NextL LS}
-    {ex : Nat → Prop} (P : PostN sa s4 laz th region nb) (X : CallExtX ex s4 s5 region)
+    {ex : Nat → Prop} {W : Prop} (P : PostN sa s4 laz th region nb W) (X : CallExtX ex s4 s5 region)
     (hexA : ∀ o, o < sa.g.bo → ¬ ex o) (hexE : ∀ q ∈ entries (A 0) nb.laz whole, ¬ ex q.o)
     {t : Nat} (ht : s4.g.bo ≤ t)
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
@@ -70,7 +71,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t) (hC : ChainN s4.g.bo s5)
     (hF : FamP sa s5 laz nb.laz)
     (hN : Names sa s5 (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
-    PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ := by
+    PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ W := by
   have b1 := P.bo_le
   have b2 := X.bo_le
   have r1 := P.re_le
@@ -92,7 +93,14 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
           subst e
           exact (P.own.th hn).lp)
       edges := fun hok => (P.edges hok).seqT hE P.bo_le
-        (P.tgt hok (Nat.le_refl _) ⟨Or.inr rfl, fun a => NoJmp.of_elt hok a⟩)
+        (by
+          rcases P.th_new with a | a
+          · exact ⟨Or.inl a, fun _ => P.th_nojmp (NoJmp.of_elt hok a)⟩
+          · have a' : nb.th.there = th.there := a
+            rw [a']
+            exact ⟨Or.inr rfl, fun b => by
+              have := P.th_nojmp (by rw [a']; exact NoJmp.of_elt hok b)
+              rw [a'] at this; exact this⟩)
       own := ⟨P.own.old.transX X.owns P.bo_le hexA, fun _ => hOw,
         ⟨fun _ => hOw, fun q hq => X.owns.1 _ (eo q hq) (hexE q hq) (P.own.g.ent q hq)⟩⟩
       defs := P.defs.trans hD P.re_le (fun _ _ h => h.elim)
@@ -162,7 +170,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
 
 /-- `PostN.extX` when no old label is taken. -/
 theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nb : NextL LS}
-    (P : PostN sa s4 laz th region nb) (X : CallExt s4 s5 region) {t : Nat} (ht : s4.g.bo ≤ t)
+    {W : Prop} (P : PostN sa s4 laz th region nb W) (X : CallExt s4 s5 region) {t : Nat} (ht : s4.g.bo ≤ t)
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
     (htc : CelLab s5 t)
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
@@ -170,7 +178,7 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t) (hC : ChainN s4.g.bo s5)
     (hF : FamP sa s5 laz nb.laz)
     (hN : Names sa s5 (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
-    PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ :=
+    PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ W :=
   P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft htc hJ hD hNJ hOw hE hB hC hF hN
 
 set_option maxHeartbeats 3200000 in
@@ -669,7 +677,8 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         have h0 := hNB r (PB.defs r (hreg r hr).2 (hnl r hr) (hno r hr))
         rw [hS5] at h0
         exact h0) rfl (fun _ ep body ha => by cases ha; exact hepB)
-  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailB (gul := gul) env code PreOK.envIf hE rp p hp region PQ
+  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailB (gul := gul) env code PreOK.envIf hE rp p hp region PQ.toH
+    (fun hT => hT.g _ _ _ _ _ _ _ _)
     (sK := rew s4 R) (by show sx.g.bo ≤ s4.g.bo; exact PB.bo_le) (by show s4.g.bo ≤ S5.g.bo; omega)
     (Nat.le_refl _) eo4
     (fun q hq p' hp' => by

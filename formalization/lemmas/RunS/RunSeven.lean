@@ -469,17 +469,18 @@ theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   { toPostN1 := Pq.toPostN1.then Pp W hW, fam := hF, names := hN }
 
 /-- **`q` toward a goal with a need, then `p` toward what `q` handed back**: the steps of the families compose
-(`FamP.then`); the other clauses are `PostN.thenG`. -/
+(`FamP.then`); the other clauses are `PostN.thenG`.  At any flag `W`, the same for both parts and for the whole
+(two halves give a half). -/
 theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
-    (Pq : PostN sa s1 laz th region nq) (Pp : PostN s1 sb nq.laz nq.th region nex) :
-    PostN sa sb laz th region nex :=
+    {W : Prop} (Pq : PostN sa s1 laz th region nq W) (Pp : PostN s1 sb nq.laz nq.th region nex W) :
+    PostN sa sb laz th region nex W :=
   Pq.thenG Pp.toPostN1 ((Pq.fam).then (Pp.fam) Pq.re_le)
     ((Pq.names).trans (Pp.names) Pq.re_le Pq.bo_le
       (fun x hx h => (Pq.regs x h).1.resolve_left (by omega))
       (fun ep hep ⟨q, hq, e⟩ => by
         rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩
         · omega
-        · exact ⟨e', he', heq.trans e⟩))
+        · exact ⟨e', he', heq.trans e⟩)) W (fun w => ⟨w, w⟩)
 
 /-! ## 3. The two equations compose -/
 
