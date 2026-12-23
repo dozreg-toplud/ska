@@ -31,6 +31,7 @@ import lemmas.Link.Mold.Keys
 import lemmas.Link.Mold.LazeCopyEq
 import lemmas.Link.Mold.LazeFromSure
 import lemmas.Link.Mold.LazeInto
+import lemmas.Link.Mold.LazeMay
 import lemmas.Link.Mold.LazeWant
 import lemmas.Link.Mold.Lazy
 import lemmas.Link.Mold.LookSet

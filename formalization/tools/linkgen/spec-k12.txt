@@ -1,0 +1,47 @@
+# Helper k12's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+laze-collapse` (Hoon line 8267): the twin of `+shape-collapse` (spec-k2.txt) on a `laze`; the model is
+# `lazeCollapseT` (lemmas/Run/Model/Ska/RunShape.lean 552), the form `member` calls (MemberSweep.lean 37): the fuel
+# of `+inter2-collapse` fixed by `colFuel`.  (In a table after `+inter1-to-inter2`, `+laze-to-inter1`, `+lax-out`;
+# `h_col`: `+inter2-collapse` has no link yet, the same premise as `+shape-collapse`'s.)
+'s6/laze-collapse/$': dict(model='lazeCollapseT', call='lazeCollapseT laz less', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'],
+    pre=['have h_i12 := fun (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace) (he : i12 less intr = some r) => «s6/inter1-to-inter2».l2 lib (ctx := ctx) (by den_fit) intr less hl2 hl1 r he gul tr',
+         'have h_l2i := fun (laz : Laze S) (r : I1 S) (gul : Noun) (tr : Trace) (he : lazeToI1 laz = some r) => «s6/laze-to-inter1».l2 lib (ctx := ctx) (by den_fit) laz hl2 r he gul tr'],
+    open='intro r he gul tr; simp only [lazeCollapseT, lazeCollapse, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨i1, h1, i, h2, o, h3, rfl⟩ := he; have ha := fun gul tr => h_l2i _ _ gul tr h1; have hb := fun gul tr => h_i12 _ _ _ gul tr h2; have hc := fun gul tr => h_col _ _ _ _ gul tr h3; clear h1 h2 h3 h_l2i h_i12 h_col',
+    assume=['(h_col : ∀ (fuel : Nat) (intr : I2) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace), inter2Collapse fuel intr less = some r → '
+            'minkR lib gul tr (C {row:s6/inter2-collapse/$} (C (C intr.toNoun less.toNoun) ctx)) {row:s6/inter2-collapse/$} = some (Tone.zero r.toNoun))']),
+# `+laze-may` (Hoon line 8255): the trap (model `mayGo`) calls itself through the gate of its `+roll` (model `mayStep`,
+# lemmas/Link/Mold/LazeMay.lean).  THE GATE takes the trap's link at its two items as hypotheses (`h_y`, `h_n`: the
+# trap core of its context `[tf [intr rest]]` with `intr` edited, `rest` is `ctx` of the statement, the battery `tf` a part of what the bell knows);
+# THE TRAP is proved by the induction over the forks (`k12_I2_ind`) and pays them from its induction hypotheses
+'s6/laze-may/$/^0/$/^0/$': dict(model='mayStep', call='mayStep y n acc', recursive=False, imports=['lemmas.Link.Mold.LazeMay'],
+    trap=dict(of='s6/laze-may/$', name='fork', rec=False, res='need-ordered', vars=[('y', 'need-inter2'), ('n', 'need-inter2'), ('acc', 'need-ordered')],
+              subj='C {fol} (C (C (C {y} {n}) {acc}) (C {part:tf} (C i0 {ctx})))'),
+    hyps=['(h_y : ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C tf (C y.toNoun ctx)) tf = some (Tone.zero (mayGo y).toNoun))',
+          '(h_n : ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C tf (C n.toNoun ctx)) tf = some (Tone.zero (mayGo n).toNoun))'],
+    # the bell knows the trap's battery: the run calls it as its formula (`hk_tf` gives `tf` as that formula)
+    pre=['have htf : tf = {row:s6/laze-may/$/^0/$} := by first | exact hk_tf | exact cast (by kernel_rfl) hk_tf', 'subst htf'],
+    extra=['mayStep']),
+# the trap: its subject `[tf [intr [laze-may-battery [[laz less] ctx]]]]` (`=/  intr` on the gate's subject, then `|-`);
+# the induction over `intr` stands in `pre` (the script after it runs in the one case `I2.mk s f`), the halves of the
+# induction hypothesis (`ih1`, `ih2`) pay the gate's `h_y`, `h_n` where the fold asks for them
+'s6/laze-may/$/^0/$': dict(model='k12_mayGoT', call='k12_mayGoT intr', recursive=False, imports=['lemmas.Link.Mold.LazeMay', 'lemmas.Link.ModelEq.AliasLink'],
+    trap=dict(of='s6/laze-may/$', name='may', rec=False, res='need-ordered', vars=[('intr', 'need-inter2')],
+              subj='C {fol} (C {intr} (C {row:s6/laze-may/$} (C (C lz ls) {ctx})))'),
+    pre=['revert gul tr', 'induction intr using k12_I2_ind', 'rename_i s f ih', 'intro gul tr', 'have ih1 := fun p hp => (ih p hp).1', 'have ih2 := fun p hp => (ih p hp).2', 'clear ih'],
+    fold=dict(thm='rollT_l2', gate='s6/laze-may/$/^0/$/^0/$', item=['y', 'n'], acc=['acc']),
+    # (k12, NOT BUILT yet) the bunt of `need-inter2` is called on `ctx` and its link asks `hl1` there (xd-5)
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'],
+    extra=['k12_mayGo_mk', 'k12_I2_toNoun_mk']),
+# the gate (as `+laze-collapse`, spec above): `+laze-to-inter1`, `+inter1-to-inter2` by their links at the witnesses of
+# the model's equation, the trap by its own, `+lax-out` in the table
+'s6/laze-may/$': dict(model='lazeMay', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1', 'lemmas.Link.Mold.LazeMay'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'],
+    pre=['have h_i12 := fun (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace) (he : i12 less intr = some r) => «s6/inter1-to-inter2».l2 lib (ctx := ctx) (by den_fit) intr less hl2 hl1 r he gul tr',
+         'have h_l2i := fun (laz : Laze S) (r : I1 S) (gul : Noun) (tr : Trace) (he : lazeToI1 laz = some r) => «s6/laze-to-inter1».l2 lib (ctx := ctx) (by den_fit) laz hl2 r he gul tr'],
+    extra=['k12_mayGoT'], open='intro r he gul tr; simp only [lazeMay, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨i1, h1, i, h2, rfl⟩ := he; have ha := fun gul tr => h_l2i _ _ gul tr h1; have hb := fun gul tr => h_i12 _ _ _ gul tr h2; clear h1 h2 h_l2i h_i12'),
+# the bunt of `need-inter2` (the sample of the gate of the `+roll` of `+laze-may` is made by the mold): `[[%none ~] ~]`
+# its `$` is the `$;` of an inner `|-` (a bell with no arm name, `s6/need-inter2/$+` in layer one): it normalizes the
+# bunt through the mold `need-ordered` (its bunt `[%none ~]`) and the library's `list` (`hl1`)
+'s6/need-inter2/$': dict(bunt='C (C (A 1701736302) (A 0)) (A 0)', hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+'s7/need-ordered/$': dict(bunt='C (A 1701736302) (A 0)'),
