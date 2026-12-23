@@ -16,19 +16,8 @@ open Nock
 
 open SkaModel
 
-noncomputable def n0 : Nomm := (Nomm.n6 (Nomm.n3 (Nomm.n0 6)) (Nomm.n1 (A 1)) (Nomm.n1 (A 0)))
-noncomputable def n1 : Nomm := (Nomm.n6 (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1)) (Nomm.n0 6)) (Nomm.n1 (A 0)) (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 6))) (Nomm.n0 6) (Nomm.n0 0))
-noncomputable def n2 : Nomm := (Nomm.n6 n0 n1 (Nomm.n2 (Nomm.n0 1) (Nomm.n1 Pill.nhda8fbbcd91ce) (some (Prod.mk (bellAt st tab 2) (some (A 0))))))
-noncomputable def n3 : Nomm := (Nomm.n7 (Nomm.n0 1) n2)
-noncomputable def n4 : Nomm := (Nomm.cons n3 (Nomm.n0 1))
 def x472 : Noun := C (C (A 0) (A 1)) (C (A 6) (C Pill.comp.ha5658211f050 (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6))))))) (C (C (A 0) (A 6)) (C (A 0) (A 0))))) (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) Pill.nhda8fbbcd91ce)))))
-noncomputable def n6 : Nomm := (Nomm.cons (Nomm.cons (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 7) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 7) x472) Pill.comp.hbc3df32630ef))) (Nomm.n0 1))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 56) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none))))) (Nomm.n0 25)) (Nomm.n0 13))
-noncomputable def n7 : Nomm := (Nomm.n6 (Nomm.n6 (Nomm.n3 (Nomm.n0 6)) (Nomm.n6 (Nomm.n3 (Nomm.n0 12)) (Nomm.n3 (Nomm.n0 13)) (Nomm.n1 (A 1))) (Nomm.n1 (A 1))) n6 (Nomm.n0 0))
-noncomputable def n8 : Nomm := (Nomm.cons n7 (Nomm.n0 1))
-noncomputable def n9 : Nomm := (Nomm.cons (Nomm.n0 1) (Nomm.n0 1))
-noncomputable def n10 : Nomm := (Nomm.n7 n9 (Nomm.n7 (Nomm.n10 6 (Nomm.n0 28) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))))
 
-attribute [link_gen] n0 n1 n2 n3 n4 n6 n7 n8 n9 n10
 
 /-- The row of `s4/validate-cape/$`. -/
 abbrev «s4/validate-cape/$».row : Row := row0
@@ -36,7 +25,7 @@ abbrev «s4/validate-cape/$».row : Row := row0
 theorem «s4/validate-cape/$».at : tab.get 0 = some «s4/validate-cape/$».row := by kernel_rfl
 
 /-- The nomm of `s4/validate-cape/$`, as the dump has it. -/
-noncomputable def «s4/validate-cape/$».nomm : Nomm := (Nomm.n7 n4 (Nomm.n7 (Nomm.cons (Nomm.n5 (Nomm.n0 14) (Nomm.n0 2)) (Nomm.n0 1)) (Nomm.n0 6)))
+noncomputable def «s4/validate-cape/$».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 1) (Nomm.n6 (Nomm.n6 (Nomm.n3 (Nomm.n0 6)) (Nomm.n1 (A 1)) (Nomm.n1 (A 0))) (Nomm.n6 (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1)) (Nomm.n0 6)) (Nomm.n1 (A 0)) (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 6))) (Nomm.n0 6) (Nomm.n0 0)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 Pill.nhda8fbbcd91ce) (some (Prod.mk (bellAt st tab 2) (some (A 0))))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n5 (Nomm.n0 14) (Nomm.n0 2)) (Nomm.n0 1)) (Nomm.n0 6)))
 
 theorem «s4/validate-cape/$».nomm_eq : nommOf st tab «s4/validate-cape/$».row.c = «s4/validate-cape/$».nomm := by kernel_rfl
 
@@ -61,7 +50,7 @@ abbrev «s4/validate-bell/$».row : Row := row1
 theorem «s4/validate-bell/$».at : tab.get 1 = some «s4/validate-bell/$».row := by kernel_rfl
 
 /-- The nomm of `s4/validate-bell/$`, as the dump has it. -/
-noncomputable def «s4/validate-bell/$».nomm : Nomm := (Nomm.n7 n8 (Nomm.n7 (Nomm.cons (Nomm.n5 (Nomm.n0 14) (Nomm.n0 2)) (Nomm.n0 1)) (Nomm.n0 6)))
+noncomputable def «s4/validate-bell/$».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n6 (Nomm.n6 (Nomm.n3 (Nomm.n0 6)) (Nomm.n6 (Nomm.n3 (Nomm.n0 12)) (Nomm.n3 (Nomm.n0 13)) (Nomm.n1 (A 1))) (Nomm.n1 (A 1))) (Nomm.cons (Nomm.cons (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 7) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 7) x472) Pill.comp.hbc3df32630ef))) (Nomm.n0 1))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 56) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none))))) (Nomm.n0 25)) (Nomm.n0 13)) (Nomm.n0 0)) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n5 (Nomm.n0 14) (Nomm.n0 2)) (Nomm.n0 1)) (Nomm.n0 6)))
 
 theorem «s4/validate-bell/$».nomm_eq : nommOf st tab «s4/validate-bell/$».row.c = «s4/validate-bell/$».nomm := by kernel_rfl
 
@@ -81,7 +70,7 @@ abbrev «row2/».row : Row := row2
 theorem «row2/».at : tab.get 2 = some «row2/».row := by kernel_rfl
 
 /-- The nomm of `row2/`, as the dump has it. -/
-noncomputable def «row2/».nomm : Nomm := (Nomm.cons n10 (Nomm.n7 (Nomm.cons (Nomm.n0 1) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 29) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none))))))
+noncomputable def «row2/».nomm : Nomm := (Nomm.cons (Nomm.n7 (Nomm.cons (Nomm.n0 1) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 28) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none))))) (Nomm.n7 (Nomm.cons (Nomm.n0 1) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 29) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none))))))
 
 theorem «row2/».nomm_eq : nommOf st tab «row2/».row.c = «row2/».nomm := by kernel_rfl
 

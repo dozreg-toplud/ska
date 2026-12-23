@@ -150,12 +150,9 @@ def row1 : Row := Row.mk (K.cell (K.lit 158) k129) 158 c83 K.any
 def row2 : Row := Row.mk (K.cell (K.lit 366) (K.cell K.any (K.cell (K.cell (K.cell (K.lit 342) (K.cell (K.cell (K.lit 343) (K.cell (K.cell (K.lit 344) (K.cell (K.lit 345) (K.cell K.any (K.lit 347)))) (K.lit 351))) (K.lit 354))) (K.cell (K.cell K.any (K.cell (K.cell (K.lit 357) (K.cell (K.cell K.any (K.cell (K.lit 359) K.any)) K.any)) (K.cell K.any (K.cell K.any (K.cell K.any (K.cell K.any (K.cell K.any (K.lit 364)))))))) (K.cell (K.lit 377) (K.cell K.any (K.lit 390))))) K.any))) 366 (Cert.n0 0) K.any
 /-- row 3: s16/mas/$ -/
 def row3 : Row := Row.mk (K.cell (K.lit 379) (K.cell K.any (K.cell (K.cell (K.cell (K.lit 342) (K.cell (K.cell (K.lit 343) (K.cell (K.cell (K.lit 344) (K.cell (K.lit 345) (K.cell K.any (K.lit 347)))) (K.lit 351))) (K.lit 354))) (K.cell (K.cell K.any (K.cell (K.cell (K.lit 357) (K.cell (K.cell K.any (K.cell (K.lit 359) K.any)) K.any)) (K.cell K.any (K.cell K.any (K.cell K.any (K.cell K.any (K.cell K.any (K.lit 364)))))))) (K.cell (K.lit 377) (K.cell K.any (K.lit 390))))) K.any))) 379 (Cert.n0 0) K.any
-def t133 : Tr Row := (Tr.node (some row3) Tr.nil Tr.nil)
-def t134 : Tr Row := (Tr.node (some row1) t133 Tr.nil)
-def t135 : Tr Row := (Tr.node (some row2) Tr.nil Tr.nil)
-def t136 : Tr Row := (Tr.node (some row0) t134 t135)
+def t133 : Tr Row := (Tr.node (some row0) (Tr.node (some row1) (Tr.node (some row3) Tr.nil Tr.nil) Tr.nil) (Tr.node (some row2) Tr.nil Tr.nil))
 
-def tab : Tr Row := t136
+def tab : Tr Row := t133
 
 end Gen.Sock
 end Link
