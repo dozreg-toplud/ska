@@ -1,0 +1,16 @@
+# Helper k21's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+coerce-soft` (Hoon 6784), over helper k8's entries (spec-k8.txt; the first trap closes there): the second trap
+# (`coerceTry`, one `+mono-try-call` per request) and the gate; lemmas/Link/Mold/CoerceGate.lean.
+'s6/comp/$/coerce-soft/$/^1/$': dict(imports=['lemmas.Link.Mold.CoerceGate'], extra=['monoTryCall_loop']),
+# the gate: `h_ring`: every value of `call.cole.jets.long-ska` is the noun of a ring (`+$  ring  [path @]`; the model
+# keeps the map as raw nouns and builds the `Ring` by `ringOfNoun`): what the map's mold says, `Comp.RingNoun`
+'s6/comp/$/coerce-soft/$': dict(imports=['lemmas.Link.Mold.CoerceGate', 'lemmas.Link.CacheForm'],
+    # (the whole list again: `h_ring` speaks of `callm`, `b`, and this file is read before spec-k8.txt)
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(callm : FinMap Bell Noun)', '(b : Bell)',
+          '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))', '(hb : slot? 223 pay = some b.toNoun)',
+          '(h_ring : ∀ u : Noun, Ana.Treap.get callm b = some u → (ringOfNoun u).toNoun = u)'],
+    open='intro r he gul tr; obtain ⟨ned, o⟩ := nex; have hless := slot_less hb; '
+         'obtain ⟨nd, req, g1, h1, hd1, (⟨rfl, rfl⟩ | ⟨p, l, ws, kon, rub, g2, fail, g3, first, g4, rfl, h2, hd2, h3, hd3, h4, rfl⟩)⟩ := coerceSoftM_cases hrun he <;> clear he; '
+         'rotate_left; rcases hr : Ana.Treap.get callm b with _ | u <;> simp only [hr, jumpOpR_none, jumpOpR_some] at h3; '
+         'rotate_left; have hu := h_ring u hr; generalize ringOfNoun u = rng at h3 hu; subst hu; rotate_left; rotate_left',
+    extra=['getByB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some', 'alMap_nil']),
