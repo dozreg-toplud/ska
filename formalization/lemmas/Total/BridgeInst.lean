@@ -101,8 +101,51 @@ theorem bridgeUX {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (C
   exact bridgeU (clsS_sccOrd hs _) (askRankX hI hcov hin hS hscc hinl) (rkOf_le L.code b)
     (wholeS_sccOrd hs _ _ hw) hd hD hm
 
+/-- **(DEM-BRIDGE-U) on the driver of the poke's model**: for `func` a member of the set `scc` it is called with,
+`+compile-unary` of `func` with the compile on demand ends in the straight and the cache of `unaryRunX`
+(`InstanceX.lean`: the driver inside the branch `unaryArmX` of the poke's model). -/
+theorem bridgeUX_run {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (CRX M)} {scc : M Bell Unit}
+    {func : Bell} {n : Nat} {c' cm : Drv.Cache} {s sm : Straight TM} {log : List Drv.Ev} (hI : InvB lib L)
+    (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code c.sccs)
+    (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
+    (hinl : InlInv L j c.rest.inl) (hw : WholeX L.code c.nary) (hd : SureDom (cacheOf c))
+    (hfm : func ∈ tapKeys scc)
+    (hD : DemU (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) func s c')
+    (hm : unaryRunX sccFuelX L j c.sccs scc c.rest.inl func (cacheOf c) n = some (sm, cm, log)) :
+    s = sm ∧ ∀ k, Drv.get c'.nary k = Drv.get cm.nary k ∧ Drv.get c'.sure k = Drv.get cm.sure k := by
+  have ef : (ordX sccFuelX L j c.sccs scc func).1 = tapKeys scc := by
+    show sccX sccFuelX L c.sccs scc func = tapKeys scc
+    simp [sccX, hfm]
+  unfold unaryRunX at hm
+  refine bridgeUX hI hcov hin hS hscc hinl hw hd hD (n := n) (log := log) ?_
+  rw [ef]
+  exact hm
+
+/-- **(DEM-BRIDGE) on the driver of the poke's model**: for `func` a member of the set `scc` it is called with,
+the compile on demand of the class of `func` ends in the cache of `sccRunX` (`SccArm.lean`: the driver inside the
+branch `sccArmX` of the poke's model). -/
+theorem bridgeX_run {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (CRX M)} {scc : M Bell Unit}
+    {func : Bell} {n : Nat} {c' cm : Drv.Cache} {log : List Drv.Ev} (hI : InvB lib L)
+    (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code c.sccs)
+    (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
+    (hinl : InlInv L j c.rest.inl) (hw : WholeX L.code c.nary) (hd : SureDom (cacheOf c))
+    (hfm : func ∈ tapKeys scc)
+    (hD : Dem (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c)
+      (ordX sccFuelX L j c.sccs scc func) c')
+    (hm : sccRunX sccFuelX L j c.sccs scc c.rest.inl func (cacheOf c) n = some (cm, log)) :
+    ∀ k, Drv.get c'.nary k = Drv.get cm.nary k ∧ Drv.get c'.sure k = Drv.get cm.sure k := by
+  have ef : (ordX sccFuelX L j c.sccs scc func).1 = tapKeys scc := by
+    show sccX sccFuelX L c.sccs scc func = tapKeys scc
+    simp [sccX, hfm]
+  unfold sccRunX at hm
+  refine bridgeX hI hcov hin hS hscc hinl hw hd hD (n := n) (log := log) ?_
+  rw [ef]
+  exact hm
+
 end Formalization.SkaModel.Total
 
+#print axioms Formalization.SkaModel.Total.bridgeX_run
+#print axioms Formalization.SkaModel.Total.bridgeUX_run
 #print axioms Formalization.SkaModel.Total.bridgeUX
 #print axioms Formalization.SkaModel.Total.wholeS_sccOrd
 #print axioms Formalization.SkaModel.Total.askRankX
