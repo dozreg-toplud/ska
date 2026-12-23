@@ -74,3 +74,40 @@
           '(simp only [if_pos (by assumption : ∀ x : Bell, x ∈ Total.tapKeys sc → Ana.Treap.has nary x = true)])'],
     extra=['gasPairs_l2', 'tapInB_l2'],
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)']),
+# `+compiled-nary` (Hoon 9966 to 9975), an arm of the core of the state (`s3`).  The context is written out
+# (`hshape`, opened by `subst` first thing): `[battery state outer]` with `state-0` = `[%0 long-ska jets-hot cache]`,
+# because the miss branch EDITS `cache.state` in the context (`=^`, Nock `[10 [1015 ..] ..]`) and an edit inside a
+# context that is a variable does not compute.  The library core that `by` is built on is at 262143 of `outer`,
+# the core of `+compile-scc` at 7 of `outer`.  The model `compiledNaryM` (lemmas/Link/Drv/Callee.lean) takes the
+# product of `+compile-scc` at a miss as data (`hcs`, the callee's link as a hypothesis under the miss; its
+# theorem is `compileScc_pill`, lemmas/Link/Drv/CompileScc.lean).  The two cases of the model are opened in `open`
+# (`hg`), so that the product is a pair of two terms when the run ends.
+'s3/compiled-nary/$': dict(
+    model='compiledNaryM', door=False, partial=True, recursive=False, imports=['lemmas.Link.Drv.Callee'],
+    binders='(c cT : CacheX) (m : FinMap Bell (Straight Raw.RawStGenCheck.TM)) (sc : FinMap Bell Unit) (b3 outer lsF codeN jetsN callsN jhN outC : Noun) (b : Bell)',
+    sample='(C b.toNoun (FinMap.setNoun sc))', call='compiledNaryM c cT m b',
+    renc='(C (Straight.toNoun ({0}).1) (Frame.cacheNoun ({0}).2))', rtype='Straight Raw.RawStGenCheck.TM × CacheX',
+    pre=['subst hshape'],
+    open='unfold compiledNaryM; intro r he gul tr; cases hg : Ana.Treap.get c.nary b <;> simp only [hg, Option.some.injEq, Option.map_eq_some_iff] at he <;> (try specialize hcs hg) <;> (first | (obtain ⟨s, hs, rfl⟩ := he) | subst he)',
+    extra=['getByB_l2', 'gotByB_l2', 'hg', 'cacheNoun_nary', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    hyps=['(hshape : ctx = C b3 (C (C (A 0) (C lsF (C jhN (Frame.cacheNoun c)))) outer))',
+          '(hl2 : slot? 262143 outer = some Pill.layer2)', '(hout : slot? 7 outer = some outC)',
+          '(hcode : slot? 14 lsF = some codeN)', '(hjets : slot? 2 lsF = some jetsN)', '(hcalls : slot? 30 lsF = some callsN)'],
+    assume=['(hcs : Ana.Treap.get c.nary b = none → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/compile-scc/$} (C (C (FinMap.setNoun sc) (C (C codeN (C jetsN callsN)) (C jhN (Frame.cacheNoun c)))) outC)) {row:s6/compile-scc/$} = some (Tone.zero (C (FinMap.toNoun Straight.toNoun m) (Frame.cacheNoun cT))))']),
+# `+compiled-mono` (Hoon 9952 to 9961), the twin of `+compiled-nary` on `mono.cache.state` (at 6 of the cache): the
+# context written out the same way.  The model `compiledMonoM` takes the product `[[s n-ary] cT]` of
+# `+compile-unary` at a miss as data (`hcu`, the callee's link as a hypothesis under the miss; the gate is
+# `compileUnary_pill`, lemmas/Link/Drv/CompileUnary.lean, its trap is not linked yet).  At a miss the Nock puts
+# the straight into `mono` of the cache that the callee returned and edits the cache (`cacheNoun_edit_mono`).
+'s3/compiled-mono/$': dict(
+    model='compiledMonoM', door=False, partial=True, recursive=False, imports=['lemmas.Link.Drv.Callee'],
+    binders='(c cT : CacheX) (s : Straight Raw.RawStGenCheck.TM) (nmN : Noun) (sc : FinMap Bell Unit) (b3 outer lsF codeN jetsN callsN jhN outC : Noun) (b : Bell)',
+    sample='(C b.toNoun (FinMap.setNoun sc))', call='compiledMonoM c cT s b',
+    renc='(C (Straight.toNoun ({0}).1) (Frame.cacheNoun ({0}).2))', rtype='Straight Raw.RawStGenCheck.TM × CacheX',
+    pre=['subst hshape'],
+    open='unfold compiledMonoM; intro r he gul tr; cases hg : Ana.Treap.get c.mono b <;> simp only [hg, Option.some.injEq] at he <;> (try specialize hcu hg) <;> subst he',
+    extra=['getByB_l2', 'putByB_l2', 'hg', 'cacheNoun_mono', 'cacheNoun_edit_mono', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    hyps=['(hshape : ctx = C b3 (C (C (A 0) (C lsF (C jhN (Frame.cacheNoun c)))) outer))',
+          '(hl2 : slot? 262143 outer = some Pill.layer2)', '(hout : slot? 7 outer = some outC)',
+          '(hcode : slot? 14 lsF = some codeN)', '(hjets : slot? 2 lsF = some jetsN)', '(hcalls : slot? 30 lsF = some callsN)'],
+    assume=['(hcu : Ana.Treap.get c.mono b = none → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/compile-unary/$} (C (C b.toNoun (C (FinMap.setNoun sc) (C (C codeN (C jetsN callsN)) (C jhN (Frame.cacheNoun c))))) outC)) {row:s6/compile-unary/$} = some (Tone.zero (C (C (Straight.toNoun s) nmN) (Frame.cacheNoun cT))))']),

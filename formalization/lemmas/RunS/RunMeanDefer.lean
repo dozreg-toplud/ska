@@ -59,8 +59,8 @@ variable {gul : Noun}
 
 /-- The frame facts of a run from a state hold from the state with `re-gen` set back. -/
 theorem PostN1.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN1 sa sb laz th region nex) {R : Nat} (hR : R ≤ sa.g.re) :
-    PostN1 (rew sa R) sb laz th region nex where
+    {W : Prop} (P : PostN1 sa sb laz th region nex W) {R : Nat} (hR : R ≤ sa.g.re) :
+    PostN1 (rew sa R) sb laz th region nex W where
   shape := fun hS => P.shape (hS.same rfl)
   celKeep := fun o ho h => P.celKeep o ho (h.same rfl)
   parKeep := fun o ho h => P.parKeep o ho (h.same rfl)
@@ -81,8 +81,8 @@ theorem PostN1.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : 
   sofp_old := P.sofp_old
   cond_old := fun k hk => P.cond_old k (Nat.lt_of_lt_of_le hk hR)
   keep := P.keep
-  vw := fun _ hT hok hG =>
-    Total.VwN.rewBase (sa := rew sa R) (P.vw trivial hT (StOK_rew (s := rew sa R) (M := sa.g.re) hok hR) (hG.rew hR))
+  vw := fun w hT hok hG =>
+    Total.VwN.rewBase (sa := rew sa R) (P.vw w hT (StOK_rew (s := rew sa R) (M := sa.g.re) hok hR) (hG.rew hR))
       rfl rfl rfl rfl rfl hR
   front := P.front
   th_args := P.th_args
@@ -123,8 +123,8 @@ theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
 /-- **What a bracket hands back, from the state with `re-gen` set back below the registers of its ops**: the
 plain post (the registers that the ops name are new there). -/
 theorem PostNX.rew_base {X : Nat → Prop} {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat}
-    {nex : NextL LS} (P : PostNX X sa sb laz th region nex) {R : Nat} (hR : R ≤ sa.g.re)
-    (hX : ∀ x, X x → R ≤ x) : PostN (rew sa R) sb laz th region nex :=
+    {nex : NextL LS} {W : Prop} (P : PostNX X sa sb laz th region nex W) {R : Nat} (hR : R ≤ sa.g.re)
+    (hX : ∀ x, X x → R ≤ x) : PostN (rew sa R) sb laz th region nex W :=
   { toPostN1 := P.toPostN1.rew_base hR
     names := fun x ep hx hr hep he hq =>
       P.names x ep (Nat.lt_of_lt_of_le hx hR)
@@ -263,7 +263,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (twin_copyLS (D := fun _ => False) nt nb.laz).toLift h7c
   have huX : ∀ x ∈ flattenNeed subNed, x < sx.g.re ∧ HoonMap.get sx.g.cond x = none :=
     fun x hx => ⟨(hreg x hx).2, hcn x hx⟩
-  obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq
+  obtain ⟨hp5, PB, VB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq
     (Pole.hme b (flattenNeed subNed) body) (Pole.hmp b (flattenNeed subNed) body) rfl rfl hpa hok hG hg hS
     (fun x hx => huX x hx) (fun x hx => huX x hx)
     (fun c hc => by
@@ -277,6 +277,18 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     have hx : x ∈ flattenNeed subNed := by
       rcases h with h | h <;> simpa [Opt.poleRegs] using h
     exact (hreg x hx).1)
+  -- the view clauses of the bracket from `rew sx R`, in the form between two sides: the registers of `sub-ned`
+  -- (in use nowhere in `sx`) join the side at the step from `rew sx R` to `sx`, then ride through the bracket;
+  -- this is the rider-form argument of the pair's tail (`hQ` of `VwN.pairTail` with the need `sub-ned` riding)
+  have VQ : Total.VwTodo → Total.VwG (rew sx R) s5 laz.ents th.there (flattenNeed laz.sure.ned) nb.laz.ents prol
+      (flattenNeed nb.laz.sure.ned ++ flattenNeed subNed) := fun hT =>
+    Total.VwG.freshThen (s := rew sx R) (s' := sx) rfl rfl rfl rfl (Nat.le_refl _) hR
+      (fun ents y b j hb hj r hr hm => by
+        obtain ⟨b', hb', hf⟩ := Total.viewE_args_open hb hj hr
+        exact (hun r hm).blk y b' hb' (List.mem_append_right _ hf))
+      (fun r hr => (hreg r hr).1)
+      (VB hT (flattenNeed subNed) (fun x hx => by simpa [Opt.poleRegs] using hx)
+        (fun x hx => by simpa [Opt.poleRegs] using hx) (fun x hx => ⟨(hreg x hx).2, hnl x hx⟩))
   obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rp p hp region PQ
     (surP := ⟨subNed, HoonSet.empty⟩)
     (fun r hr => ⟨(hreg r hr).1, Nat.lt_of_lt_of_le (hreg r hr).2 PB.re_le⟩)
