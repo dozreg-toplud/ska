@@ -117,6 +117,37 @@ structure B1Ctx (T : Drv.Tab) (S : Bell → List Bell × List Bell) (rk : Bell �
   inv : PlanInv T S c0 U
   cov : ∀ x, AskReach T S b x → ∀ a ∈ (S x).1, (Drv.get U.nary a).isSome = true
 
+/-- **A miss of the compile on demand, seen from a cache `c'` behind it**: the class of `y` was compiled, with the
+asks `ks`, from a cache `cn` that is inside `c'`, holds the start cache, holds nothing of the class and is below
+the plan's cache; `c'` has the class; and the clause "asked" of `Dem.miss` at every bell of `ks`. -/
+def NodeIn (T : Drv.Tab) (S : Bell → List Bell × List Bell) (c0 U c' : Drv.Cache) (y : Bell) (ks : List Bell) :
+    Prop :=
+  ∃ (cn : Drv.Cache) (F : Nat) (lg : List Drv.Ev) (r : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev),
+    (∀ a, (Drv.get cn.nary a).isSome = true → (Drv.get c'.nary a).isSome = true) ∧
+    (∀ a ∈ (S y).1, (Drv.get c'.nary a).isSome = true) ∧
+    (∀ a, (Drv.get c0.nary a).isSome = true → (Drv.get cn.nary a).isSome = true) ∧
+    (∀ a ∈ (S y).1, Drv.get cn.nary a = Option.none) ∧ (∀ a ∈ (S y).1, Drv.get cn.sure a = Option.none) ∧
+    CacheLe [] cn U ∧ Drv.compileScc T F (S y).1 (S y).2 cn lg = some r ∧
+    (∀ k ∈ ks, k ∈ asksOf T (S y)) ∧
+    ∀ k ∈ ks, ∀ (c2 : Drv.Cache) (log2 : List Drv.Ev), CacheLe (S y).1 (delKey cn k) c2 →
+      Drv.get c2.nary k = Option.none → (∀ b ∈ (S y).1, Drv.get c2.nary b = Option.none) →
+      Drv.compileScc T F (S y).1 (S y).2 c2 log2 = Option.none
+
+theorem NodeIn.mono {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 U c' c'' : Drv.Cache} {y : Bell}
+    {ks : List Bell} (h : NodeIn T S c0 U c' y ks)
+    (hm : ∀ a, (Drv.get c'.nary a).isSome = true → (Drv.get c''.nary a).isSome = true) :
+    NodeIn T S c0 U c'' y ks := by
+  obtain ⟨cn, F, lg, r, h1, h2, rest⟩ := h
+  exact ⟨cn, F, lg, r, fun a ha => hm a (h1 a ha), fun a ha => hm a (h2 a ha), rest⟩
+
+theorem NodeIn.cls {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 U c' : Drv.Cache} {y a : Bell}
+    {ks : List Bell} (hS : ClsS S) (h : NodeIn T S c0 U c' y ks) (ha : a ∈ (S y).1) :
+    NodeIn T S c0 U c' a ks := by
+  have e : S a = S y := hS.same y a ha
+  unfold NodeIn
+  rw [e]
+  exact h
+
 mutual
 /-- **The compile on demand of a class that the root reaches ends below the plan's cache**; it changes a sure need
 only where it leaves a straight, and it adds straights only under the class. -/
@@ -127,8 +158,13 @@ theorem dem_b1 {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
       (∀ a, (Drv.get c0.nary a).isSome = true → (Drv.get c.nary a).isSome = true) →
       (∀ a, (Drv.get c.sure a).isSome = true → (Drv.get c.nary a).isSome = true ∨ ¬ Under T S x a) →
       CacheLe [] c' U ∧ (∀ a, Drv.get c'.sure a = Drv.get c.sure a ∨ (Drv.get c'.nary a).isSome = true) ∧
-        ∀ a, (Drv.get c'.nary a).isSome = true → (Drv.get c.nary a).isSome = true ∨ Under T S x a
-  | c, so, _, Dem.hit hh, _, _, _, h1, _, _, _ => ⟨h1, fun _ => Or.inl rfl, fun _ h => Or.inl h⟩
+        (∀ a, (Drv.get c'.nary a).isSome = true → (Drv.get c.nary a).isSome = true ∨ Under T S x a) ∧
+        (∀ a, (Drv.get c'.nary a).isSome = true → (Drv.get c.nary a).isSome = true ∨ a ∈ (S x).1 ∨
+          ∃ y ks k, NodeIn T S c0 U c' y ks ∧ k ∈ ks ∧ a ∈ (S k).1) ∧
+        ∀ a, (Drv.get c'.nary a).isSome = true → (Drv.get c.nary a).isSome = true ∨
+          ∃ ks, NodeIn T S c0 U c' a ks
+  | c, so, _, Dem.hit hh, _, _, _, h1, _, _, _ =>
+    ⟨h1, fun _ => Or.inl rfl, fun _ h => Or.inl h, fun _ h => Or.inl h, fun _ h => Or.inl h⟩
   | c, so, _, @Dem.miss _ _ _ cn _ asks fuel log r hmiss hL hin hask hc, x, hso, hx, h1, h2, h3, h4 => by
     have key := fun (p : ∀ a ∈ so.1, Drv.get c.nary a = Option.none) =>
       demL_b1 hC hL x (congrArg Prod.fst hso) hx (fun k hk => hso ▸ hin k hk) p h1 h2 h3 h4
@@ -144,7 +180,7 @@ theorem dem_b1 {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
         · rw [hXn a ha] at h; cases h
         · exact absurd ⟨x, AskReach.refl x, ha⟩ h
     obtain ⟨hkL, hwn⟩ := demL_keep hS.partS hL h2
-    obtain ⟨g1, g4, g5⟩ := key hXn
+    obtain ⟨g1, g4, g5, g6, g7⟩ := key hXn
     have hXn' : ∀ a ∈ (S x).1, Drv.get cn.nary a = Option.none := fun a ha => by
       cases hg : Drv.get cn.nary a with
       | none => rfl
@@ -167,7 +203,19 @@ theorem dem_b1 {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
       have hout : ∀ a, a ∉ (S x).1 → Drv.get c'.sure a = Drv.get cn.sure a := compileScc_sureOut hord hc
       have hall : (∀ a, a ∈ (S x).1 → (Drv.get c'.nary a).isSome = true) ∧
           ∀ a, (Drv.get cn.nary a).isSome = true → (Drv.get c'.nary a).isSome = true := compileScc_all hc
-      refine ⟨⟨fun a s ha => ?_, fun a ha => ?_⟩, fun a => ?_, fun a ha => ?_⟩
+      have hcnOf : ∀ a, a ∉ (S x).1 → (Drv.get c'.nary a).isSome = true → (Drv.get cn.nary a).isSome = true :=
+        fun a hax ha => by
+          have ha' : (Drv.get (fin ++ cn.nary) a).isSome = true := by rw [← f1]; exact ha
+          rw [get_append] at ha'
+          cases hf : Drv.get fin a with
+          | some v => exact absurd (f2 a v hf) hax
+          | none => rw [hf] at ha'; exact ha'
+      have hNode : NodeIn T S c0 U c' x asks :=
+        ⟨cn, fuel, log, (fin, c', log'), hall.2, hall.1, fun a ha => by
+            obtain ⟨s, hs0⟩ := Option.isSome_iff_exists.mp (h3 a ha)
+            rw [hkL.1 a s hs0]; rfl,
+          hXn', hXs', g1, hc, hin, hask⟩
+      refine ⟨⟨fun a s ha => ?_, fun a ha => ?_⟩, fun a => ?_, fun a ha => ?_, fun a ha => ?_, fun a ha => ?_⟩
       · have ha' : Drv.get (fin ++ cn.nary) a = some s := by rw [← f1]; exact ha
         rw [get_append] at ha'
         cases hf : Drv.get fin a with
@@ -207,6 +255,17 @@ theorem dem_b1 {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
             rcases g5 a ha' with h | ⟨k, hk, k', hkk, hak⟩
             · exact Or.inl h
             · exact Or.inr ⟨k', AskReach.step hk hkk, hak⟩
+      · by_cases hax : a ∈ (S x).1
+        · exact Or.inr (Or.inl hax)
+        · rcases g6 a (hcnOf a hax ha) with h | ⟨k, hk, hak⟩ | ⟨y, ks', k', hN, hk', hak⟩
+          · exact Or.inl h
+          · exact Or.inr (Or.inr ⟨x, asks, k, hNode, hk, hak⟩)
+          · exact Or.inr (Or.inr ⟨y, ks', k', hN.mono hall.2, hk', hak⟩)
+      · by_cases hax : a ∈ (S x).1
+        · exact Or.inr ⟨asks, hNode.cls hS hax⟩
+        · rcases g7 a (hcnOf a hax ha) with h | ⟨ks', hN⟩
+          · exact Or.inl h
+          · exact Or.inr ⟨ks', hN.mono hall.2⟩
 /-- **The compiles on demand inside the compile of a class that the root reaches**, from a cache without the
 class: the same, and the straights they add are under the asks of the class. -/
 theorem demL_b1 {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {c0 U : Drv.Cache} {b : Bell}
@@ -217,9 +276,14 @@ theorem demL_b1 {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
       (∀ a, (Drv.get c0.nary a).isSome = true → (Drv.get c.nary a).isSome = true) →
       (∀ a, (Drv.get c.sure a).isSome = true → (Drv.get c.nary a).isSome = true ∨ ¬ Under T S x a) →
       CacheLe [] cn U ∧ (∀ a, Drv.get cn.sure a = Drv.get c.sure a ∨ (Drv.get cn.nary a).isSome = true) ∧
+        (∀ a, (Drv.get cn.nary a).isSome = true → (Drv.get c.nary a).isSome = true ∨
+          ∃ k, k ∈ asksOf T (S x) ∧ Under T S k a) ∧
+        (∀ a, (Drv.get cn.nary a).isSome = true → (Drv.get c.nary a).isSome = true ∨
+          (∃ k, k ∈ ks ∧ a ∈ (S k).1) ∨ ∃ y ks' k', NodeIn T S c0 U cn y ks' ∧ k' ∈ ks' ∧ a ∈ (S k').1) ∧
         ∀ a, (Drv.get cn.nary a).isSome = true → (Drv.get c.nary a).isSome = true ∨
-          ∃ k, k ∈ asksOf T (S x) ∧ Under T S k a
-  | X, c, _, _, DemL.nil, _, _, _, _, _, h1, _, _, _ => ⟨h1, fun _ => Or.inl rfl, fun _ h => Or.inl h⟩
+          ∃ ks', NodeIn T S c0 U cn a ks'
+  | X, c, _, _, DemL.nil, _, _, _, _, _, h1, _, _, _ =>
+    ⟨h1, fun _ => Or.inl rfl, fun _ h => Or.inl h, fun _ h => Or.inl h, fun _ h => Or.inl h⟩
   | X, c, _, cn, @DemL.cons _ _ _ _ d d' c1 _ k ks hk hkX hs hD hs' hsure hL, x, hX, hx, hin, hXn, h1, h2, h3,
       h4 => by
     have keyL := fun (p1 : ∀ a ∈ X, Drv.get c1.nary a = Option.none) (p2 : CacheLe [] c1 U) (p3 : WholeS S c1)
@@ -252,7 +316,7 @@ theorem demL_b1 {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
         rcases h4 a ha with h | h
         · exact Or.inl (by rw [hs.1 a]; exact h)
         · exact Or.inr (fun ⟨k', hkk, hak⟩ => h ⟨k', AskReach.step hka hkk, hak⟩)
-    obtain ⟨e1, e4, e5⟩ := keyD (hx.trans (AskReach.step hka (AskReach.refl k))) d1 d2 d3 d4
+    obtain ⟨e1, e4, e5, e6, e7⟩ := keyD (hx.trans (AskReach.step hka (AskReach.refl k))) d1 d2 d3 d4
     obtain ⟨hdd, hwd', -⟩ := dem_keep hS.partS hD k rfl d2
     have hXn1 : ∀ a ∈ (S x).1, Drv.get c1.nary a = Option.none := fun a ha => by
       cases hg : Drv.get c1.nary a with
@@ -282,9 +346,12 @@ theorem demL_b1 {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
         · rw [h, hs.2 a hax] at ha
           exact (h4 a ha).imp (up a) id
         · exact Or.inl (by rw [hs'.1 a]; exact h)
-    obtain ⟨g1, g4, g5⟩ := keyL hXn1 c1le c1w (fun a ha => up a (h3 a ha)) c14
+    obtain ⟨g1, g4, g5, g6, g7⟩ := keyL hXn1 c1le c1w (fun a ha => up a (h3 a ha)) c14
     obtain ⟨hkL, -⟩ := demL_keep hS.partS hL c1w
-    refine ⟨g1, fun a => ?_, fun a ha => ?_⟩
+    have d'cn : ∀ a, (Drv.get d'.nary a).isSome = true → (Drv.get cn.nary a).isSome = true := fun a h => by
+      obtain ⟨s, hs0⟩ := Option.isSome_iff_exists.mp h
+      rw [hkL.1 a s (by rw [hs'.1 a]; exact hs0)]; rfl
+    refine ⟨g1, fun a => ?_, fun a ha => ?_, fun a ha => ?_, fun a ha => ?_⟩
     · rcases g4 a with h | h
       · by_cases hax : a ∈ (S x).1
         · exact Or.inl (h.trans (hsure a hax))
@@ -299,6 +366,20 @@ theorem demL_b1 {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
         · exact Or.inl (by rw [← hs.1 a]; exact h')
         · exact Or.inr ⟨k, hka, h'⟩
       · exact Or.inr h
+    · rcases g6 a ha with h | ⟨k', hk', hak⟩ | ⟨y, ks', k', hN, hk', hak⟩
+      · have hd' : (Drv.get d'.nary a).isSome = true := by rw [← hs'.1 a]; exact h
+        rcases e6 a hd' with h' | h' | ⟨y, ks', k', hN, hk', hak⟩
+        · exact Or.inl (by rw [← hs.1 a]; exact h')
+        · exact Or.inr (Or.inl ⟨k, List.mem_cons_self, h'⟩)
+        · exact Or.inr (Or.inr ⟨y, ks', k', hN.mono d'cn, hk', hak⟩)
+      · exact Or.inr (Or.inl ⟨k', List.mem_cons_of_mem _ hk', hak⟩)
+      · exact Or.inr (Or.inr ⟨y, ks', k', hN, hk', hak⟩)
+    · rcases g7 a ha with h | ⟨ks', hN⟩
+      · have hd' : (Drv.get d'.nary a).isSome = true := by rw [← hs'.1 a]; exact h
+        rcases e7 a hd' with h' | ⟨ks', hN⟩
+        · exact Or.inl (by rw [← hs.1 a]; exact h')
+        · exact Or.inr ⟨ks', hN.mono d'cn⟩
+      · exact Or.inr ⟨ks', hN⟩
 end
 
 /-! ## (B1) -/
@@ -317,13 +398,19 @@ theorem b1Ctx_plan {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bel
 
 /-- **(B1): the compile on demand of the class of `b` ends below the cache of the driver on the plan of `b`**:
 every straight of `c'` is in the plan's cache, with its sure need.  And: the compile on demand changes a sure need
-only where it leaves a straight, and its straights are those of the start and of the classes that `b` reaches. -/
+only where it leaves a straight; its straights are those of the start and of the classes that `b` reaches; a
+straight that the start does not have is of the class of `b` or of the class of an ask of a miss (`NodeIn`); and
+the class of a straight that the start does not have was compiled at a miss. -/
 theorem bridge_b1 {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {N n : Nat} {b : Bell}
     {c0 c' U : Drv.Cache} {lg : List Drv.Ev} (hS : ClsS S) (hr : AskRank T S rk) (hN : rk b ≤ N)
     (hw : WholeS S c0) (hd : SureDom c0) (hU : Drv.compileAll T n (plan T S N b) c0 [] = some (U, lg))
     (hD : Dem T S c0 (S b) c') :
     CacheLe [] c' U ∧ (∀ a, Drv.get c'.sure a = Drv.get c0.sure a ∨ (Drv.get c'.nary a).isSome = true) ∧
-      ∀ a, (Drv.get c'.nary a).isSome = true → (Drv.get c0.nary a).isSome = true ∨ Under T S b a := by
+      (∀ a, (Drv.get c'.nary a).isSome = true → (Drv.get c0.nary a).isSome = true ∨ Under T S b a) ∧
+      (∀ a, (Drv.get c'.nary a).isSome = true → (Drv.get c0.nary a).isSome = true ∨ a ∈ (S b).1 ∨
+        ∃ y ks k, NodeIn T S c0 U c' y ks ∧ k ∈ ks ∧ a ∈ (S k).1) ∧
+      ∀ a, (Drv.get c'.nary a).isSome = true → (Drv.get c0.nary a).isSome = true ∨
+        ∃ ks, NodeIn T S c0 U c' a ks := by
   obtain ⟨hC, hle⟩ := b1Ctx_plan hS hr hN hw hd hU
   exact dem_b1 hC hD b rfl (AskReach.refl b) hle hw (fun _ h => h) (fun a ha => Or.inl (hd a ha))
 

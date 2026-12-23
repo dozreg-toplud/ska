@@ -23,6 +23,7 @@ every compile of the streams, 0 false.
 * `planInv_start` (THEOREM): the start cache has it, from `WholeS S c0` and `SureDom c0`.
 * `planInv_step` (THEOREM): a compile of a class of `S` keeps it, and the cache behind is above the cache in front.
 * `planInv_all` (THEOREM): so does `Drv.compileAll` along a list of classes of `S`.
+* `clsS_sccOrd` (THEOREM): `ClsS` at the instance (`sccOrd` of what `+scc-of` computes, `SccIs`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -131,7 +132,27 @@ theorem planInv_all {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 : Dr
     obtain ⟨hI2, hle2⟩ := planInv_all hS l (fun so hso => hl so (List.mem_cons_of_mem _ hso)) _ _ _ hI1 h2
     exact ⟨hI2, hle1.trans hle2⟩
 
+/-! ## The instance -/
+
+section Inst
+open Formalization.SkaModel.Ana Formalization.SkaModel.Bake
+variable {M : Type → Type → Type} [Treap M]
+
+/-- **The table of classes of the instance**: `ClsS` of `sccOrd`, from `SccIs` (what `+scc-of` computes). -/
+theorem clsS_sccOrd {code : M Bell (VarEntry M)} {scc : Bell → List Bell} (hs : SccIs code scc) (T : Drv.Tab) :
+    ClsS (sccOrd T scc) where
+  self := fun b => sccIs_self hs b
+  same := fun k a ha => by
+    have e : scc a = scc k := sccIs_cls hs k a ha
+    unfold sccOrd
+    rw [e]
+  ord := fun k b hb => (sccOrd_mem T scc k b).mp hb
+  mem := fun k b hb => (sccOrd_mem T scc k b).mpr hb
+
+end Inst
+
 end Formalization.SkaModel.Total
 
+#print axioms Formalization.SkaModel.Total.clsS_sccOrd
 #print axioms Formalization.SkaModel.Total.planInv_step
 #print axioms Formalization.SkaModel.Total.planInv_all

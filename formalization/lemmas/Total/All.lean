@@ -126,6 +126,7 @@ import lemmas.Total.AuditUnaryRet
 import lemmas.Total.AuditUnaryStable
 import lemmas.Total.BakeMid
 import lemmas.Total.BridgeB1
+import lemmas.Total.BridgeB2
 import lemmas.Total.CacheKeep
 import lemmas.Total.CensusR
 import lemmas.Total.CoCtx
