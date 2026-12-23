@@ -19,6 +19,8 @@ coordinator accepted on 2026-12-23, before the lift itself:
    hypothesis); `nommF_lib`, `minkF_lib`: the reference with fuel grows with the library.
 4. `totL k lib`: the two total libraries (`k`: `false` a block, `true` a hunk where the call of `lib` does not
    return or does not decode), with `scryLe_totL`, `totL_total`, `totL_fake_block`, `totL_fake_crash`.
+5. `minkF_gate0`, `frameRel_lib`, `stands_lib`: THE RENDERER'S `+mack` DOES NOT READ THE SCRY CALL, so the
+   relation of frames (`FrameRel`: `MackRel`, `MackSame`) is the same at every two libraries.
 
 `LibAt` is a class with no field; the forms of track FIN that take the library from the section (`runOps`,
 `blockStep`, `runFrom`, `Run`) are written here at a NAMED library with the instance given (`@runFrom lib ⟨⟩`),
@@ -483,6 +485,75 @@ theorem totL_fake_crash (lib : Lib) (gul : Noun) {Bad : Tone → Prop} (hb : ∀
   | none => exact Or.inr ⟨rfl, Or.inr ⟨scryAt_totL_none h, hb⟩⟩
   | some d => exact Or.inl (scryAt_totL_some h)
 
+/-! ## 6. The renderer's `+mack` does not read the scry call
+
+`+mack` of a trap is `+mink` with no scry gate (`A 0`), and at the gate `A 0` the case of `%12` crashes before the
+scry call.  So `MackRel`, `MackSame`, hence `FrameRel` and "the trace stands" (`Stands`), are the same at every
+two libraries: a relation of frames got at a total library is the relation at the real one. -/
+
+theorem minkStep_gate0 (lib lib' : Lib) (go : Trace → Noun → Noun → Option Tone) (trace : Trace) (s f : Noun) :
+    minkStep lib (A 0) go trace s f = minkStep lib' (A 0) go trace s f := by
+  unfold minkStep
+  split
+  all_goals first
+    | rfl
+    | simp only [if_pos (rfl : A 0 = A 0)]
+
+/-- **`+mink` with no scry gate is the same at every library.** -/
+theorem minkF_gate0 (lib lib' : Lib) : ∀ (n : Nat), minkF lib (A 0) n = minkF lib' (A 0) n
+  | 0 => rfl
+  | n + 1 => by
+    funext t s f
+    show minkStep lib (A 0) (minkF lib (A 0) n) t s f = minkStep lib' (A 0) (minkF lib' (A 0) n) t s f
+    rw [minkF_gate0 lib lib' n]
+    exact minkStep_gate0 lib lib' _ t s f
+
+theorem mink_gate0 (lib lib' : Lib) (t : Trace) (s f : Noun) (r : Tone) :
+    Mink lib (A 0) t s f r ↔ Mink lib' (A 0) t s f r := by
+  unfold Mink
+  constructor
+  · rintro ⟨n, h⟩; exact ⟨n, by rw [← minkF_gate0 lib lib' n]; exact h⟩
+  · rintro ⟨n, h⟩; exact ⟨n, by rw [minkF_gate0 lib lib' n]; exact h⟩
+
+theorem mackRel_lib (lib lib' : Lib) {trap n : Noun} (h : MackRel lib trap n) : MackRel lib' trap n := by
+  obtain ⟨a, b, e, hm⟩ := h
+  exact ⟨a, b, e, (mink_gate0 lib lib' _ _ _ _).1 hm⟩
+
+theorem mackSame_lib (lib lib' : Lib) {trap' trap : Noun} (h : MackSame lib trap' trap) :
+    MackSame lib' trap' trap := by
+  obtain ⟨a', b', a, b, e', e, hz, hr⟩ := h
+  refine ⟨a', b', a, b, e', e, fun n => ?_, ?_⟩
+  · rw [← mink_gate0 lib lib', ← mink_gate0 lib lib']; exact hz n
+  · constructor
+    · rintro ⟨r, h⟩
+      obtain ⟨r2, h2⟩ := hr.1 ⟨r, (mink_gate0 lib lib' _ _ _ _).2 h⟩
+      exact ⟨r2, (mink_gate0 lib lib' _ _ _ _).1 h2⟩
+    · rintro ⟨r, h⟩
+      obtain ⟨r2, h2⟩ := hr.2 ⟨r, (mink_gate0 lib lib' _ _ _ _).2 h⟩
+      exact ⟨r2, (mink_gate0 lib lib' _ _ _ _).1 h2⟩
+
+/-- **A frame that stands for a frame of `+mink` at a library stands for it at every library.**  (By the
+constructors as they are found: the premises that read the library are `MackRel` and `MackSame` only.) -/
+theorem frameRel_lib (lib lib' : Lib) {N : Needs} {fi fm : Frame} (h : FrameRel lib N fi fm) :
+    FrameRel lib' N fi fm := by
+  cases h
+  all_goals
+    constructor
+    all_goals first
+      | assumption
+      | exact mackRel_lib lib lib' (by assumption)
+      | exact mackSame_lib lib lib' (by assumption)
+
+theorem forall2_frameRel_lib (lib lib' : Lib) {N : Needs} {t tm : Trace} (h : Forall2 (FrameRel lib N) t tm) :
+    Forall2 (FrameRel lib' N) t tm := by
+  induction h with
+  | nil => exact Forall2.nil
+  | cons hf _ ih => exact Forall2.cons (frameRel_lib lib lib' hf) ih
+
+/-- **"The trace stands" is the same at every two libraries.** -/
+theorem stands_lib (lib lib' : Lib) {N : Needs} {t : Trace} : Stands lib N t ↔ Stands lib' N t :=
+  ⟨fun ⟨tm, h⟩ => ⟨tm, forall2_frameRel_lib lib lib' h⟩, fun ⟨tm, h⟩ => ⟨tm, forall2_frameRel_lib lib' lib h⟩⟩
+
 end Formalization.SkaModel.RunSpec
 
 open Formalization.SkaModel.RunSpec in
@@ -499,3 +570,5 @@ open Formalization.SkaModel.RunSpec in
 #print axioms minkF_lib
 open Formalization.SkaModel.RunSpec in
 #print axioms totL_total
+open Formalization.SkaModel.RunSpec in
+#print axioms stands_lib
