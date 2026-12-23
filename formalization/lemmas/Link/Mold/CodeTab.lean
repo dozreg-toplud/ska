@@ -41,6 +41,40 @@ noncomputable def CodeTab.nomm (c : CodeTab) (b : Bell) : Option Nomm := (Treap.
 noncomputable def codeTabOf (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (VarEntry FinMap)) : CodeTab :=
   Frame.mapK (fun b e => (e.nomm, (fl.1 b).getD (false, false))) code
 
+/-! ## The hint tags of `+hinted` (track PS)
+
+`?=(hint-static p.nomm)` and `?=(hint-dynamic p.p.nomm)` are chains of tests `=(tag c)` in the Nock; the loop of the
+script took them one test a round.  With the model's flag opened once, in the form of the Nock's tests (the
+constant on the left), the chain falls in one step: where the flag is yes the tag is one of the constants (the
+cases, then `subst`), where it is no every test is no. -/
+
+theorem hintStatic_true_iff (t : Nat) : hintStatic t = true ↔ (t = 1953853282 ∨ t = 2036429432) := by
+  unfold hintStatic HintTag.bout HintTag.xray
+  constructor <;> intro h
+  · simp at h; omega
+  · simp; omega
+
+theorem hintStatic_false_iff (t : Nat) : hintStatic t = false ↔ (¬ 1953853282 = t ∧ ¬ 2036429432 = t) := by
+  unfold hintStatic HintTag.bout HintTag.xray
+  constructor <;> intro h
+  · simp at h; omega
+  · simp; omega
+
+theorem hintDynamic_true_iff (t : Nat) : hintDynamic t = true ↔
+    (t = 1953853282 ∨ t = 2036429432 ∨ t = 1852403827 ∨ t = 2020501866 ∨ t = 1702259052 ∨ t = 1802401128 ∨
+      t = 1684955496 ∨ t = 1702063980 ∨ t = 1851876717 ∨ t = 1953460339 ∨ t = 1735355507) := by
+  unfold hintDynamic HintTag.bout HintTag.xray HintTag.spin HintTag.jinx HintTag.live HintTag.slog Tag.hunk Tag.hand Tag.lose Tag.mean Tag.spot
+  constructor <;> intro h
+  · simp at h; omega
+  · simp; omega
+
+theorem hintDynamic_false_iff (t : Nat) : hintDynamic t = false ↔
+    (¬ 1953853282 = t ∧ ¬ 2036429432 = t ∧ ¬ 1852403827 = t ∧ ¬ 2020501866 = t ∧ ¬ 1702259052 = t ∧ ¬ 1802401128 = t ∧
+      ¬ 1684955496 = t ∧ ¬ 1702063980 = t ∧ ¬ 1851876717 = t ∧ ¬ 1953460339 = t ∧ ¬ 1735355507 = t) := by
+  unfold hintDynamic HintTag.bout HintTag.xray HintTag.spin HintTag.jinx HintTag.live HintTag.slog Tag.hunk Tag.hand Tag.lose Tag.mean Tag.spot
+  constructor <;> intro h
+  · simp at h; omega
+  · simp; omega
 /-- **`+got:by`** on the code table (the encoders written out, in the form a run meets them). -/
 theorem gotCode_l2 (lib : Lib) (c : CodeTab) (b : Bell) (e : Nomm × Bool × Bool) (h : Treap.get c b = some e)
     (gul : Noun) (tr : Trace) :
