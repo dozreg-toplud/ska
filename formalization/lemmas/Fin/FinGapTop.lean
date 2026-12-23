@@ -37,7 +37,12 @@ OPT, its `optStepG`); and, in the place of the old `hd`, `hf` and of `GhostScan`
 (NEED-KEEPS) is no hypothesis: it is the totality track's `needKeepsI`.  The `%fast` step of (k) is proved inside
 `gapG` (the totality track's `fast_needOf`: the caches are emptied, or kept with the same answers).
 
-**The gate.**  `soundG` and `gapG` stand at the default scry gate `A 0` BY INTENT (`lemmas/RunS/DEFAULT-GATE.txt`,
+**With one more state predicate.**  `soundGX`, `gapGX`: the same at the invariant `fun st => InvG libT pk st ∧ X st`,
+for a predicate `X` that the two pokes and a `%fast` poke keep from `X` alone (`hX : PokeKeeps pk X`, `hXf`) and
+that holds at the empty state (`hX0`); (OPT) is asked at that invariant.  Track OPT instantiates `X`
+(`lemmas/Opt/NaryQ.lean`).  `soundG` / `gapG` are kept as they were (the case with no `X`).
+
+**The gate.**  `soundG`, `gapG`, `soundGX`, `gapGX` stand at the default scry gate `A 0` BY INTENT (`lemmas/RunS/DEFAULT-GATE.txt`,
 part A): `soundG` reads the totality track's `needKeepsI`, which is at `A 0`.  The rest of the file is at the
 section gate.
 -/
@@ -191,6 +196,89 @@ theorem gapG (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX M
   libFormat := hlf
   mookFormat := hmf
 
+/-! ## The same with one more state predicate beside `InvG` -/
+
+/-- A code clause holds at a stronger invariant. -/
+theorem DireCode.imp {σ : Type} {lib : Lib} {pk : σ → Ovum → Option (Prod TM × σ)} {Inv Inv' : σ → Prop}
+    (h : DireCode lib pk Inv) (hi : ∀ st, Inv' st → Inv st) : DireCode lib pk Inv' :=
+  fun st b m p st' hI hp => h st b m p st' (hi st hI) hp
+
+theorem FullCode.imp {σ : Type} {lib : Lib} {pk : σ → Ovum → Option (Prod TM × σ)} {Inv Inv' : σ → Prop}
+    (h : FullCode lib pk Inv) (hi : ∀ st, Inv' st → Inv st) : FullCode lib pk Inv' :=
+  fun st s f p st' hI hp => h st s f p st' (hi st hI) hp
+
+/-- `PokeSteps` at an invariant, and a predicate that the two pokes keep by itself, give `PokeSteps` at both. -/
+theorem pokeSteps_and {σ : Type} {pk : σ → Ovum → Option (Prod TM × σ)} {Inv X : σ → Prop}
+    (hs : PokeSteps pk Inv) (hX : PokeKeeps pk X) : PokeSteps pk (fun st => Inv st ∧ X st) where
+  dire := fun st b m p st' hI hp =>
+    ⟨⟨(hs.dire st b m p st' hI.1 hp).1, hX.dire st b m p st' hI.2 hp⟩, (hs.dire st b m p st' hI.1 hp).2⟩
+  full := fun st s f p st' hI hp =>
+    ⟨⟨(hs.full st s f p st' hI.1 hp).1, hX.full st s f p st' hI.2 hp⟩, (hs.full st s f p st' hI.1 hp).2⟩
+
+/-- **`Sound` of the instance at `InvG` and one more state predicate `X`** that the two pokes keep by itself
+(`hX`): `soundG` with (OPT) asked at the stronger invariant.  (Track OPT's instance: `X` is its invariant of the
+straights of the caches, `lemmas/Opt/NaryQ.lean`.)  At the default gate, as `soundG`. -/
+theorem soundGX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
+    {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
+    (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
+    (hG : GhostKeeps (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hC : NaryCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hCM : MonoCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    {X : StX M H → Prop} (hX : PokeKeeps (pokeSF (armsI A0 env fold frozen) (optArm passesH)) X)
+    (hO : OptStep libT (armsI A0 env fold frozen)
+      (fun st => InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st)) :
+    Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
+      (fun st => InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st) := by
+  have hs := pokeStepsG A0 hrf hsoft hW hWN hF hG hC hCM (Total.needKeepsI A0 hrf hsoft hW hWN hF).toFin
+  have hd := (direCode_of_con (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft)
+    (memberOpt_of hWN hF) hs).imp
+    (Inv' := fun st => InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st) (fun st h => h.1)
+  have hf := (fullCode_of_con (stepArms_I A0 env fold frozen) (armsI_jetRoot A0 env fold frozen) hsoft
+    (optInvX_of_walkPre hW hsoft) (memberOpt_of hWN hF) hs
+    (fun st s f r hI hk => ⟨scanKeepsD _ (fastOK_N hrf) regsOK_N hI.1.n.inv hk, hI.1.n.nary⟩)
+    (fun st s f r hI hk => scanArmX_root (env := env) (jet := jetX XN) (fold := fold) (frozen := frozen)
+      (fuel := anaFuel env (regX XN)) (bf := bakeFuel) (X := XN) hI.1.ps.invP.invK.invB hk)).imp
+    (Inv' := fun st => InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st) (fun st h => h.1)
+  exact sound_of_parts (pokeSteps_and hs hX) (hO hd hf).1 (hO hd hf).2
+
+/-- **`Assembly.Gap` over a bridge at `InvG` and one more state predicate `X`**: `gapG` with `X` beside `InvG`.
+`X` is kept by the two pokes (`hX`) and by a `%fast` poke (`hXf`) from `X` alone, and holds at the empty state
+(`hX0`); (OPT) is asked at the stronger invariant (`hO`).  The other hypotheses are those of `gapG`. -/
+theorem gapGX (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
+    {env : Env Total.Regs} {fold frozen : Bool} {hot : H} (hd0 : B.dec cor = some (emptyN hot))
+    (hpm : Assembly.PokeModel (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
+    (hls : Assembly.LibSlam libT) (hlf : Assembly.LibFormat libT) (hmf : Assembly.MookFormat libT)
+    (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
+    (hsoft : SoftRetX M Total.Regs libT sccFuelX) (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
+    (hG : GhostKeeps (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hC : NaryCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hCM : MonoCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    {X : StX M H → Prop} (hX : PokeKeeps (pokeSF (armsI A0 env fold frozen) (optArm passesH)) X)
+    (hXf : ∀ st r q p st', X st → (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st (Ovum.fast r q) = some (p, st') → X st')
+    (hX0 : X (emptyN hot))
+    (hO : OptStep libT (armsI A0 env fold frozen)
+      (fun st => InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st)) :
+    Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+      (InvOf B (fun st => InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st)) where
+  pokeModel := hpm
+  contract := sound_bridge B (soundGX A0 hrf hsoft hW hWN hF hG hC hCM hX hO)
+  halting := halting_of B (fun st s f₁ f₂ hI => fullAnswersM (gul := A 0) A0 hhe hrf hsoft hW st s f₁ f₂ hI.1.1)
+  invStart := invStart_of B hd0 ⟨⟨invM_emptyN libT hot, _, ghostAt_emptyN A0 libT env fold frozen _ hot,
+    ghostCon_emptyN A0 libT env fold frozen _ hot⟩, hX0⟩
+  invKept := invKept_of B (fun st r q p st' hI hp => by
+    obtain ⟨⟨hM, Q, hQ, hc⟩, hx⟩ := hI
+    obtain ⟨Q', hQ', hk⟩ := hG.fast st Q r q p st' hM hQ hp
+    refine ⟨⟨fastKeepsM A0 _ hM hp, Q', ghostAt_fast hQ hQ' hk, ghostCon_fast hc hk ?_⟩, hXf st r q p st' hx hp⟩
+    rcases Total.fast_needOf A0 env fold frozen _ hp with h1 | ⟨h1, h2⟩
+    · left
+      intro b
+      rw [h1]
+      simp [dropCache, Treap.get_empty]
+    · exact Or.inr ⟨by rw [h1], h2⟩)
+  libSlam := hls
+  libFormat := hlf
+  mookFormat := hmf
+
 end QRet
 end SkaModel
 end Formalization
@@ -200,3 +288,5 @@ end Formalization
 #print axioms Formalization.SkaModel.QRet.fullCode_of_con
 #print axioms Formalization.SkaModel.QRet.soundG
 #print axioms Formalization.SkaModel.QRet.gapG
+#print axioms Formalization.SkaModel.QRet.soundGX
+#print axioms Formalization.SkaModel.QRet.gapGX

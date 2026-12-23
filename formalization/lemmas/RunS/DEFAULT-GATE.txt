@@ -52,14 +52,14 @@ A. AT THE DEFAULT GATE BY INTENT: the roots (named in the list of the script) an
   readers, lemmas/Bwd/BwdTraceIn.lean: traceInMono_of_law traceIn_core traceIn_of_law
 
   REASON: reads the totality track's `needKeepsI` (`lemmas/Total`, outside the files of this commit), which is stated at the gate `A 0` until the text pass over the keeping facts of `lemmas/Total`
-  roots:   soundG (Fin/FinGapTop.lean)
-  readers, lemmas/Fin/FinGapTop.lean: gapG
+  roots:   soundG (Fin/FinGapTop.lean), soundGX (Fin/FinGapTop.lean; added by hand with the theorem, 2026-12-23)
+  readers, lemmas/Fin/FinGapTop.lean: gapG gapGX
 
   REASON: concludes `MackSame` / `FrameRel.mear` (`lemmas/Ska/Contract.lean`), which run the trap of a mean frame at the gate `A 0` by their definition (as `+mook` does), so (NEED-DET) is read at `A 0` (FIN; entry written by hand with the file, 2026-12-23, after the script's run)
   roots:   mackSame_reb (Fin/FinMearCold.lean)
   readers, lemmas/Fin/FinMearCold.lean: frameRel_mear_real
 
-  52 theorems (9 roots)
+  54 theorems (10 roots)
 
 B. THE REST: the files the script does not touch, and the statements that name a constant gate
 lemmas/Bwd/BwdSeam.lean
