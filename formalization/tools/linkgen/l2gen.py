@@ -1014,7 +1014,15 @@ def fold_alt(fo, sp, arms, door):
         if gpart: sys.exit('fold: %s is written for a pure gate with a total model (%s is none): roll_l2' % (fo['thm'], fo['gate']))
         named += ['(toN := %s)' % toN, '(f := fun (p : %s) (s : %s) => %s)' % (pty, sty, gcall)]
     else: named += ['(toN := %s)' % toN, '(gf := %s)' % gf, '(I := %s)' % inv]
-    # the gate's link, asked by the theorem at an item (a key with its value) and an accumulator within the invariant
+    # (track PG, run three; two causes helper k9 met at `+into-need`)  `init` of the fold: the Lean text of the FIRST
+    # accumulator.  The theorem asks `x = toN s` for the accumulator's noun `x` of the run; where `x` is a literal (the
+    # bunt of the gate's sample, `[%none ~]`) no unifier finds `s` in `needNoun ?s`, so the entry names it.
+    # `den` of the fold: the tactic for "the gate's context fits what its bell knows".  Default `den_door` (the
+    # context is the door's core, or the caller's own context unchanged); a gate built INSIDE A TRAP of the door has
+    # the trap's subject for its context, cells over the door's core: `den='den_over'` (lemmas/Link/Pg/HgForm.lean,
+    # which the entry imports) takes the cells one by one and the door at the end.
+    if 'init' in fo: named.append('(s := %s)' % fo['init'])
+    dn_ = '(by %s)' % fo.get('den', 'den_door')
     gbind = [a for a, _ in gargs if a not in gtrap.get('fix', {})]
     hyn = [re.match(r'\((\w+)', h).group(1) for h in sp.get('hyps', [])]
     ghy = []
@@ -1028,17 +1036,17 @@ def fold_alt(fo, sp, arms, door):
     xs_ = ' '.join('_' for _ in gargs); rf = ' '.join('rfl' for _ in gargs)
     intro = "intro p v hv s s' hi h gul tr" if F['item'] == 'kv' else "intro p hp s s' hi h gul tr"
     if gdoor:
-        ex = "exact «%s».l2 lib %s %s s.2 s' %s (by den_door) hi h %s gul tr" % (gname, barg, ' '.join(ghy), xs_, rf)
+        ex = "exact «%s».l2 lib %s %s s.2 s' %s %s hi h %s gul tr" % (gname, barg, ' '.join(ghy), xs_, dn_, rf)
     elif gpart:
-        ex = "exact «%s».l2 lib %s %s s' %s (by den_door) h %s gul tr" % (gname, barg, ' '.join(ghy), xs_, rf)
+        ex = "exact «%s».l2 lib %s %s s' %s %s h %s gul tr" % (gname, barg, ' '.join(ghy), xs_, dn_, rf)
     else:
-        ex = "injection h with h; subst h; exact «%s».l2 lib %s %s %s (by den_door) %s gul tr" % (gname, barg, ' '.join(ghy), xs_, rf)
+        ex = "injection h with h; subst h; exact «%s».l2 lib %s %s %s %s %s gul tr" % (gname, barg, ' '.join(ghy), xs_, dn_, rf)
     encs = list(gres[2])
     for a in items + acc:
         encs += [x for x in mold(gmold[a])[2] if x not in encs]
     encs += [x for x in ('listNoun', 'flag', 'HoonSet.toNoun_empty') if x not in encs]
     if F.get('tot'):
-        ex = "intro p hp s gul tr; exact «%s».l2 lib %s %s %s (by den_door) %s gul tr" % (gname, barg, ' '.join(ghy), xs_, rf)
+        ex = "intro p hp s gul tr; exact «%s».l2 lib %s %s %s %s %s gul tr" % (gname, barg, ' '.join(ghy), xs_, dn_, rf)
         return ('(l2_rw (%s lib %s) (first | assumption | rfl | (%s) | (simp [%s]; done)))' % (fo['thm'], ' '.join(named), ex, ', '.join(encs)))
     return ('(l2_rw (%s lib %s) (first | assumption | rfl | trivial | %s | (%s; %s) | (simp [%s]; done)))'
             % (fo['thm'], ' '.join(named), hI, intro, ex, ', '.join(encs)))
