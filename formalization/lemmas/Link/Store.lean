@@ -30,6 +30,10 @@ inductive Ref where
 structure Store where
   kids : Nat → Option (Ref × Ref)
   env : Nat → Noun
+  /-- **Weak kids**: the ids of the parts of `env i` IF it is a cell (it need not be one).  A store made from
+  a table has none; a store extended with the parts of a subject (`lemmas/Link/Vars.lean`) has them at the
+  ids that stand for those parts: this is how a knowledge keeps "the same noun as that part of the subject". -/
+  kidsW : Nat → Option (Ref × Ref) := fun _ => none
 
 def Store.val (st : Store) : Ref → Noun
   | .a n => A n
@@ -37,7 +41,8 @@ def Store.val (st : Store) : Ref → Noun
 
 /-- The parts of an id are the parts of its noun. -/
 def Store.OK (st : Store) : Prop :=
-  ∀ i h t, st.kids i = some (h, t) → st.env i = C (st.val h) (st.val t)
+  (∀ i h t, st.kids i = some (h, t) → st.env i = C (st.val h) (st.val t)) ∧
+  (∀ i h t, st.kidsW i = some (h, t) → ∀ a b, st.env i = C a b → a = st.val h ∧ b = st.val t)
 
 /-- The parts of a noun of the store, when the store has them. -/
 def Store.cell? (st : Store) : Ref → Option (Ref × Ref)
@@ -48,7 +53,7 @@ theorem Store.cell?_sound {st : Store} (hS : st.OK) {r h t : Ref} (e : st.cell? 
     st.val r = C (st.val h) (st.val t) := by
   cases r with
   | a n => cases e
-  | r i => exact hS i h t e
+  | r i => exact hS.1 i h t e
 
 /-! ## A binary trie by id -/
 
@@ -91,7 +96,7 @@ def envF (tr : Tr Ent) : Nat → Nat → Noun
           else A 0
       | none => A 0
 
-def mkStore (tr : Tr Ent) : Store := ⟨kidsOf tr, fun i => envF tr (i + 1) i⟩
+def mkStore (tr : Tr Ent) : Store := { kids := kidsOf tr, env := fun i => envF tr (i + 1) i }
 
 theorem envF_stable (tr : Tr Ent) : ∀ i k, i < k → envF tr k i = envF tr (i + 1) i := by
   intro i
@@ -141,6 +146,7 @@ theorem envF_stable (tr : Tr Ent) : ∀ i k, i < k → envF tr k i = envF tr (i 
               rw [ih j hj k (by omega), ih j hj i hj]
 
 theorem mkStore_ok (tr : Tr Ent) : (mkStore tr).OK := by
+  refine ⟨?_, fun i h t e => by cases e⟩
   intro i h t e
   have e' : kidsOf tr i = some (h, t) := e
   unfold kidsOf at e'
@@ -250,15 +256,19 @@ theorem split_sound {st : Store} (hS : st.OK) {k a b : K} {y : Noun}
       obtain ⟨h, t⟩ := p
       rw [hk] at e
       cases e
-      exact ⟨st.val h, st.val t, hy.trans (hS i h t hk), den_ofRef.mpr rfl, den_ofRef.mpr rfl⟩
+      exact ⟨st.val h, st.val t, hy.trans (hS.1 i h t hk), den_ofRef.mpr rfl, den_ofRef.mpr rfl⟩
 
-/-- The two parts, as far as known. -/
+/-- The two parts, as far as known.  A literal that is not known to be a cell gives its weak kids, when the
+store has them. -/
 def K.parts (st : Store) (k : K) : K × K :=
   match k.split st with
   | some p => p
   | none => match k with
     | .void => (.void, .void)
     | .atom _ => (.void, .void)
+    | .lit i => match st.kidsW i with
+      | some p => (K.ofRef p.1, K.ofRef p.2)
+      | none => (.any, .any)
     | _ => (.any, .any)
 
 theorem parts_sound {st : Store} (hS : st.OK) {k : K} {h t : Noun} (hy : den st k (C h t)) :
@@ -275,7 +285,15 @@ theorem parts_sound {st : Store} (hS : st.OK) {k : K} {h t : Noun} (hy : den st 
     | any => exact ⟨trivial, trivial⟩
     | void => exact hy.elim
     | atom n => cases hy
-    | lit i => exact ⟨trivial, trivial⟩
+    | lit i =>
+      show den st (match st.kidsW i with | some p => (K.ofRef p.1, K.ofRef p.2) | none => (K.any, K.any)).1 h ∧
+        den st (match st.kidsW i with | some p => (K.ofRef p.1, K.ofRef p.2) | none => (K.any, K.any)).2 t
+      cases hw : st.kidsW i with
+      | none => exact ⟨trivial, trivial⟩
+      | some p =>
+        obtain ⟨a, b⟩ := p
+        obtain ⟨e1, e2⟩ := hS.2 i a b hw h t hy.symm
+        exact ⟨den_ofRef.mpr e1, den_ofRef.mpr e2⟩
     | cell a b => cases e
 
 /-- The part at a path, as far as known. -/
@@ -446,7 +464,7 @@ theorem isRef_sound {st : Store} (hS : st.OK) : ∀ (k : K) (r : Ref) (y : Noun)
         simp only [Bool.and_eq_true] at e
         obtain ⟨y1, y2, rfl, h1, h2⟩ := hy
         rw [iha h y1 e.1 h1, ihb t y2 e.2 h2]
-        exact (hS i h t hk).symm
+        exact (hS.1 i h t hk).symm
 
 /-- Every noun of the first knowledge is one of the second (a sufficient test). -/
 def K.le (st : Store) : K → K → Bool

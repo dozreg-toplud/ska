@@ -22,6 +22,26 @@ import skalib as L
 from skalib import NODES, tail
 import l2gen
 
+# THE LIST of what a generated link asks of its caller, i.e. what `PokeModel` has to discharge from the poke's
+# entry.  It grows with the arms; add a line when a new arm asks for something new.
+HCTX = [
+    'WHAT THE TOP MUST SUPPLY (every hypothesis of a generated `.l2` that is not an argument of the model):',
+    ' H1 `hctx : den st ARM_ctxK ctx`: the context of the gate fits what the bell of the arm knows of it.  It holds:',
+    '    a. the battery of the door `+comp` and its payload (the compiler core) as literals of the store (pill nouns);',
+    '    b. `mode.gen = %run` in every bell of a code-emitting arm (FINDING 1: `dropping` is folded to `|`);',
+    '    c. `sofs.gen = ~` (the last field of `line-short`) in the bells of `+must`, `+must-at`, `+soft-new`, `+kerf`,',
+    '       `+set-tag`, `+split-sure`, `+into-sure`, .. (their sock ends `[any any any 0]` after `cond`);',
+    '    d. in the bell of `+run-shape`: a fresh `gen` (re 0, bo 1, blocks, tags, cond, soft, sofp all `~`).',
+    '    A caller hands a callee its `hctx` by `den_door` (battery and payload by `K.le`, the seven fields of `gen` by',
+    '    `den_gen`, the frame `[cache soft sofp sofs]` by `den_from`); at the top it comes from the poke.',
+    ' H2 `hrun : g.drop = false`: the model side of H1.b, on every door arm.',
+    ' H3 `hl1 : slot? 131071 ctx = some Pill.layer1` (the `Lay` arms) and `hl2 : slot? 262143 pay = some Pill.layer2`',
+    '    (door arms; axis 1048575 of the door core for a pure arm of the door): the standing links of the library',
+    '    are stated on `Pill.layer1/2`; passed down by callers, discharged once by `Pill.core_layer2`.',
+    ' H4 `h0 : axe ≠ 0` on `+lay-slot`: a precondition outside the domain of the model (`laySlot` at axis 0).',
+    ' H5 a gate passed to `+turn` returns on every item (`turn_l2` asks its link over `nock`); so far only literal gates.',
+]
+
 def norm(p):
     c = p.split('/')
     while len(c) > 1 and (c[-1] == '$' or c[-1].startswith('^')): c.pop()
@@ -95,6 +115,7 @@ def main():
                     '# 3. `certified` is the Python check (check.py --mode none --lean); layer one is a Lean theorem only for\n'
                     '#    the arms with an `L1 table`.  `L2 ms` is the time of the theorem in the build of this run.\n'
                     '# 4. A library arm of a door has no name in the dump: it is known by its formula and not counted.\n')
+            for line in HCTX: f.write('# ' + line + '\n')
             f.write('arm\tside\tbells\tcertified\tL1 table\tL2\tL2 ms\tSPEC keys\thl\tnext\n')
             for x in rows: f.write('\t'.join(str(y) for y in x) + '\n')
     for side in ('compiler', 'library'):
