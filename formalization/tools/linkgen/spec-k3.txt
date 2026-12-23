@@ -109,12 +109,12 @@
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h0 : axe ≠ 0)']),
 's6/comp/$/soft-cons/$': dict(door=True, model='softConsM', call='softConsM tops ned 1 k', recursive=False, opaque=True, disch='decide',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
-# `+soft-walk-emit`: the sample `[soft-walk nxt=@uwoo]` has a part with no face
-# (the model takes five arguments before its state: `fun_induction .. g` is refused, so an induction on `ned` that
-# generalizes the state; the caller names the faceless part of the sample `soft_walk`)
-'s6/comp/$/soft-walk-emit/$': dict(door=True, model='softWalkM', call='softWalkM soft_walk.1 soft_walk.2.1 soft_walk.2.2.1 soft_walk.2.2.2 nxt', inline=['re'], keeps=True,
-    binders='(soft_walk : SoftWalk) (nxt : Nat)',
-    open='obtain ⟨src, ned, k, res⟩ := soft_walk; dsimp only at *; revert hctx hrun; revert g; induction ned generalizing src k res nxt <;> intro nxt src k res g hctx hrun',
+# `+soft-walk-emit`: the sample `[soft-walk nxt=@uwoo]` has a part with no face: the entry gives the parts of the walk
+# as binders (the model takes them one by one).  A gate of the door that recurses on itself: the script's induction
+# over the arguments with `gen` generalized (track PS).  Table: `need-has-none`, `emir`, `emit` first
+'s6/comp/$/soft-walk-emit/$': dict(door=True, model='softWalkM', call='softWalkM src ned k res nxt', inline=['re'], keeps=True,
+    binders='(src : Nat) (ned : Need) (k : Sock) (res nxt : Nat)', sample='(C (softWalkNoun (src, ned, k, res)) (A nxt))',
+    imports=['lemmas.Link.Mold.SoftWalk'],
     extra=['softWalkNoun', 'needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'So.hed', 'So.tel', 'jmp0', 'Pole.toNoun', 'Termin.toNoun', 'listNoun', 'crashM', 'Tag.imm', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.hop', 'Tag.clq'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 # `+soft-walks`: `softWalksR` is the Hoon's loop on the flopped list (lemmas/Link/Mold/SoftWalk.lean)
