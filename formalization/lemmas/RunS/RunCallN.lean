@@ -1,5 +1,6 @@
 import lemmas.RunS.RunCall
 import lemmas.RunS.RunVwComb
+import lemmas.RunS.RunFrontVSite
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -245,7 +246,12 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
         obtain ⟨K, hK⟩ := KF.keep x b hb
         obtain ⟨b2, hb2, hp2⟩ := P.keep x _ hK
         exact ⟨b2, hb2, hp2⟩
-      vw := fun _ hT _ _ => hT.n _ _ _ _ _
+      vw := fun _ hT hok hG =>
+        kerf_then_vw (gul := gul) (sa := sa) (s := rew sa M) (s1' := rew s1 sa.g.re) KF (StOK_rew hok hM)
+          (⟨hG.th_args, hG.th_blk, hG.th_soft, hG.ent, fun r hr => Nat.lt_of_lt_of_le (hG.regs r hr) hM,
+            hG.nodup, hG.ncond, fun x hx => NoDef.same (s := sa) (s' := RunSpec.rew sa M) (hG.once x hx) rfl rfl rfl,
+            ⟨fun h => hG.own.th h, fun q hq => hG.own.ent q hq⟩, hG.cel.same rfl⟩ : GoalN (rew sa M) laz th)
+          (hV hT) rfl rfl rfl rfl rfl hM rfl rfl rfl rfl (by show sa.g.bo ≤ s1.g.bo; omega) (Nat.le_refl _)
       front := fun x b hx hb _ => by
         obtain ⟨K, hK⟩ := KF.keep x b hb
         exact front_trans hK (P.front x _ (by show x < s1.g.bo; omega) hK (fun y hy => (noE hy).elim))
@@ -725,7 +731,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
           simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
           rcases (callOp_regs' hpl).2 x hx with h | h
           · rw [h]; exact ⟨hpc, Or.inr (by simp [flattenNeed])⟩
-          · exact ⟨hsc x h, Or.inl (hreg x h).1⟩)), gb, ?_⟩
+          · exact ⟨hsc x h, Or.inl (hreg x h).1⟩)) (fun hT _ _ => hT.g _ _ _ _ _ _ _ _), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -1589,7 +1595,8 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
     (hB : SoftTop sa → BornP sa.g.bo sb nex.th.there) (hC : SoftTop sa → ChainN sa.g.bo sb)
     (hF : FamHome sa → FamG sb nex.laz ∧ FamFr sa sb)
     (hNm : Names sa sb (fun _ => False) (fun _ => False)) (hSh : BlkShape sa → BlkShape sb)
-    (hK : CelKeep sa sb) (hPK : ParKeep sa sb) (hCG : CelG sb nex.laz nex.th) :
+    (hK : CelKeep sa sb) (hPK : ParKeep sa sb) (hCG : CelG sb nex.laz nex.th)
+    (hV : Total.VwTodo → Total.VwF sa sb (Total.flatHeads goal) nex) :
     Post sa sb goal region nex where
   shape := hSh
   celKeep := hK
@@ -1608,7 +1615,7 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
   frame := fun o ho => P.frame o ho (fun _ => rfl) (fun q hq => by cases hq) (fun ⟨y, hy, _⟩ => by cases hy)
   th_lax := fun h => P.th_lax h rfl
   jumps := hJ
-  vw := fun hT _ _ => hT.f _ _ _ _
+  vw := fun hT _ _ => hV hT
   th_nojmp := hN
   own := P.own
   soft_old := fun o ho => P.soft_old o ho (fun q hq => by cases hq)
@@ -1661,14 +1668,15 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
 
 /-- The same of a run that jumps to no old block. -/
 theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (goal : CGoalL LS)
-    (P : PostN sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex) : Post sa sb goal region nex :=
+    (P : PostN sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex)
+    (hV : Total.VwTodo → Total.VwF sa sb (Total.flatHeads goal) nex) : Post sa sb goal region nex :=
   P.toPostN0.toFlat goal (P.jumps.wide (fun t ht h => absurd h (by
     show t ≠ sa.g.bo
     omega))) P.th_nojmp (fun hok => (P.edges hok).wide (fun t ht h => absurd h (by
     show t ≠ sa.g.bo
     omega))) P.born P.chain (fun hH => P.fam (FamG.ofSureFree hH (fun x hx => by cases hx)))
     ((P.names).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
-      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) P.shape P.celKeep P.parKeep P.celG
+      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) P.shape P.celKeep P.parKeep P.celG hV
 
 /-- The step of the block `[~ ~ jump-op]` for a jump op with arguments, `%jmp` or `%jmf`, when its requests can
 be honoured and its argument registers hold nouns: the oracle's answer is the outcome. -/
@@ -1875,7 +1883,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     rw [laxIn_ord, hord]; exact laxInO_noLax bNed (hen.nolax b bNed hbn)
   have X := jump_ext hok hM _ b (flattenNeed subNed) (fun x hx => (hreg x hx).2) hfin region
   have hblk := jump_blk (s0 := rew sa M) b _ subNed hfin hsc
-  obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region
+  obtain ⟨VT, hpb, PP, gb, RUN⟩ := direct_tail_core (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region
     (s1 := sa) (fun o h => unpM_lt hok h) X (PreOK.envIf.same (s := sa) rfl hps) (thA := jmp0 sa.g.bo) rfl
     ⟨_, hblk, rfl⟩ (hok.soft_none (Nat.le_refl _)) (CelLab.emitS_new (rew sa M) opsCel_nil)
     (surP := ⟨subNed, HoonSet.empty⟩) (fun r hr' => hreg r hr') hnd (fun r hr' => hsc r hr')
@@ -1907,7 +1915,24 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
       (fun x hx => by
         have hx' : x ∈ flattenNeed subNed := by
           rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hx <;> simpa [Opt.finRegs] using hx
-        exact Or.inl (hreg x hx').1))), ?_, gb⟩
+        exact Or.inl (hreg x hx').1)) (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim))
+    -- the flat view: the block of the jump op alone, from no head (`VwF.finBlock`), then the view of the tail
+    (fun hT => by
+      have V3 := VT hT
+      have L : Total.VwHG sa (emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩)
+          (Total.flatHeads (CGoalL.done : CGoalL LS)) [] sa.g.bo (flattenNeed subNed) :=
+        Total.VwF.toHG (Total.VwF.finBlock (s1 := sa) (s0 := rew sa M) (surN := ⟨subNed, HoonSet.empty⟩)
+          rfl rfl rfl rfl rfl hok0
+          (fun t ht => by rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht)
+          (fun j hj => by rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hj <;> simp [Opt.getJmps] at hj)
+          (fun x hx => by
+            have hx' : x ∈ flattenNeed subNed := by
+              rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hx <;> simpa [Opt.finRegs] using hx
+            rw [unproxy_fix (hsc x hx')]
+            exact hx')
+          (fun t ht => by rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))
+      exact Total.VwHG.toF (L.then V3 (Nat.le_succ _) hM (fun q hq => by cases hq)
+        (fun r hr => (hreg r (Total.mem_sideRegs_nil.1 hr)).1))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

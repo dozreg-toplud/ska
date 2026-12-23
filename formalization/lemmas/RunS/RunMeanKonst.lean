@@ -142,11 +142,20 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code sup (Nomm.mean p b q body k) laz th sa sb nex ∧ Ents E sb nex.laz := by
-  obtain ⟨hp5, PB, _, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hce n body)
+  obtain ⟨hp5, PB, VB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hce n body)
     (Pole.hcp n body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
     (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
   have PB := PB.toPostN (fun x _ h => by rcases h with h | h <;> cases h)
-  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rp p hp region PB (surP := Sure.bunt)
+  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rp p hp region PB.toH
+    -- the ops `%hce` / `%hcp` read no register: the bracket's view with no rider, and the need of the pair asks
+    -- nothing
+    (fun hT => by
+      have h := VB hT [] (fun x hx => by cases hx) (fun x hx => by cases hx) (fun x hx => by cases hx)
+      rw [List.append_nil, List.append_nil] at h
+      have e : flattenNeed nb.laz.sure.ned ++ flattenNeed (Sure.bunt : Sure LS).ned = flattenNeed nb.laz.sure.ned :=
+        List.append_nil _
+      rw [e]
+      exact h) (surP := Sure.bunt)
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     (by simp [Sure.bunt, flattenNeed])
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)

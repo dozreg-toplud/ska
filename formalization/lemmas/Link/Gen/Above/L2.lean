@@ -58,7 +58,7 @@ theorem «s8/ska-callgraph/$/^0/above».l2 (lib : Lib) {ctx : Noun} (hctx : den 
   all_goals (try subst_vars)
   all_goals (try rw [above_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/ska-callgraph/$/^0/above/$».nomm, fol0_fold, identNoun_inj_iff, identNoun_wut, listNoun])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/ska-callgraph/$/^0/above/$».nomm, fol0_fold, identNoun_inj_iff, identNoun_wut, listNoun] | (l2_peek <;> (try l2_norm [identNoun_inj_iff, identNoun_wut, listNoun]) <;> try l2_simp [«s8/ska-callgraph/$/^0/above/$».nomm, fol0_fold, identNoun_inj_iff, identNoun_wut, listNoun]) | l2_ctx | (l2_hsplit <;> (try l2_norm [identNoun_inj_iff, identNoun_wut, listNoun]) <;> (try (repeat l2_ih))) | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/ska-callgraph/$/^0/above/$».nomm, fol0_fold, identNoun_inj_iff, identNoun_wut, listNoun] | (l2_peek <;> (try l2_norm [identNoun_inj_iff, identNoun_wut, listNoun]) <;> try l2_simp [«s8/ska-callgraph/$/^0/above/$».nomm, fol0_fold, identNoun_inj_iff, identNoun_wut, listNoun]) | l2_ctx | (l2_hsplit <;> (try l2_norm [identNoun_inj_iff, identNoun_wut, listNoun]) <;> (try (repeat l2_ih))) | l2_split_if | (l2_stuck [identNoun_inj_iff, identNoun_wut, listNoun])))
   all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [identNoun_inj_iff, identNoun_wut, listNoun]))
   all_goals (try grind)
 

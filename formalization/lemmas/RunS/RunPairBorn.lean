@@ -50,12 +50,15 @@ soft calls of their labels are below `bo-gen` of `sK`; the registers of `lazP` a
 rides.  The equation ends at the target of the born need with the product `vp` of `p` requested there and the
 need of what came before riding FIRST among the riders (the order in which the law of the born blocks,
 `born_law2`, takes them): `pair_tailGoal` and `pair_tailG` go on to swap the two. -/
-theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem pair_tailB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
     (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
     {s1 sK s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {lazP : Lazy LS}
-    {nexFol : NextL LS} (PQ : PostN s1 s5 lazG thG region nexFol)
+    {nexFol : NextL LS} (PQ : PostNH s1 s5 lazG thG region nexFol)
+    (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned)
+      (nexFol.laz.ents ++ lazP.ents) nexFol.th.there
+      (flattenNeed nexFol.laz.sure.ned ++ flattenNeed lazP.sure.ned))
     (hK1 : s1.g.bo ≤ sK.g.bo) (hK5 : sK.g.bo ≤ s5.g.bo) (hKr : s1.g.re ≤ sK.g.re)
     (hFe : ∀ q ∈ entries (A 0) nexFol.laz whole, q.o < sK.g.bo)
     (hFp : ∀ q ∈ entries (A 0) nexFol.laz whole, ∀ p, HoonMap.get s5.sofp q.o = some p → p.o < sK.g.bo)
@@ -67,6 +70,8 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
     (hPl : nexFol.th.there < s1.g.bo → noLax lazP.sure.ned = true)
     (hPN : FamG s1 lazG → GFree s5 lazP ∧ PendFam s5 lazP) :
+    ((∀ l, l < s1.g.bo → (HoonMap.get s5.sofp l).isSome = true → (HoonMap.get s1.sofp l).isSome = true) →
+      Total.VwTodo → Total.VwN s1 s7 lazG thG nex) ∧
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
@@ -164,7 +169,28 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have b67 := L.bo_le
   have r67 := L.re_le
   have hth7 := L.th_new
-  refine ⟨hpre.same L.soft hp6, ?_, ?_, ?_⟩
+  -- the view with no guard (the first conjunct of the core): the operand's rider form, the run of `p` with the
+  -- need handed back riding, `+copy`
+  have VT : (∀ l, l < s1.g.bo → (HoonMap.get s5.sofp l).isSome = true → (HoonMap.get s1.sofp l).isSome = true) →
+      Total.VwTodo → Total.VwN s1 s7 lazG thG nex := fun hwas hT =>
+    Total.VwN.pairTail (lazG := lazG) (lazP := lazP) (hQ hT)
+      (PP.vw trivial hT PQ.ok hG5) (Total.VwG.copy PP.ok CP h7)
+      b35 r35 PQ.entL
+      (fun q hq => Or.inl (Nat.le_trans hK1 (pO ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩)).1))
+      hwas
+      (fun r hr => (PQ.regs r hr).1)
+      (fun r hr => Or.inl (Nat.le_trans hKr (NP.regs r hr).1))
+      (fun e he => Nat.lt_of_lt_of_le (eF ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)) hK5)
+      (fun q hq _ e he heq => by
+        have h1 := (pO ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩)).1
+        have h2 := eF ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)
+        have h3 : e.o < sK.g.bo := h2
+        have h4 : sK.g.bo ≤ q.o := h1
+        omega)
+      (fun r hr => ⟨(rFol r hr).2, fun hm => dPF r hm hr⟩)
+      b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
+      (fun F _ => (hT.s _ _ _ [] _).2)
+  refine ⟨VT, hpre.same L.soft hp6, ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
         shape := fun hS => L.shape (PP.shape (PQ.shape hS))
@@ -225,7 +251,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           obtain ⟨b6, hb6, hpar6⟩ := PP.keep o b5 hb5
           obtain ⟨b7, hb7, hpar7⟩ := L.keep o b6 hb6
           exact ⟨b7, hb7, hpar7.trans (hpar6.trans hpar5)⟩
-        vw := fun _ hT _ _ => hT.n _ _ _ _ _
+        vw := fun _ hT _ hG1 => VT (PQ.softWas hG1) hT
         front := fun o b ho hb hne => by
           obtain ⟨K1, h1⟩ := PQ.front o b ho hb hne
           refine ⟨K1, ?_⟩
@@ -430,5 +456,64 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     refine ⟨fc, fp, ?_⟩
     rw [← hpE]
     congr 1
+
+/-- `pair_tailB_core` without the view of the tail (the statement that the callers read). -/
+theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
+    {s1 sK s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {lazP : Lazy LS}
+    {nexFol : NextL LS} (PQ : PostNH s1 s5 lazG thG region nexFol)
+    (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned)
+      (nexFol.laz.ents ++ lazP.ents) nexFol.th.there
+      (flattenNeed nexFol.laz.sure.ned ++ flattenNeed lazP.sure.ned))
+    (hK1 : s1.g.bo ≤ sK.g.bo) (hK5 : sK.g.bo ≤ s5.g.bo) (hKr : s1.g.re ≤ sK.g.re)
+    (hFe : ∀ q ∈ entries (A 0) nexFol.laz whole, q.o < sK.g.bo)
+    (hFp : ∀ q ∈ entries (A 0) nexFol.laz whole, ∀ p, HoonMap.get s5.sofp q.o = some p → p.o < sK.g.bo)
+    (NP : NewNeed E sK s5 region lazP)
+    (hPF : ∀ r ∈ lazyRegs lazP, r ∉ lazyRegs nexFol.laz)
+    (gQ : Ents E s5 nexFol.laz)
+    (hride : rides env.cod p nexFol.laz = true) (hp5 : pre s5)
+    {nexSub : NextL LS} (h6 : rp (CGoalL.next lazP nexFol.th) region s5 = some (nexSub, s6))
+    {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
+    (hPl : nexFol.th.there < s1.g.bo → noLax lazP.sure.ned = true)
+    (hPN : FamG s1 lazG → GFree s5 lazP ∧ PendFam s5 lazP) :
+    pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
+    (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
+      WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
+      OracleAtA w.O ans gul code env fuel 0 → FitsS (gul := gul) code sup p subj →
+      (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
+      (nommA libT gul ans fuel w.trace subj p).isSome = true →
+      ∃ fc fP, RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with
+          | some (Tone.zero vp) =>
+              KS (gul := gul) w s5 (CGoalL.next lazP nexFol.th) vp fP ((nexFol.laz, subj, fc) :: rs)
+          | x => x)) :=
+  (pair_tailB_core (gul := gul) env code (pre := pre) hpre (E := E) hE rp p hp region (s1 := s1) (sK := sK) (s5 := s5) (s6 := s6) (s7 := s7) (lazG := lazG) (thG := thG) (lazP := lazP) (nexFol := nexFol) PQ hQ hK1 hK5 hKr hFe hFp NP hPF gQ hride hp5 (nexSub := nexSub) h6 (nex := nex) h7 hPl hPN).2
+
+/-- **The view of the tail, with no guard**: from the base of the operand's rider form `hQ`, which may be a state with `re-gen` set back (there `StOK` and `GoalN` are false and the field `vw` of the law says nothing).  The one premise is `PQ.softWas`, the only place where the goal of the base is read. -/
+theorem pair_tailB_vw (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
+    {s1 sK s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {lazP : Lazy LS}
+    {nexFol : NextL LS} (PQ : PostNH s1 s5 lazG thG region nexFol)
+    (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned)
+      (nexFol.laz.ents ++ lazP.ents) nexFol.th.there
+      (flattenNeed nexFol.laz.sure.ned ++ flattenNeed lazP.sure.ned))
+    (hK1 : s1.g.bo ≤ sK.g.bo) (hK5 : sK.g.bo ≤ s5.g.bo) (hKr : s1.g.re ≤ sK.g.re)
+    (hFe : ∀ q ∈ entries (A 0) nexFol.laz whole, q.o < sK.g.bo)
+    (hFp : ∀ q ∈ entries (A 0) nexFol.laz whole, ∀ p, HoonMap.get s5.sofp q.o = some p → p.o < sK.g.bo)
+    (NP : NewNeed E sK s5 region lazP)
+    (hPF : ∀ r ∈ lazyRegs lazP, r ∉ lazyRegs nexFol.laz)
+    (gQ : Ents E s5 nexFol.laz)
+    (hride : rides env.cod p nexFol.laz = true) (hp5 : pre s5)
+    {nexSub : NextL LS} (h6 : rp (CGoalL.next lazP nexFol.th) region s5 = some (nexSub, s6))
+    {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
+    (hPl : nexFol.th.there < s1.g.bo → noLax lazP.sure.ned = true)
+    (hPN : FamG s1 lazG → GFree s5 lazP ∧ PendFam s5 lazP) :
+    (∀ l, l < s1.g.bo → (HoonMap.get s5.sofp l).isSome = true → (HoonMap.get s1.sofp l).isSome = true) →
+      Total.VwTodo → Total.VwN s1 s7 lazG thG nex :=
+  (pair_tailB_core (gul := gul) env code (pre := pre) hpre (E := E) hE rp p hp region (s1 := s1) (sK := sK) (s5 := s5) (s6 := s6) (s7 := s7) (lazG := lazG) (thG := thG) (lazP := lazP) (nexFol := nexFol) PQ hQ hK1 hK5 hKr hFe hFp NP hPF gQ hride hp5 (nexSub := nexSub) h6 (nex := nex) h7 hPl hPN).1
 
 end Formalization.SkaModel.RunSpec

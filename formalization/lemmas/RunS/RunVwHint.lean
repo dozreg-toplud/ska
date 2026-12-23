@@ -73,7 +73,7 @@ theorem VwG.emitOp {s1 s0 : GenSf TM} {op : Pole} {E : List (LazyEnt LS)} {th : 
       (by intro t ht'; simp [finTargets] at ht'; exact List.mem_singleton.2 ht')
       (fun r hr _ => hr)
   exact ⟨fun F hF _ => (K F hF).1, fun F X' hF _ _ _ hND _ => ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩,
-    fun F hF _ _ hS => (K F hF).2.2.2 hS⟩
+    fun F X' hF _ _ _ hS => ⟨(K F hF).2.2.2.1 hS.1, (K F hF).2.2.2.2 _ _⟩⟩
 
 /-- **A whole call with the registers `X` in flight**: old registers that are none of the goal's need. -/
 theorem VwN.ride {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS} (h : VwN sa sb laz th nex)
@@ -83,6 +83,7 @@ theorem VwN.ride {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS} 
   have a := h.toG.frame [] X (fun e he => by cases he) (fun q _ _ e he => by cases he)
     (fun e he => by cases he)
     (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (mem_sideRegs_lazy.1 hm)⟩)
+    (fun _ _ => EntFar.nil _ _ _)
   simpa only [List.append_nil] using a
 
 theorem sideRegs_wide {E : List (LazyEnt LS)} {g X : List Nat} {r : Nat} (h : r ∈ sideRegs E g) :
@@ -95,7 +96,7 @@ theorem sideRegs_wide {E : List (LazyEnt LS)} {g X : List Nat} {r : Nat} (h : r 
 from the law of the call). -/
 theorem _root_.Formalization.SkaModel.RunSpec.PostN0.vwgThen {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq : NextL LS}
     {X : List Nat} {Eb : List (LazyEnt LS)} {tb : Nat} {gb : List Nat}
-    (Pq : PostN0 sa s1 laz th region nq) (hG : GoalN sa laz th)
+    {W : Prop} (Pq : PostN0 sa s1 laz th region nq W) (hG : GoalN sa laz th)
     (h1 : VwG sa s1 laz.ents th.there (flattenNeed laz.sure.ned ++ X) nq.laz.ents nq.th.there
       (flattenNeed nq.laz.sure.ned ++ X))
     (h2 : VwG s1 sb nq.laz.ents nq.th.there (flattenNeed nq.laz.sure.ned ++ X) Eb tb gb) :
@@ -172,8 +173,9 @@ theorem VwG.freshThen {s s' sb : GenSf TM} {E Eb : List (LazyEnt LS)} {t tb : Na
     (hbo : s.g.bo ≤ s'.g.bo) (hre : s.g.re ≤ s'.g.re)
     (hY : ∀ ents y b j, viewE ents s y = some b → j ∈ getJmps b.fin → ∀ r, some r ∈ j.args → r ∉ Y)
     (hYr : ∀ r ∈ Y, s.g.re ≤ r)
-    (h2 : VwG s' sb E t (g ++ Y) Eb tb gb) : VwG s sb E t g Eb tb gb :=
-  (VwG.fresh hbl hc hso hsp hY).then h2 hbo hre (fun q hq => Or.inr ⟨q, hq, rfl⟩)
+    (h2 : VwG s' sb E t (g ++ Y) Eb tb gb)
+    (hYs : ∀ F, SrcNS (viewE (E ++ F) s) s t Y) : VwG s sb E t g Eb tb gb :=
+  (VwG.fresh hbl hc hso hsp hY hYs).then h2 hbo hre (fun q hq => Or.inr ⟨q, hq, rfl⟩)
     (fun l _ h => by rw [hsp] at h; exact h)
     (fun r hr => by
       rcases mem_sideRegs.1 hr with h | h

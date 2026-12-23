@@ -334,7 +334,7 @@ THE FLAGS (2026-12-23, track VL): the two parts carry any flags `W1`, `W2`; the 
 (a whole by default), which must give both (`hW`).  Two wholes compose to a whole with no argument, and this is
 the only way to a whole that pays nothing; with a half among the parts the caller writes
 `Pq.then Pp False (fun h => h.elim)`.  The fields `born` and `chain` are `PostN1.bornAfter` and
-`PostN1.chainAfter` of `RunNext.lean` written out (those two are stated for a whole). -/
+`PostN1.chainAfter` of `RunNext.lean` (at any flag since track V's head of 2026-12-23). -/
 theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
     {W1 W2 : Prop} (Pq : PostN1 sa s1 laz th region nq W1) (Pp : PostN1 s1 sb nq.laz nq.th region nex W2)
     (W : Prop := True) (hW : W → W1 ∧ W2 := by intro _; exact ⟨trivial, trivial⟩) :
@@ -362,23 +362,14 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     rcases Pq.th_new with h2 | h2
     · omega
     · exact h'.trans h2)
-  born := fun hs => BornP.seqE Pq.ok.lite.epi Pq.bo_le (Pq.born hs) (Pp.born Pq.ok.lite.top)
-    (ReqOld.recFr Pp.req_old) (Pp.edges Pq.ok.lite.elt) Pp.th_new
-    (fun a => Pp.th_nojmp (NoJmp.of_elt Pq.ok.lite.elt a))
+  born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
   shape := fun hS => Pp.shape (Pq.shape hS)
   celKeep := Pq.celKeep.trans Pp.celKeep Pq.bo_le
   parKeep := Pq.parKeep.trans Pp.parKeep Pq.bo_le
   celG := Pp.celG
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
-  chain := fun hs => (Pq.chain hs).seq (Pp.chain Pq.ok.softTop) (Pp.edges Pq.ok.elt) Pq.ok Pp.ok Pq.bo_le
-    (SoftFr.of_rec Pq.ok.softLt (fun o ho c' hc' => by
-      obtain ⟨c, hc, _, _, hk, _, _, hout, _⟩ := Pp.req_old o ho c' hc'
-      exact ⟨c, hc, hk, hout⟩))
-    (fun t ht h1 _ => by
-      have e : t = nq.th.there := ht
-      subst e
-      exact (Pq.own.th h1).lp)
+  chain := fun hs => Pp.chainAfter Pq.ok Pq.bo_le (Pq.chain hs) (fun hn _ => (Pq.own.th hn).lp)
   own := OwnP.trans Pq.own.old Pp.own Pq.bo_le (fun h1 h2 => by
     have e : nex.th.there = nq.th.there := Pp.th_new.resolve_left (by omega)
     rw [e] at h1 ⊢; exact Pq.own.th h1)

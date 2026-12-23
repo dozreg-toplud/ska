@@ -23,5 +23,11 @@
 '(jug * @uvre)': dict(type='FinMap Noun (FinMap Nat Unit)', enc='(jugN {})', simp=[], imports=['lemmas.Link.Lib.All']),
 'imms-tree': dict(type='ImmsTree', enc='(immsTreeNoun {})', simp=['immsTreeNoun_nil', 'immsTreeNoun_node', 'immsTreeNoun_eq', 'setNounA_eq', 'setNoun_nil_eq', 'morT_eq', 'gorT_eq'],
      imports=['lemmas.Link.ModelEq.AliasJoinLink']),
-# `op=pole` of the gates of `readers` (`+remove-empty-middle`): an op handed on to `+get-regs`, never opened
-'pole': dict(type='Pole', enc='{}.toNoun', simp=[]),
+# (`op=pole`: helper k8's mold of molds-k8.txt, with the equations of the constructors; a line of this file would override it)
+# `rev.gen=(jug @uwoo @uwoo)` of `+alias` (run five): the jug of predecessors at the driver's treap; never opened
+'(jug @uwoo @uwoo)': dict(type='FinMap Nat (FinMap Nat Unit)', enc='(jugN {})', simp=[], imports=['lemmas.Link.Lib.All']),
+# `info.gen`, `imms.gen` of `+alias`: maps per block, never opened (the links of `got:by` / `put:by` are stated on them)
+'(map @uwoo (map @uvre info-reg))': dict(type='InfoMaps', enc='(infoMapsN {})', simp=[], imports=['lemmas.Link.ModelEq.AliasWalkLink']),
+'(map @uwoo (jug * @uvre))': dict(type='ImmsMaps', enc='(immsMapsN {})', simp=[], imports=['lemmas.Link.ModelEq.AliasWalkLink']),
+# `old.gen=(map @uvre @uvre)` of `+alias`: the renaming, at the compiler model's treap; never opened
+'(map @uvre @uvre)': dict(type='TreapMap Hoon.mugF Nat', enc='(HoonMap.toNoun A {})', simp=[], imports=['lemmas.Compiler.TreapMap']),

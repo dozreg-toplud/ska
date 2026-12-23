@@ -39,12 +39,14 @@ set_option maxHeartbeats 1600000 in
 /-- **The run of `p` toward a sure need, with the need `nexFol` of what came before riding, and `+copy`**, when
 what came before was a call toward a goal `[%next lazG thG]` from the state `s1` (`PQ`).  The registers of the
 sure need `surP` are new for `s1`, below `re-gen` of `s5`, no proxies, and not in the need that rides. -/
-theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem pair_tailGoal_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
     (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
     {s1 s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {surP : Sure LS}
-    {nexFol : NextL LS} (PQ : PostN s1 s5 lazG thG region nexFol)
+    {nexFol : NextL LS} (PQ : PostNH s1 s5 lazG thG region nexFol)
+    (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned) nexFol.laz.ents
+      nexFol.th.there (flattenNeed nexFol.laz.sure.ned ++ flattenNeed surP.ned))
     (hPr : ∀ r ∈ flattenNeed surP.ned, s1.g.re ≤ r ∧ r < s5.g.re)
     (hPn : (flattenNeed surP.ned).Nodup)
     (hPc : ∀ r ∈ flattenNeed surP.ned, HoonMap.get s5.g.cond r = none)
@@ -57,6 +59,8 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
     (hPl : nexFol.th.there < s1.g.bo → noLax surP.ned = true)
     (hPN : FamG s1 lazG → ∀ r ∈ flattenNeed surP.ned, NoFam s5 r) :
+    ((∀ l, l < s1.g.bo → (HoonMap.get s5.sofp l).isSome = true → (HoonMap.get s1.sofp l).isSome = true) →
+      Total.VwTodo → Total.VwN s1 s7 lazG thG nex) ∧
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
@@ -155,7 +159,24 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   have b67 := L.bo_le
   have r67 := L.re_le
   have hth7 := L.th_new
-  refine ⟨hpre.same L.soft hp6, ?_, ?_, ?_⟩
+  -- the view with no guard (the first conjunct of the core): the operand's rider form, the run of `p` with the
+  -- need handed back riding, `+copy`
+  have VT : (∀ l, l < s1.g.bo → (HoonMap.get s5.sofp l).isSome = true → (HoonMap.get s1.sofp l).isSome = true) →
+      Total.VwTodo → Total.VwN s1 s7 lazG thG nex := fun hwas hT =>
+    Total.VwN.pairTail (lazG := lazG) (lazP := ofSure surP)
+      ((hQ hT).congrB (fun e => by
+        show e ∈ nexFol.laz.ents ++ [] ↔ e ∈ nexFol.laz.ents
+        rw [List.append_nil]) (fun r => Iff.rfl))
+      (PP.vw trivial hT PQ.ok hG5) (Total.VwG.copy PP.ok CP h7)
+      b35 r35 PQ.entL (fun q hq => by cases hq) hwas
+      (fun r hr => (PQ.regs r hr).1)
+      (fun r hr => Or.inl (hPr r (by rw [lazyRegs_ofSure] at hr; exact hr)).1)
+      (fun e he => (eF ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2)
+      (fun q hq => by cases hq)
+      (fun r hr => ⟨(rFol r hr).2, fun hm => dPF r (by rw [lazyRegs_ofSure] at hm; exact hm) hr⟩)
+      b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
+      (fun F _ => (hT.s _ _ _ [] _).2)
+  refine ⟨VT, hpre.same L.soft hp6, ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
         shape := fun hS => L.shape (PP.shape (PQ.shape hS))
@@ -218,7 +239,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
           obtain ⟨b6, hb6, hpar6⟩ := PP.keep o b5 hb5
           obtain ⟨b7, hb7, hpar7⟩ := L.keep o b6 hb6
           exact ⟨b7, hb7, hpar7.trans (hpar6.trans hpar5)⟩
-        vw := fun _ hT _ _ => hT.n _ _ _ _ _
+        vw := fun _ hT _ hG1 => VT (PQ.softWas hG1) hT
         front := fun o b ho hb hne => by
           obtain ⟨K1, h1⟩ := PQ.front o b ho hb hne
           refine ⟨K1, ?_⟩
@@ -435,5 +456,64 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
             exact PQ.ok.not_label (by rw [hbk]; rfl))
         simp only [riders_cons, labs_append, z, List.nil_append]
       | _ => rfl
+
+/-- `pair_tailGoal_core` without the view of the tail (the statement that the callers read). -/
+theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
+    {s1 s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {surP : Sure LS}
+    {nexFol : NextL LS} (PQ : PostNH s1 s5 lazG thG region nexFol)
+    (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned) nexFol.laz.ents
+      nexFol.th.there (flattenNeed nexFol.laz.sure.ned ++ flattenNeed surP.ned))
+    (hPr : ∀ r ∈ flattenNeed surP.ned, s1.g.re ≤ r ∧ r < s5.g.re)
+    (hPn : (flattenNeed surP.ned).Nodup)
+    (hPc : ∀ r ∈ flattenNeed surP.ned, HoonMap.get s5.g.cond r = none)
+    (hPo : ∀ r ∈ flattenNeed surP.ned, NoDef s5 r)
+    (hPF : ∀ r ∈ flattenNeed surP.ned, r ∉ lazyRegs nexFol.laz)
+    (hPnorm : NoPNN surP.ned) (hPlax : laxIn false surP.ned = true) (hPnormB : NoBNN surP.ned)
+    (gQ : Ents E s5 nexFol.laz)
+    (hride : rides env.cod p nexFol.laz = true) (hp5 : pre s5)
+    {nexSub : NextL LS} (h6 : rp (CGoalL.next (ofSure surP) nexFol.th) region s5 = some (nexSub, s6))
+    {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
+    (hPl : nexFol.th.there < s1.g.bo → noLax surP.ned = true)
+    (hPN : FamG s1 lazG → ∀ r ∈ flattenNeed surP.ned, NoFam s5 r) :
+    pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
+    (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
+      WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
+      OracleAtA w.O ans gul code env fuel 0 → FitsS (gul := gul) code sup p subj →
+      (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
+      (nommA libT gul ans fuel w.trace subj p).isSome = true →
+      ∃ fc fP, RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with
+          | some (Tone.zero vp) =>
+              RunNexS (gul := gul) w s5 nexFol subj fc (riders nexFol.th.there ((ofSure surP, vp, fP) :: rs))
+          | x => x)) :=
+  (pair_tailGoal_core (gul := gul) env code (pre := pre) hpre (E := E) hE rp p hp region (s1 := s1) (s5 := s5) (s6 := s6) (s7 := s7) (lazG := lazG) (thG := thG) (surP := surP) (nexFol := nexFol) PQ hQ hPr hPn hPc hPo hPF hPnorm hPlax hPnormB gQ hride hp5 (nexSub := nexSub) h6 (nex := nex) h7 hPl hPN).2
+
+/-- **The view of the tail, with no guard**: from the base of the operand's rider form `hQ`, which may be a state with `re-gen` set back (there `StOK` and `GoalN` are false and the field `vw` of the law says nothing).  The one premise is `PQ.softWas`, the only place where the goal of the base is read. -/
+theorem pair_tailGoal_vw (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
+    {s1 s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {surP : Sure LS}
+    {nexFol : NextL LS} (PQ : PostNH s1 s5 lazG thG region nexFol)
+    (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned) nexFol.laz.ents
+      nexFol.th.there (flattenNeed nexFol.laz.sure.ned ++ flattenNeed surP.ned))
+    (hPr : ∀ r ∈ flattenNeed surP.ned, s1.g.re ≤ r ∧ r < s5.g.re)
+    (hPn : (flattenNeed surP.ned).Nodup)
+    (hPc : ∀ r ∈ flattenNeed surP.ned, HoonMap.get s5.g.cond r = none)
+    (hPo : ∀ r ∈ flattenNeed surP.ned, NoDef s5 r)
+    (hPF : ∀ r ∈ flattenNeed surP.ned, r ∉ lazyRegs nexFol.laz)
+    (hPnorm : NoPNN surP.ned) (hPlax : laxIn false surP.ned = true) (hPnormB : NoBNN surP.ned)
+    (gQ : Ents E s5 nexFol.laz)
+    (hride : rides env.cod p nexFol.laz = true) (hp5 : pre s5)
+    {nexSub : NextL LS} (h6 : rp (CGoalL.next (ofSure surP) nexFol.th) region s5 = some (nexSub, s6))
+    {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
+    (hPl : nexFol.th.there < s1.g.bo → noLax surP.ned = true)
+    (hPN : FamG s1 lazG → ∀ r ∈ flattenNeed surP.ned, NoFam s5 r) :
+    (∀ l, l < s1.g.bo → (HoonMap.get s5.sofp l).isSome = true → (HoonMap.get s1.sofp l).isSome = true) →
+      Total.VwTodo → Total.VwN s1 s7 lazG thG nex :=
+  (pair_tailGoal_core (gul := gul) env code (pre := pre) hpre (E := E) hE rp p hp region (s1 := s1) (s5 := s5) (s6 := s6) (s7 := s7) (lazG := lazG) (thG := thG) (surP := surP) (nexFol := nexFol) PQ hQ hPr hPn hPc hPo hPF hPnorm hPlax hPnormB gQ hride hp5 (nexSub := nexSub) h6 (nex := nex) h7 hPl hPN).1
 
 end Formalization.SkaModel.RunSpec

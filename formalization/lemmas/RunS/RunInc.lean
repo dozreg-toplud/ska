@@ -1002,7 +1002,7 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_succ _)
-  obtain ⟨hpb, PP, gb, RUN, PN0, JT⟩ := pairB_core (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
+  obtain ⟨VT, hpb, PP, gb, RUN, PN0, JT⟩ := pairB_core_core (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) s1.g.re (s1.g.re + 1) (s1.g.bo + 2) (Nat.le_succ _) (Nat.le_refl _) (by rw [hre3]; omega)
     (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
     (fiveS_keep hok (NoDef.of_ge hok (Nat.le_refl _)) (by omega)) hG3 h4 h5 h6 h7
@@ -1029,7 +1029,52 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       exact ((((NoJmp.of_ge hok (show s1.g.bo ≤ s1.g.bo + 2 from Nat.le_add_right _ _)).same
         (s' := reS (reS (reS (reS s1)))) rfl rfl).emit _ (by simp [finTargets])).emit _
         (by simp [finTargets])).emit _ (by simp [finTargets, jmp0]))
-    (fun hs => BornP.same hs (by rfl) _) (fiveS_famX hok _) (fiveS_names hok _ _)).toFlat _, ?_, gb⟩
+    (fun hs => BornP.same hs (by rfl) _) (fiveS_famX hok _) (fiveS_names hok _ _) (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim)).toFlat _
+    -- the flat view: the two blocks of `%done` from no head (`VwH.immDon2`), the block of the test from their
+    -- labels (`VwF.finBlock`), then the view of the pair's ending from behind the three
+    (fun hT => by
+      have V3 := VT hT
+      have hokR : StOK (reS (reS (reS (reS s1)))) := StOK_re (StOK_re hokA)
+      have ok1 : StOK (emitS (reS (reS (reS (reS s1))))
+          ⟨[], [Pole.imm (A 0) (s1.g.re + 1 + 1)], Termin.don (s1.g.re + 1 + 1)⟩) :=
+        StOK_emit hokR _ (by intro t ht; simp [finTargets] at ht)
+          (by
+            intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; rw [hx]
+            show s1.g.re + 1 + 1 < s1.g.re + 1 + 1 + 1 + 1; omega)
+          (by
+            intro x hx; simp [Opt.poleRegs, Opt.finRegs] at hx; rw [hx]
+            show s1.g.re + 1 + 1 < s1.g.re + 1 + 1 + 1 + 1; omega)
+          (by intro t ht; simp [finTargets] at ht)
+      have H1 : Total.VwH s1 (doneS (reS (reS s1))) [] [s1.g.bo, s1.g.bo + 1] :=
+        Total.VwH.immDon2 (s1 := s1) (s0 := reS (reS (reS (reS s1)))) (A 0) (A 1) (s1.g.re + 1 + 1)
+          (s1.g.re + 1 + 1 + 1) rfl rfl rfl rfl rfl hokR ok1
+      have L : Total.VwF (doneS (reS (reS s1))) (fiveS s1) [s1.g.bo, s1.g.bo + 1]
+          ⟨ofSure ⟨Need.pair (Need.this (s1.g.re + 1)) (Need.this s1.g.re), HoonSet.empty⟩,
+            jmp0 (s1.g.bo + 2)⟩ :=
+        Total.VwF.finBlock (s1 := doneS (reS (reS s1))) (s0 := doneS (reS (reS s1))) rfl rfl rfl rfl rfl
+          (doneS_ext hokA region).ok
+          (by intro t ht; simp [finTargets, jmp0] at ht; show t < s1.g.bo + 1 + 1; omega)
+          (by intro j hj; simp [Opt.getJmps, jmp0] at hj; rcases hj with rfl | rfl <;> rfl)
+          (by
+            intro x hx
+            have hx' : x = s1.g.re ∨ x = s1.g.re + 1 := by simpa [Opt.finRegs, Opt.jmpRegs, jmp0] using hx
+            rcases hx' with rfl | rfl
+            · rw [show unproxy (doneS (reS (reS s1))).g.cond s1.g.re = s1.g.re from
+                unproxy_fix (cond_none_of_ge hok (Nat.le_refl _))]
+              simp [flattenNeed]
+            · rw [show unproxy (doneS (reS (reS s1))).g.cond (s1.g.re + 1) = s1.g.re + 1 from
+                unproxy_fix (cond_none_of_ge hok (Nat.le_succ _))]
+              simp [flattenNeed])
+          (by intro t ht; simp [finTargets, jmp0] at ht; simpa using ht)
+      have L' : Total.VwHG s1 (fiveS s1) [] [] (s1.g.bo + 2) [s1.g.re + 1, s1.g.re] :=
+        Total.VwF.toHG (H1.then L (by show s1.g.bo ≤ s1.g.bo + 1 + 1; omega)
+          (by show s1.g.re ≤ s1.g.re + 1 + 1 + 1 + 1; omega))
+      exact Total.VwHG.toF (L'.then V3 (by show s1.g.bo ≤ s1.g.bo + 1 + 1 + 1; omega)
+        (by show s1.g.re ≤ s1.g.re + 1 + 1 + 1 + 1; omega) (fun q hq => by cases hq)
+        (fun r hr => by
+          have h := Total.mem_sideRegs_nil.1 hr
+          simp at h
+          omega))), ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hDR hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
   cases fuel with
