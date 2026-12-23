@@ -7,3 +7,11 @@
 # the literal `[id ~ ~]` in lemmas/Link/Mold/IdentSet.lean
 '(set identity)': dict(type='FinMap Ana.Ident Unit', enc='(Ana.Treap.setNoun {})', simp=['hasInI_l2', 'putInI_l2'],
                        imports=['lemmas.Link.Mold.IdentSet']),
+# `index` of `+laze-copy` (Hoon 4831, `(map @uxid laze-ent)` built by `malt` from `ents.second`): the LIST of the
+# entries, encoded by the map `entIndex` of lemmas/Link/Mold/LazeCopyEq.lean; `get` on it is `lastE` (`entIndex_get`)
+'k7-ent-index': dict(type='List (LazeEnt S)', enc='(HoonMap.toNoun lazeEntNoun (entIndex {}))', simp=['entIndex_get'],
+                     imports=['lemmas.Link.Mold.LazeCopyEq']),
+# `seen` of `+laze-copy` (Hoon 4848, `(set @uxid)` = `(silt (turn ents.first |=(e o.e)))`): the LIST of the first's
+# entries, encoded by the set of their identifiers; `has:in` on it is `any` (`silt_has_any`)
+'k7-ent-seen': dict(type='List (LazeEnt S)', enc='(HoonSet.toNoun ((List.map (fun x => x.o) {}).foldl HoonSet.put (HoonSet.empty : Link.CSet)))',
+                    simp=['silt_has_any'], imports=['lemmas.Link.Mold.LazeCopyEq']),
