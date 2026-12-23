@@ -6,3 +6,14 @@
 #   rw       TEXT is the term a caller rewrites with: the theorem applied to `lib`, `_` for what unifies, and a
 #            `(by ..)` for each side condition, written out
 s15/flop | Pill.flop.battery | simp | flop_l2
+s16/peg | Pill.peg.battery | rw | peg_l2 lib _ _ _ _ (by omega) (by omega)
+s16/add | Pill.add.battery | simp | add_l2
+s16/sub | Pill.sub.battery | rw | sub_l2 lib _ _ _ _ (by omega)
+s16/dec | Pill.dec.battery | rw | dec_l2 lib _ _ _ (by omega)
+s16/mul | Pill.mul.battery | simp | mul_l2
+s16/lth | Pill.lth.battery | simp | lth_l2
+s16/lte | Pill.lte.battery | simp | lte_l2
+s16/gte | Pill.gte.battery | simp | gte_l2
+s16/gth | Pill.gth.battery | simp | gth_l2
+s16/max | Pill.max.battery | simp | max_l2
+s16/min | Pill.min.battery | simp | min_l2
