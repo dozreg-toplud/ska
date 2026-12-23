@@ -24,6 +24,13 @@ in the cache of `demandScc`.
   is what an induction over the Nock's walk gives: the walks in front of the asking node return the same under
   every larger cache (`WalkMono.lean`, `DrvMono.lean`), and the node returns nowhere without the need of `k`
   (`WalkAsk.lean`).
+  NAMED (added in run twenty-eight, ruled provisionally by the coordinator 2026-12-23; ONE commit, a premise that
+  track PIL proves at the asking node): every bell compiled on demand is an ASK of the SCC (`asksOf T so`,
+  `Plan.lean`): a bell of a direct call, or of a `%mean` without a constant, of the inlined nomm of a member, no hot
+  jet and no member.  Without it the relation admits a derivation that no run makes: a CALLER `k` of the SCC taken
+  as an ask; its compile on demand compiles the SCC inside it, the last compile is then a hit, and the clause
+  "asked" is vacuous (no cache above the one behind the asks is without the members' straights).  With it an ask
+  goes down in the rank (`AskRank.down`), so no compile on demand under an SCC reaches that SCC.
 * `SameBut X`: while the SCC with the members `X` is compiled, the sweeps write the sure needs of the members into
   `sure.cache` (`Drv.sweepMember`), so the cache a compile on demand starts from is the clean one but for the sure
   needs at `X`; the compile on demand does not read them and hands them back.
@@ -65,6 +72,7 @@ inductive Dem (T : Drv.Tab) (S : Bell → List Bell × List Bell) :
       (r : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev) :
       (so.1.all fun b => (Drv.get c.nary b).isSome) = false →
       DemL T S so.1 c asks cn →
+      (∀ k ∈ asks, k ∈ asksOf T so) →
       (∀ k ∈ asks, ∀ (c2 : Drv.Cache) (log2 : List Drv.Ev), CacheLe so.1 (delKey cn k) c2 →
         Drv.get c2.nary k = Option.none → (∀ b ∈ so.1, Drv.get c2.nary b = Option.none) →
         Drv.compileScc T fuel so.1 so.2 c2 log2 = Option.none) →

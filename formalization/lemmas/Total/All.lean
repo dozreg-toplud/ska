@@ -157,6 +157,7 @@ import lemmas.Total.DireReg
 import lemmas.Total.DireRet
 import lemmas.Total.DireSteps
 import lemmas.Total.DrvFinal
+import lemmas.Total.DrvMonoA
 import lemmas.Total.DrvMono
 import lemmas.Total.DrvStatic
 import lemmas.Total.EntCoerce
@@ -288,6 +289,7 @@ import lemmas.Total.PesNorm
 import lemmas.Total.PesReg
 import lemmas.Total.PesShape
 import lemmas.Total.PesWalk
+import lemmas.Total.PlanInv
 import lemmas.Total.Plan
 import lemmas.Total.PokeFuel
 import lemmas.Total.PokeFuelX
