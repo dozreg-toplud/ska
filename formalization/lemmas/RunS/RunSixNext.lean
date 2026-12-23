@@ -1176,6 +1176,26 @@ theorem sixN_steps_H (rp rq rr : CGoalL LS → List Nat → CM TM (NextL LS))
 
 /-! ## 5. The case -/
 
+/-- `+fork-sure` as the three blocks that the view clauses read (`Total.ForkSure` of `RunVwSix.lean`, track VL,
+2026-12-23): the copies hop with their new registers to the join, whose parameters are the sure registers of the
+goal's need, old registers that are no proxies. -/
+theorem Forked.forkSure {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok0 : StOK s0) (hG : GoalN s0 laz th) :
+    Total.ForkSure s0 sF (flattenNeed sur0.ned) (flattenNeed sur1.ned) (flattenNeed laz.sure.ned) th.there :=
+  { ok := F.ok
+    bo := F.bo
+    re_le := F.re_le
+    cond := F.cond
+    soft := F.soft
+    sofp := F.sofp
+    raw := F.raw
+    fresh := fun x hx => (F.fresh x hx).1
+    pj_lt := fun x hx => hG.regs x (mem_lazyRegs.2 (Or.inl hx))
+    pj_nc := fun x hx => hG.ncond x (mem_lazyRegs.2 (Or.inl hx))
+    t_lt := by
+      obtain ⟨bt, hbt, _⟩ := hG.th_blk
+      exact unpM_lt hok0 (by rw [hbt]; rfl) }
+
 set_option maxHeartbeats 1600000 in
 /-- **The path after its steps**: `PostN` and `RunEqNA` of the `%6`, whatever soft calls are open, for a goal
 whose need has no entry at a soft label.
@@ -1489,7 +1509,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         · rcases (reg1 x h).1 with a | a
           · omega
           · have := (F.fresh x (Or.inr a)).1; omega),
-    T.once, OwnP.transNew B.owns T.own B.bo_le T.th_new, fun _ hT _ _ => hT.n _ _ _ _ _⟩,
+    T.once, OwnP.transNew B.owns T.own B.bo_le T.th_new, fun _ hT _ _ => ?vw⟩,
     ((F.jmps.trans P1.jumps (by omega) (fun t ht h => by
         have h' : t = s0.g.bo + 1 := h
         omega)).trans P0.jumps (by omega) (fun t ht h => by
@@ -1536,6 +1556,18 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         (BornP.keep P1.ok.epiLt (by have := P1.bo_le; omega) bF1 (P0.born P1.ok.softTop) P0.recFr
           (P0.edges P1.ok.elt).pfr ht1), ?chain, fun h => T.shape (P0.shape (P1.shape (F.shape hok0.toLab h (lazyRegs_nodup_sure hG.nodup) (unpM_lt hok0 (by obtain ⟨b, hb, _⟩ := hG.th_blk; rw [hb]; rfl)) (par_nil_of_unp hG.th_blk) (fun y hy => hG.ncond y (mem_lazyRegs.2 (Or.inl hy))) hG.cel.thC (DefFresh.of_noDef fun r hr => ⟨hG.once r (mem_lazyRegs.2 (Or.inl hr)), hG.ncond r (mem_lazyRegs.2 (Or.inl hr))⟩)))),
         B.celK.trans T.celKeep B.bo_le, B.parK.trans T.parKeep B.bo_le, T.celG⟩, ?fam, ?names⟩, ?run, g7, by have := T.th_new; omega⟩
+  case vw =>
+    -- the three view clauses (track VL, 2026-12-23): `+fork-sure`, the two branches toward the copies, the rest
+    -- of the case (`Total.VwFork.next`); the entries of the goal's need name no register (`hnone`)
+    refine Total.VwN.unsure (noneEq_noFill (laz := (⟨Sure.bunt, laz.ents⟩ : Lazy LS)) hnone) ?_
+    exact Total.VwFork.next hok0 (F.forkSure hok0 hG) P1.ok P0.ok (P1.vw trivial hT F.ok G1)
+      (P0.vw trivial hT P1.ok G0) (T.vw hT) (fun x hx => (F.fresh x hx).2) F.apart P1.bo_le P1.re_le
+      P0.bo_le P0.re_le hno1 hso1 hsp1 P1.cond_old hno0 hso0 hsp0 P0.cond_old
+      (fun e he => ent1 _ (List.mem_map.2 ⟨e, he, rfl⟩))
+      (fun e he p hp => lab1 _ (List.mem_map.2 ⟨e, he, rfl⟩) p hp)
+      (fun e he => (ent0 _ (List.mem_map.2 ⟨e, he, rfl⟩)).1)
+      (fun e he p hp => lab0 _ (List.mem_map.2 ⟨e, he, rfl⟩) p hp)
+      reg1 (fun r hr => (reg0 r hr).1) (F.noJmp1 hok0 hth0).blk hNJ.blk ht1 ht1n
   case chain =>
     -- (CHAIN): `+fork-sure` opens no call; the branches toward the copies, which are new blocks; the tail
     intro hs
