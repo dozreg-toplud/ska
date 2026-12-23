@@ -1369,7 +1369,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   have cd : ∀ k, k < s0.g.re → HoonMap.get s7.g.cond k = HoonMap.get s0.g.cond k := fun k hk => by
     rw [T.cond_old k (by omega), P0.cond_old k (by omega), P1.cond_old k (by omega), F.cond]
   refine ⟨hp7, ⟨⟨⟨T.ok, by omega, by omega, fun o ho _ _ _ => fr o ho, fun o ho h => by rw [so o ho]; exact h,
-    fun o ho _ => so o ho, fun l hl _ => sp l hl, cd, ?keep, T.th_args,
+    fun o ho _ => so o ho, fun l hl _ => sp l hl, cd, ?keep, ?front, T.th_args,
     Or.inl (by have := T.th_new; omega), T.th_blk, ?ent, T.th_soft, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag,
     ?blk, T.lax, T.norm, T.normB, T.keys, ?lab, ReqOld.of_eq so, fun h => absurd h (by have := T.th_new; omega),
     (((show Defs s0 sF (fun x => x ∈ lazyRegs laz) from fun x _ hn hd =>
@@ -1506,6 +1506,9 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   case keep =>
     intro o b hb
     exact ⟨b, by rw [fr o (unpM_lt hok0 (by rw [hb]; rfl))]; exact hb, rfl⟩
+  case front =>
+    intro o b _ hb _
+    exact front_of_eq (fr o (unpM_lt hok0 (by rw [hb]; rfl))) hb
   case ent =>
     intro x hx
     obtain ⟨a, b⟩ := T.ent x hx

@@ -107,6 +107,9 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
       keep := fun o b hb => by
         obtain ⟨b', hb', hp⟩ := P.keep o b hb
         exact ⟨b', by rw [X.frame o (unpM_lt P.ok (by rw [hb']; rfl))]; exact hb', hp⟩
+      front := fun o b ho hb hne => by
+        obtain ⟨K, hK⟩ := P.front o b ho hb hne
+        exact ⟨K, by rw [X.frame o (unpM_lt P.ok (by rw [hK]; rfl))]; exact hK⟩
       th_args := rfl
       th_new := Or.inl (by show sa.g.bo ≤ t; omega)
       th_blk := hblk
