@@ -2,6 +2,7 @@ import lemmas.Opt.GapStatic
 import lemmas.Opt.CelLazy
 import lemmas.Opt.CelMono
 import lemmas.Total.WalkPreNRest
+import lemmas.Bwd.BwdToneCode
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -26,7 +27,11 @@ binder either**: it is `celMono hW` (`lemmas/Opt/CelMono.lean`: the fronts of `+
 `WalkPre`, executed and read off `monoTryLoop`, not proved).  **The two walk binders of `gapOpt` are the rest forms**
 (`lemmas/Total/WalkPreNRest.lean`, TOT's carries `walkPre_of_rest`, `walkPreN_of_rest`): `hW : Total.WalkPreRest`
 (three fields of `PreOpt` left: `proxy`, `view`, `cel`) and `hWN : Total.WalkPreNRest` (five fields of `PreOptN`
-left: `proxy`, `args`, `view`, `psrc`, `cel`).
+left: `proxy`, `args`, `view`, `psrc`, `cel`).  **The two code laws of `gapOpt` are their forward halves**
+(`lemmas/Bwd/BwdToneCode.lean`): `hNF : NaryCodeFwdL`, `hMF : MonoCodeFwdL`, with the one named input of the
+backward halves `hM : NeedDetMJ` (BWD's theorems `naryCodeBwdL`, `monoCodeBwdL` give the backward halves from the
+walk premises and `hM`).  `soundOpt` takes the same three binders; it keeps the full `WalkPre` / `WalkPreN` (no
+caller of the top reads it).
 -/
 
 set_option linter.unusedSectionVars false
@@ -63,12 +68,17 @@ FIN's `soundGXL` (`lemmas/Fin/FinGapJ.lean`) at `X := StaticX`. -/
 theorem soundOpt (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN)
     (hW : WalkPre) (hWN : WalkPreN) (hRG : RetGapS3)
-    (hNC : NaryCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hMC : MonoCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hNF : NaryCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hMF : MonoCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hM : NeedDetMJ (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (fun st => InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧
         StaticX st) :=
+  have hNC := naryCodeL_of_halves hNF
+    (naryCodeBwdL A0 (softRetX_all hWN hRG sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre) hM)
+  have hMC := monoCodeL_of_halves hMF
+    (monoCodeBwdL A0 (softRetX_all hWN hRG sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre) hM)
   soundGXL A0 hrf hW hWN hRG hNC hMC
     (pokeKeepsStatic A0 hrf hW hWN hRG _)
     (optStepGXL A0 hrf hW hWN hRG hNC hMC
@@ -84,14 +94,19 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
     (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest)
     (hRG : RetGapS3)
-    (hNC : NaryCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hMC : MonoCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hNF : NaryCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hMF : MonoCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hM : NeedDetMJ (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
       (InvOf B (fun st => InvGL (M := M) (H := H) libT
         (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ StaticX st)) :=
   have hW := Total.walkPre_of_rest hW
   have hWN := Total.walkPreN_of_rest hWN
+  have hNC := naryCodeL_of_halves hNF
+    (naryCodeBwdL A0 (softRetX_all hWN hRG sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre) hM)
+  have hMC := monoCodeL_of_halves hMF
+    (monoCodeBwdL A0 (softRetX_all hWN hRG sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre) hM)
   gapGXL B A0 hd0 hpm hls hlf hmf hhe hrf hW hWN hRG hNC hMC
     (pokeKeepsStatic A0 hrf hW hWN hRG _)
     (fun st r q p st' hx hp => fastKeepsQM (armsI A0 env fold frozen) rfl _ hx hp)
