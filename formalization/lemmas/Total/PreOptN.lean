@@ -57,6 +57,7 @@ first at the state behind the walk at mono `|` of every `%done` compile of 19 se
 (BOND-HOP), `qreg` (REQ-REGS): the walk's invariant has each (`GoalN.once`, `SoftShape`, `SoftInv.req`,
 `lemmas/RunS`); `qsrc` (REQ-SRC, 38 states with an open request and an entry of the need at a soft label): no
 invariant has it yet.
+And `some` (POIS-W, from track OPT's probe; in `PreOpt` too): no jump of the walk passes `~`.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -165,6 +166,10 @@ structure PreOptN (nex : NextL LS) (s : GenSf TM) : Prop where
   entry at a soft label as the need of a new request; with a source of an old request among its registers, `rsrc`
   would be false behind it.  NO INVARIANT OF THE WALK HAS IT YET -/
   qsrc : ∀ k op r, op ∈ reqOps s.soft k → r ∈ aliasReads op → unproxy s.g.cond r ∉ needRegs nex
+  /-- (POIS-W; local; run twenty-five, from track OPT's probe, rows first) no jump of a block passes `~`: the walk
+  passes registers only (at `+sect`: `sect_plain` of the walk's track); the one `~` of the code is made later, by
+  `+soft-emit` at the join of a deferred `%mean`.  LAST field: its name shadows `Option.some` behind it -/
+  some : ∀ o b j, HoonMap.get s.g.blocks o = Option.some b → j ∈ getJmps b.fin → Option.none ∉ j.args
 
 /-! ## With no soft label it is `PreOpt` -/
 
@@ -198,7 +203,7 @@ theorem preOptN_iff {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get s.so
   constructor
   · intro p
     exact ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, by rw [← preViewN_noSoft h hq]; exact p.view,
-      p.nodef⟩
+      p.nodef, p.some⟩
   · intro p
     refine ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, fun o b j r _ _ _ k => ?_,
       fun r _ k hk => by rw [hq, reqOps_empty] at hk; simp at hk,
@@ -208,7 +213,7 @@ theorem preOptN_iff {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get s.so
       p.nodef,
       fun e _ p c hp => (by rw [h e.o] at hp; cases hp),
       fun o c hc => (by rw [hq, HoonMap.get_empty] at hc; cases hc),
-      fun k op r hop => (by rw [hq, reqOps_empty] at hop; cases hop)⟩
+      fun k op r hop => (by rw [hq, reqOps_empty] at hop; cases hop), p.some⟩
     rw [hq, reqOps_empty]
     have e0 : ∀ l : List (LazyEnt LS), l.filter (fun _ => false) = [] := fun l => by
       induction l with
