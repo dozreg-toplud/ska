@@ -7,7 +7,7 @@
 'long-ska': dict(type='LongSka', enc='{}.toNoun', simp=['LongSka.toNoun_mk', 'LongSka.toNoun_wut', 'LongSka.toNoun_ne_atom', 'LongSka.atom_ne_toNoun', 'Regs.toNoun_mk'],
      imports=['lemmas.Link.State.Molds']),
 # `+$  ska-state` (Hoon 721): the model's `SkaState` at `FinMap` and `Total.Regs`, the model's encoder
-'ska-state': dict(type='SkaState Compiler.FinMap SkaModel.Total.Regs', enc='(skaStateNoun {})', simp=['skaStateNoun_mk', 'skaStateNoun_wut', 'skaStateNoun_ne_atom', 'atom_ne_skaStateNoun', 'Regs.toNoun_mk'],
+'ska-state': dict(type='Ana.SkaState Compiler.FinMap SkaModel.Total.Regs', enc='(skaStateNoun {})', simp=['skaStateNoun_mk', 'skaStateNoun_wut', 'skaStateNoun_ne_atom', 'atom_ne_skaStateNoun', 'Regs.toNoun_mk'],
      imports=['lemmas.Link.State.Molds']),
 # `+$  comp-cache` (Hoon 3044): the model's cache at `FinMap`, the state bridge's encoder
 'comp-cache': dict(type='SkaModel.PokeM.Cache Compiler.FinMap TM (SkaModel.Total.CRX Compiler.FinMap)', enc='(SkaModel.Frame.cacheNoun {})', simp=['cacheNoun_mk', 'cacheNoun_wut'],
