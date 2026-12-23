@@ -3,6 +3,9 @@ import lemmas.Bwd.BwdTraceIn
 import lemmas.Bwd.BwdLib
 import lemmas.Bwd.BwdLift
 import lemmas.Bwd.BwdLiftFin
+import lemmas.Bwd.BwdLiftTop
+import lemmas.Bwd.BwdLiftTrace
+import lemmas.Bwd.BwdLiftContract
 import lemmas.Bwd.BwdSimC
 import lemmas.Bwd.BwdEsc
 import lemmas.Bwd.BwdSeam
