@@ -114,3 +114,6 @@ ColeMatch alone | s8/cole-match/$/^0/$/^0/$/^0/$ s8/cole-match/$/^0/$/^0/$ s8/co
 Size alone | s6/nomm-size/$/^0/$ s6/nomm-size/$ | s6/nomm-size/$/^0/$ s6/nomm-size/$
 # track PG, run three (spec-pg.txt): `simple-next` of the `|^` inside `+run` (a trap entry; it may stand in the table of the trap of `+run` instead)
 PgSn alone | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/run/$/^0/simple-next | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/run/$/^0/simple-next
+# helper k11 (spec-k11.txt): `+fork-need` (trap, gate) with `+fork-sure`; `+kern-need` on the twin `kernLoopH`
+ForkNeed alone | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/flatten-need/$ s6/comp/$/fork-need/$/^0/$ s6/comp/$/fork-need/$ s6/comp/$/fork-sure/$ | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/flatten-need/$ s6/comp/$/fork-need/$/^0/$ s6/comp/$/fork-need/$ s6/comp/$/fork-sure/$
+KernNeed alone | s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/kern-need/$/^0/$ s6/comp/$/kern-need/$ | s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/kern-need/$/^0/$ s6/comp/$/kern-need/$

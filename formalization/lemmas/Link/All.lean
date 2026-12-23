@@ -66,6 +66,8 @@ import lemmas.Link.Gen.LazeCopy.L2
 import lemmas.Link.Gen.ColeMatch.L2
 import lemmas.Link.Gen.Size.L2
 import lemmas.Link.Gen.PgSn.L2
+import lemmas.Link.Gen.ForkNeed.L2
+import lemmas.Link.Gen.KernNeed.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All

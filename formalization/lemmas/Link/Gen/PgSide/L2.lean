@@ -193,7 +193,7 @@ theorem laze_sect_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den 
 
 l2_timed "s6/comp/$/laze-sect/$" in
 /-- **Layer two of `+laze-sect`** (generated): on the gate with the sample `[l_0 l_1]`, the Nock of the pill is `lazeSect`. -/
-theorem «s6/comp/$/laze-sect».l2 (lib : Lib) {ctx : Noun} (hctx : den st laze_sect_ctxK ctx) (bat pay cache : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (s : RSt LS) (l_0 l_1 : Laze S) (hg : ctx = C bat (C (genShNoun g soft sofp cache s) pay)) (hl2 : slot? 262143 pay = some Pill.layer2) (hl2c : slot? 1048575 ctx = some Pill.layer2) :
+theorem «s6/comp/$/laze-sect».l2 (lib : Lib) {ctx : Noun} (hctx : den st laze_sect_ctxK ctx) (bat pay cache : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (s : RSt LS) (l_0 l_1 : Laze S) (hg : ctx = C bat (C (genShNoun g soft sofp cache s) pay)) (hl2 : slot? 262143 pay = some Pill.layer2) :
     ∀ r, lazeSect l_0 l_1 s = some r →
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol4 (C (C (lazeNoun l_0) (lazeNoun l_1)) ctx)) fol4 = some (Tone.zero (C (lazeNoun r.1) (genShNoun g soft sofp cache r.2))) := by
   (try (
