@@ -1,6 +1,7 @@
 import lemmas.Link.ModelEq.Attr
 import lemmas.Ska.Types
 import lemmas.Link.L2Base
+import lemmas.Link.MoldsGen
 
 /-!
 # Encoders that are not recursive, by constructor (track L2M)
@@ -90,6 +91,16 @@ theorem capeNoun_inj_iff : ∀ {a b : Cape}, a.toNoun = b.toNoun ↔ a = b := by
   | yes => intro b; cases b <;> simp [Cape.toNoun, A, C]
   | no => intro b; cases b <;> simp [Cape.toNoun, A, C]
   | cell h t ihh iht => intro b; cases b <;> simp [Cape.toNoun, A, C, ihh, iht]
+
+/-! ## A `unit` result that is a variable
+
+A `partial` arm whose model is not recursive is stated as `∀ r, model args = some r → .. = enc r` and its model
+is opened in the HYPOTHESIS.  At the end of the run the hypothesis reads `none = r` or `some x = r` (the value on
+the left), which the closing `simp_all` does not use to rewrite `r` in the goal `.. = unitNoun f r` (`+gep`).  The
+closing `grind` does, given the two equations of `unitNoun` as its own rules. -/
+
+@[grind =] theorem unitNoun_none_g {α : Type} (f : α → Noun) : unitNoun f Option.none = A 0 := rfl
+@[grind =] theorem unitNoun_some_g {α : Type} (f : α → Noun) (x : α) : unitNoun f (some x) = C (A 0) (f x) := rfl
 
 #print axioms termin_hop
 #print axioms capeNoun_inj_iff
