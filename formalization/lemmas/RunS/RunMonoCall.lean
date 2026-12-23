@@ -1275,7 +1275,7 @@ theorem mono_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   have hp1 : SoftNone s1 := fun o => KF.soft_keys o (hps o)
   obtain ⟨hpb, PP, gb, RUN⟩ := mono_mid (gul := gul) env code hc hpu hE rp rq p q b key sup hp hq region hok hmn
     hM hnd hreg hord (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hp1 plO plP hplO hplP hmk h3 h4 h5 h6 h7
-  refine ⟨hpb, kerf_then_rew hM KF PP, ?_, gb⟩
+  refine ⟨hpb, kerf_then_rew hM KF PP (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
   have hRAl : ∀ r ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs r.1 := (List.pairwise_cons.1 hRA).1
@@ -1397,6 +1397,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     hM hnd hreg hord MID hp1 plO plP hplO hplP hmk h3 h4 h5 h6 h7
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
     exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP
+      (fun hT => hT.n _ _ _ _ _)
   refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
