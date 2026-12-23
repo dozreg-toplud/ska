@@ -16,8 +16,8 @@ reference on the TABLE nomm at a fuel below `fuel + 1`.
 (`lemmas/Ska/AnnotSame.lean`) ties the two nomms at SOME fuel, and the fuel of `nommF` is a depth.  A direct call
 of the table nomm evaluates the nomm of the formula-formula at the depth of the callee's nomm (`nommStep`, case
 `n2 p q (some _)`), an inlined call (`n7 p q`) does not evaluate it.  So the table nomm can need MORE fuel than
-the inlined one, and an oracle that is right only below `fuel + 1` is not bound at the fall of the pessimized
-shape, at the least fuel of the inlined nomm.
+the inlined one (`inl_fuel_gap`: a pair at the fuels 2 and 3), and an oracle that is right only below `fuel + 1`
+is not bound at the fall of the pessimized shape, at the least fuel of the inlined nomm.
 
 **What holds, proved here.**  The same law against an oracle that is right AT EVERY FUEL (`FinAtW`; BWD's
 consumer `contractBwdAt_nary` reads (FIN) at the escape oracle `escH`, which does not count fuel):
@@ -213,7 +213,24 @@ theorem finAt_of_naryI_plain {need : Bell → Option NeedOrd} {code : Bell → O
     FinAt (gul := gul) need code b nm str :=
   FinAt.need_le (gul := gul) (fin_of_cls env snd code b nm hc hen hsr hcl S hcn) hle
 
+/-- **The order of the fuels, checked on one pair**: the direct call `n2 p q (some (bl, k))` whose
+formula-formula has the nomm `q = cons (n1 1) (n1 0)` (it returns the formula `[1 0]`), with the callee's nomm
+`n1 0` in the table, and its inlined form `n7 p (n1 0)`.  The inlined nomm returns at the fuel 2; the table nomm
+does not return at 2 and returns the same at 3.  So "the inlined nomm returns at `fuel`" does not give "the table
+nomm returns below `fuel + 1`", which is what `OracleAt.soft` asks at the fall of a pessimized shape. -/
+theorem inl_fuel_gap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (bl : Bell) (k : Option Noun)
+    (hb : code bl = some (Nomm.n1 (A 0))) (t : Trace) (x : Noun) :
+    nommF lib gul code 2 t x (Nomm.n7 (Nomm.n1 (A 0)) (Nomm.n1 (A 0))) = some (Tone.zero (A 0)) ∧
+    nommF lib gul code 2 t x
+      (Nomm.n2 (Nomm.n1 (A 0)) (Nomm.cons (Nomm.n1 (A 1)) (Nomm.n1 (A 0))) (some (bl, k))) = none ∧
+    nommF lib gul code 3 t x
+      (Nomm.n2 (Nomm.n1 (A 0)) (Nomm.cons (Nomm.n1 (A 1)) (Nomm.n1 (A 0))) (some (bl, k))) =
+        some (Tone.zero (A 0)) := by
+  refine ⟨rfl, rfl, ?_⟩
+  simp [nommF, nommStep, tbind, hb]
+
 end Formalization.SkaModel.RunSpec
 
 #print axioms Formalization.SkaModel.RunSpec.finAtW_of_naryI
 #print axioms Formalization.SkaModel.RunSpec.finAt_of_naryI_plain
+#print axioms Formalization.SkaModel.RunSpec.inl_fuel_gap
