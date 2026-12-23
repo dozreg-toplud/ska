@@ -1,6 +1,7 @@
 import lemmas.Total.OptSwitchT
 import lemmas.Total.OptKeysT
 import lemmas.Total.PokeFuel
+import lemmas.Total.OptPick
 import lemmas.Ska.OptAliasModel
 import lemmas.Ska.OptTrim
 
@@ -13,8 +14,10 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `+optimize` takes as parameters.  The models of the three exist: `aliasM` (`lemmas/Ska/OptAliasModel.lean`, builds),
 `trimTraceHints` (`lemmas/Ska/OptTrim.lean`, builds), and `switchChains` (carried, `OptSwitchT.lean`).
 
-* `passesH sfuel`: the three on treaps (`TM`), with the keys of `+rep:by` (`OptKeysT.lean`).  `+alias` picks the
-  first of a list where the Hoon takes `i.` of it; `sfuel` is the fuel of the recursions of `+switch-chains`.
+* `passesH sfuel`: the three on treaps (`TM`), with the keys of `+rep:by` (`OptKeysT.lean`).  `+alias` picks with
+  `pickH` (`OptPick.lean`): the `+mor`-first member of the list, which is the root of the set's treap, what the
+  Hoon takes as `n.res` and `n.intersect` (since run thirty; before, the head of the model's list, which differs
+  from the Hoon on a set of two: `AuditOptPick.lean`).  `sfuel` is the fuel of the recursions of `+switch-chains`.
 * `optimizeH fuel sfuel`: the model of `+optimize` (Hoon 9714) with these passes, `Opt.optimizeF`.
 
 EXECUTED against the real `+optimize` (the product of the literal `%full` poke of the unedited library, rows D7 of
@@ -28,7 +31,7 @@ open Formalization.SkaModel.Raw.RawStGenCheck
 
 /-- **The passes of the Hoon's `+optimize`** on treaps. -/
 def passesH (sfuel : Nat) : Opt.Passes TM :=
-  ⟨Opt.aliasM (fun l => l.headD 0), Opt.trimTraceHints, TotOpt.Opt.switchChains sfuel⟩
+  ⟨Opt.aliasM pickH, Opt.trimTraceHints, TotOpt.Opt.switchChains sfuel⟩
 
 /-- **`+optimize`** (Hoon 9714) with the Hoon's passes, at a fuel of the driver and a fuel of `+switch-chains`. -/
 def optimizeH (fuel sfuel : Nat) (s : Straight TM) : Option (Straight TM) :=

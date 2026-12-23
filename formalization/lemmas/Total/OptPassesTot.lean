@@ -35,12 +35,6 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp
 open Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.TotOpt
 
-/-- The pick of `passesH` picks a member. -/
-theorem pickH_mem (l : List Nat) (hl : l ≠ []) : l.headD 0 ∈ l := by
-  cases l with
-  | nil => exact absurd rfl hl
-  | cons a t => simp
-
 /-- A switch fuel above every rank of `L`. -/
 def sfuelOf (ρ : Nat → Nat) (L : List Nat) : Nat := (L.map ρ).foldr max 0 + 1
 
@@ -77,26 +71,26 @@ theorem passTotalN_H {ρ : Nat → Nat} {L : List Nat} {N sfuel : Nat} (hf : ∀
 /-- **`FirstKeep` at the Hoon's passes** from `ReadsLoop`. -/
 theorem firstKeep_H (ρ : Nat → Nat) (L : List Nat) (N sfuel : Nat) :
     FirstKeep (passesH sfuel) ρ L N (fun bl => TotOpt.Opt.DInvR bl (fun _ => True)) (ReadsIn N)
-      (ReadsLoop (fun l => l.headD 0) N) (ReadsKept (fun l => l.headD 0) N) :=
+      (ReadsLoop pickH N) (ReadsKept pickH N) :=
   firstKeep_kept pickH_mem rfl ρ L
 
 /-- **`OptIn` of a straight with the input invariant** (`StInv`, `TotInv`, `ReadsLoop`). -/
 theorem optIn_H {s : Straight TM} {ρ : Nat → Nat} {L : List Nat} (hI : StInv ρ L s.blocks)
-    (hJ : TotOpt.Opt.DInvR s.blocks (fun _ => True)) (hR : ReadsLoop (fun l => l.headD 0) s.nargs s.blocks) :
+    (hJ : TotOpt.Opt.DInvR s.blocks (fun _ => True)) (hR : ReadsLoop pickH s.nargs s.blocks) :
     OptIn passesH s :=
   ⟨sfuelOf ρ L, ρ, L, _, _, _, _, passTotalN_H (sfuelOf_gt ρ L), firstKeep_H ρ L s.nargs _, hI, hJ, hR⟩
 
 /-- **`+optimize` with the Hoon's passes returns** on a straight with `StInv`, `TotInv` and `ReadsLoop`: at the
 switch fuel `sfuelOf ρ L`, from some fuel of the driver on, one answer. -/
 theorem optimizeH_ret {s : Straight TM} {ρ : Nat → Nat} {L : List Nat} (hI : StInv ρ L s.blocks)
-    (hJ : TotOpt.Opt.DInvR s.blocks (fun _ => True)) (hR : ReadsLoop (fun l => l.headD 0) s.nargs s.blocks) :
+    (hJ : TotOpt.Opt.DInvR s.blocks (fun _ => True)) (hR : ReadsLoop pickH s.nargs s.blocks) :
     ∃ F s', ∀ fuel, F ≤ fuel → optimizeH fuel (sfuelOf ρ L) s = some s' :=
   optimizeF_totalN (passTotalN_H (sfuelOf_gt ρ L)) (firstKeep_H ρ L s.nargs _) s rfl hI hJ hR
 
 /-- Plain `ReadsIn` gives `ReadsLoop` (no dead set). -/
 theorem readsLoop_of_reads {s : Straight TM} {ρ : Nat → Nat} {L : List Nat} (hI : StInv ρ L s.blocks)
     (hJ : TotOpt.Opt.DInvR s.blocks (fun _ => True)) (hR : ReadsIn s.nargs s.blocks) :
-    ReadsLoop (fun l => l.headD 0) s.nargs s.blocks :=
+    ReadsLoop pickH s.nargs s.blocks :=
   readsLoop_of_fold (P := passesH 0) (fun _ => TotOpt.Opt.driverTot_of pickH_mem rfl rfl)
     (foldSound_none _ s.nargs (fun _ => True)) hI hJ (hR.k _)
 
