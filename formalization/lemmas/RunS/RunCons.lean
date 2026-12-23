@@ -128,7 +128,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN (gul := gul) hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
   -- `p` toward a need that asks nothing, and `+copy`
-  obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail (gul := gul) env code hpre hE rp p hp region (fun o h => unpM_lt hok h) X
+  obtain ⟨hpb, PP, gb, RUN, _, _, _, _, _, _, _, _, _, _, _, _, _, VT⟩ := pair_tail (gul := gul) env code hpre hE rp p hp region (fun o h => unpM_lt hok h) X
     (surQ := Sure.bunt) (surP := Sure.bunt)
     (fun r hr => by cases hr) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr)
     (fun r hr => by cases hr) (fun r hr => by cases hr) trivial rfl trivial PQ hG3 gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
@@ -148,7 +148,18 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (by
       rw [hs3]
       exact Names.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) _
-        (fun x hx => by simp [Opt.finRegs] at hx))).toFlat _,
+        (fun x hx => by simp [Opt.finRegs] at hx))
+    -- the goal `⟨[], s1.g.bo⟩` is no goal of `s1`: the view of this site is the flat one (`toFlat`)
+    (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim)).toFlat _
+    -- the flat view: the block `[~ ~ %bom]` from the heads of the pick (`VwF.bom`), then the view of the tail
+    (fun hT => by
+      have V3 := VT hT
+      rw [hs3] at V3
+      exact Total.VwHG.toF ((Total.VwF.toHG (Total.VwF.bom (s1 := s1) (s0 := s1)
+        (H := Total.flatHeads (CGoalL.pick z oo)) none rfl rfl rfl rfl rfl hok)).then V3 (Nat.le_succ _)
+        (Nat.le_refl _) (fun q hq => by cases hq) (fun r hr => by
+          have h := Total.mem_sideRegs_lazy.1 hr
+          simp [lazyRegs_bunt] at h))),
     ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS

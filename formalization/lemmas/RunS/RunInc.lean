@@ -1029,7 +1029,7 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       exact ((((NoJmp.of_ge hok (show s1.g.bo ≤ s1.g.bo + 2 from Nat.le_add_right _ _)).same
         (s' := reS (reS (reS (reS s1)))) rfl rfl).emit _ (by simp [finTargets])).emit _
         (by simp [finTargets])).emit _ (by simp [finTargets, jmp0]))
-    (fun hs => BornP.same hs (by rfl) _) (fiveS_famX hok _) (fiveS_names hok _ _)).toFlat _, ?_, gb⟩
+    (fun hs => BornP.same hs (by rfl) _) (fiveS_famX hok _) (fiveS_names hok _ _) (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim)).toFlat _ (fun hT => hT.f _ _ _ _), ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hDR hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
   cases fuel with
