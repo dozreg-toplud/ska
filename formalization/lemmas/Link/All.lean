@@ -1,5 +1,6 @@
 import lemmas.Glue.LibPillLeaves
 import lemmas.Link.Readable
+import lemmas.Link.FuelSame
 import lemmas.Link.Vars
 import lemmas.Link.L2Base
 import lemmas.Link.Molds
