@@ -53,7 +53,7 @@ theorem «s6/movable».l2 (lib : Lib) {ctx : Noun} (hctx : den st movable_ctxK c
   all_goals (try rw [movable_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/movable/$».nomm, fol0_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/movable/$».nomm, fol0_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax] | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax]) <;> try l2_simp [«s6/movable/$».nomm, fol0_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax]))
   all_goals (try grind)
 
 #print axioms «s6/movable».l2

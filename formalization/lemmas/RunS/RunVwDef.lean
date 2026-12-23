@@ -218,16 +218,76 @@ through the proxies, is defined by nothing at or below the block of the bond. -/
 def SrcNDv (G : BG) (s : GenSf TM) : Prop :=
   ∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, ¬ DefB G o (unproxy s.g.cond q.1)
 
-/-- **(SRC-ND) as the field of `PostN0 sa sb laz th region nex`** (the proposed text, in the shape of `ArgField`). -/
+/-- **(SRC-AP)**, carried beside (SRC-ND) since 2026-12-23 (ruling (P1) of the coordinator): the source of a
+recorded request of an open soft call, read through the proxies, is no register of an entry (of the list `E` in
+flight) at a soft label of that call.
+
+Why: `+soft-split`, `+soft-into` and `+lerf` at a soft entry put the ops that DEFINE the registers of the old
+entry in front of the block of the BOND (Hoon `+soft-split`, `split-sure sure.e o.p`), where the view filled them
+at the end of the head block before.  (SRC-ND) behind such a step needs that no record of the call has such a
+register as its source.  Without it (SRC-ND) is not inductive, by a hand-built state: the call `c` with
+`c.req = [[r ned]]` and the goal's entry `[l (this r)]` at a soft label `l` of `c`; `StOK`, `GoalN` and (SRC-ND)
+hold before, and behind `+soft-split` the op `[%con h t r]` in front of the bond's block defines the source `r`.
+(The walk's law excludes that state by `Home.src` under `FamG`, which the view clauses do not have.) -/
+def SrcAp (E : List (LazyEnt LS)) (s : GenSf TM) : Prop :=
+  ∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, ∀ e ∈ E, softHome s e.o = some c.head →
+    unproxy s.g.cond q.1 ∉ flattenNeed e.sure.ned
+
+/-- (SRC-AP) in a state with no open call (the start of a top run). -/
+theorem SrcAp.of_noCall {E : List (LazyEnt LS)} {s : GenSf TM} (h0 : ∀ o, HoonMap.get s.soft o = none) :
+    SrcAp E s := fun o c hc => by rw [h0 o] at hc; cases hc
+
+/-- (SRC-AP) of fewer entries. -/
+theorem SrcAp.mono {E E' : List (LazyEnt LS)} {s : GenSf TM} (h : SrcAp E s) (hE : ∀ e ∈ E', e ∈ E) :
+    SrcAp E' s := fun o c hc q hq e he => h o c hc q hq e (hE e he)
+
+/-- **The step of (SRC-AP).**  A record behind is a record before of the same call (the same head) whose source
+reads the same, or (a record that the step files) its source is no register of an entry behind at a soft label
+of its call; an entry behind at a soft label stands, with registers of an entry before, at a soft label of the
+same call. -/
+theorem SrcAp.step {E E' : List (LazyEnt LS)} {s s' : GenSf TM} (h : SrcAp E s)
+    (hreq : ∀ o c' q, HoonMap.get s'.soft o = some c' → q ∈ c'.req →
+      (∃ c, HoonMap.get s.soft o = some c ∧ c.head = c'.head ∧ q ∈ c.req ∧
+        unproxy s'.g.cond q.1 = unproxy s.g.cond q.1) ∨
+      ∀ e' ∈ E', softHome s' e'.o = some c'.head → unproxy s'.g.cond q.1 ∉ flattenNeed e'.sure.ned)
+    (hE : ∀ e' ∈ E', ∀ k, softHome s' e'.o = some k → ∀ r ∈ flattenNeed e'.sure.ned,
+      s.g.re ≤ r ∨ ∃ e ∈ E, softHome s e.o = some k ∧ r ∈ flattenNeed e.sure.ned)
+    (hold : ∀ o c q, HoonMap.get s.soft o = some c → q ∈ c.req → unproxy s.g.cond q.1 < s.g.re) :
+    SrcAp E' s' := by
+  intro o c' hc' q hq e' he' hh hm
+  rcases hreq o c' q hc' hq with ⟨c, hc, hhd, hqc, hu⟩ | h1
+  · rw [hu] at hm
+    rcases hE e' he' _ hh _ hm with h2 | ⟨e, he, hhe, hr⟩
+    · have := hold o c q hc hqc
+      omega
+    · exact h o c hc q hqc e he (by rw [hhd]; exact hhe) hr
+  · exact h1 e' he' hh hm
+
+/-- (SRC-AP) beside a state reads its calls, its soft labels and its proxies. -/
+theorem SrcAp.eq {E : List (LazyEnt LS)} {s s' : GenSf TM} (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft)
+    (hsp : s'.sofp = s.sofp) (h : SrcAp E s) : SrcAp E s' := by
+  intro o c hc' q hq e he hh
+  rw [hso] at hc'
+  have hh' : softHome s e.o = some c.head := by
+    unfold softHome at hh ⊢
+    rw [hsp, hso] at hh
+    exact hh
+  rw [hc]
+  exact h o c hc' q hq e he hh'
+
+/-- **(SRC-ND) as the field of `PostN0 sa sb laz th region nex`** (the proposed text, in the shape of `ArgField`),
+with (SRC-AP) carried beside it (since 2026-12-23, ruling (P1)). -/
 def SrcField (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS) : Prop :=
   ∀ F : List (LazyEnt LS), FlightOK sa F → FlightApart sa laz F →
     (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re ∧ r ∉ lazyRegs laz) →
-    SrcNDv (viewE (laz.ents ++ F) sa) sa → SrcNDv (viewE (nex.laz.ents ++ F) sb) sb
+    SrcNDv (viewE (laz.ents ++ F) sa) sa ∧ SrcAp (laz.ents ++ F) sa →
+    SrcNDv (viewE (nex.laz.ents ++ F) sb) sb ∧ SrcAp (nex.laz.ents ++ F) sb
 
 /-- **(SRC-ND) as the field of `Post sa sb goal region nex`** for a flat goal. -/
 def SrcFieldFlat (sa sb : GenSf TM) (nex : NextL LS) : Prop :=
   ∀ F : List (LazyEnt LS), FlightOK sa F → (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) →
-    SrcNDv (viewE F sa) sa → SrcNDv (viewE (nex.laz.ents ++ F) sb) sb
+    SrcNDv (viewE F sa) sa ∧ SrcAp F sa →
+    SrcNDv (viewE (nex.laz.ents ++ F) sb) sb ∧ SrcAp (nex.laz.ents ++ F) sb
 
 /-! ## Reach and reads: three lemmas the kit of the sites needs (from `Total/PreGraph.lean`, `Total/KerfGraph.lean`) -/
 
@@ -312,7 +372,8 @@ structure VwG (sa sb : GenSf TM) (Ea : List (LazyEnt LS)) (ta : Nat) (ga : List 
     ArgND (viewE (Eb ++ F) sb) ∧ ArgNS (viewE (Eb ++ F) sb) tb (gb ++ X)
   src : ∀ F : List (LazyEnt LS), FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F →
     (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re ∧ r ∉ sideRegs Ea ga) →
-    SrcNDv (viewE (Ea ++ F) sa) sa → SrcNDv (viewE (Eb ++ F) sb) sb
+    SrcNDv (viewE (Ea ++ F) sa) sa ∧ SrcAp (Ea ++ F) sa →
+    SrcNDv (viewE (Eb ++ F) sb) sb ∧ SrcAp (Eb ++ F) sb
 
 /-- **THE SCAFFOLD OF THE SECOND SWEEP.  IT IS FALSE AS A PROPOSITION** (two states with nothing in common
 refute it), **AND IT IS TO BE EMPTIED.**  It is no premise and no fact.  The field `vw` of the law reads
