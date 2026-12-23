@@ -123,6 +123,22 @@ theorem TrG.pop {Q : Bell → Prop} {t t' : Trace} (h : popTrace t = some t') (h
     subst h
     exact fun fr' hfr => ht fr' (List.mem_cons_of_mem _ hfr)
 
+/-- The frames that `+eval-mook` renders of a trace with good `%meaf` bells have good `%meaf` bells: `+skip`
+keeps frames of the trace and adds a `%lose` frame. -/
+theorem TrG.skip {Q : Bell → Prop} (lib : Lib) {tr : Trace} (ht : TrG Q tr) :
+    TrG Q (skip lib (fun m => (Tag.lose, m)) tr).reverse := by
+  intro fr hfr
+  rw [List.mem_reverse] at hfr
+  unfold SkaModel.skip at hfr
+  split at hfr
+  · rcases List.mem_append.mp hfr with h | h
+    · exact ht fr (List.mem_of_mem_take h)
+    · rcases List.mem_cons.mp h with rfl | h
+      · intro hm
+        exact absurd hm (by show Tag.lose ≠ Tag.meaf; decide)
+      · exact ht fr (List.mem_of_mem_drop h)
+  · exact ht fr hfr
+
 theorem stopTag_ne_meaf {n : Nat} (h : stopTag n = true) : n ≠ Tag.meaf := by
   rintro rfl
   revert h
@@ -158,6 +174,14 @@ structure DireG (poke : σ → Ovum → Option (Prod Map × σ)) (K : σ → Pro
   good : ∀ st ov b c new st', K st → DireOrFull ov → poke st ov = some (Prod.ir b c new, st') → StrG (P st') c
   /-- (G3) A good bell stays good across a `%dire` or a `%full` poke. -/
   kept : ∀ st ov p st' a, K st → DireOrFull ov → poke st ov = some (p, st') → P st a → P st' a
+
+/-- Under the laws, the interpreter's two pokes keep "`K`, and every bell good at `st0` is good". -/
+theorem DireG.keepsFrom {poke : σ → Ovum → Option (Prod Map × σ)} {K : σ → Prop} {P : σ → Bell → Prop}
+    (hG : DireG poke K P) (st0 : σ) : PokeKeeps poke (fun st => K st ∧ ∀ a, P st0 a → P st a) where
+  dire := fun _ b m _ _ hI hp => ⟨hG.keep.dire _ _ _ _ _ hI.1 hp,
+    fun a ha => hG.kept _ _ _ _ a hI.1 (Or.inl ⟨b, m, rfl⟩) hp (hI.2 a ha)⟩
+  full := fun _ s f _ _ hI hp => ⟨hG.keep.full _ _ _ _ _ hI.1 hp,
+    fun a ha => hG.kept _ _ _ _ a hI.1 (Or.inr ⟨s, f, rfl⟩) hp (hI.2 a ha)⟩
 
 /-- Every answer of the oracle, from a state with `K` (a call: at a trace whose `%meaf` bells are good), leaves a
 state with `K` at which every good bell is still good, and a crash trace whose `%meaf` bells are good. -/

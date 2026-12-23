@@ -216,6 +216,10 @@ macro_rules
       | (apply den_cellI <;> den_gen)
       | (refine den_from (mkStore_ok _) [true, false, true, true, true, true, true, true, true]
           ‹den _ _ (C _ (C _ _))› ?_ ?_; (focus (simp [slotAtPath, genNoun]; done)); kernel_rfl)
+      -- the frame with a NEW cache (the final-cache form): the rest `[soft sofp sofs]` by what the caller's bell
+      -- knows of it; of the cache no bell of the four arms knows anything (`exact trivial` above)
+      | (refine den_from (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true]
+          ‹den _ _ (C _ (C _ _))› ?_ ?_; (focus (simp [slotAtPath, genNoun]; done)); kernel_rfl)
       | (simp [den, modeNoun, *]; done))
 
 syntax "den_door" : tactic
