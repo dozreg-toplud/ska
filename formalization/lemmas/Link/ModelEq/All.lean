@@ -7,14 +7,27 @@ import lemmas.Link.ModelEq.Bits
 import lemmas.Link.ModelEq.Regs
 import lemmas.Link.ModelEq.Drv
 import lemmas.Link.ModelEq.Jets
+import lemmas.Link.ModelEq.SoftTab
+import lemmas.Link.ModelEq.SoftCut
+import lemmas.Link.ModelEq.SoftCuts
+import lemmas.Link.ModelEq.WaysKid
 
 /-! # Track L2M: the model-side equations and lemmas of the pill link
 
 What a generated layer two (`lemmas/Link/Gen/*/L2.lean`) needs of the MODEL to close, in files of their own:
 
-* `Enc`: encoders by constructor (`l2_termin`, `l2_ordeq`, `capeNoun_inj_iff`).
+* `Tac`: the tactic `l2_opt` (the hypotheses of a partial model taken apart).
+* `Enc`: encoders by constructor (`l2_termin`, `l2_ordeq`, `capeNoun_inj_iff`), the `unit` encoder for `grind`.
 * `Comp`, `Shape`: the model restated in the Hoon's order of tests and with the Hoon's recursion (`X_eq`).
 * `Gate`: gates whose model is the gate's inner loop (`axeInNeed`).
+* `Bits`: facts of the library's model that side conditions ask for (`metF_mono`, `if_lt_of_le`).
+* `SoftTab`: the soft tables as maps: twins on `HoonMap` of the model functions that keep a table as an
+  association list (`softAxesT`, `softConsT`), each with the theorem relating it to the list model (`MapOf`).
+* `SoftCut`: `+soft-cut` with `got` a map and `chk` a set of PAIR keys, on the class `Treap` (`softCutT`,
+  `softCutT_rel`).
+* `SoftCuts`: `+soft-fits` on a map (`softFitsT_eq`), the loop of `+soft-emit` over the requests on the maps
+  (`softCutsT_eq`), and the head of `+soft-emit` on the maps for every continuation (`softEmit_tables`).
+* `WaysKid`: `+ways-to-inter1` with its inner table `kid` as a map (`waysScanT`, `waysToI1T`, `waysToI1T_eq`).
 * `Regs`: `+get-regs`, one arm with two model functions (`getRegs` on the sum).
 * `Drv`, `Jets`: arms whose text the model writes out in a caller (`calleeSure`, `calleeCompiled`, `coleRestore`),
   each with the equation to the caller's text.  These two import `lemmas/Fin` and `lemmas/Total`.

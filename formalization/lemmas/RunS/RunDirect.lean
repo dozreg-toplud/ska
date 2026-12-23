@@ -128,6 +128,7 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     sofp_old := fun l hl _ => P.sofp_old l hl (fun x hx => (noE hx).elim)
     cond_old := P.cond_old
     keep := P.keep
+    front := fun o b ho hb _ => P.front o b ho hb (fun x hx => (noE hx).elim)
     th_args := P.th_args
     th_new := P.th_new
     th_blk := P.th_blk

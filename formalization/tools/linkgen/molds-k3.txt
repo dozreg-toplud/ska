@@ -1,0 +1,4 @@
+# Helper k3's molds (format: the head of molds.txt).  `*` is k2's entry.
+# `+$  identity  [more=sock fol=^]`: the model's `Ana.Ident` is the pair (draft by k4).  The encoder stays folded (the
+# arms hand an identity on whole and compare it whole); an arm that reads its parts names `identNoun_mk` in `extra`
+'identity': dict(type='Ana.Ident', enc='(Ana.identNoun {})', simp=['identNoun_inj_iff', 'identNoun_wut'], imports=['lemmas.Link.Mold.Identity']),

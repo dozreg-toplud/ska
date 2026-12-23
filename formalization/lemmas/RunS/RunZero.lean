@@ -1409,7 +1409,8 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
   refine ⟨hpre.same I.soft hps, ⟨⟨⟨I.ok hok, I.bo, (by rw [I.re]; exact Nat.le_refl _), fun o _ _ _ _ => I.unp o,
       fun o _ h => (by rw [I.soft]; exact h), fun o _ _ => (by rw [I.soft]),
       fun l hl h => I.keep l hl (fun e he => h _ (mem1 e he)), fun k _ => (by rw [I.cond]),
-      fun o b hb => ⟨b, (by rw [I.unp]; exact hb), rfl⟩, hG.th_args, Or.inr rfl,
+      fun o b hb => ⟨b, (by rw [I.unp]; exact hb), rfl⟩,
+      fun o b _ hb _ => front_of_eq (I.unp o) hb, hG.th_args, Or.inr rfl,
       (by obtain ⟨b, hb, hp⟩ := hG.th_blk; exact ⟨b, (by rw [I.unp]; exact hb), hp⟩),
       ?ent, (by rw [I.soft]; exact hG.th_soft), ?regs, (by rw [hregs]; exact hG.nodup), ?ncond,
       fun k e hk => Or.inl (by rw [I.cond] at hk; exact hk), fun o _ => (by rw [I.tags]), ?ent_tag, ?blk, ?lax,
@@ -1562,7 +1563,7 @@ theorem zero_next_one {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop} 
       Ents E sa laz := by
   have hmem : laz ∈ goalNeeds (CGoalL.next laz th) := by simp [goalNeeds]
   refine ⟨hps, ⟨⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ _ _ _ => rfl, fun _ _ h => h, fun _ _ _ => rfl,
-    fun _ _ _ => rfl, fun _ _ => rfl, fun o b hb => ⟨b, hb, rfl⟩, hG.th_args, Or.inr rfl, hG.th_blk,
+    fun _ _ _ => rfl, fun _ _ => rfl, fun o b hb => ⟨b, hb, rfl⟩, fun o b _ hb _ => front_of_eq rfl hb, hG.th_args, Or.inr rfl, hG.th_blk,
     fun q hq => ⟨Or.inr ⟨q, hq, rfl⟩, hG.ent q hq⟩, hG.th_soft, fun r hr => ⟨Or.inr hr, hG.regs r hr⟩, hG.nodup,
     hG.ncond, fun _ _ h => Or.inl h, fun _ _ => rfl, fun q hq t ht => Or.inr ⟨q, hq, ht⟩, fun _ _ h => h,
     hst.lax laz hmem, hst.norm laz hmem, hst.normB laz hmem, hst.keys laz hmem, fun q hq p hp => Or.inr ⟨q, hq, p, hp, rfl⟩,
@@ -1616,7 +1617,8 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
     rw [get_unpM_emitS]; exact if_pos rfl
   refine ⟨hpre.same (s := sa) (s' := emitS sa ⟨[], [], Termin.bom miss⟩) rfl hps,
     ⟨⟨⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]) (by simp [finTargets]),
-    Nat.le_succ _, Nat.le_refl _, ?_, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl, ?_, rfl,
+    Nat.le_succ _, Nat.le_refl _, ?_, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl, ?_,
+    (fun o b ho hb' _ => front_of_eq (by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]) hb'), rfl,
     Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, fun q hq => (by cases hq), hok.soft_none (Nat.le_refl _),
     (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), List.nodup_nil,
     (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl,

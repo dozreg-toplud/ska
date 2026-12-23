@@ -30,7 +30,8 @@ namespace Gen.Col
 
 open Nock SkaModel SkaModel.Comp Compiler
 
-variable {S : Type} [HoonSet S]
+/-- The set type of the look sets: the instance `LS`. -/
+abbrev S : Type := LS
 
 theorem fol0_fold : (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 2866047) (C (A 0) (A 31)))) Pill.nhbb4dccd22cce)) (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 14)))) (C (C (A 0) (A 2)) Pill.nh13df42ae7c39))))) = fol0 := rfl
 theorem fol2_fold : (C (A 8) (C (C (A 1) (C (A 1701736302) (A 0))) (C (A 8) (C (C (A 1) (C (A 7) (C (C (A 0) (A 1)) x59))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) = fol2 := rfl
@@ -57,6 +58,11 @@ theorem «s6/inter2-collapse/$/^0».l2 (lib : Lib) {ctx intr : Noun} (less : Cap
   fun_induction fixLoop less k fix <;> intro rs x_less x_fix hctx he hx_less hx_fix gul tr <;> subst hx_less hx_fix
   all_goals (try (simp only [Option.some.injEq, reduceCtorEq] at he))
   all_goals (try subst he)
+  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, Option.pure_def, Option.bind_eq_bind, Option.map_eq_map, reduceCtorEq] at *))
+  all_goals (try contradiction)
+  all_goals (try (repeat l2_cases_hyp))
+  all_goals (try l2_ih)
+  all_goals (try subst_vars)
   all_goals (try rw [inter2_collapse_trap_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/inter2-collapse/$/^0/$».nomm, fol0_fold, fol2_fold, fol1_fold, fol3_fold, Cape.toNoun])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/inter2-collapse/$/^0/$».nomm, fol0_fold, fol2_fold, fol1_fold, fol3_fold, Cape.toNoun] | (l2_rec (first | assumption | den_door | rfl | (simp [Cape.toNoun, genNoun_fold, blob_fold]; done))) | (l2_peek <;> (try l2_norm [Cape.toNoun]) <;> try l2_simp [«s6/inter2-collapse/$/^0/$».nomm, fol0_fold, fol2_fold, fol1_fold, fol3_fold, Cape.toNoun]) | l2_ctx | l2_split_if))

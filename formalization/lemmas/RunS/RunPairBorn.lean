@@ -218,6 +218,14 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           obtain ⟨b6, hb6, hpar6⟩ := PP.keep o b5 hb5
           obtain ⟨b7, hb7, hpar7⟩ := L.keep o b6 hb6
           exact ⟨b7, hb7, hpar7.trans (hpar6.trans hpar5)⟩
+        front := fun o b ho hb hne => by
+          obtain ⟨K1, h1⟩ := PQ.front o b ho hb hne
+          refine ⟨K1, ?_⟩
+          rw [L.frame o (by omega) (fun q hq => by
+              rcases (PQ.ent q hq).1 with h | ⟨e, he, heq⟩
+              · omega
+              · exact fun e' => hne e he (heq.trans e')), U56 o ho]
+          exact h1
         th_args := L.th_args
         th_new := Or.inl (by omega)
         th_blk := L.th_blk

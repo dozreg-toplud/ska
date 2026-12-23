@@ -78,6 +78,7 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
   sofp_old := fun l hl _ => X.sofp_old l hl
   cond_old := X.cond_old
   keep := fun o b hb => ⟨b, by rw [X.frame o (unpM_lt hok1 (by rw [hb]; rfl))]; exact hb, rfl⟩
+  front := fun o b _ hb _ => front_of_eq (X.frame o (unpM_lt hok1 (by rw [hb]; rfl))) hb
   th_args := rfl
   th_new := Or.inl hob
   th_blk := hblk
@@ -236,7 +237,8 @@ jump): it hands back the need of the one register `r` at the block `o`, and the 
 the atom `n` is what the goal does with `n`. -/
 theorem collapse_stepS {s s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {r o : Nat} (region : List Nat)
     (h : collapseLazyAtomLS ⟨laz, th⟩ s = some (some (r, o), s1)) (hok : StOK s) (hG : GoalN s laz th)
-    (hkeys : KeysOK laz) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ s q) :
+    (hkeys : KeysOK laz) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ s q)
+    (hnE : ∀ e ∈ laz.ents, NormT e.sure.ned) :
     PostN s s1 laz th region ⟨ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o⟩ ∧ RecK s s1 ∧
     ∀ {σ : Type} (w : World σ) (n : Nat) (rs : List Rider),
       WOld w s (laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
@@ -246,7 +248,7 @@ theorem collapse_stepS {s s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {r o : Nat} 
   obtain ⟨ta, tt⟩ := th
   have hta : ta = [] := hG.th_args
   subst hta
-  obtain ⟨P, hK, R⟩ := collapse_lawS (gul := gul) s laz tt r o s1 region h hok hG hkeys hsh
+  obtain ⟨P, hK, R⟩ := collapse_lawS (gul := gul) s laz tt r o s1 region h hok hG hkeys hsh hnE
   refine ⟨P, hK, fun w n rs hW hN hRA hLA => ?_⟩
   have J := R w n whole rs hW hN hRA hLA
   rw [riders_cons, riders_cons] at J
@@ -294,6 +296,7 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
         sofp_old := P0.sofp_old
         cond_old := P0.cond_old
         keep := P0.keep
+        front := P0.front
         cond := P0.cond
         tags := P0.tags
         req_old := P0.req_old
@@ -716,6 +719,7 @@ theorem four_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     obtain ⟨oc, s4, h4, h⟩ := bind_some h
     obtain ⟨P1, hK1, R1⟩ := collapse_stepS (gul := gul) region h1 hok hG (hst.keys laz (by simp [goalNeeds]))
       (fun q hq => hEc.sh _ _ (hg q hq))
+        (normT_ents (hst.norm laz (by simp [goalNeeds])) (hst.normB laz (by simp [goalNeeds])))
     cases (emit_eq (reS s1) _ P1.ok.nodrop).symm.trans h4
     exact four_next (gul := gul) env code PreOK.envIf _ p hp region r o P1 (PreOK.envIf _ _ hK1 hps) R1 h
   | none =>
@@ -760,6 +764,7 @@ theorem four_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     obtain ⟨oc, s4, h4, h⟩ := liftS_bind_some h
     obtain ⟨P1, hK1, R1⟩ := collapse_stepS (gul := gul) region h1 hok hG (hst.keys laz (by simp [goalNeeds]))
       (fun q hq => hEc.sh _ _ (hg q hq))
+        (normT_ents (hst.norm laz (by simp [goalNeeds])) (hst.normB laz (by simp [goalNeeds])))
     cases (emit_eq (reS s1) _ P1.ok.nodrop).symm.trans h4
     exact four_next (gul := gul) env code PreOK.none (runH env snd sup p) p hp region r o P1
       (PreOK.none.same hso1 hps) R1 h
@@ -1170,6 +1175,7 @@ theorem three_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       obtain ⟨r, o⟩ := x
       obtain ⟨P1, hK1, R1⟩ := collapse_stepS (gul := gul) region h1 hok hG (hst.keys laz (by simp [goalNeeds]))
         (fun q hq => hEc.sh _ _ (hE q hq))
+        (normT_ents (hst.norm laz (by simp [goalNeeds])) (hst.normB laz (by simp [goalNeeds])))
       obtain ⟨⟨z, o'⟩, s2, h2, h⟩ := bind_some h
       obtain ⟨e1, e2⟩ := forl_some P1.ok h2
       cases e1
@@ -1206,6 +1212,7 @@ theorem three_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       obtain ⟨r, o⟩ := x
       obtain ⟨P1, hK1, R1⟩ := collapse_stepS (gul := gul) region h1 hok hG (hst.keys laz (by simp [goalNeeds]))
         (fun q hq => hEc.sh _ _ (hE q hq))
+        (normT_ents (hst.norm laz (by simp [goalNeeds])) (hst.normB laz (by simp [goalNeeds])))
       obtain ⟨⟨z, o'⟩, s2, h2, h⟩ := liftS_bind_some h
       obtain ⟨e1, e2⟩ := forl_some P1.ok h2
       cases e1
@@ -1341,6 +1348,12 @@ theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region
     obtain ⟨b1, hb1, hp1⟩ := Pq.keep o b hb
     obtain ⟨b2, hb2, hp2⟩ := Pp.keep o b1 hb1
     exact ⟨b2, hb2, hp2.trans hp1⟩
+  front := fun o b ho hb hne => by
+    obtain ⟨K1, h1⟩ := Pq.front o b ho hb hne
+    exact front_trans h1 (Pp.front o _ (Nat.lt_of_lt_of_le ho Pq.bo_le) h1 (fun q hq e => by
+      rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩
+      · omega
+      · exact hne e' he' (heq.trans e)))
   th_args := Pp.th_args
   th_new := by
     rcases Pp.th_new with h | h
@@ -2175,6 +2188,7 @@ theorem five_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     obtain ⟨r, o⟩ := x
     obtain ⟨PC, hKC, RC⟩ := collapse_stepS (gul := gul) region hc (StOK_re (StOK_re hok)) P0.goalN
       (hst.keys laz (by simp [goalNeeds])) (fun q hq p hp c hc => hE.sh sa q (hE' q hq) p hp c hc)
+        (normT_ents (hst.norm laz (by simp [goalNeeds])) (hst.normB laz (by simp [goalNeeds])))
     obtain ⟨⟨z, o'⟩, s2, h2, h3⟩ := bind_some h3
     obtain ⟨e1, e2⟩ := forl_some PC.ok h2
     cases e1
@@ -2224,6 +2238,7 @@ theorem five_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     obtain ⟨r, o⟩ := x
     obtain ⟨PC, hKC, RC⟩ := collapse_stepS (gul := gul) region hc (StOK_re (StOK_re hok)) P0.goalN
       (hst.keys laz (by simp [goalNeeds])) (fun q hq p hp c hc => hE.sh sa q (hE' q hq) p hp c hc)
+        (normT_ents (hst.norm laz (by simp [goalNeeds])) (hst.normB laz (by simp [goalNeeds])))
     obtain ⟨⟨z, o'⟩, s2, h2, h3⟩ := liftS_bind_some h3
     obtain ⟨e1, e2⟩ := forl_some PC.ok h2
     cases e1

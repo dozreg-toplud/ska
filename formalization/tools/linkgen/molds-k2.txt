@@ -1,0 +1,9 @@
+# Helper k2's molds (format: the head of molds.txt).
+# `+$  bell  [less=sock fol=^]`: a structure, not recursive: its equation by constructor
+'bell': dict(type='Bell', enc='{}.toNoun', simp=['Bell.toNoun_mk', 'Bell.toNoun_wut', 'Bell.toNoun_ne_atom', 'Bell.atom_ne_toNoun', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'Cape.toNoun', 'Tag.void'],
+     imports=['lemmas.Link.Mold.Bell']),
+# `+$  nomm`: recursive: the definition opens at a constructor only; every value is a cell
+'nomm': dict(type='Nomm', enc='{}.toNoun', simp=['Nomm.toNoun', 'Tag.mean', 'Nomm.toNoun_wut', 'Nomm.toNoun_ne_atom', 'Nomm.atom_ne_toNoun'],
+     imports=['lemmas.Link.Mold.Nomm']),
+# `*`: a raw noun, typed `Noun`
+'*': dict(type='Noun', enc='{}', fn='id', simp=[]),
