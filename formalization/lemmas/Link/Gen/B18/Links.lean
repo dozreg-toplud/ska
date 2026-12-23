@@ -22,11 +22,11 @@ noncomputable def n2 : Nomm := (Nomm.n7 (Nomm.n10 6 (Nomm.n0 12) (Nomm.n0 1)) (N
 noncomputable def n3 : Nomm := (Nomm.n6 (Nomm.n7 (Nomm.n10 6 (Nomm.n0 13) (Nomm.n0 1)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 1).fol) (some (Prod.mk (bellAt st tab 1) none)))) (Nomm.n1 (A 0)) (Nomm.n1 (A 1)))
 noncomputable def n4 : Nomm := (Nomm.n6 n2 (Nomm.n1 (A 0)) n3)
 noncomputable def n5 : Nomm := (Nomm.n6 n1 (Nomm.n1 (A 1)) n4)
-def x496 : Noun := C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1752461154)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 12)))))))))) (C (C (A 1) (A 1)) (C (A 6) (C Pill.comp.h103def9cddb6 (C (C (A 1) (A 0)) (C (A 6) (C Pill.comp.h07541e01ff6d (C (C (A 1) (A 0)) (C (A 1) (A 1)))))))))
-def x497 : Noun := C (C (A 6) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 24)) (C (A 0) (A 222)))) (C (A 0) (A 1)))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 25)) (C (A 0) (A 223)))) (C (A 0) (A 1)))))) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))))) (C (A 11) (C (C (A 1936945012) (C (A 3) (C (A 0) (A 26)))) (C (A 6) (C Pill.nh1039f6d1c8a4 (C (C (A 1) (A 0)) (C (A 6) (C Pill.nhb7de75ab941a (C (C (A 1) (A 0)) (C (A 1) (A 1))))))))))
-def x498 : Noun := C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 26)))) (C (C (A 1) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 26)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1752461154)) (C (A 0) (A 26)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 26)))) x497)))))))))
-def x499 : Noun := C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 28)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 8388607)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 8126))) (C (A 0) (A 2)))))))) Pill.comp.h1fb266ca8b2c))))))) (C (A 0) (A 2)))))
-def x500 : Noun := C (C (A 9) (C (A 12026) (C (A 0) (A 15)))) (C (C (C (A 0) (A 2)) (C (A 0) (A 62))) (C (C (A 0) (A 2)) (C (A 10) (C (C (A 254) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 8388607)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 16254))) (C (A 0) (A 2)))))))) x499))) (C (A 0) (A 62))))))
+def x495 : Noun := C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1752461154)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 12)))))))))) (C (C (A 1) (A 1)) (C (A 6) (C Pill.comp.h103def9cddb6 (C (C (A 1) (A 0)) (C (A 6) (C Pill.comp.h07541e01ff6d (C (C (A 1) (A 0)) (C (A 1) (A 1)))))))))
+def x496 : Noun := C (C (A 6) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 24)) (C (A 0) (A 222)))) (C (A 0) (A 1)))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 25)) (C (A 0) (A 223)))) (C (A 0) (A 1)))))) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))))) (C (A 11) (C (C (A 1936945012) (C (A 3) (C (A 0) (A 26)))) (C (A 6) (C Pill.nh1039f6d1c8a4 (C (C (A 1) (A 0)) (C (A 6) (C Pill.nhb7de75ab941a (C (C (A 1) (A 0)) (C (A 1) (A 1))))))))))
+def x497 : Noun := C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 26)))) (C (C (A 1) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 26)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1752461154)) (C (A 0) (A 26)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 26)))) x496)))))))))
+def x498 : Noun := C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 28)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 8388607)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 8126))) (C (A 0) (A 2)))))))) Pill.comp.h1fb266ca8b2c))))))) (C (A 0) (A 2)))))
+def x499 : Noun := C (C (A 9) (C (A 12026) (C (A 0) (A 15)))) (C (C (C (A 0) (A 2)) (C (A 0) (A 62))) (C (C (A 0) (A 2)) (C (A 10) (C (C (A 254) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 8388607)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 16254))) (C (A 0) (A 2)))))))) x498))) (C (A 0) (A 62))))))
 
 attribute [link_gen] n0 n1 n2 n3 n4 n5
 
@@ -71,7 +71,7 @@ theorem «s6/comp/$/need-has-none/$».run (lib : Lib) (gul : Noun) (t : Trace) {
   «s6/comp/$/need-has-none/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/comp/$/need-has-none/$».at row1_ok gul t hx
 
 /-- the formula of row 1: s6/comp/$/need-has-none/$ -/
-def fol1 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) x496))))
+def fol1 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) x495))))
 
 @[link_gen] theorem bell1_fol : (bellAt st tab 1).fol = fol1 := by kernel_rfl
 
@@ -91,7 +91,7 @@ theorem «s6/comp/$/uses-up/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : No
   «s6/comp/$/uses-up/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/comp/$/uses-up/$».at row2_ok gul t hx
 
 /-- the formula of row 2: s6/comp/$/uses-up/$ -/
-def fol2 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 24)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 26)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 24))) (C (C (A 6) x498) (C (A 1) (A 1))))))))
+def fol2 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 24)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 26)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 24))) (C (C (A 6) x497) (C (A 1) (A 1))))))))
 
 @[link_gen] theorem bell2_fol : (bellAt st tab 2).fol = fol2 := by kernel_rfl
 
@@ -111,7 +111,7 @@ theorem «s6/comp/$/proxy/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun
   «s6/comp/$/proxy/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/comp/$/proxy/$».at row3_ok gul t hx
 
 /-- the formula of row 3: s6/comp/$/proxy/$ -/
-def fol3 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 95743) (C (A 0) (A 7)))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 6) x500)))))))))
+def fol3 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 95743) (C (A 0) (A 7)))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 6) x499)))))))))
 
 @[link_gen] theorem bell3_fol : (bellAt st tab 3).fol = fol3 := by kernel_rfl
 

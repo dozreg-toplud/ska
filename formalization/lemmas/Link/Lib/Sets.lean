@@ -11,9 +11,8 @@ import lemmas.KernelRfl
   the model's `(l.foldl HoonSet.put HoonSet.empty)` (`Lazy.seen` of `lemmas/Run/Model/Ska/CompLazyArms.lean`).
 * `+wyt:in` on the pill's set of atoms: the length of `HoonSet.toList`.
 * `+malt` on a list of pairs with atom keys: the map of the compiler model with the pairs put in order from the
-  empty map (`Lazy.index`).  `lemmas/Pill` has NO NAME for the formulas of `+malt` and `+molt`: the gate's
-  battery is written out here (`maltBattery`), and `+molt` is read at its axis of the pill's core by the kernel
-  (`molt_at`; the text of `moltArm` is ported from the dead `lemmas/Compiler/CompCopyLib.lean:30`).
+  empty map (`Lazy.index`).  The formulas are the names of `lemmas/Pill` (`malt.battery`, `molt.arm`, `molt.battery`;
+  named there by track PIL, 2026-12-23: a registry key is a name of `lemmas/Pill`, never text written out).
 -/
 
 namespace Formalization
@@ -66,20 +65,6 @@ theorem wytIn_l2 (lib : Lib) (s : CSet) (gul : Noun) (tr : Trace) :
 
 /-! ## `+malt` -/
 
-/-- The battery of the gate `+malt` of the pill's core: `(molt a)`. -/
-def maltBattery : Noun :=
-  C (A 8) (C (C (A 9) (C (A 766) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10)
-    (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))
-
-/-- `+molt` of the pill's core. -/
-def moltArm : Noun :=
-  (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 7)))) (C (A 9) (C (A 378) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0))))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))))
-
-theorem malt_at : slot? 382 layer2 = some (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) maltBattery) (C (A 0) (A 1))))) := by
-  kernel_rfl
-
-theorem molt_at : slot? 766 layer2 = some moltArm := by kernel_rfl
-
 /-- `+gas:by` of pairs with atom keys onto the noun of a map is the noun of the map with the pairs put in
 order. -/
 theorem gasF_pairs {ν : Type} (f : ν → Noun) : ∀ (L : List (Nat × ν)) (m : TreapMap mugF ν),
@@ -92,7 +77,7 @@ theorem gasF_pairs {ν : Type} (f : ν → Noun) : ∀ (L : List (Nat × ν)) (m
 
 /-- **`+malt`** on a list of pairs with atom keys: the pairs put in order into the empty map. -/
 theorem malt_l2 (lib : Lib) {ν : Type} (f : ν → Noun) (L : List (Nat × ν)) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C maltBattery (C (listNoun (Tr.pairNoun f) L) layer2)) maltBattery
+    minkR lib gul tr (C malt.battery (C (listNoun (Tr.pairNoun f) L) layer2)) malt.battery
       = some (Tone.zero (HoonMap.toNoun f
           (L.foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : TreapMap mugF ν)))) := by
   have h := gasF_pairs f L HoonMap.empty
@@ -104,8 +89,8 @@ theorem malt_l2 (lib : Lib) {ν : Type} (f : ν → Noun) (L : List (Nat × ν))
   rw [e]
   generalize listN ((L.map fun p => (A p.1, f p.2)).map pairNoun) = xl at hg ⊢
   apply minkR_of_nock
-  unfold maltBattery
-  simp [nock_exec, molt_at, moltArm, by_arm, by.arm_at, gas_arm, by.gas.arm_at, hg]
+  nock_open malt.battery
+  simp [nock_exec, molt.arm_at, molt.arm, molt.battery, by_arm, by.arm_at, gas_arm, by.gas.arm_at, hg]
 
 #print axioms silt_l2
 #print axioms wytIn_l2

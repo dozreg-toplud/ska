@@ -1,4 +1,4 @@
-Part A (lemmas/Pill/Facts.lean): 190 ok, 0 mismatched, 8 unmapped
+Part A (lemmas/Pill/Facts.lean): 192 ok, 0 mismatched, 8 unmapped
 Part B (texts): 216 distinct (name, axis) mentions: 55 ok, 147 mismatched, 14 with no arm of that name
 
 A  ok    dec                                2398  s16/dec
@@ -170,6 +170,8 @@ A  ok    ska_cg                              341  s8/ska-callgraph
 A  ok    ident_mold                          186  s9/identity
 A  ok    msg_ca                              187  s8/msg-ca
 A  ok    silt                                767  s15/silt
+A  ok    malt                                382  s15/malt
+A  ok    molt                                766  s15/molt
 A  ok    in.bif                               86  s15/in/bif
 A  ok    prune_cg                          22007  s8/prune-callgraph
 A  ok    mfe                                 340  s8/memo-final-entry
