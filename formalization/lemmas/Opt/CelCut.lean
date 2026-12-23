@@ -8,7 +8,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `+soft-cut` emits a `%cel` of a register once per part (its table `chk`) and then `%hed` / `%tal` of the register
 at any later point of the same list of ops.  The law of `+soft-cut` is therefore stated with a checker that walks
 a list of ops with the set of registers known to hold a cell.  This file holds the checker and its list facts; the
-law of `softCutM` over it is NOT here (its statement is in the track's resume notes).
+law of `softCutM` over it is `softCut_cel` of `lemmas/Opt/CelCutLaw.lean`.
 
 * `celStep C p`: the set after the op `p`: a `%cel v` puts `v` in, a write of `v` takes `v` out.
 * `celAfter C ops`: the set after the list.
