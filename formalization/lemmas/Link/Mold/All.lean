@@ -13,6 +13,7 @@ import lemmas.Link.Mold.CalleeEntry
 import lemmas.Link.Mold.CgCore
 import lemmas.Link.Mold.CodeTab
 import lemmas.Link.Mold.Cole
+import lemmas.Link.Mold.ColeGate
 import lemmas.Link.Mold.EachImm
 import lemmas.Link.Mold.EvalFin
 import lemmas.Link.Mold.FromSure
@@ -27,6 +28,7 @@ import lemmas.Link.Mold.Keys
 import lemmas.Link.Mold.LazeCopyEq
 import lemmas.Link.Mold.LazeFromSure
 import lemmas.Link.Mold.LazeInto
+import lemmas.Link.Mold.LazeMay
 import lemmas.Link.Mold.LazeWant
 import lemmas.Link.Mold.Lazy
 import lemmas.Link.Mold.LookSet
