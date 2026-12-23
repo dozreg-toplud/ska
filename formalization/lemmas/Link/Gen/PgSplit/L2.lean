@@ -3,6 +3,7 @@ import lemmas.Link.L2Base
 import lemmas.Link.Molds
 import lemmas.Link.MoldsGen
 import lemmas.Link.StdLib
+import lemmas.Link.L2Fold
 import lemmas.Link.Lib.All
 import lemmas.Link.ModelAux
 import lemmas.Run.Model.Ska.CompTop
