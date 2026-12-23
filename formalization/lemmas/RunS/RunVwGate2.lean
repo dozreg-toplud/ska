@@ -429,10 +429,22 @@ theorem VwG.ofFront2 {s s' : GenSf TM} {Ea Eb : List (LazyEnt LS)} {o : Nat} {ga
     (hsrcOld : ∀ c e y, HoonMap.get s.soft c = some e → y ∈ e.req → unproxy s.g.cond y.1 < s.g.re)
     (hsrcG : ∀ F, FlightOK s F → ∀ c e y, HoonMap.get s.soft c = some e → y ∈ e.req →
       unproxy s.g.cond y.1 ∈ ga → ¬ GFrom (viewE (Ea ++ F) s) c o)
-    (hS : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK s F →
-      SrcNS (viewE (Ea ++ F) s) s o (ga ++ X) → EntFar (viewE (Ea ++ F) s) s Ea o →
-      SrcNS (viewE (Eb ++ F) s') s' o (gb ++ X) ∧ EntFar (viewE (Eb ++ F) s') s' Eb o) :
+    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → o ∉ finTargets b0.fin)
+    (hso : HoonMap.get s.soft o = none)
+    (hsp : ∀ l p, HoonMap.get s.sofp l = some p → (HoonMap.get s.soft p.o).isSome = true) :
     VwG s s' Ea o ga Eb o gb := by
+  -- the new half of `src`: the step puts no block and keeps the ends, so no block jumps to `o` behind it
+  have hnj' : ∀ y b0, HoonMap.get s'.g.blocks y = some b0 → o ∉ finTargets b0.fin := fun y b0 hb0 => by
+    cases hr : HoonMap.get s.g.blocks y with
+    | none => rw [hF.new y hr] at hb0; cases hb0
+    | some b1 =>
+      obtain ⟨K, hK, _⟩ := hF.blk y b1 hr
+      rw [hK] at hb0
+      cases hb0
+      exact hnj y b1 hr
+  have hso' : HoonMap.get s'.soft o = none := by rw [hF.soft]; exact hso
+  have hsp' : ∀ l p, HoonMap.get s'.sofp l = some p → (HoonMap.get s'.soft p.o).isSome = true := by
+    rw [hF.sofp, hF.soft]; exact hsp
   have hargsV : ∀ F y b j r, viewE (Ea ++ F) s y = some b → j ∈ getJmps b.fin → some r ∈ j.args →
       r < s.g.re := by
     intro F y b j r hb hj hr
@@ -449,7 +461,7 @@ theorem VwG.ofFront2 {s s' : GenSf TM} {Ea Eb : List (LazyEnt LS)} {o : Nat} {ga
   exact ⟨fun F _ _ => LiveRel.ofFront2 hF hnl,
     fun F X _ _ _ _ hND hNS => argOfFront2 hF hnl (hargsV F) hND hNS,
     fun F X hFo _ _ _ h0 => ⟨⟨srcOfFront2 hF hnl hsrcOld (hsrcG F hFo) h0.1.1, srcApOfFront2 hF h0.1.2⟩,
-      hS F X hFo h0.2.1 h0.2.2⟩⟩
+      SrcNS.of_noJmp hnj' hso' _, EntFar.of_noJmp hsp' hnj' hso' _⟩⟩
 
 end Formalization.SkaModel.Total
 

@@ -949,28 +949,6 @@ theorem gFrom_inv {G : BG} {x z : Nat} (h : GFrom G x z) :
   | refl => exact Or.inl rfl
   | step hb hj rest => exact Or.inr ⟨_, _, hb, hj, rest⟩
 
-/-- A block that reaches a label that no block jumps to is the block at that label. -/
-theorem gFrom_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
-    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) {k z : Nat}
-    (h : GFrom (viewE ents s) k z) (hz : z = t) : k = t := by
-  induction h with
-  | refl x => exact hz
-  | step hb hj _ ih =>
-    obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf ents s hb
-    have hm := hjj _ hj
-    rw [ih hz] at hm
-    exact absurd hm (hnj _ b0 hb0)
-
-/-- (ARG-NS) toward a label that no block jumps to, for any registers: no jump reaches it. -/
-theorem ArgNS.of_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
-    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) (X : List Nat) :
-    ArgNS (viewE ents s) t X := by
-  intro y b j hb hj r hr hg
-  obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf ents s hb
-  have hm := hjj _ hj
-  rw [gFrom_noJmp hnj hg rfl] at hm
-  exact absurd hm (hnj _ b0 hb0)
-
 /-- **What is live at an old block behind a call that changes one old block `t`** (a call toward a need
 without entries: its target) **was live there before**, when the block is not `t` and no block jumped to `t`. -/
 theorem Live.oldBut {sa sb : GenSf TM} {E F : List (LazyEnt LS)} (hoka : StOK sa) (hokb : StOK sb) {t : Nat}

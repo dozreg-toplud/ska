@@ -76,6 +76,48 @@ theorem EntFar.sub {G : BG} {s : GenSf TM} {E E' : List (LazyEnt LS)} {t : Nat} 
 /-- (ENT-FAR) of no entry. -/
 theorem EntFar.nil (G : BG) (s : GenSf TM) (t : Nat) : EntFar G s [] t := fun e he => by cases he
 
+/-- A block that reaches a label that no block jumps to is the block at that label. -/
+theorem gFrom_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
+    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) {k z : Nat}
+    (h : GFrom (viewE ents s) k z) (hz : z = t) : k = t := by
+  induction h with
+  | refl x => exact hz
+  | step hb hj _ ih =>
+    obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf ents s hb
+    have hm := hjj _ hj
+    rw [ih hz] at hm
+    exact absurd hm (hnj _ b0 hb0)
+
+/-- (ARG-NS) toward a label that no block jumps to, for any registers: no jump reaches it. -/
+theorem ArgNS.of_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
+    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) (X : List Nat) :
+    ArgNS (viewE ents s) t X := by
+  intro y b j hb hj r hr hg
+  obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf ents s hb
+  have hm := hjj _ hj
+  rw [gFrom_noJmp hnj hg rfl] at hm
+  exact absurd hm (hnj _ b0 hb0)
+
+/-- (SRC-NS) toward a label that no block jumps to and that is no block of a bond, for any registers: no block
+of a bond reaches it. -/
+theorem SrcNS.of_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
+    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin)
+    (hso : HoonMap.get s.soft t = none) (g : List Nat) : SrcNS (viewE ents s) s t g := by
+  intro o c hc q hq hg
+  rw [gFrom_noJmp hnj hg rfl, hso] at hc
+  cases hc
+
+/-- (ENT-FAR) toward such a label, for any entries: a soft label names an open call (`hsp`, the field `sofp`
+of `StOK`), and the block of its bond does not reach the label. -/
+theorem EntFar.of_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
+    (hsp : ∀ l p, HoonMap.get s.sofp l = some p → (HoonMap.get s.soft p.o).isSome = true)
+    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin)
+    (hso : HoonMap.get s.soft t = none) (E : List (LazyEnt LS)) : EntFar (viewE ents s) s E t := by
+  intro e _ p hp hg
+  have h1 := hsp _ p hp
+  rw [gFrom_noJmp hnj hg rfl, hso] at h1
+  cases h1
+
 /-- **The SRC third of a side in a state with the same blocks, proxies, calls and soft labels.** -/
 theorem SrcSide.eq {s s' : GenSf TM} {E F : List (LazyEnt LS)} {t : Nat} {g : List Nat}
     (hbl : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft)

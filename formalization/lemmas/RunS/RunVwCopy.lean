@@ -601,16 +601,20 @@ theorem hop_noReach {s : GenSf TM} (hok : StOK s) {th : Jmp} (ht : th.there < s.
     have := (hok.lab y b0 hb0').2 _ hin
     omega
 
+/-- No block jumps to the hop block. -/
+theorem hop_noJmpV {s : GenSf TM} (hok : StOK s) {th : Jmp} (ht : th.there < s.g.bo) :
+    ∀ y b0, HoonMap.get (hopS s th).g.blocks y = some b0 → s.g.bo ∉ finTargets b0.fin :=
+  (((NoJmp.of_ge hok (Nat.le_refl _)).emit ⟨[], [], Termin.hop th⟩ (fun hm => by
+    have := List.mem_singleton.1 hm
+    omega)) : NoJmp (hopS s th) s.g.bo).blk
+
 /-! ## 4. The view law of `+copy` -/
 
 /-- **The view law of `+copy`**: the three view clauses between the side of the two needs at `then.first` and
 the side of the merged need at the new block. -/
 theorem VwG.copy {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
     (hok : StOK s) (C : CopyPre s first second)
-    (h : liftS (copyL first second) s = some (nex, s'))
-    (hS : ∀ (F : List (LazyEnt LS)) (X : List Nat),
-      SrcNS (viewE (nex.laz.ents ++ F) s') s' nex.th.there (flattenNeed nex.laz.sure.ned ++ X) ∧
-        EntFar (viewE (nex.laz.ents ++ F) s') s' nex.laz.ents nex.th.there) :
+    (h : liftS (copyL first second) s = some (nex, s')) :
     VwG s s' (first.laz.ents ++ second.ents) first.th.there
       (flattenNeed first.laz.sure.ned ++ flattenNeed second.sure.ned)
       nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned) := by
@@ -633,10 +637,7 @@ theorem VwG.copy {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
     (StOK.vargs hok1)
     (fun c e y hc hy => unproxy_lt hok1 (hok1.soft.req c e hc y hy).1)
     (fun F _ c e y hc _ _ => hop_noReach hok ht _ (hok.key_lt hc))
-    (fun F X _ _ _ => by
-      have h' := hS F X
-      rw [hth] at h'
-      exact h')
+    (hop_noJmpV hok ht) (hok.soft_none (Nat.le_refl _)) hok1.sofp
   rw [hth]
   exact A.then B (Nat.le_succ _) (Nat.le_refl _) (fun q hq => Or.inr ⟨q, hq, rfl⟩) (fun l _ h => h)
     (fun r hr => Or.inr hr)
@@ -649,4 +650,5 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.VwG.emitHop
 #print axioms Formalization.SkaModel.Total.StOK.vargs
 #print axioms Formalization.SkaModel.Total.hop_noReach
+#print axioms Formalization.SkaModel.Total.hop_noJmpV
 #print axioms Formalization.SkaModel.Total.VwG.copy

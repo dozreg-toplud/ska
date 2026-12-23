@@ -1391,7 +1391,7 @@ theorem six_tail (env : CallEnv) (code : Bell â†’ Option Nomm) {pre : GenSf TM â
         (flattenNeed nexCond.laz.sure.ned ++
           flattenNeed (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz).sure.ned)
         nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned) :=
-      Total.VwG.copy PC.ok CP hlast' (fun F X => hT.s _ _ _ _ _)
+      Total.VwG.copy PC.ok CP hlast'
     exact Total.VwFork.tail (s := s2) (s5 := s5) B.ok ha0 ha1 ht0 ht1
       (sideNeed_forkEnts s2.g.bo nex0.laz nex1.laz)
       (fun e he => by
