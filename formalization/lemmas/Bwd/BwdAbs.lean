@@ -551,46 +551,46 @@ theorem askOK_tot {env : CallEnv} {code : Bell → Option Nomm} {fk : Trace → 
 
 /-- **The totalization of an oracle**: `O` where it answers, the fake elsewhere (at the scry gate `0`). -/
 noncomputable def totO (fk : Trace → Tone) (fk0 : Tone) (O : Oracle σ) : Oracle σ :=
-  ⟨fun st b m vals t gul =>
-    match O.call st b m vals t gul with
+  ⟨fun st b m vals t g =>
+    match O.call st b m vals t g with
     | some a => some a
-    | none => if gul = A 0 then some (fk t, st) else none,
-   fun st u f gul =>
-    match O.nok st u f gul with
+    | none => if g = A 0 then some (fk t, st) else none,
+   fun st u f g =>
+    match O.nok st u f g with
     | some a => some a
-    | none => if gul = A 0 then some (fk0, st) else none⟩
+    | none => if g = A 0 then some (fk0, st) else none⟩
 
 section Tot
 
 variable {fk : Trace → Tone} {fk0 : Tone} {O : Oracle σ}
 
-theorem totO_call_some {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {gul : Noun} {a : Tone × σ}
-    (h : O.call st b m vals t gul = some a) : (totO fk fk0 O).call st b m vals t gul = some a := by
-  show (match O.call st b m vals t gul with
+theorem totO_call_some {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun} {a : Tone × σ}
+    (h : O.call st b m vals t g = some a) : (totO fk fk0 O).call st b m vals t g = some a := by
+  show (match O.call st b m vals t g with
     | some a => some a
-    | none => if gul = A 0 then some (fk t, st) else none) = some a
+    | none => if g = A 0 then some (fk t, st) else none) = some a
   rw [h]
 
-theorem totO_call_none {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {gul : Noun}
-    (h : O.call st b m vals t gul = none) :
-    (totO fk fk0 O).call st b m vals t gul = if gul = A 0 then some (fk t, st) else none := by
-  show (match O.call st b m vals t gul with
+theorem totO_call_none {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun}
+    (h : O.call st b m vals t g = none) :
+    (totO fk fk0 O).call st b m vals t g = if g = A 0 then some (fk t, st) else none := by
+  show (match O.call st b m vals t g with
     | some a => some a
-    | none => if gul = A 0 then some (fk t, st) else none) = _
+    | none => if g = A 0 then some (fk t, st) else none) = _
   rw [h]
 
-theorem totO_nok_some {st : σ} {u f gul : Noun} {a : Tone × σ} (h : O.nok st u f gul = some a) :
-    (totO fk fk0 O).nok st u f gul = some a := by
-  show (match O.nok st u f gul with
+theorem totO_nok_some {st : σ} {u f g : Noun} {a : Tone × σ} (h : O.nok st u f g = some a) :
+    (totO fk fk0 O).nok st u f g = some a := by
+  show (match O.nok st u f g with
     | some a => some a
-    | none => if gul = A 0 then some (fk0, st) else none) = some a
+    | none => if g = A 0 then some (fk0, st) else none) = some a
   rw [h]
 
-theorem totO_nok_none {st : σ} {u f gul : Noun} (h : O.nok st u f gul = none) :
-    (totO fk fk0 O).nok st u f gul = if gul = A 0 then some (fk0, st) else none := by
-  show (match O.nok st u f gul with
+theorem totO_nok_none {st : σ} {u f g : Noun} (h : O.nok st u f g = none) :
+    (totO fk fk0 O).nok st u f g = if g = A 0 then some (fk0, st) else none := by
+  show (match O.nok st u f g with
     | some a => some a
-    | none => if gul = A 0 then some (fk0, st) else none) = _
+    | none => if g = A 0 then some (fk0, st) else none) = _
   rw [h]
 
 /-- **An oracle is below its totalization.** -/
@@ -700,11 +700,11 @@ theorem oracleO_tot {code : Bell → Option Nomm} {need : Bell → Option NeedOr
       rw [mkT_none hN] at hmk
       cases hmk
       rw [totO_nok_none hc, if_pos rfl]
-  trace := fun st b m vals t t' gul ht => by
-    have h := (hO.fwd 0).trace st b m vals t t' gul ht
-    cases h1 : O.call st b m vals t gul with
+  trace := fun st b m vals t t' g ht => by
+    have h := (hO.fwd 0).trace st b m vals t t' g ht
+    cases h1 : O.call st b m vals t g with
     | some a =>
-      cases h2 : O.call st b m vals t' gul with
+      cases h2 : O.call st b m vals t' g with
       | some a' =>
         rw [totO_call_some h1, totO_call_some h2]
         rw [h1, h2] at h
@@ -713,13 +713,13 @@ theorem oracleO_tot {code : Bell → Option Nomm} {need : Bell → Option NeedOr
         rw [h1, h2] at h
         exact (not_sameAnswer_some h).elim
     | none =>
-      cases h2 : O.call st b m vals t' gul with
+      cases h2 : O.call st b m vals t' g with
       | some a' =>
         rw [h1, h2] at h
         exact (not_sameAnswer_none h).elim
       | none =>
         rw [totO_call_none h1, totO_call_none h2]
-        by_cases hg : gul = A 0
+        by_cases hg : g = A 0
         · rw [if_pos hg, if_pos hg]
           exact ⟨hf.tr t t' ht, rfl⟩
         · rw [if_neg hg, if_neg hg]
