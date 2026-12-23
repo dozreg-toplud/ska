@@ -921,6 +921,56 @@ theorem srcOfFront {s s' : GenSf TM} {ents F : List (LazyEnt LS)} {o : Nat} {gs 
 
 /-! ## 10. The consumer: the three clauses of a gate -/
 
+/-- **(SRC-AP) of a gate** (2026-12-23, ruling (P1)).  A record that the gate files has a source of `sr` (a new
+register or a goal's sure register, `hsr`) or a destination of the front of the head (new, or a register of a
+request of the gate, `FrontAt.blk`); the entries in flight are old and none of the gate's side; the old records
+read the same and the soft homes of the entries in flight are kept.  No binder beyond those of `srcOfFront`. -/
+theorem srcApOfFront {s s' : GenSf TM} {ents F : List (LazyEnt LS)} {o : Nat} {gs sr : List Nat}
+    (hF : FrontV (· ∈ sr)
+      (fun x ρ => (x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ ents, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned)
+      (fun c ρ => ∃ e ∈ ents, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p.o = c ∧ ρ ∈ flattenNeed e.sure.ned)
+      s s')
+    (hA : FrontAt
+      (fun x ρ => (x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ ents, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned)
+      (fun c ρ => ∃ e ∈ ents, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p.o = c ∧ ρ ∈ flattenNeed e.sure.ned)
+      s s')
+    (hsn : ∀ c, HoonMap.get s.soft c = none → HoonMap.get s'.soft c = none)
+    (hnpK : ∀ x b K, HoonMap.get s.g.blocks x = some b →
+      HoonMap.get s'.g.blocks x = some ⟨b.par, K ++ b.body, b.fin⟩ →
+      ∀ d ∈ K.filterMap aliasDst, unproxy s'.g.cond d = d)
+    (hhome : ∀ e ∈ F, softHome s' e.o = softHome s e.o)
+    (hsr : ∀ r ∈ sr, s.g.re ≤ r ∨ r ∈ gs)
+    (hsrcU : ∀ c e y, HoonMap.get s.soft c = some e → y ∈ e.req →
+      unproxy s'.g.cond y.1 = unproxy s.g.cond y.1)
+    (hFr : ∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re ∧ r ∉ sideRegs ents gs)
+    (h0 : SrcAp (ents ++ F) s) : SrcAp F s' := by
+  intro o' c' hc' q hq e' he' hh hm
+  cases hco : HoonMap.get s.soft o' with
+  | none => rw [hsn o' hco] at hc'; cases hc'
+  | some c =>
+    obtain ⟨R, hR, hsrc, _⟩ := hF.req o' c hco
+    rw [hR] at hc'
+    have ec := Option.some.inj hc'
+    subst ec
+    have hq' : q ∈ R ++ c.req := hq
+    have hh' : softHome s' e'.o = some c.head := hh
+    have hfr := hFr e' he' _ hm
+    rcases List.mem_append.1 hq' with hqR | hqo
+    · rcases hsrc q hqR with h1 | ⟨b, K, hb, hb', hd⟩
+      · rcases hsr _ h1 with h2 | h2
+        · have := hfr.1
+          omega
+        · exact hfr.2 (mem_sideRegs.2 (Or.inl h2))
+      · rw [hnpK c.head b K hb hb' q.1 hd] at hfr
+        rcases hA.blk c.head b K hb hb' q.1 hd with h2 | h2
+        · have := hfr.1
+          omega
+        · rcases h2 with ⟨_, h3⟩ | ⟨e, he, _, h3⟩
+          · exact hfr.2 (mem_sideRegs.2 (Or.inl h3))
+          · exact hfr.2 (mem_sideRegs.2 (Or.inr ⟨e, he, h3⟩))
+    · rw [hsrcU o' c q hco hqo] at hm
+      exact h0 o' c hco q hqo e' (List.mem_append_right _ he') (by rw [← hhome e' he']; exact hh') hm
+
 /-- **The three clauses of a gate, between the side of the goal and the side handed back** (`VwG`), from
 (READ) and (COVER) (`FrontV`) and (DEFS-AT) (`FrontAt`).  The gate goes from `s` to `s'`, makes no block, meets
 the entries `ents` and the sure registers `gs` at `o` out of the registers `sr`, and hands back `sr` at `o` with
@@ -986,8 +1036,9 @@ theorem VwG.ofFront {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs s
     fun F X hFo hFa hFr hX hND hNS =>
       argOfFront hF hA hsn hu hnpK hnpR (hhome F hFo hFa) hnl (hargsV F) hsr hND hNS,
     fun F hFo hFa hFr h0 =>
-      srcOfFront hF hA hsn hu hnpK hnpR (hhome F hFo hFa) hnl hnd hndR hsrcU hsrcOld (hsrcG F hFo)
-        (hsrD F hFo hFr) (hmede F hFo) h0⟩
+      ⟨srcOfFront hF hA hsn hu hnpK hnpR (hhome F hFo hFa) hnl hnd hndR hsrcU hsrcOld (hsrcG F hFo)
+        (hsrD F hFo hFr) (hmede F hFo) h0.1,
+       srcApOfFront hF hA hsn hnpK (hhome F hFo hFa) hsr hsrcU hFr h0.2⟩⟩
 
 /-- **The consumer in the form of a whole call**: the gate toward the need `laz` at `o` handing back the sure
 need `sr0` at `o`. -/
@@ -1003,5 +1054,6 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.LiveRel.ofFront
 #print axioms Formalization.SkaModel.Total.argOfFront
 #print axioms Formalization.SkaModel.Total.srcOfFront
+#print axioms Formalization.SkaModel.Total.srcApOfFront
 #print axioms Formalization.SkaModel.Total.VwG.ofFront
 #print axioms Formalization.SkaModel.Total.VwN.ofFront
