@@ -154,6 +154,18 @@ SPEC = {
                                         'minkR lib gul tr (C {row:s6/gep/$} (C (C (A a) (A b)) c)) {row:s6/gep/$} = some (Tone.zero (unitNoun A r)))'],
                                 disch='first | omega | (exact gep_pos (by assumption))',
                                 hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+    # THE BATCH OF 2026-12-23 (arms whose molds were all there and that no callee or library arm stops)
+    's6/lax-out/$': dict(call='laxOut w ned', extra=['consOrd', 'uniBoth']),
+    's6/meet-sure/$': dict(extra=['meetEnd']),
+    's6/need-to-ordered/$': dict(model='needToOrd'),
+    's6/msg-need-ord/$': dict(model='msgOrd', extra=['msgOne', 'msgNone', 'msgCap', 'consOrd']),
+    's6/msg-need-ord-fix-aware/$': dict(model='msgFix', extra=['fixEnd', 'consOrd']),
+    's6/comp/$/need-has-none/$': dict(),
+    's6/comp/$/uses-up/$': dict(),
+    's6/comp/$/proxy/$': dict(door=True, recursive=False, inline=['re'], rename={'r': 'src'}, call='proxy src o', extra=['l2_cond_fold'],
+                              hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+    's6/comp/$/need-ord-alloc-regs/$': dict(door=True, inline=['re'], keeps=True),
+    's6/comp/$/insert-hop/$': dict(door=True, recursive=False, extra=['Tag.hop', 'Termin.toNoun', 'Jmp.toNoun'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
     # KIND (c), A LOOP THE MODEL WRITES WITH FUEL: the trap of `+inter2-collapse` (`|-  =/  new  (inter2-fix-round
     # fix less)  ?:  =(new fix)  new  $(fix new)`) against `fixLoop less k fix`, where that returns.  A trap
     # outside the door.  Its callee `+inter2-fix-round` (a trap through `+turn` and a `+roll`) has no link yet.
@@ -172,7 +184,7 @@ SPEC = {
         hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 }
 IMPORTS = ['lemmas.Link.L2Base', 'lemmas.Link.Molds', 'lemmas.Link.MoldsGen', 'lemmas.Link.StdLib', 'lemmas.Link.Lib.All', 'lemmas.Link.ModelAux',
-           'lemmas.Run.Model.Ska.CompTop', 'lemmas.Run.Model.Ska.ShapeCollapse', 'lemmas.Run.Model.Ska.CollapseSpecSoft', 'lemmas.Compiler.Axes', 'lemmas.Hoon.Layer1', 'lemmas.Ska.Sock']
+           'lemmas.Run.Model.Ska.CompTop', 'lemmas.Run.Model.Ska.ShapeCollapse', 'lemmas.Run.Model.Ska.CollapseSpecSoft', 'lemmas.Run.Model.Ska.CoerceSoft', 'lemmas.Run.Model.Ska.CoerceLazy', 'lemmas.Compiler.Axes', 'lemmas.Hoon.Layer1', 'lemmas.Ska.Sock']
 # THE CALLEES OUTSIDE THE TABLE: an arm of the library with a link that stands (lemmas/Hoon), written once per
 # arm: the fact a caller's script needs, as tactic lines, `{j}` the callee's row in the caller's table.
 # It is the standing link moved to `minkR` on the formula `fol{j}` and to the model's own function.
@@ -255,7 +267,7 @@ def hoon_header(arm):
                         args = flat(tr)
                         SAMPLE_TREE[arm] = tr
                     elif sam.startswith('['):
-                        args = [tuple(x.split('=', 1)) for x in re.findall(r'[a-z-]*=(?:\([^)]*\)|\S+)', sam[1:-1])]
+                        args = [tuple(x.split('=', 1)) for x in re.findall(r'[a-z0-9-]*=(?:\([^)]*\)|\S+)', sam[1:-1])]
                     else:
                         args = [tuple(sam.split('=', 1))]
                     args = [(a or mo, mo) for a, mo in args]      # `=blob` is `blob=blob`
@@ -553,6 +565,9 @@ def main():
             out += ['  %s; intros' % sp['open']]
         elif sp.get('recursive', True):
             out += ['  fun_induction %s <;> intros' % call]
+            # a flag of the sample that a case fixes: the induction hypotheses hold `flag true`, the run `A 0`
+            if any(mo == '?' for _, mo in args):
+                out += ['  all_goals (try simp only [l2_flag_true, l2_flag_false] at *)']
         else:
             # `cases`: the model is a `match` on this argument with calls in a row inside a branch (the facts of
             # `l2_drops` are per branch, so the branches part before the hypotheses are opened)
@@ -602,6 +617,9 @@ def main():
             dd = 'simp [%s]' % ', '.join(decsimps + simps[1 + len(rownomm) + len(folds):])
             for x in stdrw: alts.append('(rw [%s])' % x)
             alts += stdl2rw
+            if any(mo == '?' for _, mo in args) and sp.get('recursive', True) and not trap:
+                # a flag of the sample fixed by a branch: the induction hypotheses hold `flag true`, the run `A 0`
+                alts.append('(simp only [l2_flag_true, l2_flag_false] at *)')
             if trap:
                 encs_ = []
                 for ty in tys:

@@ -87,6 +87,12 @@ too, and `l2_peek` would no longer see the encoded value). -/
 theorem unitNoun_l2_none {α : Type} (f : α → Noun) : unitNoun f Option.none = A 0 := rfl
 theorem unitNoun_l2_some {α : Type} (f : α → Noun) (x : α) : unitNoun f (some x) = C (A 0) (f x) := rfl
 
+/-- The value of `cond` as `+proxy` builds it, read as the encoder's (so that the link of `put:by` sees `f v`). -/
+theorem l2_cond_fold (a : Nat) (l : List Nat) : C (A a) (listNoun A l) = condNoun (a, l) := rfl
+
+theorem l2_flag_true : flag true = A 0 := rfl
+theorem l2_flag_false : flag false = A 1 := rfl
+
 /-- `den_fit` at a known atom that is the mode of a `gen` (a state in a sample: the `gen-init` of a roll's
 gate): by the hypothesis on its `drop`. -/
 macro_rules
