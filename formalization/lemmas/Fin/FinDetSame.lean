@@ -646,7 +646,7 @@ theorem fromSureS_agr {ax : Nat} {s s' : SureO S} {x y : Noun} (e : fromSureS ax
   unfold fromSureS at e
   by_cases hax : ax = 0
   · rw [if_pos hax] at e; cases e
-  rw [if_neg hax] at e
+  rw [if_neg hax, if_neg h0] at e
   have ha1 : 1 ≤ ax := by omega
   have hpeg : (∀ m ∈ HoonSet.toList (setRun (Hoon.pegF ax) s.lok), agA m x y) → ∀ v v', slot? ax x = some v →
       slot? ax y = some v' → ∀ a ∈ HoonSet.toList s.lok, agA a v v' := by

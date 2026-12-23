@@ -2,3 +2,5 @@
 # `$@(~ *)`: the sample `ned` of `+need-fits` (Hoon line 3816), a need or a shape read as a bare noun.  The model
 # `needFits` (lemmas/Run/Model/Ska/BakeNeed.lean) takes a `Need`: the mold is `need` under another name.
 '$@(~ *)': dict(type='Need', enc='(needNoun {})', fn='needNoun', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+# `(set @uwoo)`: `saw` of `+bb-topo`, a set of atoms at the set class of the model (as helper k2's `(set @)`)
+'(set @uwoo)': dict(type='S', enc='(HoonSet.toNoun {})', simp=['HoonSet.toNoun_empty'], imports=['lemmas.Link.Mold.LookSet']),

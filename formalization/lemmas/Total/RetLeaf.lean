@@ -65,7 +65,7 @@ theorem setRun_ge {ax : Nat} (hax : 2 ≤ ax) {lok : LS} (h0 : 0 ∉ HoonSet.toL
 theorem fromSure_ret {ax : Nat} (hax : 2 ≤ ax) {sur : Sure LS} (h0 : Look0 sur) :
     ∃ sur', fromSure ax sur = some sur' ∧ Look0 sur' ∧ sureEmpty sur' = false := by
   unfold fromSure
-  rw [if_neg (by omega)]
+  rw [if_neg (by omega), if_neg (show ¬ 0 ∈ HoonSet.toList sur.lok from h0)]
   by_cases hn : sur.ned = Need.none
   · rw [if_pos hn, if_neg (by omega)]
     have hge := fromLok_ge hax h0
