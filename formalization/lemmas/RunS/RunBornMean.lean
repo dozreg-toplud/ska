@@ -396,17 +396,36 @@ theorem born_kont2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
 
 /-! ## 4. The law (BORN-MEAN) -/
 
+/-- **The content of the mean frame that the born blocks of a deferred `%mean` push** (since 2026-12-23, run
+forty-one), about the subject `x` of the arm.  HOT (no try of the cut of `x` fails): the frame
+`[%meaf bell parts]` of the prologue block, `parts` the split of `x` by the need of the arm.  COLD (a try fails):
+the frame `[%mean S]` of the bond, `S` the subject that `+soft-cons` takes back from the pieces and from the data
+of the sock of the bell with the arm's formula at its head (the seventh Hoon round).  Track FIN's `cold_trap`
+(`lemmas/Fin/FinMearHead.lean`) reads `S` off: its head is the formula of the bell, and it is `Reb` of `x`. -/
+def BornFrame (bl : Bell) (subNed : Need) (sur : NeedOrd) (x : Noun) (fr : Frame) : Prop :=
+  (∃ vals, split (needToOrd subNed) x = some vals ∧ fr = (Tag.meaf, C bl.toNoun (listNoun id vals))) ∨
+  ∃ (ct : Cut) (m1 : Regs) (S : Noun), softCut sur bl.less subNed x 1 1 = some ct ∧ ct.tries ≠ [] ∧
+    subjectOf (ct.tries.map fun t => (t.1, t.2.1)) (fillTries ct.tries (fillOwn ct.own m1)) subNed 1
+      (So.knit (Sock.mk Cape.yes bl.fol) (So.tel bl.less)) = some S ∧ fr = (Tag.mean, S)
+
+/-- The frame is a mean frame. -/
+theorem BornFrame.blur {bl : Bell} {subNed : Need} {sur : NeedOrd} {x : Noun} {fr : Frame}
+    (h : BornFrame bl subNed sur x fr) : blurFrame fr = (Tag.mean, A 0) := by
+  rcases h with ⟨vals, -, rfl⟩ | ⟨ct, m1, S, -, -, -, rfl⟩
+  · exact blurFrame_meaf _
+  · exact blurFrame_mean S
+
 set_option maxHeartbeats 3200000 in
 /-- **(BORN-MEAN), the soft call of kind `%mean`**: the run from the head of the born blocks, every rider
 having its parts, with the entry at the main label requested about `x`, is the run of the old code from `out`
 in the trace with one mean frame pushed (`[%meaf bell parts]` by the prologue block when no try fails,
 `[%mean S]` by the bond when one does), on a store `mK` that differs from the world's only at the registers of
-the need of the arm.  An exact equation; the frame is a mean frame, and its content is not said.
+the need of the arm.  An exact equation; the content of the frame is said (`BornFrame`, since run forty-one).
 
 Premises: (TRAP-CELL) at `x` (`hcell`: the cut does not fetch a missing cell that the sock of the bell knows),
 and the sock of the bell is not `%void` (`hvoid`: `+soft-cons` has what the bell knows where the need has
 nothing). -/
-theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
+theorem born_law2C {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     (hout : ∃ b, HoonMap.get (unpM s1.g) out = some b ∧ b.par = []) (hso : HoonMap.get s1.soft out = none)
     (bl : Bell) (body : Noun) (subNed : Need)
     (hnlo : ordNoLax (needToOrd subNed) = true) (hnl : noLax subNed = true) (hnd : (flattenNeed subNed).Nodup)
@@ -422,7 +441,7 @@ theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
     (hvoid : bl.less ≠ Sock.void)
     (hcell : ∀ z a, sureAt z sur bl.less = some true → slot? z x = some (Noun.atom a) → False) :
-    ∃ (fr : Frame) (mK : Regs), blurFrame fr = (Tag.mean, A 0) ∧
+    ∃ (fr : Frame) (mK : Regs), BornFrame bl subNed sur x fr ∧
       (∀ k, k ∉ flattenNeed subNed → HoonMap.get mK k = HoonMap.get w.store k) ∧
       RunS (gul := gul) w (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
           (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region)
@@ -518,7 +537,7 @@ theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
         some (.inr (w.st, fillTries ct.tries (fillOwn ct.own m1),
           (Tag.meaf, C bl.toNoun (listNoun id vals)) :: w.trace, ⟨[], out⟩)) := by
       simp [blockStep, evalPass, evalPassLoop, runOps, hexec, finStep]
-    refine ⟨(Tag.meaf, C bl.toNoun (listNoun id vals)), _, blurFrame_meaf _, fun k hk => hFl.out _ k hk, ?_⟩
+    refine ⟨(Tag.meaf, C bl.toNoun (listNoun id vals)), _, Or.inl ⟨vals, hvals, rfl⟩, fun k hk => hFl.out _ k hk, ?_⟩
     rw [runSoft_eq]
     show Option.map _ ((HoonMap.get _ s1.g.bo).bind _) = _
     rw [hbc, Option.bind_some, stepX_inert (softX_inert hsoc), hfc, hst]
@@ -533,7 +552,34 @@ theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
           softCut_own_tries sur bl.less subNed x 1 1 ct hct hnd o ho t ht hin)]
         exact fillOwn_get_mem ct.own m1 o ho (softCut_own_nodup sur bl.less subNed x 1 1 ct hct hnd))
     rw [hS, Option.bind_some]
-    exact ⟨(Tag.mean, S), _, blurFrame_mean S, fun k hk => hFl.out _ k hk, hcont _ hFl (Tag.mean, S)⟩
+    exact ⟨(Tag.mean, S), _, Or.inr ⟨ct, m1, S, hct, hnil, hS, rfl⟩, fun k hk => hFl.out _ k hk, hcont _ hFl (Tag.mean, S)⟩
+
+/-- **(BORN-MEAN) up to the content of the frame**: `born_law2C` with the frame only said to be a mean frame. -/
+theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
+    (hout : ∃ b, HoonMap.get (unpM s1.g) out = some b ∧ b.par = []) (hso : HoonMap.get s1.soft out = none)
+    (bl : Bell) (body : Noun) (subNed : Need)
+    (hnlo : ordNoLax (needToOrd subNed) = true) (hnl : noLax subNed = true) (hnd : (flattenNeed subNed).Nodup)
+    (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
+    (rin : Option Noun) (sur : NeedOrd) (pro : Nat) (aux : Option (Nat × Noun)) (key : Option Noun)
+    (region : List Nat)
+    {ex : Nat → Prop}
+    (X : CallExtX ex s1 (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
+      (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region) region)
+    (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
+    (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1))) (hRA' : RidersApart rs)
+    (hdis : ∀ r ∈ rs, ∀ y ∈ lazyRegs r.1, y ∉ flattenNeed subNed)
+    (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
+    (hvoid : bl.less ≠ Sock.void)
+    (hcell : ∀ z a, sureAt z sur bl.less = some true → slot? z x = some (Noun.atom a) → False) :
+    ∃ (fr : Frame) (mK : Regs), blurFrame fr = (Tag.mean, A 0) ∧
+      (∀ k, k ∉ flattenNeed subNed → HoonMap.get mK k = HoonMap.get w.store k) ∧
+      RunS (gul := gul) w (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
+          (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region)
+        (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs)) =
+      RunS (gul := gul) { w with store := mK, trace := fr :: w.trace } s1 (jmp0 out) (riders out rs) := by
+  obtain ⟨fr, mK, hfr, hmK, hrun⟩ := born_law2C (gul := gul) hok out hout hso bl body subNed hnlo hnl hnd hsc rin sur pro aux key
+    region X w x fP rs hW hN hRA' hdis hH hvoid hcell
+  exact ⟨fr, mK, hfr.blur, hmK, hrun⟩
 
 end Formalization.SkaModel.RunSpec
 

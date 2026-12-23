@@ -33,9 +33,9 @@ statement about ONE compile:
 * the poison half of a compile by subject: `unaryP_pois`, under `WalkPre` alone;
 * the cell half of both: `CelPrem` (CEL), which `celPrem_of` gives from the two named premises `CelMono` and
   `CelMember`, NOT proved: an all-blocks cell annotation (`BlocksOKAV`, `lemmas/Opt/CelView.lean`) of the blocks seen
-  through `unproxy` at the state `+to-straight` takes, by subject (behind `+kerf`) and by arguments (behind the
-  immediates of the bake, and behind `+coerce-soft` of a pessimized shape).  The carry through `+to-straight` is a
-  theorem (`celAnn_renU`, `celAnn_toStraightU`).
+  through `unproxy`, by subject behind `+kerf` and by arguments behind `+soft-done` (and behind `+coerce-soft` of
+  a pessimized shape).  The carries through the immediates of the bake (`celFront_addOps`) and through
+  `+to-straight` (`celAnn_renU`, `celAnn_toStraightU`) are theorems.
 
 `SoftRum` is TOT's `softRum_of_census` (`lemmas/Total/SoftRum.lean`) from `SoftPre` and `SoftCensus`.
 
@@ -79,6 +79,11 @@ blocks seen through `unproxy`, with nothing annotated at the entry block. -/
 def CelFront (g : Comp.Gen TM) (o : Nat) : Prop :=
   ∃ K, BlocksOKAV (renView g.blocks (unproxy g.cond)) K ∧ ∀ s, ¬ K o s
 
+/-- **The local form of the cell guard gives `CelFront`** (`CelLocal`, `lemmas/Opt/CelView.lean`: no annotation
+named; the form for a field of the walk's post and for a step of `+soft-done`). -/
+theorem celFront_of_local {g : Comp.Gen TM} {o : Nat}
+    (h : CelLocal (renView g.blocks (unproxy g.cond)) o) : CelFront g o := blocksOKAV_local h
+
 /-- **(CEL-U), NAMED, NOT PROVED**: behind `+kerf` of a walk at mono `&`, `CelFront` at the block of `+kerf`.
 Rows (EXECUTED, the 25 sets, `OPT celAllU` at u-M2): 0 false at 1253 walks; controls (no yes edge of `%clq`; no
 annotation) false at 693. -/
@@ -88,23 +93,56 @@ def CelMono : Prop :=
     runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     kerfS nex s1 = some ((o, sub), s2) → CelFront s2.g o
 
-/-- **(CEL-N), NAMED, NOT PROVED**: of a compile by arguments, at the state behind the immediates of the bake
-(the state `+to-straight` takes when the shape is not pessimized), and behind `+coerce-soft` of a pessimized shape:
-no register of the entry need is a proxy, and `CelFront` at the entry block.  Rows (EXECUTED, the 25 sets,
-`OPT prox need`, `OPT celAllU` at n-M6 and n-M5): 0 false; controls false. -/
+/-- **(CEL-N), NAMED, NOT PROVED**: of a compile by arguments, at the state behind `+soft-done`: no register of the
+baked need is a proxy, and `CelFront` at the entry block; and behind `+coerce-soft` of a pessimized shape: no
+register of its entry need is a proxy, and `CelFront` at its entry block.  Rows (EXECUTED, the 25 sets, `OPT prox
+need`, `OPT celAllU` at n-M4 and n-M6): 0 false; controls false. -/
 def CelMember : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (cape : Cape) (dat : Noun)
-    (r : MemRes LS) (st s3 : GenSf TM) (g3 g4 : Comp.Gen TM),
+    (r : MemRes LS) (st s3 : GenSf TM) (g3 : Comp.Gen TM),
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm → b.less = Sock.mk cape dat →
     memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st) →
     coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
     softDone softEmit TreapMap.tap s3 = some g3 →
-    addOps r.o (r.bak.2.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) g3 = some ((), g4) →
-    ((∀ x ∈ flattenNeed r.bak.1, HoonMap.get g4.cond x = Option.none) ∧ CelFront g4 r.o) ∧
-    ∀ (p np : NeedOrd) (nd : Need) (first : Nat) (g5 : Comp.Gen TM), SNormO p →
+    ((∀ x ∈ flattenNeed r.bak.1, HoonMap.get g3.cond x = Option.none) ∧ CelFront g3 r.o) ∧
+    ∀ (g4 : Comp.Gen TM) (p np : NeedOrd) (nd : Need) (first : Nat) (g5 : Comp.Gen TM),
+      addOps r.o (r.bak.2.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) g3 = some ((), g4) → SNormO p →
       msgOrdKept r.needNew p cape = some np →
       coerceSoftM b (env.ring b) np r.bak.1 r.o g4 = some ((nd, first), g5) →
       (∀ x ∈ flattenNeed nd, HoonMap.get g5.cond x = Option.none) ∧ CelFront g5 first
+
+/-- **Ops with no `%hed` / `%tal` put in front of the entry block keep `CelFront`** and the proxies (the
+immediates of the bake). -/
+theorem celFront_addOps {g g' : Comp.Gen TM} {o : Nat} {ops : List Pole}
+    (hops : ∀ p ∈ ops, Glue.splitReg p = Option.none) (h : addOps o ops g = some ((), g')) (hF : CelFront g o) :
+    g'.cond = g.cond ∧ CelFront g' o := by
+  unfold addOps at h
+  split at h
+  · cases h; exact ⟨rfl, hF⟩
+  · cases hb : HoonMap.get g.blocks o with
+    | none => rw [hb] at h; cases h
+    | some b =>
+      rw [hb] at h
+      simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq, true_and] at h
+      subst h
+      refine ⟨rfl, ?_⟩
+      obtain ⟨K, hB, ho⟩ := hF
+      refine ⟨K, blocksOKAV_front hB ho (fun k b' hk => ?_), ho⟩
+      have hk' : (HoonMap.get (HoonMap.put g.blocks o { b with body := ops ++ b.body }) k).map
+          (renBlob (unproxy g.cond)) = some b' := hk
+      rw [HoonMap.get_put] at hk'
+      by_cases ko : k = o
+      · rw [if_pos ko] at hk'
+        simp only [Option.map_some, Option.some.injEq] at hk'
+        subst hk'
+        refine Or.inr ⟨ko, renBlob (unproxy g.cond) b, ops.map (renPole (unproxy g.cond)),
+          by simp [renView, hb], ?_, ?_⟩
+        · simp [renBlob, List.map_append]
+        · intro p hp
+          obtain ⟨p0, hp0, rfl⟩ := List.mem_map.mp hp
+          rw [splitReg_ren, hops p0 hp0]; rfl
+      · rw [if_neg ko] at hk'
+        exact Or.inl ⟨ko, hk'⟩
 
 /-- **The straight of one run of `+compile-unary` has a cell annotation**, under (CEL-U). -/
 theorem unaryP_cel (hU : CelMono) : UnaryP CelQ := by
@@ -130,7 +168,11 @@ theorem memberQ_cel (hN : CelMember) : MemberQ (fun _ => CelQ) := by
       memberRes_ret hso hh hc hx cape dat
     obtain ⟨pes, hfin, hpes⟩ := memberDone_str hbl hres hmem
     obtain ⟨s3, g3, g4, h3, hs, h4, h5⟩ := finishS_parts hfin
-    obtain ⟨⟨hn4, K, hB, hK⟩, hpesN⟩ := hN env code b nm cape dat _ _ s3 g3 g4 hso hh hc hx hbl hres h3 hs h4
+    obtain ⟨⟨hn3, hF3⟩, hpesN⟩ := hN env code b nm cape dat _ _ s3 g3 hso hh hc hx hbl hres h3 hs
+    obtain ⟨hcond, K, hB, hK⟩ := celFront_addOps (fun p hp => by
+      obtain ⟨x, -, rfl⟩ := List.mem_map.mp hp; rfl) h4 hF3
+    have hn4 : ∀ x ∈ flattenNeed bak.1, HoonMap.get g4.cond x = Option.none := fun x hx => by
+      rw [hcond]; exact hn3 x hx
     cases pes with
     | none =>
       have h5n : toStraightF g4.cond g4.blocks bak.1 nex'.th.there = some out.str := h5
@@ -140,7 +182,7 @@ theorem memberQ_cel (hN : CelMember) : MemberQ (fun _ => CelQ) := by
       have h5' : (coerceSoftM b (env.ring b) np bak.1 nex'.th.there g4).bind
           (fun (x : (Need × Nat) × Comp.Gen TM) => toStraightF x.2.cond x.2.blocks x.1.1 x.1.2) = some out.str := h5
       obtain ⟨⟨⟨nd5, first⟩, g5⟩, e5, h6⟩ := Option.bind_eq_some_iff.mp h5'
-      obtain ⟨hn5, K5, hB5, hK5⟩ := hpesN p np nd5 first g5 (hprev p hpp) hk e5
+      obtain ⟨hn5, K5, hB5, hK5⟩ := hpesN g4 p np nd5 first g5 h4 (hprev p hpp) hk e5
       exact celAnn_toStraightU hn5 h6 hB5 hK5
 
 /-- **(CEL) from its two named premises** at the states `+to-straight` takes. -/
@@ -225,11 +267,15 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
 
 end QRetO
 
+#check @QRetO.celFront_of_local
+#check @QRetO.celFront_addOps
 #check @QRetO.celPrem_of
 #check @QRetO.cacheOpt_static
 #check @QRetO.pokeKeepsStatic
 #check @QRetO.soundOpt
 #check @QRetO.gapOpt
+#print axioms QRetO.celFront_of_local
+#print axioms QRetO.celFront_addOps
 #print axioms QRetO.celPrem_of
 #print axioms QRetO.cacheOpt_static
 #print axioms QRetO.pokeKeepsStatic
