@@ -918,7 +918,7 @@ theorem knowGo_soundK (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResO
       refine ⟨RunSpec.Drv.AnnotS.n10 hax K1.1 K2.1, ?_⟩
       intro x hx gul t m y hm
       obtain ⟨m', a, b, ha, hb, he⟩ := hsem x hx gul t m y hm
-      exact darn_fits (K2.2 x hx gul t m' b hb) (K1.2 x hx gul t m' a ha) he hs'
+      exact darn_fits (K2.2 x hx gul t m' b hb) (K1.2 x hx gul t m' a ha) he (darnK_some hs')
   | n11s hA1 ih1 =>
     rename_i P tag q f0
     intro sub st r h hsuf Q hQ
