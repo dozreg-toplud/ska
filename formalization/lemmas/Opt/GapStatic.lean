@@ -33,8 +33,9 @@ statement about ONE compile:
   theorems under `SoftPre` (`coerceMid_of_softPre`, `softMid_of_ned`, `pesMid`), the named fact `SoftRum` (TOT's
   fold of `+soft-done`), and `PesFlat`, a theorem (`pesFlat`, `lemmas/Opt/PesFlatProof.lean`);
 * the poison half of a compile by subject: `unaryP_pois`, under `WalkPre` alone;
-* the cell half of both: `CelPrem` (CEL), which `celPrem_of` gives from the two named premises `CelMono` and
-  `CelMember` (`CelMember` is a theorem since run three, `celMember`, `lemmas/Opt/CelLazy.lean`): an all-blocks cell annotation (`BlocksOKAV`, `lemmas/Opt/CelView.lean`) of the blocks seen
+* the cell half of both: `CelPrem` (CEL), which `celPrem_of` gives from `CelMono` and `CelMember` (both theorems
+  since run three: `celMember` from `WalkPreN`, `lemmas/Opt/CelLazy.lean`; `celMono` from `WalkPre`,
+  `lemmas/Opt/CelMono.lean`): an all-blocks cell annotation (`BlocksOKAV`, `lemmas/Opt/CelView.lean`) of the blocks seen
   through `unproxy`, by subject behind `+kerf` and by arguments behind `+soft-done` (and behind `+coerce-soft` of
   a pessimized shape).  The carries through the immediates of the bake (`celFront_addOps`) and through
   `+to-straight` (`celAnn_renU`, `celAnn_toStraightU`) are theorems.
@@ -67,7 +68,7 @@ def CelQ (s : Straight TM) : Prop := ∃ K, Glue.CelAnn s.blocks K
 
 /-- **(CEL)**: the straight of one compile has a cell annotation (every `%hed` / `%tal` is behind a `%cel` or a yes
 edge of a `%clq` of its register), by arguments and by subject, under the statics of the compile.  `celPrem_of`
-gives it from the named premises `CelMono` and `CelMember`.  Rows (EXECUTED, the 25 sets): 0 false at every entry
+gives it from `CelMono` and `CelMember`.  Rows (EXECUTED, the 25 sets): 0 false at every entry
 of the two caches. -/
 structure CelPrem : Prop where
   nary : MemberQ (fun _ => CelQ)
@@ -83,7 +84,8 @@ named; the form for a field of the walk's post and for a step of `+soft-done`). 
 theorem celFront_of_local {g : Comp.Gen TM} {o : Nat}
     (h : CelLocal (renView g.blocks (unproxy g.cond)) o) : CelFront g o := blocksOKAV_local h
 
-/-- **(CEL-U), NAMED, NOT PROVED**: behind `+kerf` of a walk at mono `&`, `CelFront` at the block of `+kerf`.
+/-- **(CEL-U)** (a theorem from `WalkPre`: `celMono`, `lemmas/Opt/CelMono.lean`): behind `+kerf` of a walk at mono
+`&`, `CelFront` at the block of `+kerf`.
 Rows (EXECUTED, the 25 sets, `OPT celAllU` at u-M2): 0 false at 1253 walks; controls (no yes edge of `%clq`; no
 annotation) false at 693. -/
 def CelMono : Prop :=

@@ -162,7 +162,7 @@ theorem Annot.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
   | direct _ _ hb hl hf ih1 ih2 =>
     obtain ⟨nb', hb'⟩ := hcc _ _ hb
     exact Annot.direct ih1 ih2 hb' hl hf
-  | inline _ hc _ ih1 ih2 => exact Annot.inline ih1 hc ih2
+  | inline _ hc _ hfs ih1 ih2 => exact Annot.inline ih1 hc ih2 hfs
   | n3 _ ih => exact Annot.n3 ih
   | n4 _ ih => exact Annot.n4 ih
   | n5 _ _ ih1 ih2 => exact Annot.n5 ih1 ih2
@@ -174,16 +174,16 @@ theorem Annot.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
   | n11s _ ih => exact Annot.n11s ih
   | n11d _ _ ih1 ih2 => exact Annot.n11d ih1 ih2
   | n11c _ _ ih1 ih2 => exact Annot.n11c ih1 ih2
-  | mean _ _ hb hl hc ih1 ih2 =>
+  | mean _ _ hb hl hc hfc ih1 ih2 =>
     obtain ⟨nb, hnb⟩ := hb
-    exact Annot.mean ih1 ih2 (hcc _ _ hnb) hl hc
+    exact Annot.mean ih1 ih2 (hcc _ _ hnb) hl hc hfc
   | n12 _ _ ih1 ih2 => exact Annot.n12 ih1 ih2
   | bare hb => exact Annot.bare hb
-  | memo hs _ ih => exact Annot.memo hs ih
+  | memo hs _ hfs ih => exact Annot.memo hs ih hfs
   | crash hc => exact Annot.crash hc
-  | fold hv => exact Annot.fold hv
-  | six0 hb _ ih => exact Annot.six0 hb ih
-  | six1 hb _ ih => exact Annot.six1 hb ih
+  | fold hv hfs => exact Annot.fold hv hfs
+  | six0 hb _ hfs ih => exact Annot.six0 hb ih hfs
+  | six1 hb _ hfs ih => exact Annot.six1 hb ih hfs
   | n8g _ _ _ ih1 ih2 ih3 => exact Annot.n8g ih1 ih2 ih3
   | n8l hb _ ih => exact Annot.n8l hb ih
   | bareLit hb hd => exact Annot.bareLit hb hd

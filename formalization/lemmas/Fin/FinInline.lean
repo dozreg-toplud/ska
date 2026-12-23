@@ -1,6 +1,7 @@
 import lemmas.Fin.FinShapeTop
 import lemmas.Fin.FinAnnotS
 import lemmas.Total.Inlined
+import lemmas.Ska.SafeFuel
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -67,7 +68,7 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
     exact Annot.indirect (i1 ha) (i2 hd)
-  | @direct P b c p q bl k nb _ _ hc hy hg hret i1 i2 =>
+  | @direct P b c p q bl k nb _ hAc hc hy hg hret i1 i2 =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff] at e
     obtain ⟨a, ha, d, hd, e⟩ := e
@@ -83,6 +84,7 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
         simp only [inlTry, Bool.and_eq_true] at hok
         obtain ⟨⟨-, hq⟩, -⟩ := hok
         refine Annot.inline (g := bl.fol) (i1 ha) (fun x gul hx => ?_) ?_
+          (SkaModel.Bake.annot_sff_fuel hAc.toAnnot hq (hret hq))
         · obtain ⟨g, hmg⟩ := hret hq x gul hx
           have := hg x gul g hx hmg
           subst this
@@ -90,11 +92,11 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
         · exact (hgo bl m hm).mono (fun y ⟨x, gul, hx, hmy⟩ => hy x gul y hx hmy)
     · rw [if_neg hok, Option.some.injEq] at e
       subst e; exact keep
-  | inline _ ht _ i1 i2 =>
+  | inline _ ht _ hfs i1 i2 =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
-    exact Annot.inline (i1 ha) ht (i2 hd)
+    exact Annot.inline (i1 ha) ht (i2 hd) hfs
   | n3 _ i =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
@@ -151,11 +153,11 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
     exact Annot.n11c (i1 ha) (i2 hd)
-  | mean _ _ hb hl hc i1 i2 =>
+  | mean _ _ hb hl hc hfc i1 i2 =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
-    exact Annot.mean (i1 ha) (i2 hd) hb hl hc
+    exact Annot.mean (i1 ha) (i2 hd) hb hl hc hfc
   | n12 _ _ i1 i2 =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
@@ -166,11 +168,11 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, rfl, rfl⟩ := e
     exact Annot.bare hb
-  | memo hh _ i => intro nm' e; exact Annot.memo hh (i e)
+  | memo hh _ hfs i => intro nm' e; exact Annot.memo hh (i e) hfs
   | crash hc => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact Annot.crash hc
-  | fold hf => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact Annot.fold hf
-  | six0 hb _ i => intro nm' e; exact Annot.six0 hb (i e)
-  | six1 hb _ i => intro nm' e; exact Annot.six1 hb (i e)
+  | fold hf hfs => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact Annot.fold hf hfs
+  | six0 hb _ hfs i => intro nm' e; exact Annot.six0 hb (i e) hfs
+  | six1 hb _ hfs i => intro nm' e; exact Annot.six1 hb (i e) hfs
   | n8g _ _ _ i1 i2 i3 =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
@@ -225,7 +227,7 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
     obtain ⟨g, hg⟩ := hret hs x gul hx
     obtain ⟨n, hn⟩ := (nomm_agree libT gul code hc hq.toAnnot hx t r).mpr ⟨m, hr⟩
     exact ⟨g, mink_det_zero hg hn⟩
-  | inline hb _ _ i1 i2 =>
+  | inline hb _ _ _hfs i1 i2 =>
     intro x hx; rw [FolAt]
     exact ⟨i1 x hx, fun m t v hv => i2 v (img_nomm hc hb.toAnnot hx hv)⟩
   | n3 _ i => intro x hx; rw [FolAt]; exact i x hx
@@ -250,14 +252,14 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
   | n11s _ i => intro x hx; rw [FolAt]; exact i x hx
   | n11d _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
   | n11c _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
-  | mean _ _ _ _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
+  | mean _ _ _ _ _ _hfc i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
   | n12 _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
   | bare _ => intro x _; simp [FolAt]
-  | memo _ _ i => exact i
+  | memo _ _ _hfs i => exact i
   | crash _ => intro x _; simp [FolAt]
   | fold _ => intro x _; simp [FolAt]
-  | six0 _ _ i => exact i
-  | six1 _ _ i => exact i
+  | six0 _ _ _hfs i => exact i
+  | six1 _ _ _hfs i => exact i
   | n8g hb hr _ i1 i2 i3 =>
     intro x hx; rw [FolAt]
     refine ⟨by rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩, fun m t v hv => i3 v ?_⟩

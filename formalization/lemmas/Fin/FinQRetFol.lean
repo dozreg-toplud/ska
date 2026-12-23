@@ -178,7 +178,7 @@ theorem folR_rgoodK {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W : 
       simp only [folStep, hs, if_true] at h
       exact rgoodK_bareR (IHK _ _ _ _ _ _ _ _ h hW') (hgo _ _ _ _ _ _ _ _ h)
     · exact rgoodK_op11s_plain IHK hs hp h hW'
-  | op11d tag h1 h2 f => exact rgoodK_op11d IH IHK hM (goArm_of_goR hgo) hs h hW'
+  | op11d tag h1 h2 f => exact rgoodK_op11d IH IHK hM (goArm_of_goR hgo) (goSafN_of_goR hgo) hs h hW'
   | op11c x y h1 h2 f => exact rgoodK_op11c IHK hs h hW'
   | op12 a b q => exact rgoodK_op12 IHK hM hs h hW'
   | other => exact rgoodK_other hs h

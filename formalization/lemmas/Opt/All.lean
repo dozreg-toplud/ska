@@ -6,6 +6,7 @@ import lemmas.Opt.CelEmit
 import lemmas.Opt.CelFold
 import lemmas.Opt.CelLazy
 import lemmas.Opt.CelMemberFold
+import lemmas.Opt.CelMono
 import lemmas.Opt.CelPes
 import lemmas.Opt.CelTries
 import lemmas.Opt.CelView
@@ -27,6 +28,7 @@ import lemmas.Opt.PassFrame
 import lemmas.Opt.PesFlatProof
 import lemmas.Opt.StraightCarry
 import lemmas.Opt.SwitchSame
+import lemmas.Opt.TrimE
 import lemmas.Opt.UnaryP
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]

@@ -1,4 +1,5 @@
 import lemmas.Ska.FolLoopFacts
+import lemmas.Ska.SafeFuel
 
 /-!
 # `fol-loop` is sound, given its table of callees
@@ -101,6 +102,171 @@ theorem Good.of_crash {lib : Lib} {code : Bell → Option Nomm} {fol : Noun} {su
   saf := fun h => by rw [hsaf] at h; cases h
   safe := fun h => by rw [hn] at h; cases h
   sff := fun _ d he _ _ _ => by rw [hd] at he; cases he
+
+/-! ## Two facts of one level of `fol-loop` that need nothing of the table (track FIN, run twenty)
+
+The premises that `Annot` got with the wide commit of 2026-12-23 ask two things of the recursion that `Good`
+does not say:
+
+* (FUEL-SAME) of a `%memo` clue: the scan memoizes only behind `saf`, and a result with `saf` has a
+  `+safe-nomm` nomm (`GoSafN`; then `annot_safe_fuel`);
+* the cell formula of the bell of a `%mean`: the bell comes from the direct call `[2 [0 1] 0 2]`, whose bell
+  `callStep` builds with the formula `[fa fb]` (`GoArmCell`).  `Annot` of that call cannot give it: its facts
+  are about the products of the trap formula, and there may be none. -/
+
+/-- A result that the recursion calls safe has a `+safe-nomm` nomm. -/
+def GoSafN (go : FolGo) : Prop :=
+  ∀ fol sub mk bc df gen out gen', go fol sub mk bc df gen = some (out, gen') → out.saf = true →
+    safeNomm out.nomm = true
+
+/-- One level of `fol-loop` keeps `GoSafN`. -/
+theorem folStep_safN {tab : Tab} {go : FolGo} (hgo : GoSafN go) : GoSafN (folStep tab go) := by
+  intro fol sub mk bc df gen out gen' h hsaf
+  cases hs : shape fol with
+  | cons a b q =>
+    simp only [folStep, hs, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨⟨l, g1⟩, h1, ⟨r, g2⟩, h2, rfl, rfl⟩ := h
+    by_cases hc : l.saf = true ∧ r.saf = true ∧ l.prod.sock ≠ Sock.void ∧ r.prod.sock ≠ Sock.void
+    · simp only [safeNomm, Bool.and_eq_true]
+      exact ⟨hgo _ _ _ _ _ _ _ _ h1 hc.1, hgo _ _ _ _ _ _ _ _ h2 hc.2.1⟩
+    · simp [consProd, hc] at hsaf
+  | op0 p =>
+    simp only [folStep, hs, Option.map_eq_some_iff, Prod.mk.injEq] at h
+    obtain ⟨pr, _, rfl, rfl⟩ := h
+    simp at hsaf
+  | op1 p =>
+    simp only [folStep, hs, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    rfl
+  | op2 a b q =>
+    simp only [folStep, hs, Option.bind_eq_some_iff] at h
+    obtain ⟨s, _, f, _, h⟩ := h
+    unfold callStep at h
+    split at h
+    · cases h; simp at hsaf
+    · split at h
+      · split at h
+        · simp only [Option.bind_eq_some_iff] at h
+          obtain ⟨i, _, h⟩ := h
+          cases h; simp at hsaf
+        · simp only [Option.bind_eq_some_iff] at h
+          obtain ⟨d, _, h⟩ := h
+          split at h
+          · cases h
+          · cases h; simp at hsaf
+      · cases h; simp at hsaf
+  | op3 a b =>
+    simp only [folStep, hs, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨p, _, rfl, rfl⟩ := h
+    simp at hsaf
+  | op4 a b =>
+    simp only [folStep, hs, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨p, _, rfl, rfl⟩ := h
+    simp at hsaf
+  | op5 a b q =>
+    simp only [folStep, hs, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨p, _, q, _, rfl, rfl⟩ := h
+    simp at hsaf
+  | op6 a b q r =>
+    simp only [folStep, hs, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨p, _, q, _, r, _, rfl, rfl⟩ := h
+    simp at hsaf
+  | op7 a b q =>
+    simp only [folStep, hs, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨p, _, q, _, rfl, rfl⟩ := h
+    simp at hsaf
+  | op8 a b q =>
+    simp only [folStep, hs] at h
+    exact hgo _ _ _ _ _ _ _ _ h hsaf
+  | op9 p a b =>
+    simp only [folStep, hs] at h
+    exact hgo _ _ _ _ _ _ _ _ h hsaf
+  | op10 ax don r1 r2 =>
+    simp only [folStep, hs] at h
+    split at h
+    · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      simp at hsaf
+    · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
+      obtain ⟨dn, _, rc, _, s, _, rfl, rfl⟩ := h
+      simp at hsaf
+  | op11s p a b =>
+    simp only [folStep, hs] at h
+    split at h
+    · exact hgo _ _ _ _ _ _ _ _ h hsaf
+    · simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨q, _, rfl, rfl⟩ := h
+      simp at hsaf
+  | op11d tag h1 h2 f =>
+    simp only [folStep, hs, Option.bind_eq_some_iff] at h
+    obtain ⟨⟨hh, g1⟩, hh1, h⟩ := h
+    split at h
+    · exact hgo _ _ _ _ _ _ _ _ h hsaf
+    · simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨⟨arm, g2⟩, _, ⟨fr, g3⟩, hf1, rfl, rfl⟩ := h
+      simp only [decide_eq_true_eq] at hsaf
+      have s1 := hgo _ _ _ _ _ _ _ _ hh1 hsaf.2.1
+      have s2 := hgo _ _ _ _ _ _ _ _ hf1 hsaf.2.2
+      cases arm with
+      | none =>
+        simp only [safeNomm, Bool.and_eq_true]
+        refine ⟨⟨?_, s1⟩, s2⟩
+        rcases hsaf.1 with rfl | rfl <;> rfl
+      | some bk =>
+        obtain ⟨bl, k⟩ := bk
+        simp only [safeNomm, Bool.and_eq_true]
+        exact ⟨s1, s2⟩
+  | op11c x y h1 h2 f =>
+    simp only [folStep, hs] at h
+    exact hgo _ _ _ _ _ _ _ _ h hsaf
+  | op12 a b q =>
+    simp only [folStep, hs, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨p, _, q, _, rfl, rfl⟩ := h
+    simp at hsaf
+  | other =>
+    simp only [folStep, hs, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp at hsaf
+
+theorem goSafN_folLoopF (tab : Tab) : ∀ n, GoSafN (folLoopF tab n)
+  | 0 => fun _ _ _ _ _ _ _ _ h => by cases h
+  | n + 1 => folStep_safN (goSafN_folLoopF tab n)
+
+/-- Where the recursion answers the call `[2 [0 1] 0 2]` of the arm of a trap with a direct call, the formula
+of the bell is a cell. -/
+def GoArmCell (go : FolGo) : Prop :=
+  ∀ sub mk bc df gen out gen' p q bl k,
+    go (n3 (A 2) (slot 1) (slot 2)) sub mk bc df gen = some (out, gen') →
+    out.nomm = Nomm.n2 p q (some (bl, k)) → ∃ a c, bl.fol = C a c
+
+/-- One level of `fol-loop` on `[2 [0 1] 0 2]`, over any recursion: the bell of a direct call is built with a
+cell for its formula (`callStep`, behind the match on `Sock.mk Cape.yes (Noun.cell fa fb)`). -/
+theorem folStep_armCell {tab : Tab} {go : FolGo} {sub : Anno} {mk : Option Noun} {bc df : Bool}
+    {gen gen' : Gen} {out : FolOut} {p q : Nomm} {bl : Bell} {k : Option Noun}
+    (h : folStep tab go (n3 (A 2) (slot 1) (slot 2)) sub mk bc df gen = some (out, gen'))
+    (hn : out.nomm = Nomm.n2 p q (some (bl, k))) : ∃ a c, bl.fol = C a c := by
+  have hs : shape (n3 (A 2) (slot 1) (slot 2)) = Shape.op2 (A 0) (A 1) (slot 2) := rfl
+  simp only [folStep, hs, Option.bind_eq_some_iff] at h
+  obtain ⟨s, _, f, _, h⟩ := h
+  unfold callStep at h
+  split at h
+  · cases h; cases hn
+  · split at h
+    · split at h
+      · simp only [Option.bind_eq_some_iff] at h
+        obtain ⟨i, _, h⟩ := h
+        cases h; cases hn
+      · simp only [Option.bind_eq_some_iff] at h
+        obtain ⟨d, _, h⟩ := h
+        split at h
+        · cases h
+        · cases h; cases hn
+          exact ⟨_, _, rfl⟩
+    · cases h; cases hn
+
+theorem goArmCell_folLoopF (tab : Tab) : ∀ n, GoArmCell (folLoopF tab n)
+  | 0 => fun _ _ _ _ _ _ _ _ _ _ _ h => by cases h
+  | n + 1 => fun _ _ _ _ _ _ _ _ _ _ _ h hn => folStep_armCell h hn
 
 section Cases
 
@@ -315,10 +481,11 @@ theorem good_call (hT : TabOK lib code tab) (IH : GoGood lib code go) {b c : Nou
         have Gi := IH _ _ _ _ _ _ _ _ hi
         have hg : ∀ x gul g, Fits sub.sock x → Mink lib gul [] x c (Tone.zero g) → g = C fa fb :=
           fun x gul g hx hm => by have := Gf.prod x gul g hx hm; rw [hfp] at this; exact this
-        refine Good.of_plain (Annot.inline Gs.annot ?_ (Gi.annot.mono ?_)) ?_ rfl rfl rfl
+        refine Good.of_plain (Annot.inline Gs.annot ?_ (Gi.annot.mono ?_) ?_) ?_ rfl rfl rfl
         · exact fun x gul hx => Gf.sff hin.2.2.2 _ hfp x gul hx
         · intro y ⟨x, gul, hx, hm⟩
           exact Gs.prod x gul y hx hm
+        · exact Bake.annot_sff_fuel Gf.annot hin.2.2.2 fun x gul hx => ⟨_, Gf.sff hin.2.2.2 _ hfp x gul hx⟩
         · intro x gul p hx hm
           obtain ⟨y, g, m1, m2, m3⟩ := mink_inv_n2 hm
           rw [hg x gul g hx m2] at m3
@@ -449,7 +616,7 @@ theorem meanArm_pull {tag : Nat} {h : FolOut} {g g' : Gen} {bl : Bell} {k : Opti
     · exact ⟨_, _, hb⟩
     · cases ha
 
-theorem good_op11d (IH : GoGood lib code go) {tag : Nat} {h1 h2 f : Noun}
+theorem good_op11d (IH : GoGood lib code go) (hS : GoSafN go) (hAc : GoArmCell go) {tag : Nat} {h1 h2 f : Noun}
     (hs : shape fol = Shape.op11d tag h1 h2 f)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) : Good lib code fol sub out := by
   have hf := shape_eq hs (by simp)
@@ -469,7 +636,8 @@ theorem good_op11d (IH : GoGood lib code go) {tag : Nat} {h1 h2 f : Noun}
     have heq : ∀ x gul p, Mink lib gul [] x (n3 (A 11) (C (A Tag.memo) (C h1 h2)) f) (Tone.zero p) ↔
         Mink lib gul [] x (n3 (A 2) (slot 1) (quote f)) (Tone.zero p) :=
       fun x gul p => mink_memo_iff (hret x gul)
-    refine ⟨Annot.memo (fun x gul _ => hret x gul) G'.annot, ?_, ?_, ?_, ?_⟩
+    refine ⟨Annot.memo (fun x gul _ => hret x gul) G'.annot
+      (Bake.annot_safe_fuel Gh.annot (hS _ _ _ _ _ _ _ _ hh1 hsaf)), ?_, ?_, ?_, ?_⟩
     · exact fun x gul p hx hm => G'.prod x gul p hx ((heq x gul p).mp hm)
     · intro hs'
       obtain ⟨d, hd, md⟩ := G'.saf hs'
@@ -533,7 +701,8 @@ theorem good_op11d (IH : GoGood lib code go) {tag : Nat} {h1 h2 f : Noun}
         | atom n => rw [slot?_two_atom] at hsl; cases hsl
         | cell a t => exact ⟨t, by rw [harm.2 a t hy]⟩
       refine ⟨Annot.mean Gh.annot Gf.annot ((IH _ _ _ _ _ _ _ _ hco).annot.n2_code hn)
-        (fun x gul y hx hm => harm.1 y (Gh.prod x gul y hx hm)) hcell, hprod, hsaf, ?_, ?_⟩
+        (fun x gul y hx hm => harm.1 y (Gh.prod x gul y hx hm)) hcell
+        (hAc _ _ _ _ _ _ _ _ _ _ _ hco hn), hprod, hsaf, ?_, ?_⟩
       · intro hn x gul hx
         simp only [safeNomm, Bool.and_eq_true] at hn
         exact hsafe x gul hx hn.1 hn.2
@@ -730,7 +899,7 @@ theorem folLoop_good {lib : Lib} {code : Bell → Option Nomm} {tab : Tab} (hT :
     by_cases hp : p = Tag.bare
     · exact good_bare IH hs hp h
     · exact good_op11s_plain IH hs hp h
-  | op11d tag h1 h2 f => exact good_op11d IH hs h
+  | op11d tag h1 h2 f => exact good_op11d IH (goSafN_folLoopF tab m) (goArmCell_folLoopF tab m) hs h
   | op11c x y h1 h2 f => exact good_op11c IH hs h
   | op12 a b q => exact good_op12 IH hs h
   | other => exact good_other hs h

@@ -164,9 +164,9 @@ theorem annot_four {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} 
     (h : Annot libT code P f nm) : nm = Nomm.n4 p → ∃ b, Annot libT code P b p := by
   induction h with
   | n4 hb => intro e; cases e; exact ⟨_, hb⟩
-  | memo _ _ ih => exact ih
-  | six0 _ _ ih => exact ih
-  | six1 _ _ ih => exact ih
+  | memo _ _ _hfs ih => exact ih
+  | six0 _ _ _hfs ih => exact ih
+  | six1 _ _ _hfs ih => exact ih
   | _ => intro e; cases e
 
 theorem Fits.four {code : Bell → Option Nomm} {p : Nomm} {subj : Noun}

@@ -52,7 +52,7 @@ theorem annotK_ctag {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop
     obtain ⟨-, ⟨rfl, rfl⟩, rfl⟩ := hF
     exact AnnotK.n11c hh hf
   | crash hcr => subst hF; exact AnnotK.crash fun gul t s => (mink_ctag_iff).mpr (hcr gul t s)
-  | fold hv => subst hF; exact AnnotK.fold fun x gul hx => (mink_ctag_iff).mpr (hv x gul hx)
+  | fold hv hfs => subst hF; exact AnnotK.fold (fun x gul hx => (mink_ctag_iff).mpr (hv x gul hx)) hfs.ctag
   | bare hb => subst hF; simp [isBare] at hb
   | bareLit hb => subst hF; simp [isBare] at hb
   | memo => simp [n3, C, A, Tag.memo] at hF
@@ -391,9 +391,10 @@ theorem rgoodK_call (hT : RTab lib code tab) (hwf : WellFormed bus) (IHK : GoRGo
         have hWf : ∀ q, (distribute Cape.yes f.prod.src).Has q → W.Has q := fun q hq =>
           hW q (hM _ _ _ _ _ _ _ _ hi q (by show (Ca.uni _ _).Has q; rw [uni_has]; exact Or.inr hq))
         have Ki := IHK _ _ _ _ _ _ _ _ hi hW
-        refine ⟨AnnotK.inline Ks.annot ?_ (Ki.annot.mono (rsub_img Gs.prod)), fun _ _ _ => trivial,
+        refine ⟨AnnotK.inline Ks.annot ?_ (Ki.annot.mono (rsub_img Gs.prod)) ?_, fun _ _ _ => trivial,
           fun h => (by cases h), ?_⟩
         · exact fun x gul hx => Gf.sff hin.2.2.2 _ hfp hWf x gul hx
+        · exact Bake.annot_sff_fuel Gf.annot hin.2.2.2 fun x gul hx => ⟨_, Gf.sff hin.2.2.2 _ hfp hWf x gul hx⟩
         · intro _ hpv; exact Or.inr (Ki.kc hv.1 hpv)
       · -- a direct call
         simp only [Option.bind_eq_some_iff] at h
@@ -479,7 +480,7 @@ theorem rgoodK_op11s_plain (IHK : GoRGoodK lib code bus W go) {p : Nat} {a b : N
     fun hv hpv => Gq.kc hv hpv⟩
 
 theorem rgoodK_op11d (IH : GoRGood lib code bus W go) (IHK : GoRGoodK lib code bus W go) (hM : GoMono go)
-    (hA : GoArm go) {tag : Nat} {h1 h2 f : Noun}
+    (hA : GoArm go) (hS : GoSafN go) {tag : Nat} {h1 h2 f : Noun}
     (hs : shape fol = Shape.op11d tag h1 h2 f)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) (hW : WCov W gen') :
     RGoodK lib code bus W fol sub out := by
@@ -497,7 +498,8 @@ theorem rgoodK_op11d (IH : GoRGood lib code bus W go) (IHK : GoRGoodK lib code b
     have Gh := IH _ _ _ _ _ _ _ _ hh1 (hW.of_le (hM _ _ _ _ _ _ _ _ h))
     obtain ⟨dh, _, mh⟩ := Gh.saf hsaf
     have hret : ∀ x gul, ∃ c, Mink lib gul [] x (C h1 h2) (Tone.zero c) := fun x gul => ⟨dh, mh x gul⟩
-    exact ⟨AnnotK.memo (fun x gul _ => hret x gul) K'.annot, K'.detK, K'.safK, K'.kc⟩
+    exact ⟨AnnotK.memo (fun x gul _ => hret x gul) K'.annot
+      (Bake.annot_safe_fuel Gh.annot (hS _ _ _ _ _ _ _ _ hh1 hsaf)), K'.detK, K'.safK, K'.kc⟩
   · simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨⟨arm, g2⟩, ha, ⟨fr, g3⟩, hf1, rfl, rfl⟩ := h
     have Kf := IHK _ _ _ _ _ _ _ _ hf1 hW
@@ -533,7 +535,12 @@ theorem rgoodK_op11d (IH : GoRGood lib code bus W go) (IHK : GoRGoodK lib code b
         exact ⟨harm.1 y ⟨X', R⟩, rp_arm_cell R hpl fun r hr => hW2 r (hwa r hr)⟩
       exact ⟨AnnotK.mean Kh.annot Kf.annot
         ((IHK _ _ _ _ _ _ _ _ hco hW2).annot.toAnnot.n2_code hn)
-        (fun x gul y hx hm => (htrap x gul y hx hm).1) (fun x gul y hx hm => (htrap x gul y hx hm).2),
+        (fun x gul y hx hm => (htrap x gul y hx hm).1) (fun x gul y hx hm => (htrap x gul y hx hm).2)
+        (by
+          obtain ⟨fa, fb, hp2⟩ := meanArm_pull ha
+          have e := hpl.symm.trans hp2
+          simp only [Option.some.injEq, Sock.mk.injEq, true_and] at e
+          exact ⟨fa, fb, e⟩),
         fun d he hW' => Kf.detK d he hW',
         fun hs P => Kf.safK (hsaf hs) P, fun hv hpv => Or.inr (Kf.kc hv hpv)⟩
 
