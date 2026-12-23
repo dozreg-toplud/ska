@@ -9,7 +9,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 Track RN1, run forty-one, 2026-12-23.  `+soft-emit` asserts, of the parts (`tops`) that the cuts of the recorded
 requests of an open call hand on, that no axis is there twice (the fold `tagsOnce`; field `once` of `RetPre`,
-`lemmas/RunS/RunSoftRet.lean`, and of track FIN's `RetGap`, `lemmas/Fin/FinRetPre.lean`).  At the state that
+`lemmas/RunS/RunSoftRet.lean`; track FIN's structure `RetGap`, which had it too, is gone).  At the state that
 `+run` hands back it is no new fact: it follows from (REQ-NODES) (`ReqN`, `lemmas/RunS/RunHop.lean`: the nodes of
 the recorded requests of an open call are pairwise apart), which is a theorem of `+run` (`run_reqN`,
 `lemmas/RunS/RunSoftShape.lean`), through `reqs_apart` (`lemmas/RunS/RunSoftTries.lean`: the parts of requests

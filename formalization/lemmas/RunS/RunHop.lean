@@ -207,12 +207,12 @@ structure CallShape (g : Gen TM) (o : Nat) (c : SoftCall) : Prop where
   (562,740 open calls on the recorded sets of H79, 0 false). -/
   lastE : HoonMap.get g.blocks c.last = some ⟨[], [], Termin.hop (jmp0 c.plain)⟩
   /-- (NED-NOLAX-2), since the forty-third Fable run (2026-12-23), for the return of `+soft-emit` (`RetPre.nolax`;
-  the field `nolax2` of the finish track's `RetGap`): the need in the record of a deferred `%mean` holds no
+  until the finish track's run twenty-three the field `nolax2` of its `RetGap`, a structure that is gone): the need in the record of a deferred `%mean` holds no
   `%lax`.  At the kinds 0 and 1 the need is the callee's need of the table (`EnvStat.nolax`); at the kind 2 it is
   the need that the walk of the hinted formula handed back, which `$` records only when it holds no `%lax`. -/
   nolax2 : c.kin = 2 → noLax c.ned = true
-  /-- (EPI-SHAPE), since the forty-fifth Fable run (2026-12-23), for the return of `+soft-emit` (the field `epi`
-  of the finish track's `RetGap`, its text word for word): the epilogue of a deferred `%mean` is a block without
+  /-- (EPI-SHAPE), since the forty-fifth Fable run (2026-12-23), for the return of `+soft-emit` (the facts of the
+  epilogue in `RetPre.k2`; until the finish track's run twenty-three the field `epi` of its `RetGap`, word for word): the epilogue of a deferred `%mean` is a block without
   parameters that ends in a hop, and its last op is the `%hme` that `$` put there when it emitted the block
   (`[~ [%hme ..]~ %hop nex]`).  Every later step puts its ops IN FRONT of an old block (`+add-ops`), and
   `+insert-hop`, the one writer that does not, cuts a tagged block (`etag`).  Executed: harness H83, rows
