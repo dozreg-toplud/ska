@@ -98,7 +98,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       ⟨fun h => (by
         by_cases hc : s1.g.bo ≤ nexFol.th.there
         · exact PQ.own.th hc
-        · rw [hPl (Nat.lt_of_not_le hc)] at h; cases h), NP.own⟩, ⟨PQ.celG.thC, NP.cel⟩⟩
+        · rw [hPl (Nat.lt_of_not_le hc)] at h; cases h), NP.own⟩, ⟨PQ.celG.thC, NP.cel, NP.par⟩⟩
   obtain ⟨hp6, PP, EP, gP⟩ := hp lazP nexFol.th region s5 s6 nexSub h6 hp5 PQ.ok hG5 NP.cls
     (StatPre.of_next NP.norm NP.keys NP.lax NP.normB)
   have b56 := PP.bo_le
@@ -142,6 +142,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have CP : CopyPre s6 nexSub nexFol.laz :=
     { goal := PP.goalN
       cel2 := fun q hq => PP.celKeep _ (Nat.lt_of_lt_of_le (eF q hq) hK5) (PQ.celG.entC q hq)
+      par2 := fun q hq => PP.parKeep _ (Nat.lt_of_lt_of_le (eF q hq) hK5) (PQ.celG.entP q hq)
       once2 := fun x hx => PP.defs x (PQ.regs x hx).2 (fun h => hPF x h hx) (PQ.once x hx)
       ent := fun q hq => up56 _ (eF q hq) (PQ.ent q hq).2
       own2 := fun q hq => PP.own.old.1 _ (Nat.lt_of_lt_of_le (eF q hq) hK5) (PQ.own.g.ent q hq)
@@ -168,6 +169,9 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       { ok := L.ok
         shape := fun hS => L.shape (PP.shape (PQ.shape hS))
         celKeep := (PQ.celKeep.trans PP.celKeep b35).trans L.celKeep (by omega)
+        parKeep := (PQ.parKeep.trans PP.parKeep b35).trans L.parKeep (by omega)
+        entReg := L.entRegOf (by omega) (by omega)
+          (EntReg.ofNew _ fun q hq => by have := eS q hq; omega) PQ.entReg
         celG := L.celG
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
         born := fun hs => BornP.gateS PP.ok (by omega) (PP.bornAfter PQ.ok.lite PQ.bo_le (PQ.born hs)) L.soft

@@ -621,9 +621,6 @@ theorem BlkShape.emitArg {s : GenSf TM} (h : BlkShape s) (hok : Lab s) (ops : Li
   cases hx
 
 
-/-- The label `o` is no block with parameters: what a site owes for the target of a jump without arguments. -/
-abbrev NoPar (s : GenSf TM) (o : Nat) : Prop := ∀ b2, HoonMap.get s.g.blocks o = some b2 → b2.par = []
-
 /-- `NoPar` goes over a frame of the blocks behind the proxies. -/
 theorem NoPar.ofFrame {s s' : GenSf TM} {o : Nat} (h : NoPar s o)
     (e : HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o) : NoPar s' o := by

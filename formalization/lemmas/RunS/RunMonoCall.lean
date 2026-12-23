@@ -726,6 +726,7 @@ theorem MonoExt.callExt {s s' : GenSf TM} (X : MonoExt s s') (hok : StOK s) (reg
   ok := X.ok
   shape := hSh
   celKeep := hK
+  parKeep := fun _ ho h => X.noPar ho h
   bo_le := X.bo_le
   re_le := X.re_le
   frame := X.frame
