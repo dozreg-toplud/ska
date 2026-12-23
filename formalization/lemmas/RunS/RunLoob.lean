@@ -713,8 +713,12 @@ theorem doneS_cel1 (s : GenSf TM) : CelLab (doneS s) (s.g.bo + 1) :=
     (b := ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.don (s.g.re + 1)⟩) (by ops_celO)
 
 theorem doneS_ext {s : GenSf TM} (hok : StOK s) (region : List Nat) : CallExt s (doneS s) region := by
-  refine (((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)).emit _ ?_ ?_ ?_ ?_
+  refine (((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
+    (hfr := by def_new hok)).emit _ ?_ ?_ ?_ ?_
     (hp := by px_fresh hok)
+    (hfr := ((DefFresh.same (s' := reS (reS s)) (hok.defFresh (l := [s.g.re + 1]) (by simp)) rfl).emitS
+      (by intro r hr; rw [List.mem_singleton.1 hr]; simp [Opt.blockDefs, Opt.aliasDst])).sub
+      (fun r hr => by simpa [Opt.blockDefs, Opt.aliasDst] using hr))
   · intro t ht; simp [finTargets] at ht
   · intro x hx
     simp [Opt.blockDefs, Opt.aliasDst] at hx
@@ -738,7 +742,7 @@ theorem doneS_names {s : GenSf TM} (hok : StOK s) (R E : Nat → Prop) : Names s
     (((CallExt.refl hok []).re.re).emit _ (by intro t ht; simp [finTargets] at ht)
       (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; rw [hx]; show s.g.re < s.g.re + 1 + 1; omega)
       (by intro x hx; simp [Opt.poleRegs, Opt.finRegs] at hx; rw [hx]; show s.g.re < s.g.re + 1 + 1; omega)
-      (by intro t ht; simp [finTargets] at ht) (hp := by px_fresh hok)).ok
+      (by intro t ht; simp [finTargets] at ht) (hp := by px_fresh hok) (hfr := by def_new hok)).ok
   have n1 : Names s (emitS (reS (reS s)) ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩) R E :=
     Names.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
       (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs] at hx; omega))
@@ -755,7 +759,7 @@ theorem doneS_fam {s : GenSf TM} (hok : StOK s) (hH : FamHome s) : FamHome (done
     (((CallExt.refl hok []).re.re).emit _ (by intro t ht; simp [finTargets] at ht)
       (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; rw [hx]; show s.g.re < s.g.re + 1 + 1; omega)
       (by intro x hx; simp [Opt.poleRegs, Opt.finRegs] at hx; rw [hx]; show s.g.re < s.g.re + 1 + 1; omega)
-      (by intro t ht; simp [finTargets] at ht) (hp := by px_fresh hok)).ok
+      (by intro t ht; simp [finTargets] at ht) (hp := by px_fresh hok) (hfr := by def_new hok)).ok
   obtain ⟨a1, f1, k1⟩ := hH.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
     (by show s.g.re ≤ s.g.re + 1 + 1; omega) ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩
     (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs] at hx; omega))
