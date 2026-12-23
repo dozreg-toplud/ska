@@ -61,7 +61,8 @@ theorem brU_trim {bl bl' : Map Blob} {topo : List Nat} {rev : Map (List Nat)} (h
     | false => exact absurd (trimWalk_cnt hT.1 hT.2 hu hf) (hE k hk)
   exact ⟨E, K', hK', fun k hk hc => hE k hk (trim_cntBack hT.1 hT.2 h hc)⟩
 
-/-- **REFUTED (run four, 2026-12-23): `+alias` does NOT keep `BrU`; this statement is FALSE for every `pick`.**  Do
+/-- **REFUTED (run four, 2026-12-23): `+alias` does NOT keep `BrU`; this statement is FALSE for every `pick`**
+(THEOREM `AliasBrUFalse.not_aliasBrU`, `lemmas/Ska/OptAliasBrUFalse.lean`).  Do
 not discharge anything through it; it is kept only because the lemmas below are true implications and show the
 shape of the driver proof for the invariant that replaces `BrU`.
 

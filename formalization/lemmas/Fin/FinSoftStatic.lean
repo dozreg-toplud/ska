@@ -78,7 +78,20 @@ def SoftPre' : Prop :=
 /-- **`SoftPre'` is a theorem.** -/
 theorem softPre' : SoftPre' := by
   intro env code nm nex s1 cape nedF g2 s3 hst hnorm _ _ hcal _ hrun _ hcol hco
-  exact ((s1All_env hst hnorm hcal hrun).walk hcol hco).2
+  exact ((s1All_env hst hnorm hcal hrun).walk hcol hco).2.1
+
+/-- **(REQ-SHAPE) at the state behind `+coerce-lazy`**, under the statics of `Total.SoftPre`: every recorded
+request of every open call of `s3` is of the shape `ReqSh` (so its prefix is not 0: the fact `pre` of `RetPre`). -/
+theorem reqSh_s3 {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
+    (hst : EnvStat env (Comp.sndOf code))
+    (hnorm : ∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true)
+    (hcal : Total.Called env nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env (Comp.sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
+    (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
+    (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
+    ReqShAll s3 :=
+  ((s1All_env hst hnorm hcal hrun).walk hcol hco).2.2
 
 /-- **`Total.SoftPre` is a theorem** (since the totality track's restatement of 2026-12-23 its text is that of
 `SoftPre'`, word for word). -/

@@ -1,5 +1,6 @@
 import lemmas.RunS.RunMedeSoft
 import lemmas.RunS.RunShapeMede
+import lemmas.RunS.RunFitsHalf
 import lemmas.RunS.RunOps
 import lemmas.RunS.RunBondStep
 import lemmas.RunS.RunRecW
@@ -184,6 +185,13 @@ structure WkM (N : Nat) (s s' : GenSf TM) (L : List Req) (K : Nat → List Pole)
   rdis : (regsOf L).Nodup → ∀ o, ((R o).reverse.flatMap fun x => flattenNeed x.2.1).Nodup
   /-- (REQ-PRE), since 2026-12-23 (run 43): the prefix of a record is not 0 (`softRel_pre_ne`) -/
   rpre : ∀ o, ∀ x ∈ R o, x.2.2.2 ≠ 0
+  /-- (REQ-FITS), since 2026-12-23 (run 43): a record at the call `o` fits (`+soft-fits` accepts it) against
+  axes that know no register at or above `re-gen`, when the need of every request of `L` at a soft label of the
+  call fits at the place of its label (`look_rec_fits`, `halvesClosed_fits`) -/
+  rfit : ∀ o axs, (∀ r, s.g.re ≤ r → axs.lookup r = none) →
+    (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o →
+      softFits axs p.node p.pre q.sur.ned 1 = some true) →
+    ∀ x ∈ R o, softFits axs x.2.2.1 x.2.2.2 x.2.1 1 = some true
 
 namespace WkM
 
@@ -292,7 +300,7 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
     fun y p hp d hd => by have := w.dfs y p hp d hd; rw [hcond d] at this; exact this,
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
     fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx),
-    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx)⟩⟩
+    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx)⟩⟩
   · have ho : o ≠ x := fun e' => by rw [e', hxs] at he; cases he
     rw [w.nil o (hfil o ho)]
     rfl
@@ -354,8 +362,8 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
       by_cases ho : o0 = sp.o
       · simp only [if_pos ho]
         obtain ⟨ned', g1, h3, hlk, F, hpw⟩ := gsh
-        exact ⟨hpw, fun m hm x hx => F (fun nd _ _ => NApart nd m) (halvesClosed_apart m) (Or.inl rfl)
-          (hm _ (List.mem_singleton.2 rfl) sp hp ho.symm) x hx⟩
+        exact ⟨hpw, fun m hm x hx => F (fun nd _ _ => NApart nd m) (halvesClosed_apart m) (fun _ => Or.inl rfl)
+          (fun _ => hm _ (List.mem_singleton.2 rfl) sp hp ho.symm) x hx⟩
       · simp only [if_neg ho]
         exact ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩), (fun o0 x hx => by
       have hx' : x ∈ (if o0 = sp.o then R else []) := hx
@@ -368,7 +376,7 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
           · exact Or.inl h0
           · exact Or.inr ⟨h0, under_refl _⟩
         rcases F (fun nd _ _ => nd = 0 ∨ (sp.node ≠ 0 ∧ under sp.node nd)) (halvesClosed_under sp.node)
-          (Or.inl rfl) base x hx' with h' | h'
+          (fun _ => Or.inl rfl) (fun _ => base) x hx' with h' | h'
         · exact Or.inl h'
         · exact Or.inr (Or.inr h')
       · rw [if_neg ho] at hx'; cases hx'), (fun o0 q hq z hz => by
@@ -383,13 +391,13 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
       · rw [if_pos ho] at hx'
         obtain ⟨ned', g1, h3, hlk, F, _⟩ := gsh
         by_cases hpr : sp.node = 0 ∨ sp.pre ≠ 0
-        · rcases F (fun nd _ pr => nd = 0 ∨ pr ≠ 0) halvesClosed_pre (Or.inl rfl) hpr x hx' with h' | h'
+        · rcases F (fun nd _ pr => nd = 0 ∨ pr ≠ 0) halvesClosed_pre (fun _ => Or.inl rfl) (fun _ => hpr) x hx' with h' | h'
           · exact Or.inl h'
           · exact Or.inr (Or.inl h')
         · have hn0 : sp.node ≠ 0 := fun e => hpr (Or.inl e)
           have hp0 : sp.pre = 0 := Classical.byContradiction fun e => hpr (Or.inr e)
           rcases F (fun nd _ _ => nd = 0 ∨ (sp.node ≠ 0 ∧ under sp.node nd)) (halvesClosed_under sp.node)
-            (Or.inl rfl) (Or.inr ⟨hn0, under_refl _⟩) x hx' with h' | h'
+            (fun _ => Or.inl rfl) (fun _ => Or.inr ⟨hn0, under_refl _⟩) x hx' with h' | h'
           · exact Or.inl h'
           · exact Or.inr (Or.inr ⟨_, List.mem_singleton.2 rfl, sp, hp, ho.symm, hp0, hn0, h'.2⟩)
       · rw [if_neg ho] at hx'; cases hx'), (fun _ o0 => by
@@ -401,6 +409,15 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
       have hx' : x ∈ (if o0 = sp.o then R else []) := hx
       by_cases ho : o0 = sp.o
       · rw [if_pos ho] at hx'; exact g.rpre x hx'
+      · rw [if_neg ho] at hx'; cases hx'), (fun o0 axs hnew hL x hx => by
+      have hx' : x ∈ (if o0 = sp.o then R else []) := hx
+      by_cases ho : o0 = sp.o
+      · rw [if_pos ho] at hx'
+        obtain ⟨ned', g1, h3, hlk, F, _⟩ := gsh
+        have hf := sureRequireLook_softFits axs sp.node sp.pre su s.g g1 ned' [] h3 hnew
+          (hL _ (List.mem_singleton.2 rfl) sp hp ho.symm)
+        exact F _ (halvesClosed_fits axs) (fun e0 => by rw [e0] at hf; exact softFits_zero axs 1 ned' 1 hf)
+          (fun _ => hf) x hx'
       · rw [if_neg ho] at hx'; cases hx')⟩⟩
   rotate_right 1
   · intro y p hp d hd
@@ -724,7 +741,11 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
       · exact hap e1 he1 e2 he2 _ hr1 hr2
       · have := hlt1 e1 he1 _ hr1; omega
       · have := hlt2 e2 he2 _ hr2; omega
-      · omega), fun o x hx => (List.mem_append.1 hx).elim (h2.rpre o x) (h1.rpre o x)⟩
+      · omega), fun o x hx => (List.mem_append.1 hx).elim (h2.rpre o x) (h1.rpre o x), (fun o axs hnew hL x hx => by
+      rcases List.mem_append.1 hx with hx | hx
+      · exact h2.rfit o axs (fun r hr => hnew r (Nat.le_trans hre1 hr))
+          (fun q hq p hp ho => hL q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
+      · exact h1.rfit o axs hnew (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx)⟩
   rotate_right 1
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
@@ -1032,7 +1053,7 @@ theorem WkM.none (N : Nat) (s : GenSf TM) :
       ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩, fun _ p hp => (by cases hp),
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
     fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx),
-    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx)⟩
+    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx)⟩
   rw [cutAll_nil]
   exact CutRel.nil_some _ ⟨[], []⟩
 

@@ -46,4 +46,52 @@ s15/sort | Pill.sort.battery | simp | sortGth_l2
 # The door `by` on the map of the compiler model (`TreapMap mugF`): `+key:by` gives the pill's set of atoms with
 # the keys (`keySetC m`), `+wyt:by` the number of keys (`(HoonMapKeys.keys m).length`).
 s15/by/key | Pill.by.key.arm | simp | keyBy_l2
-s15/by/wyt | Pill.by.wyt.arm | simp | wytBy_l2
+s15/by/wyt | Pill.by.wyt.arm | simp | wytBy_l2, wytIn_l2
+# Gate-taking, in the shape of `roll_l2` (the gate's own link is a hypothesis), NOT registered, in
+# lemmas/Link/Lib/Higher.lean: `turnT_l2` (total gate), `turnM_l2` (partial gate), `murn_l2`, `spin_l2` (a gate
+# with a state; the model is `Hoon.spinT`, `spinT_mapM` reads it as `List.mapM` in `StateT σ Option`).
+# `+silt` on a list of atoms: the items put in order into the empty `CSet`; `+wyt:in` is the formula of `+wyt:by`
+# (the line above).  All 29 + 1 BATTERY names of this file are the names the generator's own table
+# (`pilltab.lean_names` over lemmas/Pill) gives to those formulas, each the only name of its node.
+s15/silt | Pill.silt.battery | simp | silt_l2
+# `+malt` (lemmas/Link/Lib/Sets.lean, `malt_l2`): lemmas/Pill has NO NAME for its formula, so no line; the
+# theorem is on the battery written out (`Formalization.Link.maltBattery`).
+# The rest of `+so` (lemmas/Link/Lib/So.lean), context the pill's core of `+so` (`C so.battery Pill.lib`).  A
+# partial model function (`So.huge`, `So.pull`, `So.darn`) is linked where it returns: kind `rw`, the last
+# argument is that equation.
+s10/so/huge | Pill.so.huge.battery | rw | soHuge_l2 lib _ _ _ _ _ _ (by assumption)
+s10/so/knit | Pill.so.knit.battery | simp | soKnit_l2
+s10/so/purr | Pill.so.purr.battery | simp | soPurr_l2
+s10/so/pull | Pill.so.pull.battery | rw | soPull_l2 lib _ _ _ _ _ (by assumption)
+s10/so/darn | Pill.so.darn.battery | rw | soDarn_l2 lib _ _ _ _ _ _ (by assumption)
+# The rest of `+ca` (lemmas/Link/Lib/Ca.lean), context the pill's core of `+ca` (`C ca.battery Pill.lib`).
+s10/ca/app | Pill.ca.app.battery | simp | caApp_l2
+s10/ca/int | Pill.ca.int.battery | simp | caInt_l2
+s10/ca/uni | Pill.ca.uni.battery | simp | caUni_l2
+s10/ca/lack | Pill.ca.lack.battery | simp | caLack_l2
+s10/ca/yea | Pill.ca.yea.battery | simp | caYea_l2
+s10/ca/dif | Pill.ca.dif.battery | rw | caDif_l2 lib _ _ _ _ _ (by assumption)
+s10/ca/pat | Pill.ca.pat.battery | rw | caPat_l2 lib _ _ _ _ _ (by assumption)
+s10/ca/lot | Pill.ca.lot.battery | rw | caLot_l2 lib _ _ _ _ _ (by assumption)
+# The core `+pi`, `+distribute`, `+double-int` (lemmas/Link/Lib/Pi.lean); context `C pi.battery Pill.lib`, resp.
+# `Pill.lib`.  `+slot:pi` and `+edit:pi` at an axis that is not 0.
+s10/pi/cons | Pill.pi.cons.battery | simp | piCons_l2
+s10/pi/hed | Pill.pi.hed.battery | simp | piHed_l2
+s10/pi/tel | Pill.pi.tel.battery | simp | piTel_l2
+s10/pi/slot | Pill.pi.slot.battery | rw | piSlot_l2 lib _ _ _ _ (by omega)
+s10/pi/compose | Pill.pi.compose.battery | simp | piCompose_l2
+s10/pi/edit | Pill.pi.edit.battery | rw | piEdit_l2 lib _ _ _ _ _ (by omega)
+s10/pi/prune | Pill.pi.prune.battery | simp | piPrune_l2
+s10/distribute | Pill.distribute.battery | simp | distribute_l2
+s10/double-int | Pill.double_int.battery | simp | doubleInt_l2
+# `+div` (layer one), the bit arms and the two orders (layer two), lemmas/Link/Lib/Bits.lean.  `+biff` takes a
+# gate (its link is a hypothesis): `biff_l2`, not registered.
+s16/div | Pill.div.battery | rw | div_l2 lib _ _ _ _ (by omega)
+s15/bex | Pill.bex.battery | simp | bex_l2
+s15/rsh | Pill.rsh.battery | rw | rsh_l2 lib _ _ _ _ _ _ (by first | exact BiteIs.cell _ _ | exact Or.inr ⟨rfl, rfl⟩)
+s15/met | Pill.met.battery | simp | met_l2
+s15/dis | Pill.dis.battery | simp | dis_l2
+s15/con | Pill.con.battery | simp | con_l2
+s15/cat | Pill.cat.battery | simp | cat_l2
+s15/gor | Pill.gor.battery | simp | gor_l2
+s15/mor | Pill.mor.battery | simp | mor_l2

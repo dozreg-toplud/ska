@@ -274,12 +274,12 @@ theorem halvesClosed_shape (cn : Need) : HalvesClosed (fun nd n pr => ShapeE cn 
 of the entry is and does: with the clause of `medeGate_soft`. -/
 theorem medeRec_shape (cn : Need) {su : Sure LS} {sp : SoftPart} {g g1 : Gen TM} {ned' : Need} {R : List Rec}
     (h3 : sureRequireLook su g = some ((ned', []), g1)) (hl : softLook sp su.lok = some true)
-    (F : ∀ Sh : Nat → Need → Nat → Prop, HalvesClosed Sh → Sh 0 ned' 1 → Sh sp.node ned' sp.pre →
-      ∀ z ∈ R, Sh z.2.2.1 z.2.1 z.2.2.2)
+    (F : ∀ Sh : Nat → Need → Nat → Prop, HalvesClosed Sh → (sp.node = 0 → Sh 0 ned' 1) →
+      (sp.node ≠ 0 → Sh sp.node ned' sp.pre) → ∀ z ∈ R, Sh z.2.2.1 z.2.1 z.2.2.2)
     (hs : ShapeE cn sp.node su.ned sp.pre ∧ noLax su.ned = true) :
     ∀ z ∈ R, ShapeE cn z.2.2.1 z.2.1 z.2.2.2 ∧ noLax z.2.1 = true := by
   obtain ⟨a, b⟩ := sureRequireLook_shape cn su g g1 ned' h3 sp hl hs.1
   have hn : noLax ned' = true := b.trans hs.2
-  exact F _ (halvesClosed_shape cn) ⟨ShapeE.zero _ _ _, hn⟩ ⟨a, hn⟩
+  exact F _ (halvesClosed_shape cn) (fun _ => ⟨ShapeE.zero _ _ _, hn⟩) (fun _ => ⟨a, hn⟩)
 
 end Formalization.SkaModel.RunSpec

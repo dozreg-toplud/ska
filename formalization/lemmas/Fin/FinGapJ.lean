@@ -43,8 +43,8 @@ state behind `+coerce-lazy`.  So the tops take, in the place of `hsoft` and of `
   `lemmas/Fin/FinSoftStatic.lean`, passed inside; `FinishOpt` is `finishOpt_of_softPre` of it);
 * `hRG : RetGapS3`: the facts of `RetGap` at `s3` under the hypotheses of `SoftPre` (since the totality track's
   restatement of 2026-12-23 with `EnvStat env (sndOf code)` and (CAPE-NORM) of the bells of the nomm in front).
-  NAMED, NOT PROVED: its six fields are the open facts of (SOFT-RET), each with its owner in the report of the
-  track, section 79.25.
+  NAMED, NOT PROVED: its four fields (`fits`, `norm`, `once`, `epi`) are the open facts of (SOFT-RET), each
+  with its owner in the report of the track, section 79.25.
 `softRetX_all` is the passage.
 
 **What the tops take, each with its owner.**  `gapGXL`: `hd0`, `hpm`, `hls`, `hlf`, `hmf` (the pill link); `hhe`,
@@ -93,6 +93,7 @@ theorem softRetX_all {R : Type} (hWN : WalkPreN) (hRG : RetGapS3) (fS : SccFuel 
   fun lib' => Total.softRetX_of RunSpec.softPre hWN
     (fun env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco =>
       retPre_s3 RunSpec.softPre env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco
+        (reqSh_s3 hst hno hc hrun hcol hco)
         (hRG env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco))
     lib' fS
 
