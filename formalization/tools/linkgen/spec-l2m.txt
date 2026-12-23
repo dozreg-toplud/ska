@@ -34,3 +34,40 @@
 's6/gep/$': dict(partial=True, recursive=False, extra=['if_lt_of_le'], hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)'], disch='first | omega | assumption | (apply metF_mono; omega) | (exact Nat.two_pow_pos _) | (simp [nock_exec, *]; done)', imports=['lemmas.Link.ModelEq.Bits', 'lemmas.Link.ModelEq.Enc']),
 # +forl: NOT TRIED at layer two: layer one fails ('subject does not fit the callee') alone and with +emit in the table
 's6/comp/$/forl/$': dict(door=True, recursive=False, inline=['re', 'jmp0'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+bb-topo` (run three), three bells: the gate handed to `+roll` (it calls the trap `dfs-buc` again), the trap, the
+# gate.  The model is the twin `dfsC` / `dfsG` / `bbTopoC` of lemmas/Link/ModelEq/TopoSet.lean (fuel `n`; `+get-jmps`
+# as the Nock answers at `%lti`).  THE GATE OF `+roll` takes the trap's link at the fuel below as `hrec` (`assume`:
+# the script names the trap's formula); THE TRAP hands it its induction hypothesis (`alts`: the fold written out,
+# the fuel a `_` that `hr` fixes; `fold_alt` passes a gate's hypotheses only by `assumption`).
+'s5/bb-topo/$/^0/$/^0/$': dict(model='dfsG', partial=True,
+    call='dfsG (fun o1 out1 saw1 => dfsC blocks n o1 out1 saw1) j.there out saw',
+    binders='{n : Nat} (j : Jmp) (out : List Nat) (saw : S) (blocks : TreapMap Hoon.mugF Blob)',
+    trap=dict(of='s5/bb-topo/$', name='step', rec=False, res='[(list @uwoo) (set @uwoo)]',
+              vars=[('j', 'jmp'), ('out', '(list @uwoo)'), ('saw', '(set @uwoo)'), ('blocks', '(map @uwoo blob)')],
+              subj='C {fol} (C (C {j} (C {out} {saw})) (C {row:s5/bb-topo/$/^0/$} (C so (C sout (C ssaw (C {row:s5/bb-topo/$} (C {blocks} {ctx})))))))'),
+    imports=['lemmas.Link.ModelEq.TopoSet'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)'],
+    assume=['(hrec : ∀ (o : Nat) (out : List Nat) (saw : S) (rs : List Nat × S), dfsC blocks n o out saw = some rs → '
+            '∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/bb-topo/$/^0/$} (C (A o) (C (listNoun A out) (C (HoonSet.toNoun saw) '
+            '(C {row:s5/bb-topo/$} (C (HoonMap.toNoun Blob.toNoun blocks) ctx)))))) {row:s5/bb-topo/$/^0/$} '
+            '= some (Tone.zero (C (listNoun A rs.1) (HoonSet.toNoun rs.2))))']),
+'s5/bb-topo/$/^0/$': dict(model='dfsC', call='dfsC blocks n o out saw', partial=True,
+    binders='(blocks : TreapMap Hoon.mugF Blob) (n : Nat) (o : Nat) (out : List Nat) (saw : S)',
+    trap=dict(of='s5/bb-topo/$', name='dfs-buc', res='[(list @uwoo) (set @uwoo)]',
+              vars=[('o', '@uwoo'), ('out', '(list @uwoo)'), ('saw', '(set @uwoo)'), ('blocks', '(map @uwoo blob)')],
+              subj='C {fol} (C {o} (C {out} (C {saw} (C {row:s5/bb-topo/$} (C {blocks} {ctx})))))'),
+    imports=['lemmas.Link.ModelEq.TopoSet'],
+    extra=['Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'listNoun_nil_l2'],
+    alts=['(l2_rw (roll_l2 lib (pn := fun (p : Jmp) => p.toNoun) (toN := fun s : List Nat × S => C (listNoun A s.1) (HoonSet.toNoun s.2)) '
+          '(gf := fun (p : Jmp) (s : List Nat × S) => dfsG (fun o1 out1 saw1 => dfsC blocks _ o1 out1 saw1) p.there s.1 s.2) (I := fun _ => True)) '
+          '(first | assumption | rfl | trivial | (intros; trivial) '
+          "| (intro p hp s s' hi h gul tr; exact «s5/bb-topo/$/^0/$/^0».l2 lib p s.1 s.2 blocks hl2 "
+          '(by intro o1 out1 saw1 rs1 he1 gul1 tr1; first | (apply_assumption <;> (first | assumption | rfl)) | ((l2_rec (first | assumption | rfl)); rfl)) '
+          "s' _ _ _ _ (by den_door) h rfl rfl rfl rfl gul tr) "
+          '| (simp [listNoun, getJmpsH, HoonSet.toNoun_empty]; done)))'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+'s5/bb-topo/$': dict(model='bbTopoC', call='bbTopoC S fuel blocks', partial=True, recursive=False,
+    open='unfold bbTopoC; intro r he gul tr; simp only [Option.map_eq_some_iff] at he; obtain ⟨⟨r1, sw⟩, he, rfl⟩ := he',
+    binders='(fuel : Nat) (blocks : TreapMap Hoon.mugF Blob)',
+    imports=['lemmas.Link.ModelEq.TopoSet'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
