@@ -126,6 +126,7 @@ import lemmas.Total.AuditUnaryRet
 import lemmas.Total.AuditUnaryStable
 import lemmas.Total.BakeMid
 import lemmas.Total.CodeClosed
+import lemmas.Total.CoEmit
 import lemmas.Total.ColBake
 import lemmas.Total.ColCoerce
 import lemmas.Total.ColCover
