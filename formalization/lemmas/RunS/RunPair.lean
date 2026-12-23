@@ -448,6 +448,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           have h' := Total.mem_sideRegs_lazy.1 hm
           rw [lazyRegs_ofSure] at h'
           exact h')⟩)
+        (fun _ _ => Total.EntFar.nil _ _ _)
     Total.VwG.pairTail (lazP := ofSure surP) hQ5 (PP.vw trivial hT PQ.ok hG5) (Total.VwG.copy PP.ok CP h7)
       b35 r35
       (fun q hq => Or.inl (eF ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩)).1)
@@ -461,6 +462,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (fun q hq => by cases hq)
       (fun r hr => ⟨(rFol r hr).2, fun hm => dPF r (by rw [lazyRegs_ofSure] at hm; exact hm) hr⟩)
       b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
+      (fun F _ => (hT.s _ _ _ [] _).2)
   have PN0 : ∀ (surG : Sure LS) (thG : Jmp), Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       (Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
         Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thQ.there

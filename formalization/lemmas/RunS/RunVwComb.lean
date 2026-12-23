@@ -50,6 +50,83 @@ theorem SrcNDv.eq {G : BG} {s s' : GenSf TM} (hc : s'.g.cond = s.g.cond) (hso : 
   rw [hc]
   exact h o c hc' q hq
 
+/-- (SRC-NS) beside a state reads its calls and its proxies. -/
+theorem SrcNS.eq {G : BG} {s s' : GenSf TM} {t : Nat} {g : List Nat} (hc : s'.g.cond = s.g.cond)
+    (hso : s'.soft = s.soft) (h : SrcNS G s t g) : SrcNS G s' t g := by
+  intro o c hc' q hq hg
+  rw [hso] at hc'
+  rw [hc]
+  exact h o c hc' q hq hg
+
+/-- (SRC-NS) for fewer registers. -/
+theorem SrcNS.mono {G : BG} {s : GenSf TM} {t : Nat} {g g' : List Nat} (h : SrcNS G s t g)
+    (hg : ∀ r ∈ g', r ∈ g) : SrcNS G s t g' := fun o c hc q hq hf hm => h o c hc q hq hf (hg _ hm)
+
+/-- (ENT-FAR) beside a state reads its soft labels. -/
+theorem EntFar.eq {G : BG} {s s' : GenSf TM} {E : List (LazyEnt LS)} {t : Nat} (hsp : s'.sofp = s.sofp)
+    (h : EntFar G s E t) : EntFar G s' E t := by
+  intro e he p hp
+  rw [hsp] at hp
+  exact h e he p hp
+
+/-- (ENT-FAR) of fewer entries. -/
+theorem EntFar.sub {G : BG} {s : GenSf TM} {E E' : List (LazyEnt LS)} {t : Nat} (h : EntFar G s E t)
+    (hE : ∀ e ∈ E', e ∈ E) : EntFar G s E' t := fun e he => h e (hE e he)
+
+/-- (ENT-FAR) of no entry. -/
+theorem EntFar.nil (G : BG) (s : GenSf TM) (t : Nat) : EntFar G s [] t := fun e he => by cases he
+
+/-- A block that reaches a label that no block jumps to is the block at that label. -/
+theorem gFrom_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
+    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) {k z : Nat}
+    (h : GFrom (viewE ents s) k z) (hz : z = t) : k = t := by
+  induction h with
+  | refl x => exact hz
+  | step hb hj _ ih =>
+    obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf ents s hb
+    have hm := hjj _ hj
+    rw [ih hz] at hm
+    exact absurd hm (hnj _ b0 hb0)
+
+/-- (ARG-NS) toward a label that no block jumps to, for any registers: no jump reaches it. -/
+theorem ArgNS.of_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
+    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) (X : List Nat) :
+    ArgNS (viewE ents s) t X := by
+  intro y b j hb hj r hr hg
+  obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf ents s hb
+  have hm := hjj _ hj
+  rw [gFrom_noJmp hnj hg rfl] at hm
+  exact absurd hm (hnj _ b0 hb0)
+
+/-- (SRC-NS) toward a label that no block jumps to and that is no block of a bond, for any registers: no block
+of a bond reaches it. -/
+theorem SrcNS.of_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
+    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin)
+    (hso : HoonMap.get s.soft t = none) (g : List Nat) : SrcNS (viewE ents s) s t g := by
+  intro o c hc q hq hg
+  rw [gFrom_noJmp hnj hg rfl, hso] at hc
+  cases hc
+
+/-- (ENT-FAR) toward such a label, for any entries: a soft label names an open call (`hsp`, the field `sofp`
+of `StOK`), and the block of its bond does not reach the label. -/
+theorem EntFar.of_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
+    (hsp : ∀ l p, HoonMap.get s.sofp l = some p → (HoonMap.get s.soft p.o).isSome = true)
+    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin)
+    (hso : HoonMap.get s.soft t = none) (E : List (LazyEnt LS)) : EntFar (viewE ents s) s E t := by
+  intro e _ p hp hg
+  have h1 := hsp _ p hp
+  rw [gFrom_noJmp hnj hg rfl, hso] at h1
+  cases h1
+
+/-- **The SRC third of a side in a state with the same blocks, proxies, calls and soft labels.** -/
+theorem SrcSide.eq {s s' : GenSf TM} {E F : List (LazyEnt LS)} {t : Nat} {g : List Nat}
+    (hbl : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft)
+    (hsp : s'.sofp = s.sofp) (h : SrcSide s E F t g) : SrcSide s' E F t g := by
+  have hV : viewE (E ++ F) s' = viewE (E ++ F) s := viewE_eq hbl hc hso hsp
+  unfold SrcSide
+  rw [hV]
+  exact ⟨⟨SrcNDv.eq hc hso h.1.1, SrcAp.eq hc hso hsp h.1.2⟩, SrcNS.eq hc hso h.2.1, EntFar.eq hsp h.2.2⟩
+
 /-- **Two calls in a row toward a goal with a need**: the first from `sa` to `s1` toward `[laz th]`, handing back
 `nq`; the second from `s1'` (the state `s1`, or `s1` with `re-gen` set back) toward `nq`, handing back `nex`. -/
 theorem VwN.then {sa s1 s1' sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nq nex : NextL LS}
@@ -66,7 +143,7 @@ theorem VwN.then {sa s1 s1' sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nq nex : 
     rw [hsp] at hs
     exact h q hq hs
   have hV : ∀ ents, viewE ents s1' = viewE ents s1 := fun ents => viewE_eq hbl hc hso hsp
-  refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F hF hA hFr h0 => ?_⟩
+  refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F X hF hA hFr hX h0 => ?_⟩
   · have b := h2.live F (hF1 F hF) (hA1 F hF hA)
     rw [hV] at b
     exact (h1.live F hF hA).then b
@@ -77,13 +154,18 @@ theorem VwN.then {sa s1 s1' sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nq nex : 
     · have := (hX r hr).1
       omega
     · exact (hX r hr).2 h
-  · have a := h1.src F hF hA hFr h0
-    refine h2.src F (hF1 F hF) (hA1 F hF hA) (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr).1 hre,
-      fun hm => ?_⟩) ⟨by rw [hV]; exact SrcNDv.eq hc hso a.1, SrcAp.eq hc hso hsp a.2⟩
-    rcases hregs r hm with h | h
-    · have := (hFr e he r hr).1
-      omega
-    · exact (hFr e he r hr).2 h
+  · have a := h1.src F X hF hA hFr hX h0
+    refine h2.src F X (hF1 F hF) (hA1 F hF hA) (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr).1 hre,
+      fun hm => ?_⟩) (fun r hr => ⟨Nat.lt_of_lt_of_le (hX r hr).1 hre, fun hm => ?_⟩)
+      (SrcSide.eq hbl hc hso hsp a)
+    · rcases hregs r hm with h | h
+      · have := (hFr e he r hr).1
+        omega
+      · exact (hFr e he r hr).2 h
+    · rcases hregs r hm with h | h
+      · have := (hX r hr).1
+        omega
+      · exact (hX r hr).2 h
 
 /-- **A call toward a flat goal with the heads `H`, then a call toward what it handed back.** -/
 theorem VwF.then {sa s1 s1' sb : GenSf TM} {H : List Nat} {nq nex : NextL LS}
@@ -98,7 +180,7 @@ theorem VwF.then {sa s1 s1' sb : GenSf TM} {H : List Nat} {nq nex : NextL LS}
     have := hent q hq
     omega
   have hV : ∀ ents, viewE ents s1' = viewE ents s1 := fun ents => viewE_eq hbl hc hso hsp
-  refine ⟨fun F hF => ?_, fun F X hF hFr hX hND hNS => ?_, fun F hF hFr h0 => ?_⟩
+  refine ⟨fun F hF => ?_, fun F X hF hFr hX hND hNS => ?_, fun F X hF hFr hX h0 hS => ?_⟩
   · have b := h2.live F (hF1 F hF) (hA1 F hF)
     rw [hV] at b
     exact (h1.live F hF).then b
@@ -108,11 +190,14 @@ theorem VwF.then {sa s1 s1' sb : GenSf TM} {H : List Nat} {nq nex : NextL LS}
         have := hregs r hm
         have := hX r hr
         omega⟩) (by rw [hV]; exact a1) (by rw [hV]; exact a2)
-  · have a := h1.src F hF hFr h0
-    exact h2.src F (hF1 F hF) (hA1 F hF) (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr) hre, fun hm => by
+  · have a := h1.src F X hF hFr hX h0 hS
+    exact h2.src F X (hF1 F hF) (hA1 F hF) (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr) hre, fun hm => by
         have := hregs r hm
         have := hFr e he r hr
-        omega⟩) ⟨by rw [hV]; exact SrcNDv.eq hc hso a.1, SrcAp.eq hc hso hsp a.2⟩
+        omega⟩) (fun r hr => ⟨Nat.lt_of_lt_of_le (hX r hr) hre, fun hm => by
+        have := hregs r hm
+        have := hX r hr
+        omega⟩) (SrcSide.eq hbl hc hso hsp a)
 
 /-- **A step that leaves the blocks, the proxies, the calls and the soft labels as they are hands the goal back**
 (`PostN.same`): the view is the same. -/
@@ -120,14 +205,10 @@ theorem VwN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (hbl : s'.g.blocks
     (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft) (hsp : s'.sofp = s.sofp) : VwN s s' laz th ⟨laz, th⟩ := by
   have hV : ∀ ents, viewE ents s' = viewE ents s := fun ents => viewE_eq hbl hc hso hsp
   refine ⟨fun F _ _ => LiveRel.sameView (hV _) (fun _ h => h) (fun _ h => h),
-    fun F X _ _ _ _ hND hNS => ?_, fun F _ _ _ h0 => ?_⟩
-  · show ArgND (viewE (laz.ents ++ F) s') ∧ ArgNS (viewE (laz.ents ++ F) s') th.there _
-    rw [hV]
-    exact ⟨hND, hNS⟩
-  · refine ⟨?_, SrcAp.eq hc hso hsp h0.2⟩
-    show SrcNDv (viewE (laz.ents ++ F) s') s'
-    rw [hV]
-    exact SrcNDv.eq hc hso h0.1
+    fun F X _ _ _ _ hND hNS => ?_, fun F X _ _ _ _ h0 => SrcSide.eq hbl hc hso hsp h0⟩
+  show ArgND (viewE (laz.ents ++ F) s') ∧ ArgNS (viewE (laz.ents ++ F) s') th.there _
+  rw [hV]
+  exact ⟨hND, hNS⟩
 
 /-- **The flat clauses from a base state with the same view** (`re-gen` set forward before the call). -/
 theorem VwF.base {sa sa' sb : GenSf TM} {H : List Nat} {nex : NextL LS} (h : VwF sa' sb H nex)
@@ -135,15 +216,17 @@ theorem VwF.base {sa sa' sb : GenSf TM} {H : List Nat} {nex : NextL LS} (h : VwF
     (hsp : sa'.sofp = sa.sofp) (hbo : sa'.g.bo = sa.g.bo) (hre : sa.g.re ≤ sa'.g.re) : VwF sa sb H nex := by
   have hV : ∀ ents, viewE ents sa' = viewE ents sa := fun ents => viewE_eq hbl hc hso hsp
   have hF' : ∀ F, FlightOK sa F → FlightOK sa' F := fun F hF e he => by rw [hbo]; exact hF e he
-  refine ⟨fun F hF => ?_, fun F X hF hFr hX hND hNS => ?_, fun F hF hFr h0 => ?_⟩
+  refine ⟨fun F hF => ?_, fun F X hF hFr hX hND hNS => ?_, fun F X hF hFr hX h0 hS => ?_⟩
   · have a := h.live F (hF' F hF)
     rw [hV] at a
     exact a
   · exact h.arg F X (hF' F hF) (fun e he r hr => Nat.lt_of_lt_of_le (hFr e he r hr) hre)
       (fun r hr => Nat.lt_of_lt_of_le (hX r hr) hre) (by rw [hV]; exact hND)
       (fun x hx => by rw [hV]; exact hNS x hx)
-  · exact h.src F (hF' F hF) (fun e he r hr => Nat.lt_of_lt_of_le (hFr e he r hr) hre)
+  · exact h.src F X (hF' F hF) (fun e he r hr => Nat.lt_of_lt_of_le (hFr e he r hr) hre)
+      (fun r hr => Nat.lt_of_lt_of_le (hX r hr) hre)
       ⟨by rw [hV]; exact SrcNDv.eq hc hso h0.1, SrcAp.eq hc hso hsp h0.2⟩
+      (fun x hx => by rw [hV]; exact SrcNS.eq hc hso (hS x hx))
 
 /-! ## One new block whose jumps pass no argument (`+emit`) -/
 
@@ -165,7 +248,9 @@ theorem vw_emit {s1 s0 : GenSf TM} {b : Blob} {H gs sr : List Nat} {F : List (La
       (ArgND (viewE F s1) → ArgND (viewE F (emitS s0 b))) ∧
       (∀ X : List Nat, ArgNS (viewE F (emitS s0 b)) s0.g.bo X) ∧
       (SrcNDv (viewE F s1) s1 ∧ SrcAp F s1 →
-        SrcNDv (viewE F (emitS s0 b)) (emitS s0 b) ∧ SrcAp F (emitS s0 b)) := by
+        SrcNDv (viewE F (emitS s0 b)) (emitS s0 b) ∧ SrcAp F (emitS s0 b)) ∧
+      (∀ (g : List Nat) (E' : List (LazyEnt LS)), SrcNS (viewE F (emitS s0 b)) (emitS s0 b) s0.g.bo g ∧
+        EntFar (viewE F (emitS s0 b)) (emitS s0 b) E' s0.g.bo) := by
   have hlab := hok0.lab
   have hhead : ∀ o c, HoonMap.get s0.soft o = some c → c.head ≠ s0.g.bo := fun o c hc' => by
     obtain ⟨bh, hbh, _, _⟩ := (hok0.dom.shape o c hc').head
@@ -195,7 +280,8 @@ theorem vw_emit {s1 s0 : GenSf TM} {b : Blob} {H gs sr : List Nat} {F : List (La
     have e := hargs j0 hj0
     simp [renJmp, e] at hr
   refine ⟨?_, fun hND => ArgND.emit hND hG' hno hselfJ (fun j hj r hr _ => hargsJ j hj r hr),
-    fun X => ArgNS.emit_new hG' hno hselfJ X, fun hS => ⟨?_, SrcAp.eq (s := s1) (s' := emitS s0 b) hc hso hsp hS.2⟩⟩
+    fun X => ArgNS.emit_new hG' hno hselfJ X, fun hS => ⟨?_, SrcAp.eq (s := s1) (s' := emitS s0 b) hc hso hsp hS.2⟩,
+    fun g E' => ⟨fun o c' hc' q hq hg => ?_, fun e he p hp hg => ?_⟩⟩
   · have h := LiveRel.emitOf (ents := F) (s := s0) (b := b) (H := H) (gs := gs) (s' := sr) hlab h0 hF0 hhead hself
       hread htgt hdef
     rw [hV] at h
@@ -211,6 +297,11 @@ theorem vw_emit {s1 s0 : GenSf TM} {b : Blob} {H gs sr : List Nat} {F : List (La
     · have hc0 : HoonMap.get s0.soft o = some c' := hc'
       rw [hso] at hc0
       exact Or.inl ⟨c', hc0, hq, (by show unproxy s0.g.cond q.1 = unproxy s1.g.cond q.1; rw [hc]), fun h => h⟩
+  · have hc0 : HoonMap.get s0.soft o = some c' := hc'
+    exact absurd rfl (gFrom_emit hG' hno hg (Nat.ne_of_lt (hok0.key_lt hc0))).2
+  · have hp0 : HoonMap.get s0.sofp e.o = some p := hp
+    obtain ⟨c0, hc0⟩ := Option.isSome_iff_exists.1 (hok0.sofp e.o p hp0)
+    exact absurd rfl (gFrom_emit hG' hno hg (Nat.ne_of_lt (hok0.key_lt hc0))).2
 
 /-- **`+emit` of one block toward a goal with a sure need and no entry, handing back a sure need at the new
 block** (`CallExt.postN`: the block of an op, `[%4 p]`, `[%3 p]`, ..): every register that the block reads before
@@ -229,7 +320,7 @@ theorem VwN.emit {s1 s0 : GenSf TM} {b : Blob} {surG surN : Sure LS} {thG : Jmp}
     vw_emit (b := b) (H := [thG.there]) (gs := flattenNeed surG.ned) (sr := flattenNeed surN.ned) hbl hc hso hsp
       hbo hok0 h0 hF hself hargs hread (fun t ht => List.mem_singleton.2 (htgt t ht)) hdef
   exact ⟨fun F hF _ => (K F hF).1, fun F X hF _ _ _ hND _ => ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩,
-    fun F hF _ _ hS => (K F hF).2.2.2 hS⟩
+    fun F X hF _ _ _ hS => ⟨(K F hF).2.2.2.1 hS.1, (K F hF).2.2.2.2 _ _⟩⟩
 
 /-- **`+emit` of one block toward a flat goal with the heads `H`, handing back a sure need at the new block**
 (`CallExt.post`). -/
@@ -245,7 +336,7 @@ theorem VwF.emit {s1 s0 : GenSf TM} {b : Blob} {surN : Sure LS} {H : List Nat}
     vw_emit (b := b) (H := H) (gs := []) (sr := flattenNeed surN.ned) hbl hc hso hsp
       hbo hok0 h0 hF hself hargs hread htgt (fun r hr => by cases hr)
   exact ⟨fun F hF => (K F hF).1, fun F X hF _ _ hND _ => ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩,
-    fun F hF _ hS => (K F hF).2.2.2 hS⟩
+    fun F X hF _ _ hS _ => ⟨(K F hF).2.2.2.1 hS, (K F hF).2.2.2.2 _ _⟩⟩
 
 /-- **The block `[~ [%inc arg pro]~ %hop t]` of `[%4 p]`** (Hoon lines 4149 to 4159) toward a goal with the one
 register `pro` at the block `t`: it reads the new register `arg` alone, which is the need it hands back, and

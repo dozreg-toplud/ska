@@ -84,7 +84,13 @@ theorem drop_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (nm := Nomm.n0 1) hE h ok1 P0 (RunEqNA.id (ans := default) env code s1 nq.laz nq.th) g1 h5
   have hp5 : pre s5 := hpre.same hso hp1
   obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rh h hh region P5.toH
-    (fun hT => hT.g _ _ _ _ _ _ _ _) (surP := Sure.bunt)
+    -- the operand is a whole call (`+past`, or nothing) and the need of the pair asks nothing: its view as it is
+    (fun hT => by
+      have h := (P5.vw trivial hT ok1 G1).toG
+      have e : flattenNeed nf.laz.sure.ned ++ flattenNeed (Sure.bunt : Sure LS).ned = flattenNeed nf.laz.sure.ned :=
+        List.append_nil _
+      rw [e]
+      exact h) (surP := Sure.bunt)
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     (by simp [Sure.bunt, flattenNeed])
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
