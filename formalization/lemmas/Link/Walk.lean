@@ -98,6 +98,7 @@ def K.isAny : K → Bool
 def K.good : K → Bool
   | .void => false
   | .cell a b => a.good && b.good && !(a.isAny && b.isAny)
+  | .when _ _ => false
   | _ => true
 
 theorem cape_isNo {k : K} (hg : k.good = true) : k.cape.isNo = k.isAny := by
@@ -106,6 +107,7 @@ theorem cape_isNo {k : K} (hg : k.good = true) : k.cape.isNo = k.isAny := by
   | void => cases hg
   | atom n => rfl
   | lit i => rfl
+  | when i k _ => cases hg
   | cell a b iha ihb =>
     simp only [K.good, Bool.and_eq_true, Bool.not_eq_true'] at hg
     simp only [K.cape, Cape.isNo, iha hg.1.1, ihb hg.1.2]
@@ -119,6 +121,7 @@ theorem fits_iff {st : Store} : ∀ {k : K} {y : Noun}, k.good = true →
   | void => intro y hg; cases hg
   | atom n => intro y _; exact Iff.rfl
   | lit i => intro y _; exact Iff.rfl
+  | when i k _ => intro y hg; cases hg
   | cell a b iha ihb =>
     intro y hg
     have hno := cape_isNo hg
@@ -276,8 +279,24 @@ theorem Store.Same.arg2 {s1 s2 : Store} (h : s1.Same s2) : s1.arg2 = s2.arg2 := 
 theorem Store.Same.split {s1 s2 : Store} (h : s1.Same s2) : K.split s1 = K.split s2 := by
   funext k; cases k <;> simp [K.split, h.kids]
 
+theorem Store.Same.mkWhen {s1 s2 : Store} (h : s1.Same s2) : K.mkWhen s1 = K.mkWhen s2 := by
+  funext i k; cases k <;> simp only [K.mkWhen, h.kids]
+
+theorem Store.Same.strip {s1 s2 : Store} (h : s1.Same s2) : K.strip s1 = K.strip s2 := by
+  funext i k
+  induction k with
+  | cell a b iha ihb => simp only [K.strip, iha, ihb]
+  | when j k ih => simp only [K.strip, ih]
+  | _ => simp only [K.strip, h.kidsW]
+
+theorem Store.Same.mkWhenS {s1 s2 : Store} (h : s1.Same s2) : K.mkWhenS s1 = K.mkWhenS s2 := by
+  funext i k; simp only [K.mkWhenS, h.mkWhen, h.strip]
+
 theorem Store.Same.parts {s1 s2 : Store} (h : s1.Same s2) : K.parts s1 = K.parts s2 := by
-  funext k; simp only [K.parts, h.split, h.kidsW]
+  funext k
+  induction k with
+  | when i k ih => simp only [K.parts, h.mkWhen, ih]
+  | _ => simp only [K.parts, h.kids, h.kidsW]
 
 theorem Store.Same.slotP {s1 s2 : Store} (h : s1.Same s2) : K.slotP s1 = K.slotP s2 := by
   funext p
@@ -313,16 +332,21 @@ theorem Store.Same.le {s1 s2 : Store} (h : s1.Same s2) : K.le s1 = K.le s2 := by
   funext a b
   induction b generalizing a with
   | cell b1 b2 ih1 ih2 => cases a <;> simp only [K.le, h.split, ih1, ih2]
+  | when i k ih => cases a <;> simp only [K.le, h.strip, ih]
   | _ => cases a <;> simp only [K.le, h.isRef]
-
-theorem Store.Same.subst {s1 s2 : Store} (h : s1.Same s2) : K.subst s1 = K.subst s2 := by
-  funext base S k
-  induction k with
-  | cell a b iha ihb => simp only [K.subst, iha, ihb]
-  | _ => simp only [K.subst, h.slotP]
 
 theorem Store.Same.isCell {s1 s2 : Store} (h : s1.Same s2) : K.isCell s1 = K.isCell s2 := by
   funext k; cases k <;> simp [K.isCell, h.kids]
+
+theorem Store.Same.cellAt {s1 s2 : Store} (h : s1.Same s2) : K.cellAt s1 = K.cellAt s2 := by
+  funext p k; simp only [K.cellAt, h.slotD, h.isCell]
+
+theorem Store.Same.subst {s1 s2 : Store} (h : s1.Same s2) : K.subst s1 = K.subst s2 := by
+  funext base S k
+  induction k generalizing S with
+  | cell a b iha ihb => simp only [K.subst, iha, ihb]
+  | when i k ih => simp only [K.subst, h.slotP, h.cellAt, h.strip, h.mkWhenS, ih]
+  | _ => simp only [K.subst, h.slotP]
 
 theorem Store.Same.wut {s1 s2 : Store} (h : s1.Same s2) : K.wut s1 = K.wut s2 := by
   funext k; simp only [K.wut, h.isCell]
@@ -333,14 +357,16 @@ theorem Store.Same.eqK {s1 s2 : Store} (h : s1.Same s2) : K.eqK s1 = K.eqK s2 :=
 theorem Store.Same.joinL {s1 s2 : Store} (h : s1.Same s2) : K.joinL s1 = K.joinL s2 := by
   funext r b
   induction b generalizing r with
-  | cell b1 b2 ih1 ih2 => cases r <;> simp only [K.joinL, h.cell?, ih1, ih2]
+  | cell b1 b2 ih1 ih2 => cases r <;> simp only [K.joinL, h.kids, h.kidsW, h.mkWhenS, ih1, ih2]
+  | when i k ih => cases r <;> simp only [K.joinL, h.mkWhenS, ih]
   | _ => cases r <;> rfl
 
 theorem Store.Same.join {s1 s2 : Store} (h : s1.Same s2) : K.join s1 = K.join s2 := by
   funext a b
   induction a generalizing b with
-  | cell a1 a2 ih1 ih2 => cases b <;> simp only [K.join, h.joinL, ih1, ih2]
-  | _ => cases b <;> simp only [K.join, h.joinL]
+  | cell a1 a2 ih1 ih2 => cases b <;> simp only [K.join, h.joinL, h.mkWhenS, h.split, ih1, ih2]
+  | when i k ih => cases b <;> simp only [K.join, h.mkWhenS, ih]
+  | _ => simp only [K.join, h.joinL]
 
 theorem Store.Same.pick6 {s1 s2 : Store} (h : s1.Same s2) : K.pick6 s1 = K.pick6 s2 := by
   funext c a b; simp only [K.pick6, h.join]
@@ -533,7 +559,7 @@ theorem call_prod {j : Nat} {row : Row} (hj : tab.get j = some row) {S : K} {s g
   rw [withVars_env_lt (hrw j row hj).2] at hg
   subst hg
   have hc := hcl j row hj s gul y hk hm
-  exact subst_sound hC (fun i hi => withVars_env_lt hi) hs row.cl y (hc 0) (hc 1)
+  exact subst_sound hC (fun i hi => withVars_env_lt hi) row.cl S y hs (hc 0) (hc 1)
 
 /-- **The products of the walk**, for runs of depth `N` whose callees' claims hold one level below. -/
 theorem chk_prod (n : Nat) :

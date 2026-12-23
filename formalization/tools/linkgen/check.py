@@ -19,7 +19,7 @@ Modes: `none` (a call's product is unknown), `prod` (claims without provenance),
 Prints the bells that fail with the reason; --out writes the certificates, the claims and the
 store ids that were taken apart (for gen.py).
 """
-import sys, collections, pickle, threading, time
+import sys, os, collections, pickle, threading, time
 import skalib as L
 from skalib import NODES, head, tail, is_atom, MEAN
 
@@ -97,6 +97,7 @@ def res1(K):
     return K
 
 
+WIDEN = [int(os.environ.get('WIDEN', '4'))]   # how often a claim may change before it gives up its conditions
 OCELL = [False]   # --ocell: join a provenance leaf with a cell as a conditional cell
 LEAN = [False]    # --lean: exactly the operations of lemmas/Link (the simple join, the simple `=`)
 
@@ -122,6 +123,10 @@ def k_split(K):
     t = K[0]
     if t == 'ocell':
         return K[1], K[2], False
+    if t == 'when':
+        # `K.parts st (.when i k)` of lemmas/Link/Store.lean: conditional parts; never definite
+        h, tl, _ = k_split(K[2])
+        return mk_when(K[1], h), mk_when(K[1], tl), False
     if t == 'void':
         return VOID, VOID, True
     if t == 'any':
@@ -164,23 +169,150 @@ def k_edit(ax, val, tgt):
     return mk_cell(h, r), d and d2
 
 
+# ---- the conditional knowledge `K.when i k` of lemmas/Link/Store.lean (track PIL, run three) ----
+# ('when', n, k): if the part of the bell's subject at axis n is a cell, the noun is in k; no claim otherwise.
+# Each function below is the Lean definition of the same name, line by line; the key is always a variable (an
+# `ax` leaf that the bell's sock does not resolve).
+
+def mk_when(n, k):
+    """`K.mkWhen st i k`"""
+    if k is VOID or k is ANY:
+        return ANY
+    R = res1(('ax', n))
+    if R[0] in ('cell', 'lit'):
+        return k
+    return ('when', n, k)
+
+
+def strip_when(n, K):
+    """`K.strip st i k`: K read where the part n is a cell"""
+    t = K[0]
+    if t == 'when':
+        return strip_when(n, K[2]) if K[1] == n else ('when', K[1], strip_when(n, K[2]))
+    if t == 'cell':
+        return ('cell', strip_when(n, K[1]), strip_when(n, K[2]))
+    if t == 'ax' and K[1] == n:
+        return ('cell', ('ax', 2 * n), ('ax', 2 * n + 1))
+    return K
+
+
+def mk_when_s(n, k):
+    """`K.mkWhenS st i k`"""
+    return mk_when(n, strip_when(n, k))
+
+
+def cell_at(S, ax):
+    """`K.cellAt st p S`: every noun of S has a cell at the axis"""
+    R, d = k_slot2(S, ax)
+    if not d or R is VOID:
+        return False
+    R = res1(R)
+    if R[0] == 'lit':
+        kids(R[1])
+    return R[0] in ('cell', 'lit')
+
+
+def strip_v(K):
+    """a claim that gives up its conditions (the widening of the fixed point; a rule of the generator only)"""
+    t = K[0]
+    if t == 'when':
+        return ANY
+    if t == 'cell':
+        return ('cell', strip_v(K[1]), strip_v(K[2]))
+    return K
+
+
+def has_when(K):
+    return K[0] == 'when' or (K[0] == 'cell' and (has_when(K[1]) or has_when(K[2])))
+
+
+def k_is_ref(K, r):
+    """`K.isRef st k r` for r a K leaf: ('atom', n), ('lit', i) or a variable ('ax', n)"""
+    t = K[0]
+    if t == 'void':
+        return True
+    if t in ('atom', 'lit', 'ax'):
+        return K == r
+    if t == 'cell' and r[0] == 'lit':
+        h, tl = kids(r[1])
+        return k_is_ref(K[1], h) and k_is_ref(K[2], tl)
+    return False
+
+
+def k_le_lean(a, b):
+    """`K.le st a b`, for the claim of a row (the mirror of what `rowOK` asks of the walk's product)"""
+    if b is ANY or a is VOID:
+        return True
+    tb = b[0]
+    if tb == 'void':
+        return False
+    if tb in ('atom', 'lit', 'ax'):
+        return k_is_ref(a, b)
+    if tb == 'cell':
+        ta = a[0]
+        if ta == 'cell':
+            return k_le_lean(a[1], b[1]) and k_le_lean(a[2], b[2])
+        if ta == 'lit':
+            h, tl = kids(a[1])
+            return k_le_lean(h, b[1]) and k_le_lean(tl, b[2])
+        return False
+    if tb == 'when':
+        return k_le_lean(strip_when(b[1], a), b[2])
+    return False
+
+
 def k_join_lit(r, K):
-    """`K.joinL st r k` of lemmas/Link/Store.lean: r is a noun of the store (an atom or a literal)"""
+    """`K.joinL st r k` of lemmas/Link/Store.lean: r is a noun of the store (an atom or a literal) or a variable"""
     if K is VOID:
         return r
     K = res1(K)
     t = K[0]
-    if t in ('atom', 'lit'):
+    if t in ('atom', 'lit', 'ax'):
         return K if K == r else ANY
-    if t == 'cell' and r[0] == 'lit':
-        h, tl = kids(r[1])
-        return mk_cell(k_join_lit(h, K[1]), k_join_lit(tl, K[2]))
+    if t == 'cell':
+        if r[0] == 'lit':
+            h, tl = kids(r[1])
+            return mk_cell(k_join_lit(h, K[1]), k_join_lit(tl, K[2]))
+        if r[0] == 'ax':
+            n = r[1]
+            return mk_when_s(n, mk_cell(k_join_lit(('ax', 2 * n), K[1]), k_join_lit(('ax', 2 * n + 1), K[2])))
+        return ANY
+    if t == 'when':
+        return mk_when_s(K[1], k_join_lit(r, K[2]))
     return ANY
 
 
 def k_join(a, b):
     if a is VOID:
         return b
+    if LEAN[0]:
+        # `K.join st` of lemmas/Link/Store.lean, by the first argument
+        a = res1(a)
+        ta = a[0]
+        if ta == 'any':
+            return ANY
+        if ta in ('atom', 'lit', 'ax'):
+            return k_join_lit(a, b)
+        if b is VOID:
+            return a
+        if ta == 'when':
+            return mk_when_s(a[1], k_join(a[2], b))
+        b = res1(b)
+        tb = b[0]
+        if tb == 'cell':
+            return mk_cell(k_join(a[1], b[1]), k_join(a[2], b[2]))
+        if tb in ('lit', 'ax'):
+            return k_join_lit(b, a)
+        if tb == 'when':
+            kk = res1(b[2])
+            if kk[0] == 'cell':
+                p = (kk[1], kk[2])
+            elif kk[0] == 'lit':
+                p = kids(kk[1])
+            else:
+                return ANY
+            return mk_when_s(b[1], mk_cell(k_join(a[1], p[0]), k_join(a[2], p[1])))
+        return ANY
     if b is VOID:
         return a
     if a == b:
@@ -191,13 +323,6 @@ def k_join(a, b):
     ta, tb = a[0], b[0]
     if ta == 'cell' and tb == 'cell':
         return mk_cell(k_join(a[1], b[1]), k_join(a[2], b[2]))
-    if LEAN[0]:
-        # `K.join st` of lemmas/Link/Store.lean: a literal of the store against a built cell, by the literal's parts
-        if ta == 'cell' and tb == 'lit':
-            return k_join_lit(b, a)
-        if ta == 'lit' and tb == 'cell':
-            return k_join_lit(a, b)
-        return ANY
     if ta == 'cell' and tb == 'lit':
         h, t = kids(b[1])
         return mk_cell(k_join(a[1], h), k_join(a[2], t))
@@ -242,6 +367,21 @@ def k_subst(K, S):
         return mk_cell(k_subst(K[1], S), k_subst(K[2], S))
     if t == 'ocell':
         return mk_ocell(k_subst(K[1], S), k_subst(K[2], S))
+    if t == 'when':
+        # `K.subst st base S (.when i k)` of lemmas/Link/Vars.lean
+        if S is VOID:
+            return VOID
+        n = K[1]
+        if cell_at(S, n):
+            return k_subst(K[2], S)
+        P = res1(k_slot2(S, n)[0])
+        if P is VOID or P[0] not in ('ax', 'when'):
+            return ANY
+        m = P[1]
+        S2 = strip_when(m, S)
+        if cell_at(S2, n):
+            return mk_when_s(m, k_subst(K[2], S2))
+        return ANY
     return K
 
 
@@ -341,6 +481,8 @@ def norm_ax(K):
         return R
     if t == 'cell':
         return mk_cell(norm_ax(K[1]), norm_ax(K[2]))
+    if t == 'when':
+        return mk_when(K[1], norm_ax(K[2]))
     return K
 
 
@@ -837,6 +979,10 @@ class Checker:
         self.unreached = 0
         CUR[0] = self.less[b]
         K = ('ax', 1) if self.mode == 'prov' else self.less[b]
+        if LEAN[0] and self.mode == 'prov':
+            # as the Lean walk: from the seeded sock (`K.seed`), a variable only where the sock knows nothing
+            CUR[0] = ANY
+            K = add_prov(self.less[b])
         if self.less[b] is VOID:
             K = VOID
         return self.chk(K, tail(b), self.d.code[b][0])
@@ -883,7 +1029,7 @@ def run(d, mode, only=None):
     ck = Checker(d, mode)
     comps = sccs(d)
     print('bells', len(d.code), 'sccs', len(comps), 'largest', max(len(c) for c in comps), 'mode', mode)
-    bad = {}; certs = {}; passes = 0; unreached = {}; used = {}
+    bad = {}; certs = {}; passes = 0; unreached = {}; used = {}; widened = set()
     if only is not None:
         for b in d.code:
             if b not in only:
@@ -893,7 +1039,7 @@ def run(d, mode, only=None):
             comp = [b for b in comp if b in only]
             if not comp:
                 continue
-        poisoned = set()
+        poisoned = set(); nch = {}
         while True:
             # the least fixed point of the claims of the component; a bell that fails keeps its
             # claim until the others settle, and only then is given up (its claim becomes `any`)
@@ -919,6 +1065,12 @@ def run(d, mode, only=None):
                     if mode == 'prod':
                         R = strip_ax(R)
                     new = k_join(ck.claim[b], R)
+                    if new != ck.claim[b] and LEAN[0]:
+                        # the widening (a rule of the generator only: the kernel rechecks `r.le cl`): a claim
+                        # that keeps changing gives up its conditions
+                        nch[b] = nch.get(b, 0) + 1
+                        if nch[b] > WIDEN[0]:
+                            new = k_join(strip_v(ck.claim[b]), strip_v(new)); widened.add(b)
                     if new != ck.claim[b]:
                         ck.claim[b] = new
                         changed = True
@@ -931,6 +1083,25 @@ def run(d, mode, only=None):
                 poisoned.add(b); ck.claim[b] = ANY
     print('bells with nodes that no subject reaches:', sum(1 for b in unreached if unreached[b] and b not in bad),
           [L.bell_name(d, b) for b in unreached if unreached[b] and b not in bad][:10])
+    notle = []
+    if LEAN[0] and mode == 'prov':
+        # what `rowOK` of lemmas/Link/Table.lean asks: the product of the walk, under the final claims, is
+        # within the row's claim by `K.le`
+        for b in d.code:
+            if b in bad or (only is not None and b not in only) or certs.get(b) is None:
+                continue
+            keep = (set(USED), set(FUSED))
+            try:
+                R, _ = ck.bell(b)
+                ok = k_le_lean(norm_ax(R), ck.claim[b])
+            except Fail:
+                ok = False
+            used[b] = (used[b][0] | set(USED), used[b][1] | set(FUSED))
+            USED.clear(); FUSED.clear()
+            if not ok:
+                notle.append(b)
+        print('rows whose product is not within the claim by K.le:', len(notle), [L.bell_name(d, b) for b in notle][:12])
+        print('widened bells', len(widened), '| claims that keep a condition', sum(1 for b in d.code if has_when(ck.claim[b])))
     for b in d.code:
         if ck.claim[b] is VOID:
             ck.stats['void claims'] += 1
@@ -943,7 +1114,7 @@ def run(d, mode, only=None):
         print('  %5d %s' % (c, r))
     for b, r in list(bad.items())[:60]:
         print('   FAIL', L.bell_name(d, b), r)
-    return dict(certs=certs, claim=ck.claim, less=ck.less, used=used, bad=bad, mode=mode, unreached=unreached)
+    return dict(certs=certs, claim=ck.claim, less=ck.less, used=used, bad=bad, mode=mode, unreached=unreached, notle=notle)
 
 
 def main():

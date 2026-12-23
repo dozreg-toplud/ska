@@ -65,6 +65,8 @@ class Gen:
             return ('@var', K[1])
         if t == 'void':
             return 'K.void'
+        if t == 'when':             # track PIL: a condition on a part of the subject being a cell
+            return ('K.when', ('@varid', K[1]), self.kterm(K[2]))
         raise ValueError(('K', K))
 
     def ksock(self, K):
@@ -173,6 +175,8 @@ class Gen:
             return '%d' % self.newid[t[1]]
         if t[0] == '@var':
             return '(K.lit (base + %d))' % t[1]
+        if t[0] == '@varid':
+            return '(base + %d)' % t[1]
         if t[0] == '@env':
             return '(st.env %d)' % self.newid[t[1]]
         return '(' + ' '.join([t[0]] + [self.render(x) for x in t[1:]]) + ')'
