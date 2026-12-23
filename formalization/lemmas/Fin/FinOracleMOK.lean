@@ -99,8 +99,7 @@ theorem minkOOK_of_bellM {env : CallEnv} (hB : BellMAll code env.need) : MinkOOK
     exact ⟨(blur_of_toneSame s1).symm, rfl⟩
   · -- nok
     intro st u f r m _ hr
-    rw [minkO_nok, minkF_le libT gul (Nat.min_le_right m c) [] u f r hr]
-    rfl
+    exact minkO_nok_le st (Nat.min_le_right m c) hr
   · -- trace
     intro st b m vals t t' gul' ht
     have key : ∀ x : Noun, sameAnswer ((minkF libT gul' c t x b.fol).map fun r => (r, st))

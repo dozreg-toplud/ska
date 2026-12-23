@@ -15,8 +15,10 @@ two, defined here:
 * **`minkO need c`**: the oracle that keeps no state and answers as `+mink` with the fuel `c`:
   a call by subject on `[x]` is `minkF libT gul c t x b.fol`; a call by arguments on `vals` is `+mink` on the
   formula of the bell on A CHOSEN subject that fits the bell and whose split by the need of the bell is `vals`
-  (no answer when there is none); an indirect call is `minkF libT gul c [] u f`.
-* `minkO_nok`, `minkO_subj`, `minkO_args_some`, `minkO_args_of`, `minkO_state`: the definition unfolded.
+  (no answer when there is none); an indirect call is `minkF libT gul c [] u f`, and
+  `minkF libT gul (c + 1) [] u f` on a formula under `%bare` at the root ((NOK-BARE), main's ruling of
+  2026-12-23: the code by subject of a bell with such a formula is `%nok` of the same formula at the same fuel).
+* `minkO_nok`, `minkO_nok_le`, `minkO_nok_bare`, `minkO_subj`, `minkO_args_some`, `minkO_args_of`, `minkO_state`: the definition unfolded.
 * **`MinkOOK code env`**: THE STATEMENT (ORACLE-M): `OracleMink` of `minkO env.need c`, at every state type,
   gate, cap and bounds.  A THEOREM from `BellMAll code env.need` (`minkOOK_of_bellM`, `FinOracleMOK.lean`), and
   with no premise at the states of the pokes (`QRet.minkOOK_J`, `FinNeedDetMJ.lean`).  Its clauses `args` and
@@ -44,13 +46,30 @@ noncomputable def minkO (need : Bell → Option NeedOrd) (c : Nat) : Oracle σ w
     else if h : ∃ x, SkaModel.Fits b.less x ∧ (need b).bind (fun nd => split nd x) = some vals then
       (minkF libT gul c t (Classical.choose h) b.fol).map fun r => (r, st)
     else none
-  nok := fun st u f gul => (minkF libT gul c [] u f).map fun r => (r, st)
+  nok := fun st u f gul => (minkF libT gul (if isBare f = true then c + 1 else c) [] u f).map fun r => (r, st)
 
 variable {need : Bell → Option NeedOrd} {c : Nat}
 
-/-- An indirect call. -/
+/-- An indirect call: `+mink` with the fuel `c`, and with one more on a formula under `%bare` at the root. -/
 theorem minkO_nok (st : σ) (u f gul : Noun) :
-    (minkO need c).nok st u f gul = (minkF libT gul c [] u f).map fun r => (r, st) := rfl
+    (minkO need c).nok st u f gul =
+      (minkF libT gul (if isBare f = true then c + 1 else c) [] u f).map fun r => (r, st) := rfl
+
+/-- An indirect call answers what `+mink` answers with any fuel up to `c`. -/
+theorem minkO_nok_le (st : σ) {u f gul : Noun} {j : Nat} {r : Tone} (hj : j ≤ c)
+    (h : minkF libT gul j [] u f = some r) : (minkO need c).nok st u f gul = some (r, st) := by
+  have hle : j ≤ (if isBare f = true then c + 1 else c) := by split <;> omega
+  rw [minkO_nok, minkF_le libT gul hle [] u f r h]
+  rfl
+
+/-- **(NOK-BARE) of the oracle**: an indirect call of a formula under `%bare` at the root answers what `+mink`
+answers with any fuel up to `c + 1`.  (By the reading of the BWD track, checked by the coordinator against the
+Hoon: the code by subject of a bell whose formula is under `%bare` is `%nok` of THE SAME formula, asked at the
+same fuel.) -/
+theorem minkO_nok_bare (st : σ) {u f gul : Noun} {j : Nat} {r : Tone} (hb : isBare f = true) (hj : j ≤ c + 1)
+    (h : minkF libT gul j [] u f = some r) : (minkO need c).nok st u f gul = some (r, st) := by
+  rw [minkO_nok, if_pos hb, minkF_le libT gul hj [] u f r h]
+  rfl
 
 /-- A call by subject. -/
 theorem minkO_subj (st : σ) (b : Bell) (x : Noun) (t : Trace) (gul : Noun) :
@@ -109,3 +128,4 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.minkO_args_some
 #print axioms Formalization.SkaModel.RunSpec.minkO_args_of
 #print axioms Formalization.SkaModel.RunSpec.minkO_state
+#print axioms Formalization.SkaModel.RunSpec.minkO_nok_bare
