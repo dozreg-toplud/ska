@@ -15,6 +15,7 @@ gen.py; do not edit.  Arms: s6/movable/$.
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
+set_option Elab.async false
 
 namespace Formalization
 namespace Link
@@ -32,6 +33,7 @@ theorem movable_fol : st.env «s6/movable/$».row.f = fol0 := by kernel_rfl
 theorem movable_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/movable/$».row.k x) :
     minkR lib gul t x fol0 = nommG lib gul t x «s6/movable/$».nomm := movable_fol ▸ «s6/movable/$».run lib gul t hx
 
+l2_timed "s6/movable/$" in
 /-- **Layer two of `+movable`** (generated): on the gate with the sample `[l t]`, the Nock of the pill is `movable`. -/
 theorem «s6/movable».l2 (lib : Lib) {ctx : Noun} (hctx : den st movable_ctxK ctx) (l : NeedOrd) (t : NeedOrd) :
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol0 (C (C l.toNoun t.toNoun) ctx)) fol0

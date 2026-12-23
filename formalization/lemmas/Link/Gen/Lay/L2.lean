@@ -15,6 +15,7 @@ gen.py; do not edit.  Arms: s6/lay-join/$ s6/lay-slot/$ s6/lay-edit/$.
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
+set_option Elab.async false
 
 namespace Formalization
 namespace Link
@@ -34,6 +35,7 @@ theorem lay_join_fol : st.env «s6/lay-join/$».row.f = fol2 := by kernel_rfl
 theorem lay_join_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/lay-join/$».row.k x) :
     minkR lib gul t x fol2 = nommG lib gul t x «s6/lay-join/$».nomm := lay_join_fol ▸ «s6/lay-join/$».run lib gul t hx
 
+l2_timed "s6/lay-join/$" in
 /-- **Layer two of `+lay-join`** (generated): on the gate with the sample `[a b]`, the Nock of the pill is `layJoin`. -/
 theorem «s6/lay-join».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_join_ctxK ctx) (a : Lay) (b : Lay) :
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol2 (C (C (layNoun a) (layNoun b)) ctx)) fol2
@@ -63,6 +65,7 @@ theorem lay_slot_fol : st.env «s6/lay-slot/$».row.f = fol1 := by kernel_rfl
 theorem lay_slot_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/lay-slot/$».row.k x) :
     minkR lib gul t x fol1 = nommG lib gul t x «s6/lay-slot/$».nomm := lay_slot_fol ▸ «s6/lay-slot/$».run lib gul t hx
 
+l2_timed "s6/lay-slot/$" in
 /-- **Layer two of `+lay-slot`** (generated): on the gate with the sample `[a axe]`, the Nock of the pill is `laySlot`. -/
 theorem «s6/lay-slot».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_slot_ctxK ctx) (a : Lay) (axe : Nat) (hl1 : slot? 131071 ctx = some Pill.layer1) (h0 : axe ≠ 0) :
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol1 (C (C (layNoun a) (A axe)) ctx)) fol1
@@ -93,6 +96,7 @@ theorem lay_edit_fol : st.env «s6/lay-edit/$».row.f = fol0 := by kernel_rfl
 theorem lay_edit_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/lay-edit/$».row.k x) :
     minkR lib gul t x fol0 = nommG lib gul t x «s6/lay-edit/$».nomm := lay_edit_fol ▸ «s6/lay-edit/$».run lib gul t hx
 
+l2_timed "s6/lay-edit/$" in
 /-- **Layer two of `+lay-edit`** (generated): on the gate with the sample `[rec axe don]`, the Nock of the pill is `layEdit`. -/
 theorem «s6/lay-edit».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_edit_ctxK ctx) (rec : Lay) (axe : Nat) (don : Lay) (hl1 : slot? 131071 ctx = some Pill.layer1) :
     ∀ r, layEdit rec axe don = some r →

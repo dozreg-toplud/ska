@@ -740,39 +740,31 @@ theorem Run_mono {O O' : Oracle σ} (hle : OracleLe O O') (st : σ) (trace : Tra
   exact Option.bind_eq_some_iff.2 ⟨(s1, rq1, store1), hx, Option.bind_eq_some_iff.2 ⟨g1, hg,
     Option.map_eq_some_iff.2 ⟨y, runFrom_mono hle _ _ _ _ _ _ _ y hy, rfl⟩⟩⟩
 
-/-- **The converse at a run that the forward law over answers describes** (route (B), the argument itself).
-`X O'` is a run of closed code as a function of its oracle: it grows with the oracle (`hmono`), and the forward law
-over answers equates it, up to the content of mean frames, with the reference over the answers `ask`, `mk0` at
-every oracle that is right for them (`hL`).  Then where it returns under an exact oracle, the reference returns:
-at the two totalizations of the limit answers the law gives outcomes that cannot both be fakes. -/
-theorem ret_of_tot (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) {O : Oracle σ} (trace : Trace)
-    (subj : Noun) (X : Oracle σ → Option Tone) (hO : OracleX O code env.need)
-    (hmono : ∀ O' a, OracleLe O O' → X O = some a → X O' = some a)
-    (hL : ∀ (O' : Oracle σ) (ask : Trace → Noun → Bell → Option Tone) (mk0 : Noun → Noun → Option Tone),
-      AskOK env code ask mk0 → OracleO O' code env.need ask mk0 →
-      (nommO libT (A 0) ask (mkOf mk0) trace subj nm).isSome = true →
-      RunSpec.blur (X O') = RunSpec.blur (nommO libT (A 0) ask (mkOf mk0) trace subj nm))
-    (hpT : Drv.PureOKT env code)
-    (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
-      Drv.SureAtT code b ned)
-    (hrT : ∀ b, Drv.SureReadAtT code b (env.sure b))
-    (hrun : (X O).isSome = true) :
+/-- The reference over totalized answers returns. -/
+theorem nommO_tot_ret (code : Bell → Option Nomm) (fk : Trace → Tone) (fk0 : Tone) (nm : Nomm) (trace : Trace)
+    (subj : Noun) : ∃ r, nommO libT (A 0) (askT code fk) (mkOf (mkT fk0)) trace subj nm = some r :=
+  nommO_ret libT (ask := askT code fk) (mk := mkOf (mkT fk0))
+    (fun t s b => by unfold askT; cases refS code b s t <;> exact ⟨_, rfl⟩)
+    (fun t s f => by
+      show ∃ r, (mkT fk0 s f).map (Tone.app t) = some r
+      unfold mkT
+      cases refN s f <;> exact ⟨_, rfl⟩) nm trace subj
+
+/-- **The two fakes** (the argument of route (B), by itself): an outcome `a` that is, up to the content of mean
+frames, what the reference over the totalized answers returns AT EVERY FAKE, is no fake, so the reference
+returns.  (The reference over totalized answers returns what the reference returns, or an outcome of the class
+of the fake, `nommO_bad`; a crash and a block are two classes that no outcome is in at once.) -/
+theorem ret_of_fakes (code : Bell → Option Nomm) (nm : Nomm) (trace : Trace) (subj : Noun) (a : Tone)
+    (h : ∀ (fk : Trace → Tone) (fk0 : Tone) (Bad : Tone → Prop), FakeOK fk fk0 Bad →
+      RunSpec.blur (some a) = RunSpec.blur (nommO libT (A 0) (askT code fk) (mkOf (mkT fk0)) trace subj nm)) :
     ∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true := by
-  obtain ⟨a, ha⟩ := Option.isSome_iff_exists.1 hrun
   have key : ∀ (fk : Trace → Tone) (fk0 : Tone) (Bad : Tone → Prop), FakeOK fk fk0 Bad →
       (∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true) ∨
         ∃ r, Bad r ∧ RunSpec.blur (some a) = RunSpec.blur (some r) := by
     intro fk fk0 Bad hf
-    have hA : AskOK env code (askT code fk) (mkT fk0) := askOK_tot hf hpT hsT hrT
-    have hOO : OracleO (totO fk fk0 O) code env.need (askT code fk) (mkT fk0) := oracleO_tot hO hf
-    obtain ⟨r, hr⟩ := nommO_ret libT (ask := askT code fk) (mk := mkOf (mkT fk0))
-      (fun t s b => by unfold askT; cases refS code b s t <;> exact ⟨_, rfl⟩)
-      (fun t s f => by
-        show ∃ r, (mkT fk0 s f).map (Tone.app t) = some r
-        unfold mkT
-        cases refN s f <;> exact ⟨_, rfl⟩) nm trace subj
-    have e := hL (totO fk fk0 O) _ _ hA hOO (by rw [hr]; rfl)
-    rw [hmono _ a (totO_le fk fk0 O) ha, hr] at e
+    obtain ⟨r, hr⟩ := nommO_tot_ret code fk fk0 nm trace subj
+    have e := h fk fk0 Bad hf
+    rw [hr] at e
     rcases nommO_bad libT (A 0) hf.np (ask := askL code) (mk := mkOf refN)
         (fun t s b r h => by
           cases hS : refS code b s t with
@@ -805,6 +797,32 @@ theorem ret_of_tot (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) {O 
   · exact h
   have e3 : RunSpec.blur (some (Tone.two x1)) = RunSpec.blur (some (Tone.one x2)) := e1.symm.trans e2
   simp [RunSpec.blur] at e3
+
+/-- **The converse at a run that the forward law over answers describes** (route (B), the argument itself).
+`X O'` is a run of closed code as a function of its oracle: it grows with the oracle (`hmono`), and the forward law
+over answers equates it, up to the content of mean frames, with the reference over the answers `ask`, `mk0` at
+every oracle that is right for them (`hL`).  Then where it returns under an exact oracle, the reference returns:
+at the two totalizations of the limit answers the law gives outcomes that cannot both be fakes
+(`ret_of_fakes`). -/
+theorem ret_of_tot (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) {O : Oracle σ} (trace : Trace)
+    (subj : Noun) (X : Oracle σ → Option Tone) (hO : OracleX O code env.need)
+    (hmono : ∀ O' a, OracleLe O O' → X O = some a → X O' = some a)
+    (hL : ∀ (O' : Oracle σ) (ask : Trace → Noun → Bell → Option Tone) (mk0 : Noun → Noun → Option Tone),
+      AskOK env code ask mk0 → OracleO O' code env.need ask mk0 →
+      (nommO libT (A 0) ask (mkOf mk0) trace subj nm).isSome = true →
+      RunSpec.blur (X O') = RunSpec.blur (nommO libT (A 0) ask (mkOf mk0) trace subj nm))
+    (hpT : Drv.PureOKT env code)
+    (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
+      Drv.SureAtT code b ned)
+    (hrT : ∀ b, Drv.SureReadAtT code b (env.sure b))
+    (hrun : (X O).isSome = true) :
+    ∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true := by
+  obtain ⟨a, ha⟩ := Option.isSome_iff_exists.1 hrun
+  refine ret_of_fakes code nm trace subj a fun fk fk0 Bad hf => ?_
+  obtain ⟨r, hr⟩ := nommO_tot_ret code fk fk0 nm trace subj
+  have e := hL (totO fk fk0 O) _ _ (askOK_tot hf hpT hsT hrT) (oracleO_tot hO hf) (by rw [hr]; rfl)
+  rw [hmono _ a (totO_le fk fk0 O) ha] at e
+  exact e
 
 /-- **(RUN-BWD) at the root from the abstract forward law at two totalizations** (route (B)), `mono` `|`.  The
 hypotheses beyond the forward law: law 5.7 at every world (`SoftEmitAt`, as track FIN's composition takes it),

@@ -15,6 +15,7 @@ gen.py; do not edit.  Arms: s6/uni-need-ord/$ s6/lax-ord/$.
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
+set_option Elab.async false
 
 namespace Formalization
 namespace Link
@@ -53,6 +54,7 @@ theorem uni_need_ord_fol : st.env «s6/uni-need-ord/$».row.f = fol1 := by kerne
 theorem uni_need_ord_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/uni-need-ord/$».row.k x) :
     minkR lib gul t x fol1 = nommG lib gul t x «s6/uni-need-ord/$».nomm := uni_need_ord_fol ▸ «s6/uni-need-ord/$».run lib gul t hx
 
+l2_timed "s6/uni-need-ord/$" in
 /-- **Layer two of `+uni-need-ord`** (generated): on the gate with the sample `[a b]`, the Nock of the pill is `uniOrd`. -/
 theorem «s6/uni-need-ord».l2 (lib : Lib) {ctx : Noun} (hctx : den st uni_need_ord_ctxK ctx) (a : NeedOrd) (b : NeedOrd) :
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol1 (C (C a.toNoun b.toNoun) ctx)) fol1
@@ -73,6 +75,7 @@ theorem lax_ord_fol : st.env «s6/lax-ord/$».row.f = fol0 := by kernel_rfl
 theorem lax_ord_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/lax-ord/$».row.k x) :
     minkR lib gul t x fol0 = nommG lib gul t x «s6/lax-ord/$».nomm := lax_ord_fol ▸ «s6/lax-ord/$».run lib gul t hx
 
+l2_timed "s6/lax-ord/$" in
 /-- **Layer two of `+lax-ord`** (generated): on the gate with the sample `[s a b]`, the Nock of the pill is `laxOrd`. -/
 theorem «s6/lax-ord».l2 (lib : Lib) {ctx : Noun} (hctx : den st lax_ord_ctxK ctx) (s : NeedOrd) (a : Lay) (b : Lay) :
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol0 (C (C s.toNoun (C (layNoun a) (layNoun b))) ctx)) fol0
