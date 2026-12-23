@@ -30,7 +30,7 @@ theorem softStepTries01 : SoftStepTries01 := by
   have hent : ent ≠ o ∧ ent ≠ e.last := ⟨(hst o e he).bond, (hst o e he).last⟩
   have hk2 := (hA.call o e he).kin
   by_cases h1 : e.kin = 1
-  · exact softStep_tail hA he h1 hax hc hnt hterm hent hM hE
+  · exact (softStep_tail hA he h1 hax hc hnt hterm hent hM hE).1
   · exact softStep_call hA he (by omega) hax hc hnt hterm hent hM hE
 
 /-- **`SoftMid` from the premise of the walk and the step of a deferred `%mean` with tries.** -/
