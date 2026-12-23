@@ -438,6 +438,7 @@ def camel(s):
 
 SAMPLE_TREE = {}      # the tree of a nested sample, by the arm's short name (filled by hoon_header)
 HEADER_LINE = {}      # the line of the `|=` of a gate header, by the name hoon_header was asked for
+HEADER_END = {}       # the last line of its sample (the `==` of a `|=  $:`; else the line of the `|=`)
 
 
 def _read_mold(s, i=0):
@@ -496,7 +497,16 @@ def hoon_header(arm):
     file) or the path of the dump (`s6/comp/$/run`: the first `++  run` AFTER `++  comp`, so that an arm of a core
     is not taken for an arm of the same name before it).  Read: `|=  face=mold`, `|=  [a=M b=N]` (nested cells
     too), `|=  $:  a=M` over lines up to `==`; then `^-  mold` (or `^-  $:  .. ==`) within three lines.  A mold is
-    read with its brackets balanced."""
+    read with its brackets balanced.
+    THE HEADER CASES OF RUN THREE (track PG):
+    (B) the cast is not within three lines (`+soft-cut`: `|=  $: .. ==`, pushes, `=*  res  $: .. ==`, `|-  ^-  [res
+        _gen]`): the lines after the sample are read on over comments, one-line pushes (`=/`, `=|`, `=.`) and mold
+        aliases (`=*  NAME  $: .. ==`, `=*  NAME  mold`) up to `|-  ^-  mold`; a cast that is an alias is its mold.
+    (C), (D) NO `|=` TO READ: a mold arm `+$  NAME` called as a gate, a wet gate `|*` (`+uni-ju`: `|*  a=(jug)`, `|*
+        b=_a`): `([], None)`.  The entry states such an arm by itself (`binders`, `sample`, `call`, `renc` / `rtype`;
+        a mold gate at its bunt: the key `bunt`); without them l2gen stops at the product.
+    An arm with NO SAMPLE that is no mold (`++  simple-next` / `^-  [next _gen]`, `+soft-done`) is no gate at all: its
+    subject is its core.  It is stated by a `trap` entry with `subj`, and this function is not asked."""
     L = open(HOON, encoding='utf8').read().split('\n')
     start = 0
     arm0 = arm
@@ -533,6 +543,25 @@ def hoon_header(arm):
                         r = re.search(r'\|=\([^ ]+ \^-\(', L[k])
                         if r:
                             res = _read_mold(L[k], r.end())[0]; break
+                    if res is None:
+                        # (B) the cast at the trap, behind pushes and mold aliases
+                        k = end + 1; alias = {}
+                        while k < min(len(L) - 1, end + 40):
+                            l = L[k].strip()
+                            if l == '' or l.startswith('::'): k += 1; continue
+                            ma = re.match(r'=\*\s+([a-z0-9-]+)\s*$', l)
+                            if ma and L[k + 1].strip().startswith('$:'):
+                                alias[ma.group(1)], k = _bucol(L, k + 1, L[k + 1].strip()); k += 1; continue
+                            ma = re.match(r'=\*\s+([a-z0-9-]+)\s\s+(\S.*)$', l)
+                            if ma: alias[ma.group(1)] = ma.group(2).split('  ::')[0].strip(); k += 1; continue
+                            if re.match(r'=[/|.]\s', l): k += 1; continue
+                            ma = re.match(r'\|-\s+\^-\s+(\S.*)$', l)
+                            if ma:
+                                c = ma.group(1).split('  ::')[0].strip()
+                                r = re.match(r'\[(.*) _gen\]$', c)
+                                body = r.group(1) if r else _read_mold(c)[0]
+                                res = ('gen', alias.get(body, body)) if r else alias.get(body, body)
+                            break
                     tr = _parse_sample(sam)
                     if isinstance(tr, list) and any(isinstance(x, list) for x in tr):
                         # a nested sample (`[[at=@ pre=@] x=@]`): the faces in order, and the tree for the noun
@@ -545,8 +574,14 @@ def hoon_header(arm):
                     lf = lambda t: ((t[0] or t[1]).replace('-', '_'), t[1]) if isinstance(t, tuple) else [lf(k) for k in t]
                     args = [lf(x) for x in args]
                     if arm in SAMPLE_TREE: SAMPLE_TREE[arm] = lf(SAMPLE_TREE[arm])
-                    HEADER_LINE[arm0] = j
+                    HEADER_LINE[arm0] = j; HEADER_END[arm0] = end
                     return args, res
+    # (C), (D): the arm is there and has no `|=`: a mold arm `+$`, a wet gate `|*`
+    for i, l in enumerate(L):
+        if i < start: continue
+        if re.match(r'\s*\+\$  ' + re.escape(arm) + r'(\s|$)', l): return [], None
+        if re.match(r'\s*\+\+  ' + re.escape(arm) + r'(\s|$)', l) and any(re.match(r'\s*(?:\+\+  \S+\s+)?\|\*\s', L[k]) for k in range(i, min(len(L), i + 4))):
+            return [], None
     sys.exit('no gate header for ' + arm)
 
 
@@ -569,10 +604,14 @@ def derive_trap(arm):
         return None
     if res is None: return None
     L = open(HOON, encoding='utf8').read().split('\n')
-    pushed = []; k = HEADER_LINE[gate] + 1; guard = False
+    pushed = []; k = HEADER_END[gate] + 1; guard = False
     while k < len(L):
         l = L[k].strip(); k += 1
         if l.startswith('^-') or l.startswith('::') or l == '': continue
+        # (track PG, run three) a mold alias pushes nothing: `=*  NAME  $: .. ==` (the lines up to `==`), `=*  NAME  mold`
+        if re.match(r'=\*\s+[a-z0-9-]+\s*$', l) and k < len(L) and L[k].strip().startswith('$:'):
+            while k < len(L) and L[k].strip() != '==': k += 1
+            k += 1; continue
         m1 = re.match(r'=\|\s+([a-z0-9-]+)=(\S.*?)\s*$', l)
         m2 = re.match(r'=/\s+([a-z0-9-]+)=(\([^)]*\)|\[[^\]]*\]|\S+)\s\s+(\S.*?)\s*$', l)
         if m1: pushed.append((m1.group(1).replace('-', '_'), m1.group(2), None))
@@ -1159,6 +1198,9 @@ def main():
                 # a face that is a name of the theorem's own text (`r` is the model's value, `g` the door's `gen`):
                 # `r_` (found at `+forl`, whose sample `[r=@uvre o=@uwoo]` made `forl r o g = some r` ill-typed)
                 args = [(a + '_' if a in ('r', 'g', 'rs', 'gul', 'tr', 'lib', 'ctx', 'fr', 'bat', 'pay', 'st', 'he', 'hctx', 'hrun') else a, mo) for a, mo in args]
+        if res is None and 'renc' not in sp:
+            # (track PG, run three) a mold arm `+$`, a wet gate `|*`: there is no `|=` to read the sample and the cast of
+            sys.exit('%s: the arm has no `|=` header (a mold arm, a wet gate): its entry states it (`binders`, `sample`, `call`, `renc` / `rtype`)' % arm)
         model = sp.get('model', camel(short))
         if 'recursive' not in sp and not trap and not any(k in sp for k in ('open', 'opaque')) and model_recursive(model) is False:
             # the model does not name itself: there is no induction to run (`unfold`, as with `recursive=False`)

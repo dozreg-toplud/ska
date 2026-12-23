@@ -87,5 +87,9 @@ elab "l2_fields " h:ident : tactic => withMainContext do
     | none => pure goal
   replaceMainGoal [goal]
 
+#print axioms slotAtPath_here
+#print axioms slotAtPath_hd
+#print axioms slotAtPath_tl
+
 end Link
 end Formalization
