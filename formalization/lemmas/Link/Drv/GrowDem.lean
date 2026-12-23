@@ -101,8 +101,76 @@ theorem growLaws_dem {κ : Type} (f : κ → Drv.Cache) (T : Drv.Tab) (S : Bell 
     obtain ⟨k, hk, -⟩ := hB
     cases hk
 
+/-! ## The same laws for any order of environments: `+run-shape` and `+run` at mono `&` -/
+
+/-- The environments excluded behind `c'`, for an order `Le` and a read `need` of an environment. -/
+def BGen {ε : Type} (X : List Bell) (Le : ε → ε → Prop) (E : Drv.Cache → ε) (need : ε → Bell → Option NeedOrd)
+    (asks : List Bell) (c' : Drv.Cache) (e2 : ε) : Prop :=
+  ∃ k ∈ asks, ∃ cn, CacheLe X c' cn ∧ Le (E (delKey cn k)) e2 ∧ need e2 k = Option.none
+
+/-- **The laws at the compile on demand, for a transitive order under which the environment of a cache grows
+with the cache.** -/
+theorem growLaws_of {ε κ : Type} (f : κ → Drv.Cache) (T : Drv.Tab) (S : Bell → List Bell × List Bell)
+    {X : List Bell} (Le : ε → ε → Prop) (E : Drv.Cache → ε) (need : ε → Bell → Option NeedOrd)
+    (htrans : ∀ a b c, Le a b → Le b c → Le a c) (hE : ∀ c c', CacheLe X c c' → Le (E c) (E c')) :
+    GrowLaws Le (fun c a c' => RDem T S X (f c) a (f c')) (fun c => E (f c))
+      (fun a c' e2 => BGen X Le E need a (f c') e2) where
+  nil := fun c => rDem_nil T S X (f c)
+  app := fun _ _ _ _ _ h1 h2 => rDem_app h1 h2
+  leE := fun _ _ _ h => hE _ _ h.2.1
+  leB := fun c1 a c' e2 h hB => by
+    obtain ⟨k, hk, cn, hcn, hle, -⟩ := hB
+    exact htrans _ _ _ (hE _ _ ((h.2.1.trans hcn).delKey (h.2.2 k hk))) hle
+  split := fun a b c' e2 hB => by
+    obtain ⟨k, hk, hr⟩ := hB
+    rcases List.mem_append.mp hk with ha | hb
+    · exact Or.inl ⟨k, ha, hr⟩
+    · exact Or.inr ⟨k, hb, hr⟩
+  back := fun c1 b c' a e2 h hB => by
+    obtain ⟨k, hk, cn, hcn, hr⟩ := hB
+    exact ⟨k, hk, cn, h.2.1.trans hcn, hr⟩
+  none := fun c e2 hB => by
+    obtain ⟨k, hk, -⟩ := hB
+    cases hk
+
+/-- **`ShapeLe` is transitive.** -/
+theorem shapeLe_trans {e1 e2 e3 : ShapeEnv} (h : ShapeLe e1 e2) (h' : ShapeLe e2 e3) : ShapeLe e1 e3 where
+  need := fun b nd hb => h'.need b nd (h.need b nd hb)
+  sure := fun b nd hb hj =>
+    (h'.sure b nd (h.need b nd hb) (by rw [h.jet]; exact hj)).trans (h.sure b nd hb hj)
+  jet := h'.jet.trans h.jet
+  pure := h'.pure.trans h.pure
+  cod := h'.cod.trans h.cod
+  konst := h'.konst.trans h.konst
+
+/-- **`CallLeM` is transitive.** -/
+theorem callLeM_trans {e1 e2 e3 : CallEnv} (h : CallLeM e1 e2) (h' : CallLeM e2 e3) : CallLeM e1 e3 where
+  need := fun b nd hb => h'.need b nd (h.need b nd hb)
+  pure := h'.pure.trans h.pure
+  ring := h'.ring.trans h.ring
+  cod := h'.cod.trans h.cod
+  konst := h'.konst.trans h.konst
+
+/-- **The laws for `+run-shape`** (the order `ShapeLe`, the environment `Drv.senvOf`). -/
+theorem growLaws_shape {κ : Type} (f : κ → Drv.Cache) (T : Drv.Tab) (S : Bell → List Bell × List Bell)
+    {X scc : List Bell} (ml top : Drv.Tbl NeedOrd) (hsub : ∀ b ∈ scc, b ∈ X) :
+    GrowLaws ShapeLe (fun c a c' => RDem T S X (f c) a (f c')) (fun c => Drv.senvOf T scc ml top (f c))
+      (fun a c' e2 => BGen X ShapeLe (Drv.senvOf T scc ml top) (fun e => e.need) a (f c') e2) :=
+  growLaws_of f T S ShapeLe (Drv.senvOf T scc ml top) (fun e => e.need) (fun _ _ _ => shapeLe_trans)
+    (fun _ _ h => senvOf_le h hsub)
+
+/-- **The laws for `+run` at mono `&`** (the order `CallLeM`, the environment `Drv.envOf`). -/
+theorem growLaws_mono {κ : Type} (f : κ → Drv.Cache) (T : Drv.Tab) (S : Bell → List Bell × List Bell)
+    {X scc : List Bell} (ml top : Drv.Tbl NeedOrd) (hsub : ∀ b ∈ scc, b ∈ X) :
+    GrowLaws CallLeM (fun c a c' => RDem T S X (f c) a (f c')) (fun c => Drv.envOf T scc ml top (f c))
+      (fun a c' e2 => BGen X CallLeM (Drv.envOf T scc ml top) (fun e => e.need) a (f c') e2) :=
+  growLaws_of f T S CallLeM (Drv.envOf T scc ml top) (fun e => e.need) (fun _ _ _ => callLeM_trans)
+    (fun _ _ h => (envOf_le h hsub).toCallLeM)
+
 end Formalization.Link
 
 #print axioms Formalization.Link.callLe_trans
 #print axioms Formalization.Link.demL_append
 #print axioms Formalization.Link.growLaws_dem
+#print axioms Formalization.Link.growLaws_shape
+#print axioms Formalization.Link.growLaws_mono
