@@ -1489,7 +1489,7 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
       fun _ hl => (show noLax laz2.sure.ned = true from by rw [noLax_fromSure hax hsu]; exact hl),
       Defs.sameU (fun o => I.unp o) I.soft,
       fun x hx => (hG.once x (by rw [← hregs]; exact hx)).sameU (fun o => I.unp o) I.soft, ?own,
-      fun _ _ _ => Total.VwN.viewEq rfl (flatten_fromSure hax hsu) I.cond I.soft
+      fun _ _ _ _ => Total.VwN.viewEq rfl (flatten_fromSure hax hsu) I.cond I.soft
         (fun F hF hA => from_view hax hok hentlt I R hF hA)⟩,
       Jmps.same (by rw [I.g]) I.soft, fun h => h.same (by rw [I.g]) I.soft,
       fun _ => EJ.same hok.elt _ (by rw [I.g]) I.soft, fun hs => BornP.same hs I.soft _, fun hs => ChainN.ofSame hs I.soft, fun hS => hS.same (by rw [I.g]) I.cond (es := fun h t => by rw [← I.soft]; exact h t), CelKeep.same (by rw [I.g]), ParKeep.same (by rw [I.g]), ⟨hG.cel.thC.same (by rw [I.g]), hcelE, hparE⟩⟩, ?fam, Names.sameU I.soft (fun o => I.unp o) I.cond _ _⟩, ?eq, ?cls⟩
@@ -1648,7 +1648,7 @@ theorem zero_next_one {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop} 
     hG.ncond, fun _ _ h => Or.inl h, fun _ _ => rfl, fun q hq t ht => Or.inr ⟨q, hq, ht⟩, fun _ _ h => h,
     hst.lax laz hmem, hst.norm laz hmem, hst.normB laz hmem, hst.keys laz hmem, fun q hq p hp => Or.inr ⟨q, hq, p, hp, rfl⟩,
     ReqOld.of_eq (fun _ _ => rfl), fun _ hl => hl, Defs.refl _ _, hG.once,
-    ⟨Owns.refl _, fun h => absurd (hG.th_lt hok) (Nat.not_lt.2 h), hG.own⟩, fun _ _ _ => Total.VwN.same rfl rfl rfl rfl⟩, Jmps.refl _ _,
+    ⟨Owns.refl _, fun h => absurd (hG.th_lt hok) (Nat.not_lt.2 h), hG.own⟩, fun _ _ _ _ => Total.VwN.same rfl rfl rfl rfl⟩, Jmps.refl _ _,
     fun h => h, fun _ => EJ.refl hok.elt _, fun hs => BornP.same hs rfl _, fun hs => ChainN.ofSame hs rfl, fun hS => hS, CelKeep.refl _, ParKeep.refl _, hG.cel⟩,
     fun hF => ⟨hF, FamFr.refl _⟩, Names.refl _ _ _⟩, ?_, hcl⟩
   intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
@@ -1705,7 +1705,7 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
     fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
     ⟨trivial, fun q hq => by cases hq⟩, ⟨trivial, fun e he => by cases he⟩, keysOK_ofSure _, fun q hq => (by cases hq),
     ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl, Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
-    OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq), fun hT _ _ => hT.n _ _ _ _ _⟩,
+    OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq), fun _ hT _ _ => hT.n _ _ _ _ _⟩,
     Jmps.emit _ _ (by simp [finTargets]), fun h => h.emit _ (by simp [finTargets]),
     fun _ => EJ.emit hok _ (fun t ht => by simp [finTargets] at ht), fun hs => BornP.same hs (by rfl) _, fun hs => ChainN.ofSame hs rfl, fun hS => hS.emitEnd hok.toLab _ _ rfl, by cel_keep, by par_keep, by cel_new⟩,
     fun hF => hF.1.emitBunt hok _ (fun x hx => by simp [Opt.finRegs] at hx),

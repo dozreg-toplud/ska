@@ -60,6 +60,9 @@ structure MPre (o : Nat) (g : Gen TM) (l t : Need) : Prop where
   /-- (since 2026-12-23, track W, for the clause `pbase` of `BlkCel`) the registers of `l` are no proxies: a
   proxy of `+meet` reads one of them -/
   lnc : ∀ x ∈ flattenNeed l, HoonMap.get g.cond x = none
+  /-- (since 2026-12-23, track RN1, run forty-seven, for the field `once` of `BlkShape`) no block defines a
+  register of `t`: the ops of `+meet` define them -/
+  tnd : ∀ x ∈ flattenNeed t, NoDB g x
 
 /-- **The law of one arm of `+meet`** at the block `o`, from the need `l` to the need `t`. -/
 def MeetLaw (run : CM TM Unit) (o : Nat) (l t : Need) : Prop :=
@@ -185,13 +188,33 @@ theorem leaf_ops {o : Nat} {g g2 g' : Gen TM} {K : List Pole} {Tg : List Nat →
     (ha : addOps o K g2 = some ((), g')) (hK : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, x < g2.re)
     (hcb : ∀ k e, HoonMap.get g2.cond k = some e → HoonMap.get g.cond k = some e ∨
       HoonMap.get g2.cond e.1 = none)
-    (hKc : OpsCel K) (hKp : NoPx g2.cond (opDsts K)) :
+    (hKc : OpsCel K) (hKp : NoPx g2.cond (opDsts K))
+    (hKn : (opDsts K).Nodup) (hKf : ∀ r ∈ opDsts K, ∀ x b, HoonMap.get g.blocks x = some b → r ∉ Opt.blockDefs b) :
     Step g g' (· = o) Tg ∧ g'.cond = g2.cond ∧ g'.re = g2.re ∧
     ∀ b, HoonMap.get (unpM g) o = some b →
       HoonMap.get (unpM g') o = some ⟨b.par, K.map (renPole (unproxy g2.cond)) ++ b.body, b.fin⟩ := by
   have s1 : Step g g2 (fun _ => False) Tg := step_cond hok hrest hre hco hcn _ hcb
-  obtain ⟨s2, hc, hr, _, hu⟩ := step_addOps ha (s1.ok hok) hK Tg hKc hKp
+  have eb : g2.blocks = g.blocks := by rw [hrest]
+  obtain ⟨s2, hc, hr, _, hu⟩ := step_addOps ha (s1.ok hok) hK Tg hKc hKp hKn
+    (fun r hr x b hb => hKf r hr x b (by rw [← eb]; exact hb))
   refine ⟨(s1.mono (fun _ _ h => h.elim) (fun _ h => h)).trans s2 (fun x _ h => h), hc, hr, fun b hb' => ?_⟩
+  exact hu b (by rw [s1.frameU hok o ho (fun h => h)]; exact hb')
+
+/-- `leaf_ops` without the clause (BLK-SHAPE) (`StepU`, run 47). -/
+theorem leaf_opsU {o : Nat} {g g2 g' : Gen TM} {K : List Pole} {Tg : List Nat → Prop} (hok : GOK g) (ho : o < g.bo)
+    (hrest : g2 = { g with re := g2.re, cond := g2.cond }) (hre : g.re ≤ g2.re)
+    (hco : ∀ k, k < g.re → HoonMap.get g2.cond k = HoonMap.get g.cond k)
+    (hcn : ∀ k e, HoonMap.get g2.cond k = some e → HoonMap.get g.cond k = some e ∨
+      (g.re ≤ k ∧ k < g2.re ∧ e.1 < g2.re ∧ Tg e.2))
+    (ha : addOps o K g2 = some ((), g')) (hK : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, x < g2.re)
+    (hcb : ∀ k e, HoonMap.get g2.cond k = some e → HoonMap.get g.cond k = some e ∨
+      HoonMap.get g2.cond e.1 = none) :
+    StepU g g' (· = o) Tg ∧ g'.cond = g2.cond ∧ g'.re = g2.re ∧
+    ∀ b, HoonMap.get (unpM g) o = some b →
+      HoonMap.get (unpM g') o = some ⟨b.par, K.map (renPole (unproxy g2.cond)) ++ b.body, b.fin⟩ := by
+  have s1 : Step g g2 (fun _ => False) Tg := step_cond hok hrest hre hco hcn _ hcb
+  obtain ⟨s2, hc, hr, _, hu⟩ := stepU_addOps ha (s1.ok hok) hK Tg
+  refine ⟨(s1.mono (fun _ _ h => h.elim) (fun _ h => h)).toU.trans s2 (fun x _ h => h), hc, hr, fun b hb' => ?_⟩
   exact hu b (by rw [s1.frameU hok o ho (fun h => h)]; exact hb')
 
 /-- (DEFS) of a leaf: new proxies, then ops in front of the block that define registers which stand for new
@@ -362,6 +385,121 @@ theorem meetMoves_cel (o : Nat) : ∀ (l t : Need) (g g' : Gen TM) (K : List Pol
     | pair _ _ => simp only [meetMoves] at h; first | cases h | exact (noneC_some h).elim
     | both _ _ _ => simp only [meetMoves] at h; first | cases h | exact (noneC_some h).elim
 
+/-- The destinations of the ops of `+meet-moves` are registers of `t`. -/
+theorem meetMoves_dst {o : Nat} {l t : Need} {g g' : Gen TM} {K : List Pole}
+    (h : meetMoves o l t g = some (K, g')) : ∀ d ∈ opDsts K, d ∈ flattenNeed t := fun d hd => by
+  obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
+  exact (meetMoves_cel o l t g g' K h).2 p hp d hpd
+
+/-- The destinations of two lists of ops that define registers of two lists apart. -/
+theorem nodup_opDsts_app {a b : List Pole} {D1 D2 : List Nat} (ha : (opDsts a).Nodup) (hb : (opDsts b).Nodup)
+    (h1 : ∀ d ∈ opDsts a, d ∈ D1) (h2 : ∀ d ∈ opDsts b, d ∈ D2) (hn : (D1 ++ D2).Nodup) :
+    (opDsts (a ++ b)).Nodup := by
+  rw [opDsts_append]
+  obtain ⟨_, _, hap⟩ := List.nodup_append.1 hn
+  exact List.nodup_append.2 ⟨ha, hb, fun x hx y hy e => hap x (h1 x hx) y (h2 y hy) e⟩
+
+theorem mem_opDsts_app {a b : List Pole} {D1 D2 : List Nat} (h1 : ∀ d ∈ opDsts a, d ∈ D1)
+    (h2 : ∀ d ∈ opDsts b, d ∈ D2) : ∀ d ∈ opDsts (a ++ b), d ∈ D1 ++ D2 := fun d hd => by
+  rw [opDsts_append] at hd
+  exact (List.mem_append.1 hd).elim (fun h => List.mem_append_left _ (h1 d h))
+    (fun h => List.mem_append_right _ (h2 d h))
+
+/-- Two registers in front of a list inside a list that holds neither. -/
+theorem nodup_two_sub {x y : Nat} {L D : List Nat} (hL : L.Nodup) (hs : ∀ d ∈ L, d ∈ D)
+    (hn : (x :: y :: D).Nodup) : (x :: y :: L).Nodup := by
+  obtain ⟨hx, hyD⟩ := List.nodup_cons.1 hn
+  obtain ⟨hy, _⟩ := List.nodup_cons.1 hyD
+  refine List.nodup_cons.2 ⟨fun hm => hx ?_, List.nodup_cons.2 ⟨fun hm => hy (hs _ hm), hL⟩⟩
+  rcases List.mem_cons.1 hm with e | hm
+  · rw [e]; exact List.mem_cons_self
+  · exact List.mem_cons_of_mem _ (hs _ hm)
+
+/-- **The ops of `+meet-moves` define no register twice** (run 47, for the field `once` of `BlkShape`), when
+`t` names no register twice. -/
+theorem meetMoves_once (o : Nat) : ∀ (l t : Need) (g g' : Gen TM) (K : List Pole),
+    meetMoves o l t g = some (K, g') → (flattenNeed t).Nodup → (opDsts K).Nodup := by
+  intro l
+  induction l with
+  | none =>
+    intro t g g' K h hn
+    cases t <;> simp only [meetMoves] at h <;>
+      first
+      | (obtain ⟨rfl, rfl⟩ := pureC_some h; exact List.nodup_nil)
+      | cases h
+      | exact (noneC_some h).elim
+  | both x a b _ _ =>
+    intro t g g' K h hn
+    cases t <;> simp only [meetMoves] at h <;>
+      first
+      | (obtain ⟨rfl, rfl⟩ := pureC_some h; exact List.nodup_nil)
+      | cases h
+      | exact (noneC_some h).elim
+  | this rl =>
+    intro t g g' K h hn
+    cases t with
+    | none => simp only [meetMoves] at h; obtain ⟨rfl, rfl⟩ := pureC_some h; exact List.nodup_nil
+    | this rt =>
+      simp only [meetMoves] at h
+      obtain ⟨s, g1, _, h⟩ := bindC_some h
+      obtain ⟨rfl, rfl⟩ := pureC_some h
+      exact nodup_one rt
+    | lax gg r th tt =>
+      simp only [meetMoves] at h
+      obtain ⟨s, g1, _, h⟩ := bindC_some h
+      obtain ⟨rfl, rfl⟩ := pureC_some h
+      rw [opDsts_laxWhole]
+      exact nodup_laxDst hn
+    | pair _ _ => simp only [meetMoves] at h; first | cases h | exact (noneC_some h).elim
+    | both _ _ _ => simp only [meetMoves] at h; first | cases h | exact (noneC_some h).elim
+  | pair lp lq ihp ihq =>
+    intro t g g' K h hn
+    cases t with
+    | none => simp only [meetMoves] at h; obtain ⟨rfl, rfl⟩ := pureC_some h; exact List.nodup_nil
+    | pair tp tq =>
+      simp only [meetMoves] at h
+      obtain ⟨a, g1, h1, h⟩ := bindC_some h
+      obtain ⟨b, g2, h2, h⟩ := bindC_some h
+      obtain ⟨rfl, rfl⟩ := pureC_some h
+      have hn' : (flattenNeed tp ++ flattenNeed tq).Nodup := by simpa only [flattenNeed] using hn
+      obtain ⟨n1, n2, _⟩ := List.nodup_append.1 hn'
+      exact nodup_opDsts_app (ihp tp g g1 a h1 n1) (ihq tq g1 g2 b h2 n2) (meetMoves_dst h1) (meetMoves_dst h2) hn'
+    | lax gg r th tt =>
+      simp only [meetMoves] at h
+      obtain ⟨a, g1, h1, h⟩ := bindC_some h
+      obtain ⟨b, g2, h2, h⟩ := bindC_some h
+      obtain ⟨rfl, rfl⟩ := pureC_some h
+      have hn' : (gg :: r :: (flattenNeed th ++ flattenNeed tt)).Nodup := by simpa only [flattenNeed] using hn
+      have hn2 := (List.nodup_cons.1 (List.nodup_cons.1 hn').2).2
+      obtain ⟨n1, n2, _⟩ := List.nodup_append.1 hn2
+      show (gg :: r :: opDsts (a ++ b)).Nodup
+      exact nodup_two_sub
+        (nodup_opDsts_app (ihp th g g1 a h1 n1) (ihq tt g1 g2 b h2 n2) (meetMoves_dst h1) (meetMoves_dst h2) hn2)
+        (mem_opDsts_app (meetMoves_dst h1) (meetMoves_dst h2)) hn'
+    | this _ => simp only [meetMoves] at h; first | cases h | exact (noneC_some h).elim
+    | both _ _ _ => simp only [meetMoves] at h; first | cases h | exact (noneC_some h).elim
+  | lax gl rl lh lt ihh iht =>
+    intro t g g' K h hn
+    cases t with
+    | none => simp only [meetMoves] at h; obtain ⟨rfl, rfl⟩ := pureC_some h; exact List.nodup_nil
+    | lax gg r th tt =>
+      simp only [meetMoves] at h
+      obtain ⟨g0', ga, _, h⟩ := bindC_some h
+      obtain ⟨s, gb, _, h⟩ := bindC_some h
+      obtain ⟨a, g1, h1, h⟩ := bindC_some h
+      obtain ⟨b, g2, h2, h⟩ := bindC_some h
+      obtain ⟨rfl, rfl⟩ := pureC_some h
+      have hn' : (gg :: r :: (flattenNeed th ++ flattenNeed tt)).Nodup := by simpa only [flattenNeed] using hn
+      have hn2 := (List.nodup_cons.1 (List.nodup_cons.1 hn').2).2
+      obtain ⟨n1, n2, _⟩ := List.nodup_append.1 hn2
+      show (gg :: r :: opDsts (a ++ b)).Nodup
+      exact nodup_two_sub
+        (nodup_opDsts_app (ihh th gb g1 a h1 n1) (iht tt g1 g2 b h2 n2) (meetMoves_dst h1) (meetMoves_dst h2) hn2)
+        (mem_opDsts_app (meetMoves_dst h1) (meetMoves_dst h2)) hn'
+    | this _ => simp only [meetMoves] at h; first | cases h | exact (noneC_some h).elim
+    | pair _ _ => simp only [meetMoves] at h; first | cases h | exact (noneC_some h).elim
+    | both _ _ _ => simp only [meetMoves] at h; first | cases h | exact (noneC_some h).elim
+
 /-- **`+meet-moves` and its ops** (Hoon lines 4980 to 4982): a need that moves and immediates meet. -/
 theorem meetLaw_moves (o : Nat) (l t : Need) :
     MeetLaw (do let ops ← meetMoves o l t; addOps o ops) o l t := by
@@ -380,6 +518,8 @@ theorem meetLaw_moves (o : Nat) (l t : Need) :
       obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
       have hdt := (meetMoves_cel o l t g g1 K hm).2 p hp d hpd
       rw [M.cond_old d (pre.treg d hdt).1]; exact (pre.treg d hdt).2)
+    (meetMoves_once o l t g g1 K hm pre.nodup)
+    (fun r hr => (pre.tnd r (meetMoves_dst hm r hr)).fresh (pre.treg r (meetMoves_dst hm r hr)).2)
   have DF : DefsG g g' (fun x => x ∈ flattenNeed t) :=
     leaf_dfs pre.ok M.rest M.re_le M.cond_old ha _ (fun p hp d hd => Or.inr (by
       have D := M.sem (unproxy g1.cond)
@@ -472,6 +612,12 @@ theorem meetLaw_kern (o r : Nat) (t : Need) :
       · rw [if_neg (by have := (pre.treg d h').1; omega)]; exact (pre.treg d h').2
       · have h1 : g.re + 1 ≤ d := h'.1
         rw [if_neg (by omega)]; exact pre.ok.cond_none (by omega))
+    (kernNeed_once hk pre.nodup (fun x hx => Nat.lt_succ_of_lt (pre.treg x hx).1)).1
+    (fun d hd => by
+      rcases (kernNeed_once hk pre.nodup (fun x hx => Nat.lt_succ_of_lt (pre.treg x hx).1)).2.2 d hd with h' | h'
+      · exact (pre.tnd d h').fresh (pre.treg d h').2
+      · have h1 : g.re + 1 ≤ d := h'.1
+        exact pre.ok.fresh_ge (by omega))
   have UF : UseG g g' o (fun x => x ∈ flattenNeed (Need.this r) ∨ x ∈ flattenNeed t) :=
     useG_leaf (g2 := g2) pre.ok (st.ok pre.ok) (by rw [hg2]) ha hu hcK
       (fun k e hk' => by
@@ -552,7 +698,8 @@ theorem meet_halves {o : Nat} {p q tp tq : Need} {r1 r2 : CM TM Unit} (ihp : Mee
     (hnd : (flattenNeed tp ++ flattenNeed tq).Nodup)
     (hap : ∀ x ∈ flattenNeed p ++ flattenNeed q, x ∉ flattenNeed tp ++ flattenNeed tq)
     (hlp : laxIn false tp = true) (hlq : laxIn false tq = true)
-    (hlc : ∀ x ∈ flattenNeed p ++ flattenNeed q, HoonMap.get g.cond x = none) :
+    (hlc : ∀ x ∈ flattenNeed p ++ flattenNeed q, HoonMap.get g.cond x = none)
+    (htn : ∀ x ∈ flattenNeed tp ++ flattenNeed tq, NoDB g x) :
     Step g g2 (· = o) (fun tag => HoonMap.get g.tags o = some tag) ∧
     (∀ va vb ml, Holds p va ml → Holds q vb ml → ∃ tv : Nat → Option (Option Noun),
       Sem g g2 o (Pin (Need.pair p q) ml) (fits tp va = true ∧ fits tq vb = true)
@@ -565,18 +712,20 @@ theorem meet_halves {o : Nat} {p q tp tq : Need} {r1 r2 : CM TM Unit} (ihp : Mee
   obtain ⟨s1, S1, D1, U1⟩ := ihp g g1 h1 ⟨hok, ho, fun x hx => hl x (List.mem_append_left _ hx),
     fun x hx => ht x (List.mem_append_left _ hx), (List.nodup_append.1 hnd).1,
     fun x hx hx' => hap x (List.mem_append_left _ hx) (List.mem_append_left _ hx'), hlp,
-    fun x hx => hlc x (List.mem_append_left _ hx)⟩
+    fun x hx => hlc x (List.mem_append_left _ hx), fun x hx => htn x (List.mem_append_left _ hx)⟩
   obtain ⟨s2, S2, D2, U2⟩ := ihq g1 g2 h2 ⟨s1.ok hok, Nat.lt_of_lt_of_le ho s1.bo_le,
     fun x hx => Nat.lt_of_lt_of_le (hl x (List.mem_append_right _ hx)) s1.re_le,
     fun x hx => s1.treg (ht x (List.mem_append_right _ hx)), (List.nodup_append.1 hnd).2.1,
     fun x hx hx' => hap x (List.mem_append_right _ hx) (List.mem_append_right _ hx'), hlq,
-    fun x hx => (s1.treg ⟨hl x (List.mem_append_right _ hx), hlc x (List.mem_append_right _ hx)⟩).2⟩
+    fun x hx => (s1.treg ⟨hl x (List.mem_append_right _ hx), hlc x (List.mem_append_right _ hx)⟩).2,
+    fun x hx => D1 x (ht x (List.mem_append_right _ hx)).1 (fun h => hdj x h x hx rfl)
+      (htn x (List.mem_append_right _ hx))⟩
   have s2' := s1.retag (g0 := g) (T0 := (· = o)) ho s2
   refine ⟨s1.trans s2' (fun x _ h => h), fun va vb ml Hp Hq => ?_,
     (D1.wide (fun x _ h => List.mem_append_left _ h)).trans D2 s1.re_le
       (fun x _ h => List.mem_append_right _ h),
     UseG.trans hok
-      (U1.wide (fun x hx => Or.inr (hx.imp (List.mem_append_left _) (List.mem_append_left _)))) s1 U2 s2
+      (U1.wide (fun x hx => Or.inr (hx.imp (List.mem_append_left _) (List.mem_append_left _)))) s1.toU U2 s2.toU
       (Or.inl rfl) (fun x hx => Or.inr (hx.imp (List.mem_append_right _) (List.mem_append_right _)))⟩
   obtain ⟨tv1, sem1⟩ := S1 va ml Hp
   obtain ⟨tv2, sem2⟩ := S2 vb ml Hq
@@ -609,7 +758,7 @@ theorem meetLaw_pair_pair {o : Nat} {p q tp tq : Need} {r1 r2 : CM TM Unit} (ihp
   intro g g' h pre
   obtain ⟨_, g1, h1, h2⟩ := bindC_some h
   obtain ⟨st, S, DF, UF⟩ := meet_halves ihp ihq g g1 g' h1 h2 pre.ok pre.ho pre.lreg pre.treg pre.nodup pre.apart
-    (laxIn_pair pre.lax).1 (laxIn_pair pre.lax).2 pre.lnc
+    (laxIn_pair pre.lax).1 (laxIn_pair pre.lax).2 pre.lnc pre.tnd
   refine ⟨st, fun v ml hh => ?_, DF, UF⟩
   obtain ⟨va, vb, rfl, Hp, Hq⟩ := Holds.pair_inv hh
   obtain ⟨tv, sem⟩ := S va vb ml Hp Hq
@@ -646,6 +795,16 @@ theorem meetLaw_pair_lax {o gt r : Nat} {p q th tt : Need} {r1 r2 : CM TM Unit} 
       rcases hd with rfl | rfl
       · exact hgt.2
       · exact hrt.2)
+    (by
+      show [gt, r].Nodup
+      exact List.nodup_cons.2 ⟨fun hm => hg (by rw [List.mem_singleton.1 hm]; exact List.mem_cons_self),
+        nodup_one r⟩)
+    (fun d hd => by
+      simp only [opDsts, laxPartsOps, List.filterMap_cons, Opt.aliasDst, List.filterMap_nil, List.mem_cons,
+        List.not_mem_nil, or_false] at hd
+      rcases hd with rfl | rfl
+      · exact (pre.tnd _ (by simp [flattenNeed])).fresh hgt.2
+      · exact (pre.tnd _ (by simp [flattenNeed])).fresh hrt.2)
   have UA : UseG g gA o (fun x => x ∈ flattenNeed (Need.pair p q) ∨ x ∈ flattenNeed (Need.lax gt r th tt)) :=
     useG_leaf (g2 := g) pre.ok (sA.ok pre.ok) rfl hA huA hcA (fun _ _ h => Or.inl h) (fun p hp x hx => Or.inr (by
       simp only [laxPartsOps, List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -670,9 +829,14 @@ theorem meetLaw_pair_lax {o gt r : Nat} {p q th tt : Need} {r1 r2 : CM TM Unit} 
     (fun x hx => Nat.lt_of_lt_of_le (pre.lreg x hx) sA.re_le) (fun x hx => sA.treg (pre.treg x (hin x hx))) hnd2
     (fun x hx hx' => pre.apart x hx (hin x hx')) (laxIn_mono th laxh.1) (laxIn_mono tt laxh.2)
     (fun x hx => (sA.treg ⟨pre.lreg x hx, pre.lnc x hx⟩).2)
+    (fun x hx => noDB_addOps hA pre.ok.nodrop (pre.tnd x (hin x hx)) (fun p hp d hd => by
+      simp only [laxPartsOps, List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl <;> simp only [Opt.aliasDst, Option.some.injEq] at hd <;> subst hd
+      · rw [unproxy_fix hgt.2]; exact fun e => hg (by rw [e]; exact List.mem_cons_of_mem _ hx)
+      · rw [unproxy_fix hrt.2]; exact fun e => hr (by rw [e]; exact hx)))
   have sH' := sA.retag (g0 := g) (T0 := (· = o)) pre.ho sH
   refine ⟨sA.trans sH' (fun x _ h => h), fun v ml hh => ?_, DA.trans DH sA.re_le (fun x _ h => hin x h),
-    UseG.trans pre.ok UA sA UH sH (Or.inl rfl) (fun x hx => Or.inr (hx.imp id (hin x)))⟩
+    UseG.trans pre.ok UA sA.toU UH sH.toU (Or.inl rfl) (fun x hx => Or.inr (hx.imp id (hin x)))⟩
   obtain ⟨va, vb, rfl, Hp, Hq⟩ := Holds.pair_inv hh
   obtain ⟨tvH, semH⟩ := S va vb ml Hp Hq
   refine ⟨fun x => if x = r then some (some (A 0)) else if x = gt then some (some (A 1)) else tvH x, ?_⟩
@@ -740,12 +904,17 @@ theorem meetLaw_pair_both {o rt : Nat} {p q th tt : Need} {rw' r1 r2 : CM TM Uni
     fun x hx => by simp only [flattenNeed, List.mem_singleton] at hx; subst hx; exact hrt,
     by simp [flattenNeed], fun x hx hx' => by
       simp only [flattenNeed, List.mem_singleton] at hx'
-      exact pre.apart x hx (by rw [hx']; simp [flattenNeed]), rfl, pre.lnc⟩
+      exact pre.apart x hx (by rw [hx']; simp [flattenNeed]), rfl, pre.lnc,
+    fun x hx => by
+      simp only [flattenNeed, List.mem_singleton] at hx; subst hx; exact pre.tnd _ (by simp [flattenNeed])⟩
   have lb := laxIn_both pre.lax
   obtain ⟨sH, S, DH, UH⟩ := meet_halves ihp ihq gA g1 g' h1 h2 (sA.ok pre.ok) (Nat.lt_of_lt_of_le pre.ho sA.bo_le)
     (fun x hx => Nat.lt_of_lt_of_le (pre.lreg x hx) sA.re_le) (fun x hx => sA.treg (pre.treg x (hin x hx))) hnd2
     (fun x hx hx' => pre.apart x hx (hin x hx')) lb.1 lb.2
     (fun x hx => (sA.treg ⟨pre.lreg x hx, pre.lnc x hx⟩).2)
+    (fun x hx => DA x (pre.treg x (hin x hx)).1 (fun h => by
+      simp only [flattenNeed, List.mem_singleton] at h
+      exact hrn (by rw [← h]; exact hx)) (pre.tnd x (hin x hx)))
   have sH' := sA.retag (g0 := g) (T0 := (· = o)) pre.ho sH
   refine ⟨sA.trans sH' (fun x _ h => h), fun v ml hh => ?_,
     (DA.wide (fun x _ h => by
@@ -753,7 +922,7 @@ theorem meetLaw_pair_both {o rt : Nat} {p q th tt : Need} {rw' r1 r2 : CM TM Uni
       simp only [flattenNeed, List.mem_cons]; exact Or.inl h)).trans DH sA.re_le (fun x _ h => hin x h),
     UseG.trans pre.ok (UA.wide (fun x hx => Or.inr (hx.imp id (fun h => by
       simp only [flattenNeed, List.mem_singleton] at h
-      simp only [flattenNeed, List.mem_cons]; exact Or.inl h)))) sA UH sH (Or.inl rfl)
+      simp only [flattenNeed, List.mem_cons]; exact Or.inl h)))) sA.toU UH sH.toU (Or.inl rfl)
       (fun x hx => Or.inr (hx.imp id (hin x)))⟩
   obtain ⟨va, vb, rfl, Hp, Hq⟩ := Holds.pair_inv hh
   obtain ⟨tvA, semA⟩ := SA (Noun.cell va vb) ml hh
@@ -832,6 +1001,10 @@ theorem wholeLaw_pair {o d : Nat} {p q : Need} {rp rq : Nat → CM TM Unit}
     (fun x hx => by
       simp only [opDsts, List.filterMap_cons, Opt.aliasDst, List.filterMap_nil, List.mem_singleton] at hx
       subst hx; exact hdt.2)
+    (by show [d].Nodup; exact nodup_one d)
+    (fun x hx => by
+      simp only [opDsts, List.filterMap_cons, Opt.aliasDst, List.filterMap_nil, List.mem_singleton] at hx
+      subst hx; exact (pre.tnd _ (by simp [flattenNeed])).fresh hdt.2)
   have UA : UseG g gA o (fun x => x ∈ flattenNeed (Need.pair p q) ∨ x ∈ flattenNeed (Need.this d)) :=
     useG_leaf (g2 := { g with re := g.re + 1 + 1 }) pre.ok (sA.ok pre.ok) rfl hA huA hcA
       (fun _ _ h => Or.inl h) (fun p hp x hx => by
@@ -872,11 +1045,23 @@ theorem wholeLaw_pair {o d : Nat} {p q : Need} {rp rq : Nat → CM TM Unit}
       simp only [flattenNeed, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hx'
       have := pre.lreg x hx
       omega) rfl rfl (fun x hx => (sA.treg ⟨pre.lreg x hx, pre.lnc x hx⟩).2)
+    (fun x hx => by
+      simp only [flattenNeed, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hx
+      have hx' : g.re ≤ x := by rcases hx with rfl | rfl <;> omega
+      refine noDB_addOps hA pre.ok.nodrop (pre.ok.noDB_ge hx') (fun p hp d' hd' => ?_)
+      simp only [List.mem_singleton] at hp
+      subst hp
+      simp only [Opt.aliasDst, Option.some.injEq] at hd'
+      subst hd'
+      show unproxy g.cond _ ≠ x
+      rw [unproxy_fix hdt.2]
+      have := hdt.1
+      omega)
   have sH' := sA.retag (g0 := g) (T0 := (· = o)) pre.ho sH
   refine ⟨sA.trans sH' (fun x _ h => h), fun v ml hh' => ?_, DA.trans DH sA.re_le (fun x hx h => by
     simp only [flattenNeed, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at h
     omega),
-    UseG.trans pre.ok UA sA UH sH (Or.inl rfl) (fun x hx => by
+    UseG.trans pre.ok UA sA.toU UH sH.toU (Or.inl rfl) (fun x hx => by
       rcases hx with h | h
       · exact Or.inr (Or.inl h)
       · simp only [flattenNeed, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,

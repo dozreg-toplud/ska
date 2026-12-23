@@ -211,7 +211,7 @@ changed. -/
 theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo) (hpro : pro < s1.g.re)
     (region : List Nat) (houts : HoonMap.get s1.soft out = none)
     (houtb : ∀ b2, HoonMap.get s1.g.blocks out = some b2 → b2.par = [])
-    (hpc : HoonMap.get s1.g.cond pro = none) (houtc : CelLab s1 out) :
+    (hpc : HoonMap.get s1.g.cond pro = none) (houtc : CelLab s1 out) (hpf : DefFresh s1 [pro]) :
     CallExt s1 (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩) region := by
   have ok3 : StOK (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩) := by
     refine StOK_emit (StOK_re (StOK_re hok)) _ ?_ ?_ ?_
@@ -232,6 +232,7 @@ theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1
         hout houtb (houtc.same rfl) (hp := fun d hd => by
           have hd' : d = pro := by simpa [opDsts, Opt.aliasDst] using hd
           rw [hd']; exact hpc)
+        (hfr := (hpf.same rfl).sub (fun r hr => by simpa [opDsts, Opt.aliasDst] using hr))
       celKeep := by cel_keep
       parKeep := by par_keep
       bo_le := Nat.le_succ _
@@ -279,6 +280,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hpro : pro < s1.g.re := hG.regs pro (by rw [lazyRegs_ofSure]; simp [flattenNeed])
   have hpc : HoonMap.get s1.g.cond pro = none := hG.ncond pro (by rw [lazyRegs_ofSure]; simp [flattenNeed])
   have X0 := nok_ext hok out pro hout hpro region hG.th_soft (par_nil_of_unp hG.th_blk) hpc hG.cel.thC
+    (hG.defFresh.sub (fun r hr => by rw [List.mem_singleton.1 hr, lazyRegs_ofSure]; simp [flattenNeed]))
   obtain ⟨s3, hs3⟩ : ∃ s3 : GenSf TM, s3 =
       emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩ := ⟨_, rfl⟩
   rw [← hs3] at h4 X0

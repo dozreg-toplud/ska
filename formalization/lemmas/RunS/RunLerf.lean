@@ -414,7 +414,13 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
     ⟨hok2.gok, by rw [hre2]; exact hre1, fun y hy => by rw [hre2]; exact hlreg y hy, hk,
       fun e he => by rw [hbo2]; exact Nat.lt_succ_of_lt (hentlt e he),
       fun e he y hy => ⟨hG.regs y (hentreg e he y hy), by rw [hc2]; exact hG.ncond y (hentreg e he y hy)⟩,
-      hend, hlaxe, fun y hy => by rw [hc2]; exact cond_none_of_ge hok (hlreg y hy).1⟩
+      hend, hlaxe, fun y hy => by rw [hc2]; exact cond_none_of_ge hok (hlreg y hy).1,
+      fun e he y hy => by
+        rw [hs2]
+        exact NoDB.emitS (s := ⟨g1, s.soft, s.sofp⟩)
+          (by rw [hg1]; exact fun o b hb => (hG.once y (hentreg e he y hy)).blk_raw hb) _
+          (by simp [Opt.blockDefs]),
+      hepw⟩
   obtain ⟨sw, SW, DW⟩ := lerfWalk_law (N := s.g.re) laz.ents s2.g g3 hw wpre
   have ok3 : GOK g3 := sw.ok hok2.gok
   have h3re : g1.re ≤ g3.re := by have := sw.re_le; rw [hre2] at this; exact this
@@ -454,6 +460,13 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
       refine ⟨by omega, ?_⟩
       rw [sw.cond_old x (by rw [hre2]; exact this.2), hc2]; exact cond_none_of_ge hok this.1
     · exact ⟨h1.2, ok3.cond_none h1.1⟩
+  have ND2 : ∀ y, NoDef s y → NoDef s2 y := fun y h => by
+    rw [hs2]
+    exact (h.same (s' := ⟨g1, s.soft, s.sofp⟩) (by rw [hg1]) (by rw [hg1]) rfl).emit _ (by simp [Opt.blockDefs])
+  have ND3 : ∀ y, y < g1.re → (∀ e ∈ laz.ents, y ∉ flattenNeed e.sure.ned) → NoDef s2 y →
+      NoDef (⟨g3, s.soft, s.sofp⟩ : GenSf TM) y := fun y hy hn h =>
+    DefsG.defs (s := s2) (s' := ⟨g3, s.soft, s.sofp⟩) DW (by rw [hs2]; rfl) y (by rw [hre2]; exact hy)
+      (fun ⟨e, he, hm⟩ => hn e he hm) h
   -- the moves in the hop block
   obtain ⟨sa, hc5, hre5, hbo5, hu5⟩ := step_addOps (Tg := fun _ => False) ha ok4
     (fun p hp x hx => (hcn x (C.kregs p hp x hx)).1)
@@ -461,6 +474,19 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
     (fun d hd => by
       obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
       exact (hcn d (C.kregs p hp d (aliasDst_mem hpd))).2)
+    C.dnd
+    (fun d hd o b hb => by
+      have hb3 : HoonMap.get g3.blocks o = some b := by rw [C.rest] at hb; exact hb
+      have hm := List.mem_append.1 (lop_dst C.lop d hd)
+      have hcd : HoonMap.get g3.cond d = none := by
+        rw [← hc4]; exact (hcn d (hm.elim Or.inl (fun h' => Or.inr (Or.inl h')))).2
+      have h2 : NoDef s2 d ∧ (∀ e ∈ laz.ents, d ∉ flattenNeed e.sure.ned) ∧ d < g1.re := by
+        rcases hm with h1 | h1
+        · exact ⟨ND2 d (hG.once d (hsnreg d h1)), fun e he hm' => hesn e he d hm' h1,
+            by have := hG.regs d (hsnreg d h1); omega⟩
+        · exact ⟨ND2 d (NoDef.of_ge hok (hlreg d h1).1), fun e he hm' => by
+            have := hG.regs d (hentreg e he d hm'); have := (hlreg d h1).1; omega, (hlreg d h1).2⟩
+      exact (ND3 d h2.2.2 h2.2.1 h2.1).fresh1 (s := ⟨g3, s.soft, s.sofp⟩) hcd o b hb3)
   have hKfix : K.map (renPole (unproxy g4.cond)) = K :=
     (List.map_congr_left (g := id) fun p hp => renPole_id _ p fun y hy =>
       unproxy_fix (hcn y (C.kregs p hp y hy)).2).trans (List.map_id _)
@@ -505,13 +531,6 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
     exact ⟨b5, hb5, e5.trans e3⟩
   have cr := copyNeed_rel _ _ _ _ _ _ _ hc
   -- (DEFS): the hop block, the walk, the moves
-  have ND2 : ∀ y, NoDef s y → NoDef s2 y := fun y h => by
-    rw [hs2]
-    exact (h.same (s' := ⟨g1, s.soft, s.sofp⟩) (by rw [hg1]) (by rw [hg1]) rfl).emit _ (by simp [Opt.blockDefs])
-  have ND3 : ∀ y, y < g1.re → (∀ e ∈ laz.ents, y ∉ flattenNeed e.sure.ned) → NoDef s2 y →
-      NoDef (⟨g3, s.soft, s.sofp⟩ : GenSf TM) y := fun y hy hn h =>
-    DefsG.defs (s := s2) (s' := ⟨g3, s.soft, s.sofp⟩) DW (by rw [hs2]; rfl) y (by rw [hre2]; exact hy)
-      (fun ⟨e, he, hm⟩ => hn e he hm) h
   have ND5 : ∀ y, y ∉ K.filterMap Opt.aliasDst → NoDef (⟨g3, s.soft, s.sofp⟩ : GenSf TM) y →
       NoDef (⟨g', s.soft, s.sofp⟩ : GenSf TM) y := fun y hy h =>
     NoDef.of_raw (s := ⟨g', s.soft, s.sofp⟩)

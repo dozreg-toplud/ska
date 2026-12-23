@@ -410,7 +410,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         keep := fun o b hb => by
           have ho := hlt1 _ (by rw [hb]; rfl)
           exact L.keep o b (by rw [U56 o ho, U35 o ho, X.frame o ho]; exact hb)
-        vw := fun hT _ _ => hT.n _ _ _ _ _
+        vw := fun _ hT _ _ => hT.n _ _ _ _ _
         front := fun o b _ hb _ => by
           have ho := hlt1 _ (by rw [hb]; rfl)
           exact front_of_eq (by rw [L.frame o (by omega) (fun q hq => by have := (eF q hq).1; omega), U56 o ho,
@@ -884,13 +884,14 @@ theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : ou
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
     (hsl : sureNoLax sur = true) (hbv : bl.less ≠ Sock.void)
     (hpl0 : ∀ c : SoftCall, c.b = bl → c.rin = rin → c.key = key → pl = softCallP c (flattenNeed subNed) pro)
-    (hpn : HoonMap.get s1.g.cond pro = none) (houtb : NoPar s1 out) :
+    (hpn : HoonMap.get s1.g.cond pro = none) (houtb : NoPar s1 out) (hpF : DefFresh s1 [pro]) :
     CallExt s1 (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
       (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region) region := by
   refine born_ext hok _ ?_ ?_ ?_ _ ?_ hv (fun _ => hpro) rfl region
     (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact houts) rfl hnd hsc hsl hbv
     (fun _ => by rw [hpl0 (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) rfl rfl rfl]; rfl)
     (fun hk => by cases hk) (Nat.zero_le 2) (fun _ => hpn) (fun hk => by cases hk) (fun _ => houtb)
+    (fun _ => hpF)
   · intro t ht
     simp [finTargets, jmp0] at ht
     rw [ht]; exact hout
@@ -969,6 +970,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     exact born_ext_call hok1 out pro hout hre1 pl b subNed
       (fun x hx => by have := (hreg x hx).2; omega) hpl rin _ aux ckey region hso hnd hsc
       (hen.surNoLax b _ hneed) (hen.bell b _ hneed) hpl0 hpc (par_nil_of_unp MID.blk)
+      (DefFresh.of_noDef fun r hr => by rw [List.mem_singleton.1 hr]; exact ⟨MID.pro_nodef, MID.ncond⟩)
   have X : CallExt (rew s1 sa.g.re) s3 region := X0.rew (by omega)
   rw [← hs3] at h4
   have hbo3 : s3.g.bo = s1.g.bo + 5 := by rw [hs3]; rfl
@@ -1542,6 +1544,7 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   have hre1 : sx.g.re < s1.g.re := KF.re_lt
   have MID : CallMid sa M s1 out pro :=
     { ok := KF.ok
+      pro_nodef := KF.nodef
       nodef := fun r h1 h2 => KF.defs r (by omega) (fun hl => by have h3 : M ≤ r := (Pq.regs r hl).1; omega)
         (Pq.defs r h2 (fun h => h) (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok h1) rfl rfl rfl))
       bo := by omega
@@ -1688,6 +1691,7 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   have hre1 : sx.g.re < s1.g.re := KF.re_lt
   have MID : CallMid sa M s1 out pro :=
     { ok := KF.ok
+      pro_nodef := KF.nodef
       nodef := fun r h1 h2 => KF.defs r (by omega) (fun hl => by have h3 : M ≤ r := (Pq.regs r hl).1; omega)
         (Pq.defs r h2 (fun h => h) (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok h1) rfl rfl rfl))
       bo := by omega
@@ -2153,6 +2157,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       (by intro t ht; rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht) rfl hnd hsc
       (hen.surNoLax b _ hneed) (hen.bell b _ hneed) (fun hk => by cases hk) (fun hk => by cases hk)
       (Nat.le_succ 1) (fun hk => by cases hk) (fun _ => rfl) (fun h1 => absurd rfl h1)
+      (fun h0 => by simp [newRec] at h0)
     · intro t ht
       rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht
     · intro x hx
