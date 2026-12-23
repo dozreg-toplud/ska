@@ -218,7 +218,7 @@
 # `+alias` (run four), the 20 bells, leaves first.  The arms of its `|^` core (`rn`, `join-reg`, `param-info`,
 # `join-info`, `join-imms`) and the gates built in its `$` are stated on the core as their context (`{ctx}`): `gen` is
 # at 6 of the core (`new` 12, `old` 26, `info` 54, `imms` 110, `info-local` 222, `imms-local` 446, `rev` 894, `folded`
-# 895), the gate of `+alias` at 7 (its sample at 14: `n-args` 28, `blocks` 58, `rev` 118, `topo` 119), the library at
+# 895), the gate of `+alias` at 7 (its SAMPLE at 30: `n-args` 60, `blocks` 122, `rev` 246, `topo` 247), the library at
 # 2097151.  The model is the twin of lemmas/Link/ModelEq/AliasT.lean at `Map := TreapMap mugF`, `M := FinMap`.
 # `rn`: `|=(r=@uvre ^-(@uvre (~(gut by old.gen) r r)))`
 's5/alias/$/^0/rn/$': dict(model='rnT', call='rnT old r', recursive=False, extra=['rnT'],
@@ -331,3 +331,199 @@
     alts=['(exact «s5/alias/$/^0/join-imms/$/^0».l2 lib _ _ _ hl2 _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) (joinImmsP_run a b) rfl rfl _ _)'],
     imports=['lemmas.Link.ModelEq.AliasJoinLink'],
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+# THE 12 LOOP BELLS OF `+alias` (run five), leaves first.  The gates built in the arm `$` of the `|^` stand under the
+# pushes of that arm (`pre`, then `info`, `imms`, `bob`, ..) on the core as `{ctx}`.
+# the gate of the `+roll` over the jumps of an unreachable block: `|=([j=jmp acc=_rev.gen] (~(del ju acc) there.j o))`,
+# `o` is `i.topo` (494 of the core: the gate of `+alias` is at 7, its SAMPLE at 30: `n-args` 60, `blocks` 122, `rev` 246, `topo` 247)
+'s5/alias/$/^0/$/^0/$': dict(model='delJuB', call='delJuB acc j.there o', extra=['delJuA_l2', 'delJuB'],
+    binders='(j : Jmp) (acc : FinMap Nat (FinMap Nat Unit)) (o : Nat)',
+    trap=dict(of='s5/alias/$', name='del', rec=False, res='(jug @uwoo @uwoo)',
+              vars=[('j', 'jmp'), ('acc', '(jug @uwoo @uwoo)')],
+              subj='C {fol} (C (C {j} {acc}) (C spre {ctx}))'),
+    imports=['lemmas.Link.ModelEq.AliasLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(ho : slot? 494 ctx = some (A o))']),
+# the gates of the two `+roll` over `t.pre`: `|=([o1=@uwoo acc=_(~(got by info.gen) i.pre)] (join-info acc (~(got by
+# info.gen) o1)))` and the same with `imms.gen` / `join-imms` (the second stands under the push of `info`)
+'s5/alias/$/^0/$/^2/$': dict(model='jiStepT', call='jiStepT info acc o1', partial=True, extra=['jiStepT'],
+    binders='(info : InfoMaps) (o1 : Nat) (acc : TreapMap Hoon.mugF (InfoRegT FinMap))',
+    trap=dict(of='s5/alias/$', name='ji', rec=False, res='(map @uvre info-reg)',
+              vars=[('o1', '@uwoo'), ('acc', '(map @uvre info-reg)')],
+              subj='C {fol} (C (C {o1} {acc}) (C spre {ctx}))'),
+    imports=['lemmas.Link.ModelEq.AliasWalkLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hinfo : slot? 54 ctx = some (infoMapsN info))']),
+'s5/alias/$/^0/$/^9/$': dict(model='jmStepT', call='jmStepT imms acc o1', partial=True, extra=['jmStepT'],
+    binders='(imms : ImmsMaps) (o1 : Nat) (acc : FinMap Noun (FinMap Nat Unit))',
+    trap=dict(of='s5/alias/$', name='jm', rec=False, res='(jug * @uvre)',
+              vars=[('o1', '@uwoo'), ('acc', '(jug * @uvre)')],
+              subj='C {fol} (C (C {o1} {acc}) (C sinfo (C spre {ctx})))'),
+    imports=['lemmas.Link.ModelEq.AliasWalkLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(himms : slot? 110 ctx = some (immsMapsN imms))']),
+# the trap of the entry block: `|-  ?:  =(r n-args)  [info gen]  =.  info  (~(put by info) r *info-reg)  $(r +(r))`;
+# the product is `[info gen]` with `gen` the noun at 6 of the core (`renc`); model with fuel (`entryLoopT_run`)
+'s5/alias/$/^0/$/^1/$': dict(model='entryLoopT', call='entryLoopT nargs n r info', partial=True,
+    binders='(nargs n r : Nat) (info : TreapMap Hoon.mugF (InfoRegT FinMap)) (sgen : Noun)',
+    renc='(C (HoonMap.toNoun InfoRegT.toNoun {}) sgen)', rtype='TreapMap Hoon.mugF (InfoRegT FinMap)',
+    trap=dict(of='s5/alias/$', name='entry', res='(map @uvre info-reg)',
+              vars=[('r', '@uvre'), ('info', '(map @uvre info-reg)')],
+              subj='C {fol} (C {r} (C {info} (C spre {ctx})))'),
+    extra=['infoReg_bunt_noun'],
+    imports=['lemmas.Link.ModelEq.AliasWalkLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hn : slot? 60 ctx = some (A nargs))', '(hgen : slot? 6 ctx = some sgen)']),
+# the two lens gates of `%con` that call `+put:in` (the other lenses are no bells): `|=(info-reg +<(hed-of (~(put in
+# hed-of) new)))`, built under the pushes `info`, `new` of the branch; the bell knows the pushed `info` (the bunt): `{part:sinfo}`
+'s5/alias/$/^0/$/^12/$/^3/$': dict(model='lensHedT', call='lensHedT i d', extra=['lensHedT', 'putInA_l2'],
+    binders='(i : InfoRegT FinMap) (d : Nat)',
+    trap=dict(of='s5/alias/$', name='lhed', rec=False, res='info-reg',
+              vars=[('i', 'info-reg'), ('d', '@uvre')],
+              subj='C {fol} (C {i} (C {part:sinfo} (C {d} {ctx})))'),
+    imports=['lemmas.Link.ModelEq.AliasWalkLink'],
+    hyps=['(hl2 : slot? 8589934591 ctx = some Pill.layer2)']),
+'s5/alias/$/^0/$/^12/$/^4/$': dict(model='lensTelT', call='lensTelT i d', extra=['lensTelT', 'putInA_l2'],
+    binders='(i : InfoRegT FinMap) (d : Nat)',
+    trap=dict(of='s5/alias/$', name='ltel', rec=False, res='info-reg',
+              vars=[('i', 'info-reg'), ('d', '@uvre')],
+              subj='C {fol} (C {i} (C {part:sinfo} (C {d} {ctx})))'),
+    imports=['lemmas.Link.ModelEq.AliasWalkLink'],
+    hyps=['(hl2 : slot? 8589934591 ctx = some Pill.layer2)']),
+# the gate of the `+turn` over `edges` in the parameter trap: `|=([p=@uwoo args=(list (unit @uvre))] ?>(?=(^ args)
+# ?~(i.args ~ `(~(got by (~(got by info.gen) p)) u.i.args))))`, the twin's `aliasInT` as `aliasInL` (the edge as two
+# arguments: a script splits the `match` of a hypothesis on a variable, not on a pair); it stands under the push `new`
+# in the trap (`{row:..}`: the trap's battery) under `out`, `edges`, `bob`, `imms`, `info`, `pre`
+'s5/alias/$/^0/$/^11/$/^0/$': dict(model='aliasInL', partial=True,
+    call='aliasInL info p args', extra=['aliasInL'],
+    binders='(info : InfoMaps) (p : Nat) (args : List (Option Nat))',
+    trap=dict(of='s5/alias/$', name='ins', rec=False, res='(unit info-reg)',
+              vars=[('p', '@uwoo'), ('args', '(list (unit @uvre))')],
+              subj='C {fol} (C (C {p} {args}) (C snew (C {row:s5/alias/$/^0/$/^11/$} (C sout (C sedges (C sbob (C simms (C sinfo (C spre {ctx})))))))))'),
+    # the list of the edge is split where the run first stops (`l2_peek` opens an encoder of ONE argument, not
+    # `listNoun f x`; split before `rw [.._run ..]` the `den_fit` of that step fails), the model's hypothesis with it
+    alts=['((cases args <;> (first | (simp at he; done) | (rename_i a_ t_; cases a_ <;> (first | dsimp only at he | simp only [] at he | skip)))) '
+          '<;> (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, reduceCtorEq] at he)) '
+          '<;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))'],
+    imports=['lemmas.Link.ModelEq.AliasWalkLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hinfo : slot? 54 ctx = some (infoMapsN info))']),
+# the gate of the `+turn` over `pre` that collects the edges into `o`: `+got:by` of `new.gen`, `+get-jmps` (inlined:
+# `getJmpsH`), `+murn` with a gate that is no bell (its Nock is run where `murn_l2` asks for it)
+'s5/alias/$/^0/$/^10/$': dict(model='edgeStepT', call='edgeStepT new o p', partial=True,
+    binders='(new : TreapMap Hoon.mugF Blob) (o : Nat) (p : Nat)',
+    trap=dict(of='s5/alias/$', name='edge', rec=False, res='(list [p=@uwoo args=(list (unit @uvre))])',
+              vars=[('p', '@uwoo')],
+              subj='C {fol} (C {p} (C sbob (C simms (C sinfo (C spre {ctx})))))'),
+    extra=['edgeStepT', 'getJmpsH', 'Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'listNoun_nil_l2'],
+    # the list of jumps is written out by the run (the terminator is split): `murn_l2` at a list of two, one, none
+    alts=['(first | (l2_rw (murn_l2 lib Jmp.toNoun (fun x : Nat × List (Option Nat) => C (A x.1) (listNoun (unitNoun A) x.2)) (fun j : Jmp => if j.there = o then some (p, j.args) else none) (L := [_, _])) (first | rfl | (intro x _ gul tr; obtain ⟨xa, xt⟩ := x; by_cases hto : xt = o <;> l2_simp [slotLit, Jmp.toNoun_mk, unitNoun_l2_none, unitNoun_l2_some, hto] <;> done))) '
+          '| (l2_rw (murn_l2 lib Jmp.toNoun (fun x : Nat × List (Option Nat) => C (A x.1) (listNoun (unitNoun A) x.2)) (fun j : Jmp => if j.there = o then some (p, j.args) else none) (L := [_])) (first | rfl | (intro x _ gul tr; obtain ⟨xa, xt⟩ := x; by_cases hto : xt = o <;> l2_simp [slotLit, Jmp.toNoun_mk, unitNoun_l2_none, unitNoun_l2_some, hto] <;> done))) '
+          '| (l2_rw (murn_l2 lib Jmp.toNoun (fun x : Nat × List (Option Nat) => C (A x.1) (listNoun (unitNoun A) x.2)) (fun j : Jmp => if j.there = o then some (p, j.args) else none) (L := [])) (first | rfl | (intro x _ gul tr; obtain ⟨xa, xt⟩ := x; by_cases hto : xt = o <;> l2_simp [slotLit, Jmp.toNoun_mk, unitNoun_l2_none, unitNoun_l2_some, hto] <;> done))))'],
+    imports=['lemmas.Link.ModelEq.AliasWalkLink', 'lemmas.Link.ModelEq.TopoSet'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hnew : slot? 12 ctx = some (HoonMap.toNoun Blob.toNoun new))', '(ho : slot? 494 ctx = some (A o))']),
+# THE PARAMETER TRAP: `|-  ?~  par.bob  [(flop out) gen]  ..  $(par.bob t.par.bob, edges (turn edges ..))`.  It changes
+# `info-local.gen` IN THE CORE, so the subject is written out down to the gate of `+alias`, which is `{ctx}` (the
+# library at 524287 of it); the battery of the `|^` core is a part that the bell knows (`{part:scb}`).  Product
+# `[(flop out) gen]` (`renc`).  Model `aliasParsL` (AliasWalkLink.lean: the two `+turn` as `mapM` of their gates;
+# `aliasParsL_eq` to the twin's `aliasParsB`).  `alts`: `+turn` at the gate `ins` (a bell: its entry at the core
+# written out), `+turn` at the gate of the tails (no bell: its Nock is run)
+'s5/alias/$/^0/$/^11/$': dict(model='aliasParsL', call='aliasParsL info out par edges loc', partial=True,
+    binders='(info : InfoMaps) (out : List Nat) (par : List Nat) (edges : List (Nat × List (Option Nat))) (loc : TreapMap Hoon.mugF (InfoRegT FinMap))',
+    renc='(C (listNoun A {0}.1) (C snew (C sold (C (infoMapsN info) (C simmsg (C (HoonMap.toNoun InfoRegT.toNoun {0}.2) sgt))))))',
+    rtype='List Nat × TreapMap Hoon.mugF (InfoRegT FinMap)',
+    trap=dict(of='s5/alias/$', name='pars', res='(list @uvre)',
+              vars=[('out', '(list @uvre)'), ('edges', '(list [p=@uwoo args=(list (unit @uvre))])'), ('par', '(list @uvre)'), ('info', '(map @uwoo (map @uvre info-reg))'), ('loc', '(map @uvre info-reg)')],
+              subj='C {fol} (C {out} (C {edges} (C (C {par} sbt) (C simms (C sinfo (C spre (C {part:scb} (C (C snew (C sold (C {info} (C simmsg (C {loc} sgt))))) {ctx}))))))))'),
+    extra=['edgeTailT', 'listNoun_nil_l2'],
+    alts=['(l2_rw (turnM_l2 lib (fun e : Nat × List (Option Nat) => C (A e.1) (listNoun (unitNoun A) e.2)) (unitNoun (fun x : InfoRegT FinMap => x.toNoun)) (fun e => aliasInL info e.1 e.2)) '
+          '(first | assumption | rfl | (simp [listNoun]; done) '
+          "| (intro e _ y hy gul tr; exact «s5/alias/$/^0/$/^11/$/^0».l2 lib info e.1 e.2 (by simp [slotLit, *]) (by simp [slotLit]) y _ _ "
+          '(by first | den_fit! | den_door! | den_door | den_fit) hy rfl rfl gul tr)))',
+          '(l2_rw (turnM_l2 lib (fun e : Nat × List (Option Nat) => C (A e.1) (listNoun (unitNoun A) e.2)) (fun e : Nat × List (Option Nat) => C (A e.1) (listNoun (unitNoun A) e.2)) edgeTailT) '
+          '(first | assumption | rfl | (simp [listNoun]; done) '
+          '| (intro e _ y hy gul tr; obtain ⟨ep, ea⟩ := e; cases ea <;> simp [edgeTailT] at hy; subst hy; l2_simp [slotLit, listNoun]; done)))'],
+    imports=['lemmas.Link.ModelEq.AliasWalkLink'],
+    hyps=['(hl2 : slot? 524287 ctx = some Pill.layer2)']),
+# THE GATE OF THE `+roll` OVER THE BODY: `|=([op=pole body-new=(list pole) gen-init=_gen] =.(gen gen-init ?-(-.op ..)))`.
+# It stands under the pushes `par-new`, `bob`, `imms`, `info`, `pre` and puts its `gen-init` into the core (1022), so
+# the subject is written out down to the gate of `+alias` (`{ctx}`: the library at 524287).  Of `gen` the body changes
+# `old`, `info-local`, `imms-local`: three variables of the sample; product `[body-new gen]` (`renc`).  Model
+# `aliasStepL` (AliasWalkLink.lean) = the twin's `aliasStepB` on the three parts.
+'s5/alias/$/^0/$/^12/$': dict(model='aliasStepL', partial=True, recursive=False,
+    call='aliasStepL body_new old loc imml op',
+    extra=['aliasStepL', 'aliasStepB', 'aliasOpB', 'jabT', 'InfoRegT.loobImm', 'wut_setN', 'slot2_setN', 'infoReg_cells', 'getJuS_l2', 'putJuI_l2',
+           'putBunt_l2', 'putImm_l2', 'putCon_l2', 'putHed_l2', 'putTel_l2', 'immInfoT_eq', 'conInfoT_eq', 'hedInfoT_eq', 'telInfoT_eq',
+           'InfoRegT.toNoun_mk', 'InfoRegT.toNoun_wut', 'InfoRegT.toNoun_ne_atom', 'InfoRegT.atom_ne_toNoun', 'unitNoun_l2_none', 'unitNoun_l2_some', 'unitNoun_A_eq', 'unitNoun_n_eq'],
+    # `rn` on the core with `gen-init` in it: the renaming is named (the rewrite does not fix it, a side goal reads it);
+    # `(turn v.op rn)`; `n.res` of a set that is not `~`
+    alts=['(l2_rw («s5/alias/$/^0/rn».l2 lib (old := old)) (first | assumption | den_fit! | (simp [nock_exec, *]; done)))',
+          '(l2_rw (turnT_l2 lib A A (rnT old)) (first | rfl | (intro x _ gul tr; exact «s5/alias/$/^0/rn».l2 lib (by den_fit!) old x (by simp [nock_exec, *]) (by simp [nock_exec, *]) gul tr) | (simp [listNoun]; done)))',
+          '(l2_rw (slot2_setN _) (first | assumption | (simp [*]; done)))',
+          # a value of `info-local` is opened by its fields as soon as it is there (else the simproc `slotLit` reads through
+          # `x.toNoun` at a variable, `l2_peek` names `x.is-loob`, and the equation is gone when `+jab:by` reads the key again)
+          '(cases ‹InfoRegT FinMap›)',
+          # the model's hypothesis has lost its name where an `∃` was opened (`(get m k).bind ..`): it is `he` again, so
+          # that the script's `l2_split_sym at he` settles the model's test with the run's
+          'l2m_he',
+          # `?=([~ ?] has-imm)` where both tests of the run have failed: the model's `match` is `false` (`loobImm_ne`)
+          '((have hlm := loobImm_ne _ ‹¬A 0 = _› ‹¬A 1 = _›); (simp only [InfoRegT.loobImm] at hlm); (simp only [hlm, Bool.false_eq_true, ↓reduceIte] at *) <;> (try (simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Function.comp_apply, Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at *)) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
+          # a second read of the same key (`+jab:by` after `+got:by`) is the first
+          '(l2m_same <;> (try (simp only [InfoRegT.mk.injEq, Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at *)) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
+          '(l2_cases_hyp <;> (try subst_vars))',
+          # `+jab:by`, a wet gate inlined: the bunt of its sample reads the root of the map (`?>(?=(^ a) p.n.a)`)
+          '(rw [wut_hoonMap InfoRegT.toNoun _ _ _ (by assumption)])',
+          '(rw [slot4_tr InfoRegT.toNoun _ _ _ (by assumption)])',
+          '(rw [slot5_tr InfoRegT.toNoun _ _ _ (by assumption)])',
+          # the call of `+jab:by` (a row with no arm name) at each lens of the body: the lens' Nock is run for `hg`
+          '(first | (erw [jabDec_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabHasHed_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabHasTel_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabHedOf_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; exact «s5/alias/$/^0/$/^12/$/^3».l2 lib i _ (by first | assumption | den_fit! | den_door! | den_fit | l2_part | (simp [nock_exec, slotLit, *]; done)) (by first | assumption | den_fit! | den_door! | den_fit | l2_part | (simp [nock_exec, slotLit, *]; done)) _ _ (by first | assumption | den_fit! | den_door! | den_fit | l2_part | (simp [nock_exec, slotLit, *]; done)) rfl rfl gul tr))) '
+          '| (erw [jabTelOf_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; exact «s5/alias/$/^0/$/^12/$/^4».l2 lib i _ (by first | assumption | den_fit! | den_door! | den_fit | l2_part | (simp [nock_exec, slotLit, *]; done)) (by first | assumption | den_fit! | den_door! | den_fit | l2_part | (simp [nock_exec, slotLit, *]; done)) _ _ (by first | assumption | den_fit! | den_door! | den_fit | l2_part | (simp [nock_exec, slotLit, *]; done)) rfl rfl gul tr))) '
+          '| (erw [jabIsCell_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabIsLoob_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))))',
+          '(erw [intInS_l2 lib])',
+          # a test `=(0 x)` / `=(1 x)` of a raw noun (`?=([~ ?] has-imm)`), settled by the split: the noun is that atom
+          '(first | (subst ‹A 0 = _›) | (subst ‹A 1 = _›))'],
+    binders='(op : Pole) (body_new : List Pole) (old : TreapMap Hoon.mugF Nat) (loc : TreapMap Hoon.mugF (InfoRegT FinMap)) (imml : FinMap Noun (FinMap Nat Unit))',
+    renc='(C (listNoun Pole.toNoun {0}.1) (C snew (C (HoonMap.toNoun A {0}.2.old) (C sinfo (C simmsg (C (HoonMap.toNoun InfoRegT.toNoun {0}.2.loc) (C (jugN {0}.2.imml) sgt)))))))',
+    rtype='List Pole × ABodyL',
+    trap=dict(of='s5/alias/$', name='body', rec=False, res='(list pole)',
+              vars=[('op', 'pole'), ('body_new', '(list pole)'), ('old', '(map @uvre @uvre)'), ('loc', '(map @uvre info-reg)'), ('imml', '(jug * @uvre)')],
+              subj='C {fol} (C (C {op} (C {body_new} (C snew (C {old} (C sinfo (C simmsg (C {loc} (C {imml} sgt)))))))) (C spn (C sbob (C simms (C sinfol (C spre (C {part:scb} (C sgen0 {ctx}))))))))'),
+    imports=['lemmas.Link.ModelEq.AliasWalkLink', 'lemmas.Link.ModelEq.JabLink'],
+    hyps=['(hl2 : slot? 524287 ctx = some Pill.layer2)']),
+# THE WALK: the arm `$` of the `|^` of `+alias`, a trap over `topo` (the sample of the gate of `+alias`, written out:
+# the gate's battery `sgb`, `rev` of the sample `srev0`, the gate's context `{ctx}` with the library at 131071) and
+# over `gen` (the eight fields).  Model `aliasWalkL` (AliasBlockLink.lean): the twin's walk in the Hoon's steps.  The
+# run is CUT at the two phases that branch (`l2m_cut refineL refineV`, `l2m_cut finL finV`): each phase is a goal of
+# its own, the rest of the run goes on with the phase's value a variable.
+# NOT LIVE (run five handed back before a build of it): the entry as first written, with the eight fields of `gen` as
+# variables.  TO DO before it is made live: (1) ONE variable `gen` at a mold line of molds-l2m.txt
+# (`'alias-gen': dict(type='AGenL', enc='(agenN {})', simp=['agenN'], ..)`), call `aliasWalkL nargs bl topo gen`: the
+# model takes the state as one argument so that `l2_rec` can fix it by the model's hypothesis; (2) `alts`, in this order:
+# open the block where the run first stops (`simp only [aliasBlockL] at *; generalize preOf _ _ = pre at *; cases pre <;>
+# simp only [aliasBlockP] at *`, then `aliasLiveL` and the binds opened, `l2_cases_hyp`, `l2m_he`), the folds (`rollT_l2`
+# at the gate `/^0` over two, one, no jumps; `roll_l2` at `/^2`, `/^9`, `/^12`; `turnM_l2` at `/^10`), the seven lenses
+# of the refinement (`jabImm_l2`, `jabIsLoob_l2`, `jabIsCell_l2`), `putNew_l2` / `putInfo_l2` / `putImms_l2`, then
+# `(l2m_cut refineL refineV)`, `(l2m_cut finL finV)`, `l2m_list`, `l2m_he`, `(l2_split_sym at he <;> ..)`; `extra`:
+# `preOf_fold`, `refineL`, `refineFinL`, `finL`, `foldL`, `jabT`, `getJmpsH`, `Blob.toNoun`, the encoders of `info-reg`.
+# 's5/alias/$/^0/$': dict(model='aliasWalkL', partial=True,
+#     call='aliasWalkL nargs bl topo new old info imms loc imml rev folded',
+#     binders='(nargs : Nat) (bl : TreapMap Hoon.mugF Blob) (topo : List Nat) (new : TreapMap Hoon.mugF Blob) (old : TreapMap Hoon.mugF Nat) (info : InfoMaps) (imms : ImmsMaps) (loc : TreapMap Hoon.mugF (InfoRegT FinMap)) (imml : FinMap Noun (FinMap Nat Unit)) (rev : FinMap Nat (FinMap Nat Unit)) (folded : Bool)',
+#     renc='(C (flag {0}.1) (HoonMap.toNoun Blob.toNoun {0}.2))', rtype='Bool × TreapMap Hoon.mugF Blob',
+#     trap=dict(of='s5/alias/$', name='walk', res='[? (map @uwoo blob)]',
+#               vars=[('nargs', '@ud'), ('bl', '(map @uwoo blob)'), ('topo', '(list @uwoo)'), ('new', '(map @uwoo blob)'), ('old', '(map @uvre @uvre)'),
+#                     ('info', '(map @uwoo (map @uvre info-reg))'), ('imms', '(map @uwoo (jug * @uvre))'), ('loc', '(map @uvre info-reg)'),
+#                     ('imml', '(jug * @uvre)'), ('rev', '(jug @uwoo @uwoo)'), ('folded', '?')],
+#               subj='C {part:scb} (C (C {new} (C {old} (C {info} (C {imms} (C {loc} (C {imml} (C {rev} {folded}))))))) (C sgb (C (C {nargs} (C {bl} (C srev0 {topo}))) {ctx})))'),
+#     extra=['agenN', 'refineV', 'finV', 'getJuA_l2', 'listNoun_nil_l2'],
+#     rounds=200,
+#     imports=['lemmas.Link.ModelEq.AliasBlockLink'],
+#     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# `+soft-ask` (Hoon 5400), an arm of the door on `GenSf` (the form of SfForm.lean; model `softAsk` in `CMS`): the
+# first user of `+jab:by` on a table of the state (`soft.gen`), by `jabSoftReq_l2` (lemmas/Link/ModelEq/JabLink.lean).
+# `hl1`: the layer of `+soft-rel`'s `+gep`.
+'s6/comp/$/soft-ask/$': dict(hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)'],
+    imports=['lemmas.Link.ModelEq.JabLens'],
+    alts=[# `+jab:by`, a wet gate inlined: the bunt of its sample reads the root of the map (`?>(?=(^ a) p.n.a)`)
+          '(rw [wut_hoonMap softCallNoun _ _ _ (by assumption)])',
+          '(rw [slot4_tr softCallNoun _ _ _ (by assumption)])',
+          '(rw [slot5_tr softCallNoun _ _ _ (by assumption)])',
+          # the call of `+jab:by` (a row with no arm name): the lens' Nock is run for `hg`
+          '(erw [jabSoftReq_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, softCallNoun_mk, reqNoun_mk, listNoun]; done)))']),
