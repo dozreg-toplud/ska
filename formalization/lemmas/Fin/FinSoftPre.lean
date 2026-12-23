@@ -127,8 +127,10 @@ theorem S1All.s1Pre {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL
 
 /-- **The fold over `+coerce-lazy` from `S1All`**: the checked walk returns with the state of the model, and at
 that state `PreR`, `TriesAll` and `StartOK` of every open call at the entry jump hold (the conclusion of
-`Total.SoftPre`), and (REQ-SHAPE) of the recorded requests (`RI.sh` of the walk; its third conjunct is the fact
-`pre` of `RetPre`). -/
+`Total.SoftPre`), (REQ-SHAPE) of the recorded requests (`RI.sh` of the walk; its third conjunct is the fact
+`pre` of `RetPre`), and the nodes of the recorded requests of an open call pairwise apart (`ReqsOK.nodes` of
+`RI.reqs` of the walk: the first conjunct of (REQ-NODES), kept by every ask; from it the fact `once` of `RetPre`,
+run twenty-two). -/
 theorem S1All.walk {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL LS} (A : S1All need s1 nex)
     {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
     (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
@@ -136,7 +138,8 @@ theorem S1All.walk {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL
     coerceLazyLT nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3) ∧
       (∃ P, PreR need s3 P ∧ TriesAll s3 ∧
         ∀ x e, HoonMap.get s3.soft x = some e → StartOK ⟨s3.g, s3.soft, HoonMap.empty⟩ x e (jmp0 nex.th.there)) ∧
-      ReqShAll s3 := by
+      ReqShAll s3 ∧
+      ∀ o e, HoonMap.get s3.soft o = some e → e.req.Pairwise fun a b => NApart a.2.2.1 b.2.2.1 := by
   have R := A.st
   have h1 := A.s1Pre
   have hf := collapseShapeS_fresh hcol
@@ -154,7 +157,8 @@ theorem S1All.walk {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL
   obtain ⟨T, P', hW, hX, hRI, -⟩ := walk_T hco hw.1 hR2 R.ok.dom.nodes R.thNoLab hK
     (fun e he => ⟨fun p hp c hc' => (A.entR e he p hp c hc').shape,
       fun p hp c hc' q hq => A.nod.2 e.o p hp c hc' q hq⟩)
-  exact ⟨T, ⟨P', hW.pre, hW.tries, fun x e he => hX.start HoonMap.empty he (hw.2.1 x)⟩, hRI.sh⟩
+  exact ⟨T, ⟨P', hW.pre, hW.tries, fun x e he => hX.start HoonMap.empty he (hw.2.1 x)⟩, hRI.sh,
+    fun o e he => (hRI.reqs o e he).nodes⟩
 
 /-- **The conclusion of `Total.SoftPre` is a theorem under the premises of the law of the walk**: at every
 compile whose code table and environment have `CodeOK`, `EnvOK`, `SureRead` and `Cls` of the nomm. -/
