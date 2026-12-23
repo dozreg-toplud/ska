@@ -64,7 +64,9 @@ theorem GoalOK.regsL {s : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) : RegsL s
 
 theorem GoalOK.sane {s : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) :
     ∀ e ∈ laz.ents, SoftSaneE s e ∧ e.o < s.g.bo :=
-  fun e he => ⟨fun p hp => ((h.ents.1 e he).soft p hp).1, h.old e he⟩
+  fun e he => ⟨fun p hp => ⟨((h.ents.1 e he).soft p hp).1, by
+    obtain ⟨_, _, _, hz⟩ := (h.ents.1 e he).loop.soft p hp
+    exact hz⟩, h.old e he⟩
 
 /-- A need with no entry. -/
 theorem GoalOK.of_sure {s : GenSf TM} {sur : Sure LS} (h0 : Look0 sur) (hr : NeedOK s.g.re sur.ned)
