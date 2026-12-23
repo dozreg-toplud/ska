@@ -442,8 +442,9 @@ open Formalization
 #print axioms Hoon.lent_gate_bad
 #print axioms Compiler.eval_rend_cell_tag
 #print axioms Compiler.loopN_indep
-#print axioms Compiler.loopN_some
-#print axioms Compiler.mookOtherTwo_of
+#print axioms Compiler.outer_keeps
+#print axioms SkaModel.interpG
+#print axioms SkaModel.evalTop_tr
 #print axioms Assembly.poke_iff
 #print axioms Assembly.reach_model
 #print axioms Assembly.meek_of

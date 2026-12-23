@@ -5,9 +5,11 @@ import lemmas.Compiler.PokeFrame
 /-!
 # The last step of the pill link: `hpm` from the link of `+poke` (track ST, run two, 2026-12-23)
 
-`Top.fullTopP` (`lemmas/Top/GapTopP.lean`) owes `hpm`: at every core `cr` with `CorIn` that `bridge.dec` reads as a
-state with the invariant, on every issued ovum, the Nock of the pill's `+poke` equals the model's poke through the
-bridge.  This file derives it.
+`Top.fullTopP` (`lemmas/Top/GapTopP.lean`) owes `hpm` (`Assembly.PokeModel`), whose last part is the pill link at
+the cores of an invariant (`PokeModelAt`): at every core `cr` with `CorIn` that `bridge.dec` reads as a state with
+the invariant, the Nock of the pill's `+poke` is the model's poke through the bridge: an EQUALITY of options on
+`%full` and `%fast`, ONE-WAY on `%dire` (where the model returns, the Nock returns that; run three).  This file
+derives that part.
 
 **`pokeArm`**: the model function that the link of the arm `s2/poke` names: `+validate-ovum` (`ovumOf?`: the raw
 sample `ovo=*` read as an ovum where the mold accepts it), then the model's poke (`pokeP`, whose three branches
@@ -24,11 +26,13 @@ some (stNoun s pend)` (the `hb` form of `s5/remove-empty-middle/$/^2/rewrite-jum
 product `C r.1.toNoun ctx'` with `ctx'` the context with the new state at axis 14.  The link is ONE-WAY, as every
 generated link is.
 
-**`PokeDom`**: `PokeModelAt` is an EQUALITY of options, and a one-way link gives it only where the model returns.
-A domain `Dom st ov` with (1) `total`: in the domain, at the invariant, the model returns; (2) `refuse`, `crash`:
-outside it the model is `none` and the Nock of `+poke` does not return.
+**`PokeDom`**: on `%full` and `%fast` `PokeModelAt` is an EQUALITY of options, and a one-way link gives it only
+where the model returns.  A domain `Dom st ov` with (1) `total`: in the domain, at the invariant, the model
+returns; (2) `refuse`: outside it the model is `none`; (3) `crash`: outside it, on an ovum from outside (`Outer`),
+the Nock of `+poke` does not return.  Nothing is asked of the Nock on a `%dire` outside the domain.
 
-**`hpm_of_links`**: `PokeLink → PokeDom → PokeModelAt (pkTop bridge a0P ..) (invTop bridge a0P ..)`.
+**`hpm_of_links`**: `PokeLink → PokeDom → PokeModelAt (pkTop bridge a0P ..) (invTop bridge a0P ..)` (`link_in_dom`,
+`pk_out_dom`).
 
 The parts of a `PokeDom` that are theorems here: `pokeP_full_atom` (the model at an atom formula: F1) and
 `pokeP_full_some` (the model at a cell formula returns: `fullAnswersJ`).
@@ -149,8 +153,9 @@ structure PokeDom where
   total : ∀ st ov, InvP st → OkX st → Ska.Issued ov.toNoun → Dom st ov → ∃ r, pokeP st ov = some r
   /-- (2) OUTSIDE THE DOMAIN the model is `none` .. -/
   refuse : ∀ st ov, InvP st → OkX st → Ska.Issued ov.toNoun → ¬ Dom st ov → pokeP st ov = none
-  /-- .. and the Nock of the pill's `+poke` does not return. -/
-  crash : ∀ cr st ov, CorIn cr → bridge.dec cr = some st → InvP st → Ska.Issued ov.toNoun → ¬ Dom st ov →
+  /-- .. and, on an ovum from outside (`%full`, `%fast`), the Nock of the pill's `+poke` does not return.
+  (Nothing is asked on a `%dire`: the link is one-way there.) -/
+  crash : ∀ cr st ov, CorIn cr → bridge.dec cr = some st → InvP st → Ska.Outer ov.toNoun → ¬ Dom st ov →
     pokeN cr ov.toNoun = none
 
 /-! ## The Nock of the poke is the gate of table `Entry` -/
@@ -219,16 +224,13 @@ theorem core_of_reach {cr b2 b6 lib sn : Noun} (h : PokeReach cr) (e : cr = C b2
 
 /-! ## The reduction -/
 
-/-- **`hpm` FROM THE LINK OF `+poke`.**  The pill link at the bridge of track ST and the data of the pill, from the
-one-way link of the arm `s2/poke` (in the script's shape) and a domain of the poke. -/
-theorem hpm_of_links (hL : PokeLink) (D : PokeDom) :
-    PokeModelAt (pkTop bridge a0P softSpotP foldP frozenP) (invTop bridge a0P softSpotP foldP frozenP) := by
-  intro cr hc hI ov hiss
-  rw [invTop_eq] at hI
-  obtain ⟨st, hd, hInv⟩ := hI
-  rw [pkTop_eq]
+/-- **In the domain, the Nock of the pill's `+poke` is the model's poke through the bridge** (from the one-way link:
+the model returns there). -/
+theorem link_in_dom (hL : PokeLink) (D : PokeDom) {cr : Noun} (hc : CorIn cr) {st : SX}
+    (hd : bridge.dec cr = some st) (hInv : InvP st) {ov : Ovum} (hiss : Ska.Issued ov.toNoun)
+    (hD : D.Dom st ov) :
+    pokeN cr ov.toNoun = (pkFr bridge pokeP cr ov).map fun r => C r.1.toNoun r.2 := by
   have hok : OkX st := bridge.dec_ok cr st hd
-  by_cases hD : D.Dom st ov
   · obtain ⟨r, hr⟩ := D.total st ov hInv hok hiss hD
     have e1 : pkFr bridge pokeP cr ov = some (r.1, bridge.enc cr ov r.1 r.2) := by
       unfold pkFr
@@ -245,10 +247,36 @@ theorem hpm_of_links (hL : PokeLink) (D : PokeDom) :
       (coreNoun corB2 corB6 corLib r.2 (pendNext pend st.jets.reg.core r.2.jets.reg.core ov r.1)) rfl
     rw [pokeN_gate (by rw [cor_parts]; rfl), ipokeBat_fol0]
     exact nock_of_minkR hm
-  · rw [D.crash cr st ov hc hd hInv hiss hD]
-    unfold pkFr
-    rw [hd]
-    simp only [Option.bind_some, D.refuse st ov hInv hok hiss hD, Option.map_none]
+
+/-- Outside the domain the model's poke through the bridge is `none`. -/
+theorem pk_out_dom (D : PokeDom) {cr : Noun} {st : SX} (hd : bridge.dec cr = some st) (hInv : InvP st)
+    {ov : Ovum} (hiss : Ska.Issued ov.toNoun) (hD : ¬ D.Dom st ov) : pkFr bridge pokeP cr ov = none := by
+  unfold pkFr
+  rw [hd]
+  simp only [Option.bind_some, D.refuse st ov hInv (bridge.dec_ok cr st hd) hiss hD, Option.map_none]
+
+/-- **`hpm` FROM THE LINK OF `+poke`.**  The pill link at the bridge of track ST and the data of the pill, at the
+cores that read as a state with the invariant of the top, from the one-way link of the arm `s2/poke` (in the
+script's shape) and a domain of the poke: an equality on `%full` and `%fast` (in the domain by the link, outside
+it both sides are `none`), one-way on `%dire` (the model returns only in the domain). -/
+theorem hpm_of_links (hL : PokeLink) (D : PokeDom) :
+    PokeModelAt (pkTop bridge a0P softSpotP foldP frozenP) (invTop bridge a0P softSpotP foldP frozenP) := by
+  intro cr hc hI
+  rw [invTop_eq] at hI
+  obtain ⟨st, hd, hInv⟩ := hI
+  rw [pkTop_eq]
+  refine ⟨fun ov hout => ?_, fun b m r e => ?_⟩
+  · have hiss := Ska.issued_of_outer hout
+    by_cases hD : D.Dom st ov
+    · exact link_in_dom hL D hc hd hInv hiss hD
+    · rw [D.crash cr st ov hc hd hInv hout hD, pk_out_dom D hd hInv hiss hD]
+      rfl
+  · have hiss := iss_dire b m
+    by_cases hD : D.Dom st (Ovum.dire b m)
+    · rw [link_in_dom hL D hc hd hInv hiss hD, e]
+      rfl
+    · rw [pk_out_dom D hd hInv hiss hD] at e
+      cases e
 
 /-! ## The `%full` kind: the model's two halves are theorems -/
 
