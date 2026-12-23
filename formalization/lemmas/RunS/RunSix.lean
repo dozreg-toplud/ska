@@ -1,4 +1,6 @@
 import lemmas.RunS.RunCopyLaw
+import lemmas.RunS.RunVwSix
+import lemmas.RunS.RunVwCopy
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -409,6 +411,49 @@ theorem mem_sideNeed_ents {yes nuh : Nat} {l0 l1 : Lazy LS} {e : LazyEnt LS}
     injection heq with a b
     exact Or.inr (Or.inr (Or.inr ⟨e0, he0, a.symm, b.symm⟩))
 
+/-- **The entries of the need of the fork, for the view** (`ForkEnts` of `RunVwSix.lean`): every entry of a
+branch is in it at its place with its need (`+side` changes the way only); an entry of it is the sure need of a
+branch at its hop block or an entry of a branch; the sure need of a branch that names a register is in it. -/
+theorem sideNeed_forkEnts (yes : Nat) (l0 l1 : Lazy LS) :
+    Total.ForkEnts yes l0.ents l1.ents (sideNeed yes (yes + 1) l0 l1).ents l0.sure l1.sure := by
+  have hS : (sideNeed yes (yes + 1) l0 l1).ents =
+      (entIf yes [(yes, true)] l0.sure ++ l0.ents.map fun e => { e with way := (yes, true) :: e.way }) ++
+        (entIf (yes + 1) [(yes, false)] l1.sure ++ l1.ents.map fun e => { e with way := (yes, false) :: e.way }) :=
+    rfl
+  have hE : ∀ (sur : Sure LS), ∀ r ∈ flattenNeed sur.ned, ¬ sureEmpty sur = true := fun sur r hr hs => by
+    have hned : sur.ned = Need.none := by
+      simp only [sureEmpty, Bool.and_eq_true, decide_eq_true_eq] at hs
+      exact hs.1
+    rw [hned] at hr
+    simp [flattenNeed] at hr
+  refine ⟨fun e he => ?_, fun e' he' => ?_, fun r hr => ?_, fun r hr => ?_⟩
+  · rw [hS]
+    rcases List.mem_append.1 he with h | h
+    · exact ⟨{ e with way := (yes, true) :: e.way },
+        List.mem_append_left _ (List.mem_append_right _ (List.mem_map.2 ⟨e, h, rfl⟩)), rfl, rfl⟩
+    · exact ⟨{ e with way := (yes, false) :: e.way },
+        List.mem_append_right _ (List.mem_append_right _ (List.mem_map.2 ⟨e, h, rfl⟩)), rfl, rfl⟩
+  · rcases mem_sideNeed_ents he' with h | ⟨e0, he0, a, c⟩ | h | ⟨e0, he0, a, c⟩
+    · exact Or.inl h
+    · exact Or.inr (Or.inr ⟨e0, List.mem_append_left _ he0, a.symm, c.symm⟩)
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr ⟨e0, List.mem_append_right _ he0, a.symm, c.symm⟩)
+  · refine ⟨⟨yes, [(yes, true)], l0.sure⟩, ?_, rfl, rfl⟩
+    rw [hS]
+    refine List.mem_append_left _ (List.mem_append_left _ ?_)
+    rw [entIf, if_neg (hE l0.sure r hr)]
+    exact List.mem_singleton.2 rfl
+  · refine ⟨⟨yes + 1, [(yes, false)], l1.sure⟩, ?_, rfl, rfl⟩
+    rw [hS]
+    refine List.mem_append_right _ (List.mem_append_left _ ?_)
+    rw [entIf, if_neg (hE l1.sure r hr)]
+    exact List.mem_singleton.2 rfl
+
+/-- The view of the state behind the two hop blocks: the tags are not read. -/
+theorem sixMid_view (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (ents : List (LazyEnt LS)) :
+    Total.viewE ents (sixMid s j0 j1 region) = Total.viewE ents (Total.mid2 s j0 j1) :=
+  Total.viewE_eq rfl rfl rfl rfl
+
 /-- The blocks of the entries of the need of the fork. -/
 theorem sideNeed_blocks {v : Noun} {f : Form} {yes nuh : Nat} {l0 l1 : Lazy LS} {q : Req}
     (h : q ∈ entries v (sideNeed yes nuh l0 l1) f) :
@@ -733,6 +778,10 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
   celKeep : CelKeep s2 s7
   parKeep : ParKeep s2 s7
   celG : CelG s7 nex.laz nex.th
+  /-- the three view clauses of the rest of the case, since 2026-12-23 (track VL), toward the two sides of the
+  branches (`Total.VwFork` of `RunVwSix.lean`); the scaffold is handed to the test's own field alone -/
+  vw : Total.VwTodo → Total.VwFork s2 s7 nex0.laz.ents nex0.th.there (flattenNeed nex0.laz.sure.ned)
+    nex1.laz.ents nex1.th.there (flattenNeed nex1.laz.sure.ned) nex
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
     (f : Form) (q : Req) (hq : q ∈ entries v nex0.laz f) : s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := by
@@ -1331,7 +1380,41 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       ((show CelKeep s2 s5 from by rw [hs5]; exact sixMid_celKeep s2 _ _ rb).trans PC.celKeep (by omega)).trans
         L.celKeep (by omega),
       ((show ParKeep s2 s5 from by rw [hs5]; exact sixMid_parKeep s2 _ _ rb).trans PC.parKeep (by omega)).trans
-        L.parKeep (by omega), L.celG⟩, ?_, ?_⟩
+        L.parKeep (by omega), L.celG, ?vw⟩, ?_, ?_⟩
+  case vw =>
+    -- The three view clauses of the rest of the case (track VL, 2026-12-23): the two hop blocks and the test
+    -- (`Total.VwFork.tail`), and `+copy` by its view law (`Total.VwG.copy` of `RunVwCopy.lean`, track VC).  The
+    -- scaffold `hT` goes only to the test's own field.
+    intro hT
+    have hJ : Total.VwG s6 s7 (nexCond.laz.ents ++ (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz).ents)
+        nexCond.th.there
+        (flattenNeed nexCond.laz.sure.ned ++
+          flattenNeed (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz).sure.ned)
+        nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned) := Total.VwG.copy PC.ok CP hlast'
+    exact Total.VwFork.tail (s := s2) (s5 := s5) B.ok ha0 ha1 ht0 ht1
+      (sideNeed_forkEnts s2.g.bo nex0.laz nex1.laz)
+      (fun e he => by
+        rcases List.mem_append.1 he with h | h
+        · exact (eb0 (A 0) whole _ (List.mem_map.2 ⟨e, h, rfl⟩)).2
+        · exact (eb1 (A 0) whole _ (List.mem_map.2 ⟨e, h, rfl⟩)).2)
+      (fun e he r hr => by
+        rcases List.mem_append.1 he with h | h
+        · exact (B.r0 r (Total.mem_sideRegs_lazy.1 (Total.mem_sideRegs.2 (Or.inr ⟨e, h, hr⟩)))).2
+        · exact (B.r1 r (Total.mem_sideRegs_lazy.1 (Total.mem_sideRegs.2 (Or.inr ⟨e, h, hr⟩)))).2)
+      (fun r hr => (B.r0 r (Total.mem_sideRegs_lazy.1 (Total.mem_sideRegs.2 (Or.inl hr)))).2)
+      (fun r hr => (B.r1 r (Total.mem_sideRegs_lazy.1 (Total.mem_sideRegs.2 (Or.inl hr)))).2)
+      (fun ents => by rw [hs5]; exact sixMid_view s2 _ _ rb ents)
+      so5 sp5 hc5 hb5 hr5 (PC.vw hT hok5 hG5) hJ
+      (fun r hr => List.mem_append_left _ hr)
+      (fun r hr => by
+        rcases List.mem_append.1 hr with h | h
+        · exact h
+        · simp [sideNeed, Sure.bunt, flattenNeed] at h)
+      PC.bo_le PC.re_le PC.sofp_old
+      (fun e he => by
+        rw [hb5]
+        exact (ebC (A 0) whole _ (List.mem_map.2 ⟨e, he, rfl⟩)).1)
+      (fun r hr => (PC.regs r (Total.mem_sideRegs_lazy.1 hr)).1)
   case chain =>
     -- (CHAIN): two hop blocks toward the `then`s of the branches, the test toward them, `+copy`
     intro n hn h2 o0 o1
@@ -1748,6 +1831,12 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
 
 /-! ## The case under a goal without a need -/
 
+/-- A head of a flat goal (in the view clauses) is a target of the goal `%pick`. -/
+theorem pickT_of_heads {goal : CGoalL LS} {t : Nat} (h : t ∈ Total.flatHeads goal) : PickT goal t := by
+  cases goal with
+  | pick z o => simpa [Total.flatHeads, PickT] using h
+  | _ => simp [Total.flatHeads] at h
+
 theorem Flat.needs {goal : CGoalL LS} (h : Flat goal) : goalNeeds goal = [] := by
   cases goal with
   | next laz th => cases h
@@ -1900,7 +1989,20 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         P0.recFr (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
       (BornP.keep P1.ok.epiLt P1.bo_le (P1.born hs) (P0.born P1.ok.softTop) P0.recFr
         (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names, ?chain, fun h => T.shape (P0.shape (P1.shape h)),
-      B.celK.trans T.celKeep B.bo_le, B.parK.trans T.parKeep B.bo_le, T.celG, fun hT _ _ => hT.f _ _ _ _⟩, ?_, g7⟩
+      B.celK.trans T.celKeep B.bo_le, B.parK.trans T.parKeep B.bo_le, T.celG, fun hT _ _ => ?vw⟩, ?_, g7⟩
+  case vw =>
+    -- the three view clauses (track VL, 2026-12-23): the two branches, then the rest of the case; the entries
+    -- of the first call are in flight across the second, and the view at an old block is the same behind a call
+    -- toward a flat goal (`Total.VwFork.flat`)
+    exact Total.VwFork.flat hok0 P1.ok P0.ok (P1.vw hT hok0 hG) (P0.vw hT P1.ok hG1) (T.vw hT)
+      (fun h hh => GoalOK.pickT_lt hok0 hG (pickT_of_heads hh))
+      P1.bo_le P1.re_le P0.bo_le P0.re_le P1.frame P1.soft_old P1.sofp_old P1.cond_old
+      P0.frame P0.soft_old P0.sofp_old P0.cond_old
+      (fun e he => eb1 (A 0) whole _ (List.mem_map.2 ⟨e, he, rfl⟩))
+      (fun e he p hp => P1.lab_new _ (List.mem_map.2 ⟨e, he, rfl⟩) p hp)
+      (fun e he => (eb0 (A 0) whole _ (List.mem_map.2 ⟨e, he, rfl⟩)).1)
+      (fun e he p hp => P0.lab_new _ (List.mem_map.2 ⟨e, he, rfl⟩) p hp)
+      P1.regs (fun r hr => (P0.regs r hr).1) ht1
   case chain =>
     intro hs
     refine T.chain s0.g.bo (Nat.le_trans P1.bo_le P0.bo_le)
