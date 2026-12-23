@@ -1,5 +1,6 @@
 import lemmas.Compiler.TreapMap
 import lemmas.Link.Mold.Bell
+import lemmas.Link.Mold.Identity
 import lemmas.Link.Mold.Jmp
 import lemmas.Link.Mold.Nomm
 import lemmas.Link.Mold.Sock

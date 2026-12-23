@@ -17,6 +17,8 @@ Safe alone | s8/safe-nomm/$ s8/safe-fol-fol/$ | s8/safe-nomm/$ s8/safe-fol-fol/$
 Val alone | s4/validate-cape/$+ s4/validate-bell/$ | s4/validate-cape/$ s4/validate-bell/$
 # helper k1's mold `jmp` (molds-k1.txt, spec-k1.txt); ALONE in its table: the entry names `fol1`, the row of `murn`
 Jmp alone | s7/jmp-regs/$+ | s7/jmp-regs/$
+# helper k3 (spec-k3.txt): an arm of the inner core of `+ska-callgraph`
+Above alone | s8/ska-callgraph/$/^0/above/$ | s8/ska-callgraph/$/^0/above/$
 # THE POKE's own bell (the entry of `PokeModel`) with the seven callees whose claims it reads, and the two
 # library bells that need `=` of a literal with a built cell; layer one only.
 Entry alone | s2/poke/$ s2/poke/$/^0/$ s3/compiled-mono/$ s3/compiled-nary/$ s5/optimize/$ s6/scc-of/$ s8/ska-cole-settle/$ s9/bell/$ s9/nomm/$ s13/nock/$ |
