@@ -523,7 +523,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
             | exact Or.inl (Nat.le_succ _)
             | exact Or.inl (Nat.le_refl _)
             | exact Or.inr ⟨hG.ncond _ (by rw [lazyRegs_ofSure]; simp [flattenNeed]),
-                by simp [flattenNeed, ofSure]⟩)), ?_, gb⟩
+                by simp [flattenNeed, ofSure]⟩)) (fun hT _ _ => hT.g _ _ _ _ _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.twelve

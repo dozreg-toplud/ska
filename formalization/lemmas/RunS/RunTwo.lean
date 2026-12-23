@@ -366,7 +366,9 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         rcases hx with h | h | h
         · omega
         · omega
-        · rw [h]; exact Or.inr ⟨hpc, by simp [flattenNeed]⟩)), ?_, gb⟩
+        · rw [h]; exact Or.inr ⟨hpc, by simp [flattenNeed]⟩))
+    -- the form of the block `[~ [%nok ..]~ %hop out]`: NOT PAID YET (`VwG.emit`)
+    (fun hT _ _ => hT.g _ _ _ _ _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.two

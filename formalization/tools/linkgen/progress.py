@@ -140,7 +140,10 @@ def writes(a, raws, table=None):
     if sig and 'trap' not in sp:
         # (an entry that writes the product itself, `renc` / `rtype` or the final-cache form, has its statement)
         mo = re.match(r'(CMS|RM)\b', sig[1])
-        if mo and not ('renc' in sp or 'cache' in sp): return 'form ' + mo.group(1)
+        # (track PG, run three) `CMS` on an arm of the door HAS a form since PIL's run nine (the door on `GenSf`, `sfy`
+        # of l2gen.py: `sf` is set where the model is in `CMS` and the arm is of the door); `RM` has none
+        isdoor = sp.get('door', isinstance(res, tuple) or res in ('_gen', 'gen'))
+        if mo and not ('renc' in sp or 'cache' in sp) and not (mo.group(1) == 'CMS' and isdoor): return 'form ' + mo.group(1)
         if not any(k in sp for k in ('call', 'binders', 'open')) and sig[0] != len(args):
             return 'signature %s takes %d, the sample has %d' % (model, sig[0], len(args))
     # an inner bell is stated when it has a trap entry (written, or derived from the Hoon) AND its model is named
@@ -162,7 +165,7 @@ def main():
     ck = pickle.load(open(pick, 'rb'))
     bad = ck['bad']
     # the tables
-    roots = {}; l2 = {}
+    roots = {}; l2 = {}; multi = {}
     second = {}     # `ARM/$@TAG` of a layer-two list: a SECOND STATEMENT of the row of ARM (key `row`), not an arm
     for line in open(os.path.join(HERE, 'tables.txt')):
         if line.startswith('#') or '|' not in line: continue
@@ -170,22 +173,32 @@ def main():
         for a in one.split(): roots[norm(a)] = head.split()[0]
         for a in two.split():
             if '@' in a: second[re.sub(r'/\$(@\w+)$', r'\1', a)] = [head.split()[0], False, a]
+            elif '#' in a:
+                # (track PG, run three) ONE BELL OF SEVERAL OF A NAME (`NAME#k`, `NAME#of:CALLER`; `bell_base` of
+                # l2gen.py): the arm NAME has its layer two when EVERY bell of the name NAME has its theorem
+                # `«NAME#k».l2` in the log (counted below, against the number of bells of that name in the dump)
+                b0 = a.split('#')[0]
+                l2.setdefault(norm(b0), [head.split()[0], None, False, a])
+                multi[l2gen.thm_name(b0)] = [norm(b0), b0, set()]
             else: l2[norm(a)] = [head.split()[0], None, False, a]
     logt = open(log, encoding='utf8', errors='replace').read()
     for a, ms in re.findall(r'L2TIME (\S+) (\d+) ms', logt):
         if norm(a) in l2: l2[norm(a)][1] = int(ms)
     for nm, ax in re.findall(r"'Formalization\.Link\.Gen\.\w+\.«([^»]+)»\.l2' depends on axioms: \[([^\]]*)\]", logt):
         std = (' '.join(ax.split()) == 'propext, Classical.choice, Quot.sound')      # a long name wraps the list
-        if nm in l2: l2[nm][2] = std
+        if nm in l2 and nm not in multi: l2[nm][2] = std
+        mk = re.fullmatch(r'(.*)#(\d+)', nm)
+        if mk and mk.group(1) in multi and std: multi[mk.group(1)][2].add(mk.group(2))
         if nm in second: second[nm][1] = std
     okbuild = 'Build completed successfully' in logt
     # the arms
-    arms = collections.OrderedDict()
+    arms = collections.OrderedDict(); nraw = {}
     for b, (nm, pure, total) in d.code.items():
         name = L.bell_name(d, b)
         if name is None: continue
         r = arms.setdefault(norm(name), dict(bells=0, ok=0, ind=0, callees=set(), raws=set()))
         r['bells'] += 1; r['ok'] += b not in bad; r['raws'].add(name)
+        nraw[name] = nraw.get(name, 0) + 1
         seen = [nm]
         while seen:
             n = seen.pop()
@@ -196,6 +209,9 @@ def main():
                     cn = L.bell_name(d, ex[0])
                     r['callees'].add(norm(cn) if cn else 'fol:%d' % tail(ex[0]))
             seen.extend(kids)
+    for tn, (a_, b0, ks) in multi.items():
+        l2[a_][2] = len(ks) > 0 and len(ks) == nraw.get(b0, 0)
+        multi[tn].append(nraw.get(b0, 0))
     # AN ARM OF THE HOON WITH THE FORMULA OF ANOTHER (`+laze-ent-if` and `+ent-if`): the dump has one bell and one name
     # for the two.  An entry `'OTHER/$': dict(row='ARM/$')` makes OTHER an arm of this table under its own name (its
     # statement has its own model): no bell of its own, the callees of the row's arm.
@@ -283,6 +299,9 @@ def main():
             if second:
                 print('  second statements of a row (`ARM@TAG` in a layer-two list: the same bell at another mold; NOT arms, in no count): %d, closed %d%s' % (
                     len(second), sum(1 for v in second.values() if v[1] and okbuild), ''.join(' ' + k for k in sorted(second))))
+            if multi:
+                print('  arms with several bells of one name (`NAME#k` in a layer-two list; the arm is closed when every bell is): %s' % (
+                    ' '.join('%s %d/%d' % (v[1], len(v[2]) if okbuild else 0, v[3]) for v in multi.values())))
             if twins:
                 print('  names of the Hoon that share the formula of a counted arm and have no entry `row=` (seen in the pill, in no count): %d %s' % (
                     len(twins), ' '.join('%s=%s' % (q.split('/')[-1], twins[q].split('/')[-1]) for q in sorted(twins))))
