@@ -158,9 +158,13 @@ def fromPath (ned : Need) (axe : Nat) : Need :=
 termination_by axe
 decreasing_by all_goals exact mas_lt axe (by omega)
 
-/-- `+from-sure`. -/
+/-- `+from-sure` (Hoon line 6360).  `(peg axe x)` asserts `x ≠ 0` (`?<  =(0 b)` of `+peg`), so a look 0 in `lok.sur`
+is a crash in the two branches that run `peg` over the looks (6369, 6370).  The branch `=(~ lok.sur)` (6368) does
+not run it, and an empty set has no look (`HoonSet.isEmpty_iff`), so the one test in front of the branches is `none`
+exactly where the Hoon does not return (track GRD, 2026-12-23). -/
 def fromSure (axe : Nat) (sur : Sure S) : Option (Sure S) :=
   if axe = 0 then Option.none else
+  if 0 ∈ HoonSet.toList sur.lok then Option.none else
   if sur.ned = Need.none then
     if axe = 1 then Option.none else
     some ⟨Need.none, if HoonSet.isEmpty sur.lok then setOne axe else setRun (Hoon.pegF axe) sur.lok⟩

@@ -406,7 +406,7 @@ theorem fromOrd_ret : ∀ (axe : Nat) (ned : NeedOrd), axe ≠ 0 → NormO ned �
 theorem fromSureS_ret {ax : Nat} (hax : 2 ≤ ax) {s : SureO LS} (h : SureOK s) :
     ∃ s', fromSureS ax s = some s' ∧ SureOK s' ∧ sureEmptyO s' = false := by
   unfold fromSureS
-  rw [if_neg (by omega)]
+  rw [if_neg (by omega), if_neg (show ¬ 0 ∈ HoonSet.toList s.lok from h.2)]
   by_cases hn : s.ned = NeedOrd.none
   · rw [if_pos hn, if_neg (by omega)]
     refine ⟨_, rfl, ⟨by simp [NormO], ?_⟩, ?_⟩

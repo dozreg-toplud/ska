@@ -278,6 +278,16 @@ theorem zmem_setRun (f : Nat → Nat) (s : LS) (y : Nat) :
 theorem zmem_setOne (x y : Nat) : y ∈ HoonSet.toList (setOne x : LS) ↔ y = x := by
   simp [setOne, HoonSet.mem_put, HoonSet.mem_empty]
 
+/-- **`+from-sure` returns only where no look is 0**: `(peg axe 0)` is a crash, and the model has it as `none`
+(the guard of 2026-12-23, track GRD). -/
+theorem fromSure_look0 {ax : Nat} {sur sur' : Sure LS} (h : fromSure ax sur = some sur') :
+    0 ∉ HoonSet.toList sur.lok := by
+  intro h0
+  unfold fromSure at h
+  by_cases ha : ax = 0
+  · rw [if_pos ha] at h; cases h
+  · rw [if_neg ha, if_pos h0] at h; cases h
+
 /-- What `+from-sure` gives at an axis above 1. -/
 theorem fromSure_cases {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure ax sur = some sur') :
     (sur.ned = Need.none ∧ sur'.ned = Need.none ∧
@@ -285,6 +295,9 @@ theorem fromSure_cases {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fro
     (sur.ned ≠ Need.none ∧ sur'.ned = fromPath sur.ned ax ∧ sur'.lok = setRun (Hoon.pegF ax) sur.lok) := by
   unfold fromSure at h
   rw [if_neg (by omega)] at h
+  by_cases h0 : 0 ∈ HoonSet.toList sur.lok
+  · rw [if_pos h0] at h; cases h
+  rw [if_neg h0] at h
   by_cases hn : sur.ned = Need.none
   · rw [if_pos hn, if_neg (by omega)] at h
     cases h
