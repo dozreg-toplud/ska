@@ -428,7 +428,10 @@ theorem VwG.ofFront2 {s s' : GenSf TM} {Ea Eb : List (LazyEnt LS)} {o : Nat} {ga
       ∀ j ∈ getJmps (renFin (unproxy s.g.cond) b.fin), ∀ r, some r ∈ j.args → r < s.g.re)
     (hsrcOld : ∀ c e y, HoonMap.get s.soft c = some e → y ∈ e.req → unproxy s.g.cond y.1 < s.g.re)
     (hsrcG : ∀ F, FlightOK s F → ∀ c e y, HoonMap.get s.soft c = some e → y ∈ e.req →
-      unproxy s.g.cond y.1 ∈ ga → ¬ GFrom (viewE (Ea ++ F) s) c o) :
+      unproxy s.g.cond y.1 ∈ ga → ¬ GFrom (viewE (Ea ++ F) s) c o)
+    (hS : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK s F →
+      SrcNS (viewE (Ea ++ F) s) s o (ga ++ X) → EntFar (viewE (Ea ++ F) s) s Ea o →
+      SrcNS (viewE (Eb ++ F) s') s' o (gb ++ X) ∧ EntFar (viewE (Eb ++ F) s') s' Eb o) :
     VwG s s' Ea o ga Eb o gb := by
   have hargsV : ∀ F y b j r, viewE (Ea ++ F) s y = some b → j ∈ getJmps b.fin → some r ∈ j.args →
       r < s.g.re := by
@@ -445,7 +448,8 @@ theorem VwG.ofFront2 {s s' : GenSf TM} {Ea Eb : List (LazyEnt LS)} {o : Nat} {ga
         exact hargs y b0 hraw j hj r hr
   exact ⟨fun F _ _ => LiveRel.ofFront2 hF hnl,
     fun F X _ _ _ _ hND hNS => argOfFront2 hF hnl (hargsV F) hND hNS,
-    fun F hFo _ _ h0 => ⟨srcOfFront2 hF hnl hsrcOld (hsrcG F hFo) h0.1, srcApOfFront2 hF h0.2⟩⟩
+    fun F X hFo _ _ _ h0 => ⟨⟨srcOfFront2 hF hnl hsrcOld (hsrcG F hFo) h0.1.1, srcApOfFront2 hF h0.1.2⟩,
+      hS F X hFo h0.2.1 h0.2.2⟩⟩
 
 end Formalization.SkaModel.Total
 
