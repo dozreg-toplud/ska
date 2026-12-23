@@ -219,7 +219,7 @@ dump() {
   rm -rf "$tmp"; return $e
 }
 
-[ $# -ge 1 ] || { sed -n '2,45p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,/^set -u/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 2; }
 for step in "$@"; do
   case $step in
     gen) inputs && gen || exit 1;;
