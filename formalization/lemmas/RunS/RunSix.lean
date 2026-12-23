@@ -1,5 +1,6 @@
 import lemmas.RunS.RunCopyLaw
 import lemmas.RunS.RunVwSix
+import lemmas.RunS.RunVwCopy
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -778,7 +779,7 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
   parKeep : ParKeep s2 s7
   celG : CelG s7 nex.laz nex.th
   /-- the three view clauses of the rest of the case, since 2026-12-23 (track VL), toward the two sides of the
-  branches (`Total.VwFork` of `RunVwSix.lean`); the scaffold pays `+copy` alone (see `six_tail`) -/
+  branches (`Total.VwFork` of `RunVwSix.lean`); the scaffold is handed to the test's own field alone -/
   vw : Total.VwTodo → Total.VwFork s2 s7 nex0.laz.ents nex0.th.there (flattenNeed nex0.laz.sure.ned)
     nex1.laz.ents nex1.th.there (flattenNeed nex1.laz.sure.ned) nex
 
@@ -1382,20 +1383,14 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         L.parKeep (by omega), L.celG, ?vw⟩, ?_, ?_⟩
   case vw =>
     -- The three view clauses of the rest of the case (track VL, 2026-12-23): the two hop blocks and the test
-    -- are paid (`Total.VwFork.tail`); `+copy` is the ONE scaffold use, `hJ` below.  THE LAW OF `+copy` THAT
-    -- PAYS IT (track VC, `lemmas/RunS/RunVwCopy.lean`):
-    --   theorem VwG.copy (hok : StOK s) (C : CopyPre s first second)
-    --       (h : liftS (copyL first second) s = some (nex, s')) :
-    --       VwG s s' (first.laz.ents ++ second.ents) first.th.there
-    --         (flattenNeed first.laz.sure.ned ++ flattenNeed second.sure.ned)
-    --         nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned)
-    -- here at `s := s6`, `first := nexCond`, `second := sideNeed ..`: `hJ := Total.VwG.copy PC.ok CP hlast'`.
+    -- (`Total.VwFork.tail`), and `+copy` by its view law (`Total.VwG.copy` of `RunVwCopy.lean`, track VC).  The
+    -- scaffold `hT` goes only to the test's own field.
     intro hT
     have hJ : Total.VwG s6 s7 (nexCond.laz.ents ++ (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz).ents)
         nexCond.th.there
         (flattenNeed nexCond.laz.sure.ned ++
           flattenNeed (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz).sure.ned)
-        nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned) := hT.g _ _ _ _ _ _ _ _
+        nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned) := Total.VwG.copy PC.ok CP hlast'
     exact Total.VwFork.tail (s := s2) (s5 := s5) B.ok ha0 ha1 ht0 ht1
       (sideNeed_forkEnts s2.g.bo nex0.laz nex1.laz)
       (fun e he => by
