@@ -32,6 +32,9 @@ class Gen:
         self.pillname = names       # NODES id -> Lean name of lemmas/Pill
         self.newid = None
         self.sizes = {}
+        self.sized = []     # every term whose size is cached, KEPT ALIVE: the cache is keyed by `id`, and the id of a
+                            # dead term is given to a new one, whose size was then the stale one (found by track L2M:
+                            # the cuts of the shared pieces `nJ` of Links.lean moved from run to run)
         self.defs = []
         self.cnt = collections.Counter()
 
@@ -162,6 +165,7 @@ class Gen:
         if s is None:
             s = 1 + sum(self.size(x) for x in t[1:])
             self.sizes[id(t)] = s
+            self.sized.append(t)
         return s
 
     def render(self, t):

@@ -16,14 +16,10 @@ open Nock
 
 open SkaModel
 
-noncomputable def n0 : Nomm := (Nomm.n10 6 (Nomm.cons (Nomm.n0 14) (Nomm.n1 (A 6))) (Nomm.n0 2))
-noncomputable def n1 : Nomm := (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 2).fol) (some (Prod.mk (bellAt st tab 2) none)))
-noncomputable def n2 : Nomm := (Nomm.n7 n0 n1)
-noncomputable def n3 : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 2097151) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (A 0))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.gth.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 6845543) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (st.env 3))))) (Nomm.n0 1)) n2)
-noncomputable def n4 : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1936287860)) (Nomm.n0 120)) (Nomm.n4 (Nomm.n0 6)) (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1752461154)) (Nomm.n0 120)) (Nomm.n7 (Nomm.n10 60 (Nomm.n0 243) (Nomm.n10 6 (Nomm.n7 (Nomm.n10 60 (Nomm.n0 242) (Nomm.n10 6 (Nomm.n4 (Nomm.n0 6)) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))) (Nomm.n6 (Nomm.n3 (Nomm.n0 120)) (Nomm.n7 (Nomm.n10 60 (Nomm.n0 121) (Nomm.n10 6 (Nomm.n7 (Nomm.n10 60 (Nomm.n0 120) (Nomm.n0 1)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))) (Nomm.n11d 1936945012 (Nomm.n5 (Nomm.n1 (A 7889260)) (Nomm.n0 120)) (Nomm.n7 (Nomm.n10 60 (Nomm.n0 243) (Nomm.n10 6 (Nomm.n7 (Nomm.n10 60 (Nomm.n0 242) (Nomm.n10 6 (Nomm.n4 (Nomm.n0 6)) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))) (st.env 59)))))
-noncomputable def n5 : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1701736302)) (Nomm.n0 120)) (Nomm.n0 6) n4)
+noncomputable def n0 : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 2097151) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (A 0))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.gth.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 6845543) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (st.env 3))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 14) (Nomm.n1 (A 6))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 2).fol) (some (Prod.mk (bellAt st tab 2) none)))))
+noncomputable def n1 : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1701736302)) (Nomm.n0 120)) (Nomm.n0 6) (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1936287860)) (Nomm.n0 120)) (Nomm.n4 (Nomm.n0 6)) (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1752461154)) (Nomm.n0 120)) (Nomm.n7 (Nomm.n10 60 (Nomm.n0 243) (Nomm.n10 6 (Nomm.n7 (Nomm.n10 60 (Nomm.n0 242) (Nomm.n10 6 (Nomm.n4 (Nomm.n0 6)) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))) (Nomm.n6 (Nomm.n3 (Nomm.n0 120)) (Nomm.n7 (Nomm.n10 60 (Nomm.n0 121) (Nomm.n10 6 (Nomm.n7 (Nomm.n10 60 (Nomm.n0 120) (Nomm.n0 1)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))) (Nomm.n11d 1936945012 (Nomm.n5 (Nomm.n1 (A 7889260)) (Nomm.n0 120)) (Nomm.n7 (Nomm.n10 60 (Nomm.n0 243) (Nomm.n10 6 (Nomm.n7 (Nomm.n10 60 (Nomm.n0 242) (Nomm.n10 6 (Nomm.n4 (Nomm.n0 6)) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))) (st.env 59))))))
 
-attribute [link_gen] n0 n1 n2 n3 n4 n5
+attribute [link_gen] n0 n1
 
 /-- The row of `s6/need-ord-regs/$/^0/$`. -/
 abbrev «s6/need-ord-regs/$/^0/$».row : Row := row0
@@ -31,7 +27,7 @@ abbrev «s6/need-ord-regs/$/^0/$».row : Row := row0
 theorem «s6/need-ord-regs/$/^0/$».at : tab.get 0 = some «s6/need-ord-regs/$/^0/$».row := by kernel_rfl
 
 /-- The nomm of `s6/need-ord-regs/$/^0/$`, as the dump has it. -/
-noncomputable def «s6/need-ord-regs/$/^0/$».nomm : Nomm := (Nomm.n6 n3 (Nomm.n0 6) n5)
+noncomputable def «s6/need-ord-regs/$/^0/$».nomm : Nomm := (Nomm.n6 n0 (Nomm.n0 6) n1)
 
 theorem «s6/need-ord-regs/$/^0/$».nomm_eq : nommOf st tab «s6/need-ord-regs/$/^0/$».row.c = «s6/need-ord-regs/$/^0/$».nomm := by kernel_rfl
 

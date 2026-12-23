@@ -166,11 +166,9 @@ def k147 : K := (K.cell (K.cell K.any (K.cell (K.cell K.any (K.lit 89)) K.any)) 
 def k148 : K := (K.cell K.any k147)
 /-- row 2: a bell with no arm name -/
 def row2 : Row := Row.mk (K.cell (K.lit 55) k148) 42 c100 (K.cell (K.when (base + 12) (K.cell K.any K.any)) (K.when (base + 13) (K.cell K.any K.any)))
-def t150 : Tr Row := (Tr.node (some row1) Tr.nil Tr.nil)
-def t151 : Tr Row := (Tr.node (some row2) Tr.nil Tr.nil)
-def t152 : Tr Row := (Tr.node (some row0) t150 t151)
+def t150 : Tr Row := (Tr.node (some row0) (Tr.node (some row1) Tr.nil Tr.nil) (Tr.node (some row2) Tr.nil Tr.nil))
 
-def tab : Tr Row := t152
+def tab : Tr Row := t150
 
 end Gen.Val
 end Link

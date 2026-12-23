@@ -78,10 +78,9 @@ def k60 : K := (K.cell k59 (K.cell (K.cell (K.lit 52) (K.cell (K.cell K.any (K.c
 def k61 : K := (K.cell k54 k60)
 /-- row 1: s15/murn/$ -/
 def row1 : Row := Row.mk (K.cell (K.lit 114) k61) 114 (Cert.n0 0) K.any
-def t63 : Tr Row := (Tr.node (some row1) Tr.nil Tr.nil)
-def t64 : Tr Row := (Tr.node (some row0) t63 Tr.nil)
+def t63 : Tr Row := (Tr.node (some row0) (Tr.node (some row1) Tr.nil Tr.nil) Tr.nil)
 
-def tab : Tr Row := t64
+def tab : Tr Row := t63
 
 end Gen.Jmp
 end Link
