@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftRet
+import lemmas.RunS.RunFitsHalf
 import lemmas.RunS.RunEntStep
 import lemmas.RunS.RunMedeSoft
 
@@ -11,7 +12,7 @@ place the request says, below the prefix, where the node has it.
 
 Here: **a need that meets the three clauses of an entry at a soft label against the callee's need** (`EntR` of
 `RunEntDef.lean`: (ENT-SHAPE), (ENT-REG), (ENT-PATH) with (ENT-OFF)), holds no `%lax`, names no register twice
-and stands at a prefix that is not 0 **fits** (`entR_softFits`), against a callee's need that holds no `%lax` and
+**fits** (`entR_softFits`), against a callee's need that holds no `%lax` and
 names no register twice.  A pure fact of needs and axes; no state.
 
 Parts: `axesOf`, the list that `+soft-axes` puts in front (`softAxes_eq`), and its lookups
@@ -407,11 +408,11 @@ theorem softFits_path (axs : List (Nat × Nat)) {cn : Need} {node pre : Nat} (hn
 /-! ## 4. The lemma -/
 
 /-- **(FITS) FROM THE THREE CLAUSES OF AN ENTRY**: a need `e` that meets `EntR` at the part (`node`, `pre`)
-against the callee's need `cn`, holds no `%lax`, names no register twice, at a prefix that is not 0, fits
+against the callee's need `cn`, holds no `%lax`, names no register twice, fits
 (`+soft-fits` says yes against the axes of `cn`), when `cn` holds no `%lax` and names no register twice. -/
 theorem entR_softFits {cn e : Need} {node pre : Nat} {axs : List (Nat × Nat)} (hE : EntR cn node e pre)
     (hle : noLax e = true) (hlc : noLax cn = true) (hdc : (flattenNeed cn).Nodup)
-    (hde : (flattenNeed e).Nodup) (hp : pre ≠ 0) (hax : softAxes cn 1 [] = some axs) :
+    (hde : (flattenNeed e).Nodup) (hax : softAxes cn 1 [] = some axs) :
     softFits axs node pre e 1 = some true := by
   rw [softAxes_eq cn 1 [] hlc, List.append_nil] at hax
   cases hax
@@ -427,8 +428,11 @@ theorem entR_softFits {cn e : Need} {node pre : Nat} {axs : List (Nat × Nat)} (
       rcases hE.regs y hy with h | h
       · exact absurd (RegAt.ge cn 1 0 y h) (by omega)
       · exact h))
-  · exact softFits_path _ hn (by omega) hlc hin hout e pre 1 (by omega) (Nat.le_refl 1)
-      (zpeg_left pre (by omega)).symm hle hde hE.shape hE.path hE.regs
+  · by_cases hp : pre = 0
+    · subst hp
+      exact softFits_free _ _ _ e 1 hle (fun y hy => hout y (PathE.zero_off hE.path y hy))
+    · exact softFits_path _ hn (by omega) hlc hin hout e pre 1 (by omega) (Nat.le_refl 1)
+        (zpeg_left pre (by omega)).symm hle hde hE.shape hE.path hE.regs
 
 end Formalization.SkaModel.RunSpec
 
