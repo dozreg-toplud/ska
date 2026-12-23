@@ -131,7 +131,7 @@
 # `alts=[..]`: loop steps in the entry's own text (`{row:ARM}` = the formula of the row), for a library arm that takes
 # a gate and has no key yet (`biff_l2`).
 
-'s6/movable/$': dict(),
+'s6/movable/$': dict(imports=['lemmas.Link.Mold.Once']),      # the helpers of its induction, made once (tables Inter, Meet)
 's6/lay-join/$': dict(),
 's6/lay-slot/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)'],
                       pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)'],
