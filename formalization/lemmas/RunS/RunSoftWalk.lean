@@ -440,6 +440,12 @@ theorem WkS.celKeep {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : Gen
     (eb : s2.g.blocks = s'.g.blocks) : CelKeep s s2 :=
   CelKeep.prep (K := K) (fun o => by rw [eb]; exact w.prep.blocks o) w.cel.1
 
+/-- **(PAR-KEEP) across a law of the walk with records.** -/
+theorem WkS.parKeep {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) {s2 : GenSf TM}
+    (eb : s2.g.blocks = s'.g.blocks) : ParKeep s s2 :=
+  ParKeep.prep (K := K) (fun o => by rw [eb]; exact w.prep.blocks o)
+
 /-- **(M) across a law of the walk with soft labels**, when the block of every request is guarded (a request at a
 soft label is at no block: `CelLab.of_sofp`). -/
 theorem WkS.monoC {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}

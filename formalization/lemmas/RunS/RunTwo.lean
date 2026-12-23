@@ -233,6 +233,7 @@ theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1
           have hd' : d = pro := by simpa [opDsts, Opt.aliasDst] using hd
           rw [hd']; exact hpc)
       celKeep := by cel_keep
+      parKeep := by par_keep
       bo_le := Nat.le_succ _
       re_le := by show s1.g.re ≤ s1.g.re + 1 + 1; omega
       frame := fun o ho => by
@@ -567,6 +568,7 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   ok := K.ok
   shape := K.shape
   celKeep := K.celKeep
+  parKeep := K.parKeep
   cel_o := K.cel_o
   o_eq := K.o_eq
   r_eq := K.r_eq

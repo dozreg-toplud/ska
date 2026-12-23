@@ -617,6 +617,11 @@ theorem Wk.celKeep {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenS
     {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (eb : s'.g.blocks = g'.blocks) : CelKeep s s' :=
   CelKeep.prep (K := K) (fun o => by rw [eb]; exact w.prep.blocks o) w.cel.1
 
+/-- **(PAR-KEEP) across a law of the walk.** -/
+theorem Wk.parKeep {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
+    {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (eb : s'.g.blocks = g'.blocks) : ParKeep s s' :=
+  ParKeep.prep (K := K) (fun o => by rw [eb]; exact w.prep.blocks o)
+
 /-- **(M) across a law of the walk**, when the block of every request is guarded. -/
 theorem Wk.monoC {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
     {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hok : StOK s) (h : MonoC s)
@@ -1177,7 +1182,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     rfl
   have hpost : PostN sa ⟨gb, sa.soft, sa.sofp⟩ laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
     refine ⟨⟨⟨?ok, ?bo, hre, ?frame, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl,
-      fun x hx => hwk.cond_old x hx, ?keep, ?front, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
+      fun x hx => hwk.cond_old x hx, ?keep, ?front, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent, EntReg.ofSure _ _ _,
       hok.soft_none (Nat.le_refl _), ?regs, ?nodup,
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, ⟨trivial, fun e he => by cases he⟩, keysOK_ofSure _,
       fun q hq => (by cases hq), ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl,
@@ -1195,7 +1200,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         have e : sa.g.bo = tt := List.mem_singleton.1 hm; omega)).prepU
         (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp,
       fun _ => EJ.hopPrep (s' := ⟨gb, sa.soft, sa.sofp⟩) hok ⟨[], tt⟩ htlt rfl K hunp,
-      fun hs => BornP.same hs (by rfl) _, fun h => ChainN.ofSame h rfl, fun h => (h.emitHop hok.toLab [] rfl htlt (par_nil_of_unp ⟨bt, hbt, hpar⟩) hG.cel.thC).wk hok1 hwk rfl rfl (celLab_about (fun q hq => (hG.cel.entC q hq).emitS_old (hlt_o q hq) _) k (CelLab.emitS_new sa opsCel_nil) whole), (CelKeep.emitS sa _).trans (hwk.celKeep rfl) (Nat.le_succ _), CelG.ofSure _ (hwk.celKeep (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl sa.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new sa opsCel_nil))⟩, ?fam, ?names⟩
+      fun hs => BornP.same hs (by rfl) _, fun h => ChainN.ofSame h rfl, fun h => (h.emitHop hok.toLab [] rfl htlt (par_nil_of_unp ⟨bt, hbt, hpar⟩) hG.cel.thC).wk hok1 hwk rfl rfl (celLab_about (fun q hq => (hG.cel.entC q hq).emitS_old (hlt_o q hq) _) k (CelLab.emitS_new sa opsCel_nil) whole), (CelKeep.emitS sa _).trans (hwk.celKeep rfl) (Nat.le_succ _), (ParKeep.emitS sa _).trans (hwk.parKeep rfl) (Nat.le_succ _), CelG.ofSure _ (hwk.celKeep (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl sa.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new sa opsCel_nil))⟩, ?fam, ?names⟩
     case names =>
       -- the pass of (NAMES): the hop block names no register; the walk of the gate at blocks
       intro x ep hx hr hep he hq

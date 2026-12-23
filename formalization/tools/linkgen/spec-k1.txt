@@ -1,5 +1,5 @@
 # Helper k1's entries of the SPEC table (format and keys: the head of spec.txt).
-'s7/jmp-regs/$': dict(model='Opt.jmpRegs', recursive=False, extra=['murnSame_l2', 'fol1'],
+'s7/jmp-regs/$': dict(model='Opt.jmpRegs', recursive=False, extra=['murnSame_l2', '{row:s15/murn/$}'],
     hyps=['(hl2 : slot? 32767 ctx = some Pill.layer2)']),
 's6/comp/$/to-straight/$/^3/rewrite-args/$': dict(model='rewriteArgs', recursive=False),
 # `open`: the bind on the block and the tests of the model are taken apart first, and the induction hypothesis is

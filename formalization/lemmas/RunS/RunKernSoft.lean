@@ -1694,6 +1694,7 @@ structure KernPostS (s s' : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop
   shape : BlkShape s → BlkShape s'
   /-- (CEL-KEEP), since 2026-12-23 (run 46): the ops of `+kern` are guarded among themselves -/
   celKeep : CelKeep s s'
+  parKeep : ParKeep s s'
 
 /-- (EPI-DOM): `+kern` keeps the edges.  It puts ops in front of blocks, and every call keeps its kind and its
 `out` (`ReqOld`). -/
@@ -1821,6 +1822,8 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         (normT_about hnorm hnormB)), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).wkS hok1 hwk rfl rfl rfl
           (celLab_about (fun q hq => (hG.cel.entC q hq).same rfl) (A 0) (hG.cel.thC.same rfl) whole),
         (CelKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans (hwk.celKeep rfl)
+          (Nat.le_refl _),
+        (ParKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans (hwk.parKeep rfl)
           (Nat.le_refl _)⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
@@ -2481,6 +2484,7 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) (gu
   shape : BlkShape s → BlkShape s'
   /-- (CEL-KEEP), (CEL-G), since 2026-12-23 (run 46): an old guarded block stays one; the new block is guarded -/
   celKeep : CelKeep s s'
+  parKeep : ParKeep s s'
   cel_o : CelLab s' o
 
 /-- **The law of `+kerf` reading `soft.gen`** (Hoon line 5088), whatever soft calls are open, for a `next` that
@@ -2535,6 +2539,7 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
     (Own.of_ge hok (Nat.le_refl _)).all (OwnAll.trans (OwnAll.sameF (s := s) (s' := hopS s th) rfl (BFr.emit hok _)) KP.ownA),
     hfam, kerf_namesS h hok hG hkeys, fun hS => KP.shape (hS.emitHop hok.toLab [] hG.th_args ht (par_nil_of_unp hG.th_blk) hG.cel.thC),
     (CelKeep.emitS s _).trans KP.celKeep (Nat.le_succ _),
+    (ParKeep.emitS s _).trans KP.parKeep (Nat.le_succ _),
     KP.celKeep s.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new s opsCel_nil)⟩
   · intro x hx hno
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]

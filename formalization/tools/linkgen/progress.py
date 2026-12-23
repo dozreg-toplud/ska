@@ -17,6 +17,9 @@
                L1        a bell of it has no certificate
                gate      its nomm calls a formula that is computed (a gate passed as a value, a wet gate)
                lib       it calls an arm of the library that has no standing link in l2gen.py (named)
+               fold      it calls an arm of the library that takes a gate and has a row of the gate key (FOLDS of
+                         l2gen.py: `+roll`, `+turn`, `+lien`, `+levy`, `+skim`, `+skip`; `+biff` by `alts`): what is
+                         left is an entry with `fold=` (and the gate's `trap` entry where the gate is a bell)
                callees   an arm of nock-compilation.hoon that it calls has no layer two yet (count)
                ready     nothing of the above: the header, the molds and the model's name are what is left
 The totals are printed; the rows go to OUT.tsv.  Nothing here is trusted by a proof.
@@ -149,6 +152,8 @@ def main():
             seen.extend(kids)
     stdnames = set(norm(x) for x in list(l2gen.STDLIB) + l2gen.STDARMS)
     lib = lambda a: re.match(r's1[0-7]/', a) is not None
+    # the library arms that take a gate and have a row of the gate key (track PG)
+    foldnames = set('s15/' + f['bat'].split('.')[1] for f in l2gen.FOLDS.values() if f['bat'].count('.') == 2) | {'s15/biff'}
     rows = []
     for a, r in arms.items():
         sp = l2gen.spec_of(a + '/$', r['raws']) if (a + '/$') in r['raws'] else l2gen.SPEC.get(a, {})
@@ -157,12 +162,14 @@ def main():
         done = a in l2 and l2[a][2] and okbuild
         nxt = ''
         if not done and not lib(a):
-            miss = sorted(c for c in r['callees'] if lib(c) and c not in stdnames and c != a)
+            miss0 = sorted(c for c in r['callees'] if lib(c) and c not in stdnames and c != a)
+            miss = [c for c in miss0 if c not in foldnames]; fold = [c for c in miss0 if c in foldnames]
             # a library arm of a door has no name: it is known by its formula (STDLEM); not counted here
             cal = sorted(c for c in r['callees'] if not lib(c) and not c.startswith('fol:') and c != a and not (c in l2 and l2[c][2]))
             if r['ok'] < r['bells']: nxt = 'L1'
             elif r['ind']: nxt = 'gate'
             elif miss: nxt = 'lib ' + ' '.join(miss)
+            elif fold: nxt = 'fold ' + ' '.join(fold)
             elif cal: nxt = 'callees %d' % len(cal)
             else: nxt = 'ready'
         w = '' if lib(a) else (writes(a, r['raws']) or 'yes')
@@ -224,6 +231,8 @@ def main():
             print('  every arm not closed (whether or not its theorem can be written), by the first stop found from the dump: ' + ', '.join('%s %d' % kv for kv in sorted(c.items(), key=lambda kv: -kv[1])))
             lm = collections.Counter(m for x in rs if x[9].startswith('lib ') for m in x[9].split()[1:])
             print('  library arms asked for, with no standing link in l2gen (callers): ' + ', '.join('%s %d' % kv for kv in lm.most_common(12)))
+            fm = collections.Counter(m for x in rs if x[9].startswith('fold ') for m in x[9].split()[1:])
+            print('  folds under the gate key that stop an arm first (an entry with `fold=` is what is left; callers): ' + ', '.join('%s %d' % kv for kv in fm.most_common(12)))
     print('layer two, per arm (ms): ' + ', '.join('%s %s' % (x[0], x[6]) for x in rows if x[5]))
     print('the build: ' + ('exit 0' if okbuild else 'FAILED'))
 

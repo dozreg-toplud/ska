@@ -61,6 +61,11 @@ theorem WkM.celKeep {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List
     (hf : FrontCel s.g s'.g) : CelKeep s s' :=
   CelKeep.prep (K := K) (fun o => w.prep.blocks o) (hf.opsCel w.prep rfl)
 
+/-- **(PAR-KEEP) across the walk of `+mede`.** -/
+theorem WkM.parKeep {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
+    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (w : WkM N s s' L K H KB R) : ParKeep s s' :=
+  ParKeep.prep (K := K) (fun o => w.prep.blocks o)
+
 /-- **(M) across the walk of `+mede`** from a state with no soft call open, when the block of every request is
 guarded: with no soft call there is no soft label (`StOK.sofp`), so a block that holds no request is untouched. -/
 theorem WkM.monoC {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
@@ -370,7 +375,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
     rfl
   have hpost : PostN sa sb laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
     refine ⟨⟨⟨wk.ok hok1 (wk.noPl hok1 hplA), by omega, hre, ?frame, fun x _ h => wk.soft_none h, ?sold, ?spold,
-      fun x _ => wk.cond x, ?keep, ?front, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
+      fun x _ => wk.cond x, ?keep, ?front, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent, EntReg.ofSure _ _ _,
       wk.soft_none hbo_s, ?regs, ?nodup,
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
       ⟨trivial, fun q hq => by cases hq⟩, ⟨trivial, fun e he => by cases he⟩, keysOK_ofSure _, fun q hq => (by cases hq),
@@ -403,6 +408,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
           ((hS.emitHop hok.toLab [] rfl htlt (par_nil_of_unp hG.th_blk) hG.cel.thC).monoC (wk.softNone hs))
           (medeWalkS_front hw) hLc),
       (CelKeep.emitS sa _).trans hKw (Nat.le_succ _),
+      (ParKeep.emitS sa _).trans wk.parKeep (Nat.le_succ _),
       CelG.ofSure _ (hKw sa.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new sa opsCel_nil))⟩, ?fam, ?names⟩
     case names =>
       -- the pass of (NAMES): the hop block names no register; the walk is `medeS_names`

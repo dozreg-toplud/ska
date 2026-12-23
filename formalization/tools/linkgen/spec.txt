@@ -19,8 +19,9 @@
 # imports (Lean modules that the generated file of the arm's table imports besides the standing list: the file
 #   of an `X_eq`, of an `extra` lemma),
 # again (the Hoon recurses where the model does not, as `$(a b, b a)`: layer one is applied again),
-# partial (the model returns an Option: the theorem is stated where it returns), extra (simp lemmas),
-# pre (tactic lines before the script: the facts about callees outside the table),
+# partial (the model returns an Option: the theorem is stated where it returns), extra (simp lemmas; `{row:ARM}`
+#   is the name of that row's formula in the table at hand, `folN`: never write the number),
+# pre (tactic lines before the script: the facts about callees outside the table; `{row:ARM}` as in `extra`),
 # opaque (the model is not opened: the arm only calls its trap, whose theorem speaks of the same model call),
 # trap (THE ARM IS A BELL OF ITS OWN WITH NO GATE HEADER OF ITS OWN SHAPE: a trap `|-` that calls `$`, or a gate
 #   built inside an arm and handed to `+roll`.  `of` = the gate it stands in; `vars` = the typed variables of its
@@ -46,6 +47,18 @@
 #   (the bunt of an atom, a list, a unit, a flag; a face of the sample): it is `opaque`, its call the trap's at
 #   the entry values, its hypotheses the trap's.  In the table the trap stands BEFORE its gate, and both are
 #   roots of layer one.  Outside the door the trap follows `partial` (a total model: the value is the call).
+# row (A SECOND STATEMENT ON ONE ROW, run eight: one bell, two models.  `'OTHER/$': dict(row='ARM/$')` is a second
+#   Hoon arm with the same formula (`+laze-ent-if` on the row of `+ent-if`): header and default model are read from
+#   its own name.  `'ARM/$@TAG': dict(row='ARM/$', model=.., binders=.., sample=.., call=..)` is the same arm read at
+#   another mold (`+need-fits` at need-ordered); `hoon='NAME'` names the Hoon arm of the header if it is not the
+#   name before `@`.  Layer one, the formula and the bell's knowledge are the row's; the theorem is `«NAME».l2` of
+#   the entry's own name (`«s6/need-fits@ord».l2`).  In tables.txt the entry stands in the LAYER-TWO list only.
+#   Both statements are alternatives of a caller's loop, in table order),
+# bunt (THE `$` OF A MOLD `+$` CALLED FOR ITS BUNT, run eight: the bell knows its sample.  `bunt` = the Lean text of
+#   the bunt (the encoding of the model's default value, or the literal noun), `lit` = the same noun in `C` / `A`
+#   when `bunt` is not the literal.  No gate header is read.  The theorem: `(sam : Noun) (hs : sam = BUNT) : .. (C
+#   fol (C sam ctx)) fol = some (Tone.zero BUNT)`; a caller closes `hs` by `rfl`),
+# skip (statements of the file that this arm must not use: a list of entry names, as in the layer-two list),
 # assume (A CALLEE WITH NO LINK YET, AS A HYPOTHESIS of the theorem: a NAMED PREMISE, counted apart by
 #   progress.py; `{row:ARM}` is the callee's battery),
 # open (a tactic in place of `unfold model`: the model restated, `lemmas/Link/ModelAux.lean`),
@@ -244,3 +257,53 @@
           '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))', '(hjh : slot? 54 pay = some (A 0))',
           '(hscc : slot? 12 pay = some (FinMap.setNoun scc))', '(hml : slot? 110 pay = some (FinMap.toNoun Straight.toNoun ml))',
           '(htop : slot? 222 pay = some (FinMap.toNoun NeedOrd.toNoun top))']),
+
+# ONE BELL, TWO MODELS (key `row`, run eight): `+laze-ent-if` (Hoon 4642) has the formula of `+ent-if` (the test
+# `+sure-empty` reads a need and a need-ordered alike), so the dump has one bell for both; the statement at the
+# molds of the shape walk, on the row of `+ent-if` (helper k2's entry of that arm is the pattern of this one)
+'s6/comp/$/laze-ent-if/$': dict(row='s6/comp/$/ent-if/$', model='lazeEntIf', recursive=False,
+    extra=['lazeEntIf', 'sureEmptyO', 'lazeEntNoun_mk', 'sureONoun_mk', 'listNoun'],
+    open='obtain ⟨ned, lok⟩ := sur; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> (try simp only [lazeEntIf, sureEmptyO, hs, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_false, Bool.and_true, reduceCtorEq, ↓reduceIte, Bool.false_eq_true]) <;> intros'),
+
+# THE MOLD GATES AT THEIR BUNT (key `bunt`, run eight; item 4 of the brief).  The bell `sN/MOLD/$` of each of these
+# knows its sample (every call is a bunt: `*mold`, `=|  v=mold`, the sample of a gate), the callees are the gates
+# of the part molds at their bunts and the `list` mold on `~` (a bell of no arm name: `ARM+` in the table)
+'s7/need/$': dict(bunt='needNoun Need.none', lit='C (A 1701736302) (A 0)'),
+'s9/nomm/$': dict(bunt='C (A 0) (A 0)'),
+'s7/termin/$': dict(bunt='C (A 7171938) (A 0)'),
+'s7/jmp/$': dict(bunt='C (A 0) (A 0)'),
+'s7/lazy-way/$': dict(bunt='A 0'),
+'s6/laze-way/$': dict(bunt='A 0'),
+'s7/blob/$': dict(bunt='C (A 0) (C (A 0) (C (A 7171938) (A 0)))'),
+# the gate of `(set item)` on `~`, then the molds over it.  NOT IN A TABLE YET: the name `s15/set/$/^0/$` has five
+# bells and gen.py gives them one Lean name (a line for its owner, 2026-12-23 18:20)
+'s15/set/$/^0/$': dict(bunt='A 0'),
+'s7/sure/$': dict(bunt='sureNoun (Sure.bunt : Sure S)', lit='C (C (A 1701736302) (A 0)) (A 0)'),
+'s7/lazy-ent/$': dict(bunt='C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0)))'),
+'s7/need-lazy/$': dict(bunt='C (C (C (A 1701736302) (A 0)) (A 0)) (A 0)'),
+
+# THE GROWING FORM WITH A RECURSIVE MODEL, the worked example (PIL 9; key `grow` of `cache`, lemmas/Link/GrowForm.lean).
+# The trap of `+copy-need-make-ops` a SECOND time on its row (key `row`), in the final-cache form: the cache `c` and
+# `P c` inside the induction, the conclusion in the continuation text, the conjunct track DRV's `Grow` of the model
+# as a function of the environment (`grow`; this model does not read it, but an induction hypothesis returns ANY
+# cache and ANY asks, so the branch is composed by DRV's `armGrow_bind` as for an arm that grows the cache).  The
+# trap recurses twice in a row with `gen` threaded: the shape of the recursion of the trap of `+run`.
+# `skip`: the plain statement of the same row would close the recursive calls (its frame is any noun).
+'s6/comp/$/copy-need-make-ops/$/^0/$@k': dict(
+    row='s6/comp/$/copy-need-make-ops/$/^0/$', door=True, model='copyNeed', call='copyNeed l r ops', inline=['re'],
+    extra=['consNeed', 'laxParts_fold'], skip=['s6/comp/$/copy-need-make-ops/$/^0/$'],
+    trap=dict(of='s6/comp/$/copy-need-make-ops/$', name='ktrap', res='[need (list pole)]',
+              vars=[('ops', '(list pole)'), ('r', 'need'), ('l', 'need')],
+              subj='C {fol} (C {ops} (C {r} (C {l} (C {row:s6/comp/$/copy-need-make-ops/$} (C sam {door})))))'),
+    cache=dict(grow='(fun (_ : ε) => copyNeed l r ops)',
+               rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
+                    '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# its gate, by the trap's `.l2k` (a callee of the file in the form is a `kont` that no entry names)
+'s6/comp/$/copy-need-make-ops/$@k': dict(
+    row='s6/comp/$/copy-need-make-ops/$', door=True, recursive=False, opaque=True, model='copyNeed', call='copyNeed first second []',
+    skip=['s6/comp/$/copy-need-make-ops/$/^0/$', 's6/comp/$/copy-need-make-ops/$'],
+    cache=dict(grow='(fun (_ : ε) => copyNeed first second [])',
+               rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
+                    '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),

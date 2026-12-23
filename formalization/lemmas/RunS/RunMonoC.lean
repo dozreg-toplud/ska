@@ -47,10 +47,26 @@ set_option linter.unusedSectionVars false
 /-- The body of the block at `o`, if there is one, has every split guarded in itself. -/
 def CelLab (s : GenSf TM) (o : Nat) : Prop := ∀ b, HoonMap.get s.g.blocks o = some b → OpsCel b.body
 
+/-- The label `o` is no block with parameters: what a site owes for the target of a jump without arguments, and
+the text of (ENT-PAR) and (PAR-KEEP) at one label. -/
+abbrev NoPar (s : GenSf TM) (o : Nat) : Prop := ∀ b2, HoonMap.get s.g.blocks o = some b2 → b2.par = []
+
 /-- **(G)**: no goal names a block with an unguarded split. -/
 structure CelG (s : GenSf TM) (laz : Lazy LS) (th : Jmp) : Prop where
   thC : CelLab s th.there
   entC : ∀ q ∈ entries (A 0) laz whole, CelLab s q.o
+  /-- (ENT-PAR), since 2026-12-23 (track RN1, run forty-seven, for track V): the block of an entry has no
+  parameter.  Unfolded (`NoPar` is an abbreviation): `∀ q ∈ entries (A 0) laz whole, ∀ b,
+  HoonMap.get s.g.blocks q.o = some b → b.par = []`.  Executed: harness of track V, rows `EntPar`, `EntParG`
+  (0 false). -/
+  entP : ∀ q ∈ entries (A 0) laz whole, NoPar s q.o
+
+/-- **(PAR-KEEP)**, the text of the frame clause `parKeep` of `Post` / `PostN1` (since 2026-12-23, track RN1, run
+forty-seven; ruled by the coordinator): an old label that is no block with parameters stays so.  A block that
+exists keeps its parameters (`keep`); a block that appears at an old label (`+emir` at a soft label) has none.
+Unfolded: `∀ o, o < sa.g.bo → (∀ b, HoonMap.get sa.g.blocks o = some b → b.par = []) →
+∀ b, HoonMap.get sb.g.blocks o = some b → b.par = []`. -/
+def ParKeep (sa sb : GenSf TM) : Prop := ∀ o, o < sa.g.bo → NoPar sa o → NoPar sb o
 
 /-- **(K)**: an old block whose splits are guarded stays so. -/
 def CelKeep (sa sb : GenSf TM) : Prop := ∀ o, o < sa.g.bo → CelLab sa o → CelLab sb o
@@ -234,21 +250,128 @@ theorem CelKeep.prep {s s' : GenSf TM} {K : Nat → List Pole}
 theorem CelKeep.lab {sa sb : GenSf TM} (h : CelKeep sa sb) {o : Nat} (ho : o < sa.g.bo) (hc : CelLab sa o) :
     CelLab sb o := h o ho hc
 
+/-! ## 4b. (PAR-KEEP) -/
+
+theorem NoPar.none {s : GenSf TM} {o : Nat} (h : HoonMap.get s.g.blocks o = none) : NoPar s o :=
+  fun b hb => by rw [h] at hb; cases hb
+
+theorem NoPar.of_get {s : GenSf TM} {o : Nat} {b : Blob} (h : HoonMap.get s.g.blocks o = some b)
+    (hc : b.par = []) : NoPar s o :=
+  fun b' hb => by rw [h] at hb; cases hb; exact hc
+
+theorem NoPar.of_ge {s : GenSf TM}
+    (hl : ∀ o b, HoonMap.get s.g.blocks o = some b → o < s.g.bo ∧ ∀ t ∈ finTargets b.fin, t < s.g.bo)
+    {o : Nat} (ho : s.g.bo ≤ o) : NoPar s o :=
+  fun b hb => absurd (hl o b hb).1 (Nat.not_lt.2 ho)
+
+theorem NoPar.of_sofp {s : GenSf TM} (hok : StOK s) {l : Nat} (h : (HoonMap.get s.sofp l).isSome = true) :
+    NoPar s l := by
+  cases hp : HoonMap.get s.sofp l with
+  | none => rw [hp] at h; cases h
+  | some p => exact NoPar.none (hok.soft.lab l p hp).2
+
+theorem NoPar.same {s s' : GenSf TM} {o : Nat} (h : NoPar s o) (e : s'.g.blocks = s.g.blocks) : NoPar s' o :=
+  fun b hb => h b (by rw [← e]; exact hb)
+
+/-- Over `+emit`, an old label. -/
+theorem NoPar.emitS_old {s : GenSf TM} {o : Nat} (h : NoPar s o) (ho : o < s.g.bo) (b : Blob) :
+    NoPar (RunSpec.emitS s b) o := by
+  intro b' hg
+  simp only [RunSpec.emitS, HoonMap.get_put] at hg
+  rw [if_neg (Nat.ne_of_lt ho)] at hg
+  exact h b' hg
+
+/-- The block that `+emit` has just written, when it has no parameter. -/
+theorem NoPar.emitS_new (s : GenSf TM) {b : Blob} (hb : b.par = []) : NoPar (RunSpec.emitS s b) s.g.bo := by
+  intro b' hg
+  simp only [RunSpec.emitS, HoonMap.get_put, if_true] at hg
+  cases hg
+  exact hb
+
+/-- Ops put in front of the blocks (`Prep.blocks`). -/
+theorem NoPar.prep {s s' : GenSf TM} {K : Nat → List Pole}
+    (hbl : ∀ o, HoonMap.get s'.g.blocks o =
+      (HoonMap.get s.g.blocks o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
+    {o : Nat} (h : NoPar s o) : NoPar s' o := by
+  intro b' hg
+  rw [hbl] at hg
+  cases h0 : HoonMap.get s.g.blocks o with
+  | none => rw [h0] at hg; cases hg
+  | some b0 =>
+    rw [h0] at hg
+    cases hg
+    exact h b0 h0
+
+theorem ParKeep.refl (s : GenSf TM) : ParKeep s s := fun _ _ h => h
+
+theorem ParKeep.trans {sa sm sb : GenSf TM} (h1 : ParKeep sa sm) (h2 : ParKeep sm sb) (hbo : sa.g.bo ≤ sm.g.bo) :
+    ParKeep sa sb :=
+  fun o ho h => h2 o (Nat.lt_of_lt_of_le ho hbo) (h1 o ho h)
+
+/-- A step that changes no block. -/
+theorem ParKeep.same {s s' : GenSf TM} (e : s'.g.blocks = s.g.blocks) : ParKeep s s' :=
+  fun _ _ h => h.same e
+
+theorem ParKeep.emitS (s : GenSf TM) (b : Blob) : ParKeep s (RunSpec.emitS s b) :=
+  fun _ ho h => h.emitS_old ho b
+
+/-- **The one step lemma of (PAR-KEEP)**: an old label that is a block behind the step holds a block without
+parameters, or a block with the parameters of the block it held. -/
+theorem ParKeep.step {s s' : GenSf TM}
+    (hb : ∀ o b', o < s.g.bo → HoonMap.get s'.g.blocks o = some b' →
+      b'.par = [] ∨ ∃ b0, HoonMap.get s.g.blocks o = some b0 ∧ b'.par = b0.par) :
+    ParKeep s s' := by
+  intro o ho h b' hg
+  rcases hb o b' ho hg with hc | ⟨b0, h0, e⟩
+  · exact hc
+  · rw [e]
+    exact h b0 h0
+
+/-- The old labels hold what they held. -/
+theorem ParKeep.fresh {s s' : GenSf TM}
+    (hb : ∀ o b', o < s.g.bo → HoonMap.get s'.g.blocks o = some b' → HoonMap.get s.g.blocks o = some b') :
+    ParKeep s s' :=
+  ParKeep.step fun o b' ho hg => Or.inr ⟨b', hb o b' ho hg, rfl⟩
+
+/-- Ops put in front of the blocks (`Prep.blocks`). -/
+theorem ParKeep.prep {s s' : GenSf TM} {K : Nat → List Pole}
+    (hbl : ∀ o, HoonMap.get s'.g.blocks o =
+      (HoonMap.get s.g.blocks o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩) : ParKeep s s' :=
+  fun _ _ h => h.prep hbl
+
+theorem ParKeep.lab {sa sb : GenSf TM} (h : ParKeep sa sb) {o : Nat} (ho : o < sa.g.bo) (hc : NoPar sa o) :
+    NoPar sb o := h o ho hc
+
+/-- A step that leaves every old label as it was (blocks under fresh labels only). -/
+theorem ParKeep.ofOld {s s' : GenSf TM}
+    (hb : ∀ o, o < s.g.bo → HoonMap.get s'.g.blocks o = HoonMap.get s.g.blocks o) : ParKeep s s' :=
+  ParKeep.fresh fun o b' ho hg => by rw [← hb o ho]; exact hg
+
+/-- (PAR-KEEP) of a site that only emits blocks (and takes registers): the old labels are as they were. -/
+macro "par_keep" : tactic => `(tactic| first
+  | exact ParKeep.refl _
+  | exact ParKeep.same rfl
+  | exact ParKeep.emitS _ _
+  | exact ParKeep.ofOld (fun o ho => by
+      simp only [RunSpec.emitS, HoonMap.get_put]
+      repeat (rw [if_neg (by omega)])))
+
 /-! ## 5. (G) -/
 
 /-- **(G) of a goal in a later state**, by (K): the target and the entries are old labels. -/
 theorem CelG.keep {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} (G : CelG sa laz th) (hK : CelKeep sa sb)
+    (hP : ParKeep sa sb)
     (hth : th.there < sa.g.bo) (hent : ∀ q ∈ entries (A 0) laz whole, q.o < sa.g.bo) : CelG sb laz th :=
-  ⟨hK _ hth G.thC, fun q hq => hK _ (hent q hq) (G.entC q hq)⟩
+  ⟨hK _ hth G.thC, fun q hq => hK _ (hent q hq) (G.entC q hq), fun q hq => hP _ (hent q hq) (G.entP q hq)⟩
 
 theorem CelG.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (G : CelG s laz th)
     (e : s'.g.blocks = s.g.blocks) : CelG s' laz th :=
-  ⟨G.thC.same e, fun q hq => (G.entC q hq).same e⟩
+  ⟨G.thC.same e, fun q hq => (G.entC q hq).same e, fun q hq => (G.entP q hq).same e⟩
 
 /-- (G) of a need without entries. -/
 theorem CelG.ofSure {s : GenSf TM} (sur : Sure LS) {th : Jmp} (h : CelLab s th.there) :
     CelG s (Lazy.ofSure sur) th :=
-  ⟨h, fun q hq => by cases hq⟩
+  ⟨h, fun q hq => (by cases hq), fun q hq => (by cases hq)⟩
 
 /-! ## 6. (M) -/
 
@@ -456,3 +579,5 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.CelKeep.step
 #print axioms Formalization.SkaModel.RunSpec.CelKeep.prep
 #print axioms Formalization.SkaModel.RunSpec.CelG.keep
+#print axioms Formalization.SkaModel.RunSpec.ParKeep.step
+#print axioms Formalization.SkaModel.RunSpec.ParKeep.prep

@@ -71,3 +71,98 @@
     binders='(fuel : Nat) (blocks : TreapMap Hoon.mugF Blob)',
     imports=['lemmas.Link.ModelEq.TopoSet'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# `+remove-empty-middle` (run three), inner bells first.  The inner gates of the arms of its `|^` core are stated
+# on the core as their context (`{ctx}`: `readers` at 6, `blocks` at 30, the library at 2097151, as helper k1's
+# `rewrite-jump`); the gates of `readers` on the context of the gate itself (the library at 131071).
+# `put` of the gate that builds `readers`: `|=([r acc] (~(put ju acc) r o))`, `o` in its context
+'s5/remove-empty-middle/$/^1/$/^0/$': dict(model='putJuB', call='putJuB acc r o', extra=['putJuA_l2', 'putJuB'],
+    trap=dict(of='s5/remove-empty-middle/$', name='put', rec=False, res='(jug @uvre @uwoo)',
+              vars=[('r', '@uvre'), ('acc', '(jug @uvre @uwoo)'), ('o', '@uwoo')],
+              subj='C {fol} (C (C {r} {acc}) (C {row:s5/remove-empty-middle/$/^1/$} (C (C (C {o} sb) sacc) (C {row:s5/remove-empty-middle/$} (C sblk {ctx})))))'),
+    imports=['lemmas.Link.ModelEq.MiddleLink'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# the gate of `+levy` in `+rewrite-hop`; `readers` is read in the core.  The jump of its context by its two parts
+# (a caller hands it the nouns of an opened jump: `x = j.toNoun` has no solution for `j` by unification)
+'s5/remove-empty-middle/$/^2/rewrite-hop/$/^0/$': dict(model='rdTestT', call='rdTestT rd p there',
+    binders='(rd : FinMap Nat (FinMap Nat Unit)) (p : Nat) (jargs : List (Option Nat)) (there : Nat)',
+    trap=dict(of='s5/remove-empty-middle/$/^2/rewrite-hop/$', name='test', rec=False, res='?',
+              vars=[('p', '@uvre'), ('jargs', '(list (unit @uvre))'), ('there', '@uwoo')],
+              subj='C {fol} (C {p} (C snex (C {row:s5/remove-empty-middle/$/^2/rewrite-hop/$} (C (C {jargs} {there}) {ctx}))))'),
+    imports=['lemmas.Link.ModelEq.MiddleLink'],
+    extra=['getJuA_l2', 'delInA_l2', 'rdTest_if', 'rdTest_tap'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hrd : slot? 6 ctx = some (jugN rd))']),
+# the trap that builds `sub`
+'s5/remove-empty-middle/$/^2/rewrite-hop/$/^1/$': dict(model='mkSubT', call='mkSubT par args sub', partial=True,
+    binders='(par : List Nat) (args : List (Option Nat)) (sub : TreapMap Hoon.mugF (Option Nat))',
+    trap=dict(of='s5/remove-empty-middle/$/^2/rewrite-hop/$', name='sub', res='(map @uvre (unit @uvre))',
+              vars=[('args', '(list (unit @uvre))'), ('par', '(list @uvre)'), ('sub', '(map @uvre (unit @uvre))')],
+              subj='C {fol} (C {args} (C {par} (C {sub} (C snex (C {row:s5/remove-empty-middle/$/^2/rewrite-hop/$} (C sj {ctx}))))))'),
+    imports=['lemmas.Link.ModelEq.MiddleLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+# `pass`: `|=(a=(unit @uvre) ?~(a ~ (~(gut by sub) u.a a)))`
+'s5/remove-empty-middle/$/^2/rewrite-hop/$/^2/$': dict(model='passArgT', call='passArgT sub a',
+    extra=['passArg_noun'],
+    binders='(sub : TreapMap Hoon.mugF (Option Nat)) (a : Option Nat)',
+    trap=dict(of='s5/remove-empty-middle/$/^2/rewrite-hop/$', name='pass', rec=False, res='(unit @uvre)',
+              vars=[('a', '(unit @uvre)'), ('sub', '(map @uvre (unit @uvre))')],
+              subj='C {fol} (C {a} (C {sub} (C snex (C {row:s5/remove-empty-middle/$/^2/rewrite-hop/$} (C sj {ctx})))))'),
+    imports=['lemmas.Link.ModelEq.MiddleLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+# `+rewrite-hop`: a gate that calls itself; the model `rewriteHopL` (lemmas/Link/ModelEq/MiddleLink.lean) has fuel.
+# `open`: plain induction on the fuel (the hypothesis `ih` is for every jump).  `alts`: `+levy` at the gate `test`,
+# `+turn` at the gate `pass` (a bell of its own: `turn_l2` asks for its Nock), the call of the arm itself by `ih`.
+'s5/remove-empty-middle/$/^2/rewrite-hop/$': dict(model='rewriteHopL', partial=True, call='rewriteHopL bl rd k j',
+    binders='(bl : TreapMap Hoon.mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) (k : Nat) (j : Jmp)',
+    imports=['lemmas.Link.ModelEq.MiddleLink'],
+    extra=['Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'listNoun_nil_l2', 'HoonMap.toNoun_empty', 'listNoun_pass'],
+    open='induction k generalizing j <;> intro r he gul tr <;> unfold rewriteHopL at he <;> (first | contradiction | rename_i n ih)',
+    alts=['(l2_rw (levy_l2 lib A (fun p => rdTestT rd p _)) (first | rfl | assumption '
+          '| (intro x _ gul tr; exact «s5/remove-empty-middle/$/^2/rewrite-hop/$/^0».l2 lib rd x _ _ hl2 hrd _ _ _ (by den_door) rfl rfl rfl gul tr) '
+          '| (simp [listNoun]; done)))',
+          '(l2_rw (turn_l2 lib (unitNoun A) (fun a => unitNoun A (passArgT _ a))) (first | assumption '
+          '| (intro x _; exact nock_of_minkR («s5/remove-empty-middle/$/^2/rewrite-hop/$/^2».l2 lib _ x hl2 _ _ (by den_door) rfl rfl (A 0) [])) '
+          '| rfl | (simp [listNoun]; done)))',
+          '(first | (exact ih ⟨_, _⟩ _ (by assumption) gul tr) | (exact ih _ _ (by assumption) gul tr))',
+          # the test of `+levy` after `l2_split_if`: the case's hypothesis is the test itself (a `∀`, which `simp [*]`
+          # does not rewrite to `True`); with it the model's hypothesis takes its branch and its bind on `sub` opens
+          '((simp only [if_pos (by assumption : ∀ x : Nat, x ∈ (_ : List Nat) → rdTestT _ x _ = true), if_pos (by assumption : Blob.body _ = []), Option.bind_eq_some_iff] at *) <;> (repeat l2_cases_hyp))'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
+          '(hrd : slot? 6 ctx = some (jugN rd))']),
+# the gate that the main loop hands to `+rep:by` (model `middleStepL`); its callees `+rewrite-jump` (helper k1's
+# entry) and `+rewrite-hop` are arms of the core that is its context
+'s5/remove-empty-middle/$/^2/$/^0/$': dict(model='middleStepL', partial=True, call='middleStepL bl rd fuel o b changed new',
+    binders='(bl : TreapMap Hoon.mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) (fuel : Nat) (o : Nat) (b : Blob) (changed : Bool) (new : TreapMap Hoon.mugF Blob)',
+    trap=dict(of='s5/remove-empty-middle/$', name='main', rec=False, res='[? (map @uwoo blob)]',
+              vars=[('o', '@uwoo'), ('b', 'blob'), ('changed', '?'), ('new', '(map @uwoo blob)')],
+              subj='C {fol} (C (C (C {o} {b}) (C {changed} {new})) {ctx})'),
+    imports=['lemmas.Link.ModelEq.MiddleLink'],
+    extra=['middleFinL', 'Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'termin_noun_eq', 'flag'],
+    alts=['((simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at *) <;> (repeat l2_cases_hyp) <;> (try subst_vars))',
+          # `+put:by` of the block with its new terminator: the run has opened the block's noun
+          '(first | (l2_rw (putByBlob_l2 lib new o b _ (Termin.clq _ _ _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.eqq _ _ _ _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.brn _ _ _)) (rfl)) '
+          '| (l2_rw (putByBlob_l2 lib new o b _ (Termin.brz _ _ _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.hop _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.jmp _ _)) (rfl)) '
+          '| (l2_rw (putByBlob_l2 lib new o b _ (Termin.jmf _ _ _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.jsp _ _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.jsf _ _ _)) (rfl)) '
+          '| (l2_rw (putByBlob_l2 lib new o b _ (Termin.don _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.bom _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.lti _ _ _ _)) (rfl)))'],
+    rounds=160,
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
+          '(hrd : slot? 6 ctx = some (jugN rd))']),
+# NOT AN ENTRY YET (2026-12-23, L2M 3): the arm `$` of the `|^`, bell `s5/remove-empty-middle/$/^2/$`.  Its subject is the
+# `|^` core itself (no sample), and a `trap=dict(.., vars=[], subj='{ctx}')` stops the script (`sample_noun([])`,
+# IndexError at l2gen.py:791).  The statement wanted, with the model `middleLoopL` of `MiddleLink.lean`:
+#   ∀ rs, den st loop_ctxK ctx → middleLoopL bl rd fuel = some rs → ∀ gul tr,
+#     minkR lib gul tr ctx folN = some (Tone.zero (C (flag rs.1) (HoonMap.toNoun Blob.toNoun rs.2)))
+# under hl2 / hb / hrd as at the main gate (the core is the main gate's context).  The entry as it was tried:
+#   's5/remove-empty-middle/$/^2/$': dict(model='middleLoopL', partial=True, call='middleLoopL bl rd fuel',
+#       binders='(bl : TreapMap Hoon.mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) (fuel : Nat)',
+#       trap=dict(of='s5/remove-empty-middle/$', name='loop', rec=False, res='[? (map @uwoo blob)]',
+#                 vars=[], subj='{ctx}'),
+#       imports=['lemmas.Link.ModelEq.MiddleLink'],
+#       extra=['HoonMap.toNoun_empty', 'flag'],
+#       alts=['(l2_rw (repByK_l2 lib Blob.toNoun (fun (s : Bool × TreapMap Hoon.mugF Blob) => C (flag s.1) (HoonMap.toNoun Blob.toNoun s.2)) '
+#             '(fun k s => (HoonMap.get bl k).bind fun b => middleStepL bl rd fuel k b s.1 s.2) (fun _ => True)) '
+#             '(first | assumption | rfl | trivial | (intros; trivial) '
+#             '| (intro k v hk s s2 hi h gul tr; simp only [hk, Option.bind_some] at h; '
+#             'exact «s5/remove-empty-middle/$/^2/$/^0».l2 lib bl rd fuel k v s.1 s.2 hl2 hb hrd s2 _ _ _ _ (by first | assumption | den_door | den_fit) h rfl rfl rfl rfl gul tr) '
+#             '| (simp [flag, HoonMap.toNoun_empty, middleLoopL, middleLoopK] at *; done) | (unfold middleLoopL middleLoopK at *; assumption)))'],
+#       hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
+#             '(hrd : slot? 6 ctx = some (jugN rd))']),
