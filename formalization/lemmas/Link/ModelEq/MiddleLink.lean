@@ -159,6 +159,51 @@ theorem putByBlob_l2 (lib : Lib) (m : TreapMap mugF Blob) (k : Nat) (b : Blob) (
   subst hx
   exact putBy_l2 lib Blob.toNoun m k { b with fin := f } gul tr
 
+/-- The loop of `+remove-empty-middle` (the arm `$` of its `|^`) over a list of keys: the fold of the main gate. -/
+noncomputable def middleLoopK (keys : List Nat) (bl : TreapMap mugF Blob) (rd : FinMap Nat (FinMap Nat Unit))
+    (fuel : Nat) : Option (Bool × TreapMap mugF Blob) :=
+  keys.foldlM (fun s k => (HoonMap.get bl k).bind fun b => middleStepL bl rd fuel k b s.1 s.2)
+    (false, HoonMap.empty)
+
+/-- **The arm `$` of the `|^`** as its entry states it: `+rep:by` of the main gate over `blocks`. -/
+noncomputable def middleLoopL (bl : TreapMap mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) (fuel : Nat) :
+    Option (Bool × TreapMap mugF Blob) :=
+  middleLoopK (HoonMapKeys.keys bl) bl rd fuel
+
+/-- A fold of a partial step written with `bind` on the state is the monadic fold. -/
+theorem foldl_bind_foldlM {σ κ : Type} (g : κ → σ → Option σ) : ∀ (l : List κ) (a : Option σ),
+    l.foldl (fun acc o => acc.bind (g o)) a = a.bind fun a => l.foldlM (fun s k => g k s) a
+  | [], a => by cases a <;> rfl
+  | k :: l, a => by
+      rw [List.foldl_cons, foldl_bind_foldlM g l]
+      cases a with
+      | none => rfl
+      | some a => simp [List.foldlM_cons]
+
+/-- **The loop of the entries is the fold of the twin** (`removeEmptyMiddleT` of `MiddleJug.lean` is this fold
+at the keys of `blocks` and at `readersT`). -/
+theorem middleLoopK_eq (keys : List Nat) (bl : TreapMap mugF Blob) (rd : FinMap Nat (FinMap Nat Unit))
+    (fuel : Nat) :
+    middleLoopK keys bl rd fuel
+      = keys.foldl (fun acc o =>
+          acc.bind fun (ch, nw) => (HoonMap.get bl o).bind fun b =>
+            (middleFinT bl rd fuel b.fin).map fun f' =>
+              (ch || decide (f' ≠ b.fin), HoonMap.put nw o { b with fin := f' }))
+          (some (false, HoonMap.empty)) := by
+  have e := foldl_bind_foldlM
+    (fun (k : Nat) (s : Bool × TreapMap mugF Blob) =>
+      (HoonMap.get bl k).bind fun b => middleStepL bl rd fuel k b s.1 s.2) keys (some (false, HoonMap.empty))
+  rw [Option.bind_some] at e
+  unfold middleLoopK
+  rw [← e]
+  congr 1
+  funext acc o
+  cases acc with
+  | none => rfl
+  | some s =>
+    obtain ⟨ch, nw⟩ := s
+    simp only [Option.bind_some, middleStepL, middleFinL_eq]
+
 end Link
 end Formalization
 
@@ -170,3 +215,4 @@ end Formalization
 #print axioms Formalization.Link.putJuA_l2
 #print axioms Formalization.Link.delInA_l2
 #print axioms Formalization.Link.putByBlob_l2
+#print axioms Formalization.Link.middleLoopK_eq

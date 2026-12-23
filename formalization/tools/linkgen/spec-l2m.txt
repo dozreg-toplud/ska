@@ -146,3 +146,23 @@
     rounds=160,
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
           '(hrd : slot? 6 ctx = some (jugN rd))']),
+# NOT AN ENTRY YET (2026-12-23, L2M 3): the arm `$` of the `|^`, bell `s5/remove-empty-middle/$/^2/$`.  Its subject is the
+# `|^` core itself (no sample), and a `trap=dict(.., vars=[], subj='{ctx}')` stops the script (`sample_noun([])`,
+# IndexError at l2gen.py:791).  The statement wanted, with the model `middleLoopL` of `MiddleLink.lean`:
+#   ∀ rs, den st loop_ctxK ctx → middleLoopL bl rd fuel = some rs → ∀ gul tr,
+#     minkR lib gul tr ctx folN = some (Tone.zero (C (flag rs.1) (HoonMap.toNoun Blob.toNoun rs.2)))
+# under hl2 / hb / hrd as at the main gate (the core is the main gate's context).  The entry as it was tried:
+#   's5/remove-empty-middle/$/^2/$': dict(model='middleLoopL', partial=True, call='middleLoopL bl rd fuel',
+#       binders='(bl : TreapMap Hoon.mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) (fuel : Nat)',
+#       trap=dict(of='s5/remove-empty-middle/$', name='loop', rec=False, res='[? (map @uwoo blob)]',
+#                 vars=[], subj='{ctx}'),
+#       imports=['lemmas.Link.ModelEq.MiddleLink'],
+#       extra=['HoonMap.toNoun_empty', 'flag'],
+#       alts=['(l2_rw (repByK_l2 lib Blob.toNoun (fun (s : Bool × TreapMap Hoon.mugF Blob) => C (flag s.1) (HoonMap.toNoun Blob.toNoun s.2)) '
+#             '(fun k s => (HoonMap.get bl k).bind fun b => middleStepL bl rd fuel k b s.1 s.2) (fun _ => True)) '
+#             '(first | assumption | rfl | trivial | (intros; trivial) '
+#             '| (intro k v hk s s2 hi h gul tr; simp only [hk, Option.bind_some] at h; '
+#             'exact «s5/remove-empty-middle/$/^2/$/^0».l2 lib bl rd fuel k v s.1 s.2 hl2 hb hrd s2 _ _ _ _ (by first | assumption | den_door | den_fit) h rfl rfl rfl rfl gul tr) '
+#             '| (simp [flag, HoonMap.toNoun_empty, middleLoopL, middleLoopK] at *; done) | (unfold middleLoopL middleLoopK at *; assumption)))'],
+#       hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
+#             '(hrd : slot? 6 ctx = some (jugN rd))']),
