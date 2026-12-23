@@ -417,7 +417,8 @@ theorem forlS_noPar (s : GenSf TM) (r o : Nat) :
 
 /-- The state after `+forl` only adds blocks and registers. -/
 theorem forlS_ext {s : GenSf TM} (hok : StOK s) (region : List Nat) (r o : Nat) (ho : o < s.g.bo)
-    (hso : HoonMap.get s.soft o = none) (hr : r < s.g.re) (hob : NoPar s o) : CallExt s (forlS s r o) region := by
+    (hso : HoonMap.get s.soft o = none) (hr : r < s.g.re) (hob : NoPar s o)
+    (hrc : HoonMap.get s.g.cond r = none) : CallExt s (forlS s r o) region := by
   have N1 : NewOK (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩ :=
     newOK_hop (t := jmp0 o) (by simp) rfl (by simp [jmp0]) (jmpOK_nil rfl hob)
   have N2 : NewOK (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
@@ -429,8 +430,11 @@ theorem forlS_ext {s : GenSf TM} (hok : StOK s) (region : List Nat) (r o : Nat) 
       ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.hop ⟨[some (s.g.re + 1)], s.g.bo⟩⟩ :=
     newOK_hop (t := ⟨[some (s.g.re + 1)], s.g.bo⟩) List.nodup_nil rfl (by simp)
       (jmpOK_blk (b2 := ⟨[r], [], Termin.hop (jmp0 o)⟩) (by simp [emitS, reS, HoonMap.get_put]) rfl)
-  refine ((((CallExt.refl hok region).re.re).emit (hNew := N1) _ ?_ ?_ ?_ ?_).emit (hNew := N2) _ ?_ ?_ ?_ ?_).emit
-    (hNew := N3) _ ?_ ?_ ?_ ?_
+  refine ((((CallExt.refl hok region).re.re).emit (hNew := N1) _ ?_ ?_ ?_ ?_
+    (hp := fun d hd => by
+      have e : d = r := by simpa [Opt.blockDefs] using hd
+      rw [e]; exact hrc)).emit (hNew := N2) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)).emit
+    (hNew := N3) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
   · intro t ht
     simp [finTargets, jmp0] at ht
     rw [ht]; exact ho

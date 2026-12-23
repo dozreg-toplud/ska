@@ -465,9 +465,9 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   -- the pass of (HOME): `+split` as a step of the families (`split_fam`, a leaf until the thirty-eighth run)
   have hFS : FamG s1 laz → FamG s2 hed ∧ FamG s2 tel ∧ FamFr s1 s2 := fun hG =>
     split_fam (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1 hG
-  have hSh12 : BlkShape s1 → BlkShape s2 :=
+  have hSh12 : BlkShape s1 → BlkShape s2 := fun hS =>
     split_shape (nex := ⟨laz, th⟩) h1 hok (by obtain ⟨b, hb, _⟩ := G.th_blk; exact unpM_lt hok (by rw [hb]; rfl))
-      G.th_args (par_nil_of_unp G.th_blk)
+      G.th_args (par_nil_of_unp G.th_blk) hS G.ncond
   have Fh : PostN s1 s2 laz th region ⟨hed, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 (split_front (nex := ⟨laz, th⟩) h1 hok cd2) oblk
       (fun q hq => entW q (List.mem_append_left _ hq))

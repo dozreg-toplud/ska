@@ -697,7 +697,7 @@ theorem kernGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
   obtain ⟨⟨ned', lop⟩, g1, h1, h⟩ := bindC_some h
   dsimp only at h
   have hd := hok.nodrop
-  obtain ⟨hg1, hre1, _, hreg', hlreg, _, _⟩ := sureRequireLook_sem sur g g1 ned' lop h1 hnd
+  obtain ⟨hg1, hre1, hndn, hreg', hlreg, _, _⟩ := sureRequireLook_sem sur g g1 ned' lop h1 hnd
     (fun y hy => (hsreg y hy).1)
   have s1 : Step g g1 (· = oL) (fun tag => HoonMap.get g.tags oL = some tag) := by
     rw [hg1]; exact step_reN g hd _ hre1 _ _
@@ -727,6 +727,10 @@ theorem kernGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
     -- the ops of the looks
     obtain ⟨sA, hcA, hreA, hboA, huA⟩ := step_addOps (Tg := fun tag => HoonMap.get g.tags oL = some tag) ha ok1
       (fun p hp y hy => (hreg1 y (hlreg p hp y hy)).1)
+      (OpsCel.of_noSplit (sureRequireLook_noSplit h1))
+      (fun d hd => by
+        obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
+        exact (hreg1 d (hlreg p hp d (aliasDst_mem hpd))).2)
     have okA : GOK ga := sA.ok ok1
     have UA : UseG g ga oL (fun y => y = r ∨ y ∈ flattenNeed sur.ned) :=
       useG_leaf (g2 := g1) hok okA (by rw [hc1]; exact hg1) ha (fun b hb => huA b (by rw [hU1]; exact hb)) hcA
@@ -809,6 +813,13 @@ theorem kernGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
       (by rw [hboA, hb1]; exact ho) hrest hre23 hco3
       (fun k e hk => (hcn3 k e hk).imp id (fun h' => ⟨h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1⟩)) h4
       (fun p hp x hx => (hKreg p hp x hx).1)
+      (fun k e hk => (hcn3 k e hk).imp id (fun h' => by
+        rw [h'.2.2.2.2]; exact hold3 r (by omega) (by rw [hc1]; exact hrc)))
+      (kernNeed_cel h3 hndn (fun x hx => by have := (hreg1 x (hreg' x hx)).1; omega)).1
+      (fun d hd => by
+        rcases (kernNeed_cel h3 hndn (fun x hx => by have := (hreg1 x (hreg' x hx)).1; omega)).2 d hd with h' | h'
+        · exact hold3 d (hreg1 d (hreg' d h')).1 (hreg1 d (hreg' d h')).2
+        · exact hnone3 d h'.1)
     have ok' : GOK g' := sB.ok okA
     have UB : UseG ga g' oL (fun y => y = r ∨ y ∈ flattenNeed ned') :=
       useG_leaf (g2 := g3) okA ok' hrest h4 huB hcB
@@ -827,7 +838,7 @@ theorem kernGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
 the call of the label gets the record `(n, ned', ..)`.  `r` is in no family; a register of `ned'` is of the family
 of that call, or new (at or above `re-gen` of the state before). -/
 theorem FamHome.ask {s s' : GenSf TM} {r n oL : Nat} {ned' : Need} {sp : SoftPart} (h : FamHome s)
-    (hok : StOK s) (hn : s.g.re ≤ n) (hr : NoFam s r) (hrlt : r < s.g.re)
+    (hok : StOK s) (hn : s.g.re ≤ n) (hr : NoFam s r) (hrlt : r < s.g.re) (hrc : HoonMap.get s.g.cond r = none)
     (hned : ∀ x ∈ flattenNeed ned',
       (∀ c, HoonMap.get s.soft sp.o = some c → Fam s sp.o c x) ∨ (s.g.re ≤ x ∧ x < n))
     (hs' : s' = ⟨{ s.g with re := n }, s.soft, HoonMap.del s.sofp oL⟩ ∨
@@ -847,7 +858,7 @@ theorem FamHome.ask {s s' : GenSf TM} {r n oL : Nat} {ned' : Need} {sp : SoftPar
         ({ s.g with re := n + 1, cond := HoonMap.put s.g.cond n (r, tag) } : Gen TM) (fun _ => False)
         (fun _ => True) :=
       step_proxy ({ s.g with re := n } : Gen TM) ok1 r (show r < n by omega) tag (fun _ => False) (fun _ => True)
-        trivial
+        trivial hrc
     have st := s1.trans s2 (fun _ _ h => h)
     obtain ⟨sm, hsm⟩ : ∃ sm : GenSf TM,
         sm = ⟨{ s.g with re := n + 1, cond := HoonMap.put s.g.cond n (r, tag) }, s.soft, s.sofp⟩ := ⟨_, rfl⟩
@@ -1016,7 +1027,7 @@ theorem FamHome.atKernGateS {r o oL : Nat} {sur : Sure LS} {s s' : GenSf TM} (h 
     exact ⟨fa, fb⟩
   | some sp =>
     obtain ⟨n, ned', hn, hreg', hs'⟩ := kernGateS_soft hg hp hok hnd (fun x hx => (hsreg x hx).1)
-    exact h.ask hok hn hr hrlt (fun x hx => (hreg' x hx).imp (fun h1 c hc => by
+    exact h.ask hok hn hr hrlt hrc (fun x hx => (hreg' x hx).imp (fun h1 c hc => by
       obtain ⟨c0, hc0, hf⟩ := hS sp hp x h1
       rw [hc] at hc0; cases hc0; exact hf) id) hs'
 
@@ -1334,7 +1345,7 @@ theorem Unused.use {s : GenSf TM} {g' : Gen TM} {o : Nat} {P : Nat → Prop} {Tg
 /-- The gate of `+kern` at a soft label keeps a register that occurs nowhere and is neither `r` nor of the
 recorded need. -/
 theorem Unused.ask {s s' : GenSf TM} {r n oL : Nat} {ned' : Need} {sp : SoftPart} (hok : StOK s)
-    (hn : s.g.re ≤ n) (hrlt : r < s.g.re)
+    (hn : s.g.re ≤ n) (hrlt : r < s.g.re) (hrc : HoonMap.get s.g.cond r = none)
     (hs' : s' = ⟨{ s.g with re := n }, s.soft, HoonMap.del s.sofp oL⟩ ∨
       ∃ tag node pre c, HoonMap.get s.soft sp.o = some c ∧
         s' = ⟨{ s.g with re := n + 1, cond := HoonMap.put s.g.cond n (r, tag) },
@@ -1351,7 +1362,7 @@ theorem Unused.ask {s s' : GenSf TM} {r n oL : Nat} {ned' : Need} {sp : SoftPart
         ({ s.g with re := n + 1, cond := HoonMap.put s.g.cond n (r, tag) } : Gen TM) (fun _ => False)
         (fun _ => True) :=
       step_proxy ({ s.g with re := n } : Gen TM) ok1 r (show r < n by omega) tag (fun _ => False) (fun _ => True)
-        trivial
+        trivial hrc
     have st := s1.trans s2 (fun _ _ h => h)
     have okm : StOK (⟨{ s.g with re := n + 1, cond := HoonMap.put s.g.cond n (r, tag) }, s.soft, s.sofp⟩ :
         GenSf TM) := st.okS s rfl hok (fun _ _ hx => hx.elim)
@@ -1422,7 +1433,7 @@ theorem Unused.atKernGateS {r o oL : Nat} {sur : Sure LS} {s s' : GenSf TM} (hok
     exact fa
   | some sp =>
     obtain ⟨n, ned', hn, hreg', hs'⟩ := kernGateS_soft hg hp hok hnd (fun z hz => (hsreg z hz).1)
-    exact Unused.ask hok hn hrlt hs' hx hxr (fun hm => (hreg' x hm).elim hxs (fun h2 => by omega)) h
+    exact Unused.ask hok hn hrlt hrc hs' hx hxr (fun hm => (hreg' x hm).elim hxs (fun h2 => by omega)) h
 
 /-- What the walk of `+kern` over the entries asks of them, for the registers that occur nowhere. -/
 structure KernPre0 (s : GenSf TM) (ents : List (LazyEnt LS)) : Prop where
@@ -1803,7 +1814,7 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         · exact hnb q hq) (by rw [hregs]; exact hG.nodup)
         (fun x hx => by rw [hregs] at hx; exact Nat.lt_succ_of_lt (hG.regs x hx))
         (fun x hx => by rw [hregs] at hx; exact (hG.once x hx).same rfl rfl rfl)
-        (normT_about hnorm hnormB)), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).prepB hwk.prep rfl⟩
+        (normT_about hnorm hnormB)), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).wkS hok1 hwk rfl rfl⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -2022,7 +2033,7 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
 /-- The gate of `+kern` at a soft label keeps a register that is quiet at a block and is neither `r` nor of the
 recorded need. -/
 theorem Quiet.ask {s s' : GenSf TM} {r n oL : Nat} {ned' : Need} {sp : SoftPart} (hok : StOK s)
-    (hn : s.g.re ≤ n) (hrlt : r < s.g.re)
+    (hn : s.g.re ≤ n) (hrlt : r < s.g.re) (hrc : HoonMap.get s.g.cond r = none)
     (hs' : s' = ⟨{ s.g with re := n }, s.soft, HoonMap.del s.sofp oL⟩ ∨
       ∃ tag node pre c, HoonMap.get s.soft sp.o = some c ∧
         s' = ⟨{ s.g with re := n + 1, cond := HoonMap.put s.g.cond n (r, tag) },
@@ -2038,7 +2049,7 @@ theorem Quiet.ask {s s' : GenSf TM} {r n oL : Nat} {ned' : Need} {sp : SoftPart}
         ({ s.g with re := n + 1, cond := HoonMap.put s.g.cond n (r, tag) } : Gen TM) (fun _ => False)
         (fun _ => True) :=
       step_proxy ({ s.g with re := n } : Gen TM) ok1 r (show r < n by omega) tag (fun _ => False) (fun _ => True)
-        trivial
+        trivial hrc
     have st := s1.trans s2 (fun _ _ h => h)
     have okm : StOK (⟨{ s.g with re := n + 1, cond := HoonMap.put s.g.cond n (r, tag) }, s.soft, s.sofp⟩ :
         GenSf TM) := st.okS s rfl hok (fun _ _ hx => hx.elim)
@@ -2109,7 +2120,7 @@ theorem Quiet.atKernGateS {r o oL : Nat} {sur : Sure LS} {s s' : GenSf TM} (hok 
     exact fa
   | some sp =>
     obtain ⟨n, ned', hn, hreg', hs'⟩ := kernGateS_soft hg hp hok hnd (fun z hz => (hsreg z hz).1)
-    exact Quiet.ask hok hn hrlt hs' hx hxr (fun hm => (hreg' x hm).elim hxs (fun h2 => by omega)) h
+    exact Quiet.ask hok hn hrlt hrc hs' hx hxr (fun hm => (hreg' x hm).elim hxs (fun h2 => by omega)) h
 
 /-- The walk of `+kern` over the entries keeps a register that is quiet at a block, no block of an entry, and is neither `r` nor of the need
 of an entry. -/
