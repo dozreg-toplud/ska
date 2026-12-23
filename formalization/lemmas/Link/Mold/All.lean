@@ -16,6 +16,7 @@ import lemmas.Link.Mold.Cole
 import lemmas.Link.Mold.ColeGate
 import lemmas.Link.Mold.EachImm
 import lemmas.Link.Mold.EvalFin
+import lemmas.Link.Mold.ForkNeed
 import lemmas.Link.Mold.FromSure
 import lemmas.Link.Mold.Goal
 import lemmas.Link.Mold.Graph
@@ -43,7 +44,9 @@ import lemmas.Link.Mold.SockOpen
 import lemmas.Link.Mold.Soft
 import lemmas.Link.Mold.SoftCall
 import lemmas.Link.Mold.SoftWalk
+import lemmas.Link.Mold.SoundFar
 import lemmas.Link.Mold.Straight
+import lemmas.Link.Mold.WalkLazy
 import lemmas.Link.Mold.Ways
 import lemmas.Link.MoldsGen
 import lemmas.Link.State.Molds
