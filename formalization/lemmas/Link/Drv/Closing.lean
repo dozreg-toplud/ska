@@ -272,6 +272,7 @@ theorem closing {rk : Bell → Nat} {b : Bell} (hC : B1Ctx T S rk c0 U b)
     (HLeafMiss : ∀ k, AskReach T S b k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
     (HBody : ∀ x, AskReach T S b x → ∀ c, PX co T S c0 U x c →
+      (∀ a ∈ (S x).1, Drv.get (co c).sure a = Option.none) →
       ∀ (V : Drv.Cache) (fuel : Nat) (r : Drv.Tbl (Straight TM) × Drv.Tbl NeedOrd),
         sccE T fuel (S x).1 (S x).2 V = some r → CacheLe [] V U →
         (∀ k s, Drv.get V.nary k = some s → k ∈ asksOf T (S x)) →
@@ -309,7 +310,12 @@ theorem closing {rk : Bell → Nat} {b : Bell} (hC : B1Ctx T S rk c0 U b)
           ∃ c', NScc c k c' ∧ ∃ D, Dem T S (co c) (S k) D ∧ Reads (co c') D := fun k hk c1 hp1 =>
         closing hC HHit HLeafHit HLeafMiss HBody n k (by have := hr.down x k hk; omega)
           (hx.trans (AskReach.step hk (AskReach.refl k))) c1 hp1
-      have hbody := HBody x hx c hPx V fuel r hsc hVU hVA hVS
+      have hcs : ∀ a ∈ (S x).1, Drv.get (co c).sure a = Option.none := fun a ha => by
+        have h := stripS_sure_in (C := co c) (X := (S x).1) ha
+        have e : stripS (co c) (S x).1 = co c := hfe
+        rw [e] at h
+        exact h
+      have hbody := HBody x hx c hPx hcs V fuel r hsc hVU hVA hVS
         (fun σ g k nd c1 hP1 hnd => leaf_level hC hx HLeafHit HLeafMiss IH hVU hVA σ g k nd c1 hP1 hnd)
       obtain ⟨c', -, ⟨c'', hN, hRd⟩, hDem⟩ := dem_of_class (f := viewX co S x) (so := S x)
         (by rw [hfe]; exact hmiss) (fun c' hP' => hP'.2) hbody

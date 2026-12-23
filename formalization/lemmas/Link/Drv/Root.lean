@@ -35,10 +35,13 @@ open Formalization.Tarjan Formalization.Hoon
 
 /-- The link of the passes of a class above the door (the hypothesis `HBody` of `closing`), named.  The driving
 cache `V` holds no sure need of a member (`class_drive`; the member steps of `Member.lean` read the member's entry
-of `sure.cache` under `V` and under the view of the Nock's cache, and need it to be one). -/
+of `sure.cache` under `V` and under the view of the Nock's cache, and need it to be one).  The Nock's cache `c` at
+the entry holds none either (`px_entry`): inside the class the Nock writes the members' entries (`member`, Hoon
+3571) and reads them back (3562), so the entry cache must start without them. -/
 def BodyLink {κ : Type} (co : κ → Drv.Cache) (T : Drv.Tab) (S : Bell → List Bell × List Bell) (c0 U : Drv.Cache)
     (b : Bell) (NScc : κ → Bell → κ → Prop) (NLeaf : κ → Bell → NeedOrd → κ → Prop) : Prop :=
   ∀ x, AskReach T S b x → ∀ c, PX co T S c0 U x c →
+    (∀ a ∈ (S x).1, Drv.get (co c).sure a = Option.none) →
     ∀ (V : Drv.Cache) (fuel : Nat) (r : Drv.Tbl (Straight TM) × Drv.Tbl NeedOrd),
       sccE T fuel (S x).1 (S x).2 V = some r → CacheLe [] V U →
       (∀ k s, Drv.get V.nary k = some s → k ∈ asksOf T (S x)) →
