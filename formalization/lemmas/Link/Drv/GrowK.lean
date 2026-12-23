@@ -16,6 +16,8 @@ nowhere under an environment of `B`.  A `Grow` IS a `GrowK` (`Grow.toK`, by unfo
 * **`armGrowK_foldlM`**: a fold whose every step is an `ArmGrowK` is one.  The steps are taken where the fold
   under a DRIVING environment `V` returns (the model's run under the plan's cache: the member steps return the
   same under every environment between the Nock's own and `V`), and the Nock's side is a loop invariant `I`.
+* `armGrowK_congr`, `armGrow_congr`: two parts that agree under every environment above the cache at the entry
+  have the same arm's theorem (a branch condition on a field that does not change with the cache).
 * `GrowLaws.and`: the laws with a conjunct on the asks (`asks ⊆ asksOf T so`, the clause NAMED of `Dem.miss`).
 
 Everything here is about functions and options: no model of the compiler is opened.
@@ -185,6 +187,25 @@ theorem armGrowK_foldlM {Le : ε → ε → Prop} {R : κ → List ι → κ →
     refine h2.congr fun e => ?_
     simp only [List.foldlM_cons, Option.bind_eq_bind]
 
+/-- **A congruence on the environments at or above the cache at the entry**: two parts that agree, at the state
+`g`, under every environment above `E c` (a branch condition that reads a field of the environment which does not
+change with the cache: the flags, the rings) have the same arm's theorem.  The environment of the end and the
+excluded ones are all above `E c` (`leE`, `leB`). -/
+theorem armGrowK_congr {Le : ε → ε → Prop} {R : κ → List ι → κ → Prop} {P : κ → Prop} {E : κ → ε}
+    {B : List ι → κ → ε → Prop} (L : GrowLaws Le R E B) {M M' : ε → σ → Option ρ} {g : σ} {c : κ} {r : ρ}
+    {run : κ → Prop} (h : ArmGrowK R P E B M g c r run) (he : ∀ e, Le (E c) e → M' e g = M e g) :
+    ArmGrowK R P E B M' g c r run := by
+  obtain ⟨c', a, hR, hP, hG, hr⟩ := h
+  exact ⟨c', a, hR, hP, ⟨(he _ (L.leE c a c' hR)).trans hG.1,
+    fun e2 h2 => (he e2 (L.leB c a c' e2 hR h2)).trans (hG.2 e2 h2)⟩, hr⟩
+
+/-- The same for a walk (`ArmGrow`). -/
+theorem armGrow_congr {Le : ε → ε → Prop} {R : κ → List ι → κ → Prop} {P : κ → Prop} {E : κ → ε}
+    {B : List ι → κ → ε → Prop} (L : GrowLaws Le R E B) {M M' : ε → StateT σ Option α} {g : σ} {c : κ}
+    {r : α × σ} {run : κ → Prop} (h : ArmGrow R P E B M g c r run) (he : ∀ e, Le (E c) e → M' e g = M e g) :
+    ArmGrow R P E B M' g c r run :=
+  armGrowK_congr L (M := fun e s => M e s) (M' := fun e s => M' e s) h he
+
 /-- The monotony of a fold of monotone steps. -/
 theorem monoK_foldlM {Le : ε → ε → Prop} (step : ε → τ → β → Option τ) :
     ∀ (l : List β), (∀ b ∈ l, MonoK Le (fun e x => step e x b)) → MonoK Le (fun e x => l.foldlM (step e) x)
@@ -225,5 +246,6 @@ end Formalization.Link
 #print axioms Formalization.Link.GrowK.bind
 #print axioms Formalization.Link.armGrowK_bind
 #print axioms Formalization.Link.armGrowK_foldlM
+#print axioms Formalization.Link.armGrow_congr
 #print axioms Formalization.Link.monoK_foldlM
 #print axioms Formalization.Link.GrowLaws.and
