@@ -1,8 +1,5 @@
-import lemmas.RunS.RunFitsHalf
-import lemmas.RunS.RunEntStep
-import lemmas.RunS.RunMedeSoft
-import lemmas.RunS.RunKernSoft
-import lemmas.RunS.RunMedeWalk
+import lemmas.RunS.RunAxis
+import lemmas.RunS.RunFitsLook
 import lemmas.RunS.RunNext
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -169,6 +166,13 @@ theorem softFits_free (axs : List (Nat × Nat)) (node pre : Nat) : ∀ (e : Need
       softFits_free axs node pre p _ hn.1 (fun y hy => h y (by simp [flattenNeed, hy])),
       softFits_free axs node pre q _ hn.2 (fun y hy => h y (by simp [flattenNeed, hy])), andB]
   | Need.lax _ _ _ _, _, hn, _ => by simp [noLax] at hn
+
+/-- The gate `ok` of `+soft-fits` at a register that the node has at the axis `z`, seen at the axis `z` of the
+prefix. -/
+theorem softOk_at {axs : List (Nat × Nat)} {node pre x r z : Nat}
+    (hl : axs.lookup r = some (Hoon.pegF node z)) (hn : node ≠ 0) (hp : 1 ≤ pre) (hz : 1 ≤ z)
+    (hx : x = Hoon.pegF pre z) : softOk axs node pre x r = some true := by
+  simp [softOk, hl, hn, gep_under hp hz hx]
 
 /-- **The part of the callee's need at the node fits at the prefix**: the need `n` whose registers `axs` has at
 the axes of `n` from the axis `z` of the node, seen at the axis `z` of the prefix. -/
@@ -377,7 +381,7 @@ theorem softFits_path (axs : List (Nat × Nat)) {cn : Need} {node pre : Nat} (hn
           rcases hS2 with ⟨_, h⟩ | ⟨h, _⟩
           · exact h
           · exact absurd hc h
-        have e0 : Hoon.pegF 2 (mas p) = p := by have := peg_capmas h2; rw [hc] at this; exact this
+        have e0 : Hoon.pegF 2 (mas p) = p := by have := peg_capmasA p h2; rw [hc] at this; exact this
         have epe : pre = Hoon.pegF (Hoon.pegF x 2) (mas p) := by
           rw [mpeg_assoc x (by omega) (mas p) hm1, e0]; exact hpe
         have fa := softFits_path axs hn hp hlc hax hout a (mas p) (Hoon.pegF x 2) hm1 (mpeg_pos hx (by omega)) epe
@@ -389,7 +393,7 @@ theorem softFits_path (axs : List (Nat × Nat)) {cn : Need} {node pre : Nat} (hn
           · exact absurd h hc
           · exact h
         have hc3 : cap p = 3 := (cap_23' p h2).resolve_left hc
-        have e0 : Hoon.pegF 3 (mas p) = p := by have := peg_capmas h2; rw [hc3] at this; exact this
+        have e0 : Hoon.pegF 3 (mas p) = p := by have := peg_capmasA p h2; rw [hc3] at this; exact this
         have epe : pre = Hoon.pegF (Hoon.pegF x 3) (mas p) := by
           rw [mpeg_assoc x (by omega) (mas p) hm1, e0]; exact hpe
         have fb := softFits_path axs hn hp hlc hax hout b (mas p) (Hoon.pegF x 3) hm1 (mpeg_pos hx (by omega)) epe
@@ -439,11 +443,11 @@ theorem entR_softFits {cn e : Need} {node pre : Nat} {axs : List (Nat × Nat)} (
     · exact softFits_path _ hn (by omega) hlc hin hout e pre 1 (by omega) (Nat.le_refl 1)
         (zpeg_left pre (by omega)).symm hle hde hE.shape hE.path hE.regs
 
-/-! ## 5. The records of the walks
+/-! ## 5. The entries of a state
 
-(REQ-FITS) of a state: every recorded request of every open call fits.  The two record walks (`WkS`: the gates
-of `+kern` and `+collapse-lazy-atom`; `WkM`: `+mede`) keep it, from the clauses of the entries they walk (`ShQ`)
-and the field `rfit`. -/
+An entry at a soft label fits against the axes of the need of its call (`ShQ.fits`), and those axes know no
+register at or above `re-gen` (`axs_new`): what the record walks (`WkS.ownAll`, `WkM.ownAll`) hand to their
+field `rfit` for the fourth conjunct of `ReqSh`. -/
 
 /-- `+soft-axes` returns only for a need with no `%lax`. -/
 theorem softAxes_noLax : ∀ (ned : Need) (axe : Nat) (m axs : List (Nat × Nat)),
@@ -467,15 +471,6 @@ theorem softAxes_noLax : ∀ (ned : Need) (axe : Nat) (m axs : List (Nat × Nat)
       rw [h1] at hs
       have hs' : softAxes t (Hoon.pegF axe 3) m1 = some axs := hs
       simp [noLax, softAxes_noLax h _ _ _ h1, softAxes_noLax t _ _ _ hs']
-
-/-- **(REQ-FITS)** of a recorded request of a call: `+soft-fits` accepts it against the axes of the callee's
-need (the field `fits` of the finish track's `RetGap`, for one request). -/
-def ReqFit (c : SoftCall) (x : Nat × Need × Nat × Nat) : Prop :=
-  ∀ axs, softAxes c.ned 1 [] = some axs → softFits axs x.2.2.1 x.2.2.2 x.2.1 1 = some true
-
-/-- **(REQ-FITS)**: every recorded request of every open call fits. -/
-def ReqFitAll (s : GenSf TM) : Prop :=
-  ∀ o c, HoonMap.get s.soft o = some c → ∀ x ∈ c.req, ReqFit c x
 
 theorem regsOf_nodup_mem : ∀ {L : List Req}, (regsOf L).Nodup → ∀ q ∈ L, (flattenNeed q.sur.ned).Nodup
   | [], _, q, hq => by cases hq
@@ -503,42 +498,6 @@ theorem ShQ.fits {s : GenSf TM} {q : Req} (h : ShQ s q) (hok : StOK s) (hq : (fl
     softFits axs p.node p.pre q.sur.ned 1 = some true :=
   entR_softFits (h p hp c hc).1 (h p hp c hc).2 (softAxes_noLax _ _ _ _ hax) (hok.dom.shape p.o c hc).nodup hq hax
 
-/-- **The records of a walk of the gates fit** (`+kern`, `+collapse-lazy-atom`). -/
-theorem WkS.fitsNew {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
-    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hsh : ∀ q ∈ L, ShQ s q)
-    (hok : StOK s) (hnd : (regsOf L).Nodup) :
-    ∀ x c, HoonMap.get s.soft x = some c → ∀ q ∈ R x, ReqFit c q := fun x c hc q hq axs hax =>
-  w.rfit x axs (axs_new hok hc hax) (fun q0 hq0 p hp ho =>
-    (hsh q0 hq0).fits hok (regsOf_nodup_mem hnd q0 hq0) hp (by rw [ho]; exact hc) hax) q hq
-
-/-- **A walk of the gates keeps (REQ-FITS).** -/
-theorem WkS.reqFit {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
-    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hsh : ∀ q ∈ L, ShQ s q)
-    (hok : StOK s) (hnd : (regsOf L).Nodup) (h0 : ReqFitAll s) : ReqFitAll s' := by
-  intro x c' hc' q hq
-  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
-  rcases List.mem_append.1 hq with hq | hq
-  · exact w.fitsNew hsh hok hnd x e0 he0 q hq
-  · exact h0 x e0 he0 q hq
-
-/-- **The records of the walk of `+mede` fit.** -/
-theorem WkM.fitsNew {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
-    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (w : WkM N s s' L K H KB R) (hsh : ∀ q ∈ L, ShQ s q)
-    (hok : StOK s) (hnd : (regsOf L).Nodup) :
-    ∀ x c, HoonMap.get s.soft x = some c → ∀ q ∈ R x, ReqFit c q := fun x c hc q hq axs hax =>
-  w.rfit x axs (axs_new hok hc hax) (fun q0 hq0 p hp ho =>
-    (hsh q0 hq0).fits hok (regsOf_nodup_mem hnd q0 hq0) hp (by rw [ho]; exact hc) hax) q hq
-
-/-- **The walk of `+mede` keeps (REQ-FITS).** -/
-theorem WkM.reqFit {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
-    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (w : WkM N s s' L K H KB R) (hsh : ∀ q ∈ L, ShQ s q)
-    (hok : StOK s) (hnd : (regsOf L).Nodup) (h0 : ReqFitAll s) : ReqFitAll s' := by
-  intro x c' hc' q hq
-  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
-  rcases List.mem_append.1 hq with hq | hq
-  · exact w.fitsNew hsh hok hnd x e0 he0 q hq
-  · exact h0 x e0 he0 q hq
-
 end Formalization.SkaModel.RunSpec
 
 #print axioms Formalization.SkaModel.RunSpec.softAxes_eq
@@ -546,5 +505,4 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.softFits_at
 #print axioms Formalization.SkaModel.RunSpec.softFits_path
 #print axioms Formalization.SkaModel.RunSpec.entR_softFits
-#print axioms Formalization.SkaModel.RunSpec.WkS.reqFit
-#print axioms Formalization.SkaModel.RunSpec.WkM.reqFit
+#print axioms Formalization.SkaModel.RunSpec.ShQ.fits

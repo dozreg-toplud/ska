@@ -2,6 +2,7 @@ import lemmas.RunS.RunSoftWalk
 import lemmas.RunS.RunRecW
 import lemmas.RunS.RunShapeLook
 import lemmas.RunS.RunFitsLook
+import lemmas.RunS.RunReqFits
 import lemmas.RunS.RunLerfGate
 import lemmas.RunS.RunFamUse
 import lemmas.RunS.RunFamGate
@@ -588,7 +589,9 @@ theorem WkS.ownAll {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenS
   refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_, rfl, rfl⟩
   rcases List.mem_append.1 hq with hq | hq
   · have hR := w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq
-    exact Or.inr ⟨hR.1, hR.2, w.rpre x q hq⟩
+    exact Or.inr ⟨hR.1, hR.2, w.rpre x q hq, fun axs hax =>
+      w.rfit x axs (axs_new hok he0 hax) (fun q0 hq0 p hp ho =>
+        (hsh q0 hq0).fits hok (regsOf_nodup_mem hnd q0 hq0) hp (c := e0) (by rw [ho]; exact he0) hax) q hq⟩
   · exact Or.inl hq
 
 /-- (DEFS) of a walk with records: an op put in front defines a new register or a register of a request, and so

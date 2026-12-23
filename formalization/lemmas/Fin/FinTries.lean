@@ -239,7 +239,7 @@ theorem ask_T {s s' : GenSf TM} {P : Nat → Nat → Prop} {l src x : Nat} {nd :
   have e2 : s' = asked s p0.o c (src, nd, node, pre) := e'
   subst e2
   have ecn : c.ned = cn := hcn c hc
-  have hsh : ShapeE c.ned node nd pre := by rw [ecn]; exact hS node pre hrel
+  have hsh : ShapeE c.ned node nd pre := by rw [ecn]; exact (hS node pre hrel).1
   have hN' : ∀ q' ∈ c.req, NApart node q'.2.2.1 := fun q hq => hN c hc q hq node pre hrel
   have hC : ReqCov c (src, nd, node, pre) :=
     shape_reqCov (c := c) (q := (src, nd, node, pre)) hsh hnl (hW.pre.ok.dom.shape p0.o c hc).nodup
@@ -264,7 +264,7 @@ theorem ask_T {s s' : GenSf TM} {P : Nat → Nat → Prop} {l src x : Nat} {nd :
     · exact ReqsOK.other (o := p0.o) (c := c) (q := (src, nd, node, pre)) (hR.reqs o2 e2 h2')
   · rcases asked_old hc h2 with ⟨rfl, rfl⟩ | ⟨hne, h2'⟩
     · rcases List.mem_cons.1 hq with rfl | hq'
-      · exact ⟨hsh, hnl, softRel_pre_ne hrel⟩
+      · exact ⟨hsh, hnl, softRel_pre_ne hrel, fun axs hax => (hS node pre hrel).2 axs (by rw [← ecn]; exact hax)⟩
       · exact hR.sh p0.o c hc q hq'
     · exact hR.sh o2 e2 h2' q hq
   · have hbO' : HoonMap.get s.g.blocks o2 = some bO := hbO
@@ -827,6 +827,10 @@ structure EntS (s : GenSf TM) (o : Nat) (sur : Sure LS) : Prop where
     ShapeE c.ned p.node sur.ned p.pre
   labreq : ∀ p, HoonMap.get s.sofp o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
     ∀ q ∈ c.req, NApart p.node q.2.2.1
+  /-- the three clauses of the entry (track RN1, run 43, 2026-12-23: for the fit of the target, the fourth
+  conjunct of `ReqSh`, by `entR_softFits`) -/
+  entR : ∀ p, HoonMap.get s.sofp o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
+    EntR c.ned p.node sur.ned p.pre
 
 /-- The nodes of the requests that one entry records: places of axes of its noun, at the call of its label. -/
 def EntN (s : GenSf TM) (o : Nat) : Nat → Nat → Prop :=
@@ -915,6 +919,13 @@ theorem entry_T {nedIn : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' : G
       have hsrl' := hsrl
       rw [sureRequireLook_eq] at hsrl'
       exact (lookFold_shape c.ned p.node p.pre _ _ _ s.g g1 tgt hsrl' hkeep hsh1).1
+    have hfitT : ∀ axs, softAxes c.ned 1 [] = some axs → softFits axs p.node p.pre tgt 1 = some true := by
+      intro axs hax
+      have h0 := entR_softFits (hS.entR p hp c hc) (hE.nolax p hp) (softAxes_noLax _ _ _ _ hax)
+        (hW.pre.ok.dom.shape p.o c hc).nodup hE.nodup hax
+      have h1 := laxOpen_softFits axs p.node p.pre nedIn sur.ned (looks lok) 1 h0
+      rw [hop] at h1
+      exact sureRequireLook_softFits axs p.node p.pre ⟨opn, lok⟩ s.g g1 tgt _ hsrl (axs_new hW.pre.ok hc hax) h1
     have hcn2 : NedAt s2 p.o c.ned := fun c' hc' => by
       rw [hsoft2, hc] at hc'; cases hc'; rfl
     have hH2 : HN s2 p 1 := fun c' hc' q hq y n' p' _ hr => by
@@ -926,7 +937,7 @@ theorem entry_T {nedIn : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' : G
         rcases hregT' r hr with h3 | h3
         · exact Or.inl (hE.soft p hp r h3)
         · exact Or.inr ⟨rfl, List.mem_filter.2 ⟨hr, decide_eq_true h3.1⟩⟩) hndT hnl
-      (Nat.le_refl 1) (Or.inl rfl) hcn2 (SubSh.one hshT) hH2
+      (Nat.le_refl 1) (Or.inl rfl) hcn2 (SubSh.one hshT hfitT) hH2
     refine ⟨coerceLazyT_mk hsane hlok hop hsrl hsoftc hadd0 (by simp only [hp]; exact T), _, L.1,
       (G.2.trans O.2).trans L.2, RL, fun o' r hr => ?_, ?_⟩
     · by_cases hcc : o' = p.o ∧ r ∈ flattenNeed tgt
@@ -987,7 +998,7 @@ theorem ents_T {nedIn : Need} {less : Cape} : ∀ (L : List (LazyEnt LS)) (s s' 
       (by rw [hX1.sofp]; exact hA.2) (by rw [hX1.sofp]; exact hN) hK.2
       (fun e' he' => by
         have hS' := hS e' (List.mem_cons_of_mem _ he')
-        refine ⟨fun p' hp' c' hc' => ?_, fun p' hp' c' hc' q hq => ?_⟩
+        refine ⟨fun p' hp' c' hc' => ?_, fun p' hp' c' hc' q hq => ?_, fun p' hp' c' hc' => ?_⟩
         · have hp0 : HoonMap.get s.sofp e'.o = some p' := by rw [← hX1.sofp]; exact hp'
           obtain ⟨c, hc, en, _⟩ := hC1 p'.o c' hc'
           rw [en]; exact hS'.shape p' hp0 c hc
@@ -996,7 +1007,10 @@ theorem ents_T {nedIn : Need} {less : Cape} : ∀ (L : List (LazyEnt LS)) (s s' 
           rcases hq' q hq with hold | ⟨p, hpe, ho, y, pp, _, hrel⟩
           · exact hS'.labreq p' hp0 c hc q hold
           · have hne : e.o ≠ e'.o := fun e0 => hK.1 (List.mem_map.2 ⟨e', he', e0.symm⟩)
-            exact (softRel_apart_of hrel (hN e.o e'.o p p' hpe hp0 hne ho.symm)).symm)
+            exact (softRel_apart_of hrel (hN e.o e'.o p p' hpe hp0 hne ho.symm)).symm
+        · have hp0 : HoonMap.get s.sofp e'.o = some p' := by rw [← hX1.sofp]; exact hp'
+          obtain ⟨c, hc, en, _⟩ := hC1 p'.o c' hc'
+          rw [en]; exact hS'.entR p' hp0 c hc)
     exact ⟨bindS_mk T1 T2, P2, hW2, hX1.trans hX2, hR2,
       (hC1.mono (fun _ _ _ => trivial)).trans hC2⟩
 
@@ -1016,7 +1030,8 @@ theorem walk_T {nedIn : Need} {less : Cape} {o : Nat} {laz : Lazy LS} {s s' : Ge
   unfold coerceLazyLT
   obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
   obtain ⟨T1, P1, hW1, hX1, hR1, hfr, hC1⟩ := entry_T h1 hpre.wi hR hpre.src hpre.head
-    ⟨fun p hp => (by rw [ho] at hp; cases hp), fun p hp => (by rw [ho] at hp; cases hp)⟩
+    ⟨fun p hp => (by rw [ho] at hp; cases hp), fun p hp => (by rw [ho] at hp; cases hp),
+      fun p hp => (by rw [ho] at hp; cases hp)⟩
   have hA := List.pairwise_cons.1 hpre.apart
   have hC1' : CExt s s1 (fun _ _ => False) := hC1.mono (fun o2 n hn => by
     obtain ⟨p, hp, _⟩ := hn
@@ -1030,7 +1045,7 @@ theorem walk_T {nedIn : Need} {less : Cape} {o : Nat} {laz : Lazy LS} {s s' : Ge
     (by rw [hX1.sofp]; exact hA.2) (by rw [hX1.sofp]; exact hN) hK
     (fun e' he' => by
       have hS' := hS e' he'
-      refine ⟨fun p' hp' c' hc' => ?_, fun p' hp' c' hc' q hq => ?_⟩
+      refine ⟨fun p' hp' c' hc' => ?_, fun p' hp' c' hc' q hq => ?_, fun p' hp' c' hc' => ?_⟩
       · have hp0 : HoonMap.get s.sofp e'.o = some p' := by rw [← hX1.sofp]; exact hp'
         obtain ⟨c, hc, en, _⟩ := hC1' p'.o c' hc'
         rw [en]; exact hS'.shape p' hp0 c hc
@@ -1038,7 +1053,10 @@ theorem walk_T {nedIn : Need} {less : Cape} {o : Nat} {laz : Lazy LS} {s s' : Ge
         obtain ⟨c, hc, en, hq'⟩ := hC1' p'.o c' hc'
         rcases hq' q hq with hold | hf
         · exact hS'.labreq p' hp0 c hc q hold
-        · exact hf.elim)
+        · exact hf.elim
+      · have hp0 : HoonMap.get s.sofp e'.o = some p' := by rw [← hX1.sofp]; exact hp'
+        obtain ⟨c, hc, en, _⟩ := hC1' p'.o c' hc'
+        rw [en]; exact hS'.entR p' hp0 c hc)
   exact ⟨bindS_mk T1 T2, P2, hW2, hX1.trans hX2, hR2, (hC1'.mono (fun _ _ hf => hf.elim)).trans hC2⟩
 
 end Formalization.SkaModel.RunSpec
