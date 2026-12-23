@@ -30,9 +30,9 @@ without key (`eraseOp`: a `%hdp`/`%hde` of `%hunk`).  `TrimBr` is its instance a
 (`trimBrE_false`), and it is monotone in `E` (`trimBrE_mono`, `trimBrE_of_trimBr`).  The frames it
 leaves keyless are kept on both traces by the simulation's relation `TrR` (its case `keep` at `none`),
 so the preservation of `+trim-trace-hints` holds under it as soon as `E`'s keys are kept: that is the
-NAMED PREMISE **`TrimKeepsBrE`** (at `E = keptW`, the keys the pass keeps; `TrimKeepsBr` is its
+statement **`TrimKeepsBrE`** (at `E = keptW`, the keys the pass keeps; `TrimKeepsBr` is its
 consequence `trimKeepsBr_of_E`).  It is the simulation `trim_keeps` with a parameter `E` on `brOp`
-(the files `Ska/OptTrim*`), not proved here.
+(the files `Ska/OptTrim*`): a theorem since 2026-12-23 (`Opt.trimKeepsBrE`, `lemmas/Opt/TrimE.lean`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -183,11 +183,12 @@ def keptW (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) (k : TKey) : 
   | some uns => uns k || !decide (k ∈ trimOpened bl)
   | none => true
 
-/-- **NAMED PREMISE (track SH1): the preservation of `+trim-trace-hints` under the weaker bracket**, the
+/-- **The preservation of `+trim-trace-hints` under the weaker bracket** (a named premise of track SH1; A THEOREM
+since 2026-12-23: `Opt.trimKeepsBrE`, `lemmas/Opt/TrimE.lean`, over `trim_keepsE` of `Ska/OptTrimSim.lean`), the
 frames of the keys the pass keeps keyless.  It is `trim_keeps` (`Ska/OptTrimSim.lean`) with a parameter
 `E` on `brOp`: the relation `TrR` already keeps a keyless frame on both traces (`TrR.keep` at `none`),
 `CntLe` does not count it, and a hint op of a key of `E` is kept (`trimDrop` false), so `kept_pole`
-applies to it with the keyless frame.  Not proved: `Ska/OptTrim*` is another line's. -/
+applies to it with the keyless frame. -/
 def TrimKeepsBrE : Prop :=
   ∀ (c : Straight Map) topo bl' K, TopoOK c.blocks topo →
     TrimBrE (keptW c.blocks topo (revCfg c.blocks topo)) c.blocks K →
