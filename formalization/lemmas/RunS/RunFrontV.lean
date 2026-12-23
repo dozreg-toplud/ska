@@ -593,6 +593,148 @@ theorem kernGate_frontV {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM} (so : TM 
       · exact List.mem_append_left _ (hcK ρ h')
       · exact List.mem_append_right _ h'
 
+/-! ## 4b. The gate of `+mede`: (READ) and (COVER) -/
+
+/-- **The ops of `+crash-need` at an immediate** (Hoon line 6173): the immediate into a new register, the `%cel`
+that reads it, the fills.  Nothing is read from outside, and every register of the need is filled. -/
+theorem crashNeed_rd {o n : Nat} {ned : Need} {g g' : Gen TM}
+    (h : crashNeed o (Sum.inl n) ned g = some ((), g')) (hd : g.drop = false) :
+    ∃ K, Prep (at1 o K) g g' ∧ RdOps (fun _ => False) K ∧ ∀ ρ ∈ flattenNeed ned, ρ ∈ opDsts K := by
+  unfold crashNeed at h
+  obtain ⟨r, g1, h1, h2⟩ := bindC_some h
+  have h1' : some (g.re, { g with re := g.re + 1 }) = some (r, g1) := h1
+  cases h1'
+  have hP2 := prep_addOps _ g' o _ (by exact hd) h2
+  refine ⟨Pole.imm (A n) g.re :: Pole.cel g.re :: (flattenNeed ned).map (fun x => Pole.imm (A 0) x),
+    ((Prep.re g (g.re + 1) (Nat.le_succ _)).trans hP2).of_eq (fun x => by simp [at1]), ?_, fun ρ hρ => ?_⟩
+  · refine RdOps.cons (fun ρ hρ => by rw [rdImm] at hρ; exact absurd hρ (by simp))
+      (RdOps.cons (fun ρ hρ => Or.inr (by rw [rdCel hρ]; rfl)) (RdOps.of_noReads fun op hop => ?_))
+    obtain ⟨x, _, rfl⟩ := List.mem_map.1 hop
+    exact rdImm _ _
+  · refine dsts_cons_iff.2 (Or.inr (dsts_cons_iff.2 (Or.inr ?_)))
+    show ρ ∈ opDsts ((flattenNeed ned).map fun x => Pole.imm (A 0) x)
+    rw [opDsts_imms (fun _ => A 0)]
+    exact hρ
+
+/-- **The loop of `+mede`** (Hoon line 6078) at a block: ops in front of the block that read nothing from
+outside (immediates, and the `%cel` of `+crash-need` on the register of the immediate in front of it) and that
+define every register of the need. -/
+theorem medeLoop_rd (o : Nat) : ∀ (som : Noun) (ned : Need) (g g' : Gen TM),
+    medeLoop o som ned g = some ((), g') → g.drop = false →
+    ∃ K, Prep (at1 o K) g g' ∧ RdOps (fun _ => False) K ∧ ∀ ρ ∈ flattenNeed ned, ρ ∈ opDsts K
+  | som, Need.none, g, g', h, _ => by
+    simp only [medeLoop] at h
+    have h' : some ((), g) = some ((), g') := h
+    cases h'
+    exact ⟨[], (Prep.refl g).of_eq (fun x => by simp [at1]), RdOps.nil _,
+      fun ρ hρ => by simp [flattenNeed] at hρ⟩
+  | som, Need.this r, g, g', h, hd => by
+    simp only [medeLoop] at h
+    refine ⟨[Pole.imm som r], prep_addOps g g' o _ hd h, RdOps.of_noReads (fun op hop => ?_), fun ρ hρ => ?_⟩
+    · rw [List.mem_singleton.1 hop]; exact rdImm _ _
+    · have e : ρ = r := by simpa [flattenNeed] using hρ
+      rw [e]; exact dsts_cons_iff.2 (Or.inl rfl)
+  | som, Need.lax g0 r hh t, g, g', h, hd => by
+    simp only [medeLoop] at h
+    refine ⟨Pole.imm som r :: (laxWholeOps r g0 r hh t).tail, prep_addOps g g' o _ hd h,
+      RdOps.of_noReads (fun op hop => ?_), fun ρ hρ => ?_⟩
+    · simp only [laxWholeOps, List.tail_cons, List.mem_cons, List.mem_map] at hop
+      rcases hop with rfl | rfl | ⟨x, _, rfl⟩ <;> exact rdImm _ _
+    · have hρ' : ρ = g0 ∨ ρ = r ∨ ρ ∈ flattenNeed hh ++ flattenNeed t := by simpa [flattenNeed] using hρ
+      simp only [laxWholeOps, List.tail_cons]
+      rcases hρ' with e | e | h'
+      · rw [e]; exact dsts_cons_iff.2 (Or.inr (dsts_cons_iff.2 (Or.inl rfl)))
+      · rw [e]; exact dsts_cons_iff.2 (Or.inl rfl)
+      · refine dsts_cons_iff.2 (Or.inr (dsts_cons_iff.2 (Or.inr ?_)))
+        show ρ ∈ opDsts ((flattenNeed hh ++ flattenNeed t).map fun x => Pole.imm (A 0) x)
+        rw [opDsts_imms (fun _ => A 0)]
+        exact h'
+  | Noun.atom n, Need.pair p q, g, g', h, hd => by
+    simp only [medeLoop] at h
+    exact crashNeed_rd h hd
+  | Noun.cell a b, Need.pair p q, g, g', h, hd => by
+    simp only [medeLoop] at h
+    obtain ⟨u, g1, h1, h2⟩ := bindC_some h
+    obtain ⟨Kp, hPp, hrp, hcp⟩ := medeLoop_rd o a p g g1 h1 hd
+    have hd1 : g1.drop = false := by rw [hPp.rest]; exact hd
+    obtain ⟨Kq, hPq, hrq, hcq⟩ := medeLoop_rd o b q g1 g' h2 hd1
+    refine ⟨Kq ++ Kp, (hPp.trans hPq).of_eq (fun x => at1_append o Kq Kp x),
+      RdOps.append hrq (hrp.mono fun ρ h => h.elim), fun ρ hρ => ?_⟩
+    have hρ' : ρ ∈ flattenNeed p ++ flattenNeed q := hρ
+    rw [opDsts_append]
+    rcases List.mem_append.1 hρ' with h' | h'
+    · exact List.mem_append_right _ (hcp ρ h')
+    · exact List.mem_append_left _ (hcq ρ h')
+  | Noun.atom n, Need.both r hh t, g, g', h, hd => by
+    simp only [medeLoop] at h
+    exact crashNeed_rd h hd
+  | Noun.cell a b, Need.both r hh t, g, g', h, hd => by
+    simp only [medeLoop] at h
+    obtain ⟨u0, g0, h0, h⟩ := bindC_some h
+    obtain ⟨u1, g1, h1, h2⟩ := bindC_some h
+    have hP0 := prep_addOps g g0 o _ hd h0
+    have hd0 : g0.drop = false := by rw [hP0.rest]; exact hd
+    obtain ⟨Kh, hPh, hrh, hch⟩ := medeLoop_rd o a hh g0 g1 h1 hd0
+    have hd1 : g1.drop = false := by rw [hPh.rest]; exact hd0
+    obtain ⟨Kt, hPt, hrt, hct⟩ := medeLoop_rd o b t g1 g' h2 hd1
+    have h1r : RdOps (fun _ => False) [Pole.imm (C a b) r] :=
+      RdOps.of_noReads (fun op hop => by rw [List.mem_singleton.1 hop]; exact rdImm _ _)
+    refine ⟨Kt ++ (Kh ++ [Pole.imm (C a b) r]), ((hP0.trans hPh).trans hPt).of_eq (fun x => ?_),
+      RdOps.append hrt ((RdOps.append hrh (h1r.mono fun ρ h => h.elim)).mono fun ρ h => h.elim),
+      fun ρ hρ => ?_⟩
+    · simp only [at1]; split <;> simp
+    · have hρ' : ρ = r ∨ ρ ∈ flattenNeed hh ++ flattenNeed t := by simpa [flattenNeed] using hρ
+      rw [opDsts_append, opDsts_append]
+      rcases hρ' with e | h'
+      · rw [e]
+        exact List.mem_append_right _ (List.mem_append_right _ (dsts_cons_iff.2 (Or.inl rfl)))
+      · rcases List.mem_append.1 h' with h'' | h''
+        · exact List.mem_append_right _ (List.mem_append_left _ (hch ρ h''))
+        · exact List.mem_append_left _ (hct ρ h'')
+
+/-- **(READ) and (COVER) of the gate of `+mede` at one entry at a block** (Hoon lines 6062..6093, `sof = ~`): the
+front of the block `o` is the ops of the loop, then the ops of the looks.  The ops of the loop read nothing from
+outside; the ops of the looks read registers of the need that the loop fills.  No source, no record. -/
+theorem medeGate_frontV {k : Noun} {o : Nat} {sur : Sure LS} {g g' : Gen TM} (so : TM SoftCall) (sp : TM SoftPart)
+    (h : medeGate k o sur g = some ((), g')) (hd : g.drop = false) :
+    FrontV (fun _ => False) (fun x ρ => x = o ∧ ρ ∈ flattenNeed sur.ned) (fun _ _ => False) ⟨g, so, sp⟩
+      ⟨g', so, sp⟩ := by
+  unfold medeGate at h
+  obtain ⟨⟨ned', lop⟩, g1, h1, h⟩ := bindC_some h
+  obtain ⟨u, g2, h2, h3⟩ := bindC_some h
+  obtain ⟨hrl, hcl, hg1, _⟩ := sureRequireLook_rd h1
+  have hb1 : g1.blocks = g.blocks := by rw [hg1]
+  have hd1 : g1.drop = false := by rw [hg1]; exact hd
+  have hPa := prep_addOps g1 g2 o lop hd1 h2
+  have hd2 : g2.drop = false := by rw [hPa.rest]; exact hd1
+  obtain ⟨K, hP, hrK, hcK⟩ := medeLoop_rd o k ned' g2 g' h3 hd2
+  have hall : RdOps (fun _ => False) ((K ++ lop).map (renPole (unproxy g'.cond))) :=
+    RdOps.map _ (RdOps.append hrK (hrl.mono fun ρ hρ => Or.inr (hcK ρ hρ))) (fun ρ hρ => hρ)
+  refine FrontV.ofBlocks (K := at1 o (K ++ lop)) (fun x => ?_) rfl (fun x => ?_) (fun x ρ hρ => ?_)
+  · show HoonMap.get g'.blocks x = (HoonMap.get g.blocks x).map _
+    rw [hP.blocks, hPa.blocks, hb1]
+    cases HoonMap.get g.blocks x with
+    | none => rfl
+    | some b =>
+      simp only [Option.map_some, at1]
+      by_cases hx : x = o
+      · simp [hx]
+      · simp [hx]
+  · show RdOps (fun _ => False) ((at1 o (K ++ lop) x).map (renPole (unproxy g'.cond)))
+    unfold at1
+    by_cases hx : x = o
+    · rw [if_pos hx]; exact hall
+    · rw [if_neg hx]; exact RdOps.nil _
+  · obtain ⟨hx, hρ⟩ := hρ
+    subst hx
+    right
+    show ρ ∈ opDsts (at1 x (K ++ lop) x)
+    have e : at1 x (K ++ lop) x = K ++ lop := by simp [at1]
+    rw [e, opDsts_append]
+    rcases hcl ρ hρ with h' | h'
+    · exact List.mem_append_left _ (hcK ρ h')
+    · exact List.mem_append_right _ h'
+
 /-! ## 5. (DEFS-AT) of a walk over one request at a block -/
 
 /-- **(DEFS-AT) of a walk over ONE request**, from the walk's own clauses: its ops are at the block of the
@@ -1076,6 +1218,39 @@ theorem walkEntsS_fw {S T : Nat → Prop} {f : Nat → Sure LS → CMS TM Unit}
       · exact ⟨e, List.mem_cons_self, p, hp, hc, hρ⟩
       · exact ⟨e', List.mem_cons_of_mem _ he', p, by rw [← hsp _ (hne e' he')]; exact hp, hc, hρ⟩
 
+
+/-! ## 8. The walk of `+mede`, entries at blocks -/
+
+/-- **`FrontW` of the gate of `+mede` at one entry at a block**: (READ) / (COVER) from the model
+(`medeGate_frontV`), the rest from the law of the gate (`mede_gate` of `RunMede.lean`).  No source. -/
+theorem medeGate_fw (N : Nat) (k : Noun) {oL : Nat} {sur : Sure LS} {g g' : Gen TM} (so : TM SoftCall)
+    (sp : TM SoftPart) (h : medeGate k oL sur g = some ((), g')) (hw : WalkPre N g [⟨oL, sur, k, whole⟩]) :
+    FrontW (fun _ => False) (FrC oL sur) (fun _ _ => False) ⟨g, so, sp⟩ ⟨g', so, sp⟩ ∧
+      ∃ K, Wk N (fun _ => True) (fun _ => False) g g' [⟨oL, sur, k, whole⟩] K := by
+  obtain ⟨⟨fe, K, hΦ, w⟩, _⟩ := mede_gate N k oL sur g g' h trivial hw
+  have hΦ' : fe = whole := hΦ
+  subst hΦ'
+  exact ⟨FrontW.ofWk so sp w (medeGate_frontV so sp h hw.drop) (FrontAt.ofWk1 w so sp), K, w⟩
+
+/-- **`FrontW` of `+walk-lazy` with the gate of `+mede`**, entries at blocks: no source, the requests are the
+sure part at `o` and the entries at their blocks, no record is filed. -/
+theorem medeWalk_fw (N : Nat) (k : Noun) (o : Nat) (l : Lazy LS) (g g' : Gen TM) (so : TM SoftCall)
+    (sp : TM SoftPart) (h : walkLazy (medeGate k) o l g = some ((), g'))
+    (hw : WalkPre N g (about k o l whole)) :
+    FrontW (fun _ => False) (FrCL o l) (fun _ _ => False) ⟨g, so, sp⟩ ⟨g', so, sp⟩ := by
+  haveI : LibAt libRow := ⟨⟩
+  have h' : walkEnts (medeGate k) (⟨o, [], l.sure⟩ :: l.ents) g = some ((), g') := h
+  have hw1 : WalkPre N g ((⟨o, [], l.sure⟩ :: l.ents).map fun e => (⟨e.o, e.sure, k, whole⟩ : Req)) := hw
+  obtain ⟨_, fw⟩ := walkEnts_fw (S := fun _ => False) so sp
+    (fun es g => WalkPre N g (es.map fun e => (⟨e.o, e.sure, k, whole⟩ : Req)))
+    (fun e rest g g1 hI h1 => by
+      have hw' : WalkPre N g ([(⟨e.o, e.sure, k, whole⟩ : Req)] ++
+          rest.map fun e => (⟨e.o, e.sure, k, whole⟩ : Req)) := hI
+      obtain ⟨fw1, K, w1⟩ := medeGate_fw (libS := libRow) N k so sp h1 hw'.left
+      exact ⟨hw'.next w1, fw1⟩)
+    _ g g' h' hw1
+  exact fw.congr (FrCL_iff o l) (fun c ρ => Iff.rfl)
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.RdOps.append
@@ -1092,3 +1267,5 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.FrontW.ofWk
 #print axioms Formalization.SkaModel.Total.walkEnts_fw
 #print axioms Formalization.SkaModel.Total.walkEntsS_fw
+#print axioms Formalization.SkaModel.Total.medeGate_frontV
+#print axioms Formalization.SkaModel.Total.medeWalk_fw
