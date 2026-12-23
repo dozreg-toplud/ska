@@ -138,6 +138,42 @@ theorem arm_of_den {st : Store} (hS : st.OK) {k : K} {x : Noun} (hx : den st k x
   obtain ⟨z, hz, hd2⟩ := slotD_slot hS hq h2 hd
   exact ⟨y, hy, by rw [hz, den_val hd2 h3]⟩
 
+/-- A part of the noun, where it is known; below a noun that the store keeps whole, the part of that noun. -/
+def K.slotN (st : Store) : List Bool → K → Option Noun
+  | [], k => K.val st k
+  | b :: rest, k =>
+      match k.split st with
+      | some p => K.slotN st rest (bif b then p.2 else p.1)
+      | none => (K.val st k).bind fun y => slotAtPath y (b :: rest)
+
+theorem slotN_sound {st : Store} (hS : st.OK) : ∀ (p : List Bool) (k : K) (x F : Noun),
+    K.slotN st p k = some F → den st k x → slotAtPath x p = some F := by
+  intro p
+  induction p with
+  | nil => intro k x F e hx; rw [den_val hx e]; cases F <;> rfl
+  | cons b rest ih =>
+    intro k x F e hx
+    simp only [K.slotN] at e
+    cases es : k.split st with
+    | none =>
+      rw [es] at e
+      simp only [Option.bind_eq_some_iff] at e
+      obtain ⟨y, hy, e⟩ := e
+      rw [den_val hx hy]; exact e
+    | some q =>
+      obtain ⟨a, c⟩ := q
+      rw [es] at e
+      obtain ⟨h, t, rfl, ha, hc⟩ := split_sound hS es hx
+      cases b with
+      | false => exact ih _ h F e ha
+      | true => exact ih _ t F e hc
+
+/-- `arm_of_den` for an arm that has no row of its own: the store may keep it inside a noun that it does not cut. -/
+theorem slot_of_den {st : Store} (hS : st.OK) {k : K} {x : Noun} (hx : den st k x) (n : Nat) (F : Noun)
+    {q : List Bool} (hq : axisPath n = some q) (e : K.slotN st q k = some F) : slot? n x = some F := by
+  have h := slotN_sound hS q k x F e hx
+  unfold slot?; rw [hq]; exact h
+
 end Link
 end Formalization
 

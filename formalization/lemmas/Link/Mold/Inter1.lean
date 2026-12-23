@@ -115,7 +115,7 @@ theorem lokLess_tap {lok r : LS} {less : Cape} (h : lokLess lok less = some r) :
       ∀ a ∈ lsTap lok, a ≠ 0 := by
   have hm : ∀ a, a ∈ lsTap lok ↔ a ∈ HoonSet.toList lok := by
     intro a
-    simp only [lsTap, ls_toList, List.mem_map, Prod.exists, TreapMap.mem_tap, TreapMap.mem_rap]
+    simp only [lsTap, ls_toList, List.mem_map, Prod.exists, Compiler.TreapMap.mem_tap, Compiler.TreapMap.mem_rap]
   obtain ⟨rfl, h0⟩ := lokLess_eq h
   refine ⟨ls_ext fun x => ?_, fun a ha => h0 a ((hm a).1 ha)⟩
   rw [mem_foldl_putS, mem_foldl_putS]
