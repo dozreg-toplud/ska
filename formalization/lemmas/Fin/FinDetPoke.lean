@@ -105,15 +105,15 @@ theorem treeEnt_scan {L L' : LongB M} (hcov : CallsCover L.code) (hin : CallsIn 
 entry of the table of trees: no premise of the pure bells, of `CodeOK` or of (FOL). -/
 theorem needDet_real {L : LongB M} (hK : InvK libT L) {G : Bell → Option (Straight TM)}
     (hG : ∀ b s, G b = some s → TreeEnt (realOf L.code) (gneed G) (PureS (realOf L.code)) b s.need) :
-    NeedDet (gul := (A 0)) (realOf L.code) (gneed G) :=
+    NeedDet (gul := gul) (realOf L.code) (gneed G) :=
   needDet_of_ent hK.codeOKS.toCodeOK hK.codeOKS.folOK (pureU_pureS _) hG
 
 /-- **The converse half at the same table** (the statement of the backward track's `NeedDetT`, same fuel). -/
 theorem needDetT_real {L : LongB M} (hK : InvK libT L) {G : Bell → Option (Straight TM)}
     (hG : ∀ b s, G b = some s → TreeEnt (realOf L.code) (gneed G) (PureS (realOf L.code)) b s.need) :
     ∀ b nm nd x y t m, realOf L.code b = some nm → gneed G b = some nd → SkaModel.Fits b.less x →
-      Reb nd b.less x y → (nommF libT (A 0) (realOf L.code) m t y nm).isSome = true →
-      ∃ m', (nommF libT (A 0) (realOf L.code) m' t x nm).isSome = true :=
+      Reb nd b.less x y → (nommF libT gul (realOf L.code) m t y nm).isSome = true →
+      ∃ m', (nommF libT gul (realOf L.code) m' t x nm).isSome = true :=
   needDetT_of_ent hK.codeOKS.toCodeOK hK.codeOKS.folOK (pureU_pureS _) hG
 
 end QRet
