@@ -107,29 +107,6 @@ theorem sureRequireLook_blocks {sur : Sure LS} {g g' : Gen TM} {ned' : Need} {lo
 
 /-! ## The walk of `+mede` with soft labels -/
 
-theorem softAsk_g {l src : Nat} {ned : Need} {x : Nat} {s s' : GenSf TM} {u : Unit}
-    (h : softAsk l src ned x s = some (u, s')) : s'.g = s.g := by
-  unfold softAsk at h
-  split at h
-  · cases h; rfl
-  · cases hp : HoonMap.get s.sofp l with
-    | none => rw [hp] at h; exact absurd h (by simp)
-    | some p =>
-      rw [hp] at h
-      simp only [Option.bind_some] at h
-      cases hr : softRel p.node p.pre x with
-      | none => rw [hr] at h; exact absurd h (by simp)
-      | some np =>
-        obtain ⟨node, pre⟩ := np
-        rw [hr] at h
-        simp only [Option.bind_some] at h
-        cases hc : HoonMap.get s.soft p.o with
-        | none => rw [hc] at h; exact absurd h (by simp)
-        | some c =>
-          rw [hc] at h
-          simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
-          rw [← h.2]
-
 /-- **`+crash-need` for an atom, at a block or at a soft label**: an immediate (and, at a block, the `%cel`
 and the zeros) in front of one block. -/
 theorem crashNeedS_front {o n x : Nat} {ned : Need} {s s' : GenSf TM}

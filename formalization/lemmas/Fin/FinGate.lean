@@ -1038,11 +1038,42 @@ theorem coerce_gate (N : Nat) (nedF : Need) (less : Cape) (d subj : Noun) (hcn :
           rfl
         · exact sureRequireLook_noSplit h1 p hp)))).trans
       (sureLoopG_front o nedF none 1 ned' g2 g' h3 hI.nodup hI.tlt).1
+  -- (ONCE), track W: the ops of `+lax-parts` write registers that the opened need holds no more, those of the
+  -- looks registers that the need returned holds no more, those of `sure-loop` registers of that need or new
+  have hOnce : OnceK g (at1 o (K ++ lop)) := by
+    have hpo := laxOpen_once nedF sur.ned (looks lok) hnd
+    rw [hop] at hpo
+    dsimp only at hpo
+    have hlo := sureRequireLook_once (sur := (⟨opn, lok⟩ : Sure LS)) h1 (List.Nodup.sublist hsubO hnd)
+      (fun x hx => Nat.lt_of_lt_of_le (hsl x (hsubO.subset hx)) hw.re)
+    have hNre := hw.re
+    have F1 : FrontO (fun d => (d ∈ flattenNeed sur.ned ∨ (g.re ≤ d ∧ d < g1.re)) ∧ d ∉ flattenNeed ned') g g2 := by
+      refine (frontO_addOps h2 ?_ (fun d hd => ?_)).congr (by rw [hg1]) rfl
+      · rw [elop, opDsts_append, List.nodup_append]
+        refine ⟨hpo.1, hlo.1, fun a ha b hb e => ?_⟩
+        subst e
+        rcases (hlo.2 a hb).1 with h' | h'
+        · exact (hpo.2 a ha).2 h'
+        · have := hsl a (hpo.2 a ha).1; omega
+      · rw [elop, opDsts_append] at hd
+        rcases List.mem_append.1 hd with hd | hd
+        · refine ⟨Or.inl (hpo.2 d hd).1, fun hm => ?_⟩
+          rcases hreg'0 d hm with h' | h'
+          · exact (hpo.2 d hd).2 h'
+          · have := hsl d (hpo.2 d hd).1; omega
+        · exact ⟨(hlo.2 d hd).1.imp (fun h' => hsubO.subset h') id, (hlo.2 d hd).2⟩
+    exact ((F1.trans (sureLoopG_once o nedF none 1 ned' g2 g' h3 hI.nodup hI.tlt).1 (fun d a b => by
+      rcases b with b | b
+      · exact a.2 b
+      · rcases a.1 with a | a
+        · have := hsl d a; omega
+        · omega)).once hP2 rfl).1
   refine ⟨⟨F, at1 o (K ++ lop), trivial,
     { prep := by rw [hg']; exact hP2
       cond_old := fun _ _ => by rw [hc]
       cond_new := fun _ _ h => Or.inl (by rw [hc] at h; exact h)
       cel := ⟨hFr.opsCel hP2 rfl, fun _ _ h => Or.inl (by rw [hc] at h; exact h)⟩
+      once := hOnce
       regs := ?_
       nil := ?_
       sem := ?_

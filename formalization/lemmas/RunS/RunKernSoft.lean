@@ -178,7 +178,7 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
       fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
       fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx),
       fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx),
-      ⟨fun _ _ => opsCel_nil, fun k e (h : HoonMap.get g1.cond k = some e) => Or.inl (hc1 ▸ h)⟩⟩,
+      ⟨fun _ _ => opsCel_nil, fun k e (h : HoonMap.get g1.cond k = some e) => Or.inl (hc1 ▸ h)⟩, OnceK.nil s.g⟩,
       Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
       rw [hg', hg1]; exact Prep.re s.g _ hre1
@@ -296,7 +296,7 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
           show HoonMap.get (HoonMap.put g1.cond g1.re (r, tag)) r = none
           rw [HoonMap.get_put, if_neg (by have := hJ.1; omega), hc1]
           exact hJ.2
-        · exact Or.inl (hc1 ▸ hk)⟩⟩, ?_, ?_⟩
+        · exact Or.inl (hc1 ▸ hk)⟩, OnceK.nil s.g⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]
@@ -446,7 +446,7 @@ theorem walkEntsS_wk (r o : Nat) (v : Noun) : ∀ (es : List (LazyEnt LS)) (s s'
       exact Nat.lt_of_lt_of_le (hcal x e0 he0 y hy) w1.re_le
     rw [List.map_cons, List.nodup_cons] at hnd
     obtain ⟨⟨K2, R2, w2⟩, hJ2⟩ := walkEntsS_wk r o v rest s1 s' h2 hJ1 (hw'.nextS w1) hcal1 hnd.2
-    refine ⟨⟨_, _, w1.append w2 hw'.apart (fun q hq _ hm => ?_)⟩, hJ2⟩
+    refine ⟨⟨_, _, w1.append w2 hw'.apart (fun q hq _ hm => ?_) hw'.below_right⟩, hJ2⟩
     obtain ⟨e', he', rfl⟩ := List.mem_map.1 hq
     rw [List.map_singleton, List.mem_singleton] at hm
     have hm' : e'.o = e.o := hm
@@ -471,7 +471,7 @@ theorem walkS_wk (r o : Nat) (v : Noun) (l : Lazy LS) (s s' : GenSf TM)
   have hk' : ((l.ents.map fun e => (⟨e.o, e.sure, A 0, whole⟩ : Req)).map (·.o)).Nodup := hkeys
   rw [List.map_map] at hk'
   obtain ⟨⟨K2, R2, w2⟩, hJ2⟩ := walkEntsS_wk r o v l.ents s1 s' h2 hJ1 (hw'.nextS w1) hcal1 hk'
-  refine ⟨⟨_, _, w1.append w2 hw'.apart (fun q hq hs hm => ?_)⟩, hJ2⟩
+  refine ⟨⟨_, _, w1.append w2 hw'.apart (fun q hq hs hm => ?_) hw'.below_right⟩, hJ2⟩
   rw [List.map_singleton, List.mem_singleton] at hm
   have hm' : q.o = o := hm
   rw [hm', hno] at hs; cases hs
