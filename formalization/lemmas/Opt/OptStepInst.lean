@@ -1,5 +1,6 @@
 import lemmas.Opt.OptStep
 import lemmas.Opt.NeedCount
+import lemmas.Total.NeedKeepsI
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -174,19 +175,20 @@ theorem optAt_of_cache {A : Arms M TM (JX M Total.Regs) H (CRX M)} (hA : StepArm
 
 /-- **The distance (OPT) of the instance at `InvG`** (the hypothesis `hO` of FIN's `soundG` and `gapG`), from
 `CacheOpt` at the states with `InvG`.  At the library of the section, as `pokeStepsG` is since 2026-12-23 (track
-FIN, a minimal repair: the totality track's `NeedKeeps` reads `InvM libT st`). -/
+FIN, a minimal repair: the totality track's `NeedKeeps` reads `InvM libT st`).  (NEED-KEEPS) is no premise since
+2026-12-23: it is the totality track's `needKeepsI` (`lemmas/Total/NeedKeepsI.lean`), from premises this statement
+has, as in FIN's `gapG`. -/
 theorem optStepG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
     (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
     (hG : GhostKeeps (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hN : QRet.NeedKeeps (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hC : ∀ st, InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st →
       CacheOpt libT st) :
     OptStep libT (armsI A0 env fold frozen)
       (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :=
-  optStep_of_straight (pokeStepsG A0 hrf hsoft hW hWN hF hG hN)
+  optStep_of_straight (pokeStepsG A0 hrf hsoft hW hWN hF hG (Total.needKeepsI A0 hrf hsoft hW hWN hF).toFin)
     (optAt_of_cache (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft) (memberOpt_of hWN hF)
-      (fun st hI => hI.1.n) (pokeStepsG A0 hrf hsoft hW hWN hF hG hN)
+      (fun st hI => hI.1.n) (pokeStepsG A0 hrf hsoft hW hWN hF hG (Total.needKeepsI A0 hrf hsoft hW hWN hF).toFin)
       (fun st s f r hI hk => ⟨scanKeepsD _ (fastOK_N hrf) regsOK_N hI.1.n.inv hk, hI.1.n.nary⟩)
       (fun st hI b c hm => (hI.1.w.one b c hm).2) hC)
 
