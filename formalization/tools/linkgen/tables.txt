@@ -146,3 +146,5 @@ K16i alone | s6/nomm-size/$/^0/$ s6/nomm-size/$ s8/safe-nomm/$ s8/safe-fol-fol/$
 # `+dif-ju` (hyps `hl2`, `hk_abat`)
 Want alone | s7/need/$ s7/lazy-way/$+ s6/laze-way/$+ s7/need-ordered/$ s15/set/$/^0/$+ s6/sure-ordered/$ s7/sure/$ s6/laze-ent/$ s7/lazy-ent/$ s6/look-ord/$/^0/$/^0/$+ s6/look-ord/$/^0/$+ s6/looks/$ s6/look-ord/$+ s6/need-to-ordered/$+ s6/uni-need-ord/$+ s6/laze-want/$/^0/$ s6/laze-want/$ s6/lazy-want/$/^0/$ s6/lazy-want/$ | s7/need/$ s7/lazy-way/$ s6/laze-way/$ s7/need-ordered/$ s15/set/$/^0/$#1 s15/set/$/^0/$#2 s15/set/$/^0/$#3 s15/set/$/^0/$#4 s15/set/$/^0/$#5 s6/sure-ordered/$ s7/sure/$ s6/laze-ent/$ s7/lazy-ent/$ s6/look-ord/$/^0/$/^0/$ s6/look-ord/$/^0/$ s6/looks/$ s6/look-ord/$ s6/need-to-ordered/$ s6/uni-need-ord/$ s6/laze-want/$/^0/$ s6/laze-want/$ s6/lazy-want/$/^0/$ s6/lazy-want/$
 DifJu alone | s8/dif-ju/$/$/^0/$ s8/dif-ju/$/$ | s8/dif-ju/$/$/^0/$ s8/dif-ju/$/$
+# track L2M, run six (spec-l2m.txt; lemmas/Link/ModelEq/JabLens.lean, JabLink.lean): `+soft-ask`, no premise
+SoftAsk alone | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-ask/$ | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-ask/$

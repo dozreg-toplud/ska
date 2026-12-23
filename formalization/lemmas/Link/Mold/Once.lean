@@ -1,4 +1,6 @@
 import lemmas.Run.Model.Ska.CompTop
+import lemmas.Run.Model.Ska.ShapeCollapse
+import lemmas.Run.Model.Ska.FolLoop
 
 /-!
 # Auxiliary declarations of a model's induction, made ONCE (track PIL, run eleven)
@@ -22,14 +24,29 @@ namespace Formalization
 namespace Link
 namespace Once
 
-open SkaModel SkaModel.Comp
+open Nock Compiler SkaModel SkaModel.Comp
 
-/-- The induction of `movable` (tables `Inter`, `Meet`). -/
+/-- The induction of `movable` (tables `Inter`, `Meet`): `movable.match_1.congr_eq_1._sparseCasesOn_5`, `_11`. -/
 theorem movable_once (l t : NeedOrd) : movable l t = movable l t := by
   fun_induction movable l t <;> rfl
+
+/-- The induction of `msgFix` (`+msg-need-ord-fix-aware`; tables `Regs`, `Inter`): `msgFix.match_3.congr_eq_1._sparseCasesOn_2`. -/
+theorem msgFix_once (a b fix : NeedOrd) (less : Cape) : msgFix a b fix less = msgFix a b fix less := by
+  fun_induction msgFix a b fix less <;> rfl
+
+/-- The induction of `safeNomm` (tables `Safe`, `K16i`): `safeNomm.match_1.congr_eq_1._sparseCasesOn_6`. -/
+theorem safeNomm_once (nomm : Nomm) : safeNomm nomm = safeNomm nomm := by
+  fun_induction safeNomm nomm <;> rfl
+
+/-- The induction of `safeFolFol` (tables `Safe`, `K16i`): `safeFolFol.match_1.congr_eq_1._sparseCasesOn_7`. -/
+theorem safeFolFol_once (nomm : Nomm) : safeFolFol nomm = safeFolFol nomm := by
+  fun_induction safeFolFol nomm <;> rfl
 
 end Once
 end Link
 end Formalization
 
 #print axioms Formalization.Link.Once.movable_once
+#print axioms Formalization.Link.Once.msgFix_once
+#print axioms Formalization.Link.Once.safeNomm_once
+#print axioms Formalization.Link.Once.safeFolFol_once

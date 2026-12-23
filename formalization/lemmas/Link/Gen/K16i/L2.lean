@@ -15,6 +15,7 @@ import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
 import lemmas.Ska.Sock
 import lemmas.Total.Inlined
+import lemmas.Link.Mold.Once
 import lemmas.Run.Model.Ska.FolLoop
 import lemmas.Link.Drv.Callee
 import lemmas.Link.Mold.Inlined
