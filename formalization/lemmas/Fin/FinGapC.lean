@@ -14,44 +14,65 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `needOf pk st ≤ needOf pk st'`) and two clauses about the code handed out (`dire_code`, `full_code`).  This file
 is the path from the parts the tracks have to these fields.  The definitions take a library `lib`; the three tops
 (`pokeStepsG` here; `soundG`, `gapG` in `lemmas/Fin/FinGapTop.lean`, which imports the totality track's proof of
-(NEED-KEEPS) and so cannot be this file: `lemmas/Total/NeedKeeps.lean` imports this one) are at the library of the
+(NEED-KEEPS) and track OPT's `step_entry`, and so cannot be this file: `lemmas/Total/NeedKeeps.lean` and
+`lemmas/Opt/OptStepInst.lean` import this one) are at the library of the
 section, `libT` (since 2026-12-23: the totality track's `NeedKeeps` reads `InvM libT st`), and the assembly takes
 `gapG` at the library of `Gap` by `gapG (libS := lib) ..` under `haveI : LibAt lib := ⟨⟩` (the class has no field).
 
 ## 1. The ghost clause (G)
 
-`GhostAt pk st Q`: `Q : Bell → Option (Straight TM)` is a table that no cut of the cache touches.  Its clauses (a)
-to (c) speak of the state alone and are the structure `GhostTab st Q`; (d) speaks of the poke.
+`GhostAt pk st Q`: `Q : Bell → Option (Straight TM)` is a table that no cut of the cache touches.  Its clauses (a),
+(c), (r) speak of the state alone and are the structure `GhostTab st Q`; (d) speaks of the poke.
 * (a) `sub`: it holds `nary.cache`;
-* (b) `nary`: every entry is `RunSpec.NaryOK` at the needs of `Q`, at EVERY table read off the state (every
-  `sccs.cache` and SCC handed that give every bell its class, `SccT`) and the inlined nomm of the bell in it;
 * (c) `ent`: every entry is `TreeEnt` at the needs of `Q` (from it, (NEED-DET) is `needDet_real`);
+* (r) `rd`: (SURE-READ) of the entries of `sure.cache` (a clause about the state alone; it rides here because this
+  is the clause the totality track keeps over the three pokes);
 * (d) `ask`: the need of an entry is the need a `%dire` by arguments answers with at `st`, ALSO where the cache was
   cut and the `%dire` compiles again.  It is what the forward clause of the contract reads at a call by arguments
   of the entry's code: the oracle is asked at `argsFor (needOf pk st) a false s` (`OracleFwdAt.call`), the code
   splits by the need of `Q`.
 
-(Until 2026-12-22 23:55 the clause (d) was the converse, `ans`, with (e) `mono` "a `%dire` by subject answers with
-the need `this`", and the second half of `PokeSteps` was proved from them here (`needOf_le_of_ghost`).  By the
-coordinator's ruling both left: the second half of `PokeSteps` is the totality track's `NeedKeeps`, one statement
-under `InvM`.)
+**(k), the contract of the entries: `GhostCon lib pk st Q`** (2026-12-23, in the place of the old clause (b)).
+Until then `GhostTab` had (b) `nary`: every entry is `RunSpec.NaryOK` at the needs of `Q`, at every table read off
+the state.  `NaryOK` is not known monotone in the code table, so (b) could not be carried over the scan of a `%full`
+poke (the totality track's named `GhostScan`).  Now the table holds what `Sound` asks of an entry, and nothing about
+how it was compiled:
+* `con`: every entry of `Q` satisfies `BellContractAt lib (needOf pk st) b false s`;
+* `conM`: every entry of `mono.cache` satisfies `BellContractAt lib (needOf pk st) b true s`.
+The contract (`SlackContract`, `lemmas/Ska/Contract.lean`) names no code table and asks `N ≤ ν st` of the needs it is
+used at, so it only grows with the needs (`SlackContract.needs_le`), and an entry keeps it over a `%dire` and a
+`%full` poke by (NEED-KEEPS).  `NaryOK` / `MonoOK` are turned into the contract ONCE, at the state where the entry
+is made: `NaryBorn st Q b s` (at a table read off the state, `NaryOK` of the inlined nomm at the needs of `Q`),
+`MonoBorn st Q b s` (`MonoOK` of the nomm of the bell in the code table at the needs of `Q`), and the two NAMED
+statements
+* `NaryCode lib pk`: at a state with `InvM` and a ghost table, an entry of the table born at this state satisfies
+  the contract at the needs the poke answers with;
+* `MonoCode lib pk`: the same of an entry of `mono.cache` born at this state.
+ONE state, ONE code table in both.  Owners: this track forward, the backward track backward, over RN1's law (the
+map of section 3).  `GhostCon` stands BESIDE `GhostAt` (not a field of it), so the text `GhostAt pk st Q` of the
+totality track's files is unchanged: `InvG lib pk st := InvM lib st ∧ ∃ Q, GhostAt pk st Q ∧ GhostCon lib pk st Q`.
 
 THEOREMS:
+* `SlackContract.needs_le`: the contract only grows with the needs;
 * `needOf_live`: the liveness on the instance, from `InvM`: a `%dire` that answers at `st` answers behind a `%dire`
   or a `%full` poke (the totality track's `dire_code`, `full_code`, `direAnswersN`);
-* `ghostAt_emptyN`: the empty table is a ghost table of the empty state;
-* `pokeStepsG`: `PokeSteps` of the instance at `InvG`, from `GhostKeeps` and `NeedKeeps`.  The clause (d) of the
-  table behind a poke is proved HERE (`ghostAt_step`, `ghostAt_fast`), from (d) before it, `NeedKeeps`, and what
-  `GhostKeeps` says of the new entries.
+* `ghostAt_emptyN`, `ghostCon_emptyN`: the empty table is a ghost table of the empty state, with (k);
+* `ghostAt_step`, `ghostAt_fast`: the clause (d) of the table behind a poke, from (d) before it, `NeedKeeps`, and
+  what `GhostKeeps` says of the needs of the new table;
+* `ghostCon_step`, `ghostCon_fast`: the clause (k) behind a poke: an old entry keeps its contract by (NEED-KEEPS),
+  a new one gets it from `NaryCode` / `MonoCode` at the state behind;
+* `pokeStepsG`: `PokeSteps` of the instance at `InvG`, from `GhostKeeps`, `NaryCode`, `MonoCode` and `NeedKeeps`.
 
-NAMED, NOT PROVED (owner of both: the totality track):
+NAMED, NOT PROVED HERE:
 * `NeedKeeps pk`: the needs a `%dire` answers with only grow over a `%dire` and a `%full` poke, under `InvM libT`
-  (the second half of `PokeSteps` verbatim; the text of `Total.NeedKeeps`, `lemmas/Total/NeedKeeps.lean`, which
-  imports this file);
-* `GhostKeeps lib pk` (ruling of the coordinator, 2026-12-23): a `%dire` and a `%full` poke lead from a ghost table
-  to a table with (a) to (c) at the state behind (`GhostTab`), every need of which is a need of the old table or
-  the need a `%dire` by arguments answers with behind the poke; a `%fast` poke leads to the empty table or to the
-  same table with the same answers (the totality track's `fast_needOf`, `lemmas/Total/DireReg.lean`).
+  (the second half of `PokeSteps` verbatim).  It is the totality track's THEOREM `needKeepsI`
+  (`lemmas/Total/NeedKeepsI.lean`, which imports this file);
+* `GhostKeeps lib pk`: the step of the ghost table over the three pokes, see its text below.  All of it but the
+  clause (M) on `mono.cache` is the totality track's THEOREM `ghostKeepsI` (`lemmas/Total/GhostKeepsI.lean`), with
+  no hypothesis of its own; (M) is open (owners: the totality track for which entry a poke writes into `mono.cache`
+  and the unfolding of its `unaryArmX` to `Drv.compileUnary (tabX ..)`; this track's part is the theorem
+  `monoOK_of_unary_tabP`, `lemmas/Fin/FinMonoStart.lean`);
+* `NaryCode lib pk`, `MonoCode lib pk`: above.
 
 ## 2. `Sound` and `Gap` from the named parts
 
@@ -60,9 +81,9 @@ NAMED, NOT PROVED (owner of both: the totality track):
 * `needOf_pkOf`, `sound_bridge`: `Sound` crosses a bridge (`StBridge`, `lemmas/Total/GapFields.lean`);
 * `OptStep lib A Inv` (the distance (OPT), owner: track OPT): the two clauses at the poke that hands out the cache
   entry itself (`pokeSF A some`) give the two clauses at the poke with `optArm passesH`;
-* `soundG`, `gapG` (`lemmas/Fin/FinGapTop.lean`): `Sound` of the instance at `InvG` from `GhostKeeps`, `OptStep`
-  and the two clauses AT THE CACHE ENTRY, and `Assembly.Gap` over a bridge, every field from a named part.
-  (NEED-KEEPS) is no hypothesis of them: it is the totality track's theorem `needKeepsI`.
+* `direCode_of_con`, `fullCode_of_con`, `soundG`, `gapG` (`lemmas/Fin/FinGapTop.lean`): the two clauses AT THE
+  CACHE ENTRY are THEOREMS from the clause (k) of the ghost table; `Sound` of the instance at `InvG` and
+  `Assembly.Gap` over a bridge from `GhostKeeps`, `NaryCode`, `MonoCode` and `OptStep`.
 
 ## 3. What separates the per-straight laws from `DireCode` at the cache entry (the map; no statement is claimed)
 
@@ -112,28 +133,95 @@ abbrev StX (M : Type → Type → Type) (H : Type) : Type := CSt M TM (JX M Tota
 
 /-! ## 1. The ghost clause -/
 
-/-- **(G), the clauses about the state alone**: (a) to (c) of the header. -/
+/-- The contract only grows with the needs: its text asks `N ≤ ν st` of the needs it is used at. -/
+theorem SlackContract.needs_le {lib : Lib} {N N' : Needs} (hN : N ≤ N') {k : Nat} {b : Bell} {mono : Bool}
+    {c : Straight TM} (h : SlackContract lib N k b mono c) : SlackContract lib N' k b mono c :=
+  fun s hs args ha =>
+    ⟨fun σ Inv ν O n gul ti tm r hle => (h s hs args ha).1 σ Inv ν O n gul ti tm r
+        (fun st hI => Needs.le_trans hN (hle st hI)),
+     fun σ Inv ν O gul ti tm hle => (h s hs args ha).2 σ Inv ν O gul ti tm
+        (fun st hI => Needs.le_trans hN (hle st hI))⟩
+
+
+/-- **(G), the clauses about the state alone**: (a), (c), (r) of the header. -/
 structure GhostTab (st : StX M H) (Q : Bell → Option (Straight TM)) (gul : Noun := A 0) : Prop where
   /-- (a) the table holds the cache by arguments -/
   sub : ∀ b s, Treap.get st.cache.nary b = some s → Q b = some s
-  /-- (b) every entry is `NaryOK` at the needs of the table, at every table read off the state -/
-  nary : ∀ b s, Q b = some s → ∀ (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit),
-    SccT st.long.code (sccX sccFuelX st.long sccs scc) → ∃ nm : Nomm,
-    (tabX sccFuelX st.long st.jets sccs scc st.cache.rest.inl).inl b = some nm ∧
-    RunSpec.NaryOK (gul := gul) (gneed Q) (tabX sccFuelX st.long st.jets sccs scc st.cache.rest.inl).code b nm s
   /-- (c) every entry is an entry of the table of trees, at the needs of the table -/
   ent : ∀ b s, Q b = some s → TreeEnt (realOf st.long.code) (gneed Q) (PureS (realOf st.long.code)) b s.need
-  /-- (r) (SURE-READ) of the entries of `sure.cache` (`ReadOK`, `lemmas/Fin/FinEnvRead.lean`, at the code table of
-  the state): a clause about the state alone, no entry of `Q` in it; it rides here because this is the clause the
-  totality track keeps over the three pokes (asked by it, 2026-12-23: the run theorems `env_of_run_tabP`,
-  `naryOK_of_run_tabC` take `ReadOK` and no invariant carried it) -/
+  /-- (r) (SURE-READ) of the entries of `sure.cache` -/
   rd : ∀ b sur, Treap.get st.cache.rest.sure b = some sur → SureReadAt (gul := gul) (realOf st.long.code) b sur
 
-/-- **(G): `Q` is a ghost table of the state `st` under the poke `pk`.**  See the header for (a) to (d). -/
+/-- **(G): `Q` is a ghost table of the state `st` under the poke `pk`.** -/
 structure GhostAt (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (st : StX M H)
     (Q : Bell → Option (Straight TM)) (gul : Noun := A 0) : Prop extends GhostTab (gul := gul) st Q where
   /-- (d) the need of an entry is the need a `%dire` by arguments answers with -/
   ask : ∀ b nd, gneed Q b = some nd → needOf pk st b false = some nd
+
+/-- **An entry by arguments at its birth**: at a table read off the state (an `sccs.cache` and an SCC handed that
+give every bell its class, `SccT`; two such tables are one, `tabX0_scc`) the bell has an inlined nomm, and the
+entry is `NaryOK` of it at the needs of the ghost table.  The state and the ghost table are those of the moment the
+entry was made; nothing is said of the entry at a later state. -/
+def NaryBorn (st : StX M H) (Q : Bell → Option (Straight TM)) (b : Bell) (s : Straight TM)
+    (gul : Noun := A 0) : Prop :=
+  ∃ (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit),
+    SccT st.long.code (sccX sccFuelX st.long sccs scc) ∧ ∃ nm : Nomm,
+      (tabX sccFuelX st.long st.jets sccs scc st.cache.rest.inl).inl b = some nm ∧
+      RunSpec.NaryOK (gul := gul) (gneed Q) (tabX sccFuelX st.long st.jets sccs scc st.cache.rest.inl).code b nm s
+
+/-- **An entry by subject at its birth**: it is `MonoOK` of the nomm of its bell in the code table of the state,
+at the needs of the ghost table (NOT of `nary.cache`: the poke cuts the cache behind the compile, and the compile
+by subject read the needs of the cache before the cut; the ghost table holds them). -/
+def MonoBorn (st : StX M H) (Q : Bell → Option (Straight TM)) (b : Bell) (s : Straight TM)
+    (gul : Noun := A 0) : Prop :=
+  ∃ nm : Nomm, realOf st.long.code b = some nm ∧ RunSpec.MonoOK (gul := gul) (gneed Q) (realOf st.long.code) nm s
+
+/-- **(NARY-CODE)**, NAMED, NOT PROVED (owner: this track forward, the backward track backward, over RN1's law):
+at a state of the pokes with a ghost table, an entry of the table that is born at this state satisfies the
+contract at the needs the poke answers with.  ONE state, ONE code table. -/
+def NaryCode (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (gul : Noun := A 0) : Prop :=
+  ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q →
+    ∀ b s, Q b = some s → NaryBorn (gul := gul) st Q b s → BellContractAt lib (needOf pk st) b false s
+
+/-- **(MONO-CODE)**, NAMED, NOT PROVED (owners as (NARY-CODE)): the same of an entry of `mono.cache` born at this
+state. -/
+def MonoCode (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (gul : Noun := A 0) : Prop :=
+  ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q →
+    ∀ b s, Treap.get st.cache.mono b = some s → MonoBorn (gul := gul) st Q b s → BellContractAt lib (needOf pk st) b true s
+
+/-- **(G), the clause (k): the contract of every entry**, of the table and of `mono.cache`, at the needs the poke
+answers with at this state.  The contract names no code table and only grows with the needs
+(`SlackContract.needs_le`), so an entry keeps it over a poke by (NEED-KEEPS). -/
+structure GhostCon (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (st : StX M H)
+    (Q : Bell → Option (Straight TM)) : Prop where
+  con : ∀ b s, Q b = some s → BellContractAt lib (needOf pk st) b false s
+  conM : ∀ b s, Treap.get st.cache.mono b = some s → BellContractAt lib (needOf pk st) b true s
+
+/-- **The step of the ghost table over the pokes.**  A `%dire` and a `%full` poke lead from a ghost table to a
+table with the clauses (a), (c), (r) at the state behind, such that
+* every need of the new table is a need of the old one or the need a `%dire` by arguments answers with behind;
+* every entry of the new table is an entry of the old one or is BORN at the state behind (`NaryBorn`);
+* (M) every entry of `mono.cache` behind is an entry before or is BORN at the state behind (`MonoBorn`, at the
+  needs of the new table).
+A `%fast` poke leads to the empty table, or to the same table with the same answers.
+THEOREM at the instance but for (M): the totality track's `ghostKeepsI` (`lemmas/Total/GhostKeepsI.lean`, its
+`GhostKeepsR`: this text without (M), with no hypothesis of its own).  (M) is NAMED, NOT PROVED: it goes into the
+same proof (`ghost_poke` has the new table and the needs of the run's cache in it) from the totality track's
+unfolding of `unaryArmX` to `Drv.compileUnary (tabX ..)` and of which entry a poke writes into `mono.cache`, and
+this track's `monoOK_of_unary_tabP` (`lemmas/Fin/FinMonoStart.lean`). -/
+structure GhostKeeps (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (gul : Noun := A 0) : Prop where
+  dire : ∀ st Q b m p st', InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q → pk st (Ovum.dire b m) = some (p, st') →
+    ∃ Q', GhostTab (gul := gul) st' Q' ∧
+      (∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ needOf pk st' a false = some nd) ∧
+      (∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn (gul := gul) st' Q' a s) ∧
+      ∀ a s, Treap.get st'.cache.mono a = some s → Treap.get st.cache.mono a = some s ∨ MonoBorn (gul := gul) st' Q' a s
+  full : ∀ st Q s f p st', InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q → pk st (Ovum.full s f) = some (p, st') →
+    ∃ Q', GhostTab (gul := gul) st' Q' ∧
+      (∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ needOf pk st' a false = some nd) ∧
+      (∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn (gul := gul) st' Q' a s) ∧
+      ∀ a s, Treap.get st'.cache.mono a = some s → Treap.get st.cache.mono a = some s ∨ MonoBorn (gul := gul) st' Q' a s
+  fast : ∀ st Q r q p st', InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q → pk st (Ovum.fast r q) = some (p, st') →
+    ∃ Q', GhostTab (gul := gul) st' Q' ∧ (Q' = (fun _ => none) ∨ (Q' = Q ∧ needOf pk st' = needOf pk st))
 
 /-- **The liveness on the instance**: a `%dire` that answers at a state with `InvM` answers behind a `%dire` or a
 `%full` poke.  (An answered bell has code, the code table only grows, a `%dire` at a bell with code answers.) -/
@@ -170,24 +258,16 @@ theorem ghostAt_emptyN (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) (lib : Lib) 
     (fold frozen : Bool) (opt : Straight TM → Option (Straight TM)) (hot : H) :
     GhostAt (gul := gul) (pokeSF (armsI A0 env fold frozen) opt) (emptyN hot) (fun _ => none) where
   sub := fun b s h => by simp [emptyN, Treap.get_empty] at h
-  nary := fun b s h => by cases h
   ent := fun b s h => by cases h
   rd := fun b sur h => by simp [emptyN, Treap.get_empty] at h
   ask := fun b nd h => by simp [gneed] at h
 
-/-- **The step of the ghost table over the pokes.**  NAMED, NOT PROVED (owner: the totality track; the forms are the
-coordinator's ruling of 2026-12-23).  A `%dire` and a `%full` poke lead from a ghost table to a table with the
-clauses (a) to (c) at the state behind, and every need of the new table is a need of the old one or the need a
-`%dire` by arguments answers with behind the poke.  A `%fast` poke leads to the empty table, or to the same table
-with the same answers.  The clause (d) of the new table is NOT asked: it follows here (`ghostAt_step`,
-`ghostAt_fast`). -/
-structure GhostKeeps (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (gul : Noun := A 0) : Prop where
-  dire : ∀ st Q b m p st', InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q → pk st (Ovum.dire b m) = some (p, st') →
-    ∃ Q', GhostTab (gul := gul) st' Q' ∧ ∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ needOf pk st' a false = some nd
-  full : ∀ st Q s f p st', InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q → pk st (Ovum.full s f) = some (p, st') →
-    ∃ Q', GhostTab (gul := gul) st' Q' ∧ ∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ needOf pk st' a false = some nd
-  fast : ∀ st Q r q p st', InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q → pk st (Ovum.fast r q) = some (p, st') →
-    ∃ Q', GhostTab (gul := gul) st' Q' ∧ (Q' = (fun _ => none) ∨ (Q' = Q ∧ needOf pk st' = needOf pk st))
+/-- **The clause (k) at the empty state**: no entry. -/
+theorem ghostCon_emptyN (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) (lib : Lib) (env : Env Total.Regs)
+    (fold frozen : Bool) (opt : Straight TM → Option (Straight TM)) (hot : H) :
+    GhostCon lib (pokeSF (armsI A0 env fold frozen) opt) (emptyN hot) (fun _ => none) where
+  con := fun b s h => by cases h
+  conM := fun b s h => by simp [emptyN, Treap.get_empty] at h
 
 /-- **(NEED-KEEPS): the needs a `%dire` answers with only grow over a `%dire` and a `%full` poke**, under `InvM` at
 the library of the section: the second half of `PokeSteps`.  NAMED, NOT PROVED (owner: the totality track).  The
@@ -196,7 +276,7 @@ structure NeedKeeps (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (gul
   dire : ∀ st b m p st', InvM (gul := gul) libT st → pk st (Ovum.dire b m) = some (p, st') → needOf pk st ≤ needOf pk st'
   full : ∀ st s f p st', InvM (gul := gul) libT st → pk st (Ovum.full s f) = some (p, st') → needOf pk st ≤ needOf pk st'
 
-/-- **The clause (d) behind a poke that only adds answers**: a table with (a) to (c) at the new state, every need
+/-- **The clause (d) behind a poke that only adds answers**: a table with (a), (c), (r) at the new state, every need
 of which is a need of the old ghost table or the need a `%dire` by arguments answers with at the new state, is a
 ghost table of the new state. -/
 theorem ghostAt_step {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st st' : StX M H}
@@ -221,28 +301,72 @@ theorem ghostAt_fast {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st
       · rw [he]
         exact hQ.ask a nd h }
 
-/-- **The invariant of the assembly on states**: the proved parts, and a ghost table. -/
-def InvG (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (st : StX M H) (gul : Noun := A 0) : Prop :=
-  InvM (gul := gul) lib st ∧ ∃ Q, GhostAt (gul := gul) pk st Q
+/-- **The clause (k) behind a `%dire` or a `%full` poke**: an old entry keeps its contract by (NEED-KEEPS), a new
+one gets it from (NARY-CODE) / (MONO-CODE) at the state behind. -/
+theorem ghostCon_step {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st st' : StX M H}
+    {Q Q' : Bell → Option (Straight TM)} (hC : NaryCode (gul := gul) lib pk) (hCM : MonoCode (gul := gul) lib pk) (hM' : InvM (gul := gul) lib st')
+    (hc : GhostCon lib pk st Q) (hle : needOf pk st ≤ needOf pk st') (hQ' : GhostAt (gul := gul) pk st' Q')
+    (hb : ∀ b s, Q' b = some s → Q b = some s ∨ NaryBorn (gul := gul) st' Q' b s)
+    (hm : ∀ b s, Treap.get st'.cache.mono b = some s → Treap.get st.cache.mono b = some s ∨ MonoBorn (gul := gul) st' Q' b s) :
+    GhostCon lib pk st' Q' where
+  con := fun b s h => by
+    rcases hb b s h with h1 | h1
+    · exact SlackContract.needs_le hle (hc.con b s h1)
+    · exact hC st' Q' hM' hQ' b s h h1
+  conM := fun b s h => by
+    rcases hm b s h with h1 | h1
+    · exact SlackContract.needs_le hle (hc.conM b s h1)
+    · exact hCM st' Q' hM' hQ' b s h h1
 
-/-- **`PokeSteps` of the instance at `InvG`**, from the step of the ghost table and (NEED-KEEPS). -/
+/-- **The clause (k) behind a `%fast` poke**: the table is empty or the same with the same answers, and
+`mono.cache` is empty or the same with the same answers. -/
+theorem ghostCon_fast {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st st' : StX M H}
+    {Q Q' : Bell → Option (Straight TM)} (hc : GhostCon lib pk st Q)
+    (hk : Q' = (fun _ => none) ∨ (Q' = Q ∧ needOf pk st' = needOf pk st))
+    (hm : (∀ b, Treap.get st'.cache.mono b = none) ∨
+      (st'.cache.mono = st.cache.mono ∧ needOf pk st' = needOf pk st)) : GhostCon lib pk st' Q' where
+  con := fun b s h => by
+    rcases hk with rfl | ⟨rfl, he⟩
+    · cases h
+    · rw [he]
+      exact hc.con b s h
+  conM := fun b s h => by
+    rcases hm with hn | ⟨hs, he⟩
+    · rw [hn b] at h
+      cases h
+    · rw [he]
+      rw [hs] at h
+      exact hc.conM b s h
+
+/-- **The invariant of the assembly on states**: the proved parts, a ghost table, and the contract of its
+entries. -/
+def InvG (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (st : StX M H) (gul : Noun := A 0) : Prop :=
+  InvM (gul := gul) lib st ∧ ∃ Q, GhostAt (gul := gul) pk st Q ∧ GhostCon lib pk st Q
+
+/-- **`PokeSteps` of the instance at `InvG`**. -/
 theorem pokeStepsG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
     (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
     (hG : GhostKeeps (gul := gul) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hC : NaryCode (gul := gul) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hCM : MonoCode (gul := gul) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hN : NeedKeeps (gul := gul) (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     PokeSteps (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (InvG (gul := gul) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) where
   dire := fun st b m p st' hI hp => by
-    obtain ⟨hM, Q, hQ⟩ := hI
-    obtain ⟨Q', hQ', hk⟩ := hG.dire st Q b m p st' hM hQ hp
+    obtain ⟨hM, Q, hQ, hc⟩ := hI
+    obtain ⟨Q', hQ', hk, hb, hm⟩ := hG.dire st Q b m p st' hM hQ hp
     have hle := hN.dire st b m p st' hM hp
-    exact ⟨⟨(pokeKeepsM A0 hrf hsoft hW hWN hF _).dire st b m p st' hM hp, Q', ghostAt_step hQ hle hQ' hk⟩, hle⟩
+    have hM' := (pokeKeepsM A0 hrf hsoft hW hWN hF _).dire st b m p st' hM hp
+    have hA' := ghostAt_step hQ hle hQ' hk
+    exact ⟨⟨hM', Q', hA', ghostCon_step hC hCM hM' hc hle hA' hb hm⟩, hle⟩
   full := fun st s f p st' hI hp => by
-    obtain ⟨hM, Q, hQ⟩ := hI
-    obtain ⟨Q', hQ', hk⟩ := hG.full st Q s f p st' hM hQ hp
+    obtain ⟨hM, Q, hQ, hc⟩ := hI
+    obtain ⟨Q', hQ', hk, hb, hm⟩ := hG.full st Q s f p st' hM hQ hp
     have hle := hN.full st s f p st' hM hp
-    exact ⟨⟨(pokeKeepsM A0 hrf hsoft hW hWN hF _).full st s f p st' hM hp, Q', ghostAt_step hQ hle hQ' hk⟩, hle⟩
+    have hM' := (pokeKeepsM A0 hrf hsoft hW hWN hF _).full st s f p st' hM hp
+    have hA' := ghostAt_step hQ hle hQ' hk
+    exact ⟨⟨hM', Q', hA', ghostCon_step hC hCM hM' hc hle hA' hb hm⟩, hle⟩
 
 /-! ## 2. `Sound` and `Gap` from the named parts -/
 
@@ -336,6 +460,10 @@ end Formalization
 #print axioms Formalization.SkaModel.QRet.ghostAt_emptyN
 #print axioms Formalization.SkaModel.QRet.ghostAt_step
 #print axioms Formalization.SkaModel.QRet.ghostAt_fast
+#print axioms Formalization.SkaModel.QRet.SlackContract.needs_le
+#print axioms Formalization.SkaModel.QRet.ghostCon_emptyN
+#print axioms Formalization.SkaModel.QRet.ghostCon_step
+#print axioms Formalization.SkaModel.QRet.ghostCon_fast
 #print axioms Formalization.SkaModel.QRet.pokeStepsG
 #print axioms Formalization.SkaModel.QRet.needOf_pkOf
 #print axioms Formalization.SkaModel.QRet.sound_bridge
