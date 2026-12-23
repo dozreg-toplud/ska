@@ -437,6 +437,259 @@ theorem VwF.incFin {s1 s0 : GenSf TM} {a pro : Nat} {fin : Termin} {H : List Nat
     subst hi
     simp [aliasDst] at hnd
 
+/-! ## 9. An extension that hands back heads and no need
+
+`%done` is compiled as `%pick` toward two new blocks (`Post.after_ext`): the extension that puts the two blocks
+hands back two HEADS and no need, so it is no call, and `VwF` does not state it.  `VwH sa sb H H'` is the three
+texts for such a step, from the heads `H` to the heads `H'`, with no sure register on either side; `VwH.then`
+puts it in front of a call toward a flat goal with the heads `H'`. -/
+
+/-- **The three view clauses of an extension from the heads `H` to the heads `H'`.** -/
+structure VwH (sa sb : GenSf TM) (H H' : List Nat) : Prop where
+  live : ∀ F : List (LazyEnt LS), FlightOK sa F → LiveRel (viewE F sa) (viewE F sb) H [] H' []
+  arg : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F → ArgND (viewE F sa) →
+    (∀ h ∈ H, ArgNS (viewE F sa) h X) → ArgND (viewE F sb) ∧ ∀ h' ∈ H', ArgNS (viewE F sb) h' X
+  src : ∀ F : List (LazyEnt LS), FlightOK sa F → SrcNDv (viewE F sa) sa → SrcNDv (viewE F sb) sb
+
+/-- **An extension, then a call toward a flat goal with the heads that the extension handed back.** -/
+theorem VwH.then {sa s1 sb : GenSf TM} {H H1 : List Nat} {nex : NextL LS} (h1 : VwH sa s1 H H1)
+    (h2 : VwF s1 sb H1 nex) (hbo : sa.g.bo ≤ s1.g.bo) (hre : sa.g.re ≤ s1.g.re) : VwF sa sb H nex := by
+  have hF' : ∀ F, FlightOK sa F → FlightOK s1 F := fun F hF e he => Nat.lt_of_lt_of_le (hF e he) hbo
+  refine ⟨fun F hF => (h1.live F hF).then (h2.live F (hF' F hF)), fun F X hF hFr hX hND hNS => ?_,
+    fun F hF hFr hS => h2.src F (hF' F hF) (fun e he r hr => Nat.lt_of_lt_of_le (hFr e he r hr) hre)
+      (h1.src F hF hS)⟩
+  obtain ⟨a, b⟩ := h1.arg F X hF hND hNS
+  exact h2.arg F X (hF' F hF) (fun e he r hr => Nat.lt_of_lt_of_le (hFr e he r hr) hre)
+    (fun r hr => Nat.lt_of_lt_of_le (hX r hr) hre) a b
+
+theorem VwH.trans {sa s1 sb : GenSf TM} {H H1 H2 : List Nat} (h1 : VwH sa s1 H H1) (h2 : VwH s1 sb H1 H2)
+    (hbo : sa.g.bo ≤ s1.g.bo) : VwH sa sb H H2 := by
+  have hF' : ∀ F, FlightOK sa F → FlightOK s1 F := fun F hF e he => Nat.lt_of_lt_of_le (hF e he) hbo
+  refine ⟨fun F hF => (h1.live F hF).then (h2.live F (hF' F hF)), fun F X hF hND hNS => ?_,
+    fun F hF hS => h2.src F (hF' F hF) (h1.src F hF hS)⟩
+  obtain ⟨a, b⟩ := h1.arg F X hF hND hNS
+  exact h2.arg F X (hF' F hF) a b
+
+/-- Fewer heads handed back. -/
+theorem VwH.heads {sa sb : GenSf TM} {H H1 H2 : List Nat} (h : VwH sa sb H H1) (hs : ∀ x ∈ H2, x ∈ H1) :
+    VwH sa sb H H2 :=
+  ⟨fun F hF h' hh' r hr => h.live F hF h' (hs h' hh') r hr,
+    fun F X hF hND hNS => ⟨(h.arg F X hF hND hNS).1, fun h' hh' => (h.arg F X hF hND hNS).2 h' (hs h' hh')⟩,
+    h.src⟩
+
+/-- The case `bo-gen = 0` of section 7: behind `+emit` the view shows no block. -/
+theorem viewE_emitS_none {s0 : GenSf TM} (b : Blob) (hok0 : StOK s0) (h0 : s0.g.bo = 0)
+    (E : List (LazyEnt LS)) (k : Nat) : viewE E (emitS s0 b) k = none := by
+  by_cases hk : k = 0
+  · rw [hk, viewE_zero]
+  · rw [viewE_emitS_old E s0 b (by rw [h0]; exact hk)]
+    cases hv : viewE E s0 k with
+    | none => rfl
+    | some bv =>
+      obtain ⟨b0, hb0, _⟩ := viewE_viewOf E s0 hv
+      have := (hok0.lab k b0 hb0).1
+      omega
+
+/-- The view behind `+emit`, block by block (the text `hG'` of `vw_emit`). -/
+theorem viewE_emitS_if {s0 : GenSf TM} (b : Blob) {F : List (LazyEnt LS)} (hok0 : StOK s0) (h0 : s0.g.bo ≠ 0)
+    (hF0 : FlightOK s0 F) (k : Nat) :
+    viewE F (emitS s0 b) k = if k = s0.g.bo then some (renBlob (unproxy s0.g.cond) b) else viewE F s0 k := by
+  have hhead : ∀ o c, HoonMap.get s0.soft o = some c → c.head ≠ s0.g.bo := fun o c hc' => by
+    obtain ⟨bh, hbh, _, _⟩ := (hok0.dom.shape o c hc').head
+    exact Nat.ne_of_lt (hok0.lab _ _ hbh).1
+  by_cases hk : k = s0.g.bo
+  · rw [if_pos hk, hk]
+    exact viewE_emitS_new F s0 b h0 (entOwn_nil (fun e he => Nat.ne_of_lt (hF0 e he))) (entSoft_nil hhead)
+      (reqOps_nil hhead)
+  · rw [if_neg hk, viewE_emitS_old F s0 b hk]
+
+/-- No block of the view jumps to `bo-gen`. -/
+theorem viewE_noJmpBo {s0 : GenSf TM} {F : List (LazyEnt LS)} (hok0 : StOK s0) :
+    ∀ y b0 j, viewE F s0 y = some b0 → j ∈ getJmps b0.fin → j.there ≠ s0.g.bo := by
+  intro y b0 j hy hj
+  obtain ⟨br, hbr, hjj⟩ := viewE_viewOf F s0 hy
+  exact Nat.ne_of_lt ((hok0.lab _ _ hbr).2 _ (hjj j hj))
+
+/-- **`+emit` of one block that jumps nowhere and reads nothing before it defines it, as an extension**: the
+new label is one more head; the old heads stay heads (what is live at an old block and the jumps that reach it
+are unchanged, `Live.emitS_old`, `ArgNS.emit_old`). -/
+theorem VwH.emitKeep {s1 s0 : GenSf TM} {b : Blob} {H : List Nat}
+    (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond) (hso : s0.soft = s1.soft)
+    (hsp : s0.sofp = s1.sofp) (hbo : s0.g.bo = s1.g.bo) (hok0 : StOK s0) (hfin : finTargets b.fin = [])
+    (hread : ∀ i r, ReadAt (renBlob (unproxy s0.g.cond) b) i r → r ∉ (renBlob (unproxy s0.g.cond) b).par →
+      r ∉ ((renBlob (unproxy s0.g.cond) b).body.take i).filterMap aliasDst → False)
+    (hH : ∀ h ∈ H, h < s0.g.bo) : VwH s1 (emitS s0 b) H (s0.g.bo :: H) := by
+  by_cases h0 : s0.g.bo = 0
+  · have hnone := viewE_emitS_none b hok0 h0
+    refine ⟨fun F _ => ?_, fun F X _ _ _ => ⟨?_, fun h' _ => ?_⟩, fun F _ _ => ?_⟩
+    · intro h' _ r hr
+      obtain ⟨bb, hbb⟩ := hr.some
+      rw [hnone] at hbb
+      cases hbb
+    · intro y b' j hb'
+      rw [hnone] at hb'
+      cases hb'
+    · intro y b' j hb'
+      rw [hnone] at hb'
+      cases hb'
+    · intro o c hc'
+      have hc0 : HoonMap.get s0.soft o = some c := hc'
+      have := hok0.key_lt hc0
+      omega
+  · have hV : ∀ ents, viewE ents s0 = viewE ents s1 := fun ents => viewE_eq hbl hc hso hsp
+    have hnj : ∀ j ∈ getJmps b.fin, False := fun j hj => by
+      have := getJmps_tgtV hj
+      rw [hfin] at this
+      cases this
+    have K := fun (F : List (LazyEnt LS)) (hF : FlightOK s1 F) =>
+      vw_emit (b := b) (H := []) (gs := []) (sr := []) hbl hc hso hsp hbo hok0 h0 hF
+        (fun t ht => by rw [hfin] at ht; cases ht) (fun j hj => (hnj j hj).elim)
+        (fun i r hr hp hd => (hread i r hr hp hd).elim)
+        (fun t ht => by rw [hfin] at ht; cases ht) (fun r hr => by cases hr)
+    refine ⟨fun F hF => ?_, fun F X hF hND hNS => ⟨(K F hF).2.1 hND, fun h' hh' => ?_⟩,
+      fun F hF hS => (K F hF).2.2.2 hS⟩
+    · intro h' hh' r hr
+      rcases List.mem_cons.1 hh' with e | hm
+      · subst e
+        rcases (K F hF).1 _ (List.mem_singleton.2 rfl) r hr with h | ⟨_, x, hx, _⟩
+        · cases h
+        · cases hx
+      · have hl := (Live.emitS_old (ents := F) (b := b) hok0.lab (hH h' hm)).1 hr
+        rw [hV] at hl
+        exact Or.inr ⟨(fun hm' => by cases hm'), h', hm, hl⟩
+    · rcases List.mem_cons.1 hh' with e | hm
+      · rw [e]
+        exact (K F hF).2.2.1 X
+      · have hF0 : FlightOK s0 F := fun e he => by rw [hbo]; exact hF e he
+        have a : ArgNS (viewE F s0) h' X := by rw [hV]; exact hNS h' hm
+        exact ArgNS.emit_old a (viewE_emitS_if b hok0 h0 hF0) (viewE_noJmpBo hok0)
+          (fun j hj => by have := renFin_tgt hj; rw [hfin] at this; cases this)
+          (fun j hj => by have := renFin_tgt hj; rw [hfin] at this; cases this)
+
+/-- The block `[~ [%imm k r]~ %don r]` reads nothing before it defines it. -/
+theorem immDon_noRead (ren : Nat → Nat) (k : Noun) (r : Nat) :
+    ∀ i x, ReadAt (renBlob ren ⟨[], [Pole.imm k r], Termin.don r⟩) i x →
+      x ∉ (renBlob ren ⟨[], [Pole.imm k r], Termin.don r⟩).par →
+      x ∉ ((renBlob ren ⟨[], [Pole.imm k r], Termin.don r⟩).body.take i).filterMap aliasDst → False := by
+  have hbl' : renBlob ren ⟨[], [Pole.imm k r], Termin.don r⟩ =
+      ⟨[], [Pole.imm k (ren r)], Termin.don (ren r)⟩ := rfl
+  rw [hbl']
+  intro i x hr _ hnd
+  rcases readAt_iff.1 hr with ⟨op, hop, h⟩ | ⟨hi, h⟩
+  · rcases i with _ | i
+    · simp at hop
+      subst hop
+      simp [aliasReads, aliasDst, Opt.poleRegs] at h
+    · simp at hop
+  · simp [finRegs] at h
+    subst h
+    simp at hi
+    subst hi
+    simp [aliasDst] at hnd
+
+/-- **The two blocks of `%done`** (Hoon lines 4173 to 4175: `[~ [%imm 0 r0]~ %don r0]`,
+`[~ [%imm 1 r1]~ %don r1]`): an extension from no head to the two new labels. -/
+theorem VwH.immDon2 {s1 s0 : GenSf TM} (k0 k1 : Noun) (r0 r1 : Nat)
+    (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond) (hso : s0.soft = s1.soft)
+    (hsp : s0.sofp = s1.sofp) (hbo : s0.g.bo = s1.g.bo) (hok0 : StOK s0)
+    (hok1 : StOK (emitS s0 ⟨[], [Pole.imm k0 r0], Termin.don r0⟩)) :
+    VwH s1 (emitS (emitS s0 ⟨[], [Pole.imm k0 r0], Termin.don r0⟩) ⟨[], [Pole.imm k1 r1], Termin.don r1⟩) []
+      [s0.g.bo, s0.g.bo + 1] := by
+  have A : VwH s1 (emitS s0 ⟨[], [Pole.imm k0 r0], Termin.don r0⟩) [] [s0.g.bo] :=
+    VwH.emitKeep hbl hc hso hsp hbo hok0 rfl (immDon_noRead _ k0 r0) (fun h hh => by cases hh)
+  have B : VwH (emitS s0 ⟨[], [Pole.imm k0 r0], Termin.don r0⟩)
+      (emitS (emitS s0 ⟨[], [Pole.imm k0 r0], Termin.don r0⟩) ⟨[], [Pole.imm k1 r1], Termin.don r1⟩)
+      [s0.g.bo] [s0.g.bo + 1, s0.g.bo] :=
+    VwH.emitKeep (s1 := emitS s0 ⟨[], [Pole.imm k0 r0], Termin.don r0⟩)
+      (s0 := emitS s0 ⟨[], [Pole.imm k0 r0], Termin.don r0⟩) rfl rfl rfl rfl rfl hok1 rfl
+      (immDon_noRead _ k1 r1) (fun h hh => by
+        rw [List.mem_singleton.1 hh]
+        exact Nat.lt_succ_self _)
+  exact (A.trans B (by rw [← hbo]; exact Nat.le_succ _)).heads (fun x hx => by
+    rcases List.mem_cons.1 hx with e | hx
+    · rw [e]; exact List.Mem.tail _ (List.Mem.head _)
+    · rw [List.mem_singleton.1 hx]; exact List.Mem.head _)
+
+/-! ## 10. One new block toward the goal's target that keeps the goal's entries -/
+
+/-- The clauses toward an end state with the same view. -/
+theorem VwN.endEq {sa sb sb' : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS} (h : VwN sa sb laz th nex)
+    (hbl : sb'.g.blocks = sb.g.blocks) (hc : sb'.g.cond = sb.g.cond) (hso : sb'.soft = sb.soft)
+    (hsp : sb'.sofp = sb.sofp) : VwN sa sb' laz th nex := by
+  have hV : ∀ ents, viewE ents sb' = viewE ents sb := fun ents => viewE_eq hbl hc hso hsp
+  refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F hF hA hFr hS => ?_⟩
+  · have a := h.live F hF hA
+    show LiveRel (viewE (laz.ents ++ F) sa) (viewE (nex.laz.ents ++ F) sb') [th.there]
+      (flattenNeed laz.sure.ned) [nex.th.there] (flattenNeed nex.laz.sure.ned)
+    rw [hV]
+    exact a
+  · have a := h.arg F X hF hA hFr hX hND hNS
+    show ArgND (viewE (nex.laz.ents ++ F) sb') ∧
+      ArgNS (viewE (nex.laz.ents ++ F) sb') nex.th.there (flattenNeed nex.laz.sure.ned ++ X)
+    rw [hV]
+    exact a
+  · have a := h.src F hF hA hFr hS
+    show SrcNDv (viewE (nex.laz.ents ++ F) sb') sb'
+    rw [hV]
+    exact SrcNDv.eq hc hso a
+
+/-- **`+emit` of one block toward the goal's target, handing back the goal's entries at the new block** with a
+sure need `laz'.sure`: the entries of the goal stay in flight (the instance `F := laz.ents ++ F` of `vw_emit`);
+every register that the block reads before it defines it is of the sure need handed back, and so is every
+register of the goal's sure need that the block does not define. -/
+theorem VwN.emitKeep {s1 s0 : GenSf TM} {b : Blob} {laz laz' : Lazy LS} {th : Jmp}
+    (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond) (hso : s0.soft = s1.soft)
+    (hsp : s0.sofp = s1.sofp) (hbo : s0.g.bo = s1.g.bo) (hok0 : StOK s0) (h0 : s0.g.bo ≠ 0)
+    (hE : ∀ e ∈ laz.ents, e.o < s1.g.bo) (hents : laz'.ents = laz.ents)
+    (hself : ∀ t ∈ finTargets b.fin, t < s0.g.bo) (hargs : ∀ j ∈ getJmps b.fin, j.args = [])
+    (hread : ∀ i r, ReadAt (renBlob (unproxy s0.g.cond) b) i r → r ∉ (renBlob (unproxy s0.g.cond) b).par →
+      r ∉ ((renBlob (unproxy s0.g.cond) b).body.take i).filterMap aliasDst → r ∈ flattenNeed laz'.sure.ned)
+    (htgt : ∀ t ∈ finTargets b.fin, t = th.there)
+    (hdef : ∀ r ∈ flattenNeed laz.sure.ned, r ∉ blockDefs (renBlob (unproxy s0.g.cond) b) →
+      r ∈ flattenNeed laz'.sure.ned) :
+    VwN s1 (emitS s0 b) laz th ⟨laz', jmp0 s0.g.bo⟩ := by
+  have K := fun (F : List (LazyEnt LS)) (hF : FlightOK s1 F) =>
+    vw_emit (b := b) (H := [th.there]) (gs := flattenNeed laz.sure.ned) (sr := flattenNeed laz'.sure.ned)
+      (F := laz.ents ++ F) hbl hc hso hsp hbo hok0 h0
+      (fun e he => (List.mem_append.1 he).elim (hE e) (hF e)) hself hargs hread
+      (fun t ht => List.mem_singleton.2 (htgt t ht)) hdef
+  refine ⟨fun F hF _ => ?_, fun F X hF _ _ _ hND _ => ?_, fun F hF _ _ hS => ?_⟩
+  · show LiveRel (viewE (laz.ents ++ F) s1) (viewE (laz'.ents ++ F) (emitS s0 b)) [th.there]
+      (flattenNeed laz.sure.ned) [s0.g.bo] (flattenNeed laz'.sure.ned)
+    rw [hents]
+    exact (K F hF).1
+  · show ArgND (viewE (laz'.ents ++ F) (emitS s0 b)) ∧
+      ArgNS (viewE (laz'.ents ++ F) (emitS s0 b)) s0.g.bo (flattenNeed laz'.sure.ned ++ X)
+    rw [hents]
+    exact ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩
+  · show SrcNDv (viewE (laz'.ents ++ F) (emitS s0 b)) (emitS s0 b)
+    rw [hents]
+    exact (K F hF).2.2.2 hS
+
+/-- **The block `[~ ~ %hop th]` in front of the goal's target** (`+past`, `+lazy-bound`): it reads nothing and
+defines nothing, so the sure need handed back holds the goal's sure registers. -/
+theorem VwN.hopKeep {s1 s0 : GenSf TM} {laz laz' : Lazy LS} {th : Jmp}
+    (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond) (hso : s0.soft = s1.soft)
+    (hsp : s0.sofp = s1.sofp) (hbo : s0.g.bo = s1.g.bo) (hok0 : StOK s0) (ha : th.args = [])
+    (ht : th.there < s0.g.bo) (hE : ∀ e ∈ laz.ents, e.o < s1.g.bo) (hents : laz'.ents = laz.ents)
+    (hsub : ∀ r ∈ flattenNeed laz.sure.ned, r ∈ flattenNeed laz'.sure.ned) :
+    VwN s1 (emitS s0 ⟨[], [], Termin.hop th⟩) laz th ⟨laz', jmp0 s0.g.bo⟩ := by
+  refine VwN.emitKeep hbl hc hso hsp hbo hok0 (by omega) hE hents ?_ ?_ ?_ ?_ ?_
+  · intro t ht'
+    simp [finTargets] at ht'
+    rw [ht']; exact ht
+  · intro j hj
+    simp [getJmps] at hj
+    rw [hj]; exact ha
+  · intro i r hr _ _
+    have h' : r ∈ finRegs (renFin (unproxy s0.g.cond) (Termin.hop th)) := readAt_nilBody hr
+    simp [renFin, finRegs, Opt.jmpRegs, renJmp, ha] at h'
+  · intro t ht'
+    simp [finTargets] at ht'
+    exact ht'
+  · intro r hr _
+    exact hsub r hr
+
 /-- A target of the goal `%pick` is a head of the goal. -/
 theorem flatHeads_pickT {goal : CGoalL LS} {t : Nat} (h : PickT goal t) : t ∈ flatHeads goal := by
   cases goal with
@@ -498,3 +751,7 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.Total.VwF.immDon
 #print axioms Formalization.SkaModel.Total.VwN.emitEnd
 #print axioms Formalization.SkaModel.Total.VwF.incFin
+#print axioms Formalization.SkaModel.Total.VwH.then
+#print axioms Formalization.SkaModel.Total.VwH.immDon2
+#print axioms Formalization.SkaModel.Total.VwN.endEq
+#print axioms Formalization.SkaModel.Total.VwN.hopKeep
