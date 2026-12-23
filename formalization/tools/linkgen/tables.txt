@@ -29,6 +29,8 @@ Edit alone | s6/count-args/$ s6/need-ord-edit/$ | s6/count-args/$ s6/need-ord-ed
 Ann alone | s8/uni-sock/$+ s8/knit-anno/$+ s8/patch-prod/$+ s8/msg-anno/$+ s8/msg-sock/$+ s8/norm-sock/$+ | s8/uni-sock/$ s8/knit-anno/$ s8/patch-prod/$ s8/msg-anno/$ s8/msg-sock/$ s8/norm-sock/$
 Spot alone | s8/soft-spot/$/^0/$ s8/soft-spot/$ s8/safe/$ s8/fast-parent/$ | s8/soft-spot/$/^0/$ s8/soft-spot/$ s8/safe/$ s8/fast-parent/$
 RegT alone | s8/index-arms/$/^0/$+ s8/index-arms/$+ s8/register-template/$/^0/$+ s8/register-template/$+ | s8/index-arms/$/^0/$ s8/index-arms/$ s8/register-template/$/^0/$ s8/register-template/$
+# track DRV's arms of the driver (entries in spec-d.txt, the Lean side in lemmas/Link/Drv): stated by their entries
+Drv alone | s6/comp/$/callee-sure/$ | s6/comp/$/callee-sure/$
 # THE POKE's own bell (the entry of `PokeModel`) with the seven callees whose claims it reads, and the two
 # library bells that need `=` of a literal with a built cell; layer one only.
 Entry alone | s2/poke/$ s2/poke/$/^0/$ s3/compiled-mono/$ s3/compiled-nary/$ s5/optimize/$ s6/scc-of/$ s8/ska-cole-settle/$ s9/bell/$ s9/nomm/$ s13/nock/$ |
