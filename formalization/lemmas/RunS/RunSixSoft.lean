@@ -1,4 +1,5 @@
 import lemmas.RunS.RunLerfSoft
+import lemmas.RunS.RunFrontVSite
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -215,7 +216,8 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         sofp_old := fun l hl _ => P.sofp_old l hl (fun x hx => (noE hx).elim)
         cond_old := P.cond_old
         keep := P.keep
-        vw := fun _ hT _ _ => hT.n _ _ _ _ _
+        vw := fun w hT hok' _ => Total.VwN.unsure
+          (noneEq_noFill (laz := ⟨Sure.bunt, laz.ents⟩) hnone) (P.vw w hT hok' hG')
         front := fun o b ho hb _ => P.front o b ho hb (fun x hx => (noE hx).elim)
         th_args := P.th_args
         th_new := P.th_new
@@ -372,7 +374,9 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
           obtain ⟨K, hK⟩ := KF.keep x b hb
           obtain ⟨b2, hb2, hp2⟩ := P.keep x _ hK
           exact ⟨b2, hb2, hp2⟩
-        vw := fun _ hT _ _ => hT.n _ _ _ _ _
+        vw := fun w hT hok hG =>
+          kerf_then_vw (gul := gul) (sa := s0) KF hok hG (P.vw w hT KF.ok (kerf_goalN hok KF))
+            rfl rfl rfl rfl rfl (Nat.le_refl _) rfl rfl rfl rfl (by omega) (by omega)
         front := fun x b hx hb _ => by
           obtain ⟨K, hK⟩ := KF.keep x b hb
           exact front_trans hK (P.front x _ (by omega) hK (fun y hy => (noE hy).elim))
