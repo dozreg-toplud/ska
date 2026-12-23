@@ -75,8 +75,5 @@
 's6/comp/$/laze-sect/$': dict(model='lazeSect', door=False, partial=True, recursive=False, imports=['lemmas.Link.Mold.CodeTab'],
     binders='(bat pay cache : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (s : RSt LS) (l_0 l_1 : Laze S)',
     call='lazeSect l_0 l_1 s', renc='(C (lazeNoun {0}.1) (genShNoun g soft sofp cache {0}.2))', rtype='Laze S × RSt LS',
-    # `hl2c`: `hl2` read at the context (the generated link of `+laze-side` is taken before `hg` is substituted, at the
-    # entry's `gen`; the calls are at the `gen` after the two `id`: `h_ls2` in `open`, the link at that state)
-    hyps=['(hg : ctx = C bat (C (genShNoun g soft sofp cache s) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl2c : slot? 1048575 ctx = some Pill.layer2)'],
-    extra=['genShNoun', 'softFrame', 'genNoun_fold', 'SureO.bunt', 'lazeNoun_mk', 'sureONoun_mk', 'NeedOrd.toNoun', 'HoonSet.toNoun_empty'],
-    open='subst hg; intro r he gul tr; obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; simp only [lazeSect, idS, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.some.injEq] at he; subst he; have h_ls2 := fun f y o laz gul tr => «s6/comp/$/laze-side».l2 lib (ctx := C bat (C (genNoun { re := g_re, bo := g_bo, id := s.idg + 1 + 1, drop := g_drop, blocks := g_blocks, tags := g_tags, cond := g_cond } (C cache (C (HoonMap.toNoun softCallNoun soft) (C (HoonMap.toNoun softPartNoun sofp) (HoonSet.toNoun s.sofs))))) pay)) (by den_fit!) f y o laz (by first | assumption | (simp [nock_exec, *]; done)) gul tr; simp only [lazeSide, wayStepNoun_mk, flag] at h_ls2'),
+    hyps=['(hg : ctx = C bat (C (genShNoun g soft sofp cache s) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)'],
+    extra=['genShNoun', 'softFrame', 'genNoun_fold', 'SureO.bunt', 'lazeNoun_mk', 'sureONoun_mk', 'NeedOrd.toNoun', 'HoonSet.toNoun_empty']),
