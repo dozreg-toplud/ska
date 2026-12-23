@@ -20,6 +20,10 @@ D=${DUMP:-$P/dump/dump-2a47.jam}; C=${CHECK:-$P/dump/check-nonelean3-2a47.pickle
 [ $# -ge 2 ] || { echo "usage: try.sh NAME ARM..."; exit 2; }
 name=X$1; shift
 two=${L2:-}; [ -n "$two" ] || for a in "$@"; do two="$two ${a%+}"; done
-env HEAVY_SLOTS=${HEAVY_SLOTS:-16} "$K/tools/heavy.sh" 6G timeout 600 python3 "$H/gen.py" "$D" "$C" "$name" --alone "$@" | grep '^rows'
+env HEAVY_SLOTS=${HEAVY_SLOTS:-16} "$K/tools/heavy.sh" 6G timeout 600 python3 "$H/gen.py" "$D" "$C" "$name" --alone "$@" > "/tmp/try-$name.$$" 2>&1; e=$?
+grep '^rows' "/tmp/try-$name.$$"
+# a failure of LAYER ONE (the check of an arm, a callee without a certificate) is shown, not hidden (helper k1)
+if [ $e -ne 0 ]; then echo "LAYER ONE FAILED (gen.py exit $e): no table is written.  Its last lines:"; tail -8 "/tmp/try-$name.$$" | cut -c1-300; rm -f "/tmp/try-$name.$$"; exit 1; fi
+rm -f "/tmp/try-$name.$$"
 python3 "$H/l2gen.py" "$name" $two
 echo "build: tools/linkgen/build.sh LOG lemmas.Link.Gen.$name.L2"
