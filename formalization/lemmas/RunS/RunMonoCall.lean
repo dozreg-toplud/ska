@@ -789,11 +789,18 @@ theorem monoMid_ext {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1) {out
 the call that hop to it with their product.  Owed by the caller: `out` is below `bo-gen` and is no block with
 parameters. -/
 theorem monoS2_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (plO : Nat → Pole)
-    (plP : Nat → Nat → Pole) (out pro : Nat) (ho : out < s1.g.bo) (hob : NoPar s1 out) :
+    (plP : Nat → Nat → Pole) (out pro : Nat) (ho : out < s1.g.bo) (hob : NoPar s1 out)
+    (hst : StOK s1) (hpc : HoonMap.get s1.g.cond pro = none) {bl : Bell} {subV : List Nat} {mdO : Bool}
+    (hplO : ∀ d, CallOp (plO d) bl subV d mdO) (hplP : ∀ s d, CallOp (plP s d) bl [s] d true) :
     BlkShape (monoS2 plO plP s1 out pro) := by
   have L0 : Lab (reS (reS s1)) := hok
   have h0 : BlkShape (reS (reS s1)) := h.same rfl
   have h1 := h0.emitJoin L0 [s1.g.re] (by simp) [Pole.mov s1.g.re pro] (th := jmp0 out) rfl ho hob
+    (fun d hd => by
+      have hd' : d = s1.g.re ∨ d = pro := by simpa [opDsts, Opt.aliasDst] using hd
+      rcases hd' with e | e
+      · rw [e]; exact cond_none_of_ge hst (Nat.le_refl _)
+      · rw [e]; exact hpc)
   have L1 := L0.emitS (b := ⟨[s1.g.re], [Pole.mov s1.g.re pro], Termin.hop (jmp0 out)⟩)
     (fun t ht => by simp only [finTargets, jmp0, List.mem_singleton] at ht; subst ht; exact ho)
   have h2 : BlkShape (reS (reS (emitS (reS (reS s1))
@@ -804,7 +811,8 @@ theorem monoS2_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (plO : Nat
       ⟨[s1.g.re], [Pole.mov s1.g.re pro], Termin.hop (jmp0 out)⟩))).g.blocks s1.g.bo =
       some ⟨[s1.g.re], [Pole.mov s1.g.re pro], Termin.hop (jmp0 out)⟩ := by
     simp [emitS, reS, HoonMap.get_put]
-  have h3 := h2.emitArg L2 [plO (s1.g.re + 2)] [s1.g.re + 2] gM rfl
+  have h3 := h2.emitArg L2 [plO (s1.g.re + 2)] [s1.g.re + 2] gM rfl (hc := (hplO _).bodyCel _)
+    (hp := (hplO _).noPx (cond_none_of_ge hst (by omega)))
   have L3 := L2.emitS (b := ⟨[], [plO (s1.g.re + 2)], Termin.hop ⟨[s1.g.re + 2].map some, s1.g.bo⟩⟩)
     (fun t ht => by
       simp only [finTargets, List.mem_singleton] at ht; subst ht
@@ -813,7 +821,8 @@ theorem monoS2_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (plO : Nat
     (show s1.g.bo < (reS (reS (emitS (reS (reS s1))
       ⟨[s1.g.re], [Pole.mov s1.g.re pro], Termin.hop (jmp0 out)⟩))).g.bo from by
         show s1.g.bo < s1.g.bo + 1; omega)).trans gM
-  exact h3.emitArg L3 [plP (s1.g.re + 1) (s1.g.re + 3)] [s1.g.re + 3] gM' rfl
+  exact h3.emitArg L3 [plP (s1.g.re + 1) (s1.g.re + 3)] [s1.g.re + 3] gM' rfl (hc := (hplP _ _).bodyCel _)
+    (hp := (hplP _ _).noPx (cond_none_of_ge hst (by omega)))
 
 /-- **(BLK-SHAPE) across the blocks of the call at `mono` `&`**: the three blocks, then `+mono-try-call` toward
 `opt` with `pes` as the way out. -/
@@ -823,17 +832,21 @@ theorem monoMid_shape {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1) {o
     (hplO : ∀ d, CallOp (plO d) bl (flattenNeed subNed) d mdO) (hplP : ∀ s d, CallOp (plP s d) bl [s] d true)
     (hsr : ∀ r ∈ flattenNeed subNed, r < s1.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
     {subPes o : Nat} (h : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3))
+    (hmk : SplitsNeed subNed → ∀ s d, SubOp (plP s d))
     (hob : NoPar s1 out) (hS : BlkShape s1) : BlkShape s3 := by
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨rfl, X2, hlt, _, hbO, hbP⟩ := monoMid_cases hok hsn0 hout hpro hpc hplO hplP hsr hsc h
   have e2re : (monoS2 plO plP s1 out pro).g.re = s1.g.re + 4 := rfl
   have e2bo : (monoS2 plO plP s1 out pro).g.bo = s1.g.bo + 3 := rfl
-  exact mono_loop_shape (s1.g.bo + 2) subNed (s1.g.re + 1) (s1.g.bo + 1) _ s3 o hlt X2.ok
+  exact (mono_loop_shape (s1.g.bo + 2) subNed (s1.g.re + 1) (s1.g.bo + 1) _ s3 o hlt X2.ok
     ⟨by rw [X2.soft]; exact hsn0 _, by rw [X2.soft]; exact hsn0 _⟩
     (by rw [e2re]; omega) (fun k hk => by rw [e2re]; have := hsr k hk; omega)
     (fun k hk => by rw [monoS2_cond]; exact hsc k hk) (by rw [e2bo]; omega) (by rw [e2bo]; omega)
     (par_nil_of_unp ⟨_, hbO, rfl⟩) (par_nil_of_unp ⟨_, hbP, rfl⟩)
-    (monoS2_shape hS hok.toLab plO plP out pro hout hob)
+    (monoS2_shape hS hok.toLab plO plP out pro hout hob hok hpc hplO hplP)
+    (fun hsp => BySub.ofOp (o := s1.g.bo + 2)
+      (b := ⟨[], [plP (s1.g.re + 1) (s1.g.re + 3)], Termin.hop ⟨[some (s1.g.re + 3)], s1.g.bo⟩⟩)
+      (by simp [monoS2, emitS, reS, HoonMap.get_put]) (List.mem_singleton.2 rfl) (hmk hsp _ _))).1
 
 /-- **(NAMES) of the blocks of the call at `mono` `&`** (Fable 5.2, run 39): the blocks name `pro`, the registers
 of the need of the call and new registers only. -/
@@ -930,6 +943,7 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
     {out pro : Nat} (MID : CallMid sa M s1 out pro) (hp1 : SoftNone s1)
     (plO : Nat → Pole) (plP : Nat → Nat → Pole)
     (hplO : ∀ d, CallOp (plO d) b (flattenNeed subNed) d mdO) (hplP : ∀ s d, CallOp (plP s d) b [s] d true)
+    (hmk : SplitsNeed subNed → ∀ s d, SubOp (plP s d))
     {subPes o : Nat} (h3 : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3))
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 o⟩ : CMS TM (NextL LS))
@@ -968,7 +982,7 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
   obtain ⟨eP, X3, hre3, hoge, hbo, J3, E3, NJ3, N3⟩ := monoMid_ext hok1 hp1 hout hre1 hpc hplO hplP hsr hsc h3
   subst eP
   have X : CallExt (rew s1 sa.g.re) s3 region := (X3.callExt hok1 region
-    (monoMid_shape hok1 hp1 hout hre1 hpc hplO hplP hsr hsc h3 (par_nil_of_unp MID.blk))).rew (by omega)
+    (monoMid_shape hok1 hp1 hout hre1 hpc hplO hplP hsr hsc h3 hmk (par_nil_of_unp MID.blk))).rew (by omega)
   have hp3 : SoftNone s3 := PreOK.none.same X3.soft hp1
   obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail (gul := gul) env code PreOK.none hE rp rq p q hp hq region
     (s1 := rew s1 sa.g.re) (fun o h => unpM_lt hok1 h) X hp3 (thA := jmp0 o) rfl
@@ -1160,6 +1174,7 @@ theorem mono_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     {out pro : Nat} (KF : KerfPostS (gul := gul) (rew sa M) s1 laz th out pro)
     (plO : Nat → Pole) (plP : Nat → Nat → Pole)
     (hplO : ∀ d, CallOp (plO d) b (flattenNeed subNed) d mdO) (hplP : ∀ s d, CallOp (plP s d) b [s] d true)
+    (hmk : SplitsNeed subNed → ∀ s d, SubOp (plP s d))
     {subPes o : Nat} (h3 : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3))
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 o⟩ : CMS TM (NextL LS))
@@ -1171,7 +1186,7 @@ theorem mono_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
       RunEqNA ans gul env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have hp1 : SoftNone s1 := fun o => KF.soft_keys o (hps o)
   obtain ⟨hpb, PP, gb, RUN⟩ := mono_mid (gul := gul) env code hc hpu hE rp rq p q b key sup hp hq region hok hmn
-    hM hnd hreg hord (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hp1 plO plP hplO hplP h3 h4 h5 h6 h7
+    hM hnd hreg hord (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hp1 plO plP hplO hplP hmk h3 h4 h5 h6 h7
   refine ⟨hpb, kerf_then_rew hM KF PP, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
@@ -1245,6 +1260,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     {out pro : Nat} (hk : liftS (kerf nz) sx = some ((out, pro), s1))
     (plO : Nat → Pole) (plP : Nat → Nat → Pole)
     (hplO : ∀ d, CallOp (plO d) b (flattenNeed subNed) d mdO) (hplP : ∀ s d, CallOp (plP s d) b [s] d true)
+    (hmk : SplitsNeed subNed → ∀ s d, SubOp (plP s d))
     {subPes o : Nat} (h3 : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3))
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 o⟩ : CMS TM (NextL LS))
@@ -1288,7 +1304,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
         exact Pq.cond_old k hk
       nsoft := by rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _)) }
   obtain ⟨hpb, PP, gb, RUN⟩ := mono_mid (gul := gul) env code hc hpu hE rp rq p q b key sup hp hq region hok hmn
-    hM hnd hreg hord MID hp1 plO plP hplO hplP h3 h4 h5 h6 h7
+    hM hnd hreg hord MID hp1 plO plP hplO hplP hmk h3 h4 h5 h6 h7
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
     exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP
   refine ⟨hpb, Post.then_rew hM Pq Pk, ?_, gb⟩
@@ -1386,6 +1402,25 @@ theorem callOpR_pes (b : Bell) (rin key : Option Noun) (subV : List Nat) (s d : 
     | some u => exact Or.inr (Or.inl ⟨_, rfl⟩)
   | some k => exact Or.inr (Or.inr ⟨k, by cases k <;> rfl⟩)
 
+/-- **The op of `pes` is the mark of a call by subject when the need of the call is taken apart** (track W,
+2026-12-23): `%csl` with no key and no ring, `%csf` with a ring, `%csm` with an atom key; with a cell key the
+need of the callee is `this` (`memoNeed`), which `+mono-try-call` does not take apart. -/
+theorem callOpR_pes_sub (b : Bell) (rin key : Option Noun) {need : Option NeedOrd} {bNed : NeedOrd}
+    (hbn : memoNeed key need = some bNed) {subNed : Need} (hord : needToOrd subNed = bNed)
+    (hsp : SplitsNeed subNed) (subV : List Nat) (s d : Nat) : SubOp (callOpR b rin key (some s) subV d) := by
+  cases key with
+  | none =>
+    cases rin with
+    | none => exact Or.inl ⟨_, _, _, rfl⟩
+    | some u => exact Or.inr (Or.inl ⟨_, _, _, _, rfl⟩)
+  | some k =>
+    cases k with
+    | atom a => exact Or.inr (Or.inr ⟨_, _, _, a, rfl⟩)
+    | cell x y =>
+      have e : NeedOrd.this = bNed := by simpa [memoNeed] using hbn
+      rw [← e] at hord
+      cases subNed <;> simp [needToOrd, SplitsNeed] at hord hsp
+
 /-- The op of `opt` with no memo key: `%cal`, or `%caf` with a ring. -/
 theorem callOpR_opt_none (b : Bell) (rin : Option Noun) (subV : List Nat) (d : Nat) :
     CallOp (callOpR b rin none none subV d) b subV d false := by
@@ -1441,7 +1476,8 @@ theorem two_monoH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨nexFol, s5, h5, h⟩ := liftS_bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := liftS_bind_some h
   refine mono_core env code hc hen.pure hE (fun g r => liftS (rp g r)) (fun g r => liftS (rq g r)) p q b key sup
-    hp hq region hok hps hG hmn hM hnd hreg hord KF _ _ (hopt subNed hord) (callOpR_pes b (env.ring b) key _) hcb
+    hp hq region hok hps hG hmn hM hnd hreg hord KF _ _ (hopt subNed hord) (callOpR_pes b (env.ring b) key _)
+    (fun hsp s d => callOpR_pes_sub b (env.ring b) key hbn hord hsp _ s d) hcb
     ?_ h5 h6 h7
   by_cases hs : safeFolFol q = true
   · rw [if_pos hs] at h4 ⊢
@@ -1499,7 +1535,8 @@ theorem two_monoH_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   obtain ⟨nexSub, s6, h6, h7⟩ := liftS_bind_some h
   refine mono_flat env code hc hen.pure hE (fun g r => liftS (rp g r)) (fun g r => liftS (rq g r)) p q b key sup
     hp hq hflat region hok hps hG hst hmn hM hnd hreg hord hsn hk _ _ (hopt subNed hord)
-    (callOpR_pes b (env.ring b) key _) hcb ?_ h5 h6 h7
+    (callOpR_pes b (env.ring b) key _) (fun hsp s d => callOpR_pes_sub b (env.ring b) key hbn hord hsp _ s d)
+    hcb ?_ h5 h6 h7
   by_cases hs : safeFolFol q = true
   · rw [if_pos hs] at h4 ⊢
     exact h4
@@ -1850,11 +1887,16 @@ theorem monoTail_shape {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {
     L0.emitS (fun t ht => by rcases hfO with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht)
   have h2 : BlkShape (monoT2 b rin subNed s0) :=
     h1.emitEnd L1 _ _ (by rcases hfP with e | ⟨n, e⟩ <;> rw [e] <;> rfl)
-  exact mono_loop_shape (s0.g.bo + 1) subNed s0.g.re s0.g.bo _ s3 o hlt X2.ok
+  exact (mono_loop_shape (s0.g.bo + 1) subNed s0.g.re s0.g.bo _ s3 o hlt X2.ok
     ⟨by rw [X2.soft]; exact hsn0 _, by rw [X2.soft]; exact hsn0 _⟩
     (by rw [e2re]; omega) (fun k hk => by rw [e2re]; have := hsr k hk; omega)
     (fun k hk => by rw [e2c]; exact hsc k hk) (by rw [e2bo]; omega) (by rw [e2bo]; omega)
     (par_nil_of_unp ⟨_, hbO, rfl⟩) (par_nil_of_unp ⟨_, hbP, rfl⟩) h2
+    (fun _ => ⟨s0.g.bo + 1, ⟨[], [], jumpOpR b rin (some s0.g.re) (flattenNeed subNed)⟩,
+      by simp [monoT2, emitS, reS, HoonMap.get_put], by
+        rcases hfP with e | ⟨n, e⟩
+        · exact Or.inl ⟨_, _, e⟩
+        · exact Or.inr (Or.inl ⟨_, _, _, e⟩)⟩)).1
 
 /-- **(NAMES) of the tail blocks of the call at `mono` `&`** (Fable 5.2, run 39): the blocks name the registers of
 the need of the call and new registers only. -/

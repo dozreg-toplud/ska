@@ -284,10 +284,12 @@ theorem proxy_inv {r o p : Nat} {g g' : Gen TM} (h : proxy r o g = some (p, g'))
 
 /-- The state after `+proxy`. -/
 theorem step_proxy (g : Gen TM) (hok : GOK g) (r : Nat) (hr : r < g.re) (tag : List Nat) (T : Nat → Prop)
-    (Tg : List Nat → Prop) (hTg : Tg tag) :
+    (Tg : List Nat → Prop) (hTg : Tg tag) (hrn : HoonMap.get g.cond r = none) :
     Step g { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, tag) } T Tg := by
   refine ⟨hok.nodrop, Nat.le_succ _, Nat.le_refl _, fun _ _ => rfl, ?_, ?_, fun _ _ _ => rfl,
-    fun _ b h => ⟨b, h, rfl⟩, ?_, fun _ _ h => h, fun s e hg hs => by subst e; exact EJ.same (hg.elt hs) _ rfl rfl, fun _ s s' e e' h => h.same (by rw [e', e])⟩
+    fun _ b h => ⟨b, h, rfl⟩, ?_, fun _ _ h => h, fun s e hg hs => by subst e; exact EJ.same (hg.elt hs) _ rfl rfl, fun _ s s' e e' h => by
+      subst e
+      exact h.sameB (by rw [e']) (h.cel.proxy (by rw [e']) (by rw [e']) hok.bare.defs hok.bare.cond hr hrn)⟩
   · intro k hk
     show HoonMap.get (HoonMap.put g.cond g.re (r, tag)) k = _
     rw [HoonMap.get_put, if_neg (by omega)]
@@ -347,7 +349,8 @@ theorem addOps_inv {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g =
 
 /-- **`+add-ops`** with ops whose registers are in the state: a step that changes the block `o` only. -/
 theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g = some ((), g')) (hok : GOK g)
-    (hK : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, x < g.re) (Tg : List Nat → Prop) :
+    (hK : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, x < g.re) (Tg : List Nat → Prop)
+    (hKc : OpsCel K) (hKp : NoPx g.cond (opDsts K)) :
     Step g g' (· = o) Tg ∧ g'.cond = g.cond ∧ g'.re = g.re ∧ g'.bo = g.bo ∧
     ∀ b, HoonMap.get (unpM g) o = some b →
       HoonMap.get (unpM g') o = some ⟨b.par, K.map (renPole (unproxy g.cond)) ++ b.body, b.fin⟩ := by
@@ -368,7 +371,13 @@ theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g 
       rw [HoonMap.get_put]
       split
       · next hx => subst hx; rw [hb0]; rfl
-      · rfl, fun _ s s' e e' hS => by subst e; exact hS.prepB hP (by rw [e'])⟩,
+      · rfl, fun _ s s' e e' hS => by
+        subst e
+        exact hS.prepB hP (by rw [e']) (hS.cel.prep (by rw [e']) (fun x => by rw [e']; exact hP.blocks x)
+          (fun x _ => by
+            by_cases hx : x = o
+            · rw [if_pos hx]; exact ⟨hKc, hKp⟩
+            · rw [if_neg hx]; exact ⟨opsCel_nil, noPx_nil _⟩))⟩,
     rfl, rfl, rfl, ?_⟩
   · intro x _ hn
     show HoonMap.get (HoonMap.put g.blocks o _) x = _

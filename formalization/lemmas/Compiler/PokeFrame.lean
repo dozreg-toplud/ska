@@ -62,20 +62,45 @@ theorem corIn_of_tail {cr cr' : Noun} (hc : CorIn cr) (h : slot? 15 cr' = slot? 
 def PokeFrame (cr : Noun) : Prop :=
   ∀ ovo x, pokeN cr ovo = some x → ∃ prod cr', x = C prod cr' ∧ slot? 15 cr' = slot? 15 cr
 
-/-- The second half of `PokeIs` from the first and the frame of the pill's
-poke. -/
+/-- The second half of `PokeIs` from the first (`PokeAt`: an equality on the
+ova from outside, one-way at a `%dire`) and the frame of the pill's poke. -/
 theorem pokeIs_of_frame {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)}
-    {cr : Noun} (hc : CorIn cr) (hf : PokeFrame cr)
-    (hpk : ∀ ov, Ska.Issued ov.toNoun → pokeN cr ov.toNoun = (pk cr ov).map fun r => C r.1.toNoun r.2) :
-    PokeIs pk cr := by
+    {cr : Noun} (hc : CorIn cr) (hf : PokeFrame cr) (hpk : PokeAt pk cr) : PokeIs pk cr := by
   refine ⟨hpk, fun ov r e hh => ?_⟩
-  have h := hpk ov hh
-  rw [e, Option.map_some] at h
+  have h := hpk.some hh e
   obtain ⟨prod, cr', e1, e2⟩ := hf _ _ h
   have hr := PokeReach.poke hc.2.2 h hh
   simp only [Noun.cell.injEq] at e1
   rw [← e1.2] at e2
   exact corIn_of_tail hc e2 hr
+
+/-- **An `Outer` poke of the NOCK keeps the invariant `K` of the one-way `%dire`.**  Where the
+pill's poke returns on a `%full` or a `%fast` ovum, the model returns the same (`PokeAt` is an
+equality there), and the model's poke keeps `K` (`DireG.keep`, `DireG.fast`).  This is what
+carries `K` along `Reach` of `core/Statement.lean` (`Assembly.reach_model`); it replaces the
+induction "every `CorIn` core has the invariant" of the two-way statement, restricted to the ova
+from outside.  Nothing is said of a Nock `%dire` poke here, and nothing needs it: the
+interpreter's own `%dire` pokes are matched by the model (`DireG.answered`). -/
+theorem outer_keeps {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)}
+    {K : Noun → Prop} {P : Noun → Bell → Prop} (hG : DireG pk K P) {cr : Noun}
+    (hat : PokeAt pk cr) (hK : K cr) {ov : Ovum} (hout : Ska.Outer ov.toNoun) {x : Noun}
+    (h : pokeN cr ov.toNoun = some x) : ∃ r, pk cr ov = some r ∧ x = C r.1.toNoun r.2 ∧ K r.2 := by
+  have e := hat.1 ov hout
+  rw [h] at e
+  cases e1 : pk cr ov with
+  | none => rw [e1] at e; cases e
+  | some r =>
+    rw [e1, Option.map_some, Option.some.injEq] at e
+    refine ⟨r, rfl, e, ?_⟩
+    cases ov with
+    | full s f => exact hG.keep.full cr s f r.1 r.2 hK e1
+    | fast rs p => exact hG.fast cr rs p r.1 r.2 hK e1
+    | jets p =>
+      rcases hout with ⟨s, f, e'⟩ | ⟨r', q, e'⟩ <;>
+        simp [Ovum.toNoun, T3, Tag.jets, Ska.full, Ska.fast] at e'
+    | dire b m =>
+      rcases hout with ⟨s, f, e'⟩ | ⟨r', q, e'⟩ <;>
+        simp [Ovum.toNoun, T3, Tag.dire, Ska.full, Ska.fast] at e'
 
 /-! ## Why `CorIn` asks for `PokeReach` -/
 

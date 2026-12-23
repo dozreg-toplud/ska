@@ -236,7 +236,7 @@ structure HeadOK (s s3 : GenSf TM) (th : Nat) (Kh : List Pole) : Prop where
 theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {gp : Gen TM}
     (hp : Prep (fun x => if x = th then Kh else []) s.g gp)
     (hK : ∀ p ∈ Kh, ∀ x ∈ Opt.poleRegs p, x < gp.re ∧ HoonMap.get s.g.cond x = none)
-    (hpl : Kh = [] ∨ Own s th) (hnb : HoonMap.get s.soft th = none) :
+    (hpl : Kh = [] ∨ Own s th) (hnb : HoonMap.get s.soft th = none) (hKc : OpsCel Kh) :
     HeadOK s ⟨gp, s.soft, s.sofp⟩ th Kh := by
   have hK1 : ∀ o, ∀ p ∈ (fun x => if x = th then Kh else []) o, ∀ x ∈ Opt.poleRegs p,
       x < gp.re ∧ HoonMap.get s.g.cond x = none := by
@@ -250,7 +250,14 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
   refine ⟨StOK_prep hok hp (fun o p hp' x hx => (hK1 o p hp' x hx).1) (NoPl.at1Or hnb (hpl.imp id (fun h o' c hc => ⟨((h o' c hc).2.1).symm, ((h o' c hc).1).symm⟩))), rfl, rfl, by rw [hp.rest], by rw [hp.rest],
     Nat.le_of_eq hbo.symm, hp.re_le, fun x _ => hU x, Jmps.prepU rfl _ hU, EJ.prepU hok.elt _ rfl _ hU,
     fun t h => h.prepU rfl _ hU,
-    fun x hx hd => ?_, fun hH hNF => ?_, fun ep x hKx _ hq => ?_, fun hS => hS.prep hp⟩
+    fun x hx hd => ?_, fun hH hNF => ?_, fun ep x hKx _ hq => ?_, fun hS => hS.prep hp (fun o _ => by
+      show OpsCel (if o = th then Kh else []) ∧ NoPx s.g.cond (opDsts (if o = th then Kh else []))
+      by_cases ho : o = th
+      · rw [if_pos ho]
+        exact ⟨hKc, fun d hd => by
+          obtain ⟨p, hp', hpd⟩ := List.mem_filterMap.1 hd
+          exact (hK p hp' d (aliasDst_mem hpd)).2⟩
+      · rw [if_neg ho]; exact ⟨opsCel_nil, noPx_nil _⟩)⟩
   rotate_left 2
   · exact hq.prep (sb := ⟨gp, s.soft, s.sofp⟩) hok rfl (by show gp.cond = s.g.cond; rw [hp.rest])
       (K := fun x => if x = th then Kh else []) hU
@@ -405,7 +412,7 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
   exact
     { fam := hF
       names := hNm
-      shape := fun hS => (H.shape hS).prepB hwk.prep rfl
+      shape := fun hS => (H.shape hS).wkS H.ok hwk rfl rfl
       ok := hwk.ok H.ok ⟨fun o' c hc => ⟨(by
         have hc' : HoonMap.get s.soft o' = some c := by rw [← H.soft]; exact hc
         have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc').2.1
@@ -1110,7 +1117,7 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     (by
       cases hl : noLax ned0 with
       | true => exact Or.inl (hlopLax hl)
-      | false => exact Or.inr (hG.own.th hl)) hG.th_soft
+      | false => exact Or.inr (hG.own.th hl)) hG.th_soft (OpsCel.of_noSplit (sureRequireLook_noSplit e1s))
   have hd2 : g2.drop = false := H2.ok.nodrop
   have hKdOf : ∀ r, (r ∈ flattenNeed nedSure ∨ s.g.re ≤ r) → ∀ p ∈ lop, ∀ d, Opt.aliasDst p = some d →
       d ∈ flattenNeed ned0 ∧ d ≠ r := by
@@ -1205,6 +1212,7 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     have H3 : HeadOK s ⟨g3, s.soft, s.sofp⟩ th (laxWholeOps r0 g0 r0 hh t).tail :=
       HeadOK.prep hok P3 (fun p hp x hx => ⟨by have := hlt0 x (hKreg p hp x hx); have := P3.re_le; omega,
         hG.ncond x (hin0 x (hKreg p hp x hx))⟩) (Or.inr (hG.own.th (by simp [noLax]))) hG.th_soft
+        (OpsCel.of_noSplit (fun p hp => laxWholeOps_noSplit _ _ _ _ _ p (List.mem_of_mem_tail hp)))
     have hKd : ∀ p ∈ (laxWholeOps r0 g0 r0 hh t).tail, ∀ d, Opt.aliasDst p = some d →
         d ∈ flattenNeed (Need.lax g0 r0 hh t) ∧ d ≠ r0 := by
       intro p hp d hd

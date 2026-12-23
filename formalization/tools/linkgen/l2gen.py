@@ -33,6 +33,34 @@ HOON = os.path.join(FORM, '..', 'desk', 'lib', 'nock-compilation.hoon')
 DOOR_BINDERS = '{bat pay fr : Noun} (g : Gen (TreapMap Hoon.mugF))'
 DOOR_CTX = '(C bat (C (genNoun g fr) pay))'
 DOOR_SIMPS = ['blob_fold', 'genNoun_fold']
+# THE FINAL-CACHE FORM (`cache=dict(..)` of an entry; an arm of the door through which `cache.gen` can grow:
+# `+callee-compiled`, `+callee-need`, `+run`, `+run-shape`): the frame is `[cache rest]` with the cache a typed
+# value, the product's cache is ANOTHER one, tied to the first by a graded relation `R` and a carried fact `P`
+CACHE_BINDERS = "{bat pay fr' : Noun} (g : Gen (TreapMap Hoon.mugF)) (c : CacheX)"
+CACHE_FR = "(C (Frame.cacheNoun %s) fr')"
+CACHE_REL = ['(R : CacheX → List Bell → CacheX → Prop)', '(hR0 : ∀ c, R c [] c)',
+             "(hRt : ∀ c a c1 b c', R c a c1 → R c1 b c' → R c (a ++ b) c')", '(P : CacheX → Prop)']
+
+
+def binder_names(text):
+    """the names of the explicit binders `(a b : T)` of a binder text, in order (the groups by matching brackets)"""
+    out = []; i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch in '({[':
+            close = {'(': ')', '{': '}', '[': ']'}[ch]; d = 0; j = i
+            while j < len(text):
+                if text[j] in '({[': d += 1
+                elif text[j] in ')}]':
+                    d -= 1
+                    if d == 0: break
+                j += 1
+            if ch == '(' and ' : ' in text[i:j]:
+                out += text[i + 1:j].split(' : ')[0].split()
+            i = j + 1
+        else:
+            i += 1
+    return out
 DOOR_HYPS = ['(hrun : g.drop = false)']
 # what opens a model in `CM` (`StateT (Gen Map) Option`) at a hypothesis `model args g = some r`
 CM_SIMPS = ['bind', 'StateT.bind', 'pure', 'StateT.pure', 'Option.bind_some', 'Option.bind_eq_some_iff', 'Option.map_eq_some_iff',
@@ -833,7 +861,11 @@ def main():
         fixv = trap.get('fix', {}) if trap else {}
         binders = ' '.join('(%s : %s)' % (a, t[0]) for (a, _), t in zip(args, tys) if a not in fixv)
         if fixv: args = [(fixv.get(a, a), mo) for a, mo in args]
+        cache = sp.get('cache')
+        if cache is not None and (trap or not door or not sp.get('partial') or sp.get('recursive', True)):
+            sys.exit('%s: the final-cache form is written for a gate of the door with a partial model that is opened (no trap, no induction yet)' % arm)
         ctx = DOOR_CTX if door else 'ctx'
+        if cache is not None: ctx = DOOR_CTX.replace('fr', CACHE_FR % 'c')
         sample = sample_noun([t[1].format(a) for (a, _), t in zip(args, tys)])
         if not trap and short in SAMPLE_TREE:
             it = iter([t[1].format(a) for (a, _), t in zip(args, tys)])
@@ -846,7 +878,7 @@ def main():
         call = '%s %s' % (model, ' '.join(a for a, _ in args))
         if 'call' in sp: call = sp['call']
         call0 = call
-        if door: call += ' g'
+        if door and not (cache is not None and not cache.get('state', True)): call += ' g'
         simps = []
         for t in tys + [rty]:
             for s in t[2]:
@@ -880,7 +912,21 @@ def main():
                 'theorem %s_fol : st.env %s.row.f = fol%d := by kernel_rfl' % (t, q, j), '',
                 'theorem %s_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st %s.row.k x) :' % (t, q),
                 '    minkR lib gul t x fol%d = nommG lib gul t x %s.nomm := %s_fol ▸ %s.run lib gul t hx' % (j, q, t, q), '']
-        if door:
+        if cache is not None:
+            # the continuation form: for every `Q`, from `Q` at the product with ANY cache that `R` reaches from `c`
+            # and that has `P` (and the entry's conjunct `conj`, DRV's text), `Q` at the run.  The witness of the
+            # `∃` text is the cache of the LAST callee, which is in scope only where the run has reached it.
+            if not cache.get('state', True):
+                kout = lambda cc: 'C %s (genNoun g %s)' % (rty[1].format('r'), CACHE_FR % cc)
+            else:
+                kout = lambda cc: ('genNoun r.2 %s' % (CACHE_FR % cc) if rty[1] is None else 'C %s (genNoun r.2 %s)' % (rty[1].format('r.1'), CACHE_FR % cc))
+            kconj = lambda cc, aa: cache['conj'].replace('{c}', cc).replace('{asks}', aa) if cache.get('conj') else None
+            kgood = lambda cc, aa: ' → '.join(x for x in ['R c %s %s' % (aa, cc), 'P %s' % cc, ('(%s)' % kconj(cc, aa)) if kconj(cc, aa) else None] if x)
+            krun = 'minkR lib gul tr (C fol%d (C %s %s)) fol%d' % (j, sample, ctx, j)
+            concl = ('∀ r, %s = some r →\n    ∀ (gul : Noun) (tr : Trace) (Q : Option Tone → Prop),\n      (∀ c\' asks, %s → Q (some (Tone.zero (%s)))) →\n      Q (%s)'
+                     % (call, kgood("c'", 'asks'), kout("c'"), krun))
+            renc = None; rlean = rty[0]
+        elif door:
             renc = 'genNoun r.2 fr' if rty[1] is None else 'C %s (genNoun r.2 fr)' % rty[1].format('r.1')
             rlean = 'Unit' if rty[1] is None else rty[0]
             concl = ('∀ r, %s = some r →\n    ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (C %s %s)) fol%d\n      = some (Tone.zero (%s))'
@@ -893,10 +939,17 @@ def main():
                      % (j, sample, j, rty[1].format('(' + call + ')')))
         nommtxt = links
         rowfol = lambda x: re.sub(r'\{row:([^}]*)\}', lambda m: 'fol%d' % row_of(links, m.group(1)), x)
+        if cache is not None:
+            # `rel`: the binders of the relation in the entry's own text (track DRV: `{Le} {R} {P} {E} {B}
+            # (L : GrowLaws Le R E B) ..`, with `nil='L.nil'`, `app='L.app'`); by default `R` with its two laws, `P`
+            sp = dict(sp, hyps=sp.get('hyps', []) + cache.get('rel', CACHE_REL) + cache.get('binders', []))
         if sp.get('assume'):
             sp = dict(sp, hyps=sp.get('hyps', []) + [rowfol(x) for x in sp['assume']])
             assumed.append(arm)
+        if cache is not None:
+            sp = dict(sp, hyps=sp['hyps'] + ['(hP : P c)'])
         thm = '«%s».l2' % name
+        if cache is not None: thm = '«%s».l2k' % name
         thms.append(thm)
         Gty = 'Gen (TreapMap Hoon.mugF)'
         if trap:
@@ -951,7 +1004,7 @@ def main():
             out += ['l2_timed "%s" in' % arm,
                     '/-- **Layer two of `+%s`** (generated): on the gate with the sample `[%s]`, the Nock of the pill is `%s`. -/'
                     % (short, ' '.join(a for a, _ in args), model),
-                    'theorem %s (lib : Lib) %s (hctx : den st %s_ctxK %s) %s%s :' % (thm, DOOR_BINDERS if door else '{ctx : Noun}', t, ctx, binders, ''.join(' ' + h for h in (DOOR_HYPS if door else []) + sp.get('hyps', []))),
+                    'theorem %s (lib : Lib) %s (hctx : den st %s_ctxK %s) %s%s :' % (thm, (CACHE_BINDERS if cache is not None else DOOR_BINDERS) if door else '{ctx : Noun}', t, ctx, binders, ''.join(' ' + h for h in (DOOR_HYPS if door else []) + sp.get('hyps', []))),
                     '    ' + concl + ' := by']
         # the facts about the callees: tactic lines; in a trap they stand after the induction (they read `hctx`)
         pre = list(sp.get('pre', []))
@@ -1025,7 +1078,12 @@ def main():
             if sp.get('partial'):
                 # a partial model that is not recursive: its hypothesis is named and takes its branches with the
                 # run (`l2_split_sym at he`), a callee's value is opened when the run reads it (`l2_peek`)
-                out += ['  unfold %s; intro r he gul tr' % model]
+                out += ['  unfold %s; intro r he gul tr' % model + (' Q hk' if cache is not None else '')]
+                if cache is not None:
+                    # the continuation, with the product any noun EQUAL to the encoding (the run leaves its own text)
+                    out += ["  have hk' : ∀ c' asks (n : Noun), %s → n = %s → Q (some (Tone.zero n)) :=" % (kgood("c'", 'asks'), kout("c'")),
+                            "    fun c' asks n h1 h2 %shn => hn ▸ hk c' asks h1 h2%s" % (('h3 ', ' h3') if cache.get('conj') else ('', '')),
+                            '  clear hk']
             else:
                 out += ['  unfold %s; intros' % model + ('; cases %s' % sp['cases'] if 'cases' in sp else '')]
         if door:
@@ -1081,12 +1139,28 @@ def main():
                     encs_ += [x for x in ty[2] if x not in encs_]
                 alts.append('(l2_rec (first | assumption | den_door | rfl | (simp [%s]; done)%s))' % (
                     ', '.join(encs_ + ['genNoun_fold', 'blob_fold']), ' | (%s)' % sp['disch'] if sp.get('disch') else ''))
-            if sp.get('assume') and not trap:
+            # (not in the final-cache form: there a hypothesis ends in `Q (minkR ..)`, and a rewrite with it against
+            # a goal `Q (..)` would make the unifier run the Nock; its callees are the `kont` of the entry)
+            if sp.get('assume') and not trap and cache is None:
                 # a callee that rides as a hypothesis, where its model returned: by `rw`, the side goals in order
                 alts.append('(l2_rec (first | assumption | (simp [nock_exec, *]; done)%s))' % (' | (%s)' % sp['disch'] if sp.get('disch') else ''))
             fo = sp.get('fold') or (dict(sp['roll'], thm='roll_l2') if sp.get('roll') else None)
             if fo:
                 alts.append(fold_alt(fo, sp, arms, door))
+            # loop steps that the entry writes itself (a library arm that takes a gate and has no key yet)
+            alts += [rowfol(x) for x in sp.get('alts', [])]
+            if cache is not None:
+                # A CALLEE IN THE FORM (a hypothesis of the entry, `kont` names them; later: the `.l2k` of an arm of
+                # the file): the call is abstracted out of the goal, the callee's premises closed in order, then
+                # its cache, its asks and its facts enter the context; `hRc` is `R` from `c` to the cache now
+                kd = 'first | assumption | den_door | rfl | (simp [nock_exec, *]; done)' + (' | (%s)' % sp['disch'] if sp.get('disch') else '')
+                kin = ("intro c' asks hR' hP'" + (" hA'" if cache.get('conj') else '') +
+                       "; (first | (replace hRc := %s _ _ _ _ _ hRc hR') | (have hRc := hR'))" % cache.get('app', 'hRt'))
+                for kh in cache.get('kont', []):
+                    alts.append('((l2_kont (%s) (%s)); %s)' % (kh, kd, kin))
+                # THE END OF A BRANCH: `Q` at a product; the cache is the last callee's (`hRc`) or `c` itself
+                ask = '(by %s)' % cache.get('ask', "first | assumption | (intro k hk; cases hk)") if cache.get('conj') else ''
+                alts.append("(l2_at_end; (first | (refine hk' _ _ _ hRc (by assumption) %s ?_) | (refine hk' _ _ _ (%s _) hP %s ?_)))" % (ask, cache.get('nil', 'hR0'), ask))
             for hn, nargs in rwfacts:
                 alts.append('(rw [%s %s %s])' % (hn, ' '.join(['_'] * nargs), ' '.join(['(by %s)' % dd] * nargs)))
             alts.append('(l2_peek <;> (try l2_norm [%s]) <;> try l2_simp [%s])' % (ex, sl))
@@ -1124,6 +1198,36 @@ def main():
                 thm, ' '.join('_' for _ in args), ' '.join('(by first | assumption | (simp [nock_exec, *]; done)%s)' % (' | (%s)' % sp['disch'] if sp.get('disch') else '') for _ in hy),
                 ' '.join('_' for _ in args), ' '.join('(by first | rfl | (simp [%s]; done))' % ', '.join(encs + ['genNoun_fold', 'blob_fold']) for _ in args))
             done.append((j, thm, [], 'door', use))
+        elif cache is not None:
+            # DRV's TEXT, a corollary: ONE cache for every `gul`, `tr`.  With `arm` of the entry the conclusion is
+            # written by the entry's definition (`ArmGrow R P E B (fun e => ..) g c r (fun c' => {run})`, which
+            # unfolds to the `∃` text) and `P c` is a premise after the colon, as track DRV's hand theorems have it
+            hyb = [h for h in sp.get('hyps', []) if h != '(hP : P c)']
+            exn = ['lib', 'g', 'c', 'hctx'] + binder_names(binders) + ['hrun'] + [x for h in sp.get('hyps', []) for x in binder_names(h)]
+            good = ' ∧ '.join(x for x in ["R c asks c'", "P c'", ('(%s)' % kconj("c'", 'asks')) if kconj("c'", 'asks') else None] if x)
+            nh = 3 if cache.get('conj') else 2
+            hs = ['h%d' % (k + 1) for k in range(nh)]
+            l2 = '«%s».l2' % name
+            thms.append(l2)
+            runt = "∀ (gul : Noun) (tr : Trace), %s = some (Tone.zero (%s))" % (krun, kout("c'"))
+            out += ['/-- **Layer two of `+%s` in the final-cache form** (generated, a corollary of `%s`): ONE cache `c\'` for every' % (short, thm),
+                    'scry gate `gul` and trace `tr`.  The continuation theorem is used at the EMPTY scry gate `gul = A 0`: the run',
+                    'returns `%0` there (the arm asks no scry on this input), a `%0` under the empty scry gate is a product of `nock`',
+                    '(`nock_of_minkR`), and a product of `nock` is what `minkR` returns under every `gul` (`minkR_of_nock`).  So the',
+                    'independence of `gul` costs the theorem at `A 0` and nothing else; it is not free of it. -/',
+                    'theorem %s (lib : Lib) %s (hctx : den st %s_ctxK %s) %s%s :' % (l2, CACHE_BINDERS, t, ctx, binders, ''.join(' ' + h for h in DOOR_HYPS + hyb))]
+            if cache.get('arm'):
+                out += ['    P c → ∀ r, %s = some r →' % call,
+                        '      %s := by' % cache['arm'].replace('{run}', runt),
+                        '  intro hP r he',
+                        '  show ∃ c\' asks, %s ∧ %s' % (good, runt)]
+            else:
+                out += ["    P c → ∀ r, %s = some r → ∃ c' asks, %s ∧" % (call, good),
+                        '      %s := by' % runt,
+                        '  intro hP r he']
+            out += ["  obtain ⟨c', asks, ⟨%s⟩, h⟩ := l2_kont_ex lib (fun c' asks => %s) (fun c' => %s)" % (', '.join(hs), good, kout("c'")),
+                    "    (fun gul tr Q hk => %s %s r he gul tr Q (fun c' asks %s => hk c' asks ⟨%s⟩))" % (thm, ' '.join(exn), ' '.join(hs), ', '.join(hs)),
+                    "  exact ⟨c', asks, %s, h⟩" % ', '.join(hs), '']
         elif door:
             # THE CALL FORM, for the callers after it in the file: the sample is any noun equal to the encoding (a
             # caller's script may have opened the encoder), the arguments are read off the model's hypothesis.

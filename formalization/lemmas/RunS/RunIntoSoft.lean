@@ -1599,14 +1599,42 @@ theorem into_noJmp {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Laz
   have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (fun hm => ht (List.mem_singleton.1 hm))
   exact j1.finKeep M.finKeep hso
 
+/-- **A walk of `+into` puts ops in front without a `%hed` / `%tal`** (track W, 2026-12-23), which write registers
+of the needs or new ones: for the field `cel` of `BlkShape`. -/
+theorem IntW.frontD {D : Nat → Prop} {axe : Nat} {s s' : GenSf TM} {T : List Wst} (M : IntW axe s s' T) :
+    (∀ x ∈ T.flatMap Wst.regs, D x) → (∀ x, s.g.re ≤ x → D x) → FrontD D s.g s'.g := by
+  induction M with
+  | nil s => exact fun _ _ => FrontD.refl D _
+  | blk hn step hh ht rest ih =>
+    intro hT hD
+    have f1 := frontD_intoSure (D := D) step
+      (fun x hx => hT x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)) hD
+    exact f1.trans (ih (fun x hx => hT x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx))
+      (fun x hx => hD x (Nat.le_trans f1.2.1 hx)))
+  | lab hl step rest ih =>
+    intro hT hD
+    have f1 := softInto_frontD (D := D) step
+      (fun x hx => hT x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)) hD
+    exact f1.trans (ih (fun x hx => hT x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx))
+      (fun x hx => hD x (Nat.le_trans f1.2.1 hx)))
+
 /-- **(BLK-SHAPE) of `+into`** (Fable 5.2, run 43): the new block hops without arguments to the target of the
 need, which is no block with parameters, and every other block keeps its parameters and its terminator. -/
 theorem into_shape {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
     (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) (hth : nex.th.there < s.g.bo)
-    (ha : nex.th.args = []) (hb : NoPar s nex.th.there) (hS : BlkShape s) : BlkShape s' := by
-  obtain ⟨_, T, M, _⟩ := intoLS_intW h hok
+    (ha : nex.th.args = []) (hb : NoPar s nex.th.there) (hS : BlkShape s)
+    (hnc : ∀ x ∈ lazyRegs nex.laz, HoonMap.get s.g.cond x = none) : BlkShape s' := by
+  obtain ⟨_, T, M, k1, _, _⟩ := intoLS_intW h hok
   have h1 : BlkShape (hopS s nex.th) := hS.emitHop hok.toLab [] ha hth hb
-  exact h1.keep M.finKeep.pf
+  have hTr : ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.regs =
+      lazyRegs nex.laz := by
+    rw [lazyRegs_eq, entries_keys, ← k1, List.flatMap_cons]
+    congr 1
+    unfold regsOf
+    rw [List.map_map, List.flatMap_map]
+    rfl
+  exact h1.keep M.finKeep.pf (FrontD.blkCel h1.cel (M.frontD (fun x hx => hnc x (by rw [← hTr]; exact hx))
+    (fun x hx => cond_none_of_ge hok hx)))
 
 /-- **(FRONT) of `+into`** (Fable 5.2, run 44): in the open code every old block keeps its parameters and its
 terminator and gets ops only in front (`FinKeep`). -/
