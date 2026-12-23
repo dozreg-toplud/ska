@@ -99,6 +99,9 @@
     imports=['lemmas.Link.Mold.LazeCopyEq', 'lemmas.Link.Pg.Gates'],
     extra=['lazeMergeEnt', 'sofsHas_decide', 'wayNoun_eq_iff', 'entIndex_get', 'getBy_l2', 'hasIn_l2', 'uniIn_l2', 'unitNoun'],
     hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
+    # (k11) the lookup `(~(get by index) o.e)` is split at the model's `lastE` before the test `?~ m` (else the split of
+    # the test leaves `A 0 = match lastE ..` and `l2_norm` at * reaches max recursion)
+    alts=['(cases hlm : lastE index e.o <;> simp only [hlm] at he ⊢)'],
     trap=dict(of='s6/comp/$/laze-copy/$', name='merge', rec=False, res='laze-ent', vars=[('e', 'laze-ent'), ('index', 'k7-ent-index')],
               subj='C {fol} (C {e} (C {index} (C {row:s6/comp/$/laze-copy/$} (C (C fs sc) {ctx}))))'),
     pre=['have h_ne := fun (o : Nat) (w : LazeWay) (n : NeedOrd) (l : S) (r2 : LazeEnt S) (gul : Noun) (tr : Trace) (h : lazeEntNe ⟨o, w, ⟨n, l⟩⟩ = some r2) => «s6/comp/$/laze-ent-ne».l2 lib (ctx := ctx) (by den_fit!) ⟨o, w, ⟨n, l⟩⟩ r2 h gul tr',
@@ -116,8 +119,10 @@
 # `/^3/$` with `seen` = `first.ents`); `malt_l2` / `silt_l2` give the map and the set as folds (`entIndex_eq`).
 # `ctx` as in the gates (the context of the gate of `+laze-copy`).
 's6/comp/$/laze-copy/$': dict(model='lazeCopy', call='lazeCopy sofs first second', partial=True, recursive=False,
-    imports=['lemmas.Link.Mold.LazeCopyEq'],
-    extra=['lazeCopy', 'entIndex_eq', 'malt_l2', 'silt_l2', 'uniIn_l2', 'Tr.pairNoun', 'List.map_map', 'Function.comp_def'],
+    imports=['lemmas.Link.Mold.LazeCopyEq', 'lemmas.Link.Mold.PoleList'],
+    extra=['lazeCopy', 'entIndex_eq', 'maltEntIndex_l2', 'malt_l2', 'silt_l2', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any', 'uniIn_l2', 'Tr.pairNoun', 'List.map_map', 'Function.comp_def', 'lazeSkipEnt'],
+    # (k11) the model's `mapM` of the merge read off `he` once both tests have split (the premise `hr` of `turnM_l2`)
+    alts=['(simp [*] at he; obtain ⟨merged, hm, rfl⟩ := he)'],
     hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
     fold=[dict(thm='turnT_l2', item=('e', 'laze-ent'), res='k7-ent-pair', step='(e.o, e)'),
           dict(thm='turnM_l2', gate='s6/comp/$/laze-copy/$/^1/$', item='e', args=dict(index='second.ents')),
