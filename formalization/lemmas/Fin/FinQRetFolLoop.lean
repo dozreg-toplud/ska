@@ -51,7 +51,7 @@ theorem annotK_ctag {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop
     simp only [n3, C, A, Noun.cell.injEq, Noun.atom.injEq] at hF
     obtain ⟨-, ⟨rfl, rfl⟩, rfl⟩ := hF
     exact AnnotK.n11c hh hf
-  | crash hcr => subst hF; exact AnnotK.crash fun gul t s => (mink_ctag_iff).mpr (hcr gul t s)
+  | crash hcr hfs => subst hF; exact AnnotK.crash (fun gul t s => (mink_ctag_iff).mpr (hcr gul t s)) hfs.ctag
   | fold hv hfs => subst hF; exact AnnotK.fold (fun x gul hx => (mink_ctag_iff).mpr (hv x gul hx)) hfs.ctag
   | bare hb => subst hF; simp [isBare] at hb
   | bareLit hb => subst hF; simp [isBare] at hb
@@ -69,9 +69,10 @@ theorem RGoodK.of_dunno {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {
 
 /-- A crash: the nomm `[%0 0]`, the product `%void`, not safe (run fifteen: the crash counts as `KC`). -/
 theorem RGoodK.of_crash {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W : Cape} {fol : Noun}
-    {sub : Anno} {out : FolOut} (hc : CrashesAtOnce lib fol) (hn : out.nomm = Nomm.n0 0)
+    {sub : Anno} {out : FolOut} (hc : CrashesAtOnce lib fol) (hfs : ∀ P, FuelSame lib P fol)
+    (hn : out.nomm = Nomm.n0 0)
     (hd : out.prod.sock = Sock.void) (hsaf : out.saf = false) : RGoodK lib code bus W fol sub out where
-  annot := by rw [hn]; exact AnnotK.crash hc
+  annot := by rw [hn]; exact AnnotK.crash hc (hfs _)
   detK := fun _ he _ => by rw [hd] at he; cases he
   safK := fun h => by rw [hsaf] at h; cases h
   kc := fun _ _ => by rw [hn]; rfl
@@ -191,7 +192,7 @@ theorem rgoodK_other (hs : shape fol = Shape.other)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) : RGoodK lib code bus W fol sub out := by
   simp only [folStep, hs, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
-  exact RGoodK.of_crash (shape_other_crashes hs lib) rfl rfl rfl
+  exact RGoodK.of_crash (shape_other_crashes hs lib) (shape_other_fuel hs lib) rfl rfl rfl
 
 theorem rgoodK_op1 {p : Noun} (hs : shape fol = Shape.op1 p)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) : RGoodK lib code bus W fol sub out := by
@@ -451,7 +452,8 @@ theorem rgoodK_op10 (IHK : GoRGoodK lib code bus W go) (hM : GoMono go) {ax : Na
     subst hax
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact RGoodK.of_crash (fun gul t s => ⟨1, by simp [minkF, minkStep]⟩) rfl rfl rfl
+    exact RGoodK.of_crash (fun gul t s => ⟨1, by simp [minkF, minkStep]⟩)
+      (fuelSame_of_one fun gul y => ⟨Tone.two [], by simp [minkF, minkStep]⟩) rfl rfl rfl
   · rename_i hax
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
     obtain ⟨⟨dn, g1⟩, h1, ⟨rc, g2⟩, h2, sk, hd, rfl, rfl⟩ := h

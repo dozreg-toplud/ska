@@ -84,7 +84,7 @@ inductive AnnotK (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) →
       AnnotK lib code P (n3 (A 2) (slot 1) (quote f)) nm →
       FuelSame lib P h →
       AnnotK lib code P (n3 (A 11) (C (A Tag.memo) h) f) nm
-  | crash {P f} : CrashesAtOnce lib f → AnnotK lib code P f (Nomm.n0 0)
+  | crash {P f} : CrashesAtOnce lib f → FuelSame lib P f → AnnotK lib code P f (Nomm.n0 0)
   | fold {P f v} : (∀ x gul, P x → Mink lib gul [] x f (Tone.zero v)) → FuelSame lib P f →
       AnnotK lib code P f (Nomm.n1 v)
   | six0 {P b c d q} : (∀ x gul, P x → Mink lib gul [] x b (Tone.zero (A 0))) → AnnotK lib code P c q →
@@ -127,7 +127,7 @@ theorem AnnotK.toAnnot {lib : Lib} {code : Bell → Option Nomm} {P f nm}
   | n12 _ _ i1 i2 => exact Annot.n12 i1 i2
   | bare hb => exact Annot.bare hb
   | memo hh _ hfs i => exact Annot.memo hh i hfs
-  | crash hc => exact Annot.crash hc
+  | crash hc hfs => exact Annot.crash hc hfs
   | fold hf hfs => exact Annot.fold hf hfs
   | six0 hb _ hfs i => exact Annot.six0 hb i hfs
   | six1 hb _ hfs i => exact Annot.six1 hb i hfs
@@ -171,7 +171,7 @@ theorem AnnotK.mono {lib : Lib} {code : Bell → Option Nomm} :
   | memo hh _ hfs ih =>
     intro Q hQ
     exact AnnotK.memo (fun x gul hx => hh x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
-  | crash hc => intro Q _; exact AnnotK.crash hc
+  | crash hc hfs => intro Q hQ; exact AnnotK.crash hc (hfs.mono hQ)
   | fold hv hfs => intro Q hQ; exact AnnotK.fold (fun x gul hx => hv x gul (hQ x hx)) (hfs.mono hQ)
   | six0 hb _ hfs ih => intro Q hQ; exact AnnotK.six0 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
   | six1 hb _ hfs ih => intro Q hQ; exact AnnotK.six1 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
@@ -210,7 +210,7 @@ theorem AnnotK.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
   | n12 _ _ ih1 ih2 => exact AnnotK.n12 ih1 ih2
   | bare hb => exact AnnotK.bare hb
   | memo hs _ hfs ih => exact AnnotK.memo hs ih hfs
-  | crash hc => exact AnnotK.crash hc
+  | crash hc hfs => exact AnnotK.crash hc hfs
   | fold hv hfs => exact AnnotK.fold hv hfs
   | six0 hb _ hfs ih => exact AnnotK.six0 hb ih hfs
   | six1 hb _ hfs ih => exact AnnotK.six1 hb ih hfs
@@ -246,7 +246,7 @@ theorem AnnotK.toAnnotS {lib : Lib} {code : Bell → Option Nomm} {P f nm}
   | n12 _ _ i1 i2 => exact RunSpec.Drv.AnnotS.n12 i1 i2
   | bare hb => exact RunSpec.Drv.AnnotS.bare hb
   | memo hh _ hfs i => exact RunSpec.Drv.AnnotS.memo hh i hfs
-  | crash hc => exact RunSpec.Drv.AnnotS.crash hc
+  | crash hc hfs => exact RunSpec.Drv.AnnotS.crash hc hfs
   | fold hf hfs => exact RunSpec.Drv.AnnotS.fold hf hfs
   | six0 hb _ hfs i => exact RunSpec.Drv.AnnotS.six0 hb i hfs
   | six1 hb _ hfs i => exact RunSpec.Drv.AnnotS.six1 hb i hfs

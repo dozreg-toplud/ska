@@ -71,7 +71,7 @@ inductive AnnotS (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) →
       AnnotS lib code P (n3 (A 2) (slot 1) (quote f)) nm →
       FuelSame lib P h →
       AnnotS lib code P (n3 (A 11) (C (A Tag.memo) h) f) nm
-  | crash {P f} : CrashesAtOnce lib f → AnnotS lib code P f (Nomm.n0 0)
+  | crash {P f} : CrashesAtOnce lib f → FuelSame lib P f → AnnotS lib code P f (Nomm.n0 0)
   | fold {P f v} : (∀ x gul, P x → Mink lib gul [] x f (Tone.zero v)) → FuelSame lib P f →
       AnnotS lib code P f (Nomm.n1 v)
   | six0 {P b c d q} : (∀ x gul, P x → Mink lib gul [] x b (Tone.zero (A 0))) → AnnotS lib code P c q →
@@ -118,7 +118,7 @@ theorem AnnotS.toAnnot {lib : Lib} {code : Bell → Option Nomm} {P f nm}
   | n12 _ _ i1 i2 => exact Annot.n12 i1 i2
   | bare hb => exact Annot.bare hb
   | memo hh _ hf i => exact Annot.memo hh i hf
-  | crash hc => exact Annot.crash hc
+  | crash hc hfs => exact Annot.crash hc hfs
   | fold hf hs => exact Annot.fold hf hs
   | six0 hb _ hf i => exact Annot.six0 hb i hf
   | six1 hb _ hf i => exact Annot.six1 hb i hf

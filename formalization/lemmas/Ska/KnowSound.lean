@@ -1125,11 +1125,11 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
     have hQP : ∀ x, Q x → _ := fun x hx => (hQ x hx).1
     have K1 := ih1 sub st r h hsuf Q hQ
     exact ⟨Annot.memo (fun x gul hx => hh x gul (hQP x hx)) K1.1 (hfs.mono hQP), K1.2⟩
-  | crash hcr =>
+  | crash hcr hfs =>
     intro sub st r h hsuf Q hQ
     simp only [knowGo, if_true, Option.some.injEq] at h
     cases h
-    exact ⟨Annot.crash hcr, fun _ _ _ _ _ _ hm => absurd hm nommF_n0_zero⟩
+    exact ⟨Annot.crash hcr (hfs.mono fun x hx => (hQ x hx).1), fun _ _ _ _ _ _ hm => absurd hm nommF_n0_zero⟩
   | fold hv hfs =>
     rename_i P f0 v
     intro sub st r h hsuf Q hQ
