@@ -61,9 +61,25 @@ theorem walkLazyS_inv {f : Nat → Sure S → CMS Map Unit} (I : GenSf Map → P
   obtain ⟨s1, h1, h2⟩ := walkLazyS_split h
   exact foldlM_walk_inv I hI _ s1 _ (hI _ _ _ _ h0 h1) h2
 
+/-- The step of the fold, as `roll_l2` asks its invariant. -/
+theorem walk_gf_inv {f : Nat → Sure S → CMS Map Unit} {I : GenSf Map → Prop}
+    (hI : ∀ (o : Nat) (sur : Sure S) (s s' : GenSf Map), I s → f o sur s = some ((), s') → I s') :
+    ∀ (p : LazyEnt S) (s s' : GenSf Map), I s → (f p.o p.sure s).map Prod.snd = some s' → I s' := by
+  intro p s s' hs h
+  obtain ⟨⟨⟨⟩, s2⟩, h2, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact hI _ _ _ _ hs h2
+
+/-- A step of the fold that returns is a call of the gate that returns. -/
+theorem walk_gf_some {f : Nat → Sure S → CMS Map Unit} {p : LazyEnt S} {s s' : GenSf Map}
+    (h : (f p.o p.sure s).map Prod.snd = some s') : f p.o p.sure s = some ((), s') := by
+  obtain ⟨⟨⟨⟩, s2⟩, h2, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact h2
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.walkEntsS_foldlM
 #print axioms Formalization.Link.walkLazyS_split
 #print axioms Formalization.Link.walkLazyS_inv
+#print axioms Formalization.Link.walk_gf_inv
+#print axioms Formalization.Link.walk_gf_some
