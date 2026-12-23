@@ -146,6 +146,21 @@ theorem slot5_hoonMap (f : ν → Noun) (m : TreapMap mugF ν) (k : Nat) (v : ν
   rw [e]
   first | rfl | (simp only [slotLit]) | (simp [nock_exec]; done)
 
+/-- The reads of the wet arm's bunt as the run leaves them (`slotLit` has opened `HoonMap.toNoun` on its way). -/
+theorem slot4_tr (f : ν → Noun) (m : TreapMap mugF ν) (k : Nat) (v : ν) (h : HoonMap.get m k = some v) :
+    slot? 4 (Compiler.Tr.toNoun f m.val) = some (mapPN m) := slot4_hoonMap f m k v h
+
+theorem slot5_tr (f : ν → Noun) (m : TreapMap mugF ν) (k : Nat) (v : ν) (h : HoonMap.get m k = some v) :
+    slot? 5 (Compiler.Tr.toNoun f m.val) = some (mapQN f m) := slot5_hoonMap f m k v h
+
+/-- **`+jab:by`** with the gate's link in the form of a run (as a script closes it). -/
+theorem jabByR_l2 (lib : Lib) (f : ν → Noun) (g : ν → ν) (m : TreapMap mugF ν) (k : Nat) (v : ν)
+    (fp fs fc gul : Noun) (tr : Trace) (h : HoonMap.get m k = some v)
+    (hg : ∀ (i : ν) (gul : Noun) (tr : Trace), minkR lib gul tr (C fp (C (f i) fc)) fp = some (Tone.zero (f (g i)))) :
+    minkR lib gul tr (C by.jab.battery (C (C (A k) (C fp (C fs fc))) (C by.battery (C (HoonMap.toNoun f m) layer2))))
+      by.jab.battery = some (Tone.zero (HoonMap.toNoun f (HoonMap.put m k (g v)))) :=
+  jabBy_l2 lib f m k v g fp fs fc gul tr h (nock_of_minkR (hg v (A 0) []))
+
 end Link
 end Formalization
 
@@ -153,3 +168,5 @@ end Formalization
 #print axioms Formalization.Link.wut_hoonMap
 #print axioms Formalization.Link.slot4_hoonMap
 #print axioms Formalization.Link.slot5_hoonMap
+#print axioms Formalization.Link.jabByR_l2
+#print axioms Formalization.Link.slot4_tr

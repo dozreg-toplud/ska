@@ -218,7 +218,7 @@
 # `+alias` (run four), the 20 bells, leaves first.  The arms of its `|^` core (`rn`, `join-reg`, `param-info`,
 # `join-info`, `join-imms`) and the gates built in its `$` are stated on the core as their context (`{ctx}`): `gen` is
 # at 6 of the core (`new` 12, `old` 26, `info` 54, `imms` 110, `info-local` 222, `imms-local` 446, `rev` 894, `folded`
-# 895), the gate of `+alias` at 7 (its sample at 14: `n-args` 28, `blocks` 58, `rev` 118, `topo` 119), the library at
+# 895), the gate of `+alias` at 7 (its SAMPLE at 30: `n-args` 60, `blocks` 122, `rev` 246, `topo` 247), the library at
 # 2097151.  The model is the twin of lemmas/Link/ModelEq/AliasT.lean at `Map := TreapMap mugF`, `M := FinMap`.
 # `rn`: `|=(r=@uvre ^-(@uvre (~(gut by old.gen) r r)))`
 's5/alias/$/^0/rn/$': dict(model='rnT', call='rnT old r', recursive=False, extra=['rnT'],
@@ -438,4 +438,53 @@
           '(first | assumption | rfl | (simp [listNoun]; done) '
           '| (intro e _ y hy gul tr; obtain ⟨ep, ea⟩ := e; cases ea <;> simp [edgeTailT] at hy; subst hy; l2_simp [slotLit, listNoun]; done)))'],
     imports=['lemmas.Link.ModelEq.AliasWalkLink'],
+    hyps=['(hl2 : slot? 524287 ctx = some Pill.layer2)']),
+# THE GATE OF THE `+roll` OVER THE BODY: `|=([op=pole body-new=(list pole) gen-init=_gen] =.(gen gen-init ?-(-.op ..)))`.
+# It stands under the pushes `par-new`, `bob`, `imms`, `info`, `pre` and puts its `gen-init` into the core (1022), so
+# the subject is written out down to the gate of `+alias` (`{ctx}`: the library at 524287).  Of `gen` the body changes
+# `old`, `info-local`, `imms-local`: three variables of the sample; product `[body-new gen]` (`renc`).  Model
+# `aliasStepL` (AliasWalkLink.lean) = the twin's `aliasStepB` on the three parts.
+'s5/alias/$/^0/$/^12/$': dict(model='aliasStepL', partial=True, recursive=False,
+    call='aliasStepL body_new old loc imml op',
+    extra=['aliasStepL', 'aliasStepB', 'aliasOpB', 'jabT', 'InfoRegT.loobImm', 'wut_setN', 'slot2_setN', 'infoReg_cells', 'getJuS_l2', 'putJuN_l2',
+           'putBunt_l2', 'putImm_l2', 'putCon_l2', 'putHed_l2', 'putTel_l2', 'immInfoT_eq', 'conInfoT_eq', 'hedInfoT_eq', 'telInfoT_eq',
+           'InfoRegT.toNoun_mk', 'InfoRegT.toNoun_wut', 'InfoRegT.toNoun_ne_atom', 'InfoRegT.atom_ne_toNoun', 'unitNoun_l2_none', 'unitNoun_l2_some', 'unitNoun_A_eq', 'unitNoun_n_eq'],
+    # `rn` on the core with `gen-init` in it: the renaming is named (the rewrite does not fix it, a side goal reads it);
+    # `(turn v.op rn)`; `n.res` of a set that is not `~`
+    alts=['(l2_rw («s5/alias/$/^0/rn».l2 lib (old := old)) (first | assumption | den_fit! | (simp [nock_exec, *]; done)))',
+          '(l2_rw (turnT_l2 lib A A (rnT old)) (first | rfl | (intro x _ gul tr; exact «s5/alias/$/^0/rn».l2 lib (by den_fit!) old x (by simp [nock_exec, *]) (by simp [nock_exec, *]) gul tr) | (simp [listNoun]; done)))',
+          '(l2_rw (slot2_setN _) (first | assumption | (simp [*]; done)))',
+          # a value of `info-local` is opened by its fields as soon as it is there (else the simproc `slotLit` reads through
+          # `x.toNoun` at a variable, `l2_peek` names `x.is-loob`, and the equation is gone when `+jab:by` reads the key again)
+          '(cases ‹InfoRegT FinMap›)',
+          # the model's hypothesis has lost its name where an `∃` was opened (`(get m k).bind ..`): it is `he` again, so
+          # that the script's `l2_split_sym at he` settles the model's test with the run's
+          'l2m_he',
+          # `?=([~ ?] has-imm)` where both tests of the run have failed: the model's `match` is `false` (`loobImm_ne`)
+          '((have hlm := loobImm_ne _ ‹¬A 0 = _› ‹¬A 1 = _›); (simp only [InfoRegT.loobImm] at hlm); (simp only [hlm, Bool.false_eq_true, ↓reduceIte] at *) <;> (try (simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Function.comp_apply, Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at *)) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
+          # a second read of the same key (`+jab:by` after `+got:by`) is the first
+          '(l2m_same <;> (try (simp only [InfoRegT.mk.injEq, Option.some.injEq, Prod.mk.injEq, reduceCtorEq] at *)) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
+          '(l2_cases_hyp <;> (try subst_vars))',
+          # `+jab:by`, a wet gate inlined: the bunt of its sample reads the root of the map (`?>(?=(^ a) p.n.a)`)
+          '(rw [wut_hoonMap InfoRegT.toNoun _ _ _ (by assumption)])',
+          '(rw [slot4_tr InfoRegT.toNoun _ _ _ (by assumption)])',
+          '(rw [slot5_tr InfoRegT.toNoun _ _ _ (by assumption)])',
+          # the call of `+jab:by` (a row with no arm name) at each lens of the body: the lens' Nock is run for `hg`
+          '(first | (erw [jabDec_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabHasHed_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabHasTel_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabHedOf_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; exact «s5/alias/$/^0/$/^12/$/^3».l2 lib i _ (by first | assumption | den_fit! | den_door! | den_fit | l2_part | (simp [nock_exec, slotLit, *]; done)) (by first | assumption | den_fit! | den_door! | den_fit | l2_part | (simp [nock_exec, slotLit, *]; done)) _ _ (by first | assumption | den_fit! | den_door! | den_fit | l2_part | (simp [nock_exec, slotLit, *]; done)) rfl rfl gul tr))) '
+          '| (erw [jabTelOf_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; exact «s5/alias/$/^0/$/^12/$/^4».l2 lib i _ (by first | assumption | den_fit! | den_door! | den_fit | l2_part | (simp [nock_exec, slotLit, *]; done)) (by first | assumption | den_fit! | den_door! | den_fit | l2_part | (simp [nock_exec, slotLit, *]; done)) _ _ (by first | assumption | den_fit! | den_door! | den_fit | l2_part | (simp [nock_exec, slotLit, *]; done)) rfl rfl gul tr))) '
+          '| (erw [jabIsCell_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabIsLoob_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))))',
+          '(erw [intInS_l2 lib])',
+          # a test `=(0 x)` / `=(1 x)` of a raw noun (`?=([~ ?] has-imm)`), settled by the split: the noun is that atom
+          '(first | (subst ‹A 0 = _›) | (subst ‹A 1 = _›))'],
+    binders='(op : Pole) (body_new : List Pole) (old : TreapMap Hoon.mugF Nat) (loc : TreapMap Hoon.mugF (InfoRegT FinMap)) (imml : FinMap Noun (FinMap Nat Unit))',
+    renc='(C (listNoun Pole.toNoun {0}.1) (C snew (C (HoonMap.toNoun A {0}.2.old) (C sinfo (C simmsg (C (HoonMap.toNoun InfoRegT.toNoun {0}.2.loc) (C (jugN {0}.2.imml) sgt)))))))',
+    rtype='List Pole × ABodyL',
+    trap=dict(of='s5/alias/$', name='body', rec=False, res='(list pole)',
+              vars=[('op', 'pole'), ('body_new', '(list pole)'), ('old', '(map @uvre @uvre)'), ('loc', '(map @uvre info-reg)'), ('imml', '(jug * @uvre)')],
+              subj='C {fol} (C (C {op} (C {body_new} (C snew (C {old} (C sinfo (C simmsg (C {loc} (C {imml} sgt)))))))) (C spn (C sbob (C simms (C sinfol (C spre (C {part:scb} (C sgen0 {ctx}))))))))'),
+    imports=['lemmas.Link.ModelEq.AliasWalkLink', 'lemmas.Link.ModelEq.JabLink'],
     hyps=['(hl2 : slot? 524287 ctx = some Pill.layer2)']),
