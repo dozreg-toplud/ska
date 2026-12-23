@@ -375,7 +375,7 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
       · rw [if_neg ho] at hx'; cases hx'), (fun hNo o0 => by
       by_cases ho : o0 = sp.o
       · simp only [if_pos ho]
-        obtain ⟨ned', g1, h3, hlk, F, hpw⟩ := gsh
+        obtain ⟨ned', g1, h3, hlk, F, hpw, _⟩ := gsh
         exact ⟨hpw, fun m hm x hx => F (fun nd _ _ => NApart nd m) (halvesClosed_apart m) (fun _ => Or.inl rfl)
           (fun _ => hm _ (List.mem_singleton.2 rfl) sp hp ho.symm) x hx⟩
       · simp only [if_neg ho]
