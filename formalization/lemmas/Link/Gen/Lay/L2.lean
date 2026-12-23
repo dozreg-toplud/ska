@@ -3,6 +3,7 @@ import lemmas.Link.L2Base
 import lemmas.Link.Molds
 import lemmas.Link.MoldsGen
 import lemmas.Link.StdLib
+import lemmas.Link.ModelAux
 import lemmas.Run.Model.Ska.CompTop
 import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
@@ -22,6 +23,8 @@ namespace Link
 namespace Gen.Lay
 
 open Nock SkaModel SkaModel.Comp Compiler
+
+variable {S : Type} [HoonSet S]
 
 theorem fol0_fold : (C (A 6) x71) = fol0 := rfl
 theorem fol1_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C Pill.nhc636118663aa (C (C (A 0) (A 12)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 524287)))) Pill.comp.h71fd9e0501bb)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) x429)))))))))) = fol1 := rfl
@@ -125,6 +128,15 @@ theorem «s6/lay-edit».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_edit_ctxK
 #print axioms «s6/lay-join».l2
 #print axioms «s6/lay-slot».l2
 #print axioms «s6/lay-edit».l2
+
+/-- Every layer two of this file, used: its axioms are the axioms of all of them. -/
+theorem l2_axioms : True := by
+  have := @«s6/lay-join».l2
+  have := @«s6/lay-slot».l2
+  have := @«s6/lay-edit».l2
+  trivial
+
+#print axioms l2_axioms
 
 end Gen.Lay
 end Link
