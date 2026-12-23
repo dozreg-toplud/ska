@@ -13,8 +13,9 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `gapGX`, `ghostKeepsG`, `direCode_of_con`, `fullCode_of_con` of `FinGapTop.lean`.**  They stood at ONE library and
 ONE scry gate; the tops at the joint invariant (`lemmas/Fin/FinGapJ.lean`: `InvGL`, `ghostCon_stepL`,
 `pokeStepsGL`, `soundGL`, `gapGL`, `soundGXL`, `gapGXL`) replaced them.  Where the text below names a deleted
-statement, read its twin there.  `NaryCode`, `MonoCode`, `NaryBorn`, `MonoBorn` stay: the backward track's
-`NaryCode.toJ` / `MonoCode.toJ` (`lemmas/Bwd/BwdGhostJ.lean`) read them.
+statement, read its twin there.  `NaryCode` and `MonoCode` were deleted the same day (their twins are the
+backward track's `NaryCodeL` / `MonoCodeL`, `lemmas/Bwd/BwdGhostJ.lean`).  `NaryBorn` and `MonoBorn` stay: the
+backward track's `NaryBornJ` / `MonoBornJ` and `lemmas/Total/GhostKeepsI.lean` read them.
 
 `Assembly.Gap lib pk InvC` (`lemmas/Assembly.lean`) asks `contract : Sound lib pk InvC` (`lemmas/Ska/Contract.lean`).
 `Sound` is `PokeSteps` (the two pokes keep `InvC`, and THE NEED A `%dire` ANSWERS WITH NEVER CHANGES:
@@ -181,19 +182,6 @@ by subject read the needs of the cache before the cut; the ghost table holds the
 def MonoBorn (st : StX M H) (Q : Bell → Option (Straight TM)) (b : Bell) (s : Straight TM)
     (gul : Noun := A 0) : Prop :=
   ∃ nm : Nomm, realOf st.long.code b = some nm ∧ RunSpec.MonoOK (gul := gul) (gneed Q) (realOf st.long.code) nm s
-
-/-- **(NARY-CODE)**, NAMED, NOT PROVED (owner: this track forward, the backward track backward, over RN1's law):
-at a state of the pokes with a ghost table, an entry of the table that is born at this state satisfies the
-contract at the needs the poke answers with.  ONE state, ONE code table. -/
-def NaryCode (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (gul : Noun := A 0) : Prop :=
-  ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q →
-    ∀ b s, Q b = some s → NaryBorn (gul := gul) st Q b s → BellContractAt lib (needOf pk st) b false s
-
-/-- **(MONO-CODE)**, NAMED, NOT PROVED (owners as (NARY-CODE)): the same of an entry of `mono.cache` born at this
-state. -/
-def MonoCode (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (gul : Noun := A 0) : Prop :=
-  ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q →
-    ∀ b s, Treap.get st.cache.mono b = some s → MonoBorn (gul := gul) st Q b s → BellContractAt lib (needOf pk st) b true s
 
 /-- **(G), the clause (k): the contract of every entry**, of the table and of `mono.cache`, at the needs the poke
 answers with at this state.  The contract names no code table and only grows with the needs
