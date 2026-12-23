@@ -214,7 +214,7 @@ def chk (st : Store) (tab : Tr Row) (n base : Nat) : Cert → K → Ref → Opti
       (chk st tab n base q k bc.2).bind fun _ => some .any
   | .n6 p q r, k, f => (st.arg2 6 f).bind fun bcd => (st.cell? bcd.2).bind fun cd =>
       (chk st tab n base p k bcd.1).bind fun c => (chk st tab n base q k cd.1).bind fun a =>
-        (chk st tab n base r k cd.2).bind fun b => some (K.pick6 c a b)
+        (chk st tab n base r k cd.2).bind fun b => some (K.pick6 st c a b)
   | .six0 c, k, f => (st.arg2 6 f).bind fun bcd => (st.cell? bcd.2).bind fun cd =>
       (ev st n k bcd.1).bind fun cv => gd (cv.isRef st (.a 0)) (chk st tab n base c k cd.1)
   | .six1 c, k, f => (st.arg2 6 f).bind fun bcd => (st.cell? bcd.2).bind fun cd =>
@@ -327,7 +327,22 @@ theorem Store.Same.wut {s1 s2 : Store} (h : s1.Same s2) : K.wut s1 = K.wut s2 :=
   funext k; simp only [K.wut, h.isCell]
 
 theorem Store.Same.eqK {s1 s2 : Store} (h : s1.Same s2) : K.eqK s1 = K.eqK s2 := by
-  funext a b; unfold K.eqK; simp only [h.isCell]
+  funext a b; unfold K.eqK; simp only [h.isCell, h.isRef]
+
+theorem Store.Same.joinL {s1 s2 : Store} (h : s1.Same s2) : K.joinL s1 = K.joinL s2 := by
+  funext r b
+  induction b generalizing r with
+  | cell b1 b2 ih1 ih2 => cases r <;> simp only [K.joinL, h.cell?, ih1, ih2]
+  | _ => cases r <;> rfl
+
+theorem Store.Same.join {s1 s2 : Store} (h : s1.Same s2) : K.join s1 = K.join s2 := by
+  funext a b
+  induction a generalizing b with
+  | cell a1 a2 ih1 ih2 => cases b <;> simp only [K.join, h.joinL, ih1, ih2]
+  | _ => cases b <;> simp only [K.join, h.joinL]
+
+theorem Store.Same.pick6 {s1 s2 : Store} (h : s1.Same s2) : K.pick6 s1 = K.pick6 s2 := by
+  funext c a b; simp only [K.pick6, h.join]
 
 theorem Store.Same.evOp {s1 s2 : Store} (h : s1.Same s2) : Link.evOp s1 = Link.evOp s2 := by
   funext go k op t
@@ -345,7 +360,7 @@ theorem Store.Same.chk {s1 s2 : Store} (h : s1.Same s2) (tab : Tr Row) (n base :
     chk s1 tab n base = chk s2 tab n base := by
   funext c
   induction c <;> funext k f <;>
-    simp only [Link.chk, h.arg, h.arg2, h.cell?, h.ev, h.isRef, h.le, h.slotP, h.slotD, h.editP, h.subst, *]
+    simp only [Link.chk, h.arg, h.arg2, h.cell?, h.ev, h.isRef, h.le, h.slotP, h.slotD, h.editP, h.subst, h.pick6, *]
 
 /-! ## Runs of `+mink` of a bounded depth -/
 
@@ -633,9 +648,9 @@ theorem chk_prod (n : Nat) :
     cases h
     rw [Store.arg2_sound hC hc, Store.cell?_sound hC hcd] at hm
     rcases en_inv_n6 hm with ⟨t, m⟩ | ⟨t, m⟩
-    · exact pick6_sound (ihp _ _ _ ha x gul _ hx (en_sub t))
+    · exact pick6_sound hC (ihp _ _ _ ha x gul _ hx (en_sub t))
         (Or.inl ⟨rfl, ihq _ _ _ hb x gul y hx (en_sub m)⟩)
-    · exact pick6_sound (ihp _ _ _ ha x gul _ hx (en_sub t))
+    · exact pick6_sound hC (ihp _ _ _ ha x gul _ hx (en_sub t))
         (Or.inr ⟨rfl, ihr _ _ _ hd x gul y hx (en_sub m)⟩)
   | six0 c ih =>
     intro k f r h x gul y hx hm

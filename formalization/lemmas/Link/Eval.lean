@@ -150,6 +150,8 @@ def K.eqK (st : Store) : K → K → K
   | .lit i, .lit j => bif i == j then .atom 0 else .any
   | .atom _, b => bif b.isCell st then .atom 1 else .any
   | a, .atom _ => bif a.isCell st then .atom 1 else .any
+  | .lit i, .cell b1 b2 => bif (K.cell b1 b2).isRef st (.r i) then .atom 0 else .any
+  | .cell a1 a2, .lit j => bif (K.cell a1 a2).isRef st (.r j) then .atom 0 else .any
   | _, _ => .any
 
 theorem eqK_sound {st : Store} (hS : st.OK) {a b : K} {x y : Noun} (hx : den st a x) (hy : den st b y) :
@@ -184,6 +186,22 @@ theorem eqK_sound {st : Store} (hS : st.OK) {a b : K} {x y : Noun} (hx : den st 
     | true =>
       obtain ⟨p, q, rfl⟩ := isCell_sound hS hc hx
       cases hy
+      simp [eqCode]; rfl
+  · rename_i i b1 b2
+    cases hc : K.isRef st (K.cell b1 b2) (.r i) with
+    | false => trivial
+    | true =>
+      have e : y = st.env i := isRef_sound hS _ _ _ hc hy
+      have hx' : x = st.env i := hx
+      subst hx'; subst e
+      simp [eqCode]; rfl
+  · rename_i a1 a2 j
+    cases hc : K.isRef st (K.cell a1 a2) (.r j) with
+    | false => trivial
+    | true =>
+      have e : x = st.env j := isRef_sound hS _ _ _ hc hx
+      have hy' : y = st.env j := hy
+      subst hy'; subst e
       simp [eqCode]; rfl
   · trivial
 
