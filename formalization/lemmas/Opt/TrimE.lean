@@ -1,5 +1,5 @@
 import lemmas.Glue.SoftHintBr
-import lemmas.Ska.OptTrimCnt
+import lemmas.Ska.OptBrUDriver
 
 /-!
 # (BR): the trim step under the weak bracket is a theorem (track OPT, run three)
@@ -14,9 +14,11 @@ or opened by no op).  It is `trim_keepsE` (`lemmas/Ska/OptTrimSim.lean`: the sim
   the pass keeps there), the trim step `Keeps`.  No premise.
 
 THE INVARIANT CARRIED THROUGH `+optimize` is not `Glue.BrW` (its set of keys is computed by the walk of the pass)
-but `BrU` of `lemmas/Ska/OptTrimCnt.lean` (the bracket up to keys that are not count-consistent; `trim_keeps_brU`,
-over the walk fact `trimWalk_cnt`).  NOT proved yet: `BrU` at the straight that enters `+optimize`, and `BrU` kept
-by the passes of `+optimize-once` (`+alias`: a named premise, held).
+but `BrU` of `lemmas/Ska/OptTrimCnt.lean` (the bracket up to keys that are not count-safe; `trim_keeps_brU`,
+over the walk fact `trimWalk_cnt`).  `lemmas/Ska/OptBrUDriver.lean`: the five passes other than `+alias` keep
+`BrU` (theorems), and `optimize_keeps_brU`: `+optimize` keeps the code on blocks with `DInvR bl BrU`, from the
+NAMED premise `AliasBrU` (`+alias` keeps `BrU`; owner track OPT).  NOT proved yet: `BrU` at the straight that
+enters `+optimize`.
 -/
 
 set_option linter.unusedSectionVars false
