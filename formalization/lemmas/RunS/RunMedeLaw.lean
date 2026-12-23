@@ -327,7 +327,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
     rfl
   have hpost : PostN sa sb laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
     refine ⟨⟨⟨wk.ok hok1 (wk.noPl hok1 hplA), by omega, hre, ?frame, fun x _ h => wk.soft_none h, ?sold, ?spold,
-      fun x _ => wk.cond x, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
+      fun x _ => wk.cond x, ?keep, ?front, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
       wk.soft_none hbo_s, ?regs, ?nodup,
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
       ⟨trivial, fun q hq => by cases hq⟩, ⟨trivial, fun e he => by cases he⟩, keysOK_ofSure _, fun q hq => (by cases hq),
@@ -413,6 +413,11 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
       intro x b hb
       have hx := (unpM_targets hok rank hrank hb).1
       refine ⟨⟨b.par, K x ++ b.body, b.fin⟩, ?_, rfl⟩
+      rw [hget_old x (Nat.ne_of_lt hx), hb]; rfl
+    case front =>
+      intro x b _ hb _
+      have hx := (unpM_targets hok rank hrank hb).1
+      refine ⟨K x, ?_⟩
       rw [hget_old x (Nat.ne_of_lt hx), hb]; rfl
     case ent => intro q hq; cases hq
     case regs => intro r hr; rw [lazyRegs_bunt] at hr; cases hr

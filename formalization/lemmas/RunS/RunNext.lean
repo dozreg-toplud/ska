@@ -433,6 +433,19 @@ theorem ReqOld.mono {sa sb : GenSf TM} {R R' : List Nat} (h : ReqOld sa sb R)
   obtain ⟨c, hc, b1, n1, k1, d1, a1, o1, r1⟩ := h o ho c' hc'
   exact ⟨c, hc, b1, n1, k1, d1, a1, o1, fun x hx => (r1 x hx).imp id (fun h' r hr => (h' r hr).elim Or.inl (hR r))⟩
 
+/-- (FRONT) of a block that is the same in the open code. -/
+theorem front_of_eq {ga gb : Gen TM} {o : Nat} {b : Blob}
+    (h : HoonMap.get (unpM gb) o = HoonMap.get (unpM ga) o) (hb : HoonMap.get (unpM ga) o = some b) :
+    ∃ K, HoonMap.get (unpM gb) o = some ⟨b.par, K ++ b.body, b.fin⟩ := ⟨[], by rw [h, hb]; rfl⟩
+
+/-- (FRONT) twice. -/
+theorem front_trans {g1 gb : Gen TM} {o : Nat} {b : Blob} {K1 : List Pole}
+    (h1 : HoonMap.get (unpM g1) o = some ⟨b.par, K1 ++ b.body, b.fin⟩)
+    (h2 : ∃ K, HoonMap.get (unpM gb) o = some ⟨b.par, K ++ (K1 ++ b.body), b.fin⟩) :
+    ∃ K, HoonMap.get (unpM gb) o = some ⟨b.par, K ++ b.body, b.fin⟩ := by
+  obtain ⟨K2, h2⟩ := h2
+  exact ⟨K2 ++ K1, by rw [h2, List.append_assoc]⟩
+
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`: every clause
 but (JUMPS).  (Apart since 2026-12-17: the ending shared by the calls of two parts hands these back toward any
 need and target, and (JUMPS) toward the targets that the blocks of the call jump to.) -/
@@ -459,6 +472,11 @@ structure PostN0 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   cond_old : ∀ k, k < sa.g.re → HoonMap.get sb.g.cond k = HoonMap.get sa.g.cond k
   /-- every old block stays, with its parameters -/
   keep : ∀ o b, HoonMap.get (unpM sa.g) o = some b → ∃ b', HoonMap.get (unpM sb.g) o = some b' ∧ b'.par = b.par
+  /-- (FRONT), since 2026-12-23 (Fable 5.2, run 44; for the epilogue of a deferred `%mean`, `CallShape.epi`): an
+  old block that holds no entry of the goal's need keeps its parameters and its terminator and gets ops only in
+  front (`+meet-lax` cuts only a block of an entry; `+collapse-lazy-atom` and the walks put ops in front). -/
+  front : ∀ o b, o < sa.g.bo → HoonMap.get (unpM sa.g) o = some b → (∀ q ∈ entries (A 0) laz whole, q.o ≠ o) →
+    ∃ K, HoonMap.get (unpM sb.g) o = some ⟨b.par, K ++ b.body, b.fin⟩
   /-- `then.nex` is a block without parameters, jumped to without arguments: a new block or the goal's target -/
   th_args : nex.th.args = []
   th_new : sa.g.bo ≤ nex.th.there ∨ nex.th.there = th.there

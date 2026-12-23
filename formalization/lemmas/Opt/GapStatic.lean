@@ -24,9 +24,11 @@ of every straight of `nary.cache` and of `mono.cache`.  With it `hO` is FIN's `o
 `OptStepInst.lean`, at the joint invariant) from `CacheOpt` at the states with `InvGL` and `StaticX`, and `CacheOpt` is `cacheOpt_of` (`EntryStatic.lean`):
 
 * its field `entry` (`EntryOK` against every oracle) is a THEOREM from `StaticX` (`entryAll_of_ok`);
-* its field `keeps` (what `+optimize` returns `Keeps` the entry) is the NAMED premise `KeepsCache` (BR), NOT
-  PROVED (owner track OPT): a statement at the states of the pokes.  The plain bracket of the trace hints is false
-  at the join of a deferred `%mean`.
+* its field `keeps` (what `+optimize` returns `Keeps` the entry) is the statement `KeepsCache` (BR), at the states
+  of the pokes.  SINCE RUN SIX IT IS A THEOREM with no premise (`QRetO.keepsCache`, `lemmas/Opt/GuardDriver.lean`):
+  the eighth Hoon round made `+trim-trace-hints` check the bracket of its input, and `passesH` names the checked
+  pass.  (The plain bracket of the trace hints is false at the join of a deferred `%mean`, which is why no
+  invariant of the entry gave it before.)
 
 THE ATTEMPT OF RUN THREE, ROLLED BACK IN RUN FOUR (2026-12-23): for some hours `KeepsCache` was derived from two
 named premises, `BrPrem` (the bracket up to keys that are not count-safe, `BrU`, at the straight that enters
@@ -242,9 +244,10 @@ theorem unaryP_staticB (hS : UnaryP StaticAnn) (hB : BrPrem) : UnaryP StaticB :=
 /-- **The state predicate beside `InvGL`**: `InvXN`, and `StaticAnn` of every straight of the two caches. -/
 def StaticX (st : StX M H) : Prop := InvQM (M := M) (H := H) (fun _ => StaticAnn) StaticAnn libT RGN st
 
-/-- **(BR), NAMED, NOT PROVED** (owner: track OPT): what `optArm passesH` returns on an entry of the two caches
-`Keeps` it, at the states with `InvGL` and `StaticX`.  (`optOK_keeps`, `OptInOK.lean`, gives it at an entry whose
-trace hints are bracketed in the plain form, which is false at the join of a deferred `%mean`.) -/
+/-- **(BR)**: what `optArm passesH` returns on an entry of the two caches `Keeps` it, at the states with `InvGL`
+and `StaticX`.  A THEOREM since run six of track OPT: `QRetO.keepsCache` (`lemmas/Opt/GuardDriver.lean`), no
+premise.  (`optOK_keeps`, `OptInOK.lean`, gives it at an entry whose trace hints are bracketed in the plain form,
+which is false at the join of a deferred `%mean`.) -/
 def KeepsCache (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
   ∀ st, InvGL (M := M) (H := H) libT pk st ∧ StaticX st → ∀ b c c',
     Treap.get st.cache.mono b = some c ∨ Treap.get st.cache.nary b = some c →
