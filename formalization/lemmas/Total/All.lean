@@ -170,6 +170,7 @@ import lemmas.Total.GExtReg
 import lemmas.Total.GFlag
 import lemmas.Total.GFree
 import lemmas.Total.GFreeReg
+import lemmas.Total.GhostKeepsI
 import lemmas.Total.GhostRun
 import lemmas.Total.Glue
 import lemmas.Total.GMerge
