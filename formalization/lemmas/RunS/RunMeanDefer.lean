@@ -277,6 +277,18 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     have hx : x ∈ flattenNeed subNed := by
       rcases h with h | h <;> simpa [Opt.poleRegs] using h
     exact (hreg x hx).1)
+  -- the view clauses of the bracket from `rew sx R`, in the form between two sides: the registers of `sub-ned`
+  -- (in use nowhere in `sx`) join the side at the step from `rew sx R` to `sx`, then ride through the bracket;
+  -- this is the rider-form argument of the pair's tail (`hQ` of `VwN.pairTail` with the need `sub-ned` riding)
+  have VQ : Total.VwTodo → Total.VwG (rew sx R) s5 laz.ents th.there (flattenNeed laz.sure.ned) nb.laz.ents prol
+      (flattenNeed nb.laz.sure.ned ++ flattenNeed subNed) := fun hT =>
+    Total.VwG.freshThen (s := rew sx R) (s' := sx) rfl rfl rfl rfl (Nat.le_refl _) hR
+      (fun ents y b j hb hj r hr hm => by
+        obtain ⟨b', hb', hf⟩ := Total.viewE_args_open hb hj hr
+        exact (hun r hm).blk y b' hb' (List.mem_append_right _ hf))
+      (fun r hr => (hreg r hr).1)
+      (VB hT (flattenNeed subNed) (fun x hx => by simpa [Opt.poleRegs] using hx)
+        (fun x hx => by simpa [Opt.poleRegs] using hx) (fun x hx => ⟨(hreg x hx).2, hnl x hx⟩))
   obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rp p hp region PQ
     (surP := ⟨subNed, HoonSet.empty⟩)
     (fun r hr => ⟨(hreg r hr).1, Nat.lt_of_lt_of_le (hreg r hr).2 PB.re_le⟩)
