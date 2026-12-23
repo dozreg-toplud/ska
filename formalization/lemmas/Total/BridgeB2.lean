@@ -23,7 +23,7 @@ plan.  Here: the bells with a straight in `c'` are those of the start cache and 
   clause excludes.
 * `wanted_char` (THEOREM): along the plan's list, from each of its caches `C`: a wanted bell has a straight in
   `c'`; a straight of `c'` is in `C` or wanted; the asks of a miss whose class `C` does not hold are wanted.
-* **`bridge`** (THEOREM): (DEM-BRIDGE), `Bridge` of `DemBridge.lean`.
+* **`bridge`**, **`bridge_thm : Bridge`** (THEOREMS): (DEM-BRIDGE), `Bridge` of `DemBridge.lean`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -458,8 +458,13 @@ theorem bridge {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
         · exact hs (w1 k (of_decide_eq_true h))
       rw [if_neg hcond, hc']
 
+/-- **`Bridge` (`DemBridge.lean`) is a theorem.** -/
+theorem bridge_thm : Bridge :=
+  fun _ _ _ _ _ _ _ _ _ _ hS hr hN hw hd hD hm => bridge hS hr hN hw hd hD hm
+
 end Formalization.SkaModel.Total
 
+#print axioms Formalization.SkaModel.Total.bridge_thm
 #print axioms Formalization.SkaModel.Total.asked_has
 #print axioms Formalization.SkaModel.Total.asked_of_node
 #print axioms Formalization.SkaModel.Total.wanted_char

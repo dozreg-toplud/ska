@@ -18,8 +18,8 @@ Rows first (executed 2026-12-23, native with the mug memo, the 20 streams of run
 `T/t28/rows`: `PlanIns.lean.txt`, `gall.sh`): the Bool mirror of the three fields at every step of the plan of
 every compile of the streams, 0 false.
 
-* `ClsS S`: the table of classes: a bell is in its class, `S` is constant on a class, the two orders of a class have
-  the same members.  (At the instance: `SccIs` through `sccOrd`.)  `ClsS.partS : PartS S`.
+* `ClsS S` (`DemBridge.lean`): the table of classes: a bell is in its class, `S` is constant on a class, the two
+  orders of a class have the same members.  (At the instance: `SccIs` through `sccOrd`.)  `ClsS.partS : PartS S`.
 * `planInv_start` (THEOREM): the start cache has it, from `WholeS S c0` and `SureDom c0`.
 * `planInv_step` (THEOREM): a compile of a class of `S` keeps it, and the cache behind is above the cache in front.
 * `planInv_all` (THEOREM): so does `Drv.compileAll` along a list of classes of `S`.
@@ -35,14 +35,6 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compi
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
-
-/-- **The table of classes**: a bell is in its class, `S` is constant on a class, and the two orders of a class
-have the same members. -/
-structure ClsS (S : Bell → List Bell × List Bell) : Prop where
-  self : ∀ b, b ∈ (S b).1
-  same : ∀ k a, a ∈ (S k).1 → S a = S k
-  ord : ∀ k, ∀ b ∈ (S k).2, b ∈ (S k).1
-  mem : ∀ k, ∀ b ∈ (S k).1, b ∈ (S k).2
 
 theorem ClsS.partS {S : Bell → List Bell × List Bell} (h : ClsS S) : PartS S where
   ord := h.ord

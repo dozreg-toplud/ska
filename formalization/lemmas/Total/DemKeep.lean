@@ -39,9 +39,6 @@ structure PartS (S : Bell → List Bell × List Bell) : Prop where
   ord : ∀ k, ∀ b ∈ (S k).2, b ∈ (S k).1
   part : ∀ k k' a, a ∈ (S k).1 → a ∈ (S k').1 → ∀ x ∈ (S k').1, x ∈ (S k).1
 
-/-- Every class of `S` is wholly in `nary.cache` or wholly out of it. -/
-def WholeS (S : Bell → List Bell × List Bell) (c : Drv.Cache) : Prop := ∀ k, Drv.Whole c (S k).1
-
 theorem WholeS.same {S : Bell → List Bell × List Bell} {c d : Drv.Cache} (h : WholeS S c)
     (e : ∀ b, Drv.get d.nary b = Drv.get c.nary b) : WholeS S d := by
   intro k a ha hs x hx
