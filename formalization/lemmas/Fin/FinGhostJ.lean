@@ -23,6 +23,9 @@ THEOREM at the pokes of the instance, by the split of 2026-12-23:
 `ghost_fastJ`: the `.fast` clause, from the gate-free dichotomy (`Total.fast_needOf`, `Total.fast_shape`) and the
 two gated facts `ghost_fast_drop`, `ghost_fast_same`.
 
+`needOf_code`, `needOf_codeJ`: a bell with code has a need under the poke (the input `hNm` of the backward
+clause), from `Total.direAnswersN`.
+
 NOT here: `GhostKeepsL` (the births `NaryBornL` / `MonoBornL` of the backward clause: one environment at every
 library); it takes the backward track's twin of the birth at a run, at the same split.
 -/
@@ -154,10 +157,42 @@ theorem ghostKeepsJ (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Tota
     ghost_pokeJ A0 hrf hsoft hW hWN hF hI hQ (Or.inr ⟨s, f, rfl⟩) hp
   fast := fun st Q r q p st' _ hQ hp => ghost_fastJ A0 env fold frozen hQ.tab hp
 
+/-! ## A bell with code has a need under the poke (`hNm` of the backward clause) -/
+
+/-- **A bell with code has a need under the poke, in either mode**: a `%dire` poke returns at a bell with code
+(`Total.direAnswersN`) with a straight (`Total.dire_code`), whose need is the need the poke answers with. -/
+theorem needOf_code (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs} {fold frozen : Bool}
+    (hsoft : SoftRetX M Total.Regs libT sccFuelX) (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
+    {st : StX M H} (hI : InvM (gul := gul) libT st) {b : Bell} {nm : Nomm}
+    (hb : realOf st.long.code b = some nm) (m : Bool) :
+    ∃ nd, SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st b m = some nd := by
+  have hbc : ∃ e, Treap.get st.long.code b = some e :=
+    Option.isSome_iff_exists.mp (realOf_some_iff.mp (by rw [hb]; rfl))
+  obtain ⟨r, hr⟩ := direAnswersN (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft)
+    (memberOpt_of hWN hF) hI.n hbc m
+  obtain ⟨p', st2⟩ := r
+  obtain ⟨-, ⟨c', hc'⟩, -⟩ := dire_code (stepArms_I A0 env fold frozen) hI.n hr
+  subst hc'
+  exact ⟨c'.need, needOf_of_poke hr⟩
+
+/-- **`hNm` from the joint invariant**: the input of the backward clause (`monoBornL_contractBwd`,
+`naryOKBL_contractBwd`, `lemmas/Bwd/BwdGhostJ.lean`) in its form: a bell with code has a need by subject. -/
+theorem needOf_codeJ (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs} {fold frozen : Bool}
+    (hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX) (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
+    {st : StX M H} (hI : InvJ st) :
+    ∀ b nm, realOf st.long.code b = some nm →
+      ∃ nd, SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st b true = some nd := by
+  intro b nm hb
+  haveI : Comp.LibAt Comp.libRow := ⟨⟩
+  exact needOf_code (libS := Comp.libRow) (gul := A 0) A0 (hsoft Comp.libRow) hW hWN hF (hI Comp.libRow (A 0)) hb
+    true
+
 end QRet
 end SkaModel
 end Formalization
 
+open Formalization.SkaModel.QRet in
+#print axioms needOf_codeJ
 open Formalization.SkaModel.QRet in
 #print axioms ghost_fastJ
 open Formalization.SkaModel.QRet in

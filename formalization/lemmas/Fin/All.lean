@@ -33,6 +33,7 @@ import lemmas.Fin.FinMonoStart
 import lemmas.Fin.FinMonoPoke
 import lemmas.Fin.FinFrameBlur
 import lemmas.Fin.FinNommAns
+import lemmas.Fin.FinOracleCapM
 import lemmas.Fin.FinContract
 import lemmas.Fin.FinNommCap
 import lemmas.Fin.FinDetSame
