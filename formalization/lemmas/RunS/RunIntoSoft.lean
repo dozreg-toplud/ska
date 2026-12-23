@@ -1134,7 +1134,8 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
     (∀ l, l < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ l) →
       HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
     (∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, ∃ e ∈ entries (A 0) nex.laz whole,
-      (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none) ∨
+      (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none ∧
+        ∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨ r ∈ flattenNeed e.sur.ned) ∨
       ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
         HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o ∧ noLax q.sur.ned = true ∧
         (∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨ r ∈ flattenNeed e.sur.ned) ∧
@@ -1359,7 +1360,9 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
     obtain ⟨t, ht, b, hb, e1, e2⟩ := hH q hq
     refine ⟨_, hTq t ht, ?_⟩
     rcases hB t (List.mem_cons_of_mem _ ht) b hb with ⟨h1, h2, h3⟩ | ⟨p, p', h1, h2, h3, h4, h5, hT5⟩
-    · exact Or.inl ⟨h1, by rw [e1]; exact h2, by rw [e1]; exact h3⟩
+    · exact Or.inl ⟨h1, by rw [e1]; exact h2, by rw [e1]; exact h3, fun r hr => by
+        rw [e2] at hr
+        exact (rN t (List.mem_cons_of_mem _ ht) r (List.mem_flatMap.2 ⟨b, hb, hr⟩)).2⟩
     · refine Or.inr ⟨p, p', h1, by rw [e1]; exact h2, by rw [e1]; exact h3, by rw [e1]; exact h4, h5, ?_, ?_,
         by rw [e2]; exact hT5⟩
       · rw [e2]
@@ -1645,6 +1648,12 @@ theorem into_celKeep {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : L
     (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) : CelKeep s s' ∧ CelLab s' s.g.bo := by
   obtain ⟨_, T, M, _⟩ := intoLS_intW h hok
   exact frontHop_celKeep (M.frontD (D := fun _ => True) (fun _ _ => trivial) (fun _ _ => trivial))
+
+/-- **(PAR-KEEP) of `+into`** (run 47). -/
+theorem into_parKeep {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) : ParKeep s s' := by
+  obtain ⟨_, T, M, _⟩ := intoLS_intW h hok
+  exact frontHop_parKeep (M.frontD (D := fun _ => True) (fun _ _ => trivial) (fun _ _ => trivial))
 
 /-- **(FRONT) of `+into`** (Fable 5.2, run 44): in the open code every old block keeps its parameters and its
 terminator and gets ops only in front (`FinKeep`). -/

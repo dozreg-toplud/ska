@@ -2072,7 +2072,7 @@ theorem collapse_law_none (s : GenSf TM) (th : Nat) (lok : LS) (ents : List (Laz
       ⟨⟨Need.this s2.g.re, lok⟩, ents⟩ (jmp0 th) := by
     refine ⟨rfl, hG.th_blk, hG.th_soft, hG.ent, ?_, ?_, ?_, ?_,
       ⟨fun h => Bool.noConfusion (show true = false from h), fun q hq => hG.own.ent q hq⟩,
-      ⟨hG.cel.thC, hG.cel.entC⟩⟩
+      ⟨hG.cel.thC, hG.cel.entC, hG.cel.entP⟩⟩
     · intro x hx
       rw [e1] at hx
       rcases List.mem_cons.1 hx with rfl | hx

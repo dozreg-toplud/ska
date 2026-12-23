@@ -46,6 +46,8 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
     (hB : s'.g.blocks = s.g.blocks := by rfl) : PostN s s' laz th region ⟨laz, th⟩ where
   shape := hSh
   celKeep := CelKeep.same hB
+  parKeep := ParKeep.same hB
+  entReg := EntReg.refl _ _
   celG := hG.cel.same hB
   defs := Defs.sameU hU hsoft
   once := fun x hx => (hG.once x hx).sameU hU hsoft
@@ -117,7 +119,7 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
     (hkeys : KeysOK laz')
     (hJ : Jmps s s' (fun t => t = th.there)) (hN : ∀ x, NoDef s x → NoDef s' x)
     (hNJ : NoJmp s' s.g.bo) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
-    (hSh : BlkShape s → BlkShape s') (hK : CelKeep s s') (hCG : CelG s' laz' (jmp0 s.g.bo)) :
+    (hSh : BlkShape s → BlkShape s') (hK : CelKeep s s') (hPK : ParKeep s s') (hCG : CelG s' laz' (jmp0 s.g.bo)) :
     PostN1 s s' laz th region ⟨laz', jmp0 s.g.bo⟩ := by
   have hE : entries (A 0) laz' whole = entries (A 0) laz whole := by simp only [entries, hents]
   have hlt : ∀ q ∈ entries (A 0) laz whole, q.o < s.g.bo := fun q hq => (hG.ent q hq).lt hok
@@ -125,6 +127,8 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
     { ok := ok'
       shape := hSh
       celKeep := hK
+      parKeep := hPK
+      entReg := EntReg.sub _ (fun q hq => by rw [hents] at hq; exact hq)
       celG := hCG
       defs := fun x _ _ h => hN x h
       once := fun x hx => hN x (hG.once x (hregs x hx))
@@ -227,10 +231,11 @@ theorem emit_post {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) 
       (hp := fun d hd' => by simp [opDsts, hd] at hd')
       (ho := OpsCel.of_noSplit (fun p hp => by
         rw [List.mem_singleton.1 hp]; exact splitOf_of_noDst hd)))
-    (hK := CelKeep.emitS _ _)
+    (hK := CelKeep.emitS _ _) (hPK := ParKeep.emitS _ _)
     (hCG := ⟨CelLab.emitS_new s (OpsCel.of_noSplit (fun p hp => by
         rw [List.mem_singleton.1 hp]; exact splitOf_of_noDst hd)),
-      fun q hq => (hG.cel.entC q hq).emitS_old ((hG.ent q hq).lt hok) _⟩)
+      fun q hq => (hG.cel.entC q hq).emitS_old ((hG.ent q hq).lt hok) _,
+      fun q hq => (hG.cel.entP q hq).emitS_old ((hG.ent q hq).lt hok) _⟩)
     region hok ok' hG rfl rfl (fun x hx => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)])
     ⟨_, by rw [get_unpM_emitS, if_pos rfl], rfl⟩ rfl rfl rfl (fun _ _ => rfl) rfl (fun _ h => h) hG.nodup
     (hst.lax laz (List.mem_singleton.2 rfl)) (hst.norm laz (List.mem_singleton.2 rfl))
