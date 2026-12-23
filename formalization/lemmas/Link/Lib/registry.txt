@@ -89,7 +89,7 @@ s10/double-int | Pill.double_int.battery | simp | doubleInt_l2
 # gate (its link is a hypothesis): `biff_l2`, not registered.
 s16/div | Pill.div.battery | rw | div_l2 lib _ _ _ _ (by omega)
 s15/bex | Pill.bex.battery | simp | bex_l2
-s15/rsh | Pill.rsh.battery | rw | rsh_l2 lib _ _ _ _ _ _ (by first | exact BiteIs.cell _ _ | exact Or.inr ⟨rfl, rfl⟩)
+s15/rsh | Pill.rsh.battery | rw | rsh_l2 lib _ _ _ _ _ _ (by first | exact Hoon.BiteIs.cell _ _ | exact Or.inr ⟨rfl, rfl⟩)
 s15/met | Pill.met.battery | simp | met_l2
 s15/dis | Pill.dis.battery | simp | dis_l2
 s15/con | Pill.con.battery | simp | con_l2
