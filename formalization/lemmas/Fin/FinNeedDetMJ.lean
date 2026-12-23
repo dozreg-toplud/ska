@@ -11,8 +11,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 (MONO-CODE), and of the fall branch of the forward half by arguments (`contractFwd_of_fall`): `NeedDetM` at every
 bell, at the needs of a joint ghost table of a state with the joint invariant.
 
-* `PureUMJ`: NAMED PREMISE (owner: track FIN): (PURE-UM) of the flags of every state with the joint invariant.
-* **`needDetMJ`**: `NeedDetMJ pk` from it: `needDetM_real` at the clause `ent` of the ghost table.
+* **`needDetMJ`**: `NeedDetMJ pk` at every `pk`, with NO premise: `needDetM_real` at the clause `ent` of the
+  ghost table ((PURE-UM) is a theorem since the conjunct of `PureBellN`, `pureUM_pureS`).
 * `bellMJ`: the two-subject form at the same states (what the state-free oracle of `+mink` takes,
   `FinOracleM.lean`).
 -/
@@ -30,22 +30,18 @@ open Formalization.Tarjan Formalization.Hoon
 
 variable {M : Type → Type → Type} [Treap M] {H : Type}
 
-/-- **(PURE-UM) at the states of the pokes**, NAMED (owner FIN): `+mink` on the formula of a bell that has code
-and runs statically in the code table of a state with the joint invariant returns a product, at the same fuels on
-every subject that fits the bell. -/
-def PureUMJ (M : Type → Type → Type) [Treap M] (H : Type) : Prop :=
-  ∀ st : StX M H, InvJ st → PureUM (PureS (realOf st.long.code))
-
-/-- **(NEED-DET-M) at the states of the pokes**, from (PURE-UM) there. -/
-theorem needDetMJ (hpm : PureUMJ M H) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : NeedDetMJ pk :=
-  fun st Q hI hQ b => needDetM_real (hI.invK libS) (hpm st hI) (hQ.tab libS (A 0)).ent b
+/-- **(NEED-DET-M) at the states of the pokes**: on a subject that fits a bell and the subject `+soft-cons`
+rebuilds of it for the need of the bell in a joint ghost table, `+mink` of the bell's formula ends at the same
+fuel with tones that are `ToneSame`.  No premise. -/
+theorem needDetMJ (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : NeedDetMJ pk :=
+  fun st Q hI hQ b => needDetM_real (hI.invK libS) (hQ.tab libS (A 0)).ent b
 
 /-- The two-subject form: on two subjects that fit a bell and agree at its need in a joint ghost table, at the
 same fuel and every gate, `+mink` gives outcomes that are `ToneSame`. -/
-theorem bellMJ (hpm : PureUMJ M H) {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st : StX M H}
+theorem bellMJ {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st : StX M H}
     {Q : Bell → Option (Straight TM)} (hI : InvJ st) (hQ : GhostJ pk st Q) :
     BellMAll (realOf st.long.code) (gneed Q) :=
-  fun gul n => bellM_real (hI.invK libS) (hpm st hI) (hQ.tab libS (A 0)).ent n
+  fun gul n => bellM_real (hI.invK libS) (hQ.tab libS (A 0)).ent n
 
 end QRet
 end SkaModel

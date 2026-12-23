@@ -31,10 +31,12 @@ FORMULA (`minkF`), at the same fuel of `minkF` (the slack of the contract is 0 o
   **`bellM_all`**: every bell with a need, on two fitting subjects that agree at its need, same fuel of `+mink`,
   outcomes `ToneSame`.
 
-**NAMED PREMISE (owner: track FIN): (PURE-UM)**, `PureUM PureB`: `+mink` on the formula of a bell flagged pure
-returns a product, at the same fuels on every subject that fits the bell.  A DROPPED call (`CallCl`, first
-branch) meets two subjects that are not related at all; the coarse walk closes it by (PURE-U), which is about the
-fuel of the NOMM, and the fuel of the formula does not follow from it.
+**HYPOTHESIS OF THE WALK: (PURE-UM)**, `PureUM PureB`: `+mink` on the formula of a bell flagged pure returns a
+product, at the same fuels on every subject that fits the bell.  A DROPPED call (`CallCl`, first branch) meets
+two subjects that are not related at all; the coarse walk closes it by (PURE-U), which is about the fuel of the
+NOMM, and the fuel of the formula does not follow from it.  At the semantic reading of the flag (`PureS`) it is a
+THEOREM: `pureUM_pureS` (`FinDetMinkPoke.lean`), from the conjunct (FUEL-SAME) of `PureBellN`
+(`FinPureStatic.lean`: `evalFin_static`, `Bake.annot_pure_fuel`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -843,9 +845,9 @@ theorem mackSame_of_cl (hc : CodeOK libT code) {need : Bell → Option NeedOrd}
 
 /-! ## 8. The law over a tree -/
 
-/-- **(PURE-UM), NAMED PREMISE (owner: track FIN).**  `+mink` on the formula of a bell flagged pure returns a
-product on every subject that fits the bell, at the same fuels on every such subject.  (The first half follows
-from `PureS` by `nomm_agree`; the second is the twin of `efGo_static` at the fuel of `+mink`, not proved.) -/
+/-- **(PURE-UM).**  `+mink` on the formula of a bell flagged pure returns a product on every subject that fits
+the bell, at the same fuels on every such subject.  A theorem at `PureS`: `pureUM_pureS`
+(`FinDetMinkPoke.lean`). -/
 def PureUM (PureB : Bell → Prop) : Prop :=
   ∀ b, PureB b → RetsOn libT (SkaModel.Fits b.less) b.fol ∧ FuelSame libT (SkaModel.Fits b.less) b.fol
 
