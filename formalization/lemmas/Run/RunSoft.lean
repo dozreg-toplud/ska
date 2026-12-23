@@ -359,10 +359,10 @@ def eqRUNSA (ans : CallAns) (gul : Noun) (w : World σ) (code : Bell → Option 
 parameter: the form that `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read (`lemmas/RunS/RunRef.lean` gives it
 from `eqRUNSA`). -/
 def eqRUNS (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm)
-    (goal : CGoalL LS) (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) : Eqn :=
-  RunNexS w s1 nex subj f (riders nex.th.there rs) ≐
-  match nommF libT (A 0) code fuel w.trace subj nm with
-  | some (Tone.zero v) => KS w s0 goal v f' rs
+    (goal : CGoalL LS) (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) (gul : Noun := A 0) : Eqn :=
+  RunNexS (gul := gul) w s1 nex subj f (riders nex.th.there rs) ≐
+  match nommF libT gul code fuel w.trace subj nm with
+  | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
   | r => r
 
 /-- **(RUN) at every state**: `lawRUNA` with `RunS`, the conclusion up to the content of mean frames whether or not

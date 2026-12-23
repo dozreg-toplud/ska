@@ -25,6 +25,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. The subject that `+soft-cons` rebuilds -/
 
@@ -154,23 +155,23 @@ the reference runs with less than `n` fuel, and the calls by subject that it run
   that `+soft-cons` rebuilds of `x` (`Reb`) answers as the reference on `x`.
 * `nok`: the second clause of `OracleOK`.
 * `trace`: `OracleBlind` (b), as it is: at every gate, on every call. -/
-structure OracleAt (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (n k : Nat) :
+structure OracleAt (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (n k : Nat) (gul : Noun := A 0) :
     Prop where
   args : ∀ st b nm x vals t r m, m < n → code b = some nm → SkaModel.Fits b.less x →
-    (need b).bind (fun nd => split nd x) = some vals → nommF libT (A 0) code m t x nm = some r →
-    sameAnswer (O.call st b false vals t (A 0)) (some (r, st))
+    (need b).bind (fun nd => split nd x) = some vals → nommF libT gul code m t x nm = some r →
+    sameAnswer (O.call st b false vals t gul) (some (r, st))
   subj : ∀ st b nm x t r m, m < n + k → code b = some nm → SkaModel.Fits b.less x →
-    nommF libT (A 0) code m t x nm = some r → sameAnswer (O.call st b true [x] t (A 0)) (some (r, st))
+    nommF libT gul code m t x nm = some r → sameAnswer (O.call st b true [x] t gul) (some (r, st))
   soft : ∀ st b nm nd x y t r m, m < n + k → code b = some nm → need b = some nd →
     SkaModel.Fits b.less x → Reb nd b.less x y →
-    nommF libT (A 0) code m t x nm = some r → sameAnswer (O.call st b true [y] t (A 0)) (some (r, st))
-  nok : ∀ st u f r m, m < n → minkF libT (A 0) m [] u f = some r → O.nok st u f (A 0) = some (r, st)
+    nommF libT gul code m t x nm = some r → sameAnswer (O.call st b true [y] t gul) (some (r, st))
+  nok : ∀ st u f r m, m < n → minkF libT gul m [] u f = some r → O.nok st u f gul = some (r, st)
   trace : ∀ st b m vals t t' gul, t.map blurFrame = t'.map blurFrame →
     sameAnswer (O.call st b m vals t gul) (O.call st b m vals t' gul)
 
 /-- A smaller fuel, a smaller bound of the calls by subject: a weaker predicate. -/
 theorem OracleAt.weaken {O : Oracle σ} {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {n k n' k' : Nat}
-    (h : OracleAt O code need n k) (hn : n' ≤ n) (hk : n' + k' ≤ n + k) : OracleAt O code need n' k' where
+    (h : OracleAt (gul := gul) O code need n k) (hn : n' ≤ n) (hk : n' + k' ≤ n + k) : OracleAt (gul := gul) O code need n' k' where
   args := fun st b nm x vals t r m hm => h.args st b nm x vals t r m (by omega)
   subj := fun st b nm x t r m hm => h.subj st b nm x t r m (by omega)
   soft := fun st b nm nd x y t r m hm => h.soft st b nm nd x y t r m (by omega)
@@ -179,21 +180,21 @@ theorem OracleAt.weaken {O : Oracle σ} {code : Bell → Option Nomm} {need : Be
 
 /-- One step down in the fuel: what a case of (RUN) at the fuel `n + 1` hands to the law of a sub-nomm at `n`. -/
 theorem OracleAt.pred {O : Oracle σ} {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {n k : Nat}
-    (h : OracleAt O code need (n + 1) k) : OracleAt O code need n k :=
+    (h : OracleAt (gul := gul) O code need (n + 1) k) : OracleAt (gul := gul) O code need n k :=
   h.weaken (Nat.le_succ n) (by omega)
 
 /-- Down to the fuel 1, where the reference returns at `n` (so `n` is not 0): what a case of (RUN) hands to the law
 of `[%0 1]`, which is run at the fuel 1. -/
 theorem OracleAt.one {O : Oracle σ} {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {n k : Nat}
-    (h : OracleAt O code need n k) {gul : Noun} {t : Trace} {x : Noun} {nm : Nomm} {r : Tone}
-    (hr : nommF libT gul code n t x nm = some r) : OracleAt O code need 1 k := by
+    (h : OracleAt (gul := gul) O code need n k) {t : Trace} {x : Noun} {nm : Nomm} {r : Tone}
+    (hr : nommF libT gul code n t x nm = some r) : OracleAt (gul := gul) O code need 1 k := by
   cases n with
   | zero => cases hr
   | succ m => exact h.weaken (by omega) (by omega)
 
 theorem OracleAt.oneS {O : Oracle σ} {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {n k : Nat}
-    (h : OracleAt O code need n k) {gul : Noun} {t : Trace} {x : Noun} {nm : Nomm}
-    (hr : (nommF libT gul code n t x nm).isSome = true) : OracleAt O code need 1 k := by
+    (h : OracleAt (gul := gul) O code need n k) {t : Trace} {x : Noun} {nm : Nomm}
+    (hr : (nommF libT gul code n t x nm).isSome = true) : OracleAt (gul := gul) O code need 1 k := by
   cases n with
   | zero => cases hr
   | succ m => exact h.weaken (by omega) (by omega)

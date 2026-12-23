@@ -26,8 +26,8 @@ of code the compiler returns is all that the interpreter needs.
 * `FrameRel N fi fm`: the frame `fi` of an interpreter trace stands for the
   frame `fm` of a `+mink` trace.  Frames that both push are equal; the
   interpreter's `[%meaf a vals]` stands for `[%mean trap]` when `vals` is the
-  split of `trap` and `trap` fits `a`; `[%meac n]` stands for `[%mean trap]`
-  when the trap computes `n`.  `ToneRel` lifts it to tones.
+  split of a noun that fits `a` and has the `+mack` of `trap`; `[%meac n]`
+  stands for `[%mean trap]` when the trap computes `n`.  `ToneRel` lifts it to tones.
 * `OracleFwdAt`, `OracleBwd`, `OracleSteps`: an oracle answers calls as
   `+mink` runs them, in the two directions, and its answers keep an invariant;
   the forward one answers the calls by subject `k` fuel ahead (`OracleFwd` at
@@ -182,18 +182,39 @@ theorem MackSame.rend {lib : Lib} {trap' trap : Noun} (hm : MackSame lib trap' t
   exact ⟨fun ⟨k, hk⟩ => rend_of_mack lib (fun n => (hz n).1) (fun n => (hz n).2) hr.1 hk,
     fun ⟨k, hk⟩ => rend_of_mack lib (fun n => (hz n).2) (fun n => (hz n).1) hr.2 hk⟩
 
+/-- A cell has its own `+mack`. -/
+theorem MackSame.refl (lib : Lib) (h t : Noun) : MackSame lib (C h t) (C h t) :=
+  ⟨_, _, _, _, rfl, rfl, fun _ => Iff.rfl, Iff.rfl⟩
+
+theorem MackSame.symm {lib : Lib} {a b : Noun} (h : MackSame lib a b) : MackSame lib b a := by
+  obtain ⟨h', t', h, t, e1, e2, hz, hr⟩ := h
+  exact ⟨h, t, h', t', e2, e1, fun n => (hz n).symm, hr.symm⟩
+
+theorem MackSame.trans {lib : Lib} {a b c : Noun} (h1 : MackSame lib a b) (h2 : MackSame lib b c) :
+    MackSame lib a c := by
+  obtain ⟨ha, ta, hb, tb, e1, e2, hz, hr⟩ := h1
+  obtain ⟨hb', tb', hc, tc, e3, e4, hz', hr'⟩ := h2
+  subst e1 e4
+  rw [e2] at e3
+  cases e3
+  exact ⟨ha, ta, hc, tc, rfl, rfl, fun n => (hz n).trans (hz' n), hr.trans hr'⟩
+
 /-- The frame `fi` of an interpreter trace stands for the frame `fm` of a
 `+mink` trace: both render to the same tank. -/
 inductive FrameRel (lib : Lib) (N : Needs) : Frame → Frame → Prop where
   /-- A frame of a dynamic hint that `+mink` keeps, pushed by `%hdp` or by a
   failed scry. -/
   | same {tag : Nat} {d : Noun} : stopTag tag = true → FrameRel lib N (tag, d) (tag, d)
-  /-- A deferred `%mean`: the arm `a` of the trap, on the split of the trap.
-  The bell is one that `+poke` takes (`+validate-bell`). -/
-  | meaf {a : Bell} {vals : List Noun} {h t : Noun} {nd : NeedOrd} :
+  /-- A deferred `%mean`: the arm `a` of the trap, on the split of a trap
+  `[h t]` that fits `a` and has `a`'s formula as its head; the trap of
+  `+mink` is any noun with the `+mack` of `[h t]` (`MackSame`; `[h t]`
+  itself is one, `MackSame.refl`).  The only reader of the content of a frame
+  is the renderer, so the trap is seen through `+mack` here as it is at
+  `meac` and `mear`.  The bell is one that `+poke` takes (`+validate-bell`). -/
+  | meaf {a : Bell} {vals : List Noun} {h t trap : Noun} {nd : NeedOrd} :
       Bell.ofNoun? a.toNoun = some a → Fits a.less (C h t) → a.fol = h →
-      N a false = some nd → split nd (C h t) = some vals →
-      FrameRel lib N (Tag.meaf, C a.toNoun (listNoun id vals)) (Tag.mean, C h t)
+      N a false = some nd → split nd (C h t) = some vals → MackSame lib (C h t) trap →
+      FrameRel lib N (Tag.meaf, C a.toNoun (listNoun id vals)) (Tag.mean, trap)
   /-- A constant `%mean`: the product of the trap. -/
   | meac {n trap : Noun} : MackRel lib trap n → FrameRel lib N (Tag.meac, n) (Tag.mean, trap)
   /-- A `%mean` whose trap the code REBUILT: a plain `%mean` frame on both
@@ -215,7 +236,7 @@ theorem FrameRel.mono {lib : Lib} {N N' : Needs} (hN : N ≤ N') {fi fm : Frame}
     (h : FrameRel lib N fi fm) : FrameRel lib N' fi fm := by
   cases h with
   | same ht => exact FrameRel.same ht
-  | meaf hv hf hfol hn hs => exact FrameRel.meaf hv hf hfol (hN _ _ _ hn) hs
+  | meaf hv hf hfol hn hs hm => exact FrameRel.meaf hv hf hfol (hN _ _ _ hn) hs hm
   | meac hm => exact FrameRel.meac hm
   | mear hm => exact FrameRel.mear hm
 

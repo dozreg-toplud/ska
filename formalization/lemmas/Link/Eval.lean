@@ -112,7 +112,7 @@ theorem isCell_sound {st : Store} (hS : st.OK) {k : K} {y : Noun} (h : k.isCell 
     simp only [K.isCell] at h
     cases hk : st.kids i with
     | none => rw [hk] at h; cases h
-    | some p => exact ⟨_, _, hy.trans (hS i p.1 p.2 hk)⟩
+    | some p => exact ⟨_, _, hy.trans (hS.1 i p.1 p.2 hk)⟩
   | _ => cases h
 
 def K.wut (st : Store) (k : K) : K :=
@@ -422,7 +422,7 @@ theorem evOp_sound (lib : Lib) {st : Store} (hS : st.OK) {go : K → Ref → Opt
         obtain ⟨y, m2, hy⟩ := hgo _ _ _ h x hx gul
         refine ⟨y, ?_, hy⟩
         show M lib gul x (C (A 11) (C (st.env i) (st.val nx))) y
-        rw [hS i _ _ htc]
+        rw [hS.1 i _ _ htc]
         exact m_11d tag m1 m2
       · cases h
   · cases h
@@ -448,7 +448,7 @@ theorem ev_sound (lib : Lib) {st : Store} (hS : st.OK) : ∀ (n : Nat) (k : K) (
         obtain ⟨r', m2, hr'⟩ := ih _ _ _ hb x hx gul
         rw [Store.cell?_sound hS hc]
         refine ⟨C l r', ?_, den_mkCell hl hr'⟩
-        have e : st.val (.r i) = C (st.val kd1) (st.val kd2) := hS i _ _ hkd
+        have e : st.val (.r i) = C (st.val kd1) (st.val kd2) := hS.1 i _ _ hkd
         rw [e] at m1 ⊢
         exact m_cell m1 m2
       · rename_i op t hc

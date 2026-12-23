@@ -23,6 +23,7 @@ import lemmas.Fin.FinCapeNorm
 import lemmas.Fin.FinInvC
 import lemmas.Fin.FinGapC
 import lemmas.Fin.FinCachedAsk
+import lemmas.Fin.FinGapTop
 import lemmas.Fin.FinFrameBlur
 import lemmas.Fin.FinNommAns
 import lemmas.Fin.FinContract

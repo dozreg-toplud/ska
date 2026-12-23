@@ -34,6 +34,8 @@ below and `Fits` lets an atom through.  So the socks that the trap computes are 
 (`knit_norm`, `pullLoop_norm`, `darn_norm`), from (CAPE-NORM) of the bell. -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.PokeF
@@ -319,15 +321,15 @@ theorem Ann.mean {code : Bell → Option Nomm} {p q : Nomm} {b : Bell} {body : N
 
 theorem Ann.seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {x : Noun}
     (h : Ann code (Nomm.n7 p q) x) :
-    Ann code p x ∧ ∀ m t v, nommF libT (A 0) code m t x p = some (Tone.zero v) → Ann code q v := by
+    Ann code p x ∧ ∀ m t v, nommF libT gul code m t x p = some (Tone.zero v) → Ann code q v := by
   obtain ⟨P, f, hA, hx⟩ := h
   obtain ⟨⟨g, hg⟩, Q, g', hq, hQ⟩ := annot_seven hc hA p q rfl
-  exact ⟨⟨P, g, hg, hx⟩, fun m t v hv => ⟨Q, g', hq, hQ x (A 0) m t v hx hv⟩⟩
+  exact ⟨⟨P, g, hg, hx⟩, fun m t v hv => ⟨Q, g', hq, hQ x gul m t v hx hv⟩⟩
 
 theorem Ann.direct {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {bl : Bell} {k : Option Noun}
     {x : Noun} (h : Ann code (Nomm.n2 p q (some (bl, k))) x) :
     Ann code p x ∧ Ann code q x ∧ ∃ nb, code bl = some nb ∧
-      ∀ m t vp, nommF libT (A 0) code m t x p = some (Tone.zero vp) → SkaModel.Fits bl.less vp := by
+      ∀ m t vp, nommF libT gul code m t x p = some (Tone.zero vp) → SkaModel.Fits bl.less vp := by
   obtain ⟨P, f, hA, hx⟩ := h
   obtain ⟨b, c, nb, hAp, hAq, hnb, hfit⟩ := annot_direct (p := p) (q := q) (bl := bl) (k := k) hA rfl
   refine ⟨⟨P, b, hAp, hx⟩, ⟨P, c, hAq, hx⟩, nb, hnb, fun m t vp hv => ?_⟩
@@ -337,13 +339,13 @@ theorem Ann.direct {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : 
 /-! ## 4. The trap `nomm-loop` of `+eval-finalized` -/
 
 /-- A bell returns on every subject that fits it, whenever its run ends. -/
-def PureBell (code : Bell → Option Nomm) (b : Bell) : Prop :=
+def PureBell (code : Bell → Option Nomm) (b : Bell) (gul : Noun := A 0) : Prop :=
   ∀ nb, code b = some nb → ∀ x, SkaModel.Fits b.less x → ∀ m t r,
-    nommF libT (A 0) code m t x nb = some r → ∃ v, r = Tone.zero v
+    nommF libT gul code m t x nb = some r → ∃ v, r = Tone.zero v
 
 /-- Every `&` of the flags `pure` of a flag table is right. -/
-def FlagSound (code : Bell → Option Nomm) (ft : FlagTab) : Prop :=
-  ∀ b tot, ft b = some (true, tot) → PureBell code b
+def FlagSound (code : Bell → Option Nomm) (ft : FlagTab) (gul : Noun := A 0) : Prop :=
+  ∀ b tot, ft b = some (true, tot) → PureBell (gul := gul) code b
 
 theorem tbind_pure {o : Option Tone} {k : Noun → Option Tone} {r : Tone} {Q : Noun → Prop}
     (h : tbind o k = some r) (hz : ∀ w, o = some w → ∃ a, w = Tone.zero a ∧ Q a) :
@@ -360,16 +362,16 @@ theorem andS_true {a b : Option Bool} (h : andS a b = some true) : a = some true
   | some x => cases x <;> simp_all [andS]
 
 theorem nommF_succ (code : Bell → Option Nomm) (n : Nat) (t : Trace) (x : Noun) (nm : Nomm) :
-    nommF libT (A 0) code (n + 1) t x nm =
-      nommStep libT (A 0) code (nommF libT (A 0) code n) (minkF libT (A 0) n) t x nm := rfl
+    nommF libT gul code (n + 1) t x nm =
+      nommStep libT gul code (nommF libT gul code n) (minkF libT gul n) t x nm := rfl
 
 /-- **The trap `nomm-loop` is right about `pure`**: where it answers `&` on a normal sock, the nomm returns on
 every subject that fits the sock, whenever its run ends, and the product fits the sock of the trap, which is
 normal. -/
-theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : FlagTab} (hft : FlagSound code ft) :
+theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : FlagTab} (hft : FlagSound (gul := gul) code ft) :
     ∀ (nm : Nomm) (sub s : Sock) (tot : Bool), efGo ft sub nm = some (s, true, tot) → sockNorm sub = true →
       sockNorm s = true ∧ ∀ x, SkaModel.Fits sub x → Ann code nm x → ∀ m t r,
-        nommF libT (A 0) code m t x nm = some r → ∃ v, r = Tone.zero v ∧ SkaModel.Fits s v := by
+        nommF libT gul code m t x nm = some r → ∃ v, r = Tone.zero v ∧ SkaModel.Fits s v := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -466,7 +468,7 @@ theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : Fl
         obtain ⟨a, hpa, -, hr⟩ := tbind_pure hr (fun w hw => fp x hx hap n t w hw)
         obtain ⟨g, -, -, hr⟩ := tbind_pure hr (fun w hw => fq x hx haq n t w hw)
         rw [hnb] at hr
-        have hr' : nommF libT (A 0) code n t a nb = some r := hr
+        have hr' : nommF libT gul code n t a nb = some r := hr
         obtain ⟨v, rfl⟩ := hft bl it hfb nb hnb a (hfit n t a hpa) n t r hr'
         exact ⟨v, rfl, fits_dunno v⟩
   | n3 p ih =>
@@ -626,14 +628,14 @@ theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : Fl
 
 /-- **`+eval-finalized` is right about `pure`** on a sound flag table. -/
 theorem evalFin_pure {code : Bell → Option Nomm} (hc : CodeOK libT code)
-    (hn : ∀ b nb, code b = some nb → sockNorm b.less = true) {ft : FlagTab} (hft : FlagSound code ft)
-    {b : Bell} {tot : Bool} (h : evalFin code ft b = some (true, tot)) : PureBell code b := by
+    (hn : ∀ b nb, code b = some nb → sockNorm b.less = true) {ft : FlagTab} (hft : FlagSound (gul := gul) code ft)
+    {b : Bell} {tot : Bool} (h : evalFin code ft b = some (true, tot)) : PureBell (gul := gul) code b := by
   intro nb hnb x hx m t r hr
   simp only [evalFin, hnb, Option.bind_some, Option.map_eq_some_iff] at h
   obtain ⟨⟨s, pu, to⟩, he, e⟩ := h
   have e' : pu = true ∧ to = tot := by simpa using e
   obtain ⟨rfl, rfl⟩ := e'
-  obtain ⟨-, f⟩ := efGo_pure hc hft nb b.less s to he (hn b nb hnb)
+  obtain ⟨-, f⟩ := efGo_pure (gul := gul) hc hft nb b.less s to he (hn b nb hnb)
   obtain ⟨v, rfl, -⟩ := f x hx ⟨SkaModel.Fits b.less, b.fol, hc b nb hnb, hx⟩ m t r hr
   exact ⟨v, rfl⟩
 
@@ -647,8 +649,8 @@ theorem sccF_none (code : Bell → Option Nomm) : ∀ l : List Bell, l.foldl (sc
 
 theorem sccFold_sound {code : Bell → Option Nomm} (hc : CodeOK libT code)
     (hn : ∀ b nb, code b = some nb → sockNorm b.less = true) :
-    ∀ (l : List Bell) (f ft' : FlagTab), FlagSound code f → l.foldl (sccF code) (some f) = some ft' →
-      FlagSound code ft'
+    ∀ (l : List Bell) (f ft' : FlagTab), FlagSound (gul := gul) code f → l.foldl (sccF code) (some f) = some ft' →
+      FlagSound (gul := gul) code ft'
   | [], f, ft', hf, h => by
     cases h
     exact hf
@@ -669,7 +671,7 @@ theorem sccFold_sound {code : Bell → Option Nomm} (hc : CodeOK libT code)
       · subst hcb
         rw [if_pos rfl] at hct
         cases hct
-        exact evalFin_pure hc hn hf he
+        exact evalFin_pure (gul := gul) hc hn hf he
       · rw [if_neg hcb] at hct
         exact hf c tot hct
 
@@ -677,7 +679,7 @@ theorem sccFold_sound {code : Bell → Option Nomm} (hc : CodeOK libT code)
 which claims nothing. -/
 theorem sccStep_sound {code : Bell → Option Nomm} (hc : CodeOK libT code)
     (hn : ∀ b nb, code b = some nb → sockNorm b.less = true) {ft ft' : FlagTab} {scc : List Bell}
-    (hf : FlagSound code ft) (h : sccStep code ft scc = some ft') : FlagSound code ft' := by
+    (hf : FlagSound (gul := gul) code ft) (h : sccStep code ft scc = some ft') : FlagSound (gul := gul) code ft' := by
   refine sccFold_sound hc hn scc (fun c => if c ∈ scc then some (false, false) else ft c) ft' ?_ h
   intro c tot hct
   have hct : (if c ∈ scc then some (false, false) else ft c) = some (true, tot) := hct
@@ -690,8 +692,8 @@ theorem sccStep_sound {code : Bell → Option Nomm} (hc : CodeOK libT code)
 /-- **The SCC loop of `+ska-poke` keeps the flag table sound.** -/
 theorem sccLoop_sound {code : Bell → Option Nomm} (hc : CodeOK libT code)
     (hn : ∀ b nb, code b = some nb → sockNorm b.less = true) :
-    ∀ (l : List (List Bell)) (ft ft' : FlagTab), FlagSound code ft → sccLoop code ft l = some ft' →
-      FlagSound code ft'
+    ∀ (l : List (List Bell)) (ft ft' : FlagTab), FlagSound (gul := gul) code ft → sccLoop code ft l = some ft' →
+      FlagSound (gul := gul) code ft'
   | [], ft, ft', hf, h => by
     cases h
     exact hf
@@ -700,7 +702,7 @@ theorem sccLoop_sound {code : Bell → Option Nomm} (hc : CodeOK libT code)
     obtain ⟨ft1, h1, h2⟩ := h
     exact sccLoop_sound hc hn l ft1 ft' (sccStep_sound hc hn hf h1) h2
 
-theorem flagSound_empty (code : Bell → Option Nomm) : FlagSound code (fun _ => none) :=
+theorem flagSound_empty (code : Bell → Option Nomm) : FlagSound (gul := gul) code (fun _ => none) :=
   fun _ _ h => by cases h
 
 /-! ## 6. (PURE) of a table -/
@@ -708,9 +710,9 @@ theorem flagSound_empty (code : Bell → Option Nomm) : FlagSound code (fun _ =>
 /-- **(PURE) of a table whose flags `pure` are those of the SCC loop**: from `CodeOK` and (CAPE-NORM). -/
 theorem pureTab_of_flags {T : Tab} (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft0 ft : FlagTab} {l : List (List Bell)}
-    (h0 : FlagSound T.code ft0) (hl : sccLoop T.code ft0 l = some ft)
-    (hf : ∀ b, T.flag b = (ft b).map (·.1)) : PureTab T := by
-  have hs := sccLoop_sound hc hn l ft0 ft h0 hl
+    (h0 : FlagSound (gul := gul) T.code ft0) (hl : sccLoop T.code ft0 l = some ft)
+    (hf : ∀ b, T.flag b = (ft b).map (·.1)) : PureTab (gul := gul) T := by
+  have hs := sccLoop_sound (gul := gul) hc hn l ft0 ft h0 hl
   intro b nb hb hnb x hx m t r hr
   have hfb : T.flag b = some true := by
     rcases hb with hb | hb
@@ -729,7 +731,7 @@ theorem pureTab_of_flags {T : Tab} (hc : CodeOK libT T.code)
 theorem rdHyp_of_flags {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : FlagTab} {l : List (List Bell)}
     (hl : sccLoop T.code (fun _ => none) l = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
-    (hd : SureOfDone T) (hs : SureOfSweep T) : RdHyp T :=
+    (hd : SureOfDone (gul := gul) T) (hs : SureOfSweep (gul := gul) T) : RdHyp (gul := gul) T :=
   ⟨hT, hn, pureTab_of_flags hc hn (flagSound_empty T.code) hl hf, hd, hs⟩
 
 /-- **`envOK_of_run` without the hypothesis (PURE)**: `EnvOK` at a compile of a run of the driver on a table whose
@@ -739,8 +741,8 @@ theorem envOK_of_run_flags {T : Tab} {fuel : Nat} {l : List (List Bell × List B
     {ft : FlagTab} {sccs : List (List Bell)} (hl : sccLoop T.code (fun _ => none) sccs = some ft)
     (hf : ∀ b, T.flag b = (ft b).map (·.1))
     (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) {e : Ev} (he : e ∈ log)
-    (hsr : SureRead (e.env T) T.code) : EnvOK (e.env T) (sndOf T.code) T.code :=
-  envOK_of_run hT h he
+    (hsr : SureRead (gul := gul) (e.env T) T.code) : EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code :=
+  envOK_of_run (gul := gul) hT h he
     (pureOK_envOf (pureTab_of_flags hc hn (flagSound_empty T.code) hl hf) e.scc e.ml e.top e.c) hsr
 
 /-- **(ENV) at every compile of a run of the driver, with (PURE) proved**: what is left of the hypotheses is
@@ -748,12 +750,12 @@ theorem envOK_of_run_flags {T : Tab} {fuel : Nat} {l : List (List Bell × List B
 theorem env_of_run_flags {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : FlagTab} {sccs : List (List Bell)}
     (hl : sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
-    (hd : SureOfDone T) (hs : SureOfSweep T) {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache}
+    (hd : SureOfDone (gul := gul) T) (hs : SureOfSweep (gul := gul) T) {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache}
     {log : List Ev} (ht : Total.TabOK T) (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2)
     (hmb : ∀ so, so ∈ l → Total.Members T so.2) (hord : Total.ListOrder T l (fun _ => False))
     (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) :
-    ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
-  env_of_run (rdHyp_of_flags hT hc hn hl hf hd hs) ht hsame hmb hord h
+    ∀ e ∈ log, EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code ∧ SureRead (gul := gul) (e.env T) T.code :=
+  env_of_run (gul := gul) (rdHyp_of_flags hT hc hn hl hf hd hs) ht hsame hmb hord h
 
 end Drv
 end Formalization.SkaModel.RunSpec

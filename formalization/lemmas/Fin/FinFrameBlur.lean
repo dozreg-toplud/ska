@@ -29,7 +29,7 @@ theorem FrameRel.blurFrame {lib : Lib} {N : Needs} {fi fm : Frame} (h : FrameRel
     RunSpec.blurFrame fi = RunSpec.blurFrame fm := by
   cases h with
   | same _ => rfl
-  | meaf _ _ _ _ _ => simp [RunSpec.blurFrame]
+  | meaf _ _ _ _ _ _ => simp [RunSpec.blurFrame]
   | meac _ => simp [RunSpec.blurFrame]
   | mear _ => simp [RunSpec.blurFrame]
 

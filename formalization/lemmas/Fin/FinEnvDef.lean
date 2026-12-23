@@ -259,9 +259,9 @@ structure HotOK (T : Tab) : Prop where
   bell : ∀ b nd, T.hot b = some nd → b.less ≠ Sock.void
 
 /-- **(SURE-READ) of one entry of `sure.cache`**: the body of `SureRead` at one bell and one sure need. -/
-def SureReadAt (code : Bell → Option Nomm) (b : Bell) (sur : NeedOrd) : Prop :=
+def SureReadAt (code : Bell → Option Nomm) (b : Bell) (sur : NeedOrd) (gul : Noun := A 0) : Prop :=
   ∀ nb, code b = some nb → ∀ x, SkaModel.Fits b.less x → ∀ z a, sureAt z sur b.less = some true →
-    slot? z x = some (Noun.atom a) → ∀ m t r, nommF libT (A 0) code m t x nb = some r → r = Tone.two t
+    slot? z x = some (Noun.atom a) → ∀ m t r, nommF libT gul code m t x nb = some r → r = Tone.two t
 
 end Drv
 end Formalization.SkaModel.RunSpec

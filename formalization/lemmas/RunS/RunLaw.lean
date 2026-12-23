@@ -510,12 +510,12 @@ def RunEqA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Option 
 parameter: the form that `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read (`lemmas/RunS/RunRef.lean` gives it
 from `RunEqA`). -/
 def RunEq (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS)
-    (sa sb : GenSf TM) (nex : NextL LS) : Prop :=
+    (sa sb : GenSf TM) (nex : NextL LS) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
     WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs → DoneRiders goal rs →
-    OracleAt w.O code env.need fuel 0 → FitsS code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
-    (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
-    ∃ f', (eqRUNS w code fuel sa sb nm goal nex subj f f' rs).blur.holds
+    OracleAt (gul := gul) w.O code env.need fuel 0 → FitsS (gul := gul) code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
+    (nommF libT gul code fuel w.trace subj nm).isSome = true →
+    ∃ f', (eqRUNS (gul := gul) w code fuel sa sb nm goal nex subj f f' rs).blur.holds
 
 /-! ## What a call assumes of the needs of its goal
 
@@ -624,11 +624,11 @@ parameter: the form that `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read (`le
 from `RunLawGA`). -/
 def RunLawG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
     (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)
-    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
+    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (gul : Noun := A 0) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run goal region sa = some (nex, sb) → Flat goal →
     pre sa → StOK sa → GoalOK sa goal → StatPre sa goal region →
-      pre sb ∧ Post sa sb goal region nex ∧ RunEq env code sup nm goal sa sb nex ∧ G sb nex.laz
+      pre sb ∧ Post sa sb goal region nex ∧ RunEq (gul := gul) env code sup nm goal sa sb nex ∧ G sb nex.laz
 
 /-- The law toward the goals without a need, in a wider class of the need handed back. -/
 theorem RunLawGA.mono {G G' : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}

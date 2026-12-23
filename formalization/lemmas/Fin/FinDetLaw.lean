@@ -53,6 +53,8 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
@@ -138,23 +140,23 @@ theorem sim_bind {g gp : GoalS S} {o o' : Option Tone} {k k' : Noun → Option T
 /-! ## 2. The law of one nomm at one fuel -/
 
 /-- **The law**: the reference with the fuel `n` on two subjects that fit the nomm and agree at the `laze`. -/
-def DetAt (code : Bell → Option Nomm) (n : Nat) (nm : Nomm) (g : GoalS S) (l : Laze S) : Prop :=
-  ∀ (x y : Noun) (t t' : Trace) (r : Tone), Fits code nm x → Fits code nm y → AgrL l x y →
-    t.map blurFrame = t'.map blurFrame → nommF libT (A 0) code n t x nm = some r →
-    ∃ r', nommF libT (A 0) code n t' y nm = some r' ∧ RelO g r r'
+def DetAt (code : Bell → Option Nomm) (n : Nat) (nm : Nomm) (g : GoalS S) (l : Laze S) (gul : Noun := A 0) : Prop :=
+  ∀ (x y : Noun) (t t' : Trace) (r : Tone), Fits (gul := gul) code nm x → Fits (gul := gul) code nm y → AgrL l x y →
+    t.map blurFrame = t'.map blurFrame → nommF libT gul code n t x nm = some r →
+    ∃ r', nommF libT gul code n t' y nm = some r' ∧ RelO g r r'
 
 variable {code : Bell → Option Nomm}
 
-theorem detAt_zero (nm : Nomm) (g : GoalS S) (l : Laze S) : DetAt code 0 nm g l := by
+theorem detAt_zero (nm : Nomm) (g : GoalS S) (l : Laze S) : DetAt (gul := gul) code 0 nm g l := by
   intro x y t t' r _ _ _ _ hr
   cases hr
 
 theorem DetAt.mono {n : Nat} {nm : Nomm} {g : GoalS S} {l l' : Laze S} (h : ∀ x y, AgrL l x y → AgrL l' x y)
-    (hd : DetAt code n nm g l') : DetAt code n nm g l :=
+    (hd : DetAt (gul := gul) code n nm g l') : DetAt (gul := gul) code n nm g l :=
   fun x y t t' r fx fy hl ht hr => hd x y t t' r fx fy (h x y hl) ht hr
 
 theorem DetAt.goal {n : Nat} {nm : Nomm} {g g' : GoalS S} {l : Laze S} (hg : ∀ v v', RelV g' v v' → RelV g v v')
-    (hd : DetAt code n nm g' l) : DetAt code n nm g l := by
+    (hd : DetAt (gul := gul) code n nm g' l) : DetAt (gul := gul) code n nm g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨r', e, hr'⟩ := hd x y t t' r fx fy hl ht hr
   exact ⟨r', e, hr'.goal hg⟩
@@ -164,8 +166,8 @@ theorem DetAt.goal {n : Nat} {nm : Nomm} {g g' : GoalS S} {l : Laze S} (hg : ∀
 /-- `[p q]`. -/
 theorem det_cons {n : Nat} {p q : Nomm} {g : GoalS S} {hed tel l : Laze S}
     (hs : ∀ a a' b b', AgrL hed a a' → AgrL tel b b' → RelV g (Noun.cell a b) (Noun.cell a' b'))
-    (hp : DetAt code n p (GoalS.next hed) l) (hq : DetAt code n q (GoalS.next tel) l) :
-    DetAt code (n + 1) (Nomm.cons p q) g l := by
+    (hp : DetAt (gul := gul) code n p (GoalS.next hed) l) (hq : DetAt (gul := gul) code n q (GoalS.next tel) l) :
+    DetAt (gul := gul) code (n + 1) (Nomm.cons p q) g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨fxp, fxq⟩ := fx.cons
   obtain ⟨fyp, fyq⟩ := fy.cons
@@ -180,7 +182,7 @@ theorem det_cons {n : Nat} {p q : Nomm} {g : GoalS S} {hed tel l : Laze S}
 theorem det_n0 {n : Nat} {ax : Nat} {g : GoalS S} {l : Laze S}
     (hf : ∀ x y, AgrL l x y → (slot? ax x = Option.none ∧ slot? ax y = Option.none) ∨
       ∃ v v', slot? ax x = some v ∧ slot? ax y = some v' ∧ RelV g v v') :
-    DetAt code (n + 1) (Nomm.n0 ax) g l := by
+    DetAt (gul := gul) code (n + 1) (Nomm.n0 ax) g l := by
   intro x y t t' r fx fy hl ht hr
   rw [nommF_succ] at hr ⊢
   simp only [nommStep] at hr ⊢
@@ -195,7 +197,7 @@ theorem det_n0 {n : Nat} {ax : Nat} {g : GoalS S} {l : Laze S}
     exact ⟨_, rfl, hv⟩
 
 /-- `[%1 k]`. -/
-theorem det_n1 {n : Nat} {k : Noun} {g : GoalS S} {l : Laze S} : DetAt code (n + 1) (Nomm.n1 k) g l := by
+theorem det_n1 {n : Nat} {k : Noun} {g : GoalS S} {l : Laze S} : DetAt (gul := gul) code (n + 1) (Nomm.n1 k) g l := by
   intro x y t t' r fx fy hl ht hr
   rw [nommF_succ] at hr ⊢
   simp only [nommStep] at hr ⊢
@@ -204,8 +206,8 @@ theorem det_n1 {n : Nat} {k : Noun} {g : GoalS S} {l : Laze S} : DetAt code (n +
 
 /-- `[%2 p q ~]`, the indirect call: both parts are needed whole. -/
 theorem det_two {n : Nat} {p q : Nomm} {g : GoalS S} {l : Laze S}
-    (hp : DetAt code n p (GoalS.next thisL) l) (hq : DetAt code n q (GoalS.next thisL) l) :
-    DetAt code (n + 1) (Nomm.n2 p q Option.none) g l := by
+    (hp : DetAt (gul := gul) code n p (GoalS.next thisL) l) (hq : DetAt (gul := gul) code n q (GoalS.next thisL) l) :
+    DetAt (gul := gul) code (n + 1) (Nomm.n2 p q Option.none) g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨fxp, fxq⟩ := fx.two
   obtain ⟨fyp, fyq⟩ := fy.two
@@ -216,8 +218,8 @@ theorem det_two {n : Nat} {p q : Nomm} {g : GoalS S} {l : Laze S}
   have es : s = s' := agrL_this.1 hs
   have ef : f = f' := agrL_this.1 hf
   subst es; subst ef
-  rw [minkF_trace libT (A 0) n t] at hk2
-  rw [minkF_trace libT (A 0) n t']
+  rw [minkF_trace libT gul n t] at hk2
+  rw [minkF_trace libT gul n t']
   obtain ⟨r0, h0, rfl⟩ := Option.map_eq_some_iff.1 hk2
   rw [h0]
   refine ⟨_, rfl, relO_of_blur ?_⟩
@@ -225,8 +227,8 @@ theorem det_two {n : Nat} {p q : Nomm} {g : GoalS S} {l : Laze S}
 
 /-- `[%3 p]`. -/
 theorem det_three {n : Nat} {p : Nomm} {g gp : GoalS S} {l : Laze S}
-    (hrel : ∀ v v', RelV gp v v' → RelV g (wut v) (wut v')) (hp : DetAt code n p gp l) :
-    DetAt code (n + 1) (Nomm.n3 p) g l := by
+    (hrel : ∀ v v', RelV gp v v' → RelV g (wut v) (wut v')) (hp : DetAt (gul := gul) code n p gp l) :
+    DetAt (gul := gul) code (n + 1) (Nomm.n3 p) g l := by
   intro x y t t' r fx fy hl ht hr
   rw [nommF_succ] at hr ⊢
   simp only [nommStep] at hr ⊢
@@ -235,8 +237,8 @@ theorem det_three {n : Nat} {p : Nomm} {g gp : GoalS S} {l : Laze S}
   exact ⟨_, rfl, hrel v v' hv⟩
 
 /-- `[%4 p]`. -/
-theorem det_four {n : Nat} {p : Nomm} {g : GoalS S} {l : Laze S} (hp : DetAt code n p (GoalS.next thisL) l) :
-    DetAt code (n + 1) (Nomm.n4 p) g l := by
+theorem det_four {n : Nat} {p : Nomm} {g : GoalS S} {l : Laze S} (hp : DetAt (gul := gul) code n p (GoalS.next thisL) l) :
+    DetAt (gul := gul) code (n + 1) (Nomm.n4 p) g l := by
   intro x y t t' r fx fy hl ht hr
   rw [nommF_succ] at hr ⊢
   simp only [nommStep] at hr ⊢
@@ -249,8 +251,8 @@ theorem det_four {n : Nat} {p : Nomm} {g : GoalS S} {l : Laze S} (hp : DetAt cod
 
 /-- `[%5 p q]`. -/
 theorem det_five {n : Nat} {p q : Nomm} {g : GoalS S} {l : Laze S}
-    (hp : DetAt code n p (GoalS.next thisL) l) (hq : DetAt code n q (GoalS.next thisL) l) :
-    DetAt code (n + 1) (Nomm.n5 p q) g l := by
+    (hp : DetAt (gul := gul) code n p (GoalS.next thisL) l) (hq : DetAt (gul := gul) code n q (GoalS.next thisL) l) :
+    DetAt (gul := gul) code (n + 1) (Nomm.n5 p q) g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨fxp, fxq⟩ := fx.five
   obtain ⟨fyp, fyq⟩ := fy.five
@@ -266,8 +268,8 @@ theorem det_five {n : Nat} {p q : Nomm} {g : GoalS S} {l : Laze S}
 
 /-- `[%12 p q]`: the reference of (NEED-DET) has no scry gate. -/
 theorem det_twelve {n : Nat} {p q : Nomm} {g : GoalS S} {l : Laze S}
-    (hp : DetAt code n p (GoalS.next thisL) l) (hq : DetAt code n q (GoalS.next thisL) l) :
-    DetAt code (n + 1) (Nomm.n12 p q) g l := by
+    (hp : DetAt (gul := (A 0)) code n p (GoalS.next thisL) l) (hq : DetAt (gul := (A 0)) code n q (GoalS.next thisL) l) :
+    DetAt (gul := (A 0)) code (n + 1) (Nomm.n12 p q) g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨fxp, fxq⟩ := fx.twelve
   obtain ⟨fyp, fyq⟩ := fy.twelve
@@ -282,7 +284,7 @@ theorem det_twelve {n : Nat} {p q : Nomm} {g : GoalS S} {l : Laze S}
 /-- The step of the reference at `[%6 p q r]`, its `?+` written with two tests. -/
 theorem nommStep_six (go : Trace → Noun → Nomm → Option Tone) (mk : Trace → Noun → Noun → Option Tone)
     (t : Trace) (s : Noun) (p q r : Nomm) :
-    nommStep libT (A 0) code go mk t s (Nomm.n6 p q r) =
+    nommStep libT gul code go mk t s (Nomm.n6 p q r) =
       tbind (go t s p) fun c => if c = A 0 then go t s q else if c = A 1 then go t s r else some (Tone.two t) := by
   simp only [nommStep]
   congr 1
@@ -291,8 +293,8 @@ theorem nommStep_six (go : Trace → Noun → Nomm → Option Tone) (mk : Trace 
 
 /-- `[%6 p q r]`: the test under `%pick`, both branches under one goal. -/
 theorem det_six {n : Nat} {p q r : Nomm} {g : GoalS S} {l : Laze S}
-    (hp : DetAt code n p GoalS.pick l) (hq : DetAt code n q g l) (hr' : DetAt code n r g l) :
-    DetAt code (n + 1) (Nomm.n6 p q r) g l := by
+    (hp : DetAt (gul := gul) code n p GoalS.pick l) (hq : DetAt (gul := gul) code n q g l) (hr' : DetAt (gul := gul) code n r g l) :
+    DetAt (gul := gul) code (n + 1) (Nomm.n6 p q r) g l := by
   intro x y t t' res fx fy hl ht hr
   obtain ⟨fxp, fxq, fxr⟩ := fx.six
   obtain ⟨fyp, fyq, fyr⟩ := fy.six
@@ -316,8 +318,8 @@ theorem det_six {n : Nat} {p q r : Nomm} {g : GoalS S} {l : Laze S}
 
 /-- `[%7 p q]`: the tail on the products of the head, which agree at the `laze` of the tail. -/
 theorem det_seven (hc : CodeOK libT code) {n : Nat} {p q : Nomm} {g : GoalS S} {lq l : Laze S}
-    (hp : DetAt code n p (GoalS.next lq) l) (hq : DetAt code n q g lq) :
-    DetAt code (n + 1) (Nomm.n7 p q) g l := by
+    (hp : DetAt (gul := gul) code n p (GoalS.next lq) l) (hq : DetAt (gul := gul) code n q g lq) :
+    DetAt (gul := gul) code (n + 1) (Nomm.n7 p q) g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨fxp, fxq⟩ := fx.seven hc
   obtain ⟨fyp, fyq⟩ := fy.seven hc
@@ -332,8 +334,8 @@ theorem det_ten {n : Nat} {a : Nat} {v q : Nomm} {g : GoalS S} {don rec l : Laze
       AgrL rec tt tt' → RelV g e e')
     (hslot : ∀ tt tt', AgrL rec tt tt' → (slot? a tt = Option.none ∧ slot? a tt' = Option.none) ∨
       ∃ w w', slot? a tt = some w ∧ slot? a tt' = some w')
-    (hv : DetAt code n v (GoalS.next don) l) (hq : DetAt code n q (GoalS.next rec) l) :
-    DetAt code (n + 1) (Nomm.n10 a v q) g l := by
+    (hv : DetAt (gul := gul) code n v (GoalS.next don) l) (hq : DetAt (gul := gul) code n q (GoalS.next rec) l) :
+    DetAt (gul := gul) code (n + 1) (Nomm.n10 a v q) g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨fxv, fxq⟩ := fx.ten
   obtain ⟨fyv, fyq⟩ := fy.ten
@@ -377,7 +379,7 @@ theorem det_ten {n : Nat} {a : Nat} {v q : Nomm} {g : GoalS S} {don rec l : Laze
 
 /-- `[%11 tag q]`, a static hint. -/
 theorem det_hintS {n : Nat} {tag : Nat} {q : Nomm} {body : Noun} {g : GoalS S} {l : Laze S}
-    (hq : DetAt code n q g l) : DetAt code (n + 1) (Nomm.n11s tag q body) g l := by
+    (hq : DetAt (gul := gul) code n q g l) : DetAt (gul := gul) code (n + 1) (Nomm.n11s tag q body) g l := by
   intro x y t t' r fx fy hl ht hr
   rw [nommF_succ] at hr ⊢
   simp only [nommStep] at hr ⊢
@@ -388,8 +390,8 @@ theorem det_hintS {n : Nat} {tag : Nat} {q : Nomm} {body : Noun} {g : GoalS S} {
 /-- `[%11 [tag h] q]`, a dynamic hint: where the tag puts the clue on the trace, the clues are the same. -/
 theorem det_hintD {n : Nat} {tag : Nat} {h q : Nomm} {body : Noun} {g gh : GoalS S} {l : Laze S}
     (htr : ∀ c c', RelV gh c c' → stopTag tag = true → c = c')
-    (hh : DetAt code n h gh l) (hq : DetAt code n q g l) :
-    DetAt code (n + 1) (Nomm.n11d tag h q body) g l := by
+    (hh : DetAt (gul := gul) code n h gh l) (hq : DetAt (gul := gul) code n q g l) :
+    DetAt (gul := gul) code (n + 1) (Nomm.n11d tag h q body) g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨fxh, fxq⟩ := fx.hintD
   obtain ⟨fyh, fyq⟩ := fy.hintD
@@ -405,8 +407,8 @@ theorem det_hintD {n : Nat} {tag : Nat} {h q : Nomm} {body : Noun} {g gh : GoalS
 
 /-- `[%mean p b q body k]`: the trap goes into a mean frame, whose content the relation does not read. -/
 theorem det_mean {n : Nat} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun} {g gp : GoalS S} {l : Laze S}
-    (hp : DetAt code n p gp l) (hq : DetAt code n q g l) :
-    DetAt code (n + 1) (Nomm.mean p b q body k) g l := by
+    (hp : DetAt (gul := gul) code n p gp l) (hq : DetAt (gul := gul) code n q g l) :
+    DetAt (gul := gul) code (n + 1) (Nomm.mean p b q body k) g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨fxp, fxq⟩ := fx.meanDyn.hintD
   obtain ⟨fyp, fyq⟩ := fy.meanDyn.hintD
@@ -430,7 +432,7 @@ def sdep : Nomm → Nat
 
 /-- A `+safe-fol-fol` nomm that gives a product had fuel for its depth. -/
 theorem sff_fuel : ∀ (q : Nomm), safeFolFol q = true → ∀ (n : Nat) (t : Trace) (x v : Noun),
-    nommF libT (A 0) code n t x q = some (Tone.zero v) → sdep q ≤ n := by
+    nommF libT gul code n t x q = some (Tone.zero v) → sdep q ≤ n := by
   intro q
   induction q with
   | cons p q ihp ihq =>
@@ -508,7 +510,7 @@ theorem tbind_some {o : Option Tone} {k : Noun → Option Tone} {rp : Tone} (ho 
 
 /-- A `+safe-fol-fol` nomm with fuel for its depth ends: with a product, or with the crash of an axis. -/
 theorem sff_some : ∀ (q : Nomm), safeFolFol q = true → ∀ (n : Nat) (t : Trace) (y : Noun), sdep q ≤ n →
-    ∃ r, nommF libT (A 0) code n t y q = some r := by
+    ∃ r, nommF libT gul code n t y q = some r := by
   intro q
   induction q with
   | cons p q ihp ihq =>
@@ -587,19 +589,19 @@ theorem sff_some : ∀ (q : Nomm), safeFolFol q = true → ∀ (n : Nat) (t : Tr
 /-- **The fuel of a `+safe-fol-fol` part is static**: where it gives a product on one subject and cannot but
 give a product on another, it gives one there at the same fuel, in any trace. -/
 theorem sff_same {q : Nomm} (hs : safeFolFol q = true) {n : Nat} {t t' : Trace} {x y v : Noun}
-    (hx : nommF libT (A 0) code n t x q = some (Tone.zero v))
-    (hy : ∀ m t r, nommF libT (A 0) code m t y q = some r → ∃ g, r = Tone.zero g) :
-    ∃ v', nommF libT (A 0) code n t' y q = some (Tone.zero v') := by
-  obtain ⟨r, hr⟩ := sff_some (code := code) q hs n t' y (sff_fuel q hs n t x v hx)
+    (hx : nommF libT gul code n t x q = some (Tone.zero v))
+    (hy : ∀ m t r, nommF libT gul code m t y q = some r → ∃ g, r = Tone.zero g) :
+    ∃ v', nommF libT gul code n t' y q = some (Tone.zero v') := by
+  obtain ⟨r, hr⟩ := sff_some (gul := gul) (code := code) q hs n t' y (sff_fuel q hs n t x v hx)
   obtain ⟨g, rfl⟩ := hy n t' r hr
   exact ⟨g, hr⟩
 
 /-- A `+safe-nomm` clue obeys the law at every `laze`: it reads no subject and does not crash. -/
 theorem det_safe {n : Nat} {h : Nomm} (hs : safeNomm h = true) (l : Laze S) :
-    DetAt code n h (GoalS.next noneL) l := by
+    DetAt (gul := gul) code n h (GoalS.next noneL) l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨v, rfl⟩ := safeNomm_zero h hs n t x r hr
-  obtain ⟨v', hv'⟩ := sff_same (code := code) (QRet.safeFolFol_of_safeNomm hs) (t' := t') (y := y) hr
+  obtain ⟨v', hv'⟩ := sff_same (gul := gul) (code := code) (QRet.safeFolFol_of_safeNomm hs) (t' := t') (y := y) hr
     (fun m t r hr => safeNomm_zero h hs m t y r hr)
   exact ⟨_, hv', agrL_none v v'⟩
 
@@ -608,29 +610,29 @@ theorem det_safe {n : Nat} {h : Nomm} (hs : safeNomm h = true) (l : Laze S) :
 /-- **`[%2 p q [b k]]`.**  `hcal`: the nomm of the callee, at the fuel of the parts, on two subjects that fit
 the bell and are related as the goal of `p` relates them. -/
 theorem det_call (hc : CodeOK libT code) {n : Nat} {p q : Nomm} {b : Bell} {k : Option Noun}
-    {g gp : GoalS S} {l : Laze S} (hp : DetAt code n p gp l)
-    (hq : safeFolFol q = true ∨ DetAt code n q (GoalS.next noneL) l)
+    {g gp : GoalS S} {l : Laze S} (hp : DetAt (gul := gul) code n p gp l)
+    (hq : safeFolFol q = true ∨ DetAt (gul := gul) code n q (GoalS.next noneL) l)
     (hcal : ∀ nb, code b = some nb → ∀ (s s' : Noun) (t t' : Trace) (r : Tone), SkaModel.Fits b.less s →
       SkaModel.Fits b.less s' → RelV gp s s' → t.map blurFrame = t'.map blurFrame →
-      nommF libT (A 0) code n t s nb = some r → ∃ r', nommF libT (A 0) code n t' s' nb = some r' ∧ RelO g r r') :
-    DetAt code (n + 1) (Nomm.n2 p q (some (b, k))) g l := by
+      nommF libT gul code n t s nb = some r → ∃ r', nommF libT gul code n t' s' nb = some r' ∧ RelO g r r') :
+    DetAt (gul := gul) code (n + 1) (Nomm.n2 p q (some (b, k))) g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨fxp, fxq, sx, nbx, hnbx, fitx⟩ := fx.direct hc
   obtain ⟨fyp, fyq, sy, nby, hnby, fity⟩ := fy.direct hc
   rw [nommF_succ] at hr ⊢
   simp only [nommStep] at hr ⊢
   refine sim_bind hr (fun rp e => hp x y t t' rp fxp fyp hl ht e) (fun s s' es es' hs hk => ?_)
-  have fin : (code b).bind (fun nb => nommF libT (A 0) code n t s nb) = some r →
-      ∃ r', (code b).bind (fun nb => nommF libT (A 0) code n t' s' nb) = some r' ∧ RelO g r r' := by
+  have fin : (code b).bind (fun nb => nommF libT gul code n t s nb) = some r →
+      ∃ r', (code b).bind (fun nb => nommF libT gul code n t' s' nb) = some r' ∧ RelO g r r' := by
     intro hk2
     rw [hnbx] at hk2 ⊢
     exact hcal nbx hnbx s s' t t' r (fitx n t s es) (fity n t' s' es') hs ht hk2
   rcases hq with hq | hq
-  · cases hqx : nommF libT (A 0) code n t x q with
+  · cases hqx : nommF libT gul code n t x q with
     | none => rw [hqx] at hk; cases hk
     | some rq =>
       obtain ⟨gq, rfl⟩ := sx hq n t rq hqx
-      obtain ⟨gq', hqy⟩ := sff_same (code := code) hq (t' := t') (y := y) hqx (sy hq)
+      obtain ⟨gq', hqy⟩ := sff_same (gul := gul) (code := code) hq (t' := t') (y := y) hqx (sy hq)
       rw [hqx] at hk
       rw [hqy]
       exact fin hk

@@ -138,6 +138,7 @@ import lemmas.Total.ColPes
 import lemmas.Total.ColRank
 import lemmas.Total.ColShape
 import lemmas.Total.ColTree
+import lemmas.Total.CoView
 import lemmas.Total.Demand
 import lemmas.Total.DemBridge
 import lemmas.Total.DireGap
@@ -170,6 +171,7 @@ import lemmas.Total.GExtReg
 import lemmas.Total.GFlag
 import lemmas.Total.GFree
 import lemmas.Total.GFreeReg
+import lemmas.Total.GhostKeepsI
 import lemmas.Total.GhostRun
 import lemmas.Total.Glue
 import lemmas.Total.GMerge

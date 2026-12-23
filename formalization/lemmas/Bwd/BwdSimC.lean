@@ -44,6 +44,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. The relation on tones -/
 
@@ -124,17 +125,17 @@ the escape.  The state of `escH` does not move; the invariant goes on (`OracleSt
 * `hNa`: the needs by arguments of the table are in `N`.
 * `hNm`: `N` answers by subject at every bell that has a nomm. -/
 theorem contract_simE {τ : Type} {Inv : τ → Prop} {ν : τ → Needs} {O : Oracle τ} {N : Needs}
-    (hc : CodeOK libT code) (hdet : NeedDet code need) (hdetT : NeedDetT code need)
+    (hc : CodeOK libT code) (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
     (hle : ∀ st, Inv st → N ≤ ν st) (hS : OracleSteps Inv ν O) (hB : SkaModel.OracleBwd libT Inv ν O)
     (e : Tone) :
     OracleSimE (fun a b : Tone => blur (some a) = blur (some b)) (Stands libT N) (fun s (_ : σ) => Inv s) True e
-      (A 0) O (escH (σ := σ) code need e) where
+      gul O (escH (gul := gul) (σ := σ) code need e) where
   call := by
     intro s q b m vals t ton s' hI hst hA
     obtain ⟨tm, htm⟩ := hst
-    have hI' := (hS.call s b m vals t (A 0) ton s' hI hA).1
+    have hI' := (hS.call s b m vals t gul ton s' hI hA).1
     have htm' : Forall2 (FrameRel libT (ν s)) t tm := htm.imp fun _ _ => FrameRel.mono (hle s hI)
     have hbl := forall2_frameRel_blur htm
     by_cases hL : LegitCall code need b m vals
@@ -148,17 +149,17 @@ theorem contract_simE {τ : Type} {Inv : τ → Prop} {ν : τ → Needs} {O : O
         rw [if_neg (by decide)] at hl
         obtain ⟨x, hx, hv⟩ := hl
         have ha : argsFor (ν s) b false x = some vals := argsFor_args hNa (hle s hI) hv
-        obtain ⟨r, hM, hTR⟩ := hB.call s b false vals t (A 0) ton s' hI hA x tm hx ha htm'
+        obtain ⟨r, hM, hTR⟩ := hB.call s b false vals t gul ton s' hI hA x tm hx ha htm'
         obtain ⟨m1, r1, hr1, hb1⟩ := ref_of_mink hc hnm hx hbl hM
-        obtain ⟨r0, h0⟩ := refA_of hnm hx hv hr1
-        obtain ⟨nm0, x0, m0, hb0, hx0, hv0, hr0⟩ := refA_some h0
+        obtain ⟨r0, h0⟩ := refA_of (gul := gul) hnm hx hv hr1
+        obtain ⟨nm0, x0, m0, hb0, hx0, hv0, hr0⟩ := refA_some (gul := gul) h0
         rw [hnm] at hb0
         cases hb0
         obtain ⟨m', r', hr', hbl'⟩ :=
-          argsDet_of_needDet hdet hdetT b nm x x0 vals t m1 r1 hnm hx hx0 hv hv0 hr1
-        have e2 : r' = r0 := nommF_det code (A 0) hr' hr0
+          argsDet_of_needDet (gul := gul) hdet hdetT b nm x x0 vals t m1 r1 hnm hx hx0 hv hv0 hr1
+        have e2 : r' = r0 := nommF_det code gul hr' hr0
         subst e2
-        have e3 : fallL code need b false vals t = some r' := h0
+        have e3 : fallL (gul := gul) code need b false vals t = some r' := h0
         rw [e3]
         exact ⟨r', q, rfl, hTR.blur.trans (hb1.trans hbl'.symm), hI'⟩
       | true =>
@@ -166,30 +167,30 @@ theorem contract_simE {τ : Type} {Inv : τ → Prop} {ν : τ → Needs} {O : O
         obtain ⟨y, rfl, hy⟩ := hl
         obtain ⟨nd, hnd⟩ := hNm b nm hnm
         have ha : argsFor (ν s) b true y = some [y] := argsFor_subj (hle s hI) hnd y
-        obtain ⟨r, hM, hTR⟩ := hB.call s b true [y] t (A 0) ton s' hI hA y tm hy ha htm'
+        obtain ⟨r, hM, hTR⟩ := hB.call s b true [y] t gul ton s' hI hA y tm hy ha htm'
         obtain ⟨m1, r1, hr1, hb1⟩ := ref_of_mink hc hnm hy hbl hM
-        have e3 : fallL code need b true [y] t = some r1 := refS_eq hnm hr1
+        have e3 : fallL (gul := gul) code need b true [y] t = some r1 := refS_eq (gul := gul) hnm hr1
         rw [e3]
         exact ⟨r1, q, rfl, hTR.blur.trans hb1, hI'⟩
     · exact Or.inr ⟨trivial, q, escH_call_esc hL⟩
   nok := by
     intro s q u f ton s' hI hA
-    obtain ⟨r, ⟨n, hn⟩, hTR⟩ := hB.nok s u f (A 0) ton s' hI hA
-    refine ⟨r, q, ?_, hTR.blur, (hS.nok s u f (A 0) ton s' hI hA).1⟩
+    obtain ⟨r, ⟨n, hn⟩, hTR⟩ := hB.nok s u f gul ton s' hI hA
+    refine ⟨r, q, ?_, hTR.blur, (hS.nok s u f gul ton s' hI hA).1⟩
     rw [escH_nok, refN_eq hn]
     rfl
 
 /-- **The same at every trace**, into the oracle of the converse with the escape also at a trace that stands for
 no trace of `+mink`: what `execEntry_simE` takes (at `P` = all traces). -/
 theorem contract_simT {τ : Type} {Inv : τ → Prop} {ν : τ → Needs} {O : Oracle τ} {N : Needs}
-    (hc : CodeOK libT code) (hdet : NeedDet code need) (hdetT : NeedDetT code need)
+    (hc : CodeOK libT code) (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
     (hle : ∀ st, Inv st → N ≤ ν st) (hS : OracleSteps Inv ν O) (hB : SkaModel.OracleBwd libT Inv ν O)
     (e : Tone) :
     OracleSimE (fun a b : Tone => blur (some a) = blur (some b)) (fun _ => True) (fun s (_ : σ) => Inv s) True e
-      (A 0) O ((escH (σ := σ) code need e).escAt (Stands libT N) e) :=
-  (contract_simE hc hdet hdetT hNa hNm hle hS hB e).escAt
+      gul O ((escH (gul := gul) (σ := σ) code need e).escAt (Stands libT N) e) :=
+  (contract_simE (gul := gul) hc hdet hdetT hNa hNm hle hS hB e).escAt
 
 end
 

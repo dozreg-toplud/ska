@@ -22,47 +22,49 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {gul : Noun}
+
 /-- **(BWD) of a function by arguments at a shape that is not pessimized**, from the backward law of its nomm
 toward the goals without a need, the laws of the pieces at the states of the compile, and (NEED-DET) in its two
 directions. -/
 theorem finBwd_of_blaw (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) {str : Straight TM} (S : MemberSteps env snd b nm Option.none str)
-    (hb : RunBwdLawG AnySoft (runLCS2 env snd Option.none nm) env code Option.none nm)
-    (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
+    (hb : RunBwdLawG (gul := gul) AnySoft (runLCS2 env snd Option.none nm) env code Option.none nm)
+    (hCo : CoerceLaw (gul := gul) b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hSt : StraightLaw S.g4 S.bak.1 S.nex.th.there str)
-    (hE : SoftEmitAt env S.s1 S.nex)
-    (h1 : NeedDet code env.need) (h2 : NeedDetT code env.need) :
-    FinBwd env.need code b nm str :=
-  finBwd_of_exactN h1 h2
+    (hE : SoftEmitAt (gul := gul) env S.s1 S.nex)
+    (h1 : NeedDet (gul := gul) code env.need) (h2 : NeedDetT (gul := gul) code env.need) :
+    FinBwd (gul := gul) env.need code b nm str :=
+  finBwd_of_exactN (gul := gul) h1 h2
     (finBwdX_of_steps env snd code b nm S (runBwdDone_of_law env snd code nm hb S.nex S.s1 S.run) hCo hBa hSt hE)
 
 /-- **(BWD) of a function by arguments at a pessimized shape**, from the same and (SOFT). -/
 theorem finBwd_of_blaw_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) {np : NeedOrd} {str : Straight TM} (S : MemberSteps env snd b nm (some np) str)
-    (hb : RunBwdLawG AnySoft (runLCS2 env snd Option.none nm) env code Option.none nm)
-    (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
+    (hb : RunBwdLawG (gul := gul) AnySoft (runLCS2 env snd Option.none nm) env code Option.none nm)
+    (hCo : CoerceLaw (gul := gul) b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hSo : ∀ nd first g', coerceSoftM b (env.ring b) np S.bak.1 S.nex.th.there S.g4 = some ((nd, first), g') →
       toStraightF g'.cond g'.blocks nd first = some str →
       SoftLaw b S.g4 S.bak.1 S.nex.th.there g' nd first ∧ StraightLaw g' nd first str)
-    (hE : SoftEmitAt env S.s1 S.nex)
+    (hE : SoftEmitAt (gul := gul) env S.s1 S.nex)
     (hcb : code b = some nm) (hnb : env.need b = some str.need)
-    (h1 : NeedDet code env.need) (h2 : NeedDetT code env.need) :
-    FinBwd env.need code b nm str :=
-  finBwd_of_exactN h1 h2
+    (h1 : NeedDet (gul := gul) code env.need) (h2 : NeedDetT (gul := gul) code env.need) :
+    FinBwd (gul := gul) env.need code b nm str :=
+  finBwd_of_exactN (gul := gul) h1 h2
     (finBwdX_of_steps_pes env snd code b nm S (runBwdDone_of_law env snd code nm hb S.nex S.s1 S.run) hCo hBa hSo
       hE hcb hnb)
 
 /-- **(BWD) of the code by subject**, from the backward law of the nomm at `mono` `&` toward the goals without a
 need and (NEED-DET) in its two directions. -/
 theorem finMonoBwd_of_blaw (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) {str : Straight TM}
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {str : Straight TM}
     (h : unaryDone env snd nm = some str)
-    (hb : RunBwdLawG SoftNone (runH env snd Option.none nm) env code Option.none nm)
-    (h1 : NeedDet code env.need) (h2 : NeedDetT code env.need) :
-    FinMonoBwd env.need code nm str :=
-  finMonoBwd_of_exactN h1 h2
+    (hb : RunBwdLawG (gul := gul) SoftNone (runH env snd Option.none nm) env code Option.none nm)
+    (h1 : NeedDet (gul := gul) code env.need) (h2 : NeedDetT (gul := gul) code env.need) :
+    FinMonoBwd (gul := gul) env.need code nm str :=
+  finMonoBwd_of_exactN (gul := gul) h1 h2
     (finMonoBwdX_of_run env snd code nm hc hen h
-      (fun nex s1 hr => runBwdDoneH_of_law env snd code nm hc hen hb nex s1 hr))
+      (fun nex s1 hr => runBwdDoneH_of_law (gul := gul) env snd code nm hc hen hb nex s1 hr))
 
 end Formalization.SkaModel.RunSpec
 

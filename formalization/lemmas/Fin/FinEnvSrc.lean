@@ -22,6 +22,8 @@ The fields `sound`, `sof`, `sofThis`, `sure`, `nolax`, `surNoLax`, `bell` of `En
 (`envOK_of_run`, `envOK_of_unary` of `FinEnvInv.lean`). -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
@@ -197,20 +199,20 @@ the premises of the tops at the states of the compile. -/
 theorem naryOK_of_run {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache} {log : List Ev}
     (hT : HotOK T) (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) {need : Bell → Option NeedOrd}
     {b : Bell} {nm : Nomm} {s : Straight TM} (hg : get c.nary b = some s) (hinl : T.inl b = some nm)
-    (hpu : ∀ e ∈ log, e.kind = Kind.done → PureOK (e.env T) T.code)
-    (hsr : ∀ e ∈ log, e.kind = Kind.done → SureRead (e.env T) T.code)
+    (hpu : ∀ e ∈ log, e.kind = Kind.done → PureOK (gul := gul) (e.env T) T.code)
+    (hsr : ∀ e ∈ log, e.kind = Kind.done → SureRead (gul := gul) (e.env T) T.code)
     (hle : ∀ e ∈ log, e.kind = Kind.done → ∀ a nd, (e.env T).need a = some nd → need a = some nd)
-    (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∃ sf, Cls (e.env T) (sndOf T.code) T.code false sf none nm)
+    (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∃ sf, Cls (gul := gul) (e.env T) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (e.env T) (sndOf T.code) b nm pes out.str),
       capeNorm S.cape = true ∧
       (pes.isSome = true → (e.env T).need b = some out.str.need)) :
-    NaryOK need T.code b nm s := by
+    NaryOK (gul := gul) need T.code b nm s := by
   obtain ⟨e, he, hk, hb, nm', out, hnm', hm, rfl⟩ := compileAll_src h b s hg
   rw [hinl] at hnm'
   cases hnm'
   obtain ⟨sf, hc⟩ := hcl e he hk hb
-  exact naryOK_of_ev e hm (hle e he hk) (envOK_of_run hT h he (hpu e he hk) (hsr e he hk)) (hsr e he hk) hc
+  exact naryOK_of_ev (gul := gul) e hm (hle e he hk) (envOK_of_run hT h he (hpu e he hk) (hsr e he hk)) (hsr e he hk) hc
     (fun pes S => hrest e he hk hb out pes S)
 
 /-- **`MonoOK` of the code by subject the driver builds on the cache of a run**, with what is left as
@@ -219,10 +221,10 @@ theorem monoOK_of_run {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)}
     {scc order : List Bell} {func : Bell} {s : Straight TM} {c' : Cache} {log' : List Ev}
     (hT : HotOK T) (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log))
     (hu : compileUnary T fuel scc order func c log = some (s, c', log')) {need : Bell → Option NeedOrd}
-    (hpu : ∀ e ∈ log', e.kind = Kind.unary → PureOK (e.env T) T.code)
-    (hsr : ∀ e ∈ log', e.kind = Kind.unary → SureRead (e.env T) T.code)
+    (hpu : ∀ e ∈ log', e.kind = Kind.unary → PureOK (gul := gul) (e.env T) T.code)
+    (hsr : ∀ e ∈ log', e.kind = Kind.unary → SureRead (gul := gul) (e.env T) T.code)
     (hle : ∀ e ∈ log', e.kind = Kind.unary → ∀ a nd, (e.env T).need a = some nd → need a = some nd) :
-    ∃ nm, T.code func = some nm ∧ MonoOK need T.code nm s := by
+    ∃ nm, T.code func = some nm ∧ MonoOK (gul := gul) need T.code nm s := by
   obtain ⟨e, nm, he, hk, -, hc, hu'⟩ := compileUnary_ev hu
   exact ⟨nm, hc, e.env T, sndOf T.code, hle e he hk,
     envOK_of_unary hT h hu he (hpu e he hk) (hsr e he hk), hu'⟩

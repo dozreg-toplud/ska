@@ -32,54 +32,55 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-- **(RUN-BWD) at one call of `$` toward a goal without a need**, from `sa` to `sb` with `nex`. -/
 def RunBwd (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS)
-    (sa sb : GenSf TM) (nex : NextL LS) : Prop :=
+    (sa sb : GenSf TM) (nex : NextL LS) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (f : Form),
     WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs → DoneRiders goal rs →
-    OracleX w.O code env.need → FitsS code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
-    (RunNexS w sb nex subj f (riders nex.th.there rs)).isSome = true →
-    ∃ fuel, (nommF libT (A 0) code fuel w.trace subj nm).isSome = true
+    OracleX (gul := gul) w.O code env.need → FitsS (gul := gul) code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
+    (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)).isSome = true →
+    ∃ fuel, (nommF libT gul code fuel w.trace subj nm).isSome = true
 
 /-- **(RUN-BWD) at one call of `$` toward a goal with the need `laz`**, from `sa` to `sb` with `nex`. -/
 def RunBwdN (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (laz : Lazy LS)
-    (sa sb : GenSf TM) (nex : NextL LS) : Prop :=
+    (sa sb : GenSf TM) (nex : NextL LS) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (f : Form),
     WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
     LabApart sa laz (ridersE rs ++ w.frames) →
-    OracleX w.O code env.need → FitsS code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
-    (RunNexS w sb nex subj f (riders nex.th.there rs)).isSome = true →
-    ∃ fuel, (nommF libT (A 0) code fuel w.trace subj nm).isSome = true
+    OracleX (gul := gul) w.O code env.need → FitsS (gul := gul) code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
+    (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)).isSome = true →
+    ∃ fuel, (nommF libT gul code fuel w.trace subj nm).isSome = true
 
 /-- (RUN-BWD) for the nomm `nm` compiled by `run`, toward every goal without a need (the premises of `RunLawG`). -/
 def RunBwdLawG (pre : GenSf TM → Prop) (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)
-    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
+    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (gul : Noun := A 0) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run goal region sa = some (nex, sb) → Flat goal →
-    pre sa → StOK sa → GoalOK sa goal → StatPre sa goal region → RunBwd env code sup nm goal sa sb nex
+    pre sa → StOK sa → GoalOK sa goal → StatPre sa goal region → RunBwd (gul := gul) env code sup nm goal sa sb nex
 
 /-- (RUN-BWD) for the nomm `nm` compiled by `run`, toward every goal with a need in the class `G` (the premises
 of `RunLawNG`). -/
 def RunBwdLawNG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
     (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (nm : Nomm) : Prop :=
+    (sup : Option Nomm) (nm : Nomm) (gul : Noun := A 0) : Prop :=
   ∀ (laz : Lazy LS) (th : Jmp) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run (CGoalL.next laz th) region sa = some (nex, sb) →
     pre sa → StOK sa → GoalN sa laz th → G sa laz → StatPre sa (CGoalL.next laz th) region →
-    RunBwdN env code sup nm laz sa sb nex
+    RunBwdN (gul := gul) env code sup nm laz sa sb nex
 
 /-- **The backward law of a nomm**: toward the goals without a need and toward the goals with one. -/
 structure BLaw (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
     (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (nm : Nomm) : Prop where
-  flat : RunBwdLawG pre run env code sup nm
-  next : RunBwdLawNG G pre run env code sup nm
+    (sup : Option Nomm) (nm : Nomm) (gul : Noun := A 0) : Prop where
+  flat : RunBwdLawG (gul := gul) pre run env code sup nm
+  next : RunBwdLawNG (gul := gul) G pre run env code sup nm
 
 /-- **A nomm with no call has the backward law**, whatever compiles it: it returns in the reference. -/
 theorem blaw_noCall {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm}
-    {sup : Option Nomm} {nm : Nomm} (h : noCall nm = true) : BLaw G pre run env code sup nm :=
+    {sup : Option Nomm} {nm : Nomm} (h : noCall nm = true) : BLaw (gul := (A 0)) G pre run env code sup nm :=
   ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ w subj _ _ _ _ _ _ _ _ _ _ => by
       obtain ⟨m, r, hr⟩ := nommF_noCall code h w.trace subj
       exact ⟨m, by rw [hr]; rfl⟩,
@@ -90,36 +91,36 @@ theorem blaw_noCall {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop
 /-- The reference of `[%7 p q]` returns when `p` returns something that is no product, or a product on which `q`
 returns. -/
 theorem seven_returns (code : Bell → Option Nomm) (p q : Nomm) (t : Trace) (subj : Noun) {n : Nat} {tp : Tone}
-    (hp : nommF libT (A 0) code n t subj p = some tp)
-    (hq : ∀ v, tp = Tone.zero v → ∃ k, (nommF libT (A 0) code k t v q).isSome = true) :
-    ∃ fuel, (nommF libT (A 0) code fuel t subj (Nomm.n7 p q)).isSome = true := by
-  have e7 : ∀ m, nommF libT (A 0) code (m + 1) t subj (Nomm.n7 p q) =
-      tbind (nommF libT (A 0) code m t subj p) fun v => nommF libT (A 0) code m t v q := fun _ => rfl
+    (hp : nommF libT gul code n t subj p = some tp)
+    (hq : ∀ v, tp = Tone.zero v → ∃ k, (nommF libT gul code k t v q).isSome = true) :
+    ∃ fuel, (nommF libT gul code fuel t subj (Nomm.n7 p q)).isSome = true := by
+  have e7 : ∀ m, nommF libT gul code (m + 1) t subj (Nomm.n7 p q) =
+      tbind (nommF libT gul code m t subj p) fun v => nommF libT gul code m t v q := fun _ => rfl
   cases tp with
   | zero v =>
     obtain ⟨k, hk⟩ := hq v rfl
     obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hk
     refine ⟨max n k + 1, ?_⟩
-    rw [e7, nommF_le libT (A 0) code (Nat.le_max_left n k) t subj p _ hp]
-    show (nommF libT (A 0) code (max n k) t v q).isSome = true
-    rw [nommF_le libT (A 0) code (Nat.le_max_right n k) t v q _ hr]; rfl
+    rw [e7, nommF_le libT gul code (Nat.le_max_left n k) t subj p _ hp]
+    show (nommF libT gul code (max n k) t v q).isSome = true
+    rw [nommF_le libT gul code (Nat.le_max_right n k) t v q _ hr]; rfl
   | one x => exact ⟨n + 1, by rw [e7, hp]; rfl⟩
   | two x => exact ⟨n + 1, by rw [e7, hp]; rfl⟩
 
 /-- **(RUN-BWD) at `[%7 p q]` toward a goal without a need.** -/
 theorem seven_bwd_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm}
-    (hc : CodeOK libT code) (hp : RunLawNG G pre rp env code sup p) (hq : RunLawG G pre rq env code (some p) q)
-    (bp : RunBwdLawNG G pre rp env code sup p) (bq : RunBwdLawG pre rq env code (some p) q) :
-    RunBwdLawG pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup
+    (hc : CodeOK libT code) (hp : RunLawNG (gul := gul) G pre rp env code sup p) (hq : RunLawG (gul := gul) G pre rq env code (some p) q)
+    (bp : RunBwdLawNG (gul := gul) G pre rp env code sup p) (bq : RunBwdLawG (gul := gul) pre rq env code (some p) q) :
+    RunBwdLawG (gul := gul) pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup
       (Nomm.n7 p q) := by
   intro goal region sa sb nex hr hflat hpre hok hG hst
   obtain ⟨nq, s1, hrq, hrp⟩ := bind_some hr
   obtain ⟨hpre1, Pq, Eq, g1⟩ := hq goal region sa s1 nq hrq hflat hpre hok hG hst
   obtain ⟨hpreb, Pp, Ep, gb⟩ := hp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok (Pq.goalN hok hG) g1
     (StatPre.of_next Pq.norm Pq.keys Pq.lax)
-  have Bq : RunBwd env code (some p) q goal sa s1 nq := bq goal region sa s1 nq hrq hflat hpre hok hG hst
-  have Bp : RunBwdN env code sup p nq.laz s1 sb nex := bp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok (Pq.goalN hok hG) g1
+  have Bq : RunBwd (gul := gul) env code (some p) q goal sa s1 nq := bq goal region sa s1 nq hrq hflat hpre hok hG hst
+  have Bp : RunBwdN (gul := gul) env code sup p nq.laz s1 sb nex := bp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok (Pq.goalN hok hG) g1
     (StatPre.of_next Pq.norm Pq.keys Pq.lax)
   intro σ w subj rs f hW hN hRA hD hO hF hR hrun
   obtain ⟨hFp, hFq⟩ := hF.seven hc
@@ -152,9 +153,9 @@ theorem seven_bwd_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → P
     fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr)
   obtain ⟨n, hpn⟩ := Bp w subj rs f hW1 hN1 hA1 hL1 hO hFp hRp hrun
   obtain ⟨f1, hpE0⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 (hO.fwd n) hFp hRp hpn
-  have hpE : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-      RunSpec.blur (match nommF libT (A 0) code n w.trace subj p with
-        | some (Tone.zero v) => RunNexS w s1 nq v f1 (riders nq.th.there rs)
+  have hpE : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+      RunSpec.blur (match nommF libT gul code n w.trace subj p with
+        | some (Tone.zero v) => RunNexS (gul := gul) w s1 nq v f1 (riders nq.th.there rs)
         | r => r) := hpE0
   obtain ⟨tp, hpv⟩ := Option.isSome_iff_exists.1 hpn
   refine seven_returns code p q w.trace subj hpv (fun v hv => ?_)
@@ -165,17 +166,17 @@ theorem seven_bwd_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → P
 /-- **(RUN-BWD) at `[%7 p q]` toward a goal with a need in the class `G`.** -/
 theorem seven_bwd_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm}
-    (hc : CodeOK libT code) (hp : RunLawNG G pre rp env code sup p) (hq : RunLawNG G pre rq env code (some p) q)
-    (bp : RunBwdLawNG G pre rp env code sup p) (bq : RunBwdLawNG G pre rq env code (some p) q) :
-    RunBwdLawNG G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup
+    (hc : CodeOK libT code) (hp : RunLawNG (gul := gul) G pre rp env code sup p) (hq : RunLawNG (gul := gul) G pre rq env code (some p) q)
+    (bp : RunBwdLawNG (gul := gul) G pre rp env code sup p) (bq : RunBwdLawNG (gul := gul) G pre rq env code (some p) q) :
+    RunBwdLawNG (gul := gul) G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup
       (Nomm.n7 p q) := by
   intro laz th region sa sb nex hr hpre hok hG hg hst
   obtain ⟨nq, s1, hrq, hrp⟩ := bind_some hr
   obtain ⟨hpre1, Pq, Eq, g1⟩ := hq laz th region sa s1 nq hrq hpre hok hG hg hst
   obtain ⟨hpreb, Pp, Ep, gb⟩ := hp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok Pq.goalN g1
     (StatPre.of_next Pq.norm Pq.keys Pq.lax)
-  have Bq : RunBwdN env code (some p) q laz sa s1 nq := bq laz th region sa s1 nq hrq hpre hok hG hg hst
-  have Bp : RunBwdN env code sup p nq.laz s1 sb nex := bp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok Pq.goalN g1
+  have Bq : RunBwdN (gul := gul) env code (some p) q laz sa s1 nq := bq laz th region sa s1 nq hrq hpre hok hG hg hst
+  have Bp : RunBwdN (gul := gul) env code sup p nq.laz s1 sb nex := bp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok Pq.goalN g1
     (StatPre.of_next Pq.norm Pq.keys Pq.lax)
   intro σ w subj rs f hW hN hRA hL hO hF hR hrun
   obtain ⟨hFp, hFq⟩ := hF.seven hc
@@ -225,9 +226,9 @@ theorem seven_bwd_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → P
     fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr)
   obtain ⟨n, hpn⟩ := Bp w subj rs f hW1 hN1 hA1 hL1 hO hFp hRp hrun
   obtain ⟨f1, hpE0⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 (hO.fwd n) hFp hRp hpn
-  have hpE : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-      RunSpec.blur (match nommF libT (A 0) code n w.trace subj p with
-        | some (Tone.zero v) => RunNexS w s1 nq v f1 (riders nq.th.there rs)
+  have hpE : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+      RunSpec.blur (match nommF libT gul code n w.trace subj p with
+        | some (Tone.zero v) => RunNexS (gul := gul) w s1 nq v f1 (riders nq.th.there rs)
         | r => r) := hpE0
   obtain ⟨tp, hpv⟩ := Option.isSome_iff_exists.1 hpn
   refine seven_returns code p q w.trace subj hpv (fun v hv => ?_)
@@ -238,21 +239,21 @@ theorem seven_bwd_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → P
 /-- **The backward law of `[%7 p q]` from the laws of `p` and `q`**, forward and backward. -/
 theorem seven_blaw {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm}
-    (hc : CodeOK libT code) (hp : Law G pre rp env code sup p) (hq : Law G pre rq env code (some p) q)
-    (bp : BLaw G pre rp env code sup p) (bq : BLaw G pre rq env code (some p) q) :
-    BLaw G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup (Nomm.n7 p q) :=
+    (hc : CodeOK libT code) (hp : Law (gul := gul) G pre rp env code sup p) (hq : Law (gul := gul) G pre rq env code (some p) q)
+    (bp : BLaw (gul := gul) G pre rp env code sup p) (bq : BLaw (gul := gul) G pre rq env code (some p) q) :
+    BLaw (gul := gul) G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup (Nomm.n7 p q) :=
   ⟨seven_bwd_flat hc hp.next hq.flat bp.next bq.flat, seven_bwd_next hc hp.next hq.next bp.next bq.next⟩
 
 /-- **The backward law of `[%7 p q]`, `mono` `|`** (`runLCS2`), whatever soft calls are open. -/
 theorem blaw_seven (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (p q : Nomm) {G : GenSf TM → Lazy LS → Prop} (hc : CodeOK libT code)
-    (hp : Law G AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : Law G AnySoft (runLCS2 env snd (some p) q) env code (some p) q)
-    (bp : BLaw G AnySoft (runLCS2 env snd sup p) env code sup p)
-    (bq : BLaw G AnySoft (runLCS2 env snd (some p) q) env code (some p) q) :
-    BLaw G AnySoft (runLCS2 env snd sup (Nomm.n7 p q)) env code sup (Nomm.n7 p q) := by
+    (hp : Law (gul := gul) G AnySoft (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (gul := gul) G AnySoft (runLCS2 env snd (some p) q) env code (some p) q)
+    (bp : BLaw (gul := gul) G AnySoft (runLCS2 env snd sup p) env code sup p)
+    (bq : BLaw (gul := gul) G AnySoft (runLCS2 env snd (some p) q) env code (some p) q) :
+    BLaw (gul := gul) G AnySoft (runLCS2 env snd sup (Nomm.n7 p q)) env code sup (Nomm.n7 p q) := by
   rw [runLCS2_seven]
-  exact seven_blaw hc hp hq bp bq
+  exact seven_blaw (gul := gul) hc hp hq bp bq
 
 end Formalization.SkaModel.RunSpec
 

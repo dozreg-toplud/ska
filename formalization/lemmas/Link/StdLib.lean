@@ -63,7 +63,11 @@ theorem listNoun_map_append {α β : Type} (f : β → Noun) (g : α → β) (l 
 it per call site and all of them have this one formula).  The gate is `[bp bs bc]`; its own link is the
 hypothesis `hf`: slammed on the encoding of an item `x` of the list, its Nock returns `F x`.  The product is
 the list of the `F x`.  A caller gives `hf` from the link of its gate (the gate's layer one, or the run of a
-small formula) and reads `F` off it. -/
+small formula) and reads `F` off it.
+
+LIMIT: `hf` is over `nock`, so this covers a gate that RETURNS on every item.  A gate that may crash, or that
+reads the trace, needs the same theorem over `minkR`; a gate that threads the door's `gen` (`+roll`) needs the
+state in `F`.  Neither is proved here: the first caller that needs one is to be reported, not worked around. -/
 theorem turn_l2 (lib : Lib) {α : Type} (fa : α → Noun) (F : α → Noun) (l : List α) (bp bs bc gul : Noun)
     (tr : Trace) (hf : ∀ x ∈ l, nock (C bp (C (fa x) bc)) bp = some (F x)) :
     minkR lib gul tr (C turn.battery (C (C (listNoun fa l) (C bp (C bs bc))) layer2)) turn.battery

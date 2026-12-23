@@ -53,25 +53,25 @@ The five readings of (RUN) at a function: (1) the right side is Nock itself (the
 every subject, oracle state and trace; (3) no register is old: the store is the split, nothing else; (4) a crash
 keeps its place: the trace of a crash is the trace of Nock's crash up to the content of mean frames; (5) the code
 is entered at block 0 only. -/
-def Fin (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) : Prop :=
+def Fin (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (vals : List Noun) (fuel : Nat),
-    OracleOK O code env.need → Fits code nm subj → SkaModel.Fits b.less subj →
-    (nommF libT (A 0) code fuel trace subj nm).isSome = true →
+    OracleOK O code env.need → Fits (gul := gul) code nm subj → SkaModel.Fits b.less subj →
+    (nommF libT gul code fuel trace subj nm).isSome = true →
     split str.need subj = some vals →
-    blur ((execEntry libT O st str vals trace (A 0)).map (·.1)) = blur (nommF libT (A 0) code fuel trace subj nm)
+    blur ((execEntry libT O st str vals trace gul).map (·.1)) = blur (nommF libT gul code fuel trace subj nm)
 
 /-- **(FIN) at one straight, the oracle by fuel.**  `Fin` with `OracleAt O code need fuel 1` in place
 of `OracleOK O code env.need`: the oracle is asked to be right only on the calls by arguments that the reference
 runs with less than `fuel`, and on the calls by subject that it runs with `fuel` or less (the fall of
 `+coerce-soft` calls the bell itself by subject on the subject of the run: `slackOf false` = 1).  (Moved here from
 `FinProgDef.lean` in run seven, the same text, so that the tops of the track can conclude it.) -/
-def FinAt (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) :
+def FinAt (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) :
     Prop :=
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (vals : List Noun) (fuel : Nat),
-    OracleAt O code need fuel 1 → Fits code nm subj → SkaModel.Fits b.less subj →
-    (nommF libT (A 0) code fuel trace subj nm).isSome = true →
+    OracleAt (gul := gul) O code need fuel 1 → Fits (gul := gul) code nm subj → SkaModel.Fits b.less subj →
+    (nommF libT gul code fuel trace subj nm).isSome = true →
     split str.need subj = some vals →
-    blur ((execEntry libT O st str vals trace (A 0)).map (·.1)) = blur (nommF libT (A 0) code fuel trace subj nm)
+    blur ((execEntry libT O st str vals trace gul).map (·.1)) = blur (nommF libT gul code fuel trace subj nm)
 
 /-- **(STRAIGHT), the law of `+to-straight` with `+chase`**: the straight `str` made of the blocks of `g` for the
 entry need `ned` and the block `o` has the shape of `ned` as its need, and, entered at block 0 on the split of a
@@ -109,13 +109,13 @@ even in the content of mean frames); the law asks for no more than (RUN) gives.
 bell knows (`coerceLok`, Hoon 6804 to 6810), so on a subject that does not fit the sock the code returns where the
 request crashes.  Executed on the hand-built nomm `[7 [0 6] [1 0]]` with the sock `[| [& |]]` and the subject `0`
 (`fin/laxrow/look2.out`).  Every point of the row `finCoerce` fits its sock. -/
-def CoerceLaw (less : Sock) (s1 : GenSf TM) (nex : NextL LS) (nedF : Need) (s3 : GenSf TM) : Prop :=
+def CoerceLaw (less : Sock) (s1 : GenSf TM) (nex : NextL LS) (nedF : Need) (s3 : GenSf TM) (gul : Noun := A 0) : Prop :=
   (softDone softEmit TreapMap.tap s3).isSome = true →
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (mF : Regs) (f : Form),
     SkaModel.Fits less subj → fillNeed whole nedF subj HoonMap.empty = some mF →
     Closes (World.enter O st trace) s1 (about subj nex.th.there nex.laz f) = true ∧
-    blur (Run ⟨O, st, mF, [], trace⟩ s3 (jmp0 nex.th.there) []) =
-      blur (Run (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz f))
+    blur (Run (gul := gul) ⟨O, st, mF, [], trace⟩ s3 (jmp0 nex.th.there) []) =
+      blur (Run (gul := gul) (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz f))
 
 /-- **(SOFT), the law of `+coerce-soft`** at a pessimized shape: `g` the blocks and `ned` the entry need of the
 code (`ned.bak`) at its block `o`, `nd` the entry need by the pessimized shape and `first` its block in `g'`.  On a

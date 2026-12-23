@@ -35,74 +35,76 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {gul : Noun}
+
 section Knot
 
 variable {code : Bell → Option Nomm} {P : Prog} {nk : Noun → Noun → Noun → Option Tone}
 
 /-- **The recursion of (BWD) from `CodeOKS`.** -/
-theorem prog_bwdS (hS : Drv.CodeOKS libT code) (hdet : NeedDet code P.need) (hcl : P.Closed)
-    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt P.need code b nm str)
-    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt P.need code nm str)
-    (hnk : ∀ u f r m, minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r)
-    (hAB : ∀ b nm str, code b = some nm → P.nary b = some str → FinBwd P.need code b nm str)
-    (hMB : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoBwd P.need code nm str)
-    (hdetT : NeedDetT code P.need)
-    (hnkB : ∀ u f r, nk u f (A 0) = some r → ∃ m, minkF libT (A 0) m [] u f = some r) :
-    ∀ d, OracleBwd (progO P nk d) code P.need :=
-  prog_bwd hS.toCodeOK hS.folOK hdet hcl hA hM hnk hAB hMB hdetT hnkB
+theorem prog_bwdS (hS : Drv.CodeOKS libT code) (hdet : NeedDet (gul := gul) code P.need) (hcl : P.Closed)
+    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt (gul := gul) P.need code b nm str)
+    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, minkF libT gul m [] u f = some r → nk u f gul = some r)
+    (hAB : ∀ b nm str, code b = some nm → P.nary b = some str → FinBwd (gul := gul) P.need code b nm str)
+    (hMB : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoBwd (gul := gul) P.need code nm str)
+    (hdetT : NeedDetT (gul := gul) code P.need)
+    (hnkB : ∀ u f r, nk u f gul = some r → ∃ m, minkF libT gul m [] u f = some r) :
+    ∀ d, OracleBwd (gul := gul) (progO P nk d) code P.need :=
+  prog_bwd (gul := gul) hS.toCodeOK hS.folOK hdet hcl hA hM hnk hAB hMB hdetT hnkB
 
 /-- The corollary by arguments, from `CodeOKS`. -/
-theorem prog_bwdS_args_mink (hS : Drv.CodeOKS libT code) (hdet : NeedDet code P.need)
+theorem prog_bwdS_args_mink (hS : Drv.CodeOKS libT code) (hdet : NeedDet (gul := gul) code P.need)
     (hcl : P.Closed)
-    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt P.need code b nm str)
-    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt P.need code nm str)
-    (hnk : ∀ u f r m, minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r)
-    (hAB : ∀ b nm str, code b = some nm → P.nary b = some str → FinBwd P.need code b nm str)
-    (hMB : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoBwd P.need code nm str)
-    (hdetT : NeedDetT code P.need)
-    (hnkB : ∀ u f r, nk u f (A 0) = some r → ∃ m, minkF libT (A 0) m [] u f = some r)
+    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt (gul := gul) P.need code b nm str)
+    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, minkF libT gul m [] u f = some r → nk u f gul = some r)
+    (hAB : ∀ b nm str, code b = some nm → P.nary b = some str → FinBwd (gul := gul) P.need code b nm str)
+    (hMB : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoBwd (gul := gul) P.need code nm str)
+    (hdetT : NeedDetT (gul := gul) code P.need)
+    (hnkB : ∀ u f r, nk u f gul = some r → ∃ m, minkF libT gul m [] u f = some r)
     {b : Bell} {nm : Nomm} {str : Straight TM} {x : Noun} {vals : List Noun} {t : Trace} {a : Tone × Unit}
     {d : Nat} (hb : code b = some nm) (hs : P.nary b = some str) (hx : SkaModel.Fits b.less x)
     (hv : split str.need x = some vals)
-    (h : execEntry libT (progO P nk d) () str vals t (A 0) = some a) :
-    ∃ r, Mink libT (A 0) t x b.fol r ∧ blur (some a.1) = blur (some r) :=
-  prog_bwd_args_mink hS.toCodeOK hS.folOK hdet hcl hA hM hnk hAB hMB hdetT hnkB hb hs hx hv h
+    (h : execEntry libT (progO P nk d) () str vals t gul = some a) :
+    ∃ r, Mink libT gul t x b.fol r ∧ blur (some a.1) = blur (some r) :=
+  prog_bwd_args_mink (gul := gul) hS.toCodeOK hS.folOK hdet hcl hA hM hnk hAB hMB hdetT hnkB hb hs hx hv h
 
 /-- The corollary by subject, from `CodeOKS`. -/
-theorem prog_bwdS_subj_mink (hS : Drv.CodeOKS libT code) (hdet : NeedDet code P.need)
+theorem prog_bwdS_subj_mink (hS : Drv.CodeOKS libT code) (hdet : NeedDet (gul := gul) code P.need)
     (hcl : P.Closed)
-    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt P.need code b nm str)
-    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt P.need code nm str)
-    (hnk : ∀ u f r m, minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r)
-    (hAB : ∀ b nm str, code b = some nm → P.nary b = some str → FinBwd P.need code b nm str)
-    (hMB : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoBwd P.need code nm str)
-    (hdetT : NeedDetT code P.need)
-    (hnkB : ∀ u f r, nk u f (A 0) = some r → ∃ m, minkF libT (A 0) m [] u f = some r)
+    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt (gul := gul) P.need code b nm str)
+    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, minkF libT gul m [] u f = some r → nk u f gul = some r)
+    (hAB : ∀ b nm str, code b = some nm → P.nary b = some str → FinBwd (gul := gul) P.need code b nm str)
+    (hMB : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoBwd (gul := gul) P.need code nm str)
+    (hdetT : NeedDetT (gul := gul) code P.need)
+    (hnkB : ∀ u f r, nk u f gul = some r → ∃ m, minkF libT gul m [] u f = some r)
     {b : Bell} {nm : Nomm} {str : Straight TM} {x : Noun} {t : Trace} {a : Tone × Unit}
     {d : Nat} (hb : code b = some nm) (hs : P.mono b = some str) (hx : SkaModel.Fits b.less x)
-    (h : execEntry libT (progO P nk d) () str [x] t (A 0) = some a) :
-    ∃ r, Mink libT (A 0) t x b.fol r ∧ blur (some a.1) = blur (some r) :=
-  prog_bwd_subj_mink hS.toCodeOK hS.folOK hdet hcl hA hM hnk hAB hMB hdetT hnkB hb hs hx h
+    (h : execEntry libT (progO P nk d) () str [x] t gul = some a) :
+    ∃ r, Mink libT gul t x b.fol r ∧ blur (some a.1) = blur (some r) :=
+  prog_bwd_subj_mink (gul := gul) hS.toCodeOK hS.folOK hdet hcl hA hM hnk hAB hMB hdetT hnkB hb hs hx h
 
 /-- **The hypotheses of the recursion of (BWD) that are left once `CodeOKS` is discharged**: the forward laws of
 the program's straights (`finA`, `finM`: (FIN), track FIN), the forward `NeedDet` and the forward clause of the
 indirect-call answer (`nkF`), which the forward recursion `prog_oracle` takes too; and the four of the converse:
 (BWD) of every straight (`bwdA`, `bwdM`), `NeedDetT`, the backward clause of the indirect-call answer (`nkB`). -/
-structure BwdHyps (code : Bell → Option Nomm) (P : Prog) (nk : Noun → Noun → Noun → Option Tone) : Prop where
-  det : NeedDet code P.need
+structure BwdHyps (code : Bell → Option Nomm) (P : Prog) (nk : Noun → Noun → Noun → Option Tone) (gul : Noun := A 0) : Prop where
+  det : NeedDet (gul := gul) code P.need
   closed : P.Closed
-  finA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt P.need code b nm str
-  finM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt P.need code nm str
-  nkF : ∀ u f r m, minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r
-  bwdA : ∀ b nm str, code b = some nm → P.nary b = some str → FinBwd P.need code b nm str
-  bwdM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoBwd P.need code nm str
-  detT : NeedDetT code P.need
-  nkB : ∀ u f r, nk u f (A 0) = some r → ∃ m, minkF libT (A 0) m [] u f = some r
+  finA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt (gul := gul) P.need code b nm str
+  finM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt (gul := gul) P.need code nm str
+  nkF : ∀ u f r m, minkF libT gul m [] u f = some r → nk u f gul = some r
+  bwdA : ∀ b nm str, code b = some nm → P.nary b = some str → FinBwd (gul := gul) P.need code b nm str
+  bwdM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoBwd (gul := gul) P.need code nm str
+  detT : NeedDetT (gul := gul) code P.need
+  nkB : ∀ u f r, nk u f gul = some r → ∃ m, minkF libT gul m [] u f = some r
 
 /-- The recursion from `CodeOKS` and the hypotheses left. -/
-theorem BwdHyps.oracle (hS : Drv.CodeOKS libT code) (H : BwdHyps code P nk) :
-    ∀ d, OracleBwd (progO P nk d) code P.need :=
-  prog_bwdS hS H.det H.closed H.finA H.finM H.nkF H.bwdA H.bwdM H.detT H.nkB
+theorem BwdHyps.oracle (hS : Drv.CodeOKS libT code) (H : BwdHyps (gul := gul) code P nk) :
+    ∀ d, OracleBwd (gul := gul) (progO P nk d) code P.need :=
+  prog_bwdS (gul := gul) hS H.det H.closed H.finA H.finM H.nkF H.bwdA H.bwdM H.detT H.nkB
 
 end Knot
 
@@ -122,16 +124,16 @@ theorem prog_bwd_reachI (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) (env : Env 
     (opt : Straight TM → Option (Straight TM)) (lib0 : Lib) (hot : H)
     {st : CSt M TM (JX M Total.Regs) H (CRX M)}
     (h : ReachI lib0 (pokeSF (armsI A0 env fold frozen) opt) (emptyN hot) st)
-    {P : Prog} {nk : Noun → Noun → Noun → Option Tone} (Hy : BwdHyps (realOf st.long.code) P nk) :
-    ∀ d, OracleBwd (progO P nk d) (realOf st.long.code) P.need :=
+    {P : Prog} {nk : Noun → Noun → Noun → Option Tone} (Hy : BwdHyps (gul := gul) (realOf st.long.code) P nk) :
+    ∀ d, OracleBwd (gul := gul) (progO P nk d) (realOf st.long.code) P.need :=
   Hy.oracle (QRet.codeOKS_reachI A0 env fold frozen opt lib0 libT hot h)
 
 /-- **The recursion of (BWD) at the table of the driver read off a state with `InvK`** (track FIN's invariant of
 the scan's state, which every poke keeps: `QRet.invK_pokeSF`). -/
 theorem prog_bwd_tabX {L : LongB M} (hK : QRet.InvK libT L) (fS : SccFuel M) (j : JX M R)
     (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm)
-    {P : Prog} {nk : Noun → Noun → Noun → Option Tone} (Hy : BwdHyps (tabX fS L j sccs scc inl).code P nk) :
-    ∀ d, OracleBwd (progO P nk d) (tabX fS L j sccs scc inl).code P.need :=
+    {P : Prog} {nk : Noun → Noun → Noun → Option Tone} (Hy : BwdHyps (gul := gul) (tabX fS L j sccs scc inl).code P nk) :
+    ∀ d, OracleBwd (gul := gul) (progO P nk d) (tabX fS L j sccs scc inl).code P.need :=
   Hy.oracle (QRet.codeOKS_tabX hK fS j sccs scc inl)
 
 end Tables
