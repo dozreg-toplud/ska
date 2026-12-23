@@ -162,7 +162,7 @@ new, (NAMES) is the plain one (`PostN.thenX`, `PostNX.rew_base`). -/
 
 /-- `PostN` with (NAMES) excusing also the registers `X`. -/
 structure PostNX (X : Nat → Prop) (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat)
-    (nex : NextL LS) : Prop extends PostN1 sa sb laz th region nex where
+    (nex : NextL LS) (W : Prop := True) : Prop extends PostN1 sa sb laz th region nex W where
   fam : FamP sa sb laz nex.laz
   names : Names sa sb (fun x => x ∈ lazyRegs laz ∨ X x)
     (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)

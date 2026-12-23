@@ -343,6 +343,27 @@ theorem VwN.pairTail {s1 s5 s6 s7 : GenSf TM} {lazG lazP : Lazy LS} {thG : Jmp} 
       · exact (hregP r h').imp id mem_sideRegs_lazy.2
     · exact (hregF r (mem_sideRegs_lazy.1 h)).imp id mem_sideRegs_lazy.2
 
+/-- **A register that nothing passes joins the side**: a step that keeps the view (`re-gen` set forward: the
+step that makes the token of a dynamic hint), handing back the same side with the registers `Y` added, which no
+jump of the view passes.  The form of the brackets of a hint carries such registers on BOTH sides
+(`VwG s0 sb E t (g ++ Y) E' t' (g' ++ Y)`); this step puts them there. -/
+theorem VwG.fresh {s s' : GenSf TM} {E : List (LazyEnt LS)} {t : Nat} {g Y : List Nat}
+    (hbl : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft) (hsp : s'.sofp = s.sofp)
+    (hY : ∀ ents y b j, viewE ents s y = some b → j ∈ getJmps b.fin → ∀ r, some r ∈ j.args → r ∉ Y) :
+    VwG s s' E t g E t (g ++ Y) := by
+  have hV : ∀ ents, viewE ents s' = viewE ents s := fun ents => viewE_eq hbl hc hso hsp
+  refine ⟨fun F _ _ => LiveRel.sameView (hV _) (fun _ h => h) (fun r h => List.mem_append_left _ h),
+    fun F X _ _ _ _ hND hNS => ?_, fun F _ _ _ h0 => ?_⟩
+  · rw [hV]
+    refine ⟨hND, fun y b j hb hj r hr hg hm => ?_⟩
+    rcases List.mem_append.1 hm with h | h
+    · rcases List.mem_append.1 h with h | h
+      · exact hNS y b j hb hj r hr hg (List.mem_append_left _ h)
+      · exact hY _ y b j hb hj r hr h
+    · exact hNS y b j hb hj r hr hg (List.mem_append_right _ h)
+  · rw [hV]
+    exact SrcNDv.eq hc hso h0
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.viewE_sim
@@ -353,3 +374,4 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.VwG.congrB
 #print axioms Formalization.SkaModel.Total.VwG.rideThen
 #print axioms Formalization.SkaModel.Total.VwN.pairTail
+#print axioms Formalization.SkaModel.Total.VwG.fresh
