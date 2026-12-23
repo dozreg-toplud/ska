@@ -402,6 +402,41 @@ theorem VwN.bom {s1 s0 : GenSf TM} {laz : Lazy LS} {th : Jmp} (miss : Option Nat
     have h' : r ∈ finRegs (renFin (unproxy s0.g.cond) (Termin.bom miss)) := readAt_nilBody hr
     simp [renFin, finRegs] at h')
 
+/-! ## 8. The block of `[%4 p]` toward a flat goal -/
+
+/-- **The block `[~ [%inc a pro]~ fin]` of `[%4 p]` toward a flat goal** (`%done`: `fin` is `[%don pro]`; `%pick`:
+`fin` is `[%brn pro z o]`): the terminator reads `pro` alone, behind its definition, so the block reads the new
+register `a` alone, which is the need it hands back. -/
+theorem VwF.incFin {s1 s0 : GenSf TM} {a pro : Nat} {fin : Termin} {H : List Nat}
+    (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond) (hso : s0.soft = s1.soft)
+    (hsp : s0.sofp = s1.sofp) (hbo : s0.g.bo = s1.g.bo) (hok0 : StOK s0)
+    (hac : HoonMap.get s0.g.cond a = none) (hpc : HoonMap.get s0.g.cond pro = none) (hne : a ≠ pro)
+    (hself : ∀ t ∈ finTargets fin, t < s0.g.bo) (hargs : ∀ j ∈ getJmps fin, j.args = [])
+    (hfr : ∀ x ∈ finRegs fin, x = pro) (htgt : ∀ t ∈ finTargets fin, t ∈ H) :
+    VwF s1 (emitS s0 ⟨[], [Pole.inc a pro], fin⟩) H ⟨ofSure (lazyReg a), jmp0 s0.g.bo⟩ := by
+  have hup : unproxy s0.g.cond pro = pro := by simp [unproxy, hpc]
+  have hur : unproxy s0.g.cond a = a := by simp [unproxy, hac]
+  have hbl' : renBlob (unproxy s0.g.cond) ⟨[], [Pole.inc a pro], fin⟩ =
+      ⟨[], [Pole.inc a pro], renFin (unproxy s0.g.cond) fin⟩ := by
+    simp only [renBlob, renPole, List.map_cons, List.map_nil, hup, hur]
+  refine VwF.emit0 hbl hc hso hsp hbo hok0 hself hargs ?_ htgt
+  rw [hbl']
+  intro i r hr _ hnd
+  rcases readAt_iff.1 hr with ⟨op, hop, h⟩ | ⟨hi, h⟩
+  · rcases i with _ | i
+    · simp at hop
+      subst hop
+      simp [aliasReads, aliasDst, Opt.poleRegs, List.erase_cons, hne] at h
+      simp [lazyReg, flattenNeed, h]
+    · simp at hop
+  · rw [finRegs_renFin] at h
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.1 h
+    have e : unproxy s0.g.cond y = pro := by rw [hfr y hy, hup]
+    rw [e] at hnd
+    simp at hi
+    subst hi
+    simp [aliasDst] at hnd
+
 /-- A target of the goal `%pick` is a head of the goal. -/
 theorem flatHeads_pickT {goal : CGoalL LS} {t : Nat} (h : PickT goal t) : t ∈ flatHeads goal := by
   cases goal with
@@ -462,3 +497,4 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.Total.VwF.finBlock
 #print axioms Formalization.SkaModel.Total.VwF.immDon
 #print axioms Formalization.SkaModel.Total.VwN.emitEnd
+#print axioms Formalization.SkaModel.Total.VwF.incFin
