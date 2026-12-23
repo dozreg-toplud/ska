@@ -514,6 +514,11 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
         simpa [poleRegs_softCallS, finRegs, jmpRegs] using hr
       rw [h3re]
       omega)
+    (by intro j hj hn
+        first
+          | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+          | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+          | exact absurd hj (hJ j))
   -- the new blocks
   have hrf : reqFlat ((softTriesP topsC).map fun t => (t.2.1, t.2.2)) =
       (softTriesP topsC).flatMap fun t => flattenNeed t.2.2 := by

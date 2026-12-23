@@ -44,7 +44,7 @@ theorem Reg.re_left {B lo0 : Nat} {g0 g1 g2 : Comp.Gen TM} {lo : Nat → Nat} {T
   have hbo := h.bo
   have hre := h.re
   refine ⟨fun x hx => ?_, by omega, by omega, h.cond.trans hc, h.drop.trans hd, h.lab, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [h.keep x (by omega), hk]
   · intro x b j hx hb' hj
     obtain ⟨p1, p2, p3⟩ := h.jmp x b j (by omega) hb' hj
@@ -71,6 +71,8 @@ theorem Reg.re_left {B lo0 : Nat} {g0 g1 g2 : Comp.Gen TM} {lo : Nat → Nat} {T
     exact h.two x b j (by omega)
   · intro x b hx
     exact h.regs x b (by omega)
+  · intro x b j hx
+    exact h.nn x b j (by omega)
 
 theorem hop_args_regs {args : List (Option Nat)} {t r : Nat} (h : r ∈ finRegs (Termin.hop ⟨args, t⟩)) :
     some r ∈ args := by
@@ -227,6 +229,11 @@ theorem softTry_reg {lo0 K : Nat} {src : Nat} {ned : Need} {pre fl nxt n : Nat} 
         · have := List.mem_singleton.1 c
           omega
       · simp [finRegs, jmp0, jmpRegs] at c)
+    (by intro j hj hn
+        first
+          | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+          | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+          | exact absurd hj (hJ j))
   -- the block `good`
   have hl2 : Lab g2 := fun x b hb => by
     rw [hb2, ← hb1]
@@ -270,6 +277,11 @@ theorem softTry_reg {lo0 K : Nat} {src : Nat} {ned : Need} {pre fl nxt n : Nat} 
         · rcases mem_args_snoc (hop_args_regs c) with c | c
           · exact (trng r c).2
           · omega)
+    (by intro j hj hn
+        first
+          | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+          | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+          | exact absurd hj (hJ j))
   have Rg := Rg0.re_left e2 hre2
   -- the block `bad`
   have hl5 : Lab g5 := fun x b hb => by
@@ -333,6 +345,11 @@ theorem softTry_reg {lo0 K : Nat} {src : Nat} {ned : Need} {pre fl nxt n : Nat} 
           omega
         · have := mem_args_const (hop_args_regs c)
           omega)
+    (by intro j hj hn
+        first
+          | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+          | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+          | exact absurd hj (hJ j))
   have hg5' : g5 = { g3 with re := g5.re } := by rw [hg5]
   have Rb := Rb0.re_left hg5' (by omega)
   have hb6 : g6.bo = g.bo + 3 := by omega

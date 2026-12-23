@@ -380,7 +380,58 @@ theorem cenNew_of_regs {N0 lo : Nat} {p : Pole} (h : ∀ x ∈ poleRegs p, x < N
   rw [ep]
   simp [poleRegs]
 
+/-- An argument of a jump of an end is a register of the end. -/
+theorem jmpArg_regs {f : Termin} {j : Jmp} {r : Nat} (hj : j ∈ getJmps f) (hr : some r ∈ j.args) :
+    r ∈ finRegs f := by
+  have hjr : r ∈ Formalization.SkaModel.Opt.jmpRegs j := List.mem_filterMap.2 ⟨some r, hr, rfl⟩
+  cases f <;> simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj <;>
+    simp only [finRegs, List.mem_cons, List.mem_append]
+  all_goals first
+    | (rcases hj with rfl | rfl <;> simp [hjr])
+    | (subst hj; exact hjr)
+
+/-- A real read of an end is a register of the end. -/
+theorem finReads_fr {f : Termin} {k : Nat} (hk : k ∈ Path.finReads f) : k ∈ finRegs f := by
+  cases f <;> simp only [Path.finReads, finRegs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+    List.mem_append] at hk ⊢
+  all_goals first
+    | exact Or.inl hk
+    | exact hk
+    | (rcases hk with h | h
+       · exact Or.inl h
+       · exact Or.inr (Or.inl h))
+
+/-- **The census at the empty set, block by block**: every block stays a block with its parameters; an op behind
+is an op in front or all its registers are below `N0` or made in the step; an end behind is the end of a block
+in front, or all its registers are so and none of its jumps passes `~`. -/
+theorem Census.of_blocks {g g' : Comp.Gen TM} {N0 : Nat} (hre : g.re ≤ g'.re) (hcd : g'.cond = g.cond)
+    (hkeep : ∀ k b0, HoonMap.get g.blocks k = some b0 → ∃ b, HoonMap.get g'.blocks k = some b ∧ b.par = b0.par)
+    (hblk : ∀ k b, HoonMap.get g'.blocks k = some b →
+      (∀ p ∈ b.body, (∃ k0 b0, HoonMap.get g.blocks k0 = some b0 ∧ p ∈ b0.body) ∨
+        ∀ r ∈ poleRegs p, r < N0 ∨ g.re ≤ r) ∧
+      ((∃ k0 b0, HoonMap.get g.blocks k0 = some b0 ∧ b0.fin = b.fin) ∨
+        ((∀ r ∈ finRegs b.fin, r < N0 ∨ g.re ≤ r) ∧ ∀ j ∈ getJmps b.fin, Option.none ∉ j.args))) :
+    Census g g' N0 (fun _ => False) := by
+  refine ⟨hre, hcd, fun _ h => h.elim, hkeep, ?_, ?_, ?_, ?_⟩
+  · intro k b p hb hp
+    rcases (hblk k b hb).1 p hp with c | c
+    · exact Or.inl c
+    · exact Or.inr (cenNew_of_regs c)
+  · intro k b r hb hr
+    rcases (hblk k b hb).2 with ⟨k0, b0, hb0, hf⟩ | ⟨c, _⟩
+    · exact Or.inl ⟨k0, b0, hb0, by rw [hf]; exact hr⟩
+    · exact Or.inr ⟨c r (finReads_fr hr), fun f => f⟩
+  · intro k b j r hb hj hr
+    rcases (hblk k b hb).2 with ⟨k0, b0, hb0, hf⟩ | ⟨c, _⟩
+    · exact Or.inl ⟨k0, b0, j, hb0, by rw [hf]; exact hj, hr⟩
+    · exact Or.inr ⟨c r (jmpArg_regs hj hr), fun f => f⟩
+  · intro k b j hb hj hn
+    rcases (hblk k b hb).2 with ⟨k0, b0, hb0, hf⟩ | ⟨_, c⟩
+    · exact Or.inl ⟨k0, b0, hb0, by rw [hf]; exact hj⟩
+    · exact absurd hn (c j hj)
+
 #print axioms census_noreq
+#print axioms Census.of_blocks
 #print axioms cenNew_of_regs
 
 end Formalization.SkaModel.Total
