@@ -115,11 +115,9 @@ def k96 : K := (K.cell (K.cell K.any (K.atom 6)) k95)
 def row1 : Row := Row.mk (K.cell (K.lit 98) k96) 98 c50 K.any
 /-- row 2: s16/gth/$ -/
 def row2 : Row := Row.mk (K.cell (K.lit 160) (K.cell K.any (K.cell (K.cell (K.cell (K.lit 151) (K.cell (K.cell (K.lit 152) (K.cell (K.cell (K.lit 153) (K.cell (K.lit 154) (K.cell K.any (K.lit 156)))) (K.lit 171))) (K.lit 174))) (K.cell (K.cell K.any (K.cell (K.cell (K.lit 177) (K.cell (K.cell K.any (K.cell (K.lit 179) K.any)) K.any)) (K.cell K.any (K.cell K.any (K.cell K.any (K.cell K.any (K.cell K.any (K.lit 184)))))))) (K.cell (K.lit 186) (K.cell K.any (K.lit 188))))) K.any))) 160 (Cert.n0 0) K.any
-def t99 : Tr Row := (Tr.node (some row1) Tr.nil Tr.nil)
-def t100 : Tr Row := (Tr.node (some row2) Tr.nil Tr.nil)
-def t101 : Tr Row := (Tr.node (some row0) t99 t100)
+def t99 : Tr Row := (Tr.node (some row0) (Tr.node (some row1) Tr.nil Tr.nil) (Tr.node (some row2) Tr.nil Tr.nil))
 
-def tab : Tr Row := t101
+def tab : Tr Row := t99
 
 end Gen.Regs
 end Link

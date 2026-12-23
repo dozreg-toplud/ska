@@ -259,10 +259,63 @@ SAMPLE_TREE = {}      # the tree of a nested sample, by the arm's short name (fi
 HEADER_LINE = {}      # the line of the `|=` of a gate header, by the name hoon_header was asked for
 
 
+def _read_mold(s, i=0):
+    """one mold at `s[i:]`: up to the first blank or `]` outside its own brackets (`(map [@uvre @] @uvre)`, `$@(~ *)`)"""
+    depth = 0; k = i
+    while k < len(s):
+        ch = s[k]
+        if ch in '([': depth += 1
+        elif ch in ')]':
+            if depth == 0: break
+            depth -= 1
+        elif ch == ' ' and depth == 0: break
+        k += 1
+    return s[i:k], k
+
+
+def _parse_sample(s):
+    """the sample of a `|=` as a tree: a part `face=mold` is the pair (face, mold) (`=sock` is `sock=sock`), a cell
+    `[a b ..]` the list of its parts.  A part `face=[a=M b=N]` whose inner parts all have faces is read as the cell
+    `[a=M b=N]` (the models take the inner parts: `pes=[sub=@uvre o=@uwoo]` of `+mono-try-call`); a part that is
+    a bare mold name (`soft-walk`) has that name as its face; any other part with no face is refused"""
+    pos = [0]
+    def part(top=False):
+        while pos[0] < len(s) and s[pos[0]] == ' ': pos[0] += 1
+        if s[pos[0]] == '[':
+            pos[0] += 1; kids = []
+            while True:
+                while s[pos[0]] == ' ': pos[0] += 1
+                if s[pos[0]] == ']': pos[0] += 1; return kids
+                kids.append(part())
+        t, pos[0] = _read_mold(s, pos[0])
+        m = re.match(r'([a-z0-9-]*)=(.+)$', t)
+        if not m and re.fullmatch(r'[a-z][a-z0-9-]*', t): return ('', t)
+        if not m or not t: raise ValueError('a part of the sample has no face: ' + t)
+        if m.group(2).startswith('[') and not top:        # the whole sample `s=[ned=* lok=(set @)]` keeps its face
+            try: return _parse_sample(m.group(2))
+            except (ValueError, IndexError): pass
+        return (m.group(1), m.group(2))
+    t = part(True)
+    while pos[0] < len(s) and s[pos[0]] == ' ': pos[0] += 1
+    if pos[0] != len(s): raise ValueError('text after the sample: ' + s[pos[0]:])
+    return t
+
+
+def _bucol(L, j, rest):
+    """a `$:  part .. ==` that starts at `rest` of line j: (the parts as one `[..]`, the line of its `==`)"""
+    parts = [rest[2:].split('::')[0].strip()]
+    k = j + 1
+    while k < len(L) and L[k].strip() != '==':
+        parts.append(L[k].split('  ::')[0].strip()); k += 1
+    return '[%s]' % ' '.join(x for x in parts if x), k
+
+
 def hoon_header(arm):
     """([(name, mold)], result mold) of the gate `++  arm`.  `arm` is the short name (the first `++  arm` of the
     file) or the path of the dump (`s6/comp/$/run`: the first `++  run` AFTER `++  comp`, so that an arm of a core
-    is not taken for an arm of the same name before it)"""
+    is not taken for an arm of the same name before it).  Read: `|=  face=mold`, `|=  [a=M b=N]` (nested cells
+    too), `|=  $:  a=M` over lines up to `==`; then `^-  mold` (or `^-  $:  .. ==`) within three lines.  A mold is
+    read with its brackets balanced."""
     L = open(HOON, encoding='utf8').read().split('\n')
     start = 0
     arm0 = arm
@@ -280,33 +333,29 @@ def hoon_header(arm):
                 m = re.match(r'\s*(?:\+\+  \S+\s+)?\|=\s+(.*)$', L[j]) or re.search(r'\|=\(([^ ]+) ', L[j])
                 if m:
                     sam = m.group(1).strip()
+                    end = j
+                    if sam.startswith('$:'): sam, end = _bucol(L, j, sam)
                     res = None
-                    for k in range(j, j + 3):
+                    for k in range(end, end + 3):
                         r = re.search(r'\^-\s+\[(.*) _gen\]', L[k])
                         if r:
                             res = ('gen', r.group(1)); break
-                        r = re.search(r'\^[-+]\s+(\([^)]*\)|\[[^\]]*\]|\S+)', L[k]) or re.search(r'`([a-z?@-]+)`', L[k])
+                        r = re.search(r'\^[-+]\s+(\S.*)$', L[k])
+                        if r and r.group(1).startswith('$:'):
+                            res = _bucol(L, k, r.group(1))[0]; break
+                        if r:
+                            res = _read_mold(r.group(1))[0]; break
+                        r = re.search(r'`([a-z?@-]+)`', L[k])
                         if r:
                             res = r.group(1); break
-                    if sam.startswith('[') and '[' in sam[1:-1]:
+                    tr = _parse_sample(sam)
+                    if isinstance(tr, list) and any(isinstance(x, list) for x in tr):
                         # a nested sample (`[[at=@ pre=@] x=@]`): the faces in order, and the tree for the noun
-                        toks = re.findall(r'\[|\]|[a-z0-9-]*=(?:\([^)]*\)|[^\s\[\]]+)', sam)
-                        pos = [0]
-                        def tree():
-                            t = toks[pos[0]]; pos[0] += 1
-                            if t != '[': return tuple(t.split('=', 1))
-                            kids = []
-                            while toks[pos[0]] != ']': kids.append(tree())
-                            pos[0] += 1
-                            return kids
-                        tr = tree()
                         flat = lambda t: [t] if isinstance(t, tuple) else [x for k in t for x in flat(k)]
                         args = flat(tr)
                         SAMPLE_TREE[arm] = tr
-                    elif sam.startswith('['):
-                        args = [tuple(x.split('=', 1)) for x in re.findall(r'[a-z0-9-]*=(?:\([^)]*\)|\S+)', sam[1:-1])]
                     else:
-                        args = [tuple(sam.split('=', 1))]
+                        args = tr if isinstance(tr, list) else [tr]
                     args = [(a or mo, mo) for a, mo in args]      # `=blob` is `blob=blob`
                     HEADER_LINE[arm0] = j
                     return args, res
@@ -726,6 +775,11 @@ def main():
         for (cj, hn, lines_, ds, nargs) in done:
             if cj not in callees: continue
             if ds == 'typed': lines_ = lines_[1 if door else 0]
+            if ds == 'typed' or (isinstance(ds, list) and lines_):
+                # the fact on the caller's OWN context: where the callee is called on another one (an arm of the door
+                # calls an arm of the outer core at `slot? 31 ctx`) its `den_fit` fails, and the fact is not stated;
+                # the callee's theorem is then used where the run stands (`l2rw` below, any context)
+                lines_ = ['(try ('] + ['  ' + l for l in lines_] + ['  skip))']
             pre += lines_
             if ds == 'typed':
                 pass        # used as a hypothesis (the `*` of every simp); named in a simp set it would rewrite itself away
@@ -733,7 +787,8 @@ def main():
                 # a callee of the door: by `rw`, the callee's `gen` is not dropping, its model returned (a hypothesis)
                 stdrw.append(nargs)
             elif ds == 'l2rw':
-                stdl2rw.append(nargs)
+                # `/*D*/`: the place of the CALLER's own discharger (`disch` of its entry)
+                stdl2rw.append(nargs.replace('/*D*/', ' | (%s)' % sp['disch'] if sp.get('disch') else ''))
             else:
                 rwfacts.append((hn, nargs))
                 decsimps += [x for x in ds if x not in decsimps]
@@ -912,6 +967,20 @@ def main():
                 # the arm keeps the mode of `gen` (for a caller that calls another arm after it)
                 out += ['instance «%s».keeps %s : KeepsDrop (%s : CM (TreapMap Hoon.mugF) _) := by' % (name, binders, call0),
                         '  unfold %s; keeps_drop' % model, '']
+        if not trap and not door:
+            # A PURE ARM, FOR ANY CALLER AND ANY CONTEXT (an arm of the door calls an arm of the outer core on a part
+            # of its context; a PARTIAL callee, used where its model returned): the theorem itself, by `l2_rw` where
+            # the run stands at the call.  Its premises in their order: the context (`den_fit` from what the caller's
+            # bell knows of the part, `den_door`), the hypotheses about the context (`l2_part`: a part of a part),
+            # the model's hypothesis (`assumption`: it fixes the value)
+            encs = []
+            for ty in tys:
+                encs += [x for x in ty[2] if x not in encs]
+            use = '(l2_rw (%s lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [%s]; done)%s/*D*/))' % (
+                thm, ', '.join(encs + ['nock_exec', '*']), ' | (%s)' % sp['disch'] if sp.get('disch') else '')
+            done.append((j, thm, [], 'l2rw', use))
+        if trap or door:
+            pass
         elif not sp.get('partial') and (('binders' in sp and '_fix' not in sp) or not all(mold_dec(mo) for (a, mo) in args if a not in sp.get('_fix', {}))
                                         or not all(re.match(r'\(hl\w+ : slot\? \d+ ctx = ', h) for h in sp.get('hyps', []))):
             # a pure arm called with encodings of typed values (a part of the caller's own argument): the fact as it
@@ -924,11 +993,11 @@ def main():
             norm = ['(try simp only [%s] at %s)' % (', '.join(sp['extra']), hn)] if sp.get('extra') else []
             fl_ = ['have %s : ∀ %s (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (C %s ctx)) fol%d' % (hn, binders, j, sample, j),
                    '        = some (Tone.zero %s) :=' % rty[1].format('(' + call + ')'),
-                   '    fun %s gul tr => %s lib (ctx := ctx) (by den_fit) %s %s gul tr' % (' '.join(an), thm, ' '.join(an), ' '.join(others))] + norm
+                   '    fun %s gul tr => %s lib (ctx := ctx) (by den_fit!) %s %s gul tr' % (' '.join(an), thm, ' '.join(an), ' '.join(others))] + norm
             dctx = "(C bat (C (genNoun g' fr) pay))"
             fd_ = ['have %s : ∀ (g\' : Gen (TreapMap Hoon.mugF)) %s, g\'.drop = false → ∀ (gul : Noun) (tr : Trace),' % (hn, binders),
                    '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (j, sample, dctx, j, rty[1].format('(' + call + ')')),
-                   '    fun g\' %s hd gul tr => %s lib (ctx := %s) (by den_door) %s %s gul tr' % (' '.join(an), thm, dctx, ' '.join(an), ' '.join(others))] + norm
+                   '    fun g\' %s hd gul tr => %s lib (ctx := %s) (by den_door!) %s %s gul tr' % (' '.join(an), thm, dctx, ' '.join(an), ' '.join(others))] + norm
             done.append((j, hn, (fl_, fd_), 'typed', len(args)))
         elif not sp.get('partial'):
             # THE DECODER FORM, for a caller whose run may have opened the argument: on any nouns that ARE encodings
@@ -947,7 +1016,7 @@ def main():
             fl_ = ['have %s : ∀ (%s : Noun), %s → ∀ (gul : Noun) (tr : Trace),' % (hn, ' '.join(xs[k] for k in live), ' → '.join('%s %s' % (ds[k][1], xs[k]) for k in live)),
                    '      minkR lib gul tr (C fol%d (C %s ctx)) fol%d = some (Tone.zero %s) := by' % (j, dsam, j, rty[1].format('(%s)' % dcall)),
                    '    intro %s %s gul tr' % (' '.join(xs[k] for k in live), ' '.join('h%d' % k for k in live)),
-                   '    have h := %s lib (ctx := ctx) (by den_fit) %s gul tr' % (thm, ' '.join([decs[args[k][0]] for k in live] + others)),
+                   '    have h := %s lib (ctx := ctx) (by den_fit!) %s gul tr' % (thm, ' '.join([decs[args[k][0]] for k in live] + others)),
                    '    rw [%s] at h' % ', '.join('show %s = %s from h%d' % (tys[k][1].format(decs[args[k][0]]), xs[k], k) for k in live),
                    '    exact h']
             alld = []

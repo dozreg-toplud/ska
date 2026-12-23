@@ -125,10 +125,9 @@ def k107 : K := (K.cell k63 k106)
 def k108 : K := (K.cell K.any k107)
 /-- row 1: s6/lax-out/$ -/
 def row1 : Row := Row.mk (K.cell (K.lit 238) k108) 238 c62 K.any
-def t110 : Tr Row := (Tr.node (some row1) Tr.nil Tr.nil)
-def t111 : Tr Row := (Tr.node (some row0) t110 Tr.nil)
+def t110 : Tr Row := (Tr.node (some row0) (Tr.node (some row1) Tr.nil Tr.nil) Tr.nil)
 
-def tab : Tr Row := t111
+def tab : Tr Row := t110
 
 end Gen.Shp
 end Link

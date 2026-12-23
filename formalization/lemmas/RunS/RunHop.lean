@@ -211,6 +211,60 @@ structure CallShape (g : Gen TM) (o : Nat) (c : SoftCall) : Prop where
   `%lax`.  At the kinds 0 and 1 the need is the callee's need of the table (`EnvStat.nolax`); at the kind 2 it is
   the need that the walk of the hinted formula handed back, which `$` records only when it holds no `%lax`. -/
   nolax2 : c.kin = 2 → noLax c.ned = true
+  /-- (EPI-SHAPE), since the forty-fifth Fable run (2026-12-23), for the return of `+soft-emit` (the field `epi`
+  of the finish track's `RetGap`, its text word for word): the epilogue of a deferred `%mean` is a block without
+  parameters that ends in a hop, and its last op is the `%hme` that `$` put there when it emitted the block
+  (`[~ [%hme ..]~ %hop nex]`).  Every later step puts its ops IN FRONT of an old block (`+add-ops`), and
+  `+insert-hop`, the one writer that does not, cuts a tagged block (`etag`).  Executed: harness H83, rows
+  `sEpiPar`, `sEpiHop`, `sEpiHme` (27,014 states with a record of kind 2 on the recorded sets, 400 on e4, 47,520
+  on e5, 0 false). -/
+  epi : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) →
+    ∃ b : Blob, HoonMap.get g.blocks ep = some b ∧ b.par = [] ∧ hopJmp b.fin ≠ Option.none ∧
+      b.body.getLast?.map Pole.isHme = some true
+  /-- (EPI-TAG), since the forty-fifth Fable run: the epilogue of a deferred `%mean` has no tag (`+emit` gave its
+  label and `$` tags none), so `+meet-lax` never cuts it.  Executed: harness H83, row `sEpiTag`, 0 false. -/
+  etag : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → HoonMap.get g.tags ep = none
+
+/-- A block keeps (EPI-SHAPE) when ops are put in front of it. -/
+theorem epi_front {b : Blob} (K : List Pole) (hp : b.par = []) (hf : hopJmp b.fin ≠ Option.none)
+    (hl : b.body.getLast?.map Pole.isHme = some true) :
+    (⟨b.par, K ++ b.body, b.fin⟩ : Blob).par = [] ∧ hopJmp (⟨b.par, K ++ b.body, b.fin⟩ : Blob).fin ≠ Option.none ∧
+      (⟨b.par, K ++ b.body, b.fin⟩ : Blob).body.getLast?.map Pole.isHme = some true := by
+  refine ⟨hp, hf, ?_⟩
+  show (K ++ b.body).getLast?.map Pole.isHme = some true
+  rw [List.getLast?_append]
+  cases h : b.body.getLast? with
+  | none => rw [h] at hl; cases hl
+  | some x => rw [h] at hl; exact hl
+
+theorem isHme_ren (u : Nat → Nat) (p : Pole) : Pole.isHme (renPole u p) = Pole.isHme p := by cases p <;> rfl
+
+/-- (EPI-SHAPE) of a block, read off its view through `unproxy`: no parameter, ops, then one op that is a `%hme`
+(before the renaming or behind it), and a hop. -/
+theorem epi_of_unp {g : Gen TM} {o : Nat} {K : List Pole} {p : Pole} {t : Jmp}
+    (h : HoonMap.get (unpM g) o = some ⟨[], K ++ [p], Termin.hop t⟩) (hp : Pole.isHme p = true) :
+    ∃ b : Blob, HoonMap.get g.blocks o = some b ∧ b.par = [] ∧ hopJmp b.fin ≠ Option.none ∧
+      b.body.getLast?.map Pole.isHme = some true := by
+  rw [get_unpM] at h
+  cases hb : HoonMap.get g.blocks o with
+  | none => rw [hb] at h; cases h
+  | some b =>
+    rw [hb] at h
+    have h' : renBlob (unproxy g.cond) b = ⟨[], K ++ [p], Termin.hop t⟩ := Option.some.inj h
+    have e1 : b.par.map (unproxy g.cond) = [] := congrArg Blob.par h'
+    have e2 : b.body.map (renPole (unproxy g.cond)) = K ++ [p] := congrArg Blob.body h'
+    have e3 : renFin (unproxy g.cond) b.fin = Termin.hop t := congrArg Blob.fin h'
+    refine ⟨b, rfl, List.map_eq_nil_iff.1 e1, ?_, ?_⟩
+    · cases hf : b.fin <;> rw [hf] at e3 <;> simp [renFin] at e3 <;> simp [hopJmp]
+    · have e4 := congrArg List.getLast? e2
+      rw [List.getLast?_map, List.getLast?_append] at e4
+      cases hl : b.body.getLast? with
+      | none => rw [hl] at e4; simp at e4
+      | some y =>
+        rw [hl] at e4
+        simp at e4
+        show some (Pole.isHme y) = some true
+        rw [← isHme_ren (unproxy g.cond) y, e4]; exact congrArg some hp
 
 /-- (SHAPE): every open soft call has the shape `CallShape`.  A clause of `SoftDom`, so of `StOK`. -/
 def SoftShape (s : GenSf TM) : Prop := ∀ o c, HoonMap.get s.soft o = some c → CallShape s.g o c
@@ -234,7 +288,11 @@ theorem SoftShape.mono {s s' : GenSf TM} (h : SoftShape s)
     (hq : ∀ o c, HoonMap.get s.soft o = some c → ∀ b', HoonMap.get s'.g.blocks o = some b' → ∀ p ∈ b'.body,
       pureOp p = true ∨ ∃ b, HoonMap.get s.g.blocks o = some b ∧ p ∈ b.body)
     (hl : ∀ o c, HoonMap.get s.soft o = some c → ∀ b, HoonMap.get s.g.blocks c.last = some b →
-      HoonMap.get s'.g.blocks c.last = some b) : SoftShape s' := by
+      HoonMap.get s'.g.blocks c.last = some b)
+    (he : ∀ o c, HoonMap.get s.soft o = some c → c.kin = 2 → ∀ ep body, c.aux = some (ep, body) →
+      ∀ b, HoonMap.get s.g.blocks ep = some b → HoonMap.get s.g.tags ep = none →
+        (∃ K, HoonMap.get s'.g.blocks ep = some ⟨b.par, K ++ b.body, b.fin⟩) ∧
+          HoonMap.get s'.g.tags ep = none) : SoftShape s' := by
   intro o c' hc'
   obtain ⟨c, hc0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12⟩ := hs o c' hc'
   have H := h o c hc0
@@ -277,7 +335,18 @@ theorem SoftShape.mono {s s' : GenSf TM} (h : SoftShape s)
       have hP := hp o c hc0 _ (H.plain2x hk2 ep body (by rw [← e12]; exact ha))
       rw [e3, e6, e4, e11]; exact hP,
     by rw [e2, e3]; exact hl o c hc0 _ H.lastE,
-    fun hk => by rw [e4]; exact H.nolax2 (by rw [← e7]; exact hk)⟩
+    fun hk => by rw [e4]; exact H.nolax2 (by rw [← e7]; exact hk),
+    fun hk ep body ha => by
+      have hk2 : c.kin = 2 := by rw [← e7]; exact hk
+      have ha' : c.aux = some (ep, body) := by rw [← e12]; exact ha
+      obtain ⟨b, g, p, f, l⟩ := H.epi hk2 ep body ha'
+      obtain ⟨⟨K, g'⟩, _⟩ := he o c hc0 hk2 ep body ha' b g (H.etag hk2 ep body ha')
+      exact ⟨_, g', epi_front K p f l⟩,
+    fun hk ep body ha => by
+      have hk2 : c.kin = 2 := by rw [← e7]; exact hk
+      have ha' : c.aux = some (ep, body) := by rw [← e12]; exact ha
+      obtain ⟨b, g, _⟩ := H.epi hk2 ep body ha'
+      exact (he o c hc0 hk2 ep body ha' b g (H.etag hk2 ep body ha')).2⟩
   have hk0 : c.kin = 0 := by rw [← e7]; exact hk
   have hP := hp o c hc0 _ (H.plain0 hk0)
   have eP : softCallP c' (flattenNeed c'.ned) c'.pro = softCallP c (flattenNeed c.ned) c.pro := by
@@ -288,7 +357,7 @@ theorem SoftShape.mono {s s' : GenSf TM} (h : SoftShape s)
 no old register is made a proxy. -/
 theorem SoftShape.blocks {s s' : GenSf TM} (h : SoftShape s) (hso : s'.soft = s.soft)
     (hb : ∀ x b, HoonMap.get s.g.blocks x = some b →
-      ∃ b', HoonMap.get s'.g.blocks x = some b' ∧ b'.par = b.par ∧ b'.fin = b.fin)
+      ∃ K, HoonMap.get s'.g.blocks x = some ⟨b.par, K ++ b.body, b.fin⟩)
     (ht : ∀ x b, HoonMap.get s.g.blocks x = some b → HoonMap.get s.g.tags x = none →
       HoonMap.get s'.g.tags x = none)
     {N : Nat} (hr : ∀ o c, HoonMap.get s.soft o = some c →
@@ -301,7 +370,7 @@ theorem SoftShape.blocks {s s' : GenSf TM} (h : SoftShape s) (hso : s'.soft = s.
     (hl : ∀ o c, HoonMap.get s.soft o = some c → ∀ b, HoonMap.get s.g.blocks c.last = some b →
       HoonMap.get s'.g.blocks c.last = some b) : SoftShape s' :=
   h.mono (fun o c' hc' => ⟨c', by rw [← hso]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
-    (fun o c hc x _ b hx => hb x b hx)
+    (fun o c hc x _ b hx => by obtain ⟨K, hK⟩ := hb x b hx; exact ⟨_, hK, rfl, rfl⟩)
     (fun o c hc x hx => by
       rcases hx with rfl | rfl | ⟨hk2, rfl⟩
       · obtain ⟨b, g, _⟩ := (h o c hc).head; exact ht _ b g
@@ -311,6 +380,7 @@ theorem SoftShape.blocks {s s' : GenSf TM} (h : SoftShape s) (hso : s'.soft = s.
       rcases hr' with hr' | ⟨hk, rfl⟩
       · exact (hr o c hc0).1 r hr'
       · exact (hr o c hc0).2 hk)) hp hq hl
+    (fun o c _ _ ep _ _ b hx hn => ⟨hb ep b hx, ht ep b hx hn⟩)
 
 /-- (SHAPE) of a state with the same blocks, tags and soft calls, where no old register is made a proxy. -/
 theorem SoftShape.same {s s' : GenSf TM} (h : SoftShape s) (hg : s'.g.blocks = s.g.blocks)
@@ -318,7 +388,7 @@ theorem SoftShape.same {s s' : GenSf TM} (h : SoftShape s) (hg : s'.g.blocks = s
     {N : Nat} (hr : ∀ o c, HoonMap.get s.soft o = some c →
       (∀ r ∈ flattenNeed c.ned, r < N) ∧ (c.kin = 0 → c.pro < N))
     (hc : ∀ r, r < N → HoonMap.get s.g.cond r = none → HoonMap.get s'.g.cond r = none) : SoftShape s' :=
-  h.blocks hso (fun x b hx => ⟨b, by rw [hg]; exact hx, rfl, rfl⟩) (fun x b _ hx => by rw [ht]; exact hx) hr hc
+  h.blocks hso (fun x b hx => ⟨[], by rw [hg]; exact hx⟩) (fun x b _ hx => by rw [ht]; exact hx) hr hc
     (fun o c _ b hb => by rw [hg]; exact hb)
     (fun o c _ b' hb' p hp' => Or.inr ⟨b', by rw [← hg]; exact hb', hp'⟩)
     (fun o c _ b hb => by rw [hg]; exact hb)
@@ -335,6 +405,7 @@ theorem SoftShape.soft {s s' : GenSf TM} (h : SoftShape s) (hg : s'.g = s.g)
     (fun o c _ b hb => by rw [hg]; exact hb)
     (fun o c _ b' hb' p hp' => Or.inr ⟨b', by rw [← hg]; exact hb', hp'⟩)
     (fun o c _ b hb => by rw [hg]; exact hb)
+    (fun o c _ _ ep _ _ b hx hn => ⟨⟨[], by rw [hg]; exact hx⟩, by rw [hg]; exact hn⟩)
 
 /-- With no soft call open (SHAPE) says nothing. -/
 theorem SoftShape.ofNone {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none) : SoftShape s :=
@@ -472,7 +543,7 @@ theorem SoftDom.same {s s' : GenSf TM} (h : SoftDom s) (hbo : s.g.bo ≤ s'.g.bo
 /-- (DOM) after `+set-tag` of a label whose block, if it is one, jumps to no block of a bond. -/
 theorem SoftDom.tagged {s : GenSf TM} (h : SoftDom s) (o : Nat) (region : List Nat)
     (ho : ∀ b, HoonMap.get s.g.blocks o = some b → ∀ t ∈ finTargets b.fin, HoonMap.get s.soft t = none)
-    (hl : ∀ k c, HoonMap.get s.soft k = some c → c.last ≠ o ∧ c.plain ≠ o) :
+    (hl : ∀ k c, HoonMap.get s.soft k = some c → c.last ≠ o ∧ c.plain < o) :
     SoftDom ⟨{ s.g with tags := HoonMap.put s.g.tags o region }, s.soft, s.sofp⟩ :=
   h.blocks (Nat.le_refl _) rfl rfl (fun x b' hb' => by
     by_cases hx : x = o
@@ -484,11 +555,17 @@ theorem SoftDom.tagged {s : GenSf TM} (h : SoftDom s) (o : Nat) (region : List N
     intro k c hc
     have H := h.shape k c hc
     refine ⟨H.head, H.bond, H.last, ?_, ?_, H.nodup, H.nprox, H.nolax, H.bell, H.plain0, H.kin, H.pos, H.aux2,
-      H.pronp, H.plain2, fun hk => ?_, H.bpure, H.plain1, H.plain2x, H.lastE, H.nolax2⟩
+      H.pronp, H.plain2, fun hk => ?_, H.bpure, H.plain1, H.plain2x, H.lastE, H.nolax2, H.epi,
+      fun hk ep body ha => ?_⟩
     rotate_left 2
     · show HoonMap.get (HoonMap.put s.g.tags o region) c.plain = none
-      rw [HoonMap.get_put, if_neg (hl k c hc).2]
+      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (hl k c hc).2)]
       exact H.ptag hk
+    · show HoonMap.get (HoonMap.put s.g.tags o region) ep = none
+      obtain ⟨ep', body', ha', hlt⟩ := H.aux2 hk
+      rw [ha] at ha'; cases ha'
+      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (Nat.lt_trans hlt (hl k c hc).2))]
+      exact H.etag hk ep body ha
     · show HoonMap.get (HoonMap.put s.g.tags o region) c.head = none
       rw [HoonMap.get_put]
       split
@@ -766,6 +843,9 @@ theorem SoftShape.emit {s : GenSf TM} (h : SoftShape s)
     (fun o c hc b0 hx => by
       show HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) c.last = some b0
       rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (hl _ b0 hx))]; exact hx)
+    (fun o c _ _ ep _ _ b0 hx hn => ⟨⟨[], by
+      show HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) ep = some b0
+      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (hl _ b0 hx))]; exact hx⟩, hn⟩)
 
 /-- `StOK` after `+emit` of a block whose jumps go below `bo-gen`, to no block of a bond, and whose registers are
 below `re-gen`. -/
