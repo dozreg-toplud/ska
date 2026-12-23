@@ -9,6 +9,7 @@ B18 alone | s6/need-to-ordered/$+ s6/comp/$/need-has-none/$ s6/comp/$/uses-up/$ 
 # track L2M's first arms (entries in spec-l2m.txt), and the first arms with the mold `sock` (S/pil/MOLD-KIT.md)
 Shp alone | s6/meet-sure/$ s6/lax-out/$ | s6/meet-sure/$ s6/lax-out/$
 Sock alone | s6/sure-at/$ s6/need-soft/$ | s6/sure-at/$ s6/need-soft/$
+Cape alone | s8/msg-ca/$ s8/cape-size/$+ | s8/msg-ca/$ s8/cape-size/$
 # THE POKE's own bell (the entry of `PokeModel`) with the seven callees whose claims it reads, and the two
 # library bells that need `=` of a literal with a built cell; layer one only.
 Entry alone | s2/poke/$ s2/poke/$/^0/$ s3/compiled-mono/$ s3/compiled-nary/$ s5/optimize/$ s6/scc-of/$ s8/ska-cole-settle/$ s9/bell/$ s9/nomm/$ s13/nock/$ |

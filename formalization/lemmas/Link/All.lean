@@ -16,6 +16,7 @@ import lemmas.Link.Gen.Col.L2
 import lemmas.Link.Gen.B18.L2
 import lemmas.Link.Gen.Shp.L2
 import lemmas.Link.Gen.Sock.L2
+import lemmas.Link.Gen.Cape.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All

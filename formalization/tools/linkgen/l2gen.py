@@ -223,7 +223,8 @@ MODEL_DEFS = None
 
 
 def model_defs():
-    """name -> the modules that define it, over the model tree (lemmas/Run/Model, Link/ModelAux, Link/ModelEq)"""
+    """name -> the modules that define it: the model tree (lemmas/Run/Model, Link/ModelAux, Link/ModelEq) first, then
+    the live files named by "main", then the rest of lemmas/{Ska,Total,Fin,Compiler}; the first definer is imported"""
     global MODEL_DEFS
     if MODEL_DEFS is None:
         import glob
@@ -237,6 +238,10 @@ def model_defs():
                     'Ska/PokeModel.lean', 'Ska/Types.lean', 'Total/RegFast.lean', 'Total/PokeFuel.lean', 'Total/Inlined.lean',
                     'Total/SccArm.lean', 'Total/InstanceX.lean', 'Fin/FinEnvDef.lean'):
             fs += sorted(glob.glob(os.path.join(FORM, 'lemmas', pat)))
+        # last, every other file of the live trees (track L2M, 2026-12-23: `msgCa` is in Ska/RunStep.lean, `capeSize`
+        # in Compiler/CapeSize.lean).  That the module BUILDS is not known here: column two says it
+        for d in ('Ska', 'Total', 'Fin', 'Compiler'):
+            fs += [f for f in sorted(glob.glob(os.path.join(FORM, 'lemmas', d, '*.lean'))) if f not in fs]
         for f in fs:
             mod = os.path.relpath(f, FORM)[:-5].replace(os.sep, '.')
             for m in re.finditer(r'^(?:@\[[^\]]*\]\s*)?(?:noncomputable |private |protected |partial )*(?:def|abbrev) ([^\s:({\[]+)',

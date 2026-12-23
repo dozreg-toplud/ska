@@ -32,7 +32,7 @@
 '[at=@ pre=@]': dict(type='Nat × Nat', enc='(C (A {0}.1) (A {0}.2))', simp=[]),
 '(unit @)': dict(type='Option Nat', enc='(unitNoun A {})', simp=['unitNoun_l2_none', 'unitNoun_l2_some']),
 'need-inter2': dict(type='I2', enc='{}.toNoun', simp=[]),
-'cape': dict(type='Cape', enc='{}.toNoun', simp=[]),
+'cape': dict(type='Cape', enc='{}.toNoun', simp=['Cape.toNoun'], imports=['lemmas.Link.Mold.Sock']),
 'need-ordered': dict(type='NeedOrd', enc='{}.toNoun', simp=['NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'],
      dec=dict(fn='ordDec', pred='OrdIs', simp=['OrdIs', 'ordDec', 'ordDec_pair', 'ordDec_toNoun', 'ordIs_toNoun'])),
 'lay': dict(type='Lay', enc='(layNoun {})', simp=['layNoun'],

@@ -129,3 +129,4 @@
                     hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
 's6/need-soft/$': dict(partial=True, extra=['cellSure', 'ordHed', 'ordTel', 'So.hed', 'So.tel', 'Sock.dunno', 'orB'],
                       hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+'s8/cape-size/$': dict(hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)']),
