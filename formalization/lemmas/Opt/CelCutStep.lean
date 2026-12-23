@@ -15,9 +15,9 @@ state behind them is the one of the totality track's `softStep_cut` (`lemmas/Tot
 * **`softStep_notry_cel`**: one `softEmit` of an open call with a recorded request and no try keeps `CelLocal` of
   the view through `unproxy` (the second conclusion of the step, beside the totality track's `softStep_notry`).
 
-One hypothesis is NOT discharged here: `hNC`, no register of the need of a request of the call is under a `%cel`
-in the body of the head block (seen through `unproxy`).  It is a consequence of single assignment of the view of
-`MidN` (a register of such a need is defined by the ops of the cuts only), not derived yet.
+No hypothesis beside those of the totality track's step (`AllOK`, `MidN`, the result of `softCutsM`).  The law
+`softCuts_cel` asks that no register of a need is in the set of registers known to hold a cell; it is used from
+the set behind the old body without those registers, and the checker is monotone in its set (`SplitsIn.mono`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -49,7 +49,6 @@ theorem softCut_step_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0 :
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
     {bH : Blob} (hbH : HoonMap.get s.g.blocks e.head = some bH)
     (hM : MidN s.g ent0 giv (reqOps s.soft))
-    (hNC : ∀ q ∈ e.req, ∀ x ∈ flattenNeed q.2.1, Pole.cel x ∉ bH.body.map (renPole (unproxy s.g.cond)))
     {ent : Nat} (hL : CelLocal (renView s.g.blocks (unproxy s.g.cond)) ent) :
     CelLocal (renView (HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin))
       (unproxy g1.cond)) ent := by
@@ -86,23 +85,28 @@ theorem softCut_step_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0 :
       rw [← ep]
       refine unproxy_lt hM.regs.2.2 ((hM.regs.2.1 e.head bH hbH) x (List.mem_append_left _ ?_))
       exact List.mem_flatMap.2 ⟨_, hp, by simp [poleRegs]⟩
+  -- the law is used from the set behind the old body without the registers of the needs: the checker is
+  -- monotone in its set, so nothing is asked of the old body
   have hSpl : SplitsIn (celAfter (fun _ => False) (bH.body.map (renPole (unproxy s.g.cond))))
-      (opsC.map (renPole (unproxy s.g.cond))) :=
-    softCuts_cel hu axs e.sur e.b.less _ e.req.reverse [] [] ([], []) s.g ((opsC, topsC), g1) rfl (Nat.le_refl _)
+      (opsC.map (renPole (unproxy s.g.cond))) := by
+    refine SplitsIn.mono (C := fun v => celAfter (fun _ => False) (bH.body.map (renPole (unproxy s.g.cond))) v ∧
+      ∀ q ∈ e.req, ∀ x ∈ flattenNeed q.2.1, v ≠ x) (fun v hv => hv.1) ?_
+    exact softCuts_cel hu axs e.sur e.b.less _ e.req.reverse [] [] ([], []) s.g ((opsC, topsC), g1) rfl
+      (Nat.le_refl _)
       (fun q hq => by
         have hq' := List.mem_reverse.1 hq
         refine ⟨nodup_of_flatMap _ hR.nodup q hq, hsrcN q hq' q hq', unproxy_lt hM.regs.2.2 (hsreq q hq').1,
           fun x hx => ⟨(hsreq q hq').2 x hx, ?_, fun hv => ?_⟩⟩
         · rw [unproxy_fix (hR.nprox q hq' x hx)]; exact (hsreq q hq').2 x hx
         · rw [unproxy_fix (hR.nprox q hq' x hx)] at hv
-          have hv' : celAfter (fun _ => False) (bH.body.map (renPole (unproxy s.g.cond))) x := hv
-          rcases celAfter_mem hv' with c | c
-          · exact c.elim
-          · exact hNC q hq' x hx c)
+          have hv' : celAfter (fun _ => False) (bH.body.map (renPole (unproxy s.g.cond))) x ∧
+            ∀ q ∈ e.req, ∀ x' ∈ flattenNeed q.2.1, x ≠ x' := hv
+          exact hv'.2 q hq' x hx rfl)
       (fun q hq q' hq' x hx ex => by
         rw [unproxy_fix (hR.nprox q (List.mem_reverse.1 hq) x hx)] at ex
         exact hR.src q' (List.mem_reverse.1 hq') q (List.mem_reverse.1 hq) (ex ▸ hx))
-      (fun key v hv => by simp at hv) hC0 (fun e' he' => absurd he' List.not_mem_nil) trivial hc
+      (fun key v hv => by simp at hv) (fun v hv => hC0 v hv.1) (fun e' he' => absurd he' List.not_mem_nil)
+      trivial hc
   have hops : SplitsIn (celAfter (fun _ => False) (renBlob (unproxy s.g.cond) bH).body)
       ((opsC ++ softMoves topsC).map (renPole (unproxy s.g.cond))) := by
     rw [List.map_append, splitsIn_append]
@@ -130,8 +134,6 @@ theorem softStep_notry_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0
       softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1) →
       softTriesP topsC = [])
     (hM : MidN s.g ent0 giv (reqOps s.soft)) (hE : softEmit o e s.g = some ((), g'))
-    (hNC : ∀ bH, HoonMap.get s.g.blocks e.head = some bH → ∀ q ∈ e.req, ∀ x ∈ flattenNeed q.2.1,
-      Pole.cel x ∉ bH.body.map (renPole (unproxy s.g.cond)))
     {ent : Nat} (hL : CelLocal (renView s.g.blocks (unproxy s.g.cond)) ent) :
     CelLocal (renView g'.blocks (unproxy g'.cond)) ent := by
   have hok := hA.ok
@@ -175,7 +177,7 @@ theorem softStep_notry_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0
       cases hE'
       rw [hbl, hbH] at hb1
       cases hb1
-      exact softCut_step_cel hA he hc hbH hM (hNC bH hbH) hL
+      exact softCut_step_cel hA he hc hbH hM hL
 
 end Opt
 end SkaModel
