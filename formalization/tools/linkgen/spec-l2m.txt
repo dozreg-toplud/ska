@@ -116,6 +116,7 @@
     imports=['lemmas.Link.ModelEq.MiddleLink'],
     extra=['Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'listNoun_nil_l2', 'HoonMap.toNoun_empty', 'listNoun_pass'],
     open='induction k generalizing j <;> intro r he gul tr <;> (try rename_i n ih) <;> unfold rewriteHopL at he',
+    rounds=120,
     alts=['(l2_rw (levy_l2 lib A (fun p => rdTestT rd p _)) (first | rfl | assumption '
           '| (intro x _ gul tr; exact «s5/remove-empty-middle/$/^2/rewrite-hop/$/^0».l2 lib rd x _ _ hl2 hrd _ _ _ (by den_door) rfl rfl rfl gul tr) '
           '| (simp [listNoun]; done)))',
@@ -125,5 +126,18 @@
           '(l2_rw (ih ⟨_, _⟩) (first | assumption | rfl | (simp [listNoun, Jmp.toNoun_mk]; done)))',
           # the bind on `sub` of the model's hypothesis, which the run has reached
           '((simp only [Option.bind_eq_some_iff] at he) <;> (repeat l2_cases_hyp))', '((simp only [Option.bind_eq_some_iff] at *) <;> (repeat l2_cases_hyp))'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
+          '(hrd : slot? 6 ctx = some (jugN rd))']),
+# the gate that the main loop hands to `+rep:by` (model `middleStepL`); its callees `+rewrite-jump` (helper k1's
+# entry) and `+rewrite-hop` are arms of the core that is its context
+'s5/remove-empty-middle/$/^2/$/^0/$': dict(model='middleStepL', partial=True, call='middleStepL bl rd fuel o b changed new',
+    binders='(bl : TreapMap Hoon.mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) (fuel : Nat) (o : Nat) (b : Blob) (changed : Bool) (new : TreapMap Hoon.mugF Blob)',
+    trap=dict(of='s5/remove-empty-middle/$', name='main', rec=False, res='[? (map @uwoo blob)]',
+              vars=[('o', '@uwoo'), ('b', 'blob'), ('changed', '?'), ('new', '(map @uwoo blob)')],
+              subj='C {fol} (C (C (C {o} {b}) (C {changed} {new})) {ctx})'),
+    imports=['lemmas.Link.ModelEq.MiddleLink'],
+    extra=['middleFinL', 'Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'termin_noun_eq', 'flag'],
+    alts=['((simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at *) <;> (repeat l2_cases_hyp) <;> (try subst_vars))'],
+    rounds=160,
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
           '(hrd : slot? 6 ctx = some (jugN rd))']),

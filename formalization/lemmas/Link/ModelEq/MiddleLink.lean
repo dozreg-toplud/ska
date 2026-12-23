@@ -1,5 +1,6 @@
 import lemmas.Link.ModelEq.MiddleJug
 import lemmas.Link.Lib.All
+import lemmas.Link.State.Inj
 
 /-!
 # `+remove-empty-middle`: what the entries of its bells name (track L2M, run three)
@@ -115,10 +116,45 @@ theorem rewriteHopL_eq (bl : TreapMap mugF Blob) (rd : FinMap Nat (FinMap Nat Un
         by_cases h : (par.all fun p => (Treap.tap (Treap.del (getJu rd p) j.there)).isEmpty) = true <;>
           simp [h, rewriteHopL_eq bl rd n]
 
+/-! ## The gate of the main loop
+
+`|=  [[o=@uwoo b=blob] changed=_| new=(map @uwoo blob)]`: the new terminator by `+rewrite-jump` / `+rewrite-hop`,
+then `[|(changed !=(new-fin fin.b)) (~(put by new) o b(fin new-fin))]`. -/
+
+/-- The new terminator of one block, with `rewriteHopL`. -/
+noncomputable def middleFinL (bl : TreapMap mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) (fuel : Nat) :
+    Termin → Option Termin
+  | Termin.clq s z o => (rewriteJump bl fuel z).bind fun z' => (rewriteJump bl fuel o).map fun o' => Termin.clq s z' o'
+  | Termin.eqq l r z o => (rewriteJump bl fuel z).bind fun z' => (rewriteJump bl fuel o).map fun o' => Termin.eqq l r z' o'
+  | Termin.brn s z o => (rewriteJump bl fuel z).bind fun z' => (rewriteJump bl fuel o).map fun o' => Termin.brn s z' o'
+  | Termin.brz s z o => (rewriteJump bl fuel z).bind fun z' => (rewriteJump bl fuel o).map fun o' => Termin.brz s z' o'
+  | Termin.hop t => (rewriteHopL bl rd fuel t).map Termin.hop
+  | f => some f
+
+theorem middleFinL_eq (bl : TreapMap mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) (fuel : Nat) (t : Termin) :
+    middleFinL bl rd fuel t = middleFinT bl rd fuel t := by
+  cases t <;> simp [middleFinL, middleFinT, rewriteHopL_eq]
+
+/-- The gate that the main loop hands to `+rep:by`, at a key with its block. -/
+noncomputable def middleStepL (bl : TreapMap mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) (fuel : Nat)
+    (o : Nat) (b : Blob) (changed : Bool) (new : TreapMap mugF Blob) : Option (Bool × TreapMap mugF Blob) :=
+  (middleFinL bl rd fuel b.fin).map fun f' =>
+    (changed || decide (f' ≠ b.fin), HoonMap.put new o { b with fin := f' })
+
+/-- Two terminators with the same noun are the same (`!=(new-fin fin.b)` is a test on nouns). -/
+theorem termin_noun_eq (a b : Termin) : a.toNoun = b.toNoun ↔ a = b := by
+  constructor
+  · intro h
+    have e := congrArg State.Dec.terminDec h
+    rwa [State.Dec.terminDec_toNoun, State.Dec.terminDec_toNoun] at e
+  · rintro rfl; rfl
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.rewriteHopL_eq
+#print axioms Formalization.Link.middleFinL_eq
+#print axioms Formalization.Link.termin_noun_eq
 #print axioms Formalization.Link.rdTest_if
 #print axioms Formalization.Link.getJuA_l2
 #print axioms Formalization.Link.putJuA_l2
