@@ -61,8 +61,8 @@
     imports=['lemmas.Link.ModelEq.Shape', 'lemmas.Link.ModelEq.Enc']),
 # `+meet-moves`: callees `+proxy` (table B18), `+lax-whole` (table Comp); `+lax-parts` is inlined
 # the gate calls itself (`$(l p.l, t p.t)`): stated in the call form of a trap on its own subject, `gen` quantified
-'s6/comp/$/meet-moves/$': dict(door=True, keeps=True, call='@meetMoves (TreapMap Hoon.mugF) _ o l t', extra=['laxPartsOps', 'listNoun'],
-    imports=['lemmas.Link.L2Fold'],
+'s6/comp/$/meet-moves/$': dict(door=True, keeps=True, call='@meetMoves (TreapMap Hoon.mugF) _ o l t', extra=['laxParts_fold', 'listNoun', 'Pole.toNoun_mov', 'Tag.mov'],
+    imports=['lemmas.Link.Mold.Op'],
     trap=dict(of='s6/comp/$/meet-moves/$', res='(list pole)', vars=[('o', '@uwoo'), ('l', 'need'), ('t', 'need')],
               subj='C {fol} (C (C {o} (C {l} {t})) {door})'),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
