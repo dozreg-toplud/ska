@@ -86,6 +86,7 @@ theorem fin_of_run_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   fin_of_s1_pes_block (gul := gul) env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) hl0 hle hcn hSimS h1 hT
     hcb hnb
 
+
 /-! ## 2. (LAXFLAT) and the static part of `S1Pre` (the soft-call track's `run_laxFlat`, `run_preStS`) -/
 
 theorem flatR_eq : ∀ n : Need, flatR n = flatN n
@@ -352,6 +353,9 @@ theorem MemberSteps.piece_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {
   have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) S.nex.laz whole := List.mem_map.2 ⟨e, he, rfl⟩
   exact ((H.2.2.2 _ hq).1.1 p hp c hc').2
 
+section blurGen
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
+
 /-- **(COERCE) and the checked walk, AT EVERY COMPILE** (the fortieth run of the soft-call track; until then the
 simulation across `+coerce-lazy` was a premise, `SoftOwed`, where an entry of the need is at a soft label):
 `coerceSim_all` (`Fin/FinCoWalk.lean`) from `PreStS`, (PIECE), (LAXFLAT) and (CAPE-NORM), and
@@ -365,6 +369,9 @@ theorem MemberSteps.sim_T_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {
   ⟨coerceSim_all hc hen hsr hcl S (S.preStS_of hc hen hsr hcl) (S.piece_of hc hen hsr hcl)
       (S.laxFlat_of hc hen hsr hcl).1 (S.laxFlat_of hc hen hsr hcl).2 hcn,
     by rw [(S.walkT_of hc hen hsr hcl).1]; rfl⟩
+
+
+end blurGen
 
 /-- **(FIN) from `Cls`**: the leaves, (LAXFLAT), the static part of `S1Pre`, (COERCE) and the checked walk, all
 discharged.  What it still takes: (CAPE-NORM) for the cape of the bell.  (`S1Rest` and `SoftOwed` are gone since

@@ -332,9 +332,9 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
         | some m0 =>
         obtain ⟨vals, hsplV, hrd0⟩ := fill_split fP subNed c w.store m0 (by rw [hord]; exact hnlo) hnd hm0
         -- the frame of the code is alike to the frame of the reference (the node fact `hot` of the class)
-        obtain ⟨hnbT, hfitT, hheadT⟩ := Fits.meanTrapA hc hO hF.1 hcv
+        obtain ⟨hnbT, hfitT, hheadT, hcellT⟩ := Fits.meanTrapA hc hO hF.1 hcv
         have hfrE : blurT (Tag.meaf, C b.toNoun (listNoun id vals)) = blurT (Tag.mean, c) :=
-          hO.mean.hot b bNed c vals hbn hnbT hfitT hheadT (hord ▸ hsplV)
+          hO.mean.hot b bNed c vals hbn hnbT hcellT hfitT hheadT (hord ▸ hsplV)
         -- the two traces are the same up to the content of mean frames
         have hbl : RunSpec.blur (nommA libT gul ans m
               ((Tag.meaf, C b.toNoun (listNoun id vals)) :: w.trace) subj q) =

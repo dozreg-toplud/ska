@@ -47,6 +47,9 @@ variable {gul : Noun}
 
 /-! ## 1. The laws -/
 
+section blurGen
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
+
 /-- **(COERCE), open code to open code**: `s1` the state after `+run` toward `%done` and `nex` what it hands back,
 `nedF` `ned-final`, `s3` the state after `+coerce-lazy`, `less` the sock of the bell.  For every subject that the
 sock fits, with the parts of `ned-final`: in ONE form of the requests of the need, a result of the open code of
@@ -103,6 +106,8 @@ theorem coerceLaw1_of_sim {need : Bell → Option NeedOrd} {less : Sock} {s1 s3 
     (hD.doneOK O st mF trace)
     (by simpa [Closes, softRecord] using hcl) hB r3 hr3
   exact ⟨r', hr', hb3.trans hb'⟩
+
+end blurGen
 
 /-! ## 2. The adapter of the open law -/
 

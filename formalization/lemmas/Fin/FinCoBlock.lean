@@ -30,6 +30,9 @@ open Lazy
 variable {σ : Type}
 variable {gul : Noun}
 
+section blurGen
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
+
 /-! ## 1. `RunS_prep` from another store -/
 
 /-- **`RunS_prep` with the code side started from the store `m'`** (the store of the world on the reference side):
@@ -303,6 +306,8 @@ theorem coerceSim_split {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code 
       ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none
   · exact coerceSim_block (gul := gul) hc hen hsr hcl S h.1 h.2 hl0 hle hcn
   · exact hSimS h
+
+end blurGen
 
 /-- **(FIN) from the state behind `+run`, with (COERCE) owed at soft labels only.**  `fin_of_s1`
 (`Fin/FinPre.lean`) with `hSim` taken only where `then.nex` or an entry of the need is at a soft label; in its

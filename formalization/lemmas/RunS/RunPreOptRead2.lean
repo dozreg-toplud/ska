@@ -120,6 +120,35 @@ theorem run_preOptRead2_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
   exact ⟨preOptRead2_post H.2.1, qsrcSoft_post H.2.1 (FamHome.ofNone fun x => HoonMap.get_empty x)⟩
 
+/-- **The twin of `run_rsrc_static` at `mono` `&`.**  No hypothesis of the class. -/
+theorem run_rsrc_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
+    {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    ∀ k k' op r, op ∈ reqOps s1.soft k → r ∈ Opt.aliasReads op →
+      unproxy s1.g.cond r ∉ (reqOps s1.soft k').filterMap Opt.aliasDst :=
+  rsrc_post (run_post_static_H (gul := gul) hst hsound hrun).2 (FamHome.ofNone fun x => HoonMap.get_empty x)
+
+/-- **The twin of `run_preOptRead2_static` at `mono` `&`.**  No hypothesis of the class. -/
+theorem run_preOptRead2_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
+    {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (((needRegs nex).Nodup ∧ ∀ r ∈ needRegs nex, HoonMap.get s1.g.cond r = none) ∧
+      (∀ b, HoonMap.get s1.g.blocks nex.th.there = some b → nex.th.args.length = b.par.length) ∧
+      ((∀ o b, HoonMap.get s1.g.blocks o = some b → ∀ x ∈ b.par ++ Opt.blockDefs b, x < s1.g.re) ∧
+        (∀ o b, HoonMap.get s1.g.blocks o = some b → ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s1.g.re) ∧
+        ∀ k e, HoonMap.get s1.g.cond k = some e → k < s1.g.re ∧ e.1 < s1.g.re) ∧
+      (∀ r ∈ needRegs nex, ∀ k, r ∉ (reqOps s1.soft k).filterMap Opt.aliasDst)) ∧
+    ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → ∀ x ∈ flattenNeed e.sure.ned,
+      ∀ k op r, op ∈ reqOps s1.soft k → r ∈ Opt.aliasReads op → unproxy s1.g.cond r ≠ x :=
+  have P := (run_post_static_H (gul := gul) hst hsound hrun).2
+  ⟨preOptRead2_post P, qsrcSoft_post P (FamHome.ofNone fun x => HoonMap.get_empty x)⟩
+
+#print axioms Formalization.SkaModel.RunSpec.run_rsrc_static_H
+#print axioms Formalization.SkaModel.RunSpec.run_preOptRead2_static_H
 #print axioms Formalization.SkaModel.RunSpec.preOptRead2_post
 #print axioms Formalization.SkaModel.RunSpec.qsrcSoft_post
 #print axioms Formalization.SkaModel.RunSpec.run_preOptRead2_static
@@ -183,7 +212,33 @@ theorem run_shapePreOptN_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool
     (∀ o b j, HoonMap.get s1.g.blocks o = Option.some b → j ∈ Opt.getJmps b.fin → Option.none ∉ j.args) :=
   blkShape_preOptN (run_blkShape_static (gul := gul) hst hsound hcl hrun)
 
+/-- **The twin of `run_blkShape_static` at `mono` `&`.**  No hypothesis of the class. -/
+theorem run_blkShape_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
+    {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    BlkShape s1 :=
+  (run_post_static_H (gul := gul) hst hsound hrun).2.shape blkShape_gen0
+
+/-- **The twin of `run_shapePreOptN_static` at `mono` `&`**: the fields `par`, `two`, `arity`, `some`.  No
+hypothesis of the class. -/
+theorem run_shapePreOptN_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
+    {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (∀ o b, HoonMap.get s1.g.blocks o = some b → b.par.Nodup) ∧
+    (∀ o b j, HoonMap.get s1.g.blocks o = some b → TotOpt.twoWay b.fin = true → j ∈ Opt.getJmps b.fin →
+      j.args = []) ∧
+    (∀ o b j b2, HoonMap.get s1.g.blocks o = some b → j ∈ Opt.getJmps b.fin →
+      HoonMap.get s1.g.blocks j.there = some b2 → j.args.length = b2.par.length) ∧
+    (∀ o b j, HoonMap.get s1.g.blocks o = Option.some b → j ∈ Opt.getJmps b.fin → Option.none ∉ j.args) :=
+  blkShape_preOptN (run_blkShape_static_H (gul := gul) hst hsound hrun)
+
 end Formalization.SkaModel.RunSpec
+#print axioms Formalization.SkaModel.RunSpec.run_blkShape_static_H
+#print axioms Formalization.SkaModel.RunSpec.run_shapePreOptN_static_H
 #print axioms Formalization.SkaModel.RunSpec.blkShape_gen0
 #print axioms Formalization.SkaModel.RunSpec.blkShape_preOptN
 #print axioms Formalization.SkaModel.RunSpec.run_blkShape_static

@@ -25,6 +25,14 @@ from (CALLED) and the normal socks of the callees (`Drv.clsSide_of_called`, `Cls
 * `WalkPreNRest`: the text of `WalkPreN` with `PreOptNRest` in the place of `PreOptN`.  NOT PROVED: the walk's
   track (RN1).
 * **`walkPreN_of_rest : WalkPreNRest → WalkPreN`** (THEOREM).
+
+THE WALK AT MONO `&` (`WalkPre`, eleven fields of `PreOpt`): eight are theorems by the twins of the walk's track at
+`runModel true` (`run_shapePreOptN_static_H`, `run_preOptRead2_static_H`, `run_preOptRead_static_H`; no class):
+`par`, `two`, `arity`, `some`, `need`, `th`, `regs`, `nodef`.
+
+* `PreOptRest`: the three fields that are left: `proxy`, `view`, `cel` (both cases).
+* `WalkPreRest`: the text of `WalkPre` with `PreOptRest`.  NOT PROVED: the walk's track (RN1).
+* **`walkPre_of_rest : WalkPreRest → WalkPre`** (THEOREM).
 -/
 
 set_option linter.unusedSectionVars false
@@ -109,7 +117,68 @@ theorem walkPreN_of_rest (h : WalkPreNRest) : WalkPreN :=
   fun env code nm nex s1 hst hnorm hso hh hcal hax hrun =>
     preOptN_of_rest hst hnorm hcal hrun (h env code nm nex s1 hst hnorm hso hh hcal hax hrun)
 
+/-! ## The walk at mono `&` (the twins of the walk's track at `runModel true`, which take no class) -/
+
+/-- **The fields of `PreOpt` that are not theorems of the walk yet**, word for word: `proxy`, `view`, `cel`. -/
+structure PreOptRest (nex : NextL LS) (s : GenSf TM) : Prop where
+  /-- (local) a proxy register is only read, and the base of a proxy is no proxy -/
+  proxy : (∀ o b, HoonMap.get s.g.blocks o = some b → ∀ r ∈ blockDefs b, HoonMap.get s.g.cond r = none) ∧
+    ∀ k e, HoonMap.get s.g.cond k = some e → HoonMap.get s.g.cond e.1 = none
+  /-- (paths) single assignment of the view, entered at its block 0, nothing given from outside -/
+  view : GInv (fun _ => False) (preView nex s) 0
+  /-- (CEL; local) both cases of the cell guard (`+kern-need`, `+mono-try-call`) -/
+  cel : ∀ o b i p r, HoonMap.get s.g.blocks o = Option.some b →
+    (b.body.map (renPole (unproxy s.g.cond)))[i]? = Option.some p → Glue.splitReg p = Option.some r →
+    (∃ j : Nat, j < i ∧ (b.body.map (renPole (unproxy s.g.cond)))[j]? = Option.some (Pole.cel r) ∧
+      ∀ l, j < l → l < i → ∀ q, (b.body.map (renPole (unproxy s.g.cond)))[l]? = Option.some q →
+        aliasDst q ≠ Option.some r) ∨
+    (o ≠ 0 ∧ o ≠ nex.th.there ∧ r ∉ b.par.map (unproxy s.g.cond) ∧ r ∉ entRegs nex o ∧
+      (∀ l, l < i → ∀ q, (b.body.map (renPole (unproxy s.g.cond)))[l]? = Option.some q →
+        aliasDst q ≠ Option.some r) ∧
+      ∀ o' b' j, HoonMap.get s.g.blocks o' = Option.some b' → j ∈ getJmps b'.fin → j.there = o →
+        ∃ s1 z w, b'.fin = Termin.clq s1 z w ∧ unproxy s.g.cond s1 = r ∧ w.there ≠ o)
+
+/-- `PreOpt` gives the rest. -/
+theorem PreOpt.rest {nex : NextL LS} {s : GenSf TM} (p : PreOpt nex s) : PreOptRest nex s :=
+  ⟨p.proxy, p.view, p.cel⟩
+
+/-- **"The walk at mono `&` gives the three fields that are left"**: the text of `WalkPre` with `PreOptRest` in the
+place of `PreOpt`.  NOT PROVED, for the track of the walk (RN1). -/
+def WalkPreRest : Prop :=
+  ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
+    EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
+    Hinted env.cod nm → CalledM env nm → Axis10 nm →
+    runModel true env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    PreOptRest nex s1
+
+/-- `WalkPre` gives it. -/
+theorem walkPreRest_of (h : WalkPre) : WalkPreRest :=
+  fun env code nm nex s1 a a' b c d e => (h env code nm nex s1 a a' b c d e).rest
+
+/-- **The eight fields of `PreOpt` that are theorems, at the state the walk at mono `&` hands back**, under
+`EnvStat` alone (the twins of the walk's track take no class). -/
+theorem preOpt_of_rest {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
+    (hst : EnvStat env (sndOf code)) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel true env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hR : PreOptRest nex s1) : PreOpt nex s1 := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
+  have hsound := Drv.sndOf_sound_empty (gul := A 0) code
+  obtain ⟨hpar, htwo, harity, hsome⟩ :=
+    run_shapePreOptN_static_H (libS := Formalization.SkaModel.Comp.libRow) (gul := A 0) hst hsound hrun
+  obtain ⟨⟨hneed, hth, hregs, -⟩, -⟩ :=
+    run_preOptRead2_static_H (libS := Formalization.SkaModel.Comp.libRow) (gul := A 0) hst hsound hrun
+  obtain ⟨hnodef, -, -⟩ :=
+    run_preOptRead_static_H (libS := Formalization.SkaModel.Comp.libRow) (gul := A 0) hst hsound hrun
+  exact ⟨hpar, htwo, harity, hR.proxy, hneed, hth, hregs, hR.view, hnodef, hR.cel, hsome⟩
+
+/-- **`WalkPre` from the three fields that are left.** -/
+theorem walkPre_of_rest (h : WalkPreRest) : WalkPre :=
+  fun env code nm nex s1 hst hnorm hh hcal hax hrun =>
+    preOpt_of_rest hst hrun (h env code nm nex s1 hst hnorm hh hcal hax hrun)
+
 end Formalization.SkaModel.Total
 
+#print axioms Formalization.SkaModel.Total.preOpt_of_rest
+#print axioms Formalization.SkaModel.Total.walkPre_of_rest
 #print axioms Formalization.SkaModel.Total.preOptN_of_rest
 #print axioms Formalization.SkaModel.Total.walkPreN_of_rest

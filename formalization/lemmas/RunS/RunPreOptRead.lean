@@ -113,6 +113,43 @@ theorem run_preOptRead_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} 
     (ClsG.code_irrel hcl) (GenSf.ofGen gen0) s1 [] nex hrun stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
 
+/-! ## The twins at `mono` `&` (run forty-three, 2026-12-23)
+
+At `mono` `&` the model is `runH` (`runLCHR` on the code, `soft.gen` kept) and EVERY nomm is in the class
+(`Cls.all_H`), so the twins have no hypothesis of the class: the statics give `EnvOK` at the empty table, and the
+first state has no soft call open (`SoftNone`, the precondition of the law at `mono` `&`). -/
+
+/-- **`Post` of the walk at `mono` `&`, and no soft call open behind it, under the statics**: what every twin
+below reads.  No hypothesis of the class. -/
+theorem run_post_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
+    {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    SoftNone s1 ∧ Post (GenSf.ofGen gen0) s1 CGoalL.done [] nex := by
+  have h' : runH env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+    simpa [runModel, runH] using hrun
+  have H := (closes_HA (gul := gul) (ans := default) env snd (fun _ => none) codeOK_empty (hst.empty hsound)
+    EntClass.noSoft (Cls.all_H nm false none) rfl).flat CGoalL.done [] (GenSf.ofGen gen0) s1 nex h' trivial
+    (fun x => HoonMap.get_empty x) stOK_gen0 trivial
+    ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
+  exact ⟨H.1, H.2.1⟩
+
+/-- **The twin of `run_preOptRead_static` at `mono` `&`**: `nodef`, `bond`, `qreg`.  No hypothesis of the
+class. -/
+theorem run_preOptRead_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
+    {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (∀ r ∈ needRegs nex, ∀ o b, HoonMap.get s1.g.blocks o = some b → r ∉ Opt.blockDefs b) ∧
+    (∀ e ∈ nex.laz.ents, ∀ p c, HoonMap.get s1.sofp e.o = some p → HoonMap.get s1.soft p.o = some c →
+      ∃ b, HoonMap.get s1.g.blocks c.head = some b ∧ b.fin = Termin.hop ⟨[], p.o⟩) ∧
+    (∀ o c, HoonMap.get s1.soft o = some c → ∀ q ∈ c.req, q.1 < s1.g.re ∧ ∀ r ∈ flattenNeed q.2.1, r < s1.g.re) :=
+  preOptRead_post (run_post_static_H (gul := gul) hst hsound hrun).2
+
+#print axioms Formalization.SkaModel.RunSpec.run_post_static_H
+#print axioms Formalization.SkaModel.RunSpec.run_preOptRead_static_H
 #print axioms Formalization.SkaModel.RunSpec.preOptRead_post
 #print axioms Formalization.SkaModel.RunSpec.run_preOptRead
 #print axioms Formalization.SkaModel.RunSpec.run_preOptRead_static

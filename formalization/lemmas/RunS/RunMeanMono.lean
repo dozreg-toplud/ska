@@ -54,15 +54,15 @@ theorem Fits.meanDyn {code : Bell → Option Nomm} {p q : Nomm} {b : Bell} {body
   have hF' : FolAt (gul := gul) code (Nomm.n11d Tag.mean p q body) subj := by simpa only [FolAt] using hF
   exact ⟨⟨P, g, hA', hP⟩, hF'⟩
 
-/-- The three facts that `Annot.mean` carries: the bell has code, and every product of the trap formula fits the
-sock of the bell and is a cell with the formula of the bell at its head. -/
+/-- The four facts that `Annot.mean` carries: the bell has code, every product of the trap formula fits the
+sock of the bell and is a cell with the formula of the bell at its head, and the formula of the bell is a cell. -/
 theorem annot_meanTrap {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun} (h : Annot libT code P f nm) :
     nm = Nomm.mean p b q body k → ∃ hh, Annot libT code P hh p ∧ (∃ nb, code b = some nb) ∧
       (∀ x gul y, P x → Mink libT gul [] x hh (Tone.zero y) → SkaModel.Fits b.less y) ∧
-      (∀ x gul y, P x → Mink libT gul [] x hh (Tone.zero y) → ∃ t, y = C b.fol t) := by
+      (∀ x gul y, P x → Mink libT gul [] x hh (Tone.zero y) → ∃ t, y = C b.fol t) ∧ (∃ a c, b.fol = C a c) := by
   induction h with
-  | mean hp hq hnb hfit hhead => intro e; cases e; exact ⟨_, hp, hnb, hfit, hhead⟩
+  | mean hp hq hnb hfit hhead hcell => intro e; cases e; exact ⟨_, hp, hnb, hfit, hhead, hcell⟩
   | memo _ _ _hfs ih => exact ih
   | six0 _ _ _hfs ih => exact ih
   | six1 _ _ _hfs ih => exact ih
@@ -73,11 +73,12 @@ subject that fits fits the sock of the bell and has the formula of the bell at i
 the class (`MeanFrames`) take. -/
 theorem Fits.meanTrap {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {b : Bell} {body : Noun}
     {k : Option Noun} {subj : Noun} (h : Fits (gul := gul) code (Nomm.mean p b q body k) subj) :
-    (∃ nb, code b = some nb) ∧ ∀ m t c, nommF libT gul code m t subj p = some (Tone.zero c) →
-      SkaModel.Fits b.less c ∧ ∃ t', c = C b.fol t' := by
+    (∃ nb, code b = some nb) ∧ (∃ a c, b.fol = C a c) ∧
+      ∀ m t c, nommF libT gul code m t subj p = some (Tone.zero c) →
+        SkaModel.Fits b.less c ∧ ∃ t', c = C b.fol t' := by
   obtain ⟨⟨P, f, hA, hP⟩, _⟩ := h
-  obtain ⟨hh, hAp, hnb, hfit, hhead⟩ := annot_meanTrap hA rfl
-  refine ⟨hnb, fun m t c hv => ?_⟩
+  obtain ⟨hh, hAp, hnb, hfit, hhead, hcell⟩ := annot_meanTrap hA rfl
+  refine ⟨hnb, hcell, fun m t c hv => ?_⟩
   obtain ⟨x, g, hx, hm⟩ := img_nomm hc hAp hP hv
   exact ⟨hfit x g c hx hm, hhead x g c hx hm⟩
 
@@ -86,9 +87,10 @@ theorem Fits.meanTrapA {σ : Type} {O : Oracle σ} {env : CallEnv} {n0 k0 : Nat}
     (hc : CodeOK libT code) (hO : OracleAtA O ans gul code env n0 k0) {p q : Nomm} {b : Bell} {body : Noun}
     {k : Option Noun} {subj : Noun} (h : Fits (gul := gul) code (Nomm.mean p b q body k) subj) {m : Nat} {t : Trace}
     {c : Noun} (hv : nommA libT gul ans m t subj p = some (Tone.zero c)) :
-    (∃ nb, code b = some nb) ∧ SkaModel.Fits b.less c ∧ ∃ t', c = C b.fol t' := by
+    (∃ nb, code b = some nb) ∧ SkaModel.Fits b.less c ∧ (∃ t', c = C b.fol t') ∧ (∃ a c, b.fol = C a c) := by
   obtain ⟨m', hm'⟩ := nommA_prod hO hv
-  exact ⟨(h.meanTrap hc).1, (h.meanTrap hc).2 m' t c hm'⟩
+  obtain ⟨hnb, hcell, hrest⟩ := h.meanTrap hc
+  exact ⟨hnb, (hrest m' t c hm').1, (hrest m' t c hm').2, hcell⟩
 
 /-- The model of `$` at `[%mean p b q body k]`, `mono` `&`, no constant: the run of the dynamic hint. -/
 theorem runH_meanMono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p : Nomm) (b : Bell)
