@@ -1136,6 +1136,369 @@ theorem VwG.into {s1 s2 : GenSf TM} {laz don rcp : Lazy LS} {th : Jmp} {o axe : 
     rw [hN e he] at hs
     cases hs)
 
+/-! ## 5. Two graphs that differ by where a set of registers is filled -/
+
+/-- **Two graphs that differ only by where the registers `R` are filled**: `G` fills them at the end of the
+block `h`, `G'` in front of the block `k`.  `h` is `[~ * %hop ~ k]` in both and is the only block that jumps to
+`k`.  (The view of an entry at a soft label of the call whose bond block is `k` and whose head is `h`, against
+the view of the same entry read as an entry AT `k`.) -/
+structure MvG (G G' : BG) (h k : Nat) (R : Nat → Prop) : Prop where
+  ne : h ≠ k
+  same : ∀ x, x ≠ h → x ≠ k → G' x = G x
+  hd : ∃ (par : List Nat) (Y Z Z' : List Pole), G h = some ⟨par, Y ++ Z, Termin.hop (jmp0 k)⟩ ∧
+    G' h = some ⟨par, Y ++ Z', Termin.hop (jmp0 k)⟩ ∧ (∀ op ∈ Z, aliasReads op = []) ∧
+    (∀ op ∈ Z', aliasReads op = []) ∧ ∀ r, r ∈ Z.filterMap aliasDst ↔ (r ∈ Z'.filterMap aliasDst ∨ R r)
+  bd : ∃ (par : List Nat) (W B : List Pole) (fin : Termin), G k = some ⟨par, B, fin⟩ ∧
+    G' k = some ⟨par, W ++ B, fin⟩ ∧ (∀ op ∈ W, aliasReads op = []) ∧ ∀ r, r ∈ W.filterMap aliasDst ↔ R r
+  pred : ∀ x b j, G x = some b → j ∈ getJmps b.fin → j.there = k → x = h
+
+/-- A read of a block `[par (Y ++ Z) %hop ~ k]` whose end `Z` reads nothing is a read of `Y`, so it is a read
+of the block with any other end. -/
+theorem read_headV {par : List Nat} {Y Z Z' : List Pole} {k i r : Nat} (hZ : ∀ op ∈ Z, aliasReads op = [])
+    (hrd : ReadAt ⟨par, Y ++ Z, Termin.hop (jmp0 k)⟩ i r)
+    (hn : r ∉ ((Y ++ Z).take i).filterMap aliasDst) :
+    ReadAt ⟨par, Y ++ Z', Termin.hop (jmp0 k)⟩ i r ∧ r ∉ ((Y ++ Z').take i).filterMap aliasDst := by
+  have hi : i < Y.length := by
+    rcases Nat.lt_or_ge i Y.length with hi | hi
+    · exact hi
+    · exfalso
+      rw [readAt_iff] at hrd
+      rcases hrd with ⟨op, hop, hro⟩ | ⟨e, hro⟩
+      · have hop' : (Y ++ Z)[i]? = some op := hop
+        rw [List.getElem?_append_right hi] at hop'
+        rw [hZ op (List.mem_of_getElem? hop')] at hro; cases hro
+      · have hro' : r ∈ finRegs (Termin.hop (jmp0 k)) := hro
+        simp [finRegs, Formalization.SkaModel.Opt.jmpRegs, jmp0] at hro'
+  constructor
+  · rw [readAt_iff] at hrd ⊢
+    rcases hrd with ⟨op, hop, hro⟩ | ⟨e, _⟩
+    · refine Or.inl ⟨op, ?_, hro⟩
+      have hop' : (Y ++ Z)[i]? = some op := hop
+      show (Y ++ Z')[i]? = some op
+      rw [List.getElem?_append_left hi] at hop' ⊢
+      exact hop'
+    · have e' : i = (Y ++ Z).length := e
+      rw [List.length_append] at e'; omega
+  · intro hin
+    apply hn
+    obtain ⟨j, op, hji, hop, hd⟩ := mem_dst_take.1 hin
+    have hj : j < Y.length := by omega
+    rw [List.getElem?_append_left hj] at hop
+    exact mem_dst_take.2 ⟨j, op, hji, by rw [List.getElem?_append_left hj]; exact hop, hd⟩
+
+/-- A block that reaches another is that block, or reaches a block that jumps to it. -/
+theorem gFrom_lastV {G : BG} {x z : Nat} (hg : GFrom G x z) :
+    x = z ∨ ∃ y b j, GFrom G x y ∧ G y = some b ∧ j ∈ getJmps b.fin ∧ j.there = z := by
+  induction hg with
+  | refl x => exact Or.inl rfl
+  | @step x z b j hb hj hg' ih =>
+    right
+    rcases ih with e | ⟨y, b', j', h1, h2, h3, h4⟩
+    · exact ⟨x, b, j, GFrom.refl x, hb, hj, e⟩
+    · exact ⟨y, b', j', GFrom.step hb hj h1, h2, h3, h4⟩
+
+theorem MvG.blkB {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {x : Nat} {b' : Blob}
+    (hb : G' x = some b') : ∃ b, G x = some b ∧ b.fin = b'.fin := by
+  obtain ⟨par, Y, Z, Z', g1, g2, _⟩ := M.hd
+  obtain ⟨par2, W, B, fin, g3, g4, _⟩ := M.bd
+  by_cases hx : x = h
+  · rw [hx] at hb ⊢; rw [g2] at hb; cases hb; exact ⟨_, g1, rfl⟩
+  · by_cases hk : x = k
+    · rw [hk] at hb ⊢; rw [g4] at hb; cases hb; exact ⟨_, g3, rfl⟩
+    · exact ⟨b', by rw [← M.same x hx hk]; exact hb, rfl⟩
+
+theorem MvG.blkF {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {x : Nat} {b : Blob}
+    (hb : G x = some b) : ∃ b', G' x = some b' ∧ b'.fin = b.fin := by
+  obtain ⟨par, Y, Z, Z', g1, g2, _⟩ := M.hd
+  obtain ⟨par2, W, B, fin, g3, g4, _⟩ := M.bd
+  by_cases hx : x = h
+  · rw [hx] at hb ⊢; rw [g1] at hb; cases hb; exact ⟨_, g2, rfl⟩
+  · by_cases hk : x = k
+    · rw [hk] at hb ⊢; rw [g3] at hb; cases hb; exact ⟨_, g4, rfl⟩
+    · exact ⟨b, by rw [M.same x hx hk]; exact hb, rfl⟩
+
+/-- Reach is the same in both graphs. -/
+theorem MvG.reachB {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {x z : Nat}
+    (hg : GFrom G' x z) : GFrom G x z :=
+  gFrom_congr (fun y b' hb' => by
+    obtain ⟨b, h1, h2⟩ := M.blkB hb'
+    exact ⟨b, h1, fun j hj => ⟨j, by rw [h2]; exact hj, rfl⟩⟩) hg
+
+theorem MvG.reachF {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {x z : Nat}
+    (hg : GFrom G x z) : GFrom G' x z :=
+  gFrom_congr (fun y b hb => by
+    obtain ⟨b', h1, h2⟩ := M.blkF hb
+    exact ⟨b', h1, fun j hj => ⟨j, by rw [h2]; exact hj, rfl⟩⟩) hg
+
+/-- The head reaches the block of the bond. -/
+theorem MvG.hopK {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) : GFrom G h k := by
+  obtain ⟨par, Y, Z, Z', g1, _⟩ := M.hd
+  exact GFrom.step g1 (j := jmp0 k) (by simp [getJmps]) (GFrom.refl k)
+
+/-- A register filled in front of `k` is not live at `k`. -/
+theorem MvG.noLiveK {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {r : Nat} (hr : R r) :
+    ¬ Live G' k r := by
+  obtain ⟨par, W, B, fin, g3, g4, hW, hWR⟩ := M.bd
+  intro hl
+  have hd : r ∈ W.filterMap aliasDst := (hWR r).2 hr
+  rcases Live.inv hl g4 with ⟨i, hrd, hp, hn⟩ | ⟨j, hj, _, hn⟩
+  · exact hn (read_fills hW hrd hd)
+  · apply hn
+    show r ∈ par ++ (W ++ B).filterMap aliasDst
+    rw [List.filterMap_append]
+    exact List.mem_append_right _ (List.mem_append_left _ hd)
+
+set_option maxHeartbeats 800000 in
+/-- **What is live with the fills in front of `k` is live with them at the end of `h`.** -/
+theorem MvG.liveB {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {x r : Nat}
+    (hl : Live G' x r) : Live G x r := by
+  obtain ⟨par, Y, Z, Z', g1, g2, hZ, hZ', hZR⟩ := M.hd
+  obtain ⟨par2, W, B, fin, g3, g4, hW, hWR⟩ := M.bd
+  induction hl with
+  | @read x b' i r hb hrd hp hn =>
+    by_cases hx : x = h
+    · rw [hx] at hb ⊢; rw [g2] at hb; cases hb
+      obtain ⟨a1, a2⟩ := read_headV (Z' := Z) hZ' hrd hn
+      exact Live.read g1 a1 hp a2
+    · by_cases hk : x = k
+      · rw [hk] at hb ⊢; rw [g4] at hb; cases hb
+        rcases readAt_pref hrd with ⟨op, hop, hro⟩ | ⟨hle, hall⟩
+        · rw [hW op (List.mem_of_getElem? hop)] at hro; cases hro
+        · have h0 : ReadAt ⟨par2, B, fin⟩ (i - W.length) r := hall []
+          refine Live.read g3 h0 hp ?_
+          intro hin
+          apply hn
+          obtain ⟨j, op, hji, hop, hd⟩ := mem_dst_take.1 hin
+          exact mem_dst_take.2 ⟨j + W.length, op, by omega,
+            by rw [List.getElem?_append_right (by omega), Nat.add_sub_cancel]; exact hop, hd⟩
+      · rw [M.same x hx hk] at hb
+        exact Live.read hb hrd hp hn
+  | @edge x b' j r hb hj hl' hn ih =>
+    by_cases hx : x = h
+    · rw [hx] at hb ⊢; rw [g2] at hb; cases hb
+      refine Live.edge g1 hj ih ?_
+      intro hin
+      have hin' : r ∈ par ++ (Y ++ Z).filterMap aliasDst := hin
+      rw [List.filterMap_append] at hin'
+      have hn' : r ∉ par ++ (Y.filterMap aliasDst ++ Z'.filterMap aliasDst) := by
+        intro h0; apply hn
+        show r ∈ par ++ (Y ++ Z').filterMap aliasDst
+        rw [List.filterMap_append]; exact h0
+      rcases List.mem_append.1 hin' with h1 | h1
+      · exact hn' (List.mem_append_left _ h1)
+      · rcases List.mem_append.1 h1 with h2 | h2
+        · exact hn' (List.mem_append_right _ (List.mem_append_left _ h2))
+        · rcases (hZR r).1 h2 with h3 | h3
+          · exact hn' (List.mem_append_right _ (List.mem_append_right _ h3))
+          · have ej : j = jmp0 k := by simpa [getJmps] using hj
+            rw [ej] at hl'
+            exact M.noLiveK h3 hl'
+    · by_cases hk : x = k
+      · rw [hk] at hb ⊢; rw [g4] at hb; cases hb
+        refine Live.edge g3 hj ih ?_
+        intro hin
+        apply hn
+        have hin' : r ∈ par2 ++ B.filterMap aliasDst := hin
+        show r ∈ par2 ++ (W ++ B).filterMap aliasDst
+        rw [List.filterMap_append]
+        rcases List.mem_append.1 hin' with h1 | h1
+        · exact List.mem_append_left _ h1
+        · exact List.mem_append_right _ (List.mem_append_right _ h1)
+      · rw [M.same x hx hk] at hb
+        exact Live.edge hb hj ih hn
+
+set_option maxHeartbeats 800000 in
+/-- **What is live with the fills at the end of `h` is live with them in front of `k`**, at every block but
+`k`, and at `k` for a register that is not filled. -/
+theorem MvG.liveF {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {x r : Nat}
+    (hl : Live G x r) : (x = k → ¬ R r) → Live G' x r := by
+  obtain ⟨par, Y, Z, Z', g1, g2, hZ, hZ', hZR⟩ := M.hd
+  obtain ⟨par2, W, B, fin, g3, g4, hW, hWR⟩ := M.bd
+  induction hl with
+  | @read x b i r hb hrd hp hn =>
+    intro hxk
+    by_cases hx : x = h
+    · rw [hx] at hb ⊢; rw [g1] at hb; cases hb
+      obtain ⟨a1, a2⟩ := read_headV (Z' := Z') hZ hrd hn
+      exact Live.read g2 a1 hp a2
+    · by_cases hk : x = k
+      · rw [hk] at hb ⊢; rw [g3] at hb; cases hb
+        have hrd0 : ReadAt ⟨par2, [] ++ B, fin⟩ i r := hrd
+        rcases readAt_pref hrd0 with ⟨op, hop, _⟩ | ⟨_, hall⟩
+        · simp at hop
+        · have h1 : ReadAt ⟨par2, W ++ B, fin⟩ (i + W.length) r := hall W
+          refine Live.read g4 h1 hp ?_
+          intro hin
+          obtain ⟨j, op, hji, hop, hd⟩ := mem_dst_take.1 hin
+          by_cases hjw : j < W.length
+          · rw [List.getElem?_append_left hjw] at hop
+            exact hxk hk ((hWR r).1 (mem_dst.2 ⟨j, op, hop, hd⟩))
+          · rw [List.getElem?_append_right (Nat.le_of_not_lt hjw)] at hop
+            exact hn (mem_dst_take.2 ⟨j - W.length, op, by omega, hop, hd⟩)
+      · rw [← M.same x hx hk] at hb
+        exact Live.read hb hrd hp hn
+  | @edge x b j r hb hj hl' hn ih =>
+    intro hxk
+    by_cases hx : x = h
+    · rw [hx] at hb ⊢; rw [g1] at hb; cases hb
+      have hn' : r ∉ par ++ (Y.filterMap aliasDst ++ Z.filterMap aliasDst) := by
+        intro h0; apply hn
+        show r ∈ par ++ (Y ++ Z).filterMap aliasDst
+        rw [List.filterMap_append]; exact h0
+      have hnZ : ¬ R r := fun hr =>
+        hn' (List.mem_append_right _ (List.mem_append_right _ ((hZR r).2 (Or.inr hr))))
+      refine Live.edge g2 hj (ih (fun _ => hnZ)) ?_
+      intro hin
+      have hin' : r ∈ par ++ (Y ++ Z').filterMap aliasDst := hin
+      rw [List.filterMap_append] at hin'
+      rcases List.mem_append.1 hin' with h1 | h1
+      · exact hn' (List.mem_append_left _ h1)
+      · rcases List.mem_append.1 h1 with h2 | h2
+        · exact hn' (List.mem_append_right _ (List.mem_append_left _ h2))
+        · exact hn' (List.mem_append_right _ (List.mem_append_right _ ((hZR r).2 (Or.inl h2))))
+    · have hjk : j.there = k → ¬ R r := fun e => absurd (M.pred x b j hb hj e) hx
+      by_cases hk : x = k
+      · rw [hk] at hb ⊢; rw [g3] at hb; cases hb
+        refine Live.edge g4 hj (ih hjk) ?_
+        intro hin
+        have hin' : r ∈ par2 ++ (W ++ B).filterMap aliasDst := hin
+        rw [List.filterMap_append] at hin'
+        rcases List.mem_append.1 hin' with h1 | h1
+        · exact hn (List.mem_append_left _ h1)
+        · rcases List.mem_append.1 h1 with h2 | h2
+          · exact hxk hk ((hWR r).1 h2)
+          · exact hn (List.mem_append_right _ h2)
+      · rw [← M.same x hx hk] at hb
+        exact Live.edge hb hj (ih hjk) hn
+
+set_option maxHeartbeats 800000 in
+/-- **A definition at or below a block, with the fills in front of `k`**: it is one with the fills at the end
+of `h`, or the block is `k` and the register is filled. -/
+theorem MvG.defB {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {x r : Nat}
+    (hd : DefB G' x r) : DefB G x r ∨ (x = k ∧ R r) := by
+  obtain ⟨par, Y, Z, Z', g1, g2, hZ, hZ', hZR⟩ := M.hd
+  obtain ⟨par2, W, B, fin, g3, g4, hW, hWR⟩ := M.bd
+  obtain ⟨z, bz, hg, hz, hr⟩ := hd
+  have hg0 := M.reachB hg
+  by_cases hzh : z = h
+  · left
+    rw [hzh] at hz hg0; rw [g2] at hz; cases hz
+    refine ⟨h, _, hg0, g1, ?_⟩
+    have hr' : r ∈ par ++ (Y ++ Z').filterMap aliasDst := hr
+    show r ∈ par ++ (Y ++ Z).filterMap aliasDst
+    rw [List.filterMap_append] at hr' ⊢
+    rcases List.mem_append.1 hr' with h1 | h1
+    · exact List.mem_append_left _ h1
+    · rcases List.mem_append.1 h1 with h2 | h2
+      · exact List.mem_append_right _ (List.mem_append_left _ h2)
+      · exact List.mem_append_right _ (List.mem_append_right _ ((hZR r).2 (Or.inl h2)))
+  · by_cases hzk : z = k
+    · rw [hzk] at hz hg0; rw [g4] at hz; cases hz
+      have hr' : r ∈ par2 ++ (W ++ B).filterMap aliasDst := hr
+      rw [List.filterMap_append] at hr'
+      have old : r ∈ par2 ++ B.filterMap aliasDst → DefB G x r := fun h1 => ⟨k, _, hg0, g3, h1⟩
+      rcases List.mem_append.1 hr' with h1 | h1
+      · exact Or.inl (old (List.mem_append_left _ h1))
+      · rcases List.mem_append.1 h1 with h2 | h2
+        · have hR := (hWR r).1 h2
+          rcases gFrom_lastV hg0 with e | ⟨y, b, j, y1, y2, y3, y4⟩
+          · exact Or.inr ⟨e, hR⟩
+          · have ey := M.pred y b j y2 y3 y4
+            rw [ey] at y1
+            left
+            refine ⟨h, _, y1, g1, ?_⟩
+            show r ∈ par ++ (Y ++ Z).filterMap aliasDst
+            rw [List.filterMap_append]
+            exact List.mem_append_right _ (List.mem_append_right _ ((hZR r).2 (Or.inr hR)))
+        · exact Or.inl (old (List.mem_append_right _ h2))
+    · left
+      exact ⟨z, bz, hg0, by rw [← M.same z hzh hzk]; exact hz, hr⟩
+
+set_option maxHeartbeats 800000 in
+/-- A definition at or below a block, with the fills at the end of `h`, is one with the fills in front of `k`. -/
+theorem MvG.defF {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {x r : Nat}
+    (hd : DefB G x r) : DefB G' x r := by
+  obtain ⟨par, Y, Z, Z', g1, g2, hZ, hZ', hZR⟩ := M.hd
+  obtain ⟨par2, W, B, fin, g3, g4, hW, hWR⟩ := M.bd
+  obtain ⟨z, bz, hg, hz, hr⟩ := hd
+  have hg0 := M.reachF hg
+  by_cases hzh : z = h
+  · rw [hzh] at hz hg0; rw [g1] at hz; cases hz
+    have hr' : r ∈ par ++ (Y ++ Z).filterMap aliasDst := hr
+    rw [List.filterMap_append] at hr'
+    have old : r ∈ par ++ (Y.filterMap aliasDst ++ Z'.filterMap aliasDst) → DefB G' x r := fun h1 =>
+      ⟨h, _, hg0, g2, by
+        show r ∈ par ++ (Y ++ Z').filterMap aliasDst
+        rw [List.filterMap_append]; exact h1⟩
+    rcases List.mem_append.1 hr' with h1 | h1
+    · exact old (List.mem_append_left _ h1)
+    · rcases List.mem_append.1 h1 with h2 | h2
+      · exact old (List.mem_append_right _ (List.mem_append_left _ h2))
+      · rcases (hZR r).1 h2 with h3 | h3
+        · exact old (List.mem_append_right _ (List.mem_append_right _ h3))
+        · refine ⟨k, _, hg0.trans (M.reachF M.hopK), g4, ?_⟩
+          show r ∈ par2 ++ (W ++ B).filterMap aliasDst
+          rw [List.filterMap_append]
+          exact List.mem_append_right _ (List.mem_append_left _ ((hWR r).2 h3))
+  · by_cases hzk : z = k
+    · rw [hzk] at hz hg0; rw [g3] at hz; cases hz
+      refine ⟨k, _, hg0, g4, ?_⟩
+      have hr' : r ∈ par2 ++ B.filterMap aliasDst := hr
+      show r ∈ par2 ++ (W ++ B).filterMap aliasDst
+      rw [List.filterMap_append]
+      rcases List.mem_append.1 hr' with h1 | h1
+      · exact List.mem_append_left _ h1
+      · exact List.mem_append_right _ (List.mem_append_right _ h1)
+    · exact ⟨z, bz, hg0, by rw [M.same z hzh hzk]; exact hz, hr⟩
+
+/-- **(ARG-ND) with the fills in front of `k`**, from (ARG-ND) with them at the end of `h`: the only jump to `k`
+is the hop of `h`, which passes nothing. -/
+theorem MvG.argF {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) (hND : ArgND G) :
+    ArgND G' := by
+  intro y b' j hb' hj r hr hd
+  obtain ⟨b, hb, hf⟩ := M.blkB hb'
+  rw [← hf] at hj
+  rcases M.defB hd with h1 | ⟨h1, _⟩
+  · exact hND y b j hb hj r hr h1
+  · have ey := M.pred y b j hb hj h1
+    obtain ⟨par, Y, Z, Z', g1, _⟩ := M.hd
+    rw [ey] at hb; rw [g1] at hb; cases hb
+    have ej : j = jmp0 k := by simpa [getJmps] using hj
+    rw [ej] at hr
+    simp [jmp0] at hr
+
+theorem MvG.argB {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) (hND : ArgND G') :
+    ArgND G := by
+  intro y b j hb hj r hr hd
+  obtain ⟨b', hb', hf⟩ := M.blkF hb
+  exact hND y b' j hb' (by rw [hf]; exact hj) r hr (M.defF hd)
+
+/-- (ARG-NS) is the same in both graphs. -/
+theorem MvG.nsF {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {t : Nat} {X : List Nat}
+    (hNS : ArgNS G t X) : ArgNS G' t X := by
+  intro y b' j hb' hj r hr hg
+  obtain ⟨b, hb, hf⟩ := M.blkB hb'
+  exact hNS y b j hb (by rw [hf]; exact hj) r hr (M.reachB hg)
+
+theorem MvG.nsB {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {t : Nat} {X : List Nat}
+    (hNS : ArgNS G' t X) : ArgNS G t X := by
+  intro y b j hb hj r hr hg
+  obtain ⟨b', hb', hf⟩ := M.blkF hb
+  exact hNS y b' j hb' (by rw [hf]; exact hj) r hr (M.reachF hg)
+
+/-- **(SRC-ND) with the fills in front of `k`**, from (SRC-ND) with them at the end of `h`, when no record of
+the call at `k` has a filled register as its source. -/
+theorem MvG.srcF {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {s : GenSf TM}
+    (h0 : SrcNDv G s)
+    (hR : ∀ c, HoonMap.get s.soft k = some c → ∀ q ∈ c.req, ¬ R (unproxy s.g.cond q.1)) : SrcNDv G' s := by
+  intro o c hc q hq hd
+  rcases M.defB hd with h1 | ⟨h1, h2⟩
+  · exact h0 o c hc q hq h1
+  · rw [h1] at hc; exact hR c hc q hq h2
+
+theorem MvG.srcB {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {s : GenSf TM}
+    (h0 : SrcNDv G' s) : SrcNDv G s := fun o c hc q hq hd => h0 o c hc q hq (M.defF hd)
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.RunSpec.SplitL.opsV
@@ -1152,3 +1515,13 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.VwG.split
 #print axioms Formalization.SkaModel.Total.VwG.intoOf
 #print axioms Formalization.SkaModel.Total.VwG.into
+#print axioms Formalization.SkaModel.Total.MvG.liveB
+#print axioms Formalization.SkaModel.Total.MvG.liveF
+#print axioms Formalization.SkaModel.Total.MvG.defB
+#print axioms Formalization.SkaModel.Total.MvG.defF
+#print axioms Formalization.SkaModel.Total.MvG.argF
+#print axioms Formalization.SkaModel.Total.MvG.argB
+#print axioms Formalization.SkaModel.Total.MvG.nsF
+#print axioms Formalization.SkaModel.Total.MvG.nsB
+#print axioms Formalization.SkaModel.Total.MvG.srcF
+#print axioms Formalization.SkaModel.Total.MvG.srcB
