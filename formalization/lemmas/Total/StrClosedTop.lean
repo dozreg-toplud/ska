@@ -8,6 +8,8 @@ import lemmas.Total.StrClosed
 (`lemmas/Link/State/PokeTop.lean`) at `Top.scOwed` (`lemmas/Total/StrClosed.lean`):
 
 **`fullTopS : WalkPreRest → WalkPreNRest → PokeLink → PokeOwed → Ska.Full`.**
+
+`PokeOwed` is a theorem: `Top.pokeOwed` (`lemmas/Link/State/FastCrash.lean`); the top is `Top.fullTopF`.
 -/
 
 namespace Formalization

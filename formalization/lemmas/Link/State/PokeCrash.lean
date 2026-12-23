@@ -16,10 +16,11 @@ pill (`DomP`) and its fields, kind by kind:
 |---|---|---|---|---|
 | `%full s f` | `f` is a cell | `pokeP_full_some` (`fullAnswersJ`) | `pokeP_full_atom` (F1) | `pokeN_full_atom` (`+validate-ovum`, the mold `fol=^`) |
 | `%dire b m` | `b` has code | `pokeP_dire_some` (`direAnswersN`) | `Total.dire_code` (it returns only at a bell with code) | NOT ASKED: the link is one-way at a `%dire` (run three) |
-| `%fast r p` | the model returns | by definition | by definition | OWED (`fastCrash`) |
+| `%fast r p` | the model returns | by definition | by definition | THEOREM `Top.pokeOwed` (`fastCrash`: `lemmas/Link/State/FastCrash.lean`) |
 | `%jets p` | not issued | | | |
 
-**`PokeOwed`**: the one fact that is not a theorem yet.
+**`PokeOwed`**: the one fact that was not a theorem when this file was written.  It is a theorem: `Top.pokeOwed`
+(`lemmas/Link/State/FastCrash.lean`); the top is `Top.fullTopF`.
 
 * `fastCrash`: where the model's `%fast` poke is `none`, the Nock of `+poke` does not return (the mold of the ovum,
   or a `?>` of `+register-template` under the roll).
@@ -114,9 +115,10 @@ theorem code_notVoid {st : SX} (hI : InvP st) {b : Bell} {e : VarEntry FinMap}
     (he : Treap.get st.long.code b = some e) : b.less ≠ Sock.void :=
   (hI.1.1.at (A 0)).n.inv.inv.inv.scan.invB.bellNV b e.nomm (by simp [realOf, he])
 
-/-! ## What is owed -/
+/-! ## What was owed (a theorem: `Top.pokeOwed`, `lemmas/Link/State/FastCrash.lean`) -/
 
-/-- **The fact of the poke's domain that is not a theorem yet.** -/
+/-- **The fact of the poke's domain that this file takes as a record.**  It is a theorem: `Top.pokeOwed`
+(`lemmas/Link/State/FastCrash.lean`); the top is `Top.fullTopF`. -/
 structure PokeOwed : Prop where
   /-- `%fast` where the model is `none`: the Nock of `+poke` does not return. -/
   fastCrash : ∀ (cr : Noun) (st : SX) (r : Bool) (p : Noun), CorIn cr → bridge.dec cr = some st → InvP st →
@@ -136,7 +138,7 @@ theorem not_issued_jets (p : Noun) : ¬ Ska.Issued (Ovum.jets p).toNoun := by
   rintro ((⟨s, f, e⟩ | ⟨r, q, e⟩) | ⟨b, m, e⟩) <;>
     simp [Ovum.toNoun, T3, Tag.jets, Ska.full, Ska.fast, Ska.dire] at e
 
-/-- **The domain record of the pill**, from what is owed and the top's `hW`, `hWN`. -/
+/-- **The domain record of the pill**, from `PokeOwed` (a theorem: `Top.pokeOwed`) and the top's `hW`, `hWN`. -/
 def domP (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) (O : PokeOwed) : PokeDom where
   Dom := DomP
   acc := fun st ov hI hok hD => by
