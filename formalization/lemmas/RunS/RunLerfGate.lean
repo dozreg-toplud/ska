@@ -153,6 +153,8 @@ structure GPre (N : Nat) (l : Need) (g : Gen TM) (x : Nat) (sur : Sure LS) : Pro
   lax : laxIn false sur.ned = true
   /-- (since 2026-12-23, track W: `MPre.lnc`) the registers of `l` are no proxies -/
   lnc : ∀ y ∈ flattenNeed l, HoonMap.get g.cond y = none
+  /-- (run 47, for the field `once` of `BlkShape`) no block defines a register of the entry's need -/
+  snd : ∀ y ∈ flattenNeed sur.ned, NoDB g y
 
 /-- **What the gate means at the block `x`**, for the noun `v` held by `l` in `ml`, with the form `fe` of the
 entry's request. -/
@@ -218,12 +220,19 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
       exact ⟨a', Path.refl O scry bl Xh rq st tr b a', hs, hp⟩
   · rw [if_neg hne] at h
     obtain ⟨u, g2, ha, hm⟩ := bindC_some h
+    have hLo := sureRequireLook_once h1 pre.nodup (fun y hy => Nat.lt_of_lt_of_le (pre.sreg y hy).1 pre.hN)
     obtain ⟨s2, hc2, hre2, hbo2, hu2⟩ := step_addOps (Tg := fun tag => HoonMap.get g.tags x = some tag) ha ok1
       (fun p hp y hy => (hreg1 y (hlreg p hp y hy)).1)
       (OpsCel.of_noSplit (sureRequireLook_noSplit h1))
       (fun d hd => by
         obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
         exact (hreg1 d (hlreg p hp d (aliasDst_mem hpd))).2.1)
+      hLo.1
+      (fun r hr o b hb => by
+        rw [hg1] at hb
+        rcases (hLo.2 r hr).1 with h' | h'
+        · exact (pre.snd r h').fresh (pre.sreg r h').2 o b hb
+        · exact pre.ok.fresh_ge h'.1 o b hb)
     have ok2 : GOK g2 := s2.ok ok1
     have UA : UseG g g2 x (fun y => y ∈ flattenNeed l ∨ y ∈ flattenNeed sur.ned) :=
       useG_leaf (g2 := g1) pre.ok ok2 (by rw [hc1]; exact hg1) ha (fun b hb => hu2 b (by rw [hU1]; exact hb)) hc2
@@ -243,7 +252,14 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
         fun y hy => by rw [hre2, hc2]; exact ⟨(hreg1 y (hreg' y hy)).1, (hreg1 y (hreg' y hy)).2.1⟩,
         hnd', fun y hy hy' => (hreg1 y (hreg' y hy')).2.2 hy,
         sureRequireLook_lax sur g g1 t lop h1 pre.lax,
-        fun y hy => by rw [hc2, hc1]; exact pre.lnc y hy⟩
+        fun y hy => by rw [hc2, hc1]; exact pre.lnc y hy,
+        fun y hy => by
+          have h0 : NoDB g y := (hreg' y hy).elim (pre.snd y) (fun h' => pre.ok.noDB_ge h'.1)
+          have h1' : NoDB g1 y := by rw [hg1]; exact h0
+          refine noDB_addOps ha ok1.nodrop h1' (fun p hp d hd e => ?_)
+          have hdm : d ∈ opDsts lop := List.mem_filterMap.2 ⟨p, hp, hd⟩
+          rw [unproxy_fix (hreg1 d (hlreg p hp d (aliasDst_mem hd))).2.1] at e
+          exact (hLo.2 d hdm).2 (e ▸ hy)⟩
     obtain ⟨s3, S3, D3, U3⟩ := meet_law x l t g2 g' hm mpre
     have DF : DefsG g g' (fun y => y ∈ flattenNeed sur.ned) := fun y hy hn hN =>
       D3 y (by rw [hre2]; omega) (fun ht => (hreg' y ht).elim hn (fun h' => by omega))
@@ -254,7 +270,7 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
     have s3' : Step g2 g' (· = x) (fun tag => HoonMap.get g.tags x = some tag) :=
       s3.mono (fun _ _ h => h) (fun tg h => by rw [← ht2]; exact h)
     refine ⟨(s1.trans s2 (fun _ _ h => h)).trans s3' (fun _ _ h => h), fun v ml hh => ?_, DF,
-      UseG.trans pre.ok UA (s1.trans s2 (fun _ _ h => h)) U3 s3 (Or.inl rfl) (fun y hy => by
+      UseG.trans pre.ok UA (s1.trans s2 (fun _ _ h => h)).toU U3 s3.toU (Or.inl rfl) (fun y hy => by
         rcases hy with h' | h'
         · exact Or.inr (Or.inl h')
         · exact (hreg' y h').elim (fun h2 => Or.inr (Or.inr h2)) (fun h2 => Or.inl h2.1))⟩
@@ -312,6 +328,36 @@ structure WPre (N : Nat) (l : Need) (g : Gen TM) (ents : List (LazyEnt LS)) : Pr
   lax : ∀ e ∈ ents, laxIn false e.sure.ned = true
   /-- (since 2026-12-23, track W: `MPre.lnc`) the registers of `l` are no proxies -/
   lnc : ∀ y ∈ flattenNeed l, HoonMap.get g.cond y = none
+  /-- (run 47, for the field `once` of `BlkShape`) no block defines a register of the need of an entry -/
+  snd : ∀ e ∈ ents, ∀ y ∈ flattenNeed e.sure.ned, NoDB g y
+  /-- (run 47) no register is in the needs of two entries -/
+  apart : ents.Pairwise (fun a b => ∀ y ∈ flattenNeed a.sure.ned, y ∉ flattenNeed b.sure.ned)
+
+/-- The gate may run at the first entry. -/
+theorem WPre.head {N : Nat} {l : Need} {g : Gen TM} {e : LazyEnt LS} {rest : List (LazyEnt LS)}
+    (pre : WPre N l g (e :: rest)) : GPre N l g e.o e.sure :=
+  ⟨pre.ok, pre.ho e (by simp), pre.hN, pre.lreg, pre.sreg e (by simp), pre.nodup e (by simp),
+    pre.lax e (by simp), pre.lnc, pre.snd e (by simp)⟩
+
+/-- After the gate at the first entry the walk may go on: the gate defines registers of the first entry's need
+and new ones only (`DefsG`), and the needs of the entries share no register. -/
+theorem WPre.tail {N : Nat} {l : Need} {g g1 : Gen TM} {e : LazyEnt LS} {rest : List (LazyEnt LS)}
+    (pre : WPre N l g (e :: rest)) (hg : lerfGate l e.o e.sure g = some ((), g1)) : WPre N l g1 rest := by
+  obtain ⟨_, hkr⟩ := List.nodup_cons.1 pre.keys
+  obtain ⟨hap, hpr⟩ := List.pairwise_cons.1 pre.apart
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
+  obtain ⟨s1, _, D1, _⟩ := lerfGate_law hg pre.head
+  exact ⟨s1.ok pre.ok, Nat.le_trans pre.hN s1.re_le,
+    fun y hy => ⟨(pre.lreg y hy).1, Nat.lt_of_lt_of_le (pre.lreg y hy).2 s1.re_le⟩, hkr,
+    fun e' he' => Nat.lt_of_lt_of_le (pre.ho e' (by simp [he'])) s1.bo_le,
+    fun e' he' y hy => by
+      have := pre.sreg e' (by simp [he']) y hy
+      refine ⟨this.1, ?_⟩
+      rw [s1.cond_old y (Nat.lt_of_lt_of_le this.1 pre.hN)]; exact this.2,
+    fun e' he' => pre.nodup e' (by simp [he']), fun e' he' => pre.lax e' (by simp [he']),
+    fun y hy => by rw [s1.cond_old y (pre.lreg y hy).2]; exact pre.lnc y hy,
+    fun e' he' y hy => D1 y (Nat.lt_of_lt_of_le (pre.sreg e' (by simp [he']) y hy).1 pre.hN)
+      (fun hin => hap e' he' y hin hy) (pre.snd e' (by simp [he']) y hy), hpr⟩
 
 /-- **The law of the walk of `+lerf` over the entries.**  The state takes a `Step` that changes the blocks of
 the entries only.  For every noun `v` and store `ml` in which `l` holds `v` there is a form for each block such
@@ -329,21 +375,10 @@ theorem lerfWalk_law {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)) (g g'
   | e :: rest, g, g', h, pre => by
     obtain ⟨u, g1, hg, hw⟩ := bindC_some h
     obtain ⟨hko, hkr⟩ := List.nodup_cons.1 pre.keys
-    have gpre : GPre N l g e.o e.sure :=
-      ⟨pre.ok, pre.ho e (by simp), pre.hN, pre.lreg, pre.sreg e (by simp), pre.nodup e (by simp),
-        pre.lax e (by simp), pre.lnc⟩
+    have gpre : GPre N l g e.o e.sure := pre.head
     obtain ⟨s1, S1, D1, _⟩ := lerfGate_law hg gpre
     have ok1 : GOK g1 := s1.ok pre.ok
-    have wpre : WPre N l g1 rest :=
-      ⟨ok1, Nat.le_trans pre.hN s1.re_le,
-        fun y hy => ⟨(pre.lreg y hy).1, Nat.lt_of_lt_of_le (pre.lreg y hy).2 s1.re_le⟩, hkr,
-        fun e' he' => Nat.lt_of_lt_of_le (pre.ho e' (by simp [he'])) s1.bo_le,
-        fun e' he' y hy => by
-          have := pre.sreg e' (by simp [he']) y hy
-          refine ⟨this.1, ?_⟩
-          rw [s1.cond_old y (Nat.lt_of_lt_of_le this.1 pre.hN)]; exact this.2,
-        fun e' he' => pre.nodup e' (by simp [he']), fun e' he' => pre.lax e' (by simp [he']),
-        fun y hy => by rw [s1.cond_old y (pre.lreg y hy).2]; exact pre.lnc y hy⟩
+    have wpre : WPre N l g1 rest := pre.tail hg
     obtain ⟨s2, S2, D2⟩ := lerfWalk_law rest g1 g' hw wpre
     have hne : ∀ e' ∈ rest, e'.o ≠ e.o := fun e' he' heq =>
       hko (List.mem_map.2 ⟨e', he', heq⟩)

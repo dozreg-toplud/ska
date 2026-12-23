@@ -833,8 +833,35 @@ and three hops above it.  Owed by the caller: `B` has no parameter (a hop withou
 below `bo-gen`, and is right in the old state. -/
 theorem bornS_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (B : Blob) (c : SoftCall)
     (region : List Nat) (hBp : B.par = []) (hbt : ∀ t ∈ finTargets B.fin, t < s1.g.bo) (hB : NewOK s1 B)
-    (hBc : BodyCel s1 B.body) (hBx : NoPx s1.g.cond (Opt.blockDefs B)) :
+    (hBc : BodyCel s1 B.body) (hBx : NoPx s1.g.cond (Opt.blockDefs B))
+    (hBo : BlkOnceB B) (hBf : DefFresh s1 (Opt.blockDefs B)) :
     BlkShape (bornS s1 B c region) := by
+  have hO : RawOnceB (bornS s1 B c region) := by
+    have key : ∀ k b, HoonMap.get (bornS s1 B c region).g.blocks k = some b →
+        HoonMap.get s1.g.blocks k ≠ some b → ∀ r ∈ Opt.blockDefs b, k = s1.g.bo := by
+      intro k b hg hn r hr
+      rw [bornS_blocks] at hg
+      split at hg
+      · cases hg; simp [hopB, Opt.blockDefs] at hr
+      · split at hg
+        · cases hg; simp [hopB, Opt.blockDefs] at hr
+        · split at hg
+          · cases hg; simp [hopB, Opt.blockDefs] at hr
+          · split at hg
+            · assumption
+            · exact absurd hg hn
+    refine h.once.fresh (fun k b hg => ?_) (fun k k' b b' hg hg' hn hn' r hr hr' => ?_)
+    · rw [bornS_blocks] at hg
+      split at hg
+      · cases hg; exact Or.inr ⟨blkOnceB_nil _ _, defFresh_nil _⟩
+      · split at hg
+        · cases hg; exact Or.inr ⟨blkOnceB_nil _ _, defFresh_nil _⟩
+        · split at hg
+          · cases hg; exact Or.inr ⟨blkOnceB_nil _ _, defFresh_nil _⟩
+          · split at hg
+            · cases hg; exact Or.inr ⟨hBo, hBf⟩
+            · exact Or.inl hg
+    · rw [key k b hg hn r hr, key k' b' hg' hn' r hr']
   have gold : ∀ k, k < s1.g.bo →
       HoonMap.get (bornS s1 B c region).g.blocks k = HoonMap.get s1.g.blocks k := by
     intro k hk
@@ -861,7 +888,7 @@ theorem bornS_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (B : Blob) 
             · cases hg; exact Or.inr ⟨hBx, hBc⟩
             · exact Or.inl hg)
   refine h.fresh hok ?_ ?_ hC
-    (fun hs => absurd (hs (s1.g.bo + 2)) (by rw [bornS_soft, if_pos rfl]; simp))
+    (fun hs => absurd (hs (s1.g.bo + 2)) (by rw [bornS_soft, if_pos rfl]; simp)) hO
   · intro k hk
     cases hk0 : HoonMap.get s1.g.blocks k with
     | none => rw [hk0] at hk; cases hk
@@ -918,7 +945,8 @@ theorem born_extX {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTa
     (hNo : c.kin ≠ 1 → NoPar s1 c.out) (hnl2 : c.kin = 2 → noLax c.ned = true)
     (hepS : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) →
       (∃ b : Blob, HoonMap.get s1.g.blocks ep = some b ∧ b.par = [] ∧ hopJmp b.fin ≠ Option.none ∧
-        b.body.getLast?.map Pole.isHme = some true) ∧ HoonMap.get s1.g.tags ep = none) :
+        b.body.getLast?.map Pole.isHme = some true) ∧ HoonMap.get s1.g.tags ep = none)
+    (hpF : c.kin = 0 → DefFresh s1 [c.pro]) :
     CallExtX (fun o => c.kin = 2 ∧ ∃ body, c.aux = some (o, body)) s1 (bornS s1 B c region) region where
   ok := StOK_bornS h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0 hep hkin hax hpn hepO hB2 hB1
     hB2x hnl2 hepS
@@ -945,7 +973,23 @@ theorem born_extX {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTa
           (jmpOK_nil rfl (hNo (by omega))),
           BodyCel.ofOps _ (OpsCel.of_noSplit (by simp [splitOf])),
           fun d hd => by simp [Opt.blockDefs, Opt.aliasDst] at hd⟩
-    exact bornS_shape hS h.toLab B c region hBc.1 hb hBc.2.1 hBc.2.2.1 hBc.2.2.2
+    have hBd : BlkOnceB B ∧ DefFresh s1 (Opt.blockDefs B) := by
+      have hk : c.kin = 0 ∨ c.kin = 1 ∨ c.kin = 2 := by omega
+      rcases hk with hk | hk | hk
+      · rw [hB0 hk]
+        refine ⟨blkOnceB_ops _ ?_, (hpF hk).sub (fun d hd => ?_)⟩
+        · show (opDsts [softCallP c (flattenNeed c.ned) c.pro]).Nodup
+          rw [(softCallP_cel _ _ _).2]; simp
+        · have hd' : d ∈ opDsts [softCallP c (flattenNeed c.ned) c.pro] := by simpa [Opt.blockDefs] using hd
+          rw [(softCallP_cel _ _ _).2] at hd'
+          exact hd'
+      · rw [hB1 hk]
+        exact ⟨blkOnceB_nil _ _, defFresh_nil _⟩
+      · obtain ⟨ep, body, ha⟩ := hax hk
+        rw [hB2x hk ep body ha]
+        exact ⟨blkOnceB_ops _ (by first | exact List.nodup_nil | simp [List.filterMap, Opt.aliasDst]),
+          fun d hd => by simp [Opt.blockDefs, Opt.aliasDst] at hd⟩
+    exact bornS_shape hS h.toLab B c region hBc.1 hb hBc.2.1 hBc.2.2.1 hBc.2.2.2 hBd.1 hBd.2
   celKeep := fun o ho hc b hb => hc b (by
     rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
     exact hb)
@@ -977,12 +1021,12 @@ theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTar
     (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩)
     (hk2 : c.kin ≠ 2) (hkin : c.kin ≤ 2) (hpn : c.kin = 0 → HoonMap.get s1.g.cond c.pro = none)
     (hB1 : c.kin = 1 → B = ⟨[], [], jumpOpR c.b c.rin Option.none (flattenNeed c.ned)⟩)
-    (hNo : c.kin ≠ 1 → NoPar s1 c.out) :
+    (hNo : c.kin ≠ 1 → NoPar s1 c.out) (hpF : c.kin = 0 → DefFresh s1 [c.pro]) :
     CallExt s1 (bornS s1 B c region) region :=
   (born_extX h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0
     (fun hk => absurd hk hk2) hkin (fun hk => absurd hk hk2) hpn (fun hk => absurd hk hk2)
     (fun hk => absurd hk hk2) hB1 (fun hk => absurd hk hk2) hNo (fun hk => absurd hk hk2)
-    (fun hk => absurd hk hk2)).ext
+    (fun hk => absurd hk hk2) hpF).ext
     (fun _ _ hex => hk2 hex.1)
 
 /-! ## 2. The run of the head, the block of the bond and the block of the call -/

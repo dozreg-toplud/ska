@@ -268,7 +268,9 @@ theorem blkShape_gen0 : BlkShape (GenSf.ofGen gen0 : GenSf TM) :=
     ⟨fun o b hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
       fun k e hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
       fun o b hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg⟩,
-    fun _ => MonoC.empty fun o => HoonMap.get_empty o⟩
+    fun _ => MonoC.empty fun o => HoonMap.get_empty o,
+    ⟨fun o b hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
+      fun r o o' b b' hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg⟩⟩
 
 /-- The first state of the walk has no call by subject (it has no block). -/
 theorem not_bySub_gen0 : ¬ BySub (GenSf.ofGen gen0 : GenSf TM) := by

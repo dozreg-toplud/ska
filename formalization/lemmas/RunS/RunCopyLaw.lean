@@ -399,7 +399,19 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
         (fun o => by
           by_cases hx : ∃ t ∈ T, t.o = o
           · obtain ⟨t, ht, rfl⟩ := hx; exact Or.inr (hTc t ht)
-          · exact Or.inl (triK_nil_of (fun t ht e => hx ⟨t, ht, e⟩))),
+          · exact Or.inl (triK_nil_of (fun t ht e => hx ⟨t, ht, e⟩)))
+        (by
+          have hD := mer_dsts X.mer hok1.nodrop ndT (fun x hx => hlt x (hin x hx))
+          have hN := mer_dnd X.mer hok1.nodrop ndT (fun x hx => hlt x (hin x hx))
+          have hT := triK_once ndT hN (fun t ht d hd => (hD.2 t ht d hd).1)
+          have hO1 : RawOnceB (hopS s first.th) := h.once.emitS (blkOnceB_nil _ _) (by def_fresh)
+          have hF : ∀ o, DefFresh (hopS s first.th) (opDsts (triK T o)) := fun o =>
+            (DefFresh.of_noDef (s := s) (fun r hr => by
+              obtain ⟨t', ht', _, hr'⟩ := triK_dst hr
+              have hi := hin r (List.mem_flatMap.2 ⟨t', ht', (hD.2 t' ht' r hr').1⟩)
+              exact ⟨hi.elim (C.goal.once r) (C.once2 r), hnc r hi⟩)).emitS
+              (fun r _ hm => by simp [Opt.blockDefs] at hm)
+          exact hO1.ofPrep P rfl (fun o _ => ⟨hT.1 o, hF o⟩) (fun o o' r _ _ => hT.2 o o' r)),
       hKeep, hPKeep, ?celG, hEntReg⟩
   case celG =>
     refine ⟨?_, fun q hq => ?_, fun q hq => ?_⟩

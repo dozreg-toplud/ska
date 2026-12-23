@@ -81,7 +81,9 @@ theorem PostN1.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : 
   sofp_old := P.sofp_old
   cond_old := fun k hk => P.cond_old k (Nat.lt_of_lt_of_le hk hR)
   keep := P.keep
-  vw := fun hT _ _ => hT.n _ _ _ _ _
+  vw := fun _ hT hok hG =>
+    Total.VwN.rewBase (sa := rew sa R) (P.vw trivial hT (StOK_rew (s := rew sa R) (M := sa.g.re) hok hR) (hG.rew hR))
+      rfl rfl rfl rfl rfl hR
   front := P.front
   th_args := P.th_args
   th_new := P.th_new
