@@ -49,6 +49,41 @@ theorem putBy_l2 (lib : Lib) {ν : Type} (f : ν → Noun) (m : TreapMap mugF ν
       by.put.battery = some (Tone.zero (HoonMap.toNoun f (HoonMap.put m k v))) :=
   minkR_of_nock lib gul tr (put_gate layer2 gorIn_morIn_layer2 (A k) (f v) _ _ (putF_hoonMap f m k v))
 
+theorem listNoun_map {α β : Type} (f : β → Noun) (g : α → β) (l : List α) :
+    listNoun f (l.map g) = listNoun (fun x => f (g x)) l := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih => simp [listNoun, ih]
+
+theorem listNoun_map_append {α β : Type} (f : β → Noun) (g : α → β) (l l' : List α) :
+    listNoun f (l.map g ++ l'.map g) = listNoun (fun x => f (g x)) (l ++ l') := by
+  rw [← List.map_append, listNoun_map]
+
+/-- **`+turn` over an arbitrary gate** (one theorem for every caller; `+turn` is wet, the pill has one bell of
+it per call site and all of them have this one formula).  The gate is `[bp bs bc]`; its own link is the
+hypothesis `hf`: slammed on the encoding of an item `x` of the list, its Nock returns `F x`.  The product is
+the list of the `F x`.  A caller gives `hf` from the link of its gate (the gate's layer one, or the run of a
+small formula) and reads `F` off it. -/
+theorem turn_l2 (lib : Lib) {α : Type} (fa : α → Noun) (F : α → Noun) (l : List α) (bp bs bc gul : Noun)
+    (tr : Trace) (hf : ∀ x ∈ l, nock (C bp (C (fa x) bc)) bp = some (F x)) :
+    minkR lib gul tr (C turn.battery (C (C (listNoun fa l) (C bp (C bs bc))) layer2)) turn.battery
+      = some (Tone.zero (listNoun F l)) := by
+  have h := turn_gate layer2 homoIn_layer2 bp bs bc (fun y => (nock (C bp (C y bc)) bp).getD (A 0)) (l.map fa)
+    (by
+      intro y hy
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+      rw [hf x hx]; rfl)
+  rw [listNoun_listN]
+  have e : listNoun F l = listN ((l.map fa).map fun y => (nock (C bp (C y bc)) bp).getD (A 0)) := by
+    rw [listNoun_listN, List.map_map]
+    congr 1
+    apply List.map_congr_left
+    intro x hx
+    simp [hf x hx]
+  rw [e]
+  exact minkR_of_nock lib gul tr h
+
+#print axioms turn_l2
 #print axioms weld_l2
 #print axioms gotBy_l2
 #print axioms putBy_l2
