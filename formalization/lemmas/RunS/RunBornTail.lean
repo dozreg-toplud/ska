@@ -4,6 +4,8 @@ import lemmas.RunS.RunBorn
 import lemmas.RunS.RunSix
 import lemmas.RunS.RunFamBorn
 import lemmas.RunS.RunVwCopy
+import lemmas.RunS.RunVwBorn
+import lemmas.RunS.RunCallVw
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -1037,6 +1039,35 @@ theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : ou
   · intro _
     simp [newRec, finTargets, jmp0]
 
+/-- **The view form of the block of a soft call with its birth** (the form of `X` at `soft_mid`; track V, run
+six, 2026-12-24), from the base with `re-gen` set back: the call block `[~ [pl]~ %hop out]` reads the registers
+of the callee's need, which are those of the born entry, and defines `pro`, the one register of the side before
+(`VwG.born` of `RunVwBorn.lean`, then `VwG.rewBase`). -/
+theorem born_call_vw {s1 : GenSf TM} {pl : Pole} {b : Bell} {subNed : Need} {pro out : Nat} {c : SoftCall}
+    {region : List Nat} (R : Nat) (hR : R ≤ s1.g.re) (hok1 : StOK s1)
+    (hok3 : StOK (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩ c region))
+    (hpl : CallOp pl b (flattenNeed subNed) pro false) (hout : out < s1.g.bo) (hq : c.req = [])
+    (hpc : HoonMap.get s1.g.cond pro = none)
+    (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none) :
+    Total.VwG (rew s1 R) (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩ c region) [] out [pro]
+      (softLaz (s1.g.bo + 4) subNed).ents (s1.g.bo + 3) [] := by
+  have hid : renPole (unproxy s1.g.cond) pl = pl := renPole_id _ pl (fun x hx => by
+    rcases callOp_regsV hpl x hx with h | h
+    · rw [h]; exact unproxy_fix hpc
+    · exact unproxy_fix (hsc x h))
+  have h := Total.VwG.born (E := []) (eb := ⟨s1.g.bo + 4, [], ⟨subNed, HoonSet.empty⟩⟩) (ga := [pro])
+    (gb := []) hok1 hok3
+    (fun j hj => by simp [Opt.getJmps] at hj; exact ⟨hj, hout⟩) hq (fun e he => nomatch he) rfl
+    (fun r hr => by
+      rcases hr with ⟨op, hop, hr⟩ | hr
+      · rw [List.mem_singleton.1 hop, hid] at hr
+        exact Or.inr (callOp_reads hpl r hr)
+      · simp [Opt.finRegs, Opt.jmpRegs, renFin, renJmp, jmp0] at hr)
+    (fun r hr => by
+      rw [List.mem_singleton.1 hr]
+      exact Or.inr (Or.inr ⟨pl, List.mem_singleton.2 rfl, by rw [hid]; exact callOp_dstV hpl⟩))
+  exact Total.VwG.rewBase h rfl rfl rfl rfl rfl hR
+
 set_option maxHeartbeats 3200000 in
 /-- **The direct call that is soft, `mono` `|`, kind 0** (Hoon lines 3994 to 4106 at `sof` true and no memo key,
 the goal not `%done`), from the block of the call on: the block of the call op in the state `s1`, `+soft-new`
@@ -1248,7 +1279,13 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
             (fun e => Or.inr (by rw [e, lazyRegs_ofSure]; simp [flattenNeed]))
             (fun h => Or.inl (hreg x h).1))
         (fun x hx => Or.inl (hreg x hx).1)
-        (fun _ => Or.inr (by rw [lazyRegs_ofSure]; simp [flattenNeed, newRec]))) (fun hT _ _ => hT.g _ _ _ _ _ _ _ _), gb, ?_⟩
+        (fun _ => Or.inr (by rw [lazyRegs_ofSure]; simp [flattenNeed, newRec])))
+    -- the form of the call block and the birth (`born_call_vw`)
+    (fun _ _ _ => by
+      have hok3' := hok3
+      rw [hs3] at hok3' ⊢
+      exact born_call_vw (b := b) sa.g.re (Nat.le_trans hM (Nat.le_trans hprM (Nat.le_of_lt hre1))) hok1 hok3'
+        hpl hout rfl hpc hsc), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
