@@ -76,6 +76,17 @@ theorem ls_silt_l2 (lib : Lib) (l : List Nat) (gul : Noun) (tr : Trace) :
   have h2 := HoonSet.mem_empty (S := CSet) x
   simp [h1, h2]
 
+/-- The product of `+silt` as `silt_l2` states it (at `CSet`), at the look set of the model: a simp lemma for a script
+that has both. -/
+theorem cs_silt_ls (l : List Nat) :
+    HoonSet.toNoun (l.foldl HoonSet.put (HoonSet.empty : CSet)) = HoonSet.toNoun (l.foldl HoonSet.put (HoonSet.empty : LS)) := by
+  refine (ls_toNoun_cs _ _ ?_).symm
+  intro x
+  rw [mem_foldl_putS, mem_foldl_putS]
+  have h1 := HoonSet.mem_empty (S := LS) x
+  have h2 := HoonSet.mem_empty (S := CSet) x
+  simp [h1, h2]
+
 /-- **`+put:in`** on the noun of a look set. -/
 theorem ls_putIn_l2 (lib : Lib) (s : LS) (x : Nat) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C in.put.battery (C (A x) (C in.battery (C (HoonSet.toNoun s) layer2)))) in.put.battery
