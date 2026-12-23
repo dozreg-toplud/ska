@@ -61,6 +61,26 @@ def binder_names(text):
         else:
             i += 1
     return out
+def implicit_binders(text):
+    """the binder text with every explicit group `(a b : T)` made implicit, `{a b : T}`: the groups by matching
+    brackets, so that the parentheses INSIDE a type stay (`(tops : List (Nat × Nat))`; track PS: a substitution of
+    the innermost pair of parentheses wrote `(tops : List {Nat × Nat})`)"""
+    out = ''; i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch in '({[':
+            d = 0; j = i
+            while j < len(text):
+                if text[j] in '({[': d += 1
+                elif text[j] in ')}]':
+                    d -= 1
+                    if d == 0: break
+                j += 1
+            out += '{%s}' % text[i + 1:j] if ch == '(' else text[i:j + 1]
+            i = j + 1
+        else:
+            out += ch; i += 1
+    return out
 DOOR_HYPS = ['(hrun : g.drop = false)']
 # what opens a model in `CM` (`StateT (Gen Map) Option`) at a hypothesis `model args g = some r`
 CM_SIMPS = ['bind', 'StateT.bind', 'pure', 'StateT.pure', 'Option.bind_some', 'Option.bind_eq_some_iff', 'Option.map_eq_some_iff',
@@ -204,7 +224,7 @@ def mold_dec(mo):
     """(decoder, "is an encoding", simp lemmas) of a mold that has a decoder, else None"""
     e = MOLDTAB.get(mo, {}).get('dec')
     return (e['fn'], e['pred'], e['simp']) if e else None
-IMPORTS = ['lemmas.Link.L2Base', 'lemmas.Link.Molds', 'lemmas.Link.MoldsGen', 'lemmas.Link.StdLib', 'lemmas.Link.Lib.All', 'lemmas.Link.ModelAux',
+IMPORTS = ['lemmas.Link.L2Base', 'lemmas.Link.Molds', 'lemmas.Link.MoldsGen', 'lemmas.Link.StdLib', 'lemmas.Link.L2Fold', 'lemmas.Link.Lib.All', 'lemmas.Link.ModelAux',
            'lemmas.Run.Model.Ska.CompTop', 'lemmas.Run.Model.Ska.ShapeCollapse', 'lemmas.Run.Model.Ska.CollapseSpecSoft', 'lemmas.Run.Model.Ska.CoerceSoft', 'lemmas.Run.Model.Ska.CoerceLazy', 'lemmas.Compiler.Axes', 'lemmas.Hoon.Layer1', 'lemmas.Ska.Sock']
 # THE CALLEES OUTSIDE THE TABLE: an arm of the library with a link that stands (lemmas/Hoon), written once per
 # arm: the fact a caller's script needs, as tactic lines, `{j}` the callee's row in the caller's table.
@@ -1318,6 +1338,13 @@ def main():
                     '      ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (%s) fol%d' % (subj, j),
                     '        = some (Tone.zero (C %s (genNoun rs.2 fr))) := by' % rty[1].format('rs.1')]
         else:
+            # (track PS) THE MODE OF `gen` THROUGH A GATE OF THE DOOR THAT RECURSES ON ITSELF: by the model's induction
+            # (as the instance of a trap), and BEFORE the theorem: `l2_drops` asks for it at the `gen` that the
+            # arm's own call returned
+            rec_keeps = bool(door and sp.get('keeps') and sp.get('recursive', True) and model_recursive(model) and 'opaque' not in sp)
+            if rec_keeps:
+                out += ['instance «%s».keeps %s : KeepsDrop (%s : CM (TreapMap Hoon.mugF) _) := by' % (name, binders, call0),
+                        '  fun_induction %s <;> keeps_drop' % call0.replace(model, model + ' (Map := TreapMap Hoon.mugF)', 1), '']
             out += ['l2_timed "%s" in' % arm,
                     '/-- **Layer two of `+%s`** (generated): on the gate with the sample `[%s]`, the Nock of the pill is `%s`. -/'
                     % (short, ' '.join(a for a, _ in args), model),
@@ -1404,6 +1431,17 @@ def main():
             out += ['  intros']
         elif sp.get('open'):
             out += ['  %s; intros' % sp['open']]
+        elif sp.get('recursive', True) and door:
+            # (track PS) A GATE OF THE DOOR THAT RECURSES ON ITSELF: the model is a function of its arguments INTO
+            # `CM`, the state is no argument of its recursion (`fun_induction model args g` is refused: one argument
+            # too many), and the call of the arm inside itself runs on ANOTHER `gen`.  So the induction is over the
+            # arguments with `gen` generalized: `g` goes back into the goal with what speaks of it (`hctx`, `hrun`, a
+            # hypothesis of the entry that names `g`), and comes out again in each case; an induction hypothesis is
+            # then `∀ g, den .. → g.drop = false → ∀ r, model args' g = some r → ∀ gul tr, minkR .. = ..`, used where
+            # the run stands at the arm's own call (`l2_rec` among the steps of the loop, as in a trap)
+            gh = [re.match(r'\((\w+)', h).group(1) for h in sp.get('hyps', []) if re.search(r"(?<![\w.])g(?![\w'])", h.split(' : ', 1)[-1])]
+            # (the map of the state is named: with it left to the goal the instance `HoonMap ?m` was stuck at `softWalkM`)
+            out += ['  revert g', '  fun_induction %s <;> intro g hctx hrun%s <;> intros' % (call0.replace(model, model + ' (Map := TreapMap Hoon.mugF)', 1), ''.join(' ' + x for x in gh))]
         elif sp.get('recursive', True):
             out += ['  fun_induction %s <;> intros' % call]
             # a flag of the sample that a case fixes: the induction hypotheses hold `flag true`, the run `A 0`
@@ -1482,6 +1520,11 @@ def main():
                     alts.append("((l2_krec (%s)); intro c' asks hR' hP'%s)" % (rtac_, " hA'" if cache.get('conj') else ''))
                 else:
                     alts.append('(l2_rec (%s))' % rtac_)
+            elif door and sp.get('recursive', True) and cache is None and not any(k in sp for k in ('open', 'opaque')):
+                # (track PS) the gate of the door that recurses on itself: its own call, by an induction hypothesis
+                # (the context of the door with the new `gen`, the mode of that `gen`, the model's hypothesis)
+                alts.append('(l2_rec (first | assumption | den_door | rfl | (simp [nock_exec, *]; done)%s))' % (
+                    ' | (%s)' % sp['disch'] if sp.get('disch') else ''))
             # (not in the final-cache form: there a hypothesis ends in `Q (minkR ..)`, and a rewrite with it against
             # a goal `Q (..)` would make the unifier run the Nock; its callees are the `kont` of the entry)
             if sp.get('assume') and not trap and cache is None:
@@ -1594,11 +1637,11 @@ def main():
             # THE CALL FORM, for the callers after it in the file: the sample is any noun equal to the encoding (a
             # caller's script may have opened the encoder), the arguments are read off the model's hypothesis.
             # A caller uses it by `rw`, with no local copy (a `simp .. at *` would rewrite a local copy).
-            # the arguments of the theorem: the entry's own binders where it writes them (helper k7: the header's
-            # faces were passed where an entry gives `binders`)
-            an = binder_names(binders) if 'binders' in sp else [a for a, _ in args]
+            # (helper k7, track PS) the explicit arguments of the theorem are its BINDERS (an entry's `binders` need not
+            # be the faces of the header: `+past` takes `cod` before them), each made implicit here with its type as it is
+            an = binder_names(binders)
             cthm = '«%s».call' % name
-            ib = re.sub(r'\(([^()]*)\)', r'{\1}', binders)
+            ib = implicit_binders(binders)
             hy = sp.get('hyps', [])
             hn_ = [re.match(r'\((\w+)', h).group(1) for h in hy]
             out += ['theorem %s (lib : Lib) {bat pay fr : Noun} {g : Gen (TreapMap Hoon.mugF)} %s {r : (%s) × Gen (TreapMap Hoon.mugF)} {x : Noun}' % (cthm, ib, rlean),
@@ -1614,8 +1657,10 @@ def main():
             done.append((j, cthm, [], 'door', use))
             if sp.get('keeps'):
                 # the arm keeps the mode of `gen` (for a caller that calls another arm after it)
-                out += ['instance «%s».keeps %s : KeepsDrop (%s : CM (TreapMap Hoon.mugF) _) := by' % (name, binders, call0),
-                        '  unfold %s; keeps_drop' % model, '']
+                # (a model that recurses has its instance before its theorem, see `rec_keeps`)
+                if not rec_keeps:
+                    out += ['instance «%s».keeps %s : KeepsDrop (%s : CM (TreapMap Hoon.mugF) _) := by' % (name, binders, call0),
+                            '  unfold %s; keeps_drop' % model, '']
         if not trap and not door:
             # A PURE ARM, FOR ANY CALLER AND ANY CONTEXT (an arm of the door calls an arm of the outer core on a part
             # of its context; a PARTIAL callee, used where its model returned): the theorem itself, by `l2_rw` where

@@ -14,7 +14,7 @@ normalize), and the test that fires is `[0 0]`, a `[%2 trace]` of `+mink`.
 The checks of the Hoon (`desk/lib/nock-compilation.hoon` 1202..1231), each beside the model's `none`:
 
 * (R1) `?>  ?=(^ tem)`: `tem = Sock.void`.
-* (R2) the normalizing trap, `[-.cape.s -.data.s]` at a cell cape over an atom datum, under `~+` (row 16 of the
+* (R2) the normalizing trap, `[-.cape.s -.data.s]` at a cell cape over an atom datum, under `~+` (row 6 of the
   table is the body under the hint): `Bake.normCD c d = none`.  **`normTrap_crash`**, by induction on the cape.
 * (R3) `?>  &(?=(^ batt) (all:ca cape.batt) ?=(^ data.batt))` after `has:ju` answered `|` and `hed:so` (inlined
   in the nomm): `So.hed` of the normalized template is not `Sock.mk bc (cell)` with `Ca.all bc`.
@@ -57,14 +57,14 @@ theorem normTrap_crash (lib : Lib) {ctx : Noun} (hctx : den st register_template
     cases d with
     | atom a =>
       l2_simp [«s8/register-template/$/^0/$».nomm, Cape.toNoun]
-      rw [row16_run lib _ _ (by den_fit)]
-      l2_simp [«row16/».nomm, Cape.toNoun]
+      rw [row6_run lib _ _ (by den_fit)]
+      l2_simp [«row6/».nomm, Cape.toNoun]
     | cell dh dt =>
       l2_simp [«s8/register-template/$/^0/$».nomm, Cape.toNoun]
-      rw [row16_run lib _ _ (by den_fit)]
+      rw [row6_run lib _ _ (by den_fit)]
       cases hl : Bake.normCD hc dh with
       | none =>
-        l2_simp [«row16/».nomm, Cape.toNoun, ih1 dh hl]
+        l2_simp [«row6/».nomm, Cape.toNoun, ih1 dh hl]
       | some l =>
         have hl' := fun gul tr => «s8/register-template/$/^0».l2 lib (ctx := ctx) (Sock.mk hc dh) (Sock.mk l.1 l.2) _
           hctx (by rw [normTrap_mk, hl]; rfl) rfl gul tr
@@ -73,12 +73,12 @@ theorem normTrap_crash (lib : Lib) {ctx : Noun} (hctx : den st register_template
           | none => rfl
           | some r => simp [Bake.normCD, hl, e] at h
         simp only [Sock.toNoun_mk] at hl'
-        l2_simp [«row16/».nomm, Cape.toNoun, hl', ih2 dt hr]
+        l2_simp [«row6/».nomm, Cape.toNoun, hl', ih2 dt hr]
 
 /-- The simp set that runs the nomm of `+register-template`: the generated layer two's, with `caAll_l2_no`. -/
 local macro "rt_run" : tactic => `(tactic| l2_simp [«s8/register-template/$».nomm, fol0_fold, fol1_fold, fol2_fold,
-  fol16_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4,
-  fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_no, caAll_l2_cell, Total.isRootPax, fol17, caAll_l2, slotLit])
+  fol6_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4,
+  fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_no, caAll_l2_cell, Total.isRootPax, fol7, caAll_l2, slotLit])
 
 /-- **THE FAILURE OF `+register-template`**: on the gate with the sample `[pax tem ~ reg]`, at registrations with
 `RGN`, where the model `Total.registerTemplateN` is `none`, `+mink` on the Nock of the pill answers the crash
