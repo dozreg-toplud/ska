@@ -61,6 +61,10 @@ class Gen:
             return ('@lit', K[1])
         if t == 'cell':
             return ('K.cell', self.kterm(K[1]), self.kterm(K[2]))
+        if t == 'ax':               # track PIL: a claim's "the part of the subject at this axis"
+            return ('@var', K[1])
+        if t == 'void':
+            return 'K.void'
         raise ValueError(('K', K))
 
     def ksock(self, K):
@@ -167,6 +171,8 @@ class Gen:
             return '(K.lit %d)' % self.newid[t[1]]
         if t[0] == '@id':
             return '%d' % self.newid[t[1]]
+        if t[0] == '@var':
+            return '(K.lit (base + %d))' % t[1]
         if t[0] == '@env':
             return '(st.env %d)' % self.newid[t[1]]
         return '(' + ' '.join([t[0]] + [self.render(x) for x in t[1:]]) + ')'
@@ -321,6 +327,10 @@ def main():
     pill = None; outdir = os.path.join(T.FORM, 'lemmas', 'Link', 'Gen'); fuel = 4000
     debug = '--debug' in args
     if debug: args.remove('--debug')
+    # track PIL: the claims of the checked rows (check.py's mode prov with the Lean rule set, run here on the
+    # table's own bells: a row that is not checked has the claim `any`); --no-claims: every claim `any`
+    claims = '--no-claims' not in args
+    if not claims: args.remove('--no-claims')
     if '--pill' in args:
         i = args.index('--pill'); pill = args[i + 1]; del args[i:i + 2]
     if '--out' in args:
@@ -332,7 +342,7 @@ def main():
     d = L.load(dump, pill)
     ck = pickle.load(open(pick, 'rb'))
     assert ck['mode'] == 'none', 'the Lean check is mode none'
-    certs = ck['certs']; bad = ck['bad']; less = ck['less']; used = ck['used']
+    certs = ck['certs']; bad = ck['bad']; less = ck['less']; used = ck['used']; claim = {}
     rev, _ = T.lean_names(os.path.join(T.FORM, 'lemmas', 'Pill'))
     g = Gen(d, ck, rev)
     roots = []
@@ -341,7 +351,9 @@ def main():
         if not bs:
             sys.exit('no bell of ' + a)
         roots += bs
-    if how == '--closed':
+    if how == '--most' and not arms:
+        roots = list(d.code)        # the whole dump
+    if how in ('--closed', '--most'):
         seen = set(roots); todo = list(roots)
         while todo:
             x = todo.pop()
@@ -349,11 +361,25 @@ def main():
                 if c not in seen and c in d.code:
                     seen.add(c); todo.append(c)
         checked = [b for b in d.code if b in seen]
+    else:
+        checked = list(roots)
+    if claims:
+        import check as CK
+        CK.LEAN[0] = True
+        ck = CK.run(d, 'prov', only=set(checked))
+        certs = ck['certs']; bad = ck['bad']; less = ck['less']; used = ck['used']; claim = ck['claim']
+    if how == '--most':
+        # a measuring table (track PIL): every bell the arms reach, checked where the check passes; a bell that
+        # fails is a row with no certificate and the claim `any` (as the check had it)
+        nall = len(checked)
+        checked = [b for b in checked if b not in bad and not ck.get('unreached', {}).get(b)]
+        roots = []
+        print('most: bells %d checked %d' % (nall, len(checked)))
+    if how == '--closed':
         fails = [L.bell_name(d, b) for b in checked if b in bad]
         if fails:
             sys.exit('not closed: %d bells fail the check, %s' % (len(fails), fails[:8]))
     else:
-        checked = list(roots)
         for b in checked:
             if b in bad:
                 sys.exit('fails the check: %s %s' % (L.bell_name(d, b), bad[b]))
@@ -376,6 +402,7 @@ def main():
         cp, dt = g.ksock(less[b])
         if L.cell(cp, dt) != head(b):
             sock_diff += 1
+    claim_terms = {b: g.kterm(claim[b]) for b in checked if b in claim}
     # the store: the cells that the check takes apart, and the nouns below them
     apart = set()
     for b in checked:
@@ -420,7 +447,6 @@ def main():
     # Tab.lean
     out = []
     rows = {}
-    claim_terms = {}        # track PIL: the claims of the rows (none yet: every claim is `K.any`)
     for j, b in enumerate(g.rows):
         if b in cert_terms:
             cn = g.named(cert_terms[b], 'Cert', out, 'c')
@@ -428,7 +454,7 @@ def main():
             cn = '(Cert.n0 0)'
         kn = g.emit(kterms[b], 'K', out, 'k')
         nm = L.bell_name(d, b)
-        out.append('/-- row %d: %s -/\ndef row%d : Row := Row.mk %s %d %s %s' % (j, nm or 'a bell with no arm name', j, kn, g.newid[tail(b)], cn, claim_terms.get(b, 'K.any')))
+        out.append('/-- row %d: %s -/\ndef row%d : Row := Row.mk %s %d %s %s' % (j, nm or 'a bell with no arm name', j, kn, g.newid[tail(b)], cn, g.emit(claim_terms[b], 'K', out, 'k') if b in claim_terms else 'K.any'))
         rows[j] = 'row%d' % j
     tab = g.named(build_tr(rows), 'Tr Row', out, 't')
     with open(os.path.join(sdir, 'Tab.lean'), 'w') as f:
@@ -444,6 +470,17 @@ def main():
             f.write('/-- **The table passes the test** (the kernel evaluates it). -/\n')
             f.write('theorem tab_u : tab.all (rowU base) = true := by kernel_rfl\n\n')
             f.write('theorem tab_ok : tabOK (st.vars base) tab fuel base = true := by kernel_rfl\n\n')
+        elif how == '--most':
+            f.write('theorem tab_u : tab.all (rowU base) = true := by kernel_rfl\n\n')
+            f.write('/-- Every row with a claim passes the walk (a row without one is not walked here). -/\n')
+            f.write('theorem tab_cl : tab.all (rowCl (st.vars base) tab fuel base) = true := by kernel_rfl\n\n')
+            with open(os.path.join(sdir, 'Rows.lean'), 'w') as fr:
+                fr.write('import %s.Tab\n\n' % mod + HEAD % (note, name))
+                fr.write('abbrev fuel : Nat := %d\n\n' % fuel)
+                for b in checked:
+                    j = g.index[b]
+                    fr.write('theorem row%d_ok : rowOK (st.vars base) tab fuel base row%d = true := by kernel_rfl\n\n' % (j, j))
+                fr.write(FOOT % name)
         else:
             f.write('theorem tab_u : tab.all (rowU base) = true := by kernel_rfl\n\n')
             f.write('/-- Every row with a claim passes the walk (a row without one is not walked here). -/\n')

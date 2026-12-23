@@ -311,6 +311,20 @@ def add_prov(K, ax=1):
     return K
 
 
+def norm_ax(K):
+    """a product in the form of the Lean walk (`K.seed`): a provenance leaf stays only where the bell's sock
+    (CUR) knows nothing; where it knows a cell the leaf is that cell of leaves, where it knows a noun, the noun"""
+    t = K[0]
+    if t == 'ax':
+        R = res1(K)
+        if R[0] == 'cell':
+            return mk_cell(norm_ax(R[1]), norm_ax(R[2]))
+        return R
+    if t == 'cell':
+        return mk_cell(norm_ax(K[1]), norm_ax(K[2]))
+    return K
+
+
 def fparts(f, n):
     """the n parts of the formula noun f as a right-nested tuple, or None"""
     FUSED.add(f)
@@ -585,7 +599,16 @@ class Checker:
                     if C is VOID:
                         self.unreached += 1
                         return VOID, ('unreached',)
+                    C1 = res1(C)
                     A, cq = self.chk(K, p[1], ks[1]); B, cr = self.chk(K, p[2], ks[2])
+                    # track PIL: a test known to be 0 or 1 (`K.pick6` of lemmas/Link/Vars.lean): both branches
+                    # are checked (`Annot.n6` asks for both), the product is the taken branch's
+                    if LEAN[0] and C1 == ('atom', 0):
+                        self.stats['n6k'] += 1
+                        return A, ('n6', cp, cq, cr)
+                    if LEAN[0] and C1 == ('atom', 1):
+                        self.stats['n6k'] += 1
+                        return B, ('n6', cp, cq, cr)
                     return k_join(A, B), ('n6', cp, cq, cr)
                 except Fail as e:
                     first = e
@@ -829,26 +852,23 @@ def sccs(d):
     return out
 
 
-def main():
-    args = sys.argv[1:]
-    mode = 'prov'; pill = None; outp = None
-    if '--mode' in args:
-        mode = args[args.index('--mode') + 1]
-    if '--pill' in args:
-        pill = args[args.index('--pill') + 1]
-    if '--ocell' in args:
-        OCELL[0] = True
-    if '--lean' in args:
-        LEAN[0] = True
-    if '--out' in args:
-        outp = args[args.index('--out') + 1]
+def run(d, mode, only=None):
+    """the check of every bell of the dump (of the bells `only`, when given: the others are not walked and
+    their claim is `any`); the claims are the least fixed point per component of the call graph"""
     t0 = time.time()
-    d = L.load(args[0], pill)
     ck = Checker(d, mode)
     comps = sccs(d)
     print('bells', len(d.code), 'sccs', len(comps), 'largest', max(len(c) for c in comps), 'mode', mode)
     bad = {}; certs = {}; passes = 0; unreached = {}; used = {}
+    if only is not None:
+        for b in d.code:
+            if b not in only:
+                ck.claim[b] = ANY
     for comp in comps:
+        if only is not None:
+            comp = [b for b in comp if b in only]
+            if not comp:
+                continue
         poisoned = set()
         while True:
             # the least fixed point of the claims of the component; a bell that fails keeps its
@@ -862,6 +882,8 @@ def main():
                     USED.clear(); FUSED.clear()
                     try:
                         R, cert = ck.bell(b)
+                        if LEAN[0] and mode == 'prov':
+                            R = norm_ax(R)
                         bad.pop(b, None)
                     except Fail as e:
                         bad[b] = e.args[0]
@@ -888,17 +910,35 @@ def main():
     for b in d.code:
         if ck.claim[b] is VOID:
             ck.stats['void claims'] += 1
+    nwalked = len(d.code) if only is None else len(only)
     print('passes', passes, 'time %.1f s' % (time.time() - t0))
-    print('ok', len(d.code) - len(bad), 'failed', len(bad))
+    print('ok', nwalked - len(bad), 'failed', len(bad))
     print('stats', dict(ck.stats))
     reasons = collections.Counter(str(r[:3]) for r in bad.values())
     for r, c in reasons.most_common(40):
         print('  %5d %s' % (c, r))
     for b, r in list(bad.items())[:60]:
         print('   FAIL', L.bell_name(d, b), r)
+    return dict(certs=certs, claim=ck.claim, less=ck.less, used=used, bad=bad, mode=mode, unreached=unreached)
+
+
+def main():
+    args = sys.argv[1:]
+    mode = 'prov'; pill = None; outp = None
+    if '--mode' in args:
+        mode = args[args.index('--mode') + 1]
+    if '--pill' in args:
+        pill = args[args.index('--pill') + 1]
+    if '--ocell' in args:
+        OCELL[0] = True
+    if '--lean' in args:
+        LEAN[0] = True
+    if '--out' in args:
+        outp = args[args.index('--out') + 1]
+    d = L.load(args[0], pill)
+    res = run(d, mode)
     if outp:
-        pickle.dump(dict(certs=certs, claim=ck.claim, less=ck.less, used=used, bad=bad, mode=mode, unreached=unreached),
-                    open(outp, 'wb'))
+        pickle.dump(res, open(outp, 'wb'))
 
 
 if __name__ == '__main__':
