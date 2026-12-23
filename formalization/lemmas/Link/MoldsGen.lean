@@ -94,18 +94,26 @@ theorem den_door {st : Store} (hS : st.OK) {kC kE : K} {bat gN gN' pay : Noun}
   exact ⟨_, _, rfl, le_sound hS _ _ _ hb (slotP_sound hS [false] kC _ _ h e1),
     _, _, rfl, hg, le_sound hS _ _ _ hp (slotP_sound hS [true, true] kC _ _ h e2)⟩
 
+/-- What a bell knows of a part of its subject, handed to a callee that knows no more of that part. -/
+theorem den_from {st : Store} (hS : st.OK) {kC k : K} {x y : Noun} (p : List Bool) (h : den st kC x)
+    (hy : slotAtPath x p = some y) (hle : K.le st (K.slotP st p kC) k = true) : den st k y :=
+  le_sound hS _ _ _ hle (slotP_sound hS p kC _ _ h hy)
+
+/-- The new `gen` fits what the callee knows of it: field by field; the frame (`cache soft sofp sofs`, one noun
+that no arm of this kind writes) by what the caller's bell knows of it. -/
 syntax "den_gen" : tactic
 macro_rules
   | `(tactic| den_gen) => `(tactic| first
       | exact trivial
       | (apply den_cellI <;> den_gen)
+      | (refine den_from (mkStore_ok _) [true, false, true, true, true, true, true, true, true]
+          ‹den _ _ (C _ (C _ _))› ?_ ?_; focus (simp [slotAtPath, genNoun]; done); kernel_rfl)
       | (simp [den, modeNoun, *]; done))
 
 syntax "den_door" : tactic
 macro_rules
   | `(tactic| den_door) => `(tactic| first
-      | exact den_door (mkStore_ok _) ‹den _ _ (C _ (C _ _))› (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
-          (by den_gen)
+      | (refine den_door (mkStore_ok _) ‹den _ _ (C _ (C _ _))› ?_ ?_ ?_ ?_ <;> (first | kernel_rfl | den_gen))
       | den_fit)
 
 end Link
