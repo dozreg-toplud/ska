@@ -75,7 +75,7 @@ def MonoC (s : GenSf TM) : Prop := ∀ o b, HoonMap.get s.g.blocks o = some b �
 /-- A mono body is not guarded in itself: its first op is a split. -/
 theorem MonoBodyAt.not_opsCel {r : Nat} {M : List Pole} (h : MonoBodyAt r M) : ¬ OpsCel M := by
   intro hc
-  obtain ⟨rh, rt, h | ⟨rn, h⟩⟩ := h <;> subst h
+  obtain ⟨rh, rt, -, -, -, h | ⟨rn, -, h⟩⟩ := h <;> subst h
   · obtain ⟨j, hj, -⟩ := hc 0 (Pole.hed r rh) r rfl rfl
     omega
   · obtain ⟨j, hj, -⟩ := hc 0 (Pole.hed r rh) r rfl rfl
@@ -84,7 +84,7 @@ theorem MonoBodyAt.not_opsCel {r : Nat} {M : List Pole} (h : MonoBodyAt r M) : �
 /-- The register that an op of a mono body of `r` takes apart is `r`. -/
 theorem MonoBodyAt.split {r : Nat} {M : List Pole} (h : MonoBodyAt r M) {i : Nat} {p : Pole} {d : Nat}
     (hp : M[i]? = some p) (hd : splitOf p = some d) : d = r := by
-  obtain ⟨rh, rt, h | ⟨rn, h⟩⟩ := h <;> subst h
+  obtain ⟨rh, rt, -, -, -, h | ⟨rn, -, h⟩⟩ := h <;> subst h
   · rcases i with _ | _ | i
     · simp at hp; subst hp; simpa [splitOf] using hd.symm
     · simp at hp; subst hp; simpa [splitOf] using hd.symm
