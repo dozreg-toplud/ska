@@ -100,12 +100,12 @@ theorem poisAnn_unary {cond : TM (Nat × List Nat)} {blocks : TM Blob} {sub o : 
 
 /-- **The straight of one run of `+compile-unary` has a poison certificate**, under "the walk gives `PreOpt`". -/
 theorem unaryP_pois (hW : WalkPre) : UnaryP (fun s => ∃ W, Glue.PoisAnn (HoonMap.get s.blocks) W) := by
-  intro env snd nm str hsnd hh hc hx h
+  intro env code nm str hes hno hh hc hx h
   unfold unaryText at h
   obtain ⟨⟨nex, s1⟩, e1, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨⟨⟨o, sub⟩, s2⟩, e2, h⟩ := Option.bind_eq_some_iff.mp h
   have e3 : toStraightF s2.g.cond s2.g.blocks (Need.this sub) o = some str := h
-  exact poisAnn_unary (unary_some hsnd hh hc hx e1 (hW env snd nm nex s1 hsnd hh hc hx e1) e2) e3
+  exact poisAnn_unary (unary_some (sndOK_sndOf code) hh hc hx e1 (hW env code nm nex s1 hes hno hh hc hx e1) e2) e3
 
 /-! ## The invariant twin on the mono side -/
 
@@ -171,7 +171,7 @@ theorem stepKeepsMono {P : Straight TM → Prop} {A : Arms M TM (JX M R) H (CRX 
       obtain ⟨w, hw, e⟩ := Option.map_eq_some_iff.mp hu
       have hok : P w.1 :=
         hP st.long st.jets ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) q.1 b e0.nomm hB hJ.cover
-          hJ.callsIn hJ.flags hnb hS' hcls hJ.inl hJ.nary w hw
+          hJ.callsIn hJ.flags hnb hS' hcls hJ.inl hJ.nary hJ.cok w hw
       subst e
       intro b' s0 hb
       simp only [Treap.get_put] at hb

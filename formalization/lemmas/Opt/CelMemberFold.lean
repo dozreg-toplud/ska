@@ -44,6 +44,7 @@ member, on the view through `unproxy`.  From the walk field `cel` of `PreOptN` b
 def CelLazy : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
+    EnvStat env (sndOf code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
     runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
     collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
@@ -114,22 +115,22 @@ theorem celLocal_addOps {g g' : Comp.Gen TM} {o : Nat} {ops : List Pole}
 /-- **(CEL-N) from the walk side and the carry through `+coerce-soft`.** -/
 theorem celMember_of (hW : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) (hSP : SoftPre)
     (hCL : CelLazy) (hPC : PesCel) : CelMember := by
-  intro env code b nm cape dat r st s3 g3 hso hh hc hx hbl hres h3 hs
+  intro env code b nm cape dat r st s3 g3 hes hno hso hh hc hx hbl hres h3 hs
   obtain ⟨nex, s1, nedF, g2, bak, sur, hrun, P, hcol, ho, nd, rg, pn, ab, hbak, nb, hres'⟩ :=
     memberRes_ret hso hh hc hx cape dat
   have hres0 := hres
   rw [hres'] at hres
   cases hres
   have h3' : coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) := h3
-  have hpre := hW env (sndOf code) nm nex s1 (sndOK_sndOf code) hso hh hc hx hrun
-  have M3 := hC env code nm nex s1 cape nedF g2 s3 hso hh hc hx hrun hpre hcol h3'
-  have M4 := hS env code nm nex s1 cape nedF g2 s3 g3 hso hh hc hx hrun hpre hcol h3' M3 hs
+  have hpre := hW env code nm nex s1 hes hno hso hh hc hx hrun
+  have M3 := hC env code nm nex s1 cape nedF g2 s3 hes hno hso hh hc hx hrun hpre hcol h3'
+  have M4 := hS env code nm nex s1 cape nedF g2 s3 g3 hes hno hso hh hc hx hrun hpre hcol h3' M3 hs
   obtain ⟨-, T3, -, -⟩ := member_term hso hh hc hx hres0 h3
   have hent : nex.th.there < s3.g.bo := by
     obtain ⟨be, hbe, -⟩ := M3.ent
     exact (T3.loc.lab _ _ hbe).2
-  have L3 := hCL env code nm nex s1 cape nedF g2 s3 hso hh hc hx hrun hpre hcol h3'
-  have L4 := celDone_of_step hSP env code nm nex s1 cape nedF g2 s3 g3 hso hh hc hx hrun hpre hcol h3' M3 hs
+  have L3 := hCL env code nm nex s1 cape nedF g2 s3 hes hno hso hh hc hx hrun hpre hcol h3'
+  have L4 := celDone_of_step hSP env code nm nex s1 cape nedF g2 s3 g3 hes hno hso hh hc hx hrun hpre hcol h3' M3 hs
     nex.th.there hent L3
   have hsub : ∀ x ∈ flattenNeed bak.1, x ∈ flattenNeed nedF := fun x hx' =>
     (bakeNeed_perm hbak).subset (List.mem_append_left _ hx')
