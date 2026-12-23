@@ -31,6 +31,8 @@ report's section 72.4: `fol = [2 [[1 1] [0 3]] [1 g]]`, `g = [2 [0 1] 6 [0 2] [1
 -/
 
 namespace Formalization
+variable {gul : Noun}
+
 namespace SkaModel
 namespace QRet
 
@@ -131,7 +133,7 @@ theorem codeOKS_tabX {lib : Lib} {L : LongB M} (hK : InvK lib L) (fS : SccFuel M
 /-- (FOL) of the table of the driver. -/
 theorem folOK_tabX {L : LongB M} (hK : InvK libT L) (fS : SccFuel M) (j : JX M R)
     (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) :
-    FolOK (tabX fS L j sccs scc inl).code := (codeOKS_tabX hK fS j sccs scc inl).folOK
+    FolOK (gul := gul) (tabX fS L j sccs scc inl).code := (codeOKS_tabX hK fS j sccs scc inl).folOK
 
 /-- (INLINE) of the table whose `inl` is the model of `+inlined` computed at every bell. -/
 theorem inlAnnot_tabX0 {L : LongB M} (hK : InvK libT L) (fS : SccFuel M) (j : JX M R)

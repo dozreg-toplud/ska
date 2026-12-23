@@ -22,6 +22,8 @@ total ones ride with them in pairs.
 The text of the induction over the compiles (section 3) is FIN's, taken by the script `B/r2/pa/envT.py`. -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
@@ -31,74 +33,74 @@ open Formalization.Compiler (TreapMap consOrd)
 /-! ## 1. (SURE-READ-T) of an environment -/
 
 /-- **(SURE-READ-T) of an environment**: of every bell, at the sure need the environment reads for it. -/
-def SureReadT (env : CallEnv) (code : Bell → Option Nomm) : Prop := ∀ b, SureReadAtT code b (env.sure b)
+def SureReadT (env : CallEnv) (code : Bell → Option Nomm) (gul : Noun := A 0) : Prop := ∀ b, SureReadAtT (gul := gul) code b (env.sure b)
 
 theorem sureReadAtT_none (code : Bell → Option Nomm) (b : Bell) (hn : sockNorm b.less = true) :
-    SureReadAtT code b NeedOrd.none :=
+    SureReadAtT (gul := gul) code b NeedOrd.none :=
   fun _ _ x hx z a h1 h2 _ => (sureAt_none_cell z b.less x a hn hx h1 h2).elim
 
 theorem sureReadAtT_meet {code : Bell → Option Nomm} {b : Bell} (a : NeedOrd) {w : NeedOrd}
-    (hw : ordNoLax w = true) (h : SureReadAtT code b w) : SureReadAtT code b (meetSure a w) :=
+    (hw : ordNoLax w = true) (h : SureReadAtT (gul := gul) code b w) : SureReadAtT (gul := gul) code b (meetSure a w) :=
   fun nb hcb x hx z a' hs => h nb hcb x hx z a' (sureAt_meet z a w b.less hw hs)
 
 theorem sureReadAtT_kept {code : Bell → Option Nomm} {b : Bell} {done keep : Bool} {was : Option NeedOrd}
-    {sur : NeedOrd} (hw : ∀ w, was = some w → ordNoLax w = true ∧ SureReadAtT code b w)
-    (hs : SureReadAtT code b sur) : SureReadAtT code b (keptSur done keep was sur) := by
+    {sur : NeedOrd} (hw : ∀ w, was = some w → ordNoLax w = true ∧ SureReadAtT (gul := gul) code b w)
+    (hs : SureReadAtT (gul := gul) code b sur) : SureReadAtT (gul := gul) code b (keptSur done keep was sur) := by
   unfold keptSur
   cases was with
   | none => exact hs
   | some w =>
     have h1 := (hw w rfl).2
-    have h2 := sureReadAtT_meet sur (hw w rfl).1 h1
+    have h2 := sureReadAtT_meet (gul := gul) sur (hw w rfl).1 h1
     cases keep <;> cases done <;> simp <;> assumption
 
 /-- Every entry of `sure.cache` satisfies (SURE-READ-T). -/
-abbrev ReadOKT (T : Tab) (c : Cache) : Prop := ∀ b sur, get c.sure b = some sur → SureReadAtT T.code b sur
+abbrev ReadOKT (T : Tab) (c : Cache) (gul : Noun := A 0) : Prop := ∀ b sur, get c.sure b = some sur → SureReadAtT (gul := gul) T.code b sur
 
 /-- The two invariants of `sure.cache`: FIN's forward one and the total one. -/
-abbrev ReadOK2 (T : Tab) (c : Cache) : Prop := ReadOK T c ∧ ReadOKT T c
+abbrev ReadOK2 (T : Tab) (c : Cache) (gul : Noun := A 0) : Prop := ReadOK (gul := gul) T c ∧ ReadOKT (gul := gul) T c
 
 theorem sureReadT_envOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache)
-    (hcn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hent : ReadOKT T c) :
-    SureReadT (envOf T scc ml top c) T.code := by
+    (hcn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hent : ReadOKT (gul := gul) T c) :
+    SureReadT (gul := gul) (envOf T scc ml top c) T.code := by
   intro b nb hcb x hx z a hs
-  have key : SureReadAtT T.code b (sureOf T c b) := by
+  have key : SureReadAtT (gul := gul) T.code b (sureOf T c b) := by
     unfold sureOf
     split
-    · exact sureReadAtT_none _ _ (hcn b nb hcb)
+    · exact sureReadAtT_none (gul := gul) _ _ (hcn b nb hcb)
     · cases hg : get c.sure b with
-      | none => exact sureReadAtT_none _ _ (hcn b nb hcb)
+      | none => exact sureReadAtT_none (gul := gul) _ _ (hcn b nb hcb)
       | some sur => exact hent b sur hg
   exact key nb hcb x hx z a hs
 
-theorem pureOKT_envOf {T : Tab} (h : PureTabT T) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache) :
-    PureOKT (envOf T scc ml top c) T.code := h
+theorem pureOKT_envOf {T : Tab} (h : PureTabT (gul := gul) T) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache) :
+    PureOKT (gul := gul) (envOf T scc ml top c) T.code := h
 
 /-- **What a compile has of its environment**: FIN's (ENV) (`EnvOK`, `SureRead`), (PURE-T), (SURE-READ-T). -/
-abbrev EnvT (env : CallEnv) (code : Bell → Option Nomm) : Prop :=
-  (EnvOK env (sndOf code) code ∧ SureRead env code) ∧ PureOKT env code ∧ SureReadT env code
+abbrev EnvT (env : CallEnv) (code : Bell → Option Nomm) (gul : Noun := A 0) : Prop :=
+  (EnvOK (gul := gul) env (sndOf code) code ∧ SureRead (gul := gul) env code) ∧ PureOKT (gul := gul) env code ∧ SureReadT (gul := gul) env code
 
 /-- `EnvT` at a compile of a log. -/
-abbrev Env2 (T : Tab) (e : Ev) : Prop := EnvT (e.env T) T.code
+abbrev Env2 (T : Tab) (e : Ev) (gul : Noun := A 0) : Prop := EnvT (gul := gul) (e.env T) T.code
 
 /-! ## 2. (SURE-OF-T) of one compile -/
 
 /-- **(SURE-OF-T) of `+run-shape`**: the `+sure-of` of a compile of a sweep is read first, and the reference
 returns the crash. -/
-def SureOfSweepT (T : Tab) : Prop :=
+def SureOfSweepT (T : Tab) (gul : Noun := A 0) : Prop :=
   ∀ (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm) (must : Bool) (r : SweepRes),
-    T.inl b = some nm → StOK scc ml top c → EnvT (envOf T scc ml top c) T.code →
-    sweepRes (senvOf T scc ml top c) must nm b.less = some r → SureReadAtT T.code b r.sur
+    T.inl b = some nm → StOK scc ml top c → EnvT (gul := gul) (envOf T scc ml top c) T.code →
+    sweepRes (senvOf T scc ml top c) must nm b.less = some r → SureReadAtT (gul := gul) T.code b r.sur
 
 /-- **(SURE-OF-T) of `+run`** at the driver's final compiles. -/
-def SureOfDoneT (T : Tab) : Prop :=
+def SureOfDoneT (T : Tab) (gul : Noun := A 0) : Prop :=
   ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm) (r : MemRes LS) (st : GenSf TM),
-    T.inl b = some nm → StOK scc ml [] c → EnvT (envOf T scc ml [] c) T.code → DrvAt T scc ml c b →
-    memberRes (envOf T scc ml [] c) (sndOf T.code) nm b.less = some (r, st) → SureReadAtT T.code b r.sur
+    T.inl b = some nm → StOK scc ml [] c → EnvT (gul := gul) (envOf T scc ml [] c) T.code → DrvAt T scc ml c b →
+    memberRes (envOf T scc ml [] c) (sndOf T.code) nm b.less = some (r, st) → SureReadAtT (gul := gul) T.code b r.sur
 
 /-- The environment of `+run-shape` at a state of the driver satisfies what (SHAPE-SURE-T) takes. -/
 theorem shEnvT_senvOf {T : Tab} (hc : CodeOK libT T.code) {scc : List Bell} {ml top : Tbl NeedOrd} {c : Cache}
-    (he : EnvT (envOf T scc ml top c) T.code) : ShEnvT (senvOf T scc ml top c) where
+    (he : EnvT (gul := gul) (envOf T scc ml top c) T.code) : ShEnvT (gul := gul) (senvOf T scc ml top c) where
   hc := hc
   pure := fun b hb nb hnb x hx t => by
     obtain ⟨m, v, hv⟩ := he.2.1 b nb (Or.inr hb) hnb x hx t
@@ -108,7 +110,7 @@ theorem shEnvT_senvOf {T : Tab} (hc : CodeOK libT T.code) {scc : List Bell} {ml 
 
 /-- **(SURE-OF-T) of `+run-shape`**: from `CodeOK`, (CAPE-NORM) and (INLINE). -/
 theorem sureOfSweepT_of {T : Tab} (hc : CodeOK libT T.code)
-    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hi : InlAnnot T) : SureOfSweepT T := by
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hi : InlAnnot T) : SureOfSweepT (gul := (A 0)) T := by
   intro scc ml top c b nm must r hinl _ he hsw nb hnb x hx z a h1 h2 t
   unfold sweepRes at hsw
   cases hless : b.less with
@@ -117,7 +119,7 @@ theorem sureOfSweepT_of {T : Tab} (hc : CodeOK libT T.code)
     rw [hless] at hsw
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hsw
     obtain ⟨⟨l, st⟩, hrun, col, -, shape, -, sur, hsur, rfl⟩ := hsw
-    have H := shEnvT_senvOf hc he
+    have H := shEnvT_senvOf (gul := A 0) hc he
     have hnot : ¬ HasS l.sure x :=
       sureOfS_read (d := d) hsur (by rw [← hless]; exact hn b nb hnb) (by rw [← hless]; exact hx)
         (by rw [← hless]; exact h1) h2
@@ -132,8 +134,8 @@ theorem sureOfSweepT_of {T : Tab} (hc : CodeOK libT T.code)
 
 /-- **(SURE-OF-T) of `+run` at the driver's final compiles**, from FIN's (SHAPE-SIM) at the compile
 (`simAt_member`, `sur_of_sum`) and (SURE-OF-T) of `+run-shape`. -/
-theorem sureOfDoneT_of_stat {T : Tab} (hT : HotOK T) (htb : Total.TabOK T) (hsw : SureOfSweepT T) :
-    SureOfDoneT T := by
+theorem sureOfDoneT_of_stat {T : Tab} (hT : HotOK T) (htb : Total.TabOK T) (hsw : SureOfSweepT (gul := gul) T) :
+    SureOfDoneT (gul := gul) T := by
   intro scc ml c b nm r st hinl hst he hd hm
   obtain ⟨order, c0, hmb, hoo, hb, hml, hc⟩ := hd
   obtain ⟨rs, hrs, hw⟩ := simAt_member hT htb hmb hoo hb hml hc hst hinl hm
@@ -142,78 +144,78 @@ theorem sureOfDoneT_of_stat {T : Tab} (hT : HotOK T) (htb : Total.TabOK T) (hsw 
   exact hsw scc ml [] c b nm true rs hinl hst he hrs
 
 /-- What the induction takes of the table: FIN's `RdHyp` and its total twins. -/
-structure RdHyp2 (T : Tab) : Prop where
-  fwd : RdHyp T
-  pureT : PureTabT T
-  doneT : SureOfDoneT T
-  sweepT : SureOfSweepT T
+structure RdHyp2 (T : Tab) (gul : Noun := A 0) : Prop where
+  fwd : RdHyp (gul := gul) T
+  pureT : PureTabT (gul := gul) T
+  doneT : SureOfDoneT (gul := gul) T
+  sweepT : SureOfSweepT (gul := gul) T
 
 /-- `RdHyp2` from the statics of the table, (PURE) and (PURE-T) of the table, and (INLINE). -/
 theorem rdHyp2_of {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
-    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab T) (hpT : PureTabT T)
-    (hi : InlAnnot T) (htb : Total.TabOK T) : RdHyp2 T :=
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab (gul := (A 0)) T) (hpT : PureTabT (gul := (A 0)) T)
+    (hi : InlAnnot T) (htb : Total.TabOK T) : RdHyp2 (gul := (A 0)) T :=
   ⟨⟨hT, hn, hp, sureOfDone_of_stat hT htb (sureOfSweep_of hc hn hi), sureOfSweep_of hc hn hi⟩, hpT,
     sureOfDoneT_of_stat hT htb (sureOfSweepT_of hc hn hi), sureOfSweepT_of hc hn hi⟩
 
 /-- `EnvT` at a state under the invariants. -/
-theorem st_env2 {T : Tab} (H : RdHyp2 T) {scc : List Bell} {ml top : Tbl NeedOrd} {c : Cache}
-    (hs : StOK scc ml top c) (hr : ReadOK2 T c) : EnvT (envOf T scc ml top c) T.code :=
+theorem st_env2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc : List Bell} {ml top : Tbl NeedOrd} {c : Cache}
+    (hs : StOK scc ml top c) (hr : ReadOK2 (gul := gul) T c) : EnvT (gul := gul) (envOf T scc ml top c) T.code :=
   ⟨st_env H.fwd hs hr.1, pureOKT_envOf H.pureT scc ml top c, sureReadT_envOf T scc ml top c H.fwd.norm hr.2⟩
 
-theorem readOKT_put {T : Tab} {c : Cache} (hr : ReadOKT T c) (b : Bell) {sur : NeedOrd}
-    (h : SureReadAtT T.code b sur) : ∀ k s, get (put c.sure b sur) k = some s → SureReadAtT T.code k s := by
+theorem readOKT_put {T : Tab} {c : Cache} (hr : ReadOKT (gul := gul) T c) (b : Bell) {sur : NeedOrd}
+    (h : SureReadAtT (gul := gul) T.code b sur) : ∀ k s, get (put c.sure b sur) k = some s → SureReadAtT (gul := gul) T.code k s := by
   intro k s hg
   rw [get_put] at hg
   by_cases e : b = k
   · rw [if_pos e] at hg; cases hg; subst e; exact h
   · rw [if_neg e] at hg; exact hr k s hg
 
-theorem sweepMember_read2 {T : Tab} (H : RdHyp2 T) {scc : List Bell} {must keep : Bool} {top : Tbl NeedOrd}
+theorem sweepMember_read2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc : List Bell} {must keep : Bool} {top : Tbl NeedOrd}
     {b : Bell} {ml : Tbl NeedOrd} {c : Cache} {o : SweepOut} {ml' : Tbl NeedOrd} {c' : Cache}
     (h : sweepMember T scc must keep top b ml c = some (o, ml', c')) (hs : StOK scc ml top c)
-    (hr : ReadOK2 T c) : ReadOK2 T c' := by
+    (hr : ReadOK2 (gul := gul) T c) : ReadOK2 (gul := gul) T c' := by
   refine ⟨sweepMember_read H.fwd h hs hr.1, ?_⟩
-  have he := st_env2 H hs hr
+  have he := st_env2 (gul := gul) H hs hr
   unfold sweepMember at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨nm, hnm, o', ho, rfl, rfl, rfl⟩ := h
   obtain ⟨r, hr', hsur⟩ := memberSweep_sur ho
   have hraw := H.sweepT scc ml top c b nm must r hnm hs he hr'
-  have key : SureReadAtT T.code b o'.sur := by
+  have key : SureReadAtT (gul := gul) T.code b o'.sur := by
     rw [hsur]
-    exact sureReadAtT_kept (fun w hw => ⟨hs.c.sure b w hw, hr.2 b w hw⟩) hraw
-  exact readOKT_put hr.2 b key
+    exact sureReadAtT_kept (gul := gul) (fun w hw => ⟨hs.c.sure b w hw, hr.2 b w hw⟩) hraw
+  exact readOKT_put (gul := gul) hr.2 b key
 
-theorem doneMember_read2 {T : Tab} (H : RdHyp2 T) {scc : List Bell} {keep : Bool} {b : Bell} {ml : Tbl NeedOrd}
+theorem doneMember_read2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc : List Bell} {keep : Bool} {b : Bell} {ml : Tbl NeedOrd}
     {c : Cache} {o : MemOut TM} {ml' : Tbl NeedOrd} {c' : Cache}
-    (h : doneMember T scc keep b ml c = some (o, ml', c')) (hs : StOK scc ml [] c) (hr : ReadOK2 T c)
-    (hd : DrvAt T scc ml c b) : ReadOK2 T c' := by
+    (h : doneMember T scc keep b ml c = some (o, ml', c')) (hs : StOK scc ml [] c) (hr : ReadOK2 (gul := gul) T c)
+    (hd : DrvAt T scc ml c b) : ReadOK2 (gul := gul) T c' := by
   refine ⟨doneMember_read H.fwd h hs hr.1 hd, ?_⟩
-  have he := st_env2 H hs hr
+  have he := st_env2 (gul := gul) H hs hr
   unfold doneMember at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨nm, hnm, o', ho, rfl, rfl, rfl⟩ := h
   obtain ⟨r, st, hr', hsur⟩ := memberDone_sur ho
   have hraw := H.doneT scc ml c b nm r st hnm hs he hd hr'
-  have key : SureReadAtT T.code b o'.sur := by
+  have key : SureReadAtT (gul := gul) T.code b o'.sur := by
     rw [hsur]
-    exact sureReadAtT_kept (fun w hw => ⟨hs.c.sure b w hw, hr.2 b w hw⟩) hraw
-  exact readOKT_put hr.2 b key
+    exact sureReadAtT_kept (gul := gul) (fun w hw => ⟨hs.c.sure b w hw, hr.2 b w hw⟩) hraw
+  exact readOKT_put (gul := gul) hr.2 b key
 
 /-! ## 3. The induction over the compiles in time order (FIN's text, the invariants in pairs) -/
 
 /-! ## The induction over the compiles in time order -/
 
 /-- (ENV) at every compile of a log. -/
-abbrev LogRd2 (T : Tab) (log : List Ev) : Prop :=
-  ∀ e ∈ log, Env2 T e
+abbrev LogRd2 (T : Tab) (log : List Ev) (gul : Noun := A 0) : Prop :=
+  ∀ e ∈ log, Env2 (gul := gul) T e
 
-abbrev SwRd2 (T : Tab) (x : SwSt) : Prop := SwOK x ∧ ReadOK2 T x.2.1 ∧ LogRd2 T x.2.2
+abbrev SwRd2 (T : Tab) (x : SwSt) (gul : Noun := A 0) : Prop := SwOK x ∧ ReadOK2 (gul := gul) T x.2.1 ∧ LogRd2 (gul := gul) T x.2.2
 
-abbrev FinRd2 (T : Tab) (x : FinSt) : Prop := FinOK x ∧ ReadOK2 T x.2.2.1 ∧ LogRd2 T x.2.2.2
+abbrev FinRd2 (T : Tab) (x : FinSt) (gul : Noun := A 0) : Prop := FinOK x ∧ ReadOK2 (gul := gul) T x.2.2.1 ∧ LogRd2 (gul := gul) T x.2.2.2
 
-theorem mayOne_rd2 {T : Tab} (H : RdHyp2 T) {scc : List Bell} (hmem : ∀ b ∈ scc, b.less ≠ Sock.void) (x : SwSt)
-    (b : Bell) (x' : SwSt) (hx : SwRd2 T x) (h : mayOne T scc x b = some x') : SwRd2 T x' := by
+theorem mayOne_rd2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc : List Bell} (hmem : ∀ b ∈ scc, b.less ≠ Sock.void) (x : SwSt)
+    (b : Bell) (x' : SwSt) (hx : SwRd2 (gul := gul) T x) (h : mayOne T scc x b = some x') : SwRd2 (gul := gul) T x' := by
   refine ⟨mayOne_ok hmem x b x' hx.1 h, ?_⟩
   unfold mayOne at h
   simp only [Option.map_eq_some_iff] at h
@@ -222,12 +224,12 @@ theorem mayOne_rd2 {T : Tab} (H : RdHyp2 T) {scc : List Bell} (hmem : ∀ b ∈ 
   refine ⟨sweepMember_read2 H hs hst hx.2.1, ?_⟩
   intro e he
   rcases List.mem_cons.mp he with rfl | he
-  · exact st_env2 H hst hx.2.1
+  · exact st_env2 (gul := gul) H hst hx.2.1
   · exact hx.2.2 e he
 
-theorem sweepOne_rd2 {T : Tab} (H : RdHyp2 T) {scc : List Bell} {top : Tbl NeedOrd}
+theorem sweepOne_rd2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc : List Bell} {top : Tbl NeedOrd}
     (hmem : ∀ b ∈ scc, b.less ≠ Sock.void) (htop : TblOK top) (x : Tick × SwSt) (b : Bell) (x' : Tick × SwSt)
-    (hx : SwRd2 T x.2) (h : sweepOne T scc top x b = some x') : SwRd2 T x'.2 := by
+    (hx : SwRd2 (gul := gul) T x.2) (h : sweepOne T scc top x b = some x') : SwRd2 (gul := gul) T x'.2 := by
   refine ⟨sweepOne_ok hmem htop x b x' hx.1 h, ?_⟩
   have hst : StOK scc x.2.1 top x.2.2.1 := ⟨hmem, hx.1.1, htop, hx.1.2.1⟩
   unfold sweepOne at h
@@ -239,7 +241,7 @@ theorem sweepOne_rd2 {T : Tab} (H : RdHyp2 T) {scc : List Bell} {top : Tbl NeedO
     refine ⟨sweepMember_read2 H hs hst hx.2.1, ?_⟩
     intro e he
     rcases List.mem_cons.mp he with rfl | he
-    · exact st_env2 H hst hx.2.1
+    · exact st_env2 (gul := gul) H hst hx.2.1
     · exact hx.2.2 e he
   | some r =>
     cases hd : ((kids T scc b).any fun k => decide (r ≤ (get x.1.chg k).getD 0)) with
@@ -251,25 +253,25 @@ theorem sweepOne_rd2 {T : Tab} (H : RdHyp2 T) {scc : List Bell} {top : Tbl NeedO
       refine ⟨sweepMember_read2 H hs hst hx.2.1, ?_⟩
       intro e he
       rcases List.mem_cons.mp he with rfl | he
-      · exact st_env2 H hst hx.2.1
+      · exact st_env2 (gul := gul) H hst hx.2.1
       · exact hx.2.2 e he
 
-theorem sweepLoop_rd2 {T : Tab} (H : RdHyp2 T) {scc order : List Bell} {top : Tbl NeedOrd}
+theorem sweepLoop_rd2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc order : List Bell} {top : Tbl NeedOrd}
     (hmem : ∀ b ∈ scc, b.less ≠ Sock.void) (htop : TblOK top) :
-    ∀ (k : Nat) (st : Tick) (x x' : SwSt), SwRd2 T x → sweepLoop T scc order top k st x = some x' → SwRd2 T x'
+    ∀ (k : Nat) (st : Tick) (x x' : SwSt), SwRd2 (gul := gul) T x → sweepLoop T scc order top k st x = some x' → SwRd2 (gul := gul) T x'
   | 0, _, _, _, _, h => by cases h
   | k + 1, st, x, x', hx, h => by
     simp only [sweepLoop, Option.bind_eq_some_iff] at h
     obtain ⟨r, hr, h⟩ := h
-    have hr' : SwRd2 T r.2 := foldlM_inv (sweepOne T scc top) (fun y => SwRd2 T y.2)
-      (fun s a s' hs hh => sweepOne_rd2 H hmem htop s a s' hs hh) order (st, x) r hx hr
+    have hr' : SwRd2 (gul := gul) T r.2 := foldlM_inv (sweepOne T scc top) (fun y => SwRd2 (gul := gul) T y.2)
+      (fun s a s' hs hh => sweepOne_rd2 (gul := gul) H hmem htop s a s' hs hh) order (st, x) r hx hr
     by_cases ha : (!r.1.any) = true
     · rw [if_pos ha] at h; cases h; exact hx
     · rw [if_neg ha] at h; exact sweepLoop_rd2 H hmem htop k _ r.2 x' hr' h
 
-theorem finalOne_rd2 {T : Tab} (H : RdHyp2 T) {scc : List Bell} {keep : Bool}
-    (hmem : ∀ b ∈ scc, b.less ≠ Sock.void) (x : FinSt) (b : Bell) (x' : FinSt) (hx : FinRd2 T x)
-    (hd : DrvAt T scc x.1 x.2.2.1 b) (h : finalOne T scc keep x b = some x') : FinRd2 T x' := by
+theorem finalOne_rd2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc : List Bell} {keep : Bool}
+    (hmem : ∀ b ∈ scc, b.less ≠ Sock.void) (x : FinSt) (b : Bell) (x' : FinSt) (hx : FinRd2 (gul := gul) T x)
+    (hd : DrvAt T scc x.1 x.2.2.1 b) (h : finalOne T scc keep x b = some x') : FinRd2 (gul := gul) T x' := by
   refine ⟨finalOne_ok hmem x b x' hx.1 h, ?_⟩
   unfold finalOne at h
   simp only [Option.map_eq_some_iff] at h
@@ -278,23 +280,23 @@ theorem finalOne_rd2 {T : Tab} (H : RdHyp2 T) {scc : List Bell} {keep : Bool}
   refine ⟨doneMember_read2 H hs hst hx.2.1 hd, ?_⟩
   intro e he
   rcases List.mem_cons.mp he with rfl | he
-  · exact st_env2 H hst hx.2.1
+  · exact st_env2 (gul := gul) H hst hx.2.1
   · exact hx.2.2 e he
 
-theorem final_rd2 {T : Tab} (H : RdHyp2 T) {scc : List Bell} {keep : Bool} {ml : Tbl NeedOrd} {c : Cache}
+theorem final_rd2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc : List Bell} {keep : Bool} {ml : Tbl NeedOrd} {c : Cache}
     {log : List Ev} {fin : Tbl (Straight TM)} {c' : Cache} {log' : List Ev}
     (hmem : ∀ b ∈ scc, b.less ≠ Sock.void) (hml : TblOK ml) (hc : CacheOK c) (hl : LogOK log)
-    (hr : ReadOK2 T c) (hlr : LogRd2 T log) {order : List Bell} {c0 : Cache} (hmb : Total.Members T order)
+    (hr : ReadOK2 (gul := gul) T c) (hlr : LogRd2 (gul := gul) T log) {order : List Bell} {c0 : Cache} (hmb : Total.Members T order)
     (ho : Total.OrderOK T scc order c0.nary) (hsame : ∀ b ∈ scc, b ∈ order) (hmln : MlN ml)
     (hc0 : c.nary = c0.nary) (h : final T scc keep ml c log = some (fin, c', log')) :
-    ReadOK2 T c' ∧ LogRd2 T log' := by
+    ReadOK2 (gul := gul) T c' ∧ LogRd2 (gul := gul) T log' := by
   unfold final at h
   simp only [Option.map_eq_some_iff] at h
   obtain ⟨⟨ml1, fin1, c1, log1⟩, hf, he⟩ := h
   simp only [Prod.mk.injEq] at he
   obtain ⟨rfl, rfl, rfl⟩ := he
-  have hh : FinRd2 T (ml1, fin1, c1, log1) ∧ MlN ml1 ∧ c1.nary = c0.nary :=
-    foldlM_inv_mem (finalOne T scc keep) (fun x : FinSt => FinRd2 T x ∧ MlN x.1 ∧ x.2.2.1.nary = c0.nary)
+  have hh : FinRd2 (gul := gul) T (ml1, fin1, c1, log1) ∧ MlN ml1 ∧ c1.nary = c0.nary :=
+    foldlM_inv_mem (finalOne T scc keep) (fun x : FinSt => FinRd2 (gul := gul) T x ∧ MlN x.1 ∧ x.2.2.1.nary = c0.nary)
       scc (ml, [], c, log) _
       (fun s a s' ha hs hh =>
         have hst := finalOne_stat hs.2.1 hh
@@ -303,12 +305,12 @@ theorem final_rd2 {T : Tab} (H : RdHyp2 T) {scc : List Bell} {keep : Bool} {ml :
       ⟨⟨⟨hml, strOK_nil, hc, hl⟩, hr, hlr⟩, hmln, hc0⟩ hf
   exact ⟨hh.1.2.1, hh.1.2.2⟩
 
-theorem compileScc_rd2 {T : Tab} (H : RdHyp2 T) {fuel : Nat} {scc order : List Bell} {c : Cache} {log : List Ev}
+theorem compileScc_rd2 {T : Tab} (H : RdHyp2 (gul := gul) T) {fuel : Nat} {scc order : List Bell} {c : Cache} {log : List Ev}
     {fin : Tbl (Straight TM)} {c' : Cache} {log' : List Ev} (hc : CacheOK c) (hl : LogOK log)
-    (hr : ReadOK2 T c) (hlr : LogRd2 T log) (ht : Total.TabOK T) (hmb : Total.Members T order)
+    (hr : ReadOK2 (gul := gul) T c) (hlr : LogRd2 (gul := gul) T log) (ht : Total.TabOK T) (hmb : Total.Members T order)
     (ho : Total.OrderOK T scc order c.nary) (hsame : ∀ b ∈ scc, b ∈ order)
     (h : compileScc T fuel scc order c log = some (fin, c', log')) :
-    ReadOK2 T c' ∧ LogRd2 T log' := by
+    ReadOK2 (gul := gul) T c' ∧ LogRd2 (gul := gul) T log' := by
   have hmem := compileScc_mem hc h
   unfold compileScc at h
   by_cases hall : (scc.all fun b => (get c.nary b).isSome) = true
@@ -319,23 +321,23 @@ theorem compileScc_rd2 {T : Tab} (H : RdHyp2 T) {fuel : Nat} {scc order : List B
   · rw [if_neg hall] at h
     by_cases hal : alone T scc = true
     · rw [if_pos hal] at h
-      exact final_rd2 H hmem tblOK_nil hc hl hr hlr hmb ho hsame (fun _ _ h => by cases h) rfl h
+      exact final_rd2 (gul := gul) H hmem tblOK_nil hc hl hr hlr hmb ho hsame (fun _ _ h => by cases h) rfl h
     · rw [if_neg hal] at h
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
-      have h1 : SwRd2 T m := foldlM_inv (mayOne T scc) (SwRd2 T)
-        (fun s a s' hs hh => mayOne_rd2 H hmem s a s' hs hh) order ([], c, log) m
+      have h1 : SwRd2 (gul := gul) T m := foldlM_inv (mayOne T scc) (SwRd2 (gul := gul) T)
+        (fun s a s' hs hh => mayOne_rd2 (gul := gul) H hmem s a s' hs hh) order ([], c, log) m
         ⟨⟨tblOK_nil, hc, hl⟩, hr, hlr⟩ hm
-      have h2 : SwRd2 T x := sweepLoop_rd2 H hmem h1.1.1 fuel _ ([], m.2.1, m.2.2) x
+      have h2 : SwRd2 (gul := gul) T x := sweepLoop_rd2 (gul := gul) H hmem h1.1.1 fuel _ ([], m.2.1, m.2.2) x
         ⟨⟨tblOK_nil, h1.1.2.1, h1.1.2.2⟩, h1.2.1, h1.2.2⟩ hx
       obtain ⟨hxn, hxc⟩ := sweeps_stat ht hmb ho hm hx
-      exact final_rd2 H hmem h2.1.1 h2.1.2.1 h2.1.2.2 h2.2.1 h2.2.2 hmb ho hsame hxn hxc hf
+      exact final_rd2 (gul := gul) H hmem h2.1.1 h2.1.2.1 h2.1.2.2 h2.2.1 h2.2.2 hmb ho hsame hxn hxc hf
 
-theorem compileAll_rd2 {T : Tab} (H : RdHyp2 T) (ht : Total.TabOK T) {fuel : Nat} :
+theorem compileAll_rd2 {T : Tab} (H : RdHyp2 (gul := gul) T) (ht : Total.TabOK T) {fuel : Nat} :
     ∀ (l : List (List Bell × List Bell)) (c : Cache)
-    (log : List Ev) (c' : Cache) (log' : List Ev), CacheOK c → LogOK log → ReadOK2 T c → LogRd2 T log →
+    (log : List Ev) (c' : Cache) (log' : List Ev), CacheOK c → LogOK log → ReadOK2 (gul := gul) T c → LogRd2 (gul := gul) T log →
     (∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) → ListStat T l c →
-    compileAll T fuel l c log = some (c', log') → (CacheOK c' ∧ LogOK log') ∧ ReadOK2 T c' ∧ LogRd2 T log'
+    compileAll T fuel l c log = some (c', log') → (CacheOK c' ∧ LogOK log') ∧ ReadOK2 (gul := gul) T c' ∧ LogRd2 (gul := gul) T log'
   | [], c, log, c', log', hc, hl, hr, hlr, _, _, h => by
     simp only [compileAll, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
@@ -344,7 +346,7 @@ theorem compileAll_rd2 {T : Tab} (H : RdHyp2 T) (ht : Total.TabOK T) {fuel : Nat
     simp only [compileAll, Option.bind_eq_some_iff] at h
     obtain ⟨⟨fin, c1, log1⟩, h1, h2⟩ := h
     obtain ⟨-, hc1, hl1⟩ := compileScc_ok hc hl h1
-    obtain ⟨hr1, hlr1⟩ := compileScc_rd2 H hc hl hr hlr ht (hls.mem _ List.mem_cons_self) hls.order
+    obtain ⟨hr1, hlr1⟩ := compileScc_rd2 (gul := gul) H hc hl hr hlr ht (hls.mem _ List.mem_cons_self) hls.order
       (hsame _ List.mem_cons_self) h1
     exact compileAll_rd2 H ht l c1 log1 c' log' hc1 hl1 hr1 hlr1
       (fun so hso => hsame so (List.mem_cons_of_mem _ hso)) (hls.tail ht h1) h2
@@ -353,25 +355,25 @@ theorem compileAll_rd2 {T : Tab} (H : RdHyp2 T) (ht : Total.TabOK T) {fuel : Nat
 
 /-- **`EnvT` at every compile of a run of the driver from a start cache**: FIN's (ENV), (PURE-T) and
 (SURE-READ-T) of the environment of the compile. -/
-theorem env_of_run_start2 {T : Tab} (H : RdHyp2 T) (htb : Total.TabOK T) {fuel : Nat}
+theorem env_of_run_start2 {T : Tab} (H : RdHyp2 (gul := gul) T) (htb : Total.TabOK T) {fuel : Nat}
     {l : List (List Bell × List Bell)} {c0 c : Cache}
     {log : List Ev} (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat T l c0)
-    (hc0 : CacheOK c0) (hr0 : ReadOK2 T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
-    ∀ e ∈ log, Env2 T e :=
-  (compileAll_rd2 H htb l _ _ c log hc0 (fun _ h => by cases h) hr0 (fun _ h => by cases h) hsame hls h).2.2
+    (hc0 : CacheOK c0) (hr0 : ReadOK2 (gul := gul) T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
+    ∀ e ∈ log, Env2 (gul := gul) T e :=
+  (compileAll_rd2 (gul := gul) H htb l _ _ c log hc0 (fun _ h => by cases h) hr0 (fun _ h => by cases h) hsame hls h).2.2
 
 /-- **(ENV) at every compile of the run and of `+compile-unary` behind it, from a start cache**
 (`env_of_unary` is the case of the empty cache). -/
-theorem env_of_unary_start2 {T : Tab} (H : RdHyp2 T) (htb : Total.TabOK T) {fuel : Nat}
+theorem env_of_unary_start2 {T : Tab} (H : RdHyp2 (gul := gul) T) (htb : Total.TabOK T) {fuel : Nat}
     {l : List (List Bell × List Bell)}
     {c0 c : Cache} {log : List Ev} {scc order : List Bell} {func : Bell} {s : Straight TM} {c' : Cache}
     {log' : List Ev} (hsame : ∀ so ∈ l ++ [(scc, order)], ∀ b ∈ so.1, b ∈ so.2)
     (hls : ListStat T (l ++ [(scc, order)]) c0)
-    (hc0 : CacheOK c0) (hr0 : ReadOK2 T c0) (h : compileAll T fuel l c0 [] = some (c, log))
+    (hc0 : CacheOK c0) (hr0 : ReadOK2 (gul := gul) T c0) (h : compileAll T fuel l c0 [] = some (c, log))
     (hu : compileUnary T fuel scc order func c log = some (s, c', log')) :
-    ∀ e ∈ log', Env2 T e := by
+    ∀ e ∈ log', Env2 (gul := gul) T e := by
   have hlu := hls.run htb h
-  obtain ⟨⟨hc, hl⟩, hr, hlr⟩ := compileAll_rd2 H htb l _ _ c log hc0 (fun _ h => by cases h) hr0
+  obtain ⟨⟨hc, hl⟩, hr, hlr⟩ := compileAll_rd2 (gul := gul) H htb l _ _ c log hc0 (fun _ h => by cases h) hr0
     (fun _ h => by cases h) (fun so hso => hsame so (List.mem_append_left _ hso)) hls.left h
   have hmem : ∀ b ∈ scc, b.less ≠ Sock.void := by
     unfold compileUnary at hu
@@ -384,15 +386,15 @@ theorem env_of_unary_start2 {T : Tab} (H : RdHyp2 T) (htb : Total.TabOK T) {fuel
   simp only [Option.map_eq_some_iff, Prod.mk.injEq] at hu
   obtain ⟨s', -, -, rfl, rfl⟩ := hu
   obtain ⟨hf, hc1, hl1⟩ := compileScc_ok hc hl h1
-  obtain ⟨hr1, hlr1⟩ := compileScc_rd2 H hc hl hr hlr htb (hlu.mem _ List.mem_cons_self) hlu.order
+  obtain ⟨hr1, hlr1⟩ := compileScc_rd2 (gul := gul) H hc hl hr hlr htb (hlu.mem _ List.mem_cons_self) hlu.order
     (hsame _ (List.mem_append_right _ List.mem_cons_self)) h1
   intro e he
   rcases List.mem_cons.mp he with rfl | he
-  · exact st_env2 H ⟨hmem, tblOK_map hf, tblOK_nil, hc1⟩ hr1
+  · exact st_env2 (gul := gul) H ⟨hmem, tblOK_map hf, tblOK_nil, hc1⟩ hr1
   · exact hlr1 e he
 
 /-- The empty cache has the two invariants. -/
-theorem readOK2_empty (T : Tab) : ReadOK2 T ⟨[], []⟩ :=
+theorem readOK2_empty (T : Tab) : ReadOK2 (gul := gul) T ⟨[], []⟩ :=
   ⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h)⟩
 
 end Drv

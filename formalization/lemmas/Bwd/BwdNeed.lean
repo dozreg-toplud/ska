@@ -21,11 +21,12 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-- A backward oracle at a table of needs is a backward oracle at a table that has fewer of them. -/
 theorem OracleBwd.need_le {O : Oracle σ} {code : Bell → Option Nomm} {need need' : Bell → Option NeedOrd}
-    (h : OracleBwd O code need) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
-    OracleBwd O code need' where
+    (h : OracleBwd (gul := gul) O code need) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
+    OracleBwd (gul := gul) O code need' where
   args := fun st b nm x vals t a hb hx hv hr => h.args st b nm x vals t a hb hx (by
     cases hn : need' b with
     | none => simp [hn] at hv
@@ -36,26 +37,26 @@ theorem OracleBwd.need_le {O : Oracle σ} {code : Bell → Option Nomm} {need ne
 
 /-- **(BWD) of a straight at the needs of its environment is (BWD) at the needs of the table.** -/
 theorem FinBwd.need_le {need need' : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
-    {str : Straight TM} (h : FinBwd need' code b nm str) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
-    FinBwd need code b nm str := by
+    {str : Straight TM} (h : FinBwd (gul := gul) need' code b nm str) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
+    FinBwd (gul := gul) need code b nm str := by
   intro σ O st trace subj vals hO hT hF hx hv hr
   exact h O st trace subj vals (hO.need_le hle) hT hF hx hv hr
 
 /-- The same at `mono` `&`. -/
 theorem FinMonoBwd.need_le {need need' : Bell → Option NeedOrd} {code : Bell → Option Nomm} {nm : Nomm}
-    {str : Straight TM} (h : FinMonoBwd need' code nm str) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
-    FinMonoBwd need code nm str := by
+    {str : Straight TM} (h : FinMonoBwd (gul := gul) need' code nm str) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
+    FinMonoBwd (gul := gul) need code nm str := by
   intro σ O st trace subj hO hT hF hr
   exact h O st trace subj (hO.need_le hle) hT hF hr
 
 /-- (NEED-DET) at a table of needs gives it at fewer. -/
-theorem NeedDet.need_le {code : Bell → Option Nomm} {need need' : Bell → Option NeedOrd} (h : NeedDet code need)
-    (hle : ∀ b nd, need' b = some nd → need b = some nd) : NeedDet code need' :=
+theorem NeedDet.need_le {code : Bell → Option Nomm} {need need' : Bell → Option NeedOrd} (h : NeedDet (gul := gul) code need)
+    (hle : ∀ b nd, need' b = some nd → need b = some nd) : NeedDet (gul := gul) code need' :=
   fun b nm nd x y t m r hb hn => h b nm nd x y t m r hb (hle b nd hn)
 
 /-- (NEED-DET) read backwards, at a table of needs, gives it at fewer. -/
-theorem NeedDetT.need_le {code : Bell → Option Nomm} {need need' : Bell → Option NeedOrd} (h : NeedDetT code need)
-    (hle : ∀ b nd, need' b = some nd → need b = some nd) : NeedDetT code need' :=
+theorem NeedDetT.need_le {code : Bell → Option Nomm} {need need' : Bell → Option NeedOrd} (h : NeedDetT (gul := gul) code need)
+    (hle : ∀ b nd, need' b = some nd → need b = some nd) : NeedDetT (gul := gul) code need' :=
   fun b nm nd x y t m hb hn => h b nm nd x y t m hb (hle b nd hn)
 
 end Formalization.SkaModel.RunSpec

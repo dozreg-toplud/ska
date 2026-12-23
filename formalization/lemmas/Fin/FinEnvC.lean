@@ -15,6 +15,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
   `Fits`: the reference runs the nomm of the code table at a direct call). -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
@@ -70,7 +72,7 @@ theorem not_envOK_sofTest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod
     {cod : Bell → Option Bool} {sure : Bell → NeedOrd} (he : env.sof = sofTest snd cod sure)
     {nom : Nomm} {h t : NeedOrd} (hs : snd nom (NeedOrd.pair h t) = false) {f : Noun}
     (h1 : cellSure (sure ⟨Sock.void, f⟩) Sock.void = Option.none)
-    (h2 : cellSure (env.sure ⟨Sock.void, f⟩) Sock.void = Option.none) : ¬ EnvOK env snd code := by
+    (h2 : cellSure (env.sure ⟨Sock.void, f⟩) Sock.void = Option.none) : ¬ EnvOK (gul := gul) env snd code := by
   intro hen
   have hf : env.sof nom (Nomm.n0 1) (Nomm.n0 1) ⟨Sock.void, f⟩ (NeedOrd.pair h t) = false := by
     rw [he]; simp [sofTest, hs, needSoft, h1, orB]
@@ -83,8 +85,8 @@ bell of the sock `%void` whose sure need is `[%none ~]` (every environment built
 does not satisfy `EnvOK`. -/
 theorem not_envOK_sofTest_sndOf {env : CallEnv} {code code' : Bell → Option Nomm} {cod : Bell → Option Bool}
     {f : Noun} (he : env.sof = sofTest (sndOf code') cod env.sure)
-    (hv : env.sure ⟨Sock.void, f⟩ = NeedOrd.none) : ¬ EnvOK env (sndOf code') code :=
-  not_envOK_sofTest he (nom := Nomm.n2 (Nomm.n0 1) (Nomm.n0 1) Option.none) (h := NeedOrd.none)
+    (hv : env.sure ⟨Sock.void, f⟩ = NeedOrd.none) : ¬ EnvOK (gul := gul) env (sndOf code') code :=
+  not_envOK_sofTest (gul := gul) he (nom := Nomm.n2 (Nomm.n0 1) (Nomm.n0 1) Option.none) (h := NeedOrd.none)
     (t := NeedOrd.none) (by simp [sndOf, soundFar, sfAt]) (f := f) (by rw [hv]; rfl) (by rw [hv]; rfl)
 
 /-! ## 2. `+sound-far` is sound -/
@@ -166,14 +168,14 @@ theorem needOrdEdit_parts : ∀ (a : Nat) (ned : NeedOrd) (e : NeedOrd × NeedOr
                  simp [hasPartsOrd, this, p1])
 
 /-- What a law of `+sound-far` says of one test. -/
-def SoundP (code : Bell → Option Nomm) (f : Nomm → NeedOrd → Option Bool) : Prop :=
+def SoundP (code : Bell → Option Nomm) (f : Nomm → NeedOrd → Option Bool) (gul : Noun := A 0) : Prop :=
   ∀ nom ned, f nom ned = some true → ∀ m t x v,
-    nommF libT (A 0) code m t x nom = some (Tone.zero v) → hasPartsOrd ned v = true
+    nommF libT gul code m t x nom = some (Tone.zero v) → hasPartsOrd ned v = true
 
 set_option maxHeartbeats 1600000 in
 /-- **One depth of `+sound-far` is sound** when the depth below is. -/
 theorem sfAt_sound (code : Bell → Option Nomm) (dep : Nat) (rec : Nomm → NeedOrd → Option Bool)
-    (hrec : SoundP code rec) : SoundP code (sfAt code dep rec) := by
+    (hrec : SoundP (gul := gul) code rec) : SoundP (gul := gul) code (sfAt code dep rec) := by
   intro nom
   induction nom with
   | cons p q ihp ihq =>
@@ -344,20 +346,20 @@ theorem sfAt_sound (code : Bell → Option Nomm) (dep : Nat) (rec : Nomm → Nee
         exact ihq _ hs' m _ x _ hy
 
 /-- **`+sound-far` is sound** at every depth, on every subject. -/
-theorem soundFar_sound (code : Bell → Option Nomm) : ∀ d, SoundP code (soundFar code d)
-  | 0 => sfAt_sound code 0 _ (fun _ _ h => by cases h)
-  | d + 1 => sfAt_sound code (d + 1) _ (soundFar_sound code d)
+theorem soundFar_sound (code : Bell → Option Nomm) : ∀ d, SoundP (gul := gul) code (soundFar code d)
+  | 0 => sfAt_sound (gul := gul) code 0 _ (fun _ _ h => by cases h)
+  | d + 1 => sfAt_sound (gul := gul) code (d + 1) _ (soundFar_sound code d)
 
 /-- **The field `sound`** of `+sound` on the code table: no premise. -/
 theorem sndOf_sound (code : Bell → Option Nomm) :
-    ∀ nom ned, sndOf code nom ned = true → SoundAt code nom ned := by
+    ∀ nom ned, sndOf code nom ned = true → SoundAt (gul := gul) code nom ned := by
   intro nom ned h x m t v _ hr
   have h' : soundFar code 3 nom ned = some true := by
     unfold sndOf at h
     cases hh : soundFar code 3 nom ned with
     | none => rw [hh] at h; cases h
     | some b => rw [hh] at h; cases b <;> simp_all
-  exact soundFar_sound code 3 nom ned h' m t x v hr
+  exact soundFar_sound (gul := gul) code 3 nom ned h' m t x v hr
 
 end Drv
 end Formalization.SkaModel.RunSpec

@@ -21,6 +21,8 @@ No premise beside the invariant: the bell need not be known to have code, nothin
 -/
 
 namespace Formalization
+variable {gul : Noun}
+
 namespace SkaModel
 namespace QRet
 
@@ -53,7 +55,7 @@ theorem cached_ask {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
 
 /-- **(CACHED-ASK) at the instance**, from `InvM`. -/
 theorem cached_askM (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {lib : Lib} (env : Env Total.Regs)
-    (fold frozen : Bool) {st : StX M H} (hI : InvM lib st) {a : Bell} {s : Straight TM}
+    (fold frozen : Bool) {st : StX M H} (hI : InvM (gul := gul) lib st) {a : Bell} {s : Straight TM}
     (hc : Treap.get st.cache.nary a = some s) :
     needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st a false = some s.need :=
   cached_ask (stepArms_I A0 env fold frozen) hI.n hc

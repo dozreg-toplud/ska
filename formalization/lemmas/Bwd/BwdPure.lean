@@ -23,21 +23,23 @@ is its corollary (`PureBellN.ev`), stated at the tables of the pokes in `BwdEnvT
 induction of this track is deleted (run three). -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.PokeF
 
 /-- **A bell returns a product on every subject that fits it** (eventually in the fuel). -/
-def PureBellT (code : Bell → Option Nomm) (b : Bell) : Prop :=
+def PureBellT (code : Bell → Option Nomm) (b : Bell) (gul : Noun := A 0) : Prop :=
   ∀ nb, code b = some nb → ∀ x, SkaModel.Fits b.less x → ∀ t,
-    ∃ v, SkaModel.Ev (fun m => nommF libT (A 0) code m t x nb) (Tone.zero v)
+    ∃ v, SkaModel.Ev (fun m => nommF libT gul code m t x nb) (Tone.zero v)
 
 /-- The total promise gives the partial one. -/
-theorem PureBellT.toPure {code : Bell → Option Nomm} {b : Bell} (h : PureBellT code b) : PureBell code b := by
+theorem PureBellT.toPure {code : Bell → Option Nomm} {b : Bell} (h : PureBellT (gul := gul) code b) : PureBell (gul := gul) code b := by
   intro nb hnb x hx m t r hr
   obtain ⟨v, hv⟩ := h nb hnb x hx t
   obtain ⟨m', hm'⟩ := hv.exists
-  exact ⟨v, nommF_det code (A 0) hr hm'⟩
+  exact ⟨v, nommF_det code gul hr hm'⟩
 
 theorem ev_tbind_z {F : Nat → Option Tone} {K : Noun → Nat → Option Tone} {a : Noun} {r : Tone}
     (hF : SkaModel.Ev F (Tone.zero a)) (hK : SkaModel.Ev (K a) r) : SkaModel.Ev (fun m => tbind (F m) (fun p => K p m)) r := by
@@ -49,18 +51,18 @@ theorem ev_tbind_z {F : Nat → Option Tone} {K : Noun → Nat → Option Tone} 
 
 /-- **(PURE-T), the total twin of `PureOK`** (`RunS/RunDirect.lean`): a callee whose flag `pure` is set RETURNS
 a product, on every subject that fits its bell and from every trace. -/
-def PureOKT (env : CallEnv) (code : Bell → Option Nomm) : Prop :=
+def PureOKT (env : CallEnv) (code : Bell → Option Nomm) (gul : Noun := A 0) : Prop :=
   ∀ b nb, (env.pure b = true ∨ env.cod b = some true) → code b = some nb → ∀ x, SkaModel.Fits b.less x →
-    ∀ t, ∃ m v, nommF libT (A 0) code m t x nb = some (Tone.zero v)
+    ∀ t, ∃ m v, nommF libT gul code m t x nb = some (Tone.zero v)
 
 /-- (PURE-T) of a table: `PureOKT` of the driver's environment. -/
-def PureTabT (T : Tab) : Prop := PureOKT (envOf T [] [] [] ⟨[], []⟩) T.code
+def PureTabT (T : Tab) (gul : Noun := A 0) : Prop := PureOKT (gul := gul) (envOf T [] [] [] ⟨[], []⟩) T.code
 
 /-- The total promise gives the partial one. -/
-theorem PureOKT.toPureOK {env : CallEnv} {code : Bell → Option Nomm} (h : PureOKT env code) : PureOK env code := by
+theorem PureOKT.toPureOK {env : CallEnv} {code : Bell → Option Nomm} (h : PureOKT (gul := gul) env code) : PureOK (gul := gul) env code := by
   intro b nb hb hnb x hx m t r hr
   obtain ⟨m', v, hv⟩ := h b nb hb hnb x hx t
-  exact ⟨v, nommF_det code (A 0) hr hv⟩
+  exact ⟨v, nommF_det code gul hr hv⟩
 
 end Drv
 end Formalization.SkaModel.RunSpec

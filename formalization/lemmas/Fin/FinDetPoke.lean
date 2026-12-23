@@ -26,6 +26,8 @@ of the driver compiles again no bell at another need (`NeedSame`, the totality t
 `treeEnt_scan` (a scan). -/
 
 namespace Formalization
+variable {gul : Noun}
+
 namespace SkaModel
 namespace QRet
 
@@ -48,7 +50,7 @@ theorem inlGraph_tabX {L : LongB M} {fS : SccFuel M} {j : JX M R} {sccs : M Bell
 
 /-- **An entry that a run of the driver made on the table read off a state of the pokes is an entry of the table
 of trees**, at the needs of the cache behind the run: `treeEnt_of_run_made` without `hI`, `hhot`, `hn`, `htb`. -/
-theorem treeEnt_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvP L j) {fS : SccFuel M}
+theorem treeEnt_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) L j) {fS : SccFuel M}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
     (hT : SccT L.code (sccX fS L sccs scc))
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Drv.Ev}
@@ -65,7 +67,7 @@ theorem treeEnt_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvP L j) {fS : Scc
 /-- **The step of the ghost table over one run of the driver on the table read off a state of the pokes**, with
 the pure bells read semantically.  Left of the premises of `treeEnt_ghost_step`: the statics of the list of the
 run and `NeedSame`. -/
-theorem treeEnt_ghost_tabP {L : LongB M} {j : JX M R} (hP : InvPS L j) {fS : SccFuel M}
+theorem treeEnt_ghost_tabP {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) {fS : SccFuel M}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
     (hT : SccT L.code (sccX fS L sccs scc))
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Drv.Ev}
@@ -82,7 +84,7 @@ theorem treeEnt_ghost_tabP {L : LongB M} {j : JX M R} (hP : InvPS L j) {fS : Scc
   treeEnt_ghost_step (T := tabX fS L j sccs scc inl) (inlGraph_tabX hi hT) (tabX_hot fS L j sccs scc inl)
     (sockNorm_tabX hP.invP.invK.invB fS j sccs scc inl)
     (tabOK_tabX hP.invP.invK.invB hP.invP.flags fS sccs scc inl) hls hcov hpart hw hc0 h
-    (fun _ ha => pureS_tabX hP fS sccs scc inl ha) hsub hQ hsame
+    (fun _ ha => pureS_tabX (gul := gul) hP fS sccs scc inl ha) hsub hQ hsame
 
 /-- **An entry of the ghost table goes over a scan**: the code table keeps its entries and is closed under its
 calls, so the code, the graph of `+inlined` and the semantic pure bells all go up. -/
@@ -103,7 +105,7 @@ theorem treeEnt_scan {L L' : LongB M} (hcov : CallsCover L.code) (hin : CallsIn 
 entry of the table of trees: no premise of the pure bells, of `CodeOK` or of (FOL). -/
 theorem needDet_real {L : LongB M} (hK : InvK libT L) {G : Bell → Option (Straight TM)}
     (hG : ∀ b s, G b = some s → TreeEnt (realOf L.code) (gneed G) (PureS (realOf L.code)) b s.need) :
-    NeedDet (realOf L.code) (gneed G) :=
+    NeedDet (gul := (A 0)) (realOf L.code) (gneed G) :=
   needDet_of_ent hK.codeOKS.toCodeOK hK.codeOKS.folOK (pureU_pureS _) hG
 
 /-- **The converse half at the same table** (the statement of the backward track's `NeedDetT`, same fuel). -/

@@ -56,13 +56,14 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. More needs ask more of the oracle -/
 
 /-- `OracleAt` at a table of needs gives `OracleAt` at a table that has fewer of them. -/
 theorem OracleAt.need_le {O : Oracle σ} {code : Bell → Option Nomm} {need need' : Bell → Option NeedOrd}
-    {n k : Nat} (h : OracleAt O code need n k) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
-    OracleAt O code need' n k where
+    {n k : Nat} (h : OracleAt (gul := gul) O code need n k) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
+    OracleAt (gul := gul) O code need' n k where
   args := fun st b nm x vals t r m hm hb hx hv hr => h.args st b nm x vals t r m hm hb hx (by
     cases hn : need' b with
     | none => simp [hn] at hv
@@ -78,32 +79,32 @@ theorem OracleSame.need_le {O : Oracle σ} {need need' : Bell → Option NeedOrd
 
 /-- A law at fewer needs is a law at more. -/
 theorem FinAt.need_le {need need' : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
-    {str : Straight TM} (h : FinAt need' code b nm str) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
-    FinAt need code b nm str :=
+    {str : Straight TM} (h : FinAt (gul := gul) need' code b nm str) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
+    FinAt (gul := gul) need code b nm str :=
   fun O st trace subj vals fuel hO => h O st trace subj vals fuel (hO.need_le hle)
 
 theorem FinMonoAt.need_le {need need' : Bell → Option NeedOrd} {code : Bell → Option Nomm} {nm : Nomm}
-    {str : Straight TM} (h : FinMonoAt need' code nm str) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
-    FinMonoAt need code nm str :=
+    {str : Straight TM} (h : FinMonoAt (gul := gul) need' code nm str) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
+    FinMonoAt (gul := gul) need code nm str :=
   ⟨h.1, fun O st trace subj fuel hO => h.2 O st trace subj fuel (hO.need_le hle)⟩
 
 /-! ## 2. An entry that is the model's compile -/
 
 /-- **An entry by subject is the model's compile**: `unaryDone` in an environment whose needs are among the needs
 of the table and that satisfies the premises of (RUN) about the environment. -/
-def MonoOK (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) : Prop :=
+def MonoOK (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) : Prop :=
   ∃ (env : CallEnv) (snd : Nomm → NeedOrd → Bool),
-    (∀ a nd, env.need a = some nd → need a = some nd) ∧ EnvOK env snd code ∧ unaryDone env snd nm = some str
+    (∀ a nd, env.need a = some nd → need a = some nd) ∧ EnvOK (gul := gul) env snd code ∧ unaryDone env snd nm = some str
 
 /-- **An entry by arguments is the model's compile, with what the tops still take of it**: `memberDone` in such
 an environment, the closure of the cases of (RUN), and at the states of the compile (CAPE-NORM),
 and at a pessimized shape the need of the bell itself in the environment. -/
-def NaryOK (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) :
+def NaryOK (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) :
     Prop :=
   ∃ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sf : Bool) (keep : Bool) (was prev : Option NeedOrd)
     (topB : NeedOrd) (out : MemOut TM),
-    (∀ a nd, env.need a = some nd → need a = some nd) ∧ EnvOK env snd code ∧ SureRead env code ∧
-    Cls env snd code false sf none nm ∧
+    (∀ a nd, env.need a = some nd → need a = some nd) ∧ EnvOK (gul := gul) env snd code ∧ SureRead (gul := gul) env code ∧
+    Cls (gul := gul) env snd code false sf none nm ∧
     memberDone env snd b nm keep was prev topB = some out ∧ out.str = str ∧
     ∀ (pes : Option NeedOrd) (S : MemberSteps env snd b nm pes str),
       capeNorm S.cape = true ∧
@@ -111,24 +112,24 @@ def NaryOK (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : B
 
 /-- **(FIN) at `mono` `&` of an entry that is the model's compile**: `fin_mono` at the needs of the table. -/
 theorem finMonoAt_of_mono {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {nm : Nomm}
-    {str : Straight TM} (hc : CodeOK libT code) (h : MonoOK need code nm str) : FinMonoAt need code nm str := by
+    {str : Straight TM} (hc : CodeOK libT code) (h : MonoOK (gul := gul) need code nm str) : FinMonoAt (gul := gul) need code nm str := by
   obtain ⟨env, snd, hle, hen, hu⟩ := h
-  exact FinMonoAt.need_le (fin_mono env snd code nm hc hen hu) hle
+  exact FinMonoAt.need_le (gul := gul) (fin_mono env snd code nm hc hen hu) hle
 
 /-- **(FIN) of an entry by arguments that is the model's compile**: `fin_of_cls` where the shape is not
 pessimized and `fin_of_cls_pes` where it is, at the needs of the table.  It concludes the `FinAt` that (PROG)
 takes. -/
 theorem finAt_of_nary {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
-    {str : Straight TM} (hc : CodeOK libT code) (hcb : code b = some nm) (h : NaryOK need code b nm str) :
-    FinAt need code b nm str := by
+    {str : Straight TM} (hc : CodeOK libT code) (hcb : code b = some nm) (h : NaryOK (gul := gul) need code b nm str) :
+    FinAt (gul := gul) need code b nm str := by
   obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw⟩ := h
   subst hstr
   obtain ⟨pes, ⟨S⟩⟩ := memberDone_steps hm
   obtain ⟨hcn, hnb⟩ := hOw pes S
   cases pes with
-  | none => exact FinAt.need_le (fin_of_cls env snd code b nm hc hen hsr hcl S hcn) hle
+  | none => exact FinAt.need_le (gul := gul) (fin_of_cls env snd code b nm hc hen hsr hcl S hcn) hle
   | some np =>
-    exact FinAt.need_le (fin_of_cls_pes env snd code b nm hc hen hsr hcl S hcn hcb (hnb rfl)) hle
+    exact FinAt.need_le (gul := gul) (fin_of_cls_pes env snd code b nm hc hen hsr hcl S hcn hcb (hnb rfl)) hle
 
 /-! ## 3. The table -/
 
@@ -138,65 +139,65 @@ variable {code : Bell → Option Nomm} {P : Prog} {nk : Noun → Noun → Noun �
 
 /-- **`hM` of (PROG) for a table whose every entry by subject is the model's compile.** -/
 theorem finMonoAt_table (hc : CodeOK libT code)
-    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK P.need code nm str) :
-    ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt P.need code nm str :=
-  fun b nm str hb hs => finMonoAt_of_mono hc (hMo b nm str hb hs)
+    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK (gul := gul) P.need code nm str) :
+    ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt (gul := gul) P.need code nm str :=
+  fun b nm str hb hs => finMonoAt_of_mono (gul := gul) hc (hMo b nm str hb hs)
 
 /-- **`hA` of (PROG) for a table whose every entry by arguments is the model's compile.** -/
 theorem finAt_table (hc : CodeOK libT code)
-    (hNa : ∀ b nm str, code b = some nm → P.nary b = some str → NaryOK P.need code b nm str) :
-    ∀ b nm str, code b = some nm → P.nary b = some str → FinAt P.need code b nm str :=
-  fun b nm str hb hs => finAt_of_nary hc hb (hNa b nm str hb hs)
+    (hNa : ∀ b nm str, code b = some nm → P.nary b = some str → NaryOK (gul := gul) P.need code b nm str) :
+    ∀ b nm str, code b = some nm → P.nary b = some str → FinAt (gul := gul) P.need code b nm str :=
+  fun b nm str hb hs => finAt_of_nary (gul := gul) hc hb (hNa b nm str hb hs)
 
 /-- **(PROG), the oracle of the compiled program is right, with (FIN) of every entry discharged**: `prog_oracle`
 for a table whose every entry is the model's compile (by subject: `MonoOK`; by arguments: `NaryOK`). -/
-theorem prog_top_oracle {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code P.need)
+theorem prog_top_oracle {N : Nat} (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hdet : NeedDet (gul := gul) code P.need)
     (hcl : P.Closed)
-    (hNa : ∀ b nm str, code b = some nm → P.nary b = some str → NaryOK P.need code b nm str)
-    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK P.need code nm str)
-    (hnk : ∀ u f r m, m < N → minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r) :
-    ∀ m, m < N → ∀ d, 2 * m ≤ d → OracleOn (progO P nk d) code P.need P.hasMono (m + 1) 0 :=
-  prog_oracle hc hfol hdet hcl (finAt_table hc hNa) (finMonoAt_table hc hMo) hnk
+    (hNa : ∀ b nm str, code b = some nm → P.nary b = some str → NaryOK (gul := gul) P.need code b nm str)
+    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, m < N → minkF libT gul m [] u f = some r → nk u f gul = some r) :
+    ∀ m, m < N → ∀ d, 2 * m ≤ d → OracleOn (gul := gul) (progO P nk d) code P.need P.hasMono (m + 1) 0 :=
+  prog_oracle (gul := gul) hc hfol hdet hcl (finAt_table hc hNa) (finMonoAt_table hc hMo) hnk
 
 /-- **(PROG) at a bell, by arguments, with (FIN) of every entry discharged.** -/
-theorem prog_top_args {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code P.need)
+theorem prog_top_args {N : Nat} (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hdet : NeedDet (gul := gul) code P.need)
     (hcl : P.Closed)
-    (hNa : ∀ b nm str, code b = some nm → P.nary b = some str → NaryOK P.need code b nm str)
-    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK P.need code nm str)
-    (hnk : ∀ u f r m, m < N → minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r)
+    (hNa : ∀ b nm str, code b = some nm → P.nary b = some str → NaryOK (gul := gul) P.need code b nm str)
+    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, m < N → minkF libT gul m [] u f = some r → nk u f gul = some r)
     {b : Bell} {nm : Nomm} {str : Straight TM} {x : Noun} {vals : List Noun} {t : Trace} {r : Tone} {m d : Nat}
     (hb : code b = some nm) (hs : P.nary b = some str) (hx : SkaModel.Fits b.less x)
-    (hv : split str.need x = some vals) (hr : nommF libT (A 0) code m t x nm = some r)
+    (hv : split str.need x = some vals) (hr : nommF libT gul code m t x nm = some r)
     (hm : m < N) (hd : 2 * m ≤ d + 1) :
-    blur ((execEntry libT (progO P nk d) () str vals t (A 0)).map (·.1)) = blur (some r) :=
-  prog_args hc hfol hdet hcl (finAt_table hc hNa) (finMonoAt_table hc hMo) hnk hb hs hx hv hr hm hd
+    blur ((execEntry libT (progO P nk d) () str vals t gul).map (·.1)) = blur (some r) :=
+  prog_args (gul := gul) hc hfol hdet hcl (finAt_table hc hNa) (finMonoAt_table hc hMo) hnk hb hs hx hv hr hm hd
 
 /-- **(PROG) at a bell, by subject, with (FIN) of every entry discharged.** -/
-theorem prog_top_subj {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code P.need)
+theorem prog_top_subj {N : Nat} (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hdet : NeedDet (gul := gul) code P.need)
     (hcl : P.Closed)
-    (hNa : ∀ b nm str, code b = some nm → P.nary b = some str → NaryOK P.need code b nm str)
-    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK P.need code nm str)
-    (hnk : ∀ u f r m, m < N → minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r)
+    (hNa : ∀ b nm str, code b = some nm → P.nary b = some str → NaryOK (gul := gul) P.need code b nm str)
+    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, m < N → minkF libT gul m [] u f = some r → nk u f gul = some r)
     {b : Bell} {nm : Nomm} {str : Straight TM} {x : Noun} {t : Trace} {r : Tone} {m d : Nat}
     (hb : code b = some nm) (hs : P.mono b = some str) (hx : SkaModel.Fits b.less x)
-    (hr : nommF libT (A 0) code m t x nm = some r) (hm : m < N) (hd : 2 * m ≤ d + 1) :
-    blur ((execEntry libT (progO P nk d) () str [x] t (A 0)).map (·.1)) = blur (some r) :=
-  prog_subj hc hfol hdet hcl (finAt_table hc hNa) (finMonoAt_table hc hMo) hnk hb hs hx hr hm hd
+    (hr : nommF libT gul code m t x nm = some r) (hm : m < N) (hd : 2 * m ≤ d + 1) :
+    blur ((execEntry libT (progO P nk d) () str [x] t gul).map (·.1)) = blur (some r) :=
+  prog_subj (gul := gul) hc hfol hdet hcl (finAt_table hc hNa) (finMonoAt_table hc hMo) hnk hb hs hx hr hm hd
 
 /-- **(PROG) for a table that has code by subject only: no hypothesis about an entry is left.**  Where no bell
 has a straight by arguments no bell has a need, so `hNa` and (NEED-DET) hold of nothing, and the straight by
 subject of a bell, entered on a subject that fits the bell with the compiled code of the callees to the depth `d`
 for its calls, gives what the reference gives with the fuel `m`, up to the content of mean frames, when
 `2 * m ≤ d + 1`.  The premises: `CodeOK`, (FOL), `P.Closed`, `MonoOK` of the entries, `hnk`. -/
-theorem prog_mono_only {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hcl : P.Closed)
+theorem prog_mono_only {N : Nat} (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hcl : P.Closed)
     (hno : ∀ b, P.nary b = Option.none)
-    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK P.need code nm str)
-    (hnk : ∀ u f r m, m < N → minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r)
+    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, m < N → minkF libT gul m [] u f = some r → nk u f gul = some r)
     {b : Bell} {nm : Nomm} {str : Straight TM} {x : Noun} {t : Trace} {r : Tone} {m d : Nat}
     (hb : code b = some nm) (hs : P.mono b = some str) (hx : SkaModel.Fits b.less x)
-    (hr : nommF libT (A 0) code m t x nm = some r) (hm : m < N) (hd : 2 * m ≤ d + 1) :
-    blur ((execEntry libT (progO P nk d) () str [x] t (A 0)).map (·.1)) = blur (some r) :=
-  prog_top_subj hc hfol
+    (hr : nommF libT gul code m t x nm = some r) (hm : m < N) (hd : 2 * m ≤ d + 1) :
+    blur ((execEntry libT (progO P nk d) () str [x] t gul).map (·.1)) = blur (some r) :=
+  prog_top_subj (gul := gul) hc hfol
     (fun b' _ nd _ _ _ _ _ _ hn => by simp [Prog.need, hno b'] at hn) hcl
     (fun b' _ str' _ hs' => by rw [hno b'] at hs'; cases hs') hMo hnk hb hs hx hr hm hd
 

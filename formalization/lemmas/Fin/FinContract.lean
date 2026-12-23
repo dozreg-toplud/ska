@@ -65,6 +65,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {gul : Noun}
+
 /-! ## 1. The reference at the indirect call -/
 
 open Classical in
@@ -120,35 +122,35 @@ section Le
 variable {code : Bell → Option Nomm} {P : Prog} {nk : Noun → Noun → Noun → Option Tone}
 
 /-- **(PROG) by subject, the indirect calls below the fuel of the run.** -/
-theorem prog_subj_le {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code P.need)
+theorem prog_subj_le {N : Nat} (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hdet : NeedDet (gul := gul) code P.need)
     (hcl : P.Closed)
-    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt P.need code b nm str)
-    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt P.need code nm str)
-    (hnk : ∀ u f r m, m < N → minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r)
+    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt (gul := gul) P.need code b nm str)
+    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, m < N → minkF libT gul m [] u f = some r → nk u f gul = some r)
     {b : Bell} {nm : Nomm} {str : Straight TM} {x : Noun} {t : Trace} {r : Tone} {m d : Nat}
     (hb : code b = some nm) (hs : P.mono b = some str) (hx : SkaModel.Fits b.less x)
-    (hr : nommF libT (A 0) code m t x nm = some r) (hm : m ≤ N) (hd : 2 * m ≤ d + 2) :
-    blur ((execEntry libT (progO P nk d) () str [x] t (A 0)).map (·.1)) = blur (some r) := by
+    (hr : nommF libT gul code m t x nm = some r) (hm : m ≤ N) (hd : 2 * m ≤ d + 2) :
+    blur ((execEntry libT (progO P nk d) () str [x] t gul).map (·.1)) = blur (some r) := by
   cases m with
   | zero => cases hr
   | succ j =>
-    have hO := prog_oracle hc hfol hdet hcl hA hM hnk j (by omega) d (by omega)
-    have h := (progO_soft hc hfol hdet hcl hM hO hb hs hx (Or.inr rfl) hr).1
+    have hO := prog_oracle (gul := gul) hc hfol hdet hcl hA hM hnk j (by omega) d (by omega)
+    have h := (progO_soft (gul := gul) hc hfol hdet hcl hM hO hb hs hx (Or.inr rfl) hr).1
     have hp : P.pick b true = some str := hs
     rw [progO_call, hp] at h
     exact h
 
 /-- **(PROG) by arguments, the indirect calls below the fuel of the run.** -/
-theorem prog_args_le {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code P.need)
+theorem prog_args_le {N : Nat} (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hdet : NeedDet (gul := gul) code P.need)
     (hcl : P.Closed)
-    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt P.need code b nm str)
-    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt P.need code nm str)
-    (hnk : ∀ u f r m, m < N → minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r)
+    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt (gul := gul) P.need code b nm str)
+    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, m < N → minkF libT gul m [] u f = some r → nk u f gul = some r)
     {b : Bell} {nm : Nomm} {str : Straight TM} {x : Noun} {vals : List Noun} {t : Trace} {r : Tone} {m d : Nat}
     (hb : code b = some nm) (hs : P.nary b = some str) (hx : SkaModel.Fits b.less x)
-    (hv : split str.need x = some vals) (hr : nommF libT (A 0) code m t x nm = some r)
+    (hv : split str.need x = some vals) (hr : nommF libT gul code m t x nm = some r)
     (hm : m ≤ N) (hd : 2 * m ≤ d + 1) :
-    blur ((execEntry libT (progO P nk d) () str vals t (A 0)).map (·.1)) = blur (some r) := by
+    blur ((execEntry libT (progO P nk d) () str vals t gul).map (·.1)) = blur (some r) := by
   cases m with
   | zero => cases hr
   | succ j =>
@@ -156,18 +158,18 @@ theorem prog_args_le {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet
     have hsub : ∀ (b : Bell) (nm : Nomm) (x y : Noun) (t : Trace) (r : Tone) (i : Nat), i < j + 1 + 1 →
         P.hasMono b = true → code b = some nm → SkaModel.Fits b.less x →
         ((∃ nd, P.need b = some nd ∧ Reb nd b.less x y) ∨ x = y) →
-        nommF libT (A 0) code i t x nm = some r →
-        sameAnswer ((progO P nk (d' + 1)).call () b true [y] t (A 0)) (some (r, ())) := by
+        nommF libT gul code i t x nm = some r →
+        sameAnswer ((progO P nk (d' + 1)).call () b true [y] t gul) (some (r, ())) := by
       intro b nm x y t r i hi hm' hb hx hxy hr
       cases i with
       | zero => cases hr
       | succ i' =>
         obtain ⟨str', hs'⟩ := Option.isSome_iff_exists.1 hm'
-        exact progO_soft hc hfol hdet hcl hM (prog_oracle hc hfol hdet hcl hA hM hnk i' (by omega) d' (by omega))
+        exact progO_soft (gul := gul) hc hfol hdet hcl hM (prog_oracle hc hfol hdet hcl hA hM hnk i' (by omega) d' (by omega))
           hb hs' hx hxy hr
-    have hO : OracleOn (progO P nk (d' + 1)) code P.need P.hasMono (j + 1) 1 :=
+    have hO : OracleOn (gul := gul) (progO P nk (d' + 1)) code P.need P.hasMono (j + 1) 1 :=
       { args := fun st b nm x vals t r i hi =>
-          (prog_oracle hc hfol hdet hcl hA hM hnk j (by omega) (d' + 1) (by omega)).args st b nm x vals t r i hi
+          (prog_oracle (gul := gul) hc hfol hdet hcl hA hM hnk j (by omega) (d' + 1) (by omega)).args st b nm x vals t r i hi
         subj := fun st b nm x t r i hi hm' hb hx hr => hsub b nm x x t r i hi hm' hb hx (Or.inr rfl) hr
         soft := fun st b nm nd x y t r i hi hm' hb hn hx hxy hr =>
           hsub b nm x y t r i hi hm' hb hx (Or.inl ⟨nd, hn, hxy⟩) hr
@@ -175,35 +177,35 @@ theorem prog_args_le {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet
           rw [progO_nok, hnk u f r i (by omega) hr]
           rfl
         trace := progO_trace P nk (d' + 1) }
-    have h := (progO_args (vals := vals) hc hfol hdet hcl hA hO hb hx (by simp [Prog.need, hs, hv]) hr).1
+    have h := (progO_args (gul := gul) (vals := vals) hc hfol hdet hcl hA hO hb hx (by simp [Prog.need, hs, hv]) hr).1
     have hp : P.pick b false = some str := hs
     rw [progO_call, hp] at h
     exact h
 
 /-- **(PROG) by subject on the tops of the track, the indirect calls below the fuel of the run.** -/
-theorem prog_top_subj_le {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code P.need)
+theorem prog_top_subj_le {N : Nat} (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hdet : NeedDet (gul := gul) code P.need)
     (hcl : P.Closed)
-    (hNa : ∀ b nm str, code b = some nm → P.nary b = some str → NaryOK P.need code b nm str)
-    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK P.need code nm str)
-    (hnk : ∀ u f r m, m < N → minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r)
+    (hNa : ∀ b nm str, code b = some nm → P.nary b = some str → NaryOK (gul := gul) P.need code b nm str)
+    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, m < N → minkF libT gul m [] u f = some r → nk u f gul = some r)
     {b : Bell} {nm : Nomm} {str : Straight TM} {x : Noun} {t : Trace} {r : Tone} {m d : Nat}
     (hb : code b = some nm) (hs : P.mono b = some str) (hx : SkaModel.Fits b.less x)
-    (hr : nommF libT (A 0) code m t x nm = some r) (hm : m ≤ N) (hd : 2 * m ≤ d + 2) :
-    blur ((execEntry libT (progO P nk d) () str [x] t (A 0)).map (·.1)) = blur (some r) :=
-  prog_subj_le hc hfol hdet hcl (finAt_table hc hNa) (finMonoAt_table hc hMo) hnk hb hs hx hr hm hd
+    (hr : nommF libT gul code m t x nm = some r) (hm : m ≤ N) (hd : 2 * m ≤ d + 2) :
+    blur ((execEntry libT (progO P nk d) () str [x] t gul).map (·.1)) = blur (some r) :=
+  prog_subj_le (gul := gul) hc hfol hdet hcl (finAt_table hc hNa) (finMonoAt_table hc hMo) hnk hb hs hx hr hm hd
 
 /-- **(PROG) by arguments on the tops of the track, the indirect calls below the fuel of the run.** -/
-theorem prog_top_args_le {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code P.need)
+theorem prog_top_args_le {N : Nat} (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hdet : NeedDet (gul := gul) code P.need)
     (hcl : P.Closed)
-    (hNa : ∀ b nm str, code b = some nm → P.nary b = some str → NaryOK P.need code b nm str)
-    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK P.need code nm str)
-    (hnk : ∀ u f r m, m < N → minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r)
+    (hNa : ∀ b nm str, code b = some nm → P.nary b = some str → NaryOK (gul := gul) P.need code b nm str)
+    (hMo : ∀ b nm str, code b = some nm → P.mono b = some str → MonoOK (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, m < N → minkF libT gul m [] u f = some r → nk u f gul = some r)
     {b : Bell} {nm : Nomm} {str : Straight TM} {x : Noun} {vals : List Noun} {t : Trace} {r : Tone} {m d : Nat}
     (hb : code b = some nm) (hs : P.nary b = some str) (hx : SkaModel.Fits b.less x)
-    (hv : split str.need x = some vals) (hr : nommF libT (A 0) code m t x nm = some r)
+    (hv : split str.need x = some vals) (hr : nommF libT gul code m t x nm = some r)
     (hm : m ≤ N) (hd : 2 * m ≤ d + 1) :
-    blur ((execEntry libT (progO P nk d) () str vals t (A 0)).map (·.1)) = blur (some r) :=
-  prog_args_le hc hfol hdet hcl (finAt_table hc hNa) (finMonoAt_table hc hMo) hnk hb hs hx hv hr hm hd
+    blur ((execEntry libT (progO P nk d) () str vals t gul).map (·.1)) = blur (some r) :=
+  prog_args_le (gul := gul) hc hfol hdet hcl (finAt_table hc hNa) (finMonoAt_table hc hMo) hnk hb hs hx hv hr hm hd
 
 end Le
 
@@ -215,15 +217,15 @@ variable {σ : Type} (poke : σ → Ovum → Option (SkaModel.Prod TM × σ)) (I
   (PG : σ → Prog)
 
 /-- **The forward contract at the indirect call, below the fuel `N`.** -/
-def NokFwd (N : Nat) : Prop :=
-  ∀ (st : σ) (u f : Noun) (m : Nat) (r : Tone), Inv st → m < N → minkF libT (A 0) m [] u f = some r →
+def NokFwd (N : Nat) (gul : Noun := A 0) : Prop :=
+  ∀ (st : σ) (u f : Noun) (m : Nat) (r : Tone), Inv st → m < N → minkF libT gul m [] u f = some r →
     ∃ ton st', EvalTop libT poke st u f (A 0) ton st' ∧ blur (some ton) = blur (some r) ∧ Inv st' ∧ Ext st st'
 
 /-- **The backward contract at the indirect call, at the depth `k` of the interpreter.** -/
-def NokBwd (k : Nat) : Prop :=
+def NokBwd (k : Nat) (gul : Noun := A 0) : Prop :=
   ∀ (st : σ) (u f : Noun) (ton : Tone) (st' : σ), Inv st →
-    (interp libT poke k).nok st u f (A 0) = some (ton, st') →
-    (∃ r m, minkF libT (A 0) m [] u f = some r ∧ blur (some ton) = blur (some r)) ∧ Inv st' ∧ Ext st st'
+    (interp libT poke k).nok st u f gul = some (ton, st') →
+    (∃ r m, minkF libT gul m [] u f = some r ∧ blur (some ton) = blur (some r)) ∧ Inv st' ∧ Ext st st'
 
 /-- **(FULL)**: what `+eval-top` asks of a `%full` poke before it runs its code (totality track: the poke
 returns; the `%ir` has one argument, the need `this`, a block 0 with no parameter). -/
@@ -237,39 +239,39 @@ under `%bare` (the interpreter does not compile such a formula), the hybrid of t
 reference below `N` at the indirect calls, returns the same on the code of the poke, up to the content of mean
 frames.  The first half of it is `nommA_fwd_cap` (`FinNommCap.lean`): the reference by nomm over the answers
 capped at `N - 1` returns; the second is (PROG) over such answers. -/
-def ProgF : Prop :=
+def ProgF (gul : Noun := A 0) : Prop :=
   ∀ (N : Nat) (st : σ) (u f : Noun) (b : Bell) (c : Straight TM) (new : Noun) (st1 : σ) (m : Nat) (r : Tone),
     Inv st → poke st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st1) → isBare f = false → m ≤ N →
-    minkF libT (A 0) m [] u f = some r →
-    ∃ d r0, execEntry libT (progO (PG st1) (nkBelow N) d) () c [u] [] (A 0) = some (r0, ()) ∧
+    minkF libT gul m [] u f = some r →
+    ∃ d r0, execEntry libT (progO (PG st1) (nkBelow N) d) () c [u] [] gul = some (r0, ()) ∧
       blur (some r0) = blur (some r)
 
 /-- **The interpreter simulates the hybrid** at the code of a `%full` poke, where the forward contract holds
 below `N`: the place where the table grows. -/
-def SimF : Prop :=
-  ∀ (N : Nat), NokFwd poke Inv Ext N →
+def SimF (gul : Noun := A 0) : Prop :=
+  ∀ (N : Nat), NokFwd (gul := gul) poke Inv Ext N →
     ∀ (st : σ) (u f : Noun) (b : Bell) (c : Straight TM) (new : Noun) (st1 : σ) (d : Nat) (r0 : Tone),
       Inv st → poke st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st1) →
-      execEntry libT (progO (PG st1) (nkBelow N) d) () c [u] [] (A 0) = some (r0, ()) →
-      ∃ k ton st', execEntry libT (interp libT poke k) st1 c [u] [] (A 0) = some (ton, st') ∧
+      execEntry libT (progO (PG st1) (nkBelow N) d) () c [u] [] gul = some (r0, ()) →
+      ∃ k ton st', execEntry libT (interp libT poke k) st1 c [u] [] gul = some (ton, st') ∧
         blur (some ton) = blur (some r0) ∧ Inv st' ∧ Ext st st'
 
 /-- **The converse of (PROG) at the code of a `%full` poke** (backward track): what the hybrid with the reference
 at the indirect calls returns on the code of the poke, the reference returns on `[u f]`. -/
-def ProgB : Prop :=
+def ProgB (gul : Noun := A 0) : Prop :=
   ∀ (st : σ) (u f : Noun) (b : Bell) (c : Straight TM) (new : Noun) (st1 : σ) (d : Nat) (r0 : Tone),
     Inv st → poke st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st1) →
-    execEntry libT (progO (PG st1) nkRef d) () c [u] [] (A 0) = some (r0, ()) →
-    ∃ r m, minkF libT (A 0) m [] u f = some r ∧ blur (some r0) = blur (some r)
+    execEntry libT (progO (PG st1) nkRef d) () c [u] [] gul = some (r0, ()) →
+    ∃ r m, minkF libT gul m [] u f = some r ∧ blur (some r0) = blur (some r)
 
 /-- **The hybrid simulates the interpreter** at the code of a `%full` poke, where the backward contract holds at
 the depth `k`. -/
-def SimB : Prop :=
-  ∀ (k : Nat), NokBwd poke Inv Ext k →
+def SimB (gul : Noun := A 0) : Prop :=
+  ∀ (k : Nat), NokBwd (gul := gul) poke Inv Ext k →
     ∀ (st : σ) (u f : Noun) (b : Bell) (c : Straight TM) (new : Noun) (st1 st' : σ) (ton : Tone),
       Inv st → poke st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st1) →
-      execEntry libT (interp libT poke k) st1 c [u] [] (A 0) = some (ton, st') →
-      (∃ d r0, execEntry libT (progO (PG st1) nkRef d) () c [u] [] (A 0) = some (r0, ()) ∧
+      execEntry libT (interp libT poke k) st1 c [u] [] gul = some (ton, st') →
+      (∃ d r0, execEntry libT (progO (PG st1) nkRef d) () c [u] [] gul = some (r0, ()) ∧
         blur (some ton) = blur (some r0)) ∧ Inv st' ∧ Ext st st'
 
 variable {poke Inv Ext PG}
@@ -287,7 +289,7 @@ theorem nok_full {k : Nat} {st st1 : σ} {u f1 f2 new : Noun} {b : Bell} {c : St
     Bool.false_eq_true, if_false]
 
 theorem minkF_atom {m : Nat} {u : Noun} {a : Nat} {r : Tone}
-    (h : minkF libT (A 0) m [] u (Noun.atom a) = some r) : r = Tone.two [] := by
+    (h : minkF libT gul m [] u (Noun.atom a) = some r) : r = Tone.two [] := by
   cases m with
   | zero => cases h
   | succ j =>
@@ -295,12 +297,12 @@ theorem minkF_atom {m : Nat} {u : Noun} {a : Nat} {r : Tone}
     exact (Option.some.inj h).symm
 
 /-- **The forward step.**  The measure is the fuel of the reference. -/
-theorem nokFwd_succ (hrefl : ∀ st, Ext st st) (hfull : FullF poke Inv) (hprog : ProgF poke Inv PG)
-    (hsim : SimF poke Inv Ext PG) {N : Nat} (hN : NokFwd poke Inv Ext N) : NokFwd poke Inv Ext (N + 1) := by
+theorem nokFwd_succ (hrefl : ∀ st, Ext st st) (hfull : FullF poke Inv) (hprog : ProgF (gul := (A 0)) poke Inv PG)
+    (hsim : SimF (gul := (A 0)) poke Inv Ext PG) {N : Nat} (hN : NokFwd (gul := (A 0)) poke Inv Ext N) : NokFwd (gul := (A 0)) poke Inv Ext (N + 1) := by
   intro st u f m r hI hm hr
   cases f with
   | atom a =>
-    have := minkF_atom hr
+    have := minkF_atom (gul := A 0) hr
     subst this
     exact ⟨Tone.two [], st, ⟨1, rfl⟩, rfl, hI, hrefl st⟩
   | cell f1 f2 =>
@@ -316,14 +318,14 @@ theorem nokFwd_succ (hrefl : ∀ st, Ext st st) (hfull : FullF poke Inv) (hprog 
       exact ⟨ton, st', ⟨k + 1, by rw [nok_full hb hp h1 h2 h3 h4]; exact hk⟩, hbl'.trans hbl, hI', hE⟩
 
 /-- **The forward contract at the indirect call, at every fuel.** -/
-theorem nokFwd_all (hrefl : ∀ st, Ext st st) (hfull : FullF poke Inv) (hprog : ProgF poke Inv PG)
-    (hsim : SimF poke Inv Ext PG) : ∀ N, NokFwd poke Inv Ext N
+theorem nokFwd_all (hrefl : ∀ st, Ext st st) (hfull : FullF poke Inv) (hprog : ProgF (gul := (A 0)) poke Inv PG)
+    (hsim : SimF (gul := (A 0)) poke Inv Ext PG) : ∀ N, NokFwd (gul := (A 0)) poke Inv Ext N
   | 0 => fun _ _ _ _ _ _ hm _ => absurd hm (Nat.not_lt_zero _)
   | N + 1 => nokFwd_succ hrefl hfull hprog hsim (nokFwd_all hrefl hfull hprog hsim N)
 
 /-- **The backward step.**  The measure is the depth of the interpreter. -/
-theorem nokBwd_succ (hrefl : ∀ st, Ext st st) (hprog : ProgB poke Inv PG) (hsim : SimB poke Inv Ext PG)
-    {k : Nat} (hk : NokBwd poke Inv Ext k) : NokBwd poke Inv Ext (k + 1) := by
+theorem nokBwd_succ (hrefl : ∀ st, Ext st st) (hprog : ProgB (gul := (A 0)) poke Inv PG) (hsim : SimB (gul := (A 0)) poke Inv Ext PG)
+    {k : Nat} (hk : NokBwd (gul := (A 0)) poke Inv Ext k) : NokBwd (gul := (A 0)) poke Inv Ext (k + 1) := by
   intro st u f ton st' hI h
   have h' : topBody libT poke (interp libT poke k) k st u f (A 0) = some (ton, st') := h
   cases f with
@@ -371,16 +373,16 @@ theorem nokBwd_succ (hrefl : ∀ st, Ext st st) (hprog : ProgB poke Inv PG) (hsi
         | _ => cases h'
 
 /-- **The backward contract at the indirect call, at every depth.** -/
-theorem nokBwd_all (hrefl : ∀ st, Ext st st) (hprog : ProgB poke Inv PG) (hsim : SimB poke Inv Ext PG) :
-    ∀ k, NokBwd poke Inv Ext k
+theorem nokBwd_all (hrefl : ∀ st, Ext st st) (hprog : ProgB (gul := (A 0)) poke Inv PG) (hsim : SimB (gul := (A 0)) poke Inv Ext PG) :
+    ∀ k, NokBwd (gul := (A 0)) poke Inv Ext k
   | 0 => fun _ _ _ _ _ _ h => by cases h
   | k + 1 => nokBwd_succ hrefl hprog hsim (nokBwd_all hrefl hprog hsim k)
 
 /-- **Both halves on one number**: the fuel of the reference for the forward half, the depth of the interpreter
 for the backward half.  The halves do not use each other. -/
-theorem nok_both (hrefl : ∀ st, Ext st st) (hfull : FullF poke Inv) (hprogF : ProgF poke Inv PG)
-    (hsimF : SimF poke Inv Ext PG) (hprogB : ProgB poke Inv PG) (hsimB : SimB poke Inv Ext PG) (n : Nat) :
-    NokFwd poke Inv Ext n ∧ NokBwd poke Inv Ext n :=
+theorem nok_both (hrefl : ∀ st, Ext st st) (hfull : FullF poke Inv) (hprogF : ProgF (gul := (A 0)) poke Inv PG)
+    (hsimF : SimF (gul := (A 0)) poke Inv Ext PG) (hprogB : ProgB (gul := (A 0)) poke Inv PG) (hsimB : SimB (gul := (A 0)) poke Inv Ext PG) (n : Nat) :
+    NokFwd (gul := (A 0)) poke Inv Ext n ∧ NokBwd (gul := (A 0)) poke Inv Ext n :=
   ⟨nokFwd_all hrefl hfull hprogF hsimF n, nokBwd_all hrefl hprogB hsimB n⟩
 
 /-! ## 4. The code of the poke in the table; (PROG) at the poke over the reference -/
@@ -405,11 +407,11 @@ theorem code_agree {code : Bell → Option Nomm} (hc : CodeOK libT code) {b' : B
 /-- **(PROG) at the code of a `%full` poke, over the reference**: where the reference returns on `[u f]`, the
 hybrid of the table behind the poke with the REFERENCE at the indirect calls (`nkRef`, no bound) returns the same
 on the code of the poke, up to the content of mean frames. -/
-def ProgRef : Prop :=
+def ProgRef (gul : Noun := A 0) : Prop :=
   ∀ (st : σ) (u f : Noun) (b : Bell) (c : Straight TM) (new : Noun) (st1 : σ) (m : Nat) (r : Tone),
     Inv st → poke st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st1) →
-    minkF libT (A 0) m [] u f = some r →
-    ∃ d r0, execEntry libT (progO (PG st1) nkRef d) () c [u] [] (A 0) = some (r0, ()) ∧
+    minkF libT gul m [] u f = some r →
+    ∃ d r0, execEntry libT (progO (PG st1) nkRef d) () c [u] [] gul = some (r0, ()) ∧
       blur (some r0) = blur (some r)
 
 /-- **`ProgRef` from (PROG) of the table of every state behind a `%full` poke.**  This is NOT `ProgF`: `ProgF`
@@ -420,18 +422,18 @@ the law (RUN) over call answers. -/
 theorem progRef_of_mono {CD : σ → Bell → Option Nomm} (hmono : FullMono (poke := poke) (Inv := Inv) (PG := PG) CD)
     (htab : ∀ (st : σ) (u f : Noun) (b : Bell) (c : Straight TM) (new : Noun) (st1 : σ), Inv st →
       poke st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st1) →
-      CodeOK libT (CD st1) ∧ FolOK (CD st1) ∧ NeedDet (CD st1) (PG st1).need ∧ (PG st1).Closed ∧
-        (∀ b nm str, CD st1 b = some nm → (PG st1).nary b = some str → NaryOK (PG st1).need (CD st1) b nm str) ∧
-        (∀ b nm str, CD st1 b = some nm → (PG st1).mono b = some str → MonoOK (PG st1).need (CD st1) nm str)) :
-    ProgRef (poke := poke) (Inv := Inv) (PG := PG) := by
+      CodeOK libT (CD st1) ∧ FolOK (gul := gul) (CD st1) ∧ NeedDet (gul := gul) (CD st1) (PG st1).need ∧ (PG st1).Closed ∧
+        (∀ b nm str, CD st1 b = some nm → (PG st1).nary b = some str → NaryOK (gul := gul) (PG st1).need (CD st1) b nm str) ∧
+        (∀ b nm str, CD st1 b = some nm → (PG st1).mono b = some str → MonoOK (gul := gul) (PG st1).need (CD st1) nm str)) :
+    ProgRef (gul := gul) (poke := poke) (Inv := Inv) (PG := PG) := by
   intro st u f b c new st1 m r hI hp hr
   obtain ⟨b', nm, hcd, hmo, hfit, hfol⟩ := hmono st u f b c new st1 hI hp
   obtain ⟨hc, hfolOK, hdet, hcl, hNa, hMo⟩ := htab st u f b c new st1 hI hp
   subst hfol
   obtain ⟨m', hm'⟩ := (code_agree hc hcd hfit [] r).1 ⟨m, hr⟩
-  have h := prog_top_subj (nk := nkRef) (N := m' + 1) (d := 2 * m') hc hfolOK hdet hcl hNa hMo
+  have h := prog_top_subj (gul := gul) (nk := nkRef) (N := m' + 1) (d := 2 * m') hc hfolOK hdet hcl hNa hMo
     (fun u f r m _ hr => nkRef_fwd hr) hcd hmo hfit hm' (by omega) (by omega)
-  cases he : execEntry libT (progO (PG st1) nkRef (2 * m')) () c [u] [] (A 0) with
+  cases he : execEntry libT (progO (PG st1) nkRef (2 * m')) () c [u] [] gul with
   | none => rw [he] at h; cases r <;> simp [RunSpec.blur] at h
   | some x =>
     obtain ⟨r0, ⟨⟩⟩ := x
