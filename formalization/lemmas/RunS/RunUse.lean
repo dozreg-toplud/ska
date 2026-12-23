@@ -89,8 +89,8 @@ theorem UseG.wide {g g' : Gen TM} {o : Nat} {P P' : Nat → Prop} (h : UseG g g'
 
 /-- **Two steps in a row**: the second at the block `o` or at a block that the first made. -/
 theorem UseG.trans {g g1 g2 : Gen TM} {o o2 : Nat} {P P2 : Nat → Prop} {T1 : Nat → Prop}
-    {Tg1 Tg2 : List Nat → Prop} (hok : GOK g) (h1 : UseG g g1 o P) (s1 : Step g g1 T1 Tg1)
-    (h2 : UseG g1 g2 o2 P2) (s2 : Step g1 g2 (· = o2) Tg2) (ho2 : o2 = o ∨ g.bo ≤ o2)
+    {Tg1 Tg2 : List Nat → Prop} (hok : GOK g) (h1 : UseG g g1 o P) (s1 : StepU g g1 T1 Tg1)
+    (h2 : UseG g1 g2 o2 P2) (s2 : StepU g1 g2 (· = o2) Tg2) (ho2 : o2 = o ∨ g.bo ≤ o2)
     (hP : ∀ x, P2 x → g.re ≤ x ∨ P x) : UseG g g2 o P := by
   refine ⟨fun y b' hy hb' x hx => ?_, fun k e hk => ?_, fun y b' hy hb' x hx => ?_⟩
   rotate_left 2

@@ -467,10 +467,11 @@ is guarded ((G) of the goal that the requests come from), for the field `monoC`.
 theorem BlkShape.wkS {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
     {K : Nat → List Pole} {R : Nat → List (Nat × Need × Nat × Nat)} (h : BlkShape s) (hok : StOK s)
     (w : WkS N P Q s s' L K R) {s2 : GenSf TM} (eb : s2.g.blocks = s'.g.blocks) (ec : s2.g.cond = s'.g.cond)
-    (es : s2.soft = s'.soft) (hL : ∀ q ∈ L, CelLab s q.o) :
+    (es : s2.soft = s'.soft) (hL : ∀ q ∈ L, CelLab s q.o) (hfr : DefFresh s (regsOf L)) :
     BlkShape s2 :=
   h.prepB w.prep eb (w.blkCel hok h.cel eb ec)
     (fun hs => w.monoC hok (h.monoC (w.softNone (by rw [← es]; exact hs))) eb ec hL)
+    (h.once.ofWalk hok w.prep eb (fun x p hp d hd => (w.dfs x p hp d hd).2) w.once hfr)
 
 /-- Nothing walked. -/
 theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM) :

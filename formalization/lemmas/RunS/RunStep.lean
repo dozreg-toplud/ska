@@ -136,6 +136,34 @@ theorem GOK.bare {g : Gen TM} (h : GOK g) : StOK (⟨g, HoonMap.empty, HoonMap.e
 def NoDB (g : Gen TM) (x : Nat) : Prop :=
   ∀ o b, HoonMap.get g.blocks o = some b → ∀ d ∈ b.par ++ Opt.blockDefs b, unproxy g.cond d ≠ x
 
+/-- A new block that defines no register standing for `x`. -/
+theorem NoDB.emitS {s : GenSf TM} {x : Nat} (h : NoDB s.g x) (b : Blob)
+    (hb : ∀ d ∈ b.par ++ Opt.blockDefs b, unproxy s.g.cond d ≠ x) : NoDB (emitS s b).g x := by
+  intro o b' hg d hd
+  have hg' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) o = some b' := hg
+  rw [HoonMap.get_put] at hg'
+  split at hg'
+  · cases hg'; exact hb d hd
+  · exact h o b' hg' d hd
+
+/-- A register that no raw block defines and that is no proxy is a destination or a parameter of no block (run
+47, for the field `once` of `BlkShape`). -/
+theorem NoDB.fresh {g : Gen TM} {x : Nat} (h : NoDB g x) (hx : HoonMap.get g.cond x = none) :
+    ∀ o b, HoonMap.get g.blocks o = some b → x ∉ Opt.blockDefs b := fun o b hb hm =>
+  h o b hb x (List.mem_append_right _ hm) (by unfold unproxy; rw [hx])
+
+/-- A new register is a destination of no block. -/
+theorem GOK.fresh_ge {g : Gen TM} (hok : GOK g) {d : Nat} (hd : g.re ≤ d) :
+    ∀ o b, HoonMap.get g.blocks o = some b → d ∉ Opt.blockDefs b := fun o b hb hm => by
+  have h1 : d < g.re := hok.bare.defs o b hb d (List.mem_append_right _ hm)
+  omega
+
+/-- No raw block defines a register that stands for a new register. -/
+theorem GOK.noDB_ge {g : Gen TM} (hok : GOK g) {x : Nat} (hx : g.re ≤ x) : NoDB g x := fun o b hb d hd e => by
+  have h1 : d < g.re := hok.bare.defs o b hb d hd
+  have h2 : unproxy g.cond d < g.re := unproxy_lt' hok.bare h1
+  omega
+
 /-- (DEFS) of the raw blocks: a register of the state outside `R` that no block defined is defined by no
 block. -/
 def DefsG (g g' : Gen TM) (R : Nat → Prop) : Prop := ∀ x, x < g.re → ¬ R x → NoDB g x → NoDB g' x
@@ -399,10 +427,13 @@ theorem addOps_inv {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g =
     simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq, true_and] at h'
     exact ⟨b, rfl, h'.symm⟩
 
-/-- **`+add-ops`** with ops whose registers are in the state: a step that changes the block `o` only. -/
+/-- **`+add-ops`** with ops whose registers are in the state: a step that changes the block `o` only.  Since
+2026-12-23 (run 47, the field `once` of `BlkShape`): the destinations of the ops are distinct (`hKn`) and defined
+by no block of the state (`hKf`). -/
 theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g = some ((), g')) (hok : GOK g)
     (hK : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, x < g.re) (Tg : List Nat → Prop)
-    (hKc : OpsCel K) (hKp : NoPx g.cond (opDsts K)) :
+    (hKc : OpsCel K) (hKp : NoPx g.cond (opDsts K))
+    (hKn : (opDsts K).Nodup) (hKf : ∀ r ∈ opDsts K, ∀ x b, HoonMap.get g.blocks x = some b → r ∉ Opt.blockDefs b) :
     Step g g' (· = o) Tg ∧ g'.cond = g.cond ∧ g'.re = g.re ∧ g'.bo = g.bo ∧
     ∀ b, HoonMap.get (unpM g) o = some b →
       HoonMap.get (unpM g') o = some ⟨b.par, K.map (renPole (unproxy g.cond)) ++ b.body, b.fin⟩ := by
@@ -436,7 +467,10 @@ theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g 
               by_cases hx : x = o
               · rw [if_pos hx]; subst hx
                 exact Or.inr ⟨hKc, hc (es hs) x (hok.bare.lab x b0 hb0).1 rfl b hb⟩
-              · rw [if_neg hx]; exact Or.inl rfl)),
+              · rw [if_neg hx]; exact Or.inl rfl))
+          (hS.once.ofPrep1 hP (by rw [e']) o (fun x hx => if_neg hx)
+            (by show (opDsts (if o = o then K else [])).Nodup; rw [if_pos rfl]; exact hKn)
+            (by show DefFresh s (opDsts (if o = o then K else [])); rw [if_pos rfl]; exact hKf)),
       fun _ s s' e e' x _ hcx => by
         subst e
         intro b' hg'
@@ -463,6 +497,109 @@ theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g 
           subst hxo
           exact absurd (hok.bare.lab x b0 hb0).1 (Nat.not_lt.2 hx)
         · exact absurd (hok.bare.lab x b' hg2).1 (Nat.not_lt.2 hx)⟩,
+    rfl, rfl, rfl, ?_⟩
+  · intro x _ hn
+    show HoonMap.get (HoonMap.put g.blocks o _) x = _
+    rw [HoonMap.get_put, if_neg hn]
+  · intro x b hb
+    by_cases hx : x = o
+    · subst hx
+      rw [hb0] at hb
+      cases hb
+      exact ⟨{ b0 with body := K ++ b0.body },
+        by show HoonMap.get (HoonMap.put g.blocks x _) x = _; rw [HoonMap.get_put, if_pos rfl], rfl⟩
+    · exact ⟨b, by show HoonMap.get (HoonMap.put g.blocks o _) x = _; rw [HoonMap.get_put, if_neg hx]; exact hb, rfl⟩
+  · intro s e hs hn
+    subst e
+    exact StOK_prep hs hP (fun x p hp y hy => by
+      by_cases hx : x = o
+      · rw [if_pos hx] at hp; exact hK p hp y hy
+      · rw [if_neg hx] at hp; cases hp) (NoPl.at1 (hn o (hs.lab o b0 hb0).1 rfl).1 (hn o (hs.lab o b0 hb0).1 rfl).2)
+  · intro b hb
+    rw [get_unpM] at hb ⊢
+    rw [hb0] at hb
+    simp only [Option.map_some, Option.some.injEq] at hb
+    show (HoonMap.get (HoonMap.put g.blocks o _) o).map _ = _
+    rw [HoonMap.get_put, if_pos rfl, ← hb]
+    simp only [Option.map_some, renBlob, List.map_append]
+
+/-! ### A step without the clause (BLK-SHAPE) (run 47)
+
+The pass of the families ((FAM-HOME), (QUIET), `Unused`) reads of a step its frame and its proxies only.  Since the
+field `once` of `BlkShape`, `step_addOps` asks that the destinations of the ops are distinct and defined by no
+block of the state; the lemmas of that pass about a gate at a block (`kernGate_use`, `gate_use_core`) do not know
+it, so they give a `StepU`: the first nine clauses of `Step`. -/
+
+structure StepU (g g' : Gen TM) (T : Nat → Prop) (Tg : List Nat → Prop) : Prop where
+  drop : g'.drop = false
+  re_le : g.re ≤ g'.re
+  bo_le : g.bo ≤ g'.bo
+  tags : ∀ x, x < g.bo → HoonMap.get g'.tags x = HoonMap.get g.tags x
+  cond_old : ∀ k, k < g.re → HoonMap.get g'.cond k = HoonMap.get g.cond k
+  cond_new : ∀ k e, HoonMap.get g'.cond k = some e → HoonMap.get g.cond k = some e ∨
+    (g.re ≤ k ∧ k < g'.re ∧ e.1 < g'.re ∧ Tg e.2)
+  frame : ∀ x, x < g.bo → ¬ T x → HoonMap.get g'.blocks x = HoonMap.get g.blocks x
+  keep : ∀ x b, HoonMap.get g.blocks x = some b → ∃ b', HoonMap.get g'.blocks x = some b' ∧ b'.par = b.par
+  okS : ∀ s : GenSf TM, s.g = g → StOK s → (∀ x, x < g.bo → T x → Bare s x) →
+    StOK ⟨g', s.soft, s.sofp⟩
+
+theorem Step.toU {g g' : Gen TM} {T : Nat → Prop} {Tg : List Nat → Prop} (h : Step g g' T Tg) : StepU g g' T Tg :=
+  ⟨h.drop, h.re_le, h.bo_le, h.tags, h.cond_old, h.cond_new, h.frame, h.keep, h.okS⟩
+
+theorem StepU.ok {g g' : Gen TM} {T : Nat → Prop} {Tg : List Nat → Prop} (h : StepU g g' T Tg) (hok : GOK g) :
+    GOK g' :=
+  ⟨_, rfl, h.okS _ rfl hok.bare (fun x _ _ => ⟨HoonMap.get_empty x, fun o c hc => by
+    have hc' : HoonMap.get (HoonMap.empty : TM SoftCall) o = some c := hc
+    rw [HoonMap.get_empty] at hc'; cases hc'⟩)⟩
+
+theorem StepU.trans {g g1 g2 : Gen TM} {T T' : Nat → Prop} {Tg : List Nat → Prop} (h1 : StepU g g1 T Tg)
+    (h2 : StepU g1 g2 T' Tg) (hT : ∀ x, x < g.bo → T' x → T x) : StepU g g2 T Tg := by
+  refine ⟨h2.drop, Nat.le_trans h1.re_le h2.re_le, Nat.le_trans h1.bo_le h2.bo_le, ?_, ?_, ?_, ?_, ?_,
+    fun s e hs hn => h2.okS ⟨g1, s.soft, s.sofp⟩ rfl (h1.okS s e hs hn) (fun x _ hx' => by
+      by_cases hx : x < g.bo
+      · exact hn x hx (hT x hx hx')
+      · exact ⟨hs.soft_none (by rw [e]; omega), fun o c hc => by
+          have h3 := hs.plain_lt (o := o) (c := c) hc
+          have h4 := hs.last_lt (o := o) (c := c) hc
+          rw [e] at h3 h4; omega⟩)⟩
+  · intro x hx
+    rw [h2.tags x (Nat.lt_of_lt_of_le hx h1.bo_le), h1.tags x hx]
+  · intro k hk
+    rw [h2.cond_old k (Nat.lt_of_lt_of_le hk h1.re_le), h1.cond_old k hk]
+  · intro k e hk
+    rcases h2.cond_new k e hk with h | ⟨a, b, c, d⟩
+    · rcases h1.cond_new k e h with h' | ⟨a, b, c, d⟩
+      · exact Or.inl h'
+      · exact Or.inr ⟨a, Nat.lt_of_lt_of_le b h2.re_le, Nat.lt_of_lt_of_le c h2.re_le, d⟩
+    · exact Or.inr ⟨Nat.le_trans h1.re_le a, b, c, d⟩
+  · intro x hx hn
+    rw [h2.frame x (Nat.lt_of_lt_of_le hx h1.bo_le) (fun h => hn (hT x hx h)), h1.frame x hx hn]
+  · intro x b hb
+    obtain ⟨b1, hb1, e1⟩ := h1.keep x b hb
+    obtain ⟨b2, hb2, e2⟩ := h2.keep x b1 hb1
+    exact ⟨b2, hb2, e2.trans e1⟩
+
+/-- **The open code of an old block that the step did not change stays.** -/
+theorem StepU.frameU {g g' : Gen TM} {T : Nat → Prop} {Tg : List Nat → Prop} (h : StepU g g' T Tg) (hok : GOK g)
+    (x : Nat) (hx : x < g.bo) (hn : ¬ T x) : HoonMap.get (unpM g') x = HoonMap.get (unpM g) x := by
+  obtain ⟨s, rfl, hs⟩ := hok
+  rw [get_unpM, get_unpM, h.frame x hx hn]
+  cases hg : HoonMap.get s.g.blocks x with
+  | none => rfl
+  | some b =>
+    simp only [Option.map_some]
+    rw [renBlob_cond h.cond_old b (fun y hy => hs.defs x b hg y (by simp [hy])) (hs.uses x b hg)]
+
+/-- **`+add-ops`** with ops whose registers are in the state, without the clause (BLK-SHAPE). -/
+theorem stepU_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g = some ((), g')) (hok : GOK g)
+    (hK : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, x < g.re) (Tg : List Nat → Prop) :
+    StepU g g' (· = o) Tg ∧ g'.cond = g.cond ∧ g'.re = g.re ∧ g'.bo = g.bo ∧
+    ∀ b, HoonMap.get (unpM g) o = some b →
+      HoonMap.get (unpM g') o = some ⟨b.par, K.map (renPole (unproxy g.cond)) ++ b.body, b.fin⟩ := by
+  have hd := hok.nodrop
+  obtain ⟨b0, hb0, rfl⟩ := addOps_inv h hd
+  have hP := prep_addOps g _ o K hd h
+  refine ⟨⟨hd, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ h => Or.inl h, ?_, ?_, ?_⟩,
     rfl, rfl, rfl, ?_⟩
   · intro x _ hn
     show HoonMap.get (HoonMap.put g.blocks o _) x = _

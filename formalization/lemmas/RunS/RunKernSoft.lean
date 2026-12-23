@@ -691,7 +691,7 @@ theorem kernGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
     (hrc : HoonMap.get g.cond r = none) (ho : oL < g.bo)
     (hsreg : ∀ y ∈ flattenNeed sur.ned, y < g.re ∧ HoonMap.get g.cond y = none)
     (hnd : (flattenNeed sur.ned).Nodup) :
-    Step g g' (· = oL) (fun tag => HoonMap.get g.tags oL = some tag) ∧
+    StepU g g' (· = oL) (fun tag => HoonMap.get g.tags oL = some tag) ∧
       UseG g g' oL (fun y => y = r ∨ y ∈ flattenNeed sur.ned) := by
   unfold kernGate at h
   obtain ⟨⟨ned', lop⟩, g1, h1, h⟩ := bindC_some h
@@ -699,8 +699,8 @@ theorem kernGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
   have hd := hok.nodrop
   obtain ⟨hg1, hre1, hndn, hreg', hlreg, _, _⟩ := sureRequireLook_sem sur g g1 ned' lop h1 hnd
     (fun y hy => (hsreg y hy).1)
-  have s1 : Step g g1 (· = oL) (fun tag => HoonMap.get g.tags oL = some tag) := by
-    rw [hg1]; exact step_reN g hd _ hre1 _ _
+  have s1 : StepU g g1 (· = oL) (fun tag => HoonMap.get g.tags oL = some tag) := by
+    rw [hg1]; exact (step_reN g hd _ hre1 _ _).toU
   have ok1 : GOK g1 := s1.ok hok
   have hU1 : unpM g1 = unpM g := by rw [hg1]; rfl
   have hc1 : g1.cond = g.cond := by rw [hg1]
@@ -725,12 +725,8 @@ theorem kernGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
     obtain ⟨src, g2, h2, h⟩ := bindC_some h
     obtain ⟨ops, g3, h3, h4⟩ := bindC_some h
     -- the ops of the looks
-    obtain ⟨sA, hcA, hreA, hboA, huA⟩ := step_addOps (Tg := fun tag => HoonMap.get g.tags oL = some tag) ha ok1
+    obtain ⟨sA, hcA, hreA, hboA, huA⟩ := stepU_addOps (Tg := fun tag => HoonMap.get g.tags oL = some tag) ha ok1
       (fun p hp y hy => (hreg1 y (hlreg p hp y hy)).1)
-      (OpsCel.of_noSplit (sureRequireLook_noSplit h1))
-      (fun d hd => by
-        obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
-        exact (hreg1 d (hlreg p hp d (aliasDst_mem hpd))).2)
     have okA : GOK ga := sA.ok ok1
     have UA : UseG g ga oL (fun y => y = r ∨ y ∈ flattenNeed sur.ned) :=
       useG_leaf (g2 := g1) hok okA (by rw [hc1]; exact hg1) ha (fun b hb => huA b (by rw [hU1]; exact hb)) hcA
@@ -809,17 +805,12 @@ theorem kernGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
         rw [unproxy_fix (hold3 x h5.1 h5.2)]; exact hx'
       · refine ⟨hx'.2, Or.inl ?_⟩
         rw [unproxy_fix (hnone3 x hx'.1)]; omega
-    obtain ⟨sB, hcB, hreB, huB⟩ := leaf_ops (Tg := fun tag => HoonMap.get g.tags oL = some tag) okA
+    obtain ⟨sB, hcB, hreB, huB⟩ := leaf_opsU (Tg := fun tag => HoonMap.get g.tags oL = some tag) okA
       (by rw [hboA, hb1]; exact ho) hrest hre23 hco3
       (fun k e hk => (hcn3 k e hk).imp id (fun h' => ⟨h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1⟩)) h4
       (fun p hp x hx => (hKreg p hp x hx).1)
       (fun k e hk => (hcn3 k e hk).imp id (fun h' => by
         rw [h'.2.2.2.2]; exact hold3 r (by omega) (by rw [hc1]; exact hrc)))
-      (kernNeed_cel h3 hndn (fun x hx => by have := (hreg1 x (hreg' x hx)).1; omega)).1
-      (fun d hd => by
-        rcases (kernNeed_cel h3 hndn (fun x hx => by have := (hreg1 x (hreg' x hx)).1; omega)).2 d hd with h' | h'
-        · exact hold3 d (hreg1 d (hreg' d h')).1 (hreg1 d (hreg' d h')).2
-        · exact hnone3 d h'.1)
     have ok' : GOK g' := sB.ok okA
     have UB : UseG ga g' oL (fun y => y = r ∨ y ∈ flattenNeed ned') :=
       useG_leaf (g2 := g3) okA ok' hrest h4 huB hcB
@@ -1307,7 +1298,7 @@ occurs nowhere behind `+kerf`. -/
 
 /-- A step at a block keeps a register that occurs nowhere and is not of `P`. -/
 theorem Unused.use {s : GenSf TM} {g' : Gen TM} {o : Nat} {P : Nat → Prop} {Tg : List Nat → Prop}
-    (hok : StOK s) (st : Step s.g g' (· = o) Tg) (hu : UseG s.g g' o P) {x : Nat} (hx : x < s.g.re)
+    (hok : StOK s) (st : StepU s.g g' (· = o) Tg) (hu : UseG s.g g' o P) {x : Nat} (hx : x < s.g.re)
     (hP : ¬ P x) (h : Unused s x) : Unused ⟨g', s.soft, s.sofp⟩ x := by
   refine ⟨fun y b' hb' hm => ?_, ?_, fun k e hk he => ?_, fun y e' he' =>
     ⟨(h.call y e' he').1, (h.call y e' he').2.1, fun q hq => ⟨?_, ((h.call y e' he').2.2 q hq).2⟩⟩,
@@ -1820,7 +1811,8 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         (fun x hx => by rw [hregs] at hx; exact Nat.lt_succ_of_lt (hG.regs x hx))
         (fun x hx => by rw [hregs] at hx; exact (hG.once x hx).same rfl rfl rfl)
         (normT_about hnorm hnormB)), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).wkS hok1 hwk rfl rfl rfl
-          (celLab_about (fun q hq => (hG.cel.entC q hq).same rfl) (A 0) (hG.cel.thC.same rfl) whole),
+          (celLab_about (fun q hq => (hG.cel.entC q hq).same rfl) (A 0) (hG.cel.thC.same rfl) whole)
+            ((defFresh_about hG.defFresh (A 0) _ whole).same rfl),
         (CelKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans (hwk.celKeep rfl)
           (Nat.le_refl _),
         (ParKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans (hwk.parKeep rfl)

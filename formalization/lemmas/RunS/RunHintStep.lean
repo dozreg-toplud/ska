@@ -233,7 +233,8 @@ theorem emit_post {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) 
         rw [List.mem_singleton.1 hp]; exact splitOf_of_noDst hd)))
       (hp := fun d hd' => by simp [opDsts, hd] at hd')
       (ho := OpsCel.of_noSplit (fun p hp => by
-        rw [List.mem_singleton.1 hp]; exact splitOf_of_noDst hd)))
+        rw [List.mem_singleton.1 hp]; exact splitOf_of_noDst hd))
+      (hon := by simp [opDsts, hd]) (hfr := fun d hd' => by simp [opDsts, hd] at hd'))
     (hK := CelKeep.emitS _ _) (hPK := ParKeep.emitS _ _)
     (hCG := ⟨CelLab.emitS_new s (OpsCel.of_noSplit (fun p hp => by
         rw [List.mem_singleton.1 hp]; exact splitOf_of_noDst hd)),

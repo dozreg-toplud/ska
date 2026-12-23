@@ -428,7 +428,8 @@ theorem forlS_cel (s : GenSf TM) (r o : Nat) :
 /-- The state after `+forl` only adds blocks and registers. -/
 theorem forlS_ext {s : GenSf TM} (hok : StOK s) (region : List Nat) (r o : Nat) (ho : o < s.g.bo)
     (hso : HoonMap.get s.soft o = none) (hr : r < s.g.re) (hob : NoPar s o)
-    (hrc : HoonMap.get s.g.cond r = none) (hoc : CelLab s o) : CallExt s (forlS s r o) region := by
+    (hrc : HoonMap.get s.g.cond r = none) (hoc : CelLab s o) (hrf : DefFresh s [r]) :
+    CallExt s (forlS s r o) region := by
   have N1 : NewOK (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩ :=
     newOK_hop (t := jmp0 o) (by simp) rfl (by simp [jmp0]) (jmpOK_nil rfl hob)
   have N2 : NewOK (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
@@ -448,14 +449,27 @@ theorem forlS_ext {s : GenSf TM} (hok : StOK s) (region : List Nat) (r o : Nat) 
       rw [e]; exact hrc)
     (hcl := by
       intro t ht; simp [finTargets, jmp0] at ht
-      rw [ht]; exact hoc.same rfl)).emit (hNew := N2) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
+      rw [ht]; exact hoc.same rfl)
+    (hfr := (hrf.same (s' := reS (reS s)) rfl).sub (fun x hx => by simpa [Opt.blockDefs] using hx))).emit
+    (hNew := N2) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
     (hcl := by
       intro t ht; simp [finTargets] at ht
-      rw [ht]; exact C1)).emit
+      rw [ht]; exact C1)
+    (hfr := (((hok.defFresh (l := [s.g.re]) (by simp)).same (s' := reS (reS s)) rfl).emitS (by
+      intro x hx
+      rw [List.mem_singleton.1 hx]
+      simp [Opt.blockDefs]; omega)).sub (fun x hx => by simpa [Opt.blockDefs, Opt.aliasDst] using hx))).emit
     (hNew := N3) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
     (hcl := by
       intro t ht; simp [finTargets] at ht
       rw [ht]; exact C1.emitS_old (show s.g.bo < s.g.bo + 1 from Nat.lt_succ_self _) _)
+    (hfr := ((((hok.defFresh (l := [s.g.re + 1]) (by simp)).same (s' := reS (reS s)) rfl).emitS (by
+      intro x hx
+      rw [List.mem_singleton.1 hx]
+      simp [Opt.blockDefs]; omega)).emitS (by
+      intro x hx
+      rw [List.mem_singleton.1 hx]
+      simp [Opt.blockDefs, Opt.aliasDst])).sub (fun x hx => by simpa [Opt.blockDefs, Opt.aliasDst] using hx))
   · intro t ht
     simp [finTargets, jmp0] at ht
     rw [ht]; exact ho

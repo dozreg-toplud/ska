@@ -148,6 +148,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hSh12 : BlkShape s1 → BlkShape s2 := fun hS =>
     into_shape (nex := ⟨laz, th⟩) h1 hok (by obtain ⟨b, hb, _⟩ := G.th_blk; exact unpM_lt hok (by rw [hb]; rfl))
       G.th_args (par_nil_of_unp G.th_blk) hS G.ncond so2 G.cel frame2
+      (into_rawOnce (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1 hS.once)
   have KCS := into_celKeep h1 hok
   have PKS := into_parKeep h1 hok
   -- (ENT-REG-OLD) of a half: an entry of a half at an old block is at the block of an entry of the need, with

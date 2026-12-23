@@ -95,7 +95,7 @@ The other generic leaves are in `RunNamesLeaf.lean`. -/
 /-- **(QUIET) across a step at a block other than `ep`**: a register below `re-gen` that is not of the (USES) of
 the step. -/
 theorem Quiet.use {s : GenSf TM} {g' : Gen TM} {o : Nat} {P : Nat → Prop} {Tg : List Nat → Prop}
-    (hok : StOK s) (st : Step s.g g' (· = o) Tg) (hu : UseG s.g g' o P) {ep x : Nat} (hx : x < s.g.re)
+    (hok : StOK s) (st : StepU s.g g' (· = o) Tg) (hu : UseG s.g g' o P) {ep x : Nat} (hx : x < s.g.re)
     (hP : ¬ P x) (hne : o ≠ ep) (hep : ep < s.g.bo) (h : Quiet s ep x) : Quiet ⟨g', s.soft, s.sofp⟩ ep x := by
   have key : ∀ y b', (y = o ∨ s.g.bo ≤ y) → HoonMap.get (unpM g') y = some b' → x ∉ bregs b' := by
     intro y b' hy hb' hm
