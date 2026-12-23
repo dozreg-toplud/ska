@@ -3,6 +3,7 @@ import lemmas.Link.ModelEq.Enc
 import lemmas.Link.ModelEq.Comp
 import lemmas.Link.ModelEq.Shape
 import lemmas.Link.ModelEq.Gate
+import lemmas.Link.ModelEq.Bits
 import lemmas.Link.ModelEq.Regs
 import lemmas.Link.ModelEq.Drv
 import lemmas.Link.ModelEq.Jets
