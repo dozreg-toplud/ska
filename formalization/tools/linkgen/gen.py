@@ -439,7 +439,7 @@ def main():
         bs = [b for b in d.code if a in d.names.get(tail(b), ())]
         if not bs:
             sys.exit('no bell of ' + a)
-        roots += bs
+        roots += [b for b in bs if b not in roots]      # an arm named twice is one row
         if w: plus += bs
     if how == '--most' and not arms:
         roots = list(d.code)        # the whole dump

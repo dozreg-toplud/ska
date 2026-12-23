@@ -689,6 +689,10 @@ def main():
             args, res = hoon_header(name)
             # a face that is a Lean keyword (`at`), or that the model names otherwise
             args = [(sp.get('rename', {}).get(a, a), mo) for a, mo in args]
+            if not any(k in sp for k in ('call', 'binders', 'sample')):
+                # a face that is a name of the theorem's own text (`r` is the model's value, `g` the door's `gen`):
+                # `r_` (found at `+forl`, whose sample `[r=@uvre o=@uwoo]` made `forl r o g = some r` ill-typed)
+                args = [(a + '_' if a in ('r', 'g', 'rs', 'gul', 'tr', 'lib', 'ctx', 'fr', 'bat', 'pay', 'st', 'he', 'hctx', 'hrun') else a, mo) for a, mo in args]
         model = sp.get('model', camel(short))
         if 'recursive' not in sp and not trap and not any(k in sp for k in ('open', 'opaque')) and model_recursive(model) is False:
             # the model does not name itself: there is no induction to run (`unfold`, as with `recursive=False`)
@@ -703,7 +707,7 @@ def main():
             # of the Hoon is an `Option` of its own): the theorem is stated where the model returns
             sp = dict(sp, partial=True)
         # an arm whose product is `[x _gen]` or `_gen` is an arm of the door `comp`, written or not in its entry
-        door = sp.get('door', bool(not trap and (isinstance(res, tuple) or res == '_gen')))
+        door = sp.get('door', bool(not trap and (isinstance(res, tuple) or res in ('_gen', 'gen'))))
         if rty[1] is None and not door:
             sys.exit('%s: the product `%s` has no encoder and the arm is no arm of the door (a `GenSf` product: no form yet)' % (arm, res))
         # a variable of a trap whose value THE BELL KNOWS (`max` of `+need-ord-regs` is 6 in the pill: the analysis
