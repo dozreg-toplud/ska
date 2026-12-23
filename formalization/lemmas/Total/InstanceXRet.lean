@@ -196,7 +196,7 @@ theorem fullAnswersX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env 
     FullAnswers (pokeS (armsXC A0 env jet fold frozen X)) (InvX (M := M) (H := H) lib RG) := by
   intro st s f1 f2 hI
   obtain ⟨r, hk⟩ := scanArmX_ret jet fold frozen X hhe hfast hX hI.scan.invB hI.scan.memo hI.scan.rg hI.cover
-    hI.flags hI.tidy s (C f1 f2) st.hot
+    hI.flags hI.tidy s (C f1 f2) st.hot ⟨f1, f2, rfl⟩
   obtain ⟨hB, hcov, hin, hfl, ⟨nb, hnb⟩, hold, -, -⟩ :=
     scanArmX_keeps hI.scan.invB hI.cover hI.callsIn hI.flags hk
   have hS := sccsOK_scan hI.sccs hold
