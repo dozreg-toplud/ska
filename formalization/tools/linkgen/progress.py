@@ -76,6 +76,16 @@ def writes(a, raws):
     if miss: return 'mold ' + ' | '.join(miss)
     model = sp.get('model', l2gen.camel(short))
     if model.split('.')[-1] not in model_defs(): return 'model ' + model
+    # THE STATEMENT MUST TYPECHECK (run six: a sweep of the arms "written and not closed" found a third of them
+    # with a statement that does not): the model is called on the faces of the sample unless the entry says
+    # otherwise (`call`, `binders`, `open`), so it must take as many arguments; a model in the state of the soft
+    # walk (`CMS`) or of the straightener (`RM`) has no statement form yet.  Read off the model's text.
+    sig = l2gen.model_sig(model)
+    if sig and 'trap' not in sp:
+        mo = re.match(r'(CMS|RM)\b', sig[1])
+        if mo: return 'form ' + mo.group(1)
+        if not any(k in sp for k in ('call', 'binders', 'open')) and sig[0] != len(args):
+            return 'signature %s takes %d, the sample has %d' % (model, sig[0], len(args))
     # an inner bell is stated when it has a trap entry (written, or derived from the Hoon) AND its model is named
     def stated(x):
         try: spx = l2gen.spec_of(x)

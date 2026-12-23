@@ -232,6 +232,8 @@ def model_defs():
         fs = sorted(glob.glob(os.path.join(FORM, 'lemmas', 'Run', 'Model', '**', '*.lean'), recursive=True))
         fs += sorted(glob.glob(os.path.join(FORM, 'lemmas', 'Link', 'ModelEq', '*.lean')))
         fs += [os.path.join(FORM, 'lemmas', 'Link', 'ModelAux.lean')]
+        # a model twin that a mold file defines (`safeN`, `softSpotN` of lemmas/Link/Mold/Raw.lean, helper k4)
+        fs += sorted(glob.glob(os.path.join(FORM, 'lemmas', 'Link', 'Mold', '*.lean')))
         # the live models outside lemmas/Run/Model (the driver, the analysis, the optimizer, the registration;
         # the list of "main", 2026-12-23): a name defined in lemmas/Run/Model too is taken from there
         for pat in ('Ska/Bake.lean', 'Ska/CallGraph.lean', 'Ska/Analysis.lean', 'Ska/EvalFin.lean', 'Ska/PokeFlags.lean', 'Ska/Opt*.lean',
@@ -248,6 +250,56 @@ def model_defs():
                                  open(f, encoding='utf8').read(), re.M):
                 MODEL_DEFS.setdefault(m.group(1).split('.')[-1], []).append(mod)
     return MODEL_DEFS
+
+
+def model_recursive(model):
+    """does the definition of the model function name itself (so `fun_induction` has a theorem to use)?  Read off
+    the text of its first definer: from `def NAME` to the next declaration at the left margin.  None: not found."""
+    name = model.split('.')[-1]
+    mods = model_defs().get(name, [])
+    if not mods: return None
+    txt = open(os.path.join(FORM, mods[0].replace('.', os.sep) + '.lean'), encoding='utf8').read()
+    m = re.search(r'^(?:@\[[^\]]*\]\s*)?(?:noncomputable |private |protected |partial )*(?:def|abbrev) (?:[\w.]+\.)?%s\b' % re.escape(name), txt, re.M)
+    if not m: return None
+    rest = txt[m.end():]
+    e = re.search(r'^(?:@\[|/--|/-!|def |theorem |lemma |abbrev |instance |structure |inductive |noncomputable |private |protected |partial |end |namespace |section |open |mutual|termination_by|decreasing_by|#)', rest, re.M)
+    body = rest[:e.start()] if e else rest
+    return re.search(r'(?<![\w.])%s(?![\w\'])' % re.escape(name), body) is not None
+
+
+def model_sig(model):
+    """(number of explicit arguments, result type) of the model function, read off the text of its first definer
+    (`def f (a b : T) (c : U) : R`, or the form with patterns `def f : T → U → R`); None when it is not found."""
+    name = model.split('.')[-1]
+    mods = model_defs().get(name, [])
+    if not mods: return None
+    txt = open(os.path.join(FORM, mods[0].replace('.', os.sep) + '.lean'), encoding='utf8').read()
+    m = re.search(r'^(?:@\[[^\]]*\]\s*)?(?:noncomputable |private |protected |partial )*(?:def|abbrev) (?:[\w.]+\.)?%s(?![\w\'])' % re.escape(name), txt, re.M)
+    if not m: return None
+    i = m.end(); n = 0
+    while True:
+        while i < len(txt) and txt[i] in ' \n': i += 1
+        if i >= len(txt) or txt[i] not in '({[': break
+        close = {'(': ')', '{': '}', '[': ']'}[txt[i]]; d = 0; j = i
+        while j < len(txt):
+            if txt[j] == txt[i]: d += 1
+            elif txt[j] == close:
+                d -= 1
+                if d == 0: break
+            j += 1
+        if txt[i] == '(' and ':' in txt[i:j]: n += len(txt[i + 1:j].split(':')[0].split())
+        i = j + 1
+    if i >= len(txt) or txt[i] != ':': return (n, '')
+    e = re.search(r':=|\n\s*\||\bwhere\b', txt[i:])
+    ty = ' '.join(txt[i + 1:i + e.start()].split()) if e else ''
+    parts = []; d = 0; cur = ''
+    for ch in ty:
+        if ch in '([{': d += 1
+        elif ch in ')]}': d -= 1
+        if ch == '→' and d == 0: parts.append(cur.strip()); cur = ''
+        else: cur += ch
+    parts.append(cur.strip())
+    return (n + len(parts) - 1, parts[-1])
 
 
 def camel(s):
@@ -356,7 +408,10 @@ def hoon_header(arm):
                         SAMPLE_TREE[arm] = tr
                     else:
                         args = tr if isinstance(tr, list) else [tr]
-                    args = [(a or mo, mo) for a, mo in args]      # `=blob` is `blob=blob`
+                    # `=blob` is `blob=blob`; a face with a hep (`o-0`, `b-callee`) is no Lean name: `o_0`
+                    lf = lambda t: ((t[0] or t[1]).replace('-', '_'), t[1]) if isinstance(t, tuple) else [lf(k) for k in t]
+                    args = [lf(x) for x in args]
+                    if arm in SAMPLE_TREE: SAMPLE_TREE[arm] = lf(SAMPLE_TREE[arm])
                     HEADER_LINE[arm0] = j
                     return args, res
     sys.exit('no gate header for ' + arm)
@@ -387,8 +442,8 @@ def derive_trap(arm):
         if l.startswith('^-') or l.startswith('::') or l == '': continue
         m1 = re.match(r'=\|\s+([a-z0-9-]+)=(\S.*?)\s*$', l)
         m2 = re.match(r'=/\s+([a-z0-9-]+)=(\([^)]*\)|\[[^\]]*\]|\S+)\s\s+(\S.*?)\s*$', l)
-        if m1: pushed.append((m1.group(1), m1.group(2), None))
-        elif m2: pushed.append(m2.groups())
+        if m1: pushed.append((m1.group(1).replace('-', '_'), m1.group(2), None))
+        elif m2: pushed.append((m2.group(1).replace('-', '_'), m2.group(2), m2.group(3).replace('-', '_') if re.fullmatch(r'[a-z0-9-]+', m2.group(3)) else m2.group(3)))
         elif re.match(r'\|-(\s|$)', l): break
         elif re.match(r'\?[<>]\s', l) and '  ' not in l[4:].strip(): guard = True       # `?<  =(0 axe)`: an assertion pushes nothing
         else: return None
@@ -635,9 +690,22 @@ def main():
             # a face that is a Lean keyword (`at`), or that the model names otherwise
             args = [(sp.get('rename', {}).get(a, a), mo) for a, mo in args]
         model = sp.get('model', camel(short))
+        if 'recursive' not in sp and not trap and not any(k in sp for k in ('open', 'opaque')) and model_recursive(model) is False:
+            # the model does not name itself: there is no induction to run (`unfold`, as with `recursive=False`)
+            sp = dict(sp, recursive=False)
         tys = [mold(mo) for (_, mo) in args]
         rty = mold(res[1]) if isinstance(res, tuple) else mold(res)
-        door = sp.get('door')
+        msig = model_sig(model)
+        nopt = lambda t: len(re.match(r'(?:\(*Option\s*)*', t).group(0).split('Option')) - 1
+        if (msig and 'partial' not in sp and not trap and not any(k in sp for k in ('open', 'opaque'))
+                and nopt(msig[1]) == nopt(rty[0]) + 1):
+            # the model returns one `Option` more than the product's type (a crash of the Hoon is `none`; a `unit`
+            # of the Hoon is an `Option` of its own): the theorem is stated where the model returns
+            sp = dict(sp, partial=True)
+        # an arm whose product is `[x _gen]` or `_gen` is an arm of the door `comp`, written or not in its entry
+        door = sp.get('door', bool(not trap and (isinstance(res, tuple) or res == '_gen')))
+        if rty[1] is None and not door:
+            sys.exit('%s: the product `%s` has no encoder and the arm is no arm of the door (a `GenSf` product: no form yet)' % (arm, res))
         # a variable of a trap whose value THE BELL KNOWS (`max` of `+need-ord-regs` is 6 in the pill: the analysis
         # saw the one caller): no binder, the constant in its place (`fix` of the trap's entry: name -> Lean text)
         fixv = trap.get('fix', {}) if trap else {}
