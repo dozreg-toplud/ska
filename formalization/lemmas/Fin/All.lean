@@ -24,6 +24,7 @@ import lemmas.Fin.FinInvC
 import lemmas.Fin.FinGapC
 import lemmas.Fin.FinCachedAsk
 import lemmas.Fin.FinGapTop
+import lemmas.Fin.FinGhostJ
 import lemmas.Fin.FinMearCold
 import lemmas.Fin.FinMearHead
 import lemmas.Fin.FinSoftPre
