@@ -55,6 +55,7 @@ import lemmas.Bwd.BwdStandRel
 import lemmas.Bwd.BwdToneContract
 import lemmas.Bwd.BwdToneFin
 import lemmas.Bwd.BwdToneTop
+import lemmas.Bwd.BwdToneNary
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
