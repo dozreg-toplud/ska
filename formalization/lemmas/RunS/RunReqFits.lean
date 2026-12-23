@@ -164,13 +164,6 @@ theorem softFits_free (axs : List (Nat × Nat)) (node pre : Nat) : ∀ (e : Need
       softFits_free axs node pre q _ hn.2 (fun y hy => h y (by simp [flattenNeed, hy])), andB]
   | Need.lax _ _ _ _, _, hn, _ => by simp [noLax] at hn
 
-/-- The gate `ok` of `+soft-fits` at a register that the node has at the axis `z`, seen at the axis `z` of the
-prefix. -/
-theorem softOk_at {axs : List (Nat × Nat)} {node pre x r z : Nat}
-    (hl : axs.lookup r = some (Hoon.pegF node z)) (hn : node ≠ 0) (hp : 1 ≤ pre) (hz : 1 ≤ z)
-    (hx : x = Hoon.pegF pre z) : softOk axs node pre x r = some true := by
-  simp [softOk, hl, hn, gep_under hp hz hx]
-
 /-- **The part of the callee's need at the node fits at the prefix**: the need `n` whose registers `axs` has at
 the axes of `n` from the axis `z` of the node, seen at the axis `z` of the prefix. -/
 theorem softFits_same (axs : List (Nat × Nat)) {node pre : Nat} (hn : node ≠ 0) (hp : 1 ≤ pre) :
