@@ -18,3 +18,21 @@
     binders='(code : CodeTab) (nom : Nomm) (ned : NeedOrd)', sample='(C nom.toNoun ned.toNoun)', call='soundFar code.nomm 3 nom ned',
     imports=['lemmas.Run.Model.Ska.SoundFar', 'lemmas.Link.Mold.CodeTab'], open='intro r he gul tr',
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)', '(h_code : slot? 244 ctx = some (codeTabNoun code))']),
+# `+walk-lazy` (Hoon 5099): a GATE ARGUMENT `f=$-([@uwoo sure _gen] _gen)` that reads and writes `gen` (on `GenSf`):
+# the gate is a value of the sample, `C gb (C gs gc)`, its link the hypothesis `hf` asked only where the invariant `I`
+# of the state holds (the shape of `spin_l2` / `roll_l2`: `I`, `h0`, `hI`, `hf`); `cache` and `sofs` are not written
+# by any gate that the callers pass (`+kern`, `+collapse-lazy-atom`, `+lerf`, `+mede`)
+# NOT CLOSED (k13, 23:2x): each bell KNOWS the gate battery of its caller and the gate's context, so `den_fit` refuses
+# the sample at free `gb gs gc` and the run never starts; next: state the sample at what the bell knows (`gb` the
+# formula of `s6/comp/$/kern/$/^0/$`, `gc` the subject of `+kern`'s gate), as PG's `+soft-bond` entry does
+'s6/comp/$/walk-lazy/$': dict(door=True, model='walkLazyS', partial=True, recursive=False,
+    binders='(o : Nat) (laz : Lazy S) (gb gs gc : Noun) (f : Nat → Sure S → CMS (TreapMap Hoon.mugF) Unit) (I : GenSf (TreapMap Hoon.mugF) → Prop)',
+    sample='(C (A o) (C (lazyNoun laz) (C gb (C gs gc))))', call='walkLazyS f o laz', imports=['lemmas.Link.Mold.WalkLazy'],
+    # the walk taken apart (lemmas/Link/Mold/WalkLazy.lean): the first call `h1`, the fold `h2`, `I` after the first call
+    open='intro r he gul tr; obtain ⟨s1, h1, h2⟩ := walkLazyS_split he; have hs1 := hI _ _ _ _ h0 h1; have hI2 := walk_gf_inv hI; clear he',
+    # the slam of `f` on the sure need; the `roll` over the entries by `roll_l2` at the gate's model, its gate (a bell of
+    # its own that slams `f`) run by the Nock and closed by `hf`
+    alts=['(l2_rw (hf _ _ _ _ h0 h1) (first | assumption | rfl))',
+          "(l2_rw (roll_l2 lib (pn := lazyEntNoun) (toN := fun s => genSfNoun s cache sofs) (gf := fun e s => (f e.o e.sure s).map Prod.snd) (I := I) (hr := h2)) (first | assumption | rfl | (intro p hp s s' hs h gul tr; have h' := walk_gf_some h; refine minkR_of_nock lib gul tr ?_; simp [nock_exec, lazyEntNoun_mk, sureNoun_eq, slotLit, *]; exact nock_of_minkR (hf _ _ _ _ hs h' (A 0) []))))"],
+    hyps=['(h0 : I g)', "(hI : ∀ (o' : Nat) (sur : Sure S) (s s' : GenSf (TreapMap Hoon.mugF)), I s → f o' sur s = some ((), s') → I s')",
+          "(hf : ∀ (o' : Nat) (sur : Sure S) (s s' : GenSf (TreapMap Hoon.mugF)), I s → f o' sur s = some ((), s') → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C gb (C (C (A o') (C (C (needNoun sur.ned) (HoonSet.toNoun sur.lok)) (genSfNoun s cache sofs))) gc)) gb = some (Tone.zero (genSfNoun s' cache sofs)))"]),
