@@ -443,6 +443,9 @@ elab "l2_kont " "(" t:term ")" " (" tac:tacticSeq ")" : tactic => withMainContex
   let (ms, _, concl) ← forallMetaTelescopeReducing et
   unless concl.isApp && concl.appFn!.isMVar && ms.size > 0 do
     throwError "l2_kont: the theorem is not in the continuation form"
+  -- the formula first, by its text: two different formulas are two closed nouns, and the unifier would open both
+  let pf ← instantiateMVars concl.appArg!.appArg!
+  unless pf.hasExprMVar || pf == s.appArg! do throwError "l2_kont: the theorem's formula is not the formula of the call"
   unless ← isDefEq concl.appArg! s do throwError "l2_kont: the theorem's call is not the call of the run"
   let abst ← kabstract gt s
   unless abst.hasLooseBVars do throwError "l2_kont: the call is not found in the goal"
@@ -462,6 +465,24 @@ elab "l2_kont " "(" t:term ")" " (" tac:tacticSeq ")" : tactic => withMainContex
   let kt ← instantiateMVars (← k.getType)
   let k ← k.replaceTargetDefEq (← Core.betaReduce kt)
   setGoals (k :: others)
+
+open Lean Elab Tactic Meta in
+/-- The run of the continuation form has ended: the goal is `Q (some _)`, `Q` a variable.  (A `refine` of the
+continuation against a goal `Q (minkR ..)` would ask the unifier to run the Nock.) -/
+elab "l2_at_end" : tactic => withMainContext do
+  let gt := (← instantiateMVars (← (← getMainGoal).getType)).consumeMData
+  unless gt.isApp && gt.appFn!.isFVar && gt.appArg!.isAppOf ``Option.some do
+    throwError "l2_at_end: the run has not ended"
+
+/-- **From the continuation form to one witness for every scry gate and trace.**  `h` is used at the empty scry
+gate `A 0`: a `%0` there is a product of `nock`, which `minkR` returns under every `gul`. -/
+theorem l2_kont_ex {α β : Type} (lib : Lib) {s f : Noun} (Good : α → β → Prop) (out : α → Noun)
+    (h : ∀ (gul : Noun) (tr : Trace) (Q : Option Tone → Prop),
+      (∀ a b, Good a b → Q (some (Tone.zero (out a)))) → Q (minkR lib gul tr s f)) :
+    ∃ a b, Good a b ∧ ∀ (gul : Noun) (tr : Trace), minkR lib gul tr s f = some (Tone.zero (out a)) := by
+  obtain ⟨a, b, hg, e⟩ := h (A 0) [] (fun t => ∃ a b, Good a b ∧ t = some (Tone.zero (out a)))
+    (fun a b hg => ⟨a, b, hg, rfl⟩)
+  exact ⟨a, b, hg, fun gul tr => minkR_of_nock lib gul tr (nock_of_minkR e)⟩
 
 /-- A part of the subject that the bell knows to be there (a definite read of its knowledge) is there. -/
 theorem slot_some_of_den {st : Store} (hS : st.OK) {ax : Nat} {p : List Bool} {k : K} {x : Noun}
