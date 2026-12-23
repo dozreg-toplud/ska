@@ -13,6 +13,10 @@ import lemmas.Link.Lib.Ca
 import lemmas.Link.Lib.Pi
 import lemmas.Link.Lib.Bits
 import lemmas.Link.Lib.LSet
+import lemmas.Link.Lib.Rep
+import lemmas.Link.Lib.SetOps
+import lemmas.Link.Lib.MapOps
+import lemmas.Link.Lib.TSet
 
 /-!
 # The library links of track LIB (the 222 library arms the compiler reaches)
