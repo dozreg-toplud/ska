@@ -72,6 +72,12 @@ theorem Sim.argNS {G G' : BG} (h : Sim G G') {t : Nat} {s : List Nat} (h0 : ArgN
 theorem Sim.srcND {G G' : BG} (h : Sim G G') {s : GenSf TM} (h0 : SrcNDv G s) : SrcNDv G' s :=
   fun o c hc q hq hd => h0 o c hc q hq (h.defB hd)
 
+theorem Sim.srcNS {G G' : BG} (h : Sim G G') {s : GenSf TM} {t : Nat} {g : List Nat} (h0 : SrcNS G s t g) :
+    SrcNS G' s t g := fun o c hc q hq hf => h0 o c hc q hq (h.gFrom hf)
+
+theorem Sim.entFar {G G' : BG} (h : Sim G G') {s : GenSf TM} {E : List (LazyEnt LS)} {t : Nat}
+    (h0 : EntFar G s E t) : EntFar G' s E t := fun e he p hp hf => h0 e he p hp (h.gFrom hf)
+
 theorem ArgNS.mono {G : BG} {t : Nat} {s s' : List Nat} (h0 : ArgNS G t s) (hs : ∀ r ∈ s', r ∈ s) :
     ArgNS G t s' :=
   fun y b j hb hj r hr hg hm => h0 y b j hb hj r hr hg (hs r hm)
@@ -172,8 +178,9 @@ theorem VwN.toG {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS} (
   ⟨fun F hF hA => h.live F hF hA,
     fun F X hF hA hFr hX hND hNS => h.arg F X hF hA hFr
       (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (mem_sideRegs_lazy.2 hm)⟩) hND hNS,
-    fun F hF hA hFr h0 => h.src F hF hA
-      (fun e he r hr => ⟨(hFr e he r hr).1, fun hm => (hFr e he r hr).2 (mem_sideRegs_lazy.2 hm)⟩) h0⟩
+    fun F X hF hA hFr hX h0 => h.src F X hF hA
+      (fun e he r hr => ⟨(hFr e he r hr).1, fun hm => (hFr e he r hr).2 (mem_sideRegs_lazy.2 hm)⟩)
+      (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (mem_sideRegs_lazy.2 hm)⟩) h0⟩
 
 theorem VwG.toN {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS}
     (h : VwG sa sb laz.ents th.there (flattenNeed laz.sure.ned) nex.laz.ents nex.th.there
@@ -181,8 +188,9 @@ theorem VwG.toN {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS}
   ⟨fun F hF hA => h.live F hF hA,
     fun F X hF hA hFr hX hND hNS => h.arg F X hF hA hFr
       (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (mem_sideRegs_lazy.1 hm)⟩) hND hNS,
-    fun F hF hA hFr h0 => h.src F hF hA
-      (fun e he r hr => ⟨(hFr e he r hr).1, fun hm => (hFr e he r hr).2 (mem_sideRegs_lazy.1 hm)⟩) h0⟩
+    fun F X hF hA hFr hX h0 => h.src F X hF hA
+      (fun e he r hr => ⟨(hFr e he r hr).1, fun hm => (hFr e he r hr).2 (mem_sideRegs_lazy.1 hm)⟩)
+      (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (mem_sideRegs_lazy.1 hm)⟩) h0⟩
 
 /-- **`+emit` of one block whose jumps pass no argument, between two sides with the same entries** (the form of
 the blocks of a `CallExt` that a pair tail takes from its caller; `E = []` there): from the state `s1`, whose
@@ -206,7 +214,7 @@ theorem VwG.emit {s1 s0 : GenSf TM} {b : Blob} {E : List (LazyEnt LS)} {t : Nat}
       hbo hok0 h0 (fun e he => (List.mem_append.1 he).elim (hE e) (hF e)) hself hargs hread
       (fun x hx => List.mem_singleton.2 (htgt x hx)) hdef
   exact ⟨fun F hF _ => (K F hF).1, fun F X hF _ _ _ hND _ => ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩,
-    fun F hF _ _ hS => (K F hF).2.2.2 hS⟩
+    fun F X hF _ _ _ hS => ⟨(K F hF).2.2.2.1 hS.1, (K F hF).2.2.2.2 _ _⟩⟩
 
 /-- **Two steps in a row.** -/
 theorem VwG.then {sa s1 sb : GenSf TM} {Ea Em Eb : List (LazyEnt LS)} {ta tm tb : Nat} {ga gm gb : List Nat}
@@ -219,7 +227,7 @@ theorem VwG.then {sa s1 sb : GenSf TM} {Ea Em Eb : List (LazyEnt LS)} {ta tm tb 
   have hA1 : ∀ F, FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F → FlightApart s1 ⟨Sure.bunt, Em⟩ F :=
     fun F hF hA => FlightApart.keep (sb := s1) (nex := ⟨⟨Sure.bunt, Em⟩, jmp0 0⟩) hA hF hent hwas
   refine ⟨fun F hF hA => (h1.live F hF hA).then (h2.live F (hF1 F hF) (hA1 F hF hA)),
-    fun F X hF hA hFr hX hND hNS => ?_, fun F hF hA hFr h0 => ?_⟩
+    fun F X hF hA hFr hX hND hNS => ?_, fun F X hF hA hFr hX h0 => ?_⟩
   · obtain ⟨a1, a2⟩ := h1.arg F X hF hA hFr hX hND hNS
     refine h2.arg F X (hF1 F hF) (hA1 F hF hA) (fun e he r hr => Nat.lt_of_lt_of_le (hFr e he r hr) hre)
       (fun r hr => ⟨Nat.lt_of_lt_of_le (hX r hr).1 hre, fun hm => ?_⟩) a1 a2
@@ -227,12 +235,17 @@ theorem VwG.then {sa s1 sb : GenSf TM} {Ea Em Eb : List (LazyEnt LS)} {ta tm tb 
     · have := (hX r hr).1
       omega
     · exact (hX r hr).2 h
-  · refine h2.src F (hF1 F hF) (hA1 F hF hA) (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr).1 hre,
-      fun hm => ?_⟩) (h1.src F hF hA hFr h0)
-    rcases hregs r hm with h | h
-    · have := (hFr e he r hr).1
-      omega
-    · exact (hFr e he r hr).2 h
+  · refine h2.src F X (hF1 F hF) (hA1 F hF hA) (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr).1 hre,
+      fun hm => ?_⟩) (fun r hr => ⟨Nat.lt_of_lt_of_le (hX r hr).1 hre, fun hm => ?_⟩)
+      (h1.src F X hF hA hFr hX h0)
+    · rcases hregs r hm with h | h
+      · have := (hFr e he r hr).1
+        omega
+      · exact (hFr e he r hr).2 h
+    · rcases hregs r hm with h | h
+      · have := (hX r hr).1
+        omega
+      · exact (hX r hr).2 h
 
 /-- **A step with a rider beside it**: the entries `R` and the sure registers `Xr` ride on both sides (the
 instance `F := R ++ F`, `X := Xr ++ X` of the step's own clauses).  The rider is old, apart from the registers
@@ -241,7 +254,8 @@ theorem VwG.frame {sa sb : GenSf TM} {Ea Eb : List (LazyEnt LS)} {ta tb : Nat} {
     (h : VwG sa sb Ea ta ga Eb tb gb) (R : List (LazyEnt LS)) (Xr : List Nat) (hRo : FlightOK sa R)
     (hRa : FlightApart sa ⟨Sure.bunt, Ea⟩ R)
     (hRr : ∀ e ∈ R, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re ∧ r ∉ sideRegs Ea ga)
-    (hXr : ∀ r ∈ Xr, r < sa.g.re ∧ r ∉ sideRegs Ea ga) :
+    (hXr : ∀ r ∈ Xr, r < sa.g.re ∧ r ∉ sideRegs Ea ga)
+    (hRf : ∀ F, EntFar (viewE (Ea ++ (R ++ F)) sa) sa R ta → EntFar (viewE (Eb ++ (R ++ F)) sb) sb R tb) :
     VwG sa sb (Ea ++ R) ta (ga ++ Xr) (Eb ++ R) tb (gb ++ Xr) := by
   have hO : ∀ F, FlightOK sa F → FlightOK sa (R ++ F) := fun F hF e he =>
     (List.mem_append.1 he).elim (hRo e) (hF e)
@@ -252,7 +266,7 @@ theorem VwG.frame {sa sb : GenSf TM} {Ea Eb : List (LazyEnt LS)} {ta tb : Nat} {
     rcases mem_sideRegs.1 hr with h | ⟨e, he, h⟩
     · exact mem_sideRegs.2 (Or.inl (List.mem_append_left _ h))
     · exact mem_sideRegs.2 (Or.inr ⟨e, List.mem_append_left _ he, h⟩)
-  refine ⟨fun F hF hAF => ?_, fun F X hF hAF hFr hX hND hNS => ?_, fun F hF hAF hFr h0 => ?_⟩
+  refine ⟨fun F hF hAF => ?_, fun F X hF hAF hFr hX hND hNS => ?_, fun F X hF hAF hFr hX h0 => ?_⟩
   · have a := (h.live (R ++ F) (hO F hF) (hA F hAF)).wide Xr
     simpa only [List.append_assoc] using a
   · have a := h.arg (R ++ F) (Xr ++ X) (hO F hF) (hA F hAF)
@@ -261,11 +275,26 @@ theorem VwG.frame {sa sb : GenSf TM} {Ea Eb : List (LazyEnt LS)} {ta tb : Nat} {
         (fun h' => ⟨(hX r h').1, fun hm => (hX r h').2 (hsub r hm)⟩))
       (by simpa only [List.append_assoc] using hND) (by simpa only [List.append_assoc] using hNS)
     simpa only [List.append_assoc] using a
-  · have a := h.src (R ++ F) (hO F hF) (hA F hAF)
+  · have e1 : viewE (Ea ++ R ++ F) sa = viewE (Ea ++ (R ++ F)) sa := by rw [List.append_assoc]
+    have e2 : viewE (Eb ++ R ++ F) sb = viewE (Eb ++ (R ++ F)) sb := by rw [List.append_assoc]
+    obtain ⟨⟨p1, p2⟩, p3, p4⟩ := h0
+    rw [e1] at p1 p3 p4
+    rw [List.append_assoc] at p2 p3
+    obtain ⟨⟨q1, q2⟩, q3, q4⟩ := h.src (R ++ F) (Xr ++ X) (hO F hF) (hA F hAF)
       (fun e he r hr => (List.mem_append.1 he).elim (fun h' => hRr e h' r hr)
         (fun h' => ⟨(hFr e h' r hr).1, fun hm => (hFr e h' r hr).2 (hsub r hm)⟩))
-      (by simpa only [List.append_assoc] using h0)
-    simpa only [List.append_assoc] using a
+      (fun r hr => (List.mem_append.1 hr).elim (hXr r)
+        (fun h' => ⟨(hX r h').1, fun hm => (hX r h').2 (hsub r hm)⟩))
+      ⟨⟨p1, p2⟩, p3, p4.sub (fun e he => List.mem_append_left _ he)⟩
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+    · rw [e2]; exact q1
+    · rw [List.append_assoc]; exact q2
+    · rw [e2, List.append_assoc]; exact q3
+    · rw [e2]
+      intro e he
+      rcases List.mem_append.1 he with h' | h'
+      · exact q4 e h'
+      · exact hRf F (p4.sub (fun e he => List.mem_append_right _ he)) e h'
 
 /-- **The side behind up to the order** of its entries and of its sure registers. -/
 theorem VwG.congrB {sa sb : GenSf TM} {Ea Eb Eb' : List (LazyEnt LS)} {ta tb : Nat} {ga gb gb' : List Nat}
@@ -275,7 +304,7 @@ theorem VwG.congrB {sa sb : GenSf TM} {Ea Eb Eb' : List (LazyEnt LS)} {ta tb : N
     (List.mem_append.1 he).elim (fun a => List.mem_append_left _ ((hE e).2 a)) (List.mem_append_right _)
   have h2 : ∀ F : List (LazyEnt LS), ∀ e ∈ Eb' ++ F, e ∈ Eb ++ F := fun F e he =>
     (List.mem_append.1 he).elim (fun a => List.mem_append_left _ ((hE e).1 a)) (List.mem_append_right _)
-  refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F hF hA hFr h0 => ?_⟩
+  refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F X hF hA hFr hX h0 => ?_⟩
   · intro h' hh' r hr
     rcases h.live F hF hA h' hh' r (Live.viewE_sub (h1 F) hr) with a | a
     · exact Or.inl ((hg r).2 a)
@@ -283,8 +312,11 @@ theorem VwG.congrB {sa sb : GenSf TM} {Ea Eb Eb' : List (LazyEnt LS)} {ta tb : N
   · obtain ⟨a1, a2⟩ := h.arg F X hF hA hFr hX hND hNS
     exact ⟨(viewE_sim (h2 F)).argND a1, ((viewE_sim (h2 F)).argNS a2).mono (fun r hr =>
       (List.mem_append.1 hr).elim (fun a => List.mem_append_left _ ((hg r).1 a)) (List.mem_append_right _))⟩
-  · have a := h.src F hF hA hFr h0
-    exact ⟨(viewE_sim (h2 F)).srcND a.1, a.2.mono (h2 F)⟩
+  · have a := h.src F X hF hA hFr hX h0
+    exact ⟨⟨(viewE_sim (h2 F)).srcND a.1.1, a.1.2.mono (h2 F)⟩,
+      ((viewE_sim (h2 F)).srcNS a.2.1).mono (fun r hr =>
+        (List.mem_append.1 hr).elim (fun a => List.mem_append_left _ ((hg r).1 a)) (List.mem_append_right _)),
+      fun e he => (viewE_sim (h2 F)).entFar a.2.2 e ((hE e).1 he)⟩
 
 /-! ## 3. The two compositions of a pair site -/
 
@@ -303,14 +335,16 @@ theorem VwG.rideThen {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nq nex : 
     (hregs : ∀ r ∈ lazyRegs nq.laz, sa.g.re ≤ r ∨ r ∈ lazyRegs laz)
     (hregR : ∀ r ∈ sideRegs R Xr, sa.g.re ≤ r ∨ r ∈ lazyRegs laz)
     (hRo : FlightOK s1 R) (hRa : FlightApart s1 nq.laz R)
-    (hRr : ∀ r ∈ sideRegs R Xr, r < s1.g.re ∧ r ∉ lazyRegs nq.laz) :
+    (hRr : ∀ r ∈ sideRegs R Xr, r < s1.g.re ∧ r ∉ lazyRegs nq.laz)
+    (hRf : ∀ F, EntFar (viewE (nq.laz.ents ++ (R ++ F)) s1) s1 R nq.th.there →
+      EntFar (viewE (nex.laz.ents ++ (R ++ F)) sb) sb R nex.th.there) :
     VwG sa sb laz.ents th.there (flattenNeed laz.sure.ned) (nex.laz.ents ++ R) nex.th.there
       (flattenNeed nex.laz.sure.ned ++ Xr) := by
   have B := h2.toG.frame R Xr hRo hRa
     (fun e he r hr => ⟨(hRr r (mem_sideRegs.2 (Or.inr ⟨e, he, hr⟩))).1, fun hm =>
       (hRr r (mem_sideRegs.2 (Or.inr ⟨e, he, hr⟩))).2 (mem_sideRegs_lazy.1 hm)⟩)
     (fun r hr => ⟨(hRr r (mem_sideRegs.2 (Or.inl hr))).1, fun hm =>
-      (hRr r (mem_sideRegs.2 (Or.inl hr))).2 (mem_sideRegs_lazy.1 hm)⟩)
+      (hRr r (mem_sideRegs.2 (Or.inl hr))).2 (mem_sideRegs_lazy.1 hm)⟩) hRf
   refine h1.then B hbo hre (fun q hq => (List.mem_append.1 hq).elim (hent q) (hentR q)) hwas (fun r hr => ?_)
   rcases mem_sideRegs_app.1 hr with h | h
   · exact (hregs r (mem_sideRegs_lazy.1 h)).imp id mem_sideRegs_lazy.2
@@ -339,7 +373,9 @@ theorem VwN.pairTail {s1 s5 s6 s7 : GenSf TM} {lazG lazP : Lazy LS} {thG : Jmp} 
     (hbo56 : s5.g.bo ≤ s6.g.bo) (hre56 : s5.g.re ≤ s6.g.re)
     (hentS : ∀ q ∈ nexSub.laz.ents, s5.g.bo ≤ q.o ∨ ∃ e ∈ lazP.ents, e.o = q.o)
     (hwas56 : ∀ l, l < s5.g.bo → (HoonMap.get s6.sofp l).isSome = true → (HoonMap.get s5.sofp l).isSome = true)
-    (hregS : ∀ r ∈ lazyRegs nexSub.laz, s5.g.re ≤ r ∨ r ∈ lazyRegs lazP) :
+    (hregS : ∀ r ∈ lazyRegs nexSub.laz, s5.g.re ≤ r ∨ r ∈ lazyRegs lazP)
+    (hfar : ∀ F, EntFar (viewE (lazP.ents ++ (nexFol.laz.ents ++ F)) s5) s5 nexFol.laz.ents nexFol.th.there →
+      EntFar (viewE (nexSub.laz.ents ++ (nexFol.laz.ents ++ F)) s6) s6 nexFol.laz.ents nexSub.th.there) :
     VwN s1 s7 lazG thG nex := by
   have A : VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned) (lazP.ents ++ nexFol.laz.ents)
       nexFol.th.there (flattenNeed lazP.sure.ned ++ flattenNeed nexFol.laz.sure.ned) :=
@@ -350,7 +386,7 @@ theorem VwN.pairTail {s1 s5 s6 s7 : GenSf TM} {lazG lazP : Lazy LS} {thG : Jmp} 
     ⟨(hFr r (mem_sideRegs_lazy.1 hr)).1, fun hm => (hFr r (mem_sideRegs_lazy.1 hr)).2 (mem_sideRegs_lazy.1 hm)⟩
   have B := hP.toG.frame nexFol.laz.ents (flattenNeed nexFol.laz.sure.ned) hFo hFa
     (fun e he r hr => hFreg r (mem_sideRegs.2 (Or.inr ⟨e, he, hr⟩)))
-    (fun r hr => hFreg r (mem_sideRegs.2 (Or.inl hr)))
+    (fun r hr => hFreg r (mem_sideRegs.2 (Or.inl hr))) hfar
   have AB := A.then B hbo15 hre15 (fun q hq => (List.mem_append.1 hq).elim (hentP q) (hentF q)) hwas15
     (fun r hr => by
       rcases mem_sideRegs_app.1 hr with h | h
@@ -377,11 +413,12 @@ jump of the view passes.  The form of the brackets of a hint carries such regist
 (`VwG s0 sb E t (g ++ Y) E' t' (g' ++ Y)`); this step puts them there. -/
 theorem VwG.fresh {s s' : GenSf TM} {E : List (LazyEnt LS)} {t : Nat} {g Y : List Nat}
     (hbl : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft) (hsp : s'.sofp = s.sofp)
-    (hY : ∀ ents y b j, viewE ents s y = some b → j ∈ getJmps b.fin → ∀ r, some r ∈ j.args → r ∉ Y) :
+    (hY : ∀ ents y b j, viewE ents s y = some b → j ∈ getJmps b.fin → ∀ r, some r ∈ j.args → r ∉ Y)
+    (hYs : ∀ F, SrcNS (viewE (E ++ F) s) s t Y) :
     VwG s s' E t g E t (g ++ Y) := by
   have hV : ∀ ents, viewE ents s' = viewE ents s := fun ents => viewE_eq hbl hc hso hsp
   refine ⟨fun F _ _ => LiveRel.sameView (hV _) (fun _ h => h) (fun r h => List.mem_append_left _ h),
-    fun F X _ _ _ _ hND hNS => ?_, fun F _ _ _ h0 => ?_⟩
+    fun F X _ _ _ _ hND hNS => ?_, fun F X _ _ _ _ h0 => ?_⟩
   · rw [hV]
     refine ⟨hND, fun y b j hb hj r hr hg hm => ?_⟩
     rcases List.mem_append.1 hm with h | h
@@ -389,7 +426,14 @@ theorem VwG.fresh {s s' : GenSf TM} {E : List (LazyEnt LS)} {t : Nat} {g Y : Lis
       · exact hNS y b j hb hj r hr hg (List.mem_append_left _ h)
       · exact hY _ y b j hb hj r hr h
     · exact hNS y b j hb hj r hr hg (List.mem_append_right _ h)
-  · exact ⟨by rw [hV]; exact SrcNDv.eq hc hso h0.1, SrcAp.eq hc hso hsp h0.2⟩
+  · have a := SrcSide.eq hbl hc hso hsp h0
+    refine ⟨a.1, fun o c hc' q hq hf hm => ?_, a.2.2⟩
+    rcases List.mem_append.1 hm with h | h
+    · rcases List.mem_append.1 h with h | h
+      · exact a.2.1 o c hc' q hq hf (List.mem_append_left _ h)
+      · have hf' : GFrom (viewE (E ++ F) s) o t := by rw [← hV]; exact hf
+        exact SrcNS.eq hc hso (hYs F) o c hc' q hq hf' h
+    · exact a.2.1 o c hc' q hq hf (List.mem_append_right _ h)
 
 /-! ## 4. The tail of a pair from any side; a flat side in front -/
 
@@ -415,7 +459,9 @@ theorem VwG.pairTail {s1 s5 s6 s7 : GenSf TM} {Ea : List (LazyEnt LS)} {ta : Nat
     (hbo56 : s5.g.bo ≤ s6.g.bo) (hre56 : s5.g.re ≤ s6.g.re)
     (hentS : ∀ q ∈ nexSub.laz.ents, s5.g.bo ≤ q.o ∨ ∃ e ∈ lazP.ents, e.o = q.o)
     (hwas56 : ∀ l, l < s5.g.bo → (HoonMap.get s6.sofp l).isSome = true → (HoonMap.get s5.sofp l).isSome = true)
-    (hregS : ∀ r ∈ lazyRegs nexSub.laz, s5.g.re ≤ r ∨ r ∈ lazyRegs lazP) :
+    (hregS : ∀ r ∈ lazyRegs nexSub.laz, s5.g.re ≤ r ∨ r ∈ lazyRegs lazP)
+    (hfar : ∀ F, EntFar (viewE (lazP.ents ++ (nexFol.laz.ents ++ F)) s5) s5 nexFol.laz.ents nexFol.th.there →
+      EntFar (viewE (nexSub.laz.ents ++ (nexFol.laz.ents ++ F)) s6) s6 nexFol.laz.ents nexSub.th.there) :
     VwG s1 s7 Ea ta ga nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned) := by
   have A : VwG s1 s5 Ea ta ga (lazP.ents ++ nexFol.laz.ents)
       nexFol.th.there (flattenNeed lazP.sure.ned ++ flattenNeed nexFol.laz.sure.ned) :=
@@ -426,7 +472,7 @@ theorem VwG.pairTail {s1 s5 s6 s7 : GenSf TM} {Ea : List (LazyEnt LS)} {ta : Nat
     ⟨(hFr r (mem_sideRegs_lazy.1 hr)).1, fun hm => (hFr r (mem_sideRegs_lazy.1 hr)).2 (mem_sideRegs_lazy.1 hm)⟩
   have B := hP.toG.frame nexFol.laz.ents (flattenNeed nexFol.laz.sure.ned) hFo hFa
     (fun e he r hr => hFreg r (mem_sideRegs.2 (Or.inr ⟨e, he, hr⟩)))
-    (fun r hr => hFreg r (mem_sideRegs.2 (Or.inl hr)))
+    (fun r hr => hFreg r (mem_sideRegs.2 (Or.inl hr))) hfar
   have AB := A.then B hbo15 hre15 (fun q hq => (List.mem_append.1 hq).elim (hentP q) (hentF q)) hwas15
     (fun r hr => by
       rcases mem_sideRegs_app.1 hr with h | h
@@ -458,20 +504,21 @@ structure VwHG (sa sb : GenSf TM) (H : List Nat) (Eb : List (LazyEnt LS)) (tb : 
     (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) → (∀ r ∈ X, r < sa.g.re) →
     ArgND (viewE F sa) → (∀ h ∈ H, ArgNS (viewE F sa) h X) →
     ArgND (viewE (Eb ++ F) sb) ∧ ArgNS (viewE (Eb ++ F) sb) tb (gb ++ X)
-  src : ∀ F : List (LazyEnt LS), FlightOK sa F → (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) →
-    SrcNDv (viewE F sa) sa ∧ SrcAp F sa → SrcNDv (viewE (Eb ++ F) sb) sb ∧ SrcAp (Eb ++ F) sb
+  src : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F →
+    (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) → (∀ r ∈ X, r < sa.g.re) →
+    SrcNDv (viewE F sa) sa ∧ SrcAp F sa → (∀ h ∈ H, SrcNS (viewE F sa) sa h X) → SrcSide sb Eb F tb (gb ++ X)
 
 /-- The flat clauses of a call are the form from the heads to the side of the need handed back. -/
 theorem VwHG.toF {sa sb : GenSf TM} {H : List Nat} {nex : NextL LS}
     (h : VwHG sa sb H nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned)) : VwF sa sb H nex :=
   ⟨fun F hF => h.live F hF, fun F X hF hFr hX hND hNS => h.arg F X hF hFr hX hND hNS,
-    fun F hF hFr h0 => h.src F hF hFr h0⟩
+    fun F X hF hFr hX h0 hS => h.src F X hF hFr hX h0 hS⟩
 
 /-- The other way. -/
 theorem VwF.toHG {sa sb : GenSf TM} {H : List Nat} {nex : NextL LS} (h : VwF sa sb H nex) :
     VwHG sa sb H nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned) :=
   ⟨fun F hF => h.live F hF, fun F X hF hFr hX hND hNS => h.arg F X hF hFr hX hND hNS,
-    fun F hF hFr h0 => h.src F hF hFr h0⟩
+    fun F X hF hFr hX h0 hS => h.src F X hF hFr hX h0 hS⟩
 
 /-- **`+emit` of one block whose jumps pass no argument, from a flat side**: the targets of the block are heads
 of the side before; every register that the block reads before it defines it is of `sr`. -/
@@ -487,7 +534,7 @@ theorem VwHG.emit {s1 s0 : GenSf TM} {b : Blob} {H sr : List Nat}
     vw_emit (b := b) (H := H) (gs := []) (sr := sr) (F := F) hbl hc hso hsp hbo hok0 h0 hF hself hargs hread
       htgt (fun r hr => by cases hr)
   exact ⟨fun F hF => (K F hF).1, fun F X hF _ _ hND _ => ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩,
-    fun F hF _ hS => (K F hF).2.2.2 hS⟩
+    fun F X hF _ _ hS _ => ⟨(K F hF).2.2.2.1 hS, (K F hF).2.2.2.2 _ _⟩⟩
 
 /-- **A step from a flat side, then a step between two sides.**  The entries and the registers of the side
 between are new for the state before. -/
@@ -501,18 +548,21 @@ theorem VwHG.then {sa s1 sb : GenSf TM} {H : List Nat} {Em Eb : List (LazyEnt LS
     have a2 : sa.g.bo ≤ q.o := hent q hq
     omega
   refine ⟨fun F hF => (h1.live F hF).then (h2.live F (hF1 F hF) (hA1 F hF)),
-    fun F X hF hFr hX hND hNS => ?_, fun F hF hFr h0 => ?_⟩
+    fun F X hF hFr hX hND hNS => ?_, fun F X hF hFr hX h0 hS => ?_⟩
   · obtain ⟨a1, a2⟩ := h1.arg F X hF hFr hX hND hNS
     exact h2.arg F X (hF1 F hF) (hA1 F hF) (fun e he r hr => Nat.lt_of_lt_of_le (hFr e he r hr) hre)
       (fun r hr => ⟨Nat.lt_of_lt_of_le (hX r hr) hre, fun hm => by
         have b1 := hregs r hm
         have b2 := hX r hr
         omega⟩) a1 a2
-  · exact h2.src F (hF1 F hF) (hA1 F hF) (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr) hre,
+  · exact h2.src F X (hF1 F hF) (hA1 F hF) (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr) hre,
       fun hm => by
         have b1 := hregs r hm
         have b2 := hFr e he r hr
-        omega⟩) (h1.src F hF hFr h0)
+        omega⟩) (fun r hr => ⟨Nat.lt_of_lt_of_le (hX r hr) hre, fun hm => by
+        have b1 := hregs r hm
+        have b2 := hX r hr
+        omega⟩) (h1.src F X hF hFr hX h0 hS)
 
 end Formalization.SkaModel.Total
 

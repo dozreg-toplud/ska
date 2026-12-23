@@ -546,7 +546,7 @@ theorem VwG.emitHop {s : GenSf TM} {E : List (LazyEnt LS)} {th : Jmp} {g : List 
       (by intro t ht'; simp [finTargets] at ht'; exact List.mem_singleton.2 ht')
       (fun r hr _ => hr)
   exact ⟨fun F hF _ => (K F hF).1, fun F X' hF _ _ _ hND _ => ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩,
-    fun F hF _ _ hS => (K F hF).2.2.2 hS⟩
+    fun F X' hF _ _ _ hS => ⟨(K F hF).2.2.2.1 hS.1, (K F hF).2.2.2.2 _ _⟩⟩
 
 theorem jmpArg_finRegs {fin : Termin} {j : Jmp} {r : Nat} (hj : j ∈ getJmps fin) (hr : some r ∈ j.args) :
     r ∈ finRegs fin := by
@@ -601,6 +601,13 @@ theorem hop_noReach {s : GenSf TM} (hok : StOK s) {th : Jmp} (ht : th.there < s.
     have := (hok.lab y b0 hb0').2 _ hin
     omega
 
+/-- No block jumps to the hop block. -/
+theorem hop_noJmpV {s : GenSf TM} (hok : StOK s) {th : Jmp} (ht : th.there < s.g.bo) :
+    ∀ y b0, HoonMap.get (hopS s th).g.blocks y = some b0 → s.g.bo ∉ finTargets b0.fin :=
+  (((NoJmp.of_ge hok (Nat.le_refl _)).emit ⟨[], [], Termin.hop th⟩ (fun hm => by
+    have := List.mem_singleton.1 hm
+    omega)) : NoJmp (hopS s th) s.g.bo).blk
+
 /-! ## 4. The view law of `+copy` -/
 
 /-- **The view law of `+copy`**: the three view clauses between the side of the two needs at `then.first` and
@@ -630,6 +637,7 @@ theorem VwG.copy {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
     (StOK.vargs hok1)
     (fun c e y hc hy => unproxy_lt hok1 (hok1.soft.req c e hc y hy).1)
     (fun F _ c e y hc _ _ => hop_noReach hok ht _ (hok.key_lt hc))
+    (hop_noJmpV hok ht) (hok.soft_none (Nat.le_refl _)) hok1.sofp
   rw [hth]
   exact A.then B (Nat.le_succ _) (Nat.le_refl _) (fun q hq => Or.inr ⟨q, hq, rfl⟩) (fun l _ h => h)
     (fun r hr => Or.inr hr)
@@ -642,4 +650,5 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.VwG.emitHop
 #print axioms Formalization.SkaModel.Total.StOK.vargs
 #print axioms Formalization.SkaModel.Total.hop_noReach
+#print axioms Formalization.SkaModel.Total.hop_noJmpV
 #print axioms Formalization.SkaModel.Total.VwG.copy

@@ -5,6 +5,7 @@ import lemmas.RunS.RunTrapFit
 import lemmas.RunS.RunBornMean
 import lemmas.RunS.RunBornReb
 import lemmas.RunS.RunPairBorn
+import lemmas.RunS.RunVwBorn
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -93,14 +94,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
           subst e
           exact (P.own.th hn).lp)
       edges := fun hok => (P.edges hok).seqT hE P.bo_le
-        (by
-          rcases P.th_new with a | a
-          · exact ⟨Or.inl a, fun _ => P.th_nojmp (NoJmp.of_elt hok a)⟩
-          · have a' : nb.th.there = th.there := a
-            rw [a']
-            exact ⟨Or.inr rfl, fun b => by
-              have := P.th_nojmp (by rw [a']; exact NoJmp.of_elt hok b)
-              rw [a'] at this; exact this⟩)
+        (P.tgt hok (Nat.le_refl _) ⟨Or.inr rfl, fun a => NoJmp.of_elt hok a⟩)
       own := ⟨P.own.old.transX X.owns P.bo_le hexA, fun _ => hOw,
         ⟨fun _ => hOw, fun q hq => X.owns.1 _ (eo q hq) (hexE q hq) (P.own.g.ent q hq)⟩⟩
       defs := P.defs.trans hD P.re_le (fun _ _ h => h.elim)
@@ -206,7 +200,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (h2q : rq (CGoalL.next n1.laz (jmp0 epil)) region s2 = some (nf, s3))
     (h3 : liftS (lazyBound nf region) s3 = some (nb, s4))
     (hnE : FamG sa laz → ∀ x ∈ Opt.poleRegs opE, NoFam sa x) :
-    pre s4 ∧ PostNX (fun x => x ∈ Opt.poleRegs opE) sa s4 laz th region nb ∧
+    pre s4 ∧ PostNX (fun x => x ∈ Opt.poleRegs opE) sa s4 laz th region nb False ∧
     (Total.VwTodo → ∀ X : List Nat, (∀ x ∈ Opt.poleRegs opE, x ∈ X) →
       (∀ x ∈ X, x < sa.g.re ∧ x ∉ lazyRegs laz) →
       Total.VwG sa s4 laz.ents th.there (flattenNeed laz.sure.ned ++ X) nb.laz.ents nb.th.there
@@ -245,7 +239,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have ok2 : StOK (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) :=
     StOK_emitOp F1.ok G1.th_args ht1 G1.th_soft opE hdE (fun x hx => by rw [F3r]; exact (huE x hx).1)
   have P12 := emit_post region opE F1.ok G1 St1 ok2 hdE
-  have PA2 := F1.toPostN1.then P12
+  have PA2 := F1.toPostN1.then P12 False (fun h => h.elim)
   have FA2 : FamP sa (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) laz n1.laz := fun hF => by
     obtain ⟨g1, f1⟩ := F1.fam hF
     obtain ⟨g2, f2⟩ := emit_fam opE F1.ok G1 (fun x hx => by
@@ -268,7 +262,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have g2 : Ents E (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) n1.laz :=
     fun x hx => hE.mono s1 _ x (F2 x hx) rfl (fun _ _ => rfl)
   obtain ⟨hp3, P23, R23, g3⟩ := hq n1.laz (jmp0 s1.g.bo) region _ s3 nf h2q pre2 ok2 G2 g2 St2
-  have PA3 := PA2.then P23.toPostN1
+  have PA3 := PA2.then P23.toPostN1 False (fun h => h.elim)
   have FA3 : FamP sa s3 laz nf.laz := (FA2).then (P23.fam) PA2.re_le
   have NA3 : Names sa s3 (fun x => x ∈ lazyRegs laz ∨ x ∈ Opt.poleRegs opE)
       (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
@@ -276,7 +270,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have G3 := P23.goalN
   have St3 : StatPre s3 (CGoalL.next nf.laz nf.th) region := StatPre.of_next P23.norm P23.keys P23.lax P23.normB
   obtain ⟨P34, g4, hbunt, hnb, hs43, F6⟩ := lazyBound_step (gul := gul) env code hE region P23.ok G3 St3 g3 h3
-  have PA4 := PA3.then P34.toPostN1
+  have PA4 := PA3.then P34.toPostN1 False (fun h => h.elim)
   have FA4 : FamP sa s4 laz nb.laz := (FA3).then (P34.fam) PA3.re_le
   have NA4 : Names sa s4 (fun x => x ∈ lazyRegs laz ∨ x ∈ Opt.poleRegs opE)
       (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
@@ -620,7 +614,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       obtain ⟨c', hc', hf'⟩ := hgrow _ c0 r hc0 hf0
       exact ⟨c', by rw [hS5]; exact hc', by rw [hS5]; exact hf'⟩
   have hXB : ∀ x, x ∈ Opt.poleRegs (Pole.hme b (flattenNeed subNed) body) → R ≤ x := fun x h => (hreg x h).1
-  have PQ : PostN (rew sx R) S5 laz th region ⟨nb.laz, jmp0 (s4.g.bo + 3)⟩ :=
+  have PQ : PostNH (rew sx R) S5 laz th region ⟨nb.laz, jmp0 (s4.g.bo + 3)⟩ :=
     (PB.rew_base hR hXB).extX X (fun o ho e => by
         have h1 : o < sx.g.bo := ho
         omega) (fun q hq e => hepE q hq e) (by omega) hb5 hso5
@@ -677,8 +671,28 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         have h0 := hNB r (PB.defs r (hreg r hr).2 (hnl r hr) (hno r hr))
         rw [hS5] at h0
         exact h0) rfl (fun _ ep body ha => by cases ha; exact hepB)
-  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailB (gul := gul) env code PreOK.envIf hE rp p hp region PQ.toH
-    (fun hT => hT.g _ _ _ _ _ _ _ _)
+  -- the view clauses of the operand of the pair's tail, in the form between two sides: the registers of `sub-ned`
+  -- join the side at the step from `rew sx R` to `sx` and ride through the bracket (`VB`); the birth of the soft
+  -- call of the deferred `%mean` moves them into the entry at the new soft label (`VwG.bornMean`)
+  have VQ : Total.VwTodo → Total.VwG (rew sx R) S5 laz.ents th.there (flattenNeed laz.sure.ned)
+      (nb.laz.ents ++ (softLaz (s4.g.bo + 4) subNed).ents) (s4.g.bo + 3)
+      (flattenNeed nb.laz.sure.ned ++ flattenNeed (softLaz (s4.g.bo + 4) subNed).sure.ned) := fun hT =>
+    Total.VwG.freshThen (s := rew sx R) (s' := sx) rfl rfl rfl rfl (Nat.le_refl _) hR
+      (fun ents y b j hb hj r hr hm => by
+        obtain ⟨b', hb', hf⟩ := Total.viewE_args_open hb hj hr
+        exact (hun r hm).blk y b' hb' (List.mem_append_right _ hf))
+      (fun r hr => (hreg r hr).1)
+      (PB.toPostN1.toPostN0.vwgThen hG
+        (VB hT (flattenNeed subNed) (fun x hx => by simpa [Opt.poleRegs] using hx)
+          (fun x hx => ⟨(hreg x hx).2, hnl x hx⟩))
+        (by
+          have ok5 := X.ok
+          rw [hS5] at ok5 ⊢
+          exact Total.VwG.bornMean PB.ok ok5 ht4 rfl
+            (fun e he => eo4 ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)) hsc))
+      (fun F o c hc q hq _ hm => (((hun _ hm).call o c hc).2.2 q hq).1 rfl)
+  obtain ⟨VW, hpb, PP, gb, EQT⟩ := pair_tailB_core (gul := gul) env code PreOK.envIf hE rp p hp region PQ.toH
+    VQ
     (sK := rew s4 R) (by show sx.g.bo ≤ s4.g.bo; exact PB.bo_le) (by show s4.g.bo ≤ S5.g.bo; omega)
     (Nat.le_refl _) eo4
     (fun q hq p' hp' => by
@@ -709,7 +723,11 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         cases hp'
         exact ⟨bornRec (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some (epil, body)) none)
           s4.g.bo, by rw [bornS_soft, if_pos rfl], Or.inl hr⟩)
-  refine ⟨hpb, PP, gb, ?_⟩
+  -- the view of the whole case from `rew sx R`, with no guard: an old label that is soft behind the birth was
+  -- soft behind the bracket (the birth keeps the old labels), so soft in `sx`
+  refine ⟨hpb, PP, VW (fun l hl h => PB.toPostN1.toPostN0.softWas hG l hl (by
+    rw [X.sofp_old l (Nat.lt_of_lt_of_le (show l < sx.g.bo from hl) PB.bo_le)] at h
+    exact h)), gb, ?_⟩
   -- the equation
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hRd hSome
   cases fuel with

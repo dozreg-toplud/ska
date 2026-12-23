@@ -8,7 +8,6 @@ import lemmas.Link.MoldsGen
 import lemmas.Link.StdLib
 import lemmas.Link.Lib.All
 import lemmas.Link.ModelAux
-import lemmas.Link.Gen.Movable.L2
 import lemmas.Link.Gen.Lay.L2
 import lemmas.Link.Gen.Lax.L2
 import lemmas.Link.Gen.Comp.L2
@@ -56,6 +55,16 @@ import lemmas.Link.Gen.Forl.L2
 import lemmas.Link.Gen.SoftSf.L2
 import lemmas.Link.Gen.Prune.L2
 import lemmas.Link.Gen.Sweep.L2
+import lemmas.Link.Gen.MeetMoves.L2
+import lemmas.Link.Gen.LazyBound.L2
+import lemmas.Link.Gen.LazeFrom.L2
+import lemmas.Link.Gen.Hinted.L2
+import lemmas.Link.Gen.SoftLook.L2
+import lemmas.Link.Gen.AliasJ.L2
+import lemmas.Link.Gen.Middle.L2
+import lemmas.Link.Gen.LazeCopy.L2
+import lemmas.Link.Gen.ColeMatch.L2
+import lemmas.Link.Gen.Size.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All

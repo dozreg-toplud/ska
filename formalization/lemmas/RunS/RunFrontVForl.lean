@@ -392,8 +392,14 @@ theorem VwG.forl {s1 s3 : GenSf TM} {r o : Nat} {fin : Termin} {sr : List Nat}
     VwG s1 (emitS s3 ⟨[], [], fin⟩) [] o [r] [] s3.g.bo sr := by
   have K := fun (F : List (LazyEnt LS)) (hF : FlightOK s1 F) =>
     forl_vwF (F := F) hok ho hso hr hrc hbl3 hc3 hso3 hsp3 hbo3 hok3 hfin hargs hreads hF
+  -- the new half of `src`: no block jumps to the new block, which is no block of a bond
+  have hb3 : s3.g.bo = s1.g.bo + 3 := hbo3
+  have hnj : ∀ y b0, HoonMap.get (emitS s3 ⟨[], [], fin⟩).g.blocks y = some b0 → s3.g.bo ∉ finTargets b0.fin :=
+    ((NoJmp.of_ge hok3 (Nat.le_refl _)).emit ⟨[], [], fin⟩ (fun hm => by
+      rcases hfin _ hm with h | h <;> omega)).blk
   exact ⟨fun F hF _ => (K F hF).1, fun F X hF _ hFr _ hND _ => ⟨(K F hF).2.1 hFr hND, (K F hF).2.2.1 _⟩,
-    fun F hF _ _ hS => (K F hF).2.2.2 hS⟩
+    fun F X hF _ _ _ hS => ⟨(K F hF).2.2.2 hS.1, SrcNS.of_noJmp hnj (hok3.soft_none (Nat.le_refl _)) _,
+      EntFar.nil _ _ _⟩⟩
 
 end Formalization.SkaModel.Total
 

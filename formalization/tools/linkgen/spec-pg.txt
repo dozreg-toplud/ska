@@ -154,3 +154,43 @@
     trap=dict(of='s6/comp/$/run/$', name='simple-next', rec=False, res='next', vars=[('goal', 'goal')],
               subj='C {part:btr} (C {part:rgt} (C (C mono (C nom (C {goal} (C region sup)))) {door}))'),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+uni-ju` (Hoon 1071; run three, header case (D)): a WET curried gate, `|*  a=(jug)` / `|*  b=_a`.  No header is
+# read: its two bells are `trap` entries with their own subject.  `s8/uni-ju/$/$` is the inner gate on `[b <outer
+# gate>]`, the outer gate `[ubat a ctx]` (its battery a constant of the store: the leaf `{part:ubat}`), so `a` is a
+# variable of the bell; `/^0/$` is the gate of its `rep:by`.  Model: track ST's `Jug.uniJu` at jugs keyed and filled
+# by nouns, as the fold of the gate (track DRV's `uniJu_fold`, `jugNoun_zero` of lemmas/Link/Drv/JugD.lean).  The
+# library links at a noun key and the shape of a treap's noun: lemmas/Link/Pg/JugN.lean.  The test `=(~ b)` is split
+# before the run (`treapNoun_cases`): the bunt of the gate's sample reads `n.b`, so the run needs the node.
+'s8/uni-ju/$/$/^0/$': dict(model='uniJuStep', call='uniJuStep p q a', imports=['lemmas.Link.Pg.JugN'], extra=['uniJuStep', 'getJuPg_l2', 'uniInN_l2', 'putByN_l2'],
+    trap=dict(of='s8/uni-ju/$', name='step', rec=False, res='(jug * *)', vars=[('p', '*'), ('q', '(set *)'), ('a', '(jug * *)')],
+              subj='C {fol} (C (C (C {p} {q}) {a}) (C {row:s8/uni-ju/$/$} (C b0 (C {part:ubat} (C a0 {ctx})))))'),
+    hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+'s8/uni-ju/$/$': dict(model='SkaModel.Jug.uniJu', call='SkaModel.Jug.uniJu a b', imports=['lemmas.Link.Pg.JugN'],
+    trap=dict(of='s8/uni-ju/$', name='inner', rec=False, res='(jug * *)', vars=[('b', '(jug * *)'), ('a', '(jug * *)')],
+              subj='C {fol} (C {b} (C {part:ubat} (C {a} {ctx})))'),
+    pre=['have hr := uniJu_fold a b; unfold SkaModel.Jug.uniJu at hr',
+         'rcases treapNoun_cases Ana.Treap.setNoun b with hb | ⟨np, nq, nl, nr, hn⟩',
+         "all_goals first | (have hz := jugNoun_zero b hb; rw [hb]; simp only [hz, List.foldl_nil]) | (have hn' : PgKept (C (C np nq) (C nl nr) = Ana.Treap.toNoun Ana.Treap.setNoun b) := hn.symm; rw [hn]; clear hn)"],
+    fold=dict(thm='repByT_l2', gate='s8/uni-ju/$/$/^0/$', item=['p', 'q'], acc=['a']),
+    hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+
+# `+soft-done` (Hoon 5414; run three): an arm of the door with NO SAMPLE (`^+  gen`), so no gate header: the arm and
+# its loop are `trap` entries (`of` is only a name here).  The loop is a door trap with ONE variable and the product
+# `gen` alone (mold `gen`); the arm has NO variable (its subject is the door), reads `soft.gen` in the frame of the
+# state (`hfr`: the frame is the soft frame of helper k3's `genSfNoun`), taps it (`tapBy_l2`) and calls the loop
+# (`opaque`: the model is not opened).  The callee `+soft-emit` has NO LINK YET: its link rides as the premise `h_se`
+# (`assume`), in the form the script gives a gate of the door (model `softEmit`, any frame); the mode of `gen`
+# through it is the instance of lemmas/Link/Pg/SoftDone.lean (from `softEmit_keeps` of lemmas/RunS/SoftKeeps.lean).
+# `softDone softEmit TreapMap.tap ⟨g, soft, sofp⟩` of the model is `(softDoneL softEmit (TreapMap.tap soft) g).map
+# (·.2)` where `g.drop = false`.
+'s6/comp/$/soft-done/^0/$': dict(door=True, keeps=True, imports=['lemmas.Link.Pg.SoftDone'], model='softDoneL', call='softDoneL (Map := TreapMap Hoon.mugF) softEmit lis',
+    trap=dict(of='s6/comp/$/soft-done/$', name='loop', res='gen', vars=[('lis', '(list [o=@uwoo s=soft-call])')],
+              subj='C {fol} (C {lis} {door})'),
+    assume=["(h_se : ∀ (g' : Gen (TreapMap Hoon.mugF)) (fr' : Noun) (o : Nat) (s : SoftCall) (r : Unit × Gen (TreapMap Hoon.mugF)), g'.drop = false → softEmit o s g' = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/soft-emit/$} (C (C (A o) (softCallNoun s)) (C bat (C (genNoun g' fr') pay)))) {row:s6/comp/$/soft-emit/$} = some (Tone.zero (genNoun r.2 fr')))"],
+    alts=['(rw [h_se _ _ _ _ _ (by first | rfl | assumption) (by assumption)])']),
+'s6/comp/$/soft-done': dict(door=True, opaque=True, model='softDoneL', call='softDoneL (Map := TreapMap Hoon.mugF) softEmit (TreapMap.tap soft)', extra=['tapBy_l2', '{row:s15/by/tap}', 'softFrame', 'Tr.pairNoun'],
+    binders='{cache sofs : Noun} {soft : TMk SoftCall} {sofp : TMk SoftPart}',
+    trap=dict(of='s6/comp/$/soft-done/$', name='arm', rec=False, res='gen', vars=[], subj='{door}'),
+    hyps=['(hfr : fr = softFrame soft sofp cache sofs)', '(hl2 : slot? 262143 pay = some Pill.layer2)'],
+    assume=["(h_se : ∀ (g' : Gen (TreapMap Hoon.mugF)) (fr' : Noun) (o : Nat) (s : SoftCall) (r : Unit × Gen (TreapMap Hoon.mugF)), g'.drop = false → softEmit o s g' = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/soft-emit/$} (C (C (A o) (softCallNoun s)) (C bat (C (genNoun g' fr') pay)))) {row:s6/comp/$/soft-emit/$} = some (Tone.zero (genNoun r.2 fr')))"],
+    pre=['subst hfr']),
