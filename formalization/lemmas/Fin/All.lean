@@ -67,6 +67,7 @@ import lemmas.Fin.FinPre
 import lemmas.Fin.FinProg
 import lemmas.Fin.FinProgDef
 import lemmas.Fin.FinProgTop
+import lemmas.Fin.FinInlineW
 import lemmas.Fin.FinQRet
 import lemmas.Fin.FinQRetBake
 import lemmas.Fin.FinQRetBase
