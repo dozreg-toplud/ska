@@ -1,0 +1,8 @@
+# Helper k9's molds (format and keys: the head of molds.txt).
+# `index=(map @uwoo lazy-ent)` of `+copy-lazy`: the treap of the model with the pill's `+mug`; never opened (the
+# links `get:by`, `malt`, `wyt:by` are stated on it)
+'(map @uwoo lazy-ent)': dict(type='TreapMap Hoon.mugF (LazyEnt S)', enc='(HoonMap.toNoun lazyEntNoun {})', simp=[],
+                             imports=['lemmas.Compiler.TreapMap', 'lemmas.Link.Mold.Lazy']),
+# the stack `tack` of the loop of `+into-need`: a flag (the path went into the head) and the need left beside it
+'[h=? n=need]': dict(type='Bool × Need', enc='(C (flag {0}.1) (needNoun {0}.2))', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+'(list [h=? n=need])': dict(type='List (Bool × Need)', enc='(listNoun (fun p => C (flag p.1) (needNoun p.2)) {})', simp=['listNoun', 'flag', 'needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
