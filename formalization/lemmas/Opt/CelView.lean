@@ -222,14 +222,13 @@ theorem renView_start {bl : Map Blob} {u : Nat → Nat} {o : Nat} {start : Blob}
   · exact Or.inl ⟨rfl, by simp [renView, hst]⟩
   · exact Or.inr (by simp [renView, h])
 
-/-- **`+to-straight` carries the cell annotation of the `unproxy` view**: for a need whose registers are no
-proxies, the all-blocks annotation of the blocks seen through `unproxy`, with nothing annotated at the entry block,
-gives a cell annotation of the straight. -/
-theorem celAnn_toStraightU {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned : Need} {o : Nat}
-    {str : Straight TM} (hc : ∀ r ∈ flattenNeed ned, HoonMap.get cond r = Option.none)
-    (h : toStraightF cond blocks ned o = some str) {K : Nat → Nat → Prop}
-    (hB : BlocksOKAV (renView blocks (unproxy cond)) K) (ho : ∀ s, ¬ K o s) : ∃ K', CelAnn str.blocks K' := by
-  obtain ⟨start, ρ, hs, hi, -, hr⟩ := toStraightF_specN hc h
+/-- **The renaming path behind `unproxy` carries the cell annotation of the `unproxy` view**: the entry block moved
+to `0`, an injective map behind `unproxy`, the chase. -/
+theorem celAnn_renU {cond : TM (Nat × List Nat)} {blocks new : TM Blob} {o : Nat} {start : Blob} {ρ : Nat → Nat}
+    (hs : HoonMap.get blocks o = some start) (hi : RInj ρ)
+    (hr : renameBlocks (HoonMap.put (HoonMap.del blocks o) 0 start) (fun r => ρ (unproxy cond r)) = some new)
+    {K : Nat → Nat → Prop} (hB : BlocksOKAV (renView blocks (unproxy cond)) K) (ho : ∀ s, ¬ K o s) :
+    ∃ K', CelAnn new K' := by
   have h2 := (blocksOKAV_start hB ho (renView_start (u := unproxy cond) hs)).ren hi
   have e : (fun k => (renView (HoonMap.put (HoonMap.del blocks o) 0 start) (unproxy cond) k).map (renBlob ρ)) =
       renView (HoonMap.put (HoonMap.del blocks o) 0 start) (fun r => ρ (unproxy cond r)) := by
@@ -240,6 +239,16 @@ theorem celAnn_toStraightU {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned
     | some b => simp only [Option.map_some, Function.comp, renBlob_comp']
   rw [e] at h2
   exact ⟨_, celAnn_chase h2 hr⟩
+
+/-- **`+to-straight` carries the cell annotation of the `unproxy` view**: for a need whose registers are no
+proxies, the all-blocks annotation of the blocks seen through `unproxy`, with nothing annotated at the entry block,
+gives a cell annotation of the straight. -/
+theorem celAnn_toStraightU {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned : Need} {o : Nat}
+    {str : Straight TM} (hc : ∀ r ∈ flattenNeed ned, HoonMap.get cond r = Option.none)
+    (h : toStraightF cond blocks ned o = some str) {K : Nat → Nat → Prop}
+    (hB : BlocksOKAV (renView blocks (unproxy cond)) K) (ho : ∀ s, ¬ K o s) : ∃ K', CelAnn str.blocks K' := by
+  obtain ⟨start, ρ, hs, hi, -, hr⟩ := toStraightF_specN hc h
+  exact celAnn_renU hs hi hr hB ho
 
 /-- **`+to-straight` gives the whole static annotation** of its straight from facts of the state in front: the flat
 poison certificate over a set `Z` that `unproxy` respects, and the all-blocks cell annotation of the `unproxy` view
@@ -260,6 +269,7 @@ end SkaModel
 end Formalization
 
 #check @Formalization.SkaModel.Opt.celAnn_chase
+#check @Formalization.SkaModel.Opt.celAnn_renU
 #check @Formalization.SkaModel.Opt.celAnn_toStraightU
 #check @Formalization.SkaModel.Opt.staticAnn_toStraightU
 #print axioms Formalization.SkaModel.Opt.celAnn_chase
