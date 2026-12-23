@@ -7,7 +7,8 @@ import lemmas.Link.Table
 direct call of the bell `b` is `+mink` on `b`'s formula.  `annot_run`: a nomm that satisfies
 `Annot` for the formula `f` returns what `+mink` returns on `f`.  It needs no `CodeOK`: the callee
 is its Nock, to which the callee's own link (or a theorem on its Nock) applies.  So one bell is
-linked alone (`link_run`): its row passes `chk`, and the rows it calls have normal socks.
+linked alone (`link_run`): its row passes `chk`, the rows it calls have normal socks, and a row
+whose claim is used passes too.
 -/
 
 namespace Formalization
@@ -231,25 +232,23 @@ theorem annot_run {lib : Lib} {code : Bell → Option Nomm} : ∀ {P : Noun → 
     cases h x hx
     simp only [nommG, tbind_zero]
 
-/-- **The link of one row, alone**: its certificate passes `chk`, and the rows of the table have
-normal socks.  The rows it calls need not pass. -/
-theorem link_run (lib : Lib) {st : Store} (hS : st.OK) {tab : Tr Row} {n : Nat}
-    (hG : tab.all (fun row => row.k.good) = true) {row : Row}
-    (hc : (chk st tab n row.c row.k (.r row.f)).isSome = true)
+/-- **The link of one row, alone**: its certificate passes the walk (`rowOK`), the rows of the table have
+normal socks over the store proper (`rowU`), and the rows with a claim pass (`rowCl`).  The rows it calls
+need not pass when their claim is `any`. -/
+theorem link_run (lib : Lib) {st : Store} (hS : st.OK) {base : Nat} (hB : st.Below base) {tab : Tr Row}
+    {n : Nat} (hU : tab.all (rowU base) = true) (hC : tab.all (rowCl (st.vars base) tab n base) = true)
+    {j : Nat} {row : Row} (hj : tab.get j = some row) (hc : rowOK (st.vars base) tab n base row = true)
     (gul : Noun) (t : Trace) {x : Noun} (hx : den st row.k x) :
-    minkR lib gul t x (st.env row.f) = nommG lib gul t x (nommOf st tab row.c) := by
-  obtain ⟨r, hr⟩ := Option.isSome_iff_exists.mp hc
-  have hs := chk_sound lib hS tab n (codeOf st tab) (fun _ _ h => codeOf_some h)
-    (fun _ _ h => Tr.all_get (p := fun row : Row => row.k.good) hG h) _ _ _ _ hr
-  exact annot_run (hs.1 (den st row.k) fun _ h => h) gul t x hx
+    minkR lib gul t x (st.env row.f) = nommG lib gul t x (nommOf st tab row.c) :=
+  annot_run (row_annot lib hS hB hU (claimsChecked_of hC) hj hc) gul t x hx
 
 /-- The link of a row of a table that passes the test, as an equation. -/
-theorem link_run_tab (lib : Lib) {st : Store} (hS : st.OK) {tab : Tr Row} {n : Nat}
-    (hT : tabOK st tab n = true) {j : Nat} {row : Row} (hj : tab.get j = some row)
+theorem link_run_tab (lib : Lib) {st : Store} (hS : st.OK) {base : Nat} (hB : st.Below base) {tab : Tr Row}
+    {n : Nat} (hU : tab.all (rowU base) = true) (hT : tabOK (st.vars base) tab n base = true)
+    {j : Nat} {row : Row} (hj : tab.get j = some row)
     (gul : Noun) (t : Trace) {x : Noun} (hx : den st row.k x) :
-    minkR lib gul t x (st.env row.f) = nommG lib gul t x (nommOf st tab row.c) := by
-  obtain ⟨_, _, hA, _⟩ := row_sound lib hS hT hj
-  exact annot_run (hA (den st row.k) fun _ h => h) gul t x hx
+    minkR lib gul t x (st.env row.f) = nommG lib gul t x (nommOf st tab row.c) :=
+  annot_run (row_annot lib hS hB hU (claimsChecked_of_tabOK hT) hj (Tr.all_get hT hj)) gul t x hx
 
 /-- The noun that the knowledge `k` has at the axis `ax`, when it has one there. -/
 def K.at? (st : Store) (ax : Nat) (k : K) : Option Noun :=

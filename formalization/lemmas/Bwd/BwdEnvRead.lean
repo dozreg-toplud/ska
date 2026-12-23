@@ -110,7 +110,7 @@ theorem shEnvT_senvOf {T : Tab} (hc : CodeOK libT T.code) {scc : List Bell} {ml 
 
 /-- **(SURE-OF-T) of `+run-shape`**: from `CodeOK`, (CAPE-NORM) and (INLINE). -/
 theorem sureOfSweepT_of {T : Tab} (hc : CodeOK libT T.code)
-    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hi : InlAnnot T) : SureOfSweepT (gul := (A 0)) T := by
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hi : InlAnnot T) : SureOfSweepT (gul := gul) T := by
   intro scc ml top c b nm must r hinl _ he hsw nb hnb x hx z a h1 h2 t
   unfold sweepRes at hsw
   cases hless : b.less with
@@ -119,15 +119,15 @@ theorem sureOfSweepT_of {T : Tab} (hc : CodeOK libT T.code)
     rw [hless] at hsw
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hsw
     obtain ⟨⟨l, st⟩, hrun, col, -, shape, -, sur, hsur, rfl⟩ := hsw
-    have H := shEnvT_senvOf (gul := A 0) hc he
+    have H := shEnvT_senvOf (gul := gul) hc he
     have hnot : ¬ HasS l.sure x :=
       sureOfS_read (d := d) hsur (by rw [← hless]; exact hn b nb hnb) (by rw [← hless]; exact hx)
         (by rw [← hless]; exact h1) h2
     have hA := hi b nm hinl
     obtain ⟨r', hr', ho⟩ := runShape_sureT H hrun ⟨_, _, hA, hx⟩ (fun s e => by cases e) hnot t
     obtain ⟨m', hm'⟩ := hr'.exists
-    have hmk := (nomm_agree libT (A 0) T.code hc hA hx t r').mpr ⟨m', hm'⟩
-    obtain ⟨m, hm⟩ := (nomm_agree libT (A 0) T.code hc (hc b nb hnb) hx t r').mp hmk
+    have hmk := (nomm_agree libT gul T.code hc hA hx t r').mpr ⟨m', hm'⟩
+    obtain ⟨m, hm⟩ := (nomm_agree libT gul T.code hc (hc b nb hnb) hx t r').mp hmk
     rcases ho with e | ⟨v, -, hl⟩
     · exact ⟨m, by rw [← e]; exact hm⟩
     · exact hl.elim
@@ -152,8 +152,8 @@ structure RdHyp2 (T : Tab) (gul : Noun := A 0) : Prop where
 
 /-- `RdHyp2` from the statics of the table, (PURE) and (PURE-T) of the table, and (INLINE). -/
 theorem rdHyp2_of {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
-    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab (gul := (A 0)) T) (hpT : PureTabT (gul := (A 0)) T)
-    (hi : InlAnnot T) (htb : Total.TabOK T) : RdHyp2 (gul := (A 0)) T :=
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab (gul := gul) T) (hpT : PureTabT (gul := gul) T)
+    (hi : InlAnnot T) (htb : Total.TabOK T) : RdHyp2 (gul := gul) T :=
   ⟨⟨hT, hn, hp, sureOfDone_of_stat hT htb (sureOfSweep_of hc hn hi), sureOfSweep_of hc hn hi⟩, hpT,
     sureOfDoneT_of_stat hT htb (sureOfSweepT_of hc hn hi), sureOfSweepT_of hc hn hi⟩
 

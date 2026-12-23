@@ -484,6 +484,11 @@ def st : Store := mkStore s30
 
 theorem st_ok : st.OK := mkStore_ok _
 
+/-- The first id that is no noun of the store: the part of a subject at axis `a` is `base + a`. -/
+abbrev base : Nat := 459
+
+theorem st_below : st.Below base := mkStore_below _ _
+
 end Gen.Lay
 end Link
 end Formalization

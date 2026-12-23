@@ -43,17 +43,6 @@ A. AT THE DEFAULT GATE BY INTENT: the roots (named in the list of the script) an
   roots:   nokBwd_succ (Fin/FinContract.lean), nokFwd_succ (Fin/FinContract.lean), nok_full (Fin/FinContract.lean)
   readers, lemmas/Fin/FinContract.lean: nokBwd_all nokFwd_all nok_both
 
-  REASON: the no-call family: a nomm with no call returns at the gate `A 0` only (`%12` is no call, and at another gate its scry call may not return); its readers are the total facts of the environment (PURE-T), (SURE-T), (SURE-READ-T); restated with the lift of route (B) (BWD)
-  roots:   nommO_noCall (Bwd/BwdRet.lean)
-  readers, lemmas/Bwd/BwdEnvRead.lean: rdHyp2_of sureOfSweepT_of
-  readers, lemmas/Bwd/BwdEnvTab.lean: envT_of_run_tabX envT_of_unary_tabX rdHyp2_tabX
-  readers, lemmas/Bwd/BwdFol.lean: sff_returns
-  readers, lemmas/Bwd/BwdHyb.lean: finBwd_noCall finMonoBwd_noCall
-  readers, lemmas/Bwd/BwdRet.lean: nommF_noCall
-  readers, lemmas/Bwd/BwdSeven.lean: blaw_noCall
-  readers, lemmas/Bwd/BwdShapeLaw.lean: hintD_safe_lawT safeT
-  readers, lemmas/Bwd/BwdShapeRun.lean: runShape_spT runShape_sureT
-
   REASON: route (B): the reference over total answers returns at the gate `A 0` only (at another gate the scry call of `%12` may not return); lifted next by a library whose scry call is total (BWD)
   roots:   nommO_ret (Bwd/BwdAbs.lean)
   readers, lemmas/Bwd/BwdAbs.lean: finBwd_of_abs finBwd_of_abs_pes finMonoBwd_of_abs nommO_tot_ret ret_of_fakes ret_of_tot runBwdDoneH_of_abs runBwdDone_of_abs
@@ -63,10 +52,14 @@ A. AT THE DEFAULT GATE BY INTENT: the roots (named in the list of the script) an
   readers, lemmas/Bwd/BwdTraceIn.lean: traceInMono_of_law traceIn_core traceIn_of_law
 
   REASON: reads the totality track's `needKeepsI` (`lemmas/Total`, outside the files of this commit), which is stated at the gate `A 0` until the text pass over the keeping facts of `lemmas/Total`
-  roots:   soundG (Fin/FinGapTop.lean)
-  readers, lemmas/Fin/FinGapTop.lean: gapG
+  roots:   soundG (Fin/FinGapTop.lean), soundGX (Fin/FinGapTop.lean; added by hand with the theorem, 2026-12-23), ghostKeepsG (Fin/FinGapTop.lean; added by hand with the theorem, 2026-12-23: reads the totality track's `ghostKeepsI`, stated at the gate `A 0` like `needKeepsI`)
+  readers, lemmas/Fin/FinGapTop.lean: gapG gapGX
 
-  65 theorems (9 roots)
+  REASON: concludes `MackSame` / `FrameRel.mear` (`lemmas/Ska/Contract.lean`), which run the trap of a mean frame at the gate `A 0` by their definition (as `+mook` does), so (NEED-DET) is read at `A 0` (FIN; entry written by hand with the file, 2026-12-23, after the script's run)
+  roots:   mackSame_reb (Fin/FinMearCold.lean)
+  readers, lemmas/Fin/FinMearCold.lean: frameRel_mear_real
+
+  55 theorems (11 roots)
 
 B. THE REST: the files the script does not touch, and the statements that name a constant gate
 lemmas/Bwd/BwdSeam.lean
