@@ -542,6 +542,23 @@ theorem run_entR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole := List.mem_map.2 ⟨e, he, rfl⟩
   exact (H.2.2.2 _ hq).2 p hp c hc'
 
+/-- **(ENT-NORM) IS A THEOREM OF `+run`** (run 44, 2026-12-23): in the state that `+run` toward `%done` hands
+back, at every nomm of `Cls`, `mono` `|`, the need of every entry of `nex.laz` at a soft label is normal (`NormT`:
+no `%pair` and no `%both` of two `%none`s).  In fact of every entry, at a soft label or not: the clauses `norm`
+and `normB` of the law (`Post`).  The text is FIN's (`reqNorm_s3` of `lemmas/Fin` takes it as `hEN`). -/
+theorem run_entNorm (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
+    ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → NormT e.sure.ned := by
+  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+    simpa [runModel] using h
+  have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
+    trivial hpre
+  intro e he p _
+  exact (normT_iff _).2 ⟨normE_iff.1 H.2.1.norm.2 e he, H.2.1.normB.2 e he⟩
+
 /-- **(ENT-SHAPE) IS A THEOREM OF `+run`**: in the state that `+run` toward `%done` hands back, at every nomm
 of `Cls`, `mono` `|`, the need of every entry of `nex.laz` at a soft label is of (ENT-SHAPE) at the part of its
 label, against the need in the record of its call.  The first clause of `run_entR`. -/
@@ -655,3 +672,4 @@ theorem run_reqFits (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.run_reqPre
 #print axioms Formalization.SkaModel.RunSpec.run_reqFits
+#print axioms Formalization.SkaModel.RunSpec.run_entNorm

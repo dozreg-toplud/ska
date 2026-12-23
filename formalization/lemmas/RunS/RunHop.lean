@@ -1595,6 +1595,9 @@ theorem BK.frameEq {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s') (
     BK s s' :=
   BK.frame hso hbf (fun l p h => by rw [hsp] at h; exact h)
 
+/-- **(REQ-NORM)** of a state: every recorded request of every open call has a normal need. -/
+def ReqNorm (s : GenSf TM) : Prop := ∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, NormT q.2.1
+
 /-- Every call of the later state is a call of the earlier one with the same `last` and `plain`: (OWN) of every
 label is kept (the steps that open no call). -/
 def OwnAll (s s' : GenSf TM) : Prop :=
