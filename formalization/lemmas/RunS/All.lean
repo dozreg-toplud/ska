@@ -69,6 +69,7 @@ import lemmas.RunS.RunLerfGate
 import lemmas.RunS.RunLerfSoft
 import lemmas.RunS.RunLoob
 import lemmas.RunS.RunLook
+import lemmas.RunS.RunNormLook
 import lemmas.RunS.RunMeanDefer
 import lemmas.RunS.RunMeanKonst
 import lemmas.RunS.RunMeanMono

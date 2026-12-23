@@ -1,5 +1,6 @@
 import lemmas.Fin.FinOpen
 import lemmas.RunS.LaxOpen
+import lemmas.RunS.RunNormLook
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -39,114 +40,9 @@ variable {gul : Noun}
 `KernRegs`, `kernBoth_regs`, `kernLoop_regs`, `kernNeed_regs` are in `lemmas/RunS/RunUse.lean` since run 36 of
 track RN1 (2026-12-21): the law of `+meet` reads them. -/
 
-/-! ### `+sure-require-look` keeps "no `%lax`" -/
-
-theorem noLax_isLax (n : Need) (h : noLax n = true) : n.isLax = false := by
-  cases n <;> first | rfl | (simp [noLax] at h)
-
-theorem nolax_split3 (n : Need) (h : noLax n = true) :
-    noLax (split3 n).2.1 = true ∧ noLax (split3 n).2.2 = true := by
-  cases n with
-  | none => exact ⟨rfl, rfl⟩
-  | this r => exact ⟨rfl, rfl⟩
-  | pair p q => simpa [split3, noLax] using h
-  | both r p q => simpa [split3, noLax] using h
-  | lax g r p q => simp [noLax] at h
-
-theorem noLax_consNeed (a b : Need) (ha : noLax a = true) (hb : noLax b = true) : noLax (consNeed a b) = true := by
-  unfold consNeed
-  split
-  · rfl
-  · simp [noLax, ha, hb]
-
-theorem nolax_wrapN (o : Option Nat) (n : Need) (h : noLax n = true) : noLax (wrapN o n) = true := by
-  cases o with
-  | none => exact h
-  | some r =>
-    cases n with
-    | pair p q => simpa [wrapN, noLax] using h
-    | none => rfl
-    | this d => rfl
-    | both d p q => rfl
-    | lax g d p q => rfl
-
-/-- The loop of `+sure-require-look` at one axis, on a need with no `%lax`: the need returned has none, and no
-op is added. -/
-theorem lookPath_nolax : ∀ (axe : Nat) (n : Need) (lop : List Pole) (g g' : Gen TM) (n' : Need)
-    (lop' : List Pole), lookPath n axe lop g = some ((n', lop'), g') → noLax n = true →
-    noLax n' = true ∧ lop' = lop
-  | axe, n, lop, g, g', n', lop', h, hn => by
-    by_cases h1 : axe ≤ 1
-    · rw [lookPath.eq_def] at h
-      simp only [h1, dite_true] at h
-      cases n with
-      | none =>
-        obtain ⟨r, g1, e1, h⟩ := bindC_some h
-        have h' : some ((Need.this r, lop), g1) = some ((n', lop'), g') := h
-        cases h'
-        exact ⟨rfl, rfl⟩
-      | this r =>
-        have h' : some ((Need.this r, lop), g) = some ((n', lop'), g') := h
-        cases h'
-        exact ⟨rfl, rfl⟩
-      | pair p q =>
-        have h' : some ((Need.pair p q, lop), g) = some ((n', lop'), g') := h
-        cases h'
-        exact ⟨hn, rfl⟩
-      | both r p q =>
-        have h' : some ((Need.both r p q, lop), g) = some ((n', lop'), g') := h
-        cases h'
-        exact ⟨hn, rfl⟩
-      | lax gg r p q => simp [noLax] at hn
-    · rw [lookPath_step n (noLax_isLax n hn) axe h1 lop] at h
-      obtain ⟨hs1, hs2⟩ := nolax_split3 n hn
-      by_cases hc : cap axe = 2
-      · rw [if_pos hc] at h
-        obtain ⟨xl, g1, e1, h⟩ := bindC_some h
-        obtain ⟨x, lop1⟩ := xl
-        have h' : some ((wrapN (split3 n).1 (consNeed x (split3 n).2.2), lop1), g1) = some ((n', lop'), g') := h
-        cases h'
-        obtain ⟨hx, rfl⟩ := lookPath_nolax (mas axe) _ lop g g' x _ e1 hs1
-        exact ⟨nolax_wrapN _ _ (noLax_consNeed _ _ hx hs2), rfl⟩
-      · rw [if_neg hc] at h
-        obtain ⟨xl, g1, e1, h⟩ := bindC_some h
-        obtain ⟨x, lop1⟩ := xl
-        have h' : some ((wrapN (split3 n).1 (consNeed (split3 n).2.1 x), lop1), g1) = some ((n', lop'), g') := h
-        cases h'
-        obtain ⟨hx, rfl⟩ := lookPath_nolax (mas axe) _ lop g g' x _ e1 hs2
-        exact ⟨nolax_wrapN _ _ (noLax_consNeed _ _ hs1 hx), rfl⟩
-termination_by axe => axe
-decreasing_by all_goals exact mas_lt axe (by omega)
-
-theorem lookFold_noLax : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : Gen TM) (n' : Need)
-    (lop' : List Pole), lookFold l (n, lop) g = some ((n', lop'), g') → noLax n = true →
-    noLax n' = true ∧ lop' = lop
-  | [], n, lop, g, g', n', lop', h, hn => by
-    have h' : some ((n, lop), g) = some ((n', lop'), g') := h
-    cases h'
-    exact ⟨hn, rfl⟩
-  | a :: l, n, lop, g, g', n', lop', h, hn => by
-    simp only [lookFold] at h
-    obtain ⟨⟨m, lop1⟩, g1, e1, h2⟩ := bindC_some h
-    unfold lookStep at e1
-    by_cases ha : a = 1
-    · rw [if_pos ha] at e1
-      have e1' : some ((n, lop), g) = some ((m, lop1), g1) := e1
-      cases e1'
-      exact lookFold_noLax l _ _ _ g' n' lop' h2 hn
-    · rw [if_neg ha] at e1
-      by_cases h0 : a = 0
-      · rw [if_pos h0] at e1; cases e1
-      · rw [if_neg h0] at e1
-        obtain ⟨hm, rfl⟩ := lookPath_nolax a n lop g g1 m _ e1 hn
-        exact lookFold_noLax l _ _ _ g' n' lop' h2 hm
-
-/-- **`+sure-require-look` keeps "no `%lax`"**, and on such a need it adds no op. -/
-theorem sureRequireLook_noLax {sur : Sure LS} {g g' : Gen TM} {n' : Need} {lop : List Pole}
-    (h : sureRequireLook sur g = some ((n', lop), g')) (hn : noLax sur.ned = true) :
-    noLax n' = true ∧ lop = [] := by
-  rw [sureRequireLook_eq] at h
-  exact lookFold_noLax _ _ _ g g' n' lop h hn
+/- The block "`+sure-require-look` keeps no `%lax`" (`noLax_isLax`, `nolax_split3`, `noLax_consNeed`,
+`nolax_wrapN`, `lookPath_nolax`, `lookFold_noLax`, `sureRequireLook_noLax`) stood here; since 2026-12-23 it is
+section 1 of `lemmas/RunS/RunNormLook.lean`, verbatim (the walk of `+run` reads it too). -/
 
 /-! ## 2. The checked walk -/
 
