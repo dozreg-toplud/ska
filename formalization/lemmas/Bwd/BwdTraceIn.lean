@@ -199,7 +199,7 @@ theorem traceIn_core (env : CallEnv) (hle : ∀ a nd, env.need a = some nd → n
     obtain ⟨r, hr⟩ := nommO_tot_ret code fk fk0 nm t subj
     have hOO : OracleOAt G (totO fk fk0 ((escH code need e).escAt G e)) code env.need (askT code fk)
         (mkT fk0) :=
-      (((oracleO_tot hX hf).at (G := G)).congr (fun st b m vals t gul hG => totO_escAt_call hG st b m vals gul)
+      (((oracleO_tot hX hf).at (G := G)).congr (fun st b m vals t g hG => totO_escAt_call hG st b m vals g)
         (fun _ _ _ _ => rfl)).need_le hle
     have e1 := hL _ _ _
       (askOK_tot hf hpT (fun b _ _ hn => Drv.sureAtT_of_sureReadAtT (hrT b) hn) hrT) hOO (by rw [hr]; rfl)

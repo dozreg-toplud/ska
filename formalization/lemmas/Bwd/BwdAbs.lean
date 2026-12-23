@@ -700,11 +700,11 @@ theorem oracleO_tot {code : Bell → Option Nomm} {need : Bell → Option NeedOr
       rw [mkT_none hN] at hmk
       cases hmk
       rw [totO_nok_none hc, if_pos rfl]
-  trace := fun st b m vals t t' gul ht => by
-    have h := (hO.fwd 0).trace st b m vals t t' gul ht
-    cases h1 : O.call st b m vals t gul with
+  trace := fun st b m vals t t' g ht => by
+    have h := (hO.fwd 0).trace st b m vals t t' g ht
+    cases h1 : O.call st b m vals t g with
     | some a =>
-      cases h2 : O.call st b m vals t' gul with
+      cases h2 : O.call st b m vals t' g with
       | some a' =>
         rw [totO_call_some h1, totO_call_some h2]
         rw [h1, h2] at h
@@ -713,13 +713,13 @@ theorem oracleO_tot {code : Bell → Option Nomm} {need : Bell → Option NeedOr
         rw [h1, h2] at h
         exact (not_sameAnswer_some h).elim
     | none =>
-      cases h2 : O.call st b m vals t' gul with
+      cases h2 : O.call st b m vals t' g with
       | some a' =>
         rw [h1, h2] at h
         exact (not_sameAnswer_none h).elim
       | none =>
         rw [totO_call_none h1, totO_call_none h2]
-        by_cases hg : gul = A 0
+        by_cases hg : g = A 0
         · rw [if_pos hg, if_pos hg]
           exact ⟨hf.tr t t' ht, rfl⟩
         · rw [if_neg hg, if_neg hg]

@@ -260,22 +260,22 @@ theorem fallL_blur (hargs : ArgsDet code need) (b : Bell) (m : Bool) (vals : Lis
 
 /-- The hybrid does not read the content of mean frames where the oracle does not. -/
 theorem hybL_trace (hT : TraceBlind O) (hargs : ArgsDet code need) : TraceBlind (hybL code need O) := by
-  intro st b m vals t t' gul ht
-  have hs := hT st b m vals t t' gul ht
-  cases h1 : O.call st b m vals t gul with
+  intro st b m vals t t' g ht
+  have hs := hT st b m vals t t' g ht
+  cases h1 : O.call st b m vals t g with
   | some a =>
-    cases h2 : O.call st b m vals t' gul with
+    cases h2 : O.call st b m vals t' g with
     | none => rw [h1, h2] at hs; cases hs.2
     | some a' =>
       rw [hybL_call_some h1, hybL_call_some h2]
       rw [h1, h2] at hs
       exact hs
   | none =>
-    cases h2 : O.call st b m vals t' gul with
+    cases h2 : O.call st b m vals t' g with
     | some a' => rw [h1, h2] at hs; cases hs.2
     | none =>
       rw [hybL_call_none h1, hybL_call_none h2]
-      by_cases hg : gul = A 0
+      by_cases hg : g = A 0
       · rw [if_pos hg, if_pos hg]
         exact sameAnswer_map st (fallL_blur hargs b m vals ht)
       · rw [if_neg hg, if_neg hg]
