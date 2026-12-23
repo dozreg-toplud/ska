@@ -689,7 +689,8 @@ theorem kern_gate (r o : Nat) (v : Noun) :
     have hg' : ({ g1 with cond := g.cond } : Gen TM) = g1 := by rw [← hc1]
     refine ⟨⟨whole, fun _ => [], rfl, by rw [hg', hg1]; exact Prep.re g _ hre1, fun _ _ => by rw [hc1],
       fun _ _ h => Or.inl (by rw [hc1] at h; exact h), fun _ p hp => (by cases hp), fun _ _ => rfl, ?_,
-      fun _ p hp => (by cases hp), ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl (by rw [hc1] at h; exact h)⟩⟩,
+      fun _ p hp => (by cases hp), ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl (by rw [hc1] at h; exact h)⟩,
+      OnceK.nil g⟩,
       Nat.lt_of_lt_of_le hrk hre1, by rw [hc1]; exact hcrk⟩
     intro x
     by_cases hxo : x = oL
@@ -798,12 +799,19 @@ theorem kern_gate (r o : Nat) (v : Noun) :
           (fun x hx => by have := (hned x hx).1; omega)).1)
     have hP0 := (((hPre0.trans hPa).trans hPre).trans (hP4.recond g.cond)).of_eq (K' := at1 oL (ops ++ lop))
       (fun x => by simp only [at1]; split <;> simp)
+    -- (ONCE), track W: the ops of the looks, then those of `+kern-need` from the source
+    obtain ⟨nK, leK, dK⟩ := kernNeed_once (r := src) (ned := ned') h3 hnd'
+      (fun x hx => by have := (hned x hx).1; omega)
+    have hO := frontO_look h1 hnd (fun x hx => Nat.lt_of_lt_of_le (hw.lt x (hin x hx)) hw.re) ha
+      (gb := g2) (by rw [hg2]) hre2 (by omega)
+      ((frontO_addOps (D := fun d => d ∈ flattenNeed ned' ∨ (g2.re ≤ d ∧ d < g'.re)) h4 nK
+        (fun d hd => (dK d hd).imp id (fun h' => ⟨h'.1, by omega⟩))).congr (by rw [hg3]) rfl)
     refine ⟨⟨whole, at1 oL (ops ++ lop), rfl, hP0, ?_, ?_, ?_, ?_, ?_, ?_,
       ⟨hF.opsCel hP0 rfl, fun k e hk => by
         rw [hc4] at hk
         rcases hcn k e hk with h' | ⟨_, _, _, e1, _⟩
         · exact Or.inl h'
-        · exact Or.inr (by rw [e1, hc4, hco r (by omega)]; exact hcrk)⟩⟩,
+        · exact Or.inr (by rw [e1, hc4, hco r (by omega)]; exact hcrk)⟩, (hO.once hP0 rfl).1⟩,
       by omega, by rw [hc4, hco r (by omega)]; exact hcrk⟩
     rotate_left 5
     · intro x p hp d hd
