@@ -36,7 +36,9 @@ open Formalization.SkaModel.Ana Formalization.SkaModel.PokeM Formalization.SkaMo
 open Formalization.SkaModel.Raw.RawStGenCheck
 
 /-- **A reading of the compiler's inner core as a state of a model**: `dec` reads the state, `enc cr st` is the
-core `cr` with the state `st` put back, and a state put back is read back. -/
+core `cr` with the state `st` put back, and a state put back is read back.
+
+Superseded by `FrBridge` (2026-12-23): `hpm` was false at every `StBridge`, see track ST. -/
 structure StBridge (St : Type) where
   dec : Noun → Option St
   enc : Noun → St → Noun

@@ -50,7 +50,9 @@ theorem soundOptC (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.
 `naryCodeFwdL`, `monoCodeFwdL`.  What is left of the list: the bridge and the library facts of the assembly, the
 two rest forms of the walk premises.  (`KeepsCache` is no binder since run six of track OPT: the theorem
 `keepsCache`, `lemmas/Opt/GuardDriver.lean`, read inside `gapOpt`.  `RetGapS3` is no binder since run twenty-three
-of track FIN: deleted, the soft return is `softRetX_all` from `WalkPreN` alone.) -/
+of track FIN: deleted, the soft return is `softRetX_all` from `WalkPreN` alone.)
+
+Superseded by `FrBridge` (2026-12-23): `hpm` was false at every `StBridge`, see track ST. -/
 theorem gapOptC (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
     {env : Env Total.Regs} {fold frozen : Bool} {hot : H} (hd0 : B.dec cor = some (emptyN hot))
     (hpm : Assembly.PokeModel (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
