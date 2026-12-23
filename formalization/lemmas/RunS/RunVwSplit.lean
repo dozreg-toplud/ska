@@ -1,17 +1,19 @@
 import lemmas.RunS.RunVwCopy
 import lemmas.RunS.RunFrontV
 import lemmas.RunS.RunInto
+import lemmas.RunS.RunSplitSoft
+import lemmas.RunS.RunIntoSoft
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-!
-# The view laws of `+split` and `+into` at the entries that are no soft labels (track VC, run one, 2026-12-23)
+# The view laws of `+split` and `+into` (track VC, run one, 2026-12-23)
 
 `+split` (Hoon 6611) and `+into` (Hoon 6522) make the block `o = [~ ~ %hop then.nex]`, take the sure need
 apart at `o` (`+split-sure` 6547, `+into-sure` 6457) and then run ONE `spin-split` over the entries: an entry at
 a soft label goes to `+soft-split` / `+soft-into`, any other entry has its sure need taken apart at its own
-block.  The view clauses of the gate are assembled entry by entry, so that the entries at soft labels (track V)
-and the others (this file) meet in one proof:
+block.  The view clauses of the gate are assembled entry by entry, so that the entries at soft labels
+and the others meet in one proof:
 
 1. the ops of one front: `SplitL.opsV`, `IntoL.opsV` = (READ), (COVER), (DEFS-AT) of `+split-need` 6564 and of
    `+into-need` 6478 in terms of the two needs handed back (`OpsV`);
@@ -22,6 +24,13 @@ and the others (this file) meet in one proof:
 4. the turns of the entries that are no soft labels, the sure step, the step from the spin to `Turns`
    (`spin_turns`, generic in the gate and in the turn of an entry), and `VwG.split`, `VwG.into` for a need with
    no entry at a soft label.
+5. `MvG`: two block graphs that differ only by where a set of registers is filled, at the end of the head of a
+   soft call or in front of the block of its bond; what is live, what is defined below a block, (ARG-ND),
+   (ARG-NS) and (SRC-ND) pass from one to the other;
+6. the turn of an entry at a soft label (`+soft-split` 5359, `+soft-into` 5375): `MvG.ofView`, `Turn.softVw`
+   (the entry read as an entry at the bond block, the front there by the second consumer, the pieces read back
+   at their new labels), `Turn.splitSoft`, `Turn.intoSoft`, and the gates with entries at soft labels,
+   `VwG.splitS`, `VwG.intoS` (under `SoftPiece`).
 
 `#print axioms` at the end.
 -/
@@ -1499,6 +1508,524 @@ theorem MvG.srcF {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R)
 theorem MvG.srcB {G G' : BG} {h k : Nat} {R : Nat → Prop} (M : MvG G G' h k R) {s : GenSf TM}
     (h0 : SrcNDv G' s) : SrcNDv G s := fun o c hc q hq hd => h0 o c hc q hq (M.defF hd)
 
+/-! ## 6. The turn of an entry at a soft label -/
+
+theorem entOwnL_appV (A B : List (LazyEnt LS)) (s : GenSf TM) (x : Nat) :
+    entOwnL (A ++ B) s x = entOwnL A s x ++ entOwnL B s x := by
+  show ((A ++ B).filter fun e => softHome s e.o == Option.none && e.o == x).flatMap
+      (fun e => flattenNeed e.sure.ned) =
+    (A.filter fun e => softHome s e.o == Option.none && e.o == x).flatMap (fun e => flattenNeed e.sure.ned) ++
+      (B.filter fun e => softHome s e.o == Option.none && e.o == x).flatMap (fun e => flattenNeed e.sure.ned)
+  rw [List.filter_append, List.flatMap_append]
+
+theorem entSoftL_appV (A B : List (LazyEnt LS)) (s : GenSf TM) (x : Nat) :
+    entSoftL (A ++ B) s x = entSoftL A s x ++ entSoftL B s x := by
+  show ((A ++ B).filter fun e => softHome s e.o == some x).flatMap (fun e => flattenNeed e.sure.ned) =
+    (A.filter fun e => softHome s e.o == some x).flatMap (fun e => flattenNeed e.sure.ned) ++
+      (B.filter fun e => softHome s e.o == some x).flatMap (fun e => flattenNeed e.sure.ned)
+  rw [List.filter_append, List.flatMap_append]
+
+theorem entOwnL_congrV {F : List (LazyEnt LS)} {s s' : GenSf TM}
+    (hF : ∀ f ∈ F, softHome s' f.o = softHome s f.o) (x : Nat) : entOwnL F s' x = entOwnL F s x := by
+  show (F.filter fun e => softHome s' e.o == Option.none && e.o == x).flatMap
+      (fun e => flattenNeed e.sure.ned) =
+    (F.filter fun e => softHome s e.o == Option.none && e.o == x).flatMap (fun e => flattenNeed e.sure.ned)
+  rw [List.filter_congr (fun f hf => by rw [hF f hf])]
+
+theorem entSoftL_congrV {F : List (LazyEnt LS)} {s s' : GenSf TM}
+    (hF : ∀ f ∈ F, softHome s' f.o = softHome s f.o) (x : Nat) : entSoftL F s' x = entSoftL F s x := by
+  show (F.filter fun e => softHome s' e.o == some x).flatMap (fun e => flattenNeed e.sure.ned) =
+    (F.filter fun e => softHome s e.o == some x).flatMap (fun e => flattenNeed e.sure.ned)
+  rw [List.filter_congr (fun f hf => by rw [hF f hf])]
+
+theorem fillOps_appV (a b : List Nat) : fillOps (a ++ b) = fillOps a ++ fillOps b := by
+  unfold fillOps; rw [List.map_append]
+
+theorem softHome_ofV {s : GenSf TM} {l : Nat} {p : SoftPart} {c : SoftCall}
+    (hp : HoonMap.get s.sofp l = some p) (hc : HoonMap.get s.soft p.o = some c) :
+    softHome s l = some c.head := by
+  unfold softHome
+  rw [hp]
+  show (HoonMap.get s.soft p.o).map (·.head) = some c.head
+  rw [hc]; rfl
+
+theorem softHome_noneV {s : GenSf TM} {l : Nat} (h : HoonMap.get s.sofp l = none) : softHome s l = none := by
+  unfold softHome
+  rw [h]; rfl
+
+set_option maxHeartbeats 1600000 in
+/-- **The view of entries at soft labels of one call against the view of the same entries read as entries at
+the block of its bond**: the entries `Q` are at soft labels of a call whose head block is `h` (in `s`) and are
+moved to the block `k` (in `s'`); the two states have the same blocks, proxies and soft calls, and the riders
+`F` have the same homes in both.  `h` is a hop to `k`, and the only block that jumps to `k`. -/
+theorem MvG.ofView {s s' : GenSf TM} {Q F : List (LazyEnt LS)} {h k : Nat}
+    (hb : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft)
+    (hF : ∀ f ∈ F, softHome s' f.o = softHome s f.o)
+    (hQ : ∀ q ∈ Q, softHome s q.o = some h) (hk : softHome s' k = none)
+    (hne : h ≠ k) (hh0 : h ≠ 0) (hk0 : k ≠ 0)
+    (hhd : ∃ b, HoonMap.get s.g.blocks h = some b ∧ b.fin = Termin.hop (jmp0 k))
+    (hbk : ∃ b, HoonMap.get s.g.blocks k = some b)
+    (hpred : ∀ x b, HoonMap.get s.g.blocks x = some b → k ∈ finTargets b.fin → x = h) :
+    MvG (viewE (Q ++ F) s) (viewE (Q.map (fun q => ({ q with o := k } : LazyEnt LS)) ++ F) s') h k
+      (fun r => ∃ q ∈ Q, r ∈ flattenNeed q.sure.ned) := by
+  classical
+  have oQ : ∀ x, entOwnL Q s x = [] := fun x => List.eq_nil_iff_forall_not_mem.2 (fun a ha => by
+    obtain ⟨e, he, h1, _⟩ := mem_entOwnL.1 ha
+    rw [hQ e he] at h1; cases h1)
+  have sQ : ∀ x, x ≠ h → entSoftL Q s x = [] := fun x hx => List.eq_nil_iff_forall_not_mem.2 (fun a ha => by
+    obtain ⟨e, he, h1, _⟩ := mem_entSoftL.1 ha
+    rw [hQ e he] at h1
+    exact hx (Option.some.inj h1).symm)
+  have oQ' : ∀ x, x ≠ k → entOwnL (Q.map (fun q => ({ q with o := k } : LazyEnt LS))) s' x = [] :=
+    fun x hx => List.eq_nil_iff_forall_not_mem.2 (fun a ha => by
+      obtain ⟨e, he, _, h2, _⟩ := mem_entOwnL.1 ha
+      obtain ⟨q, _, rfl⟩ := List.mem_map.1 he
+      exact hx h2.symm)
+  have sQ' : ∀ x, entSoftL (Q.map (fun q => ({ q with o := k } : LazyEnt LS))) s' x = [] :=
+    fun x => List.eq_nil_iff_forall_not_mem.2 (fun a ha => by
+      obtain ⟨e, he, h1, _⟩ := mem_entSoftL.1 ha
+      obtain ⟨q, _, rfl⟩ := List.mem_map.1 he
+      have h1' : softHome s' k = some x := h1
+      rw [hk] at h1'; cases h1')
+  have vG : ∀ x, x ≠ 0 → viewE (Q ++ F) s x = (HoonMap.get s.g.blocks x).map fun b =>
+      (⟨b.par.map (unproxy s.g.cond),
+        fillOps (entOwnL F s x) ++ (b.body ++ reqOps s.soft x).map (renPole (unproxy s.g.cond)) ++
+          fillOps (entSoftL Q s x ++ entSoftL F s x), renFin (unproxy s.g.cond) b.fin⟩ : Blob) :=
+    fun x hx => by
+      rw [viewE_ne _ _ hx, entOwnL_appV, entSoftL_appV, oQ x, List.nil_append]
+  have vG' : ∀ x, x ≠ 0 → viewE (Q.map (fun q => ({ q with o := k } : LazyEnt LS)) ++ F) s' x =
+      (HoonMap.get s.g.blocks x).map fun b =>
+      (⟨b.par.map (unproxy s.g.cond),
+        fillOps (entOwnL (Q.map (fun q => ({ q with o := k } : LazyEnt LS))) s' x ++ entOwnL F s x) ++
+          (b.body ++ reqOps s.soft x).map (renPole (unproxy s.g.cond)) ++
+          fillOps (entSoftL F s x), renFin (unproxy s.g.cond) b.fin⟩ : Blob) :=
+    fun x hx => by
+      rw [viewE_ne _ _ hx, entOwnL_appV, entSoftL_appV, sQ' x, List.nil_append, hb, hc, hso,
+        entOwnL_congrV hF, entSoftL_congrV hF]
+  refine ⟨hne, fun x hxh hxk => ?_, ?_, ?_, ?_⟩
+  · by_cases hx : x = 0
+    · rw [hx, viewE_zero, viewE_zero]
+    · rw [vG x hx, vG' x hx, sQ x hxh, oQ' x hxk]; rfl
+  · obtain ⟨b, hb0, hfin⟩ := hhd
+    refine ⟨b.par.map (unproxy s.g.cond),
+      fillOps (entOwnL F s h) ++ (b.body ++ reqOps s.soft h).map (renPole (unproxy s.g.cond)),
+      fillOps (entSoftL Q s h ++ entSoftL F s h), fillOps (entSoftL F s h), ?_, ?_,
+      fun op h => fillOps_reads h, fun op h => fillOps_reads h, fun r => ?_⟩
+    · rw [vG h hh0, hb0]
+      simp only [Option.map_some]
+      rw [hfin]; rfl
+    · rw [vG' h hh0, hb0, oQ' h hne]
+      simp only [Option.map_some]
+      rw [hfin]; rfl
+    · rw [fillOps_dst, fillOps_dst, List.mem_append]
+      constructor
+      · rintro (h1 | h1)
+        · obtain ⟨e, he, _, hx⟩ := mem_entSoftL.1 h1
+          exact Or.inr ⟨e, he, hx⟩
+        · exact Or.inl h1
+      · rintro (h1 | ⟨q, hq, hx⟩)
+        · exact Or.inr h1
+        · exact Or.inl (mem_entSoftL.2 ⟨q, hq, hQ q hq, hx⟩)
+  · obtain ⟨b, hb0⟩ := hbk
+    refine ⟨b.par.map (unproxy s.g.cond),
+      fillOps (entOwnL (Q.map (fun q => ({ q with o := k } : LazyEnt LS))) s' k),
+      fillOps (entOwnL F s k) ++ (b.body ++ reqOps s.soft k).map (renPole (unproxy s.g.cond)) ++
+        fillOps (entSoftL F s k),
+      renFin (unproxy s.g.cond) b.fin, ?_, ?_, fun op h => fillOps_reads h, fun r => ?_⟩
+    · rw [vG k hk0, hb0, sQ k (Ne.symm hne)]; rfl
+    · rw [vG' k hk0, hb0, fillOps_appV]
+      simp only [Option.map_some, List.append_assoc]
+    · rw [fillOps_dst]
+      constructor
+      · intro h1
+        obtain ⟨e, he, _, _, hx⟩ := mem_entOwnL.1 h1
+        obtain ⟨q, hq, rfl⟩ := List.mem_map.1 he
+        exact ⟨q, hq, hx⟩
+      · rintro ⟨q, hq, hx⟩
+        exact mem_entOwnL.2 ⟨_, List.mem_map_of_mem hq, hk, rfl, hx⟩
+  · intro x b j hbx hj hjk
+    have hx0 : x ≠ 0 := fun h0 => by rw [h0, viewE_zero] at hbx; cases hbx
+    rw [vG x hx0] at hbx
+    cases hraw : HoonMap.get s.g.blocks x with
+    | none => rw [hraw] at hbx; cases hbx
+    | some b0 =>
+      rw [hraw] at hbx
+      have eb := Option.some.inj hbx
+      subst eb
+      have hj' : j ∈ getJmps (renFin (unproxy s.g.cond) b0.fin) := hj
+      rw [getJmps_ren] at hj'
+      obtain ⟨j0, hj0, rfl⟩ := List.mem_map.1 hj'
+      have e0 : j0.there = k := hjk
+      exact hpred x b0 hraw (by rw [← e0]; exact getJmps_tgtV hj0)
+
+set_option maxHeartbeats 1600000 in
+/-- **The three view clauses of the turn of an entry at a soft label** (`+soft-split` 5359, `+soft-into` 5375).
+The entry `e` is at a label of the call `c` at the bond block `p.o`; the step puts the ops `K` in front of that
+block (`Prep`), retires the label and gives the pieces `P` new labels of the same call.  Three steps on the
+same riders: the entry read as an entry at the bond block (`MvG.ofView`), the front at that block (the second
+consumer on `OpsV.frontEnt`), the pieces read back at their labels (`MvG.ofView`).  `t` is no bond block. -/
+theorem Turn.softVw {sx sy : GenSf TM} {e : LazyEnt LS} {P : List (LazyEnt LS)} {p : SoftPart} {c : SoftCall}
+    {g1 : Gen TM} {K : List Pole} {nw : List Nat} (t : Nat) (hok : StOK sx)
+    (hp : HoonMap.get sx.sofp e.o = some p) (hcl : HoonMap.get sx.soft p.o = some c)
+    (ht : HoonMap.get sx.soft t = none)
+    (Pr : Prep (at1 p.o K) sx.g g1) (V : OpsV sx.g.re (flattenNeed e.sure.ned) nw K)
+    (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get sx.g.cond r = none)
+    (hbl : sy.g.blocks = g1.blocks) (hso : sy.soft = sx.soft) (hcd : sy.g.cond = sx.g.cond)
+    (hkeep : ∀ l, l < sx.g.bo → l ≠ e.o → HoonMap.get sy.sofp l = HoonMap.get sx.sofp l)
+    (hP : ∀ q ∈ P, ∃ pq, HoonMap.get sy.sofp q.o = some pq ∧ pq.o = p.o)
+    (hPr : ∀ ρ, ρ ∈ nw ↔ ∃ q ∈ P, ρ ∈ flattenNeed q.sure.ned) :
+    VwG sx sy [e] t [] P t [] := by
+  classical
+  have sh := hok.dom.shape p.o c hcl
+  obtain ⟨bh, hbh, _, hfin⟩ := sh.head
+  obtain ⟨bk, hbk, _, _⟩ := sh.bond
+  have hne : c.head ≠ p.o := by have := sh.pos; omega
+  have hk0 : p.o ≠ 0 := by have := sh.pos; omega
+  have hh0 : c.head ≠ 0 := by have := sh.pos; omega
+  have htk : t ≠ p.o := fun e0 => by rw [e0, hcl] at ht; cases ht
+  have hlk : HoonMap.get sx.sofp p.o = none := by
+    cases hq : HoonMap.get sx.sofp p.o with
+    | none => rfl
+    | some q => have := (hok.soft.lab p.o q hq).2; rw [hbk] at this; cases this
+  have hpred : ∀ x b, HoonMap.get sx.g.blocks x = some b → p.o ∈ finTargets b.fin → x = c.head :=
+    fun x b hb hin => ((hok.dom.pred x b hb p.o hin c hcl).1).symm
+  have hcm : g1.cond = sx.g.cond := by
+    have e0 := congrArg (fun g : Gen TM => g.cond) Pr.rest
+    exact e0
+  have hblk : ∀ x, HoonMap.get sy.g.blocks x =
+      (HoonMap.get sx.g.blocks x).map fun b => (⟨b.par, at1 p.o K x ++ b.body, b.fin⟩ : Blob) :=
+    fun x => by rw [hbl]; exact Pr.blocks x
+  have hQh : ∀ q ∈ P, softHome sy q.o = some c.head := fun q hq => by
+    obtain ⟨pq, h1, h2⟩ := hP q hq
+    exact softHome_ofV h1 (by rw [hso, h2]; exact hcl)
+  -- the riders have the same homes behind
+  have hFh : ∀ F : List (LazyEnt LS), FlightOK sx F → FlightApart sx ⟨Sure.bunt, [e]⟩ F →
+      ∀ f ∈ F, softHome sy f.o = softHome sx f.o := fun F hFo hFa f hf => by
+    have h1 : f.o < sx.g.bo := hFo f hf
+    have h2 : f.o ≠ e.o := hFa e (List.mem_singleton.2 rfl) (by rw [hp]; rfl) f hf
+    unfold softHome
+    rw [hkeep f.o h1 h2, hso]
+  -- (i) the entry read as an entry at the bond block
+  have E1 : ∀ F : List (LazyEnt LS), MvG (viewE ([e] ++ F) sx)
+      (viewE ([({ e with o := p.o } : LazyEnt LS)] ++ F) sx) c.head p.o
+      (fun r => ∃ q ∈ [e], r ∈ flattenNeed q.sure.ned) := fun F =>
+    MvG.ofView (Q := [e]) rfl rfl rfl (fun _ _ => rfl)
+      (fun q hq => by rw [List.mem_singleton.1 hq]; exact softHome_ofV hp hcl) (softHome_noneV hlk)
+      hne hh0 hk0 ⟨bh, hbh, hfin⟩ ⟨bk, hbk⟩ hpred
+  -- (ii) the front at the bond block
+  have hmid : VwG sx ⟨g1, sx.soft, sx.sofp⟩ [({ e with o := p.o } : LazyEnt LS)] t []
+      (P.map (fun q => ({ q with o := p.o } : LazyEnt LS))) t [] :=
+    VwG.ofFront2 (OpsV.frontEnt (e := ({ e with o := p.o } : LazyEnt LS)) t hok Pr V hnc hlk
+        (fun q hq => by obtain ⟨q0, _, rfl⟩ := List.mem_map.1 hq; rfl)
+        (fun ρ => by
+          rw [hPr ρ]
+          constructor
+          · rintro ⟨q, hq, h⟩
+            exact ⟨_, List.mem_map_of_mem hq, h⟩
+          · rintro ⟨q, hq, h⟩
+            obtain ⟨q0, hq0, rfl⟩ := List.mem_map.1 hq
+            exact ⟨q0, hq0, h⟩))
+      (fun k b hb => by
+        cases hq : HoonMap.get sx.sofp k with
+        | none => rfl
+        | some q => have := (hok.soft.lab k q hq).2; rw [hb] at this; cases this)
+      (StOK.vargs hok)
+      (fun c e y hc hy => unproxy_lt hok (hok.soft.req c e hc y hy).1)
+      (fun F _ c e' y _ _ h => (List.not_mem_nil h).elim)
+  have hFa' : ∀ F : List (LazyEnt LS),
+      FlightApart sx ⟨Sure.bunt, [({ e with o := p.o } : LazyEnt LS)]⟩ F := fun F q hq hs => by
+    have hq' : q = ({ e with o := p.o } : LazyEnt LS) := List.mem_singleton.1 hq
+    rw [hq'] at hs
+    have hs' : (HoonMap.get sx.sofp p.o).isSome = true := hs
+    rw [hlk] at hs'; cases hs'
+  have hside : ∀ r, r ∈ sideRegs [({ e with o := p.o } : LazyEnt LS)] [] → r ∈ sideRegs [e] [] :=
+    fun r hm => by
+      rcases mem_sideRegs.1 hm with h | ⟨q, hq, h⟩
+      · cases h
+      · have hq' : q = ({ e with o := p.o } : LazyEnt LS) := List.mem_singleton.1 hq
+        rw [hq'] at h
+        exact mem_sideRegs.2 (Or.inr ⟨e, List.mem_singleton.2 rfl, h⟩)
+  -- (iii) the pieces read back at their labels
+  have E3 : ∀ F : List (LazyEnt LS), FlightOK sx F → FlightApart sx ⟨Sure.bunt, [e]⟩ F →
+      MvG (viewE (P ++ F) sy)
+        (viewE (P.map (fun q => ({ q with o := p.o } : LazyEnt LS)) ++ F) ⟨g1, sx.soft, sx.sofp⟩)
+        c.head p.o (fun r => ∃ q ∈ P, r ∈ flattenNeed q.sure.ned) := fun F hFo hFa =>
+    MvG.ofView (s := sy) (s' := ⟨g1, sx.soft, sx.sofp⟩) hbl.symm (hcm.trans hcd.symm) hso.symm
+      (fun f hf => (hFh F hFo hFa f hf).symm) hQh (softHome_noneV hlk) hne hh0 hk0
+      ⟨⟨bh.par, at1 p.o K c.head ++ bh.body, bh.fin⟩, by rw [hblk, hbh]; rfl, hfin⟩
+      ⟨⟨bk.par, at1 p.o K p.o ++ bk.body, bk.fin⟩, by rw [hblk, hbk]; rfl⟩
+      (fun x b hb hin => by
+        rw [hblk] at hb
+        cases hraw : HoonMap.get sx.g.blocks x with
+        | none => rw [hraw] at hb; cases hb
+        | some b0 => rw [hraw] at hb; cases hb; exact hpred x b0 hraw hin)
+  refine ⟨fun F hFo hFa => ?_, fun F X hFo hFa hFr hX hND hNS => ?_, fun F hFo hFa hFr h0 => ?_⟩
+  · -- (LIVE-REL)
+    intro h' hh' r hr
+    have eh : h' = t := List.mem_singleton.1 hh'
+    rw [eh] at hr
+    have h3 := (E3 F hFo hFa).liveF hr (fun e0 => absurd e0 htk)
+    rcases hmid.live F hFo (hFa' F) t (List.mem_singleton.2 rfl) r h3 with h4 | ⟨_, h5, hh5, h6⟩
+    · cases h4
+    · rw [List.mem_singleton.1 hh5] at h6
+      exact Or.inr ⟨List.not_mem_nil, t, List.mem_singleton.2 rfl, (E1 F).liveB h6⟩
+  · -- (ARG-ND), (ARG-NS)
+    obtain ⟨A2, N2⟩ := hmid.arg F X hFo (hFa' F) hFr
+      (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (hside r hm)⟩) ((E1 F).argF hND) ((E1 F).nsF hNS)
+    exact ⟨(E3 F hFo hFa).argB A2, (E3 F hFo hFa).nsB N2⟩
+  · -- (SRC-ND), (SRC-AP)
+    have S1 : SrcNDv (viewE ([({ e with o := p.o } : LazyEnt LS)] ++ F) sx) sx :=
+      (E1 F).srcF h0.1 (fun c' hc' q hq hR => by
+        obtain ⟨q0, hq0, hr⟩ := hR
+        rw [hcl] at hc'; cases hc'
+        rw [List.mem_singleton.1 hq0] at hr
+        exact h0.2 p.o c hcl q hq e (List.mem_append_left _ (List.mem_singleton.2 rfl))
+          (softHome_ofV hp hcl) hr)
+    have Sa1 : SrcAp ([({ e with o := p.o } : LazyEnt LS)] ++ F) sx := fun o c' hc' q hq f hf hh => by
+      rcases List.mem_append.1 hf with h1 | h1
+      · have hf' : f = ({ e with o := p.o } : LazyEnt LS) := List.mem_singleton.1 h1
+        rw [hf'] at hh
+        have hh' : softHome sx p.o = some c'.head := hh
+        rw [softHome_noneV hlk] at hh'; cases hh'
+      · exact h0.2 o c' hc' q hq f (List.mem_append_right _ h1) hh
+    obtain ⟨S2, Sa2⟩ := hmid.src F hFo (hFa' F)
+      (fun f hf r hr => ⟨(hFr f hf r hr).1, fun hm => (hFr f hf r hr).2 (hside r hm)⟩) ⟨S1, Sa1⟩
+    refine ⟨?_, ?_⟩
+    · have S3 := (E3 F hFo hFa).srcB S2
+      intro o c' hc' q hq hd
+      rw [hso] at hc'
+      rw [hcd] at hd
+      refine S3 o c' hc' q hq ?_
+      show DefB _ o (unproxy g1.cond q.1)
+      rw [hcm]; exact hd
+    · intro o c' hc' q hq f hf hh hm
+      rw [hso] at hc'
+      rw [hcd] at hm
+      rcases List.mem_append.1 hf with h1 | h1
+      · -- a piece: it is at a label of `c`, its registers are of `e` or new
+        have e1 : c.head = c'.head := by
+          rw [hQh f h1] at hh; exact Option.some.inj hh
+        have eo : o = p.o := by
+          have a := (hok.dom.shape o c' hc').pos
+          have b := sh.pos
+          omega
+        rw [eo, hcl] at hc'; cases hc'
+        rcases V.nws _ ((hPr _).2 ⟨f, h1, hm⟩) with h2 | h2
+        · exact h0.2 p.o c hcl q hq e (List.mem_append_left _ (List.mem_singleton.2 rfl))
+            (softHome_ofV hp hcl) h2
+        · have := unproxy_lt hok (hok.soft.req p.o c hcl q hq).1
+          omega
+      · rw [hFh F hFo hFa f h1] at hh
+        exact h0.2 o c' hc' q hq f (List.mem_append_right _ h1) hh hm
+
+/-- The registers of the entry of a piece of `+soft-make` are those of its need (a piece that asks nothing has
+no entry and no register). -/
+theorem mkPiece_regsV {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} {s s1 : GenSf TM}
+    {b : List (LazyEnt LS)} (h : (b, s1) = mkPiece j d way sur s) (ρ : Nat) :
+    ρ ∈ flattenNeed sur.ned ↔ ∃ q ∈ b, ρ ∈ flattenNeed q.sure.ned := by
+  unfold mkPiece at h
+  by_cases he : sureEmpty sur = true
+  · rw [if_pos he] at h
+    cases h
+    rw [sureEmpty_ned he]
+    simp [flattenNeed]
+  · rw [if_neg he] at h
+    cases h
+    simp
+
+/-- A run of `+soft-make`s keeps the blocks, and the registers of the entry of each piece are those of its
+need. -/
+theorem mk_partsV {j : Nat} {way : LazyWay} {s s2 : GenSf TM} {L : PieceL} (h : Mk j way s L s2) :
+    s2.g.blocks = s.g.blocks ∧
+    ∀ x ∈ L, ∀ ρ, ρ ∈ flattenNeed x.2.1.ned ↔ ∃ q ∈ x.2.2, ρ ∈ flattenNeed q.sure.ned := by
+  induction h with
+  | nil s => exact ⟨rfl, fun x hx => by cases hx⟩
+  | @cons s s1 s2 d sur b L hb hrest ih =>
+    obtain ⟨_, a2, _⟩ := mkPiece_st hb
+    have e1 : s1.g.blocks = s.g.blocks := by
+      have e0 := congrArg (fun g : Gen TM => g.blocks) a2
+      exact e0
+    refine ⟨ih.1.trans e1, fun x hx ρ => ?_⟩
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact mkPiece_regsV hb ρ
+    · exact ih.2 x hx ρ
+
+/-- The registers of the need beside the way are those of the siblings. -/
+theorem mem_rollSibsV : ∀ (sibs : List (Bool × Need)) (ρ : Nat),
+    ρ ∈ flattenNeed (rollSibs sibs) ↔ ρ ∈ sibs.flatMap (fun y => flattenNeed y.2)
+  | [], ρ => by simp [rollSibs, flattenNeed]
+  | (h, off) :: rest, ρ => by
+    have hp := side_perm h (rollSibs rest) off
+    show ρ ∈ flattenNeed (Comp.side h (rollSibs rest) off) ↔ _
+    rw [hp.mem_iff, List.flatMap_cons, List.mem_append, List.mem_append, mem_rollSibsV rest ρ]
+    exact or_comm
+
+/-- **The parts of `+soft-split`** (Hoon 5359): the part of the label, the two sure needs of `+split-sure` at
+the block of the bond, the blocks behind, and the registers of the pieces, which are exactly those of the two
+needs. -/
+theorem softSplit_partsV {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softSplit e s = some ((bh, bt), s')) :
+    ∃ p sh st g1, HoonMap.get s.sofp e.o = some p ∧ splitSure e.sure p.o s.g = some ((sh, st), g1) ∧
+      s'.g.blocks = g1.blocks ∧
+      ∀ ρ, ρ ∈ flattenNeed sh.ned ++ flattenNeed st.ned ↔ ∃ q ∈ bh ++ bt, ρ ∈ flattenNeed q.sure.ned := by
+  obtain ⟨p, sh, st, g1, hp, _, hs, s3, e3, e4⟩ := softSplit_eq h
+  obtain ⟨_, a2, _⟩ := mkPiece_st e3
+  obtain ⟨_, b2, _⟩ := mkPiece_st e4
+  refine ⟨p, sh, st, g1, hp, hs, ?_, fun ρ => ?_⟩
+  · have x1 := congrArg (fun g : Gen TM => g.blocks) b2
+    have x2 := congrArg (fun g : Gen TM => g.blocks) a2
+    exact x1.trans x2
+  · rw [List.mem_append, mkPiece_regsV e3 ρ, mkPiece_regsV e4 ρ]
+    constructor
+    · rintro (⟨q, hq, hx⟩ | ⟨q, hq, hx⟩)
+      · exact ⟨q, List.mem_append_left _ hq, hx⟩
+      · exact ⟨q, List.mem_append_right _ hq, hx⟩
+    · rintro ⟨q, hq, hx⟩
+      rcases List.mem_append.1 hq with h1 | h1
+      · exact Or.inl ⟨q, h1, hx⟩
+      · exact Or.inr ⟨q, h1, hx⟩
+
+set_option maxHeartbeats 800000 in
+/-- **The parts of `+soft-into`** (Hoon 5375): the part of the label, the two sure needs of `+into-sure` at the
+block of the bond, the blocks behind, and the registers of the pieces, which are exactly those of the two needs
+(the need of the edited noun is taken apart into the siblings of the way, `SibL.regsEq`; the piece of its looks
+names no register). -/
+theorem softInto_partsV {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : List (LazyEnt LS)}
+    (h : softInto e axe s = some ((bd, out), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) :
+    ∃ p don rec g1, HoonMap.get s.sofp e.o = some p ∧ intoSure axe e.sure p.o s.g = some ((don, rec), g1) ∧
+      s'.g.blocks = g1.blocks ∧
+      ∀ ρ, ρ ∈ flattenNeed don.ned ++ flattenNeed rec.ned ↔ ∃ q ∈ bd ++ out, ρ ∈ flattenNeed q.sure.ned := by
+  obtain ⟨p, don, rec, g1, dd, dl, bd', bl, s3, sl, hg, hl, hs, e3, hdd, e4, hdl, hloop⟩ := softInto_eq h
+  obtain ⟨lr, _, _, hn⟩ := intoSure_some hs
+  obtain ⟨ha, sibs, K, I, enr, hprep⟩ := intoNeed_spec hn hok.nodrop hnl hnd hreg
+  have hloop' : softIntoLoop p e.way bd' (rollSibs sibs) 1 axe bl sl = some ((bd, out), s') := by
+    rw [← enr]; exact hloop
+  obtain ⟨L, eres, mL, sL⟩ := softIntoLoop_spec p e.way bd' I 1 bl sl s' (bd, out) (Nat.le_refl 1) hloop'
+  cases eres
+  obtain ⟨_, a2, _⟩ := mkPiece_st e3
+  obtain ⟨_, b2, _⟩ := mkPiece_st e4
+  obtain ⟨c2, hparts⟩ := mk_partsV mL
+  refine ⟨p, don, rec, g1, hg, hs, ?_, fun ρ => ?_⟩
+  · have x1 := congrArg (fun g : Gen TM => g.blocks) b2
+    have x2 := congrArg (fun g : Gen TM => g.blocks) a2
+    exact c2.trans (x1.trans x2)
+  · constructor
+    · intro hρ
+      rcases List.mem_append.1 hρ with h1 | h1
+      · obtain ⟨q, hq, hx⟩ := (mkPiece_regsV e3 ρ).1 h1
+        exact ⟨q, List.mem_append_left _ hq, hx⟩
+      · rw [enr, mem_rollSibsV, ← sL.regsEq (Nat.le_refl 1)] at h1
+        obtain ⟨x, hx, hρx⟩ := List.mem_flatMap.1 h1
+        obtain ⟨q, hq, hqρ⟩ := (hparts x hx ρ).1 hρx
+        exact ⟨q, List.mem_append_right _ (List.mem_append_left _
+          (List.mem_flatMap.2 ⟨x, List.mem_reverse.2 hx, hq⟩)), hqρ⟩
+    · rintro ⟨q, hq, hqρ⟩
+      rcases List.mem_append.1 hq with h1 | h1
+      · exact List.mem_append_left _ ((mkPiece_regsV e3 ρ).2 ⟨q, h1, hqρ⟩)
+      · rcases List.mem_append.1 h1 with h2 | h2
+        · obtain ⟨x, hx, hqx⟩ := List.mem_flatMap.1 h2
+          refine List.mem_append_right _ ?_
+          rw [enr, mem_rollSibsV, ← sL.regsEq (Nat.le_refl 1)]
+          exact List.mem_flatMap.2 ⟨x, List.mem_reverse.1 hx,
+            (hparts x (List.mem_reverse.1 hx) ρ).2 ⟨q, hqx, hqρ⟩⟩
+        · have h3 := (mkPiece_regsV e4 ρ).2 ⟨q, h2, hqρ⟩
+          simp [flattenNeed] at h3
+
+/-- **The turn of an entry of `+split` at a soft label** (`softSplit`, Hoon `+soft-split` 5359): the `hsoft`
+of `VwG.splitOf`.  Beside the run: the state is well formed, the target `t` is no block of a bond, the need of
+the entry holds no `%lax`, names no register twice, only registers below `re-gen`, and no proxy (the hypotheses
+of `softSplit_st`). -/
+theorem Turn.splitSoft {sx sy : GenSf TM} {e : LazyEnt LS} {b c : List (LazyEnt LS)} (t : Nat)
+    (hok : StOK sx) (ht : HoonMap.get sx.soft t = none)
+    (hnl : noLax e.sure.ned = true) (hnd : (flattenNeed e.sure.ned).Nodup)
+    (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < sx.g.re)
+    (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get sx.g.cond r = none)
+    (h : softSplit e sx = some ((b, c), sy)) : Turn t sx sy e (b ++ c) := by
+  obtain ⟨p, hp, hok', hso, hcd, hbo, hre, _, hkeep, hents, _, _, hregs, _, _, _⟩ :=
+    softSplit_st h hok hnl hnd hreg hnc
+  obtain ⟨p', sh, st, g1, hp', hs, hbl, hPr⟩ := softSplit_partsV h
+  have ep : p' = p := by rw [hp] at hp'; exact (Option.some.inj hp').symm
+  subst ep
+  obtain ⟨_, hn⟩ := splitSure_some hs
+  obtain ⟨K, S, P0, _, _, _⟩ := splitNeed_specL hn hok.nodrop hnd hreg
+  have Pr : Prep (at1 p'.o K) sx.g g1 := P0
+  obtain ⟨c0, hcl⟩ := Option.isSome_iff_exists.1 (hok.sofp e.o p' hp)
+  exact ⟨Turn.softVw t hok hp hcl ht Pr S.opsV hnc hbl hso hcd hkeep (fun q hq => (hents q hq).2.2) hPr,
+    hbo, hre, fun q hq => ⟨(hents q hq).2.1, Or.inl (hents q hq).1⟩,
+    fun q hq r hr => ⟨(hregs q hq r hr).1, (hregs q hq r hr).2.symm⟩,
+    fun l hl hsm => by
+      by_cases hle : l = e.o
+      · rw [hle, hp]; rfl
+      · rw [hkeep l hl hle] at hsm; exact hsm,
+    hkeep, hso, hcd, hok'⟩
+
+/-- **The turn of an entry of `+into` at a soft label** (`softInto`, Hoon `+soft-into` 5375): the `hsoft` of
+`VwG.intoOf`. -/
+theorem Turn.intoSoft {sx sy : GenSf TM} {e : LazyEnt LS} {axe : Nat} {b c : List (LazyEnt LS)} (t : Nat)
+    (hok : StOK sx) (ht : HoonMap.get sx.soft t = none)
+    (hnl : noLax e.sure.ned = true) (hnd : (flattenNeed e.sure.ned).Nodup)
+    (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < sx.g.re)
+    (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get sx.g.cond r = none)
+    (h : softInto e axe sx = some ((b, c), sy)) : Turn t sx sy e (b ++ c) := by
+  obtain ⟨p, hp, hok', hso, hcd, hbo, hre, _, hkeep, hents, _, _, hregs, _, _, _⟩ :=
+    softInto_st h hok hnl hnd hreg hnc
+  obtain ⟨p', don, rec, g1, hp', hs, hbl, hPr⟩ := softInto_partsV h hok hnl hnd hreg
+  have ep : p' = p := by rw [hp] at hp'; exact (Option.some.inj hp').symm
+  subst ep
+  obtain ⟨lr, _, _, hn⟩ := intoSure_some hs
+  obtain ⟨_, sibs, C, Mu, I, enr, P0⟩ := intoNeed_specL hn hok.nodrop hnd hreg
+  have Pr : Prep (at1 p'.o (C ++ Mu)) sx.g g1 := P0
+  have V := I.opsV hnd hreg
+  rw [← enr] at V
+  obtain ⟨c0, hcl⟩ := Option.isSome_iff_exists.1 (hok.sofp e.o p' hp)
+  exact ⟨Turn.softVw t hok hp hcl ht Pr V hnc hbl hso hcd hkeep (fun q hq => (hents q hq).2.2) hPr,
+    hbo, hre, fun q hq => ⟨(hents q hq).2.1, Or.inl (hents q hq).1⟩,
+    fun q hq r hr => ⟨(hregs q hq r hr).1, (hregs q hq r hr).2.symm⟩,
+    fun l hl hsm => by
+      by_cases hle : l = e.o
+      · rw [hle, hp]; rfl
+      · rw [hkeep l hl hle] at hsm; exact hsm,
+    hkeep, hso, hcd, hok'⟩
+
+/-- **The view law of `+split`** (Hoon 6611), **entries at soft labels included**: the three view clauses
+between the side of the need at `then.nex` and the side of the two halves at the new block.  `hSP`: the need of
+an entry at a soft label holds no `%lax` (the first half of `SoftPiece`). -/
+theorem VwG.splitS {s1 s2 : GenSf TM} {laz hed tel : Lazy LS} {th : Jmp} {o : Nat}
+    (hok : StOK s1) (G : GoalN s1 laz th) (hlax : laxOK laz = true) (hkeys : KeysOK laz)
+    (hSP : SoftPiece s1 laz)
+    (h1 : splitLS ⟨laz, th⟩ s1 = some ((hed, tel, o), s2)) :
+    VwG s1 s2 laz.ents th.there (flattenNeed laz.sure.ned) (hed.ents ++ tel.ents) o
+      (flattenNeed hed.sure.ned ++ flattenNeed tel.sure.ned) := by
+  obtain ⟨_, ndEach, _, _⟩ := goal_partsV G
+  have hinE : ∀ e ∈ laz.ents, ∀ r ∈ flattenNeed e.sure.ned, r ∈ lazyRegs laz := fun e he r hr =>
+    mem_lazyRegs.2 (Or.inr ⟨entReq e, List.mem_map.2 ⟨e, he, rfl⟩, hr⟩)
+  exact VwG.splitOf hok G hlax hkeys h1 (fun e he hs sx sy b c kx ksoft kcond kbo kre ksofp hf => by
+    obtain ⟨p, hp⟩ := Option.isSome_iff_exists.1 hs
+    obtain ⟨c0, hc0⟩ := Option.isSome_iff_exists.1 (hok.sofp e.o p hp)
+    exact Turn.splitSoft s1.g.bo kx (by rw [ksoft]; exact hok.soft_none (Nat.le_refl _))
+      (hSP (entReq e) (List.mem_map.2 ⟨e, he, rfl⟩) p hp c0 hc0).1 (ndEach e he)
+      (fun x hx => Nat.lt_of_lt_of_le (G.regs x (hinE e he x hx)) kre)
+      (fun x hx => by rw [kcond]; exact G.ncond x (hinE e he x hx)) hf)
+
+/-- **The view law of `+into`** (Hoon 6522), **entries at soft labels included.** -/
+theorem VwG.intoS {s1 s2 : GenSf TM} {laz don rcp : Lazy LS} {th : Jmp} {o axe : Nat}
+    (hok : StOK s1) (G : GoalN s1 laz th) (hlax : laxOK laz = true) (hkeys : KeysOK laz)
+    (hSP : SoftPiece s1 laz)
+    (h1 : intoLS ⟨laz, th⟩ axe s1 = some ((don, rcp, o), s2)) :
+    VwG s1 s2 laz.ents th.there (flattenNeed laz.sure.ned) (rcp.ents ++ don.ents) o
+      (flattenNeed rcp.sure.ned ++ flattenNeed don.sure.ned) := by
+  obtain ⟨_, ndEach, _, _⟩ := goal_partsV G
+  have hinE : ∀ e ∈ laz.ents, ∀ r ∈ flattenNeed e.sure.ned, r ∈ lazyRegs laz := fun e he r hr =>
+    mem_lazyRegs.2 (Or.inr ⟨entReq e, List.mem_map.2 ⟨e, he, rfl⟩, hr⟩)
+  exact VwG.intoOf hok G hlax hkeys h1 (fun e he hs sx sy b c kx ksoft kcond kbo kre ksofp hf => by
+    obtain ⟨p, hp⟩ := Option.isSome_iff_exists.1 hs
+    obtain ⟨c0, hc0⟩ := Option.isSome_iff_exists.1 (hok.sofp e.o p hp)
+    exact Turn.intoSoft s1.g.bo kx (by rw [ksoft]; exact hok.soft_none (Nat.le_refl _))
+      (hSP (entReq e) (List.mem_map.2 ⟨e, he, rfl⟩) p hp c0 hc0).1 (ndEach e he)
+      (fun x hx => Nat.lt_of_lt_of_le (G.regs x (hinE e he x hx)) kre)
+      (fun x hx => by rw [kcond]; exact G.ncond x (hinE e he x hx)) hf)
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.RunSpec.SplitL.opsV
@@ -1525,3 +2052,11 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.MvG.nsB
 #print axioms Formalization.SkaModel.Total.MvG.srcF
 #print axioms Formalization.SkaModel.Total.MvG.srcB
+#print axioms Formalization.SkaModel.Total.MvG.ofView
+#print axioms Formalization.SkaModel.Total.Turn.softVw
+#print axioms Formalization.SkaModel.Total.softSplit_partsV
+#print axioms Formalization.SkaModel.Total.softInto_partsV
+#print axioms Formalization.SkaModel.Total.Turn.splitSoft
+#print axioms Formalization.SkaModel.Total.Turn.intoSoft
+#print axioms Formalization.SkaModel.Total.VwG.splitS
+#print axioms Formalization.SkaModel.Total.VwG.intoS
