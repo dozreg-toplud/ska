@@ -20,8 +20,8 @@ D=${DUMP:-$P/dump/dump-b24b.jam}; C=${CHECK:-$P/dump/check-nonelean3-b24b.pickle
 [ $# -ge 2 ] || { echo "usage: try.sh NAME ARM..."; exit 2; }
 name=X$1; shift
 two=${L2:-}; [ -n "$two" ] || for a in "$@"; do two="$two ${a%+}"; done
-env HEAVY_SLOTS=${HEAVY_SLOTS:-16} "$K/tools/heavy.sh" 6G timeout 600 python3 "$H/gen.py" "$D" "$C" "$name" --alone "$@" > "/tmp/try-$name.$$" 2>&1; e=$?
-grep '^rows' "/tmp/try-$name.$$"
+env HEAVY_SLOTS=${HEAVY_SLOTS:-16} "$K/tools/heavy.sh" 6G timeout 600 python3 "$H/gen.py" "$D" "$C" "$name" --alone "$@" > "/tmp/try-$name.$$" 2>&1 && e=0 || e=$?
+grep '^rows [0-9]\|^grown' "/tmp/try-$name.$$" | cut -c1-600 || true
 # a failure of LAYER ONE (the check of an arm, a callee without a certificate) is shown, not hidden (helper k1)
 if [ $e -ne 0 ]; then echo "LAYER ONE FAILED (gen.py exit $e): no table is written.  Its last lines:"; tail -8 "/tmp/try-$name.$$" | cut -c1-300; rm -f "/tmp/try-$name.$$"; exit 1; fi
 rm -f "/tmp/try-$name.$$"

@@ -8,6 +8,13 @@
 # item that is there already is not repeated); every other key is replaced.  `python3 tools/linkgen/l2gen.py
 # --spec [ARM]` prints the merged table (or one entry) and exits: run it after an edit.
 #
+# THE DEFAULTS READ OFF THE HOON AND THE MODEL (run six; a written key wins): `recursive` is False when the text
+# of the model does not name itself; `partial` is True when the model's result has one `Option` more than the
+# product's type; `door` is True when the product is `[x _gen]`, `_gen` or `gen`; a face with a hep is the Lean
+# name with `_` (`o-0` is `o_0`); a face `r`, `g`, .. that is a name of the theorem's own text gets a `_` behind.
+# `renc` / `rtype`: the product's noun written out, `{}` for the model's value, and the Lean type of that value,
+# for a product that no mold describes (an arm of the driver returns `[value core]`); with `binders`, `sample`,
+# `call` and `hyps` such an arm is stated by its entry alone.
 # THE KEYS.  Per arm, what the defaults do not give: model (the function), recursive (default True),
 # imports (Lean modules that the generated file of the arm's table imports besides the standing list: the file
 #   of an `X_eq`, of an `extra` lemma),

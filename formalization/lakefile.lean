@@ -22,3 +22,12 @@ NOT a default target: `lake build` skips them, `lake build checks` builds them
 `lemmas` may import them. -/
 lean_lib checks where
   globs := #[.submodules `checks]
+
+/-- The readers of the WHOLE-DUMP TABLE of the pill link (`wide/Table.lean`,
+`wide/Links.lean`).  They import `lemmas.Link.Gen.Wide.*`, about 62 MB of
+generated Lean that is NOT committed: `tools/linkgen/wide.sh all` regenerates
+it from the tree, checks it against `tools/linkgen/wide.manifest` and builds
+this library under a memory cap (the largest stage peaks at 17 GB).
+NOT a default target; nothing in `lemmas` or `checks` may import it. -/
+lean_lib wide where
+  globs := #[.submodules `wide]

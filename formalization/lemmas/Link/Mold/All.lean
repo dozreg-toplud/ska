@@ -2,10 +2,14 @@ import lemmas.Compiler.TreapMap
 import lemmas.Link.Mold.Anno
 import lemmas.Link.Mold.Bell
 import lemmas.Link.Mold.Identity
+import lemmas.Link.Mold.Inter1
 import lemmas.Link.Mold.Jmp
+import lemmas.Link.Mold.Lazy
+import lemmas.Link.Mold.LookSet
 import lemmas.Link.Mold.Nomm
 import lemmas.Link.Mold.Regs
 import lemmas.Link.Mold.Sock
+import lemmas.Link.State.Molds
 
 /-!
 # Every module of a mold of tools/linkgen/molds*.txt (track PIL)
