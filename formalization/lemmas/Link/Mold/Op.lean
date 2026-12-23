@@ -63,7 +63,35 @@ theorem opNoun_wut (o : Pole ⊕ Termin) : wut (opNoun o) = A 0 := by
   · cases p <;> rfl
   · cases t <;> rfl
 
+/-! ## `+get-regs` as the Nock of the pill answers on a `termin-out`
+
+The header mold `termin` has no `%lti` (it is of `termin-out`): the `?-` of the arm does not test for it and falls
+into its last case, `%bom`, whose list is `~`.  `finRegsH` is the twin's `finRegs` with that answer at `%lti`; the
+link of the arm is stated on `getRegsH`, and `getRegsH_eq` gives the twin `getRegs` where the op is no `%lti` (for
+the blocks of a straight: `Opt.NoLti`, `lemmas/Ska/OptAliasLti.lean`).  The shape is track L2M's `getJmpsH`. -/
+
+/-- `+get-regs` of a terminator, as the Nock answers: `~` at `%lti`. -/
+def finRegsH : Termin → List Nat
+  | Termin.lti _ _ _ _ => []
+  | t => Opt.finRegs t
+
+/-- `+get-regs` (Hoon line 3133) on the sum, as the Nock answers. -/
+def getRegsH : Pole ⊕ Termin → List Nat
+  | Sum.inl p => Opt.poleRegs p
+  | Sum.inr t => finRegsH t
+
+theorem finRegsH_eq (t : Termin) (h : ∀ n s z o, t ≠ Termin.lti n s z o) : finRegsH t = Opt.finRegs t := by
+  cases t <;> first | rfl | exact absurd rfl (h _ _ _ _)
+
+/-- **The twin where the op is no `%lti`**: the caller of the arm pays the condition. -/
+theorem getRegsH_eq (op : Pole ⊕ Termin) (h : ∀ n s z o, op ≠ Sum.inr (Termin.lti n s z o)) :
+    getRegsH op = getRegs op := by
+  rcases op with p | t
+  · rfl
+  · exact finRegsH_eq t (fun n s z o e => h n s z o (by rw [e]))
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.opNoun_wut
+#print axioms Formalization.Link.getRegsH_eq

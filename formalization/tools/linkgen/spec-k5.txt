@@ -26,5 +26,6 @@
 's6/nomm-size/$/^0/$': dict(model='Total.nommSizeGo', call='Total.nommSizeGo nomm n', imports=['lemmas.Total.Inlined'],
     extra=['Total.inlineMax'], pre=['try (simp only [Total.inlineMax] at *)'],
     hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
-# `+get-regs` (Hoon line 3133): the model is track L2M's twin `getRegs` on the sum (lemmas/Link/ModelEq/Regs.lean)
-'s7/get-regs/$': dict(model='getRegs', recursive=False, imports=['lemmas.Link.ModelEq.Regs'], extra=['Opt.poleRegs', 'Opt.finRegs']),
+# `+get-regs` (Hoon line 3133): the model is `getRegsH` (lemmas/Link/Mold/Op.lean): track L2M's twin `getRegs` with the
+# Nock's answer `~` at `%lti` (no case of the header mold `termin`); `getRegsH_eq` gives `getRegs` off `%lti`
+'s7/get-regs/$': dict(model='getRegsH', recursive=False, imports=['lemmas.Link.Mold.Op'], extra=['getRegsH', 'finRegsH', 'Opt.poleRegs', 'Opt.finRegs']),
