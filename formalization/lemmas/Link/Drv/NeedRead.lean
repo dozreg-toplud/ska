@@ -168,8 +168,33 @@ theorem senvOf_need_G {T : Drv.Tab} (hhot : ∀ b, T.hot b = Option.none) {scc :
     (Drv.senvOf T scc ml top C).need b = calleeNeedG sccF mlF topF (needN C) b :=
   needOf_G hhot hscc hml htop C b
 
+/-! ## `+sound` returns on the nomm of a member (owed to track PIL: the hypothesis `hsnd` of the trap of `+run`)
+
+The model reads a crash of `+sound-far` as `|` (`sndOf`, `lemmas/Run/Model/Ska/SoundFar.lean`); the Hoon crashes
+at a `%2` whose bell has no code (`got:by`, Hoon 8019) and at a `%10` at the axis 0 (`+cap`, 8038).  TOT's
+`SndD cod 3 nm` (`lemmas/Total/ShapeRun.lean`) excludes both and gives `soundFar_some`; `SndD.sub` hands it to
+every sub-nomm.  Here it is paid at the driver's table for the two nomms that the driver hands to `+run`. -/
+
+/-- **(SOUND-COD) at depth 3 of the nomm that `member` compiles** (`(inlined b ..)`, Hoon 3506): the last clause
+of TOT's `sweepStatics`, by itself. -/
+theorem sndD_member {T : Drv.Tab} {order : List Bell} (ht : TabOK T) (hm : Members T order) {b : Bell}
+    (hb : b ∈ order) {nm : Nomm} (hinl : T.inl b = some nm) : SndD T.code 3 nm := by
+  obtain ⟨-, nm', hinl', h10, hcall⟩ := hm b hb
+  rw [hinl] at hinl'
+  cases hinl'
+  exact ⟨h10, fun k hk => by
+    obtain ⟨m', hm'⟩ := hcall k (infoB_sub_callB nm k hk)
+    exact ⟨m', hm', sndD_code ht 2 k m' hm'⟩⟩
+
+/-- The same of the nomm of the unary compile (`+compile-unary`, Hoon 3439: the code of the bell, not inlined). -/
+theorem sndD_unary {T : Drv.Tab} (ht : TabOK T) {b : Bell} {m : Nomm} (hc : T.code b = some m) :
+    SndD T.code 3 m :=
+  sndD_code ht 3 b m hc
+
 end Formalization.Link
 
+#print axioms Formalization.Link.sndD_member
+#print axioms Formalization.Link.sndD_unary
 #print axioms Formalization.Link.callLS_needRead
 #print axioms Formalization.Link.runLCS2_meanRead
 #print axioms Formalization.Link.envOf_need_G

@@ -173,6 +173,10 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         (fun x hx => by
           rw [List.mem_singleton.1 hx]
           exact ⟨Nat.lt_succ_self _, fun hl => Nat.lt_irrefl _ (hG.regs _ hl)⟩))
+      (fun F o c hc q hq _ hm => by
+        have h1 := unproxy_lt hok (hok.soft.req o c hc q hq).1
+        have h2 := List.mem_singleton.1 hm
+        omega)
   have rT : ∀ r, r ∈ flattenNeed (lazyReg sa.g.re : Sure LS).ned → r = sa.g.re := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have re5 : sa.g.re < s5.g.re := Nat.lt_of_lt_of_le (Nat.lt_succ_self _) PB.re_le

@@ -62,7 +62,7 @@ theorem «s8/msg-ca».l2 (lib : Lib) {ctx : Noun} (hctx : den st msg_ca_ctxK ctx
   all_goals (try l2_norm [Cape.toNoun, capeNoun_inj_iff])
   all_goals (try rw [msg_ca_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/msg-ca/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, capeNoun_inj_iff])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/msg-ca/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, capeNoun_inj_iff] | (rw [row2_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm [Cape.toNoun, capeNoun_inj_iff]) <;> try l2_simp [«s8/msg-ca/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, capeNoun_inj_iff]) | l2_ctx | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/msg-ca/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, capeNoun_inj_iff] | (rw [row2_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm [Cape.toNoun, capeNoun_inj_iff]) <;> try l2_simp [«s8/msg-ca/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, capeNoun_inj_iff]) | l2_ctx | l2_split_if | (l2_stuck [Cape.toNoun, capeNoun_inj_iff])))
   all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [Cape.toNoun, capeNoun_inj_iff]))
   all_goals (try grind)
 
@@ -83,7 +83,7 @@ theorem «s8/cape-size».l2 (lib : Lib) {ctx : Noun} (hctx : den st cape_size_ct
   all_goals (try l2_norm [Cape.toNoun, fol3, add_l2, slotLit])
   all_goals (try rw [cape_size_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/cape-size/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, fol3, add_l2, slotLit])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/cape-size/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, fol3, add_l2, slotLit] | (rw [row2_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm [Cape.toNoun, fol3, add_l2, slotLit]) <;> try l2_simp [«s8/cape-size/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, fol3, add_l2, slotLit]) | l2_ctx | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/cape-size/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, fol3, add_l2, slotLit] | (rw [row2_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm [Cape.toNoun, fol3, add_l2, slotLit]) <;> try l2_simp [«s8/cape-size/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, fol3, add_l2, slotLit]) | l2_ctx | l2_split_if | (l2_stuck [Cape.toNoun, fol3, add_l2, slotLit])))
   all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [Cape.toNoun, fol3, add_l2, slotLit]))
   all_goals (try grind)
 

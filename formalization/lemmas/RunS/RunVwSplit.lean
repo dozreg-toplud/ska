@@ -470,15 +470,36 @@ theorem VwG.idV (s : GenSf TM) (E : List (LazyEnt LS)) (t : Nat) (g : List Nat) 
       by_cases hg : r ∈ g
       · exact Or.inl hg
       · exact Or.inr ⟨hg, h', hh', hr⟩,
-    fun F X _ _ _ _ hND hNS => ⟨hND, hNS⟩, fun F _ _ _ h0 => h0⟩
+    fun F X _ _ _ _ hND hNS => ⟨hND, hNS⟩, fun F _ _ _ _ _ h0 => h0⟩
+
+/-- A step that puts ops in front of blocks keeps "no block jumps to `t`" (the raw half of `NoJmp`). -/
+theorem noJmp_prepV {s s' : GenSf TM} {K : Nat → List Pole} {t : Nat}
+    (hb : ∀ x, HoonMap.get s'.g.blocks x =
+      (HoonMap.get s.g.blocks x).map fun b => (⟨b.par, K x ++ b.body, b.fin⟩ : Blob))
+    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) :
+    ∀ y b0, HoonMap.get s'.g.blocks y = some b0 → t ∉ finTargets b0.fin := by
+  intro y b0 h
+  rw [hb y] at h
+  cases hr : HoonMap.get s.g.blocks y with
+  | none => rw [hr] at h; cases h
+  | some b1 =>
+    rw [hr] at h
+    simp only [Option.map_some, Option.some.injEq] at h
+    rw [← h]
+    exact hnj y b1 hr
 
 /-- **The turn of one entry in the spin of a gate** (`+split` 6611, `+into` 6522): from the state `s` to `s'`
 the entry `e` gives the entries `P`.  `vw`: the three view clauses of the turn, with no sure side, at the
-target `t` (the gate's new block).  The products are at the block of the entry or at new labels, and name
+target `t` (the gate's new block), in a state where no block jumps to `t` and `t` is no block of a bond (so
+the new half of `src` is free, `SrcNS.of_noJmp`, `EntFar.of_noJmp`); `nj`: no block jumps to `t` behind the turn
+either.  The products are at the block of the entry or at new labels, and name
 registers of the entry or new ones.  A label below the old `bo` that is soft behind was soft before (`was`), and
 every label but that of the entry reads as before (`keep`); the soft calls and the proxies are as before. -/
 structure Turn (t : Nat) (s s' : GenSf TM) (e : LazyEnt LS) (P : List (LazyEnt LS)) : Prop where
-  vw : VwG s s' [e] t [] P t []
+  vw : (∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) → HoonMap.get s.soft t = none →
+    VwG s s' [e] t [] P t []
+  nj : (∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) →
+    ∀ y b0, HoonMap.get s'.g.blocks y = some b0 → t ∉ finTargets b0.fin
   bo : s.g.bo ≤ s'.g.bo
   re : s.g.re ≤ s'.g.re
   ent : ∀ q ∈ P, q.o < s'.g.bo ∧ (s.g.bo ≤ q.o ∨ q.o = e.o)
@@ -507,19 +528,21 @@ theorem Turns.vw {t : Nat} {s s' : GenSf TM} {es Ps : List (LazyEnt LS)} (M : Tu
     (∀ e ∈ es, ∀ q ∈ R, ((HoonMap.get s.sofp e.o).isSome = true → q.o ≠ e.o) ∧
       ∀ r ∈ flattenNeed e.sure.ned, r ∉ flattenNeed q.sure.ned) →
     (∀ e ∈ es, ∀ r ∈ flattenNeed e.sure.ned, r ∉ g) →
+    (∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) → HoonMap.get s.soft t = none →
     VwG s s' (es ++ R) t g (Ps ++ R) t g := by
   induction M with
   | nil s =>
-    intro R g _ _ _ _ _ _
+    intro R g _ _ _ _ _ _ _ _
     exact VwG.idV s _ t g
   | @cons s s1 s' e P es Ps step rest ih =>
-    intro R g hlab hreg hg hnd hR hgE
+    intro R g hlab hreg hg hnd hR hgE hnj hst
+    have hst1 : HoonMap.get s1.soft t = none := by rw [step.soft]; exact hst
     obtain ⟨hne, hnd'⟩ := List.pairwise_cons.1 hnd
     have he : e ∈ e :: es := List.mem_cons_self
     have hes : ∀ q, q ∈ es → q ∈ e :: es := fun q hq => List.mem_cons_of_mem _ hq
     have inL : ∀ q, q ∈ es ++ R → q ∈ (e :: es) ++ R := fun q hq => List.mem_cons_of_mem _ hq
     -- the turn of `e`, the others riding
-    have A0 := step.vw.frame (es ++ R) g (fun q hq => hlab q (inL q hq))
+    have A0 := (step.vw hnj hst).frame (es ++ R) g (fun q hq => hlab q (inL q hq))
       (fun q hq hs q' hq' => by
         have hq1 : q ∈ [e] := hq
         rw [List.mem_singleton.1 hq1] at hs ⊢
@@ -538,6 +561,7 @@ theorem Turns.vw {t : Nat} {s s' : GenSf TM} {es Ps : List (LazyEnt LS)} (M : Tu
         · cases h
         · rw [List.mem_singleton.1 he0] at h
           exact hgE e he r h hr⟩)
+      (fun F _ => EntFar.of_noJmp step.ok.sofp (step.nj hnj) hst1 _)
     have A1 : VwG s s1 ((e :: es) ++ R) t g (es ++ (P ++ R)) t g :=
       A0.congrB (fun x => by simp only [List.mem_append]; exact or_left_comm) (fun r => Iff.rfl)
     -- the other turns, the products of `e` riding
@@ -570,7 +594,7 @@ theorem Turns.vw {t : Nat} {s s' : GenSf TM} {es Ps : List (LazyEnt LS)} (M : Tu
             · exact (hne e' he').2 r h1 hr
         · exact ⟨fun hs => (hR e' (hes e' he') q h).1
             (step.was e'.o (hlab e' (List.mem_append_left _ (hes e' he'))) hs), (hR e' (hes e' he') q h).2⟩)
-      (fun e' he' => hgE e' (hes e' he'))
+      (fun e' he' => hgE e' (hes e' he')) (step.nj hnj) hst1
     have C := A1.then B step.bo step.re
       (fun q hq => by
         rcases List.mem_append.1 hq with h | h
@@ -700,7 +724,8 @@ theorem Turn.ofOps {s : GenSf TM} {gb : Gen TM} {e : LazyEnt LS} {Eb : List (Laz
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest
     exact e
-  refine ⟨?_, Nat.le_of_eq hbo.symm, P.re_le, fun q hq => ⟨?_, Or.inr (hEb q hq)⟩, fun q hq r hr => ?_,
+  refine ⟨fun hnj hst => ?_, noJmp_prepV (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) (K := at1 e.o K) P.blocks,
+    Nat.le_of_eq hbo.symm, P.re_le, fun q hq => ⟨?_, Or.inr (hEb q hq)⟩, fun q hq r hr => ?_,
     fun l _ h => h, fun l _ _ => rfl, rfl, hcd, hok'⟩
   · exact VwG.ofFront2 (V.frontEnt t hok P hnc hns hEb hEr)
       (fun k b hb => by
@@ -711,7 +736,7 @@ theorem Turn.ofOps {s : GenSf TM} {gb : Gen TM} {e : LazyEnt LS} {Eb : List (Laz
           rw [hb] at this; cases this)
       (StOK.vargs hok)
       (fun c e y hc hy => unproxy_lt hok (hok.soft.req c e hc y hy).1)
-      (fun F _ c e' y _ _ h => (List.not_mem_nil h).elim)
+      (fun F _ c e' y _ _ h => (List.not_mem_nil h).elim) hnj hst hok.sofp
   · show q.o < gb.bo
     rw [hEb q hq, hbo]
     exact heo
@@ -774,6 +799,7 @@ theorem VwG.sureOps {s : GenSf TM} {th : Jmp} {gb : Gen TM} {E : List (LazyEnt L
     (StOK.vargs hok1)
     (fun c e y hc hy => unproxy_lt hok1 (hok1.soft.req c e hc y hy).1)
     (fun F _ c e y hc _ _ => hop_noReach hok ht _ (hok.key_lt hc))
+    (hop_noJmpV hok ht) (hok.soft_none (Nat.le_refl _)) hok1.sofp
 
 theorem pairwise_andV {α : Type} {R S : α → α → Prop} : ∀ {l : List α}, l.Pairwise R → l.Pairwise S →
     l.Pairwise (fun a b => R a b ∧ S a b)
@@ -896,6 +922,9 @@ theorem VwG.gateOf {f : LazyEnt LS → CMS TM (List (LazyEnt LS) × List (LazyEn
       · exact hgE e he r hr h
       · have := G.regs r (hinE e he r hr)
         omega)
+    (noJmp_prepV (s := hopS s1 th) (s' := ⟨gA, s1.soft, s1.sofp⟩) (K := at1 s1.g.bo K) P.blocks
+      (hop_noJmpV hok ht))
+    (hok.soft_none (Nat.le_refl _))
   rw [List.append_nil, List.append_nil] at C0
   have A := VwG.emitHop (g := flattenNeed laz.sure.ned) hok G.th_args ht hE
   have AB := A.then hS (Nat.le_succ _) (Nat.le_refl _) (fun q hq => Or.inr ⟨q, hq, rfl⟩) (fun l _ h => h)
@@ -1668,6 +1697,8 @@ theorem Turn.softVw {sx sy : GenSf TM} {e : LazyEnt LS} {P : List (LazyEnt LS)} 
     {g1 : Gen TM} {K : List Pole} {nw : List Nat} (t : Nat) (hok : StOK sx)
     (hp : HoonMap.get sx.sofp e.o = some p) (hcl : HoonMap.get sx.soft p.o = some c)
     (ht : HoonMap.get sx.soft t = none)
+    (hnj : ∀ y b0, HoonMap.get sx.g.blocks y = some b0 → t ∉ finTargets b0.fin)
+    (hspy : ∀ l q, HoonMap.get sy.sofp l = some q → (HoonMap.get sy.soft q.o).isSome = true)
     (Pr : Prep (at1 p.o K) sx.g g1) (V : OpsV sx.g.re (flattenNeed e.sure.ned) nw K)
     (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get sx.g.cond r = none)
     (hbl : sy.g.blocks = g1.blocks) (hso : sy.soft = sx.soft) (hcd : sy.g.cond = sx.g.cond)
@@ -1731,7 +1762,7 @@ theorem Turn.softVw {sx sy : GenSf TM} {e : LazyEnt LS} {P : List (LazyEnt LS)} 
         | some q => have := (hok.soft.lab k q hq).2; rw [hb] at this; cases this)
       (StOK.vargs hok)
       (fun c e y hc hy => unproxy_lt hok (hok.soft.req c e hc y hy).1)
-      (fun F _ c e' y _ _ h => (List.not_mem_nil h).elim)
+      (fun F _ c e' y _ _ h => (List.not_mem_nil h).elim) hnj ht hok.sofp
   have hFa' : ∀ F : List (LazyEnt LS),
       FlightApart sx ⟨Sure.bunt, [({ e with o := p.o } : LazyEnt LS)]⟩ F := fun F q hq hs => by
     have hq' : q = ({ e with o := p.o } : LazyEnt LS) := List.mem_singleton.1 hq
@@ -1759,7 +1790,7 @@ theorem Turn.softVw {sx sy : GenSf TM} {e : LazyEnt LS} {P : List (LazyEnt LS)} 
         cases hraw : HoonMap.get sx.g.blocks x with
         | none => rw [hraw] at hb; cases hb
         | some b0 => rw [hraw] at hb; cases hb; exact hpred x b0 hraw hin)
-  refine ⟨fun F hFo hFa => ?_, fun F X hFo hFa hFr hX hND hNS => ?_, fun F hFo hFa hFr h0 => ?_⟩
+  refine ⟨fun F hFo hFa => ?_, fun F X hFo hFa hFr hX hND hNS => ?_, fun F X hFo hFa hFr hX h0 => ?_⟩
   · -- (LIVE-REL)
     intro h' hh' r hr
     have eh : h' = t := List.mem_singleton.1 hh'
@@ -1773,13 +1804,16 @@ theorem Turn.softVw {sx sy : GenSf TM} {e : LazyEnt LS} {P : List (LazyEnt LS)} 
     obtain ⟨A2, N2⟩ := hmid.arg F X hFo (hFa' F) hFr
       (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (hside r hm)⟩) ((E1 F).argF hND) ((E1 F).nsF hNS)
     exact ⟨(E3 F hFo hFa).argB A2, (E3 F hFo hFa).nsB N2⟩
-  · -- (SRC-ND), (SRC-AP)
+  · -- (SRC-ND), (SRC-AP); the new half is free on both sides: no block jumps to `t`, no block of a bond
+    have hnjy : ∀ y b0, HoonMap.get sy.g.blocks y = some b0 → t ∉ finTargets b0.fin :=
+      noJmp_prepV (K := at1 p.o K) hblk hnj
+    have hty : HoonMap.get sy.soft t = none := by rw [hso]; exact ht
     have S1 : SrcNDv (viewE ([({ e with o := p.o } : LazyEnt LS)] ++ F) sx) sx :=
-      (E1 F).srcF h0.1 (fun c' hc' q hq hR => by
+      (E1 F).srcF h0.1.1 (fun c' hc' q hq hR => by
         obtain ⟨q0, hq0, hr⟩ := hR
         rw [hcl] at hc'; cases hc'
         rw [List.mem_singleton.1 hq0] at hr
-        exact h0.2 p.o c hcl q hq e (List.mem_append_left _ (List.mem_singleton.2 rfl))
+        exact h0.1.2 p.o c hcl q hq e (List.mem_append_left _ (List.mem_singleton.2 rfl))
           (softHome_ofV hp hcl) hr)
     have Sa1 : SrcAp ([({ e with o := p.o } : LazyEnt LS)] ++ F) sx := fun o c' hc' q hq f hf hh => by
       rcases List.mem_append.1 hf with h1 | h1
@@ -1787,10 +1821,12 @@ theorem Turn.softVw {sx sy : GenSf TM} {e : LazyEnt LS} {P : List (LazyEnt LS)} 
         rw [hf'] at hh
         have hh' : softHome sx p.o = some c'.head := hh
         rw [softHome_noneV hlk] at hh'; cases hh'
-      · exact h0.2 o c' hc' q hq f (List.mem_append_right _ h1) hh
-    obtain ⟨S2, Sa2⟩ := hmid.src F hFo (hFa' F)
-      (fun f hf r hr => ⟨(hFr f hf r hr).1, fun hm => (hFr f hf r hr).2 (hside r hm)⟩) ⟨S1, Sa1⟩
-    refine ⟨?_, ?_⟩
+      · exact h0.1.2 o c' hc' q hq f (List.mem_append_right _ h1) hh
+    obtain ⟨⟨S2, Sa2⟩, _⟩ := hmid.src F X hFo (hFa' F)
+      (fun f hf r hr => ⟨(hFr f hf r hr).1, fun hm => (hFr f hf r hr).2 (hside r hm)⟩)
+      (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (hside r hm)⟩)
+      ⟨⟨S1, Sa1⟩, SrcNS.of_noJmp hnj ht _, EntFar.of_noJmp hok.sofp hnj ht _⟩
+    refine ⟨⟨?_, ?_⟩, SrcNS.of_noJmp hnjy hty _, EntFar.of_noJmp hspy hnjy hty _⟩
     · have S3 := (E3 F hFo hFa).srcB S2
       intro o c' hc' q hq hd
       rw [hso] at hc'
@@ -1811,12 +1847,12 @@ theorem Turn.softVw {sx sy : GenSf TM} {e : LazyEnt LS} {P : List (LazyEnt LS)} 
           omega
         rw [eo, hcl] at hc'; cases hc'
         rcases V.nws _ ((hPr _).2 ⟨f, h1, hm⟩) with h2 | h2
-        · exact h0.2 p.o c hcl q hq e (List.mem_append_left _ (List.mem_singleton.2 rfl))
+        · exact h0.1.2 p.o c hcl q hq e (List.mem_append_left _ (List.mem_singleton.2 rfl))
             (softHome_ofV hp hcl) h2
         · have := unproxy_lt hok (hok.soft.req p.o c hcl q hq).1
           omega
       · rw [hFh F hFo hFa f h1] at hh
-        exact h0.2 o c' hc' q hq f (List.mem_append_right _ h1) hh hm
+        exact h0.1.2 o c' hc' q hq f (List.mem_append_right _ h1) hh hm
 
 /-- The registers of the entry of a piece of `+soft-make` are those of its need (a piece that asks nothing has
 no entry and no register). -/
@@ -1951,7 +1987,9 @@ theorem Turn.splitSoft {sx sy : GenSf TM} {e : LazyEnt LS} {b c : List (LazyEnt 
   obtain ⟨K, S, P0, _, _, _⟩ := splitNeed_specL hn hok.nodrop hnd hreg
   have Pr : Prep (at1 p'.o K) sx.g g1 := P0
   obtain ⟨c0, hcl⟩ := Option.isSome_iff_exists.1 (hok.sofp e.o p' hp)
-  exact ⟨Turn.softVw t hok hp hcl ht Pr S.opsV hnc hbl hso hcd hkeep (fun q hq => (hents q hq).2.2) hPr,
+  exact ⟨fun hnj _ => Turn.softVw t hok hp hcl ht hnj hok'.sofp Pr S.opsV hnc hbl hso hcd hkeep
+      (fun q hq => (hents q hq).2.2) hPr,
+    noJmp_prepV (K := at1 p'.o K) (fun x => by rw [hbl]; exact Pr.blocks x),
     hbo, hre, fun q hq => ⟨(hents q hq).2.1, Or.inl (hents q hq).1⟩,
     fun q hq r hr => ⟨(hregs q hq r hr).1, (hregs q hq r hr).2.symm⟩,
     fun l hl hsm => by
@@ -1979,7 +2017,9 @@ theorem Turn.intoSoft {sx sy : GenSf TM} {e : LazyEnt LS} {axe : Nat} {b c : Lis
   have V := I.opsV hnd hreg
   rw [← enr] at V
   obtain ⟨c0, hcl⟩ := Option.isSome_iff_exists.1 (hok.sofp e.o p' hp)
-  exact ⟨Turn.softVw t hok hp hcl ht Pr V hnc hbl hso hcd hkeep (fun q hq => (hents q hq).2.2) hPr,
+  exact ⟨fun hnj _ => Turn.softVw t hok hp hcl ht hnj hok'.sofp Pr V hnc hbl hso hcd hkeep
+      (fun q hq => (hents q hq).2.2) hPr,
+    noJmp_prepV (K := at1 p'.o (C ++ Mu)) (fun x => by rw [hbl]; exact Pr.blocks x),
     hbo, hre, fun q hq => ⟨(hents q hq).2.1, Or.inl (hents q hq).1⟩,
     fun q hq r hr => ⟨(hregs q hq r hr).1, (hregs q hq r hr).2.symm⟩,
     fun l hl hsm => by

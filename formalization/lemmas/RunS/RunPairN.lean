@@ -382,6 +382,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
               rw [h5'] at hs; cases hs)
             (fun r hr => ⟨(PQ.regs r hr).2, fun hm => hPF r hm hr⟩)
             b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
+            (fun F _ => (hT.s _ _ _ [] _).2)
         front := fun o b ho hb hne => by
           obtain ⟨K1, h1⟩ := PQ.front o b ho hb hne
           obtain ⟨K2, h2⟩ := PP.front o _ (by omega) h1 (fun q hq => oldP q hq o ho hne)

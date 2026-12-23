@@ -175,6 +175,7 @@ theorem pair_tailGoal_core (env : CallEnv) (code : Bell → Option Nomm) {pre : 
       (fun q hq => by cases hq)
       (fun r hr => ⟨(rFol r hr).2, fun hm => dPF r (by rw [lazyRegs_ofSure] at hm; exact hm) hr⟩)
       b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
+      (fun F _ => (hT.s _ _ _ [] _).2)
   refine ⟨VT, hpre.same L.soft hp6, ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
