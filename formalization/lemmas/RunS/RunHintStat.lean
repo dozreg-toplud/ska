@@ -107,6 +107,10 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (hnP : FamG sa laz → ∀ x ∈ Opt.poleRegs opP, NoFam sa x) :
     pre sb ∧
     PostNX (fun x => x ∈ Opt.poleRegs opE ∨ x ∈ Opt.poleRegs opP) sa sb laz th region ⟨nb.laz, jmp0 prol⟩ ∧
+    (Total.VwTodo → ∀ X : List Nat, (∀ x ∈ Opt.poleRegs opE, x ∈ X) → (∀ x ∈ Opt.poleRegs opP, x ∈ X) →
+      (∀ x ∈ X, x < sa.g.re ∧ x ∉ lazyRegs laz) →
+      Total.VwG sa sb laz.ents th.there (flattenNeed laz.sure.ned ++ X) nb.laz.ents prol
+        (flattenNeed nb.laz.sure.ned ++ X)) ∧
     Ents E sb nb.laz ∧ nb.laz.sure = Sure.bunt ∧
     (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (RD : Regs → Prop) (subj : Noun) (rs : List Rider) (n : Nat)
         (f : Form),
@@ -198,7 +202,40 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
           simp [Opt.finRegs, Opt.jmpRegs, G4.th_args] at hx; exact hx
         rw [unproxy_noProxy (by rw [PA4.cond_old x (huP x hx').1]; exact (huP x hx').2)]
         exact Or.inr (Or.inr (Or.inr hx'))) },
-    fun x hx => hE.mono s4 _ x (g4 x hx) rfl (fun _ _ => rfl), hbunt, ?_⟩
+    ?_, fun x hx => hE.mono s4 _ x (g4 x hx) rfl (fun _ _ => rfl), hbunt, ?_⟩
+  · -- the view clauses of the bracket, the registers `X` of the two ops in flight (`RunVwHint.lean`): `+past-if`,
+    -- the block of `opE`, `q`, `+lazy-bound`, the block of `opP`.  The scaffold feeds the fields of the three calls.
+    intro hT X hXE hXP hX
+    have hX1 : ∀ r ∈ X, r < s1.g.re ∧ r ∉ lazyRegs n1.laz := fun r hr => by
+      refine ⟨by rw [F3r]; exact (hX r hr).1, fun hm => ?_⟩
+      rcases (F1.regs r hm).1 with h | h
+      · have := (hX r hr).1
+        omega
+      · exact (hX r hr).2 h
+    have hX3 : ∀ r ∈ X, r < s3.g.re ∧ r ∉ lazyRegs nf.laz := fun r hr => by
+      refine ⟨Nat.lt_of_lt_of_le (hX r hr).1 PA3.re_le, fun hm => ?_⟩
+      rcases (PA3.regs r hm).1 with h | h
+      · have := (hX r hr).1
+        omega
+      · exact (hX r hr).2 h
+    have T1 := (F1.vw trivial hT hok hG).ride X hX
+    have T2 : Total.VwG s1 (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) n1.laz.ents n1.th.there
+        (flattenNeed n1.laz.sure.ned ++ X) n1.laz.ents s1.g.bo (flattenNeed n1.laz.sure.ned ++ X) :=
+      Total.VwG.emitOp (s1 := s1) (s0 := s1) rfl rfl rfl rfl rfl F1.ok G1.th_args ht1
+        (fun e he => (G1.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).lt F1.ok)
+        (fun r hr => by
+          rw [hrE s1.g.cond (fun x hx => by rw [F3c]; exact (huE x hx).2)] at hr
+          exact hXE r hr)
+    have T3 := (P23.vw trivial hT ok2 G2).ride X hX1
+    have T4 := (P34.vw trivial hT P23.ok G3).ride X hX3
+    have T5 : Total.VwG s4 (emitS s4 ⟨[], [opP], Termin.hop nb.th⟩) nb.laz.ents nb.th.there
+        (flattenNeed nb.laz.sure.ned ++ X) nb.laz.ents s4.g.bo (flattenNeed nb.laz.sure.ned ++ X) :=
+      Total.VwG.emitOp (s1 := s4) (s0 := s4) rfl rfl rfl rfl rfl P34.ok G4.th_args ht4
+        (fun e he => (G4.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).lt P34.ok)
+        (fun r hr => by
+          rw [hrP s4.g.cond (fun x hx => by rw [PA4.cond_old x (huP x hx).1]; exact (huP x hx).2)] at hr
+          exact hXP r hr)
+    exact F1.toPostN0.vwgThen hG T1 (T2.thenEmit (P23.toPostN0.vwgThen G2 T3 (P34.toPostN0.vwgThen G3 T4 T5)))
   intro σ w T RD subj rs n f hopE hopP hW hGT hN hRA hLA hO hF hH hRD hSome
   have W1 := WOld.post F1 hW
   have N1 := NeedsOK.post F1 hN
@@ -338,7 +375,7 @@ theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (h5 : liftS (emit ⟨[], [Pole.hsp tag body], Termin.hop nb.th⟩) s4 = some (prol, sb)) :
     pre sb ∧ PostN sa sb laz th region ⟨nb.laz, jmp0 prol⟩ ∧
       RunEqNA ans gul env code sup (Nomm.n11s tag q body) laz th sa sb ⟨nb.laz, jmp0 prol⟩ ∧ Ents E sb nb.laz := by
-  obtain ⟨hpb, P, gE, _, EQ⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hse tag body)
+  obtain ⟨hpb, P, _, gE, _, EQ⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hse tag body)
     (Pole.hsp tag body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
     (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
   refine ⟨hpb, P.toPostN (fun x _ h => by rcases h with h | h <;> cases h), ?_, gE⟩

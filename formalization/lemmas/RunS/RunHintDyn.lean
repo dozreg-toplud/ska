@@ -133,7 +133,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have hcT : HoonMap.get sa.g.cond sa.g.re = none := cond_none_of_ge hok (Nat.le_refl _)
   -- the new register `toke` is in no family
   have hnT : NoFam (reS sa) sa.g.re := fun o c hc hf => NoFam.of_ge hok (Nat.le_refl _) o c hc hf
-  obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hde tag sa.g.re body)
+  obtain ⟨hp5, PB, VB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hde tag sa.g.re body)
     (Pole.hdp tag sa.g.re body) rfl rfl (hpre.same (s := sa) (s' := reS sa) rfl hpa) ok0 G0 g0 S0
     (fun x hx => by
       have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
