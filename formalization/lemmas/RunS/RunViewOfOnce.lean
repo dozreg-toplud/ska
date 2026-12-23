@@ -1,5 +1,6 @@
 import lemmas.RunS.RunViewOf
 import lemmas.RunS.RunPreOptRead2
+import lemmas.RunS.RunBondPos
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -41,7 +42,7 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
-open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs)
+open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs poleRegs)
 open Formalization.SkaModel.TotOpt (twoWay)
 open Formalization.SkaModel.TotOpt.Opt (ReadAt)
 
@@ -553,6 +554,118 @@ theorem reqDefs_fam {s : GenSf TM} (hok : StOK s) (hH : FamHome s)
       exact h
     · exact hdst k r hr o b hb h
 
+/-! ## (Q-DST): no op of a raw block writes a request register -/
+
+theorem dst_ren_mem {u : Nat → Nat} {l : List Pole} {r : Nat} (hr : r ∈ dsts l) (hu : u r = r) :
+    r ∈ (l.map (renPole u)).flatMap poleRegs := by
+  have h1 : u r ∈ dsts (l.map (renPole u)) := by rw [dsts_ren]; exact List.mem_map.2 ⟨r, hr, rfl⟩
+  rw [hu] at h1
+  obtain ⟨op, hop, hd⟩ := List.mem_filterMap.1 h1
+  exact List.mem_flatMap.2 ⟨op, hop, aliasDst_mem hd⟩
+
+theorem hme_noDst {p : Pole} (h : Pole.isHme p = true) : aliasDst p = none := by
+  cases p <;> first | rfl | cases h
+
+theorem dropLast_mapV {α β : Type} (f : α → β) : ∀ l : List α, (l.map f).dropLast = l.dropLast.map f
+  | [] => rfl
+  | [a] => rfl
+  | a :: b :: l => by
+    show f a :: ((b :: l).map f).dropLast = f a :: (b :: l).dropLast.map f
+    rw [dropLast_mapV f (b :: l)]
+
+/-- A destination of a body that ends in a `%hme` is a destination of the body without its last op. -/
+theorem dsts_dropLast_hme : ∀ {l : List Pole}, l.getLast?.map Pole.isHme = some true →
+    ∀ {r : Nat}, r ∈ dsts l → r ∈ dsts l.dropLast
+  | [], _, r, hr => by cases hr
+  | [a], h, r, hr => by
+    have ha : Pole.isHme a = true := by simpa using h
+    simp [dsts, hme_noDst ha] at hr
+  | a :: b :: l, h, r, hr => by
+    have h' : (b :: l).getLast?.map Pole.isHme = some true := by simpa [List.getLast?_cons_cons] using h
+    have hr' : r ∈ dsts [a] ++ dsts (b :: l) := by rw [← dsts_append]; exact hr
+    show r ∈ dsts ([a] ++ (b :: l).dropLast)
+    rw [dsts_append]
+    rcases List.mem_append.1 hr' with h1 | h1
+    · exact List.mem_append_left _ h1
+    · exact List.mem_append_right _ (dsts_dropLast_hme h' h1)
+
+/-- **(Q-DST)**: no op of a raw block writes a register of the need of a recorded request.  Off the home blocks
+of the call: `Home.blk`.  At the block of the bond: `hbond` (`CallP.bond` of `PreR`).  At `plain`: its shape by
+the kind (`plain0` and `Home.pro`; `plain1`; `plain2x`).  At the epilogue of a deferred `%mean`: `Home.epi` and
+(EPI-SHAPE).  At `last`: (LAST-EMPTY). -/
+theorem reqDst_noDst {s : GenSf TM} (hok : StOK s) (hH : FamHome s)
+    (hprox : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ r ∈ blockDefs b, HoonMap.get s.g.cond r = none)
+    (hbond : ∀ o e, HoonMap.get s.soft o = some e → ∀ bO, HoonMap.get s.g.blocks o = some bO →
+      ∀ r, (∃ q ∈ e.req, r ∈ flattenNeed q.2.1) →
+        r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap aliasDst) :
+    ∀ k, ∀ r ∈ reqDst s k, ∀ y b, HoonMap.get s.g.blocks y = some b → r ∉ b.body.filterMap aliasDst := by
+  intro k r hr y b hb hd
+  obtain ⟨x, e, q, hx, hk, hq, hrq⟩ := dsts_reqOps1 (show r ∈ dsts (reqOps s.soft k) from hr)
+  have hHome := hH x e hx r (Or.inr (Or.inl ⟨q, hq, hrq⟩))
+  have hS := hok.dom.shape x e hx
+  have hu : unproxy s.g.cond r = r := by
+    simp [unproxy, hprox y b hb r (List.mem_append_right _ hd)]
+  have hub : HoonMap.get (unpM s.g) y = some (renBlob (unproxy s.g.cond) b) := by rw [get_unpM, hb]; rfl
+  by_cases hhome : HomeB x e y
+  · rcases hhome with h | h | ⟨hk2, body, haux⟩ | h
+    · rw [h] at hb
+      refine hbond x e hx b hb r ⟨q, hq, hrq⟩ ?_
+      have h1 : unproxy s.g.cond r ∈ dsts (b.body.map (renPole (unproxy s.g.cond))) := by
+        rw [dsts_ren]; exact List.mem_map.2 ⟨r, hd, rfl⟩
+      rw [hu] at h1
+      exact h1
+    · rw [h] at hb
+      have hkin := hS.kin
+      rcases Nat.lt_or_ge e.kin 1 with h0 | h1
+      · have k0 : e.kin = 0 := by omega
+        rw [hS.plain0 k0] at hb
+        cases hb
+        have hd' : r = e.pro := by simpa [softCallP_dst] using hd
+        exact hHome.pro x e hx k0 hd'.symm
+      · rcases Nat.lt_or_ge e.kin 2 with h1' | h2
+        · have k1 : e.kin = 1 := by omega
+          rw [hS.plain1 k1] at hb
+          cases hb
+          simp at hd
+        · have k2 : e.kin = 2 := by omega
+          obtain ⟨ep, body, haux, -⟩ := hS.aux2 k2
+          rw [hS.plain2x k2 ep body haux] at hb
+          cases hb
+          simp [aliasDst] at hd
+    · obtain ⟨b', hb', -, -, hl⟩ := hS.epi hk2 y body haux
+      rw [hb] at hb'
+      cases hb'
+      have h1 : r ∈ dsts b.body.dropLast := dsts_dropLast_hme hl hd
+      refine (hHome.epi y body _ hk2 haux hub) (List.mem_append_left _ ?_)
+      show r ∈ ((b.body.map (renPole (unproxy s.g.cond))).dropLast).flatMap poleRegs
+      rw [dropLast_mapV]
+      exact dst_ren_mem h1 hu
+    · rw [h] at hb
+      rw [hS.lastE] at hb
+      cases hb
+      simp at hd
+  · exact hHome.blk y _ hub hhome (List.mem_append_left _ (dst_ren_mem hd hu))
+
+/-- **`ReqDefs` at a state with `PreR`** (the walk's end: `run_preR_of`, `run_preR_of_none`), (FAM-HOME) and the
+first half of the field `proxy`. -/
+theorem reqDefs_preR {need : Bell → Option NeedOrd} {P : Nat → Nat → Prop} {s : GenSf TM} (hR : PreR need s P)
+    (hH : FamHome s)
+    (hprox : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ r ∈ blockDefs b, HoonMap.get s.g.cond r = none) :
+    ReqDefs s :=
+  reqDefs_fam hR.ok hH hprox (reqDst_nodup hR.ok (fun o e he => (hR.call o e he).nodup))
+    (reqDst_noDst hR.ok hH hprox (fun o e he bO hbO r hr => ((hR.call o e he).bond bO hbO).2.1 r (Or.inl hr)))
+
+/-- **(ONCE-ALL) OF THE VIEW AT A STATE OF THE WALK**: `RawOnce s`, the first half of the field `proxy`, the
+three posts of the need, `PreR` and (FAM-HOME). -/
+theorem onceAll_preViewN_preR {need : Bell → Option NeedOrd} {P : Nat → Nat → Prop} {nex : NextL LS}
+    {s : GenSf TM} (hraw : RawOnce s)
+    (hprox : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ r ∈ blockDefs b, HoonMap.get s.g.cond r = none)
+    (hnd : (needRegs nex).Nodup)
+    (hnodef : ∀ r ∈ needRegs nex, ∀ o b, HoonMap.get s.g.blocks o = some b → r ∉ blockDefs b)
+    (hnreq : ∀ r ∈ needRegs nex, ∀ k, r ∉ (reqOps s.soft k).filterMap aliasDst)
+    (hR : PreR need s P) (hH : FamHome s) : OnceAll (preViewN nex s) :=
+  onceAll_preViewN_need hraw hprox hnd hnodef hnreq (reqDefs_preR hR hH hprox)
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.onceAll_of_blocks
@@ -563,3 +676,5 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.onceAll_preViewN_need
 #print axioms Formalization.SkaModel.Total.reqDst_nodup
 #print axioms Formalization.SkaModel.Total.reqDefs_fam
+#print axioms Formalization.SkaModel.Total.reqDst_noDst
+#print axioms Formalization.SkaModel.Total.onceAll_preViewN_preR
