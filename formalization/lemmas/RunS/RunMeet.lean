@@ -134,7 +134,8 @@ theorem step_cond {g g2 : Gen TM} {Tg : List Nat → Prop} (hok : GOK g)
           (fun o b r hbo hr hn => by
             rw [e', hco r (hok.bare.uses o b hbo r (List.mem_append_left _ hr))]; exact hn)
           (fun o b hg' => Or.inl (by rw [e', hb] at hg'; exact hg'))),
-    fun hg s s' e e' _ => celK_same hg hb s s' e e'⟩
+    fun _ s s' e e' => CelKeep.same (by rw [e', hb, e]),
+    fun hg s s' _ e' _ => celN_same hg hb s s' e'⟩
   intro s hsg hs _
   have hb' : g2.blocks = s.g.blocks := by rw [hb, hsg]
   obtain ⟨rank, hr, hrS⟩ := hs.acyc

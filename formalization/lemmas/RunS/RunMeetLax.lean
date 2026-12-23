@@ -758,16 +758,16 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
       exact cutG_shape hS hlab (by rw [e']) hb hpar hnd sh0 sh1
         (cutG_blkCel hS.cel hlab (by rw [e']) (by rw [e']; rfl) hb hdefs hcond hg hR hgc
           (fun x hx => ⟨ht x hx, htc x hx⟩))
-        (fun hs => cutG_monoC (hS.monoC (es hs)) hlab (by rw [e']) (by rw [e']; rfl) hb (hc o ho rfl b hb) hR
+        (fun hs => cutG_monoC (hS.monoC (es hs)) hlab (by rw [e']) (by rw [e']; rfl) hb
+          (hc (es hs) o ho rfl b hb) hR
           (fun x bx hx r hr => huses x bx hx r (List.mem_append_left _ hr))),
+    fun _ s s' e e' => by subst e; exact cutG_celKeep (by rw [e']),
     fun hg s s' e e' hc x hx => by
       subst e
       obtain ⟨s0, e0, h0⟩ := hg
       have hlab : Lab s := fun x bx hx => by
         have := h0.lab x bx (by rw [e0]; exact hx); rw [e0] at this; exact this
-      by_cases hlt : x < s.g.bo
-      · exact cutG_celKeep (by rw [e']) x hlt (hx hlt)
-      · exact cutG_celLab hlab (by rw [e']) (hc o ho rfl b hb) (Nat.le_of_not_lt hlt)⟩
+      exact cutG_celLab hlab (by rw [e']) (hc o ho rfl b hb) hx⟩
   case edg =>
     -- (EPI-DOM): the home of the five new blocks is `o`; the block `G.bo + 2` holds the old terminator
     intro s hsg hg hsl

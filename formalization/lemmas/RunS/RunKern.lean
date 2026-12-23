@@ -954,6 +954,12 @@ structure KernPost (s : GenSf TM) (gb : Gen TM) (o : Nat) (laz : Lazy LS) (r : N
   /-- (CEL-KEEP), since 2026-12-23 (run 46): the ops of `+kern` are guarded among themselves -/
   celKeep : CelKeep s ⟨gb, s.soft, s.sofp⟩
 
+/-- (G) of the goal at the new hop block, with the need of the goal (run 46, 2026-12-23): the new block has no
+op; the entries are old. -/
+theorem GoalN.celHop {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th) (hok : StOK s) :
+    CelG (hopS s th) laz (jmp0 s.g.bo) :=
+  ⟨CelLab.emitS_new s opsCel_nil, fun q hq => (hG.cel.entC q hq).emitS_old (EntAt.lt hok (hG.ent q hq)) _⟩
+
 /-- **The law of `+kern`** (Hoon line 5109), whatever soft calls are open, at a block `o` without parameters
 that is no block of a bond, for a need with no entry at a soft label whose registers are in the state, none
 twice, none a proxy: the run of the new code from `o` with the request that `r` holds `v` is the run of the old

@@ -1280,7 +1280,8 @@ theorem kerf_famS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       hok.soft_none (Nat.le_refl _),
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
       hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
-      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
+      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩,
+      hG.celHop hok⟩
   have hkf := kern_famS hk hok1 hG1 hkeys ((Own.of_ge hok (Nat.le_refl _)).same rfl)
   intro hF
   obtain ⟨hH, hGF, hPF⟩ := hF
@@ -1631,7 +1632,8 @@ theorem kerf_unusedS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       hok.soft_none (Nat.le_refl _),
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
       hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
-      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
+      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩,
+      hG.celHop hok⟩
   have hu1 : Unused (hopS s th) x :=
     ⟨fun y b hb hm => by
         have hb' : HoonMap.get (unpM (hopS s th).g) y = some b := hb
@@ -1690,6 +1692,8 @@ structure KernPostS (s s' : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop
   ownA : OwnAll s s'
   /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
   shape : BlkShape s → BlkShape s'
+  /-- (CEL-KEEP), since 2026-12-23 (run 46): the ops of `+kern` are guarded among themselves -/
+  celKeep : CelKeep s s'
 
 /-- (EPI-DOM): `+kern` keeps the edges.  It puts ops in front of blocks, and every call keeps its kind and its
 `out` (`ReqOld`). -/
@@ -1814,7 +1818,10 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         · exact hnb q hq) (by rw [hregs]; exact hG.nodup)
         (fun x hx => by rw [hregs] at hx; exact Nat.lt_succ_of_lt (hG.regs x hx))
         (fun x hx => by rw [hregs] at hx; exact (hG.once x hx).same rfl rfl rfl)
-        (normT_about hnorm hnormB)), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).wkS hok1 hwk rfl rfl⟩
+        (normT_about hnorm hnormB)), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).wkS hok1 hwk rfl rfl rfl
+          (celLab_about (fun q hq => (hG.cel.entC q hq).same rfl) (A 0) (hG.cel.thC.same rfl) whole),
+        (CelKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans (hwk.celKeep rfl)
+          (Nat.le_refl _)⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -2314,7 +2321,8 @@ theorem kerf_quietS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       hok.soft_none (Nat.le_refl _),
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
       hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
-      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
+      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩,
+      hG.celHop hok⟩
   have hu1 : Quiet (hopS s th) ep x := hu.emit hok hep _ (by
     simp [bregs, renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, hG.th_args])
   exact kern_quietS hk hok1 hG1 hkeys ((Own.of_ge hok (Nat.le_refl _)).same rfl) hx hxl (Nat.lt_succ_of_lt hep)
@@ -2396,7 +2404,8 @@ theorem kerf_names {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       hok.soft_none (Nat.le_refl _),
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
       hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
-      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
+      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩,
+      hG.celHop hok⟩
   have q0 : Quiet (hopS s th) ep x := hq.emit hok hep _ (by
     simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, hG.th_args])
   exact kern_quiet hk hok1 hG1 hns ((Own.of_ge hok (Nat.le_refl _)).same rfl) hx hr (Nat.lt_succ_of_lt hep)
@@ -2470,6 +2479,9 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) (gu
   names : Names s s' (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)
   /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
   shape : BlkShape s → BlkShape s'
+  /-- (CEL-KEEP), (CEL-G), since 2026-12-23 (run 46): an old guarded block stays one; the new block is guarded -/
+  celKeep : CelKeep s s'
+  cel_o : CelLab s' o
 
 /-- **The law of `+kerf` reading `soft.gen`** (Hoon line 5088), whatever soft calls are open, for a `next` that
 is a goal of the state, the entries of its need at blocks or at soft labels, no two at one. -/
@@ -2505,7 +2517,8 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       hok.soft_none (Nat.le_refl _),
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
       hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
-      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
+      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩,
+      hG.celHop hok⟩
   obtain ⟨KP, KR⟩ := kern_lawS (gul := gul) (hopS s th) s.g.bo laz r s' hk hok1 hG1 hkeys
     ((Own.of_ge hok (Nat.le_refl _)).same rfl) (fun q hq => hsh q hq) hnorm hnormB
   refine ⟨KP.ok, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, KP.sofp, KP.soft_keys,
@@ -2520,7 +2533,9 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       have e : s.g.bo = th.there := List.mem_singleton.1 hm
       omega)), OwnAll.trans (OwnAll.sameF (s := s) (s' := hopS s th) rfl (BFr.emit hok _)) KP.ownA,
     (Own.of_ge hok (Nat.le_refl _)).all (OwnAll.trans (OwnAll.sameF (s := s) (s' := hopS s th) rfl (BFr.emit hok _)) KP.ownA),
-    hfam, kerf_namesS h hok hG hkeys, fun hS => KP.shape (hS.emitHop hok.toLab [] hG.th_args ht (par_nil_of_unp hG.th_blk))⟩
+    hfam, kerf_namesS h hok hG hkeys, fun hS => KP.shape (hS.emitHop hok.toLab [] hG.th_args ht (par_nil_of_unp hG.th_blk) hG.cel.thC),
+    (CelKeep.emitS s _).trans KP.celKeep (Nat.le_succ _),
+    KP.celKeep s.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new s opsCel_nil)⟩
   · intro x hx hno
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
   · intro x b hb
