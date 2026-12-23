@@ -29,7 +29,7 @@ statement about ONE compile:
 * the cell half of both: the named premise `CelPrem` (CEL), NOT proved.
 
 **`gapOpt`** is `gapGX` at this `X`: its hypothesis list has no `hO` and no `FinishOpt`, but the pieces under
-them.  `soundOpt` is the same instance of `soundGX`.
+them (and no `GhostKeeps`: FIN's `ghostKeepsG` gives it from hypotheses of the list).  `soundOpt` is the same instance of `soundGX`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -101,16 +101,16 @@ theorem soundOpt (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.R
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
     (hW : WalkPre) (hWN : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) (hSR : SoftRum) (hPF : PesFlat)
     (hCel : CelPrem)
-    (hG : GhostKeeps (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hNC : NaryCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hMC : MonoCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (fun st => InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧
         StaticX st) :=
-  soundGX A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP) hG hNC hMC
+  soundGX A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP) hNC hMC
     (pokeKeepsStatic A0 hrf hsoft hW hWN hC hS hP hSR hPF hCel _)
-    (optStepGX A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP) hG hNC hMC
+    (optStepGX A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP)
+      (ghostKeepsG A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP)) hNC hMC
       (pokeKeepsStatic A0 hrf hsoft hW hWN hC hS hP hSR hPF hCel _) (cacheOpt_static hK))
 
 /-- **`Assembly.Gap` of the instance at `InvG` and `StaticX`**: FIN's `gapGX` with the distance (OPT) opened into
@@ -122,18 +122,18 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
     (hsoft : SoftRetX M Total.Regs libT sccFuelX) (hW : WalkPre) (hWN : WalkPreN)
     (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) (hSR : SoftRum) (hPF : PesFlat) (hCel : CelPrem)
-    (hG : GhostKeeps (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hNC : NaryCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hMC : MonoCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
       (InvOf B (fun st => InvG (gul := (A 0)) (M := M) (H := H) libT
         (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ StaticX st)) :=
-  gapGX B A0 hd0 hpm hls hlf hmf hhe hrf hsoft hW hWN (finishOpt_of_steps hC hS hP) hG hNC hMC
+  gapGX B A0 hd0 hpm hls hlf hmf hhe hrf hsoft hW hWN (finishOpt_of_steps hC hS hP) hNC hMC
     (pokeKeepsStatic A0 hrf hsoft hW hWN hC hS hP hSR hPF hCel _)
     (fun st r q p st' hx hp => fastKeepsQM (armsI A0 env fold frozen) rfl _ hx hp)
     (invQM_emptyN _ _ libT hot)
-    (optStepGX A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP) hG hNC hMC
+    (optStepGX A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP)
+      (ghostKeepsG A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP)) hNC hMC
       (pokeKeepsStatic A0 hrf hsoft hW hWN hC hS hP hSR hPF hCel _) (cacheOpt_static hK))
 
 end QRetO
