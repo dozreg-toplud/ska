@@ -4,7 +4,7 @@ Movable closed | s6/movable/$ | s6/movable/$
 # `+lay-of` (helper k2's entry; an arm of the door that calls the three on the part at slot 31 of its context)
 Lay alone | s6/lay-edit/$ s6/lay-slot/$ s6/lay-join/$ s6/comp/$/lay-of/$ | s6/lay-join/$ s6/lay-slot/$ s6/lay-edit/$ s6/comp/$/lay-of/$
 Lax closed | s6/lax-ord/$ s6/uni-need-ord/$ | s6/uni-need-ord/$ s6/lax-ord/$
-Comp alone | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/insert-hop/$ s6/comp/$/emit/$ s6/comp/$/must/$ s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/must-at/$ s6/comp/$/split-need/$ s6/comp/$/copy-need-make-ops/$/^0/$ s6/comp/$/copy-need-make-ops/$ s6/comp/$/sure-require-look/$/^0/$/^0/$ s6/comp/$/sure-require-look/$/^0/$ s6/looks/$ s6/comp/$/sure-require-look/$+ s6/comp/$/split-sure/$/^0/$ s6/comp/$/split-sure/$+ s6/gep/$ s6/comp/$/set-tag/$ s6/comp/$/soft-rel/$ | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/insert-hop/$ s6/comp/$/emit/$ s6/comp/$/must/$ s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/must-at/$ s6/comp/$/split-need/$ s6/comp/$/copy-need-make-ops/$/^0/$ s6/comp/$/copy-need-make-ops/$ s6/comp/$/sure-require-look/$/^0/$/^0/$ s6/comp/$/sure-require-look/$/^0/$ s6/looks/$ s6/comp/$/sure-require-look/$ s6/comp/$/split-sure/$/^0/$ s6/comp/$/split-sure/$ s6/gep/$ s6/comp/$/set-tag/$ s6/comp/$/soft-rel/$
+Comp alone | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/insert-hop/$ s6/comp/$/emit/$ s6/comp/$/must/$ s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/must-at/$ s6/comp/$/split-need/$ s6/comp/$/copy-need-make-ops/$/^0/$ s6/comp/$/copy-need-make-ops/$ s6/comp/$/sure-require-look/$/^0/$/^0/$ s6/comp/$/sure-require-look/$/^0/$ s6/looks/$ s6/comp/$/sure-require-look/$+ s6/comp/$/split-sure/$/^0/$ s6/comp/$/split-sure/$+ s6/gep/$ s6/comp/$/set-tag/$ s6/comp/$/soft-rel/$ | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/insert-hop/$ s6/comp/$/emit/$ s6/comp/$/must/$ s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/must-at/$ s6/comp/$/split-need/$ s6/comp/$/copy-need-make-ops/$/^0/$ s6/comp/$/copy-need-make-ops/$ s6/comp/$/copy-need-make-ops/$/^0/$@k s6/comp/$/copy-need-make-ops/$@k s6/comp/$/sure-require-look/$/^0/$/^0/$ s6/comp/$/sure-require-look/$/^0/$ s6/looks/$ s6/comp/$/sure-require-look/$ s6/comp/$/split-sure/$/^0/$ s6/comp/$/split-sure/$ s6/gep/$ s6/comp/$/set-tag/$ s6/comp/$/soft-rel/$
 Col alone | s6/inter2-collapse/$/^0/$ s6/inter2-collapse/$ | s6/inter2-collapse/$/^0/$
 B18 alone | s6/need-to-ordered/$+ s6/comp/$/need-has-none/$ s6/comp/$/uses-up/$ s6/comp/$/proxy/$+ | s6/need-to-ordered/$ s6/comp/$/need-has-none/$ s6/comp/$/uses-up/$ s6/comp/$/proxy/$
 # track L2M's first arms (entries in spec-l2m.txt), and the first arms with the mold `sock` (S/pil/MOLD-KIT.md)
@@ -33,10 +33,10 @@ Ann alone | s8/uni-sock/$+ s8/knit-anno/$+ s8/patch-prod/$+ s8/msg-anno/$+ s8/ms
 Spot alone | s8/soft-spot/$/^0/$ s8/soft-spot/$ s8/safe/$ s8/fast-parent/$ | s8/soft-spot/$/^0/$ s8/soft-spot/$ s8/safe/$ s8/fast-parent/$
 RegT alone | s8/index-arms/$/^0/$+ s8/index-arms/$+ s8/register-template/$/^0/$+ s8/register-template/$+ | s8/index-arms/$/^0/$ s8/index-arms/$ s8/register-template/$/^0/$ s8/register-template/$
 # track DRV's arms of the driver (entries in spec-d.txt, the Lean side in lemmas/Link/Drv): stated by their entries
-Drv alone | s6/comp/$/callee-sure/$ | s6/comp/$/callee-sure/$
+Drv alone | s6/comp/$/callee-sure/$ s6/comp/$/callee-compiled/$ | s6/comp/$/callee-sure/$ s6/comp/$/callee-compiled/$
 # track PG's `+side` (entry in spec-pg.txt): `+ent-if` (helper k2's entry), then `+turn` over an inlined gate
 # `+laze-ent-if` is a SECOND STATEMENT on the row of `+ent-if` (key `row` of its entry in spec.txt): layer two only
-PgSide alone | s6/comp/$/ent-if/$ s6/comp/$/side/$ | s6/comp/$/ent-if/$ s6/comp/$/side/$ s6/comp/$/laze-ent-if/$
+PgSide alone | s6/comp/$/ent-if/$ s6/comp/$/side/$ s6/comp/$/laze-side/$ | s6/comp/$/ent-if/$ s6/comp/$/side/$ s6/comp/$/laze-ent-if/$ s6/comp/$/laze-side/$
 # helper k1's arms of the analysis state (spec-k1.txt, molds-k1.txt; lemmas/Link/Mold/{Graph,Ana,CgCore,Keys}.lean)
 Mi alone | s8/git-g/$ s8/mi/gut/$ s8/mi/put/$ s8/memo-final-entry/$ | s8/git-g/$ s8/mi/gut/$ s8/mi/put/$ s8/memo-final-entry/$
 Cole alone | s8/he-sock/$ s8/inlineable/$ s8/cole-put/$ | s8/he-sock/$ s8/inlineable/$ s8/cole-put/$
@@ -64,3 +64,7 @@ Cnd alone | s6/comp/$/callee-compiled/$ s6/comp/$/callee-need/$ | s6/comp/$/call
 # THE POKE's own bell (the entry of `PokeModel`) with the seven callees whose claims it reads, and the two
 # library bells that need `=` of a literal with a built cell; layer one only.
 Entry alone | s2/poke/$ s2/poke/$/^0/$ s3/compiled-mono/$ s3/compiled-nary/$ s5/optimize/$ s6/scc-of/$ s8/ska-cole-settle/$ s9/bell/$ s9/nomm/$ s13/nock/$ |
+# helper k7 (spec-k7.txt): `+copy-tag` at the two-element list the bell knows; its callees are library links
+CopyTag alone | s6/comp/$/copy-tag/$ | s6/comp/$/copy-tag/$
+# helper k7: `+have` of `+eval-finalized`, the trap before its gate (the trap's h0 = the gate's `?<  =(0 axe)`, Hoon 2030)
+Have alone | s8/eval-finalized/$/^0/have/$/^0/$ s8/eval-finalized/$/^0/have/$ | s8/eval-finalized/$/^0/have/$/^0/$ s8/eval-finalized/$/^0/have/$
