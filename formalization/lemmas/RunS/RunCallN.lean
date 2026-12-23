@@ -242,7 +242,7 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
         obtain ⟨K, hK⟩ := KF.keep x b hb
         obtain ⟨b2, hb2, hp2⟩ := P.keep x _ hK
         exact ⟨b2, hb2, hp2⟩
-      vw := fun hT _ _ => hT.n _ _ _ _ _
+      vw := fun _ hT _ _ => hT.n _ _ _ _ _
       front := fun x b hx hb _ => by
         obtain ⟨K, hK⟩ := KF.keep x b hb
         exact front_trans hK (P.front x _ (by show x < s1.g.bo; omega) hK (fun y hy => (noE hy).elim))

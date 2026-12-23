@@ -130,9 +130,6 @@ theorem LiveRel.wide {Ga Gb : BG} {H gs H' s' : List Nat} (h : LiveRel Ga Gb H g
 
 /-! ## 2. The form between two sides -/
 
-/-- The registers of a side: its sure registers and the registers of its entries. -/
-def sideRegs (E : List (LazyEnt LS)) (g : List Nat) : List Nat := g ++ E.flatMap fun e => flattenNeed e.sure.ned
-
 theorem mem_sideRegs {E : List (LazyEnt LS)} {g : List Nat} {r : Nat} :
     r ∈ sideRegs E g ↔ r ∈ g ∨ ∃ e ∈ E, r ∈ flattenNeed e.sure.ned := by
   simp [sideRegs, List.mem_flatMap]
@@ -163,22 +160,6 @@ theorem mem_sideRegs_app {E1 E2 : List (LazyEnt LS)} {g1 g2 : List Nat} {r : Nat
     · exact Or.inr ⟨e, Or.inl he, hr⟩
     · exact Or.inl (Or.inr h)
     · exact Or.inr ⟨e, Or.inr he, hr⟩
-
-/-- **The three view clauses between two sides** (the rider form).  The side before: the entries `Ea`, the
-target `ta`, the sure registers `ga`; the side behind: `Eb`, `tb`, `gb`.  The texts are those of `LiveField`,
-`ArgField`, `SrcField` with the entries and the sure registers of a need replaced by those of a side. -/
-structure VwG (sa sb : GenSf TM) (Ea : List (LazyEnt LS)) (ta : Nat) (ga : List Nat)
-    (Eb : List (LazyEnt LS)) (tb : Nat) (gb : List Nat) : Prop where
-  live : ∀ F : List (LazyEnt LS), FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F →
-    LiveRel (viewE (Ea ++ F) sa) (viewE (Eb ++ F) sb) [ta] ga [tb] gb
-  arg : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F →
-    (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) →
-    (∀ r ∈ X, r < sa.g.re ∧ r ∉ sideRegs Ea ga) →
-    ArgND (viewE (Ea ++ F) sa) → ArgNS (viewE (Ea ++ F) sa) ta (ga ++ X) →
-    ArgND (viewE (Eb ++ F) sb) ∧ ArgNS (viewE (Eb ++ F) sb) tb (gb ++ X)
-  src : ∀ F : List (LazyEnt LS), FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F →
-    (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re ∧ r ∉ sideRegs Ea ga) →
-    SrcNDv (viewE (Ea ++ F) sa) sa → SrcNDv (viewE (Eb ++ F) sb) sb
 
 /-- The clauses of a whole call are the form between the side of the goal's need and the side of the need
 handed back. -/

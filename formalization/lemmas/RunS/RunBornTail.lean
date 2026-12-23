@@ -410,7 +410,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         keep := fun o b hb => by
           have ho := hlt1 _ (by rw [hb]; rfl)
           exact L.keep o b (by rw [U56 o ho, U35 o ho, X.frame o ho]; exact hb)
-        vw := fun hT _ _ => hT.n _ _ _ _ _
+        vw := fun _ hT _ _ => hT.n _ _ _ _ _
         front := fun o b _ hb _ => by
           have ho := hlt1 _ (by rw [hb]; rfl)
           exact front_of_eq (by rw [L.frame o (by omega) (fun q hq => by have := (eF q hq).1; omega), U56 o ho,
