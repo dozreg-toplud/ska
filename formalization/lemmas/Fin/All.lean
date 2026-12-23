@@ -133,6 +133,7 @@ import lemmas.Fin.FinGapJ
 import lemmas.Fin.FinFall
 import lemmas.Fin.FinFallRead
 import lemmas.Fin.FinNeedDetS
+import lemmas.Fin.FinPureFuel
 import lemmas.Fin.FinDetMink
 import lemmas.Fin.FinDetMinkPoke
 import lemmas.Fin.FinOracleM
