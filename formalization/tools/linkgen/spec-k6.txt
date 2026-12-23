@@ -68,7 +68,7 @@
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 # `+lazy-bound`: callees `+emit`, `+set-tag`, `+ent-if`
 # (`+ent-if` at the way `~`: its link is read with `A 0` for the way, as the run has it)
-'s6/comp/$/lazy-bound/$': dict(door=True, recursive=False, keeps=True, extra=['jmp0', 'Sure.bunt'],
+'s6/comp/$/lazy-bound/$': dict(door=True, recursive=False, keeps=True, extra=['jmp0', 'Sure.bunt', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any', 'stateT_pure_some'], imports=['lemmas.Link.Mold.PoleList'],
     pre=['have h_ei0 := fun (g2 : Gen (TreapMap Hoon.mugF)) (o : Nat) (sur : Sure S) (hd : g2.drop = false) (gul : Noun) (tr : Trace) => «s6/comp/$/ent-if».l2 lib (ctx := (C bat (C (genNoun g2 fr) pay))) (by den_door!) o [] sur gul tr',
          'simp only [listNoun] at h_ei0'],
     alts=['(l2_rw (h_ei0) (first | assumption | rfl))'],
