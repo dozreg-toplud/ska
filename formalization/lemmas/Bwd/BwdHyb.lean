@@ -434,13 +434,13 @@ theorem finMonoBwd_of_exact {need : Bell → Option NeedOrd} {code : Bell → Op
 
 /-- **(BWD) of a function whose nomm has no call**, whatever its code: the reference returns. -/
 theorem finBwd_noCall {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
-    (str : Straight TM) (h : noCall nm = true) : FinBwd (gul := (A 0)) need code b nm str := by
+    (str : Straight TM) (h : noCall nm = true) : FinBwd (gul := gul) need code b nm str := by
   intro σ O st trace subj vals _ _ _ _ _ _
   obtain ⟨m, r, hr⟩ := nommF_noCall code h trace subj
   exact ⟨m, by rw [hr]; rfl⟩
 
 theorem finMonoBwd_noCall {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {nm : Nomm}
-    (str : Straight TM) (h : noCall nm = true) : FinMonoBwd (gul := (A 0)) need code nm str := by
+    (str : Straight TM) (h : noCall nm = true) : FinMonoBwd (gul := gul) need code nm str := by
   intro σ O st trace subj _ _ _ _
   obtain ⟨m, r, hr⟩ := nommF_noCall code h trace subj
   exact ⟨m, by rw [hr]; rfl⟩

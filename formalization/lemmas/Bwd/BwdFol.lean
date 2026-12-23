@@ -236,8 +236,8 @@ theorem safeFolFol_noCall : ∀ (nm : Nomm), safeFolFol nm = true → noCall nm 
 
 /-- **The formula part that the code does not run RETURNS in the reference** (a product or a crash), on every
 subject and trace: nothing is owed for it by the converse. -/
-theorem sff_returns (code : Bell → Option Nomm) {nm : Nomm} (h : safeFolFol nm = true) (t : Trace) (s : Noun) :
-    ∃ m r, nommF libT (A 0) code m t s nm = some r :=
+theorem sff_returns {gul : Noun} (code : Bell → Option Nomm) {nm : Nomm} (h : safeFolFol nm = true) (t : Trace)
+    (s : Noun) : ∃ m r, nommF libT gul code m t s nm = some r :=
   nommF_noCall code (safeFolFol_noCall nm h) t s
 
 end Formalization.SkaModel.RunSpec

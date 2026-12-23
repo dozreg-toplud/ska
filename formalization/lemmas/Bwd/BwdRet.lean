@@ -11,8 +11,10 @@ in two lemmas, the base of the walk of (BWD) over the nomm.
 * `nommO lib gul ask mk`: **the reference with its calls asked of an oracle**.  The text of `nommStep`
   (`Run/Model/Ska/NommSem.lean`), by structural recursion on the nomm, NO FUEL: a direct call of the bell `b` on
   the subject `s'` is `ask trace s' b`, an indirect call is `mk trace s' f'`.
-* `nommO_noCall`, `nommF_noCall`: **a nomm with no call returns**, on every subject and trace (at the scry gate
-  `0`): a product or a crash.  `noCall` is "no `%2` in the nomm"; a `%12` crashes at the scry gate `0`.
+* `nommO_noCall`, `nommF_noCall`: **a nomm with no call returns**, on every subject and trace, at every scry gate
+  and library: a product or a crash.  `noCall` is "no `%2` and no `%12` in the nomm": a `%12` is a direct Nock
+  call of the scry gate, which need not return at a gate other than `0` (both safe classes of the Hoon,
+  `+safe-nomm` and `+safe-fol-fol`, exclude `%12` already).
 * `nommF_iff_calls`: **the reference returns iff the calls it makes return**: `nommF` returns `r` with some fuel
   iff `nommO` returns `r` when each call is answered by the reference of the callee with some fuel (`askF`,
   `minkF`).  The two halves are `nommO_of_nommF` (with the fuel `n + 1` the calls return with the fuel `n`) and
@@ -135,7 +137,7 @@ theorem nommO_mono (lib : Lib) (gul : Noun) {ask ask' : Trace → Noun → Bell 
 
 /-! ## 1. A nomm with no call returns -/
 
-/-- No call in the nomm: no `%2`, direct or indirect. -/
+/-- No call in the nomm: no `%2`, direct or indirect, and no `%12` (a call of the scry gate). -/
 def noCall : Nomm → Bool
   | Nomm.cons p q => noCall p && noCall q
   | Nomm.n0 _ => true
@@ -149,7 +151,7 @@ def noCall : Nomm → Bool
   | Nomm.n10 _ v q => noCall v && noCall q
   | Nomm.n11s _ q _ => noCall q
   | Nomm.n11d _ h q _ => noCall h && noCall q
-  | Nomm.n12 p q => noCall p && noCall q
+  | Nomm.n12 _ _ => false
   | Nomm.mean p _ q _ _ => noCall p && noCall q
 
 theorem tbind_returns {o : Option Tone} {k : Noun → Option Tone} (ho : ∃ r, o = some r)
@@ -160,10 +162,11 @@ theorem tbind_returns {o : Option Tone} {k : Noun → Option Tone} (ho : ∃ r, 
   | one b => exact ⟨_, rfl⟩
   | two t => exact ⟨_, rfl⟩
 
-/-- **A nomm with no call returns**, whatever the oracle, at the scry gate `0`: the oracle is not asked. -/
-theorem nommO_noCall (lib : Lib) (ask : Trace → Noun → Bell → Option Tone)
+/-- **A nomm with no call returns**, whatever the oracle, the scry gate and the library: neither the oracle nor
+the scry gate is asked. -/
+theorem nommO_noCall (lib : Lib) (gul : Noun) (ask : Trace → Noun → Bell → Option Tone)
     (mk : Trace → Noun → Noun → Option Tone) :
-    ∀ (nm : Nomm), noCall nm = true → ∀ (t : Trace) (s : Noun), ∃ r, nommO lib (A 0) ask mk t s nm = some r := by
+    ∀ (nm : Nomm), noCall nm = true → ∀ (t : Trace) (s : Noun), ∃ r, nommO lib gul ask mk t s nm = some r := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -229,12 +232,7 @@ theorem nommO_noCall (lib : Lib) (ask : Trace → Noun → Bell → Option Tone)
     simp only [noCall, Bool.and_eq_true] at h
     simp only [nommO]
     exact tbind_returns (ihh h.1 t s) fun _ => tbind_returns (ihq h.2 _ s) fun _ => ⟨_, rfl⟩
-  | n12 p q ihp ihq =>
-    intro h t s
-    simp only [noCall, Bool.and_eq_true] at h
-    simp only [nommO]
-    exact tbind_returns (ihp h.1 t s) fun _ => tbind_returns (ihq h.2 t s) fun _ => by
-      exact ⟨_, if_pos trivial⟩
+  | n12 p q _ _ => intro h; simp [noCall] at h
   | mean p b q body k ihp ihq =>
     intro h t s
     simp only [noCall, Bool.and_eq_true] at h
@@ -385,10 +383,10 @@ theorem nommO_ev (code : Bell → Option Nomm) (gul : Noun) {ask : Trace → Nou
       (fun c r' _ hk => ev_tbind (fun w hw => ihq _ s w hw) (fun b r'' _ hb => Ev.of_eq hb) hk) h
 
 /-- **A nomm with no call returns in the reference**, on every subject and trace, at the scry gate `0`. -/
-theorem nommF_noCall (code : Bell → Option Nomm) {nm : Nomm} (h : noCall nm = true) (t : Trace) (s : Noun) :
-    ∃ m r, nommF libT (A 0) code m t s nm = some r := by
-  obtain ⟨r, hr⟩ := nommO_noCall libT (fun _ _ _ => none) (fun _ _ _ => none) nm h t s
-  obtain ⟨m, hm⟩ := (nommO_ev code (A 0) (fun _ _ _ _ h => by cases h) (fun _ _ _ _ h => by cases h) nm t s r hr).exists
+theorem nommF_noCall {gul : Noun} (code : Bell → Option Nomm) {nm : Nomm} (h : noCall nm = true) (t : Trace)
+    (s : Noun) : ∃ m r, nommF libT gul code m t s nm = some r := by
+  obtain ⟨r, hr⟩ := nommO_noCall libT gul (fun _ _ _ => none) (fun _ _ _ => none) nm h t s
+  obtain ⟨m, hm⟩ := (nommO_ev code gul (fun _ _ _ _ h => by cases h) (fun _ _ _ _ h => by cases h) nm t s r hr).exists
   exact ⟨m, r, hm⟩
 
 /-- A direct call answered by the reference of the callee with the fuel `n`. -/
