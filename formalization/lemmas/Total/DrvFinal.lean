@@ -233,10 +233,15 @@ theorem finalStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : 
 /-- **(SOFT-RET)**, a NAMED HYPOTHESIS, not a theorem, and the other track's debt: the clause `soft` of `TailHyp`
 (`ColDone.lean`): `+soft-done` returns behind `+coerce-lazy`, at every `%done` compile that the driver can make of
 a member of the SCC: over every `map-local` of strictly normal shapes and every cache.  (Before `tailHyp_soft`,
-`EntRun.lean`, this was `TailOK`, all of `TailHyp`; its clause `straight` is a theorem under the statics.) -/
+`EntRun.lean`, this was `TailOK`, all of `TailHyp`; its clause `straight` is a theorem under the statics.)
+WEAKENED on 2026-12-23 (ruled by the coordinator) by the three statics of the compile, (HINTED), (CALLED),
+(N10-AXIS) at the driver's environment: the one reader, `doneMember_ret` below, has them (`finalStatics`), and
+without them the clause would speak of every cache at which the walk returns.  Since then
+`softRet_of : SoftPre → WalkPreN → (half 2a) → ∀ T scc, SoftRet T scc` (`SoftRetFold.lean`). -/
 def SoftRet (T : Drv.Tab) (scc : List Bell) : Prop :=
   ∀ b, b ∈ scc → ∀ nm, T.inl b = some nm → ∀ (ml : Drv.Tbl NeedOrd) (c : Drv.Cache) (cape : Cape) (dat : Noun),
     (∀ k n, Drv.get ml k = some n → SNormO n) → b.less = Sock.mk cape dat →
+    Hinted (Drv.envOf T scc ml [] c).cod nm → Called (Drv.envOf T scc ml [] c) nm → Axis10 nm →
     ∀ (r : MemRes LS) st s3,
       memberRes (Drv.envOf T scc ml [] c) (sndOf T.code) nm (Sock.mk cape dat) = some (r, st) →
       coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
@@ -252,7 +257,7 @@ theorem doneMember_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm 
   obtain ⟨nm, cape, dat, hinl, hcd, hh, hca, h10⟩ := finalStatics ht hm ho hb ml c hml hc
   obtain ⟨o, ho'⟩ := Option.isSome_iff_exists.mp
     (memberDone_tail_ret (sofOK_envOf T scc ml [] c) hh hca h10
-      (tailHyp_soft (sofOK_envOf T scc ml [] c) hh hca h10 cape dat (htl b hbs nm hinl ml c cape dat hml hcd)) hcd keep
+      (tailHyp_soft (sofOK_envOf T scc ml [] c) hh hca h10 cape dat (htl b hbs nm hinl ml c cape dat hml hcd hh hca h10)) hcd keep
       (Drv.get c.sure b) (Drv.get ml b) NeedOrd.none (fun p hp => hml b p hp))
   refine ⟨(o, Drv.put ml b o.str.need, { c with sure := Drv.put c.sure b o.sur }), ?_,
     memberDone_snorm ho' (fun p hp => hml b p hp), rfl, hc⟩
