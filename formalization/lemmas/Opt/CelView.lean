@@ -23,6 +23,8 @@ of the blocks through `unproxy` (the view of TOT's `midView`):
   `ProxOK`.
 * **`staticAnn_toStraightU`**: with the flat poison certificate, the whole `StaticAnn` of the straight.
 * `blocksOKAV_guard`: the in-body guard of every block is an annotation with nothing annotated.
+* `CelLocal V ent`, `blocksOKAV_local`: the local form (in the body, or every jump into the block is a yes edge of
+  a `%clq` of the register) is an annotation with nothing at block `0` and at the entry block.
 * `blocksOKAV_front`: ops with no `%hed` / `%tal` put in front of the body of the unannotated entry block keep it.
 -/
 
@@ -68,6 +70,31 @@ theorem blocksOKAV_guard {V : Nat → Option Blob}
   zero := fun _ hk => hk
   edge := fun _ _ _ _ _ _ hk => hk.elim
   split := fun o b hb i p s hp hs => Or.inl (h o b hb i p s hp hs)
+
+/-- **The LOCAL form of the cell guard on a lookup of blocks**, entered at `ent`: a `%hed` / `%tal` is behind a
+`%cel` of its register in its body with no write between, or its block (not `0`, not the entry block) does not take
+the register as a parameter, writes it at no op before, and EVERY jump into the block is the yes edge of a `%clq` of
+the register.  No annotation is named: the form in which an emitter's fact is stated. -/
+def CelLocal (V : Nat → Option Blob) (ent : Nat) : Prop :=
+  ∀ o b i p s, V o = some b → b.body[i]? = some p → splitReg p = some s →
+    (∃ j : Nat, j < i ∧ b.body[j]? = some (Pole.cel s) ∧
+      ∀ l, j < l → l < i → ∀ q, b.body[l]? = some q → aliasDst q ≠ some s) ∨
+    (o ≠ 0 ∧ o ≠ ent ∧ s ∉ b.par ∧ NoWriteBefore b.body i s ∧
+      ∀ o' b' j, V o' = some b' → j ∈ getJmps b'.fin → j.there = o → ClqYes b'.fin s o)
+
+/-- **The local form is an all-blocks annotation** with nothing annotated at block `0` and at the entry block. -/
+theorem blocksOKAV_local {V : Nat → Option Blob} {ent : Nat} (h : CelLocal V ent) :
+    ∃ K, BlocksOKAV V K ∧ ∀ s, ¬ K ent s := by
+  refine ⟨fun o s => o ≠ 0 ∧ o ≠ ent ∧ (∀ b, V o = some b → s ∉ b.par) ∧
+    ∀ o' b' j, V o' = some b' → j ∈ getJmps b'.fin → j.there = o → ClqYes b'.fin s o, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
+  · exact fun o b s hb hk => hk.2.2.1 b hb
+  · exact fun s hk => hk.1 rfl
+  · exact fun o b j s hb hj hk => Or.inl (hk.2.2.2 o b j hb hj rfl)
+  · intro o b hb i p s hp hs
+    rcases h o b i p s hb hp hs with h1 | ⟨h0, he, hpar, hw, hy⟩
+    · exact Or.inl h1
+    · exact Or.inr ⟨⟨h0, he, fun b' hb' => by rw [hb] at hb'; cases hb'; exact hpar, hy⟩, hw⟩
+  · exact fun s hk => hk.2.1 rfl
 
 theorem cellOut_body {K : Nat → Nat → Prop} {o : Nat} {b b' : Blob} {s : Nat} (e : b.body = b'.body)
     (h : CellOut K o b s) : CellOut K o b' s := by
@@ -323,10 +350,13 @@ end Opt
 end SkaModel
 end Formalization
 
+#check @Formalization.SkaModel.Opt.blocksOKAV_local
 #check @Formalization.SkaModel.Opt.celAnn_chase
 #check @Formalization.SkaModel.Opt.celAnn_renU
 #check @Formalization.SkaModel.Opt.celAnn_toStraightU
 #check @Formalization.SkaModel.Opt.staticAnn_toStraightU
+#print axioms Formalization.SkaModel.Opt.blocksOKAV_local
+#print axioms Formalization.SkaModel.Opt.blocksOKAV_front
 #print axioms Formalization.SkaModel.Opt.celAnn_chase
 #print axioms Formalization.SkaModel.Opt.celAnn_toStraightU
 #print axioms Formalization.SkaModel.Opt.staticAnn_toStraightU

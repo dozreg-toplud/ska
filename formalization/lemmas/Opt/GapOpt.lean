@@ -79,6 +79,11 @@ blocks seen through `unproxy`, with nothing annotated at the entry block. -/
 def CelFront (g : Comp.Gen TM) (o : Nat) : Prop :=
   ∃ K, BlocksOKAV (renView g.blocks (unproxy g.cond)) K ∧ ∀ s, ¬ K o s
 
+/-- **The local form of the cell guard gives `CelFront`** (`CelLocal`, `lemmas/Opt/CelView.lean`: no annotation
+named; the form for a field of the walk's post and for a step of `+soft-done`). -/
+theorem celFront_of_local {g : Comp.Gen TM} {o : Nat}
+    (h : CelLocal (renView g.blocks (unproxy g.cond)) o) : CelFront g o := blocksOKAV_local h
+
 /-- **(CEL-U), NAMED, NOT PROVED**: behind `+kerf` of a walk at mono `&`, `CelFront` at the block of `+kerf`.
 Rows (EXECUTED, the 25 sets, `OPT celAllU` at u-M2): 0 false at 1253 walks; controls (no yes edge of `%clq`; no
 annotation) false at 693. -/
@@ -262,12 +267,14 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
 
 end QRetO
 
+#check @QRetO.celFront_of_local
 #check @QRetO.celFront_addOps
 #check @QRetO.celPrem_of
 #check @QRetO.cacheOpt_static
 #check @QRetO.pokeKeepsStatic
 #check @QRetO.soundOpt
 #check @QRetO.gapOpt
+#print axioms QRetO.celFront_of_local
 #print axioms QRetO.celFront_addOps
 #print axioms QRetO.celPrem_of
 #print axioms QRetO.cacheOpt_static
