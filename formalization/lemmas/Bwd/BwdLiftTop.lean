@@ -47,7 +47,7 @@ theorem bwd_tail1L (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
       Drv.SureAtT (gul := gul) code b ned)
     (hrT : ∀ b, Drv.SureReadAtT (gul := gul) code b (env.sure b))
-    (hCo : ∀ lib' : Lib, @CoerceLaw1 lib' ⟨⟩ b.less S.s1 S.nex S.nedF S.s3 gul)
+    (hCo : ∀ lib' : Lib, @CoerceLaw1 lib' ⟨⟩ _ blurFrame blurFrame (fun _ => True) blurCoarse b.less S.s1 S.nex S.nedF S.s3 gul)
     (hBa : ∀ lib' : Lib, @BakeLaw lib' ⟨⟩ b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (mB : Regs)
     (hO : OracleX (gul := gul) O code env.need) (hF : FitsL (gul := gul) code nm subj)
@@ -87,7 +87,7 @@ theorem finBwdXL_of_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
       Drv.SureAtT (gul := gul) code b ned)
     (hrT : ∀ b, Drv.SureReadAtT (gul := gul) code b (env.sure b))
-    (hCo : ∀ lib' : Lib, @CoerceLaw1 lib' ⟨⟩ b.less S.s1 S.nex S.nedF S.s3 gul)
+    (hCo : ∀ lib' : Lib, @CoerceLaw1 lib' ⟨⟩ _ blurFrame blurFrame (fun _ => True) blurCoarse b.less S.s1 S.nex S.nedF S.s3 gul)
     (hBa : ∀ lib' : Lib, @BakeLaw lib' ⟨⟩ b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hSt : StraightLaw S.g4 S.bak.1 S.nex.th.there str) :
     FinBwdXL (gul := gul) env.need code b nm str := by
@@ -106,7 +106,7 @@ theorem finBwdXL_of_open_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
       Drv.SureAtT (gul := gul) code b ned)
     (hrT : ∀ b, Drv.SureReadAtT (gul := gul) code b (env.sure b))
-    (hCo : ∀ lib' : Lib, @CoerceLaw1 lib' ⟨⟩ b.less S.s1 S.nex S.nedF S.s3 gul)
+    (hCo : ∀ lib' : Lib, @CoerceLaw1 lib' ⟨⟩ _ blurFrame blurFrame (fun _ => True) blurCoarse b.less S.s1 S.nex S.nedF S.s3 gul)
     (hBa : ∀ lib' : Lib, @BakeLaw lib' ⟨⟩ b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hSo : ∀ nd first g', coerceSoftM b (env.ring b) np S.bak.1 S.nex.th.there S.g4 = some ((nd, first), g') →
       toStraightF g'.cond g'.blocks nd first = some str →
