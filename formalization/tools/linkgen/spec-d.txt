@@ -50,3 +50,27 @@
           '(hls : slot? 26 pay = some lsN)', '(hjh : slot? 54 pay = some jhN)'],
     assume=['(hso : Ana.Treap.get c.nary b_callee = none → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/scc-of/$} (C (C b_callee.toNoun (C callsN (FinMap.toNoun FinMap.setNoun c.sccs))) outC)) {row:s6/scc-of/$} = some (Tone.zero (C (FinMap.setNoun sc) (FinMap.toNoun FinMap.setNoun c.sccs))))',
             '(hin : P c → Ana.Treap.get c.nary b_callee = none → KontAt R P c cT (fun c\' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/compile-scc-in/$} (C (C (FinMap.setNoun sc) (C lsN (C jhN (Frame.cacheNoun c)))) outC)) {row:s6/compile-scc-in/$} = some (Tone.zero (C (FinMap.toNoun Straight.toNoun m) (Frame.cacheNoun c\')))))']),
+# `+compile-scc-in` AT A HIT (Hoon 3468 to 3470; the hypothesis `HHit` of the closing induction, `INHit` of
+# lemmas/Link/Drv/NockSide.lean).  The gate of its `+turn` is a bell of its own (`^0`); the gate of its `+levy` is
+# the arm `has` of the door `by` on `nary.cache` (`hasByT_l2`); `gas:by` on the bunt of the map (`gasPairs_l2`).
+'s6/compile-scc-in/$/^0/$': dict(
+    model='sccPairX', call='sccPairX nary b', partial=True, imports=['lemmas.Link.Drv.Callee'],
+    trap=dict(of='s6/compile-scc-in/$', name='pair', rec=False, res='[bell straight]',
+              vars=[('b', 'bell'), ('nary', '(map bell straight)')],
+              subj='C {fol} (C {b} (C {row:s6/compile-scc-in/$} (C (C sc (C ls (C jh (C {nary} crest)))) {ctx})))'),
+    extra=['sccPairX', 'gotByB_l2'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)']),
+'s6/compile-scc-in/$@hit': dict(
+    row='s6/compile-scc-in/$', hoon='compile-scc-in',
+    model='sccInHitX', door=False, partial=True, recursive=False, imports=['lemmas.Link.Drv.Callee'],
+    binders='(sc : FinMap Bell Unit) (lsN jhN crest : Noun) (nary : FinMap Bell (Straight Raw.RawStGenCheck.TM))',
+    sample='(C (FinMap.setNoun sc) (C lsN (C jhN (C (FinMap.toNoun Straight.toNoun nary) crest))))', call='sccInHitX sc nary',
+    renc='(C (FinMap.toNoun Straight.toNoun {}) (C (FinMap.toNoun Straight.toNoun nary) crest))', rtype='FinMap Bell (Straight Raw.RawStGenCheck.TM)',
+    open='unfold sccInHitX; intro r he gul tr',
+    fold=dict(thm='turnM_l2', gate='s6/compile-scc-in/$/^0/$', item='b'),
+    alts=['(l2_rw (levy_l2 lib (pn := fun (p : Bell) => p.toNoun) (p := fun (p : Bell) => Ana.Treap.has nary p)) (first | assumption | rfl | (intro p hp gul tr; exact hasByT_l2 lib Straight.toNoun nary p gul tr) | (simp [listNoun]; done)))',
+          # the test of `+levy` after the split of the model's `if`: the case's hypothesis is the test itself (a `∀`,
+          # which `simp [*]` does not rewrite to `True`)
+          '(simp only [if_pos (by assumption : ∀ x : Bell, x ∈ Total.tapKeys sc → Ana.Treap.has nary x = true)])'],
+    extra=['gasPairs_l2', 'tapInB_l2'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)']),
