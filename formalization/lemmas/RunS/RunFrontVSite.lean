@@ -149,9 +149,7 @@ theorem VwG.ofFrontW {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs 
     (hnew : ∀ r ∈ sr, s.g.re ≤ r)
     (hE : ∀ e ∈ ents, ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
     (hso : HoonMap.get s.soft o = none)
-    (hnj : ∀ k b, HoonMap.get s.g.blocks k = some b → o ∉ finTargets b.fin)
-    (hS : ∀ (F) (X), FlightOK s F → SrcNS (viewE (ents ++ F) s) s o (gs ++ X) →
-      EntFar (viewE (ents ++ F) s) s ents o → SrcNS (viewE F s') s' o (sr ++ X)) :
+    (hnj : ∀ k b, HoonMap.get s.g.blocks k = some b → o ∉ finTargets b.fin) :
     VwG s s' ents o gs [] o sr :=
   VwG.ofFront fw.toV fw.toAt fw.hsn (fw.hu hok) fw.hnpK fw.hnpR
     (fun k b hb => by
@@ -168,7 +166,17 @@ theorem VwG.ofFrontW {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs 
         (fun e he => (List.mem_append.1 he).elim (hE e) (fun h ρ hρ => (hFr e h ρ hρ).1)) hz hd
       have h2 := hnew r hr
       omega)
-    (fun F _ c e R y hc hc' hy hns => absurd (fk.src c e R hc hc' y hy) hns) hS
+    (fun F _ c e R y hc hc' hy hns => absurd (fk.src c e R hc hc' y hy) hns)
+    -- the new half of `src` (track V, 2026-12-23): the gate puts no block and keeps the ends, so no block jumps
+    -- to `o` behind it either, and `o` is no block of a bond
+    (fun F X _ _ _ => SrcNS.of_noJmp (fun y b0 hb0 => by
+        cases hr : HoonMap.get s.g.blocks y with
+        | none => rw [fw.fv.new y hr] at hb0; cases hb0
+        | some b1 =>
+          obtain ⟨K, hK, _⟩ := fw.fv.blk y b1 hr
+          rw [hK] at hb0
+          cases hb0
+          exact hnj y b1 hr) (fw.soft_new o hso) _)
 
 /-! ## 4b. A site that puts nothing: a need that asks nothing, met by a new register -/
 
@@ -329,8 +337,7 @@ variable {gul : Noun}
 target keeps the goal's side (`VwN.hopKeep`), then the walk of `+kern` meets the need out of the one register
 `r` at the hop block (`VwG.ofFrontW` on the fields `fw`, `fk` of `KerfPostS`). -/
 theorem kerf_vw {s s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
-    (KF : KerfPostS (gul := gul) s s1 laz th o r) (hok : StOK s) (hG : GoalN s laz th)
-    (hS : ∀ (F : List (LazyEnt LS)) (X : List Nat), Total.SrcNS (Total.viewE F s1) s1 o ([r] ++ X)) :
+    (KF : KerfPostS (gul := gul) s s1 laz th o r) (hok : StOK s) (hG : GoalN s laz th) :
     Total.VwN s s1 laz th ⟨ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o⟩ := by
   have ho : o = s.g.bo := KF.o_eq
   have hr : r = s.g.re := KF.r_eq
@@ -349,7 +356,7 @@ theorem kerf_vw {s s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
   -- the walk
   have hG2 : Total.VwG (hopS s th) s1 laz.ents s.g.bo (flattenNeed laz.sure.ned) [] s.g.bo [r] := by
     refine Total.VwG.ofFrontW KF.fw KF.fk hok1 (fun l => ?_) (fun x hx => ?_) (fun e he ρ hρ => ?_)
-      (hok.soft_none (Nat.le_refl _)) (fun k b hb => ?_) (fun F X _ _ _ => hS F X)
+      (hok.soft_none (Nat.le_refl _)) (fun k b hb => ?_)
     · rw [KF.sofp l]
       by_cases hl : l ∈ (entries (A 0) laz whole).map (·.o)
       · rw [if_pos hl]
@@ -402,13 +409,12 @@ theorem kerf_then_vw {sa s s1 s1' s7 : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r
     (hbl0 : s.g.blocks = sa.g.blocks) (hc0 : s.g.cond = sa.g.cond) (hso0 : s.soft = sa.soft)
     (hsp0 : s.sofp = sa.sofp) (hbo0 : s.g.bo = sa.g.bo) (hre0 : sa.g.re ≤ s.g.re)
     (hbl : s1'.g.blocks = s1.g.blocks) (hc : s1'.g.cond = s1.g.cond) (hso : s1'.soft = s1.soft)
-    (hsp : s1'.sofp = s1.sofp) (hbo : sa.g.bo ≤ s1'.g.bo) (hre : sa.g.re ≤ s1'.g.re)
-    (hS : ∀ (F : List (LazyEnt LS)) (X : List Nat), Total.SrcNS (Total.viewE F s1) s1 o ([r] ++ X)) :
+    (hsp : s1'.sofp = s1.sofp) (hbo : sa.g.bo ≤ s1'.g.bo) (hre : sa.g.re ≤ s1'.g.re) :
     Total.VwN sa s7 laz th nex := by
   have hreg : ∀ {x : Nat}, x ∈ lazyRegs (ofSure (⟨Need.this r, HoonSet.empty⟩ : Sure LS)) → x = r := fun h => by
     rw [lazyRegs_ofSure] at h; simpa [flattenNeed] using h
   refine Total.VwN.then (nq := ⟨ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o⟩)
-    (Total.VwN.rewBase (kerf_vw KF hok hG hS) hbl0 hc0 hso0 hsp0 hbo0 hre0) h2 hbl hc hso hsp hbo hre
+    (Total.VwN.rewBase (kerf_vw KF hok hG) hbl0 hc0 hso0 hsp0 hbo0 hre0) h2 hbl hc hso hsp hbo hre
     (fun q hq => by cases hq) (fun l _ h => ?_) (fun x hx => Or.inl ?_)
   · rw [KF.sofp l] at h
     rw [← hsp0]

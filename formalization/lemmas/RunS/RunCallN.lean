@@ -252,7 +252,6 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
             hG.nodup, hG.ncond, fun x hx => NoDef.same (s := sa) (s' := RunSpec.rew sa M) (hG.once x hx) rfl rfl rfl,
             ⟨fun h => hG.own.th h, fun q hq => hG.own.ent q hq⟩, hG.cel.same rfl⟩ : GoalN (rew sa M) laz th)
           (hV hT) rfl rfl rfl rfl rfl hM rfl rfl rfl rfl (by show sa.g.bo ≤ s1.g.bo; omega) (Nat.le_refl _)
-          (fun F X => (hT.s _ _ _ _ []).1)
       front := fun x b hx hb _ => by
         obtain ⟨K, hK⟩ := KF.keep x b hb
         exact front_trans hK (P.front x _ (by show x < s1.g.bo; omega) hK (fun y hy => (noE hy).elim))
