@@ -23,3 +23,5 @@
 '(jug * @uvre)': dict(type='FinMap Noun (FinMap Nat Unit)', enc='(jugN {})', simp=[], imports=['lemmas.Link.Lib.All']),
 'imms-tree': dict(type='ImmsTree', enc='(immsTreeNoun {})', simp=['immsTreeNoun_nil', 'immsTreeNoun_node', 'immsTreeNoun_eq', 'setNounA_eq', 'setNoun_nil_eq', 'morT_eq', 'gorT_eq'],
      imports=['lemmas.Link.ModelEq.AliasJoinLink']),
+# `op=pole` of the gates of `readers` (`+remove-empty-middle`): an op handed on to `+get-regs`, never opened
+'pole': dict(type='Pole', enc='{}.toNoun', simp=[]),
