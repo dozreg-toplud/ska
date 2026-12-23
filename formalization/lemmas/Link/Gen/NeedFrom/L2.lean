@@ -71,7 +71,7 @@ theorem «s6/comp/$/need-from/$/^0».l2 (lib : Lib) {ctx : Noun} (axe : Nat) (ne
   all_goals (try rw [need_from_trap_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/comp/$/need-from/$/^0/$».nomm, fol0_fold, fol1_fold, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/comp/$/need-from/$/^0/$».nomm, fol0_fold, fol1_fold, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit] | (simp (disch := first | omega | assumption | (apply hmp; omega)) [hcap2, hmas3, *]) | (l2_rec (first | assumption | den_door | rfl | (simp [needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done) | (first | omega | assumption | (apply hmp; omega)))) | (l2_peek <;> (try l2_norm [needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit]) <;> try l2_simp [«s6/comp/$/need-from/$/^0/$».nomm, fol0_fold, fol1_fold, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit]))
   all_goals (try grind)
 
 /-- What the bell of `s6/comp/$/need-from/$` knows of the context of its gate. -/
@@ -91,7 +91,7 @@ theorem «s6/comp/$/need-from».l2 (lib : Lib) {ctx : Noun} (hctx : den st need_
   all_goals (try rw [need_from_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/comp/$/need-from/$».nomm, fol0_fold, fol1_fold, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/comp/$/need-from/$».nomm, fol0_fold, fol1_fold, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit] | (l2_rw («s6/comp/$/need-from/$/^0».l2 lib) (first | assumption | den_fit | rfl | (simp [needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, nock_exec, *]; done) | (first | omega | assumption | (apply hmp; omega)))) | (l2_peek <;> (try l2_norm [Option.bind_eq_some_iff, Option.map_eq_some_iff, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit]) <;> try l2_simp [«s6/comp/$/need-from/$».nomm, fol0_fold, fol1_fold, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit]) | l2_ctx | ((l2_split_sym at he) <;> (try l2_norm [Option.bind_eq_some_iff, Option.map_eq_some_iff, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit]))))
-  all_goals (try (repeat' split) <;> simp_all [needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit]))
   all_goals (try grind)
 
 #print axioms «s6/comp/$/need-from/$/^0».l2
