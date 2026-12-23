@@ -1,3 +1,4 @@
+import lemmas.Opt.EntryStatic
 import lemmas.Opt.NeedCount
 import lemmas.Opt.OptArm
 import lemmas.Opt.OptInOK
