@@ -41,7 +41,7 @@ What a generated layer two (`lemmas/Link/Gen/*/L2.lean`) needs of the MODEL to c
 * `KTree`: a treap as a tree with keys of any encoded type (`KTr`), its bridge to `FinMap` and `TreapMap
   mugF`, and the loop of `join-info` / `join-imms` on it (`KTr.join`, `joinF_spec`).
 * `MiddleLink`: what the entries of the bells of `+remove-empty-middle` name: the library links of the jug and of
-  `del:in` at atom keys (`getJuN_l2`, `putJuN_l2`, `delInN_l2`), the test of the gate of `+levy` (`rdTestT`,
+  `del:in` at atom keys (`getJuA_l2`, `putJuA_l2`, `delInA_l2`), the test of the gate of `+levy` (`rdTestT`,
   `rdTest_if`, `rdTest_tap`), `passArg_noun`.
 * `AliasJoin`: the two joins of `+alias` DEFINED at the treaps of the pill link (`joinInfoT`, `joinImmsT`), their
   laws with no hypothesis, and `aliasT_eq_pill`: the twin with the Hoon's joins IS the model `aliasM (pickR

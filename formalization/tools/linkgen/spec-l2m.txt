@@ -75,7 +75,7 @@
 # on the core as their context (`{ctx}`: `readers` at 6, `blocks` at 30, the library at 2097151, as helper k1's
 # `rewrite-jump`); the gates of `readers` on the context of the gate itself (the library at 131071).
 # `put` of the gate that builds `readers`: `|=([r acc] (~(put ju acc) r o))`, `o` in its context
-'s5/remove-empty-middle/$/^1/$/^0/$': dict(model='putJuB', call='putJuB acc r o', extra=['putJuN_l2', 'putJuB'],
+'s5/remove-empty-middle/$/^1/$/^0/$': dict(model='putJuB', call='putJuB acc r o', extra=['putJuA_l2', 'putJuB'],
     trap=dict(of='s5/remove-empty-middle/$', name='put', rec=False, res='(jug @uvre @uwoo)',
               vars=[('r', '@uvre'), ('acc', '(jug @uvre @uwoo)'), ('o', '@uwoo')],
               subj='C {fol} (C (C {r} {acc}) (C {row:s5/remove-empty-middle/$/^1/$} (C (C (C {o} sb) sacc) (C {row:s5/remove-empty-middle/$} (C sblk {ctx})))))'),
@@ -88,7 +88,7 @@
               vars=[('p', '@uvre'), ('j', 'jmp')],
               subj='C {fol} (C {p} (C snex (C {row:s5/remove-empty-middle/$/^2/rewrite-hop/$} (C {j} {ctx}))))'),
     imports=['lemmas.Link.ModelEq.MiddleLink'],
-    extra=['getJuN_l2', 'delInN_l2', 'rdTest_if', 'rdTest_tap'],
+    extra=['getJuA_l2', 'delInA_l2', 'rdTest_if', 'rdTest_tap'],
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hrd : slot? 6 ctx = some (jugN rd))']),
 # the trap that builds `sub`
 's5/remove-empty-middle/$/^2/rewrite-hop/$/^1/$': dict(model='mkSubT', call='mkSubT par args sub', partial=True,

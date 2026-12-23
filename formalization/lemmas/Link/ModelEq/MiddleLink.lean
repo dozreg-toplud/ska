@@ -26,19 +26,19 @@ The links of track LIB (`getJuT_l2`, `putJuT_l2`, `delInT_l2`) are stated at `TK
 holds `A k` (the encoder of the molds `@uvre`, `@uwoo`, and the instance `csTKeyNat` has `enc = A`).  The same
 links with the key written as the run has it: `simp` finds them. -/
 
-theorem getJuN_l2 (lib : Lib) (m : FinMap Nat (FinMap Nat Unit)) (k : Nat) (B gul : Noun) (tr : Trace) :
+theorem getJuA_l2 (lib : Lib) (m : FinMap Nat (FinMap Nat Unit)) (k : Nat) (B gul : Noun) (tr : Trace) :
     minkR lib gul tr (C ju.get.battery (C (A k) (C B (C (jugN m) layer2)))) ju.get.battery
       = some (Tone.zero (Treap.setNoun (getJu m k))) := by
   have h := getJuT_l2 lib (fun s : FinMap Nat Unit => Treap.setNoun s) m k B gul tr
   rw [getJuT_set] at h
   exact h
 
-theorem putJuN_l2 (lib : Lib) (a : FinMap Nat (FinMap Nat Unit)) (k v : Nat) (gul : Noun) (tr : Trace) :
+theorem putJuA_l2 (lib : Lib) (a : FinMap Nat (FinMap Nat Unit)) (k v : Nat) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C ju.put.battery (C (C (A k) (A v)) (C ju.battery (C (jugN a) layer2)))) ju.put.battery
       = some (Tone.zero (jugN (putJuB a k v))) :=
   putJuT_l2 lib a k v gul tr
 
-theorem delInN_l2 (lib : Lib) (s : FinMap Nat Unit) (k : Nat) (gul : Noun) (tr : Trace) :
+theorem delInA_l2 (lib : Lib) (s : FinMap Nat Unit) (k : Nat) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C in.del.battery (C (A k) (C in.battery (C (Treap.setNoun s) layer2)))) in.del.battery
       = some (Tone.zero (Treap.setNoun (Treap.del s k))) :=
   delInT_l2 lib s k gul tr
@@ -74,6 +74,6 @@ end Link
 end Formalization
 
 #print axioms Formalization.Link.rdTest_if
-#print axioms Formalization.Link.getJuN_l2
-#print axioms Formalization.Link.putJuN_l2
-#print axioms Formalization.Link.delInN_l2
+#print axioms Formalization.Link.getJuA_l2
+#print axioms Formalization.Link.putJuA_l2
+#print axioms Formalization.Link.delInA_l2
