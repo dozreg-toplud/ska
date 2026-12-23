@@ -107,6 +107,7 @@ theorem CallExt.rew {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 re
     (hN : N ≤ s1.g.re) : CallExt (rew s1 N) s3 region where
   ok := X.ok
   shape := fun h => X.shape (h.same rfl)
+  celKeep := fun o ho h => X.celKeep o ho (h.same rfl)
   bo_le := X.bo_le
   re_le := Nat.le_trans hN X.re_le
   frame := X.frame
@@ -152,6 +153,8 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
   exact
     { ok := P.ok
       shape := fun hS => P.shape ((KF.shape (hS.same rfl)).same rfl)
+      celKeep := fun o ho h => P.celKeep o (by show o < s1.g.bo; omega) ((KF.celKeep o ho (h.same rfl)).same rfl)
+      celG := P.celG
       defs := fun x hx hn hd => P.defs x hx (fun h => by have := mem_regs_thisS h; omega)
         (NoDef.same (s := s1) (s' := rew s1 sa.g.re)
           (KF.defs x (Nat.lt_of_lt_of_le hx hM) hn (NoDef.same (s := sa) (s' := rew sa M) hd rfl rfl rfl))
@@ -533,6 +536,8 @@ structure CallMid (sa : GenSf TM) (M : Nat) (s1 : GenSf TM) (out pro : Nat) : Pr
   nsoft : HoonMap.get s1.soft out = none
   /-- (ONCE), since 2026-12-17: nothing writes a register made between `sa` and `M` -/
   nodef : ∀ r, sa.g.re ≤ r → r < M → NoDef s1 r
+  /-- (CEL-G), since 2026-12-23 (run 46): the block that the block of the call jumps to is guarded -/
+  cel_o : CelLab s1 out
 
 /-- The registers of a call op: its destination and its arguments. -/
 theorem callOp_regs' {pl : Pole} {a : Bell} {v : List Nat} {d : Nat} {md : Bool} (hpl : CallOp pl a v d md) :
@@ -572,6 +577,7 @@ theorem CallMid.of_kerf {sa s1 : GenSf TM} {M out pro : Nat} {laz : Lazy LS} {th
   pro_lt := by have h : pro = M := KF.r_eq; have h2 : M < s1.g.re := KF.re_lt; omega
   ncond := KF.ncond
   cond_old := KF.cond_old
+  cel_o := KF.cel_o
   nsoft := by rw [KF.o_eq]; exact KF.soft_keys _ (hok.soft_none (Nat.le_refl _))
 
 set_option maxHeartbeats 3200000 in
@@ -639,7 +645,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have X0 : CallExt s1 s3 region := by
     rw [hs3]
     exact call_ext hok1 out pro hout hre1 pl b (flattenNeed subNed)
-      (fun x hx => by have := (hreg x hx).2; omega) hpl region MID.nsoft (par_nil_of_unp MID.blk) hpc
+      (fun x hx => by have := (hreg x hx).2; omega) hpl region MID.nsoft (par_nil_of_unp MID.blk) hpc MID.cel_o
   have X : CallExt (rew s1 sa.g.re) s3 region := X0.rew (by omega)
   have hso3 : s3.soft = s1.soft := by rw [hs3]; rfl
   have hco3 : s3.g.cond = s1.g.cond := by rw [hs3]; rfl
@@ -651,6 +657,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail (gul := gul) env code hpre hE rp rq p q hp hq region
     (s1 := rew s1 sa.g.re) (fun o h => unpM_lt hok1 h) X hp3 (thA := jmp0 s1.g.bo) rfl
     ⟨_, hblk, rfl⟩ (by rw [hso3]; exact hok1.soft_none (Nat.le_refl _))
+    (by rw [hs3]; exact CelLab.emitS_new s1 hpl.opsCel)
     (surP := ⟨subNed, HoonSet.empty⟩)
     (fun r hr' => ⟨(hreg r hr').1, by have := (hreg r hr').2; have := X0.re_le; omega⟩) hnd
     (fun r hr' => by rw [hco3]; exact hsc r hr')
@@ -969,7 +976,7 @@ theorem GoalN.rew {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th
     GoalN (rew s M) laz th :=
   ⟨hG.th_args, hG.th_blk, hG.th_soft, hG.ent, fun r hr => Nat.lt_of_lt_of_le (hG.regs r hr) hM, hG.nodup, hG.ncond,
     fun x hx => NoDef.same (s := s) (s' := RunSpec.rew s M) (hG.once x hx) rfl rfl rfl,
-    ⟨fun h => hG.own.th h, fun q hq => hG.own.ent q hq⟩⟩
+    ⟨fun h => hG.own.th h, fun q hq => hG.own.ent q hq⟩, hG.cel.same rfl⟩
 
 /-- The block of a call that is not a tail call (Hoon lines 4036 to 4053, with no `+soft-new`): `+simple-next`,
 `+kerf`, and the block of the call op `plf pro`, which hops to the block that `+kerf` made.  A name for a part of
@@ -1086,6 +1093,9 @@ theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Na
     (hM : sa.g.re ≤ M) (Pq : Post (rew sa M) s1 goal region nq)
     (Pp : PostN (rew s1 sa.g.re) sb nq.laz nq.th region nex) : Post sa sb goal region nex where
   shape := fun hS => Pp.shape ((Pq.shape (hS.same rfl)).same rfl)
+  celKeep := fun o ho h =>
+    Pp.celKeep o (Nat.lt_of_lt_of_le ho Pq.bo_le) ((Pq.celKeep o ho (h.same rfl)).same rfl)
+  celG := Pp.celG
   names := fun x ep hx _ hep _ hq =>
     Pp.names x ep hx (fun h => by have h1 : M ≤ x := (Pq.regs x h).1; omega)
       (Nat.lt_of_lt_of_le hep Pq.bo_le)
@@ -1269,7 +1279,7 @@ theorem KS_pick_drop {s : GenSf TM} (hok : StOK s) {z o : Jmp} (hG : GoalOK s (C
     (hnew : ∀ r ∈ flattenNeed ned, s.g.re ≤ r) (hfx : fits ned x = true) :
     KS (gul := gul) w s (CGoalL.pick z o) v f ((ofSure ⟨ned, HoonSet.empty⟩, x, fP) :: rs) =
       KS (gul := gul) w s (CGoalL.pick z o) v f' rs := by
-  obtain ⟨hza, hoa, hzb, hob, hzs, hos⟩ := hG
+  obtain ⟨hza, hoa, hzb, hob, hzs, hos, _, _⟩ := hG
   have h1 : RunS (gul := gul) w s z (riders z.there ((ofSure ⟨ned, HoonSet.empty⟩, x, fP) :: rs)) =
       RunS (gul := gul) w s z (riders z.there rs) := by
     rw [jmp_eta z hza]
@@ -1290,7 +1300,7 @@ the entry. -/
 theorem KS_pick_crash {s : GenSf TM} {z o : Jmp} (hG : GoalOK s (CGoalL.pick z o)) (w : World σ) (v : Noun)
     (f : Form) (rs : List Rider) (h : ∃ r ∈ rs, hasParts r.1.sure r.2.1 = false) :
     KS (gul := gul) w s (CGoalL.pick z o) v f rs = some (Tone.two w.trace) := by
-  obtain ⟨hza, hoa, hzb, hob, hzs, hos⟩ := hG
+  obtain ⟨hza, hoa, hzb, hob, hzs, hos, _, _⟩ := hG
   have h1 : RunS (gul := gul) w s z (riders z.there rs) = some (Tone.two w.trace) := by
     rw [jmp_eta z hza]
     exact RunS_rider_crash (gul := gul) z.there hzb hzs w rs h
@@ -1448,6 +1458,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       cond_old := fun k hk => by
         rw [KF.cond_old k (by omega)]
         exact Pq.cond_old k hk
+      cel_o := KF.cel_o
       nsoft := by rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _)) }
   obtain ⟨hpb, PP, gb, RUN⟩ := call_mid (gul := gul) env snd code hc hen PreOK.envIf hE rp rq p q b key sup hp hq region hok hcn
     hM hnd hreg hord hnn hnb MID (fun r hr => kerf_unusedS hk Pq.ok hGz Pq.keys (x := r)
@@ -1554,9 +1565,12 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
     (hN : NoJmp sa nex.th.there → NoJmp sb nex.th.there) (hE : ELt sa → EJ sa.g.bo sa sb (PickT goal))
     (hB : SoftTop sa → BornP sa.g.bo sb nex.th.there) (hC : SoftTop sa → ChainN sa.g.bo sb)
     (hF : FamHome sa → FamG sb nex.laz ∧ FamFr sa sb)
-    (hNm : Names sa sb (fun _ => False) (fun _ => False)) (hSh : BlkShape sa → BlkShape sb) :
+    (hNm : Names sa sb (fun _ => False) (fun _ => False)) (hSh : BlkShape sa → BlkShape sb)
+    (hK : CelKeep sa sb) (hCG : CelG sb nex.laz nex.th) :
     Post sa sb goal region nex where
   shape := hSh
+  celKeep := hK
+  celG := hCG
   names := hNm
   fam := hF
   edges := hE
@@ -1629,7 +1643,7 @@ theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (go
     show t ≠ sa.g.bo
     omega))) P.born P.chain (fun hH => P.fam (FamG.ofSureFree hH (fun x hx => by cases hx)))
     ((P.names).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
-      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) P.shape
+      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) P.shape P.celKeep P.celG
 
 /-- The step of the block `[~ ~ jump-op]` for a jump op with arguments, `%jmp` or `%jmf`, when its requests can
 be honoured and its argument registers hold nouns: the oracle's answer is the outcome. -/
@@ -1660,6 +1674,7 @@ theorem jump_ext {sa : GenSf TM} (hok : StOK sa) {M : Nat} (hM : sa.g.re ≤ M) 
     { ok := ok3
       shape := fun hS => (BlkShape.same (s' := rew sa M) hS rfl).emitEnd (StOK_rew hok hM).toLab _ _
         (by rcases hfin with rfl | ⟨n, rfl⟩ <;> rfl)
+      celKeep := fun o ho h => (h.same (s' := rew sa M) rfl).emitS_old ho _
       bo_le := Nat.le_succ _
       re_le := hM
       frame := fun o ho => by
@@ -1836,7 +1851,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   have hblk := jump_blk (s0 := rew sa M) b _ subNed hfin hsc
   obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region
     (s1 := sa) (fun o h => unpM_lt hok h) X (PreOK.envIf.same (s := sa) rfl hps) (thA := jmp0 sa.g.bo) rfl
-    ⟨_, hblk, rfl⟩ (hok.soft_none (Nat.le_refl _))
+    ⟨_, hblk, rfl⟩ (hok.soft_none (Nat.le_refl _)) (CelLab.emitS_new (rew sa M) opsCel_nil)
     (surP := ⟨subNed, HoonSet.empty⟩) (fun r hr' => hreg r hr') hnd (fun r hr' => hsc r hr')
     (fun r hr' => (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok (hreg r hr').1) rfl rfl rfl).emit _
       (by simp [Opt.blockDefs]))

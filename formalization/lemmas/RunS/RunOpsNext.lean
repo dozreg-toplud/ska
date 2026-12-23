@@ -1001,12 +1001,17 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have e2r : (forlS s1 r o).g.re = s1.g.re + 2 := rfl
   have e2b : (forlS s1 r o).g.bo = s1.g.bo + 3 := rfl
   have X12 : CallExt s1 (forlS s1 r o) region := forlS_ext hok1 region r o ht hst hr
-    (par_nil_of_unp ⟨bt, hbt, hpt⟩) hrc
+    (par_nil_of_unp ⟨bt, hbt, hpt⟩) hrc G1.cel.thC
   have hok2 := X12.ok
   have X0 : CallExt s1 (emitS (reS (forlS s1 r o)) ⟨[], [], Termin.clq (forlS s1 r o).g.re
       (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩) region := by
     refine (X12.re).emit (hNew := newOK_two (z := jmp0 (s1.g.bo + 1)) (o := jmp0 (s1.g.bo + 2)) List.nodup_nil rfl rfl rfl
-      (forlS_noPar s1 r o).1 (forlS_noPar s1 r o).2) _ ?_ ?_ ?_ ?_
+      (forlS_noPar s1 r o).1 (forlS_noPar s1 r o).2)
+      (hcl := by
+        intro t ht; simp [finTargets, jmp0] at ht
+        rcases ht with rfl | rfl
+        · exact ((forlS_cel s1 r o).1).same rfl
+        · exact ((forlS_cel s1 r o).2).same rfl) _ ?_ ?_ ?_ ?_
     · intro x hx
       simp [finTargets, jmp0] at hx
       show x < (forlS s1 r o).g.bo
@@ -1555,12 +1560,17 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have e2r : (forlS s1 r o).g.re = s1.g.re + 2 := rfl
   have e2b : (forlS s1 r o).g.bo = s1.g.bo + 3 := rfl
   have X12 : CallExt s1 (forlS s1 r o) region := forlS_ext hok1 region r o ht hst1 hr
-    (par_nil_of_unp ⟨bt, hbt, hpt⟩) hrc
+    (par_nil_of_unp ⟨bt, hbt, hpt⟩) hrc G1.cel.thC
   have hok2 := X12.ok
   have X13 : CallExt s1 (emitS (forlS s1 r o) ⟨[], [], Termin.eqq sa.g.re (sa.g.re + 1) (jmp0 (s1.g.bo + 1))
       (jmp0 (s1.g.bo + 2))⟩) region := by
     refine X12.emit (hNew := newOK_two (z := jmp0 (s1.g.bo + 1)) (o := jmp0 (s1.g.bo + 2)) List.nodup_nil rfl rfl rfl
-      (forlS_noPar s1 r o).1 (forlS_noPar s1 r o).2) _ ?_ ?_ ?_ ?_
+      (forlS_noPar s1 r o).1 (forlS_noPar s1 r o).2)
+      (hcl := by
+        intro t ht; simp [finTargets, jmp0] at ht
+        rcases ht with rfl | rfl
+        · exact (forlS_cel s1 r o).1
+        · exact (forlS_cel s1 r o).2) _ ?_ ?_ ?_ ?_
     · intro x hx
       simp [finTargets, jmp0] at hx
       show x < (forlS s1 r o).g.bo

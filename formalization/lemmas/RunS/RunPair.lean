@@ -252,7 +252,8 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (∀ surG : Sure LS, Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False) →
       Names s1 s7 (fun x => x ∈ lazyRegs (ofSure surG))
         (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) ∧
-    (SoftTop s1 → ChainN s1.g.bo s7) ∧ (BlkShape s1 → BlkShape s7) := by
+    (SoftTop s1 → ChainN s1.g.bo s7) ∧ (BlkShape s1 → BlkShape s7) ∧ CelKeep s1 s7 ∧
+    CelG s7 nex.laz nex.th := by
   have noE : ∀ {sur : Sure LS} {x : Req}, x ∈ entries (A 0) (ofSure sur) whole → False := fun hx => by cases hx
   have noB : ∀ {s : GenSf TM} {sur : Sure LS} {o : Nat}, SoftBlk s (ofSure sur) o → False :=
     fun ⟨_, hy, _⟩ => noE hy
@@ -557,7 +558,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     L.th_nojmp (NoJmp.of_ge PP.ok hth7), ET, BT, FX,
     fun surG thG hJ hD hG' hE hN hB => ⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
       fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩,
-      fun hs => BT (hB hs), CT, ST, KT, L.celG⟩, NX, CT, ST⟩
+      fun hs => BT (hB hs), CT, ST, KT, L.celG⟩, NX, CT, ST, KT, L.celG⟩
   · -- the class of the need handed back
     intro x hx
     cases hs : HoonMap.get s7.sofp x.o with

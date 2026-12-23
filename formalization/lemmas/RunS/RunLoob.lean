@@ -277,7 +277,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       RunEqA ans gul env code sup (Nomm.n5 p q) (CGoalL.pick z o) s1 sb nex ∧ Ents E sb nex.laz := by
   obtain ⟨za, zt⟩ := z
   obtain ⟨oa, ot⟩ := o
-  obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo', hbo, hpo⟩, hsz, hso⟩ := hG
+  obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo', hbo, hpo⟩, hsz, hso, hzc, hoc⟩ := hG
   have hza : za = [] := hza
   have hoa : oa = [] := hoa
   subst hza hoa
@@ -290,7 +290,12 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have X0 : CallExt s1 (emitS (reS (reS s1))
       ⟨[], [], Termin.eqq s1.g.re (s1.g.re + 1) ⟨[], zt⟩ ⟨[], ot⟩⟩) region := by
     refine ((CallExt.refl hok region).re.re).emit (hNew := newOK_two (z := ⟨[], zt⟩) (o := ⟨[], ot⟩) List.nodup_nil rfl rfl
-      rfl (par_nil_of_unp ⟨bz, hbz, hpz⟩) (par_nil_of_unp ⟨bo', hbo, hpo⟩)) _ ?_ ?_ ?_ ?_
+      rfl (par_nil_of_unp ⟨bz, hbz, hpz⟩) (par_nil_of_unp ⟨bo', hbo, hpo⟩))
+      (hcl := by
+        intro t ht; simp [finTargets] at ht
+        rcases ht with rfl | rfl
+        · exact hzc.same rfl
+        · exact hoc.same rfl) _ ?_ ?_ ?_ ?_
     · intro t ht
       simp [finTargets] at ht
       rcases ht with rfl | rfl <;> assumption
@@ -327,7 +332,8 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     simpa [lazyReg, flattenNeed] using hr
   have hG3 : GoalN s3 (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo) := by
     refine ⟨rfl, ⟨_, hb, rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_, fun r hr => ?_,
-      fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3)⟩
+      fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3),
+      CelG.ofSure _ (by rw [hs3]; exact CelLab.emitS_new (reS (reS s1)) opsCel_nil)⟩
     rotate_right 1
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hs3]
@@ -340,7 +346,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_succ _)
-  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ, ET, BT, FX, _, NX, CT, ST⟩ := pairB_core (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
+  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ, ET, BT, FX, _, NX, CT, ST, KT, GT⟩ := pairB_core (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) s1.g.re (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (Nat.le_refl _) (by rw [hre3]; omega)
     (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
     (by
@@ -389,7 +395,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           rcases hx' with rfl | rfl
           · exact Or.inl (Nat.le_refl _)
           · exact Or.inl (Nat.le_succ _)))).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
-      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) ST, ?_, gb⟩
+      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) ST KT GT, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
@@ -531,7 +537,7 @@ theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   obtain ⟨za, zt⟩ := z
   obtain ⟨oa, ot⟩ := o
   have hG0 := hG
-  obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo', hbo, hpo⟩, hsz, hso⟩ := hG
+  obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo', hbo, hpo⟩, hsz, hso, hzc, hoc⟩ := hG
   have hza : za = [] := hza
   have hoa : oa = [] := hoa
   subst hza hoa
@@ -566,6 +572,7 @@ theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       (by intro x hx; simp [Opt.finRegs, Opt.jmpRegs] at hx; omega)
       (newOK_two (z := ⟨[], zt⟩) (o := ⟨[], ot⟩) List.nodup_nil rfl rfl rfl (par_nil_of_unp ⟨bz, hbz, hpz⟩)
         (par_nil_of_unp ⟨bo', hbo, hpo⟩))
+      (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption)
   obtain ⟨hpb, Pp, Ep, gb⟩ := hp _ _ region _ sb nex h
     (hpre.same (s := s1) (s' := emitS (reS s1) ⟨[], [], Termin.clq s1.g.re ⟨[], zt⟩ ⟨[], ot⟩⟩) rfl hp1) Pq.ok
     (Pq.goalN hok hG0) (Ents.ofSure E _ _) (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
@@ -694,6 +701,16 @@ theorem doneBlocks_some {s s2 : GenSf TM} {x : Nat × Nat} (hok : StOK s)
   have h' : some (((s.g.bo, s.g.bo + 1) : Nat × Nat), doneS s) = some (x, s2) := h
   cases h'; exact ⟨rfl, rfl⟩
 
+/-- The two blocks of `%done` hold constants: they are guarded (run 46, 2026-12-23). -/
+theorem doneS_cel0 (s : GenSf TM) : CelLab (doneS s) s.g.bo :=
+  (CelLab.emitS_new (reS (reS s)) (b := ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩) (by ops_celO)).emitS_old
+    (show s.g.bo < (emitS (reS (reS s)) ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩).g.bo from
+      Nat.lt_succ_self _) _
+
+theorem doneS_cel1 (s : GenSf TM) : CelLab (doneS s) (s.g.bo + 1) :=
+  CelLab.emitS_new (emitS (reS (reS s)) ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩)
+    (b := ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.don (s.g.re + 1)⟩) (by ops_celO)
+
 theorem doneS_ext {s : GenSf TM} (hok : StOK s) (region : List Nat) : CallExt s (doneS s) region := by
   refine (((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)).emit _ ?_ ?_ ?_ ?_
     (hp := by px_fresh hok)
@@ -800,6 +817,8 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
     (hNm : Names sa s2 (fun _ => False) (fun _ => False)) :
     Post sa sb CGoalL.done region nex where
   shape := fun hS => P.shape (X.shape hS)
+  celKeep := X.celKeep.trans P.celKeep X.bo_le
+  celG := P.celG
   names := hNm.trans (P.names) X.re_le X.bo_le (fun _ _ h => h) (fun _ _ h => h)
   fam := fun hH => by
     obtain ⟨h2, f2⟩ := hF hH
@@ -976,7 +995,7 @@ theorem three_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have X := doneS_ext hok region
   have hG2 : GoalOK (doneS s1) (CGoalL.pick (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))) :=
     ⟨rfl, rfl, ⟨_, doneS_blk0 hok, rfl⟩, ⟨_, doneS_blk1 hok, rfl⟩, hok.soft_none (Nat.le_refl _),
-      hok.soft_none (Nat.le_succ _)⟩
+      hok.soft_none (Nat.le_succ _), doneS_cel0 s1, doneS_cel1 s1⟩
   obtain ⟨hpb, P, Eq, gb⟩ := three_pick (gul := gul) env code hpre rp p hp region X.ok
     (hpre.same (s := s1) (s' := doneS s1) rfl hp1) _ _ hG2 h
   obtain ⟨P', Eq'⟩ := done_of_pick (gul := gul) hok P Eq (loob_three code p)

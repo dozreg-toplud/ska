@@ -415,10 +415,20 @@ theorem forlS_noPar (s : GenSf TM) (r o : Nat) :
       ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩)
       ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.hop ⟨[some (s.g.re + 1)], s.g.bo⟩⟩ rfl⟩
 
+/-- The two blocks of `+forl` that load the loobean are guarded (run 46). -/
+theorem forlS_cel (s : GenSf TM) (r o : Nat) :
+    CelLab (forlS s r o) (s.g.bo + 1) ∧ CelLab (forlS s r o) (s.g.bo + 2) :=
+  ⟨(CelLab.emitS_new (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
+      (b := ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩) (by ops_celO)).emitS_old
+      (by show s.g.bo + 1 < s.g.bo + 1 + 1; omega) _,
+    CelLab.emitS_new (emitS (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
+      ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩)
+      (b := ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.hop ⟨[some (s.g.re + 1)], s.g.bo⟩⟩) (by ops_celO)⟩
+
 /-- The state after `+forl` only adds blocks and registers. -/
 theorem forlS_ext {s : GenSf TM} (hok : StOK s) (region : List Nat) (r o : Nat) (ho : o < s.g.bo)
     (hso : HoonMap.get s.soft o = none) (hr : r < s.g.re) (hob : NoPar s o)
-    (hrc : HoonMap.get s.g.cond r = none) : CallExt s (forlS s r o) region := by
+    (hrc : HoonMap.get s.g.cond r = none) (hoc : CelLab s o) : CallExt s (forlS s r o) region := by
   have N1 : NewOK (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩ :=
     newOK_hop (t := jmp0 o) (by simp) rfl (by simp [jmp0]) (jmpOK_nil rfl hob)
   have N2 : NewOK (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
@@ -430,11 +440,22 @@ theorem forlS_ext {s : GenSf TM} (hok : StOK s) (region : List Nat) (r o : Nat) 
       ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.hop ⟨[some (s.g.re + 1)], s.g.bo⟩⟩ :=
     newOK_hop (t := ⟨[some (s.g.re + 1)], s.g.bo⟩) List.nodup_nil rfl (by simp)
       (jmpOK_blk (b2 := ⟨[r], [], Termin.hop (jmp0 o)⟩) (by simp [emitS, reS, HoonMap.get_put]) rfl)
+  have C1 : CelLab (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩) s.g.bo :=
+    CelLab.emitS_new (reS (reS s)) opsCel_nil
   refine ((((CallExt.refl hok region).re.re).emit (hNew := N1) _ ?_ ?_ ?_ ?_
     (hp := fun d hd => by
       have e : d = r := by simpa [Opt.blockDefs] using hd
-      rw [e]; exact hrc)).emit (hNew := N2) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)).emit
+      rw [e]; exact hrc)
+    (hcl := by
+      intro t ht; simp [finTargets, jmp0] at ht
+      rw [ht]; exact hoc.same rfl)).emit (hNew := N2) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
+    (hcl := by
+      intro t ht; simp [finTargets] at ht
+      rw [ht]; exact C1)).emit
     (hNew := N3) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
+    (hcl := by
+      intro t ht; simp [finTargets] at ht
+      rw [ht]; exact C1.emitS_old (show s.g.bo < s.g.bo + 1 from Nat.lt_succ_self _) _)
   · intro t ht
     simp [finTargets, jmp0] at ht
     rw [ht]; exact ho
