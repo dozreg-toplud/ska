@@ -60,7 +60,8 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
     (hB : SoftTop s1 → BornP s1.g.bo s3 ob) (hC : SoftTop s1 → ChainN s1.g.bo s3)
     (hF : FamP s1 s3 (ofSure surG) (ofSure (lazyReg rA)))
     (hNm : Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG))
-      (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) :
+      (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o))
+    (hV : Total.VwTodo → Total.VwN s1 s3 (ofSure surG) thG ⟨ofSure (lazyReg rA), jmp0 ob⟩) :
     PostN s1 s3 (ofSure surG) thG region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
   shape := X.shape
   celKeep := X.celKeep
@@ -83,7 +84,7 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
   sofp_old := fun l hl _ => X.sofp_old l hl
   cond_old := X.cond_old
   keep := fun o b hb => ⟨b, by rw [X.frame o (unpM_lt hok1 (by rw [hb]; rfl))]; exact hb, rfl⟩
-  vw := fun hT _ _ => hT.n _ _ _ _ _
+  vw := fun hT _ _ => hV hT
   front := fun o b _ hb _ => front_of_eq (X.frame o (unpM_lt hok1 (by rw [hb]; rfl))) hb
   th_args := rfl
   th_new := Or.inl hob
@@ -665,6 +666,8 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           rcases hx with rfl | rfl
           · exact Or.inl (Nat.le_refl _)
           · exact Or.inr ⟨hpc, by simp [flattenNeed]⟩)).wide (fun _ _ h => h) (fun _ _ h => h.elim))
+      (fun _ => Total.VwN.inc (s0 := reS s1) rfl rfl rfl rfl rfl (StOK_re hok1) ht
+        (cond_none_of_ge hok1 (Nat.le_refl _)) hpc (by omega))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next (gul := gul) env code rp p hp region s1.g.re s1.g.bo (P1.then Pq)
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -1090,6 +1093,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         (fun x hx => Or.inl (by
           have e : x = (forlS s1 r o).g.re := by simpa [Opt.finRegs, Opt.jmpRegs, jmp0] using hx
           rw [e]; exact Nat.le_trans X12.re_le (Nat.le_of_eq (unproxy_ge hok2 (Nat.le_refl _)).symm))))
+      (fun hT => hT.n _ _ _ _ _)
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next (gul := gul) env code rp p hp region (forlS s1 r o).g.re (forlS s1 r o).g.bo
     (P1.then Pq) (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
