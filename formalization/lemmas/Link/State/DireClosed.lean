@@ -22,6 +22,8 @@ proved at the frame bridge (`Frame.bridge`, `pkFr`) and the data of the pill:
   or a `%full` poke returns from a core with `KP` has code at the core the poke leaves;
 * **`direG_P`**: `DireG (pkFr bridge pokeP) KP HasCode`.
 
+The top that reads `direG_P` is in `lemmas/Link/State/PokeTop.lean` (`hpm_of_poke`, `fullTopL`).
+
 **`SCOwed`** is NOT A RESULT: it is the text of the two theorems that track SC is proving (`strClosedB`,
 `fastKeepsB` of `lemmas/Total/StrClosed.lean`), at the pill's instance, taken as ONE hypothesis until SC's head is
 in the line.  (`Total.StrClosed` as TOT worded it, without `CacheBells`, is false at a hit of a cache: SC's

@@ -18,9 +18,11 @@ and 4 at their axes (`CorIn`).  The pill's own core is of that shape
 The hypotheses that remain:
 
 * `SlamIsNock lib`: the model slams the scry gate as Nock does.
-* `PokeIs pk cr` for every `cr` with `CorIn cr`: the pill's inner `+poke`
-  computes the model `pk` on every ovum and returns a core that keeps
-  `CorIn`.  The Nock of `+poke` is not opened.
+* `PokeIs pk cr` for every `cr` with `CorIn cr` and the invariant `K cr`: the
+  pill's inner `+poke` computes the model `pk` (an equality on `%full` and
+  `%fast`, one-way on `%dire`: where the model returns) and returns a core that
+  keeps `CorIn`; with the laws `DireG pk K P` of the one-way `%dire`
+  (`lemmas/Compiler/DireG.lean`).  The Nock of `+poke` is not opened.
 * For `Mook` and `Run`, the formatting facts of `mock_pill_iff`
   (`RendBaseIs`, from `RendLeafIs`, `HandIs`, `RendRestIs`; `SoftTankIs`,
   `SkipMsgIs`), the list mold of layer 1 (`ListMoldIs`), the cord of
@@ -113,12 +115,13 @@ theorem mook_pull (cr : Noun) : nock (icore cr) (n3 (A 9) (A Ska.axMook) (slot 1
 section
 variable (lib : Lib) (hslam : SlamIsNock lib)
   (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-  (hpk : ∀ cr, CorIn cr → PokeIs pk cr)
-include hslam hpk
+  {K : Noun → Prop} {P : Noun → Bell → Prop}
+  (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P)
+include hslam hpk hG
 
-/-- `Top` of `core/Statement.lean` on a core of the pill's shape is the
-model's `EvalTop`. -/
-theorem top_iff (ob cr : Noun) (hc : CorIn cr) (s f gul ton core' : Noun) :
+/-- `Top` of `core/Statement.lean` on a core of the pill's shape (with the
+invariant `K` of the one-way `%dire`) is the model's `EvalTop`. -/
+theorem top_iff (ob cr : Noun) (hc : CorIn cr) (hK : K cr) (s f gul ton core' : Noun) :
     Ska.Top (C ob (icore cr)) s f gul ton core' ↔
       ∃ t cr', ton = t.toNoun ∧ core' = C ob (icore cr') ∧ EvalTop lib pk cr s f gul t cr' := by
   have hpull : nock (icore cr) (n3 (A 9) (A Ska.axTop) (slot 1)) =
@@ -132,12 +135,12 @@ theorem top_iff (ob cr : Noun) (hc : CorIn cr) (s f gul ton core' : Noun) :
     subst he
     rw [Ska.Edit, hax_core] at hed
     have h := (pull_slam hpull).1 ⟨gate, hpg, hsl⟩
-    obtain ⟨t, cr', e1, he, -⟩ := eval_top_to_model lib hslam pk hpk cr hc s f gul _ h
+    obtain ⟨t, cr', e1, he, -⟩ := eval_top_to_model lib hslam pk hpk hG cr hc hK s f gul _ h
     simp only [Noun.cell.injEq] at e1
     obtain ⟨e1a, e1b⟩ := e1
     exact ⟨t, cr', e1a, e1b ▸ hed, he⟩
   · rintro ⟨t, cr', rfl, rfl, he⟩
-    have h := (eval_top_of_model lib hslam pk hpk cr hc s f gul t cr' he).1
+    have h := (eval_top_of_model lib hslam pk hpk hG.keep cr hc hK s f gul t cr' he).1
     obtain ⟨gate, hpg, hsl⟩ := (pull_slam hpull).2 h
     exact Ska.top_def.2 ⟨icore cr, gate, cr', (fas_core ob cr).2 rfl, hpg, hsl, (hax_core ob cr cr' _).2 rfl⟩
 
@@ -147,8 +150,10 @@ variable (hrb : RendBaseIs lib layer4) (hst : SoftTankIs lib layer4) (hm : SkipM
 include hrb hst hm hlist hmsg hbad
 
 /-- `Mook` of `core/Statement.lean` on a core of the pill's shape, on the
-encoding of a tone, is the model's `evalMook` at some level. -/
-theorem mook_iff (ob cr : Noun) (hc : CorIn cr) (t : Tone) (toon core' : Noun) :
+encoding of a tone whose trace has good `%meaf` bells at the core, is the
+model's `evalMook` at some level. -/
+theorem mook_iff (ob cr : Noun) (hc : CorIn cr) (hK : K cr) (t : Tone)
+    (htr : ∀ tr, t = Tone.two tr → TrG (P cr) tr) (toon core' : Noun) :
     Ska.Mook (C ob (icore cr)) t.toNoun toon core' ↔
       ∃ tn cr' m, toon = tn.toNoun ∧ core' = C ob (icore cr') ∧
         evalMook lib (SkaModel.interp lib pk m) m cr t = some (tn, cr') := by
@@ -159,36 +164,38 @@ theorem mook_iff (ob cr : Noun) (hc : CorIn cr) (t : Tone) (toon core' : Noun) :
     rw [Ska.Edit, hax_core] at hed
     have h := (pull_slam (mook_pull cr)).1 ⟨gate, hpg, hsl⟩
     obtain ⟨tn, cr', m, e1, he⟩ :=
-      (eval_mook_iff lib hslam pk hpk hrb hst hm hlist hmsg hbad cr hc t _).1 h
+      (eval_mook_iff lib hslam pk hpk hG hrb hst hm hlist hmsg hbad cr hc hK t htr _).1 h
     simp only [Noun.cell.injEq] at e1
     obtain ⟨e1a, e1b⟩ := e1
     exact ⟨tn, cr', m, e1a, e1b ▸ hed, he⟩
   · rintro ⟨tn, cr', m, rfl, rfl, he⟩
-    have h := (eval_mook_iff lib hslam pk hpk hrb hst hm hlist hmsg hbad cr hc t _).2
+    have h := (eval_mook_iff lib hslam pk hpk hG hrb hst hm hlist hmsg hbad cr hc hK t htr _).2
       ⟨tn, cr', m, rfl, he⟩
     obtain ⟨gate, hpg, hsl⟩ := (pull_slam (mook_pull cr)).2 h
     exact Ska.mook_def.2 ⟨icore cr, gate, cr', (fas_core ob cr).2 rfl, hpg, hsl, (hax_core ob cr cr' _).2 rfl⟩
 
 /-- `Run` of `core/Statement.lean` (`+eval-top`, then `+eval-mook` of its
 tone) on a core of the pill's shape is the model's `RunI`. -/
-theorem run_iff (ob cr : Noun) (hc : CorIn cr) (s f gul toon core'' : Noun) :
+theorem run_iff (ob cr : Noun) (hc : CorIn cr) (hK : K cr) (s f gul toon core'' : Noun) :
     Ska.Run (C ob (icore cr)) s f gul toon core'' ↔
       ∃ tn cr'', toon = tn.toNoun ∧ core'' = C ob (icore cr'') ∧
         RunI lib pk cr s f gul tn cr'' := by
   constructor
   · rintro ⟨ton, core', ht, hk⟩
-    obtain ⟨t, cr', rfl, rfl, ⟨k1, hk1⟩⟩ := (top_iff lib hslam pk hpk ob cr hc s f gul _ _).1 ht
-    have hT := (eval_top_of_model lib hslam pk hpk cr hc s f gul t cr' ⟨k1, hk1⟩)
+    obtain ⟨t, cr', rfl, rfl, ⟨k1, hk1⟩⟩ := (top_iff lib hslam pk hpk hG ob cr hc hK s f gul _ _).1 ht
+    have hT := (eval_top_of_model lib hslam pk hpk hG.keep cr hc hK s f gul t cr' ⟨k1, hk1⟩)
+    obtain ⟨hK', -, htr⟩ := evalTop_tr lib hG hK ⟨k1, hk1⟩
     obtain ⟨tn, cr'', m, rfl, rfl, hm1⟩ :=
-      (mook_iff lib hslam pk hpk hrb hst hm hlist hmsg hbad ob cr' hT.2 t _ _).1 hk
+      (mook_iff lib hslam pk hpk hG hrb hst hm hlist hmsg hbad ob cr' hT.2 hK' t htr _ _).1 hk
     -- the two runs at one level: from some level on for each
     obtain ⟨kk, hkk⟩ := iterN_complete hT.1
-    obtain ⟨r, m0, hm0⟩ := (interp_ge lib hslam pk hpk kk).1 cr hc s f gul _ hkk
-    obtain ⟨e0, -⟩ := top_val lib hslam pk hpk hc ⟨m0, hm0⟩ hkk
-    have hx := (eval_mook_iff lib hslam pk hpk hrb hst hm hlist hmsg hbad cr' hT.2 t _).2
+    obtain ⟨r, m0, hm0⟩ := (interp_ge lib hslam pk hpk hG kk).1 cr hc hK s f gul _ hkk
+    obtain ⟨e0, -⟩ := top_val lib hslam pk hpk hG.keep hc hK ⟨m0, hm0⟩ hkk
+    have hx := (eval_mook_iff lib hslam pk hpk hG hrb hst hm hlist hmsg hbad cr' hT.2 hK' t htr _).2
       ⟨tn, cr'', m, rfl, hm1⟩
-    obtain ⟨v, m2, hm2⟩ := eval_mook_ge lib hslam pk hpk hrb hst hm hlist hmsg hbad cr' hT.2 t _ hx
-    have hv := (eval_mook_le lib hslam pk hpk hrb hst hm hlist hmsg cr' hT.2 m2 t v
+    obtain ⟨v, m2, hm2⟩ :=
+      eval_mook_ge lib hslam pk hpk hG hrb hst hm hlist hmsg hbad cr' hT.2 hK' t htr _ hx
+    have hv := (eval_mook_le lib hslam pk hpk hG hrb hst hm hlist hmsg cr' hT.2 hK' m2 t v
       (hm2 m2 (Nat.le_refl _))).1
     rw [hx, Option.some.injEq] at hv
     simp only [resN, Noun.cell.injEq] at e0
@@ -201,10 +208,11 @@ theorem run_iff (ob cr : Noun) (hc : CorIn cr) (s f gul toon core'' : Noun) :
     exact ⟨tn, cr'', rfl, rfl, max m0 m2, (t, cr').1, cr', hm0 _ (Nat.le_max_left _ _),
       hm2 _ (Nat.le_max_right _ _)⟩
   · rintro ⟨tn, cr'', rfl, rfl, k, t, cr', hk, hm1⟩
-    have hT := (eval_top_of_model lib hslam pk hpk cr hc s f gul t cr' ⟨k, hk⟩)
-    refine ⟨t.toNoun, C ob (icore cr'), (top_iff lib hslam pk hpk ob cr hc s f gul _ _).2
+    have hT := (eval_top_of_model lib hslam pk hpk hG.keep cr hc hK s f gul t cr' ⟨k, hk⟩)
+    obtain ⟨hK', -, htr⟩ := evalTop_tr lib hG hK ⟨k, hk⟩
+    refine ⟨t.toNoun, C ob (icore cr'), (top_iff lib hslam pk hpk hG ob cr hc hK s f gul _ _).2
       ⟨t, cr', rfl, rfl, k, hk⟩, ?_⟩
-    exact (mook_iff lib hslam pk hpk hrb hst hm hlist hmsg hbad ob cr' hT.2 t _ _).2
+    exact (mook_iff lib hslam pk hpk hG hrb hst hm hlist hmsg hbad ob cr' hT.2 hK' t htr _ _).2
       ⟨tn, cr'', k, rfl, rfl, hm1⟩
 
 end

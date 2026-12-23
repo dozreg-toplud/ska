@@ -7,6 +7,7 @@ import lemmas.Ska.Interp
 import core.Statement
 import lemmas.Hot
 import lemmas.Spec
+import lemmas.Compiler.DireG
 
 /-!
 # The ops of `+eval-pole` that leave the function
@@ -143,12 +144,19 @@ theorem eval_pole_nok (cr : Noun) (hc : CorIn cr) (lib : Lib) (O : Oracle Noun) 
 
 /-! ## The calls -/
 
-/-- The poke of `cr` is the model `pk` on every ovum that is issued (`%full`, `%fast`,
-`%dire`: `Ska.Issued`), and every core it returns there keeps what the interpreter reads
-through it. -/
+/-- **The pill link of `+poke` at the core `cr`.**  On the ova that come from outside (`Ska.Outer`: `%full`,
+`%fast`) the poke of `cr` IS the model `pk`, an equality of options.  On a `%dire` ovum, which only the
+interpreter issues, it is ONE-WAY: where the model returns, the Nock returns that.  (Nothing is asked of a
+`%dire` poke where the model does not return: the interpreter pokes `%dire` at the bells of the call ops of
+straights that a poke returned, where the model does return: `SkaModel.DireG`.) -/
+def PokeAt (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)) (cr : Noun) : Prop :=
+  (∀ ov, Ska.Outer ov.toNoun → pokeN cr ov.toNoun = (pk cr ov).map fun r => C r.1.toNoun r.2) ∧
+    ∀ b m r, pk cr (Ovum.dire b m) = some r → pokeN cr (Ovum.dire b m).toNoun = some (C r.1.toNoun r.2)
+
+/-- The poke of `cr` is the model `pk` as `PokeAt` says, and every core it returns on an issued ovum (`%full`,
+`%fast`, `%dire`: `Ska.Issued`) keeps what the interpreter reads through it. -/
 def PokeIs (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)) (cr : Noun) : Prop :=
-  (∀ ov, Ska.Issued ov.toNoun → pokeN cr ov.toNoun = (pk cr ov).map fun r => C r.1.toNoun r.2) ∧
-    ∀ ov r, pk cr ov = some r → Ska.Issued ov.toNoun → CorIn r.2
+  PokeAt pk cr ∧ ∀ ov r, pk cr ov = some r → Ska.Issued ov.toNoun → CorIn r.2
 
 theorem iss_dire (b : Bell) (m : Bool) : Ska.Issued (Ovum.dire b m).toNoun :=
   Or.inr ⟨b.toNoun, flag m, rfl⟩
@@ -158,6 +166,22 @@ theorem iss_full (s f : Noun) : Ska.Issued (Ovum.full s f).toNoun :=
 
 theorem iss_fast (r : Bool) (p : Noun) : Ska.Issued (Ovum.fast r p).toNoun :=
   Or.inl (Or.inr ⟨flag r, p, rfl⟩)
+
+theorem out_full (s f : Noun) : Ska.Outer (Ovum.full s f).toNoun := Or.inl ⟨s, f, rfl⟩
+
+theorem out_fast (r : Bool) (p : Noun) : Ska.Outer (Ovum.fast r p).toNoun := Or.inr ⟨flag r, p, rfl⟩
+
+/-- Where the model returns on an issued ovum, the Nock returns that. -/
+theorem PokeAt.some {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)} {cr : Noun}
+    (h : PokeAt pk cr) {ov : Ovum} (hiss : Ska.Issued ov.toNoun) {r : SkaModel.Prod (TreapMap mugF) × Noun}
+    (e : pk cr ov = some r) : pokeN cr ov.toNoun = some (C r.1.toNoun r.2) := by
+  cases ov with
+  | full s f => rw [h.1 _ (out_full s f), e]; rfl
+  | fast rs p => rw [h.1 _ (out_fast rs p), e]; rfl
+  | dire b m => exact h.2 b m r e
+  | jets p =>
+    rcases hiss with (⟨s, f, e'⟩ | ⟨r', q, e'⟩) | ⟨b, m, e'⟩ <;>
+      simp [Ovum.toNoun, T3, Tag.jets, Ska.full, Ska.fast, Ska.dire] at e'
 
 /-- An issued ovum is a `%full`, a `%fast` or a `%dire`. -/
 theorem iss_cases {ov : Ovum} (h : Ska.Issued ov.toNoun) :
@@ -239,6 +263,7 @@ theorem eval_pole_cal (cr : Noun) (hc : CorIn cr) (lib : Lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)) (hpk : PokeIs pk cr)
     (O : Oracle Noun) (nk : Noun → Noun → Noun → Noun → Option (Tone × Noun))
     (scry : Noun) (a : Bell) (v : List Nat) (d : Nat) (regs : TreapMap mugF (Option Noun)) (trace : Trace)
+    (hret : ∃ r, pk cr (Ovum.dire a false) = some r)
     (hO : ∀ b c new cr' vs b0, pk cr (Ovum.dire a false) = some (SkaModel.Prod.ir b c new, cr') →
       v.mapM (SkaModel.read · regs) = some vs → HoonMap.get c.blocks 0 = some b0 →
       nock (blobS cr' (regsOf vs) trace b0 c [] scry) eval_blob.battery
@@ -247,17 +272,10 @@ theorem eval_pole_cal (cr : Noun) (hc : CorIn cr) (lib : Lib)
     nock (poleS cr (Pole.cal a v d) regs trace scry) eval_pole.battery
       = (execPole lib ⟨callBody lib pk O, nk⟩ scry cr (Pole.cal a v d) regs trace).map poleOutS := by
   obtain ⟨hpkN, hpkG⟩ := hpk
-  have hp := hpkN (Ovum.dire a false) (iss_dire _ _)
+  obtain ⟨⟨p, cr'⟩, e1⟩ := hret
+  have hp := hpkN.2 a false _ e1
   simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hp
-  cases e1 : pk cr (Ovum.dire a false) with
-  | none =>
-    rw [e1] at hp
-    nock_open eval_pole.battery
-    simp [nock_exec, Pole.toNoun, Tag.cal, Tag.nok, Tag.dire, hp, execPole, callBody, e1]
-  | some r =>
-  obtain ⟨p, cr'⟩ := r
   have hc' := hpkG _ _ e1 (iss_dire _ _)
-  rw [e1] at hp
   have hpi := evalPoleIn_icore hc'
   obtain ⟨_, hrd, _, hrc⟩ := hpi
   have hl2 : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
@@ -329,6 +347,7 @@ theorem eval_pole_csl (cr : Noun) (hc : CorIn cr) (lib : Lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)) (hpk : PokeIs pk cr)
     (O : Oracle Noun) (nk : Noun → Noun → Noun → Noun → Option (Tone × Noun))
     (scry : Noun) (a : Bell) (sr : Nat) (d : Nat) (regs : TreapMap mugF (Option Noun)) (trace : Trace)
+    (hret : ∃ r, pk cr (Ovum.dire a true) = some r)
     (hO : ∀ b c new cr' vs0 b0, pk cr (Ovum.dire a true) = some (SkaModel.Prod.ir b c new, cr') →
       SkaModel.read sr regs = some vs0 → HoonMap.get c.blocks 0 = some b0 →
       nock (blobS cr' (regsOf [vs0]) trace b0 c [] scry) eval_blob.battery
@@ -337,17 +356,10 @@ theorem eval_pole_csl (cr : Noun) (hc : CorIn cr) (lib : Lib)
     nock (poleS cr (Pole.csl a sr d) regs trace scry) eval_pole.battery
       = (execPole lib ⟨callBody lib pk O, nk⟩ scry cr (Pole.csl a sr d) regs trace).map poleOutS := by
   obtain ⟨hpkN, hpkG⟩ := hpk
-  have hp := hpkN (Ovum.dire a true) (iss_dire _ _)
+  obtain ⟨⟨p, cr'⟩, e1⟩ := hret
+  have hp := hpkN.2 a true _ e1
   simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire] at hp
-  cases e1 : pk cr (Ovum.dire a true) with
-  | none =>
-    rw [e1] at hp
-    nock_open eval_pole.battery
-    simp [nock_exec, Pole.toNoun, Tag.csl, Tag.cal, Tag.nok, Tag.dire, hp, execPole, callBody, e1]
-  | some r =>
-  obtain ⟨p, cr'⟩ := r
   have hc' := hpkG _ _ e1 (iss_dire _ _)
-  rw [e1] at hp
   have hpi := evalPoleIn_icore hc'
   obtain ⟨_, hrd, _, hrc⟩ := hpi
   have hl2 : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
@@ -472,6 +484,7 @@ theorem eval_pole_gate (cr : Noun) (hc : CorIn cr) (lib : Lib) (hslam : SlamIsNo
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)) (hpk : PokeIs pk cr)
     (Ob : Oracle Noun) (hO : BlobIs lib Ob) (nk : Noun → Noun → Noun → Noun → Option (Tone × Noun))
     (scry : Noun) (htop : TopIs ⟨callBody lib pk Ob, nk⟩ cr scry) (pole : Pole)
+    (hret : ∀ a, poleBell pole = some a → ∀ m, ∃ r, pk cr (Ovum.dire a m) = some r)
     (regs : TreapMap mugF (Option Noun)) (trace : Trace) :
     nock (poleS cr pole regs trace scry) eval_pole.battery
       = (execPole lib ⟨callBody lib pk Ob, nk⟩ scry cr pole regs trace).map poleOutS := by
@@ -483,22 +496,22 @@ theorem eval_pole_gate (cr : Noun) (hc : CorIn cr) (lib : Lib) (hslam : SlamIsNo
     exact eval_pole_nok cr hc lib _ scry u f d regs trace (fun vu vf _ _ => htop.1 vu vf)
       (fun vu vf r _ _ => htop.2 vu vf r)
   | cal a v d =>
-    exact eval_pole_cal cr hc lib pk hpk Ob nk scry a v d regs trace
+    exact eval_pole_cal cr hc lib pk hpk Ob nk scry a v d regs trace (hret a rfl false)
       (fun _ c _ cr' vs b0 e1 _ _ => hO cr' (hpk.2 _ _ e1 (iss_dire _ _)) (regsOf vs) trace b0 c [] scry)
   | caf a v d n =>
-    rw [eval_pole_caf, eval_pole_cal cr hc lib pk hpk Ob nk scry a v d regs trace
+    rw [eval_pole_caf, eval_pole_cal cr hc lib pk hpk Ob nk scry a v d regs trace (hret a rfl false)
       (fun _ c _ cr' vs b0 e1 _ _ => hO cr' (hpk.2 _ _ e1 (iss_dire _ _)) (regsOf vs) trace b0 c [] scry)]; rfl
   | cam a v d k =>
-    rw [eval_pole_cam, eval_pole_cal cr hc lib pk hpk Ob nk scry a v d regs trace
+    rw [eval_pole_cam, eval_pole_cal cr hc lib pk hpk Ob nk scry a v d regs trace (hret a rfl false)
       (fun _ c _ cr' vs b0 e1 _ _ => hO cr' (hpk.2 _ _ e1 (iss_dire _ _)) (regsOf vs) trace b0 c [] scry)]; rfl
   | csl a sr d =>
-    exact eval_pole_csl cr hc lib pk hpk Ob nk scry a sr d regs trace
+    exact eval_pole_csl cr hc lib pk hpk Ob nk scry a sr d regs trace (hret a rfl true)
       (fun _ c _ cr' vs0 b0 e1 _ _ => hO cr' (hpk.2 _ _ e1 (iss_dire _ _)) (regsOf [vs0]) trace b0 c [] scry)
   | csf a sr d n =>
-    rw [eval_pole_csf, eval_pole_csl cr hc lib pk hpk Ob nk scry a sr d regs trace
+    rw [eval_pole_csf, eval_pole_csl cr hc lib pk hpk Ob nk scry a sr d regs trace (hret a rfl true)
       (fun _ c _ cr' vs0 b0 e1 _ _ => hO cr' (hpk.2 _ _ e1 (iss_dire _ _)) (regsOf [vs0]) trace b0 c [] scry)]; rfl
   | csm a sr d k =>
-    rw [eval_pole_csm, eval_pole_csl cr hc lib pk hpk Ob nk scry a sr d regs trace
+    rw [eval_pole_csm, eval_pole_csl cr hc lib pk hpk Ob nk scry a sr d regs trace (hret a rfl true)
       (fun _ c _ cr' vs0 b0 e1 _ _ => hO cr' (hpk.2 _ _ e1 (iss_dire _ _)) (regsOf [vs0]) trace b0 c [] scry)]; rfl
   | hmp a v f =>
     rw [eval_pole_hmp (icore cr) cr hcor hpi layer2 hl2 turn.arm_at homoIn_layer2 lib scry a v f
@@ -514,33 +527,34 @@ theorem eval_pole_gate (cr : Noun) (hc : CorIn cr) (lib : Lib) (hslam : SlamIsNo
 /-! ## What the model returns, the pill returns -/
 
 /-- What `execBlob` with the oracle `O` returns, the pill's `+eval-blob`
-returns, on the cores that keep what the interpreter reads; and it returns such
-cores. -/
-def BlobLe (lib : Lib) (O : Oracle Noun) : Prop :=
-  ∀ cr, CorIn cr → ∀ regs trace b s params scry r,
+returns, on the cores that keep what the interpreter reads and have the invariant `K` (where the
+pill link of `+poke` is asked); and it returns cores that keep what the interpreter reads. -/
+def BlobLe (lib : Lib) (K : Noun → Prop) (O : Oracle Noun) : Prop :=
+  ∀ cr, CorIn cr → K cr → ∀ regs trace b s params scry r,
     execBlob lib O s scry cr regs trace b params = some r →
     nock (blobS cr regs trace b s params scry) eval_blob.battery = some (resN r) ∧ CorIn r.2
 
 /-- Every call that `O` answers is one that `callBody` answers the same way,
 over an oracle below the pill's `+eval-blob`. -/
 def CallLe (lib : Lib) (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (O : Oracle Noun) : Prop :=
+    (K : Noun → Prop) (O : Oracle Noun) : Prop :=
   ∀ cr a mono vs trace scry r, O.call cr a mono vs trace scry = some r →
-    ∃ Ob, BlobLe lib Ob ∧ callBody lib pk Ob cr a mono vs trace scry = some r
+    ∃ Ob, BlobLe lib K Ob ∧ callBody lib pk Ob cr a mono vs trace scry = some r
 
 /-- What the oracle's `nok` returns, the pill's `+eval-top` returns. -/
-def TopLe (O : Oracle Noun) : Prop :=
-  ∀ cr, CorIn cr → ∀ vu vf scry r, O.nok cr vu vf scry = some r →
+def TopLe (K : Noun → Prop) (O : Oracle Noun) : Prop :=
+  ∀ cr, CorIn cr → K cr → ∀ vu vf scry r, O.nok cr vu vf scry = some r →
     nock (topS cr vu vf scry) eval_top.battery = some (resN r) ∧ CorIn r.2
 
-theorem eval_pole_nok_le (cr : Noun) (hc : CorIn cr) (lib : Lib) (O : Oracle Noun) (hnok : TopLe O)
+theorem eval_pole_nok_le (cr : Noun) (hc : CorIn cr) (lib : Lib) (O : Oracle Noun) {K : Noun → Prop}
+    (hK : K cr) (hnok : TopLe K O)
     (scry : Noun) (u f d : Nat) (regs : TreapMap mugF (Option Noun)) (trace : Trace) (r)
     (h : execPole lib O scry cr (Pole.nok u f d) regs trace = some r) :
     nock (poleS cr (Pole.nok u f d) regs trace scry) eval_pole.battery = some (poleOutS r) ∧
       CorIn r.2.2.2 := by
   simp only [execPole, Option.bind_eq_some_iff] at h
   obtain ⟨vu, e1, vf, e2, ⟨ton, cr'⟩, e3, h⟩ := h
-  obtain ⟨hT, hC⟩ := hnok cr hc vu vf scry _ e3
+  obtain ⟨hT, hC⟩ := hnok cr hc hK vu vf scry _ e3
   refine ⟨?_, ?_⟩
   · rw [eval_pole_nok cr hc lib O scry u f d regs trace
       (fun vu' vf' e1' e2' => by
@@ -572,7 +586,8 @@ theorem callBody_some {lib : Lib} {pk : Noun → Ovum → Option (SkaModel.Prod 
 
 theorem eval_pole_cal_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)) (hpk : PokeIs pk cr)
-    (O : Oracle Noun) (hcall : CallLe lib pk O)
+    {K : Noun → Prop} (hKp : PokeKeeps pk K) (hK : K cr)
+    (O : Oracle Noun) (hcall : CallLe lib pk K O)
     (scry : Noun) (a : Bell) (v : List Nat) (d : Nat) (regs : TreapMap mugF (Option Noun)) (trace : Trace) (r)
     (h : execPole lib O scry cr (Pole.cal a v d) regs trace = some r) :
     nock (poleS cr (Pole.cal a v d) regs trace scry) eval_pole.battery = some (poleOutS r) ∧
@@ -581,9 +596,9 @@ theorem eval_pole_cal_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
   obtain ⟨vs, e2, ⟨ton, cr''⟩, e3, h⟩ := h
   obtain ⟨Ob, hOb, e3'⟩ := hcall _ _ _ _ _ _ _ e3
   obtain ⟨b, c, new, cr', b0, e1, e4, e5⟩ := callBody_some e3'
-  obtain ⟨hB, hC⟩ := hOb cr' (hpk.2 _ _ e1 (iss_dire _ _)) _ _ _ _ _ _ _ e5
+  obtain ⟨hB, hC⟩ := hOb cr' (hpk.2 _ _ e1 (iss_dire _ _)) (hKp.dire _ _ _ _ _ hK e1) _ _ _ _ _ _ _ e5
   refine ⟨?_, ?_⟩
-  · rw [eval_pole_cal cr hc lib pk hpk Ob O.nok scry a v d regs trace
+  · rw [eval_pole_cal cr hc lib pk hpk Ob O.nok scry a v d regs trace ⟨_, e1⟩
       (fun b' c' new' cr₁ vs' b0' e1' e2' e4' => by
         rw [e1, Option.some.injEq, Prod.mk.injEq, SkaModel.Prod.ir.injEq] at e1'
         obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := e1'
@@ -597,7 +612,8 @@ theorem eval_pole_cal_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
 
 theorem eval_pole_csl_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)) (hpk : PokeIs pk cr)
-    (O : Oracle Noun) (hcall : CallLe lib pk O)
+    {K : Noun → Prop} (hKp : PokeKeeps pk K) (hK : K cr)
+    (O : Oracle Noun) (hcall : CallLe lib pk K O)
     (scry : Noun) (a : Bell) (sr : Nat) (d : Nat) (regs : TreapMap mugF (Option Noun)) (trace : Trace) (r)
     (h : execPole lib O scry cr (Pole.csl a sr d) regs trace = some r) :
     nock (poleS cr (Pole.csl a sr d) regs trace scry) eval_pole.battery = some (poleOutS r) ∧
@@ -606,9 +622,9 @@ theorem eval_pole_csl_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
   obtain ⟨vs0, e2, ⟨ton, cr''⟩, e3, h⟩ := h
   obtain ⟨Ob, hOb, e3'⟩ := hcall _ _ _ _ _ _ _ e3
   obtain ⟨b, c, new, cr', b0, e1, e4, e5⟩ := callBody_some e3'
-  obtain ⟨hB, hC⟩ := hOb cr' (hpk.2 _ _ e1 (iss_dire _ _)) _ _ _ _ _ _ _ e5
+  obtain ⟨hB, hC⟩ := hOb cr' (hpk.2 _ _ e1 (iss_dire _ _)) (hKp.dire _ _ _ _ _ hK e1) _ _ _ _ _ _ _ e5
   refine ⟨?_, ?_⟩
-  · rw [eval_pole_csl cr hc lib pk hpk Ob O.nok scry a sr d regs trace
+  · rw [eval_pole_csl cr hc lib pk hpk Ob O.nok scry a sr d regs trace ⟨_, e1⟩
       (fun b' c' new' cr₁ vs' b0' e1' e2' e4' => by
         rw [e1, Option.some.injEq, Prod.mk.injEq, SkaModel.Prod.ir.injEq] at e1'
         obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := e1'
@@ -623,8 +639,9 @@ theorem eval_pole_csl_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
 /-- What `execPole` returns, the pill's `+eval-pole` returns, on every op. -/
 theorem eval_pole_le (cr : Noun) (hc : CorIn cr) (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)) (hpk : PokeIs pk cr)
-    (O : Oracle Noun) (hcall : CallLe lib pk O)
-    (hnok : TopLe O) (scry : Noun) (pole : Pole) (regs : TreapMap mugF (Option Noun)) (trace : Trace) (r)
+    {K : Noun → Prop} (hKp : PokeKeeps pk K) (hK : K cr)
+    (O : Oracle Noun) (hcall : CallLe lib pk K O)
+    (hnok : TopLe K O) (scry : Noun) (pole : Pole) (regs : TreapMap mugF (Option Noun)) (trace : Trace) (r)
     (h : execPole lib O scry cr pole regs trace = some r) :
     nock (poleS cr pole regs trace scry) eval_pole.battery = some (poleOutS r) ∧
       CorIn r.2.2.2 := by
@@ -643,17 +660,17 @@ theorem eval_pole_le (cr : Noun) (hc : CorIn cr) (lib : Lib) (hslam : SlamIsNock
     rw [e, h1]
     exact ⟨rfl, hc⟩
   cases pole with
-  | nok u f d => exact eval_pole_nok_le cr hc lib O hnok scry u f d regs trace r h
-  | cal a v d => exact eval_pole_cal_le cr hc lib pk hpk O hcall scry a v d regs trace r h
+  | nok u f d => exact eval_pole_nok_le cr hc lib O hK hnok scry u f d regs trace r h
+  | cal a v d => exact eval_pole_cal_le cr hc lib pk hpk hKp hK O hcall scry a v d regs trace r h
   | caf a v d n =>
-    rw [eval_pole_caf]; exact eval_pole_cal_le cr hc lib pk hpk O hcall scry a v d regs trace r h
+    rw [eval_pole_caf]; exact eval_pole_cal_le cr hc lib pk hpk hKp hK O hcall scry a v d regs trace r h
   | cam a v d k =>
-    rw [eval_pole_cam]; exact eval_pole_cal_le cr hc lib pk hpk O hcall scry a v d regs trace r h
-  | csl a sr d => exact eval_pole_csl_le cr hc lib pk hpk O hcall scry a sr d regs trace r h
+    rw [eval_pole_cam]; exact eval_pole_cal_le cr hc lib pk hpk hKp hK O hcall scry a v d regs trace r h
+  | csl a sr d => exact eval_pole_csl_le cr hc lib pk hpk hKp hK O hcall scry a sr d regs trace r h
   | csf a sr d n =>
-    rw [eval_pole_csf]; exact eval_pole_csl_le cr hc lib pk hpk O hcall scry a sr d regs trace r h
+    rw [eval_pole_csf]; exact eval_pole_csl_le cr hc lib pk hpk hKp hK O hcall scry a sr d regs trace r h
   | csm a sr d k =>
-    rw [eval_pole_csm]; exact eval_pole_csl_le cr hc lib pk hpk O hcall scry a sr d regs trace r h
+    rw [eval_pole_csm]; exact eval_pole_csl_le cr hc lib pk hpk hKp hK O hcall scry a sr d regs trace r h
   | hmp a v f =>
     exact loc (eval_pole_hmp (icore cr) cr hcor hpi layer2 hl2 turn.arm_at homoIn_layer2 lib scry a v f
       regs trace) rfl
@@ -714,7 +731,8 @@ set_option maxHeartbeats 8000000 in
 `0 ..` and run block `0` of the callee, whose result is the block's. -/
 theorem eval_blob_jmp_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)) (hpk : PokeIs pk cr)
-    (O : Oracle Noun) (hcall : CallLe lib pk O)
+    {K : Noun → Prop} (hKp : PokeKeeps pk K) (hK : K cr)
+    (O : Oracle Noun) (hcall : CallLe lib pk K O)
     (s : Straight (TreapMap mugF)) (scry : Noun) (a : Bell) (v : List Nat)
     (regs : TreapMap mugF (Option Noun)) (trace : Trace) (r : Tone × Noun)
     (h : (v.mapM (SkaModel.read · regs)).bind (fun vs => O.call cr a false vs trace scry) = some r) :
@@ -724,11 +742,10 @@ theorem eval_blob_jmp_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
   obtain ⟨Ob, hOb, e3'⟩ := hcall _ _ _ _ _ _ _ e3
   obtain ⟨b, c, new, cr', b0, e1, e4, e5⟩ := callBody_some e3'
   have hc' := hpk.2 _ _ e1 (iss_dire _ _)
-  obtain ⟨hB, hC⟩ := hOb cr' hc' _ _ _ _ _ _ _ e5
+  obtain ⟨hB, hC⟩ := hOb cr' hc' (hKp.dire _ _ _ _ _ hK e1) _ _ _ _ _ _ _ e5
   refine ⟨?_, hC⟩
-  have hp := hpk.1 (Ovum.dire a false) (iss_dire _ _)
-  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire, e1,
-    Option.map_some] at hp
+  have hp := hpk.1.2 a false _ e1
+  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hp
   have hl2 : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
   simp only [read.layer2.axis, icore, nock_exec] at hl2
   have hloop := eval_blob_loop cr' hc' (SkaModel.Prod.toNoun (SkaModel.Prod.ir b c new)) a.toNoun
@@ -750,7 +767,8 @@ set_option maxHeartbeats 8000000 in
 whole, in register `0`, and run block `0` of the callee. -/
 theorem eval_blob_jsp_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)) (hpk : PokeIs pk cr)
-    (O : Oracle Noun) (hcall : CallLe lib pk O)
+    {K : Noun → Prop} (hKp : PokeKeeps pk K) (hK : K cr)
+    (O : Oracle Noun) (hcall : CallLe lib pk K O)
     (s : Straight (TreapMap mugF)) (scry : Noun) (a : Bell) (sr : Nat)
     (regs : TreapMap mugF (Option Noun)) (trace : Trace) (r : Tone × Noun)
     (h : (SkaModel.read sr regs).bind (fun vs => O.call cr a true [vs] trace scry) = some r) :
@@ -760,11 +778,10 @@ theorem eval_blob_jsp_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
   obtain ⟨Ob, hOb, e3'⟩ := hcall _ _ _ _ _ _ _ e3
   obtain ⟨b, c, new, cr', b0, e1, e4, e5⟩ := callBody_some e3'
   have hc' := hpk.2 _ _ e1 (iss_dire _ _)
-  obtain ⟨hB, hC⟩ := hOb cr' hc' _ _ _ _ _ _ _ e5
+  obtain ⟨hB, hC⟩ := hOb cr' hc' (hKp.dire _ _ _ _ _ hK e1) _ _ _ _ _ _ _ e5
   refine ⟨?_, hC⟩
-  have hp := hpk.1 (Ovum.dire a true) (iss_dire _ _)
-  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire, e1,
-    Option.map_some] at hp
+  have hp := hpk.1.2 a true _ e1
+  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire] at hp
   have hl2 : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
   simp only [read.layer2.axis, icore, nock_exec] at hl2
   have hpi' := evalPoleIn_icore hc'
@@ -798,16 +815,16 @@ correctness of `execBlob`, one case of the loop at a time, with the ops by
 induction. -/
 theorem eval_blob_le (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr)
-    (O : Oracle Noun) (hcall : CallLe lib pk O)
-    (hnok : TopLe O) : BlobLe lib O := by
-  intro cr hc regs trace b s params scry r h
-  revert hc
+    {K : Noun → Prop} (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hKp : PokeKeeps pk K)
+    (O : Oracle Noun) (hOK : OracleKeeps K O) (hcall : CallLe lib pk K O)
+    (hnok : TopLe K O) : BlobLe lib K O := by
+  intro cr hc hK regs trace b s params scry r h
+  revert hc hK
   refine execBlob.partial_correctness lib O s scry
-    (fun st regs trace b params r => CorIn st →
+    (fun st regs trace b params r => CorIn st → K st →
       nock (blobS st regs trace b s params scry) eval_blob.battery = some (resN r) ∧ CorIn r.2)
     ?_ cr regs trace b params r h
-  intro rec ih st regs trace b params r h hc
+  intro rec ih st regs trace b params r h hc hK
   have hpi := evalPoleIn_icore hc
   obtain ⟨hmv, hrd, _, hrc⟩ := hpi
   have hrm := read_model (icore st) hrc
@@ -836,13 +853,13 @@ theorem eval_blob_le (lib : Lib) (hslam : SlamIsNock lib)
           eval_blob.battery = some (resN r) ∧ CorIn r.2 := by
     intro j hj
     obtain ⟨b', e, hr⟩ := hj
-    exact ⟨b', hgot _ _ e, ih _ _ _ _ _ _ hr hc⟩
+    exact ⟨b', hgot _ _ e, ih _ _ _ _ _ _ hr hc hK⟩
   obtain ⟨bpar, bbody, bfin⟩ := b
   simp only [Option.bind_eq_bind] at h
   by_cases hp : params ≠ [] ∨ bpar ≠ []
   · rw [if_pos hp, Option.bind_eq_some_iff] at h
     obtain ⟨regs', e1, h⟩ := h
-    obtain ⟨hI, hC⟩ := ih _ _ _ _ _ _ h hc
+    obtain ⟨hI, hC⟩ := ih _ _ _ _ _ _ h hc hK
     refine ⟨?_, hC⟩
     have hp2 := hep params bpar regs
     rw [e1, Option.map_some] at hp2
@@ -861,12 +878,14 @@ theorem eval_blob_le (lib : Lib) (hslam : SlamIsNock lib)
     simp only [Option.bind_eq_some_iff] at h
     obtain ⟨⟨ton, regs', trace', st'⟩, e1, h⟩ := h
     obtain ⟨hP, hC'⟩ :=
-      eval_pole_le st hc lib hslam pk (hpk st hc) O hcall hnok scry p regs trace _ e1
+      eval_pole_le st hc lib hslam pk (hpk st hc hK) hKp hK O hcall hnok scry p regs trace _ e1
+    have hK' : K st' := execPole_state (r := (ton, regs', trace', st')) K hK
+      (fun _ _ _ _ _ _ h => hOK.call _ _ _ _ _ _ _ _ hK h) (fun _ _ _ _ h => hOK.nok _ _ _ _ _ _ hK h) e1
     simp only [poleS, icore, poleOutS] at hP
     simp only [blobS, icore, Blob.toNoun, argsN, listNoun]
     cases ton with
     | zero q =>
-      obtain ⟨hI, hC⟩ := ih _ _ _ _ _ _ h hC'
+      obtain ⟨hI, hC⟩ := ih _ _ _ _ _ _ h hC' hK'
       simp only [blobS, icore, Blob.toNoun, argsN, listNoun] at hI
       refine ⟨?_, hC⟩
       blob_simp [hP, hI, eval_pole.arm, Tone.toNoun]
@@ -880,22 +899,22 @@ theorem eval_blob_le (lib : Lib) (hslam : SlamIsNock lib)
       blob_simp [hP, eval_pole.arm, Tone.toNoun, resN]
   | nil =>
   cases bfin with
-  | jmp a v => exact eval_blob_jmp_le st hc lib pk (hpk st hc) O hcall s scry a v regs trace r h
-  | jsp a sr => exact eval_blob_jsp_le st hc lib pk (hpk st hc) O hcall s scry a sr regs trace r h
+  | jmp a v => exact eval_blob_jmp_le st hc lib pk (hpk st hc hK) hKp hK O hcall s scry a v regs trace r h
+  | jsp a sr => exact eval_blob_jsp_le st hc lib pk (hpk st hc hK) hKp hK O hcall s scry a sr regs trace r h
   | jmf a v n =>
     have e : nock (blobS st regs trace ⟨[], [], Termin.jmf a v n⟩ s [] scry) eval_blob.battery
         = nock (blobS st regs trace ⟨[], [], Termin.jmp a v⟩ s [] scry) eval_blob.battery := by
       simp only [blobS, icore, Blob.toNoun, argsN, listNoun, Termin.toNoun]
       blob_simp []
     rw [e]
-    exact eval_blob_jmp_le st hc lib pk (hpk st hc) O hcall s scry a v regs trace r h
+    exact eval_blob_jmp_le st hc lib pk (hpk st hc hK) hKp hK O hcall s scry a v regs trace r h
   | jsf a sr n =>
     have e : nock (blobS st regs trace ⟨[], [], Termin.jsf a sr n⟩ s [] scry) eval_blob.battery
         = nock (blobS st regs trace ⟨[], [], Termin.jsp a sr⟩ s [] scry) eval_blob.battery := by
       simp only [blobS, icore, Blob.toNoun, argsN, listNoun, Termin.toNoun]
       blob_simp []
     rw [e]
-    exact eval_blob_jsp_le st hc lib pk (hpk st hc) O hcall s scry a sr regs trace r h
+    exact eval_blob_jsp_le st hc lib pk (hpk st hc hK) hKp hK O hcall s scry a sr regs trace r h
   | hop t =>
     obtain ⟨b', hg, hI, hC⟩ := hop t (Option.bind_eq_some_iff.1 h)
     refine ⟨?_, hC⟩
@@ -1013,8 +1032,9 @@ crashes, a `%bare` one is run by `+mink`, any other is compiled by a `%full`
 poke and its block `0` run by `+eval-blob`. -/
 theorem eval_top_le (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (O : Oracle Noun) (hO : BlobLe lib O) (k : Nat)
-    (cr : Noun) (hc : CorIn cr) (s f scry : Noun) (r : Tone × Noun)
+    {K : Noun → Prop} (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hKp : PokeKeeps pk K)
+    (O : Oracle Noun) (hO : BlobLe lib K O) (k : Nat)
+    (cr : Noun) (hc : CorIn cr) (hK : K cr) (s f scry : Noun) (r : Tone × Noun)
     (h : topBody lib pk O k cr s f scry = some r) :
     nock (topS cr s f scry) eval_top.battery = some (resN r) ∧ CorIn r.2 := by
   have hl4 : slot? (read.layer2.axis / 4) (icore cr) = some layer4 := hc.2.1
@@ -1052,14 +1072,14 @@ theorem eval_top_le (lib : Lib) (hslam : SlamIsNock lib)
     · simp [hp0] at h
     subst hp0
     simp only [if_true] at h
-    have hc' := (hpk cr hc).2 _ _ e1 (iss_full _ _)
-    obtain ⟨hB, hC⟩ := hO cr' hc' _ _ _ _ _ _ _ h
+    have hc' := (hpk cr hc hK).2 _ _ e1 (iss_full _ _)
+    obtain ⟨hB, hC⟩ := hO cr' hc' (hKp.full _ _ _ _ _ hK e1) _ _ _ _ _ _ _ h
     refine ⟨?_, hC⟩
     have hreg : HoonMap.toNoun (unitNoun id) (regsOf [s] : TreapMap mugF (Option Noun))
         = C (C (A 0) (C (A 0) s)) (C (A 0) (A 0)) := rfl
     simp only [blobS, icore, Straight.toNoun, argsN, listNoun, hreg, Blob.toNoun, hn.1, hn.2,
       NeedOrd.toNoun, Tag.this] at hB
-    have hp := (hpk cr hc).1 (Ovum.full s (C fh ft)) (iss_full _ _)
+    have hp := (hpk cr hc hK).1.1 (Ovum.full s (C fh ft)) (out_full _ _)
     simp only [pokeN, Ska.axPoke, Ovum.toNoun, Tag.full, e1, Option.map_some] at hp
     have hl2 : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
     simp only [read.layer2.axis, icore, nock_exec] at hl2
@@ -1092,20 +1112,20 @@ theorem eval_top_le (lib : Lib) (hslam : SlamIsNock lib)
 `+eval-blob` and `+eval-top` return. -/
 theorem interp_le (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) :
-    ∀ m, BlobLe lib (SkaModel.interp lib pk m) ∧ TopLe (SkaModel.interp lib pk m)
+    {K : Noun → Prop} (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hKp : PokeKeeps pk K) :
+    ∀ m, BlobLe lib K (SkaModel.interp lib pk m) ∧ TopLe K (SkaModel.interp lib pk m)
   | 0 => by
-    have hcall : CallLe lib pk (SkaModel.interp lib pk 0) := fun _ _ _ _ _ _ _ h => by
+    have hcall : CallLe lib pk K (SkaModel.interp lib pk 0) := fun _ _ _ _ _ _ _ h => by
       simp [SkaModel.interp] at h
-    have hnok : TopLe (SkaModel.interp lib pk 0) := fun _ _ _ _ _ _ h => by simp [SkaModel.interp] at h
-    exact ⟨eval_blob_le lib hslam pk hpk _ hcall hnok, hnok⟩
+    have hnok : TopLe K (SkaModel.interp lib pk 0) := fun _ _ _ _ _ _ _ h => by simp [SkaModel.interp] at h
+    exact ⟨eval_blob_le lib hslam pk hpk hKp _ (interp_keeps lib hKp 0) hcall hnok, hnok⟩
   | m + 1 => by
-    obtain ⟨hB, _⟩ := interp_le lib hslam pk hpk m
-    have hcall : CallLe lib pk (SkaModel.interp lib pk (m + 1)) := fun _ _ _ _ _ _ _ h =>
+    obtain ⟨hB, _⟩ := interp_le lib hslam pk hpk hKp m
+    have hcall : CallLe lib pk K (SkaModel.interp lib pk (m + 1)) := fun _ _ _ _ _ _ _ h =>
       ⟨interp lib pk m, hB, h⟩
-    have hnok : TopLe (SkaModel.interp lib pk (m + 1)) := fun cr hc vu vf scry r h =>
-      eval_top_le lib hslam pk hpk (SkaModel.interp lib pk m) hB m cr hc vu vf scry r h
-    exact ⟨eval_blob_le lib hslam pk hpk _ hcall hnok, hnok⟩
+    have hnok : TopLe K (SkaModel.interp lib pk (m + 1)) := fun cr hc hK vu vf scry r h =>
+      eval_top_le lib hslam pk hpk hKp (SkaModel.interp lib pk m) hB m cr hc hK vu vf scry r h
+    exact ⟨eval_blob_le lib hslam pk hpk hKp _ (interp_keeps lib hKp (m + 1)) hcall hnok, hnok⟩
 
 /-- What the model's `EvalTop` relation says the interpreter returns, the
 pill's `+eval-top` returns: slammed on `[[s f] gul]` in the interpreter core
@@ -1113,11 +1133,12 @@ over a compiler's core `cr` that keeps layers 2 and 4, with a poke that the
 model `pk` computes and that keeps them. -/
 theorem eval_top_of_model (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (cr : Noun) (hc : CorIn cr) (s f gul : Noun)
+    {K : Noun → Prop} (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hKp : PokeKeeps pk K)
+    (cr : Noun) (hc : CorIn cr) (hK : K cr) (s f gul : Noun)
     (ton : Tone) (cr' : Noun) (h : EvalTop lib pk cr s f gul ton cr') :
     nock (topS cr s f gul) eval_top.battery = some (C ton.toNoun cr') ∧ CorIn cr' := by
   obtain ⟨k, hk⟩ := h
-  exact (interp_le lib hslam pk hpk k).2 cr hc s f gul (ton, cr') hk
+  exact (interp_le lib hslam pk hpk hKp k).2 cr hc hK s f gul (ton, cr') hk
 
 end Compiler
 end Formalization
