@@ -101,7 +101,8 @@ theorem scanArmX_grow {lib : Lib} {env : Env Regs}
     (hfl : FlagsOK L.code j.flags) {s f : Noun} {hot : H} {r : Bell × LongB M × JX M Regs × Noun}
     (h : scanArmX env jet fold frozen fuel bf X s f L j hot = some r) : GrowS L j r.2.1 r.2.2.1 := by
   obtain ⟨-, -, -, -, -, hold, -, -⟩ := scanArmX_keeps hB hcov hcin hfl h
-  unfold scanArmX scanX at h
+  replace h := scanArmX_some h
+  unfold scanX at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, fl, h2, cole, h4, rfl⟩ := h
   dsimp only at hold h1 h2 h4 ⊢

@@ -185,7 +185,9 @@ theorem okKeptX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) (env : Env Total.Re
     simp only [pokeSF] at hp
     obtain ⟨r, hsk, hp⟩ := Option.bind_eq_some_iff.mp hp
     have hsk' : scanX env (jetX XN) fold frozen (anaFuel env (regX XN) s f st.long st.jets) bakeFuel XN
-        (Sock.mk Cape.yes s, f) st.long st.jets st.hot = some r := hsk
+        (Sock.mk Cape.yes s, f) st.long st.jets st.hot = some r :=
+      scanArmX_some (show scanArmX env (jetX XN) fold frozen (anaFuel env (regX XN)) bakeFuel XN s f st.long st.jets
+        st.hot = some r from hsk)
     obtain ⟨hf', hc'⟩ := scanX_keysIn hsk' hk.flagsIn hk.coleIn
     have hn' := scanX_stored_new hsk'
     have hfl' := hfl _ hI

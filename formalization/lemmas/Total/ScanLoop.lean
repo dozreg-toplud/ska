@@ -126,11 +126,41 @@ def scanX (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R �
         (coleUpdate (X.core r.2.2) (X.arms r.2.2) (fun _ _ => false) (newSeeks L.code r.2.1.code) j.cole).map
           fun cole => (r.1, r.2.1, ({ reg := X.fresh r.2.2, cole := cole, flags := fl } : JX M R), X.new r.2.2)
 
-/-- **The scan arm of `%full`**: `scanX` at the root `[&+sub fol]`, at the fuel `fuel s f L j` of the analysis. -/
+/-- **The scan arm of `%full`**: `scanX` at the root `[&+sub fol]`, at the fuel `fuel s f L j` of the analysis.
+AT AN ATOM FORMULA IT IS `none` (track ST, run two, ruling F1 of 2026-12-23: the model follows the Hoon): `+poke`
+starts with `+validate-ovum`, `;;(ovum n)` at the mold `[%full sub=* fol=^]` (Hoon 9858, 9881), so a `%full` poke
+with an atom formula crashes before anything runs (executed: `S/st/fullatom.hoon`).  Without the test the analysis
+answered an atom formula (`Shape.other`: the crash `Nomm.n0 0`) and the pill link of `+poke` was false there. -/
 def scanArmX (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
     (fuel : Noun → Noun → LongB M → JX M R → Nat) (bf : BEnv M → Nat) (X : RegsX R) :
     Noun → Noun → LongB M → JX M R → H → Option (Bell × LongB M × JX M R × Noun) :=
-  fun s f L j hot => scanX env jet fold frozen (fuel s f L j) bf X (Sock.mk Cape.yes s, f) L j hot
+  fun s f L j hot =>
+    match f with
+    | Noun.atom _ => none
+    | Noun.cell _ _ => scanX env jet fold frozen (fuel s f L j) bf X (Sock.mk Cape.yes s, f) L j hot
+
+/-- The scan arm at an atom formula does not return. -/
+theorem scanArmX_atom (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
+    (fuel : Noun → Noun → LongB M → JX M R → Nat) (bf : BEnv M → Nat) (X : RegsX R) (s : Noun) (a : Nat)
+    (L : LongB M) (j : JX M R) (hot : H) :
+    scanArmX env jet fold frozen fuel bf X s (Noun.atom a) L j hot = none := rfl
+
+/-- The scan arm at a cell formula is the scan. -/
+theorem scanArmX_cell (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
+    (fuel : Noun → Noun → LongB M → JX M R → Nat) (bf : BEnv M → Nat) (X : RegsX R) (s a b : Noun)
+    (L : LongB M) (j : JX M R) (hot : H) :
+    scanArmX env jet fold frozen fuel bf X s (Noun.cell a b) L j hot =
+      scanX env jet fold frozen (fuel s (Noun.cell a b) L j) bf X (Sock.mk Cape.yes s, Noun.cell a b) L j hot := rfl
+
+/-- Where the scan arm returns, the scan returned (and the formula is a cell: `scanArmX_atom`). -/
+theorem scanArmX_some {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R} {s f : Noun}
+    {L : LongB M} {j : JX M R} {hot : H} {r : Bell × LongB M × JX M R × Noun}
+    (h : scanArmX env jet fold frozen fuel bf X s f L j hot = some r) :
+    scanX env jet fold frozen (fuel s f L j) bf X (Sock.mk Cape.yes s, f) L j hot = some r := by
+  cases f with
+  | atom a => rw [scanArmX_atom] at h; cases h
+  | cell a b => exact h
 
 /-! ## The loop on the treap is the loop on the lookups -/
 
