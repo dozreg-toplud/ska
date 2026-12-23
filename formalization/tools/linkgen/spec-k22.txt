@@ -11,6 +11,7 @@
     trap=dict(of='s8/ska-cole-update/$', name='step', rec=False, res='k22-cole',
               vars=[('b', 'bell'), ('c', 'k22-cole'), ('seek', '(map bell cape)'), ('core', '(jug path sock)'), ('arms', 'k22-arms'), ('hot', '(set ring)')],
               subj='C {fol} (C (C {b} {c}) (C {row:s8/ska-cole-update/$} (C (C (C (C rt (C {core} (C bt (C {arms} (C pd cl))))) (C me (C co (C cs (C va {seek}))))) (C bs {hot})) {ctx})))'),
+    extra=['unitNoun_l2_none', 'unitNoun_l2_some'],
     alts=['(l2_rw (gotBy_bell lib) (first | assumption))'],
     hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),
 's8/ska-cole-update/$': dict(model='coleUpdR', partial=True, recursive=False, imports=['lemmas.Link.Mold.ColeUpd'],
@@ -38,6 +39,13 @@
          'rw [coleMN_empty] at h_upd'],
     alts=['(l2_rw (h_upd) (first | assumption))'],
     hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),
+# `+soft-bond` (Hoon 5260).  THE BELL (the only one, `+run`'s call) KNOWS the shape of its sample: `lok.sure.laz.nex`
+# is `~`, `ents.laz.nex` is `~`, `args.then.nex` is `~`; so the statement is at such a `nex`, its sample written out
 's6/comp/$/soft-bond/$': dict(door=True, model='softBond', partial=True, recursive=False, inline=['crashS'],
+    binders='(ned : Need) (there : Nat) (region : List Nat)',
+    sample='(C (C (A 1954047342) (C (C (C (needNoun ned) (A 0)) (A 0)) (C (A 0) (A there)))) (listNoun A region))',
+    call='softBond (⟨⟨⟨ned, HoonSet.empty⟩, []⟩, ⟨[], there⟩⟩ : NextL S) region',
+    renc='(nextNoun {0})', rtype='NextL S', imports=['lemmas.Link.Mold.Lazy'],
+    extra=['jmp0', 'Sure.bunt'],
     skip=['s6/comp/$/soft-name/$'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
