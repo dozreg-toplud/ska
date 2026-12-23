@@ -164,6 +164,20 @@ def k_edit(ax, val, tgt):
     return mk_cell(h, r), d and d2
 
 
+def k_join_lit(r, K):
+    """`K.joinL st r k` of lemmas/Link/Store.lean: r is a noun of the store (an atom or a literal)"""
+    if K is VOID:
+        return r
+    K = res1(K)
+    t = K[0]
+    if t in ('atom', 'lit'):
+        return K if K == r else ANY
+    if t == 'cell' and r[0] == 'lit':
+        h, tl = kids(r[1])
+        return mk_cell(k_join_lit(h, K[1]), k_join_lit(tl, K[2]))
+    return ANY
+
+
 def k_join(a, b):
     if a is VOID:
         return b
@@ -178,6 +192,11 @@ def k_join(a, b):
     if ta == 'cell' and tb == 'cell':
         return mk_cell(k_join(a[1], b[1]), k_join(a[2], b[2]))
     if LEAN[0]:
+        # `K.join st` of lemmas/Link/Store.lean: a literal of the store against a built cell, by the literal's parts
+        if ta == 'cell' and tb == 'lit':
+            return k_join_lit(b, a)
+        if ta == 'lit' and tb == 'cell':
+            return k_join_lit(a, b)
         return ANY
     if ta == 'cell' and tb == 'lit':
         h, t = kids(b[1])
@@ -417,6 +436,11 @@ class Checker:
                     return ('atom', 0) if A[1] == B[1] else ANY
                 if (ta == 'atom' and tb in ('lit', 'cell')) or (tb == 'atom' and ta in ('lit', 'cell')):
                     return ('atom', 1)
+                # `K.eqK st`: a literal of the store against a built cell that is exactly that noun (`K.isRef`)
+                if ta == 'lit' and tb == 'cell':
+                    return ('atom', 0) if k_eq_noun(B, A[1]) else ANY
+                if ta == 'cell' and tb == 'lit':
+                    return ('atom', 0) if k_eq_noun(A, B[1]) else ANY
                 return ANY
             if k_known(A) and k_known(B):
                 c = k_cmp(A, B)

@@ -39,6 +39,7 @@ MOLDS = {
     '(lest pole)': ('List Pole', '(listNoun Pole.toNoun {})', ['listNoun', 'listNoun_map', 'listNoun_map_append', 'Pole.toNoun', 'Tag.mov', 'Tag.imm']),
     'need': ('Need', '(needNoun {})', ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
     '(pair @uvre $>(?(%both %this) need))': ('Nat × Need', '(C (A {0}.1) (needNoun {0}.2))', ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+    '[need need]': ('Need × Need', '(C (needNoun {0}.1) (needNoun {0}.2))', ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
     # the product `^+  gen` of an arm of the door `+comp`: the model returns no value, the state is the product
     'gen': ('Unit', None, []),
 }
@@ -75,7 +76,7 @@ SPEC = {
     # in the pill the bell of a code-emitting arm KNOWS `mode.gen = %run` (`dropping` is folded to `|`): `hrun`
     's6/comp/$/add-ops/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
     's6/comp/$/emir/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
-    's6/comp/$/must/$': dict(door=True, recursive=False, inline=['re']),
+    's6/comp/$/must/$': dict(door=True, recursive=False, inline=['re'], keeps=True),
     # arms of the door that do not read `gen`: stated on any context
     's6/comp/$/flatten-need/$': dict(hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
     # the Hoon takes the need whole and asserts `%lax`, the model takes its fields
@@ -85,7 +86,10 @@ SPEC = {
                                  hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
     # `oo` is an arm with no gate, inlined in the nomm: its model is opened
     's6/comp/$/emit/$': dict(door=True, recursive=False, inline=['oo'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
-    's6/comp/$/must-at/$': dict(door=True, recursive=False, inline=['re'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+    's6/comp/$/must-at/$': dict(door=True, recursive=False, inline=['re'], keeps=True, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+    # the first arm through CLAIMS (layer one needs what `+add-ops` and `+must-at` return); `+lax-parts` is inlined
+    's6/comp/$/split-need/$': dict(door=True, recursive=False, cases='ned', inline=['re'], extra=['laxPartsOps'], keeps=True,
+                                  hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 }
 IMPORTS = ['lemmas.Link.L2Base', 'lemmas.Link.Molds', 'lemmas.Link.MoldsGen', 'lemmas.Link.StdLib',
            'lemmas.Run.Model.Ska.CompTop', 'lemmas.Compiler.Axes', 'lemmas.Hoon.Layer1', 'lemmas.Ska.Sock']
@@ -222,6 +226,7 @@ def main():
         if 'sample' in sp: sample = sp['sample']
         call = '%s %s' % (model, ' '.join(a for a, _ in args))
         if 'call' in sp: call = sp['call']
+        call0 = call
         if door: call += ' g'
         simps = []
         for t in tys + [rty]:
@@ -284,12 +289,16 @@ def main():
         if sp.get('recursive', True):
             out += ['  fun_induction %s <;> intros' % call]
         else:
-            out += ['  unfold %s; intros' % model]
+            # `cases`: the model is a `match` on this argument with calls in a row inside a branch (the facts of
+            # `l2_drops` are per branch, so the branches part before the hypotheses are opened)
+            out += ['  unfold %s; intros' % model + ('; cases %s' % sp['cases'] if 'cases' in sp else '')]
         if door:
             # `gen` by its fields, the mode a constant: no `g.drop` is left to rewrite
             out += ['  all_goals (obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; dsimp only at hrun; subst hrun)',
                     '  all_goals (try (simp only [%s] at *))' % ', '.join(sp.get('inline', []) + CM_SIMPS),
-                    '  all_goals (try l2_hyps)']
+                    '  all_goals (try l2_hyps)',
+                    # a callee after another gets the `gen` the first returned: its mode, by the first's model
+                    '  all_goals (try l2_drops)']
         if decsimps:
             simps = simps + [x for x in decsimps if x not in ('OrdIs', 'LayIs')]
             sl = ', '.join(simps)
@@ -345,9 +354,13 @@ def main():
             encs = []
             for ty in tys:
                 encs += [x for x in ty[2] if x not in encs]
-            use = '%s lib (by den_door) (by rfl) %s (by assumption) (by first | rfl | (simp [%s]; done))' % (
+            use = '%s lib (by den_door) (by first | rfl | assumption) %s (by assumption) (by first | rfl | (simp [%s]; done))' % (
                 cthm, ' '.join('(by first | assumption | (simp [nock_exec, *]; done))' for _ in hy), ', '.join(encs + ['genNoun_fold', 'blob_fold']))
             done.append((j, cthm, [], 'door', use))
+            if sp.get('keeps'):
+                # the arm keeps the mode of `gen` (for a caller that calls another arm after it)
+                out += ['instance «%s».keeps %s : KeepsDrop (%s : CM (TreapMap Hoon.mugF) _) := by' % (name, binders, call0),
+                        '  unfold %s; keeps_drop' % model, '']
         elif not sp.get('partial') and ('binders' in sp or not all(mo in DECS for (_, mo) in args)):
             # a pure arm called with encodings of typed values (a part of the caller's own argument): the fact as it
             # is, on the caller's context: its own (a pure caller), or the door with any `gen` that is not dropping

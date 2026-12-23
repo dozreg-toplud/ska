@@ -76,6 +76,82 @@ theorem needNoun_ne_atom (n : Need) (a : Nat) : needNoun n ≠ A a := by
 
 theorem atom_ne_needNoun (n : Need) (a : Nat) : A a ≠ needNoun n := fun h => needNoun_ne_atom n a h.symm
 
+/-! ## The mode of `gen` through a model of the door
+
+An arm of the door that calls two arms in a row hands the second the `gen` that the first returned: a variable,
+of which the caller's script knows only what the first callee's model says.  The callee's bell knows the mode
+(`%run`), so the script needs `drop = false` of that `gen`: `KeepsDrop` (an instance per model, found by
+instance search) and `l2_drops` (the fact, for every model hypothesis in the context). -/
+
+/-- The model does not change the mode of `gen`. -/
+class KeepsDrop {α : Type} (m : CM Map α) : Prop where
+  keeps : ∀ (g : Gen Map) (r : α × Gen Map), m g = some r → r.2.drop = g.drop
+
+theorem drop_of {α : Type} {m : CM Map α} [KeepsDrop m] {g : Gen Map} {r : α × Gen Map} (h : m g = some r) :
+    r.2.drop = g.drop := KeepsDrop.keeps g r h
+
+instance keepsDrop_pure {α : Type} (a : α) : KeepsDrop (pure a : CM Map α) :=
+  ⟨fun g r h => by simp only [pure, StateT.pure, Option.some.injEq] at h; subst h; rfl⟩
+
+instance keepsDrop_bind {α β : Type} (m : CM Map α) (f : α → CM Map β) [hm : KeepsDrop m]
+    [hf : ∀ a, KeepsDrop (f a)] : KeepsDrop (m >>= f) :=
+  ⟨fun g r h => by
+    simp only [bind, StateT.bind, Option.bind_eq_some_iff, Prod.exists] at h
+    obtain ⟨a, g1, h1, h2⟩ := h
+    exact ((hf a).keeps g1 r h2).trans (hm.keeps g (a, g1) h1)⟩
+
+instance keepsDrop_map {α β : Type} (f : α → β) (m : CM Map α) [hm : KeepsDrop m] : KeepsDrop (f <$> m) :=
+  ⟨fun g r h => by
+    simp only [Functor.map, StateT.map, bind, Option.bind_eq_some_iff, pure, Option.some.injEq, Prod.exists] at h
+    obtain ⟨a, g1, h1, rfl⟩ := h
+    exact hm.keeps g (a, g1) h1⟩
+
+instance keepsDrop_re : KeepsDrop (re : CM Map Nat) :=
+  ⟨fun g r h => by simp only [re, Option.some.injEq] at h; subst h; rfl⟩
+
+instance keepsDrop_oo : KeepsDrop (oo : CM Map Nat) :=
+  ⟨fun g r h => by simp only [oo, Option.some.injEq] at h; subst h; rfl⟩
+
+instance keepsDrop_addOps (o : Nat) (ops : List Pole) : KeepsDrop (addOps o ops : CM Map Unit) :=
+  ⟨fun g r h => by
+    unfold addOps at h
+    split at h
+    · simp only [Option.some.injEq] at h; subst h; rfl
+    · simp only [Option.map_eq_some_iff] at h
+      obtain ⟨b, _, rfl⟩ := h
+      rfl⟩
+
+/-- `KeepsDrop` of a model written with `do`, `match` and the arms before it. -/
+syntax "keeps_drop" : tactic
+macro_rules
+  | `(tactic| keeps_drop) => `(tactic| first
+      | infer_instance
+      | (split <;> keeps_drop)
+      | (refine ⟨fun _ _ h => ?_⟩; simp at h; done))
+
+open Lean Elab Tactic Meta in
+/-- For every hypothesis `h : m g = some r` of a model that keeps the mode: the fact `r.2.drop = g.drop`, brought
+to `w.drop = false` by the facts before it (the hypotheses are in the order of the calls). -/
+elab "l2_drops" : tactic => withMainContext do
+  let lctx ← getLCtx
+  let mut n := 0
+  for d in lctx do
+    if d.isImplementationDetail then continue
+    let pf? ← try
+        let pf ← mkAppM ``Formalization.Link.drop_of #[d.toExpr]
+        pure (some pf)
+      catch _ => pure none
+    if let some pf := pf? then
+      let ty ← inferType pf
+      let goal ← getMainGoal
+      let goal ← goal.assert `hdrop ty pf
+      let (_, goal) ← goal.intro1P
+      replaceMainGoal [goal]
+      let id := mkIdent `hdrop
+      evalTactic (← `(tactic| ((try dsimp only at $id:ident) <;> (try simp only [*] at $id:ident))))
+      n := n + 1
+  if n == 0 then throwError "l2_drops: no hypothesis of a model that keeps the mode"
+
 /-! ## The context of a callee in the door
 
 An arm of the door calls another with a `gen` that it changed.  The callee's context fact is about the new core
@@ -107,7 +183,7 @@ macro_rules
       | exact trivial
       | (apply den_cellI <;> den_gen)
       | (refine den_from (mkStore_ok _) [true, false, true, true, true, true, true, true, true]
-          ‹den _ _ (C _ (C _ _))› ?_ ?_; focus (simp [slotAtPath, genNoun]; done); kernel_rfl)
+          ‹den _ _ (C _ (C _ _))› ?_ ?_; (focus (simp [slotAtPath, genNoun]; done)); kernel_rfl)
       | (simp [den, modeNoun, *]; done))
 
 syntax "den_door" : tactic

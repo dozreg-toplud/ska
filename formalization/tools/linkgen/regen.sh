@@ -10,5 +10,6 @@ grep -v '^#' "$H/tables.txt" | while IFS='|' read -r head one two; do
   set -- $head; name=$1; mode=$2
   [ -n "$name" ] || continue
   python3 "$H/gen.py" "$D" "$C" "$name" --$mode $one ${O:+--out "$O"} | grep '^rows'
-  [ -n "$O" ] || python3 "$H/l2gen.py" "$name" $two
+  # a table with no arm in the third column is layer one only
+  [ -n "$O" ] || [ -z "${two// /}" ] || python3 "$H/l2gen.py" "$name" $two
 done

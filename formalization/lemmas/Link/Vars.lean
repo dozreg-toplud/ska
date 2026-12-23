@@ -307,17 +307,17 @@ theorem mink_inv_n6_test {lib : Lib} {gul : Noun} {x b c d p : Noun}
 
 /-- The product of a `%6` whose test's product is known as `c`: the branch that `c` names when it is the
 atom 0 or 1, the join of both otherwise. -/
-def K.pick6 (c a b : K) : K :=
+def K.pick6 (st : Store) (c a b : K) : K :=
   match c with
   | .atom 0 => a
   | .atom 1 => b
-  | _ => K.join a b
+  | _ => K.join st a b
 
 /-- **The known-condition rule**, on knowledge: the test returned `t` within `c`, the product is within the
 taken branch's knowledge. -/
-theorem pick6_sound {st : Store} {c a b : K} {t y : Noun} (ht : den st c t)
-    (h : (t = A 0 ∧ den st a y) ∨ (t = A 1 ∧ den st b y)) : den st (K.pick6 c a b) y := by
-  have hj : den st (K.join a b) y := join_sound a b y (h.elim (fun h => Or.inl h.2) (fun h => Or.inr h.2))
+theorem pick6_sound {st : Store} (hS : st.OK) {c a b : K} {t y : Noun} (ht : den st c t)
+    (h : (t = A 0 ∧ den st a y) ∨ (t = A 1 ∧ den st b y)) : den st (K.pick6 st c a b) y := by
+  have hj : den st (K.join st a b) y := join_sound hS a b y (h.elim (fun h => Or.inl h.2) (fun h => Or.inr h.2))
   cases c with
   | atom n =>
     have e : t = A n := ht
