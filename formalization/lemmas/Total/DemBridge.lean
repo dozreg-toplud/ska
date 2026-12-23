@@ -13,9 +13,17 @@ in the cache of `demandScc`.
 
 * `Dem T S c so c'`: `+compile-scc-in` of the SCC `so` from the cache `c` ends in `c'`.  A hit returns at once.  A
   miss: bells `asks`, each with no straight in the cache of its moment, are compiled on demand one after the other
-  (`DemL`), each is ASKED (the model's compile of `so` on the cache with all of them fails without the straight of
-  it), and `c'` is the cache the model's `Drv.compileScc` of `so` leaves on the cache with all of them.  The order
-  of `asks` is the order of the Hoon's first asks; the relation does not say where in the sweeps an ask falls.
+  (`DemL`), each is ASKED, and `c'` is the cache the model's `Drv.compileScc` of `so` leaves on the cache with all
+  of them.  The order of `asks` is the order of the Hoon's first asks; the relation does not say where in the
+  sweeps an ask falls.
+  ASKED (restated in run twenty-seven, ruled by the coordinator 2026-12-23; a premise that track PIL proves, and it
+  got STRONGER): the model's compile of `so` returns under NO cache that is above the cache with all the asks
+  without the straight of `k` (`CacheLe`), has no straight of `k` and none of a member.  The form before was the
+  one cache `delKey cn k` (which the new form gives, with the log of the compile, when no member has a straight in
+  it).  The upward-closed form is what the bridge reads ("asked, so wanted": the plan's cache is above), and it
+  is what an induction over the Nock's walk gives: the walks in front of the asking node return the same under
+  every larger cache (`WalkMono.lean`, `DrvMono.lean`), and the node returns nowhere without the need of `k`
+  (`WalkAsk.lean`).
 * `SameBut X`: while the SCC with the members `X` is compiled, the sweeps write the sure needs of the members into
   `sure.cache` (`Drv.sweepMember`), so the cache a compile on demand starts from is the clean one but for the sure
   needs at `X`; the compile on demand does not read them and hands them back.
@@ -41,6 +49,12 @@ open Formalization.Compiler (TreapMap)
 def SameBut (X : List Bell) (c d : Drv.Cache) : Prop :=
   (∀ b, Drv.get d.nary b = Drv.get c.nary b) ∧ ∀ b, b ∉ X → Drv.get d.sure b = Drv.get c.sure b
 
+/-- **The cache `c'` is above `c`** for the compiles of the bells `X`: every straight of `c` is in `c'`; the sure
+needs agree at the bells with a straight in `c` and at the bells of `X`.  (Its laws are in `DrvMono.lean`.) -/
+def CacheLe (X : List Bell) (c c' : Drv.Cache) : Prop :=
+  (∀ b s, Drv.get c.nary b = some s → Drv.get c'.nary b = some s) ∧
+  ∀ b, (Drv.get c.nary b).isSome = true ∨ b ∈ X → Drv.get c'.sure b = Drv.get c.sure b
+
 mutual
 /-- **`+compile-scc-in` with the compile on demand**, from the cache `c` to the cache `c'`. -/
 inductive Dem (T : Drv.Tab) (S : Bell → List Bell × List Bell) :
@@ -51,7 +65,9 @@ inductive Dem (T : Drv.Tab) (S : Bell → List Bell × List Bell) :
       (r : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev) :
       (so.1.all fun b => (Drv.get c.nary b).isSome) = false →
       DemL T S so.1 c asks cn →
-      (∀ k ∈ asks, Drv.compileScc T fuel so.1 so.2 (delKey cn k) log = Option.none) →
+      (∀ k ∈ asks, ∀ (c2 : Drv.Cache) (log2 : List Drv.Ev), CacheLe so.1 (delKey cn k) c2 →
+        Drv.get c2.nary k = Option.none → (∀ b ∈ so.1, Drv.get c2.nary b = Option.none) →
+        Drv.compileScc T fuel so.1 so.2 c2 log2 = Option.none) →
       Drv.compileScc T fuel so.1 so.2 cn log = some r →
       Dem T S c so r.2.1
 /-- The compiles on demand inside the compile of the SCC with the members `X`, in the order of the first asks. -/

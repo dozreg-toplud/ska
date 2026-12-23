@@ -48,11 +48,12 @@ theorem chk_annot :
     exact Annot.n1
   | fold v =>
     intro k f r h hf P hP
+    have hfs := chk_fold_fuel lib hS hB h hf hP
     simp only [chk] at h
     obtain ⟨r', hv, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨hb, h⟩ := gd_some h
     simp only [Bool.and_eq_true] at hb
-    refine Annot.fold fun x gul hx => ?_
+    refine Annot.fold (fun x gul hx => ?_) hfs
     obtain ⟨x0, c0, hx0⟩ := hP x hx
     obtain ⟨y, m, hy⟩ := tot_mink (evW hS hB lib hv) hx0 gul
     rw [withVars_val_lt hf] at m
@@ -151,6 +152,7 @@ theorem chk_annot :
     exact Annot.n6 (ihp _ _ _ ha l1 P hP) (ihq _ _ _ hb l3 P hP) (ihr _ _ _ hd l4 P hP)
   | six0 c ih =>
     intro k f r h hf P hP
+    obtain ⟨b0, c0', d0, e0, hfs⟩ := chk_six0_fuel lib hS hB h hf hP
     simp only [chk] at h
     obtain ⟨⟨b, cd⟩, hc, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨⟨c', d⟩, hcd, h⟩ := Option.bind_eq_some_iff.mp h
@@ -160,6 +162,7 @@ theorem chk_annot :
     obtain ⟨e2, l3, l4⟩ := cell_at hS hB l2 hcd
     rw [e, e2]
     refine Annot.six0 (fun x gul hx => ?_) (ih _ _ _ h l3 P hP)
+      (by rw [e, e2] at e0; rw [(Noun.cell.inj (Noun.cell.inj e0).2).1]; exact hfs)
     obtain ⟨x0, c0, hx0⟩ := hP x hx
     obtain ⟨y, m, hy⟩ := tot_mink (evW hS hB lib hcv) hx0 gul
     rw [withVars_val_lt l1] at m
@@ -167,6 +170,7 @@ theorem chk_annot :
     subst e3; exact m
   | six1 c ih =>
     intro k f r h hf P hP
+    obtain ⟨b0, c0', d0, e0, hfs⟩ := chk_six1_fuel lib hS hB h hf hP
     simp only [chk] at h
     obtain ⟨⟨b, cd⟩, hc, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨⟨c', d⟩, hcd, h⟩ := Option.bind_eq_some_iff.mp h
@@ -176,6 +180,7 @@ theorem chk_annot :
     obtain ⟨e2, l3, l4⟩ := cell_at hS hB l2 hcd
     rw [e, e2]
     refine Annot.six1 (fun x gul hx => ?_) (ih _ _ _ h l4 P hP)
+      (by rw [e, e2] at e0; rw [(Noun.cell.inj (Noun.cell.inj e0).2).1]; exact hfs)
     obtain ⟨x0, c0, hx0⟩ := hP x hx
     obtain ⟨y, m, hy⟩ := tot_mink (evW hS hB lib hcv) hx0 gul
     rw [withVars_val_lt l1] at m
@@ -230,7 +235,7 @@ theorem chk_annot :
       obtain ⟨y, hy, hGy⟩ := slotW hS hB hp hG h0
       rw [hy, isRefW hS hB hg.1 hGy]
       exact congrArg some (withVars_env_lt (hrw j row hrow).2)
-    refine Annot.n9 (ihq _ _ _ ha l2 P hP) (Annot.direct Annot.n0 (Annot.fold ?_) hnb ?_ ?_)
+    refine Annot.n9 (ihq _ _ _ ha l2 P hP) (Annot.direct Annot.n0 (Annot.fold ?_ (n9_slot_fuel lib _ ax)) hnb ?_ ?_)
     · intro s gul hs
       exact mink_mk_n0 (harm s hs)
     · intro s gul y hs hm
@@ -319,7 +324,7 @@ theorem chk_annot :
       rw [hy, isRefW hS hB hg.1 hGy]
       exact congrArg some (withVars_env_lt ((Nat.blt_eq).mp hg.2))
     refine Annot.n9 (ihq _ _ _ ha l2 P hP)
-      (Annot.inline (g := st.env g) Annot.n0 ?_ (ihb _ _ _ hfin hgl _ ?_))
+      (Annot.inline (g := st.env g) Annot.n0 ?_ (ihb _ _ _ hfin hgl _ ?_) (n9_slot_fuel lib _ ax))
     · intro s gul hs
       exact mink_mk_n0 (harm s hs)
     · rintro y ⟨s, gul, hs, hm⟩
@@ -377,6 +382,7 @@ theorem chk_annot :
     exact Annot.n11d (ihp _ _ _ hcv l4 P hP) (ihq _ _ _ hfin l2 P hP)
   | mean p j q body key ihp ihq =>
     intro k f r h hf P hP
+    have h0 := h
     simp only [chk] at h
     obtain ⟨⟨hint, nx⟩, hc, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨⟨tg, clue⟩, htc, h⟩ := Option.bind_eq_some_iff.mp h
@@ -396,6 +402,7 @@ theorem chk_annot :
     rw [e, e2]
     simp only [nommOf, bellAt_eq hrow]
     refine Annot.mean (ihp _ _ _ hcv l4 P hP) (ihq _ _ _ hfin l2 P hP) (hcode j row hrow) ?_ ?_
+      (chk_mean_cell hS hB hrw hrow h0)
     · intro x gul y hx hm
       obtain ⟨x0, c0, hx0⟩ := hP x hx
       exact fit hrow hg2.2 (prodW lib hS hB hrw hchk hcv l4 hx0 hm)
@@ -414,6 +421,7 @@ theorem chk_annot :
         exact congrArg (fun z => C z tl) (withVars_env_lt (hrw j row hrow).2)
   | memo j key body =>
     intro k f r h hf P hP
+    obtain ⟨hh0, e0, hfs⟩ := chk_memo_fuel lib hS hB h hf hP
     simp only [chk] at h
     obtain ⟨⟨hint, nx⟩, hc, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨⟨tg, clue⟩, htc, h⟩ := Option.bind_eq_some_iff.mp h
@@ -429,10 +437,13 @@ theorem chk_annot :
     subst this
     obtain ⟨e, l1, l2⟩ := arg2_at hS hB hf hc
     obtain ⟨e2, l3, l4⟩ := cell_at hS hB l1 htc
+    have e0' := e0
+    rw [e, e2] at e0'
     rw [e, e2]
     obtain ⟨nb, hnb⟩ := hcode j row hrow
     simp only [nommOf, bellAt_eq hrow]
     refine Annot.memo (fun x gul hx => ?_) (Annot.direct Annot.n0 Annot.n1 hnb ?_ ?_)
+      (by rw [(Noun.cell.inj (Noun.cell.inj (Noun.cell.inj e0').2).1).2]; exact hfs)
     · obtain ⟨x0, c0, hx0⟩ := hP x hx
       obtain ⟨y, m, _⟩ := tot_mink (evW hS hB lib hcv) hx0 gul
       rw [withVars_val_lt l4] at m

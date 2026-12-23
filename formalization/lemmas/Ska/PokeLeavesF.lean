@@ -189,7 +189,7 @@ theorem annot_siteBells {lib : Lib} {code : Bell → Option Nomm} {P : Noun → 
     simp only [siteBells, Option.map, Option.toList, List.append_nil]; exact sites_app ih1 ih2
   | direct _ _ hc _ _ ih1 ih2 =>
     simp only [siteBells, Option.map, Option.toList]; exact sites_app (sites_app ih1 ih2) (sites_one ⟨_, hc⟩)
-  | inline _ _ _ ih1 ih2 => exact sites_app ih1 ih2
+  | inline _ _ _ _hfs ih1 ih2 => exact sites_app ih1 ih2
   | n3 _ ih => exact ih
   | n4 _ ih => exact ih
   | n5 _ _ ih1 ih2 => exact sites_app ih1 ih2
@@ -201,14 +201,14 @@ theorem annot_siteBells {lib : Lib} {code : Bell → Option Nomm} {P : Noun → 
   | n11s _ ih => exact ih
   | n11d _ _ ih1 ih2 => exact sites_app ih1 ih2
   | n11c _ _ ih1 ih2 => exact sites_app ih1 ih2
-  | mean _ _ hb _ _ ih1 ih2 => exact sites_app (sites_app ih1 (sites_one hb)) ih2
+  | mean _ _ hb _ _ _hfc ih1 ih2 => exact sites_app (sites_app ih1 (sites_one hb)) ih2
   | n12 _ _ ih1 ih2 => exact sites_app ih1 ih2
   | bare _ => intro c hc; simp [siteBells] at hc
-  | memo _ _ ih => exact ih
+  | memo _ _ _hfs ih => exact ih
   | crash _ => intro c hc; simp [siteBells] at hc
   | fold _ => intro c hc; simp [siteBells] at hc
-  | six0 _ _ ih => exact ih
-  | six1 _ _ ih => exact ih
+  | six0 _ _ _hfs ih => exact ih
+  | six1 _ _ _hfs ih => exact ih
   | n8g _ _ _ ih1 ih2 ih3 => exact sites_app (sites_app ih1 ih2) ih3
   | n8l _ _ ih => simp only [siteBells, List.nil_append]; exact ih
   | bareLit _ _ => intro c hc; simp [siteBells] at hc
