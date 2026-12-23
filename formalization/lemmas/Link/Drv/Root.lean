@@ -53,9 +53,10 @@ theorem closing_root {κ : Type} {co : κ → Drv.Cache} {T : Drv.Tab} {S : Bell
     (hS : ClsS S) (hr : AskRank T S rk) (hN : rk b ≤ N) (hw : WholeS S c0) (hd : SureDom c0)
     (hm : demandScc T n (plan T S N b) (S b).1 c0 = some (cm, log))
     {NScc : κ → Bell → κ → Prop} {NLeaf : κ → Bell → NeedOrd → κ → Prop}
-    (HHit : ∀ x c, ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true → NScc c x c)
+    (HHit : ∀ x, AskReach T S b x → ∀ c, ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true →
+      NScc c x c)
     (HLeafHit : ∀ c k s, Drv.get (co c).nary k = some s → NLeaf c k s.need c)
-    (HLeafMiss : ∀ c k c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
+    (HLeafMiss : ∀ k, AskReach T S b k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
     (HBody : ∀ U, B1Ctx T S rk c0 U b → CacheLe [] c0 U → BodyLink co T S c0 U b NScc NLeaf)
     (c : κ) (hc : co c = c0) :
@@ -93,9 +94,10 @@ theorem closingX_run {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M T
     {T : Drv.Tab} {S : Bell → List Bell × List Bell} (hT : T = tabX sccFuelX L j c.sccs scc c.rest.inl)
     (hSo : S = ordX sccFuelX L j c.sccs scc)
     {κ : Type} {co : κ → Drv.Cache} {NScc : κ → Bell → κ → Prop} {NLeaf : κ → Bell → NeedOrd → κ → Prop}
-    (HHit : ∀ x c, ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true → NScc c x c)
+    (HHit : ∀ x, AskReach T S func x → ∀ c, ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true →
+      NScc c x c)
     (HLeafHit : ∀ c k s, Drv.get (co c).nary k = some s → NLeaf c k s.need c)
-    (HLeafMiss : ∀ c k c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
+    (HLeafMiss : ∀ k, AskReach T S func k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
     (HBody : ∀ U, B1Ctx T S (rkOf L.code) (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink co T S (cacheOf c) U func NScc NLeaf)
