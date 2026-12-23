@@ -1,0 +1,12 @@
+# The library links placed by track PIL (read by tools/linkgen/l2gen.py AFTER lemmas/Link/Lib/registry.txt, same
+# format:  ARM | BATTERY | simp or rw | TEXT ).  A line for a battery that has a line already is tried after it.
+# `+got:by` and `+put:by` (lemmas/Link/StdLib.lean; before run seven: entries inside l2gen.py), each with its twin
+# at a map of the driver (`FinMap κ ν`, lemmas/Link/Lib/MapOps.lean).
+s15/by/got | Pill.by.got.battery | rw | gotBy_l2 lib _ _ _ _ _ _ (by assumption)
+- | Pill.by.got.battery | rw | gotByT_l2 lib _ _ _ _ _ _ (by assumption)
+s15/by/put | Pill.by.put.battery | simp | putBy_l2, putByT_l2
+# The set arms at a SET OF THE DRIVER (`FinMap κ Unit`, lemmas/Link/Lib/TSet.lean), left by track LIB for these
+# lines; `silt_cs_ls` turns the product of `silt_l2` (at `CSet`) into the noun of the look set (`S := LS`).
+- | Pill.by.tap.arm | simp | tapInT_l2
+- | Pill.by.wyt.arm | simp | wytInT_l2
+- | Pill.silt.battery | simp | siltT_l2, silt_cs_ls
