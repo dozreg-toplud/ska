@@ -585,6 +585,34 @@ theorem VwF.toHG {sa sb : GenSf TM} {H : List Nat} {nex : NextL LS} (h : VwF sa 
   ⟨fun F hF => h.live F hF, fun F X hF hFr hX hND hNS => h.arg F X hF hFr hX hND hNS,
     fun F X hF hFr hX h0 hS => h.src F X hF hFr hX h0 hS⟩
 
+/-- **A step from an empty side at a label that is no block, that nothing jumps to and that is no block of a
+bond, read from the flat side with no head** (the born block of a tail call toward `%done`: `VwG.born` with
+`out := bo-gen`): nothing is live at such a label, and (ARG-NS), (SRC-NS) toward it hold of any registers. -/
+theorem VwG.toHG {sa sb : GenSf TM} {t : Nat} {Eb : List (LazyEnt LS)} {tb : Nat} {gb : List Nat}
+    (h : VwG sa sb [] t [] Eb tb gb) (hnb : HoonMap.get sa.g.blocks t = none)
+    (hnj : ∀ y b0, HoonMap.get sa.g.blocks y = some b0 → t ∉ finTargets b0.fin)
+    (hso : HoonMap.get sa.soft t = none) : VwHG sa sb [] Eb tb gb := by
+  have hA : ∀ F : List (LazyEnt LS), FlightApart sa ⟨Sure.bunt, []⟩ F := fun F q hq => by cases hq
+  refine ⟨fun F hF h' hh' r hr => ?_, fun F X hF hFr hX hND _ => ?_, fun F X hF hFr hX h0 _ => ?_⟩
+  · rcases h.live F hF (hA F) h' hh' r hr with a | ⟨_, x, hx, hl⟩
+    · exact Or.inl a
+    · exfalso
+      rw [List.mem_singleton.1 hx] at hl
+      have hno : ∀ b, viewE ([] ++ F) sa t = some b → False := fun b hb => by
+        obtain ⟨b0, hb0, _⟩ := viewE_viewOf _ _ hb
+        rw [hnb] at hb0
+        cases hb0
+      cases hl with
+      | read hb _ _ _ => exact hno _ hb
+      | edge hb _ _ _ => exact hno _ hb
+  · exact h.arg F X hF (hA F) hFr
+      (fun r hr => ⟨hX r hr, fun hm => by cases mem_sideRegs_nil.1 hm⟩) hND
+      (ArgNS.of_noJmp hnj _)
+  · exact h.src F X hF (hA F)
+      (fun e he r hr => ⟨hFr e he r hr, fun hm => by cases mem_sideRegs_nil.1 hm⟩)
+      (fun r hr => ⟨hX r hr, fun hm => by cases mem_sideRegs_nil.1 hm⟩)
+      ⟨h0, SrcNS.of_noJmp hnj hso _, EntFar.nil _ _ _⟩
+
 /-- **`+emit` of one block whose jumps pass no argument, from a flat side**: the targets of the block are heads
 of the side before; every register that the block reads before it defines it is of `sr`. -/
 theorem VwHG.emit {s1 s0 : GenSf TM} {b : Blob} {H sr : List Nat}
@@ -645,5 +673,6 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.VwG.emitDef
 #print axioms Formalization.SkaModel.Total.VwG.pairTail
 #print axioms Formalization.SkaModel.Total.VwHG.toF
+#print axioms Formalization.SkaModel.Total.VwG.toHG
 #print axioms Formalization.SkaModel.Total.VwHG.emit
 #print axioms Formalization.SkaModel.Total.VwHG.then
