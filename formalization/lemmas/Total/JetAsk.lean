@@ -153,8 +153,12 @@ theorem scanArmX_jet {lib : Lib} (env : Env R) {RG : R → Prop} (hF : FastKeep 
     (hj : ∀ (dat : Bell → Option Datum) (reg' : R) (c : Bell) (d : Datum), RG reg' → dat c = some d → Tidy c.less →
       jet1 hot j dat reg' c = jet2 hot j dat reg' c) :
     scanArmX env jet1 fold frozen fuel bakeFuel X s f L j hot = scanArmX env jet2 fold frozen fuel bakeFuel X s f L j hot := by
-  unfold scanArmX scanX
-  rw [skaPokeB_jet env hF fold frozen _ hI (hX.fresh _ hR) hj]
+  cases f with
+  | atom a => rfl
+  | cell a b =>
+    rw [scanArmX_cell, scanArmX_cell]
+    unfold scanX
+    rw [skaPokeB_jet env hF fold frozen _ hI (hX.fresh _ hR) hj]
 
 /-! ## The gate as the Hoon runs it -/
 

@@ -52,7 +52,8 @@ theorem invK_scanArmX {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell �
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R}
     {L : LongB M} {j : JX M R} {s f : Noun} {hot : H} {r : Bell × LongB M × JX M R × Noun}
     (hK : InvK lib L) (h : scanArmX env jet fold frozen fuel bf X s f L j hot = some r) : InvK lib r.2.1 := by
-  unfold scanArmX scanX at h
+  replace h := scanArmX_some h
+  unfold scanX at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, fl, h2, cole, h4, rfl⟩ := h
   have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion

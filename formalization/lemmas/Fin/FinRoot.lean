@@ -47,7 +47,8 @@ theorem scanArmX_root {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell �
     {L : LongB M} {j : JX M R} (hB : InvB lib L) {s f : Noun} {hot : H} {r : Bell × LongB M × JX M R × Noun}
     (h : scanArmX env jet fold frozen fuel bf X s f L j hot = some r) :
     r.1.fol = f ∧ SkaModel.Fits r.1.less s := by
-  unfold scanArmX scanX at h
+  replace h := scanArmX_some h
+  unfold scanX at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, fl, h2, cole, h4, rfl⟩ := h
   have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion

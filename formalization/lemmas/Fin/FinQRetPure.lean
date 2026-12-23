@@ -169,7 +169,8 @@ theorem invP_scanArmX {env : Env R} {jet : H → JX M R → (Bell → Option Dat
   have hK' := invK_scanArmX hP.invK h
   obtain ⟨hB', hcov', hin', hfl', -, hold, -, -⟩ :=
     scanArmX_keeps hP.invK.invB hP.cover hP.callsIn hP.flags h
-  unfold scanArmX scanX at h
+  replace h := scanArmX_some h
+  unfold scanX at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, fl, h2, cole, h4, rfl⟩ := h
   dsimp only at h2 hK' hB' hcov' hin' hfl' hold ⊢
