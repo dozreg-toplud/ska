@@ -79,7 +79,7 @@ theorem VwN.then {sa s1 s1' sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nq nex : 
     · exact (hX r hr).2 h
   · have a := h1.src F hF hA hFr h0
     refine h2.src F (hF1 F hF) (hA1 F hF hA) (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr).1 hre,
-      fun hm => ?_⟩) (by rw [hV]; exact SrcNDv.eq hc hso a)
+      fun hm => ?_⟩) ⟨by rw [hV]; exact SrcNDv.eq hc hso a.1, SrcAp.eq hc hso hsp a.2⟩
     rcases hregs r hm with h | h
     · have := (hFr e he r hr).1
       omega
@@ -112,7 +112,7 @@ theorem VwF.then {sa s1 s1' sb : GenSf TM} {H : List Nat} {nq nex : NextL LS}
     exact h2.src F (hF1 F hF) (hA1 F hF) (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr) hre, fun hm => by
         have := hregs r hm
         have := hFr e he r hr
-        omega⟩) (by rw [hV]; exact SrcNDv.eq hc hso a)
+        omega⟩) ⟨by rw [hV]; exact SrcNDv.eq hc hso a.1, SrcAp.eq hc hso hsp a.2⟩
 
 /-- **A step that leaves the blocks, the proxies, the calls and the soft labels as they are hands the goal back**
 (`PostN.same`): the view is the same. -/
@@ -124,9 +124,10 @@ theorem VwN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (hbl : s'.g.blocks
   · show ArgND (viewE (laz.ents ++ F) s') ∧ ArgNS (viewE (laz.ents ++ F) s') th.there _
     rw [hV]
     exact ⟨hND, hNS⟩
-  · show SrcNDv (viewE (laz.ents ++ F) s') s'
+  · refine ⟨?_, SrcAp.eq hc hso hsp h0.2⟩
+    show SrcNDv (viewE (laz.ents ++ F) s') s'
     rw [hV]
-    exact SrcNDv.eq hc hso h0
+    exact SrcNDv.eq hc hso h0.1
 
 /-- **The flat clauses from a base state with the same view** (`re-gen` set forward before the call). -/
 theorem VwF.base {sa sa' sb : GenSf TM} {H : List Nat} {nex : NextL LS} (h : VwF sa' sb H nex)
@@ -142,7 +143,7 @@ theorem VwF.base {sa sa' sb : GenSf TM} {H : List Nat} {nex : NextL LS} (h : VwF
       (fun r hr => Nat.lt_of_lt_of_le (hX r hr) hre) (by rw [hV]; exact hND)
       (fun x hx => by rw [hV]; exact hNS x hx)
   · exact h.src F (hF' F hF) (fun e he r hr => Nat.lt_of_lt_of_le (hFr e he r hr) hre)
-      (by rw [hV]; exact SrcNDv.eq hc hso h0)
+      ⟨by rw [hV]; exact SrcNDv.eq hc hso h0.1, SrcAp.eq hc hso hsp h0.2⟩
 
 /-! ## One new block whose jumps pass no argument (`+emit`) -/
 
@@ -163,7 +164,8 @@ theorem vw_emit {s1 s0 : GenSf TM} {b : Blob} {H gs sr : List Nat} {F : List (La
     LiveRel (viewE F s1) (viewE F (emitS s0 b)) H gs [s0.g.bo] sr ∧
       (ArgND (viewE F s1) → ArgND (viewE F (emitS s0 b))) ∧
       (∀ X : List Nat, ArgNS (viewE F (emitS s0 b)) s0.g.bo X) ∧
-      (SrcNDv (viewE F s1) s1 → SrcNDv (viewE F (emitS s0 b)) (emitS s0 b)) := by
+      (SrcNDv (viewE F s1) s1 ∧ SrcAp F s1 →
+        SrcNDv (viewE F (emitS s0 b)) (emitS s0 b) ∧ SrcAp F (emitS s0 b)) := by
   have hlab := hok0.lab
   have hhead : ∀ o c, HoonMap.get s0.soft o = some c → c.head ≠ s0.g.bo := fun o c hc' => by
     obtain ⟨bh, hbh, _, _⟩ := (hok0.dom.shape o c hc').head
@@ -193,12 +195,12 @@ theorem vw_emit {s1 s0 : GenSf TM} {b : Blob} {H gs sr : List Nat} {F : List (La
     have e := hargs j0 hj0
     simp [renJmp, e] at hr
   refine ⟨?_, fun hND => ArgND.emit hND hG' hno hselfJ (fun j hj r hr _ => hargsJ j hj r hr),
-    fun X => ArgNS.emit_new hG' hno hselfJ X, fun hS => ?_⟩
+    fun X => ArgNS.emit_new hG' hno hselfJ X, fun hS => ⟨?_, SrcAp.eq (s := s1) (s' := emitS s0 b) hc hso hsp hS.2⟩⟩
   · have h := LiveRel.emitOf (ents := F) (s := s0) (b := b) (H := H) (gs := gs) (s' := sr) hlab h0 hF0 hhead hself
       hread htgt hdef
     rw [hV] at h
     exact h
-  · refine SrcNDv.step (s := s1) (s' := emitS s0 b) hS (fun _ => False) (fun o x ho hd => ?_)
+  · refine SrcNDv.step (s := s1) (s' := emitS s0 b) hS.1 (fun _ => False) (fun o x ho hd => ?_)
       (fun o c' q hc' hq => ?_)
     · obtain ⟨z, bz, hg, hz, hx⟩ := hd
       have ho0 : (HoonMap.get s0.soft o).isSome = true := ho

@@ -67,6 +67,15 @@ noncomputable def calleeCompiledM (c : CacheX) (m : FinMap Bell (Straight TM)) (
   | some s => some s.need
   | none => (Treap.get m b).map (·.need)
 
+/-- **`+compiled-nary`** (Hoon 9966 to 9975) with the product `[m cT]` that `+compile-scc` returns at a miss: on
+a hit of `nary.cache.state` the stored straight and the cache as it was, on a miss the straight of `b` in `m`
+(9975 reads `m`, not the cache) and the cache `cT`. -/
+noncomputable def compiledNaryM (c cT : CacheX) (m : FinMap Bell (Straight TM)) (b : Bell) :
+    Option (Straight TM × CacheX) :=
+  match Treap.get c.nary b with
+  | some s => some (s, c)
+  | none => (Treap.get m b).map fun s => (s, cT)
+
 /-- **`+scc-of`** (Hoon 3264) ON A HIT of `sccs` (3268): the stored set, `sccs` as it was.  `none` is a miss
 (where the Hoon runs `+tarjan`); the compile on demand calls `+scc-of` only at bells that the scan of the root
 reached, where it is a hit (`sccOf_demand`, `lemmas/Total/DemBridge.lean`). -/
