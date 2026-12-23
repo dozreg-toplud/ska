@@ -677,7 +677,8 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         have h0 := hNB r (PB.defs r (hreg r hr).2 (hnl r hr) (hno r hr))
         rw [hS5] at h0
         exact h0) rfl (fun _ ep body ha => by cases ha; exact hepB)
-  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailB (gul := gul) env code PreOK.envIf hE rp p hp region PQ
+  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailB (gul := gul) env code PreOK.envIf hE rp p hp region PQ.toH
+    (fun hT => hT.g _ _ _ _ _ _ _ _)
     (sK := rew s4 R) (by show sx.g.bo ≤ s4.g.bo; exact PB.bo_le) (by show s4.g.bo ≤ S5.g.bo; omega)
     (Nat.le_refl _) eo4
     (fun q hq p' hp' => by
