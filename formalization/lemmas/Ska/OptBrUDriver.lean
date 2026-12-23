@@ -11,7 +11,8 @@ at `DInvR bl BrU`: the bracket up to keys that are not count-safe (`lemmas/Ska/O
 
 * `brU_hops`, `brU_rub`, `brU_mid`, `brU_dead`, `brU_trim`: the five passes other than `+alias` keep `BrU`.  The
   first clause goes forward (`lemmas/Ska/OptTrimBrE.lean`), the second backward (`lemmas/Ska/OptCntBack.lean`).
-* **`AliasBrU pick`: A NAMED PREMISE** (owner: track OPT): `+alias` keeps `BrU`.  NOT proved.  `+alias` renames
+* **`AliasBrU pick`: REFUTED in run four (see its doc comment for the witness).**  It is a hypothesis of the
+  conditional lemmas below only, and no binder of the top.  It said: `+alias` keeps `BrU`.  `+alias` renames
   registers, and a key holds a register (`%clue`) or a list of them (`%defer`), so two keys can become one, and a
   key can become count-safe: rows (EXECUTED 2026-12-23, real Hoon, six points per round, 2,258 n-ary and 377 mono
   straights of set m4, the six wide sets and set S): the bracket up to the keys that are not count-consistent is
@@ -60,7 +61,24 @@ theorem brU_trim {bl bl' : Map Blob} {topo : List Nat} {rev : Map (List Nat)} (h
     | false => exact absurd (trimWalk_cnt hT.1 hT.2 hu hf) (hE k hk)
   exact ⟨E, K', hK', fun k hk hc => hE k hk (trim_cntBack hT.1 hT.2 h hc)⟩
 
-/-- **NAMED PREMISE (owner: track OPT): `+alias` keeps `BrU`.**  Not proved (the header has its rows). -/
+/-- **REFUTED (run four, 2026-12-23): `+alias` does NOT keep `BrU`; this statement is FALSE for every `pick`.**  Do
+not discharge anything through it; it is kept only because the lemmas below are true implications and show the
+shape of the driver proof for the invariant that replaces `BrU`.
+
+THE WITNESS (one block, `n-args` 1, no jump; `topo = [0]`, `rev` empty): block `0` has no parameter, the body
+`[mov 0 1, mov 0 2, hdp mean 0 f, hdp spot 0 f, hde mean 1 f, hde spot 2 f]` and the end `don 0`.  `DInvR bl BrU`
+holds: the structural clauses are trivial, and `BrU bl` holds with `E` = the four keys (read as frames without key
+the body is push, push, pop, pop; `(mean, 0)` and `(spot, 0)` reach the end `don` at count 1, `(mean, 1)` and
+`(spot, 2)` are popped at count 0).  `+alias` drops the two `mov` and renames `1` and `2` to `0`: the body becomes
+`[hdp mean 0 f, hdp spot 0 f, hde mean 0 f, hde spot 0 f]`.  There `(mean, 0)` and `(spot, 0)` are both count-safe
+(no op can crash, each count goes up once and down once, `0` at the end), so `E` may hold neither, and the plain
+bracket fails: the pop of `(mean, 0)` finds `(spot, 0)` on top.  So `BrU bl'` is false.
+
+WHY, in general: `+alias` (1) merges keys (it renames the registers of the keys), (2) drops ops that can crash
+(`cel`, `lob` of a known register), (3) cuts paths (a folded two-way end).  Each can make a key count-safe that was
+not, and a count-safe key need not be bracketed (crossing frames).  The rows of run three saw (3) on real code (the
+keys that are not count-consistent shrink behind `+alias` on 18 + 5 straights, the key keeping its name).  An
+invariant that `+alias` keeps must say which frame a key off the bracket shares. -/
 def AliasBrU (pick : List Nat → Nat) : Prop :=
   ∀ (n : Nat) (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) (f : Bool) (bl' : Map Blob),
     DInvR bl BrU → TopoInvR bl topo rev → aliasM pick n bl rev topo = some (f, bl') → BrU bl'
