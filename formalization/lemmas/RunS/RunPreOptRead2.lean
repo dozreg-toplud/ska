@@ -17,6 +17,8 @@ more conjuncts of track TOT's `PreOptN nex s` are fields of the walk's `Post` as
 * `qsrc` AT THE REGISTERS OF AN ENTRY AT A SOFT LABEL: such a register is in the family of the call that the label
   names ((PEND-FAM)), and a register of a family is the source of no request (`Home.src` of (FAM-HOME)); through
   TOT's `reads_reqOps1`.  It takes (FAM-HOME) of the state before, which the first state of the walk has.
+* `rsrc` (the source of a request is no register of the need of a request): (FAM-HOME) again, a register of the
+  need of a request being in the family of its call.
   NOT covered: `qsrc` at a register of the sure part or of an entry at a block (no invariant of the walk says that
   the source of a request is no such register).
 
@@ -68,6 +70,34 @@ theorem qsrcSoft_post {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} 
   obtain ⟨y, e', q, hy, -, hq, rfl⟩ := Total.reads_reqOps1 hop hr
   exact (hH p.o c hc x hfam).src y e' hy q hq
 
+/-- **`rsrc` of `PreOptN`** (the source of a request is no register of the need of a request, of any open call),
+from (FAM-HOME) before the call: a register of the need of a request is in the family of its call, and a register
+of a family is the source of no request (`Home.src`). -/
+theorem rsrc_post {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post sa sb goal region nex) (hF : FamHome sa) :
+    ∀ k k' op r, op ∈ reqOps sb.soft k → r ∈ Opt.aliasReads op →
+      unproxy sb.g.cond r ∉ (reqOps sb.soft k').filterMap Opt.aliasDst := by
+  intro k k' op r hop hr hm
+  obtain ⟨⟨hH, -, -⟩, -⟩ := P.fam hF
+  obtain ⟨y, e', q, hy, -, hq, rfl⟩ := Total.reads_reqOps1 hop hr
+  obtain ⟨x, e, q', hx, -, hq', hrq⟩ := Total.dsts_reqOps1 (show _ ∈ Total.dsts (reqOps sb.soft k') from hm)
+  exact (hH x e hx _ (Or.inr (Or.inl ⟨q', hq', hrq⟩))).src y e' hy q hq rfl
+
+/-- `rsrc` at the state that `+run` toward `%done` hands back, under the statics. -/
+theorem run_rsrc_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
+    (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    ∀ k k' op r, op ∈ reqOps s1.soft k → r ∈ Opt.aliasReads op →
+      unproxy s1.g.cond r ∉ (reqOps s1.soft k').filterMap Opt.aliasDst := by
+  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+    simpa [runModel] using hrun
+  have H := (closesPA_empty (gul := gul) (ans := default) (Ev := False) hst hsound hcl).flat CGoalL.done []
+    (GenSf.ofGen gen0) s1 nex h' trivial (EnvIf.any _) stOK_gen0 trivial
+    ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
+  exact rsrc_post H.2.1 (FamHome.ofNone fun x => HoonMap.get_empty x)
+
 /-- **The same at the state that `+run` toward `%done` hands back, under the statics** (the closure at the empty
 table), from the first state of the walk. -/
 theorem run_preOptRead2_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
@@ -93,5 +123,7 @@ theorem run_preOptRead2_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
 #print axioms Formalization.SkaModel.RunSpec.preOptRead2_post
 #print axioms Formalization.SkaModel.RunSpec.qsrcSoft_post
 #print axioms Formalization.SkaModel.RunSpec.run_preOptRead2_static
+#print axioms Formalization.SkaModel.RunSpec.rsrc_post
+#print axioms Formalization.SkaModel.RunSpec.run_rsrc_static
 
 end Formalization.SkaModel.RunSpec
