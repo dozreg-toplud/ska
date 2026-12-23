@@ -5,3 +5,8 @@
     simp=['goalNoun_pick', 'goalNoun_done', 'goalNoun_next', 'Tag.pick', 'Tag.done', 'Tag.next', 'lazyNoun_mk', 'sureNoun_eq',
           'listNoun', 'Jmp.toNoun_mk', 'HoonSet.toNoun_empty', 'needNoun', 'Tag.none'],
     imports=['lemmas.Link.Mold.Goal']),
+# A jug keyed and filled by nouns (`pend.jets`, `core.jets` of the driver: `JugN` of lemmas/Link/Drv/JugD.lean), and
+# its sets.  First reader: the wet gate `+uni-ju` (Hoon 1071), whose sample is `(jug)`.
+# The encoders in the words of the class `Treap` (as helper k1's `(jug ring bell)`): the library links read them so.
+'(set *)': dict(type='FinMap Noun Unit', enc='(Ana.Treap.setNoun {})', simp=[], imports=['lemmas.Link.Pg.JugN']),
+'(jug * *)': dict(type='FinMap Noun (FinMap Noun Unit)', enc='(Ana.Treap.toNoun Ana.Treap.setNoun {})', simp=[], imports=['lemmas.Link.Pg.JugN']),
