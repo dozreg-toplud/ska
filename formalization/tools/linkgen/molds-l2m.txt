@@ -1,0 +1,4 @@
+# Track L2M's molds (format: the head of molds.txt).
+# `$@(~ *)`: the sample `ned` of `+need-fits` (Hoon line 3816), a need or a shape read as a bare noun.  The model
+# `needFits` (lemmas/Run/Model/Ska/BakeNeed.lean) takes a `Need`: the mold is `need` under another name.
+'$@(~ *)': dict(type='Need', enc='(needNoun {})', fn='needNoun', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
