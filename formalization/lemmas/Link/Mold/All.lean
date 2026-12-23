@@ -27,6 +27,7 @@ import lemmas.Link.Mold.LookSet
 import lemmas.Link.Mold.NextResolved
 import lemmas.Link.Mold.Nomm
 import lemmas.Link.Mold.Op
+import lemmas.Link.Mold.Past
 import lemmas.Link.Mold.PoleList
 import lemmas.Link.Mold.Raw
 import lemmas.Link.Mold.Regs
