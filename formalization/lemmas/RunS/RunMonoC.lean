@@ -421,6 +421,12 @@ theorem MonoC.emitTry {s : GenSf TM} (h : MonoC s)
   cases hb
   exact Or.inr hM
 
+/-- The default evidence of an emit lemma of `BlkShape` (`RunBlkShape.lean`) that the body of the new block is
+guarded: no op, or no `%hed` / `%tal` among the ops. -/
+macro "ops_celO" : tactic => `(tactic| first
+  | exact opsCel_nil
+  | exact OpsCel.of_noSplit (by simp [splitOf]))
+
 end Formalization.SkaModel.RunSpec
 
 #print axioms Formalization.SkaModel.RunSpec.MonoC.step
