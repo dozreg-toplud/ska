@@ -144,18 +144,21 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   -- the pass of (HOME): `+into` as a step of the families (`into_fam`, a leaf until the thirty-eighth run)
   have hFS : FamG s1 laz → FamG s2 don ∧ FamG s2 rcp ∧ FamFr s1 s2 := fun hG =>
     into_fam (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1 hG
+  have hSh12 : BlkShape s1 → BlkShape s2 :=
+    into_shape (nex := ⟨laz, th⟩) h1 hok (by obtain ⟨b, hb, _⟩ := G.th_blk; exact unpM_lt hok (by rw [hb]; rfl))
+      G.th_args (par_nil_of_unp G.th_blk)
   have Fh : PostN s1 s2 laz th region ⟨rcp, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (into_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (into_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo hEJ (fun hG => ⟨(hFS hG).2.1, (hFS hG).2.2⟩)
-      (into_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1)
+      (into_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12
   have Ft : PostN s1 s2 laz th region ⟨don, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (into_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (into_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo hEJ (fun hG => ⟨(hFS hG).1, (hFS hG).2.2⟩)
-      (into_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1)
+      (into_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12
   have hp2 : pre s2 := hpre.same so2 hp1
   -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
   have gX : ∀ q ∈ entries (A 0) rcp whole ++ entries (A 0) don whole, E s2 q := fun q hq => by
@@ -194,6 +197,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     · refine ⟨?_, lazyRegs_past s2 ⟨rcp, jmp0 o⟩⟩
       have X : CallExt s2 (pastS s2 (jmp0 o) region) region :=
         { ok := Pst.ok
+          shape := Pst.shape
           bo_le := Pst.bo_le
           re_le := Pst.re_le
           frame := fun x hx => by rw [pastS_get, if_neg (by omega)]

@@ -105,6 +105,7 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     (P : PostN sa sb (ofSure laz.sure) th region nex) : PostN sa sb laz th region nex :=
   have noE : ∀ {x : Req}, x ∈ entries (A 0) (ofSure laz.sure) whole → False := fun hx => by cases hx
   { ok := P.ok
+    shape := P.shape
     defs := P.defs.wide (fun x _ h => lazyRegs_sure h)
     once := P.once
     bo_le := P.bo_le
@@ -500,7 +501,7 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
       RunEqNA ans gul env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have X : CallExt sa sa region :=
     ⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl,
-      fun _ _ h => Or.inl h, fun _ _ => rfl, Owns.refl _⟩
+      fun _ _ h => Or.inl h, fun _ _ => rfl, Owns.refl _, fun h => h⟩
   obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X hps hG.th_args hG.th_blk
     hG.th_soft (surP := Sure.bunt) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr)
     (fun r hr => by cases hr) trivial rfl

@@ -408,6 +408,16 @@ theorem runFrom_hop_prep {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : No
 theorem aliasDst_mem {p : Pole} {d : Nat} (h : Opt.aliasDst p = some d) : d ∈ Opt.poleRegs p := by
   cases p <;> simp [Opt.aliasDst] at h <;> subst h <;> simp [Opt.poleRegs]
 
+/-- (BLK-SHAPE) the step of `Prep`: ops in front of blocks change no parameter and no terminator. -/
+theorem BlkShape.prepB {s s' : GenSf TM} (h : BlkShape s) {K : Nat → List Pole} {g' : Comp.Gen TM}
+    (hp : Prep K s.g g') (e : s'.g.blocks = g'.blocks) : BlkShape s' :=
+  h.keep (fun o => by
+    rw [e, hp.blocks]
+    cases HoonMap.get s.g.blocks o <;> rfl)
+
+theorem BlkShape.prep {s : GenSf TM} (h : BlkShape s) {K : Nat → List Pole} {g' : Comp.Gen TM}
+    (hp : Prep K s.g g') : BlkShape (⟨g', s.soft, s.sofp⟩ : GenSf TM) := h.prepB hp rfl
+
 /-- `StOK` of a state with ops in front of its blocks, when the ops name registers below the new `re-gen`. -/
 theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen TM} (hp : Prep K s.g g')
     (hK : ∀ o, ∀ p ∈ K o, ∀ x ∈ Opt.poleRegs p, x < g'.re) (hK0 : NoPl s K) : StOK ⟨g', s.soft, s.sofp⟩ := by

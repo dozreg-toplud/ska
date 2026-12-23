@@ -95,6 +95,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have X0 : CallExt s1 (emitS s1 ⟨[], [], Termin.bom none⟩) region :=
     { ok := StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs])
         (by simp [finTargets])
+      shape := fun hS => hS.emitEnd hok.toLab _ _ rfl
       bo_le := Nat.le_succ _
       re_le := Nat.le_refl _
       frame := fun o ho => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]

@@ -106,6 +106,7 @@ theorem alloc_rew {lo : NeedOrd} {sa s0 : GenSf TM} {l : Need}
 theorem CallExt.rew {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 region) {N : Nat}
     (hN : N ≤ s1.g.re) : CallExt (rew s1 N) s3 region where
   ok := X.ok
+  shape := fun h => X.shape (h.same rfl)
   bo_le := X.bo_le
   re_le := Nat.le_trans hN X.re_le
   frame := X.frame
@@ -150,6 +151,7 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
     fun hx => by cases hx
   exact
     { ok := P.ok
+      shape := fun hS => P.shape ((KF.shape (hS.same rfl)).same rfl)
       defs := fun x hx hn hd => P.defs x hx (fun h => by have := mem_regs_thisS h; omega)
         (NoDef.same (s := s1) (s' := rew s1 sa.g.re)
           (KF.defs x (Nat.lt_of_lt_of_le hx hM) hn (NoDef.same (s := sa) (s' := rew sa M) hd rfl rfl rfl))
@@ -633,7 +635,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have X0 : CallExt s1 s3 region := by
     rw [hs3]
     exact call_ext hok1 out pro hout hre1 pl b (flattenNeed subNed)
-      (fun x hx => by have := (hreg x hx).2; omega) hpl region MID.nsoft
+      (fun x hx => by have := (hreg x hx).2; omega) hpl region MID.nsoft (par_nil_of_unp MID.blk)
   have X : CallExt (rew s1 sa.g.re) s3 region := X0.rew (by omega)
   have hso3 : s3.soft = s1.soft := by rw [hs3]; rfl
   have hco3 : s3.g.cond = s1.g.cond := by rw [hs3]; rfl
@@ -1065,6 +1067,7 @@ theorem two_callS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nq nex : NextL LS} {M : Nat}
     (hM : sa.g.re ≤ M) (Pq : Post (rew sa M) s1 goal region nq)
     (Pp : PostN (rew s1 sa.g.re) sb nq.laz nq.th region nex) : Post sa sb goal region nex where
+  shape := fun hS => Pp.shape ((Pq.shape (hS.same rfl)).same rfl)
   names := fun x ep hx _ hep _ hq =>
     Pp.names x ep hx (fun h => by have h1 : M ≤ x := (Pq.regs x h).1; omega)
       (Nat.lt_of_lt_of_le hep Pq.bo_le)
@@ -1531,8 +1534,9 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
     (hN : NoJmp sa nex.th.there → NoJmp sb nex.th.there) (hE : ELt sa → EJ sa.g.bo sa sb (PickT goal))
     (hB : SoftTop sa → BornP sa.g.bo sb nex.th.there) (hC : SoftTop sa → ChainN sa.g.bo sb)
     (hF : FamHome sa → FamG sb nex.laz ∧ FamFr sa sb)
-    (hNm : Names sa sb (fun _ => False) (fun _ => False)) :
+    (hNm : Names sa sb (fun _ => False) (fun _ => False)) (hSh : BlkShape sa → BlkShape sb) :
     Post sa sb goal region nex where
+  shape := hSh
   names := hNm
   fam := hF
   edges := hE
@@ -1604,7 +1608,7 @@ theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (go
     show t ≠ sa.g.bo
     omega))) P.born P.chain (fun hH => P.fam (FamG.ofSureFree hH (fun x hx => by cases hx)))
     ((P.names).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
-      (fun _ _ ⟨q, hq, _⟩ => by cases hq))
+      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) P.shape
 
 /-- The step of the block `[~ ~ jump-op]` for a jump op with arguments, `%jmp` or `%jmf`, when its requests can
 be honoured and its argument registers hold nouns: the oracle's answer is the outcome. -/
@@ -1633,6 +1637,8 @@ theorem jump_ext {sa : GenSf TM} (hok : StOK sa) {M : Nat} (hM : sa.g.re ≤ M) 
       rcases hfin with rfl | ⟨n, rfl⟩ <;> simp [Opt.finRegs] at hx <;> exact hv x hx
   exact
     { ok := ok3
+      shape := fun hS => (BlkShape.same (s' := rew sa M) hS rfl).emitEnd (StOK_rew hok hM).toLab _ _
+        (by rcases hfin with rfl | ⟨n, rfl⟩ <;> rfl)
       bo_le := Nat.le_succ _
       re_le := hM
       frame := fun o ho => by

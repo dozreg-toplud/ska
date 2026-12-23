@@ -123,6 +123,8 @@ structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex 
   and no register of the need handed back -/
   defs : Defs s s' (fun x => x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second)
   once : Once s' nex.laz
+  /-- (BLK-SHAPE), since 2026-12-23 (run 43): a hop block and ops in front of blocks -/
+  shape : BlkShape s → BlkShape s'
 
 /-- `+copy` changes the open code of no block of a bond: its ops go in front of the blocks of the entries of the
 second need, and the place of an entry is no block of a bond. -/
@@ -346,7 +348,7 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       rcases List.mem_append.1 (hPN.mem_iff.1 hx) with h | h
       · obtain ⟨t, ht, hxt⟩ := List.mem_flatMap.1 h
         exact d2 t ht hxt
-      · exact ndTU d (List.mem_flatMap.2 ⟨t', ht', d1⟩) d h rfl⟩
+      · exact ndTU d (List.mem_flatMap.2 ⟨t', ht', d1⟩) d h rfl, fun h => (h.emitHop hok.toLab [] C.goal.th_args (unpM_lt hok (by rw [hbt]; rfl)) (par_nil_of_unp C.goal.th_blk)).prep P⟩
   · -- the entries of the need handed back
     intro q hq
     obtain ⟨e, he, heo⟩ := X.ent q hq

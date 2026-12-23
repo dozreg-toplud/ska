@@ -254,6 +254,8 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
     refine ⟨?_, ?_, ?_, ?_, rfl, rfl⟩
     · exact
         { ok := ok5
+          shape := fun hS => BlkShape.same (s := emitS s4 ⟨[], [], Termin.hop nex0.th⟩)
+            ((P.shape hS).emitHop P.ok.toLab [] P.th_args ht (par_nil_of_unp P.th_blk)) rfl
           bo_le := by show sa.g.bo ≤ s4.g.bo + 1; omega
           re_le := hre
           frame := fun x hx hl h1 h2 => by rw [U x (by omega)]; exact P.frame x hx hl h1 h2

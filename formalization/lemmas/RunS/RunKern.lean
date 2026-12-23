@@ -937,6 +937,8 @@ structure KernPost (s : GenSf TM) (gb : Gen TM) (o : Nat) (laz : Lazy LS) (r : N
   /-- (DEFS), since 2026-12-17: the ops of `+kern` define registers of the need and new ones, and not `r` -/
   defs : Defs s ⟨gb, s.soft, s.sofp⟩ (fun x => x ∈ lazyRegs laz)
   nodef : NoDef ⟨gb, s.soft, s.sofp⟩ r
+  /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
+  shape : BlkShape s → BlkShape ⟨gb, s.soft, s.sofp⟩
 
 /-- **The law of `+kern`** (Hoon line 5109), whatever soft calls are open, at a block `o` without parameters
 that is no block of a bond, for a need with no entry at a soft label whose registers are in the state, none
@@ -1018,7 +1020,7 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
           rcases this with h | h
           · have h' : s.g.re + 1 ≤ d := h
             omega
-          · have := hG.regs d h; omega)⟩
+          · have := hG.regs d h; omega), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).prepB hwk.prep rfl⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -1234,6 +1236,8 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) (gul
   nojmp : NoJmp s o → NoJmp s' o
   /-- (OWN), since 2026-12-20: the new block belongs to no call -/
   own_o : Own s' o
+  /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
+  shape : BlkShape s → BlkShape s'
 
 /-- The law of `+kerf` from its two steps: the hop block is `hopS s th`, and `+kern` runs at it. -/
 theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen TM}
@@ -1268,7 +1272,7 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
       KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef,
     fun hj => (hj.emit _ (fun hm => by
       have e : s.g.bo = th.there := List.mem_singleton.1 hm
-      omega)).keepU KP.keep KP.absent, (Own.of_ge hok (Nat.le_refl _)).same rfl⟩
+      omega)).keepU KP.keep KP.absent, (Own.of_ge hok (Nat.le_refl _)).same rfl, fun hS => KP.shape (hS.emitHop hok.toLab [] hG.th_args ht (par_nil_of_unp hG.th_blk))⟩
   · intro x hx hno
     show HoonMap.get (unpM gb) x = _
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]

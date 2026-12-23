@@ -190,6 +190,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
   refine ⟨S, ?_, ?_, g⟩
   · exact
       { ok := P.ok
+        shape := P.shape
         bo_le := P.bo_le
         re_le := P.re_le
         frame := fun o ho hl _ _ => P.frame o ho hl (fun x hx => (noE hx).elim) (fun ⟨x, hx, _⟩ => noE hx)
@@ -312,6 +313,7 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
   refine ⟨?_, ?_⟩
   · exact
       { ok := P.ok
+        shape := fun hS => P.shape (KF.shape hS)
         own := OwnP.trans KF.ownA.owns P.own (by omega) (fun h1 h2 => by
           have e : nex.th.there = o := P.th_new.resolve_left (by omega)
           rw [e]; exact KF.own_o)

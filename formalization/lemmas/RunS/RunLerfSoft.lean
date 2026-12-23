@@ -1505,6 +1505,15 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
       h.pro h.req
   refine
     { ok := ok5S
+      shape := fun hS => by
+        have h1 : BlkShape (⟨g1, s.soft, s.sofp⟩ : GenSf TM) := hS.same (by rw [hg1])
+        have h2 : BlkShape s2 := by
+          rw [hs2]
+          exact h1.emitHop hok1.toLab [] hG.th_args
+            (by show th.there < g1.bo; rw [hbo1]; exact unpM_lt hok (by rw [hbt]; rfl))
+            (fun b2 hb2 => par_nil_of_unp hG.th_blk b2 (by rw [hg1] at hb2; exact hb2))
+        have h3 : BlkShape s3 := sw.shp hok2.gok s2 s3 rfl rfl h2
+        exact sa.shp ok4 ⟨g4, s3.soft, s3.sofp⟩ _ rfl rfl (h3.same (by rw [C.rest]))
       defs := fun y hy hn h => ND5 y (fun hm => by
           obtain ⟨p, hp, hd⟩ := List.mem_filterMap.1 hm
           rcases List.mem_append.1 ((C.lop p hp).dst hd) with h1 | h1

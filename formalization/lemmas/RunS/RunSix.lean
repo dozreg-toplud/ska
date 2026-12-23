@@ -296,6 +296,21 @@ theorem sixMid_tags (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (o : Nat) :
   show HoonMap.get (HoonMap.put (HoonMap.put s.g.tags s.g.bo region) (s.g.bo + 1) region) o = _
   rw [HoonMap.get_put, HoonMap.get_put]
 
+/-- (BLK-SHAPE) `+sect` in the walk (the state of `sect_plain`): the blocks `yes` and `nuh` hop to the two ways
+of the branches, without arguments.  Owed by the caller: the two targets are below `bo-gen` and have no parameter
+if they are blocks (`Post.th_blk` of the two branches through `par_nil_of_unp`). -/
+theorem sixMid_shape {s : GenSf TM} (h : BlkShape s) (hok : Lab s) {j0 j1 : Jmp}
+    (region : List Nat) (a0 : j0.args = []) (a1 : j1.args = []) (l0 : j0.there < s.g.bo) (l1 : j1.there < s.g.bo)
+    (b0 : ∀ b2, HoonMap.get s.g.blocks j0.there = some b2 → b2.par = [])
+    (b1 : ∀ b2, HoonMap.get s.g.blocks j1.there = some b2 → b2.par = []) :
+    BlkShape (sixMid s j0 j1 region) := by
+  have h1 := h.emitHop hok [] a0 l0 b0
+  have L1 := hok.emitS (b := ⟨[], [], Termin.hop j0⟩)
+    (fun t ht => by simp only [finTargets, List.mem_singleton] at ht; subst ht; exact l0)
+  have h2 := h1.emitHop L1 [] (th := j1) a1 (by show j1.there < s.g.bo + 1; omega)
+    (fun b2 h2 => b1 b2 (by rw [← get_emitS_lt s ⟨[], [], Termin.hop j0⟩ l1]; exact h2))
+  exact h2.same rfl
+
 /-- The blocks `yes` and `nuh` are a goal `%pick` of the state `sixMid`. -/
 theorem sixMid_goal {s : GenSf TM} (hok : StOK s) (j0 j1 : Jmp) (region : List Nat) :
     GoalOK (sixMid s j0 j1 region) (CGoalL.pick (jmp0 s.g.bo) (jmp0 (s.g.bo + 1)) : CGoalL LS) :=
@@ -674,6 +689,8 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
   chain : ∀ n, n ≤ s2.g.bo → ChainN n s2 →
     (n ≤ nex0.th.there → nex0.th.there < s2.g.bo → OwnLP s2 nex0.th.there) →
     (n ≤ nex1.th.there → nex1.th.there < s2.g.bo → OwnLP s2 nex1.th.there) → ChainN n s7
+  /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
+  shape : BlkShape s2 → BlkShape s7
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
     (f : Form) (q : Req) (hq : q ∈ entries v nex0.laz f) : s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := by
@@ -1248,7 +1265,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           (fun a => PC.th_nojmp (NoJmp.of_ge hok5 a))
       exact BornP.gate PC.ok.epiLt (by omega) b6 (fun x hx => by rw [L.soft]; exact PC.ok.soft_none hx)
         (RecFr.of_lt (fun o _ => by rw [L.soft])) L.edges (Or.inl hth7)
-        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam, ?names, ?chain⟩, ?_, ?_⟩
+        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam, ?names, ?chain, fun h => L.shape (PC.shape (by rw [hs5]; exact sixMid_shape h B.ok.toLab rb ha0 ha1 ht0 ht1 (par_nil_of_unp B.b0) (par_nil_of_unp B.b1)))⟩, ?_, ?_⟩
   case chain =>
     -- (CHAIN): two hop blocks toward the `then`s of the branches, the test toward them, `+copy`
     intro n hn h2 o0 o1
@@ -1810,7 +1827,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         (fun g hg hge => absurd (GoalOK.pickT_lt hok0 hG hg) (Nat.not_lt.2 hge)) (P0.born P1.ok.softTop)
         P0.recFr (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
       (BornP.keep P1.ok.epiLt P1.bo_le (P1.born hs) (P0.born P1.ok.softTop) P0.recFr
-        (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names, ?chain⟩, ?_, g7⟩
+        (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names, ?chain, fun h => T.shape (P0.shape (P1.shape h))⟩, ?_, g7⟩
   case chain =>
     intro hs
     refine T.chain s0.g.bo (Nat.le_trans P1.bo_le P0.bo_le)

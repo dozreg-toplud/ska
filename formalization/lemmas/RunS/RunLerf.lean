@@ -328,6 +328,8 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   /-- (NAMES), since 2026-12-22 (run 38, second part): an old register that is none of the need and is quiet at
   an old block that holds no entry of the need is quiet there behind `+lerf` -/
   names : Names s s' (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)
+  /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
+  shape : BlkShape s → BlkShape s'
 
 /-- **The law of `+lerf`** (Hoon line 4896), whatever soft calls are open, for a `next` that is a goal of the
 state and has no entry at a soft label, with (TAG), (LAXIN) and no pair of two `%none`s in its sure need. -/
@@ -501,6 +503,15 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
       h.pro h.req
   refine
     { ok := ok5S
+      shape := fun hS => by
+        have h1 : BlkShape (⟨g1, s.soft, s.sofp⟩ : GenSf TM) := hS.same (by rw [hg1])
+        have h2 : BlkShape s2 := by
+          rw [hs2]
+          exact h1.emitHop hok1.toLab [] hG.th_args
+            (by show th.there < g1.bo; rw [hbo1]; exact unpM_lt hok (by rw [hbt]; rfl))
+            (fun b2 hb2 => par_nil_of_unp hG.th_blk b2 (by rw [hg1] at hb2; exact hb2))
+        have h3 : BlkShape (⟨g3, s.soft, s.sofp⟩ : GenSf TM) := sw.shp hok2.gok s2 _ rfl rfl h2
+        exact sa.shp ok4 ⟨g4, s.soft, s.sofp⟩ _ rfl rfl (h3.same (by rw [C.rest]))
       defs := fun y hy hn h => ND5 y (fun hm => by
           obtain ⟨p, hp, hd⟩ := List.mem_filterMap.1 hm
           rcases List.mem_append.1 ((C.lop p hp).dst hd) with h1 | h1
