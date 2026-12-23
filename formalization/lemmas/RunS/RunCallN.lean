@@ -1,5 +1,6 @@
 import lemmas.RunS.RunCall
 import lemmas.RunS.RunVwComb
+import lemmas.RunS.RunFrontVSite
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -245,7 +246,12 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
         obtain ⟨K, hK⟩ := KF.keep x b hb
         obtain ⟨b2, hb2, hp2⟩ := P.keep x _ hK
         exact ⟨b2, hb2, hp2⟩
-      vw := fun _ hT _ _ => hT.n _ _ _ _ _
+      vw := fun _ hT hok hG =>
+        kerf_then_vw (gul := gul) (sa := sa) (s := rew sa M) (s1' := rew s1 sa.g.re) KF (StOK_rew hok hM)
+          (⟨hG.th_args, hG.th_blk, hG.th_soft, hG.ent, fun r hr => Nat.lt_of_lt_of_le (hG.regs r hr) hM,
+            hG.nodup, hG.ncond, fun x hx => NoDef.same (s := sa) (s' := RunSpec.rew sa M) (hG.once x hx) rfl rfl rfl,
+            ⟨fun h => hG.own.th h, fun q hq => hG.own.ent q hq⟩, hG.cel.same rfl⟩ : GoalN (rew sa M) laz th)
+          (hV hT) rfl rfl rfl rfl rfl hM rfl rfl rfl rfl (by show sa.g.bo ≤ s1.g.bo; omega) (Nat.le_refl _)
       front := fun x b hx hb _ => by
         obtain ⟨K, hK⟩ := KF.keep x b hb
         exact front_trans hK (P.front x _ (by show x < s1.g.bo; omega) hK (fun y hy => (noE hy).elim))
