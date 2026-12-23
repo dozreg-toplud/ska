@@ -145,7 +145,8 @@ theorem trimWalk_inv {bl : Map Blob} {rev : Map (List Nat)} {K : Nat → List (O
     · have hpo : p ≠ o := fun e => hop (e ▸ hp)
       obtain ⟨c, g, hc, hg, hle, hs⟩ := hw p hp hr bp hbp
       refine ⟨c, g, by simp [HoonMap.get_put, hpo, hc], hg, hle, hs.mono fun k hk => ?_⟩
-      have := trimBody_uns_mono b.body (trimOpen rev out o) uns k hk
+      have := trimBody_uns_mono b.body (trimOpen rev out o) _ k
+        (Uns.rule_mono (trimPre rev out o) (trimOpen rev out o) hk)
       split
       · exact this
       · simp [Uns.add, this]
@@ -162,7 +163,7 @@ theorem trimWalk_inv {bl : Map Blob} {rev : Map (List Nat)} {K : Nat → List (O
           obtain ⟨gq', hgq', hK⟩ := hbr.2 q bq hq hbq
           rw [brBody_det hgq hgq', ← hK j hj] at hle
           exact trimOpen_cntLe (hrev q bq j (List.mem_append_left _ hqm) hbq hj) hc hle
-      obtain ⟨hle, hs⟩ := walk_step_safe (uns := uns) hg ho
+      obtain ⟨hle, hs⟩ := walk_step_safe (uns := uns.rule (trimPre rev out p) (trimOpen rev out p)) hg ho
       exact ⟨_, g, by simp [HoonMap.get_put], hg, hle, hs⟩
 
 /-- **The unsafe keys of the walk meet `SafeAt` at every reachable block.** -/
