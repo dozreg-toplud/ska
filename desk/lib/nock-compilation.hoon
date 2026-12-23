@@ -5538,8 +5538,14 @@
     =/  tom=(map @ @uvre)
       (malt (turn tops.cut |=([q=@ r=@uvre ned=need] [q r])))
     ::
+    ::  the head of a trap is its arm's formula, which the renderer runs:
+    ::  the bell has it, whatever its sock knows there
+    ::
+    =/  kno=sock
+      ?.  ?=(%mean kin.s)  less.b.s
+      (knit:so [& fol.b.s] (tel:so less.b.s))
     =^  [wal=(list soft-walk) kon=(list pole) rub=@uvre]  gen
-      (soft-cons ned.s tom less.b.s)
+      (soft-cons ned.s tom kno)
     ::  A trap whose arm lacks a part is pushed as the plain interpreter
     ::  pushes it: the trap itself, which is the subject of its arm, for
     ::  the renderer to run.  The epilogue of that frame is another: it

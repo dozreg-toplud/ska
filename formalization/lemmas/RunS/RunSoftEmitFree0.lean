@@ -726,7 +726,7 @@ theorem k0_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
     ∃ bH wal kon rub g2 sP0 fail sP,
       HoonMap.get s.g.blocks e.head = some bH ∧ bH.par = [] ∧ bH.fin = Termin.hop (jmp0 o) ∧
       HoonMap.get s.g.blocks e.last = some ⟨[], [], Termin.hop (jmp0 e.plain)⟩ ∧
-      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 =
+      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 (softKno e) g1 =
         some ((wal, kon, rub), g2) ∧
       g1.re ≤ g2.re ∧ rub < g2.re ∧
       sP0.g.re = g2.re + 3 ∧ sP0.g.bo = s.g.bo + 3 ∧ sP0.g.cond = s.g.cond ∧
@@ -1058,7 +1058,7 @@ theorem soft_emit_free0 {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
       unproxy s.g.cond q.1 ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
     (hNP : ∀ k c, HoonMap.get s.g.cond k = some c → ∀ q ∈ e.req, c.1 ∉ flattenNeed q.2.1)
     (hSubj : ∀ wal kon rub g2,
-      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 =
+      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 (softKno e) g1 =
         some ((wal, kon, rub), g2) →
       SubjFreeOK O scry s rq o e topsC g1.re wal (bO.body.map (renPole (unproxy s.g.cond)))
         (kon.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond rub))
