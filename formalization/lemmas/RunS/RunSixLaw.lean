@@ -314,6 +314,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
         born := fun hs => hP.bornAfter L.ok.lite (by omega) (BornP.same hs L.soft _)
         chain := fun hs => hP.chainAfter L.ok (by omega) (ChainN.ofSame hs L.soft)
           (fun _ _ => OwnLP.of_top hs L.ok L.soft (Nat.le_refl _))
+        shape := fun h => hP.shape (L.shape h)
         soft_keys := fun o ho h => hP.soft_keys o (by omega) (by rw [L.soft]; exact h)
         soft_old := fun o ho _ => by
           rw [hP.soft_old o (by omega) (fun x hx => (noE hx).elim), L.soft]

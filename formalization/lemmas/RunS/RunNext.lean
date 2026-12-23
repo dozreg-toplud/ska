@@ -540,6 +540,9 @@ structure PostN1 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   has its `plain` at a new label, every edge into its `last` is from the block of its bond, and every edge into
   its `plain` is from its `last`. -/
   chain : SoftTop sa → ChainN sa.g.bo sb
+  /-- (BLK-SHAPE), since 2026-12-23 (Fable 5.2, run 43): the pass of the shape of the blocks (`BlkShape`,
+  `RunBlkShape.lean`). -/
+  shape : BlkShape sa → BlkShape sb
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
 structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop

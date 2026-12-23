@@ -61,6 +61,7 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
     (hNm : Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG))
       (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) :
     PostN s1 s3 (ofSure surG) thG region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
+  shape := X.shape
   names := hNm
   fam := hF
   edges := fun _ => hEJ
@@ -281,6 +282,7 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
   refine ⟨?_, ?_⟩
   · exact
       { ok := P0.ok
+        shape := P0.shape
         th_nojmp := P0.th_nojmp
         own := hG.ownP hok (OwnAll.sameF rfl (BFr.of_all (fun _ => rfl))) (Or.inr rfl) (fun _ _ => rfl) (fun q hq => by cases hq)
         bo_le := P0.bo_le
@@ -591,7 +593,8 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have hpro : pro < s1.g.re := G1.regs pro hpm
   have hpc : HoonMap.get s1.g.cond pro = none := G1.ncond pro hpm
   have X0 : CallExt s1 (emitS (reS s1) ⟨[], [Pole.inc s1.g.re pro], Termin.hop (jmp0 t)⟩) region := by
-    refine ((CallExt.refl hok1 region).re).emit _ ?_ ?_ ?_ ?_
+    refine ((CallExt.refl hok1 region).re).emit (hNew := newOK_hop (t := jmp0 t) List.nodup_nil rfl (by simp [jmp0])
+      (jmpOK_nil rfl (par_nil_of_unp ⟨bt, hbt, hpt⟩))) _ ?_ ?_ ?_ ?_
     · intro x hx
       simp [finTargets, jmp0] at hx
       rw [hx]; exact ht
@@ -990,10 +993,12 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have e2r : (forlS s1 r o).g.re = s1.g.re + 2 := rfl
   have e2b : (forlS s1 r o).g.bo = s1.g.bo + 3 := rfl
   have X12 : CallExt s1 (forlS s1 r o) region := forlS_ext hok1 region r o ht hst hr
+    (par_nil_of_unp ⟨bt, hbt, hpt⟩)
   have hok2 := X12.ok
   have X0 : CallExt s1 (emitS (reS (forlS s1 r o)) ⟨[], [], Termin.clq (forlS s1 r o).g.re
       (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩) region := by
-    refine (X12.re).emit _ ?_ ?_ ?_ ?_
+    refine (X12.re).emit (hNew := newOK_two (z := jmp0 (s1.g.bo + 1)) (o := jmp0 (s1.g.bo + 2)) List.nodup_nil rfl rfl rfl
+      (forlS_noPar s1 r o).1 (forlS_noPar s1 r o).2) _ ?_ ?_ ?_ ?_
     · intro x hx
       simp [finTargets, jmp0] at hx
       show x < (forlS s1 r o).g.bo
@@ -1252,6 +1257,7 @@ theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region
     (Pp : PostN1 (rew s1 R) sb nq.laz nq.th region nex) (hF : FamP sa sb laz nex.laz)
     (hNm : Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
     PostN sa sb laz th region nex where
+  shape := fun hS => Pp.shape ((Pq.shape hS).same rfl)
   names := hNm
   fam := hF
   born := fun hs => Pp.bornAfter (Pq.ok.lite.same rfl rfl rfl) (n := sa.g.bo) Pq.bo_le
@@ -1532,10 +1538,12 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have e2r : (forlS s1 r o).g.re = s1.g.re + 2 := rfl
   have e2b : (forlS s1 r o).g.bo = s1.g.bo + 3 := rfl
   have X12 : CallExt s1 (forlS s1 r o) region := forlS_ext hok1 region r o ht hst1 hr
+    (par_nil_of_unp ⟨bt, hbt, hpt⟩)
   have hok2 := X12.ok
   have X13 : CallExt s1 (emitS (forlS s1 r o) ⟨[], [], Termin.eqq sa.g.re (sa.g.re + 1) (jmp0 (s1.g.bo + 1))
       (jmp0 (s1.g.bo + 2))⟩) region := by
-    refine X12.emit _ ?_ ?_ ?_ ?_
+    refine X12.emit (hNew := newOK_two (z := jmp0 (s1.g.bo + 1)) (o := jmp0 (s1.g.bo + 2)) List.nodup_nil rfl rfl rfl
+      (forlS_noPar s1 r o).1 (forlS_noPar s1 r o).2) _ ?_ ?_ ?_ ?_
     · intro x hx
       simp [finTargets, jmp0] at hx
       show x < (forlS s1 r o).g.bo
@@ -1952,7 +1960,8 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
   have hok2 : StOK (reS (reS sa)) := StOK_re (StOK_re hok)
   have X0 : CallExt sa (emitS (reS (reS sa)) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
       Termin.hop (jmp0 tt)⟩) region := by
-    refine ((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_
+    refine ((CallExt.refl hok region).re.re).emit (hNew := newOK_hop (t := jmp0 tt) List.nodup_nil rfl (by simp [jmp0])
+      (jmpOK_nil rfl (par_nil_of_unp ⟨bt, hbt, hpt⟩))) _ ?_ ?_ ?_ ?_
     · intro x hx
       simp [finTargets, jmp0] at hx
       rw [hx]; exact ht

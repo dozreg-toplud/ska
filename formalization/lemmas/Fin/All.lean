@@ -131,6 +131,8 @@ import lemmas.Fin.FinTries
 import lemmas.Run.Model.Ska.FuelSame
 import lemmas.Fin.FinGapJ
 import lemmas.Fin.FinFall
+import lemmas.Fin.FinFallRead
+import lemmas.Fin.FinNeedDetS
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 

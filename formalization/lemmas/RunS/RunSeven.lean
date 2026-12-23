@@ -254,6 +254,7 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
     obtain ⟨g1, f1⟩ := Pq.fam hH
     obtain ⟨g2, f2⟩ := Pp.fam g1
     exact ⟨g2, f1.trans f2 Pq.re_le⟩
+  shape := fun hS => Pp.shape (Pq.shape hS)
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
   chain := fun hs => Pp.chainAfter Pq.ok Pq.bo_le (Pq.chain hs) (fun hn _ => (Pq.own.th hn).lp)
@@ -343,6 +344,7 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     · omega
     · exact h'.trans h2)
   born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
+  shape := fun hS => Pp.shape (Pq.shape hS)
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
   chain := fun hs => Pp.chainAfter Pq.ok Pq.bo_le (Pq.chain hs) (fun hn _ => (Pq.own.th hn).lp)

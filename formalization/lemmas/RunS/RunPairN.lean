@@ -289,6 +289,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   refine ⟨hpre.same L.soft hp6, ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
+        shape := fun hS => L.shape (PP.shape (PQ.shape hS))
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
         born := fun hs => BornP.gateS PP.ok (by omega) (PP.bornAfter PQ.ok.lite PQ.bo_le (PQ.born hs)) L.soft
           L.edges (Or.inl hth7) (fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7))

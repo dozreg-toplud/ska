@@ -1687,23 +1687,35 @@ Since 2026-12-17 (Fable), for the clause (JUMPS) of `PostN`.  `FinKeep` is trans
 model that `+split` and `+into` are made of (`+re`, `+add-ops`, `+must`, `+must-at`, `+split-need`,
 `+split-sure`, `+soft-split`) keep it with no premise. -/
 
-/-- Every block after has the terminator of a block before. -/
+/-- Every label has after the step a block with the parameters and the terminator of its block before, or no
+block as before.  (Until 2026-12-23: every block after has the terminator of a block before, `FinKeep.fin`; the
+parameters and the other direction are for (BLK-SHAPE), run 43: the steps only put ops in front of blocks.) -/
 def FinKeep (bl bl' : TM Blob) : Prop :=
-  ∀ o b', HoonMap.get bl' o = some b' → ∃ b, HoonMap.get bl o = some b ∧ b'.fin = b.fin
+  ∀ o, (HoonMap.get bl' o).map (fun b => (b.par, b.fin)) = (HoonMap.get bl o).map (fun b => (b.par, b.fin))
 
-theorem FinKeep.refl (bl : TM Blob) : FinKeep bl bl := fun _ b' h => ⟨b', h, rfl⟩
+theorem FinKeep.refl (bl : TM Blob) : FinKeep bl bl := fun _ => rfl
 
-theorem FinKeep.trans {a b c : TM Blob} (h1 : FinKeep a b) (h2 : FinKeep b c) : FinKeep a c := fun o b' h => by
-  obtain ⟨b1, hb1, e1⟩ := h2 o b' h
-  obtain ⟨b0, hb0, e0⟩ := h1 o b1 hb1
-  exact ⟨b0, hb0, e1.trans e0⟩
+theorem FinKeep.trans {a b c : TM Blob} (h1 : FinKeep a b) (h2 : FinKeep b c) : FinKeep a c :=
+  fun o => (h2 o).trans (h1 o)
+
+/-- Every block after has the terminator of a block before. -/
+theorem FinKeep.fin {bl bl' : TM Blob} (h : FinKeep bl bl') :
+    ∀ o b', HoonMap.get bl' o = some b' → ∃ b, HoonMap.get bl o = some b ∧ b'.fin = b.fin := by
+  intro o b' hb'
+  have e := h o
+  rw [hb'] at e
+  cases hb : HoonMap.get bl o with
+  | none => rw [hb] at e; cases e
+  | some b =>
+    rw [hb] at e
+    exact ⟨b, rfl, congrArg Prod.snd (Option.some.inj e)⟩
 
 /-- A state whose blocks have the terminators of blocks of `s`, and whose soft calls are those of `s`, has no
 new jump target. -/
 theorem NoJmp.finKeep {s s' : GenSf TM} {t : Nat} (h : NoJmp s t) (fk : FinKeep s.g.blocks s'.g.blocks)
     (hso : s'.soft = s.soft) : NoJmp s' t :=
   h.mono (fun x b' hb' => by
-      obtain ⟨b, hb, e⟩ := fk x b' hb'
+      obtain ⟨b, hb, e⟩ := fk.fin x b' hb'
       exact Or.inl ⟨x, b, hb, by rw [e]⟩)
     (fun x c' hc' _ => Or.inl ⟨x, c', by rw [← hso]; exact hc', rfl, rfl⟩)
 
@@ -1735,14 +1747,13 @@ theorem FK.addOps (o : Nat) (K : List Pole) : FK (addOps o K : CM TM Unit) := fu
       rw [hb] at h
       simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨_, rfl⟩ := h
-      intro x b' hx
-      have hx' : HoonMap.get (HoonMap.put g.blocks o { b with body := K ++ b.body }) x = some b' := hx
-      rw [HoonMap.get_put] at hx'
-      split at hx'
+      intro x
+      show (HoonMap.get (HoonMap.put g.blocks o { b with body := K ++ b.body }) x).map _ = _
+      rw [HoonMap.get_put]
+      split
       · rename_i e
-        cases hx'
-        exact ⟨b, by rw [e]; exact hb, rfl⟩
-      · exact ⟨b', hx', rfl⟩
+        rw [e, hb]; rfl
+      · rfl
 
 theorem FK.must (ned : Need) : FK (must ned : CM TM (Nat × Need)) := by
   cases ned with

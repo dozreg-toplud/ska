@@ -156,6 +156,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   refine ⟨hpre.same L.soft hp6, ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
+        shape := fun hS => L.shape (PP.shape (PQ.shape hS))
         defs := (PQ.defs.trans PP.defs r35 (fun x hx h => by
             rw [lazyRegs_ofSure] at h; have := (hPr x h).1; omega)).trans L.defs (by omega) (fun x hx h => by
             rcases h with h | h
