@@ -203,49 +203,49 @@ theorem callCl_hcal {need : Bell → Option NeedOrd} {PureB : Bell → Prop} (hp
     exact ⟨r', e, relO_of_blur hb.symm⟩
 
 /-- **One more fuel.** -/
-theorem det_step (hc : CodeOK libT code) (hfol : FolOK (gul := (A 0)) code) {need : Bell → Option NeedOrd} {PureB : Bell → Prop}
-    (hpu : PureU (gul := (A 0)) code PureB) {n : Nat}
+theorem det_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) {need : Bell → Option NeedOrd} {PureB : Bell → Prop}
+    (hpu : PureU (gul := gul) code PureB) {n : Nat}
     (hD : ∀ (nm nm' : Nomm) (g : GoalS S) (l : Laze S), Inl code nm nm' → Tr need PureB nm' g l →
-      DetAt (gul := (A 0)) code n nm g l)
-    (hB : BellAt (gul := (A 0)) code need n) :
+      DetAt (gul := gul) code n nm g l)
+    (hB : BellAt (gul := gul) code need n) :
     ∀ (nm nm' : Nomm) (g : GoalS S) (l : Laze S), Inl code nm nm' → Tr need PureB nm' g l →
-      DetAt (gul := (A 0)) code (n + 1) nm g l := by
+      DetAt (gul := gul) code (n + 1) nm g l := by
   intro nm nm' g l hI hT
   cases hT with
   | cons hs h1 h2 t1 t2 =>
     cases hI with
-    | cons i1 i2 => exact det_cons (gul := A 0) hs ((hD _ _ _ _ i1 h1).mono t1) ((hD _ _ _ _ i2 h2).mono t2)
-  | n0 hf => cases hI; exact det_n0 (gul := A 0) hf
-  | n1 => cases hI; exact det_n1 (gul := A 0)
+    | cons i1 i2 => exact det_cons (gul := gul) hs ((hD _ _ _ _ i1 h1).mono t1) ((hD _ _ _ _ i2 h2).mono t2)
+  | n0 hf => cases hI; exact det_n0 (gul := gul) hf
+  | n1 => cases hI; exact det_n1 (gul := gul)
   | two h1 h2 t1 t2 =>
     cases hI with
-    | two i1 i2 => exact det_two (gul := A 0) ((hD _ _ _ _ i1 h1).mono t1) ((hD _ _ _ _ i2 h2).mono t2)
+    | two i1 i2 => exact det_two (gul := gul) ((hD _ _ _ _ i1 h1).mono t1) ((hD _ _ _ _ i2 h2).mono t2)
   | callS h1 hs t1 hcl =>
     cases hI with
     | call i1 i2 =>
-      exact det_call (gul := A 0) hc ((hD _ _ _ _ i1 h1).mono t1) (Or.inl (i2.safe.2 hs)) (callCl_hcal hpu hB hcl)
+      exact det_call (gul := gul) hc ((hD _ _ _ _ i1 h1).mono t1) (Or.inl (i2.safe.2 hs)) (callCl_hcal hpu hB hcl)
   | callQ h1 h2 t1 t2 hcl =>
     cases hI with
     | call i1 i2 =>
-      exact det_call (gul := A 0) hc ((hD _ _ _ _ i1 h1).mono t1) (Or.inr ((hD _ _ _ _ i2 h2).mono t2))
+      exact det_call (gul := gul) hc ((hD _ _ _ _ i1 h1).mono t1) (Or.inr ((hD _ _ _ _ i2 h2).mono t2))
         (callCl_hcal hpu hB hcl)
   | three hrel h1 t1 =>
     cases hI with
-    | n3 i1 => exact det_three (gul := A 0) hrel ((hD _ _ _ _ i1 h1).mono t1)
+    | n3 i1 => exact det_three (gul := gul) hrel ((hD _ _ _ _ i1 h1).mono t1)
   | four h1 t1 =>
     cases hI with
-    | n4 i1 => exact det_four (gul := A 0) ((hD _ _ _ _ i1 h1).mono t1)
+    | n4 i1 => exact det_four (gul := gul) ((hD _ _ _ _ i1 h1).mono t1)
   | five h1 h2 t1 t2 =>
     cases hI with
-    | n5 i1 i2 => exact det_five (gul := A 0) ((hD _ _ _ _ i1 h1).mono t1) ((hD _ _ _ _ i2 h2).mono t2)
+    | n5 i1 i2 => exact det_five (gul := gul) ((hD _ _ _ _ i1 h1).mono t1) ((hD _ _ _ _ i2 h2).mono t2)
   | six hp hq hr hg tc t0 t1 =>
     cases hI with
     | n6 i1 i2 i3 =>
-      exact det_six (gul := A 0) ((hD _ _ _ _ i1 hp).mono tc) (((hD _ _ _ _ i2 hq).mono t0).goal hg)
+      exact det_six (gul := gul) ((hD _ _ _ _ i1 hp).mono tc) (((hD _ _ _ _ i2 hq).mono t0).goal hg)
         (((hD _ _ _ _ i3 hr).mono t1).goal hg)
   | seven hp hq =>
     cases hI with
-    | n7 i1 i2 => exact det_seven (gul := A 0) hc (hD _ _ _ _ i1 hp) (hD _ _ _ _ i2 hq)
+    | n7 i1 i2 => exact det_seven (gul := gul) hc (hD _ _ _ _ i1 hp) (hD _ _ _ _ i2 hq)
     | inline i1 hs hnc i2 =>
       refine det_call hc (hD _ _ _ _ i1 hp) (Or.inl hs) ?_
       intro nb hnb s s' t t' r fs fs' hrel ht hr
@@ -254,22 +254,22 @@ theorem det_step (hc : CodeOK libT code) (hfol : FolOK (gul := (A 0)) code) {nee
       exact (hD _ _ _ _ i2 hq) s s' t t' r (fits_of_code hc hfol hnc fs) (fits_of_code hc hfol hnc fs') hrel ht hr
   | ten hinto hslot hv hq tD tR =>
     cases hI with
-    | n10 i1 i2 => exact det_ten (gul := A 0) hinto hslot ((hD _ _ _ _ i1 hv).mono tD) ((hD _ _ _ _ i2 hq).mono tR)
+    | n10 i1 i2 => exact det_ten (gul := gul) hinto hslot ((hD _ _ _ _ i1 hv).mono tD) ((hD _ _ _ _ i2 hq).mono tR)
   | hintS hq hg tq =>
     cases hI with
-    | n11s i1 => exact det_hintS (gul := A 0) (((hD _ _ _ _ i1 hq).mono tq).goal hg)
+    | n11s i1 => exact det_hintS (gul := gul) (((hD _ _ _ _ i1 hq).mono tq).goal hg)
   | hintDS hsafe hst hq hg tq =>
     cases hI with
     | n11d i1 i2 =>
-      exact det_hintD (gul := A 0) (gh := GoalS.next noneL) (fun c c' _ hs => by rw [hst] at hs; cases hs)
+      exact det_hintD (gul := gul) (gh := GoalS.next noneL) (fun c c' _ hs => by rw [hst] at hs; cases hs)
         (det_safe (i1.safe.1 hsafe) l) (((hD _ _ _ _ i2 hq).mono tq).goal hg)
   | hintD htr hh hq hg th tq =>
     cases hI with
     | n11d i1 i2 =>
-      exact det_hintD (gul := A 0) htr ((hD _ _ _ _ i1 hh).mono th) (((hD _ _ _ _ i2 hq).mono tq).goal hg)
+      exact det_hintD (gul := gul) htr ((hD _ _ _ _ i1 hh).mono th) (((hD _ _ _ _ i2 hq).mono tq).goal hg)
   | mean hp hq hg tp tq =>
     cases hI with
-    | mean i1 i2 => exact det_mean (gul := A 0) ((hD _ _ _ _ i1 hp).mono tp) (((hD _ _ _ _ i2 hq).mono tq).goal hg)
+    | mean i1 i2 => exact det_mean (gul := gul) ((hD _ _ _ _ i1 hp).mono tp) (((hD _ _ _ _ i2 hq).mono tq).goal hg)
   | twelve h1 h2 t1 t2 =>
     cases hI with
     | n12 i1 i2 => exact det_twelve ((hD _ _ _ _ i1 h1).mono t1) ((hD _ _ _ _ i2 h2).mono t2)
@@ -295,19 +295,19 @@ theorem bellAt_of_det (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) {
   exact ⟨r', e, blur_of_relO hrel⟩
 
 /-- **The law at every fuel, under every tree.** -/
-theorem det_all (hc : CodeOK libT code) (hfol : FolOK (gul := (A 0)) code) {need : Bell → Option NeedOrd} {PureB : Bell → Prop}
-    (hpu : PureU (gul := (A 0)) code PureB) (htab : TreeTab S code need PureB) :
+theorem det_all (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) {need : Bell → Option NeedOrd} {PureB : Bell → Prop}
+    (hpu : PureU (gul := gul) code PureB) (htab : TreeTab S code need PureB) :
     ∀ (n : Nat) (nm nm' : Nomm) (g : GoalS S) (l : Laze S), Inl code nm nm' → Tr need PureB nm' g l →
-      DetAt (gul := (A 0)) code n nm g l
-  | 0 => fun nm _ g l _ _ => detAt_zero (gul := A 0) nm g l
+      DetAt (gul := gul) code n nm g l
+  | 0 => fun nm _ g l _ _ => detAt_zero (gul := gul) nm g l
   | n + 1 => det_step hc hfol hpu (det_all hc hfol hpu htab n) (bellAt_of_det hc hfol htab (det_all hc hfol hpu htab n))
 
 /-- **The reference does not read a subject outside the need of its bell**: on two subjects that fit the bell
 and agree at its need, at the same fuel, in traces the same up to the content of mean frames, the outcomes are
 the same up to that content. -/
-theorem bellAt_all (hc : CodeOK libT code) (hfol : FolOK (gul := (A 0)) code) {need : Bell → Option NeedOrd} {PureB : Bell → Prop}
-    (hpu : PureU (gul := (A 0)) code PureB) (htab : TreeTab S code need PureB) (n : Nat) : BellAt (gul := (A 0)) code need n :=
-  bellAt_of_det (gul := A 0) hc hfol htab (det_all hc hfol hpu htab n)
+theorem bellAt_all (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) {need : Bell → Option NeedOrd} {PureB : Bell → Prop}
+    (hpu : PureU (gul := gul) code PureB) (htab : TreeTab S code need PureB) (n : Nat) : BellAt (gul := gul) code need n :=
+  bellAt_of_det (gul := gul) hc hfol htab (det_all hc hfol hpu htab n)
 
 /-! ## 5. (NEED-DET) and its converse -/
 
@@ -325,20 +325,20 @@ theorem agO_symm : ∀ (n : NeedOrd) (x y : Noun), agO n x y → agO n y x
     · exact Or.inr ⟨c, d, a, b, rfl, rfl, agO_symm p a c k1, agO_symm q b d k2⟩
 
 /-- **(NEED-DET)** from the table of trees. -/
-theorem needDet_of_trees (hc : CodeOK libT code) (hfol : FolOK (gul := (A 0)) code) {need : Bell → Option NeedOrd}
-    {PureB : Bell → Prop} (hpu : PureU (gul := (A 0)) code PureB) (htab : TreeTab S code need PureB) : NeedDet (gul := (A 0)) code need := by
+theorem needDet_of_trees (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) {need : Bell → Option NeedOrd}
+    {PureB : Bell → Prop} (hpu : PureU (gul := gul) code PureB) (htab : TreeTab S code need PureB) : NeedDet (gul := gul) code need := by
   intro b nm nd x y t m r hnm hnd hx hreb hr
   exact bellAt_all hc hfol hpu htab m b nm nd hnm hnd x y t t r hx (Reb.fits hx hreb)
     (agO_of_sameOn nd x y (Reb.sameOn hreb)) rfl hr
 
 /-- **The converse half** (the statement of `NeedDetT`, `lemmas/Bwd/BwdDef.lean`), with the same fuel: where
 the reference returns on the rebuilt subject it returns on the subject. -/
-theorem needDetT_of_trees (hc : CodeOK libT code) (hfol : FolOK (gul := (A 0)) code) {need : Bell → Option NeedOrd}
-    {PureB : Bell → Prop} (hpu : PureU (gul := (A 0)) code PureB) (htab : TreeTab S code need PureB) :
+theorem needDetT_of_trees (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) {need : Bell → Option NeedOrd}
+    {PureB : Bell → Prop} (hpu : PureU (gul := gul) code PureB) (htab : TreeTab S code need PureB) :
     ∀ b nm nd x y t m, code b = some nm → need b = some nd → SkaModel.Fits b.less x → Reb nd b.less x y →
-      (nommF libT (A 0) code m t y nm).isSome = true → ∃ m', (nommF libT (A 0) code m' t x nm).isSome = true := by
+      (nommF libT gul code m t y nm).isSome = true → ∃ m', (nommF libT gul code m' t x nm).isSome = true := by
   intro b nm nd x y t m hnm hnd hx hreb hr
-  cases hy : nommF libT (A 0) code m t y nm with
+  cases hy : nommF libT gul code m t y nm with
   | none => rw [hy] at hr; cases hr
   | some r =>
     obtain ⟨r', e, -⟩ := bellAt_all hc hfol hpu htab m b nm nd hnm hnd y x t t r (Reb.fits hx hreb) hx

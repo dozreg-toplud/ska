@@ -25,6 +25,8 @@ import lemmas.Fin.FinGapC
 import lemmas.Fin.FinCachedAsk
 import lemmas.Fin.FinGapTop
 import lemmas.Fin.FinMearCold
+import lemmas.Fin.FinMearHead
+import lemmas.Fin.FinSoftPre
 import lemmas.Fin.FinMonoStart
 import lemmas.Fin.FinMonoPoke
 import lemmas.Fin.FinFrameBlur

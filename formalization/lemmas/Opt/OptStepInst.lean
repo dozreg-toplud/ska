@@ -194,6 +194,34 @@ theorem optStepG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.R
       (fun st s f r hI hk => ⟨scanKeepsD _ (fastOK_N hrf) regsOK_N hI.1.n.inv hk, hI.1.n.nary⟩)
       (fun st hI b c hm => (hI.1.w.one b c hm).2) hC)
 
+/-- **The distance (OPT) of the instance at `InvG` and one more state predicate `X`** (the hypothesis `hO` of
+FIN's `soundGX` and `gapGX`, `lemmas/Fin/FinGapTop.lean`): `optStepG` with `X` beside `InvG`.  `X` is kept by the
+two pokes from `X` alone (`hX`); `CacheOpt` is asked only at the states with `InvG` AND `X`, so that `X` can carry
+the static clauses of the entries of the two caches (`lemmas/Opt/GapOpt.lean`). -/
+theorem optStepGX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
+    {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
+    (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
+    (hG : GhostKeeps (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hNC : NaryCode (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hMC : MonoCode (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    {X : StX M H → Prop} (hX : PokeKeeps (pokeSF (armsI A0 env fold frozen) (optArm passesH)) X)
+    (hC : ∀ st, InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st →
+      CacheOpt libT st) :
+    OptStep libT (armsI A0 env fold frozen)
+      (fun st => InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st) := by
+  have hs := pokeStepsG A0 hrf hsoft hW hWN hF hG hNC hMC (Total.needKeepsI A0 hrf hsoft hW hWN hF).toFin
+  have hsX : PokeSteps (pokeSF (armsI A0 env fold frozen) (optArm passesH))
+      (fun st => InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st) :=
+    { dire := fun st b m p st' hI hp =>
+        ⟨⟨(hs.dire st b m p st' hI.1 hp).1, hX.dire st b m p st' hI.2 hp⟩, (hs.dire st b m p st' hI.1 hp).2⟩
+      full := fun st s f p st' hI hp =>
+        ⟨⟨(hs.full st s f p st' hI.1 hp).1, hX.full st s f p st' hI.2 hp⟩, (hs.full st s f p st' hI.1 hp).2⟩ }
+  exact optStep_of_straight hsX
+    (optAt_of_cache (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft) (memberOpt_of hWN hF)
+      (fun st hI => hI.1.1.n) hsX
+      (fun st s f r hI hk => ⟨scanKeepsD _ (fastOK_N hrf) regsOK_N hI.1.1.n.inv hk, hI.1.1.n.nary⟩)
+      (fun st hI b c hm => (hI.1.1.w.one b c hm).2) hC)
+
 end QRetO
 
 #check @QRetO.step_entry
@@ -202,11 +230,13 @@ end QRetO
 #check @QRetO.nary_fit
 #check @QRetO.optAt_of_cache
 #check @QRetO.optStepG
+#check @QRetO.optStepGX
 #print axioms QRetO.step_entry
 #print axioms QRetO.step_ret
 #print axioms QRetO.nary_fit
 #print axioms QRetO.optAt_of_cache
 #print axioms QRetO.optStepG
+#print axioms QRetO.optStepGX
 
 end Opt
 end SkaModel
