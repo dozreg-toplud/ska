@@ -63,6 +63,26 @@ def NormT : Need → Prop
   | Need.lax _ _ h t => NormT h ∧ NormT t
   | _ => True
 
+/-- The normal form is its two halves: `NoPNN` (no `%pair` of two `%none`s) and `NoBNN` (no `%both` of two). -/
+theorem normT_iff : ∀ n : Need, NormT n ↔ NoPNN n ∧ NoBNN n
+  | Need.none => by simp [NormT, NoPNN, NoBNN]
+  | Need.this _ => by simp [NormT, NoPNN, NoBNN]
+  | Need.pair p q => by
+    simp only [NormT, NoPNN, NoBNN, normT_iff p, normT_iff q]
+    constructor
+    · rintro ⟨h, ⟨a, b⟩, c, d⟩; exact ⟨⟨h, a, c⟩, b, d⟩
+    · rintro ⟨⟨h, a, c⟩, b, d⟩; exact ⟨h, ⟨a, b⟩, c, d⟩
+  | Need.both _ p q => by
+    simp only [NormT, NoPNN, NoBNN, normT_iff p, normT_iff q]
+    constructor
+    · rintro ⟨h, ⟨a, b⟩, c, d⟩; exact ⟨⟨a, c⟩, h, b, d⟩
+    · rintro ⟨⟨a, c⟩, h, b, d⟩; exact ⟨h, ⟨a, b⟩, c, d⟩
+  | Need.lax _ _ p q => by
+    simp only [NormT, NoPNN, NoBNN, normT_iff p, normT_iff q]
+    constructor
+    · rintro ⟨⟨a, b⟩, c, d⟩; exact ⟨⟨a, c⟩, b, d⟩
+    · rintro ⟨⟨a, c⟩, b, d⟩; exact ⟨⟨a, b⟩, c, d⟩
+
 /-- **(SOFT-RET), the precondition**: what `softEmit o e` reads of the `gen` `g` and of the record `e` of the open
 call at the block `o`.  See the head of the file for the arm's line behind each field. -/
 structure RetPre (g : Gen TM) (o : Nat) (e : SoftCall) : Prop where

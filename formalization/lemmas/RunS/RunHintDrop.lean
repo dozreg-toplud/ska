@@ -89,7 +89,7 @@ theorem drop_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
-    trivial rfl g5 hride hp5 h6 h7 (fun _ => rfl)
+    trivial rfl trivial g5 hride hp5 h6 h7 (fun _ => rfl)
     (fun _ r hr => by simp [Sure.bunt, flattenNeed] at hr)
   refine ⟨hpb, PP, gb, ?_⟩
   intro σ w subj rs fuel f hW hN hRA hO hF hR hSome
@@ -222,7 +222,7 @@ theorem drop_coreN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       RunEqNA ans gul env code sup (Nomm.n11d tag h q body) laz th sa sb nex ∧ Ents E sb nex.laz := by
   obtain ⟨hp1, Pq, Eq, g1⟩ := hq laz th region sa s1 nq hrq hpa hok hG hg hS
   obtain ⟨hpb, Pp, gb, ET⟩ := drop_tail (gul := gul) env code hpre hE rh h hh hp1 Pq.ok Pq.goalN g1
-    (StatPre.of_next Pq.norm Pq.keys Pq.lax) h5 h6 h7
+    (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB) h5 h6 h7
   refine ⟨hpb, Pq.then Pp, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
   cases fuel with
@@ -256,7 +256,7 @@ theorem drop_coreF (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       RunEqA ans gul env code sup (Nomm.n11d tag h q body) goal sa sb nex ∧ Ents E sb nex.laz := by
   obtain ⟨hp1, Pq, Eq, g1⟩ := hq goal region sa s1 nq hrq hflat hpa hok hG hS
   obtain ⟨hpb, Pp, gb, ET⟩ := drop_tail (gul := gul) env code hpre hE rh h hh hp1 Pq.ok (Pq.goalN hok hG) g1
-    (StatPre.of_next Pq.norm Pq.keys Pq.lax) h5 h6 h7
+    (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB) h5 h6 h7
   refine ⟨hpb, Pq.then Pp, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hSome
   cases fuel with

@@ -1,0 +1,61 @@
+# THE MOLDS of tools/linkgen/l2gen.py (track PIL owns the format; read by l2gen.py and progress.py).
+# One entry per mold:    'MOLD': dict(type=.., enc=.., simp=[..], ..),     MOLD as the Hoon writes it in a gate
+# header (`sock`, `need-ordered`, `[at=@ pre=@]`).  Syntax and merge as in spec.txt: Python literals read by `ast`,
+# never executed; the files are this one (track PIL), then every `molds-*.txt` beside it in the order of their
+# names (ONE FILE PER HELPER: `molds-NAME.txt`); a later entry for the same mold is merged over the earlier one
+# (the lists `simp`, `imports` appended, every other key replaced).  `python3 tools/linkgen/l2gen.py --mold
+# 'MOLD'..` prints what the generator makes of a mold (after the merge and the derivation below) and exits.
+# THE KIT, with the lemma shapes and the test: S/pil/MOLD-KIT.md.
+#
+# THE KEYS
+#   type     the Lean type of the model's values (`Sock`, `Nat × Nat`, `Sure S`; `S` is the set type of the file)
+#   enc      the encoder applied to a value, as a format: `{}` is the value (`{}.toNoun`, `(needNoun {})`,
+#            `(C (A {0}.1) (A {0}.2))`); None: the mold has no noun of its own (`gen`)
+#   fn       the encoder as a function (`Sock.toNoun`, `needNoun`, `A`), for `listNoun fn`, `unitNoun fn`; if it is
+#            left out it is read off `enc` where that is `{}.toNoun` (TYPE.toNoun) or `(f {})` (f), else it is
+#            `(fun x => ENC x)`
+#   simp     the simp lemmas of the mold, named in every script of an arm that has the mold in its sample or
+#            product: the encoder's definition (it is opened only after `l2_peek` has split the value by its
+#            constructors), its tags (`Tag.void`), and its SHAPE lemmas (MOLD-KIT.md, section 2)
+#   imports  the Lean modules of the encoder and its lemmas (`lemmas.Link.Mold.Sock`), imported by the
+#            generated file of every table that uses the mold
+#   dec      (rare) dict(fn=decoder, pred="is an encoding", simp=[..]): a callee whose sample is a noun that the
+#            caller BUILT is stated on nouns through the decoder (lemmas/Link/Molds.lean: `ordDec`, `layDec`)
+#
+# DERIVED, NO ENTRY NEEDED (an entry with the exact text wins): an aura `@xx` is `@`; `(list M)` and `(lest M)`
+# are `List T`, `(listNoun FN {})`; `(unit M)` is `Option T`, `(unitNoun FN {})`; `[a=M1 b=M2 ..]`, `[M1 M2]`,
+# `(pair M1 M2)`, `(trel ..)` are the product `T1 × T2 × ..` with the nested cell of the parts.  The simp list of a
+# derived mold is that of its parts (plus `listNoun`; `unitNoun_l2_none`, `unitNoun_l2_some`).  A cell mold whose
+# model type is a STRUCTURE, not a product (`sure`), needs its own entry.
+
+# `$need-inter2`, `$cape`: by their encoders, never opened (the trap of the collapse reads neither)
+'[at=@ pre=@]': dict(type='Nat × Nat', enc='(C (A {0}.1) (A {0}.2))', simp=[]),
+'(unit @)': dict(type='Option Nat', enc='(unitNoun A {})', simp=['unitNoun_l2_none', 'unitNoun_l2_some']),
+'need-inter2': dict(type='I2', enc='{}.toNoun', simp=[]),
+'cape': dict(type='Cape', enc='{}.toNoun', simp=['Cape.toNoun'], imports=['lemmas.Link.Mold.Sock']),
+'need-ordered': dict(type='NeedOrd', enc='{}.toNoun', simp=['NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'],
+     dec=dict(fn='ordDec', pred='OrdIs', simp=['OrdIs', 'ordDec', 'ordDec_pair', 'ordDec_toNoun', 'ordIs_toNoun'])),
+'lay': dict(type='Lay', enc='(layNoun {})', simp=['layNoun'],
+     dec=dict(fn='layDec', pred='LayIs', simp=['LayIs', 'layDec', 'layDec_layNoun', 'layIs_layNoun'])),
+'?': dict(type='Bool', enc='(flag {})', simp=[]),
+'@': dict(type='Nat', enc='(A {})', simp=[]),
+'@uwoo': dict(type='Nat', enc='(A {})', simp=[]),
+'@uvre': dict(type='Nat', enc='(A {})', simp=[]),
+'@uxid': dict(type='Nat', enc='(A {})', simp=[]),
+'@ud': dict(type='Nat', enc='(A {})', simp=[]),
+'(list pole)': dict(type='List Pole', enc='(listNoun Pole.toNoun {})', simp=[]),
+'blob': dict(type='Blob', enc='{}.toNoun', simp=[]),
+'(list @uvre)': dict(type='List Nat', enc='(listNoun A {})', simp=['listNoun']),
+'(lest pole)': dict(type='List Pole', enc='(listNoun Pole.toNoun {})', simp=['listNoun', 'listNoun_map', 'listNoun_map_append', 'Pole.toNoun', 'Tag.mov', 'Tag.imm']),
+'need': dict(type='Need', enc='(needNoun {})', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+'(pair @uvre $>(?(%both %this) need))': dict(type='Nat × Need', enc='(C (A {0}.1) (needNoun {0}.2))', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+'[need (list pole)]': dict(type='Need × List Pole', enc='(C (needNoun {0}.1) (listNoun Pole.toNoun {0}.2))', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax', 'listNoun', 'Pole.toNoun', 'Tag.mov', 'Tag.imm']),
+# `+$  sure  [ned=need lok=(set @)]`: the set by the encoder of the class (`HoonSet.toNoun`)
+'sure': dict(type='Sure S', enc='(C (needNoun {0}.ned) (HoonSet.toNoun {0}.lok))', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+'[need need]': dict(type='Need × Need', enc='(C (needNoun {0}.1) (needNoun {0}.2))', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+# the product `^+  gen` of an arm of the door `+comp`: the model returns no value, the state is the product
+'gen': dict(type='Unit', enc=None, simp=[]),
+# `+$  sock  [=cape data=*]`: THE WORKED EXAMPLE OF THE KIT (lemmas/Link/Mold/Sock.lean).  `Cape.toNoun` is named
+# too: the Nock reads the head of a sock (`?=(^ -.k)`), which is the noun of its cape.
+# The encoder of `sock` is NOT recursive: `simp` has its two equations by constructor, not its definition.
+'sock': dict(type='Sock', enc='{}.toNoun', simp=['Sock.toNoun_void', 'Sock.toNoun_mk', 'Cape.toNoun', 'Tag.void'], imports=['lemmas.Link.Mold.Sock']),

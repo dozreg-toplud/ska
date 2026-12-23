@@ -152,7 +152,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
-    trivial rfl gB (rides_of_empty env.cod p _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7 (fun _ => rfl)
+    trivial rfl trivial gB (rides_of_empty env.cod p _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7 (fun _ => rfl)
     (fun _ r hr => by simp [Sure.bunt, flattenNeed] at hr)
   refine ⟨hpb, PP, ?_, gb⟩
   -- (RUN)

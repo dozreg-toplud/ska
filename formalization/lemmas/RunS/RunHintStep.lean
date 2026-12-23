@@ -93,6 +93,7 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
     rw [hsoft] at hb; exact hb
   lax := hst.lax laz (List.mem_singleton.2 rfl)
   norm := hst.norm laz (List.mem_singleton.2 rfl)
+  normB := hst.normB laz (List.mem_singleton.2 rfl)
   keys := hst.keys laz (List.mem_singleton.2 rfl)
   lab_new := fun q hq p hp => Or.inr ⟨q, hq, p, by rw [← hsofp]; exact hp, rfl⟩
   names := Names.sameU hsoft hU hcond _ _
@@ -108,7 +109,8 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
     (hsoft : s'.soft = s.soft) (hsofp : s'.sofp = s.sofp) (hcond : s'.g.cond = s.g.cond)
     (hT : ∀ x, x < s.g.bo → HoonMap.get s'.g.tags x = HoonMap.get s.g.tags x)
     (hents : laz'.ents = laz.ents) (hregs : ∀ r ∈ lazyRegs laz', r ∈ lazyRegs laz)
-    (hnd : (lazyRegs laz').Nodup) (hlax : laxOK laz' = true) (hnorm : NormA laz') (hkeys : KeysOK laz')
+    (hnd : (lazyRegs laz').Nodup) (hlax : laxOK laz' = true) (hnorm : NormA laz') (hnormB : NormB laz')
+    (hkeys : KeysOK laz')
     (hJ : Jmps s s' (fun t => t = th.there)) (hN : ∀ x, NoDef s x → NoDef s' x)
     (hNJ : NoJmp s' s.g.bo) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
     (hSh : BlkShape s → BlkShape s') :
@@ -167,6 +169,7 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
         rw [hsoft] at hb; exact hb
       lax := hlax
       norm := hnorm
+      normB := hnormB
       keys := hkeys
       lab_new := fun q hq p hp => by
         rw [hE] at hq
@@ -215,7 +218,7 @@ theorem emit_post {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) 
     region hok ok' hG rfl rfl (fun x hx => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)])
     ⟨_, by rw [get_unpM_emitS, if_pos rfl], rfl⟩ rfl rfl rfl (fun _ _ => rfl) rfl (fun _ h => h) hG.nodup
     (hst.lax laz (List.mem_singleton.2 rfl)) (hst.norm laz (List.mem_singleton.2 rfl))
-    (hst.keys laz (List.mem_singleton.2 rfl))
+    (hst.normB laz (List.mem_singleton.2 rfl)) (hst.keys laz (List.mem_singleton.2 rfl))
     (Jmps.emit _ _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht))
     (fun x h => h.emit _ (by simp [Opt.blockDefs, hd]))
     ((NoJmp.of_ge hok (Nat.le_refl _)).emit _ (fun hm => by

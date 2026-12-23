@@ -416,6 +416,17 @@ def NormE (l : Lazy LS) : Prop := ∀ q ∈ entries (A 0) l whole, NoPNN q.sur.n
 /-- No request of the need holds a `%pair` of two `%none`s: the sure part and every entry. -/
 def NormA (l : Lazy LS) : Prop := NoPNN l.sure.ned ∧ NormE l
 
+/-- The `%both` half of the normal form of a need (since 2026-12-23, Fable 5.2, run 44): no `%both` of two
+`%none`s, at any depth.  With `NoPNN` it is `NormT` of `lemmas/RunS/RunSoftRet.lean` (`normT_iff`). -/
+def NoBNN : Need → Prop
+  | Need.pair p q => NoBNN p ∧ NoBNN q
+  | Need.both _ h t => ¬(h = Need.none ∧ t = Need.none) ∧ NoBNN h ∧ NoBNN t
+  | Need.lax _ _ h t => NoBNN h ∧ NoBNN t
+  | _ => True
+
+/-- No request of the need holds a `%both` of two `%none`s: the sure part and every entry. -/
+def NormB (l : Lazy LS) : Prop := NoBNN l.sure.ned ∧ ∀ e ∈ l.ents, NoBNN e.sure.ned
+
 /-- (TAG): no two entries of the need are at the same block. -/
 def KeysOK (l : Lazy LS) : Prop := ((entries (A 0) l whole).map (·.o)).Nodup
 

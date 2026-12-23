@@ -984,7 +984,7 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
       have e : r = s1.g.re + 1 := by simpa [lazyReg, flattenNeed] using hr'
       subst e
       exact N3 _ (NoDef.of_ge hok1 (by omega)) (by omega) (fun hk => by have := hsr _ hk; omega) (Or.inr rfl))
-    (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) h4 h5 h6 h7
+    (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) (by simp [lazyReg, NoBNN]) h4 h5 h6 h7
     (fun h => absurd (show o < s1.g.bo from h) (by omega))
     (fun _ h => Bool.noConfusion (show true = false from h))
     (fun _ => (Own.of_ge hok1 (show s1.g.bo ≤ o by omega)).same X3.soft) (fun hs => ChainN.ofSame hs X3.soft)
@@ -1263,7 +1263,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   have hps0 : SoftNone (rew sa M) := hps
   have hG0 : GoalOK (rew sa M) goal := by cases goal <;> exact hG
   obtain ⟨hpx, Pq, Eq, _⟩ := zero_flat (gul := gul) (sup := none) (G := Ents E) (fun s sur => Ents.ofSure E s sur) PreOK.none
-    env code 1 goal region (rew sa M) sx nz hz hflat hps0 hok0 hG0 ⟨hst.norm, hst.keys, hst.lax⟩
+    env code 1 goal region (rew sa M) sx nz hz hflat hps0 hok0 hG0 ⟨hst.norm, hst.keys, hst.laxB⟩
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
   have hns : NoSoftEnt sx nz.laz := NoSoftEnt.of_none Pq.ok hpx nz.laz
   have KF := (kerf_law (gul := gul) hk Pq.ok hGz hns).toS hns Pq.ok hGz hpx (kerf_names hk Pq.ok hGz hns)
@@ -1961,7 +1961,7 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
       subst e
       exact N3 r (NoDef.of_ge hok0 (show (rew sa r).g.re ≤ r from Nat.le_refl _))
         (fun hk => Nat.lt_irrefl _ (hreg _ hk).2) (Nat.lt_succ_self _))
-    (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) h4' h5 h6 h7
+    (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) (by simp [lazyReg, NoBNN]) h4' h5 h6 h7
     (fun h => absurd (show callBlock < sa.g.bo from h) (by have h' : sa.g.bo ≤ callBlock := hoge; omega))
     (fun _ h => Bool.noConfusion (show true = false from h))
     (fun _ => (Own.of_ge hok (show sa.g.bo ≤ callBlock from hoge)).same X3.soft)

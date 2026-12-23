@@ -6,6 +6,7 @@
 set -eu
 H=$(dirname "$(readlink -f "$0")")
 D=$1; C=$2; O=${3:-}
+[ -n "$O" ] || python3 "$H/l2gen.py" --mold-index
 grep -v '^#' "$H/tables.txt" | while IFS='|' read -r head one two; do
   set -- $head; name=$1; mode=$2
   [ -n "$name" ] || continue

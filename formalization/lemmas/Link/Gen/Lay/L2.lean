@@ -48,20 +48,11 @@ l2_timed "s6/lay-join/$" in
 theorem «s6/lay-join».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_join_ctxK ctx) (a : Lay) (b : Lay) :
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol2 (C (C (layNoun a) (layNoun b)) ctx)) fol2
       = some (Tone.zero (layNoun (layJoin a b))) := by
-  have hcap3 : ∀ (a : Nat) (gul : Noun) (tr : Trace), 2 ≤ a →
-        minkR lib gul tr (C Pill.cap.battery (C (A a) Pill.layer1)) fol3 = some (Tone.zero (A (cap a))) := fun a gul tr h => by
-      rw [← Compiler.capF_eq_cap, show fol3 = Pill.cap.battery by kernel_rfl]
-      exact minkR_of_nock lib gul tr (Hoon.cap_gate Pill.layer1 Hoon.arith_layer1.2.2.2.2.2.2.2.2.2.2.1 a h)
-  have hmas4 : ∀ (a : Nat) (gul : Noun) (tr : Trace), 2 ≤ a →
-        minkR lib gul tr (C Pill.mas.battery (C (A a) Pill.layer1)) fol4 = some (Tone.zero (A (mas a))) := fun a gul tr h => by
-      obtain ⟨hadd, _, hmul, _, _, _, _, _, _, _, hdiv, hmod⟩ := Hoon.arith_layer1
-      rw [← Compiler.masF_eq_mas, show fol4 = Pill.mas.battery by kernel_rfl]
-      exact minkR_of_nock lib gul tr (Hoon.mas_gate Pill.layer1 ⟨hadd, hmod, hmul, hdiv⟩ a h)
   fun_induction layJoin a b <;> intros
   all_goals (try l2_norm [layNoun])
   all_goals (try rw [lay_join_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun]) <;> try l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun]) | l2_ctx | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun] | (l2_peek <;> (try l2_norm [layNoun]) <;> try l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun]) | l2_ctx | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [layNoun])
   all_goals (try grind)
 
@@ -121,12 +112,12 @@ theorem «s6/lay-edit».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_edit_ctxK
   fun_induction layEdit rec axe don <;> intros
   all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))
   all_goals (try contradiction)
-  all_goals (try (obtain ⟨_, _, _⟩ := ‹Exists _›))
+  all_goals (try (repeat l2_cases_hyp))
   all_goals (try l2_ih)
   all_goals (try subst_vars)
   all_goals (try rw [lay_edit_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun, layHed, layTel]) <;> try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel]) | l2_ctx | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun, layHed, layTel]) <;> try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel]) | l2_ctx | (l2_hsplit <;> (try l2_norm [layNoun, layHed, layTel]) <;> (try (repeat l2_ih))) | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [layNoun, layHed, layTel])
   all_goals (try grind)
 

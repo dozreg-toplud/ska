@@ -508,6 +508,7 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
       blk := fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq
       lax := laxOK_iff.2 ⟨rfl, fun e he => by cases he⟩
       norm := ⟨trivial, fun q hq => by cases hq⟩
+      normB := ⟨trivial, fun e he => by cases he⟩
       keys := keysOK_ofSure _
       lab_new := fun q hq => by cases hq
       req_old := (hRO.base H.bo_le H.re_le H.soft).mono (fun x hx => by

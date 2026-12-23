@@ -132,7 +132,7 @@ theorem optOK_keeps_chk {s s' : Straight TM} (h : Total.OptOK s) (hc : ChkArm s)
     (ho : Total.optArm Total.passesH s = some s') : Keeps s s' := by
   obtain ⟨ρ, L, hI, hJ, hR⟩ := h
   obtain ⟨F, sf, h⟩ := optArm_some ho
-  exact optimize_keeps_chk (P := Total.passesH sf) (sfuel := sf) headD_mem (by rw [passesH_eq]) (by rw [passesH_eq])
+  exact optimize_keeps_chk (P := Total.passesH sf) (sfuel := sf) Total.pickH_mem (by rw [passesH_eq]) (by rw [passesH_eq])
     ⟨⟨hJ.1.1, trivial⟩, defFirst_same hJ.2.1, hJ.2.2.1, hJ.2.2.2⟩ (hc F sf s' h)
 
 end Opt
