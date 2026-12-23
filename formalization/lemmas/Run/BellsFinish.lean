@@ -53,7 +53,7 @@ theorem ok_rewriteInput : Ok.ok P (@Comp.rewriteInput Map) := fun rr hrr ned _ =
   · exact nomatch e⟩
 
 /-- A raw step that hands back a register. -/
-theorem ok_rer : Ok.ok P (@Comp.rer Map _) := fun cond _ proxies _ run _ ren _ r _ =>
+theorem ok_rer : Ok.ok P (@Comp.rer Map _) := fun _ _ _ _ _ _ _ _ _ _ =>
   ⟨fun s a s' e _ => ⟨trivial, trivial⟩⟩
 
 theorem ok_rewritePar : Ok.ok P (@Comp.rewritePar Map) := by bl_def Comp.rewritePar
