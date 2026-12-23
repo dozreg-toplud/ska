@@ -829,4 +829,151 @@ theorem softEmitMean_ret {g0 g : Gen TM} {e : SoftCall} {o : Nat} (H : RetPre g0
   refine Ret.bind (Ret.emit K10 _) (fun epb g10 K11 _ _ => ?_)
   exact (Ret.emir K11 ep (by simp) _).post (fun _ _ _ _ => trivial)
 
+/-! ### `+soft-emit` -/
+
+/-- The block of the bond is none of `head`, `last`, `plain`. -/
+theorem RetPre.o_ne {g : Gen TM} {o : Nat} {e : SoftCall} (H : RetPre g o e) :
+    o ≠ e.head ∧ o ≠ e.last ∧ o ≠ e.plain := by
+  obtain ⟨hb, hbg, hbp, hbf⟩ := H.head
+  obtain ⟨bo, hbo, hbof⟩ := H.bond
+  have hl := H.last
+  have hne : o ≠ e.last := by
+    intro h
+    rw [h, hl] at hbo
+    cases Option.some.inj hbo
+    simp only [jmp0, Termin.hop.injEq, Jmp.mk.injEq, true_and] at hbof
+    exact H.lab.2.2 (by rw [h]; exact hbof.symm)
+  refine ⟨fun h => ?_, hne, H.lab.2.2⟩
+  rw [h, hbg] at hbo
+  cases Option.some.inj hbo
+  rw [hbf] at hbof
+  simp only [jmp0, Termin.hop.injEq, Jmp.mk.injEq, true_and] at hbof
+  exact hne (by rw [← hbof, h])
+
+set_option maxHeartbeats 1600000 in
+/-- **(SOFT-RET), half 1: `+soft-emit` of an open call returns** from a state of `RetPre`, and it rewrites no
+block below the first `bo-gen` but `head`, `last`, `plain` and the epilogue of the record. -/
+theorem softEmit_ret {g : Gen TM} {o : Nat} {e : SoftCall} (H : RetPre g o e) :
+    Ret (softEmit o e : CM TM Unit) g g (e.head :: e.last :: e.plain :: (e.aux.map (·.1)).toList)
+      (fun _ _ => True) := by
+  have K0 : Keep g g [] := Keep.refl H.drop []
+  have hsub : ∀ x ∈ [e.head, e.last, e.plain], x ∈ e.head :: e.last :: e.plain :: (e.aux.map (·.1)).toList :=
+    fun x hx => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with h | h | h
+      · rw [h]; exact List.mem_cons_self
+      · rw [h]; exact List.mem_cons_of_mem _ List.mem_cons_self
+      · rw [h]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  unfold Comp.softEmit
+  split
+  · exact Ret.pure (K0.mono (fun _ h => by cases h)) _ trivial
+  · obtain ⟨axs, hax⟩ := softAxes_some e.ned 1 [] H.nolax
+    rw [hax]
+    dsimp only
+    -- the cuts
+    obtain ⟨⟨opsC, topsC⟩, g1, hc⟩ := softCutsM_ex axs e.sur H.bell e.req.reverse
+      (fun q hq => ⟨H.fits axs hax q (List.mem_reverse.1 hq), H.pre q (List.mem_reverse.1 hq)⟩) [] [] ([], []) g
+    obtain ⟨c1, c2, -, -⟩ := cuts_respec axs e g _ g1 hc
+    have K1 : Keep g g1 [] := K0.reOnly c1 c2
+    have eb : g1.blocks = g.blocks := by rw [c1]
+    have hT := softCutsM_tops axs e.sur e.b.less e.req.reverse [] [] ([], []) g g1 opsC topsC hc
+    have htag : tagsOnce (topsC.map fun e => e.1) = true := by
+      have e1 : (topsC.map fun e => e.1) = (topsC.map fun t => (t.1, t.2.2)).map (·.1) := by
+        rw [List.map_map]; rfl
+      rw [e1, hT]
+      simpa using H.once
+    have hfacts := tries_facts H hax hc
+    refine Ret.step hc c2 ?_
+    dsimp only
+    rw [if_neg (by simp [htag])]
+    -- the head
+    obtain ⟨hb, hbg, hbp, hbf⟩ := H.head
+    have hh : (hopOf e.head true : CM TM (Blob × Jmp)) g1 = some ((hb, jmp0 o), g1) := by
+      show (HoonMap.get g1.blocks e.head).bind _ = _
+      rw [eb, hbg]
+      simp [hbp, hbf, jmp0]
+    refine Ret.step hh (Nat.le_refl _) ?_
+    dsimp only
+    split
+    · exact (Ret.emir (K1.mono (fun _ h => by cases h)) e.head List.mem_cons_self _).post
+        (fun _ _ _ _ => trivial)
+    · have hl : (hopOf e.last false : CM TM (Blob × Jmp)) g1 =
+          some ((⟨[], [], Termin.hop (jmp0 e.plain)⟩, jmp0 e.plain), g1) := by
+        show (HoonMap.get g1.blocks e.last).bind _ = _
+        rw [eb, H.last]
+        simp [jmp0]
+      refine Ret.step hl (Nat.le_refl _) ?_
+      dsimp only
+      -- `+soft-cons`
+      obtain ⟨wal, kon, rub, g2, hcons, hw⟩ := softConsM_ex
+        ((topsC.map fun ((q, r, _) : Nat × Nat × Need) => (q, r)).reverse) e.ned 1 (softKno e) g1 H.nolax
+        (softKno_ne_void H.bell)
+      obtain ⟨d1, d2, -, -⟩ := cons_respec _ e.ned 1 (softKno e) g1 _ g2 hcons
+      have K2 : Keep g g2 [] := K1.reOnly d1 d2
+      refine Ret.step hcons d2 ?_
+      dsimp only
+      have hq3 : ∀ q ∈ softTriesP topsC,
+          noLax q.2.2 = true ∧ OrdN (needToOrd q.2.2) ∧ ∃ h t, q.2.2 = Need.pair h t :=
+        fun q hq => ⟨(hfacts q hq).1, (hfacts q hq).2.1, (hfacts q hq).2.2.1⟩
+      split
+      · rename_i hk2
+        exact softEmitMean_ret H hk2 K2 _
+          (fun fail g' K' => softFlag_ret e _ _ _ _ fail
+            (K'.mono (fun x hx => by
+              rw [List.mem_singleton.1 hx]
+              exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
+            List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self) hq3) wal kon rub hw
+      · rename_i hk2
+        refine Ret.wide ?_ hsub
+        have K2p : Keep g g2 [e.plain] := K2.mono (fun _ h => by cases h)
+        refine Ret.bindW (W := [e.plain]) (Q := fun _ _ => True) ?_ (fun pes g3 K3 _ _ => ?_)
+        · split
+          · exact (Ret.emit K2p _).post (fun _ _ _ _ => trivial)
+          · split
+            · refine Ret.bind (Ret.re K2p) (fun proOpt g3 K3 _ _ => ?_)
+              refine Ret.bind (Ret.re K3) (fun proPes g4 K4 _ _ => ?_)
+              refine Ret.bind (Ret.re K4) (fun merged g5 K5 _ _ => ?_)
+              refine Ret.bind (Ret.emit K5 _) (fun merge g6 K6 _ _ => ?_)
+              refine Ret.bind (Ret.emir K6 e.plain List.mem_cons_self _) (fun _ g7 K7 _ _ => ?_)
+              exact (Ret.emit K7 _).post (fun _ _ _ _ => trivial)
+            · rename_i hk1 hk0
+              have := H.kin
+              omega
+        · refine Ret.bindW (Ret.emit K3 _) (fun fail0 g4 K4 _ _ => ?_)
+          refine Ret.bindW (softWalksM_ret wal fail0 g4 K4 hw) (fun fail g5 K5 _ _ => ?_)
+          refine Ret.bindW (Ret.get K5) (fun gc g6 K6 _ q => ?_)
+          obtain ⟨rfl, rfl⟩ := q
+          obtain ⟨bo, hbo, hbof⟩ := H.bond
+          have hbo' : HoonMap.get g6.blocks o = some bo := by
+            rw [K5.blk o H.lab.1 (fun h => H.o_ne.2.2 (List.mem_singleton.1 h))]; exact hbo
+          obtain ⟨n, hn⟩ := softFuel_ge hbo'
+          obtain ⟨r, hr⟩ := softFreeF_bond (las := e.last)
+            (dfn := ((softTriesP topsC).map fun ((_, _, n) : Nat × Nat × Need) => flattenNeed n).flatten)
+            hbo' hbof n
+          rw [← hn] at hr
+          have K6' : Keep g g6 [e.head, e.last, e.plain] := K5.mono (fun x hx => by
+            rw [List.mem_singleton.1 hx]
+            exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
+          rw [hr]
+          cases r with
+          | false =>
+            dsimp only
+            refine Ret.bind (softFlag_ret e _ _ _ _ fail K6' List.mem_cons_self
+              (List.mem_cons_of_mem _ List.mem_cons_self) hq3) (fun _ g7 K7 _ _ => ?_)
+            exact Ret.pure K7 _ trivial
+          | true =>
+            dsimp only
+            refine Ret.bind (monoTries_ret fail g.re (softTriesP topsC) _ g6 K6' K6'.re
+              (fun q hq => ⟨(hfacts q hq).1, (hfacts q hq).2.2.1, (hfacts q hq).2.2.2⟩)) (fun first g7 K7 _ _ => ?_)
+            refine Ret.bind (Ret.emir K7 e.head List.mem_cons_self _) (fun _ g8 K8 _ _ => ?_)
+            exact (Ret.emir K8 e.last (List.mem_cons_of_mem _ List.mem_cons_self) _).post (fun _ _ _ _ => trivial)
+
+#print axioms Formalization.SkaModel.RunSpec.softCutsM_ex
+#print axioms Formalization.SkaModel.RunSpec.softConsM_ex
+#print axioms Formalization.SkaModel.RunSpec.softWalksM_ret
+#print axioms Formalization.SkaModel.RunSpec.softFlag_ret
+#print axioms Formalization.SkaModel.RunSpec.monoTries_ret
+#print axioms Formalization.SkaModel.RunSpec.softEmitMean_ret
+#print axioms Formalization.SkaModel.RunSpec.softEmit_ret
+
 end Formalization.SkaModel.RunSpec
