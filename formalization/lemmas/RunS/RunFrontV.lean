@@ -913,6 +913,72 @@ theorem ofWk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g' : Gen TM} {L
 
 end FrontW
 
+/-! ## 6b. Beside `FrontW`: the sources of the new records, and the registers handed back -/
+
+/-- **The source of every new record**, read through the proxies behind, is of `T`. -/
+def FrontSrc (T : Nat → Prop) (s s' : GenSf TM) : Prop :=
+  ∀ c e R, HoonMap.get s.soft c = some e → HoonMap.get s'.soft c = some { e with req := R ++ e.req } →
+    ∀ y ∈ R, T (unproxy s'.g.cond y.1)
+
+theorem FrontSrc.same (T : Nat → Prop) {s s' : GenSf TM} (hs : s'.soft = s.soft) : FrontSrc T s s' :=
+  fun c e R h0 h1 y hy => by
+    rw [hs] at h1
+    have e0 : R = [] := recs_inj h1 (show HoonMap.get s.soft c = some { e with req := [] ++ e.req } from h0)
+    rw [e0] at hy; exact absurd hy (by simp)
+
+theorem FrontSrc.mono {T T' : Nat → Prop} {s s' : GenSf TM} (h : FrontSrc T s s') (hT : ∀ x, T x → T' x) :
+    FrontSrc T' s s' := fun c e R h0 h1 y hy => hT _ (h c e R h0 h1 y hy)
+
+theorem FrontSrc.ofRecs {T : Nat → Prop} {s s' : GenSf TM} (R : Nat → List (Nat × Need × Nat × Nat))
+    (hs : ∀ c, HoonMap.get s'.soft c = (HoonMap.get s.soft c).map fun e => { e with req := R c ++ e.req })
+    (hsrc : ∀ c, ∀ y ∈ R c, T (unproxy s'.g.cond y.1)) : FrontSrc T s s' := fun c e R' h0 h1 y hy => by
+  have e0 : R' = R c := recs_inj h1 (by rw [hs, h0]; rfl)
+  rw [e0] at hy; exact hsrc c y hy
+
+/-- Two steps one after the other: the records of the first keep their sources (they are below `re-gen` of the
+state between, so their proxies are kept). -/
+theorem FrontSrc.append {T S : Nat → Prop} {C1 D1 C2 D2 : Nat → Nat → Prop} {s s1 s2 : GenSf TM}
+    (h1 : FrontW S C1 D1 s s1) (h2 : FrontW S C2 D2 s1 s2)
+    (a1 : FrontSrc T s s1) (a2 : FrontSrc T s1 s2) : FrontSrc T s s2 := fun c e R he he2 y hy => by
+  obtain ⟨R1, q1, _, _⟩ := h1.fv.req c e he
+  obtain ⟨R2, q2, _, _⟩ := h2.fv.req c _ q1
+  have q2' : HoonMap.get s2.soft c = some { e with req := (R2 ++ R1) ++ e.req } := by
+    rw [List.append_assoc]; exact q2
+  have eR : R = R2 ++ R1 := recs_inj he2 q2'
+  rw [eR] at hy
+  rcases List.mem_append.1 hy with h | h
+  · exact a2 c _ R2 q1 q2 y h
+  · have hlt : y.1 < s1.g.re := (h1.rreg c e R1 he q1 y h).1
+    rw [unproxy_congr (h2.cond_old y.1 hlt)]
+    exact a1 c e R1 he q1 y h
+
+/-- **What the consumer asks of the registers `sr` handed back, beside `FrontW`** (`hnd`, `hndR` of
+`VwG.ofFront`, and for its `hmede`): no front and no need of a new record defines a register of `sr`, and the
+source of every new record is of `sr`. -/
+structure FrontK (sr : List Nat) (s s' : GenSf TM) : Prop where
+  nd : ∀ x b K, HoonMap.get s.g.blocks x = some b →
+    HoonMap.get s'.g.blocks x = some ⟨b.par, K ++ b.body, b.fin⟩ → ∀ d ∈ K.filterMap aliasDst, d ∉ sr
+  ndR : ∀ c e R, HoonMap.get s.soft c = some e →
+    HoonMap.get s'.soft c = some { e with req := R ++ e.req } → ∀ y ∈ R, ∀ ρ ∈ flattenNeed y.2.1, ρ ∉ sr
+  src : ∀ c e R, HoonMap.get s.soft c = some e →
+    HoonMap.get s'.soft c = some { e with req := R ++ e.req } → ∀ y ∈ R, unproxy s'.g.cond y.1 ∈ sr
+
+/-- From (DEFS-AT) of a step that starts ABOVE the registers of `sr`, whose requests name none of them. -/
+theorem FrontK.ofAt {sr : List Nat} {C D : Nat → Nat → Prop} {s s' : GenSf TM} (fa : FrontAt C D s s')
+    (fs : FrontSrc (· ∈ sr) s s') (hlt : ∀ r ∈ sr, r < s.g.re) (hC : ∀ x ρ, C x ρ → ρ ∉ sr)
+    (hD : ∀ c ρ, D c ρ → ρ ∉ sr) : FrontK sr s s' :=
+  ⟨fun x b K hb hb' d hd hm => (fa.blk x b K hb hb' d hd).elim
+      (fun h => by have := hlt d hm; omega) (fun h => hC x d h hm),
+    fun c e R he he' y hy ρ hρ hm => (fa.req c e R he he' y hy ρ hρ).elim
+      (fun h => by have := hlt ρ hm; omega) (fun h => hD c ρ h hm),
+    fs⟩
+
+/-- From a state with the same blocks and calls (`re-gen` set back). -/
+theorem FrontK.base {sr : List Nat} {s s1 s' : GenSf TM} (h : FrontK sr s1 s') (hb : s1.g.blocks = s.g.blocks)
+    (hs : s1.soft = s.soft) : FrontK sr s s' :=
+  ⟨fun x b K h0 => h.nd x b K (by rw [hb]; exact h0), fun c e R h0 => h.ndR c e R (by rw [hs]; exact h0),
+    fun c e R h0 => h.src c e R (by rw [hs]; exact h0)⟩
+
 /-! ## 7. The walk -/
 
 /-- The registers of the request of one entry, at its block. -/
@@ -980,27 +1046,27 @@ theorem walkEnts_fw {S : Nat → Prop} {f : Nat → Sure LS → CM TM Unit} (so 
 
 /-- **The `roll` of `+walk-lazy` over entries at blocks or at soft labels**, no two entries at one label: the
 step retires at most the label of its entry. -/
-theorem walkEntsS_fw {S : Nat → Prop} {f : Nat → Sure LS → CMS TM Unit}
+theorem walkEntsS_fw {S T : Nat → Prop} {f : Nat → Sure LS → CMS TM Unit}
     (I : List (LazyEnt LS) → GenSf TM → Prop)
     (step : ∀ e rest s s1, I (e :: rest) s → f e.o e.sure s = some ((), s1) →
-      I rest s1 ∧ FrontW S (FrC e.o e.sure) (FrD s.sofp e.o e.sure) s s1 ∧
+      I rest s1 ∧ FrontW S (FrC e.o e.sure) (FrD s.sofp e.o e.sure) s s1 ∧ FrontSrc T s s1 ∧
         ∀ l, l ≠ e.o → HoonMap.get s1.sofp l = HoonMap.get s.sofp l) :
     ∀ (es : List (LazyEnt LS)) (s s' : GenSf TM), walkEntsS f es s = some ((), s') → I es s →
-      (es.map (·.o)).Nodup → I [] s' ∧ FrontW S (FrCs es) (FrDs s.sofp es) s s'
+      (es.map (·.o)).Nodup → I [] s' ∧ FrontW S (FrCs es) (FrDs s.sofp es) s s' ∧ FrontSrc T s s'
   | [], s, s', h, hI, _ => by
     have h' : some ((), s) = some ((), s') := h
     cases h'
     exact ⟨hI, (FrontW.same S rfl rfl rfl (Nat.le_refl _)).congr
       (fun x ρ => ⟨fun ⟨e, he, _⟩ => absurd he (by simp), False.elim⟩)
-      (fun c ρ => ⟨fun ⟨e, he, _⟩ => absurd he (by simp), False.elim⟩)⟩
+      (fun c ρ => ⟨fun ⟨e, he, _⟩ => absurd he (by simp), False.elim⟩), FrontSrc.same T rfl⟩
   | e :: rest, s, s', h, hI, hnd => by
     simp only [walkEntsS] at h
     obtain ⟨u1, s1, h1, h2⟩ := bindS_someW h
-    obtain ⟨hI1, fw1, hsp⟩ := step e rest s s1 hI h1
+    obtain ⟨hI1, fw1, fs1, hsp⟩ := step e rest s s1 hI h1
     rw [List.map_cons, List.nodup_cons] at hnd
-    obtain ⟨hI', fw2⟩ := walkEntsS_fw I step rest s1 s' h2 hI1 hnd.2
+    obtain ⟨hI', fw2, fs2⟩ := walkEntsS_fw I step rest s1 s' h2 hI1 hnd.2
     have hne : ∀ e' ∈ rest, e'.o ≠ e.o := fun e' he' h' => hnd.1 (h' ▸ List.mem_map_of_mem he')
-    refine ⟨hI', (fw1.append fw2).congr (FrCs_cons e rest) (fun c ρ => ?_)⟩
+    refine ⟨hI', (fw1.append fw2).congr (FrCs_cons e rest) (fun c ρ => ?_), FrontSrc.append fw1 fw2 fs1 fs2⟩
     constructor
     · rintro ⟨e', he', p, hp, hc, hρ⟩
       rcases List.mem_cons.1 he' with h' | he'
@@ -1020,6 +1086,8 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.kernGate_frontV
 #print axioms Formalization.SkaModel.Total.FrontAt.ofWk1
 #print axioms Formalization.SkaModel.Total.FrontW.ofRecs
+#print axioms Formalization.SkaModel.Total.FrontSrc.append
+#print axioms Formalization.SkaModel.Total.FrontK.ofAt
 #print axioms Formalization.SkaModel.Total.FrontW.append
 #print axioms Formalization.SkaModel.Total.FrontW.ofWk
 #print axioms Formalization.SkaModel.Total.walkEnts_fw
