@@ -27,7 +27,7 @@
 # (the gate splits `ned` at its test, after which the trap's `x_ned = needNoun ned` cannot be read back: the trap's
 # link is taken at the gate's `ned` before the split, opened per constructor, and closes the goal at the end)
 's6/comp/$/need-from/$': dict(partial=True, recursive=False,
-    open='unfold needFrom; intro r he gul tr; have htr := fun (h0 : axe ≠ 0) => «s6/comp/$/need-from/$/^0».l2 lib (ctx := ctx) axe ned hl1 h0 _ _ (by den_fit) rfl rfl gul tr; cases ned <;> simp only [needNoun, Tag.none, Tag.this, Tag.both, Tag.lax] at htr',
+    open='unfold needFrom; intro r he gul tr; have htr := fun (h0 : axe ≠ 0) => «s6/comp/$/need-from/$/^0».l2 lib (ctx := ctx) axe ned hl1 h0 _ _ (by den_fit) rfl rfl gul tr; cases ned <;> simp only [needNoun, Tag.none, Tag.this, Tag.both, Tag.lax] at htr <;> (try (simp only [eq_self_iff_true, if_true, ↓reduceIte, Option.some.injEq] at he; subst he))',
     hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
 # `+mono-try-call`: three pushes from the sample (`=/  r  sub.pes`, `=/  fail  o.pes`, `=/  o  opt`), then the trap
 # (`$(ned +.ned, r r-t)` edits `ned` in the sample: `pes`, `opt` stay the opaque `rest`); the model's loop
@@ -58,13 +58,13 @@
     imports=['lemmas.Link.ModelEq.Shape', 'lemmas.Link.ModelEq.Enc']),
 # `+meet-moves`: callees `+proxy` (table B18), `+lax-whole` (table Comp); `+lax-parts` is inlined
 # the gate calls itself (`$(l p.l, t p.t)`): stated in the call form of a trap on its own subject, `gen` quantified
-'s6/comp/$/meet-moves/$': dict(door=True, keeps=True, call='meetMoves o l t', extra=['laxPartsOps'],
+'s6/comp/$/meet-moves/$': dict(door=True, keeps=True, call='@meetMoves (TreapMap Hoon.mugF) _ o l t', extra=['laxPartsOps'],
     trap=dict(of='s6/comp/$/meet-moves/$', res='(list pole)', vars=[('o', '@uwoo'), ('l', 'need'), ('t', 'need')],
               subj='C {fol} (C (C {o} (C {l} {t})) {door})'),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 # `+lazy-bound`: callees `+emit`, `+set-tag`, `+ent-if`
 # (`+ent-if` at the way `~`: its link is read with `A 0` for the way, as the run has it)
-'s6/comp/$/lazy-bound/$': dict(door=True, recursive=False, keeps=True, extra=['jmp0'],
+'s6/comp/$/lazy-bound/$': dict(door=True, recursive=False, keeps=True, extra=['jmp0', 'Sure.bunt'],
     pre=['have h_ei0 := fun (g2 : Gen (TreapMap Hoon.mugF)) (o : Nat) (sur : Sure S) (hd : g2.drop = false) (gul : Noun) (tr : Trace) => «s6/comp/$/ent-if».l2 lib (ctx := (C bat (C (genNoun g2 fr) pay))) (by den_door!) o [] sur gul tr',
          'simp only [listNoun] at h_ei0'],
     alts=['(l2_rw (h_ei0) (first | assumption | rfl))'],
@@ -73,4 +73,4 @@
 's6/comp/$/laze-bound/$': dict(
     pre=['have h_lei0 := fun (o : Nat) (sur : SureO S) (gul : Noun) (tr : Trace) => «s6/comp/$/laze-ent-if».l2 lib (ctx := ctx) (by den_fit!) o [] sur gul tr',
          'simp only [listNoun] at h_lei0'],
-    alts=['(rw [h_lei0])']),
+    extra=['SureO.bunt'], alts=['(rw [h_lei0])']),
