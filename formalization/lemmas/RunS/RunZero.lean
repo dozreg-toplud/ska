@@ -1705,7 +1705,9 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
     fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
     ⟨trivial, fun q hq => by cases hq⟩, ⟨trivial, fun e he => by cases he⟩, keysOK_ofSure _, fun q hq => (by cases hq),
     ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl, Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
-    OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq), fun hT _ _ => hT.n _ _ _ _ _⟩,
+    OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq),
+    fun _ _ _ => Total.VwN.bom (s1 := sa) (s0 := sa) miss rfl rfl rfl rfl rfl hok
+      (Nat.ne_of_gt (Nat.lt_of_le_of_lt (Nat.zero_le _) (hG.th_lt hok)))⟩,
     Jmps.emit _ _ (by simp [finTargets]), fun h => h.emit _ (by simp [finTargets]),
     fun _ => EJ.emit hok _ (fun t ht => by simp [finTargets] at ht), fun hs => BornP.same hs (by rfl) _, fun hs => ChainN.ofSame hs rfl, fun hS => hS.emitEnd hok.toLab _ _ rfl, by cel_keep, by par_keep, by cel_new⟩,
     fun hF => hF.1.emitBunt hok _ (fun x hx => by simp [Opt.finRegs] at hx),
@@ -2012,7 +2014,8 @@ theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure L
     (hU : ∀ x ∈ Opt.finRegs fin, x < sa.g.re + 1)
     (hTs : ∀ t ∈ finTargets fin, HoonMap.get sa.soft t = none)
     (hTj : ∀ t ∈ finTargets fin, PickT goal t) (hUn : ∀ x ∈ Opt.finRegs fin, sa.g.re ≤ x)
-    (hNew : NewOK sa ⟨[], [], fin⟩) (hTc : ∀ t ∈ finTargets fin, CelLab sa t) :
+    (hNew : NewOK sa ⟨[], [], fin⟩) (hTc : ∀ t ∈ finTargets fin, CelLab sa t)
+    (hA : ∀ j ∈ Opt.getJmps fin, j.args = []) :
     Post sa (emitS (reS sa) ⟨[], [], fin⟩) goal region ⟨ofSure sur', jmp0 sa.g.bo⟩ := by
   refine ⟨StOK_emit (StOK_re hok) _ hT (by simp [Opt.blockDefs]) (fun x hx => hU x (by simpa using hx)) hTs,
     Nat.le_succ _, Nat.le_succ _, ?_, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, Or.inl (Nat.le_refl _),
@@ -2040,7 +2043,16 @@ theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure L
         rw [List.mem_singleton.1 hx]
         exact a3.noFam (NoFam.of_ge hok (Nat.le_refl _))), a2⟩,
     Names.emitRe hok (StOK_re hok) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
-      (fun x hx => Or.inl (hUn x (by simpa using hx))), fun hs => ChainN.ofSame hs rfl, fun hS => (BlkShape.same (s' := reS sa) hS rfl).emitS (StOK_re hok).toLab (NewOK.emitS (s := reS sa) hNew hT _) (fun t ht => (hTc t ht).same rfl), by cel_keep, by par_keep, by cel_new, fun hT _ _ => hT.f _ _ _ _⟩
+      (fun x hx => Or.inl (hUn x (by simpa using hx))), fun hs => ChainN.ofSame hs rfl, fun hS => (BlkShape.same (s' := reS sa) hS rfl).emitS (StOK_re hok).toLab (NewOK.emitS (s := reS sa) hNew hT _) (fun t ht => (hTc t ht).same rfl), by cel_keep, by par_keep, by cel_new,
+    fun _ _ _ => Total.VwF.finBlock (s1 := sa) (s0 := reS sa) rfl rfl rfl rfl rfl (StOK_re hok) hT hA
+      (fun x hx => by
+        have h1 := hUn x hx
+        have h2 := hU x hx
+        have e : x = sa.g.re := by omega
+        rw [e, hZ.regs]
+        show unproxy sa.g.cond sa.g.re ∈ [sa.g.re]
+        simp [unproxy, cond_none_of_ge hok (Nat.le_refl _)])
+      (fun t ht => Total.flatHeads_pickT (hTj t ht))⟩
   · intro o ho
     rw [get_unpM_emitS]
     show (if o = sa.g.bo then _ else _) = _
@@ -2081,7 +2093,7 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
       fun _ => EJ.emit hok _ (fun t ht => by simp [finTargets] at ht), fun hs => BornP.same hs (by rfl) _,
       fun hH => hH.emitBunt hok _ (fun x hx => by simp [Opt.finRegs] at hx),
       Names.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) _
-        (fun x hx => by simp [Opt.finRegs] at hx), fun hs => ChainN.ofSame hs rfl, fun hS => hS.emitEnd hok.toLab _ _ rfl, by cel_keep, by par_keep, by cel_new, fun hT _ _ => hT.f _ _ _ _⟩, ?_, hG0 _ _⟩
+        (fun x hx => by simp [Opt.finRegs] at hx), fun hs => ChainN.ofSame hs rfl, fun hS => hS.emitEnd hok.toLab _ _ rfl, by cel_keep, by par_keep, by cel_new, fun _ _ _ => Total.VwF.bom (s1 := sa) (s0 := sa) _ rfl rfl rfl rfl rfl hok⟩, ?_, hG0 _ _⟩
     · intro x hx
       rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
     · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
@@ -2132,7 +2144,8 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
         rw [if_pos rfl, hu]
       refine ⟨hpre.same (s := sa) (s' := emitS (reS sa) ⟨[], [], Termin.don sa.g.re⟩) rfl hps,
         zero_flat_post hok hZ _ region _ (by simp [finTargets]) (by simp [Opt.finRegs]) (by simp [finTargets])
-          (by simp [finTargets]) (by simp [Opt.finRegs]) (newOK_nojmp List.nodup_nil rfl) (by simp [finTargets]),
+          (by simp [finTargets]) (by simp [Opt.finRegs]) (newOK_nojmp List.nodup_nil rfl) (by simp [finTargets])
+          (by intro j hj; simp [Opt.getJmps] at hj),
         ?_, hG0 _ _⟩
       intro σ w subj rs fuel f hW hN _ hDR _ _ _ hS
       refine ⟨f, ?_⟩
@@ -2195,7 +2208,8 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
           (by intro t ht; simp [finTargets] at ht; exact ht)
           (by intro x hx; simp [Opt.finRegs, Opt.jmpRegs, hza, hoa] at hx; omega)
           (newOK_two (z := z) (o := o) List.nodup_nil rfl hza hoa (par_nil_of_unp hG'.2.2.1) (par_nil_of_unp hG'.2.2.2.1))
-          (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption),
+          (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption)
+          (by intro j hj; simp [Opt.getJmps] at hj; rcases hj with rfl | rfl <;> assumption),
           ?_, hG0 _ _⟩
       intro σ w subj rs fuel f hW hN hRA _ _ _ _ hS
       refine ⟨f, ?_⟩

@@ -573,6 +573,7 @@ theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       (newOK_two (z := ⟨[], zt⟩) (o := ⟨[], ot⟩) List.nodup_nil rfl rfl rfl (par_nil_of_unp ⟨bz, hbz, hpz⟩)
         (par_nil_of_unp ⟨bo', hbo, hpo⟩))
       (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption)
+      (by intro j hj; simp [Opt.getJmps] at hj; rcases hj with rfl | rfl <;> rfl)
   obtain ⟨hpb, Pp, Ep, gb⟩ := hp _ _ region _ sb nex h
     (hpre.same (s := s1) (s' := emitS (reS s1) ⟨[], [], Termin.clq s1.g.re ⟨[], zt⟩ ⟨[], ot⟩⟩) rfl hp1) Pq.ok
     (Pq.goalN hok hG0) (Ents.ofSure E _ _) (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
