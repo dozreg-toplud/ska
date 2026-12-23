@@ -29,3 +29,13 @@
 # `+get-regs` (Hoon line 3133): the model is `getRegsH` (lemmas/Link/Mold/Op.lean): track L2M's twin `getRegs` with the
 # Nock's answer `~` at `%lti` (no case of the header mold `termin`); `getRegsH_eq` gives `getRegs` off `%lti`
 's7/get-regs/$': dict(model='getRegsH', recursive=False, imports=['lemmas.Link.Mold.Op'], extra=['getRegsH', 'finRegsH', 'Opt.poleRegs', 'Opt.finRegs']),
+# `+kern-need` (Hoon line 5153), an arm of the door: `=|  ops`, then the trap (model `kernLoop`, CompTop.lean).  At a
+# pair the Hoon calls ITSELF on `[%both r-ned ned]` where the model calls `kernBoth` (inlined): layer one again;
+# `re` and `+cons-need` inlined; `+lax-whole` a callee of the table
+'s6/comp/$/kern-need/$/^0/$': dict(door=True, model='kernLoop', call='kernLoop r ned ops', inline=['re'], extra=['kernBoth'],
+    rounds=6,
+    trap=dict(of='s6/comp/$/kern-need/$', res='(list pole)', vars=[('ops', '(list pole)'), ('r', '@uvre'), ('ned', 'need')],
+              subj='C {fol} (C {ops} (C {row:s6/comp/$/kern-need/$} (C (C {r} {ned}) {door})))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/kern-need/$': dict(door=True, recursive=False, opaque=True, model='kernLoop', call='kernLoop reg ned []', rename={'r': 'reg'},
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
