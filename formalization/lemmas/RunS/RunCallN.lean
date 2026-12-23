@@ -541,6 +541,9 @@ structure CallMid (sa : GenSf TM) (M : Nat) (s1 : GenSf TM) (out pro : Nat) : Pr
   nsoft : HoonMap.get s1.soft out = none
   /-- (ONCE), since 2026-12-17: nothing writes a register made between `sa` and `M` -/
   nodef : ∀ r, sa.g.re ≤ r → r < M → NoDef s1 r
+  /-- (RAW-ONCE), since 2026-12-23 (run 47): nothing writes the register of the product before the block of the
+  call -/
+  pro_nodef : NoDef s1 pro
   /-- (CEL-G), since 2026-12-23 (run 46): the block that the block of the call jumps to is guarded -/
   cel_o : CelLab s1 out
 
@@ -575,6 +578,7 @@ theorem CallMid.of_kerf {sa s1 : GenSf TM} {M out pro : Nat} {laz : Lazy LS} {th
     (hlz : ∀ x ∈ lazyRegs laz, x < sa.g.re) : CallMid sa M s1 out pro where
   nodef := fun r h1 h2 => KF.defs r h2 (fun hl => by have := hlz r hl; omega)
     (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hoka h1) rfl rfl rfl)
+  pro_nodef := KF.nodef
   ok := KF.ok
   bo := by have h : s1.g.bo = sa.g.bo + 1 := KF.bo; omega
   blk := KF.blk
@@ -651,6 +655,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     rw [hs3]
     exact call_ext hok1 out pro hout hre1 pl b (flattenNeed subNed)
       (fun x hx => by have := (hreg x hx).2; omega) hpl region MID.nsoft (par_nil_of_unp MID.blk) hpc MID.cel_o
+      (DefFresh.of_noDef fun r hr => by rw [List.mem_singleton.1 hr]; exact ⟨MID.pro_nodef, MID.ncond⟩)
   have X : CallExt (rew s1 sa.g.re) s3 region := X0.rew (by omega)
   have hso3 : s3.soft = s1.soft := by rw [hs3]; rfl
   have hco3 : s3.g.cond = s1.g.cond := by rw [hs3]; rfl
@@ -1461,6 +1466,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   have hre1 : sx.g.re < s1.g.re := KF.re_lt
   have MID : CallMid sa M s1 out pro :=
     { ok := KF.ok
+      pro_nodef := KF.nodef
       nodef := fun r h1 h2 => KF.defs r (by omega) (fun hl => by have h3 : M ≤ r := (Pq.regs r hl).1; omega)
         (Pq.defs r h2 (fun h => h) (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok h1) rfl rfl rfl))
       bo := by omega

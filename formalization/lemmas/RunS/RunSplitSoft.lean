@@ -1683,7 +1683,7 @@ theorem split_shape {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : 
     (hnc : ∀ x ∈ lazyRegs nex.laz, HoonMap.get s.g.cond x = none)
     (hso : s'.soft = s.soft) (hG : CelG s nex.laz nex.th)
     (hfr : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ x) → ¬ SoftBlk s nex.laz x →
-      HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x) : BlkShape s' := by
+      HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x) (hO : RawOnceB s') : BlkShape s' := by
   obtain ⟨_, T, M, k1, _, _⟩ := splitLS_splW h hok
   have h1 : BlkShape (hopS s nex.th) := hS.emitHop hok.toLab [] ha hth hb hG.thC
   have hTr : ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.regs =
@@ -1696,6 +1696,7 @@ theorem split_shape {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : 
   exact h1.keep M.finKeep.pf (FrontD.blkCel h1.cel (M.frontD (fun x hx => hnc x (by rw [← hTr]; exact hx))
     (fun x hx => cond_none_of_ge hok hx)))
     (frontHop_monoC hok h1 (M.frontD (D := fun _ => True) (fun _ _ => trivial) (fun _ _ => trivial)) hso hG hfr)
+    hO
 
 /-- **(K) of `+split`** (run 46), and the block that it hands back is guarded. -/
 theorem split_celKeep {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}

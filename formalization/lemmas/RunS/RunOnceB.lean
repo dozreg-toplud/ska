@@ -273,6 +273,64 @@ theorem RawOnceB.prep1 {s s' : GenSf TM} (h : RawOnceB s) {x : Nat} {K : List Po
       · rw [if_neg e'] at hr'; cases hr'
     · rw [if_neg e] at hr; cases hr
 
+/-- The definitions of the blocks behind a walk that only adds blocks (`+mono-try-call`): a register of `l`, a
+register at or above `re-gen` of the state before, or a definition of a block before. -/
+def DefsIn (s s' : GenSf TM) (l : List Nat) : Prop :=
+  ∀ o b, HoonMap.get s'.g.blocks o = some b → ∀ d ∈ Opt.blockDefs b,
+    d ∈ l ∨ s.g.re ≤ d ∨ ∃ o0 b0, HoonMap.get s.g.blocks o0 = some b0 ∧ d ∈ Opt.blockDefs b0
+
+theorem DefsIn.refl (s : GenSf TM) (l : List Nat) : DefsIn s s l :=
+  fun o b hb d hd => Or.inr (Or.inr ⟨o, b, hb, hd⟩)
+
+theorem DefsIn.wide {s s' : GenSf TM} {l m : List Nat} (h : DefsIn s s' l) (hl : ∀ d ∈ l, d ∈ m) :
+    DefsIn s s' m := fun o b hb d hd => (h o b hb d hd).imp_left (hl d)
+
+/-- To a state with the same blocks. -/
+theorem DefsIn.same {s s1 s2 : GenSf TM} {l : List Nat} (h : DefsIn s s1 l) (e : s2.g.blocks = s1.g.blocks) :
+    DefsIn s s2 l := fun o b hb => h o b (by rw [← e]; exact hb)
+
+/-- From an earlier base state with the same blocks. -/
+theorem DefsIn.base {s0 s s' : GenSf TM} {l : List Nat} (h : DefsIn s s' l) (e : s.g.blocks = s0.g.blocks)
+    (hre : s0.g.re ≤ s.g.re) : DefsIn s0 s' l :=
+  fun o b hb d hd => by
+    rcases h o b hb d hd with h1 | h1 | ⟨o0, b0, h0, h1⟩
+    · exact Or.inl h1
+    · exact Or.inr (Or.inl (Nat.le_trans hre h1))
+    · exact Or.inr (Or.inr ⟨o0, b0, by rw [← e]; exact h0, h1⟩)
+
+theorem DefsIn.trans {s s' s'' : GenSf TM} {l l' m : List Nat} (h1 : DefsIn s s' l) (h2 : DefsIn s' s'' l')
+    (hre : s.g.re ≤ s'.g.re) (hl : ∀ d ∈ l, d ∈ m) (hl' : ∀ d ∈ l', d ∈ m) : DefsIn s s'' m :=
+  fun o b hb d hd => by
+    rcases h2 o b hb d hd with h | h | ⟨o0, b0, h0, h⟩
+    · exact Or.inl (hl' d h)
+    · exact Or.inr (Or.inl (Nat.le_trans hre h))
+    · rcases h1 o0 b0 h0 d h with h' | h' | h'
+      · exact Or.inl (hl d h')
+      · exact Or.inr (Or.inl h')
+      · exact Or.inr (Or.inr h')
+
+/-- `+emit` of a block that defines registers of `l` and registers at or above `re-gen` of the base. -/
+theorem DefsIn.emitS {s s1 : GenSf TM} {l : List Nat} (h : DefsIn s s1 l) {b : Blob}
+    (hb : ∀ d ∈ Opt.blockDefs b, d ∈ l ∨ s.g.re ≤ d) : DefsIn s (emitS s1 b) l := by
+  intro o b' hg d hd
+  simp only [RunSpec.emitS, HoonMap.get_put] at hg
+  split at hg
+  · cases hg
+    rcases hb d hd with h' | h'
+    · exact Or.inl h'
+    · exact Or.inr (Or.inl h')
+  · exact h o b' hg d hd
+
+/-- Registers below `re-gen` of the base that no block before defines and that are none of `l` are defined by
+no block behind the walk. -/
+theorem DefsIn.fresh {s s' : GenSf TM} {l m : List Nat} (h : DefsIn s s' l) (hf : DefFresh s m)
+    (hm : ∀ k ∈ m, k ∉ l ∧ k < s.g.re) : DefFresh s' m :=
+  fun r hr o b hb hd => by
+    rcases h o b hb r hd with h1 | h1 | ⟨o0, b0, h0, h1⟩
+    · exact (hm r hr).1 h1
+    · have := (hm r hr).2; omega
+    · exact hf r hr o0 b0 h0 h1
+
 /-- The tactic of the auto-param `hon` of the emit lemmas of `BlkShape`: no op, or ops written out that have no
 destination, or one destination. -/
 macro "once_nd" : tactic => `(tactic| first

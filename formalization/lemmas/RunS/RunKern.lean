@@ -1051,7 +1051,8 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
           · have h' : s.g.re + 1 ≤ d := h
             omega
           · have := hG.regs d h; omega), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).wk hok1 hwk rfl rfl
-            (celLab_about (fun q hq => (hG.cel.entC q hq).same rfl) (A 0) (hG.cel.thC.same rfl) whole),
+            (celLab_about (fun q hq => (hG.cel.entC q hq).same rfl) (A 0) (hG.cel.thC.same rfl) whole)
+            ((defFresh_about hG.defFresh (A 0) _ whole).same rfl),
           (CelKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans
             (hwk.celKeep (s' := ⟨gb, s.soft, s.sofp⟩) rfl) (Nat.le_refl _),
           (ParKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans

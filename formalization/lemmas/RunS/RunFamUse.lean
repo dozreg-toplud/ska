@@ -37,7 +37,7 @@ theorem FamHome.noFam_named {s : GenSf TM} (h : FamHome s) {y : Nat} {b : Blob}
 /-- **(FAM-HOME) across a step at a block that is a home block of no open call**, when the registers of the
 (USES) of the step are in no family. -/
 theorem FamHome.use {s : GenSf TM} {g' : Gen TM} {o : Nat} {P : Nat → Prop} {Tg : List Nat → Prop}
-    (h : FamHome s) (hok : StOK s) (st : Step s.g g' (· = o) Tg) (hu : UseG s.g g' o P)
+    (h : FamHome s) (hok : StOK s) (st : StepU s.g g' (· = o) Tg) (hu : UseG s.g g' o P)
     (ho : ∀ o' c, HoonMap.get s.soft o' = some c → ¬ HomeB o' c o) (hP : ∀ x, P x → NoFam s x) :
     FamHome ⟨g', s.soft, s.sofp⟩ ∧ FamFr s ⟨g', s.soft, s.sofp⟩ := by
   have hbond : ∀ o' c, HoonMap.get s.soft o' = some c →
@@ -104,7 +104,7 @@ theorem FamHome.use {s : GenSf TM} {g' : Gen TM} {o : Nat} {P : Nat → Prop} {T
 
 /-- A step at a block that is a home block of no open call makes no family grow. -/
 theorem FamKeep.use {s : GenSf TM} {g' : Gen TM} {o : Nat} {Tg : List Nat → Prop} (hok : StOK s)
-    (st : Step s.g g' (· = o) Tg) (ho : ∀ o' c, HoonMap.get s.soft o' = some c → ¬ HomeB o' c o) :
+    (st : StepU s.g g' (· = o) Tg) (ho : ∀ o' c, HoonMap.get s.soft o' = some c → ¬ HomeB o' c o) :
     FamKeep s ⟨g', s.soft, s.sofp⟩ :=
   FamKeep.same rfl (fun o' c hc =>
     st.frameU hok.gok o' (hok.key_lt hc) (fun (e : o' = o) => ho o' c hc (Or.inl e.symm)))
@@ -119,6 +119,6 @@ theorem FamHome.meet {s : GenSf TM} {g' : Gen TM} {o : Nat} {l t : Need} (h : Fa
     FamHome ⟨g', s.soft, s.sofp⟩ ∧ FamFr s ⟨g', s.soft, s.sofp⟩ := by
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨st, _, _, U⟩ := meet_law o l t s.g g' hm pre
-  exact h.use hok st U ho (fun x hx => hx.elim (hl x) (ht x))
+  exact h.use hok st.toU U ho (fun x hx => hx.elim (hl x) (ht x))
 
 end Formalization.SkaModel.RunSpec

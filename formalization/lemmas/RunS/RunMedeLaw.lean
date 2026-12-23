@@ -406,7 +406,9 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
       fun hs => ChainN.ofKeys (s := sa) hs (fun x h => wk.soft_none h), fun hS => (hS.emitHop hok.toLab [] rfl htlt (par_nil_of_unp hG.th_blk) hG.cel.thC).prepB wk.prep rfl (wk.blkCel hok1 (hS.emitHop hok.toLab [] rfl htlt (par_nil_of_unp hG.th_blk) hG.cel.thC).cel (medeWalkS_front hw))
         (fun hs => wk.monoC hok1 (wk.softNone hs)
           ((hS.emitHop hok.toLab [] rfl htlt (par_nil_of_unp hG.th_blk) hG.cel.thC).monoC (wk.softNone hs))
-          (medeWalkS_front hw) hLc),
+          (medeWalkS_front hw) hLc)
+        (RawOnceB.ofWalk (hS.emitHop hok.toLab [] rfl htlt (par_nil_of_unp hG.th_blk) hG.cel.thC).once hok1 wk.prep rfl
+          (fun x p hp d hd => (wk.dfs x p hp d hd).2) wk.once (defFresh_about_emit hG.defFresh _ _ whole _)),
       (CelKeep.emitS sa _).trans hKw (Nat.le_succ _),
       (ParKeep.emitS sa _).trans wk.parKeep (Nat.le_succ _),
       CelG.ofSure _ (hKw sa.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new sa opsCel_nil))⟩, ?fam, ?names⟩

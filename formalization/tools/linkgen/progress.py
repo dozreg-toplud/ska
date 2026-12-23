@@ -10,6 +10,9 @@
              is not in MOLDS), `model F` (no definition `F` in lemmas/Run/Model, lemmas/Link/ModelAux.lean,
              lemmas/Link/ModelEq), `trap B..` (an inner bell of the arm, a trap or an inner gate, has no `trap`
              entry in the SPEC table).  It says NOTHING about the script: the statement can be written.
+             The causes are a reading of the entry, the Hoon and the model's text; where the arm is in the
+             layer-two list of a table and `theorem «ARM».l2` STANDS in the generated file, that fact wins (the
+             entry writer stated the arm another way: inner bells by a hand `pre`, a model of `imports`).
   L2         COLUMN TWO, "the script closes": `«ARM».l2` is in the build log with the three standard axioms; its
              time (`L2TIME`, ms).  Only an arm of the layer-two column of tables.txt can have it.
   hand       what l2gen.py's SPEC says of the arm (keys), and whether it takes `hl1` / `hl2`
@@ -18,7 +21,7 @@
                gate      its nomm calls a formula that is computed (a gate passed as a value, a wet gate)
                lib       it calls an arm of the library that has no standing link in l2gen.py (named)
                fold      it calls an arm of the library that takes a gate and has a row of the gate key (FOLDS of
-                         l2gen.py: `+roll`, `+turn`, `+lien`, `+levy`, `+skim`, `+skip`; `+biff` by `alts`): what is
+                         l2gen.py: `+roll`, `+turn`, `+murn`, `+spin`, `+lien`, `+levy`, `+skim`, `+skip`; `+biff` by `alts`): what is
                          left is an entry with `fold=` (and the gate's `trap` entry where the gate is a bell)
                callees   an arm of nock-compilation.hoon that it calls has no layer two yet (count)
                ready     nothing of the above: the header, the molds and the model's name are what is left
@@ -72,15 +75,51 @@ def norm(p):
 def model_defs():
     return l2gen.model_defs()
 
-def writes(a, raws):
+def gate_of(a, raws):
+    """the bell of the arm's gate: `a/$`; of a CURRIED gate (`|=  ren  |=  b`, a wet `|*  a  |*  b`: `s7/map-regs`,
+    `s8/dif-ju`, `s8/uni-ju`) the first bell is `a/$/$`; an arm that is a bell by its own name is `a`"""
+    g = a
+    for _ in range(3):
+        g += '/$'
+        if g in raws: return g
+    return a if a in raws else a + '/$'
+
+
+WRITTEN = {}
+
+
+def written(table, a):
+    """is `theorem «a».l2` in the generated file of the table (the statement IS written, whatever the causes say)?"""
+    if table not in WRITTEN:
+        p = os.path.join(l2gen.FORM, 'lemmas', 'Link', 'Gen', table, 'L2.lean')
+        WRITTEN[table] = set(re.findall(r'^theorem «([^»]+)»\.l2[ \n]', open(p, encoding='utf8').read(), re.M)) if os.path.exists(p) else set()
+    return a in WRITTEN[table]
+
+
+def model_known(model, sp):
+    """the model's name has a definition: in the model tree (l2gen.model_defs), or in a module of the entry's
+    `imports` (`calleeNeedG` of lemmas/Link/CacheForm.lean)"""
+    name = model.split('.')[-1]
+    if name in model_defs(): return True
+    for m in sp.get('imports', []):
+        f = os.path.join(l2gen.FORM, m.replace('.', os.sep) + '.lean')
+        if os.path.exists(f) and re.search(r'^(?:@\[[^\]]*\]\s*)?(?:noncomputable |private |protected |partial )*(?:def|abbrev) (?:[\w.]+\.)?%s(?![\w\'])' % re.escape(name),
+                                           open(f, encoding='utf8').read(), re.M): return True
+    return False
+
+
+def writes(a, raws, table=None):
     """'' if l2gen.py can STATE layer two of the arm `a` (every named bell of it), else the first cause"""
-    gate = a + '/$' if (a + '/$') in raws or a not in raws else a
+    if table and written(table, a): return ''
+    gate = gate_of(a, raws)
     sp = l2gen.spec_of(gate, raws)
     short = a.split('/')[-1]
     molds = []
+    # A MOLD GATE AT ITS BUNT (key `bunt`, PIL's table `Bunt`): the entry is the statement; no header, no model
+    if 'bunt' in sp: return ''
     if 'trap' not in sp:
         try:
-            args, res = l2gen.hoon_header(a)
+            args, res = l2gen.hoon_header(sp.get('hoon', a))
         except (SystemExit, ValueError, IndexError):
             return 'header'
         if res is None: return 'header'
@@ -91,15 +130,16 @@ def writes(a, raws):
     miss = sorted(set(m for m in molds if not l2gen.has_mold(m)))
     if miss: return 'mold ' + ' | '.join(miss)
     model = sp.get('model', l2gen.camel(short))
-    if model.split('.')[-1] not in model_defs(): return 'model ' + model
+    if not model_known(model, sp): return 'model ' + model
     # THE STATEMENT MUST TYPECHECK (run six: a sweep of the arms "written and not closed" found a third of them
     # with a statement that does not): the model is called on the faces of the sample unless the entry says
     # otherwise (`call`, `binders`, `open`), so it must take as many arguments; a model in the state of the soft
     # walk (`CMS`) or of the straightener (`RM`) has no statement form yet.  Read off the model's text.
     sig = l2gen.model_sig(model)
     if sig and 'trap' not in sp:
+        # (an entry that writes the product itself, `renc` / `rtype` or the final-cache form, has its statement)
         mo = re.match(r'(CMS|RM)\b', sig[1])
-        if mo: return 'form ' + mo.group(1)
+        if mo and not ('renc' in sp or 'cache' in sp): return 'form ' + mo.group(1)
         if not any(k in sp for k in ('call', 'binders', 'open')) and sig[0] != len(args):
             return 'signature %s takes %d, the sample has %d' % (model, sig[0], len(args))
     # an inner bell is stated when it has a trap entry (written, or derived from the Hoon) AND its model is named
@@ -122,16 +162,21 @@ def main():
     bad = ck['bad']
     # the tables
     roots = {}; l2 = {}
+    second = {}     # `ARM/$@TAG` of a layer-two list: a SECOND STATEMENT of the row of ARM (key `row`), not an arm
     for line in open(os.path.join(HERE, 'tables.txt')):
         if line.startswith('#') or '|' not in line: continue
         head, one, two = [x.strip() for x in line.split('|')]
         for a in one.split(): roots[norm(a)] = head.split()[0]
-        for a in two.split(): l2[norm(a)] = [head.split()[0], None, False, a]
+        for a in two.split():
+            if '@' in a: second[re.sub(r'/\$(@\w+)$', r'\1', a)] = [head.split()[0], False, a]
+            else: l2[norm(a)] = [head.split()[0], None, False, a]
     logt = open(log, encoding='utf8', errors='replace').read()
     for a, ms in re.findall(r'L2TIME (\S+) (\d+) ms', logt):
         if norm(a) in l2: l2[norm(a)][1] = int(ms)
     for nm, ax in re.findall(r"'Formalization\.Link\.Gen\.\w+\.«([^»]+)»\.l2' depends on axioms: \[([^\]]*)\]", logt):
-        if nm in l2: l2[nm][2] = (' '.join(ax.split()) == 'propext, Classical.choice, Quot.sound')      # a long name wraps the list
+        std = (' '.join(ax.split()) == 'propext, Classical.choice, Quot.sound')      # a long name wraps the list
+        if nm in l2: l2[nm][2] = std
+        if nm in second: second[nm][1] = std
     okbuild = 'Build completed successfully' in logt
     # the arms
     arms = collections.OrderedDict()
@@ -150,13 +195,31 @@ def main():
                     cn = L.bell_name(d, ex[0])
                     r['callees'].add(norm(cn) if cn else 'fol:%d' % tail(ex[0]))
             seen.extend(kids)
+    # AN ARM OF THE HOON WITH THE FORMULA OF ANOTHER (`+laze-ent-if` and `+ent-if`): the dump has one bell and one name
+    # for the two.  An entry `'OTHER/$': dict(row='ARM/$')` makes OTHER an arm of this table under its own name (its
+    # statement has its own model): no bell of its own, the callees of the row's arm.
+    rowarms = {}
+    for e, spe in l2gen.SPEC.items():
+        if 'row' in spe and '@' not in e and norm(e) not in arms and norm(spe['row']) in arms:
+            ra = arms[norm(spe['row'])]
+            arms[norm(e)] = dict(bells=0, ok=0, ind=ra['ind'], callees=set(ra['callees']), raws={e})
+            rowarms[norm(e)] = norm(spe['row'])
+    # the other names of a counted bell's formula that have NO such entry (seen, not counted)
+    twins = {}
+    for b in d.code:
+        ps = d.names.get(tail(b)) or []
+        nm0 = L.bell_name(d, b)
+        if nm0 is None or re.match(r's1[0-7]/', nm0): continue
+        for q in ps:
+            if norm(q) != norm(nm0) and norm(q) not in arms and not re.search(r'/\^\d+(/|$)', q): twins.setdefault(norm(q), norm(nm0))
     stdnames = set(norm(x) for x in list(l2gen.STDLIB) + l2gen.STDARMS)
     lib = lambda a: re.match(r's1[0-7]/', a) is not None
     # the library arms that take a gate and have a row of the gate key (track PG)
     foldnames = set('s15/' + f['bat'].split('.')[1] for f in l2gen.FOLDS.values() if f['bat'].count('.') == 2) | {'s15/biff'}
     rows = []
     for a, r in arms.items():
-        sp = l2gen.spec_of(a + '/$', r['raws']) if (a + '/$') in r['raws'] else l2gen.SPEC.get(a, {})
+        g0 = gate_of(a, r['raws'])
+        sp = l2gen.spec_of(g0, r['raws']) if g0 in r['raws'] else l2gen.SPEC.get(a, {})
         # `hl1`, `hl2`, `hlib`: a slot of the context is a core of the pill itself (one kind, discharged at the pill)
         hl = ' '.join(sorted(set(re.findall(r'\((hl\w+)', ' '.join(sp.get('hyps', []))))))
         done = a in l2 and l2[a][2] and okbuild
@@ -172,7 +235,7 @@ def main():
             elif fold: nxt = 'fold ' + ' '.join(fold)
             elif cal: nxt = 'callees %d' % len(cal)
             else: nxt = 'ready'
-        w = '' if lib(a) else (writes(a, r['raws']) or 'yes')
+        w = '' if lib(a) else (writes(a, r['raws'], l2[a][0] if a in l2 else None) or 'yes')
         rows.append((a, 'library' if lib(a) else 'compiler', r['bells'], r['ok'], roots.get(a, ''), 'yes' if done else '',
                      l2[a][1] if a in l2 and l2[a][1] is not None else '', ' '.join(sorted(k for k in sp if not k.startswith('_'))), hl, nxt,
                      w, l2[a][0] if a in l2 else '', 'off' if a in OFFTOP else ''))
@@ -196,14 +259,17 @@ def main():
             for x in rows: f.write('\t'.join(str(y) for y in x) + '\n')
     for side in ('compiler', 'library'):
         rs = [x for x in rows if x[1] == side]
-        print('%s: %d arms reached, %d bells, %d with a certificate of layer one' % (side, len(rs), sum(x[2] for x in rs), sum(x[3] for x in rs)))
+        nrow = sum(1 for x in rs if x[0] in rowarms)
+        print('%s: %d arms reached, %d bells, %d with a certificate of layer one' % (side, len(rs) - nrow, sum(x[2] for x in rs), sum(x[3] for x in rs))
+              + ('; and %d arm with the formula of another, counted below under its own name by its entry `row=` (%s)'
+                 % (nrow, ', '.join('%s on the row of %s' % (a, rowarms[a]) for a in sorted(rowarms))) if nrow and side == 'compiler' else ''))
         print('  layer one a Lean theorem (root of a table): %d' % sum(1 for x in rs if x[4]))
         off = [x for x in rs if x[12]]
         if off:
             print('  OFF THE TOP, in no count below (%d): ' % len(off) + '; '.join(
                 '%s (%s%s)' % (x[0], OFFTOP[x[0]], ', closed' if x[5] else '') for x in off))
             rs = [x for x in rs if not x[12]]
-            print('  on the top: %d arms' % len(rs))
+            print('  on the top: %d arms' % len(rs) + (' (%d of the dump + %d by `row=`)' % (len(rs) - nrow, nrow) if nrow else ''))
         for a in OFFTOP:
             if side == 'compiler' and a not in arms: print('  (off the top and not in the dump: %s)' % a)
         asm = [x[0] for x in rs if x[5] and 'assume' in x[7].split()]
@@ -213,6 +279,12 @@ def main():
                   '   (of them in the layer-two column of a table, i.e. written into a generated file: %d)' % (len(wr), sum(1 for x in wr if x[11])))
             print('  COLUMN TWO, the script CLOSES (built, standard axioms): %d   (taking hl1/hl2/hlib: %d; TAKING THE LINK OF A CALLEE AS A HYPOTHESIS, a named premise: %d%s)' % (
                 sum(1 for x in rs if x[5]), sum(1 for x in rs if x[5] and x[8]), len(asm), (' ' + ' '.join(asm)) if asm else ''))
+            if second:
+                print('  second statements of a row (`ARM@TAG` in a layer-two list: the same bell at another mold; NOT arms, in no count): %d, closed %d%s' % (
+                    len(second), sum(1 for v in second.values() if v[1] and okbuild), ''.join(' ' + k for k in sorted(second))))
+            if twins:
+                print('  names of the Hoon that share the formula of a counted arm and have no entry `row=` (seen in the pill, in no count): %d %s' % (
+                    len(twins), ' '.join('%s=%s' % (q.split('/')[-1], twins[q].split('/')[-1]) for q in sorted(twins))))
             bad2 = [x[0] for x in rs if x[5] and x[10] != 'yes']
             if bad2: print('  !! closed but not counted in column one (the count of column one is too strict there): ' + ' '.join(bad2))
             c1 = collections.Counter(x[10].split()[0] for x in rs if x[10] != 'yes')
