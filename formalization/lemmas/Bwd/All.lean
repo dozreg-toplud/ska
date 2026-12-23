@@ -2,6 +2,7 @@ import lemmas.Bwd.BwdContractB
 import lemmas.Bwd.BwdTraceIn
 import lemmas.Bwd.BwdLib
 import lemmas.Bwd.BwdLift
+import lemmas.Bwd.BwdLiftFin
 import lemmas.Bwd.BwdSimC
 import lemmas.Bwd.BwdEsc
 import lemmas.Bwd.BwdSeam
