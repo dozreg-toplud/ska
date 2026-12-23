@@ -52,6 +52,7 @@ import lemmas.Bwd.BwdLawInF
 import lemmas.Bwd.BwdFinA
 import lemmas.Bwd.BwdNeedDetS
 import lemmas.Bwd.BwdStandRel
+import lemmas.Bwd.BwdToneContract
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
