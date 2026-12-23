@@ -128,17 +128,36 @@ partial def stuckAt (e : Lean.Expr) : Lean.MetaM Lean.Expr := do
     if h : 0 < m.discrs.size then return ← stuckAt m.discrs[0]
   return e
 
-/-- **Open an encoded value where the Nock looks into it, and only there**: the next step of the run
-(`stuckAt`) holds `slot? n (enc e)`, `wut (enc e)` or `_ = enc e` (the nomm reads a part of an encoded value whose
-constructor is not known).  When `e` is a variable it is split by its constructors; when it is a computed value
-(the result of a callee) it is named first, in the hypotheses too.  This is the decode by the mold, done where the
-Nock asks for it: an argument that the taken branch does not read stays a variable.  `l2_peek!` looks in the whole
-goal instead (eager). -/
-syntax "l2_peek" ("!")? : tactic
-elab_rules : tactic
-  | `(tactic| l2_peek $[!%$eager]?) => Lean.Elab.Tactic.withMainContext do
+open Lean Elab Tactic Meta in
+/-- Name a computed value `e` by an equation `hv : e = v`, rewrite with it everywhere, split `v`.  With `keep` the
+equation is rewritten in the goal and in every OTHER hypothesis and itself STAYS (`simp only [hv] at *` turns it
+into `True`): it says what the model returned on this branch, for a statement about the model at the end of the
+branch (the conjunct of the final-cache form). -/
+def l2Name (stx : Term) (keep : Bool) : TacticM Unit := do
+  unless keep do
+    evalTactic (← `(tactic|
+      (obtain ⟨v, hv⟩ : ∃ v, $stx = v := ⟨_, rfl⟩
+       try simp only [hv] at *
+       cases v)))
+    return
+  evalTactic (← `(tactic| obtain ⟨v, hv⟩ : ∃ v, $stx = v := ⟨_, rfl⟩))
+  withMainContext do
+    let ds := (← getLCtx).decls.toArray.filterMap id |>.filter (!·.isImplementationDetail)
+    unless ds.size ≥ 2 do throwError "l2_peek: no equation"
+    let hv := ds[ds.size - 1]!
+    let mut hs : Array Term := #[]
+    for d in ds.pop do
+      unless ← isProp d.type do continue
+      hs := hs.push (← Term.exprToSyntax d.toExpr)
+    let h ← Term.exprToSyntax hv.toExpr
+    let v ← Term.exprToSyntax ds[ds.size - 2]!.toExpr
+    evalTactic (← `(tactic| try simp only [$h:term] at $hs* ⊢))
+    evalTactic (← `(tactic| cases $v:term))
+
+/-- The body of `l2_peek` (`eager`: `l2_peek!`; `keep`: `l2_peekk`). -/
+def l2PeekCore (eager keep : Bool) : Lean.Elab.Tactic.TacticM Unit := Lean.Elab.Tactic.withMainContext do
   let g0 ← Lean.instantiateMVars (← Lean.Elab.Tactic.getMainTarget)
-  let g1 ← if eager.isSome then pure g0 else stuckAt g0
+  let g1 ← if eager then pure g0 else stuckAt g0
   -- an encoder of one argument, or the encoder of a unit over an encoder (`unitNoun f x`)
   let enc (e : Lean.Expr) : Bool := (e.isApp && e.appFn!.isConst && !(e.appFn!.constName! == ``Nock.Noun.atom)
     && !(e.appFn!.constName! == ``Nock.A)) || e.isAppOfArity ``Formalization.SkaModel.unitNoun 3
@@ -180,10 +199,7 @@ elab_rules : tactic
         return
       else if !d.hasLooseBVars then
         let stx ← Lean.Elab.Term.exprToSyntax d
-        Lean.Elab.Tactic.evalTactic (← `(tactic|
-          (obtain ⟨v, hv⟩ : ∃ v, $stx = v := ⟨_, rfl⟩
-           try simp only [hv] at *
-           cases v)))
+        l2Name stx keep
         return
   -- a test `?=(^ x)` of a RAW noun of the sample (the `data=*` of a sock), a variable: it is split
   if let some x := g.find? (fun e => e.isAppOfArity ``Nock.wut 1 && e.appArg!.isFVar) then
@@ -201,10 +217,27 @@ elab_rules : tactic
     -- it everywhere (`simp` carries the instances along, `generalize` does not), split `v`
     let e := x.appArg!.appArg!
     let stx ← Lean.Elab.Term.exprToSyntax e
-    Lean.Elab.Tactic.evalTactic (← `(tactic|
-      (obtain ⟨v, hv⟩ : ∃ v, $stx = v := ⟨_, rfl⟩
-       try simp only [hv] at *
-       cases v)))
+    -- a constructor application is no computed value: its encoder is not in the simp set, and a split would leave
+    -- the same read in each case (run eight: `unitNoun f none` without `unitNoun_l2_none`; the goals doubled each
+    -- round until the heartbeats ran out)
+    if let .const c _ := e.getAppFn then
+      if let some (.ctorInfo _) := (← Lean.getEnv).find? c then
+        Lean.throwError "l2_peek: the next step reads the encoding of a constructor application: its encoder is not in the simp set"
+    l2Name stx keep
+
+/-- **Open an encoded value where the Nock looks into it, and only there**: the next step of the run
+(`stuckAt`) holds `slot? n (enc e)`, `wut (enc e)` or `_ = enc e` (the nomm reads a part of an encoded value whose
+constructor is not known).  When `e` is a variable it is split by its constructors; when it is a computed value
+(the result of a callee) it is named first, in the hypotheses too.  This is the decode by the mold, done where the
+Nock asks for it: an argument that the taken branch does not read stays a variable.  `l2_peek!` looks in the whole
+goal instead (eager); `l2_peekk` keeps the equation that names a computed value (`l2Name`). -/
+syntax "l2_peek" ("!")? : tactic
+elab_rules : tactic
+  | `(tactic| l2_peek $[!%$eager]?) => l2PeekCore eager.isSome false
+
+syntax "l2_peekk" : tactic
+elab_rules : tactic
+  | `(tactic| l2_peekk) => l2PeekCore false true
 
 /-- **The hypotheses in the form the run meets them**: a conjunction is two hypotheses, an equation of a
 variable is substituted (an induction hypothesis then speaks of the same terms as the goal), an equation of two
@@ -426,47 +459,6 @@ elab "l2_rw " "(" t:term ")" " (" tac:tacticSeq ")" : tactic => withMainContext 
   setGoals (goal' :: others)
 
 open Lean Elab Tactic Meta in
-/-- **A callee in the continuation form** (the final-cache form of an arm of the door through which `cache.gen`
-can grow): the goal is `Q (.. minkR lib gul tr SUBJ fol ..)`, the run standing at the callee's call, and `t` is the
-callee's theorem (or a hypothesis) ending in `∀ gul tr Q, (∀ c', R c c' → P c' → Q (some (Tone.zero OUT))) →
-Q (minkR lib gul tr SUBJ fol)`.  The call is abstracted out of the goal (that is the callee's `Q`), the theorem's
-other premises are closed by `tac` in their order, and the goal that is left is the theorem's continuation:
-`∀ c', R c c' → P c' → (the goal with the callee's product at the cache c' in place of the call)`. -/
-elab "l2_kont " "(" t:term ")" " (" tac:tacticSeq ")" : tactic => withMainContext do
-  let goal ← getMainGoal
-  let others := (← getGoals).drop 1
-  let gt ← instantiateMVars (← goal.getType)
-  let s ← stuckAt gt
-  unless s.isAppOf ``Formalization.SkaModel.minkR do throwError "l2_kont: the run does not stand at a call"
-  let e ← elabTerm t none true
-  let et ← instantiateMVars (← inferType e)
-  let (ms, _, concl) ← forallMetaTelescopeReducing et
-  unless concl.isApp && concl.appFn!.isMVar && ms.size > 0 do
-    throwError "l2_kont: the theorem is not in the continuation form"
-  -- the formula first, by its text: two different formulas are two closed nouns, and the unifier would open both
-  let pf ← instantiateMVars concl.appArg!.appArg!
-  unless pf.hasExprMVar || pf == s.appArg! do throwError "l2_kont: the theorem's formula is not the formula of the call"
-  unless ← isDefEq concl.appArg! s do throwError "l2_kont: the theorem's call is not the call of the run"
-  let abst ← kabstract gt s
-  unless abst.hasLooseBVars do throwError "l2_kont: the call is not found in the goal"
-  let motive := Expr.lam `t (← inferType s) abst .default
-  unless ← isDefEq concl.appFn! motive do throwError "l2_kont: the goal is no motive for the theorem"
-  goal.assign (mkAppN e ms)
-  let k := ms.back!.mvarId!
-  for m in ms.pop do
-    let m := m.mvarId!
-    if ← m.isAssigned then continue
-    unless ← isProp (← m.getType) do continue
-    setGoals [m]
-    evalTactic tac
-    unless (← getGoals).isEmpty do throwError "l2_kont: a premise of the callee is left"
-  for m in ms.pop do
-    unless ← m.mvarId!.isAssigned do throwError "l2_kont: a value of the callee is not fixed"
-  let kt ← instantiateMVars (← k.getType)
-  let k ← k.replaceTargetDefEq (← Core.betaReduce kt)
-  setGoals (k :: others)
-
-open Lean Elab Tactic Meta in
 /-- The run of the continuation form has ended: the goal is `Q (some _)`, `Q` a variable.  (A `refine` of the
 continuation against a goal `Q (minkR ..)` would ask the unifier to run the Nock.) -/
 elab "l2_at_end" : tactic => withMainContext do
@@ -483,6 +475,85 @@ theorem l2_kont_ex {α β : Type} (lib : Lib) {s f : Noun} (Good : α → β →
   obtain ⟨a, b, hg, e⟩ := h (A 0) [] (fun t => ∃ a b, Good a b ∧ t = some (Tone.zero (out a)))
     (fun a b hg => ⟨a, b, hg, rfl⟩)
   exact ⟨a, b, hg, fun gul tr => minkR_of_nock lib gul tr (nock_of_minkR e)⟩
+
+/-! ### A callee given in the `∃` text (the converse of `l2_kont_ex`) -/
+
+/-- From one witness for every scry gate and trace to the continuation form, two facts about the witness. -/
+theorem l2_kont_of_ex2 {α β : Type} {lib : Lib} {s f : Noun} {G1 G2 : α → β → Prop} {out : α → Noun}
+    (h : ∃ a b, G1 a b ∧ G2 a b ∧ ∀ (gul : Noun) (tr : Trace), minkR lib gul tr s f = some (Tone.zero (out a))) :
+    ∀ (gul : Noun) (tr : Trace) (Q : Option Tone → Prop),
+      (∀ a b, G1 a b → G2 a b → Q (some (Tone.zero (out a)))) → Q (minkR lib gul tr s f) := by
+  obtain ⟨a, b, h1, h2, e⟩ := h
+  intro gul tr Q hk
+  rw [e gul tr]
+  exact hk a b h1 h2
+
+/-- The same with three facts (the third: the conjunct of an entry, `Grow`). -/
+theorem l2_kont_of_ex3 {α β : Type} {lib : Lib} {s f : Noun} {G1 G2 G3 : α → β → Prop} {out : α → Noun}
+    (h : ∃ a b, G1 a b ∧ G2 a b ∧ G3 a b ∧
+      ∀ (gul : Noun) (tr : Trace), minkR lib gul tr s f = some (Tone.zero (out a))) :
+    ∀ (gul : Noun) (tr : Trace) (Q : Option Tone → Prop),
+      (∀ a b, G1 a b → G2 a b → G3 a b → Q (some (Tone.zero (out a)))) → Q (minkR lib gul tr s f) := by
+  obtain ⟨a, b, h1, h2, h3, e⟩ := h
+  intro gul tr Q hk
+  rw [e gul tr]
+  exact hk a b h1 h2 h3
+
+open Lean Elab Tactic Meta in
+/-- **A callee in the final-cache form** (an arm of the door through which `cache.gen` can grow): the goal is
+`Q (.. minkR lib gul tr SUBJ fol ..)`, the run standing at the callee's call, and `t` is the callee's theorem (or a
+hypothesis) in EITHER text: the continuation form, ending in `∀ gul tr Q, (∀ c' asks, R c asks c' → P c' → Q (some
+(Tone.zero OUT))) → Q (minkR lib gul tr SUBJ fol)`, or the `∃` text (track DRV's `ArmGrow` unfolds to it), which is
+first turned into the continuation form by `l2_kont_of_ex3` / `l2_kont_of_ex2`.  The call is abstracted out of the
+goal (that is the callee's `Q`), the theorem's other premises are closed by `tac` in their order, and the goal that
+is left is the theorem's continuation: `∀ c' asks, R c asks c' → P c' → (the goal with the callee's product at the
+cache c' in place of the call)`. -/
+elab "l2_kont " "(" t:term ")" " (" tac:tacticSeq ")" : tactic => withMainContext do
+  let goal ← getMainGoal
+  let others := (← getGoals).drop 1
+  let gt ← instantiateMVars (← goal.getType)
+  let s ← stuckAt gt
+  unless s.isAppOf ``Formalization.SkaModel.minkR do throwError "l2_kont: the run does not stand at a call"
+  let e ← elabTerm t none true
+  let et ← instantiateMVars (← inferType e)
+  let (ms0, _, concl0) ← forallMetaTelescopeReducing et
+  let mut ms := ms0
+  let mut concl := concl0
+  let mut pf := mkAppN e ms0
+  unless concl.isApp && concl.appFn!.isMVar do
+    -- the `∃` text: through the adaptor, whose own binders (`gul`, `tr`, `Q`, the continuation) come after
+    let stx ← Term.exprToSyntax pf
+    let e2 ← (do
+        let r ← elabTerm (← `(l2_kont_of_ex3 $stx)) none true
+        pure r) <|> (elabTerm (← `(l2_kont_of_ex2 $stx)) none true)
+    let (ms2, _, concl2) ← forallMetaTelescopeReducing (← instantiateMVars (← inferType e2))
+    ms := ms ++ ms2
+    concl := concl2
+    pf := mkAppN e2 ms2
+  unless concl.isApp && concl.appFn!.isMVar && ms.size > 0 do
+    throwError "l2_kont: the theorem is neither in the continuation form nor in the `∃` text"
+  -- the formula first, by its text: two different formulas are two closed nouns, and the unifier would open both
+  let fo ← instantiateMVars concl.appArg!.appArg!
+  unless fo.hasExprMVar || fo == s.appArg! do throwError "l2_kont: the theorem's formula is not the formula of the call"
+  unless ← isDefEq concl.appArg! s do throwError "l2_kont: the theorem's call is not the call of the run"
+  let abst ← kabstract gt s
+  unless abst.hasLooseBVars do throwError "l2_kont: the call is not found in the goal"
+  let motive := Expr.lam `t (← inferType s) abst .default
+  unless ← isDefEq concl.appFn! motive do throwError "l2_kont: the goal is no motive for the theorem"
+  goal.assign pf
+  let k := ms.back!.mvarId!
+  for m in ms.pop do
+    let m := m.mvarId!
+    if ← m.isAssigned then continue
+    unless ← isProp (← m.getType) do continue
+    setGoals [m]
+    evalTactic tac
+    unless (← getGoals).isEmpty do throwError "l2_kont: a premise of the callee is left"
+  for m in ms.pop do
+    unless ← m.mvarId!.isAssigned do throwError "l2_kont: a value of the callee is not fixed"
+  let kt ← instantiateMVars (← k.getType)
+  let k ← k.replaceTargetDefEq (← Core.betaReduce kt)
+  setGoals (k :: others)
 
 /-- A part of the subject that the bell knows to be there (a definite read of its knowledge) is there. -/
 theorem slot_some_of_den {st : Store} (hS : st.OK) {ax : Nat} {p : List Bool} {k : K} {x : Noun}
