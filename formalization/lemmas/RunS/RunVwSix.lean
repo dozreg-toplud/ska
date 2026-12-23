@@ -482,7 +482,180 @@ theorem forkMid_live1 {s : GenSf TM} {j0 j1 : Jmp} {E0 E1 S F : List (LazyEnt LS
   have h4 := (Live.emitS_old (s := s) (b := hopB j0) hok.lab ht1).1 h3
   exact ⟨hn, hS.live h4⟩
 
+/-! ## 5. The rest of a fork: the two hop blocks, the test, `+copy`
+
+From the state `s` behind the two branches: `s5` is the state behind the two hop blocks (its view is that of
+`mid2 s j0 j1`), the test runs from `s5` to `s6` toward `[%pick n (n + 1)]` and hands back `nexCond` (its clauses
+are those of a call toward a flat goal, `hT`, with the entries `S` of the need of the fork in flight), `+copy`
+joins `nexCond` and the need of the fork into `nex` (`hJ`: the clause of the form between two sides, with the
+entries `nexCond.laz.ents ++ S` and the sure registers `ga` on the side before). -/
+
+/-- The entries of the fork and the entries in flight are below `bo-gen` behind the two hop blocks. -/
+theorem forkTail_flight {s s5 : GenSf TM} {E0 E1 S F : List (LazyEnt LS)} {sur0 sur1 : Sure LS}
+    (hS : ForkEnts s.g.bo E0 E1 S sur0 sur1) (hE : ∀ e ∈ E0 ++ E1, e.o < s.g.bo)
+    (hbo5 : s5.g.bo = s.g.bo + 2) (hF : FlightOK s F) : FlightOK s5 (S ++ F) := by
+  intro e he
+  rcases List.mem_append.1 he with h | h
+  · rcases hS.dn e h with ⟨a, _⟩ | ⟨a, _⟩ | ⟨e0, he0, a, _⟩
+    · omega
+    · omega
+    · have := hE e0 he0
+      omega
+  · have := hF e h
+    omega
+
+/-- The entries in flight are apart from the entries of the test's need and of the fork, in front of `+copy`. -/
+theorem forkTail_apart {s s5 s6 : GenSf TM} {E0 E1 S F : List (LazyEnt LS)} {sur0 sur1 : Sure LS}
+    {nexCond : NextL LS} (hS : ForkEnts s.g.bo E0 E1 S sur0 sur1) (hE : ∀ e ∈ E0 ++ E1, e.o < s.g.bo)
+    (hsp5 : s5.sofp = s.sofp) (hbo5 : s5.g.bo = s.g.bo + 2)
+    (hsp6 : ∀ l, l < s5.g.bo → HoonMap.get s6.sofp l = HoonMap.get s5.sofp l)
+    (hCe : ∀ e ∈ nexCond.laz.ents, s5.g.bo ≤ e.o)
+    (hF : FlightOK s F) (hA : FlightApart s ⟨Sure.bunt, E0 ++ E1⟩ F) :
+    FlightApart s6 ⟨Sure.bunt, nexCond.laz.ents ++ S⟩ F := by
+  intro q hq hs e he heq
+  have hq' : q ∈ nexCond.laz.ents ++ S := hq
+  rcases List.mem_append.1 hq' with h | h
+  · have := hCe q h
+    have := hF e he
+    omega
+  · rcases hS.dn q h with ⟨a, _⟩ | ⟨a, _⟩ | ⟨e0, he0, a, _⟩
+    · have := hF e he
+      omega
+    · have := hF e he
+      omega
+    · have hlt : q.o < s.g.bo := by rw [← a]; exact hE e0 he0
+      rw [hsp6 q.o (by omega), hsp5] at hs
+      exact hA e0 he0 (by rw [a]; exact hs) e he (by rw [a]; exact heq)
+
+/-- An old register of no branch's need is of no need in front of `+copy`. -/
+theorem forkTail_side {s s5 : GenSf TM} {E0 E1 S : List (LazyEnt LS)} {sur0 sur1 : Sure LS}
+    {nexCond : NextL LS} {ga : List Nat} (hS : ForkEnts s.g.bo E0 E1 S sur0 sur1)
+    (hga' : ∀ r, r ∈ ga → r ∈ flattenNeed nexCond.laz.sure.ned)
+    (hCr : ∀ r ∈ sideRegs nexCond.laz.ents (flattenNeed nexCond.laz.sure.ned), s5.g.re ≤ r)
+    (hre5 : s5.g.re = s.g.re) {r : Nat} (hr : r < s.g.re)
+    (hn : r ∉ sideRegs (E0 ++ E1) (flattenNeed sur0.ned ++ flattenNeed sur1.ned)) :
+    r ∉ sideRegs (nexCond.laz.ents ++ S) ga := by
+  intro hm
+  rcases mem_sideRegs.1 hm with h | ⟨e, he, hre⟩
+  · have := hCr r (mem_sideRegs.2 (Or.inl (hga' r h)))
+    omega
+  · rcases List.mem_append.1 he with h | h
+    · have := hCr r (mem_sideRegs.2 (Or.inr ⟨e, h, hre⟩))
+      omega
+    · rcases hS.dn e h with ⟨_, c⟩ | ⟨_, c⟩ | ⟨e0, he0, _, c⟩
+      · rw [c] at hre
+        exact hn (mem_sideRegs.2 (Or.inl (List.mem_append_left _ hre)))
+      · rw [c] at hre
+        exact hn (mem_sideRegs.2 (Or.inl (List.mem_append_right _ hre)))
+      · rw [← c] at hre
+        exact hn (mem_sideRegs.2 (Or.inr ⟨e0, he0, hre⟩))
+
+/-- **(LIVE-REL) of the rest of a fork**: what is live behind at the target handed back is a register of the
+sure need handed back, or was live at the target of the first branch and is no register of its sure need, or
+was live at the target of the second branch and is no register of its sure need. -/
+theorem forkTail_live {s s5 s6 s7 : GenSf TM} {j0 j1 : Jmp} {E0 E1 S : List (LazyEnt LS)} {sur0 sur1 : Sure LS}
+    {nexCond nex : NextL LS} {ga : List Nat}
+    (hok : StOK s) (ha0 : j0.args = []) (ha1 : j1.args = []) (ht0 : j0.there < s.g.bo)
+    (ht1 : j1.there < s.g.bo) (hS : ForkEnts s.g.bo E0 E1 S sur0 sur1) (hE : ∀ e ∈ E0 ++ E1, e.o < s.g.bo)
+    (hv5 : ∀ ents, viewE ents s5 = viewE ents (mid2 s j0 j1))
+    (hsp5 : s5.sofp = s.sofp) (hbo5 : s5.g.bo = s.g.bo + 2)
+    (hT : LiveFieldFlat s5 s6 [s.g.bo, s.g.bo + 1] nexCond)
+    (hJ : ∀ F : List (LazyEnt LS), FlightOK s6 F → FlightApart s6 ⟨Sure.bunt, nexCond.laz.ents ++ S⟩ F →
+      LiveRel (viewE (nexCond.laz.ents ++ S ++ F) s6) (viewE (nex.laz.ents ++ F) s7) [nexCond.th.there] ga
+        [nex.th.there] (flattenNeed nex.laz.sure.ned))
+    (hga : ∀ r, r ∈ flattenNeed nexCond.laz.sure.ned → r ∈ ga)
+    (hbo56 : s5.g.bo ≤ s6.g.bo)
+    (hsp6 : ∀ l, l < s5.g.bo → HoonMap.get s6.sofp l = HoonMap.get s5.sofp l)
+    (hCe : ∀ e ∈ nexCond.laz.ents, s5.g.bo ≤ e.o)
+    {F : List (LazyEnt LS)} (hF : FlightOK s F) (hA : FlightApart s ⟨Sure.bunt, E0 ++ E1⟩ F) {r : Nat}
+    (hr : Live (viewE (nex.laz.ents ++ F) s7) nex.th.there r) :
+    r ∈ flattenNeed nex.laz.sure.ned ∨ (r ∉ flattenNeed sur0.ned ∧ Live (viewE (E0 ++ E1 ++ F) s) j0.there r) ∨
+      (r ∉ flattenNeed sur1.ned ∧ Live (viewE (E0 ++ E1 ++ F) s) j1.there r) := by
+  have hF6 : FlightOK s6 F := fun e he => by
+    have := hF e he
+    omega
+  rcases hJ F hF6 (forkTail_apart hS hE hsp5 hbo5 hsp6 hCe hF hA) nex.th.there (List.mem_singleton.2 rfl) r hr
+    with h | ⟨hng, h', hh', hl⟩
+  · exact Or.inl h
+  · rw [List.mem_singleton.1 hh', List.append_assoc] at hl
+    rcases hT (S ++ F) (forkTail_flight hS hE hbo5 hF) nexCond.th.there (List.mem_singleton.2 rfl) r hl
+      with h2 | ⟨_, h'', hh'', hl2⟩
+    · exact absurd (hga r h2) hng
+    · rw [hv5] at hl2
+      rcases List.mem_cons.1 hh'' with e | e
+      · rw [e] at hl2
+        exact Or.inr (Or.inl (forkMid_live0 hok ha0 ht0 hS hl2))
+      · rw [List.mem_singleton.1 e] at hl2
+        exact Or.inr (Or.inr (forkMid_live1 hok ha1 ht0 ht1 hS hl2))
+
+/-- **(ARG-ND), (ARG-NS) of the rest of a fork**: from (ARG-ND) of the view behind the two branches alone (no
+jump reaches a hop block, so the test asks nothing of the jumps toward its heads). -/
+theorem forkTail_arg {s s5 s6 s7 : GenSf TM} {j0 j1 : Jmp} {E0 E1 S : List (LazyEnt LS)} {sur0 sur1 : Sure LS}
+    {nexCond nex : NextL LS} {ga : List Nat}
+    (hok : StOK s) (ha0 : j0.args = []) (ha1 : j1.args = []) (ht0 : j0.there < s.g.bo)
+    (ht1 : j1.there < s.g.bo) (hS : ForkEnts s.g.bo E0 E1 S sur0 sur1) (hE : ∀ e ∈ E0 ++ E1, e.o < s.g.bo)
+    (hEr : ∀ e ∈ E0 ++ E1, ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hg0 : ∀ r ∈ flattenNeed sur0.ned, r < s.g.re) (hg1 : ∀ r ∈ flattenNeed sur1.ned, r < s.g.re)
+    (hv5 : ∀ ents, viewE ents s5 = viewE ents (mid2 s j0 j1))
+    (hsp5 : s5.sofp = s.sofp) (hbo5 : s5.g.bo = s.g.bo + 2) (hre5 : s5.g.re = s.g.re)
+    (hT : ArgFieldFlat s5 s6 [s.g.bo, s.g.bo + 1] nexCond)
+    (hJ : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK s6 F →
+      FlightApart s6 ⟨Sure.bunt, nexCond.laz.ents ++ S⟩ F →
+      (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < s6.g.re) →
+      (∀ r ∈ X, r < s6.g.re ∧ r ∉ sideRegs (nexCond.laz.ents ++ S) ga) →
+      ArgND (viewE (nexCond.laz.ents ++ S ++ F) s6) →
+      ArgNS (viewE (nexCond.laz.ents ++ S ++ F) s6) nexCond.th.there (ga ++ X) →
+      ArgND (viewE (nex.laz.ents ++ F) s7) ∧
+        ArgNS (viewE (nex.laz.ents ++ F) s7) nex.th.there (flattenNeed nex.laz.sure.ned ++ X))
+    (hga' : ∀ r, r ∈ ga → r ∈ flattenNeed nexCond.laz.sure.ned)
+    (hbo56 : s5.g.bo ≤ s6.g.bo) (hre56 : s5.g.re ≤ s6.g.re)
+    (hsp6 : ∀ l, l < s5.g.bo → HoonMap.get s6.sofp l = HoonMap.get s5.sofp l)
+    (hCe : ∀ e ∈ nexCond.laz.ents, s5.g.bo ≤ e.o)
+    (hCr : ∀ r ∈ sideRegs nexCond.laz.ents (flattenNeed nexCond.laz.sure.ned), s5.g.re ≤ r)
+    {F : List (LazyEnt LS)} {X : List Nat} (hF : FlightOK s F) (hA : FlightApart s ⟨Sure.bunt, E0 ++ E1⟩ F)
+    (hFr : ∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hX : ∀ r ∈ X, r < s.g.re ∧ r ∉ sideRegs (E0 ++ E1) (flattenNeed sur0.ned ++ flattenNeed sur1.ned))
+    (hND : ArgND (viewE (E0 ++ E1 ++ F) s)) :
+    ArgND (viewE (nex.laz.ents ++ F) s7) ∧
+      ArgNS (viewE (nex.laz.ents ++ F) s7) nex.th.there (flattenNeed nex.laz.sure.ned ++ X) := by
+  have OT := forkMid_onTop (F := F) hok ha0 ha1 ht0 ht1 hS
+  have nd5 : ArgND (viewE (S ++ F) s5) := by rw [hv5]; exact OT.argND hND
+  have ns5 : ∀ h ∈ [s.g.bo, s.g.bo + 1], ArgNS (viewE (S ++ F) s5) h X := fun h hh => by
+    rw [hv5]
+    refine OT.argNS ?_ X
+    rcases List.mem_cons.1 hh with e | e
+    · exact Nat.le_of_eq e.symm
+    · rw [List.mem_singleton.1 e]; exact Nat.le_succ _
+  have hF6 : FlightOK s6 F := fun e he => by
+    have := hF e he
+    omega
+  have regs5 : ∀ e ∈ S ++ F, ∀ r ∈ flattenNeed e.sure.ned, r < s5.g.re := fun e he r hr => by
+    rw [hre5]
+    rcases List.mem_append.1 he with h | h
+    · rcases hS.dn e h with ⟨_, c⟩ | ⟨_, c⟩ | ⟨e0, he0, _, c⟩
+      · rw [c] at hr; exact hg0 r hr
+      · rw [c] at hr; exact hg1 r hr
+      · rw [← c] at hr; exact hEr e0 he0 r hr
+    · exact hFr e h r hr
+  obtain ⟨nd6, ns6⟩ := hT (S ++ F) X (forkTail_flight hS hE hbo5 hF) regs5
+    (fun r hr => by rw [hre5]; exact (hX r hr).1) nd5 ns5
+  rw [← List.append_assoc] at nd6 ns6
+  exact hJ F X hF6 (forkTail_apart hS hE hsp5 hbo5 hsp6 hCe hF hA)
+    (fun e he r hr => by
+      have := hFr e he r hr
+      omega)
+    (fun r hr => ⟨by
+      have := (hX r hr).1
+      omega, forkTail_side hS hga' hCr hre5 (hX r hr).1 (hX r hr).2⟩)
+    nd6 (ns6.mono (fun r hr => by
+      rcases List.mem_append.1 hr with h | h
+      · exact List.mem_append_left _ (hga' r h)
+      · exact List.mem_append_right _ h))
+
 end Formalization.SkaModel.Total
+
+#print axioms Formalization.SkaModel.Total.forkTail_live
+#print axioms Formalization.SkaModel.Total.forkTail_arg
 
 #print axioms Formalization.SkaModel.Total.OnTop.argND
 #print axioms Formalization.SkaModel.Total.OnTop.argNS

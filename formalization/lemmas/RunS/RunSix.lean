@@ -1,4 +1,5 @@
 import lemmas.RunS.RunCopyLaw
+import lemmas.RunS.RunVwSix
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -408,6 +409,49 @@ theorem mem_sideNeed_ents {yes nuh : Nat} {l0 l1 : Lazy LS} {e : LazyEnt LS}
   · obtain ⟨e0, he0, heq⟩ := List.mem_map.1 h1
     injection heq with a b
     exact Or.inr (Or.inr (Or.inr ⟨e0, he0, a.symm, b.symm⟩))
+
+/-- **The entries of the need of the fork, for the view** (`ForkEnts` of `RunVwSix.lean`): every entry of a
+branch is in it at its place with its need (`+side` changes the way only); an entry of it is the sure need of a
+branch at its hop block or an entry of a branch; the sure need of a branch that names a register is in it. -/
+theorem sideNeed_forkEnts (yes : Nat) (l0 l1 : Lazy LS) :
+    Total.ForkEnts yes l0.ents l1.ents (sideNeed yes (yes + 1) l0 l1).ents l0.sure l1.sure := by
+  have hS : (sideNeed yes (yes + 1) l0 l1).ents =
+      (entIf yes [(yes, true)] l0.sure ++ l0.ents.map fun e => { e with way := (yes, true) :: e.way }) ++
+        (entIf (yes + 1) [(yes, false)] l1.sure ++ l1.ents.map fun e => { e with way := (yes, false) :: e.way }) :=
+    rfl
+  have hE : ∀ (sur : Sure LS), ∀ r ∈ flattenNeed sur.ned, ¬ sureEmpty sur = true := fun sur r hr hs => by
+    have hned : sur.ned = Need.none := by
+      simp only [sureEmpty, Bool.and_eq_true, decide_eq_true_eq] at hs
+      exact hs.1
+    rw [hned] at hr
+    simp [flattenNeed] at hr
+  refine ⟨fun e he => ?_, fun e' he' => ?_, fun r hr => ?_, fun r hr => ?_⟩
+  · rw [hS]
+    rcases List.mem_append.1 he with h | h
+    · exact ⟨{ e with way := (yes, true) :: e.way },
+        List.mem_append_left _ (List.mem_append_right _ (List.mem_map.2 ⟨e, h, rfl⟩)), rfl, rfl⟩
+    · exact ⟨{ e with way := (yes, false) :: e.way },
+        List.mem_append_right _ (List.mem_append_right _ (List.mem_map.2 ⟨e, h, rfl⟩)), rfl, rfl⟩
+  · rcases mem_sideNeed_ents he' with h | ⟨e0, he0, a, c⟩ | h | ⟨e0, he0, a, c⟩
+    · exact Or.inl h
+    · exact Or.inr (Or.inr ⟨e0, List.mem_append_left _ he0, a.symm, c.symm⟩)
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr ⟨e0, List.mem_append_right _ he0, a.symm, c.symm⟩)
+  · refine ⟨⟨yes, [(yes, true)], l0.sure⟩, ?_, rfl, rfl⟩
+    rw [hS]
+    refine List.mem_append_left _ (List.mem_append_left _ ?_)
+    rw [entIf, if_neg (hE l0.sure r hr)]
+    exact List.mem_singleton.2 rfl
+  · refine ⟨⟨yes + 1, [(yes, false)], l1.sure⟩, ?_, rfl, rfl⟩
+    rw [hS]
+    refine List.mem_append_right _ (List.mem_append_left _ ?_)
+    rw [entIf, if_neg (hE l1.sure r hr)]
+    exact List.mem_singleton.2 rfl
+
+/-- The view of the state behind the two hop blocks: the tags are not read. -/
+theorem sixMid_view (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (ents : List (LazyEnt LS)) :
+    Total.viewE ents (sixMid s j0 j1 region) = Total.viewE ents (Total.mid2 s j0 j1) :=
+  Total.viewE_eq rfl rfl rfl rfl
 
 /-- The blocks of the entries of the need of the fork. -/
 theorem sideNeed_blocks {v : Noun} {f : Form} {yes nuh : Nat} {l0 l1 : Lazy LS} {q : Req}
