@@ -21,7 +21,7 @@ namespace Link
 open Nock SkaModel SkaModel.Ana Compiler Hoon Pill SkaModel.Jug
 
 /-- **`+get:ju`** on a jug keyed by nouns: the set under the key, `~` where there is none. -/
-theorem getJuN_l2 (lib : Lib) (m : FinMap Noun (FinMap Noun Unit)) (k B gul : Noun) (tr : Trace) :
+theorem getJuPg_l2 (lib : Lib) (m : FinMap Noun (FinMap Noun Unit)) (k B gul : Noun) (tr : Trace) :
     minkR lib gul tr (C ju.get.battery (C k (C B (C (Treap.toNoun Treap.setNoun m) layer2)))) ju.get.battery
       = some (Tone.zero (Treap.setNoun (getJu m k))) :=
   (getJuT_l2 lib Treap.setNoun m k B gul tr).trans (by rw [getJuT_set m k]; rfl)
@@ -54,10 +54,10 @@ theorem treapNoun_cases {κ ν : Type} [DecidableEq κ] [TKey κ] (f : ν → No
 
 /-- A fact kept out of the reach of `simp [*]` (the run's simp set takes every hypothesis as a rewrite rule: the
 equation "this node is the noun of `b`" would turn the node back into the noun), still found by `assumption`. -/
-def Kept (p : Prop) : Prop := p
+def PgKept (p : Prop) : Prop := p
 
 #print axioms treapNoun_cases
-#print axioms getJuN_l2
+#print axioms getJuPg_l2
 #print axioms uniInN_l2
 #print axioms putByN_l2
 

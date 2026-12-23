@@ -161,7 +161,7 @@
 # by nouns, as the fold of the gate (track DRV's `uniJu_fold`, `jugNoun_zero` of lemmas/Link/Drv/JugD.lean).  The
 # library links at a noun key and the shape of a treap's noun: lemmas/Link/Pg/JugN.lean.  The test `=(~ b)` is split
 # before the run (`treapNoun_cases`): the bunt of the gate's sample reads `n.b`, so the run needs the node.
-'s8/uni-ju/$/$/^0/$': dict(model='uniJuStep', call='uniJuStep p q a', imports=['lemmas.Link.Pg.JugN'], extra=['uniJuStep', 'getJuN_l2', 'uniInN_l2', 'putByN_l2'],
+'s8/uni-ju/$/$/^0/$': dict(model='uniJuStep', call='uniJuStep p q a', imports=['lemmas.Link.Pg.JugN'], extra=['uniJuStep', 'getJuPg_l2', 'uniInN_l2', 'putByN_l2'],
     trap=dict(of='s8/uni-ju/$', name='step', rec=False, res='(jug * *)', vars=[('p', '*'), ('q', '(set *)'), ('a', '(jug * *)')],
               subj='C {fol} (C (C (C {p} {q}) {a}) (C {row:s8/uni-ju/$/$} (C b0 (C {part:ubat} (C a0 {ctx})))))'),
     hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
@@ -170,6 +170,6 @@
               subj='C {fol} (C {b} (C {part:ubat} (C {a} {ctx})))'),
     pre=['have hr := uniJu_fold a b; unfold SkaModel.Jug.uniJu at hr',
          'rcases treapNoun_cases Ana.Treap.setNoun b with hb | ⟨np, nq, nl, nr, hn⟩',
-         "all_goals first | (have hz := jugNoun_zero b hb; rw [hb]; simp only [hz, List.foldl_nil]) | (have hn' : Kept (C (C np nq) (C nl nr) = Ana.Treap.toNoun Ana.Treap.setNoun b) := hn.symm; rw [hn]; clear hn)"],
+         "all_goals first | (have hz := jugNoun_zero b hb; rw [hb]; simp only [hz, List.foldl_nil]) | (have hn' : PgKept (C (C np nq) (C nl nr) = Ana.Treap.toNoun Ana.Treap.setNoun b) := hn.symm; rw [hn]; clear hn)"],
     fold=dict(thm='repByT_l2', gate='s8/uni-ju/$/$/^0/$', item=['p', 'q'], acc=['a']),
     hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
