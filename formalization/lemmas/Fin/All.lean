@@ -137,6 +137,7 @@ import lemmas.Fin.FinPureFuel
 import lemmas.Fin.FinDetMink
 import lemmas.Fin.FinDetMinkPoke
 import lemmas.Fin.FinOracleM
+import lemmas.Fin.FinOracleMOK
 import lemmas.Fin.FinNeedDetMJ
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]

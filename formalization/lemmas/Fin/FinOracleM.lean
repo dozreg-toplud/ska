@@ -17,10 +17,11 @@ two, defined here:
   formula of the bell on A CHOSEN subject that fits the bell and whose split by the need of the bell is `vals`
   (no answer when there is none); an indirect call is `minkF libT gul c [] u f`.
 * `minkO_nok`, `minkO_subj`, `minkO_args_some`, `minkO_args_of`, `minkO_state`: the definition unfolded.
-* **`MinkOOK code env`**: THE STATEMENT (ORACLE-M), NAMED, NOT PROVED HERE (owner: track FIN): `OracleMink` of
-  `minkO env.need c`, at every state type, gate, cap and bounds.  Its clauses `args` and `soft` are the law of
-  `+mink` at the same fuel on two subjects that agree at the need of the bell (`Drv.BellM`, `FinDetMink.lean`,
-  a theorem under (PURE-UM): `bellM_all`); `subj`, `nok`, `trace` are facts of `minkF` alone.
+* **`MinkOOK code env`**: THE STATEMENT (ORACLE-M): `OracleMink` of `minkO env.need c`, at every state type,
+  gate, cap and bounds.  A THEOREM from `BellMAll code env.need` (`minkOOK_of_bellM`, `FinOracleMOK.lean`), and
+  with no premise at the states of the pokes (`QRet.minkOOK_J`, `FinNeedDetMJ.lean`).  Its clauses `args` and
+  `soft` are the law of `+mink` at the same fuel on two subjects that agree at the need of the bell
+  (`Drv.BellM`, `FinDetMink.lean`); `subj`, `nok`, `trace` are facts of `minkF` alone.
 -/
 
 set_option linter.unusedSectionVars false
@@ -93,13 +94,13 @@ theorem minkO_state {st st' : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : 
       rfl
     · cases h
 
-/-- **(ORACLE-M), the statement** (NAMED, owner: track FIN): the state-free oracle of `+mink` with the cap `c`
-has the five facts `OracleMink`, at the needs of the environment. -/
+/-- **(ORACLE-M), the statement**: the state-free oracle of `+mink` with the cap `c` has the five facts
+`OracleMink`, at the needs of the environment.  Proved in `FinOracleMOK.lean` (`minkOOK_of_bellM`). -/
 def MinkOOK (code : Bell → Option Nomm) (env : CallEnv) : Prop :=
   ∀ (σ : Type) (gul : Noun) (c n k : Nat), OracleMink (minkO (σ := σ) env.need c) gul code env c n k
 
 /-- The law (ORACLE-M) reads: `+mink` at the same fuel on two subjects that fit a bell and agree at its need
-(`agO`), at every gate and fuel (`Drv.BellM`; `Drv.bellM_all` under (PURE-UM)). -/
+(`agO`), at every gate and fuel (`Drv.BellM`; `Drv.bellM_all`; at the pokes `QRet.bellMJ`, no premise). -/
 def BellMAll (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) : Prop :=
   ∀ (gul : Noun) (n : Nat), Drv.BellM (gul := gul) code need n
 
