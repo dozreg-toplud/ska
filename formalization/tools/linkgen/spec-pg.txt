@@ -194,3 +194,12 @@
     hyps=['(hfr : fr = softFrame soft sofp cache sofs)', '(hl2 : slot? 262143 pay = some Pill.layer2)'],
     assume=["(h_se : ∀ (g' : Gen (TreapMap Hoon.mugF)) (fr' : Noun) (o : Nat) (s : SoftCall) (r : Unit × Gen (TreapMap Hoon.mugF)), g'.drop = false → softEmit o s g' = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/soft-emit/$} (C (C (A o) (softCallNoun s)) (C bat (C (genNoun g' fr') pay)))) {row:s6/comp/$/soft-emit/$} = some (Tone.zero (genNoun r.2 fr')))"],
     pre=['subst hfr']),
+
+# THE CALLEES OF `+soft-emit` (run four; the premise `h_se` of `+soft-done` is the link of `+soft-emit`).
+# `+soft-try` (Hoon 5662; model `softTry`): three blocks by `+emit`, fresh registers by `+need-ord-alloc-regs` and `re`,
+# then `+mono-try-call` (the model's `monoTryCall` is `monoTryLoop` at the arguments in the order of helper k6's
+# entry).  The hop arguments `(turn (flatten-need tem) some)` as in `+fork-need` (helper k11: `listNoun_some_unit`).
+'s6/comp/$/soft-try/$': dict(door=True, recursive=False, keeps=True, inline=['re', 'monoTryCall'],
+    extra=['listNoun_some_unit', 'jmp0', 'Pole.toNoun', 'Termin.toNoun', 'listNoun', 'Tag.imm', 'Tag.hop'],
+    imports=['lemmas.Link.Mold.ForkNeed', 'lemmas.Link.Mold.PoleList'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
