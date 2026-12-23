@@ -97,6 +97,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         (by simp [finTargets])
       shape := fun hS => hS.emitEnd hok.toLab _ _ rfl
       celKeep := CelKeep.emitS _ _
+      parKeep := ParKeep.emitS _ _
       bo_le := Nat.le_succ _
       re_le := Nat.le_refl _
       frame := fun o ho => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]

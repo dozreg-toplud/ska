@@ -1,5 +1,6 @@
 import lemmas.RunS.RunOne
 import lemmas.RunS.RunBlkCelOps
+import lemmas.RunS.RunOnceOps
 import lemmas.RunS.RunPrep
 import lemmas.RunS.RunLook
 import lemmas.RunS.RunNext
@@ -446,6 +447,12 @@ structure Wk (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (g g' : Gen TM) (L
   not prove it there from its `Prep` -/
   cel : (∀ x, (HoonMap.get g.blocks x).isSome = true → OpsCel (K x)) ∧
     ∀ k e, HoonMap.get g'.cond k = some e → HoonMap.get g.cond k = some e ∨ HoonMap.get g'.cond e.1 = none
+  /-- (ONCE), since 2026-12-23 (track W, run two, for `RawOnceB` of `RunOnceB.lean`): the destinations of the
+  ops of the walk are distinct inside a block, and across the blocks of the state (`OnceK` of
+  `RunOnceOps.lean`).  That they are new or registers of the requests is (DEFS) -/
+  once : (∀ x, (HoonMap.get g.blocks x).isSome = true → (opDsts (K x)).Nodup) ∧
+    ∀ x y r, (HoonMap.get g.blocks x).isSome = true → (HoonMap.get g.blocks y).isSome = true →
+      r ∈ opDsts (K x) → r ∈ opDsts (K y) → x = y
 
 namespace Wk
 
@@ -480,12 +487,16 @@ end Wk
 
 theorem Wk.none (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (g : Gen TM) : Wk N P Q g g [] (fun _ => []) :=
   ⟨Prep.refl g, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ p hp => (by cases hp), fun _ _ => rfl,
-    fun _ => OpsSem.nil N P, fun _ p hp => (by cases hp), ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl h⟩⟩
+    fun _ => OpsSem.nil N P, fun _ p hp => (by cases hp), ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl h⟩,
+    OnceK.nil g⟩
 
-/-- Two walks one after the other, over requests apart in their registers. -/
+/-- Two walks one after the other, over requests apart in their registers.  The registers of the requests of
+the second walk are below `re-gen` of the first state (since 2026-12-23, for (ONCE): a new register of the first
+walk is no register of a request of the second). -/
 theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Gen TM} {L1 L2 : List Req}
     {K1 K2 : Nat → List Pole} (h1 : Wk N P Q g g1 L1 K1) (h2 : Wk N P Q g1 g2 L2 K2)
-    (hap : ∀ q ∈ L1, ∀ e ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned) :
+    (hap : ∀ q ∈ L1, ∀ e ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned)
+    (hlt : ∀ r ∈ regsOf L2, r < g.re) :
     Wk N P Q g g2 (L1 ++ L2) (fun x => K2 x ++ K1 x) := by
   refine ⟨h1.prep.trans (h2.prep.recond g.cond), ?_, ?_, ?_, ?_, ?_, ?_,
     ⟨fun x hx => (h2.cel.1 x (by
@@ -493,7 +504,8 @@ theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Ge
       cases hb : HoonMap.get g.blocks x with
       | none => rw [hb] at hx; cases hx
       | some b0 => rw [hb] at this; exact (congrArg Option.isSome this).trans rfl)).append (h1.cel.1 x hx),
-      fun k e hk => ?_⟩⟩
+      fun k e hk => ?_⟩,
+    OnceK.append h1.once h2.once (fun x hx => h1.prep.isSome hx) (fun x y r hx hy => ?_)⟩
   rotate_left 5
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
@@ -508,6 +520,17 @@ theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Ge
         · exact Or.inl h''
         · exact Or.inr (by rw [h2.cond_old _ c]; exact h')
     · exact Or.inr h
+  · obtain ⟨p2, hp2, hd2⟩ := List.mem_filterMap.1 hx
+    obtain ⟨p1, hp1, hd1⟩ := List.mem_filterMap.1 hy
+    have a := h1.regs y p1 hp1 r (aliasDst_mem hd1)
+    rcases (h2.dfs x p2 hp2 r hd2).2 with b | b
+    · omega
+    · rcases (h1.dfs y p1 hp1 r hd1).2 with c | c
+      · have := hlt r b; omega
+      · simp only [regsOf, List.mem_flatMap] at b c
+        obtain ⟨q, hq, hrq⟩ := c
+        obtain ⟨e, he, hre⟩ := b
+        exact hap q hq e he r hrq hre
   · intro k hk
     rw [h2.cond_old k (Nat.lt_of_lt_of_le hk h1.re_le), h1.cond_old k hk]
   · intro k e hk
@@ -593,6 +616,11 @@ theorem req_at {L : List Req} {o : Nat} (hf : L.filter (·.o == o) ≠ []) : ∃
 theorem Wk.celKeep {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
     {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (eb : s'.g.blocks = g'.blocks) : CelKeep s s' :=
   CelKeep.prep (K := K) (fun o => by rw [eb]; exact w.prep.blocks o) w.cel.1
+
+/-- **(PAR-KEEP) across a law of the walk.** -/
+theorem Wk.parKeep {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
+    {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (eb : s'.g.blocks = g'.blocks) : ParKeep s s' :=
+  ParKeep.prep (K := K) (fun o => by rw [eb]; exact w.prep.blocks o)
 
 /-- **(M) across a law of the walk**, when the block of every request is guarded. -/
 theorem Wk.monoC {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
@@ -726,6 +754,11 @@ theorem WalkPre.congr {N : Nat} {g : Gen TM} {L L' : List Req} (h : WalkPre N g 
     WalkPre N g L' :=
   ⟨h.drop, h.re, by rw [e]; exact h.nodup, by rw [e]; exact h.lt, h.ck, by rw [e]; exact h.nc⟩
 
+/-- The registers of the later requests are below `re-gen`: what `Wk.append` asks since (ONCE). -/
+theorem WalkPre.below_right {N : Nat} {g : Gen TM} {L1 L2 : List Req} (h : WalkPre N g (L1 ++ L2)) :
+    ∀ r ∈ regsOf L2, r < g.re :=
+  fun r hr => Nat.lt_of_lt_of_le (h.lt r (mem_regsOf_right hr)) h.re
+
 /-- **The law of a gate** that `+walk-lazy` is called with, for the requests about the noun `v`: at one entry,
 what a walk leaves for the request of the entry, in a form that meets `Φ`.  `J` is what the gate assumes of the
 state and keeps. -/
@@ -756,7 +789,7 @@ theorem walkEnts_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {J : Gen TM
     have hw2 : WalkPre N g ([(⟨e.o, e.sure, v, fe⟩ : Req)] ++ L2) := hw1.congr (by
       rw [regsOf_append, regsOf_append, hR2.regsOf])
     exact ⟨⟨_, _, Reform.cons (q := ⟨e.o, e.sure, v, whole⟩) (q' := ⟨e.o, e.sure, v, fe⟩) ⟨rfl, rfl, rfl, hΦ⟩ hR2,
-      w1.append w2 hw2.apart⟩, hJ2⟩
+      w1.append w2 hw2.apart hw2.below_right⟩, hJ2⟩
 
 /-- **`+walk-lazy` with a gate that has a law**: at the block of the sure part and at the block of every entry
 of the need, what the gate leaves for the request there. -/
@@ -774,7 +807,7 @@ theorem walk_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {J : Gen TM →
   have hw2 : WalkPre N g ([(⟨o, l.sure, v, fe⟩ : Req)] ++ L2) := hw1.congr (by
     rw [regsOf_append, regsOf_append, hR2.regsOf])
   exact ⟨⟨_, _, Reform.cons (q := ⟨o, l.sure, v, whole⟩) (q' := ⟨o, l.sure, v, fe⟩) ⟨rfl, rfl, rfl, hΦ⟩ hR2,
-    w1.append w2 hw2.apart⟩, hJ2⟩
+    w1.append w2 hw2.apart hw2.below_right⟩, hJ2⟩
 
 /-- Ops that fill a need as a request does (up to new registers), and then the ops of the looks into `%lax`
 parts, do what the request does. -/
@@ -865,9 +898,15 @@ theorem mede_gate (N : Nat) (k : Noun) :
     simp [unproxy, hn]
   have hF : FrontCel g g' := ((FrontCel.ofBlocks (by rw [hg1])).trans
     (frontCel_addOps h2 (OpsCel.of_noSplit (sureRequireLook_noSplit h1)))).trans (medeLoop_front o k ned' g2 g' h3)
+  -- (ONCE), track W: the ops of the looks, then the immediates of the loop
+  have hO := frontO_look h1 hnd (fun r hr => Nat.lt_of_lt_of_le (hw.lt r (hin r hr)) hw.re) h2 rfl
+    (Nat.le_refl _) hre3 (medeLoop_once o k ned' g2 g' h3 hnd' (fun x hx => by
+      rcases hreg' x hx with h' | h'
+      · have := hw.lt x (hin x h'); have := hw.re; omega
+      · omega)).1
   refine ⟨whole, at1 o (K ++ lop), rfl, by rw [hg']; exact hP2, fun _ _ => by rw [hc],
     fun _ _ h => Or.inl (by rw [hc] at h; exact h), ?_, ?_, ?_, ?_,
-    ⟨hF.opsCel hP2 rfl, fun _ _ h => Or.inl (by rw [hc] at h; exact h)⟩⟩
+    ⟨hF.opsCel hP2 rfl, fun _ _ h => Or.inl (by rw [hc] at h; exact h)⟩, (hO.once hP2 rfl).1⟩
   rotate_left 3
   · intro x p hp d hd
     have hp' : p ∈ K ++ lop := by
@@ -1143,7 +1182,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     rfl
   have hpost : PostN sa ⟨gb, sa.soft, sa.sofp⟩ laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
     refine ⟨⟨⟨?ok, ?bo, hre, ?frame, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl,
-      fun x hx => hwk.cond_old x hx, ?keep, ?front, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
+      fun x hx => hwk.cond_old x hx, ?keep, ?front, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent, EntReg.ofSure _ _ _,
       hok.soft_none (Nat.le_refl _), ?regs, ?nodup,
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, ⟨trivial, fun e he => by cases he⟩, keysOK_ofSure _,
       fun q hq => (by cases hq), ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl,
@@ -1161,7 +1200,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         have e : sa.g.bo = tt := List.mem_singleton.1 hm; omega)).prepU
         (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp,
       fun _ => EJ.hopPrep (s' := ⟨gb, sa.soft, sa.sofp⟩) hok ⟨[], tt⟩ htlt rfl K hunp,
-      fun hs => BornP.same hs (by rfl) _, fun h => ChainN.ofSame h rfl, fun h => (h.emitHop hok.toLab [] rfl htlt (par_nil_of_unp ⟨bt, hbt, hpar⟩) hG.cel.thC).wk hok1 hwk rfl rfl (celLab_about (fun q hq => (hG.cel.entC q hq).emitS_old (hlt_o q hq) _) k (CelLab.emitS_new sa opsCel_nil) whole), (CelKeep.emitS sa _).trans (hwk.celKeep rfl) (Nat.le_succ _), CelG.ofSure _ (hwk.celKeep (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl sa.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new sa opsCel_nil))⟩, ?fam, ?names⟩
+      fun hs => BornP.same hs (by rfl) _, fun h => ChainN.ofSame h rfl, fun h => (h.emitHop hok.toLab [] rfl htlt (par_nil_of_unp ⟨bt, hbt, hpar⟩) hG.cel.thC).wk hok1 hwk rfl rfl (celLab_about (fun q hq => (hG.cel.entC q hq).emitS_old (hlt_o q hq) _) k (CelLab.emitS_new sa opsCel_nil) whole), (CelKeep.emitS sa _).trans (hwk.celKeep rfl) (Nat.le_succ _), (ParKeep.emitS sa _).trans (hwk.parKeep rfl) (Nat.le_succ _), CelG.ofSure _ (hwk.celKeep (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl sa.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new sa opsCel_nil))⟩, ?fam, ?names⟩
     case names =>
       -- the pass of (NAMES): the hop block names no register; the walk of the gate at blocks
       intro x ep hx hr hep he hq

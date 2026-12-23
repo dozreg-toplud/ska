@@ -1,0 +1,76 @@
+# Helper k6's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+axe-in-need`: `?<  =(0 axe)` (the gate), then the trap; the model `axeInNeedL` returns at 0 where the gate crashes:
+# `h0` is the gate's assertion
+'s6/axe-in-need/$/^0/$': dict(model='axeInNeedL', call='axeInNeedL axe ned', partial=True, trap=dict(res='?'),
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
+         'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption | (apply hmp; omega)',
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)']),
+'s6/axe-in-need/$': dict(model='axeInNeed', partial=True, recursive=False, hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+# `+kern-need`: the trap (`=|  ops`, `|-`) is the model's `kernLoop`, the gate (derived, opaque) is `kernNeed`; `re`
+# is inlined, `+lax-whole` is a callee (table Comp)
+'s6/comp/$/kern-need/$/^0/$': dict(door=True, model='kernLoop', call='kernLoop r ned ops', inline=['re'],
+    extra=['kernBoth'], keeps=True, imports=['lemmas.Link.Mold.PoleList'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# the gate: the face `r` clashes with the product's binder `r` of the generated statement
+'s6/comp/$/kern-need/$': dict(door=True, recursive=False, opaque=True, model='kernLoop', rename={'r': 'src'}, call='kernLoop src ned []',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+need-from`: the gate tests `%none` before its trap (no derived form); the trap is the model's `fromPath` (it returns
+# at 0 where `+cap` crashes: `h0`, which the gate's model supplies: `needFrom` is `none` at 0); an arm of the door that
+# does not read `gen`
+'s6/comp/$/need-from/$/^0/$': dict(model='fromPath', call='fromPath ned axe', partial=False,
+    trap=dict(of='s6/comp/$/need-from/$', res='need', vars=[('axe', '@'), ('ned', 'need')],
+              subj='C {fol} (C {row:s6/comp/$/need-from/$} (C (C {axe} {ned}) {ctx}))'),
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
+         'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption | (apply hmp; omega)',
+    hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)']),
+# (the gate splits `ned` at its test, after which the trap's `x_ned = needNoun ned` cannot be read back: the trap's
+# link is taken at the gate's `ned` before the split, opened per constructor, and closes the goal at the end)
+'s6/comp/$/need-from/$': dict(partial=True, recursive=False,
+    open='unfold needFrom; intro r he gul tr; have htr := fun (h0 : axe ≠ 0) => «s6/comp/$/need-from/$/^0».l2 lib (ctx := ctx) axe ned hl1 h0 _ _ (by den_fit) rfl rfl gul tr; cases ned <;> simp only [needNoun, Tag.none, Tag.this, Tag.both, Tag.lax] at htr <;> (try (simp only [eq_self_iff_true, if_true, ↓reduceIte, Option.some.injEq] at he; subst he))',
+    hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+# `+mono-try-call`: three pushes from the sample (`=/  r  sub.pes`, `=/  fail  o.pes`, `=/  o  opt`), then the trap
+# (`$(ned +.ned, r r-t)` edits `ned` in the sample: `pes`, `opt` stay the opaque `rest`); the model's loop
+# `monoTryLoop fail ned r o`; callee `+emit` (table Comp), `re` inlined
+'s6/comp/$/mono-try-call/$/^0/$': dict(door=True, model='monoTryLoop', call='@monoTryLoop (TreapMap Hoon.mugF) _ fail ned r o', inline=['re'], keeps=True,
+    trap=dict(of='s6/comp/$/mono-try-call/$', res='@uwoo', vars=[('o', '@uwoo'), ('fail', '@uwoo'), ('r', '@uvre'), ('ned', 'need')],
+              subj='C {fol} (C {o} (C {fail} (C {r} (C {row:s6/comp/$/mono-try-call/$} (C (C {ned} rest) {door})))))'),
+    extra=['jmp0', 'Pole.toNoun', 'Termin.toNoun', 'listNoun', 'crashM', 'Tag.mov', 'Tag.hed', 'Tag.tal', 'Tag.hop', 'Tag.clq'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/mono-try-call/$': dict(door=True, model='monoTryCall', recursive=False, opaque=True,
+    binders='(ned : Need) (opt sub o : Nat)', sample='(C (needNoun ned) (C (A opt) (C (A sub) (A o))))',
+    call='@monoTryLoop (TreapMap Hoon.mugF) _ o ned sub opt', hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+fork-need`: the trap is the value of the `=;` (subject: the gate); it reads `ned` and `gen` only (`os` the rest of
+# the sample); the model's loop `forkNeedGo`
+'s6/comp/$/fork-need/$/^0/$': dict(door=True, model='forkNeedGo', call='forkNeedGo ned', inline=['re'], keeps=True,
+    trap=dict(of='s6/comp/$/fork-need/$', res='[need need]', vars=[('ned', 'need')],
+              subj='C {fol} (C {row:s6/comp/$/fork-need/$} (C (C {ned} os) {door}))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/fork-need/$': dict(door=True, recursive=False, inline=['re'], keeps=True, extra=['jmp0', 'Termin.toNoun', 'Tag.hop'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+msg-need-ord-kept` (`~+` inside): the model `msgOrdKept` (lemmas/Run/Model/Ska/ShapeCollapse.lean) has the Hoon's
+# recursion; `none` is `%lax-in-a-shape`; callees `+msg-need-ord` (TABLE Regs: its model is recursive), `hed:ca`, `tel:ca`
+'s6/msg-need-ord-kept/$': dict(model='msgOrdKept', extra=['l2_ordeq', 'ordHed', 'ordTel', 'capeHed', 'capeTel', 'caHed_capeHed', 'caTel_capeTel', 'Cape.toNoun', 'consOrd'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'],
+    # the calls of `+msg-need-ord` at a split shape: its link read at each constructor that the run has opened
+    pre=['have hm0 := fun (less : Cape) (gul : Noun) (tr : Trace) => «s6/msg-need-ord».l2 lib (ctx := ctx) (by den_fit!) NeedOrd.this NeedOrd.none less hl1 gul tr', 'have hm1 := fun (p q : NeedOrd) (less : Cape) (gul : Noun) (tr : Trace) => «s6/msg-need-ord».l2 lib (ctx := ctx) (by den_fit!) (NeedOrd.pair p q) NeedOrd.none less hl1 gul tr', 'have hm2 := fun (p q : NeedOrd) (less : Cape) (gul : Noun) (tr : Trace) => «s6/msg-need-ord».l2 lib (ctx := ctx) (by den_fit!) (NeedOrd.both p q) NeedOrd.none less hl1 gul tr', 'have hm3 := fun (p q : NeedOrd) (less : Cape) (gul : Noun) (tr : Trace) => «s6/msg-need-ord».l2 lib (ctx := ctx) (by den_fit!) NeedOrd.none (NeedOrd.pair p q) less hl1 gul tr', 'have hm4 := fun (p q : NeedOrd) (less : Cape) (gul : Noun) (tr : Trace) => «s6/msg-need-ord».l2 lib (ctx := ctx) (by den_fit!) NeedOrd.none (NeedOrd.both p q) less hl1 gul tr', 'have hm5 := fun (p q : NeedOrd) (less : Cape) (gul : Noun) (tr : Trace) => «s6/msg-need-ord».l2 lib (ctx := ctx) (by den_fit!) NeedOrd.this (NeedOrd.pair p q) less hl1 gul tr', 'have hm6 := fun (p q : NeedOrd) (less : Cape) (gul : Noun) (tr : Trace) => «s6/msg-need-ord».l2 lib (ctx := ctx) (by den_fit!) NeedOrd.this (NeedOrd.both p q) less hl1 gul tr', 'simp only [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax] at hm0 hm1 hm2 hm3 hm4 hm5 hm6'],
+    alts=['(first | rw [hm0] | rw [hm1] | rw [hm2] | rw [hm3] | rw [hm4] | rw [hm5] | rw [hm6])'],
+    imports=['lemmas.Link.ModelEq.Shape', 'lemmas.Link.ModelEq.Enc']),
+# `+meet-moves`: callees `+proxy` (table B18), `+lax-whole` (table Comp); `+lax-parts` is inlined
+# the gate calls itself (`$(l p.l, t p.t)`): stated in the call form of a trap on its own subject, `gen` quantified
+'s6/comp/$/meet-moves/$': dict(door=True, keeps=True, call='@meetMoves (TreapMap Hoon.mugF) _ o l t', extra=['laxPartsOps'],
+    trap=dict(of='s6/comp/$/meet-moves/$', res='(list pole)', vars=[('o', '@uwoo'), ('l', 'need'), ('t', 'need')],
+              subj='C {fol} (C (C {o} (C {l} {t})) {door})'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+lazy-bound`: callees `+emit`, `+set-tag`, `+ent-if`
+# (`+ent-if` at the way `~`: its link is read with `A 0` for the way, as the run has it)
+'s6/comp/$/lazy-bound/$': dict(door=True, recursive=False, keeps=True, extra=['jmp0', 'Sure.bunt'],
+    pre=['have h_ei0 := fun (g2 : Gen (TreapMap Hoon.mugF)) (o : Nat) (sur : Sure S) (hd : g2.drop = false) (gul : Noun) (tr : Trace) => «s6/comp/$/ent-if».l2 lib (ctx := (C bat (C (genNoun g2 fr) pay))) (by den_door!) o [] sur gul tr',
+         'simp only [listNoun] at h_ei0'],
+    alts=['(l2_rw (h_ei0) (first | assumption | rfl))'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+laze-bound`: `+laze-ent-if` at the way `~` (as above)
+'s6/comp/$/laze-bound/$': dict(
+    pre=['have h_lei0 := fun (o : Nat) (sur : SureO S) (gul : Noun) (tr : Trace) => «s6/comp/$/laze-ent-if».l2 lib (ctx := ctx) (by den_fit!) o [] sur gul tr',
+         'simp only [listNoun] at h_lei0'],
+    extra=['SureO.bunt'], alts=['(rw [h_lei0])']),

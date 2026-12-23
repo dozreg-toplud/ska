@@ -137,6 +137,7 @@ theorem step_reN (g : Gen TM) (hd : g.drop = false) (n : Nat) (hn : g.re ≤ n) 
     fun s e hg hs => by subst e; exact EJ.same (hg.elt hs) _ rfl rfl,
     fun _ s s' e e' es _ hS => hS.same (by rw [e', e]) (es := es),
     fun _ s s' e e' => CelKeep.same (by rw [e', e]),
+    fun _ s s' e e' => ParKeep.same (by rw [e', e]),
     fun hg s s' _ e' _ => celN_same (g' := { g with re := n }) hg rfl s s' e'⟩
 
 /-- What the gate of `+lerf` may assume at the block `x` of an entry with the sure part `sur`: a well formed

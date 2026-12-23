@@ -255,16 +255,29 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
     have hK5 : CelKeep s4 (pastS s4 nex0.th region) := fun o ho h => (h.emitS_old ho _).same rfl
     have hN5 : CelLab (pastS s4 nex0.th region) s4.g.bo :=
       (CelLab.emitS_new s4 (b := ⟨[], [], Termin.hop nex0.th⟩) opsCel_nil).same rfl
+    have hPK5 : ParKeep s4 (pastS s4 nex0.th region) := fun o ho h => (h.emitS_old ho _).same rfl
+    have hP5 : NoPar (pastS s4 nex0.th region) s4.g.bo :=
+      (NoPar.emitS_new s4 (b := ⟨[], [], Termin.hop nex0.th⟩) rfl).same rfl
     refine ⟨?_, ?_, ?_, ?_, rfl, rfl⟩
     · exact
         { ok := ok5
           shape := fun hS => BlkShape.same (s := emitS s4 ⟨[], [], Termin.hop nex0.th⟩)
             ((P.shape hS).emitHop P.ok.toLab [] P.th_args ht (par_nil_of_unp P.th_blk) P.celG.thC) rfl
           celKeep := P.celKeep.trans hK5 hbo
+          parKeep := P.parKeep.trans hPK5 hbo
           celG := ⟨hN5, fun q hq => by
             rcases (mem q).1 hq with rfl | hq'
             · exact hN5
-            · exact hK5 _ (eo q hq') (P.celG.entC q hq')⟩
+            · exact hK5 _ (eo q hq') (P.celG.entC q hq'), fun q hq => by
+            rcases (mem q).1 hq with rfl | hq'
+            · exact hP5
+            · exact hPK5 _ (eo q hq') (P.celG.entP q hq')⟩
+          entReg := fun q hq hlt r hr => by
+            have hq' : q ∈ nex0.laz.ents := by
+              rcases List.mem_cons.1 (show q ∈ _ :: nex0.laz.ents from hq) with rfl | h
+              · exact absurd hlt (Nat.not_lt.2 hbo)
+              · exact h
+            exact P.entReg q hq' hlt r hr
           bo_le := by show sa.g.bo ≤ s4.g.bo + 1; omega
           re_le := hre
           frame := fun x hx hl h1 h2 => by rw [U x (by omega)]; exact P.frame x hx hl h1 h2

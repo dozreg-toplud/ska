@@ -42,6 +42,8 @@ import lemmas.Link.Gen.Soft.L2
 import lemmas.Link.Gen.From.L2
 import lemmas.Link.Gen.Topo.L2
 import lemmas.Link.Gen.Bunt.L2
+import lemmas.Link.Gen.CopyTag.L2
+import lemmas.Link.Gen.Have.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All

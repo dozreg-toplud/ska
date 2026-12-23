@@ -178,7 +178,7 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
       fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
       fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx),
       fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx),
-      ⟨fun _ _ => opsCel_nil, fun k e (h : HoonMap.get g1.cond k = some e) => Or.inl (hc1 ▸ h)⟩⟩,
+      ⟨fun _ _ => opsCel_nil, fun k e (h : HoonMap.get g1.cond k = some e) => Or.inl (hc1 ▸ h)⟩, OnceK.nil s.g⟩,
       Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
       rw [hg', hg1]; exact Prep.re s.g _ hre1
@@ -296,7 +296,7 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
           show HoonMap.get (HoonMap.put g1.cond g1.re (r, tag)) r = none
           rw [HoonMap.get_put, if_neg (by have := hJ.1; omega), hc1]
           exact hJ.2
-        · exact Or.inl (hc1 ▸ hk)⟩⟩, ?_, ?_⟩
+        · exact Or.inl (hc1 ▸ hk)⟩, OnceK.nil s.g⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]
@@ -446,7 +446,7 @@ theorem walkEntsS_wk (r o : Nat) (v : Noun) : ∀ (es : List (LazyEnt LS)) (s s'
       exact Nat.lt_of_lt_of_le (hcal x e0 he0 y hy) w1.re_le
     rw [List.map_cons, List.nodup_cons] at hnd
     obtain ⟨⟨K2, R2, w2⟩, hJ2⟩ := walkEntsS_wk r o v rest s1 s' h2 hJ1 (hw'.nextS w1) hcal1 hnd.2
-    refine ⟨⟨_, _, w1.append w2 hw'.apart (fun q hq _ hm => ?_)⟩, hJ2⟩
+    refine ⟨⟨_, _, w1.append w2 hw'.apart (fun q hq _ hm => ?_) hw'.below_right⟩, hJ2⟩
     obtain ⟨e', he', rfl⟩ := List.mem_map.1 hq
     rw [List.map_singleton, List.mem_singleton] at hm
     have hm' : e'.o = e.o := hm
@@ -471,7 +471,7 @@ theorem walkS_wk (r o : Nat) (v : Noun) (l : Lazy LS) (s s' : GenSf TM)
   have hk' : ((l.ents.map fun e => (⟨e.o, e.sure, A 0, whole⟩ : Req)).map (·.o)).Nodup := hkeys
   rw [List.map_map] at hk'
   obtain ⟨⟨K2, R2, w2⟩, hJ2⟩ := walkEntsS_wk r o v l.ents s1 s' h2 hJ1 (hw'.nextS w1) hcal1 hk'
-  refine ⟨⟨_, _, w1.append w2 hw'.apart (fun q hq hs hm => ?_)⟩, hJ2⟩
+  refine ⟨⟨_, _, w1.append w2 hw'.apart (fun q hq hs hm => ?_) hw'.below_right⟩, hJ2⟩
   rw [List.map_singleton, List.mem_singleton] at hm
   have hm' : q.o = o := hm
   rw [hm', hno] at hs; cases hs
@@ -1694,6 +1694,7 @@ structure KernPostS (s s' : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop
   shape : BlkShape s → BlkShape s'
   /-- (CEL-KEEP), since 2026-12-23 (run 46): the ops of `+kern` are guarded among themselves -/
   celKeep : CelKeep s s'
+  parKeep : ParKeep s s'
 
 /-- (EPI-DOM): `+kern` keeps the edges.  It puts ops in front of blocks, and every call keeps its kind and its
 `out` (`ReqOld`). -/
@@ -1821,6 +1822,8 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         (normT_about hnorm hnormB)), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).wkS hok1 hwk rfl rfl rfl
           (celLab_about (fun q hq => (hG.cel.entC q hq).same rfl) (A 0) (hG.cel.thC.same rfl) whole),
         (CelKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans (hwk.celKeep rfl)
+          (Nat.le_refl _),
+        (ParKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans (hwk.parKeep rfl)
           (Nat.le_refl _)⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
@@ -2481,6 +2484,7 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) (gu
   shape : BlkShape s → BlkShape s'
   /-- (CEL-KEEP), (CEL-G), since 2026-12-23 (run 46): an old guarded block stays one; the new block is guarded -/
   celKeep : CelKeep s s'
+  parKeep : ParKeep s s'
   cel_o : CelLab s' o
 
 /-- **The law of `+kerf` reading `soft.gen`** (Hoon line 5088), whatever soft calls are open, for a `next` that
@@ -2535,6 +2539,7 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
     (Own.of_ge hok (Nat.le_refl _)).all (OwnAll.trans (OwnAll.sameF (s := s) (s' := hopS s th) rfl (BFr.emit hok _)) KP.ownA),
     hfam, kerf_namesS h hok hG hkeys, fun hS => KP.shape (hS.emitHop hok.toLab [] hG.th_args ht (par_nil_of_unp hG.th_blk) hG.cel.thC),
     (CelKeep.emitS s _).trans KP.celKeep (Nat.le_succ _),
+    (ParKeep.emitS s _).trans KP.parKeep (Nat.le_succ _),
     KP.celKeep s.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new s opsCel_nil)⟩
   · intro x hx hno
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
