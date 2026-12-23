@@ -203,6 +203,65 @@ theorem VwN.rewBase {sa sa' sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : Nex
       (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr).1 hre, (hFr e he r hr).2⟩)
       (by rw [hV]; exact SrcNDv.eq hc hso h0)
 
+/-! ## 6. Fewer entries in the view -/
+
+/-- **A view with fewer entries**: the same labels, the same terminators, no more definitions. -/
+theorem viewE_dropEnts (ents F : List (LazyEnt LS)) (s : GenSf TM) {k : Nat} {b' : Blob}
+    (hb' : viewE F s k = some b') :
+    ∃ b, viewE (ents ++ F) s k = some b ∧ b.fin = b'.fin ∧ ∀ r ∈ blockDefs b', r ∈ blockDefs b := by
+  by_cases hk : k = 0
+  · rw [hk, viewE_zero] at hb'; cases hb'
+  · rw [viewE_ne F s hk] at hb'
+    cases hraw : HoonMap.get s.g.blocks k with
+    | none => rw [hraw] at hb'; cases hb'
+    | some b0 =>
+      rw [hraw] at hb'
+      simp only [Option.map_some, Option.some.injEq] at hb'
+      subst hb'
+      refine ⟨⟨b0.par.map (unproxy s.g.cond),
+        fillOps (entOwnL (ents ++ F) s k) ++ (b0.body ++ reqOps s.soft k).map (renPole (unproxy s.g.cond)) ++
+          fillOps (entSoftL (ents ++ F) s k), renFin (unproxy s.g.cond) b0.fin⟩,
+        by rw [viewE_ne (ents ++ F) s hk, hraw]; rfl, rfl, ?_⟩
+      exact (blk_sandwich (par := b0.par.map (unproxy s.g.cond))
+        (P := fillOps (entOwnL F s k)) (P' := fillOps (entOwnL (ents ++ F) s k))
+        (B := (b0.body ++ reqOps s.soft k).map (renPole (unproxy s.g.cond)))
+        (Q := fillOps (entSoftL F s k)) (Q' := fillOps (entSoftL (ents ++ F) s k))
+        (fin := renFin (unproxy s.g.cond) b0.fin) (fun op h => fillOps_reads h) (fun op h => fillOps_reads h)
+        (by
+          simp only [fillOps_dst]
+          intro r hr
+          obtain ⟨e, he, h⟩ := mem_entOwnL.1 hr
+          exact mem_entOwnL.2 ⟨e, List.mem_append_right _ he, h⟩)
+        (by
+          simp only [fillOps_dst]
+          intro r hr
+          obtain ⟨e, he, h⟩ := mem_entSoftL.1 hr
+          exact Or.inr (Or.inr (mem_entSoftL.2 ⟨e, List.mem_append_right _ he, h⟩)))).1
+
+theorem gFrom_dropEnts {ents F : List (LazyEnt LS)} {s : GenSf TM} {x z : Nat} (h : GFrom (viewE F s) x z) :
+    GFrom (viewE (ents ++ F) s) x z :=
+  gFrom_congr (fun k b' hk => by
+    obtain ⟨b, hb, hf, _⟩ := viewE_dropEnts ents F s hk
+    exact ⟨b, hb, fun j hj => ⟨j, by rw [hf]; exact hj, rfl⟩⟩) h
+
+theorem DefB.dropEnts {ents F : List (LazyEnt LS)} {s : GenSf TM} {x r : Nat} (h : DefB (viewE F s) x r) :
+    DefB (viewE (ents ++ F) s) x r := by
+  obtain ⟨z, bz, hg, hz, hr⟩ := h
+  obtain ⟨b, hb, _, hd⟩ := viewE_dropEnts ents F s hz
+  exact ⟨z, b, gFrom_dropEnts hg, hb, hd r hr⟩
+
+/-- (ARG-ND) of a view is (ARG-ND) of the view with fewer entries: the same jumps, fewer definitions. -/
+theorem ArgND.dropEnts {ents F : List (LazyEnt LS)} {s : GenSf TM} (h : ArgND (viewE (ents ++ F) s)) :
+    ArgND (viewE F s) := by
+  intro y b' j hb' hj r hr hd
+  obtain ⟨b, hb, hf, _⟩ := viewE_dropEnts ents F s hb'
+  exact h y b j hb (by rw [hf]; exact hj) r hr hd.dropEnts
+
+/-- (SRC-ND) of a view is (SRC-ND) of the view with fewer entries. -/
+theorem SrcNDv.dropEnts {ents F : List (LazyEnt LS)} {s : GenSf TM} (h : SrcNDv (viewE (ents ++ F) s) s) :
+    SrcNDv (viewE F s) s :=
+  fun o c hc q hq hd => h o c hc q hq hd.dropEnts
+
 end Formalization.SkaModel.Total
 
 namespace Formalization.SkaModel.RunSpec
@@ -247,3 +306,5 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.Total.VwN.unsure
 #print axioms Formalization.SkaModel.Total.VwN.rewBase
 #print axioms Formalization.SkaModel.RunSpec.GoalN.sureOnly
+#print axioms Formalization.SkaModel.Total.ArgND.dropEnts
+#print axioms Formalization.SkaModel.Total.SrcNDv.dropEnts
