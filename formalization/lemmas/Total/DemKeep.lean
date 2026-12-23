@@ -17,6 +17,10 @@ two classes that share a bell are one) and a cache in which every class is wholl
   the same under the cache `cn` (`DrvMono.lean`).
 * `CacheLe.delKey` (THEOREM): a cache above `c` stays above it without the straight of a bell that `c` has no
   straight of (the cache of the clause "asked" of `Dem.miss`).
+* `compileScc_canon` (THEOREM, (CANON)): two compiles of one class, under two caches that hold nothing of it and
+  lie below one cache, give the same straights and the same sure needs of the members (through the common cache
+  without the class, `delClass`).  This is the step of the bridge where the compile on demand of a class meets
+  the plan's earlier compile of it.
 -/
 
 set_option linter.unusedSectionVars false
@@ -65,6 +69,78 @@ theorem CacheLe.delKey {X : List Bell} {c cn : Drv.Cache} (h : CacheLe X c cn) {
   simp only [decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not, hbk, not_false_eq_true, if_true]
   exact h.1 b s hb
 
+/-! ## Two compiles of one class under two caches with a common upper cache -/
+
+/-- The cache without the straights and the sure needs of the bells `X`. -/
+def delClass (C : Drv.Cache) (X : List Bell) : Drv.Cache :=
+  { nary := C.nary.filter fun p => !decide (p.1 ∈ X)
+    sure := C.sure.filter fun p => !decide (p.1 ∈ X) }
+
+theorem delClass_nary_in {C : Drv.Cache} {X : List Bell} {b : Bell} (hb : b ∈ X) :
+    Drv.get (delClass C X).nary b = Option.none := by
+  show Drv.get (C.nary.filter fun p => !decide (p.1 ∈ X)) b = Option.none
+  rw [get_filter_key (fun x => !decide (x ∈ X)) C.nary b]
+  simp only [hb, decide_true, Bool.not_true, Bool.false_eq_true, if_false]
+
+theorem delClass_sure_in {C : Drv.Cache} {X : List Bell} {b : Bell} (hb : b ∈ X) :
+    Drv.get (delClass C X).sure b = Option.none := by
+  show Drv.get (C.sure.filter fun p => !decide (p.1 ∈ X)) b = Option.none
+  rw [get_filter_key (fun x => !decide (x ∈ X)) C.sure b]
+  simp only [hb, decide_true, Bool.not_true, Bool.false_eq_true, if_false]
+
+theorem delClass_nary_out {C : Drv.Cache} {X : List Bell} {b : Bell} (hb : b ∉ X) :
+    Drv.get (delClass C X).nary b = Drv.get C.nary b := by
+  show Drv.get (C.nary.filter fun p => !decide (p.1 ∈ X)) b = _
+  rw [get_filter_key (fun x => !decide (x ∈ X)) C.nary b]
+  simp only [hb, decide_false, Bool.not_false, if_true]
+
+theorem delClass_sure_out {C : Drv.Cache} {X : List Bell} {b : Bell} (hb : b ∉ X) :
+    Drv.get (delClass C X).sure b = Drv.get C.sure b := by
+  show Drv.get (C.sure.filter fun p => !decide (p.1 ∈ X)) b = _
+  rw [get_filter_key (fun x => !decide (x ∈ X)) C.sure b]
+  simp only [hb, decide_false, Bool.not_false, if_true]
+
+/-- A cache with nothing at `X` that is below `C` is below `C` without `X`, for the compiles of `X`. -/
+theorem CacheLe.delClass {X : List Bell} {c C : Drv.Cache} (h : CacheLe [] c C)
+    (hn : ∀ b ∈ X, Drv.get c.nary b = Option.none) (hs : ∀ b ∈ X, Drv.get c.sure b = Option.none) :
+    CacheLe X c (Total.delClass C X) := by
+  refine ⟨fun b s hb => ?_, fun b hb => ?_⟩
+  · have hx : b ∉ X := fun hx => by rw [hn b hx] at hb; cases hb
+    rw [delClass_nary_out hx]
+    exact h.1 b s hb
+  · by_cases hx : b ∈ X
+    · rw [delClass_sure_in hx, hs b hx]
+    · rw [delClass_sure_out hx]
+      exact h.2 b (Or.inl (hb.resolve_right hx))
+
+theorem all_none {X : List Bell} {c d : Drv.Cache} (hc : ∀ b ∈ X, Drv.get c.nary b = Option.none)
+    (hd : ∀ b ∈ X, Drv.get d.nary b = Option.none) :
+    (X.all fun b => (Drv.get d.nary b).isSome) = (X.all fun b => (Drv.get c.nary b).isSome) := by
+  induction X with
+  | nil => rfl
+  | cons a l ih =>
+    rw [List.all_cons, List.all_cons, hc a List.mem_cons_self, hd a List.mem_cons_self]
+    rfl
+
+/-- **(CANON): two compiles of one class agree.**  The class `X` compiled under two caches that hold nothing of
+it and lie below one cache `C` gives the same straights, and the same sure needs of its members. -/
+theorem compileScc_canon {T : Drv.Tab} {fuel : Nat} {X order : List Bell} (hord : ∀ b ∈ order, b ∈ X)
+    {c1 c2 C : Drv.Cache} {log1 log2 : List Drv.Ev} (h1 : CacheLe [] c1 C) (h2 : CacheLe [] c2 C)
+    (hn1 : ∀ b ∈ X, Drv.get c1.nary b = Option.none) (hs1 : ∀ b ∈ X, Drv.get c1.sure b = Option.none)
+    (hn2 : ∀ b ∈ X, Drv.get c2.nary b = Option.none) (hs2 : ∀ b ∈ X, Drv.get c2.sure b = Option.none)
+    {r1 r2 : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev}
+    (e1 : Drv.compileScc T fuel X order c1 log1 = some r1) (e2 : Drv.compileScc T fuel X order c2 log2 = some r2) :
+    r1.1 = r2.1 ∧ ∀ b ∈ X, Drv.get r1.2.1.sure b = Drv.get r2.2.1.sure b := by
+  have hD : ∀ b ∈ X, Drv.get (delClass C X).nary b = Option.none := fun b hb => delClass_nary_in hb
+  obtain ⟨cO, lO, hc, hle⟩ := compileScc_le (log' := []) (fun b hb => hb) hord (h1.delClass hn1 hs1)
+    (all_none hn1 hD) e1
+  obtain ⟨cO', lO', hc', hle'⟩ := compileScc_le (log' := []) (fun b hb => hb) hord (h2.delClass hn2 hs2)
+    (all_none hn2 hD) e2
+  rw [hc] at hc'
+  simp only [Option.some.injEq, Prod.mk.injEq] at hc'
+  obtain ⟨e, rfl, -⟩ := hc'
+  exact ⟨e, fun b hb => by rw [← hle.2 b (Or.inr hb), ← hle'.2 b (Or.inr hb)]⟩
+
 mutual
 /-- **The compile on demand of a class keeps the cache it starts from.** -/
 theorem dem_keep {T : Drv.Tab} {S : Bell → List Bell × List Bell} (hP : PartS S) :
@@ -101,3 +177,4 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.dem_keep
 #print axioms Formalization.SkaModel.Total.demL_keep
 #print axioms Formalization.SkaModel.Total.CacheLe.delKey
+#print axioms Formalization.SkaModel.Total.compileScc_canon
