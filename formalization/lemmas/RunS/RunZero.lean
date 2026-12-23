@@ -1396,7 +1396,8 @@ theorem from_view {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} {laz laz2 : Laz
     (hok : StOK sa) (hlt : ∀ e ∈ laz.ents, e.o < sa.g.bo) (I : SFInv ax laz.ents sa sb es1)
     (R : Rel2 (ER ax sa sb) laz2.ents laz.ents) {F : List (LazyEnt LS)} (hF : Total.FlightOK sa F)
     (hA : Total.FlightApart sa laz F) :
-    Total.viewE (laz2.ents ++ F) sb = Total.viewE (laz.ents ++ F) sa := by
+    Total.viewE (laz2.ents ++ F) sb = Total.viewE (laz.ents ++ F) sa ∧
+      (Total.SrcAp (laz.ents ++ F) sa → Total.SrcAp (laz2.ents ++ F) sb) := by
   have hpair : Rel2 (fun e2 e => Total.softHome sb e2.o = Total.softHome sa e.o ∧
       (Total.softHome sa e.o = Option.none → e2.o = e.o) ∧
       flattenNeed e2.sure.ned = flattenNeed e.sure.ned) laz2.ents laz.ents :=
@@ -1419,12 +1420,14 @@ theorem from_view {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} {laz laz2 : Laz
           cases hcc : HoonMap.get sa.soft p.o with
           | none => rw [hcc] at hs; cases hs
           | some c => simp [Total.softHome, c1, hcc] at hn)
-  refine Total.viewE_entsEq I.blocks I.cond I.soft
-    (fun k => Rel2.flatMap_eq hpair (fun e2 e h => Total.ownF_pair h.1 h.2.1 h.2.2 k))
-    (fun k => Rel2.flatMap_eq hpair (fun e2 e h => Total.softF_pair h.1 h.2.2 k))
-    (fun e he => ?_)
-  show (HoonMap.get sb.sofp e.o).bind _ = (HoonMap.get sa.sofp e.o).bind _
-  rw [I.same (hF e he) (fun q hq hs heq => hA q hq hs e he heq.symm), I.soft]
+  have hsf : ∀ k, laz2.ents.flatMap (Total.softF sb k) = laz.ents.flatMap (Total.softF sa k) :=
+    fun k => Rel2.flatMap_eq hpair (fun e2 e h => Total.softF_pair h.1 h.2.2 k)
+  have hFh : ∀ e ∈ F, Total.softHome sb e.o = Total.softHome sa e.o := fun e he => by
+    show (HoonMap.get sb.sofp e.o).bind _ = (HoonMap.get sa.sofp e.o).bind _
+    rw [I.same (hF e he) (fun q hq hs heq => hA q hq hs e he heq.symm), I.soft]
+  exact ⟨Total.viewE_entsEq I.blocks I.cond I.soft
+    (fun k => Rel2.flatMap_eq hpair (fun e2 e h => Total.ownF_pair h.1 h.2.1 h.2.2 k)) hsf hFh,
+    Total.SrcAp.entsEq I.cond I.soft hsf hFh⟩
 
 set_option maxHeartbeats 1600000 in
 /-- **`[%0 ax]` toward `[%next laz th]`, the axis above 1.** -/
