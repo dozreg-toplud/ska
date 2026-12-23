@@ -11,7 +11,9 @@ the pill's `+poke` does not return.  The model's `%fast` branch (`Total.fastPoke
   (`Total.fastRoll`); the Hoon's mold refuses the whole list in `+validate-ovum`.  THEOREM
   `Compiler.FastM.pokeN_fast_shape` (`lemmas/Compiler/OvumMoldFast.lean`): the Nock does not return.
 * (c) THE LIST IS WELL SHAPED AND THE ROLL IS `none`: `+register-template` is `none` at an element after the
-  elements before it registered (`Compiler.FastM.FailsAt`, `Compiler.FastM.fastRoll_failsAt`).  OWED: **`FastRest`**.
+  elements before it registered (`Compiler.FastM.FailsAt`, `Compiler.FastM.fastRoll_failsAt`).  Stated here as
+  **`FastRest`**; a theorem: `Top.fastRest` (`lemmas/Link/State/FastCrash.lean`), so `PokeOwed` is a theorem:
+  `Top.pokeOwed` (same file); the top is `Top.fullTopF`.
 * the roll returns and `+ska-cole-restore` (on `reset`) does not: IMPOSSIBLE at the invariant
   (`fastPokeN_of_roll`: `Total.coleUpdate_ret` on the tidy bells of the code table and the cores of registrations
   with `RGN`).
@@ -88,7 +90,8 @@ theorem pokeP_fast_ill (st : SX) (r : Bool) {p : Noun} (h : fastShape p = false)
 
 /-- **THE REST OF `fastCrash`** ((c) of the report of track ST, 8.5): on a WELL SHAPED list on which the model's
 roll is `none` (`+register-template` is `none` at an element after the elements before it registered:
-`Compiler.FastM.fastRoll_failsAt`), the Nock of the pill's `+poke` does not return. -/
+`Compiler.FastM.fastRoll_failsAt`), the Nock of the pill's `+poke` does not return.  A theorem: `Top.fastRest`
+(`lemmas/Link/State/FastCrash.lean`). -/
 def FastRest : Prop :=
   ∀ (cr : Noun) (st : SX) (r : Bool) (p : Noun), CorIn cr → bridge.dec cr = some st → InvP st →
     fastShape p = true → fastRoll p (fastReg0 st r) = none → pokeN cr (Ovum.fast r p).toNoun = none
