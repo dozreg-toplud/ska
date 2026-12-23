@@ -138,6 +138,7 @@ import lemmas.Total.ColPes
 import lemmas.Total.ColRank
 import lemmas.Total.ColShape
 import lemmas.Total.ColTree
+import lemmas.Total.CoView
 import lemmas.Total.Demand
 import lemmas.Total.DemBridge
 import lemmas.Total.DireGap

@@ -147,6 +147,10 @@ structure PreOpt (nex : NextL LS) (s : GenSf TM) : Prop where
   invariant (`lemmas/RunS/RunLaw.lean`).  `view.once` says it of the blocks reached from block 0 only, and only
   for an entry of the need at a reached block -/
   nodef : ∀ r ∈ needRegs nex, ∀ o b, HoonMap.get s.g.blocks o = some b → r ∉ blockDefs b
+  /-- (POIS-W; local; run twenty-five, from track OPT's probe, rows first) no jump of a block passes `~`: the walk
+  passes registers only (at `+sect`: `sect_plain` of the walk's track); the one `~` of the code is made later, by
+  `+soft-emit` at the join of a deferred `%mean`.  LAST field: its name shadows `Option.some` behind it -/
+  some : ∀ o b j, HoonMap.get s.g.blocks o = Option.some b → j ∈ getJmps b.fin → Option.none ∉ j.args
 
 /-- **"The walk gives `PreOpt`"**, the ONE statement left of (OPT-INV) for the track of the walk (RN1): under the
 statics with which the walk at mono `&` is proved to return (`runBodyM_ret`), what it hands back has `PreOpt`. -/
