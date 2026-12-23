@@ -93,9 +93,7 @@ def tmplR (b : Bell) (seek : Cape) (hot path : Noun) (tem : Sock) : Option (Opti
     | Sock.mk c _ => !(Ca.yea (Ca.int seek c)).isEmpty
     | Sock.void => false
   if sought = true then some none else
-    match So.huge b.less tem with
-    | none => none
-    | some nest =>
+    (So.huge b.less tem).bind fun nest =>
       if (nest || So.jibe b.less tem) = false then some none else
         match folT b.fol (So.hed tem) 2 with
         | none => some none
@@ -136,11 +134,94 @@ def pathsR (b : Bell) (seek : Cape) (hot cands : Noun) : Noun → Option (Option
   | Noun.atom 0 => some none
   | _ => none
 
-/-- `+cole-match` on typed registrations. -/
-noncomputable def coleMatchR (b : Bell) (seek : Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit))
+/-- `+cole-match` on the nouns of typed registrations. -/
+noncomputable def coleMatchN (b : Bell) (seek : Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit))
     (hot : FinMap Noun Unit) : Option (Option Noun) :=
   if Treap.setNoun (getJuB arms b.fol) = A 0 then some none
   else pathsR b seek (Treap.setNoun hot) (Treap.setNoun (getJuB arms b.fol)) (Treap.toNoun Treap.setNoun core)
+
+/-! ## The registrations as typed trees, for the runs
+
+The loops read the trees of `core` and of its template sets; their typed twins `tmplsT`, `pathsT` recurse on `STree`, `PTree`,
+whose nouns are the trees (`tmplsT_eq`, `pathsT_eq`), and every registration of the typed maps is such a tree. -/
+
+inductive STree where
+  | nil
+  | node (s : Sock) (l r : STree)
+
+def STree.toNoun : STree → Noun
+  | .nil => A 0
+  | .node s l r => C s.toNoun (C l.toNoun r.toNoun)
+
+theorem STree.toNoun_nil : STree.nil.toNoun = A 0 := rfl
+theorem STree.toNoun_node (s : Sock) (l r : STree) : (STree.node s l r).toNoun = C s.toNoun (C l.toNoun r.toNoun) := rfl
+
+def STree.ofNoun? : Noun → Option STree
+  | Noun.cell n (Noun.cell l r) =>
+    match sockOfNoun? n, STree.ofNoun? l, STree.ofNoun? r with
+    | some s, some l', some r' => some (.node s l' r')
+    | _, _, _ => none
+  | Noun.atom 0 => some .nil
+  | _ => none
+
+inductive PTree where
+  | nil
+  | node (p : Noun) (q : STree) (l r : PTree)
+
+def PTree.toNoun : PTree → Noun
+  | .nil => A 0
+  | .node p q l r => C (C p q.toNoun) (C l.toNoun r.toNoun)
+
+theorem PTree.toNoun_nil : PTree.nil.toNoun = A 0 := rfl
+theorem PTree.toNoun_node (p : Noun) (q : STree) (l r : PTree) :
+    (PTree.node p q l r).toNoun = C (C p q.toNoun) (C l.toNoun r.toNoun) := rfl
+
+def PTree.ofNoun? : Noun → Option PTree
+  | Noun.cell (Noun.cell p q) (Noun.cell l r) =>
+    match STree.ofNoun? q, PTree.ofNoun? l, PTree.ofNoun? r with
+    | some q', some l', some r' => some (.node p q' l' r')
+    | _, _, _ => none
+  | Noun.atom 0 => some .nil
+  | _ => none
+
+/-- `template-loop` on the typed tree. -/
+def tmplsT (b : Bell) (seek : Cape) (hot path : Noun) : STree → Option (Option Nat)
+  | .nil => some none
+  | .node s l r =>
+    match tmplR b seek hot path s with
+    | none => none
+    | some (some a) => some (some a)
+    | some none =>
+      match tmplsT b seek hot path l with
+      | none => none
+      | some (some a) => some (some a)
+      | some none => tmplsT b seek hot path r
+
+/-- `path-loop` on the typed tree. -/
+def pathsT (b : Bell) (seek : Cape) (hot cands : Noun) : PTree → Option (Option Noun)
+  | .nil => some none
+  | .node p q l r =>
+    match hasInF mugF p cands with
+    | none => none
+    | some h =>
+      match (if h = true then tmplsT b seek hot p q else some none) with
+      | none => none
+      | some (some a) => some (some (C p (A a)))
+      | some none =>
+        match pathsT b seek hot cands l with
+        | none => none
+        | some (some rg) => some (some rg)
+        | some none => pathsT b seek hot cands r
+
+/-- The tree of the map `core` (its noun read back; `PTree.ofMap_toNoun`). -/
+noncomputable def PTree.ofMap (core : FinMap Noun (FinMap Sock Unit)) : PTree :=
+  (PTree.ofNoun? (Treap.toNoun Treap.setNoun core)).getD .nil
+
+/-- **`+cole-match`** on typed registrations: the loops on the tree of `core`. -/
+noncomputable def coleMatchR (b : Bell) (seek : Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit))
+    (hot : FinMap Noun Unit) : Option (Option Noun) :=
+  if Treap.setNoun (getJuB arms b.fol) = A 0 then some none
+  else pathsT b seek (Treap.setNoun hot) (Treap.setNoun (getJuB arms b.fol)) (PTree.ofMap core)
 
 /-! ## The twins are the model -/
 
@@ -234,9 +315,9 @@ theorem pathsR_eq (b : Bell) (seek : Cape) (hot : FinMap Noun Unit) (cands : Nou
         | some x => cases x <;> rfl
 
 /-- **The twin is the model** on the nouns of the typed registrations. -/
-theorem coleMatchR_eq (b : Bell) (seek : Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit))
+theorem coleMatchN_eq (b : Bell) (seek : Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit))
     (hot : FinMap Noun Unit) :
-    coleMatchR b seek core arms hot = coleMatch b seek (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
+    coleMatchN b seek core arms hot = coleMatch b seek (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
       (fun p a => Treap.has hot (C p (A a))) := by
   have hg : getF mugF b.fol (Treap.toNoun Treap.setNoun arms) = some (unitNoun Treap.setNoun (Treap.get arms b.fol)) :=
     FinMap.getF_toNoun Treap.setNoun arms b.fol
@@ -244,7 +325,7 @@ theorem coleMatchR_eq (b : Bell) (seek : Cape) (core : FinMap Noun (FinMap Sock 
     (fun p q h => by
       obtain ⟨k, v, -, -, rfl⟩ := (FinMap.get_toNoun Treap.setNoun core p q).1 h
       exact ⟨v, rfl⟩)
-  unfold coleMatchR coleMatch
+  unfold coleMatchN coleMatch
   rw [hg, show getJuB arms b.fol = (Treap.get arms b.fol).getD Treap.empty from rfl]
   cases Treap.get arms b.fol with
   | none => simp [unitNoun, fs_empty, A]
@@ -291,8 +372,113 @@ theorem listNoun_eq_nil (l : List Nat) : (listNoun A l = A 0) = (l.isEmpty = tru
 theorem nil_eq_listNoun (l : List Nat) : (A 0 = listNoun A l) = (l.isEmpty = true) := by
   cases l <;> simp [listNoun, A, C]
 
+/-! ## The typed twins are the noun twins -/
+
+theorem STree.ofNoun?_some : ∀ {n : Noun} {t : STree}, STree.ofNoun? n = some t → t.toNoun = n
+  | Noun.atom 0, t, h => by simp only [STree.ofNoun?, Option.some.injEq] at h; subst h; rfl
+  | Noun.atom (_ + 1), t, h => by simp [STree.ofNoun?] at h
+  | Noun.cell _ (Noun.atom _), t, h => by simp [STree.ofNoun?] at h
+  | Noun.cell n (Noun.cell l r), t, h => by
+    unfold STree.ofNoun? at h
+    cases e1 : sockOfNoun? n <;> cases e2 : STree.ofNoun? l <;> cases e3 : STree.ofNoun? r <;>
+      simp only [e1, e2, e3, reduceCtorEq] at h
+    simp only [Option.some.injEq] at h
+    subst h
+    show C _ (C _ _) = C n (C l r)
+    rw [← sockOfNoun?_some e1, STree.ofNoun?_some e2, STree.ofNoun?_some e3]
+
+theorem PTree.ofNoun?_some : ∀ {n : Noun} {t : PTree}, PTree.ofNoun? n = some t → t.toNoun = n
+  | Noun.atom 0, t, h => by simp only [PTree.ofNoun?, Option.some.injEq] at h; subst h; rfl
+  | Noun.atom (_ + 1), t, h => by simp [PTree.ofNoun?] at h
+  | Noun.cell (Noun.atom _) _, t, h => by simp [PTree.ofNoun?] at h
+  | Noun.cell (Noun.cell _ _) (Noun.atom _), t, h => by simp [PTree.ofNoun?] at h
+  | Noun.cell (Noun.cell p q) (Noun.cell l r), t, h => by
+    unfold PTree.ofNoun? at h
+    cases e1 : STree.ofNoun? q <;> cases e2 : PTree.ofNoun? l <;> cases e3 : PTree.ofNoun? r <;>
+      simp only [e1, e2, e3, reduceCtorEq] at h
+    simp only [Option.some.injEq] at h
+    subst h
+    show C (C p _) (C _ _) = C (C p q) (C l r)
+    rw [STree.ofNoun?_some e1, PTree.ofNoun?_some e2, PTree.ofNoun?_some e3]
+
+theorem STree.ofNoun?_of : ∀ a : Noun, Tree a → (∀ x, Has a x → ∃ s, sockOfNoun? x = some s) →
+    ∃ t, STree.ofNoun? a = some t := by
+  intro a h
+  induction h with
+  | nil => intro _; exact ⟨.nil, rfl⟩
+  | @node n l r _ _ il ir =>
+    intro hs
+    obtain ⟨s, e⟩ := hs n (by unfold Has; rw [toMap_node]; exact Get.here)
+    obtain ⟨l', hl⟩ := il fun x hx => hs x (by unfold Has at hx ⊢; rw [toMap_node]; exact Get.left hx)
+    obtain ⟨r', hr⟩ := ir fun x hx => hs x (by unfold Has at hx ⊢; rw [toMap_node]; exact Get.right hx)
+    refine ⟨.node s l' r', ?_⟩
+    simp only [C]
+    unfold STree.ofNoun?
+    rw [e, hl, hr]
+
+theorem PTree.ofNoun?_of : ∀ a : Noun, IsMap mugF a →
+    (∀ p q, Get a p q → ∃ t : FinMap Sock Unit, q = Treap.setNoun t) → ∃ t, PTree.ofNoun? a = some t := by
+  intro a h
+  induction h with
+  | nil => intro _; exact ⟨.nil, rfl⟩
+  | @node p q l r _ _ _ _ il ir =>
+    intro hs
+    obtain ⟨t, e⟩ := hs p q Get.here
+    obtain ⟨l', hl⟩ := il fun x y hx => hs x y (Get.left hx)
+    obtain ⟨r', hr⟩ := ir fun x y hx => hs x y (Get.right hx)
+    obtain ⟨q', hq⟩ := STree.ofNoun?_of q (e ▸ Tree.of_isSet (fs_isSet t)) (fun x hx => by
+      rw [e, fs_has] at hx
+      obtain ⟨k, -, rfl⟩ := hx
+      exact ⟨k, sockOfNoun?_toNoun k⟩)
+    refine ⟨.node p q' l' r', ?_⟩
+    simp only [C]
+    unfold PTree.ofNoun?
+    rw [hq, hl, hr]
+
+theorem tmplsT_eq (b : Bell) (seek : Cape) (hot path : Noun) :
+    ∀ t : STree, tmplsT b seek hot path t = tmplsR b seek hot path t.toNoun
+  | .nil => rfl
+  | .node s l r => by
+    have il := tmplsT_eq b seek hot path l
+    have ir := tmplsT_eq b seek hot path r
+    show _ = tmplsR b seek hot path (Noun.cell s.toNoun (Noun.cell l.toNoun r.toNoun))
+    unfold tmplsT tmplsR
+    simp only [sockOfNoun?_toNoun, il, ir]
+
+theorem pathsT_eq (b : Bell) (seek : Cape) (hot cands : Noun) :
+    ∀ t : PTree, pathsT b seek hot cands t = pathsR b seek hot cands t.toNoun
+  | .nil => rfl
+  | .node p q l r => by
+    have il := pathsT_eq b seek hot cands l
+    have ir := pathsT_eq b seek hot cands r
+    show _ = pathsR b seek hot cands (Noun.cell (Noun.cell p q.toNoun) (Noun.cell l.toNoun r.toNoun))
+    unfold pathsT pathsR
+    simp only [tmplsT_eq, il, ir]
+
+theorem PTree.ofMap_toNoun (core : FinMap Noun (FinMap Sock Unit)) :
+    (PTree.ofMap core).toNoun = Treap.toNoun Treap.setNoun core := by
+  obtain ⟨pt, hpt⟩ : ∃ pt, PTree.ofNoun? (Treap.toNoun Treap.setNoun core) = some pt :=
+    PTree.ofNoun?_of _ (FinMap.isMap_toNoun Treap.setNoun core) (fun p q h => by
+      obtain ⟨k, v, -, -, rfl⟩ := (FinMap.get_toNoun Treap.setNoun core p q).1 h
+      exact ⟨v, rfl⟩)
+  unfold PTree.ofMap
+  rw [hpt]
+  exact PTree.ofNoun?_some hpt
+
+/-- **The twin is the model** on typed registrations. -/
+theorem coleMatchR_eq (b : Bell) (seek : Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit))
+    (hot : FinMap Noun Unit) :
+    coleMatchR b seek core arms hot = coleMatch b seek (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
+      (fun p a => Treap.has hot (C p (A a))) := by
+  rw [← coleMatchN_eq]
+  unfold coleMatchR coleMatchN
+  split
+  · rfl
+  · rw [pathsT_eq, PTree.ofMap_toNoun]
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.coleMatchR_eq
+#print axioms Formalization.Link.coleMatchN_eq
 #print axioms Formalization.Link.hasInN_l2
