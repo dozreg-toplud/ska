@@ -18,6 +18,8 @@ law of `softCutM` over it is `softCut_cel` of `lemmas/Opt/CelCutLaw.lean`.
   or it is behind a `%cel` of its register in the list, with no write of the register between.
 * `splitsIn_body`, **`celLocal_of_splitsIn`**: a view whose every body passes the checker from the empty set has
   the cell guard in the local form (`CelLocal`, first disjunct).
+* `splitsIn_nosplit`, `celAfter_guard`, **`celLocal_tail`**: ops put behind the body of one block keep `CelLocal`
+  when they pass the checker from the set behind the body (the step of `+soft-emit` into its head block).
 -/
 
 set_option linter.unusedSectionVars false
@@ -148,6 +150,108 @@ theorem celLocal_of_splitsIn {V : Nat → Option Blob} (ent : Nat)
     (h : ∀ o b, V o = Option.some b → SplitsIn (fun _ => False) b.body) : CelLocal V ent :=
   fun o b i p s hb hp hs => Or.inl (splitsIn_body (h o b hb) hp hs)
 
+/-- Ops with no `%hed` / `%tal` pass the checker from any set. -/
+theorem splitsIn_nosplit : ∀ {ops : List Pole} {C : Nat → Prop}, (∀ p ∈ ops, Glue.splitReg p = Option.none) →
+    SplitsIn C ops
+  | [], _, _ => trivial
+  | p :: _, _, h =>
+    ⟨fun s hs => (by rw [h p (by simp)] at hs; cases hs),
+      splitsIn_nosplit (fun q hq => h q (List.mem_cons_of_mem _ hq))⟩
+
+/-- A register of the set after a list: it was in the set and no op wrote it, or the list has its `%cel` with no
+write of the register behind. -/
+theorem celAfter_guard : ∀ {body : List Pole} {C : Nat → Prop} {s : Nat}, celAfter C body s →
+    (C s ∧ ∀ q ∈ body, aliasDst q ≠ Option.some s) ∨
+    ∃ j : Nat, body[j]? = Option.some (Pole.cel s) ∧
+      ∀ l, j < l → ∀ q, body[l]? = Option.some q → aliasDst q ≠ Option.some s
+  | [], _, _, h => Or.inl ⟨h, fun q hq => absurd hq List.not_mem_nil⟩
+  | p :: body, C, s, h => by
+    rcases celAfter_guard (body := body) (C := celStep C p) h with ⟨hc, hw⟩ | ⟨j, hj, hjw⟩
+    · rcases hc with e | ⟨hc, hd⟩
+      · refine Or.inr ⟨0, by simp [e], ?_⟩
+        intro l hl q hq
+        have hl0 : l ≠ 0 := by omega
+        obtain ⟨l', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl0
+        simp only [List.getElem?_cons_succ] at hq
+        exact hw q (List.mem_of_getElem? hq)
+      · refine Or.inl ⟨hc, fun q hq => ?_⟩
+        rcases List.mem_cons.1 hq with e | hq
+        · rw [e]; exact hd
+        · exact hw q hq
+    · refine Or.inr ⟨j + 1, by simpa using hj, ?_⟩
+      intro l hl q hq
+      have hl0 : l ≠ 0 := by omega
+      obtain ⟨l', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl0
+      simp only [List.getElem?_cons_succ] at hq
+      exact hjw l' (by omega) q hq
+
+/-- **Ops put behind the body of one block keep the local form of the cell guard**, when they pass the checker
+from the set behind the body: the other blocks and every end are as before, and the block takes no new
+parameter. -/
+theorem celLocal_tail {V V' : Nat → Option Blob} {ent o : Nat} {b b' : Blob} {ops : List Pole}
+    (hV : CelLocal V ent) (hb : V o = Option.some b) (hb' : V' o = Option.some b')
+    (hne : ∀ k, k ≠ o → V' k = V k) (ebody : b'.body = b.body ++ ops) (efin : b'.fin = b.fin)
+    (hpar : ∀ x, x ∈ b'.par → x ∈ b.par) (hops : SplitsIn (celAfter (fun _ => False) b.body) ops) :
+    CelLocal V' ent := by
+  have hfin : ∀ o' c', V' o' = Option.some c' → ∃ c, V o' = Option.some c ∧ c'.fin = c.fin := by
+    intro o' c' hc
+    by_cases e : o' = o
+    · rw [e, hb'] at hc; cases hc; exact ⟨b, by rw [e]; exact hb, efin⟩
+    · rw [hne o' e] at hc; exact ⟨c', hc, rfl⟩
+  have hyes : ∀ k s, (∀ o' b' j, V o' = Option.some b' → j ∈ getJmps b'.fin → j.there = k → ClqYes b'.fin s k) →
+      ∀ o' b' j, V' o' = Option.some b' → j ∈ getJmps b'.fin → j.there = k → ClqYes b'.fin s k := by
+    intro k s h o' c' j hc hj hk
+    obtain ⟨c0, hc0, ef⟩ := hfin o' c' hc
+    rw [ef] at hj ⊢
+    exact h o' c0 j hc0 hj hk
+  intro k c i p s hc hp hs
+  by_cases e : k = o
+  · rw [e, hb'] at hc
+    cases hc
+    rw [ebody] at hp ⊢
+    by_cases hi : i < b.body.length
+    · have hp0 : b.body[i]? = Option.some p := by rw [List.getElem?_append_left hi] at hp; exact hp
+      rcases hV o b i p s hb hp0 hs with ⟨j, hj, hjc, hjw⟩ | ⟨h0, he, hpr, hw, hy⟩
+      · left
+        refine ⟨j, hj, ?_, ?_⟩
+        · rw [List.getElem?_append_left (by omega)]; exact hjc
+        · intro l hl hli q hq
+          rw [List.getElem?_append_left (by omega)] at hq
+          exact hjw l hl hli q hq
+      · right
+        refine ⟨by rw [e]; exact h0, by rw [e]; exact he, fun hm => hpr (hpar _ hm), ?_,
+          by rw [e]; exact hyes _ s hy⟩
+        show ∀ l, l < i → ∀ q, (b.body ++ ops)[l]? = Option.some q → aliasDst q ≠ Option.some s
+        intro l hl q hq
+        rw [List.getElem?_append_left (by omega)] at hq
+        exact hw l hl q hq
+    · have hi' : b.body.length ≤ i := Nat.le_of_not_lt hi
+      have hp0 : ops[i - b.body.length]? = Option.some p := by
+        rw [List.getElem?_append_right hi'] at hp; exact hp
+      left
+      rcases splitsIn_guard hops hp0 hs with ⟨hc, hw⟩ | ⟨j, hj, hjc, hjw⟩
+      · rcases celAfter_guard hc with ⟨hf, _⟩ | ⟨j, hjc, hjw⟩
+        · exact hf.elim
+        · have hjl : j < b.body.length := by
+            rcases Nat.lt_or_ge j b.body.length with h | h
+            · exact h
+            · rw [List.getElem?_eq_none h] at hjc; cases hjc
+          refine ⟨j, by omega, by rw [List.getElem?_append_left hjl]; exact hjc, ?_⟩
+          intro l hl hli q hq
+          by_cases hll : l < b.body.length
+          · rw [List.getElem?_append_left hll] at hq; exact hjw l hl q hq
+          · rw [List.getElem?_append_right (Nat.le_of_not_lt hll)] at hq
+            exact hw (l - b.body.length) (by omega) q hq
+      · refine ⟨j + b.body.length, by omega, ?_, ?_⟩
+        · rw [List.getElem?_append_right (by omega), Nat.add_sub_cancel]; exact hjc
+        · intro l hl hli q hq
+          rw [List.getElem?_append_right (by omega)] at hq
+          exact hjw (l - b.body.length) (by omega) (by omega) q hq
+  · rw [hne k e] at hc
+    rcases hV k c i p s hc hp hs with h1 | ⟨h0, he, hpr, hw, hy⟩
+    · exact Or.inl h1
+    · exact Or.inr ⟨h0, he, hpr, hw, hyes _ s hy⟩
+
 end Opt
 end SkaModel
 end Formalization
@@ -160,3 +264,5 @@ end Formalization
 #print axioms Formalization.SkaModel.Opt.celAfter_keep
 #print axioms Formalization.SkaModel.Opt.celAfter_mem
 #print axioms Formalization.SkaModel.Opt.celLocal_of_splitsIn
+#check @Formalization.SkaModel.Opt.celLocal_tail
+#print axioms Formalization.SkaModel.Opt.celLocal_tail
