@@ -231,10 +231,12 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
     (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
     (hF : FamP s s' laz X)
     (hNm : Names s s' (fun x => x ∈ lazyRegs laz) (fun _ => False)) (hSh : BlkShape s → BlkShape s')
-    (hK : CelKeep s s') (hCG : CelG s' X (jmp0 o)) :
+    (hK : CelKeep s s') (hPK : ParKeep s s') (hCG : CelG s' X (jmp0 o)) (hER : EntReg s laz X) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
+  entReg := hER
   shape := hSh
   celKeep := hK
+  parKeep := hPK
   celG := hCG
   names := hNm.wide (fun _ _ h => h) (fun _ _ h => h.elim)
   fam := hF
@@ -260,6 +262,7 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
   sofp_old := fun l _ _ => by rw [sofp]
   cond_old := fun k _ => by rw [cond_eq]
   keep := keep
+  vw := fun hT _ _ => hT.n _ _ _ _ _
   front := fun x b hx hb hne => front_of_eq (frame x hx hne) hb
   th_args := rfl
   th_new := Or.inl (by show s.g.bo ≤ o; omega)
@@ -334,10 +337,12 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
     (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
     (hF : FamP s s' laz X)
     (hNm : Names s s' (fun x => x ∈ lazyRegs laz) (fun _ => False)) (hSh : BlkShape s → BlkShape s')
-    (hK : CelKeep s s') (hCG : CelG s' X (jmp0 o)) :
+    (hK : CelKeep s s') (hPK : ParKeep s s') (hCG : CelG s' X (jmp0 o)) (hER : EntReg s laz X) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
+  entReg := hER
   shape := hSh
   celKeep := hK
+  parKeep := hPK
   celG := hCG
   names := hNm.wide (fun _ _ h => h) (fun _ _ h => h.elim)
   fam := hF
@@ -365,6 +370,7 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
   sofp_old := sofp_old
   cond_old := fun k _ => by rw [cond_eq]
   keep := keep
+  vw := fun hT _ _ => hT.n _ _ _ _ _
   front := fun x b _ hb _ => front x b hb
   th_args := rfl
   th_new := Or.inl (by show s.g.bo ≤ o; omega)
@@ -459,7 +465,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       ∃ p p', HoonMap.get s1.sofp e.o = some p ∧ s1.g.bo < q.o ∧ q.o < s2.g.bo ∧
         HoonMap.get s2.sofp q.o = some p' ∧ p'.o = p.o := fun q hq => by
     obtain ⟨e, he, h⟩ := entC q hq
-    exact ⟨e, he, h.imp id (fun ⟨p, p', a, b, c, d, f, _⟩ => ⟨p, p', a, b, c, d, f⟩)⟩
+    exact ⟨e, he, h.imp (fun ⟨a, b, c, _⟩ => ⟨a, b, c⟩) (fun ⟨p, p', a, b, c, d, f, _⟩ => ⟨p, p', a, b, c, d, f⟩)⟩
   obtain ⟨hD1, hO2⟩ := split_defs h1 hok G hlax hkeys hSP1
   have hNJo : NoJmp s2 o := by
     obtain ⟨b, hb, _⟩ := G.th_blk
@@ -475,25 +481,37 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     split_shape (nex := ⟨laz, th⟩) h1 hok (by obtain ⟨b, hb, _⟩ := G.th_blk; exact unpM_lt hok (by rw [hb]; rfl))
       G.th_args (par_nil_of_unp G.th_blk) hS G.ncond so2 G.cel frame2
   have KCS := split_celKeep h1 hok
+  have PKS := split_parKeep h1 hok
+  -- (ENT-REG-OLD) of a half: an entry of a half at an old block is at the block of an entry of the need, with
+  -- registers of that entry or new ones (the first branch of `entC`)
+  have hERX : ∀ X : Lazy LS,
+      (∀ q ∈ entries (A 0) X whole, q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole) → EntReg s1 laz X :=
+    fun X hX q hq hlt r hr => by
+      obtain ⟨e, he, h | ⟨p, p', _, h1', _⟩⟩ := entC ⟨q.o, q.sure, A 0, whole⟩ (hX _ (List.mem_map.2 ⟨q, hq, rfl⟩))
+      · obtain ⟨e0, he0, rfl⟩ := List.mem_map.1 he
+        exact (h.2.2.2 r hr).imp_right fun h' => ⟨e0, he0, h.2.1.symm, h'⟩
+      · exact absurd hlt (Nat.not_lt.2 (Nat.le_of_lt h1'))
   have Fh : PostN s1 s2 laz th region ⟨hed, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 (split_front (nex := ⟨laz, th⟩) h1 hok cd2) oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh bh kh lh (split_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo hEJ (fun hG => ⟨(hFS hG).1, (hFS hG).2.2⟩)
-      (split_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12 KCS.1
-      (by rw [o_eq]; exact celG_ofFront hok ok2 G KCS.1 KCS.2 (fun q hq => entW q (List.mem_append_left _ hq)))
+      (split_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12 KCS.1 PKS
+      (by rw [o_eq]; exact celG_ofFront hok ok2 G KCS.1 PKS KCS.2 (fun q hq => entW q (List.mem_append_left _ hq)))
+      (hERX _ (fun q hq => List.mem_append_left _ hq))
   have Ft : PostN s1 s2 laz th region ⟨tel, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 (split_front (nex := ⟨laz, th⟩) h1 hok cd2) oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt bt kt lt (split_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo hEJ (fun hG => ⟨(hFS hG).2.1, (hFS hG).2.2⟩)
-      (split_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12 KCS.1
-      (by rw [o_eq]; exact celG_ofFront hok ok2 G KCS.1 KCS.2 (fun q hq => entW q (List.mem_append_right _ hq)))
+      (split_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12 KCS.1 PKS
+      (by rw [o_eq]; exact celG_ofFront hok ok2 G KCS.1 PKS KCS.2 (fun q hq => entW q (List.mem_append_right _ hq)))
+      (hERX _ (fun q hq => List.mem_append_right _ hq))
   have hp2 : pre s2 := hpre.same so2 hp1
   -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
   have gX : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, E s2 q := fun q hq => by
     obtain ⟨e, he, h | ⟨p, p', hp', _, _, hq', hpo, hnl, hrg, hTr⟩⟩ := entC q hq
-    · exact hE.blk _ _ h.2.2
+    · exact hE.blk _ _ h.2.2.1
     · refine hE.part s1 s2 e q p p' (gE e he) hp' hq' hpo (by rw [so2]) hnl (fun c hc x hx r hr hrx => ?_)
         (fun c hc => hTr c.ned (hok.soft.regs p.o c hc).1)
       rcases hrg r hr with h | h
@@ -529,6 +547,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         { ok := Pst.ok
           shape := Pst.shape
           celKeep := Pst.celKeep
+          parKeep := Pst.parKeep
           bo_le := Pst.bo_le
           re_le := Pst.re_le
           frame := fun x hx => by rw [pastS_get, if_neg (by omega)]
@@ -645,6 +664,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       omega))
     (fun q hq => PQ3.own.old.1 _ (hlt3 q hq) (Fh3.own.g.ent q hq))
     (fun q hq => PQ3.celKeep _ (hlt3 q hq) (Fh3.celG.entC q hq))
+    (fun q hq => PQ3.parKeep _ (hlt3 q hq) (Fh3.celG.entP q hq)) Fh3.entReg
     (fun h => absurd h (by
       have h1 := PQ3.th_new
       have h2 : s2.g.bo ≤ nexh.th.there ∨ nexh.th.there = o := Pst.th_new

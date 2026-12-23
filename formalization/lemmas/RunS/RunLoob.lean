@@ -346,7 +346,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_succ _)
-  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ, ET, BT, FX, _, NX, CT, ST, KT, GT⟩ := pairB_core (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
+  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ, ET, BT, FX, _, NX, CT, ST, KT, PT, GT⟩ := pairB_core (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) s1.g.re (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (Nat.le_refl _) (by rw [hre3]; omega)
     (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
     (by
@@ -395,7 +395,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           rcases hx' with rfl | rfl
           · exact Or.inl (Nat.le_refl _)
           · exact Or.inl (Nat.le_succ _)))).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
-      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) ST KT GT, ?_, gb⟩
+      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) ST KT PT GT, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
@@ -818,6 +818,7 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
     Post sa sb CGoalL.done region nex where
   shape := fun hS => P.shape (X.shape hS)
   celKeep := X.celKeep.trans P.celKeep X.bo_le
+  parKeep := X.parKeep.trans P.parKeep X.bo_le
   celG := P.celG
   names := hNm.trans (P.names) X.re_le X.bo_le (fun _ _ h => h) (fun _ _ h => h)
   fam := fun hH => by
@@ -834,6 +835,7 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
     rcases P.th_new with h' | h'
     · have := X.bo_le; omega
     · have := (hT _ h').1; omega)
+  vw := fun hT _ _ => hT.f _ _ _ _
   th_nojmp := fun h => P.th_nojmp (hN _ h)
   own := OwnP.trans X.owns P.own X.bo_le (fun _ h2 => hO _ (P.th_new.resolve_left (fun h3 => by omega)))
   jumps := (hJ.trans P.jumps X.bo_le (fun t ht h => absurd (hT t h).1 (by omega))).wide (fun _ _ h => h.elim)

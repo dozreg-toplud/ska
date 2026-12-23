@@ -53,6 +53,7 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
   shape := X.shape
   celKeep := X.celKeep
+  parKeep := X.parKeep
   celG := CelG.ofSure _ hcl
   names := hNm
   fam := hF
@@ -66,6 +67,7 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     rw [e]; exact hO
   th_lax := fun _ => rfl
   jumps := hJ
+  vw := fun hT _ _ => hT.f _ _ _ _
   th_nojmp := fun _ => hNJ
   own := ⟨X.owns, fun _ => hOw, OwnG.ofSureNoLax _ _ rfl⟩
   ok := X.ok

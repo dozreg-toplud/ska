@@ -75,6 +75,7 @@ structure Step (g g' : Gen TM) (T : Nat → Prop) (Tg : List Nat → Prop) : Pro
   no op).  Since the same day `shp` asks, for the field `monoC` of `BlkShape`, that no soft call was open before
   if none is behind, and that with no soft call open the blocks that the step changes are guarded. -/
   celK : GOK g → ∀ s s' : GenSf TM, s.g = g → s'.g = g' → CelKeep s s'
+  parK : GOK g → ∀ s s' : GenSf TM, s.g = g → s'.g = g' → ParKeep s s'
   /-- the new blocks are guarded when the blocks that the step changes are (the halves of a cut block) -/
   celN : GOK g → ∀ s s' : GenSf TM, s.g = g → s'.g = g' → (∀ x, x < g.bo → T x → CelLab s x) →
     ∀ x, g.bo ≤ x → CelLab s' x
@@ -176,6 +177,7 @@ theorem Step.refl (g : Gen TM) (hd : g.drop = false) (T : Nat → Prop) (Tg : Li
     fun s e hg hs => by subst e; exact EJ.refl (hg.elt hs) _,
     fun _ s s' e e' es _ h => h.same (by rw [e', e]) (es := es),
     fun _ s s' e e' => CelKeep.same (by rw [e', e]),
+    fun _ s s' e e' => ParKeep.same (by rw [e', e]),
     fun hg s s' _ e' _ => celN_same hg rfl s s' e'⟩
 
 /-- Two steps one after the other: the second changes, among the blocks of the first state, only blocks of `T`. -/
@@ -203,6 +205,8 @@ theorem Step.trans {g g1 g2 : Gen TM} {T T' : Nat → Prop} {Tg : List Nat → P
       (h1.shp hg s _ e rfl (fun hs => hs) hc h),
     fun hg s s' e e' => (h1.celK hg s ⟨g1, s.soft, s.sofp⟩ e rfl).trans
       (h2.celK (h1.ok hg) ⟨g1, s.soft, s.sofp⟩ s' rfl e') (by rw [e]; exact h1.bo_le),
+    fun hg s s' e e' => (h1.parK hg s ⟨g1, s.soft, s.sofp⟩ e rfl).trans
+      (h2.parK (h1.ok hg) ⟨g1, s.soft, s.sofp⟩ s' rfl e') (by rw [e]; exact h1.bo_le),
     fun hg s s' e e' hc x hx => by
       have hN1 := h1.celN hg s ⟨g1, s.soft, s.sofp⟩ e rfl hc
       by_cases hlt : x < g1.bo
@@ -236,7 +240,7 @@ theorem Step.mono {g g' : Gen TM} {T T' : Nat → Prop} {Tg Tg' : List Nat → P
     fun x hx hn => h.frame x hx (fun ht => hn (hT x hx ht)), h.keep,
     fun s e hs hn => h.okS s e hs (fun x hx ht => hn x hx (hT x hx ht)), h.jmp,
     h.edg, fun hg s s' e e' es hc => h.shp hg s s' e e' es (fun hs x hx ht => hc hs x hx (hT x hx ht)),
-    h.celK, fun hg s s' e e' hc => h.celN hg s s' e e' (fun x hx ht => hc x hx (hT x hx ht))⟩
+    h.celK, h.parK, fun hg s s' e e' hc => h.celN hg s s' e e' (fun x hx ht => hc x hx (hT x hx ht))⟩
 
 /-- A block whose registers are below `N`, read through two proxy maps that are the same below `N`. -/
 theorem renBlob_cond {c c' : TM (Nat × List Nat)} {N : Nat} (hc : ∀ k, k < N → HoonMap.get c' k = HoonMap.get c k)
@@ -307,6 +311,7 @@ theorem step_re (g : Gen TM) (hd : g.drop = false) (T : Nat → Prop) (Tg : List
     fun s e hg hs => by subst e; exact EJ.same (hg.elt hs) _ rfl rfl,
     fun _ s s' e e' es _ h => h.same (by rw [e', e]) (es := es),
     fun _ s s' e e' => CelKeep.same (by rw [e', e]),
+    fun _ s s' e e' => ParKeep.same (by rw [e', e]),
     fun hg s s' _ e' _ => celN_same (g' := { g with re := g.re + 1 }) hg rfl s s' e'⟩
 
 /-- `+proxy` that returns: the block has a tag, the proxy is the next register, and it is recorded. -/
@@ -334,6 +339,7 @@ theorem step_proxy (g : Gen TM) (hok : GOK g) (r : Nat) (hr : r < g.re) (tag : L
       exact h.sameB (by rw [e']) (h.cel.proxy (by rw [e']) (by rw [e']) hok.bare.defs hok.bare.cond hr hrn)
         (fun hs => (h.monoC (es hs)).proxy (by rw [e']) (by rw [e']) hok.bare.uses),
     fun _ s s' e e' => CelKeep.same (by rw [e', e]),
+    fun _ s s' e e' => ParKeep.same (by rw [e', e]),
     fun hg s s' _ e' _ => celN_same (g' := { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, tag) })
       hg rfl s s' e'⟩
   · intro k hk
@@ -443,6 +449,9 @@ theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g 
           subst hxo
           exact hKc.append (hcx b0 hb0)
         · exact hcx b' hg2,
+      fun _ s s' e e' => by
+        subst e
+        exact ParKeep.prep (K := fun x => if x = o then K else []) (fun x => by rw [e']; exact hP.blocks x),
       fun _ s s' e e' _ x hx => by
         subst e
         intro b' hg'

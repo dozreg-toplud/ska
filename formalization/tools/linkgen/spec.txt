@@ -21,7 +21,7 @@
 # again (the Hoon recurses where the model does not, as `$(a b, b a)`: layer one is applied again),
 # partial (the model returns an Option: the theorem is stated where it returns), extra (simp lemmas; `{row:ARM}`
 #   is the name of that row's formula in the table at hand, `folN`: never write the number),
-# pre (tactic lines before the script: the facts about callees outside the table),
+# pre (tactic lines before the script: the facts about callees outside the table; `{row:ARM}` as in `extra`),
 # opaque (the model is not opened: the arm only calls its trap, whose theorem speaks of the same model call),
 # trap (THE ARM IS A BELL OF ITS OWN WITH NO GATE HEADER OF ITS OWN SHAPE: a trap `|-` that calls `$`, or a gate
 #   built inside an arm and handed to `+roll`.  `of` = the gate it stands in; `vars` = the typed variables of its
@@ -100,6 +100,28 @@
 #                 closes the premises in order, and the callee's facts enter the context as `hR'`, `hP'`, `hA'` (the
 #                 conjunct).  A computed value that the run splits is named by an equation that STAYS in the context
 #                 (`l2_peekk`), with the branch conditions (`l2c`): they are what `ask` has at the end of a branch.
+# THE GROWING FORM, key `grow` of `cache` (PIL 9; lemmas/Link/GrowForm.lean): `cache=dict(grow='(fun e => M e args)', rel=[..])`
+# with `rel` track DRV's binders (`{ε} {Le} (R ..) (P ..) (E ..) (B ..) (L : GrowLaws Le R E B)`).  The conjunct is DRV's
+# `Grow FUN g (E c') (B asks c') r` and the `∃` text DRV's `ArmGrow R P E B FUN g c r (fun c' => run)`: `conj`, `ask`, `arm`,
+# `nil`, `app` are not written.  It is the form for
+#   A TRAP WITH A RECURSIVE MODEL (`trap=dict(..)` with `cache`): `NAME.l2k` only, the call form with `c` and `P c` INSIDE
+#     (`∀ g c rs xs, den .. → g.drop = false → P c → CALL g = some rs → x = enc .. → ∀ gul tr Q, (∀ c' asks, R c asks c' →
+#     P c' → Grow .. → Q (some (Tone.zero OUT(c')))) → Q (minkR ..)`), by the induction of the model.  The continuation
+#     and the induction hypotheses are boxed (`l2_box`: no `simp` reads them); a recursive call is `l2_krec`;
+#   A GATE (`opaque` over its trap, or a partial model that is opened in its hypothesis): `NAME.l2k` and `NAME.l2`.
+# THE END OF A BRANCH is one step: `l2_kend` (the boxed continuation at an `ArmGrow` of the whole model) and `l2_grow`,
+# which composes the branch ONCE along the binds of the model's text from the PIECES in the context: a callee in the
+# form left `R c a c1`, `P c1`, `Grow p g (E c1) (B a c1) (x, g1)` (DRV's `armGrow_bind` at that piece), a callee with a
+# plain link left its equation `callee args g = some (x, g1)` (`armGrow_const`), the rest is `rfl`.  More keys of `cache`:
+#   mono=[..]    the monotony of a front part that reads the environment (`∀ e e', Le e e' → SLe (p e) (p e')`; a term:
+#                the model's own theorem for a recursive call, `W.mono snd nm sup goal region` of DRV's `RunLaws`);
+#   unfold='..'  a tactic run on the goal `ArmGrow .. (fun e => M e args) ..` before the composition (the equation that
+#                shows the binds of the branch where the induction did not unfold the model under `fun e =>`);
+#   laws='L'     the name of the `GrowLaws` (default `L`).
+# F9: A CALLEE OF THE FILE THAT HAS ITS `.l2k` IS USED WITH NO `kont` IN THE CALLER'S ENTRY (the binders of `rel` and
+# `binders` are passed by NAME: the caller has them under the same names).  A callee with a PLAIN link (an arm of the
+# door that keeps the cache: its frame is any noun) is used as in any arm of the door; a pure callee's fact is stated
+# at any cache.  The worked example: `s6/comp/$/copy-need-make-ops/$/^0/$@k` and its gate, at the end of this file.
 # `alts=[..]`: loop steps in the entry's own text (`{row:ARM}` = the formula of the row), for a library arm that takes
 # a gate and has no key yet (`biff_l2`).
 
@@ -281,3 +303,29 @@
 's7/sure/$': dict(bunt='sureNoun (Sure.bunt : Sure S)', lit='C (C (A 1701736302) (A 0)) (A 0)'),
 's7/lazy-ent/$': dict(bunt='C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0)))'),
 's7/need-lazy/$': dict(bunt='C (C (C (A 1701736302) (A 0)) (A 0)) (A 0)'),
+
+# THE GROWING FORM WITH A RECURSIVE MODEL, the worked example (PIL 9; key `grow` of `cache`, lemmas/Link/GrowForm.lean).
+# The trap of `+copy-need-make-ops` a SECOND time on its row (key `row`), in the final-cache form: the cache `c` and
+# `P c` inside the induction, the conclusion in the continuation text, the conjunct track DRV's `Grow` of the model
+# as a function of the environment (`grow`; this model does not read it, but an induction hypothesis returns ANY
+# cache and ANY asks, so the branch is composed by DRV's `armGrow_bind` as for an arm that grows the cache).  The
+# trap recurses twice in a row with `gen` threaded: the shape of the recursion of the trap of `+run`.
+# `skip`: the plain statement of the same row would close the recursive calls (its frame is any noun).
+'s6/comp/$/copy-need-make-ops/$/^0/$@k': dict(
+    row='s6/comp/$/copy-need-make-ops/$/^0/$', door=True, model='copyNeed', call='copyNeed l r ops', inline=['re'],
+    extra=['consNeed', 'laxParts_fold'], skip=['s6/comp/$/copy-need-make-ops/$/^0/$'],
+    trap=dict(of='s6/comp/$/copy-need-make-ops/$', name='ktrap', res='[need (list pole)]',
+              vars=[('ops', '(list pole)'), ('r', 'need'), ('l', 'need')],
+              subj='C {fol} (C {ops} (C {r} (C {l} (C {row:s6/comp/$/copy-need-make-ops/$} (C sam {door})))))'),
+    cache=dict(grow='(fun (_ : ε) => copyNeed l r ops)',
+               rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
+                    '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# its gate, by the trap's `.l2k` (a callee of the file in the form is a `kont` that no entry names)
+'s6/comp/$/copy-need-make-ops/$@k': dict(
+    row='s6/comp/$/copy-need-make-ops/$', door=True, recursive=False, opaque=True, model='copyNeed', call='copyNeed first second []',
+    skip=['s6/comp/$/copy-need-make-ops/$/^0/$', 's6/comp/$/copy-need-make-ops/$'],
+    cache=dict(grow='(fun (_ : ε) => copyNeed first second [])',
+               rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
+                    '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),

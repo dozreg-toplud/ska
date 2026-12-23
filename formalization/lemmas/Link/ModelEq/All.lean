@@ -16,6 +16,9 @@ import lemmas.Link.ModelEq.MiddleJug
 import lemmas.Link.ModelEq.AliasEq
 import lemmas.Link.ModelEq.KTree
 import lemmas.Link.ModelEq.AliasJoin
+import lemmas.Link.ModelEq.AliasLink
+import lemmas.Link.ModelEq.MiddleLink
+import lemmas.Link.ModelEq.RevHops
 import lemmas.Link.Lib.AnyBy
 
 /-! # Track L2M: the model-side equations and lemmas of the pill link
@@ -39,6 +42,12 @@ What a generated layer two (`lemmas/Link/Gen/*/L2.lean`) needs of the MODEL to c
   `readersT`, `removeEmptyMiddleT`; `removeEmptyMiddleT_eq`: equal to the model, no condition).
 * `KTree`: a treap as a tree with keys of any encoded type (`KTr`), its bridge to `FinMap` and `TreapMap
   mugF`, and the loop of `join-info` / `join-imms` on it (`KTr.join`, `joinF_spec`).
+* `RevHops`: `+rev-cfg` with `topo-set` a set (`revCfgT`, `revCfgT_eq` at the set of the list, no side
+  condition; `revCfgC` with `+get-jmps` as the Nock answers at `%lti`) and `+remove-hops` with `saw` a set
+  (`removeHopsT`, `removeHopsT_eq`, no side condition).
+* `MiddleLink`: what the entries of the bells of `+remove-empty-middle` name: the library links of the jug and of
+  `del:in` at atom keys (`getJuA_l2`, `putJuA_l2`, `delInA_l2`), the test of the gate of `+levy` (`rdTestT`,
+  `rdTest_if`, `rdTest_tap`), `passArg_noun`.
 * `AliasJoin`: the two joins of `+alias` DEFINED at the treaps of the pill link (`joinInfoT`, `joinImmsT`), their
   laws with no hypothesis, and `aliasT_eq_pill`: the twin with the Hoon's joins IS the model `aliasM (pickR
   FinMap)`.

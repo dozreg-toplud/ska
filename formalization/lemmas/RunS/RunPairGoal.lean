@@ -132,6 +132,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   have CP : CopyPre s6 nexSub nexFol.laz :=
     { goal := PP.goalN
       cel2 := fun q hq => PP.celKeep _ (eF q hq).2 (PQ.celG.entC q hq)
+      par2 := fun q hq => PP.parKeep _ (eF q hq).2 (PQ.celG.entP q hq)
       own2 := fun q hq => PP.own.old.1 _ (eF q hq).2 (PQ.own.g.ent q hq)
       once2 := fun x hx => PP.defs x (PQ.regs x hx).2
         (fun h => by rw [lazyRegs_ofSure] at h; exact hPF x h hx) (PQ.once x hx)
@@ -159,6 +160,9 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       { ok := L.ok
         shape := fun hS => L.shape (PP.shape (PQ.shape hS))
         celKeep := (PQ.celKeep.trans PP.celKeep b35).trans L.celKeep (by omega)
+        parKeep := (PQ.parKeep.trans PP.parKeep b35).trans L.parKeep (by omega)
+        entReg := L.entRegOf (by omega) (by omega)
+          (EntReg.ofNew _ fun q hq => by have := eS q hq; omega) PQ.entReg
         celG := L.celG
         defs := (PQ.defs.trans PP.defs r35 (fun x hx h => by
             rw [lazyRegs_ofSure] at h; have := (hPr x h).1; omega)).trans L.defs (by omega) (fun x hx h => by
@@ -214,6 +218,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
           obtain ⟨b6, hb6, hpar6⟩ := PP.keep o b5 hb5
           obtain ⟨b7, hb7, hpar7⟩ := L.keep o b6 hb6
           exact ⟨b7, hb7, hpar7.trans (hpar6.trans hpar5)⟩
+        vw := fun hT _ _ => hT.n _ _ _ _ _
         front := fun o b ho hb hne => by
           obtain ⟨K1, h1⟩ := PQ.front o b ho hb hne
           refine ⟨K1, ?_⟩

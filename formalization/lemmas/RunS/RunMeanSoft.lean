@@ -80,7 +80,10 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     { ok := X.ok
       shape := fun hS => X.shape (P.shape hS)
       celKeep := P.celKeep.trans X.celKeep P.bo_le
-      celG := ⟨htc, fun q hq => X.celKeep _ (eo q hq) (P.celG.entC q hq)⟩
+      parKeep := P.parKeep.trans X.parKeep P.bo_le
+      celG := ⟨htc, fun q hq => X.celKeep _ (eo q hq) (P.celG.entC q hq),
+        fun q hq => X.parKeep _ (eo q hq) (P.celG.entP q hq)⟩
+      entReg := P.entReg
       th_nojmp := fun _ => hNJ
       born := fun hs => hB (P.born hs)
       chain := fun hs => (P.chain hs).seq hC hE P.ok X.ok P.bo_le (SoftFr.of_eq P.ok.softLt X.soft_old)
@@ -110,6 +113,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
       keep := fun o b hb => by
         obtain ⟨b', hb', hp⟩ := P.keep o b hb
         exact ⟨b', by rw [X.frame o (unpM_lt P.ok (by rw [hb']; rfl))]; exact hb', hp⟩
+      vw := fun hT _ _ => hT.n _ _ _ _ _
       front := fun o b ho hb hne => by
         obtain ⟨K, hK⟩ := P.front o b ho hb hne
         exact ⟨K, by rw [X.frame o (unpM_lt P.ok (by rw [hK]; rfl))]; exact hK⟩

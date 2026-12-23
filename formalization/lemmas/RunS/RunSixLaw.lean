@@ -316,6 +316,8 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
           (fun _ _ => OwnLP.of_top hs L.ok L.soft (Nat.le_refl _))
         shape := fun h => hP.shape (L.shape h)
         celKeep := L.celKeep.trans hP.celKeep (Nat.le_of_lt L.bo_lt)
+        parKeep := L.parKeep.trans hP.parKeep (Nat.le_of_lt L.bo_lt)
+        entReg := EntReg.ofSureG laz hP.entReg (by omega) (by omega)
         celG := hP.celG
         soft_keys := fun o ho h => hP.soft_keys o (by omega) (by rw [L.soft]; exact h)
         soft_old := fun o ho _ => by
@@ -330,6 +332,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
           obtain ⟨b1, hb1, hp1⟩ := L.keep o b hb
           obtain ⟨b2, hb2, hp2⟩ := hP.keep o b1 hb1
           exact ⟨b2, hb2, hp2.trans hp1⟩
+        vw := fun hT _ _ => hT.n _ _ _ _ _
         front := fun o b ho hb hne => by
           obtain ⟨K1, h1⟩ := L.front o b hb hne
           exact front_trans h1 (hP.front o _ (by omega) h1 (fun x hx => (noE hx).elim))

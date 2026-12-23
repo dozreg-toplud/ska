@@ -233,6 +233,7 @@ structure HeadOK (s s3 : GenSf TM) (th : Nat) (Kh : List Pole) : Prop where
   shape : BlkShape s → BlkShape s3
   /-- (K), since 2026-12-23 (run 46): the ops in front of the target are guarded among themselves -/
   celKeep : CelKeep s s3
+  parKeep : ParKeep s s3
   /-- since 2026-12-23 (run 46): a new block of the head (the `bom`) is guarded -/
   celNew : ∀ o, s.g.bo ≤ o → CelLab s3 o
 
@@ -273,6 +274,8 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
         by_cases ho : o = th
         · rw [if_pos ho]; exact hKc
         · rw [if_neg ho]; exact opsCel_nil),
+    ParKeep.prep (s' := ⟨gp, s.soft, s.sofp⟩) (K := fun x => if x = th then Kh else [])
+      (fun o => by rw [hp.blocks]),
     fun o ho b hb => by
       have hb' : HoonMap.get gp.blocks o = some b := hb
       rw [hp.blocks] at hb'
@@ -331,6 +334,7 @@ theorem HeadOK.emitBom {s s3 : GenSf TM} {th : Nat} {Kh : List Pole} (H : HeadOK
       (fun hm => by simp [renBlob, renFin, Opt.finRegs] at hm),
     fun hS => (H.shape hS).emitEnd H.ok.toLab _ _ rfl,
     H.celKeep.trans (CelKeep.emitS _ _) H.bo_le,
+    H.parKeep.trans (ParKeep.emitS _ _) H.bo_le,
     fun o ho => (H.celNew o ho).emitS (fun _ => opsCel_nil)⟩
   rw [get_unpM_emitS, if_neg (by have := H.bo_le; omega)]
   exact H.old x hx
@@ -447,6 +451,8 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
       names := hNm
       shape := fun hS => (H.shape hS).wkS H.ok hwk rfl rfl rfl hLc
       celKeep := H.celKeep.trans (hwk.celKeep rfl) H.bo_le
+      parKeep := H.parKeep.trans (hwk.parKeep rfl) H.bo_le
+      entReg := EntReg.ofSure _ _ _
       celG := CelG.ofSure _ (hwk.celKeep rfl _
         (unpM_lt H.ok (by obtain ⟨b, hb, _⟩ := hob; exact Option.isSome_iff_exists.2 ⟨b, hb⟩)) hoc)
       ok := hwk.ok H.ok ⟨fun o' c hc => ⟨(by
@@ -525,6 +531,7 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
         refine ⟨⟨b.par, (K x).map (renPole (unproxy s'.g.cond)) ++ ((if x = th then Kh else []) ++ b.body),
           b.fin⟩, ?_, rfl⟩
         rw [hunp x, H.old x hx, hb]; rfl
+      vw := fun hT _ _ => hT.n _ _ _ _ _
       front := fun x b hx hb _ => by
         refine ⟨(K x).map (renPole (unproxy s'.g.cond)) ++ (if x = th then Kh else []), ?_⟩
         rw [hunp x, H.old x hx, hb, List.append_assoc]; rfl
@@ -857,7 +864,8 @@ theorem HeadOK.re {s s3 : GenSf TM} {th : Nat} {Kh : List Pole} (H : HeadOK s s3
       obtain ⟨a, b, c⟩ := H.fam hH hNF
       exact ⟨FamHome.reSet.1 a, b.reR, fun o c' x hc hf => c o c' x hc hf⟩,
     fun ep x hKx hep hq => Quiet.reSet.1 (H.quiet ep x hKx hep hq), fun hS => (H.shape hS).same rfl,
-    fun o ho h => (H.celKeep o ho h).same rfl, fun o ho => (H.celNew o ho).same rfl⟩
+    fun o ho h => (H.celKeep o ho h).same rfl, fun o ho h => (H.parKeep o ho h).same rfl,
+    fun o ho => (H.celNew o ho).same rfl⟩
 
 /-- A request that can be honoured about an atom looks at the whole noun only. -/
 theorem looks_one_of_fill {m : Regs} {o : Nat} {sur : Sure LS} {n : Nat} {f : Form}
@@ -1295,7 +1303,8 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
         ⟨fun h => Bool.noConfusion (show true = false from h), fun q hq => hG.own.ent q hq⟩,
         ⟨H3.celKeep _ (unpM_lt hok (by
             obtain ⟨b, hb, _⟩ := hG.th_blk; exact Option.isSome_iff_exists.2 ⟨b, hb⟩)) hG.cel.thC,
-          fun q hq => H3.celKeep _ ((hG.ent q hq).lt hok) (hG.cel.entC q hq)⟩⟩
+          fun q hq => H3.celKeep _ ((hG.ent q hq).lt hok) (hG.cel.entC q hq),
+          fun q hq => H3.parKeep _ ((hG.ent q hq).lt hok) (hG.cel.entP q hq)⟩⟩
       · refine (hG.ent q hq).imp (fun h => ⟨?_, h.2⟩) id
         have h1 := h.1
         rw [H3.old _ (unpM_lt hok h.1)]

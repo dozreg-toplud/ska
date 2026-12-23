@@ -686,6 +686,11 @@ theorem Forked.celKeep {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Na
   CelKeep.ofOld fun o ho => by
     rw [F.raw, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 
+theorem Forked.parKeep {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) : ParKeep s0 sF :=
+  ParKeep.ofOld fun o ho => by
+    rw [F.raw, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+
 /-- The three new blocks of `+fork-sure` have no op: every label at or above the old `bo-gen` is guarded. -/
 theorem Forked.celNew {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
     (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok : Lab s0) (o : Nat) (ho : s0.g.bo ≤ o) : CelLab sF o := by
@@ -1405,8 +1410,9 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       l0 := P0.lax
       l1 := P1.lax
       c0 := P0.celG
-      c1 := P1.celG.keep P0.celKeep ht1 (fun q hq => (ent1 q hq).2)
-      celK := F.celKeep.trans (P1.celKeep.trans P0.celKeep P1.bo_le) (by omega) }
+      c1 := P1.celG.keep P0.celKeep P0.parKeep ht1 (fun q hq => (ent1 q hq).2)
+      celK := F.celKeep.trans (P1.celKeep.trans P0.celKeep P1.bo_le) (by omega)
+      parK := F.parKeep.trans (P1.parKeep.trans P0.parKeep P1.bo_le) (by omega) }
   have g1' : Ents E s3 nex1.laz := fun x hx =>
     hE.mono s2 s3 x (g1 x hx) (hsp0 _ (ent1 x hx).2) (fun p hp => hso0 _ (P1.ok.lab_lt hp))
   obtain ⟨hp7, T, g7, ET⟩ := six_tail (gul := gul) env code hpre hE rp p q r hp (CGoalL.next laz th) region (rid :: region)
@@ -1426,7 +1432,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     rw [T.cond_old k (by omega), P0.cond_old k (by omega), P1.cond_old k (by omega), F.cond]
   refine ⟨hp7, ⟨⟨⟨T.ok, by omega, by omega, fun o ho _ _ _ => fr o ho, fun o ho h => by rw [so o ho]; exact h,
     fun o ho _ => so o ho, fun l hl _ => sp l hl, cd, ?keep, ?front, T.th_args,
-    Or.inl (by have := T.th_new; omega), T.th_blk, ?ent, T.th_soft, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag,
+    Or.inl (by have := T.th_new; omega), T.th_blk, ?ent, ?entReg, T.th_soft, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag,
     ?blk, T.lax, T.norm, T.normB, T.keys, ?lab, ReqOld.of_eq so, fun h => absurd h (by have := T.th_new; omega),
     (((show Defs s0 sF (fun x => x ∈ lazyRegs laz) from fun x _ hn hd =>
           F.nodef (fun y hy => hG.ncond y (mem_lazyRegs.2 (Or.inl hy))) hd
@@ -1442,7 +1448,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         · rcases (reg1 x h).1 with a | a
           · omega
           · have := (F.fresh x (Or.inr a)).1; omega),
-    T.once, OwnP.transNew B.owns T.own B.bo_le T.th_new⟩,
+    T.once, OwnP.transNew B.owns T.own B.bo_le T.th_new, fun hT _ _ => hT.n _ _ _ _ _⟩,
     ((F.jmps.trans P1.jumps (by omega) (fun t ht h => by
         have h' : t = s0.g.bo + 1 := h
         omega)).trans P0.jumps (by omega) (fun t ht h => by
@@ -1488,7 +1494,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
           (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
         (BornP.keep P1.ok.epiLt (by have := P1.bo_le; omega) bF1 (P0.born P1.ok.softTop) P0.recFr
           (P0.edges P1.ok.elt).pfr ht1), ?chain, fun h => T.shape (P0.shape (P1.shape (F.shape hok0.toLab h (lazyRegs_nodup_sure hG.nodup) (unpM_lt hok0 (by obtain ⟨b, hb, _⟩ := hG.th_blk; rw [hb]; rfl)) (par_nil_of_unp hG.th_blk) (fun y hy => hG.ncond y (mem_lazyRegs.2 (Or.inl hy))) hG.cel.thC))),
-        B.celK.trans T.celKeep B.bo_le, T.celG⟩, ?fam, ?names⟩, ?run, g7, by have := T.th_new; omega⟩
+        B.celK.trans T.celKeep B.bo_le, B.parK.trans T.parKeep B.bo_le, T.celG⟩, ?fam, ?names⟩, ?run, g7, by have := T.th_new; omega⟩
   case chain =>
     -- (CHAIN): `+fork-sure` opens no call; the branches toward the copies, which are new blocks; the tail
     intro hs
@@ -1570,6 +1576,13 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     intro x hx
     obtain ⟨a, b⟩ := T.ent x hx
     refine ⟨Or.inl ?_, a⟩
+    rcases b with b | ⟨e, he | he, heo⟩
+    · omega
+    · have := ent0 e he; omega
+    · have := ent1 e he; omega
+  case entReg =>
+    refine EntReg.ofNew _ fun x hx => ?_
+    obtain ⟨a, b⟩ := T.ent x hx
     rcases b with b | ⟨e, he | he, heo⟩
     · omega
     · have := ent0 e he; omega

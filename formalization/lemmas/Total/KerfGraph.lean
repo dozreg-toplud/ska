@@ -50,40 +50,6 @@ theorem swL_inj {o k k' : Nat} (h : swL o k = swL o k') : k = k' := by
 
 /-! ## Reads and definitions of a block with a prefix -/
 
-theorem readAt_iff {b : Blob} {i r : Nat} :
-    ReadAt b i r ↔ (∃ op, b.body[i]? = some op ∧ r ∈ aliasReads op) ∨ (i = b.body.length ∧ r ∈ finRegs b.fin) := by
-  unfold ReadAt
-  rw [List.head?_drop]
-  cases b.body[i]? <;> simp
-
-/-- A read of a block with a prefix is a read of an op of the prefix, or a read behind it, which is there
-behind any other prefix. -/
-theorem readAt_pref {par : List Nat} {p body : List Pole} {fin : Termin} {i r : Nat}
-    (h : ReadAt ⟨par, p ++ body, fin⟩ i r) :
-    (∃ op, p[i]? = some op ∧ r ∈ aliasReads op) ∨
-      (p.length ≤ i ∧ ∀ q : List Pole, ReadAt ⟨par, q ++ body, fin⟩ (i - p.length + q.length) r) := by
-  rw [readAt_iff] at h
-  by_cases hi : i < p.length
-  · rcases h with ⟨op, hop, hr⟩ | ⟨e, -⟩
-    · exact Or.inl ⟨op, by rw [← hop]; exact (List.getElem?_append_left hi).symm, hr⟩
-    · have e' : i = p.length + body.length := by simpa using e
-      omega
-  · have hle : p.length ≤ i := by omega
-    refine Or.inr ⟨hle, fun q => ?_⟩
-    rw [readAt_iff]
-    rcases h with ⟨op, hop, hr⟩ | ⟨e, hr⟩
-    · refine Or.inl ⟨op, ?_, hr⟩
-      have h1 : (p ++ body)[i]? = body[i - p.length]? := List.getElem?_append_right hle
-      have h2 : (q ++ body)[i - p.length + q.length]? = body[i - p.length + q.length - q.length]? :=
-        List.getElem?_append_right (by omega)
-      show (q ++ body)[i - p.length + q.length]? = some op
-      rw [h2, Nat.add_sub_cancel, ← h1]
-      exact hop
-    · refine Or.inr ⟨?_, hr⟩
-      have e' : i = p.length + body.length := by simpa using e
-      show i - p.length + q.length = (q ++ body).length
-      rw [List.length_append]; omega
-
 theorem mem_blockDefs {par : List Nat} {p body : List Pole} {fin : Termin} {r : Nat} :
     r ∈ blockDefs ⟨par, p ++ body, fin⟩ ↔ r ∈ par ∨ r ∈ dsts p ∨ r ∈ dsts body := by
   simp [blockDefs, dsts, List.filterMap_append]

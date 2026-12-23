@@ -256,6 +256,7 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
     exact ⟨g2, f1.trans f2 Pq.re_le⟩
   shape := fun hS => Pp.shape (Pq.shape hS)
   celKeep := Pq.celKeep.trans Pp.celKeep Pq.bo_le
+  parKeep := Pq.parKeep.trans Pp.parKeep Pq.bo_le
   celG := Pp.celG
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
@@ -263,6 +264,7 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
   own := OwnP.trans Pq.own.old Pp.own Pq.bo_le (fun h1 h2 => by
     have e : nex.th.there = nq.th.there := Pp.th_new.resolve_left (by omega)
     rw [e] at h1 ⊢; exact Pq.own.th h1)
+  vw := fun hT _ _ => hT.f _ _ _ _
   th_nojmp := fun h => Pp.th_nojmp (by
     rcases Pp.th_new with h' | h'
     · exact NoJmp.of_ge Pq.ok h'
@@ -325,6 +327,7 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     (Pq : PostN1 sa s1 laz th region nq) (Pp : PostN1 s1 sb nq.laz nq.th region nex) :
     PostN1 sa sb laz th region nex where
   defs := Pq.defs.trans Pp.defs Pq.re_le (fun x hx h => (Pq.regs x h).1.resolve_left (by omega))
+  entReg := EntReg.trans Pq.entReg Pp.entReg Pq.bo_le Pq.re_le
   once := Pp.once
   ok := Pp.ok
   bo_le := Nat.le_trans Pq.bo_le Pp.bo_le
@@ -349,6 +352,7 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
   shape := fun hS => Pp.shape (Pq.shape hS)
   celKeep := Pq.celKeep.trans Pp.celKeep Pq.bo_le
+  parKeep := Pq.parKeep.trans Pp.parKeep Pq.bo_le
   celG := Pp.celG
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
@@ -379,6 +383,7 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     obtain ⟨b1, hb1, hp1⟩ := Pq.keep o b hb
     obtain ⟨b2, hb2, hp2⟩ := Pp.keep o b1 hb1
     exact ⟨b2, hb2, hp2.trans hp1⟩
+  vw := fun hT _ _ => hT.n _ _ _ _ _
   front := fun o b ho hb hne => by
     obtain ⟨K1, h1⟩ := Pq.front o b ho hb hne
     exact front_trans h1 (Pp.front o _ (Nat.lt_of_lt_of_le ho Pq.bo_le) h1 (fun q hq e => by

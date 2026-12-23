@@ -4,3 +4,12 @@
 '$@(~ *)': dict(type='Need', enc='(needNoun {})', fn='needNoun', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
 # `(set @uwoo)`: `saw` of `+bb-topo`, a set of atoms at the set class of the model (as helper k2's `(set @)`)
 '(set @uwoo)': dict(type='S', enc='(HoonSet.toNoun {})', simp=['HoonSet.toNoun_empty'], imports=['lemmas.Link.Mold.LookSet']),
+# `readers=(jug @uvre @uwoo)` of `+remove-empty-middle`: a jug of atoms at `FinMap` (the library's `jugN`); never opened
+'(jug @uvre @uwoo)': dict(type='FinMap Nat (FinMap Nat Unit)', enc='(jugN {})', simp=[], imports=['lemmas.Link.Lib.All']),
+# `sub=(map @uvre (unit @uvre))` of `+rewrite-hop`: the treap of the model; never opened
+'(map @uvre (unit @uvre))': dict(type='TreapMap Hoon.mugF (Option Nat)', enc='(HoonMap.toNoun (unitNoun A) {})', simp=[], imports=['lemmas.Compiler.TreapMap']),
+# `+alias` (run four): `info-reg` at the twin's structure `InfoRegT FinMap` (lemmas/Link/ModelEq/AliasT.lean; encoder
+# and its equation at the constructor in AliasLink.lean), its sets of registers at the driver's treap
+'info-reg': dict(type='InfoRegT FinMap', enc='{}.toNoun', simp=['InfoRegT.toNoun_mk', 'InfoRegT.toNoun_wut', 'InfoRegT.toNoun_ne_atom', 'InfoRegT.atom_ne_toNoun', 'unitNoun_l2_none', 'unitNoun_l2_some', 'unitNoun_A_eq', 'unitNoun_n_eq'],
+     imports=['lemmas.Link.ModelEq.AliasLink']),
+'(set @uvre)': dict(type='FinMap Nat Unit', enc='(Treap.setNoun {})', simp=[], imports=['lemmas.Link.Lib.All']),

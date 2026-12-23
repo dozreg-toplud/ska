@@ -353,6 +353,11 @@ structure WkS (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s s' : GenSf TM)
   the base of a new proxy is no proxy -/
   cel : (∀ x, (HoonMap.get s.g.blocks x).isSome = true → OpsCel (K x)) ∧
     ∀ k e, HoonMap.get s'.g.cond k = some e → HoonMap.get s.g.cond k = some e ∨ HoonMap.get s'.g.cond e.1 = none
+  /-- (ONCE), since 2026-12-23 (track W, run two; the clause of `Wk`): the destinations of the ops of the walk
+  are distinct inside a block, and across the blocks of the state (`OnceK` of `RunOnceOps.lean`) -/
+  once : (∀ x, (HoonMap.get s.g.blocks x).isSome = true → (opDsts (K x)).Nodup) ∧
+    ∀ x y r, (HoonMap.get s.g.blocks x).isSome = true → (HoonMap.get s.g.blocks y).isSome = true →
+      r ∈ opDsts (K x) → r ∈ opDsts (K y) → x = y
 
 namespace WkS
 
@@ -435,6 +440,12 @@ theorem WkS.celKeep {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : Gen
     (eb : s2.g.blocks = s'.g.blocks) : CelKeep s s2 :=
   CelKeep.prep (K := K) (fun o => by rw [eb]; exact w.prep.blocks o) w.cel.1
 
+/-- **(PAR-KEEP) across a law of the walk with records.** -/
+theorem WkS.parKeep {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) {s2 : GenSf TM}
+    (eb : s2.g.blocks = s'.g.blocks) : ParKeep s s2 :=
+  ParKeep.prep (K := K) (fun o => by rw [eb]; exact w.prep.blocks o)
+
 /-- **(M) across a law of the walk with soft labels**, when the block of every request is guarded (a request at a
 soft label is at no block: `CelLab.of_sofp`). -/
 theorem WkS.monoC {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
@@ -470,7 +481,7 @@ theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM)
     fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
     fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx),
     fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx),
-    ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl h⟩⟩
+    ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl h⟩, OnceK.nil s.g⟩
   cases HoonMap.get s.soft o <;> rfl
 
 /-- A walk that reads no soft label is a walk with no record. -/
@@ -481,7 +492,7 @@ theorem WkS.of_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM
     fun _ x hx => (by cases hx), fun o e _ a' _ => ?_, fun _ x hx => (by cases hx), w.dfs,
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
     fun _ x hx => (by cases hx), fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx),
-    w.cel⟩
+    w.cel, w.once⟩
   · intro k e hk
     rcases w.cond_new k e hk with h | ⟨a, b, c, q, hq, hQ, ht⟩
     · exact Or.inl h
@@ -505,7 +516,8 @@ the first. -/
 theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : GenSf TM} {L1 L2 : List Req}
     {K1 K2 : Nat → List Pole} {R1 R2 : Nat → List Rec} (h1 : WkS N P Q s s1 L1 K1 R1) (h2 : WkS N P Q s1 s2 L2 K2 R2)
     (hap : ∀ q ∈ L1, ∀ e ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned)
-    (hlab : ∀ q ∈ L2, (HoonMap.get s.sofp q.o).isSome = true → q.o ∉ L1.map (·.o)) :
+    (hlab : ∀ q ∈ L2, (HoonMap.get s.sofp q.o).isSome = true → q.o ∉ L1.map (·.o))
+    (hlt : ∀ r ∈ regsOf L2, r < s.g.re) :
     WkS N P Q s s2 (L1 ++ L2) (fun x => K2 x ++ K1 x) (fun o => R2 o ++ R1 o) := by
   have hsp : ∀ q ∈ L2, HoonMap.get s1.sofp q.o = HoonMap.get s.sofp q.o := by
     intro q hq
@@ -570,7 +582,19 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
           · rcases h1.cond_new k e h with h'' | ⟨_, _, c, _⟩
             · exact Or.inl h''
             · exact Or.inr (by rw [h2.cond_old _ c]; exact h')
-        · exact Or.inr h⟩⟩
+        · exact Or.inr h⟩,
+    OnceK.append h1.once h2.once (fun x hx => h1.prep.isSome hx) (fun x y r hx hy => by
+      obtain ⟨p2, hp2, hd2⟩ := List.mem_filterMap.1 hx
+      obtain ⟨p1, hp1, hd1⟩ := List.mem_filterMap.1 hy
+      have a := h1.regs y p1 hp1 r (aliasDst_mem hd1)
+      rcases (h2.dfs x p2 hp2 r hd2).2 with b | b
+      · omega
+      · rcases (h1.dfs y p1 hp1 r hd1).2 with c | c
+        · have := hlt r b; omega
+        · simp only [regsOf, List.mem_flatMap] at b c
+          obtain ⟨q, hq, hrq⟩ := c
+          obtain ⟨e, he, hre⟩ := b
+          exact hap q hq e he r hrq hre)⟩
   rotate_left 11
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp

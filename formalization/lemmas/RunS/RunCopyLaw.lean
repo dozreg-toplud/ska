@@ -72,6 +72,7 @@ structure CopyPre (s : GenSf TM) (first : NextL LS) (second : Lazy LS) : Prop wh
   /-- (CEL-G), since 2026-12-23 (run 46): the block of every entry of the second need is guarded in its own body
   (the first need has it in `goal`) -/
   cel2 : ∀ q ∈ entries (A 0) second whole, CelLab s q.o
+  par2 : ∀ q ∈ entries (A 0) second whole, NoPar s q.o
 
 /-- The goal of the second part when it is a sure need whose registers are in no family before the first. -/
 theorem famGoal_sure {s3 s5 : GenSf TM} {surP : Sure LS} (hn : ∀ r ∈ flattenNeed surP.ned, NoFam s3 r)
@@ -132,7 +133,13 @@ structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex 
   /-- (CEL-KEEP), (CEL-G), since 2026-12-23 (run 46): the ops of `+copy` are no `%hed` / `%tal`; the entries of
   the need handed back are at blocks of entries of the two needs -/
   celKeep : CelKeep s s'
+  parKeep : ParKeep s s'
   celG : CelG s' nex.laz nex.th
+  /-- (ENT-REG-OLD), since 2026-12-23 (run 47): a register of an entry of the need handed back at an old block is
+  new, or a register of an entry of one of the two needs at that block (the merge is per label) -/
+  entReg : ∀ q ∈ entries (A 0) nex.laz whole, q.o < s.g.bo → ∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨
+    ∃ e, (e ∈ entries (A 0) first.laz whole ∨ e ∈ entries (A 0) second whole) ∧ e.o = q.o ∧
+      r ∈ flattenNeed e.sur.ned
 
 /-- `+copy` changes the open code of no block of a bond: its ops go in front of the blocks of the entries of the
 second need, and the place of an entry is no block of a bond. -/
@@ -285,6 +292,8 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
   have hKeep1 : CelKeep (hopS s first.th) (⟨gb, s.soft, s.sofp⟩ : GenSf TM) :=
     CelKeep.prep (K := triK T) (fun o => P.blocks o) (fun o _ => triK_opsCel X.mer o)
   have hKeep : CelKeep s (⟨gb, s.soft, s.sofp⟩ : GenSf TM) := (CelKeep.emitS s _).trans hKeep1 (Nat.le_succ _)
+  have hPKeep : ParKeep s (⟨gb, s.soft, s.sofp⟩ : GenSf TM) :=
+    (ParKeep.emitS s _).trans (ParKeep.prep (s := hopS s first.th) (K := triK T) (fun o => P.blocks o)) (Nat.le_succ _)
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
   have htg : gb.tags = s.g.tags := by
@@ -326,6 +335,23 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       have h' : s.g.re ≤ x := h
       omega
     · exact ndTU x (List.mem_flatMap.2 ⟨t, ht, h⟩) x hy rfl⟩)
+  have hEntReg : ∀ q ∈ entries (A 0) nex.laz whole, q.o < s.g.bo → ∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨
+      ∃ e, (e ∈ entries (A 0) first.laz whole ∨ e ∈ entries (A 0) second whole) ∧ e.o = q.o ∧
+        r ∈ flattenNeed e.sur.ned := by
+    intro q hq hlt r hr
+    have hq' : q ∈ about (A 0) s.g.bo nex.laz whole := List.mem_cons_of_mem _ hq
+    rcases List.mem_append.1 (X.news.mem_iff.1 hq') with h | h
+    · obtain ⟨t, ht, rfl⟩ := List.mem_map.1 h
+      have hlt' : t.o < s.g.bo := hlt
+      have hr' : r ∈ flattenNeed t.n := hr
+      rcases (rN t ht r hr').2 with h1 | h1
+      · exact Or.inl h1
+      · rcases X.blk t ht with hb | ⟨hl, hrr⟩
+        · omega
+        · rcases List.mem_append.1 h1 with h2 | h2
+          · exact Or.inr ⟨_, Or.inl hl, rfl, h2⟩
+          · exact Or.inr ⟨_, Or.inr hrr, rfl, h2⟩
+    · exact Or.inr ⟨q, X.stay q h, rfl, hr⟩
   rw [show nex = ⟨nex.laz, jmp0 s.g.bo⟩ from by rw [← X.th]]
   refine ⟨hok', rfl, rfl, by show s.g.bo ≤ gb.bo; omega, hre', htg, hcd, frm, keep, rfl, Nat.le_refl _,
     ⟨_, by show HoonMap.get (unpM gb) s.g.bo = _; rw [hunp, U1, if_pos rfl]; rfl, rfl⟩, ?_, hregs, hndN, ?_,
@@ -374,14 +400,18 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
           by_cases hx : ∃ t ∈ T, t.o = o
           · obtain ⟨t, ht, rfl⟩ := hx; exact Or.inr (hTc t ht)
           · exact Or.inl (triK_nil_of (fun t ht e => hx ⟨t, ht, e⟩))),
-      hKeep, ?celG⟩
+      hKeep, hPKeep, ?celG, hEntReg⟩
   case celG =>
-    refine ⟨?_, fun q hq => ?_⟩
+    refine ⟨?_, fun q hq => ?_, fun q hq => ?_⟩
     · exact hKeep1 s.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new s opsCel_nil)
     · obtain ⟨e, he, heo⟩ := X.ent q hq
       rw [← heo]
       have hlt' : e.o < s.g.bo := EntAt.lt hok (he.elim (C.goal.ent e) (C.ent e))
       exact hKeep e.o hlt' (he.elim (C.goal.cel.entC e) (C.cel2 e))
+    · obtain ⟨e, he, heo⟩ := X.ent q hq
+      rw [← heo]
+      have hlt' : e.o < s.g.bo := EntAt.lt hok (he.elim (C.goal.ent e) (C.ent e))
+      exact hPKeep e.o hlt' (he.elim (C.goal.cel.entP e) (C.par2 e))
   · -- the entries of the need handed back
     intro q hq
     obtain ⟨e, he, heo⟩ := X.ent q hq

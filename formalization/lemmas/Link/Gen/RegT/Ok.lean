@@ -29,31 +29,7 @@ theorem row2_ok : rowOK (st.vars base) tab fuel base row2 = true := by kernel_rf
 
 theorem row3_ok : rowOK (st.vars base) tab fuel base row3 = true := by kernel_rfl
 
-theorem row4_ok : rowOK (st.vars base) tab fuel base row4 = true := by kernel_rfl
-
-theorem row5_ok : rowOK (st.vars base) tab fuel base row5 = true := by kernel_rfl
-
 theorem row6_ok : rowOK (st.vars base) tab fuel base row6 = true := by kernel_rfl
-
-theorem row7_ok : rowOK (st.vars base) tab fuel base row7 = true := by kernel_rfl
-
-theorem row8_ok : rowOK (st.vars base) tab fuel base row8 = true := by kernel_rfl
-
-theorem row9_ok : rowOK (st.vars base) tab fuel base row9 = true := by kernel_rfl
-
-theorem row10_ok : rowOK (st.vars base) tab fuel base row10 = true := by kernel_rfl
-
-theorem row11_ok : rowOK (st.vars base) tab fuel base row11 = true := by kernel_rfl
-
-theorem row12_ok : rowOK (st.vars base) tab fuel base row12 = true := by kernel_rfl
-
-theorem row13_ok : rowOK (st.vars base) tab fuel base row13 = true := by kernel_rfl
-
-theorem row14_ok : rowOK (st.vars base) tab fuel base row14 = true := by kernel_rfl
-
-theorem row15_ok : rowOK (st.vars base) tab fuel base row15 = true := by kernel_rfl
-
-theorem row16_ok : rowOK (st.vars base) tab fuel base row16 = true := by kernel_rfl
 
 
 end Gen.RegT

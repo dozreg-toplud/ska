@@ -451,6 +451,66 @@ theorem front_trans {g1 gb : Gen TM} {o : Nat} {b : Blob} {K1 : List Pole}
   obtain ⟨K2, h2⟩ := h2
   exact ⟨K2 ++ K1, by rw [h2, List.append_assoc]⟩
 
+/-- **(ENT-REG-OLD)** (since 2026-12-23, track V's finding F1; the field `entReg` of `PostN0`, word for word): a
+register of an entry of the need `nl` at a block below `bo-gen` of `sa` is at or above `re-gen` of `sa`, or a
+register of the entry of `laz` at that block. -/
+def EntReg (sa : GenSf TM) (laz nl : Lazy LS) : Prop :=
+  ∀ q ∈ nl.ents, q.o < sa.g.bo → ∀ r ∈ flattenNeed q.sure.ned,
+    sa.g.re ≤ r ∨ ∃ e ∈ laz.ents, e.o = q.o ∧ r ∈ flattenNeed e.sure.ned
+
+/-- The need handed back has no entry. -/
+theorem EntReg.nil (sa : GenSf TM) (laz : Lazy LS) {nl : Lazy LS} (h : nl.ents = []) : EntReg sa laz nl :=
+  fun q hq => by rw [h] at hq; cases hq
+
+/-- A need without entries. -/
+theorem EntReg.ofSure (sa : GenSf TM) (laz : Lazy LS) (sur : Sure LS) : EntReg sa laz (ofSure sur) :=
+  fun q hq => by cases hq
+
+/-- The entries of the need handed back are at new blocks. -/
+theorem EntReg.new {sa : GenSf TM} (laz : Lazy LS) {nl : Lazy LS} (h : ∀ q ∈ nl.ents, sa.g.bo ≤ q.o) :
+    EntReg sa laz nl := fun q hq hlt => absurd (h q hq) (Nat.not_le.2 hlt)
+
+/-- The entries of the need handed back are at new blocks, in the words of the clause `ent`. -/
+theorem EntReg.ofNew {sa : GenSf TM} (laz : Lazy LS) {nl : Lazy LS}
+    (h : ∀ q ∈ entries (A 0) nl whole, sa.g.bo ≤ q.o) : EntReg sa laz nl :=
+  fun q hq hlt => absurd (h ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩)) (Nat.not_le.2 hlt)
+
+/-- A call toward a need without entries, behind a step from an earlier base, toward any goal. -/
+theorem EntReg.ofSureG {sa sa' : GenSf TM} {sur : Sure LS} {nl : Lazy LS} (laz : Lazy LS)
+    (h : EntReg sa' (Lazy.ofSure sur) nl) (hbo : sa.g.bo ≤ sa'.g.bo) (hre : sa.g.re ≤ sa'.g.re) : EntReg sa laz nl :=
+  fun q hq hlt r hr => (h q hq (Nat.lt_of_lt_of_le hlt hbo) r hr).elim (fun h1 => Or.inl (Nat.le_trans hre h1))
+    (fun ⟨e, he, _⟩ => by cases he)
+
+/-- The need handed back has the goal's entries. -/
+theorem EntReg.sub (sa : GenSf TM) {laz nl : Lazy LS} (h : ∀ q ∈ nl.ents, q ∈ laz.ents) : EntReg sa laz nl :=
+  fun q hq _ r hr => Or.inr ⟨q, h q hq, rfl, hr⟩
+
+theorem EntReg.refl (sa : GenSf TM) (laz : Lazy LS) : EntReg sa laz laz := EntReg.sub sa fun _ h => h
+
+/-- The entries of the need handed back are at new blocks, or entries of the goal's need with their needs. -/
+theorem EntReg.either {sa : GenSf TM} {laz nl : Lazy LS} (h : ∀ q ∈ nl.ents, sa.g.bo ≤ q.o ∨ q ∈ laz.ents) :
+    EntReg sa laz nl := fun q hq hlt r hr =>
+  (h q hq).elim (fun h1 => absurd h1 (Nat.not_le.2 hlt)) (fun h1 => Or.inr ⟨q, h1, rfl, hr⟩)
+
+/-- **Two calls in a row**: the first from `sa` toward `laz` hands `nq`, the second from `s1` toward `nq` hands
+`nl`. -/
+theorem EntReg.trans {sa s1 : GenSf TM} {laz nq nl : Lazy LS} (h1 : EntReg sa laz nq) (h2 : EntReg s1 nq nl)
+    (hbo : sa.g.bo ≤ s1.g.bo) (hre : sa.g.re ≤ s1.g.re) : EntReg sa laz nl := by
+  intro q hq hlt r hr
+  rcases h2 q hq (Nat.lt_of_lt_of_le hlt hbo) r hr with h | ⟨e, he, eo, er⟩
+  · exact Or.inl (Nat.le_trans hre h)
+  · exact h1 e he (by rw [eo]; exact hlt) r er |>.imp id (fun ⟨e', he', eo', er'⟩ => ⟨e', he', eo'.trans eo, er'⟩)
+
+/-- From an earlier base. -/
+theorem EntReg.base {sa sa' : GenSf TM} {laz nl : Lazy LS} (h : EntReg sa' laz nl) (hbo : sa.g.bo ≤ sa'.g.bo)
+    (hre : sa.g.re ≤ sa'.g.re) : EntReg sa laz nl := fun q hq hlt r hr =>
+  (h q hq (Nat.lt_of_lt_of_le hlt hbo) r hr).imp (fun h1 => Nat.le_trans hre h1) id
+
+/-- Toward a goal with more entries. -/
+theorem EntReg.wide {sa : GenSf TM} {laz laz' nl : Lazy LS} (h : EntReg sa laz nl)
+    (hl : ∀ e ∈ laz.ents, e ∈ laz'.ents) : EntReg sa laz' nl := fun q hq hlt r hr =>
+  (h q hq hlt r hr).imp id (fun ⟨e, he, eo, er⟩ => ⟨e, hl e he, eo, er⟩)
+
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`: every clause
 but (JUMPS).  (Apart since 2026-12-17: the ending shared by the calls of two parts hands these back toward any
 need and target, and (JUMPS) toward the targets that the blocks of the call jump to.) -/
@@ -490,6 +550,11 @@ structure PostN0 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   blocks exist -/
   ent : ∀ q ∈ entries (A 0) nex.laz whole,
     (sa.g.bo ≤ q.o ∨ ∃ e ∈ entries (A 0) laz whole, e.o = q.o) ∧ EntAt sb q.o
+  /-- (ENT-REG-OLD), since 2026-12-23 (track V, run three; finding F1): a register of an entry of the need
+  handed back at an OLD block is new, or a register of the goal's entry at that block.  Executed: harness V6,
+  row `EntOld` (wide, 0 false of 38,175 at mono `|`, 0 of 36,395 at mono `&`). -/
+  entReg : ∀ q ∈ nex.laz.ents, q.o < sa.g.bo → ∀ r ∈ flattenNeed q.sure.ned,
+    sa.g.re ≤ r ∨ ∃ e ∈ laz.ents, e.o = q.o ∧ r ∈ flattenNeed e.sure.ned
   /-- `then.nex` is no block of a bond -/
   th_soft : HoonMap.get sb.soft nex.th.there = none
   /-- the registers of the need handed back are new or the goal's, none twice, none a proxy -/
@@ -539,6 +604,12 @@ structure PostN0 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   once : Once sb nex.laz
   /-- (OWN), since 2026-12-20 (Fable 5.2, thirtieth run).  Executed: harness H53, rows `sNexTOwn`, `sNexEOwn`. -/
   own : OwnP sa sb nex
+  /-- (VIEW), since 2026-12-23 (track V, run four; `VwN`, `RunVwDef.lean`): the three view clauses (LIVE-REL),
+  (ARG-ND) / (ARG-NS), (SRC-ND) in their step forms, over the entries in flight beside the goal's.  Behind the
+  scaffold `VwTodo` while the sweep of the sites runs (see there), and under the law's own preconditions (`StOK`
+  of the state before, `GoalN` of the goal).  Executed: harness V5 to V7 of track V, rows
+  `LiveRel`, `ArgND`, `ArgNS`, `ArgNDE`, `SrcND` (wide, 0 false). -/
+  vw : Total.VwTodo → StOK sa → GoalN sa laz th → Total.VwN sa sb laz th nex
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`: every clause
 but the step of the families (`PostN.fam`).  (Apart since 2026-12-22, run 38: a step that names registers that
@@ -572,6 +643,13 @@ structure PostN1 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   `cel`): an old block whose `%hed` / `%tal` are guarded in its own body stays so (the call puts guarded ops in
   front of old blocks, or cuts one).  Executed: harness H90, row `CelKeepRow`. -/
   celKeep : CelKeep sa sb
+  /-- (PAR-KEEP), since 2026-12-23 (track RN1, run forty-seven; `ParKeep`, `RunMonoC.lean`; ruled by the
+  coordinator for (ENT-PAR)): an old label that is no block with parameters stays so (a block that appears at an
+  old label, by `+emir` at a soft label, has no parameter).  Unfolded: `∀ o, o < sa.g.bo →
+  (∀ b, HoonMap.get sa.g.blocks o = some b → b.par = []) → ∀ b, HoonMap.get sb.g.blocks o = some b → b.par = []`.
+  Executed: harness of track V, row `ParKeep` (0 false of 5,664,925 at mono `|`, 0 of 6,587,140 at mono `&`);
+  the row tests the old BLOCKS only, the labels that become blocks are paid by the proofs at the sites. -/
+  parKeep : ParKeep sa sb
   /-- (CEL-G), since 2026-12-23 (Fable 5.2, run 46; `CelG`, `RunMonoC.lean`; the text (G)): the block of
   `then.nex` and the block of every entry of the need handed back are guarded in their own bodies.  Executed:
   harness H89, rows `NexThCel`, `NexEntCel`. -/

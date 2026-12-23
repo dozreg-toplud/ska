@@ -1,0 +1,71 @@
+# Helper k7's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+laze-side` (Hoon 4654): `+side` at the molds of the shape walk (track PG's entry of `+side` is the pattern);
+# its callee `+laze-ent-if` is the second statement on the row of `+ent-if` (table PgSide)
+'s6/comp/$/laze-side/$': dict(model='lazeSide', recursive=False, extra=['lazeSide', 'wayStepNoun_mk', 'flag'],
+    fold=dict(thm='turnT_l2', item=('e', 'laze-ent'), res='laze-ent', step='{ e with way := (f, y) :: e.way }'),
+    pre=['have h_e1 := fun gul tr => «s6/comp/$/laze-ent-if».l2 lib (ctx := ctx) (by den_fit!) o [(f, y)] laz.sure gul tr'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `+copy-tag` (Hoon 4387; track L2M's entry in spec-l2m.txt has the statement): `+got:by`, then `+gas:by` over the
+# `+turn` of an inlined gate that pairs each block with the region.  The bell KNOWS the sample `to` is a list of two
+# (`[* * ~]`: the one call site, Hoon 5083 `(copy-tag o ~[o-0 o-1])`): stated at `[tos.1, tos.2]` (the binder keeps the header's face `tos`: the `.call` theorem passes the faces).  The run opens the literal
+# list, so `turnT_l2` and `gasBy_l2` cannot find their list: both are taken at the pair before the run (`pre`),
+# the gate `[[0 6] [0 14]]` run on the item, the region `w` and the rest of the gate's context quantified
+'s6/comp/$/copy-tag/$': dict(model='copyTag', binders='(frm : Nat) (tos : Nat × Nat)', sample='(C (A frm) (listNoun A [tos.1, tos.2]))', call='copyTag frm [tos.1, tos.2]',
+    extra=['copyTag', 'Tr.pairNoun'],
+    pre=['have h_turn := fun (w : List Nat) (bs bc : Noun) (gul : Noun) (tr : Trace) => turnT_l2 lib (fun p : Nat => A p) (fun y : Nat × List Nat => C (A y.1) (listNoun A y.2)) (fun p : Nat => (p, w)) (L := [tos.1, tos.2]) (bp := C (C (A 0) (A 6)) (C (A 0) (A 14))) (bs := bs) (bc := C (listNoun A w) bc) rfl (by intro x _ gul tr; refine minkR_of_nock lib gul tr ?_; simp [nock_exec]) gul tr',
+         'have h_gas := fun (w : List Nat) (m : TreapMap Hoon.mugF (List Nat)) (gul : Noun) (tr : Trace) => gasBy_l2 lib (listNoun A) m [(tos.1, w), (tos.2, w)] gul tr']),
+# `+have` of `+eval-finalized` (Hoon 2027): `?<  =(0 axe)`, then the trap; the trap's model `haveAx` returns at axe 0
+# where the Nock does not (a cell sock at axe 0 reaches `+cap`): `h0`, supplied by the gate's assertion (Hoon 2030)
+'s8/eval-finalized/$/^0/have/$/^0/$': dict(model='PokeF.haveAx', call='PokeF.haveAx sock axe', imports=['lemmas.Ska.EvalFin'],
+    extra=['So.hed', 'So.tel'],
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
+         'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption | (apply hmp; omega)',
+    hyps=['(hlib : slot? 255 ctx = some Pill.lib)', '(hl1 : slot? 524287 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)']),
+'s8/eval-finalized/$/^0/have/$': dict(model='PokeF.haveO', partial=True, recursive=False, imports=['lemmas.Ska.EvalFin'],
+    hyps=['(hlib : slot? 255 ctx = some Pill.lib)', '(hl1 : slot? 524287 ctx = some Pill.layer1)']),
+# `+prune-callgraph` (Hoon 1248): `=|  out`, `=/  q  ~[root]`, then the trap (not derived: the gate's product is
+# `^+  g`).  The model `Ana.pruneLoop` has fuel `n`; the trap turns an inlined gate over `~(tap in callees.d)`.
+'s8/prune-callgraph/$/^0/$': dict(model='Ana.pruneLoop', call='Ana.pruneLoop g n q out', partial=True,
+    binders='(g : Ana.Callgraph FinMap) (n : Nat) (q : List Ana.Ident) (out : Ana.Callgraph FinMap)',
+    imports=['lemmas.Link.Mold.Graph', 'lemmas.Link.Mold.CalleeEntry'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)'],
+    extra=['Function.comp_def', 'List.map_map', 'hasI_l2', 'putI_l2', 'fdatumNoun_mk'],
+    alts=['(l2_rw (gotI_l2 lib) (first | assumption | (simp [nock_exec, *]; done)))'],
+    fold=dict(thm='turnT_l2', item=('e', 'callee-entry'), res='identity', step='e.id'),
+    trap=dict(of='s8/prune-callgraph/$', name='loop', res='callgraph',
+              vars=[('q', '(list identity)'), ('out', 'callgraph'), ('g', 'callgraph')],
+              subj='C {fol} (C {q} (C {out} (C {row:s8/prune-callgraph/$} (C (C {g} {part:root}) {ctx}))))')),
+# The bell KNOWS the cape of the root's subject is `&` (`[[0 *] *]`: the one call, Hoon 1821, in `+ska-poke`): the gate is
+# stated at `Sock.mk Cape.yes d`; the trap takes the root as a free noun (`{part:root}`, its `hk_root` closed here)
+'s8/prune-callgraph/$': dict(model='Ana.pruneLoop', call='Ana.pruneLoop g n [(Sock.mk Cape.yes d, f)] Ana.Treap.empty', partial=True, recursive=False, opaque=True,
+    binders='(n : Nat) (g : Ana.Callgraph FinMap) (d f : Noun)',
+    sample='(C (Ana.Treap.toNoun Ana.FDatum.toNoun g) (Ana.identNoun (Sock.mk Cape.yes d, f)))',
+    renc='(Ana.Treap.toNoun Ana.FDatum.toNoun {0})', rtype='Ana.Callgraph FinMap',
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)'],
+    pre=['have hk_root : den st (K.slotP st [true, true, true, true, false, true] «s8/prune-callgraph/$/^0/$».row.k) (C (C (A 0) d) f) := by den_fit!',
+         'have h_loop := fun (r : Ana.Callgraph FinMap) (he : Ana.pruneLoop g n [(Sock.mk Cape.yes d, f)] Ana.Treap.empty = some r) (gul : Noun) (tr : Trace) => «s8/prune-callgraph/$/^0».l2 lib (ctx := ctx) (root := C (C (A 0) d) f) g n [(Sock.mk Cape.yes d, f)] Ana.Treap.empty hl1 hl2 hk_root r (C (C (C (A 0) d) f) (A 0)) (A 0) _ (by den_fit) he rfl (fm_empty _).symm rfl gul tr'],
+    imports=['lemmas.Link.Mold.Graph', 'lemmas.Link.Mold.CalleeEntry'], extra=['fm_empty', 'identNoun_mk', 'Sock.toNoun_mk', 'Cape.toNoun']),
+# `+sweep` of `+ska-callgraph` (Hoon 2288): three bells, the gate `kids` (pushed by `=/`, called by the trap), the
+# trap (`=|  out`, `|-`) and the gate; the bell knows the kids gate's sample in the trap's subject, the bunt `*identity`.  The face `st` is `st_` (the name `st` is the store of the table).  The model `Ana.sweepLoop` has fuel `n`.
+'s8/ska-callgraph/$/^0/sweep/$/^0/$': dict(model='Ana.kids', call='Ana.kids st_ i', imports=['lemmas.Link.Mold.Graph', 'lemmas.Link.Mold.CalleeEntry', 'lemmas.Link.Mold.IdentSet'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)'],
+    extra=['Function.comp_def', 'List.map_map', 'fdatumNoun_mk'],
+    fold=dict(thm='turnT_l2', item=('e', 'callee-entry'), res='identity', step='e.id'),
+    trap=dict(of='s8/ska-callgraph/$/^0/sweep/$', name='kids', rec=False, res='(list identity)',
+              vars=[('i', 'identity'), ('st_', 'ska-state')],
+              subj='C {fol} (C {i} (C {row:s8/ska-callgraph/$/^0/sweep/$} (C (C id (C was {st_})) {ctx})))')),
+'s8/ska-callgraph/$/^0/sweep/$/^1/$': dict(model='Ana.sweepLoop', call='Ana.sweepLoop st_ was n seen stack out', partial=True,
+    hyps=['(hl1 : slot? 262143 ctx = some Pill.layer1)', '(hl2 : slot? 131071 ctx = some Pill.layer2)'],
+    binders='(st_ : Ana.SkaState Compiler.FinMap SkaModel.Total.Regs) (was : FinMap Ana.Ident Unit) (n : Nat) (seen : FinMap Ana.Ident Unit) (stack : List (Ana.Ident × List Ana.Ident)) (out : List Ana.Ident)',
+    imports=['lemmas.Link.Mold.Graph', 'lemmas.Link.Mold.CalleeEntry', 'lemmas.Link.Mold.IdentSet'],
+    trap=dict(of='s8/ska-callgraph/$/^0/sweep/$', name='loop', res='(list identity)',
+              vars=[('out', '(list identity)'), ('stack', '(list [i=identity kids=(list identity)])'), ('seen', '(set identity)'), ('was', '(set identity)'), ('st_', 'ska-state')],
+              subj='C {fol} (C {out} (C {stack} (C {seen} (C (C {row:s8/ska-callgraph/$/^0/sweep/$/^0/$} (C {part:ksam} (C {row:s8/ska-callgraph/$/^0/sweep/$} (C (C id (C {was} {st_})) {ctx})))) (C {row:s8/ska-callgraph/$/^0/sweep/$} (C (C id (C {was} {st_})) {ctx}))))))')),
+'s8/ska-callgraph/$/^0/sweep/$': dict(model='Ana.sweepLoop', call='Ana.sweepLoop st_ was n (Ana.Treap.ins Ana.Treap.empty id) [(id, Ana.kids st_ id)] []', partial=True, recursive=False, opaque=True,
+    binders='(n : Nat) (id : Ana.Ident) (was : FinMap Ana.Ident Unit) (st_ : Ana.SkaState Compiler.FinMap SkaModel.Total.Regs)',
+    sample='(C (Ana.identNoun id) (C (Ana.Treap.setNoun was) (skaStateNoun st_)))',
+    # the trap at the entry values: `seen` is the literal `[id ~ ~]` (`identSet_single`), the stack `[id (kids id)]~`
+    pre=['have h_loop := fun (r : List Ana.Ident) (he : Ana.sweepLoop st_ was n (Ana.Treap.ins Ana.Treap.empty id) [(id, Ana.kids st_ id)] [] = some r) (gul : Noun) (tr : Trace) => «s8/ska-callgraph/$/^0/sweep/$/^1».l2 lib (ctx := ctx) (ksam := C (C (A 1) (A 0)) (C (A 0) (A 0))) (id := Ana.identNoun id) st_ was n (Ana.Treap.ins Ana.Treap.empty id) [(id, Ana.kids st_ id)] [] hl1 hl2 (by den_fit!) r (A 0) (C (C (Ana.identNoun id) (listNoun Ana.identNoun (Ana.kids st_ id))) (A 0)) (C (Ana.identNoun id) (C (A 0) (A 0))) _ _ (by den_fit) he rfl rfl (identSet_single id).symm rfl rfl gul tr'],
+    hyps=['(hl1 : slot? 262143 ctx = some Pill.layer1)', '(hl2 : slot? 131071 ctx = some Pill.layer2)'],
+    imports=['lemmas.Link.Mold.Graph', 'lemmas.Link.Mold.CalleeEntry', 'lemmas.Link.Mold.IdentSet']),
