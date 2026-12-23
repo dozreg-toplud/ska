@@ -137,13 +137,13 @@ theorem monoC_celText {s : GenSf TM} {nex : NextL LS} (hB : BlkCel s) (hM : Mono
           obtain ⟨z, w, hf, hwo⟩ := hedge o' b' j hb' hj hjo
           exact ⟨d, z, w, hf, unproxy_noPx hrn, hwo⟩
 
-/-- **The three fields that are left at mono `&`** from the texts, W's `BlkCel` (`proxy`) and the field `view`
-(track V). -/
+/-- **The two fields that are left at mono `&`** (`proxy` is a theorem of track W since its head `dbdc0e65`): `cel`
+from the texts, `view` given (track V). -/
 theorem preOptRest_of {s : GenSf TM} {nex : NextL LS} (hB : BlkCel s) (hM : MonoC s)
     (h0 : HoonMap.get s.g.blocks 0 = none) (hth : CelLab s nex.th.there)
     (hent : ∀ e ∈ nex.laz.ents, CelLab s e.o)
     (hview : Total.GInv (fun _ => False) (Total.preView nex s) 0) : Total.PreOptRest nex s :=
-  ⟨hB.proxyText, hview, monoC_celText hB hM h0 hth hent⟩
+  ⟨hview, monoC_celText hB hM h0 hth hent⟩
 
 end Formalization.SkaModel.RunSpec
 
