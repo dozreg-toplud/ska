@@ -147,8 +147,10 @@ theorem MonoBornL.toJ {st : StX M H} {Q : Bell → Option (Straight TM)} {b : Be
   exact ⟨nm, hnm, env, snd, h1, h2 lib', h3⟩
 
 /-- **The step of the joint ghost table with the births that both halves of the contract take.**  `GhostKeepsJ`
-with `NaryBornL`, `MonoBornL` at every gate in the place of `NaryBornJ`, `MonoBornJ`.  NAMED, NOT PROVED at the
-instance; it is the form to prove (it gives `GhostKeepsJ`, `GhostKeepsL.toJ`). -/
+with `NaryBornL`, `MonoBornL` at every gate in the place of `NaryBornJ`, `MonoBornJ`.  NAMED.  At the instance
+it is a THEOREM with one more clause of the invariant, (GK-READ-T) (every entry of `sure.cache` is (SURE-READ-T)),
+taken before the poke and given behind it: `GhostKeepsLT`, `ghostKeepsLT` (`BwdGhostL.lean`).  This text, without
+that clause, is not proved (the environment of a compile reads `sure.cache` of the start cache). -/
 structure GhostKeepsL (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop where
   dire : ∀ st Q b m p st', InvJ st → GhostJ pk st Q → pk st (Ovum.dire b m) = some (p, st') →
     ∃ Q', GhostTabJ st' Q' ∧
