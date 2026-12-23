@@ -30,6 +30,8 @@
               subj='C {fol} (C {intr} (C {row:s6/laze-may/$} (C (C lz ls) {ctx})))'),
     pre=['revert gul tr', 'induction intr using k12_I2_ind', 'rename_i s f ih', 'intro gul tr', 'have ih1 := fun p hp => (ih p hp).1', 'have ih2 := fun p hp => (ih p hp).2', 'clear ih'],
     fold=dict(thm='rollT_l2', gate='s6/laze-may/$/^0/$/^0/$', item=['y', 'n'], acc=['acc']),
+    # (k12, NOT BUILT yet) the bunt of `need-inter2` is called on `ctx` and its link asks `hl1` there (xd-5)
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'],
     extra=['k12_mayGo_mk', 'k12_I2_toNoun_mk']),
 # the gate (as `+laze-collapse`, spec above): `+laze-to-inter1`, `+inter1-to-inter2` by their links at the witnesses of
 # the model's equation, the trap by its own, `+lax-out` in the table
@@ -39,4 +41,7 @@
          'have h_l2i := fun (laz : Laze S) (r : I1 S) (gul : Noun) (tr : Trace) (he : lazeToI1 laz = some r) => «s6/laze-to-inter1».l2 lib (ctx := ctx) (by den_fit) laz hl2 r he gul tr'],
     extra=['k12_mayGoT'], open='intro r he gul tr; simp only [lazeMay, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨i1, h1, i, h2, rfl⟩ := he; have ha := fun gul tr => h_l2i _ _ gul tr h1; have hb := fun gul tr => h_i12 _ _ _ gul tr h2; clear h1 h2 h_l2i h_i12'),
 # the bunt of `need-inter2` (the sample of the gate of the `+roll` of `+laze-may` is made by the mold): `[[%none ~] ~]`
-'s6/need-inter2/$': dict(bunt='C (C (A 1701736302) (A 0)) (A 0)'),
+# its `$` is the `$;` of an inner `|-` (a bell with no arm name, `s6/need-inter2/$+` in layer one): it normalizes the
+# bunt through the mold `need-ordered` (its bunt `[%none ~]`) and the library's `list` (`hl1`)
+'s6/need-inter2/$': dict(bunt='C (C (A 1701736302) (A 0)) (A 0)', hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+'s7/need-ordered/$': dict(bunt='C (A 1701736302) (A 0)'),
