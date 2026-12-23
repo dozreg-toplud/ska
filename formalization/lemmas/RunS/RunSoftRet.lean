@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftEmitMean
+import lemmas.RunS.RunFitsLook
 import lemmas.RunS.RunSoftTries
 import lemmas.RunS.SoftWalk
 import lemmas.RunS.RunMeetLax
@@ -312,29 +313,6 @@ theorem softCutM_ex (sur : NeedOrd) {k : Sock} (hk : k ≠ Sock.void) (org : Nat
       | true => exact cutGoH_ex sur k org _ IHh IHt src x node pre hp got chk g
     · rw [if_neg htop]
       exact cutGoH_ex sur k org _ IHh IHt src x node pre hp got chk g
-
-theorem andB_true {a b : Option Bool} (h : andB a b = some true) : a = some true ∧ b = some true := by
-  cases a with
-  | none => cases h
-  | some x => cases x with
-    | false => cases h
-    | true => exact ⟨rfl, h⟩
-
-/-- A need that `+soft-fits` accepts holds no `%lax`. -/
-theorem softFits_noLax (axs : List (Nat × Nat)) (node pre : Nat) : ∀ (ned : Need) (x : Nat),
-    softFits axs node pre ned x = some true → noLax ned = true
-  | Need.none, _, _ => rfl
-  | Need.this _, _, _ => rfl
-  | Need.lax _ _ _ _, _, h => by simp [softFits] at h
-  | Need.pair h t, x, hf => by
-    rw [softFits] at hf
-    obtain ⟨h1, h2⟩ := andB_true hf
-    simp [noLax, softFits_noLax axs node pre h _ h1, softFits_noLax axs node pre t _ h2]
-  | Need.both r h t, x, hf => by
-    rw [softFits] at hf
-    obtain ⟨_, h0⟩ := andB_true hf
-    obtain ⟨h1, h2⟩ := andB_true h0
-    simp [noLax, softFits_noLax axs node pre h _ h1, softFits_noLax axs node pre t _ h2]
 
 /-- **The loop of the cuts returns.** -/
 theorem softCutsM_ex (axs : List (Nat × Nat)) (sur : NeedOrd) {k : Sock} (hk : k ≠ Sock.void) :
