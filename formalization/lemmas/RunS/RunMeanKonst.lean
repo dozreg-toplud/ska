@@ -142,7 +142,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code sup (Nomm.mean p b q body k) laz th sa sb nex ∧ Ents E sb nex.laz := by
-  obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hce n body)
+  obtain ⟨hp5, PB, _, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hce n body)
     (Pole.hcp n body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
     (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
   have PB := PB.toPostN (fun x _ h => by rcases h with h | h <;> cases h)
