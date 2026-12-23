@@ -2,3 +2,11 @@
 # `+$  identity  [more=sock fol=^]`: the model's `Ana.Ident` is the pair (draft by k4).  The encoder stays folded (the
 # arms hand an identity on whole and compare it whole); an arm that reads its parts names `identNoun_mk` in `extra`
 'identity': dict(type='Ana.Ident', enc='(Ana.identNoun {})', simp=['identNoun_inj_iff', 'identNoun_wut'], imports=['lemmas.Link.Mold.Identity']),
+# THE SOFT CALLS (lemmas/Link/Mold/Soft.lean).  `+$  soft-part  [o=@uwoo at=@ pre=@]`: a structure
+'soft-part': dict(type='SoftPart', enc='(softPartNoun {})', simp=['softPartNoun_mk'], imports=['lemmas.Link.Mold.Soft']),
+# `(map @uvre @)` of `+soft-axes`: the model keeps an association list, the head put last
+'(map @uvre @)': dict(type='List (Nat × Nat)', enc='(HoonMap.toNoun A (alMap {}))', fn='(fun m => HoonMap.toNoun A (alMap m))', simp=['alMap_cons', 'alMap_nil'], imports=['lemmas.Link.Mold.Soft']),
+# the kind of a soft call, its `aux` (the epilogue of a deferred `%mean`), its ring (the model keeps the noun)
+'?(%call %tail %mean)': dict(type='Nat', enc='(kinNoun {})', simp=[], imports=['lemmas.Link.Mold.Soft']),
+'$@(~ [epil=@uwoo body=*])': dict(type='Option (Nat × Noun)', enc='(auxNoun {})', simp=[], imports=['lemmas.Link.Mold.Soft']),
+'(unit ring)': dict(type='Option Noun', enc='(unitNoun id {})', fn='(unitNoun id)', simp=[]),
