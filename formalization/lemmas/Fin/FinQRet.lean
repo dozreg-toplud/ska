@@ -159,7 +159,7 @@ theorem annot_sff_returns {lib : Lib} {code : Bell → Option Nomm} {P : Noun �
     obtain ⟨c, mc⟩ := i1 (safeFolFol_of_safeNomm hs.1.2) (sffOn_of_safeNomm hs.1.2) x gul hx
     obtain ⟨g, mg⟩ := i2 hs.2 ho x gul hx
     exact ⟨g, mink_ctag_iff.mpr (mink_mk_n11d _ mc mg)⟩
-  | mean _ _ _ _ _ i1 i2 =>
+  | mean _ _ _ _ _ _hfc i1 i2 =>
     intro hs ho x gul hx
     simp only [safeFolFol, Bool.and_eq_true] at hs
     obtain ⟨c, mc⟩ := i1 (safeFolFol_of_safeNomm hs.1) (sffOn_of_safeNomm hs.1) x gul hx
@@ -167,7 +167,7 @@ theorem annot_sff_returns {lib : Lib} {code : Bell → Option Nomm} {P : Noun �
     exact ⟨g, mink_mk_n11d _ mc mg⟩
   | n12 => intro hs; simp [safeFolFol] at hs
   | bare => intro hs; simp [safeFolFol] at hs
-  | memo hh _ i =>
+  | memo hh _ _hfs i =>
     intro hs ho x gul hx
     obtain ⟨g, m⟩ := i hs ho x gul hx
     obtain ⟨c, mc⟩ := hh x gul hx
@@ -177,11 +177,11 @@ theorem annot_sff_returns {lib : Lib} {code : Bell → Option Nomm} {P : Noun �
     obtain ⟨v, hv⟩ := ho x hx
     simp [slot?, axisPath, axisPathFuel] at hv
   | fold hf => intro _ _ x gul hx; exact ⟨_, hf x gul hx⟩
-  | six0 hb _ i =>
+  | six0 hb _ _hfs i =>
     intro hs ho x gul hx
     obtain ⟨g, m⟩ := i hs ho x gul hx
     exact ⟨g, mink_mk_six0 (hb x gul hx) m⟩
-  | six1 hb _ i =>
+  | six1 hb _ _hfs i =>
     intro hs ho x gul hx
     obtain ⟨g, m⟩ := i hs ho x gul hx
     exact ⟨g, mink_mk_six1 (hb x gul hx) m⟩

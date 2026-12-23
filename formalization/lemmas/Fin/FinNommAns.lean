@@ -92,7 +92,7 @@ theorem two_fwdA (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (ans : C
     have hfit := hy x gul y hP ⟨_, mink_nil_of_zero hxy⟩
     subst hgf
     exact hD hn hcode hfit e2
-  | inline hp htot hq =>
+  | inline hp htot hq _hfs =>
     rename_i g p' q'
     simp only [nommStepA]
     refine ev_tbind (fun _ e1 => IH hp hP e1) (fun y r2 hxy e1 => ?_) hrun'
@@ -170,7 +170,7 @@ theorem nommA_fwd_ans (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (an
     have hfit := hy x gul y hP ⟨n, mink_nil_of_zero hxy⟩
     subst hgf
     exact hD hn hcode hfit h2
-  | inline hA1 htot hA2 =>
+  | inline hA1 htot hA2 _hfs =>
     rename_i b c g p q
     simp only [minkStep] at h
     simp only [nommStepA]

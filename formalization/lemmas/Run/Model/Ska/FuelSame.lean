@@ -195,6 +195,37 @@ theorem minkF_at_eight (n : Nat) (t : Trace) (s b c : Noun) :
     minkF lib gul (n + 1) t s (n3 (A 8) b c)
       = tbind (minkF lib gul n t s b) fun h => minkF lib gul n t (C h s) c := rfl
 
+theorem minkF_at_nine (n : Nat) (t : Trace) (s c : Noun) (axis : Nat) :
+    minkF lib gul (n + 1) t s (n3 (A 9) (A axis) c)
+      = tbind (minkF lib gul n t s c) fun core =>
+          match slot? axis core with
+          | none => some (Tone.two t)
+          | some arm => minkF lib gul n t core arm := rfl
+
+/-- The call `[2 [0 1] 0 a]` of the arm at the axis `a` of the subject (the second part of the nomm of
+`[9 a c]`): one level over the arm. -/
+theorem minkF_at_callSlot (n : Nat) (t : Trace) (s : Noun) (axis : Nat) :
+    minkF lib gul (n + 2) t s (n3 (A 2) (slot 1) (slot axis))
+      = match slot? axis s with
+        | none => some (Tone.two t)
+        | some arm => minkF lib gul (n + 1) t s arm := by
+  rw [minkF_at_two, minkF_at_slot, minkF_at_slot, slot?_one]
+  cases slot? axis s <;> rfl
+
+theorem minkF_at_callSlot_one (t : Trace) (s : Noun) (axis : Nat) :
+    minkF lib gul 1 t s (n3 (A 2) (slot 1) (slot axis)) = none := by
+  rw [minkF_at_two]
+  rfl
+
+theorem minkF_at_ten (n : Nat) (t : Trace) (s v tg : Noun) (axis : Nat) :
+    minkF lib gul (n + 1) t s (n3 (A 10) (n2 (A axis) v) tg)
+      = if axis = 0 then some (Tone.two t) else
+        tbind (minkF lib gul n t s tg) fun t' =>
+          tbind (minkF lib gul n t s v) fun x =>
+            match edit? axis x t' with
+            | none => some (Tone.two t)
+            | some r => some (Tone.zero r) := rfl
+
 /-! ## 4. (FUEL-SAME) across the steps -/
 
 private theorem tb_ret {x : Option Tone} {k : Noun → Option Tone} {r : Tone} (h : tbind x k = some r) :
@@ -390,6 +421,26 @@ theorem FuelSame.six1 {b d : Noun} (c : Noun) (h0 : ∀ x gul, P x → Mink lib 
     rw [ha']
     exact h2 gul x y j _ px py hx
 
+/-- `%10`: the target is run first. -/
+theorem FuelSame.ten {v tg : Noun} (axis : Nat) (hz : RetsOn lib P tg) (h1 : FuelSame lib P tg)
+    (h2 : FuelSame lib P v) : FuelSame lib P (n3 (A 10) (n2 (A axis) v) tg) := by
+  intro gul x y j r px py hx
+  cases j with
+  | zero => cases hx
+  | succ j =>
+    rw [minkF_at_ten] at hx ⊢
+    by_cases hax : axis = 0
+    · rw [if_pos hax]; exact ⟨_, rfl⟩
+    · rw [if_neg hax] at hx ⊢
+      obtain ⟨ra, ha⟩ := tb_ret hx
+      obtain ⟨u, hu, -⟩ := hz.zero px ha
+      rw [hu] at hx
+      obtain ⟨rb, hb⟩ := tb_ret (show tbind (minkF lib gul j [] x v) _ = some r from hx)
+      obtain ⟨ra', ha'⟩ := h1 gul x y j _ px py ha
+      obtain ⟨rb', hb'⟩ := h2 gul x y j _ px py hb
+      refine tb_mk ha' fun _ _ => tb_mk hb' fun q _ => ?_
+      split <;> exact ⟨_, rfl⟩
+
 /-- `%7`: the second part on the products of the first. -/
 theorem FuelSame.seven {b c : Noun} (hz : RetsOn lib P b) (h1 : FuelSame lib P b)
     (h2 : FuelSame lib (fun z => ∃ x gul, P x ∧ Mink lib gul [] x b (Tone.zero z)) c) :
@@ -423,6 +474,62 @@ theorem FuelSame.eight {b c : Noun} (hz : RetsOn lib P b) (h1 : FuelSame lib P b
     refine tb_mk ha' fun p hp => ?_
     subst hp
     exact h2 gul (C v x) (C p y) j r ⟨x, v, gul, px, ⟨j, hv⟩, rfl⟩ ⟨y, p, gul, py, ⟨j, ha'⟩, rfl⟩ hx
+
+/-- A call `[2 b c]` whose formula part returns the formula `g` on every subject of `P` (`Annot.inline`): the
+callee on the products of the subject part. -/
+theorem FuelSame.twoConst {b c g : Noun} (hz : RetsOn lib P b) (h1 : FuelSame lib P b)
+    (hc : ∀ x gul, P x → Mink lib gul [] x c (Tone.zero g)) (h2 : FuelSame lib P c)
+    (h3 : FuelSame lib (fun z => ∃ x gul, P x ∧ Mink lib gul [] x b (Tone.zero z)) g) :
+    FuelSame lib P (n3 (A 2) b c) := by
+  intro gul x y j r px py hx
+  cases j with
+  | zero => cases hx
+  | succ j =>
+    rw [minkF_at_two] at hx ⊢
+    obtain ⟨ra, ha⟩ := tb_ret hx
+    obtain ⟨v, hv, -⟩ := hz.zero px ha
+    rw [hv] at hx
+    obtain ⟨rc, hcx⟩ := tb_ret (show tbind (minkF lib gul j [] x c) _ = some r from hx)
+    obtain ⟨n, hn⟩ := hc x gul px
+    cases minkF_det lib gul hcx hn
+    obtain ⟨ra', ha'⟩ := h1 gul x y j _ px py ha
+    refine tb_mk ha' fun p hp => ?_
+    subst hp
+    obtain ⟨rc', hcy⟩ := h2 gul x y j _ px py hcx
+    obtain ⟨n', hn'⟩ := hc y gul py
+    cases minkF_det lib gul hcy hn'
+    have hx' : minkF lib gul j [] v g = some r := by
+      have := hx
+      rw [hcx] at this
+      exact this
+    obtain ⟨r', hr'⟩ := h3 gul v p j r ⟨x, gul, px, j, hv⟩ ⟨y, gul, py, j, ha'⟩ hx'
+    exact ⟨r', by rw [hcy]; exact hr'⟩
+
+/-- `[9 a c]`, from the call `[2 [0 1] 0 a]` on the products of `c` (`Annot.n9`). -/
+theorem FuelSame.nine {c : Noun} (axis : Nat) (hz : RetsOn lib P c) (h1 : FuelSame lib P c)
+    (h2 : FuelSame lib (fun z => ∃ x gul, P x ∧ Mink lib gul [] x c (Tone.zero z))
+      (n3 (A 2) (Nock.slot 1) (Nock.slot axis))) :
+    FuelSame lib P (n3 (A 9) (A axis) c) := by
+  intro gul x y j r px py hx
+  cases j with
+  | zero => cases hx
+  | succ j =>
+    rw [minkF_at_nine] at hx ⊢
+    obtain ⟨ra, ha⟩ := tb_ret hx
+    obtain ⟨v, hv, -⟩ := hz.zero px ha
+    rw [hv] at hx
+    obtain ⟨ra', ha'⟩ := h1 gul x y j _ px py ha
+    refine tb_mk ha' fun p hp => ?_
+    subst hp
+    cases j with
+    | zero => cases ha
+    | succ j =>
+      have hx' : minkF lib gul (j + 2) [] v (n3 (A 2) (Nock.slot 1) (Nock.slot axis)) = some r := by
+        rw [minkF_at_callSlot]
+        exact hx
+      obtain ⟨r', hr'⟩ := h2 gul v p (j + 2) r ⟨x, gul, px, j + 1, hv⟩ ⟨y, gul, py, j + 1, ha'⟩ hx'
+      rw [minkF_at_callSlot] at hr'
+      exact ⟨r', hr'⟩
 
 /-! ## 5. A product of the whole is a product of each part -/
 
@@ -513,6 +620,52 @@ theorem RetsOn.hintC_body {a b h f : Noun} (hr : RetsOn lib P (n3 (A 11) (C (C a
       · exact absurd rfl (hne v)
     · exact absurd rfl (hne v)
 
+/-- The branch that a `%6` takes on every subject of `P` returns where the `%6` does. -/
+theorem RetsOn.six0_branch {b c d : Noun} (h : RetsOn lib P (n4 (A 6) b c d))
+    (hb : ∀ x gul, P x → Mink lib gul [] x b (Tone.zero (A 0))) : RetsOn lib P c := by
+  intro x gul px
+  obtain ⟨v, n, hn⟩ := h x gul px
+  cases n with
+  | zero => cases hn
+  | succ n =>
+    rw [minkF_at_six] at hn
+    rcases tbind_eq_some hn with ⟨p, hp, hk⟩ | ⟨-, hne⟩
+    · obtain ⟨m, hm⟩ := hb x gul px
+      cases minkF_det lib gul hp hm
+      exact ⟨v, n, hk⟩
+    · exact absurd rfl (hne v)
+
+theorem RetsOn.six1_branch {b c d : Noun} (h : RetsOn lib P (n4 (A 6) b c d))
+    (hb : ∀ x gul, P x → Mink lib gul [] x b (Tone.zero (A 1))) : RetsOn lib P d := by
+  intro x gul px
+  obtain ⟨v, n, hn⟩ := h x gul px
+  cases n with
+  | zero => cases hn
+  | succ n =>
+    rw [minkF_at_six] at hn
+    rcases tbind_eq_some hn with ⟨p, hp, hk⟩ | ⟨-, hne⟩
+    · obtain ⟨m, hm⟩ := hb x gul px
+      cases minkF_det lib gul hp hm
+      exact ⟨v, n, hk⟩
+    · exact absurd rfl (hne v)
+
+/-- Where `[11 [%memo h] f]` returns, the call `[2 [0 1] 1 f]` returns. -/
+theorem RetsOn.memo_call {h f : Noun} (hr : RetsOn lib P (n3 (A 11) (C (A Tag.memo) h) f)) :
+    RetsOn lib P (n3 (A 2) (Nock.slot 1) (Nock.quote f)) := by
+  intro x gul px
+  obtain ⟨v, n, hn⟩ := hr x gul px
+  cases n with
+  | zero => cases hn
+  | succ n =>
+    rw [minkF_at_memo] at hn
+    rcases tbind_eq_some hn with ⟨p, -, hk⟩ | ⟨-, hne⟩
+    · rcases tbind_eq_some hk with ⟨q, hq, -⟩ | ⟨-, hne⟩
+      · cases n with
+        | zero => cases hq
+        | succ n => exact ⟨q, n + 2, by rw [minkF_at_callSelf]; exact hq⟩
+      · exact absurd rfl (hne v)
+    · exact absurd rfl (hne v)
+
 end SkaModel
 end Formalization
 
@@ -522,3 +675,5 @@ end Formalization
 #print axioms Formalization.SkaModel.FuelSame.memo
 #print axioms Formalization.SkaModel.FuelSame.six0
 #print axioms Formalization.SkaModel.FuelSame.seven
+#print axioms Formalization.SkaModel.FuelSame.twoConst
+#print axioms Formalization.SkaModel.FuelSame.nine

@@ -114,7 +114,7 @@ theorem two_fwdC (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     subst hgf
     simp only [hcode, Option.bind_some]
     exact IH (hc bl nb hcode) hfit e2
-  | inline hp htot hq =>
+  | inline hp htot hq _hfs =>
     rename_i g p' q'
     simp only [nommStep]
     refine ev_tbind (fun _ e1 => IH hp hP e1) (fun y r2 hxy e1 => ?_) hrun'
@@ -186,7 +186,7 @@ theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc 
     subst hgf
     simp only [hcode, Option.bind_some]
     exact IH (hc bl nb hcode) hfit h2
-  | inline hA1 htot hA2 =>
+  | inline hA1 htot hA2 _hfs =>
     rename_i b c g p q
     simp only [minkStep] at h
     simp only [nommStep]

@@ -2,6 +2,7 @@ import lemmas.Ska.Know
 import lemmas.Ska.NommAgree
 import lemmas.Ska.FolLoopFacts
 import lemmas.Ska.Prov
+import lemmas.Ska.SafeFuel
 
 /-!
 # `+know` is sound
@@ -22,8 +23,9 @@ and the site's sock (`ResOK`, for the sites `knowGo` lists).
 
 Each fold of `+know` drops a computation, and the Hoon checks it is safe
 (`+safe-nomm`) where it must: a folded nomm that is safe is total
-(`annot_safe_total`), so the dropped computation returns, and its value is
-the one the sock knows.
+(`annot_safe_total`, in `SafeFuel.lean` since the wide commit of 2026-12-23), so the dropped computation
+returns, and its value is the one the sock knows.  It returns at the same fuels on every subject
+(`annot_safe_fuel`): the premise (FUEL-SAME) of the dropping constructors of `Annot`.
 -/
 
 namespace Formalization
@@ -56,26 +58,6 @@ theorem mink_mk_n5 {x b c p q : Noun} (h1 : Mink lib gul [] x b (Tone.zero p))
   rw [minkF_succ_eq]
   simp only [minkStep]
   rw [minkF_lift (Nat.le_max_left _ _) e1, tbind_zero, minkF_lift (Nat.le_max_right _ _) e2, tbind_zero]
-
-theorem mink_mk_six0 {x b c d p : Noun} (h1 : Mink lib gul [] x b (Tone.zero (A 0)))
-    (h2 : Mink lib gul [] x c (Tone.zero p)) : Mink lib gul [] x (n4 (A 6) b c d) (Tone.zero p) := by
-  obtain ⟨n1, e1⟩ := h1
-  obtain ⟨n2, e2⟩ := h2
-  refine ⟨max n1 n2 + 1, ?_⟩
-  rw [minkF_succ_eq]
-  simp only [minkStep]
-  rw [minkF_lift (Nat.le_max_left _ _) e1, tbind_zero]
-  exact minkF_lift (Nat.le_max_right _ _) e2
-
-theorem mink_mk_six1 {x b c d p : Noun} (h1 : Mink lib gul [] x b (Tone.zero (A 1)))
-    (h2 : Mink lib gul [] x d (Tone.zero p)) : Mink lib gul [] x (n4 (A 6) b c d) (Tone.zero p) := by
-  obtain ⟨n1, e1⟩ := h1
-  obtain ⟨n2, e2⟩ := h2
-  refine ⟨max n1 n2 + 1, ?_⟩
-  rw [minkF_succ_eq]
-  simp only [minkStep]
-  rw [minkF_lift (Nat.le_max_left _ _) e1, tbind_zero]
-  exact minkF_lift (Nat.le_max_right _ _) e2
 
 theorem mink_mk_n7 {x b c z p : Noun} (h1 : Mink lib gul [] x b (Tone.zero z))
     (h2 : Mink lib gul [] z c (Tone.zero p)) : Mink lib gul [] x (n3 (A 7) b c) (Tone.zero p) := by
@@ -239,57 +221,6 @@ theorem known_fits {s : Sock} {v y : Noun} (hk : known s = some v) (hf : Fits s 
 
 /-! ## Safe and literal nomms -/
 
-/-- **A safe nomm is total**: on every subject, its formula returns. -/
-theorem annot_safe_total {lib : Lib} {code : Bell → Option Nomm} :
-    ∀ {Q f n}, Annot lib code Q f n → safeNomm n = true →
-      ∀ x gul, Q x → ∃ y, Mink lib gul [] x f (Tone.zero y) := by
-  intro Q f n h
-  induction h with
-  | cons _ _ ih1 ih2 =>
-    intro hs x gul hx
-    simp only [safeNomm, Bool.and_eq_true] at hs
-    obtain ⟨y1, h1⟩ := ih1 hs.1 x gul hx
-    obtain ⟨y2, h2⟩ := ih2 hs.2 x gul hx
-    exact ⟨_, mink_mk_cons h1 h2⟩
-  | n1 => intro _ x gul _; exact ⟨_, mink_mk_n1 x _⟩
-  | fold hv => intro _ x gul hx; exact ⟨_, hv x gul hx⟩
-  | six0 hb _ ih =>
-    intro hs x gul hx
-    obtain ⟨y, h⟩ := ih hs x gul hx
-    exact ⟨y, mink_mk_six0 (hb x gul hx) h⟩
-  | six1 hb _ ih =>
-    intro hs x gul hx
-    obtain ⟨y, h⟩ := ih hs x gul hx
-    exact ⟨y, mink_mk_six1 (hb x gul hx) h⟩
-  | n11s _ ih =>
-    intro hs x gul hx
-    simp only [safeNomm, Bool.and_eq_true] at hs
-    obtain ⟨y, h⟩ := ih hs.2 x gul hx
-    exact ⟨y, mink_mk_n11s _ h⟩
-  | n11d _ _ ih1 ih2 =>
-    intro hs x gul hx
-    simp only [safeNomm, Bool.and_eq_true] at hs
-    obtain ⟨c, h1⟩ := ih1 hs.1.2 x gul hx
-    obtain ⟨y, h2⟩ := ih2 hs.2 x gul hx
-    exact ⟨y, mink_mk_n11d _ h1 h2⟩
-  | n11c _ _ ih1 ih2 =>
-    intro hs x gul hx
-    simp only [safeNomm, Bool.and_eq_true] at hs
-    obtain ⟨c, h1⟩ := ih1 hs.1.2 x gul hx
-    obtain ⟨y, h2⟩ := ih2 hs.2 x gul hx
-    exact ⟨y, mink_ctag_iff.mpr (mink_mk_n11d _ h1 h2)⟩
-  | mean _ _ _ _ _ ih1 ih2 =>
-    intro hs x gul hx
-    simp only [safeNomm, Bool.and_eq_true] at hs
-    obtain ⟨c, h1⟩ := ih1 hs.1 x gul hx
-    obtain ⟨y, h2⟩ := ih2 hs.2 x gul hx
-    exact ⟨y, mink_mk_n11d _ h1 h2⟩
-  | memo hh _ ih =>
-    intro hs x gul hx
-    obtain ⟨y, h⟩ := ih hs x gul hx
-    exact ⟨y, (mink_memo_iff (hh x gul hx)).mpr h⟩
-  | _ => intro hs; simp [safeNomm] at hs
-
 /-- **A literal nomm's formula returns the literal.** -/
 theorem annot_lit {lib : Lib} {code : Bell → Option Nomm} :
     ∀ {Q f n}, Annot lib code Q f n → ∀ v, n = Nomm.n1 v → ∀ x gul, Q x → Mink lib gul [] x f (Tone.zero v) := by
@@ -297,9 +228,9 @@ theorem annot_lit {lib : Lib} {code : Bell → Option Nomm} :
   induction h with
   | n1 => intro v hv x gul _; cases hv; exact mink_mk_n1 x _
   | fold hv' => intro v hv x gul hx; cases hv; exact hv' x gul hx
-  | six0 hb _ ih => intro v hv x gul hx; exact mink_mk_six0 (hb x gul hx) (ih v hv x gul hx)
-  | six1 hb _ ih => intro v hv x gul hx; exact mink_mk_six1 (hb x gul hx) (ih v hv x gul hx)
-  | memo hh _ ih => intro v hv x gul hx; exact (mink_memo_iff (hh x gul hx)).mpr (ih v hv x gul hx)
+  | six0 hb _ _hfs ih => intro v hv x gul hx; exact mink_mk_six0 (hb x gul hx) (ih v hv x gul hx)
+  | six1 hb _ _hfs ih => intro v hv x gul hx; exact mink_mk_six1 (hb x gul hx) (ih v hv x gul hx)
+  | memo hh _ _hfs ih => intro v hv x gul hx; exact (mink_memo_iff (hh x gul hx)).mpr (ih v hv x gul hx)
   | _ => intro v hv; cases hv
 
 /-! ## The sites only grow -/
@@ -546,7 +477,8 @@ theorem knowGo_n0 {sub : Anno} {st : List Site} {axis : Nat} {r : (Nomm × Anno)
     split at h
     · rename_i d hd
       cases h
-      refine ⟨rfl, ⟨Annot.fold fun x gul hx => mink_mk_n0 (hkn d hd x hx), ?_⟩, Or.inr ⟨d, rfl, hkn d hd⟩⟩
+      refine ⟨rfl, ⟨Annot.fold (fun x gul hx => mink_mk_n0 (hkn d hd x hx)) (FuelSame.slot axis), ?_⟩,
+        Or.inr ⟨d, rfl, hkn d hd⟩⟩
       intro x hx gul t m y hm
       exact hfit x hx y (hslot hm)
     · cases h
@@ -568,7 +500,9 @@ theorem seven_core (hc : CodeOK lib code) {P : Noun → Prop} {f b g : Noun} {p 
     (hmk : ∀ {Q : Noun → Prop} {p' q' : Nomm}, (∀ x, Q x → P x) → Annot lib code' Q b p' →
       Annot lib code' (Img lib Q b) g q' → Annot lib code' Q f (Nomm.n7 p' q'))
     (hfold : ∀ {Q : Noun → Prop}, (∀ x, Q x → P x) → ∀ v x gul z, Q x → Mink lib gul [] x b (Tone.zero z) →
-      Mink lib gul [] z g (Tone.zero v) → Mink lib gul [] x f (Tone.zero v)) :
+      Mink lib gul [] z g (Tone.zero v) → Mink lib gul [] x f (Tone.zero v))
+    (hfuel : ∀ {Q : Noun → Prop}, (∀ x, Q x → P x) → RetsOn lib Q b → FuelSame lib Q b →
+      FuelSame lib (Img lib Q b) g → FuelSame lib Q f) :
     IHK lib code code' fold dat res stF P f (Nomm.n7 p q) := by
   intro sub st r h hsuf Q hQ
   simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
@@ -599,7 +533,8 @@ theorem seven_core (hc : CodeOK lib code) {P : Noun → Prop} {f b g : Noun} {p 
     refine ⟨?_, ?_⟩
     · show Annot lib code' Q f qq.1.1
       rw [hl]
-      refine Annot.fold fun x gul hx => ?_
+      refine Annot.fold (fun x gul hx => ?_)
+        (hfuel hQP (annot_safe_total K1.1 hs) (annot_safe_fuel K1.1 hs) (annot_safe_fuel K21 rfl))
       obtain ⟨z, hz⟩ := annot_safe_total K1.1 hs x gul hx
       exact hfold hQP v x gul z hx hz (annot_lit K21 v rfl z gul ⟨x, gul, hx, hz⟩)
     · intro x hx gul t m y hm
@@ -682,7 +617,13 @@ theorem n8_core (hc : CodeOK lib code) {P : Noun → Prop} {b c : Noun} {p r' q 
     refine ⟨?_, ?_⟩
     · show Annot lib code' Q (n3 (A 8) b c) qq.1.1
       rw [lit_eq hv]
-      refine Annot.fold fun x gul hx => ?_
+      have hsl : safeNomm l.1.1 = true := by
+        rcases hcases with ⟨x1, x2, h1, h2, rfl⟩ | rfl
+        · rw [lit_eq h1]; rfl
+        · simp only [safeNomm, Bool.and_eq_true] at hs
+          exact hs.1
+      refine Annot.fold (fun x gul hx => ?_)
+        (FuelSame.eight (annot_safe_total K1.1 hsl) (annot_safe_fuel K1.1 hsl) (annot_safe_fuel K31 rfl))
       have hb : ∃ z, Mink lib gul [] x b (Tone.zero z) := by
         rcases hcases with ⟨x1, x2, h1, h2, rfl⟩ | rfl
         · exact ⟨x1, annot_lit K1.1 x1 (lit_eq h1) x gul hx⟩
@@ -740,8 +681,9 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
       rw [lit_eq h1] at K11
       have K21 := K2.1
       rw [lit_eq h2] at K21
-      refine ⟨Annot.fold fun x gul hx =>
-        mink_mk_cons (annot_lit K11 x1 rfl x gul hx) (annot_lit K21 x2 rfl x gul hx), ?_⟩
+      refine ⟨Annot.fold (fun x gul hx =>
+        mink_mk_cons (annot_lit K11 x1 rfl x gul hx) (annot_lit K21 x2 rfl x gul hx))
+        (FuelSame.cons (annot_safe_total K11 rfl) (annot_safe_fuel K11 rfl) (annot_safe_fuel K21 rfl)), ?_⟩
       intro x hx gul t m y hm
       obtain ⟨m', u, w, hu, hw, rfl⟩ := hsem x hx gul t m y hm
       exact fits_litAnno (by rw [lit_val hc hA1 hQP K11 hx hu, lit_val hc hA2 hQP K21 hx hw])
@@ -799,10 +741,11 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
         have hsfit : Fits bl.less s' := hy x gul s' (hQP x hx) (nomm_mink hc hA1 (hQP x hx) hs')
         have hk : Fits s.1.2.sock s' := K1.2 x hx gul t m' s' hs'
         exact hdat bl d hd s.1.2.sock s' y gul hsfit hk (nomm_mink hc (hc bl nb hcode) hsfit hm')
-  | inline hA1 htot hA2 ih1 ih2 =>
+  | inline hA1 htot hA2 hfs ih1 ih2 =>
     exact seven_core hc hA1 hA2 ih1 ih2
-      (fun hQP a1 a2 => Annot.inline a1 (fun x gul hx => htot x gul (hQP x hx)) a2)
+      (fun hQP a1 a2 => Annot.inline a1 (fun x gul hx => htot x gul (hQP x hx)) a2 (hfs.mono hQP))
       (fun hQP _ x gul _ hx hz hzv => mink_mk_n2 hz (htot x gul (hQP x hx)) hzv)
+      (fun hQP hz h1 h3 => FuelSame.twoConst hz h1 (fun x gul hx => htot x gul (hQP x hx)) (hfs.mono hQP) h3)
   | n3 hA1 ih1 =>
     rename_i P b p
     intro sub st r h hsuf Q hQ
@@ -822,7 +765,7 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
     split at h
     · rename_i d hd hs
       cases h
-      refine ⟨Annot.fold fun x gul hx => ?_, ?_⟩
+      refine ⟨Annot.fold (fun x gul hx => ?_) (FuelSame.three (annot_safe_fuel K1.1 hs)), ?_⟩
       · rw [← wut_eq]; exact mink_mk_n3 (safe_known hc hA1 hQP K1 hs hd x gul hx)
       · intro x hx gul t m y hm
         obtain ⟨m', z, hz, rfl⟩ := hsem x hx gul t m y hm
@@ -850,7 +793,8 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
     split at h
     · rename_i a hd hs
       cases h
-      refine ⟨Annot.fold fun x gul hx => mink_mk_n4 (safe_known hc hA1 hQP K1 hs hd x gul hx), ?_⟩
+      refine ⟨Annot.fold (fun x gul hx => mink_mk_n4 (safe_known hc hA1 hQP K1 hs hd x gul hx))
+        (FuelSame.four (annot_safe_fuel K1.1 hs)), ?_⟩
       intro x hx gul t m y hm
       obtain ⟨m', a', hz, rfl⟩ := hsem x hx gul t m y hm
       have e := known_fits hd (K1.2 x hx gul t m' _ hz)
@@ -881,7 +825,8 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
     split at h
     · rename_i dp dq hdp hsp hdq hsq
       cases h
-      refine ⟨Annot.fold fun x gul hx => ?_, ?_⟩
+      refine ⟨Annot.fold (fun x gul hx => ?_)
+        (FuelSame.five (annot_safe_total K1.1 hsp) (annot_safe_fuel K1.1 hsp) (annot_safe_fuel K2.1 hsq)), ?_⟩
       · rw [← eqCode_eq]
         exact mink_mk_n5 (safe_known hc hA1 hQP K1 hsp hdp x gul hx) (safe_known hc hA2 hQP K2 hsq hdq x gul hx)
       · intro x hx gul t m y hm
@@ -916,7 +861,7 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
       have hp2 : pp.2 <:+ stF := (knowGo_suffix _ dat res q _ _ _ h).trans hsuf
       have K1 := ih1 sub st pp hp hp2 Q hQ
       have K2 := ih2 sub pp.2 r h hsuf Q hQ
-      refine ⟨Annot.six0 (safe_known hc hA1 hQP K1 hs hd) K2.1, ?_⟩
+      refine ⟨Annot.six0 (safe_known hc hA1 hQP K1 hs hd) K2.1 (annot_safe_fuel K1.1 hs), ?_⟩
       intro x hx gul t m y hm
       obtain ⟨m', z, hz, ⟨rfl, hzq⟩ | ⟨rfl, _⟩⟩ := hsem x hx gul t m y hm
       · exact K2.2 x hx gul t m' y hzq
@@ -925,7 +870,7 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
       have hp2 : pp.2 <:+ stF := (knowGo_suffix _ dat res r0 _ _ _ h).trans hsuf
       have K1 := ih1 sub st pp hp hp2 Q hQ
       have K3 := ih3 sub pp.2 r h hsuf Q hQ
-      refine ⟨Annot.six1 (safe_known hc hA1 hQP K1 hs hd) K3.1, ?_⟩
+      refine ⟨Annot.six1 (safe_known hc hA1 hQP K1 hs hd) K3.1 (annot_safe_fuel K1.1 hs), ?_⟩
       intro x hx gul t m y hm
       obtain ⟨m', z, hz, ⟨rfl, _⟩ | ⟨rfl, hzr⟩⟩ := hsem x hx gul t m y hm
       · cases known_fits hd (K1.2 x hx gul t m' _ hz)
@@ -945,14 +890,14 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
       · exact doubleInt_fits_right _ _ (K3.2 x hx gul t m' y hzr)
   | n7 hA1 hA2 ih1 ih2 =>
     exact seven_core hc hA1 hA2 ih1 ih2 (fun _ a1 a2 => Annot.n7 a1 a2)
-      (fun _ _ _ _ _ _ hz hzv => mink_mk_n7 hz hzv)
+      (fun _ _ _ _ _ _ hz hzv => mink_mk_n7 hz hzv) (fun _ hz h1 h2 => FuelSame.seven hz h1 h2)
   | n8 hA1 hA2 ih1 ih2 =>
     refine n8_core hc hA1 Annot.n0 hA2 ih1 ?_ ih2
     intro sub st r h hsuf Q hQ
     exact (knowGo_n0 h (fun x hx => (hQ x hx).2)).2.1
   | n9 hA1 hA2 ih1 ih2 =>
     exact seven_core hc hA1 hA2 ih1 ih2 (fun _ a1 a2 => Annot.n9 a1 a2)
-      (fun _ _ _ _ _ _ hz hzv => mink_mk_n9 hz hzv)
+      (fun _ _ _ _ _ _ hz hzv => mink_mk_n9 hz hzv) (fun _ hz h1 h2 => FuelSame.nine _ hz h1 h2)
   | n10 hax hA1 hA2 ih1 ih2 =>
     rename_i P axis v t0 p q
     intro sub st r h hsuf Q hQ
@@ -993,8 +938,9 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
         rw [lit_eq h1] at K11
         have K21 := K2.1
         rw [lit_eq h2] at K21
-        refine ⟨Annot.fold fun x gul hx =>
-          mink_mk_n10 hax (annot_lit K11 x1 rfl x gul hx) (annot_lit K21 x2 rfl x gul hx) hu, ?_⟩
+        refine ⟨Annot.fold (fun x gul hx =>
+          mink_mk_n10 hax (annot_lit K11 x1 rfl x gul hx) (annot_lit K21 x2 rfl x gul hx) hu)
+          (FuelSame.ten _ (annot_safe_total K21 rfl) (annot_safe_fuel K21 rfl) (annot_safe_fuel K11 rfl)), ?_⟩
         intro x hx gul t m y hm
         obtain ⟨m', a, b, ha, hb, he⟩ := hsem x hx gul t m y hm
         rw [lit_val hc hA1 hQP K11 hx ha, lit_val hc hA2 hQP K21 hx hb, hu] at he
@@ -1031,7 +977,8 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
       refine ⟨?_, ?_⟩
       · show Annot lib code' Q _ qq.1.1
         rw [lit_eq hv]
-        exact Annot.fold fun x gul hx => mink_mk_n11s tag (annot_lit K11 v rfl x gul hx)
+        exact Annot.fold (fun x gul hx => mink_mk_n11s tag (annot_lit K11 v rfl x gul hx))
+          (FuelSame.hintS tag (annot_safe_fuel K11 rfl))
       · intro x hx gul t m y hm
         obtain ⟨m', hm'⟩ := hsem x hx gul t m y hm
         exact fits_litAnno (lit_val hc hA1 hQP K11 hx hm')
@@ -1067,7 +1014,8 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
       refine ⟨?_, ?_⟩
       · show Annot lib code' Q _ qq.1.1
         rw [lit_eq hv]
-        refine Annot.fold fun x gul hx => ?_
+        refine Annot.fold (fun x gul hx => ?_)
+          (FuelSame.hintD tag (annot_safe_total K1.1 hs) (annot_safe_fuel K1.1 hs) (annot_safe_fuel K21 rfl))
         obtain ⟨c0, hc0⟩ := annot_safe_total K1.1 hs x gul hx
         exact mink_mk_n11d tag hc0 (annot_lit K21 v rfl x gul hx)
       · intro x hx gul t m y hm
@@ -1105,7 +1053,8 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
       refine ⟨?_, ?_⟩
       · show Annot lib code' Q _ qq.1.1
         rw [lit_eq hv]
-        refine Annot.fold fun x gul hx => ?_
+        refine Annot.fold (fun x gul hx => ?_)
+          (FuelSame.hintC _ _ (annot_safe_total K1.1 hs) (annot_safe_fuel K1.1 hs) (annot_safe_fuel K21 rfl))
         obtain ⟨c0, hc0⟩ := annot_safe_total K1.1 hs x gul hx
         exact mink_ctag_iff.mpr (mink_mk_n11d 0 hc0 (annot_lit K21 v rfl x gul hx))
       · intro x hx gul t m y hm
@@ -1116,7 +1065,7 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
       intro x hx gul t m y hm
       obtain ⟨m', t', hm'⟩ := hsem x hx gul t m y hm
       exact K2.2 x hx gul t' m' y hm'
-  | mean hA1 hA2 _hmb hl hcl ih1 ih2 =>
+  | mean hA1 hA2 _hmb hl hcl hfc ih1 ih2 =>
     rename_i P h0 f0 p q b k
     intro sub st r h hsuf Q hQ
     simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
@@ -1132,7 +1081,7 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
       (fun x gul y hx hm => hvfit y (hl x gul y (hQP x hx) hm) (by
         obtain ⟨m, hm'⟩ := mink_nomm hc hA1 (hQP x hx) hm
         exact K1.2 x hx gul [] m y hm'))
-      (fun x gul y hx hm => by rw [hvf]; exact hcl x gul y (hQP x hx) hm), ?_⟩
+      (fun x gul y hx hm => by rw [hvf]; exact hcl x gul y (hQP x hx) hm) (by rw [hvf]; exact hfc), ?_⟩
     intro x hx gul t m y hm
     obtain ⟨m', rfl, hm'⟩ := nommF_succ_inv hm
     simp only [nommStep] at hm'
@@ -1171,34 +1120,34 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
         have := hd x hx
         simp only [slot?_one, Option.some.injEq] at this
         exact this
-  | memo hh hA1 ih1 =>
+  | memo hh hA1 hfs ih1 =>
     intro sub st r h hsuf Q hQ
     have hQP : ∀ x, Q x → _ := fun x hx => (hQ x hx).1
     have K1 := ih1 sub st r h hsuf Q hQ
-    exact ⟨Annot.memo (fun x gul hx => hh x gul (hQP x hx)) K1.1, K1.2⟩
+    exact ⟨Annot.memo (fun x gul hx => hh x gul (hQP x hx)) K1.1 (hfs.mono hQP), K1.2⟩
   | crash hcr =>
     intro sub st r h hsuf Q hQ
     simp only [knowGo, if_true, Option.some.injEq] at h
     cases h
     exact ⟨Annot.crash hcr, fun _ _ _ _ _ _ hm => absurd hm nommF_n0_zero⟩
-  | fold hv =>
+  | fold hv hfs =>
     rename_i P f0 v
     intro sub st r h hsuf Q hQ
     simp only [knowGo, Option.some.injEq] at h
     cases h
-    refine ⟨Annot.fold fun x gul hx => hv x gul (hQ x hx).1, ?_⟩
+    refine ⟨Annot.fold (fun x gul hx => hv x gul (hQ x hx).1) (hfs.mono fun x hx => (hQ x hx).1), ?_⟩
     intro x hx gul t m y hm
     obtain ⟨m', rfl, hm'⟩ := nommF_succ_inv hm
     simp only [nommStep, Option.some.injEq, Tone.zero.injEq] at hm'
     exact fits_litAnno hm'.symm
-  | six0 hb hA1 ih1 =>
+  | six0 hb hA1 hfs ih1 =>
     intro sub st r h hsuf Q hQ
     have K1 := ih1 sub st r h hsuf Q hQ
-    exact ⟨Annot.six0 (fun x gul hx => hb x gul (hQ x hx).1) K1.1, K1.2⟩
-  | six1 hb hA1 ih1 =>
+    exact ⟨Annot.six0 (fun x gul hx => hb x gul (hQ x hx).1) K1.1 (hfs.mono fun x hx => (hQ x hx).1), K1.2⟩
+  | six1 hb hA1 hfs ih1 =>
     intro sub st r h hsuf Q hQ
     have K1 := ih1 sub st r h hsuf Q hQ
-    exact ⟨Annot.six1 (fun x gul hx => hb x gul (hQ x hx).1) K1.1, K1.2⟩
+    exact ⟨Annot.six1 (fun x gul hx => hb x gul (hQ x hx).1) K1.1 (hfs.mono fun x hx => (hQ x hx).1), K1.2⟩
   | n8g hA1 hA2 hA3 ih1 ih2 ih3 => exact n8_core hc hA1 hA2 hA3 ih1 ih2 ih3
   | n8l hb hA1 ih1 =>
     rename_i P b c y d q
@@ -1233,7 +1182,7 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
       refine ⟨?_, ?_⟩
       · show Annot lib code' Q _ qq.1.1
         rw [lit_eq hv]
-        refine Annot.fold fun x gul hx => ?_
+        refine Annot.fold (fun x gul hx => ?_) (FuelSame.one fun x hx => (hb x (A 0) (hQP x hx)).2)
         obtain ⟨hby, hxd⟩ := hb x gul (hQP x hx)
         exact mink_mk_n8 hby (annot_lit K11 v rfl _ gul ⟨x, y, gul, hx, hby, rfl⟩)
       · intro x hx gul t m w hm
