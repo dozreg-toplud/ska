@@ -1,4 +1,4 @@
-import lemmas.RunS.RunVwGate
+import lemmas.RunS.RunVwGateDef
 import lemmas.RunS.RunMede
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -136,11 +136,14 @@ theorem map_erase_mem (f : Nat → Nat) (d : Nat) : ∀ (l : List Nat) (x : Nat)
       · obtain ⟨y, hy, e''⟩ := map_erase_mem f d l x h'
         exact ⟨y, by rw [e2]; exact List.mem_cons_of_mem _ hy, e''⟩
 
+theorem aliasDst_renW (u : Nat → Nat) (p : Pole) : aliasDst (renPole u p) = (aliasDst p).map u := by
+  cases p <;> rfl
+
 /-- A read of a renamed op is the image of a read of the op (no injectivity asked). -/
 theorem aliasReads_renW (f : Nat → Nat) (op : Pole) {x : Nat} (h : x ∈ aliasReads (renPole f op)) :
     ∃ y ∈ aliasReads op, x = f y := by
   unfold Opt.aliasReads at h ⊢
-  rw [aliasDst_renV, poleRegs_renPole] at h
+  rw [aliasDst_renW, poleRegs_renPole] at h
   cases hd : aliasDst op with
   | none =>
     rw [hd] at h
@@ -161,7 +164,7 @@ theorem RdOps.map (f : Nat → Nat) : ∀ {K : List Pole} {S0 S : Nat → Prop},
         obtain ⟨ρ, hρ, rfl⟩ := aliasReads_renW f op hρ'
         exact hS ρ (h.uncons.1 ρ hρ))
       (RdOps.map f h.uncons.2 fun ρ (hρ : S0 ρ ∨ aliasDst op = some ρ) =>
-        hρ.elim (fun h' => Or.inl (hS ρ h')) (fun h' => Or.inr (by rw [aliasDst_renV, h']; rfl)))
+        hρ.elim (fun h' => Or.inl (hS ρ h')) (fun h' => Or.inr (by rw [aliasDst_renW, h']; rfl)))
 
 theorem erase2_mem {a b ρ : Nat} (h : ρ ∈ [a, b].erase b) : ρ = a := by
   by_cases e : a = b
@@ -742,6 +745,39 @@ theorem same (S : Nat → Prop) {s s' : GenSf TM} (hb : s'.g.blocks = s.g.blocks
   · rw [nR c e R h0 h1] at hy; exact absurd hy (by simp)
   · rw [nR c e R h0 h1] at hy; exact absurd hy (by simp)
 
+/-- **A step that files records and puts no op**: the records `R c` at each call `c`, newest first; their
+sources are of `S`, they cover `D`, and `C` holds only of registers of `S` at a block. -/
+theorem ofRecs {s s' : GenSf TM} (R : Nat → List (Nat × Need × Nat × Nat))
+    (hb : s'.g.blocks = s.g.blocks)
+    (hs : ∀ c, HoonMap.get s'.soft c = (HoonMap.get s.soft c).map fun e => { e with req := R c ++ e.req })
+    (hre : s.g.re ≤ s'.g.re) (hco : ∀ k, k < s.g.re → HoonMap.get s'.g.cond k = HoonMap.get s.g.cond k)
+    (hsrc : ∀ c, ∀ y ∈ R c, S (unproxy s'.g.cond y.1))
+    (hC : ∀ x b ρ, HoonMap.get s.g.blocks x = some b → C x ρ → S ρ)
+    (hD : ∀ c ρ, D c ρ → S ρ ∨ ∃ y ∈ R c, ρ ∈ flattenNeed y.2.1)
+    (hat : ∀ c, ∀ y ∈ R c, ∀ ρ ∈ flattenNeed y.2.1, s.g.re ≤ ρ ∨ D c ρ)
+    (hrr : ∀ c, ∀ y ∈ R c, y.1 < s'.g.re ∧ ∀ ρ ∈ flattenNeed y.2.1, ρ < s'.g.re)
+    (hnp : ∀ c, ∀ y ∈ R c, ∀ ρ ∈ flattenNeed y.2.1, HoonMap.get s'.g.cond ρ = none) :
+    FrontW S C D s s' := by
+  have nK : ∀ x b K, HoonMap.get s.g.blocks x = some b →
+      HoonMap.get s'.g.blocks x = some ⟨b.par, K ++ b.body, b.fin⟩ → K = [] := fun x b K h0 h1 => by
+    rw [hb] at h1
+    exact front_inj h1 (show HoonMap.get s.g.blocks x = some ⟨b.par, [] ++ b.body, b.fin⟩ from h0)
+  have nR : ∀ c e R', HoonMap.get s.soft c = some e →
+      HoonMap.get s'.soft c = some { e with req := R' ++ e.req } → R' = R c := fun c e R' h0 h1 =>
+    recs_inj h1 (by rw [hs, h0]; rfl)
+  refine ⟨⟨fun x b h0 => ⟨[], by rw [hb, h0]; rfl, RdOps.nil S, fun ρ h => Or.inl (hC x b ρ h0 h)⟩,
+      fun x hx => by rw [hb]; exact hx,
+      fun o e he => ⟨R o, by rw [hs, he]; rfl, fun y hy => Or.inl (hsrc o y hy), fun ρ h => hD o ρ h⟩⟩,
+    ⟨fun x b K h0 h1 d hd => ?_, fun c e R' h0 h1 y hy => ?_⟩, hre, hco,
+    fun x b K h0 h1 p hp => ?_, fun x b K h0 h1 d hd => ?_, fun c e R' h0 h1 y hy => ?_,
+    fun c e R' h0 h1 y hy => ?_, fun c h => by rw [hs, h]; rfl⟩
+  · rw [nK x b K h0 h1] at hd; exact absurd hd (by simp)
+  · rw [nR c e R' h0 h1] at hy; exact hat c y hy
+  · rw [nK x b K h0 h1] at hp; exact absurd hp (by simp)
+  · rw [nK x b K h0 h1] at hd; exact absurd hd (by simp)
+  · rw [nR c e R' h0 h1] at hy; exact hrr c y hy
+  · rw [nR c e R' h0 h1] at hy; exact hnp c y hy
+
 /-- **Two steps one after the other**: the fronts and the records of the second step go in front of those of
 the first; no side hypothesis. -/
 theorem append {C1 D1 C2 D2 : Nat → Nat → Prop} {s s1 s2 : GenSf TM}
@@ -894,6 +930,11 @@ abbrev FrD (sofp : TM SoftPart) (o : Nat) (sur : Sure LS) : Nat → Nat → Prop
 abbrev FrDs (sofp : TM SoftPart) (es : List (LazyEnt LS)) : Nat → Nat → Prop :=
   fun c ρ => ∃ e ∈ es, ∃ p, HoonMap.get sofp e.o = some p ∧ p.o = c ∧ ρ ∈ flattenNeed e.sure.ned
 
+/-- The registers of the requests of a need at the target `o`: its sure part there, every entry at its block
+(the consumer's text). -/
+abbrev FrCL (o : Nat) (l : Lazy LS) : Nat → Nat → Prop :=
+  fun x ρ => (x = o ∧ ρ ∈ flattenNeed l.sure.ned) ∨ ∃ e ∈ l.ents, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned
+
 theorem FrCs_cons (e : LazyEnt LS) (rest : List (LazyEnt LS)) (x ρ : Nat) :
     FrCs (e :: rest) x ρ ↔ FrC e.o e.sure x ρ ∨ FrCs rest x ρ := by
   constructor
@@ -904,6 +945,10 @@ theorem FrCs_cons (e : LazyEnt LS) (rest : List (LazyEnt LS)) (x ρ : Nat) :
   · rintro (⟨hx, hρ⟩ | ⟨e', he', hx, hρ⟩)
     · exact ⟨e, List.mem_cons_self, hx.symm, hρ⟩
     · exact ⟨e', List.mem_cons_of_mem _ he', hx, hρ⟩
+
+theorem FrCL_iff (o : Nat) (l : Lazy LS) (x ρ : Nat) :
+    FrCL o l x ρ ↔ FrCs (⟨o, [], l.sure⟩ :: l.ents) x ρ :=
+  (FrCs_cons ⟨o, [], l.sure⟩ l.ents x ρ).symm
 
 theorem bindS_someW {α β : Type} {x : CMS TM α} {f : α → CMS TM β} {s : GenSf TM} {r : β × GenSf TM}
     (h : (x >>= f) s = some r) : ∃ a s', x s = some (a, s') ∧ f a s' = some r := by
@@ -974,6 +1019,7 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.FrontV.ofBlocks
 #print axioms Formalization.SkaModel.Total.kernGate_frontV
 #print axioms Formalization.SkaModel.Total.FrontAt.ofWk1
+#print axioms Formalization.SkaModel.Total.FrontW.ofRecs
 #print axioms Formalization.SkaModel.Total.FrontW.append
 #print axioms Formalization.SkaModel.Total.FrontW.ofWk
 #print axioms Formalization.SkaModel.Total.walkEnts_fw
