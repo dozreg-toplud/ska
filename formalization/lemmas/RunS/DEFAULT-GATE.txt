@@ -55,7 +55,11 @@ A. AT THE DEFAULT GATE BY INTENT: the roots (named in the list of the script) an
   roots:   soundG (Fin/FinGapTop.lean)
   readers, lemmas/Fin/FinGapTop.lean: gapG
 
-  50 theorems (8 roots)
+  REASON: concludes `MackSame` / `FrameRel.mear` (`lemmas/Ska/Contract.lean`), which run the trap of a mean frame at the gate `A 0` by their definition (as `+mook` does), so (NEED-DET) is read at `A 0` (FIN; entry written by hand with the file, 2026-12-23, after the script's run)
+  roots:   mackSame_reb (Fin/FinMearCold.lean)
+  readers, lemmas/Fin/FinMearCold.lean: frameRel_mear_real
+
+  52 theorems (9 roots)
 
 B. THE REST: the files the script does not touch, and the statements that name a constant gate
 lemmas/Bwd/BwdSeam.lean
