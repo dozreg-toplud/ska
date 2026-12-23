@@ -457,6 +457,72 @@ theorem reqDst_fam {s : GenSf TM} {k r : Nat} (h : r ∈ reqDst s k) :
   obtain ⟨x, e, q, hx, hk, hq, hrq⟩ := dsts_reqOps1 (show r ∈ dsts (reqOps s.soft k) from h)
   exact ⟨x, e, hx, hk, Or.inr (Or.inl ⟨q, hq, hrq⟩)⟩
 
+/-! ## (Q-NODUP): one head block names no request register twice -/
+
+theorem dsts_flatMap {α : Type} (l : List α) (f : α → List Pole) :
+    dsts (l.flatMap f) = l.flatMap fun a => dsts (f a) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp only [List.flatMap_cons, dsts_append, ih]
+
+/-- The request destinations of a head block: the registers of the needs of the requests of the open calls whose
+head it is. -/
+theorem reqDst_eq (s : GenSf TM) (k : Nat) :
+    reqDst s k = ((TreapMap.tap s.soft).filter fun p => p.2.head == k).flatMap fun p =>
+      p.2.req.flatMap fun q => flattenNeed q.2.1 := by
+  show dsts (reqOps s.soft k) = _
+  rw [reqOps_split, dsts_append, dsts_none (fun op hop => by
+    obtain ⟨x, e, q, -, -, -, rfl⟩ := mem_celsOf hop
+    rfl), List.nil_append]
+  simp only [fillsOf, dsts_flatMap, dsts_fillOps]
+
+/-- A filter of a list of pairs with distinct keys whose hits share their key keeps at most one pair. -/
+theorem filter_le_one {α : Type} (P : Nat × α → Bool) :
+    ∀ {l : List (Nat × α)}, (l.map Prod.fst).Nodup →
+      (∀ p p', p ∈ l → p' ∈ l → P p = true → P p' = true → p.1 = p'.1) →
+      l.filter P = [] ∨ ∃ p ∈ l, l.filter P = [p]
+  | [], _, _ => Or.inl rfl
+  | a :: l, hnd, h => by
+    rw [List.map_cons, List.nodup_cons] at hnd
+    by_cases ha : P a = true
+    · right
+      refine ⟨a, List.mem_cons_self, ?_⟩
+      rw [List.filter_cons_of_pos ha]
+      have : l.filter P = [] := by
+        rw [List.filter_eq_nil_iff]
+        intro p' hp' hP'
+        have e := h a p' List.mem_cons_self (List.mem_cons_of_mem _ hp') ha hP'
+        exact hnd.1 (e ▸ List.mem_map.2 ⟨p', hp', rfl⟩)
+      rw [this]
+    · rw [List.filter_cons_of_neg ha]
+      rcases filter_le_one P hnd.2 (fun p p' hp hp' => h p p' (List.mem_cons_of_mem _ hp)
+        (List.mem_cons_of_mem _ hp')) with e | ⟨p, hp, e⟩
+      · exact Or.inl e
+      · exact Or.inr ⟨p, List.mem_cons_of_mem _ hp, e⟩
+
+/-- **(Q-NODUP)**: one head block names no request register twice.  `hok`: `StOK` (the head of a call is its
+label plus one, `CallShape.pos`, so a head block is the head of one call); `hcall`: `CallP.nodup` of every open
+call (`PreR.call`, at the walk's end by `run_preR_of`). -/
+theorem reqDst_nodup {s : GenSf TM} (hok : StOK s)
+    (hcall : ∀ o e, HoonMap.get s.soft o = some e → (e.req.reverse.flatMap fun q => flattenNeed q.2.1).Nodup)
+    (k : Nat) : (reqDst s k).Nodup := by
+  rw [reqDst_eq]
+  have hget : ∀ p ∈ TreapMap.tap s.soft, HoonMap.get s.soft p.1 = some p.2 :=
+    fun p hp => (TreapMap.mem_tap s.soft p.1 p.2).1 hp
+  rcases filter_le_one (fun p : Nat × SoftCall => p.2.head == k) (by
+        rw [List.nodup_iff_pairwise_ne, List.pairwise_map]
+        exact (TreapMap.tap_pairwise s.soft).imp fun h => h.1)
+      (fun p p' hp hp' h1 h2 => by
+        have e1 := (hok.dom.shape p.1 p.2 (hget p hp)).pos.2.2
+        have e2 := (hok.dom.shape p'.1 p'.2 (hget p' hp')).pos.2.2
+        have a1 : p.2.head = k := by simpa using h1
+        have a2 : p'.2.head = k := by simpa using h2
+        omega) with e | ⟨p, hp, e⟩
+  · rw [e]; exact List.nodup_nil
+  · rw [e, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+    have := nodup_flatMap_reverse p.2.req.reverse (fun q => flattenNeed q.2.1) (hcall p.1 p.2 (hget p hp))
+    rwa [List.reverse_reverse] at this
+
 /-- **`ReqDefs` from (FAM-HOME) and `StOK`**, with the two clauses that (FAM-HOME) does not pay as hypotheses:
 `nodup` (pairs 4 and 8 of the list of run one) and "no op of a raw block writes a request register" (pair 6, the
 half of the ops). -/
@@ -495,4 +561,5 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.preViewN_blk_defs
 #print axioms Formalization.SkaModel.Total.onceAll_preViewN
 #print axioms Formalization.SkaModel.Total.onceAll_preViewN_need
+#print axioms Formalization.SkaModel.Total.reqDst_nodup
 #print axioms Formalization.SkaModel.Total.reqDefs_fam
