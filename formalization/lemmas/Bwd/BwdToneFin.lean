@@ -18,8 +18,8 @@ reference:
 * **`escH_atA`**: the oracle of the converse is the oracle of the law over answers, at the answers of the
   reference and at the hybrid instance.  INPUTS: `NeedDetS` (NAMED, owner FIN; clauses `args`, `soft`, `trace`),
   `NeedDetT`, and the node facts `MeanFrames` at the instance.
-* `KonstE` ((K), NAMED until it is a conjunct of `NaryOKBL` / `MonoOKBL`), `HotT` (the field `hot` at `standT`,
-  NAMED until track RN1's follow-up gives the field its premise of a cell formula), `meanFrames_standH`: the
+* `KonstE` ((K) at one library: the conjunct `KonstL` of `NaryOKBL` / `MonoOKBL`, `BwdLiftTop.lean`, gives it),
+  `HotT` (the field `hot` at `standT`, NAMED until track RN1's follow-up gives the field its premise of a cell formula), `meanFrames_standH`: the
   node facts at the hybrid instance from (K), `HotT` and (C).
 * **`finMonoAtS_of_unary`**: `FinMonoAtS` of a compile by subject.
 -/
@@ -142,11 +142,13 @@ theorem fallL_blurH (hargs : ArgsDetS (gul := gul) code need) (b : Bell) (m : Bo
 
 /-! ## 3. The node facts at the hybrid instance -/
 
-/-- **(K)**, NAMED (until it is a conjunct of `NaryOKBL` / `MonoOKBL`, from FIN's `mackRel_tabX`): the constant
-of `+mean-konst` is `+mack` of the trap. -/
+/-- **(K) at one library**: the constant of `+mean-konst` is `+mack` of the trap.  The conjunct `KonstL` of
+`NaryOKBL` / `MonoOKBL` (`BwdLiftTop.lean`) is this at every library (`KonstL.here`). -/
 def KonstE (lib : Lib) (env : CallEnv) (code : Bell → Option Nomm) : Prop :=
   ∀ b n trap, meanKonst env b = some n → (∃ nb, code b = some nb) → SkaModel.Fits b.less trap →
     (∃ t, trap = C b.fol t) → MackRel lib trap n
+
+theorem KonstL.here {env : CallEnv} (h : KonstL env code) : KonstE libT env code := h libT
 
 /-- **The field `hot` of `MeanFrames` at `standT`**, NAMED (until track RN1's follow-up gives the field the
 premise of a cell formula; then it is `standT_hotE`, `BwdMackNode.lean`). -/

@@ -1,5 +1,6 @@
 import lemmas.Fin.FinGhostJ
 import lemmas.Bwd.BwdEnvTab
+import lemmas.Fin.FinMeanKonst
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -109,7 +110,8 @@ theorem naryOKBL_made_pure {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none)
     (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
     (hc0 : Drv.CacheOK c0)
     (h : Drv.compileAll T fuel l c0 [] = some (c, log))
-    (hen : ∀ e ∈ log, ∀ lib' : Lib, @Drv.Env2 lib' ⟨⟩ T e gul) {b : Bell} {s : Straight TM}
+    (hen : ∀ e ∈ log, ∀ lib' : Lib, @Drv.Env2 lib' ⟨⟩ T e gul)
+    (hK : ∀ e ∈ log, RunSpec.KonstL (e.env T) T.code) {b : Bell} {s : Straight TM}
     (hg : Drv.get c.nary b = some s) (hnew : Drv.get c0.nary b = Option.none) :
     ∃ nm, T.inl b = some nm ∧ RunSpec.NaryOKBL (gul := gul) (Drv.tabNeed c) T.code b nm s := by
   have hT : HotOK T :=
@@ -119,7 +121,7 @@ theorem naryOKBL_made_pure {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none)
   · rw [hnew] at ho
     cases ho
   · subst hb
-    refine ⟨nm, hinl, Total.naryOKBL_of_run_made hhot htb hls hcov hpart hw hc0 h hen hg hnew hinl ?_ ?_⟩
+    refine ⟨nm, hinl, Total.naryOKBL_of_run_made hhot htb hls hcov hpart hw hc0 h hen hK hg hnew hinl ?_ ?_⟩
     · intro e' he' hk' hb'
       have htb' : Drv.tabNeed c e'.b = some out.str.need := by rw [hb']; unfold Drv.tabNeed; rw [hg]; rfl
       have hinl' : T.inl e'.b = some nm := by rw [hb']; exact hinl
@@ -128,6 +130,18 @@ theorem naryOKBL_made_pure {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none)
       exact hcl
     · intro e' he' hk' hb' out' pes S
       exact capeNorm_of_run htb hn hmem hls h he hk S
+
+/-- **(K) at every environment of a compile on the table read off a state of the pokes**, at every library:
+FIN's `mackRel_tabX`. -/
+theorem konstL_tabX {L : LongB M} {j : JX M Total.Regs}
+    (hP : ∀ lib' : Lib, haveI : Comp.LibAt lib' := ⟨⟩; InvPS (libS := lib') (gul := gul) L j)
+    (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) (e : Drv.Ev) :
+    RunSpec.KonstL (e.env (tabX sccFuelX L j sccs scc inl)) (tabX sccFuelX L j sccs scc inl).code := by
+  intro lib' b n trap hk hb hfit hcell
+  obtain ⟨nb, hb⟩ := hb
+  obtain ⟨t0, hcell⟩ := hcell
+  haveI : Comp.LibAt lib' := ⟨⟩
+  exact mackRel_tabX (libS := lib') (gul := gul) (hP lib') sccFuelX sccs scc inl hk hb hfit hcell
 
 /-- **(1) of the twin: behind a run at a state with `InvPS` at every library**, from a start cache with
 (SURE-READ) and (SURE-READ-T) at every library: an entry the run made is `NaryOKBL` at the needs of the cache
@@ -157,7 +171,8 @@ theorem runAt_ghostL {L : LongB M} {j : JX M Total.Regs}
       ⟨fun b sur hb => (hr0 lib' b sur hb).1, fun b sur hb => (hr0 lib' b sur hb).2⟩ hrun e he
   rw [tabX_eq hi hT', tabX0_scc hT hT', ← hE]
   exact naryOKBL_made_pure (tabX_hot sccFuelX L j sccs0 scc0 _)
-    (sockNorm_tabX hPs.invP.invK.invB sccFuelX j sccs0 scc0 _) htb hls hcv hpart hwh hc0 hrun hen hg hnew
+    (sockNorm_tabX hPs.invP.invK.invB sccFuelX j sccs0 scc0 _) htb hls hcv hpart hwh hc0 hrun hen
+    (fun e _ => konstL_tabX hP sccs0 scc0 _ e) hg hnew
 
 /-- **Behind a run at a state with `InvPS`**, from a start cache with (SURE-READ) and (SURE-READ-T): the cache
 behind has (SURE-READ-T).  At the section's library and gate. -/
@@ -184,7 +199,8 @@ theorem monoOKBL_of_unary_start {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.no
     {fuel : Nat} {c : Drv.Cache} {log : List Drv.Ev} {scc order : List Bell}
     {func : Bell} {s : Straight TM} {c' : Drv.Cache} {log' : List Drv.Ev}
     (hu : Drv.compileUnary T fuel scc order func c log = some (s, c', log'))
-    (hen : ∀ e ∈ log', ∀ lib' : Lib, @Drv.Env2 lib' ⟨⟩ T e gul) :
+    (hen : ∀ e ∈ log', ∀ lib' : Lib, @Drv.Env2 lib' ⟨⟩ T e gul)
+    (hK : ∀ e ∈ log', RunSpec.KonstL (e.env T) T.code) :
     ∃ nm, T.code func = some nm ∧ RunSpec.MonoOKBL (gul := gul) (Drv.tabNeed c') T.code nm s := by
   unfold Drv.compileUnary at hu
   simp only [Option.bind_eq_some_iff] at hu
@@ -192,7 +208,7 @@ theorem monoOKBL_of_unary_start {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.no
   simp only [Option.map_eq_some_iff, Prod.mk.injEq] at hu
   obtain ⟨s', hs', rfl, rfl, rfl⟩ := hu
   exact ⟨nm, hnm, _, sndOf T.code, compileUnary_tab hhot h1, fun lib' => (hen _ List.mem_cons_self lib').1.1, hs',
-    (hen _ List.mem_cons_self libS).2.1, (hen _ List.mem_cons_self libS).2.2⟩
+    (hen _ List.mem_cons_self libS).2.1, (hen _ List.mem_cons_self libS).2.2, hK _ List.mem_cons_self⟩
 
 /-- **(2) of the twin: the gated fact of a certificate at one environment for every library**: under `InvPS` of
 the state at every library and (SURE-READ), (SURE-READ-T) of the start cache at every library, the straight of the
@@ -210,6 +226,7 @@ theorem monoCert_monoOKBL {L : LongB M} {j : JX M Total.Regs} {c0 cf : Drv.Cache
     exact envT_of_unary_tabX (libS := lib') (gul := gul) (hP lib') hi hT hsame hls hc0
       ⟨fun b sur hb => (hr0 lib' b sur hb).1, fun b sur hb => (hr0 lib' b sur hb).2⟩ h hu e he
   exact monoOKBL_of_unary_start (tabX_hot sccFuelX L j sccs scc inl) hu hen
+    (fun e _ => konstL_tabX hP sccs scc inl e)
 
 /-! ## (GK-READ-T) of the state behind a poke -/
 
