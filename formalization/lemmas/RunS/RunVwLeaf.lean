@@ -53,9 +53,10 @@ theorem VwF.same {s s' : GenSf TM} {H : List Nat} {t : Jmp} (hbl : s'.g.blocks =
   · show ArgND (viewE F s') ∧ ArgNS (viewE F s') t.there X
     rw [hV]
     exact ⟨hND, hNS _ ht⟩
-  · show SrcNDv (viewE F s') s'
+  · refine ⟨?_, SrcAp.eq hc hso hsp h0.2⟩
+    show SrcNDv (viewE F s') s'
     rw [hV]
-    exact SrcNDv.eq hc hso h0
+    exact SrcNDv.eq hc hso h0.1
 
 /-! ## 2. A goal with a need, the view the same under another list of entries -/
 
@@ -65,19 +66,21 @@ theorem VwN.viewEq {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS
     (hth : nex.th.there = th.there) (hsu : flattenNeed nex.laz.sure.ned = flattenNeed laz.sure.ned)
     (hc : sb.g.cond = sa.g.cond) (hso : sb.soft = sa.soft)
     (hV : ∀ F, FlightOK sa F → FlightApart sa laz F →
-      viewE (nex.laz.ents ++ F) sb = viewE (laz.ents ++ F) sa) : VwN sa sb laz th nex := by
+      viewE (nex.laz.ents ++ F) sb = viewE (laz.ents ++ F) sa ∧
+        (SrcAp (laz.ents ++ F) sa → SrcAp (nex.laz.ents ++ F) sb)) : VwN sa sb laz th nex := by
   refine ⟨fun F hF hA => ?_, fun F X hF hA _ _ hND hNS => ?_, fun F hF hA _ h0 => ?_⟩
-  · have e := hV F hF hA
+  · have e := (hV F hF hA).1
     exact LiveRel.same (fun k r h => by rw [e] at h; exact h)
       (fun h' hh' => by rw [List.mem_singleton.1 hh', hth]; exact List.mem_singleton.2 rfl)
       (fun r hr => by rw [hsu]; exact hr)
   · show ArgND (viewE (nex.laz.ents ++ F) sb) ∧
       ArgNS (viewE (nex.laz.ents ++ F) sb) nex.th.there (flattenNeed nex.laz.sure.ned ++ X)
-    rw [hV F hF hA, hth, hsu]
+    rw [(hV F hF hA).1, hth, hsu]
     exact ⟨hND, hNS⟩
-  · show SrcNDv (viewE (nex.laz.ents ++ F) sb) sb
-    rw [hV F hF hA]
-    exact SrcNDv.eq hc hso h0
+  · refine ⟨?_, (hV F hF hA).2 h0.2⟩
+    show SrcNDv (viewE (nex.laz.ents ++ F) sb) sb
+    rw [(hV F hF hA).1]
+    exact SrcNDv.eq hc hso h0.1
 
 /-! ## 3. Two lists of entries with the same fills -/
 
@@ -153,6 +156,28 @@ theorem viewE_entsEq {ents ents' F : List (LazyEnt LS)} {s s' : GenSf TM} (hbl :
       rw [entSoftL_flat, entSoftL_flat, List.flatMap_append, List.flatMap_append, hsoft k, f2]
     rw [viewE_ne _ s' hk, viewE_ne _ s hk, hbl, hc, hso, e1, e2]
 
+/-- **(SRC-AP) of two lists of entries with the same fills at the end of every head block** (the twin of
+`viewE_entsEq`, 2026-12-23, ruling (P1)): the proxies and the calls are the same. -/
+theorem SrcAp.entsEq {ents ents' F : List (LazyEnt LS)} {s s' : GenSf TM}
+    (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft)
+    (hsoft : ∀ k, ents'.flatMap (softF s' k) = ents.flatMap (softF s k))
+    (hF : ∀ e ∈ F, softHome s' e.o = softHome s e.o) (h : SrcAp (ents ++ F) s) : SrcAp (ents' ++ F) s' := by
+  intro o c hc' q hq e' he' hh hm
+  rw [hso] at hc'
+  rw [hc] at hm
+  rcases List.mem_append.1 he' with he | he
+  · have hx : unproxy s.g.cond q.1 ∈ ents'.flatMap (softF s' c.head) :=
+      List.mem_flatMap.2 ⟨e', he, by unfold softF; rw [hh]; simpa using hm⟩
+    rw [hsoft] at hx
+    obtain ⟨e, he0, hx0⟩ := List.mem_flatMap.1 hx
+    unfold softF at hx0
+    by_cases hb : (softHome s e.o == some c.head) = true
+    · rw [if_pos hb] at hx0
+      exact h o c hc' q hq e (List.mem_append_left _ he0) (by simpa using hb) hx0
+    · rw [if_neg hb] at hx0
+      cases hx0
+  · exact h o c hc' q hq e' (List.mem_append_right _ he) (by rw [← hF e' he]; exact hh) hm
+
 /-! ## 4. Entries that name no register -/
 
 /-- Entries whose needs name no register have no fill: the view without them is the same view. -/
@@ -181,7 +206,8 @@ theorem VwN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS
   · rw [hE] at hND hNS
     exact h.arg F X hF (hA F) hFr (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (hsub r hm)⟩) hND hNS
   · rw [hE] at h0
-    exact h.src F hF (hA F) (fun e he r hr => ⟨(hFr e he r hr).1, fun hm => (hFr e he r hr).2 (hsub r hm)⟩) h0
+    exact h.src F hF (hA F) (fun e he r hr => ⟨(hFr e he r hr).1, fun hm => (hFr e he r hr).2 (hsub r hm)⟩)
+      ⟨h0.1, h0.2.mono (fun e he => List.mem_append_right _ he)⟩
 
 /-! ## 5. The base state with `re-gen` set back -/
 
@@ -204,7 +230,7 @@ theorem VwN.rewBase {sa sa' sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : Nex
       (by rw [hV]; exact hNS)
   · exact h.src F (hF' F hF) (hA' F hA)
       (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr).1 hre, (hFr e he r hr).2⟩)
-      (by rw [hV]; exact SrcNDv.eq hc hso h0)
+      ⟨by rw [hV]; exact SrcNDv.eq hc hso h0.1, SrcAp.eq hc hso hsp h0.2⟩
 
 /-! ## 6. Fewer entries in the view -/
 
@@ -300,7 +326,7 @@ theorem VwF.emit0 {s1 s0 : GenSf TM} {b : Blob} {surN : Sure LS} {H : List Nat}
           obtain ⟨b0, hb0, _⟩ := viewE_viewOf E s0 hv
           have := (hok0.lab k b0 hb0).1
           omega
-    refine ⟨fun F _ => ?_, fun F X _ _ _ _ _ => ⟨?_, ?_⟩, fun F _ _ _ => ?_⟩
+    refine ⟨fun F _ => ?_, fun F X _ _ _ _ _ => ⟨?_, ?_⟩, fun F _ _ _ => ⟨?_, ?_⟩⟩
     · intro h' _ r hr
       obtain ⟨bb, hbb⟩ := hr.some
       rw [hnone] at hbb
@@ -311,6 +337,10 @@ theorem VwF.emit0 {s1 s0 : GenSf TM} {b : Blob} {surN : Sure LS} {H : List Nat}
     · intro y b' j hb'
       rw [hnone] at hb'
       cases hb'
+    · intro o c hc'
+      have hc0 : HoonMap.get s0.soft o = some c := hc'
+      have := hok0.key_lt hc0
+      omega
     · intro o c hc'
       have hc0 : HoonMap.get s0.soft o = some c := hc'
       have := hok0.key_lt hc0
@@ -386,7 +416,7 @@ theorem VwN.emitEnd {s1 s0 : GenSf TM} {b : Blob} {laz : Lazy LS} {surN : Sure L
       (fun j hj => by have := getJmps_tgtV hj; rw [hfin] at this; cases this) hread
       (fun t ht => by rw [hfin] at ht; cases ht) (fun r hr => by cases hr)
   refine ⟨fun F hF _ => ?_, fun F X hF _ _ _ hND _ => ⟨(K F hF).2.1 hND.dropEnts, (K F hF).2.2.1 _⟩,
-    fun F hF _ _ hS => (K F hF).2.2.2 hS.dropEnts⟩
+    fun F hF _ _ hS => (K F hF).2.2.2 ⟨hS.1.dropEnts, hS.2.mono (fun e he => List.mem_append_right _ he)⟩⟩
   show LiveRel _ (viewE F (emitS s0 b)) _ _ [s0.g.bo] (flattenNeed surN.ned)
   intro h' hh' r hr
   rcases (K F hF).1 h' hh' r hr with h | ⟨_, h, hh, _⟩
@@ -449,7 +479,8 @@ structure VwH (sa sb : GenSf TM) (H H' : List Nat) : Prop where
   live : ∀ F : List (LazyEnt LS), FlightOK sa F → LiveRel (viewE F sa) (viewE F sb) H [] H' []
   arg : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F → ArgND (viewE F sa) →
     (∀ h ∈ H, ArgNS (viewE F sa) h X) → ArgND (viewE F sb) ∧ ∀ h' ∈ H', ArgNS (viewE F sb) h' X
-  src : ∀ F : List (LazyEnt LS), FlightOK sa F → SrcNDv (viewE F sa) sa → SrcNDv (viewE F sb) sb
+  src : ∀ F : List (LazyEnt LS), FlightOK sa F → SrcNDv (viewE F sa) sa ∧ SrcAp F sa →
+    SrcNDv (viewE F sb) sb ∧ SrcAp F sb
 
 /-- **An extension, then a call toward a flat goal with the heads that the extension handed back.** -/
 theorem VwH.then {sa s1 sb : GenSf TM} {H H1 : List Nat} {nex : NextL LS} (h1 : VwH sa s1 H H1)
@@ -521,7 +552,7 @@ theorem VwH.emitKeep {s1 s0 : GenSf TM} {b : Blob} {H : List Nat}
     (hH : ∀ h ∈ H, h < s0.g.bo) : VwH s1 (emitS s0 b) H (s0.g.bo :: H) := by
   by_cases h0 : s0.g.bo = 0
   · have hnone := viewE_emitS_none b hok0 h0
-    refine ⟨fun F _ => ?_, fun F X _ _ _ => ⟨?_, fun h' _ => ?_⟩, fun F _ _ => ?_⟩
+    refine ⟨fun F _ => ?_, fun F X _ _ _ => ⟨?_, fun h' _ => ?_⟩, fun F _ _ => ⟨?_, ?_⟩⟩
     · intro h' _ r hr
       obtain ⟨bb, hbb⟩ := hr.some
       rw [hnone] at hbb
@@ -532,6 +563,10 @@ theorem VwH.emitKeep {s1 s0 : GenSf TM} {b : Blob} {H : List Nat}
     · intro y b' j hb'
       rw [hnone] at hb'
       cases hb'
+    · intro o c hc'
+      have hc0 : HoonMap.get s0.soft o = some c := hc'
+      have := hok0.key_lt hc0
+      omega
     · intro o c hc'
       have hc0 : HoonMap.get s0.soft o = some c := hc'
       have := hok0.key_lt hc0
@@ -629,9 +664,10 @@ theorem VwN.endEq {sa sb sb' : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL
     rw [hV]
     exact a
   · have a := h.src F hF hA hFr hS
+    refine ⟨?_, SrcAp.eq hc hso hsp a.2⟩
     show SrcNDv (viewE (nex.laz.ents ++ F) sb') sb'
     rw [hV]
-    exact SrcNDv.eq hc hso a
+    exact SrcNDv.eq hc hso a.1
 
 /-- **`+emit` of one block toward the goal's target, handing back the goal's entries at the new block** with a
 sure need `laz'.sure`: the entries of the goal stay in flight (the instance `F := laz.ents ++ F` of `vw_emit`);
@@ -662,7 +698,7 @@ theorem VwN.emitKeep {s1 s0 : GenSf TM} {b : Blob} {laz laz' : Lazy LS} {th : Jm
       ArgNS (viewE (laz'.ents ++ F) (emitS s0 b)) s0.g.bo (flattenNeed laz'.sure.ned ++ X)
     rw [hents]
     exact ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩
-  · show SrcNDv (viewE (laz'.ents ++ F) (emitS s0 b)) (emitS s0 b)
+  · show SrcNDv (viewE (laz'.ents ++ F) (emitS s0 b)) (emitS s0 b) ∧ SrcAp (laz'.ents ++ F) (emitS s0 b)
     rw [hents]
     exact (K F hF).2.2.2 hS
 
