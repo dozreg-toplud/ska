@@ -771,6 +771,8 @@ structure LoopS (cal : List Nat) (sur : NeedOrd) (kk : Sock) (ned : Need) (som :
   /-- (REC-W), since 2026-12-22 (run 40): the registers of the needs of the records are distinct, when the need
   names no register twice (the records are at leaves of the need that are apart) -/
   rdis : (flattenNeed ned).Nodup → (R.reverse.flatMap fun z => flattenNeed z.2.1).Nodup
+  /-- (REQ-PRE), since 2026-12-23 (run 43): the prefix of a record is not 0 -/
+  rpre : ∀ z ∈ R, z.2.2.2 ≠ 0
 
 theorem takeRec_one {u : Nat → Nat} {m : Regs} {r : Nat} {v : Noun} {ned : Need} {nd pr : Nat}
     (hu : u r = r) (hr : read r m = some v) (hl : noLax ned = true) :
@@ -796,7 +798,7 @@ theorem loopS_atom (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o n x nd pr : N
   obtain ⟨rfl, rfl⟩ := e
   refine ⟨hprep.congr (fun y => ?_), hsp, fun y => ?_, fun q hq => (by cases hq), fun q hq => ?_, (by simp),
     fun z hz => ?_, fun u m hm => ?_, fun Sh _ h z hz => ?_, List.pairwise_singleton _ _,
-    fun q hq => (by cases hq), fun h => (by simpa using h)⟩
+    fun q hq => (by cases hq), fun h => (by simpa using h), fun z hz => (by simp at hz; subst hz; exact softRel_pre_ne hrel)⟩
   · by_cases h1 : y = sp.o
     · subst h1; simp [hne.symm, immOps]
     · by_cases h2 : y = c.head
@@ -844,7 +846,7 @@ theorem loopS_seq {cal : List Nat} {sur : NeedOrd} {kk : Sock} {p q ned : Need} 
   have hre2 := L2.prep.re_le
   refine ⟨((h0.trans L1.prep).trans L2.prep).congr (fun y => ?_), by rw [L2.sofp, L1.sofp, h0p], fun y => ?_,
     fun x hx => ?_, fun x hx => ?_, ?_, fun z hz => ?_, fun u m hm => ?_, fun Sh hS h z hz => ?_, ?_,
-    fun x hx z hz hm => ?_, fun hn => ?_⟩
+    fun x hx z hz hm => ?_, fun hn => ?_, fun z hz => (List.mem_append.1 hz).elim (L2.rpre z) (L1.rpre z)⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps_append]
     · by_cases h2 : y = c.head
@@ -971,7 +973,7 @@ theorem loopS_nil (cal : List Nat) (sur : NeedOrd) (kk : Sock) (som : Noun) (nd 
     fun q hq => (by cases hq), List.nodup_nil, fun z hz => (by cases hz), fun u m _ => ⟨[], rfl,
     fun t ht => (by cases ht), ⟨rfl, fun m y _ => rfl, fun _ _ _ _ q hq => (by cases hq)⟩⟩,
     fun _ _ _ z hz => (by cases hz), List.Pairwise.nil, fun _ _ z hz => (by cases hz),
-    fun _ => List.nodup_nil⟩
+    fun _ => List.nodup_nil, fun z hz => (by cases hz)⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps]
     · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
@@ -988,7 +990,7 @@ theorem loopS_this (cal : List Nat) (sur : NeedOrd) (kk : Sock) {r : Nat} {som :
     fun q hq => (by cases hq), List.nodup_nil, fun z hz => (by cases hz), fun u m _ => ⟨[], rfl,
     fun t ht => (by cases ht), ⟨rfl, fun m y hy => ?_, fun t ht => (by cases ht)⟩⟩,
     fun _ _ _ z hz => (by cases hz), List.Pairwise.nil, fun _ _ z hz => (by cases hz),
-    fun _ => List.nodup_nil⟩
+    fun _ => List.nodup_nil, fun z hz => (by cases hz)⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps]
     · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
@@ -1167,6 +1169,8 @@ structure GateS (cal : List Nat) (sur : NeedOrd) (kk : Sock) (T : Taken) (o : Na
   apart : ∀ q ∈ KB, ∀ z ∈ R, q.1 ∉ flattenNeed z.2.1
   /-- (REC-W), since 2026-12-22 (run 40): the registers of the needs of the records are distinct -/
   rdis : (R.reverse.flatMap fun z => flattenNeed z.2.1).Nodup
+  /-- (REQ-PRE), since 2026-12-23 (run 43): the prefix of a record is not 0 -/
+  rpre : ∀ z ∈ R, z.2.2.2 ≠ 0
 
 /-- **The gate of `+mede` at an entry at a soft label** (Hoon line 5975): `GateS` for the request at the label,
 whose registers are those of the entry's need or new ones. -/
@@ -1227,7 +1231,7 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
     refine ⟨KB, KH, R, ⟨?_, by rw [L.sofp], L.soft, fun q hq => hD _ (L.kb q hq), fun q hq => ?_, L.khnd,
       fun q hq q' hq' => ?_,
       fun z hz => ⟨(L.recs z hz).1, fun r hr => hD _ ((L.recs z hz).2 r hr)⟩, fun z hz r hr q' hq' => ?_,
-      fun u m hm => ?_, L.apart, L.rdis hnd'⟩, ned', g1, h3', hlook, fun Sh hS h0 h1 z hz => L.shp Sh hS (by
+      fun u m hm => ?_, L.apart, L.rdis hnd', L.rpre⟩, ned', g1, h3', hlook, fun Sh hS h0 h1 z hz => L.shp Sh hS (by
         rcases hnpv with e | e
         · rw [e]; exact h0
         · rw [e]; exact h1) z hz, L.nod⟩

@@ -174,7 +174,7 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
     refine ⟨⟨fun _ => [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ x hx => (by cases hx),
       fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
       fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx),
-      fun _ _ _ => List.nodup_nil⟩,
+      fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx)⟩,
       Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
       rw [hg', hg1]; exact Prep.re s.g _ hre1
@@ -265,7 +265,11 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
         · simp only [if_pos ho]
           simpa using hndn
         · simp only [if_neg ho]
-          exact List.nodup_nil)⟩, ?_, ?_⟩
+          exact List.nodup_nil), (fun o0 x hx => by
+        have hx' : x ∈ (if o0 = p.o then [(g1.re, ned', node', pre')] else []) := hx
+        by_cases ho : o0 = p.o
+        · rw [if_pos ho] at hx'; simp at hx'; subst hx'; exact softRel_pre_ne hrel
+        · rw [if_neg ho] at hx'; cases hx')⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]
@@ -575,7 +579,8 @@ theorem WkS.ownAll {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenS
   obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
   refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_, rfl, rfl⟩
   rcases List.mem_append.1 hq with hq | hq
-  · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq)
+  · have hR := w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq
+    exact Or.inr ⟨hR.1, hR.2, w.rpre x q hq⟩
   · exact Or.inl hq
 
 /-- (DEFS) of a walk with records: an op put in front defines a new register or a register of a request, and so
