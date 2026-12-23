@@ -171,7 +171,7 @@ theorem fastKeepsXON (Ar : Arms M TM (JX M Regs) H (CRX M)) (hA : Ar.fastPoke = 
         simp only [Bool.false_eq_true, if_false, Option.some.injEq] at hq
         subst hq
         exact ⟨⟨⟨hI.inv.scan.invB, hI.inv.scan.memo, hR⟩, hI.inv.cover, hI.inv.callsIn, hI.inv.flags, hI.inv.sccs,
-          hI.inv.nary, hI.inv.inl, hI.inv.tidy⟩, hI.mono⟩
+          hI.inv.nary, hI.inv.inl, hI.inv.tidy, hI.inv.cok⟩, hI.mono⟩
       | true =>
         simp only [if_true] at hq
         cases hc : coleUpdate reg.core reg.arms (fun _ _ => false) (allSeeks st.long.code)
@@ -186,10 +186,10 @@ theorem fastKeepsXON (Ar : Arms M TM (JX M Regs) H (CRX M)) (hA : Ar.fastPoke = 
             subst e
             simp only [if_true]
             exact ⟨⟨⟨hI.inv.scan.invB, hI.inv.scan.memo, hR⟩, hI.inv.cover, hI.inv.callsIn, hI.inv.flags,
-              hI.inv.sccs, hI.inv.nary, hI.inv.inl, hI.inv.tidy⟩, hI.mono⟩
+              hI.inv.sccs, hI.inv.nary, hI.inv.inl, hI.inv.tidy, hI.inv.cok⟩, hI.mono⟩
           · simp only [he, if_false]
             refine ⟨⟨⟨hI.inv.scan.invB, hI.inv.scan.memo, hR⟩, hI.inv.cover, hI.inv.callsIn, hI.inv.flags,
-              hI.inv.sccs, ?_, inlInv_empty _ _, hI.inv.tidy⟩, ?_⟩
+              hI.inv.sccs, ?_, inlInv_empty _ _, hI.inv.tidy, cacheOK_emptyX⟩, ?_⟩
             · intro k s hk
               have h1 := (Treap.mem_tap _ k s).mp (tbl_get_mem _ k s hk)
               simp [dropCache, Treap.get_empty] at h1

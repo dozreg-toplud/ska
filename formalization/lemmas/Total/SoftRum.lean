@@ -285,8 +285,8 @@ theorem softDoneL_rum (hS : SoftStepN) (hC : SoftCensus) {need : Bell → Option
 
 /-- **`Opt.SoftRum` from the invariant of the open calls at s3 and the census of one `softEmit`.** -/
 theorem softRum_of_census (hP : SoftPre) (hC : SoftCensus) : Opt.SoftRum := by
-  intro env code nm nex s1 cape nedF g2 s3 g3 hsof hh hc ha hrun hpre hcol hco hM hsome hD
-  obtain ⟨P, hR, hT, hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco
+  intro env code nm nex s1 cape nedF g2 s3 g3 hes hno hsof hh hc ha hrun hpre hcol hco hM hsome hD
+  obtain ⟨P, hR, hT, hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc ha hrun hpre hcol hco
   obtain ⟨nex', s1', nedF', g2', bak, sur, hrun', -, hcol', -, -, -, -, -, -, -, hres⟩ :=
     memberRes_ret hsof hh hc ha cape (A 0)
   rw [hrun] at hrun'

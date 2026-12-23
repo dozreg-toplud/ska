@@ -163,6 +163,59 @@ def sccArmX (fS : SccFuel M) (fC : UnaFuel M R) :
                 inl := inlWrite (tabX fS L j c.sccs scc c.rest.inl) (ordX fS L j c.sccs scc)
                   ((Treap.tap L.code).length + 1) (newBells u.1.nary c.nary) c.rest.inl } })
 
+/-- **`+compile-scc` with the cut keeps `CacheOK`.** -/
+theorem demandScc_cacheOK {T : Drv.Tab} {n : Nat} {pl : List (List Bell × List Bell)} {roots : List Bell}
+    {c : Drv.Cache} {u : Drv.Cache × List Drv.Ev} (hc : Drv.CacheOK c)
+    (h : demandScc T n pl roots c = some u) : Drv.CacheOK u.1 := by
+  unfold demandScc at h
+  obtain ⟨q, hq, rfl⟩ := Option.map_eq_some_iff.mp h
+  have h3 := compileAllD_fst T n pl c []
+  rw [hq] at h3
+  have hall : Drv.compileAll T n pl c [] = some q.1 := h3.symm
+  obtain ⟨hc1, -⟩ := Drv.compileAll_ok pl c [] q.1.1 q.1.2 hc (fun _ h => by cases h) hall
+  exact cacheOK_prune _ hc1
+
+/-- **`+compile-scc` of the instance keeps "no `%lax` in `sure.cache`"**, from a cache with `CacheOK`. -/
+theorem sccArmX_sure {fS : SccFuel M} {fC : UnaFuel M R} {L : LongB M} {j : JX M R} {scc : M Bell Unit}
+    {c : PokeM.Cache M TM (CRX M)} {h : H} (hc : Drv.CacheOK (cacheOf c))
+    (hs : ∀ b nd, Treap.get c.rest.sure b = some nd → ordNoLax nd = true)
+    {u : M Bell (Straight TM) × PokeM.Cache M TM (CRX M)} (hu : sccArmX fS fC scc L j h c = some u) :
+    ∀ b nd, Treap.get u.2.rest.sure b = some nd → ordNoLax nd = true := by
+  unfold sccArmX at hu
+  cases hh : (tapKeys scc).head? with
+  | none =>
+    simp only [hh, Option.some.injEq] at hu
+    subst hu
+    exact hs
+  | some func =>
+    simp only [hh] at hu
+    obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
+    unfold sccRunX at hw
+    exact writeBack_p hs (demandScc_cacheOK hc hw).sure
+
+
+/-- **`+compile-scc` of the instance keeps `CacheOK` of the cache of the driver** (run twenty-six). -/
+theorem sccArmX_cok {fS : SccFuel M} {fC : UnaFuel M R} {L : LongB M} {j : JX M R} {scc : M Bell Unit}
+    {c : PokeM.Cache M TM (CRX M)} {h : H} (hc : Drv.CacheOK (cacheOf c))
+    {u : M Bell (Straight TM) × PokeM.Cache M TM (CRX M)} (hu : sccArmX fS fC scc L j h c = some u) :
+    Drv.CacheOK (cacheOf u.2) := by
+  unfold sccArmX at hu
+  cases hh : (tapKeys scc).head? with
+  | none =>
+    simp only [hh, Option.some.injEq] at hu
+    subst hu
+    exact hc
+  | some func =>
+    simp only [hh] at hu
+    obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
+    unfold sccRunX at hw
+    have hd := demandScc_cacheOK hc hw
+    refine ⟨fun k s hk => ?_, fun k nd hk => ?_⟩
+    · exact writeBack_p (P := fun b (s : Straight TM) => ordNoLax s.need = true ∧ b.less ≠ Sock.void)
+        (fun k s hg => hc.nary k s (tap_get hg)) hd.nary k s ((Treap.mem_tap _ k s).mp (tbl_get_mem _ k s hk))
+    · exact writeBack_p (P := fun _ (nd : NeedOrd) => ordNoLax nd = true)
+        (fun k s hg => hc.sure k s (tap_get hg)) hd.sure k nd ((Treap.mem_tap _ k nd).mp (tbl_get_mem _ k nd hk))
+
 /-! ## A nomm of `+inlined` is the nomm of a bell with code -/
 
 theorem inlinedM_code {L : LongB M} {j : JX M R} {S : Bell → List Bell × List Bell} {n : Nat} {k : Bell}
@@ -276,7 +329,7 @@ theorem compilePlanScan_stable {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) →
       SoftRet (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) rk) (scc b))
     {func : Bell} {nm : Nomm} (hfunc : realOf L.code func = some nm) {n : Nat} (hn : rk func ≤ n) (c : Drv.Cache)
-    (log : List Drv.Ev) (hc : NaryOK c.nary) :
+    (log : List Drv.Ev) (hc : NaryOK c.nary) (hco : Drv.CacheOK c) :
     ∃ fuel r, NaryOK r.1.nary ∧ (∀ k, k ∈ scc func → (Drv.get r.1.nary k).isSome = true) ∧ ∀ j,
       Drv.compileAll (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) rk) (fuel + j)
         (plan (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) rk)
@@ -301,7 +354,7 @@ theorem compilePlanScan_stable {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov
     fun b k hk => hr.downU b k hk
   obtain ⟨fuel, r, h1, h2, h3⟩ := compilePlan_ret ht hr
     (fun k hk => sccOK_inl (T := scanTab L fl cole) (scc := scc) (fun b m h => ht.a10 b m h) hr.self hdU hi
-      (hcode k hk) (hsoft k hk)) (b := func) ⟨nm, hfunc⟩ hn c log hc
+      (hcode k hk) (hsoft k hk)) (b := func) ⟨nm, hfunc⟩ hn c log hc (scan_tabS hI _ _ _ _) hco
   exact ⟨fuel, r, h2, h3, h1⟩
 
 /-- **The driver on the plan of the SCC returns, and past a bound its result does not depend on the fuel**; the
@@ -312,7 +365,7 @@ theorem sccRunP_parts {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : Lon
     (hfunc : realOf L.code func = some nm) (hS : SccsOK L.code sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabX0 fS L j sccs scc) (sccX fS L sccs scc b))
-    {inl : M Bell Nomm} (hinl : InlInv L j inl) (c0 : Drv.Cache) (hc : NaryOK c0.nary) :
+    {inl : M Bell Nomm} (hinl : InlInv L j inl) (c0 : Drv.Cache) (hc : NaryOK c0.nary) (hco : Drv.CacheOK c0) :
     ∃ fuel r, NaryOK r.1.nary ∧ (∀ x, x ∈ tapKeys scc → (Drv.get r.1.nary x).isSome = true) ∧ ∀ k,
       Drv.compileAll (tabX fS L j sccs scc inl) (fuel + k)
         (plan (tabX fS L j sccs scc inl) (ordX fS L j sccs scc) (Treap.tap L.code).length func) c0 [] = some r := by
@@ -337,7 +390,7 @@ theorem sccRunP_parts {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : Lon
     exact h
   obtain ⟨fuel, r, hn, hmem, hr⟩ := compilePlanScan_stable hI hcov (fl := flagX j)
     (cole := fun b => Treap.get j.cole b) (scc := sccX fS L sccs scc) (rk := rkOf L.code) hflag
-    (askRank_scan hI hcov hs _ _) (sccIs_cls hs) (sccIs_code hs) hsoft' hfunc (rkOf_le L.code func) c0 [] hc
+    (askRank_scan hI hcov hs _ _) (sccIs_cls hs) (sccIs_code hs) hsoft' hfunc (rkOf_le L.code func) c0 [] hc hco
   have hfm : func ∈ tapKeys scc :=
     (mem_tapKeys scc func).mpr ((has_iff scc func).mp ((hscc func).mpr ⟨CReach.refl _, CReach.refl _⟩))
   have ef : sccX fS L sccs scc func = tapKeys scc := by simp [sccX, hfm]
@@ -354,10 +407,10 @@ theorem sccRunX_stable {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : Lo
     (hfunc : realOf L.code func = some nm) (hS : SccsOK L.code sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabX0 fS L j sccs scc) (sccX fS L sccs scc b))
-    {inl : M Bell Nomm} (hinl : InlInv L j inl) (c0 : Drv.Cache) (hc : NaryOK c0.nary) :
+    {inl : M Bell Nomm} (hinl : InlInv L j inl) (c0 : Drv.Cache) (hc : NaryOK c0.nary) (hco : Drv.CacheOK c0) :
     ∃ fuel u, NaryOK u.1.nary ∧ (∀ x, x ∈ tapKeys scc → (Drv.get u.1.nary x).isSome = true) ∧
       ∀ k, sccRunX fS L j sccs scc inl func c0 (fuel + k) = some u := by
-  obtain ⟨N0, r, hn, hmem, hr⟩ := sccRunP_parts hfS hI hcov hin hfl hfunc hS hscc hsoft hinl c0 hc
+  obtain ⟨N0, r, hn, hmem, hr⟩ := sccRunP_parts hfS hI hcov hin hfl hfunc hS hscc hsoft hinl c0 hc hco
   obtain ⟨N, keep, hroots, hd⟩ := demandScc_stable (roots := tapKeys scc) hr
   refine ⟨N, _, naryOK_prune keep hn, fun x hx => ?_, hd⟩
   show (Drv.get (pruneC c0 r.1 keep).nary x).isSome = true
@@ -384,7 +437,8 @@ theorem sccArmX_spec {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : Long
     (c : PokeM.Cache M TM (CRX M)) (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code b x ∧ CReach L.code x b)
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabX0 fS L j c.sccs scc) (sccX fS L c.sccs scc b))
-    (hinl : InlInv L j c.rest.inl) (hc : NaryOK (Treap.tap c.nary)) (h : H) :
+    (hinl : InlInv L j c.rest.inl) (hc : NaryOK (Treap.tap c.nary))
+    (hco : Drv.CacheOK ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩) (h : H) :
     ∃ u, sccArmX fS (sccCFuelX fS) scc L j h c = some u ∧ NaryOK (Treap.tap u.2.nary) ∧
       InlInv L j u.2.rest.inl ∧ u.2.sccs = c.sccs ∧ u.2.mono = c.mono ∧ ∃ s, Treap.get u.1 b = some s := by
   have hbm : b ∈ tapKeys scc :=
@@ -408,7 +462,7 @@ theorem sccArmX_spec {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : Long
     have ef : sccX fS L c.sccs scc b = tapKeys scc := by simp [sccX, hbm]
     obtain ⟨nf, hfunc⟩ := sccIs_code hs b ⟨nm, hb⟩ func (by rw [ef]; exact hfm)
     obtain ⟨fuel, u, hn, hmem, hrun⟩ := sccRunX_stable hfS hI hcov hin hfl hfunc hS hscc' hsoft hinl
-      ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc
+      ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc hco
     have hP : ∃ n, SccFuelC fS L j c.sccs scc c.rest.inl func ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ n :=
       ⟨fuel + 0, by rw [hrun 0]; rfl, fun k => by rw [Nat.add_assoc, hrun, hrun]⟩
     have hsp := fuelOf_spec hP

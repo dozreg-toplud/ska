@@ -3,6 +3,8 @@ import lemmas.Total.TermSoft
 import lemmas.Total.PesNorm
 import lemmas.Total.UnaryDone
 import lemmas.Total.EntRun
+import lemmas.Fin.FinEnvInv
+import lemmas.RunS.RunEmptyTable
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -230,6 +232,171 @@ theorem finalStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : 
         rw [hc, hs']
         exact ⟨s.need, rfl, snormO_shapeOK _ hn⟩
 
+/-! ## The two static premises of the walk at the driver's environment (run twenty-six)
+
+`SoftPre` (and with it `SoftRet`, `MemberQ`, `WalkPreN`) takes two static premises: `EnvStat` of the environment
+at the flags of the code table, and normal socks at the bells of the calls and `%mean`s of the nomm.  At a compile
+of the driver they follow from the finish track's invariant of the state (`Drv.StOK`, `lemmas/Fin/FinEnvInv.lean`)
+and two statics of the table (`TabS`); the roads below carry `Drv.CacheOK` of the cache for it.  The lemmas
+`*_cok` are the finish track's `*_ok` without the log of the compiles (the roads say nothing of the log). -/
+
+/-- A strictly normal need holds no `%lax`. -/
+theorem ordNoLax_of_snorm : ∀ n : NeedOrd, SNormO n → ordNoLax n = true
+  | NeedOrd.pair p q, h => by
+    simp only [ordNoLax, Bool.and_eq_true]
+    exact ⟨ordNoLax_of_snorm p h.2.1, ordNoLax_of_snorm q h.2.2⟩
+  | NeedOrd.both p q, h => by
+    simp only [ordNoLax, Bool.and_eq_true]
+    exact ⟨ordNoLax_of_snorm p h.2.1, ordNoLax_of_snorm q h.2.2⟩
+  | NeedOrd.this, _ => rfl
+  | NeedOrd.none, _ => rfl
+  | NeedOrd.lax _ _, h => h.elim
+
+/-- **The statics of the table that the two premises take**: the finish track's `HotOK` (the need of a hot jet
+holds no `%lax`, its bell has a sock), and (CAPE-NORM) of the bells of the code table. -/
+structure TabS (T : Drv.Tab) : Prop where
+  hot : Drv.HotOK T
+  norm : ∀ b m, T.code b = some m → Drv.sockNorm b.less = true
+
+/-- **`EnvStat` of the driver's environment at a state under the finish track's invariant** (the text of
+`Drv.envStat_envOf`, `lemmas/Fin/FinSoftStatic.lean`, which sits above this file, with `Drv.evOK_fields`). -/
+theorem envStat_of_stOK {T : Drv.Tab} (hT : Drv.HotOK T) {scc : List Bell} {ml top : Drv.Tbl NeedOrd}
+    {c : Drv.Cache} (h : Drv.StOK scc ml top c) : EnvStat (Drv.envOf T scc ml top c) (sndOf T.code) where
+  sof := Drv.sofTestS_sof _ _ _
+  nolax := fun b ned hn => (Drv.stOK_need hT h b ned hn).1
+  sofThis := fun nom p q b => Drv.sofTestS_this _ _ _ nom p q b
+  surNoLax := fun b _ _ => Drv.cacheOK_sure h.c b
+  bell := fun b ned hn => (Drv.stOK_need hT h b ned hn).2
+
+/-- Every member of an SCC of members has a sock. -/
+theorem mem_less {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
+    (hsame : ∀ b, b ∈ scc → b ∈ order) : ∀ b ∈ scc, b.less ≠ Sock.void := fun b hb => by
+  obtain ⟨⟨m, h⟩, -⟩ := hm b (hsame b hb)
+  exact ht.less b m h
+
+theorem tblOK_of_snorm {ml : Drv.Tbl NeedOrd} (hml : ∀ k n, Drv.get ml k = some n → SNormO n) : Drv.TblOK ml :=
+  fun b nd h => ordNoLax_of_snorm nd (hml b nd h)
+
+/-- **The two static premises at a `%done` compile of a member**, from `CacheOK` of the cache in force. -/
+theorem done_stat {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
+    (hsame : ∀ b, b ∈ scc → b ∈ order) (hts : TabS T) {b : Bell} (hb : b ∈ order) {nm : Nomm}
+    (hinl : T.inl b = some nm) {ml : Drv.Tbl NeedOrd} {c : Drv.Cache}
+    (hml : ∀ k n, Drv.get ml k = some n → SNormO n) (hco : Drv.CacheOK c) :
+    EnvStat (Drv.envOf T scc ml [] c) (sndOf T.code) ∧ ∀ k, k ∈ callB nm → Drv.sockNorm k.less = true := by
+  refine ⟨envStat_of_stOK hts.hot ⟨mem_less ht hm hsame, tblOK_of_snorm hml, Drv.tblOK_nil, hco⟩, fun k hk => ?_⟩
+  obtain ⟨-, nm', hi, -, hcl⟩ := hm b hb
+  rw [hinl] at hi
+  cases hi
+  obtain ⟨m', hm'⟩ := hcl k hk
+  exact hts.norm k m' hm'
+
+/-- One member of the `%may` sweep keeps the invariant (the finish track's `mayOne_ok` without the log). -/
+theorem mayOne_cok {T : Drv.Tab} {scc : List Bell} (x : Drv.SwSt) (b : Bell) (x' : Drv.SwSt)
+    (hx : Drv.TblOK x.1 ∧ Drv.CacheOK x.2.1) (h : Drv.mayOne T scc x b = some x') :
+    Drv.TblOK x'.1 ∧ Drv.CacheOK x'.2.1 := by
+  unfold Drv.mayOne at h
+  simp only [Option.map_eq_some_iff] at h
+  obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
+  exact Drv.sweepMember_ok hs hx.1 hx.2
+
+/-- One member of a `%must` sweep keeps the invariant (`sweepOne_ok` without the log). -/
+theorem sweepOne_cok {T : Drv.Tab} {scc : List Bell} {top : Drv.Tbl NeedOrd} (x : Drv.Tick × Drv.SwSt) (b : Bell)
+    (x' : Drv.Tick × Drv.SwSt) (hx : Drv.TblOK x.2.1 ∧ Drv.CacheOK x.2.2.1)
+    (h : Drv.sweepOne T scc top x b = some x') : Drv.TblOK x'.2.1 ∧ Drv.CacheOK x'.2.2.1 := by
+  unfold Drv.sweepOne at h
+  cases hr : Drv.get x.1.ran b with
+  | none =>
+    simp only [hr, Bool.not_true, Bool.false_eq_true, if_false] at h
+    simp only [Option.map_eq_some_iff] at h
+    obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
+    exact Drv.sweepMember_ok hs hx.1 hx.2
+  | some r =>
+    cases hd : ((Drv.kids T scc b).any fun k => decide (r ≤ (Drv.get x.1.chg k).getD 0)) with
+    | false => simp only [hr, hd, Bool.not_false, if_true] at h; cases h; exact hx
+    | true =>
+      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, if_false] at h
+      simp only [Option.map_eq_some_iff] at h
+      obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
+      exact Drv.sweepMember_ok hs hx.1 hx.2
+
+theorem sweepLoop_cok {T : Drv.Tab} {scc order : List Bell} {top : Drv.Tbl NeedOrd} :
+    ∀ (k : Nat) (st : Drv.Tick) (x x' : Drv.SwSt), (Drv.TblOK x.1 ∧ Drv.CacheOK x.2.1) →
+      Drv.sweepLoop T scc order top k st x = some x' → Drv.TblOK x'.1 ∧ Drv.CacheOK x'.2.1
+  | 0, _, _, _, _, h => by cases h
+  | k + 1, st, x, x', hx, h => by
+    simp only [Drv.sweepLoop, Option.bind_eq_some_iff] at h
+    obtain ⟨r, hr, h⟩ := h
+    have hr' : Drv.TblOK r.2.1 ∧ Drv.CacheOK r.2.2.1 :=
+      Drv.foldlM_inv (Drv.sweepOne T scc top) (fun y => Drv.TblOK y.2.1 ∧ Drv.CacheOK y.2.2.1)
+        (fun s a s' hs hh => sweepOne_cok s a s' hs hh) order (st, x) r hx hr
+    by_cases ha : (!r.1.any) = true
+    · rw [if_pos ha] at h; cases h; exact hx
+    · rw [if_neg ha] at h; exact sweepLoop_cok k _ r.2 x' hr' h
+
+/-- **The cache that the sweeps hand to the final pass is under the invariant.** -/
+theorem sweeps_cok {T : Drv.Tab} {scc order : List Bell} {c : Drv.Cache} {log : List Drv.Ev}
+    (hco : Drv.CacheOK c) {m : Drv.SwSt} (hm : order.foldlM (Drv.mayOne T scc) ([], c, log) = some m)
+    {fuel : Nat} {x : Drv.SwSt}
+    (hx : Drv.sweepLoop T scc order m.1 fuel ⟨false, 0, 0, [], []⟩ ([], m.2.1, m.2.2) = some x) :
+    Drv.TblOK x.1 ∧ Drv.CacheOK x.2.1 := by
+  have h1 : Drv.TblOK m.1 ∧ Drv.CacheOK m.2.1 :=
+    Drv.foldlM_inv (Drv.mayOne T scc) (fun y : Drv.SwSt => Drv.TblOK y.1 ∧ Drv.CacheOK y.2.1)
+      (fun s a s' hs hh => mayOne_cok s a s' hs hh) order _ m ⟨Drv.tblOK_nil, hco⟩ hm
+  exact sweepLoop_cok fuel _ ([], m.2.1, m.2.2) x ⟨Drv.tblOK_nil, h1.2⟩ hx
+
+/-- The invariant of the state of the final pass, without the log. -/
+abbrev FinCk (x : Drv.FinSt) : Prop := Drv.TblOK x.1 ∧ Drv.StrOK x.2.1 ∧ Drv.CacheOK x.2.2.1
+
+theorem finalOne_cok {T : Drv.Tab} {scc : List Bell} {keep : Bool} (x : Drv.FinSt) (b : Bell) (x' : Drv.FinSt)
+    (hx : FinCk x) (h : Drv.finalOne T scc keep x b = some x') : FinCk x' := by
+  unfold Drv.finalOne at h
+  simp only [Option.map_eq_some_iff] at h
+  obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
+  obtain ⟨h1, h2, h3⟩ := Drv.doneMember_ok hs hx.1 hx.2.2
+  exact ⟨h1, Drv.strOK_put hx.2.1 b h3 (Drv.doneMember_sock hs), h2⟩
+
+/-- The final pass keeps the invariant (`final_ok` without the log). -/
+theorem final_cok {T : Drv.Tab} {scc : List Bell} {keep : Bool} {ml : Drv.Tbl NeedOrd} {c : Drv.Cache}
+    {log : List Drv.Ev} {r : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev} (hml : Drv.TblOK ml)
+    (hc : Drv.CacheOK c) (h : Drv.final T scc keep ml c log = some r) : Drv.StrOK r.1 ∧ Drv.CacheOK r.2.1 := by
+  unfold Drv.final at h
+  simp only [Option.map_eq_some_iff] at h
+  obtain ⟨⟨ml1, fin1, c1, log1⟩, hf, rfl⟩ := h
+  have hh : FinCk (ml1, fin1, c1, log1) := Drv.foldlM_inv (Drv.finalOne T scc keep) FinCk
+    (fun s a s' hs hh => finalOne_cok s a s' hs hh) scc _ _ ⟨hml, Drv.strOK_nil, hc⟩ hf
+  exact ⟨hh.2.1, ⟨Drv.strOK_append hh.2.1 hh.2.2.nary, hh.2.2.sure⟩⟩
+
+/-- **`+compile-scc-in` keeps `CacheOK`** (`compileScc_ok` without the log). -/
+theorem compileScc_cok {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c : Drv.Cache} {log : List Drv.Ev}
+    {r : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev} (hc : Drv.CacheOK c)
+    (h : Drv.compileScc T fuel scc order c log = some r) : Drv.StrOK r.1 ∧ Drv.CacheOK r.2.1 := by
+  unfold Drv.compileScc at h
+  by_cases hall : (scc.all fun b => (Drv.get c.nary b).isSome) = true
+  · rw [if_pos hall] at h
+    cases h
+    exact ⟨fun b s hg => hc.nary b s (Drv.get_filterMap _ scc b s hg), hc⟩
+  · rw [if_neg hall] at h
+    by_cases hal : Drv.alone T scc = true
+    · rw [if_pos hal] at h; exact final_cok Drv.tblOK_nil hc h
+    · rw [if_neg hal] at h
+      simp only [Option.bind_eq_some_iff] at h
+      obtain ⟨m, hm, x, hx, hf⟩ := h
+      have h2 := sweeps_cok hc hm hx
+      exact final_cok h2.1 h2.2 hf
+
+/-- **`Drv.compileAll` keeps `CacheOK`.** -/
+theorem compileAll_cok {T : Drv.Tab} {fuel : Nat} : ∀ (l : List (List Bell × List Bell)) (c : Drv.Cache)
+    (log : List Drv.Ev) (r : Drv.Cache × List Drv.Ev), Drv.CacheOK c →
+    Drv.compileAll T fuel l c log = some r → Drv.CacheOK r.1
+  | [], c, log, r, hc, h => by
+    simp only [Drv.compileAll, Option.some.injEq] at h
+    subst h
+    exact hc
+  | (scc, order) :: l, c, log, r, hc, h => by
+    simp only [Drv.compileAll, Option.bind_eq_some_iff] at h
+    obtain ⟨r1, h1, h2⟩ := h
+    exact compileAll_cok l r1.2.1 r1.2.2 r (compileScc_cok hc h1).2 h2
+
 /-- **(SOFT-RET)**, a NAMED HYPOTHESIS, not a theorem, and the other track's debt: the clause `soft` of `TailHyp`
 (`ColDone.lean`): `+soft-done` returns behind `+coerce-lazy`, at every `%done` compile that the driver can make of
 a member of the SCC: over every `map-local` of strictly normal shapes and every cache.  (Before `tailHyp_soft`,
@@ -237,10 +404,14 @@ a member of the SCC: over every `map-local` of strictly normal shapes and every 
 WEAKENED on 2026-12-23 (ruled by the coordinator) by the three statics of the compile, (HINTED), (CALLED),
 (N10-AXIS) at the driver's environment: the one reader, `doneMember_ret` below, has them (`finalStatics`), and
 without them the clause would speak of every cache at which the walk returns.  Since then
-`softRet_of : SoftPre → WalkPreN → (half 2a) → ∀ T scc, SoftRet T scc` (`SoftRetFold.lean`). -/
+`softRet_of : SoftPre → WalkPreN → (half 2a) → ∀ T scc, SoftRet T scc` (`SoftRetFold.lean`).
+WEAKENED again in run twenty-six (ruled) by the two static premises of `SoftPre`: `EnvStat` of the driver's
+environment and normal socks at the callees of the nomm; the reader `doneMember_ret` has them from `Drv.CacheOK`
+of the cache in force (`done_stat`). -/
 def SoftRet (T : Drv.Tab) (scc : List Bell) : Prop :=
   ∀ b, b ∈ scc → ∀ nm, T.inl b = some nm → ∀ (ml : Drv.Tbl NeedOrd) (c : Drv.Cache) (cape : Cape) (dat : Noun),
     (∀ k n, Drv.get ml k = some n → SNormO n) → b.less = Sock.mk cape dat →
+    EnvStat (Drv.envOf T scc ml [] c) (sndOf T.code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
     Hinted (Drv.envOf T scc ml [] c).cod nm → Called (Drv.envOf T scc ml [] c) nm → Axis10 nm →
     ∀ (r : MemRes LS) st s3,
       memberRes (Drv.envOf T scc ml [] c) (sndOf T.code) nm (Sock.mk cape dat) = some (r, st) →
@@ -251,13 +422,15 @@ def SoftRet (T : Drv.Tab) (scc : List Bell) : Prop :=
 theorem doneMember_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
     {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) (htl : SoftRet T scc) {b : Bell} (hb : b ∈ order)
     (hbs : b ∈ scc) (keep : Bool) (ml : Drv.Tbl NeedOrd) (c : Drv.Cache)
-    (hml : ∀ k n, Drv.get ml k = some n → SNormO n) (hc : c.nary = c0.nary) :
+    (hml : ∀ k n, Drv.get ml k = some n → SNormO n) (hc : c.nary = c0.nary)
+    (hsame : ∀ b, b ∈ scc → b ∈ order) (hts : TabS T) (hco : Drv.CacheOK c) :
     ∃ r, Drv.doneMember T scc keep b ml c = some r ∧ SNormO r.1.str.need ∧
       r.2.1 = Drv.put ml b r.1.str.need ∧ r.2.2.nary = c0.nary := by
   obtain ⟨nm, cape, dat, hinl, hcd, hh, hca, h10⟩ := finalStatics ht hm ho hb ml c hml hc
+  obtain ⟨hst, hnorm⟩ := done_stat ht hm hsame hts hb hinl hml hco
   obtain ⟨o, ho'⟩ := Option.isSome_iff_exists.mp
     (memberDone_tail_ret (sofOK_envOf T scc ml [] c) hh hca h10
-      (tailHyp_soft (sofOK_envOf T scc ml [] c) hh hca h10 cape dat (htl b hbs nm hinl ml c cape dat hml hcd hh hca h10)) hcd keep
+      (tailHyp_soft (sofOK_envOf T scc ml [] c) hh hca h10 cape dat (htl b hbs nm hinl ml c cape dat hml hcd hst hnorm hh hca h10)) hcd keep
       (Drv.get c.sure b) (Drv.get ml b) NeedOrd.none (fun p hp => hml b p hp))
   refine ⟨(o, Drv.put ml b o.str.need, { c with sure := Drv.put c.sure b o.sur }), ?_,
     memberDone_snorm ho' (fun p hp => hml b p hp), rfl, hc⟩
@@ -268,24 +441,27 @@ theorem doneMember_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm 
 /-- The fold of the final pass returns: every member gets a straight with a strictly normal need, the straights
 there before stay, `map-local` keeps strictly normal shapes and `nary.cache` is that of the start. -/
 theorem finalFold_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
-    {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) (htl : SoftRet T scc) (keep : Bool) :
+    {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) (htl : SoftRet T scc)
+    (hsame : ∀ b, b ∈ scc → b ∈ order) (hts : TabS T) (keep : Bool) :
     ∀ (l : List Bell), (∀ b, b ∈ l → b ∈ order ∧ b ∈ scc) → ∀ x : Drv.FinSt,
-      (∀ k n, Drv.get x.1 k = some n → SNormO n) → x.2.2.1.nary = c0.nary →
+      (∀ k n, Drv.get x.1 k = some n → SNormO n) → x.2.2.1.nary = c0.nary → Drv.CacheOK x.2.2.1 →
       (∀ k s, Drv.get x.2.1 k = some s → SNormO s.need) →
       ∃ x', l.foldlM (Drv.finalOne T scc keep) x = some x' ∧ x'.2.2.1.nary = c0.nary ∧
         (∀ k s, Drv.get x'.2.1 k = some s → SNormO s.need) ∧
         (∀ k, (Drv.get x.2.1 k).isSome = true ∨ k ∈ l → (Drv.get x'.2.1 k).isSome = true)
-  | [], _, x, _, hc, hf => ⟨x, rfl, hc, hf, fun k hk => hk.elim id (fun h => nomatch h)⟩
-  | b :: l, hl, x, hml, hc, hf => by
+  | [], _, x, _, hc, _, hf => ⟨x, rfl, hc, hf, fun k hk => hk.elim id (fun h => nomatch h)⟩
+  | b :: l, hl, x, hml, hc, hco, hf => by
     obtain ⟨hbo, hbs⟩ := hl b (List.mem_cons_self ..)
-    obtain ⟨r, hr, hn, e1, e2⟩ := doneMember_ret ht hm ho htl hbo hbs keep x.1 x.2.2.1 hml hc
+    obtain ⟨r, hr, hn, e1, e2⟩ := doneMember_ret ht hm ho htl hbo hbs keep x.1 x.2.2.1 hml hc hsame hts hco
+    have hco' : Drv.CacheOK r.2.2 :=
+      (Drv.doneMember_ok (o := r.1) (ml' := r.2.1) (c' := r.2.2) hr (tblOK_of_snorm hml) hco).2.1
     have h1 : Drv.finalOne T scc keep x b
         = some (r.2.1, Drv.put x.2.1 b r.1.str, r.2.2,
             ⟨scc, x.1, [], x.2.2.1, b, Drv.Kind.done, keep⟩ :: x.2.2.2) := by
       unfold Drv.finalOne
       rw [hr]
       rfl
-    obtain ⟨x2, h2, c2, f2, g2⟩ := finalFold_ret ht hm ho htl keep l
+    obtain ⟨x2, h2, c2, f2, g2⟩ := finalFold_ret ht hm ho htl hsame hts keep l
       (fun k hk => hl k (List.mem_cons_of_mem _ hk))
       (r.2.1, Drv.put x.2.1 b r.1.str, r.2.2, ⟨scc, x.1, [], x.2.2.1, b, Drv.Kind.done, keep⟩ :: x.2.2.2)
       (by
@@ -295,7 +471,7 @@ theorem finalFold_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm :
         by_cases e : b = k
         · subst e; rw [get_put_self] at hk'; cases hk'; exact hn
         · rw [get_put_ne _ e] at hk'; exact hml k n hk')
-      e2
+      e2 hco'
       (by
         intro k s hk
         have hk' : Drv.get (Drv.put x.2.1 b r.1.str) k = some s := hk
@@ -326,11 +502,12 @@ of the SCC. -/
 theorem final_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
     {c : Drv.Cache} (ho : OrderOK T scc order c.nary) (htl : SoftRet T scc) (hsame : ∀ b, b ∈ scc → b ∈ order)
     (hn : NaryOK c.nary) (keep : Bool) (ml : Drv.Tbl NeedOrd) (c1 : Drv.Cache) (log : List Drv.Ev)
-    (hml : ∀ k n, Drv.get ml k = some n → SNormO n) (hc : c1.nary = c.nary) :
+    (hml : ∀ k n, Drv.get ml k = some n → SNormO n) (hc : c1.nary = c.nary) (hts : TabS T)
+    (hco : Drv.CacheOK c1) :
     ∃ r, Drv.final T scc keep ml c1 log = some r ∧ NaryOK r.2.1.nary ∧
       (∀ k, (Drv.get c.nary k).isSome = true ∨ k ∈ scc → (Drv.get r.2.1.nary k).isSome = true) ∧ NaryOK r.1 := by
-  obtain ⟨x, hx, cx, fx, gx⟩ := finalFold_ret ht hm ho htl keep scc (fun b hb => ⟨hsame b hb, hb⟩)
-    (ml, [], c1, log) hml hc (fun _ _ h => by cases h)
+  obtain ⟨x, hx, cx, fx, gx⟩ := finalFold_ret ht hm ho htl hsame hts keep scc (fun b hb => ⟨hsame b hb, hb⟩)
+    (ml, [], c1, log) hml hc hco (fun _ _ h => by cases h)
   refine ⟨(x.2.1, { x.2.2.1 with nary := x.2.1 ++ x.2.2.1.nary }, x.2.2.2), ?_, ?_, ?_, fx⟩
   · unfold Drv.final
     rw [hx]
@@ -392,7 +569,7 @@ theorem get_map {α β : Type} (f : α → β) : ∀ (l : Drv.Tbl α) (k : Bell)
 its bells and has every member of the SCC.  Hypotheses: `TabOK`, `Members`, (ORDER), (L-SAME), and (SOFT-RET). -/
 theorem compileScc_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
     {c : Drv.Cache} (ho : OrderOK T scc order c.nary) (htl : SoftRet T scc) (hsame : ∀ b, b ∈ scc → b ∈ order)
-    (hn : NaryOK c.nary) (log : List Drv.Ev) :
+    (hn : NaryOK c.nary) (hts : TabS T) (hco : Drv.CacheOK c) (log : List Drv.Ev) :
     ∃ fuel r, (∀ n, Drv.compileScc T (fuel + n) scc order c log = some r) ∧ NaryOK r.2.1.nary ∧
       (∀ k, (Drv.get c.nary k).isSome = true ∨ k ∈ scc → (Drv.get r.2.1.nary k).isSome = true) ∧ NaryOK r.1 := by
   cases h1 : scc.all (fun b => (Drv.get c.nary b).isSome) with
@@ -406,15 +583,21 @@ theorem compileScc_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm 
   | false =>
     cases h2 : Drv.alone T scc with
     | true =>
-      obtain ⟨r, hr, p1, p2, p3⟩ := final_ret ht hm ho htl hsame hn false [] c log (fun _ _ h => by cases h) rfl
+      obtain ⟨r, hr, p1, p2, p3⟩ :=
+        final_ret ht hm ho htl hsame hn false [] c log (fun _ _ h => by cases h) rfl hts hco
       refine ⟨0, r, fun n => ?_, p1, p2, p3⟩
       unfold Drv.compileScc
       rw [h1, h2]
       simpa using hr
     | false =>
-      obtain ⟨fuel, x, hx, hxn, hxc⟩ := compileScc_final ht hm ho log h1 h2
-      obtain ⟨r, hr, p1, p2, p3⟩ := final_ret ht hm ho htl hsame hn true x.1 x.2.1 x.2.2 hxn hxc
-      exact ⟨fuel, r, fun n => by rw [hx n, hr], p1, p2, p3⟩
+      obtain ⟨m, fuel, x, hmay, hx, hxn, hxc⟩ := compileScc_sweeps ht hm ho log
+      obtain ⟨r, hr, p1, p2, p3⟩ := final_ret ht hm ho htl hsame hn true x.1 x.2.1 x.2.2 hxn hxc hts
+        (sweeps_cok hco hmay (hx 0)).2
+      refine ⟨fuel, r, fun n => ?_, p1, p2, p3⟩
+      unfold Drv.compileScc
+      rw [h1, h2]
+      simp only [Bool.false_eq_true, if_false, hmay, Option.bind_some, hx n]
+      exact hr
 
 /-- **(L-ORDER)**, OURS (the model's): in the list of SCCs that `Drv.compileAll` takes, a callee of a member whose
 need is asked (`needB`), that is not a hot jet, is in the member's SCC, in an SCC before it in the list, or is one
@@ -437,21 +620,21 @@ theorem ListOrder.mono {T : Drv.Tab} : ∀ (l : List (List Bell × List Bell)) {
 `Members` ((T-MEMBER)), (L-SAME) and `SoftRet` ((SOFT-RET), not a theorem, the other track's); `ListOrder`
 ((L-ORDER)) from the bells of
 the cache of the start; the needs of the cache of the start strictly normal. -/
-theorem compileAll_ret {T : Drv.Tab} (ht : TabOK T) : ∀ (l : List (List Bell × List Bell)) (c : Drv.Cache)
+theorem compileAll_ret {T : Drv.Tab} (ht : TabOK T) (hts : TabS T) : ∀ (l : List (List Bell × List Bell)) (c : Drv.Cache)
     (log : List Drv.Ev),
     (∀ so, so ∈ l → Members T so.2 ∧ (∀ b, b ∈ so.1 → b ∈ so.2) ∧ SoftRet T so.1) →
-    ListOrder T l (fun k => (Drv.get c.nary k).isSome = true) → NaryOK c.nary →
+    ListOrder T l (fun k => (Drv.get c.nary k).isSome = true) → NaryOK c.nary → Drv.CacheOK c →
     ∃ fuel, ∀ n, (Drv.compileAll T (fuel + n) l c log).isSome = true
-  | [], _, _, _, _, _ => ⟨0, fun _ => rfl⟩
-  | (scc, order) :: l, c, log, hl, hord, hn => by
+  | [], _, _, _, _, _, _ => ⟨0, fun _ => rfl⟩
+  | (scc, order) :: l, c, log, hl, hord, hn, hco => by
     obtain ⟨hm, hsame, htl⟩ := hl (scc, order) (List.mem_cons_self ..)
     have ho : OrderOK T scc order c.nary := fun b hb nm hi k hk hh hs => by
       have := hord.1 b hb nm hi k hk hh hs
       obtain ⟨s, hs'⟩ := Option.isSome_iff_exists.mp this
       exact ⟨s, hs', hn k s hs'⟩
-    obtain ⟨f1, r, hr, p1, p2, -⟩ := compileScc_ret ht hm ho htl hsame hn log
-    obtain ⟨f2, h2⟩ := compileAll_ret ht l r.2.1 r.2.2 (fun so hso => hl so (List.mem_cons_of_mem _ hso))
-      (ListOrder.mono l p2 hord.2) p1
+    obtain ⟨f1, r, hr, p1, p2, -⟩ := compileScc_ret ht hm ho htl hsame hn hts hco log
+    obtain ⟨f2, h2⟩ := compileAll_ret ht hts l r.2.1 r.2.2 (fun so hso => hl so (List.mem_cons_of_mem _ hso))
+      (ListOrder.mono l p2 hord.2) p1 (compileScc_cok hco (hr 0)).2
     refine ⟨f1 + f2, fun n => ?_⟩
     have e1 : f1 + f2 + n = f1 + (f2 + n) := by omega
     have e2 : f1 + f2 + n = f2 + (f1 + n) := by omega
@@ -532,11 +715,11 @@ compile does not return there (the Hoon compiles such a callee on demand, 4594 t
 nothing at a `func` with an inlined callee: that needs the on-demand compile in the model, which is not ours. -/
 theorem compileUnary_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
     {c : Drv.Cache} (ho : OrderOK T scc order c.nary) (htl : SoftRet T scc) (hsame : ∀ b, b ∈ scc → b ∈ order)
-    (hn : NaryOK c.nary) (log : List Drv.Ev) {func : Bell} {nm : Nomm} (hcode : T.code func = some nm)
-    (hcl : ∀ k, k ∈ callB nm → ∃ m', T.code k = some m')
+    (hn : NaryOK c.nary) (hts : TabS T) (hco : Drv.CacheOK c) (log : List Drv.Ev) {func : Bell} {nm : Nomm}
+    (hcode : T.code func = some nm) (hcl : ∀ k, k ∈ callB nm → ∃ m', T.code k = some m')
     (hord : ∀ k, k ∈ infoB nm → T.hot k = Option.none → k ∉ scc → (Drv.get c.nary k).isSome = true) :
     ∃ fuel, ∀ n, (Drv.compileUnary T (fuel + n) scc order func c log).isSome = true := by
-  obtain ⟨fuel, r, hr, p1, p2, p3⟩ := compileScc_ret ht hm ho htl hsame hn log
+  obtain ⟨fuel, r, hr, p1, p2, p3⟩ := compileScc_ret ht hm ho htl hsame hn hts hco log
   refine ⟨fuel, fun n => ?_⟩
   have hh : Hinted (Drv.envOf T scc (r.1.map fun e => (e.1, e.2.need)) [] r.2.1).cod nm :=
     hinted_of nm (fun k hk => by

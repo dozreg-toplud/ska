@@ -9,6 +9,14 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # From the invariant to `Sound` and to `Gap`: the ghost clause, the needs, the named parts (track FIN, run eighteen, task 6)
 
+**DELETED 2026-12-23 (run nineteen): `InvG`, `pokeStepsG`, `ghostCon_step` here and `soundG`, `gapG`, `soundGX`,
+`gapGX`, `ghostKeepsG`, `direCode_of_con`, `fullCode_of_con` of `FinGapTop.lean`.**  They stood at ONE library and
+ONE scry gate; the tops at the joint invariant (`lemmas/Fin/FinGapJ.lean`: `InvGL`, `ghostCon_stepL`,
+`pokeStepsGL`, `soundGL`, `gapGL`, `soundGXL`, `gapGXL`) replaced them.  Where the text below names a deleted
+statement, read its twin there.  `NaryCode` and `MonoCode` were deleted the same day (their twins are the
+backward track's `NaryCodeL` / `MonoCodeL`, `lemmas/Bwd/BwdGhostJ.lean`).  `NaryBorn` and `MonoBorn` stay: the
+backward track's `NaryBornJ` / `MonoBornJ` and `lemmas/Total/GhostKeepsI.lean` read them.
+
 `Assembly.Gap lib pk InvC` (`lemmas/Assembly.lean`) asks `contract : Sound lib pk InvC` (`lemmas/Ska/Contract.lean`).
 `Sound` is `PokeSteps` (the two pokes keep `InvC`, and THE NEED A `%dire` ANSWERS WITH NEVER CHANGES:
 `needOf pk st ≤ needOf pk st'`) and two clauses about the code handed out (`dire_code`, `full_code`).  This file
@@ -175,19 +183,6 @@ def MonoBorn (st : StX M H) (Q : Bell → Option (Straight TM)) (b : Bell) (s : 
     (gul : Noun := A 0) : Prop :=
   ∃ nm : Nomm, realOf st.long.code b = some nm ∧ RunSpec.MonoOK (gul := gul) (gneed Q) (realOf st.long.code) nm s
 
-/-- **(NARY-CODE)**, NAMED, NOT PROVED (owner: this track forward, the backward track backward, over RN1's law):
-at a state of the pokes with a ghost table, an entry of the table that is born at this state satisfies the
-contract at the needs the poke answers with.  ONE state, ONE code table. -/
-def NaryCode (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (gul : Noun := A 0) : Prop :=
-  ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q →
-    ∀ b s, Q b = some s → NaryBorn (gul := gul) st Q b s → BellContractAt lib (needOf pk st) b false s
-
-/-- **(MONO-CODE)**, NAMED, NOT PROVED (owners as (NARY-CODE)): the same of an entry of `mono.cache` born at this
-state. -/
-def MonoCode (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (gul : Noun := A 0) : Prop :=
-  ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q →
-    ∀ b s, Treap.get st.cache.mono b = some s → MonoBorn (gul := gul) st Q b s → BellContractAt lib (needOf pk st) b true s
-
 /-- **(G), the clause (k): the contract of every entry**, of the table and of `mono.cache`, at the needs the poke
 answers with at this state.  The contract names no code table and only grows with the needs
 (`SlackContract.needs_le`), so an entry keeps it over a poke by (NEED-KEEPS). -/
@@ -300,23 +295,6 @@ theorem ghostAt_fast {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st
       · rw [he]
         exact hQ.ask a nd h }
 
-/-- **The clause (k) behind a `%dire` or a `%full` poke**: an old entry keeps its contract by (NEED-KEEPS), a new
-one gets it from (NARY-CODE) / (MONO-CODE) at the state behind. -/
-theorem ghostCon_step {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st st' : StX M H}
-    {Q Q' : Bell → Option (Straight TM)} (hC : NaryCode (gul := gul) lib pk) (hCM : MonoCode (gul := gul) lib pk) (hM' : InvM (gul := gul) lib st')
-    (hc : GhostCon lib pk st Q) (hle : needOf pk st ≤ needOf pk st') (hQ' : GhostAt (gul := gul) pk st' Q')
-    (hb : ∀ b s, Q' b = some s → Q b = some s ∨ NaryBorn (gul := gul) st' Q' b s)
-    (hm : ∀ b s, Treap.get st'.cache.mono b = some s → Treap.get st.cache.mono b = some s ∨ MonoBorn (gul := gul) st' Q' b s) :
-    GhostCon lib pk st' Q' where
-  con := fun b s h => by
-    rcases hb b s h with h1 | h1
-    · exact SlackContract.needs_le hle (hc.con b s h1)
-    · exact hC st' Q' hM' hQ' b s h h1
-  conM := fun b s h => by
-    rcases hm b s h with h1 | h1
-    · exact SlackContract.needs_le hle (hc.conM b s h1)
-    · exact hCM st' Q' hM' hQ' b s h h1
-
 /-- **The clause (k) behind a `%fast` poke**: the table is empty or the same with the same answers, and
 `mono.cache` is empty or the same with the same answers. -/
 theorem ghostCon_fast {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st st' : StX M H}
@@ -336,36 +314,6 @@ theorem ghostCon_fast {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × 
     · rw [he]
       rw [hs] at h
       exact hc.conM b s h
-
-/-- **The invariant of the assembly on states**: the proved parts, a ghost table, and the contract of its
-entries. -/
-def InvG (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (st : StX M H) (gul : Noun := A 0) : Prop :=
-  InvM (gul := gul) lib st ∧ ∃ Q, GhostAt (gul := gul) pk st Q ∧ GhostCon lib pk st Q
-
-/-- **`PokeSteps` of the instance at `InvG`**. -/
-theorem pokeStepsG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
-    {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
-    (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (gul := gul) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hC : NaryCode (gul := gul) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hCM : MonoCode (gul := gul) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hN : NeedKeeps (gul := gul) (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
-    PokeSteps (pokeSF (armsI A0 env fold frozen) (optArm passesH))
-      (InvG (gul := gul) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) where
-  dire := fun st b m p st' hI hp => by
-    obtain ⟨hM, Q, hQ, hc⟩ := hI
-    obtain ⟨Q', hQ', hk, hb, hm⟩ := hG.dire st Q b m p st' hM hQ hp
-    have hle := hN.dire st b m p st' hM hp
-    have hM' := (pokeKeepsM A0 hrf hsoft hW hWN hF _).dire st b m p st' hM hp
-    have hA' := ghostAt_step hQ hle hQ' hk
-    exact ⟨⟨hM', Q', hA', ghostCon_step hC hCM hM' hc hle hA' hb hm⟩, hle⟩
-  full := fun st s f p st' hI hp => by
-    obtain ⟨hM, Q, hQ, hc⟩ := hI
-    obtain ⟨Q', hQ', hk, hb, hm⟩ := hG.full st Q s f p st' hM hQ hp
-    have hle := hN.full st s f p st' hM hp
-    have hM' := (pokeKeepsM A0 hrf hsoft hW hWN hF _).full st s f p st' hM hp
-    have hA' := ghostAt_step hQ hle hQ' hk
-    exact ⟨⟨hM', Q', hA', ghostCon_step hC hCM hM' hc hle hA' hb hm⟩, hle⟩
 
 /-! ## 2. `Sound` and `Gap` from the named parts -/
 
@@ -461,8 +409,6 @@ end Formalization
 #print axioms Formalization.SkaModel.QRet.ghostAt_fast
 #print axioms Formalization.SkaModel.QRet.SlackContract.needs_le
 #print axioms Formalization.SkaModel.QRet.ghostCon_emptyN
-#print axioms Formalization.SkaModel.QRet.ghostCon_step
 #print axioms Formalization.SkaModel.QRet.ghostCon_fast
-#print axioms Formalization.SkaModel.QRet.pokeStepsG
 #print axioms Formalization.SkaModel.QRet.needOf_pkOf
 #print axioms Formalization.SkaModel.QRet.sound_bridge

@@ -71,7 +71,7 @@ theorem finishS_parts {ring : Bell → Option Noun} {b : Bell} {cape : Cape} {r 
 
 /-- **`FinishOpt` from the three statements of the steps that are not proved.** -/
 theorem finishOpt_of_steps (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) : FinishOpt := by
-  intro env code b nm keep was prev out nex s1 hso hh hc hx hprev hw hpre hmem
+  intro env code b nm keep was prev out nex s1 hes hno hso hh hc hx hprev hw hpre hmem
   cases hbl : b.less with
   | void =>
     unfold memberDone at hmem
@@ -84,8 +84,8 @@ theorem finishOpt_of_steps (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) : Finis
     cases hrun
     obtain ⟨pes, hfin, hpes⟩ := memberDone_str hbl hres hmem
     obtain ⟨s3, g3, g4, h3, hs, h4, h5⟩ := finishS_parts hfin
-    have M3 := hC env code nm nex s1 cape nedF g2 s3 hso hh hc hx hw hpre hcol h3
-    have M4 := hS env code nm nex s1 cape nedF g2 s3 g3 hso hh hc hx hw hpre hcol h3 M3 hs
+    have M3 := hC env code nm nex s1 cape nedF g2 s3 hes hno hso hh hc hx hw hpre hcol h3
+    have M4 := hS env code nm nex s1 cape nedF g2 s3 g3 hes hno hso hh hc hx hw hpre hcol h3 M3 hs
     have M5 := bakeMid g3 g4 nex.th.there nedF (Sock.mk cape dat) bak M4 hbak h4
     have sp3 : StraightPre g3 nex.th.there := tailStraight_ofS hso hh hc hx hres h3 hs
     have sp4 : StraightPre g4 nex.th.there := sp3.keep (addOps_gkeep h4)
