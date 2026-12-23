@@ -127,17 +127,6 @@ open Formalization.SkaModel.TotOpt.Opt (ReadAt)
 
 /-! ## The clauses -/
 
-/-- `r` is defined at or below the block `x`. -/
-def DefB (G : BG) (x r : Nat) : Prop := ∃ z bz, GFrom G x z ∧ G z = some bz ∧ r ∈ blockDefs bz
-
-/-- **(ARG-ND)**: no jump of a block passes a register that a block at or below the jump's target defines. -/
-def ArgND (G : BG) : Prop :=
-  ∀ y b j, G y = some b → j ∈ getJmps b.fin → ∀ r, some r ∈ j.args → ¬ DefB G j.there r
-
-/-- **(ARG-NS)**: a jump whose target reaches `t` passes no register of `sure`. -/
-def ArgNS (G : BG) (t : Nat) (sure : List Nat) : Prop :=
-  ∀ y b j, G y = some b → j ∈ getJmps b.fin → ∀ r, some r ∈ j.args → GFrom G j.there t → r ∉ sure
-
 /-- **(SRC-ND)**: the source of a recorded request of an open soft call, read through the proxies, is defined by
 nothing at or below the block of the bond of the call. -/
 def SrcND (nex : NextL LS) (s : GenSf TM) : Prop :=
@@ -151,18 +140,6 @@ theorem ArgND.down {G : BG} (h : ArgND G) : ∀ y b j, G y = some b → j ∈ ge
 
 theorem ArgND.downAt {G : BG} (h : ArgND G) (P : Nat → Prop) : DownAt G P :=
   fun y b j _ hb hj r hr z bz hz hbz => h.down y b j hb hj r hr z bz hz hbz
-
-/-- Reach from a label that is not 0, in a graph with no jump to the label 0, is reach in the graph without its
-block 0. -/
-theorem gFrom_noZero {G : BG} (h0 : ∀ o b j, G o = some b → j ∈ getJmps b.fin → j.there ≠ 0) :
-    ∀ {x z : Nat}, GFrom G x z → x ≠ 0 → GFrom (noZero G) x z ∧ z ≠ 0 := by
-  intro x z h
-  induction h with
-  | refl x => exact fun hx => ⟨GFrom.refl _, hx⟩
-  | step hb hj _ ih =>
-    intro hx
-    obtain ⟨h1, h2⟩ := ih (h0 _ _ _ hb hj)
-    exact ⟨GFrom.step (by rw [noZero_ne _ hx]; exact hb) hj h1, h2⟩
 
 /-- **(ARG-ND) of the view from (ARG-ND) of the view without its block 0**: block 0 passes nothing (`Post.th_args`)
 and no jump goes to it. -/
@@ -249,64 +226,7 @@ theorem argND_own {G : BG} (hU : OnceAll G) {ρ : Nat → Nat}
 
 /-! ## The kit lemma of a step -/
 
-/-- **(K-ARG)**, the shape of `downParV_grow`: a step from the view `G` to the view `G'` keeps (ARG-ND) when
-* (`hold`) a block at a label of `Old` keeps its jumps;
-* (`hdef`) what is defined behind at or below the target of an old jump was defined there before, or is of a set
-  `Nw` of registers that no old jump passes toward that target (new registers; the goal's sure registers at the
-  goal's target, by (ARG-NS) before);
-* (`hnew`) the jumps of the other blocks pass nothing that is defined at or below their targets (new registers,
-  `NoDef`; a register of their own block, `argND_own`). -/
-theorem ArgND.step {G G' : BG} (h : ArgND G) (Old : Nat → Prop) (Nw : Nat → Nat → Prop)
-    (hold : ∀ y b' j, Old y → G' y = some b' → j ∈ getJmps b'.fin → ∃ b, G y = some b ∧ j ∈ getJmps b.fin)
-    (hdef : ∀ y b j r, Old y → G y = some b → j ∈ getJmps b.fin → some r ∈ j.args → DefB G' j.there r →
-      DefB G j.there r ∨ Nw j.there r)
-    (hNw : ∀ y b j r, Old y → G y = some b → j ∈ getJmps b.fin → some r ∈ j.args → ¬ Nw j.there r)
-    (hnew : ∀ y b' j r, ¬ Old y → G' y = some b' → j ∈ getJmps b'.fin → some r ∈ j.args → ¬ DefB G' j.there r) :
-    ArgND G' := by
-  intro y b' j hb' hj r hr hd
-  by_cases hy : Old y
-  · obtain ⟨b, hb, hj0⟩ := hold y b' j hy hb' hj
-    rcases hdef y b j r hy hb hj0 hr hd with h1 | h1
-    · exact h y b j hb hj0 r hr h1
-    · exact hNw y b j r hy hb hj0 hr h1
-  · exact hnew y b' j r hy hb' hj hr hd
-
 /-! ## The proposed text of the field -/
-
-/-- **(ARG-ND) as the field of `PostN0 sa sb laz th region nex`** (the proposed text, in the shape of
-`LiveField`).  `F`: the entries in flight beside the goal's (their fills are definitions of the view).  `X`: the
-sure registers in flight beside the goal's, which ride on the goal's target (the roots of the riders of
-`DownParVRun.lean`): old registers that the goal's need does not name.
-
-The registers of `F` are OLD (run three, accepted by the coordinator 2026-12-23 17:25).  Without that hypothesis
-the text is FALSE, by a hand-built `F`: toward `[%next (this r) th]` at a `%6`, `+fork-need` takes `r0 = re-gen`
-and emits `o0 = [~ ~ hop [[r0] barg]]`, `barg = [[r] ~ hop [~ th]]`; with `F := [⟨th.there, [], this r0⟩]`
-(ARG-ND) and (ARG-NS) hold before (nothing passes `r0`), and behind `o0` passes `r0` while the fill of `r0` at
-`th.there` is a definition below `barg`.  (`FlightOK` and `FlightApart` hold for this `F`.) -/
-def ArgField (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS) : Prop :=
-  ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F → FlightApart sa laz F →
-    (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) →
-    (∀ r ∈ X, r < sa.g.re ∧ r ∉ lazyRegs laz) →
-    ArgND (viewE (laz.ents ++ F) sa) →
-    ArgNS (viewE (laz.ents ++ F) sa) th.there (flattenNeed laz.sure.ned ++ X) →
-    ArgND (viewE (nex.laz.ents ++ F) sb) ∧
-      ArgNS (viewE (nex.laz.ents ++ F) sb) nex.th.there (flattenNeed nex.laz.sure.ned ++ X)
-
-/-- **(ARG-ND) as the field of `Post sa sb goal region nex`** for a flat goal with the heads `H` (none for
-`%done`, the two targets for `%pick`). -/
-def ArgFieldFlat (sa sb : GenSf TM) (H : List Nat) (nex : NextL LS) : Prop :=
-  ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F →
-    (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) → (∀ r ∈ X, r < sa.g.re) →
-    ArgND (viewE F sa) → (∀ h ∈ H, ArgNS (viewE F sa) h X) →
-    ArgND (viewE (nex.laz.ents ++ F) sb) ∧
-      ArgNS (viewE (nex.laz.ents ++ F) sb) nex.th.there (flattenNeed nex.laz.sure.ned ++ X)
-
-/-- The flat field of a top run, from a state whose view passes no argument, gives (ARG-ND) of the end state. -/
-theorem ArgFieldFlat.argND {sa sb : GenSf TM} {nex : NextL LS} (h : ArgFieldFlat sa sb [] nex)
-    (h0 : ArgND (viewE [] sa)) : ArgND (viewE nex.laz.ents sb) := by
-  have := (h [] [] (fun e he => by cases he) (fun e he => by cases he) (fun r hr => by cases hr) h0
-    (fun x hx => by cases hx)).1
-  rwa [List.append_nil] at this
 
 end Formalization.SkaModel.Total
 
@@ -316,5 +236,3 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.preView_gInvA
 #print axioms Formalization.SkaModel.Total.preViewN_psrcA
 #print axioms Formalization.SkaModel.Total.argND_own
-#print axioms Formalization.SkaModel.Total.ArgND.step
-#print axioms Formalization.SkaModel.Total.ArgFieldFlat.argND

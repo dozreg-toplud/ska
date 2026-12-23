@@ -72,51 +72,6 @@ open Formalization.SkaModel.TotOpt (twoWay)
 
 /-! ## The view with soft labels -/
 
-/-- **The head block of the soft call of a soft label** (`none`: the label is a block, or its call is gone). -/
-def softHome (s : GenSf TM) (o : Nat) : Option Nat :=
-  (HoonMap.get s.sofp o).bind fun p => (HoonMap.get s.soft p.o).map (·.head)
-
-/-- The registers of the entries of the need AT BLOCK `k`: filled in front of the block. -/
-def entOwn (nex : NextL LS) (s : GenSf TM) (k : Nat) : List Nat :=
-  (nex.laz.ents.filter fun e => softHome s e.o == Option.none && e.o == k).flatMap fun e => flattenNeed e.sure.ned
-
-/-- The registers of the entries of the need at a SOFT LABEL of a call whose head block is `k`: filled at the end
-of that head block (`+soft-emit` puts the ops that define them there, or behind it). -/
-def entSoft (nex : NextL LS) (s : GenSf TM) (k : Nat) : List Nat :=
-  (nex.laz.ents.filter fun e => softHome s e.o == some k).flatMap fun e => flattenNeed e.sure.ned
-
-/-- A register of `entSoft` is a register of the need of an entry at a soft label. -/
-theorem entSoft_mem {nex : NextL LS} {s : GenSf TM} {k x : Nat} (h : x ∈ entSoft nex s k) :
-    ∃ e ∈ nex.laz.ents, ∃ p, HoonMap.get s.sofp e.o = some p ∧ x ∈ flattenNeed e.sure.ned := by
-  unfold entSoft at h
-  obtain ⟨e, he, hx⟩ := List.mem_flatMap.1 h
-  obtain ⟨he1, he2⟩ := List.mem_filter.1 he
-  cases hp : HoonMap.get s.sofp e.o with
-  | none => simp [softHome, hp] at he2
-  | some p => exact ⟨e, he1, p, hp, hx⟩
-
-/-- **The ops that stand, in the view, for the requests of the soft calls whose head block is `k`** (restated in
-run twenty-three).  The walk at mono `|` files requests itself (`+kern` of a lazy need at a soft label), so they
-are in the state that the walk hands back, and `+coerce-lazy` files more.  `+soft-emit` meets a request
-`[src ned]` by ops at the END of the head block of the call (the cuts, which read `src`, and the moves) and by
-tries behind them.  In the view, at the end of the head block: the register `src` of every request is read
-(`%cel`, which defines nothing), then every register of the needs of the requests is filled. -/
-def reqOps (soft : TM SoftCall) (k : Nat) : List Pole :=
-  (((TreapMap.tap soft).filter fun p => p.2.head == k).flatMap fun p => p.2.req.map fun q => Pole.cel q.1) ++
-    ((TreapMap.tap soft).filter fun p => p.2.head == k).flatMap fun p =>
-      p.2.req.flatMap fun q => fillOps (flattenNeed q.2.1)
-
-/-- **The view of `(nex, s)`**, soft labels and requests read: block 0 fills the sure need and hops to `then.nex`;
-a block of `s` has the fills of the entries at it in front of its body, and behind its body the request ops and
-the fills of the entries at the soft labels of a call whose head it is; proxies read as their bases. -/
-def preViewN (nex : NextL LS) (s : GenSf TM) : BG := fun k =>
-  if k = 0 then some ⟨[], fillOps (flattenNeed nex.laz.sure.ned), Termin.hop nex.th⟩
-  else (HoonMap.get s.g.blocks k).map fun b =>
-    ⟨b.par.map (unproxy s.g.cond),
-      fillOps (entOwn nex s k) ++ (b.body ++ reqOps s.soft k).map (renPole (unproxy s.g.cond)) ++
-        fillOps (entSoft nex s k),
-      renFin (unproxy s.g.cond) b.fin⟩
-
 /-- **What a walk hands to the steps behind it**, at either mono: the clauses of `PreOpt`, the paths on the view
 with soft labels. -/
 structure PreOptN (nex : NextL LS) (s : GenSf TM) : Prop where
