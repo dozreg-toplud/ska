@@ -423,7 +423,7 @@ theorem monoBornL_contractBwdX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env
   monoBornL_contractBwd hI hQ (needOf_codeJ A0 hsoft hW hWN hF hI) hcb hB htr hx
 
 /-- **The same of an entry by arguments born at the inlined nomm**: `naryOKBL_contractBwdI` with `hNm` from
-`needOf_codeJ`.  Named inputs left: `htr`, and at the inlined nomm `hF`, `hf`. -/
+`needOf_codeJ`.  Named inputs left: `htr`, and at the inlined nomm `hf`. -/
 theorem naryOKBL_contractBwdX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF' : FinishOpt) {st : StX M H} {Q : Bell → Option (Straight TM)} (hI : InvJ st)
@@ -431,13 +431,12 @@ theorem naryOKBL_contractBwdX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env 
     {b : Bell} {nm nmc : Nomm} {s : Straight TM} (hcb : realOf st.long.code b = some nmc)
     (hin : Annot libT (realOf st.long.code) (SkaModel.Fits b.less) b.fol nm)
     (h : ∀ gul : Noun, NaryOKBL (gul := gul) (gneed Q) (realOf st.long.code) b nm s)
-    (hF : ∀ gul : Noun, FinAt (gul := gul) (gneed Q) (realOf st.long.code) b nm s)
     (htr : ∀ gul : Noun, TraceInL (gul := gul)
       (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) (gneed Q) (realOf st.long.code) b nm s)
     {x : Noun} {vals : List Noun} (hx : SkaModel.Fits b.less x)
     (hf : ∀ gul : Noun, FitsL (gul := gul) (realOf st.long.code) nm x) (hs : split s.need x = some vals) :
     ContractBwdG libT (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) x b.fol vals s :=
-  naryOKBL_contractBwdI hI hQ (needOf_codeJ A0 hsoft hW hWN hF' hI) hcb hin h hF htr hx hf hs
+  naryOKBL_contractBwdI hI hQ (needOf_codeJ A0 hsoft hW hWN hF' hI) hcb hin h htr hx hf hs
 
 end QRet
 end SkaModel
