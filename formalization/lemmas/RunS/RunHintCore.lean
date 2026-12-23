@@ -81,7 +81,7 @@ theorem World.tr_self (w : World σ) (t : Trace) : (w.tr t).tr w.trace = w := by
 /-- A world that is old for a state and the goal's need is old for the state after a call and the need handed
 back. -/
 theorem WOld.post0 {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN0 sa sb laz th region nex) {w : World σ} {rs : List Rider} (hW : WOld w sa (laz :: rs.map (·.1))) :
+    {W : Prop} (P : PostN0 sa sb laz th region nex W) {w : World σ} {rs : List Rider} (hW : WOld w sa (laz :: rs.map (·.1))) :
     WOld w sb (nex.laz :: rs.map (·.1)) :=
   ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) P.re_le, fun e he => by
     obtain ⟨ho, hrg⟩ := hW.frames e he
@@ -96,13 +96,13 @@ theorem WOld.post0 {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List 
     · exact hne l (List.mem_cons_of_mem _ hl), by wold_good⟩
 
 theorem NeedsOK.post0 {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN0 sa sb laz th region nex) {rs : List Rider} (hN : NeedsOK sa (rs.map (·.1))) :
+    {W : Prop} (P : PostN0 sa sb laz th region nex W) {rs : List Rider} (hN : NeedsOK sa (rs.map (·.1))) :
     NeedsOK sb (rs.map (·.1)) := fun l hl =>
   ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) P.re_le,
     fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) P.bo_le⟩
 
 theorem RidersApart.post0 {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN0 sa sb laz th region nex) {rs : List Rider} (hN : NeedsOK sa (rs.map (·.1)))
+    {W : Prop} (P : PostN0 sa sb laz th region nex W) {rs : List Rider} (hN : NeedsOK sa (rs.map (·.1)))
     (hRA : RidersApart ((laz, A 0, whole) :: rs)) (v : Noun) (f : Form) : RidersApart ((nex.laz, v, f) :: rs) :=
   List.pairwise_cons.2 ⟨fun b hb x hx hx' => by
     rcases (P.regs x hx).1 with h | h
@@ -111,7 +111,7 @@ theorem RidersApart.post0 {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region 
     · exact (List.pairwise_cons.1 hRA).1 b hb x h hx', (List.pairwise_cons.1 hRA).2⟩
 
 theorem LabApart.post0 {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN0 sa sb laz th region nex) (hok : StOK sa) (hG : GoalN sa laz th) {w : World σ} {rs : List Rider}
+    {W : Prop} (P : PostN0 sa sb laz th region nex W) (hok : StOK sa) (hG : GoalN sa laz th) {w : World σ} {rs : List Rider}
     (hW : WOld w sa (laz :: rs.map (·.1))) (hN : NeedsOK sa (rs.map (·.1)))
     (hL : LabApart sa laz (ridersE rs ++ w.frames)) : LabApart sb nex.laz (ridersE rs ++ w.frames) :=
   fun e he hs x hx hxe => by
@@ -194,7 +194,7 @@ theorem PostN.thenX {X : Nat → Prop} {sa s1 sb : GenSf TM} {laz : Lazy LS} {th
 theorem Names.thenP {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq : NextL LS}
     {X : Nat → Prop}
     (h1 : Names sa s1 (fun x => x ∈ lazyRegs laz ∨ X x) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o))
-    (Pq : PostN0 sa s1 laz th region nq)
+    {W : Prop} (Pq : PostN0 sa s1 laz th region nq W)
     (h2 : Names s1 sb (fun x => x ∈ lazyRegs nq.laz) (fun o => ∃ q ∈ entries (A 0) nq.laz whole, q.o = o)) :
     Names sa sb (fun x => x ∈ lazyRegs laz ∨ X x) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
   h1.trans h2 Pq.re_le Pq.bo_le (fun x hx h => Or.inl ((Pq.regs x h).1.resolve_left (by omega)))
@@ -264,7 +264,7 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
       simp [lazyRegs, about, entries, Sure.bunt, hned, flattenNeed]
     have ok' := pastS_ok hok nf.th region ht ha hG.th_soft
     have P : PostN s (pastS s nf.th region) nf.laz nf.th region ⟨⟨Sure.bunt, nf.laz.ents⟩, jmp0 s.g.bo⟩ :=
-      ⟨hop_post (hV := fun _ => Total.VwN.endEq (sb := emitS s ⟨[], [], Termin.hop nf.th⟩)
+      ⟨hop_post (hV := fun _ _ => Total.VwN.endEq (sb := emitS s ⟨[], [], Termin.hop nf.th⟩)
           (Total.VwN.hopKeep (s1 := s) (s0 := s) rfl rfl rfl rfl rfl hok ha ht
             (fun e he => eo ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)) rfl
             (fun r hr => by rw [hned] at hr; simp [flattenNeed] at hr)) rfl rfl rfl rfl)

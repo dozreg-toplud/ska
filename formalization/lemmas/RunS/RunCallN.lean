@@ -1883,7 +1883,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     rw [laxIn_ord, hord]; exact laxInO_noLax bNed (hen.nolax b bNed hbn)
   have X := jump_ext hok hM _ b (flattenNeed subNed) (fun x hx => (hreg x hx).2) hfin region
   have hblk := jump_blk (s0 := rew sa M) b _ subNed hfin hsc
-  obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region
+  obtain ⟨VT, hpb, PP, gb, RUN⟩ := direct_tail_core (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region
     (s1 := sa) (fun o h => unpM_lt hok h) X (PreOK.envIf.same (s := sa) rfl hps) (thA := jmp0 sa.g.bo) rfl
     ⟨_, hblk, rfl⟩ (hok.soft_none (Nat.le_refl _)) (CelLab.emitS_new (rew sa M) opsCel_nil)
     (surP := ⟨subNed, HoonSet.empty⟩) (fun r hr' => hreg r hr') hnd (fun r hr' => hsc r hr')
@@ -1915,7 +1915,24 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
       (fun x hx => by
         have hx' : x ∈ flattenNeed subNed := by
           rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hx <;> simpa [Opt.finRegs] using hx
-        exact Or.inl (hreg x hx').1)) (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim)) (fun hT => hT.f _ _ _ _), ?_, gb⟩
+        exact Or.inl (hreg x hx').1)) (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim))
+    -- the flat view: the block of the jump op alone, from no head (`VwF.finBlock`), then the view of the tail
+    (fun hT => by
+      have V3 := VT hT
+      have L : Total.VwHG sa (emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩)
+          (Total.flatHeads (CGoalL.done : CGoalL LS)) [] sa.g.bo (flattenNeed subNed) :=
+        Total.VwF.toHG (Total.VwF.finBlock (s1 := sa) (s0 := rew sa M) (surN := ⟨subNed, HoonSet.empty⟩)
+          rfl rfl rfl rfl rfl hok0
+          (fun t ht => by rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht)
+          (fun j hj => by rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hj <;> simp [Opt.getJmps] at hj)
+          (fun x hx => by
+            have hx' : x ∈ flattenNeed subNed := by
+              rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hx <;> simpa [Opt.finRegs] using hx
+            rw [unproxy_fix (hsc x hx')]
+            exact hx')
+          (fun t ht => by rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))
+      exact Total.VwHG.toF (L.then V3 (Nat.le_succ _) hM (fun q hq => by cases hq)
+        (fun r hr => (hreg r (Total.mem_sideRegs_nil.1 hr)).1))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

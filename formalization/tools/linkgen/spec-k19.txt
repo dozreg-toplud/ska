@@ -1,0 +1,29 @@
+# Helper k19's entries (format: the head of spec.txt).
+# THE BUNT LINKS OF `sure-ordered` AND `sure` (row `Want`): the run calls the `(set @)` gate at its bunt.  That gate has
+# five bells `s15/set/$/^0/$#1..#5` with ONE formula: the simp set folds the battery of the gate in the subject to the
+# name of the first of the five rows, the call itself has the name of its own row (`#4`, `#3`), so the callee's link does
+# not match.  The alternative brings goal and link to the name of the first row (both names unfold to one noun).
+'s6/sure-ordered/$': dict(
+    alts=['((try rw [show {row:s15/set/$/^0/$#4} = {row:s15/set/$/^0/$#1} from rfl]); l2_rw (show ∀ {ctx : Noun}, den st set_g0_4_ctxK ctx → ∀ sam : Noun, sam = A 0 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s15/set/$/^0/$#1} (C sam ctx)) {row:s15/set/$/^0/$#1} = some (Tone.zero (A 0)) from fun hc sam hs gul tr => «s15/set/$/^0#4».l2 lib hc sam hs gul tr) (first | assumption | den_fit! | rfl))']),
+'s7/sure/$': dict(imports=['lemmas.Link.Mold.Lazy'], extra=['needNoun', 'Tag.none'],
+    alts=['((try rw [show {row:s15/set/$/^0/$#3} = {row:s15/set/$/^0/$#1} from rfl]); l2_rw (show ∀ {ctx : Noun}, den st set_g0_3_ctxK ctx → ∀ sam : Noun, sam = A 0 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s15/set/$/^0/$#1} (C sam ctx)) {row:s15/set/$/^0/$#1} = some (Tone.zero (A 0)) from fun hc sam hs gul tr => «s15/set/$/^0#3».l2 lib hc sam hs gul tr) (first | assumption | den_fit! | rfl))']),
+# `+dif-ju` (Hoon 1080): a wet curried gate, the pattern of `+uni-ju` (spec-pg.txt): two `trap` entries, the inner gate on
+# `[b <outer gate>]` (the outer battery is the leaf `{part:abat}`) and the gate of its `rep:by` over `(~(int by b) a)`.
+# lemmas/Link/Mold/DifJu.lean: the fold (`difJu_fold`), lemmas/Link/Mold/IntBy.lean: the links of `+int:by`, `+dif:by`.
+# The noun of `i` is split before the run, as PG splits `b` (`treapNoun_cases`): the bunt of the gate reads `n.i`.
+'s8/dif-ju/$/$/^0/$': dict(model='difJuStepN', call='difJuStepN p q acc b', imports=['lemmas.Link.Mold.DifJu'],
+    extra=['difJuStepN', 'getJuPg_l2', 'difInN_l2', 'putByN_l2', 'nil_eq_setNoun'],
+    trap=dict(of='s8/dif-ju/$', name='step', rec=False, res='(jug * *)', vars=[('p', '*'), ('q', '(set *)'), ('acc', '(jug * *)'), ('b', '(jug * *)')],
+              subj='C {fol} (C (C (C {p} {q}) {acc}) (C i0 (C c0 (C {row:s8/dif-ju/$/$} (C {b} (C {part:abat} (C a0 {ctx})))))))'),
+    hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+'s8/dif-ju/$/$': dict(model='SkaModel.Jug.difJu', call='SkaModel.Jug.difJu a b', imports=['lemmas.Link.Mold.DifJu'],
+    trap=dict(of='s8/dif-ju/$', name='inner', rec=False, res='(jug * *)', vars=[('b', '(jug * *)'), ('a', '(jug * *)')],
+              subj='C {fol} (C {b} (C {part:abat} (C {a} {ctx})))'),
+    pre=['have hr := difJu_fold a b; unfold SkaModel.Jug.difJu at hr',
+         'have hi := fun gul tr => intByT_l2 lib Ana.Treap.setNoun Ana.Treap.setNoun b a gul tr',
+         'have hd := fun gul tr => difByT_l2 lib Ana.Treap.setNoun Ana.Treap.setNoun a b gul tr',
+         'rcases treapNoun_cases Ana.Treap.setNoun (intN b a) with hz | ⟨np, nq, nl, nr, hn⟩',
+         "all_goals first | (have he := difJu_zero a b hz; unfold SkaModel.Jug.difJu at he; rw [he]; rw [hz] at hi; clear hr he) | (have hn' : PgKept (C (C np nq) (C nl nr) = Ana.Treap.toNoun Ana.Treap.setNoun (intN b a)) := hn.symm; rw [hn] at hi; clear hn)"],
+    alts=['l2_lib_fol'],
+    fold=dict(thm='repByT_l2', gate='s8/dif-ju/$/$/^0/$', item=['p', 'q'], acc=['acc']),
+    hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
