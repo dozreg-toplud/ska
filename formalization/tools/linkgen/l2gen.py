@@ -82,6 +82,23 @@ def implicit_binders(text):
             out += ch; i += 1
     return out
 DOOR_HYPS = ['(hrun : g.drop = false)']
+# THE DOOR ON `GenSf` (run nine; lemmas/Link/SfForm.lean): an arm of the door whose model is in `CMS` (it reads or
+# writes `soft.gen` / `sofp.gen`).  The state noun is `genSfNoun g cache sofs` (the frame's cache and `sofs` any
+# nouns; in the final-cache form the cache is `Frame.cacheNoun c`).  The arm is written by the door's own code and
+# its lines are then put through `sfy`: the state type, the frame's binders, the state noun, the mode.  A line that
+# is about a `Gen` (the fact of a pure callee, the `.call` theorem) writes the type as `Gen (Compiler.TreapMap ..)`
+# and is left as it is.
+SF_SIMPS = ['liftS', 'genSfNoun', 'softFrame']
+def sfy(l):
+    if 'Compiler.TreapMap' in l: return l
+    l = l.replace('Gen (TreapMap Hoon.mugF)', 'GenSf (TreapMap Hoon.mugF)')
+    l = l.replace("{bat pay fr' : Noun}", '{bat pay sofs : Noun}')
+    l = re.sub(r"\{bat pay fr\b(?!')", '{bat pay cache sofs', l)
+    l = re.sub(r"genNoun ([\w.']+) \(C \(Frame\.cacheNoun ([\w']+)\) fr'\)", r'genSfNoun \1 (Frame.cacheNoun \2) sofs', l)
+    l = re.sub(r"genNoun ([\w.']+) fr\b(?!')", r'genSfNoun \1 cache sofs', l)
+    l = re.sub(r"\bKeepsDrop \((.*) : CM \(TreapMap", r'KeepsDropS (\1 : CMS (TreapMap', l)
+    l = re.sub(r"\bkeeps_drop\b", 'keeps_dropS', l)
+    return re.sub(r"\bg\.drop = false", 'g.g.drop = false', l)
 # what opens a model in `CM` (`StateT (Gen Map) Option`) at a hypothesis `model args g = some r`
 CM_SIMPS = ['bind', 'StateT.bind', 'pure', 'StateT.pure', 'Option.bind_some', 'Option.bind_eq_some_iff', 'Option.map_eq_some_iff',
             'Option.some.injEq', 'Prod.mk.injEq', 'Bool.false_eq_true', '↓reduceIte', 'reduceCtorEq', 'Prod.exists',
@@ -976,7 +993,10 @@ def main():
     rowsimp = ', '.join('row%d_run' % r for r in rows)
     rownomm = ['«row%d/».nomm' % r for r in rows]
     owner = []; prev_arm = None    # the arm of each item of `done`
+    sf_from = None; sf_any = False
     for arm in arms:
+        if sf_from is not None:
+            out[sf_from:] = [sfy(l) for l in out[sf_from:]]; sf_from = None
         owner += [prev_arm] * (len(done) - len(owner)); prev_arm = arm
         sp = spec_of(arm, arms)
         # A SECOND STATEMENT ON ONE ROW (run eight; key `row`): ONE bell, two models.  `'OTHER/$': dict(row='ARM/$')`
@@ -1034,6 +1054,7 @@ def main():
             sp = dict(sp, partial=True)
         # an arm whose product is `[x _gen]` or `_gen` is an arm of the door `comp`, written or not in its entry
         door = sp.get('door', bool(not trap and (isinstance(res, tuple) or res in ('_gen', 'gen'))))
+        sf = bool(door and sp.get('sf', bool(msig and 'CMS' in msig[1])))
         if rty[1] is None and not door:
             sys.exit('%s: the product `%s` has no encoder and the arm is no arm of the door (a `GenSf` product: no form yet)' % (arm, res))
         # a variable of a trap whose value THE BELL KNOWS (`max` of `+need-ord-regs` is 6 in the pill: the analysis
@@ -1094,13 +1115,14 @@ def main():
         # `{row:ARM}` in `extra` is the name of that row's formula in THIS table (`fol2`): an entry never writes a
         # row number (the row of `+murn` is 1 in one table and 2 in another)
         xtra = [re.sub(r'\{row:([^}]*)\}', lambda m: 'fol%d' % row_of(links, m.group(1)), x) for x in sp.get('extra', [])]
-        simps = ['%s.nomm' % q] + rownomm + folds + simps + xtra + stdsimp + (DOOR_SIMPS if door else [])
+        simps = ['%s.nomm' % q] + rownomm + folds + simps + xtra + stdsimp + (DOOR_SIMPS if door else []) + (SF_SIMPS if sf else [])
         # a hypothesis `hl1 : slot? 131071 ctx = ..` no longer matches once the run has opened `ctx` into a cell (the
         # read stands as `slot? 65535 w`): the simproc of `slot?` at a literal axis, for the hypotheses too (L2M)
         if any(re.match(r'\(hl\w+ ', h) for h in sp.get('hyps', [])) and not door: simps.append('slotLit')
         simps = [x for k, x in enumerate(simps) if x not in simps[:k]]       # an `extra` that a mold names already
         sl = ', '.join(simps)
         t = short.replace('-', '_').replace('@', '_')
+        if sf: sf_from = len(out); sf_any = True
         out += ['/-- What the bell of `%s` knows of the context of its gate. -/' % arm,
                 'abbrev %s_ctxK : K := K.slotP st [%s] %s.row.k' % (t, ', '.join(('true' if b else 'false') for b in dpath) if trap else 'true, true', q), '',
                 'theorem %s_fol : st.env %s.row.f = fol%d := by kernel_rfl' % (t, q, j), '',
@@ -1248,7 +1270,7 @@ def main():
                 # a callee in the final-cache form: its `.l2k`, for a caller in the form (no other caller can use it)
                 if cache is not None: kontuse.append(nargs)
                 continue
-            if ds == 'typed': lines_ = lines_[2 if cache is not None else 1 if door else 0]
+            if ds == 'typed': lines_ = lines_[3 if sf else 2 if cache is not None else 1 if door else 0]
             if ds == 'typed' or (isinstance(ds, list) and lines_):
                 # the fact on the caller's OWN context: where the callee is called on another one (an arm of the door
                 # calls an arm of the outer core at `slot? 31 ctx`) its `den_fit` fails, and the fact is not stated;
@@ -1343,16 +1365,16 @@ def main():
                 out += ['  unfold %s; intros' % model + ('; cases %s' % sp['cases'] if 'cases' in sp else '')]
         if door:
             # `gen` by its fields, the mode a constant: no `g.drop` is left to rewrite
-            out += ['  all_goals (obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; dsimp only at hrun; subst hrun)',
-                    '  all_goals (try (simp only [%s] at *))' % ', '.join(sp.get('inline', []) + CM_SIMPS),
+            out += ['  all_goals (obtain %s := g; dsimp only at hrun; subst hrun)' % ('⟨⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩, g_soft, g_sofp⟩' if sf else '⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩'),
+                    '  all_goals (try (simp only [%s] at *))' % ', '.join(sp.get('inline', []) + CM_SIMPS + (SF_SIMPS if sf else [])),
                     '  all_goals (try l2_hyps)',
                     # a callee after another gets the `gen` the first returned: its mode, by the first's model
-                    '  all_goals (try l2_drops)']
+                    '  all_goals (try l2_drops)'] + (['  all_goals (try l2_dropsS)'] if sf else [])
         if decsimps:
             simps = simps + [x for x in decsimps if x not in ('OrdIs', 'LayIs')]
             sl = ', '.join(simps)
         fl = ', '.join(facts + ['*'])
-        ex = ', '.join(simps[1 + len(rownomm) + len(folds):] + (sp.get('inline', []) + CM_SIMPS if door else []))     # the encoders and what the arm adds: for the hypotheses
+        ex = ', '.join(simps[1 + len(rownomm) + len(folds):] + (sp.get('inline', []) + CM_SIMPS if door else []) + (SF_SIMPS if sf else []))     # the encoders and what the arm adds: for the hypotheses
         if sp.get('partial') and not sp.get('recursive', True):
             # the model's hypothesis is opened by these (a bind of two callees, a map over the second)
             ex = ', '.join(x for x in ['Option.bind_eq_some_iff', 'Option.map_eq_some_iff', ex] if x)
@@ -1524,7 +1546,19 @@ def main():
             ib = implicit_binders(binders)
             hy = sp.get('hyps', [])
             hn_ = [re.match(r'\((\w+)', h).group(1) for h in hy]
-            out += ['theorem %s (lib : Lib) {bat pay fr : Noun} {g : Gen (TreapMap Hoon.mugF)} %s {r : (%s) × Gen (TreapMap Hoon.mugF)} {x : Noun}' % (cthm, ib, rlean),
+            if sf:
+                # the state by its three parts and the state noun written out: the caller's run stands at that text
+                # (its own state is opened), and a state that a callee returned fits by its projections
+                sN_ = lambda g_, so_, sp_: 'genNoun %s (C cache (C (HoonMap.toNoun softCallNoun %s) (C (HoonMap.toNoun softPartNoun %s) sofs)))' % (g_, so_, sp_)
+                cin_ = '(C bat (C (%s) pay))' % sN_('gg', 'soft', 'sofp')
+                cres_ = sN_('r.2.g', 'r.2.soft', 'r.2.sofp') if rty[1] is None else 'C %s (%s)' % (rty[1].format('r.1'), sN_('r.2.g', 'r.2.soft', 'r.2.sofp'))
+                out += ['theorem %s (lib : Lib) {bat pay cache sofs : Noun} {gg : Gen (Compiler.TreapMap Hoon.mugF)} {soft : TMk SoftCall} {sofp : TMk SoftPart} %s {r : (%s) × GenSf (Compiler.TreapMap Hoon.mugF)} {xN : Noun}' % (cthm, ib, rlean),
+                        '    (hctx : den st %s_ctxK %s) (hrun : gg.drop = false)%s' % (t, cin_, ''.join(' ' + h for h in hy)),
+                        '    (he : %s ⟨gg, soft, sofp⟩ = some r) (hx : xN = %s) (gul : Noun) (tr : Trace) :' % (call0, sample),
+                        '    minkR lib gul tr (C fol%d (C xN %s)) fol%d = some (Tone.zero (%s)) := by' % (j, cin_, j, cres_),
+                        '  subst hx; exact %s lib (cache := cache) (sofs := sofs) ⟨gg, soft, sofp⟩ hctx %s hrun %s r he gul tr' % (thm, ' '.join(an), ' '.join(hn_)), '']
+            else:
+              out += ['theorem %s (lib : Lib) {bat pay fr : Noun} {g : Gen (TreapMap Hoon.mugF)} %s {r : (%s) × Gen (TreapMap Hoon.mugF)} {x : Noun}' % (cthm, ib, rlean),
                     '    (hctx : den st %s_ctxK %s) (hrun : g.drop = false)%s' % (t, ctx, ''.join(' ' + h for h in hy)),
                     '    (he : %s = some r) (hx : x = %s) (gul : Noun) (tr : Trace) :' % (call, sample),
                     '    minkR lib gul tr (C fol%d (C x %s)) fol%d = some (Tone.zero (%s)) := by' % (j, ctx, j, renc),
@@ -1579,7 +1613,13 @@ def main():
             fk_ = ['have %s : ∀ (g\' : Gen (TreapMap Hoon.mugF)) (c\' : CacheX) %s, g\'.drop = false → ∀ (gul : Noun) (tr : Trace),' % (hn, binders),
                    '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (j, sample, kctx, j, rty[1].format('(' + call + ')')),
                    '    fun g\' c\' %s hd gul tr => %s lib (ctx := %s) (by den_door!) %s %s gul tr' % (' '.join(an), thm, kctx, ' '.join(an), ' '.join(others))] + norm
-            done.append((j, hn, (fl_, fd_, fk_), 'typed', len(args)))
+            # the same for a caller on `GenSf` (with or without the final cache): any `gen`, any cache, any two nouns
+            # at the places of the soft tables
+            sctx = "(C bat (C (genNoun g' (C ca' (C so' (C sp' sofs)))) pay))"
+            fs_ = ['have %s : ∀ (g\' : Gen (Compiler.TreapMap Hoon.mugF)) (ca\' so\' sp\' : Noun) %s, g\'.drop = false → ∀ (gul : Noun) (tr : Trace),' % (hn, binders),
+                   '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (j, sample, sctx, j, rty[1].format('(' + call + ')')),
+                   '    fun g\' ca\' so\' sp\' %s hd gul tr => %s lib (ctx := %s) (by den_door!) %s %s gul tr' % (' '.join(an), thm, sctx, ' '.join(an), ' '.join(others))] + norm
+            done.append((j, hn, (fl_, fd_, fk_, fs_), 'typed', len(args)))
         elif not sp.get('partial'):
             # THE DECODER FORM, for a caller whose run may have opened the argument: on any nouns that ARE encodings
             # (`OrdIs x`), at the decoded values.  A face that the bell knows (`_fix`) is its constant, with no noun;
@@ -1604,6 +1644,7 @@ def main():
             for k in live:
                 alld += [x for x in ds[k][2] if x not in alld]
             done.append((j, hn, fl_, alld, len(live)))
+    if sf_from is not None: out[sf_from:] = [sfy(l) for l in out[sf_from:]]
     out += ['#print axioms %s' % t for t in thms]
     # one aggregate with a short name: a tool that reads the build log by lines sees ONE line for the file (the
     # list of a long name is wrapped by Lean)
@@ -1613,7 +1654,7 @@ def main():
         out += ['', '-- ASSUMED: a callee with no link yet is a hypothesis of: ' + ' '.join(assumed)]
     out += ['', 'end Gen.%s' % table, 'end Link', 'end Formalization', '']
     # the modules of the molds that the arms of this table used
-    mimp = []
+    mimp = ['import lemmas.Link.SfForm'] if sf_any else []        # the Lean side of the door on `GenSf`
     for k in MOLD_USED: mimp += ['import ' + m for m in MOLDTAB[k].get('imports', []) if 'import ' + m not in mimp and 'import ' + m not in out]
     k0 = max(i for i, l in enumerate(out[:40]) if l.startswith('import '))
     out[k0 + 1:k0 + 1] = mimp
