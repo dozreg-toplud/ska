@@ -150,6 +150,61 @@ theorem ls_ext {a b : LS} (h : ∀ x, x ∈ HoonSet.toList a ↔ x ∈ HoonSet.t
       congr 1
       exact Subtype.ext (nodeNoun_inj _ _ e)
 
+/-- **`=(~ s)` on the noun**: `HoonSet.isEmpty` is the test of the noun against `~`. -/
+theorem ls_isEmpty_noun (s : LS) : HoonSet.isEmpty s = true ↔ HoonSet.toNoun s = A 0 := by
+  rw [HoonSet.isEmpty_iff]
+  constructor
+  · intro h
+    have e : s = HoonSet.empty := ls_ext (fun x => by
+      rw [h]
+      have := HoonSet.mem_empty (S := LS) x
+      simp [this])
+    rw [e]
+    rfl
+  · intro h
+    have e : s.t.1 = Compiler.Tr.nil := nodeNoun_inj s.t.1 Compiler.Tr.nil h
+    show (s.t.1.pre).map Prod.fst = []
+    rw [e]
+    rfl
+
+/-- **`?=(?(~ [%1 ~ ~]) s)` on the noun**: `HoonSet.small` is the test of the noun against `~` and `[1 ~ ~]`. -/
+theorem ls_small_noun (s : LS) :
+    HoonSet.small s = true ↔ HoonSet.toNoun s = A 0 ∨ HoonSet.toNoun s = C (A 1) (C (A 0) (A 0)) := by
+  rw [HoonSet.small_iff]
+  constructor
+  · intro h
+    by_cases he : HoonSet.toList s = []
+    · exact Or.inl ((ls_isEmpty_noun s).1 ((HoonSet.isEmpty_iff s).2 he))
+    · right
+      have h1 : 1 ∈ HoonSet.toList s := by
+        cases hl : HoonSet.toList s with
+        | nil => exact absurd hl he
+        | cons a r =>
+          have ha : a = 1 := h a (by rw [hl]; simp)
+          rw [ha]
+          simp
+      have e : s = HoonSet.put HoonSet.empty 1 := ls_ext (fun x => by
+        rw [HoonSet.mem_put]
+        constructor
+        · intro hx; exact Or.inl (h x hx)
+        · rintro (rfl | hx)
+          · exact h1
+          · exact absurd hx (HoonSet.mem_empty x))
+      rw [e]
+      rfl
+  · rintro (h | h)
+    · have e : s.t.1 = Compiler.Tr.nil := nodeNoun_inj s.t.1 Compiler.Tr.nil h
+      intro x hx
+      have hx' : x ∈ (s.t.1.pre).map Prod.fst := hx
+      rw [e] at hx'
+      simp [Compiler.Tr.pre] at hx'
+    · have e : s.t.1 = Compiler.Tr.node 1 () Compiler.Tr.nil Compiler.Tr.nil :=
+        nodeNoun_inj s.t.1 (Compiler.Tr.node 1 () Compiler.Tr.nil Compiler.Tr.nil) h
+      intro x hx
+      have hx' : x ∈ (s.t.1.pre).map Prod.fst := hx
+      rw [e] at hx'
+      simpa [Compiler.Tr.pre] using hx'
+
 /-- **The bridge to the set of the theorems**: a look set and a `CSet` with the same members are ONE noun. -/
 theorem ls_toNoun_cs (s : LS) (c : CSet) (h : ∀ x, x ∈ HoonSet.toList s ↔ x ∈ HoonSet.toList c) :
     HoonSet.toNoun s = HoonSet.toNoun c := by
@@ -211,6 +266,8 @@ theorem ls_looks_tap (s : LS) : qsortT (fun a b => decide (b < a)) (lsTap s) = l
 #print axioms ls_preorder
 #print axioms ls_tapIn_l2
 #print axioms ls_ext
+#print axioms ls_isEmpty_noun
+#print axioms ls_small_noun
 #print axioms ls_toNoun_cs
 #print axioms ls_toList_cs
 #print axioms ls_looks_tap
