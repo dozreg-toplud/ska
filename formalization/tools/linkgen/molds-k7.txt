@@ -1,0 +1,9 @@
+# Helper k7's molds (format and keys: the head of molds.txt).
+# `+$  callee-entry  [seat=(unit spot) id=identity]` (Hoon 671): the structure `Ana.CalleeEntry`, not a product
+'callee-entry': dict(type='Ana.CalleeEntry', enc='{}.toNoun', fn='Ana.CalleeEntry.toNoun',
+                     simp=['calleeEntryNoun_mk', 'calleeEntryNoun_wut', 'calleeEntry_enc', 'identNoun_mk'],
+                     imports=['lemmas.Link.Mold.CalleeEntry']),
+# `(set identity)`: the set of the analysis at `FinMap` (as `(set ring)`, helper k1), folded; links at identity keys and
+# the literal `[id ~ ~]` in lemmas/Link/Mold/IdentSet.lean
+'(set identity)': dict(type='FinMap Ana.Ident Unit', enc='(Ana.Treap.setNoun {})', simp=['hasInI_l2', 'putInI_l2'],
+                       imports=['lemmas.Link.Mold.IdentSet']),

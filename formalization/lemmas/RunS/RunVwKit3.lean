@@ -56,7 +56,7 @@ theorem gFrom_home {G G' : BG} (hm : Nat → Nat)
     {x z : Nat} (h : GFrom G' x z) : GFrom G (hm x) (hm z) := by
   induction h with
   | refl x => exact GFrom.refl _
-  | step hb hj _ ih => exact GFrom.transV (hedge _ _ _ hb hj) ih
+  | step hb hj _ ih => exact GFrom.trans (hedge _ _ _ hb hj) ih
 
 /-- "Defined at or below" behind a step with homes: at or below the home before, or a new definition. -/
 theorem DefB.home {G G' : BG} (hm : Nat → Nat) (N : Nat → Prop)
@@ -65,7 +65,7 @@ theorem DefB.home {G G' : BG} (hm : Nat → Nat) (N : Nat → Prop)
     {x r : Nat} (h : DefB G' x r) : DefB G (hm x) r ∨ N r := by
   obtain ⟨z, bz, hg, hz, hr⟩ := h
   rcases hdefs z bz r hz hr with ⟨w, bw, hgw, hw, hrw⟩ | hn
-  · exact Or.inl ⟨w, bw, GFrom.transV (gFrom_home hm hedge hg) hgw, hw, hrw⟩
+  · exact Or.inl ⟨w, bw, GFrom.trans (gFrom_home hm hedge hg) hgw, hw, hrw⟩
   · exact Or.inr hn
 
 /-- **(ARG-ND) of a step with homes.**  `Old`: the blocks whose jumps with arguments are jumps of the same block
