@@ -27,20 +27,24 @@ def laxW : NeedOrd → Nat
   | NeedOrd.lax _ _ => 1
   | _ => 0
 
-/-- **The trap of `+laze-into-sure`** as the Hoon recurses. -/
+/-- **The trap of `+laze-into-sure`** as the Hoon recurses.  The flag `h` of the Hoon (`?=(%2 (cap axe))`) is a
+branch on `cap axe = 2` above the switch on the need, so each branch pushes a literal `&` or `|`. -/
 def intoGoH (axe : Nat) (ned : NeedOrd) (tack : List (Bool × NeedOrd)) : Option (NeedOrd × NeedOrd) :=
   if axe = 1 then some (ned, tack.foldl (fun s p => tackStep p s) NeedOrd.none)
   else if axe = 0 then Option.none
-  else
-    let h := decide (cap axe = 2)
+  else if cap axe = 2 then
     match ned with
-    | NeedOrd.none => intoGoH (mas axe) ned ((h, ned) :: tack)
-    | NeedOrd.this => intoGoH (mas axe) ned ((h, ned) :: tack)
-    | NeedOrd.pair p q =>
-      if h then intoGoH (mas axe) p ((h, q) :: tack) else intoGoH (mas axe) q ((h, p) :: tack)
-    | NeedOrd.both l r =>
-      if h then intoGoH (mas axe) (lazeMust l) ((h, lazeMust r) :: tack)
-      else intoGoH (mas axe) (lazeMust r) ((h, lazeMust l) :: tack)
+    | NeedOrd.none => intoGoH (mas axe) ned ((true, ned) :: tack)
+    | NeedOrd.this => intoGoH (mas axe) ned ((true, ned) :: tack)
+    | NeedOrd.pair p q => intoGoH (mas axe) p ((true, q) :: tack)
+    | NeedOrd.both l r => intoGoH (mas axe) (lazeMust l) ((true, lazeMust r) :: tack)
+    | NeedOrd.lax p q => intoGoH axe (NeedOrd.pair p q) tack
+  else
+    match ned with
+    | NeedOrd.none => intoGoH (mas axe) ned ((false, ned) :: tack)
+    | NeedOrd.this => intoGoH (mas axe) ned ((false, ned) :: tack)
+    | NeedOrd.pair p q => intoGoH (mas axe) q ((false, p) :: tack)
+    | NeedOrd.both l r => intoGoH (mas axe) (lazeMust r) ((false, lazeMust l) :: tack)
     | NeedOrd.lax p q => intoGoH axe (NeedOrd.pair p q) tack
 termination_by (axe, laxW ned)
 decreasing_by
@@ -63,15 +67,25 @@ theorem intoGo_eq : ∀ (axe : Nat) (ned : NeedOrd) (tack : List (Bool × NeedOr
       rw [intoGo.eq_def, intoGoH.eq_def]
       simp
     · have e := ih (mas axe) (mas_lt axe (by omega))
-      cases ned with
-      | lax p q =>
-        rw [intoGo.eq_def, intoGoH.eq_def]
-        simp only [h1, h0, ↓reduceIte]
-        rw [intoGoH.eq_def axe (NeedOrd.pair p q)]
-        simp [h1, h0, e]
-      | _ =>
-        rw [intoGo.eq_def, intoGoH.eq_def]
-        simp [h1, h0, e]
+      by_cases hc : cap axe = 2
+      · cases ned with
+        | lax p q =>
+          rw [intoGo.eq_def, intoGoH.eq_def]
+          simp only [h1, h0, hc, ↓reduceIte]
+          rw [intoGoH.eq_def axe (NeedOrd.pair p q)]
+          simp [h1, h0, hc, e]
+        | _ =>
+          rw [intoGo.eq_def, intoGoH.eq_def]
+          simp [h1, h0, hc, e]
+      · cases ned with
+        | lax p q =>
+          rw [intoGo.eq_def, intoGoH.eq_def]
+          simp only [h1, h0, hc, ↓reduceIte]
+          rw [intoGoH.eq_def axe (NeedOrd.pair p q)]
+          simp [h1, h0, hc, e]
+        | _ =>
+          rw [intoGo.eq_def, intoGoH.eq_def]
+          simp [h1, h0, hc, e]
 
 /-- The gate of the `+roll` over the looks: the look `a` given to the donor below `axe`, kept by the recipient
 elsewhere, dropped at `axe` itself. -/
