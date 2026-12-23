@@ -3,6 +3,7 @@ import lemmas.RunS.RunEpiPath
 import lemmas.RunS.RunChain
 import lemmas.RunS.RunFamDef
 import lemmas.RunS.RunBlkShape
+import lemmas.RunS.RunVwDef
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -480,6 +481,12 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   `then.nex` and the block of every entry of the need handed back are guarded in their own bodies.  Executed:
   harness H89, rows `NexThCel`, `NexEntCel`. -/
   celG : CelG sb nex.laz nex.th
+  /-- (VIEW), since 2026-12-23 (track V, run four; `VwF`, `RunVwDef.lean`): the three view clauses (LIVE-REL),
+  (ARG-ND) / (ARG-NS), (SRC-ND) in their step forms, toward the heads of the flat goal.  Behind the scaffold
+  `VwTodo` while the sweep of the sites runs (see there), and under the law's own preconditions (`StOK` of the
+  state before, `GoalOK` of the goal).  Executed: harness V5 to V7 of track V, rows `LiveRel`,
+  `ArgND`, `ArgNS`, `SrcND` (wide, 0 false). -/
+  vw : Total.VwTodo → StOK sa → GoalOK sa goal → Total.VwF sa sb (Total.flatHeads goal) nex
 
 /-- The frame of the records of a call: the old calls are the same. -/
 theorem Post.recFr {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}

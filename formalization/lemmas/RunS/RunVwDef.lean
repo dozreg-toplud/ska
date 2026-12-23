@@ -229,4 +229,76 @@ def SrcFieldFlat (sa sb : GenSf TM) (nex : NextL LS) : Prop :=
   ∀ F : List (LazyEnt LS), FlightOK sa F → (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) →
     SrcNDv (viewE F sa) sa → SrcNDv (viewE (nex.laz.ents ++ F) sb) sb
 
+/-! ## Reach and reads: three lemmas the kit of the sites needs (from `Total/PreGraph.lean`, `Total/KerfGraph.lean`) -/
+
+theorem GFrom.trans {G : BG} {x y z : Nat} (h : GFrom G x y) (h' : GFrom G y z) : GFrom G x z := by
+  induction h with
+  | refl => exact h'
+  | step hb hj _ ih => exact GFrom.step hb hj (ih h')
+
+theorem readAt_iff {b : Blob} {i r : Nat} :
+    ReadAt b i r ↔ (∃ op, b.body[i]? = some op ∧ r ∈ aliasReads op) ∨ (i = b.body.length ∧ r ∈ finRegs b.fin) := by
+  unfold ReadAt
+  rw [List.head?_drop]
+  cases b.body[i]? <;> simp
+
+/-- A read of a block with a prefix is a read of an op of the prefix, or a read behind it, which is there
+behind any other prefix. -/
+theorem readAt_pref {par : List Nat} {p body : List Pole} {fin : Termin} {i r : Nat}
+    (h : ReadAt ⟨par, p ++ body, fin⟩ i r) :
+    (∃ op, p[i]? = some op ∧ r ∈ aliasReads op) ∨
+      (p.length ≤ i ∧ ∀ q : List Pole, ReadAt ⟨par, q ++ body, fin⟩ (i - p.length + q.length) r) := by
+  rw [readAt_iff] at h
+  by_cases hi : i < p.length
+  · rcases h with ⟨op, hop, hr⟩ | ⟨e, -⟩
+    · exact Or.inl ⟨op, by rw [← hop]; exact (List.getElem?_append_left hi).symm, hr⟩
+    · have e' : i = p.length + body.length := by simpa using e
+      omega
+  · have hle : p.length ≤ i := by omega
+    refine Or.inr ⟨hle, fun q => ?_⟩
+    rw [readAt_iff]
+    rcases h with ⟨op, hop, hr⟩ | ⟨e, hr⟩
+    · refine Or.inl ⟨op, ?_, hr⟩
+      have h1 : (p ++ body)[i]? = body[i - p.length]? := List.getElem?_append_right hle
+      have h2 : (q ++ body)[i - p.length + q.length]? = body[i - p.length + q.length - q.length]? :=
+        List.getElem?_append_right (by omega)
+      show (q ++ body)[i - p.length + q.length]? = some op
+      rw [h2, Nat.add_sub_cancel, ← h1]
+      exact hop
+    · refine Or.inr ⟨?_, hr⟩
+      have e' : i = p.length + body.length := by simpa using e
+      show i - p.length + q.length = (q ++ body).length
+      rw [List.length_append]; omega
+
+/-! ## The bundle of the three view clauses as ONE field of the law, and the scaffold of the sweep (run four) -/
+
+/-- The heads of a flat goal: none for `%done`, the two targets for `%pick`. -/
+def flatHeads : CGoalL LS → List Nat
+  | CGoalL.pick z o => [z.there, o.there]
+  | _ => []
+
+/-- **The three view clauses of a call toward `[%next laz th]`** (the field `vw` of `PostN0`): (LIVE-REL),
+(ARG-ND) / (ARG-NS), (SRC-ND), each in its step form over the entries in flight. -/
+structure VwN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS) : Prop where
+  live : LiveField sa sb laz th nex
+  arg : ArgField sa sb laz th nex
+  src : SrcField sa sb laz th nex
+
+/-- **The three view clauses of a call toward a flat goal with the heads `H`** (the field `vw` of `Post`). -/
+structure VwF (sa sb : GenSf TM) (H : List Nat) (nex : NextL LS) : Prop where
+  live : LiveFieldFlat sa sb H nex
+  arg : ArgFieldFlat sa sb H nex
+  src : SrcFieldFlat sa sb nex
+
+/-- **THE SCAFFOLD OF THE SECOND SWEEP.  IT IS FALSE AS A PROPOSITION** (two states with nothing in common
+refute it), **AND IT IS TO BE EMPTIED.**  It is no premise and no fact.  The field `vw` of the law reads
+`VwTodo → StOK sa → GoalN sa laz th → ..`; a construction that is not paid yet takes its view clauses from the
+scaffold, and only them (`vw := fun hT _ _ => hT.n ..`, `hT.f ..`); a paid construction ignores `hT`.  `hT` pays no other clause and closes
+no other goal.  The sweep is over when no proof names `VwTodo.n` or `VwTodo.f`: then the two fields are deleted,
+the structure is `True`, and every proof builds unchanged.  Until then `VwTodo` occurs in no file outside
+`lemmas/RunS`, and the fields `view` / `psrc` of `lemmas/Total/WalkPreNRest.lean` stay owed. -/
+structure VwTodo : Prop where
+  n : ∀ (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS), VwN sa sb laz th nex
+  f : ∀ (sa sb : GenSf TM) (H : List Nat) (nex : NextL LS), VwF sa sb H nex
+
 end Formalization.SkaModel.Total
