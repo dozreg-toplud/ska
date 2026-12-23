@@ -1,4 +1,5 @@
 import lemmas.Opt.OptStep
+import lemmas.Opt.NeedCount
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -14,16 +15,19 @@ OF THE TWO CACHES of a state with the invariant:
 * `step_ret`: `optArm passesH` returns on it (the totality track's `stepAnswersN`, read through
   `compileStepF_split`);
 * **`CacheOpt lib st`**: what is left, of every entry `c` of the two caches of `st`:
-  `keeps` (what `optArm passesH` returns `Keeps` it), `entry` (`EntryOK` against every oracle on at least `nargs`
-  values), and the two fits of the number of arguments (`one`: an entry by subject has at most one; `fit`: an entry
-  by arguments has at most as many as the split of a subject by its need gives);
+  `keeps` (what `optArm passesH` returns `Keeps` it) and `entry` (`EntryOK` against every oracle on at least `nargs`
+  values);
+* `nary_fit`, `optAt_of_cache`'s `hOne`: the two fits of the number of arguments, which were fields of `CacheOpt`
+  until 2026-12-23 and are theorems now: an entry by arguments has as many as the split of a subject by its need
+  gives (`OptOK.count`, the totality track's fifth conjunct, and `fit_of_count`); an entry by subject has one (the
+  totality track's `InvXW.one`, read at `InvG` in `optStepG`);
 * **`optAt_of_cache`**: `OptAt` from `CacheOpt` at the states with the invariant;
 * **`optStepG`**: FIN's `OptStep` of the instance at `InvG` (the hypothesis `hO` of `soundG` / `gapG`,
   `lemmas/Fin/FinGapC.lean`) from `CacheOpt` at the states with `InvG`, under the premises `pokeStepsG` has.
 
 `CacheOpt` is NOT proved here.  `keeps` is `optOK_keeps` (`OptInOK.lean`) once the bracket of the trace hints holds
 of the entry in the weak form (the plain one is false at the join of a deferred `%mean`); `entry` is static
-(`DefFirst`, `ReadsIn`, a poison certificate, a cell annotation); `one` and `fit` are facts of `+to-straight`.
+(`DefFirst`, `ReadsIn`, a poison certificate, a cell annotation).
 -/
 
 set_option linter.unusedSectionVars false
@@ -111,15 +115,19 @@ theorem step_ret {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib
   cases h0
   exact ⟨p.1, ho'⟩
 
-/-- **What `+optimize` owes at the straights of the two caches of a state.**  `keeps` and `entry` of every entry;
-`one` and `fit`: the number of arguments of an entry is at most the number of values the contract enters it with. -/
+/-- **What `+optimize` owes at the straights of the two caches of a state**: `keeps` and `entry` of every entry. -/
 structure CacheOpt (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
   keeps : ∀ b c c', Treap.get st.cache.mono b = some c ∨ Treap.get st.cache.nary b = some c →
     optArm passesH c = some c' → Keeps c c'
   entry : ∀ b c args, Treap.get st.cache.mono b = some c ∨ Treap.get st.cache.nary b = some c →
     c.nargs ≤ args.length → EntryAll lib c args
-  one : ∀ b c, Treap.get st.cache.mono b = some c → c.nargs ≤ 1
-  fit : ∀ b c s args, Treap.get st.cache.nary b = some c → split c.need s = some args → c.nargs ≤ args.length
+
+/-- **An entry of `nary.cache` has as many arguments as the split of a subject by its need gives** (the former field
+`fit` of `CacheOpt`): `n-args` is `+count-args` of the need, the fifth conjunct of the totality track's `OptOK`. -/
+theorem nary_fit {lib : Lib} {RG : R → Prop} {st : CSt M TM (JX M R) H (CRX M)}
+    (hI : InvXN (M := M) (H := H) lib RG st) {b : Bell} {c : Straight TM} {s : Noun} {args : List Noun}
+    (hm : Treap.get st.cache.nary b = some c) (ha : split c.need s = some args) : c.nargs = args.length :=
+  fit_of_count (hI.nary b c hm).count ha
 
 /-- **`OptAt` from the entries of the caches.**  The straight of a step is an entry of the state the step leaves,
 and that state has the invariant because the poke with `optArm passesH` returns there. -/
@@ -129,6 +137,7 @@ theorem optAt_of_cache {A : Arms M TM (JX M Total.Regs) H (CRX M)} (hA : StepArm
     (hs : PokeSteps (pokeSF A (optArm passesH)) Inv)
     (hscan : ∀ st s f r, Inv st → A.skaPoke s f st.long st.jets st.hot = some r →
       InvXN (M := M) (H := H) lib RGN ({ st with long := r.2.1, jets := r.2.2.1 } : StX M H))
+    (hOne : ∀ st, Inv st → ∀ b c, Treap.get st.cache.mono b = some c → c.nargs = 1)
     (hC : ∀ st, Inv st → CacheOpt lib st) : OptAt lib A Inv where
   dire := fun st b m c st' hI h => by
     have hN' := hInv st hI
@@ -145,13 +154,13 @@ theorem optAt_of_cache {A : Arms M TM (JX M Total.Regs) H (CRX M)} (hA : StepArm
         fun args ha => hC'.entry b c args (Or.inl hm) ha⟩, fun s args _ ha => ?_⟩
       simp only [if_true, Option.some.injEq] at ha
       subst ha
-      exact hC'.one b c hm
+      exact Nat.le_of_eq (hOne st' hI' b c hm)
     | false =>
       have hm : Treap.get st'.cache.nary b = some c := hE
       refine ⟨⟨⟨c', hc'⟩, fun c1 h1 => hC'.keeps b c c1 (Or.inr hm) h1,
         fun args ha => hC'.entry b c args (Or.inr hm) ha⟩, fun s args _ ha => ?_⟩
       simp only [Bool.false_eq_true, if_false] at ha
-      exact hC'.fit b c s args hm ha
+      exact Nat.le_of_eq (nary_fit (hInv st' hI') hm ha)
   full := fun st s f r c st' hI hk hj h => by
     have hN1 := hscan st s f r hI hk
     obtain ⟨c', hc'⟩ := step_ret hA hsoft ho hN hN1 h
@@ -178,17 +187,20 @@ theorem optStepG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.R
   optStep_of_straight (pokeStepsG A0 hrf hsoft hW hWN hF hG hN)
     (optAt_of_cache (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft) (memberOpt_of hWN hF)
       (fun st hI => hI.1.n) (pokeStepsG A0 hrf hsoft hW hWN hF hG hN)
-      (fun st s f r hI hk => ⟨scanKeepsD _ (fastOK_N hrf) regsOK_N hI.1.n.inv hk, hI.1.n.nary⟩) hC)
+      (fun st s f r hI hk => ⟨scanKeepsD _ (fastOK_N hrf) regsOK_N hI.1.n.inv hk, hI.1.n.nary⟩)
+      (fun st hI b c hm => (hI.1.w.one b c hm).2) hC)
 
 end QRetO
 
 #check @QRetO.step_entry
 #check @QRetO.step_ret
 #check @QRetO.CacheOpt
+#check @QRetO.nary_fit
 #check @QRetO.optAt_of_cache
 #check @QRetO.optStepG
 #print axioms QRetO.step_entry
 #print axioms QRetO.step_ret
+#print axioms QRetO.nary_fit
 #print axioms QRetO.optAt_of_cache
 #print axioms QRetO.optStepG
 
