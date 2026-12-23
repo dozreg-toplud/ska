@@ -1602,7 +1602,7 @@ def ReqNorm (s : GenSf TM) : Prop := ∀ o c, HoonMap.get s.soft o = some c → 
 label is kept (the steps that open no call). -/
 def OwnAll (s s' : GenSf TM) : Prop :=
   (∀ x c', HoonMap.get s'.soft x = some c' → ∃ x0 c, HoonMap.get s.soft x0 = some c ∧ c'.last = c.last ∧
-    c'.plain = c.plain ∧ c'.ned = c.ned ∧ (∀ q ∈ c'.req, q ∈ c.req ∨ ReqSh c' q) ∧ c'.kin = c.kin ∧
+    c'.plain = c.plain ∧ c'.ned = c.ned ∧ (∀ q ∈ c'.req, q ∈ c.req ∨ (ReqSh c' q ∧ NormT q.2.1)) ∧ c'.kin = c.kin ∧
     c'.aux = c.aux) ∧ (ReqN s → ReqN s') ∧ BK s s'
 
 theorem Own.all {s s' : GenSf TM} {o : Nat} (h : Own s o) (hA : OwnAll s s') : Own s' o := fun x c' hc' => by
@@ -1632,7 +1632,7 @@ theorem OwnAll.trans {s s' s'' : GenSf TM} (h1 : OwnAll s s') (h2 : OwnAll s' s'
     rcases e4 q hq with h | h
     · rcases d4 q h with h' | h'
       · exact Or.inl h'
-      · exact Or.inr (h'.ned e3.symm)
+      · exact Or.inr ⟨h'.1.ned e3.symm, h'.2⟩
     · exact Or.inr h, fun h => h2.2.1 (h1.2.1 h), fun al h hB => h2.2.2 al (h1.2.1 h) (h1.2.2 al h hB)⟩
 
 /-- **(REQ-SHAPE) is kept by a step that opens no call** and records only requests of the shape. -/
@@ -1640,7 +1640,19 @@ theorem OwnAll.reqSh {s s' : GenSf TM} (h : OwnAll s s') (hR : ReqShAll s) : Req
   obtain ⟨x0, c, hc, _, _, e3, e4, _⟩ := h.1 x c' hc'
   rcases e4 q hq with h' | h'
   · exact (hR x0 c hc q h').ned e3.symm
-  · exact h'
+  · exact h'.1
+
+/-- (REQ-NORM) of a state with the same soft calls. -/
+theorem ReqNorm.same {s s' : GenSf TM} (h : ReqNorm s) (hso : s'.soft = s.soft) : ReqNorm s' :=
+  fun o c hc => h o c (by rw [← hso]; exact hc)
+
+/-- **(REQ-NORM) is kept by a step that opens no call** and records only requests with a normal need (since
+2026-12-23, run 44). -/
+theorem OwnAll.reqNorm {s s' : GenSf TM} (h : OwnAll s s') (hR : ReqNorm s) : ReqNorm s' := fun x c' hc' q hq => by
+  obtain ⟨x0, c, hc, _, _, _, e4, _⟩ := h.1 x c' hc'
+  rcases e4 q hq with h' | h'
+  · exact hR x0 c hc q h'
+  · exact h'.2
 
 theorem Own.same {s s' : GenSf TM} {o : Nat} (h : Own s o) (hso : s'.soft = s.soft) : Own s' o :=
   fun x c hc => h x c (by rw [← hso]; exact hc)
@@ -1648,12 +1660,12 @@ theorem Own.same {s s' : GenSf TM} {o : Nat} (h : Own s o) (hso : s'.soft = s.so
 /-- **The frame of (OWN)**: an old label that belongs to no call of the state before belongs to none of the
 state after (a call that the step opens has `last` and `plain` at new blocks). -/
 def Owns (s s' : GenSf TM) : Prop :=
-  (∀ o, o < s.g.bo → Own s o → Own s' o) ∧ (ReqShAll s → ReqShAll s') ∧ (ReqN s → ReqN s') ∧ BK s s'
+  (∀ o, o < s.g.bo → Own s o → Own s' o) ∧ ((ReqShAll s → ReqShAll s') ∧ (ReqNorm s → ReqNorm s')) ∧ (ReqN s → ReqN s') ∧ BK s s'
 
-theorem Owns.refl (s : GenSf TM) : Owns s s := ⟨fun _ _ h => h, fun h => h, fun h => h, BK.refl s⟩
+theorem Owns.refl (s : GenSf TM) : Owns s s := ⟨fun _ _ h => h, ⟨fun h => h, fun h => h⟩, fun h => h, BK.refl s⟩
 
 theorem OwnAll.owns {s s' : GenSf TM} (h : OwnAll s s') : Owns s s' :=
-  ⟨fun _ _ ho => ho.all h, h.reqSh, h.2.1, h.2.2⟩
+  ⟨fun _ _ ho => ho.all h, ⟨h.reqSh, h.reqNorm⟩, h.2.1, h.2.2⟩
 
 theorem Owns.same {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbk : BK s s')
     (hsp : LabSub s s' := by exact LabSub.of_eq rfl) : Owns s s' := (OwnAll.same hso hbk hsp).owns
@@ -1663,14 +1675,15 @@ theorem Owns.sameF {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s')
 
 theorem Owns.trans {s s' s'' : GenSf TM} (h1 : Owns s s') (h2 : Owns s' s'') (hbo : s.g.bo ≤ s'.g.bo) :
     Owns s s'' :=
-  ⟨fun o ho h => h2.1 o (Nat.lt_of_lt_of_le ho hbo) (h1.1 o ho h), fun h => h2.2.1 (h1.2.1 h),
+  ⟨fun o ho h => h2.1 o (Nat.lt_of_lt_of_le ho hbo) (h1.1 o ho h),
+    ⟨fun h => h2.2.1.1 (h1.2.1.1 h), fun h => h2.2.1.2 (h1.2.1.2 h)⟩,
     fun h => h2.2.2.1 (h1.2.2.1 h), fun al h hB => h2.2.2.2 al (h1.2.2.1 h) (h1.2.2.2 al h hB)⟩
 
 /-- **The frame of (OWN) but for the labels `ex`** (since 2026-12-21, run 34): what the birth of a deferred
 `%mean` keeps.  Its epilogue is an OLD block of the state in which the call is born (`+emit` gave it before the
 hinted formula was compiled), so the label of the epilogue is the one old label that the birth takes. -/
 def OwnsX (ex : Nat → Prop) (s s' : GenSf TM) : Prop :=
-  (∀ o, o < s.g.bo → ¬ ex o → Own s o → Own s' o) ∧ (ReqShAll s → ReqShAll s') ∧ (ReqN s → ReqN s') ∧ BK s s'
+  (∀ o, o < s.g.bo → ¬ ex o → Own s o → Own s' o) ∧ ((ReqShAll s → ReqShAll s') ∧ (ReqNorm s → ReqNorm s')) ∧ (ReqN s → ReqN s') ∧ BK s s'
 
 theorem Owns.toX {s s' : GenSf TM} (h : Owns s s') (ex : Nat → Prop) : OwnsX ex s s' :=
   ⟨fun o ho _ ha => h.1 o ho ha, h.2.1, h.2.2.1, h.2.2.2⟩
@@ -1683,20 +1696,23 @@ theorem OwnsX.owns {ex : Nat → Prop} {s s' : GenSf TM} (h : OwnsX ex s s') (he
 old for `s`. -/
 theorem Owns.transX {ex : Nat → Prop} {s s' s'' : GenSf TM} (h1 : Owns s s') (h2 : OwnsX ex s' s'')
     (hbo : s.g.bo ≤ s'.g.bo) (hex : ∀ o, o < s.g.bo → ¬ ex o) : Owns s s'' :=
-  ⟨fun o ho h => h2.1 o (Nat.lt_of_lt_of_le ho hbo) (hex o ho) (h1.1 o ho h), fun h => h2.2.1 (h1.2.1 h),
+  ⟨fun o ho h => h2.1 o (Nat.lt_of_lt_of_le ho hbo) (hex o ho) (h1.1 o ho h),
+    ⟨fun h => h2.2.1.1 (h1.2.1.1 h), fun h => h2.2.1.2 (h1.2.1.2 h)⟩,
     fun h => h2.2.2.1 (h1.2.2.1 h), fun al h hB => h2.2.2.2 al (h1.2.2.1 h) (h1.2.2.2 al h hB)⟩
 
 /-- From an earlier base state with the same soft calls. -/
 theorem Owns.base {sa sa' sb : GenSf TM} (h : Owns sa' sb) (hbo : sa.g.bo ≤ sa'.g.bo) (hs : sa'.soft = sa.soft)
     (hbk : BK sa sa') (hsp : LabSub sa sa' := by exact LabSub.of_eq rfl) :
     Owns sa sb :=
-  ⟨fun o ho ha => h.1 o (Nat.lt_of_lt_of_le ho hbo) (ha.same hs), fun hR => h.2.1 (hR.same hs),
+  ⟨fun o ho ha => h.1 o (Nat.lt_of_lt_of_le ho hbo) (ha.same hs),
+    ⟨fun hR => h.2.1.1 (hR.same hs), fun hR => h.2.1.2 (hR.same hs)⟩,
     fun hR => h.2.2.1 (hR.sub hs hsp), fun al hR hB => h.2.2.2 al (hR.sub hs hsp) (hbk al hR hB)⟩
 
 /-- To a later state with the same soft calls. -/
 theorem Owns.after {sa sb sb' : GenSf TM} (h : Owns sa sb) (hs : sb'.soft = sb.soft) (hbk : BK sb sb')
     (hsp : LabSub sb sb' := by exact LabSub.of_eq rfl) : Owns sa sb' :=
-  ⟨fun o ho ha => (h.1 o ho ha).same hs, fun hR => (h.2.1 hR).same hs, fun hR => (h.2.2.1 hR).sub hs hsp,
+  ⟨fun o ho ha => (h.1 o ho ha).same hs, ⟨fun hR => (h.2.1.1 hR).same hs, fun hR => (h.2.1.2 hR).same hs⟩,
+    fun hR => (h.2.2.1 hR).sub hs hsp,
     fun al hR hB => hbk al (h.2.2.1 hR) (h.2.2.2 al hR hB)⟩
 
 /-- The label `x` is no block of a bond and neither the `plain` block (of any kind, since (PLAIN2X) of the

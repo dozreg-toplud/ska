@@ -343,6 +343,11 @@ structure WkS (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s s' : GenSf TM)
     (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o →
       softFits axs p.node p.pre q.sur.ned 1 = some true) →
     ∀ x ∈ R o, softFits axs x.2.2.1 x.2.2.2 x.2.1 1 = some true
+  /-- (REQ-NORM), since 2026-12-23 (run 44): the need of a record at the call `o` is normal (`NormT`: no `%pair`
+  and no `%both` of two `%none`s) when the need of every request of `L` at a soft label of the call is normal and
+  holds no `%lax` (`sureRequireLook_norm`, `halvesClosed_norm`) -/
+  rnorm : ∀ o, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o →
+      noLax q.sur.ned = true ∧ NormT q.sur.ned) → ∀ x ∈ R o, NormT x.2.1
 
 namespace WkS
 
@@ -406,7 +411,7 @@ theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM)
     fun o e _ a' _ => TakenR.refl _ _ _ (some []), fun _ x hx => (by cases hx),
     fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
     fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx),
-    fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx)⟩
+    fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx)⟩
   cases HoonMap.get s.soft o <;> rfl
 
 /-- A walk that reads no soft label is a walk with no record. -/
@@ -416,7 +421,7 @@ theorem WkS.of_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM
   refine ⟨w.prep, w.cond_old, ?_, w.regs, w.nil, fun x _ => w.sem x, fun l => ?_, fun o => ?_, fun _ _ => rfl,
     fun _ x hx => (by cases hx), fun o e _ a' _ => ?_, fun _ x hx => (by cases hx), w.dfs,
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
-    fun _ x hx => (by cases hx), fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx)⟩
+    fun _ x hx => (by cases hx), fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx)⟩
   · intro k e hk
     rcases w.cond_new k e hk with h | ⟨a, b, c, q, hq, hQ, ht⟩
     · exact Or.inl h
@@ -489,7 +494,10 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
       rcases List.mem_append.1 hx with hx | hx
       · exact h2.rfit o axs (fun r hr => hnew r (Nat.le_trans h1.prep.re_le hr))
           (fun q hq p hp ho => hL q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
-      · exact h1.rfit o axs hnew (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx)⟩
+      · exact h1.rfit o axs hnew (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx), (fun o hL x hx => by
+      rcases List.mem_append.1 hx with hx | hx
+      · exact h2.rnorm o (fun q hq p hp ho => hL q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
+      · exact h1.rnorm o (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx)⟩
   rotate_left 11
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp

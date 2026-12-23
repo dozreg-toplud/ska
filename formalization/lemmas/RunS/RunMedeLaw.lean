@@ -173,7 +173,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
     (th : Jmp) (sa sb : GenSf TM) (o : Nat) (hm : medeLS th k laz sa = some (o, sb))
     (hok : StOK sa) (hG : GoalN sa laz th) (hpc : SoftPiece sa laz)
     (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ sa q) (hkeys : KeysOK laz)
-    (region : List Nat) :
+    (region : List Nat) (hnormA : NormA laz) (hnormB : NormB laz) :
     PostN sa sb laz th region ⟨ofSure Sure.bunt, jmp0 o⟩ ∧
       RunEqNA ans gul env code sup (Nomm.n1 k) laz th sa sb ⟨ofSure Sure.bunt, jmp0 o⟩ ∧ RecK sa sb := by
   have hdom : SoftDom sa := hok.dom
@@ -344,7 +344,8 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
             exact this) hok1 (by rw [hregs]; exact hG.nodup)
           (fun x hx => by
             rw [hregs] at hx
-            exact (hG.once.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [Opt.blockDefs])) x hx))) (fun _ => rfl)
+            exact (hG.once.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [Opt.blockDefs])) x hx)
+          (normT_about hnormA hnormB))) (fun _ => rfl)
         (fun q hq => by cases hq)⟩,
       (fun t ht hn hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [finTargets]; exact hn))),
       fun hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun hm => by
@@ -759,6 +760,7 @@ theorem one_next_P (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   cases h2'
   obtain ⟨hA, hB, hK⟩ := mede_nextS (gul := gul) env code sup k laz th sa sb o h1 hok hG hE.piece
     (fun q hq => (EntClass.piece env.need).sh _ _ (hE q hq)) (hpre.keys laz (by simp [goalNeeds])) region
+    (hpre.norm laz (by simp [goalNeeds])) (hpre.normB laz (by simp [goalNeeds]))
   exact ⟨PreOK.envIf _ _ hK hd, hA, hB, Ents.ofSure _ _ _⟩
 
 /-- **M4: the law of `[%1 k]`, `mono` `|`, in the class of the round** (`PieceE env.need`), with no premise,
@@ -781,6 +783,7 @@ theorem one_next_E (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have hE' : Ents (PieceE env.need) sa laz := fun q hq => hEP _ _ (hE q hq)
   obtain ⟨hA, hB, hK⟩ := mede_nextS (gul := gul) env code sup k laz th sa sb o h1 hok hG hE'.piece
     (fun q hq => (EntClass.piece env.need).sh _ _ (hE' q hq)) (hpre.keys laz (by simp [goalNeeds])) region
+    (hpre.norm laz (by simp [goalNeeds])) (hpre.normB laz (by simp [goalNeeds]))
   exact ⟨PreOK.envIf _ _ hK hd, hA, hB, Ents.ofSure _ _ _⟩
 
 /-- The law of `[%1 k]`, `mono` `|`, in every class of entries that has (PIECE) and the record against `env`. -/

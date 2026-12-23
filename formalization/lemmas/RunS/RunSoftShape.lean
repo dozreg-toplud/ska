@@ -602,7 +602,26 @@ theorem run_reqSh (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     simpa [runModel] using h
   have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
-  exact H.2.1.own.old.2.1 h0
+  exact H.2.1.own.old.2.1.1 h0
+
+/-- **(REQ-NORM) IS A THEOREM OF `+run`** (run 44, 2026-12-23): in the state that `+run` toward `%done` hands
+back, at every nomm of `Cls`, `mono` `|`, from a state with no soft call, the need of every recorded request of
+every open call is normal (`NormT`: no `%pair` and no `%both` of two `%none`s).  From the (OWN) frame of the law
+(`Post.own.old`), whose second clause carries `ReqNorm` beside `ReqShAll`: a request is recorded only by the walks
+of `+kern`, `+mede` and `+collapse-lazy-atom` (`WkS.rnorm`, `WkM.rnorm`), from the need of an entry of the goal's
+need, normal by the clauses `norm` and `normB` of the law, through `+sure-require-look` (`sureRequireLook_norm`,
+FIN's) and the halves of `+split-sure` (`halvesClosed_norm`).  The text is FIN's (`hRN`). -/
+theorem run_reqNorm (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ∀ o, HoonMap.get s0.soft o = none) :
+    ∀ o c, HoonMap.get s1.soft o = some c → ∀ q ∈ c.req, NormT q.2.1 := by
+  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+    simpa [runModel] using h
+  have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
+    trivial hpre
+  exact H.2.1.own.old.2.1.2 (fun o c hc' => by rw [h0 o] at hc'; cases hc')
 
 /-- **(REQ-NODES) IS A THEOREM OF `+run`** (fact (N) of the recorded requests, with (LAB-REQ)): in the state
 that `+run` toward `%done` hands back, at every nomm of `Cls`, `mono` `|`, from a state that has it (the first
@@ -639,7 +658,7 @@ theorem run_reqCov (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   intro o c hc' q hq
-  have hs := H.2.1.own.old.2.1 h0 o c hc' q hq
+  have hs := H.2.1.own.old.2.1.1 h0 o c hc' q hq
   exact ⟨shape_reqCov hs.1 hs.2.1 (H.2.1.ok.dom.shape o c hc').nodup, shape_reqTries hs.1⟩
 
 /-- **(REQ-PRE) IS A THEOREM OF `+run`** (the fact `pre` of the finish track's `RetGap`, `RetPre.pre`): in the
@@ -673,3 +692,4 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.run_reqPre
 #print axioms Formalization.SkaModel.RunSpec.run_reqFits
 #print axioms Formalization.SkaModel.RunSpec.run_entNorm
+#print axioms Formalization.SkaModel.RunSpec.run_reqNorm
