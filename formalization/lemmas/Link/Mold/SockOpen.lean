@@ -54,6 +54,26 @@ theorem soHedM_l2 (lib : Lib) (c : Cape) (d : Noun) (ctx gul : Noun) (tr : Trace
       = some (Tone.zero (So.hed (Sock.mk c d)).toNoun) :=
   soHed_l2 lib (Sock.mk c d) ctx gul tr
 
+open Lean Elab Tactic Meta in
+/-- (helper k11) **The bind of the model on `+huge:so`, taken apart**: the first hypothesis
+`Option.bind (So.huge a b) f = some r` gives `hnest : So.huge a b = some nest` (the rest is dropped).  A tactic,
+not `obtain .. := ‹..›`: the anonymous hypothesis LOGS an error where it fails, inside `first` too, and the
+theorem then fails though every goal closes. -/
+elab "l2k_huge_bind" : tactic => withMainContext do
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    unless t.isAppOfArity ``Eq 3 do continue
+    let lhs := (t.getArg! 1).consumeMData
+    unless lhs.isAppOfArity ``Option.bind 4 && (lhs.getArg! 2).consumeMData.isAppOf ``So.huge do continue
+    unless (t.getArg! 2).consumeMData.isAppOfArity ``Option.some 2 do continue
+    let h ← Term.exprToSyntax d.toExpr
+    let n := mkIdent `nest
+    let hn := mkIdent `hnest
+    evalTactic (← `(tactic| obtain ⟨$n, $hn, -⟩ := Option.bind_eq_some_iff.mp $h))
+    return
+  throwError "l2k_huge_bind: no hypothesis `Option.bind (So.huge _ _) _ = some _`"
+
 #print axioms soHugeV_l2
 #print axioms soHugeM_l2
 #print axioms soJibeV_l2

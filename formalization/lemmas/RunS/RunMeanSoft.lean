@@ -198,8 +198,12 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (h2q : rq (CGoalL.next n1.laz (jmp0 epil)) region s2 = some (nf, s3))
     (h3 : liftS (lazyBound nf region) s3 = some (nb, s4))
     (hnE : FamG sa laz → ∀ x ∈ Opt.poleRegs opE, NoFam sa x) :
-    pre s4 ∧ PostNX (fun x => x ∈ Opt.poleRegs opE) sa s4 laz th region nb ∧ Ents E s4 nb.laz ∧
-    nb.laz.sure = Sure.bunt ∧
+    pre s4 ∧ PostNX (fun x => x ∈ Opt.poleRegs opE) sa s4 laz th region nb ∧
+    (Total.VwTodo → ∀ X : List Nat, (∀ x ∈ Opt.poleRegs opE, x ∈ X) →
+      (∀ x ∈ X, x < sa.g.re ∧ x ∉ lazyRegs laz) →
+      Total.VwG sa s4 laz.ents th.there (flattenNeed laz.sure.ned ++ X) nb.laz.ents nb.th.there
+        (flattenNeed nb.laz.sure.ned ++ X)) ∧
+    Ents E s4 nb.laz ∧ nb.laz.sure = Sure.bunt ∧
     (sa.g.bo ≤ epil ∧ epil < s4.g.bo ∧ (∀ q ∈ entries (A 0) nb.laz whole, q.o ≠ epil) ∧
       (∀ u, u < sa.g.bo → ∀ o, ¬ Before s4 o epil u) ∧
       (∀ o' c', HoonMap.get s4.soft o' = some c' → ¬ OwnLab o' c' epil) ∧
@@ -359,8 +363,34 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     cases ht : HoonMap.get s1.g.tags s1.g.bo with
     | none => rfl
     | some t => exact absurd (F1.ok.tagl _ t ht) (Nat.lt_irrefl _)
-  refine ⟨hpre.same (s := s3) hs43 hp3, { toPostN1 := PA4, fam := FA4, names := NA4 }, g4, hbunt,
+  refine ⟨hpre.same (s := s3) hs43 hp3, { toPostN1 := PA4, fam := FA4, names := NA4 }, ?_, g4, hbunt,
     ⟨hEp.1, hEp.2.1, hEp.2.2, hEpF, hEpO, hEpQ, hEpS⟩, ?_⟩
+  · -- the view clauses of the bracket, the registers `X` of the op in flight (`RunVwHint.lean`): `+past-if`, the
+    -- block of `opE`, `q`, `+lazy-bound`.  The scaffold feeds the fields of the three calls.
+    intro hT X hXE hX
+    have hX1 : ∀ r ∈ X, r < s1.g.re ∧ r ∉ lazyRegs n1.laz := fun r hr => by
+      refine ⟨by rw [F3r]; exact (hX r hr).1, fun hm => ?_⟩
+      rcases (F1.regs r hm).1 with h | h
+      · have := (hX r hr).1
+        omega
+      · exact (hX r hr).2 h
+    have hX3 : ∀ r ∈ X, r < s3.g.re ∧ r ∉ lazyRegs nf.laz := fun r hr => by
+      refine ⟨Nat.lt_of_lt_of_le (hX r hr).1 PA3.re_le, fun hm => ?_⟩
+      rcases (PA3.regs r hm).1 with h | h
+      · have := (hX r hr).1
+        omega
+      · exact (hX r hr).2 h
+    have T1 := (F1.vw trivial hT hok hG).ride X hX
+    have T2 : Total.VwG s1 (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) n1.laz.ents n1.th.there
+        (flattenNeed n1.laz.sure.ned ++ X) n1.laz.ents s1.g.bo (flattenNeed n1.laz.sure.ned ++ X) :=
+      Total.VwG.emitOp (s1 := s1) (s0 := s1) rfl rfl rfl rfl rfl F1.ok G1.th_args ht1
+        (fun e he => (G1.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).lt F1.ok)
+        (fun r hr => by
+          rw [hrE s1.g.cond (fun x hx => by rw [F3c]; exact (huE x hx).2)] at hr
+          exact hXE r hr)
+    have T3 := (P23.vw trivial hT ok2 G2).ride X hX1
+    have T4 := (P34.vw trivial hT P23.ok G3).ride X hX3
+    exact F1.toPostN0.vwgThen hG T1 (T2.thenEmit (P23.toPostN0.vwgThen G2 T3 T4))
   intro σ w T subj rs n f hopE hW hGT hN hRA hLA hO hF hH hSome
   have W1 := WOld.post F1 hW
   have N1 := NeedsOK.post F1 hN
@@ -461,7 +491,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have hnlo' : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hnlo
   have hnl' : noLax subNed = true := by rw [noLax_ord]; exact hnlo'
   -- the bracket, up to `+lazy-bound`
-  obtain ⟨hp4, PB, gB, hbunt, ⟨hepA, hepB, hepE, hepF, hepO, hepQ, ⟨K7, t7, hepS⟩, hepT⟩, EQB⟩ := bracket_pre (gul := gul) env snd code PreOK.envIf hE hen rq q hq
+  obtain ⟨hp4, PB, VB, gB, hbunt, ⟨hepA, hepB, hepE, hepF, hepO, hepQ, ⟨K7, t7, hepS⟩, hepT⟩, EQB⟩ := bracket_pre (gul := gul) env snd code PreOK.envIf hE hen rq q hq
     (Pole.hme b (flattenNeed subNed) body) rfl hpa hok hG hg hS
     (fun x hx => huX x hx)
     (fun c hc => by
