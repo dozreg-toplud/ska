@@ -11,6 +11,7 @@ import lemmas.Opt.OptInOK
 import lemmas.Opt.OptStepInst
 import lemmas.Opt.OptStep
 import lemmas.Opt.PassFrame
+import lemmas.Opt.PesFlatProof
 import lemmas.Opt.StraightCarry
 import lemmas.Opt.SwitchSame
 import lemmas.Opt.UnaryP

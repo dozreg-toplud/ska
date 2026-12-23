@@ -1,6 +1,8 @@
 import lemmas.Fin.FinGapTop
 import lemmas.Opt.MonoQ
 import lemmas.Opt.EntryStatic
+import lemmas.Opt.PesFlatProof
+import lemmas.Total.CoerceMid
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -23,13 +25,15 @@ of every straight of `nary.cache` and of `mono.cache`.  With it `hO` is `optStep
 `StaticX` is kept by the pokes (`pokeKeepsQMI`, `fastKeepsQM`, `invQM_emptyN`, `lemmas/Opt/MonoQ.lean`) from the
 statement about ONE compile:
 
-* the poison half of a compile by arguments: `memberQ_pois`, under TOT's three steps of the finish (`CoerceMid`,
-  `SoftMid`, `PesMid`) and the two named facts `SoftRum` (TOT's fold of `+soft-done`) and `PesFlat` (mine);
+* the poison half of a compile by arguments: `memberQ_pois`, under TOT's three steps of the finish, which are
+  theorems under `SoftPre` (`coerceMid_of_softPre`, `softMid_of_ned`, `pesMid`), the named fact `SoftRum` (TOT's
+  fold of `+soft-done`), and `PesFlat`, a theorem (`pesFlat`, `lemmas/Opt/PesFlatProof.lean`);
 * the poison half of a compile by subject: `unaryP_pois`, under `WalkPre` alone;
 * the cell half of both: the named premise `CelPrem` (CEL), NOT proved.
 
-**`gapOpt`** is `gapGX` at this `X`: its hypothesis list has no `hO` and no `FinishOpt`, but the pieces under
-them (and no `GhostKeeps`: FIN's `ghostKeepsG` gives it from hypotheses of the list).  `soundOpt` is the same instance of `soundGX`.
+**`gapOpt`** is `gapGX` at this `X`: its hypothesis list has no `hO`, no `FinishOpt` and no `GhostKeeps` (FIN's
+`ghostKeepsG` gives it from hypotheses of the list), but the pieces under them: `SoftPre`, `SoftRum`, `CelPrem`,
+`KeepsCache`.  `soundOpt` is the same instance of `soundGX`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -90,28 +94,27 @@ theorem cacheOpt_static {pk : StX M H → Ovum → Option (Prod TM × StX M H)} 
 /-- **The pokes keep `StaticX`.** -/
 theorem pokeKeepsStatic (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs} {fold frozen : Bool}
     (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX) (hW : WalkPre)
-    (hWN : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) (hSR : SoftRum) (hPF : PesFlat)
-    (hCel : CelPrem) (opt : Straight TM → Option (Straight TM)) :
+    (hWN : WalkPreN) (hSP : SoftPre) (hSR : SoftRum) (hCel : CelPrem)
+    (opt : Straight TM → Option (Straight TM)) :
     PokeKeeps (pokeSF (armsI A0 env fold frozen) opt) (StaticX (M := M) (H := H)) :=
-  pokeKeepsQMI (memberQ_static hWN hC hS hP hSR hPF hCel) (unaryP_static hW hCel) A0 hrf hsoft hW hWN
-    (finishOpt_of_steps hC hS hP) opt
+  pokeKeepsQMI (memberQ_static hWN (coerceMid_of_softPre hSP) (softMid_of_ned hSP) pesMid hSR pesFlat hCel)
+    (unaryP_static hW hCel) A0 hrf hsoft hW hWN (finishOpt_of_softPre hSP) opt
 
 /-- **`Sound` of the instance at `InvG` and `StaticX`**, the distance (OPT) opened into its named pieces. -/
 theorem soundOpt (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
-    (hW : WalkPre) (hWN : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) (hSR : SoftRum) (hPF : PesFlat)
-    (hCel : CelPrem)
+    (hW : WalkPre) (hWN : WalkPreN) (hSP : SoftPre) (hSR : SoftRum) (hCel : CelPrem)
     (hNC : NaryCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hMC : MonoCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (fun st => InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧
         StaticX st) :=
-  soundGX A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP) hNC hMC
-    (pokeKeepsStatic A0 hrf hsoft hW hWN hC hS hP hSR hPF hCel _)
-    (optStepGX A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP)
-      (ghostKeepsG A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP)) hNC hMC
-      (pokeKeepsStatic A0 hrf hsoft hW hWN hC hS hP hSR hPF hCel _) (cacheOpt_static hK))
+  soundGX A0 hrf hsoft hW hWN (finishOpt_of_softPre hSP) hNC hMC
+    (pokeKeepsStatic A0 hrf hsoft hW hWN hSP hSR hCel _)
+    (optStepGX A0 hrf hsoft hW hWN (finishOpt_of_softPre hSP)
+      (ghostKeepsG A0 hrf hsoft hW hWN (finishOpt_of_softPre hSP)) hNC hMC
+      (pokeKeepsStatic A0 hrf hsoft hW hWN hSP hSR hCel _) (cacheOpt_static hK))
 
 /-- **`Assembly.Gap` of the instance at `InvG` and `StaticX`**: FIN's `gapGX` with the distance (OPT) opened into
 its named pieces.  No `hO`, no `FinishOpt`. -/
@@ -121,20 +124,20 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     (hls : Assembly.LibSlam libT) (hlf : Assembly.LibFormat libT) (hmf : Assembly.MookFormat libT)
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
     (hsoft : SoftRetX M Total.Regs libT sccFuelX) (hW : WalkPre) (hWN : WalkPreN)
-    (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) (hSR : SoftRum) (hPF : PesFlat) (hCel : CelPrem)
+    (hSP : SoftPre) (hSR : SoftRum) (hCel : CelPrem)
     (hNC : NaryCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hMC : MonoCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
       (InvOf B (fun st => InvG (gul := (A 0)) (M := M) (H := H) libT
         (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ StaticX st)) :=
-  gapGX B A0 hd0 hpm hls hlf hmf hhe hrf hsoft hW hWN (finishOpt_of_steps hC hS hP) hNC hMC
-    (pokeKeepsStatic A0 hrf hsoft hW hWN hC hS hP hSR hPF hCel _)
+  gapGX B A0 hd0 hpm hls hlf hmf hhe hrf hsoft hW hWN (finishOpt_of_softPre hSP) hNC hMC
+    (pokeKeepsStatic A0 hrf hsoft hW hWN hSP hSR hCel _)
     (fun st r q p st' hx hp => fastKeepsQM (armsI A0 env fold frozen) rfl _ hx hp)
     (invQM_emptyN _ _ libT hot)
-    (optStepGX A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP)
-      (ghostKeepsG A0 hrf hsoft hW hWN (finishOpt_of_steps hC hS hP)) hNC hMC
-      (pokeKeepsStatic A0 hrf hsoft hW hWN hC hS hP hSR hPF hCel _) (cacheOpt_static hK))
+    (optStepGX A0 hrf hsoft hW hWN (finishOpt_of_softPre hSP)
+      (ghostKeepsG A0 hrf hsoft hW hWN (finishOpt_of_softPre hSP)) hNC hMC
+      (pokeKeepsStatic A0 hrf hsoft hW hWN hSP hSR hCel _) (cacheOpt_static hK))
 
 end QRetO
 
