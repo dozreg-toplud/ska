@@ -1,0 +1,374 @@
+import lemmas.RunS.RunVwComb
+
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
+/-!
+# The view clauses of a half: the rider form (track V, run four, 2026-12-23)
+
+The walk's law keeps, at every pair site, the step that makes a block reading two needs as a law toward ONE of
+them (a "half": `+split` with one of its halves, the call block of `%2` with the need of the formula alone), and
+the other need rides.  The clause (LIVE-REL) says "what is live at the block handed back is in the need handed
+back", so it is false of a half (the instance: `+split-need` at `%this`, Hoon 6572 to 6576, the block
+`[~ [%con h t r]~ %hop th]` kept toward `this h` alone: `t` is live at it).  Ruled 2026-12-23 20:08: a half has
+its own type `PostNH` without the field, and the view clauses of a half are stated in THE RIDER FORM, here.
+
+* **`VwG sa sb Ea ta ga Eb tb gb`**: the three clauses between two SIDES.  A side is a list of entries, a target
+  and a list of sure registers.  `VwN sa sb laz th nex` is `VwG` between the side of `laz` at `th` and the side
+  of `nex` (`VwN.toG`, `VwG.toN`).  The rider form of a half that hands back `nq` with the rider `(R, Xr)` is
+  `VwG sa sb laz.ents th.there (sure laz) (nq.laz.ents ++ R) nq.th.there (sure nq ++ Xr)`; the form of `+copy`
+  has the two needs on the side before.
+* **`VwG.then`**: two steps in a row.
+* **`VwG.frame`**: a step with a rider beside it (the instance `F := R ++ F`, `X := Xr ++ X` of its own text).
+* `VwG.congrB`: the side behind up to the order of its entries and of its sure registers (`Sim`, `viewE_sim`:
+  two views of the same state whose entry lists have the same members have the same jumps and definitions).
+* **`VwG.rideThen`**: a half, then a whole call toward the half's need (`PostNH.then`): the rider form of the
+  composition.
+* **`VwN.pairTail`**: the rider form of what came before, the second sub-call toward the rider with the first
+  need riding, and `+copy`: the clauses of the whole pair.
+
+`#print axioms` at the end.
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+namespace Formalization.SkaModel.Total
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.RunSpec
+open Formalization.Compiler (TreapMap)
+open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs)
+open Formalization.SkaModel.TotOpt.Opt (ReadAt)
+open Lazy
+
+/-! ## 1. Two graphs with the same jumps -/
+
+/-- Every block of `G'` stands at the label of a block of `G` with the same end, and defines nothing that the
+block of `G` does not define. -/
+def Sim (G G' : BG) : Prop :=
+  ∀ k b', G' k = some b' → ∃ b, G k = some b ∧ b.fin = b'.fin ∧ ∀ r ∈ blockDefs b', r ∈ blockDefs b
+
+theorem Sim.gFrom {G G' : BG} (h : Sim G G') {x z : Nat} (hg : GFrom G' x z) : GFrom G x z :=
+  gFrom_congr (fun k b' hb' => by
+    obtain ⟨b, hb, hf, _⟩ := h k b' hb'
+    exact ⟨b, hb, fun j hj => ⟨j, by rw [hf]; exact hj, rfl⟩⟩) hg
+
+theorem Sim.defB {G G' : BG} (h : Sim G G') {x r : Nat} (hd : DefB G' x r) : DefB G x r := by
+  obtain ⟨z, bz, hg, hz, hr⟩ := hd
+  obtain ⟨b, hb, _, hdd⟩ := h z bz hz
+  exact ⟨z, b, h.gFrom hg, hb, hdd r hr⟩
+
+theorem Sim.argND {G G' : BG} (h : Sim G G') (h0 : ArgND G) : ArgND G' := by
+  intro y b' j hb' hj r hr hd
+  obtain ⟨b, hb, hf, _⟩ := h y b' hb'
+  exact h0 y b j hb (by rw [hf]; exact hj) r hr (h.defB hd)
+
+theorem Sim.argNS {G G' : BG} (h : Sim G G') {t : Nat} {s : List Nat} (h0 : ArgNS G t s) : ArgNS G' t s := by
+  intro y b' j hb' hj r hr hg
+  obtain ⟨b, hb, hf, _⟩ := h y b' hb'
+  exact h0 y b j hb (by rw [hf]; exact hj) r hr (h.gFrom hg)
+
+theorem Sim.srcND {G G' : BG} (h : Sim G G') {s : GenSf TM} (h0 : SrcNDv G s) : SrcNDv G' s :=
+  fun o c hc q hq hd => h0 o c hc q hq (h.defB hd)
+
+theorem ArgNS.mono {G : BG} {t : Nat} {s s' : List Nat} (h0 : ArgNS G t s) (hs : ∀ r ∈ s', r ∈ s) :
+    ArgNS G t s' :=
+  fun y b j hb hj r hr hg hm => h0 y b j hb hj r hr hg (hs r hm)
+
+/-- The view of a state for a list of entries, against the view of the same state for a list that has them all:
+the same jumps, no more definitions. -/
+theorem viewE_sim {ents ents' : List (LazyEnt LS)} {s : GenSf TM} (hE : ∀ e ∈ ents', e ∈ ents) :
+    Sim (viewE ents s) (viewE ents' s) := by
+  intro k b' hb'
+  by_cases hk : k = 0
+  · rw [hk, viewE_zero] at hb'; cases hb'
+  · rw [viewE_ne ents' s hk] at hb'
+    cases hraw : HoonMap.get s.g.blocks k with
+    | none => rw [hraw] at hb'; cases hb'
+    | some b =>
+      rw [hraw] at hb'
+      simp only [Option.map_some, Option.some.injEq] at hb'
+      subst hb'
+      have ho : ∀ x, x ∈ entOwnL ents' s k → x ∈ entOwnL ents s k := fun x hx => by
+        obtain ⟨e, he, a⟩ := mem_entOwnL.1 hx
+        exact mem_entOwnL.2 ⟨e, hE e he, a⟩
+      have hs : ∀ x, x ∈ entSoftL ents' s k → x ∈ entSoftL ents s k := fun x hx => by
+        obtain ⟨e, he, a⟩ := mem_entSoftL.1 hx
+        exact mem_entSoftL.2 ⟨e, hE e he, a⟩
+      refine ⟨⟨b.par.map (unproxy s.g.cond),
+        fillOps (entOwnL ents s k) ++ (b.body ++ reqOps s.soft k).map (renPole (unproxy s.g.cond)) ++
+          fillOps (entSoftL ents s k), renFin (unproxy s.g.cond) b.fin⟩,
+        by rw [viewE_ne ents s hk, hraw]; rfl, rfl, fun r hr => ?_⟩
+      simp only [blockDefs, List.mem_append, List.filterMap_append, fillOps_dst] at hr ⊢
+      rcases hr with h | (h | h) | h
+      · exact Or.inl h
+      · exact Or.inr (Or.inl (Or.inl (ho r h)))
+      · exact Or.inr (Or.inl (Or.inr h))
+      · exact Or.inr (Or.inr (hs r h))
+
+/-- What is live in the view for a list of entries is live in the view for a list with fewer entries. -/
+theorem Live.viewE_sub {ents ents' : List (LazyEnt LS)} {s : GenSf TM} (hE : ∀ e ∈ ents, e ∈ ents')
+    {k r : Nat} (h : Live (viewE ents' s) k r) : Live (viewE ents s) k r :=
+  Live.viewE_ents rfl rfl rfl
+    (fun k x hx => by
+      obtain ⟨e, he, a⟩ := mem_entOwnL.1 hx
+      exact mem_entOwnL.2 ⟨e, hE e he, a⟩)
+    (fun k x hx => by
+      obtain ⟨e, he, a⟩ := mem_entSoftL.1 hx
+      exact Or.inr (mem_entSoftL.2 ⟨e, hE e he, a⟩)) h
+
+/-- (LIVE-REL) with more sure registers on both sides. -/
+theorem LiveRel.wide {Ga Gb : BG} {H gs H' s' : List Nat} (h : LiveRel Ga Gb H gs H' s') (X : List Nat) :
+    LiveRel Ga Gb H (gs ++ X) H' (s' ++ X) := by
+  intro h' hh' r hr
+  rcases h h' hh' r hr with a | ⟨hn, a⟩
+  · exact Or.inl (List.mem_append_left _ a)
+  · by_cases hx : r ∈ X
+    · exact Or.inl (List.mem_append_right _ hx)
+    · exact Or.inr ⟨fun hm => (List.mem_append.1 hm).elim hn hx, a⟩
+
+/-! ## 2. The form between two sides -/
+
+/-- The registers of a side: its sure registers and the registers of its entries. -/
+def sideRegs (E : List (LazyEnt LS)) (g : List Nat) : List Nat := g ++ E.flatMap fun e => flattenNeed e.sure.ned
+
+theorem mem_sideRegs {E : List (LazyEnt LS)} {g : List Nat} {r : Nat} :
+    r ∈ sideRegs E g ↔ r ∈ g ∨ ∃ e ∈ E, r ∈ flattenNeed e.sure.ned := by
+  simp [sideRegs, List.mem_flatMap]
+
+theorem mem_sideRegs_lazy {laz : Lazy LS} {r : Nat} :
+    r ∈ sideRegs laz.ents (flattenNeed laz.sure.ned) ↔ r ∈ lazyRegs laz := by
+  rw [mem_sideRegs, mem_lazyRegs]
+  constructor
+  · rintro (h | ⟨e, he, hr⟩)
+    · exact Or.inl h
+    · exact Or.inr ⟨⟨e.o, e.sure, A 0, whole⟩, List.mem_map.2 ⟨e, he, rfl⟩, hr⟩
+  · rintro (h | ⟨q, hq, hr⟩)
+    · exact Or.inl h
+    · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
+      exact Or.inr ⟨e, he, hr⟩
+
+theorem mem_sideRegs_app {E1 E2 : List (LazyEnt LS)} {g1 g2 : List Nat} {r : Nat} :
+    r ∈ sideRegs (E1 ++ E2) (g1 ++ g2) ↔ r ∈ sideRegs E1 g1 ∨ r ∈ sideRegs E2 g2 := by
+  simp only [mem_sideRegs, List.mem_append]
+  constructor
+  · rintro ((h | h) | ⟨e, he | he, hr⟩)
+    · exact Or.inl (Or.inl h)
+    · exact Or.inr (Or.inl h)
+    · exact Or.inl (Or.inr ⟨e, he, hr⟩)
+    · exact Or.inr (Or.inr ⟨e, he, hr⟩)
+  · rintro ((h | ⟨e, he, hr⟩) | (h | ⟨e, he, hr⟩))
+    · exact Or.inl (Or.inl h)
+    · exact Or.inr ⟨e, Or.inl he, hr⟩
+    · exact Or.inl (Or.inr h)
+    · exact Or.inr ⟨e, Or.inr he, hr⟩
+
+/-- **The three view clauses between two sides** (the rider form).  The side before: the entries `Ea`, the
+target `ta`, the sure registers `ga`; the side behind: `Eb`, `tb`, `gb`.  The texts are those of `LiveField`,
+`ArgField`, `SrcField` with the entries and the sure registers of a need replaced by those of a side. -/
+structure VwG (sa sb : GenSf TM) (Ea : List (LazyEnt LS)) (ta : Nat) (ga : List Nat)
+    (Eb : List (LazyEnt LS)) (tb : Nat) (gb : List Nat) : Prop where
+  live : ∀ F : List (LazyEnt LS), FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F →
+    LiveRel (viewE (Ea ++ F) sa) (viewE (Eb ++ F) sb) [ta] ga [tb] gb
+  arg : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F →
+    (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) →
+    (∀ r ∈ X, r < sa.g.re ∧ r ∉ sideRegs Ea ga) →
+    ArgND (viewE (Ea ++ F) sa) → ArgNS (viewE (Ea ++ F) sa) ta (ga ++ X) →
+    ArgND (viewE (Eb ++ F) sb) ∧ ArgNS (viewE (Eb ++ F) sb) tb (gb ++ X)
+  src : ∀ F : List (LazyEnt LS), FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F →
+    (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re ∧ r ∉ sideRegs Ea ga) →
+    SrcNDv (viewE (Ea ++ F) sa) sa → SrcNDv (viewE (Eb ++ F) sb) sb
+
+/-- The clauses of a whole call are the form between the side of the goal's need and the side of the need
+handed back. -/
+theorem VwN.toG {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS} (h : VwN sa sb laz th nex) :
+    VwG sa sb laz.ents th.there (flattenNeed laz.sure.ned) nex.laz.ents nex.th.there
+      (flattenNeed nex.laz.sure.ned) :=
+  ⟨fun F hF hA => h.live F hF hA,
+    fun F X hF hA hFr hX hND hNS => h.arg F X hF hA hFr
+      (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (mem_sideRegs_lazy.2 hm)⟩) hND hNS,
+    fun F hF hA hFr h0 => h.src F hF hA
+      (fun e he r hr => ⟨(hFr e he r hr).1, fun hm => (hFr e he r hr).2 (mem_sideRegs_lazy.2 hm)⟩) h0⟩
+
+theorem VwG.toN {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS}
+    (h : VwG sa sb laz.ents th.there (flattenNeed laz.sure.ned) nex.laz.ents nex.th.there
+      (flattenNeed nex.laz.sure.ned)) : VwN sa sb laz th nex :=
+  ⟨fun F hF hA => h.live F hF hA,
+    fun F X hF hA hFr hX hND hNS => h.arg F X hF hA hFr
+      (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (mem_sideRegs_lazy.1 hm)⟩) hND hNS,
+    fun F hF hA hFr h0 => h.src F hF hA
+      (fun e he r hr => ⟨(hFr e he r hr).1, fun hm => (hFr e he r hr).2 (mem_sideRegs_lazy.1 hm)⟩) h0⟩
+
+/-- **Two steps in a row.** -/
+theorem VwG.then {sa s1 sb : GenSf TM} {Ea Em Eb : List (LazyEnt LS)} {ta tm tb : Nat} {ga gm gb : List Nat}
+    (h1 : VwG sa s1 Ea ta ga Em tm gm) (h2 : VwG s1 sb Em tm gm Eb tb gb)
+    (hbo : sa.g.bo ≤ s1.g.bo) (hre : sa.g.re ≤ s1.g.re)
+    (hent : ∀ q ∈ Em, sa.g.bo ≤ q.o ∨ ∃ e ∈ Ea, e.o = q.o)
+    (hwas : ∀ l, l < sa.g.bo → (HoonMap.get s1.sofp l).isSome = true → (HoonMap.get sa.sofp l).isSome = true)
+    (hregs : ∀ r ∈ sideRegs Em gm, sa.g.re ≤ r ∨ r ∈ sideRegs Ea ga) : VwG sa sb Ea ta ga Eb tb gb := by
+  have hF1 : ∀ F, FlightOK sa F → FlightOK s1 F := fun F hF => hF.le hbo
+  have hA1 : ∀ F, FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F → FlightApart s1 ⟨Sure.bunt, Em⟩ F :=
+    fun F hF hA => FlightApart.keep (sb := s1) (nex := ⟨⟨Sure.bunt, Em⟩, jmp0 0⟩) hA hF hent hwas
+  refine ⟨fun F hF hA => (h1.live F hF hA).then (h2.live F (hF1 F hF) (hA1 F hF hA)),
+    fun F X hF hA hFr hX hND hNS => ?_, fun F hF hA hFr h0 => ?_⟩
+  · obtain ⟨a1, a2⟩ := h1.arg F X hF hA hFr hX hND hNS
+    refine h2.arg F X (hF1 F hF) (hA1 F hF hA) (fun e he r hr => Nat.lt_of_lt_of_le (hFr e he r hr) hre)
+      (fun r hr => ⟨Nat.lt_of_lt_of_le (hX r hr).1 hre, fun hm => ?_⟩) a1 a2
+    rcases hregs r hm with h | h
+    · have := (hX r hr).1
+      omega
+    · exact (hX r hr).2 h
+  · refine h2.src F (hF1 F hF) (hA1 F hF hA) (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr).1 hre,
+      fun hm => ?_⟩) (h1.src F hF hA hFr h0)
+    rcases hregs r hm with h | h
+    · have := (hFr e he r hr).1
+      omega
+    · exact (hFr e he r hr).2 h
+
+/-- **A step with a rider beside it**: the entries `R` and the sure registers `Xr` ride on both sides (the
+instance `F := R ++ F`, `X := Xr ++ X` of the step's own clauses).  The rider is old, apart from the registers
+of the side before, and none of its entries is at a soft label of an entry of the side before. -/
+theorem VwG.frame {sa sb : GenSf TM} {Ea Eb : List (LazyEnt LS)} {ta tb : Nat} {ga gb : List Nat}
+    (h : VwG sa sb Ea ta ga Eb tb gb) (R : List (LazyEnt LS)) (Xr : List Nat) (hRo : FlightOK sa R)
+    (hRa : FlightApart sa ⟨Sure.bunt, Ea⟩ R)
+    (hRr : ∀ e ∈ R, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re ∧ r ∉ sideRegs Ea ga)
+    (hXr : ∀ r ∈ Xr, r < sa.g.re ∧ r ∉ sideRegs Ea ga) :
+    VwG sa sb (Ea ++ R) ta (ga ++ Xr) (Eb ++ R) tb (gb ++ Xr) := by
+  have hO : ∀ F, FlightOK sa F → FlightOK sa (R ++ F) := fun F hF e he =>
+    (List.mem_append.1 he).elim (hRo e) (hF e)
+  have hA : ∀ F, FlightApart sa ⟨Sure.bunt, Ea ++ R⟩ F → FlightApart sa ⟨Sure.bunt, Ea⟩ (R ++ F) :=
+    fun F hAF q hq hs e he =>
+      (List.mem_append.1 he).elim (hRa q hq hs e) (hAF q (List.mem_append_left _ hq) hs e)
+  have hsub : ∀ r, r ∈ sideRegs Ea ga → r ∈ sideRegs (Ea ++ R) (ga ++ Xr) := fun r hr => by
+    rcases mem_sideRegs.1 hr with h | ⟨e, he, h⟩
+    · exact mem_sideRegs.2 (Or.inl (List.mem_append_left _ h))
+    · exact mem_sideRegs.2 (Or.inr ⟨e, List.mem_append_left _ he, h⟩)
+  refine ⟨fun F hF hAF => ?_, fun F X hF hAF hFr hX hND hNS => ?_, fun F hF hAF hFr h0 => ?_⟩
+  · have a := (h.live (R ++ F) (hO F hF) (hA F hAF)).wide Xr
+    simpa only [List.append_assoc] using a
+  · have a := h.arg (R ++ F) (Xr ++ X) (hO F hF) (hA F hAF)
+      (fun e he r hr => (List.mem_append.1 he).elim (fun h' => (hRr e h' r hr).1) (fun h' => hFr e h' r hr))
+      (fun r hr => (List.mem_append.1 hr).elim (hXr r)
+        (fun h' => ⟨(hX r h').1, fun hm => (hX r h').2 (hsub r hm)⟩))
+      (by simpa only [List.append_assoc] using hND) (by simpa only [List.append_assoc] using hNS)
+    simpa only [List.append_assoc] using a
+  · have a := h.src (R ++ F) (hO F hF) (hA F hAF)
+      (fun e he r hr => (List.mem_append.1 he).elim (fun h' => hRr e h' r hr)
+        (fun h' => ⟨(hFr e h' r hr).1, fun hm => (hFr e h' r hr).2 (hsub r hm)⟩))
+      (by simpa only [List.append_assoc] using h0)
+    simpa only [List.append_assoc] using a
+
+/-- **The side behind up to the order** of its entries and of its sure registers. -/
+theorem VwG.congrB {sa sb : GenSf TM} {Ea Eb Eb' : List (LazyEnt LS)} {ta tb : Nat} {ga gb gb' : List Nat}
+    (h : VwG sa sb Ea ta ga Eb tb gb) (hE : ∀ e, e ∈ Eb' ↔ e ∈ Eb) (hg : ∀ r, r ∈ gb' ↔ r ∈ gb) :
+    VwG sa sb Ea ta ga Eb' tb gb' := by
+  have h1 : ∀ F : List (LazyEnt LS), ∀ e ∈ Eb ++ F, e ∈ Eb' ++ F := fun F e he =>
+    (List.mem_append.1 he).elim (fun a => List.mem_append_left _ ((hE e).2 a)) (List.mem_append_right _)
+  have h2 : ∀ F : List (LazyEnt LS), ∀ e ∈ Eb' ++ F, e ∈ Eb ++ F := fun F e he =>
+    (List.mem_append.1 he).elim (fun a => List.mem_append_left _ ((hE e).1 a)) (List.mem_append_right _)
+  refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F hF hA hFr h0 => ?_⟩
+  · intro h' hh' r hr
+    rcases h.live F hF hA h' hh' r (Live.viewE_sub (h1 F) hr) with a | a
+    · exact Or.inl ((hg r).2 a)
+    · exact Or.inr a
+  · obtain ⟨a1, a2⟩ := h.arg F X hF hA hFr hX hND hNS
+    exact ⟨(viewE_sim (h2 F)).argND a1, ((viewE_sim (h2 F)).argNS a2).mono (fun r hr =>
+      (List.mem_append.1 hr).elim (fun a => List.mem_append_left _ ((hg r).1 a)) (List.mem_append_right _))⟩
+  · exact (viewE_sim (h2 F)).srcND (h.src F hF hA hFr h0)
+
+/-! ## 3. The two compositions of a pair site -/
+
+/-- **A half, then a whole call toward the half's need** (`PostNH.then`): the half goes from `sa` to `s1`
+toward `[laz th]` and hands back `nq` with the rider `(R, Xr)`; the call goes from `s1` toward `nq` and hands
+back `nex`.  The composition hands back `nex` with the same rider. -/
+theorem VwG.rideThen {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nq nex : NextL LS}
+    {R : List (LazyEnt LS)} {Xr : List Nat}
+    (h1 : VwG sa s1 laz.ents th.there (flattenNeed laz.sure.ned) (nq.laz.ents ++ R) nq.th.there
+      (flattenNeed nq.laz.sure.ned ++ Xr))
+    (h2 : VwN s1 sb nq.laz nq.th nex)
+    (hbo : sa.g.bo ≤ s1.g.bo) (hre : sa.g.re ≤ s1.g.re)
+    (hent : ∀ q ∈ nq.laz.ents, sa.g.bo ≤ q.o ∨ ∃ e ∈ laz.ents, e.o = q.o)
+    (hentR : ∀ q ∈ R, sa.g.bo ≤ q.o ∨ ∃ e ∈ laz.ents, e.o = q.o)
+    (hwas : ∀ l, l < sa.g.bo → (HoonMap.get s1.sofp l).isSome = true → (HoonMap.get sa.sofp l).isSome = true)
+    (hregs : ∀ r ∈ lazyRegs nq.laz, sa.g.re ≤ r ∨ r ∈ lazyRegs laz)
+    (hregR : ∀ r ∈ sideRegs R Xr, sa.g.re ≤ r ∨ r ∈ lazyRegs laz)
+    (hRo : FlightOK s1 R) (hRa : FlightApart s1 nq.laz R)
+    (hRr : ∀ r ∈ sideRegs R Xr, r < s1.g.re ∧ r ∉ lazyRegs nq.laz) :
+    VwG sa sb laz.ents th.there (flattenNeed laz.sure.ned) (nex.laz.ents ++ R) nex.th.there
+      (flattenNeed nex.laz.sure.ned ++ Xr) := by
+  have B := h2.toG.frame R Xr hRo hRa
+    (fun e he r hr => ⟨(hRr r (mem_sideRegs.2 (Or.inr ⟨e, he, hr⟩))).1, fun hm =>
+      (hRr r (mem_sideRegs.2 (Or.inr ⟨e, he, hr⟩))).2 (mem_sideRegs_lazy.1 hm)⟩)
+    (fun r hr => ⟨(hRr r (mem_sideRegs.2 (Or.inl hr))).1, fun hm =>
+      (hRr r (mem_sideRegs.2 (Or.inl hr))).2 (mem_sideRegs_lazy.1 hm)⟩)
+  refine h1.then B hbo hre (fun q hq => (List.mem_append.1 hq).elim (hent q) (hentR q)) hwas (fun r hr => ?_)
+  rcases mem_sideRegs_app.1 hr with h | h
+  · exact (hregs r (mem_sideRegs_lazy.1 h)).imp id mem_sideRegs_lazy.2
+  · exact (hregR r h).imp id mem_sideRegs_lazy.2
+
+/-- **The tail of a pair**: what came before went from `s1` to `s5` toward `[lazG thG]` and handed back
+`nexFol` with the need `lazP` riding (`hQ`, the rider form); the second sub-call goes from `s5` toward
+`[lazP then.nexFol]` with the need of `nexFol` riding and hands back `nexSub`; `+copy` joins `nexSub` and the
+need of `nexFol` into `nex` (`hJ`, the form with two needs on the side before).  Together: the clauses of a
+whole call toward `[lazG thG]` that hands back `nex`. -/
+theorem VwN.pairTail {s1 s5 s6 s7 : GenSf TM} {lazG lazP : Lazy LS} {thG : Jmp} {nexFol nexSub nex : NextL LS}
+    (hQ : VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned) (nexFol.laz.ents ++ lazP.ents)
+      nexFol.th.there (flattenNeed nexFol.laz.sure.ned ++ flattenNeed lazP.sure.ned))
+    (hP : VwN s5 s6 lazP nexFol.th nexSub)
+    (hJ : VwG s6 s7 (nexSub.laz.ents ++ nexFol.laz.ents) nexSub.th.there
+      (flattenNeed nexSub.laz.sure.ned ++ flattenNeed nexFol.laz.sure.ned) nex.laz.ents nex.th.there
+      (flattenNeed nex.laz.sure.ned))
+    (hbo15 : s1.g.bo ≤ s5.g.bo) (hre15 : s1.g.re ≤ s5.g.re)
+    (hentF : ∀ q ∈ nexFol.laz.ents, s1.g.bo ≤ q.o ∨ ∃ e ∈ lazG.ents, e.o = q.o)
+    (hentP : ∀ q ∈ lazP.ents, s1.g.bo ≤ q.o ∨ ∃ e ∈ lazG.ents, e.o = q.o)
+    (hwas15 : ∀ l, l < s1.g.bo → (HoonMap.get s5.sofp l).isSome = true → (HoonMap.get s1.sofp l).isSome = true)
+    (hregF : ∀ r ∈ lazyRegs nexFol.laz, s1.g.re ≤ r ∨ r ∈ lazyRegs lazG)
+    (hregP : ∀ r ∈ lazyRegs lazP, s1.g.re ≤ r ∨ r ∈ lazyRegs lazG)
+    (hFo : FlightOK s5 nexFol.laz.ents) (hFa : FlightApart s5 lazP nexFol.laz.ents)
+    (hFr : ∀ r ∈ lazyRegs nexFol.laz, r < s5.g.re ∧ r ∉ lazyRegs lazP)
+    (hbo56 : s5.g.bo ≤ s6.g.bo) (hre56 : s5.g.re ≤ s6.g.re)
+    (hentS : ∀ q ∈ nexSub.laz.ents, s5.g.bo ≤ q.o ∨ ∃ e ∈ lazP.ents, e.o = q.o)
+    (hwas56 : ∀ l, l < s5.g.bo → (HoonMap.get s6.sofp l).isSome = true → (HoonMap.get s5.sofp l).isSome = true)
+    (hregS : ∀ r ∈ lazyRegs nexSub.laz, s5.g.re ≤ r ∨ r ∈ lazyRegs lazP) :
+    VwN s1 s7 lazG thG nex := by
+  have A : VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned) (lazP.ents ++ nexFol.laz.ents)
+      nexFol.th.there (flattenNeed lazP.sure.ned ++ flattenNeed nexFol.laz.sure.ned) :=
+    hQ.congrB (fun e => by simp only [List.mem_append]; exact or_comm)
+      (fun r => by simp only [List.mem_append]; exact or_comm)
+  have hFreg : ∀ r, r ∈ sideRegs nexFol.laz.ents (flattenNeed nexFol.laz.sure.ned) →
+      r < s5.g.re ∧ r ∉ sideRegs lazP.ents (flattenNeed lazP.sure.ned) := fun r hr =>
+    ⟨(hFr r (mem_sideRegs_lazy.1 hr)).1, fun hm => (hFr r (mem_sideRegs_lazy.1 hr)).2 (mem_sideRegs_lazy.1 hm)⟩
+  have B := hP.toG.frame nexFol.laz.ents (flattenNeed nexFol.laz.sure.ned) hFo hFa
+    (fun e he r hr => hFreg r (mem_sideRegs.2 (Or.inr ⟨e, he, hr⟩)))
+    (fun r hr => hFreg r (mem_sideRegs.2 (Or.inl hr)))
+  have AB := A.then B hbo15 hre15 (fun q hq => (List.mem_append.1 hq).elim (hentP q) (hentF q)) hwas15
+    (fun r hr => by
+      rcases mem_sideRegs_app.1 hr with h | h
+      · exact (hregP r (mem_sideRegs_lazy.1 h)).imp id mem_sideRegs_lazy.2
+      · exact (hregF r (mem_sideRegs_lazy.1 h)).imp id mem_sideRegs_lazy.2)
+  refine (AB.then hJ (Nat.le_trans hbo15 hbo56) (Nat.le_trans hre15 hre56) (fun q hq => ?_)
+    (fun l hl h => hwas15 l hl (hwas56 l (Nat.lt_of_lt_of_le hl hbo15) h)) (fun r hr => ?_)).toN
+  · rcases List.mem_append.1 hq with h | h
+    · rcases hentS q h with h' | ⟨e, he, heo⟩
+      · exact Or.inl (Nat.le_trans hbo15 h')
+      · rcases hentP e he with h' | ⟨e', he', heo'⟩
+        · exact Or.inl (by omega)
+        · exact Or.inr ⟨e', he', heo'.trans heo⟩
+    · exact hentF q h
+  · rcases mem_sideRegs_app.1 hr with h | h
+    · rcases hregS r (mem_sideRegs_lazy.1 h) with h' | h'
+      · exact Or.inl (Nat.le_trans hre15 h')
+      · exact (hregP r h').imp id mem_sideRegs_lazy.2
+    · exact (hregF r (mem_sideRegs_lazy.1 h)).imp id mem_sideRegs_lazy.2
+
+end Formalization.SkaModel.Total
+
+#print axioms Formalization.SkaModel.Total.viewE_sim
+#print axioms Formalization.SkaModel.Total.VwN.toG
+#print axioms Formalization.SkaModel.Total.VwG.toN
+#print axioms Formalization.SkaModel.Total.VwG.then
+#print axioms Formalization.SkaModel.Total.VwG.frame
+#print axioms Formalization.SkaModel.Total.VwG.congrB
+#print axioms Formalization.SkaModel.Total.VwG.rideThen
+#print axioms Formalization.SkaModel.Total.VwN.pairTail
