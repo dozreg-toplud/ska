@@ -14,6 +14,10 @@ with no law opened:
 * `OracleSim T P I A B`: from two states related by `I`, the oracle `B` answers every call that `A` answers at a
   trace of `P`, with a tone related by `T`, into related states.
 * `execEntry_sim`: **where the code returns under `A`, it returns under `B`**, a related tone, related states.
+* `ToneSimS`, `OracleSimES`, `execEntry_simES` (run seven): the relation on tones INDEXED BY THE STATE of `A`
+  behind the answer; the run concludes it at its final state.  No monotony in the state: a product is related to
+  itself only, and an answer that is not a product ends the run at once with the state it returned.
+  `execEntry_simE` is the case of a relation that does not read the state.
 * `OracleSimE`, `execEntry_simE`: the same AT ONE SCRY GATE (a parameter since run four: a run passes one gate to
   all its calls) and with an ESCAPE: at a call `B` may answer a fixed tone `e` that is not a
   product, in the place of a related tone; the run under `B` then returns `e`.  `execEntry_sim` is the case with
@@ -50,6 +54,30 @@ structure ToneSim (T : Tone → Tone → Prop) : Prop where
   /-- the crash of a `%nok` goes on top of the trace of the caller -/
   app : ∀ t a b, T a b → T (Tone.app t a) (Tone.app t b)
 
+/-- **The same for a relation indexed by the state BEHIND the answer** (run seven): the laws of `ToneSim` at
+every state.  No monotony in the state is asked: an answer that is not a product ends the run at once, with the
+state it returned (`execBlob_simES`). -/
+structure ToneSimS (T : σ → Tone → Tone → Prop) : Prop where
+  refl : ∀ s a, T s a a
+  zero : ∀ s p b, T s (Tone.zero p) b → b = Tone.zero p
+  nz : ∀ s a p, T s a (Tone.zero p) → a = Tone.zero p
+  app : ∀ s t a b, T s a b → T s (Tone.app t a) (Tone.app t b)
+
+theorem ToneSimS.at {T : σ → Tone → Tone → Prop} (h : ToneSimS T) (s : σ) : ToneSim (T s) :=
+  ⟨h.refl s, h.zero s, h.nz s, h.app s⟩
+
+theorem ToneSim.toS {T : Tone → Tone → Prop} (h : ToneSim T) : ToneSimS (fun (_ : σ) => T) :=
+  ⟨fun _ => h.refl, fun _ => h.zero, fun _ => h.nz, fun _ => h.app⟩
+
+/-- **`OracleSimE` with the relation on tones indexed by the state of `A` behind the answer.** -/
+structure OracleSimES (T : σ → Tone → Tone → Prop) (P : Trace → Prop) (I : σ → τ → Prop) (E : Prop) (e : Tone)
+    (g : Noun) (A : Oracle σ) (B : Oracle τ) : Prop where
+  call : ∀ s q b m vals t ton s', I s q → P t → A.call s b m vals t g = some (ton, s') →
+    (∃ ton' q', B.call q b m vals t g = some (ton', q') ∧ T s' ton ton' ∧ I s' q') ∨
+    (E ∧ ∃ q', B.call q b m vals t g = some (e, q'))
+  nok : ∀ s q u f ton s', I s q → A.nok s u f g = some (ton, s') →
+    ∃ ton' q', B.nok q u f g = some (ton', q') ∧ T s' ton ton' ∧ I s' q'
+
 /-- **`B` answers what `A` answers, or (under `E`) escapes, at the scry gate `g`**: as `OracleSim`, but at ONE
 gate (a run passes the same gate to every call), and at a call `B` may answer the tone `e` in the place of a
 related one, when `E` holds.  The run under `B` then ends with `e` (`execEntry_simE`).  An oracle that is the
@@ -80,6 +108,10 @@ theorem toneSim_eq : ToneSim (fun a b : Tone => a = b) where
 section
 variable {T : Tone → Tone → Prop} {P : Trace → Prop} {I : σ → τ → Prop} {A : Oracle σ} {B : Oracle τ}
 variable {E : Prop} {e : Tone}
+variable {TS : σ → Tone → Tone → Prop}
+
+theorem OracleSimE.toS {g : Noun} (h : OracleSimE T P I E e g A B) : OracleSimES (fun _ => T) P I E e g A B :=
+  ⟨h.call, h.nok⟩
 
 /-! ## One op -/
 
@@ -198,23 +230,23 @@ theorem afterCall_esc {e : Tone} (he : ∀ p, e ≠ Tone.zero p) (q : τ) (regs 
 
 /-- **One op**: where it returns under `A` it returns under `B`: the same registers and trace and a related
 tone, or (under `E`) the escape. -/
-theorem execPole_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
-    (he : ∀ p, e ≠ Tone.zero p) (lib : Lib) (scry : Noun) (h : OracleSimE T P I E e scry A B) {s : σ} {q : τ}
+theorem execPole_simES (hT : ToneSimS TS) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
+    (he : ∀ p, e ≠ Tone.zero p) (lib : Lib) (scry : Noun) (h : OracleSimES TS P I E e scry A B) {s : σ} {q : τ}
     (hI : I s q) (p : Pole) (regs : Map (Option Noun)) (t : Trace) (hP : P t)
     {ton : Tone} {regs' : Map (Option Noun)} {t' : Trace} {s' : σ}
     (hr : execPole lib A scry s p regs t = some (ton, regs', t', s')) :
-    (∃ ton' q', execPole lib B scry q p regs t = some (ton', regs', t', q') ∧ T ton ton' ∧ I s' q' ∧ P t') ∨
+    (∃ ton' q', execPole lib B scry q p regs t = some (ton', regs', t', q') ∧ TS s' ton ton' ∧ I s' q' ∧ P t') ∨
     (E ∧ ∃ regs2 t2 q', execPole lib B scry q p regs t = some (e, regs2, t2, q')) := by
   have call : ∀ (a : Bell) (m : Bool) (vs : List Noun) (d : Nat),
       ((A.call s a m vs t scry).bind fun (x : Tone × σ) => afterCall x.2 regs t d x.1) = some (ton, regs', t', s') →
       (∃ ton' q', ((B.call q a m vs t scry).bind fun (x : Tone × τ) => afterCall x.2 regs t d x.1) =
-        some (ton', regs', t', q') ∧ T ton ton' ∧ I s' q' ∧ P t') ∨
+        some (ton', regs', t', q') ∧ TS s' ton ton' ∧ I s' q' ∧ P t') ∨
       (E ∧ ∃ regs2 t2 q', ((B.call q a m vs t scry).bind fun (x : Tone × τ) => afterCall x.2 regs t d x.1) =
         some (e, regs2, t2, q')) := by
     intro a m vs d hc
     obtain ⟨⟨tn, s1⟩, hA, hc⟩ := Option.bind_eq_some_iff.1 hc
     rcases h.call s q a m vs t tn s1 hI hP hA with ⟨tn', q1, hB, hTT, hI1⟩ | ⟨hE, q1, hB⟩
-    · obtain ⟨r', hB2, hT2, e1, e2⟩ := afterCall_sim hT s1 q1 regs t d hTT hc
+    · obtain ⟨r', hB2, hT2, e1, e2⟩ := afterCall_sim (hT.at s1) s1 q1 regs t d hTT hc
       subst e1; subst e2
       exact Or.inl ⟨r', q1, by rw [hB]; exact hB2, hT2, hI1, hP⟩
     · exact Or.inr ⟨hE, regs, t, q1, by rw [hB]; exact afterCall_esc he q1 regs t d⟩
@@ -230,21 +262,21 @@ theorem execPole_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hp
     simp only [Option.bind_some]
     cases tn with
     | zero v =>
-      rw [hT.zero v tn' hTT]
+      rw [hT.zero _ v tn' hTT]
       cases hr
-      exact ⟨_, q1, rfl, hT.refl _, hI1, hP⟩
+      exact ⟨_, q1, rfl, hT.refl _ _, hI1, hP⟩
     | one b =>
       cases hr
       cases tn' with
-      | zero p' => cases hT.nz _ _ hTT
+      | zero p' => cases hT.nz _ _ _ hTT
       | one b' => exact ⟨_, q1, rfl, hTT, hI1, hP⟩
-      | two tr' => exact ⟨_, q1, rfl, hT.app t _ _ hTT, hI1, hP⟩
+      | two tr' => exact ⟨_, q1, rfl, hT.app _ t _ _ hTT, hI1, hP⟩
     | two tr =>
       cases hr
       cases tn' with
-      | zero p' => cases hT.nz _ _ hTT
-      | one b' => exact ⟨_, q1, rfl, hT.app t _ _ hTT, hI1, hP⟩
-      | two tr' => exact ⟨_, q1, rfl, hT.app t _ _ hTT, hI1, hP⟩
+      | zero p' => cases hT.nz _ _ _ hTT
+      | one b' => exact ⟨_, q1, rfl, hT.app _ t _ _ hTT, hI1, hP⟩
+      | two tr' => exact ⟨_, q1, rfl, hT.app _ t _ _ hTT, hI1, hP⟩
   | cal a v d =>
     simp only [execPole] at hr ⊢
     obtain ⟨vs, hv, hr⟩ := Option.bind_eq_some_iff.1 hr
@@ -274,7 +306,7 @@ theorem execPole_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hp
     simp only [execPole] at hr ⊢
     obtain ⟨⟨ton0, regs0, t0⟩, hl, hx⟩ := Option.map_eq_some_iff.1 hr
     cases hx
-    exact ⟨_, q, by rw [hl]; rfl, hT.refl _, hI, localPole_trace hpush hpop lib scry _ regs t hP hl⟩
+    exact ⟨_, q, by rw [hl]; rfl, hT.refl _ _, hI, localPole_trace hpush hpop lib scry _ regs t hP hl⟩
 
 /-! ## A block, by fixpoint induction -/
 
@@ -298,25 +330,25 @@ private theorem hop_sim {R : Tone × σ → Tone → τ → Prop}
 
 /-- **A block**: where it returns under `A` it returns under `B`: a related tone and related states, or (under
 `E`) the escape. -/
-theorem execBlob_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
-    (he : ∀ p, e ≠ Tone.zero p) (h : OracleSimE T P I E e scry A B) :
+theorem execBlob_simES (hT : ToneSimS TS) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
+    (he : ∀ p, e ≠ Tone.zero p) (h : OracleSimES TS P I E e scry A B) :
     ∀ (s : σ) (regs : Map (Option Noun)) (t : Trace) (b : Blob) (params : List (Option Nat)) (r : Tone × σ),
       execBlob lib A c scry s regs t b params = some r → ∀ q, I s q → P t →
       ∃ ton' q', execBlob lib B c scry q regs t b params = some (ton', q') ∧
-        ((T r.1 ton' ∧ I r.2 q') ∨ (E ∧ ton' = e)) := by
+        ((TS r.2 r.1 ton' ∧ I r.2 q') ∨ (E ∧ ton' = e)) := by
   refine execBlob.fixpoint_induct lib A c scry
     (fun f => ∀ s regs t b params r, f s regs t b params = some r → ∀ q, I s q → P t →
       ∃ ton' q', execBlob lib B c scry q regs t b params = some (ton', q') ∧
-        ((T r.1 ton' ∧ I r.2 q') ∨ (E ∧ ton' = e))) ?_ ?_
+        ((TS r.2 r.1 ton' ∧ I r.2 q') ∨ (E ∧ ton' = e))) ?_ ?_
   · exact admissible_pi_apply _ fun s => admissible_pi_apply _ fun regs => admissible_pi_apply _ fun t =>
       admissible_pi_apply _ fun b => admissible_pi_apply _ fun params => admissible_pi _ fun r =>
         Option.admissible_eq_some _ r
   · intro f hf s regs t b params r hr q hI hP
     obtain ⟨par, body, fin⟩ := b
     have hop := fun (j : Jmp) (hr : (HoonMap.get c.blocks j.there >>= fun b' => f s regs t b' j.args) = some r) =>
-      hop_sim (R := fun r ton' q' => (T r.1 ton' ∧ I r.2 q') ∨ (E ∧ ton' = e)) f hf s regs t j r hr q hI hP
+      hop_sim (R := fun r ton' q' => (TS r.2 r.1 ton' ∧ I r.2 q') ∨ (E ∧ ton' = e)) f hf s regs t j r hr q hI hP
     have tailc : ∀ (a : Bell) (m : Bool) (vs : List Noun), A.call s a m vs t scry = some r →
-        ∃ ton' q', B.call q a m vs t scry = some (ton', q') ∧ ((T r.1 ton' ∧ I r.2 q') ∨ (E ∧ ton' = e)) := by
+        ∃ ton' q', B.call q a m vs t scry = some (ton', q') ∧ ((TS r.2 r.1 ton' ∧ I r.2 q') ∨ (E ∧ ton' = e)) := by
       intro a m vs hc
       obtain ⟨tn, s1⟩ := r
       rcases h.call s q a m vs t tn s1 hI hP hc with ⟨tn', q1, hB, hTT, hI1⟩ | ⟨hE, q1, hB⟩
@@ -339,23 +371,23 @@ theorem execBlob_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hp
         | some x =>
           rw [ep] at hr
           obtain ⟨ton, regs', t', s'⟩ := x
-          rcases execPole_simE hT hpush hpop he lib scry h hI p regs t hP ep with
+          rcases execPole_simES hT hpush hpop he lib scry h hI p regs t hP ep with
             ⟨ton', q', hB, hTT, hI', hP'⟩ | ⟨hE, regs2, t2, q', hB⟩
           · rw [hB]
             cases ton with
             | zero v =>
-              rw [hT.zero v ton' hTT]
+              rw [hT.zero _ v ton' hTT]
               exact hf s' regs' t' ⟨par, rest, fin⟩ [] r hr q' hI' hP'
             | one x =>
               cases hr
               cases ton' with
-              | zero p' => cases hT.nz _ _ hTT
+              | zero p' => cases hT.nz _ _ _ hTT
               | one b' => exact ⟨_, q', rfl, Or.inl ⟨hTT, hI'⟩⟩
               | two tr' => exact ⟨_, q', rfl, Or.inl ⟨hTT, hI'⟩⟩
             | two x =>
               cases hr
               cases ton' with
-              | zero p' => cases hT.nz _ _ hTT
+              | zero p' => cases hT.nz _ _ _ hTT
               | one b' => exact ⟨_, q', rfl, Or.inl ⟨hTT, hI'⟩⟩
               | two tr' => exact ⟨_, q', rfl, Or.inl ⟨hTT, hI'⟩⟩
           · rw [hB]
@@ -399,7 +431,7 @@ theorem execBlob_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hp
                   (HoonMap.get c.blocks z.there >>= fun b' => execBlob lib B c scry q regs t b' z.args)
                 else if v = Noun.atom 1 then
                   (HoonMap.get c.blocks o.there >>= fun b' => execBlob lib B c scry q regs t b' o.args)
-                else some (Tone.two t, q)) = some (ton', q') ∧ ((T r.1 ton' ∧ I r.2 q') ∨ (E ∧ ton' = e))
+                else some (Tone.two t, q)) = some (ton', q') ∧ ((TS r.2 r.1 ton' ∧ I r.2 q') ∨ (E ∧ ton' = e))
             by_cases c0 : v = Noun.atom 0
             · rw [if_pos c0] at hr'; simp only [if_pos c0]
               exact hop z hr'
@@ -409,7 +441,7 @@ theorem execBlob_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hp
                 exact hop o hr'
               · rw [if_neg c1] at hr'; simp only [if_neg c1]
                 cases hr'
-                exact ⟨_, q, rfl, Or.inl ⟨hT.refl _, hI⟩⟩
+                exact ⟨_, q, rfl, Or.inl ⟨hT.refl _ _, hI⟩⟩
         | brz x z o =>
           simp only at hr ⊢
           cases ep : SkaModel.read x regs with
@@ -440,25 +472,35 @@ theorem execBlob_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hp
           simp only at hr ⊢
           cases ep : SkaModel.read x regs with
           | none => rw [ep] at hr; cases hr
-          | some v => rw [ep] at hr; cases hr; exact ⟨_, q, rfl, Or.inl ⟨hT.refl _, hI⟩⟩
-        | bom x => cases hr; exact ⟨_, q, rfl, Or.inl ⟨hT.refl _, hI⟩⟩
+          | some v => rw [ep] at hr; cases hr; exact ⟨_, q, rfl, Or.inl ⟨hT.refl _ _, hI⟩⟩
+        | bom x => cases hr; exact ⟨_, q, rfl, Or.inl ⟨hT.refl _ _, hI⟩⟩
 
 end
 
-/-- **A run does not see the state of its oracle, with an escape**: where the code, entered at block 0, returns
+/-- **A run does not see the state of its oracle, with an escape, the relation indexed by the final state of `A`**: where the code, entered at block 0, returns
 under `A`, it returns under `B`: a related tone and related states, or (under `E`) the escape `e`. -/
-theorem execEntry_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
-    (he : ∀ p, e ≠ Tone.zero p) {gul : Noun} (h : OracleSimE T P I E e gul A B) (lib : Lib) (c : Straight Map)
+theorem execEntry_simES (hT : ToneSimS TS) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
+    (he : ∀ p, e ≠ Tone.zero p) {gul : Noun} (h : OracleSimES TS P I E e gul A B) (lib : Lib) (c : Straight Map)
     (args : List Noun) (t : Trace)
     {s : σ} {q : τ} {ton : Tone} {s' : σ} (hI : I s q) (hP : P t)
     (hrun : execEntry lib A s c args t gul = some (ton, s')) :
-    ∃ ton' q', execEntry lib B q c args t gul = some (ton', q') ∧ ((T ton ton' ∧ I s' q') ∨ (E ∧ ton' = e)) := by
+    ∃ ton' q', execEntry lib B q c args t gul = some (ton', q') ∧ ((TS s' ton ton' ∧ I s' q') ∨ (E ∧ ton' = e)) := by
   unfold execEntry at hrun ⊢
   cases ep : HoonMap.get c.blocks 0 with
   | none => rw [ep] at hrun; cases hrun
   | some b =>
     rw [ep] at hrun
-    exact execBlob_simE hT hpush hpop he h s (regsOf args) t b [] (ton, s') hrun q hI hP
+    exact execBlob_simES hT hpush hpop he h s (regsOf args) t b [] (ton, s') hrun q hI hP
+
+/-- **A run does not see the state of its oracle, with an escape**: `execEntry_simES` at a relation that does not
+read the state. -/
+theorem execEntry_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
+    (he : ∀ p, e ≠ Tone.zero p) {gul : Noun} (h : OracleSimE T P I E e gul A B) (lib : Lib) (c : Straight Map)
+    (args : List Noun) (t : Trace)
+    {s : σ} {q : τ} {ton : Tone} {s' : σ} (hI : I s q) (hP : P t)
+    (hrun : execEntry lib A s c args t gul = some (ton, s')) :
+    ∃ ton' q', execEntry lib B q c args t gul = some (ton', q') ∧ ((T ton ton' ∧ I s' q') ∨ (E ∧ ton' = e)) :=
+  execEntry_simES hT.toS hpush hpop he h.toS lib c args t hI hP hrun
 
 /-- **`B` with the escape at every call at a trace outside `G`.** -/
 noncomputable def Oracle.escAt (G : Trace → Prop) (e : Tone) (B : Oracle τ) : Oracle τ :=
@@ -478,6 +520,18 @@ theorem Oracle.escAt_out {G : Trace → Prop} {t : Trace} (h : ¬ G t) (q : τ) 
 alone, about a run under `B`. -/
 theorem OracleSimE.escAt {G : Trace → Prop} {g : Noun} (h : OracleSimE T G I E e g A B) :
     OracleSimE T (fun _ => True) I True e g A (B.escAt G e) where
+  call := by
+    intro s q b m vals t ton s' hI _ hA
+    by_cases hG : G t
+    · rw [Oracle.escAt_in hG]
+      rcases h.call s q b m vals t ton s' hI hG hA with hl | ⟨_, hr⟩
+      · exact Or.inl hl
+      · exact Or.inr ⟨trivial, hr⟩
+    · exact Or.inr ⟨trivial, q, Oracle.escAt_out hG q b m vals g⟩
+  nok := h.nok
+
+theorem OracleSimES.escAt {G : Trace → Prop} {g : Noun} (h : OracleSimES TS G I E e g A B) :
+    OracleSimES TS (fun _ => True) I True e g A (B.escAt G e) where
   call := by
     intro s q b m vals t ton s' hI _ hA
     by_cases hG : G t
@@ -556,6 +610,7 @@ end
 end SkaModel
 end Formalization
 
+#print axioms Formalization.SkaModel.execEntry_simES
 #print axioms Formalization.SkaModel.execEntry_simE
 #print axioms Formalization.SkaModel.execEntry_sim
 #print axioms Formalization.SkaModel.toneSim_map
