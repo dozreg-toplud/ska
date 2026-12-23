@@ -53,11 +53,9 @@
        '  exact minkR_of_nock lib gul tr (sureEmptyO_gate e (core := y) (by simpa [nock_exec] using hy) hz)']),
 # ARMS THAT ONLY COMPOSE OTHERS: a callee with no link in the table is a named premise; the fact is taken at the
 # witnesses of the model's equation before the run
-'s6/laze-to-inter1/$': dict(model='lazeToI1', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
-    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'], pre=['have h_turn := lazeWay_gate (S := S)'],
-    open='intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; have h := fun gul tr => h_ways ned lok (ents.map lazeWayEnt) r gul tr he; clear he h_ways', extra=['listNoun_lazeWay'],
-    assume=['(h_ways : ∀ (ned : NeedOrd) (lok : S) (ents : List (WayEnt S)) (r : I1 S) (gul : Noun) (tr : Trace), waysToI1 (waysFuel ents) ned lok ents = some r → '
-            'minkR lib gul tr (C {row:s6/ways-to-inter1/$} (C (C (C ned.toNoun (HoonSet.toNoun lok)) (listNoun wayEntNoun ents)) ctx)) {row:s6/ways-to-inter1/$} = some (Tone.zero (inter1Noun r)))']),
+'s6/laze-to-inter1/$': dict(model='lazeToI1', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1', 'lemmas.Link.Mold.Ways'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'], pre=['have h_turn := lazeWay_gate (S := S)', 'have h_ways := ways_triples (fun sur ents r he gul tr => «s6/ways-to-inter1».l2 lib (ctx := ctx) (by den_fit) sur ents hl2 r he gul tr)'],
+    open='intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; have h := fun gul tr => h_ways ned lok (ents.map lazeWayEnt) r gul tr he; clear he h_ways', extra=['listNoun_lazeWay']),
 's6/sure-of/$': dict(model='sureOfS', call='sureOfS sur.ned sur.lok less', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
     open='intro r he gul tr; obtain ⟨ned, lok⟩ := sur; simp only [sureOfS, Option.map_eq_some_iff] at he; obtain ⟨⟨s, f⟩, hi, rfl⟩ := he; have h := fun gul tr => h_i12 _ _ _ gul tr hi; clear hi h_i12; simp only [inter1Noun, inter1Forks, I2.toNoun] at h', extra=['I2.sure', 'I2.toNoun'],
     assume=['(h_i12 : ∀ (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace), i12 less intr = some r → '
@@ -80,17 +78,17 @@
             '(h_alloc : ∀ (ord : NeedOrd) (g g2 : Gen (TreapMap Hoon.mugF)) (nd : Need) (gul : Noun) (tr : Trace), g.drop = false → needOrdAllocRegs ord g = some (nd, g2) → '
             'minkR lib gul tr (C {row:s6/comp/$/need-ord-alloc-regs/$} (C ord.toNoun (C bat (C (genNoun g fr) pay)))) {row:s6/comp/$/need-ord-alloc-regs/$} = some (Tone.zero (C (needNoun nd) (genNoun g2 fr))))']),
 # the gate of its `+turn` calls `+need-to-ordered` (a link of the same table, before it) from a core of the context
-'s6/lazy-to-inter1/$': dict(model='l2i', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
+'s6/lazy-to-inter1/$': dict(model='l2i', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1', 'lemmas.Link.Mold.Ways'],
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'], extra=['listNoun_lazyWay'],
-    pre=['have h_turn : ∀ (e : LazyEnt S) (s u : Noun), nock (C (C (C (A 0) (A 26)) (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 31)))) Pill.comp.h53eaa946f1e6)) (C (A 0) (A 55)))) (C (lazyEntNoun e) (C s (C u ctx)))) (C (C (A 0) (A 26)) (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 31)))) Pill.comp.h53eaa946f1e6)) (C (A 0) (A 55)))) = some (wayEntNoun (lazyWayEnt e)) := by',
+    pre=['have h_ways := ways_triples (fun sur ents r he gul tr => «s6/ways-to-inter1».l2 lib (ctx := ctx) (by den_fit) sur ents hl2 r he gul tr)',
+         'have h_turn : ∀ (e : LazyEnt S) (s u : Noun), nock (C (C (C (A 0) (A 26)) (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 31)))) Pill.comp.h53eaa946f1e6)) (C (A 0) (A 55)))) (C (lazyEntNoun e) (C s (C u ctx)))) (C (C (A 0) (A 26)) (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 31)))) Pill.comp.h53eaa946f1e6)) (C (A 0) (A 55)))) = some (wayEntNoun (lazyWayEnt e)) := by',
          '  intro e s u',
-         '  obtain ⟨y, hy, hz⟩ := arm_of_den (mkStore_ok _) hctx 1 44780 (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 1701736302) (A 0))) (C (C (A 1) fol0) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 521287272613397182259271341728687470) (C (C (A 0) (A 32767)) (A 0))))) (C (A 0) (A 1)))))) (by rfl) (by rfl) (by kernel_rfl)',
+         '  obtain ⟨nf, hnf⟩ : ∃ nf : Noun, nf = st.env «s6/need-to-ordered/$».row.f := ⟨_, rfl⟩',
+         '  obtain ⟨y, hy, hz⟩ := arm_of_den (mkStore_ok _) hctx 1 44780 (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 1701736302) (A 0))) (C (C (A 1) nf) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 521287272613397182259271341728687470) (C (C (A 0) (A 32767)) (A 0))))) (C (A 0) (A 1)))))) (by rfl) (by rfl) (by rw [hnf]; kernel_rfl)',
          '  obtain rfl : ctx = y := by simpa [nock_exec] using hy',
-         '  have h := nock_of_minkR («s6/need-to-ordered».l2 lib (ctx := ctx) (by den_fit) e.sure.ned (A 0) [])',
+         '  have h : nock (C nf (C (needNoun e.sure.ned) ctx)) nf = some (needToOrd e.sure.ned).toNoun := by rw [hnf, need_to_ordered_fol]; exact nock_of_minkR («s6/need-to-ordered».l2 lib (ctx := ctx) (by den_fit) e.sure.ned (A 0) [])',
          '  exact lazyWay_gate e (core := ctx) (t := C (A 1701736302) (A 0)) (by simp [nock_exec]) hz (by simp [nock_exec]) h'],
-    open='intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; have h := fun gul tr => h_ways (needToOrd ned) lok (ents.map lazyWayEnt) r gul tr he; clear he h_ways',
-    assume=['(h_ways : ∀ (ned : NeedOrd) (lok : S) (ents : List (WayEnt S)) (r : I1 S) (gul : Noun) (tr : Trace), waysToI1 (waysFuel ents) ned lok ents = some r → '
-            'minkR lib gul tr (C {row:s6/ways-to-inter1/$} (C (C (C ned.toNoun (HoonSet.toNoun lok)) (listNoun wayEntNoun ents)) ctx)) {row:s6/ways-to-inter1/$} = some (Tone.zero (inter1Noun r)))']),
+    open='intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; have h := fun gul tr => h_ways (needToOrd ned) lok (ents.map lazyWayEnt) r gul tr he; clear he h_ways'),
 # FOR THE TABLE `look-ord`, `axe-in-less-cape`, `inter1-to-inter2+` (L2 of the last alone: the first two are premises
 # here; `fol1` is `+axe-in-less-cape`).  The arm calls itself through the gate of its `+turn`: the induction is over
 # the forks (`I1.ind`), `forks_gate` makes the gate's link of the hypotheses
@@ -106,22 +104,30 @@
             'minkR lib gul tr (C {row:s6/look-ord/$} (C (C ned.toNoun (HoonSet.toNoun lok)) ctx)) {row:s6/look-ord/$} = some (Tone.zero r.toNoun))',
             '(h_axe : ∀ (axe : Nat) (less : Cape) (r : Bool) (gul : Noun) (tr : Trace), axeInLessCape axe less = some r → '
             'minkR lib gul tr (C {row:s6/axe-in-less-cape/$} (C (C (A axe) less.toNoun) ctx)) {row:s6/axe-in-less-cape/$} = some (Tone.zero (flag r)))']),
-# FOR THE TABLE `from-sure`, `ent-ne`, `from+` (`fol0`, `fol1` are the first two; `+from-sure` is a premise, it calls
-# `+run:in`, which has no link).  THE LOOK 0: `+peg` crashes there, the model's `pegF` returns: `hnz`
-'s6/comp/$/from/$': dict(model='Lazy.fromL', partial=True, recursive=False, extra=['fol0'],
+# FOR THE TABLE `from-sure`, `ent-ne`, `from+` (`fol0`, `fol1` are the first two; layer two for all three).  THE LOOK 0: `+peg` crashes there, the model's `pegF` returns: `hnz`
+'s6/comp/$/from/$': dict(model='Lazy.fromL', partial=True, recursive=False,
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hnz : (∀ a ∈ HoonSet.toList laz.sure.lok, a ≠ 0) ∧ ∀ e ∈ laz.ents, ∀ a ∈ HoonSet.toList e.sure.lok, a ≠ 0)'],
-    open='intro r he gul tr; obtain ⟨sr, ents⟩ := laz; simp only [Lazy.fromL, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he hnz; obtain ⟨s1, h1, es, h2, rfl⟩ := he; obtain ⟨hz1, hz2⟩ := hnz; obtain ⟨hf, hm⟩ := fromEnts_eq h2; have a1 := fun gul tr => h_from_sure axe sr s1 gul tr h1 hz1; have h_turn := fun e he => h_ft e s1 (hm e he) (hz2 e he); simp only [fol0, sureNoun_eq] at a1; clear h_from_sure h_ft h1 h2 hm hz1 hz2',
-    pre=['have h_ft : ∀ (e : LazyEnt S) (_ : Sure S), (∃ s2 e2, fromSure axe e.sure = some s2 ∧ Lazy.entNe { e with sure := s2 } = some e2) → (∀ a ∈ HoonSet.toList e.sure.lok, a ≠ 0) → ∀ b u : Noun, nock (C b (C (lazyEntNoun e) (C fol2 (C (C (A axe) u) ctx)))) (C (A 8) (C (C (A 9) (C (A 98295) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 10) (C (C (A 7) (C (A 8) (C (C (A 9) (C (A 24061) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 0) (A 59)))) (C (A 0) (A 2))))))))) (C (A 0) (A 6))))))) (C (A 0) (A 2)))))))) = some (fromN axe e) := by',
+    open='intro r he gul tr; obtain ⟨sr, ents⟩ := laz; simp only [Lazy.fromL, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he hnz; obtain ⟨s1, h1, es, h2, rfl⟩ := he; obtain ⟨hz1, hz2⟩ := hnz; obtain ⟨hf, hm⟩ := fromEnts_eq h2; have a1 := fun gul tr => h_from_sure axe sr s1 gul tr h1 hz1; have h_turn := fun e he => h_ft e s1 (hm e he) (hz2 e he); simp only [sureNoun_eq] at a1; clear h_from_sure h_ft h1 h2 hm hz1 hz2',
+    pre=['have h_from_sure := fun (axe : Nat) (sur r : Sure S) (gul : Noun) (tr : Trace) (he : fromSure axe sur = some r) (hz : ∀ a ∈ HoonSet.toList sur.lok, a ≠ 0) => «s6/comp/$/from-sure».l2 lib (ctx := ctx) (by den_fit) axe sur hl2 hz r he gul tr',
+         'have h_ft : ∀ (e : LazyEnt S) (_ : Sure S), (∃ s2 e2, fromSure axe e.sure = some s2 ∧ Lazy.entNe { e with sure := s2 } = some e2) → (∀ a ∈ HoonSet.toList e.sure.lok, a ≠ 0) → ∀ b u : Noun, nock (C b (C (lazyEntNoun e) (C fol2 (C (C (A axe) u) ctx)))) (C (A 8) (C (C (A 9) (C (A 98295) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 10) (C (C (A 7) (C (A 8) (C (C (A 9) (C (A 24061) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 0) (A 59)))) (C (A 0) (A 2))))))))) (C (A 0) (A 6))))))) (C (A 0) (A 2)))))))) = some (fromN axe e) := by',
          '  rintro e _ ⟨s2, e2, hs, he⟩ hz b u',
          '  have hz1 := slot_of_den (mkStore_ok _) hctx 98295 (C (A 8) (C (C (A 1) (C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0))))) (C (C (A 1) fol1) (C (A 0) (A 1))))) (by rfl) (by kernel_rfl)',
          '  obtain ⟨y, hy, hz2⟩ := arm_of_den (mkStore_ok _) hctx 1 24061 (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0)))) (C (C (A 1) fol0) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 2057591729482588417786331557359459) (C (C (A 0) (A 524287)) (A 0))))) (C (A 0) (A 1)))))) (by rfl) (by rfl) (by kernel_rfl)',
          '  obtain rfl : ctx = y := by simpa [nock_exec] using hy',
-         '  exact from_gate (core := ctx) (t1 := (C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0))))) (t2 := (C (A 0) (C (C (A 1701736302) (A 0)) (A 0)))) hs he (by simp [nock_exec]) hz1 (by simp [nock_exec]) (nock_of_minkR («s6/comp/$/ent-ne».l2 lib (ctx := ctx) (by den_fit) _ e2 he (A 0) [])) hz2 (by simp [nock_exec]) (nock_of_minkR (h_from_sure axe e.sure s2 (A 0) [] hs hz))'],
-    assume=['(h_from_sure : ∀ (axe : Nat) (sur r : Sure S) (gul : Noun) (tr : Trace), fromSure axe sur = some r → (∀ a ∈ HoonSet.toList sur.lok, a ≠ 0) → '
-            'minkR lib gul tr (C {row:s6/comp/$/from-sure/$} (C (C (A axe) (sureNoun sur)) ctx)) {row:s6/comp/$/from-sure/$} = some (Tone.zero (sureNoun r)))']),
+         '  exact from_gate (core := ctx) (t1 := (C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0))))) (t2 := (C (A 0) (C (C (A 1701736302) (A 0)) (A 0)))) hs he (by simp [nock_exec]) hz1 (by simp [nock_exec]) (nock_of_minkR («s6/comp/$/ent-ne».l2 lib (ctx := ctx) (by den_fit) _ e2 he (A 0) [])) hz2 (by simp [nock_exec]) (nock_of_minkR (h_from_sure axe e.sure s2 (A 0) [] hs hz))']),
 # THE ONE TRY of a bell-keyed set (`molds-k2.txt`): needs a link of `~(rep by g)` and `~(rep in cs)` at `FinMap Bell`
 's8/reverse-bell-graph/$': dict(model='reverseGraph', call='SkaModel.Jets.reverseGraph g', imports=['lemmas.Ska.PokeJets'], open='intro gul tr'),
+# (the `--` at the end of an `open` hides the `; intros` that the generator puts after it: no goal is left)
 # `+from-sure`: the Nock proof stands (`lemmas/Link/Mold/FromSure.lean`, a port); THE LOOK 0 as in `+from`
 's6/comp/$/from-sure/$': dict(partial=True, recursive=False, imports=['lemmas.Link.Mold.FromSure'],
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hnz : ∀ a ∈ HoonSet.toList sur.lok, a ≠ 0)'],
-    open='intro r he gul tr; have h := from_sure_gate lib hl2 axe sur hnz; rw [he] at h; exact minkR_of_nock lib gul tr h'),
+    open='intro r he gul tr; have h := from_sure_gate lib hl2 axe sur hnz; rw [he] at h; exact minkR_of_nock lib gul tr h -- '),
+# `+ways-to-inter1`: the Nock proof stands (`lemmas/Link/Mold/Ways.lean`); TABLE `uni-need-ord`, `ways-to-inter1+`
+# (any order of the table: the callee is named by its row); the entries are pairs `way × sure-ordered` in the header, triples in the model
+'s6/ways-to-inter1/$': dict(model='waysToI1', partial=True, recursive=False, imports=['lemmas.Link.Mold.Ways'],
+    call='waysToI1 (waysFuel (ents.map fun e => (e.1, e.2.ned, e.2.lok))) sur.ned sur.lok (ents.map fun e => (e.1, e.2.ned, e.2.lok))',
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'],
+    open='intro r he gul tr; have h := ways_gate lib hl2 hu1 (ut := C (C (A 1701736302) (A 0)) (C (A 1701736302) (A 0))) (by simp [nock_exec]) hu3 _ _ _ _ r he; rw [← listNoun_map_comp] at h; exact minkR_of_nock lib gul tr h -- ',
+    pre=['obtain ⟨uf, huf⟩ : ∃ uf : Noun, uf = st.env «s6/uni-need-ord/$».row.f := ⟨_, rfl⟩',
+         'have hu1 := slot_of_den (mkStore_ok _) hctx 1396 (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (A 1701736302) (A 0)) (C (A 1701736302) (A 0)))) (C (C (A 1) uf) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 31086843545587956346266414709) (C (C (A 0) (A 32767)) (A 0))))) (C (A 0) (A 1)))))) (by rfl) (by rw [huf]; kernel_rfl)',
+         'have hu3 : ∀ a b : NeedOrd, nock (C uf (C (C a.toNoun b.toNoun) ctx)) uf = some (uniOrd a b).toNoun := fun a b => by rw [huf, uni_need_ord_fol]; exact nock_of_minkR («s6/uni-need-ord».l2 lib (ctx := ctx) (by den_fit) a b (A 0) [])']),
