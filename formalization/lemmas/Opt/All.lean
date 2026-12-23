@@ -2,6 +2,8 @@ import lemmas.Opt.DepthBracket
 import lemmas.Opt.EntryStatic
 import lemmas.Opt.FlatFinish
 import lemmas.Opt.FlatMid
+import lemmas.Opt.GapOpt
+import lemmas.Opt.MonoQ
 import lemmas.Opt.NaryQ
 import lemmas.Opt.NeedCount
 import lemmas.Opt.OptArm
@@ -9,8 +11,10 @@ import lemmas.Opt.OptInOK
 import lemmas.Opt.OptStepInst
 import lemmas.Opt.OptStep
 import lemmas.Opt.PassFrame
+import lemmas.Opt.PesFlatProof
 import lemmas.Opt.StraightCarry
 import lemmas.Opt.SwitchSame
+import lemmas.Opt.UnaryP
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
