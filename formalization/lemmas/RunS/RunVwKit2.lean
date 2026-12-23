@@ -156,7 +156,7 @@ theorem Live.front_keep {G G0 : BG} {o : Nat} {b : Blob} {P : List Pole} (hsame 
     rcases Live.inv h hb0 with ⟨i, hr, hp, hd⟩ | ⟨j, hj, hl, hd⟩
     · have hr' : ReadAt ⟨b.par, P ++ b.body, b.fin⟩ (i + P.length) r := by
         have h0 : ReadAt ⟨b.par, ([] : List Pole) ++ b.body, b.fin⟩ i r := hr
-        rcases readAt_prefV h0 with ⟨op, hop, _⟩ | ⟨_, hq⟩
+        rcases readAt_pref h0 with ⟨op, hop, _⟩ | ⟨_, hq⟩
         · simp at hop
         · simpa using hq P
       refine Live.read hb hr' hp ?_
@@ -300,20 +300,20 @@ theorem blk_sandwich {par : List Nat} {P P' B Q Q' : List Pole} {fin : Termin}
     · exact List.mem_append_left _ h
     · exact List.mem_append_right _ (hbody r h)
   · intro i r hr
-    rw [readAt_iffV] at hr
+    rw [readAt_iff] at hr
     rcases hr with ⟨op, hop, hro⟩ | ⟨hi, hrf⟩
     · have hop' : (P' ++ B ++ Q')[i]? = some op := hop
       rcases getElem?_mid hop' with h1 | ⟨m, rfl, hm⟩ | ⟨m, hm⟩
       · rw [hP' op (List.mem_of_getElem? h1)] at hro; cases hro
       · obtain ⟨hget, hmB⟩ := getElem?_mid_B (X := P) (Y := Q) hm
-        refine ⟨P.length + m, readAt_iffV.2 (Or.inl ⟨op, hget, hro⟩), fun hd => ?_⟩
+        refine ⟨P.length + m, readAt_iff.2 (Or.inl ⟨op, hget, hro⟩), fun hd => ?_⟩
         rw [take_mid (Nat.le_of_lt hmB), List.filterMap_append] at hd ⊢
         rcases List.mem_append.1 hd with h | h
         · exact List.mem_append_left _ (hP r h)
         · exact List.mem_append_right _ h
       · rw [hQ' op (List.mem_of_getElem? hm)] at hro; cases hro
     · have hi' : i = (P' ++ B ++ Q').length := hi
-      refine ⟨(P ++ B ++ Q).length, readAt_iffV.2 (Or.inr ⟨rfl, hrf⟩), fun hd => ?_⟩
+      refine ⟨(P ++ B ++ Q).length, readAt_iff.2 (Or.inr ⟨rfl, hrf⟩), fun hd => ?_⟩
       rw [List.take_length] at hd
       rw [hi', List.take_length]
       exact hbody r hd
