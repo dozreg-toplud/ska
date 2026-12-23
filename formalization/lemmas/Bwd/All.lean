@@ -58,6 +58,10 @@ import lemmas.Bwd.BwdToneTop
 import lemmas.Bwd.BwdToneNary
 import lemmas.Bwd.BwdToneCode
 import lemmas.Bwd.BwdFwdSim
+import lemmas.Bwd.BwdFwdOracle
+import lemmas.Bwd.BwdFwdContract
+import lemmas.Bwd.BwdFwdCode
+import lemmas.Bwd.BwdGapOpt
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
