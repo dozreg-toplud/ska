@@ -7,7 +7,7 @@ import lemmas.RunS.RunUse
 
 `sureLoopG` (`FinCoSim.lean`) puts ops in front of the block of the entry: those of `+kern-need` (the only ones
 with a `%hed` / `%tal`, each behind its `%cel`: `kernNeed_cel`), one `%mov`, those of `+lax-whole` and of
-`+lax-parts`.  So every old block has guarded ops in front of its old body (`Front`).  The gate of `FinGate.lean`
+`+lax-parts`.  So every old block has guarded ops in front of its old body (`FrontCel`).  The gate of `FinGate.lean`
 reads the clause `cel` of `Wk` from it.
 -/
 
@@ -21,22 +21,22 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 /-- The ops of `+kern-need` in front of a block: guarded, and `re-gen` does not go down. -/
-theorem front_kernAdd {o r : Nat} {ned : Need} {ops : List Pole} {g g1 g' : Gen TM}
+theorem frontCel_kernAdd {o r : Nat} {ned : Need} {ops : List Pole} {g g1 g' : Gen TM}
     (hk : kernNeed r ned g = some (ops, g1)) (hadd : addOps o ops g1 = some ((), g'))
-    (hnd : (flattenNeed ned).Nodup) (hlt : ∀ y ∈ flattenNeed ned, y < g.re) : Front g g' ∧ g.re ≤ g'.re := by
+    (hnd : (flattenNeed ned).Nodup) (hlt : ∀ y ∈ flattenNeed ned, y < g.re) : FrontCel g g' ∧ g.re ≤ g'.re := by
   obtain ⟨hg1, hre1, _⟩ := kernNeed_regs hk
-  exact ⟨(Front.ofBlocks (g := g) (g' := g1) (by rw [hg1])).trans (front_addOps hadd (kernNeed_cel hk hnd hlt).1),
+  exact ⟨(FrontCel.ofBlocks (g := g) (g' := g1) (by rw [hg1])).trans (frontCel_addOps hadd (kernNeed_cel hk hnd hlt).1),
     by rw [addOps_re hadd]; exact hre1⟩
 
 theorem sureNoneG_front {o : Nat} {up : Option (Nat × Nat × Nat)} {tgt : Need} {g g' : Gen TM}
     (h : sureNoneG o up tgt g = some ((), g')) (hnd : (flattenNeed tgt).Nodup)
-    (hlt : ∀ y ∈ flattenNeed tgt, y < g.re) : Front g g' ∧ g.re ≤ g'.re := by
+    (hlt : ∀ y ∈ flattenNeed tgt, y < g.re) : FrontCel g g' ∧ g.re ≤ g'.re := by
   unfold sureNoneG at h
   by_cases ht : tgt = Need.none
   · rw [if_pos ht] at h
     have h' : some ((), g) = some ((), g') := h
     cases h'
-    exact ⟨Front.refl g, Nat.le_refl _⟩
+    exact ⟨FrontCel.refl g, Nat.le_refl _⟩
   · rw [if_neg ht] at h
     cases up with
     | none => simp [crashM] at h
@@ -44,14 +44,14 @@ theorem sureNoneG_front {o : Nat} {up : Option (Nat × Nat × Nat)} {tgt : Need}
       obtain ⟨r, a, pos⟩ := u'
       obtain ⟨ops, g1, hk, hadd⟩ := bindC_some h
       have hfl := flatten_fromPath0 tgt a
-      exact front_kernAdd hk hadd (by rw [hfl]; exact hnd) (fun x hx => hlt x (by rw [hfl] at hx; exact hx))
+      exact frontCel_kernAdd hk hadd (by rw [hfl]; exact hnd) (fun x hx => hlt x (by rw [hfl] at hx; exact hx))
 
 /-- **The ops of `sure-loop` at a block are guarded**: every old block has guarded ops in front of its old
 body. -/
 theorem sureLoopG_front (o : Nat) :
     ∀ (nd : Need) (up : Option (Nat × Nat × Nat)) (x : Nat) (tgt : Need) (g g' : Gen TM),
       sureLoopG o up x nd tgt g = some ((), g') → (flattenNeed tgt).Nodup → (∀ y ∈ flattenNeed tgt, y < g.re) →
-      Front g g' ∧ g.re ≤ g'.re
+      FrontCel g g' ∧ g.re ≤ g'.re
   | Need.none, up, x, tgt, g, g', h, hnd, hlt => by
     simp only [sureLoopG] at h
     exact sureNoneG_front h hnd hlt
@@ -61,14 +61,14 @@ theorem sureLoopG_front (o : Nat) :
   | Need.this r, up, x, tgt, g, g', h, hnd, hlt => by
     simp only [sureLoopG] at h
     obtain ⟨ops, g1, hk, hadd⟩ := bindC_some h
-    exact front_kernAdd hk hadd hnd hlt
+    exact frontCel_kernAdd hk hadd hnd hlt
   | Need.pair p q, up, x, tgt, g, g', h, hnd, hlt => by
     cases tgt with
     | none =>
       simp only [sureLoopG] at h
       have h' : some ((), g) = some ((), g') := h
       cases h'
-      exact ⟨Front.refl g, Nat.le_refl _⟩
+      exact ⟨FrontCel.refl g, Nat.le_refl _⟩
     | this d =>
       simp only [sureLoopG] at h
       exact sureNoneG_front h hnd hlt
@@ -90,7 +90,7 @@ theorem sureLoopG_front (o : Nat) :
       obtain ⟨u1, g1, h1, h2⟩ := bindC_some h
       have hnd' : (gg :: rr :: (flattenNeed th ++ flattenNeed tt)).Nodup := hnd
       have hnd2 := (List.nodup_cons.1 (List.nodup_cons.1 hnd').2).2
-      have f0 : Front g g0 := front_addOps h0 (OpsCel.of_noSplit (fun p hp => by
+      have f0 : FrontCel g g0 := frontCel_addOps h0 (OpsCel.of_noSplit (fun p hp => by
         simp only [laxPartsOps, List.mem_cons, List.not_mem_nil, or_false] at hp
         rcases hp with rfl | rfl <;> rfl))
       have r0 : g0.re = g.re := addOps_re h0
@@ -105,17 +105,17 @@ theorem sureLoopG_front (o : Nat) :
       simp only [sureLoopG] at h
       have h' : some ((), g) = some ((), g') := h
       cases h'
-      exact ⟨Front.refl g, Nat.le_refl _⟩
+      exact ⟨FrontCel.refl g, Nat.le_refl _⟩
     | this d =>
       simp only [sureLoopG] at h
       by_cases hrd : r = d
       · rw [if_pos hrd] at h; simp [crashM] at h
       · rw [if_neg hrd] at h
-        exact ⟨front_addOps h (OpsCel.of_noSplit (fun p hp => by
+        exact ⟨frontCel_addOps h (OpsCel.of_noSplit (fun p hp => by
           simp only [List.mem_singleton] at hp; subst hp; rfl)), by rw [addOps_re h]; exact Nat.le_refl _⟩
     | lax gg d th tt =>
       simp only [sureLoopG] at h
-      exact ⟨front_addOps h (OpsCel.of_noSplit (laxWholeOps_noSplit _ _ _ _ _)),
+      exact ⟨frontCel_addOps h (OpsCel.of_noSplit (laxWholeOps_noSplit _ _ _ _ _)),
         by rw [addOps_re h]; exact Nat.le_refl _⟩
     | pair tp tq =>
       simp only [sureLoopG] at h
@@ -135,7 +135,7 @@ theorem sureLoopG_front (o : Nat) :
         obtain ⟨u1, g1, h1, h2⟩ := bindC_some h
         have hnd' : (d :: (flattenNeed th ++ flattenNeed tt)).Nodup := hnd
         have hnd2 := (List.nodup_cons.1 hnd').2
-        have f0 : Front g g0 := front_addOps h0 (OpsCel.of_noSplit (fun p hp => by
+        have f0 : FrontCel g g0 := frontCel_addOps h0 (OpsCel.of_noSplit (fun p hp => by
           simp only [List.mem_singleton] at hp; subst hp; rfl))
         have r0 : g0.re = g.re := addOps_re h0
         obtain ⟨f1, r1⟩ := sureLoopG_front o hh _ _ th g0 g1 h1 (List.nodup_append.1 hnd2).1

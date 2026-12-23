@@ -165,7 +165,7 @@ theorem BodyCel.ops {s : GenSf TM} {body : List Pole} (h : BodyCel s body) (hn :
 /-! ## 3. The invariant -/
 
 /-- The destinations of a list of ops. -/
-abbrev dsts (K : List Pole) : List Nat := K.filterMap Opt.aliasDst
+abbrev opDsts (K : List Pole) : List Nat := K.filterMap Opt.aliasDst
 
 /-- No register of `l` is a proxy. -/
 def NoPx (c : TM (Nat × List Nat)) (l : List Nat) : Prop := ∀ d ∈ l, HoonMap.get c d = none
@@ -197,9 +197,9 @@ parameters that are no proxies, and its body is right by itself (`BodyCel`, dest
 `K` that are (`OpsCel`) in front of the body of an old block. -/
 theorem BlkCel.step {s s' : GenSf TM} (h : BlkCel s) (ec : s'.g.cond = s.g.cond)
     (hb : ∀ o b', HoonMap.get s'.g.blocks o = some b' → NoPx s.g.cond b'.par ∧
-      ((NoPx s.g.cond (dsts b'.body) ∧ BodyCel s b'.body) ∨
+      ((NoPx s.g.cond (opDsts b'.body) ∧ BodyCel s b'.body) ∨
         ∃ K o0 b0, HoonMap.get s.g.blocks o0 = some b0 ∧ b'.body = K ++ b0.body ∧ OpsCel K ∧
-          NoPx s.g.cond (dsts K)))
+          NoPx s.g.cond (opDsts K)))
     (hsub : BySub s → BySub s') : BlkCel s' := by
   refine ⟨fun o b' hg => ?_, by rw [ec]; exact h.pbase, fun o b' hg => ?_⟩
   · rw [ec]
@@ -245,7 +245,7 @@ their destinations are no proxies. -/
 theorem BlkCel.prep {s s' : GenSf TM} (h : BlkCel s) (ec : s'.g.cond = s.g.cond) {K : Nat → List Pole}
     (hbl : ∀ o, HoonMap.get s'.g.blocks o =
       (HoonMap.get s.g.blocks o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
-    (hK : ∀ o, (HoonMap.get s.g.blocks o).isSome = true → OpsCel (K o) ∧ NoPx s.g.cond (dsts (K o))) :
+    (hK : ∀ o, (HoonMap.get s.g.blocks o).isSome = true → OpsCel (K o) ∧ NoPx s.g.cond (opDsts (K o))) :
     BlkCel s' := by
   refine h.step ec (fun o b' hg => ?_) (fun hs => hs.mono fun o b0 h0 =>
     ⟨o, ⟨b0.par, K o ++ b0.body, b0.fin⟩, K o, by rw [hbl, h0]; rfl, fun _ => rfl, rfl⟩)
@@ -356,15 +356,15 @@ theorem BlkCel.celText {s : GenSf TM} (h : BlkCel s) (hn : ¬ BySub s) :
 
 /-- Ops whose splits are guarded among themselves, the splits of `d` apart, which have no write of `d` in front
 of them: what stands behind `[%mov r d] [%cel d]` in `kernBoth`. -/
-def Guard (d : Nat) (X : List Pole) : Prop :=
+def CelGuard (d : Nat) (X : List Pole) : Prop :=
   ∀ i p d', X[i]? = some p → splitOf p = some d' →
     CelAt X i d' ∨ (d' = d ∧ ∀ l, l < i → ∀ q, X[l]? = some q → Opt.aliasDst q ≠ some d)
 
-theorem Guard.ofOps {d : Nat} {X : List Pole} (h : OpsCel X) : Guard d X :=
+theorem CelGuard.ofOps {d : Nat} {X : List Pole} (h : OpsCel X) : CelGuard d X :=
   fun i p d' hp hs => Or.inl (h i p d' hp hs)
 
-theorem Guard.cons {d : Nat} {X : List Pole} (h : Guard d X) {p : Pole} (hp : Opt.aliasDst p ≠ some d)
-    (hs : splitOf p = none ∨ splitOf p = some d) : Guard d (p :: X) := by
+theorem CelGuard.cons {d : Nat} {X : List Pole} (h : CelGuard d X) {p : Pole} (hp : Opt.aliasDst p ≠ some d)
+    (hs : splitOf p = none ∨ splitOf p = some d) : CelGuard d (p :: X) := by
   intro i q d' hq hsq
   cases i with
   | zero =>
@@ -385,8 +385,8 @@ theorem Guard.cons {d : Nat} {X : List Pole} (h : Guard d X) {p : Pole} (hp : Op
       | zero => simp only [List.getElem?_cons_zero, Option.some.injEq] at hq'; subst hq'; exact hp
       | succ l => rw [List.getElem?_cons_succ] at hq'; exact hno l (by omega) q' hq'
 
-theorem Guard.append {d : Nat} {X Y : List Pole} (hX : Guard d X) (hY : Guard d Y)
-    (hd : ∀ q ∈ X, Opt.aliasDst q ≠ some d) : Guard d (X ++ Y) := by
+theorem CelGuard.append {d : Nat} {X Y : List Pole} (hX : CelGuard d X) (hY : CelGuard d Y)
+    (hd : ∀ q ∈ X, Opt.aliasDst q ≠ some d) : CelGuard d (X ++ Y) := by
   intro i p d' hp hs
   by_cases hi : i < X.length
   · rw [List.getElem?_append_left hi] at hp
@@ -408,7 +408,7 @@ theorem Guard.append {d : Nat} {X Y : List Pole} (hX : Guard d X) (hY : Guard d 
         exact hno (l - X.length) (by omega) q hq
 
 /-- `[%mov r d] [%cel d]` in front of ops whose splits of `d` have no write of `d` in front. -/
-theorem Guard.close {d : Nat} {X : List Pole} (h : Guard d X) (r : Nat) :
+theorem CelGuard.close {d : Nat} {X : List Pole} (h : CelGuard d X) (r : Nat) :
     OpsCel (Pole.mov r d :: Pole.cel d :: X) := by
   intro i p d' hp hs
   match i, hp with
@@ -433,7 +433,7 @@ def KernCel (ned : Need) (k : Nat → List Pole → CM TM (List Pole)) : Prop :=
   ∀ (r : Nat) (ops : List Pole) (g g' : Gen TM) (ops' : List Pole), k r ops g = some (ops', g') →
     (∀ x ∈ flattenNeed ned, x < g.re) →
     ∃ K, ops' = K ++ ops ∧ OpsCel K ∧ g.re ≤ g'.re ∧
-      ∀ x ∈ dsts K, x ∈ flattenNeed ned ∨ (g.re ≤ x ∧ x < g'.re)
+      ∀ x ∈ opDsts K, x ∈ flattenNeed ned ∨ (g.re ≤ x ∧ x < g'.re)
 
 /-- `bindC_some` of `RunLook.lean`, which is above this file. -/
 private theorem bindC_some' {α β : Type} {x : CM TM α} {f : α → CM TM β} {g : Gen TM} {r : β × Gen TM}
@@ -448,7 +448,7 @@ theorem kernBoth_cel {h t : Need} {kh kt : Nat → List Pole → CM TM (List Pol
     (ops' : List Pole) (hk : kernBoth r d kh kt ops g = some (ops', g')) (hd : d < g.re)
     (hdh : d ∉ flattenNeed h) (hreg : ∀ x ∈ flattenNeed h ++ flattenNeed t, x < g.re) :
     ∃ K, ops' = K ++ ops ∧ OpsCel K ∧ g.re ≤ g'.re ∧
-      ∀ x ∈ dsts K, x = d ∨ x ∈ flattenNeed h ++ flattenNeed t ∨ (g.re ≤ x ∧ x < g'.re) := by
+      ∀ x ∈ opDsts K, x = d ∨ x ∈ flattenNeed h ++ flattenNeed t ∨ (g.re ≤ x ∧ x < g'.re) := by
   unfold kernBoth at hk
   obtain ⟨rt, g1, e1', hk⟩ := bindC_some' hk
   have e1'' : some (g.re, { g with re := g.re + 1 }) = some (rt, g1) := e1'
@@ -471,21 +471,21 @@ theorem kernBoth_cel {h t : Need} {kh kt : Nat → List Pole → CM TM (List Pol
     cases hk'
     -- the two parts in front of `ops`
     obtain ⟨Ka, ea, ga, da⟩ : ∃ Ka, (if ops1 ≠ ops then Pole.tal d g.re :: ops1 else ops1) = Ka ++ ops ∧
-        Guard d Ka ∧ ∀ x ∈ dsts Ka, x = g.re ∨ x ∈ dsts Kt := by
+        CelGuard d Ka ∧ ∀ x ∈ opDsts Ka, x = g.re ∨ x ∈ opDsts Kt := by
       split
       · exact ⟨Pole.tal d g.re :: Kt, by rw [e1]; rfl,
-          (Guard.ofOps c1).cons (by simp [Opt.aliasDst]; omega) (Or.inr rfl),
-          fun x hx => by simpa [dsts, Opt.aliasDst] using hx⟩
-      · exact ⟨Kt, e1, Guard.ofOps c1, fun x hx => Or.inr hx⟩
+          (CelGuard.ofOps c1).cons (by simp [Opt.aliasDst]; omega) (Or.inr rfl),
+          fun x hx => by simpa [opDsts, Opt.aliasDst] using hx⟩
+      · exact ⟨Kt, e1, CelGuard.ofOps c1, fun x hx => Or.inr hx⟩
     rw [ea] at e2
     obtain ⟨Kb, eb, gb, db⟩ : ∃ Kb,
         (if ops2 ≠ Ka ++ ops then Pole.hed d g2.re :: ops2 else ops2) = Kb ++ (Ka ++ ops) ∧
-        Guard d Kb ∧ ∀ x ∈ dsts Kb, x = g2.re ∨ x ∈ dsts Kh := by
+        CelGuard d Kb ∧ ∀ x ∈ opDsts Kb, x = g2.re ∨ x ∈ opDsts Kh := by
       split
       · exact ⟨Pole.hed d g2.re :: Kh, by rw [e2]; rfl,
-          (Guard.ofOps c2).cons (by simp [Opt.aliasDst]; omega) (Or.inr rfl),
-          fun x hx => by simpa [dsts, Opt.aliasDst] using hx⟩
-      · exact ⟨Kh, e2, Guard.ofOps c2, fun x hx => Or.inr hx⟩
+          (CelGuard.ofOps c2).cons (by simp [Opt.aliasDst]; omega) (Or.inr rfl),
+          fun x hx => by simpa [opDsts, Opt.aliasDst] using hx⟩
+      · exact ⟨Kh, e2, CelGuard.ofOps c2, fun x hx => Or.inr hx⟩
     have hbd : ∀ q ∈ Kb, Opt.aliasDst q ≠ some d := by
       intro q hq he
       rcases db d (List.mem_filterMap.2 ⟨q, hq, he⟩) with e | hx
@@ -497,7 +497,7 @@ theorem kernBoth_cel {h t : Need} {kh kt : Nat → List Pole → CM TM (List Pol
     refine ⟨Pole.mov r d :: Pole.cel d :: (Kb ++ Ka), ?_, (gb.append ga hbd).close r, by omega, ?_⟩
     · rw [ea, eb]; simp
     · intro x hx
-      simp only [dsts, List.filterMap_cons, Opt.aliasDst, List.mem_cons, List.filterMap_append,
+      simp only [opDsts, List.filterMap_cons, Opt.aliasDst, List.mem_cons, List.filterMap_append,
         List.mem_append] at hx
       rcases hx with rfl | hx | hx
       · exact Or.inl rfl
@@ -528,7 +528,7 @@ theorem kernLoop_cel : ∀ (ned : Need), (flattenNeed ned).Nodup → KernCel ned
     · cases h
     · cases h
       exact ⟨[Pole.mov r d], rfl, OpsCel.of_noSplit (by simp [splitOf]), Nat.le_refl _,
-        fun x hx => by simp [dsts, Opt.aliasDst] at hx; simp [flattenNeed, hx]⟩
+        fun x hx => by simp [opDsts, Opt.aliasDst] at hx; simp [flattenNeed, hx]⟩
   | Need.pair p q, hn => by
     intro r ops g g' ops' h hreg
     simp only [kernLoop, bind, StateT.bind, re] at h
@@ -578,7 +578,7 @@ theorem kernLoop_cel : ∀ (ned : Need), (flattenNeed ned).Nodup → KernCel ned
 /-- **The ops of `+kern-need`**: guarded among themselves, and they define registers of the need or new ones. -/
 theorem kernNeed_cel {r : Nat} {ned : Need} {g g' : Gen TM} {ops : List Pole}
     (h : kernNeed r ned g = some (ops, g')) (hn : (flattenNeed ned).Nodup) (hreg : ∀ x ∈ flattenNeed ned, x < g.re) :
-    OpsCel ops ∧ ∀ x ∈ dsts ops, x ∈ flattenNeed ned ∨ (g.re ≤ x ∧ x < g'.re) := by
+    OpsCel ops ∧ ∀ x ∈ opDsts ops, x ∈ flattenNeed ned ∨ (g.re ≤ x ∧ x < g'.re) := by
   obtain ⟨K, e, c, _, d⟩ := kernLoop_cel ned hn r [] g g' ops h hreg
   rw [List.append_nil] at e
   subst e
@@ -602,7 +602,7 @@ theorem StOK.noPx {s : GenSf TM} (h : StOK s) {l : List Nat} (hl : ∀ d ∈ l, 
 
 /-- `px_fresh hok`: the destinations written out are at or above `re-gen` of the well formed state of `hok`. -/
 macro "px_fresh" h:term : tactic =>
-  `(tactic| exact noPx_ge (StOK.cond $h) (by simp [dsts, Opt.aliasDst, Opt.blockDefs] <;> omega))
+  `(tactic| exact noPx_ge (StOK.cond $h) (by simp [opDsts, Opt.aliasDst, Opt.blockDefs] <;> omega))
 
 end Formalization.SkaModel.RunSpec
 

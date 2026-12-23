@@ -1029,9 +1029,9 @@ theorem coerce_gate (N : Nat) (nedF : Need) (less : Cape) (d subj : Noun) (hcn :
     · rw [hpreS F hFt subj m hft, hFo]
     · rfl
   -- (CEL), track W: the ops of `+lax-parts` and of the looks hold no split, those of `sure-loop` are guarded
-  have hFr : Front g g' :=
-    ((Front.ofBlocks (g := g) (g' := g1) (by rw [hg1])).trans
-      (front_addOps h2 (OpsCel.of_noSplit (fun p hp => by
+  have hFr : FrontCel g g' :=
+    ((FrontCel.ofBlocks (g := g) (g' := g1) (by rw [hg1])).trans
+      (frontCel_addOps h2 (OpsCel.of_noSplit (fun p hp => by
         rw [elop] at hp
         rcases List.mem_append.1 hp with hp | hp
         · obtain ⟨n, d, rfl, _, _⟩ := hpreR p hp

@@ -790,11 +790,11 @@ theorem kern_gate (r o : Nat) (v : Noun) :
       have := hreg1 x (hlreg p hp x hx)
       exact hfix x (by omega) this.2.1
     -- (CEL), track W: the ops of the looks hold no split, those of `+kern-need` are guarded among themselves
-    have hF : Front g g' :=
-      (((Front.ofBlocks (g := g) (g' := g1) (by rw [hg1])).trans
-        (front_addOps ha (OpsCel.of_noSplit (sureRequireLook_noSplit h1)))).trans
-        (Front.ofBlocks (g := ga) (g' := g3) (by rw [hg3, hg2]))).trans
-        (front_addOps h4 (kernNeed_cel (r := src) (ned := ned') h3 hnd'
+    have hF : FrontCel g g' :=
+      (((FrontCel.ofBlocks (g := g) (g' := g1) (by rw [hg1])).trans
+        (frontCel_addOps ha (OpsCel.of_noSplit (sureRequireLook_noSplit h1)))).trans
+        (FrontCel.ofBlocks (g := ga) (g' := g3) (by rw [hg3, hg2]))).trans
+        (frontCel_addOps h4 (kernNeed_cel (r := src) (ned := ned') h3 hnd'
           (fun x hx => by have := (hned x hx).1; omega)).1)
     have hP0 := (((hPre0.trans hPa).trans hPre).trans (hP4.recond g.cond)).of_eq (K' := at1 oL (ops ++ lop))
       (fun x => by simp only [at1]; split <;> simp)

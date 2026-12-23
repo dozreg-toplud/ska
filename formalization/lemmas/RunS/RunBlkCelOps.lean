@@ -4,15 +4,15 @@ import lemmas.RunS.RunPrep
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
-/-! # Ops only in front of blocks, guarded among themselves: `Front` (track W, run one, 2026-12-23)
+/-! # Ops only in front of blocks, guarded among themselves: `FrontCel` (track W, run one, 2026-12-23)
 
 The walks over requests (`Wk` of `RunMede.lean`, `WkS` of `RunSoftWalk.lean`) hand their ops to the sites as
 `∃ K`, with what the ops do and not what they are.  The clause (CEL) of those structures asks `OpsCel (K x)` at
 every block `x`; it is proved here from the model functions alone:
 
-* `Front g g'`: every block of `g` is in `g'` with ops in front of its body that are guarded among themselves
-  (`OpsCel` of `RunBlkCel.lean`); `front_addOps`, `Front.trans`;
-* `Front.opsCel`: with `Prep K g g'` the ops in front are `K x`, so `OpsCel (K x)` at every block;
+* `FrontCel g g'`: every block of `g` is in `g'` with ops in front of its body that are guarded among themselves
+  (`OpsCel` of `RunBlkCel.lean`); `frontCel_addOps`, `FrontCel.trans`;
+* `FrontCel.opsCel`: with `Prep K g g'` the ops in front are `K x`, so `OpsCel (K x)` at every block;
 * the ops of `+sure-require-look` and of the loop of `+mede` hold no `%hed` / `%tal`
   (`sureRequireLook_noSplit`, `medeLoop_front`). -/
 
@@ -24,30 +24,30 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 /-- **Ops only in front of the old blocks, guarded among themselves.** -/
-def Front (g g' : Gen TM) : Prop :=
+def FrontCel (g g' : Gen TM) : Prop :=
   ∀ x b, HoonMap.get g.blocks x = some b →
     ∃ K b', HoonMap.get g'.blocks x = some b' ∧ b'.body = K ++ b.body ∧ OpsCel K
 
-theorem Front.ofBlocks {g g' : Gen TM} (e : g'.blocks = g.blocks) : Front g g' :=
+theorem FrontCel.ofBlocks {g g' : Gen TM} (e : g'.blocks = g.blocks) : FrontCel g g' :=
   fun x b h => ⟨[], b, by rw [e]; exact h, rfl, opsCel_nil⟩
 
-theorem Front.refl (g : Gen TM) : Front g g := Front.ofBlocks rfl
+theorem FrontCel.refl (g : Gen TM) : FrontCel g g := FrontCel.ofBlocks rfl
 
-theorem Front.trans {g g1 g2 : Gen TM} (h1 : Front g g1) (h2 : Front g1 g2) : Front g g2 := by
+theorem FrontCel.trans {g g1 g2 : Gen TM} (h1 : FrontCel g g1) (h2 : FrontCel g1 g2) : FrontCel g g2 := by
   intro x b hb
   obtain ⟨K1, b1, hb1, e1, c1⟩ := h1 x b hb
   obtain ⟨K2, b2, hb2, e2, c2⟩ := h2 x b1 hb1
   exact ⟨K2 ++ K1, b2, hb2, by rw [e2, e1, List.append_assoc], c2.append c1⟩
 
 /-- `+add-ops` of ops that are guarded among themselves. -/
-theorem front_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g = some ((), g'))
-    (hK : OpsCel K) : Front g g' := by
+theorem frontCel_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g = some ((), g'))
+    (hK : OpsCel K) : FrontCel g g' := by
   have h' : (if g.drop = true then some ((), g) else
       (HoonMap.get g.blocks o).map fun b =>
         ((), ({ g with blocks := HoonMap.put g.blocks o { b with body := K ++ b.body } } : Gen TM))) =
       some ((), g') := h
   split at h'
-  · cases h'; exact Front.refl g
+  · cases h'; exact FrontCel.refl g
   · cases hb : HoonMap.get g.blocks o with
     | none => rw [hb] at h'; cases h'
     | some b0 =>
@@ -62,8 +62,8 @@ theorem front_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g
         exact ⟨K, ⟨b0.par, K ++ b0.body, b0.fin⟩, by simp [HoonMap.get_put], rfl, hK⟩
       · exact ⟨[], b, by simp [HoonMap.get_put, hxo, hx], rfl, opsCel_nil⟩
 
-/-- **The ops of a `Prep` between states with `Front`** are guarded among themselves at every block. -/
-theorem Front.opsCel {K : Nat → List Pole} {g g' g'' : Gen TM} (hf : Front g g'') (hp : Prep K g g')
+/-- **The ops of a `Prep` between states with `FrontCel`** are guarded among themselves at every block. -/
+theorem FrontCel.opsCel {K : Nat → List Pole} {g g' g'' : Gen TM} (hf : FrontCel g g'') (hp : Prep K g g')
     (e : g'.blocks = g''.blocks) : ∀ x, (HoonMap.get g.blocks x).isSome = true → OpsCel (K x) := by
   intro x hx
   cases hb : HoonMap.get g.blocks x with
@@ -185,15 +185,15 @@ theorem crashOps_noSplit {p0 : Pole} (h0 : splitOf p0 = none) (l : List Nat) (f 
 
 /-! ## The loop of `+mede` puts ops without a `%hed` / `%tal` -/
 
-theorem front_crashNeed {o n : Nat} {ned : Need} {g g' : Gen TM}
-    (h : crashNeed o (Sum.inl n) ned g = some ((), g')) : Front g g' := by
+theorem frontCel_crashNeed {o n : Nat} {ned : Need} {g g' : Gen TM}
+    (h : crashNeed o (Sum.inl n) ned g = some ((), g')) : FrontCel g g' := by
   have h' : (re >>= fun r => addOps o (Pole.imm (A n) r :: Pole.cel r ::
       (flattenNeed ned).map fun x => Pole.imm (A 0) x)) g = some ((), g') := h
   obtain ⟨r, g1, h1, h2⟩ := bindC_some h'
   have e1 : some (g.re, { g with re := g.re + 1 }) = some (r, g1) := h1
   cases e1
-  exact (Front.ofBlocks (g := g) (g' := { g with re := g.re + 1 }) rfl).trans
-    (front_addOps h2 (OpsCel.of_noSplit (fun p hp => by
+  exact (FrontCel.ofBlocks (g := g) (g' := { g with re := g.re + 1 }) rfl).trans
+    (frontCel_addOps h2 (OpsCel.of_noSplit (fun p hp => by
       rcases List.mem_cons.1 hp with rfl | hp
       · rfl
       rcases List.mem_cons.1 hp with rfl | hp
@@ -202,39 +202,39 @@ theorem front_crashNeed {o n : Nat} {ned : Need} {g g' : Gen TM}
       rfl)))
 
 theorem medeLoop_front (o : Nat) : ∀ (som : Noun) (ned : Need) (g g' : Gen TM),
-    medeLoop o som ned g = some ((), g') → Front g g'
+    medeLoop o som ned g = some ((), g') → FrontCel g g'
   | som, Need.none, g, g', h => by
     simp only [medeLoop] at h
     have h' : some ((), g) = some ((), g') := h
     cases h'
-    exact Front.refl g
+    exact FrontCel.refl g
   | som, Need.this r, g, g', h => by
     simp only [medeLoop] at h
-    exact front_addOps h (OpsCel.of_noSplit (by simp [splitOf]))
+    exact frontCel_addOps h (OpsCel.of_noSplit (by simp [splitOf]))
   | som, Need.lax gg r hh t, g, g', h => by
     simp only [medeLoop] at h
-    exact front_addOps h (OpsCel.of_noSplit (fun p hp => by
+    exact frontCel_addOps h (OpsCel.of_noSplit (fun p hp => by
       simp only [laxWholeOps, List.tail_cons, List.mem_cons, List.mem_map] at hp
       rcases hp with rfl | rfl | ⟨y, _, rfl⟩ <;> rfl))
   | Noun.atom n, Need.pair p q, g, g', h => by
     simp only [medeLoop] at h
-    exact front_crashNeed h
+    exact frontCel_crashNeed h
   | Noun.cell a b, Need.pair p q, g, g', h => by
     simp only [medeLoop] at h
     obtain ⟨u, g1, h1, h2⟩ := bindC_some h
     exact (medeLoop_front o a p g g1 h1).trans (medeLoop_front o b q g1 g' h2)
   | Noun.atom n, Need.both r hh t, g, g', h => by
     simp only [medeLoop] at h
-    exact front_crashNeed h
+    exact frontCel_crashNeed h
   | Noun.cell a b, Need.both r hh t, g, g', h => by
     simp only [medeLoop] at h
     obtain ⟨u, g0, h0, h⟩ := bindC_some h
     obtain ⟨u1, g1, h1, h2⟩ := bindC_some h
-    exact ((front_addOps h0 (OpsCel.of_noSplit (by simp [splitOf]))).trans
+    exact ((frontCel_addOps h0 (OpsCel.of_noSplit (by simp [splitOf]))).trans
       (medeLoop_front o a hh g0 g1 h1)).trans (medeLoop_front o b t g1 g' h2)
 
 end Formalization.SkaModel.RunSpec
 
-#print axioms Formalization.SkaModel.RunSpec.Front.opsCel
+#print axioms Formalization.SkaModel.RunSpec.FrontCel.opsCel
 #print axioms Formalization.SkaModel.RunSpec.sureRequireLook_noSplit
 #print axioms Formalization.SkaModel.RunSpec.medeLoop_front

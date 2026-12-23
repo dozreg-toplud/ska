@@ -809,8 +809,8 @@ theorem mede_gate (N : Nat) (k : Noun) :
       · exact hw.nc x (hin x h')
       · exact hnone x h'.1
     simp [unproxy, hn]
-  have hF : Front g g' := ((Front.ofBlocks (by rw [hg1])).trans
-    (front_addOps h2 (OpsCel.of_noSplit (sureRequireLook_noSplit h1)))).trans (medeLoop_front o k ned' g2 g' h3)
+  have hF : FrontCel g g' := ((FrontCel.ofBlocks (by rw [hg1])).trans
+    (frontCel_addOps h2 (OpsCel.of_noSplit (sureRequireLook_noSplit h1)))).trans (medeLoop_front o k ned' g2 g' h3)
   refine ⟨whole, at1 o (K ++ lop), rfl, by rw [hg']; exact hP2, fun _ _ => by rw [hc],
     fun _ _ h => Or.inl (by rw [hc] at h; exact h), ?_, ?_, ?_, ?_,
     ⟨hF.opsCel hP2 rfl, fun _ _ h => Or.inl (by rw [hc] at h; exact h)⟩⟩
