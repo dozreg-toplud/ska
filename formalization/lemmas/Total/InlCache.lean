@@ -288,6 +288,37 @@ theorem get_foldl_inlPut (T : Drv.Tab) : ∀ (l : List Bell) (acc : M Bell Nomm)
           exact Or.inl h1
     · exact Or.inr h1
 
+/-- A fold of steps that write only entries of the table writes only entries of the table. -/
+theorem get_foldl_step (T : Drv.Tab) {f : M Bell Nomm → Bell → M Bell Nomm}
+    (hf : ∀ (acc : M Bell Nomm) (x b : Bell) (n : Nomm), Treap.get (f acc x) b = some n →
+      Treap.get acc b = some n ∨ T.inl b = some n) :
+    ∀ (l : List Bell) (acc : M Bell Nomm) (b : Bell) (n : Nomm),
+      Treap.get (l.foldl f acc) b = some n → Treap.get acc b = some n ∨ T.inl b = some n
+  | [], _, _, _, h => Or.inl h
+  | x :: l, acc, b, n, h => by
+    rcases get_foldl_step T hf l (f acc x) b n h with h1 | h1
+    · exact hf acc x b n h1
+    · exact Or.inr h1
+
+/-- **An entry behind `inlEnter` was there before or is the table's.** -/
+theorem get_inlEnter (T : Drv.Tab) (S : Bell → List Bell × List Bell) :
+    ∀ (k : Nat) (acc : M Bell Nomm) (x b : Bell) (n : Nomm),
+      Treap.get (inlEnter T S k acc x) b = some n → Treap.get acc b = some n ∨ T.inl b = some n
+  | 0, _, _, _, _, h => Or.inl h
+  | k + 1, acc, x, b, n, h => by
+    rw [inlEnter] at h
+    split at h
+    · exact Or.inl h
+    · rcases get_foldl_inlPut T [x] _ b n h with h1 | h1
+      · cases hc : T.code x with
+        | none =>
+          rw [hc] at h1
+          exact Or.inl h1
+        | some nm =>
+          rw [hc] at h1
+          exact get_foldl_step T (get_inlEnter T S k) _ acc b n h1
+      · exact Or.inr h1
+
 /-- **`inlWrite` keeps `InlInv`**: the entries it writes are those of the table. -/
 theorem inlInv_write {fS : SccFuel M} {L : LongB M} {j : JX M R} {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit}
     {inl : M Bell Nomm} (hi : InlInv L j inl) (hT : SccT L.code (sccX fS L sccs scc))
@@ -295,7 +326,7 @@ theorem inlInv_write {fS : SccFuel M} {L : LongB M} {j : JX M R} {sccs : M Bell 
     InlInv L j (inlWrite (tabX fS L j sccs scc inl) S n bs inl) := by
   intro sc hsc b nm hg
   unfold inlWrite at hg
-  rcases get_foldl_inlPut _ _ _ _ _ hg with h | h
+  rcases get_foldl_step _ (get_inlEnter _ S n) _ _ _ _ hg with h | h
   · exact hi sc hsc b nm h
   · rw [tabX_eq hi hT] at h
     rw [sccT_unique hsc hT]

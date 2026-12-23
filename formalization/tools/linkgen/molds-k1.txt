@@ -24,3 +24,6 @@
 '(unit [?(%rec %he) identity])': dict(type='Option (Bool × Ana.Ident)', enc='(unitNoun rcNoun {})', simp=['unitNoun_l2_none', 'unitNoun_l2_some'], imports=['lemmas.Link.Mold.Ana']),
 # the registrations of `+cole-match`, typed (their nouns are treaps): a path is its noun
 '(jug path sock)': dict(type='FinMap Noun (FinMap Sock Unit)', enc='(Ana.Treap.toNoun Ana.Treap.setNoun {})', simp=[], imports=['lemmas.Link.Mold.Graph']),
+# the trees that the loops of `+cole-match` walk: the template set of a path and the map `core` (lemmas/Link/Mold/Cole.lean)
+'k1-stree': dict(type='STree', enc='(STree.toNoun {})', fn='STree.toNoun', simp=['STree.toNoun_nil', 'STree.toNoun_node'], imports=['lemmas.Link.Mold.Cole']),
+'k1-ptree': dict(type='PTree', enc='(PTree.toNoun {})', fn='PTree.toNoun', simp=['PTree.toNoun_nil', 'PTree.toNoun_node'], imports=['lemmas.Link.Mold.Cole']),
