@@ -5,6 +5,7 @@ import lemmas.RunS.RunSixSoft
 import lemmas.RunS.RunHintStep
 import lemmas.RunS.RunDirect
 import lemmas.RunS.RunConsLaw
+import lemmas.RunS.RunVwComb
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -1283,7 +1284,8 @@ above `re-gen` of the first base. -/
 theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
     {R : Nat} (hR1 : sa.g.re ≤ R) (Pq : PostN sa s1 laz th region nq)
     (Pp : PostN1 (rew s1 R) sb nq.laz nq.th region nex) (hF : FamP sa sb laz nex.laz)
-    (hNm : Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
+    (hNm : Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o))
+    (hV : Total.VwTodo → Total.VwN (rew s1 R) sb nq.laz nq.th nex) :
     PostN sa sb laz th region nex where
   shape := fun hS => Pp.shape ((Pq.shape hS).same rfl)
   celKeep := Pq.celKeep.trans (fun o ho h => Pp.celKeep o ho (h.same rfl)) Pq.bo_le
@@ -1371,7 +1373,7 @@ theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region
     obtain ⟨b1, hb1, hp1⟩ := Pq.keep o b hb
     obtain ⟨b2, hb2, hp2⟩ := Pp.keep o b1 hb1
     exact ⟨b2, hb2, hp2.trans hp1⟩
-  vw := fun hT _ _ => hT.n _ _ _ _ _
+  vw := fun hT hok hG => Pq.toPostN0.vwThen hG (Pq.vw hT hok hG) (hV hT) rfl rfl rfl rfl rfl hR1
   front := fun o b ho hb hne => by
     obtain ⟨K1, h1⟩ := Pq.front o b ho hb hne
     exact front_trans h1 (Pp.front o _ (Nat.lt_of_lt_of_le ho Pq.bo_le) h1 (fun q hq e => by
@@ -1704,7 +1706,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         rcases (P1.ent q hq').1 with h' | ⟨e', he', heq⟩
         · omega
         · exact hE0 ⟨e', he', heq.trans e⟩) ((Quiet.reSet (s := s1) (N := sa.g.re)).1 q1)
-  refine ⟨hpb, PostN.then_rewN (R := sa.g.re) (Nat.le_refl _) P1 PB hFam hNm, ?_, gb⟩
+  refine ⟨hpb, PostN.then_rewN (R := sa.g.re) (Nat.le_refl _) P1 PB hFam hNm (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
