@@ -134,3 +134,23 @@
     open='(rw [lazeSoftOk_eq]; intro r he gul tr)',
     fold=dict(thm='levyM_l2', gate='s6/comp/$/laze-soft-ok/$/^0/$', item='e'),
     hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+# `+laze-sect` (Hoon 4854; run three, the test of the callee facts of a caller in the hg form).  Helper k8's entry
+# (spec-k8.txt) has the statement; from here: `open` WITHOUT k8's hand link `h_ls2` (the generated fact of `+laze-side`
+# now stands at any values of the model's state `s`, so it serves after the two `+id`), and `lazeSide` in `extra` (the
+# model's two calls are opened as the callee's fact has them).  Row: PgSide (the callee's table).
+'s6/comp/$/laze-sect/$': dict(extra=['lazeSide'],
+    open='subst hg; intro r he gul tr; obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; simp only [lazeSect, idS, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.some.injEq] at he; subst he'),
+# `+simple-next` (Hoon 4361; run three, header case (A)): an arm with NO SAMPLE of the `|^` core inside `+run`.  It is no
+# gate: its subject is that core, `[[simple-next $] <the gate of +run>]` (the battery of the `|^` is the cell of the two
+# formulas, `+simple-next` at its head: the noun `[fol-of-simple-next fol-of-$]` is a noun of the dump, the other order
+# is not), so it is stated as a trap with no variable but `goal` of the sample of `+run` (axis 118 of its subject; `gen`
+# at 62).  No header is read.  The bell KNOWS the whole battery as ONE constant of the store (a first run with the
+# battery written `C {fol} trp` ended in a kernel error at `den_lit`: `C fol3 trp = st.env 300`), and the arm reads
+# nothing of it, so the battery is the leaf `{part:btr}`: a free noun with the hypothesis `hk_btr` "what the bell knows
+# of that place", which a caller closes from its own battery by `den_fit!`.  The same for the battery of the gate of
+# `+run` (`{part:rgt}`: a constant of the store too).
+'s6/comp/$/run/$/^0/simple-next': dict(door=True, model='simpleNextL', call='simpleNextL (S := S) goal', inline=['re'],
+    extra=['Lazy.ofSure', 'jmp0', 'Termin.toNoun', 'Tag.don', 'Tag.brn', 'Tag.this'],
+    trap=dict(of='s6/comp/$/run/$', name='simple-next', rec=False, res='next', vars=[('goal', 'goal')],
+              subj='C {part:btr} (C {part:rgt} (C (C mono (C nom (C {goal} (C region sup)))) {door}))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),

@@ -1,0 +1,7 @@
+# Track PG's molds (format and keys: the head of molds.txt; the kit: S/pil/MOLD-KIT.md).
+# `$goal` (Hoon 2931): the model's `CGoalL S`, the encoder `goalNoun` of lemmas/Link/Mold/Goal.lean (not recursive:
+# the three equations at the constructors).  First reader: `+simple-next` in the `|^` core of the trap of `+run`.
+'goal': dict(type='CGoalL S', enc='(goalNoun {})',
+    simp=['goalNoun_pick', 'goalNoun_done', 'goalNoun_next', 'Tag.pick', 'Tag.done', 'Tag.next', 'lazyNoun_mk', 'sureNoun_eq',
+          'listNoun', 'Jmp.toNoun_mk', 'HoonSet.toNoun_empty', 'needNoun', 'Tag.none'],
+    imports=['lemmas.Link.Mold.Goal']),

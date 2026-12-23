@@ -16,6 +16,7 @@ import lemmas.Link.Mold.Cole
 import lemmas.Link.Mold.EachImm
 import lemmas.Link.Mold.EvalFin
 import lemmas.Link.Mold.FromSure
+import lemmas.Link.Mold.Goal
 import lemmas.Link.Mold.Graph
 import lemmas.Link.Mold.IdentSet
 import lemmas.Link.Mold.Identity
