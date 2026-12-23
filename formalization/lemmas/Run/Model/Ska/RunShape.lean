@@ -46,8 +46,8 @@ Crash sites, each `none` at the same place:
   `none` where those are (`lookOrd`, `layOf`).
 * `+laze-to-inter1`, `+laze-may`, `+laze-collapse`: the crash sites of `+ways-to-inter1`, `+inter1-to-inter2`,
   `+inter2-collapse` (`ShapeCollapse.lean`).
-NOT a `none`: `(peg axe x)` at a look `x = 0` in `+laze-from-sure` (4810, 4811): `Hoon.pegF` is total (the same in
-`fromSure` of the tree's `Lazy` model). -/
+* `+laze-from-sure`: `(peg axe x)` at a look `x = 0` (4812, 4813) is `none` in `fromSureS` since 2026-12-23 (track
+  GRD; `+peg` asserts on both arguments), and so it is in `fromSure` of the tree's `Lazy` model. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -277,9 +277,12 @@ def fromOrd (axe : Nat) (ned : NeedOrd) : Option NeedOrd :=
 termination_by axe
 decreasing_by all_goals exact mas_lt axe (by omega)
 
-/-- `+laze-from-sure` (Hoon line 4800). -/
+/-- `+laze-from-sure` (Hoon line 4804).  A look 0 in `lok.sur` is a crash of `(peg axe x)` in the two branches
+that run it (4812, 4813); the branch `=(~ lok.sur)` has no look (`HoonSet.isEmpty_iff`).  As `fromSure` (track GRD,
+2026-12-23). -/
 def fromSureS (axe : Nat) (s : SureO S) : Option (SureO S) :=
   if axe = 0 then Option.none else
+  if 0 ∈ HoonSet.toList s.lok then Option.none else
   if s.ned = NeedOrd.none then
     if axe = 1 then Option.none else
     some ⟨NeedOrd.none, if HoonSet.isEmpty s.lok then setOne axe else setRun (Hoon.pegF axe) s.lok⟩
