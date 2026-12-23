@@ -10,3 +10,11 @@
     # the induction hypotheses at `%10` quantify the pair of `needOrdEdit` as `∀ a b`, one of them unused
     alts=['(l2_rw (hne1) (first | assumption))', '(l2_rw (hne2) (first | assumption))', '(simp only [forall_needOrd_const] at *)'],
     imports=['lemmas.Link.Mold.SoundFar']),
+# `+sound` (Hoon 5226) on the code table: a second statement on the row of helper k2's entry (whose premises `h_code`,
+# `h_far` it does not have), as k10's `+mean-konst@c`: `+sound-far` is a callee in the table, its gate's context the
+# core at 31 of the door core `ctx` (`hl2` / `hl1` at 1048575 / 2097151 here); `h_code` is the slot fact of the door:
+# the noun at 244 is `code.long-ska` of the sample of `+comp` (Hoon 3884), the table the model reads
+'s6/comp/$/sound/$@c': dict(row='s6/comp/$/sound/$', hoon='sound', model='soundFar', partial=True, recursive=False,
+    binders='(code : CodeTab) (nom : Nomm) (ned : NeedOrd)', sample='(C nom.toNoun ned.toNoun)', call='soundFar code.nomm 3 nom ned',
+    imports=['lemmas.Run.Model.Ska.SoundFar', 'lemmas.Link.Mold.CodeTab'], open='intro r he gul tr',
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)', '(h_code : slot? 244 ctx = some (codeTabNoun code))']),
