@@ -99,6 +99,9 @@ theorem fromSure_rel {axe : Nat} {s : SureO LS} {t t' : Sure LS} (hn : s.ned = n
   by_cases h0 : axe = 0
   · rw [if_pos h0] at h; cases h
   rw [if_neg h0] at h; rw [if_neg h0]
+  by_cases hz : 0 ∈ HoonSet.toList t.lok
+  · rw [if_pos hz] at h; cases h
+  rw [if_neg hz] at h; rw [if_neg (show ¬ 0 ∈ HoonSet.toList s.lok from by rw [tl]; exact hz)]
   by_cases hnn : t.ned = Need.none
   · have hs : s.ned = NeedOrd.none := by rw [hn, hnn]; rfl
     rw [if_pos hnn] at h; rw [if_pos hs]
@@ -131,6 +134,9 @@ theorem fromSure_ord {axe : Nat} {t t' : Sure LS} (h : fromSure axe t = some t')
   by_cases h0 : axe = 0
   · rw [if_pos h0] at h; cases h
   rw [if_neg h0] at h
+  by_cases hz : 0 ∈ HoonSet.toList t.lok
+  · rw [if_pos hz] at h; cases h
+  rw [if_neg hz] at h
   by_cases hn : t.ned = Need.none
   · rw [if_pos hn] at h
     by_cases h1 : axe = 1
@@ -156,10 +162,10 @@ theorem fromSure_ord {axe : Nat} {t t' : Sure LS} (h : fromSure axe t = some t')
 
 /-- `+laze-from-sure` of a sure part that asks for something, read on shapes. -/
 theorem fromSureS_char {axe : Nat} (h0 : axe ≠ 0) (s : SureO LS) (h1 : s.ned = NeedOrd.none → axe ≠ 1)
-    (hem : s.ned = NeedOrd.none → HoonSet.toList s.lok ≠ []) :
+    (hem : s.ned = NeedOrd.none → HoonSet.toList s.lok ≠ []) (hz : 0 ∉ HoonSet.toList s.lok) :
     ∃ lk, fromSureS axe s = some ⟨emb axe s.ned, lk⟩ ∧ ∀ y, y ∈ HoonSet.toList lk ↔ FLk axe s.lok y := by
   unfold fromSureS
-  rw [if_neg h0]
+  rw [if_neg h0, if_neg (show ¬ 0 ∈ HoonSet.toList s.lok from hz)]
   by_cases hn : s.ned = NeedOrd.none
   · have he : ¬ HoonSet.isEmpty s.lok = true := fun he => hem hn ((HoonSet.isEmpty_iff _).1 he)
     rw [if_pos hn, if_neg (h1 hn), if_neg he, hn, emb_none]
@@ -262,6 +268,18 @@ inductive FE (axe : Nat) : List (LazyEnt LS) → List (LazyEnt LS) → Prop
   | cons {e : LazyEnt LS} {t' : Sure LS} {rest r : List (LazyEnt LS)} :
       fromSure axe e.sure = some t' → sureEmpty t' = false → FE axe rest r →
       FE axe (e :: rest) (⟨e.o, e.way, t'⟩ :: r)
+
+/-- The `turn` of `+from` returns only where no entry has a look 0 (`fromSure_look0`). -/
+theorem fe_look0 {axe : Nat} : ∀ (b d : List (LazyEnt LS)), FE axe b d →
+    ∀ x ∈ b, 0 ∉ HoonSet.toList x.sure.lok := by
+  intro b d h
+  induction h with
+  | nil => intro x hx; exact absurd hx List.not_mem_nil
+  | @cons e t' rest r h1 _ _ ih =>
+    intro x hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact fromSure_look0 h1
+    · exact ih x hx
 
 theorem fromEnts_cons {axe : Nat} {e : LazyEnt LS} {rest es' : List (LazyEnt LS)}
     (h : fromEnts axe (e :: rest) = some es') :
@@ -576,6 +594,12 @@ theorem from_ents {sofs : LS} {ρ : Rens} {axe : Nat} {sofp : TM SoftPart} {le :
           have := (hlok a).2 ⟨x0, hx0, ha⟩
           rw [hnil] at this; exact absurd this List.not_mem_nil
         rw [hne x0 (List.mem_append_left _ hx0)] at this; cases this)
+      (fun hz => by
+        obtain ⟨x, hx, hxz⟩ := (hlok 0).1 hz
+        have hm : x.sure ∈ b1.map (·.sure) := by rw [hsu]; exact List.mem_map_of_mem hx
+        obtain ⟨y, hy, ey⟩ := List.mem_map.1 hm
+        have ey' : y.sure = x.sure := ey
+        exact fe_look0 b1 d fd y hy (by rw [ey']; exact hxz))
     have hd_ne : d ≠ [] := by
       intro e0
       have : emb axe (ndO x0) ∈ d.map ndO := by

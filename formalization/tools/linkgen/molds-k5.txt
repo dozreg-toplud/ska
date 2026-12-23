@@ -1,0 +1,7 @@
+# Helper k5's molds (format: the head of molds.txt).
+# `+$  baked  [ned=need imm=(list [r=@uvre v=*])]` (Hoon line 2963): the model's product `Need × List (Nat × Noun)`
+# (`bakeNeed`, lemmas/Run/Model/Ska/BakeNeed.lean), the parts' encoders (the entry the generator derives for the
+# written-out mold)
+'baked': dict(type='Need × List (Nat × Noun)', enc='(C (needNoun {0}.1) (listNoun (fun x => (C (A x.1) x.2)) {0}.2))',
+    fn='(fun x => (C (needNoun x.1) (listNoun (fun x => (C (A x.1) x.2)) x.2)))',
+    simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax', 'listNoun']),

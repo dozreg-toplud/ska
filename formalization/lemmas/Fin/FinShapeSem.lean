@@ -336,6 +336,9 @@ theorem fromSureS_has {ax : Nat} {s s' : SureO S} {x v : Noun} (e : fromSureS ax
   by_cases h0 : ax = 0
   · rw [if_pos h0] at e; cases e
   · rw [if_neg h0] at e
+    by_cases hz : 0 ∈ HoonSet.toList s.lok
+    · rw [if_pos hz] at e; cases e
+    rw [if_neg hz] at e
     have hpeg : ∀ m ∈ HoonSet.toList (setRun (Hoon.pegF ax) s.lok), (slot? m x).isSome = true := by
       intro m hm
       obtain ⟨a, ha, rfl⟩ := (mem_setRunS _ _ _).1 hm
