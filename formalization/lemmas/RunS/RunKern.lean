@@ -974,6 +974,15 @@ theorem kernWalk_fw (r o : Nat) (l : Lazy LS) (g g' : Gen TM) (so : TM SoftCall)
     _ g g' h' ⟨hJ, hw1⟩
   exact fw.congr (Total.FrCL_iff o l) (fun c ρ => Iff.rfl)
 
+/-- A register of a request of a need (`FrCL`) is a register of the need. -/
+theorem frCL_regs {o : Nat} {l : Lazy LS} {x ρ : Nat} (h : Total.FrCL o l x ρ) : ρ ∈ lazyRegs l := by
+  unfold lazyRegs
+  rw [about_eq]
+  rcases h with ⟨_, h⟩ | ⟨e, he, _, h⟩
+  · exact List.mem_flatMap.2 ⟨⟨0, l.sure, A 0, whole⟩, List.mem_cons_self, h⟩
+  · exact List.mem_flatMap.2 ⟨⟨e.o, e.sure, A 0, whole⟩,
+      List.mem_cons_of_mem _ (List.mem_map.2 ⟨e, he, rfl⟩), h⟩
+
 /-- **What `+kern` at the block `o` leaves**, from the state `s` to `gb` with the register `r`. -/
 structure KernPost (s : GenSf TM) (gb : Gen TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop where
   ok : StOK ⟨gb, s.soft, s.sofp⟩
@@ -1004,6 +1013,9 @@ structure KernPost (s : GenSf TM) (gb : Gen TM) (o : Nat) (laz : Lazy LS) (r : N
   /-- (READ), (COVER), (DEFS-AT) of the walk, for the view (track W, run three, 2026-12-23): `FrontW` of
   `RunFrontV.lean`, in the consumer's text -/
   fw : Total.FrontW (· ∈ [r]) (Total.FrCL o laz) (Total.FrDs s.sofp laz.ents) s ⟨gb, s.soft, s.sofp⟩
+  /-- beside `fw`, for the consumer's `hnd`, `hndR`, `hmede`: no front and no need of a new record defines `r`,
+  and the source of every new record is `r` (`FrontK` of `RunFrontV.lean`) -/
+  fk : Total.FrontK [r] s ⟨gb, s.soft, s.sofp⟩
 
 /-- (G) of the goal at the new hop block, with the need of the goal (run 46, 2026-12-23): the new block has no
 op; the entries are old. -/
@@ -1064,6 +1076,18 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
       (fun x ρ => ⟨Or.inr, fun h' => h'.elim False.elim id⟩)
       (fun c ρ => ⟨fun ⟨e, he, p, hp, _⟩ => (by rw [hns e he] at hp; cases hp),
         fun h' => h'.elim False.elim False.elim⟩)
+  have hfk : Total.FrontK [s.g.re] s ⟨gb, s.soft, s.sofp⟩ := by
+    have h1 := kernWalk_fw s.g.re o laz _ gb s.soft s.sofp hw
+      ⟨Nat.lt_succ_self _, cond_none_of_ge hok (Nat.le_refl _)⟩
+      ⟨hok.nodrop, Nat.le_succ _, by rw [hregs]; exact hG.nodup, by rw [hregs]; exact hG.regs,
+        fun x e h => Nat.lt_succ_of_lt (hok.cond x e h).1, by rw [hregs]; exact hG.ncond⟩
+    have hne : ∀ ρ, ρ ∈ lazyRegs laz → ρ ∉ [s.g.re] := fun ρ hρ hm => by
+      have := hG.regs ρ hρ
+      rw [List.mem_singleton.1 hm] at this
+      omega
+    exact (Total.FrontK.ofAt (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) h1.fa
+      (Total.FrontSrc.same _ rfl) (fun r hr => by rw [List.mem_singleton.1 hr]; exact Nat.lt_succ_self _)
+      (fun x ρ hc => hne ρ (frCL_regs hc)) (fun _ _ hf => hf.elim)).base rfl rfl
   have walk : ∀ v, (∃ K0, Wk s.g.re (fun a => read s.g.re a = some v) (fun x => x ≠ o)
       { s.g with re := s.g.re + 1 } gb (about v o laz whole) K0) ∧ HoonMap.get gb.cond s.g.re = none := by
     intro v
@@ -1111,7 +1135,7 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
           (CelKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans
             (hwk.celKeep (s' := ⟨gb, s.soft, s.sofp⟩) rfl) (Nat.le_refl _),
           (ParKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans
-            (hwk.parKeep (s' := ⟨gb, s.soft, s.sofp⟩) rfl) (Nat.le_refl _), hfw⟩
+            (hwk.parKeep (s' := ⟨gb, s.soft, s.sofp⟩) rfl) (Nat.le_refl _), hfw, hfk⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -1337,6 +1361,8 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) (gul
   /-- (READ), (COVER), (DEFS-AT) of the walk of `+kern`, from the state after the hop block, for the view (track W,
   run three, 2026-12-23): `FrontW` of `RunFrontV.lean`, in the consumer's text -/
   fw : Total.FrontW (· ∈ [r]) (Total.FrCL o laz) (Total.FrDs s.sofp laz.ents) (hopS s th) s'
+  /-- beside `fw`: `FrontK` of `RunFrontV.lean` -/
+  fk : Total.FrontK [r] (hopS s th) s'
 
 /-- The law of `+kerf` from its two steps: the hop block is `hopS s th`, and `+kern` runs at it. -/
 theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen TM}
@@ -1376,7 +1402,7 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
       omega)).keepU KP.keep KP.absent, (Own.of_ge hok (Nat.le_refl _)).same rfl, fun hS => KP.shape (hS.emitHop hok.toLab [] hG.th_args ht (par_nil_of_unp hG.th_blk) hG.cel.thC),
     (CelKeep.emitS s _).trans KP.celKeep (Nat.le_succ _),
     (ParKeep.emitS s _).trans KP.parKeep (Nat.le_succ _),
-    KP.celKeep s.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new s opsCel_nil), KP.fw⟩
+    KP.celKeep s.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new s opsCel_nil), KP.fw, KP.fk⟩
   · intro x hx hno
     show HoonMap.get (unpM gb) x = _
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]

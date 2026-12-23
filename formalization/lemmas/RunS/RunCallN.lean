@@ -139,10 +139,13 @@ set_option maxHeartbeats 800000 in
 /-- **`+kerf` after registers were made, and then the case**: the frame facts.  `sa` is the state before the
 registers, `+kerf` runs from `sa` with `re-gen` at `M`, and the case toward the one register of `+kerf` has its
 frame facts from the state after `+kerf` with `re-gen` set back to that of `sa`.  Then the frame facts hold
-from `sa` toward the goal's need.  (`kerf_thenS` of `RunSixSoft.lean` is this at `M = sa.g.re`.) -/
+from `sa` toward the goal's need.  (`kerf_thenS` of `RunSixSoft.lean` is this at `M = sa.g.re`.)  `hV` is
+the view of the case from that set-back state (track W, 2026-12-23): `P.vw` is vacuous there, since `GoalN` of
+the set-back state asks `r` below its `re-gen`. -/
 theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 : GenSf TM} {M o r : Nat}
     {nex : NextL LS} (hM : sa.g.re ≤ M) (KF : KerfPostS (gul := gul) (rew sa M) s1 laz th o r)
-    (P : PostN (rew s1 sa.g.re) s7 (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o) region nex) :
+    (P : PostN (rew s1 sa.g.re) s7 (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o) region nex)
+    (hV : Total.VwTodo → Total.VwN (rew s1 sa.g.re) s7 (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o) nex) :
     PostN sa s7 laz th region nex := by
   have ho : o = sa.g.bo := KF.o_eq
   have hr : r = M := KF.r_eq
@@ -899,7 +902,7 @@ theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   have hp1 : pre s1 := hpre sa s1 (RecK.of_reqOld (sa := rew sa M) hok.softTop KF.soft_keys KF.req_old) hps
   obtain ⟨hpb, PP, gb, RUN⟩ := call_mid (gul := gul) env snd code hc hen hpre hE rp rq p q b key sup hp hq region hok hcn
     hM hnd hreg hord hnn hnb (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hun hp1 pl hpl h4 h5 h6 h7
-  refine ⟨hpb, kerf_then_rew hM KF PP, ?_, gb⟩
+  refine ⟨hpb, kerf_then_rew hM KF PP (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
   have hRAl : ∀ r ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs r.1 := (List.pairwise_cons.1 hRA).1
@@ -1488,6 +1491,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
     exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP
+      (fun hT => hT.n _ _ _ _ _)
   refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
