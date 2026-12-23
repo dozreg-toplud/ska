@@ -34,7 +34,7 @@
     extra=['get_alMap', 'unitNoun_l2_none', 'unitNoun_l2_some'],
     # `+gep` is called through the core at axis 31 of the context: its link there, at the value the model reads
     pre=['obtain ⟨y31, hy31, hyd31⟩ := slot_some_of_den (mkStore_ok _) (ax := 31) (by rfl) (by rfl) hctx',
-         'have h_gep : ∀ r, gep pre x = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol0 (C (C (A pre) (A x)) y31)) fol0 = some (Tone.zero (unitNoun A r)) := fun r hr gul tr => «s6/gep».l2 lib (ctx := y31) (le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) hyd31) pre x (by l2_part) (by l2_part) r hr gul tr',
+         'have h_gep : ∀ r, gep pre x = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/gep/$} (C (C (A pre) (A x)) y31)) {row:s6/gep/$} = some (Tone.zero (unitNoun A r)) := fun r hr gul tr => «s6/gep».l2 lib (ctx := y31) (le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) hyd31) pre x (by l2_part) (by l2_part) r hr gul tr',
          '(try (rcases hgep : gep pre x with _ | _ | ga <;> simp only [hgep, Option.map_some, Option.map_none] at he <;> (try (have h_g := h_gep _ hgep))))'],
     disch='first | omega | (exact gep_pos (by assumption))',
     hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)', '(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
@@ -107,9 +107,10 @@
               subj='C {fol} (C {axe} (C {row:s6/comp/$/soft-cons/$} (C (C {ned} (C {tops} {k})) {door})))'),
     imports=['lemmas.Link.Mold.SoftWalk'],
     extra=['get_alMap', 'unitNoun_l2_none', 'unitNoun_l2_some', 'So.hed', 'So.tel', 'List.append_assoc', 'crashM',
-           # (track PS) the poles and the walks that the run builds are FOLDED to the encoders (lemmas/Link/L2Fold.lean):
-           # `weld_l2` wants `listNoun f l` on both sides, and the value is `listNoun f (.. ++ [Pole.con ..])`
-           'pole_imm_fold', 'pole_con_fold', 'softWalk_fold', 'listNoun_fold1 Pole.toNoun', 'listNoun_fold1 softWalkNoun', 'listNoun_nil'],
+           # (track PS) a pole that the run builds is FOLDED by its tag (lemmas/Link/L2Fold.lean); the lists stay open
+           # (the mold `(list soft-walk)` opens `listNoun`: a fold of lists would loop), so the `+weld` with
+           # `[%con rh rt r]~` is taken in the open form (`weld_pole1`); the value is `listNoun f (.. ++ [Pole.con ..])`
+           'pole_imm_fold', 'pole_con_fold', 'weld_pole1 lib'],
     disch='first | omega | assumption | (apply Hoon.pegF_pos <;> omega) | (exact Nat.pos_iff_ne_zero.mp (Hoon.pegF_pos _ (by omega) _ (by omega)))',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h0 : axe ≠ 0)']),
 # (track PS) the gate enters its trap at `axe = 1`: the step is in the entry's own text, with the trap's arguments

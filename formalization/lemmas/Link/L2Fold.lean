@@ -1,4 +1,5 @@
 import lemmas.Link.MoldsGen
+import lemmas.Link.StdLib
 
 /-!
 # Fold lemmas of layer two: literal nouns of the IR back to the encoders (track PS, 2026-12-23)
@@ -20,7 +21,10 @@ on something that only the folded value has:
 The empty list stays `A 0` (no fold can find it); `listNoun_nil` opens the encoder's side.
 
 They are named in an entry's `extra` (the simp set of every step of the loop), not in the scripts' standing set: an
-arm whose entry opens the encoders (`Pole.toNoun`, `listNoun` in its `extra`) must not get the folds too.
+arm whose entry opens the encoders (`Pole.toNoun`, `listNoun` in its `extra`) must not get the folds too.  THE LIST
+FOLDS LOOP where a mold of the arm opens `listNoun` (every `(list X)` whose item mold has a simp set does: `(list
+soft-walk)` in `+soft-cons`; simp then ends at the recursion depth).  There the list stays open and the link is
+taken in the open form: `weld_pole1` (a `+weld` with `[pole]~`), with the pole folded by its tag only.
 
 Also here: the mode of `gen` through `crashM`, `+emir`, `+emit` (`KeepsDrop`), which `l2_drops` needs at the `gen`
 that a call of `+emit` returned (the second `+emit` of `+forl`).
@@ -70,6 +74,13 @@ theorem pole_tal_fold (s d : Nat) : C (A 7102836) (C (A s) (A d)) = (Pole.tal s 
 theorem pole_cel_fold (p : Nat) : C (A 7103843) (A p) = (Pole.cel p).toNoun := rfl
 theorem pole_lob_fold (p : Nat) : C (A 6451052) (A p) = (Pole.lob p).toNoun := rfl
 theorem pole_equ_fold (l r : Nat) : C (A 7696741) (C (A l) (A r)) = (Pole.equ l r).toNoun := rfl
+
+/-- **`+weld`** of poles with one pole, the second list in the OPEN form (`[pole]~` as the run builds it, the pole
+folded by its tag): for an arm whose simp set opens `listNoun`. -/
+theorem weld_pole1 (lib : Lib) (l : List Pole) (p : Pole) (c gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C Pill.weld.battery (C (C (listNoun Pole.toNoun l) (C p.toNoun (A 0))) c)) Pill.weld.battery
+      = some (Tone.zero (listNoun Pole.toNoun (l ++ [p]))) :=
+  weld_l2 lib Pole.toNoun l [p] c gul tr
 
 /-! ## Jumps and terminators -/
 
@@ -129,3 +140,4 @@ end Formalization
 
 #print axioms Formalization.Link.keepsDrop_emit
 #print axioms Formalization.Link.blob_fold_np
+#print axioms Formalization.Link.weld_pole1
