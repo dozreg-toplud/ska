@@ -306,7 +306,7 @@
 # the gate of `(set item)` on `~`, then the molds over it.  NOT IN A TABLE YET: the name `s15/set/$/^0/$` has five
 # bells and gen.py gives them one Lean name (a line for its owner, 2026-12-23 18:20)
 's15/set/$/^0/$': dict(bunt='A 0'),
-'s7/sure/$': dict(bunt='sureNoun (Sure.bunt : Sure S)', lit='C (C (A 1701736302) (A 0)) (A 0)'),
+'s7/sure/$': dict(bunt='sureNoun (Sure.bunt : Sure S)', lit='C (C (A 1701736302) (A 0)) (A 0)', imports=['lemmas.Link.Mold.Lazy']),
 's7/lazy-ent/$': dict(bunt='C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0)))'),
 's7/need-lazy/$': dict(bunt='C (C (C (A 1701736302) (A 0)) (A 0)) (A 0)'),
 
