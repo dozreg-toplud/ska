@@ -22,6 +22,10 @@ import lemmas.Link.Gen.Safe.L2
 import lemmas.Link.Gen.Val.L2
 import lemmas.Link.Gen.Jmp.L2
 import lemmas.Link.Gen.Above.L2
+import lemmas.Link.Gen.Edit.L2
+import lemmas.Link.Gen.Ann.L2
+import lemmas.Link.Gen.Spot.L2
+import lemmas.Link.Gen.RegT.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All

@@ -266,7 +266,7 @@ theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) 
     rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_pos rfl] at hb'
     cases hb'
     simp [finTargets] at ht'
-    subst ht'; exact hs0) (fun k c hc => ⟨Nat.ne_of_lt (h.last_lt hc), Nat.ne_of_lt (h.plain_lt hc)⟩)
+    subst ht'; exact hs0) (fun k c hc => ⟨Nat.ne_of_lt (h.last_lt hc), h.plain_lt hc⟩)
   have d2 := d1.tagged (s.g.bo + 1) region (fun b0 hb t' ht' => by
     have hb' : HoonMap.get (HoonMap.put (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop j0⟩) (s.g.bo + 1)
       ⟨[], [], Termin.hop j1⟩) (s.g.bo + 1) = some b0 := hb
@@ -274,7 +274,7 @@ theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) 
     cases hb'
     simp [finTargets] at ht'
     subst ht'; exact hs1) (fun k c hc => ⟨Nat.ne_of_lt (Nat.lt_succ_of_lt (h.last_lt hc)),
-      Nat.ne_of_lt (Nat.lt_succ_of_lt (h.plain_lt hc))⟩)
+      Nat.lt_succ_of_lt (h.plain_lt hc)⟩)
   refine ⟨b.nodrop, b.lab, b.acyc, b.defs, b.cond, b.uses, b.sofp, ?_, d2, ?_⟩
   rotate_left
   · exact ⟨b.soft.key, b.soft.out, b.soft.regs, b.soft.req, b.soft.lab, b.soft.epi⟩

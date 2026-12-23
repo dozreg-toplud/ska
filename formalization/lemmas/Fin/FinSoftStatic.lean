@@ -47,7 +47,7 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
-/-- **`S1All` under the statics of the environment**: the eleven facts of the state behind `+run`, from the
+/-- **`S1All` under the statics of the environment**: the thirteen facts of the state behind `+run`, from the
 static half of `EnvOK` at the flags of the real table, (CALLED), and normal socks at the callees. -/
 theorem s1All_env {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env (Comp.sndOf code))
@@ -109,21 +109,20 @@ theorem reqNodes_s3 {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     ∀ o e, HoonMap.get s3.soft o = some e → e.req.Pairwise fun a b => NApart a.2.2.1 b.2.2.1 :=
   ((s1All_env hst hnorm hcal hrun).walk hcol hco).2.2.2
 
-/-- **The fact `norm` of `RetPre` at the state behind `+coerce-lazy`, FROM THE TWO FACTS AT `s1`**, under the
-statics of `Total.SoftPre`: (REQ-NORM) of the requests that `+run` recorded (`hRN`) and (ENT-NORM) of the lazy
-entries at soft labels (`hEN`).  Both are the walk track's to prove at `s1` (NOT proved; texts in the report of
-the track, run twenty-two); with them the field `norm` of `RetGap` is this theorem. -/
+/-- **The fact `norm` of `RetPre` at the state behind `+coerce-lazy`**, under the statics of `Total.SoftPre`: the
+need of every recorded request of every open call of `s3` is normal.  A THEOREM with no hypothesis beside the
+statics since run twenty-three: (REQ-NORM) of the requests that `+run` recorded and (ENT-NORM) of the lazy
+entries at soft labels are the walk track's `run_reqNorm` and `run_entNorm` (the fields `rnorm`, `enorm` of
+`S1All`), and the pass inside `+coerce-lazy` is `S1All.walkNorm`. -/
 theorem reqNorm_s3 {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env (Comp.sndOf code))
     (hnorm : ∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true)
     (hcal : Total.Called env nm) {nex : NextL LS} {s1 : GenSf TM}
     (hrun : runModel false env (Comp.sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
-    (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3))
-    (hRN : ∀ o c, HoonMap.get s1.soft o = some c → ∀ q ∈ c.req, NormT q.2.1)
-    (hEN : ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → NormT e.sure.ned) :
+    (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
     ∀ o e, HoonMap.get s3.soft o = some e → ∀ q ∈ e.req, NormT q.2.1 :=
-  (s1All_env hst hnorm hcal hrun).walkNorm hco hRN hEN
+  (s1All_env hst hnorm hcal hrun).walkNorm hco
 
 /-- **`Total.SoftPre` is a theorem** (since the totality track's restatement of 2026-12-23 its text is that of
 `SoftPre'`, word for word). -/

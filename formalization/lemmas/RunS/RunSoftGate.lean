@@ -1232,7 +1232,7 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
           rcases mkPiece_labs e3 hq with h1 | ⟨_, h1⟩
           · exact nodes_rest hok.dom.nodes hg h1 ho hd1
           · rw [h1]; exact hd.symm))
-      (hA.dom.shape.blocks hsoft (fun x b hx => ⟨b, by rw [hgg]; exact hx, rfl, rfl⟩)
+      (hA.dom.shape.blocks hsoft (fun x b hx => ⟨[], by rw [hgg]; exact hx⟩)
         (fun x b _ hx => by rw [hgg]; exact hx) hA.soft.regs (fun r _ hx => by rw [hgg]; exact hx)
         (fun o c _ b hb => by rw [hgg]; exact hb)
         (fun o c _ b' hb' p hp' => Or.inr ⟨b', by rw [hgg] at hb'; exact hb', hp'⟩)
