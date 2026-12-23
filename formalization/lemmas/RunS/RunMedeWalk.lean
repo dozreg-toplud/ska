@@ -950,7 +950,8 @@ theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) (hK0 : NoPl s K) : StOK s'
           obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun o c hc x _ b hx => ⟨b, hx, rfl, rfl⟩) (fun o c hc x _ hx => hx)
         (fun o c hc r hr hn => by rw [w.cond]; exact hn) (fun o c _ b hb => hb)
-        (fun o c _ b' hb' p hp' => Or.inr ⟨b', hb', hp'⟩) (fun o c _ b hb => hb)), ?_, ?_, ?_, ?_, ?_, ?_⟩
+        (fun o c _ b' hb' p hp' => Or.inr ⟨b', hb', hp'⟩) (fun o c _ b hb => hb)
+        (fun o c _ _ ep _ _ b hx hn => ⟨⟨[], hx⟩, hn⟩)), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
