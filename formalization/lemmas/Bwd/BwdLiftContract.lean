@@ -246,7 +246,7 @@ theorem contractBwdAt_naryB {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
     {s : Noun} {vals : List Noun} (hb : SkaModel.Fits b.less s) (hs : split str.need s = some vals) :
     ContractBwdAt gul libT N s b.fol vals str :=
   contractBwdAt_nary (hc libS) hdet hdetT hNa hNm (hc libS b nm hcb)
-    (FinBwdL.toX (finBwdL_of_naryB hc hcb hdet hdetT h))
+    (FinBwdL.toX (finBwdL_of_naryB hc hcb (hc libS b nm hcb) hdet hdetT h))
     (finAt_of_nary (hc libS) hcb h.toNaryOKB.toNaryOK) htr hb
     (fun lib' => @fits_of_table lib' ⟨⟩ gul code (hc lib') (hfol lib') b nm s hcb hb) hb hs
 
@@ -281,6 +281,44 @@ theorem contractBwdG_naryB {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
   fun gul => contractBwdAt_naryB hc (fun lib' => hfol lib' gul) (hdet gul) (hdetT gul) hNa hNm hcb (h gul)
     (htr gul) hb hs
 
+/-- **The backward clause of an entry by arguments compiled from an INLINED nomm, at one gate.**  `nm` is any
+annotation of the formula of the bell at its sock (`hin`; (INLINE)), `nmc` is the nomm of the code table; at a
+pessimized shape the fall runs `nmc` and `inl_same` (`lemmas/Ska/AnnotSame.lean`) carries the answer over to
+`nm`.  Two inputs that `contractBwdAt_naryB` derives from `code b = some nm` are taken as given here: FIN's
+(FIN) at the inlined nomm (`hF`; `finAt_of_nary` reads `hcb` at a pessimized shape, FIN's to state with
+`inl_same`) and the subject's `Fits` of the inlined nomm at every library (`hf`). -/
+theorem contractBwdAt_naryI {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
+    (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
+    (hNa : ∀ b nd, need b = some nd → N b false = some nd)
+    (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
+    {b : Bell} {nm nmc : Nomm} {str : Straight TM} (hcb : code b = some nmc)
+    (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
+    (h : NaryOKBL (gul := gul) need code b nm str)
+    (hF : FinAt (gul := gul) need code b nm str)
+    (htr : TraceInL (gul := gul) N need code b nm str)
+    {s : Noun} {vals : List Noun} (hb : SkaModel.Fits b.less s) (hf : FitsL (gul := gul) code nm s)
+    (hs : split str.need s = some vals) :
+    ContractBwdAt gul libT N s b.fol vals str :=
+  contractBwdAt_nary (hc libS) hdet hdetT hNa hNm hin
+    (FinBwdL.toX (finBwdL_of_naryB hc hcb hin hdet hdetT h)) hF htr hb hf hb hs
+
+/-- **The backward clause of an entry by arguments compiled from an inlined nomm, at every scry gate.** -/
+theorem contractBwdG_naryI {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
+    (hdet : ∀ gul : Noun, NeedDet (gul := gul) code need)
+    (hdetT : ∀ gul : Noun, NeedDetT (gul := gul) code need)
+    (hNa : ∀ b nd, need b = some nd → N b false = some nd)
+    (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
+    {b : Bell} {nm nmc : Nomm} {str : Straight TM} (hcb : code b = some nmc)
+    (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
+    (h : ∀ gul : Noun, NaryOKBL (gul := gul) need code b nm str)
+    (hF : ∀ gul : Noun, FinAt (gul := gul) need code b nm str)
+    (htr : ∀ gul : Noun, TraceInL (gul := gul) N need code b nm str)
+    {s : Noun} {vals : List Noun} (hb : SkaModel.Fits b.less s)
+    (hf : ∀ gul : Noun, FitsL (gul := gul) code nm s) (hs : split str.need s = some vals) :
+    ContractBwdG libT N s b.fol vals str :=
+  fun gul => contractBwdAt_naryI hc (hdet gul) (hdetT gul) hNa hNm hcb hin (h gul) (hF gul) (htr gul) hb
+    (hf gul) hs
+
 /-- **The same for an entry by subject.** -/
 theorem contractBwdG_monoB {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
     (hfol : ∀ (lib' : Lib) (gul : Noun), @FolOK lib' ⟨⟩ code gul)
@@ -305,4 +343,6 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.contractBwdAt_nary
 #print axioms Formalization.SkaModel.RunSpec.contractBwdAt_mono
 #print axioms Formalization.SkaModel.RunSpec.contractBwdG_naryB
+#print axioms Formalization.SkaModel.RunSpec.contractBwdAt_naryI
+#print axioms Formalization.SkaModel.RunSpec.contractBwdG_naryI
 #print axioms Formalization.SkaModel.RunSpec.contractBwdG_monoB

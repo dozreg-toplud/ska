@@ -44,7 +44,9 @@ all libraries and gates (the table is "the cache of the run, then the old table"
   joint invariant and a joint ghost table, at every scry gate (`ContractBwdG`), from `contractBwdG_monoB`: every
   input is from the joint forms but `hNm` (a bell with code has a need by subject under the poke) and `htr` (the
   clause on the traces).  `naryOKBL_contractBwd`: the same of an entry by arguments whose nomm is the nomm of the
-  code table (the birth is at the INLINED nomm: the general case waits for (INLINE)).
+  code table.  `naryOKBL_contractBwdI`: the general case, the birth at the INLINED nomm ((INLINE) through
+  `inl_same`, `lemmas/Ska/AnnotSame.lean`), with FIN's (FIN) and the subject's `Fits` at the inlined nomm taken
+  as given.
 -/
 
 namespace Formalization
@@ -322,6 +324,29 @@ theorem naryOKBL_contractBwd {pk : StX M H → Ovum → Option (Prod TM × StX M
     (hI.needDet hQ.tab) (hI.needDetT hQ.tab)
     (fun b nd h => (hQ libS (A 0)).ask b nd h) hNm hcb h htr hx hs
 
+/-- **The backward clause of an entry by arguments compiled from an INLINED nomm, at the joint forms**:
+`contractBwdG_naryI` with `CodeOK`, (NEED-DET), (NEED-DET-T) and the clause on the needs from the joint
+invariant and the joint ghost table.  `nmc` is the nomm of the code table, `nm` the nomm of the birth, an
+annotation of the formula of the bell at its sock (`hin`, (INLINE)).  Named inputs left: `hNm`, `htr` as for the
+entry by subject, and two at the inlined nomm: FIN's (FIN) (`hF`) and the subject's `Fits` at every library
+(`hf`). -/
+theorem naryOKBL_contractBwdI {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st : StX M H}
+    {Q : Bell → Option (Straight TM)} (hI : InvJ st) (hQ : GhostJ pk st Q)
+    (hNm : ∀ b nm, realOf st.long.code b = some nm → ∃ nd, SkaModel.needOf pk st b true = some nd)
+    {b : Bell} {nm nmc : Nomm} {s : Straight TM} (hcb : realOf st.long.code b = some nmc)
+    (hin : Annot libT (realOf st.long.code) (SkaModel.Fits b.less) b.fol nm)
+    (h : ∀ gul : Noun, NaryOKBL (gul := gul) (gneed Q) (realOf st.long.code) b nm s)
+    (hF : ∀ gul : Noun, FinAt (gul := gul) (gneed Q) (realOf st.long.code) b nm s)
+    (htr : ∀ gul : Noun,
+      TraceInL (gul := gul) (SkaModel.needOf pk st) (gneed Q) (realOf st.long.code) b nm s)
+    {x : Noun} {vals : List Noun} (hx : SkaModel.Fits b.less x)
+    (hf : ∀ gul : Noun, FitsL (gul := gul) (realOf st.long.code) nm x) (hs : split s.need x = some vals) :
+    ContractBwdG libT (SkaModel.needOf pk st) x b.fol vals s :=
+  contractBwdG_naryI (need := gneed Q) (code := realOf st.long.code)
+    (fun lib' => (hI.invK lib').codeOKS.toCodeOK)
+    (hI.needDet hQ.tab) (hI.needDetT hQ.tab)
+    (fun b nd h => (hQ libS (A 0)).ask b nd h) hNm hcb hin h hF htr hx hf hs
+
 end QRet
 end SkaModel
 end Formalization
@@ -352,3 +377,5 @@ open Formalization.SkaModel.QRet in
 #print axioms monoBornL_contractBwd
 open Formalization.SkaModel.QRet in
 #print axioms naryOKBL_contractBwd
+open Formalization.SkaModel.QRet in
+#print axioms naryOKBL_contractBwdI
