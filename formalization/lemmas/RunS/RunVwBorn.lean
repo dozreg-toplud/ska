@@ -291,8 +291,12 @@ theorem VwG.born {s1 : GenSf TM} {body : List Pole} {fin : Termin} {out : Nat} {
     · rw [finTargets_getJmps] at hm
       obtain ⟨j0, hj0, e⟩ := List.mem_map.1 hm
       exact (BornVw.newJmp hok hfin hy hb0 j0 hj0).2 e
+  -- the new half of `src` is free: no block jumps to the new target, which is no block of a bond
+  have hso3 : HoonMap.get (bornS s1 ⟨[], body, fin⟩ c region).soft (s1.g.bo + 3) = none := by
+    rw [bornS_soft, if_neg (by omega), if_neg (by omega)]
+    exact hok.soft_none (by omega)
   refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ⟨?_, ArgNS.of_noJmp hnj _⟩,
-    fun F hF hA hFr h0 => ⟨?_, ?_⟩⟩
+    fun F X hF hA hFr hX h0 => ⟨⟨?_, ?_⟩, SrcNS.of_noJmp hnj hso3 _, EntFar.of_noJmp hok3.sofp hnj hso3 _⟩⟩
   · -- (LIVE-REL)
     intro h' hh' r hlive
     rw [List.mem_singleton.1 hh'] at hlive
@@ -364,7 +368,7 @@ theorem VwG.born {s1 : GenSf TM} {body : List Pole} {fin : Termin} {out : Nat} {
       by_cases hz : o = s1.g.bo
       · rw [if_pos hz] at hc'; cases hc'
       · rw [if_neg hz] at hc'
-        exact h0.1 o c' hc' q hq' (BornVw.defB hok hok3 hl (hFl hF) hd (hok.key_lt hc'))
+        exact h0.1.1 o c' hc' q hq' (BornVw.defB hok hok3 hl (hFl hF) hd (hok.key_lt hc'))
   · -- (SRC-AP)
     intro o c' hc' q hq' e he hh
     rw [bornS_soft] at hc'
@@ -388,7 +392,7 @@ theorem VwG.born {s1 : GenSf TM} {body : List Pole} {fin : Termin} {out : Nat} {
         · have hh' : softHome s1 e.o = some c'.head := by
             rw [← BornVw.homeOld (B := ⟨[], body, fin⟩) (c := c) (region := region) hok (hFl hF e h1)]
             exact hh
-          exact h0.2 o c' hc' q hq' e h1 hh'
+          exact h0.1.2 o c' hc' q hq' e h1 hh'
 
 /-- **`VwG.born` at the birth of the soft call of a deferred `%mean`** (`defer_soft` of `RunMeanSoft.lean`): the
 call block is `[%hmp b (registers of sub-ned) body]`, which defines nothing; the registers of `sub-ned`, no

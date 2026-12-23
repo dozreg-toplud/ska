@@ -685,21 +685,25 @@ theorem forkTail_src {s s5 s6 s7 : GenSf TM} {j0 j1 : Jmp} {E0 E1 S : List (Lazy
     (hv5 : ∀ ents, viewE ents s5 = viewE ents (mid2 s j0 j1))
     (hso5 : s5.soft = s.soft) (hsp5 : s5.sofp = s.sofp) (hco5 : s5.g.cond = s.g.cond)
     (hbo5 : s5.g.bo = s.g.bo + 2) (hre5 : s5.g.re = s.g.re)
-    (hT : SrcFieldFlat s5 s6 nexCond)
-    (hJ : ∀ F : List (LazyEnt LS), FlightOK s6 F → FlightApart s6 ⟨Sure.bunt, nexCond.laz.ents ++ S⟩ F →
+    (hT : SrcFieldFlat s5 s6 [s.g.bo, s.g.bo + 1] nexCond)
+    (hJ : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK s6 F →
+      FlightApart s6 ⟨Sure.bunt, nexCond.laz.ents ++ S⟩ F →
       (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < s6.g.re ∧ r ∉ sideRegs (nexCond.laz.ents ++ S) ga) →
-      SrcNDv (viewE (nexCond.laz.ents ++ S ++ F) s6) s6 ∧ SrcAp (nexCond.laz.ents ++ S ++ F) s6 →
-      SrcNDv (viewE (nex.laz.ents ++ F) s7) s7 ∧ SrcAp (nex.laz.ents ++ F) s7)
+      (∀ r ∈ X, r < s6.g.re ∧ r ∉ sideRegs (nexCond.laz.ents ++ S) ga) →
+      SrcSide s6 (nexCond.laz.ents ++ S) F nexCond.th.there (ga ++ X) →
+      SrcSide s7 nex.laz.ents F nex.th.there (flattenNeed nex.laz.sure.ned ++ X))
     (hga' : ∀ r, r ∈ ga → r ∈ flattenNeed nexCond.laz.sure.ned)
     (hbo56 : s5.g.bo ≤ s6.g.bo) (hre56 : s5.g.re ≤ s6.g.re)
     (hsp6 : ∀ l, l < s5.g.bo → HoonMap.get s6.sofp l = HoonMap.get s5.sofp l)
     (hCe : ∀ e ∈ nexCond.laz.ents, s5.g.bo ≤ e.o)
     (hCr : ∀ r ∈ sideRegs nexCond.laz.ents (flattenNeed nexCond.laz.sure.ned), s5.g.re ≤ r)
-    {F : List (LazyEnt LS)} (hF : FlightOK s F) (hA : FlightApart s ⟨Sure.bunt, E0 ++ E1⟩ F)
+    (hS6 : ∀ F, EntFar (viewE (nexCond.laz.ents ++ S ++ F) s6) s6 S nexCond.th.there)
+    {F : List (LazyEnt LS)} {X : List Nat} (hF : FlightOK s F) (hA : FlightApart s ⟨Sure.bunt, E0 ++ E1⟩ F)
     (hFr : ∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned,
       r < s.g.re ∧ r ∉ sideRegs (E0 ++ E1) (flattenNeed sur0.ned ++ flattenNeed sur1.ned))
+    (hX : ∀ r ∈ X, r < s.g.re ∧ r ∉ sideRegs (E0 ++ E1) (flattenNeed sur0.ned ++ flattenNeed sur1.ned))
     (h0 : SrcNDv (viewE (E0 ++ E1 ++ F) s) s ∧ SrcAp (E0 ++ E1 ++ F) s) :
-    SrcNDv (viewE (nex.laz.ents ++ F) s7) s7 ∧ SrcAp (nex.laz.ents ++ F) s7 := by
+    SrcSide s7 nex.laz.ents F nex.th.there (flattenNeed nex.laz.sure.ned ++ X) := by
   have OT := forkMid_onTop (F := F) hok ha0 ha1 ht0 ht1 hS
   have nd5 : SrcNDv (viewE (S ++ F) s5) s5 := by
     intro o c hc q hq hd
@@ -729,13 +733,31 @@ theorem forkTail_src {s s5 s6 s7 : GenSf TM} {j0 j1 : Jmp} {E0 E1 S : List (Lazy
       · rw [c] at hr; exact hg1 r hr
       · rw [← c] at hr; exact hEr e0 he0 r hr
     · exact (hFr e h r hr).1
-  obtain ⟨nd6, ap6⟩ := hT (S ++ F) (forkTail_flight hS hE hbo5 hF) regs5 ⟨nd5, ap5⟩
-  rw [← List.append_assoc] at nd6 ap6
-  exact hJ F hF6 (forkTail_apart hS hE hsp5 hbo5 hsp6 hCe hF hA)
+  have ns5 : ∀ h ∈ [s.g.bo, s.g.bo + 1], SrcNS (viewE (S ++ F) s5) s5 h X := fun h hh o c hc q hq hg => by
+    rw [hso5] at hc
+    rw [hv5] at hg
+    have hlt := (OT.gFrom hg (hok.key_lt hc)).2
+    rcases List.mem_cons.1 hh with e | e
+    · exact absurd hlt (by omega)
+    · have e' := List.mem_singleton.1 e
+      exact absurd hlt (by omega)
+  obtain ⟨⟨nd6, ap6⟩, ns6, ef6⟩ := hT (S ++ F) X (forkTail_flight hS hE hbo5 hF) regs5
+    (fun r hr => by rw [hre5]; exact (hX r hr).1) ⟨nd5, ap5⟩ ns5
+  rw [← List.append_assoc] at nd6 ap6 ns6 ef6
+  exact hJ F X hF6 (forkTail_apart hS hE hsp5 hbo5 hsp6 hCe hF hA)
     (fun e he r hr => ⟨by
       have := (hFr e he r hr).1
       omega, forkTail_side hS hga' hCr hre5 (hFr e he r hr).1 (hFr e he r hr).2⟩)
-    ⟨nd6, ap6⟩
+    (fun r hr => ⟨by
+      have := (hX r hr).1
+      omega, forkTail_side hS hga' hCr hre5 (hX r hr).1 (hX r hr).2⟩)
+    ⟨⟨nd6, ap6⟩, ns6.mono (fun r hr => by
+      rcases List.mem_append.1 hr with h | h
+      · exact List.mem_append_left _ (hga' r h)
+      · exact List.mem_append_right _ h), fun e he => by
+      rcases List.mem_append.1 he with h | h
+      · exact ef6 e h
+      · exact hS6 F e h⟩
 
 /-! ## 6. The three clauses of the rest of a fork as one field, and a fork toward a flat goal -/
 
@@ -756,10 +778,11 @@ structure VwFork (s s7 : GenSf TM) (E0 : List (LazyEnt LS)) (t0 : Nat) (g0 : Lis
     ArgND (viewE (E0 ++ E1 ++ F) s) →
     ArgND (viewE (nex.laz.ents ++ F) s7) ∧
       ArgNS (viewE (nex.laz.ents ++ F) s7) nex.th.there (flattenNeed nex.laz.sure.ned ++ X)
-  src : ∀ F : List (LazyEnt LS), FlightOK s F → FlightApart s ⟨Sure.bunt, E0 ++ E1⟩ F →
+  src : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK s F → FlightApart s ⟨Sure.bunt, E0 ++ E1⟩ F →
     (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re ∧ r ∉ sideRegs (E0 ++ E1) (g0 ++ g1)) →
+    (∀ r ∈ X, r < s.g.re ∧ r ∉ sideRegs (E0 ++ E1) (g0 ++ g1)) →
     SrcNDv (viewE (E0 ++ E1 ++ F) s) s ∧ SrcAp (E0 ++ E1 ++ F) s →
-    SrcNDv (viewE (nex.laz.ents ++ F) s7) s7 ∧ SrcAp (nex.laz.ents ++ F) s7
+    SrcSide s7 nex.laz.ents F nex.th.there (flattenNeed nex.laz.sure.ned ++ X)
 
 /-- **The rest of a fork pays its three clauses** from the clauses of the test (`hT`, a call toward the flat goal
 `[%pick n (n + 1)]`) and the clauses of `+copy` in the form between two sides (`hJ`). -/
@@ -780,14 +803,15 @@ theorem VwFork.tail {s s5 s6 s7 : GenSf TM} {j0 j1 : Jmp} {E0 E1 S : List (LazyE
     (hbo56 : s5.g.bo ≤ s6.g.bo) (hre56 : s5.g.re ≤ s6.g.re)
     (hsp6 : ∀ l, l < s5.g.bo → HoonMap.get s6.sofp l = HoonMap.get s5.sofp l)
     (hCe : ∀ e ∈ nexCond.laz.ents, s5.g.bo ≤ e.o)
-    (hCr : ∀ r ∈ sideRegs nexCond.laz.ents (flattenNeed nexCond.laz.sure.ned), s5.g.re ≤ r) :
+    (hCr : ∀ r ∈ sideRegs nexCond.laz.ents (flattenNeed nexCond.laz.sure.ned), s5.g.re ≤ r)
+    (hS6 : ∀ F, EntFar (viewE (nexCond.laz.ents ++ S ++ F) s6) s6 S nexCond.th.there) :
     VwFork s s7 E0 j0.there (flattenNeed sur0.ned) E1 j1.there (flattenNeed sur1.ned) nex :=
   ⟨fun F hF hA r hr => forkTail_live hok ha0 ha1 ht0 ht1 hS hE hv5 hsp5 hbo5 hT.live hJ.live hga hbo56 hsp6 hCe
       hF hA hr,
     fun F X hF hA hFr hX hND => forkTail_arg hok ha0 ha1 ht0 ht1 hS hE hEr hg0 hg1 hv5 hsp5 hbo5 hre5 hT.arg
       hJ.arg hga' hbo56 hre56 hsp6 hCe hCr hF hA hFr hX hND,
-    fun F hF hA hFr h0 => forkTail_src hok ha0 ha1 ht0 ht1 hS hE hEr hg0 hg1 hv5 hso5 hsp5 hco5 hbo5 hre5
-      hT.src hJ.src hga' hbo56 hre56 hsp6 hCe hCr hF hA hFr h0⟩
+    fun F X hF hA hFr hX h0 => forkTail_src hok ha0 ha1 ht0 ht1 hS hE hEr hg0 hg1 hv5 hso5 hsp5 hco5 hbo5 hre5
+      hT.src hJ.src hga' hbo56 hre56 hsp6 hCe hCr hS6 hF hA hFr hX h0⟩
 
 /-- **A fork toward a flat goal pays its three clauses** from the clauses of its two branches (`V1`: the first
 call, from `s0` to `s1` with `nex1`; `V0`: the second, from `s1` to `s2` with `nex0`; both toward the goal with
@@ -848,7 +872,7 @@ theorem VwFork.flat {s0 s1 s2 s7 : GenSf TM} {H : List Nat} {nex0 nex1 nex : Nex
       omega
     · have := (r1 r (mem_sideRegs_lazy.1 h)).1
       omega
-  refine ⟨fun F hF h' hh' r hr => ?_, fun F X hF hFr hX hND hNS => ?_, fun F hF hFr h0 => ?_⟩
+  refine ⟨fun F hF h' hh' r hr => ?_, fun F X hF hFr hX hND hNS => ?_, fun F X hF hFr hX h0 _ => ?_⟩
   · rw [List.mem_singleton.1 hh'] at hr
     rcases T.live F (fl2 hF) (ap2 hF) r hr with h | ⟨hn, hl⟩ | ⟨hn, hl⟩
     · exact Or.inl h
@@ -875,13 +899,18 @@ theorem VwFork.flat {s0 s1 s2 s7 : GenSf TM} {H : List Nat} {nex0 nex1 nex : Nex
       (fun r hr => ⟨by
         have := hX r hr
         omega, old r (hX r hr)⟩) nd2
-  · have h1 := V1.src F hF hFr h0
-    have h2 := V0.src (nex1.laz.ents ++ F) (fl1 hF) (rg1 hFr) h1
+  · have nilS : ∀ (G : BG) (sx : GenSf TM) (t : Nat), SrcNS G sx t [] := fun G sx t o c _ q _ _ hm => nomatch hm
+    have h1 := (V1.src F [] hF hFr (fun r hr => nomatch hr) h0 (fun h _ => nilS _ _ h)).1
+    have h2 := (V0.src (nex1.laz.ents ++ F) [] (fl1 hF) (rg1 hFr) (fun r hr => nomatch hr) h1
+      (fun h _ => nilS _ _ h)).1
     rw [← List.append_assoc] at h2
-    exact T.src F (fl2 hF) (ap2 hF)
+    exact T.src F X (fl2 hF) (ap2 hF)
       (fun e he r hr => ⟨by
         have := hFr e he r hr
-        omega, old r (hFr e he r hr)⟩) h2
+        omega, old r (hFr e he r hr)⟩)
+      (fun r hr => ⟨by
+        have := hX r hr
+        omega, old r (hX r hr)⟩) h2
 
 /-! ## 7. A fork toward a goal with a need: `+fork-sure` and the frames of its branches
 
@@ -919,28 +948,6 @@ theorem gFrom_inv {G : BG} {x z : Nat} (h : GFrom G x z) :
   cases h with
   | refl => exact Or.inl rfl
   | step hb hj rest => exact Or.inr ⟨_, _, hb, hj, rest⟩
-
-/-- A block that reaches a label that no block jumps to is the block at that label. -/
-theorem gFrom_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
-    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) {k z : Nat}
-    (h : GFrom (viewE ents s) k z) (hz : z = t) : k = t := by
-  induction h with
-  | refl x => exact hz
-  | step hb hj _ ih =>
-    obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf ents s hb
-    have hm := hjj _ hj
-    rw [ih hz] at hm
-    exact absurd hm (hnj _ b0 hb0)
-
-/-- (ARG-NS) toward a label that no block jumps to, for any registers: no jump reaches it. -/
-theorem ArgNS.of_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
-    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) (X : List Nat) :
-    ArgNS (viewE ents s) t X := by
-  intro y b j hb hj r hr hg
-  obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf ents s hb
-  have hm := hjj _ hj
-  rw [gFrom_noJmp hnj hg rfl] at hm
-  exact absurd hm (hnj _ b0 hb0)
 
 /-- **What is live at an old block behind a call that changes one old block `t`** (a call toward a need
 without entries: its target) **was live there before**, when the block is not `t` and no block jumped to `t`. -/
@@ -1300,7 +1307,9 @@ theorem VwFork.next {s0 sF s2 s3 s7 : GenSf TM} {laz : Lazy LS} {th : Jmp} {sur0
     (r0 : ∀ r ∈ lazyRegs nex0.laz, s2.g.re ≤ r ∨ r ∈ flattenNeed sur0.ned)
     (nj1 : ∀ y b0, HoonMap.get sF.g.blocks y = Option.some b0 → s0.g.bo + 1 ∉ finTargets b0.fin)
     (nj0 : ∀ y b0, HoonMap.get s2.g.blocks y = Option.some b0 → s0.g.bo ∉ finTargets b0.fin)
-    (t1 : nex1.th.there < s2.g.bo) (t1n : s0.g.bo + 1 ≤ nex1.th.there) :
+    (t1 : nex1.th.there < s2.g.bo) (t1n : s0.g.bo + 1 ≤ nex1.th.there)
+    (hN1 : ∀ F, SrcNS (viewE F sF) sF (s0.g.bo + 1) (flattenNeed sur1.ned ++ []))
+    (hN0 : ∀ F, SrcNS (viewE (nex1.laz.ents ++ F) s2) s2 s0.g.bo (flattenNeed sur0.ned ++ [])) :
     VwN s0 s7 (ofSure laz.sure) th nex := by
   have hboF := S.bo
   have hreF := S.re_le
@@ -1343,7 +1352,7 @@ theorem VwFork.next {s0 sF s2 s3 s7 : GenSf TM} {laz : Lazy LS} {th : Jmp} {sur0
       · omega
       · have := S.fresh r (Or.inr a)
         omega
-  refine ⟨fun F hF _ h' hh' r hr => ?_, fun F X hF _ hFr hX hND _ => ?_, fun F hF _ hFr h0 => ?_⟩
+  refine ⟨fun F hF _ h' hh' r hr => ?_, fun F X hF _ hFr hX hND _ => ?_, fun F X hF _ hFr hX h0 => ?_⟩
   · rw [List.mem_singleton.1 hh'] at hr
     rcases T.live F (fl3 hF) (ap3 hF) r hr with h | ⟨hn, hl⟩ | ⟨hn, hl⟩
     · exact Or.inl h
@@ -1385,16 +1394,16 @@ theorem VwFork.next {s0 sF s2 s3 s7 : GenSf TM} {laz : Lazy LS} {th : Jmp} {sur0
       (fun r hr => ⟨by
         have := (hX r hr).1
         omega, old r (hX r hr).1⟩) nd3
-  · have h0' : SrcNDv (viewE F s0) s0 ∧ SrcAp F s0 := h0
-    have h1 := V1.src F (flF hF) (apO _ _ _)
+  · have h0' : SrcNDv (viewE F s0) s0 ∧ SrcAp F s0 := h0.1
+    have h1 := V1.src F [] (flF hF) (apO _ _ _)
       (fun e he r hr => ⟨by
         have := (hFr e he r hr).1
         omega, fun hm => by
         rw [lazyRegs_ofSure] at hm
         have := S.fresh r (Or.inr hm)
         have := (hFr e he r hr).1
-        omega⟩) (S.src hok0 hF h0')
-    have h2 := V0.src (nex1.laz.ents ++ F) (fl2 hF) (apO _ _ _)
+        omega⟩) (fun r hr => nomatch hr) ⟨S.src hok0 hF h0', hN1 F, EntFar.nil _ _ _⟩
+    have h2 := V0.src (nex1.laz.ents ++ F) [] (fl2 hF) (apO _ _ _)
       (fun e he r hr => ⟨rg2 (fun e he r hr => (hFr e he r hr).1) e he r hr, fun hm => by
         rw [lazyRegs_ofSure] at hm
         rcases List.mem_append.1 he with h | h
@@ -1404,12 +1413,16 @@ theorem VwFork.next {s0 sF s2 s3 s7 : GenSf TM} {laz : Lazy LS} {th : Jmp} {sur0
           · exact hap r hm a
         · have := S.fresh r (Or.inl hm)
           have := (hFr e h r hr).1
-          omega⟩) h1
-    rw [← List.append_assoc] at h2
-    exact T.src F (fl3 hF) (ap3 hF)
+          omega⟩) (fun r hr => nomatch hr) ⟨h1.1, hN0 F, EntFar.nil _ _ _⟩
+    have h2' := h2.1
+    rw [← List.append_assoc] at h2'
+    exact T.src F X (fl3 hF) (ap3 hF)
       (fun e he r hr => ⟨by
         have := (hFr e he r hr).1
-        omega, old r (hFr e he r hr).1⟩) h2
+        omega, old r (hFr e he r hr).1⟩)
+      (fun r hr => ⟨by
+        have := (hX r hr).1
+        omega, old r (hX r hr).1⟩) h2'
 
 end Formalization.SkaModel.Total
 

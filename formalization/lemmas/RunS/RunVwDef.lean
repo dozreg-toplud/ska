@@ -275,19 +275,53 @@ theorem SrcAp.eq {E : List (LazyEnt LS)} {s s' : GenSf TM} (hc : s'.g.cond = s.g
   rw [hc]
   exact h o c hc' q hq e he hh'
 
+/-- **(SRC-NS)**, the twin of (ARG-NS), since 2026-12-23 23:00 (finding (S2) of W 4, ruled by the coordinator):
+a record of an open soft call whose bond reaches `t` has no source, read through the proxies, in `sure`.
+
+Why: the view shows the registers of ENTRIES as fills and not the registers of the SURE part of a side, and
+collapse at a `%lax` head (Hoon 6115, `lax-whole`) and a look into a `%lax` (7538 to 7540) put ops in front of
+the OLD target that define sure registers of the goal.  Without the clause (SRC-ND) is not inductive, by a
+hand-built state: one open call `h → c → last → plain → out` with `c.req = [(ρ, this q)]`, the goal at
+`th = out` with the sure need `lax g r0 (pair (this ρ) (this ρ2))`; `StOK`, `GoalN`, (SRC-ND) and (SRC-AP) hold
+before, and behind collapse `[%imm 0 ρ]` in front of `th` defines the source `ρ` below the bond.
+`SrcNS G s t sure` is (SRC-ND) on the graph with the registers `sure` filled in front of `t`. -/
+def SrcNS (G : BG) (s : GenSf TM) (t : Nat) (sure : List Nat) : Prop :=
+  ∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, GFrom G o t → unproxy s.g.cond q.1 ∉ sure
+
+/-- **(ENT-FAR)**, since 2026-12-23 23:00: the bond of the call of an entry of the SIDE at a soft label does not
+reach the side's target.  (Over the side's entries only, never the entries in flight: at a fork the entries of
+the first branch are in flight across the second, which runs toward the same old target.)
+
+Why: collapse at a head `%this r` with an entry at a soft label of a call `c'` files the record `(r, ned)` at
+`c'` (`+soft-ask`, Hoon 6146 to 6150) and hands back the old target with the sure register `r`; (SRC-NS) behind
+asks that `c'` does not reach the target.  No clause of `StOK` or `GoalN` gives that (`acyc` orders only blocks
+joined by jumps). -/
+def EntFar (G : BG) (s : GenSf TM) (E : List (LazyEnt LS)) (t : Nat) : Prop :=
+  ∀ e ∈ E, ∀ p, HoonMap.get s.sofp e.o = some p → ¬ GFrom G p.o t
+
+/-- **The SRC third of a side** (the entries `E` of the side, the entries `F` in flight, the target `t`, the sure
+registers `g`, riders included): (SRC-ND) and (SRC-AP) over `E ++ F`, (SRC-NS) toward `t` for `g`, (ENT-FAR) of
+`E` toward `t`.  The statements of the kit name only `SrcSide`. -/
+def SrcSide (s : GenSf TM) (E F : List (LazyEnt LS)) (t : Nat) (g : List Nat) : Prop :=
+  (SrcNDv (viewE (E ++ F) s) s ∧ SrcAp (E ++ F) s) ∧
+    SrcNS (viewE (E ++ F) s) s t g ∧ EntFar (viewE (E ++ F) s) s E t
+
 /-- **(SRC-ND) as the field of `PostN0 sa sb laz th region nex`** (the proposed text, in the shape of `ArgField`),
 with (SRC-AP) carried beside it (since 2026-12-23, ruling (P1)). -/
 def SrcField (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS) : Prop :=
-  ∀ F : List (LazyEnt LS), FlightOK sa F → FlightApart sa laz F →
+  ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F → FlightApart sa laz F →
     (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re ∧ r ∉ lazyRegs laz) →
-    SrcNDv (viewE (laz.ents ++ F) sa) sa ∧ SrcAp (laz.ents ++ F) sa →
-    SrcNDv (viewE (nex.laz.ents ++ F) sb) sb ∧ SrcAp (nex.laz.ents ++ F) sb
+    (∀ r ∈ X, r < sa.g.re ∧ r ∉ lazyRegs laz) →
+    SrcSide sa laz.ents F th.there (flattenNeed laz.sure.ned ++ X) →
+    SrcSide sb nex.laz.ents F nex.th.there (flattenNeed nex.laz.sure.ned ++ X)
 
-/-- **(SRC-ND) as the field of `Post sa sb goal region nex`** for a flat goal. -/
-def SrcFieldFlat (sa sb : GenSf TM) (nex : NextL LS) : Prop :=
-  ∀ F : List (LazyEnt LS), FlightOK sa F → (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) →
-    SrcNDv (viewE F sa) sa ∧ SrcAp F sa →
-    SrcNDv (viewE (nex.laz.ents ++ F) sb) sb ∧ SrcAp (nex.laz.ents ++ F) sb
+/-- **(SRC-ND) as the field of `Post sa sb goal region nex`** for a flat goal with the heads `H` (since
+2026-12-23 23:00 with (SRC-NS) at the heads before and the whole SRC third of the side behind). -/
+def SrcFieldFlat (sa sb : GenSf TM) (H : List Nat) (nex : NextL LS) : Prop :=
+  ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F →
+    (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) → (∀ r ∈ X, r < sa.g.re) →
+    SrcNDv (viewE F sa) sa ∧ SrcAp F sa → (∀ h ∈ H, SrcNS (viewE F sa) sa h X) →
+    SrcSide sb nex.laz.ents F nex.th.there (flattenNeed nex.laz.sure.ned ++ X)
 
 /-! ## Reach and reads: three lemmas the kit of the sites needs (from `Total/PreGraph.lean`, `Total/KerfGraph.lean`) -/
 
@@ -351,7 +385,7 @@ structure VwN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS) : P
 structure VwF (sa sb : GenSf TM) (H : List Nat) (nex : NextL LS) : Prop where
   live : LiveFieldFlat sa sb H nex
   arg : ArgFieldFlat sa sb H nex
-  src : SrcFieldFlat sa sb nex
+  src : SrcFieldFlat sa sb H nex
 
 /-! ## The form between two sides (the rider form; kit in `RunVwRide.lean`) -/
 
@@ -370,10 +404,10 @@ structure VwG (sa sb : GenSf TM) (Ea : List (LazyEnt LS)) (ta : Nat) (ga : List 
     (∀ r ∈ X, r < sa.g.re ∧ r ∉ sideRegs Ea ga) →
     ArgND (viewE (Ea ++ F) sa) → ArgNS (viewE (Ea ++ F) sa) ta (ga ++ X) →
     ArgND (viewE (Eb ++ F) sb) ∧ ArgNS (viewE (Eb ++ F) sb) tb (gb ++ X)
-  src : ∀ F : List (LazyEnt LS), FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F →
+  src : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F →
     (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re ∧ r ∉ sideRegs Ea ga) →
-    SrcNDv (viewE (Ea ++ F) sa) sa ∧ SrcAp (Ea ++ F) sa →
-    SrcNDv (viewE (Eb ++ F) sb) sb ∧ SrcAp (Eb ++ F) sb
+    (∀ r ∈ X, r < sa.g.re ∧ r ∉ sideRegs Ea ga) →
+    SrcSide sa Ea F ta (ga ++ X) → SrcSide sb Eb F tb (gb ++ X)
 
 /-- **THE SCAFFOLD OF THE SECOND SWEEP.  IT IS FALSE AS A PROPOSITION** (two states with nothing in common
 refute it), **AND IT IS TO BE EMPTIED.**  It is no premise and no fact.  The field `vw` of the law reads
@@ -388,5 +422,9 @@ structure VwTodo : Prop where
   /-- the rider form of a half, or the form of a gate between two sides, not paid yet (since 2026-12-23 20:26) -/
   g : ∀ (sa sb : GenSf TM) (Ea : List (LazyEnt LS)) (ta : Nat) (ga : List Nat) (Eb : List (LazyEnt LS)) (tb : Nat)
     (gb : List Nat), VwG sa sb Ea ta ga Eb tb gb
+  /-- the new half of a `src` clause, (SRC-NS) and (ENT-FAR) behind, not paid yet (since 2026-12-23 23:00); it
+  pays nothing else -/
+  s : ∀ (G : BG) (s : GenSf TM) (t : Nat) (g : List Nat) (E : List (LazyEnt LS)),
+    SrcNS G s t g ∧ EntFar G s E t
 
 end Formalization.SkaModel.Total
