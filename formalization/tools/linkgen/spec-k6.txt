@@ -109,8 +109,7 @@
 's6/comp/$/laze-from-sure/$': dict(model='fromSureS', partial=True, recursive=False, imports=['lemmas.Link.Mold.LazeFromSure'],
     open='intro r he gul tr; have hl1 := fs_layer1 hl2; have h0 := fromSureS_axe he; have hnz := fromSureS_nz he; unfold fromSureS at he',
     extra=['lfs_empty', 'fs_setOne'],
-    # (k13) the fold key of `+run:in` (form (c): the gate is a value, its link `fs_peg_gate` at the members, which
-    # are not `0` by `hnz`), in place of the rewrite `lfs_run` that k6 tried (the row of `run:in` opened first)
-    fold=dict(thm='runIn_l2', item=('x', '@'), step='Hoon.pegF axe x',
-              hf='exact minkR_of_nock lib gul tr (fs_peg_gate hl2 _ _ axe p (by omega) (Nat.pos_of_ne_zero (hnz p hp)))'),
+    # (PIL 10, on track PG's test `S/pg/r2/spec-laze-from-sure-test.txt`) the fold key in place of the extra `lfs_run`:
+    # the gate `|=(x=@ (peg axe x))` is a bell, its link holds at the members of the set only (`fs_peg_gate`)
+    fold=dict(thm='runIn_l2', item=('x', '@'), step='Hoon.pegF axe x', hf='exact minkR_of_nock lib gul tr (fs_peg_gate hl2 _ _ axe p (Nat.pos_of_ne_zero (by omega)) (Nat.pos_of_ne_zero (hnz p hp)))'),
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
