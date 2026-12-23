@@ -134,6 +134,9 @@ theorem mem_sideRegs {E : List (LazyEnt LS)} {g : List Nat} {r : Nat} :
     r ∈ sideRegs E g ↔ r ∈ g ∨ ∃ e ∈ E, r ∈ flattenNeed e.sure.ned := by
   simp [sideRegs, List.mem_flatMap]
 
+theorem mem_sideRegs_nil {g : List Nat} {r : Nat} : r ∈ sideRegs ([] : List (LazyEnt LS)) g ↔ r ∈ g := by
+  simp [sideRegs]
+
 theorem mem_sideRegs_lazy {laz : Lazy LS} {r : Nat} :
     r ∈ sideRegs laz.ents (flattenNeed laz.sure.ned) ↔ r ∈ lazyRegs laz := by
   rw [mem_sideRegs, mem_lazyRegs]
@@ -180,6 +183,30 @@ theorem VwG.toN {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS}
       (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (mem_sideRegs_lazy.1 hm)⟩) hND hNS,
     fun F hF hA hFr h0 => h.src F hF hA
       (fun e he r hr => ⟨(hFr e he r hr).1, fun hm => (hFr e he r hr).2 (mem_sideRegs_lazy.1 hm)⟩) h0⟩
+
+/-- **`+emit` of one block whose jumps pass no argument, between two sides with the same entries** (the form of
+the blocks of a `CallExt` that a pair tail takes from its caller; `E = []` there): from the state `s1`, whose
+view is the view of `s0` (`s0` is `s1`, or `s1` with `re-gen` grown), to `emitS s0 b`.  The side before is the
+target `t` of the block with the registers `gs`; the side behind is the new label with the registers `sr`: every
+register that the block reads before it defines it is of `sr`, and so is a register of `gs` that the block does
+not define.  (`sr` holds the need handed back AND the need that rides.)  The entries `E` ride: they are at old
+labels.  (`VwG.emitHop` of `RunVwCopy.lean` is the instance of the block `[~ ~ %hop th]`.) -/
+theorem VwG.emit {s1 s0 : GenSf TM} {b : Blob} {E : List (LazyEnt LS)} {t : Nat} {gs sr : List Nat}
+    (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond) (hso : s0.soft = s1.soft)
+    (hsp : s0.sofp = s1.sofp) (hbo : s0.g.bo = s1.g.bo) (hok0 : StOK s0) (h0 : s0.g.bo ≠ 0)
+    (hself : ∀ x ∈ finTargets b.fin, x < s0.g.bo) (hargs : ∀ j ∈ getJmps b.fin, j.args = [])
+    (hread : ∀ i r, ReadAt (renBlob (unproxy s0.g.cond) b) i r → r ∉ (renBlob (unproxy s0.g.cond) b).par →
+      r ∉ ((renBlob (unproxy s0.g.cond) b).body.take i).filterMap aliasDst → r ∈ sr)
+    (htgt : ∀ x ∈ finTargets b.fin, x = t)
+    (hdef : ∀ r ∈ gs, r ∉ blockDefs (renBlob (unproxy s0.g.cond) b) → r ∈ sr)
+    (hE : ∀ e ∈ E, e.o < s1.g.bo := by intro e he; cases he) :
+    VwG s1 (emitS s0 b) E t gs E s0.g.bo sr := by
+  have K := fun (F : List (LazyEnt LS)) (hF : FlightOK s1 F) =>
+    vw_emit (b := b) (H := [t]) (gs := gs) (sr := sr) (F := E ++ F) hbl hc hso hsp
+      hbo hok0 h0 (fun e he => (List.mem_append.1 he).elim (hE e) (hF e)) hself hargs hread
+      (fun x hx => List.mem_singleton.2 (htgt x hx)) hdef
+  exact ⟨fun F hF _ => (K F hF).1, fun F X hF _ _ _ hND _ => ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩,
+    fun F hF _ _ hS => (K F hF).2.2.2 hS⟩
 
 /-- **Two steps in a row.** -/
 theorem VwG.then {sa s1 sb : GenSf TM} {Ea Em Eb : List (LazyEnt LS)} {ta tm tb : Nat} {ga gm gb : List Nat}
@@ -375,3 +402,4 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.VwG.rideThen
 #print axioms Formalization.SkaModel.Total.VwN.pairTail
 #print axioms Formalization.SkaModel.Total.VwG.fresh
+#print axioms Formalization.SkaModel.Total.VwG.emit
