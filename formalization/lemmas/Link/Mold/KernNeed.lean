@@ -1,6 +1,7 @@
 import lemmas.Link.L2Base
 import lemmas.Link.Mold.PoleList
 import lemmas.Run.Model.Ska.CompTop
+import lemmas.Link.L2Fold
 
 /-!
 # `+kern-need`: the twin with the Hoon's recursion (helper k6)
@@ -65,7 +66,33 @@ theorem kernLoop_eqH : ∀ (ned : Need) (r : Nat) (ops : List Pole),
 theorem kernLoop_eq : (kernLoop : Nat → Need → List Pole → CM Map (List Pole)) = kernLoopH :=
   funext fun r => funext fun ned => funext fun ops => kernLoop_eqH ned r ops
 
+/-- (helper k11) **The twin keeps the mode of `gen`**: what the script of the trap needs between the two calls of
+the `%both` case (the second call is on the `gen` that the first returned). -/
+theorem keepsDrop_kernLoopH_all : ∀ (r : Nat) (ned : Need) (ops : List Pole),
+    KeepsDrop (kernLoopH r ned ops : CM Map (List Pole))
+  | _, Need.none, ops => by rw [kernLoopH]; infer_instance
+  | r, Need.this d, ops => by rw [kernLoopH]; split <;> infer_instance
+  | r, Need.pair p q, ops => by
+      rw [kernLoopH]
+      have hb := fun rn => keepsDrop_kernLoopH_all r (Need.both rn p q) ops
+      exact keepsDrop_bind' inferInstance hb
+  | r, Need.both d h t, ops => by
+      rw [kernLoopH]
+      have hh := fun x a => keepsDrop_kernLoopH_all x h a
+      have ht := fun x a => keepsDrop_kernLoopH_all x t a
+      unfold kernBoth
+      dsimp only
+      keeps_drop
+  | r, Need.lax g d h t, ops => by rw [kernLoopH]; split <;> infer_instance
+termination_by _ ned _ => kernWt ned
+decreasing_by all_goals simp only [kernWt]; omega
+
+instance keepsDrop_kernLoopH (r : Nat) (ned : Need) (ops : List Pole) :
+    KeepsDrop (kernLoopH r ned ops : CM Map (List Pole)) :=
+  keepsDrop_kernLoopH_all r ned ops
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.kernLoop_eq
+#print axioms Formalization.Link.keepsDrop_kernLoopH_all
