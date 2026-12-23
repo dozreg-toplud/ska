@@ -220,9 +220,9 @@ theorem PostN0.goalN {sa s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
 
 /-- `StatPre` toward a goal with a need, from the three facts that `Post` and `PostN` conclude of a need. -/
 theorem StatPre.of_next {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} (hn : NormA laz)
-    (hk : KeysOK laz) (hl : laxOK laz = true) : StatPre s (CGoalL.next laz th) region :=
+    (hk : KeysOK laz) (hl : laxOK laz = true) (hb : NormB laz) : StatPre s (CGoalL.next laz th) region :=
   ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact hn), fun l h => (by rw [List.mem_singleton.1 h]; exact hk),
-    fun l h => (by rw [List.mem_singleton.1 h]; exact hl)⟩
+    fun l h => (by rw [List.mem_singleton.1 h]; exact ⟨hl, hb⟩)⟩
 
 /-- **`q` toward a goal without a need, then `p` toward what `q` handed back**: together they hand back what a
 call toward the goal hands back. -/
@@ -308,6 +308,7 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
   blk := fun o ho h => Pq.blk o ho (Pp.blk o (Nat.lt_of_lt_of_le ho Pq.bo_le) h)
   lax := Pp.lax
   norm := Pp.norm
+  normB := Pp.normB
   keys := Pp.keys
   lab_new := fun q hq p hp => by
     rcases Pp.lab_new q hq p hp with h | ⟨e, he, p', hp', hpo⟩
@@ -412,6 +413,7 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   blk := fun o ho h => Pq.blk o ho (Pp.blk o (Nat.lt_of_lt_of_le ho Pq.bo_le) h)
   lax := Pp.lax
   norm := Pp.norm
+  normB := Pp.normB
   keys := Pp.keys
   lab_new := fun q hq p hp => by
     rcases Pp.lab_new q hq p hp with h | ⟨e, he, p', hp', hpo⟩
@@ -512,7 +514,7 @@ theorem seven_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
   obtain ⟨nq, s1, hrq, hrp⟩ := bind_some hr
   obtain ⟨hpre1, Pq, Eq, g1⟩ := hq goal region sa s1 nq hrq hflat hpre hok hG hst
   obtain ⟨hpreb, Pp, Ep, gb⟩ := hp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok (Pq.goalN hok hG) g1
-    (StatPre.of_next Pq.norm Pq.keys Pq.lax)
+    (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
   refine ⟨hpreb, Pq.then Pp, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.seven hc
@@ -559,7 +561,7 @@ theorem seven_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
   obtain ⟨nq, s1, hrq, hrp⟩ := bind_some hr
   obtain ⟨hpre1, Pq, Eq, g1⟩ := hq laz th region sa s1 nq hrq hpre hok hG hg hst
   obtain ⟨hpreb, Pp, Ep, gb⟩ := hp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok Pq.goalN g1
-    (StatPre.of_next Pq.norm Pq.keys Pq.lax)
+    (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
   refine ⟨hpreb, Pq.then Pp, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hL hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.seven hc

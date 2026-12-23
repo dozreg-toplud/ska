@@ -607,6 +607,9 @@ structure Branches (s0 s2 : GenSf TM) (nex0 nex1 : NextL LS) : Prop where
   t1 : Tidy nex1.laz
   l0 : laxOK nex0.laz = true
   l1 : laxOK nex1.laz = true
+  /-- (NORM-B), since 2026-12-23 (run 44) -/
+  nb0 : NormB nex0.laz
+  nb1 : NormB nex1.laz
   /-- the two targets are no blocks of a bond (since the fold of (DOM), 2026-12-16) -/
   ns0 : HoonMap.get s2.soft nex0.th.there = none
   ns1 : HoonMap.get s2.soft nex1.th.there = none
@@ -653,6 +656,7 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
   blk : ∀ o, o < s2.g.bo → SoftBlk s7 nex.laz o → SoftBlk s2 nex0.laz o ∨ SoftBlk s2 nex1.laz o
   lax : laxOK nex.laz = true
   norm : NormA nex.laz
+  normB : NormB nex.laz
   keys : KeysOK nex.laz
   /-- the soft calls: an old soft call, an old soft label and an old proxy are the same; `then.nex` is no block
   of a bond; a soft label of the need handed back names a call opened since `s2`, or is a label of a branch -/
@@ -710,6 +714,11 @@ theorem ent_lazyRegs {v : Noun} {l : Lazy LS} {f : Form} {q : Req} (hq : q ∈ e
     ∀ x ∈ flattenNeed q.sur.ned, x ∈ lazyRegs l := fun x hx => by
   obtain ⟨q', hq', _, hs⟩ := entries_o hq
   exact mem_lazyRegs.2 (Or.inr ⟨q', hq', by rw [hs]; exact hx⟩)
+
+/-- The need of the fork of the two branches keeps the `%both` half of the normal form. -/
+theorem Branches.normB {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) :
+    NormB (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz) :=
+  normB_side s2.g.bo s2.g.bo (s2.g.bo + 1) B.nb0 B.nb1
 
 /-- The need of the fork of the two branches is tidy and keeps (LAXIN). -/
 theorem Branches.tidy {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) :
@@ -1224,12 +1233,13 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     tail_copyPre B hs5 hok5 PC
   have L := copy_law (gul := gul) hlast' PC.ok CP
   have TY := copyPost_tidy hlast' ⟨PC.keys, PC.norm⟩ B.tidy.1 PC.lax B.tidy.2
+  have TYB := copyPost_normB hlast' PC.norm B.tidy.1.2 PC.normB B.normB
   have hle67 : s6.g.bo ≤ s7.g.bo := L.bo_le
   have hre67 : s6.g.re ≤ s7.g.re := L.re_le
   have hth7 : s6.g.bo ≤ nex.th.there := L.th_new
   refine ⟨hpre.same L.soft hp6,
     ⟨L.ok, by omega, by omega, ?_, ?_, L.th_args, by omega, L.th_blk, ?_, ?_, L.nodup, L.ncond, ?_, ?_, ?_, ?_,
-    TY.2, TY.1.2, TY.1.1, ?_, ?_, ?_, ?_, ?_,
+    TY.2, TY.1.2, TYB, TY.1.1, ?_, ?_, ?_, ?_, ?_,
     ((show Jmps s2 s5 _ from by rw [hs5]; exact sixMid_jmps s2 _ _ rb).trans PC.jumps (by omega)
       (fun t ht h => by have := pickT_new h; omega)).trans L.jumps (by omega)
       (fun t ht h => by have h' : t = nexCond.th.there := h; omega),
@@ -1750,6 +1760,8 @@ theorem branches_flat {s0 s1 s2 : GenSf TM} {goal : CGoalL LS} {region : List Na
           · have := (P1.regs x hx).2; omega
       t0 := ⟨P0.keys, P0.norm⟩
       t1 := ⟨P1.keys, P1.norm⟩
+      nb0 := P0.normB
+      nb1 := P1.normB
       l0 := P0.lax
       l1 := P1.lax }
 
@@ -1799,7 +1811,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hle27 := T.bo_le
   have hre27 := T.re_le
   refine ⟨hp7, ⟨T.ok, by omega, by omega, ?_, ?_, ?_, ?_, T.th_args,
-    Or.inl (by have := T.th_new; omega), T.th_blk, ?_, ?_, T.nodup, T.ncond, ?_, ?_, ?_, ?_, T.lax, T.norm, T.keys,
+    Or.inl (by have := T.th_new; omega), T.th_blk, ?_, ?_, T.nodup, T.ncond, ?_, ?_, ?_, ?_, T.lax, T.norm, T.normB, T.keys,
     ?_, fun _ => T.th_soft, fun h => absurd h (by have := T.th_new; omega),
     ((P1.jumps.trans P0.jumps P1.bo_le (fun _ _ h => h)).trans T.jumps (by omega) (fun t ht h => by
       rcases h with h | h

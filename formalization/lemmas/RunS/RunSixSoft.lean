@@ -184,7 +184,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
     simp only [Bool.and_eq_true] at this
     exact this.1
   have hpre' : StatPre sa (CGoalL.next (ofSure laz.sure) th) region :=
-    StatPre.of_sure (hpre.norm laz hm).1 hlax
+    StatPre.of_sure (hpre.norm laz hm).1 hlax (hpre.normB laz hm).1
   obtain ⟨S, P, R, g, _⟩ := six_next_simple (gul := gul) env code hE rp rq rr p q r hp hq hr (ofSure laz.sure) th region rfl sa sb
     nex h' hp0 hok hG' (NoSoftEnt.ofSure _ _) hpre'
   refine ⟨S, ?_, ?_, g⟩
@@ -228,6 +228,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
           exact (noE hy).elim
         lax := P.lax
         norm := P.norm
+        normB := P.normB
         keys := P.keys
         lab_new := fun x hx sp hsp => (P.lab_new x hx sp hsp).imp id (fun ⟨e, he, _⟩ => (noE he).elim) }
   · intro σ w subj rs fuel f hW hN hRA hLA hO hFit hRide hSome
@@ -404,6 +405,7 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
           exact (noE hy).elim
         lax := P.lax
         norm := P.norm
+        normB := P.normB
         keys := P.keys
         lab_new := fun x hx sp hsp => by
           rcases P.lab_new x hx sp hsp with h1 | ⟨e, he, _⟩
@@ -460,7 +462,7 @@ theorem kerf_mid {s0 s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} {regi
   refine ⟨⟨rfl, KF.blk, ?_, fun x hx => (by cases hx), fun x hx => ?_, ?_, fun x hx => ?_,
     fun x hx => by rw [mem_regs_thisS hx]; exact KF.nodef,
     OwnG.ofSure _ KF.own_o⟩,
-    StatPre.of_sure trivial rfl⟩
+    StatPre.of_sure trivial rfl trivial⟩
   · show HoonMap.get s1.soft o = none
     rw [KF.o_eq]
     exact KF.soft_keys _ (hok0.soft_none (Nat.le_refl _))
@@ -493,7 +495,7 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
     cases ler with
     | some n =>
       have hm : laz ∈ goalNeeds (CGoalL.next laz th) := List.mem_singleton.2 rfl
-      obtain ⟨lo, hlo, L⟩ := lerf_lawS (gul := gul) hl hpc hok hG (hpre.keys laz hm) (hpre.lax laz hm) (hpre.norm laz hm).1
+      obtain ⟨lo, hlo, L⟩ := lerf_lawS (gul := gul) hl hpc hok hG (hpre.keys laz hm) (hpre.lax laz hm) (hpre.norm laz hm).1 (hpre.normB laz hm).1
       obtain ⟨⟨sur, ents⟩, th'⟩ := n
       have he : ents = [] := L.ents
       have ht : th' = jmp0 sa.g.bo := L.th_eq

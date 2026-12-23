@@ -50,7 +50,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     (hPc : ∀ r ∈ flattenNeed surP.ned, HoonMap.get s5.g.cond r = none)
     (hPo : ∀ r ∈ flattenNeed surP.ned, NoDef s5 r)
     (hPF : ∀ r ∈ flattenNeed surP.ned, r ∉ lazyRegs nexFol.laz)
-    (hPnorm : NoPNN surP.ned) (hPlax : laxIn false surP.ned = true)
+    (hPnorm : NoPNN surP.ned) (hPlax : laxIn false surP.ned = true) (hPnormB : NoBNN surP.ned)
     (gQ : Ents E s5 nexFol.laz)
     (hride : rides env.cod p nexFol.laz = true) (hp5 : pre s5)
     {nexSub : NextL LS} (h6 : rp (CGoalL.next (ofSure surP) nexFol.th) region s5 = some (nexSub, s6))
@@ -88,7 +88,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         · have h2 : noLax surP.ned = false := h
           rw [hPl (Nat.lt_of_not_le hc)] at h2; cases h2), fun q hq => (noE hq).elim⟩⟩
   obtain ⟨hp6, PP, EP, gP⟩ := hp (ofSure surP) nexFol.th region s5 s6 nexSub h6 hp5 PQ.ok hG5
-    (Ents.ofSure E s5 surP) (StatPre.of_sure hPnorm hPlax)
+    (Ents.ofSure E s5 surP) (StatPre.of_sure hPnorm hPlax hPnormB)
   have b56 := PP.bo_le
   have r56 := PP.re_le
   -- where the entries and the registers are
@@ -273,6 +273,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
             exact PQ.blk o ho ⟨x, he, p, hp, hb⟩
         lax := TY.2
         norm := TY.1.2
+        normB := copyPost_normB h7 PP.norm PQ.norm PP.normB PQ.normB
         keys := TY.1.1
         lab_new := fun x hx p hp => by
           have hs : (HoonMap.get s6.sofp x.o).isSome = true := by rw [← L.sofp, hp]; rfl

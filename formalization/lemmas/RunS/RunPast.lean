@@ -371,6 +371,11 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
             rcases (mem q).1 hq with rfl | hq
             · exact P.norm.1
             · exact P.norm.2 q hq⟩
+          normB := ⟨trivial, fun e he => by
+            have he' : e ∈ (⟨s4.g.bo, [], nex0.laz.sure⟩ :: nex0.laz.ents : List (LazyEnt LS)) := he
+            rcases List.mem_cons.1 he' with rfl | he'
+            · exact P.normB.1
+            · exact P.normB.2 e he'⟩
           keys := by
             show ((entries (A 0) (pastNex s4 nex0).laz whole).map (·.o)).Nodup
             rw [entries_past, List.map_cons, List.nodup_cons]

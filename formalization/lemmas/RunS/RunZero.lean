@@ -193,6 +193,22 @@ theorem noPNN_fromPath (ned : Need) (hn : ned ≠ Need.none) (hp : NoPNN ned) :
       · exact ⟨fun h => ne h.1, i, trivial⟩
       · exact ⟨fun h => ne h.2, trivial, i⟩
 
+/-- `+from-path` makes pairs with one `%none` half only: it keeps the `%both` half of the normal form. -/
+theorem noBNN_fromPath (ned : Need) (hp : NoBNN ned) :
+    ∀ (ax : Nat), 1 ≤ ax → NoBNN (fromPath ned ax) := by
+  intro ax
+  induction ax using Nat.strongRecOn with
+  | ind ax ih =>
+    intro ha
+    by_cases h1 : ax = 1
+    · subst h1; rw [zfromPath_one]; exact hp
+    · have h2 : 2 ≤ ax := by omega
+      rw [zfromPath_step ned h2]
+      have i := ih (mas ax) (mas_lt ax h2) (mas_pos ax h2)
+      split
+      · exact ⟨i, trivial⟩
+      · exact ⟨trivial, i⟩
+
 /-- **(FROM), the need.**  The need at `ax` against a noun with the part `v` at `ax` is the need against `v`. -/
 theorem fillNeed_fromPath (f : Form) (ned : Need) : ∀ (ax : Nat), 1 ≤ ax → ∀ (s v : Noun) (m : Regs),
     slot? ax s = some v → fillNeed f (fromPath ned ax) s m = fillNeed f ned v m := by
@@ -380,6 +396,12 @@ theorem noPNN_fromSure {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fro
   rcases fromSure_cases hax h with ⟨_, h2, _⟩ | ⟨h1, h2, _⟩
   · rw [h2]; trivial
   · rw [h2]; exact noPNN_fromPath _ h1 hp ax (by omega)
+
+theorem noBNN_fromSure {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure ax sur = some sur')
+    (hp : NoBNN sur.ned) : NoBNN sur'.ned := by
+  rcases fromSure_cases hax h with ⟨_, h2, _⟩ | ⟨_, h2, _⟩
+  · rw [h2]; trivial
+  · rw [h2]; exact noBNN_fromPath _ hp ax (by omega)
 
 /-! ## 3. (SOFT-FROM-CUT) -/
 
@@ -1391,7 +1413,7 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
       (by obtain ⟨b, hb, hp⟩ := hG.th_blk; exact ⟨b, (by rw [I.unp]; exact hb), hp⟩),
       ?ent, (by rw [I.soft]; exact hG.th_soft), ?regs, (by rw [hregs]; exact hG.nodup), ?ncond,
       fun k e hk => Or.inl (by rw [I.cond] at hk; exact hk), fun o _ => (by rw [I.tags]), ?ent_tag, ?blk, ?lax,
-      ?norm, keysOK_iff.2 hnd2, ?lab_new, ReqOld.of_eq (fun o _ => by rw [I.soft]),
+      ?norm, ?normB, keysOK_iff.2 hnd2, ?lab_new, ReqOld.of_eq (fun o _ => by rw [I.soft]),
       fun _ hl => (show noLax laz2.sure.ned = true from by rw [noLax_fromSure hax hsu]; exact hl),
       Defs.sameU (fun o => I.unp o) I.soft,
       fun x hx => (hG.once x (by rw [← hregs]; exact hx)).sameU (fun o => I.unp o) I.soft, ?own⟩,
@@ -1484,6 +1506,11 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
     obtain ⟨e2, he2, rfl⟩ := mem2 q hq
     obtain ⟨e, he, hfs, _⟩ := hent e2 he2
     exact noPNN_fromSure hax hfs (hn.2 _ (mem1 e he))
+  case normB =>
+    have hn := hst.normB laz hmem
+    refine ⟨noBNN_fromSure hax hsu hn.1, fun e2 he2 => ?_⟩
+    obtain ⟨e, he, hfs, _⟩ := hent e2 he2
+    exact noBNN_fromSure hax hfs (hn.2 e he)
   case lab_new =>
     intro q hq p' hp'
     obtain ⟨e2, he2, rfl⟩ := mem2 q hq
@@ -1538,7 +1565,7 @@ theorem zero_next_one {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop} 
     fun _ _ _ => rfl, fun _ _ => rfl, fun o b hb => ⟨b, hb, rfl⟩, hG.th_args, Or.inr rfl, hG.th_blk,
     fun q hq => ⟨Or.inr ⟨q, hq, rfl⟩, hG.ent q hq⟩, hG.th_soft, fun r hr => ⟨Or.inr hr, hG.regs r hr⟩, hG.nodup,
     hG.ncond, fun _ _ h => Or.inl h, fun _ _ => rfl, fun q hq t ht => Or.inr ⟨q, hq, ht⟩, fun _ _ h => h,
-    hst.lax laz hmem, hst.norm laz hmem, hst.keys laz hmem, fun q hq p hp => Or.inr ⟨q, hq, p, hp, rfl⟩,
+    hst.lax laz hmem, hst.norm laz hmem, hst.normB laz hmem, hst.keys laz hmem, fun q hq p hp => Or.inr ⟨q, hq, p, hp, rfl⟩,
     ReqOld.of_eq (fun _ _ => rfl), fun _ hl => hl, Defs.refl _ _, hG.once,
     ⟨Owns.refl _, fun h => absurd (hG.th_lt hok) (Nat.not_lt.2 h), hG.own⟩⟩, Jmps.refl _ _,
     fun h => h, fun _ => EJ.refl hok.elt _, fun hs => BornP.same hs rfl _, fun hs => ChainN.ofSame hs rfl, fun hS => hS⟩,
@@ -1594,7 +1621,7 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
     (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), List.nodup_nil,
     (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl,
     fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
-    ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq),
+    ⟨trivial, fun q hq => by cases hq⟩, ⟨trivial, fun e he => by cases he⟩, keysOK_ofSure _, fun q hq => (by cases hq),
     ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl, Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
     OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq)⟩,
     Jmps.emit _ _ (by simp [finTargets]), fun h => h.emit _ (by simp [finTargets]),
@@ -1677,6 +1704,11 @@ theorem ZSure.norm {ax r : Nat} {sur' : Sure LS} (h : ZSure ax r sur') : NoPNN s
   rcases h with ⟨rfl, rfl⟩ | ⟨hax, hs⟩
   · trivial
   · exact noPNN_fromSure hax hs trivial
+
+theorem ZSure.normB {ax r : Nat} {sur' : Sure LS} (h : ZSure ax r sur') : NoBNN sur'.ned := by
+  rcases h with ⟨rfl, rfl⟩ | ⟨hax, hs⟩
+  · trivial
+  · exact noBNN_fromSure hax hs trivial
 
 theorem ZSure.lax {ax r : Nat} {sur' : Sure LS} (h : ZSure ax r sur') : laxIn false sur'.ned = true := by
   rcases h with ⟨rfl, rfl⟩ | ⟨hax, hs⟩
@@ -1905,7 +1937,7 @@ theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure L
     ⟨renBlob (unproxy sa.g.cond) ⟨[], [], fin⟩, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩,
     fun q hq => (by cases hq), ?_, ?_, ?_, fun _ _ h => Or.inl h, fun _ _ => rfl,
     fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq),
-    laxOK_iff.2 ⟨hZ.lax, fun e he => by cases he⟩, ⟨hZ.norm, fun q hq => by cases hq⟩, keysOK_ofSure _,
+    laxOK_iff.2 ⟨hZ.lax, fun e he => by cases he⟩, ⟨hZ.norm, fun q hq => by cases hq⟩, ⟨hZ.normB, fun e he => by cases he⟩, keysOK_ofSure _,
     fun q hq => (by cases hq), fun _ => hok.soft_none (Nat.le_refl _),
     fun h => absurd h (Nat.lt_irrefl _),
     Jmps.emitOf (sa := sa) (s := reS sa) rfl rfl (Nat.le_refl _) _ (fun t ht => Or.inr (hTj t ht)),
@@ -1959,7 +1991,7 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
       (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), List.nodup_nil,
       (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl,
       fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
-      ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq),
+      ⟨trivial, fun q hq => by cases hq⟩, ⟨trivial, fun e he => by cases he⟩, keysOK_ofSure _, fun q hq => (by cases hq),
       fun _ => hok.soft_none (Nat.le_refl _), fun _ => rfl, Jmps.emit _ _ (by simp [finTargets]),
       Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
       fun h => h.emit _ (by simp [finTargets]),

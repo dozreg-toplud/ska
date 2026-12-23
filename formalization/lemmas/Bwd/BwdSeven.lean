@@ -118,10 +118,10 @@ theorem seven_bwd_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → P
   obtain ⟨nq, s1, hrq, hrp⟩ := bind_some hr
   obtain ⟨hpre1, Pq, Eq, g1⟩ := hq goal region sa s1 nq hrq hflat hpre hok hG hst
   obtain ⟨hpreb, Pp, Ep, gb⟩ := hp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok (Pq.goalN hok hG) g1
-    (StatPre.of_next Pq.norm Pq.keys Pq.lax)
+    (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
   have Bq : RunBwd (gul := gul) env code (some p) q goal sa s1 nq := bq goal region sa s1 nq hrq hflat hpre hok hG hst
   have Bp : RunBwdN (gul := gul) env code sup p nq.laz s1 sb nex := bp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok (Pq.goalN hok hG) g1
-    (StatPre.of_next Pq.norm Pq.keys Pq.lax)
+    (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
   intro σ w subj rs f hW hN hRA hD hO hF hR hrun
   obtain ⟨hFp, hFq⟩ := hF.seven hc
   have hh := hinted_seven env.cod p q
@@ -174,10 +174,10 @@ theorem seven_bwd_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → P
   obtain ⟨nq, s1, hrq, hrp⟩ := bind_some hr
   obtain ⟨hpre1, Pq, Eq, g1⟩ := hq laz th region sa s1 nq hrq hpre hok hG hg hst
   obtain ⟨hpreb, Pp, Ep, gb⟩ := hp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok Pq.goalN g1
-    (StatPre.of_next Pq.norm Pq.keys Pq.lax)
+    (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
   have Bq : RunBwdN (gul := gul) env code (some p) q laz sa s1 nq := bq laz th region sa s1 nq hrq hpre hok hG hg hst
   have Bp : RunBwdN (gul := gul) env code sup p nq.laz s1 sb nex := bp nq.laz nq.th region s1 sb nex hrp hpre1 Pq.ok Pq.goalN g1
-    (StatPre.of_next Pq.norm Pq.keys Pq.lax)
+    (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
   intro σ w subj rs f hW hN hRA hL hO hF hR hrun
   obtain ⟨hFp, hFq⟩ := hF.seven hc
   have hh := hinted_seven env.cod p q

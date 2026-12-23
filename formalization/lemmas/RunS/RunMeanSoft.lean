@@ -142,6 +142,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
           exact Or.inr ⟨e, he, h⟩
       lax := P.lax
       norm := P.norm
+      normB := P.normB
       keys := P.keys
       lab_new := fun q hq p hp => by
         rw [X.sofp_old _ (eo q hq)] at hp
@@ -205,7 +206,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
           | r => r)) := by
   obtain ⟨F1, F2, F3s, F3r, F3c, F4, F5⟩ := pastIf_step (gul := gul) env snd code hE hen q region hok hG hS hg h1
   have G1 := F1.goalN
-  have St1 : StatPre s1 (CGoalL.next n1.laz n1.th) region := StatPre.of_next F1.norm F1.keys F1.lax
+  have St1 : StatPre s1 (CGoalL.next n1.laz n1.th) region := StatPre.of_next F1.norm F1.keys F1.lax F1.normB
   obtain ⟨bk1, hbk1, hpar1⟩ := G1.th_blk
   have ht1 : n1.th.there < s1.g.bo := unpM_lt F1.ok (by rw [hbk1]; rfl)
   have hta1 : n1.th = jmp0 n1.th.there := by
@@ -237,7 +238,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       exact Or.inr (Or.inr hx'))
   have G2 := P12.goalN
   have St2 : StatPre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (CGoalL.next n1.laz (jmp0 s1.g.bo)) region :=
-    StatPre.of_next P12.norm P12.keys P12.lax
+    StatPre.of_next P12.norm P12.keys P12.lax P12.normB
   have pre2 : pre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) := hpre.same (s := s1) rfl (hpre.same F3s hpa)
   have g2 : Ents E (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) n1.laz :=
     fun x hx => hE.mono s1 _ x (F2 x hx) rfl (fun _ _ => rfl)
@@ -248,7 +249,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
     Names.thenP (NA2) PA2.toPostN0 (P23.names)
   have G3 := P23.goalN
-  have St3 : StatPre s3 (CGoalL.next nf.laz nf.th) region := StatPre.of_next P23.norm P23.keys P23.lax
+  have St3 : StatPre s3 (CGoalL.next nf.laz nf.th) region := StatPre.of_next P23.norm P23.keys P23.lax P23.normB
   obtain ⟨P34, g4, hbunt, hnb, hs43, F6⟩ := lazyBound_step (gul := gul) env code hE region P23.ok G3 St3 g3 h3
   have PA4 := PA3.then P34.toPostN1
   have FA4 : FamP sa s4 laz nb.laz := (FA3).then (P34.fam) PA3.re_le
@@ -280,7 +281,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
           · have := (G1.ent e1 he1).lt F1.ok
             omega) Q3
   have G4 := P34.goalN
-  have St4 : StatPre s4 (CGoalL.next nb.laz nb.th) region := StatPre.of_next P34.norm P34.keys P34.lax
+  have St4 : StatPre s4 (CGoalL.next nb.laz nb.th) region := StatPre.of_next P34.norm P34.keys P34.lax P34.normB
   have hEp : sa.g.bo ≤ s1.g.bo ∧ s1.g.bo < s4.g.bo ∧ ∀ q ∈ entries (A 0) nb.laz whole, q.o ≠ s1.g.bo := by
     have b1 := F1.bo_le
     have b2 : s1.g.bo + 1 ≤ s3.g.bo := P23.bo_le
@@ -403,7 +404,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code sup p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code sup q)
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hs : snd p bNed = false) (hnlo : ordNoLax bNed = true)
     (hc : CodeOK libT code) (htc : Drv.sockNorm b.less = true) (hvoid : b.less ≠ Sock.void)
-    {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed) :
+    {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed) (hnb : NoBNN subNed) :
     DeferLawA ans gul E (EnvIf Ev env.need) (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
       subNed := by
   intro R laz th region sx sb nex h hpa hok hG hg hS hR hreg hcn hnl hno hun
@@ -594,7 +595,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have NP : NewNeed E (rew s4 R) S5 region (softLaz (s4.g.bo + 4) subNed) := by
     rw [hS5]
     exact born_newNeed hEB (s0 := rew s4 R) PB.ok rfl _ _ region subNed
-      (fun r hr => ⟨(hreg r hr).1, hr4 r hr⟩) hnd hsc hnn hnlo' rfl rfl
+      (fun r hr => ⟨(hreg r hr).1, hr4 r hr⟩) hnd hsc hnn hnb hnlo' rfl rfl
       (by show env.need b = some (needToOrd subNed); rw [hord]; exact hbn)
       (fun r hr => by
         have h0 := hNB r (PB.defs r (hreg r hr).2 (hnl r hr) (hno r hr))
@@ -760,8 +761,8 @@ theorem law_meanDefer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
     (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
     LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) :=
-  law_meanDefer_of (gul := gul) env snd code sup p b q body k bNed hE hk hbn (fun _ hnd hord hnn =>
+  law_meanDefer_of (gul := gul) env snd code sup p b q body k bNed hE hk hbn (fun _ hnd hord hnn hnb =>
     defer_soft (gul := gul) env snd code hE hEB hen _ _ p q b body k hp.next hq.next hbn hs (hen.nolax b _ hbn) hc htc hvoid hnd
-      hord hnn)
+      hord hnn hnb)
 
 end Formalization.SkaModel.RunSpec

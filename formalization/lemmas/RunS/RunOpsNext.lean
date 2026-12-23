@@ -98,6 +98,7 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
   blk := fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq
   lax := laxOK_iff.2 ⟨rfl, fun e he => by cases he⟩
   norm := ⟨trivial, fun q hq => by cases hq⟩
+  normB := ⟨trivial, fun e he => by cases he⟩
   keys := keysOK_ofSure _
   lab_new := fun q hq => by cases hq
   req_old := ReqOld.of_eq (fun o ho => X.soft_old o ho)
@@ -132,7 +133,7 @@ theorem oneB_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           | some (Tone.zero v) => KS (gul := gul) w s3 (CGoalL.next (ofSure (lazyReg rA)) (jmp0 ob)) v f1 rs
           | r => r) := by
   obtain ⟨hpb, Pp, Ep, gb⟩ := hp _ _ region _ sb nex h hp3 Pq.ok Pq.goalN (Ents.ofSure E _ _)
-    (StatPre.of_next Pq.norm Pq.keys Pq.lax)
+    (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
   refine ⟨hpb, Pq.then Pp, gb, ?_⟩
   intro σ w subj rs n f hW hN hRA hO hFp hR hSp
   have hW1 : WOld w s3 (ofSure (lazyReg rA) :: rs.map (·.1)) := WOld.post Pq hW
@@ -319,6 +320,7 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
         blk := fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq
         lax := laxOK_iff.2 ⟨rfl, fun e he => by cases he⟩
         norm := ⟨trivial, fun q hq => by cases hq⟩
+        normB := ⟨trivial, fun e he => by cases he⟩
         keys := keysOK_ofSure _
         lab_new := fun q hq => by cases hq
         th_lax := fun _ _ => rfl
@@ -1380,6 +1382,7 @@ theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region
   blk := fun o ho h => Pq.blk o ho (Pp.blk o (Nat.lt_of_lt_of_le ho Pq.bo_le) h)
   lax := Pp.lax
   norm := Pp.norm
+  normB := Pp.normB
   keys := Pp.keys
   lab_new := fun q hq p hp => by
     rcases Pp.lab_new q hq p hp with h | ⟨e, he, p', hp', hpo⟩

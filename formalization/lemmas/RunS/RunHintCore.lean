@@ -270,6 +270,7 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         (by rw [eR]; exact hG.nodup)
         (by have := hst.lax nf.laz (List.mem_singleton.2 rfl); simpa [laxOK, Sure.bunt, hned, laxIn] using this)
         ⟨trivial, (hst.norm nf.laz (List.mem_singleton.2 rfl)).2⟩
+        ⟨trivial, (hst.normB nf.laz (List.mem_singleton.2 rfl)).2⟩
         (hst.keys nf.laz (List.mem_singleton.2 rfl))
         (fun t ht hn hj => (hj.emit ⟨[], [], Termin.hop nf.th⟩ (by simp [finTargets]; exact hn)).same rfl rfl)
         (fun x h => NoDef.same (s := emitS s ⟨[], [], Termin.hop nf.th⟩)

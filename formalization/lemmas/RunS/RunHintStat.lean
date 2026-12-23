@@ -124,7 +124,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
           | r => r)) := by
   obtain ⟨F1, F2, F3s, F3r, F3c, F4, F5⟩ := pastIf_step (gul := gul) env snd code hE hen q region hok hG hS hg h1
   have G1 := F1.goalN
-  have St1 : StatPre s1 (CGoalL.next n1.laz n1.th) region := StatPre.of_next F1.norm F1.keys F1.lax
+  have St1 : StatPre s1 (CGoalL.next n1.laz n1.th) region := StatPre.of_next F1.norm F1.keys F1.lax F1.normB
   obtain ⟨bk1, hbk1, hpar1⟩ := G1.th_blk
   have ht1 : n1.th.there < s1.g.bo := unpM_lt F1.ok (by rw [hbk1]; rfl)
   have hta1 : n1.th = jmp0 n1.th.there := by
@@ -156,7 +156,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
       exact Or.inr (Or.inr (Or.inl hx')))
   have G2 := P12.goalN
   have St2 : StatPre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (CGoalL.next n1.laz (jmp0 s1.g.bo)) region :=
-    StatPre.of_next P12.norm P12.keys P12.lax
+    StatPre.of_next P12.norm P12.keys P12.lax P12.normB
   have pre2 : pre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) := hpre.same (s := s1) rfl (hpre.same F3s hpa)
   have g2 : Ents E (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) n1.laz :=
     fun x hx => hE.mono s1 _ x (F2 x hx) rfl (fun _ _ => rfl)
@@ -168,7 +168,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
       (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
     Names.thenP (NA2) PA2.toPostN0 (P23.names)
   have G3 := P23.goalN
-  have St3 : StatPre s3 (CGoalL.next nf.laz nf.th) region := StatPre.of_next P23.norm P23.keys P23.lax
+  have St3 : StatPre s3 (CGoalL.next nf.laz nf.th) region := StatPre.of_next P23.norm P23.keys P23.lax P23.normB
   obtain ⟨P34, g4, hbunt, hnb, hs43, F6⟩ := lazyBound_step (gul := gul) env code hE region P23.ok G3 St3 g3 h3
   have PA4 := PA3.then P34.toPostN1
   have FA4 : FamP sa s4 laz nb.laz := (FA3).then (P34.fam) PA3.re_le
@@ -177,7 +177,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
       (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
     Names.thenP (NA3) PA3.toPostN0 (P34.names)
   have G4 := P34.goalN
-  have St4 : StatPre s4 (CGoalL.next nb.laz nb.th) region := StatPre.of_next P34.norm P34.keys P34.lax
+  have St4 : StatPre s4 (CGoalL.next nb.laz nb.th) region := StatPre.of_next P34.norm P34.keys P34.lax P34.normB
   obtain ⟨bk4, hbk4, hpar4⟩ := G4.th_blk
   have ht4 : nb.th.there < s4.g.bo := unpM_lt P34.ok (by rw [hbk4]; rfl)
   cases (emit_eq s4 _ P34.ok.nodrop).symm.trans h5

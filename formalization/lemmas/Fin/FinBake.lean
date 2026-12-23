@@ -29,48 +29,9 @@ variable {σ : Type}
 
 /-! ## 0. Small facts -/
 
-/-- No `%both` of the need has two `%none` halves (`+need-ord-alloc-regs` crashes on one, Hoon 6743, as it does on
-a `%pair` of two `%none`s: `NoPNN`). -/
-def NoBNN : Need → Prop
-  | Need.pair p q => NoBNN p ∧ NoBNN q
-  | Need.both _ h t => ¬(h = Need.none ∧ t = Need.none) ∧ NoBNN h ∧ NoBNN t
-  | Need.lax _ _ h t => NoBNN h ∧ NoBNN t
-  | _ => True
-
-theorem alloc_noBNN : ∀ (lo : NeedOrd) (g g' : Gen TM) (l : Need), needOrdAllocRegs lo g = some (l, g') → NoBNN l
-  | NeedOrd.none, g, g', l, h => by
-    have h' : some (Need.none, g) = some (l, g') := h
-    cases h'; trivial
-  | NeedOrd.this, g, g', l, h => by
-    have h' : some (Need.this g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (l, g') := h
-    cases h'; trivial
-  | NeedOrd.pair p q, g, g', l, h => by
-    rw [needOrdAllocRegs] at h
-    obtain ⟨hh, g1, e1, h⟩ := bindC_some h
-    obtain ⟨tt, g2, e2, h⟩ := bindC_some h
-    by_cases hc : hh = Need.none ∧ tt = Need.none
-    · rw [if_pos hc] at h; cases h
-    · rw [if_neg hc] at h
-      obtain ⟨rfl, rfl⟩ := pureC_some h
-      exact ⟨alloc_noBNN p g g1 hh e1, alloc_noBNN q g1 g2 tt e2⟩
-  | NeedOrd.both p q, g, g', l, h => by
-    rw [needOrdAllocRegs] at h
-    obtain ⟨r, g0, e0, h⟩ := bindC_some h
-    obtain ⟨hh, g1, e1, h⟩ := bindC_some h
-    obtain ⟨tt, g2, e2, h⟩ := bindC_some h
-    by_cases hc : hh = Need.none ∧ tt = Need.none
-    · rw [if_pos hc] at h; cases h
-    · rw [if_neg hc] at h
-      obtain ⟨rfl, rfl⟩ := pureC_some h
-      exact ⟨hc, alloc_noBNN p g0 g1 hh e1, alloc_noBNN q g1 g2 tt e2⟩
-  | NeedOrd.lax p q, g, g', l, h => by
-    rw [needOrdAllocRegs] at h
-    obtain ⟨g0r, g0, e0, h⟩ := bindC_some h
-    obtain ⟨r, g0', e0', h⟩ := bindC_some h
-    obtain ⟨hh, g1, e1, h⟩ := bindC_some h
-    obtain ⟨tt, g2, e2, h⟩ := bindC_some h
-    obtain ⟨rfl, rfl⟩ := pureC_some h
-    exact ⟨alloc_noBNN p g0' g1 hh e1, alloc_noBNN q g1 g2 tt e2⟩
+/- `NoBNN` (no `%both` of two `%none`s) and `alloc_noBNN` (`+need-ord-alloc-regs` makes none) were stated here
+(track FIN, 2026-12-17); since 2026-12-23 they are `NoBNN` of `lemmas/Run/Run.lean` and `alloc_noBNN` of
+`lemmas/RunS/RunLaxOrd.lean`, word for word (track RN1, run 44: the field `normB` of the walk). -/
 
 /-- The loads put on a store: the list is in the Hoon's order (each load was put on the FRONT of `imm`), so its
 last element is put first. -/

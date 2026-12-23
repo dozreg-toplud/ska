@@ -504,6 +504,12 @@ theorem copyPost_tidy {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {n
     (X1 : laxOK first.laz = true) (X2 : laxOK second = true) : Tidy nex.laz ∧ laxOK nex.laz = true :=
   copyL_tidy (liftS_soft h).2 T1 T2 X1 X2
 
+/-- The need that `+copy` hands back keeps the `%both` half of the normal form (`NormB`). -/
+theorem copyPost_normB {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
+    (h : liftS (copyL first second) s = some (nex, s')) (N1 : NormA first.laz) (N2 : NormA second)
+    (B1 : NormB first.laz) (B2 : NormB second) : NormB nex.laz :=
+  copyL_normB (liftS_soft h).2 N1 N2 B1 B2
+
 /-- **An entry at a soft label of the need that `+copy` hands back is an entry of one of the two needs**, with
 its need: no soft label holds an entry of both needs (`CopyPre.apart`, `+merge-ent` crashes there), so `+copy`
 merges nothing at a soft label. -/
