@@ -40,6 +40,29 @@ links to the pill's `+he-sock`), `registerFast := Total.registerFastN` (the tota
 `softSpot` stays a parameter: no law of the tracks reads it; the pill's is `Compiler.softSpotF`
 (`lemmas/Compiler/SoftSpot.lean`, linked there; that file is outside the audit set, so it is not imported here).
 
+THE DATA BINDERS of `fullTop`, each with what pins it.  `Ska.Full` names none of them; their owner is the owner of
+the pill link (track PIL), who chooses them so that `hd0` and `hpm` hold.
+
+* `M` with `[Treap M]`: the maps of the model's state (`long`, the three caches).  Pinned by `B` (its type is
+  `StBridge (StX M H)`): the nouns of the pill's `+by` maps have to read as an `M`.  The laws of the tracks hold
+  at every `Treap`.
+* `H`: the type of `jets-hot` in the state.  Pinned by `B`.  No law reads a value of it: the jetted root of a
+  `%full` poke is `jetRootN` (never taken), and `%jets` is not issued.
+* `B : StBridge (StX M H)`: `dec` reads the state of a compiler's inner core, `enc` puts one back, `dec_enc`.
+  Pinned by `hd0` (the pill's `cor` reads as the empty state) and by `hpm` (the core the Nock poke leaves is
+  `B.enc cr st'` of the state the model leaves).
+* `A0 : Arms ..`: the arms that the three issued pokes do not call.  `armsI` replaces every arm they call
+  (`skaPoke`, `sccOf`, `compileUnary`, `compileScc`, `jetRoot`, `fastPoke`), and `pokeSF` replaces `optimize` by
+  `optArm passesH`; what is left of `A0` is `jetsPoke`.  Pinned by NOTHING: any value does.
+* `softSpot : Noun → Option Noun`: the model of `+soft-spot`, the one field of the environment the top leaves
+  free.  Pinned by `hpm`.  The pill's is `Compiler.softSpotF` (`lemmas/Compiler/SoftSpot.lean`, linked there to
+  the pill's arm; BY READING here: that file is outside the audit set, so it is not imported and no theorem of
+  this file names it).
+* `fold frozen : Bool`: the two flags of the baking half of `+ska-poke` (`bake-mode`).  Pinned by `hpm`.  The old
+  instance read the Hoon as `fold := true`, `frozen := false` (`lemmas/Glue/Instance17.lean` 39); by reading,
+  not checked against the present pill.
+* `hot : H`: `jets-hot` of the pill's core.  Pinned by `hd0`.
+
 FROM `Gap` TO `Full`, WHAT IS READ AND ITS STATUS (nothing in this step is owed):
 
 * `Assembly.CueRoot` (the cue of the pill is `root`): theorem `Assembly.cueRoot` (`Pill.Cue.cue_pill`), read
