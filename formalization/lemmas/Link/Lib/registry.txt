@@ -5,3 +5,4 @@
 #   simp     TEXT is the name of an unconditional equation (it joins the simp set of every caller)
 #   rw       TEXT is the term a caller rewrites with: the theorem applied to `lib`, `_` for what unifies, and a
 #            `(by ..)` for each side condition, written out
+s15/flop | Pill.flop.battery | simp | flop_l2
