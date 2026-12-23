@@ -17,6 +17,8 @@ import lemmas.Link.Lib.Rep
 import lemmas.Link.Lib.SetOps
 import lemmas.Link.Lib.MapOps
 import lemmas.Link.Lib.TSet
+import lemmas.Link.Lib.JugOps
+import lemmas.Link.Lib.RunBy
 
 /-!
 # The library links of track LIB (the 222 library arms the compiler reaches)
