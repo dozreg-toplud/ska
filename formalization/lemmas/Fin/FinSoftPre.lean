@@ -127,14 +127,16 @@ theorem S1All.s1Pre {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL
 
 /-- **The fold over `+coerce-lazy` from `S1All`**: the checked walk returns with the state of the model, and at
 that state `PreR`, `TriesAll` and `StartOK` of every open call at the entry jump hold (the conclusion of
-`Total.SoftPre`). -/
+`Total.SoftPre`), and (REQ-SHAPE) of the recorded requests (`RI.sh` of the walk; its third conjunct is the fact
+`pre` of `RetPre`). -/
 theorem S1All.walk {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL LS} (A : S1All need s1 nex)
     {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
     (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
     coerceLazyLT nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3) ∧
-      ∃ P, PreR need s3 P ∧ TriesAll s3 ∧
-        ∀ x e, HoonMap.get s3.soft x = some e → StartOK ⟨s3.g, s3.soft, HoonMap.empty⟩ x e (jmp0 nex.th.there) := by
+      (∃ P, PreR need s3 P ∧ TriesAll s3 ∧
+        ∀ x e, HoonMap.get s3.soft x = some e → StartOK ⟨s3.g, s3.soft, HoonMap.empty⟩ x e (jmp0 nex.th.there)) ∧
+      ReqShAll s3 := by
   have R := A.st
   have h1 := A.s1Pre
   have hf := collapseShapeS_fresh hcol
@@ -149,10 +151,10 @@ theorem S1All.walk {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL
     unfold KeysOK entries at this
     rw [List.map_map] at this
     exact this
-  obtain ⟨T, P', hW, hX, -, -⟩ := walk_T hco hw.1 hR2 R.ok.dom.nodes R.thNoLab hK
+  obtain ⟨T, P', hW, hX, hRI, -⟩ := walk_T hco hw.1 hR2 R.ok.dom.nodes R.thNoLab hK
     (fun e he => ⟨fun p hp c hc' => (A.entR e he p hp c hc').shape,
       fun p hp c hc' q hq => A.nod.2 e.o p hp c hc' q hq⟩)
-  exact ⟨T, P', hW.pre, hW.tries, fun x e he => hX.start HoonMap.empty he (hw.2.1 x)⟩
+  exact ⟨T, ⟨P', hW.pre, hW.tries, fun x e he => hX.start HoonMap.empty he (hw.2.1 x)⟩, hRI.sh⟩
 
 /-- **The conclusion of `Total.SoftPre` is a theorem under the premises of the law of the walk**: at every
 compile whose code table and environment have `CodeOK`, `EnvOK`, `SureRead` and `Cls` of the nomm. -/
@@ -165,7 +167,7 @@ theorem softPre_cls {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Be
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
     ∃ P, PreR env.need s3 P ∧ TriesAll s3 ∧
       ∀ x e, HoonMap.get s3.soft x = some e → StartOK ⟨s3.g, s3.soft, HoonMap.empty⟩ x e (jmp0 nex.th.there) :=
-  ((s1All_of_cls (gul := gul) hc hen hsr hcl hrun).walk hcol hco).2
+  ((s1All_of_cls (gul := gul) hc hen hsr hcl hrun).walk hcol hco).2.1
 
 /-- **`Total.SoftPre` with the premises of the law of the walk**: `CodeOK` of the table, `EnvOK` and `SureRead`
 of the environment, normal socks at the bells of the calls and `%mean`s of the nomm ((CAPE-NORM)), and no `%void`
@@ -202,7 +204,7 @@ def S1Static : Prop :=
 /-- **`Total.SoftPre` from (S1-STATIC).** -/
 theorem softPre_of_static (h : S1Static) : Total.SoftPre := by
   intro env code nm nex s1 cape nedF g2 s3 _ _ hsof hh hc ha hrun hpre hcol hco
-  exact ((h env code nm nex s1 hsof hh hc ha hrun hpre).walk hcol hco).2
+  exact ((h env code nm nex s1 hsof hh hc ha hrun hpre).walk hcol hco).2.1
 
 end Formalization.SkaModel.RunSpec
 
