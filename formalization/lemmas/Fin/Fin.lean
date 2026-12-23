@@ -133,4 +133,29 @@ def SoftLaw (b : Bell) (g : Gen TM) (ned : Need) (o : Nat) (g' : Gen TM) (nd : N
     | Option.none => ∃ x, Reb (needToOrd nd) b.less subj x ∧
         runFrom O (unpM g') [] scry st m' trace (jmp0 first) = O.call st b true [x] trace scry
 
+/-- **The fall of a pessimized straight, as a fact of the subject** (run nineteen; the text of the backward
+track): `str` is the entry by arguments of the bell `b`, `vals` the split of `subj` by its need.  The need of the
+bell in the table is the need of the straight, and for EVERY oracle, state, trace and scry gate the run of the
+straight is the call of the bell itself by subject on a noun rebuilt from the subject (`Reb`, per oracle as
+`softCons_sem` is stated).  Decided by the subject and the baked need of the code alone (`SoftLaw`, the case
+`none`), before any oracle is asked. -/
+def IsFall (need : Bell → Option NeedOrd) (b : Bell) (str : Straight TM) (subj : Noun) (vals : List Noun) : Prop :=
+  need b = some str.need ∧
+  ∀ {σ : Type} (O : Oracle σ) (st : σ) (t : Trace) (g : Noun),
+    ∃ y, Reb str.need b.less subj y ∧ execEntry libT O st str vals t g = O.call st b true [y] t g
+
+/-- **(FIN) at one straight, disjunctive** (run nineteen, the ruling of 2026-12-23): on a subject that fits the
+sock of the bell and splits by the need of the straight, EITHER the straight falls (`IsFall`: the law is silent,
+the reader of the contract answers the call by subject itself), OR the law of `FinAt` holds against an oracle
+with NO slack (`OracleAt O code need fuel 0`).  The nomm `nm` need not be the nomm of the code table.  `FinAt`
+follows where it is (`FinAtF.toAt`, `FinFall.lean`). -/
+def FinAtF (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM)
+    (gul : Noun := A 0) : Prop :=
+  ∀ (subj : Noun) (vals : List Noun), SkaModel.Fits b.less subj → split str.need subj = some vals →
+    IsFall need b str subj vals ∨
+    ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (fuel : Nat),
+      OracleAt (gul := gul) O code need fuel 0 → Fits (gul := gul) code nm subj →
+      (nommF libT gul code fuel trace subj nm).isSome = true →
+      blur ((execEntry libT O st str vals trace gul).map (·.1)) = blur (nommF libT gul code fuel trace subj nm)
+
 end Formalization.SkaModel.RunSpec
