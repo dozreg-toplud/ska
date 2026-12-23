@@ -261,7 +261,8 @@ theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
       softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1) →
       softTriesP topsC = [])
     (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit o e s.g = some ((), g')) :
-    MidN g' ent giv (reqOps (HoonMap.del s.soft o)) := by
+    MidN g' ent giv (reqOps (HoonMap.del s.soft o)) ∧
+      ∀ N0, N0 ≤ s.g.re → CallLt N0 e → Census s.g g' N0 (fun _ => False) := by
   have hok := hA.ok
   have hinj := headInj_of hA
   have hR := (hA.call o e he).req
@@ -426,6 +427,62 @@ theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
         · exact ⟨b, hb0, rfl, rfl⟩
       have hdel : ∀ k, reqOps (HoonMap.del s.soft o) k = if k = e.head then [] else reqOps s.soft k :=
         fun k => reqOps_del hinj he k
+      -- the census (second conclusion): the head block gains the ops of the cuts and the moves, whose registers
+      -- are sources or needs of the requests (below `N0`) or made by the cuts; every end and parameter stays
+      have hcen : ∀ N0, N0 ≤ s.g.re → CallLt N0 e → Census s.g
+          { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) }
+          N0 (fun _ => False) := by
+        intro N0 hN hC
+        have hdl : ∀ d ∈ (opsC ++ softMoves topsC).filterMap aliasDst, d < N0 ∨ s.g.re ≤ d := by
+          intro d hd
+          rcases wdst d hd with ⟨q, hq, c⟩ | c
+          · exact Or.inl ((hC.2.2 q hq).2 d c)
+          · exact Or.inr c.1
+        have hnew : ∀ op ∈ opsC ++ softMoves topsC, ∀ x ∈ poleRegs op, x < N0 ∨ s.g.re ≤ x := by
+          intro op hop x hx
+          rcases regs_cases hx with c | c
+          · obtain ⟨i, hi⟩ := List.getElem?_of_mem hop
+            rcases wrd.get i op x hi c with ⟨q, hq, e'⟩ | c'
+            · left
+              rw [e']
+              exact (hC.2.2 q hq).1
+            · obtain ⟨y, hy, hyd⟩ := List.mem_filterMap.1 c'
+              exact hdl x (List.mem_filterMap.2 ⟨y, List.mem_of_mem_take hy, hyd⟩)
+          · exact hdl x (List.mem_filterMap.2 ⟨op, hop, c⟩)
+        refine ⟨hle, hcd, fun _ h => h.elim, ?_, ?_, ?_, ?_, ?_⟩
+        · -- keep
+          intro k b0 hb0
+          show ∃ b, HoonMap.get (HoonMap.put g1.blocks e.head
+            (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin)) k = some b ∧ b.par = b0.par
+          rw [hget]
+          by_cases hk : k = e.head
+          · rw [if_pos hk]
+            rw [hk, hbH] at hb0
+            cases hb0
+            exact ⟨_, rfl, hpH.symm⟩
+          · rw [if_neg hk]
+            exact ⟨b0, hb0, rfl⟩
+        · -- ops
+          intro k b p hb hp
+          rcases hcase k b hb with ⟨_, hbe⟩ | ⟨_, hb0⟩
+          · rw [hbe] at hp
+            rcases List.mem_append.1 hp with c | c
+            · exact Or.inl ⟨e.head, bH, hbH, c⟩
+            · exact Or.inr (cenNew_of_regs (hnew p c))
+          · exact Or.inl ⟨k, b, hb0, hp⟩
+        · -- fin
+          intro k b r hb hr
+          obtain ⟨b0, hb0, hfin, _⟩ := hold k b hb
+          exact Or.inl ⟨k, b0, hb0, by rw [hfin]; exact hr⟩
+        · -- arg
+          intro k b j r hb hj hr
+          obtain ⟨b0, hb0, hfin, _⟩ := hold k b hb
+          exact Or.inl ⟨k, b0, j, hb0, by rw [hfin]; exact hj, hr⟩
+        · -- non
+          intro k b j hb hj _
+          obtain ⟨b0, hb0, hfin, _⟩ := hold k b hb
+          exact Or.inl ⟨k, b0, hb0, by rw [hfin]; exact hj⟩
+      refine ⟨?_, hcen⟩
       refine ⟨?_, ?_, ?_, ⟨?_, ?_⟩, ⟨hM.given.1, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_⟩, hdr, ?_, ?_, ?_, ?_, ?_⟩
       rotate_right 2
       · -- psrc
