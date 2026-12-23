@@ -439,6 +439,7 @@ theorem knowGo_nf_some (fold : Bool) (dat : Bell → Option Datum) :
     obtain ⟨a, ha⟩ := ihv hn.2.1 sub st
     obtain ⟨b, hb⟩ := ihq hn.2.2 sub a.2
     obtain ⟨s, hs⟩ := darn_some b.1.2.sock a.1.2.sock hn.1
+    rw [← darnK_of_ne b.1.2.sock a.1.2.sock b.1.2.src a.1.2.src hn.1] at hs
     simp only [knowGo, ha, hb, Option.bind_some]
     split
     · exact ⟨_, rfl⟩
@@ -674,11 +675,11 @@ theorem knowGo_meets (fold : Bool) (dat : Bell → Option Datum)
       split at hu
       · rename_i x y hx hy
         exact ⟨⟨u, rfl, darn_fits (fits_of_only (knowGo_lit _ _ _ _ _ _ _ hb y hy) mb)
-          (fits_of_only (knowGo_lit _ _ _ _ _ _ _ ha x hx) ma) hu hs'⟩, sb⟩
+          (fits_of_only (knowGo_lit _ _ _ _ _ _ _ ha x hx) ma) hu (darnK_some hs')⟩, sb⟩
       · cases hu
     · simp only [Option.map_eq_some_iff] at h
       obtain ⟨s, hs1, rfl⟩ := h
-      exact ⟨meets_darn mb ma hs1 hs', sb⟩
+      exact ⟨meets_darn mb ma (darnK_some hs1) (darnK_some hs'), sb⟩
   | n11s tag q body ihq =>
     intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.map_eq_some_iff] at h h'

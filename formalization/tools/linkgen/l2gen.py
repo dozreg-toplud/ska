@@ -257,6 +257,12 @@ FOLDS = {
     # `turn_l2` with the gate run as Nock would take the call with an `F` that is no model text).
     'turnT_l2': dict(kind='turn', part=False, bat='Pill.turn.battery', first=True),
     'turnM_l2': dict(kind='turn', part=True, bat='Pill.turn.battery', first=True),
+    # the folds of a TEST gate (track PG; lemmas/Link/Lib/Lists.lean): `pn` and the test `p`, a total gate whose
+    # product is a flag; the two forms of the gate as for `+turn` (`step` = the Bool of the model at the item)
+    'lien_l2': dict(kind='test', part=False, bat='Pill.lien.battery', first=True),
+    'levy_l2': dict(kind='test', part=False, bat='Pill.levy.battery', first=True),
+    'skim_l2': dict(kind='test', part=False, bat='Pill.skim.battery', first=True),
+    'skip_l2': dict(kind='test', part=False, bat='Pill.skip.battery', first=True),
 }
 for _f in FOLDS.values(): STDLEM.setdefault(_f['bat'], dict(fold=True))
 
@@ -547,6 +553,28 @@ def spec_of(arm, bells=()):
             sp['trap'] = dict(d, **sp.get('trap', {}))
             if 'door' not in sp and '{door}' in d['subj']: sp['door'] = True
         elif 'trap' in sp: sys.exit('%s: the trap entry has no `subj` and none is derived from the Hoon' % arm)
+    if 'trap' in sp and '{part:' in sp['trap'].get('subj', ''):
+        # A LEAF `{part:NAME}` (run eight; helper k3's `+laze-split-sure` hands the bell of the gate of `+split-sure`
+        # to `+roll`: ONE bell in two gates, which knows of the gate it stands in what the two have in common): the
+        # noun NAME is free and the theorem takes "what the bell knows of that place" as a hypothesis, which a
+        # caller closes from its own noun by evaluation (`den_fit!`)
+        tsub_ = parse_subj(sp['trap']['subj'])
+        hy_ = list(sp.get('hyps', []))
+        for x in subj_leaves(tsub_):
+            if x.startswith('{part:'):
+                pth = subj_path(tsub_, (x,))
+                h = '(hk_%s : den st (K.slotP st [%s] «%s».row.k) %s)' % (x[6:-1], ', '.join('true' if b else 'false' for b in pth), arm, x[6:-1])
+                if h not in hy_: hy_.append(h)
+        sp['hyps'] = hy_
+    if 'bunt' in sp:
+        # THE `$` OF A MOLD `+$`, CALLED FOR ITS BUNT (run eight; the bell knows its sample, which is the bunt: the
+        # default sample of a mold gate): `bunt` = the Lean text of that noun (the encoding of the model's default
+        # value, or the literal), `lit` = the same noun written out in `C` / `A` (the run is on the literal; the two
+        # are equal by `rfl`).  The theorem: for `sam = BUNT`, the gate on `sam` returns `BUNT`; a caller closes
+        # `sam = BUNT` by `rfl` whatever way its own run wrote the constant
+        b_ = sp['bunt']; l_ = sp.get('lit', b_)
+        sp = dict(dict(binders='(sam : Noun) (hs : sam = %s)' % b_, sample='sam', call=b_, renc='{}', rtype='Noun', recursive=False,
+                       open='subst hs' + ('; rw [show (%s) = %s from (by first | rfl | kernel_rfl)]' % (b_, l_) if l_ != b_ else '')), **sp)
     tarm = arm + '/^0/$'
     if arm.endswith('/$') and tarm in bells and not any(k in sp for k in ('call', 'open', 'roll', 'fold', 'trap', 'opaque')):
         tsp = spec_of(tarm)
@@ -614,19 +642,59 @@ def turn_alt(fo, F, sp, arms, door):
     else:
         if F['part']: sys.exit('fold: an inlined gate (`step`) is linked by turnT_l2 only')
         iname, imold = fo['item']
-        gres = mold(fo['res'])
+        gres = mold(fo.get('res', '?') if F['kind'] == 'test' else fo['res'])
         pty = mold(imold)[0]
         pn = mold(imold)[1].format('p')
         step = re.sub(r"(?<![\w.])%s(?![\w'])" % re.escape(iname), 'p', fo['step'])
         for x in mold(imold)[2] + gres[2] + sp.get('extra', []) + ['listNoun']:
             if x not in encs: encs.append(x)
-        run = 'simp [nock_exec, flag, %s, *]; done' % ', '.join(encs)
-        hf = '(intro p hp gul tr; refine minkR_of_nock lib gul tr ?_; first | (%s) | (cases p; %s))' % (run, run)
+        # `open=[NAME ..]`: what only the run of the gate unfolds (its formula where the table writes it by a name
+        # of lemmas/Pill, an encoder the arm keeps folded); a test in the gate: its cases (see roll_inl_alt)
+        # a test gate whose product is the flag of a Nock `5` itself: `eqCode` is opened (under a `6` it never stands)
+        run0 = 'simp [nock_exec, flag, %s, *]' % ', '.join(encs + [x for x in fo.get('open', []) + (['eqCode'] if F['kind'] == 'test' else []) if x not in encs])
+        run = '%s; done' % run0
+        cas = '%s; split <;> simp [nock_exec, eq_comm, *]; done' % run0
+        hf = ('(intro p hp gul tr; refine minkR_of_nock lib gul tr ?_; first | (%s) | (%s) | (cases p; first | (%s) | (%s)))'
+              % (run, cas, run, cas))
     encs += [x for x in gres[2] if x not in encs]
     encs += [x for x in ('listNoun',) if x not in encs]
-    named = ['(pn := fun (p : %s) => %s)' % (pty, pn), '(pb := fun (y : %s) => %s)' % (gres[0], gres[1].format('y')),
-             '(%s := fun (p : %s) => %s)' % ('g' if F['part'] else 'F', pty, step)]
+    if F['kind'] == 'test':
+        named = ['(pn := fun (p : %s) => %s)' % (pty, pn), '(p := fun (p : %s) => %s)' % (pty, step)]
+    else:
+        named = ['(pn := fun (p : %s) => %s)' % (pty, pn), '(pb := fun (y : %s) => %s)' % (gres[0], gres[1].format('y')),
+                 '(%s := fun (p : %s) => %s)' % ('g' if F['part'] else 'F', pty, step)]
     return ('(l2_rw (%s lib %s) (first | assumption | rfl | %s | (simp [%s]; done)))' % (fo['thm'], ' '.join(named), hf, ', '.join(encs)))
+
+
+def roll_inl_alt(fo, F, sp):
+    """THE INLINED GATE OF A `+roll` (track PG): `fold=dict(thm='roll_l2', item=(NAME, MOLD), acc=(NAME, MOLD),
+    step='LEAN TEXT')`.  The gate has no bell of its own (its Nock stands in the bell of `+roll`); `step` is its model
+    on the item and the accumulator, a total function: `gf := fun p s => some STEP`.  The link of the gate is the run
+    of its Nock (`minkR_of_nock` + `simp` over the molds' lists and the arm's `extra`).  The theorem's `hr`, that the
+    model's fold returns, must stand as a hypothesis of that very fold (a `pre` line of the entry, from a lemma that
+    says what the fold is in the model's words): `L.foldlM (fun ACC ITEM => some STEP) s0 = some r`.
+    `open=[NAME ..]` of the key: what the run of the gate unfolds and the arm's own steps do not (the gate's formula
+    where the table writes it by its name of lemmas/Pill, `Pill.recursive_call.cnt`; an encoder that the arm keeps
+    folded, `Ana.identNoun`)."""
+    if fo['thm'] != 'roll_l2': sys.exit('fold: an inlined gate (`step`) of a fold is linked by roll_l2 only')
+    (iname, imold), (aname, amold) = fo['item'], fo['acc']
+    ie, ae = mold(imold), mold(amold)
+    ren = lambda txt: re.sub(r"(?<![\w.])%s(?![\w'])" % re.escape(aname), 's',
+                             re.sub(r"(?<![\w.])%s(?![\w'])" % re.escape(iname), 'p', txt))
+    encs = []
+    for x in ie[2] + ae[2] + sp.get('extra', []) + ['listNoun']:
+        if x not in encs: encs.append(x)
+    run = 'simp [nock_exec, flag, %s, *]' % ', '.join(encs + [x for x in fo.get('open', []) if x not in encs])
+    # a test of the gate leaves an `if` on each side (the formula's and the model's, which may read the equation
+    # the other way round): the cases of the first, the second by the case's hypothesis.  No `simp_all`: among the
+    # arm's hypotheses it runs out of recursion depth, an error that `first` does not catch
+    fin = "(%s; done) | (%s; split <;> simp [nock_exec, eq_comm, *]; done)" % (run, run)
+    hf = ("(intro p hp s s' hi h gul tr; injection h with h; subst h; refine minkR_of_nock lib gul tr ?_; "
+          "first | %s | (cases p; first | %s))" % (fin, fin))
+    named = ['(pn := fun (p : %s) => %s)' % (ie[0], ie[1].format('p')), '(toN := fun (s : %s) => %s)' % (ae[0], ae[1].format('s')),
+             '(gf := fun (p : %s) (s : %s) => some (%s))' % (ie[0], ae[0], ren(fo['step'])), '(I := fun _ => True)']
+    return ('(l2_rw (roll_l2 lib %s) (first | assumption | rfl | trivial | (intros; trivial) | %s | (simp [%s]; done)))'
+            % (' '.join(named), hf, ', '.join(encs)))
 
 
 def fold_alt(fo, sp, arms, door):
@@ -640,7 +708,8 @@ def fold_alt(fo, sp, arms, door):
     its context).  The side conditions are closed after the rewrite has fixed the nouns, in the theorem's order."""
     if fo['thm'] not in FOLDS: sys.exit('fold: no row of FOLDS (l2gen.py) for the theorem %s' % fo['thm'])
     F = FOLDS[fo['thm']]
-    if F.get('kind') == 'turn': return turn_alt(fo, F, sp, arms, door)
+    if F.get('kind') in ('turn', 'test'): return turn_alt(fo, F, sp, arms, door)
+    if 'step' in fo: return roll_inl_alt(fo, F, sp)
     gsp = spec_of(fo['gate'], arms); gname = fo['gate'][:-2]
     gtrap = gsp['trap']
     gargs = list(gtrap['vars']); gmold = dict(gargs)
@@ -823,7 +892,12 @@ def main():
         for e in MOLDTAB.values(): mods += [m for m in e.get('imports', []) if m not in mods]
         p = os.path.join(FORM, 'lemmas', 'Link', 'Mold', 'All.lean')
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        txt = '\n'.join(['import ' + m for m in sorted(mods)] + ['', '/-!', '# Every module of a mold of tools/linkgen/molds*.txt (track PIL)', '',
+        # and every module of the directory itself (run eight): a helper's file of twins or of restated links
+        # (`Keys`, `Cole`, ..) is the import of no mold entry
+        for f in sorted(os.listdir(os.path.dirname(p))):
+            m = 'lemmas.Link.Mold.' + f[:-5]
+            if f.endswith('.lean') and f != 'All.lean' and m not in mods: mods.append(m)
+        txt = '\n'.join(['import ' + m for m in sorted(mods)] + ['', '/-!', '# Every module of a mold of tools/linkgen/molds*.txt and every module of this directory (track PIL)', '',
                          'Generated by `tools/linkgen/l2gen.py --mold-index` (run by tools/linkgen/regen.sh); do not edit.  It makes',
                          '`lake build lemmas.Link.All` build the Lean side of a mold that no generated table uses yet.', '-/', ''])
         if not os.path.exists(p) or open(p, encoding='utf8').read() != txt: open(p, 'w', encoding='utf8').write(txt)
@@ -838,7 +912,7 @@ def main():
         sp_ = spec_of(arm, arms)
         nm_ = arm[:-2] if arm.endswith('/$') else arm
         mods = model_defs().get(sp_.get('model', camel((sp_['trap']['of'][:-2] if 'trap' in sp_ else nm_).split('/')[-1])).split('.')[-1], [])
-        if mods and not any(m in imports for m in mods): imports.append(mods[0])
+        if mods and 'bunt' not in sp_ and not any(m in imports for m in mods): imports.append(mods[0])    # a mold gate at its bunt has no model function
     out = ['import lemmas.Link.Gen.%s.Links' % table] + ['import ' + m for m in imports]
     out += ['', '/-', 'Generated by tools/linkgen/l2gen.py (track PIL) from the gate headers of the Hoon and the layer one of',
             'gen.py; do not edit.  Arms: %s.' % ' '.join(arms), '-/', '', 'set_option maxRecDepth 100000', 'set_option maxHeartbeats 4000000', 'set_option Elab.async false', '',
@@ -880,15 +954,24 @@ def main():
     out += ['']
     rowsimp = ', '.join('row%d_run' % r for r in rows)
     rownomm = ['«row%d/».nomm' % r for r in rows]
+    owner = []; prev_arm = None    # the arm of each item of `done`
     for arm in arms:
+        owner += [prev_arm] * (len(done) - len(owner)); prev_arm = arm
         sp = spec_of(arm, arms)
-        q = '«%s»' % arm
-        name = arm[:-2] if arm.endswith('/$') else arm
+        # A SECOND STATEMENT ON ONE ROW (run eight; key `row`): ONE bell, two models.  `'OTHER/$': dict(row='ARM/$')`
+        # is a second Hoon arm with the same formula (`+laze-ent-if` on the row of `+ent-if`: header and model are
+        # read from its own name); `'ARM/$@TAG': dict(row='ARM/$', model=.., ..)` is the same arm read at another
+        # mold (`+need-fits` at need-ordered: the header is the arm's, the entry writes `binders`, `sample`,
+        # `call`).  Layer one, the formula and the bell's knowledge are the row's; the theorem is `«NAME».l2` of
+        # the entry's own name; in tables.txt the entry stands in the layer-two list only
+        q = '«%s»' % sp.get('row', arm)
+        name = re.sub(r'/\$(@\w+)?$', r'\1', arm)
         short = name.split('/')[-1]
+        if 'bunt' in sp and short.startswith('^'): short = '%s-g%s' % (name.split('/')[-3], short[1:])     # the inner gate of a mold builder (`(set @)`)
         m = re.search(r'theorem %s\.at : tab\.get (\d+) = ' % re.escape(q), links)
         if not m: sys.exit('no row of ' + arm)
         j = int(m.group(1))
-        if 'def fol%d ' % j not in links:
+        if 'def fol%d ' % j not in links and 'def fol%d : Noun := st.env %s.row.f' % (j, q) not in out:
             out += ['/-- The Nock of `%s`. -/' % arm, 'def fol%d : Noun := st.env %s.row.f' % (j, q), '']
         trap = sp.get('trap')
         if trap:
@@ -900,7 +983,8 @@ def main():
             stale = '{door0}' in subj_leaves(tsub)
             if dpath is None: sys.exit('the subject template of %s names neither the door nor the context' % arm)
         else:
-            args, res = hoon_header(name)
+            # A MOLD GATE AT ITS BUNT (key `bunt`, run eight): no gate header to read (the arm is a `+$`)
+            args, res = ([], '*') if 'bunt' in sp else hoon_header(sp.get('hoon', name.split('@')[0]))
             # a face that is a Lean keyword (`at`), or that the model names otherwise
             args = [(sp.get('rename', {}).get(a, a), mo) for a, mo in args]
             if not any(k in sp for k in ('call', 'binders', 'sample')):
@@ -941,7 +1025,7 @@ def main():
             sys.exit('%s: the final-cache form is written for a gate of the door with a partial model that is opened (no trap, no induction yet)' % arm)
         ctx = DOOR_CTX if door else 'ctx'
         if cache is not None: ctx = DOOR_CTX.replace('fr', CACHE_FR % 'c')
-        sample = sample_noun([t[1].format(a) for (a, _), t in zip(args, tys)])
+        sample = sample_noun([t[1].format(a) for (a, _), t in zip(args, tys)]) if args else 'A 0'
         if not trap and short in SAMPLE_TREE:
             it = iter([t[1].format(a) for (a, _), t in zip(args, tys)])
             def tnoun(t):
@@ -975,13 +1059,16 @@ def main():
                         if x not in tl: tl.append(x)
                     stdl2rw.append('(l2_rw (%s) (first | %s))' % (head, ' | '.join(tl)))
                 elif 'rw' in sd: stdrw.append(sd['rw'])
-        simps = ['%s.nomm' % q] + rownomm + folds + simps + sp.get('extra', []) + stdsimp + (DOOR_SIMPS if door else [])
+        # `{row:ARM}` in `extra` is the name of that row's formula in THIS table (`fol2`): an entry never writes a
+        # row number (the row of `+murn` is 1 in one table and 2 in another)
+        xtra = [re.sub(r'\{row:([^}]*)\}', lambda m: 'fol%d' % row_of(links, m.group(1)), x) for x in sp.get('extra', [])]
+        simps = ['%s.nomm' % q] + rownomm + folds + simps + xtra + stdsimp + (DOOR_SIMPS if door else [])
         # a hypothesis `hl1 : slot? 131071 ctx = ..` no longer matches once the run has opened `ctx` into a cell (the
         # read stands as `slot? 65535 w`): the simproc of `slot?` at a literal axis, for the hypotheses too (L2M)
         if any(re.match(r'\(hl\w+ ', h) for h in sp.get('hyps', [])) and not door: simps.append('slotLit')
         simps = [x for k, x in enumerate(simps) if x not in simps[:k]]       # an `extra` that a mold names already
         sl = ', '.join(simps)
-        t = short.replace('-', '_')
+        t = short.replace('-', '_').replace('@', '_')
         out += ['/-- What the bell of `%s` knows of the context of its gate. -/' % arm,
                 'abbrev %s_ctxK : K := K.slotP st [%s] %s.row.k' % (t, ', '.join(('true' if b else 'false') for b in dpath) if trap else 'true, true', q), '',
                 'theorem %s_fol : st.env %s.row.f = fol%d := by kernel_rfl' % (t, q, j), '',
@@ -1042,12 +1129,14 @@ def main():
             def leaf(x):
                 if x in special: return special[x]
                 if x.startswith('{row:'): return 'fol%d' % row_of(links, x[5:-1])
+                if x.startswith('{part:'): return x[6:-1]
                 if x.startswith('{'):
                     if x[1:-1] not in vnames: sys.exit('subject template: %s is no variable of %s' % (x, arm))
                     return 'x_' + x[1:-1]
                 return x
             nouns = []
             for x in subj_leaves(tsub):
+                if x.startswith('{part:'): x = x[6:-1]
                 if not x.startswith('{') and x not in nouns: nouns.append(x)
             subj = subj_text(tsub, leaf)
             dctx0 = special['{door0}'] if stale else ctx
@@ -1090,8 +1179,10 @@ def main():
                 facts.append(STDFACT[cn].format(j=cj))
         decsimps = []; rwfacts = []
         callees = called_rows(links, '%s.nomm' % q)
-        for (cj, hn, lines_, ds, nargs) in done:
+        for di_, (cj, hn, lines_, ds, nargs) in enumerate(done):
             if cj not in callees: continue
+            # a statement of the file that this arm must not use (`skip` of its entry: the other statement of a row)
+            if owner[di_] in sp.get('skip', []): continue
             if ds == 'typed': lines_ = lines_[1 if door else 0]
             if ds == 'typed' or (isinstance(ds, list) and lines_):
                 # the fact on the caller's OWN context: where the callee is called on another one (an arm of the door
@@ -1229,8 +1320,9 @@ def main():
             alts += [rowfol(x) for x in sp.get('alts', [])]
             if cache is not None:
                 # A CALLEE IN THE FORM (a hypothesis of the entry, `kont` names them; later: the `.l2k` of an arm of
-                # the file): the call is abstracted out of the goal, the callee's premises closed in order, then
-                # its cache, its asks and its facts enter the context; `hRc` is `R` from `c` to the cache now
+                # the file), in the continuation form or in the `∃` text (`ArmGrow`): the call is abstracted out of
+                # the goal, the callee's premises closed in order, then its cache, its asks and its facts (`hR'`,
+                # `hP'`, with a conjunct `hA'`) enter the context; `hRc` is `R` from `c` to the cache now
                 kd = 'first | assumption | den_door | rfl | (simp [nock_exec, *]; done)' + (' | (%s)' % sp['disch'] if sp.get('disch') else '')
                 kin = ("intro c' asks hR' hP'" + (" hA'" if cache.get('conj') else '') +
                        "; (first | (replace hRc := %s _ _ _ _ _ hRc hR') | (have hRc := hR'))" % cache.get('app', 'hRt'))
@@ -1241,7 +1333,9 @@ def main():
                 alts.append("(l2_at_end; (first | (refine hk' _ _ _ hRc (by assumption) %s ?_) | (refine hk' _ _ _ (%s _) hP %s ?_)))" % (ask, cache.get('nil', 'hR0'), ask))
             for hn, nargs in rwfacts:
                 alts.append('(rw [%s %s %s])' % (hn, ' '.join(['_'] * nargs), ' '.join(['(by %s)' % dd] * nargs)))
-            alts.append('(l2_peek <;> (try l2_norm [%s]) <;> try l2_simp [%s])' % (ex, sl))
+            # (the final-cache form keeps the equation that names a computed value: the conjunct at the end of a
+            # branch is a statement about the model, which the entry's `ask` closes from the facts of the branch)
+            alts.append('(l2_peek%s <;> (try l2_norm [%s]) <;> try l2_simp [%s])' % ('k' if cache is not None else '', ex, sl))
             # a read of the context that the bell knows to be there and no hypothesis names
             alts.append('l2_ctx')
             # the Hoon recurses where the model does not (`$(a b, b a)`): layer one again

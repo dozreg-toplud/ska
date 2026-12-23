@@ -371,7 +371,7 @@ theorem knowGo_tp (fold : Bool) {dat : Bell → Option Datum} (res : Bell → So
     · cases h; exact ⟨annoTP_lit _, a2.trans b2⟩
     · simp only [Option.map_eq_some_iff] at h
       obtain ⟨s, hs', rfl⟩ := h
-      exact ⟨⟨tidy_darn b1.1 a1.1 hs', piNorm_edit b1.2 a1.2⟩, a2.trans b2⟩
+      exact ⟨⟨tidy_darn b1.1 a1.1 (darnK_some hs'), piNorm_edit b1.2 a1.2⟩, a2.trans b2⟩
   | n11s tag q body ih =>
     intro sub st r h hs
     simp only [knowGo, Option.map_eq_some_iff] at h

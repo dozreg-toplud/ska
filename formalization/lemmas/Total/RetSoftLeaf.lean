@@ -91,7 +91,7 @@ theorem simpleNextL_retB (goal : CGoalL LS) (g : Gen TM)
 /-- (SOFT-SANE) of an entry: when its label names a part, no look of the entry is inside the node of the
 part. -/
 def SoftSaneE (s : GenSf TM) (e : LazyEnt LS) : Prop :=
-  ∀ p, HoonMap.get s.sofp e.o = some p → softLook p e.sure.lok = some true
+  ∀ p, HoonMap.get s.sofp e.o = some p → softLook p e.sure.lok = some true ∧ (p.node = 0 ∨ p.pre ≠ 0)
 
 /-- `+soft-name` returns: the label is `bo-gen`. -/
 theorem softName_ret (p : SoftPart) (s : GenSf TM) :
@@ -108,10 +108,12 @@ theorem softFromEnt_ret (ax : Nat) {e : LazyEnt LS} {s : GenSf TM} (h : SoftSane
   cases hq : HoonMap.get s.sofp e.o with
   | none => exact Ret.pure ⟨rfl, KeepsS.refl s⟩
   | some p =>
-    have hl := h p hq
+    have hl := (h p hq).1
+    have hz : ¬ (p.node ≠ 0 ∧ p.pre = 0) := fun hc => (h p hq).2.elim hc.1 (fun h1 => h1 hc.2)
     refine Ret.bind (P := fun q s' => p = q ∧ s = s') ⟨p, s, by simp [softSaneGot, hq, hl], rfl, rfl⟩
       fun q s2 h2 => ?_
     obtain ⟨rfl, rfl⟩ := h2
+    simp only [if_neg hz]
     refine Ret.bind (P := fun _ s' => s' = { s with sofp := HoonMap.del s.sofp e.o }) ⟨(), _, rfl, rfl⟩
       fun _ s3 h3 => ?_
     subst h3

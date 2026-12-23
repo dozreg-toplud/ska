@@ -26,11 +26,41 @@ Above alone | s8/ska-callgraph/$/^0/above/$ | s8/ska-callgraph/$/^0/above/$
 Edit alone | s6/count-args/$ s6/need-ord-edit/$ | s6/count-args/$ s6/need-ord-edit/$
 # helper k4 (spec-k4.txt, molds-k4.txt): socks with annotations, raw nouns, the registration.  THE LAST TABLE'S
 # ENTRIES NAME ROW NUMBERS (`fol4` = has:ju, `fol5` = put:ju): its columns stay exactly these
-Ann alone | s8/uni-sock/$+ s8/knit-anno/$+ s8/patch-prod/$+ s8/msg-anno/$+ s8/msg-sock/$+ s8/norm-sock/$+ | s8/uni-sock/$ s8/knit-anno/$ s8/patch-prod/$ s8/msg-anno/$ s8/msg-sock/$ s8/norm-sock/$
+# (run eight) track PG's `+recursive-call` (entries in spec-pg.txt over k1's; the trap before the gate) stands HERE with its
+# callees `git-g`, `he-sock`: a second table that proves `+msg-sock` again cannot be imported beside this one (the
+# induction of `msgSock` makes the same auxiliary definitions under the model's name in both)
+Ann alone | s8/uni-sock/$+ s8/knit-anno/$+ s8/patch-prod/$+ s8/msg-anno/$+ s8/msg-sock/$+ s8/norm-sock/$+ s8/git-g/$ s8/he-sock/$ s8/recursive-call/$/^1/$ s8/recursive-call/$ | s8/uni-sock/$ s8/knit-anno/$ s8/patch-prod/$ s8/msg-anno/$ s8/msg-sock/$ s8/norm-sock/$ s8/git-g/$ s8/he-sock/$ s8/recursive-call/$/^1/$ s8/recursive-call/$
 Spot alone | s8/soft-spot/$/^0/$ s8/soft-spot/$ s8/safe/$ s8/fast-parent/$ | s8/soft-spot/$/^0/$ s8/soft-spot/$ s8/safe/$ s8/fast-parent/$
 RegT alone | s8/index-arms/$/^0/$+ s8/index-arms/$+ s8/register-template/$/^0/$+ s8/register-template/$+ | s8/index-arms/$/^0/$ s8/index-arms/$ s8/register-template/$/^0/$ s8/register-template/$
 # track DRV's arms of the driver (entries in spec-d.txt, the Lean side in lemmas/Link/Drv): stated by their entries
 Drv alone | s6/comp/$/callee-sure/$ | s6/comp/$/callee-sure/$
+# track PG's `+side` (entry in spec-pg.txt): `+ent-if` (helper k2's entry), then `+turn` over an inlined gate
+# `+laze-ent-if` is a SECOND STATEMENT on the row of `+ent-if` (key `row` of its entry in spec.txt): layer two only
+PgSide alone | s6/comp/$/ent-if/$ s6/comp/$/side/$ | s6/comp/$/ent-if/$ s6/comp/$/side/$ s6/comp/$/laze-ent-if/$
+# helper k1's arms of the analysis state (spec-k1.txt, molds-k1.txt; lemmas/Link/Mold/{Graph,Ana,CgCore,Keys}.lean)
+Mi alone | s8/git-g/$ s8/mi/gut/$ s8/mi/put/$ s8/memo-final-entry/$ | s8/git-g/$ s8/mi/gut/$ s8/mi/put/$ s8/memo-final-entry/$
+Cole alone | s8/he-sock/$ s8/inlineable/$ s8/cole-put/$ | s8/he-sock/$ s8/inlineable/$ s8/cole-put/$
+Git alone | s8/knit-anno/$+ s8/patch-prod/$+ s8/mi/gut/$ s8/mi/git/$/^0/$ s8/mi/git/$ | s8/knit-anno/$ s8/patch-prod/$ s8/mi/gut/$ s8/mi/git/$/^0/$ s8/mi/git/$
+Cg alone | s8/ska-callgraph/$/^0/pop/$ s8/ska-callgraph/$/^0/dirty/$ | s8/ska-callgraph/$/^0/pop/$ s8/ska-callgraph/$/^0/dirty/$
+# helper k2's arms of the collapse of shapes (spec-k2.txt; its table Yc3 with `+laze-to-inter1`): `+need-ord-alloc-regs`
+# is at layer one only (its link is the premise `h_alloc` of `+collapse-shape`; `+shape-collapse` has `h_col`)
+Inter alone | s6/look-ord/$/^0/$/^0/$ s6/look-ord/$/^0/$ s6/looks/$ s6/look-ord/$ s6/axe-in-less-cape/$/^0/$ s6/axe-in-less-cape/$ s6/lax-out/$ s6/inter1-to-inter2/$ s6/sure-of/$ s6/need-to-ordered/$+ s6/uni-need-ord/$+ s6/ways-to-inter1/$+ s6/lazy-to-inter1/$ s6/laze-to-inter1/$ s6/shape-collapse/$ s6/comp/$/need-ord-alloc-regs/$ s6/comp/$/collapse-shape/$+ | s6/look-ord/$/^0/$/^0/$ s6/look-ord/$/^0/$ s6/looks/$ s6/look-ord/$ s6/axe-in-less-cape/$/^0/$ s6/axe-in-less-cape/$ s6/lax-out/$ s6/inter1-to-inter2/$ s6/sure-of/$ s6/need-to-ordered/$ s6/uni-need-ord/$ s6/ways-to-inter1/$ s6/lazy-to-inter1/$ s6/laze-to-inter1/$ s6/shape-collapse/$ s6/comp/$/collapse-shape/$
+Rev alone | s8/reverse-bell-graph/$/^0/$/^0/$ s8/reverse-bell-graph/$/^0/$ s8/reverse-bell-graph/$ | s8/reverse-bell-graph/$/^0/$/^0/$ s8/reverse-bell-graph/$/^0/$ s8/reverse-bell-graph/$
+# `+bomb` after its callees (they are proved in table Comp too: a callee's theorem is used inside its file only)
+Bomb alone | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/bomb/$ | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/bomb/$
+Neq alone | s6/none-equivalent/$+ s6/comp/$/laze-none-equivalent/$+ | s6/none-equivalent/$ s6/comp/$/laze-none-equivalent/$
+# `+from-sure`, `+from` on the guarded model (track GRD's entries in spec-k2.txt: no `hnz`), `+ent-ne` (k2)
+From alone | s6/comp/$/from-sure/$ s6/comp/$/ent-ne/$ s6/comp/$/from/$+ | s6/comp/$/from-sure/$ s6/comp/$/ent-ne/$ s6/comp/$/from/$
+# track L2M's `+bb-topo` (entries in spec-l2m.txt): the gate handed to `+roll`, the trap, the gate
+Topo alone | s5/bb-topo/$/^0/$/^0/$ s5/bb-topo/$/^0/$ s5/bb-topo/$ | s5/bb-topo/$/^0/$/^0/$ s5/bb-topo/$/^0/$ s5/bb-topo/$
+# helper k3's arms of the soft tables (spec-k3.txt): `soft-name`, `soft-new` carry the context-shape hypothesis `hg`
+Soft alone | s6/comp/$/soft-name/$ s6/comp/$/soft-new/$ s6/comp/$/soft-axes/$/^0/$ s6/comp/$/soft-axes/$ | s6/comp/$/soft-name/$ s6/comp/$/soft-new/$ s6/comp/$/soft-axes/$/^0/$ s6/comp/$/soft-axes/$
+# THE MOLD GATES AT THEIR BUNT (key `bunt` of the entries in spec.txt; item 4 of run eight): the `$` of a `+$`, called
+# with the sample the bell knows; the `list` mold on `~` is a bell of no arm name (`+`)
+Bunt alone | s7/need/$ s9/nomm/$ s7/termin/$+ s7/jmp/$+ s7/lazy-way/$+ s6/laze-way/$+ s7/blob/$+ | s7/need/$ s9/nomm/$ s7/termin/$ s7/jmp/$ s7/lazy-way/$ s6/laze-way/$ s7/blob/$
+# THE FINAL-CACHE FORM's worked example (run eight; the entry in spec.txt, the Lean side in lemmas/Link/CacheForm.lean):
+# `+callee-need` in track DRV's `ArmGrow` text, the link of `+callee-compiled` its hypothesis `hcc` (layer one only)
+Cnd alone | s6/comp/$/callee-compiled/$ s6/comp/$/callee-need/$ | s6/comp/$/callee-need/$
 # THE POKE's own bell (the entry of `PokeModel`) with the seven callees whose claims it reads, and the two
 # library bells that need `=` of a literal with a built cell; layer one only.
 Entry alone | s2/poke/$ s2/poke/$/^0/$ s3/compiled-mono/$ s3/compiled-nary/$ s5/optimize/$ s6/scc-of/$ s8/ska-cole-settle/$ s9/bell/$ s9/nomm/$ s13/nock/$ |
