@@ -57,11 +57,13 @@ open Formalization.Tarjan Formalization.Hoon
 
 variable {M : Type → Type → Type} [Treap M] {H : Type}
 
+variable {gul : Noun}
+
 /-! ## The clause (GK-READ) -/
 
 /-- **(GK-READ)**: every entry of `sure.cache` is (SURE-READ) at the code table of the state. -/
-def ReadSt (st : CSt M TM (JX M Regs) H (CRX M)) : Prop :=
-  ∀ b sur, Treap.get st.cache.rest.sure b = some sur → Drv.SureReadAt (realOf st.long.code) b sur
+def ReadSt (st : CSt M TM (JX M Regs) H (CRX M)) (gul : Noun := A 0) : Prop :=
+  ∀ b sur, Treap.get st.cache.rest.sure b = some sur → Drv.SureReadAt (gul := gul) (realOf st.long.code) b sur
 
 /-- (a), (c) and (GK-READ) make FIN's `GhostTab`, with `ReadSt` beside it.  (`ReadSt` is the field `rd` of
 `GhostTab` since 2026-12-23, and the clause (b) left it the same day; this lemma is the minimal repair of the four
@@ -69,7 +71,7 @@ places below that built a `GhostTab`, made by track FIN.) -/
 theorem ghostTab_rd {st : CSt M TM (JX M Regs) H (CRX M)} {Q : Bell → Option (Straight TM)}
     (sub : ∀ b s, Treap.get st.cache.nary b = some s → Q b = some s)
     (ent : ∀ b s, Q b = some s → TreeEnt (realOf st.long.code) (gneed Q) (PureS (realOf st.long.code)) b s.need)
-    (rd : ReadSt st) : GhostTab st Q ∧ ReadSt st :=
+    (rd : ReadSt (gul := gul) st) : GhostTab (gul := gul) st Q ∧ ReadSt (gul := gul) st :=
   ⟨⟨sub, ent, rd⟩, rd⟩
 
 /-! ## An entry that a run made -/
@@ -77,14 +79,14 @@ theorem ghostTab_rd {st : CSt M TM (JX M Regs) H (CRX M)} {Q : Bell → Option (
 /-- **`RunSpec.NaryOK` of an entry that the run made**, at the needs of the cache behind the run, with the nomm
 that `+inlined` gives its bell: FIN's `naryOK_of_run_pure_cls` without `hold`. -/
 theorem naryOK_made_pure {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none) (hc : CodeOK libT T.code)
-    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab T)
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab (gul := gul) T)
     (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Drv.Cache}
     {log : List Drv.Ev} (htb : Total.TabOK T) (hls : ListStat T l c0)
     (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
-    (hc0 : Drv.CacheOK c0) (hr0 : Drv.ReadOK T c0)
+    (hc0 : Drv.CacheOK c0) (hr0 : Drv.ReadOK (gul := gul) T c0)
     (h : Drv.compileAll T fuel l c0 [] = some (c, log)) {b : Bell} {s : Straight TM}
     (hg : Drv.get c.nary b = some s) (hnew : Drv.get c0.nary b = Option.none) :
-    ∃ nm, T.inl b = some nm ∧ RunSpec.NaryOK (Drv.tabNeed c) T.code b nm s := by
+    ∃ nm, T.inl b = some nm ∧ RunSpec.NaryOK (gul := gul) (Drv.tabNeed c) T.code b nm s := by
   have hT : HotOK T :=
     ⟨fun b nd hb => (by rw [hhot b] at hb; cases hb), fun b nd hb => (by rw [hhot b] at hb; cases hb)⟩
   have hmem : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2 := fun so hso => (hcov so hso).mem
@@ -143,16 +145,16 @@ theorem RunAt.code {L : LongB M} {j : JX M Regs} {c0 c : Drv.Cache} {l : List (L
 /-- **Behind a run at a state with `InvPS`**, from a start cache with (SURE-READ): the cache behind has
 (SURE-READ); an entry the run made is an entry of the table of trees at the needs of the cache behind, and is
 `NaryOK` at those needs at every table read off the state. -/
-theorem RunAt.ghost {L : LongB M} {j : JX M Regs} (hP : InvPS L j) {c0 c : Drv.Cache}
+theorem RunAt.ghost {L : LongB M} {j : JX M Regs} (hP : InvPS (gul := gul) L j) {c0 c : Drv.Cache}
     {l : List (List Bell × List Bell)} (h : RunAt L j c0 l c)
-    (hr0 : ∀ b sur, Drv.get c0.sure b = some sur → Drv.SureReadAt (realOf L.code) b sur) :
-    (∀ b sur, Drv.get c.sure b = some sur → Drv.SureReadAt (realOf L.code) b sur) ∧
+    (hr0 : ∀ b sur, Drv.get c0.sure b = some sur → Drv.SureReadAt (gul := gul) (realOf L.code) b sur) :
+    (∀ b sur, Drv.get c.sure b = some sur → Drv.SureReadAt (gul := gul) (realOf L.code) b sur) ∧
     ∀ b s, Drv.get c.nary b = some s → Drv.get c0.nary b = Option.none →
       TreeEnt (realOf L.code) (Drv.tabNeed c) (PureS (realOf L.code)) b s.need ∧
       ∀ (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm), InlInv L j inl →
         SccT L.code (sccX sccFuelX L sccs scc) → ∃ nm : Nomm,
           (tabX sccFuelX L j sccs scc inl).inl b = some nm ∧
-          RunSpec.NaryOK (Drv.tabNeed c) (tabX sccFuelX L j sccs scc inl).code b nm s := by
+          RunSpec.NaryOK (gul := gul) (Drv.tabNeed c) (tabX sccFuelX L j sccs scc inl).code b nm s := by
   obtain ⟨sccs0, scc0, fuel, log, hT, hl, hls, hcv, hpart, hwh, hc0, hrun⟩ := h
   have hi0 : InlInv L j (Treap.empty : M Bell Nomm) := inlInv_empty L j
   have hE : tabX sccFuelX L j sccs0 scc0 (Treap.empty : M Bell Nomm) = tabX0 sccFuelX L j sccs0 scc0 :=
@@ -212,13 +214,13 @@ theorem fast_shape (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold
 the same answers. -/
 theorem ghost_fast (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold frozen : Bool)
     {st st' : StX M H} {Q : Bell → Option (Straight TM)} {reset : Bool} {p : Noun} {out : Prod TM}
-    (hQ : GhostTab st Q) (hRd : ReadSt st)
+    (hQ : GhostTab (gul := gul) st Q) (hRd : ReadSt (gul := gul) st)
     (hp : pokeSF (armsI A0 env fold frozen) (optArm passesH) st (Ovum.fast reset p) = some (out, st')) :
-    ∃ Q', (GhostTab st' Q' ∧ ReadSt st') ∧
+    ∃ Q', (GhostTab (gul := gul) st' Q' ∧ ReadSt (gul := gul) st') ∧
       (Q' = (fun _ => none) ∨ (Q' = Q ∧
         SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st' =
           SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st)) := by
-  have key : st'.cache = dropCache st.cache → ∃ Q', (GhostTab st' Q' ∧ ReadSt st') ∧
+  have key : st'.cache = dropCache st.cache → ∃ Q', (GhostTab (gul := gul) st' Q' ∧ ReadSt (gul := gul) st') ∧
       (Q' = (fun _ => none) ∨ (Q' = Q ∧
         SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st' =
           SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st)) := by
@@ -247,16 +249,16 @@ behind is an entry before, or is `QRet.MonoBorn` at the state behind (track FIN'
 theorem ghost_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
     (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs libT sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF : FinishOpt) {st st' : StX M H} {o : Ovum} {p : Prod TM}
-    {Q : Bell → Option (Straight TM)} (hI : InvM libT st)
-    (hQ : GhostAt (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st Q) (hRd : ReadSt st)
+    {Q : Bell → Option (Straight TM)} (hI : InvM (gul := gul) libT st)
+    (hQ : GhostAt (gul := gul) (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st Q) (hRd : ReadSt (gul := gul) st)
     (ho : (∃ b m, o = Ovum.dire b m) ∨ ∃ s f, o = Ovum.full s f)
     (hp : pokeSF (armsI A0 env fold frozen) (optArm passesH) st o = some (p, st')) :
-    ∃ Q', (GhostTab st' Q' ∧ ReadSt st') ∧ (∀ a nd, gneed Q' a = some nd →
+    ∃ Q', (GhostTab (gul := gul) st' Q' ∧ ReadSt (gul := gul) st') ∧ (∀ a nd, gneed Q' a = some nd →
       gneed Q a = some nd ∨
         SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st' a false = some nd) ∧
-      (∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn st' Q' a s) ∧
-      ∀ a s, Treap.get st'.cache.mono a = some s → Treap.get st.cache.mono a = some s ∨ MonoBorn st' Q' a s := by
-  have hI' : InvM libT st' := by
+      (∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn (gul := gul) st' Q' a s) ∧
+      ∀ a s, Treap.get st'.cache.mono a = some s → Treap.get st.cache.mono a = some s ∨ MonoBorn (gul := gul) st' Q' a s := by
+  have hI' : InvM (gul := gul) libT st' := by
     rcases ho with ⟨b2, m2, rfl⟩ | ⟨s, f, rfl⟩
     · exact (pokeKeepsM A0 hrf hsoft hW hWN hF _).dire st b2 m2 p st' hI hp
     · exact (pokeKeepsM A0 hrf hsoft hW hWN hF _).full st s f p st' hI hp
@@ -269,7 +271,7 @@ theorem ghost_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold
       TreeEnt (realOf st'.long.code) (gneed Q) (PureS (realOf st'.long.code)) b s.need :=
     fun b s h => treeEnt_scan hJ.cover hJ.callsIn hG.code (hQ.ent b s h)
   have rdOld : ∀ b sur, Drv.get (cacheOf st.cache).sure b = some sur →
-      Drv.SureReadAt (realOf st'.long.code) b sur := by
+      Drv.SureReadAt (gul := gul) (realOf st'.long.code) b sur := by
     intro b sur h
     have h1 : Treap.get st.cache.rest.sure b = some sur := by rw [← h]; exact (get_tap _ _).symm
     obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (hI.w.dom b (by rw [h]; rfl))
@@ -439,19 +441,19 @@ theorem ghost_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold
 (`lemmas/Fin/FinGapC.lean`) at `libT`, with `ReadSt` a hypothesis at the state before and a conclusion at the state
 behind, the clause (M) on `mono.cache` included.  `ReadSt` is the field `rd` of `GhostTab`, so this is
 `GhostKeeps libT pk` (`QRet.ghostKeepsG`, `lemmas/Fin/FinGapTop.lean`). -/
-structure GhostKeepsR (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop where
-  dire : ∀ st Q b m p st', InvM libT st → GhostAt pk st Q → ReadSt st → pk st (Ovum.dire b m) = some (p, st') →
-    ∃ Q', (GhostTab st' Q' ∧ ReadSt st') ∧
+structure GhostKeepsR (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (gul : Noun := A 0) : Prop where
+  dire : ∀ st Q b m p st', InvM (gul := gul) libT st → GhostAt (gul := gul) pk st Q → ReadSt (gul := gul) st → pk st (Ovum.dire b m) = some (p, st') →
+    ∃ Q', (GhostTab (gul := gul) st' Q' ∧ ReadSt (gul := gul) st') ∧
       (∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ SkaModel.needOf pk st' a false = some nd) ∧
-      (∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn st' Q' a s) ∧
-      ∀ a s, Treap.get st'.cache.mono a = some s → Treap.get st.cache.mono a = some s ∨ MonoBorn st' Q' a s
-  full : ∀ st Q s f p st', InvM libT st → GhostAt pk st Q → ReadSt st → pk st (Ovum.full s f) = some (p, st') →
-    ∃ Q', (GhostTab st' Q' ∧ ReadSt st') ∧
+      (∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn (gul := gul) st' Q' a s) ∧
+      ∀ a s, Treap.get st'.cache.mono a = some s → Treap.get st.cache.mono a = some s ∨ MonoBorn (gul := gul) st' Q' a s
+  full : ∀ st Q s f p st', InvM (gul := gul) libT st → GhostAt (gul := gul) pk st Q → ReadSt (gul := gul) st → pk st (Ovum.full s f) = some (p, st') →
+    ∃ Q', (GhostTab (gul := gul) st' Q' ∧ ReadSt (gul := gul) st') ∧
       (∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ SkaModel.needOf pk st' a false = some nd) ∧
-      (∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn st' Q' a s) ∧
-      ∀ a s, Treap.get st'.cache.mono a = some s → Treap.get st.cache.mono a = some s ∨ MonoBorn st' Q' a s
-  fast : ∀ st Q r q p st', InvM libT st → GhostAt pk st Q → ReadSt st → pk st (Ovum.fast r q) = some (p, st') →
-    ∃ Q', (GhostTab st' Q' ∧ ReadSt st') ∧
+      (∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn (gul := gul) st' Q' a s) ∧
+      ∀ a s, Treap.get st'.cache.mono a = some s → Treap.get st.cache.mono a = some s ∨ MonoBorn (gul := gul) st' Q' a s
+  fast : ∀ st Q r q p st', InvM (gul := gul) libT st → GhostAt (gul := gul) pk st Q → ReadSt (gul := gul) st → pk st (Ovum.fast r q) = some (p, st') →
+    ∃ Q', (GhostTab (gul := gul) st' Q' ∧ ReadSt (gul := gul) st') ∧
       (Q' = (fun _ => none) ∨ (Q' = Q ∧ SkaModel.needOf pk st' = SkaModel.needOf pk st))
 
 /-- **The step of the ghost table over the pokes of the instance**, with (GK-READ).  No hypothesis of its own
@@ -459,7 +461,7 @@ since 2026-12-23 (the named `GhostScan` left with the clause (b) of `GhostTab`).
 theorem ghostKeepsI (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
     (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs libT sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF : FinishOpt) :
-    GhostKeepsR (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)) where
+    GhostKeepsR (gul := gul) (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)) where
   dire := fun st Q b m p st' hI hQ hRd hp =>
     ghost_poke A0 hrf hsoft hW hWN hF hI hQ hRd (Or.inl ⟨b, m, rfl⟩) hp
   full := fun st Q s f p st' hI hQ hRd hp =>

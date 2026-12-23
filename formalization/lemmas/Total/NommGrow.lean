@@ -119,10 +119,10 @@ theorem codeIn_real {L : LongB M} (hcov : CallsCover L.code) (hin : CallsIn L.co
 
 /-- **FIN's (SURE-READ) of an entry of `sure.cache` across the scan**: the code table keeps its old entries, so
 (SURE-READ) at a bell with code holds at the new table. -/
-theorem sureReadAt_scan {L L' : LongB M}
+theorem sureReadAt_scan {gul : Noun} {L L' : LongB M}
     (hold : ∀ b e, Treap.get L.code b = some e → Treap.get L'.code b = some e) (hcov : CallsCover L.code)
     (hin : CallsIn L.code) {b : Bell} {sur : NeedOrd} (hb : ∃ e, Treap.get L.code b = some e)
-    (h : Drv.SureReadAt (realOf L.code) b sur) : Drv.SureReadAt (realOf L'.code) b sur := by
+    (h : Drv.SureReadAt (gul := gul) (realOf L.code) b sur) : Drv.SureReadAt (gul := gul) (realOf L'.code) b sur := by
   have hext : ∀ b nb, realOf L.code b = some nb → realOf L'.code b = some nb := by
     intro b nb hb
     obtain ⟨e, he, rfl⟩ := Option.map_eq_some_iff.mp hb
@@ -132,7 +132,7 @@ theorem sureReadAt_scan {L L' : LongB M}
   have hnb0 : realOf L.code b = some e0.nomm := by simp [realOf, he0]
   rw [hext b _ hnb0] at hnb
   cases hnb
-  rw [nommF_grow libT (A 0) hext (codeIn_real hcov hin) m e0.nomm (codeIn_real hcov hin b _ hnb0) t x] at hr
+  rw [nommF_grow libT gul hext (codeIn_real hcov hin) m e0.nomm (codeIn_real hcov hin b _ hnb0) t x] at hr
   exact h e0.nomm hnb0 x hx z a hz hs m t r hr
 
 end Formalization.SkaModel.Total
