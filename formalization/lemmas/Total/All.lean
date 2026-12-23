@@ -150,6 +150,8 @@ import lemmas.Total.Demand
 import lemmas.Total.DemBridge
 import lemmas.Total.WalkMono
 import lemmas.Total.DrvMono
+import lemmas.Total.DemKeep
+import lemmas.Total.WalkAsk
 import lemmas.Total.DireGap
 import lemmas.Total.DireKeys
 import lemmas.Total.DirePes

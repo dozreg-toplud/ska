@@ -40,9 +40,9 @@ theorem annot_mean {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} 
     nm = Nomm.mean p b q body k → ∃ g, Annot libT code P g (Nomm.n11d Tag.mean p q body) := by
   induction h with
   | mean hp hq _ => intro e; cases e; exact ⟨_, Annot.n11d hp hq⟩
-  | memo _ _ ih => exact ih
-  | six0 _ _ ih => exact ih
-  | six1 _ _ ih => exact ih
+  | memo _ _ _hfs ih => exact ih
+  | six0 _ _ _hfs ih => exact ih
+  | six1 _ _ _hfs ih => exact ih
   | _ => intro e; cases e
 
 /-- `Fits` of a `%mean` nomm gives `Fits` of the dynamic hint with the tag `%mean`, on the same subject. -/
@@ -63,9 +63,9 @@ theorem annot_meanTrap {code : Bell → Option Nomm} {P : Noun → Prop} {f : No
       (∀ x gul y, P x → Mink libT gul [] x hh (Tone.zero y) → ∃ t, y = C b.fol t) := by
   induction h with
   | mean hp hq hnb hfit hhead => intro e; cases e; exact ⟨_, hp, hnb, hfit, hhead⟩
-  | memo _ _ ih => exact ih
-  | six0 _ _ ih => exact ih
-  | six1 _ _ ih => exact ih
+  | memo _ _ _hfs ih => exact ih
+  | six0 _ _ _hfs ih => exact ih
+  | six1 _ _ _hfs ih => exact ih
   | _ => intro e; cases e
 
 /-- **The trap of a `%mean` nomm, under `nommF`**: the bell has code, and every product of the trap formula on a

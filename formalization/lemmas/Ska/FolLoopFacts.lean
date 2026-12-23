@@ -42,9 +42,9 @@ theorem Annot.mono {lib : Lib} {code : Bell → Option Nomm} :
     intro Q hQ
     exact Annot.direct (ih1 hQ) (ih2 hQ) hc (fun x gul y hx => hy x gul y (hQ x hx))
       (fun x gul g hx => hg x gul g (hQ x hx))
-  | inline _ htot _ ih1 ih2 =>
+  | inline _ htot _ hfs ih1 ih2 =>
     intro Q hQ
-    exact Annot.inline (ih1 hQ) (fun x gul hx => htot x gul (hQ x hx)) (ih2 (Img_mono hQ))
+    exact Annot.inline (ih1 hQ) (fun x gul hx => htot x gul (hQ x hx)) (ih2 (Img_mono hQ)) (hfs.mono hQ)
   | n3 _ ih => intro Q hQ; exact Annot.n3 (ih hQ)
   | n4 _ ih => intro Q hQ; exact Annot.n4 (ih hQ)
   | n5 _ _ ih1 ih2 => intro Q hQ; exact Annot.n5 (ih1 hQ) (ih2 hQ)
@@ -56,19 +56,19 @@ theorem Annot.mono {lib : Lib} {code : Bell → Option Nomm} :
   | n11s _ ih => intro Q hQ; exact Annot.n11s (ih hQ)
   | n11d _ _ ih1 ih2 => intro Q hQ; exact Annot.n11d (ih1 hQ) (ih2 hQ)
   | n11c _ _ ih1 ih2 => intro Q hQ; exact Annot.n11c (ih1 hQ) (ih2 hQ)
-  | mean _ _ hb hl hc ih1 ih2 =>
+  | mean _ _ hb hl hc hfc ih1 ih2 =>
     intro Q hQ
     exact Annot.mean (ih1 hQ) (ih2 hQ) hb (fun x gul y hx => hl x gul y (hQ x hx))
-      (fun x gul y hx => hc x gul y (hQ x hx))
+      (fun x gul y hx => hc x gul y (hQ x hx)) hfc
   | n12 _ _ ih1 ih2 => intro Q hQ; exact Annot.n12 (ih1 hQ) (ih2 hQ)
   | bare hb => intro Q _; exact Annot.bare hb
-  | memo hh _ ih =>
+  | memo hh _ hfs ih =>
     intro Q hQ
-    exact Annot.memo (fun x gul hx => hh x gul (hQ x hx)) (ih hQ)
+    exact Annot.memo (fun x gul hx => hh x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
   | crash hc => intro Q _; exact Annot.crash hc
-  | fold hv => intro Q hQ; exact Annot.fold (fun x gul hx => hv x gul (hQ x hx))
-  | six0 hb _ ih => intro Q hQ; exact Annot.six0 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ)
-  | six1 hb _ ih => intro Q hQ; exact Annot.six1 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ)
+  | fold hv hfs => intro Q hQ; exact Annot.fold (fun x gul hx => hv x gul (hQ x hx)) (hfs.mono hQ)
+  | six0 hb _ hfs ih => intro Q hQ; exact Annot.six0 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
+  | six1 hb _ hfs ih => intro Q hQ; exact Annot.six1 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
   | n8g _ _ _ ih1 ih2 ih3 => intro Q hQ; exact Annot.n8g (ih1 hQ) (ih2 hQ) (ih3 (Img8_mono hQ))
   | n8l hb _ ih => intro Q hQ; exact Annot.n8l (fun x gul hx => hb x gul (hQ x hx)) (ih (Img8_mono hQ))
   | bareLit hb hd => intro Q hQ; exact Annot.bareLit hb (fun x hx => hd x (hQ x hx))
@@ -373,12 +373,19 @@ theorem Annot.arm_call {code : Bell → Option Nomm} :
     cases en
     cases ef
     exact ⟨fun x hx => hl x (A 0) x hx (mink_mk_n0 (by simp [slot?, axisPath, axisPathFuel, slotAtPath])), fun a t hx => hf _ (A 0) a hx (mink_mk_n0 (slot?_two_cell a t))⟩
-  | memo _ _ _ => intro p q bl k ef en; cases ef
-  | six0 _ _ _ => intro p q bl k ef en; cases ef
-  | six1 _ _ _ => intro p q bl k ef en; cases ef
+  | memo _ _ _hfs _ => intro p q bl k ef en; cases ef
+  | six0 _ _ _hfs _ => intro p q bl k ef en; cases ef
+  | six1 _ _ _hfs _ => intro p q bl k ef en; cases ef
   | _ => intro p q bl k ef en; cases en
 
 end MinkParts
+
+/-- (FUEL-SAME) of the hint with the tag `%$` is that of the hint whose tag is a cell (`minkF_ctag`). -/
+theorem FuelSame.ctag {lib : Lib} {P : Noun → Prop} {a b h f : Noun}
+    (hs : FuelSame lib P (n3 (A 11) (C (A 0) h) f)) : FuelSame lib P (n3 (A 11) (C (C a b) h) f) := by
+  intro gul x y j r px py hx
+  rw [minkF_ctag] at hx ⊢
+  exact hs gul x y j r px py hx
 
 /-- **What stands for the hint `[11 [%$ h] f]` stands for `[11 [[a b] h] f]`**,
 whose tag is a cell: a nomm `[%11 [%$ h] f]` is the case `n11c`, and a crash
@@ -393,7 +400,7 @@ theorem annot_ctag {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop}
     obtain ⟨-, ⟨rfl, rfl⟩, rfl⟩ := hF
     exact Annot.n11c hh hf
   | crash hcr => subst hF; exact Annot.crash fun gul t s => (mink_ctag_iff).mpr (hcr gul t s)
-  | fold hv => subst hF; exact Annot.fold fun x gul hx => (mink_ctag_iff).mpr (hv x gul hx)
+  | fold hv hfs => subst hF; exact Annot.fold (fun x gul hx => (mink_ctag_iff).mpr (hv x gul hx)) hfs.ctag
   | bare hb => subst hF; simp [isBare] at hb
   | bareLit hb => subst hF; simp [isBare] at hb
   | memo => simp [n3, C, A, Tag.memo] at hF

@@ -106,7 +106,7 @@ theorem annot_run {lib : Lib} {code : Bell → Option Nomm} : ∀ {P : Noun → 
     refine tbind_congr fun f' hf' => ?_
     rw [← ih2 gul t x hx] at hf'
     rw [hfol x gul f' hx (mz hf')]
-  | inline _ htot _ ih1 ih3 =>
+  | inline _ htot _ _hfs ih1 ih3 =>
     intro gul t x hx
     rw [minkR_op2, ih1 gul t x hx]
     simp only [nommG]
@@ -174,7 +174,7 @@ theorem annot_run {lib : Lib} {code : Bell → Option Nomm} : ∀ {P : Noun → 
     have : stopTag 0 = false := by decide
     rw [this]
     exact ih2 gul t x hx
-  | mean _ _ _ _ _ ih1 ih2 =>
+  | mean _ _ _ _ _ _hfc ih1 ih2 =>
     intro gul t x hx
     rw [minkR_op11d, ih1 gul t x hx]
     simp only [nommG]
@@ -188,7 +188,7 @@ theorem annot_run {lib : Lib} {code : Bell → Option Nomm} : ∀ {P : Noun → 
   | bare _ =>
     intro gul t x _
     simp only [nommG, slot?_one, okOr_some, tbind_zero]
-  | memo htot _ ih =>
+  | memo htot _ _hfs ih =>
     intro gul t x hx
     obtain ⟨c, hc⟩ := htot x gul hx
     have : stopTag Tag.memo = false := by decide
@@ -200,11 +200,11 @@ theorem annot_run {lib : Lib} {code : Bell → Option Nomm} : ∀ {P : Noun → 
     simp only [nommG]
     rfl
   | fold h => intro gul t x hx; rw [zm t (h x gul hx)]; simp only [nommG]
-  | six0 h _ ih =>
+  | six0 h _ _hfs ih =>
     intro gul t x hx
     rw [minkR_op6, zm t (h x gul hx), tbind_zero]
     exact ih gul t x hx
-  | six1 h _ ih =>
+  | six1 h _ _hfs ih =>
     intro gul t x hx
     rw [minkR_op6, zm t (h x gul hx), tbind_zero]
     exact ih gul t x hx
