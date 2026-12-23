@@ -230,7 +230,8 @@ def DeferLawA (ans : CallAns) (gul : Noun) (E : GenSf TM → Req → Prop) (pre 
     (∀ x ∈ flattenNeed subNed, HoonMap.get sx.g.cond x = none) →
     (∀ x ∈ flattenNeed subNed, x ∉ lazyRegs laz) → (∀ x ∈ flattenNeed subNed, NoDef sx x) →
     (∀ x ∈ flattenNeed subNed, Unused sx x) →
-    pre sb ∧ PostN (rew sx R) sb laz th region nex ∧ Ents E sb nex.laz ∧
+    pre sb ∧ PostN (rew sx R) sb laz th region nex ∧
+      (Total.VwTodo → Total.VwN (rew sx R) sb laz th nex) ∧ Ents E sb nex.laz ∧
       DeferEqA ans gul env code sup nm subNed laz th R sx sb nex
 
 set_option maxHeartbeats 3200000 in
@@ -289,7 +290,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       (fun r hr => (hreg r hr).1)
       (VB hT (flattenNeed subNed) (fun x hx => by simpa [Opt.poleRegs] using hx)
         (fun x hx => by simpa [Opt.poleRegs] using hx) (fun x hx => ⟨(hreg x hx).2, hnl x hx⟩))
-  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rp p hp region PQ.toH VQ
+  obtain ⟨VW, hpb, PP, gb, EQT⟩ := pair_tailGoal_core (gul := gul) env code hpre hE rp p hp region PQ.toH VQ
     (surP := ⟨subNed, HoonSet.empty⟩)
     (fun r hr => ⟨(hreg r hr).1, Nat.lt_of_lt_of_le (hreg r hr).2 PB.re_le⟩)
     hnd
@@ -305,7 +306,9 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (fun hF r hr => by
       obtain ⟨_, fB⟩ := PB.fam (FamG.reSet.2 hF)
       exact fB.noFam (hun r hr).noFam (hreg r hr).2)
-  refine ⟨hpb, PP, gb, ?_⟩
+  -- the view of the whole case from `rew sx R`, with no guard: the tail's view behind the operand's blocks;
+  -- the goal is read in `sx` (the soft labels of `rew sx R` are those of `sx`)
+  refine ⟨hpb, PP, VW (PB.toPostN1.toPostN0.softWas hG), gb, ?_⟩
   -- the equation
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hRd hSome
   cases fuel with
@@ -467,7 +470,7 @@ theorem defer_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨nx, s0', hsn, h⟩ := bind_some h
   have hsn' : some ((⟨laz, th⟩ : NextL LS), rew sa M) = some (nx, s0') := hsn
   cases hsn'
-  obtain ⟨hpb, PP, gb, EQ⟩ := CORE subNed hnd hord hnn hnb sa.g.re laz th region (rew sa M) sb nex h
+  obtain ⟨hpb, PP, -, gb, EQ⟩ := CORE subNed hnd hord hnn hnb sa.g.re laz th region (rew sa M) sb nex h
     (hpre.same (s := sa) (s' := rew sa M) rfl hps) (StOK_rew hok hM) (hG.rew hM)
     (fun x hx => hE.mono sa _ x (hg x hx) rfl (fun _ _ => rfl)) ⟨hS.norm, hS.keys, hS.laxB⟩ hM hreg
     (fun x hx => cond_none_of_ge hok (hreg x hx).1)
@@ -565,7 +568,7 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     code 1 goal region (rew sa M) sx nz hz hflat (hpre.same (s := sa) (s' := rew sa M) rfl hps) hok0 hG0
     ⟨hst.norm, hst.keys, hst.laxB⟩
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
-  obtain ⟨hpb, Pk, gb, EQ⟩ := CORE subNed hnd hord hnn hnb sa.g.re nz.laz nz.th region sx sb nex h hpx Pq.ok hGz g1
+  obtain ⟨hpb, Pk, Vk, gb, EQ⟩ := CORE subNed hnd hord hnn hnb sa.g.re nz.laz nz.th region sx sb nex h hpx Pq.ok hGz g1
     (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB) (Nat.le_trans hM Pq.re_le)
     (fun x hx => ⟨(hreg x hx).1, Nat.lt_of_lt_of_le (hreg x hx).2 Pq.re_le⟩)
     (fun x hx => by rw [Pq.cond_old x (hreg x hx).2]; exact cond_none_of_ge hok (hreg x hx).1)
@@ -574,7 +577,7 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok (hreg x hx).1) rfl rfl rfl))
     (fun x hx => simple_flat_unused hflat hok0 hG0 hsn (hreg x hx).2
       (Unused.reSet.1 (Unused.of_ge hok (hreg x hx).1)))
-  refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
+  refine ⟨hpb, Post.then_rew hM Pq Pk Vk, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hW1 : WOld w (rew sx sa.g.re) (nz.laz :: rs.map (·.1)) :=
     ⟨fun k x hk => hW.store k x hk, fun e he => by
