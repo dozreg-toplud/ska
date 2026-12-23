@@ -1,5 +1,6 @@
 import lemmas.RunS.RunVwGate
 import lemmas.RunS.RunVwLeaf
+import lemmas.RunS.RunVwHint
 import lemmas.RunS.RunKernSoft
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -224,6 +225,34 @@ theorem VwG.ofFrontW {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs 
       omega)
     (fun F _ c e R y hc hc' hy hns => absurd (fk.src c e R hc hc' y hy) hns)
 
+/-! ## 4b. A site that puts nothing: a need that asks nothing, met by a new register -/
+
+/-- **A need that asks nothing, met by a register at or above `re-gen`, at the goal's target** (`none_stepN` of
+`RunOpsNext.lean`: `+collapse-lazy-atom` handed back `~`): the step puts nothing, so the view is the same; the
+entries name no register (`VwN.unsure`), the sure part names none, and the register handed back is passed by no
+jump of the view (`VwG.fresh`, `viewE_args_lt` of `RunVwHint.lean`). -/
+theorem VwN.noneReg {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {x : Nat} (hok : StOK s)
+    (hn : noneEquivalentL laz = true) (hbl : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond)
+    (hso : s'.soft = s.soft) (hsp : s'.sofp = s.sofp) (hx : s.g.re ≤ x) :
+    VwN s s' laz th ⟨ofSure ⟨Need.this x, HoonSet.empty⟩, jmp0 th.there⟩ := by
+  have hs : flattenNeed laz.sure.ned = [] := by
+    have hn' := hn
+    unfold noneEquivalentL at hn'
+    simp only [Bool.and_eq_true, List.all_eq_true] at hn'
+    have h := hn'.1
+    unfold sureEmpty at h
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    rw [h.1]
+    rfl
+  have h0 : VwG s s' [] th.there (flattenNeed laz.sure.ned) [] th.there (flattenNeed laz.sure.ned ++ [x]) :=
+    VwG.fresh hbl hc hso hsp (fun ents y b j hb hj r hr hm => by
+      have h1 := viewE_args_lt hok hb hj hr
+      have h2 : r = x := List.mem_singleton.1 hm
+      omega)
+  have e : flattenNeed laz.sure.ned ++ [x] = [x] := by rw [hs]; rfl
+  rw [e] at h0
+  exact VwN.unsure (noneEq_noFill hn) (VwG.toN h0)
+
 end Formalization.SkaModel.Total
 
 namespace Formalization.SkaModel.RunSpec
@@ -330,5 +359,6 @@ theorem kerf_then_vw {sa s s1 s1' s7 : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r
 end Formalization.SkaModel.RunSpec
 
 #print axioms Formalization.SkaModel.Total.VwG.ofFrontW
+#print axioms Formalization.SkaModel.Total.VwN.noneReg
 #print axioms Formalization.SkaModel.RunSpec.kerf_vw
 #print axioms Formalization.SkaModel.RunSpec.kerf_then_vw
