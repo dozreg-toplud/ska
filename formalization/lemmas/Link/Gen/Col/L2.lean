@@ -57,6 +57,11 @@ theorem «s6/inter2-collapse/$/^0».l2 (lib : Lib) {ctx intr : Noun} (less : Cap
   fun_induction fixLoop less k fix <;> intro rs x_less x_fix hctx he hx_less hx_fix gul tr <;> subst hx_less hx_fix
   all_goals (try (simp only [Option.some.injEq, reduceCtorEq] at he))
   all_goals (try subst he)
+  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))
+  all_goals (try contradiction)
+  all_goals (try (repeat l2_cases_hyp))
+  all_goals (try l2_ih)
+  all_goals (try subst_vars)
   all_goals (try rw [inter2_collapse_trap_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/inter2-collapse/$/^0/$».nomm, fol0_fold, fol2_fold, fol1_fold, fol3_fold, Cape.toNoun])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/inter2-collapse/$/^0/$».nomm, fol0_fold, fol2_fold, fol1_fold, fol3_fold, Cape.toNoun] | (l2_rec (first | assumption | den_door | rfl | (simp [Cape.toNoun, genNoun_fold, blob_fold]; done))) | (l2_peek <;> (try l2_norm [Cape.toNoun]) <;> try l2_simp [«s6/inter2-collapse/$/^0/$».nomm, fol0_fold, fol2_fold, fol1_fold, fol3_fold, Cape.toNoun]) | l2_ctx | l2_split_if))

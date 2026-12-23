@@ -10,6 +10,8 @@ B18 alone | s6/need-to-ordered/$+ s6/comp/$/need-has-none/$ s6/comp/$/uses-up/$ 
 Shp alone | s6/meet-sure/$ s6/lax-out/$ | s6/meet-sure/$ s6/lax-out/$
 Sock alone | s6/sure-at/$ s6/need-soft/$ | s6/sure-at/$ s6/need-soft/$
 Cape alone | s8/msg-ca/$ s8/cape-size/$+ | s8/msg-ca/$ s8/cape-size/$
+# a trap outside the door with a total model, derived from the Hoon, and its gate (no entry: derived)
+Regs alone | s6/need-ord-regs/$/^0/$ s6/need-ord-regs/$ | s6/need-ord-regs/$/^0/$ s6/need-ord-regs/$
 # THE POKE's own bell (the entry of `PokeModel`) with the seven callees whose claims it reads, and the two
 # library bells that need `=` of a literal with a built cell; layer one only.
 Entry alone | s2/poke/$ s2/poke/$/^0/$ s3/compiled-mono/$ s3/compiled-nary/$ s5/optimize/$ s6/scc-of/$ s8/ska-cole-settle/$ s9/bell/$ s9/nomm/$ s13/nock/$ |

@@ -256,6 +256,7 @@ def camel(s):
 
 
 SAMPLE_TREE = {}      # the tree of a nested sample, by the arm's short name (filled by hoon_header)
+HEADER_LINE = {}      # the line of the `|=` of a gate header, by the name hoon_header was asked for
 
 
 def hoon_header(arm):
@@ -264,6 +265,7 @@ def hoon_header(arm):
     is not taken for an arm of the same name before it)"""
     L = open(HOON, encoding='utf8').read().split('\n')
     start = 0
+    arm0 = arm
     if '/' in arm:
         comps = [c for c in arm.split('/')[1:] if c != '$' and not c.startswith('^')]
         for c in comps[:-1]:
@@ -306,8 +308,94 @@ def hoon_header(arm):
                     else:
                         args = [tuple(sam.split('=', 1))]
                     args = [(a or mo, mo) for a, mo in args]      # `=blob` is `blob=blob`
+                    HEADER_LINE[arm0] = j
                     return args, res
     sys.exit('no gate header for ' + arm)
+
+
+BUNT = [(r'@\w*', '0'), (r'\(list .*\)', '[]'), (r'\(unit .*\)', 'none'), (r'\?', 'true')]
+
+
+def derive_trap(arm):
+    """THE `trap` ENTRY OF THE BELL `GATE/$/^0/$`, DERIVED from the Hoon of the gate, or None.  The form read: the
+    gate header `|=  sample`, then only `^-` lines and pushes WITH A MOLD (`=|  v=mold`, `=/  v=mold  value`), then
+    `|-`.  The trap's subject is then `[trap v_k .. v_1 [gate [sample context]]]`, its variables the faces of the
+    sample and the pushed ones (a trap may change any of them at `$(..)`), its product the gate's.  Besides the
+    entry: `init`, the Lean text of each pushed variable at the trap's entry where it is plain (the bunt of an
+    atom, a list, a unit, a flag; a face of the sample), for the gate's call."""
+    m = re.fullmatch(r'(.*)/\$/\^0/\$', arm)
+    if not m: return None
+    gate = m.group(1)
+    try:
+        args, res = hoon_header(gate)
+    except (SystemExit, ValueError, IndexError):
+        return None
+    if res is None: return None
+    L = open(HOON, encoding='utf8').read().split('\n')
+    pushed = []; k = HEADER_LINE[gate] + 1; guard = False
+    while k < len(L):
+        l = L[k].strip(); k += 1
+        if l.startswith('^-') or l.startswith('::') or l == '': continue
+        m1 = re.match(r'=\|\s+([a-z0-9-]+)=(\S.*?)\s*$', l)
+        m2 = re.match(r'=/\s+([a-z0-9-]+)=(\([^)]*\)|\[[^\]]*\]|\S+)\s\s+(\S.*?)\s*$', l)
+        if m1: pushed.append((m1.group(1), m1.group(2), None))
+        elif m2: pushed.append(m2.groups())
+        elif re.match(r'\|-(\s|$)', l): break
+        elif re.match(r'\?[<>]\s', l) and '  ' not in l[4:].strip(): guard = True       # `?<  =(0 axe)`: an assertion pushes nothing
+        else: return None
+    else:
+        return None
+    names = [a for a, _ in args]
+    if len(set(names + [p[0] for p in pushed])) != len(names) + len(pushed): return None      # a face shadowed
+    door = isinstance(res, tuple)
+    short = gate.split('/')[-1]
+    def tnoun(t):
+        if isinstance(t, tuple): return '{%s}' % (t[0] or t[1])
+        r = tnoun(t[-1])
+        for x in reversed(t[:-1]): r = '(C %s %s)' % (tnoun(x), r)
+        return r
+    sam = tnoun(SAMPLE_TREE[short]) if short in SAMPLE_TREE else tnoun([(a, mo) for a, mo in args])
+    subj = '(C {row:%s/$} (C %s %s))' % (gate, sam, '{door}' if door else '{ctx}')
+    for v, _, _ in pushed: subj = '(C {%s} %s)' % (v, subj)
+    init = {}
+    for v, mo, val in pushed:
+        if val is None:
+            for pat, txt in BUNT:
+                if re.fullmatch(pat, mo): init[v] = txt
+        elif val in names: init[v] = val
+    return dict(of=gate + '/$', res=res[1] if door else res, vars=args + [(v, mo) for v, mo, _ in pushed],
+                subj='C {fol} ' + subj, init=init, derived=True, guard=guard)
+
+
+def spec_of(arm, bells=()):
+    """the entry of `arm` with what is DERIVED: the `trap` of a bell `GATE/$/^0/$` that has none written (keys
+    written under `trap` stay), and, for a gate whose trap `ARM/^0/$` is among `bells` and that says nothing of its
+    own model: `opaque`, the trap's model, hypotheses and partiality, and the trap's call at the entry values."""
+    sp = dict(SPEC.get(arm, {}))
+    if arm.endswith('/^0/$') and 'subj' not in sp.get('trap', {}):
+        d = derive_trap(arm)
+        if d:
+            sp['trap'] = dict(d, **sp.get('trap', {}))
+            if 'door' not in sp and '{door}' in d['subj']: sp['door'] = True
+        elif 'trap' in sp: sys.exit('%s: the trap entry has no `subj` and none is derived from the Hoon' % arm)
+    tarm = arm + '/^0/$'
+    if arm.endswith('/$') and tarm in bells and not any(k in sp for k in ('call', 'open', 'roll', 'trap', 'opaque')):
+        tsp = spec_of(tarm)
+        tr = tsp.get('trap')
+        if tr and tr.get('derived') and not tr.get('guard') and 'call' in tsp and all(v in tr['init'] or v in dict(hoon_header(arm[:-2])[0]) for v, _ in tr['vars']):
+            call = re.sub(r'\b(%s)\b' % '|'.join(re.escape(v) for v in tr['init']) if tr['init'] else r'(?!)', lambda m: tr['init'][m.group(1)], tsp['call'])
+            sp.update(opaque=True, call=call)
+            fx = tr.get('fix', {})
+            short = arm[:-2].split('/')[-1]
+            if fx and short not in SAMPLE_TREE and 'binders' not in sp:
+                # a face of the sample that the bells know: the gate is stated at the constant too
+                gargs = hoon_header(arm[:-2])[0]
+                sp['binders'] = ' '.join('(%s : %s)' % (a, mold(mo)[0]) for a, mo in gargs if a not in fx)
+                sp['sample'] = sample_noun([mold(mo)[1].format(fx.get(a, a)) for a, mo in gargs])
+            for k in ('model', 'partial', 'door'):
+                if k in tsp and k not in sp: sp[k] = tsp[k]
+            sp['hyps'] = sp.get('hyps', []) + [h for h in tsp.get('hyps', []) if h not in sp.get('hyps', [])]
+    return sp
 
 
 def called_rows(links, root):
@@ -402,6 +490,15 @@ def main():
             print('  imports  %s' % ' '.join(x for k in MOLD_USED for x in MOLDTAB[k].get('imports', [])))
             del MOLD_USED[:]
         return
+    if sys.argv[1:2] == ['--trap']:
+        for a in sys.argv[2:]:
+            d = derive_trap(a)
+            print('%s:%s' % (a, '' if d else '   NOT DERIVED (the bell is no `GATE/$/^0/$`, or the gate is not: header, `^-`, pushes with a mold, `?<` / `?>`, `|-`)'))
+            if d:
+                for k in ('of', 'res', 'vars', 'subj', 'init', 'guard'): print('  %-5s %s' % (k, d[k]))
+                print('  entry written: %s' % SPEC.get(a, {}))
+                print('  the gate, derived: %s' % {k: v for k, v in spec_of(d['of'], (a,)).items() if k != '_files'})
+        return
     if sys.argv[1:2] == ['--mold-index']:
         mods = []
         for e in MOLDTAB.values(): mods += [m for m in e.get('imports', []) if m not in mods]
@@ -419,7 +516,7 @@ def main():
     for arm in arms:
         imports += [m for m in SPEC.get(arm, {}).get('imports', []) if m not in imports]
         # the module of the model function, found by its name in the model tree (the first, if several define it)
-        sp_ = SPEC.get(arm, {})
+        sp_ = spec_of(arm, arms)
         nm_ = arm[:-2] if arm.endswith('/$') else arm
         mods = model_defs().get(sp_.get('model', camel((sp_['trap']['of'][:-2] if 'trap' in sp_ else nm_).split('/')[-1])).split('.')[-1], [])
         if mods and not any(m in imports for m in mods): imports.append(mods[0])
@@ -451,7 +548,7 @@ def main():
     rowsimp = ', '.join('row%d_run' % r for r in rows)
     rownomm = ['«row%d/».nomm' % r for r in rows]
     for arm in arms:
-        sp = SPEC.get(arm, {})
+        sp = spec_of(arm, arms)
         q = '«%s»' % arm
         name = arm[:-2] if arm.endswith('/$') else arm
         short = name.split('/')[-1]
@@ -477,7 +574,11 @@ def main():
         tys = [mold(mo) for (_, mo) in args]
         rty = mold(res[1]) if isinstance(res, tuple) else mold(res)
         door = sp.get('door')
-        binders = ' '.join('(%s : %s)' % (a, t[0]) for (a, _), t in zip(args, tys))
+        # a variable of a trap whose value THE BELL KNOWS (`max` of `+need-ord-regs` is 6 in the pill: the analysis
+        # saw the one caller): no binder, the constant in its place (`fix` of the trap's entry: name -> Lean text)
+        fixv = trap.get('fix', {}) if trap else {}
+        binders = ' '.join('(%s : %s)' % (a, t[0]) for (a, _), t in zip(args, tys) if a not in fixv)
+        if fixv: args = [(fixv.get(a, a), mo) for a, mo in args]
         ctx = DOOR_CTX if door else 'ctx'
         sample = sample_noun([t[1].format(a) for (a, _), t in zip(args, tys)])
         if not trap and short in SAMPLE_TREE:
@@ -546,8 +647,8 @@ def main():
             if sp.get('keeps'):
                 out += ['instance «%s».keeps %s : KeepsDrop (%s : CM (TreapMap Hoon.mugF) _) := by' % (name, binders, call0),
                         '  fun_induction %s <;> keeps_drop' % call0 if rec else '  unfold %s; keeps_drop' % model, '']
-            xs = ['x_' + a for a, _ in args]
-            vnames = [a for a, _ in args]
+            xs = ['x_' + a for a, _ in trap['vars']]
+            vnames = [a for a, _ in trap['vars']]
             special = {'{fol}': 'fol%d' % j, '{door}': ctx, '{door0}': '(C bat (C (genNoun g0 fr) pay))', '{gen}': '(genNoun g fr)',
                        '{gen1}': '(genNoun g1 fr)', '{ctx}': 'ctx'}
             if '{gen1}' in subj_leaves(tsub):
@@ -571,11 +672,12 @@ def main():
                         % (trap.get('name', 'trap'), trap['of'][:-2].split('/')[-1]),
                         '`%s` any nouns that are their encodings, where the model `%s` returns, the Nock of the pill returns its value. -/' % (' '.join(vnames), model),
                         'theorem %s (lib : Lib) {ctx%s : Noun} %s%s :' % (thm, ''.join(' ' + n for n in nouns), binders, ''.join(' ' + h for h in sp.get('hyps', []))),
-                        '    ∀ (rs : %s) (%s : Noun),' % (rty[0], ' '.join(xs)),
-                        '      den st %s_ctxK ctx → %s = some rs →' % (t, call),
+                        # a TOTAL model (no `Option`): the value is the model's call itself
+                        '    ∀ (rs : %s) (%s : Noun),' % (rty[0], ' '.join(xs)) if sp.get('partial') else '    ∀ (%s : Noun),' % ' '.join(xs),
+                        '      den st %s_ctxK ctx → %s = some rs →' % (t, call) if sp.get('partial') else '      den st %s_ctxK ctx →' % t,
                         '      %s →' % ' → '.join('%s = %s' % (x, ty[1].format(a)) for x, (a, _), ty in zip(xs, args, tys)),
                         '      ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (%s) fol%d' % (subj, j),
-                        '        = some (Tone.zero %s) := by' % rty[1].format('rs')]
+                        '        = some (Tone.zero %s) := by' % rty[1].format('rs' if sp.get('partial') else '(' + call + ')')]
             else:
               out += ['l2_timed "%s" in' % arm,
                     '/-- **Layer two of the %s `%s` of `+%s`** (generated), in the call form: on its subject with the variables `%s`'
@@ -611,12 +713,16 @@ def main():
             elif ds == 'door':
                 # a callee of the door: by `rw`, the callee's `gen` is not dropping, its model returned (a hypothesis)
                 stdrw.append(nargs)
+            elif ds == 'l2rw':
+                stdl2rw.append(nargs)
             else:
                 rwfacts.append((hn, nargs))
                 decsimps += [x for x in ds if x not in decsimps]
         if trap:
-            hx = ['hx_' + a for a, _ in args]
-            if not door:
+            hx = ['hx_' + a for a, _ in trap['vars']]
+            if not door and not sp.get('partial'):
+                out += ['  fun_induction %s <;> intro %s hctx %s gul tr <;> subst %s' % (call0, ' '.join(xs), ' '.join(hx), ' '.join(hx))]
+            elif not door:
                 # the model's hypothesis in each case of the induction: no value (the fuel is out: no goal), a
                 # value (it is `rs`), or the next round (the induction hypothesis: `l2_rec`)
                 out += ['  fun_induction %s <;> intro rs %s hctx he %s gul tr <;> subst %s' % (call0, ' '.join(xs), ' '.join(hx), ' '.join(hx)),
@@ -706,7 +812,7 @@ def main():
                 alts.append('(l2_rec (first | assumption | (simp [nock_exec, *]; done)%s))' % (' | (%s)' % sp['disch'] if sp.get('disch') else ''))
             if sp.get('roll'):
                 # THE ROLL OF A GATE OF THE ARM: `roll_l2` with the gate's theorem; the accumulator is value and `gen`
-                ro = sp['roll']; gsp = SPEC[ro['gate']]; gname = ro['gate'][:-2]
+                ro = sp['roll']; gsp = spec_of(ro['gate'], arms); gname = ro['gate'][:-2]
                 gargs = gsp['trap']['vars']
                 proj = {ro['item']: 'p'}
                 acc = ro['acc']
@@ -749,7 +855,14 @@ def main():
             for ty in tys:
                 encs += [x for x in ty[2] if x not in encs]
             hy = sp.get('hyps', [])
-            if not door: continue       # a trap outside the door: its gate is not generated yet (no caller's form)
+            if not door:
+                # A TRAP OUTSIDE THE DOOR, for its gate (an `opaque` arm whose `call` is the trap's at the entry
+                # arguments): by `l2_rw`; the values are fixed by the rewrite and by the premises in their order
+                # (the context, the model's hypothesis of a partial model, the equations of the nouns)
+                use = '(l2_rw (%s lib) (first | assumption | den_fit | rfl | (simp [%s]; done)%s))' % (
+                    thm, ', '.join(encs + ['nock_exec', '*']), ' | (%s)' % sp['disch'] if sp.get('disch') else '')
+                done.append((j, thm, [], 'l2rw', use))
+                continue
             use = '%s lib %s %s _ _ %s (by den_door) (by first | rfl | assumption) (by assumption) %s' % (
                 thm, ' '.join('_' for _ in args), ' '.join('(by first | assumption | (simp [nock_exec, *]; done)%s)' % (' | (%s)' % sp['disch'] if sp.get('disch') else '') for _ in hy),
                 ' '.join('_' for _ in args), ' '.join('(by first | rfl | (simp [%s]; done))' % ', '.join(encs + ['genNoun_fold', 'blob_fold']) for _ in args))

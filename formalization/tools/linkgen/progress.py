@@ -59,7 +59,7 @@ def model_defs():
 def writes(a, raws):
     """'' if l2gen.py can STATE layer two of the arm `a` (every named bell of it), else the first cause"""
     gate = a + '/$' if (a + '/$') in raws or a not in raws else a
-    sp = l2gen.SPEC.get(gate, {})
+    sp = l2gen.spec_of(gate, raws)
     short = a.split('/')[-1]
     molds = []
     if 'trap' not in sp:
@@ -76,7 +76,12 @@ def writes(a, raws):
     if miss: return 'mold ' + ' | '.join(miss)
     model = sp.get('model', l2gen.camel(short))
     if model.split('.')[-1] not in model_defs(): return 'model ' + model
-    inner = sorted(x for x in raws if x != gate and x != a and 'trap' not in l2gen.SPEC.get(x, {}))
+    # an inner bell is stated when it has a trap entry (written, or derived from the Hoon) AND its model is named
+    def stated(x):
+        try: spx = l2gen.spec_of(x)
+        except SystemExit: return False
+        return 'trap' in spx and ('call' in spx or 'model' in spx)
+    inner = sorted(x for x in raws if x != gate and x != a and not stated(x))
     if inner: return 'trap ' + ' '.join(inner)
     return ''
 
