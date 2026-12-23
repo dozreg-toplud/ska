@@ -243,6 +243,11 @@ STDLEM = {
 #   bat    the formula's name in a Links.lean (its `folN` joins the simp set, so that the run shows the battery)
 FOLDS = {
     'roll_l2': dict(penc='pn', item='p', bat='Pill.roll.battery'),
+    # `+roll` with a TOTAL gate (track L2M's `rollT_l2` of lemmas/Link/ModelEq/AliasLink.lean, the entry imports it):
+    # the product is `toN (L.foldl (fun s p => f p s) s)`, with no side condition "the fold returns" (`hr` of `roll_l2`
+    # stands before the rewrite has fixed the list: with a total gate no hypothesis gives it).  `tot`: the gate is
+    # pure and total, a bell (`gate=, item=, acc=`) or inlined (`item=(NAME, MOLD), acc=(NAME, MOLD), step=`)
+    'rollT_l2': dict(penc='pn', item='p', bat='Pill.roll.battery', tot=True),
     'rep_l2': dict(penc='pn', item='p', bat='Pill.by.rep.battery'),
     'repBy_l2': dict(penc='f', item='pair', bat='Pill.by.rep.battery'),
     'repByK_l2': dict(penc='f', item='kv', bat='Pill.by.rep.battery'),
@@ -738,7 +743,7 @@ def roll_inl_alt(fo, F, sp):
     `open=[NAME ..]` of the key: what the run of the gate unfolds and the arm's own steps do not (the gate's formula
     where the table writes it by its name of lemmas/Pill, `Pill.recursive_call.cnt`; an encoder that the arm keeps
     folded, `Ana.identNoun`)."""
-    if fo['thm'] != 'roll_l2': sys.exit('fold: an inlined gate (`step`) of a fold is linked by roll_l2 only')
+    if fo['thm'] not in ('roll_l2', 'rollT_l2'): sys.exit('fold: an inlined gate (`step`) of a fold is linked by roll_l2 or rollT_l2 only')
     (iname, imold), (aname, amold) = fo['item'], fo['acc']
     ie, ae = mold(imold), mold(amold)
     ren = lambda txt: re.sub(r"(?<![\w.])%s(?![\w'])" % re.escape(aname), 's',
@@ -753,6 +758,12 @@ def roll_inl_alt(fo, F, sp):
     fin = "(%s; done) | (%s; split <;> simp [nock_exec, eq_comm, *]; done)" % (run, run)
     hf = ("(intro p hp s s' hi h gul tr; injection h with h; subst h; refine minkR_of_nock lib gul tr ?_; "
           "first | %s | (cases p; first | %s))" % (fin, fin))
+    if F.get('tot'):
+        # `rollT_l2`: the step itself, the gate's link asked at an item and any accumulator
+        hf = "(intro p hp s gul tr; refine minkR_of_nock lib gul tr ?_; first | %s | (cases p; first | %s))" % (fin, fin)
+        named = ['(pn := fun (p : %s) => %s)' % (ie[0], ie[1].format('p')), '(toN := fun (s : %s) => %s)' % (ae[0], ae[1].format('s')),
+                 '(f := fun (p : %s) (s : %s) => %s)' % (ie[0], ae[0], ren(fo['step']))]
+        return ('(l2_rw (%s lib %s) (first | assumption | rfl | %s | (simp [%s]; done)))' % (fo['thm'], ' '.join(named), hf, ', '.join(encs)))
     named = ['(pn := fun (p : %s) => %s)' % (ie[0], ie[1].format('p')), '(toN := fun (s : %s) => %s)' % (ae[0], ae[1].format('s')),
              '(gf := fun (p : %s) (s : %s) => some (%s))' % (ie[0], ae[0], ren(fo['step'])), '(I := fun _ => True)']
     return ('(l2_rw (roll_l2 lib %s) (first | assumption | rfl | trivial | (intros; trivial) | %s | (simp [%s]; done)))'
@@ -861,7 +872,10 @@ def fold_alt(fo, sp, arms, door):
     elif F['penc'] == 'f':
         e = mold_entry(gmold[items[-1]])
         named.append('(f := %s)' % mold_fn(e))
-    named += ['(toN := %s)' % toN, '(gf := %s)' % gf, '(I := %s)' % inv]
+    if F.get('tot'):
+        if gpart: sys.exit('fold: %s is written for a pure gate with a total model (%s is none): roll_l2' % (fo['thm'], fo['gate']))
+        named += ['(toN := %s)' % toN, '(f := fun (p : %s) (s : %s) => %s)' % (pty, sty, gcall)]
+    else: named += ['(toN := %s)' % toN, '(gf := %s)' % gf, '(I := %s)' % inv]
     # the gate's link, asked by the theorem at an item (a key with its value) and an accumulator within the invariant
     gbind = [a for a, _ in gargs if a not in gtrap.get('fix', {})]
     hyn = [re.match(r'\((\w+)', h).group(1) for h in sp.get('hyps', [])]
@@ -885,6 +899,9 @@ def fold_alt(fo, sp, arms, door):
     for a in items + acc:
         encs += [x for x in mold(gmold[a])[2] if x not in encs]
     encs += [x for x in ('listNoun', 'flag', 'HoonSet.toNoun_empty') if x not in encs]
+    if F.get('tot'):
+        ex = "intro p hp s gul tr; exact «%s».l2 lib %s %s %s (by den_door) %s gul tr" % (gname, barg, ' '.join(ghy), xs_, rf)
+        return ('(l2_rw (%s lib %s) (first | assumption | rfl | (%s) | (simp [%s]; done)))' % (fo['thm'], ' '.join(named), ex, ', '.join(encs)))
     return ('(l2_rw (%s lib %s) (first | assumption | rfl | trivial | %s | (%s; %s) | (simp [%s]; done)))'
             % (fo['thm'], ' '.join(named), hI, intro, ex, ', '.join(encs)))
 
