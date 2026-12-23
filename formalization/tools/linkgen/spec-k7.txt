@@ -93,21 +93,33 @@
 # `+laze-copy` (Hoon 4823).  THE GATE OF THE `turn` OF `merged` (`/^1/$`, Hoon 4837): stated outside the door on its
 # subject `C {fol} (C {e} (C {index} (C {row:laze-copy} (C (C fs sc) {ctx}))))`.  Axes measured on the dump (b24b) and
 # on the first run: the gate reads sofs.gen at 523263 and layer2 at 33554431 of its subject, `{ctx}` at 127 of it:
-# sofs.gen at 7167 and layer2 at 524287 of `ctx` (the run reads `slot? 7167 ctx`; PG's 7167 stands).  `index` (the malt of `ents.second`) is held as the list `sec` by the mold `k7-ent-index`;
+# sofs.gen at 7167 and layer2 at 1048575 of `ctx` (both read off the run) (the run reads `slot? 7167 ctx`; PG's 7167 stands).  `index` (the malt of `ents.second`) is held as the list `sec` by the mold `k7-ent-index`;
 # `get:by` on it is `lastE` (`entIndex_get`, lemmas/Link/Mold/LazeCopyEq.lean).
 's6/comp/$/laze-copy/$/^1/$': dict(model='lazeMergeEnt', call='lazeMergeEnt sofs index e', partial=True, recursive=False,
     imports=['lemmas.Link.Mold.LazeCopyEq', 'lemmas.Link.Pg.Gates'],
     extra=['lazeMergeEnt', 'sofsHas_decide', 'wayNoun_eq_iff', 'entIndex_get', 'getBy_l2', 'hasIn_l2', 'uniIn_l2', 'unitNoun'],
-    hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 524287 ctx = some Pill.layer2)'],
+    hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
     trap=dict(of='s6/comp/$/laze-copy/$', name='merge', rec=False, res='laze-ent', vars=[('e', 'laze-ent'), ('index', 'k7-ent-index')],
               subj='C {fol} (C {e} (C {index} (C {row:s6/comp/$/laze-copy/$} (C (C fs sc) {ctx}))))'),
     pre=['have h_ne := fun (o : Nat) (w : LazeWay) (n : NeedOrd) (l : S) (r2 : LazeEnt S) (gul : Noun) (tr : Trace) (h : lazeEntNe ⟨o, w, ⟨n, l⟩⟩ = some r2) => «s6/comp/$/laze-ent-ne».l2 lib (ctx := ctx) (by den_fit!) ⟨o, w, ⟨n, l⟩⟩ r2 h gul tr',
          'simp only [lazeEntNoun_mk, sureONoun_mk] at h_ne']),
 # THE GATE OF THE `skip` (`/^3/$`, Hoon 4850): subject `[fol e seen merged index lc-battery [first second] ctx]`, `ctx`
-# at 511 of the subject (sofs.gen at 2096127 and layer2 at 134217727 of the subject: the same 7167 and 524287 of `ctx`)
+# at 511 of the subject (sofs.gen at 2096127 and layer2 at 134217727 of the subject: the same 7167 and 1048575 of `ctx`, read off the run)
 's6/comp/$/laze-copy/$/^3/$': dict(model='lazeSkipEnt', call='lazeSkipEnt sofs seen e', recursive=False,
     imports=['lemmas.Link.Mold.LazeCopyEq'],
     extra=['lazeSkipEnt', 'sofsHas_decide', 'silt_has_any', 'hasIn_l2'],
-    hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 524287 ctx = some Pill.layer2)'],
+    hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
     trap=dict(of='s6/comp/$/laze-copy/$', name='skip', rec=False, res='?', vars=[('e', 'laze-ent'), ('seen', 'k7-ent-seen')],
               subj='C {fol} (C {e} (C {seen} (C mg (C ix (C {row:s6/comp/$/laze-copy/$} (C (C fs sc) {ctx}))))))')),
+# THE ARM `+laze-copy`: four folds (the `turn` of the pairs of `index`, inlined; the `turn` of `merged` by the gate
+# `/^1/$` with `index` = `second.ents` by `args`; the `turn` of the keys of `seen`, inlined; the `skip` by the gate
+# `/^3/$` with `seen` = `first.ents`); `malt_l2` / `silt_l2` give the map and the set as folds (`entIndex_eq`).
+# `ctx` as in the gates (the context of the gate of `+laze-copy`).
+'s6/comp/$/laze-copy/$': dict(model='lazeCopy', call='lazeCopy sofs first second', partial=True, recursive=False,
+    imports=['lemmas.Link.Mold.LazeCopyEq'],
+    extra=['lazeCopy', 'entIndex_eq', 'malt_l2', 'silt_l2', 'uniIn_l2', 'Tr.pairNoun', 'List.map_map', 'Function.comp_def'],
+    hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
+    fold=[dict(thm='turnT_l2', item=('e', 'laze-ent'), res='k7-ent-pair', step='(e.o, e)'),
+          dict(thm='turnM_l2', gate='s6/comp/$/laze-copy/$/^1/$', item='e', args=dict(index='second.ents')),
+          dict(thm='turnT_l2', item=('e', 'laze-ent'), res='@uxid', step='e.o'),
+          dict(thm='skip_l2', gate='s6/comp/$/laze-copy/$/^3/$', item='e', args=dict(seen='first.ents'))]),

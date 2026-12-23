@@ -27,13 +27,13 @@ variable {M : Type → Type} [HoonMap M]
 
 /-- `get` on a map with a list of pairs put from left to right: the last pair of the key, or else the map's own
 value. -/
-theorem get_foldl_put {α : Type} (key : α → Nat) (o : Nat) :
+theorem lazeCopy_get_foldl_put {α : Type} (key : α → Nat) (o : Nat) :
     ∀ (l : List α) (m : M α),
       HoonMap.get ((l.map fun e => (key e, e)).foldl (fun m p => HoonMap.put m p.1 p.2) m) o
         = ((l.filter fun e => key e == o).getLast?).or (HoonMap.get m o)
   | [], m => by simp
   | a :: rest, m => by
-    rw [List.map_cons, List.foldl_cons, get_foldl_put key o rest, HoonMap.get_put]
+    rw [List.map_cons, List.foldl_cons, lazeCopy_get_foldl_put key o rest, HoonMap.get_put]
     by_cases h : key a = o
     · subst h
       cases hl : (rest.filter fun e => key e == key a).getLast? <;> simp [List.filter_cons, List.getLast?_cons, hl]
@@ -44,7 +44,7 @@ theorem get_foldl_put {α : Type} (key : α → Nat) (o : Nat) :
 theorem malt_get_lastE {S : Type} [HoonSet S] (sec : List (LazeEnt S)) (o : Nat) :
     HoonMap.get ((sec.map fun e => (e.o, e)).foldl (fun m p => HoonMap.put m p.1 p.2)
       (HoonMap.empty : M (LazeEnt S))) o = lastE sec o := by
-  rw [get_foldl_put (fun e : LazeEnt S => e.o) o sec, HoonMap.get_empty, Option.or_none]
+  rw [lazeCopy_get_foldl_put (fun e : LazeEnt S => e.o) o sec, HoonMap.get_empty, Option.or_none]
   rfl
 
 /-- The check by hand at a key put twice: the map keeps the second value. -/
@@ -110,7 +110,7 @@ theorem wayNoun_eq_iff : ∀ (w1 w2 : LazeWay), (listNoun wayStepNoun w1 = listN
       Prod.mk.injEq]
     cases y1 <;> cases y2 <;> simp [flag]
 
-#print axioms get_foldl_put
+#print axioms lazeCopy_get_foldl_put
 #print axioms malt_get_lastE
 #print axioms lazeCopy_mem_foldl_put
 #print axioms silt_has_any

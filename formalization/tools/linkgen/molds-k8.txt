@@ -1,0 +1,43 @@
+# Helper k8's molds (format: the head of molds.txt; the kit: S/pil/MOLD-KIT.md).  2026-12-23.
+#
+# `termin`, `pole`: the two parts of helper k5's `$%(pole termin)` (lemmas/Link/Mold/Op.lean: the equations of
+# `Termin.toNoun`, `Pole.toNoun` by constructor).  The model's `Termin` has the `%lti` of `termin-out` too: a model
+# that refuses it (`chaseFin`, `rewriteFin`: `none`) states nothing there.
+'termin': dict(type='Termin', enc='{}.toNoun', simp=['Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk'],
+    imports=['lemmas.Link.Mold.Op']),
+'pole': dict(type='Pole', enc='{}.toNoun', simp=['Pole.toNoun_imm', 'Pole.toNoun_mov', 'Pole.toNoun_inc', 'Pole.toNoun_con', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Pole.toNoun_cel', 'Pole.toNoun_lob', 'Pole.toNoun_equ', 'Pole.toNoun_hsp', 'Pole.toNoun_hse', 'Pole.toNoun_hdp', 'Pole.toNoun_hde', 'Pole.toNoun_hmp', 'Pole.toNoun_hme', 'Pole.toNoun_hcp', 'Pole.toNoun_hce', 'Pole.toNoun_spy', 'Pole.toNoun_nok', 'Pole.toNoun_cal', 'Pole.toNoun_caf', 'Pole.toNoun_cam', 'Pole.toNoun_csl', 'Pole.toNoun_csf', 'Pole.toNoun_csm', 'Tag.imm', 'Tag.mov', 'Tag.inc', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.cel', 'Tag.lob', 'Tag.equ', 'Tag.hsp', 'Tag.hse', 'Tag.hdp', 'Tag.hde', 'Tag.hmp', 'Tag.hme', 'Tag.hcp', 'Tag.hce', 'Tag.spy', 'Tag.nok', 'Tag.cal', 'Tag.caf', 'Tag.cam', 'Tag.csl', 'Tag.csf', 'Tag.csm', 'listNoun'],
+    imports=['lemmas.Link.Mold.Op']),
+# `+$  cond  (map @uvre [def=@uvre tag=(list @uxid)])`: the field `cond` of the model's `Gen` and the samples of the
+# model `sect` (lemmas/Run/Model/Ska/CompLazyRun.lean): `Map (Nat × List Nat)` at the pill's treap, the encoder of
+# `genNoun` (`condNoun`, lemmas/Link/MoldsGen.lean); never opened
+'cond': dict(type='TreapMap Hoon.mugF (Nat × List Nat)', enc='(HoonMap.toNoun condNoun {})', simp=[],
+    imports=['lemmas.Link.MoldsGen', 'lemmas.Compiler.TreapMap']),
+# `atom=(each [%imm n=@] @uvre)` of `+crash-need` (Hoon 6174): `Sum Nat Nat` of the models `crashNeed`, `crashNeedS`
+'(each [%imm n=@] @uvre)': dict(type='Sum Nat Nat', enc='(eachImmNoun {})', simp=['eachImmNoun_inl', 'eachImmNoun_inr', 'eachImmNoun_wut', 'eachImmNoun_ne_atom', 'atom_ne_eachImmNoun', 'Tag.imm'],
+    imports=['lemmas.Link.Mold.EachImm']),
+# `+$  next-resolved  [%next [[ned=need ~] ~] [~ then=@uwoo]]` (Hoon 2951): the models `coerceSoftM` and
+# `toStraightF` take it unpacked, as `ned` and `o`: the pair `Need × Nat` with the constant parts written out
+# (lemmas/Link/Mold/NextResolved.lean: no encoder; the trap `coerceTry` of `+coerce-soft`)
+'next-resolved': dict(type='Need × Nat', enc='(C (A Tag.next) (C (C (C (needNoun {0}.1) (A 0)) (A 0)) (C (A 0) (A {0}.2))))',
+    fn='(fun x : Need × Nat => C (A Tag.next) (C (C (C (needNoun x.1) (A 0)) (A 0)) (C (A 0) (A x.2))))',
+    simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax', 'Tag.next'], imports=['lemmas.Link.Mold.NextResolved']),
+# `+$  straight` (Hoon 2959) and `+$  straight-out` (9537): ONE model type, `Straight` at the pill's treap
+# (lemmas/Link/Mold/Straight.lean); `[again=? straight]` is derived from it
+'straight': dict(type='Straight (TreapMap Hoon.mugF)', enc='{}.toNoun', simp=['Straight.toNoun_mk', 'Straight.wut_toNoun', 'Straight.toNoun_ne_atom', 'Straight.atom_ne_toNoun', 'NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'],
+    imports=['lemmas.Link.Mold.Straight']),
+'straight-out': dict(type='Straight (TreapMap Hoon.mugF)', enc='{}.toNoun', simp=['Straight.toNoun_mk', 'Straight.wut_toNoun', 'Straight.toNoun_ne_atom', 'Straight.atom_ne_toNoun', 'NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'],
+    imports=['lemmas.Link.Mold.Straight']),
+# `^+  blocks` of `+remove-dead-code` (Hoon 9237) and `+trim-trace-hints` (9266): the type of the sample's face
+# `blocks=(map @uwoo blob)`, read by the generator as a mold of that name (no `+$  blocks` exists): the entry of
+# `(map @uwoo blob)` (helper k1)
+'blocks': dict(type='TreapMap Hoon.mugF Blob', enc='(HoonMap.toNoun Blob.toNoun {})', simp=[], imports=['lemmas.Compiler.TreapMap']),
+# `(jar @uwoo @uwoo)`: `rev` of the optimizer, the model's `Map (List Nat)` (`Opt.revCfg`, lemmas/Ska/OptTopo.lean;
+# `revCfgT` of track L2M) at the pill's treap; never opened
+'(jar @uwoo @uwoo)': dict(type='TreapMap Hoon.mugF (List Nat)', enc='(HoonMap.toNoun (listNoun A) {})', simp=[], imports=['lemmas.Compiler.TreapMap']),
+# `blob-out` (Hoon 9536) is the model's `Blob` (its `Termin` has `%lti`); the map of `+switch-chains`'s product
+'blob-out': dict(type='Blob', enc='{}.toNoun', simp=[]),
+'(map @uwoo blob-out)': dict(type='TreapMap Hoon.mugF Blob', enc='(HoonMap.toNoun Blob.toNoun {})', simp=[], imports=['lemmas.Compiler.TreapMap']),
+# `+$  soft-call` (Hoon 3010): the structure `SoftCall`, helper k3's encoder `softCallNoun` (lemmas/Link/Mold/Soft.lean),
+# by constructor in lemmas/Link/Mold/SoftCall.lean
+'soft-call': dict(type='SoftCall', enc='(softCallNoun {})', simp=['softCallNoun_mk', 'softCallNoun_wut', 'softCallNoun_ne_atom', 'auxNoun_none', 'auxNoun_some', 'reqNoun_mk', 'listNoun', 'unitNoun_l2_none', 'unitNoun_l2_some', 'needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax', 'Bell.toNoun_mk', 'Bell.toNoun_wut', 'Bell.toNoun_ne_atom', 'Bell.atom_ne_toNoun', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'Cape.toNoun', 'Tag.void'],
+    imports=['lemmas.Link.Mold.SoftCall']),
