@@ -91,28 +91,40 @@ theorem putInT_l2 (lib : Lib) (s : FinMap κ Unit) (k : κ) (gul : Noun) (tr : T
       in.put.battery = some (Tone.zero (Treap.setNoun (Treap.ins s k))) :=
   minkR_of_nock lib gul tr (put_in_gate layer2 gorIn_morIn_layer2 _ _ _ (FinMap.putInF_setNoun s k))
 
+/-- `delInF` on the noun of a set of the driver. -/
+theorem delInF_fs (s : FinMap κ Unit) (k : κ) :
+    delInF mugF (TKey.enc k) (Treap.setNoun s) = some (Treap.setNoun (Treap.del s k)) := by
+  obtain ⟨out', hd, hm, hg⟩ := delF_spec (TKey.enc k) (fs_isSet s)
+  rw [delF_toMap (TKey.enc k) _ (fs_isSet s)] at hd
+  cases hx : delInF mugF (TKey.enc k) (Treap.setNoun s) with
+  | none => rw [hx] at hd; cases hd
+  | some out =>
+    rw [hx] at hd
+    simp only [Option.map_some, Option.some.injEq] at hd
+    subst hd
+    have hs : IsSet mugF out := hm
+    have hh : ∀ k', Has out k' ↔ k' ≠ TKey.enc k ∧ Has (Treap.setNoun s) k' := fun k' => hg k' (A 0)
+    rw [fs_eq (Treap.del s k) hs (fun kn => by
+      rw [hh, fs_has]
+      constructor
+      · rintro ⟨hne, k', h, rfl⟩
+        refine ⟨k', ?_, rfl⟩
+        have hk : k' ≠ k := fun e => hne (by rw [e])
+        simp only [Treap.has, Treap.get_del, if_neg hk]
+        exact h
+      · rintro ⟨k', h, rfl⟩
+        simp only [Treap.has, Treap.get_del] at h
+        by_cases e : k' = k
+        · rw [if_pos e] at h
+          cases h
+        · rw [if_neg e] at h
+          exact ⟨fun e' => e (TKey.enc_inj _ _ e'), k', h, rfl⟩)]
+
 /-- **`+del:in`** on a set of the driver: `Treap.del`. -/
 theorem delInT_l2 (lib : Lib) (s : FinMap κ Unit) (k : κ) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C in.del.battery (C (TKey.enc k) (C in.battery (C (Treap.setNoun s) layer2))))
-      in.del.battery = some (Tone.zero (Treap.setNoun (Treap.del s k))) := by
-  obtain ⟨out, he, hs, hh⟩ := del_in (mug := mugF) layer2 gorIn_morIn_layer2 _ (TKey.enc k) (fs_isSet s)
-  have e : out = Treap.setNoun (Treap.del s k) := fs_eq _ hs (fun kn => by
-    rw [hh, fs_has]
-    constructor
-    · rintro ⟨hne, k', h, rfl⟩
-      refine ⟨k', ?_, rfl⟩
-      have hk : k' ≠ k := fun e => hne (by rw [e])
-      simp only [Treap.has, Treap.get_del, if_neg hk]
-      exact h
-    · rintro ⟨k', h, rfl⟩
-      simp only [Treap.has, Treap.get_del] at h
-      by_cases e : k' = k
-      · rw [if_pos e] at h
-        cases h
-      · rw [if_neg e] at h
-        exact ⟨fun e' => e (TKey.enc_inj _ _ e'), k', h, rfl⟩)
-  subst e
-  exact minkR_of_nock lib gul tr (nock_of_eval he)
+      in.del.battery = some (Tone.zero (Treap.setNoun (Treap.del s k))) :=
+  minkR_of_nock lib gul tr (del_in_gate layer2 gorIn_morIn_layer2 _ _ _ (delInF_fs s k))
 
 /-- **`+dif:in`** on two sets of the driver: `Treap.dif`. -/
 theorem difInT_l2 (lib : Lib) (a b : FinMap κ Unit) (gul : Noun) (tr : Trace) :
@@ -218,6 +230,37 @@ theorem fs_tapList (s : FinMap κ Unit) :
   rw [← tapList_toMap, FinMap.toMap_setNoun, FinMap.tapList_toNoun]
   simp only [List.map_map]
   rfl
+
+/-- The noun of a set of the driver is `~` exactly when the set has no member. -/
+theorem fs_nil_iff (s : FinMap κ Unit) : Treap.setNoun s = A 0 ↔ (Treap.tap s).isEmpty = true := by
+  constructor
+  · intro h
+    have ht := fs_tapList s
+    rw [h] at ht
+    have e0 : tapList (A 0) = [] := by first | rfl | simp [tapList]
+    rw [e0] at ht
+    cases hs : Treap.tap s with
+    | nil => rfl
+    | cons p l => rw [hs] at ht; cases ht
+  · intro h
+    have ht : Treap.tap s = [] := List.isEmpty_iff.1 h
+    rw [← fs_empty (κ := κ)]
+    refine (fs_eq (Treap.empty : FinMap κ Unit) (fs_isSet s) (fun kn => ?_))
+    rw [fs_has]
+    constructor
+    · rintro ⟨k, hk, -⟩
+      have hg : Treap.get s k = some () := by
+        have hk' : (Treap.get s k).isSome = true := hk
+        cases e : Treap.get s k with
+        | none => rw [e] at hk'; cases hk'
+        | some u => rfl
+      have hm := (Treap.mem_tap s k ()).2 hg
+      rw [ht] at hm
+      cases hm
+    · rintro ⟨k, hk, -⟩
+      have hk' : (Treap.get (Treap.empty : FinMap κ Unit) k).isSome = true := hk
+      rw [Treap.get_empty] at hk'
+      cases hk'
 
 /-- **`+tap:in`** on a set of the driver: the keys of `Treap.tap`. -/
 theorem tapInT_l2 (lib : Lib) (s : FinMap κ Unit) (ctx gul : Noun) (tr : Trace) :
