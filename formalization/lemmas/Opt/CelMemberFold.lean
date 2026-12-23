@@ -1,4 +1,4 @@
-import lemmas.Opt.GapOpt
+import lemmas.Opt.GapStatic
 import lemmas.Opt.CelFold
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -6,13 +6,13 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # (CEL-N) from the walk side and the carry through `+coerce-soft` (track OPT, run two)
 
-`CelMember` (`lemmas/Opt/GapOpt.lean`), the named premise (CEL-N) of the top, is a theorem from two named
+`CelMember` (`lemmas/Opt/GapStatic.lean`), the named premise (CEL-N) of the top, is a theorem from two named
 statements, each about one piece of the compile by arguments:
 
-* `CelLazy` (NAMED, NOT proved): behind `+coerce-lazy` of a member, the view through `unproxy` has the local form
+* `CelLazy` (a theorem since run three: `celLazy`, `lemmas/Opt/CelLazy.lean`): behind `+coerce-lazy` of a member, the view through `unproxy` has the local form
   of the cell guard at the entry block.  It is the walk field `cel` of `PreOptN` (`CelBodyW`,
   `lemmas/Opt/CelWalk.lean`) carried through `+collapse-shape` and `+coerce-lazy`.
-* `PesCel` (NAMED, NOT proved): `+coerce-soft` keeps the local form, from the entry block of the member to the
+* `PesCel` (a theorem: `pesCel`, `lemmas/Opt/CelPes.lean`): `+coerce-soft` keeps the local form, from the entry block of the member to the
   entry block of the pessimized shape (the cell twin of `PesFlat`).
 
 Between the two: `celDone_of_step` (`+soft-done`, a theorem with no named step since run two), `celLocal_addOps`
@@ -38,7 +38,7 @@ open Formalization.Tarjan Formalization.Hoon Formalization.Compiler Formalizatio
 open Formalization.SkaModel.Total.OptP Formalization.Pill
 open Formalization.SkaModel.Glue Formalization.SkaModel.Path
 
-/-- **(CEL) behind `+coerce-lazy`, NAMED, NOT PROVED**: the local form of the cell guard at the entry block of a
+/-- **(CEL) behind `+coerce-lazy`** (a theorem: `celLazy`, `lemmas/Opt/CelLazy.lean`): the local form of the cell guard at the entry block of a
 member, on the view through `unproxy`.  From the walk field `cel` of `PreOptN` by the carries through
 `+collapse-shape` and `+coerce-lazy`. -/
 def CelLazy : Prop :=
@@ -51,7 +51,7 @@ def CelLazy : Prop :=
     coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
     CelLocal (renView s3.g.blocks (unproxy s3.g.cond)) nex.th.there
 
-/-- **(CEL) through `+coerce-soft`, NAMED, NOT PROVED**: the local form of the cell guard goes from the entry
+/-- **(CEL) through `+coerce-soft`** (a theorem: `pesCel`, `lemmas/Opt/CelPes.lean`): the local form of the cell guard goes from the entry
 block of the member to the entry block of the pessimized shape (the hypotheses of `PesMid`). -/
 def PesCel : Prop :=
   ∀ (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Noun) (np : NeedOrd),
