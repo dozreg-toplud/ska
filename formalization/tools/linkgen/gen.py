@@ -405,6 +405,8 @@ def main():
     # table's own bells: a row that is not checked has the claim `any`); --no-claims: every claim `any`
     claims = '--no-claims' not in args
     if not claims: args.remove('--no-claims')
+    grow = '--no-grow' not in args      # --no-grow: an `--alone` table is not grown by the callees of a failing bell
+    if not grow: args.remove('--no-grow')
     if '--pill' in args:
         i = args.index('--pill'); pill = args[i + 1]; del args[i:i + 2]
     if '--out' in args:
@@ -463,6 +465,29 @@ def main():
         import check as CK
         CK.LEAN[0] = True
         ck = CK.run(d, 'prov', only=set(checked))
+        # track PIL (run six): A BELL OF AN `--alone` TABLE THAT FAILS FOR WANT OF A CALLEE'S CLAIM.  A row that is
+        # not checked has the claim `any`; an arm of the door that calls two arms in a row then fails at the second
+        # ("subject does not fit the callee": the first call's product is the new `gen`, of which the second
+        # callee's bell knows the shape).  The bells that the failing bells call are then CHECKED ROWS too (with
+        # their certificates, so their claims are theorems of the table), and so on while a bell fails and has a
+        # callee outside; they are no roots (no layer-one theorem of their own is written for a named one).
+        nadd = 0
+        while how == '--alone' and grow:
+            cs = set(checked); add = []
+            for b in checked:
+                if b in ck['bad']:
+                    add += [c for c in d.calls.get(b, ()) if c in d.code and c not in cs and c not in add]
+            if not add and any(b in ck['bad'] for b in checked):
+                # every callee of the failing bells is in: a claim among them is too weak (its own callees have
+                # the claim `any`): the next level, the callees of the rows added
+                for b in checked:
+                    add += [c for c in d.calls.get(b, ()) if c in d.code and c not in cs and c not in add]
+            if not add: break
+            checked += add; nadd += len(add)
+            ck = CK.run(d, 'prov', only=set(checked))
+        if nadd:
+            print('grown: %d callee bells are checked rows (their claims are needed): %s' % (
+                nadd, ' '.join(sorted(set(str(L.bell_name(d, b)) for b in checked[-nadd:])))))
         certs = ck['certs']; bad = ck['bad']; less = ck['less']; used = ck['used']; claim = ck['claim']
     if how == '--most':
         # a measuring table (track PIL): every bell the arms reach, checked where the check passes; a bell that
@@ -649,5 +674,18 @@ def main():
 
 
 if __name__ == '__main__':
-    t = threading.Thread(target=main)
+    # `main` runs in a thread (its stack size is set above); a `sys.exit` there ends only the thread, silently and
+    # with exit code 0 (a failed layer one looked like a success with no file): the exit is carried out here
+    _exit = []
+    def _run():
+        try:
+            main()
+        except SystemExit as e:
+            _exit.append(e.code)
+        except BaseException:
+            import traceback; traceback.print_exc(); _exit.append(1)
+    t = threading.Thread(target=_run)
     t.start(); t.join()
+    if _exit and _exit[0] not in (None, 0):
+        if isinstance(_exit[0], str): print(_exit[0], file=sys.stderr); sys.exit(1)
+        sys.exit(_exit[0])
