@@ -4,7 +4,7 @@ import lemmas.Compiler.CompTarjanLink
 # `+scc-of`: the constants of the gate and its battery on the current pill (helper SCO)
 
 The part of `lemmas/Compiler/PokeLinkSccHit.lean` that is about the pill alone (the constants `sccCore`,
-`sccArm`, `sccBunt`, `sccBat`, `sccMiss`, `sccGetF`, `sccTestF`, `sccHitF`, `sccHint`, their `kernel_rfl`
+`sccArmN` (`sccArm` there: `SkaModel.Total.sccArm` exists), `sccBunt`, `sccBat`, `sccMiss`, `sccGetF`, `sccTestF`, `sccHitF`, `sccHint`, their `kernel_rfl`
 facts, `sccG_eq`, `sccBat_run`), moved here on 2026-12-23: that file imports `lemmas/Compiler/PokeLinkScc.lean`,
 whose chain (`PokeLinkFull` and below it `lemmas/Ska/CompModel.lean`) no longer builds.  The theorems are word
 for word; the kernel facts are checked against the current pill by the build.  Not moved: `sccG_hit`,
@@ -40,10 +40,10 @@ def scoSlamG (g sam : Noun) : Option Noun :=
 /-- The core of `+scc-of` (`..ride`): axis `7` of the library. -/
 def sccCore : Noun := (slot? 7 scoLib).getD (A 0)
 /-- The arm `6111` of `sccCore`. -/
-def sccArm : Noun := (slot? 6111 sccCore).getD (A 0)
-def sccBunt : Noun := (slot? 53 sccArm).getD (A 0)
+def sccArmN : Noun := (slot? 6111 sccCore).getD (A 0)
+def sccBunt : Noun := (slot? 53 sccArmN).getD (A 0)
 /-- The battery of the gate (409 cells). -/
-def sccBat : Noun := (slot? 109 sccArm).getD (A 0)
+def sccBat : Noun := (slot? 109 sccArmN).getD (A 0)
 /-- The cache miss (373 cells). -/
 def sccMiss : Noun := (slot? 62 sccBat).getD (A 0)
 
