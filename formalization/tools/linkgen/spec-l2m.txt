@@ -446,7 +446,7 @@
 # `aliasStepL` (AliasWalkLink.lean) = the twin's `aliasStepB` on the three parts.
 's5/alias/$/^0/$/^12/$': dict(model='aliasStepL', partial=True, recursive=False,
     call='aliasStepL body_new old loc imml op',
-    extra=['aliasStepL', 'aliasStepB', 'aliasOpB', 'jabT', 'InfoRegT.loobImm', 'wut_setN', 'slot2_setN', 'infoReg_cells', 'getJuS_l2', 'putJuN_l2',
+    extra=['aliasStepL', 'aliasStepB', 'aliasOpB', 'jabT', 'InfoRegT.loobImm', 'wut_setN', 'slot2_setN', 'infoReg_cells', 'getJuS_l2', 'putJuI_l2',
            'putBunt_l2', 'putImm_l2', 'putCon_l2', 'putHed_l2', 'putTel_l2', 'immInfoT_eq', 'conInfoT_eq', 'hedInfoT_eq', 'telInfoT_eq',
            'InfoRegT.toNoun_mk', 'InfoRegT.toNoun_wut', 'InfoRegT.toNoun_ne_atom', 'InfoRegT.atom_ne_toNoun', 'unitNoun_l2_none', 'unitNoun_l2_some', 'unitNoun_A_eq', 'unitNoun_n_eq'],
     # `rn` on the core with `gen-init` in it: the renaming is named (the rewrite does not fix it, a side goal reads it);
@@ -488,3 +488,31 @@
               subj='C {fol} (C (C {op} (C {body_new} (C snew (C {old} (C sinfo (C simmsg (C {loc} (C {imml} sgt)))))))) (C spn (C sbob (C simms (C sinfol (C spre (C {part:scb} (C sgen0 {ctx}))))))))'),
     imports=['lemmas.Link.ModelEq.AliasWalkLink', 'lemmas.Link.ModelEq.JabLink'],
     hyps=['(hl2 : slot? 524287 ctx = some Pill.layer2)']),
+# THE WALK: the arm `$` of the `|^` of `+alias`, a trap over `topo` (the sample of the gate of `+alias`, written out:
+# the gate's battery `sgb`, `rev` of the sample `srev0`, the gate's context `{ctx}` with the library at 131071) and
+# over `gen` (the eight fields).  Model `aliasWalkL` (AliasBlockLink.lean): the twin's walk in the Hoon's steps.  The
+# run is CUT at the two phases that branch (`l2m_cut refineL refineV`, `l2m_cut finL finV`): each phase is a goal of
+# its own, the rest of the run goes on with the phase's value a variable.
+# NOT LIVE (run five handed back before a build of it): the entry as first written, with the eight fields of `gen` as
+# variables.  TO DO before it is made live: (1) ONE variable `gen` at a mold line of molds-l2m.txt
+# (`'alias-gen': dict(type='AGenL', enc='(agenN {})', simp=['agenN'], ..)`), call `aliasWalkL nargs bl topo gen`: the
+# model takes the state as one argument so that `l2_rec` can fix it by the model's hypothesis; (2) `alts`, in this order:
+# open the block where the run first stops (`simp only [aliasBlockL] at *; generalize preOf _ _ = pre at *; cases pre <;>
+# simp only [aliasBlockP] at *`, then `aliasLiveL` and the binds opened, `l2_cases_hyp`, `l2m_he`), the folds (`rollT_l2`
+# at the gate `/^0` over two, one, no jumps; `roll_l2` at `/^2`, `/^9`, `/^12`; `turnM_l2` at `/^10`), the seven lenses
+# of the refinement (`jabImm_l2`, `jabIsLoob_l2`, `jabIsCell_l2`), `putNew_l2` / `putInfo_l2` / `putImms_l2`, then
+# `(l2m_cut refineL refineV)`, `(l2m_cut finL finV)`, `l2m_list`, `l2m_he`, `(l2_split_sym at he <;> ..)`; `extra`:
+# `preOf_fold`, `refineL`, `refineFinL`, `finL`, `foldL`, `jabT`, `getJmpsH`, `Blob.toNoun`, the encoders of `info-reg`.
+# 's5/alias/$/^0/$': dict(model='aliasWalkL', partial=True,
+#     call='aliasWalkL nargs bl topo new old info imms loc imml rev folded',
+#     binders='(nargs : Nat) (bl : TreapMap Hoon.mugF Blob) (topo : List Nat) (new : TreapMap Hoon.mugF Blob) (old : TreapMap Hoon.mugF Nat) (info : InfoMaps) (imms : ImmsMaps) (loc : TreapMap Hoon.mugF (InfoRegT FinMap)) (imml : FinMap Noun (FinMap Nat Unit)) (rev : FinMap Nat (FinMap Nat Unit)) (folded : Bool)',
+#     renc='(C (flag {0}.1) (HoonMap.toNoun Blob.toNoun {0}.2))', rtype='Bool × TreapMap Hoon.mugF Blob',
+#     trap=dict(of='s5/alias/$', name='walk', res='[? (map @uwoo blob)]',
+#               vars=[('nargs', '@ud'), ('bl', '(map @uwoo blob)'), ('topo', '(list @uwoo)'), ('new', '(map @uwoo blob)'), ('old', '(map @uvre @uvre)'),
+#                     ('info', '(map @uwoo (map @uvre info-reg))'), ('imms', '(map @uwoo (jug * @uvre))'), ('loc', '(map @uvre info-reg)'),
+#                     ('imml', '(jug * @uvre)'), ('rev', '(jug @uwoo @uwoo)'), ('folded', '?')],
+#               subj='C {part:scb} (C (C {new} (C {old} (C {info} (C {imms} (C {loc} (C {imml} (C {rev} {folded}))))))) (C sgb (C (C {nargs} (C {bl} (C srev0 {topo}))) {ctx})))'),
+#     extra=['agenN', 'refineV', 'finV', 'getJuA_l2', 'listNoun_nil_l2'],
+#     rounds=200,
+#     imports=['lemmas.Link.ModelEq.AliasBlockLink'],
+#     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),

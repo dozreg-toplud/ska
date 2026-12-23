@@ -273,7 +273,7 @@ theorem slot2_setNoun (s : FinMap Nat Unit) (h : ¬ Treap.tap s = []) :
 /-! ### The library calls of the body, as the run has them -/
 
 /-- **`+get:ju`** on the jug of immediates (the key is any noun). -/
-theorem getJuN_l2 (lib : Lib) (a : FinMap Noun (FinMap Nat Unit)) (n B gul : Noun) (tr : Trace) :
+theorem getJuI_l2 (lib : Lib) (a : FinMap Noun (FinMap Nat Unit)) (n B gul : Noun) (tr : Trace) :
     minkR lib gul tr (C ju.get.battery (C n (C B (C (jugN a) layer2)))) ju.get.battery
       = some (Tone.zero (Treap.setNoun (getJu a n))) := by
   have h := getJuT_l2 lib (fun s : FinMap Nat Unit => Treap.setNoun s) a n B gul tr
@@ -281,7 +281,7 @@ theorem getJuN_l2 (lib : Lib) (a : FinMap Noun (FinMap Nat Unit)) (n B gul : Nou
   exact h
 
 /-- **`+put:ju`** on the jug of immediates. -/
-theorem putJuN_l2 (lib : Lib) (a : FinMap Noun (FinMap Nat Unit)) (n : Noun) (d : Nat) (gul : Noun) (tr : Trace) :
+theorem putJuI_l2 (lib : Lib) (a : FinMap Noun (FinMap Nat Unit)) (n : Noun) (d : Nat) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C ju.put.battery (C (C n (A d)) (C ju.battery (C (jugN a) layer2)))) ju.put.battery
       = some (Tone.zero (jugN (putJu a n d))) :=
   putJuT_l2 lib a n d gul tr
@@ -393,7 +393,7 @@ noncomputable def setN (s : FinMap Nat Unit) : Noun := Treap.setNoun s
 /-- **`+get:ju`** on the jug of immediates, the set closed. -/
 theorem getJuS_l2 (lib : Lib) (a : FinMap Noun (FinMap Nat Unit)) (n B gul : Noun) (tr : Trace) :
     minkR lib gul tr (C ju.get.battery (C n (C B (C (jugN a) layer2)))) ju.get.battery
-      = some (Tone.zero (setN (getJu a n))) := getJuN_l2 lib a n B gul tr
+      = some (Tone.zero (setN (getJu a n))) := getJuI_l2 lib a n B gul tr
 
 /-- **`+int:in`** on two sets of registers, the product closed. -/
 theorem intInS_l2 (lib : Lib) (a b : FinMap Nat Unit) (gul : Noun) (tr : Trace) :
@@ -504,8 +504,8 @@ end Formalization
 #print axioms Formalization.Link.putInA_l2
 #print axioms Formalization.Link.wut_setNoun
 #print axioms Formalization.Link.slot2_setNoun
-#print axioms Formalization.Link.getJuN_l2
-#print axioms Formalization.Link.putJuN_l2
+#print axioms Formalization.Link.getJuI_l2
+#print axioms Formalization.Link.putJuI_l2
 #print axioms Formalization.Link.putTel_l2
 #print axioms Formalization.Link.putCon_l2
 #print axioms Formalization.Link.getJuS_l2
