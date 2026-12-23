@@ -12,6 +12,7 @@ state behind them is the one of the totality track's `softStep_cut` (`lemmas/Tot
 * `nodup_of_flatMap`: the lists of a `flatMap` without a repeat have none.
 * **`softCut_step_cel`**: at a state of `AllOK` and `MidN`, the state behind the cuts of an open call has
   `CelLocal` of the view through `unproxy` when the state in front has it.
+* `softEmit_noreq`, `softStep_noreq_cel`: a call without a recorded request: `softEmit` changes nothing.
 * **`softStep_notry_cel`**: one `softEmit` of an open call with a recorded request and no try keeps `CelLocal` of
   the view through `unproxy` (the second conclusion of the step, beside the totality track's `softStep_notry`).
 
@@ -179,6 +180,21 @@ theorem softStep_notry_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0
       cases hb1
       exact softCut_step_cel hA he hc hbH hM hL
 
+/-- One `softEmit` of an open call without a recorded request changes nothing. -/
+theorem softEmit_noreq {o : Nat} {e : SoftCall} {g g' : Comp.Gen TM} (hreq : e.req = [])
+    (hE : softEmit o e g = some ((), g')) : g' = g := by
+  unfold softEmit at hE
+  rw [if_pos hreq] at hE
+  have hE' : some ((), g) = some ((), g') := hE
+  cases hE'
+  rfl
+
+/-- One `softEmit` of an open call without a recorded request keeps the cell guard. -/
+theorem softStep_noreq_cel {o : Nat} {e : SoftCall} {g g' : Comp.Gen TM} (hreq : e.req = [])
+    (hE : softEmit o e g = some ((), g')) {ent : Nat} (hL : CelLocal (renView g.blocks (unproxy g.cond)) ent) :
+    CelLocal (renView g'.blocks (unproxy g'.cond)) ent := by
+  rw [softEmit_noreq hreq hE]; exact hL
+
 end Opt
 end SkaModel
 end Formalization
@@ -187,3 +203,4 @@ end Formalization
 #print axioms Formalization.SkaModel.Opt.softCut_step_cel
 #check @Formalization.SkaModel.Opt.softStep_notry_cel
 #print axioms Formalization.SkaModel.Opt.softStep_notry_cel
+#print axioms Formalization.SkaModel.Opt.softStep_noreq_cel
