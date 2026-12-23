@@ -32,8 +32,8 @@ open Nock
 
 /-! ## `+peg` -/
 
-/-- `+peg`: the axis `b` within the axis `a`.  The Hoon loops on `b = 0`;
-nothing here calls it so. -/
+/-- `+peg`: the axis `b` within the axis `a`.  The Hoon asserts `a ≠ 0` and `b ≠ 0`
+(`?<  =(0 a)`, `?<  =(0 b)`: a crash, not a loop); nothing here calls it at a 0. -/
 def peg (a : Nat) : Nat → Nat
   | 0 => 0
   | 1 => a
