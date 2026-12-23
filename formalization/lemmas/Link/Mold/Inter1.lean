@@ -60,6 +60,18 @@ theorem lazeWay_gate (e : LazeEnt S) (b c : Noun) :
     nock (C b (C (lazeEntNoun e) c)) (C (C (A 0) (A 26)) (C (A 0) (A 27))) = some (wayEntNoun (lazeWayEnt e)) := by
   simp [lazeEntNoun, sureONoun, wayEntNoun, lazeWayEnt, nock_exec]
 
+/-- The gate of `+lazy-to-inter1` as Nock: `[[0 26] [8 [9 ax 0 a] 9 2 10 [6 0 118] 0 2] 0 55]`, where the core with
+`+need-to-ordered` stands at `a`; `F` makes its gate `[f bunt core]`, `h4` is its link. -/
+theorem lazyWay_gate (e : LazyEnt S) {ax a : Nat} {b r core F f t : Noun}
+    (h1 : slot? a (C b (C (lazyEntNoun e) r)) = some core) (h2 : slot? ax core = some F)
+    (h3 : nock core F = some (C f (C t core)))
+    (h4 : nock (C f (C (needNoun e.sure.ned) core)) f = some (needToOrd e.sure.ned).toNoun) :
+    nock (C b (C (lazyEntNoun e) r)) (C (C (A 0) (A 26)) (C (C (A 8) (C (C (A 9) (C (A ax) (C (A 0) (A a)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 118))) (C (A 0) (A 2)))))))) (C (A 0) (A 55))))
+      = some (wayEntNoun (lazyWayEnt e)) := by
+  obtain ⟨o, way, ⟨ned, lok⟩⟩ := e
+  simp only [lazyEntNoun_mk, sureNoun_eq] at h1 h4 ⊢
+  simp [nock_exec, h1, h2, h3, h4, wayEntNoun, lazyWayEnt]
+
 end Link
 end Formalization
 

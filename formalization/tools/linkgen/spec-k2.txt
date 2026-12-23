@@ -73,8 +73,10 @@
             '(h_col : ∀ (fuel : Nat) (intr : I2) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace), inter2Collapse fuel intr less = some r → '
             'minkR lib gul tr (C {row:s6/inter2-collapse/$} (C (C intr.toNoun less.toNoun) ctx)) {row:s6/inter2-collapse/$} = some (Tone.zero r.toNoun))']),
 # (`+need-ord-alloc-regs` has an entry and a link of its own, track PIL's; its fact is on the state before the call)
-'s6/comp/$/collapse-shape/$': dict(model='collapseShapeS', door=True, recursive=False,
-    open='intro r he gul tr; obtain ⟨laz, ⟨args, th⟩⟩ := nex; by_cases ha : args = [] <;> simp only [collapseShapeS, ha, ne_eq, not_true_eq_false, not_false_eq_true, if_true, if_false, reduceCtorEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨o, h1, ⟨nf, g2⟩, h2, rfl⟩ := he; subst ha; have a1 := fun c hc gul tr => h_shape c hc laz less o gul tr h1; have a2 := fun gul tr => h_alloc o g g2 nf gul tr hrun h2; clear h_shape h_alloc h1 h2',
+# FOR THE TABLE `need-ord-alloc-regs`, `collapse-shape+`: `fol2` is `+shape-collapse` there; its text is one shared name
+# `xN`, for which the generator writes no `fol2_fold`, so the premise's formula is opened (`fol2` in `extra` and in `open`)
+'s6/comp/$/collapse-shape/$': dict(extra=['fol2'], model='collapseShapeS', door=True, recursive=False,
+    open='intro r he gul tr; obtain ⟨laz, ⟨args, th⟩⟩ := nex; by_cases ha : args = [] <;> simp only [collapseShapeS, ha, ne_eq, not_true_eq_false, not_false_eq_true, if_true, if_false, reduceCtorEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨o, h1, ⟨nf, g2⟩, h2, rfl⟩ := he; subst ha; have a1 := fun c hc gul tr => h_shape c hc laz less o gul tr h1; have a2 := fun gul tr => h_alloc o g g2 nf gul tr hrun h2; clear h_shape h_alloc h1 h2; simp only [fol2] at a1',
     assume=['(h_shape : ∀ (c : Noun), slot? 7 pay = some c → ∀ (laz : Lazy S) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace), shapeColT laz less = some r → '
             'minkR lib gul tr (C {row:s6/shape-collapse/$} (C (C (lazyNoun laz) less.toNoun) c)) {row:s6/shape-collapse/$} = some (Tone.zero r.toNoun))',
             '(h_alloc : ∀ (ord : NeedOrd) (g g2 : Gen (TreapMap Hoon.mugF)) (nd : Need) (gul : Noun) (tr : Trace), g.drop = false → needOrdAllocRegs ord g = some (nd, g2) → '
@@ -87,7 +89,7 @@
          '  obtain ⟨y, hy, hz⟩ := arm_of_den (mkStore_ok _) hctx 1 44780 (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 1701736302) (A 0))) (C (C (A 1) fol0) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 521287272613397182259271341728687470) (C (C (A 0) (A 32767)) (A 0))))) (C (A 0) (A 1)))))) (by rfl) (by rfl) (by kernel_rfl)',
          '  obtain rfl : ctx = y := by simpa [nock_exec] using hy',
          '  have h := nock_of_minkR («s6/need-to-ordered».l2 lib (ctx := ctx) (by den_fit) e.sure.ned (A 0) [])',
-         '  simp [lazyEntNoun, sureNoun, wayEntNoun, lazyWayEnt, nock_exec, hz, h]'],
+         '  exact lazyWay_gate e (core := ctx) (t := C (A 1701736302) (A 0)) (by simp [nock_exec]) hz (by simp [nock_exec]) h'],
     open='intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; have h := fun gul tr => h_ways (needToOrd ned) lok (ents.map lazyWayEnt) r gul tr he; clear he h_ways',
     assume=['(h_ways : ∀ (ned : NeedOrd) (lok : S) (ents : List (WayEnt S)) (r : I1 S) (gul : Noun) (tr : Trace), waysToI1 (waysFuel ents) ned lok ents = some r → '
             'minkR lib gul tr (C {row:s6/ways-to-inter1/$} (C (C (C ned.toNoun (HoonSet.toNoun lok)) (listNoun wayEntNoun ents)) ctx)) {row:s6/ways-to-inter1/$} = some (Tone.zero (inter1Noun r)))']),
