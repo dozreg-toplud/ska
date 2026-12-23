@@ -235,6 +235,9 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
         obtain ⟨K, hK⟩ := KF.keep x b hb
         obtain ⟨b2, hb2, hp2⟩ := P.keep x _ hK
         exact ⟨b2, hb2, hp2⟩
+      front := fun x b hx hb _ => by
+        obtain ⟨K, hK⟩ := KF.keep x b hb
+        exact front_trans hK (P.front x _ (by show x < s1.g.bo; omega) hK (fun y hy => (noE hy).elim))
       th_args := P.th_args
       th_new := by
         rcases P.th_new with h1 | h1

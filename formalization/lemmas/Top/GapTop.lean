@@ -171,13 +171,12 @@ theorem gapTop (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     (softSpot : Noun → Option Noun) {fold frozen : Bool} {hot : H}
     (hd0 : B.dec cor = some (emptyN hot))
     (hpm : PokeModelAt (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen))
-    (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) (hRG : RetGapS3)
-    (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 (envTop softSpot) fold frozen) (optArm passesH))) :
+    (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) (hRG : RetGapS3) :
     Assembly.Gap libP (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen) := by
   have hW' := Total.walkPre_of_rest hW
   have hWN' := Total.walkPreN_of_rest hWN
   have hS : Sound libP (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen) :=
-    sound_bridge B (QRetO.soundOptC (libS := libP) A0 (envTop_registerFast softSpot) hW' hWN' hRG hK)
+    sound_bridge B (QRetO.soundOptC (libS := libP) A0 (envTop_registerFast softSpot) hW' hWN' hRG)
   have hF : Assembly.InvKept (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen) :=
     invKept_of B (fun st r q p st' hI hp =>
       ⟨fastKeepsGL A0 (envTop_registerFast softSpot) (softRetX_all hWN' hRG sccFuelX) hW' hWN'
@@ -187,7 +186,7 @@ theorem gapTop (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     invStart_of B hd0 ⟨invGL_emptyN A0 libP (envTop softSpot) fold frozen _ hot, invQM_emptyN _ _ libP hot⟩
   exact QRetO.gapOptC (libS := libP) B A0 hd0 (pokeModel_of_at hS.toPokeSteps hF h0 hpm)
     libSlam_libP libFormat_libP mookFormat_libP
-    (envTop_he softSpot) (envTop_registerFast softSpot) hW hWN hRG hK
+    (envTop_he softSpot) (envTop_registerFast softSpot) hW hWN hRG
 
 /-- **THE TOP: `Ska.Full`** (`core/Statement.lean`), from the list of what is owed.
 
@@ -196,7 +195,7 @@ DATA (free in the statement; chosen by the owner of `hpm`, track PIL): the treap
 of the analysis `fold` and `frozen`, the value `hot`.
 
 OWED, one binder each: `hd0`, `hpm` (PIL); `hW`, `hWN` (the walk: RN1, with the totality track's carries);
-`hRG` (FIN, its two fields are RN1's facts); `hK` (OPT). -/
+`hRG` (FIN, its two fields are RN1's facts). -/
 theorem fullTop
     -- DATA, owner PIL (the pill link): the bridge between the compiler's inner core and the state of the model.
     (B : StBridge (StX M H))
@@ -219,12 +218,9 @@ theorem fullTop
     (hWN : Total.WalkPreNRest)
     -- OWED, owner FIN (`lemmas/Fin/FinGapJ.lean`): two fields left, `norm` and `epi`; both are facts of `+run`
     -- at the state before `+coerce-lazy`, RN1's ((REQ-NORM) and (ENT-NORM); the field `epi` of `CallShape`).
-    (hRG : RetGapS3)
-    -- OWED, owner OPT (`lemmas/Opt/GapStatic.lean`): what `+optimize` returns on an entry of the two caches
-    -- keeps it.
-    (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 (envTop softSpot) fold frozen) (optArm passesH))) :
+    (hRG : RetGapS3) :
     Ska.Full :=
-  Assembly.full_of (gapTop B A0 softSpot hd0 hpm hW hWN hRG hK) Assembly.cueLink
+  Assembly.full_of (gapTop B A0 softSpot hd0 hpm hW hWN hRG) Assembly.cueLink
 
 end Top
 end SkaModel
