@@ -39,8 +39,11 @@ births that both halves of the contract take.  This file is that restatement, ab
 `WalkPreN` and half 2a, and half 2a is `retPre_s3` (`lemmas/Fin/FinRetPre.lean`) from the facts of `RetGap` at the
 state behind `+coerce-lazy`.  So the tops take, in the place of `hsoft` and of `hF : FinishOpt`:
 * `hSP : Total.SoftPre` (the facts before a soft call; `FinishOpt` is `finishOpt_of_softPre`);
-* `hRG : RetGapS3`: the facts of `RetGap` at `s3` under the hypotheses of `SoftPre`.  NAMED, NOT PROVED: its
-  seven fields are the open facts of (SOFT-RET), each with its owner in the report of the track, section 79.25.
+* `hRG : RetGapS3`: the facts of `RetGap` at `s3` under the hypotheses of `SoftPre` (since the totality track's
+  restatement of 2026-12-23 with `EnvStat env (sndOf code)` and (CAPE-NORM) of the bells of the nomm in front).
+  NAMED, NOT PROVED: its six fields are the open facts of (SOFT-RET), each with its owner in the report of the
+  track, section 79.25.  (`hSP` itself is a theorem since that restatement: `RunSpec.softPre`,
+  `lemmas/Fin/FinSoftStatic.lean`; the binder stays until the tops are rebuilt.)
 `softRetX_all` is the passage.
 
 **What the tops take, each with its owner.**  `gapGXL`: `hd0`, `hpm`, `hls`, `hlf`, `hmf` (the pill link); `hhe`,
@@ -74,6 +77,7 @@ call asks beyond the pre-record invariant.  Owners of its fields: the report of 
 def RetGapS3 : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
+    EnvStat env (Comp.sndOf code) → (∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true) →
     Total.SofOK env (Comp.sndOf code) → Total.Hinted env.cod nm → Total.Called env nm → Total.Axis10 nm →
     runModel false env (Comp.sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     Total.PreOptN nex s1 →
@@ -86,9 +90,9 @@ def RetGapS3 : Prop :=
 theorem softRetX_all {R : Type} (hSP : Total.SoftPre) (hWN : WalkPreN) (hRG : RetGapS3) (fS : SccFuel M) :
     ∀ lib' : Lib, SoftRetX M R lib' fS :=
   fun lib' => Total.softRetX_of hSP hWN
-    (fun env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco =>
-      retPre_s3 hSP env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco
-        (hRG env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco))
+    (fun env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco =>
+      retPre_s3 hSP env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco
+        (hRG env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco))
     lib' fS
 
 /-! ## 2. The invariant and the step -/
