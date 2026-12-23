@@ -28,9 +28,9 @@ stands for it, into a state with the invariant and the needs above.
   is that of the target, so the simulation is run twice: `A` into `follow A O` at equality, `follow A O` into `O`
   at `StandsFor` with equal states.
 * **`follows_run`**: a run under `A` is followed by a run under `O`, from every state with the invariant.
-* **`follows_minkO`**: `Follows` of `srcO` and an oracle of the contract: `OracleFwdAt .. n k`, the cap `c < n`,
-  and the bare clause `NokBare` (`lemmas/Ska/NokBare.lean`), read only where the oracle of `+mink` answers an
-  indirect call of a formula under `%bare` at one more fuel.
+* **`follows_minkO`**: `Follows` of `srcO` and an oracle of the contract: `OracleFwdAt .. n k`, the cap `c < n`.
+  The bare disjunct of `OracleFwdAt.nok` (`nokBare_of_fwd`, `lemmas/Ska/NokBare.lean`) is read only where the
+  oracle of `+mink` answers an indirect call of a formula under `%bare` at one more fuel.
 * **`fwd_sim`**: (SIM-FWD), the two together.
 
 `minkO_nok_some` is the ONE lemma that reads the clause `nok` of the definition of `minkO`.
@@ -204,7 +204,7 @@ states stay above (the table of the entry state); `hNa`, `hNm`: it knows the nee
 theorem follows_minkO {Inv : τ → Prop} {ν : τ → Needs} {O : Oracle τ} {N0 : Needs} {n k c : Nat}
     (hNa : ∀ b nd, need b = some nd → N0 b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N0 b true = some nd)
-    (hS : OracleSteps Inv ν O) (hF : SkaModel.OracleFwdAt libT Inv ν O n k) (hB : NokBare libT Inv ν O n)
+    (hS : OracleSteps Inv ν O) (hF : SkaModel.OracleFwdAt libT Inv ν O n k)
     (hc : c < n) :
     Follows libT N0 Inv ν gul (srcO code need N0 c) O where
   call := by
@@ -268,8 +268,8 @@ theorem follows_minkO {Inv : τ → Prop} {ν : τ → Needs} {O : Oracle τ} {N
     obtain ⟨j, hj, hr⟩ := minkO_nok_some hc hA1
     have ans : ∃ ton s', O.nok s u f gul = some (ton, s') ∧ ToneRel libT (ν s') ton a := by
       rcases hj with hj | ⟨hb, hj⟩
-      · exact hF.nok s u f gul j a hI (Nat.lt_of_lt_of_le hj (Nat.le_add_right _ _)) hr
-      · exact hB s u f gul j a hI hb hj hr
+      · exact hF.nok s u f gul j a hI (Or.inl (Nat.lt_of_lt_of_le hj (Nat.le_add_right _ _))) hr
+      · exact nokBare_of_fwd hF s u f gul j a hI hb hj hr
     obtain ⟨ton, s', hO, hTR⟩ := ans
     obtain ⟨hI', hle'⟩ := hS.nok s u f gul ton s' hI hO
     exact ⟨ton, s', hO, standsFor_of_toneRel hTR, hI', Needs.le_trans hle hle'⟩
@@ -281,13 +281,13 @@ table of the final state, for all that the outcome under the source stands for a
 theorem fwd_sim {Inv : τ → Prop} {ν : τ → Needs} {O : Oracle τ} {N0 : Needs} {n k c : Nat}
     (hNa : ∀ b nd, need b = some nd → N0 b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N0 b true = some nd)
-    (hS : OracleSteps Inv ν O) (hF : SkaModel.OracleFwdAt libT Inv ν O n k) (hB : NokBare libT Inv ν O n)
+    (hS : OracleSteps Inv ν O) (hF : SkaModel.OracleFwdAt libT Inv ν O n k)
     (hc : c < n) (str : Straight TM) (args : List Noun) (t : Trace) {s : τ} {a : Tone} {w : Unit}
     (hI : Inv s) (hle : N0 ≤ ν s)
     (hrun : execEntry libT (srcO code need N0 c) () str args t gul = some (a, w)) :
     ∃ ton s', execEntry libT O s str args t gul = some (ton, s') ∧ StandsFor libT N0 ν s' ton a ∧ Inv s' ∧
       N0 ≤ ν s' :=
-  follows_run (follows_minkO (gul := gul) hNa hNm hS hF hB hc) str args t hI hle hrun
+  follows_run (follows_minkO (gul := gul) hNa hNm hS hF hc) str args t hI hle hrun
 
 end
 

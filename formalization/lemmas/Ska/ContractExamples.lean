@@ -147,7 +147,7 @@ theorem nok_step_fwd {n : Nat} (hO : OracleFwd lib Inv ν O n) (hS : OracleSteps
       Inv st' ∧ ν st ≤ ν st' ∧ NokOut lib (ν st') d regs ton regs' r := by
   rw [minkF_trace] at hm
   obtain ⟨r0, hm0, rfl⟩ := Option.map_eq_some_iff.mp hm
-  obtain ⟨ton0, st', hn, hrel⟩ := hO.nok st x y gul j r0 hI hj hm0
+  obtain ⟨ton0, st', hn, hrel⟩ := hO.nok st x y gul j r0 hI (Or.inl hj) hm0
   obtain ⟨hI', hle⟩ := hS.nok st x y gul ton0 st' hI hn
   refine ⟨_, _, st', ?_, hI', hle, nokOut_of_rel hrel (htr.imp fun _ _ => FrameRel.mono hle)⟩
   simp only [execPole, hu, hf, hn, Option.bind_some]

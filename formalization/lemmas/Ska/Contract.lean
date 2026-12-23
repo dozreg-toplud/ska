@@ -269,14 +269,21 @@ structure since track S7): every call of n-ary code (`m = false`) that `+mink` r
 `n` fuel, and every call by subject (`m = true`) and every indirect call that it runs with less than
 `n + k`, from states where `Inv` holds.  A call of `b` stands for a run of `b`'s formula on a subject
 that fits `b` and whose split the argument values are; the trace passed stands for the trace of
-`+mink`.  The bound of a call is `n + m.toNat * k`: at `k = 0` it is `n` by `rfl` (`OracleFwd`). -/
+`+mink`.  The bound of a call is `n + m.toNat * k`: at `k = 0` it is `n` by `rfl` (`OracleFwd`).
+
+**The bare disjunct of `nok`** (track BWD, run eight): an indirect call of a formula under `%bare` is answered
+below `n + 1` at every slack.  Such a call is handed to `+mink` by `+eval-top` (Hoon 10087) whatever the fuel,
+and a bell whose formula is under `%bare` at its root has the code `%nok x b.fol` (`fol-loop`, Hoon 2666 to
+2673), which asks the oracle at the fuel of the whole run: without the disjunct the forward contract of such a
+bell by subject (slack `0`) is false.  At a slack `1 ≤ k` the disjunct adds nothing. -/
 structure OracleFwdAt (lib : Lib) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (n k : Nat) :
     Prop where
   call : ∀ st b m vals ti tm gul s j r, Inv st → j < n + m.toNat * k → Fits b.less s →
     argsFor (ν st) b m s = some vals → Forall2 (FrameRel lib (ν st)) ti tm →
     minkF lib gul j tm s b.fol = some r →
     ∃ ton st', O.call st b m vals ti gul = some (ton, st') ∧ ToneRel lib (ν st') ton r
-  nok : ∀ st u f gul j r, Inv st → j < n + k → minkF lib gul j [] u f = some r →
+  nok : ∀ st u f gul j r, Inv st → (j < n + k ∨ (isBare f = true ∧ j < n + 1)) →
+    minkF lib gul j [] u f = some r →
     ∃ ton st', O.nok st u f gul = some (ton, st') ∧ ToneRel lib (ν st') ton r
 
 /-- `O` answers, as `+mink` does, every call and every indirect call that `+mink` runs with less
@@ -292,7 +299,10 @@ theorem OracleFwdAt.weaken {lib : Lib} {Inv Inv' : σ → Prop} {ν : σ → Nee
     h.call st b m vals ti tm gul s j r (hI _ hst) (by
       cases m <;> simp only [Bool.toNat_false, Bool.toNat_true, Nat.zero_mul, Nat.one_mul,
         Nat.add_zero] at hj ⊢ <;> omega)
-  nok := fun st u f gul j r hst hj => h.nok st u f gul j r (hI _ hst) (by omega)
+  nok := fun st u f gul j r hst hj => h.nok st u f gul j r (hI _ hst) (by
+    rcases hj with hj | ⟨hb, hj⟩
+    · exact Or.inl (by omega)
+    · exact Or.inr ⟨hb, by omega⟩)
 
 /-- What `O` answers, `+mink` returns, from states where `Inv` holds. -/
 structure OracleBwd (lib : Lib) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) : Prop where
