@@ -161,9 +161,30 @@ theorem jabByR_l2 (lib : Lib) (f : ν → Noun) (g : ν → ν) (m : TreapMap mu
       by.jab.battery = some (Tone.zero (HoonMap.toNoun f (HoonMap.put m k (g v)))) :=
   jabBy_l2 lib f m k v g fp fs fc gul tr h (nock_of_minkR (hg v (A 0) []))
 
+/-- **`+jab:by`** with the gate's link stated at the value there alone (a lens that asserts something of its
+sample, `?>  ?=(%hop -.fin.b)`: no statement at every value is true of it). -/
+theorem jabByV_l2 (lib : Lib) (f : ν → Noun) (m : TreapMap mugF ν) (k : Nat) (v v' : ν)
+    (fp fs fc gul : Noun) (tr : Trace) (h : HoonMap.get m k = some v)
+    (hg : ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fp (C (f v) fc)) fp = some (Tone.zero (f v'))) :
+    minkR lib gul tr (C by.jab.battery (C (C (A k) (C fp (C fs fc))) (C by.battery (C (HoonMap.toNoun f m) layer2))))
+      by.jab.battery = some (Tone.zero (HoonMap.toNoun f (HoonMap.put m k v'))) :=
+  jabBy_l2 lib f m k v (fun _ => v') fp fs fc gul tr h (nock_of_minkR (hg (A 0) []))
+
+/-- **`+jab:by`** with a lens that may crash, as a model writes it (`F : ν → Option ν`, `none` the crash): the
+model's hypothesis `F v = some v'` picks the value, the gate's link is asked where `F` returns. -/
+theorem jabByP_l2 (lib : Lib) (f : ν → Noun) (F : ν → Option ν) (m : TreapMap mugF ν) (k : Nat) (v v' : ν)
+    (fp fs fc gul : Noun) (tr : Trace) (h : HoonMap.get m k = some v) (hf : F v = some v')
+    (hg : ∀ (i i' : ν), F i = some i' → ∀ (gul : Noun) (tr : Trace),
+      minkR lib gul tr (C fp (C (f i) fc)) fp = some (Tone.zero (f i'))) :
+    minkR lib gul tr (C by.jab.battery (C (C (A k) (C fp (C fs fc))) (C by.battery (C (HoonMap.toNoun f m) layer2))))
+      by.jab.battery = some (Tone.zero (HoonMap.toNoun f (HoonMap.put m k v'))) :=
+  jabByV_l2 lib f m k v v' fp fs fc gul tr h (hg v v' hf)
+
 end Link
 end Formalization
 
+#print axioms Formalization.Link.jabByV_l2
+#print axioms Formalization.Link.jabByP_l2
 #print axioms Formalization.Link.jabBy_l2
 #print axioms Formalization.Link.wut_hoonMap
 #print axioms Formalization.Link.slot4_hoonMap
