@@ -30,6 +30,7 @@ import lemmas.Link.Gen.Drv.L2
 import lemmas.Link.CacheForm
 import lemmas.Link.Gen.Cnd.L2
 import lemmas.Link.Gen.PgSide.L2
+import lemmas.Link.Gen.PgSplit.L2
 import lemmas.Link.Gen.Mi.L2
 import lemmas.Link.Gen.Cole.L2
 import lemmas.Link.Gen.Git.L2
@@ -44,6 +45,17 @@ import lemmas.Link.Gen.Topo.L2
 import lemmas.Link.Gen.Bunt.L2
 import lemmas.Link.Gen.CopyTag.L2
 import lemmas.Link.Gen.Have.L2
+import lemmas.Link.Gen.NeedFrom.L2
+import lemmas.Link.Gen.AxeIn.L2
+import lemmas.Link.Gen.Fits.L2
+import lemmas.Link.Gen.SoftFits.L2
+import lemmas.Link.Gen.SoftMake.L2
+import lemmas.Link.Gen.Chase.L2
+import lemmas.Link.Gen.Alloc.L2
+import lemmas.Link.Gen.Forl.L2
+import lemmas.Link.Gen.SoftSf.L2
+import lemmas.Link.Gen.Prune.L2
+import lemmas.Link.Gen.Sweep.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All

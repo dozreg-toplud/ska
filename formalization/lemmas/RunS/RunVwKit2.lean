@@ -1,4 +1,5 @@
-import lemmas.RunS.RunViewOfKit
+import lemmas.RunS.RunVwKit
+import lemmas.RunS.RunNext
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 

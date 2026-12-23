@@ -15,7 +15,8 @@ file is the induction that ties the two, on the SCC order (`rk`, strong inductio
 * `NLeaf c k nd c'`: `+callee-compiled` of `k`, entered at `c`, returns the need `nd` with the cache `c'`;
 * the four hypotheses of `closing` are the links of the arms in the growing form:
   `HHit` (the class is in the cache: 3468), `HLeafHit` (4592), `HLeafMiss` (4593 to 4597: `+scc-of` is a hit,
-  then `+compile-scc-in`, then the read of the straight), and `HBody`: the passes of the class above the door,
+  then `+compile-scc-in`, then the read of the straight; `HHit` and `HLeafMiss` are asked only at a bell that
+  the root reaches: `+scc-of` is a hit there and nowhere else), and `HBody`: the passes of the class above the door,
   an `ArmGrowK` of the class twin `sccE` (`Class.lean`), which takes the link of `+callee-compiled` as ITS
   hypothesis at every cache with `PX` (that is how the link scripts state a door arm: PIL eight's `hcc`).
 
@@ -206,7 +207,7 @@ theorem px_entry {x : Bell} {c : κ} (hpb : PB T S c0 U x (co c))
 theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : B1Ctx T S rk c0 U b) (hx : AskReach T S b x)
     {NScc : κ → Bell → κ → Prop} {NLeaf : κ → Bell → NeedOrd → κ → Prop}
     (HLeafHit : ∀ c k s, Drv.get (co c).nary k = some s → NLeaf c k s.need c)
-    (HLeafMiss : ∀ c k c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
+    (HLeafMiss : ∀ k, AskReach T S b k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
     (IH : ∀ k, k ∈ asksOf T (S x) → ∀ c, PB T S c0 U k (co c) →
       ∃ c', NScc c k c' ∧ ∃ D, Dem T S (co c) (S k) D ∧ Reads (co c') D)
@@ -255,7 +256,7 @@ theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : B1Ctx T S rk c0 U b) (
       rw [hUk] at this
       exact (Option.some.inj this).symm
     subst hs_eq
-    refine leaf_arm g hRD hkA ⟨hpb', hout'⟩ ?_ (hndV ▸ HLeafMiss c1 k c1' s hg hN hc1')
+    refine leaf_arm g hRD hkA ⟨hpb', hout'⟩ ?_ (hndV ▸ HLeafMiss k (hx.trans (AskReach.step hkA (AskReach.refl k))) c1 c1' s hg hN hc1')
     show (Drv.get (co c1').nary k).map _ = some nd
     rw [hc1']
     exact congrArg some hndV
@@ -265,9 +266,10 @@ theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : B1Ctx T S rk c0 U b) (
 at the entry. -/
 theorem closing {rk : Bell → Nat} {b : Bell} (hC : B1Ctx T S rk c0 U b)
     {NScc : κ → Bell → κ → Prop} {NLeaf : κ → Bell → NeedOrd → κ → Prop}
-    (HHit : ∀ x c, ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true → NScc c x c)
+    (HHit : ∀ x, AskReach T S b x → ∀ c, ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true →
+      NScc c x c)
     (HLeafHit : ∀ c k s, Drv.get (co c).nary k = some s → NLeaf c k s.need c)
-    (HLeafMiss : ∀ c k c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
+    (HLeafMiss : ∀ k, AskReach T S b k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
     (HBody : ∀ x, AskReach T S b x → ∀ c, PX co T S c0 U x c →
       ∀ (V : Drv.Cache) (fuel : Nat) (r : Drv.Tbl (Straight TM) × Drv.Tbl NeedOrd),
@@ -286,7 +288,7 @@ theorem closing {rk : Bell → Nat} {b : Bell} (hC : B1Ctx T S rk c0 U b)
     have hS := hC.cls
     have hr := hC.rank
     by_cases hall : ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true
-    · exact ⟨c, HHit x c hall, co c, Dem.hit hall, fun _ => ⟨rfl, rfl⟩⟩
+    · exact ⟨c, HHit x hx c hall, co c, Dem.hit hall, fun _ => ⟨rfl, rfl⟩⟩
     · have hmiss : ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = false := by
         cases hv : (S x).1.all fun a => (Drv.get (co c).nary a).isSome with
         | false => rfl

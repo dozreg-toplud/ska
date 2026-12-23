@@ -332,6 +332,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
           obtain ⟨b1, hb1, hp1⟩ := L.keep o b hb
           obtain ⟨b2, hb2, hp2⟩ := hP.keep o b1 hb1
           exact ⟨b2, hb2, hp2.trans hp1⟩
+        vw := fun _ hT _ _ => hT.n _ _ _ _ _
         front := fun o b ho hb hne => by
           obtain ⟨K1, h1⟩ := L.front o b hb hne
           exact front_trans h1 (hP.front o _ (by omega) h1 (fun x hx => (noE hx).elim))

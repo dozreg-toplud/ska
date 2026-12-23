@@ -1388,6 +1388,44 @@ theorem nommA_zero_none (ans : CallAns) (gul : Noun) (n : Nat) (tr : Trace) (sub
     | some p => some (Tone.zero p)) = _
   rw [h]
 
+/-- **The view behind `+soft-from` and `+from` is the view before** (track VL, 2026-12-23): the code is the
+same; an entry at a block is at its block with its registers; an entry at a soft label is at a new label of the
+same call, so its fill is at the end of the same head block; an entry in flight is at no soft label of the
+goal's (`FlightApart`), so its label reads the same. -/
+theorem from_view {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} {laz laz2 : Lazy LS} {es1 : List (LazyEnt LS)}
+    (hok : StOK sa) (hlt : ∀ e ∈ laz.ents, e.o < sa.g.bo) (I : SFInv ax laz.ents sa sb es1)
+    (R : Rel2 (ER ax sa sb) laz2.ents laz.ents) {F : List (LazyEnt LS)} (hF : Total.FlightOK sa F)
+    (hA : Total.FlightApart sa laz F) :
+    Total.viewE (laz2.ents ++ F) sb = Total.viewE (laz.ents ++ F) sa := by
+  have hpair : Rel2 (fun e2 e => Total.softHome sb e2.o = Total.softHome sa e.o ∧
+      (Total.softHome sa e.o = Option.none → e2.o = e.o) ∧
+      flattenNeed e2.sure.ned = flattenNeed e.sure.ned) laz2.ents laz.ents :=
+    Rel2.imp R (fun e2 e _ he hab => by
+      obtain ⟨_, hfs, hc⟩ := hab
+      refine ⟨?_, ?_, flatten_fromSure hax hfs⟩
+      · rcases hc with ⟨c1, c2⟩ | ⟨p, c1, _, c3⟩
+        · have c3 : HoonMap.get sb.sofp e.o = none := by
+            cases hg : HoonMap.get sb.sofp e.o with
+            | none => rfl
+            | some q => rw [I.old e.o q (hlt e he) hg] at c1; cases c1
+          show (HoonMap.get sb.sofp e2.o).bind _ = (HoonMap.get sa.sofp e.o).bind _
+          rw [c2, c3, c1] <;> rfl
+        · show (HoonMap.get sb.sofp e2.o).bind _ = (HoonMap.get sa.sofp e.o).bind _
+          rw [c3, c1, I.soft] <;> rfl
+      · intro hn
+        rcases hc with ⟨_, c2⟩ | ⟨p, c1, _, _⟩
+        · exact c2
+        · have hs := hok.sofp e.o p c1
+          cases hcc : HoonMap.get sa.soft p.o with
+          | none => rw [hcc] at hs; cases hs
+          | some c => simp [Total.softHome, c1, hcc] at hn)
+  refine Total.viewE_entsEq I.blocks I.cond I.soft
+    (fun k => Rel2.flatMap_eq hpair (fun e2 e h => Total.ownF_pair h.1 h.2.1 h.2.2 k))
+    (fun k => Rel2.flatMap_eq hpair (fun e2 e h => Total.softF_pair h.1 h.2.2 k))
+    (fun e he => ?_)
+  show (HoonMap.get sb.sofp e.o).bind _ = (HoonMap.get sa.sofp e.o).bind _
+  rw [I.same (hF e he) (fun q hq hs heq => hA q hq hs e he heq.symm), I.soft]
+
 set_option maxHeartbeats 1600000 in
 /-- **`[%0 ax]` toward `[%next laz th]`, the axis above 1.** -/
 theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : GenSf TM → Prop} (hpre : PreOK pre)
@@ -1450,7 +1488,9 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
       ?norm, ?normB, keysOK_iff.2 hnd2, ?lab_new, ReqOld.of_eq (fun o _ => by rw [I.soft]),
       fun _ hl => (show noLax laz2.sure.ned = true from by rw [noLax_fromSure hax hsu]; exact hl),
       Defs.sameU (fun o => I.unp o) I.soft,
-      fun x hx => (hG.once x (by rw [← hregs]; exact hx)).sameU (fun o => I.unp o) I.soft, ?own⟩,
+      fun x hx => (hG.once x (by rw [← hregs]; exact hx)).sameU (fun o => I.unp o) I.soft, ?own,
+      fun _ _ _ _ => Total.VwN.viewEq rfl (flatten_fromSure hax hsu) I.cond I.soft
+        (fun F hF hA => from_view hax hok hentlt I R hF hA)⟩,
       Jmps.same (by rw [I.g]) I.soft, fun h => h.same (by rw [I.g]) I.soft,
       fun _ => EJ.same hok.elt _ (by rw [I.g]) I.soft, fun hs => BornP.same hs I.soft _, fun hs => ChainN.ofSame hs I.soft, fun hS => hS.same (by rw [I.g]) I.cond (es := fun h t => by rw [← I.soft]; exact h t), CelKeep.same (by rw [I.g]), ParKeep.same (by rw [I.g]), ⟨hG.cel.thC.same (by rw [I.g]), hcelE, hparE⟩⟩, ?fam, Names.sameU I.soft (fun o => I.unp o) I.cond _ _⟩, ?eq, ?cls⟩
   case fam =>
@@ -1608,7 +1648,7 @@ theorem zero_next_one {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop} 
     hG.ncond, fun _ _ h => Or.inl h, fun _ _ => rfl, fun q hq t ht => Or.inr ⟨q, hq, ht⟩, fun _ _ h => h,
     hst.lax laz hmem, hst.norm laz hmem, hst.normB laz hmem, hst.keys laz hmem, fun q hq p hp => Or.inr ⟨q, hq, p, hp, rfl⟩,
     ReqOld.of_eq (fun _ _ => rfl), fun _ hl => hl, Defs.refl _ _, hG.once,
-    ⟨Owns.refl _, fun h => absurd (hG.th_lt hok) (Nat.not_lt.2 h), hG.own⟩⟩, Jmps.refl _ _,
+    ⟨Owns.refl _, fun h => absurd (hG.th_lt hok) (Nat.not_lt.2 h), hG.own⟩, fun _ _ _ _ => Total.VwN.same rfl rfl rfl rfl⟩, Jmps.refl _ _,
     fun h => h, fun _ => EJ.refl hok.elt _, fun hs => BornP.same hs rfl _, fun hs => ChainN.ofSame hs rfl, fun hS => hS, CelKeep.refl _, ParKeep.refl _, hG.cel⟩,
     fun hF => ⟨hF, FamFr.refl _⟩, Names.refl _ _ _⟩, ?_, hcl⟩
   intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
@@ -1665,7 +1705,9 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
     fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
     ⟨trivial, fun q hq => by cases hq⟩, ⟨trivial, fun e he => by cases he⟩, keysOK_ofSure _, fun q hq => (by cases hq),
     ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl, Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
-    OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq)⟩,
+    OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq),
+    fun _ _ _ _ => Total.VwN.bom (s1 := sa) (s0 := sa) miss rfl rfl rfl rfl rfl hok
+      (Nat.ne_of_gt (Nat.lt_of_le_of_lt (Nat.zero_le _) (hG.th_lt hok)))⟩,
     Jmps.emit _ _ (by simp [finTargets]), fun h => h.emit _ (by simp [finTargets]),
     fun _ => EJ.emit hok _ (fun t ht => by simp [finTargets] at ht), fun hs => BornP.same hs (by rfl) _, fun hs => ChainN.ofSame hs rfl, fun hS => hS.emitEnd hok.toLab _ _ rfl, by cel_keep, by par_keep, by cel_new⟩,
     fun hF => hF.1.emitBunt hok _ (fun x hx => by simp [Opt.finRegs] at hx),
@@ -1972,7 +2014,8 @@ theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure L
     (hU : ∀ x ∈ Opt.finRegs fin, x < sa.g.re + 1)
     (hTs : ∀ t ∈ finTargets fin, HoonMap.get sa.soft t = none)
     (hTj : ∀ t ∈ finTargets fin, PickT goal t) (hUn : ∀ x ∈ Opt.finRegs fin, sa.g.re ≤ x)
-    (hNew : NewOK sa ⟨[], [], fin⟩) (hTc : ∀ t ∈ finTargets fin, CelLab sa t) :
+    (hNew : NewOK sa ⟨[], [], fin⟩) (hTc : ∀ t ∈ finTargets fin, CelLab sa t)
+    (hA : ∀ j ∈ Opt.getJmps fin, j.args = []) :
     Post sa (emitS (reS sa) ⟨[], [], fin⟩) goal region ⟨ofSure sur', jmp0 sa.g.bo⟩ := by
   refine ⟨StOK_emit (StOK_re hok) _ hT (by simp [Opt.blockDefs]) (fun x hx => hU x (by simpa using hx)) hTs,
     Nat.le_succ _, Nat.le_succ _, ?_, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, Or.inl (Nat.le_refl _),
@@ -2000,7 +2043,16 @@ theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure L
         rw [List.mem_singleton.1 hx]
         exact a3.noFam (NoFam.of_ge hok (Nat.le_refl _))), a2⟩,
     Names.emitRe hok (StOK_re hok) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
-      (fun x hx => Or.inl (hUn x (by simpa using hx))), fun hs => ChainN.ofSame hs rfl, fun hS => (BlkShape.same (s' := reS sa) hS rfl).emitS (StOK_re hok).toLab (NewOK.emitS (s := reS sa) hNew hT _) (fun t ht => (hTc t ht).same rfl), by cel_keep, by par_keep, by cel_new⟩
+      (fun x hx => Or.inl (hUn x (by simpa using hx))), fun hs => ChainN.ofSame hs rfl, fun hS => (BlkShape.same (s' := reS sa) hS rfl).emitS (StOK_re hok).toLab (NewOK.emitS (s := reS sa) hNew hT _) (fun t ht => (hTc t ht).same rfl), by cel_keep, by par_keep, by cel_new,
+    fun _ _ _ => Total.VwF.finBlock (s1 := sa) (s0 := reS sa) rfl rfl rfl rfl rfl (StOK_re hok) hT hA
+      (fun x hx => by
+        have h1 := hUn x hx
+        have h2 := hU x hx
+        have e : x = sa.g.re := by omega
+        rw [e, hZ.regs]
+        show unproxy sa.g.cond sa.g.re ∈ [sa.g.re]
+        simp [unproxy, cond_none_of_ge hok (Nat.le_refl _)])
+      (fun t ht => Total.flatHeads_pickT (hTj t ht))⟩
   · intro o ho
     rw [get_unpM_emitS]
     show (if o = sa.g.bo then _ else _) = _
@@ -2041,7 +2093,7 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
       fun _ => EJ.emit hok _ (fun t ht => by simp [finTargets] at ht), fun hs => BornP.same hs (by rfl) _,
       fun hH => hH.emitBunt hok _ (fun x hx => by simp [Opt.finRegs] at hx),
       Names.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) _
-        (fun x hx => by simp [Opt.finRegs] at hx), fun hs => ChainN.ofSame hs rfl, fun hS => hS.emitEnd hok.toLab _ _ rfl, by cel_keep, by par_keep, by cel_new⟩, ?_, hG0 _ _⟩
+        (fun x hx => by simp [Opt.finRegs] at hx), fun hs => ChainN.ofSame hs rfl, fun hS => hS.emitEnd hok.toLab _ _ rfl, by cel_keep, by par_keep, by cel_new, fun _ _ _ => Total.VwF.bom (s1 := sa) (s0 := sa) _ rfl rfl rfl rfl rfl hok⟩, ?_, hG0 _ _⟩
     · intro x hx
       rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
     · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
@@ -2092,7 +2144,8 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
         rw [if_pos rfl, hu]
       refine ⟨hpre.same (s := sa) (s' := emitS (reS sa) ⟨[], [], Termin.don sa.g.re⟩) rfl hps,
         zero_flat_post hok hZ _ region _ (by simp [finTargets]) (by simp [Opt.finRegs]) (by simp [finTargets])
-          (by simp [finTargets]) (by simp [Opt.finRegs]) (newOK_nojmp List.nodup_nil rfl) (by simp [finTargets]),
+          (by simp [finTargets]) (by simp [Opt.finRegs]) (newOK_nojmp List.nodup_nil rfl) (by simp [finTargets])
+          (by intro j hj; simp [Opt.getJmps] at hj),
         ?_, hG0 _ _⟩
       intro σ w subj rs fuel f hW hN _ hDR _ _ _ hS
       refine ⟨f, ?_⟩
@@ -2155,7 +2208,8 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
           (by intro t ht; simp [finTargets] at ht; exact ht)
           (by intro x hx; simp [Opt.finRegs, Opt.jmpRegs, hza, hoa] at hx; omega)
           (newOK_two (z := z) (o := o) List.nodup_nil rfl hza hoa (par_nil_of_unp hG'.2.2.1) (par_nil_of_unp hG'.2.2.2.1))
-          (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption),
+          (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption)
+          (by intro j hj; simp [Opt.getJmps] at hj; rcases hj with rfl | rfl <;> assumption),
           ?_, hG0 _ _⟩
       intro σ w subj rs fuel f hW hN hRA _ _ _ _ hS
       refine ⟨f, ?_⟩

@@ -787,23 +787,52 @@ theorem monoMid_ext {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1) {out
     · rw [e, XL.frame _ (by rw [e2bo]; omega), hbO]; exact ⟨_, rfl, rfl⟩
     · exact hb
 
+/-- The blocks `merge`, `opt` and `pes` define new registers and the register of the product (run 47). -/
+theorem monoS2_defsIn {plO : Nat → Pole} {plP : Nat → Nat → Pole} (s1 : GenSf TM) (out pro : Nat) {bl : Bell}
+    {subV : List Nat} {mdO : Bool} (hplO : ∀ d, CallOp (plO d) bl subV d mdO)
+    (hplP : ∀ s d, CallOp (plP s d) bl [s] d true) : DefsIn s1 (monoS2 plO plP s1 out pro) [pro] := by
+  have a0 : DefsIn s1 (reS (reS s1)) [pro] := (DefsIn.refl s1 [pro]).same rfl
+  have a1 := a0.emitS (b := ⟨[s1.g.re], [Pole.mov s1.g.re pro], Termin.hop (jmp0 out)⟩) (fun d hd => by
+    have hd' : d = s1.g.re ∨ d = pro := by simpa [Opt.blockDefs, Opt.aliasDst] using hd
+    rcases hd' with e | e
+    · exact Or.inr (by omega)
+    · exact Or.inl (by rw [e]; exact List.mem_singleton_self _))
+  have a2 : DefsIn s1 (reS (reS (emitS (reS (reS s1)) ⟨[s1.g.re], [Pole.mov s1.g.re pro], Termin.hop (jmp0 out)⟩))) [pro] := a1.same rfl
+  have a3 := a2.emitS (b := ⟨[], [plO (s1.g.re + 2)], Termin.hop ⟨[some (s1.g.re + 2)], s1.g.bo⟩⟩) (fun d hd => by
+    have hd' : d = s1.g.re + 2 := by
+      simpa [Opt.blockDefs, (callOp_regs' (hplO (s1.g.re + 2))).1] using hd
+    exact Or.inr (by omega))
+  exact a3.emitS (fun d hd => by
+    have hd' : d = s1.g.re + 3 := by
+      simpa [Opt.blockDefs, (callOp_regs' (hplP (s1.g.re + 1) (s1.g.re + 3))).1] using hd
+    exact Or.inr (by omega))
+
 /-- (BLK-SHAPE) `merge = [~[merged] [%mov merged pro]~ %hop ~ out]` under the fresh label, then the two blocks of
 the call that hop to it with their product.  Owed by the caller: `out` is below `bo-gen` and is no block with
-parameters. -/
+parameters.  Since 2026-12-23 (run 47, (RAW-ONCE)): no block defines the register of the product. -/
 theorem monoS2_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (plO : Nat → Pole)
     (plP : Nat → Nat → Pole) (out pro : Nat) (ho : out < s1.g.bo) (hob : NoPar s1 out)
     (hst : StOK s1) (hpc : HoonMap.get s1.g.cond pro = none) {bl : Bell} {subV : List Nat} {mdO : Bool}
     (hplO : ∀ d, CallOp (plO d) bl subV d mdO) (hplP : ∀ s d, CallOp (plP s d) bl [s] d true)
-    (hoc : CelLab s1 out) :
+    (hoc : CelLab s1 out) (hpro : pro < s1.g.re) (hpf : DefFresh s1 [pro]) :
     BlkShape (monoS2 plO plP s1 out pro) := by
   have L0 : Lab (reS (reS s1)) := hok
   have h0 : BlkShape (reS (reS s1)) := h.same rfl
+  have eO : ∀ d, opDsts [plO d] = [d] := fun d => by simp [opDsts, (callOp_regs' (hplO d)).1]
+  have eP : ∀ s d, opDsts [plP s d] = [d] := fun s d => by simp [opDsts, (callOp_regs' (hplP s d)).1]
+  have fM : ∀ x, s1.g.re < x → DefFresh (emitS (reS (reS s1)) ⟨[s1.g.re], [Pole.mov s1.g.re pro], Termin.hop (jmp0 out)⟩) [x] := fun x hx =>
+    ((hst.defFresh (l := [x]) (by intro r hr; rw [List.mem_singleton.1 hr]; omega)).same (s' := reS (reS s1))
+      rfl).emitS (by
+        intro r hr; rw [List.mem_singleton.1 hr]; simp [Opt.blockDefs, Opt.aliasDst]; omega)
   have h1 := h0.emitJoin L0 [s1.g.re] (by simp) [Pole.mov s1.g.re pro] (th := jmp0 out) rfl ho hob
     (hoc.same rfl) (fun d hd => by
       have hd' : d = s1.g.re ∨ d = pro := by simpa [opDsts, Opt.aliasDst] using hd
       rcases hd' with e | e
       · rw [e]; exact cond_none_of_ge hst (Nat.le_refl _)
       · rw [e]; exact hpc)
+    ⟨by simp [Opt.aliasDst], fun r hr hm => by simp [Opt.aliasDst] at hr hm; omega⟩
+    (DefFresh.append (l := [s1.g.re]) ((hst.defFresh (by simp)).same rfl)
+      ((hpf.same rfl).sub (fun r hr => by simpa [opDsts, Opt.aliasDst] using hr)))
   have L1 := L0.emitS (b := ⟨[s1.g.re], [Pole.mov s1.g.re pro], Termin.hop (jmp0 out)⟩)
     (fun t ht => by simp only [finTargets, jmp0, List.mem_singleton] at ht; subst ht; exact ho)
   have h2 : BlkShape (reS (reS (emitS (reS (reS s1))
@@ -816,6 +845,7 @@ theorem monoS2_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (plO : Nat
     simp [emitS, reS, HoonMap.get_put]
   have h3 := h2.emitArg L2 [plO (s1.g.re + 2)] [s1.g.re + 2] gM rfl (by ops_celO) (hc := (hplO _).bodyCel _)
     (hp := (hplO _).noPx (cond_none_of_ge hst (by omega))) (ho := (hplO _).opsCel)
+    (hon := by rw [eO]; simp) (hfr := by rw [eO]; exact (fM _ (by omega)).same rfl)
   have L3 := L2.emitS (b := ⟨[], [plO (s1.g.re + 2)], Termin.hop ⟨[s1.g.re + 2].map some, s1.g.bo⟩⟩)
     (fun t ht => by
       simp only [finTargets, List.mem_singleton] at ht; subst ht
@@ -827,6 +857,13 @@ theorem monoS2_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (plO : Nat
   exact h3.emitArg L3 [plP (s1.g.re + 1) (s1.g.re + 3)] [s1.g.re + 3] gM' rfl (by ops_celO)
     (hc := (hplP _ _).bodyCel _)
     (hp := (hplP _ _).noPx (cond_none_of_ge hst (by omega))) (ho := (hplP _ _).opsCel)
+    (hon := by rw [eP]; simp)
+    (hfr := by
+      rw [eP]
+      refine DefFresh.emitS (DefFresh.same (fM _ (by omega)) rfl) ?_
+      intro r hr
+      rw [List.mem_singleton.1 hr]
+      simp [Opt.blockDefs, (callOp_regs' (hplO (s1.g.re + 2))).1])
 
 /-- **(K) and (G) across the blocks of the call at `mono` `&`** (run 46): an old guarded block stays guarded, and
 the block handed back (the optimistic call block, a `[%mov]` block or the test of `+mono-try-call`) is guarded. -/
@@ -868,7 +905,9 @@ theorem monoMid_shape {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1) {o
     (hsr : ∀ r ∈ flattenNeed subNed, r < s1.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
     {subPes o : Nat} (h : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3))
     (hmk : SplitsNeed subNed → ∀ s d, SubOp (plP s d))
-    (hob : NoPar s1 out) (hoc : CelLab s1 out) (hS : BlkShape s1) : BlkShape s3 := by
+    (hob : NoPar s1 out) (hoc : CelLab s1 out)
+    (hsnd : (flattenNeed subNed).Nodup) (hpf : DefFresh s1 [pro]) (hsf : DefFresh s1 (flattenNeed subNed))
+    (hpn : pro ∉ flattenNeed subNed) (hS : BlkShape s1) : BlkShape s3 := by
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨rfl, X2, hlt, _, hbO, hbP⟩ := monoMid_cases hok hsn0 hout hpro hpc hplO hplP hsr hsc h
   have e2re : (monoS2 plO plP s1 out pro).g.re = s1.g.re + 4 := rfl
@@ -884,11 +923,13 @@ theorem monoMid_shape {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1) {o
     (by rw [e2re]; omega) (fun k hk => by rw [e2re]; have := hsr k hk; omega)
     (fun k hk => by rw [monoS2_cond]; exact hsc k hk) (by rw [e2bo]; omega) (by rw [e2bo]; omega)
     (par_nil_of_unp ⟨_, hbO, rfl⟩) (par_nil_of_unp ⟨_, hbP, rfl⟩)
-    (monoS2_shape hS hok.toLab plO plP out pro hout hob hok hpc hplO hplP hoc)
+    (monoS2_shape hS hok.toLab plO plP out pro hout hob hok hpc hplO hplP hoc hpro hpf)
     (fun hsp => BySub.ofOp (o := s1.g.bo + 2)
       (b := ⟨[], [plP (s1.g.re + 1) (s1.g.re + 3)], Termin.hop ⟨[some (s1.g.re + 3)], s1.g.bo⟩⟩)
       (by simp [monoS2, emitS, reS, HoonMap.get_put]) (List.mem_singleton.2 rfl) (hmk hsp _ _))
-    (by rw [monoS2_cond]; exact cond_none_of_ge hok (by omega)) cO cP).1
+    (by rw [monoS2_cond]; exact cond_none_of_ge hok (by omega)) cO cP hsnd
+    ((monoS2_defsIn s1 out pro hplO hplP).fresh hsf
+      (fun k hk => ⟨fun h1 => hpn ((List.mem_singleton.1 h1) ▸ hk), hsr k hk⟩))).1
 
 /-- **(NAMES) of the blocks of the call at `mono` `&`** (Fable 5.2, run 39): the blocks name `pro`, the registers
 of the need of the call and new registers only. -/
@@ -1025,7 +1066,10 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
   subst eP
   obtain ⟨KM, CM⟩ := monoMid_cel hok1 hp1 hout hre1 hpc hplO hplP hsr hsc h3
   have X : CallExt (rew s1 sa.g.re) s3 region := (X3.callExt hok1 region
-    (monoMid_shape hok1 hp1 hout hre1 hpc hplO hplP hsr hsc h3 hmk (par_nil_of_unp MID.blk) MID.cel_o)
+    (monoMid_shape hok1 hp1 hout hre1 hpc hplO hplP hsr hsc h3 hmk (par_nil_of_unp MID.blk) MID.cel_o hnd
+      (DefFresh.of_noDef fun r hr => by rw [List.mem_singleton.1 hr]; exact ⟨MID.pro_nodef, MID.ncond⟩)
+      (DefFresh.of_noDef fun r hr => ⟨MID.nodef r (hreg r hr).1 (hreg r hr).2, hsc r hr⟩)
+      (fun hm => by have h1 := (hreg pro hm).2; have h2 := MID.pro_ge; omega))
     KM).rew (by omega)
   have hp3 : SoftNone s3 := PreOK.none.same X3.soft hp1
   obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail (gul := gul) env code PreOK.none hE rp rq p q hp hq region
@@ -1336,6 +1380,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   have hre1 : sx.g.re < s1.g.re := KF.re_lt
   have MID : CallMid sa M s1 out pro :=
     { ok := KF.ok
+      pro_nodef := KF.nodef
       nodef := fun r h1 h2 => KF.defs r (by omega) (fun hl => by have h3 : M ≤ r := (Pq.regs r hl).1; omega)
         (Pq.defs r h2 (fun h => h) (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok h1) rfl rfl rfl))
       bo := by omega
@@ -1352,7 +1397,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     hM hnd hreg hord MID hp1 plO plP hplO hplP hmk h3 h4 h5 h6 h7
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
     exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP
-  refine ⟨hpb, Post.then_rew hM Pq Pk, ?_, gb⟩
+  refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   refine ⟨whole, ?_⟩
@@ -1916,7 +1961,8 @@ theorem monoTail_ext {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b 
 theorem monoTail_shape {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Noun}
     {subNed : Need} (hsr : ∀ r ∈ flattenNeed subNed, r < s0.g.re)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none)
-    {subPes o : Nat} (h : liftS (monoTailG b rin subNed) s0 = some ((subPes, o), s3)) (hS : BlkShape s0) :
+    {subPes o : Nat} (h : liftS (monoTailG b rin subNed) s0 = some ((subPes, o), s3))
+    (hsnd : (flattenNeed subNed).Nodup) (hsf : DefFresh s0 (flattenNeed subNed)) (hS : BlkShape s0) :
     BlkShape s3 := by
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨rfl, X2, hlt, hbO, hbP⟩ := monoTail_cases hok hsn0 hsr hsc h
@@ -1948,7 +1994,9 @@ theorem monoTail_shape {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {
         rcases hfP with e | ⟨n, e⟩
         · exact Or.inl ⟨_, _, e⟩
         · exact Or.inr (Or.inl ⟨_, _, _, e⟩)⟩)
-    (by rw [e2c]; exact cond_none_of_ge hok (Nat.le_refl _)) cO cP).1
+    (by rw [e2c]; exact cond_none_of_ge hok (Nat.le_refl _)) cO cP hsnd
+    (((hsf.same (s' := reS s0) rfl).emitS (by intro r _; simp [Opt.blockDefs])).emitS
+      (by intro r _; simp [Opt.blockDefs]))).1
 
 /-- **(K) and (G) across the tail blocks at `mono` `&`** (run 46). -/
 theorem monoTail_cel {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Noun}
@@ -2058,7 +2106,8 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   subst eP
   obtain ⟨KM, CM⟩ := monoTail_cel hok0 hps hsr hsc hcb
   have X : CallExt sa s3 region := (X3.callExt hok0 region
-    (monoTail_shape hok0 hps hsr hsc hcb) KM).rew (N := sa.g.re) hM
+    (monoTail_shape hok0 hps hsr hsc hcb hnd
+      ((hok.defFresh (fun r hr => (hreg r hr).1)).same rfl)) KM).rew (N := sa.g.re) hM
   have hp3 : SoftNone s3 := PreOK.none.same X3.soft hps
   have h4' : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 callBlock⟩ : CMS TM (NextL LS))
       else liftS (rq (CGoalL.next (ofSure Sure.bunt) (jmp0 callBlock)) region)) s3 = some (nexFol0, s4) := by

@@ -300,6 +300,20 @@ class Gen:
         return e
 
 
+def registry_formulas():
+    """the Lean names (`Pill.by.got.battery`) of the formulas of the library arms that have a STANDING LINK: the
+    second column of lemmas/Link/Lib/registry.txt and of tools/linkgen/registry-pil.txt (the files l2gen.py reads
+    its library links from, same format: ARM | BATTERY | simp or rw | TEXT)"""
+    out = set()
+    for reg in (os.path.join(T.FORM, 'lemmas', 'Link', 'Lib', 'registry.txt'),
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), 'registry-pil.txt')):
+        if not os.path.exists(reg): continue
+        for line in open(reg, encoding='utf8'):
+            if line.startswith('#') or '|' not in line: continue
+            out.add(line.split('|')[1].strip())
+    return out
+
+
 def build_tr(items):
     if not items:
         return 'Tr.nil'
@@ -433,6 +447,20 @@ def main():
     g = Gen(d, ck, rev)
     roots = []
     plus = []       # track PIL: `ARM+` = the arm with the bells of no arm name that it calls (the gate of a mold)
+    # track PS: A BELL OF THE LIBRARY WITH A STANDING LINK IS NO INNER BELL OF AN ARM.  An arm of a door of the
+    # library (`+got:by`) has no arm name in the dump, so `ARM+` took it, and through it `+get:by` and its loop, as
+    # checked rows with a layer one `rowJ`; the script of layer two then ran the callee's Nock (the treap loop on
+    # the noun of the map) where the registry has the link (`gotByT_l2`).  `+` stops at such a bell: it stays a
+    # row without a certificate, as the callee of an arm without `+` is, and it gets no layer one of its own even
+    # where an `--alone` table is grown by it for its claim.  The test is the one l2gen.py makes: the FIRST name of the
+    # formula in lemmas/Pill (what `nexpr` writes for `folJ`) is a formula of the registry.
+    # Such a bell keeps the PLACE among the rows that it had as a checked row (`place`: an entry of the SPEC may
+    # name the formula of a library bell by its row, `fol4` = `+has:ju` in table RegT).
+    regs = registry_formulas()
+    place = []
+    def standing(b):
+        nm = rev.get(tail(b))
+        return bool(nm) and 'Pill.' + nm[0] in regs
     for a in arms:
         w = a.endswith('+')
         if w: a = a[:-1]
@@ -455,12 +483,15 @@ def main():
         checked = [b for b in d.code if b in seen]
     else:
         checked = list(roots)
+        place = list(roots)
         seen = set(roots); todo = list(plus)
         while todo:
             x = todo.pop()
             for c in d.calls.get(x, ()):
                 if c not in seen and c in d.code and L.bell_name(d, c) is None:
-                    seen.add(c); checked.append(c); todo.append(c)
+                    seen.add(c); place.append(c)
+                    if not standing(c):
+                        checked.append(c); todo.append(c)
     if claims:
         import check as CK
         CK.LEAN[0] = True
@@ -504,7 +535,27 @@ def main():
         for b in checked:
             if b in bad:
                 sys.exit('fails the check: %s %s' % (L.bell_name(d, b), bad[b]))
-    for b in checked:
+    # track PS (asked by track PIL): SEVERAL BELLS OF ONE ARM NAME AMONG THE ROOTS.  An arm name may have more than
+    # one bell in the dump (`s15/set/$/^0/$`, the gate of `(set item)` on `~`, has five: one per item mold), and
+    # all of them are roots of the table that names the arm; the Lean names of layer one (`«NAME».row`, `.at`,
+    # `.nomm`, `.run`) would be written once per bell.  The k-th bell of such a name (k from 1, in the order of the
+    # dump, which is the order of the roots) is `NAME#k`, in the Lean names, in the row's comment of Tab.lean and
+    # in `the formula of row J: NAME#k` of Links.lean (where l2gen.py reads the row of an arm).  A name with ONE
+    # bell among the roots is written as before: no committed table changes (a table with two could not compile).
+    label = {}
+    nbell = {}
+    for b in roots:
+        nm = L.bell_name(d, b)
+        if nm: nbell[nm] = nbell.get(nm, 0) + 1
+    kth = {}
+    for b in roots:
+        nm = L.bell_name(d, b)
+        if nm and nbell[nm] > 1:
+            kth[nm] = kth.get(nm, 0) + 1
+            label[b] = '%s#%d' % (nm, kth[nm])
+    def lname(b):
+        return label.get(b) or L.bell_name(d, b)
+    for b in place + checked:
         g.row(b)
     cert_terms = {}
     for b in checked:
@@ -575,7 +626,7 @@ def main():
         else:
             cn = '(Cert.n0 0)'
         kn = g.emit(kterms[b], 'K', out, 'k')
-        nm = L.bell_name(d, b)
+        nm = lname(b)
         out.append('/-- row %d: %s -/\ndef row%d : Row := Row.mk %s %d %s %s' % (j, nm or 'a bell with no arm name', j, kn, g.newid[tail(b)], cn, g.emit(claim_terms[b], 'K', out, 'k') if b in claim_terms else 'K.any'))
         rows[j] = 'row%d' % j
         marks.append(len(out))
@@ -625,10 +676,12 @@ def main():
     lout = []; ldefs = []
     # track PIL: a bell with no arm name (the body of a `~+`, a trap) has its layer one too, as `rowJ`: the nomm
     # of a caller reaches it by a direct call, and a layer two runs through it
-    extra = [b for b in checked if b not in roots and L.bell_name(d, b) is None]
+    # (track PS: in an `--alone` table a library bell with a standing link has none, see `standing`; a closed table
+    # and the whole-dump table keep theirs: tools/linkgen/wide.manifest is unchanged)
+    extra = [b for b in checked if b not in roots and L.bell_name(d, b) is None and not (how == '--alone' and standing(b))]
     for b in roots + extra:
         j = g.index[b]
-        nm = L.bell_name(d, b) or 'row%d/' % j
+        nm = lname(b) or 'row%d/' % j
         q = '«%s»' % nm
         bells = set()
         nt = g.nomm_term(cert_terms[b], ldefs, memo, bells)
@@ -652,7 +705,7 @@ def main():
                 cb = g.rows[jj]
                 # track PIL: the formula has a name (`folJ`), so that a layer two states its theorem on it and the
                 # call sites of the nomm meet the same term
-                lout.append('/-- the formula of row %d: %s -/\ndef fol%d : Noun := %s\n\n@[link_gen] theorem bell%d_fol : (bellAt st tab %d).fol = fol%d := by kernel_rfl\n' % (jj, L.bell_name(d, cb), jj, g.nexpr(tail(cb), ldefs, memo), jj, jj, jj))
+                lout.append('/-- the formula of row %d: %s -/\ndef fol%d : Noun := %s\n\n@[link_gen] theorem bell%d_fol : (bellAt st tab %d).fol = fol%d := by kernel_rfl\n' % (jj, lname(cb), jj, g.nexpr(tail(cb), ldefs, memo), jj, jj, jj))
     with open(os.path.join(sdir, 'Links.lean'), 'w') as f:
         f.write('import %s.Ok\nimport lemmas.Link.Attr\n\n' % mod + HEAD % (note, name))
         chunks = [x.split()[2] for x in ldefs if x.startswith('noncomputable def n')]
@@ -661,7 +714,7 @@ def main():
             f.write('attribute [link_gen] ' + ' '.join(chunks[k:k + 20]) + '\n')
         f.write('\n' + '\n'.join(lout))
         f.write(FOOT % name)
-    print('rows', len(g.rows), 'with a certificate', nchecked, 'roots', [(g.index[b], L.bell_name(d, b)) for b in roots])
+    print('rows', len(g.rows), 'with a certificate', nchecked, 'roots', [(g.index[b], lname(b)) for b in roots])
     print('socks that are not the sock of their K (not normal):', sock_diff)
     print('store ids', len(order), 'taken apart', ncell, 'not taken apart', len(order) - ncell,
           'of them named in lemmas/Pill', sum(1 for i in order if i not in apart and i in rev))

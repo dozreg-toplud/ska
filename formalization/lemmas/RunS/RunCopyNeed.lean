@@ -302,6 +302,32 @@ theorem copyDo_parts {hl hr tl tr a b : Need} {Ka Kb : List Pole} (ha : CopyDo h
   rw [runOps_append, rb]
   exact ra
 
+/-- One op defines no register twice. -/
+theorem dnd_single (p : Pole) : ([p].filterMap Opt.aliasDst).Nodup := by
+  cases h : Opt.aliasDst p <;> simp [List.filterMap_cons, h]
+
+/-- The ops of two halves that define registers of lists apart. -/
+theorem dnd_two {Da Db : List Nat} {Ka Kb : List Pole} (na : (Ka.filterMap Opt.aliasDst).Nodup)
+    (nb : (Kb.filterMap Opt.aliasDst).Nodup) (la : ∀ x ∈ Ka.filterMap Opt.aliasDst, x ∈ Da)
+    (lb : ∀ x ∈ Kb.filterMap Opt.aliasDst, x ∈ Db) (hab : ∀ x ∈ Da, x ∉ Db) :
+    ((Kb ++ Ka).filterMap Opt.aliasDst).Nodup := by
+  rw [List.filterMap_append]
+  exact List.nodup_append.2 ⟨nb, na, fun x hx y hy e => hab y (la y hy) (e ▸ lb x hx)⟩
+
+/-- The ops of two halves and ops after them. -/
+theorem dnd_three {Da Db D0 : List Nat} {Ka Kb K0 : List Pole} (na : (Ka.filterMap Opt.aliasDst).Nodup)
+    (nb : (Kb.filterMap Opt.aliasDst).Nodup) (n0 : (K0.filterMap Opt.aliasDst).Nodup)
+    (la : ∀ x ∈ Ka.filterMap Opt.aliasDst, x ∈ Da) (lb : ∀ x ∈ Kb.filterMap Opt.aliasDst, x ∈ Db)
+    (l0 : ∀ x ∈ K0.filterMap Opt.aliasDst, x ∈ D0) (hab : ∀ x ∈ Da, x ∉ Db)
+    (h0 : ∀ x ∈ D0, x ∉ Da ∧ x ∉ Db) : ((Kb ++ Ka ++ K0).filterMap Opt.aliasDst).Nodup := by
+  rw [List.filterMap_append]
+  refine List.nodup_append.2 ⟨dnd_two na nb la lb hab, n0, fun x hx y hy e => ?_⟩
+  subst e
+  rw [List.filterMap_append] at hx
+  rcases List.mem_append.1 hx with h | h
+  · exact (h0 x (l0 x hy)).2 (lb x h)
+  · exact (h0 x (l0 x hy)).1 (la x h)
+
 /-- What `+copy-need-make-ops` gives from the needs `l` and `r`: the need `n` and the ops `K`, from the state `g`
 to `g'`. -/
 structure CopyOut (g g' : Gen TM) (l r n : Need) (K : List Pole) : Prop where
@@ -321,6 +347,8 @@ structure CopyOut (g g' : Gen TM) (l r n : Need) (K : List Pole) : Prop where
   lop : ∀ p ∈ K, LopIn (flattenNeed n) (flattenNeed l ++ flattenNeed r) p
   /-- (ONCE), since 2026-12-17 (finding F-M): no op defines a register of `n` -/
   ndst : ∀ x ∈ flattenNeed n, x ∉ K.filterMap Opt.aliasDst
+  /-- (RAW-ONCE), run 47: no two ops define one register -/
+  dnd : (K.filterMap Opt.aliasDst).Nodup
 
 /-- The two needs the other way round. -/
 theorem CopyOut.swap {g g' : Gen TM} {l r n : Need} {K : List Pole} (C : CopyOut g g' l r n K) :
@@ -341,7 +369,8 @@ theorem CopyOut.swap {g g' : Gen TM} {l r n : Need} {K : List Pole} (C : CopyOut
       rcases List.mem_append.1 hy with h | h
       · exact List.mem_append_right _ h
       · exact List.mem_append_left _ h)
-    ndst := C.ndst }
+    ndst := C.ndst
+    dnd := C.dnd }
 
 /-- **The ops of `+copy-need-make-ops` on registers that hold any nouns**: they run, the registers of the two
 needs hold nouns after, a register that is no destination is as it was. -/
@@ -425,7 +454,8 @@ theorem copyOut_left_none (g : Gen TM) (r : Need) (hnd : (flattenNeed r).Nodup) 
     sem := fun σ O scry st tr v m h => ⟨m, rfl, Holds.none v m, h, fun _ _ _ => rfl⟩
     cov := fun x hx => Or.inl (hx.elim (fun h => by simp [flattenNeed] at h) id)
     lop := fun p hp => by cases hp
-    ndst := fun x _ hx => by cases hx }
+    ndst := fun x _ hx => by cases hx
+    dnd := List.nodup_nil }
 
 theorem copyOut_right_none (g : Gen TM) (l : Need) (hnd : (flattenNeed l).Nodup) :
     CopyOut g g l Need.none l [] :=
@@ -439,7 +469,8 @@ theorem copyOut_right_none (g : Gen TM) (l : Need) (hnd : (flattenNeed l).Nodup)
     sem := fun σ O scry st tr v m h => ⟨m, rfl, h, Holds.none v m, fun _ _ _ => rfl⟩
     cov := fun x hx => Or.inl (hx.elim id (fun h => by simp [flattenNeed] at h))
     lop := fun p hp => by cases hp
-    ndst := fun x _ hx => by cases hx }
+    ndst := fun x _ hx => by cases hx
+    dnd := List.nodup_nil }
 
 theorem fits_and4 (a b c d : Bool) : ((a && b) && (c && d)) = ((a && c) && (b && d)) := by
   cases a <;> cases b <;> cases c <;> cases d <;> rfl
@@ -477,7 +508,7 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
         (fun v m hh => Holds.this_iff.2 ?_) (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, if_pos rfl]))
         (Or.inr (by simp [flattenNeed])),
       fun y hy => by cov_tac, lop_one (by simp [LopIn, flattenNeed]),
-      fun y hy hd => by have := hlt y; ndst_tac⟩
+      fun y hy hd => by have := hlt y; ndst_tac, dnd_single _⟩
     · regs_tac
     · regs_tac
     · intro p hp x hx; cases hp with
@@ -493,7 +524,7 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
         (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, if_pos rfl]))
         (fun v m hh => hh.put ?_ _) (Or.inl (by simp [flattenNeed])),
       fun y hy => by cov_tac, lop_one (by simp [LopIn, flattenNeed]),
-      fun y hy hd => by have := hlt y; ndst_tac⟩
+      fun y hy hd => by have := hlt y; ndst_tac, dnd_single _⟩
     · regs_tac
     · regs_tac
     · intro p hp y hy; cases hp with
@@ -511,7 +542,7 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
         (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, if_pos rfl]))
         (fun v m hh => ?_) (Or.inl (by simp [flattenNeed])),
       fun y hy => by cov_tac, lop_one (by simp [LopIn, flattenNeed]),
-      fun y hy hd => by have := hlt y; ndst_tac⟩
+      fun y hy hd => by have := hlt y; ndst_tac, dnd_single _⟩
     · show ∀ y ∈ flattenNeed (Need.both g.re p q), _ ∨ _ ∨ (g.re ≤ y ∧ y < g.re + 1)
       regs_tac
     · regs_tac
@@ -532,7 +563,7 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
         (fun v m hh => hh.put ?_ _) (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, if_pos rfl]))
         (Or.inr (by simp [flattenNeed])),
       fun y hy => by cov_tac, lop_one (by simp [LopIn, flattenNeed]),
-      fun y hy hd => by have := hlt y; ndst_tac⟩
+      fun y hy hd => by have := hlt y; ndst_tac, dnd_single _⟩
     · regs_tac
     · regs_tac
     · intro p hp y hy; cases hp with
@@ -550,7 +581,7 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
         (fun v m hh => ?_) (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, if_pos rfl]))
         (Or.inr (by simp [flattenNeed])),
       fun y hy => by cov_tac, lop_one (by simp [LopIn, flattenNeed]),
-      fun y hy hd => by have := hlt y; ndst_tac⟩
+      fun y hy hd => by have := hlt y; ndst_tac, dnd_single _⟩
     · show ∀ y ∈ flattenNeed (Need.both g.re p q), _ ∨ _ ∨ (g.re ≤ y ∧ y < g.re + 1)
       regs_tac
     · regs_tac
@@ -568,9 +599,9 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
     obtain ⟨⟨b, ops2⟩, g2, h2, h⟩ := bindC_some h
     have h' : some ((Need.both x a b, ops2), g2) = some ((n, ops'), g') := h
     cases h'
-    obtain ⟨Ka, rfl, ra, rea, rga, nda, kra, _, fa, sa, ca, la, da⟩ := copyNeed_sem hl hr _ g g1 a ops1 h1 hpo.1 (laxIn_both hli).1 (laxIn_both hri).1
+    obtain ⟨Ka, rfl, ra, rea, rga, nda, kra, _, fa, sa, ca, la, da, dda⟩ := copyNeed_sem hl hr _ g g1 a ops1 h1 hpo.1 (laxIn_both hli).1 (laxIn_both hri).1
       (by regs_tac) (by regs_tac)
-    obtain ⟨Kb, rfl, rb, reb, rgb, ndb, krb, _, fb, sb, cb, lb, db⟩ := copyNeed_sem tl tr _ g1 g' b _ h2 hpo.2 (laxIn_both hli).2 (laxIn_both hri).2
+    obtain ⟨Kb, rfl, rb, reb, rgb, ndb, krb, _, fb, sb, cb, lb, db, ddb⟩ := copyNeed_sem tl tr _ g1 g' b _ h2 hpo.2 (laxIn_both hli).2 (laxIn_both hri).2
       (by regs_tac) (fun y hy => Nat.lt_of_lt_of_le (hlt y (by regs_tac)) rea)
     refine ⟨Kb ++ Ka ++ [Pole.mov x rl], by simp, by rw [rb, ra], Nat.le_trans rea reb, ?_, ?_, ?_,
       fun e => (by cases e), fun v => ?_, ?_, fun y hy => by have := ca y; have := cb y; cov_tac,
@@ -578,7 +609,9 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
         (fun y hy => by regs_tac) (fun y hy => by regs_tac)) (lop_one (by simp [LopIn, flattenNeed])),
       fun y hy hd => by
         have := da y; have := db y; have := lop_dst la y; have := lop_dst lb y; have := rga y; have := rgb y
-        have := hlt y; ndst_tac⟩
+        have := hlt y; ndst_tac,
+      dnd_three (D0 := [rl]) dda ddb (dnd_single _) (lop_dst la) (lop_dst lb)
+        (fun y hy => by simpa [Opt.aliasDst] using hy) (fun y hy => by regs_tac) (fun y hy => by regs_tac)⟩
     · regs_tac
     · regs_tac
     · intro p hp y hy
@@ -614,13 +647,13 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
     obtain ⟨⟨b, ops2⟩, g2, h2, h⟩ := bindC_some h
     have h' : some ((Need.both g.re a b, ops2), g2) = some ((n, ops'), g') := h
     cases h'
-    obtain ⟨Ka, rfl, ra, rea, rga, nda, kra, _, fa, sa, ca, la, da⟩ := copyNeed_sem hl p _ _ g1 a ops1 h1 hpo.1 (laxIn_both hli).1 (laxIn_pair hri).1
+    obtain ⟨Ka, rfl, ra, rea, rga, nda, kra, _, fa, sa, ca, la, da, dda⟩ := copyNeed_sem hl p _ _ g1 a ops1 h1 hpo.1 (laxIn_both hli).1 (laxIn_pair hri).1
       (by regs_tac) (fun y hy => Nat.lt_succ_of_lt (hlt y (by regs_tac)))
     have rea' : g.re + 1 ≤ g1.re := rea
     have rga' : ∀ y ∈ flattenNeed a, y ∈ flattenNeed hl ∨ y ∈ flattenNeed p ∨ (g.re + 1 ≤ y ∧ y < g1.re) := rga
     have kra' : ∀ p' ∈ Ka, ∀ y ∈ Opt.poleRegs p', y ∈ flattenNeed hl ∨ y ∈ flattenNeed p ∨
         (g.re + 1 ≤ y ∧ y < g1.re) := kra
-    obtain ⟨Kb, rfl, rb, reb, rgb, ndb, krb, _, fb, sb, cb, lb, db⟩ := copyNeed_sem tl q _ g1 g' b _ h2 hpo.2 (laxIn_both hli).2 (laxIn_pair hri).2
+    obtain ⟨Kb, rfl, rb, reb, rgb, ndb, krb, _, fb, sb, cb, lb, db, ddb⟩ := copyNeed_sem tl q _ g1 g' b _ h2 hpo.2 (laxIn_both hli).2 (laxIn_pair hri).2
       (by regs_tac) (fun y hy => Nat.lt_of_lt_of_le (hlt y (by regs_tac)) (by omega))
     refine ⟨Kb ++ Ka ++ [Pole.mov g.re rl], by simp, by rw [rb, ra], by omega, ?_, ?_, ?_,
       fun e => (by cases e), fun v => ?_, ?_, fun y hy => by have := ca y; have := cb y; cov_tac,
@@ -628,7 +661,9 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
         (fun y hy => by regs_tac) (fun y hy => by regs_tac)) (lop_one (by simp [LopIn, flattenNeed])),
       fun y hy hd => by
         have := da y; have := db y; have := lop_dst la y; have := lop_dst lb y; have := rga y; have := rgb y
-        have := hlt y; ndst_tac⟩
+        have := hlt y; ndst_tac,
+      dnd_three (D0 := [rl]) dda ddb (dnd_single _) (lop_dst la) (lop_dst lb)
+        (fun y hy => by simpa [Opt.aliasDst] using hy) (fun y hy => by regs_tac) (fun y hy => by regs_tac)⟩
     · regs_tac
     · regs_tac
     · intro p' hp y hy
@@ -660,9 +695,9 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
     obtain ⟨⟨b, ops2⟩, g2, h2, h⟩ := bindC_some h
     have h' : some ((consNeed a b, ops2), g2) = some ((n, ops'), g') := h
     cases h'
-    obtain ⟨Ka, rfl, ra, rea, rga, nda, kra, aba, fa, sa, ca, la, da⟩ := copyNeed_sem pl pr _ g g1 a ops1 h1 hpo.2.1 (laxIn_pair hli).1 (laxIn_pair hri).1
+    obtain ⟨Ka, rfl, ra, rea, rga, nda, kra, aba, fa, sa, ca, la, da, dda⟩ := copyNeed_sem pl pr _ g g1 a ops1 h1 hpo.2.1 (laxIn_pair hli).1 (laxIn_pair hri).1
       (by regs_tac) (by regs_tac)
-    obtain ⟨Kb, rfl, rb, reb, rgb, ndb, krb, abb, fb, sb, cb, lb, db⟩ := copyNeed_sem ql qr _ g1 g' b _ h2 hpo.2.2 (laxIn_pair hli).2 (laxIn_pair hri).2
+    obtain ⟨Kb, rfl, rb, reb, rgb, ndb, krb, abb, fb, sb, cb, lb, db, ddb⟩ := copyNeed_sem ql qr _ g1 g' b _ h2 hpo.2.2 (laxIn_pair hli).2 (laxIn_pair hri).2
       (by regs_tac) (fun y hy => Nat.lt_of_lt_of_le (hlt y (by regs_tac)) rea)
     have hc : consNeed a b = Need.pair a b := by
       unfold consNeed
@@ -676,7 +711,8 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
         (fun y hy => by regs_tac) (fun y hy => by regs_tac),
       fun y hy hd => by
         have := da y; have := db y; have := lop_dst la y; have := lop_dst lb y; have := rga y; have := rgb y
-        have := hlt y; ndst_tac⟩
+        have := hlt y; ndst_tac,
+      dnd_two dda ddb (lop_dst la) (lop_dst lb) (fun y hy => by regs_tac)⟩
     · regs_tac
     · regs_tac
     · intro p hp y hy
@@ -700,9 +736,9 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
     obtain ⟨⟨b, ops2⟩, g2, h2, h⟩ := bindC_some h
     have h' : some ((Need.both x a b, ops2), g2) = some ((n, ops'), g') := h
     cases h'
-    obtain ⟨Ka, rfl, ra, rea, rga, nda, kra, _, fa, sa, ca, la, da⟩ := copyNeed_sem pl hr _ g g1 a ops1 h1 hpo.1 (laxIn_pair hli).1 (laxIn_both hri).1
+    obtain ⟨Ka, rfl, ra, rea, rga, nda, kra, _, fa, sa, ca, la, da, dda⟩ := copyNeed_sem pl hr _ g g1 a ops1 h1 hpo.1 (laxIn_pair hli).1 (laxIn_both hri).1
       (by regs_tac) (by regs_tac)
-    obtain ⟨Kb, rfl, rb, reb, rgb, ndb, krb, _, fb, sb, cb, lb, db⟩ := copyNeed_sem ql tr _ g1 g' b _ h2 hpo.2 (laxIn_pair hli).2 (laxIn_both hri).2
+    obtain ⟨Kb, rfl, rb, reb, rgb, ndb, krb, _, fb, sb, cb, lb, db, ddb⟩ := copyNeed_sem ql tr _ g1 g' b _ h2 hpo.2 (laxIn_pair hli).2 (laxIn_both hri).2
       (by regs_tac) (fun y hy => Nat.lt_of_lt_of_le (hlt y (by regs_tac)) rea)
     refine ⟨Kb ++ Ka, by simp, by rw [rb, ra], Nat.le_trans rea reb, ?_, ?_, ?_,
       fun e => (by cases e), fun v => ?_, ?_, fun y hy => by have := ca y; have := cb y; cov_tac,
@@ -710,7 +746,8 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
         (fun y hy => by regs_tac) (fun y hy => by regs_tac),
       fun y hy hd => by
         have := da y; have := db y; have := lop_dst la y; have := lop_dst lb y; have := rga y; have := rgb y
-        have := hlt y; ndst_tac⟩
+        have := hlt y; ndst_tac,
+      dnd_two dda ddb (lop_dst la) (lop_dst lb) (fun y hy => by regs_tac)⟩
     · regs_tac
     · regs_tac
     · intro p hp y hy
@@ -737,10 +774,10 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
     cases h'
     obtain ⟨hil, hit⟩ := laxIn_lax hli
     obtain ⟨hir, hiu⟩ := laxIn_lax hri
-    obtain ⟨Ka, hKa, ra, rea, rga, nda, kra, _, fa, sa, ca, la, da⟩ := copyNeed_sem hl hr _ g g1 a ops1 h1
+    obtain ⟨Ka, hKa, ra, rea, rga, nda, kra, _, fa, sa, ca, la, da, dda⟩ := copyNeed_sem hl hr _ g g1 a ops1 h1
       (pairOK_inner hil) (laxIn_mono _ hil) (laxIn_mono _ hir) (by regs_tac) (by regs_tac)
     subst hKa
-    obtain ⟨Kb, rfl, rb, reb, rgb, ndb, krb, _, fb, sb, cb, lb, db⟩ := copyNeed_sem tl tr _ g1 g' b _ h2
+    obtain ⟨Kb, rfl, rb, reb, rgb, ndb, krb, _, fb, sb, cb, lb, db, ddb⟩ := copyNeed_sem tl tr _ g1 g' b _ h2
       (pairOK_inner hit) (laxIn_mono _ hit) (laxIn_mono _ hiu) (by regs_tac)
       (fun y hy => Nat.lt_of_lt_of_le (hlt y (by regs_tac)) rea)
     have hlop0 : ∀ p ∈ Kb ++ Ka, LopIn (flattenNeed a ++ flattenNeed b)
@@ -749,7 +786,9 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
         (fun y hy => List.mem_append_right _ hy) (fun y hy => List.mem_append_right _ hy)
     refine ⟨Kb ++ Ka ++ [Pole.mov gl gr, Pole.mov rl rr], by simp, by rw [rb, ra], Nat.le_trans rea reb, ?_, ?_, ?_,
       fun e => (by cases e), fun v => (by rw [fits_lax, fits_lax, fits_lax]; rfl), ?_,
-      fun y hy => by have := ca y; have := cb y; cov_tac, ?_, ?_⟩
+      fun y hy => by have := ca y; have := cb y; cov_tac, ?_, ?_,
+      dnd_three (D0 := [gr, rr]) dda ddb (by cov_tac) (lop_dst la) (lop_dst lb)
+        (fun y hy => by simpa [Opt.aliasDst] using hy) (fun y hy => by regs_tac) (fun y hy => by regs_tac)⟩
     · regs_tac
     · regs_tac
     · intro p hp y hy
@@ -893,7 +932,8 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
       fun v => (by rw [fits_this, fits_lax]; rfl),
       copyDo_laxWhole hndl (fun v m hh => Holds.this_iff.1 hh) hxl, ?_,
       lop_laxWhole (by simp [flattenNeed]) (fun y hy => List.mem_append_left _ hy),
-      fun y hy hd => hxl y hy (by rw [dst_laxWhole] at hd; simpa [List.mem_cons, or_comm, or_left_comm] using hd)⟩
+      fun y hy hd => hxl y hy (by rw [dst_laxWhole] at hd; simpa [List.mem_cons, or_comm, or_left_comm] using hd),
+      by rw [dst_laxWhole]; regs_tac⟩
     · regs_tac
     · regs_tac
     · intro p hp y hy
@@ -914,7 +954,8 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
       fun v => (by rw [fits_lax, Bool.true_and]),
       copyDo_laxWhole hndl (fun v m hh => (by obtain ⟨a, b, _, h1, _⟩ := hh.both_inv; exact h1)) hxl, ?_,
       lop_laxWhole (by simp [flattenNeed]) (fun y hy => List.mem_append_left _ hy),
-      fun y hy hd => hxl y hy (by rw [dst_laxWhole] at hd; simpa [List.mem_cons, or_comm, or_left_comm] using hd)⟩
+      fun y hy hd => hxl y hy (by rw [dst_laxWhole] at hd; simpa [List.mem_cons, or_comm, or_left_comm] using hd),
+      by rw [dst_laxWhole]; regs_tac⟩
     · regs_tac
     · regs_tac
     · intro p hp y hy
@@ -933,15 +974,17 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
     cases h'
     obtain ⟨hil, hit⟩ := laxIn_lax hli
     obtain ⟨hip, hiq⟩ := laxIn_pair hri
-    obtain ⟨Ka, hKa, ra, rea, rga, nda, kra, _, fa, sa, ca, la, da⟩ := copyNeed_sem hl p _ g g1 a ops1 h1
+    obtain ⟨Ka, hKa, ra, rea, rga, nda, kra, _, fa, sa, ca, la, da, dda⟩ := copyNeed_sem hl p _ g g1 a ops1 h1
       (pairOK_inner hil) (laxIn_mono _ hil) hip (by regs_tac) (by regs_tac)
     subst hKa
-    obtain ⟨Kb, rfl, rb, reb, rgb, ndb, krb, _, fb, sb, cb, lb, db⟩ := copyNeed_sem tl q _ g1 g' b _ h2
+    obtain ⟨Kb, rfl, rb, reb, rgb, ndb, krb, _, fb, sb, cb, lb, db, ddb⟩ := copyNeed_sem tl q _ g1 g' b _ h2
       (pairOK_inner hit) (laxIn_mono _ hit) hiq (by regs_tac)
       (fun y hy => Nat.lt_of_lt_of_le (hlt y (by regs_tac)) rea)
     refine ⟨Kb ++ Ka ++ [Pole.imm (A 1) gl, Pole.imm (A 0) rl], by simp [laxPartsOps], by rw [rb, ra],
       Nat.le_trans rea reb, ?_, ?_, ?_, fun e => (by cases e), fun v => ?_, ?_,
-      fun y hy => by have := ca y; have := cb y; cov_tac, ?_, ?_⟩
+      fun y hy => by have := ca y; have := cb y; cov_tac, ?_, ?_,
+      dnd_three (D0 := [gl, rl]) dda ddb (by cov_tac) (lop_dst la) (lop_dst lb)
+        (fun y hy => by simpa [Opt.aliasDst] using hy) (fun y hy => by regs_tac) (fun y hy => by regs_tac)⟩
     · regs_tac
     · regs_tac
     · intro p' hp y hy

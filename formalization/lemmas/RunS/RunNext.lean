@@ -514,7 +514,8 @@ theorem EntReg.wide {sa : GenSf TM} {laz laz' nl : Lazy LS} (h : EntReg sa laz n
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`: every clause
 but (JUMPS).  (Apart since 2026-12-17: the ending shared by the calls of two parts hands these back toward any
 need and target, and (JUMPS) toward the targets that the blocks of the call jump to.) -/
-structure PostN0 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop where
+structure PostN0 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS)
+    (W : Prop := True) : Prop where
   ok : StOK sb
   bo_le : sa.g.bo ≤ sb.g.bo
   re_le : sa.g.re ≤ sb.g.re
@@ -604,13 +605,19 @@ structure PostN0 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   once : Once sb nex.laz
   /-- (OWN), since 2026-12-20 (Fable 5.2, thirtieth run).  Executed: harness H53, rows `sNexTOwn`, `sNexEOwn`. -/
   own : OwnP sa sb nex
+  /-- (VIEW), since 2026-12-23 (track V, run four; `VwN`, `RunVwDef.lean`): the three view clauses (LIVE-REL),
+  (ARG-ND) / (ARG-NS), (SRC-ND) in their step forms, over the entries in flight beside the goal's.  Behind the
+  scaffold `VwTodo` while the sweep of the sites runs (see there), and under the law's own preconditions (`StOK`
+  of the state before, `GoalN` of the goal).  Executed: harness V5 to V7 of track V, rows
+  `LiveRel`, `ArgND`, `ArgNS`, `ArgNDE`, `SrcND` (wide, 0 false). -/
+  vw : W → Total.VwTodo → StOK sa → GoalN sa laz th → Total.VwN sa sb laz th nex
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`: every clause
 but the step of the families (`PostN.fam`).  (Apart since 2026-12-22, run 38: a step that names registers that
 are not of its goal's need, like the block of a hint's op, is a step of the families only behind the steps
 that made those registers; `PostN.thenG` composes it.) -/
-structure PostN1 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop
-    extends PostN0 sa sb laz th region nex where
+structure PostN1 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS)
+    (W : Prop := True) : Prop extends PostN0 sa sb laz th region nex W where
   /-- (JUMPS), since 2026-12-17 (finding F-L): the call makes no jump to an old block that was no jump target
   before, except to the goal's target.  Executed: harness H24, row `nJmp`. -/
   jumps : Jmps sa sb (fun t => t = th.there)
@@ -650,8 +657,8 @@ structure PostN1 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   celG : CelG sb nex.laz nex.th
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
-structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop
-    extends PostN1 sa sb laz th region nex where
+structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS)
+    (W : Prop := True) : Prop extends PostN1 sa sb laz th region nex W where
   /-- (FAM-HOME), since 2026-12-22 (Fable 5.2, run 38): the call is a step of the families (`FamP`,
   `RunFamDef.lean`): from (FAM-HOME) before it and (GOAL-FREE), (PEND-FAM) of the goal's need, the same behind
   it of the need handed back, and the frame of the families. -/
@@ -661,6 +668,21 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   need (it occurs nowhere but in the last op of the block) is quiet there behind the call.  The goal's target
   is not excused: `+collapse-lazy-atom` puts its ops IN FRONT of the target. -/
   names : Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)
+
+/-- **A HALF** (2026-12-23, track V, run four; ruled by the coordinator): the law of a step that a pair site
+keeps toward ONE of the two needs of a block (`+split` with one of its halves, a call block with the need of
+one operand), the other need riding.  It is `PostN` at the flag `W = False`: every clause of the law but (VIEW),
+whose field reads `False → ..` and states nothing.  The clause (LIVE-REL) is false of a half (the other need's
+registers are live at the block handed back); the view clauses of a half are stated in the rider form
+(`Total.VwG`), beside the law.  A law at the default flag (`PostN sa sb laz th region nex`, `W = True`) is a
+whole call and carries (VIEW). -/
+abbrev PostNH (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop :=
+  PostN sa sb laz th region nex False
+
+/-- A law, whole or half, is a half: (VIEW) is dropped. -/
+theorem PostN.toH {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS} {W : Prop}
+    (P : PostN sa sb laz th region nex W) : PostNH sa sb laz th region nex :=
+  { P with vw := fun h => h.elim }
 
 /-- (SPEC-CASES 7.4 (b)) gives the frame of the records: an old call that is open was open with the same kind
 and `aux`. -/
