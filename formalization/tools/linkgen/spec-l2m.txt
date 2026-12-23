@@ -416,3 +416,26 @@
           '| (l2_rw (murn_l2 lib Jmp.toNoun (fun x : Nat × List (Option Nat) => C (A x.1) (listNoun (unitNoun A) x.2)) (fun j : Jmp => if j.there = o then some (p, j.args) else none) (L := [])) (first | rfl | (intro x _ gul tr; obtain ⟨xa, xt⟩ := x; by_cases hto : xt = o <;> l2_simp [slotLit, Jmp.toNoun_mk, unitNoun_l2_none, unitNoun_l2_some, hto] <;> done))))'],
     imports=['lemmas.Link.ModelEq.AliasWalkLink', 'lemmas.Link.ModelEq.TopoSet'],
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hnew : slot? 12 ctx = some (HoonMap.toNoun Blob.toNoun new))', '(ho : slot? 494 ctx = some (A o))']),
+# THE PARAMETER TRAP: `|-  ?~  par.bob  [(flop out) gen]  ..  $(par.bob t.par.bob, edges (turn edges ..))`.  It changes
+# `info-local.gen` IN THE CORE, so the subject is written out down to the gate of `+alias`, which is `{ctx}` (the
+# library at 524287 of it); the battery of the `|^` core is a part that the bell knows (`{part:scb}`).  Product
+# `[(flop out) gen]` (`renc`).  Model `aliasParsL` (AliasWalkLink.lean: the two `+turn` as `mapM` of their gates;
+# `aliasParsL_eq` to the twin's `aliasParsB`).  `alts`: `+turn` at the gate `ins` (a bell: its entry at the core
+# written out), `+turn` at the gate of the tails (no bell: its Nock is run)
+'s5/alias/$/^0/$/^11/$': dict(model='aliasParsL', call='aliasParsL info out par edges loc', partial=True,
+    binders='(info : InfoMaps) (out : List Nat) (par : List Nat) (edges : List (Nat × List (Option Nat))) (loc : TreapMap Hoon.mugF (InfoRegT FinMap))',
+    renc='(C (listNoun A {0}.1) (C snew (C sold (C (infoMapsN info) (C simmsg (C (HoonMap.toNoun InfoRegT.toNoun {0}.2) sgt))))))',
+    rtype='List Nat × TreapMap Hoon.mugF (InfoRegT FinMap)',
+    trap=dict(of='s5/alias/$', name='pars', res='(list @uvre)',
+              vars=[('out', '(list @uvre)'), ('edges', '(list [p=@uwoo args=(list (unit @uvre))])'), ('par', '(list @uvre)'), ('info', '(map @uwoo (map @uvre info-reg))'), ('loc', '(map @uvre info-reg)')],
+              subj='C {fol} (C {out} (C {edges} (C (C {par} sbt) (C simms (C sinfo (C spre (C {part:scb} (C (C snew (C sold (C {info} (C simmsg (C {loc} sgt))))) {ctx}))))))))'),
+    extra=['edgeTailT', 'listNoun_nil_l2'],
+    alts=['(l2_rw (turnM_l2 lib (fun e : Nat × List (Option Nat) => C (A e.1) (listNoun (unitNoun A) e.2)) (unitNoun (fun x : InfoRegT FinMap => x.toNoun)) (fun e => aliasInL info e.1 e.2)) '
+          '(first | assumption | rfl | (simp [listNoun]; done) '
+          "| (intro e _ y hy gul tr; exact «s5/alias/$/^0/$/^11/$/^0».l2 lib info e.1 e.2 (by simp [slotLit, *]) (by simp [slotLit]) y _ _ "
+          '(by first | den_fit! | den_door! | den_door | den_fit) hy rfl rfl gul tr)))',
+          '(l2_rw (turnM_l2 lib (fun e : Nat × List (Option Nat) => C (A e.1) (listNoun (unitNoun A) e.2)) (fun e : Nat × List (Option Nat) => C (A e.1) (listNoun (unitNoun A) e.2)) edgeTailT) '
+          '(first | assumption | rfl | (simp [listNoun]; done) '
+          '| (intro e _ y hy gul tr; obtain ⟨ep, ea⟩ := e; cases ea <;> simp [edgeTailT] at hy; subst hy; l2_simp [slotLit, listNoun]; done)))'],
+    imports=['lemmas.Link.ModelEq.AliasWalkLink'],
+    hyps=['(hl2 : slot? 524287 ctx = some Pill.layer2)']),

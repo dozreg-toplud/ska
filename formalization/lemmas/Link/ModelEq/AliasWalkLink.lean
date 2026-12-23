@@ -100,6 +100,64 @@ theorem aliasInL_eq (info : InfoMaps) (p : Nat) (args : List (Option Nat)) :
   | nil => rfl
   | cons a t => cases a <;> rfl
 
+/-! ## The parameter trap -/
+
+/-- The gate of the second `+turn` over `edges`: `|=([p=@uwoo args=(list (unit @uvre))] [p ?>(?=(^ args) t.args)])`. -/
+def edgeTailT (e : Nat × List (Option Nat)) : Option (Nat × List (Option Nat)) :=
+  match e.2 with
+  | [] => none
+  | _ :: t => some (e.1, t)
+
+/-- The parameter trap in the Hoon's steps: the two `+turn` over `edges` are `mapM` of their gates (the twin's
+`aliasParsB` maps `List.tail` over the edges, which the second gate computes only on an edge with an argument). -/
+noncomputable def aliasParsL (info : InfoMaps) :
+    List Nat → List Nat → List (Nat × List (Option Nat)) → TreapMap mugF (InfoRegT FinMap) →
+      Option (List Nat × TreapMap mugF (InfoRegT FinMap))
+  | out, [], _, loc => some (out.reverse, loc)
+  | out, x :: ps, edges, loc =>
+    (edges.mapM fun e => aliasInL info e.1 e.2).bind fun ins =>
+    (edges.mapM edgeTailT).bind fun edges' =>
+    aliasParsL info (x :: out) ps edges' (HoonMap.put loc x (paramInfoT ins))
+
+theorem mapM_edgeTail (info : InfoMaps) : ∀ (edges : List (Nat × List (Option Nat))) (ins : List (Option (InfoRegT FinMap))),
+    edges.mapM (aliasInT (Map := TreapMap mugF) (M := FinMap) info) = some ins →
+    edges.mapM edgeTailT = some (edges.map fun e => (e.1, e.2.tail))
+  | [], _, _ => rfl
+  | e :: es, ins, h => by
+    rw [List.mapM_cons] at h ⊢
+    cases hb : aliasInT (Map := TreapMap mugF) (M := FinMap) info e with
+    | none => simp [hb] at h
+    | some b =>
+      cases hbs : es.mapM (aliasInT (Map := TreapMap mugF) (M := FinMap) info) with
+      | none => simp [hb, hbs] at h
+      | some bs =>
+        have ih := mapM_edgeTail info es bs hbs
+        have he : edgeTailT e = some (e.1, e.2.tail) := by
+          obtain ⟨p, a⟩ := e
+          cases a with
+          | nil => cases hb
+          | cons x t => rfl
+        rw [he, ih]; rfl
+
+/-- **The trap's model IS the twin's parameter loop.** -/
+theorem aliasParsL_eq (info : InfoMaps) : ∀ (ps out : List Nat) (edges : List (Nat × List (Option Nat)))
+    (loc : TreapMap mugF (InfoRegT FinMap)),
+    aliasParsL info out ps edges loc = aliasParsB (Map := TreapMap mugF) (M := FinMap) info out ps edges loc
+  | [], out, edges, loc => by unfold aliasParsL aliasParsB; rfl
+  | x :: ps, out, edges, loc => by
+    unfold aliasParsL aliasParsB
+    have e1 : (edges.mapM fun e => aliasInL info e.1 e.2)
+        = edges.mapM (aliasInT (Map := TreapMap mugF) (M := FinMap) info) := by
+      congr 1; funext e; exact aliasInL_eq info e.1 e.2
+    rw [e1]
+    cases hm : edges.mapM (aliasInT (Map := TreapMap mugF) (M := FinMap) info) with
+    | none => rfl
+    | some ins =>
+      simp only [Option.bind_some]
+      rw [mapM_edgeTail info edges ins hm]
+      simp only [Option.bind_some]
+      exact aliasParsL_eq info ps (x :: out) _ _
+
 /-! ## The lens gates of `%con` that call `+put:in` (bells of their own) -/
 
 /-- `|=(info-reg +<(hed-of (~(put in hed-of) new)))`. -/
@@ -119,4 +177,5 @@ end Formalization
 
 #print axioms Formalization.Link.entryLoopT_run
 #print axioms Formalization.Link.aliasInL_eq
+#print axioms Formalization.Link.aliasParsL_eq
 #print axioms Formalization.Link.putInA_l2
