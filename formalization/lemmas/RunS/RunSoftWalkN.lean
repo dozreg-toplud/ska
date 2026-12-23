@@ -2,6 +2,7 @@ import lemmas.RunS.RunSoftCover
 import lemmas.RunS.RunSoftWalkRun
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The subject of a soft call's cold path, with every part handed on WALKED along the callee's need
 

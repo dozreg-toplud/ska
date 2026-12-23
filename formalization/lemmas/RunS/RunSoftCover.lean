@@ -2,6 +2,7 @@ import lemmas.RunS.RunSoftEmitMean
 import lemmas.RunS.RunSoftEmitFree0
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (COVER) and the open subject under a part handed on (sections 1 to 6 of `RunSoftSubj.lean`, moved)
 

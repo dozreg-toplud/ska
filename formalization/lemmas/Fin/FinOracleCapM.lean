@@ -65,13 +65,14 @@ theorem capM_guard (gul : Noun) (c : Nat) (t t' : Trace) (x f : Noun) :
 theorem OracleAtA.ofMink {O : Oracle σ} {gul : Noun} {code : Bell → Option Nomm} (hc : CodeOK libT code)
     {env : CallEnv} {c n k : Nat} (h : OracleMink O gul code env c n k) :
     OracleAtA O (CallAns.capM code gul c) gul code env n k where
-  args := fun st b nm x vals t r m _ hb hx hv hr =>
+  args := fun st b nm x vals t r m _ hb hx hv hr _ =>
     h.args st b nm x vals t r hb hx hv (capM_ask_mink hc hb hx hr)
-  subj := fun st b nm x t r m _ hb hx hr => h.subj st b nm x t r hb hx (capM_ask_mink hc hb hx hr)
-  soft := fun st b nm nd x y t r m _ hb hn hx hy hr =>
+  subj := fun st b nm x t r m _ hb hx hr _ => h.subj st b nm x t r hb hx (capM_ask_mink hc hb hx hr)
+  soft := fun st b nm nd x y t r m _ hb hn hx hy hr _ =>
     h.soft st b nm nd x y t r hb hn hx hy (capM_ask_mink hc hb hx hr)
   nok := fun st u f r m hm hr => h.nok st u f r m hm hr
   trace := h.trace
+  mean := MeanFrames.coarse env code
   mono := fun m t x b r hr => by
     obtain ⟨hg, hcap⟩ := capM_ask_some hr
     rw [capM_ask_of hg]

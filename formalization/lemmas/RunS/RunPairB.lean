@@ -1,6 +1,7 @@
 import lemmas.RunS.RunTwo
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # Two parts toward two registers of one block (track RN1, 2026-12-17, Fable; SPEC-CASES section 8)
 
@@ -195,7 +196,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           rcases hl with rfl | rfl | hl
           · intro hx; rw [lazyRegs_ofSure] at hx; have := rQe r hx; omega
           · intro hx; rw [lazyRegs_ofSure] at hx; have := rPe r hx; omega
-          · exact hne l hl⟩
+          · exact hne l hl, by wold_good⟩
       have hN3 : NeedsOK s3 (((ofSure (lazyReg rP), vp, fP) :: rs : List Rider).map (·.1)) := fun l hl => by
         simp only [List.map_cons, List.mem_cons] at hl
         rcases hl with rfl | hl

@@ -3,6 +3,7 @@ import lemmas.RunS.RunPair
 import lemmas.RunS.RunCallN
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The blocks of a hint: (PROL) and (EPIL) (SPEC-CASES section 6.6)
 
@@ -32,6 +33,9 @@ variable {gul : Noun}
 
 /-- The world with another trace. -/
 def World.tr (w : World σ) (t : Trace) : World σ := ⟨w.O, w.st, w.store, w.frames, t⟩
+
+macro_rules
+  | `(tactic| wold_good) => `(tactic| (dsimp only [World.tr]; assumption))
 
 /-! ## 1. A new block whose step changes the trace -/
 

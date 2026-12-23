@@ -13,6 +13,7 @@ import lemmas.RunS.RunBondWalk
 import lemmas.RunS.RunBorn
 import lemmas.RunS.RunBornCut
 import lemmas.RunS.RunBornMean
+import lemmas.RunS.RunBornReb
 import lemmas.RunS.RunBornTail
 import lemmas.RunS.RunCall
 import lemmas.RunS.RunCallN
@@ -20,6 +21,7 @@ import lemmas.RunS.RunChain
 import lemmas.RunS.RunChainBorn
 import lemmas.RunS.RunClose
 import lemmas.RunS.RunRef
+import lemmas.RunS.RunGate
 import lemmas.RunS.RunCoSoft
 import lemmas.RunS.RunCollapse
 import lemmas.RunS.RunCollapseLaw

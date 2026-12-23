@@ -4,6 +4,7 @@ import lemmas.RunS.RunSplit
 import lemmas.RunS.RunEpiPath
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (COLLAPSE) for every need: the law of `+collapse-lazy-atom` (track RN1, 2026-12-17, Fable 5.2)
 
@@ -1249,7 +1250,7 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     have hW3 : WOld w ⟨g3, s.soft, s.sofp⟩ ((⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS) :: rs.map (·.1)) := by
       refine ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) P3.re_le, fun q hq =>
         ⟨Nat.lt_of_lt_of_le (hW.frames q hq).1 H3.bo_le, fun x hx =>
-          ⟨Nat.lt_of_lt_of_le ((hW.frames q hq).2 x hx).1 P3.re_le, fun l hl => ?_⟩⟩⟩
+          ⟨Nat.lt_of_lt_of_le ((hW.frames q hq).2 x hx).1 P3.re_le, fun l hl => ?_⟩⟩, by wold_good⟩
       rcases List.mem_cons.1 hl with rfl | hl
       · exact fun hm => ((hW.frames q hq).2 x hx).2 _ List.mem_cons_self (hsubW x hm)
       · exact ((hW.frames q hq).2 x hx).2 l (List.mem_cons_of_mem _ hl)

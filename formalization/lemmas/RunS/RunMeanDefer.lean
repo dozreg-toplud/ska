@@ -1,6 +1,7 @@
 import lemmas.RunS.RunMeanKonst
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The deferred `[%mean p b q body k]` at `mono` `|` (sub-form 3 of SPEC-CASES 6.9, Hoon lines 4303 to 4343)
 
@@ -228,10 +229,10 @@ formula runs toward the need `subNed`; `%hmp` reads the parts of the trap and pu
 the code of `q` runs, `%hme` pops the frame. -/
 theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hen : EnvOK (gul := gul) env snd code) {sup : Option Nomm}
+    (hen : EnvOK (gul := gul) env snd code) (hc : CodeOK libT code) {sup : Option Nomm}
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun)
     (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
-    {bNed : NeedOrd} (hs : snd p bNed = true) (hnlo : ordNoLax bNed = true)
+    {bNed : NeedOrd} (hs : snd p bNed = true) (hbn : env.need b = some bNed) (hnlo : ordNoLax bNed = true)
     {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed) :
     DeferLawA ans gul E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
       subNed := by
@@ -328,12 +329,16 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
           have := fillNeed_isSome fP subNed c w.store
           rw [hm0, hfx] at this; cases this
         | some m0 =>
-        obtain ⟨vals, _, hrd0⟩ := fill_split fP subNed c w.store m0 (by rw [hord]; exact hnlo) hnd hm0
+        obtain ⟨vals, hsplV, hrd0⟩ := fill_split fP subNed c w.store m0 (by rw [hord]; exact hnlo) hnd hm0
+        -- the frame of the code is alike to the frame of the reference (the node fact `hot` of the class)
+        obtain ⟨hnbT, hfitT, hheadT⟩ := Fits.meanTrapA hc hO hF.1 hcv
+        have hfrE : blurT (Tag.meaf, C b.toNoun (listNoun id vals)) = blurT (Tag.mean, c) :=
+          hO.mean.hot b bNed c vals hbn hnbT hfitT hheadT (hord ▸ hsplV)
         -- the two traces are the same up to the content of mean frames
         have hbl : RunSpec.blur (nommA libT gul ans m
               ((Tag.meaf, C b.toNoun (listNoun id vals)) :: w.trace) subj q) =
             RunSpec.blur (nommA libT gul ans m (ans.frm b k c :: w.trace) subj q) :=
-          nommA_blur_top hO m w.trace subj q _ _ (by rw [blurFrame_meaf, hO.frm, blurFrame_mean])
+          nommA_blur_top hO m w.trace subj q _ _ (by rw [hfrE, hO.frm])
         have hSq' : (nommA libT gul ans m ((Tag.meaf, C b.toNoun (listNoun id vals)) :: w.trace) subj
             q).isSome = true := by
           rw [blur_isSome hbl]; exact hSq
@@ -349,7 +354,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
             · intro hx
               rw [lazyRegs_ofSure] at hx
               have := (hreg r hx).1; omega
-            · exact a2 l (List.mem_cons_of_mem _ hl)⟩⟩
+            · exact a2 l (List.mem_cons_of_mem _ hl)⟩, by wold_good⟩
         have hNb : NeedsOK sx (((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs : List Rider).map (·.1)) :=
           fun l hl => by
             simp only [List.map_cons, List.mem_cons] at hl
@@ -401,7 +406,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
           (fun m' hm => by
             have hm2 : List.mapM (fun x => read x m') (flattenNeed subNed) = some vals := hm
             simp [execPole, localPole, hm2])
-          hWb hNb hRAb hLAb hO.pred ⟨hFh.2, hF.2⟩ hHb hRDb hSq'
+          hWb (traceG_mean hfrE hW.good) hNb hRAb hLAb hO.pred ⟨hFh.2, hF.2⟩ hHb hRDb hSq'
         have hT2 : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
             RunSpec.blur (RunS (gul := gul) w s5 (jmp0 prol) (about subj prol nb.laz fc ++
               riders prol ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs))) := hT'
@@ -555,7 +560,7 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       refine ⟨hlt, fun l hl => ?_⟩
       rcases List.mem_cons.1 hl with rfl | hl
       · intro hx; have h1 : M ≤ r := (Pq.regs r hx).1; omega
-      · exact hne l hl⟩
+      · exact hne l hl, by wold_good⟩
   have hN1 : NeedsOK (rew sx sa.g.re) (rs.map (·.1)) := fun l hl =>
     ⟨fun r hr => (hN l hl).1 r hr, fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) Pq.bo_le⟩
   have hA1 : RidersApart ((nz.laz, A 0, whole) :: rs) :=
@@ -590,7 +595,7 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
           exact Nat.lt_of_lt_of_le (hW.store k x hk') hM,
        fun e he => by
         obtain ⟨heo, hrg⟩ := hW.frames e he
-        exact ⟨heo, fun y hy => ⟨Nat.lt_of_lt_of_le (hrg y hy).1 hM, (hrg y hy).2⟩⟩⟩
+        exact ⟨heo, fun y hy => ⟨Nat.lt_of_lt_of_le (hrg y hy).1 hM, (hrg y hy).2⟩⟩, by wold_good⟩
     have hNm : NeedsOK (rew sa M) (rs.map (·.1)) := fun l hl =>
       ⟨fun y hy => Nat.lt_of_lt_of_le ((hN l hl).1 y hy) hM, (hN l hl).2⟩
     obtain ⟨f', hqE0⟩ := Eq { w with store := mK } v rs 1 f1 hWm hNm hRA (fun e r hr => hD e r hr) (hO.oneS hS)
@@ -656,7 +661,7 @@ SPEC-CASES 6.9 when `+sound` of `p` and the need of the arm holds: no soft call)
 in every class of needs given entry by entry: from the laws of `p` and `q`.  Of `env` it takes (SOUND) and that
 the need of the arm has no `%lax` part (`EnvOK`). -/
 theorem law_meanDefer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hen : EnvOK (gul := gul) env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
+    (hen : EnvOK (gul := gul) env snd code) (hc : CodeOK libT code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (bNed : NeedOrd) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hk : meanKonst env b = none) (hbn : env.need b = some bNed) (hs : snd p bNed = true)
     (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
@@ -664,7 +669,8 @@ theorem law_meanDefer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) :=
   law_meanDefer_of (gul := gul) env snd code sup p b q body k bNed hE hk hbn (fun _ hnd hord hnn =>
-    defer_sound (gul := gul) env snd code PreOK.envIf hE hen _ _ p q b body k hp.next hq.next hs (hen.nolax b _ hbn) hnd hord
+    defer_sound (gul := gul) env snd code PreOK.envIf hE hen hc _ _ p q b body k hp.next hq.next hs hbn (hen.nolax b _ hbn) hnd
+      hord
       hnn)
 
 end Formalization.SkaModel.RunSpec

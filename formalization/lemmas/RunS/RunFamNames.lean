@@ -3,6 +3,7 @@ import lemmas.RunS.RunFamUse
 import lemmas.RunS.RunNamesLeaf
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The frame of the NAMES of a call: the vocabulary (track RN1, thirty-eighth run, Fable 5.2)
 

@@ -2,6 +2,7 @@ import lemmas.RunS.RunMeetLax
 import lemmas.RunS.RunSixNext
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The walk of `+lerf` (track RN1, 2026-12-15)
 

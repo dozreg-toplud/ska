@@ -44,11 +44,15 @@ variable {σ : Type}
 variable {ans : CallAns}
 variable {gul : Noun}
 
+section blurGen
+
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
+
 /-- **The oracle does not see the content of mean frames**: clause (b) of `OracleBlind` (`Run/LawRun.lean`)
 alone.  On two traces that are the same up to that content it answers the same, up to that content.  It is the
 field `trace` of `OracleAt`. -/
 def OracleTrace (O : Oracle σ) : Prop :=
-  ∀ st b m vals t t' gul, t.map blurFrame = t'.map blurFrame →
+  ∀ st b m vals t t' gul, t.map blurT = t'.map blurT →
     sameAnswer (O.call st b m vals t gul) (O.call st b m vals t' gul)
 
 /-- The record of every open call (kind 0 or 1) against `env`: its need is the need of its callee.  This ties
@@ -122,7 +126,8 @@ theorem cls_lawRUNP_closed (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f ++ riders nex.th.there rs) = true)
     (hE1 : SoftEmit (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f ++ riders nex.th.there rs))
-    (hE0 : ∀ v f', ∀ x ∈ kRuns goal v f' rs, Closes w s0 x.2 = true ∧ SoftEmit (gul := gul) w s0 x.1 x.2) :
+    (hE0 : ∀ v f', ∀ x ∈ kRuns goal v f' rs, Closes w s0 x.2 = true ∧ SoftEmit (gul := gul) w s0 x.1 x.2)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
   obtain ⟨f', he⟩ := cls_lawRUNSP (gul := gul) env snd code sup nm hc hen hsr hcl s0 s1 goal region nex h hok hg hG hpre w
     subj rs fuel f hw hA hD hLA hO hF hSup hrd hs
@@ -162,7 +167,8 @@ theorem cls_lawRUNP_closed_doneA (env : CallEnv) (snd : Nomm → NeedOrd → Boo
     (hF : Fits (gul := gul) code nm subj)
     (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f) = true)
-    (hE1 : SoftEmit (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f)) :
+    (hE1 : SoftEmit (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f))
+    (hGt : traceG w.trace := by wold_good) :
     blur (Run (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f)) =
       blur (nommA libT gul ans fuel w.trace subj nm) := by
   obtain ⟨f', he⟩ := cls_lawRUNP_closed (gul := gul) env snd code none nm hc hen hsr hcl s0 s1 CGoalL.done region nex h hok
@@ -182,6 +188,8 @@ theorem cls_lawRUNP_closed_doneA (env : CallEnv) (snd : Nomm → NeedOrd → Boo
   | some r => cases r <;> rfl
 
 /-! ## The roots at the answers of the reference, under their names -/
+
+end blurGen
 
 /-- `cls_lawRUNP_closed_doneA` at the answers of the reference itself (`CallAns.ref`, `RunRef.lean`): the statement as it
 was before the answers were a parameter, which `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read. -/

@@ -4,6 +4,7 @@ import lemmas.RunS.RunLook
 import lemmas.RunS.RunNext
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) for `[%1 k]` toward a goal with a need: the law of `+mede` (track RN1, 2026-12-10)
 
@@ -1185,7 +1186,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       RunSpec.blur (RunS (gul := gul) w sa ⟨[], tt⟩ (about k tt laz whole ++ riders tt rs))
     rw [RunS_eq, RunS_eq]
     have hW' : WOld w sa (rs.map (·.1)) := ⟨hW.store, fun q hq => ⟨(hW.frames q hq).1, fun r hr =>
-      ⟨((hW.frames q hq).2 r hr).1, fun l hl => ((hW.frames q hq).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
+      ⟨((hW.frames q hq).2 r hr).1, fun l hl => ((hW.frames q hq).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
     have hRE := hN.ridersE_lt hok
     obtain ⟨hRl, hRA'⟩ := List.pairwise_cons.1 hRA
     -- the registers of the need, and those of the riders and the other frames

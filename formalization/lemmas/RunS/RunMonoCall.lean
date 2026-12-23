@@ -2,6 +2,7 @@ import lemmas.RunS.RunMono
 import lemmas.RunS.RunCallN
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The direct call at `mono` `&`: the blocks of the call, from `+mono-try-call` to the block of `+kerf`
 
@@ -837,7 +838,7 @@ structure MonoNeedOKA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell 
     Prop where
   nolax : ordNoLax bNed = true
   oracle : ∀ {σ : Type} (O : Oracle σ) (n : Nat), OracleAtA O ans gul code env (n + 1) 0 → ∀ st nb x vals t r, code b = some nb →
-    SkaModel.Fits b.less x → split bNed x = some vals → ans.ask n t x b = some r →
+    SkaModel.Fits b.less x → split bNed x = some vals → ans.ask n t x b = some r → traceG t →
     sameAnswer (O.call st b md vals t gul) (some (r, st))
 
 /-- The op on the registers of the callee's need. -/
@@ -963,13 +964,13 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
   have hh := hinted_direct env.cod p q b key
   have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < sa.g.re := fun l hl => (hN l hl).1
   have hWr : WOld w (rew s1 sa.g.re) (rs.map (·.1)) :=
-    ⟨hW.store, fun e he => ⟨by have := (hW.frames e he).1; show e.o < s1.g.bo; omega, (hW.frames e he).2⟩⟩
+    ⟨hW.store, fun e he => ⟨by have := (hW.frames e he).1; show e.o < s1.g.bo; omega, (hW.frames e he).2⟩, by wold_good⟩
   have hNr : NeedsOK (rew s1 sa.g.re) (rs.map (·.1)) := fun l hl =>
     ⟨(hN l hl).1, fun e he => by have := (hN l hl).2 e he; show e.o < s1.g.bo; omega⟩
   have hW1 : WOld w s1 (rs.map (·.1)) :=
     ⟨fun k x hk => by have := hW.store k x hk; omega, fun e he =>
       ⟨by have := (hW.frames e he).1; omega, fun r hr' =>
-        ⟨by have := ((hW.frames e he).2 r hr').1; omega, ((hW.frames e he).2 r hr').2⟩⟩⟩
+        ⟨by have := ((hW.frames e he).2 r hr').1; omega, ((hW.frames e he).2 r hr').2⟩⟩, by wold_good⟩
   have hN1 : NeedsOK s1 (rs.map (·.1)) := fun l hl =>
     ⟨fun x hx => by have := (hN l hl).1 x hx; omega, fun e he => by have := (hN l hl).2 e he; omega⟩
   -- the need of the call, one register, rides on every run of `q`
@@ -1057,11 +1058,11 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
                     | some m1 => exact ⟨m1, rfl⟩
                   obtain ⟨vals, hvals, _⟩ := fill_split whole subNed vp HoonMap.empty m1 hnl hnd hm1
                   obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
-                    (hmn.oracle w.O n hO w.st nb vp vals w.trace r hnb hbfit (by rw [← hord]; exact hvals) hcv)
+                    (hmn.oracle w.O n hO w.st nb vp vals w.trace r hnb hbfit (by rw [← hord]; exact hvals) hcv (by wold_good))
                   exact ⟨ton, fun vals' _ hv' => by rw [hvals] at hv'; cases hv'; exact hcall,
                     fun h => (by cases h), hbl⟩
                 | false =>
-                  obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some (hO.subj w.st b nb vp w.trace r n (by omega) hnb hbfit hcv)
+                  obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some (hO.subj w.st b nb vp w.trace r n (by omega) hnb hbfit hcv (by wold_good))
                   exact ⟨ton, fun _ h => (by cases h), fun _ => hcall, hbl⟩
               have hMB := mono_block (gul := gul) hok1 hp1 out pro ⟨bo', hbo', hpo'⟩ (hp1 out) hre1 hpc b plO plP subNed hplO hplP
                 hnl hnd hsr hsc h3 w vp fP rs hW1 hN1 hRAc hH tonR tonR (fun hfx vals hv => hcR vals hfx hv) hcP
@@ -1126,7 +1127,7 @@ theorem mono_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < sa.g.re := fun l hl => (hN l hl).1
   have hWs : WOld w sa (rs.map (·.1)) :=
     ⟨hW.store, fun e he => ⟨(hW.frames e he).1, fun r hr =>
-      ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
+      ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
   refine ⟨whole, ?_⟩
   refine RUN w subj rs fuel f (fun v => KS (gul := gul) w sa (CGoalL.next laz th) v whole rs) hWs hN hRA' hO hF hR hS
     (fun v vp _ => ?_) (fun hex v => KS_rider_crash (gul := gul) hG w v whole rs hex)
@@ -1142,7 +1143,7 @@ theorem mono_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
       · exact (hrg y hy).2 _ List.mem_cons_self
       · intro hx; rw [lazyRegs_ofSure] at hx
         have := (hreg' y hx).1; have := (hrg y hy).1; omega
-      · exact (hrg y hy).2 l (List.mem_cons_of_mem _ hl)⟩
+      · exact (hrg y hy).2 l (List.mem_cons_of_mem _ hl), by wold_good⟩
   have hN0 : NeedsOK (rew sa M)
       (((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs : List Rider).map (·.1)) := fun l hl => by
     simp only [List.map_cons, List.mem_cons] at hl
@@ -1257,7 +1258,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
       refine ⟨Nat.lt_of_lt_of_le hlt Pq.re_le, fun l hl => ?_⟩
       rcases List.mem_cons.1 hl with rfl | hl
       · intro hx; have h1 : M ≤ r := (Pq.regs r hx).1; have h2 : r < M := hlt; omega
-      · exact hne l hl⟩
+      · exact hne l hl, by wold_good⟩
   have hN1 : NeedsOK sx (((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs : List Rider).map (·.1)) :=
     fun l hl => ⟨fun r hr => Nat.lt_of_lt_of_le ((hN0 l hl).1 r hr) Pq.re_le,
       fun e he => Nat.lt_of_lt_of_le ((hN0 l hl).2 e he) Pq.bo_le⟩
@@ -1915,7 +1916,7 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   have hW0 : WOld w (rew sa subPes) (rs.map (·.1)) :=
     ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) hM, fun e he =>
       ⟨(hW.frames e he).1, fun r hr' =>
-        ⟨Nat.lt_of_lt_of_le ((hW.frames e he).2 r hr').1 hM, ((hW.frames e he).2 r hr').2⟩⟩⟩
+        ⟨Nat.lt_of_lt_of_le ((hW.frames e he).2 r hr').1 hM, ((hW.frames e he).2 r hr').2⟩⟩, by wold_good⟩
   have hN0 : NeedsOK (rew sa subPes) (rs.map (·.1)) := fun l hl =>
     ⟨fun y hy => Nat.lt_of_lt_of_le ((hN l hl).1 y hy) hM, (hN l hl).2⟩
   have hrq : ∀ vp, nommA libT gul ans n w.trace subj p = some (Tone.zero vp) →
@@ -1992,11 +1993,11 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
                 obtain ⟨vals, hvals, _⟩ := fill_split whole subNed vp HoonMap.empty m1 hnl hnd hm1
                 obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
                   ((MonoNeedOKA.ofNeed hen hbn).oracle w.O n hO w.st nb vp vals w.trace r hnb hbfit
-                    (by rw [← hord]; exact hvals) hcv)
+                    (by rw [← hord]; exact hvals) hcv (by wold_good))
                 exact ⟨ton, fun vals' _ hv' => by rw [hvals] at hv'; cases hv'; exact hcall,
                   fun h => (by cases h), hbl⟩
               | false =>
-                obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some (hO.subj w.st b nb vp w.trace r n (by omega) hnb hbfit hcv)
+                obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some (hO.subj w.st b nb vp w.trace r n (by omega) hnb hbfit hcv (by wold_good))
                 exact ⟨ton, fun _ h => (by cases h), fun _ => hcall, hbl⟩
             rw [mono_tail_block hok0 hps b (env.ring b) subNed hnl hnd hsr hsc hcb w vp fP rs hW0 hN0
               hRA hH tonR tonR (fun hfx vals hv => hcR vals hfx hv) hcP, ite_self]

@@ -2,6 +2,7 @@ import lemmas.RunS.RunCollapse
 import lemmas.RunS.RunKernSoft
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (QUIET) across the walk of `+collapse-lazy-atom` (track RN1, thirty-eighth run, Fable 5.2)
 

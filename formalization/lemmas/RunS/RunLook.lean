@@ -4,6 +4,7 @@ import lemmas.RunS.RunReq
 import lemmas.Ska.SockFacts
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `+sure-require-look` (track RN1, 2026-12-10, restated 2026-12-15 for the lax join)
 

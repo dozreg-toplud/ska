@@ -5,6 +5,7 @@ import lemmas.RunS.RunSix
 import lemmas.RunS.RunFamBorn
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The ending of a direct call toward a need with entries (track RN1, Opus 5.5, 2026-12-16)
 
@@ -475,7 +476,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < s1.g.re := fun l hl => (hN l hl).1
     -- the last step
     have hW6 : WOld w s6 (nexSub.laz :: nexFol.laz :: rs.map (·.1)) := by
-      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_, by wold_good⟩
       obtain ⟨hyo, hyr⟩ := hW.frames y hy
       refine ⟨by omega, fun x hx => ?_⟩
       obtain ⟨hx0, hxl⟩ := hyr x hx
@@ -508,7 +509,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       · rw [hx]; exact ridesOn_of_rides env.cod p nexFol.laz subj hride
       · exact hR x hx
     have hW5 : WOld w s5 (lazP :: ((nexFol.laz, subj, fc) :: rs).map (·.1)) := by
-      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_, by wold_good⟩
       obtain ⟨hyo, hyr⟩ := hW.frames y hy
       refine ⟨by omega, fun x hx => ?_⟩
       obtain ⟨hx0, hxl⟩ := hyr x hx
@@ -751,7 +752,7 @@ theorem direct_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf 
           rcases hl with rfl | rfl | hl
           · intro hx; rw [lazyRegs_bunt] at hx; cases hx
           · intro hx; have := (NP.regs r hx).1; omega
-          · exact hne l hl⟩
+          · exact hne l hl, by wold_good⟩
       have hN3 : NeedsOK s3 (((lazP, vp, fP) :: rs : List Rider).map (·.1)) := fun l hl => by
         simp only [List.map_cons, List.mem_cons] at hl
         rcases hl with rfl | hl
@@ -1072,13 +1073,13 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have hh := hinted_direct env.cod p q b key
   have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < sa.g.re := fun l hl => (hN l hl).1
   have hWr : WOld w (rew s1 sa.g.re) (rs.map (·.1)) :=
-    ⟨hW.store, fun e he => ⟨by have := (hW.frames e he).1; show e.o < s1.g.bo; omega, (hW.frames e he).2⟩⟩
+    ⟨hW.store, fun e he => ⟨by have := (hW.frames e he).1; show e.o < s1.g.bo; omega, (hW.frames e he).2⟩, by wold_good⟩
   have hNr : NeedsOK (rew s1 sa.g.re) (rs.map (·.1)) := fun l hl =>
     ⟨(hN l hl).1, fun e he => by have := (hN l hl).2 e he; show e.o < s1.g.bo; omega⟩
   have hW1 : WOld w s1 (rs.map (·.1)) :=
     ⟨fun k x hk => by have := hW.store k x hk; omega, fun e he =>
       ⟨by have := (hW.frames e he).1; omega, fun r hr' =>
-        ⟨by have := ((hW.frames e he).2 r hr').1; omega, ((hW.frames e he).2 r hr').2⟩⟩⟩
+        ⟨by have := ((hW.frames e he).2 r hr').1; omega, ((hW.frames e he).2 r hr').2⟩⟩, by wold_good⟩
   have hN1 : NeedsOK s1 (rs.map (·.1)) := fun l hl =>
     ⟨fun x hx => by have := (hN l hl).1 x hx; omega, fun e he => by have := (hN l hl).2 e he; omega⟩
   -- the need of the subject has no sure part: it rides on every run
@@ -1229,7 +1230,7 @@ theorem soft_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
   have hWs : WOld w sa (rs.map (·.1)) :=
     ⟨hW.store, fun e he => ⟨(hW.frames e he).1, fun r hr =>
-      ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
+      ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
   refine ⟨whole, ?_⟩
   refine RUN w subj rs fuel f (fun v => KS (gul := gul) w sa (CGoalL.next laz th) v whole rs) hWs hN hRA' hO hF hR hS
     (fun v mK hmK _ => ?_) (fun hex v => KS_rider_crash (gul := gul) hG w v whole rs hex)
@@ -1242,7 +1243,7 @@ theorem soft_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
         exact Nat.lt_of_lt_of_le (hW.store k x hk') hM,
      fun e he => by
       obtain ⟨heo, hrg⟩ := hW.frames e he
-      exact ⟨heo, fun y hy => ⟨Nat.lt_of_lt_of_le (hrg y hy).1 hM, (hrg y hy).2⟩⟩⟩
+      exact ⟨heo, fun y hy => ⟨Nat.lt_of_lt_of_le (hrg y hy).1 hM, (hrg y hy).2⟩⟩, by wold_good⟩
   have hN0 : NeedsOK (rew sa M) (rs.map (·.1)) := fun l hl =>
     ⟨fun y hy => Nat.lt_of_lt_of_le ((hN l hl).1 y hy) hM, (hN l hl).2⟩
   have J := KF.run { w with store := mK } v whole rs hW0 hN0 hRA hLA
@@ -1518,7 +1519,7 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   have hW0 : WOld { w with store := mK } (rew sa M) (rs.map (·.1)) :=
     ⟨hstK, fun e he => by
       obtain ⟨heo, hrg⟩ := hW.frames e he
-      exact ⟨heo, fun y hy => ⟨Nat.lt_of_lt_of_le (hrg y hy).1 hM, (hrg y hy).2⟩⟩⟩
+      exact ⟨heo, fun y hy => ⟨Nat.lt_of_lt_of_le (hrg y hy).1 hM, (hrg y hy).2⟩⟩, by wold_good⟩
   have hN0 : NeedsOK (rew sa M) (rs.map (·.1)) := fun l hl =>
     ⟨fun y hy => Nat.lt_of_lt_of_le ((hN l hl).1 y hy) hM, (hN l hl).2⟩
   -- `+kerf` hands the product to the register of `+simple-next`
@@ -1530,7 +1531,7 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       refine ⟨Nat.lt_of_lt_of_le hlt Pq.re_le, fun l hl => ?_⟩
       rcases List.mem_cons.1 hl with rfl | hl
       · intro hx; have h1 : M ≤ r := (Pq.regs r hx).1; have h2 : r < M := hlt; omega
-      · exact hne l hl⟩
+      · exact hne l hl, by wold_good⟩
   have hN1 : NeedsOK sx (rs.map (·.1)) := fun l hl =>
     ⟨fun r hr => Nat.lt_of_lt_of_le ((hN0 l hl).1 r hr) Pq.re_le,
       fun e he => Nat.lt_of_lt_of_le ((hN0 l hl).2 e he) Pq.bo_le⟩
@@ -1664,7 +1665,7 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   have hW0 : WOld { w with store := mK } (rew sa M) (rs.map (·.1)) :=
     ⟨hstK, fun e he => by
       obtain ⟨heo, hrg⟩ := hW.frames e he
-      exact ⟨heo, fun y hy => ⟨Nat.lt_of_lt_of_le (hrg y hy).1 hM, (hrg y hy).2⟩⟩⟩
+      exact ⟨heo, fun y hy => ⟨Nat.lt_of_lt_of_le (hrg y hy).1 hM, (hrg y hy).2⟩⟩, by wold_good⟩
   have hN0 : NeedsOK (rew sa M) (rs.map (·.1)) := fun l hl =>
     ⟨fun y hy => Nat.lt_of_lt_of_le ((hN l hl).1 y hy) hM, (hN l hl).2⟩
   -- `+kerf` hands the product to the register of `+simple-next`
@@ -1676,7 +1677,7 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       refine ⟨Nat.lt_of_lt_of_le hlt Pq.re_le, fun l hl => ?_⟩
       rcases List.mem_cons.1 hl with rfl | hl
       · intro hx; have h1 : M ≤ r := (Pq.regs r hx).1; have h2 : r < M := hlt; omega
-      · exact hne l hl⟩
+      · exact hne l hl, by wold_good⟩
   have hN1 : NeedsOK sx (rs.map (·.1)) := fun l hl =>
     ⟨fun r hr => Nat.lt_of_lt_of_le ((hN0 l hl).1 r hr) Pq.re_le,
       fun e he => Nat.lt_of_lt_of_le ((hN0 l hl).2 e he) Pq.bo_le⟩
@@ -1906,7 +1907,7 @@ theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (su
         rw [← fillOwnC_all (flattenNeed subNed) ct.own m1 (softCut_regs sur bl.less subNed x 1 1 ct hct).1,
           hget m1 y hy hy])
     obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
-      (hO.args w.st bl nb x vals w.trace r n (Nat.lt_succ_self n) hnb hfit (by rw [hneed]; exact hvals) hr)
+      (hO.args w.st bl nb x vals w.trace r n (Nat.lt_succ_self n) hnb hfit (by rw [hneed]; exact hvals) hr (by wold_good))
     -- the block of the call
     have hblk0 := jump_blk (s0 := s1) bl fin subNed hfin hsc
     rw [get_unpM_emitS, if_pos rfl] at hblk0
@@ -1955,7 +1956,7 @@ theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (su
         exact fillOwn_get_mem ct.own m1 o ho (softCut_own_nodup sur bl.less subNed x 1 1 ct hct hnd))
     rw [hS, Option.bind_some]
     obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
-      (hO.soft w.st bl nb (needToOrd subNed) x S w.trace r n (by omega) hnb hneed hfit hreb hr)
+      (hO.soft w.st bl nb (needToOrd subNed) x S w.trace r n (by omega) hnb hneed hfit hreb hr (by wold_good))
     rw [hcall]
     exact hbl
 
@@ -2186,7 +2187,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   have hW0 : WOld w (rew sa M) (rs.map (·.1)) :=
     ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) hM, fun e he =>
       ⟨(hW.frames e he).1, fun r hr' =>
-        ⟨Nat.lt_of_lt_of_le ((hW.frames e he).2 r hr').1 hM, ((hW.frames e he).2 r hr').2⟩⟩⟩
+        ⟨Nat.lt_of_lt_of_le ((hW.frames e he).2 r hr').1 hM, ((hW.frames e he).2 r hr').2⟩⟩, by wold_good⟩
   have hN0 : NeedsOK (rew sa M) (rs.map (·.1)) := fun l hl =>
     ⟨fun y hy => Nat.lt_of_lt_of_le ((hN l hl).1 y hy) hM, (hN l hl).2⟩
   have hrq : ∀ vp, nommA libT gul ans n w.trace subj p = some (Tone.zero vp) →

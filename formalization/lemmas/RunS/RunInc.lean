@@ -1,6 +1,7 @@
 import lemmas.RunS.RunLoob
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `[%4 p]` toward the goals without a need, and `[%5 p q]` toward `%done` (section 6: `five_done`,
 `five_flatS`, `five_flatH`, the half `flat` of the law of `[%5 p q]`)
@@ -127,7 +128,7 @@ theorem oneB_flat (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       refine ⟨Nat.lt_of_lt_of_le hlt Pq.re_le, fun l hl => ?_⟩
       rcases List.mem_cons.1 hl with rfl | hl
       · intro hx; have := (Pq.regs r hx).1; omega
-      · exact hne l hl⟩
+      · exact hne l hl, by wold_good⟩
   have hN1 : NeedsOK s3 (rs.map (·.1)) :=
     fun l hl => ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) Pq.re_le,
       fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) Pq.bo_le⟩

@@ -231,14 +231,114 @@ infix:25 " ≐ " => Eqn.mk
 def Eqn.holds (e : Eqn) : Prop := e.lhs = e.rhs
 
 /-- A mean frame without its content: `+mink` keeps the trap where the code keeps a constant, or the bell of the
-arm with its arguments (law 27 says which). -/
+arm with its arguments (law 27 says which).  The coarse blurring function: both functions of the coarse instance
+of `BlurAt` (`blurCoarse`). -/
 def blurFrame (f : Frame) : Frame :=
   if f.1 = Tag.mean ∨ f.1 = Tag.meaf ∨ f.1 = Tag.meac then (Tag.mean, A 0) else f
 
-/-- An outcome with the mean frames of a crash trace blurred. -/
-def blur : Option Tone → Option Tone
-  | some (Tone.two t) => some (Tone.two (t.map blurFrame))
+/-- **The blurring functions of the law** (track RN1, run forty-two, 2026-12-23; the class of (b2)).  `bfT`: what
+the law may read of a frame of a trace REGISTER (the trace an op runs at; two traces alike under it are not told
+apart by the oracle nor by the set `G`).  `bfO`: what the law says of a frame of an OUTCOME (the trace of a
+crash).  `G`: the traces at which the oracle is asked to be right.
+
+A file that declares `variable {blQ : Type} {blT : Frame → blQ} {blO : Frame → Frame} {blG : Trace → Prop}
+[BlurAt blT blO blG]` states its laws at every instance.  A file without that line reads `blur`, `sameAnswer`,
+`Eqn.blur`, `OracleAtA`, `WOld`, `RunEqA` at the one global instance, the coarse one (`blurCoarse`): the text and
+the meaning they had before the class. -/
+class BlurAt {Q : outParam Type} (bfT : outParam (Frame → Q)) (bfO : outParam (Frame → Frame))
+    (G : outParam (Trace → Prop)) : Prop where
+  /-- frames alike as frames of a trace register are alike as frames of an outcome -/
+  law : ∀ a b, bfT a = bfT b → bfO a = bfO b
+  /-- a frame that the reference pushes keeps the set (BWD: `Stands.push_stop`) -/
+  push : ∀ tag d t, stopTag tag = true → G t → G ((tag, d) :: t)
+  /-- the set does not tell apart two traces alike as trace registers (BWD: `Stands.of_same`) -/
+  same : ∀ t t', t.map bfT = t'.map bfT → (G t ↔ G t')
+  /-- a trace of the set has its tail in the set (a pop; BWD: `Stands.tail`) -/
+  tail : ∀ f t, G (f :: t) → G t
+
+/-- **The coarse instance**, the one global instance: both functions are `blurFrame`, every trace is in the set.
+The law at this instance is the law as it was before the class. -/
+instance blurCoarse : BlurAt blurFrame blurFrame (fun _ => True) :=
+  ⟨fun _ _ h => h, fun _ _ _ _ _ => trivial, fun _ _ _ => Iff.rfl, fun _ _ _ => trivial⟩
+
+/-- An outcome with the frames of a crash trace blurred by `bfO` (the explicit form of `blur`). -/
+def blurO (bfO : Frame → Frame) : Option Tone → Option Tone
+  | some (Tone.two t) => some (Tone.two (t.map bfO))
   | r => r
+
+section blurAt
+variable {blQ : Type} {blT : Frame → blQ} {blO : Frame → Frame} {blG : Trace → Prop}
+
+/-- What the law reads of a frame of a trace register, at the instance of the section. -/
+@[reducible] def blurT [BlurAt blT blO blG] : Frame → blQ := blT
+
+/-- What the law says of a frame of an outcome, at the instance of the section. -/
+@[reducible] def blurF [BlurAt blT blO blG] : Frame → Frame := blO
+
+/-- The traces at which the oracle is asked to be right, at the instance of the section. -/
+@[reducible] def traceG [BlurAt blT blO blG] : Trace → Prop := blG
+
+/-- An outcome with the frames of a crash trace blurred (`bfO` of the instance of the section; at the coarse
+instance: the mean frames without their content). -/
+def blur [BlurAt blT blO blG] : Option Tone → Option Tone
+  | some (Tone.two t) => some (Tone.two (t.map blO))
+  | r => r
+
+theorem blur_eq_blurO [BlurAt blT blO blG] : (blur : Option Tone → Option Tone) = blurO blO := by
+  funext r
+  cases r with
+  | none => rfl
+  | some t => cases t <;> rfl
+
+/-- The law on traces: alike as trace registers, alike as outcomes. -/
+theorem BlurAt.lawT (I : BlurAt blT blO blG) : ∀ {t t' : Trace}, t.map blT = t'.map blT → t.map blO = t'.map blO
+  | [], [], _ => rfl
+  | [], _ :: _, h => by cases h
+  | _ :: _, [], h => by cases h
+  | a :: t, b :: t', h => by
+    simp only [List.map_cons, List.cons.injEq] at h ⊢
+    exact ⟨I.law a b h.1, BlurAt.lawT I h.2⟩
+
+/-- **The frame of a `%mean` keeps the set**: the code's frame `fr`, alike as a frame of a trace register to the
+frame `[%mean trap]` of the reference, pushed on a trace alike to a trace of the set. -/
+theorem BlurAt.pushMean (I : BlurAt blT blO blG) {fr : Frame} {trap : Noun} {t t' : Trace}
+    (hf : blT fr = blT (Tag.mean, trap)) (ht : t.map blT = t'.map blT) (hG : blG t') :
+    blG (fr :: t) ∧ (fr :: t).map blT = ((Tag.mean, trap) :: t').map blT := by
+  have e : (fr :: t).map blT = ((Tag.mean, trap) :: t').map blT := by
+    simp only [List.map_cons, List.cons.injEq]
+    exact ⟨hf, ht⟩
+  exact ⟨(I.same _ _ e).2 (I.push Tag.mean trap t' rfl hG), e⟩
+
+/-- A frame that both sides push (a hint frame, the `%hunk` frame of `%12`). -/
+theorem BlurAt.pushStop (I : BlurAt blT blO blG) {tag : Nat} {d : Noun} {t t' : Trace} (hs : stopTag tag = true)
+    (ht : t.map blT = t'.map blT) (hG : blG t') :
+    blG ((tag, d) :: t) ∧ ((tag, d) :: t).map blT = ((tag, d) :: t').map blT := by
+  have e : ((tag, d) :: t).map blT = ((tag, d) :: t').map blT := by
+    simp only [List.map_cons, List.cons.injEq, true_and]
+    exact ht
+  exact ⟨(I.same _ _ e).2 (I.push tag d t' hs hG), e⟩
+
+end blurAt
+
+/-- The blur of outcomes at the coarse instance is `blurO blurFrame`. -/
+theorem blurO_coarse : blurO blurFrame = blur := blur_eq_blurO.symm
+
+variable {blQ : Type} {blT : Frame → blQ} {blO : Frame → Frame} {blG : Trace → Prop} [BlurAt blT blO blG]
+
+/-- The frame of a `%mean` pushed on the trace of the section's set: the code's frame is alike to the frame of the
+reference. -/
+theorem traceG_mean {fr : Frame} {trap : Noun} {t : Trace} (hf : blurT fr = blurT (Tag.mean, trap))
+    (hG : traceG t) : traceG (fr :: t) :=
+  (BlurAt.pushMean ‹BlurAt blT blO blG› hf rfl hG).1
+
+/-- A frame with a stop tag pushed on a trace of the section's set. -/
+theorem traceG_stop {tag : Nat} {d : Noun} {t : Trace} (hs : stopTag tag = true) (hG : traceG t) :
+    traceG ((tag, d) :: t) :=
+  BlurAt.push (bfT := blT) (bfO := blO) tag d t hs hG
+
+/-- Alike as trace registers, alike as outcomes (the class law on traces, at the instance of the section). -/
+theorem blurF_of_blurT {t t' : Trace} (h : t.map blurT = t'.map blurT) : t.map blurF = t'.map blurF :=
+  BlurAt.lawT ‹BlurAt blT blO blG› h
 
 /-- The equation up to the content of mean frames. -/
 def Eqn.blur (e : Eqn) : Eqn := ⟨RunSpec.blur e.lhs, RunSpec.blur e.rhs⟩

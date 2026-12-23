@@ -2,6 +2,7 @@ import lemmas.RunS.RunPairB
 import lemmas.RunS.RunCallN
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `[%3 p]` toward `%done` and `%pick`, `[%5 p q]` toward `%pick`, and when `+collapse-lazy-atom` hands back `~`
 
@@ -585,7 +586,7 @@ theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       refine ⟨Nat.lt_of_lt_of_le hlt Pq.re_le, fun l hl => ?_⟩
       rcases List.mem_cons.1 hl with rfl | hl
       · intro hx; have := (Pq.regs r hx).1; omega
-      · exact hne l hl⟩
+      · exact hne l hl, by wold_good⟩
   have hN1 : NeedsOK (emitS (reS s1) ⟨[], [], Termin.clq s1.g.re ⟨[], zt⟩ ⟨[], ot⟩⟩) (rs.map (·.1)) :=
     fun l hl => ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) Pq.re_le,
       fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) Pq.bo_le⟩
@@ -896,7 +897,7 @@ theorem done_of_pick {env : CallEnv} {code : Bell → Option Nomm} {sup : Option
     have hW2 : WOld w (doneS s1) (rs.map (·.1)) :=
       ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) X.re_le, fun e he => by
         obtain ⟨ho, hrg⟩ := hW.frames e he
-        exact ⟨Nat.lt_of_lt_of_le ho X.bo_le, fun r hr => ⟨Nat.lt_of_lt_of_le (hrg r hr).1 X.re_le, (hrg r hr).2⟩⟩⟩
+        exact ⟨Nat.lt_of_lt_of_le ho X.bo_le, fun r hr => ⟨Nat.lt_of_lt_of_le (hrg r hr).1 X.re_le, (hrg r hr).2⟩⟩, by wold_good⟩
     have hN2 : NeedsOK (doneS s1) (rs.map (·.1)) := fun l hl =>
       ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) X.re_le,
         fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) X.bo_le⟩

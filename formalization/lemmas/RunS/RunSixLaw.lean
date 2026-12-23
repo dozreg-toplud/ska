@@ -4,6 +4,7 @@ import lemmas.RunS.RunRecW
 import lemmas.Run.NommAWalk
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The law of `[%6 p q r]` from the laws of `p`, `q` and `r` (track RN1, 2026-12-15, on the flat lazy need,
 soft calls open)
@@ -373,7 +374,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
     have hRA' : (∀ b ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs b.1) ∧ RidersApart rs :=
       List.pairwise_cons.1 hRA
     have hW1 : WOld w s1 (ofSure sur :: rs.map (·.1)) := by
-      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_, by wold_good⟩
       obtain ⟨hyo, hyr⟩ := hW.frames y hy
       refine ⟨by omega, fun x hx => ⟨by have := (hyr x hx).1; omega, fun l hl hmem => ?_⟩⟩
       rw [List.mem_cons] at hl

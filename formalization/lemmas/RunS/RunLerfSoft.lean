@@ -4,6 +4,7 @@ import lemmas.RunS.RunKernSoft
 import lemmas.RunS.RunFamGate
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `+lerf` at a need with entries at soft labels (track RN1, 2026-12-15)
 

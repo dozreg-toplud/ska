@@ -3,6 +3,7 @@ import lemmas.RunS.RunBondStep
 import lemmas.RunS.RunRecW
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) at `[%0 ax]` (track RN1, round of 2026-12-16, Stage 3)
 

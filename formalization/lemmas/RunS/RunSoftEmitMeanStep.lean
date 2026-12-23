@@ -2,6 +2,7 @@ import lemmas.RunS.RunSoftEmitFree0
 import lemmas.RunS.RunSoftBlur
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # Steps of the closed code of a deferred `%mean` (Fable 5.2, 2026-12-17, track RN1, twenty-fifth run)
 
@@ -113,7 +114,7 @@ theorem stepX_keep {O : Oracle σ} {scry : Noun} {X : Hook σ} {b : Blob} {rqs :
 /-- Two points of the two runs behind the bond: the same state and jump, traces that are the same up to the
 content of mean frames, stores that agree on `D`, the closed store holding the register `f`, a jump of `C`. -/
 def PAft (D : Nat → Prop) (f : Nat) (C : Jmp → Prop) : Pt σ → Pt σ → Prop :=
-  fun p q => p.1 = q.1 ∧ p.2.2.2 = q.2.2.2 ∧ p.2.2.1.map blurFrame = q.2.2.1.map blurFrame ∧
+  fun p q => p.1 = q.1 ∧ p.2.2.2 = q.2.2.2 ∧ p.2.2.1.map blurT = q.2.2.1.map blurT ∧
     AgreeD D p.2.1 q.2.1 ∧ (∃ v, read f q.2.1 = some v) ∧ C p.2.2.2
 
 /-- **A block behind the bond as a step of `runSoft_sim_le`.**  The open code has the block `b0` at the label,
@@ -135,7 +136,7 @@ theorem aft_step {D : Nat → Prop} {f : Nat} {O : Oracle σ}
     (hja : ∀ r ∈ j.args.filterMap id, D r)
     (hC : ∀ j' : Jmp, (j' ∈ Opt.getJmps b.fin ∨ J j') → C j')
     (hP : ∀ p q, PAft D f C p q → P p q)
-    (st : σ) (m m' : Regs) (tr tr' : Trace) (hA : AgreeD D m m') (htr : tr.map blurFrame = tr'.map blurFrame)
+    (st : σ) (m m' : Regs) (tr tr' : Trace) (hA : AgreeD D m m') (htr : tr.map blurT = tr'.map blurT)
     (hf : ∃ v, read f m' = some v) (r : Tone × σ)
     (hrun : runSoft O bl X rq scry st m tr j = some r) :
     ∃ b1 x x2 y, HoonMap.get bl j.there = some b1 ∧

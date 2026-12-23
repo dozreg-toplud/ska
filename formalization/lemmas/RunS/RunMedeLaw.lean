@@ -3,6 +3,7 @@ import lemmas.RunS.RunNamesMede
 import lemmas.RunS.RunSixLaw
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) for `[%1 k]` toward a need with entries at soft labels: the law (M4; track RN1, Fable 5.2, 2026-12-16)
 
@@ -438,7 +439,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
     obtain ⟨Q', hQ'⟩ : ∃ Q' : List Req,
       Q' = (about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs) ++ w.frames := ⟨_, rfl⟩
     have hW' : WOld w sa (rs.map (·.1)) := ⟨hW.store, fun q hq => ⟨(hW.frames q hq).1, fun r hr =>
-      ⟨((hW.frames q hq).2 r hr).1, fun l hl => ((hW.frames q hq).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
+      ⟨((hW.frames q hq).2 r hr).1, fun l hl => ((hW.frames q hq).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
     obtain ⟨hRl, hRA'⟩ := List.pairwise_cons.1 hRA
     -- the registers of the need, and those of the riders and the other frames
     have inLaz : ∀ q ∈ entries k laz whole, ∀ x ∈ flattenNeed q.sur.ned, x ∈ lazyRegs laz := by

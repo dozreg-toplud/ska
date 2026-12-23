@@ -179,7 +179,7 @@ theorem fin_mono_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
         ⟨fun k x hk' => (by
             rw [show HoonMap.get (World.enter O st trace).store k = none from HoonMap.get_empty k] at hk'
             cases hk'),
-          fun q hq => (by rw [hfr] at hq; cases hq)⟩
+          fun q hq => (by rw [hfr] at hq; cases hq), by wold_good⟩
         (fun l hl => by cases hl) (List.pairwise_singleton _ _)
         (fun q _ hs' => by rw [hok1.noLabel hsf1 q.o] at hs'; cases hs')
       have hr1 : riders o [(ofSure ⟨Need.this sub, HoonSet.empty⟩, subj, whole)] =

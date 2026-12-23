@@ -1,6 +1,7 @@
 import lemmas.RunS.RunHintCore
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) at a static hint with an effect, `[%11 tag q]` with `tag` in `$hint-static` (Hoon lines 4275 to 4281)
 
@@ -112,7 +113,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
       (∀ m : Regs, execPole libT w.O gul w.st opE m (T w.trace) = some (Tone.zero (A 0), m, w.trace, w.st)) →
       (∀ m : Regs, RD m →
         execPole libT w.O gul w.st opP m w.trace = some (Tone.zero (A 0), m, T w.trace, w.st)) →
-      WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
+      WOld w sa (laz :: rs.map (·.1)) → traceG (T w.trace) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
       LabApart sa laz (ridersE rs ++ w.frames) → OracleAtA w.O ans gul code env n 0 → FitsS (gul := gul) code sup q subj →
       (∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) →
       (∀ m1 o, fills w.store (ridersS o rs) = some m1 → RD m1) →
@@ -198,7 +199,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
         rw [unproxy_noProxy (by rw [PA4.cond_old x (huP x hx').1]; exact (huP x hx').2)]
         exact Or.inr (Or.inr (Or.inr hx'))) },
     fun x hx => hE.mono s4 _ x (g4 x hx) rfl (fun _ _ => rfl), hbunt, ?_⟩
-  intro σ w T RD subj rs n f hopE hopP hW hN hRA hLA hO hF hH hRD hSome
+  intro σ w T RD subj rs n f hopE hopP hW hGT hN hRA hLA hO hF hH hRD hSome
   have W1 := WOld.post F1 hW
   have N1 := NeedsOK.post F1 hN
   have W2 := WOld.post0 PA2.toPostN0 hW
@@ -233,11 +234,11 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   have hbo : nb.th.there = s3.g.bo := by rw [hnb]; rfl
   rw [htb, stepP, hbo]
   -- (LAZY-BOUND)
-  have W3' : WOld (w.tr (T w.trace)) s3 (nf.laz :: rs.map (·.1)) := ⟨W3.store, W3.frames⟩
+  have W3' : WOld (w.tr (T w.trace)) s3 (nf.laz :: rs.map (·.1)) := ⟨W3.store, W3.frames, by wold_good⟩
   rw [F6 (w.tr (T w.trace)) subj f rs W3' N3 A3]
   -- the law of `q`, in the world inside the hint
   have W2' : WOld (w.tr (T w.trace)) (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (n1.laz :: rs.map (·.1)) :=
-    ⟨W2.store, W2.frames⟩
+    ⟨W2.store, W2.frames, by wold_good⟩
   obtain ⟨f', hq'⟩ := R23 (w.tr (T w.trace)) subj rs n f W2' N2 A2 L2 hO hF
     (fun r hr => ridesOn_parts env.cod q _ _ (hH r hr)) hSome
   refine ⟨f', ?_⟩
@@ -264,7 +265,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
         rcases List.mem_cons.1 hl with rfl | hl
         · exact ⟨G1.regs, fun e he => (G1.ent e he).lt F1.ok⟩
         · exact N1 l hl
-      have W1' : WOld (w.tr (T w.trace)) s1 (n1.laz :: rs.map (·.1)) := ⟨W1.store, W1.frames⟩
+      have W1' : WOld (w.tr (T w.trace)) s1 (n1.laz :: rs.map (·.1)) := ⟨W1.store, W1.frames, by wold_good⟩
       have stepE := hint_block (gul := gul) F1.ok n1.th.there ⟨bk1, hbk1, hpar1⟩ opE (hrE _ hc1) (w.tr (T w.trace))
         ((n1.laz, v, f') :: rs) w.trace W1' N1' (RidersApart.post F1 hN hRA v f')
         (fun r hr => by
@@ -348,7 +349,7 @@ theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     have hn : nommA libT gul ans (n + 1) w.trace subj (Nomm.n11s tag q body) =
         nommA libT gul ans n w.trace subj q := by simp only [nommA, nommStepA, tbind_ret]
     have hh : hinted env.cod (Nomm.n11s tag q body) = some true := by rw [hinted, hst]; rfl
-    obtain ⟨f', h⟩ := EQ w (fun t => t) (fun _ => True) subj rs n f (fun _ => rfl) (fun _ _ => rfl) hW hN hRA hLA
+    obtain ⟨f', h⟩ := EQ w (fun t => t) (fun _ => True) subj rs n f (fun _ => rfl) (fun _ _ => rfl) hW hW.good hN hRA hLA
       hO.pred ⟨hF.1.hintS, hF.2⟩ (fun r hr => hasParts_hinted env.cod _ r.1 r.2.1 hh (hR r hr))
       (fun _ _ _ => trivial) (by rw [← hn]; exact hSome)
     refine ⟨f', ?_⟩

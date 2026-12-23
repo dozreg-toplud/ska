@@ -3,6 +3,7 @@ import lemmas.Exec
 import lemmas.Ska.SockFacts
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The cut of the noun of a soft call that is born (track RN1, Opus 5.5, 2026-12-16)
 

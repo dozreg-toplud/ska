@@ -1,6 +1,7 @@
 import lemmas.RunS.RunCopyNeed
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `+copy-lazy` as a list of merges (track RN1, 2026-12-13; the flat need 2026-12-15)
 
