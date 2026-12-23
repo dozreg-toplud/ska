@@ -147,12 +147,9 @@ def k127 : K := (K.cell K.any k126)
 def row2 : Row := Row.mk (K.cell (K.lit 265) k127) 260 c86 K.any
 /-- row 3: s16/add/$ -/
 def row3 : Row := Row.mk (K.cell (K.lit 62) (K.cell K.any (K.cell (K.cell (K.cell (K.lit 61) (K.cell (K.cell (K.lit 73) (K.cell (K.cell (K.lit 74) (K.cell (K.lit 75) (K.cell K.any (K.lit 77)))) (K.lit 81))) (K.lit 84))) (K.cell (K.cell K.any (K.cell (K.cell (K.lit 87) (K.cell (K.cell K.any (K.cell (K.lit 89) K.any)) K.any)) (K.cell K.any (K.cell K.any (K.cell K.any (K.cell K.any (K.cell K.any (K.lit 94)))))))) (K.cell (K.lit 96) (K.cell K.any (K.lit 98))))) K.any))) 62 (Cert.n0 0) K.any
-def t130 : Tr Row := (Tr.node (some row3) Tr.nil Tr.nil)
-def t131 : Tr Row := (Tr.node (some row1) t130 Tr.nil)
-def t132 : Tr Row := (Tr.node (some row2) Tr.nil Tr.nil)
-def t133 : Tr Row := (Tr.node (some row0) t131 t132)
+def t130 : Tr Row := (Tr.node (some row0) (Tr.node (some row1) (Tr.node (some row3) Tr.nil Tr.nil) Tr.nil) (Tr.node (some row2) Tr.nil Tr.nil))
 
-def tab : Tr Row := t133
+def tab : Tr Row := t130
 
 end Gen.Cape
 end Link

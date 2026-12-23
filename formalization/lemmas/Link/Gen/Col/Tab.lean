@@ -209,12 +209,9 @@ def k189 : K := (K.cell k145 k188)
 def k190 : K := (K.cell K.any k189)
 /-- row 3: s6/inter2-orig/$ -/
 def row3 : Row := Row.mk (K.cell (K.lit 22) k190) 22 (Cert.n0 0) K.any
-def t192 : Tr Row := (Tr.node (some row3) Tr.nil Tr.nil)
-def t193 : Tr Row := (Tr.node (some row1) t192 Tr.nil)
-def t194 : Tr Row := (Tr.node (some row2) Tr.nil Tr.nil)
-def t195 : Tr Row := (Tr.node (some row0) t193 t194)
+def t192 : Tr Row := (Tr.node (some row0) (Tr.node (some row1) (Tr.node (some row3) Tr.nil Tr.nil) Tr.nil) (Tr.node (some row2) Tr.nil Tr.nil))
 
-def tab : Tr Row := t195
+def tab : Tr Row := t192
 
 end Gen.Col
 end Link

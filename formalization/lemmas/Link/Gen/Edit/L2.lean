@@ -14,7 +14,6 @@ import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
 import lemmas.Ska.Sock
 import lemmas.Run.Model.Ska.ToStraight
-import lemmas.Link.ModelEq.Tac
 import lemmas.Run.Model.Ska.SoundFar
 
 /-
@@ -51,16 +50,16 @@ l2_timed "s6/count-args/$" in
 theorem «s6/count-args».l2 (lib : Lib) {ctx : Noun} (hctx : den st count_args_ctxK ctx) (args : NeedOrd) (hl1 : slot? 131071 ctx = some Pill.layer1) :
     ∀ r, countArgs args = some r →
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol0 (C args.toNoun ctx)) fol0 = some (Tone.zero (A r)) := by
-  fun_induction countArgs args <;> intros <;> l2_opt; intros
+  fun_induction countArgs args <;> intros
   all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, Option.pure_def, Option.bind_eq_bind, Option.map_eq_map, reduceCtorEq] at *))
   all_goals (try contradiction)
   all_goals (try (repeat l2_cases_hyp))
   all_goals (try l2_ih)
   all_goals (try subst_vars)
   all_goals (try rw [count_args_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s6/count-args/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit, fol2, add_l2])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/count-args/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit, fol2, add_l2] | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit, fol2, add_l2]) <;> try l2_simp [«s6/count-args/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit, fol2, add_l2]) | l2_ctx | (l2_hsplit <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit, fol2, add_l2]) <;> (try (repeat l2_ih))) | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, slotLit, fol2, add_l2])
+  all_goals (try l2_simp [«s6/count-args/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit])
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/count-args/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit] | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit]) <;> try l2_simp [«s6/count-args/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit]) | l2_ctx | (l2_hsplit <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit]) <;> (try (repeat l2_ih))) | l2_split_if))
+  all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit])
   all_goals (try grind)
 
 /-- What the bell of `s6/need-ord-edit/$` knows of the context of its gate. -/
@@ -85,7 +84,7 @@ theorem «s6/need-ord-edit».l2 (lib : Lib) {ctx : Noun} (hctx : den st need_ord
       obtain ⟨hadd, _, hmul, _, _, _, _, _, _, _, hdiv, hmod⟩ := Hoon.arith_layer1
       rw [← Compiler.masF_eq_mas, show fol4 = Pill.mas.battery by kernel_rfl]
       exact minkR_of_nock lib gul tr (Hoon.mas_gate Pill.layer1 ⟨hadd, hmod, hmul, hdiv⟩ a h)
-  fun_induction needOrdEdit axe ned <;> intros <;> l2_opt; intros
+  fun_induction needOrdEdit axe ned <;> intros
   all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, Option.pure_def, Option.bind_eq_bind, Option.map_eq_map, reduceCtorEq] at *))
   all_goals (try contradiction)
   all_goals (try (repeat l2_cases_hyp))

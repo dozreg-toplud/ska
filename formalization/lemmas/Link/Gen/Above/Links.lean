@@ -16,10 +16,8 @@ open Nock
 
 open SkaModel
 
-noncomputable def n0 : Nomm := (Nomm.cons (Nomm.n0 26) (Nomm.n7 (Nomm.n10 13 (Nomm.n0 27) (Nomm.n0 1)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))))
-noncomputable def n1 : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n0 12) (Nomm.n0 26)) (Nomm.cons (Nomm.n0 12) (Nomm.n1 (A 0))) n0)
 
-attribute [link_gen] n0 n1
+
 
 /-- The row of `s8/ska-callgraph/$/^0/above/$`. -/
 abbrev «s8/ska-callgraph/$/^0/above/$».row : Row := row0
@@ -27,7 +25,7 @@ abbrev «s8/ska-callgraph/$/^0/above/$».row : Row := row0
 theorem «s8/ska-callgraph/$/^0/above/$».at : tab.get 0 = some «s8/ska-callgraph/$/^0/above/$».row := by kernel_rfl
 
 /-- The nomm of `s8/ska-callgraph/$/^0/above/$`, as the dump has it. -/
-noncomputable def «s8/ska-callgraph/$/^0/above/$».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 13)) (Nomm.n11d 1851876717 (Nomm.n1 (A 1980962748807449242483)) (Nomm.n0 0) (st.env 1)) n1)
+noncomputable def «s8/ska-callgraph/$/^0/above/$».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 13)) (Nomm.n11d 1851876717 (Nomm.n1 (A 1980962748807449242483)) (Nomm.n0 0) (st.env 1)) (Nomm.n6 (Nomm.n5 (Nomm.n0 12) (Nomm.n0 26)) (Nomm.cons (Nomm.n0 12) (Nomm.n1 (A 0))) (Nomm.cons (Nomm.n0 26) (Nomm.n7 (Nomm.n10 13 (Nomm.n0 27) (Nomm.n0 1)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 0).fol) (some (Prod.mk (bellAt st tab 0) none)))))))
 
 theorem «s8/ska-callgraph/$/^0/above/$».nomm_eq : nommOf st tab «s8/ska-callgraph/$/^0/above/$».row.c = «s8/ska-callgraph/$/^0/above/$».nomm := by kernel_rfl
 
