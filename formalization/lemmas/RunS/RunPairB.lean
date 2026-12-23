@@ -76,10 +76,11 @@ theorem CallExt.emit {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 r
     (hb : ∀ t ∈ finTargets b.fin, t < s2.g.bo)
     (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s2.g.re)
     (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s2.g.re)
-    (hnb : ∀ t ∈ finTargets b.fin, HoonMap.get s2.soft t = none) (hNew : NewOK s2 b := by blk_new) :
+    (hnb : ∀ t ∈ finTargets b.fin, HoonMap.get s2.soft t = none) (hNew : NewOK s2 b := by blk_new)
+    (hc : BodyCel s2 b.body := by ops_cel) (hp : NoPx s2.g.cond (Opt.blockDefs b) := by no_px) :
     CallExt s1 (emitS s2 b) region where
   ok := StOK_emit X.ok b hb hd hu hnb
-  shape := fun h => (X.shape h).emitS X.ok.toLab (NewOK.emitS hNew hb _)
+  shape := fun h => (X.shape h).emitS X.ok.toLab (NewOK.emitS hNew hb _) hc hp
   bo_le := Nat.le_succ_of_le X.bo_le
   re_le := X.re_le
   frame := fun o ho => by
