@@ -76,6 +76,18 @@ theorem con_l2 (lib : Lib) (a b : Nat) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C con.battery (C (C (A a) (A b)) layer2)) con.battery = some (Tone.zero (A (a ||| b))) :=
   minkR_of_nock lib gul tr (con_gate layer2 bits_layer2.2.2.2 a b)
 
+/-- **`+end`** with the bite `[bl st]`, or the bloq `bl` alone (`st = 1`). -/
+theorem end_l2 (lib : Lib) (x : Noun) (bl st b : Nat) (gul : Noun) (tr : Trace) (hx : BiteIs x bl st) :
+    minkR lib gul tr (C end.battery (C (C x (A b)) layer2)) end.battery
+      = some (Tone.zero (A (b % 2 ^ (2 ^ bl * st)))) :=
+  minkR_of_nock lib gul tr (end_gate layer2 bits_layer2.2.2.2.2.2.1 x bl st b hx)
+
+/-- **`+cut`**: `c` blocks of size `2 ^ a` bits of `d`, from the block `b`. -/
+theorem cut_l2 (lib : Lib) (a b c d : Nat) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C cut.battery (C (C (A a) (C (C (A b) (A c)) (A d))) layer2)) cut.battery
+      = some (Tone.zero (A (d / 2 ^ (2 ^ a * b) % 2 ^ (2 ^ a * c)))) :=
+  minkR_of_nock lib gul tr (cut_gate layer2 ⟨bits_layer2.2.2.2.2.2.1, bits_layer2.1⟩ a b c d)
+
 /-- **`+cat`**. -/
 theorem cat_l2 (lib : Lib) (a b c : Nat) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C cat.battery (C (C (A a) (C (A b) (A c))) layer2)) cat.battery
@@ -101,6 +113,8 @@ theorem mor_l2 (lib : Lib) (a b gul : Noun) (tr : Trace) :
 #print axioms dis_l2
 #print axioms con_l2
 #print axioms cat_l2
+#print axioms end_l2
+#print axioms cut_l2
 #print axioms gor_l2
 #print axioms mor_l2
 

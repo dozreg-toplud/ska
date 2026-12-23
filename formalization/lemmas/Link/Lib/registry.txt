@@ -166,3 +166,6 @@ s15/ju/del | Pill.ju.del.battery | simp | delJuT_l2
 # `+run:by` (lemmas/Link/Lib/RunBy.lean) takes a gate, so it is NOT registered (as `runIn_l2`, the rep links):
 # `runByV_l2` (the compiler model's `mapVals F m`), `runBy_l2` / `runByT_l2` (any model map `u` with
 # `get u k = (get m k).map F`); the gate is linked at the values of the map only.
+# `+end`, `+cut` (lemmas/Link/Lib/Bits.lean), for `+register-fast` (the loop of `(sane %tas)` reads `(end 3 c)`).
+s15/end | Pill.end.battery | rw | end_l2 lib _ _ _ _ _ _ (by first | exact Hoon.BiteIs.cell _ _ | exact Or.inr ⟨rfl, rfl⟩)
+s15/cut | Pill.cut.battery | simp | cut_l2
