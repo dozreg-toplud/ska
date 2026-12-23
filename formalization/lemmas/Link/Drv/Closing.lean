@@ -275,6 +275,7 @@ theorem closing {rk : Bell → Nat} {b : Bell} (hC : B1Ctx T S rk c0 U b)
       ∀ (V : Drv.Cache) (fuel : Nat) (r : Drv.Tbl (Straight TM) × Drv.Tbl NeedOrd),
         sccE T fuel (S x).1 (S x).2 V = some r → CacheLe [] V U →
         (∀ k s, Drv.get V.nary k = some s → k ∈ asksOf T (S x)) →
+        (∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) →
         (∀ (σ : Type) (g : σ) (k : Bell) (nd : NeedOrd) (c1 : κ), PX co T S c0 U x c1 → needN V k = some nd →
           ArmGrowK (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
             (fun C (s : σ) => (needN C k).map fun v => (v, s)) g c1 (nd, g) (NLeaf c1 k nd)) →
@@ -303,12 +304,12 @@ theorem closing {rk : Bell → Nat} {b : Bell} (hC : B1Ctx T S rk c0 U b)
           have := hpb.keys x (by rw [hg]; rfl)
           rw [hout x (hS.self x)] at this
           cases this
-      obtain ⟨fuel, V, r, hsc, hVU, hVA, -, -, -⟩ := class_drive hS hC.inv hUx hc0x
+      obtain ⟨fuel, V, r, hsc, hVU, hVA, hVS, -, -⟩ := class_drive hS hC.inv hUx hc0x
       have IH : ∀ k, k ∈ asksOf T (S x) → ∀ c, PB T S c0 U k (co c) →
           ∃ c', NScc c k c' ∧ ∃ D, Dem T S (co c) (S k) D ∧ Reads (co c') D := fun k hk c1 hp1 =>
         closing hC HHit HLeafHit HLeafMiss HBody n k (by have := hr.down x k hk; omega)
           (hx.trans (AskReach.step hk (AskReach.refl k))) c1 hp1
-      have hbody := HBody x hx c hPx V fuel r hsc hVU hVA
+      have hbody := HBody x hx c hPx V fuel r hsc hVU hVA hVS
         (fun σ g k nd c1 hP1 hnd => leaf_level hC hx HLeafHit HLeafMiss IH hVU hVA σ g k nd c1 hP1 hnd)
       obtain ⟨c', -, ⟨c'', hN, hRd⟩, hDem⟩ := dem_of_class (f := viewX co S x) (so := S x)
         (by rw [hfe]; exact hmiss) (fun c' hP' => hP'.2) hbody
