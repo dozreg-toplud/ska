@@ -8,6 +8,7 @@
     '(h_lay_slot : ∀ (c : Noun), slot? 31 ctx = some c → ∀ (a : Lay) (axe : Nat), axe ≠ 0 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/lay-slot/$} (C (C (layNoun a) (A axe)) c)) {row:s6/lay-slot/$} = some (Tone.zero (layNoun (laySlot a axe))))',
     '(h_lay_edit : ∀ (c : Noun), slot? 31 ctx = some c → ∀ (rec : Lay) (axe : Nat) (don : Lay) (r : Lay), layEdit rec axe don = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/lay-edit/$} (C (C (layNoun rec) (C (A axe) (layNoun don))) c)) {row:s6/lay-edit/$} = some (Tone.zero (layNoun r)))',
     ]),
+# (layer one of `+validate-cape` as `s4/validate-cape/$+`: it recurses under `~+`)
 # the model's `do` is opened to its witnesses before the run (the standing step does not open a `bind`)
 's4/validate-cape/$': dict(model='Cape.ofNoun?', partial=True, imports=['lemmas.Ska.Types'], open='fun_induction Cape.ofNoun? n <;> intros <;> (try simp only [Option.pure_def, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, reduceCtorEq] at *) <;> (try contradiction) <;> (try (repeat l2_cases_hyp)) <;> (try (repeat l2_ih))'),
 # its callee `+validate-cape` is partial: its link is taken at the witness that `Bell.ofNoun?_some` gives
