@@ -1,0 +1,4 @@
+# Helper k3's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+validate-cape`: `none` is the crash (an atom above 1); the model is a `do` in `Option`, opened by the case
+'s4/validate-cape/$': dict(model='Cape.ofNoun?', partial=True,
+                          open='fun_induction Cape.ofNoun? n <;> intro r he gul tr <;> (try simp only [Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, reduceCtorEq] at he)'),

@@ -1,0 +1,3 @@
+# Helper k3's molds (format: the head of molds.txt).
+# `*`: a raw noun; the model's argument is a `Noun` (`Cape.ofNoun?`, `Bell.ofNoun?`).
+'*': dict(type='Noun', enc='{}', simp=[]),
