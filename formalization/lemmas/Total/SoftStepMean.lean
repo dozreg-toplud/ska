@@ -4,6 +4,7 @@ import lemmas.Total.MeanColdReg
 import lemmas.Total.SoftFlagReg
 import lemmas.Total.SoftStepTail
 import lemmas.Total.NedPar
+import lemmas.RunS.RunNedPar
 import lemmas.Total.SoftStepTries
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -25,8 +26,10 @@ The proof is an assembly, as `softStep_tail` (`SoftStepTail.lean`):
   path clauses of the view behind, `MeanCx.reach` the clause `psrc`;
 * the local clauses of `MidN` are proved block by block.
 
-Two NAMED PREMISES, track RN1's: `NedPar` and `NedReq` (`NedPar.lean`).  `softStepTries2 : NedPar → NedReq →
-SoftStepTries2`; with it `softMid_of_ned` and `finishOpt_of_ned`.
+The step reads two facts of track RN1 on the need of a deferred `%mean`, `NedPar` and `NedReq` (stated in
+`NedPar.lean`).  Until 2026-12-23 they were named premises of the tops of this file; they are theorems now (`nedPar`,
+`nedReq`, `lemmas/RunS/RunNedPar.lean`), and the tops read them: `softStepTries2 : SoftStepTries2`,
+`softMid_of_ned : SoftPre → SoftMid`, `finishOpt_of_ned : CoerceMid → SoftPre → FinishOpt`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -42,19 +45,7 @@ open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs p
 open Formalization.SkaModel.TotOpt (twoWay)
 open Formalization.SkaModel.TotOpt.Opt (ReadAt)
 
-theorem needRoot_mem {ned : Need} {r : Nat} (h : needRoot ned = some r) : r ∈ flattenNeed ned := by
-  cases ned with
-  | none => cases h
-  | this x =>
-    have h : some x = some r := h
-    rw [← Option.some.inj h]
-    exact List.mem_cons_self
-  | pair p q => cases h
-  | both x p q =>
-    have h : some x = some r := h
-    rw [← Option.some.inj h]
-    exact List.mem_cons_self
-  | lax a b c d => cases h
+-- `needRoot_mem` (the root of a need is one of its registers) is track RN1's, `lemmas/RunS/RunNedPar.lean`.
 
 theorem nodup_flatMap_reverse {α β : Type} (l : List α) (f : α → List β) (h : (l.flatMap f).Nodup) :
     (l.reverse.flatMap f).Nodup :=
@@ -1609,21 +1600,20 @@ theorem softStep_mean {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
 
 #print axioms softStep_mean
 
-/-- **The step with tries of a deferred `%mean`** (kind 2), from the two premises of track RN1. -/
-theorem softStepTries2 (hNP : NedPar) (hNR : NedReq) : SoftStepTries2 := by
+/-- **The step with tries of a deferred `%mean`** (kind 2); the two facts of track RN1 are `nedPar`, `nedReq`. -/
+theorem softStepTries2 : SoftStepTries2 := by
   intro need s ent giv o e g' hA hl he hr ht hk hterm hst hM hE
   obtain ⟨axs, opsC, topsC, g1, hax, hc, hnt⟩ := ht
   obtain ⟨epil, body, K2⟩ := (hA.call o e he).k2 hk hr
-  exact softStep_mean hNP hNR hA he hk hax hc hnt hterm (hst o e he) K2 hM hE
+  exact softStep_mean nedPar nedReq hA he hk hax hc hnt hterm (hst o e he) K2 hM hE
 
-/-- **`SoftMid` from the premise of the walk and the two premises on the need of a deferred `%mean`.** -/
-theorem softMid_of_ned (hP : SoftPre) (hNP : NedPar) (hNR : NedReq) : SoftMid :=
-  softMid_of_tries hP softStepTries01 (softStepTries2 hNP hNR)
+/-- **`SoftMid` from the premise of the walk.** -/
+theorem softMid_of_ned (hP : SoftPre) : SoftMid :=
+  softMid_of_tries hP softStepTries01 softStepTries2
 
-/-- **`FinishOpt` from `CoerceMid`, the premise of the walk and the two premises on the need of a deferred
-`%mean`.** -/
-theorem finishOpt_of_ned (hC : CoerceMid) (hP : SoftPre) (hNP : NedPar) (hNR : NedReq) : FinishOpt :=
-  finishOpt_of_tries hC hP softStepTries01 (softStepTries2 hNP hNR)
+/-- **`FinishOpt` from `CoerceMid` and the premise of the walk.** -/
+theorem finishOpt_of_ned (hC : CoerceMid) (hP : SoftPre) : FinishOpt :=
+  finishOpt_of_tries hC hP softStepTries01 softStepTries2
 
 end Formalization.SkaModel.Total
 
