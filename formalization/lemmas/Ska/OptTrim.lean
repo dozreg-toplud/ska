@@ -20,7 +20,10 @@ The pass (`nock-compilation.hoon`, about line 8902, with the counts of commit
    of `out` over its predecessors in `rev` (`Cnt.join`, a pointwise `max`;
    `~(gut by out) p` is empty for a predecessor not walked yet).  Along the
    body an opening op adds one to its key, a closing op deletes its key at
-   count `1` or less and takes one off otherwise, and any other op that is
+   count `1` or less and takes one off otherwise (and, since the sixth Hoon
+   round, makes its key unsafe when the count is `0`: `Uns.put`; before the
+   body, a key of positive count whose count differs among the predecessors'
+   maps is made unsafe: `Uns.rule` over `trimPre`), and any other op that is
    not `pole-not-crashing` (`%imm %mov %con %hed %tal %hsp %hse %hdp %hde
    %hmp %hme %hcp %hce %equ`) makes every key of positive count unsafe
    (`Uns.add`; the unsafe set is a test `Uns`).  At the end, a terminator
@@ -128,18 +131,35 @@ abbrev Uns := TKey → Bool
 /-- `(~(uni in uns) ~(key by m))`: the keys of positive count added. -/
 def Uns.add (u : Uns) (m : Cnt) : Uns := fun k => u k || decide (0 < m k)
 
+/-- `(~(put in uns) k)`. -/
+def Uns.put (u : Uns) (k : TKey) : Uns := fun k' => u k' || decide (k' = k)
+
+/-- The `+rep:by` over `open` at the start of a block (the sixth Hoon round):
+a key of positive count whose count is not the same in the map of every
+predecessor (`pre`, the list the counts were joined from) is unsafe. -/
+def Uns.rule (u : Uns) (pre : List Cnt) (opn : Cnt) : Uns :=
+  fun k => u k || (decide (0 < opn k) && !(pre.all fun m => decide (m k = opn k)))
+
 /-- The inner `|-` over the body: the counts of the open keys and the unsafe
-keys. -/
+keys.  An epilogue met at count `0` makes its key unsafe (the sixth Hoon
+round, the second line). -/
 def trimBody : List Pole → Cnt → Uns → Cnt × Uns
   | [], opn, uns => (opn, uns)
   | op :: body, opn, uns =>
     match traceKey op with
     | some (true, k) => trimBody body (opn.set k (opn k + 1)) uns
-    | some (false, k) => trimBody body (if opn k ≤ 1 then opn.set k 0 else opn.set k (opn k - 1)) uns
+    | some (false, k) =>
+      trimBody body (if opn k ≤ 1 then opn.set k 0 else opn.set k (opn k - 1))
+        (if opn k = 0 then uns.put k else uns)
     | none => if notCrashing op then trimBody body opn uns else trimBody body opn (uns.add opn)
 
+/-- `pre`: `out` of every predecessor of `o` in `rev`, the empty map for one
+with no `out` yet. -/
+def trimPre (rev : Map (List Nat)) (out : Map Cnt) (o : Nat) : List Cnt :=
+  (getJa rev o).map fun p => (HoonMap.get out p).getD Cnt.empty
+
 /-- The counts at the start of `o`: the join of `out` over its
-predecessors. -/
+predecessors (the `+roll` of `pre`). -/
 def trimOpen (rev : Map (List Nat)) (out : Map Cnt) (o : Nat) : Cnt :=
   (getJa rev o).foldl (fun acc p => acc.join ((HoonMap.get out p).getD Cnt.empty)) Cnt.empty
 
@@ -147,7 +167,8 @@ def trimOpen (rev : Map (List Nat)) (out : Map Cnt) (o : Nat) : Cnt :=
 def trimWalk (bl : Map Blob) (rev : Map (List Nat)) : List Nat → Map Cnt → Uns → Option Uns
   | [], _, uns => some uns
   | o :: topo, out, uns => (HoonMap.get bl o).bind fun b =>
-      let r := trimBody b.body (trimOpen rev out o) uns
+      let opn := trimOpen rev out o
+      let r := trimBody b.body opn (uns.rule (trimPre rev out o) opn)
       trimWalk bl rev topo (HoonMap.put out o r.1) (if finQuiet b.fin then r.2 else r.2.add r.1)
 
 /-- `opened`: the keys some op of some block opens. -/
@@ -250,6 +271,11 @@ theorem CntLe.pos {g : List (Option TKey)} {opn : Cnt} (h : CntLe g opn) {k : TK
     0 < opn k :=
   Nat.lt_of_lt_of_le (frameCount_pos hk) (h k)
 
+/-- The rule at a block's start only adds to the unsafe keys. -/
+theorem Uns.rule_mono {u : Uns} (pre : List Cnt) (opn : Cnt) {k : TKey} (hk : u k = true) :
+    u.rule pre opn k = true := by
+  simp [Uns.rule, hk]
+
 /-- The walk of a body only adds to the unsafe keys. -/
 theorem trimBody_uns_mono : ∀ (l : List Pole) (opn : Cnt) (uns : Uns) (k : TKey), uns k = true →
     (trimBody l opn uns).2 k = true
@@ -258,7 +284,7 @@ theorem trimBody_uns_mono : ∀ (l : List Pole) (opn : Cnt) (uns : Uns) (k : TKe
     unfold trimBody
     split
     · exact trimBody_uns_mono l _ _ k hk
-    · exact trimBody_uns_mono l _ _ k hk
+    · exact trimBody_uns_mono l _ _ k (by split <;> simp [Uns.put, hk])
     · split
       · exact trimBody_uns_mono l _ _ k hk
       · exact trimBody_uns_mono l _ _ k (by simp [Uns.add, hk])
@@ -327,7 +353,7 @@ theorem trimBody_open : ∀ (l : List Pole) (g g' : List (Option TKey)) (opn : C
           · rename_i hk'
             simp only [Option.some.injEq] at h1
             subst h1 hk'
-            refine trimBody_open l g0 g' _ uns h2 fun k => ?_
+            refine trimBody_open l g0 g' _ _ h2 fun k => ?_
             have := ho k
             simp only [frameCount] at this
             by_cases hk : k = k'
