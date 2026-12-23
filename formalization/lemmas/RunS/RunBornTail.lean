@@ -1096,6 +1096,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h6 : rp (CGoalL.next (softLaz (s1.g.bo + 4) subNed) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) (hp1 : EnvIf Ev env.need s1) :
+    (Total.VwTodo → Total.VwN (rew s1 sa.g.re) sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) nex) ∧
     EnvIf Ev env.need sb ∧ PostN (rew s1 sa.g.re) sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region nex ∧
       Ents E sb nex.laz ∧
       ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
@@ -1225,7 +1226,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     show HoonMap.get s3.soft (s1.g.bo + 3) = none
     rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]
     exact hok1.soft_none (by omega)
-  obtain ⟨hpb, PP, gb, RUN⟩ := direct_tailG (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region
+  obtain ⟨VT, hpb, PP, gb, RUN⟩ := direct_tailG_core (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region
     (s1 := rew s1 sa.g.re) (fun o h => unpM_lt hok1 h) X
     (by rw [hs3]; exact EnvIf.born _ _ region hp1 (fun _ => hneed)) (thA := jmp0 (s1.g.bo + 3)) rfl
     htb3 hts3 (by rw [hs3]; exact celLab_bornS_head _ _ _ region) NP h4 h5 h6 h7
@@ -1239,7 +1240,30 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       rw [hs3] at ok3 ⊢
       exact ChainN.born s1 _ _ region hok1 ok3
         (fun t ht => by simp [finTargets, jmp0] at ht; rw [ht]; exact hout) (fun _ => hout))
-  refine ⟨hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out) (by
+  -- the form of the call block and the birth (`born_call_vw`), and the view of the whole from the set-back base
+  -- (2026-12-24: the first conjunct; `PP.vw` is vacuous there, `GoalN` of the set-back base does not hold)
+  have VB : Total.VwG (rew s1 sa.g.re) s3 [] out [pro] (softLaz (s1.g.bo + 4) subNed).ents (s1.g.bo + 3) [] := by
+    have hok3' := hok3
+    rw [hs3] at hok3' ⊢
+    exact born_call_vw (b := b) sa.g.re (Nat.le_trans hM (Nat.le_trans hprM (Nat.le_of_lt hre1))) hok1 hok3'
+      hpl hout rfl hpc hsc
+  have VS : Total.VwTodo →
+      Total.VwN (rew s1 sa.g.re) sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) nex := fun hT =>
+    Total.VwG.toN (Total.VwG.then VB (VT hT)
+      (by rw [hbo3]; show s1.g.bo ≤ s1.g.bo + 5; omega)
+      (by rw [hs3]; show sa.g.re ≤ s1.g.re; exact Nat.le_trans hM (Nat.le_trans hprM (Nat.le_of_lt hre1)))
+      (fun q hq => Or.inl (by
+        have e : q = ⟨s1.g.bo + 4, [], ⟨subNed, HoonSet.empty⟩⟩ := List.mem_singleton.1 hq
+        rw [e]; show s1.g.bo ≤ s1.g.bo + 4; omega))
+      (fun l hl h => by
+        have hl' : l < s1.g.bo := hl
+        rw [hs3, bornS_sofp, if_neg (by omega)] at h
+        exact h)
+      (fun r hr => Or.inl (by
+        have hr' : r ∈ lazyRegs (softLaz (s1.g.bo + 4) subNed) := Total.mem_sideRegs_lazy.1 hr
+        rw [lazyRegs_softLaz] at hr'
+        exact (hreg r hr').1)))
+  refine ⟨VS, hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out) (by
     rw [hs3]
     exact (bornS_jmps s1 _ _ region (T := fun t => t = out)
       (fun t ht => by simp [finTargets, jmp0] at ht; exact Or.inr ht)
@@ -1280,12 +1304,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
             (fun h => Or.inl (hreg x h).1))
         (fun x hx => Or.inl (hreg x hx).1)
         (fun _ => Or.inr (by rw [lazyRegs_ofSure]; simp [flattenNeed, newRec])))
-    -- the form of the call block and the birth (`born_call_vw`)
-    (fun _ _ _ => by
-      have hok3' := hok3
-      rw [hs3] at hok3' ⊢
-      exact born_call_vw (b := b) sa.g.re (Nat.le_trans hM (Nat.le_trans hprM (Nat.le_of_lt hre1))) hok1 hok3'
-        hpl hout rfl hpc hsc), gb, ?_⟩
+    (fun _ _ _ => VB), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -1449,10 +1468,10 @@ theorem soft_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       RunEqNA ans gul env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have hso : HoonMap.get s1.soft out = none := by
     rw [KF.o_eq]; exact KF.soft_keys _ ((StOK_rew hok hM).soft_none (Nat.le_refl _))
-  obtain ⟨hpb, PP, gb, RUN⟩ := soft_mid (gul := gul) env snd code hc hen hsr hE hEB rp rq p q b key sup hp hq region hok
+  obtain ⟨VS, hpb, PP, gb, RUN⟩ := soft_mid (gul := gul) env snd code hc hen hsr hE hEB rp rq p q b key sup hp hq region hok
     hM hnd hreg hneed hnn hnb (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hso hun pl hpl rin aux ckey hpl0 h4 h5 h6 h7
     hp1
-  refine ⟨hpb, kerf_then_rew hM KF PP (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
+  refine ⟨hpb, kerf_then_rew hM KF PP VS, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
   have hWs : WOld w sa (rs.map (·.1)) :=
@@ -1727,16 +1746,19 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       nsoft := by rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _)) }
   have hso : HoonMap.get s1.soft out = none := by
     rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _))
-  obtain ⟨hpb, PP, gb, RUN⟩ := soft_mid (gul := gul) env snd code hc hen hsr hE hEB rp rq p q b key sup hp hq region hok
+  obtain ⟨VS, hpb, PP, gb, RUN⟩ := soft_mid (gul := gul) env snd code hc hen hsr hE hEB rp rq p q b key sup hp hq region hok
     hM hnd hreg hneed hnn hnb MID hso (fun r hr => kerf_unusedS hk Pq.ok hGz Pq.keys (x := r) (Nat.lt_of_lt_of_le (hreg r hr).2 Pq.re_le)
       (fun hl => by have h1 : M ≤ r := (Pq.regs r hl).1; have h2 := (hreg r hr).2; omega)
       (simple_flat_unused hflat hok0 hG0 hsn (hreg r hr).2 (Unused.reSet.1 (Unused.of_ge hok (hreg r hr).1))))
     (plf pro) (hpl pro) rin aux ckey (hpl0 pro) h4 h5 h6 h7
     (PreOK.envIf sx s1 (RecK.of_reqOld Pq.ok.softTop KF.soft_keys KF.req_old) hpx)
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
-    exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP
-      (fun hT => hT.n _ _ _ _ _)
-  refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
+    exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP VS
+  -- the view of `+kerf` and the case from the set-back base (`kerf_then_vw` of track W; `Pk.vw` is vacuous there)
+  refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT =>
+    kerf_then_vw (gul := gul) (sa := rew sx sa.g.re) (s := sx) (s1' := rew s1 sa.g.re) KF Pq.ok hGz (VS hT)
+      rfl rfl rfl rfl rfl (Nat.le_trans hM hrex) rfl rfl rfl rfl (by show sx.g.bo ≤ s1.g.bo; omega)
+      (Nat.le_refl _)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   refine ⟨whole, ?_⟩
@@ -1875,7 +1897,7 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       nsoft := by rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _)) }
   have hso : HoonMap.get s1.soft out = none := by
     rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _))
-  obtain ⟨hpb, PP, gb, RUN⟩ := soft_mid (gul := gul) env snd code hc hen hsr hE hEB rp rq p q b none sup hp hq region hok
+  obtain ⟨VS, hpb, PP, gb, RUN⟩ := soft_mid (gul := gul) env snd code hc hen hsr hE hEB rp rq p q b none sup hp hq region hok
     hM hnd hreg (by rw [hord]; exact hbn) hnn hnb MID hso (fun r hr => kerf_unusedS hk Pq.ok hGz Pq.keys (x := r) (Nat.lt_of_lt_of_le (hreg r hr).2 Pq.re_le)
       (fun hl => by have h1 : M ≤ r := (Pq.regs r hl).1; have h2 := (hreg r hr).2; omega)
       (simple_flat_unused hflat hok0 hG0 hsn (hreg r hr).2 (Unused.reSet.1 (Unused.of_ge hok (hreg r hr).1))))
@@ -1884,9 +1906,12 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     (fun c hb hr hk => by simp only [softCallP, hk, hb, hr]) h4 h5 h6 h7
     (PreOK.envIf sx s1 (RecK.of_reqOld Pq.ok.softTop KF.soft_keys KF.req_old) hpx)
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
-    exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP
-      (fun hT => hT.n _ _ _ _ _)
-  refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
+    exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP VS
+  -- the view of `+kerf` and the case from the set-back base (`kerf_then_vw` of track W; `Pk.vw` is vacuous there)
+  refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT =>
+    kerf_then_vw (gul := gul) (sa := rew sx sa.g.re) (s := sx) (s1' := rew s1 sa.g.re) KF Pq.ok hGz (VS hT)
+      rfl rfl rfl rfl rfl (Nat.le_trans hM hrex) rfl rfl rfl rfl (by show sx.g.bo ≤ s1.g.bo; omega)
+      (Nat.le_refl _)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   refine ⟨whole, ?_⟩
