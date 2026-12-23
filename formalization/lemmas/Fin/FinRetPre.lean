@@ -15,11 +15,12 @@ state `s3` behind `+coerce-lazy`.
   `drop`, `kin`, `bell`, `regs`, `head`, `last`, `bond`, `lab`, `nolax` at the kinds 0 and 1, and all of `k2` but
   (EPI-SHAPE) are PROVED; so are `nolax` at the kind 2 (the field `nolax2` of `CallShape`, track RN1's
   (NED-NOLAX-2)) and `pre` (the third conjunct of (REQ-SHAPE), `ReqShAll s`, a hypothesis here and a theorem at
-  `s3`: `reqSh_s3`, `lemmas/Fin/FinSoftStatic.lean`).  The rest is the structure `RetGap need s`, whose FOUR
-  fields are NAMED PREMISES, not results (seven until 2026-12-23: `envNoLax` is `EnvStat.nolax`, a hypothesis
-  of half 2a since the totality track's restatement, passed to `retPre_of_preR` as `hnl`; `nolax2` and `pre`
-  deleted in run twenty-one): `fits`, `norm`, `once` (three facts of the recorded requests), `epi`
-  ((EPI-SHAPE)).
+  `s3`: `reqSh_s3`, `lemmas/Fin/FinSoftStatic.lean`) and `once` (`once_of_nodes`, from the nodes of the recorded
+  requests pairwise apart, the first conjunct of (REQ-NODES), a hypothesis here and a theorem at `s3`:
+  `reqNodes_s3`).  The rest is the structure `RetGap need s`, whose THREE fields are NAMED PREMISES, not results
+  (seven until 2026-12-23: `envNoLax` is `EnvStat.nolax`, a hypothesis of half 2a since the totality track's
+  restatement, passed to `retPre_of_preR` as `hnl`; `nolax2` and `pre` deleted in run twenty-one, `once` in run
+  twenty-two): `fits`, `norm` (two facts of the recorded requests), `epi` ((EPI-SHAPE)).
 * `retPre_s3`: the same at the state behind `+coerce-lazy`, under the hypotheses of `Total.SoftPre`, concluding
   the text that `softDone_ret_of_softPre` takes.
 * `noLax_of_ordB`, `softRel_pre`: the two small facts behind `nolax` and `pre` (`+soft-ask` records what
@@ -83,23 +84,43 @@ theorem softRel_pre {node pre x n' p' : Nat} (h : softRel node pre x = some (n',
             simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
             omega
 
+/-- A list without a number twice passes the fold of `+soft-emit` (the walk track's `tagsOnce_nodup`,
+`lemmas/RunS/RunReqOnce.lean`, restated: that leaf imports `lemmas/Total`). -/
+theorem tagsOnce_nodupF : ∀ (l : List Nat), l.Nodup → tagsOnce l = true
+  | [], _ => rfl
+  | x :: rest, h => by
+    obtain ⟨h1, h2⟩ := List.nodup_cons.1 h
+    simp [tagsOnce, h1, tagsOnce_nodupF rest h2]
+
+/-- **(REQ-ONCE) from the first conjunct of (REQ-NODES)** (the walk track's `once_of_reqN`,
+`lemmas/RunS/RunReqOnce.lean`, over the conjunct it reads: the second one, (LAB-REQ), fails behind the walk of
+`+coerce-lazy`, which records at the nodes of labels it keeps): the parts of recorded requests whose nodes are
+pairwise apart, in the order `+soft-emit` reads them (flopped), are at different axes. -/
+theorem once_of_nodes {e : SoftCall} (hp : e.req.Pairwise fun a b => NApart a.2.2.1 b.2.2.1) :
+    tagsOnce ((e.req.reverse.flatMap (reqTops e.sur e.b.less)).map (·.1)) = true := by
+  have hr : e.req.reverse.Pairwise (fun a b => NApart a.2.2.1 b.2.2.1) :=
+    List.pairwise_reverse.2 (hp.imp NApart.symm)
+  have ht := reqs_apart e.sur e.b.less _ hr
+  apply tagsOnce_nodupF
+  rw [List.Nodup, List.pairwise_map]
+  exact ht.imp (fun {a b} (hab : TApart a b) (e' : a.1 = b.1) => hab.1 (by rw [← e']; exact under_refl a.1))
+
 /-- **What `RetPre` asks beyond the pre-record invariant**: NAMED PREMISES (each with its owner in the report of
-the track, section 79.25).  `fits`, `norm`, `once`: facts of the recorded requests.  `epi`: (EPI-SHAPE). -/
+the track, section 79.25).  `fits`, `norm`: facts of the recorded requests.  `epi`: (EPI-SHAPE). -/
 structure RetGap (need : Bell → Option NeedOrd) (s : GenSf TM) : Prop where
   fits : ∀ o e, HoonMap.get s.soft o = some e → ∀ axs, softAxes e.ned 1 [] = some axs → ∀ q ∈ e.req,
     softFits axs q.2.2.1 q.2.2.2 q.2.1 1 = some true
   norm : ∀ o e, HoonMap.get s.soft o = some e → ∀ q ∈ e.req, NormT q.2.1
-  once : ∀ o e, HoonMap.get s.soft o = some e →
-    tagsOnce ((e.req.reverse.flatMap (reqTops e.sur e.b.less)).map (·.1)) = true
   epi : ∀ o e, HoonMap.get s.soft o = some e → e.kin = 2 → ∀ ep body, e.aux = some (ep, body) →
     ∃ epi : Blob, HoonMap.get s.g.blocks ep = some epi ∧ epi.par = [] ∧ hopJmp epi.fin ≠ Option.none ∧
       epi.body.getLast?.map Pole.isHme = some true
 
-/-- **`RetPre` of every open call of a state of the pre-record invariant**, the four facts of `RetGap` given,
-`EnvStat.nolax` of the needs (`hnl`; a field of `RetGap` until the restatement of 2026-12-23) and (REQ-SHAPE)
-of the recorded requests (`hsh`). -/
+/-- **`RetPre` of every open call of a state of the pre-record invariant**, the three facts of `RetGap` given,
+`EnvStat.nolax` of the needs (`hnl`; a field of `RetGap` until the restatement of 2026-12-23), (REQ-SHAPE)
+of the recorded requests (`hsh`) and their nodes pairwise apart (`hnod`). -/
 theorem retPre_of_preR {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Nat → Prop}
     (hP : PreR need s P) (hnl : ∀ b ned, need b = some ned → ordNoLax ned = true) (hsh : ReqShAll s)
+    (hnod : ∀ o e, HoonMap.get s.soft o = some e → e.req.Pairwise fun a b => NApart a.2.2.1 b.2.2.1)
     (hG : RetGap need s) :
     ∀ o e, HoonMap.get s.soft o = some e → RetPre s.g o e := by
   intro o e he
@@ -115,7 +136,7 @@ theorem retPre_of_preR {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat 
       pre := fun q hq _ => (hsh o e he q hq).2.2
       regs := fun q hq => (hP.ok.soft.req o e he q hq).2
       norm := hG.norm o e he
-      once := hG.once o e he
+      once := once_of_nodes (hnod o e he)
       head := sh.head
       last := sh.lastE
       bond := ?_
@@ -132,8 +153,8 @@ theorem retPre_of_preR {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat 
     exact ⟨ep, body, _, epi, haux, sh.plain2x hk ep body haux, rfl, rfl, hepi, hpar, hhop, hhme,
       hP.ok.soft.epi o e he hk ep body haux, by omega, by omega, by omega⟩
 
-/-- **Half 2a at the state behind `+coerce-lazy`**: under the hypotheses of `Total.SoftPre`, with (REQ-SHAPE)
-and the four facts of `RetGap` at `s3` given, every open call of `s3` has `RetPre`: the text that TOT's
+/-- **Half 2a at the state behind `+coerce-lazy`**: under the hypotheses of `Total.SoftPre`, with (REQ-SHAPE),
+the nodes of the recorded requests pairwise apart and the three facts of `RetGap` at `s3` given, every open call of `s3` has `RetPre`: the text that TOT's
 `softDone_ret_of_softPre` takes. -/
 theorem retPre_s3 (hSP : Total.SoftPre) :
     ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
@@ -144,15 +165,18 @@ theorem retPre_s3 (hSP : Total.SoftPre) :
       Total.PreOptN nex s1 →
       collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
       coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
-      ReqShAll s3 → RetGap env.need s3 →
+      ReqShAll s3 →
+      (∀ o e, HoonMap.get s3.soft o = some e → e.req.Pairwise fun a b => NApart a.2.2.1 b.2.2.1) →
+      RetGap env.need s3 →
       ∀ x e, HoonMap.get s3.soft x = some e → RetPre s3.g x e := by
-  intro env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco hsh hG
+  intro env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco hsh hnod hG
   obtain ⟨P, hR, -, -⟩ := hSP env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco
-  exact retPre_of_preR hR hst.nolax hsh hG
+  exact retPre_of_preR hR hst.nolax hsh hnod hG
 
 end Formalization.SkaModel.RunSpec
 
 #print axioms Formalization.SkaModel.RunSpec.noLax_of_ordB
 #print axioms Formalization.SkaModel.RunSpec.softRel_pre
+#print axioms Formalization.SkaModel.RunSpec.once_of_nodes
 #print axioms Formalization.SkaModel.RunSpec.retPre_of_preR
 #print axioms Formalization.SkaModel.RunSpec.retPre_s3
