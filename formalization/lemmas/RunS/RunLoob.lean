@@ -346,7 +346,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_succ _)
-  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ, ET, BT, FX, _, NX, CT, ST, KT, PT, GT⟩ := pairB_core (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
+  obtain ⟨VT, hpb, PP, gb, RUN, PN0, JT, NJ, ET, BT, FX, _, NX, CT, ST, KT, PT, GT⟩ := pairB_core_core (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) s1.g.re (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (Nat.le_refl _) (by rw [hre3]; omega)
     (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
     (by
@@ -395,7 +395,32 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           rcases hx' with rfl | rfl
           · exact Or.inl (Nat.le_refl _)
           · exact Or.inl (Nat.le_succ _)))).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
-      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) ST KT PT GT (fun hT => hT.f _ _ _ _), ?_, gb⟩
+      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) ST KT PT GT
+    -- the flat view: the block of the test from the heads of the pick (`VwF.finBlock`), then the view of the
+    -- pair's ending from behind it
+    (fun hT => by
+      have V3 := VT hT
+      rw [hs3] at V3
+      have L : Total.VwHG s1 (emitS (reS (reS s1)) ⟨[], [], Termin.eqq s1.g.re (s1.g.re + 1) ⟨[], zt⟩ ⟨[], ot⟩⟩)
+          (Total.flatHeads (CGoalL.pick ⟨[], zt⟩ ⟨[], ot⟩ : CGoalL LS)) [] s1.g.bo [s1.g.re + 1, s1.g.re] :=
+        Total.VwF.toHG (Total.VwF.finBlock (s1 := s1) (s0 := reS (reS s1))
+          (surN := ⟨Need.pair (Need.this (s1.g.re + 1)) (Need.this s1.g.re), HoonSet.empty⟩)
+          rfl rfl rfl rfl rfl (StOK_re (StOK_re hok))
+          (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption)
+          (by intro j hj; simp [Opt.getJmps] at hj; rcases hj with rfl | rfl <;> rfl)
+          (by
+            intro x hx
+            have hx' : x = s1.g.re ∨ x = s1.g.re + 1 := by simpa [Opt.finRegs, Opt.jmpRegs] using hx
+            rcases hx' with rfl | rfl
+            · rw [show unproxy (reS (reS s1)).g.cond s1.g.re = s1.g.re from hu0]; simp [flattenNeed]
+            · rw [show unproxy (reS (reS s1)).g.cond (s1.g.re + 1) = s1.g.re + 1 from hu1]; simp [flattenNeed])
+          (by intro t ht; simp [finTargets] at ht; simp [Total.flatHeads]; exact ht))
+      exact Total.VwHG.toF (L.then V3 (Nat.le_succ _) (by show s1.g.re ≤ s1.g.re + 1 + 1; omega)
+        (fun q hq => by cases hq)
+        (fun r hr => by
+          have h := Total.mem_sideRegs_nil.1 hr
+          simp at h
+          omega))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five

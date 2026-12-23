@@ -110,7 +110,7 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
 
 /-- **A step that emits one block that jumps to the goal's target hands back the goal's entries at the new
 block**, with a need `laz'` that has the entries of the goal's need and no register but the goal's. -/
-theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : List Nat)
+theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} {W : Prop} (region : List Nat)
     (hok : StOK s) (ok' : StOK s') (hG : GoalN s laz th)
     (hbo : s'.g.bo = s.g.bo + 1) (hre : s'.g.re = s.g.re)
     (hU : ∀ x, x < s.g.bo → HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x)
@@ -123,8 +123,8 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
     (hJ : Jmps s s' (fun t => t = th.there)) (hN : ∀ x, NoDef s x → NoDef s' x)
     (hNJ : NoJmp s' s.g.bo) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
     (hSh : BlkShape s → BlkShape s') (hK : CelKeep s s') (hPK : ParKeep s s') (hCG : CelG s' laz' (jmp0 s.g.bo))
-    (hV : Total.VwTodo → Total.VwN s s' laz th ⟨laz', jmp0 s.g.bo⟩) :
-    PostN1 s s' laz th region ⟨laz', jmp0 s.g.bo⟩ := by
+    (hV : W → Total.VwTodo → Total.VwN s s' laz th ⟨laz', jmp0 s.g.bo⟩) :
+    PostN1 s s' laz th region ⟨laz', jmp0 s.g.bo⟩ W := by
   have hE : entries (A 0) laz' whole = entries (A 0) laz whole := by simp only [entries, hents]
   have hlt : ∀ q ∈ entries (A 0) laz whole, q.o < s.g.bo := fun q hq => (hG.ent q hq).lt hok
   exact
@@ -154,7 +154,7 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
       sofp_old := fun l _ _ => by rw [hsofp]
       cond_old := fun k _ => by rw [hcond]
       keep := fun o b hb => ⟨b, by rw [hU o (unpM_lt hok (by rw [hb]; rfl))]; exact hb, rfl⟩
-      vw := fun _ hT _ _ => hV hT
+      vw := fun w hT _ _ => hV w hT
       front := fun o b _ hb _ => front_of_eq (hU o (unpM_lt hok (by rw [hb]; rfl))) hb
       th_args := rfl
       th_new := Or.inl (Nat.le_refl _)
@@ -224,14 +224,14 @@ theorem StOK_emitOp {s : GenSf TM} (hok : StOK s) {th : Jmp} (ha : th.args = [])
     rw [ht']; exact hts
 
 /-- **The block of one op as a step**: from the goal `[%next laz th]` to `[%next laz [~ o]]`, `o` the new
-block. -/
+block.  A HALF (the flag `False`): the op may read registers of no need (`%hde`, `%hme`), which are live at the
+new block, so the clause (LIVE-REL) of a whole call is false of this step (ruled 2026-12-23 20:41).  Its view
+is stated in the rider form, the registers of the op riding: `Total.VwG.emitOp` (`RunVwHint.lean`). -/
 theorem emit_post {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) (op : Pole) (hok : StOK s)
     (hG : GoalN s laz th) (hst : StatPre s (CGoalL.next laz th) region)
     (ok' : StOK (emitS s ⟨[], [op], Termin.hop th⟩)) (hd : Opt.aliasDst op = none) :
-    PostN1 s (emitS s ⟨[], [op], Termin.hop th⟩) laz th region ⟨laz, jmp0 s.g.bo⟩ :=
-  -- NOT PAID, AND FALSE for an op that reads a register of no need (`%hde`, `%hme`: the bracket is a half,
-  -- ruled 2026-12-23 20:41); it goes with the brackets
-  hop_post (hV := fun hT => hT.n _ _ _ _ _) (hSh := fun hS => hS.emitHop hok.toLab [op] hG.th_args
+    PostN1 s (emitS s ⟨[], [op], Termin.hop th⟩) laz th region ⟨laz, jmp0 s.g.bo⟩ False :=
+  hop_post (hV := fun h => h.elim) (hSh := fun hS => hS.emitHop hok.toLab [op] hG.th_args
       (unpM_lt hok (by obtain ⟨b, hb, _⟩ := hG.th_blk; rw [hb]; rfl)) (par_nil_of_unp hG.th_blk) hG.cel.thC
       (hc := BodyCel.ofOps _ (OpsCel.of_noSplit (fun p hp => by
         rw [List.mem_singleton.1 hp]; exact splitOf_of_noDst hd)))
