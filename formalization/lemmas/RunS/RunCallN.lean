@@ -108,6 +108,7 @@ theorem CallExt.rew {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 re
   ok := X.ok
   shape := fun h => X.shape (h.same rfl)
   celKeep := fun o ho h => X.celKeep o ho (h.same rfl)
+  parKeep := fun o ho h => X.parKeep o ho (h.same rfl)
   bo_le := X.bo_le
   re_le := Nat.le_trans hN X.re_le
   frame := X.frame
@@ -154,6 +155,8 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
     { ok := P.ok
       shape := fun hS => P.shape ((KF.shape (hS.same rfl)).same rfl)
       celKeep := fun o ho h => P.celKeep o (by show o < s1.g.bo; omega) ((KF.celKeep o ho (h.same rfl)).same rfl)
+      parKeep := fun o ho h => P.parKeep o (by show o < s1.g.bo; omega) ((KF.parKeep o ho (h.same rfl)).same rfl)
+      entReg := EntReg.ofSureG laz P.entReg (by show sa.g.bo ≤ s1.g.bo; omega) (Nat.le_refl _)
       celG := P.celG
       defs := fun x hx hn hd => P.defs x hx (fun h => by have := mem_regs_thisS h; omega)
         (NoDef.same (s := s1) (s' := rew s1 sa.g.re)
@@ -1095,6 +1098,8 @@ theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Na
   shape := fun hS => Pp.shape ((Pq.shape (hS.same rfl)).same rfl)
   celKeep := fun o ho h =>
     Pp.celKeep o (Nat.lt_of_lt_of_le ho Pq.bo_le) ((Pq.celKeep o ho (h.same rfl)).same rfl)
+  parKeep := fun o ho h =>
+    Pp.parKeep o (Nat.lt_of_lt_of_le ho Pq.bo_le) ((Pq.parKeep o ho (h.same rfl)).same rfl)
   celG := Pp.celG
   names := fun x ep hx _ hep _ hq =>
     Pp.names x ep hx (fun h => by have h1 : M ≤ x := (Pq.regs x h).1; omega)
@@ -1566,10 +1571,11 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
     (hB : SoftTop sa → BornP sa.g.bo sb nex.th.there) (hC : SoftTop sa → ChainN sa.g.bo sb)
     (hF : FamHome sa → FamG sb nex.laz ∧ FamFr sa sb)
     (hNm : Names sa sb (fun _ => False) (fun _ => False)) (hSh : BlkShape sa → BlkShape sb)
-    (hK : CelKeep sa sb) (hCG : CelG sb nex.laz nex.th) :
+    (hK : CelKeep sa sb) (hPK : ParKeep sa sb) (hCG : CelG sb nex.laz nex.th) :
     Post sa sb goal region nex where
   shape := hSh
   celKeep := hK
+  parKeep := hPK
   celG := hCG
   names := hNm
   fam := hF
@@ -1643,7 +1649,7 @@ theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (go
     show t ≠ sa.g.bo
     omega))) P.born P.chain (fun hH => P.fam (FamG.ofSureFree hH (fun x hx => by cases hx)))
     ((P.names).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
-      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) P.shape P.celKeep P.celG
+      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) P.shape P.celKeep P.parKeep P.celG
 
 /-- The step of the block `[~ ~ jump-op]` for a jump op with arguments, `%jmp` or `%jmf`, when its requests can
 be honoured and its argument registers hold nouns: the oracle's answer is the outcome. -/
@@ -1675,6 +1681,7 @@ theorem jump_ext {sa : GenSf TM} (hok : StOK sa) {M : Nat} (hM : sa.g.re ≤ M) 
       shape := fun hS => (BlkShape.same (s' := rew sa M) hS rfl).emitEnd (StOK_rew hok hM).toLab _ _
         (by rcases hfin with rfl | ⟨n, rfl⟩ <;> rfl)
       celKeep := fun o ho h => (h.same (s' := rew sa M) rfl).emitS_old ho _
+      parKeep := fun o ho h => (h.same (s' := rew sa M) rfl).emitS_old ho _
       bo_le := Nat.le_succ _
       re_le := hM
       frame := fun o ho => by

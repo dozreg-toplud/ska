@@ -256,6 +256,7 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
     exact ⟨g2, f1.trans f2 Pq.re_le⟩
   shape := fun hS => Pp.shape (Pq.shape hS)
   celKeep := Pq.celKeep.trans Pp.celKeep Pq.bo_le
+  parKeep := Pq.parKeep.trans Pp.parKeep Pq.bo_le
   celG := Pp.celG
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
@@ -325,6 +326,7 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     (Pq : PostN1 sa s1 laz th region nq) (Pp : PostN1 s1 sb nq.laz nq.th region nex) :
     PostN1 sa sb laz th region nex where
   defs := Pq.defs.trans Pp.defs Pq.re_le (fun x hx h => (Pq.regs x h).1.resolve_left (by omega))
+  entReg := EntReg.trans Pq.entReg Pp.entReg Pq.bo_le Pq.re_le
   once := Pp.once
   ok := Pp.ok
   bo_le := Nat.le_trans Pq.bo_le Pp.bo_le
@@ -349,6 +351,7 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
   shape := fun hS => Pp.shape (Pq.shape hS)
   celKeep := Pq.celKeep.trans Pp.celKeep Pq.bo_le
+  parKeep := Pq.parKeep.trans Pp.parKeep Pq.bo_le
   celG := Pp.celG
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))

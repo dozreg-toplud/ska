@@ -1132,7 +1132,8 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     (∀ l, l < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ l) →
       HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
     (∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, ∃ e ∈ entries (A 0) nex.laz whole,
-      (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none) ∨
+      (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none ∧
+        ∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨ r ∈ flattenNeed e.sur.ned) ∨
       ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
         HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o ∧ noLax q.sur.ned = true ∧
         (∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨ r ∈ flattenNeed e.sur.ned) ∧
@@ -1332,7 +1333,9 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     obtain ⟨t, ht, b, hb, e1, e2⟩ := hH q hq
     refine ⟨_, hTq t ht, ?_⟩
     rcases hB t (List.mem_cons_of_mem _ ht) b hb with ⟨h1, h2, h3⟩ | ⟨p, p', h1, h2, h3, h4, h5, hT5⟩
-    · exact Or.inl ⟨h1, by rw [e1]; exact h2, by rw [e1]; exact h3⟩
+    · exact Or.inl ⟨h1, by rw [e1]; exact h2, by rw [e1]; exact h3, fun r hr => by
+        rw [e2] at hr
+        exact (rN t (List.mem_cons_of_mem _ ht) r (List.mem_flatMap.2 ⟨b, hb, hr⟩)).2⟩
     · refine Or.inr ⟨p, p', h1, by rw [e1]; exact h2, by rw [e1]; exact h3, by rw [e1]; exact h4, h5, ?_, ?_,
         by rw [e2]; exact hT5⟩
       · rw [e2]
@@ -1640,10 +1643,25 @@ theorem frontHop_celKeep {D : Nat → Prop} {s s' : GenSf TM} {th : Jmp}
     FrontD.celKeep (s := hopS s th) hf _ (Nat.lt_succ_self _)
       (CelLab.emitS_new s (b := ⟨[], [], Termin.hop th⟩) opsCel_nil)⟩
 
+/-- **(PAR-KEEP) across ops put in front** (run 47): every block keeps its parameters. -/
+theorem FrontD.parKeep {D : Nat → Prop} {s s' : GenSf TM} (hf : FrontD D s.g s'.g) : ParKeep s s' :=
+  ParKeep.step fun o b' _ hg => by
+    rcases Option.eq_none_or_eq_some (HoonMap.get s.g.blocks o) with h0 | ⟨b0, h0⟩
+    · rw [(hf.2.2 o).1 h0] at hg; cases hg
+    · obtain ⟨K, e, _⟩ := (hf.2.2 o).2 b0 h0
+      rw [e] at hg
+      cases hg
+      exact Or.inr ⟨b0, h0, rfl⟩
+
+/-- **(PAR-KEEP) behind the hop block and the walk** (run 47). -/
+theorem frontHop_parKeep {D : Nat → Prop} {s s' : GenSf TM} {th : Jmp}
+    (hf : FrontD D (hopS s th).g s'.g) : ParKeep s s' :=
+  (ParKeep.emitS s ⟨[], [], Termin.hop th⟩).trans (FrontD.parKeep (s := hopS s th) hf) (Nat.le_succ _)
+
 /-- **(G) of a half that `+split` or `+into` hands back**: the hop block, and an entry at the block of an old
 entry or at a new soft label. -/
 theorem celG_ofFront {s s' : GenSf TM} {laz X : Lazy LS} {th : Jmp} (hok : StOK s) (ok' : StOK s')
-    (G : GoalN s laz th) (hK : CelKeep s s') (ho : CelLab s' s.g.bo)
+    (G : GoalN s laz th) (hK : CelKeep s s') (hPK : ParKeep s s') (ho : CelLab s' s.g.bo)
     (ent : ∀ q ∈ entries (A 0) X whole, ∃ e ∈ entries (A 0) laz whole,
       (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none) ∨
       ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
@@ -1651,7 +1669,10 @@ theorem celG_ofFront {s s' : GenSf TM} {laz X : Lazy LS} {th : Jmp} (hok : StOK 
   ⟨ho, fun q hq => by
     obtain ⟨e, he, h | ⟨p, p', _, _, _, hp', _⟩⟩ := ent q hq
     · rw [h.2.1]; exact hK _ ((G.ent e he).lt hok) (G.cel.entC e he)
-    · exact CelLab.of_sofp ok' (by rw [hp']; rfl)⟩
+    · exact CelLab.of_sofp ok' (by rw [hp']; rfl), fun q hq => by
+    obtain ⟨e, he, h | ⟨p, p', _, _, _, hp', _⟩⟩ := ent q hq
+    · rw [h.2.1]; exact hPK _ ((G.ent e he).lt hok) (G.cel.entP e he)
+    · exact NoPar.of_sofp ok' (by rw [hp']; rfl)⟩
 
 /-- **(BLK-SHAPE) of `+split`** (Fable 5.2, run 43): the new block hops without arguments to the target of the
 need, which is no block with parameters, and every other block keeps its parameters and its terminator.
@@ -1681,6 +1702,12 @@ theorem split_celKeep {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o 
     (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) : CelKeep s s' ∧ CelLab s' s.g.bo := by
   obtain ⟨_, T, M, _⟩ := splitLS_splW h hok
   exact frontHop_celKeep (M.frontD (D := fun _ => True) (fun _ _ => trivial) (fun _ _ => trivial))
+
+/-- **(PAR-KEEP) of `+split`** (run 47). -/
+theorem split_parKeep {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) : ParKeep s s' := by
+  obtain ⟨_, T, M, _⟩ := splitLS_splW h hok
+  exact frontHop_parKeep (M.frontD (D := fun _ => True) (fun _ _ => trivial) (fun _ _ => trivial))
 
 /-- **(FRONT) of `+split`** (Fable 5.2, run 44): in the open code every old block keeps its parameters and its
 terminator and gets ops only in front (`FinKeep`). -/

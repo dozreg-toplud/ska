@@ -469,6 +469,13 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   `cel`): an old block whose `%hed` / `%tal` are guarded in its own body stays so (the call puts guarded ops in
   front of old blocks, or cuts one).  Executed: harness H90, row `CelKeepRow`. -/
   celKeep : CelKeep sa sb
+  /-- (PAR-KEEP), since 2026-12-23 (track RN1, run forty-seven; `ParKeep`, `RunMonoC.lean`; ruled by the
+  coordinator for (ENT-PAR)): an old label that is no block with parameters stays so (a block that appears at an
+  old label, by `+emir` at a soft label, has no parameter).  Unfolded: `∀ o, o < sa.g.bo →
+  (∀ b, HoonMap.get sa.g.blocks o = some b → b.par = []) → ∀ b, HoonMap.get sb.g.blocks o = some b → b.par = []`.
+  Executed: harness of track V, row `ParKeep` (0 false of 5,664,925 at mono `|`, 0 of 6,587,140 at mono `&`);
+  the row tests the old BLOCKS only, the labels that become blocks are paid by the proofs at the sites. -/
+  parKeep : ParKeep sa sb
   /-- (CEL-G), since 2026-12-23 (Fable 5.2, run 46; `CelG`, `RunMonoC.lean`; the text (G)): the block of
   `then.nex` and the block of every entry of the need handed back are guarded in their own bodies.  Executed:
   harness H89, rows `NexThCel`, `NexEntCel`. -/

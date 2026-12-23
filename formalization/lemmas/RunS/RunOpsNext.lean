@@ -63,6 +63,8 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
     PostN s1 s3 (ofSure surG) thG region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
   shape := X.shape
   celKeep := X.celKeep
+  parKeep := X.parKeep
+  entReg := EntReg.ofSure _ _ _
   celG := CelG.ofSure _ hcl
   names := hNm
   fam := hF
@@ -289,6 +291,8 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
       { ok := P0.ok
         shape := P0.shape
         celKeep := P0.celKeep
+        parKeep := P0.parKeep
+        entReg := EntReg.ofSure _ _ _
         celG := CelG.ofSure _ P0.celG.thC
         th_nojmp := P0.th_nojmp
         own := hG.ownP hok (OwnAll.sameF rfl (BFr.of_all (fun _ => rfl))) (Or.inr rfl) (fun _ _ => rfl) (fun q hq => by cases hq)
@@ -1281,6 +1285,8 @@ theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region
     PostN sa sb laz th region nex where
   shape := fun hS => Pp.shape ((Pq.shape hS).same rfl)
   celKeep := Pq.celKeep.trans (fun o ho h => Pp.celKeep o ho (h.same rfl)) Pq.bo_le
+  parKeep := Pq.parKeep.trans (fun o ho h => Pp.parKeep o ho (h.same rfl)) Pq.bo_le
+  entReg := EntReg.trans Pq.entReg Pp.entReg Pq.bo_le hR1
   celG := Pp.celG
   names := hNm
   fam := hF

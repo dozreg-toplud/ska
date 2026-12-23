@@ -630,6 +630,19 @@ theorem cutG_celKeep {s s' : GenSf TM} {o : Nat} {b : Blob} {tag : List Nat} {g 
   · omega
   · exact Or.inl (by rw [hnil]; exact opsCel_nil)
 
+/-- **(PAR-KEEP) across the cut of `+meet-lax`**: the block `o` keeps its parameters (none) and every other old
+block is as it was. -/
+theorem cutG_parKeep {s s' : GenSf TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat}
+    {t t0 t1 : Need} {R : Nat} (e : s'.g.blocks = (cutG s.g o b tag g t t0 t1 R).blocks) (hpar : b.par = []) :
+    ParKeep s s' := by
+  refine ParKeep.step fun x bx hx hg => ?_
+  rw [cut_get e] at hg
+  split at hg
+  · cases hg
+    exact Or.inl hpar
+  · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hg
+    exact Or.inr ⟨bx, hg, rfl⟩
+
 /-- **Every label at or above the old `bo-gen` is guarded behind the cut**, when the body that `o` held is. -/
 theorem cutG_celLab {s s' : GenSf TM} (hl : Lab s) {o : Nat} {b : Blob} {tag : List Nat} {g : Nat}
     {t t0 t1 : Need} {R : Nat} (e : s'.g.blocks = (cutG s.g o b tag g t t0 t1 R).blocks)
@@ -762,6 +775,7 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
           (hc (es hs) o ho rfl b hb) hR
           (fun x bx hx r hr => huses x bx hx r (List.mem_append_left _ hr))),
     fun _ s s' e e' => by subst e; exact cutG_celKeep (by rw [e']),
+    fun _ s s' e e' => by subst e; exact cutG_parKeep (by rw [e']) hpar,
     fun hg s s' e e' hc x hx => by
       subst e
       obtain ⟨s0, e0, h0⟩ := hg
