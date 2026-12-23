@@ -56,7 +56,7 @@ theorem MeanOK.meaf {lib : Lib} {P : Noun → Prop} {h : Noun} {b : Bell} {k : O
     (hm : Mink lib gul tm s h (Tone.zero trap)) {vals : List Noun} (hv : SkaModel.split nd trap = some vals) :
     FrameRel lib N (Tag.meaf, C b.toNoun (listNoun id vals)) (Tag.mean, trap) := by
   obtain ⟨hd, tl, rfl, hf, hfit⟩ := M.head hs hm
-  exact FrameRel.meaf M.bell hfit hf hN hv
+  exact FrameRel.meaf M.bell hfit hf hN hv (MackSame.refl lib _ _)
 
 end Comp
 end SkaModel
