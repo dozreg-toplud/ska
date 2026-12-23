@@ -394,7 +394,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
             rw [hregs] at hx
             exact (hG.once.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [Opt.blockDefs])) x hx)
           (normT_about hnormA hnormB))) (fun _ => rfl)
-        (fun q hq => by cases hq)⟩,
+        (fun q hq => by cases hq), fun hT _ _ => hT.n _ _ _ _ _⟩,
       (fun t ht hn hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [finTargets]; exact hn))),
       fun hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun hm => by
         have e : sa.g.bo = tt := List.mem_singleton.1 hm

@@ -262,6 +262,7 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
   sofp_old := fun l _ _ => by rw [sofp]
   cond_old := fun k _ => by rw [cond_eq]
   keep := keep
+  vw := fun hT _ _ => hT.n _ _ _ _ _
   front := fun x b hx hb hne => front_of_eq (frame x hx hne) hb
   th_args := rfl
   th_new := Or.inl (by show s.g.bo ≤ o; omega)
@@ -369,6 +370,7 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
   sofp_old := sofp_old
   cond_old := fun k _ => by rw [cond_eq]
   keep := keep
+  vw := fun hT _ _ => hT.n _ _ _ _ _
   front := fun x b _ hb _ => front x b hb
   th_args := rfl
   th_new := Or.inl (by show s.g.bo ≤ o; omega)
