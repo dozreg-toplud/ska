@@ -1131,8 +1131,8 @@ theorem softX_resp {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle �
         simp only [Option.bind_some]
         split
         · trivial
-        · rw [subjectOf_agree hA _ e.ned 1 e.b.less hned]
-          cases hS : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) a e.ned 1 e.b.less with
+        · rw [subjectOf_agree hA _ e.ned 1 (softKno e) hned]
+          cases hS : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) a e.ned 1 (softKno e) with
           | none => trivial
           | some S =>
             simp only [Option.bind_some]

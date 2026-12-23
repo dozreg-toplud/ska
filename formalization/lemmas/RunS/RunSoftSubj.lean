@@ -59,7 +59,7 @@ theorem softSubj_recs {s : GenSf TM} {rq : List Req} {o : Nat} {e : SoftCall} {m
     softSubj s rq o e m =
       (softCuts e.sur e.b.less og V e.req.reverse).bind fun c =>
         if (c.tries.filter tryFails).map (fun t => (t.1, t.2.1)) = [] then some Option.none else
-        (subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) m e.ned 1 e.b.less).map some := by
+        (subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) m e.ned 1 (softKno e)).map some := by
   unfold softSubj takenAt
   generalize e.req.reverse = reqs at hr ⊢
   rw [takeRec_recs _ m og V reqs hr, hp]
@@ -83,7 +83,7 @@ theorem subj_fail {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
       ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true)
     (hAp : ∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
     {wal : List SoftWalk} {kon : List Pole} {rub : Nat} {g2 : Gen TM}
-    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 =
+    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 (softKno e) g1 =
       some ((wal, kon, rub), g2))
     (O : Oracle σ) (scry : Noun) (rq : List Req) (hp : rq.filter (atBond s o) = [])
     (V : Nat → Noun) (H : HCut) (a : Regs)
@@ -288,7 +288,7 @@ theorem subj_fail {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
   have hD : ∀ r, r < s.g.re → r ∉ ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten →
       read r m0 = read r mo3 :=
     fun r hr hd => read_congr (hAg r hr (fun t' ht' hm => hd (mem_dfn.2 ⟨t', ht', hm⟩)))
-  have hSW := subj_walkV tomV tomF _ _ m0 mo3 s.g.re hD hV hVn hF e.ned 1 e.b.less S (Nat.le_refl 1)
+  have hSW := subj_walkV tomV tomF _ _ m0 mo3 s.g.re hD hV hVn hF e.ned 1 (softKno e) S (Nat.le_refl 1)
     (fun nd hnd hu => by
       have h1 := under_le hu
       cases hq : tomV.lookup nd with
@@ -297,7 +297,7 @@ theorem subj_fail {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
     hCov (hok.soft.regs o e he).1 hS
   -- the ops of `+soft-cons`
   obtain ⟨_, _, hwS, _, CC⟩ := soft_cons (unproxy s.g.cond) s.g.re (fun y hy => unproxy_ge hok hy) _ e.ned 1
-    e.b.less g1 g2 wal kon rub hk
+    (softKno e) g1 g2 wal kon rub hk
   refine ⟨fun j hj _ => ?_, fun mW hlowW hwalk => ?_⟩
   · obtain ⟨_, _, _, a', hl⟩ := hwS j hj
     obtain ⟨t0, ht0, e0⟩ := List.mem_map.1 (List.mem_reverse.1 (lookup_mem _ _ _ hl))
@@ -365,7 +365,7 @@ theorem subj_body {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
       ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true)
     (hAp : ∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
     {wal : List SoftWalk} {kon : List Pole} {rub : Nat} {g2 : Gen TM}
-    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 =
+    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 (softKno e) g1 =
       some ((wal, kon, rub), g2))
     (O : Oracle σ) (scry : Noun) (rq : List Req) (hp : rq.filter (atBond s o) = [])
     (V : Nat → Noun) (H : HCut) (st : σ) (tr : Trace) (a mo mK : Regs)
@@ -512,7 +512,7 @@ theorem subj_ok {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Hoo
       ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true)
     (hAp : ∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
     {wal : List SoftWalk} {kon : List Pole} {rub : Nat} {g2 : Gen TM}
-    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 =
+    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 (softKno e) g1 =
       some ((wal, kon, rub), g2))
     (O : Oracle σ) (scry : Noun) (rq : List Req) (hp : rq.filter (atBond s o) = []) :
     SubjOK O scry s rq o e topsC g1.re wal (bO.body.map (renPole (unproxy s.g.cond)))
@@ -543,7 +543,7 @@ theorem subj_free_ok {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he 
       ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true)
     (hAp : ∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
     {wal : List SoftWalk} {kon : List Pole} {rub : Nat} {g2 : Gen TM}
-    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 =
+    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 (softKno e) g1 =
       some ((wal, kon, rub), g2))
     (O : Oracle σ) (scry : Noun) (rq : List Req) (hp : rq.filter (atBond s o) = []) :
     SubjFreeOK O scry s rq o e topsC g1.re wal (bO.body.map (renPole (unproxy s.g.cond)))

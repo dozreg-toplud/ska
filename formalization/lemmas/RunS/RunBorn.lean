@@ -1083,7 +1083,7 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
     rfl
   · rw [if_neg hnil]
     rw [if_neg (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
-    simp only [newRec, bornRec]
+    simp only [newRec, bornRec, softKno_mk0]
     cases hS : subjectOf (ct.tries.map fun t => (t.1, t.2.1))
         (fillTries ct.tries (fillOwn ct.own m1)) subNed 1 bl.less with
     | none => rfl

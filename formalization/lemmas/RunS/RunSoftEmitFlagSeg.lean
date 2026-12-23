@@ -39,7 +39,7 @@ def softSubj (s : GenSf TM) (rq : List Req) (o : Nat) (e : SoftCall) (m : Regs) 
     (cutAll e.sur e.b.less ts).bind fun c =>
       let tom := (c.tries.filter tryFails).map fun t => (t.1, t.2.1)
       if tom = [] then some Option.none else
-      (subjectOf tom m e.ned 1 e.b.less).map some
+      (subjectOf tom m e.ned 1 (softKno e)).map some
 
 /-- `softJump` by `softSubj`: the kinds differ only in what is done with the subject. -/
 theorem softJump_subj (O : Oracle σ) (scry : Noun) (s : GenSf TM) (rq : List Req) (o : Nat) (e : SoftCall) (st : σ)
@@ -69,7 +69,7 @@ theorem softJump_subj (O : Oracle σ) (scry : Noun) (s : GenSf TM) (rq : List Re
       simp only [Option.bind_some]
       split
       · rfl
-      · cases subjectOf _ m e.ned 1 e.b.less <;> rfl
+      · cases subjectOf _ m e.ned 1 (softKno e) <;> rfl
 
 /-! ## 2. Lists -/
 

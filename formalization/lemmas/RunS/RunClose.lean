@@ -1074,36 +1074,36 @@ theorem all_lawRUN_H_doneA (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
 /-- `closesPA` at the answers of the reference itself (`CallAns.ref`, `RunRef.lean`): the statement as it
 was before the answers were a parameter, which `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read. -/
 theorem closesP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code)
-    {sf : Bool} {sup : Option Nomm} {nm : Nomm} (h : Cls env snd code false sf sup nm) :
-    Law (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm :=
-  LawA.ref (closesPA env snd code hc hen hsr h)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code)
+    {sf : Bool} {sup : Option Nomm} {nm : Nomm} (h : Cls (gul := gul) env snd code false sf sup nm) :
+    Law (gul := gul) (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm :=
+  LawA.ref (gul := gul) (closesPA env snd code hc hen hsr h)
 
 /-- `closes_HA` at the answers of the reference itself (`CallAns.ref`, `RunRef.lean`): the statement as it
 was before the answers were a parameter, which `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read. -/
 theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) {E : GenSf TM → Req → Prop} (hE : EntClass E) {m sf : Bool}
-    {sup : Option Nomm} {nm : Nomm} (h : Cls env snd code m sf sup nm) :
-    m = true → Law (Ents E) SoftNone (runH env snd sup nm) env code sup nm :=
-  fun hm => LawA.ref (closes_HA env snd code hc hen hE h hm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {E : GenSf TM → Req → Prop} (hE : EntClass E) {m sf : Bool}
+    {sup : Option Nomm} {nm : Nomm} (h : Cls (gul := gul) env snd code m sf sup nm) :
+    m = true → Law (gul := gul) (Ents E) SoftNone (runH env snd sup nm) env code sup nm :=
+  fun hm => LawA.ref (gul := gul) (closes_HA env snd code hc hen hE h hm)
 
 /-- `cls_lawRUNSP_doneA` at the answers of the reference itself (`CallAns.ref`, `RunRef.lean`): the statement as it
 was before the answers were a parameter, which `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read. -/
 theorem cls_lawRUNSP_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm)
     (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
     (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
     (hw : w.okS s0 [] = true)
-    (hO : OracleAt w.O code env.need fuel 0)
-    (hF : Fits code nm subj)
-    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
-    ∃ f', (eqRUNS w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holds :=
+    (hO : OracleAt (gul := gul) w.O code env.need fuel 0)
+    (hF : Fits (gul := gul) code nm subj)
+    (hs : (nommF libT gul code fuel w.trace subj nm).isSome = true) :
+    ∃ f', (eqRUNS (gul := gul) w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holds :=
   by
-  obtain ⟨f', he⟩ := cls_lawRUNSP_doneA (gul := A 0) (ans := CallAns.ref code (A 0)) env snd code nm hc hen hsr hcl s0 s1
+  obtain ⟨f', he⟩ := cls_lawRUNSP_doneA (gul := gul) (ans := CallAns.ref code gul) env snd code nm hc hen hsr hcl s0 s1
     region nex h hok hpre w subj fuel f hw (OracleAtA.ofRef hO) hF (by rw [nommA_ref]; exact hs)
   refine ⟨f', ?_⟩
   unfold eqRUNSA at he
@@ -1114,18 +1114,18 @@ theorem cls_lawRUNSP_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
 was before the answers were a parameter, which `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read. -/
 theorem all_lawRUN_H_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel true env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hsf : softFree s1 = true)
     (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
     (hw : w.ok s0 [] = true)
-    (hO : OracleAt w.O code env.need fuel 0)
-    (hF : Fits code nm subj)
-    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
-    ∃ f', (eqRUN w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holdsIn w s1 :=
+    (hO : OracleAt (gul := gul) w.O code env.need fuel 0)
+    (hF : Fits (gul := gul) code nm subj)
+    (hs : (nommF libT gul code fuel w.trace subj nm).isSome = true) :
+    ∃ f', (eqRUN (gul := gul) w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holdsIn w s1 :=
   by
-  obtain ⟨f', he⟩ := all_lawRUN_H_doneA (gul := A 0) (ans := CallAns.ref code (A 0)) env snd code nm hc hen s0 s1
+  obtain ⟨f', he⟩ := all_lawRUN_H_doneA (gul := gul) (ans := CallAns.ref code gul) env snd code nm hc hen s0 s1
     region nex h hok hpre hsf w subj fuel f hw (OracleAtA.ofRef hO) hF (by rw [nommA_ref]; exact hs)
   refine ⟨f', ?_⟩
   unfold eqRUNA at he

@@ -33,6 +33,8 @@ the header of `FinQRetInv.lean`).  `lemmas/Total` is imported read only.
 -/
 
 namespace Formalization
+variable {gul : Noun}
+
 namespace SkaModel
 namespace QRet
 
@@ -111,7 +113,7 @@ theorem flagDom_grow {code code' : Bell → Option Nomm} (hext : ∀ b nb, code 
 table is the same on the new one (`nommF_grow`). -/
 theorem flagSound_grow {code code' : Bell → Option Nomm} (hext : ∀ b nb, code b = some nb → code' b = some nb)
     (hcl : ∀ b nb, code b = some nb → CodeIn code nb) {ft : FlagTab} (hd : FlagDom code ft)
-    (hs : FlagSound code ft) : FlagSound code' ft := by
+    (hs : FlagSound (gul := gul) code ft) : FlagSound (gul := gul) code' ft := by
   intro b tot hb nb' hnb' x hx m t r hr
   obtain ⟨nb, hnb⟩ := hd b tot hb
   have e : nb' = nb := by rw [hext b nb hnb] at hnb'; exact (Option.some.inj hnb').symm
@@ -120,8 +122,8 @@ theorem flagSound_grow {code code' : Bell → Option Nomm} (hext : ∀ b nb, cod
   exact hs b tot hb nb hnb x hx m t r hr
 
 /-- **(PURE) of a table whose flags are sound** (the end of `pureTab_of_flags`). -/
-theorem pureTab_of_sound {T : Drv.Tab} {ft : FlagTab} (hs : FlagSound T.code ft)
-    (hf : ∀ b, T.flag b = (ft b).map (·.1)) : PureTab T := by
+theorem pureTab_of_sound {T : Drv.Tab} {ft : FlagTab} (hs : FlagSound (gul := gul) T.code ft)
+    (hf : ∀ b, T.flag b = (ft b).map (·.1)) : PureTab (gul := gul) T := by
   intro b nb hb hnb x hx m t r hr
   have hfb : T.flag b = some true := by
     rcases hb with hb | hb
@@ -139,21 +141,21 @@ theorem pureTab_of_sound {T : Drv.Tab} {ft : FlagTab} (hs : FlagSound T.code ft)
 /-! ## The invariant -/
 
 /-- **The invariant of the pokes with the flags sound**, on the code state and the jets state. -/
-structure InvP (L : LongB M) (j : JX M R) : Prop where
+structure InvP (L : LongB M) (j : JX M R) (gul : Noun := A 0) : Prop where
   invK : InvK libT L
   cover : CallsCover L.code
   callsIn : CallsIn L.code
   flags : FlagsOK L.code j.flags
   dom : FlagDom (realOf L.code) (fun c => Treap.get j.flags c)
-  sound : FlagSound (realOf L.code) (fun c => Treap.get j.flags c)
+  sound : FlagSound (gul := gul) (realOf L.code) (fun c => Treap.get j.flags c)
 
 /-- `InvP` reads the jets state at its flags only. -/
-theorem InvP.of_flags {L : LongB M} {j j' : JX M R} (hP : InvP L j) (h : j'.flags = j.flags) : InvP L j' :=
+theorem InvP.of_flags {L : LongB M} {j j' : JX M R} (hP : InvP (gul := gul) L j) (h : j'.flags = j.flags) : InvP (gul := gul) L j' :=
   ⟨hP.invK, hP.cover, hP.callsIn, by rw [h]; exact hP.flags, by rw [h]; exact hP.dom, by rw [h]; exact hP.sound⟩
 
 /-- **`InvP` holds of the empty code state with no flags.** -/
 theorem invP_empty (reg : R) (cole : M Bell Noun) :
-    InvP (⟨Treap.empty, Treap.empty, Treap.empty⟩ : LongB M) (⟨reg, cole, Treap.empty⟩ : JX M R) :=
+    InvP (gul := gul) (⟨Treap.empty, Treap.empty, Treap.empty⟩ : LongB M) (⟨reg, cole, Treap.empty⟩ : JX M R) :=
   ⟨invK_empty libT, callsCover_empty, callsIn_empty, flagsOK_empty _,
     fun b tot h => by simp [Treap.get_empty] at h, fun b tot h => by simp [Treap.get_empty] at h⟩
 
@@ -162,8 +164,8 @@ SCC loop over the new SCCs keeps them right. -/
 theorem invP_scanArmX {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R}
     {L : LongB M} {j : JX M R} {s f : Noun} {hot : H} {r : Bell × LongB M × JX M R × Noun}
-    (hP : InvP L j) (h : scanArmX env jet fold frozen fuel bf X s f L j hot = some r) :
-    InvP r.2.1 r.2.2.1 := by
+    (hP : InvP (gul := gul) L j) (h : scanArmX env jet fold frozen fuel bf X s f L j hot = some r) :
+    InvP (gul := gul) r.2.1 r.2.2.1 := by
   have hK' := invK_scanArmX hP.invK h
   obtain ⟨hB', hcov', hin', hfl', -, hold, -, -⟩ :=
     scanArmX_keeps hP.invK.invB hP.cover hP.callsIn hP.flags h
@@ -204,12 +206,12 @@ theorem invP_full {A : Arms M TM (JX M R) H (CRX M)} {env : Env R}
     {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R}
     (hA : A.skaPoke = scanArmX env jet fold frozen fuel bf X) (opt : Straight TM → Option (Straight TM))
     {st : CSt M TM (JX M R) H (CRX M)} {s f : Noun} {out : Prod TM}
-    {st' : CSt M TM (JX M R) H (CRX M)} (hP : InvP st.long st.jets)
-    (hp : pokeSF A opt st (Ovum.full s f) = some (out, st')) : InvP st'.long st'.jets := by
+    {st' : CSt M TM (JX M R) H (CRX M)} (hP : InvP (gul := gul) st.long st.jets)
+    (hp : pokeSF A opt st (Ovum.full s f) = some (out, st')) : InvP (gul := gul) st'.long st'.jets := by
   simp only [pokeSF] at hp
   obtain ⟨r, hk, hp⟩ := Option.bind_eq_some_iff.mp hp
   rw [hA] at hk
-  have hP' := invP_scanArmX hP hk
+  have hP' := invP_scanArmX (gul := gul) hP hk
   split at hp
   · cases hp; exact hP'
   · obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
@@ -219,8 +221,8 @@ theorem invP_full {A : Arms M TM (JX M R) H (CRX M)} {env : Env R}
 /-- **A `%dire` poke keeps `InvP`**: the compile step writes neither `long` nor `jets`. -/
 theorem invP_dire {A : Arms M TM (JX M R) H (CRX M)} (opt : Straight TM → Option (Straight TM))
     {st : CSt M TM (JX M R) H (CRX M)} {b : Bell} {m : Bool} {out : Prod TM}
-    {st' : CSt M TM (JX M R) H (CRX M)} (hP : InvP st.long st.jets)
-    (hp : pokeSF A opt st (Ovum.dire b m) = some (out, st')) : InvP st'.long st'.jets := by
+    {st' : CSt M TM (JX M R) H (CRX M)} (hP : InvP (gul := gul) st.long st.jets)
+    (hp : pokeSF A opt st (Ovum.dire b m) = some (out, st')) : InvP (gul := gul) st'.long st'.jets := by
   simp only [pokeSF] at hp
   obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
   cases hp2
@@ -245,8 +247,8 @@ theorem fastPokeN_flags {st : CSt M TM (JX M Total.Regs) H (CRX M)} {reset : Boo
 /-- **A `%fast` poke keeps `InvP`.** -/
 theorem invP_fast {A : Arms M TM (JX M Total.Regs) H (CRX M)} (hF : A.fastPoke = fastPokeN)
     (opt : Straight TM → Option (Straight TM)) {st : CSt M TM (JX M Total.Regs) H (CRX M)} {reset : Bool}
-    {p : Noun} {out : Prod TM} {st' : CSt M TM (JX M Total.Regs) H (CRX M)} (hP : InvP st.long st.jets)
-    (hp : pokeSF A opt st (Ovum.fast reset p) = some (out, st')) : InvP st'.long st'.jets := by
+    {p : Noun} {out : Prod TM} {st' : CSt M TM (JX M Total.Regs) H (CRX M)} (hP : InvP (gul := gul) st.long st.jets)
+    (hp : pokeSF A opt st (Ovum.fast reset p) = some (out, st')) : InvP (gul := gul) st'.long st'.jets := by
   simp only [pokeSF, hF] at hp
   obtain ⟨q, hq, hp2⟩ := Option.map_eq_some_iff.mp hp
   cases hp2
@@ -260,72 +262,72 @@ theorem invP_reachI {A : Arms M TM (JX M Total.Regs) H (CRX M)} {env : Env Total
     {fuel : Noun → Noun → LongB M → JX M Total.Regs → Nat} {bf : BEnv M → Nat} {X : RegsX Total.Regs}
     (hA : A.skaPoke = scanArmX env jet fold frozen fuel bf X) (hF : A.fastPoke = fastPokeN)
     (opt : Straight TM → Option (Straight TM)) (lib0 : Lib) {st₀ st : CSt M TM (JX M Total.Regs) H (CRX M)}
-    (h₀ : InvP st₀.long st₀.jets) (h : ReachI lib0 (pokeSF A opt) st₀ st) : InvP st.long st.jets :=
-  reachI_keeps (Inv := fun st => InvP st.long st.jets) lib0
-    ⟨fun _ _ _ _ _ hI hp => invP_dire opt hI hp, fun _ _ _ _ _ hI hp => invP_full hA opt hI hp⟩
-    (fun _ _ _ _ _ hI hp => invP_fast hF opt hI hp) h₀ h
+    (h₀ : InvP (gul := gul) st₀.long st₀.jets) (h : ReachI lib0 (pokeSF A opt) st₀ st) : InvP (gul := gul) st.long st.jets :=
+  reachI_keeps (Inv := fun st => InvP (gul := gul) st.long st.jets) lib0
+    ⟨fun _ _ _ _ _ hI hp => invP_dire (gul := gul) opt hI hp, fun _ _ _ _ _ hI hp => invP_full (gul := gul) hA opt hI hp⟩
+    (fun _ _ _ _ _ hI hp => invP_fast (gul := gul) hF opt hI hp) h₀ h
 
 /-- **`InvP` at every state the totality track's instance reaches from the empty state**: no hypothesis.  So the
 flags `pure` of the state are right at every such state. -/
 theorem invP_reachI_armsI (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) (env : Env Total.Regs)
     (fold frozen : Bool) (opt : Straight TM → Option (Straight TM)) (lib0 : Lib) (hot : H)
     {st : CSt M TM (JX M Total.Regs) H (CRX M)}
-    (h : ReachI lib0 (pokeSF (armsI A0 env fold frozen) opt) (emptyN hot) st) : InvP st.long st.jets :=
-  invP_reachI (A := armsI A0 env fold frozen) (env := env) (jet := jetX XN) (fold := fold) (frozen := frozen)
+    (h : ReachI lib0 (pokeSF (armsI A0 env fold frozen) opt) (emptyN hot) st) : InvP (gul := gul) st.long st.jets :=
+  invP_reachI (gul := gul) (A := armsI A0 env fold frozen) (env := env) (jet := jetX XN) (fold := fold) (frozen := frozen)
     (fuel := anaFuel env (regX XN)) (bf := bakeFuel) (X := XN) rfl rfl opt lib0 (invP_empty _ _) h
 
 /-! ## At the table of the driver -/
 
 /-- **(PURE) of the table of the driver read off a state of the pokes.** -/
-theorem pureTab_tabX {L : LongB M} {j : JX M R} (hP : InvP L j) (fS : SccFuel M)
+theorem pureTab_tabX {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) L j) (fS : SccFuel M)
     (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) :
-    PureTab (tabX fS L j sccs scc inl) :=
-  pureTab_of_sound (T := tabX fS L j sccs scc inl) (ft := fun c => Treap.get j.flags c) hP.sound (fun _ => rfl)
+    PureTab (gul := gul) (tabX fS L j sccs scc inl) :=
+  pureTab_of_sound (gul := gul) (T := tabX fS L j sccs scc inl) (ft := fun c => Treap.get j.flags c) hP.sound (fun _ => rfl)
 
 /-- **`RdHyp` of the table of the driver, all five fields**: `hot` = `hotOK_tabX`, `norm` = `sockNorm_tabX`,
 `pure` = `pureTab_tabX`, `done` = `sureOfDone_tabX`, `sweep` = `sureOfSweep_tabX`. -/
-theorem rdHyp_tabP {L : LongB M} {j : JX M R} (hP : InvP L j) {fS : SccFuel M}
+theorem rdHyp_tabP {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) L j) {fS : SccFuel M}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
-    (hT : SccT L.code (sccX fS L sccs scc)) : RdHyp (tabX fS L j sccs scc inl) :=
+    (hT : SccT L.code (sccX fS L sccs scc)) : RdHyp (gul := gul) (tabX fS L j sccs scc inl) :=
   ⟨hotOK_tabX fS L j sccs scc inl, sockNorm_tabX hP.invK.invB fS j sccs scc inl, pureTab_tabX hP fS sccs scc inl,
     sureOfDone_tabX hP.invK hP.flags hi hT, sureOfSweep_tabX hP.invK hi hT⟩
 
 /-- **(ENV) at every compile of a run of the driver on the table read off a state of the pokes, from a start
 cache**: no premise on the code table, the bells, the flags or `+inlined` but the invariant. -/
-theorem env_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvP L j) {fS : SccFuel M}
+theorem env_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) L j) {fS : SccFuel M}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
     (hT : SccT L.code (sccX fS L sccs scc))
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Drv.Ev}
     (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat (tabX fS L j sccs scc inl) l c0)
-    (hc0 : CacheOK c0) (hr0 : ReadOK (tabX fS L j sccs scc inl) c0)
+    (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) (tabX fS L j sccs scc inl) c0)
     (h : compileAll (tabX fS L j sccs scc inl) fuel l c0 [] = some (c, log)) :
-    ∀ e ∈ log, EnvOK (e.env (tabX fS L j sccs scc inl)) (sndOf (tabX fS L j sccs scc inl).code)
+    ∀ e ∈ log, EnvOK (gul := gul) (e.env (tabX fS L j sccs scc inl)) (sndOf (tabX fS L j sccs scc inl).code)
         (tabX fS L j sccs scc inl).code ∧
-      SureRead (e.env (tabX fS L j sccs scc inl)) (tabX fS L j sccs scc inl).code :=
-  env_of_run_start (rdHyp_tabP hP hi hT) (tabOK_tabX hP.invK.invB hP.flags fS sccs scc inl) hsame hls hc0 hr0 h
+      SureRead (gul := gul) (e.env (tabX fS L j sccs scc inl)) (tabX fS L j sccs scc inl).code :=
+  env_of_run_start (gul := gul) (rdHyp_tabP hP hi hT) (tabOK_tabX hP.invK.invB hP.flags fS sccs scc inl) hsame hls hc0 hr0 h
 
 /-- **`NaryOK` of every entry by arguments at the end of a run of the driver on the table read off a state of the
 pokes, from a start cache**: `naryOK_of_run_start` without `hhot`, `hc`, `hn`, `hfl`, `hf`, `hi`, `htb`. -/
-theorem naryOK_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvP L j) {fS : SccFuel M}
+theorem naryOK_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) L j) {fS : SccFuel M}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
     (hT : SccT L.code (sccX fS L sccs scc))
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Drv.Ev}
     (hls : ListStat (tabX fS L j sccs scc inl) l c0)
     (hcov : ∀ so ∈ l, SccCov (tabX fS L j sccs scc inl) so) (hpart : ListPart l)
-    (hw : ∀ so ∈ l, Whole c0 so.1) (hc0 : CacheOK c0) (hr0 : ReadOK (tabX fS L j sccs scc inl) c0)
+    (hw : ∀ so ∈ l, Whole c0 so.1) (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) (tabX fS L j sccs scc inl) c0)
     (hold : ∀ b s nm, get c0.nary b = some s → (tabX fS L j sccs scc inl).inl b = some nm →
-      NaryOK (tabNeed c0) (tabX fS L j sccs scc inl).code b nm s)
+      NaryOK (gul := gul) (tabNeed c0) (tabX fS L j sccs scc inl).code b nm s)
     (h : compileAll (tabX fS L j sccs scc inl) fuel l c0 [] = some (c, log)) {b : Bell} {nm : Nomm}
     {s : Straight TM} (hg : get c.nary b = some s) (hinl : (tabX fS L j sccs scc inl).inl b = some nm)
     (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b →
-      ∃ sf, Cls (ovr (e.env (tabX fS L j sccs scc inl)) b (tabNeed c b))
+      ∃ sf, Cls (gul := gul) (ovr (e.env (tabX fS L j sccs scc inl)) b (tabNeed c b))
         (sndOf (tabX fS L j sccs scc inl).code) (tabX fS L j sccs scc inl).code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env (tabX fS L j sccs scc inl)) b (tabNeed c b))
         (sndOf (tabX fS L j sccs scc inl).code) b nm pes out.str),
       capeNorm S.cape = true) :
-    NaryOK (tabNeed c) (tabX fS L j sccs scc inl).code b nm s :=
-  naryOK_of_run_pure_start (tabX_hot fS L j sccs scc inl) (codeOKS_tabX hP.invK fS j sccs scc inl).toCodeOK
+    NaryOK (gul := gul) (tabNeed c) (tabX fS L j sccs scc inl).code b nm s :=
+  naryOK_of_run_pure_start (gul := gul) (tabX_hot fS L j sccs scc inl) (codeOKS_tabX hP.invK fS j sccs scc inl).toCodeOK
     (sockNorm_tabX hP.invK.invB fS j sccs scc inl) (pureTab_tabX hP fS sccs scc inl) (inlAnnot_tabX hP.invK hi hT)
     (tabOK_tabX hP.invK.invB hP.flags fS sccs scc inl) hls hcov hpart hw hc0 hr0 hold h hg hinl hcl hrest
 

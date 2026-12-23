@@ -27,6 +27,7 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-- The answer of the reference at a bell that has code. -/
 theorem ref_ask {code : Bell → Option Nomm} {gul : Noun} {n : Nat} {t : Trace} {x : Noun} {b : Bell} {nm : Nomm}
@@ -50,7 +51,7 @@ theorem ref_ask_some {code : Bell → Option Nomm} {gul : Noun} {n : Nat} {t : T
 
 /-- **`OracleAt` is `OracleAtA` at the answers of the reference.** -/
 theorem OracleAtA.ofRef {O : Oracle σ} {code : Bell → Option Nomm} {env : CallEnv} {n k : Nat}
-    (h : OracleAt O code env.need n k) : OracleAtA O (CallAns.ref code (A 0)) (A 0) code env n k where
+    (h : OracleAt (gul := gul) O code env.need n k) : OracleAtA O (CallAns.ref code gul) gul code env n k where
   args := fun st b nm x vals t r m hm hb hx hv hr =>
     h.args st b nm x vals t r m hm hb hx hv (by rw [← ref_ask hb]; exact hr)
   subj := fun st b nm x t r m hm hb hx hr => h.subj st b nm x t r m hm hb hx (by rw [← ref_ask hb]; exact hr)
@@ -61,9 +62,9 @@ theorem OracleAtA.ofRef {O : Oracle σ} {code : Bell → Option Nomm} {env : Cal
   mono := fun m t x b r hr => by
     obtain ⟨nb, hb, hr'⟩ := ref_ask_some hr
     rw [ref_ask hb]
-    exact nommF_succ_le libT (A 0) code m t x nb r hr'
-  monoN := fun m t u f r hr => minkF_succ libT (A 0) m t u f r hr
-  mkTr := fun m t u f => minkF_trace libT (A 0) m t u f
+    exact nommF_succ_le libT gul code m t x nb r hr'
+  monoN := fun m t u f r hr => minkF_succ libT gul m t u f r hr
+  mkTr := fun m t u f => minkF_trace libT gul m t u f
   prod := fun m t x b v hr => by
     obtain ⟨nb, hb, hr'⟩ := ref_ask_some hr
     exact ⟨nb, m, hb, hr'⟩
@@ -73,7 +74,7 @@ theorem OracleAtA.ofRef {O : Oracle σ} {code : Bell → Option Nomm} {env : Cal
     | none => rw [ref_ask_none hb, ref_ask_none hb]
     | some nb =>
       rw [ref_ask hb, ref_ask hb]
-      exact nommF_blur code (A 0) m t t' x nb ht
+      exact nommF_blur code gul m t t' x nb ht
   frm := fun b k trap => rfl
   pure := fun hp m b nb hpb hb x hx t r hr => hp b nb hpb hb x hx m t r (by rw [← ref_ask hb]; exact hr)
   sure := fun m b ned hn hns hs nb hb x hx hp t r hr => hs nb hb x hx hp m t r (by rw [← ref_ask hb]; exact hr)
@@ -84,7 +85,7 @@ theorem OracleAtA.ofRef {O : Oracle σ} {code : Bell → Option Nomm} {env : Cal
 answers were a parameter. -/
 theorem RunEqA.ref {env : CallEnv} {code : Bell → Option Nomm} {sup : Option Nomm} {nm : Nomm} {goal : CGoalL LS}
     {sa sb : GenSf TM} {nex : NextL LS}
-    (h : RunEqA (CallAns.ref code (A 0)) (A 0) env code sup nm goal sa sb nex) : RunEq env code sup nm goal sa sb nex := by
+    (h : RunEqA (CallAns.ref code gul) gul env code sup nm goal sa sb nex) : RunEq (gul := gul) env code sup nm goal sa sb nex := by
   intro σ w subj rs fuel f h1 h2 h3 h4 hO hF hr hs
   obtain ⟨f', he⟩ := h w subj rs fuel f h1 h2 h3 h4 (OracleAtA.ofRef hO) hF hr (by rw [nommA_ref]; exact hs)
   refine ⟨f', ?_⟩
@@ -95,8 +96,8 @@ theorem RunEqA.ref {env : CallEnv} {code : Bell → Option Nomm} {sup : Option N
 /-- **(RUN) at one call toward a goal with a need, at the answers of the reference.** -/
 theorem RunEqNA.ref {env : CallEnv} {code : Bell → Option Nomm} {sup : Option Nomm} {nm : Nomm} {laz : Lazy LS}
     {th : Jmp} {sa sb : GenSf TM} {nex : NextL LS}
-    (h : RunEqNA (CallAns.ref code (A 0)) (A 0) env code sup nm laz th sa sb nex) :
-    RunEqN env code sup nm laz th sa sb nex := by
+    (h : RunEqNA (CallAns.ref code gul) gul env code sup nm laz th sa sb nex) :
+    RunEqN (gul := gul) env code sup nm laz th sa sb nex := by
   intro σ w subj rs fuel f h1 h2 h3 h4 hO hF hr hs
   obtain ⟨f', he⟩ := h w subj rs fuel f h1 h2 h3 h4 (OracleAtA.ofRef hO) hF hr (by rw [nommA_ref]; exact hs)
   refine ⟨f', ?_⟩
@@ -106,16 +107,16 @@ theorem RunEqNA.ref {env : CallEnv} {code : Bell → Option Nomm} {sup : Option 
 
 theorem RunLawGA.ref {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm}
-    {sup : Option Nomm} {nm : Nomm} (h : RunLawGA (CallAns.ref code (A 0)) (A 0) G pre run env code sup nm) :
-    RunLawG G pre run env code sup nm := by
+    {sup : Option Nomm} {nm : Nomm} (h : RunLawGA (CallAns.ref code gul) gul G pre run env code sup nm) :
+    RunLawG (gul := gul) G pre run env code sup nm := by
   intro goal region sa sb nex hr hf hp hok hg hst
   obtain ⟨a, b, c, d⟩ := h goal region sa sb nex hr hf hp hok hg hst
   exact ⟨a, b, c.ref, d⟩
 
 theorem RunLawNGA.ref {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm}
-    {sup : Option Nomm} {nm : Nomm} (h : RunLawNGA (CallAns.ref code (A 0)) (A 0) G pre run env code sup nm) :
-    RunLawNG G pre run env code sup nm := by
+    {sup : Option Nomm} {nm : Nomm} (h : RunLawNGA (CallAns.ref code gul) gul G pre run env code sup nm) :
+    RunLawNG (gul := gul) G pre run env code sup nm := by
   intro laz th region sa sb nex hr hp hok hg hG hst
   obtain ⟨a, b, c, d⟩ := h laz th region sa sb nex hr hp hok hg hG hst
   exact ⟨a, b, c.ref, d⟩
@@ -123,8 +124,8 @@ theorem RunLawNGA.ref {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Pr
 /-- **The law of a nomm at the answers of the reference**: the form before the answers were a parameter. -/
 theorem LawA.ref {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm}
-    {sup : Option Nomm} {nm : Nomm} (h : LawA (CallAns.ref code (A 0)) (A 0) G pre run env code sup nm) :
-    Law G pre run env code sup nm :=
+    {sup : Option Nomm} {nm : Nomm} (h : LawA (CallAns.ref code gul) gul G pre run env code sup nm) :
+    Law (gul := gul) G pre run env code sup nm :=
   ⟨h.flat.ref, h.next.ref⟩
 
 #print axioms OracleAtA.ofRef

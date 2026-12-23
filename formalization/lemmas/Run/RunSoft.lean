@@ -241,6 +241,30 @@ def subjectOf (tom : List (Nat × Noun)) (m : Regs) : Need → Nat → Sock → 
         (subjectOf tom m h (Hoon.pegF axe 2) (So.hed k)).bind fun a =>
           (subjectOf tom m t (Hoon.pegF axe 3) (So.tel k)).map fun b => Noun.cell a b
 
+/-- `softKno` reads the kind and the bell alone. -/
+theorem softKno_congr {e e' : SoftCall} (hkin : e'.kin = e.kin) (hb : e'.b = e.b) : softKno e' = softKno e := by
+  unfold Comp.softKno; rw [hkin, hb]
+
+/-- For a call and a tail call `kno` is the callee's sock. -/
+theorem softKno_ne {e : SoftCall} (h : e.kin ≠ 2) : softKno e = e.b.less := if_neg h
+
+/-- For a deferred `%mean` `kno` knows axis 2 as the arm's formula. -/
+theorem softKno_two {e : SoftCall} (h : e.kin = 2) :
+    softKno e = So.knit (Sock.mk Cape.yes e.b.fol) (So.tel e.b.less) := if_pos h
+
+theorem softKno_mk0 (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
+    (aux : Option (Nat × Noun)) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
+    softKno (⟨0, b, rin, ned, sur, plain, hd, la, pro, out, aux, key, req⟩ : SoftCall) = b.less := rfl
+
+theorem softKno_mk1 (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
+    (aux : Option (Nat × Noun)) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
+    softKno (⟨1, b, rin, ned, sur, plain, hd, la, pro, out, aux, key, req⟩ : SoftCall) = b.less := rfl
+
+theorem softKno_mk2 (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
+    (aux : Option (Nat × Noun)) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
+    softKno (⟨2, b, rin, ned, sur, plain, hd, la, pro, out, aux, key, req⟩ : SoftCall) =
+      So.knit (Sock.mk Cape.yes b.fol) (So.tel b.less) := rfl
+
 /-- **After the body of the block of the bond** of the soft call `e`: when no try has failed the terminator runs
 (`some none`), and the open code goes on to the plain call.  When one has, the callee runs in its subject version
 on `subjectOf`: a tail call (kind 1) is the callee's answer, a call (kind 0) puts the product in `pro` and goes on
@@ -251,7 +275,7 @@ def softJump (O : Oracle σ) (scry : Noun) (s : GenSf TM) (rq : List Req) (o : N
     (cutAll e.sur e.b.less ts).bind fun c =>
       let tom := (c.tries.filter tryFails).map fun t => (t.1, t.2.1)
       if tom = [] then some Option.none else
-      (subjectOf tom m e.ned 1 e.b.less).bind fun S =>
+      (subjectOf tom m e.ned 1 (softKno e)).bind fun S =>
         if e.kin = 1 then (O.call st e.b true [S] tr scry).map fun r => some (Sum.inl r)
         else if e.kin = 0 then
           (O.call st e.b true [S] tr scry).bind fun r =>
@@ -335,10 +359,10 @@ def eqRUNSA (ans : CallAns) (gul : Noun) (w : World σ) (code : Bell → Option 
 parameter: the form that `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read (`lemmas/RunS/RunRef.lean` gives it
 from `eqRUNSA`). -/
 def eqRUNS (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm)
-    (goal : CGoalL LS) (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) : Eqn :=
-  RunNexS w s1 nex subj f (riders nex.th.there rs) ≐
-  match nommF libT (A 0) code fuel w.trace subj nm with
-  | some (Tone.zero v) => KS w s0 goal v f' rs
+    (goal : CGoalL LS) (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) (gul : Noun := A 0) : Eqn :=
+  RunNexS (gul := gul) w s1 nex subj f (riders nex.th.there rs) ≐
+  match nommF libT gul code fuel w.trace subj nm with
+  | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
   | r => r
 
 /-- **(RUN) at every state**: `lawRUNA` with `RunS`, the conclusion up to the content of mean frames whether or not

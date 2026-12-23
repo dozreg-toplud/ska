@@ -46,7 +46,18 @@ decreasing_by omega
 /-- The unknown sock, `*sock`: `[| ~]`. -/
 def Sock.dunno : Sock := Sock.mk Cape.no (A 0)
 
+/-- `+con:ca`: the cons of two capes, `[| |]` normalized to `|`. -/
+def Ca.con (h t : Cape) : Cape := if h = Cape.no ∧ t = Cape.no then Cape.no else Cape.cell h t
+
 namespace So
+
+/-- `+knit:so`: the cons of two socks. -/
+def knit (one two : Sock) : Sock :=
+  match one, two with
+  | Sock.mk l d1, Sock.mk r d2 =>
+    let c := Ca.con l r
+    if c = Cape.no then Sock.dunno else Sock.mk c (C d1 d2)
+  | _, _ => Sock.void
 
 /-- `+hed:so`. -/
 def hed : Sock → Sock

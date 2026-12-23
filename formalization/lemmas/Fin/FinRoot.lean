@@ -26,6 +26,8 @@ poke by subject from the state behind the scan (`full_dire`); so `hmono` at `pro
 poke answers the same from the state it leaves". -/
 
 namespace Formalization
+variable {gul : Noun}
+
 namespace SkaModel
 namespace QRet
 
@@ -64,7 +66,7 @@ theorem full_root {A : Arms M TM (JX M R) H (CRX M)} {env : Env R}
     {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R}
     (hA : A.skaPoke = scanArmX env jet fold frozen fuel bf X) (opt : Straight TM → Option (Straight TM))
     {st : CSt M TM (JX M R) H (CRX M)} {u f : Noun} {b : Bell} {c : Straight TM} {new : Noun}
-    {st' : CSt M TM (JX M R) H (CRX M)} (hP : InvP st.long st.jets)
+    {st' : CSt M TM (JX M R) H (CRX M)} (hP : InvP (gul := gul) st.long st.jets)
     (hp : pokeSF A opt st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st')) :
     b.fol = f ∧ SkaModel.Fits b.less u ∧ ∃ nb, realOf st'.long.code b = some nb := by
   simp only [pokeSF] at hp
@@ -87,13 +89,13 @@ theorem fullMono_pokes {A : Arms M TM (JX M R) H (CRX M)} {env : Env R}
     {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
     {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R}
     (hA : A.skaPoke = scanArmX env jet fold frozen fuel bf X) (opt : Straight TM → Option (Straight TM))
-    {Inv : CSt M TM (JX M R) H (CRX M) → Prop} (hInv : ∀ st, Inv st → InvP st.long st.jets)
+    {Inv : CSt M TM (JX M R) H (CRX M) → Prop} (hInv : ∀ st, Inv st → InvP (gul := gul) st.long st.jets)
     {PG : CSt M TM (JX M R) H (CRX M) → Prog}
     (hmono : ∀ st u f b c new st1, Inv st →
       pokeSF A opt st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st1) → (PG st1).mono b = some c) :
     FullMono (poke := pokeSF A opt) (Inv := Inv) (PG := PG) (fun st => realOf st.long.code) := by
   intro st u f b c new st1 hI hp
-  obtain ⟨hf, hfit, nb, hnb⟩ := full_root hA opt (hInv st hI) hp
+  obtain ⟨hf, hfit, nb, hnb⟩ := full_root (gul := gul) hA opt (hInv st hI) hp
   exact ⟨b, nb, hnb, hmono st u f b c new st1 hI hp, hfit, hf⟩
 
 /-- **With no jetted root, the code of a `%full` poke is the answer of a `%dire` poke by subject at its bell, from

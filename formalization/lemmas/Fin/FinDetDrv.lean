@@ -417,14 +417,14 @@ theorem treeTab_of_ent {code : Bell → Option Nomm} {PureB : Bell → Prop} {G 
 
 /-- **(NEED-DET) at a table of straights whose every entry is an entry of the table of trees**, from (PURE-U)
 alone (beside `CodeOK` and (FOL), theorems at the states of the pokes). -/
-theorem needDet_of_ent {code : Bell → Option Nomm} (hc : CodeOK libT code) (hfol : FolOK code)
-    {PureB : Bell → Prop} (hpu : PureU code PureB) {G : Bell → Option (Straight TM)}
-    (hG : ∀ b s, G b = some s → TreeEnt code (gneed G) PureB b s.need) : NeedDet code (gneed G) :=
+theorem needDet_of_ent {code : Bell → Option Nomm} (hc : CodeOK libT code) (hfol : FolOK (gul := (A 0)) code)
+    {PureB : Bell → Prop} (hpu : PureU (gul := (A 0)) code PureB) {G : Bell → Option (Straight TM)}
+    (hG : ∀ b s, G b = some s → TreeEnt code (gneed G) PureB b s.need) : NeedDet (gul := (A 0)) code (gneed G) :=
   needDet_of_trees hc hfol hpu (treeTab_of_ent hG)
 
 /-- **The converse half at the same table** (the statement of the backward track's `NeedDetT`, same fuel). -/
-theorem needDetT_of_ent {code : Bell → Option Nomm} (hc : CodeOK libT code) (hfol : FolOK code)
-    {PureB : Bell → Prop} (hpu : PureU code PureB) {G : Bell → Option (Straight TM)}
+theorem needDetT_of_ent {code : Bell → Option Nomm} (hc : CodeOK libT code) (hfol : FolOK (gul := (A 0)) code)
+    {PureB : Bell → Prop} (hpu : PureU (gul := (A 0)) code PureB) {G : Bell → Option (Straight TM)}
     (hG : ∀ b s, G b = some s → TreeEnt code (gneed G) PureB b s.need) :
     ∀ b nm nd x y t m, code b = some nm → gneed G b = some nd → SkaModel.Fits b.less x →
       Reb nd b.less x y → (nommF libT (A 0) code m t y nm).isSome = true →

@@ -269,7 +269,7 @@ theorem softStep_mean {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     obtain ⟨op2, hop2, hd2⟩ := List.mem_filterMap.1 hd
     exact reqOps_lt hok hinj k'' op2 hop2 d (aliasDst_regs hd2)
   -- `+soft-cons`
-  have hcons' : softConsM ((topsC.map fun t => (t.1, t.2.1)).reverse) e.ned 1 e.b.less g1 =
+  have hcons' : softConsM ((topsC.map fun t => (t.1, t.2.1)).reverse) e.ned 1 (softKno e) g1 =
       some ((wal, kon, rub), g2) := hcons
   have htomS : ∀ p ∈ (topsC.map fun t => (t.1, t.2.1)).reverse, ∃ t ∈ topsC, p.2 = t.2.1 := by
     intro p hp
@@ -283,7 +283,7 @@ theorem softStep_mean {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
   have hnedlt : ∀ r ∈ flattenNeed e.ned, r < g1.re := fun r hr =>
     Nat.lt_of_lt_of_le ((hok.soft.regs o e he).1 r hr) hle
   obtain ⟨⟨h2bo, h2bl, h2cd, h2dr⟩, h2re, hwalS, hwnd, hknd, hkw, hkd, hK, hrubS⟩ :=
-    softCons_cold _ e.ned 1 e.b.less g1 g2 wal kon rub hcons' hnedlt htomlt
+    softCons_cold _ e.ned 1 (softKno e) g1 g2 wal kon rub hcons' hnedlt htomlt
   obtain ⟨_, hrublt, hkonlt⟩ := softConsM_static _ _ _ _ _ _ _ _ _ hcons' hnedlt htomlt
   have hL : g2.bo = s.g.bo := by rw [h2bo, hbo1]
   have hd2 : g2.drop = false := by rw [h2dr]; exact hdr
@@ -377,7 +377,7 @@ theorem softStep_mean {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       · exact Or.inr (Or.inl c)
       · exact Or.inr (Or.inr c))
     hrublt
-  have hrubC := softCons_rub _ e.ned 1 e.b.less g1 g2 wal kon rub hcons'
+  have hrubC := softCons_rub _ e.ned 1 (softKno e) g1 g2 wal kon rub hcons'
   have hdW : gW.drop = false := by rw [R3.drop]; exact hjdr
   have hWcd : gW.cond = s.g.cond := by rw [R3.cond, hjcd, h2cd, hcd]
   have hWre : g2.re + 1 ≤ gW.re := by have := R3.re; omega

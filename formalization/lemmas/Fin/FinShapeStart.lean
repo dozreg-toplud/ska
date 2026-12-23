@@ -46,6 +46,8 @@ set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
@@ -55,8 +57,8 @@ open Formalization.Compiler (TreapMap)
 /-! ## `NaryOK` is monotone in the needs of the table -/
 
 theorem naryOK_mono {need need' : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
-    {s : Straight TM} (h : NaryOK need code b nm s) (hle : ∀ a nd, need a = some nd → need' a = some nd) :
-    NaryOK need' code b nm s := by
+    {s : Straight TM} (h : NaryOK (gul := gul) need code b nm s) (hle : ∀ a nd, need a = some nd → need' a = some nd) :
+    NaryOK (gul := gul) need' code b nm s := by
   obtain ⟨env, snd, sf, keep, was, prev, topB, out, h1, h2⟩ := h
   exact ⟨env, snd, sf, keep, was, prev, topB, out, fun a nd ha => hle a nd (h1 a nd ha), h2⟩
 
@@ -287,24 +289,24 @@ theorem compileAll_src_start {T : Tab} {fuel : Nat} {l : List (List Bell × List
 /-! ## (ENV) and `NaryOK` from a start cache -/
 
 /-- **(ENV) at every compile of a run of the driver from a start cache.** -/
-theorem env_of_run_start {T : Tab} (H : RdHyp T) (htb : Total.TabOK T) {fuel : Nat}
+theorem env_of_run_start {T : Tab} (H : RdHyp (gul := gul) T) (htb : Total.TabOK T) {fuel : Nat}
     {l : List (List Bell × List Bell)} {c0 c : Cache}
     {log : List Ev} (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat T l c0)
-    (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
-    ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
-  (compileAll_rd H htb l _ _ c log hc0 (fun _ h => by cases h) hr0 (fun _ h => by cases h) hsame hls h).2.2
+    (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
+    ∀ e ∈ log, EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code ∧ SureRead (gul := gul) (e.env T) T.code :=
+  (compileAll_rd (gul := gul) H htb l _ _ c log hc0 (fun _ h => by cases h) hr0 (fun _ h => by cases h) hsame hls h).2.2
 
 /-- **(ENV) at every compile of a run of the driver from a start cache, with (PURE) of the table as it is**
 (`PureTab T`, whatever gives it: the flags of one SCC loop in `env_of_run_stat_start`, the invariant of the pokes
 in `FinQRetPure.lean`): `RdHyp T` from the statics of the table, (INLINE), and (SURE-OF) of `+run` at the
 driver's compiles (`sureOfDone_of_stat`). -/
 theorem env_of_run_pure_start {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
-    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab T)
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab (gul := gul) T)
     (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
     {log : List Ev} (htb : Total.TabOK T) (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat T l c0)
-    (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
-    ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
-  env_of_run_start ⟨hT, hn, hp, sureOfDone_of_stat hT htb (sureOfSweep_of hc hn hi), sureOfSweep_of hc hn hi⟩ htb
+    (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
+    ∀ e ∈ log, EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code ∧ SureRead (gul := gul) (e.env T) T.code :=
+  env_of_run_start (gul := gul) ⟨hT, hn, hp, sureOfDone_of_stat hT htb (sureOfSweep_of hc hn hi), sureOfSweep_of hc hn hi⟩ htb
     hsame hls hc0 hr0 h
 
 /-- **The same with no hypothesis on `+run-shape` or `+run`** (as `env_of_run_stat`; until run fourteen
@@ -314,29 +316,29 @@ theorem env_of_run_stat_start {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
     (hl : PokeF.sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
     (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
     {log : List Ev} (htb : Total.TabOK T) (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat T l c0)
-    (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
-    ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
-  env_of_run_pure_start hT hc hn (pureTab_of_flags hc hn (flagSound_empty T.code) hl hf) hi htb hsame hls hc0 hr0 h
+    (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
+    ∀ e ∈ log, EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code ∧ SureRead (gul := gul) (e.env T) T.code :=
+  env_of_run_pure_start (gul := gul) hT hc hn (pureTab_of_flags hc hn (flagSound_empty T.code) hl hf) hi htb hsame hls hc0 hr0 h
 
 /-- **`NaryOK` of every entry by arguments at the end of a run of the driver FROM A START CACHE**
 (`naryOK_of_run_stat` is the case of the empty cache), with (PURE) of the table as it is (`hp`).  No hypothesis relates `+run-shape` to `+run`; `htb` and
 `hls` are the totality track's statics of the table, of the list and of the start cache.  An entry of the start cache is `NaryOK` by the premise
 `hold` at the needs of the start cache, which the run keeps; an entry the run made is `NaryOK` as before. -/
 theorem naryOK_of_run_pure_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc : CodeOK libT T.code)
-    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab T)
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab (gul := gul) T)
     (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
     {log : List Ev} (htb : Total.TabOK T) (hls : ListStat T l c0)
     (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
-    (hc0 : CacheOK c0) (hr0 : ReadOK T c0)
-    (hold : ∀ b s nm, get c0.nary b = some s → T.inl b = some nm → NaryOK (tabNeed c0) T.code b nm s)
+    (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) T c0)
+    (hold : ∀ b s nm, get c0.nary b = some s → T.inl b = some nm → NaryOK (gul := gul) (tabNeed c0) T.code b nm s)
     (h : compileAll T fuel l c0 [] = some (c, log)) {b : Bell} {nm : Nomm} {s : Straight TM}
     (hg : get c.nary b = some s) (hinl : T.inl b = some nm)
     (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b →
-      ∃ sf, Cls (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
+      ∃ sf, Cls (gul := gul) (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) b nm pes out.str),
       capeNorm S.cape = true) :
-    NaryOK (tabNeed c) T.code b nm s := by
+    NaryOK (gul := gul) (tabNeed c) T.code b nm s := by
   have hkeep := compileAll_keep hhot htb l _ _ c log hls hcov hpart hw hc0 (fun _ h => by cases h)
     (fun _ h => by cases h) h
   rcases compileAll_src_start h b s hg with ho | ⟨e, he, hk, hb, nm', out, hnm', hm, rfl⟩
@@ -350,7 +352,7 @@ theorem naryOK_of_run_pure_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none)
     subst hb
     obtain ⟨hcok, hlok⟩ := compileAll_ok l _ _ c log hc0 (fun _ h => by cases h) h
     have htab : TabAt T (tabNeed c) e := compileAll_tab_start hhot htb hls hcov hpart hw hc0 h e he hk
-    obtain ⟨henv, hsr⟩ := env_of_run_pure_start
+    obtain ⟨henv, hsr⟩ := env_of_run_pure_start (gul := gul)
       ⟨fun b nd hb => (by rw [hhot b] at hb; cases hb), fun b nd hb => (by rw [hhot b] at hb; cases hb)⟩
       hc hn hp hi htb (fun so hso => (hcov so hso).mem) hls hc0 hr0 h e he
     obtain ⟨sf, hc'⟩ := hcl e he hk rfl
@@ -389,17 +391,17 @@ theorem naryOK_of_run_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc 
     (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
     {log : List Ev} (htb : Total.TabOK T) (hls : ListStat T l c0)
     (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
-    (hc0 : CacheOK c0) (hr0 : ReadOK T c0)
-    (hold : ∀ b s nm, get c0.nary b = some s → T.inl b = some nm → NaryOK (tabNeed c0) T.code b nm s)
+    (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) T c0)
+    (hold : ∀ b s nm, get c0.nary b = some s → T.inl b = some nm → NaryOK (gul := gul) (tabNeed c0) T.code b nm s)
     (h : compileAll T fuel l c0 [] = some (c, log)) {b : Bell} {nm : Nomm} {s : Straight TM}
     (hg : get c.nary b = some s) (hinl : T.inl b = some nm)
     (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b →
-      ∃ sf, Cls (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
+      ∃ sf, Cls (gul := gul) (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) b nm pes out.str),
       capeNorm S.cape = true) :
-    NaryOK (tabNeed c) T.code b nm s :=
-  naryOK_of_run_pure_start hhot hc hn (pureTab_of_flags hc hn (flagSound_empty T.code) hfl hf) hi htb hls hcov
+    NaryOK (gul := gul) (tabNeed c) T.code b nm s :=
+  naryOK_of_run_pure_start (gul := gul) hhot hc hn (pureTab_of_flags hc hn (flagSound_empty T.code) hfl hf) hi htb hls hcov
     hpart hw hc0 hr0 hold h hg hinl hcl hrest
 
 /-! ## `+compile-unary` behind the run -/
@@ -434,16 +436,16 @@ theorem compileUnary_all {T : Tab} {fuel : Nat} {l : List (List Bell × List Bel
 
 /-- **(ENV) at every compile of the run and of `+compile-unary` behind it, from a start cache**
 (`env_of_unary` is the case of the empty cache). -/
-theorem env_of_unary_start {T : Tab} (H : RdHyp T) (htb : Total.TabOK T) {fuel : Nat}
+theorem env_of_unary_start {T : Tab} (H : RdHyp (gul := gul) T) (htb : Total.TabOK T) {fuel : Nat}
     {l : List (List Bell × List Bell)}
     {c0 c : Cache} {log : List Ev} {scc order : List Bell} {func : Bell} {s : Straight TM} {c' : Cache}
     {log' : List Ev} (hsame : ∀ so ∈ l ++ [(scc, order)], ∀ b ∈ so.1, b ∈ so.2)
     (hls : ListStat T (l ++ [(scc, order)]) c0)
-    (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log))
+    (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) T c0) (h : compileAll T fuel l c0 [] = some (c, log))
     (hu : compileUnary T fuel scc order func c log = some (s, c', log')) :
-    ∀ e ∈ log', EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code := by
+    ∀ e ∈ log', EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code ∧ SureRead (gul := gul) (e.env T) T.code := by
   have hlu := hls.run htb h
-  obtain ⟨⟨hc, hl⟩, hr, hlr⟩ := compileAll_rd H htb l _ _ c log hc0 (fun _ h => by cases h) hr0
+  obtain ⟨⟨hc, hl⟩, hr, hlr⟩ := compileAll_rd (gul := gul) H htb l _ _ c log hc0 (fun _ h => by cases h) hr0
     (fun _ h => by cases h) (fun so hso => hsame so (List.mem_append_left _ hso)) hls.left h
   have hmem : ∀ b ∈ scc, b.less ≠ Sock.void := by
     unfold compileUnary at hu
@@ -456,11 +458,11 @@ theorem env_of_unary_start {T : Tab} (H : RdHyp T) (htb : Total.TabOK T) {fuel :
   simp only [Option.map_eq_some_iff, Prod.mk.injEq] at hu
   obtain ⟨s', -, -, rfl, rfl⟩ := hu
   obtain ⟨hf, hc1, hl1⟩ := compileScc_ok hc hl h1
-  obtain ⟨hr1, hlr1⟩ := compileScc_rd H hc hl hr hlr htb (hlu.mem _ List.mem_cons_self) hlu.order
+  obtain ⟨hr1, hlr1⟩ := compileScc_rd (gul := gul) H hc hl hr hlr htb (hlu.mem _ List.mem_cons_self) hlu.order
     (hsame _ (List.mem_append_right _ List.mem_cons_self)) h1
   intro e he
   rcases List.mem_cons.mp he with rfl | he
-  · exact st_env H ⟨hmem, tblOK_map hf, tblOK_nil, hc1⟩ hr1
+  · exact st_env (gul := gul) H ⟨hmem, tblOK_map hf, tblOK_nil, hc1⟩ hr1
   · exact hlr1 e he
 
 /-! ## The totality track's table has no hot jet -/

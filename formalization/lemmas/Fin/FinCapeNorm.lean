@@ -27,6 +27,8 @@ set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
@@ -60,15 +62,15 @@ theorem capeNorm_of_run {T : Tab} (htb : Total.TabOK T)
 `naryOK_of_run_pure_start` with `hcl` (the class of the nomm, by `cls_of_run`) and `hrest` ((CAPE-NORM), by
 `capeNorm_of_run`) discharged. -/
 theorem naryOK_of_run_pure_cls {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc : CodeOK libT T.code)
-    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab T)
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab (gul := gul) T)
     (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
     {log : List Ev} (htb : Total.TabOK T) (hls : ListStat T l c0)
     (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
-    (hc0 : CacheOK c0) (hr0 : ReadOK T c0)
-    (hold : ∀ b s nm, get c0.nary b = some s → T.inl b = some nm → NaryOK (tabNeed c0) T.code b nm s)
+    (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) T c0)
+    (hold : ∀ b s nm, get c0.nary b = some s → T.inl b = some nm → NaryOK (gul := gul) (tabNeed c0) T.code b nm s)
     (h : compileAll T fuel l c0 [] = some (c, log)) {b : Bell} {nm : Nomm} {s : Straight TM}
     (hg : get c.nary b = some s) (hinl : T.inl b = some nm) :
-    NaryOK (tabNeed c) T.code b nm s := by
+    NaryOK (gul := gul) (tabNeed c) T.code b nm s := by
   have hT : HotOK T :=
     ⟨fun b nd hb => (by rw [hhot b] at hb; cases hb), fun b nd hb => (by rw [hhot b] at hb; cases hb)⟩
   have hmem : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2 := fun so hso => (hcov so hso).mem
@@ -79,7 +81,7 @@ theorem naryOK_of_run_pure_cls {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (
       unfold tabNeed
       rw [hg]
       rfl
-    exact cls_of_run hT htb hn hmem hls hc0 h he hk hinl hnd
+    exact cls_of_run (gul := gul) hT htb hn hmem hls hc0 h he hk hinl hnd
   · intro e he hk hb out pes S
     subst hb
     exact capeNorm_of_run htb hn hmem hls h he hk S
@@ -103,19 +105,19 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 /-- **`NaryOK` of every entry by arguments at the end of a run of the driver on the table read off a state of
 the pokes, from a start cache, no premise about the nomm**: `naryOK_of_run_tabP` without `hcl` and `hrest`.
 What is left is the statics of the list of SCCs and of the start cache. -/
-theorem naryOK_of_run_tabC {L : LongB M} {j : JX M R} (hP : InvP L j) {fS : SccFuel M}
+theorem naryOK_of_run_tabC {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) L j) {fS : SccFuel M}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
     (hT : SccT L.code (sccX fS L sccs scc))
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Drv.Ev}
     (hls : ListStat (tabX fS L j sccs scc inl) l c0)
     (hcov : ∀ so ∈ l, SccCov (tabX fS L j sccs scc inl) so) (hpart : ListPart l)
-    (hw : ∀ so ∈ l, Whole c0 so.1) (hc0 : CacheOK c0) (hr0 : ReadOK (tabX fS L j sccs scc inl) c0)
+    (hw : ∀ so ∈ l, Whole c0 so.1) (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) (tabX fS L j sccs scc inl) c0)
     (hold : ∀ b s nm, get c0.nary b = some s → (tabX fS L j sccs scc inl).inl b = some nm →
-      NaryOK (tabNeed c0) (tabX fS L j sccs scc inl).code b nm s)
+      NaryOK (gul := gul) (tabNeed c0) (tabX fS L j sccs scc inl).code b nm s)
     (h : compileAll (tabX fS L j sccs scc inl) fuel l c0 [] = some (c, log)) {b : Bell} {nm : Nomm}
     {s : Straight TM} (hg : get c.nary b = some s) (hinl : (tabX fS L j sccs scc inl).inl b = some nm) :
-    NaryOK (tabNeed c) (tabX fS L j sccs scc inl).code b nm s :=
-  naryOK_of_run_pure_cls (tabX_hot fS L j sccs scc inl) (codeOKS_tabX hP.invK fS j sccs scc inl).toCodeOK
+    NaryOK (gul := gul) (tabNeed c) (tabX fS L j sccs scc inl).code b nm s :=
+  naryOK_of_run_pure_cls (gul := gul) (tabX_hot fS L j sccs scc inl) (codeOKS_tabX hP.invK fS j sccs scc inl).toCodeOK
     (sockNorm_tabX hP.invK.invB fS j sccs scc inl) (pureTab_tabX hP fS sccs scc inl) (inlAnnot_tabX hP.invK hi hT)
     (tabOK_tabX hP.invK.invB hP.flags fS sccs scc inl) hls hcov hpart hw hc0 hr0 hold h hg hinl
 

@@ -126,6 +126,7 @@ import lemmas.Total.AuditUnaryRet
 import lemmas.Total.AuditUnaryStable
 import lemmas.Total.BakeMid
 import lemmas.Total.CodeClosed
+import lemmas.Total.CoEmit
 import lemmas.Total.ColBake
 import lemmas.Total.ColCoerce
 import lemmas.Total.ColCover
@@ -138,6 +139,7 @@ import lemmas.Total.ColPes
 import lemmas.Total.ColRank
 import lemmas.Total.ColShape
 import lemmas.Total.ColTree
+import lemmas.Total.CoView
 import lemmas.Total.Demand
 import lemmas.Total.DemBridge
 import lemmas.Total.DireGap

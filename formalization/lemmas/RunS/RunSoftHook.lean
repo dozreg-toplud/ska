@@ -92,7 +92,7 @@ theorem softX_keep {s : GenSf TM} (hok : StOK s) (O : Oracle σ) (scry : Noun) {
           simp only [Option.bind_some] at h'
           split at h'
           · cases h'
-          · cases hS : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) a e.ned 1 e.b.less with
+          · cases hS : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) a e.ned 1 (softKno e) with
             | none => rw [hS] at h'; cases h'
             | some S =>
               rw [hS] at h'
@@ -210,8 +210,8 @@ theorem softX_respD {D : Nat → Prop} (O : Oracle σ) (scry : Noun)
         simp only [Option.bind_some]
         split
         · trivial
-        · rw [subjectOf_agreeD hA _ e.ned 1 e.b.less hned]
-          cases hS : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) a e.ned 1 e.b.less with
+        · rw [subjectOf_agreeD hA _ e.ned 1 (softKno e) hned]
+          cases hS : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) a e.ned 1 (softKno e) with
           | none => trivial
           | some S =>
             simp only [Option.bind_some]
