@@ -96,7 +96,9 @@ theorem scanKeepsD (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
   have hS := sccsOK_scan hJ.sccs hold
   have hinl : InlInv r.2.1 r.2.2.1 st.cache.rest.inl :=
     inlInv_scan hJ.scan.invB hJ.callsIn hB hcov hold hJ.inl
+  obtain ⟨reg', hsk, hreg⟩ := hsk
   obtain ⟨hM, hR⟩ := skaPokeB_memo_rg hfast.1 hJ.scan.memo (hX.fresh _ hJ.scan.rg) hsk
+  replace hR : RG r.2.2.1.reg := hreg ▸ hX.fresh _ hR
   exact ⟨⟨⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS, hJ.nary, hinl, hT, hJ.cok⟩, hI.inv.mono⟩,
     fun b s hb => (hI.naryK b s hb).elim fun e he => ⟨e, hold b e he⟩,
     fun b s hb => (hI.monoK b s hb).elim fun e he => ⟨e, hold b e he⟩⟩

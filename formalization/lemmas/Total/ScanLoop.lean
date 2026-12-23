@@ -124,7 +124,7 @@ def scanX (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R �
     (newSccs (newCodeOf L.code r.2.1.code)).bind fun sccs =>
       (sccLoopT (realOf r.2.1.code) j.flags sccs).bind fun fl =>
         (coleUpdate (X.core r.2.2) (X.arms r.2.2) (fun _ _ => false) (newSeeks L.code r.2.1.code) j.cole).map
-          fun cole => (r.1, r.2.1, ({ reg := r.2.2, cole := cole, flags := fl } : JX M R), X.new r.2.2)
+          fun cole => (r.1, r.2.1, ({ reg := X.fresh r.2.2, cole := cole, flags := fl } : JX M R), X.new r.2.2)
 
 /-- **The scan arm of `%full`**: `scanX` at the root `[&+sub fol]`, at the fuel `fuel s f L j` of the analysis. -/
 def scanArmX (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)

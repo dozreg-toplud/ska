@@ -195,7 +195,9 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (sa.g.bo ≤ epil ∧ epil < s4.g.bo ∧ (∀ q ∈ entries (A 0) nb.laz whole, q.o ≠ epil) ∧
       (∀ u, u < sa.g.bo → ∀ o, ¬ Before s4 o epil u) ∧
       (∀ o' c', HoonMap.get s4.soft o' = some c' → ¬ OwnLab o' c' epil) ∧
-      (∀ x ∈ Opt.poleRegs opE, x ∉ lazyRegs laz → Unused sa x → Quiet s4 epil x)) ∧
+      (∀ x ∈ Opt.poleRegs opE, x ∉ lazyRegs laz → Unused sa x → Quiet s4 epil x) ∧
+      ((∃ K t, HoonMap.get (unpM s4.g) epil = some ⟨[], K ++ [opE], Termin.hop t⟩) ∧
+        HoonMap.get s4.g.tags epil = none)) ∧
     (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       (∀ m : Regs, execPole libT w.O gul w.st opE m (T w.trace) = some (Tone.zero (A 0), m, w.trace, w.st)) →
       WOld w sa (laz :: rs.map (·.1)) → traceG (T w.trace) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
@@ -326,8 +328,31 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     · exact n1' e
     · exact n2' e
     · exact n3' _ body hk2 ha rfl
+  -- (EPI-SHAPE), (EPI-TAG): the block of `opE` gets ops only in front (it holds no entry of the two goals), and no tag
+  have hEpS : (∃ K t, HoonMap.get (unpM s4.g) s1.g.bo = some ⟨[], K ++ [opE], Termin.hop t⟩) ∧
+      HoonMap.get s4.g.tags s1.g.bo = none := by
+    have b2 : s1.g.bo + 1 ≤ s3.g.bo := P23.bo_le
+    have e2 : HoonMap.get (unpM (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩).g) s1.g.bo =
+        some ⟨[], [opE], Termin.hop (renJmp (unproxy s1.g.cond) n1.th)⟩ := by
+      rw [get_unpM_emitS, if_pos rfl]
+      show some (⟨[], [renPole (unproxy s1.g.cond) opE], Termin.hop (renJmp (unproxy s1.g.cond) n1.th)⟩ : Blob) = _
+      rw [hrE s1.g.cond (fun x hx => by rw [F3c]; exact (huE x hx).2)]
+    obtain ⟨K3, e3⟩ := P23.front s1.g.bo _ (Nat.lt_succ_self _) e2
+      (fun e he heq => by have := (G1.ent e he).lt F1.ok; omega)
+    obtain ⟨K4, e4⟩ := P34.front s1.g.bo _ (by omega) e3 (fun e he heq => by
+      rcases (P23.ent e he).1 with h | ⟨e1, he1, ee⟩
+      · have h' : s1.g.bo + 1 ≤ e.o := h
+        omega
+      · have := (G1.ent e1 he1).lt F1.ok
+        omega)
+    refine ⟨⟨K4 ++ K3, _, by rw [e4, List.append_assoc]⟩, ?_⟩
+    rw [P34.tags s1.g.bo (by omega), P23.tags s1.g.bo (Nat.lt_succ_self _)]
+    show HoonMap.get s1.g.tags s1.g.bo = none
+    cases ht : HoonMap.get s1.g.tags s1.g.bo with
+    | none => rfl
+    | some t => exact absurd (F1.ok.tagl _ t ht) (Nat.lt_irrefl _)
   refine ⟨hpre.same (s := s3) hs43 hp3, { toPostN1 := PA4, fam := FA4, names := NA4 }, g4, hbunt,
-    ⟨hEp.1, hEp.2.1, hEp.2.2, hEpF, hEpO, hEpQ⟩, ?_⟩
+    ⟨hEp.1, hEp.2.1, hEp.2.2, hEpF, hEpO, hEpQ, hEpS⟩, ?_⟩
   intro σ w T subj rs n f hopE hW hGT hN hRA hLA hO hF hH hSome
   have W1 := WOld.post F1 hW
   have N1 := NeedsOK.post F1 hN
@@ -428,7 +453,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have hnlo' : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hnlo
   have hnl' : noLax subNed = true := by rw [noLax_ord]; exact hnlo'
   -- the bracket, up to `+lazy-bound`
-  obtain ⟨hp4, PB, gB, hbunt, ⟨hepA, hepB, hepE, hepF, hepO, hepQ⟩, EQB⟩ := bracket_pre (gul := gul) env snd code PreOK.envIf hE hen rq q hq
+  obtain ⟨hp4, PB, gB, hbunt, ⟨hepA, hepB, hepE, hepF, hepO, hepQ, ⟨K7, t7, hepS⟩, hepT⟩, EQB⟩ := bracket_pre (gul := gul) env snd code PreOK.envIf hE hen rq q hq
     (Pole.hme b (flattenNeed subNed) body) rfl hpa hok hG hg hS
     (fun x hx => huX x hx)
     (fun c hc => by
@@ -486,7 +511,8 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (fun _ => ⟨epil, body, rfl⟩) (fun hk => by cases hk)
       (fun _ ep body ha o' c' hc' => by cases ha; exact hepO o' c' hc') (fun _ => rfl)
       (fun hk => by cases hk) (fun _ ep body ha => by cases ha; rfl)
-      (fun _ => par_nil_of_unp G4.th_blk) (fun _ => hnl')).mono
+      (fun _ => par_nil_of_unp G4.th_blk) (fun _ => hnl')
+      (fun _ ep body ha => by cases ha; exact ⟨epi_of_unp hepS rfl, hepT⟩)).mono
       (fun o h => by obtain ⟨_, bd, h⟩ := h; cases h; rfl)
     · intro t ht
       simp [finTargets, jmp0] at ht
