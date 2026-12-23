@@ -109,8 +109,78 @@ theorem bbTopoT_eq (fuel : Nat) (bl : Map Blob) : bbTopoT S fuel bl = bbTopo fue
   intro h _
   exact h
 
+/-!
+## The walk in the shape the link scripts read (run three)
+
+The pill's Nock of `+bb-topo` is three bells: the gate, the trap `dfs-buc`, and the gate that the trap hands to
+`+roll`, which calls the trap again.  `dfsC` is `dfsT` with the variables of the trap apart (`o`, `out`, `saw`: a
+trap's entry states one noun per variable), with the gate of `+roll` a function of its own (`dfsG`, over the walk of
+the fuel below), and with `+get-jmps` AS THE NOCK ANSWERS: the mold `termin` of the Hoon has no `%lti`
+(`termin-out` has), and at a noun that is none of the ten other tags the Nock returns `~` (the last case of the
+`?-` is not tested).  `getJmps` of the model answers `[z, o]` there.  So `dfsC_eq` has ONE condition, that no
+block ends in `%lti` (`Opt.NoLti`): the mold of the sample `blocks=(map @uwoo blob)`.
+-/
+
+/-- `+get-jmps` as the Nock of the pill answers on a `termin-out`: `~` at `%lti`. -/
+def getJmpsH : Termin → List Jmp
+  | Termin.clq _ z o => [z, o]
+  | Termin.eqq _ _ z o => [z, o]
+  | Termin.brn _ z o => [z, o]
+  | Termin.brz _ z o => [z, o]
+  | Termin.hop t => [t]
+  | _ => []
+
+theorem getJmpsH_eq (t : Termin) (h : ∀ n s z o, t ≠ Termin.lti n s z o) : getJmpsH t = getJmps t := by
+  cases t <;> first | rfl | exact absurd rfl (h _ _ _ _)
+
+/-- The gate that `dfs-buc` hands to `+roll`: `?:  (~(has in saw) o1)  [out saw]  dfs-buc(o o1, ..)`, over the
+walk `f` of the fuel below. -/
+def dfsG (f : Nat → List Nat → S → Option (List Nat × S)) (o1 : Nat) (out : List Nat) (saw : S) :
+    Option (List Nat × S) :=
+  if o1 ∈ HoonSet.toList saw then some (out, saw) else f o1 out saw
+
+/-- The trap `dfs-buc` of `+bb-topo`, its variables apart. -/
+def dfsC (bl : Map Blob) : Nat → Nat → List Nat → S → Option (List Nat × S)
+  | 0, _, _, _ => none
+  | n + 1, o, out, saw =>
+    (HoonMap.get bl o).bind fun b =>
+      ((getJmpsH b.fin).foldlM (fun (acc : List Nat × S) j =>
+          dfsG (fun o1 out1 saw1 => dfsC bl n o1 out1 saw1) j.there acc.1 acc.2)
+        (out, HoonSet.put saw o)).map
+        fun r => (o :: r.1, r.2)
+
+/-- `+bb-topo` by `dfsC`. -/
+def bbTopoC (S : Type) [HoonSet S] (fuel : Nat) (bl : Map Blob) : Option (List Nat) :=
+  (dfsC (S := S) bl fuel 0 [] HoonSet.empty).map Prod.fst
+
+/-- **The walk of the scripts IS the twin**, on blocks of the mold: `h` is `Opt.NoLti bl` of
+`lemmas/Ska/OptAliasLti.lean` written out (no block ends in `%lti`; that file is not imported here). -/
+theorem dfsC_eq (bl : Map Blob)
+    (h : ∀ o b, HoonMap.get bl o = some b → ∀ n s z o', b.fin ≠ Termin.lti n s z o') :
+    ∀ (n o : Nat) (out : List Nat) (saw : S),
+    dfsC bl n o out saw = dfsT bl n o (out, saw)
+  | 0, _, _, _ => by simp [dfsC, dfsT]
+  | n + 1, o, out, saw => by
+      rw [dfsC, dfsT]
+      cases hb : HoonMap.get bl o with
+      | none => rfl
+      | some b =>
+        simp only [Option.bind_some]
+        rw [getJmpsH_eq _ (h o b hb)]
+        simp only [dfsG, dfsC_eq bl h n]
+
+/-- **`+bb-topo` of the scripts IS the model**, on blocks of the mold. -/
+theorem bbTopoC_eq (fuel : Nat) (bl : Map Blob)
+    (h : ∀ o b, HoonMap.get bl o = some b → ∀ n s z o', b.fin ≠ Termin.lti n s z o') :
+    bbTopoC S fuel bl = bbTopo fuel bl := by
+  rw [← bbTopoT_eq (S := S)]
+  unfold bbTopoC bbTopoT
+  rw [dfsC_eq bl h]
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.dfsT_rel
 #print axioms Formalization.Link.bbTopoT_eq
+#print axioms Formalization.Link.dfsC_eq
+#print axioms Formalization.Link.bbTopoC_eq

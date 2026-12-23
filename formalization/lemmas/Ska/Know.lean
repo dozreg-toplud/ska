@@ -15,8 +15,8 @@ subject, listing these sites.  A call's product is the code bell's datum's
 product, patched for `k` (`dat`).  A fold drops a computation only when it is
 safe (`+safe-nomm`).
 
-`knowGo` is the model, arm by arm; `none` is a crash of the Hoon (only `res`
-and `+darn:so` can crash here).  The provenance is kept as the Hoon keeps it,
+`knowGo` is the model, arm by arm; `none` is a crash of the Hoon (only `res`,
+`+darn:so` and, at a `%10` of axis `0`, `+edit:pi` can crash here: `darnK`).  The provenance is kept as the Hoon keeps it,
 for `+double-int`.  Not proved yet: that the folded nomm agrees with the
 original on every subject that fits both the bake and the code requirement,
 and that each site's subject fits its `k` (what `Bake.bakeOf_fits` needs).
@@ -39,6 +39,28 @@ def lit : Nomm → Option Noun
 
 /-- The product of a literal, `[&+x ~]`. -/
 def litAnno (x : Noun) : Anno := ⟨Sock.mk Cape.yes x, A 0⟩
+
+/-- The sock of a `%10` in `+know` (Hoon lines 1621, 1622: `(darn:so sock.prod.rec p.p.nomm sock.prod.don)` beside
+`(edit:pi src.prod.rec p.p.nomm src.prod.don)`), with the springs `rp`, `dp` of the two parts.  `none` where the
+Hoon does not return.  That is where `+darn:so` does not (`So.darn`: at axis `0` it returns `%void` at a `%void`,
+`*sock` at two socks `[%| *]`, and runs `(cap 0)` otherwise), and ALSO at axis `0` with a spring that is not `~`:
+`+edit:pi` (line 524) returns `~` at two springs `~` and otherwise runs `(cap 0)` in its loop, where the model's
+`Pi.edit` returns a junk `A 0`.  The guard is exact (track GRD, 2026-12-23); the axis `0` is excluded on the
+totality side by `NoAx0` (`knowGo_nf_some`). -/
+def darnK (rs : Sock) (rp : Noun) (ax : Nat) (ds : Sock) (dp : Noun) : Option Sock :=
+  if ax = 0 ∧ ¬ (rp = A 0 ∧ dp = A 0) then Option.none else So.darn rs ax ds
+
+theorem darnK_some {rs ds s : Sock} {rp dp : Noun} {ax : Nat} (h : darnK rs rp ax ds dp = some s) :
+    So.darn rs ax ds = some s := by
+  unfold darnK at h
+  split at h
+  · cases h
+  · exact h
+
+theorem darnK_of_ne (rs ds : Sock) (rp dp : Noun) {ax : Nat} (hax : ax ≠ 0) :
+    darnK rs rp ax ds dp = So.darn rs ax ds := by
+  unfold darnK
+  rw [if_neg (fun h => hax h.1)]
 
 /-- `+know` on a nomm, the subject's sock-anno `sub` and the sites so far:
 the folded nomm, its product, and the sites (latest first).  `fold` is the
@@ -114,7 +136,7 @@ def knowGo (fold : Bool) (dat : Bell → Option Datum) (res : Bell → Sock → 
     match l with
     | some u => some ((Nomm.n1 u, litAnno u), rc.2)
     | none =>
-      (So.darn rc.1.2.sock ax dn.1.2.sock).map fun s =>
+      (darnK rc.1.2.sock rc.1.2.src ax dn.1.2.sock dn.1.2.src).map fun s =>
       ((Nomm.n10 ax dn.1.1 rc.1.1, ⟨s, Pi.edit rc.1.2.src ax dn.1.2.src⟩), rc.2)
   | Nomm.n11s tag q body, sub, st =>
     (knowGo fold dat res q sub st).map fun qq =>
