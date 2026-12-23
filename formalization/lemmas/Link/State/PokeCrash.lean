@@ -1,33 +1,36 @@
 import lemmas.Link.State.PokeArm
+import lemmas.Link.State.CodeCell
+import lemmas.Total.CodeClosed
 import lemmas.Compiler.OvumMold
 import lemmas.Total.DireRet
 import lemmas.Fin.FinSoftStatic
 
 /-!
-# The domain of the pill's poke, as far as it is proved (track ST, run two, 2026-12-23)
+# The domain of the pill's poke, as far as it is proved (track ST, runs two and three, 2026-12-23)
 
-`hpm_of_links` (`PokeArm.lean`) asks for a `PokeDom`: where the model's poke returns, and that outside it neither
-the model nor the Nock does.  Here the domain of the pill (`DomP`) and its fields, kind by kind:
+`hpm_of_links` (`PokeArm.lean`) asks for a `PokeDom`: where the model's poke returns, that outside it the model
+does not, and that outside it the Nock does not on an ovum from outside (`%full`, `%fast`).  Here the domain of the
+pill (`DomP`) and its fields, kind by kind:
 
 | kind | in the domain | the model returns there | outside: the model | outside: the Nock |
 |---|---|---|---|---|
 | `%full s f` | `f` is a cell | `pokeP_full_some` (`fullAnswersJ`) | `pokeP_full_atom` (F1) | `pokeN_full_atom` (`+validate-ovum`, the mold `fol=^`) |
-| `%dire b m` | `b` has code | `pokeP_dire_some` (`direAnswersN`) | OWED (`direNoCode`) | invalid bell: `pokeN_dire_bad` (`pokeDireBad`); valid bell with no code: OWED (`direNoCode`) |
+| `%dire b m` | `b` has code | `pokeP_dire_some` (`direAnswersN`) | `Total.dire_code` (it returns only at a bell with code) | NOT ASKED: the link is one-way at a `%dire` (run three) |
 | `%fast r p` | the model returns | by definition | by definition | OWED (`fastCrash`) |
 | `%jets p` | not issued | | | |
 
-**`PokeOwed`**: the three facts that are not theorems yet, each one field.
+**`PokeOwed`**: the one fact that is not a theorem yet.
 
-* `codeCell`: a bell with code has a cell formula.  With `code_notVoid` (a theorem: `InvB.bellNV` is in the
-  invariant) it is "a bell with code is one that `+validate-bell` accepts".  A fact of the model's scan (the root has
-  a cell formula since F1; a callee is `⟨less, C fa fb⟩`, `Ana.callStep`); the analysis loop's invariant `CInv`
-  (`lemmas/Ska/ConvInv.lean` 313) has the clause `nv` for the sock and none for the formula.
-* `direNoCode`: at a bell with no code the model's `%dire` poke is `none`, and where `+validate-bell` accepts the
-  bell the Nock of `+poke` does not return (the Hoon crashes inside `+inlined`, under `+compile-scc-in`).
 * `fastCrash`: where the model's `%fast` poke is `none`, the Nock of `+poke` does not return (the mold of the ovum,
   or a `?>` of `+register-template` under the roll).
 
-**`hpm_of_poke`**: `hpm` from the one-way link of `s2/poke`, `PokeOwed`, and the top's own `hW`, `hWN`.
+GONE from it: `codeCell` (a theorem of track CC: `codeCell_ok`, `lemmas/Link/State/CodeCell.lean`, a clause of
+`OkX`), and `direNoCode` (run three: the `%dire` half of the pill link is one-way, the interpreter pokes `%dire`
+only at the bells of the call ops of straights that a poke returned, where the model returns:
+`lemmas/Link/State/DireClosed.lean`).  `pokeN_dire_bad` (the Nock at a bell that `+validate-bell` refuses) stays
+a theorem, off the path.
+
+The domain record is `domP`; the top (`hpm_of_poke`, `fullTopL`) is in `lemmas/Link/State/PokeTop.lean`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -113,18 +116,8 @@ theorem code_notVoid {st : SX} (hI : InvP st) {b : Bell} {e : VarEntry FinMap}
 
 /-! ## What is owed -/
 
-/-- **The facts of the poke's domain that are not theorems yet.** -/
+/-- **The fact of the poke's domain that is not a theorem yet.** -/
 structure PokeOwed : Prop where
-  /-- A bell with code has a formula that is a cell.  (Its sock is not `%void`: `code_notVoid`, a theorem.) -/
-  codeCell : ∀ (st : SX), InvP st → OkX st → ∀ (b : Bell) e, Treap.get st.long.code b = some e →
-    ∃ f g, b.fol = Noun.cell f g
-  /-- `%dire` at a bell with no code: the model is `none`; and where `+validate-bell` accepts the bell, the Nock of
-  `+poke` does not return.  (Where it refuses the bell: `pokeN_dire_bad`.) -/
-  direNoCode :
-    (∀ (st : SX) (b : Bell) (m : Bool), InvP st → OkX st → Treap.get st.long.code b = none →
-      pokeP st (Ovum.dire b m) = none) ∧
-    ∀ (cr : Noun) (st : SX) (b : Bell) (m : Bool), CorIn cr → bridge.dec cr = some st → InvP st →
-      Accepted (Ovum.dire b m) → Treap.get st.long.code b = none → pokeN cr (Ovum.dire b m).toNoun = none
   /-- `%fast` where the model is `none`: the Nock of `+poke` does not return. -/
   fastCrash : ∀ (cr : Noun) (st : SX) (r : Bool) (p : Noun), CorIn cr → bridge.dec cr = some st → InvP st →
     pokeP st (Ovum.fast r p) = none → pokeN cr (Ovum.fast r p).toNoun = none
@@ -151,7 +144,7 @@ def domP (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) (O : PokeOwed) : Po
     | full s f => exact hD
     | dire b m =>
       obtain ⟨e, he⟩ := hD
-      obtain ⟨f, g, hf⟩ := O.codeCell st hI hok b e he
+      obtain ⟨f, g, hf⟩ := codeCell_ok hok he
       have hv := code_notVoid hI he
       obtain ⟨l, fo⟩ := b
       cases l with
@@ -174,46 +167,32 @@ def domP (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) (O : PokeOwed) : Po
       | atom a => exact pokeP_full_atom st s a
       | cell a b => exact absurd ⟨a, b, rfl⟩ hD
     | dire b m =>
-      have hn : Treap.get st.long.code b = none := by
-        cases e : Treap.get st.long.code b with
-        | none => rfl
-        | some x => exact absurd ⟨x, e⟩ hD
-      exact O.direNoCode.1 st b m hI hok hn
+      cases e : pokeP st (Ovum.dire b m) with
+      | none => rfl
+      | some q =>
+        exact absurd (dire_code (stepArms_I a0P (envTop softSpotP) foldP frozenP) (hI.1.1.at (A 0)).n
+          (out := q.1) (st' := q.2) e).2.2 hD
     | fast r p =>
       cases e : pokeP st (Ovum.fast r p) with
       | none => rfl
       | some q => exact absurd ⟨q, e⟩ hD
     | jets p => exact absurd hiss (not_issued_jets p)
-  crash := fun cr st ov hc hd hI hiss hD => by
+  crash := fun cr st ov hc hd hI hout hD => by
     cases ov with
     | full s f =>
       cases f with
       | atom a => exact pokeN_full_atom hc s a
       | cell a b => exact absurd ⟨a, b, rfl⟩ hD
     | dire b m =>
-      have hn : Treap.get st.long.code b = none := by
-        cases e : Treap.get st.long.code b with
-        | none => rfl
-        | some x => exact absurd ⟨x, e⟩ hD
-      by_cases ha : Accepted (Ovum.dire b m)
-      · exact O.direNoCode.2 cr st b m hc hd hI ha hn
-      · exact pokeN_dire_bad hc b m ha
+      rcases hout with ⟨s, f, e⟩ | ⟨r, q, e⟩ <;>
+        simp [Ovum.toNoun, T3, Tag.dire, Ska.full, Ska.fast] at e
     | fast r p =>
       have hn : pokeP st (Ovum.fast r p) = none := by
         cases e : pokeP st (Ovum.fast r p) with
         | none => rfl
         | some q => exact absurd ⟨q, e⟩ hD
       exact O.fastCrash cr st r p hc hd hI hn
-    | jets p => exact absurd hiss (not_issued_jets p)
-
-/-- **`hpm` FROM THE LINK OF `+poke` AND WHAT IS OWED.** -/
-theorem hpm_of_poke (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) (hL : PokeLink) (O : PokeOwed) :
-    PokeModelAt (pkTop bridge a0P softSpotP foldP frozenP) (invTop bridge a0P softSpotP foldP frozenP) :=
-  hpm_of_links hL (domP hW hWN O)
-
-/-- **`Ska.Full` from the link of `+poke`, what is owed, and the walk's two premises.** -/
-theorem fullTopL (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) (hL : PokeLink) (O : PokeOwed) : Ska.Full :=
-  fullTopP (hpm_of_poke hW hWN hL O) hW hWN
+    | jets p => exact absurd (Ska.issued_of_outer hout) (not_issued_jets p)
 
 end Top
 end SkaModel
@@ -222,5 +201,4 @@ end Formalization
 #print axioms Formalization.SkaModel.Top.pokeN_full_atom
 #print axioms Formalization.SkaModel.Top.pokeN_dire_bad
 #print axioms Formalization.SkaModel.Top.pokeP_dire_some
-#print axioms Formalization.SkaModel.Top.hpm_of_poke
-#print axioms Formalization.SkaModel.Top.fullTopL
+#print axioms Formalization.SkaModel.Top.domP

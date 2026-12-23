@@ -10,7 +10,7 @@ import lemmas.Link.State.Bridge
 `H := Unit`, `hot := ()`, `B := bridge`, with `hd0` discharged by the theorem `Frame.bridge_hd0`.
 
 Binders gone from the list of what is owed: the data `M`, `H`, `B`, `hot`, and `hd0`.  What is left: the data
-`A0`, `softSpot`, `fold`, `frozen`; `hpm` (the pill link, stated through `pkTop bridge ..` and `invTop bridge ..`:
+`A0`, `softSpot`, `fold`, `frozen`; `hpm` (the pill link, `Assembly.PokeModel (pkTop bridge ..)`:
 the pill's `+poke` leaves the core `bridge.enc cr ov p st'`, `Frame.bridge_enc`); `hW`, `hWN`.
 -/
 
@@ -39,9 +39,10 @@ theorem fullTopB
     (softSpot : Noun → Option Noun)
     -- DATA: the two flags of the analysis.
     {fold frozen : Bool}
-    -- OWED, owner PIL: the pill's `+poke` computes the poke of the instance on every issued ovum, at every core
-    -- that keeps what the interpreter reads and that `bridge.dec` reads as a state with `InvGL` and `StaticX`.
-    (hpm : PokeModelAt (pkTop bridge A0 softSpot fold frozen) (invTop bridge A0 softSpot fold frozen))
+    -- OWED, owner PIL / ST: the pill link of `+poke` (`Assembly.PokeModel`): an invariant of the cores with the
+    -- laws of the one-way `%dire`, and at its cores the pill's `+poke` computes the poke of the instance (an
+    -- equality on `%full` and `%fast`, one-way on `%dire`).
+    (hpm : Assembly.PokeModel (pkTop bridge A0 softSpot fold frozen))
     -- OWED, owner RN1.
     (hW : Total.WalkPreRest)
     -- OWED, owner RN1.

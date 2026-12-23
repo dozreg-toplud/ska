@@ -75,13 +75,14 @@ FROM `Gap` TO `Full`, WHAT IS READ AND ITS STATUS (nothing in this step is owed)
 * `Assembly.CueLink` (the pill's `+cue` is `cue` of `core/Cue.lean`): theorem `Assembly.cueLink`.
 * `Assembly.OvumMold` (the mold `ovum` of the pill): theorem `Assembly.ovumMold`, read inside `Gap.reach` and the
   three statements.
-* `Assembly.MookOther`, `PokeDireBad`, `listMoldIs`: theorems, read inside `Assembly.reach_model`.
+* `PokeDireBad`, `listMoldIs`: theorems, read inside `Assembly.reach_model`.  (`Assembly.MookOther` is off the
+  path since the one-way `%dire`: `Reach.run` runs `+eval-mook` on the tone of its own `+eval-top`.)
 * `Assembly.InvKept` (`%fast` keeps the invariant), `Assembly.InvStart` (the invariant at the pill's `cor`),
   `Assembly.Halting`, `Assembly.Contract`: FIELDS of `Gap`, which `gapOptC` gives (`fastKeepsQM`; `invQM_emptyN`
   through `hd0`; `fullAnswers` of the totality track; `soundOptC`).
-* `Ska.Issued` (the ova a poke is asked at: `%full` and `%fast` from outside, `%full` and `%dire` by the
-  interpreter) is inside the binder `hpm`: the pill's `+poke` is asked at issued ova only.
-* `Assembly.PokeModel` itself, a field of `Gap`: `pokeModel_of_at` from the binder `hpm`, here.
+* `Assembly.PokeModel` itself, a field of `Gap`, is the binder `hpm`: the pill's `+poke` is asked at issued ova
+  only (`%full` and `%fast` from outside: an equality; `%dire` by the interpreter: one-way), at the cores of an
+  invariant with the laws `SkaModel.DireG` (`pokeModel_of_at` builds it).
 -/
 
 set_option linter.unusedSectionVars false
@@ -126,59 +127,35 @@ def invTop (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M Total.Regs) H (CRX
   InvFr B (fun st => InvGL (M := M) (H := H) libP
     (pokeSF (armsI A0 (envTop softSpot) fold frozen) (optArm passesH)) st ∧ StaticX st)
 
-/-! ## The pill link at the cores of the invariant is the pill link -/
+/-! ## The pill link at the cores of an invariant -/
 
-/-- **The pill link at the cores of an invariant**: `Assembly.PokeModel` (the pill's `+poke` computes `pk` on
-every issued ovum at every core with `CorIn`) asked only where `InvC` holds. -/
-def PokeModelAt (pk : Noun → Ovum → Option (Prod TM × Noun)) (InvC : Noun → Prop) : Prop :=
-  ∀ cr, CorIn cr → InvC cr → ∀ ov : Ovum, Ska.Issued ov.toNoun →
-    pokeN cr ov.toNoun = (pk cr ov).map fun r => C r.1.toNoun r.2
+/-- **The pill link at the cores of an invariant `K`**: at every core with `CorIn` and `K`, the pill's `+poke` is
+the model `pk` as `Compiler.PokeAt` says: an equality of options on the ova from outside (`%full`, `%fast`), and
+one-way on a `%dire` (where the model returns, the Nock returns that). -/
+def PokeModelAt (pk : Noun → Ovum → Option (Prod TM × Noun)) (K : Noun → Prop) : Prop :=
+  ∀ cr, CorIn cr → K cr → PokeAt pk cr
 
-/-- `PokeModelAt` is weaker than `PokeModel`. -/
-theorem PokeModelAt.ofModel {pk : Noun → Ovum → Option (Prod TM × Noun)} {InvC : Noun → Prop}
-    (h : Assembly.PokeModel pk) : PokeModelAt pk InvC := fun cr hc _ ov hiss => h cr hc ov hiss
-
-/-- **Every core that the pill's `cor` becomes by issued pokes of the Nock keeps what the interpreter reads and
-has the invariant**, when the invariant holds at `cor`, the model's pokes keep it and the Nock's poke is the
-model's at the cores that have it. -/
-theorem reach_corIn_inv {pk : Noun → Ovum → Option (Prod TM × Noun)} {InvC : Noun → Prop}
-    (hP : PokeSteps pk InvC) (hfast : Assembly.InvKept pk InvC) (h0 : Assembly.InvStart InvC)
-    (hAt : PokeModelAt pk InvC) : ∀ cr, PokeReach cr → CorIn cr ∧ InvC cr := by
-  intro cr h
-  induction h with
-  | start => exact ⟨Assembly.corIn_cor, h0⟩
-  | @poke c ovo p c' _ hn hiss ih =>
-    obtain ⟨hc, hI⟩ := ih
-    obtain ⟨ov, rfl⟩ := Assembly.pokeValid Assembly.ovumMold c hc ovo _ hn
-    have e := hAt c hc hI ov hiss
-    rw [hn] at e
-    cases e1 : pk c ov with
-    | none => rw [e1] at e; cases e
-    | some r =>
-      rw [e1, Option.map_some, Option.some.injEq, Noun.cell.injEq] at e
-      obtain ⟨-, rfl⟩ := e
-      refine ⟨(pokeIs_of_frame hc (pokeFrame_corIn hc) (hAt c hc hI)).2 ov r e1 hiss, ?_⟩
-      rcases iss_cases hiss with ⟨s, f, rfl⟩ | ⟨rs, q, rfl⟩ | ⟨b, m, rfl⟩
-      · exact (hP.full c s f r.1 r.2 hI e1).1
-      · exact hfast c rs q r.1 r.2 hI e1
-      · exact (hP.dire c b m r.1 r.2 hI e1).1
-
-/-- **`Assembly.PokeModel` from the link at the cores of the invariant.** -/
-theorem pokeModel_of_at {pk : Noun → Ovum → Option (Prod TM × Noun)} {InvC : Noun → Prop}
-    (hP : PokeSteps pk InvC) (hfast : Assembly.InvKept pk InvC) (h0 : Assembly.InvStart InvC)
-    (hAt : PokeModelAt pk InvC) : Assembly.PokeModel pk :=
-  fun cr hc ov hiss => hAt cr hc (reach_corIn_inv hP hfast h0 hAt cr hc.2.2).2 ov hiss
+/-- **`Assembly.PokeModel` from the link at the cores of an invariant** that holds at the pill's `cor` and has the
+laws of the one-way `%dire` (`SkaModel.DireG`) with some predicate `P` of good bells.  (Until track ST's run
+three this was an induction over the pokes of the Nock, `reach_corIn_inv`: "every core with `CorIn` has the
+invariant".  With a one-way `%dire` that induction is not available, a Nock `%dire` poke may return where the
+model does not; the invariant is carried along `Reach` by `Compiler.outer_keeps` and the model's run instead,
+inside `Assembly.reach_model`.) -/
+theorem pokeModel_of_at {pk : Noun → Ovum → Option (Prod TM × Noun)} {K : Noun → Prop} {P : Noun → Bell → Prop}
+    (hK0 : K cor) (hG : DireG pk K P) (hAt : PokeModelAt pk K) : Assembly.PokeModel pk :=
+  ⟨K, P, hK0, hG, hAt⟩
 
 /-! ## The top -/
 
 /-- **`Assembly.Gap` at the pill's library**: the record of `gapOptC` at `libP` and `envTop`, built here over the
 frame bridge (`FrBridge`: `sound_fr`, `halting_fr`, `invKept_fr`, `invStart_fr`, with `okKeptX`) from the
 state-level theorems that `gapOptC` reads; the three facts of the library and the two equations of the environment
-discharged, the pill link asked at the cores of the invariant. -/
+discharged; the pill link is `Assembly.PokeModel` (an invariant with the laws of the one-way `%dire`, and the
+link at its cores: `pokeModel_of_at`). -/
 theorem gapTop (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
     (softSpot : Noun → Option Noun) {fold frozen : Bool} {hot : H}
     (hd0 : B.dec cor = some (emptyN hot))
-    (hpm : PokeModelAt (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen))
+    (hpm : Assembly.PokeModel (pkTop B A0 softSpot fold frozen))
     (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) :
     Assembly.Gap libP (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen) := by
   have hW' := Total.walkPre_of_rest hW
@@ -197,7 +174,7 @@ theorem gapTop (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M Total.Regs) H 
   have h0 : Assembly.InvStart (invTop B A0 softSpot fold frozen) :=
     invStart_fr B hd0 ⟨invGL_emptyN A0 libP (envTop softSpot) fold frozen _ hot, invQM_emptyN _ _ libP hot⟩
   exact
-    { pokeModel := pokeModel_of_at hS.toPokeSteps hF h0 hpm
+    { pokeModel := hpm
       contract := hS
       halting := halting_fr B (fun st s f₁ f₂ hI =>
         fullAnswersJ A0 (envTop_he softSpot) (envTop_registerFast softSpot)
@@ -228,9 +205,10 @@ theorem fullTop
     {fold frozen : Bool} {hot : H}
     -- OWED, owner PIL (brief PIL4, item 5): the pill's inner core `cor` reads as the EMPTY state of the model.
     (hd0 : B.dec cor = some (emptyN hot))
-    -- OWED, owner PIL, the largest piece: the pill's `+poke` computes the poke of the instance on every issued
-    -- ovum, at every core that keeps what the interpreter reads AND reads as a state with `InvGL` and `StaticX`.
-    (hpm : PokeModelAt (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen))
+    -- OWED, owner PIL / ST, the largest piece: the pill link of `+poke` (`Assembly.PokeModel`): an invariant of
+    -- the cores with the laws of the one-way `%dire`, and at its cores the pill's `+poke` computes the poke of
+    -- the instance: an equality on `%full` and `%fast`, one-way on `%dire`.
+    (hpm : Assembly.PokeModel (pkTop B A0 softSpot fold frozen))
     -- OWED, owner RN1 (the walk at mono `&`; carried by TOT's `walkPre_of_rest`): three fields of `PreOpt` left
     -- (`proxy`, `view`, `cel`).
     (hW : Total.WalkPreRest)

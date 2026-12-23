@@ -160,8 +160,9 @@ list of arguments, the poke `%dire` of the bell, the arguments in registers,
 `leaf+"####"`. -/
 theorem eval_rend_meaf_le (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (hst : SoftTankIs lib layer4) (hlist : ListMoldIs)
-    (cr : Noun) (hc : CorIn cr) (m : Nat) (hd tl : Noun) (r : Noun × Noun)
+    {K : Noun → Prop} {P : Noun → Bell → Prop}
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hst : SoftTankIs lib layer4) (hlist : ListMoldIs)
+    (cr : Noun) (hc : CorIn cr) (hK : K cr) (m : Nat) (hd tl : Noun) (r : Noun × Noun)
     (h : evalRend lib (SkaModel.interp lib pk m) m cr (Tag.meaf, C hd tl) = some r) :
     nock (rendS cr Tag.meaf (C hd tl)) eval_rend.battery = some (C r.1 r.2) ∧ CorIn r.2 := by
   have hne : ¬ Tag.meaf = Tag.meac := by decide
@@ -169,10 +170,10 @@ theorem eval_rend_meaf_le (lib : Lib) (hslam : SlamIsNock lib)
   obtain ⟨vs, e1, a, e2, ⟨ton, cr''⟩, e3, h⟩ := h
   have ha := bell_ofNoun_toNoun e2
   subst ha
-  obtain ⟨Ob, hOb, e3'⟩ := interp_call_le lib hslam pk hpk m _ _ _ _ _ _ _ e3
+  obtain ⟨Ob, hOb, e3'⟩ := interp_call_le lib hslam pk hpk hG.keep m _ _ _ _ _ _ _ e3
   obtain ⟨b, c, new, cr', b0, e4, e5, e6⟩ := callBody_some e3'
-  have hc' := (hpk cr hc).2 _ _ e4 (iss_dire _ _)
-  obtain ⟨hB, hC⟩ := hOb cr' hc' _ _ _ _ _ _ _ e6
+  have hc' := (hpk cr hc hK).2 _ _ e4 (iss_dire _ _)
+  obtain ⟨hB, hC⟩ := hOb cr' hc' (hG.keep.dire _ _ _ _ _ hK e4) _ _ _ _ _ _ _ e6
   have hl4 : slot? (read.layer2.axis / 4) (icore cr) = some layer4 := hc.2.1
   have hl2 : slot? read.layer2.axis (icore cr) = some layer2 := hc.1
   have hl1 := slot_tail_of hc.1 layer2_layer1
@@ -185,9 +186,8 @@ theorem eval_rend_meaf_le (lib : Lib) (hslam : SlamIsNock lib)
   simp only [read.layer2.axis, icore, Nat.reduceDiv, nock_exec] at hl4' hl2' hl4'' hl2''
   have hlm := hlist tl
   simp [listMoldF, nock_exec, e1] at hlm
-  have hp := (hpk cr hc).1 (Ovum.dire a false) (iss_dire _ _)
-  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire, e4,
-    Option.map_some] at hp
+  have hp := (hpk cr hc hK).1.2 a false _ e4
+  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hp
   have hloop := eval_rend_loop cr' hc' (SkaModel.Prod.toNoun (SkaModel.Prod.ir b c new))
     (C (A Tag.meaf) (C a.toNoun tl)) vs 0 HoonMap.empty
   rw [show regsFrom 0 vs HoonMap.empty = regsOf vs from rfl] at hloop
@@ -229,23 +229,26 @@ theorem eval_rend_meaf_le (lib : Lib) (hslam : SlamIsNock lib)
 on. -/
 theorem eval_blob_to_model (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (cr : Noun) (hc : CorIn cr) (regs : TreapMap mugF (Option Noun))
+    {K : Noun → Prop} {P : Noun → Bell → Prop}
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (cr : Noun) (hc : CorIn cr) (hK : K cr) (regs : TreapMap mugF (Option Noun))
     (trace : Trace) (b : Blob) (s : Straight (TreapMap mugF)) (params : List (Option Nat))
-    (scry x : Noun) (h : nock (blobS cr regs trace b s params scry) eval_blob.battery = some x) :
+    (scry x : Noun) (hs : StrG (P cr) s) (hb : BlobG (P cr) b) (h : nock (blobS cr regs trace b s params scry) eval_blob.battery = some x) :
     ∃ r, x = resN r ∧ CorIn r.2 ∧
       Ev (fun m => execBlob lib (SkaModel.interp lib pk m) s scry cr regs trace b params) r := by
   obtain ⟨k, hk⟩ := iterN_complete h
-  obtain ⟨r, hr⟩ := (interp_ge lib hslam pk hpk k).2.1 cr hc regs trace b s params scry x hk
-  obtain ⟨rfl, hc'⟩ := blob_val lib hslam pk hpk hc hr hk
+  obtain ⟨r, hr⟩ := (interp_ge lib hslam pk hpk hG k).2.1 cr hc hK regs trace b s params scry x hs hb hk
+  obtain ⟨rfl, hc'⟩ := blob_val lib hslam pk hpk hG.keep hc hK hr hk
   exact ⟨r, rfl, hc', hr⟩
 
 set_option maxHeartbeats 8000000 in
-/-- What the pill renders of a `%meaf` frame, the model renders from some
-level on. -/
+/-- What the pill renders of a `%meaf` frame whose bell, as `+validate-bell` reads it,
+is good at the core, the model renders from some level on. -/
 theorem eval_rend_meaf_ge (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (hlist : ListMoldIs) (cr : Noun) (hc : CorIn cr)
-    (hbad : PokeDireBad cr) (dat x : Noun)
+    {K : Noun → Prop} {P : Noun → Bell → Prop}
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hlist : ListMoldIs) (cr : Noun) (hc : CorIn cr)
+    (hK : K cr) (hbad : PokeDireBad cr) (dat x : Noun)
+    (hfr : ∀ hd tl a, dat = C hd tl → Bell.ofNoun? hd = some a → P cr a)
     (h : nock (rendS cr Tag.meaf dat) eval_rend.battery = some x) :
     ∃ v, Ev (fun m => evalRend lib (SkaModel.interp lib pk m) m cr (Tag.meaf, dat)) v := by
   have hne : ¬ Tag.meaf = Tag.meac := by decide
@@ -275,20 +278,15 @@ theorem eval_rend_meaf_ge (lib : Lib) (hslam : SlamIsNock lib)
     simp only [pokeN, Ska.axPoke, flag, Bool.false_eq_true, if_false, Tag.dire] at hw
     simp [hw] at h
   | some a =>
+  have hPa : P cr a := hfr hd tl a rfl e2
   have ha := bell_ofNoun_toNoun e2
   subst ha
-  have hp := (hpk cr hc).1 (Ovum.dire a false) (iss_dire _ _)
+  obtain ⟨⟨p, cr'⟩, e4⟩ := hG.answered cr a false hK hPa
+  have hp := (hpk cr hc hK).1.2 a false _ e4
   simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hp
-  cases e4 : pk cr (Ovum.dire a false) with
-  | none =>
-    exfalso
-    rw [e4] at hp
-    simp [hp] at h
-  | some pr =>
-  obtain ⟨p, cr'⟩ := pr
-  rw [e4, Option.map_some] at hp
   simp [hp] at h
-  have hc' := (hpk cr hc).2 _ _ e4 (iss_dire _ _)
+  have hc' := (hpk cr hc hK).2 _ _ e4 (iss_dire _ _)
+  have hK' : K cr' := hG.keep.dire _ _ _ _ _ hK e4
   have hl2' : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
   simp only [read.layer2.axis, icore, nock_exec] at hl2'
   rcases p with _ | ⟨b, c, new⟩ | ps
@@ -320,8 +318,9 @@ theorem eval_rend_meaf_ge (lib : Lib) (hslam : SlamIsNock lib)
     simp [SkaModel.Prod.toNoun, nock_exec, Tag.ir, hloop, Straight.toNoun, hl2', by.arm_at, by_arm,
       by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg, eval_blob.arm, eB] at h
   | some y =>
+  have hs := hG.good _ _ _ _ _ _ hK (Or.inl ⟨a, _, rfl⟩) e4
   obtain ⟨⟨ton, cr''⟩, -, -, m0, hm⟩ :=
-    eval_blob_to_model lib hslam pk hpk cr' hc' _ _ _ _ _ _ _ eB
+    eval_blob_to_model lib hslam pk hpk hG cr' hc' hK' _ _ _ _ _ _ _ (hs) (hs _ _ e5) eB
   apply ev_of (m0 + 1)
   · intro m hm'
     obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
@@ -335,9 +334,10 @@ theorem eval_rend_meaf_ge (lib : Lib) (hslam : SlamIsNock lib)
 renders, and it returns a core that keeps layers 2 and 4. -/
 theorem eval_rend_le (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (hrb : RendBaseIs lib layer4)
+    {K : Noun → Prop} {P : Noun → Bell → Prop}
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
-    (cr : Noun) (hc : CorIn cr) (m : Nat) (fr : Frame) (r : Noun × Noun)
+    (cr : Noun) (hc : CorIn cr) (hK : K cr) (m : Nat) (fr : Frame) (r : Noun × Noun)
     (h : evalRend lib (SkaModel.interp lib pk m) m cr fr = some r) :
     nock (rendS cr fr.1 fr.2) eval_rend.battery = some (C r.1 r.2) ∧ CorIn r.2 := by
   obtain ⟨tag, dat⟩ := fr
@@ -351,7 +351,7 @@ theorem eval_rend_le (lib : Lib) (hslam : SlamIsNock lib)
     rcases dat with da | ⟨hd, tl⟩
     · have hne : ¬ Tag.meaf = Tag.meac := by decide
       simp [evalRend, hne] at h
-    exact eval_rend_meaf_le lib hslam pk hpk hst hlist cr hc m hd tl r h
+    exact eval_rend_meaf_le lib hslam pk hpk hG hst hlist cr hc hK m hd tl r h
   simp only [evalRend, h1, h2, if_false, Option.map_eq_some_iff] at h
   obtain ⟨t, ht, rfl⟩ := h
   refine ⟨eval_rend_mook_some cr hc tag dat t h1 h2 ?_, hc⟩
@@ -361,9 +361,11 @@ theorem eval_rend_le (lib : Lib) (hslam : SlamIsNock lib)
 on. -/
 theorem eval_rend_ge (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (hrb : RendBaseIs lib layer4)
+    {K : Noun → Prop} {P : Noun → Bell → Prop}
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
-    (cr : Noun) (hc : CorIn cr) (hbad : PokeDireBad cr) (fr : Frame) (x : Noun)
+    (cr : Noun) (hc : CorIn cr) (hK : K cr) (hbad : PokeDireBad cr) (fr : Frame) (x : Noun)
+    (hfr : fr.1 = Tag.meaf → ∀ hd tl a, fr.2 = C hd tl → Bell.ofNoun? hd = some a → P cr a)
     (h : nock (rendS cr fr.1 fr.2) eval_rend.battery = some x) :
     ∃ v, Ev (fun m => evalRend lib (SkaModel.interp lib pk m) m cr fr) v := by
   obtain ⟨tag, dat⟩ := fr
@@ -372,7 +374,7 @@ theorem eval_rend_ge (lib : Lib) (hslam : SlamIsNock lib)
     exact ⟨(rendProduct lib dat, cr), 0, fun m _ => by simp [evalRend]⟩
   by_cases h2 : tag = Tag.meaf
   · subst h2
-    exact eval_rend_meaf_ge lib hslam pk hpk hlist cr hc hbad dat x h
+    exact eval_rend_meaf_ge lib hslam pk hpk hG hlist cr hc hK hbad dat x (hfr rfl) h
   cases e : nock (C mook.battery (C (Tone.two [(tag, dat)]).toNoun layer4)) mook.battery with
   | none =>
     rw [eval_rend_mook_none cr hc tag dat h1 h2 e] at h
@@ -398,28 +400,29 @@ set_option maxHeartbeats 4000000 in
 returns. -/
 theorem eval_mook_loop_le (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (hrb : RendBaseIs lib layer4)
+    {K : Noun → Prop} {P : Noun → Bell → Prop}
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
     (m : Nat) (yel ton : Noun) :
-    ∀ (l : Trace) (out : List Noun) (cr : Noun), CorIn cr → ∀ r,
+    ∀ (l : Trace) (out : List Noun) (cr : Noun), CorIn cr → K cr → ∀ r,
       evalMookLoop lib (SkaModel.interp lib pk m) m cr l out = some r →
       nock (mookLoopS out l yel ton cr) eval_mook.loop2 = some (C (C (A 2) (listNoun id r.1)) r.2) ∧
         CorIn r.2 := by
   intro l
   induction l with
   | nil =>
-    intro out cr hc r h
+    intro out cr hc hK r h
     simp only [evalMookLoop, Option.some.injEq] at h
     subst h
     refine ⟨?_, hc⟩
     nock_open eval_mook.loop2
     simp [nock_exec, listNoun]
   | cons fr rest ih =>
-    intro out cr hc r h
+    intro out cr hc hK r h
     simp only [evalMookLoop, Option.bind_eq_some_iff] at h
     obtain ⟨⟨tank, cr'⟩, e1, h⟩ := h
-    obtain ⟨hR, hc'⟩ := eval_rend_le lib hslam pk hpk hrb hst hm hlist cr hc m fr _ e1
-    obtain ⟨hI, hC⟩ := ih (tank :: out) cr' hc' r h
+    obtain ⟨hR, hc'⟩ := eval_rend_le lib hslam pk hpk hG hrb hst hm hlist cr hc hK m fr _ e1
+    obtain ⟨hI, hC⟩ := ih (tank :: out) cr' hc' (evalRend_tr lib hG hK e1).1 r h
     refine ⟨?_, hC⟩
     have harm := eval_rend.arm_at cr
     simp only [eval_rend.axis] at harm
@@ -429,21 +432,22 @@ theorem eval_mook_loop_le (lib : Lib) (hslam : SlamIsNock lib)
 
 
 set_option maxHeartbeats 4000000 in
-/-- What the pill's loop of `+eval-mook` returns, the model's loop returns from
-some level on. -/
+/-- What the pill's loop of `+eval-mook` returns on frames whose `%meaf` bells are good
+at the core, the model's loop returns from some level on. -/
 theorem eval_mook_loop_ge (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (hrb : RendBaseIs lib layer4)
+    {K : Noun → Prop} {P : Noun → Bell → Prop}
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
     (hbad : ∀ cr, CorIn cr → PokeDireBad cr) (yel ton : Noun) :
-    ∀ (l : Trace) (out : List Noun) (cr : Noun), CorIn cr → ∀ x,
+    ∀ (l : Trace) (out : List Noun) (cr : Noun), CorIn cr → K cr → TrG (P cr) l → ∀ x,
       nock (mookLoopS out l yel ton cr) eval_mook.loop2 = some x →
       ∃ v, Ev (fun m => evalMookLoop lib (SkaModel.interp lib pk m) m cr l out) v := by
   intro l
   induction l with
-  | nil => intro out cr _ _ _; exact ⟨(out, cr), 0, fun m _ => by simp [evalMookLoop]⟩
+  | nil => intro out cr _ _ _ _ _; exact ⟨(out, cr), 0, fun m _ => by simp [evalMookLoop]⟩
   | cons fr rest ih =>
-    intro out cr hc x h
+    intro out cr hc hK htr x h
     have harm := eval_rend.arm_at cr
     simp only [eval_rend.axis] at harm
     cases e : nock (rendS cr fr.1 fr.2) eval_rend.battery with
@@ -454,8 +458,11 @@ theorem eval_mook_loop_ge (lib : Lib) (hslam : SlamIsNock lib)
       simp [nock_exec, listNoun, Frame.toNoun, harm, eval_rend.arm, e] at h
     | some y =>
     obtain ⟨⟨tank, cr'⟩, m1, hm1⟩ :=
-      eval_rend_ge lib hslam pk hpk hrb hst hm hlist cr hc (hbad cr hc) fr y e
-    obtain ⟨hR, hc'⟩ := eval_rend_le lib hslam pk hpk hrb hst hm hlist cr hc m1 fr _ (hm1 m1 (Nat.le_refl _))
+      eval_rend_ge lib hslam pk hpk hG hrb hst hm hlist cr hc hK (hbad cr hc) fr y
+        (htr fr List.mem_cons_self) e
+    obtain ⟨hR, hc'⟩ := eval_rend_le lib hslam pk hpk hG hrb hst hm hlist cr hc hK m1 fr _
+      (hm1 m1 (Nat.le_refl _))
+    obtain ⟨hK', hP'⟩ := evalRend_tr lib hG hK (hm1 m1 (Nat.le_refl _))
     rw [hR, Option.some.injEq] at e
     subst e
     simp only [rendS, icore] at hR
@@ -464,7 +471,8 @@ theorem eval_mook_loop_ge (lib : Lib) (hslam : SlamIsNock lib)
       simp only [mookLoopS, icore]
       conv => { rhs; arg 2; unfold eval_mook.loop2 }
       simp [nock_exec, listNoun, Frame.toNoun, harm, eval_rend.arm, hR]
-    obtain ⟨v, m2, hm2⟩ := ih (tank :: out) cr' hc' x h'
+    obtain ⟨v, m2, hm2⟩ := ih (tank :: out) cr' hc' hK'
+      (TrG.mono hP' (htr.sub fun _ h => List.mem_cons_of_mem _ h)) x h'
     refine ⟨v, max m1 m2, fun m hm' => ?_⟩
     simp [evalMookLoop, hm1 m (by omega), hm2 m (by omega)]
 
@@ -493,9 +501,11 @@ set_option maxHeartbeats 8000000 in
 returns. -/
 theorem eval_mook_le (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (hrb : RendBaseIs lib layer4)
+    {K : Noun → Prop} {P : Noun → Bell → Prop}
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
-    (hmsg : EvalMookMsgIs lib) (cr : Noun) (hc : CorIn cr) (m : Nat) (ton : Tone) (r : Toon × Noun)
+    (hmsg : EvalMookMsgIs lib) (cr : Noun) (hc : CorIn cr) (hK : K cr) (m : Nat) (ton : Tone)
+    (r : Toon × Noun)
     (h : evalMook lib (SkaModel.interp lib pk m) m cr ton = some r) :
     nock (mookS cr ton) eval_mook.battery = some (C r.1.toNoun r.2) ∧ CorIn r.2 := by
   rcases ton with p | p | tr
@@ -511,8 +521,8 @@ theorem eval_mook_le (lib : Lib) (hslam : SlamIsNock lib)
     simp [nock_exec, Tone.toNoun, Toon.toNoun]
   simp only [evalMook, Option.map_eq_some_iff] at h
   obtain ⟨⟨out, cr'⟩, e1, rfl⟩ := h
-  obtain ⟨hL, hC⟩ := eval_mook_loop_le lib hslam pk hpk hrb hst hm hlist m (A tr.length)
-    (Tone.two tr).toNoun _ [] cr hc _ e1
+  obtain ⟨hL, hC⟩ := eval_mook_loop_le lib hslam pk hpk hG hrb hst hm hlist m (A tr.length)
+    (Tone.two tr).toNoun _ [] cr hc hK _ e1
   refine ⟨?_, hC⟩
   have hl2 : slot? read.layer2.axis (icore cr) = some layer2 := hc.1
   have hl1 := slot_tail_of hc.1 layer2_layer1
@@ -543,14 +553,16 @@ theorem eval_mook_le (lib : Lib) (hslam : SlamIsNock lib)
 
 
 set_option maxHeartbeats 8000000 in
-/-- What the pill's `+eval-mook` returns, the model's `evalMook` returns from
-some level on. -/
+/-- What the pill's `+eval-mook` returns on a tone whose trace, if it has one, has good
+`%meaf` bells at the core, the model's `evalMook` returns from some level on. -/
 theorem eval_mook_ge (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (hrb : RendBaseIs lib layer4)
+    {K : Noun → Prop} {P : Noun → Bell → Prop}
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
     (hmsg : EvalMookMsgIs lib) (hbad : ∀ cr, CorIn cr → PokeDireBad cr) (cr : Noun)
-    (hc : CorIn cr) (ton : Tone) (x : Noun) (h : nock (mookS cr ton) eval_mook.battery = some x) :
+    (hc : CorIn cr) (hK : K cr) (ton : Tone) (htr : ∀ tr, ton = Tone.two tr → TrG (P cr) tr)
+    (x : Noun) (h : nock (mookS cr ton) eval_mook.battery = some x) :
     ∃ v, Ev (fun m => evalMook lib (SkaModel.interp lib pk m) m cr ton) v := by
   rcases ton with p | p | tr
   · exact ⟨(Toon.zero p, cr), 0, fun m _ => rfl⟩
@@ -579,7 +591,8 @@ theorem eval_mook_ge (lib : Lib) (hslam : SlamIsNock lib)
     · simp [nock_exec, hl2, hl1, lent.arm_at, flop.arm_at, hgth, lent_arm, lent_gate, gth_arm,
         gth_gate _ hgth.2, hlen, flop_arm, flop_gate _ homoIn_layer2, skip]
   obtain ⟨⟨out, cr'⟩, m0, hm0⟩ :=
-    eval_mook_loop_ge lib hslam pk hpk hrb hst hm hlist hbad _ _ _ [] cr hc x hL
+    eval_mook_loop_ge lib hslam pk hpk hG hrb hst hm hlist hbad _ _ _ [] cr hc hK
+      ((htr tr rfl).skip lib) x hL
   exact ⟨(Toon.two out, cr'), m0, fun m hm' => by simp [evalMook, hm0 m hm']⟩
 
 
@@ -587,22 +600,25 @@ theorem eval_mook_ge (lib : Lib) (hslam : SlamIsNock lib)
 returns, at some level, a toon and a core that `x` encodes. -/
 theorem eval_mook_iff (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (hrb : RendBaseIs lib layer4)
+    {K : Noun → Prop} {P : Noun → Bell → Prop}
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
     (hmsg : EvalMookMsgIs lib) (hbad : ∀ cr, CorIn cr → PokeDireBad cr) (cr : Noun)
-    (hc : CorIn cr) (ton : Tone) (x : Noun) :
+    (hc : CorIn cr) (hK : K cr) (ton : Tone) (htr : ∀ tr, ton = Tone.two tr → TrG (P cr) tr)
+    (x : Noun) :
     nock (mookS cr ton) eval_mook.battery = some x ↔
       ∃ toon cr' m, x = C toon.toNoun cr' ∧
         evalMook lib (SkaModel.interp lib pk m) m cr ton = some (toon, cr') := by
   constructor
   · intro h
-    obtain ⟨⟨toon, cr'⟩, m0, hm0⟩ := eval_mook_ge lib hslam pk hpk hrb hst hm hlist hmsg hbad cr hc ton x h
-    have hl := (eval_mook_le lib hslam pk hpk hrb hst hm hlist hmsg cr hc m0 ton _
+    obtain ⟨⟨toon, cr'⟩, m0, hm0⟩ :=
+      eval_mook_ge lib hslam pk hpk hG hrb hst hm hlist hmsg hbad cr hc hK ton htr x h
+    have hl := (eval_mook_le lib hslam pk hpk hG hrb hst hm hlist hmsg cr hc hK m0 ton _
       (hm0 m0 (Nat.le_refl _))).1
     rw [h, Option.some.injEq] at hl
     exact ⟨toon, cr', m0, hl, hm0 m0 (Nat.le_refl _)⟩
   · rintro ⟨toon, cr', m, rfl, e⟩
-    exact (eval_mook_le lib hslam pk hpk hrb hst hm hlist hmsg cr hc m ton _ e).1
+    exact (eval_mook_le lib hslam pk hpk hG hrb hst hm hlist hmsg cr hc hK m ton _ e).1
 
 end Compiler
 end Formalization
