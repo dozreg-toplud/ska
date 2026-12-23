@@ -133,7 +133,7 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     sofp_old := fun l hl _ => P.sofp_old l hl (fun x hx => (noE hx).elim)
     cond_old := P.cond_old
     keep := P.keep
-    vw := fun hT hok hG => Total.VwN.unsure (noneEq_noFill hn) (P.vw hT hok hG.sureOnly)
+    vw := fun _ hT hok hG => Total.VwN.unsure (noneEq_noFill hn) (P.vw trivial hT hok hG.sureOnly)
     front := fun o b ho hb _ => P.front o b ho hb (fun x hx => (noE hx).elim)
     th_args := P.th_args
     th_new := P.th_new
