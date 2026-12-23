@@ -160,23 +160,29 @@ def callL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (
             | Option.none => fun _ => Option.none
           | _, _, _ => fun _ => Option.none
 
-/-- A set as a list. -/
+/-- A look set: the pill's canonical treap of its members (`Compiler.TSet`, the set twin of `TM`).  `toList` is
+the pre-order of the treap (the order of `~(rep in s)`), `toNoun` is the pill's `+in` noun (`[n l r]`). -/
 structure LS where
-  l : List Nat
+  t : Compiler.TSet
 
 instance : HoonSet LS where
-  empty := ⟨[]⟩
-  toList s := Compiler.canonKeys s.l
-  put s x := ⟨x :: s.l⟩
-  uni a b := ⟨a.l ++ b.l⟩
-  isEmpty s := s.l.isEmpty
-  small s := s.l.all (· = 1)
-  toNoun _ := A 0
-  mem_empty _ := by simp
-  mem_put _ _ _ := by simp
-  mem_uni _ _ _ := by simp
-  isEmpty_iff s := by rw [Compiler.canonKeys_eq_nil]; simp
-  small_iff _ := by simp
+  empty := ⟨Compiler.TreapMap.empty⟩
+  toList s := s.t.keys
+  put s x := ⟨Compiler.TreapMap.put s.t x ()⟩
+  uni a b := ⟨a.t.putAll b.t.keys⟩
+  isEmpty s := s.t.keys.isEmpty
+  small s := s.t.keys.all (· == 1)
+  toNoun s := s.t.setNoun
+  mem_empty x := by
+    show x ∉ Compiler.TSet.keys Compiler.TreapMap.empty
+    rw [Compiler.TSet.mem_keys]; simp [Compiler.TreapMap.get, Compiler.TreapMap.empty, Compiler.Tr.get]
+  mem_put s x y := by
+    show y ∈ Compiler.TSet.keys (Compiler.TreapMap.put s.t x ()) ↔ y = x ∨ y ∈ Compiler.TSet.keys s.t
+    rw [Compiler.TSet.mem_keys, Compiler.TSet.mem_keys, Compiler.TreapMap.get_put]
+    by_cases e : y = x <;> simp [e]
+  mem_uni a b y := Compiler.TSet.mem_putAll _ _ _
+  isEmpty_iff s := List.isEmpty_iff
+  small_iff s := by simp
   toNoun_empty := rfl
 
 end Comp
