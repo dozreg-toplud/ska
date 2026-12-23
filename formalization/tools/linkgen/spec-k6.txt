@@ -58,7 +58,8 @@
     imports=['lemmas.Link.ModelEq.Shape', 'lemmas.Link.ModelEq.Enc']),
 # `+meet-moves`: callees `+proxy` (table B18), `+lax-whole` (table Comp); `+lax-parts` is inlined
 # the gate calls itself (`$(l p.l, t p.t)`): stated in the call form of a trap on its own subject, `gen` quantified
-'s6/comp/$/meet-moves/$': dict(door=True, keeps=True, call='@meetMoves (TreapMap Hoon.mugF) _ o l t', extra=['laxPartsOps'],
+'s6/comp/$/meet-moves/$': dict(door=True, keeps=True, call='@meetMoves (TreapMap Hoon.mugF) _ o l t', extra=['laxPartsOps', 'listNoun'],
+    imports=['lemmas.Link.L2Fold'],
     trap=dict(of='s6/comp/$/meet-moves/$', res='(list pole)', vars=[('o', '@uwoo'), ('l', 'need'), ('t', 'need')],
               subj='C {fol} (C (C {o} (C {l} {t})) {door})'),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
@@ -74,3 +75,18 @@
     pre=['have h_lei0 := fun (o : Nat) (sur : SureO S) (gul : Noun) (tr : Trace) => «s6/comp/$/laze-ent-if».l2 lib (ctx := ctx) (by den_fit!) o [] sur gul tr',
          'simp only [listNoun] at h_lei0'],
     extra=['SureO.bunt'], alts=['(rw [h_lei0])']),
+# `+laze-from-sure`: the model is `fromSureS` (lemmas/Run/Model/Ska/RunShape.lean), its trap `fromOrd`
+# its trap (`=/  ned  ned.sur`, `|-`) is `fromOrd` (none at 0, the crash of `+cap`); the gate's `~(run in ..)` over
+# `|=(x=@ (peg axe x))` (the formula of `+from-sure`'s gate) by `runIn_l2` with `fs_peg_gate` (lemmas/Link/Mold/FromSure.lean);
+# `h0`, `hnz` from the model's return (`+peg`'s own assertion: lemmas/Link/Mold/LazeFromSure.lean)
+'s6/comp/$/laze-from-sure/$/^2/$': dict(model='fromOrd', call='fromOrd axe ned', partial=True, imports=['lemmas.Link.Mold.LazeFromSure'],
+    trap=dict(of='s6/comp/$/laze-from-sure/$', res='need-ordered', vars=[('axe', '@'), ('ned', 'need-ordered')],
+              subj='C {fol} (C {ned} (C {row:s6/comp/$/laze-from-sure/$} (C (C {axe} sur) {ctx})))'),
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
+         'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption | (apply hmp; omega)',
+    hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+'s6/comp/$/laze-from-sure/$': dict(model='fromSureS', partial=True, recursive=False, imports=['lemmas.Link.Mold.LazeFromSure'],
+    open='intro r he gul tr; have hl1 := fs_layer1 hl2; have h0 := fromSureS_axe he; have hnz := fromSureS_nz he; unfold fromSureS at he',
+    extra=['lfs_empty', 'fs_setOne', '(lfs_run (bp := {row:s6/comp/$/from-sure/$/^0/$}) rfl lib hl2 axe sur.lok h0 hnz)'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
