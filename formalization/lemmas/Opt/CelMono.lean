@@ -4,7 +4,7 @@ import lemmas.Opt.CelLazy
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-!
-# (CEL-U) behind `+kerf`: `CelMono` from the walk's premise and ONE clause about the entries (track OPT, run three)
+# (CEL-U) behind `+kerf`: `CelMono` from the walk's premise (track OPT, run three)
 
 `CelMono` (`lemmas/Opt/GapStatic.lean`): behind `+kerf` of a walk at mono `&`, the view through `unproxy` has an
 all-blocks cell annotation with nothing at the block of `+kerf`.  `+kerf` emits its block (empty body, the hop to
@@ -15,17 +15,19 @@ of the subject or a new proxy of it).  So a body behind is `front ++ body of the
   `lemmas/Opt/CelLazy.lean`, kept here by `kernGate_front`, `kern_front`, `kerf_front`); its destinations are
   distinct and no proxy (`WSh.perm`, `WSh.fresh` of the totality track's `kerf_sh`);
 * the body of the walk has the walk field `PreOpt.cel`: the in-body guard, or (the blocks of `+mono-try-call`) "no
-  parameter, no write before, every jump into the block is the yes edge of a `%clq` of the register".  The second
-  case survives a front only if the front does not WRITE the register, and the front of block `k` writes the
-  registers of the entries of the need at `k`.  Nothing of `PreOpt` excludes that for a block that is not reached
-  from block 0 (for a reached block `PreOpt.view.first` would), so it is ONE NAMED CLAUSE:
+  parameter, no register of an entry of the need at the block, no write before, every jump into the block is the
+  yes edge of a `%clq` of the register".  The second case survives a front only if the front does not WRITE the
+  register, and the front of block `k` writes the registers of the entries of the need at `k` (`entRegs nex k`)
+  and new registers: that is why the field has the conjunct `r ∉ entRegs nex o` (ruled 2026-12-23).
 
-  **`CelEnt` (NAMED, NOT PROVED; owner: the walk's track)**: at the end of the walk at mono `&`, a `%hed` / `%tal`
-  of a register of an entry of the need AT ITS OWN BLOCK is behind a `%cel` of the register in its own body.
-  (Equivalently: the second case of `PreOpt.cel` with one more conjunct `r ∉ entRegs nex o`.)  Rows (EXECUTED, the
-  25 sets, `OPT celEnt` at u-W): see the report of the track.
+* **`celMono : WalkPre → QRetO.CelMono`**.
 
-* **`celMono_of : WalkPre → CelEnt → QRetO.CelMono`**.
+WHAT THIS IS NOT: the conjunct is an obligation MOVED into `WalkPre` (the walk's track produces the field `cel`),
+not a proof of it.  It is executed (rows `OPT celEnt`, the 25 sets, 1253 end states of the walk at mono `&`, 0
+false; thin where it bites: 693 states have a split of the second case, 26 have an entry, 14 have both) and read
+off `monoTryLoop` (the block of the `%hed` / `%tal` is made fresh and is the label of no entry of the need; the
+label form is 0 false too).  The harness: `formalization-keep/scratch-2026-12-10/track-rn1/opt/rows`
+(`optrow.lean.txt`: `celEntRows`; `mktail.py`; `pall.sh`; sums `psum.txt`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -167,28 +169,11 @@ theorem guard_app_right {a b : List Pole} {i s : Nat} (hi : a.length ≤ i)
 
 /-! ## The end -/
 
-/-- **(CEL-ENT), NAMED, NOT PROVED** (owner: the walk's track; to be a conjunct of the second case of the walk
-field `PreOpt.cel`): at the end of the walk at mono `&`, seen through `unproxy`, a `%hed` / `%tal` of a register
-of an entry of the need at its own block is behind a `%cel` of the register in its own body, with no write of
-the register between. -/
-def CelEnt : Prop :=
-  ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
-    EnvStat env (sndOf code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
-    Hinted env.cod nm → CalledM env nm → Axis10 nm →
-    runModel true env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
-    ∀ o b i p r, HoonMap.get s1.g.blocks o = some b →
-      (b.body.map (renPole (unproxy s1.g.cond)))[i]? = some p → Glue.splitReg p = some r →
-      r ∈ entRegs nex o →
-      ∃ j : Nat, j < i ∧ (b.body.map (renPole (unproxy s1.g.cond)))[j]? = some (Pole.cel r) ∧
-        ∀ l, j < l → l < i → ∀ q, (b.body.map (renPole (unproxy s1.g.cond)))[l]? = some q →
-          aliasDst q ≠ some r
-
-/-- **(CEL-U) behind `+kerf`** from the walk's premise and the clause about the entries. -/
-theorem celMono_of (hW : WalkPre) (hE : CelEnt) : QRetO.CelMono := by
+/-- **(CEL-U) behind `+kerf`** from the walk's premise (its field `PreOpt.cel`). -/
+theorem celMono (hW : WalkPre) : QRetO.CelMono := by
   intro env code nm nex s1 s2 o sub hes hno hh hc hx e1 e2
   have hsnd := sndOK_sndOf code
   have hP := hW env code nm nex s1 hes hno hh hc hx e1
-  have hEnt := hE env code nm nex s1 hes hno hh hc hx e1
   obtain ⟨nex', s1', e1', post⟩ := runBodyM_ret hsnd hh hc hx
   rw [e1] at e1'
   cases e1'
@@ -323,58 +308,57 @@ theorem celMono_of (hW : WalkPre) (hE : CelEnt) : QRetO.CelMono := by
         rw [splitReg_ren] at hs
         obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp hs
         exact rho1_lt x (bodylt k b00 h00' op hop x (splitReg_mem hx))
-      rcases hP.cel k b00 _ q s h00' hq' hs with h1 | ⟨hk0, hkth, hpar, hnw, hy⟩
+      rcases hP.cel k b00 _ q s h00' hq' hs with h1 | ⟨hk0, hkth, hpar, hent, hnw, hy⟩
       · exact Or.inl (guard_app_right hi' h1)
-      · by_cases hent : s ∈ entRegs nex k
-        · exact Or.inl (guard_app_right hi' (hEnt k b00 _ q s h00' hq' hs hent))
-        · refine Or.inr ⟨hk0, hk, hpar, ?_, ?_⟩
-          · -- no write before: the front writes registers of the entries at `k` and new registers
-            intro l hl q' hq2
-            by_cases hl' : l < ((P k).map (renPole (unproxy g2.cond))).length
-            · rw [List.getElem?_append_left hl'] at hq2
-              intro hd
-              have hmem : s ∈ dsts ((P k).map (renPole (unproxy g2.cond))) :=
-                List.mem_filterMap.2 ⟨q', List.mem_of_getElem? hq2, hd⟩
-              rw [dpk k] at hmem
-              rcases List.mem_append.1 ((hWs.perm k).subset hmem) with h1 | h1
-              · rw [if_neg hk, List.nil_append] at h1
-                exact hent h1
-              · have h2 : s1.g.re + 1 ≤ s := (hWs.fresh k s h1).1
-                omega
-            · rw [List.getElem?_append_right (Nat.le_of_not_lt hl')] at hq2
-              exact hnw _ (by omega) q' hq2
-          · -- the jumps into the block
-            intro o' b' j hb' hj hjk
-            obtain ⟨b3, hb3, rfl⟩ := Option.map_eq_some_iff.mp hb'
-            have h3 := hWs.blocks o'
-            rw [hb3] at h3
-            obtain ⟨b30, h30, e30⟩ := Option.map_eq_some_iff.mp h3.symm
-            have h30' : HoonMap.get (HoonMap.put s1.g.blocks s1.g.bo ⟨[], [], Termin.hop nex.th⟩) o' = some b30 := h30
-            rw [HoonMap.get_put] at h30'
-            have hfin : (renBlob (unproxy g2.cond) b3).fin = renFin (unproxy g2.cond) b30.fin := by
-              rw [← e30]; rfl
-            rw [hfin] at hj ⊢
-            rw [getJmps_renFin] at hj
-            obtain ⟨j0, hj0, rfl⟩ := List.mem_map.1 hj
-            have hjk0 : j0.there = k := hjk
-            by_cases ho' : o' = s1.g.bo
-            · rw [if_pos ho'] at h30'
-              cases h30'
-              have ej : j0 = nex.th := by simpa [getJmps] using hj0
-              rw [ej] at hjk0
-              exact absurd hjk0.symm hkth
-            · rw [if_neg ho'] at h30'
-              obtain ⟨r1, z, w, ef, es, ne⟩ := hy o' b30 j0 h30' hj0 hjk0
-              refine ⟨renJmp (unproxy g2.cond) z, renJmp (unproxy g2.cond) w, ?_, ne⟩
-              rw [ef]
-              show Termin.clq (unproxy g2.cond r1) _ _ = Termin.clq s _ _
-              rw [rho r1 (finlt o' b30 h30' r1 (by rw [ef]; simp [finRegs])), es]
+      · have hent' : s ∉ entRegs nex k := hent
+        refine Or.inr ⟨hk0, hk, hpar, ?_, ?_⟩
+        · -- no write before: the front writes registers of the entries at `k` and new registers
+          intro l hl q' hq2
+          by_cases hl' : l < ((P k).map (renPole (unproxy g2.cond))).length
+          · rw [List.getElem?_append_left hl'] at hq2
+            intro hd
+            have hmem : s ∈ dsts ((P k).map (renPole (unproxy g2.cond))) :=
+              List.mem_filterMap.2 ⟨q', List.mem_of_getElem? hq2, hd⟩
+            rw [dpk k] at hmem
+            rcases List.mem_append.1 ((hWs.perm k).subset hmem) with h1 | h1
+            · rw [if_neg hk, List.nil_append] at h1
+              exact hent' h1
+            · have h2 : s1.g.re + 1 ≤ s := (hWs.fresh k s h1).1
+              omega
+          · rw [List.getElem?_append_right (Nat.le_of_not_lt hl')] at hq2
+            exact hnw _ (by omega) q' hq2
+        · -- the jumps into the block
+          intro o' b' j hb' hj hjk
+          obtain ⟨b3, hb3, rfl⟩ := Option.map_eq_some_iff.mp hb'
+          have h3 := hWs.blocks o'
+          rw [hb3] at h3
+          obtain ⟨b30, h30, e30⟩ := Option.map_eq_some_iff.mp h3.symm
+          have h30' : HoonMap.get (HoonMap.put s1.g.blocks s1.g.bo ⟨[], [], Termin.hop nex.th⟩) o' = some b30 := h30
+          rw [HoonMap.get_put] at h30'
+          have hfin : (renBlob (unproxy g2.cond) b3).fin = renFin (unproxy g2.cond) b30.fin := by
+            rw [← e30]; rfl
+          rw [hfin] at hj ⊢
+          rw [getJmps_renFin] at hj
+          obtain ⟨j0, hj0, rfl⟩ := List.mem_map.1 hj
+          have hjk0 : j0.there = k := hjk
+          by_cases ho' : o' = s1.g.bo
+          · rw [if_pos ho'] at h30'
+            cases h30'
+            have ej : j0 = nex.th := by simpa [getJmps] using hj0
+            rw [ej] at hjk0
+            exact absurd hjk0.symm hkth
+          · rw [if_neg ho'] at h30'
+            obtain ⟨r1, z, w, ef, es, ne⟩ := hy o' b30 j0 h30' hj0 hjk0
+            refine ⟨renJmp (unproxy g2.cond) z, renJmp (unproxy g2.cond) w, ?_, ne⟩
+            rw [ef]
+            show Termin.clq (unproxy g2.cond r1) _ _ = Termin.clq s _ _
+            rw [rho r1 (finlt o' b30 h30' r1 (by rw [ef]; simp [finRegs])), es]
 
 end Opt
 end SkaModel
 end Formalization
 
 #check @Formalization.SkaModel.Opt.kerf_front
-#check @Formalization.SkaModel.Opt.celMono_of
+#check @Formalization.SkaModel.Opt.celMono
 #print axioms Formalization.SkaModel.Opt.kerf_front
-#print axioms Formalization.SkaModel.Opt.celMono_of
+#print axioms Formalization.SkaModel.Opt.celMono
