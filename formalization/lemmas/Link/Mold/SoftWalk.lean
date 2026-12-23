@@ -1,6 +1,7 @@
 import lemmas.Run.Model.Ska.CoerceSoft
 import lemmas.Link.Mold.Soft
 import lemmas.Link.Mold.Sock
+import lemmas.Link.L2Fold
 
 /-!
 # `(list soft-walk)` of `+soft-cons`, `+soft-walks` (helper k3)
@@ -18,6 +19,11 @@ open Nock SkaModel SkaModel.Comp
 def softWalkNoun (w : SoftWalk) : Noun := C (A w.1) (C (needNoun w.2.1) (C w.2.2.1.toNoun (A w.2.2.2)))
 
 variable {Map : Type → Type} [HoonMap Map]
+
+/-- A walk from its parts (the fold of the literal that the run of `+soft-cons` builds; with it, `listNoun_fold1
+softWalkNoun` of `lemmas/Link/L2Fold.lean`). -/
+theorem softWalk_fold (src : Nat) (ned : Need) (k : Sock) (res : Nat) :
+    C (A src) (C (needNoun ned) (C k.toNoun (A res))) = softWalkNoun (src, ned, k, res) := rfl
 
 /-- The trap of `+soft-walks`. -/
 def softWalksR : List SoftWalk → Nat → CM Map Nat

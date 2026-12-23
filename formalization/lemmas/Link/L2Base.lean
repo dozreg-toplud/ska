@@ -508,13 +508,12 @@ first turned into the continuation form by `l2_kont_of_ex3` / `l2_kont_of_ex2`. 
 goal (that is the callee's `Q`), the theorem's other premises are closed by `tac` in their order, and the goal that
 is left is the theorem's continuation: `∀ c' asks, R c asks c' → P c' → (the goal with the callee's product at the
 cache c' in place of the call)`. -/
-elab "l2_kont " "(" t:term ")" " (" tac:tacticSeq ")" : tactic => withMainContext do
+def l2KontCore (e : Expr) (tac : Syntax) : TacticM Unit := withMainContext do
   let goal ← getMainGoal
   let others := (← getGoals).drop 1
   let gt ← instantiateMVars (← goal.getType)
   let s ← stuckAt gt
   unless s.isAppOf ``Formalization.SkaModel.minkR do throwError "l2_kont: the run does not stand at a call"
-  let e ← elabTerm t none true
   let et ← instantiateMVars (← inferType e)
   let (ms0, _, concl0) ← forallMetaTelescopeReducing et
   let mut ms := ms0
@@ -554,6 +553,11 @@ elab "l2_kont " "(" t:term ")" " (" tac:tacticSeq ")" : tactic => withMainContex
   let kt ← instantiateMVars (← k.getType)
   let k ← k.replaceTargetDefEq (← Core.betaReduce kt)
   setGoals (k :: others)
+
+open Lean Elab Tactic Meta in
+/-- `l2_kont (t) (tac)`: the step `l2KontCore` at the term `t` (a theorem, a hypothesis of the entry). -/
+elab "l2_kont " "(" t:term ")" " (" tac:tacticSeq ")" : tactic => withMainContext do
+  l2KontCore (← elabTerm t none true) tac
 
 /-- A part of the subject that the bell knows to be there (a definite read of its knowledge) is there. -/
 theorem slot_some_of_den {st : Store} (hS : st.OK) {ax : Nat} {p : List Bool} {k : K} {x : Noun}
