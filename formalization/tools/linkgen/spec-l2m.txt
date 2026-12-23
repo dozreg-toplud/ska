@@ -166,3 +166,47 @@
 #             '| (simp [flag, HoonMap.toNoun_empty, middleLoopL, middleLoopK] at *; done) | (unfold middleLoopL middleLoopK at *; assumption)))'],
 #       hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
 #             '(hrd : slot? 6 ctx = some (jugN rd))']),
+# `+alias` (run four), the 20 bells, leaves first.  The arms of its `|^` core (`rn`, `join-reg`, `param-info`,
+# `join-info`, `join-imms`) and the gates built in its `$` are stated on the core as their context (`{ctx}`): `gen` is
+# at 6 of the core (`new` 12, `old` 26, `info` 54, `imms` 110, `info-local` 222, `imms-local` 446, `rev` 894, `folded`
+# 895), the gate of `+alias` at 7 (its sample at 14: `n-args` 28, `blocks` 58, `rev` 118, `topo` 119), the library at
+# 2097151.  The model is the twin of lemmas/Link/ModelEq/AliasT.lean at `Map := TreapMap mugF`, `M := FinMap`.
+# `rn`: `|=(r=@uvre ^-(@uvre (~(gut by old.gen) r r)))`
+'s5/alias/$/^0/rn/$': dict(model='rnT', call='rnT old r', recursive=False, extra=['rnT'],
+    binders='(old : TreapMap Hoon.mugF Nat) (r : Nat)',
+    imports=['lemmas.Link.ModelEq.AliasT'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hold : slot? 26 ctx = some (HoonMap.toNoun A old))']),
+# `join-reg`: two `+int:in` (`intInA_l2`: the twin's `intIn`), the tests `?=([~ ?] has-imm)` (`loobImm`)
+# The product is a tuple of eight fields with tests of their own: `alts` splits the run of each `cons` in two
+# (`tbind_pair_of`), else the cases of the fields multiply (the first run timed out)
+'s5/alias/$/^0/join-reg/$': dict(model='joinRegT', recursive=False, extra=['joinRegT', 'InfoRegT.loobImm', 'intInA_l2'],
+    alts=['(refine tbind_pair_of ?_ ?_)', '(first | (exact intInA_l2 lib _ _ _ _) | (erw [intInA_l2 lib]))',
+          # a test `=(0 x)` / `=(1 x)` of a raw noun, settled by `l2_split_if`: the noun is that atom
+          '(first | (subst ‹A 0 = _›) | (subst ‹A 1 = _›))'],
+    imports=['lemmas.Link.ModelEq.AliasLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+# the gate that `param-info` hands to `+roll`: `|:([a=*info-reg b=i.have] (join-reg a b))`
+'s5/alias/$/^0/param-info/$/^0/$': dict(model='joinRegT', call='joinRegT a b',
+    binders='(a : InfoRegT FinMap) (b : InfoRegT FinMap)',
+    trap=dict(of='s5/alias/$/^0/param-info/$', name='jr', rec=False, res='info-reg',
+              vars=[('a', 'info-reg'), ('b', 'info-reg')],
+              subj='C {fol} (C (C {a} {b}) (C shave (C {row:s5/alias/$/^0/param-info/$} (C sins {ctx}))))'),
+    extra=['joinRegT', 'InfoRegT.loobImm'],
+    imports=['lemmas.Link.ModelEq.AliasLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+# `param-info`: `+murn` with the gate `same` (the library's `[0 6]`: run where `murn_l2` asks for it), `+roll` of the
+# gate above over `t.have` (the model's fold is total: `rollT_l2`), two `+lent`, then the edit of five fields
+'s5/alias/$/^0/param-info/$': dict(model='paramInfoT', recursive=False,
+    binders='(ins : List (Option (InfoRegT FinMap)))',
+    extra=['paramInfoT', '{row:s15/murn/$}', 'infoReg_bunt_noun', 'setNoun_empty_fin', 'lentCons_l2'],
+    # `have` is split before the run (a computed list is not opened by `l2_peek`); `hh` brings the product of `+murn` to it
+    open='unfold paramInfoT; intro gul tr; rw [haveOf_eq]; generalize hh : haveOf ins = hv; cases hv',
+    alts=['(rw [haveOf_eq, hh])',
+          '(l2_rw (murn_l2 lib (unitNoun (fun x : InfoRegT FinMap => x.toNoun)) (fun x : InfoRegT FinMap => x.toNoun) id) '
+          '(first | rfl | (intro x _ gul tr; l2_simp [slotLit]; done) | (intro x _ gul tr; cases x <;> l2_simp [slotLit, unitNoun_l2_none, unitNoun_l2_some] <;> rfl)))',
+          '(l2_rw (rollT_l2 lib (fun (p : InfoRegT FinMap) => p.toNoun) (fun s : InfoRegT FinMap => s.toNoun) (fun p s => joinRegT p s)) '
+          '(first | rfl '
+          "| (intro p hp s gul tr; exact «s5/alias/$/^0/param-info/$/^0».l2 lib p s hl2 _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr) "
+          '| (simp [listNoun]; done)))'],
+    imports=['lemmas.Link.ModelEq.AliasLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),

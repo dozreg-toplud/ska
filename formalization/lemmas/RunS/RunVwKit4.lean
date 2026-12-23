@@ -1,4 +1,4 @@
-import lemmas.RunS.RunViewOfKit3
+import lemmas.RunS.RunVwKit3
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -25,11 +25,14 @@ more cut); they are `[]` on the raw graph.
 
 Conclusion: what is live behind at `o` or at a block that is none of the six is live there before, or of `N`.
 
-CAVEAT for the site (by reading `preViewN`, `lemmas/Total/PreOptN.lean` 112): in the view a block is the fills of
-its entries, its body, then the request ops and the soft fills of the soft calls whose HEAD it is.  If the cut
-block were the head of a soft call, those ops would stay at `o` in the view behind while the body moves to `oin`,
-and the shape above (`B` whole at `oin`) would not be the view's.  The site has to show that the block of an entry
-that is met by a cut is no head of a soft call (not looked at in run three).
+THE HEAD OF A SOFT CALL IS NEVER CUT (for the site; by reading, 2026-12-23 18:45).  In the view a block is the
+fills of its entries, its body, then the request ops and the soft fills of the soft calls whose HEAD it is
+(`preViewN`, `lemmas/Total/PreOptN.lean` 112).  If the cut block were the head of a soft call, those ops would
+stay at `o` in the view behind while the body moves to `oin`, and the shape above (`B` whole at `oin`) would not
+be the view's.  It is not: `meetLax` runs `copyTag o [o0, o1]` first, which returns nothing on a block without a
+tag (`copyTag`, `CompLazyRun.lean` 203), and the head of an open call has no tag (`CallShape.htag`, in
+`StOK.dom.shape`).  So at the site `B` is the renamed raw body alone: no new clause.  (The same argument is in the
+law already for the epilogue of a deferred `%mean`, `CallShape.etag`, `RunHop.lean` 225.)
 -/
 
 set_option linter.unusedSectionVars false
