@@ -137,7 +137,12 @@
               subj='C {fol} (C (C (C {o} {b}) (C {changed} {new})) {ctx})'),
     imports=['lemmas.Link.ModelEq.MiddleLink'],
     extra=['middleFinL', 'Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'termin_noun_eq', 'flag'],
-    alts=['((simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at *) <;> (repeat l2_cases_hyp) <;> (try subst_vars))'],
+    alts=['((simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at *) <;> (repeat l2_cases_hyp) <;> (try subst_vars))',
+          # `+put:by` of the block with its new terminator: the run has opened the block's noun
+          '(first | (l2_rw (putByBlob_l2 lib new o b _ (Termin.clq _ _ _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.eqq _ _ _ _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.brn _ _ _)) (rfl)) '
+          '| (l2_rw (putByBlob_l2 lib new o b _ (Termin.brz _ _ _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.hop _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.jmp _ _)) (rfl)) '
+          '| (l2_rw (putByBlob_l2 lib new o b _ (Termin.jmf _ _ _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.jsp _ _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.jsf _ _ _)) (rfl)) '
+          '| (l2_rw (putByBlob_l2 lib new o b _ (Termin.don _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.bom _)) (rfl)) | (l2_rw (putByBlob_l2 lib new o b _ (Termin.lti _ _ _ _)) (rfl)))'],
     rounds=160,
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
           '(hrd : slot? 6 ctx = some (jugN rd))']),

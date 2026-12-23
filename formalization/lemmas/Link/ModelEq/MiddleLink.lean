@@ -149,6 +149,16 @@ theorem termin_noun_eq (a b : Termin) : a.toNoun = b.toNoun ↔ a = b := by
     rwa [State.Dec.terminDec_toNoun, State.Dec.terminDec_toNoun] at e
   · rintro rfl; rfl
 
+/-- **`+put:by`** of a block whose noun the run has opened: the terminator's noun is any noun `x` with
+`x = f.toNoun` (a side condition that `rfl` closes at a constructor written out). -/
+theorem putByBlob_l2 (lib : Lib) (m : TreapMap mugF Blob) (k : Nat) (b : Blob) (x : Noun) (f : Termin)
+    (hx : x = f.toNoun) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C by.put.battery (C (C (A k) (C (listNoun A b.par) (C (listNoun Pole.toNoun b.body) x)))
+        (C by.battery (C (HoonMap.toNoun Blob.toNoun m) layer2)))) by.put.battery
+      = some (Tone.zero (HoonMap.toNoun Blob.toNoun (HoonMap.put m k { b with fin := f }))) := by
+  subst hx
+  exact putBy_l2 lib Blob.toNoun m k { b with fin := f } gul tr
+
 end Link
 end Formalization
 
@@ -159,3 +169,4 @@ end Formalization
 #print axioms Formalization.Link.getJuA_l2
 #print axioms Formalization.Link.putJuA_l2
 #print axioms Formalization.Link.delInA_l2
+#print axioms Formalization.Link.putByBlob_l2
