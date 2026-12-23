@@ -57,7 +57,7 @@ theorem «s6/inter2-collapse/$/^0».l2 (lib : Lib) {ctx intr : Noun} (less : Cap
   fun_induction fixLoop less k fix <;> intro rs x_less x_fix hctx he hx_less hx_fix gul tr <;> subst hx_less hx_fix
   all_goals (try (simp only [Option.some.injEq, reduceCtorEq] at he))
   all_goals (try subst he)
-  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))
+  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, Option.pure_def, Option.bind_eq_bind, Option.map_eq_map, reduceCtorEq] at *))
   all_goals (try contradiction)
   all_goals (try (repeat l2_cases_hyp))
   all_goals (try l2_ih)

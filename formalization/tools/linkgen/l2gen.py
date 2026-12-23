@@ -387,6 +387,7 @@ def spec_of(arm, bells=()):
             sp.update(opaque=True, call=call)
             fx = tr.get('fix', {})
             short = arm[:-2].split('/')[-1]
+            if fx: sp['_fix'] = fx
             if fx and short not in SAMPLE_TREE and 'binders' not in sp:
                 # a face of the sample that the bells know: the gate is stated at the constant too
                 gargs = hoon_header(arm[:-2])[0]
@@ -540,10 +541,22 @@ def main():
     for arm in arms:
         m = re.search(r'theorem «%s»\.at : tab\.get (\d+) = ' % re.escape(arm), links)
         if m: armrows.add(m.group(1))
+    fbody = []
     for fj, body in re.findall(r'^def fol(\d+) : Noun := (.*)$', links, re.M):
         if not re.fullmatch(r'[A-Za-z_.0-9]+', body.strip()) or fj in armrows:
             out += ['theorem fol%s_fold : %s = fol%s := rfl' % (fj, body.strip(), fj)]
             folds.append('fol%s_fold' % fj)
+            fbody.append((fj, body.strip()))
+    # A FORMULA THAT HOLDS ANOTHER ROW'S FORMULA (a gate holds the battery of its trap; an arm under `~+` its
+    # body): `simp` folds the inner one first, and the fold above, whose left side has it written out, never
+    # fires (found by track L2M at `+msg-need-ord-fix-aware`).  The second form: the inner formulas by their names
+    for fj, body in fbody:
+        b2 = body
+        for fk, bk in sorted(fbody, key=lambda x: -len(x[1])):
+            if fk != fj and bk.startswith('('): b2 = b2[0] + b2[1:].replace(bk, 'fol%s' % fk)
+        if b2 != body:
+            out += ['theorem fol%s_fold2 : %s = fol%s := rfl' % (fj, b2, fj)]
+            folds.append('fol%s_fold2' % fj)
     out += ['']
     rowsimp = ', '.join('row%d_run' % r for r in rows)
     rownomm = ['«row%d/».nomm' % r for r in rows]
@@ -615,6 +628,10 @@ def main():
                     stdl2rw.append('(l2_rw (%s) (first | %s))' % (head, ' | '.join(tl)))
                 elif 'rw' in sd: stdrw.append(sd['rw'])
         simps = ['%s.nomm' % q] + rownomm + folds + simps + sp.get('extra', []) + stdsimp + (DOOR_SIMPS if door else [])
+        # a hypothesis `hl1 : slot? 131071 ctx = ..` no longer matches once the run has opened `ctx` into a cell (the
+        # read stands as `slot? 65535 w`): the simproc of `slot?` at a literal axis, for the hypotheses too (L2M)
+        if any(re.match(r'\(hl\d+ ', h) for h in sp.get('hyps', [])) and not door: simps.append('slotLit')
+        simps = [x for k, x in enumerate(simps) if x not in simps[:k]]       # an `extra` that a mold names already
         sl = ', '.join(simps)
         t = short.replace('-', '_')
         out += ['/-- What the bell of `%s` knows of the context of its gate. -/' % arm,
@@ -771,7 +788,9 @@ def main():
         if sp.get('partial') and not sp.get('recursive', True):
             # the model's hypothesis is opened by these (a bind of two callees, a map over the second)
             ex = ', '.join(x for x in ['Option.bind_eq_some_iff', 'Option.map_eq_some_iff', ex] if x)
-        steps = (['  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))',
+        steps = ([# the model's hypothesis through `Option.bind` / `Option.map` is taken apart: the induction hypotheses
+                  # ask for `model p = some a` (track L2M's `l2_opt`, `+count-args`)
+                  '  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, Option.pure_def, Option.bind_eq_bind, Option.map_eq_map, reduceCtorEq] at *))',
                   '  all_goals (try contradiction)',
                   # a witness that the model's hypothesis holds AS WRITTEN (`Option.map_eq_some_iff`); not `‹Exists _›`,
                   # which also finds `hctx` (`den` of a cell is an existence up to unfolding) and takes it apart
@@ -891,7 +910,8 @@ def main():
                 # the arm keeps the mode of `gen` (for a caller that calls another arm after it)
                 out += ['instance «%s».keeps %s : KeepsDrop (%s : CM (TreapMap Hoon.mugF) _) := by' % (name, binders, call0),
                         '  unfold %s; keeps_drop' % model, '']
-        elif not sp.get('partial') and ('binders' in sp or not all(mold_dec(mo) for (_, mo) in args)):
+        elif not sp.get('partial') and (('binders' in sp and '_fix' not in sp) or not all(mold_dec(mo) for (a, mo) in args if a not in sp.get('_fix', {}))
+                                        or not all(re.match(r'\(hl\d+ : slot\? \d+ ctx = ', h) for h in sp.get('hyps', []))):
             # a pure arm called with encodings of typed values (a part of the caller's own argument): the fact as it
             # is, on the caller's context: its own (a pure caller), or the door with any `gen` that is not dropping
             hn = 'h_' + t
@@ -908,21 +928,30 @@ def main():
                    '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (j, sample, dctx, j, rty[1].format('(' + call + ')')),
                    '    fun g\' %s hd gul tr => %s lib (ctx := %s) (by den_door) %s %s gul tr' % (' '.join(an), thm, dctx, ' '.join(an), ' '.join(others))] + norm
             done.append((j, hn, (fl_, fd_), 'typed', len(args)))
-        elif all(mold_dec(mo) for (_, mo) in args) and not sp.get('partial') and not sp.get('hyps'):
-            xs = ['x%d' % k for k in range(len(args))]
-            ds = [mold_dec(mo) for (_, mo) in args]
+        elif not sp.get('partial'):
+            # THE DECODER FORM, for a caller whose run may have opened the argument: on any nouns that ARE encodings
+            # (`OrdIs x`), at the decoded values.  A face that the bell knows (`_fix`) is its constant, with no noun;
+            # the hypotheses that only speak of the context (`hl1`) are found at the caller
+            fxg = sp.get('_fix', {})
+            live = [k for k, (a, _) in enumerate(args) if a not in fxg]
+            xs = {k: 'x%d' % i for i, k in enumerate(live)}
+            ds = {k: mold_dec(args[k][1]) for k in live}
             hn = 'h_' + t
-            dsam = sample_noun(xs)
-            fl_ = ['have %s : ∀ (%s : Noun), %s → ∀ (gul : Noun) (tr : Trace),' % (hn, ' '.join(xs), ' → '.join('%s %s' % (d[1], x) for d, x in zip(ds, xs))),
-                   '      minkR lib gul tr (C fol%d (C %s ctx)) fol%d = some (Tone.zero %s) := by' % (j, dsam, j, rty[1].format('(%s %s)' % (model, ' '.join('(%s %s)' % (d[0], x) for d, x in zip(ds, xs))))),
-                   '    intro %s %s gul tr' % (' '.join(xs), ' '.join('h%d' % k for k in range(len(args)))),
-                   '    have h := %s lib (ctx := ctx) (by den_fit) %s gul tr' % (thm, ' '.join('(%s %s)' % (d[0], x) for d, x in zip(ds, xs))),
-                   '    rw [%s] at h' % ', '.join('show %s = %s from h%d' % (tys[k][1].format('(%s %s)' % (ds[k][0], xs[k])), xs[k], k) for k in range(len(args))),
+            dsam = sample_noun([xs[k] if k in xs else tys[k][1].format(fxg[args[k][0]]) for k in range(len(args))])
+            decs = {args[k][0]: '(%s %s)' % (ds[k][0], xs[k]) for k in live}
+            dcall = (re.sub(r'\b(%s)\b' % '|'.join(re.escape(a) for a in decs), lambda m: decs[m.group(1)], sp['call']) if 'call' in sp
+                     else '%s %s' % (model, ' '.join(decs[a] for a, _ in args)))
+            others = ['(by first | assumption | (simp [nock_exec, *]; done))' for _ in sp.get('hyps', [])]
+            fl_ = ['have %s : ∀ (%s : Noun), %s → ∀ (gul : Noun) (tr : Trace),' % (hn, ' '.join(xs[k] for k in live), ' → '.join('%s %s' % (ds[k][1], xs[k]) for k in live)),
+                   '      minkR lib gul tr (C fol%d (C %s ctx)) fol%d = some (Tone.zero %s) := by' % (j, dsam, j, rty[1].format('(%s)' % dcall)),
+                   '    intro %s %s gul tr' % (' '.join(xs[k] for k in live), ' '.join('h%d' % k for k in live)),
+                   '    have h := %s lib (ctx := ctx) (by den_fit) %s gul tr' % (thm, ' '.join([decs[args[k][0]] for k in live] + others)),
+                   '    rw [%s] at h' % ', '.join('show %s = %s from h%d' % (tys[k][1].format(decs[args[k][0]]), xs[k], k) for k in live),
                    '    exact h']
             alld = []
-            for d in ds:
-                alld += [x for x in d[2] if x not in alld]
-            done.append((j, hn, fl_, alld, len(args)))
+            for k in live:
+                alld += [x for x in ds[k][2] if x not in alld]
+            done.append((j, hn, fl_, alld, len(live)))
     out += ['#print axioms %s' % t for t in thms]
     # one aggregate with a short name: a tool that reads the build log by lines sees ONE line for the file (the
     # list of a long name is wrapped by Lean)

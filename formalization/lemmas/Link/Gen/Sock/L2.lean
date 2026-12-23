@@ -61,15 +61,15 @@ theorem «s6/sure-at».l2 (lib : Lib) {ctx : Noun} (hctx : den st sure_at_ctxK c
       rw [← Compiler.masF_eq_mas, show fol3 = Pill.mas.battery by kernel_rfl]
       exact minkR_of_nock lib gul tr (Hoon.mas_gate Pill.layer1 ⟨hadd, hmod, hmul, hdiv⟩ a h)
   fun_induction sureAt axe sur k <;> intros
-  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))
+  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, Option.pure_def, Option.bind_eq_bind, Option.map_eq_map, reduceCtorEq] at *))
   all_goals (try contradiction)
   all_goals (try (repeat l2_cases_hyp))
   all_goals (try l2_ih)
   all_goals (try subst_vars)
   all_goals (try rw [sure_at_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s6/sure-at/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/sure-at/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno] | (simp (disch := first | omega | assumption) [hcap2, hmas3, *]) | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno]) <;> try l2_simp [«s6/sure-at/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno]) | l2_ctx | (l2_hsplit <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno]) <;> (try (repeat l2_ih))) | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno])
+  all_goals (try l2_simp [«s6/sure-at/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, slotLit])
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/sure-at/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, slotLit] | (simp (disch := first | omega | assumption) [hcap2, hmas3, *]) | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, slotLit]) <;> try l2_simp [«s6/sure-at/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, slotLit]) | l2_ctx | (l2_hsplit <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, slotLit]) <;> (try (repeat l2_ih))) | l2_split_if))
+  all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, slotLit])
   all_goals (try grind)
 
 /-- What the bell of `s6/need-soft/$` knows of the context of its gate. -/
@@ -86,15 +86,15 @@ theorem «s6/need-soft».l2 (lib : Lib) {ctx : Noun} (hctx : den st need_soft_ct
     ∀ r, needSoft ned sur k = some r →
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol1 (C (C ned.toNoun (C sur.toNoun k.toNoun)) ctx)) fol1 = some (Tone.zero (flag r)) := by
   fun_induction needSoft ned sur k <;> intros
-  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))
+  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, Option.pure_def, Option.bind_eq_bind, Option.map_eq_map, reduceCtorEq] at *))
   all_goals (try contradiction)
   all_goals (try (repeat l2_cases_hyp))
   all_goals (try l2_ih)
   all_goals (try subst_vars)
   all_goals (try rw [need_soft_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s6/need-soft/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, orB])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/need-soft/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, orB] | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, orB]) <;> try l2_simp [«s6/need-soft/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, orB]) | l2_ctx | (l2_hsplit <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, orB]) <;> (try (repeat l2_ih))) | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, orB])
+  all_goals (try l2_simp [«s6/need-soft/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, orB, slotLit])
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/need-soft/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, orB, slotLit] | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, orB, slotLit]) <;> try l2_simp [«s6/need-soft/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, orB, slotLit]) | l2_ctx | (l2_hsplit <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, orB, slotLit]) <;> (try (repeat l2_ih))) | l2_split_if))
+  all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, cellSure, ordHed, ordTel, So.hed, So.tel, Sock.dunno, orB, slotLit])
   all_goals (try grind)
 
 #print axioms «s6/sure-at».l2
