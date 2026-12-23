@@ -55,6 +55,9 @@ From alone | s6/comp/$/from-sure/$ s6/comp/$/ent-ne/$ s6/comp/$/from/$+ | s6/com
 Topo alone | s5/bb-topo/$/^0/$/^0/$ s5/bb-topo/$/^0/$ s5/bb-topo/$ | s5/bb-topo/$/^0/$/^0/$ s5/bb-topo/$/^0/$ s5/bb-topo/$
 # helper k3's arms of the soft tables (spec-k3.txt): `soft-name`, `soft-new` carry the context-shape hypothesis `hg`
 Soft alone | s6/comp/$/soft-name/$ s6/comp/$/soft-new/$ s6/comp/$/soft-axes/$/^0/$ s6/comp/$/soft-axes/$ | s6/comp/$/soft-name/$ s6/comp/$/soft-new/$ s6/comp/$/soft-axes/$/^0/$ s6/comp/$/soft-axes/$
+# THE MOLD GATES AT THEIR BUNT (key `bunt` of the entries in spec.txt; item 4 of run eight): the `$` of a `+$`, called
+# with the sample the bell knows; the `list` mold on `~` is a bell of no arm name (`+`)
+Bunt alone | s7/need/$ s9/nomm/$ s7/termin/$+ s7/jmp/$+ s7/lazy-way/$+ s6/laze-way/$+ s7/blob/$+ | s7/need/$ s9/nomm/$ s7/termin/$ s7/jmp/$ s7/lazy-way/$ s6/laze-way/$ s7/blob/$
 # THE FINAL-CACHE FORM's worked example (run eight; the entry in spec.txt, the Lean side in lemmas/Link/CacheForm.lean):
 # `+callee-need` in track DRV's `ArmGrow` text, the link of `+callee-compiled` its hypothesis `hcc` (layer one only)
 Cnd alone | s6/comp/$/callee-compiled/$ s6/comp/$/callee-need/$ | s6/comp/$/callee-need/$
