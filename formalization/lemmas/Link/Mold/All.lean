@@ -18,6 +18,7 @@ import lemmas.Link.Mold.ColeGate
 import lemmas.Link.Mold.CopyLazy
 import lemmas.Link.Mold.EachImm
 import lemmas.Link.Mold.EvalFin
+import lemmas.Link.Mold.FixRound
 import lemmas.Link.Mold.ForkNeed
 import lemmas.Link.Mold.FromSure
 import lemmas.Link.Mold.Goal
@@ -26,6 +27,7 @@ import lemmas.Link.Mold.IdentSet
 import lemmas.Link.Mold.Identity
 import lemmas.Link.Mold.Inlined
 import lemmas.Link.Mold.Inter1
+import lemmas.Link.Mold.InterOrig
 import lemmas.Link.Mold.IntoNeed
 import lemmas.Link.Mold.Jmp
 import lemmas.Link.Mold.KernNeed
