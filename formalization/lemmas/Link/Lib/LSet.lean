@@ -17,7 +17,7 @@ set noun of that tree (`TSet.nodeNoun`: `[n l r]` at a node).  This file states 
 * `ls_ext`: two look sets with the same members are EQUAL (a treap is fixed by its members);
 * **`ls_toNoun_cs`**, `ls_toList_cs`: a look set and a `CSet` (track LIB's noncomputable set of the theorems,
   `lemmas/Link/Lib/CSet.lean`) with the same members have ONE noun and ONE list.  So every statement proved at
-  `CSet` about the noun of a set holds at `LS`; `LS.toCS` gives the `CSet` of a look set.
+  `CSet` about the noun of a set holds at `LS`; `lsToCS` gives the `CSet` of a look set.
 -/
 
 namespace Formalization
@@ -26,33 +26,33 @@ namespace Link
 open Nock Pill Hoon SkaModel SkaModel.Comp SkaModel.Ana Compiler
 
 /-- The set noun of a tree, read as a map, is the map noun of the tree with `~` under every key. -/
-theorem toMap_nodeNoun : ∀ t : Tr Unit, toMap (TSet.nodeNoun t) = t.toNoun (fun _ => A 0)
-  | Tr.nil => rfl
-  | Tr.node k v l r => by
+theorem toMap_nodeNoun : ∀ t : Compiler.Tr Unit, toMap (TSet.nodeNoun t) = t.toNoun (fun _ => A 0)
+  | Compiler.Tr.nil => rfl
+  | Compiler.Tr.node k v l r => by
     show toMap (C (A k) (C (TSet.nodeNoun l) (TSet.nodeNoun r))) = _
     rw [toMap_node, toMap_nodeNoun l, toMap_nodeNoun r]
     rfl
 
-theorem nodeNoun_inj : ∀ a b : Tr Unit, TSet.nodeNoun a = TSet.nodeNoun b → a = b
-  | Tr.nil, Tr.nil, _ => rfl
-  | Tr.nil, Tr.node _ _ _ _, h => by simp [TSet.nodeNoun] at h
-  | Tr.node _ _ _ _, Tr.nil, h => by simp [TSet.nodeNoun] at h
-  | Tr.node k () l r, Tr.node k' () l' r', h => by
+theorem nodeNoun_inj : ∀ a b : Compiler.Tr Unit, TSet.nodeNoun a = TSet.nodeNoun b → a = b
+  | Compiler.Tr.nil, Compiler.Tr.nil, _ => rfl
+  | Compiler.Tr.nil, Compiler.Tr.node _ _ _ _, h => by simp [TSet.nodeNoun] at h
+  | Compiler.Tr.node _ _ _ _, Compiler.Tr.nil, h => by simp [TSet.nodeNoun] at h
+  | Compiler.Tr.node k () l r, Compiler.Tr.node k' () l' r', h => by
     simp only [TSet.nodeNoun, Noun.cell.injEq, Noun.atom.injEq] at h
     obtain ⟨rfl, hl, hr⟩ := h
     rw [nodeNoun_inj l l' hl, nodeNoun_inj r r' hr]
 
-theorem nodeNoun_preorder : ∀ t : Tr Unit, preorder (TSet.nodeNoun t) = (t.pre.map Prod.fst).map A
-  | Tr.nil => rfl
-  | Tr.node k v l r => by
+theorem nodeNoun_preorder : ∀ t : Compiler.Tr Unit, preorder (TSet.nodeNoun t) = (t.pre.map Prod.fst).map A
+  | Compiler.Tr.nil => rfl
+  | Compiler.Tr.node k v l r => by
     show preorder (C (A k) (C (TSet.nodeNoun l) (TSet.nodeNoun r))) = _
-    simp [preorder, Tr.pre, nodeNoun_preorder l, nodeNoun_preorder r]
+    simp [preorder, Compiler.Tr.pre, nodeNoun_preorder l, nodeNoun_preorder r]
 
-theorem nodeNoun_tapList : ∀ t : Tr Unit, tapList (TSet.nodeNoun t) = (t.tapL.map Prod.fst).map A
-  | Tr.nil => rfl
-  | Tr.node k v l r => by
+theorem nodeNoun_tapList : ∀ t : Compiler.Tr Unit, tapList (TSet.nodeNoun t) = (t.tapL.map Prod.fst).map A
+  | Compiler.Tr.nil => rfl
+  | Compiler.Tr.node k v l r => by
     show tapList (C (A k) (C (TSet.nodeNoun l) (TSet.nodeNoun r))) = _
-    simp [tapList, Tr.tapL, nodeNoun_tapList l, nodeNoun_tapList r]
+    simp [tapList, Compiler.Tr.tapL, nodeNoun_tapList l, nodeNoun_tapList r]
 
 theorem map_A_inj : ∀ l1 l2 : List Nat, l1.map A = l2.map A → l1 = l2
   | [], [], _ => rfl
@@ -68,7 +68,7 @@ theorem ls_put (s : LS) (x : Nat) : HoonSet.put s x = ⟨TreapMap.put s.t x ()�
 theorem ls_empty : (HoonSet.empty : LS) = ⟨TreapMap.empty⟩ := rfl
 
 /-- The members in the order of `~(tap in s)`: right subtree, node, left subtree. -/
-def LS.tap (s : LS) : List Nat := (TreapMap.tap s.t).map Prod.fst
+def lsTap (s : LS) : List Nat := (TreapMap.tap s.t).map Prod.fst
 
 /-- **The noun of a look set is a set of the pill** (the invariant of `+in`, with the pill's `+mug`). -/
 theorem ls_isSet (s : LS) : IsSet mugF (HoonSet.toNoun s) := by
@@ -79,7 +79,7 @@ theorem ls_isSet (s : LS) : IsSet mugF (HoonSet.toNoun s) := by
 /-- The members of the noun are the members of the list. -/
 theorem ls_has (s : LS) (kn : Noun) : Has (HoonSet.toNoun s) kn ↔ ∃ k, k ∈ HoonSet.toList s ∧ kn = A k := by
   unfold Has
-  rw [ls_toNoun, toMap_nodeNoun, Tr.Get_toNoun_iff _ s.t.1 (s.t.2 _)]
+  rw [ls_toNoun, toMap_nodeNoun, Compiler.Tr.Get_toNoun_iff _ s.t.1 (s.t.2 _)]
   constructor
   · rintro ⟨k, u, rfl, hg, -⟩
     exact ⟨k, (TSet.mem_keys s.t k).2 hg, rfl⟩
@@ -123,14 +123,14 @@ theorem ls_putIn (s : LS) (x : Nat) :
 theorem ls_preorder (s : LS) : preorder (HoonSet.toNoun s) = (HoonSet.toList s).map A :=
   nodeNoun_preorder s.t.1
 
-/-- **`~(tap in s)` on the noun**: the tap of the noun of a look set is `LS.tap`. -/
-theorem ls_tapList (s : LS) : tapList (HoonSet.toNoun s) = s.tap.map A :=
+/-- **`~(tap in s)` on the noun**: the tap of the noun of a look set is `lsTap`. -/
+theorem ls_tapList (s : LS) : tapList (HoonSet.toNoun s) = (lsTap s).map A :=
   nodeNoun_tapList s.t.1
 
 /-- **`+tap:in`** at a look set (the twin of `tapIn_l2`). -/
 theorem ls_tapIn_l2 (lib : Lib) (s : LS) (ctx gul : Noun) (tr : Trace) :
     minkR lib gul tr (C in.battery (C (HoonSet.toNoun s) ctx)) by.tap.arm
-      = some (Tone.zero (listNoun A s.tap)) := by
+      = some (Tone.zero (listNoun A (lsTap s))) := by
   have h := (tap_in (mug := mugF) ctx _ (ls_isSet s)).1
   rw [ls_tapList] at h
   rw [listNoun_listN]
@@ -184,26 +184,26 @@ theorem mem_foldl_putS {S : Type} [HoonSet S] (y : Nat) : ∀ (l : List Nat) (ac
       · exact Or.inr h
 
 /-- The set of the theorems with the members of a look set. -/
-noncomputable def LS.toCS (s : LS) : CSet := (HoonSet.toList s).foldl HoonSet.put HoonSet.empty
+noncomputable def lsToCS (s : LS) : CSet := (HoonSet.toList s).foldl HoonSet.put HoonSet.empty
 
-theorem LS.mem_toCS (s : LS) (x : Nat) : x ∈ HoonSet.toList s ↔ x ∈ HoonSet.toList s.toCS := by
-  unfold LS.toCS
+theorem mem_lsToCS (s : LS) (x : Nat) : x ∈ HoonSet.toList s ↔ x ∈ HoonSet.toList (lsToCS s) := by
+  unfold lsToCS
   rw [mem_foldl_putS]
   have := HoonSet.mem_empty (S := CSet) x
   simp [this]
 
-theorem LS.toNoun_toCS (s : LS) : HoonSet.toNoun s = HoonSet.toNoun s.toCS := ls_toNoun_cs s _ s.mem_toCS
-theorem LS.toList_toCS (s : LS) : HoonSet.toList s = HoonSet.toList s.toCS := ls_toList_cs s _ s.mem_toCS
+theorem ls_toNoun_toCS (s : LS) : HoonSet.toNoun s = HoonSet.toNoun (lsToCS s) := ls_toNoun_cs s _ (mem_lsToCS s)
+theorem ls_toList_toCS (s : LS) : HoonSet.toList s = HoonSet.toList (lsToCS s) := ls_toList_cs s _ (mem_lsToCS s)
 
 /-- The tap of a look set is the tap of its `CSet`. -/
-theorem LS.tap_toCS (s : LS) : s.tap = s.toCS.tap.map Prod.fst := by
+theorem lsTap_toCS (s : LS) : lsTap s = (lsToCS s).tap.map Prod.fst := by
   apply map_A_inj
-  rw [← ls_tapList, ← cs_tapList, s.toNoun_toCS]
+  rw [← ls_tapList, ← cs_tapList, ls_toNoun_toCS s]
 
 /-- **`+looks` at a look set is the sort by `gth` of its tap** (the twin of `looks_tap`). -/
-theorem ls_looks_tap (s : LS) : qsortT (fun a b => decide (b < a)) s.tap = looks s := by
-  rw [s.tap_toCS, looks_tap]
-  exact (looks_ext s.mem_toCS).symm
+theorem ls_looks_tap (s : LS) : qsortT (fun a b => decide (b < a)) (lsTap s) = looks s := by
+  rw [lsTap_toCS s, looks_tap]
+  exact (looks_ext (mem_lsToCS s)).symm
 
 #print axioms ls_isSet
 #print axioms ls_hasIn
