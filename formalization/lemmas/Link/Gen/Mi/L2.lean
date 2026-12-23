@@ -60,7 +60,7 @@ theorem «s8/git-g».l2 (lib : Lib) {ctx : Noun} (hctx : den st git_g_ctxK ctx) 
   all_goals (try rw [git_g_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/git-g/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, gutI_l2, gutT_bunt, fol4, gutBy_l2, gutByT_l2, gut_enc, gutT_enc, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s8/git-g/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, gutI_l2, gutT_bunt, fol4, gutBy_l2, gutByT_l2, gut_enc, gutT_enc, slotLit] | (l2_peek <;> (try l2_norm [identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, gutI_l2, gutT_bunt, fol4, gutBy_l2, gutByT_l2, gut_enc, gutT_enc, slotLit]) <;> try l2_simp [«s8/git-g/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, gutI_l2, gutT_bunt, fol4, gutBy_l2, gutByT_l2, gut_enc, gutT_enc, slotLit]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, gutI_l2, gutT_bunt, fol4, gutBy_l2, gutByT_l2, gut_enc, gutT_enc, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, gutI_l2, gutT_bunt, fol4, gutBy_l2, gutByT_l2, gut_enc, gutT_enc, slotLit]))
   all_goals (try grind)
 
 /-- What the bell of `s8/mi/gut/$` knows of the context of its gate. -/
@@ -81,7 +81,7 @@ theorem «s8/mi/gut».l2 (lib : Lib) {ctx : Noun} (hctx : den st gut_ctxK ctx) (
   all_goals (try rw [gut_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/mi/gut/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, gutN_l2, gutT_nil, fol4, gutBy_l2, gutByT_l2, gut_enc, gutT_enc, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s8/mi/gut/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, gutN_l2, gutT_nil, fol4, gutBy_l2, gutByT_l2, gut_enc, gutT_enc, slotLit] | (l2_peek <;> (try l2_norm [gutN_l2, gutT_nil, fol4, gutBy_l2, gutByT_l2, gut_enc, gutT_enc, slotLit]) <;> try l2_simp [«s8/mi/gut/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, gutN_l2, gutT_nil, fol4, gutBy_l2, gutByT_l2, gut_enc, gutT_enc, slotLit]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [gutN_l2, gutT_nil, fol4, gutBy_l2, gutByT_l2, gut_enc, gutT_enc, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [gutN_l2, gutT_nil, fol4, gutBy_l2, gutByT_l2, gut_enc, gutT_enc, slotLit]))
   all_goals (try grind)
 
 /-- What the bell of `s8/mi/put/$` knows of the context of its gate. -/
@@ -108,7 +108,7 @@ theorem «s8/mi/put».l2 (lib : Lib) {ctx : Noun} (hctx : den st put_ctxK ctx) (
   all_goals (try rw [put_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/mi/put/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, entryNoun_mk, putE_l2, putN_l2, identNoun_mk, fol5, putBy_l2, putByT_l2, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s8/mi/put/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, entryNoun_mk, putE_l2, putN_l2, identNoun_mk, fol5, putBy_l2, putByT_l2, slotLit] | (l2_rw («s8/mi/gut».l2 lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [nock_exec, *]; done))) | (l2_peek <;> (try l2_norm [identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, entryNoun_mk, putE_l2, putN_l2, identNoun_mk, fol5, putBy_l2, putByT_l2, slotLit]) <;> try l2_simp [«s8/mi/put/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, entryNoun_mk, putE_l2, putN_l2, identNoun_mk, fol5, putBy_l2, putByT_l2, slotLit]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, entryNoun_mk, putE_l2, putN_l2, identNoun_mk, fol5, putBy_l2, putByT_l2, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, entryNoun_mk, putE_l2, putN_l2, identNoun_mk, fol5, putBy_l2, putByT_l2, slotLit]))
   all_goals (try grind)
 
 /-- What the bell of `s8/memo-final-entry/$` knows of the context of its gate. -/
@@ -129,7 +129,7 @@ theorem «s8/memo-final-entry».l2 (lib : Lib) {ctx : Noun} (hctx : den st memo_
   all_goals (try rw [memo_final_entry_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/memo-final-entry/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, entryNoun_mk, identNoun_mk, fs_empty, fol6, caApp_l2, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s8/memo-final-entry/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, entryNoun_mk, identNoun_mk, fs_empty, fol6, caApp_l2, slotLit] | (l2_peek <;> (try l2_norm [identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, entryNoun_mk, identNoun_mk, fs_empty, fol6, caApp_l2, slotLit]) <;> try l2_simp [«s8/memo-final-entry/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, entryNoun_mk, identNoun_mk, fs_empty, fol6, caApp_l2, slotLit]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, entryNoun_mk, identNoun_mk, fs_empty, fol6, caApp_l2, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [identNoun_inj_iff, identNoun_wut, fdatumNoun_mk, fdatumNoun_wut, entryNoun_mk, identNoun_mk, fs_empty, fol6, caApp_l2, slotLit]))
   all_goals (try grind)
 
 #print axioms «s8/git-g».l2

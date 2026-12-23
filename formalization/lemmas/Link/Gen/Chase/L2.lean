@@ -68,7 +68,7 @@ theorem «s6/comp/$/to-straight/$/^3/chase/$/^0».l2 (lib : Lib) {ctx : Noun} (b
   all_goals (try rw [chase_trap_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/comp/$/to-straight/$/^3/chase/$/^0/$».nomm, fol0_fold, fol1_fold, fol1_fold2, Jmp.toNoun_mk, Blob.toNoun, Termin.toNoun, bypassable, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti, listNoun_nil_l2, fol2, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/comp/$/to-straight/$/^3/chase/$/^0/$».nomm, fol0_fold, fol1_fold, fol1_fold2, Jmp.toNoun_mk, Blob.toNoun, Termin.toNoun, bypassable, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti, listNoun_nil_l2, fol2, slotLit] | (l2_rw (gotBy_l2 lib) (first | assumption | (simp [nock_exec, *]; done))) | (l2_rw (gotByT_l2 lib) (first | assumption | (simp [nock_exec, *]; done))) | (l2_rec (first | assumption | den_door | rfl | (simp [Jmp.toNoun_mk, genNoun_fold, blob_fold]; done))) | (l2_peek <;> (try l2_norm [Jmp.toNoun_mk, Blob.toNoun, Termin.toNoun, bypassable, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti, listNoun_nil_l2, fol2, slotLit]) <;> try l2_simp [«s6/comp/$/to-straight/$/^3/chase/$/^0/$».nomm, fol0_fold, fol1_fold, fol1_fold2, Jmp.toNoun_mk, Blob.toNoun, Termin.toNoun, bypassable, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti, listNoun_nil_l2, fol2, slotLit]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [Jmp.toNoun_mk, Blob.toNoun, Termin.toNoun, bypassable, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti, listNoun_nil_l2, fol2, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [Jmp.toNoun_mk, Blob.toNoun, Termin.toNoun, bypassable, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti, listNoun_nil_l2, fol2, slotLit]))
   all_goals (try grind)
 
 /-- What the bell of `s6/comp/$/to-straight/$/^3/chase/$` knows of the context of its gate. -/
@@ -88,7 +88,7 @@ theorem «s6/comp/$/to-straight/$/^3/chase».l2 (lib : Lib) {ctx : Noun} (hctx :
   all_goals (try rw [chase_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/comp/$/to-straight/$/^3/chase/$».nomm, fol0_fold, fol1_fold, fol1_fold2, Jmp.toNoun_mk, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/comp/$/to-straight/$/^3/chase/$».nomm, fol0_fold, fol1_fold, fol1_fold2, Jmp.toNoun_mk, slotLit] | (l2_rw («s6/comp/$/to-straight/$/^3/chase/$/^0».l2 lib) (first | assumption | den_fit | rfl | (simp [Jmp.toNoun_mk, nock_exec, *]; done))) | (l2_peek <;> (try l2_norm [Option.bind_eq_some_iff, Option.map_eq_some_iff, Jmp.toNoun_mk, slotLit]) <;> try l2_simp [«s6/comp/$/to-straight/$/^3/chase/$».nomm, fol0_fold, fol1_fold, fol1_fold2, Jmp.toNoun_mk, slotLit]) | l2_ctx | ((l2_split_sym at he) <;> (try l2_norm [Option.bind_eq_some_iff, Option.map_eq_some_iff, Jmp.toNoun_mk, slotLit]))))
-  all_goals (try (repeat' split) <;> simp_all [Jmp.toNoun_mk, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [Jmp.toNoun_mk, slotLit]))
   all_goals (try grind)
 
 #print axioms «s6/comp/$/to-straight/$/^3/chase/$/^0».l2

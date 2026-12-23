@@ -423,8 +423,8 @@ theorem SrcNDv.step {G G' : BG} {s s' : GenSf TM} (h0 : SrcNDv G s) (N : Nat →
 /-- The flat field of a top run from a state with no soft call gives `SrcNDv` at the end view. -/
 theorem SrcFieldFlat.srcND {sa sb : GenSf TM} {nex : NextL LS} (h : SrcFieldFlat sa sb nex)
     (h0 : ∀ o, HoonMap.get sa.soft o = none) : SrcNDv (viewE nex.laz.ents sb) sb := by
-  have h1 := h [] (fun e he => by cases he) (fun e he => by cases he)
-    (fun o c hc => by rw [h0 o] at hc; cases hc)
+  have h1 := (h [] (fun e he => by cases he) (fun e he => by cases he)
+    ⟨fun o c hc => (by rw [h0 o] at hc; cases hc), SrcAp.of_noCall h0⟩).1
   rwa [List.append_nil] at h1
 
 end Formalization.SkaModel.Total

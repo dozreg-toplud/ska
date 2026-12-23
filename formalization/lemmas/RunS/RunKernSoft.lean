@@ -476,6 +476,214 @@ theorem walkS_wk (r o : Nat) (v : Noun) (l : Lazy LS) (s s' : GenSf TM)
   have hm' : q.o = o := hm
   rw [hm', hno] at hs; cases hs
 
+/-! ### The view facts of the walk of `+kern` with entries at soft labels (track W, run three, 2026-12-23)
+
+`FrontW` (`RunFrontV.lean`) of the gate at one entry and of the walk: at a block the ops of `kernGate`
+(`kernGate_fw`, `RunKern.lean`); at a soft label no op and at most one record at the call of the label, whose
+source is a new proxy of `r` and whose need covers the need of the entry (no look is turned into an op there). -/
+
+/-- **`FrontW` of the gate of `+kern` at an entry at a soft label** that has no block. -/
+theorem kernGateS_soft_fw (r o oL : Nat) (v : Noun) (sur : Sure LS) (s s' : GenSf TM) (p : SoftPart)
+    (h : kernGateS r o oL sur s = some ((), s')) (hp : HoonMap.get s.sofp oL = some p)
+    (hJ : r < s.g.re ∧ HoonMap.get s.g.cond r = none)
+    (hw : WalkPre r s.g [⟨oL, sur, v, whole⟩])
+    (hlab : HoonMap.get s.g.blocks oL = none) :
+    Total.FrontW (· = r) (Total.FrC oL sur) (Total.FrD s.sofp oL sur) s s' := by
+  unfold kernGateS at h
+  obtain ⟨sof, s1, h0, h⟩ := bind_some h
+  have h0' : some (HoonMap.get s.sofp oL, s) = some (sof, s1) := h0
+  rw [hp] at h0'
+  cases h0'
+  obtain ⟨u, s2, hl, h⟩ := bind_some h
+  obtain ⟨hlook, hs2⟩ := softLookA_some hl
+  rw [hs2] at h
+  obtain ⟨⟨ned', lop⟩, s3, h3, h⟩ := bind_some h
+  obtain ⟨g1, h3', rfl⟩ := liftS_some h3
+  dsimp only at h
+  have hnd : (flattenNeed sur.ned).Nodup := by simpa [regsOf] using hw.nodup
+  have hin : ∀ x ∈ flattenNeed sur.ned, x ∈ regsOf [(⟨oL, sur, v, whole⟩ : Req)] := fun x hx => by simp [regsOf, hx]
+  obtain ⟨hg1, hre1, hndn, hreg', _⟩ := sureRequireLook_sem sur s.g g1 ned' lop h3' hnd
+    (fun x hx => Nat.lt_of_lt_of_le (hw.lt x (hin x hx)) hw.re)
+  obtain ⟨_, hcov, _, hl0⟩ := Total.sureRequireLook_rd h3'
+  have hd1 : g1.drop = false := by rw [hg1]; exact hw.drop
+  have hc1 : g1.cond = s.g.cond := by rw [hg1]
+  have hb1 : g1.blocks = s.g.blocks := by rw [hg1]
+  have hCn : ∀ x b ρ, HoonMap.get s.g.blocks x = some b → Total.FrC oL sur x ρ → ρ = r := fun x b ρ hb hc => by
+    rw [hc.1, hlab] at hb; cases hb
+  by_cases hne : ned' = Need.none
+  · rw [if_pos hne] at h
+    obtain rfl := softEnd_some h
+    have hlop := hl0 hne
+    subst hlop
+    refine Total.FrontW.ofRecs (fun _ => []) hb1 (fun c => ?_) hre1 (fun k _ => ?_)
+      (fun _ y hy => absurd hy (by simp)) hCn (fun c ρ hd => ?_) (fun _ y hy => absurd hy (by simp))
+      (fun _ y hy => absurd hy (by simp)) (fun _ y hy => absurd hy (by simp))
+    · show HoonMap.get s.soft c = _
+      cases HoonMap.get s.soft c <;> rfl
+    · show HoonMap.get g1.cond k = _; rw [hc1]
+    · obtain ⟨_, _, _, hρ⟩ := hd
+      rcases hcov ρ hρ with h' | h'
+      · rw [hne] at h'; simp [flattenNeed] at h'
+      · simp [opDsts] at h'
+  · rw [if_neg hne] at h
+    by_cases hl1 : lop ≠ []
+    · rw [if_pos hl1] at h
+      have h2 : (Option.none : Option (Unit × GenSf TM)) = some ((), s') := h
+      cases h2
+    have hlop : lop = [] := Classical.not_not.1 hl1
+    subst hlop
+    rw [if_neg (fun hh => hh rfl)] at h
+    obtain ⟨src, s4, h4, h⟩ := bind_some h
+    obtain ⟨g2, h4', rfl⟩ := liftS_some h4
+    obtain ⟨tag, htag, rfl, rfl⟩ := proxy_some h4' hd1
+    obtain ⟨u2, s5, h5, h⟩ := bind_some h
+    obtain ⟨p', node', pre', c, hp', hrel, hc, rfl⟩ := softAsk_some h5 hd1
+    have hp'' : HoonMap.get s.sofp oL = some p' := hp'
+    rw [hp] at hp''
+    cases hp''
+    have hc' : HoonMap.get s.soft p.o = some c := hc
+    obtain rfl := softEnd_some h
+    have hregn : ∀ y ∈ flattenNeed ned', y < g1.re := by
+      intro y hy
+      rcases hreg' y hy with h' | h'
+      · have := hw.lt y (hin y h'); have := hw.re; omega
+      · exact h'.2
+    have hnpn : ∀ y ∈ flattenNeed ned', HoonMap.get s.g.cond y = none := by
+      intro y hy
+      rcases hreg' y hy with h' | h'
+      · exact hw.nc y (hin y h')
+      · cases hk : HoonMap.get s.g.cond y with
+        | none => rfl
+        | some e => have := hw.ck y e hk; omega
+    have hR : ∀ {c0 : Nat} {y : Nat × Need × Nat × Nat},
+        y ∈ (fun x => if x = p.o then [(g1.re, ned', node', pre')] else []) c0 →
+        c0 = p.o ∧ y = (g1.re, ned', node', pre') := by
+      intro c0 y hy
+      have hy' : y ∈ (if c0 = p.o then [(g1.re, ned', node', pre')] else []) := hy
+      by_cases ho : c0 = p.o
+      · rw [if_pos ho] at hy'; exact ⟨ho, List.mem_singleton.1 hy'⟩
+      · rw [if_neg ho] at hy'; cases hy'
+    refine Total.FrontW.ofRecs (fun x => if x = p.o then [(g1.re, ned', node', pre')] else []) hb1
+      (fun c0 => ?_) (Nat.le_succ_of_le hre1) (fun k hk => ?_) (fun c0 y hy => ?_) hCn (fun c0 ρ hd => ?_)
+      (fun c0 y hy ρ hρ => ?_) (fun c0 y hy => ?_) (fun c0 y hy ρ hρ => ?_)
+    · show HoonMap.get (HoonMap.put s.soft p.o { c with req := (g1.re, ned', node', pre') :: c.req }) c0 = _
+      rw [HoonMap.get_put]
+      by_cases ho : c0 = p.o
+      · subst ho
+        rw [if_pos rfl, hc']
+        simp
+      · rw [if_neg ho]
+        simp only [if_neg ho]
+        cases HoonMap.get s.soft c0 <;> rfl
+    · show HoonMap.get (HoonMap.put g1.cond g1.re (r, tag)) k = _
+      rw [HoonMap.get_put, if_neg (by omega), hc1]
+    · obtain ⟨_, ey⟩ := hR hy
+      rw [ey]
+      exact unproxy_put_self _ _ _ _
+    · obtain ⟨p0, hp0, hpo, hρ⟩ := hd
+      rw [hp] at hp0
+      have e0 : p0 = p := (Option.some.inj hp0).symm
+      rw [e0] at hpo
+      rcases hcov ρ hρ with h' | h'
+      · refine Or.inr ⟨(g1.re, ned', node', pre'), ?_, h'⟩
+        show _ ∈ (if c0 = p.o then [(g1.re, ned', node', pre')] else [])
+        rw [if_pos hpo.symm]; exact List.mem_singleton.2 rfl
+      · simp [opDsts] at h'
+    · obtain ⟨ho, ey⟩ := hR hy
+      rw [ey] at hρ
+      rcases hreg' ρ hρ with h' | h'
+      · exact Or.inr ⟨p, hp, ho.symm, h'⟩
+      · exact Or.inl h'.1
+    · obtain ⟨_, ey⟩ := hR hy
+      rw [ey]
+      exact ⟨Nat.lt_succ_self _, fun ρ hρ => Nat.lt_succ_of_lt (hregn ρ hρ)⟩
+    · obtain ⟨_, ey⟩ := hR hy
+      rw [ey] at hρ
+      show HoonMap.get (HoonMap.put g1.cond g1.re (r, tag)) ρ = none
+      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (hregn ρ hρ)), hc1]
+      exact hnpn ρ hρ
+
+/-- **`FrontW` of the gate of `+kern` at one entry**, at a block or at a soft label that has no block. -/
+theorem kernGateS_fw (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' : GenSf TM)
+    (h : kernGateS r o oL sur s = some ((), s'))
+    (hJ : r < s.g.re ∧ HoonMap.get s.g.cond r = none)
+    (hw : WalkPre r s.g [⟨oL, sur, v, whole⟩])
+    (hlab : ∀ p, HoonMap.get s.sofp oL = some p → HoonMap.get s.g.blocks oL = none) :
+    Total.FrontW (· = r) (Total.FrC oL sur) (Total.FrD s.sofp oL sur) s s' := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
+  rcases hp : HoonMap.get s.sofp oL with _ | p
+  · obtain ⟨h1, h2, hk⟩ := twin_kernGate (D := fun x => x = oL) r o oL sur rfl s () s' h
+      (fun x hx => by rw [hx]; exact hp)
+    have es : s' = ⟨s'.g, s.soft, s.sofp⟩ := by
+      cases s'; simp only at h1 h2; subst h1; subst h2; rfl
+    obtain ⟨fw, _⟩ := kernGate_fw (libS := Formalization.SkaModel.Comp.libRow) r o v s.soft s.sofp hk hJ hw
+    rw [es]
+    exact fw.congr (fun x ρ => Iff.rfl)
+      (fun c ρ => ⟨fun ⟨p, hp', _⟩ => (by rw [hp] at hp'; cases hp'), False.elim⟩)
+  · exact kernGateS_soft_fw r o oL v sur s s' p h hp hJ hw (hlab p hp)
+
+/-- The invariant of the walk of `+kern` for the view facts: what the gate asks at each entry still to walk. -/
+def KernFwI (r : Nat) (es : List (LazyEnt LS)) (s : GenSf TM) : Prop :=
+  (r < s.g.re ∧ HoonMap.get s.g.cond r = none) ∧
+  WalkPre r s.g (es.map fun e => (⟨e.o, e.sure, A 0, whole⟩ : Req)) ∧
+  (∀ x e, HoonMap.get s.soft x = some e → ∀ y ∈ flattenNeed e.ned, y < s.g.re) ∧
+  ∀ x p, HoonMap.get s.sofp x = some p → HoonMap.get s.g.blocks x = none
+
+/-- One step of the walk of `+kern`: the invariant, `FrontW` of the entry, and the soft labels (only the label of
+the entry may be retired). -/
+theorem kernGateS_stepFw (r o : Nat) (e : LazyEnt LS) (rest : List (LazyEnt LS)) (s s1 : GenSf TM)
+    (hI : KernFwI r (e :: rest) s) (h1 : kernGateS r o e.o e.sure s = some ((), s1)) :
+    KernFwI r rest s1 ∧ Total.FrontW (· = r) (Total.FrC e.o e.sure) (Total.FrD s.sofp e.o e.sure) s s1 ∧
+      (∀ x, x ≠ e.o → HoonMap.get s1.sofp x = HoonMap.get s.sofp x) ∧
+      ∀ x p, HoonMap.get s1.sofp x = some p → HoonMap.get s.sofp x = some p := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
+  obtain ⟨hJ0, hw0, hcal0, hlab0⟩ := hI
+  have hw1 : WalkPre r s.g ([(⟨e.o, e.sure, A 0, whole⟩ : Req)] ++
+      rest.map fun e => (⟨e.o, e.sure, A 0, whole⟩ : Req)) := hw0
+  obtain ⟨⟨K1, R1, w1⟩, hJ1⟩ := kern_gateS (libS := Formalization.SkaModel.Comp.libRow) r o (A 0) e.o e.sure s s1
+    h1 hJ0 hw1.left hcal0
+  have fw1 := kernGateS_fw r o (A 0) e.o e.sure s s1 h1 hJ0 hw1.left (fun p hp => hlab0 _ p hp)
+  have hold : ∀ x p, HoonMap.get s1.sofp x = some p → HoonMap.get s.sofp x = some p := fun x p hp => by
+    rw [w1.sofp] at hp
+    split at hp
+    · cases hp
+    · exact hp
+  refine ⟨⟨hJ1, hw1.nextS w1, fun x e1 he1 y hy => ?_, fun x p hp => fw1.fv.new x (hlab0 x p (hold x p hp))⟩,
+    fw1, fun x hx => ?_, hold⟩
+  · obtain ⟨e0, he0, rfl⟩ := w1.soft_some he1
+    exact Nat.lt_of_lt_of_le (hcal0 x e0 he0 y hy) w1.re_le
+  · rw [w1.sofp, if_neg (by simpa using hx)]
+
+/-- **`FrontW` of `+walk-lazy` with the gate of `+kern`**, entries at blocks or at soft labels, no two at one:
+the sources are the register `r`; the requests are the sure part at `o` and the entries at their blocks, and
+at a call the entries at its soft labels. -/
+theorem kernWalkS_fw (r o : Nat) (l : Lazy LS) (s s' : GenSf TM)
+    (h : walkLazyS (kernGateS r o) o l s = some ((), s')) (hJ : r < s.g.re ∧ HoonMap.get s.g.cond r = none)
+    (hw : WalkPre r s.g (about (A 0) o l whole))
+    (hcal : ∀ x e, HoonMap.get s.soft x = some e → ∀ y ∈ flattenNeed e.ned, y < s.g.re)
+    (hkeys : KeysOK l) (hno : HoonMap.get s.sofp o = none)
+    (hlab : ∀ x p, HoonMap.get s.sofp x = some p → HoonMap.get s.g.blocks x = none) :
+    Total.FrontW (· = r) (Total.FrCL o l) (Total.FrDs s.sofp l.ents) s s' := by
+  unfold walkLazyS at h
+  obtain ⟨u, s1, h1, h2⟩ := bind_some h
+  have hw1 : WalkPre r s.g ((⟨o, [], l.sure⟩ :: l.ents).map fun e => (⟨e.o, e.sure, A 0, whole⟩ : Req)) := hw
+  obtain ⟨hI1, fw1, hsp1, hold1⟩ := kernGateS_stepFw r o ⟨o, [], l.sure⟩ l.ents s s1 ⟨hJ, hw1, hcal, hlab⟩ h1
+  have hk' : (l.ents.map (·.o)).Nodup := by
+    have hk0 : ((l.ents.map fun e => (⟨e.o, e.sure, A 0, whole⟩ : Req)).map (·.o)).Nodup := hkeys
+    rw [List.map_map] at hk0; exact hk0
+  obtain ⟨_, fw2⟩ := Total.walkEntsS_fw (S := (· = r)) (KernFwI r)
+    (fun e rest s s1 hI h1 =>
+      let ⟨a, b, c, _⟩ := kernGateS_stepFw r o e rest s s1 hI h1
+      ⟨a, b, c⟩) l.ents s1 s' h2 hI1 hk'
+  refine (fw1.append fw2).congr (fun x ρ => Iff.rfl) (fun c ρ => ?_)
+  constructor
+  · rintro ⟨e, he, p, hp, hc, hρ⟩
+    have hne : e.o ≠ o := fun e' => by rw [e', hno] at hp; cases hp
+    exact Or.inr ⟨e, he, p, by rw [hsp1 e.o hne]; exact hp, hc, hρ⟩
+  · rintro (⟨p, hp, _⟩ | ⟨e, he, p, hp, hc, hρ⟩)
+    · rw [hno] at hp; cases hp
+    · exact ⟨e, he, p, hold1 _ p hp, hc, hρ⟩
+
 /-! ## 4. The law -/
 
 /-- `StOK` of the state that a walk with records leaves. -/
@@ -1686,6 +1894,9 @@ structure KernPostS (s s' : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop
   /-- (CEL-KEEP), since 2026-12-23 (run 46): the ops of `+kern` are guarded among themselves -/
   celKeep : CelKeep s s'
   parKeep : ParKeep s s'
+  /-- (READ), (COVER), (DEFS-AT) of the walk, for the view (track W, run three, 2026-12-23): `FrontW` of
+  `RunFrontV.lean`, in the consumer's text -/
+  fw : Total.FrontW (· ∈ [r]) (Total.FrCL o laz) (Total.FrDs s.sofp laz.ents) s s'
 
 /-- (EPI-DOM): `+kern` keeps the edges.  It puts ops in front of blocks, and every call keeps its kind and its
 `out` (`ReqOld`). -/
@@ -1754,6 +1965,19 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
   have hok1 : StOK (⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩ : GenSf TM) :=
     StOK_prep hok (Prep.re s.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp) (NoPl.nil _)
   have hregs : ∀ v, regsOf (about v o laz whole) = lazyRegs laz := fun v => regsOf_about v _ laz whole
+  -- the view facts of the walk (track W, run three)
+  have hfw : Total.FrontW (· ∈ [s.g.re]) (Total.FrCL o laz) (Total.FrDs s.sofp laz.ents) s s' := by
+    have h1 := kernWalkS_fw s.g.re o laz _ s' hw
+      ⟨Nat.lt_succ_self _, cond_none_of_ge hok (Nat.le_refl _)⟩
+      ⟨hok.nodrop, Nat.le_succ _, by rw [hregs]; exact hG.nodup, by rw [hregs]; exact hG.regs,
+        fun x e h => Nat.lt_succ_of_lt (hok.cond x e h).1, by rw [hregs]; exact hG.ncond⟩
+      (fun x e he y hy => Nat.lt_succ_of_lt ((hok.soft.regs x e he).1 y hy)) hkeys hno
+      (fun x p hp => (hok.soft.lab x p hp).2)
+    have h0 : Total.FrontW (· = s.g.re) (fun _ _ => False) (fun _ _ => False) s
+        ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩ := Total.FrontW.same _ rfl rfl rfl (Nat.le_succ _)
+    exact ((h0.append h1).monoS (fun ρ hρ => List.mem_singleton.2 hρ)).congr
+      (fun x ρ => ⟨Or.inr, fun h' => h'.elim False.elim id⟩)
+      (fun c ρ => ⟨Or.inr, fun h' => h'.elim False.elim id⟩)
   have walk : ∀ v, (∃ K0 R, WkS s.g.re (fun a => read s.g.re a = some v) (fun x => x ≠ o)
       ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩ s' (about v o laz whole) K0 R) ∧
         HoonMap.get s'.g.cond s.g.re = none := by
@@ -1816,7 +2040,7 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         (CelKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans (hwk.celKeep rfl)
           (Nat.le_refl _),
         (ParKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans (hwk.parKeep rfl)
-          (Nat.le_refl _)⟩
+          (Nat.le_refl _), hfw⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -2478,6 +2702,9 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) (gu
   celKeep : CelKeep s s'
   parKeep : ParKeep s s'
   cel_o : CelLab s' o
+  /-- (READ), (COVER), (DEFS-AT) of the walk of `+kern`, from the state after the hop block, for the view (track W,
+  run three, 2026-12-23): `FrontW` of `RunFrontV.lean`, in the consumer's text -/
+  fw : Total.FrontW (· ∈ [r]) (Total.FrCL o laz) (Total.FrDs s.sofp laz.ents) (hopS s th) s'
 
 /-- **The law of `+kerf` reading `soft.gen`** (Hoon line 5088), whatever soft calls are open, for a `next` that
 is a goal of the state, the entries of its need at blocks or at soft labels, no two at one. -/
@@ -2532,7 +2759,7 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
     hfam, kerf_namesS h hok hG hkeys, fun hS => KP.shape (hS.emitHop hok.toLab [] hG.th_args ht (par_nil_of_unp hG.th_blk) hG.cel.thC),
     (CelKeep.emitS s _).trans KP.celKeep (Nat.le_succ _),
     (ParKeep.emitS s _).trans KP.parKeep (Nat.le_succ _),
-    KP.celKeep s.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new s opsCel_nil)⟩
+    KP.celKeep s.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new s opsCel_nil), KP.fw⟩
   · intro x hx hno
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
   · intro x b hb
@@ -2570,5 +2797,6 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
 #print axioms kerf_unusedS
 #print axioms kerf_quietS
 #print axioms kerf_names
+#print axioms kernWalkS_fw
 
 end Formalization.SkaModel.RunSpec
