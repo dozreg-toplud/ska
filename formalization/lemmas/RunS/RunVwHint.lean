@@ -95,7 +95,7 @@ theorem sideRegs_wide {E : List (LazyEnt LS)} {g X : List Nat} {r : Nat} (h : r 
 from the law of the call). -/
 theorem _root_.Formalization.SkaModel.RunSpec.PostN0.vwgThen {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq : NextL LS}
     {X : List Nat} {Eb : List (LazyEnt LS)} {tb : Nat} {gb : List Nat}
-    (Pq : PostN0 sa s1 laz th region nq) (hG : GoalN sa laz th)
+    {W : Prop} (Pq : PostN0 sa s1 laz th region nq W) (hG : GoalN sa laz th)
     (h1 : VwG sa s1 laz.ents th.there (flattenNeed laz.sure.ned ++ X) nq.laz.ents nq.th.there
       (flattenNeed nq.laz.sure.ned ++ X))
     (h2 : VwG s1 sb nq.laz.ents nq.th.there (flattenNeed nq.laz.sure.ned ++ X) Eb tb gb) :

@@ -77,8 +77,10 @@ set_option maxHeartbeats 3200000 in
 `prol` of the op `opP`.  From the law of `q`, for ops that define no register and read only registers of the
 state before that are no proxies:
 
-* what the run hands back is what a call toward the goal hands back, its sure part is empty, and it is in the
-  class of needs of the goal;
+* what the run hands back is what a call toward the goal hands back, as a HALF (the flag `False`: the ops may
+  read registers of no need, which are live at their blocks), its sure part is empty, and it is in the class of
+  needs of the goal; the view clauses are the third conjunct, in the rider form, the registers `X` of the two
+  ops riding;
 * in a world where `opP` turns the trace `t` into `T t` (on a store that `RD` holds of) and `opE` turns `T t`
   into `t`, the code from `prol` with riders that have all their parts does what the plain interpreter does
   with `q` in the trace `T t`, and with a product, what the goal does in the trace `t`. -/
@@ -106,7 +108,8 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (hnE : FamG sa laz → ∀ x ∈ Opt.poleRegs opE, NoFam sa x)
     (hnP : FamG sa laz → ∀ x ∈ Opt.poleRegs opP, NoFam sa x) :
     pre sb ∧
-    PostNX (fun x => x ∈ Opt.poleRegs opE ∨ x ∈ Opt.poleRegs opP) sa sb laz th region ⟨nb.laz, jmp0 prol⟩ ∧
+    PostNX (fun x => x ∈ Opt.poleRegs opE ∨ x ∈ Opt.poleRegs opP) sa sb laz th region ⟨nb.laz, jmp0 prol⟩
+      False ∧
     (Total.VwTodo → ∀ X : List Nat, (∀ x ∈ Opt.poleRegs opE, x ∈ X) → (∀ x ∈ Opt.poleRegs opP, x ∈ X) →
       (∀ x ∈ X, x < sa.g.re ∧ x ∉ lazyRegs laz) →
       Total.VwG sa sb laz.ents th.there (flattenNeed laz.sure.ned ++ X) nb.laz.ents prol
@@ -142,7 +145,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   have ok2 : StOK (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) :=
     StOK_emitOp F1.ok G1.th_args ht1 G1.th_soft opE hdE (fun x hx => by rw [F3r]; exact (huE x hx).1)
   have P12 := emit_post region opE F1.ok G1 St1 ok2 hdE
-  have PA2 := F1.toPostN1.then P12
+  have PA2 := F1.toPostN1.then P12 False (fun h => h.elim)
   have FA2 : FamP sa (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) laz n1.laz := fun hF => by
     obtain ⟨g1, f1⟩ := F1.fam hF
     obtain ⟨g2, f2⟩ := emit_fam opE F1.ok G1 (fun x hx => by
@@ -165,7 +168,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   have g2 : Ents E (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) n1.laz :=
     fun x hx => hE.mono s1 _ x (F2 x hx) rfl (fun _ _ => rfl)
   obtain ⟨hp3, P23, R23, g3⟩ := hq n1.laz (jmp0 s1.g.bo) region _ s3 nf h2q pre2 ok2 G2 g2 St2
-  have PA3 := PA2.then P23.toPostN1
+  have PA3 := PA2.then P23.toPostN1 False (fun h => h.elim)
   have FA3 : FamP sa s3 laz nf.laz := (FA2).then (P23.fam) PA2.re_le
   have NA3 : Names sa s3
       (fun x => x ∈ lazyRegs laz ∨ (x ∈ Opt.poleRegs opE ∨ x ∈ Opt.poleRegs opP))
@@ -174,7 +177,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   have G3 := P23.goalN
   have St3 : StatPre s3 (CGoalL.next nf.laz nf.th) region := StatPre.of_next P23.norm P23.keys P23.lax P23.normB
   obtain ⟨P34, g4, hbunt, hnb, hs43, F6⟩ := lazyBound_step (gul := gul) env code hE region P23.ok G3 St3 g3 h3
-  have PA4 := PA3.then P34.toPostN1
+  have PA4 := PA3.then P34.toPostN1 False (fun h => h.elim)
   have FA4 : FamP sa s4 laz nb.laz := (FA3).then (P34.fam) PA3.re_le
   have NA4 : Names sa s4
       (fun x => x ∈ lazyRegs laz ∨ (x ∈ Opt.poleRegs opE ∨ x ∈ Opt.poleRegs opP))
@@ -190,7 +193,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
       (fun x hx => Nat.lt_of_lt_of_le (huP x hx).1 PA4.re_le)
   have P45 := emit_post region opP P34.ok G4 St4 ok5 hdP
   refine ⟨hpre.same (s := s3) hs43 hp3,
-    { toPostN1 := PA4.then P45
+    { toPostN1 := PA4.then P45 False (fun h => h.elim)
       fam := fun hF => by
         obtain ⟨g4', f4⟩ := FA4 hF
         obtain ⟨g5, f5⟩ := emit_fam opP P34.ok G4 (fun x hx => by
@@ -375,10 +378,16 @@ theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (h5 : liftS (emit ⟨[], [Pole.hsp tag body], Termin.hop nb.th⟩) s4 = some (prol, sb)) :
     pre sb ∧ PostN sa sb laz th region ⟨nb.laz, jmp0 prol⟩ ∧
       RunEqNA ans gul env code sup (Nomm.n11s tag q body) laz th sa sb ⟨nb.laz, jmp0 prol⟩ ∧ Ents E sb nb.laz := by
-  obtain ⟨hpb, P, _, gE, _, EQ⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hse tag body)
+  obtain ⟨hpb, P, VB, gE, _, EQ⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hse tag body)
     (Pole.hsp tag body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
     (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
-  refine ⟨hpb, P.toPostN (fun x _ h => by rcases h with h | h <;> cases h), ?_, gE⟩
+  -- the ops of a static hint read no register: the bracket's view with no rider is the view of a whole call
+  have PH := P.toPostN (fun x _ h => by rcases h with h | h <;> cases h)
+  refine ⟨hpb, { PH with
+    vw := fun _ hT _ _ => Total.VwG.toN (by
+      have h := VB hT [] (fun x hx => by cases hx) (fun x hx => by cases hx) (fun x hx => by cases hx)
+      rw [List.append_nil, List.append_nil] at h
+      exact h) }, ?_, gE⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
   cases fuel with
   | zero => simp [nommF, nommA] at hSome
