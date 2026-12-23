@@ -117,7 +117,76 @@ theorem VwG.thenEmit {s1 sb : GenSf TM} {b : Blob} {E Eb : List (LazyEnt LS)} {t
   h1.then h2 (Nat.le_succ _) (Nat.le_refl _) (fun q hq => Or.inr ⟨q, hq, rfl⟩) (fun l _ h => h)
     (fun r hr => Or.inr hr)
 
+/-! ## The registers that the jumps of the view pass, and the step that makes the registers of a hint -/
+
+/-- A register that a jump of an end passes is a register of the end (the text of `jmp_arg_fin` of
+`RunViewOf.lean`, which is above the site files and not imported here). -/
+theorem jmpArg_fin {f : Termin} {j : Jmp} (hj : j ∈ getJmps f) {r : Nat} (hr : some r ∈ j.args) :
+    r ∈ finRegs f := by
+  have h1 : r ∈ Opt.jmpRegs j := List.mem_filterMap.2 ⟨some r, hr, rfl⟩
+  cases f <;> simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
+  all_goals first
+    | (rcases hj with rfl | rfl <;> simp [finRegs, h1])
+    | (subst hj; simpa [finRegs] using h1)
+    | exact hj.elim
+
+/-- A register that a jump of the view passes is a register of the end of the raw block, read through the
+proxies. -/
+theorem viewE_args_raw {ents : List (LazyEnt LS)} {s : GenSf TM} {y : Nat} {b : Blob} {j : Jmp}
+    (hb : viewE ents s y = some b) (hj : j ∈ getJmps b.fin) {r : Nat} (hr : some r ∈ j.args) :
+    ∃ b0, HoonMap.get s.g.blocks y = some b0 ∧ r ∈ finRegs (renFin (unproxy s.g.cond) b0.fin) := by
+  by_cases hy : y = 0
+  · rw [hy, viewE_zero] at hb; cases hb
+  · rw [viewE_ne ents s hy] at hb
+    cases hraw : HoonMap.get s.g.blocks y with
+    | none => rw [hraw] at hb; cases hb
+    | some b0 =>
+      rw [hraw] at hb
+      simp only [Option.map_some, Option.some.injEq] at hb
+      subst hb
+      exact ⟨b0, rfl, jmpArg_fin hj hr⟩
+
+/-- A register that a jump of the view passes is below `re-gen`. -/
+theorem viewE_args_lt {ents : List (LazyEnt LS)} {s : GenSf TM} (hok : StOK s) {y : Nat} {b : Blob} {j : Jmp}
+    (hb : viewE ents s y = some b) (hj : j ∈ getJmps b.fin) {r : Nat} (hr : some r ∈ j.args) : r < s.g.re := by
+  obtain ⟨b0, hb0, hm⟩ := viewE_args_raw hb hj hr
+  rw [finRegs_renFin] at hm
+  obtain ⟨r0, hr0, e⟩ := List.mem_map.1 hm
+  rw [← e]
+  exact unproxy_lt hok (hok.uses y b0 hb0 r0 (List.mem_append_right _ hr0))
+
+/-- A register that a jump of the view passes is a register of the end of a block of the open code. -/
+theorem viewE_args_open {ents : List (LazyEnt LS)} {s : GenSf TM} {y : Nat} {b : Blob} {j : Jmp}
+    (hb : viewE ents s y = some b) (hj : j ∈ getJmps b.fin) {r : Nat} (hr : some r ∈ j.args) :
+    ∃ b', HoonMap.get (unpM s.g) y = some b' ∧ r ∈ finRegs b'.fin := by
+  obtain ⟨b0, hb0, hm⟩ := viewE_args_raw hb hj hr
+  exact ⟨renBlob (unproxy s.g.cond) b0, by rw [get_unpM, hb0]; rfl, hm⟩
+
+/-- **The whole bracket from the state in front of its registers**: a step that keeps the view and makes the
+registers `Y` (`re-gen` set forward: the token of a dynamic hint; or the state behind `+simple-next`, where the
+registers of `sub-ned` are in use nowhere), which no jump of the view passes, then the bracket with `Y` on both
+sides.  The registers `Y` are on the side handed back only: they ride into the pair's tail as the need of the
+second sub-call. -/
+theorem VwG.freshThen {s s' sb : GenSf TM} {E Eb : List (LazyEnt LS)} {t tb : Nat} {g gb Y : List Nat}
+    (hbl : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft) (hsp : s'.sofp = s.sofp)
+    (hbo : s.g.bo ≤ s'.g.bo) (hre : s.g.re ≤ s'.g.re)
+    (hY : ∀ ents y b j, viewE ents s y = some b → j ∈ getJmps b.fin → ∀ r, some r ∈ j.args → r ∉ Y)
+    (hYr : ∀ r ∈ Y, s.g.re ≤ r)
+    (h2 : VwG s' sb E t (g ++ Y) Eb tb gb) : VwG s sb E t g Eb tb gb :=
+  (VwG.fresh hbl hc hso hsp hY).then h2 hbo hre (fun q hq => Or.inr ⟨q, hq, rfl⟩)
+    (fun l _ h => by rw [hsp] at h; exact h)
+    (fun r hr => by
+      rcases mem_sideRegs.1 hr with h | h
+      · rcases List.mem_append.1 h with h | h
+        · exact Or.inr (mem_sideRegs.2 (Or.inl h))
+        · exact Or.inl (hYr r h)
+      · exact Or.inr (mem_sideRegs.2 (Or.inr h)))
+
 end Formalization.SkaModel.Total
+
+#print axioms Formalization.SkaModel.Total.viewE_args_lt
+#print axioms Formalization.SkaModel.Total.viewE_args_open
+#print axioms Formalization.SkaModel.Total.VwG.freshThen
 
 #print axioms Formalization.SkaModel.Total.VwG.emitOp
 #print axioms Formalization.SkaModel.Total.VwN.ride
