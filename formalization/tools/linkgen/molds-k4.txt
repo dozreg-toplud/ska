@@ -16,3 +16,8 @@
 '(unit [=nomm prod=*])': dict(type='Option (Noun × Noun)', enc='(unitNoun (fun p : Noun × Noun => C p.1 p.2) {})', simp=['unitNoun_l2_none', 'unitNoun_l2_some']),
 # `+$  path  (list knot)`: the models of the registration and of `+soft-spot` keep it as a noun
 'path': dict(type='Noun', enc='{}', fn='id', simp=[]),
+# the jugs of `+$  regs`: the model keeps each as its noun; `arms` is the product of `+index-arms` as the Hoon
+# writes it (`^+  arms`)
+'(jug ^ path)': dict(type='Noun', enc='{}', fn='id', simp=[]),
+'arms': dict(type='Noun', enc='{}', fn='id', simp=[]),
+'regs': dict(type='Total.Regs', enc='{}.toNoun', simp=['Regs.toNoun_mk'], imports=['lemmas.Link.Mold.Regs']),

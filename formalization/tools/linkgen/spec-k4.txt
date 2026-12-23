@@ -27,3 +27,34 @@
                       pre=['have hloop := fun (h tel n gul : Noun) (tr : Trace) => «s8/soft-spot/$/^0».l2 lib (ctx := ctx) (tel := tel) (n := n) h _ h (by den_fit) (spotLoop_eq h) rfl gul tr']),
 's8/safe/$': dict(model='safeR', imports=['lemmas.Link.Mold.Raw'], extra=['stopTag', 'Tag.hunk', 'Tag.hand', 'Tag.lose', 'Tag.mean', 'Tag.spot']),
 's8/fast-parent/$': dict(model='Total.fastParent', imports=['lemmas.Total.RegFast', 'lemmas.Link.Mold.Raw'], extra=['safeN_eq', 'wut_eq_one', 'wut_eq_zero', 'wut_ne_one', 'wut_ne_zero', 'not_cell_eq']),
+# THE FOUR ENTRIES BELOW HOLD ROW NUMBERS (`fol4` = has:ju, `fol5` = put:ju, `fol1_fold`, `fol0_fold`) and close only in
+# the table made by exactly this command:
+#   try.sh K4R 's8/index-arms/$/^0/$+' 's8/index-arms/$+' 's8/register-template/$/^0/$+' 's8/register-template/$+'
+# The numbers go (1) with two lines in lemmas/Link/Lib/registry.txt,
+#   - | Pill.ju.has.battery | rw | juHas_l2 lib _ _ _ _ _ _ (by assumption)
+#   - | Pill.ju.put.battery | rw | juPut_l2 lib _ _ _ _ _ _ (by assumption)
+# and (2) when l2gen.py states the fold of a formula with the folds of its parts applied (the formula of
+# `+index-arms` holds that of its trap, which `fol0_fold` rewrites first).
+# the trap of `+index-arms`: it changes `batt` and `arms` in the gate's own sample
+'s8/index-arms/$/^0/$': dict(model='indexLoopR', call='indexLoopR pax batt arms', imports=['lemmas.Link.Mold.Regs'],
+                            hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)'], extra=['fol5', 'juPut_l2_s'],
+                            trap=dict(of='s8/index-arms/$', res='arms', vars=[('batt', '^'), ('pax', 'path'), ('arms', '(jug ^ path)')],
+                                      subj='C {fol} (C {row:s8/index-arms/$} (C (C {batt} (C {pax} {arms})) {ctx}))')),
+'s8/index-arms/$': dict(model='Total.indexArms', partial=True, imports=['lemmas.Link.Mold.Regs'], extra=['fol4', 'juHas_l2_s'],
+                       hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)'],
+                       pre=['have hloop := fun (r : Noun) (e : Total.indexLoop pax batt arms = some r) (gul : Noun) (tr : Trace) => «s8/index-arms/$/^0».l2 lib (ctx := ctx) batt pax arms hl2 r batt pax arms (by den_fit) ((indexLoop_eq pax batt arms).symm.trans e) rfl rfl rfl gul tr'],
+                       open='unfold Total.indexArms; intro r he gul tr; rcases hh : Hoon.juHasF Hoon.mugF batt pax arms with _ | _ | _ <;> (try simp only [hh, Option.bind_some, Option.bind_none, reduceCtorEq, Bool.false_eq_true, if_true, if_false, Option.some.injEq] at he) <;> (try have hl := hloop _ he)'),
+# the normalizing trap of `+register-template`: its context is `[s=tem ..sock]`
+'s8/register-template/$/^0/$': dict(model='normTrap', call='normTrap s', imports=['lemmas.Link.Mold.Regs'],
+                                   extra=['Cape.toNoun_eq_atom', 'Cape.atom_eq_toNoun'],
+                                   trap=dict(of='s8/register-template/$', res='sock', vars=[('s', 'sock')], subj='C {fol} (C {s} {ctx})')),
+'s8/register-template/$': dict(model='Total.registerTemplateN', partial=True, imports=['lemmas.Link.Mold.Regs', 'lemmas.Link.Mold.Anno'],
+                              extra=['fol4', 'fol5', 'juHas_l2_s', 'juPut_l2_s', 'caAll_l2_yes', 'caAll_l2_cell', 'Total.isRootPax'],
+                              hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)'],
+                              pre=['have hidx := fun (batt pax arms r : Noun) (e : Total.indexArms batt pax arms = some r) (gul : Noun) (tr : Trace) => «s8/index-arms».l2 lib (ctx := ctx) (by den_fit) batt pax arms hl2 r e gul tr',
+                                   # the trap's context is the part at 15 of ours, of which the bell knows what the trap's bell asks
+                                   'obtain ⟨y15, hy15, hd15⟩ := slot_some_of_den (mkStore_ok _) (ax := 15) (by rfl) (by rfl) hctx',
+                                   'have hd15t : den st register_template_trap_ctxK y15 := le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) hd15',
+                                   'have hnorm := fun (s r : Sock) (e : normTrap s = some r) (gul : Noun) (tr : Trace) => «s8/register-template/$/^0».l2 lib (ctx := y15) s r _ hd15t e rfl gul tr',
+                                   'have hf := fol1_fold', 'simp only [fol0_fold] at hf'],
+                              open='intro r he gul tr; obtain ⟨c, d, nc, nd, rfl, hn, he⟩ := registerTemplate_inv he; have hn1 := hnorm _ _ hn; obtain ⟨ro, co, ba, ar, nw⟩ := reg; simp only [Sock.toNoun_mk] at hn1; rcases he with ⟨hh, rfl⟩ | ⟨hh, bh, bt, e, core, arms, rfl, hc, h1, h2, ⟨p, root, rfl, hal, h3, rfl⟩ | ⟨hp, b, h3, rfl⟩⟩ <;> (try have hi := hidx _ _ _ _ h2) <;> (try rcases hc with rfl | ⟨bc, t, rfl, hbc⟩) <;> (try simp only [Cape.toNoun] at *)'),
