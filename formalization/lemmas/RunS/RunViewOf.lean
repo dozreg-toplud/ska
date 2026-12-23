@@ -629,6 +629,226 @@ theorem preViewN_psrcL {nex : NextL LS} {s : GenSf TM} (hL : LiveEnd nex s) (hSe
       GFrom (preViewN nex s) k z → preViewN nex s z = some bz → r ∉ bz.par :=
   preViewN_psrcT (viewScopeP_of_live hL hSep) hU hth hT hb hk0 hQ
 
+/-! ## The step form of (LIVE-END), and the kit: steps of the code on `Live` -/
+
+/-- **(LIVE-REL)**, the step form of (LIVE-END), of a call from the view `Ga` to the view `Gb`: what is live behind
+at a head `h'` of the need handed back (`H'`: the target of the jump handed back, the blocks of its entries) is a
+register of the sure need handed back (`s'`), or was live before at a head of the goal (`H`) and is no register of
+the goal's sure need (`gs`). -/
+def LiveRel (Ga Gb : BG) (H gs H' s' : List Nat) : Prop :=
+  ∀ h' ∈ H', ∀ r, Live Gb h' r → r ∈ s' ∨ (r ∉ gs ∧ ∃ h ∈ H, Live Ga h r)
+
+/-- (LIVE-REL) of two calls, the second toward what the first handed back. -/
+theorem LiveRel.then {Ga Gb Gc : BG} {H gs H1 s1 H2 s2 : List Nat} (h1 : LiveRel Ga Gb H gs H1 s1)
+    (h2 : LiveRel Gb Gc H1 s1 H2 s2) : LiveRel Ga Gc H gs H2 s2 := by
+  intro h' hh' r hr
+  rcases h2 h' hh' r hr with h | ⟨hn, x, hx, hl⟩
+  · exact Or.inl h
+  · rcases h1 x hx r hl with h | h
+    · exact absurd h hn
+    · exact Or.inr h
+
+/-- (LIVE-REL) of a call toward a goal without a head (`%done`) is (LIVE-END). -/
+theorem LiveRel.liveEnd {Ga : BG} {gs H' : List Nat} {nex : NextL LS} {s : GenSf TM}
+    (h : LiveRel Ga (viewE nex.laz.ents s) [] gs H' (flattenNeed nex.laz.sure.ned)) (hm : nex.th.there ∈ H') :
+    LiveEnd nex s := by
+  intro r hr
+  rcases h _ hm r hr with h | ⟨-, x, hx, -⟩
+  · exact h
+  · cases hx
+
+/-- A register live at a block is read in it before a definition, or is live at a target and not defined in it. -/
+theorem Live.inv {G : BG} {o r : Nat} {b : Blob} (h : Live G o r) (hb : G o = some b) :
+    (∃ i, ReadAt b i r ∧ r ∉ b.par ∧ r ∉ (b.body.take i).filterMap aliasDst) ∨
+      ∃ j ∈ getJmps b.fin, Live G j.there r ∧ r ∉ blockDefs b := by
+  cases h with
+  | read hb' hr hp hd => rw [hb] at hb'; cases hb'; exact Or.inl ⟨_, hr, hp, hd⟩
+  | edge hb' hj hl hd => rw [hb] at hb'; cases hb'; exact Or.inr ⟨_, hj, hl, hd⟩
+
+/-- **(K-BELOW)**: a change of the blocks at the labels `T` changes nothing of what is live at a block that
+reaches no label of `T`. -/
+theorem Live.under {G G' : BG} {T : Nat → Prop} (hsame : ∀ k, ¬ T k → G' k = G k) {k r : Nat}
+    (hT : ∀ t, T t → ¬ GFrom G k t) : Live G' k r ↔ Live G k r := by
+  constructor
+  · intro h
+    induction h with
+    | read hb hr hp hd =>
+      have hk : ¬ T _ := fun ht => hT _ ht (GFrom.refl _)
+      rw [hsame _ hk] at hb
+      exact Live.read hb hr hp hd
+    | edge hb hj _ hd ih =>
+      have hk : ¬ T _ := fun ht => hT _ ht (GFrom.refl _)
+      rw [hsame _ hk] at hb
+      exact Live.edge hb hj (ih (fun t ht hg => hT t ht (GFrom.step hb hj hg))) hd
+  · intro h
+    induction h with
+    | read hb hr hp hd =>
+      have hk : ¬ T _ := fun ht => hT _ ht (GFrom.refl _)
+      exact Live.read (by rw [hsame _ hk]; exact hb) hr hp hd
+    | edge hb hj _ hd ih =>
+      have hk : ¬ T _ := fun ht => hT _ ht (GFrom.refl _)
+      exact Live.edge (by rw [hsame _ hk]; exact hb) hj
+        (ih (fun t ht hg => hT t ht (GFrom.step hb hj hg))) hd
+
+/-- **(K-BODY)**, on a scope: the block at `o` is put anew (ops in front, a fill, a request, a proxy); when its
+reads and what is owed to its targets are owed to `o` before, are defined in it, or are of a set `N`, the scope
+grows by `N` at the blocks that reach `o`. -/
+theorem Scope.put_body {G G' : BG} {Av : Nat → Nat → Prop} {o : Nat} {b' : Blob} (hS : Scope G Av)
+    (hsame : ∀ k, k ≠ o → G' k = G k) (hb' : G' o = some b') (N : Nat → Prop)
+    (hread : ∀ i r, ReadAt b' i r → Av o r ∨ N r ∨ r ∈ b'.par ∨ r ∈ (b'.body.take i).filterMap aliasDst)
+    (hedge : ∀ j ∈ getJmps b'.fin, ∀ r, Av j.there r → Av o r ∨ N r ∨ r ∈ blockDefs b') :
+    Scope G' (fun k r => Av k r ∨ (N r ∧ GFrom G' k o)) := by
+  refine ⟨fun k b j hb hj r hr => ?_, fun k b i r hb hr => ?_⟩
+  · rcases hr with hr | ⟨hn, hg⟩
+    · by_cases hk : k = o
+      · rw [hk, hb'] at hb; cases hb
+        rcases hedge j hj r hr with h | h | h
+        · exact Or.inl (Or.inl (hk ▸ h))
+        · exact Or.inl (Or.inr ⟨h, hk ▸ GFrom.refl _⟩)
+        · exact Or.inr h
+      · rw [hsame k hk] at hb
+        rcases hS.edge k b j hb hj r hr with h | h
+        · exact Or.inl (Or.inl h)
+        · exact Or.inr h
+    · exact Or.inl (Or.inr ⟨hn, GFrom.step hb hj hg⟩)
+  · by_cases hk : k = o
+    · rw [hk, hb'] at hb; cases hb
+      rcases hread i r hr with h | h | h | h
+      · exact Or.inl (Or.inl (hk ▸ h))
+      · exact Or.inl (Or.inr ⟨h, hk ▸ GFrom.refl _⟩)
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr h)
+    · rw [hsame k hk] at hb
+      rcases hS.read k b i r hb hr with h | h | h
+      · exact Or.inl (Or.inl h)
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr h)
+
+/-- **(K-BODY)**: what is live behind at a block was live before, or is of `N` and the block reaches `o`. -/
+theorem Live.put_body {G G' : BG} {o : Nat} {b' : Blob} (hsame : ∀ k, k ≠ o → G' k = G k) (hb' : G' o = some b')
+    (N : Nat → Prop)
+    (hread : ∀ i r, ReadAt b' i r → Live G o r ∨ N r ∨ r ∈ b'.par ∨ r ∈ (b'.body.take i).filterMap aliasDst)
+    (hedge : ∀ j ∈ getJmps b'.fin, ∀ r, Live G j.there r → Live G o r ∨ N r ∨ r ∈ blockDefs b') {k r : Nat}
+    (h : Live G' k r) : Live G k r ∨ (N r ∧ GFrom G' k o) :=
+  Live.le (Scope.put_body (Live.scope G) hsame hb' N hread hedge) h
+
+/-! ### `+emit`: a block at a new label -/
+
+theorem viewE_viewOf (ents : List (LazyEnt LS)) (s : GenSf TM) {k : Nat} {b : Blob} (hb : viewE ents s k = some b) :
+    ∃ b0, HoonMap.get s.g.blocks k = some b0 ∧ ∀ j ∈ getJmps b.fin, j.there ∈ finTargets b0.fin := by
+  unfold viewE noZero at hb
+  by_cases hk : k = 0
+  · rw [if_pos hk] at hb; cases hb
+  · rw [if_neg hk] at hb; exact preViewN_viewOf _ s k b hk hb
+
+/-- No block below `bo-gen` reaches a label at or above it. -/
+theorem viewE_from_lt {ents : List (LazyEnt LS)} {s : GenSf TM}
+    (hlab : ∀ o b0, HoonMap.get s.g.blocks o = some b0 → o < s.g.bo ∧ ∀ t ∈ finTargets b0.fin, t < s.g.bo)
+    {k z : Nat} (h : GFrom (viewE ents s) k z) (hk : k < s.g.bo) : z < s.g.bo := by
+  induction h with
+  | refl x => exact hk
+  | step hb hj _ ih =>
+    obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf ents s hb
+    exact ih ((hlab _ b0 hb0).2 _ (hjj _ hj))
+
+theorem viewE_emitS_old (ents : List (LazyEnt LS)) (s : GenSf TM) (b : Blob) {k : Nat} (hk : k ≠ s.g.bo) :
+    viewE ents (emitS s b) k = viewE ents s k := by
+  unfold viewE noZero
+  by_cases h0 : k = 0
+  · rw [if_pos h0, if_pos h0]
+  · rw [if_neg h0, if_neg h0]
+    unfold preViewN
+    rw [if_neg h0, if_neg h0]
+    show (HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) k).map _ = _
+    rw [HoonMap.get_put, if_neg hk]
+    rfl
+
+/-- The view of the block that `+emit` put: the block, proxies read as their bases, when no entry in flight and no
+request is at the new label. -/
+theorem viewE_emitS_new (ents : List (LazyEnt LS)) (s : GenSf TM) (b : Blob) (h0 : s.g.bo ≠ 0)
+    (hown : entOwn ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ s s.g.bo = [])
+    (hsoft : entSoft ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ s s.g.bo = []) (hreq : reqOps s.soft s.g.bo = []) :
+    viewE ents (emitS s b) s.g.bo = some (renBlob (unproxy s.g.cond) b) := by
+  unfold viewE noZero
+  rw [if_neg h0]
+  unfold preViewN
+  rw [if_neg h0]
+  show (HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) s.g.bo).map _ = _
+  rw [HoonMap.get_put, if_pos rfl]
+  have e1 : entOwn ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ (emitS s b) s.g.bo = [] := hown
+  have e2 : entSoft ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ (emitS s b) s.g.bo = [] := hsoft
+  have e3 : reqOps (emitS s b).soft s.g.bo = [] := hreq
+  simp only [Option.map_some, e1, e2, e3, fillOps, List.map_nil, List.nil_append, List.append_nil, renBlob]
+  rfl
+
+/-- **(K-EMIT), the old blocks**: `+emit` changes nothing of what is live at a block below `bo-gen`. -/
+theorem Live.emitS_old {ents : List (LazyEnt LS)} {s : GenSf TM} {b : Blob}
+    (hlab : ∀ o b0, HoonMap.get s.g.blocks o = some b0 → o < s.g.bo ∧ ∀ t ∈ finTargets b0.fin, t < s.g.bo)
+    {k r : Nat} (hk : k < s.g.bo) : Live (viewE ents (emitS s b)) k r ↔ Live (viewE ents s) k r :=
+  Live.under (T := fun t => t = s.g.bo) (fun k hk => viewE_emitS_old ents s b hk)
+    (fun t ht hg => by
+      have := viewE_from_lt hlab hg hk
+      omega)
+
+/-- **(K-EMIT), the new block**: what is live at the block that `+emit` put is read in it before a definition, or
+was live at a target of it and is not defined in it. -/
+theorem Live.emitS_new {ents : List (LazyEnt LS)} {s : GenSf TM} {b : Blob}
+    (hlab : ∀ o b0, HoonMap.get s.g.blocks o = some b0 → o < s.g.bo ∧ ∀ t ∈ finTargets b0.fin, t < s.g.bo)
+    (h0 : s.g.bo ≠ 0) (hown : entOwn ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ s s.g.bo = [])
+    (hsoft : entSoft ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ s s.g.bo = []) (hreq : reqOps s.soft s.g.bo = [])
+    (hself : ∀ t ∈ finTargets b.fin, t < s.g.bo) {r : Nat} (h : Live (viewE ents (emitS s b)) s.g.bo r) :
+    (∃ i, ReadAt (renBlob (unproxy s.g.cond) b) i r ∧ r ∉ (renBlob (unproxy s.g.cond) b).par ∧
+        r ∉ ((renBlob (unproxy s.g.cond) b).body.take i).filterMap aliasDst) ∨
+      ∃ j ∈ getJmps (renBlob (unproxy s.g.cond) b).fin, Live (viewE ents s) j.there r ∧
+        r ∉ blockDefs (renBlob (unproxy s.g.cond) b) := by
+  rcases Live.inv h (viewE_emitS_new ents s b h0 hown hsoft hreq) with h | ⟨j, hj, hl, hd⟩
+  · exact Or.inl h
+  · exact Or.inr ⟨j, hj, (Live.emitS_old hlab (hself _ (renFin_tgt hj))).1 hl, hd⟩
+
+/-- **THE EXAMPLE SITE** (`[%4 p]` toward a goal with a need, `four_next` of `lemmas/RunS/RunOpsNext.lean`: the
+block `[~ [%inc arg pro]~ %hop t]` at the new label, `arg` the new register): (LIVE-REL) of the step from `s1` to
+`emitS (reS s1) ..`, toward the goal `[%next [%this pro] t]`, handing back `[[%this arg] bo]`: what is live at the
+new block is `arg`, or was live at `t` and is not `pro`. -/
+theorem liveRel_inc {ents : List (LazyEnt LS)} {s1 : GenSf TM} {pro t : Nat}
+    (hlab : ∀ o b0, HoonMap.get s1.g.blocks o = some b0 → o < s1.g.bo ∧ ∀ t ∈ finTargets b0.fin, t < s1.g.bo)
+    (h0 : s1.g.bo ≠ 0) (hown : entOwn ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ s1 s1.g.bo = [])
+    (hsoft : entSoft ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ s1 s1.g.bo = []) (hreq : reqOps s1.soft s1.g.bo = [])
+    (ht : t < s1.g.bo) (hpro : pro < s1.g.re) (hpc : HoonMap.get s1.g.cond pro = none)
+    (hrc : HoonMap.get s1.g.cond s1.g.re = none) :
+    LiveRel (viewE ents s1)
+      (viewE ents (emitS (reS s1) ⟨[], [Pole.inc s1.g.re pro], Termin.hop (jmp0 t)⟩)) [t] [pro]
+      [s1.g.bo] [s1.g.re] := by
+  intro h' hh' r hr
+  have e : h' = s1.g.bo := List.mem_singleton.1 hh'
+  subst e
+  have hup : unproxy (reS s1).g.cond pro = pro := by
+    show unproxy s1.g.cond pro = pro
+    simp [unproxy, hpc]
+  have hur : unproxy (reS s1).g.cond s1.g.re = s1.g.re := by
+    show unproxy s1.g.cond s1.g.re = s1.g.re
+    simp [unproxy, hrc]
+  have hne : s1.g.re ≠ pro := by omega
+  have hbl : renBlob (unproxy (reS s1).g.cond) ⟨[], [Pole.inc s1.g.re pro], Termin.hop (jmp0 t)⟩ =
+      ⟨[], [Pole.inc s1.g.re pro], Termin.hop (jmp0 t)⟩ := by
+    simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map_cons, List.map_nil, hup, hur]
+  have hL := Live.emitS_new (ents := ents) (s := reS s1) (b := ⟨[], [Pole.inc s1.g.re pro], Termin.hop (jmp0 t)⟩)
+      hlab h0 hown hsoft hreq (by intro x hx; simp [finTargets, jmp0] at hx; rw [hx]; exact ht) hr
+  rw [hbl] at hL
+  rcases hL with ⟨i, hi, -, -⟩ | ⟨j, hj, hl, hd⟩
+  · left
+    rcases hi with h | ⟨-, h⟩
+    · rcases i with _ | i
+      · simp [aliasReads, aliasDst, Opt.poleRegs, List.erase_cons, hne] at h
+        exact List.mem_singleton.2 h
+      · simp at h
+    · simp [finRegs, Opt.jmpRegs, jmp0] at h
+  · right
+    have hj' : j.there = t := by
+      simpa [getJmps, jmp0] using congrArg Jmp.there (List.mem_singleton.1 hj)
+    refine ⟨fun hm => hd ?_, t, List.mem_singleton.2 rfl, hj' ▸ hl⟩
+    have e : r = pro := List.mem_singleton.1 hm
+    simp [blockDefs, aliasDst, e]
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.gInv_of_scope
@@ -648,3 +868,9 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.preViewN_gInvL
 #print axioms Formalization.SkaModel.Total.preView_gInvL
 #print axioms Formalization.SkaModel.Total.preViewN_psrcL
+#print axioms Formalization.SkaModel.Total.LiveRel.then
+#print axioms Formalization.SkaModel.Total.Live.under
+#print axioms Formalization.SkaModel.Total.Live.put_body
+#print axioms Formalization.SkaModel.Total.Live.emitS_old
+#print axioms Formalization.SkaModel.Total.Live.emitS_new
+#print axioms Formalization.SkaModel.Total.liveRel_inc
