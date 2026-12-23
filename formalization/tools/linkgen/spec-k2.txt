@@ -121,3 +121,7 @@
             'minkR lib gul tr (C {row:s6/comp/$/from-sure/$} (C (C (A axe) (sureNoun sur)) ctx)) {row:s6/comp/$/from-sure/$} = some (Tone.zero (sureNoun r)))']),
 # THE ONE TRY of a bell-keyed set (`molds-k2.txt`): needs a link of `~(rep by g)` and `~(rep in cs)` at `FinMap Bell`
 's8/reverse-bell-graph/$': dict(model='reverseGraph', call='SkaModel.Jets.reverseGraph g', imports=['lemmas.Ska.PokeJets'], open='intro gul tr'),
+# `+from-sure`: the Nock proof stands (`lemmas/Link/Mold/FromSure.lean`, a port); THE LOOK 0 as in `+from`
+'s6/comp/$/from-sure/$': dict(partial=True, recursive=False, imports=['lemmas.Link.Mold.FromSure'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hnz : ∀ a ∈ HoonSet.toList sur.lok, a ≠ 0)'],
+    open='intro r he gul tr; have h := from_sure_gate lib hl2 axe sur hnz; rw [he] at h; exact minkR_of_nock lib gul tr h'),
