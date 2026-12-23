@@ -220,8 +220,28 @@
     trap=dict(of='s5/alias/$/^0/join-info/$', name='loop', res='info-tree',
               vars=[('a', 'info-tree'), ('b', 'info-tree')],
               subj='C {fol} (C {row:s5/alias/$/^0/join-info/$} (C (C {a} {b}) {ctx}))'),
-    pre=['(try subst_vars)', '(try simp only [eq_self_iff_true, true_and] at *)'],
-    extra=['joinRegT', 'InfoRegT.loobImm'],
+    # THE RUN IS STAGED IN `pre` (every case is closed before the script's own loop).  The simp of the run also
+    # simplifies the branches that are NOT taken (the rest of the formula under the binder of a test's value), and
+    # where such a branch reaches a test of `+mor` or `+gor` that no hypothesis decides, the simp runs out of memory
+    # (exit 137 at 13 GB; S/l2m/r4/a4-d49.log against a4-d50.log).  So (1) the model `joinInfoP` tests `+mor`
+    # outermost: every case has the order of the two keys; (2) the first run has no `gor_l2` (the `+gor` of the
+    # branch not taken has the keys the other way round and nothing decides it): it stops at the taken `+gor`; then
+    # `+gor` alone with the case's hypothesis; then the run again, the two `$` by `l2_rec` (the induction hypotheses
+    # are under `Kept` while simp runs), `+uni:by` by `exact`.
+    pre=['(try subst_vars)', '(try simp only [eq_self_iff_true, true_and] at *)',
+         '(try (simp only [Option.some.injEq, Option.bind_eq_some_iff, reduceCtorEq] at *))',
+         '(try (repeat l2_cases_hyp))', '(try subst_vars)',
+         'l2m_keep',
+         'have h_jr : ∀ (a b : InfoRegT FinMap) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/alias/$/^0/join-reg/$} (C (C a.toNoun b.toNoun) ctx)) {row:s5/alias/$/^0/join-reg/$} = some (Tone.zero (joinRegT a b).toNoun) := fun a b gul tr => «s5/alias/$/^0/join-reg».l2 lib (ctx := ctx) (by den_fit!) a b (by first | assumption | (simp [nock_exec, *]; done)) gul tr',
+         '(try rw [join_info_loop_run lib _ _ (by den_fit)])',
+         '(try (l2_simp [«s5/alias/$/^0/join-info/$/^0/$».nomm, {row:s5/alias/$/^0/join-reg/$}_fold, {row:s5/alias/$/^0/join-info/$/^0/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold2, infoTreeNoun_nil, infoTreeNoun_node, slotLit, infoTreeNoun_eq, InfoRegT.toNoun_eq, morT_eq, {row:s15/mor/$}, mor_l2, {row:s15/gor/$}]))',
+         '(try (simp only [gor_l2, flag, gorT_eq, *]))',
+         '(try (l2_simp [{row:s5/alias/$/^0/join-reg/$}_fold, {row:s5/alias/$/^0/join-info/$/^0/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold2, infoTreeNoun_nil, infoTreeNoun_node, slotLit]))',
+         '(try (l2m_unkeep; l2_rec (first | assumption | rfl | (simp [infoTreeNoun_nil, infoTreeNoun_node]; done)); l2m_keep))',
+         '(try (l2_simp [{row:s5/alias/$/^0/join-reg/$}_fold, {row:s5/alias/$/^0/join-info/$/^0/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold2, infoTreeNoun_nil, infoTreeNoun_node, slotLit]))',
+         '(try (l2m_unkeep; l2_rec (first | assumption | rfl | (simp [infoTreeNoun_nil, infoTreeNoun_node]; done)); l2m_keep))',
+         '(try (l2_simp [{row:s5/alias/$/^0/join-reg/$}_fold, {row:s5/alias/$/^0/join-info/$/^0/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold2, infoTreeNoun_nil, infoTreeNoun_node, slotLit]))',
+         '(try (exact uniInfo_l2 lib _ _ _ (by assumption) _ _))', '(try l2m_unkeep)'],
     alts=['(exact uniInfo_l2 lib _ _ _ (by assumption) _ _)'],
     imports=['lemmas.Link.ModelEq.AliasJoinLink'],
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
@@ -239,7 +259,21 @@
     trap=dict(of='s5/alias/$/^0/join-imms/$', name='loop', res='imms-tree',
               vars=[('a', 'imms-tree'), ('b', 'imms-tree')],
               subj='C {fol} (C {row:s5/alias/$/^0/join-imms/$} (C (C {a} {b}) {ctx}))'),
-    pre=['(try subst_vars)', '(try simp only [eq_self_iff_true, true_and] at *)'],
+    # staged as the loop of `join-info` (see there); `+int:in` is a row with no arm name: `erw` where the run stops at it
+    pre=['(try subst_vars)', '(try simp only [eq_self_iff_true, true_and] at *)',
+         '(try (simp only [Option.some.injEq, Option.bind_eq_some_iff, reduceCtorEq] at *))',
+         '(try (repeat l2_cases_hyp))', '(try subst_vars)',
+         'l2m_keep',
+         '(try rw [join_imms_loop_run lib _ _ (by den_fit)])',
+         '(try (l2_simp [«s5/alias/$/^0/join-imms/$/^0/$».nomm, {row:s5/alias/$/^0/join-imms/$/^0/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold2, immsTreeNoun_nil, immsTreeNoun_node, slotLit, intInA_l2, setNoun_nil_eq, immsTreeNoun_eq, setNounA_eq, morT_eq, {row:s15/mor/$}, mor_l2, {row:s15/gor/$}]))',
+         '(try (simp only [gor_l2, flag, gorT_eq, *]))',
+         '(try (erw [intInA_l2 lib]))',
+         '(try (l2_simp [{row:s5/alias/$/^0/join-imms/$/^0/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold2, immsTreeNoun_nil, immsTreeNoun_node, slotLit, intInA_l2, setNoun_nil_eq]))',
+         '(try (l2m_unkeep; l2_rec (first | assumption | rfl | (simp [immsTreeNoun_nil, immsTreeNoun_node]; done)); l2m_keep))',
+         '(try (l2_simp [{row:s5/alias/$/^0/join-imms/$/^0/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold2, immsTreeNoun_nil, immsTreeNoun_node, slotLit, intInA_l2, setNoun_nil_eq]))',
+         '(try (l2m_unkeep; l2_rec (first | assumption | rfl | (simp [immsTreeNoun_nil, immsTreeNoun_node]; done)); l2m_keep))',
+         '(try (l2_simp [{row:s5/alias/$/^0/join-imms/$/^0/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold2, immsTreeNoun_nil, immsTreeNoun_node, slotLit, intInA_l2, setNoun_nil_eq]))',
+         '(try (exact uniImms_l2 lib _ _ _ (by assumption) _ _))', '(try l2m_unkeep)'],
     alts=['(exact uniImms_l2 lib _ _ _ (by assumption) _ _)', '(first | (exact intInA_l2 lib _ _ _ _) | (erw [intInA_l2 lib]))'],
     imports=['lemmas.Link.ModelEq.AliasJoinLink'],
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),

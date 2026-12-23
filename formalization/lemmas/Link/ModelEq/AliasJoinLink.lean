@@ -185,6 +185,55 @@ end guarded
 
 end KTr
 
+/-! ## The induction hypotheses out of the way of `simp [*]`
+
+The run of a loop with two `$` in one branch is staged (see the entries of the two traps in
+`tools/linkgen/spec-l2m.txt`): while the run is simplified with every hypothesis as a rule, the induction
+hypotheses stay under `Kept`, and come back for `l2_rec`. -/
+
+/-- A hypothesis that `simp [*]` reads as an opaque fact. -/
+structure Kept (p : Prop) : Prop where
+  out : p
+
+open Lean Elab Tactic Meta in
+/-- Put every induction hypothesis of the run (a local `∀ .., minkR .. = ..`) under `Kept`. -/
+elab "l2m_keep" : tactic => withMainContext do
+  let mut g ← getMainGoal
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t := (← instantiateMVars d.type).consumeMData.headBeta.consumeMData
+    unless t.isForall do continue
+    let concl := t.getForallBody
+    unless concl.isAppOfArity ``Eq 3 && (concl.getArg! 1).isAppOf ``Formalization.SkaModel.minkR do continue
+    let (pf, ty) ← g.withContext do
+      let pf ← mkAppM ``Kept.mk #[d.toExpr]
+      pure (pf, ← inferType pf)
+    let g1 ← g.assert d.userName ty pf
+    let (_, g2) ← g1.intro1P
+    g ← g2.clear d.fvarId
+  replaceMainGoal [g]
+
+open Lean Elab Tactic Meta in
+/-- Take the hypotheses under `Kept` out again. -/
+elab "l2m_unkeep" : tactic => withMainContext do
+  let mut g ← getMainGoal
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    unless t.isAppOfArity ``Kept 1 do continue
+    let pf ← g.withContext <| mkAppM ``Kept.out #[d.toExpr]
+    let g1 ← g.assert d.userName (t.getArg! 0) pf
+    let (_, g2) ← g1.intro1P
+    g ← g2.clear d.fvarId
+  replaceMainGoal [g]
+
+example (lib : Lib) (s f : Noun) (ih : ∀ (gul : Noun) (tr : Trace), minkR lib gul tr s f = some (Tone.zero (A 0)))
+    (gul : Noun) (tr : Trace) : minkR lib gul tr s f = some (Tone.zero (A 0)) := by
+  l2m_keep
+  fail_if_success (simp [*]; done)
+  l2m_unkeep
+  exact ih gul tr
+
 /-! ## The two orders as tests that no tactic evaluates
 
 A hypothesis `morF mugF a b = true` of a case of the induction is evaluated by `contradiction` (it looks for two
@@ -249,15 +298,18 @@ theorem infoTreeNoun_eq (a b : InfoTree) : (infoTreeNoun a = infoTreeNoun b) = (
   propext ⟨infoTreeNoun_inj a b, fun h => h ▸ rfl⟩
 
 open Classical in
-/-- **The loop of `join-info`** as the run meets it, on any two trees. -/
+/-- **The loop of `join-info`** as the run meets it, on any two trees.  The test of `+mor` is the outermost one (the
+Hoon tests `=(a b)` first; the two tests are pure): every case of the induction then has the order of the two keys as
+a hypothesis, and the run never simplifies a branch under an order that nothing decides (that simp runs out of
+memory: `S/l2m/r4/a4-d49.log` against `a4-d50.log`). -/
 noncomputable def joinInfoP : Nat → InfoTree → InfoTree → Option InfoTree
   | 0, _, _ => none
   | _ + 1, _, KTr.nil => some KTr.nil
   | _ + 1, KTr.nil, KTr.node _ _ _ _ => some KTr.nil
   | n + 1, KTr.node ka va la ra, KTr.node kb vb lb rb =>
-    if (ka = kb ∧ va = vb) ∧ la = lb ∧ ra = rb then some (KTr.node ka va la ra)
-    else if morT (A ka) (A kb) then
-      if kb = ka then
+    if morT (A ka) (A kb) then
+      if (ka = kb ∧ va = vb) ∧ la = lb ∧ ra = rb then some (KTr.node ka va la ra)
+      else if kb = ka then
         (joinInfoP n la lb).bind fun l => (joinInfoP n ra rb).bind fun r =>
           some (KTr.node kb (joinRegT va vb) l r)
       else if gorT (A kb) (A ka) then
@@ -266,6 +318,7 @@ noncomputable def joinInfoP : Nat → InfoTree → InfoTree → Option InfoTree
       else
         (joinInfoP n ra (KTr.node kb vb KTr.nil rb)).bind fun x =>
           (joinInfoP n (KTr.node ka va la ra) lb).bind fun y => KTr.uniG x y
+    else if (ka = kb ∧ va = vb) ∧ la = lb ∧ ra = rb then some (KTr.node ka va la ra)
     else if gorT (A ka) (A kb) then
       (joinInfoP n (KTr.node ka va la KTr.nil) lb).bind fun x =>
         (joinInfoP n ra (KTr.node kb vb lb rb)).bind fun y => KTr.uniG x y
@@ -296,8 +349,8 @@ theorem joinInfoP_joinP : ∀ (n : Nat) (a b : InfoTree),
           · intro h; cases h; exact ⟨⟨rfl, rfl⟩, rfl, rfl⟩
           · rintro ⟨⟨rfl, rfl⟩, rfl, rfl⟩; rfl
         by_cases c : KTr.eqb (KTr.node ka va la ra) (KTr.node kb vb lb rb) = true
-        · rw [if_pos c, if_pos (e ▸ c)]
-        · rw [if_neg c, if_neg (e ▸ c)]
+        · rw [if_pos c]; simp only [if_pos (e ▸ c), ite_self]
+        · rw [if_neg c]; simp only [if_neg (e ▸ c)]
           simp only [ih, ← morT_eq, ← gorT_eq]
           rfl
 
@@ -377,17 +430,21 @@ noncomputable def joinImmsP : Nat → ImmsTree → ImmsTree → Option ImmsTree
   | _ + 1, _, KTr.nil => some KTr.nil
   | _ + 1, KTr.nil, KTr.node _ _ _ _ => some KTr.nil
   | n + 1, KTr.node ka va la ra, KTr.node kb vb lb rb =>
-    if (ka = kb ∧ va = vb) ∧ la = lb ∧ ra = rb then some (KTr.node ka va la ra)
-    else if morT ka kb then
-      if kb = ka then
-        (joinImmsP n la lb).bind fun l => (joinImmsP n ra rb).bind fun r =>
-          if (Treap.tap (intIn va vb)).isEmpty then KTr.uniG l r else some (KTr.node kb (intIn va vb) l r)
+    if morT ka kb then
+      if (ka = kb ∧ va = vb) ∧ la = lb ∧ ra = rb then some (KTr.node ka va la ra)
+      else if kb = ka then
+        if (Treap.tap (intIn va vb)).isEmpty then
+          (joinImmsP n la lb).bind fun l => (joinImmsP n ra rb).bind fun r => KTr.uniG l r
+        else
+          (joinImmsP n la lb).bind fun l => (joinImmsP n ra rb).bind fun r =>
+            some (KTr.node kb (intIn va vb) l r)
       else if gorT kb ka then
         (joinImmsP n la (KTr.node kb vb lb KTr.nil)).bind fun x =>
           (joinImmsP n (KTr.node ka va la ra) rb).bind fun y => KTr.uniG x y
       else
         (joinImmsP n ra (KTr.node kb vb KTr.nil rb)).bind fun x =>
           (joinImmsP n (KTr.node ka va la ra) lb).bind fun y => KTr.uniG x y
+    else if (ka = kb ∧ va = vb) ∧ la = lb ∧ ra = rb then some (KTr.node ka va la ra)
     else if gorT ka kb then
       (joinImmsP n (KTr.node ka va la KTr.nil) lb).bind fun x =>
         (joinImmsP n ra (KTr.node kb vb lb rb)).bind fun y => KTr.uniG x y
@@ -428,15 +485,19 @@ theorem joinImmsP_joinP : ∀ (n : Nat) (a b : ImmsTree), joinImmsP n a b = KTr.
           · intro h; cases h; exact ⟨⟨rfl, rfl⟩, rfl, rfl⟩
           · rintro ⟨⟨rfl, rfl⟩, rfl, rfl⟩; rfl
         by_cases c : KTr.eqb (KTr.node ka va la ra) (KTr.node kb vb lb rb) = true
-        · rw [if_pos c, if_pos (e ▸ c)]
-        · rw [if_neg c, if_neg (e ▸ c)]
+        · rw [if_pos c]; simp only [if_pos (e ▸ c), ite_self]
+        · rw [if_neg c]; simp only [if_neg (e ▸ c)]
           have ek : ∀ k : Noun, (TKey.enc k : Noun) = k := fun _ => rfl
-          simp only [ih, immsV_match, ek, ← morT_eq, ← gorT_eq]
+          simp only [ih, ek, ← morT_eq, ← gorT_eq]
           by_cases c2 : morF mugF ka kb = true
           · rw [if_pos c2, if_pos c2]
             by_cases c3 : kb = ka
             · rw [if_pos c3, if_pos c3]
-              cases immsV va vb <;> rfl
+              by_cases c4 : (Treap.tap (intIn va vb)).isEmpty = true
+              · have hv : immsV va vb = none := by unfold immsV; rw [if_pos c4]
+                rw [if_pos c4, hv]
+              · have hv : immsV va vb = some (intIn va vb) := by unfold immsV; rw [if_neg c4]
+                rw [if_neg c4, hv]
             · rw [if_neg c3, if_neg c3]
           · rw [if_neg c2, if_neg c2]
 
