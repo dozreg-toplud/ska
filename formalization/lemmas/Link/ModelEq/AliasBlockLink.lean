@@ -1,0 +1,292 @@
+import lemmas.Link.ModelEq.AliasWalkLink
+import lemmas.Link.ModelEq.TopoSet
+import lemmas.Link.ModelEq.MiddleLink
+
+/-!
+# The walk of `+alias` (the arm `$` of its `|^`): the model in the Hoon's steps, and the cut of a run at a phase
+
+The trap `s5/alias/$/^0/$` is one long formula: the predecessors, the dead block, the facts at the start (with the
+refinement after a one-predecessor branch), the immediates, the parameters, the body, the end (twelve terminators),
+three `+put:by`, the loop.  Run as one script, the branches of the start multiply with the branches of the end.
+Here the run is CUT at the two phases that branch (`refineL`, `finL`): `l2m_cut PHASE ENC` proves, as a goal of
+its own, that the part of the run that computes the phase returns `ENC args r` where the model's phase returned
+`r`, and the rest of the run goes on from that value with `r` a variable.  The branches add, they do not multiply.
+
+The model `aliasWalkL` is the twin's `aliasWalkT` with `+get-jmps` as the Nock answers (`getJmpsH`), the tests in
+the order of the Nock (one equation each), the gates of the folds as the closed bells state them.
+
+STATE (track L2M, run five, at its hand-back): this file builds; the layer-two theorem of the walk is NOT proved
+(no table was built with it), and the equation of `aliasWalkL` to the twin is not stated.  The entry is kept as a
+comment block in tools/linkgen/spec-l2m.txt.
+-/
+
+set_option autoImplicit false
+
+namespace Formalization
+namespace Link
+
+open Nock SkaModel Hoon Compiler Pill SkaModel.Comp SkaModel.Opt SkaModel.Ana SkaModel.Jug
+
+/-! ## The cut -/
+
+open Lean Elab Tactic Meta in
+/-- **The cut of a run at a phase.**  The goal is `tbind (tbind X K1) K2 = _` (a push whose value `X` is still
+running) and a hypothesis `h : PHASE args = some r` stands in the context.  Two goals: `X = some (Tone.zero (ENC
+args r))` with `h` under the name `he` (the phase is run there, with its branches), and the goal with `X` replaced
+by that value, `h` cleared (the rest of the run, `r` a variable). -/
+elab "l2m_cut " ph:ident ppSpace enc:ident : tactic => withMainContext do
+  let phN ← realizeGlobalConstNoOverloadWithInfo ph
+  let encN ← realizeGlobalConstNoOverloadWithInfo enc
+  let g ← getMainGoal
+  let tgt ← instantiateMVars (← g.getType)
+  let some (_, lhs, _) := tgt.eq? | throwError "l2m_cut: the goal is no equation"
+  unless lhs.isAppOfArity ``tbind 2 do throwError "l2m_cut: the run is no push"
+  let x1 := lhs.getArg! 0
+  unless x1.isAppOfArity ``tbind 2 do throwError "l2m_cut: the pushed value is not running"
+  let x := x1.getArg! 0
+  let mut found : Option (FVarId × Expr × Expr) := none
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if let some (_, l, r) := t.eq? then
+      if l.getAppFn.isConstOf phN && r.isAppOfArity ``Option.some 2 then
+        found := some (d.fvarId, l, r.getArg! 1)
+  let some (h, l, r) := found | throwError "l2m_cut: no hypothesis of the phase"
+  let v ← mkAppM encN (l.getAppArgs.push r)
+  let rhs ← mkAppM ``Option.some #[← mkAppM ``Tone.zero #[v]]
+  let hm ← mkFreshExprSyntheticOpaqueMVar (← mkEq x rhs) `cut
+  let rw ← g.rewrite tgt hm
+  let g2 ← g.replaceTargetEq rw.eNew rw.eqProof
+  let g1 ← hm.mvarId!.rename h `he
+  let g2 ← (try g2.clear h catch _ => pure g2)
+  replaceMainGoal ([g1, g2] ++ rw.mvarIds)
+
+open Lean Elab Tactic Meta in
+/-- The run asks whether a list that is a variable is empty (`wut (listNoun f l)`, or the test `l = []` that
+`listNoun_nil_l2` leaves of `=(~ l)`): the list is split. -/
+elab "l2m_list" : tactic => withMainContext do
+  let tgt ← instantiateMVars (← getMainTarget)
+  let isL (e : Expr) : Bool := e.isAppOfArity ``listNoun 3 && (e.getArg! 2).isFVar
+  let some x := tgt.find? (fun e =>
+      (e.isAppOfArity ``wut 1 && isL (e.getArg! 0))
+      || (e.isAppOfArity ``ite 5 && (e.getArg! 1).isAppOfArity ``Eq 3 && ((e.getArg! 1).getArg! 1).isFVar
+          && ((e.getArg! 1).getArg! 2).isAppOfArity ``List.nil 1))
+    | throwError "l2m_list: the run asks no list"
+  let l := if x.isAppOfArity ``wut 1 then (x.getArg! 0).getArg! 2 else (x.getArg! 1).getArg! 1
+  let s ← Term.exprToSyntax l
+  evalTactic (← `(tactic| cases $s:term))
+
+/-! ## Library links at the nouns of the walk -/
+
+/-- **`+jab:by`** at a lens that sets `has-imm` (`|=(info-reg +<(has-imm `&))`, the same with `|`). -/
+theorem jabImm_l2 (lib : Lib) (m : TreapMap mugF (InfoRegT FinMap)) (k : Nat) (x : Noun) (v : InfoRegT FinMap)
+    (fp fs fc gul : Noun) (tr : Trace) (h : HoonMap.get m k = some v)
+    (hg : ∀ (i : InfoRegT FinMap) (gul : Noun) (tr : Trace), minkR lib gul tr (C fp (C i.toNoun fc)) fp
+      = some (Tone.zero (InfoRegT.toNoun { i with hasImm := some x }))) :
+    minkR lib gul tr (C by.jab.battery (C (C (A k) (C fp (C fs fc)))
+      (C by.battery (C (HoonMap.toNoun InfoRegT.toNoun m) layer2)))) by.jab.battery
+      = some (Tone.zero (HoonMap.toNoun InfoRegT.toNoun (HoonMap.put m k { v with hasImm := some x }))) :=
+  jabByR_l2 lib InfoRegT.toNoun (fun i => { i with hasImm := some x }) m k v fp fs _ gul tr h hg
+
+/-- **`+put:by`** into `new.gen`, the block by its three parts. -/
+theorem putNew_l2 (lib : Lib) (m : TreapMap mugF Blob) (k : Nat) (par : List Nat) (body : List Pole) (fin : Termin)
+    (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C by.put.battery (C (C (A k) (C (listNoun A par) (C (listNoun Pole.toNoun body) fin.toNoun)))
+        (C by.battery (C (HoonMap.toNoun Blob.toNoun m) layer2)))) by.put.battery
+      = some (Tone.zero (HoonMap.toNoun Blob.toNoun (HoonMap.put m k ⟨par, body, fin⟩))) :=
+  putBy_l2 lib Blob.toNoun m k ⟨par, body, fin⟩ gul tr
+
+/-- **`+put:by`** into `info.gen`. -/
+theorem putInfo_l2 (lib : Lib) (m : InfoMaps) (k : Nat) (v : TreapMap mugF (InfoRegT FinMap)) (gul : Noun)
+    (tr : Trace) :
+    minkR lib gul tr (C by.put.battery (C (C (A k) (HoonMap.toNoun InfoRegT.toNoun v))
+        (C by.battery (C (infoMapsN m) layer2)))) by.put.battery
+      = some (Tone.zero (infoMapsN (HoonMap.put m k v))) :=
+  putBy_l2 lib (HoonMap.toNoun InfoRegT.toNoun) m k v gul tr
+
+/-- **`+put:by`** into `imms.gen`. -/
+theorem putImms_l2 (lib : Lib) (m : ImmsMaps) (k : Nat) (v : FinMap Noun (FinMap Nat Unit)) (gul : Noun)
+    (tr : Trace) :
+    minkR lib gul tr (C by.put.battery (C (C (A k) (jugN v))
+        (C by.battery (C (immsMapsN m) layer2)))) by.put.battery
+      = some (Tone.zero (immsMapsN (HoonMap.put m k v))) :=
+  putBy_l2 lib (fun s : FinMap Noun (FinMap Nat Unit) => jugN s) m k v gul tr
+
+/-- **`+got:by`** of `info.gen` and of `imms.gen`. -/
+theorem gotInfo_l2 (lib : Lib) (m : InfoMaps) (k : Nat) (v : TreapMap mugF (InfoRegT FinMap)) (gul : Noun)
+    (tr : Trace) (h : HoonMap.get m k = some v) :
+    minkR lib gul tr (C by.got.battery (C (A k) (C by.battery (C (infoMapsN m) layer2)))) by.got.battery
+      = some (Tone.zero (HoonMap.toNoun InfoRegT.toNoun v)) :=
+  gotBy_l2 lib (HoonMap.toNoun InfoRegT.toNoun) m k v gul tr h
+
+theorem gotImms_l2 (lib : Lib) (m : ImmsMaps) (k : Nat) (v : FinMap Noun (FinMap Nat Unit)) (gul : Noun)
+    (tr : Trace) (h : HoonMap.get m k = some v) :
+    minkR lib gul tr (C by.got.battery (C (A k) (C by.battery (C (immsMapsN m) layer2)))) by.got.battery
+      = some (Tone.zero (jugN v)) :=
+  gotBy_l2 lib (fun s : FinMap Noun (FinMap Nat Unit) => jugN s) m k v gul tr h
+
+/-! ## The model -/
+
+/-- The state `gen` at the classes of the link. -/
+abbrev AGenL := AGenT (TreapMap mugF) FinMap
+
+/-- The noun of `gen`. -/
+noncomputable def agenN (g : AGenL) : Noun :=
+  C (HoonMap.toNoun Blob.toNoun g.new) (C (HoonMap.toNoun A g.old) (C (infoMapsN g.info) (C (immsMapsN g.imms)
+    (C (HoonMap.toNoun InfoRegT.toNoun g.infoLocal) (C (jugN g.immsLocal) (C (jugN g.rev) (flag g.folded)))))))
+
+/-- The refinement of the facts after a one-predecessor `%brn`, `%brz`, `%clq`, on the terminator of the
+predecessor; the tests in the order of the Nock. -/
+noncomputable def refineFinL (o : Nat) (inf : TreapMap mugF (InfoRegT FinMap)) :
+    Termin → Option (TreapMap mugF (InfoRegT FinMap))
+  | Termin.brn s z o' =>
+    if z.there = o then
+      if o'.there = o then jabT inf s fun i => { i with isLoob := true }
+      else jabT inf s fun i => { i with hasImm := some (A 0) }
+    else
+      if o'.there = o then jabT inf s fun i => { i with hasImm := some (A 1) }
+      else none
+  | Termin.brz s z o' =>
+    if z.there = o then
+      if o'.there = o then some inf
+      else jabT inf s fun i => { i with hasImm := some (A 0) }
+    else
+      if o'.there = o then
+        (HoonMap.get inf s).bind fun si =>
+          if si.isLoob then jabT inf s fun i => { i with hasImm := some (A 1) } else some inf
+      else some inf
+  | Termin.clq s z o' =>
+    if z.there = o then
+      if o'.there = o then some inf
+      else jabT inf s fun i => { i with isCell := true }
+    else
+      if o'.there = o then some inf else none
+  | _ => some inf
+
+/-- **The phase of the refinement** (`?^  t.pre  info  ..`), after the join over the predecessors `p :: t`. -/
+noncomputable def refineL (g : AGenL) (o p : Nat) (inf : TreapMap mugF (InfoRegT FinMap)) :
+    List Nat → Option (TreapMap mugF (InfoRegT FinMap))
+  | _ :: _ => some inf
+  | [] => (HoonMap.get g.new p).bind fun pb => refineFinL o inf pb.fin
+
+/-- What the Nock of the phase returns: `[info gen]`. -/
+noncomputable def refineV (g : AGenL) (_o _p : Nat) (_inf : TreapMap mugF (InfoRegT FinMap)) (_t : List Nat)
+    (r : TreapMap mugF (InfoRegT FinMap)) : Noun :=
+  C (HoonMap.toNoun InfoRegT.toNoun r) (agenN g)
+
+/-- A two-way end folded to a hop to `go`; the edge to `cut` is deleted unless it is `go`. -/
+noncomputable def foldL (g : AGenL) (o go cut : Nat) : Termin × AGenL :=
+  (Termin.hop { args := [], there := go },
+    { g with rev := if cut = go then g.rev else delJuB g.rev cut o, folded := true })
+
+/-- **The phase of the end**, on `gen`; the tests in the order of the Nock. -/
+noncomputable def finL (g : AGenL) (o : Nat) : Termin → Option (Termin × AGenL)
+  | Termin.clq s z o' =>
+    if z.args = [] then
+      if o'.args = [] then
+        (HoonMap.get g.infoLocal (rnT g.old s)).bind fun ic =>
+          if ic.isCell then some (foldL g o z.there o'.there)
+          else if ic.cellImm then some (foldL g o z.there o'.there)
+          else if ic.isLoob then some (foldL g o o'.there z.there)
+          else if ic.atomImm then some (foldL g o o'.there z.there)
+          else some (Termin.clq (rnT g.old s) z o', g)
+      else none
+    else none
+  | Termin.eqq l r z o' =>
+    if z.args = [] then
+      if o'.args = [] then
+        if rnT g.old l = rnT g.old r then some (foldL g o z.there o'.there)
+        else some (Termin.eqq (rnT g.old l) (rnT g.old r) z o', g)
+      else none
+    else none
+  | Termin.brn s z o' =>
+    if z.args = [] then
+      if o'.args = [] then
+        (HoonMap.get g.infoLocal (rnT g.old s)).bind fun ic =>
+          match ic.hasImm with
+          | none =>
+            if ic.isLoob then some (Termin.brz (rnT g.old s) z o', { g with folded := true })
+            else some (Termin.brn (rnT g.old s) z o', g)
+          | some v =>
+            if v = A 0 then some (foldL g o z.there o'.there)
+            else if v = A 1 then some (foldL g o o'.there z.there)
+            else some (Termin.bom none, { g with rev := delJuB (delJuB g.rev o'.there o) z.there o })
+      else none
+    else none
+  | Termin.brz s z o' =>
+    if z.args = [] then
+      if o'.args = [] then
+        (HoonMap.get g.infoLocal (rnT g.old s)).bind fun ic =>
+          match ic.hasImm with
+          | some v =>
+            if v = A 0 then some (foldL g o z.there o'.there) else some (foldL g o o'.there z.there)
+          | none =>
+            if ic.isCell then some (foldL g o o'.there z.there) else some (Termin.brz (rnT g.old s) z o', g)
+      else none
+    else none
+  | Termin.hop t => some (Termin.hop { t with args := t.args.map (Option.map (rnT g.old)) }, g)
+  | Termin.jmp a v => some (Termin.jmp a (v.map (rnT g.old)), g)
+  | Termin.jmf a v n => some (Termin.jmf a (v.map (rnT g.old)) n, g)
+  | Termin.jsp a s => some (Termin.jsp a (rnT g.old s), g)
+  | Termin.jsf a s n => some (Termin.jsf a (rnT g.old s) n, g)
+  | Termin.don s => some (Termin.don (rnT g.old s), g)
+  | Termin.bom b => some (Termin.bom b, g)
+  | Termin.lti n s z o' => some (Termin.lti n s z o', g)
+
+/-- What the Nock of the phase returns: `[fin-new gen]`. -/
+noncomputable def finV (_g : AGenL) (_o : Nat) (_fin : Termin) (r : Termin × AGenL) : Noun :=
+  C r.1.toNoun (agenN r.2)
+
+/-- The state of the roll over the body: `[body-new gen]` as the gate of the roll has it. -/
+abbrev BodyS := List Pole × ABodyL
+
+/-- **A live block** from the facts `inf` and the immediates `imms` at its start: the edges, the parameters, the
+body, the end, the three `+put:by`. -/
+noncomputable def aliasLiveL (g : AGenL) (o : Nat) (b : Blob) (pre : List Nat)
+    (inf : TreapMap mugF (InfoRegT FinMap)) (imms : FinMap Noun (FinMap Nat Unit)) : Option AGenL :=
+  (pre.mapM (edgeStepT g.new o)).bind fun es =>
+  (aliasParsL g.info [] b.par es.flatten inf).bind fun rp =>
+  (b.body.foldlM (fun (s : BodyS) op => aliasStepL s.1 s.2.old s.2.loc s.2.imml op)
+      (([], ⟨g.old, rp.2, imms⟩) : BodyS)).bind fun rb =>
+  (finL { g with old := rb.2.old, infoLocal := rb.2.loc, immsLocal := rb.2.imml } o b.fin).map fun rf =>
+    { rf.2 with new := HoonMap.put g.new o ⟨rp.1, rb.1.reverse, rf.1⟩
+                info := HoonMap.put g.info o rf.2.infoLocal
+                imms := HoonMap.put g.imms o rf.2.immsLocal }
+
+/-- **One block of `topo`**, on its list of predecessors. -/
+noncomputable def aliasBlockP (nargs : Nat) (bl : TreapMap mugF Blob) (g : AGenL) (o : Nat) :
+    List Nat → Option AGenL
+  | [] =>
+    if o = 0 then
+      (entryLoopT nargs (nargs + 1) 0 HoonMap.empty).bind fun inf =>
+      (HoonMap.get bl o).bind fun b => aliasLiveL g o b [] inf Treap.empty
+    else
+      (HoonMap.get bl o).map fun b =>
+        { g with folded := true, rev := (getJmpsH b.fin).foldl (fun acc j => delJuB acc j.there o) g.rev }
+  | p :: t =>
+    (HoonMap.get g.info p).bind fun i0 =>
+    (t.foldlM (fun acc o1 => jiStepT g.info acc o1) i0).bind fun inf0 =>
+    (refineL g o p inf0 t).bind fun inf =>
+    (HoonMap.get g.imms p).bind fun m0 =>
+    (t.foldlM (fun acc o1 => jmStepT g.imms acc o1) m0).bind fun imms =>
+    (HoonMap.get bl o).bind fun b => aliasLiveL g o b (p :: t) inf imms
+
+/-- **One block of `topo`.** -/
+noncomputable def aliasBlockL (nargs : Nat) (bl : TreapMap mugF Blob) (g : AGenL) (o : Nat) : Option AGenL :=
+  aliasBlockP nargs bl g o (preOf g.rev o)
+
+/-- **The walk over `topo`**: the arm `$` of the `|^` of `+alias`, product `[folded.gen new.gen]`.  The state is ONE
+argument: the induction hypothesis is then at any `g`, and the model's hypothesis of the recursive call fixes it
+(with the eight fields as arguments the call would stand at projections of the block's result, which no rewrite with
+the induction hypothesis can unify). -/
+noncomputable def aliasWalkL (nargs : Nat) (bl : TreapMap mugF Blob) : List Nat → AGenL → Option (Bool × TreapMap mugF Blob)
+  | [], g => some (g.folded, g.new)
+  | o :: topo, g => (aliasBlockL nargs bl g o).bind fun g' => aliasWalkL nargs bl topo g'
+
+/-- The predecessors as the run has them after `+get:ju` and `+tap:in` (a simp rule of the walk's entry: the test
+`=(~ pre)` then stays a test on `preOf`, which no simp lemma opens). -/
+theorem preOf_fold (rev : FinMap Nat (FinMap Nat Unit)) (o : Nat) :
+    (Treap.tap (getJu rev o)).map Prod.fst = preOf rev o := rfl
+
+end Link
+end Formalization

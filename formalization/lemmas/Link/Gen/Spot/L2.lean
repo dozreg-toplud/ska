@@ -67,7 +67,7 @@ theorem «s8/soft-spot/$/^0».l2 (lib : Lib) {ctx tel n : Noun} (hed : Noun) :
   all_goals (try subst_vars)
   all_goals (try rw [soft_spot_trap_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/soft-spot/$/^0/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/soft-spot/$/^0/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some] | (l2_rec (first | assumption | den_door | rfl | (simp [genNoun_fold, blob_fold]; done))) | (l2_peek <;> (try l2_norm [unitNoun_l2_none, unitNoun_l2_some]) <;> try l2_simp [«s8/soft-spot/$/^0/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some]) | l2_ctx | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/soft-spot/$/^0/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some] | (l2_rec (first | assumption | den_door | rfl | (simp [genNoun_fold, blob_fold]; done))) | (l2_peek <;> (try l2_norm [unitNoun_l2_none, unitNoun_l2_some]) <;> try l2_simp [«s8/soft-spot/$/^0/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some]) | l2_ctx | l2_split_if | (l2_stuck [unitNoun_l2_none, unitNoun_l2_some])))
   all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [unitNoun_l2_none, unitNoun_l2_some]))
   all_goals (try grind)
 
@@ -89,7 +89,7 @@ theorem «s8/soft-spot».l2 (lib : Lib) {ctx : Noun} (hctx : den st soft_spot_ct
   all_goals (try l2_norm [unitNoun_l2_none, unitNoun_l2_some, softSpotN, pintShapeN])
   all_goals (try rw [soft_spot_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/soft-spot/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, softSpotN, pintShapeN])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/soft-spot/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, softSpotN, pintShapeN] | (l2_rw («s8/soft-spot/$/^0».l2 lib) (first | assumption | den_fit | rfl | (simp [nock_exec, *]; done))) | (l2_peek <;> (try l2_norm [unitNoun_l2_none, unitNoun_l2_some, softSpotN, pintShapeN]) <;> try l2_simp [«s8/soft-spot/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, softSpotN, pintShapeN]) | l2_ctx | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/soft-spot/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, softSpotN, pintShapeN] | (l2_rw («s8/soft-spot/$/^0».l2 lib) (first | assumption | den_fit | rfl | (simp [nock_exec, *]; done))) | (l2_peek <;> (try l2_norm [unitNoun_l2_none, unitNoun_l2_some, softSpotN, pintShapeN]) <;> try l2_simp [«s8/soft-spot/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, softSpotN, pintShapeN]) | l2_ctx | l2_split_if | (l2_stuck [unitNoun_l2_none, unitNoun_l2_some, softSpotN, pintShapeN])))
   all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [unitNoun_l2_none, unitNoun_l2_some, softSpotN, pintShapeN]))
   all_goals (try grind)
 
@@ -110,7 +110,7 @@ theorem «s8/safe».l2 (lib : Lib) {ctx : Noun} (hctx : den st safe_ctxK ctx) (f
   all_goals (try l2_norm [unitNoun_l2_none, unitNoun_l2_some, stopTag, Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot])
   all_goals (try rw [safe_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/safe/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, stopTag, Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/safe/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, stopTag, Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot] | (l2_peek <;> (try l2_norm [unitNoun_l2_none, unitNoun_l2_some, stopTag, Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot]) <;> try l2_simp [«s8/safe/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, stopTag, Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot]) | l2_ctx | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/safe/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, stopTag, Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot] | (l2_peek <;> (try l2_norm [unitNoun_l2_none, unitNoun_l2_some, stopTag, Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot]) <;> try l2_simp [«s8/safe/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, stopTag, Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot]) | l2_ctx | l2_split_if | (l2_stuck [unitNoun_l2_none, unitNoun_l2_some, stopTag, Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot])))
   all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [unitNoun_l2_none, unitNoun_l2_some, stopTag, Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot]))
   all_goals (try grind)
 
@@ -137,7 +137,7 @@ theorem «s8/fast-parent».l2 (lib : Lib) {ctx : Noun} (hctx : den st fast_paren
   all_goals (try l2_norm [unitNoun_l2_none, unitNoun_l2_some, safeN_eq, wut_eq_one, wut_eq_zero, wut_ne_one, wut_ne_zero, not_cell_eq])
   all_goals (try rw [fast_parent_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/fast-parent/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, safeN_eq, wut_eq_one, wut_eq_zero, wut_ne_one, wut_ne_zero, not_cell_eq])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/fast-parent/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, safeN_eq, wut_eq_one, wut_eq_zero, wut_ne_one, wut_ne_zero, not_cell_eq] | (l2_rw («s8/safe».l2 lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [nock_exec, *]; done))) | (l2_peek <;> (try l2_norm [unitNoun_l2_none, unitNoun_l2_some, safeN_eq, wut_eq_one, wut_eq_zero, wut_ne_one, wut_ne_zero, not_cell_eq]) <;> try l2_simp [«s8/fast-parent/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, safeN_eq, wut_eq_one, wut_eq_zero, wut_ne_one, wut_ne_zero, not_cell_eq]) | l2_ctx | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/fast-parent/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, safeN_eq, wut_eq_one, wut_eq_zero, wut_ne_one, wut_ne_zero, not_cell_eq] | (l2_rw («s8/safe».l2 lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [nock_exec, *]; done))) | (l2_peek <;> (try l2_norm [unitNoun_l2_none, unitNoun_l2_some, safeN_eq, wut_eq_one, wut_eq_zero, wut_ne_one, wut_ne_zero, not_cell_eq]) <;> try l2_simp [«s8/fast-parent/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, unitNoun_l2_none, unitNoun_l2_some, safeN_eq, wut_eq_one, wut_eq_zero, wut_ne_one, wut_ne_zero, not_cell_eq]) | l2_ctx | l2_split_if | (l2_stuck [unitNoun_l2_none, unitNoun_l2_some, safeN_eq, wut_eq_one, wut_eq_zero, wut_ne_one, wut_ne_zero, not_cell_eq])))
   all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [unitNoun_l2_none, unitNoun_l2_some, safeN_eq, wut_eq_one, wut_eq_zero, wut_ne_one, wut_ne_zero, not_cell_eq]))
   all_goals (try grind)
 
