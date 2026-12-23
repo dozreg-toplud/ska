@@ -2,7 +2,9 @@ import lemmas.Opt.CelCarry
 import lemmas.Opt.CelCutLaw
 import lemmas.Opt.CelCut
 import lemmas.Opt.CelCutStep
+import lemmas.Opt.CelEmit
 import lemmas.Opt.CelFold
+import lemmas.Opt.CelTries
 import lemmas.Opt.CelView
 import lemmas.Opt.CelWalk
 import lemmas.Opt.DepthBracket
