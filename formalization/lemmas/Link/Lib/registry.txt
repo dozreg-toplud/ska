@@ -5,3 +5,6 @@
 #   simp     TEXT is the name of an unconditional equation (it joins the simp set of every caller)
 #   rw       TEXT is the term a caller rewrites with: the theorem applied to `lib`, `_` for what unifies, and a
 #            `(by ..)` for each side condition, written out
+# WHOSE FILE IS WHAT: this file and lemmas/Link/Lib/*.lean are track LIB's.  The five links that stood before
+# LIB (`roll_l2`, `weld_l2`, `turn_l2`, `gotBy_l2`, `putBy_l2`) stay in lemmas/Link/StdLib.lean, track PIL's,
+# with their entries in l2gen.py (`STDLEM`); a line here for a battery that has an entry there replaces it.
