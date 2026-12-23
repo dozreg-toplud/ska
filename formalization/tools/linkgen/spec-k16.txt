@@ -14,3 +14,37 @@
           '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))'],
     trap=dict(of='s6/inlined/$', name='hot', rec=False, res='?', vars=[('c', 'bell')],
               subj='C {fol} (C {c} (C nN (C {row:s6/inlined/$} (C (C bN (C (C codeN (C jetsN callsN)) (C jhN c0N))) {ctx}))))')),
+# The walk (the trap `|-` at 3342): `[fol [nomm [hot [~ [gbat [[b [ls [jh cache]]] ctx]]]]]]`, `nomm` at 6, `cache` at
+# 1015; `hot` holds the gate's ENTRY sample (`c0N`, fixed).  Model `inlWalkN` with `hot := fun _ => false`.
+'s6/inlined/$/^1/$': dict(model='inlWalkN', partial=True, imports=['lemmas.Link.Mold.Inlined', 'lemmas.Link.Drv.InlinedN'],
+    call='inlWalkN (fun _ => false) (inlCallsF cm cf) rec nomm cache',
+    binders='{ν : Type} (cm : FinMap Bell ν) (cf : ν → FinMap Bell Unit) (callm : FinMap Bell Noun) (rec : Bell → CacheX → Option (Nomm × CacheX)) (nomm : Nomm) (cache : CacheX)',
+    extra=['inlHotF_eq', 'inlGut_set', 'inlCalls_has', 'inlCalls_mem', 'Total.nommSize', 'getByB_l2', 'gutByB_l2', 'hasInB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    # the induction hypothesis of `q` after `p` quantifies the pair `p` returned, its nomm unused (k13's lesson); the
+    # test `?=([* ~ ~] s)` of 3362 on the set noun: its three shapes (`inl_one`, Mold/Inlined.lean)
+    pre=['try (simp only [inl_forall_nomm_const] at *)'],
+    alts=['(simp only [inl_forall_nomm_const] at *)', 'inl_one'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)',
+          '(hcall : slot? 126 jetsN = some (FinMap.toNoun (fun x => x) callm))',
+          '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))',
+          '(hcalls : callsN = FinMap.toNoun (fun e => FinMap.setNoun (cf e)) cm)'],
+    assume=['(hrec : ∀ (cb : Bell) (c1 : CacheX) (r1 : Nomm × CacheX), rec cb c1 = some r1 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/inlined/$} (C (C cb.toNoun (C (C codeN (C jetsN callsN)) (C jhN (Frame.cacheNoun c1)))) ctx)) {row:s6/inlined/$} = some (Tone.zero (C r1.1.toNoun (Frame.cacheNoun r1.2))))'],
+    trap=dict(of='s6/inlined/$', name='walk', res='[nomm cachex]', vars=[('nomm', 'nomm'), ('cache', 'cachex')],
+              subj='C {fol} (C {nomm} (C (C {row:s6/inlined/$/^0/$} (C hc0 (C nN (C {row:s6/inlined/$} (C (C bN (C (C codeN (C jetsN callsN)) (C jhN c0N))) {ctx}))))) (C nN (C {row:s6/inlined/$} (C (C bN (C (C codeN (C jetsN callsN)) (C jhN {cache}))) {ctx})))))')),
+# The gate (Hoon 3323 to 3342), model `inlinedStep` at the state (`code` = `realOf L.code`, `calls` = DRV's), `rec` abstract
+# (`hrec`, the gate itself at the next depth).  The hit of `inl.cache` (3332) is opened in `open` (`hg`); the code noun
+# is `Frame.codeNoun fl L.code` (`inl_gotCode_l2`); the product is written out (`renc`): the mold `comp-cache` of
+# molds-st.txt writes `TM` (see molds-k16.txt).
+'s6/inlined/$': dict(model='inlinedStep', partial=True, recursive=False, door=False,
+    imports=['lemmas.Link.Mold.Inlined', 'lemmas.Link.Drv.InlinedN'],
+    binders='(L : LongB FinMap) (fl : FinMap Bell (Bool × Bool)) (callm : FinMap Bell Noun) (rec : Bell → CacheX → Option (Nomm × CacheX)) (b : Bell) (c : CacheX)',
+    sample='(C b.toNoun (C (C (Frame.codeNoun fl L.code) (C jetsN (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code))) (C jhN (Frame.cacheNoun c))))',
+    call='inlinedStep (realOf L.code) (fun _ => false) (inlCallsF L.code (fun e => e.calls)) rec b c',
+    renc='(C ({0}).1.toNoun (SkaModel.Frame.cacheNoun ({0}).2))', rtype='Nomm × CacheX',
+    open='unfold inlinedStep; intro r he gul tr; cases hg : Ana.Treap.get c.rest.inl b <;> simp only [hg, realOf, Option.some.injEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he',
+    extra=['hg', 'setInl', 'getByB_l2', 'putByB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    alts=['(l2_rw (inl_gotCode_l2 lib) (first | assumption | (simp [nock_exec, *]; done)))'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)',
+          '(hcall : slot? 126 jetsN = some (FinMap.toNoun (fun x => x) callm))',
+          '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))'],
+    assume=['(hrec : ∀ (cb : Bell) (c1 : CacheX) (r1 : Nomm × CacheX), rec cb c1 = some r1 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/inlined/$} (C (C cb.toNoun (C (C (Frame.codeNoun fl L.code) (C jetsN (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code))) (C jhN (Frame.cacheNoun c1)))) ctx)) {row:s6/inlined/$} = some (Tone.zero (C r1.1.toNoun (Frame.cacheNoun r1.2))))']),
