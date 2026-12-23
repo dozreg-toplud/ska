@@ -1,2 +1,4 @@
 .lake/
 __pycache__/
+# scratch tables of tools/linkgen/try.sh (track PIL)
+lemmas/Link/Gen/X*/

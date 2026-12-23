@@ -120,3 +120,13 @@
     assume=['(h_looks : ∀ (c : Noun), slot? 7 pay = some c → ∀ (lok : S) (gul : Noun) (tr : Trace), '
             'minkR lib gul tr (C {row:s6/looks/$} (C (HoonSet.toNoun lok) c)) {row:s6/looks/$} = some (Tone.zero (listNoun A (looks lok))))'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# THE MOLD `sock` (2026-12-23, the worked example of S/pil/MOLD-KIT.md): the two arms that missed only it.
+# `+cell-sure`, `+hed-need-ord`, `+tel-need-ord` are inlined in the nomm: their models are opened.
+'s6/sure-at/$': dict(partial=True, extra=['cellSure', 'ordHed', 'ordTel', 'So.hed', 'So.tel', 'Sock.dunno'],
+                    # the Hoon's `?-  (cap axe)` tests `%2` only: the other case is 3
+                    pre=['have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+                    disch='first | omega | assumption',
+                    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+'s6/need-soft/$': dict(partial=True, extra=['cellSure', 'ordHed', 'ordTel', 'So.hed', 'So.tel', 'Sock.dunno', 'orB'],
+                      hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+'s8/cape-size/$': dict(hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)']),
