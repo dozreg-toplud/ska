@@ -3,7 +3,8 @@ import lemmas.Link.State.PokeArm
 /-!
 # `codeCell`: a bell with code has a formula that is a cell (track CC, run one, 2026-12-23)
 
-The field `PokeOwed.codeCell` (`lemmas/Link/State/PokeCrash.lean`) as a THEOREM, word for word: **`codeCell_thm`**.
+What was the field `codeCell` of `PokeOwed` (`lemmas/Link/State/PokeCrash.lean`) until 2026-12-23 is a THEOREM here,
+word for word: **`codeCell_thm`**.  The field is gone; `domP`'s `acc` reads `codeCell_ok`.
 
 Since this run the fact is a clause of `OkX` (`lemmas/Link/State/OkX.lean`: `codeCell`, with `memoCell` beside it,
 which the induction needs), so the theorem is a projection, and `InvP` is not read.  The content is
@@ -41,7 +42,7 @@ theorem codeCell_ok {st : SX} (hok : OkX st) {b : Bell} {e : VarEntry FinMap}
 /-- A formula with an entry in the memo is a cell, at a state with `OkX`. -/
 theorem memoCell_ok {st : SX} (hok : OkX st) : MemoCells st.long.memo := hok.memoCell
 
-/-- **`PokeOwed.codeCell` IS A THEOREM**: a bell with code has a formula that is a cell. -/
+/-- **THE FORMER FIELD `codeCell` OF `PokeOwed`, A THEOREM**: a bell with code has a formula that is a cell. -/
 theorem codeCell_thm : ∀ (st : SX), InvP st → OkX st → ∀ (b : Bell) e, Treap.get st.long.code b = some e →
     ∃ f g, b.fol = Noun.cell f g :=
   fun st _ hok b e he => codeCell_ok hok he
