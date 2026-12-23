@@ -40,7 +40,7 @@ theorem «s6/lay-edit/$».nomm_eq : nommOf st tab «s6/lay-edit/$».row.c = «s6
 /-- **Layer one of `s6/lay-edit/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/lay-edit/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/lay-edit/$».row.k x) :
     minkR lib gul t x (st.env «s6/lay-edit/$».row.f) = nommG lib gul t x «s6/lay-edit/$».nomm :=
-  «s6/lay-edit/$».nomm_eq ▸ link_run lib st_ok tab_good row0_ok gul t hx
+  «s6/lay-edit/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/lay-edit/$».at row0_ok gul t hx
 
 /-- the formula of row 0: s6/lay-edit/$ -/
 def fol0 : Noun := (C (A 6) x71)
@@ -70,7 +70,7 @@ theorem «s6/lay-slot/$».nomm_eq : nommOf st tab «s6/lay-slot/$».row.c = «s6
 /-- **Layer one of `s6/lay-slot/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/lay-slot/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/lay-slot/$».row.k x) :
     minkR lib gul t x (st.env «s6/lay-slot/$».row.f) = nommG lib gul t x «s6/lay-slot/$».nomm :=
-  «s6/lay-slot/$».nomm_eq ▸ link_run lib st_ok tab_good row1_ok gul t hx
+  «s6/lay-slot/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/lay-slot/$».at row1_ok gul t hx
 
 /-- the formula of row 1: s6/lay-slot/$ -/
 def fol1 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C Pill.nhc636118663aa (C (C (A 0) (A 12)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 524287)))) Pill.comp.h71fd9e0501bb)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) x429))))))))))
@@ -90,7 +90,7 @@ theorem «s6/lay-join/$».nomm_eq : nommOf st tab «s6/lay-join/$».row.c = «s6
 /-- **Layer one of `s6/lay-join/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/lay-join/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/lay-join/$».row.k x) :
     minkR lib gul t x (st.env «s6/lay-join/$».row.f) = nommG lib gul t x «s6/lay-join/$».nomm :=
-  «s6/lay-join/$».nomm_eq ▸ link_run lib st_ok tab_good row2_ok gul t hx
+  «s6/lay-join/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/lay-join/$».at row2_ok gul t hx
 
 /-- the formula of row 2: s6/lay-join/$ -/
 def fol2 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 120)) (C (A 0) (A 12)))) (C (C (A 0) (A 13)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 120)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) x75)))))))

@@ -53,7 +53,7 @@ theorem «s6/comp/$/add-ops/$».nomm_eq : nommOf st tab «s6/comp/$/add-ops/$».
 /-- **Layer one of `s6/comp/$/add-ops/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/comp/$/add-ops/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/comp/$/add-ops/$».row.k x) :
     minkR lib gul t x (st.env «s6/comp/$/add-ops/$».row.f) = nommG lib gul t x «s6/comp/$/add-ops/$».nomm :=
-  «s6/comp/$/add-ops/$».nomm_eq ▸ link_run lib st_ok tab_good row0_ok gul t hx
+  «s6/comp/$/add-ops/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/comp/$/add-ops/$».at row0_ok gul t hx
 
 /-- the formula of row 0: s6/comp/$/add-ops/$ -/
 def fol0 : Noun := Pill.comp.add_ops.battery
@@ -88,7 +88,7 @@ theorem «s6/comp/$/emir/$».nomm_eq : nommOf st tab «s6/comp/$/emir/$».row.c 
 /-- **Layer one of `s6/comp/$/emir/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/comp/$/emir/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/comp/$/emir/$».row.k x) :
     minkR lib gul t x (st.env «s6/comp/$/emir/$».row.f) = nommG lib gul t x «s6/comp/$/emir/$».nomm :=
-  «s6/comp/$/emir/$».nomm_eq ▸ link_run lib st_ok tab_good row1_ok gul t hx
+  «s6/comp/$/emir/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/comp/$/emir/$».at row1_ok gul t hx
 
 /-- the formula of row 1: s6/comp/$/emir/$ -/
 def fol1 : Noun := Pill.comp.emir.battery
@@ -108,7 +108,7 @@ theorem «s6/comp/$/emit/$».nomm_eq : nommOf st tab «s6/comp/$/emit/$».row.c 
 /-- **Layer one of `s6/comp/$/emit/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/comp/$/emit/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/comp/$/emit/$».row.k x) :
     minkR lib gul t x (st.env «s6/comp/$/emit/$».row.f) = nommG lib gul t x «s6/comp/$/emit/$».nomm :=
-  «s6/comp/$/emit/$».nomm_eq ▸ link_run lib st_ok tab_good row2_ok gul t hx
+  «s6/comp/$/emit/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/comp/$/emit/$».at row2_ok gul t hx
 
 /-- the formula of row 2: s6/comp/$/emit/$ -/
 def fol2 : Noun := Pill.comp.emit.battery
@@ -128,7 +128,7 @@ theorem «s6/comp/$/must/$».nomm_eq : nommOf st tab «s6/comp/$/must/$».row.c 
 /-- **Layer one of `s6/comp/$/must/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/comp/$/must/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/comp/$/must/$».row.k x) :
     minkR lib gul t x (st.env «s6/comp/$/must/$».row.f) = nommG lib gul t x «s6/comp/$/must/$».nomm :=
-  «s6/comp/$/must/$».nomm_eq ▸ link_run lib st_ok tab_good row3_ok gul t hx
+  «s6/comp/$/must/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/comp/$/must/$».at row3_ok gul t hx
 
 /-- the formula of row 3: s6/comp/$/must/$ -/
 def fol3 : Noun := Pill.comp.must.battery
@@ -148,7 +148,7 @@ theorem «s6/comp/$/flatten-need/$».nomm_eq : nommOf st tab «s6/comp/$/flatten
 /-- **Layer one of `s6/comp/$/flatten-need/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/comp/$/flatten-need/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/comp/$/flatten-need/$».row.k x) :
     minkR lib gul t x (st.env «s6/comp/$/flatten-need/$».row.f) = nommG lib gul t x «s6/comp/$/flatten-need/$».nomm :=
-  «s6/comp/$/flatten-need/$».nomm_eq ▸ link_run lib st_ok tab_good row4_ok gul t hx
+  «s6/comp/$/flatten-need/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/comp/$/flatten-need/$».at row4_ok gul t hx
 
 /-- the formula of row 4: s6/comp/$/flatten-need/$ -/
 def fol4 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 12)))) (C (C (C (A 0) (A 13)) (C (A 1) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 12))) x564))))))))))
@@ -168,7 +168,7 @@ theorem «s6/comp/$/lax-whole/$».nomm_eq : nommOf st tab «s6/comp/$/lax-whole/
 /-- **Layer one of `s6/comp/$/lax-whole/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/comp/$/lax-whole/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/comp/$/lax-whole/$».row.k x) :
     minkR lib gul t x (st.env «s6/comp/$/lax-whole/$».row.f) = nommG lib gul t x «s6/comp/$/lax-whole/$».nomm :=
-  «s6/comp/$/lax-whole/$».nomm_eq ▸ link_run lib st_ok tab_good row5_ok gul t hx
+  «s6/comp/$/lax-whole/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/comp/$/lax-whole/$».at row5_ok gul t hx
 
 /-- the formula of row 5: s6/comp/$/lax-whole/$ -/
 def fol5 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 26)))) (C (C (C (C (A 1) (A 7761773)) (C (C (A 0) (A 12)) (C (A 0) (A 110)))) (C (C (C (A 1) (A 7171433)) (C (C (A 1) (A 0)) (C (A 0) (A 54)))) (C (A 8) x566))) (C (A 0) (A 0)))))
@@ -193,7 +193,7 @@ theorem «s6/comp/$/must-at/$».nomm_eq : nommOf st tab «s6/comp/$/must-at/$».
 /-- **Layer one of `s6/comp/$/must-at/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/comp/$/must-at/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/comp/$/must-at/$».row.k x) :
     minkR lib gul t x (st.env «s6/comp/$/must-at/$».row.f) = nommG lib gul t x «s6/comp/$/must-at/$».nomm :=
-  «s6/comp/$/must-at/$».nomm_eq ▸ link_run lib st_ok tab_good row6_ok gul t hx
+  «s6/comp/$/must-at/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/comp/$/must-at/$».at row6_ok gul t hx
 
 /-- the formula of row 6: s6/comp/$/must-at/$ -/
 def fol6 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 26)))) x568))

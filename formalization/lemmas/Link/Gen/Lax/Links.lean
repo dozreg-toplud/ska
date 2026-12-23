@@ -59,12 +59,12 @@ pill's Nock returns what the bell's nomm returns. -/
 theorem «s6/lax-ord/$».link (lib : Lib) (gul : Noun) {x : Noun} (hx : den st «s6/lax-ord/$».row.k x) (t : Trace) (r : Tone) :
     Mink lib gul t x (st.env «s6/lax-ord/$».row.f) r ↔
       ∃ m, nommF lib gul (codeOf st tab) m t x «s6/lax-ord/$».nomm = some r :=
-  «s6/lax-ord/$».nomm_eq ▸ Link.link lib st_ok tab_ok «s6/lax-ord/$».at gul hx t r
+  «s6/lax-ord/$».nomm_eq ▸ Link.link lib st_ok st_below tab_u tab_ok «s6/lax-ord/$».at gul hx t r
 
 /-- **Layer one of `s6/lax-ord/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/lax-ord/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/lax-ord/$».row.k x) :
     minkR lib gul t x (st.env «s6/lax-ord/$».row.f) = nommG lib gul t x «s6/lax-ord/$».nomm :=
-  «s6/lax-ord/$».nomm_eq ▸ link_run_tab lib st_ok tab_ok «s6/lax-ord/$».at gul t hx
+  «s6/lax-ord/$».nomm_eq ▸ link_run_tab lib st_ok st_below tab_u tab_ok «s6/lax-ord/$».at gul t hx
 
 /-- the formula of row 0: s6/lax-ord/$ -/
 def fol0 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 24)))) (C (C (A 0) (A 12)) (C (A 7) x436))))
@@ -91,12 +91,12 @@ pill's Nock returns what the bell's nomm returns. -/
 theorem «s6/uni-need-ord/$».link (lib : Lib) (gul : Noun) {x : Noun} (hx : den st «s6/uni-need-ord/$».row.k x) (t : Trace) (r : Tone) :
     Mink lib gul t x (st.env «s6/uni-need-ord/$».row.f) r ↔
       ∃ m, nommF lib gul (codeOf st tab) m t x «s6/uni-need-ord/$».nomm = some r :=
-  «s6/uni-need-ord/$».nomm_eq ▸ Link.link lib st_ok tab_ok «s6/uni-need-ord/$».at gul hx t r
+  «s6/uni-need-ord/$».nomm_eq ▸ Link.link lib st_ok st_below tab_u tab_ok «s6/uni-need-ord/$».at gul hx t r
 
 /-- **Layer one of `s6/uni-need-ord/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/uni-need-ord/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/uni-need-ord/$».row.k x) :
     minkR lib gul t x (st.env «s6/uni-need-ord/$».row.f) = nommG lib gul t x «s6/uni-need-ord/$».nomm :=
-  «s6/uni-need-ord/$».nomm_eq ▸ link_run_tab lib st_ok tab_ok «s6/uni-need-ord/$».at gul t hx
+  «s6/uni-need-ord/$».nomm_eq ▸ link_run_tab lib st_ok st_below tab_u tab_ok «s6/uni-need-ord/$».at gul t hx
 
 /-- the formula of row 2: None -/
 def fol2 : Noun := (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 31)))) (C (A 9) x420)))
@@ -133,12 +133,12 @@ pill's Nock returns what the bell's nomm returns. -/
 theorem «row2/».link (lib : Lib) (gul : Noun) {x : Noun} (hx : den st «row2/».row.k x) (t : Trace) (r : Tone) :
     Mink lib gul t x (st.env «row2/».row.f) r ↔
       ∃ m, nommF lib gul (codeOf st tab) m t x «row2/».nomm = some r :=
-  «row2/».nomm_eq ▸ Link.link lib st_ok tab_ok «row2/».at gul hx t r
+  «row2/».nomm_eq ▸ Link.link lib st_ok st_below tab_u tab_ok «row2/».at gul hx t r
 
 /-- **Layer one of `row2/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «row2/».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row2/».row.k x) :
     minkR lib gul t x (st.env «row2/».row.f) = nommG lib gul t x «row2/».nomm :=
-  «row2/».nomm_eq ▸ link_run_tab lib st_ok tab_ok «row2/».at gul t hx
+  «row2/».nomm_eq ▸ link_run_tab lib st_ok st_below tab_u tab_ok «row2/».at gul t hx
 
 /-- The row of `row3/`. -/
 abbrev «row3/».row : Row := row3
@@ -155,12 +155,12 @@ pill's Nock returns what the bell's nomm returns. -/
 theorem «row3/».link (lib : Lib) (gul : Noun) {x : Noun} (hx : den st «row3/».row.k x) (t : Trace) (r : Tone) :
     Mink lib gul t x (st.env «row3/».row.f) r ↔
       ∃ m, nommF lib gul (codeOf st tab) m t x «row3/».nomm = some r :=
-  «row3/».nomm_eq ▸ Link.link lib st_ok tab_ok «row3/».at gul hx t r
+  «row3/».nomm_eq ▸ Link.link lib st_ok st_below tab_u tab_ok «row3/».at gul hx t r
 
 /-- **Layer one of `row3/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «row3/».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row3/».row.k x) :
     minkR lib gul t x (st.env «row3/».row.f) = nommG lib gul t x «row3/».nomm :=
-  «row3/».nomm_eq ▸ link_run_tab lib st_ok tab_ok «row3/».at gul t hx
+  «row3/».nomm_eq ▸ link_run_tab lib st_ok st_below tab_u tab_ok «row3/».at gul t hx
 
 /-- The row of `row4/`. -/
 abbrev «row4/».row : Row := row4
@@ -177,12 +177,12 @@ pill's Nock returns what the bell's nomm returns. -/
 theorem «row4/».link (lib : Lib) (gul : Noun) {x : Noun} (hx : den st «row4/».row.k x) (t : Trace) (r : Tone) :
     Mink lib gul t x (st.env «row4/».row.f) r ↔
       ∃ m, nommF lib gul (codeOf st tab) m t x «row4/».nomm = some r :=
-  «row4/».nomm_eq ▸ Link.link lib st_ok tab_ok «row4/».at gul hx t r
+  «row4/».nomm_eq ▸ Link.link lib st_ok st_below tab_u tab_ok «row4/».at gul hx t r
 
 /-- **Layer one of `row4/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «row4/».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row4/».row.k x) :
     minkR lib gul t x (st.env «row4/».row.f) = nommG lib gul t x «row4/».nomm :=
-  «row4/».nomm_eq ▸ link_run_tab lib st_ok tab_ok «row4/».at gul t hx
+  «row4/».nomm_eq ▸ link_run_tab lib st_ok st_below tab_u tab_ok «row4/».at gul t hx
 
 /-- The row of `row5/`. -/
 abbrev «row5/».row : Row := row5
@@ -199,12 +199,12 @@ pill's Nock returns what the bell's nomm returns. -/
 theorem «row5/».link (lib : Lib) (gul : Noun) {x : Noun} (hx : den st «row5/».row.k x) (t : Trace) (r : Tone) :
     Mink lib gul t x (st.env «row5/».row.f) r ↔
       ∃ m, nommF lib gul (codeOf st tab) m t x «row5/».nomm = some r :=
-  «row5/».nomm_eq ▸ Link.link lib st_ok tab_ok «row5/».at gul hx t r
+  «row5/».nomm_eq ▸ Link.link lib st_ok st_below tab_u tab_ok «row5/».at gul hx t r
 
 /-- **Layer one of `row5/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «row5/».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row5/».row.k x) :
     minkR lib gul t x (st.env «row5/».row.f) = nommG lib gul t x «row5/».nomm :=
-  «row5/».nomm_eq ▸ link_run_tab lib st_ok tab_ok «row5/».at gul t hx
+  «row5/».nomm_eq ▸ link_run_tab lib st_ok st_below tab_u tab_ok «row5/».at gul t hx
 
 end Gen.Lax
 end Link

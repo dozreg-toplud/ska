@@ -16,13 +16,16 @@ open Nock
 /-- The fuel of the total evaluation. -/
 abbrev fuel : Nat := 4000
 
-theorem tab_good : tab.all (fun row => row.k.good) = true := by kernel_rfl
+theorem tab_u : tab.all (rowU base) = true := by kernel_rfl
 
-theorem row0_ok : (chk st tab fuel row0.c row0.k (.r row0.f)).isSome = true := by kernel_rfl
+/-- Every row with a claim passes the walk (a row without one is not walked here). -/
+theorem tab_cl : tab.all (rowCl (st.vars base) tab fuel base) = true := by kernel_rfl
 
-theorem row1_ok : (chk st tab fuel row1.c row1.k (.r row1.f)).isSome = true := by kernel_rfl
+theorem row0_ok : rowOK (st.vars base) tab fuel base row0 = true := by kernel_rfl
 
-theorem row2_ok : (chk st tab fuel row2.c row2.k (.r row2.f)).isSome = true := by kernel_rfl
+theorem row1_ok : rowOK (st.vars base) tab fuel base row1 = true := by kernel_rfl
+
+theorem row2_ok : rowOK (st.vars base) tab fuel base row2 = true := by kernel_rfl
 
 
 end Gen.Lay
