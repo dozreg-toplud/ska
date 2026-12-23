@@ -329,7 +329,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       exact NoDef.emitOf (sa := s1) (s := reS (reS s1)) hok (Nat.le_refl _) rfl rfl rfl _ (by
         simp [Opt.blockDefs, Opt.aliasDst]; omega))
     (fun r hr hr' => by have a := rP r hr; have b := rQ r hr'; omega)
-    trivial rfl trivial PQ gQ hride hp5 h6 h7 (fun h => absurd h (Nat.lt_irrefl _))
+    trivial rfl trivial PQ hG3 gQ hride hp5 h6 h7 (fun h => absurd h (Nat.lt_irrefl _))
     (fun _ _ => (Own.of_ge hok (Nat.le_refl _)).same hso3)
     (fun _ => (Own.of_ge hok (Nat.le_refl _)).same hso3) (fun hs => ChainN.ofSame hs hso3)
   refine ⟨hpb, PP _ _ (by

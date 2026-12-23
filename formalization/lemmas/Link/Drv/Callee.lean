@@ -67,6 +67,14 @@ noncomputable def calleeCompiledM (c : CacheX) (m : FinMap Bell (Straight TM)) (
   | some s => some s.need
   | none => (Treap.get m b).map (·.need)
 
+/-- **`+compiled-mono`** (Hoon 9952 to 9961) with the product `[[s n-ary] cT]` that `+compile-unary` returns at a
+miss: on a hit of `mono.cache.state` the stored straight and the cache as it was, on a miss the straight `s` and
+the cache `cT` with `s` put at `b` in `mono` (9961). -/
+noncomputable def compiledMonoM (c cT : CacheX) (s : Straight TM) (b : Bell) : Option (Straight TM × CacheX) :=
+  match Treap.get c.mono b with
+  | some s0 => some (s0, c)
+  | none => some (s, { cT with mono := Treap.put cT.mono b s })
+
 /-- **`+compiled-nary`** (Hoon 9966 to 9975) with the product `[m cT]` that `+compile-scc` returns at a miss: on
 a hit of `nary.cache.state` the stored straight and the cache as it was, on a miss the straight of `b` in `m`
 (9975 reads `m`, not the cache) and the cache `cT`. -/
@@ -141,6 +149,23 @@ theorem getByB_l2 (lib : Lib) {ν : Type} (f : ν → Noun) (m : FinMap Bell ν)
     minkR lib gul tr (C by.get.battery (C k.toNoun (C by.battery (C (FinMap.toNoun f m) layer2))))
       by.get.battery = some (Tone.zero (unitNoun f (Treap.get m k))) :=
   getByT_l2 lib f m k gul tr
+
+/-- `mono.cache`: the second part of `comp-cache`. -/
+theorem cacheNoun_mono (c : CacheX) : slot? 6 (Frame.cacheNoun c) = some (FinMap.toNoun Straight.toNoun c.mono) := by
+  simp [Frame.cacheNoun, nock_exec]
+
+/-- The edit of `mono.cache` in the noun of a cache is the noun of the cache with that `mono`. -/
+theorem cacheNoun_edit_mono (c : CacheX) (m' : FinMap Bell (Straight TM)) :
+    edit? 6 (FinMap.toNoun Straight.toNoun m') (Frame.cacheNoun c) =
+      some (Frame.cacheNoun { c with mono := m' }) := by
+  simp [Frame.cacheNoun, nock_exec]
+
+/-- **`+put:by`** on a map of the driver whose keys are bells. -/
+theorem putByB_l2 (lib : Lib) {ν : Type} (f : ν → Noun) (m : FinMap Bell ν) (k : Bell) (v : ν) (gul : Noun)
+    (tr : Trace) :
+    minkR lib gul tr (C by.put.battery (C (C k.toNoun (f v)) (C by.battery (C (FinMap.toNoun f m) layer2))))
+      by.put.battery = some (Tone.zero (FinMap.toNoun f (Treap.put m k v))) :=
+  putByT_l2 lib f m k v gul tr
 
 /-- **`+got:by`** on a map of the driver whose keys are bells, at a key that is there. -/
 theorem gotByB_l2 (lib : Lib) {ν : Type} (f : ν → Noun) (m : FinMap Bell ν) (k : Bell) (v : ν) (gul : Noun)

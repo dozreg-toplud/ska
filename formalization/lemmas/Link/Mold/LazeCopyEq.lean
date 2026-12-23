@@ -1,6 +1,7 @@
 import lemmas.Run.Model.Ska.RunShape
 import lemmas.Link.Mold.Lazy
 import lemmas.Run.Model.Compiler.TreapMap
+import lemmas.Link.Lib.Sets
 
 /-!
 # The two equations of `+laze-copy` (helper k7)
@@ -85,6 +86,14 @@ theorem entIndex_eq {S : Type} [HoonSet S] (sec : List (LazeEnt S)) :
     (sec.map fun e => (e.o, e)).foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : Compiler.TreapMap Hoon.mugF (LazeEnt S))
       = entIndex sec := rfl
 
+/-- **`+malt` on the pairs `[o.e e]` of `+laze-copy`** (helper k11): `malt_l2` at the encoder of the pairs as the
+run has it, opened (`Tr.pairNoun` unfolded by the mold `k7-ent-pair`), with the product read as `entIndex`. -/
+theorem maltEntIndex_l2 {S : Type} [HoonSet S] (lib : Lib) (sec : List (LazeEnt S)) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C Pill.malt.battery (C (listNoun (fun y : Nat × LazeEnt S => C (A y.fst) (lazeEntNoun y.snd))
+        (sec.map fun p => (p.o, p))) Pill.layer2)) Pill.malt.battery
+      = some (Tone.zero (HoonMap.toNoun lazeEntNoun (entIndex sec))) :=
+  malt_l2 lib lazeEntNoun _ gul tr
+
 /-- **`(~(get by index) o)` of `+laze-copy` is `lastE`.** -/
 theorem entIndex_get {S : Type} [HoonSet S] (sec : List (LazeEnt S)) (o : Nat) :
     HoonMap.get (entIndex sec) o = lastE sec o :=
@@ -115,6 +124,7 @@ theorem wayNoun_eq_iff : ∀ (w1 w2 : LazeWay), (listNoun wayStepNoun w1 = listN
 #print axioms lazeCopy_mem_foldl_put
 #print axioms silt_has_any
 #print axioms entIndex_get
+#print axioms maltEntIndex_l2
 #print axioms sofsHas_decide
 #print axioms wayNoun_eq_iff
 
