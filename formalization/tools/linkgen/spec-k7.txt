@@ -24,3 +24,24 @@
     hyps=['(hlib : slot? 255 ctx = some Pill.lib)', '(hl1 : slot? 524287 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)']),
 's8/eval-finalized/$/^0/have/$': dict(model='PokeF.haveO', partial=True, recursive=False, imports=['lemmas.Ska.EvalFin'],
     hyps=['(hlib : slot? 255 ctx = some Pill.lib)', '(hl1 : slot? 524287 ctx = some Pill.layer1)']),
+# `+prune-callgraph` (Hoon 1248): `=|  out`, `=/  q  ~[root]`, then the trap (not derived: the gate's product is
+# `^+  g`).  The model `Ana.pruneLoop` has fuel `n`; the trap turns an inlined gate over `~(tap in callees.d)`.
+'s8/prune-callgraph/$/^0/$': dict(model='Ana.pruneLoop', call='Ana.pruneLoop g n q out', partial=True,
+    binders='(g : Ana.Callgraph FinMap) (n : Nat) (q : List Ana.Ident) (out : Ana.Callgraph FinMap)',
+    imports=['lemmas.Link.Mold.Graph', 'lemmas.Link.Mold.CalleeEntry'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)'],
+    extra=['Function.comp_def', 'List.map_map', 'hasI_l2', 'putI_l2', 'fdatumNoun_mk'],
+    alts=['(l2_rw (gotI_l2 lib) (first | assumption | (simp [nock_exec, *]; done)))'],
+    fold=dict(thm='turnT_l2', item=('e', 'callee-entry'), res='identity', step='e.id'),
+    trap=dict(of='s8/prune-callgraph/$', name='loop', res='callgraph',
+              vars=[('q', '(list identity)'), ('out', 'callgraph'), ('g', 'callgraph')],
+              subj='C {fol} (C {q} (C {out} (C {row:s8/prune-callgraph/$} (C (C {g} {part:root}) {ctx}))))')),
+# The bell KNOWS the cape of the root's subject is `&` (`[[0 *] *]`: the one call, Hoon 1821, in `+ska-poke`): the gate is
+# stated at `Sock.mk Cape.yes d`; the trap takes the root as a free noun (`{part:root}`, its `hk_root` closed here)
+'s8/prune-callgraph/$': dict(model='Ana.pruneLoop', call='Ana.pruneLoop g n [(Sock.mk Cape.yes d, f)] Ana.Treap.empty', partial=True, recursive=False, opaque=True,
+    binders='(n : Nat) (g : Ana.Callgraph FinMap) (d f : Noun)',
+    sample='(C (Ana.Treap.toNoun Ana.FDatum.toNoun g) (Ana.identNoun (Sock.mk Cape.yes d, f)))',
+    renc='(Ana.Treap.toNoun Ana.FDatum.toNoun {0})', rtype='Ana.Callgraph FinMap',
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)'],
+    pre=['have hk_root : den st (K.slotP st [true, true, true, true, false, true] «s8/prune-callgraph/$/^0/$».row.k) (C (C (A 0) d) f) := by den_fit!'],
+    imports=['lemmas.Link.Mold.Graph', 'lemmas.Link.Mold.CalleeEntry'], extra=['fm_empty', 'identNoun_mk', 'Sock.toNoun_mk', 'Cape.toNoun']),

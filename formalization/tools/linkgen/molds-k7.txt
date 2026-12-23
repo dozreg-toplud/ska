@@ -1,0 +1,5 @@
+# Helper k7's molds (format and keys: the head of molds.txt).
+# `+$  callee-entry  [seat=(unit spot) id=identity]` (Hoon 671): the structure `Ana.CalleeEntry`, not a product
+'callee-entry': dict(type='Ana.CalleeEntry', enc='{}.toNoun', fn='Ana.CalleeEntry.toNoun',
+                     simp=['calleeEntryNoun_mk', 'calleeEntryNoun_wut', 'calleeEntry_enc', 'identNoun_mk'],
+                     imports=['lemmas.Link.Mold.CalleeEntry']),
