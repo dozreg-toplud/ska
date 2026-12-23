@@ -25,8 +25,11 @@ it needs the census of every step (`SoftCensus`, `SoftFold.lean`).
   `+coerce-lazy`; the data of every open call are below it (`StOK.soft`), and no jump passes `~` there (the
   hypothesis of `SoftRum`).
 
-`SoftCensus` is NAMED: it is proved at the calls without a request (`census_noreq`) and at the requests whose
-cuts hand on no cell (second conclusion of `softStep_notry`); the two cases with tries are open.
+`SoftCensus` (`SoftFold.lean`) is a THEOREM since 2026-12-23, `softCensus` below: the calls without a request
+(`census_noreq`), the requests whose cuts hand on no cell (second conclusion of `softStep_notry`), the tries of a
+call and of a tail call (second conclusions of `softStep_call`, `softStep_tail`), and the deferred `%mean` (second
+conclusion of `softStep_mean`, the one step whose set of registers `rum` is not empty).  So
+**`softRum_of_softPre : SoftPre → Opt.SoftRum`**.
 -/
 
 set_option linter.unusedSectionVars false
@@ -347,9 +350,22 @@ theorem softCensus_of_mean
       | nil => rfl
       | cons t ts => exact absurd ⟨axs, opsC, topsC, g1, hax, hc, by rw [hn]; exact List.cons_ne_nil _ _⟩ ht
 
+/-- **Every `softEmit` has a census** (`SoftCensus` is a theorem). -/
+theorem softCensus : SoftCensus :=
+  softCensus_of_mean fun need s ent giv o e g' N0 hA hl he hr ht hk hterm hst hM hN0 hCL hE => by
+    obtain ⟨axs, opsC, topsC, g1, hax, hc, hnt⟩ := ht
+    obtain ⟨epil, body, K2⟩ := (hA.call o e he).k2 hk hr
+    exact (softStep_mean nedPar nedReq hA he hk hax hc hnt hterm (hst o e he) K2 hM hE).2 N0 hN0 hCL
+
+/-- **`SoftRum` from the premise of the walk alone.** -/
+theorem softRum_of_softPre (hP : SoftPre) : Opt.SoftRum :=
+  softRum_of_census hP softCensus
+
 #print axioms RumRaw.step
 #print axioms RumRaw.view
 #print axioms softRum_of_census
 #print axioms softCensus_of_mean
+#print axioms softCensus
+#print axioms softRum_of_softPre
 
 end Formalization.SkaModel.Total

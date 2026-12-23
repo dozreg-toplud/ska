@@ -293,9 +293,10 @@ name of `lemmas/Opt` in it, so that the files of the steps can prove it beside `
   `%mov` source are `CenReg`.  (`fin`), (`arg`): the same for the real reads of an end and for the arguments of
   a jump.  (`non`) a jump that passes `~` is a jump of a block in front, or its target has the one parameter
   `rum` of `Rm` (`plain → join`).
-* `SoftCensus` (NAMED; proved below at the calls without a request, `census_noreq`, and in `SoftStepNoTry.lean`
-  at the requests whose cuts hand on no cell, second conclusion of `softStep_notry`; the two cases with tries,
-  `SoftStepTries01` and `SoftStepTries2`, are open): every `softEmit` has a census.
+* `SoftCensus`: every `softEmit` has a census.  A THEOREM since 2026-12-23 (`softCensus`, `SoftRum.lean`): proved
+  below at the calls without a request (`census_noreq`), and as the second conclusion of each step: `softStep_notry`
+  (no try), `softStep_tail`, `softStep_call` (tries of the kinds 1 and 0) and `softStep_mean` (the deferred
+  `%mean`, the one step with a register `rum`; helpers in `CensusR.lean`).
 -/
 
 /-- The registers of the data of an open call are below `N`. -/

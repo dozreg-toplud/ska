@@ -125,6 +125,7 @@ import lemmas.Total.AuditTreapInst
 import lemmas.Total.AuditUnaryRet
 import lemmas.Total.AuditUnaryStable
 import lemmas.Total.BakeMid
+import lemmas.Total.CensusR
 import lemmas.Total.CoCtx
 import lemmas.Total.CoDec
 import lemmas.Total.CodeClosed
