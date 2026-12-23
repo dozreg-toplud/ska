@@ -17,6 +17,7 @@ import lemmas.Link.Mold.Keys
 import lemmas.Link.Mold.Lazy
 import lemmas.Link.Mold.LookSet
 import lemmas.Link.Mold.Nomm
+import lemmas.Link.Mold.Op
 import lemmas.Link.Mold.Raw
 import lemmas.Link.Mold.Regs
 import lemmas.Link.Mold.Sock

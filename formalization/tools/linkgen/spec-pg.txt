@@ -30,3 +30,15 @@
               vars=[('heOn', '?'), ('kid', 'identity'), ('stk', '(list identity)'), ('g', 'callgraph')],
               subj='C {fol} (C {heOn} (C same (C {row:s8/recursive-call/$} (C (C {kid} (C {stk} {g})) {ctx}))))'),
     hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),
+# THE SHARED GATE of the `+roll` of `+split-sure` and of `+laze-split-sure` (one bell, `split-sure/$/^0/$`; its entry is
+# in spec.txt, only the subject template is replaced here): the gate it stands in is a leaf `{part:gat}`, a free noun of
+# which the theorem asks what the bell knows of that place (`hk_gat`); a caller's fold fills it by `den_fit!`.
+'s6/comp/$/split-sure/$/^0/$': dict(
+    trap=dict(of='s6/comp/$/split-sure/$', name='step', rec=False, res='[(set @) (set @)]',
+              vars=[('axe', '@'), ('lok_h', '(set @)'), ('lok_t', '(set @)')],
+              subj='C {fol} (C (C {axe} (C {lok_h} {lok_t})) (C {part:gat} (C sam {ctx})))')),
+# `+laze-split-sure` (helper k3's entry in spec-k3.txt has the model, the fold and the hypotheses; merged from here:
+# the opening).  The model's hypothesis is taken apart by hand, so that the fold of the gate's model stands as a
+# hypothesis of its own (`h1`, the `hr` of `roll_l2`); the generic opening left it under an `∃`.
+'s6/comp/$/laze-split-sure/$': dict(
+    open='(unfold lazeSplitSure; intro r he gul tr; simp only [Option.map_eq_some_iff] at he; obtain ⟨⟨lh, lt⟩, h1, he⟩ := he; dsimp only at he; subst he; first | rw [splitLokS_eq] at h1 | rw [splitLok_eq] at h1 | (unfold splitLokS at h1; rw [splitLok_eq] at h1))'),
