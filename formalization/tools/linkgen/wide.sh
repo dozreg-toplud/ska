@@ -41,6 +41,11 @@
 #   WIDE_SHARDS   "NT NR" (default "24 16": the shards of the table's tree and of the rows)
 #   WIDE_STAGES   the stages of `build` (default "BASE STORE TREE OK TABLE LINKS")
 #
+# MEASURED, 2026-12-23, second machine (12 threads, 62 GB), a clean archive, no build products, the defaults:
+#   gen + check under a minute (1,832 rows, 42 files, 63 MB); BASE 240 s; STORE 282 s, 10.8 GB; TREE 795 s, 4.1 GB;
+#   OK 754 s, 17.4 GB; TABLE 2 s; LINKS 1,226 s, 11.9 GB (the memory is that of the largest process): 55 minutes,
+#   0 sorry, `tab_u`, `tab_ok`, `tab_cl` on `[propext]`.
+#
 # TO REPEAT THE AUDIT FROM A CLEAN ARCHIVE (python3, elan's lake, 40 GB of memory; no other input):
 #     git archive HEAD formalization | tar -x -C DIR  &&  cd DIR/formalization  &&  tools/linkgen/wide.sh all
 set -u
