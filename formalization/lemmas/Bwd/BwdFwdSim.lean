@@ -192,7 +192,11 @@ theorem minkO_nok_some {c n : Nat} (hc : c < n) {st st' : σ} {u f g : Noun} {a 
   rw [minkO_nok] at h
   obtain ⟨r, hr, e⟩ := Option.map_eq_some_iff.1 h
   cases e
-  exact ⟨c, Or.inl hc, hr⟩
+  by_cases hb : isBare f = true
+  · rw [if_pos hb] at hr
+    exact ⟨c + 1, Or.inr ⟨hb, by omega⟩, hr⟩
+  · rw [if_neg hb] at hr
+    exact ⟨c, Or.inl hc, hr⟩
 
 /-- **(SIM-FWD), the answers**: an oracle of the contract follows the source.  `N0` is a table the needs of the
 states stay above (the table of the entry state); `hNa`, `hNm`: it knows the needs by arguments of the table
