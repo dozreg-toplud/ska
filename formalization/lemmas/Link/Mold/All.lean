@@ -24,6 +24,7 @@ import lemmas.Link.Mold.Graph
 import lemmas.Link.Mold.IdentSet
 import lemmas.Link.Mold.Identity
 import lemmas.Link.Mold.Inter1
+import lemmas.Link.Mold.InterOrig
 import lemmas.Link.Mold.Jmp
 import lemmas.Link.Mold.KernNeed
 import lemmas.Link.Mold.Keys
