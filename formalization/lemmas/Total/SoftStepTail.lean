@@ -204,7 +204,8 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     (hnt : softTriesP topsC ≠ [])
     (hterm : TermL s.g.blocks s.g.bo) (hent : ent ≠ o ∧ ent ≠ e.last)
     (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit o e s.g = some ((), g')) :
-    MidN g' ent giv (reqOps (HoonMap.del s.soft o)) := by
+    MidN g' ent giv (reqOps (HoonMap.del s.soft o)) ∧
+      ∀ N0, N0 ≤ s.g.re → CallLt N0 e → Census s.g g' N0 (fun _ => False) := by
   have hok := hA.ok
   have hinj := headInj_of hA
   have hC := hA.call o e he
@@ -795,6 +796,76 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
   -- `MidN` behind the free path
   subst hG
   subst hG'
+  -- the census (second conclusion): `last` hops to the first new block, the head block gains the ops of the cuts
+  -- and the moves, the other old blocks stay; a new block (`Reg`) names parameters made in the step, registers it
+  -- defines (needs of the requests or made in the step) and sources (tops, the callee's need)
+  have hcen : ∀ N0, N0 ≤ s.g.re → CallLt N0 e → Census s.g g' N0 (fun _ => False) := by
+    intro N0 hN0 hCL
+    have hcut := cuts_newRegs CS (N0 := N0)
+      (fun r hr => by obtain ⟨q, hq, e'⟩ := hr; rw [e']; exact (hCL.2.2 q hq).1)
+      (fun r hr => by obtain ⟨q, hq, hx⟩ := hNmem.1 hr; exact (hCL.2.2 q hq).2 r hx)
+    have htP : ∀ t ∈ topsC, t.2.1 < N0 ∨ s.g.re ≤ t.2.1 := by
+      intro t ht
+      rcases CS.tsrc t ht with ⟨q, hq, e'⟩ | ⟨_, c⟩
+      · left; rw [e']; exact (hCL.2.2 q hq).1
+      · exact Or.inr c
+    have hnew : ∀ x b, g2.bo ≤ x → HoonMap.get g6.blocks x = some b →
+        (∀ p ∈ b.body, ∀ r ∈ poleRegs p, r < N0 ∨ s.g.re ≤ r) ∧ ∀ r ∈ finRegs b.fin, r < N0 ∨ s.g.re ≤ r :=
+      fun x b hx hb => R.newRegs (N0 := N0) (lo' := s.g.re) hle
+        (fun _ r hr => by
+          rcases hr with ⟨t, ht, e'⟩ | c
+          · rw [e']; exact htP t ht
+          · exact Or.inl (hCL.1 r (nonTop_mem _ _ _ _ c)))
+        (fun r hr => by
+          rcases hr with c | c | c | c
+          · rw [hrf] at c
+            obtain ⟨q, hq, hx'⟩ := dtN r c
+            exact Or.inl ((hCL.2.2 q hq).2 r hx')
+          · exact c.elim
+          · exact Or.inr (Nat.le_trans hle c.1)
+          · right; have := c.1; omega)
+        hx hb
+    refine Census.of_blocks (by rw [hgr]; have := R.re; omega) hgc ?_ ?_
+    · intro k b0 hb0
+      rw [hgb]
+      by_cases hkl : k = e.last
+      · rw [if_pos hkl]
+        rw [hkl, hbL] at hb0
+        cases hb0
+        exact ⟨_, rfl, rfl⟩
+      · rw [if_neg hkl]
+        by_cases hkh : k = e.head
+        · rw [if_pos hkh]
+          rw [hkh, hbH] at hb0
+          cases hb0
+          exact ⟨_, rfl, hpH.symm⟩
+        · rw [if_neg hkh, R.keep k (by rw [hL]; exact (hok.lab k b0 hb0).1), h2bl, hbl]
+          exact ⟨b0, hb0, rfl⟩
+    · intro k b hb
+      rw [hgb] at hb
+      by_cases hkl : k = e.last
+      · rw [if_pos hkl] at hb
+        cases hb
+        refine ⟨fun p hp => absurd hp List.not_mem_nil, Or.inr ⟨fun r hr => ?_, fun j hj hn => ?_⟩⟩
+        · simp [finRegs, jmp0, jmpRegs] at hr
+        · have e' := hop_jmp hj
+          subst e'
+          simp [jmp0] at hn
+      · rw [if_neg hkl] at hb
+        by_cases hkh : k = e.head
+        · rw [if_pos hkh] at hb
+          cases hb
+          refine ⟨fun p hp => ?_, Or.inl ⟨e.head, bH, hbH, rfl⟩⟩
+          rcases List.mem_append.1 hp with c | c
+          · exact Or.inl ⟨e.head, bH, hbH, c⟩
+          · exact Or.inr (hcut p c)
+        · rw [if_neg hkh] at hb
+          by_cases hx : k < g2.bo
+          · rw [R.keep k hx, h2bl, hbl] at hb
+            exact ⟨fun p hp => Or.inl ⟨k, b, hb, hp⟩, Or.inl ⟨k, b, hb, rfl⟩⟩
+          · obtain ⟨h1, h2⟩ := hnew k b (by omega) hb
+            exact ⟨fun p hp => Or.inr (h1 p hp), Or.inr ⟨h2, fun j hj => R.nn k b j (by omega) hb hj⟩⟩
+  refine ⟨?_, hcen⟩
   refine free_mid hMA F R rfl ?_ ?_ (hgc.trans hAc.symm) (by omega) (by omega) hgd ?_ ?_ ?_ ?_ ?_ ?_ hfp hfL ?_ ?_
     ?_ ?_ ?_ ?_
   · -- the ops owed behind
