@@ -1567,14 +1567,104 @@ theorem SplW.frontD {D : Nat → Prop} {s s' : GenSf TM} {T : List Wst} (M : Spl
     exact f1.trans (ih (fun x hx => hT x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx))
       (fun x hx => hD x (Nat.le_trans f1.2.1 hx)))
 
+/-! ### (K), (M), (G) across `+split` and `+into` (track RN1, run 46, 2026-12-23)
+
+The walks put ops without a `%hed` / `%tal` in front of blocks (`FrontD`, track W).  (K) follows at once.  For (M)
+the ops must stand in front of guarded blocks only: a block that is not guarded (a block of `+mono-try-call`) is
+no block of an entry of the need ((G)) and, with no soft call open, no block of a bond, so the frame of the
+walk says that its open code is as it was, and an op in front would make it longer. -/
+
+/-- **(K) across ops put in front without a split.** -/
+theorem FrontD.celKeep {D : Nat → Prop} {s s' : GenSf TM} (hf : FrontD D s.g s'.g) : CelKeep s s' :=
+  CelKeep.step fun o b' _ hg => by
+    rcases Option.eq_none_or_eq_some (HoonMap.get s.g.blocks o) with h0 | ⟨b0, h0⟩
+    · rw [(hf.2.2 o).1 h0] at hg; cases hg
+    · obtain ⟨K, e, hK⟩ := (hf.2.2 o).2 b0 h0
+      rw [e] at hg
+      cases hg
+      exact Or.inr ⟨K, b0, h0, rfl, OpsCel.of_noSplit (fun p hp => (hK p hp).1)⟩
+
+/-- **(M) across ops put in front without a split**, when the open code of a block that is not guarded is as it
+was. -/
+theorem FrontD.monoC {D : Nat → Prop} {s s' : GenSf TM} (h : MonoC s) (hf : FrontD D s.g s'.g)
+    (hfr : ∀ x b, HoonMap.get s.g.blocks x = some b → ¬ OpsCel b.body →
+      HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x) : MonoC s' := by
+  obtain ⟨ec, _, hb⟩ := hf
+  refine h.stepE ec fun o b' hg => ?_
+  rcases Option.eq_none_or_eq_some (HoonMap.get s.g.blocks o) with h0 | ⟨b0, h0⟩
+  · rw [(hb o).1 h0] at hg; cases hg
+  · obtain ⟨K, e, hK⟩ := (hb o).2 b0 h0
+    rw [e] at hg
+    cases hg
+    by_cases hc : OpsCel b0.body
+    · exact Or.inr ⟨(OpsCel.of_noSplit (fun p hp => (hK p hp).1)).append hc, Or.inl ⟨o, b0, h0, rfl⟩⟩
+    · left
+      have hu := hfr o b0 h0 hc
+      rw [get_unpM, get_unpM, e, h0, ec] at hu
+      have hu' := Option.some.inj hu
+      have hl : ((renBlob (unproxy s.g.cond) ⟨b0.par, K ++ b0.body, b0.fin⟩).body).length =
+          ((renBlob (unproxy s.g.cond) b0).body).length := by rw [hu']
+      have hl' : (K ++ b0.body).length = b0.body.length := by
+        simpa only [renBlob, List.length_map] using hl
+      rw [List.length_append] at hl'
+      have hK0 : K = [] := List.eq_nil_of_length_eq_zero (by omega)
+      rw [h0, hK0]
+      rfl
+
+/-- **(M) behind the hop block and the walk of `+split` or of `+into`**, from the frame of the walk. -/
+theorem frontHop_monoC {D : Nat → Prop} {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (hok : StOK s)
+    (h1 : BlkShape (hopS s th)) (hf : FrontD D (hopS s th).g s'.g)
+    (hso : s'.soft = s.soft) (hG : CelG s laz th)
+    (hfr : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → ¬ SoftBlk s laz x →
+      HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x)
+    (hs : ∀ t, HoonMap.get s'.soft t = none) : MonoC s' := by
+  have hs0 : ∀ t, HoonMap.get s.soft t = none := fun t => by rw [← hso]; exact hs t
+  refine FrontD.monoC (h1.monoC hs0) hf (fun x b hb hc => ?_)
+  have hb' : HoonMap.get (RunSpec.emitS s ⟨[], [], Termin.hop th⟩).g.blocks x = some b := hb
+  simp only [RunSpec.emitS, HoonMap.get_put] at hb'
+  split at hb'
+  · cases hb'; exact absurd opsCel_nil hc
+  · have hx : x < s.g.bo := (hok.lab x b hb').1
+    have U := get_unpM_emitS s (⟨[], [], Termin.hop th⟩ : Blob) x
+    rw [if_neg (Nat.ne_of_lt hx)] at U
+    refine (hfr x hx (fun q hq e => hc (hG.entC q hq b (by rw [e]; exact hb'))) ?_).trans U.symm
+    rintro ⟨q, hq, p, hp, _⟩
+    have := hok.sofp q.o p hp
+    rw [hs0 p.o] at this
+    cases this
+
+/-- **(K) behind the hop block and the walk**, and the hop block stays guarded. -/
+theorem frontHop_celKeep {D : Nat → Prop} {s s' : GenSf TM} {th : Jmp}
+    (hf : FrontD D (hopS s th).g s'.g) : CelKeep s s' ∧ CelLab s' s.g.bo :=
+  ⟨(CelKeep.emitS s ⟨[], [], Termin.hop th⟩).trans (FrontD.celKeep (s := hopS s th) hf) (Nat.le_succ _),
+    FrontD.celKeep (s := hopS s th) hf _ (Nat.lt_succ_self _)
+      (CelLab.emitS_new s (b := ⟨[], [], Termin.hop th⟩) opsCel_nil)⟩
+
+/-- **(G) of a half that `+split` or `+into` hands back**: the hop block, and an entry at the block of an old
+entry or at a new soft label. -/
+theorem celG_ofFront {s s' : GenSf TM} {laz X : Lazy LS} {th : Jmp} (hok : StOK s) (ok' : StOK s')
+    (G : GoalN s laz th) (hK : CelKeep s s') (ho : CelLab s' s.g.bo)
+    (ent : ∀ q ∈ entries (A 0) X whole, ∃ e ∈ entries (A 0) laz whole,
+      (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none) ∨
+      ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
+        HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o) : CelG s' X (jmp0 s.g.bo) :=
+  ⟨ho, fun q hq => by
+    obtain ⟨e, he, h | ⟨p, p', _, _, _, hp', _⟩⟩ := ent q hq
+    · rw [h.2.1]; exact hK _ ((G.ent e he).lt hok) (G.cel.entC e he)
+    · exact CelLab.of_sofp ok' (by rw [hp']; rfl)⟩
+
 /-- **(BLK-SHAPE) of `+split`** (Fable 5.2, run 43): the new block hops without arguments to the target of the
-need, which is no block with parameters, and every other block keeps its parameters and its terminator. -/
+need, which is no block with parameters, and every other block keeps its parameters and its terminator.
+Since run 46: (M) from (G) of the goal and the frame of the walk. -/
 theorem split_shape {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
     (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (hth : nex.th.there < s.g.bo)
     (ha : nex.th.args = []) (hb : NoPar s nex.th.there) (hS : BlkShape s)
-    (hnc : ∀ x ∈ lazyRegs nex.laz, HoonMap.get s.g.cond x = none) : BlkShape s' := by
+    (hnc : ∀ x ∈ lazyRegs nex.laz, HoonMap.get s.g.cond x = none)
+    (hso : s'.soft = s.soft) (hG : CelG s nex.laz nex.th)
+    (hfr : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ x) → ¬ SoftBlk s nex.laz x →
+      HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x) : BlkShape s' := by
   obtain ⟨_, T, M, k1, _, _⟩ := splitLS_splW h hok
-  have h1 : BlkShape (hopS s nex.th) := hS.emitHop hok.toLab [] ha hth hb
+  have h1 : BlkShape (hopS s nex.th) := hS.emitHop hok.toLab [] ha hth hb hG.thC
   have hTr : ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.regs =
       lazyRegs nex.laz := by
     rw [lazyRegs_eq, entries_keys, ← k1, List.flatMap_cons]
@@ -1584,6 +1674,13 @@ theorem split_shape {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : 
     rfl
   exact h1.keep M.finKeep.pf (FrontD.blkCel h1.cel (M.frontD (fun x hx => hnc x (by rw [← hTr]; exact hx))
     (fun x hx => cond_none_of_ge hok hx)))
+    (frontHop_monoC hok h1 (M.frontD (D := fun _ => True) (fun _ _ => trivial) (fun _ _ => trivial)) hso hG hfr)
+
+/-- **(K) of `+split`** (run 46), and the block that it hands back is guarded. -/
+theorem split_celKeep {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) : CelKeep s s' ∧ CelLab s' s.g.bo := by
+  obtain ⟨_, T, M, _⟩ := splitLS_splW h hok
+  exact frontHop_celKeep (M.frontD (D := fun _ => True) (fun _ _ => trivial) (fun _ _ => trivial))
 
 /-- **(FRONT) of `+split`** (Fable 5.2, run 44): in the open code every old block keeps its parameters and its
 terminator and gets ops only in front (`FinKeep`). -/

@@ -49,6 +49,7 @@ theorem CallExt.refl {s : GenSf TM} (hok : StOK s) (region : List Nat) : CallExt
   frame := fun _ _ => rfl
   owns := Owns.refl _
   shape := fun h => h
+  celKeep := CelKeep.refl _
   soft_old := fun _ _ => rfl
   sofp_old := fun _ _ => rfl
   cond_old := fun _ _ => rfl
@@ -60,6 +61,7 @@ theorem CallExt.re {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 reg
     CallExt s1 (reS s2) region where
   ok := StOK_re X.ok
   shape := fun h => (X.shape h).same rfl
+  celKeep := fun o ho h => (X.celKeep o ho h).same rfl
   bo_le := X.bo_le
   re_le := Nat.le_succ_of_le X.re_le
   frame := X.frame
@@ -70,17 +72,28 @@ theorem CallExt.re {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 reg
   cond := X.cond
   tags := X.tags
 
+/-- The default evidence of `CallExt.emit` that the targets of the new block are guarded (run 46, 2026-12-23):
+no target, or targets whose facts `CelLab` are hypotheses of the site. -/
+macro "cel_tgt" : tactic => `(tactic|
+  (intro t ht
+   simp [finTargets, jmp0] at ht <;>
+     first
+     | (subst ht; assumption)
+     | (rcases ht with rfl | rfl <;> assumption)))
+
 /-- One more block, whose targets are blocks of the state that are no blocks of a bond and whose registers are
-registers of the state. -/
+registers of the state.  Since 2026-12-23 (run 46): and are guarded (`hcl`, for the field `monoC` of `BlkShape`). -/
 theorem CallExt.emit {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 region) (b : Blob)
     (hb : ∀ t ∈ finTargets b.fin, t < s2.g.bo)
     (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s2.g.re)
     (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s2.g.re)
     (hnb : ∀ t ∈ finTargets b.fin, HoonMap.get s2.soft t = none) (hNew : NewOK s2 b := by blk_new)
-    (hc : BodyCel s2 b.body := by ops_cel) (hp : NoPx s2.g.cond (Opt.blockDefs b) := by no_px) :
+    (hc : BodyCel s2 b.body := by ops_cel) (hp : NoPx s2.g.cond (Opt.blockDefs b) := by no_px)
+    (ho : OpsCel b.body := by ops_celO) (hcl : ∀ t ∈ finTargets b.fin, CelLab s2 t := by cel_tgt) :
     CallExt s1 (emitS s2 b) region where
   ok := StOK_emit X.ok b hb hd hu hnb
-  shape := fun h => (X.shape h).emitS X.ok.toLab (NewOK.emitS hNew hb _) hc hp
+  shape := fun h => (X.shape h).emitS X.ok.toLab (NewOK.emitS hNew hb _) hcl hc hp ho
+  celKeep := X.celKeep.trans (CelKeep.emitS s2 b) X.bo_le
   bo_le := Nat.le_succ_of_le X.bo_le
   re_le := X.re_le
   frame := fun o ho => by
@@ -154,7 +167,8 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (∀ surG : Sure LS, Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False) →
       Names s1 sb (fun x => x ∈ lazyRegs (ofSure surG))
         (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) ∧
-    (SoftTop s1 → ChainN s1.g.bo sb) ∧ (BlkShape s1 → BlkShape sb) := by
+    (SoftTop s1 → ChainN s1.g.bo sb) ∧ (BlkShape s1 → BlkShape sb) ∧ CelKeep s1 sb ∧
+    CelG sb nex.laz nex.th := by
   have rQe : ∀ r, r ∈ flattenNeed (lazyReg rQ : Sure LS).ned → r = rQ := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have rPe : ∀ r, r ∈ flattenNeed (lazyReg rP : Sure LS).ned → r = rP := fun r hr => by

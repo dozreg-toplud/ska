@@ -293,6 +293,11 @@ structure GoalN (s : GenSf TM) (laz : Lazy LS) (th : Jmp) : Prop where
   open soft call, nor is the target when the sure part holds a `%lax`.  Executed: harness H53, rows `sGoalTOwn`,
   `sGoalEOwn`. -/
   own : OwnG s laz th
+  /-- (CEL-G), since 2026-12-23 (Fable 5.2, run 46; `CelG`, `RunMonoC.lean`; the text (G) of the mono `&` `cel`):
+  the block of the target and the block of every entry of the need are guarded in their own bodies (every
+  `%hed` / `%tal` behind a `%cel` of its register): the call puts ops in front of them and emits jumps to the
+  target.  Executed: harness H89, rows `GoalThCel`, `GoalEntCel`. -/
+  cel : CelG s laz th
 
 theorem NeedFam.mono {s s' : GenSf TM} {laz : Lazy LS} (h : NeedFam s laz) (hre : s.g.re ≤ s'.g.re)
     (hcond : s'.g.cond = s.g.cond) (hbo : s.g.bo ≤ s'.g.bo) (hso : s'.soft = s.soft) (hsp : s'.sofp = s.sofp) :
@@ -563,6 +568,14 @@ structure PostN1 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   /-- (BLK-SHAPE), since 2026-12-23 (Fable 5.2, run 43): the pass of the shape of the blocks (`BlkShape`,
   `RunBlkShape.lean`). -/
   shape : BlkShape sa → BlkShape sb
+  /-- (CEL-KEEP), since 2026-12-23 (Fable 5.2, run 46; `CelKeep`, `RunMonoC.lean`; the text (K) of the mono `&`
+  `cel`): an old block whose `%hed` / `%tal` are guarded in its own body stays so (the call puts guarded ops in
+  front of old blocks, or cuts one).  Executed: harness H90, row `CelKeepRow`. -/
+  celKeep : CelKeep sa sb
+  /-- (CEL-G), since 2026-12-23 (Fable 5.2, run 46; `CelG`, `RunMonoC.lean`; the text (G)): the block of
+  `then.nex` and the block of every entry of the need handed back are guarded in their own bodies.  Executed:
+  harness H89, rows `NexThCel`, `NexEntCel`. -/
+  celG : CelG sb nex.laz nex.th
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
 structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop

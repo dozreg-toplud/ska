@@ -62,6 +62,8 @@ theorem PostN1.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : 
     (P : PostN1 sa sb laz th region nex) {R : Nat} (hR : R ≤ sa.g.re) :
     PostN1 (rew sa R) sb laz th region nex where
   shape := fun hS => P.shape (hS.same rfl)
+  celKeep := fun o ho h => P.celKeep o ho (h.same rfl)
+  celG := P.celG
   defs := P.defs.base (sa := rew sa R) hR rfl rfl rfl
   once := P.once
   ok := P.ok

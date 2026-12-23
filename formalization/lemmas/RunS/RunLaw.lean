@@ -122,12 +122,15 @@ def Flat : CGoalL LS → Prop
 
 /-- The targets of a `%pick` are blocks without parameters, jumped to without arguments, and no blocks of a bond
 (since 2026-12-16: `[%7 p q]` compiles `p` toward `[%next nex then]` where `then` may be a target of the
-`%pick`, when `q` is `[%1 0]` or `[%1 1]`, and `GoalN` asks that of the target of a `%next`). -/
+`%pick`, when `q` is `[%1 0]` or `[%1 1]`, and `GoalN` asks that of the target of a `%next`).  Since 2026-12-23
+(run 46, the text (G) of the mono `&` `cel`): the two targets are blocks guarded in their own bodies (`CelLab`;
+a `%brn` to them is emitted).  Executed: harness H89, row `GoalThCel`. -/
 def GoalOK (s : GenSf TM) : CGoalL LS → Prop
   | CGoalL.pick z o => z.args = [] ∧ o.args = [] ∧
       (∃ b, HoonMap.get (unpM s.g) z.there = some b ∧ b.par = []) ∧
       (∃ b, HoonMap.get (unpM s.g) o.there = some b ∧ b.par = []) ∧
-      HoonMap.get s.soft z.there = none ∧ HoonMap.get s.soft o.there = none
+      HoonMap.get s.soft z.there = none ∧ HoonMap.get s.soft o.there = none ∧
+      CelLab s z.there ∧ CelLab s o.there
   | _ => True
 
 /-- `t` is a target of the goal `%pick`. -/
@@ -462,6 +465,14 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   them `~`, and none to a label that is no block.  The fields `par`, `two`, `arity`, `some` of track TOT's
   `PreOptN` (`blkShape_preOptN`). -/
   shape : BlkShape sa → BlkShape sb
+  /-- (CEL-KEEP), since 2026-12-23 (Fable 5.2, run 46; `CelKeep`, `RunMonoC.lean`; the text (K) of the mono `&`
+  `cel`): an old block whose `%hed` / `%tal` are guarded in its own body stays so (the call puts guarded ops in
+  front of old blocks, or cuts one).  Executed: harness H90, row `CelKeepRow`. -/
+  celKeep : CelKeep sa sb
+  /-- (CEL-G), since 2026-12-23 (Fable 5.2, run 46; `CelG`, `RunMonoC.lean`; the text (G)): the block of
+  `then.nex` and the block of every entry of the need handed back are guarded in their own bodies.  Executed:
+  harness H89, rows `NexThCel`, `NexEntCel`. -/
+  celG : CelG sb nex.laz nex.th
 
 /-- The frame of the records of a call: the old calls are the same. -/
 theorem Post.recFr {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}

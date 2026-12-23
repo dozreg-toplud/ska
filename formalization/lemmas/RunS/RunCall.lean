@@ -166,6 +166,11 @@ theorem CallOp.bodyCel {pl : Pole} {a : Bell} {v : List Nat} {d : Nat} {md : Boo
     (s : GenSf TM) : BodyCel s [pl] :=
   BodyCel.ofOps _ (OpsCel.of_noSplit (fun p hp => by rw [List.mem_singleton.1 hp]; exact h.noSplit))
 
+/-- A call op is no `%hed` / `%tal` (run 46, for the evidence `ho` of the emit lemmas of `BlkShape`). -/
+theorem CallOp.opsCel {pl : Pole} {a : Bell} {v : List Nat} {d : Nat} {md : Bool} (h : CallOp pl a v d md) :
+    OpsCel [pl] :=
+  OpsCel.of_noSplit (fun p hp => by rw [List.mem_singleton.1 hp]; exact h.noSplit)
+
 theorem CallOp.noPx {pl : Pole} {a : Bell} {v : List Nat} {d : Nat} {md : Bool} (h : CallOp pl a v d md)
     {c : TM (Nat × List Nat)} (hd : HoonMap.get c d = none) : NoPx c (opDsts [pl]) := by
   rw [h.dsts]
@@ -218,7 +223,7 @@ theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s
     {md : Bool} (hpl : CallOp pl bl v pro md) (region : List Nat)
     (houts : HoonMap.get s1.soft out = none)
     (houtb : ∀ b2, HoonMap.get s1.g.blocks out = some b2 → b2.par = [])
-    (hpc : HoonMap.get s1.g.cond pro = none) :
+    (hpc : HoonMap.get s1.g.cond pro = none) (houtc : CelLab s1 out) :
     CallExt s1 (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) region := by
   have hcl := hpl.bodyCel s1
   have hnp := hpl.noPx hpc
@@ -253,8 +258,9 @@ theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s
             | (rw [h]; exact hv s List.mem_cons_self))
   exact
     { ok := ok3
-      shape := fun hS => hS.emitHop hok.toLab _ rfl hout houtb
-        (hc := hcl) (hp := hnp)
+      shape := fun hS => hS.emitHop hok.toLab _ rfl hout houtb houtc
+        (hc := hcl) (hp := hnp) (ho := hpl.opsCel)
+      celKeep := CelKeep.emitS _ _
       bo_le := Nat.le_succ _
       re_le := Nat.le_refl _
       frame := fun o ho => by

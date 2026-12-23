@@ -583,11 +583,50 @@ theorem Wk.blkCel {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf
     (fun o p hp d hd => by rw [ec]; exact (w.dfs o p hp d hd).1) hok.defs hok.cond
     (fun k hk => by rw [ec]; exact w.cond_old k hk) (fun k e hk => by rw [ec] at hk ⊢; exact w.cel.2 k e hk)
 
-/-- (BLK-SHAPE) after a law of the walk. -/
+/-- A label that holds a request of `L`, when the requests of `L` at it are not none. -/
+theorem req_at {L : List Req} {o : Nat} (hf : L.filter (·.o == o) ≠ []) : ∃ q ∈ L, q.o = o := by
+  obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil _ hf
+  obtain ⟨hqL, hqo⟩ := List.mem_filter.1 hq
+  exact ⟨q, hqL, by simpa using hqo⟩
+
+/-- **(K) across a law of the walk.** -/
+theorem Wk.celKeep {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
+    {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (eb : s'.g.blocks = g'.blocks) : CelKeep s s' :=
+  CelKeep.prep (K := K) (fun o => by rw [eb]; exact w.prep.blocks o) w.cel.1
+
+/-- **(M) across a law of the walk**, when the block of every request is guarded. -/
+theorem Wk.monoC {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
+    {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hok : StOK s) (h : MonoC s)
+    (eb : s'.g.blocks = g'.blocks) (ec : s'.g.cond = g'.cond) (hL : ∀ q ∈ L, CelLab s q.o) : MonoC s' := by
+  refine h.prep (K := K) (fun o b r hb hr hn => ?_) (fun o => by rw [eb]; exact w.prep.blocks o) fun o b hb => ?_
+  · rw [ec, w.cond_old r (hok.uses o b hb r (List.mem_append_left _ hr))]
+    exact hn
+  · by_cases hf : L.filter (·.o == o) = []
+    · exact Or.inl (w.nil o hf)
+    · obtain ⟨q, hqL, hqo⟩ := req_at hf
+      have hc := hL q hqL
+      rw [hqo] at hc
+      exact Or.inr ⟨w.cel.1 o (by rw [hb]; rfl), hc b hb⟩
+
+/-- (G) pays the requests of a walk about a noun: at the block `o` and at the entries of the need. -/
+theorem celLab_about {s : GenSf TM} {laz : Lazy LS} (hE : ∀ q ∈ entries (A 0) laz whole, CelLab s q.o)
+    (k : Noun) {o : Nat} (ho : CelLab s o) (f : Form) : ∀ q ∈ about k o laz f, CelLab s q.o := by
+  intro q hq
+  rw [about_eq] at hq
+  rcases List.mem_cons.1 hq with rfl | hq
+  · exact ho
+  · obtain ⟨q', hq', e, _⟩ := entries_o hq
+    rw [← e]; exact hE q' hq'
+
+/-- (BLK-SHAPE) after a law of the walk.  Since 2026-12-23 (run 46, the field `monoC`): the block of every
+request is guarded (`hL`: (G) of the goal), and the state behind has no soft call open only if the state before
+has none (`es`; by default the two have the same `soft.gen`). -/
 theorem BlkShape.wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
     {K : Nat → List Pole} (h : BlkShape s) (hok : StOK s) (w : Wk N P Q s.g g' L K)
-    (eb : s'.g.blocks = g'.blocks) (ec : s'.g.cond = g'.cond) : BlkShape s' :=
-  h.prepB w.prep eb (w.blkCel hok h.cel eb ec)
+    (eb : s'.g.blocks = g'.blocks) (ec : s'.g.cond = g'.cond) (hL : ∀ q ∈ L, CelLab s q.o)
+    (es : (∀ t, HoonMap.get s'.soft t = none) → ∀ t, HoonMap.get s.soft t = none := by exact fun h => h) :
+    BlkShape s' :=
+  h.prepB w.prep eb (w.blkCel hok h.cel eb ec) (fun hs => w.monoC hok (h.monoC (es hs)) eb ec hL)
 
 /-- **The open code of the state that a walk leaves**: the ops of the walk, read through the proxies, in front of
 the blocks of the open code of the state before. -/
@@ -1122,7 +1161,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         have e : sa.g.bo = tt := List.mem_singleton.1 hm; omega)).prepU
         (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp,
       fun _ => EJ.hopPrep (s' := ⟨gb, sa.soft, sa.sofp⟩) hok ⟨[], tt⟩ htlt rfl K hunp,
-      fun hs => BornP.same hs (by rfl) _, fun h => ChainN.ofSame h rfl, fun h => (h.emitHop hok.toLab [] rfl htlt (par_nil_of_unp ⟨bt, hbt, hpar⟩)).wk hok1 hwk rfl rfl⟩, ?fam, ?names⟩
+      fun hs => BornP.same hs (by rfl) _, fun h => ChainN.ofSame h rfl, fun h => (h.emitHop hok.toLab [] rfl htlt (par_nil_of_unp ⟨bt, hbt, hpar⟩) hG.cel.thC).wk hok1 hwk rfl rfl (celLab_about (fun q hq => (hG.cel.entC q hq).emitS_old (hlt_o q hq) _) k (CelLab.emitS_new sa opsCel_nil) whole), (CelKeep.emitS sa _).trans (hwk.celKeep rfl) (Nat.le_succ _), CelG.ofSure _ (hwk.celKeep (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl sa.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new sa opsCel_nil))⟩, ?fam, ?names⟩
     case names =>
       -- the pass of (NAMES): the hop block names no register; the walk of the gate at blocks
       intro x ep hx hr hep he hq

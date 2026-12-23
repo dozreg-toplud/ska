@@ -861,6 +861,7 @@ theorem bornS_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (B : Blob) 
             · cases hg; exact Or.inr ⟨hBx, hBc⟩
             · exact Or.inl hg)
   refine h.fresh hok ?_ ?_ hC
+    (fun hs => absurd (hs (s1.g.bo + 2)) (by rw [bornS_soft, if_pos rfl]; simp))
   · intro k hk
     cases hk0 : HoonMap.get s1.g.blocks k with
     | none => rw [hk0] at hk; cases hk
@@ -945,6 +946,9 @@ theorem born_extX {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTa
           BodyCel.ofOps _ (OpsCel.of_noSplit (by simp [splitOf])),
           fun d hd => by simp [Opt.blockDefs, Opt.aliasDst] at hd⟩
     exact bornS_shape hS h.toLab B c region hBc.1 hb hBc.2.1 hBc.2.2.1 hBc.2.2.2
+  celKeep := fun o ho hc b hb => hc b (by
+    rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+    exact hb)
   bo_le := by rw [bornS_bo]; omega
   re_le := Nat.le_refl _
   frame := fun o ho => by

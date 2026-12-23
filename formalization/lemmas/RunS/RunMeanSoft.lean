@@ -64,6 +64,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     (hexA : ∀ o, o < sa.g.bo → ¬ ex o) (hexE : ∀ q ∈ entries (A 0) nb.laz whole, ¬ ex q.o)
     {t : Nat} (ht : s4.g.bo ≤ t)
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
+    (htc : CelLab s5 t)
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
     (hNJ : NoJmp s5 t) (hOw : Own s5 t) (hE : EJ s4.g.bo s4 s5 (fun x => x = nb.th.there))
     (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t) (hC : ChainN s4.g.bo s5)
@@ -78,6 +79,8 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
   exact
     { ok := X.ok
       shape := fun hS => X.shape (P.shape hS)
+      celKeep := P.celKeep.trans X.celKeep P.bo_le
+      celG := ⟨htc, fun q hq => X.celKeep _ (eo q hq) (P.celG.entC q hq)⟩
       th_nojmp := fun _ => hNJ
       born := fun hs => hB (P.born hs)
       chain := fun hs => (P.chain hs).seq hC hE P.ok X.ok P.bo_le (SoftFr.of_eq P.ok.softLt X.soft_old)
@@ -157,13 +160,14 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
 theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nb : NextL LS}
     (P : PostN sa s4 laz th region nb) (X : CallExt s4 s5 region) {t : Nat} (ht : s4.g.bo ≤ t)
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
+    (htc : CelLab s5 t)
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
     (hNJ : NoJmp s5 t) (hOw : Own s5 t) (hE : EJ s4.g.bo s4 s5 (fun x => x = nb.th.there))
     (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t) (hC : ChainN s4.g.bo s5)
     (hF : FamP sa s5 laz nb.laz)
     (hN : Names sa s5 (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
     PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ :=
-  P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft hJ hD hNJ hOw hE hB hC hF hN
+  P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft htc hJ hD hNJ hOw hE hB hC hF hN
 
 set_option maxHeartbeats 3200000 in
 /-- **The bracket of a hint without the prologue block**: `+past-if`, the block `epil` of the op `opE`, the
@@ -577,7 +581,8 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have PQ : PostN (rew sx R) S5 laz th region ⟨nb.laz, jmp0 (s4.g.bo + 3)⟩ :=
     (PB.rew_base hR hXB).extX X (fun o ho e => by
         have h1 : o < sx.g.bo := ho
-        omega) (fun q hq e => hepE q hq e) (by omega) hb5 hso5 (by
+        omega) (fun q hq e => hepE q hq e) (by omega) hb5 hso5
+      (by rw [hS5]; exact celLab_bornS_head _ _ _ region) (by
       rw [hS5]
       exact bornS_jmps s4 _ _ region (T := fun x => x = nb.th.there)
         (fun t ht => by simp [finTargets, jmp0] at ht; exact Or.inr ht) (fun _ => Or.inr rfl))

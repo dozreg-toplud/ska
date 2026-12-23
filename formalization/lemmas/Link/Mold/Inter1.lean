@@ -168,7 +168,24 @@ theorem less_gate {less : Cape} {x ax a : Nat} {b f0 X c core F f t : Noun}
       = some (flag (axeInCape x less)) := by
   simp [nock_exec, h1, h2, h3, h4]
 
+/-! ## `+look-ord`: the walk of its trap with the test of the axis outermost -/
+
+/-- `Compiler.sureLook` with `if cap axe = 2` outermost: the form on which `fun_induction` splits the two sides of the
+axis, as the Hoon's `?-  (cap axe)` does. -/
+def lookWalk (axe : Nat) (new : NeedOrd) : NeedOrd :=
+  if _h : axe ≤ 1 then (if new = NeedOrd.none then NeedOrd.this else new)
+  else if cap axe = 2 then
+    Compiler.ordRebuild new (Compiler.consOrd (lookWalk (mas axe) (Compiler.ordHalves new).1) (Compiler.ordHalves new).2)
+  else
+    Compiler.ordRebuild new (Compiler.consOrd (Compiler.ordHalves new).1 (lookWalk (mas axe) (Compiler.ordHalves new).2))
+termination_by axe
+decreasing_by all_goals exact mas_lt axe (by omega)
+
+theorem lookWalk_eq (axe : Nat) (new : NeedOrd) : lookWalk axe new = Compiler.sureLook axe new := by
+  fun_induction lookWalk axe new <;> rw [Compiler.sureLook] <;> simp_all <;> (intro h; omega)
+
 end Link
 end Formalization
 
+#print axioms Formalization.Link.lookWalk_eq
 #print axioms Formalization.Link.inter1Forks_list

@@ -1623,9 +1623,12 @@ need, which is no block with parameters, and every other block keeps its paramet
 theorem into_shape {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
     (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) (hth : nex.th.there < s.g.bo)
     (ha : nex.th.args = []) (hb : NoPar s nex.th.there) (hS : BlkShape s)
-    (hnc : ∀ x ∈ lazyRegs nex.laz, HoonMap.get s.g.cond x = none) : BlkShape s' := by
+    (hnc : ∀ x ∈ lazyRegs nex.laz, HoonMap.get s.g.cond x = none)
+    (hso : s'.soft = s.soft) (hG : CelG s nex.laz nex.th)
+    (hfr : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ x) → ¬ SoftBlk s nex.laz x →
+      HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x) : BlkShape s' := by
   obtain ⟨_, T, M, k1, _, _⟩ := intoLS_intW h hok
-  have h1 : BlkShape (hopS s nex.th) := hS.emitHop hok.toLab [] ha hth hb
+  have h1 : BlkShape (hopS s nex.th) := hS.emitHop hok.toLab [] ha hth hb hG.thC
   have hTr : ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.regs =
       lazyRegs nex.laz := by
     rw [lazyRegs_eq, entries_keys, ← k1, List.flatMap_cons]
@@ -1635,6 +1638,13 @@ theorem into_shape {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Laz
     rfl
   exact h1.keep M.finKeep.pf (FrontD.blkCel h1.cel (M.frontD (fun x hx => hnc x (by rw [← hTr]; exact hx))
     (fun x hx => cond_none_of_ge hok hx)))
+    (frontHop_monoC hok h1 (M.frontD (D := fun _ => True) (fun _ _ => trivial) (fun _ _ => trivial)) hso hG hfr)
+
+/-- **(K) of `+into`** (run 46), and the block that it hands back is guarded. -/
+theorem into_celKeep {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) : CelKeep s s' ∧ CelLab s' s.g.bo := by
+  obtain ⟨_, T, M, _⟩ := intoLS_intW h hok
+  exact frontHop_celKeep (M.frontD (D := fun _ => True) (fun _ _ => trivial) (fun _ _ => trivial))
 
 /-- **(FRONT) of `+into`** (Fable 5.2, run 44): in the open code every old block keeps its parameters and its
 terminator and gets ops only in front (`FinKeep`). -/

@@ -251,11 +251,20 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
     have no : HoonMap.get s4.sofp s4.g.bo = none := P.ok.sofp_none (Nat.le_refl _)
     have hnew : HoonMap.get (unpM (pastS s4 nex0.th region).g) s4.g.bo =
         some (renBlob (unproxy s4.g.cond) ⟨[], [], Termin.hop nex0.th⟩) := by rw [pastS_get, if_pos rfl]
+    -- (G), (K), run 46: the new block has no op
+    have hK5 : CelKeep s4 (pastS s4 nex0.th region) := fun o ho h => (h.emitS_old ho _).same rfl
+    have hN5 : CelLab (pastS s4 nex0.th region) s4.g.bo :=
+      (CelLab.emitS_new s4 (b := ⟨[], [], Termin.hop nex0.th⟩) opsCel_nil).same rfl
     refine ⟨?_, ?_, ?_, ?_, rfl, rfl⟩
     · exact
         { ok := ok5
           shape := fun hS => BlkShape.same (s := emitS s4 ⟨[], [], Termin.hop nex0.th⟩)
-            ((P.shape hS).emitHop P.ok.toLab [] P.th_args ht (par_nil_of_unp P.th_blk)) rfl
+            ((P.shape hS).emitHop P.ok.toLab [] P.th_args ht (par_nil_of_unp P.th_blk) P.celG.thC) rfl
+          celKeep := P.celKeep.trans hK5 hbo
+          celG := ⟨hN5, fun q hq => by
+            rcases (mem q).1 hq with rfl | hq'
+            · exact hN5
+            · exact hK5 _ (eo q hq') (P.celG.entC q hq')⟩
           bo_le := by show sa.g.bo ≤ s4.g.bo + 1; omega
           re_le := hre
           frame := fun x hx hl h1 h2 => by rw [U x (by omega)]; exact P.frame x hx hl h1 h2

@@ -2,6 +2,7 @@ import lemmas.Compiler.TreapKey
 import lemmas.Compiler.TreapMap
 import lemmas.Link.Mold.Anno
 import lemmas.Link.Mold.Bell
+import lemmas.Link.Mold.BellGraph
 import lemmas.Link.Mold.Identity
 import lemmas.Link.Mold.Inter1
 import lemmas.Link.Mold.Jmp

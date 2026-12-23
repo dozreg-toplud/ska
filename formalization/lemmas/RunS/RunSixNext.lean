@@ -680,6 +680,25 @@ theorem Forked.names {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat}
         simp [Opt.finRegs, Opt.jmpRegs] at hy
       · rw [F.ok.unpM_none (by rw [F.bo]; omega)] at hb; cases hb
 
+/-- (K) over `+fork-sure` (run 46, 2026-12-23): the old blocks are as they were. -/
+theorem Forked.celKeep {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) : CelKeep s0 sF :=
+  CelKeep.ofOld fun o ho => by
+    rw [F.raw, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+
+/-- The three new blocks of `+fork-sure` have no op: every label at or above the old `bo-gen` is guarded. -/
+theorem Forked.celNew {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok : Lab s0) (o : Nat) (ho : s0.g.bo ≤ o) : CelLab sF o := by
+  intro b hb
+  rw [F.raw] at hb
+  split at hb
+  · cases hb; exact opsCel_nil
+  · split at hb
+    · cases hb; exact opsCel_nil
+    · split at hb
+      · cases hb; exact opsCel_nil
+      · exact absurd (hok o b hb).1 (Nat.not_lt.2 ho)
+
 /-- (BLK-SHAPE) `+fork-sure`: the two copies hop with their registers to the join, which has as many parameters
 (`Shape.length`), distinct when the registers of the sure part of the goal's need are; the join hops to the
 goal's target without arguments.  Owed by the caller: the target is below `bo-gen` and has no parameter. -/
@@ -687,7 +706,8 @@ theorem Forked.shape {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat}
     (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok : Lab s0) (h : BlkShape s0)
     (hnd : (flattenNeed laz.sure.ned).Nodup) (hth : th.there < s0.g.bo)
     (hthb : ∀ b2, HoonMap.get s0.g.blocks th.there = some b2 → b2.par = [])
-    (hnc : ∀ x ∈ flattenNeed laz.sure.ned, HoonMap.get s0.g.cond x = none) : BlkShape sF := by
+    (hnc : ∀ x ∈ flattenNeed laz.sure.ned, HoonMap.get s0.g.cond x = none)
+    (hthc : CelLab s0 th.there) : BlkShape sF := by
   have gbo : HoonMap.get sF.g.blocks (s0.g.bo + 2) =
       some ⟨flattenNeed laz.sure.ned, [], Termin.hop ⟨[], th.there⟩⟩ := by
     rw [F.raw, if_neg (by omega), if_neg (by omega), if_pos rfl]
@@ -709,7 +729,23 @@ theorem Forked.shape {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat}
         · split at hg
           · cases hg; exact Or.inr ⟨fun d hd => hnc d (by simpa [Opt.blockDefs] using hd), BodyCel.nil _⟩
           · exact Or.inl hg)
-  refine h.fresh hok ?_ ?_ hC
+  have hM : (∀ t, HoonMap.get sF.soft t = none) → MonoC sF := fun hs =>
+    (h.monoC (fun t => by have := hs t; rw [F.soft] at this; exact this)).stepE F.cond (fun o b hg => by
+      rw [F.raw] at hg
+      split at hg
+      · cases hg
+        exact Or.inr ⟨opsCel_nil, Or.inr (fun t ht => by
+          simp [finTargets] at ht; subst ht; exact F.celNew hok _ (by omega))⟩
+      · split at hg
+        · cases hg
+          exact Or.inr ⟨opsCel_nil, Or.inr (fun t ht => by
+            simp [finTargets] at ht; subst ht; exact F.celNew hok _ (by omega))⟩
+        · split at hg
+          · cases hg
+            exact Or.inr ⟨opsCel_nil, Or.inr (fun t ht => by
+              simp [finTargets] at ht; subst ht; exact F.celKeep _ hth hthc)⟩
+          · exact Or.inl hg)
+  refine h.fresh hok ?_ ?_ hC hM
   · intro o ho
     cases hb : HoonMap.get s0.g.blocks o with
     | none => rw [hb] at ho; cases ho
@@ -1137,6 +1173,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         show HoonMap.get sF.soft (s0.g.bo + 1) = none
         rw [F.soft]; exact hok0.soft_none (by omega)
       own := OwnG.ofSure _ ((Own.of_ge hok0 (show s0.g.bo ≤ s0.g.bo + 1 from Nat.le_succ _)).same F.soft)
+      cel := CelG.ofSure _ (F.celNew hok0.toLab _ (Nat.le_succ _))
       ent := fun q hq => by cases hq
       regs := fun x hx => by rw [lazyRegs_ofSure] at hx; exact (F.fresh x (Or.inr hx)).2
       nodup := by rw [lazyRegs_ofSure]; exact F.nd1
@@ -1189,6 +1226,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         rw [hso1 _ (by omega), F.soft]; exact hok0.soft_none (Nat.le_refl _)
       own := OwnG.ofSure _ (P1.own.old.1 _ (show s0.g.bo < sF.g.bo by omega)
         ((Own.of_ge hok0 (Nat.le_refl _)).same F.soft))
+      cel := CelG.ofSure _ (P1.celKeep _ (show s0.g.bo < sF.g.bo by omega) (F.celNew hok0.toLab _ (Nat.le_refl _)))
       ent := fun q hq => by cases hq
       regs := fun x hx => by
         rw [lazyRegs_ofSure] at hx
@@ -1365,7 +1403,10 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       nb0 := P0.normB
       nb1 := P1.normB
       l0 := P0.lax
-      l1 := P1.lax }
+      l1 := P1.lax
+      c0 := P0.celG
+      c1 := P1.celG.keep P0.celKeep ht1 (fun q hq => (ent1 q hq).2)
+      celK := F.celKeep.trans (P1.celKeep.trans P0.celKeep P1.bo_le) (by omega) }
   have g1' : Ents E s3 nex1.laz := fun x hx =>
     hE.mono s2 s3 x (g1 x hx) (hsp0 _ (ent1 x hx).2) (fun p hp => hso0 _ (P1.ok.lab_lt hp))
   obtain ⟨hp7, T, g7, ET⟩ := six_tail (gul := gul) env code hpre hE rp p q r hp (CGoalL.next laz th) region (rid :: region)
@@ -1446,7 +1487,8 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         (BornP.seqE P1.ok.epiLt (by have := P1.bo_le; omega) bF0 (P0.born P1.ok.softTop) P0.recFr
           (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
         (BornP.keep P1.ok.epiLt (by have := P1.bo_le; omega) bF1 (P0.born P1.ok.softTop) P0.recFr
-          (P0.edges P1.ok.elt).pfr ht1), ?chain, fun h => T.shape (P0.shape (P1.shape (F.shape hok0.toLab h (lazyRegs_nodup_sure hG.nodup) (unpM_lt hok0 (by obtain ⟨b, hb, _⟩ := hG.th_blk; rw [hb]; rfl)) (par_nil_of_unp hG.th_blk) (fun y hy => hG.ncond y (mem_lazyRegs.2 (Or.inl hy))))))⟩, ?fam, ?names⟩, ?run, g7, by have := T.th_new; omega⟩
+          (P0.edges P1.ok.elt).pfr ht1), ?chain, fun h => T.shape (P0.shape (P1.shape (F.shape hok0.toLab h (lazyRegs_nodup_sure hG.nodup) (unpM_lt hok0 (by obtain ⟨b, hb, _⟩ := hG.th_blk; rw [hb]; rfl)) (par_nil_of_unp hG.th_blk) (fun y hy => hG.ncond y (mem_lazyRegs.2 (Or.inl hy))) hG.cel.thC))),
+        B.celK.trans T.celKeep B.bo_le, T.celG⟩, ?fam, ?names⟩, ?run, g7, by have := T.th_new; omega⟩
   case chain =>
     -- (CHAIN): `+fork-sure` opens no call; the branches toward the copies, which are new blocks; the tail
     intro hs

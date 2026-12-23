@@ -147,19 +147,22 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     into_fam (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1 hG
   have hSh12 : BlkShape s1 → BlkShape s2 := fun hS =>
     into_shape (nex := ⟨laz, th⟩) h1 hok (by obtain ⟨b, hb, _⟩ := G.th_blk; exact unpM_lt hok (by rw [hb]; rfl))
-      G.th_args (par_nil_of_unp G.th_blk) hS G.ncond
+      G.th_args (par_nil_of_unp G.th_blk) hS G.ncond so2 G.cel frame2
+  have KCS := into_celKeep h1 hok
   have Fh : PostN s1 s2 laz th region ⟨rcp, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (into_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 (into_front (nex := ⟨laz, th⟩) h1 hok cd2) oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh bh kh lh (into_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo hEJ (fun hG => ⟨(hFS hG).2.1, (hFS hG).2.2⟩)
-      (into_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12
+      (into_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12 KCS.1
+      (by rw [o_eq]; exact celG_ofFront hok ok2 G KCS.1 KCS.2 (fun q hq => entW q (List.mem_append_left _ hq)))
   have Ft : PostN s1 s2 laz th region ⟨don, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (into_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 (into_front (nex := ⟨laz, th⟩) h1 hok cd2) oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt bt kt lt (into_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo hEJ (fun hG => ⟨(hFS hG).1, (hFS hG).2.2⟩)
-      (into_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12
+      (into_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12 KCS.1
+      (by rw [o_eq]; exact celG_ofFront hok ok2 G KCS.1 KCS.2 (fun q hq => entW q (List.mem_append_right _ hq)))
   have hp2 : pre s2 := hpre.same so2 hp1
   -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
   have gX : ∀ q ∈ entries (A 0) rcp whole ++ entries (A 0) don whole, E s2 q := fun q hq => by
@@ -199,6 +202,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       have X : CallExt s2 (pastS s2 (jmp0 o) region) region :=
         { ok := Pst.ok
           shape := Pst.shape
+          celKeep := Pst.celKeep
           bo_le := Pst.bo_le
           re_le := Pst.re_le
           frame := fun x hx => by rw [pastS_get, if_neg (by omega)]
@@ -208,7 +212,8 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           cond := fun _ _ h => Or.inl h
           tags := fun x hx => by rw [pastS_tags, if_neg (by omega)]
           owns := Owns.sameF rfl (BFr.of_lt ok2 (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])) }
-      exact Ft.ext X (t := s2.g.bo) (Nat.le_refl _) Pst.th_blk Pst.th_soft (fun t ht hn hj =>
+      exact Ft.ext X (t := s2.g.bo) (Nat.le_refl _) Pst.th_blk Pst.th_soft
+        ((CelLab.emitS_new s2 (b := ⟨[], [], Termin.hop (jmp0 o)⟩) opsCel_nil).same rfl) (fun t ht hn hj =>
         (hj.emit ⟨[], [], Termin.hop (jmp0 o)⟩ (by simp [finTargets, jmp0]; exact hn)).same rfl rfl)
         (fun x _ _ hN => NoDef.same (s := emitS s2 ⟨[], [], Termin.hop (jmp0 o)⟩)
           (hN.emit _ (by simp [Opt.blockDefs])) rfl rfl rfl)
@@ -313,6 +318,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       have b23 := Pst.bo_le
       omega))
     (fun q hq => PQ3.own.old.1 _ (hlt3 q hq) (Fh3.own.g.ent q hq))
+    (fun q hq => PQ3.celKeep _ (hlt3 q hq) (Fh3.celG.entC q hq))
     (fun h => absurd h (by
       have h1 := PQ3.th_new
       have h2 : s2.g.bo ≤ nexh.th.there ∨ nexh.th.there = o := Pst.th_new

@@ -423,6 +423,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
       (hp := fun d hd => by
         simp [Opt.blockDefs, Opt.aliasDst] at hd; rw [hd]
         exact hG.ncond pro (by rw [lazyRegs_ofSure]; simp [flattenNeed]))
+      (hcl := by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact hG.cel.thC.same rfl)
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact hout
@@ -448,7 +449,8 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     refine ⟨rfl, ⟨renBlob (unproxy s1.g.cond)
         ⟨[], [Pole.spy (s1.g.re + 1) s1.g.re pro], Termin.hop (jmp0 out)⟩,
       (by rw [hs3, get_unpM_emitS]; exact if_pos rfl), rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_,
-      fun r hr => ?_, fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3)⟩
+      fun r hr => ?_, fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3),
+      CelG.ofSure _ (by rw [hs3]; exact CelLab.emitS_new (reS (reS s1)) (by ops_celO))⟩
     rotate_right 1
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hs3]

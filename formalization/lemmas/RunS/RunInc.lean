@@ -45,13 +45,15 @@ call toward a goal without a need hands back. -/
 theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 region) (goal : CGoalL LS)
     (rA ob : Nat) (hA1 : s1.g.re ≤ rA) (hA3 : rA < s3.g.re) (hAc : HoonMap.get s3.g.cond rA = none)
     (hob : s1.g.bo ≤ ob) (hblk : ∃ b, HoonMap.get (unpM s3.g) ob = some b ∧ b.par = [])
-    (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (PickT goal)) (hD : Defs s1 s3 NoT)
+    (hsoft : HoonMap.get s3.soft ob = none) (hcl : CelLab s3 ob) (hJ : Jmps s1 s3 (PickT goal)) (hD : Defs s1 s3 NoT)
     (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob) (hOw : Own s3 ob) (hE : EJ s1.g.bo s1 s3 (PickT goal))
     (hB : SoftTop s1 → BornP s1.g.bo s3 ob) (hC : SoftTop s1 → ChainN s1.g.bo s3)
     (hF : FamHome s1 → FamG s3 (ofSure (lazyReg rA)) ∧ FamFr s1 s3)
     (hNm : Names s1 s3 (fun _ => False) (fun _ => False)) :
     Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
   shape := X.shape
+  celKeep := X.celKeep
+  celG := CelG.ofSure _ hcl
   names := hNm
   fam := hF
   edges := fun _ => hE
@@ -290,6 +292,7 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     X0.post CGoalL.done (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (by show s1.g.re + 1 < s1.g.re + 1 + 1; omega)
       (cond_none_of_ge hok (Nat.le_succ _)) (Nat.le_refl _)
       ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok.soft_none (Nat.le_refl _))
+      (CelLab.emitS_new (reS (reS s1)) (by ops_celO))
       (Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
         simp [finTargets] at ht))
       (Defs.emitOf (sa := s1) (s := reS (reS s1)) hok rfl rfl rfl _ (fun d hd => by
@@ -538,7 +541,7 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   obtain ⟨za, zt⟩ := z
   obtain ⟨oa, ot⟩ := o
   have hG0 := hG
-  obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo', hbo, hpo⟩, hsz, hso⟩ := hG
+  obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo', hbo, hpo⟩, hsz, hso, hzc, hoc⟩ := hG
   have hza : za = [] := hza
   have hoa : oa = [] := hoa
   subst hza hoa
@@ -546,12 +549,19 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have hbo : HoonMap.get (unpM s1.g) ot = some bo' := hbo
   have hsz : HoonMap.get s1.soft zt = none := hsz
   have hso : HoonMap.get s1.soft ot = none := hso
+  have hzc : CelLab (reS (reS s1)) zt := hzc
+  have hoc : CelLab (reS (reS s1)) ot := hoc
   have hzt : zt < s1.g.bo := unpM_lt hok (by rw [hbz]; rfl)
   have hot : ot < s1.g.bo := unpM_lt hok (by rw [hbo]; rfl)
   have X0 : CallExt s1 (emitS (reS (reS s1))
       ⟨[], [Pole.inc (s1.g.re + 1) s1.g.re], Termin.brn s1.g.re ⟨[], zt⟩ ⟨[], ot⟩⟩) region := by
     refine ((CallExt.refl hok region).re.re).emit (hNew := newOK_two (z := ⟨[], zt⟩) (o := ⟨[], ot⟩) List.nodup_nil rfl rfl
-      rfl (par_nil_of_unp ⟨bz, hbz, hpz⟩) (par_nil_of_unp ⟨bo', hbo, hpo⟩)) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
+      rfl (par_nil_of_unp ⟨bz, hbz, hpz⟩) (par_nil_of_unp ⟨bo', hbo, hpo⟩))
+      (hcl := by
+        intro t ht; simp [finTargets] at ht
+        rcases ht with rfl | rfl
+        · exact hzc
+        · exact hoc) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
     · intro t ht
       simp [finTargets] at ht
       rcases ht with rfl | rfl <;> assumption
@@ -572,6 +582,7 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     X0.post _ (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (by show s1.g.re + 1 < s1.g.re + 1 + 1; omega)
       (cond_none_of_ge hok (Nat.le_succ _)) (Nat.le_refl _)
       ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok.soft_none (Nat.le_refl _))
+      (CelLab.emitS_new (reS (reS s1)) (by ops_celO))
       (Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
         simp [finTargets] at ht; exact Or.inr ht))
       (Defs.emitOf (sa := s1) (s := reS (reS s1)) hok rfl rfl rfl _ (fun d hd => by
@@ -761,7 +772,12 @@ theorem fiveS_ext {s1 : GenSf TM} (hok : StOK s1) (region : List Nat) : CallExt 
   refine (((((CallExt.refl hok region).re.re).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hokA)).emit _ ?_ ?_ ?_ ?_
     (hp := by px_fresh hokA)).emit
     (hNew := newOK_two (z := jmp0 s1.g.bo) (o := jmp0 (s1.g.bo + 1)) List.nodup_nil rfl rfl rfl
-      ((NoPar.self _ _ rfl).emitS (by show s1.g.bo < s1.g.bo + 1; omega) _) (NoPar.self _ _ rfl)) _ ?_ ?_ ?_ ?_
+      ((NoPar.self _ _ rfl).emitS (by show s1.g.bo < s1.g.bo + 1; omega) _) (NoPar.self _ _ rfl))
+    (hcl := by
+      intro t ht; simp [finTargets, jmp0] at ht
+      rcases ht with rfl | rfl
+      · exact doneS_cel0 (reS (reS s1))
+      · exact doneS_cel1 (reS (reS s1))) _ ?_ ?_ ?_ ?_
   · intro t ht; simp [finTargets] at ht
   · intro x hx
     simp [Opt.blockDefs, Opt.aliasDst] at hx
@@ -954,7 +970,8 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     simpa [lazyReg, flattenNeed] using hr
   have hG3 : GoalN (fiveS s1) (ofSure (lazyReg (s1.g.re + 1))) (jmp0 (s1.g.bo + 2)) := by
     refine ⟨rfl, ⟨_, fiveS_blk hok, rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_, fun r hr => ?_,
-      fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_add_right _ 2)).same hso3)⟩
+      fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_add_right _ 2)).same hso3),
+      CelG.ofSure _ (CelLab.emitS_new (doneS (reS (reS s1))) opsCel_nil)⟩
     rotate_right 1
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr]

@@ -412,19 +412,28 @@ theorem aliasDst_mem {p : Pole} {d : Nat} (h : Opt.aliasDst p = some d) : d ∈ 
 2026-12-23 (track W, the field `cel`) it takes `BlkCel` of the new state: from a law of the walk by
 `BlkShape.wk` / `BlkShape.wkS`, from ops that define no proxy by `BlkCel.prep` (`BlkShape.prep`). -/
 theorem BlkShape.prepB {s s' : GenSf TM} (h : BlkShape s) {K : Nat → List Pole} {g' : Comp.Gen TM}
-    (hp : Prep K s.g g') (e : s'.g.blocks = g'.blocks) (hC : BlkCel s') : BlkShape s' :=
+    (hp : Prep K s.g g') (e : s'.g.blocks = g'.blocks) (hC : BlkCel s')
+    (hM : (∀ t, HoonMap.get s'.soft t = none) → MonoC s') : BlkShape s' :=
   h.keep (fun o => by
     rw [e, hp.blocks]
-    cases HoonMap.get s.g.blocks o <;> rfl) hC
+    cases HoonMap.get s.g.blocks o <;> rfl) hC hM
 
 /-- Since 2026-12-23 (track W, the field `cel`): the ops put in front are guarded among themselves and define no
 proxy. -/
 theorem BlkShape.prep {s : GenSf TM} (h : BlkShape s) {K : Nat → List Pole} {g' : Comp.Gen TM}
     (hp : Prep K s.g g')
-    (hK : ∀ o, (HoonMap.get s.g.blocks o).isSome = true → OpsCel (K o) ∧ NoPx s.g.cond (opDsts (K o))) :
+    (hK : ∀ o, (HoonMap.get s.g.blocks o).isSome = true → OpsCel (K o) ∧ NoPx s.g.cond (opDsts (K o)))
+    (hKo : ∀ o, K o = [] ∨ CelLab s o) :
     BlkShape (⟨g', s.soft, s.sofp⟩ : GenSf TM) :=
   h.prepB hp rfl (h.cel.prep (s' := ⟨g', s.soft, s.sofp⟩) (by show g'.cond = s.g.cond; rw [hp.rest])
     (fun o => by rw [hp.blocks]) hK)
+    (fun hs => (h.monoC hs).prep (s' := ⟨g', s.soft, s.sofp⟩) (K := K)
+      (fun _ _ _ _ _ hn => by
+        have e : g'.cond = s.g.cond := by rw [hp.rest]
+        show HoonMap.get g'.cond _ = none
+        rw [e]; exact hn)
+      (fun o => by rw [hp.blocks])
+      (fun o b hb => (hKo o).imp id (fun hc => ⟨(hK o (by rw [hb]; rfl)).1, hc b hb⟩)))
 
 /-- `StOK` of a state with ops in front of its blocks, when the ops name registers below the new `re-gen`. -/
 theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen TM} (hp : Prep K s.g g')

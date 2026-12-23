@@ -1,5 +1,6 @@
 import lemmas.RunS.RunHop
 import lemmas.RunS.RunBlkCel
+import lemmas.RunS.RunMonoC
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -154,6 +155,13 @@ structure BlkShape (s : GenSf TM) : Prop where
   is a proxy, the base of a proxy is no proxy, and the `%hed` / `%tal` of a body are guarded (or the body is one
   of `+mono-try-call`) -/
   cel : BlkCel s
+  /-- (MONO-C), since 2026-12-23 (track RN1, run forty-six; `MonoC`, `RunMonoC.lean`): in a state with no soft
+  call open (the states of the walk at `mono` `&`: `SoftNone`, written out because `RunLaw.lean` is above this
+  file) every block is guarded or is a block of `+mono-try-call` that only its own `%clq` reaches.  Under the
+  guard because the soft sites put ops in front of blocks of which (G) says nothing; no step of the walk empties
+  `soft.gen` (its writers are `put`s), so a step gives the guard of the state before from that of the state
+  behind. -/
+  monoC : (∀ t, HoonMap.get s.soft t = none) → MonoC s
 
 
 /-- A jump is right in a state: as many arguments as its target has parameters, none if the target is no block. -/
@@ -184,7 +192,7 @@ theorem BlkShape.grow {s s' : GenSf TM} (h : BlkShape s)
       b.par = [] ∨ s.g.bo ≤ o)
     (hb : ∀ o b, HoonMap.get s'.g.blocks o = some b →
       (b.par.Nodup ∧ ∃ o0 b0, HoonMap.get s.g.blocks o0 = some b0 ∧ b.fin = b0.fin) ∨ NewOK s' b)
-    (hC : BlkCel s') :
+    (hC : BlkCel s') (hM : (∀ t, HoonMap.get s'.soft t = none) → MonoC s') :
     BlkShape s' := by
   have old : ∀ o0 b0 j, HoonMap.get s.g.blocks o0 = some b0 → j ∈ Opt.getJmps b0.fin → JmpOK s' j := by
     intro o0 b0 j h0 hj
@@ -207,7 +215,7 @@ theorem BlkShape.grow {s s' : GenSf TM} (h : BlkShape s)
         rw [h2] at hb'
         cases hb'
       | none => exact h.dangl o0 b0 j h0 hj hs
-  refine ⟨?_, ?_, ?_, ?_, ?_, hC⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, hC, hM⟩
   · intro o b hg
     rcases hb o b hg with ⟨hp, _⟩ | hn
     · exact hp
@@ -251,11 +259,13 @@ theorem Lab.emitS {s : GenSf TM} (h : Lab s) {b : Blob} (hb : ∀ t ∈ finTarge
   · have := h o b' hg
     exact ⟨by simp only [RunSpec.emitS]; omega, fun t ht => by have := this.2 t ht; simp only [RunSpec.emitS]; omega⟩
 
-/-- The step of `+emit`: a block under the fresh label, with any parameters. -/
-theorem BlkShape.emitS {s : GenSf TM} (h : BlkShape s) (hok : Lab s) {b : Blob}
-    (hb : NewOK (emitS s b) b) (hc : BodyCel s b.body := by ops_cel)
+/-- The step of `+emit`: a block under the fresh label, with any parameters; (MONO-C) of the new state is given
+(`hM`: the blocks of `+mono-try-call`, whose bodies are not guarded). -/
+theorem BlkShape.emitSM {s : GenSf TM} (h : BlkShape s) (hok : Lab s) {b : Blob}
+    (hb : NewOK (emitS s b) b) (hM : (∀ t, HoonMap.get s.soft t = none) → MonoC (emitS s b))
+    (hc : BodyCel s b.body := by ops_cel)
     (hp : NoPx s.g.cond (Opt.blockDefs b) := by no_px) : BlkShape (emitS s b) := by
-  refine h.grow (fun o b0 h0 => (hok o b0 h0).2) ?_ ?_ ?_ (h.cel.emitS (fun o b0 h0 => (hok o b0 h0).1) hp hc)
+  refine h.grow (fun o b0 h0 => (hok o b0 h0).2) ?_ ?_ ?_ (h.cel.emitS (fun o b0 h0 => (hok o b0 h0).1) hp hc) hM
   · intro o b0 h0
     refine ⟨b0, ?_, rfl⟩
     simp only [RunSpec.emitS, HoonMap.get_put]
@@ -277,6 +287,15 @@ theorem BlkShape.emitS {s : GenSf TM} (h : BlkShape s) (hok : Lab s) {b : Blob}
     · cases hg
       exact Or.inr hb
     · exact Or.inl ⟨h.par o b' hg, o, b', hg, rfl⟩
+
+/-- The step of `+emit` of a block whose body is guarded (`ho`; by default: no op, or no `%hed` / `%tal`) and
+whose targets are labels of guarded blocks (`hcl`: (G) of the goal, a block just written). -/
+theorem BlkShape.emitS {s : GenSf TM} (h : BlkShape s) (hok : Lab s) {b : Blob}
+    (hb : NewOK (emitS s b) b) (hcl : ∀ t ∈ finTargets b.fin, CelLab s t)
+    (hc : BodyCel s b.body := by ops_cel)
+    (hp : NoPx s.g.cond (Opt.blockDefs b) := by no_px) (ho : OpsCel b.body := by ops_celO) :
+    BlkShape (emitS s b) :=
+  h.emitSM hok hb (fun hs => (h.monoC hs).emitS ho hcl) hc hp
 
 /-- A jump to a block with as many parameters. -/
 theorem jmpOK_blk {s : GenSf TM} {j : Jmp} {b2 : Blob} (h : HoonMap.get s.g.blocks j.there = some b2)
@@ -330,23 +349,24 @@ theorem newOK_two {s : GenSf TM} {b : Blob} {z o : Jmp} (hp : b.par.Nodup) (e : 
 /-- A step that changes no block and no proxy.  Since 2026-12-23 (track W) the second equation, of `cond.gen`
 (the clauses of `BlkCel` read it); `rfl` by default. -/
 theorem BlkShape.same {s s' : GenSf TM} (h : BlkShape s) (e : s'.g.blocks = s.g.blocks)
-    (ec : s'.g.cond = s.g.cond := by first | rfl | simp_all) : BlkShape s' :=
+    (ec : s'.g.cond = s.g.cond := by first | rfl | simp_all)
+    (es : (∀ t, HoonMap.get s'.soft t = none) → (∀ t, HoonMap.get s.soft t = none) := by exact fun h => h) : BlkShape s' :=
   ⟨fun o b hg => h.par o b (by rw [← e]; exact hg),
     fun o b j hg => h.two o b j (by rw [← e]; exact hg),
     fun o b j b2 hg hj h2 => h.arity o b j b2 (by rw [← e]; exact hg) hj (by rw [← e]; exact h2),
     h.nopoi.same e,
    fun o b j hg hj h2 => h.dangl o b j (by rw [← e]; exact hg) hj (by rw [← e]; exact h2),
-   h.cel.same e ec⟩
+   h.cel.same e ec, fun hs => (h.monoC (es hs)).same e ec⟩
 
 /-- A step that changes no block and may write a proxy (`+proxy`: `BlkCel.proxy`). -/
-theorem BlkShape.sameB {s s' : GenSf TM} (h : BlkShape s) (e : s'.g.blocks = s.g.blocks) (hC : BlkCel s') :
-    BlkShape s' :=
+theorem BlkShape.sameB {s s' : GenSf TM} (h : BlkShape s) (e : s'.g.blocks = s.g.blocks) (hC : BlkCel s')
+    (hM : (∀ t, HoonMap.get s'.soft t = none) → MonoC s') : BlkShape s' :=
   ⟨fun o b hg => h.par o b (by rw [← e]; exact hg),
     fun o b j hg => h.two o b j (by rw [← e]; exact hg),
     fun o b j b2 hg hj h2 => h.arity o b j b2 (by rw [← e]; exact hg) hj (by rw [← e]; exact h2),
     h.nopoi.same e,
    fun o b j hg hj h2 => h.dangl o b j (by rw [← e]; exact hg) hj (by rw [← e]; exact h2),
-   hC⟩
+   hC, hM⟩
 
 /-- The bridge from the clauses of the walk, which speak of the unproxied code (`Post.th_blk`, `GoalOK`): a block
 without parameters in the unproxied code has none as written. -/
@@ -364,7 +384,7 @@ theorem par_nil_of_unp {s : GenSf TM} {o : Nat}
 theorem BlkShape.keep {s s' : GenSf TM} (h : BlkShape s)
     (hm : ∀ o, (HoonMap.get s'.g.blocks o).map (fun b => (b.par, b.fin)) =
       (HoonMap.get s.g.blocks o).map (fun b => (b.par, b.fin)))
-    (hC : BlkCel s') :
+    (hC : BlkCel s') (hM : (∀ t, HoonMap.get s'.soft t = none) → MonoC s') :
     BlkShape s' := by
   have fw : ∀ o b, HoonMap.get s'.g.blocks o = some b →
       ∃ b0, HoonMap.get s.g.blocks o = some b0 ∧ b0.par = b.par ∧ b0.fin = b.fin := by
@@ -384,7 +404,7 @@ theorem BlkShape.keep {s s' : GenSf TM} (h : BlkShape s)
     cases h0 : HoonMap.get s.g.blocks o with
     | none => rfl
     | some b0 => rw [h0] at this; cases this
-  refine ⟨?_, ?_, ?_, ?_, ?_, hC⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, hC, hM⟩
   · intro o b hg
     obtain ⟨b0, h0, ep, _⟩ := fw o b hg
     rw [← ep]; exact h.par o b0 h0
@@ -413,9 +433,9 @@ theorem BlkShape.fresh {s s' : GenSf TM} (h : BlkShape s) (hok : Lab s)
     (hkeep : ∀ o, (HoonMap.get s.g.blocks o).isSome = true → (HoonMap.get s'.g.blocks o).isSome = true)
     (hb : ∀ o b, HoonMap.get s'.g.blocks o = some b →
       HoonMap.get s.g.blocks o = some b ∨ (s.g.bo ≤ o ∧ NewOK s' b))
-    (hC : BlkCel s') :
+    (hC : BlkCel s') (hM : (∀ t, HoonMap.get s'.soft t = none) → MonoC s') :
     BlkShape s' := by
-  refine h.grow (fun o b0 h0 => (hok o b0 h0).2) ?_ ?_ ?_ hC
+  refine h.grow (fun o b0 h0 => (hok o b0 h0).2) ?_ ?_ ?_ hC hM
   · intro o b0 h0
     have hs := hkeep o (by rw [h0]; rfl)
     cases h' : HoonMap.get s'.g.blocks o with
@@ -453,35 +473,52 @@ theorem NewOK.emitS {s : GenSf TM} {b : Blob} (hb : NewOK s b) (hbt : ∀ t ∈ 
 /-- **`+emit` of a block that hops without arguments** to a label below `bo-gen` that is no block or a block
 without parameters (`nex.th` by `Post.th_args` / `Post.th_blk` through `par_nil_of_unp`): any body, no
 parameter. -/
-theorem BlkShape.emitHop {s : GenSf TM} (h : BlkShape s) (hok : Lab s) (ops : List Pole)
+theorem BlkShape.emitHopM {s : GenSf TM} (h : BlkShape s) (hok : Lab s) (ops : List Pole)
     {th : Jmp} (ha : th.args = []) (ht : th.there < s.g.bo)
     (hb : ∀ b2, HoonMap.get s.g.blocks th.there = some b2 → b2.par = [])
+    (hM : (∀ t, HoonMap.get s.soft t = none) → MonoC (RunSpec.emitS s ⟨[], ops, Termin.hop th⟩))
     (hc : BodyCel s ops := by ops_cel) (hp : NoPx s.g.cond (opDsts ops) := by no_px) :
     BlkShape (RunSpec.emitS s ⟨[], ops, Termin.hop th⟩) :=
-  h.emitS hok (NewOK.emitS (b := ⟨[], ops, Termin.hop th⟩)
+  h.emitSM hok (NewOK.emitS (b := ⟨[], ops, Termin.hop th⟩)
     (newOK_hop (t := th) List.nodup_nil rfl (by simp [ha]) (jmpOK_nil ha hb))
-    (fun t htt => by simp only [finTargets, List.mem_singleton] at htt; subst htt; exact ht) _) hc
+    (fun t htt => by simp only [finTargets, List.mem_singleton] at htt; subst htt; exact ht) _) hM hc
     (fun d hd => hp d (by simpa [Opt.blockDefs] using hd))
+
+/-- The same with a guarded body (`ho`) toward the label of a guarded block (`hcl`: (G) of the goal, a block just
+written). -/
+theorem BlkShape.emitHop {s : GenSf TM} (h : BlkShape s) (hok : Lab s) (ops : List Pole)
+    {th : Jmp} (ha : th.args = []) (ht : th.there < s.g.bo)
+    (hb : ∀ b2, HoonMap.get s.g.blocks th.there = some b2 → b2.par = []) (hcl : CelLab s th.there)
+    (hc : BodyCel s ops := by ops_cel) (hp : NoPx s.g.cond (opDsts ops) := by no_px)
+    (ho : OpsCel ops := by ops_celO) :
+    BlkShape (RunSpec.emitS s ⟨[], ops, Termin.hop th⟩) :=
+  h.emitHopM hok ops ha ht hb (fun hs => (h.monoC hs).emitS ho
+    (fun t htt => by simp only [finTargets, List.mem_singleton] at htt; subst htt; exact hcl)) hc hp
 
 /-- **`+emit` of a block whose terminator has no jump** (`%don`, `%bom`, a tail call). -/
 theorem BlkShape.emitEnd {s : GenSf TM} (h : BlkShape s) (hok : Lab s) (ops : List Pole)
     (f : Termin) (hf : Opt.getJmps f = [])
-    (hc : BodyCel s ops := by ops_cel) (hp : NoPx s.g.cond (opDsts ops) := by no_px) :
+    (hc : BodyCel s ops := by ops_cel) (hp : NoPx s.g.cond (opDsts ops) := by no_px)
+    (ho : OpsCel ops := by ops_celO) :
     BlkShape (RunSpec.emitS s ⟨[], ops, f⟩) :=
-  h.emitS hok (newOK_nojmp (b := ⟨[], ops, f⟩) List.nodup_nil hf) hc
-    (fun d hd => hp d (by simpa [Opt.blockDefs] using hd))
+  h.emitS hok (newOK_nojmp (b := ⟨[], ops, f⟩) List.nodup_nil hf)
+    (fun t htt => by
+      have e : finTargets f = [] := by cases f <;> simp_all [finTargets, Opt.getJmps]
+      rw [e] at htt; cases htt) hc
+    (fun d hd => hp d (by simpa [Opt.blockDefs] using hd)) ho
 
 /-- **`+emit` of a block that ends in a two-way terminator** whose two jumps pass nothing and go below `bo-gen`,
 to no block or to a block without parameters (the targets of a goal `%pick` by `GoalOK`, two blocks just
 written). -/
-theorem BlkShape.emitTwo {s : GenSf TM} (h : BlkShape s) (hok : Lab s) (ops : List Pole)
+theorem BlkShape.emitTwoM {s : GenSf TM} (h : BlkShape s) (hok : Lab s) (ops : List Pole)
     (f : Termin) {z o : Jmp} (hf : Opt.getJmps f = [z, o]) (hz : z.args = []) (ho : o.args = [])
     (lz : z.there < s.g.bo) (lo : o.there < s.g.bo)
     (hzb : ∀ b2, HoonMap.get s.g.blocks z.there = some b2 → b2.par = [])
     (hob : ∀ b2, HoonMap.get s.g.blocks o.there = some b2 → b2.par = [])
+    (hM : (∀ t, HoonMap.get s.soft t = none) → MonoC (RunSpec.emitS s ⟨[], ops, f⟩))
     (hc : BodyCel s ops := by ops_cel) (hp : NoPx s.g.cond (opDsts ops) := by no_px) :
     BlkShape (RunSpec.emitS s ⟨[], ops, f⟩) :=
-  h.emitS hok (NewOK.emitS (b := ⟨[], ops, f⟩) (newOK_two List.nodup_nil hf hz ho hzb hob)
+  h.emitSM hok (NewOK.emitS (b := ⟨[], ops, f⟩) (newOK_two List.nodup_nil hf hz ho hzb hob)
     (fun t htt => by
       have e : finTargets f = [z.there, o.there] := by
         have := congrArg (List.map (·.there)) hf
@@ -490,7 +527,29 @@ theorem BlkShape.emitTwo {s : GenSf TM} (h : BlkShape s) (hok : Lab s) (ops : Li
       simp only [List.mem_cons, List.mem_nil_iff, or_false] at htt
       rcases htt with rfl | rfl
       · exact lz
-      · exact lo) _) hc (fun d hd => hp d (by simpa [Opt.blockDefs] using hd))
+      · exact lo) _) hM hc (fun d hd => hp d (by simpa [Opt.blockDefs] using hd))
+
+/-- The same with a guarded body toward the labels of two guarded blocks (`hzc`, `hoc`: (G) of a goal `%pick`,
+two blocks just written). -/
+theorem BlkShape.emitTwo {s : GenSf TM} (h : BlkShape s) (hok : Lab s) (ops : List Pole)
+    (f : Termin) {z o : Jmp} (hf : Opt.getJmps f = [z, o]) (hz : z.args = []) (ho : o.args = [])
+    (lz : z.there < s.g.bo) (lo : o.there < s.g.bo)
+    (hzb : ∀ b2, HoonMap.get s.g.blocks z.there = some b2 → b2.par = [])
+    (hob : ∀ b2, HoonMap.get s.g.blocks o.there = some b2 → b2.par = [])
+    (hzc : CelLab s z.there) (hoc : CelLab s o.there)
+    (hc : BodyCel s ops := by ops_cel) (hp : NoPx s.g.cond (opDsts ops) := by no_px)
+    (hoc' : OpsCel ops := by ops_celO) :
+    BlkShape (RunSpec.emitS s ⟨[], ops, f⟩) :=
+  h.emitTwoM hok ops f hf hz ho lz lo hzb hob (fun hs => (h.monoC hs).emitS hoc'
+    (fun t htt => by
+      have e : finTargets f = [z.there, o.there] := by
+        have := congrArg (List.map (·.there)) hf
+        cases f <;> simp_all [finTargets, Opt.getJmps]
+      rw [e] at htt
+      simp only [List.mem_cons, List.mem_nil_iff, or_false] at htt
+      rcases htt with rfl | rfl
+      · exact hzc
+      · exact hoc)) hc hp
 
 /-- **A step in the shape of `StOK_cut`** (`RunMeetLax.lean` 292; `+meet-lax` cuts the block `o`): the blocks
 but `o` stay as they are; `o` keeps the number of its parameters; `o` and the blocks under fresh labels have
@@ -502,9 +561,9 @@ theorem BlkShape.cut {s s' : GenSf TM} (h : BlkShape s) (hok : Lab s) (o : Nat) 
       (x ≠ o ∧ HoonMap.get s.g.blocks x = some b) ∨
       (((x = o ∧ b.par.length = bo.par.length) ∨ s.g.bo ≤ x) ∧
         ((b.par.Nodup ∧ b.fin = bo.fin) ∨ NewOK s' b)))
-    (hC : BlkCel s') :
+    (hC : BlkCel s') (hM : (∀ t, HoonMap.get s'.soft t = none) → MonoC s') :
     BlkShape s' := by
-  refine h.grow (fun x b0 h0 => (hok x b0 h0).2) ?_ ?_ ?_ hC
+  refine h.grow (fun x b0 h0 => (hok x b0 h0).2) ?_ ?_ ?_ hC hM
   · intro x b0 h0
     have hs := hkeep x (by rw [h0]; rfl)
     cases h' : HoonMap.get s'.g.blocks x with
@@ -534,23 +593,29 @@ theorem BlkShape.cut {s s' : GenSf TM} (h : BlkShape s) (hok : Lab s) (o : Nat) 
 that is no block or a block without parameters. -/
 theorem BlkShape.emitJoin {s : GenSf TM} (h : BlkShape s) (hok : Lab s) (par : List Nat)
     (hp : par.Nodup) (ops : List Pole) {th : Jmp} (ha : th.args = []) (ht : th.there < s.g.bo)
-    (hb : ∀ b2, HoonMap.get s.g.blocks th.there = some b2 → b2.par = [])
-    (hpx : NoPx s.g.cond (par ++ opDsts ops)) (hc : BodyCel s ops := by ops_cel) :
+    (hb : ∀ b2, HoonMap.get s.g.blocks th.there = some b2 → b2.par = []) (hcl : CelLab s th.there)
+    (hpx : NoPx s.g.cond (par ++ opDsts ops)) (hc : BodyCel s ops := by ops_cel)
+    (ho : OpsCel ops := by ops_celO) :
     BlkShape (RunSpec.emitS s ⟨par, ops, Termin.hop th⟩) :=
   h.emitS hok (NewOK.emitS (b := ⟨par, ops, Termin.hop th⟩)
     (newOK_hop (t := th) hp rfl (by simp [ha]) (jmpOK_nil ha hb))
-    (fun t htt => by simp only [finTargets, List.mem_singleton] at htt; subst htt; exact ht) _) hc hpx
+    (fun t htt => by simp only [finTargets, List.mem_singleton] at htt; subst htt; exact ht) _)
+    (fun t htt => by simp only [finTargets, List.mem_singleton] at htt; subst htt; exact hcl) hc hpx ho
 
 /-- **`+emit` of a block that hops with registers** to a block with as many parameters. -/
 theorem BlkShape.emitArg {s : GenSf TM} (h : BlkShape s) (hok : Lab s) (ops : List Pole)
     (rs : List Nat) {t : Nat} {bt : Blob} (hbt : HoonMap.get s.g.blocks t = some bt)
-    (hl : rs.length = bt.par.length)
-    (hc : BodyCel s ops := by ops_cel) (hp : NoPx s.g.cond (opDsts ops) := by no_px) :
+    (hl : rs.length = bt.par.length) (hbc : OpsCel bt.body)
+    (hc : BodyCel s ops := by ops_cel) (hp : NoPx s.g.cond (opDsts ops) := by no_px)
+    (ho : OpsCel ops := by ops_celO) :
     BlkShape (RunSpec.emitS s ⟨[], ops, Termin.hop ⟨rs.map some, t⟩⟩) := by
   have ht : t < s.g.bo := (hok t bt hbt).1
   refine h.emitS hok (newOK_hop (t := ⟨rs.map some, t⟩) List.nodup_nil rfl ?_
     (jmpOK_blk (b2 := bt) (by show HoonMap.get (RunSpec.emitS s _).g.blocks t = _; rw [get_emitS_lt _ _ ht]; exact hbt)
-      (by simp [hl]))) hc (fun d hd => hp d (by simpa [Opt.blockDefs] using hd))
+      (by simp [hl])))
+    (fun t' htt => by
+      simp only [finTargets, List.mem_singleton] at htt; subst htt; exact CelLab.of_get hbt hbc)
+    hc (fun d hd => hp d (by simpa [Opt.blockDefs] using hd)) ho
   intro hm
   obtain ⟨x, _, hx⟩ := List.mem_map.1 hm
   cases hx

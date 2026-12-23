@@ -416,12 +416,50 @@ theorem WkS.blkCel {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenS
     (fun o p hp d hd => by rw [ec]; exact (w.dfs o p hp d hd).1) hok.defs hok.cond
     (fun k hk => by rw [ec]; exact w.cond_old k hk) (fun k e hk => by rw [ec] at hk ⊢; exact w.cel.2 k e hk)
 
-/-- (BLK-SHAPE) after a law of the walk with soft labels. -/
+/-! ### The texts (K), (M) of the mono `&` `cel` across the walk with soft labels (run 46, 2026-12-23) -/
+
+/-- A walk that records at soft calls keeps the keys of `soft.gen`. -/
+theorem WkS.softNone {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R)
+    (hs : ∀ t, HoonMap.get s'.soft t = none) : ∀ t, HoonMap.get s.soft t = none := by
+  intro t
+  have := w.soft t
+  rw [hs t] at this
+  cases h0 : HoonMap.get s.soft t with
+  | none => rfl
+  | some e => rw [h0] at this; cases this
+
+/-- **(K) across a law of the walk with soft labels.** -/
+theorem WkS.celKeep {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) {s2 : GenSf TM}
+    (eb : s2.g.blocks = s'.g.blocks) : CelKeep s s2 :=
+  CelKeep.prep (K := K) (fun o => by rw [eb]; exact w.prep.blocks o) w.cel.1
+
+/-- **(M) across a law of the walk with soft labels**, when the block of every request is guarded (a request at a
+soft label is at no block: `CelLab.of_sofp`). -/
+theorem WkS.monoC {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hok : StOK s) (h : MonoC s)
+    {s2 : GenSf TM} (eb : s2.g.blocks = s'.g.blocks) (ec : s2.g.cond = s'.g.cond)
+    (hL : ∀ q ∈ L, CelLab s q.o) : MonoC s2 := by
+  refine h.prep (K := K) (fun o b r hb hr hn => ?_) (fun o => by rw [eb]; exact w.prep.blocks o) fun o b hb => ?_
+  · rw [ec, w.cond_old r (hok.uses o b hb r (List.mem_append_left _ hr))]
+    exact hn
+  · by_cases hf : L.filter (·.o == o) = []
+    · exact Or.inl (w.nil o hf)
+    · obtain ⟨q, hqL, hqo⟩ := req_at hf
+      have hc := hL q hqL
+      rw [hqo] at hc
+      exact Or.inr ⟨w.cel.1 o (by rw [hb]; rfl), hc b hb⟩
+
+/-- (BLK-SHAPE) after a law of the walk with soft labels.  Since 2026-12-23 (run 46): the block of every request
+is guarded ((G) of the goal that the requests come from), for the field `monoC`. -/
 theorem BlkShape.wkS {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
     {K : Nat → List Pole} {R : Nat → List (Nat × Need × Nat × Nat)} (h : BlkShape s) (hok : StOK s)
-    (w : WkS N P Q s s' L K R) {s2 : GenSf TM} (eb : s2.g.blocks = s'.g.blocks) (ec : s2.g.cond = s'.g.cond) :
+    (w : WkS N P Q s s' L K R) {s2 : GenSf TM} (eb : s2.g.blocks = s'.g.blocks) (ec : s2.g.cond = s'.g.cond)
+    (es : s2.soft = s'.soft) (hL : ∀ q ∈ L, CelLab s q.o) :
     BlkShape s2 :=
   h.prepB w.prep eb (w.blkCel hok h.cel eb ec)
+    (fun hs => w.monoC hok (h.monoC (w.softNone (by rw [← es]; exact hs))) eb ec hL)
 
 /-- Nothing walked. -/
 theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM) :

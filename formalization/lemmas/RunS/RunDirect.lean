@@ -106,6 +106,8 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
   have noE : ∀ {x : Req}, x ∈ entries (A 0) (ofSure laz.sure) whole → False := fun hx => by cases hx
   { ok := P.ok
     shape := P.shape
+    celKeep := P.celKeep
+    celG := P.celG
     defs := P.defs.wide (fun x _ h => lazyRegs_sure h)
     once := P.once
     bo_le := P.bo_le
@@ -247,7 +249,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo) (X : CallExt s1 s3 region)
     (hp3 : pre s3) {thA : Jmp} (hta : thA.args = [])
     (htb : ∃ b, HoonMap.get (unpM s3.g) thA.there = some b ∧ b.par = [])
-    (hts : HoonMap.get s3.soft thA.there = none) {surP : Sure LS}
+    (hts : HoonMap.get s3.soft thA.there = none) (htc : CelLab s3 thA.there) {surP : Sure LS}
     (hPr : ∀ r ∈ flattenNeed surP.ned, s1.g.re ≤ r ∧ r < s3.g.re) (hPn : (flattenNeed surP.ned).Nodup)
     (hPc : ∀ r ∈ flattenNeed surP.ned, HoonMap.get s3.g.cond r = none)
     (hPo : ∀ r ∈ flattenNeed surP.ned, NoDef s3 r)
@@ -286,7 +288,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
   have hG3 : GoalN s3 (ofSure Sure.bunt) thA :=
     ⟨hta, htb, hts, fun x hx => (by cases hx), fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr),
       (by rw [lazyRegs_bunt]; exact List.nodup_nil), fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr),
-      Once.bunt _, OwnG.ofSureNoLax _ _ rfl⟩
+      Once.bunt _, OwnG.ofSureNoLax _ _ rfl, CelG.ofSure _ htc⟩
   -- the stage of `q`: compiled by its law, or not run, which is the model of `[%0 1]`
   obtain ⟨qe, hp4, PQ0, EQ0, gQ0, QF⟩ : ∃ qe : Nomm, pre s4 ∧ PostN s3 s4 (ofSure Sure.bunt) thA region nexFol0 ∧
       RunEqNA ans gul env code sup qe (ofSure Sure.bunt) thA s3 s4 nexFol0 ∧ Ents E s4 nexFol0.laz ∧
@@ -503,9 +505,9 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
       RunEqNA ans gul env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have X : CallExt sa sa region :=
     ⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl,
-      fun _ _ h => Or.inl h, fun _ _ => rfl, Owns.refl _, fun h => h⟩
+      fun _ _ h => Or.inl h, fun _ _ => rfl, Owns.refl _, fun h => h, CelKeep.refl _⟩
   obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X hps hG.th_args hG.th_blk
-    hG.th_soft (surP := Sure.bunt) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr)
+    hG.th_soft hG.cel.thC (surP := Sure.bunt) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr)
     (fun r hr => by cases hr) trivial rfl trivial
     h4 h5 h6 h7 (fun _ => rfl) (fun _ h => Bool.noConfusion (show true = false from h))
     (fun h => Own.of_ge hok h) (fun hs => ChainN.refl hs)
