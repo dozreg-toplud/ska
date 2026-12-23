@@ -274,7 +274,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       show Pole.hmp b ((flattenNeed subNed).map (unproxy c)) body = _
       rw [map_unproxy_fix (v := flattenNeed subNed) hc])
     h1 h2 h2q h3 h5 (fun _ x hx => (hun x hx).noFam) (fun _ x hx => (hun x hx).noFam)
-  have PQ : PostN (rew sx R) s5 laz th region ⟨nb.laz, jmp0 prol⟩ := PB.rew_base hR (fun x h => by
+  have PQ : PostNH (rew sx R) s5 laz th region ⟨nb.laz, jmp0 prol⟩ := PB.rew_base hR (fun x h => by
     have hx : x ∈ flattenNeed subNed := by
       rcases h with h | h <;> simpa [Opt.poleRegs] using h
     exact (hreg x hx).1)

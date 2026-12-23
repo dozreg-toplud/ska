@@ -200,7 +200,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (h2q : rq (CGoalL.next n1.laz (jmp0 epil)) region s2 = some (nf, s3))
     (h3 : liftS (lazyBound nf region) s3 = some (nb, s4))
     (hnE : FamG sa laz → ∀ x ∈ Opt.poleRegs opE, NoFam sa x) :
-    pre s4 ∧ PostNX (fun x => x ∈ Opt.poleRegs opE) sa s4 laz th region nb ∧
+    pre s4 ∧ PostNX (fun x => x ∈ Opt.poleRegs opE) sa s4 laz th region nb False ∧
     (Total.VwTodo → ∀ X : List Nat, (∀ x ∈ Opt.poleRegs opE, x ∈ X) →
       (∀ x ∈ X, x < sa.g.re ∧ x ∉ lazyRegs laz) →
       Total.VwG sa s4 laz.ents th.there (flattenNeed laz.sure.ned ++ X) nb.laz.ents nb.th.there
@@ -239,7 +239,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have ok2 : StOK (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) :=
     StOK_emitOp F1.ok G1.th_args ht1 G1.th_soft opE hdE (fun x hx => by rw [F3r]; exact (huE x hx).1)
   have P12 := emit_post region opE F1.ok G1 St1 ok2 hdE
-  have PA2 := F1.toPostN1.then P12
+  have PA2 := F1.toPostN1.then P12 False (fun h => h.elim)
   have FA2 : FamP sa (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) laz n1.laz := fun hF => by
     obtain ⟨g1, f1⟩ := F1.fam hF
     obtain ⟨g2, f2⟩ := emit_fam opE F1.ok G1 (fun x hx => by
@@ -262,7 +262,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have g2 : Ents E (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) n1.laz :=
     fun x hx => hE.mono s1 _ x (F2 x hx) rfl (fun _ _ => rfl)
   obtain ⟨hp3, P23, R23, g3⟩ := hq n1.laz (jmp0 s1.g.bo) region _ s3 nf h2q pre2 ok2 G2 g2 St2
-  have PA3 := PA2.then P23.toPostN1
+  have PA3 := PA2.then P23.toPostN1 False (fun h => h.elim)
   have FA3 : FamP sa s3 laz nf.laz := (FA2).then (P23.fam) PA2.re_le
   have NA3 : Names sa s3 (fun x => x ∈ lazyRegs laz ∨ x ∈ Opt.poleRegs opE)
       (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
@@ -270,7 +270,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have G3 := P23.goalN
   have St3 : StatPre s3 (CGoalL.next nf.laz nf.th) region := StatPre.of_next P23.norm P23.keys P23.lax P23.normB
   obtain ⟨P34, g4, hbunt, hnb, hs43, F6⟩ := lazyBound_step (gul := gul) env code hE region P23.ok G3 St3 g3 h3
-  have PA4 := PA3.then P34.toPostN1
+  have PA4 := PA3.then P34.toPostN1 False (fun h => h.elim)
   have FA4 : FamP sa s4 laz nb.laz := (FA3).then (P34.fam) PA3.re_le
   have NA4 : Names sa s4 (fun x => x ∈ lazyRegs laz ∨ x ∈ Opt.poleRegs opE)
       (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
@@ -614,7 +614,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       obtain ⟨c', hc', hf'⟩ := hgrow _ c0 r hc0 hf0
       exact ⟨c', by rw [hS5]; exact hc', by rw [hS5]; exact hf'⟩
   have hXB : ∀ x, x ∈ Opt.poleRegs (Pole.hme b (flattenNeed subNed) body) → R ≤ x := fun x h => (hreg x h).1
-  have PQ : PostN (rew sx R) S5 laz th region ⟨nb.laz, jmp0 (s4.g.bo + 3)⟩ :=
+  have PQ : PostNH (rew sx R) S5 laz th region ⟨nb.laz, jmp0 (s4.g.bo + 3)⟩ :=
     (PB.rew_base hR hXB).extX X (fun o ho e => by
         have h1 : o < sx.g.bo := ho
         omega) (fun q hq e => hepE q hq e) (by omega) hb5 hso5
