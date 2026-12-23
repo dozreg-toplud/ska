@@ -17,6 +17,8 @@ The flags are an input: `hfl` says that a flag `&` is right (`PureBell`, which i
 `efGo_pure`. -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
@@ -74,9 +76,9 @@ theorem tbind_clean {o : Option Tone} {k : Noun → Option Tone} {r : Tone} {t :
 /-- **(HINTED-LAW)**: a nomm that `+hinted` answers `|`, on a subject of its annotation, ends in a product or in
 a crash with the entry trace. -/
 theorem hinted_law {code : Bell → Option Nomm} (hc : CodeOK libT code) {fl : Bell → Option Bool}
-    (hfl : ∀ b, fl b = some true → PureBell code b) :
+    (hfl : ∀ b, fl b = some true → PureBell (gul := gul) code b) :
     ∀ (nm : Nomm), hinted fl nm = some false → ∀ x, Ann code nm x → ∀ m t r,
-      nommF libT (A 0) code m t x nm = some r → Clean t r := by
+      nommF libT gul code m t x nm = some r → Clean t r := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -136,7 +138,7 @@ theorem hinted_law {code : Bell → Option Nomm} (hc : CodeOK libT code) {fl : B
         rcases tbind_clean hr (fun w hw => ihq hq x haq n t w hw) with rfl | ⟨g, -, hr⟩
         · exact Or.inl rfl
         rw [hnb] at hr
-        have hr' : nommF libT (A 0) code n t a nb = some r := hr
+        have hr' : nommF libT gul code n t a nb = some r := hr
         exact Or.inr (hfl bl hbl nb hnb a (hfit n t a hpa) n t r hr')
   | n3 p ih =>
     intro h x ha m t r hr

@@ -42,15 +42,15 @@ cache entry.  (NEED-KEEPS) is the totality track's `needKeepsI`, from premises t
 theorem soundG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
     (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hG : GhostKeeps (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hO : OptStep libT (armsI A0 env fold frozen)
-      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
+      (InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
     (hd : DireCode libT (pokeSF (armsI A0 env fold frozen) some)
-      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
+      (InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
     (hf : FullCode libT (pokeSF (armsI A0 env fold frozen) some)
-      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) :
+      (InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) :
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
-      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :=
+      (InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :=
   sound_of_parts (pokeStepsG A0 hrf hsoft hW hWN hF hG (Total.needKeepsI A0 hrf hsoft hW hWN hF).toFin) (hO hd hf).1
     (hO hd hf).2
 
@@ -65,18 +65,18 @@ theorem gapG (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX M
     (hls : Assembly.LibSlam libT) (hlf : Assembly.LibFormat libT) (hmf : Assembly.MookFormat libT)
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
     (hsoft : SoftRetX M Total.Regs libT sccFuelX) (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hG : GhostKeeps (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hO : OptStep libT (armsI A0 env fold frozen)
-      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
+      (InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
     (hd : DireCode libT (pokeSF (armsI A0 env fold frozen) some)
-      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
+      (InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
     (hf : FullCode libT (pokeSF (armsI A0 env fold frozen) some)
-      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) :
+      (InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) :
     Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-      (InvOf B (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) where
+      (InvOf B (InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) where
   pokeModel := hpm
   contract := sound_bridge B (soundG A0 hrf hsoft hW hWN hF hG hO hd hf)
-  halting := halting_of B (fun st s f₁ f₂ hI => fullAnswersM A0 hhe hrf hsoft hW st s f₁ f₂ hI.1)
+  halting := halting_of B (fun st s f₁ f₂ hI => fullAnswersM (gul := A 0) A0 hhe hrf hsoft hW st s f₁ f₂ hI.1)
   invStart := invStart_of B hd0 ⟨invM_emptyN libT hot, _, ghostAt_emptyN A0 libT env fold frozen _ hot⟩
   invKept := invKept_of B (fun st r q p st' hI hp => by
     obtain ⟨hM, Q, hQ⟩ := hI

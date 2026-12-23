@@ -30,6 +30,8 @@ Executed first (row P17 of the report, section 78.2): on the flagged bells of th
 pool, three traces: a product at the static fuel and nothing one below, 0 false. -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.PokeF
@@ -98,14 +100,14 @@ def FlagStatic (code : Bell → Option Nomm) (ft : FlagTab) : Prop :=
   ∀ b tot, ft b = some (true, tot) → PureBellN code b
 
 /-- (PURE) of a bell that runs statically. -/
-theorem PureBellN.toPure {code : Bell → Option Nomm} {b : Bell} (h : PureBellN code b) : PureBell code b := by
+theorem PureBellN.toPure {code : Bell → Option Nomm} {b : Bell} (h : PureBellN code b) : PureBell (gul := gul) code b := by
   intro nb hnb x hx m t r hr
   obtain ⟨N, hN⟩ := h nb hnb
   obtain ⟨v, hv⟩ := hN x hx
   exact ⟨v, (hv.of_some hr).2⟩
 
 theorem FlagStatic.toSound {code : Bell → Option Nomm} {ft : FlagTab} (h : FlagStatic code ft) :
-    FlagSound code ft :=
+    FlagSound (gul := gul) code ft :=
   fun b tot hb => (h b tot hb).toPure
 
 /-- **(PURE-T) of a bell that runs statically**: its run ends in a product, at every gate and every trace. -/
@@ -133,9 +135,9 @@ theorem PureBellN.uniform {code : Bell → Option Nomm} {b : Bell} (h : PureBell
 
 /-- The product of a static run fits the sock that the trap gives. -/
 theorem fits_of_stat {code : Bell → Option Nomm} {nm : Nomm} {N : Nat} {x v : Noun} {s : Sock}
-    (hp : ∀ m t r, nommF libT (A 0) code m t x nm = some r → ∃ w, r = Tone.zero w ∧ SkaModel.Fits s w)
+    (hp : ∀ m t r, nommF libT gul code m t x nm = some r → ∃ w, r = Tone.zero w ∧ SkaModel.Fits s w)
     (hs : StatV code nm N x v) : SkaModel.Fits s v := by
-  obtain ⟨w, e, hw⟩ := hp N [] _ (hs.at (A 0) [])
+  obtain ⟨w, e, hw⟩ := hp N [] _ (hs.at gul [])
   cases e
   exact hw
 
@@ -201,7 +203,7 @@ theorem efGo_static {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : 
       cases this
     | some i =>
       obtain ⟨bl, key⟩ := i
-      have hpure := (efGo_pure hc hS (Nomm.n2 p q (some (bl, key))) sub s tot h hn)
+      have hpure := (efGo_pure (gul := A 0) hc hS (Nomm.n2 p q (some (bl, key))) sub s tot h hn)
       simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
       obtain ⟨pu, h1, to, -, rfl, e, -⟩ := h
       subst e
@@ -219,7 +221,7 @@ theorem efGo_static {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : 
       cases hcb : code bl with
       | none =>
         refine ⟨0, fun x hx ha => ?_⟩
-        obtain ⟨-, -, nb, hnb, -⟩ := ha.direct hc
+        obtain ⟨-, -, nb, hnb, -⟩ := ha.direct (gul := A 0) hc
         rw [hcb] at hnb
         cases hnb
       | some nb =>
@@ -285,13 +287,13 @@ theorem efGo_static {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : 
     have e1' : pp = true := e1
     have e2' : pq = true := e2
     subst e1' e2'
-    obtain ⟨np, fp⟩ := efGo_pure hc hS p sub sp tp hp hn
+    obtain ⟨np, fp⟩ := efGo_pure (gul := A 0) hc hS p sub sp tp hp hn
     obtain ⟨Np, gp⟩ := ihp sub sp tp hp hn
     obtain ⟨Nq, gq⟩ := ihq sp sq tq hq np
     refine ⟨max Np Nq + 1, fun x hx ha => ?_⟩
     obtain ⟨hap, haq⟩ := ha.seven hc
     obtain ⟨a, sa⟩ := gp x hx hap
-    have fa : SkaModel.Fits sp a := fits_of_stat (fp x hx hap) sa
+    have fa : SkaModel.Fits sp a := fits_of_stat (gul := A 0) (fp x hx hap) sa
     obtain ⟨v, sv⟩ := gq a fa (haq Np [] a (sa.at (A 0) []))
     refine ⟨v, statV_step fun gul t k => ?_⟩
     simp only [nommStep]
@@ -312,14 +314,14 @@ theorem efGo_static {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : 
       unfold haveO at hgot
       rw [if_neg ha0] at hgot
       simpa using hgot
-    obtain ⟨nr, fr⟩ := efGo_pure hc hS q sub sr tr hrq hn
+    obtain ⟨nr, fr⟩ := efGo_pure (gul := A 0) hc hS q sub sr tr hrq hn
     obtain ⟨Nd, gd⟩ := ihv sub sd td hd hn
     obtain ⟨Nr, gr⟩ := ihq sub sr tr hrq hn
     refine ⟨max Nr (max Nd 0) + 1, fun x hx ha => ?_⟩
     obtain ⟨hav, haq⟩ := ha.ten
     obtain ⟨tt, st⟩ := gr x hx haq
     obtain ⟨xx, sx⟩ := gd x hx hav
-    have ft' : SkaModel.Fits sr tt := fits_of_stat (fr x hx haq) st
+    have ft' : SkaModel.Fits sr tt := fits_of_stat (gul := A 0) (fr x hx haq) st
     obtain ⟨e, he⟩ := haveAx_edit ax sr tt xx (by omega) hh nr ft'
     refine ⟨e, statV_step fun gul t k => ?_⟩
     simp only [nommStep]
@@ -446,7 +448,7 @@ theorem flagStatic_empty (code : Bell → Option Nomm) : FlagStatic code (fun _ 
 
 /-- **(PURE-U) of a code table whose flagged bells run statically.** -/
 theorem pureU_of_static {code : Bell → Option Nomm} {PureB : Bell → Prop}
-    (h : ∀ b, PureB b → PureBellN code b) : PureU code PureB := by
+    (h : ∀ b, PureB b → PureBellN code b) : PureU (gul := gul) code PureB := by
   intro b nb hb hnb s s' t t' n r hs hs' hr
   exact (h b hb).uniform hnb hs hs' t' hr
 
@@ -502,30 +504,30 @@ theorem PureS.grow {code code' : Bell → Option Nomm} (hext : ∀ b nb, code b 
   ⟨⟨nb, hext b nb hnb⟩, pureBellN_grow hext hcl hnb hs⟩
 
 /-- **(PURE-U) at the semantic reading of the flag**: no premise at all. -/
-theorem pureU_pureS (code : Bell → Option Nomm) : PureU code (PureS code) :=
-  pureU_of_static fun _ h => h.2
+theorem pureU_pureS (code : Bell → Option Nomm) : PureU (gul := gul) code (PureS code) :=
+  pureU_of_static (gul := gul) fun _ h => h.2
 
 /-- **The invariant of the pokes with the flags static**: `InvP`, and every `&` of the flags of the state is a
 bell that runs statically. -/
-structure InvPS (L : LongB M) (j : JX M R) : Prop where
-  invP : InvP L j
+structure InvPS (L : LongB M) (j : JX M R) (gul : Noun := A 0) : Prop where
+  invP : InvP (gul := gul) L j
   static : FlagStatic (realOf L.code) (fun c => Treap.get j.flags c)
 
-theorem InvPS.of_flags {L : LongB M} {j j' : JX M R} (hP : InvPS L j) (h : j'.flags = j.flags) : InvPS L j' :=
+theorem InvPS.of_flags {L : LongB M} {j j' : JX M R} (hP : InvPS (gul := gul) L j) (h : j'.flags = j.flags) : InvPS (gul := gul) L j' :=
   ⟨hP.invP.of_flags h, by rw [h]; exact hP.static⟩
 
 /-- **`InvPS` holds of the empty code state with no flags.** -/
 theorem invPS_empty (reg : R) (cole : M Bell Noun) :
-    InvPS (⟨Treap.empty, Treap.empty, Treap.empty⟩ : LongB M) (⟨reg, cole, Treap.empty⟩ : JX M R) :=
+    InvPS (gul := gul) (⟨Treap.empty, Treap.empty, Treap.empty⟩ : LongB M) (⟨reg, cole, Treap.empty⟩ : JX M R) :=
   ⟨invP_empty reg cole, fun b tot h => by simp [Treap.get_empty] at h⟩
 
 /-- **The scan arm of `%full` keeps `InvPS`.** -/
 theorem invPS_scanArmX {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R}
     {L : LongB M} {j : JX M R} {s f : Noun} {hot : H} {r : Bell × LongB M × JX M R × Noun}
-    (hP : InvPS L j) (h : scanArmX env jet fold frozen fuel bf X s f L j hot = some r) :
-    InvPS r.2.1 r.2.2.1 := by
-  have hP' := invP_scanArmX hP.invP h
+    (hP : InvPS (gul := gul) L j) (h : scanArmX env jet fold frozen fuel bf X s f L j hot = some r) :
+    InvPS (gul := gul) r.2.1 r.2.2.1 := by
+  have hP' := invP_scanArmX (gul := gul) hP.invP h
   refine ⟨hP', ?_⟩
   have hK' := invK_scanArmX hP.invP.invK h
   obtain ⟨hB', hcov', hin', hfl', -, hold, -, -⟩ :=
@@ -555,12 +557,12 @@ theorem invPS_full {A : Arms M TM (JX M R) H (CRX M)} {env : Env R}
     {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R}
     (hA : A.skaPoke = scanArmX env jet fold frozen fuel bf X) (opt : Straight TM → Option (Straight TM))
     {st : CSt M TM (JX M R) H (CRX M)} {s f : Noun} {out : Prod TM}
-    {st' : CSt M TM (JX M R) H (CRX M)} (hP : InvPS st.long st.jets)
-    (hp : pokeSF A opt st (Ovum.full s f) = some (out, st')) : InvPS st'.long st'.jets := by
+    {st' : CSt M TM (JX M R) H (CRX M)} (hP : InvPS (gul := gul) st.long st.jets)
+    (hp : pokeSF A opt st (Ovum.full s f) = some (out, st')) : InvPS (gul := gul) st'.long st'.jets := by
   simp only [pokeSF] at hp
   obtain ⟨r, hk, hp⟩ := Option.bind_eq_some_iff.mp hp
   rw [hA] at hk
-  have hP' := invPS_scanArmX hP hk
+  have hP' := invPS_scanArmX (gul := gul) hP hk
   split at hp
   · cases hp; exact hP'
   · obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
@@ -570,8 +572,8 @@ theorem invPS_full {A : Arms M TM (JX M R) H (CRX M)} {env : Env R}
 /-- **A `%dire` poke keeps `InvPS`**: the compile step writes neither `long` nor `jets`. -/
 theorem invPS_dire {A : Arms M TM (JX M R) H (CRX M)} (opt : Straight TM → Option (Straight TM))
     {st : CSt M TM (JX M R) H (CRX M)} {b : Bell} {m : Bool} {out : Prod TM}
-    {st' : CSt M TM (JX M R) H (CRX M)} (hP : InvPS st.long st.jets)
-    (hp : pokeSF A opt st (Ovum.dire b m) = some (out, st')) : InvPS st'.long st'.jets := by
+    {st' : CSt M TM (JX M R) H (CRX M)} (hP : InvPS (gul := gul) st.long st.jets)
+    (hp : pokeSF A opt st (Ovum.dire b m) = some (out, st')) : InvPS (gul := gul) st'.long st'.jets := by
   simp only [pokeSF] at hp
   obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
   cases hp2
@@ -580,8 +582,8 @@ theorem invPS_dire {A : Arms M TM (JX M R) H (CRX M)} (opt : Straight TM → Opt
 /-- **A `%fast` poke keeps `InvPS`.** -/
 theorem invPS_fast {A : Arms M TM (JX M Total.Regs) H (CRX M)} (hF : A.fastPoke = fastPokeN)
     (opt : Straight TM → Option (Straight TM)) {st : CSt M TM (JX M Total.Regs) H (CRX M)} {reset : Bool}
-    {p : Noun} {out : Prod TM} {st' : CSt M TM (JX M Total.Regs) H (CRX M)} (hP : InvPS st.long st.jets)
-    (hp : pokeSF A opt st (Ovum.fast reset p) = some (out, st')) : InvPS st'.long st'.jets := by
+    {p : Noun} {out : Prod TM} {st' : CSt M TM (JX M Total.Regs) H (CRX M)} (hP : InvPS (gul := gul) st.long st.jets)
+    (hp : pokeSF A opt st (Ovum.fast reset p) = some (out, st')) : InvPS (gul := gul) st'.long st'.jets := by
   simp only [pokeSF, hF] at hp
   obtain ⟨q, hq, hp2⟩ := Option.map_eq_some_iff.mp hp
   cases hp2
@@ -593,22 +595,22 @@ theorem invPS_reachI {A : Arms M TM (JX M Total.Regs) H (CRX M)} {env : Env Tota
     {fuel : Noun → Noun → LongB M → JX M Total.Regs → Nat} {bf : BEnv M → Nat} {X : RegsX Total.Regs}
     (hA : A.skaPoke = scanArmX env jet fold frozen fuel bf X) (hF : A.fastPoke = fastPokeN)
     (opt : Straight TM → Option (Straight TM)) (lib0 : Lib) {st₀ st : CSt M TM (JX M Total.Regs) H (CRX M)}
-    (h₀ : InvPS st₀.long st₀.jets) (h : ReachI lib0 (pokeSF A opt) st₀ st) : InvPS st.long st.jets :=
-  reachI_keeps (Inv := fun st => InvPS st.long st.jets) lib0
-    ⟨fun _ _ _ _ _ hI hp => invPS_dire opt hI hp, fun _ _ _ _ _ hI hp => invPS_full hA opt hI hp⟩
-    (fun _ _ _ _ _ hI hp => invPS_fast hF opt hI hp) h₀ h
+    (h₀ : InvPS (gul := gul) st₀.long st₀.jets) (h : ReachI lib0 (pokeSF A opt) st₀ st) : InvPS (gul := gul) st.long st.jets :=
+  reachI_keeps (Inv := fun st => InvPS (gul := gul) st.long st.jets) lib0
+    ⟨fun _ _ _ _ _ hI hp => invPS_dire (gul := gul) opt hI hp, fun _ _ _ _ _ hI hp => invPS_full (gul := gul) hA opt hI hp⟩
+    (fun _ _ _ _ _ hI hp => invPS_fast (gul := gul) hF opt hI hp) h₀ h
 
 /-- **`InvPS` at every state the totality track's instance reaches from the empty state**: no hypothesis.  So
 every bell that the state flags `pure` runs statically. -/
 theorem invPS_reachI_armsI (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) (env : Env Total.Regs)
     (fold frozen : Bool) (opt : Straight TM → Option (Straight TM)) (lib0 : Lib) (hot : H)
     {st : CSt M TM (JX M Total.Regs) H (CRX M)}
-    (h : ReachI lib0 (pokeSF (armsI A0 env fold frozen) opt) (emptyN hot) st) : InvPS st.long st.jets :=
-  invPS_reachI (A := armsI A0 env fold frozen) (env := env) (jet := jetX XN) (fold := fold) (frozen := frozen)
+    (h : ReachI lib0 (pokeSF (armsI A0 env fold frozen) opt) (emptyN hot) st) : InvPS (gul := gul) st.long st.jets :=
+  invPS_reachI (gul := gul) (A := armsI A0 env fold frozen) (env := env) (jet := jetX XN) (fold := fold) (frozen := frozen)
     (fuel := anaFuel env (regX XN)) (bf := bakeFuel) (X := XN) rfl rfl opt lib0 (invPS_empty _ _) h
 
 /-- A bell that the table of the driver read off a state of the pokes flags `&` runs statically. -/
-theorem pureBellN_tabX {L : LongB M} {j : JX M R} (hP : InvPS L j) (fS : SccFuel M)
+theorem pureBellN_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) (fS : SccFuel M)
     (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) {b : Bell}
     (hb : FlagB (tabX fS L j sccs scc inl) b) : PureBellN (tabX fS L j sccs scc inl).code b := by
   have hfb : ((fun c => Treap.get j.flags c) b).map (·.1) = some true := hb
@@ -618,7 +620,7 @@ theorem pureBellN_tabX {L : LongB M} {j : JX M R} (hP : InvPS L j) (fS : SccFuel
   exact hP.static b tot hft
 
 /-- A bell that the table of the driver read off a state of the pokes flags `&` is pure in the semantic reading. -/
-theorem pureS_tabX {L : LongB M} {j : JX M R} (hP : InvPS L j) (fS : SccFuel M)
+theorem pureS_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) (fS : SccFuel M)
     (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) {b : Bell}
     (hb : FlagB (tabX fS L j sccs scc inl) b) : PureS (tabX fS L j sccs scc inl).code b := by
   refine ⟨?_, pureBellN_tabX hP fS sccs scc inl hb⟩
@@ -629,10 +631,10 @@ theorem pureS_tabX {L : LongB M} {j : JX M R} (hP : InvPS L j) (fS : SccFuel M)
   exact hP.invP.dom b tot hft
 
 /-- **(PURE-U) of the table of the driver read off a state of the pokes**: no premise of the flags. -/
-theorem pureU_tabX {L : LongB M} {j : JX M R} (hP : InvPS L j) (fS : SccFuel M)
+theorem pureU_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) (fS : SccFuel M)
     (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) :
-    PureU (tabX fS L j sccs scc inl).code (FlagB (tabX fS L j sccs scc inl)) :=
-  pureU_of_static fun _ hb => pureBellN_tabX hP fS sccs scc inl hb
+    PureU (gul := gul) (tabX fS L j sccs scc inl).code (FlagB (tabX fS L j sccs scc inl)) :=
+  pureU_of_static (gul := gul) fun _ hb => pureBellN_tabX (gul := gul) hP fS sccs scc inl hb
 
 end QRet
 end SkaModel

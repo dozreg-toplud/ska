@@ -22,6 +22,8 @@ What it takes of the state (already hypotheses of `SureOfSweep`, given by `st_en
 `env_of_run`): `EnvOK` (its fields `pure` and `nolax`) and `SureRead` of the environment. -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
@@ -37,8 +39,8 @@ theorem inlAnnot_of_eq {T : Tab} (hc : CodeOK libT T.code) (h : ∀ b, T.inl b =
 
 /-- The environment of `+run-shape` at a state of the driver satisfies what L1 takes. -/
 theorem shEnv_senvOf {T : Tab} (hc : CodeOK libT T.code) {scc : List Bell} {ml top : Tbl NeedOrd} {c : Cache}
-    (hen : EnvOK (envOf T scc ml top c) (sndOf T.code) T.code) (hsr : SureRead (envOf T scc ml top c) T.code) :
-    ShEnv (senvOf T scc ml top c) where
+    (hen : EnvOK (gul := gul) (envOf T scc ml top c) (sndOf T.code) T.code) (hsr : SureRead (gul := gul) (envOf T scc ml top c) T.code) :
+    ShEnv (gul := gul) (senvOf T scc ml top c) where
   hc := hc
   pure := fun b hb nb hnb x hx m t r hr => hen.pure b nb (Or.inr hb) hnb x hx m t r hr
   sure := fun b nb hnb x hx z a h1 h2 m t r hr => hsr b nb hnb x hx z a h1 h2 m t r hr
@@ -46,7 +48,7 @@ theorem shEnv_senvOf {T : Tab} (hc : CodeOK libT T.code) {scc : List Bell} {ml t
 
 /-- **(SURE-OF) of `+run-shape`**: `SureOfSweep T` from `CodeOK`, (CAPE-NORM) and (INLINE). -/
 theorem sureOfSweep_of {T : Tab} (hc : CodeOK libT T.code)
-    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hi : InlAnnot T) : SureOfSweep T := by
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hi : InlAnnot T) : SureOfSweep (gul := gul) T := by
   intro scc ml top c b nm must r hinl _ _ hen hsr hsw nb hnb x hx z a h1 h2 m t r' hr'
   unfold sweepRes at hsw
   cases hless : b.less with
@@ -55,13 +57,13 @@ theorem sureOfSweep_of {T : Tab} (hc : CodeOK libT T.code)
     rw [hless] at hsw
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hsw
     obtain ⟨⟨l, st⟩, hrun, col, -, shape, -, sur, hsur, rfl⟩ := hsw
-    have H := shEnv_senvOf hc hen hsr
+    have H := shEnv_senvOf (gul := gul) hc hen hsr
     have hnot : ¬ HasS l.sure x :=
       sureOfS_read (d := d) hsur (by rw [← hless]; exact hn b nb hnb) (by rw [← hless]; exact hx)
         (by rw [← hless]; exact h1) h2
     have hA := hi b nm hinl
-    have hmk := (nomm_agree libT (A 0) T.code hc (hc b nb hnb) hx t r').mpr ⟨m, hr'⟩
-    obtain ⟨m', hm'⟩ := (nomm_agree libT (A 0) T.code hc hA hx t r').mp hmk
+    have hmk := (nomm_agree libT gul T.code hc (hc b nb hnb) hx t r').mpr ⟨m, hr'⟩
+    obtain ⟨m', hm'⟩ := (nomm_agree libT gul T.code hc hA hx t r').mp hmk
     rcases runShape_sure H hrun ⟨_, _, hA, hx⟩ (fun s e => by cases e) hnot hm' with e | ⟨v, -, hl⟩
     · exact e
     · exact hl.elim
@@ -71,19 +73,19 @@ theorem sureOfSweep_of {T : Tab} (hc : CodeOK libT T.code)
 theorem rdHyp_of_shape {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : PokeF.FlagTab} {l : List (List Bell)}
     (hl : PokeF.sccLoop T.code (fun _ => none) l = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
-    (hi : InlAnnot T) (hd : SureOfDone T) : RdHyp T :=
-  rdHyp_of_flags hT hc hn hl hf hd (sureOfSweep_of hc hn hi)
+    (hi : InlAnnot T) (hd : SureOfDone (gul := gul) T) : RdHyp (gul := gul) T :=
+  rdHyp_of_flags (gul := gul) hT hc hn hl hf hd (sureOfSweep_of hc hn hi)
 
 /-- **`env_of_run` without the hypotheses (PURE) and `SureOfSweep`.** -/
 theorem env_of_run_shape {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : PokeF.FlagTab} {sccs : List (List Bell)}
     (hl : PokeF.sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
-    (hi : InlAnnot T) (hd : SureOfDone T) {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache}
+    (hi : InlAnnot T) (hd : SureOfDone (gul := gul) T) {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache}
     {log : List Ev} (ht : Total.TabOK T) (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2)
     (hmb : ∀ so, so ∈ l → Total.Members T so.2) (hord : Total.ListOrder T l (fun _ => False))
     (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) :
-    ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
-  env_of_run (rdHyp_of_shape hT hc hn hl hf hi hd) ht hsame hmb hord h
+    ∀ e ∈ log, EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code ∧ SureRead (gul := gul) (e.env T) T.code :=
+  env_of_run (gul := gul) (rdHyp_of_shape hT hc hn hl hf hi hd) ht hsame hmb hord h
 
 end Drv
 end Formalization.SkaModel.RunSpec

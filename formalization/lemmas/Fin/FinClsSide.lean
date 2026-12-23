@@ -28,6 +28,8 @@ is a theorem of `lemmas/RunS/RunTrapFit.lean` now (`trap_cell`, from the clause 
 inside the law of the deferred `%mean`. -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
@@ -144,7 +146,7 @@ theorem cls_of_run {T : Tab} (hT : HotOK T) (htb : Total.TabOK T)
     (hmem : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat T l c0) (hc0 : CacheOK c0)
     (h : compileAll T fuel l c0 [] = some (c, log)) {e : Ev} (he : e ∈ log) (hk : e.kind = Kind.done)
     {nm : Nomm} (hinl : T.inl e.b = some nm) {nd : NeedOrd} (hnd : tabNeed c e.b = some nd) :
-    ∃ sf, Cls (ovr (e.env T) e.b (tabNeed c e.b)) (sndOf T.code) T.code false sf none nm :=
+    ∃ sf, Cls (gul := gul) (ovr (e.env T) e.b (tabNeed c e.b)) (sndOf T.code) T.code false sf none nm :=
   ⟨true, Cls.of_side nm (clsSide_of_run hT htb hn hmem hls hc0 h he hk hinl hnd) none⟩
 
 end Drv

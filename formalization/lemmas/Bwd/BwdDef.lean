@@ -37,6 +37,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-- **The backward oracle**: what `O` answers, the reference returns.  `args`, `subj`, `soft`, `nok` are the
 converses of the clauses of `OracleAt`, with no bound of fuel: (i) on the subjects that fit the bell; (ii) at the
@@ -47,17 +48,17 @@ scry gate `0`.
 * `soft`: a call by subject that is answered, on the subject `y` that `+soft-cons` rebuilds of a subject `x` that
   fits: the reference returns ON `x`.
 * `nok`: an indirect call that is answered. -/
-structure OracleBwd (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) : Prop where
+structure OracleBwd (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (gul : Noun := A 0) : Prop where
   args : ∀ st b nm x vals t a, code b = some nm → SkaModel.Fits b.less x →
-    (need b).bind (fun nd => split nd x) = some vals → O.call st b false vals t (A 0) = some a →
-    ∃ m r, nommF libT (A 0) code m t x nm = some r ∧ sameAnswer (some a) (some (r, st))
+    (need b).bind (fun nd => split nd x) = some vals → O.call st b false vals t gul = some a →
+    ∃ m r, nommF libT gul code m t x nm = some r ∧ sameAnswer (some a) (some (r, st))
   subj : ∀ st b nm x t a, code b = some nm → SkaModel.Fits b.less x →
-    O.call st b true [x] t (A 0) = some a →
-    ∃ m r, nommF libT (A 0) code m t x nm = some r ∧ sameAnswer (some a) (some (r, st))
+    O.call st b true [x] t gul = some a →
+    ∃ m r, nommF libT gul code m t x nm = some r ∧ sameAnswer (some a) (some (r, st))
   soft : ∀ st b nm nd x y t a, code b = some nm → need b = some nd →
-    SkaModel.Fits b.less x → Reb nd b.less x y → O.call st b true [y] t (A 0) = some a →
-    ∃ m r, nommF libT (A 0) code m t x nm = some r ∧ sameAnswer (some a) (some (r, st))
-  nok : ∀ st u f a, O.nok st u f (A 0) = some a → ∃ m r, minkF libT (A 0) m [] u f = some r ∧ a = (r, st)
+    SkaModel.Fits b.less x → Reb nd b.less x y → O.call st b true [y] t gul = some a →
+    ∃ m r, nommF libT gul code m t x nm = some r ∧ sameAnswer (some a) (some (r, st))
+  nok : ∀ st u f a, O.nok st u f gul = some a → ∃ m r, minkF libT gul m [] u f = some r ∧ a = (r, st)
 
 /-- **(BWD) at one straight by arguments.**  `str` is the code of the function `b` whose nomm is `nm`.  For every
 backward oracle that does not read the content of mean frames, every subject that the annotation of `nm` fits
@@ -66,68 +67,68 @@ block 0 with the split in the registers, returns (a product, a block or a crash)
 the subject, with some fuel.
 
 That the two outcomes are then the same is (FIN), the forward law, at that fuel (`prog_bwd`, `BwdProg.lean`). -/
-def FinBwd (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) :
+def FinBwd (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) :
     Prop :=
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (vals : List Noun),
-    OracleBwd O code need → TraceBlind O → Fits code nm subj → SkaModel.Fits b.less subj →
+    OracleBwd (gul := gul) O code need → TraceBlind O → Fits (gul := gul) code nm subj → SkaModel.Fits b.less subj →
     split str.need subj = some vals →
-    (execEntry libT O st str vals trace (A 0)).isSome = true →
-    ∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true
+    (execEntry libT O st str vals trace gul).isSome = true →
+    ∃ fuel, (nommF libT gul code fuel trace subj nm).isSome = true
 
 /-- **(BWD) at `mono` `&`**: the code by subject, entered with the subject in register 0. -/
-def FinMonoBwd (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) : Prop :=
+def FinMonoBwd (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun),
-    OracleBwd O code need → TraceBlind O → Fits code nm subj →
-    (execEntry libT O st str [subj] trace (A 0)).isSome = true →
-    ∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true
+    OracleBwd (gul := gul) O code need → TraceBlind O → Fits (gul := gul) code nm subj →
+    (execEntry libT O st str [subj] trace gul).isSome = true →
+    ∃ fuel, (nommF libT gul code fuel trace subj nm).isSome = true
 
 /-- **An exact oracle**: right at every fuel (`OracleAt`), and backward. -/
-structure OracleX (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) : Prop where
-  fwd : ∀ n, OracleAt O code need n 0
-  bwd : OracleBwd O code need
+structure OracleX (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (gul : Noun := A 0) : Prop where
+  fwd : ∀ n, OracleAt (gul := gul) O code need n 0
+  bwd : OracleBwd (gul := gul) O code need
 
 /-- **(BWD) at one straight by arguments, for the exact oracles.**  Weaker than `FinBwd`. -/
-def FinBwdX (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) :
+def FinBwdX (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) :
     Prop :=
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (vals : List Noun),
-    OracleX O code need → Fits code nm subj → SkaModel.Fits b.less subj →
+    OracleX (gul := gul) O code need → Fits (gul := gul) code nm subj → SkaModel.Fits b.less subj →
     split str.need subj = some vals →
-    (execEntry libT O st str vals trace (A 0)).isSome = true →
-    ∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true
+    (execEntry libT O st str vals trace gul).isSome = true →
+    ∃ fuel, (nommF libT gul code fuel trace subj nm).isSome = true
 
 /-- **(BWD) at `mono` `&`, for the exact oracles.** -/
-def FinMonoBwdX (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) :
+def FinMonoBwdX (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) :
     Prop :=
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun),
-    OracleX O code need → Fits code nm subj →
-    (execEntry libT O st str [subj] trace (A 0)).isSome = true →
-    ∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true
+    OracleX (gul := gul) O code need → Fits (gul := gul) code nm subj →
+    (execEntry libT O st str [subj] trace gul).isSome = true →
+    ∃ fuel, (nommF libT gul code fuel trace subj nm).isSome = true
 
 /-- **(NEED-DET) backward, the termination half** (a NAMED PREMISE, a statement about the reference and the need
 alone): where the reference returns on the subject `y` that `+soft-cons` rebuilds of a subject `x` that fits the
 bell, it returns on `x`. -/
-def NeedDetT (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) : Prop :=
+def NeedDetT (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (gul : Noun := A 0) : Prop :=
   ∀ b nm nd x y t m, code b = some nm → need b = some nd →
     SkaModel.Fits b.less x → Reb nd b.less x y →
-    (nommF libT (A 0) code m t y nm).isSome = true → ∃ m', (nommF libT (A 0) code m' t x nm).isSome = true
+    (nommF libT gul code m t y nm).isSome = true → ∃ m', (nommF libT gul code m' t x nm).isSome = true
 
 /-- **The reference does not see what the need leaves out** (a NAMED PREMISE, a statement about the reference and
 the need alone): of two subjects that fit the bell and split alike by its need, where the reference returns on
 one it returns on the other, the same up to the content of mean frames.  (The value half follows from the forward
 recursion where the bell has a straight by arguments, `prog_args`: both outcomes are the outcome of the one run of
 the code on the one split.  The termination half is new.) -/
-def ArgsDet (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) : Prop :=
+def ArgsDet (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (gul : Noun := A 0) : Prop :=
   ∀ b nm x y vals t m r, code b = some nm → SkaModel.Fits b.less x → SkaModel.Fits b.less y →
     (need b).bind (fun nd => split nd x) = some vals → (need b).bind (fun nd => split nd y) = some vals →
-    nommF libT (A 0) code m t x nm = some r →
-    ∃ m' r', nommF libT (A 0) code m' t y nm = some r' ∧ blur (some r') = blur (some r)
+    nommF libT gul code m t x nm = some r →
+    ∃ m' r', nommF libT gul code m' t y nm = some r' ∧ blur (some r') = blur (some r)
 
 theorem FinBwd.toX {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
-    {str : Straight TM} (h : FinBwd need code b nm str) : FinBwdX need code b nm str :=
+    {str : Straight TM} (h : FinBwd (gul := gul) need code b nm str) : FinBwdX (gul := gul) need code b nm str :=
   fun O st trace subj vals hO => h O st trace subj vals hO.bwd (hO.fwd 0).trace
 
 theorem FinMonoBwd.toX {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {nm : Nomm}
-    {str : Straight TM} (h : FinMonoBwd need code nm str) : FinMonoBwdX need code nm str :=
+    {str : Straight TM} (h : FinMonoBwd (gul := gul) need code nm str) : FinMonoBwdX (gul := gul) need code nm str :=
   fun O st trace subj hO => h O st trace subj hO.bwd (hO.fwd 0).trace
 
 /-- Two returns of the reference, at any two fuels, are the same. -/

@@ -24,26 +24,28 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {gul : Noun}
+
 /-- **(FIN) at a shape that is not pessimized**, from RN1's top, the leaves of `+run` and (COERCE). -/
 theorem fin_of_leaves (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
-    (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) {str : Straight TM}
+    (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : S.runLeaves)
-    (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3) (hE : SoftEmitAt env S.s1 S.nex) :
-    FinAt env.need code b nm str :=
+    (hCo : CoerceLaw (gul := gul) b.less S.s1 S.nex S.nedF S.s3) (hE : SoftEmitAt (gul := gul) env S.s1 S.nex) :
+    FinAt (gul := gul) env.need code b nm str :=
   have D := S.doneLeaves_of hc hen hsr hcl L
   fin_of_steps env snd code b nm hc hen hsr hcl S hCo (bake_law S D) (straight_law S D) hE
 
 /-- **(FIN) at a pessimized shape**, from the same; (SOFT) is a theorem (`soft_law`, `FinSoft.lean`, run four), and
 (STRAIGHT) on the product of `+coerce-soft` comes from the four facts that `soft_law` gives. -/
 theorem fin_of_leaves_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
-    (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : S.runLeaves)
-    (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3)
-    (hE : SoftEmitAt env S.s1 S.nex)
+    (hCo : CoerceLaw (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
+    (hE : SoftEmitAt (gul := gul) env S.s1 S.nex)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
-    FinAt env.need code b nm str :=
+    FinAt (gul := gul) env.need code b nm str :=
   have D := S.doneLeaves_of hc hen hsr hcl L
   fin_of_steps_pes env snd code b nm hc hen hsr hcl S hCo (bake_law S D)
     (fun nd first g' hcs hts => by

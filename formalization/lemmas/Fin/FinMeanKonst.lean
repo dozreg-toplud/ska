@@ -31,6 +31,8 @@ backward track's port).
 set_option linter.unusedVariables false
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.PokeF
@@ -82,17 +84,17 @@ theorem meanKonstF_some {code : Bell → Option Nomm} {pu : Bell → Option Bool
 /-- **(MEAN) of `+mean-konst`**: on every subject that fits the bell, whenever the run of the arm's nomm ends,
 it returns the constant. -/
 theorem meanKonstF_ok {code : Bell → Option Nomm} (hc : CodeOK libT code) {pu : Bell → Option Bool}
-    (hpu : ∀ c, pu c = some true → PureBell code c) {b : Bell} {nb : Nomm} {n : Noun}
+    (hpu : ∀ c, pu c = some true → PureBell (gul := gul) code c) {b : Bell} {nb : Nomm} {n : Noun}
     (hn : sockNorm b.less = true) (hk : meanKonstF code pu b = some (some n)) (hb : code b = some nb) :
-    ∀ x, SkaModel.Fits b.less x → ∀ m t r, nommF libT (A 0) code m t x nb = some r → r = Tone.zero n := by
+    ∀ x, SkaModel.Fits b.less x → ∀ m t r, nommF libT gul code m t x nb = some r → r = Tone.zero n := by
   intro x hx m t r hr
   obtain ⟨s, tot, he, hkn⟩ := meanKonstF_some hk hb
-  have hS : FlagSound code (fun c => (pu c).map fun p => (p, false)) := by
+  have hS : FlagSound (gul := gul) code (fun c => (pu c).map fun p => (p, false)) := by
     intro c tot' hc'
     obtain ⟨p, hp, e⟩ := Option.map_eq_some_iff.1 hc'
     cases e
     exact hpu c hp
-  obtain ⟨-, hf⟩ := efGo_pure hc hS nb b.less s tot he hn
+  obtain ⟨-, hf⟩ := efGo_pure (gul := gul) hc hS nb b.less s tot he hn
   obtain ⟨v, rfl, hv⟩ := hf x hx ⟨_, _, hc b nb hb, hx⟩ m t r hr
   rw [known_fits hkn hv]
 
@@ -111,7 +113,7 @@ theorem meanKonstF_static {code : Bell → Option Nomm} (hc : CodeOK libT code) 
   obtain ⟨N, hN⟩ := efGo_static hc hS nb b.less s tot he hn
   refine ⟨N, fun x hx => ?_⟩
   obtain ⟨v, hv⟩ := hN x hx ⟨_, _, hc b nb hb, hx⟩
-  have e := meanKonstF_ok hc (fun c h => (hpu c h).toPure) hn hk hb x hx N [] _ (hv.at (A 0) [])
+  have e := meanKonstF_ok (gul := A 0) hc (fun c h => (hpu c h).toPure) hn hk hb x hx N [] _ (hv.at (A 0) [])
   cases e
   exact hv
 
@@ -147,11 +149,11 @@ theorem konstOf_of_env {T : Tab} {scc : List Bell} {ml top : Tbl NeedOrd} {c : C
 
 /-- **`MeanOK` of the environment of a compile**, at every bell: from (PURE) of the table and the norm of its
 bells. -/
-theorem meanOK_envOf {T : Tab} (hc : CodeOK libT T.code) (hP : PureTab T)
+theorem meanOK_envOf {T : Tab} (hc : CodeOK libT T.code) (hP : PureTab (gul := gul) T)
     (hnorm : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (scc : List Bell) (ml top : Tbl NeedOrd)
-    (c : Cache) (b : Bell) : MeanOK (envOf T scc ml top c) T.code b := by
+    (c : Cache) (b : Bell) : MeanOK (gul := gul) (envOf T scc ml top c) T.code b := by
   intro n hn nb hb x hx m t r hr
-  exact meanKonstF_ok hc
+  exact meanKonstF_ok (gul := gul) hc
     (fun c' hc' nb' hnb' x' hx' m' t' r' hr' => hP c' nb' (Or.inr hc') hnb' x' hx' m' t' r' hr')
     (hnorm b nb hb) (konstOf_of_env hn) hb x hx m t r hr
 
@@ -182,23 +184,23 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
 /-- **`MeanOK` at the table read off a state of the pokes**, every compile, every bell: no premise beside
 `InvP`. -/
-theorem meanOK_tabX {L : LongB M} {j : JX M R} (hP : InvP L j) (fS : SccFuel M)
+theorem meanOK_tabX {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) L j) (fS : SccFuel M)
     (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) (sc : List Bell)
     (ml top : Tbl NeedOrd) (c : Cache) (b : Bell) :
-    MeanOK (envOf (tabX fS L j sccs scc inl) sc ml top c) (tabX fS L j sccs scc inl).code b :=
-  meanOK_envOf (codeOKS_tabX hP.invK fS j sccs scc inl).toCodeOK (pureTab_tabX hP fS sccs scc inl)
+    MeanOK (gul := gul) (envOf (tabX fS L j sccs scc inl) sc ml top c) (tabX fS L j sccs scc inl).code b :=
+  meanOK_envOf (gul := gul) (codeOKS_tabX hP.invK fS j sccs scc inl).toCodeOK (pureTab_tabX hP fS sccs scc inl)
     (sockNorm_tabX hP.invK.invB fS j sccs scc inl) sc ml top c b
 
 /-- **The node fact of `FrameRel.meac` at the table read off a state of the pokes**: no premise beside
 `InvPS`. -/
-theorem mackRel_tabX {L : LongB M} {j : JX M R} (hP : InvPS L j) (fS : SccFuel M)
+theorem mackRel_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) (fS : SccFuel M)
     (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) {sc : List Bell}
     {ml top : Tbl NeedOrd} {c : Cache} {b : Bell} {nb : Nomm} {n : Noun}
     (hk : meanKonst (envOf (tabX fS L j sccs scc inl) sc ml top c) b = some n)
     (hb : (tabX fS L j sccs scc inl).code b = some nb) {trap t0 : Noun}
     (hfit : SkaModel.Fits b.less trap) (hcell : trap = C b.fol t0) : MackRel libT trap n :=
   mackRel_envOf (codeOKS_tabX hP.invP.invK fS j sccs scc inl).toCodeOK
-    (fun c hc => pureBellN_tabX hP fS sccs scc inl hc)
+    (fun c hc => pureBellN_tabX (gul := gul) hP fS sccs scc inl hc)
     (sockNorm_tabX hP.invP.invK.invB fS j sccs scc inl) hk hb hfit hcell
 
 end QRet

@@ -34,6 +34,8 @@ was found (`keptSur` at `%done` with `keep`).
 -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
@@ -191,8 +193,8 @@ theorem callsOf_eq : ∀ nm : Nomm, callsOf nm = Total.callB nm := by
 /-- **(SURE-OF) of `+run` at the driver's final compiles is a theorem**: `SureOfDone T` (restated over `DrvAt`,
 `FinEnvRead.lean`) from (SHAPE-SIM) at the compile (`simAt_member`: the `%must` sweep compile returns there with
 the same way-sum, so with the same `+sure-of`, `sur_of_sum`) and (SURE-OF) of `+run-shape`. -/
-theorem sureOfDone_of_stat {T : Tab} (hT : HotOK T) (htb : Total.TabOK T) (hsw : SureOfSweep T) :
-    SureOfDone T := by
+theorem sureOfDone_of_stat {T : Tab} (hT : HotOK T) (htb : Total.TabOK T) (hsw : SureOfSweep (gul := gul) T) :
+    SureOfDone (gul := gul) T := by
   intro scc ml c b nm r st hinl hst hrd hen hsr hd hm
   obtain ⟨order, c0, hmb, hoo, hb, hml, hc⟩ := hd
   obtain ⟨rs, hrs, hw⟩ := simAt_member hT htb hmb hoo hb hml hc hst hinl hm
@@ -211,8 +213,8 @@ theorem env_of_run_stat {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
     {log : List Ev} (htb : Total.TabOK T) (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2)
     (hmb : ∀ so, so ∈ l → Total.Members T so.2) (hord : Total.ListOrder T l (fun _ => False))
     (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) :
-    ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
-  env_of_run_shape hT hc hn hl hf hi (sureOfDone_of_stat hT htb (sureOfSweep_of hc hn hi)) htb hsame hmb hord h
+    ∀ e ∈ log, EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code ∧ SureRead (gul := gul) (e.env T) T.code :=
+  env_of_run_shape (gul := gul) hT hc hn hl hf hi (sureOfDone_of_stat hT htb (sureOfSweep_of hc hn hi)) htb hsame hmb hord h
 
 end Drv
 end Formalization.SkaModel.RunSpec

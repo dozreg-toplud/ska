@@ -31,6 +31,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-- A fuel that reaches every part of the nomm (one more than `depth` does). -/
 def depth : Nomm → Nat
@@ -181,8 +182,8 @@ theorem mkOf_nil (mk0 : Noun → Noun → Option Tone) (u f : Noun) : mkOf mk0 [
 fuel.** -/
 theorem oracleAtA_const {O : Oracle σ} {env : CallEnv} {code : Bell → Option Nomm}
     {ask : Trace → Noun → Bell → Option Tone} {mk0 : Noun → Noun → Option Tone}
-    (hA : AskOK env code ask mk0) (hO : OracleO O code env.need ask mk0) (n k : Nat) :
-    OracleAtA O (constAns ask (mkOf mk0)) (A 0) code env n k where
+    (hA : AskOK (gul := gul) env code ask mk0) (hO : OracleO (gul := gul) O code env.need ask mk0) (n k : Nat) :
+    OracleAtA O (constAns ask (mkOf mk0)) gul code env n k where
   args := fun st b nm x vals t r m _ hb hx hv hr => hO.args st b nm x vals t r hb hx hv hr
   subj := fun st b nm x t r m _ hb hx hr => hO.subj st b nm x t r hb hx hr
   soft := fun st b nm nd x y t r m _ hb hn hx hy hr => hO.soft st b nm nd x y t r hb hn hx hy hr
@@ -206,9 +207,9 @@ theorem oracleAtA_const {O : Oracle σ} {env : CallEnv} {code : Bell → Option 
 /-- **The law over answers, at every answers, gives the abstract law of route (B).** -/
 theorem runEqO_of_runEqA {env : CallEnv} {code : Bell → Option Nomm} {sup : Option Nomm} {nm : Nomm}
     {goal : CGoalL LS} {sa sb : GenSf TM} {nex : NextL LS}
-    (h : ∀ ans, RunEqA ans (A 0) env code sup nm goal sa sb nex) : RunEqO env code sup nm goal sa sb nex := by
+    (h : ∀ ans, RunEqA ans gul env code sup nm goal sa sb nex) : RunEqO (gul := gul) env code sup nm goal sa sb nex := by
   intro σ w subj rs ask mk0 f hW hN hRA hD hA hO hF hR hs
-  have e := nommA_const libT (A 0) ask (mkOf mk0) nm (depth nm + 1) (Nat.lt_succ_self _) w.trace subj
+  have e := nommA_const libT gul ask (mkOf mk0) nm (depth nm + 1) (Nat.lt_succ_self _) w.trace subj
   obtain ⟨f', he⟩ := h (constAns ask (mkOf mk0)) w subj rs (depth nm + 1) f hW hN hRA hD
     (oracleAtA_const hA hO _ _) hF hR (by rw [e]; exact hs)
   refine ⟨f', ?_⟩
@@ -218,10 +219,10 @@ theorem runEqO_of_runEqA {env : CallEnv} {code : Bell → Option Nomm} {sup : Op
 
 /-- The law over answers at the root call of `+run`, `mono` `|`, from the closure of the walk (`closesPA`). -/
 theorem runEqA_root (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf Option.none nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf Option.none nm) {nex : NextL LS} {s1 : GenSf TM}
     (h : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
-    (ans : CallAns) : RunEqA ans (A 0) env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex := by
+    (ans : CallAns) : RunEqA ans gul env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex := by
   have h' : runLCS2 env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesPA (ans := ans) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done [] _ s1 nex h' trivial
@@ -231,9 +232,9 @@ theorem runEqA_root (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 
 /-- The law over answers at the root call of `+run`, `mono` `&`, from the closure of the walk (`closes_HA`). -/
 theorem runEqA_rootH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) {nex : NextL LS} {s1 : GenSf TM}
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {nex : NextL LS} {s1 : GenSf TM}
     (h : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
-    (ans : CallAns) : RunEqA ans (A 0) env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex := by
+    (ans : CallAns) : RunEqA ans gul env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex := by
   have h' : runH env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     exact h
   have H := (closes_HA (ans := ans) env snd code hc hen EntClass.noSoft (Cls.all_H nm false Option.none) rfl).flat
@@ -245,17 +246,17 @@ theorem runEqA_rootH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
 answers.**  Every hypothesis is listed with its owner in the report. -/
 theorem finBwd_of_cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) {str : Straight TM} (S : MemberSteps env snd b nm Option.none str)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf Option.none nm)
-    (hpT : Drv.PureOKT env code)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := (A 0)) env snd code) (hsr : SureRead (gul := (A 0)) env code) {sf : Bool}
+    (hcl : Cls (gul := (A 0)) env snd code false sf Option.none nm)
+    (hpT : Drv.PureOKT (gul := (A 0)) env code)
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
-      Drv.SureAtT code b ned)
-    (hrT : ∀ b, Drv.SureReadAtT code b (env.sure b))
-    (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
+      Drv.SureAtT (gul := (A 0)) code b ned)
+    (hrT : ∀ b, Drv.SureReadAtT (gul := (A 0)) code b (env.sure b))
+    (hCo : CoerceLaw (gul := (A 0)) b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hSt : StraightLaw S.g4 S.bak.1 S.nex.th.there str)
-    (hE : SoftEmitAt env S.s1 S.nex)
-    (h1 : NeedDet code env.need) (h2 : NeedDetT code env.need) :
-    FinBwd env.need code b nm str :=
+    (hE : SoftEmitAt (gul := (A 0)) env S.s1 S.nex)
+    (h1 : NeedDet (gul := (A 0)) code env.need) (h2 : NeedDetT (gul := (A 0)) code env.need) :
+    FinBwd (gul := (A 0)) env.need code b nm str :=
   finBwd_of_abs env snd code b nm S
     (runEqO_of_runEqA (runEqA_root env snd code nm hc hen hsr hcl S.run))
     hpT hsT hrT hCo hBa hSt hE h1 h2
@@ -263,36 +264,36 @@ theorem finBwd_of_cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
 /-- **(BWD) of a function by arguments at a pessimized shape, from the closure of the walk over answers.** -/
 theorem finBwd_of_cls_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) {np : NeedOrd} {str : Straight TM} (S : MemberSteps env snd b nm (some np) str)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf Option.none nm)
-    (hpT : Drv.PureOKT env code)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := (A 0)) env snd code) (hsr : SureRead (gul := (A 0)) env code) {sf : Bool}
+    (hcl : Cls (gul := (A 0)) env snd code false sf Option.none nm)
+    (hpT : Drv.PureOKT (gul := (A 0)) env code)
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
-      Drv.SureAtT code b ned)
-    (hrT : ∀ b, Drv.SureReadAtT code b (env.sure b))
-    (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
+      Drv.SureAtT (gul := (A 0)) code b ned)
+    (hrT : ∀ b, Drv.SureReadAtT (gul := (A 0)) code b (env.sure b))
+    (hCo : CoerceLaw (gul := (A 0)) b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hSo : ∀ nd first g', coerceSoftM b (env.ring b) np S.bak.1 S.nex.th.there S.g4 = some ((nd, first), g') →
       toStraightF g'.cond g'.blocks nd first = some str →
       SoftLaw b S.g4 S.bak.1 S.nex.th.there g' nd first ∧ StraightLaw g' nd first str)
-    (hE : SoftEmitAt env S.s1 S.nex)
+    (hE : SoftEmitAt (gul := (A 0)) env S.s1 S.nex)
     (hcb : code b = some nm) (hnb : env.need b = some str.need)
-    (h1 : NeedDet code env.need) (h2 : NeedDetT code env.need) :
-    FinBwd env.need code b nm str :=
+    (h1 : NeedDet (gul := (A 0)) code env.need) (h2 : NeedDetT (gul := (A 0)) code env.need) :
+    FinBwd (gul := (A 0)) env.need code b nm str :=
   finBwd_of_abs_pes env snd code b nm S
     (runEqO_of_runEqA (runEqA_root env snd code nm hc hen hsr hcl S.run))
     hpT hsT hrT hCo hBa hSo hE hcb hnb h1 h2
 
 /-- **(BWD) of the code by subject, from the closure of the walk over answers at `mono` `&`.** -/
 theorem finMonoBwd_of_all (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) {str : Straight TM}
+    (hc : CodeOK libT code) (hen : EnvOK (gul := (A 0)) env snd code) {str : Straight TM}
     (h : unaryDone env snd nm = some str)
-    (hpT : Drv.PureOKT env code)
+    (hpT : Drv.PureOKT (gul := (A 0)) env code)
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
-      Drv.SureAtT code b ned)
-    (hrT : ∀ b, Drv.SureReadAtT code b (env.sure b))
-    (h1 : NeedDet code env.need) (h2 : NeedDetT code env.need) :
-    FinMonoBwd env.need code nm str :=
+      Drv.SureAtT (gul := (A 0)) code b ned)
+    (hrT : ∀ b, Drv.SureReadAtT (gul := (A 0)) code b (env.sure b))
+    (h1 : NeedDet (gul := (A 0)) code env.need) (h2 : NeedDetT (gul := (A 0)) code env.need) :
+    FinMonoBwd (gul := (A 0)) env.need code nm str :=
   finMonoBwd_of_abs env snd code nm hc hen h
-    (fun nex s1 hr => runEqO_of_runEqA (runEqA_rootH env snd code nm hc hen hr))
+    (fun nex s1 hr => runEqO_of_runEqA (gul := A 0) (runEqA_rootH env snd code nm hc hen hr))
     hpT hsT hrT h1 h2
 
 #print axioms nommA_const

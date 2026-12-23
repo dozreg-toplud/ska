@@ -21,6 +21,8 @@ of `final`), (ENV) itself for `pure`, `SureRead`, `nolax`, `surNoLax`, `bell`, a
 (NEED-FIX) for the members of a recursive SCC. -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
@@ -54,9 +56,9 @@ theorem compileUnary_ev {T : Tab} {fuel : Nat} {scc order : List Bell} {func : B
 theorem monoOK_of_unary {T : Tab} {fuel : Nat} {scc order : List Bell} {func : Bell} {c c' : Cache}
     {log log' : List Ev} {s : Straight TM} (h : compileUnary T fuel scc order func c log = some (s, c', log'))
     {need : Bell → Option NeedOrd}
-    (hen : ∀ e ∈ log', EnvOK (e.env T) (sndOf T.code) T.code)
+    (hen : ∀ e ∈ log', EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code)
     (hle : ∀ e ∈ log', e.kind = Kind.unary → ∀ a nd, (e.env T).need a = some nd → need a = some nd) :
-    ∃ nm, T.code func = some nm ∧ MonoOK need T.code nm s := by
+    ∃ nm, T.code func = some nm ∧ MonoOK (gul := gul) need T.code nm s := by
   obtain ⟨e, nm, he, hk, -, hc, hu⟩ := compileUnary_ev h
   exact ⟨nm, hc, e.env T, sndOf T.code, hle e he hk, hen e he, hu⟩
 
@@ -66,12 +68,12 @@ theorem naryOK_of_ev {T : Tab} (e : Ev) {need : Bell → Option NeedOrd} {b : Be
     {sf : Bool} {was prev : Option NeedOrd} {topB : NeedOrd}
     (hm : memberDone (e.env T) (sndOf T.code) b nm e.keep was prev topB = some out)
     (hle : ∀ a nd, (e.env T).need a = some nd → need a = some nd)
-    (hen : EnvOK (e.env T) (sndOf T.code) T.code) (hsr : SureRead (e.env T) T.code)
-    (hcl : Cls (e.env T) (sndOf T.code) T.code false sf none nm)
+    (hen : EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code) (hsr : SureRead (gul := gul) (e.env T) T.code)
+    (hcl : Cls (gul := gul) (e.env T) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ (pes : Option NeedOrd) (S : MemberSteps (e.env T) (sndOf T.code) b nm pes out.str),
       capeNorm S.cape = true ∧
       (pes.isSome = true → (e.env T).need b = some out.str.need)) :
-    NaryOK need T.code b nm out.str :=
+    NaryOK (gul := gul) need T.code b nm out.str :=
   ⟨e.env T, sndOf T.code, sf, e.keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, rfl, hrest⟩
 
 end Drv

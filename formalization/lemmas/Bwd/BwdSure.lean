@@ -24,6 +24,8 @@ crash where Nock runs a call that does not return before it reads the part.
   (`needSoft_atom`). -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
@@ -31,33 +33,33 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 
 /-- **(SURE-T) at a callee and its need**: a subject that fits the bell and lacks a part of the need makes the
 reference of the callee RETURN the crash with the trace that it was entered with. -/
-def SureAtT (code : Bell → Option Nomm) (b : Bell) (ned : NeedOrd) : Prop :=
+def SureAtT (code : Bell → Option Nomm) (b : Bell) (ned : NeedOrd) (gul : Noun := A 0) : Prop :=
   ∀ nb, code b = some nb → ∀ x, SkaModel.Fits b.less x → hasPartsOrd ned x = false →
-    ∀ t, ∃ m, nommF libT (A 0) code m t x nb = some (Tone.two t)
+    ∀ t, ∃ m, nommF libT gul code m t x nb = some (Tone.two t)
 
 /-- **(SURE-READ-T) of one entry of `sure.cache`** (a NAMED PREMISE): where the sure need says that the noun at
 an axis is a cell and the subject has an atom there, the reference of the callee RETURNS the crash with the trace
 it was entered with. -/
-def SureReadAtT (code : Bell → Option Nomm) (b : Bell) (sur : NeedOrd) : Prop :=
+def SureReadAtT (code : Bell → Option Nomm) (b : Bell) (sur : NeedOrd) (gul : Noun := A 0) : Prop :=
   ∀ nb, code b = some nb → ∀ x, SkaModel.Fits b.less x → ∀ z a, sureAt z sur b.less = some true →
-    slot? z x = some (Noun.atom a) → ∀ t, ∃ m, nommF libT (A 0) code m t x nb = some (Tone.two t)
+    slot? z x = some (Noun.atom a) → ∀ t, ∃ m, nommF libT gul code m t x nb = some (Tone.two t)
 
 /-- The total promises give the partial ones. -/
-theorem SureAtT.toSureAt {code : Bell → Option Nomm} {b : Bell} {ned : NeedOrd} (h : SureAtT code b ned) :
-    SureAt code b ned := by
+theorem SureAtT.toSureAt {code : Bell → Option Nomm} {b : Bell} {ned : NeedOrd} (h : SureAtT (gul := gul) code b ned) :
+    SureAt (gul := gul) code b ned := by
   intro nb hcb x hx hp m t r hr
   obtain ⟨m', hm'⟩ := h nb hcb x hx hp t
-  exact nommF_det code (A 0) hr hm'
+  exact nommF_det code gul hr hm'
 
 theorem SureReadAtT.toSureReadAt {code : Bell → Option Nomm} {b : Bell} {sur : NeedOrd}
-    (h : SureReadAtT code b sur) : SureReadAt code b sur := by
+    (h : SureReadAtT (gul := gul) code b sur) : SureReadAt (gul := gul) code b sur := by
   intro nb hcb x hx z a h1 h2 m t r hr
   obtain ⟨m', hm'⟩ := h nb hcb x hx z a h1 h2 t
-  exact nommF_det code (A 0) hr hm'
+  exact nommF_det code gul hr hm'
 
 /-- **(SURE-T) at a bell and a need from (SURE-READ-T)** of the sure need that `+need-soft` was asked with. -/
 theorem sureAtT_of_sureReadAtT {code : Bell → Option Nomm} {b : Bell} {sur ned : NeedOrd}
-    (hsr : SureReadAtT code b sur) (hn : needSoft ned sur b.less = some false) : SureAtT code b ned := by
+    (hsr : SureReadAtT (gul := gul) code b sur) (hn : needSoft ned sur b.less = some false) : SureAtT (gul := gul) code b ned := by
   intro nb hcb x hx hp t
   obtain ⟨z, a, -, h1, h2⟩ := needSoft_atom ned sur b.less x hn hp
   exact hsr nb hcb x hx z a h1 h2 t

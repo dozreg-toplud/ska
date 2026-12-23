@@ -527,9 +527,9 @@ parameter: the form that `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read (`le
 from `LawA`). -/
 structure Law (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
     (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (nm : Nomm) : Prop where
-  flat : RunLawG G pre run env code sup nm
-  next : RunLawNG G pre run env code sup nm
+    (sup : Option Nomm) (nm : Nomm) (gul : Noun := A 0) : Prop where
+  flat : RunLawG (gul := gul) G pre run env code sup nm
+  next : RunLawNG (gul := gul) G pre run env code sup nm
 
 /-- **The law of `[%1 k]`, `mono` `|`**, with no premise, whatever soft calls are open, in the class of the
 needs with no entry at a soft label. -/

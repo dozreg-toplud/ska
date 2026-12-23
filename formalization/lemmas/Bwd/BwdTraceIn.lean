@@ -43,21 +43,22 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. The oracle clause at the traces of a set -/
 
 /-- **The oracle answers what `ask` and `mk0` answer, at the traces of `G`**: `OracleO` with the clauses of a
 direct call asked at the traces of `G` only. -/
 structure OracleOAt (G : Trace → Prop) (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd)
-    (ask : Trace → Noun → Bell → Option Tone) (mk0 : Noun → Noun → Option Tone) : Prop where
+    (ask : Trace → Noun → Bell → Option Tone) (mk0 : Noun → Noun → Option Tone) (gul : Noun := A 0) : Prop where
   args : ∀ st b nm x vals t r, G t → code b = some nm → SkaModel.Fits b.less x →
     (need b).bind (fun nd => split nd x) = some vals → ask t x b = some r →
-    sameAnswer (O.call st b false vals t (A 0)) (some (r, st))
+    sameAnswer (O.call st b false vals t gul) (some (r, st))
   subj : ∀ st b nm x t r, G t → code b = some nm → SkaModel.Fits b.less x → ask t x b = some r →
-    sameAnswer (O.call st b true [x] t (A 0)) (some (r, st))
+    sameAnswer (O.call st b true [x] t gul) (some (r, st))
   soft : ∀ st b nm nd x y t r, G t → code b = some nm → need b = some nd → SkaModel.Fits b.less x →
-    Reb nd b.less x y → ask t x b = some r → sameAnswer (O.call st b true [y] t (A 0)) (some (r, st))
-  nok : ∀ st u f r, mk0 u f = some r → O.nok st u f (A 0) = some (r, st)
+    Reb nd b.less x y → ask t x b = some r → sameAnswer (O.call st b true [y] t gul) (some (r, st))
+  nok : ∀ st u f r, mk0 u f = some r → O.nok st u f gul = some (r, st)
   trace : ∀ st b m vals t t' gul, G t → G t' → t.map blurFrame = t'.map blurFrame →
     sameAnswer (O.call st b m vals t gul) (O.call st b m vals t' gul)
 
@@ -66,34 +67,34 @@ variable {G : Trace → Prop} {O O' : Oracle σ} {code : Bell → Option Nomm} {
   {ask : Trace → Noun → Bell → Option Tone} {mk0 : Noun → Noun → Option Tone}
 
 /-- An oracle that is right at every trace is right at the traces of `G`. -/
-theorem OracleO.at (h : OracleO O code need ask mk0) : OracleOAt G O code need ask mk0 :=
+theorem OracleO.at (h : OracleO (gul := gul) O code need ask mk0) : OracleOAt (gul := gul) G O code need ask mk0 :=
   ⟨fun st b nm x vals t r _ => h.args st b nm x vals t r, fun st b nm x t r _ => h.subj st b nm x t r,
    fun st b nm nd x y t r _ => h.soft st b nm nd x y t r, h.nok,
    fun st b m vals t t' gul _ _ => h.trace st b m vals t t' gul⟩
 
 /-- An oracle that agrees at the traces of `G` with one that is right there is right there. -/
-theorem OracleOAt.congr (h : OracleOAt G O code need ask mk0)
+theorem OracleOAt.congr (h : OracleOAt (gul := gul) G O code need ask mk0)
     (hc : ∀ st b m vals t gul, G t → O'.call st b m vals t gul = O.call st b m vals t gul)
-    (hn : ∀ st u f gul, O'.nok st u f gul = O.nok st u f gul) : OracleOAt G O' code need ask mk0 where
+    (hn : ∀ st u f gul, O'.nok st u f gul = O.nok st u f gul) : OracleOAt (gul := gul) G O' code need ask mk0 where
   args := fun st b nm x vals t r hG hb hx hv ha => by
-    rw [hc st b false vals t (A 0) hG]
+    rw [hc st b false vals t gul hG]
     exact h.args st b nm x vals t r hG hb hx hv ha
   subj := fun st b nm x t r hG hb hx ha => by
-    rw [hc st b true [x] t (A 0) hG]
+    rw [hc st b true [x] t gul hG]
     exact h.subj st b nm x t r hG hb hx ha
   soft := fun st b nm nd x y t r hG hb hn' hx hr ha => by
-    rw [hc st b true [y] t (A 0) hG]
+    rw [hc st b true [y] t gul hG]
     exact h.soft st b nm nd x y t r hG hb hn' hx hr ha
   nok := fun st u f r hr => by
-    rw [hn st u f (A 0)]
+    rw [hn st u f gul]
     exact h.nok st u f r hr
   trace := fun st b m vals t t' gul hG hG' ht => by
     rw [hc st b m vals t gul hG, hc st b m vals t' gul hG']
     exact h.trace st b m vals t t' gul hG hG' ht
 
 /-- At a table that has fewer needs, less is asked. -/
-theorem OracleOAt.need_le (h : OracleOAt G O code need ask mk0)
-    (hle : ∀ a nd, need' a = some nd → need a = some nd) : OracleOAt G O code need' ask mk0 where
+theorem OracleOAt.need_le (h : OracleOAt (gul := gul) G O code need ask mk0)
+    (hle : ∀ a nd, need' a = some nd → need a = some nd) : OracleOAt (gul := gul) G O code need' ask mk0 where
   args := fun st b nm x vals t r hG hb hx hv ha => by
     refine h.args st b nm x vals t r hG hb hx ?_ ha
     cases hn : need' b with
@@ -110,34 +111,34 @@ end
 oracle. -/
 theorem totO_escAt_call {G : Trace → Prop} {e : Tone} {fk : Trace → Tone} {fk0 : Tone} {O : Oracle σ} {t : Trace}
     (hG : G t) (st : σ) (b : Bell) (m : Bool) (vals : List Noun) (g : Noun) :
-    (totO fk fk0 (O.escAt G e)).call st b m vals t g = (totO fk fk0 O).call st b m vals t g := by
+    (totO (gul := gul) fk fk0 (O.escAt G e)).call st b m vals t g = (totO (gul := gul) fk fk0 O).call st b m vals t g := by
   show (match (O.escAt G e).call st b m vals t g with
     | some a => some a
-    | none => if g = A 0 then some (fk t, st) else none) =
+    | none => if g = gul then some (fk t, st) else none) =
     (match O.call st b m vals t g with
     | some a => some a
-    | none => if g = A 0 then some (fk t, st) else none)
+    | none => if g = gul then some (fk t, st) else none)
   rw [Oracle.escAt_in hG]
 
 /-- **What the reference returns, the reference over totalized answers returns.** -/
 theorem nommO_tot_of_nommF (code : Bell → Option Nomm) (fk : Trace → Tone) (fk0 : Tone) {fuel : Nat} {t : Trace}
-    {s : Noun} {nm : Nomm} {r : Tone} (h : nommF libT (A 0) code fuel t s nm = some r) :
-    nommO libT (A 0) (askT code fk) (mkOf (mkT fk0)) t s nm = some r := by
+    {s : Noun} {nm : Nomm} {r : Tone} (h : nommF libT gul code fuel t s nm = some r) :
+    nommO libT gul (askT (gul := gul) code fk) (mkOf (mkTAt gul fk0)) t s nm = some r := by
   cases fuel with
   | zero => cases h
   | succ n =>
-    refine nommO_mono libT (A 0) (fun t s b r h => ?_) (fun t s f r h => ?_) nm t s r
-      (nommO_of_nommF code (A 0) n t s nm r h)
-    · have h' : ((code b).bind fun nb => nommF libT (A 0) code n t s nb) = some r := h
+    refine nommO_mono libT gul (fun t s b r h => ?_) (fun t s f r h => ?_) nm t s r
+      (nommO_of_nommF code gul n t s nm r h)
+    · have h' : ((code b).bind fun nb => nommF libT gul code n t s nb) = some r := h
       cases hb : code b with
       | none => rw [hb] at h'; cases h'
       | some nb =>
         rw [hb] at h'
-        exact askT_some (refS_eq hb h')
+        exact askT_some (gul := gul) (refS_eq hb h')
     · rw [← mkOf_fuel n] at h
       obtain ⟨r0, h0, rfl⟩ :=
-        Option.map_eq_some_iff.1 (show (minkF libT (A 0) n [] s f).map (Tone.app t) = some r from h)
-      show (mkT fk0 s f).map (Tone.app t) = some (Tone.app t r0)
+        Option.map_eq_some_iff.1 (show (minkF libT gul n [] s f).map (Tone.app t) = some r from h)
+      show (mkTAt gul fk0 s f).map (Tone.app t) = some (Tone.app t r0)
       rw [mkT_some (refN_eq h0)]
       rfl
 
@@ -149,25 +150,25 @@ A NAMED HYPOTHESIS.  `N` is what the code was compiled against.  For every needs
 stand for a trace of `+mink` (`OracleOAt (Stands libT N')`), every subject that fits and its split: the code,
 entered at a trace that stands, is the reference over the answers, up to the content of mean frames, where that
 reference returns. -/
-def LawIn (env : CallEnv) (N : Needs) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) :
+def LawIn (env : CallEnv) (N : Needs) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) :
     Prop :=
   ∀ {σ : Type} (N' : Needs) (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (vals : List Noun)
     (ask : Trace → Noun → Bell → Option Tone) (mk0 : Noun → Noun → Option Tone),
-    N ≤ N' → Stands libT N' trace → AskOK env code ask mk0 →
-    OracleOAt (Stands libT N') O code env.need ask mk0 → Fits code nm subj → SkaModel.Fits b.less subj →
-    split str.need subj = some vals → (nommO libT (A 0) ask (mkOf mk0) trace subj nm).isSome = true →
-    blur ((execEntry libT O st str vals trace (A 0)).map (·.1)) =
-      blur (nommO libT (A 0) ask (mkOf mk0) trace subj nm)
+    N ≤ N' → Stands libT N' trace → AskOK (gul := gul) env code ask mk0 →
+    OracleOAt (gul := gul) (Stands libT N') O code env.need ask mk0 → Fits (gul := gul) code nm subj → SkaModel.Fits b.less subj →
+    split str.need subj = some vals → (nommO libT gul ask (mkOf mk0) trace subj nm).isSome = true →
+    blur ((execEntry libT O st str vals trace gul).map (·.1)) =
+      blur (nommO libT gul ask (mkOf mk0) trace subj nm)
 
 /-- **(LAW-IN) at `mono` `&`.**  A NAMED HYPOTHESIS. -/
-def LawInMono (env : CallEnv) (N : Needs) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) : Prop :=
+def LawInMono (env : CallEnv) (N : Needs) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (N' : Needs) (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun)
     (ask : Trace → Noun → Bell → Option Tone) (mk0 : Noun → Noun → Option Tone),
-    N ≤ N' → Stands libT N' trace → AskOK env code ask mk0 →
-    OracleOAt (Stands libT N') O code env.need ask mk0 → Fits code nm subj →
-    (nommO libT (A 0) ask (mkOf mk0) trace subj nm).isSome = true →
-    blur ((execEntry libT O st str [subj] trace (A 0)).map (·.1)) =
-      blur (nommO libT (A 0) ask (mkOf mk0) trace subj nm)
+    N ≤ N' → Stands libT N' trace → AskOK (gul := gul) env code ask mk0 →
+    OracleOAt (gul := gul) (Stands libT N') O code env.need ask mk0 → Fits (gul := gul) code nm subj →
+    (nommO libT gul ask (mkOf mk0) trace subj nm).isSome = true →
+    blur ((execEntry libT O st str [subj] trace gul).map (·.1)) =
+      blur (nommO libT gul ask (mkOf mk0) trace subj nm)
 
 /-! ## 3. `TraceIn` from the clause -/
 
@@ -180,26 +181,26 @@ the converse.  A run that returns under the oracle of the converse with the esca
 oracle of the converse itself, the same up to the content of mean frames. -/
 theorem traceIn_core (env : CallEnv) (hle : ∀ a nd, env.need a = some nd → need a = some nd) (nm : Nomm)
     {G : Trace → Prop} {e : Tone} {q : σ} {str : Straight TM} {vals : List Noun} {t : Trace} {subj : Noun}
-    {a : Tone × σ} (hdet : NeedDet code need) (hdetT : NeedDetT code need)
-    (hpT : Drv.PureOKT env code) (hrT : Drv.SureReadT env code)
+    {a : Tone × σ} (hdet : NeedDet (gul := (A 0)) code need) (hdetT : NeedDetT (gul := (A 0)) code need)
+    (hpT : Drv.PureOKT (gul := (A 0)) env code) (hrT : Drv.SureReadT (gul := (A 0)) env code)
     (hL : ∀ (O : Oracle σ) (ask : Trace → Noun → Bell → Option Tone) (mk0 : Noun → Noun → Option Tone),
-      AskOK env code ask mk0 → OracleOAt G O code env.need ask mk0 →
+      AskOK (gul := (A 0)) env code ask mk0 → OracleOAt (gul := (A 0)) G O code env.need ask mk0 →
       (nommO libT (A 0) ask (mkOf mk0) t subj nm).isSome = true →
       blur ((execEntry libT O q str vals t (A 0)).map (·.1)) = blur (nommO libT (A 0) ask (mkOf mk0) t subj nm))
     (hF : ∀ fuel, (nommF libT (A 0) code fuel t subj nm).isSome = true →
-      blur ((execEntry libT (escH code need e) q str vals t (A 0)).map (·.1)) =
+      blur ((execEntry libT (escH (gul := (A 0)) code need e) q str vals t (A 0)).map (·.1)) =
         blur (nommF libT (A 0) code fuel t subj nm))
-    (hrun : execEntry libT ((escH code need e).escAt G e) q str vals t (A 0) = some a) :
-    ∃ a', execEntry libT (escH code need e) q str vals t (A 0) = some a' ∧
+    (hrun : execEntry libT ((escH (gul := (A 0)) code need e).escAt G e) q str vals t (A 0) = some a) :
+    ∃ a', execEntry libT (escH (gul := (A 0)) code need e) q str vals t (A 0) = some a' ∧
       blur (some a.1) = blur (some a'.1) := by
-  have hX := escH_exact (σ := σ) hdet hdetT e
+  have hX := escH_exact (gul := A 0) (σ := σ) hdet hdetT e
   have step : ∀ (fk : Trace → Tone) (fk0 : Tone) (Bad : Tone → Prop), FakeOK fk fk0 Bad →
-      blur (some a.1) = blur (nommO libT (A 0) (askT code fk) (mkOf (mkT fk0)) t subj nm) := by
+      blur (some a.1) = blur (nommO libT (A 0) (askT (gul := (A 0)) code fk) (mkOf (mkTAt (A 0) fk0)) t subj nm) := by
     intro fk fk0 Bad hf
     obtain ⟨r, hr⟩ := nommO_tot_ret code fk fk0 nm t subj
-    have hOO : OracleOAt G (totO fk fk0 ((escH code need e).escAt G e)) code env.need (askT code fk)
-        (mkT fk0) :=
-      (((oracleO_tot hX hf).at (G := G)).congr (fun st b m vals t g hG => totO_escAt_call hG st b m vals g)
+    have hOO : OracleOAt (gul := (A 0)) G (totO (gul := (A 0)) fk fk0 ((escH (gul := (A 0)) code need e).escAt G e)) code env.need (askT (gul := (A 0)) code fk)
+        (mkTAt (A 0) fk0) :=
+      (((oracleO_tot (gul := A 0) hX hf).at (G := G)).congr (fun st b m vals t g hG => totO_escAt_call (gul := A 0) hG st b m vals g)
         (fun _ _ _ _ => rfl)).need_le hle
     have e1 := hL _ _ _
       (askOK_tot hf hpT (fun b _ _ hn => Drv.sureAtT_of_sureReadAtT (hrT b) hn) hrT) hOO (by rw [hr]; rfl)
@@ -217,9 +218,9 @@ theorem traceIn_core (env : CallEnv) (hle : ∀ a nd, env.need a = some nd → n
 
 /-- **`TraceIn` from (LAW-IN)**, by arguments. -/
 theorem traceIn_of_law {env : CallEnv} (hle : ∀ a nd, env.need a = some nd → need a = some nd) {N : Needs}
-    {b : Bell} {nm : Nomm} {str : Straight TM} (hL : LawIn env N code b nm str) (hF : FinAt need code b nm str)
-    (hdet : NeedDet code need) (hdetT : NeedDetT code need)
-    (hpT : Drv.PureOKT env code) (hrT : Drv.SureReadT env code) : TraceIn N need code b nm str := by
+    {b : Bell} {nm : Nomm} {str : Straight TM} (hL : LawIn (gul := (A 0)) env N code b nm str) (hF : FinAt (gul := (A 0)) need code b nm str)
+    (hdet : NeedDet (gul := (A 0)) code need) (hdetT : NeedDetT (gul := (A 0)) code need)
+    (hpT : Drv.PureOKT (gul := (A 0)) env code) (hrT : Drv.SureReadT (gul := (A 0)) env code) : TraceIn (gul := (A 0)) N need code b nm str := by
   intro σ N' e q t subj vals a hN _ hst hf hb hs hrun
   exact traceIn_core env hle nm hdet hdetT hpT hrT
     (fun O ask mk0 hA hO hs' => hL N' O q t subj vals ask mk0 hN hst hA hO hf hb hs hs')
@@ -228,9 +229,9 @@ theorem traceIn_of_law {env : CallEnv} (hle : ∀ a nd, env.need a = some nd →
 
 /-- **`TraceInMono` from (LAW-IN) at `mono` `&`.** -/
 theorem traceInMono_of_law {env : CallEnv} (hle : ∀ a nd, env.need a = some nd → need a = some nd) {N : Needs}
-    {nm : Nomm} {str : Straight TM} (hL : LawInMono env N code nm str) (hF : FinMonoAt need code nm str)
-    (hdet : NeedDet code need) (hdetT : NeedDetT code need)
-    (hpT : Drv.PureOKT env code) (hrT : Drv.SureReadT env code) : TraceInMono N need code nm str := by
+    {nm : Nomm} {str : Straight TM} (hL : LawInMono (gul := (A 0)) env N code nm str) (hF : FinMonoAt (gul := (A 0)) need code nm str)
+    (hdet : NeedDet (gul := (A 0)) code need) (hdetT : NeedDetT (gul := (A 0)) code need)
+    (hpT : Drv.PureOKT (gul := (A 0)) env code) (hrT : Drv.SureReadT (gul := (A 0)) env code) : TraceInMono (gul := (A 0)) N need code nm str := by
   intro σ N' e q t subj a hN _ hst hf hrun
   exact traceIn_core env hle nm hdet hdetT hpT hrT
     (fun O ask mk0 hA hO hs' => hL N' O q t subj ask mk0 hN hst hA hO hf hs')
