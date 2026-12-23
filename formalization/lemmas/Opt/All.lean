@@ -1,5 +1,6 @@
 import lemmas.Opt.DepthBracket
 import lemmas.Opt.EntryStatic
+import lemmas.Opt.FlatMid
 import lemmas.Opt.NeedCount
 import lemmas.Opt.OptArm
 import lemmas.Opt.OptInOK
