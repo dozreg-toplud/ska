@@ -55,8 +55,9 @@ Run twenty-five: FOUR clauses more, for the step of `+coerce-lazy` (`CoerceMid`,
 first at the state behind the walk at mono `|` of every `%done` compile of 19 sets (1669 states, harness
 `t25/rows/mkq25.py`, 0 false): `nodef` (NEED-ONCE; in `PreOpt` too, 0 false of 893 states at mono `&`), `bond`
 (BOND-HOP), `qreg` (REQ-REGS): the walk's invariant has each (`GoalN.once`, `SoftShape`, `SoftInv.req`,
-`lemmas/RunS`); `qsrc` (REQ-SRC, 38 states with an open request and an entry of the need at a soft label): no
-invariant has it yet.
+`lemmas/RunS`); `qsrc` (REQ-SRC, 38 states with an open request and an entry of the need at a soft label):
+narrowed on 2026-12-23 to the registers of the entries at a soft label, where the walk's track has it
+(`qsrcSoft_post`, `lemmas/RunS/RunPreOptRead2.lean`).
 And `some` (POIS-W, from track OPT's probe; in `PreOpt` too): no jump of the walk passes `~`.
 -/
 
@@ -83,6 +84,16 @@ def entOwn (nex : NextL LS) (s : GenSf TM) (k : Nat) : List Nat :=
 of that head block (`+soft-emit` puts the ops that define them there, or behind it). -/
 def entSoft (nex : NextL LS) (s : GenSf TM) (k : Nat) : List Nat :=
   (nex.laz.ents.filter fun e => softHome s e.o == some k).flatMap fun e => flattenNeed e.sure.ned
+
+/-- A register of `entSoft` is a register of the need of an entry at a soft label. -/
+theorem entSoft_mem {nex : NextL LS} {s : GenSf TM} {k x : Nat} (h : x ∈ entSoft nex s k) :
+    ∃ e ∈ nex.laz.ents, ∃ p, HoonMap.get s.sofp e.o = some p ∧ x ∈ flattenNeed e.sure.ned := by
+  unfold entSoft at h
+  obtain ⟨e, he, hx⟩ := List.mem_flatMap.1 h
+  obtain ⟨he1, he2⟩ := List.mem_filter.1 he
+  cases hp : HoonMap.get s.sofp e.o with
+  | none => simp [softHome, hp] at he2
+  | some p => exact ⟨e, he1, p, hp, hx⟩
 
 /-- **The ops that stand, in the view, for the requests of the soft calls whose head block is `k`** (restated in
 run twenty-three).  The walk at mono `|` files requests itself (`+kern` of a lazy need at a soft label), so they
@@ -162,10 +173,15 @@ structure PreOptN (nex : NextL LS) (s : GenSf TM) : Prop where
   qreg : ∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, q.1 < s.g.re ∧ ∀ r ∈ flattenNeed q.2.1, r < s.g.re
   /-- (REQ-SRC; the need handed back and the requests; run twenty-five, rows first: 0 false of 1669 states, 38 of
   them with an open request and an entry of the need at a soft label) the source of a request of an open soft
-  call, read through the proxies, is no register of the need handed back.  `+coerce-lazy` files the need of an
-  entry at a soft label as the need of a new request; with a source of an old request among its registers, `rsrc`
-  would be false behind it.  NO INVARIANT OF THE WALK HAS IT YET -/
-  qsrc : ∀ k op r, op ∈ reqOps s.soft k → r ∈ aliasReads op → unproxy s.g.cond r ∉ needRegs nex
+  call, read through the proxies, is no register of the need of an ENTRY AT A SOFT LABEL.  `+coerce-lazy` files the
+  need of an entry at a soft label as the need of a new request; with a source of an old request among its
+  registers, `rsrc` would be false behind it.  NARROWED 2026-12-23 (ruled by the coordinator) from "no register of
+  the need handed back" to the registers of the entries at a soft label, the only ones the one use reads
+  (`coerceMid_of_softPre`, `CoerceMid.lean`, through `CoCtx.reqOrigin`), in the wording of the walk's track, whose
+  `qsrcSoft_post` (`lemmas/RunS/RunPreOptRead2.lean`, from (FAM-HOME)) has this conclusion; at a register of the
+  sure part or of an entry at a block no invariant of the walk gives it, and nothing reads it there -/
+  qsrc : ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s.sofp e.o = some p → ∀ x ∈ flattenNeed e.sure.ned,
+    ∀ k op r, op ∈ reqOps s.soft k → r ∈ aliasReads op → unproxy s.g.cond r ≠ x
   /-- (POIS-W; local; run twenty-five, from track OPT's probe, rows first) no jump of a block passes `~`: the walk
   passes registers only (at `+sect`: `sect_plain` of the walk's track); the one `~` of the code is made later, by
   `+soft-emit` at the join of a deferred `%mean`.  LAST field: its name shadows `Option.some` behind it -/
@@ -213,7 +229,7 @@ theorem preOptN_iff {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get s.so
       p.nodef,
       fun e _ p c hp => (by rw [h e.o] at hp; cases hp),
       fun o c hc => (by rw [hq, HoonMap.get_empty] at hc; cases hc),
-      fun k op r hop => (by rw [hq, reqOps_empty] at hop; cases hop), p.some⟩
+      fun e _ p hp => (by rw [h e.o] at hp; cases hp), p.some⟩
     rw [hq, reqOps_empty]
     have e0 : ∀ l : List (LazyEnt LS), l.filter (fun _ => false) = [] := fun l => by
       induction l with
