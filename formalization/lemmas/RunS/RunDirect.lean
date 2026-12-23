@@ -245,7 +245,7 @@ the state before the blocks of the call and `s3` the state after them (`CallExt`
 `s1`, and (RUN) in this form: the run from what `+copy` hands back is, when `p` returns `vp` and `q` returns,
 the run from `thA` with the need of the call about `vp` and the riders; and the outcome of `p` or of `q`
 otherwise.  The need of the call must be able to ride on the run of `q` (`hrq`). -/
-theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem direct_tail_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
     (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
@@ -267,12 +267,16 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     (hAl : thA.there < s1.g.bo → noLax surP.ned = true)
     (hAo : s1.g.bo ≤ thA.there → noLax surP.ned = false → Own s3 thA.there)
     (hAo' : s1.g.bo ≤ thA.there → Own s3 thA.there) (hC3 : SoftTop s1 → ChainN s1.g.bo s3) :
+    (Total.VwTodo → Total.VwG s3 sb [] thA.there (flattenNeed surP.ned)
+      nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned)) ∧
     pre sb ∧ (∀ surG thG, Jmps s1 s3 (fun t => t = thG.there) →
       Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) → (thA.there < s1.g.bo → thA.there = thG.there) →
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thA.there → NoJmp s3 thA.there) →
       (SoftTop s1 → BornP s1.g.bo s3 thA.there) →
       (FamX s1 s3 (ofSure surG) (ofSure Sure.bunt) surP) →
       (Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
+      (Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
+        Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thA.there (flattenNeed surP.ned)) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -360,10 +364,10 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
   -- `+past`, `p` toward the need of the call, `+copy`
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN (gul := gul) hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
-  obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail (gul := gul) env code hpre hE rp p hp region hlt1 X (surQ := Sure.bunt) (surP := surP)
-    (fun r hr => by cases hr) hPr hPn hPc hPo (fun r _ hr' => by cases hr') hPnorm hPlax hPnormB PQ gQ hride hp5 h6 h7
+  obtain ⟨hpb, PP, gb, RUN, _, _, _, _, _, _, _, _, _, _, _, _, _, VT⟩ := pair_tail (gul := gul) env code hpre hE rp p hp region hlt1 X (surQ := Sure.bunt) (surP := surP)
+    (fun r hr => by cases hr) hPr hPn hPc hPo (fun r _ hr' => by cases hr') hPnorm hPlax hPnormB PQ hG3 gQ hride hp5 h6 h7
     (fun h => ⟨rfl, hAl h⟩) hAo hAo' hC3
-  refine ⟨hpb, PP, gb, ?_⟩
+  refine ⟨VT, hpb, PP, gb, ?_⟩
   intro σ w subj rs n f hW hN hRA hO hFp hFq hfol hRp hRq hrq hS
   have hSp := tbind_isSome _ _ hS
   obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hRp hSp
@@ -410,6 +414,82 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
         · exact hrq vp hpv
         · exact hRq x hx) hSq
       exact hE1.trans h2
+
+/-- `direct_tail_core` without the view of the tail (the statement that the callers read). -/
+theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
+    (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
+    (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo) (X : CallExt s1 s3 region)
+    (hp3 : pre s3) {thA : Jmp} (hta : thA.args = [])
+    (htb : ∃ b, HoonMap.get (unpM s3.g) thA.there = some b ∧ b.par = [])
+    (hts : HoonMap.get s3.soft thA.there = none) (htc : CelLab s3 thA.there) {surP : Sure LS}
+    (hPr : ∀ r ∈ flattenNeed surP.ned, s1.g.re ≤ r ∧ r < s3.g.re) (hPn : (flattenNeed surP.ned).Nodup)
+    (hPc : ∀ r ∈ flattenNeed surP.ned, HoonMap.get s3.g.cond r = none)
+    (hPo : ∀ r ∈ flattenNeed surP.ned, NoDef s3 r)
+    (hPnorm : NoPNN surP.ned) (hPlax : laxIn false surP.ned = true) (hPnormB : NoBNN surP.ned)
+    {nexFol0 nexFol nexSub nex : NextL LS}
+    (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, thA⟩ : CMS TM (NextL LS))
+      else rq (CGoalL.next (ofSure Sure.bunt) thA) region) s3 = some (nexFol0, s4))
+    (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
+    (h6 : rp (CGoalL.next (ofSure surP) nexFol.th) region s5 = some (nexSub, s6))
+    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb))
+    (hAl : thA.there < s1.g.bo → noLax surP.ned = true)
+    (hAo : s1.g.bo ≤ thA.there → noLax surP.ned = false → Own s3 thA.there)
+    (hAo' : s1.g.bo ≤ thA.there → Own s3 thA.there) (hC3 : SoftTop s1 → ChainN s1.g.bo s3) :
+    pre sb ∧ (∀ surG thG, Jmps s1 s3 (fun t => t = thG.there) →
+      Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) → (thA.there < s1.g.bo → thA.there = thG.there) →
+      EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thA.there → NoJmp s3 thA.there) →
+      (SoftTop s1 → BornP s1.g.bo s3 thA.there) →
+      (FamX s1 s3 (ofSure surG) (ofSure Sure.bunt) surP) →
+      (Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
+      (Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
+        Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thA.there (flattenNeed surP.ned)) →
+      PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
+    ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
+      WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
+      OracleAtA w.O ans gul code env n 0 → FitsS (gul := gul) code sup p subj → FitsS (gul := gul) code sup q subj →
+      (safeFolFol q = true → ∀ m t r, nommF libT gul code m t subj q = some r → ∃ g, r = Tone.zero g) →
+      (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) → (∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true) →
+      (∀ vp, nommA libT gul ans n w.trace subj p = some (Tone.zero vp) →
+        ridesOn env.cod q (ofSure surP) vp = true) →
+      (tbind (nommA libT gul ans n w.trace subj p) fun _ =>
+        nommA libT gul ans n w.trace subj q).isSome = true →
+      ∃ fP, RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans n w.trace subj p with
+          | some (Tone.zero vp) => (match nommA libT gul ans n w.trace subj q with
+              | some (Tone.zero _) => RunS (gul := gul) w s3 thA (riders thA.there ((ofSure surP, vp, fP) :: rs))
+              | x => x)
+          | x => x) :=
+  (direct_tail_core (gul := gul) env code (pre := pre) hpre (E := E) hE rp rq p q hp hq region (s1 := s1) (s3 := s3) (s4 := s4) (s5 := s5) (s6 := s6) (sb := sb) hlt1 X hp3 (thA := thA) hta htb hts htc (surP := surP) hPr hPn hPc hPo hPnorm hPlax hPnormB (nexFol0 := nexFol0) (nexFol := nexFol) (nexSub := nexSub) (nex := nex) h4 h5 h6 h7 hAl hAo hAo' hC3).2
+
+/-- **The view of the ending from behind the blocks of the call**, with no goal in it (the last conjunct of the pair tail): from the side of the block of the call with the need of the call, to the need handed back.  A caller composes it with the form of ITS blocks: `VwG.then` toward a need, `VwHG.then` toward a goal without a need (`PostN0.toFlat`), the same from a state with `re-gen` set back. -/
+theorem direct_tail_vw (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
+    (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
+    (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo) (X : CallExt s1 s3 region)
+    (hp3 : pre s3) {thA : Jmp} (hta : thA.args = [])
+    (htb : ∃ b, HoonMap.get (unpM s3.g) thA.there = some b ∧ b.par = [])
+    (hts : HoonMap.get s3.soft thA.there = none) (htc : CelLab s3 thA.there) {surP : Sure LS}
+    (hPr : ∀ r ∈ flattenNeed surP.ned, s1.g.re ≤ r ∧ r < s3.g.re) (hPn : (flattenNeed surP.ned).Nodup)
+    (hPc : ∀ r ∈ flattenNeed surP.ned, HoonMap.get s3.g.cond r = none)
+    (hPo : ∀ r ∈ flattenNeed surP.ned, NoDef s3 r)
+    (hPnorm : NoPNN surP.ned) (hPlax : laxIn false surP.ned = true) (hPnormB : NoBNN surP.ned)
+    {nexFol0 nexFol nexSub nex : NextL LS}
+    (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, thA⟩ : CMS TM (NextL LS))
+      else rq (CGoalL.next (ofSure Sure.bunt) thA) region) s3 = some (nexFol0, s4))
+    (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
+    (h6 : rp (CGoalL.next (ofSure surP) nexFol.th) region s5 = some (nexSub, s6))
+    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb))
+    (hAl : thA.there < s1.g.bo → noLax surP.ned = true)
+    (hAo : s1.g.bo ≤ thA.there → noLax surP.ned = false → Own s3 thA.there)
+    (hAo' : s1.g.bo ≤ thA.there → Own s3 thA.there) (hC3 : SoftTop s1 → ChainN s1.g.bo s3) :
+    Total.VwTodo → Total.VwG s3 sb [] thA.there (flattenNeed surP.ned)
+      nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned) :=
+  (direct_tail_core (gul := gul) env code (pre := pre) hpre (E := E) hE rp rq p q hp hq region (s1 := s1) (s3 := s3) (s4 := s4) (s5 := s5) (s6 := s6) (sb := sb) hlt1 X hp3 (thA := thA) hta htb hts htc (surP := surP) hPr hPn hPc hPo hPnorm hPlax hPnormB (nexFol0 := nexFol0) (nexFol := nexFol) (nexSub := nexSub) (nex := nex) h4 h5 h6 h7 hAl hAo hAo' hC3).1
 
 /-! ## 4. The dropped call -/
 
@@ -518,7 +598,9 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   refine ⟨hpb, (PP laz.sure th (Jmps.refl _ _) (Defs.refl _ _) (fun _ => rfl) (EJ.refl hok.elt _)
     (fun a => NoJmp.of_ge hok a) (fun hs => BornP.same hs rfl _)
     (FamX.refl (fun x hx => by cases hx) (fun x hx => by cases hx))
-    (Names.refl _ _ _)).unsure hnone, ?_, gb⟩
+    (Names.refl _ _ _)
+    -- the form of no block at all (the dropped call), toward a need that asks nothing: NOT PAID YET
+    (fun hT _ _ => hT.g _ _ _ _ _ _ _ _)).unsure hnone, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
   cases fuel with

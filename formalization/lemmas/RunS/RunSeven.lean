@@ -334,7 +334,7 @@ THE FLAGS (2026-12-23, track VL): the two parts carry any flags `W1`, `W2`; the 
 (a whole by default), which must give both (`hW`).  Two wholes compose to a whole with no argument, and this is
 the only way to a whole that pays nothing; with a half among the parts the caller writes
 `Pq.then Pp False (fun h => h.elim)`.  The fields `born` and `chain` are `PostN1.bornAfter` and
-`PostN1.chainAfter` of `RunNext.lean` written out (those two are stated for a whole). -/
+`PostN1.chainAfter` of `RunNext.lean` (at any flag since track V's head of 2026-12-23). -/
 theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
     {W1 W2 : Prop} (Pq : PostN1 sa s1 laz th region nq W1) (Pp : PostN1 s1 sb nq.laz nq.th region nex W2)
     (W : Prop := True) (hW : W → W1 ∧ W2 := by intro _; exact ⟨trivial, trivial⟩) :
@@ -362,23 +362,14 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     rcases Pq.th_new with h2 | h2
     · omega
     · exact h'.trans h2)
-  born := fun hs => BornP.seqE Pq.ok.lite.epi Pq.bo_le (Pq.born hs) (Pp.born Pq.ok.lite.top)
-    (ReqOld.recFr Pp.req_old) (Pp.edges Pq.ok.lite.elt) Pp.th_new
-    (fun a => Pp.th_nojmp (NoJmp.of_elt Pq.ok.lite.elt a))
+  born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
   shape := fun hS => Pp.shape (Pq.shape hS)
   celKeep := Pq.celKeep.trans Pp.celKeep Pq.bo_le
   parKeep := Pq.parKeep.trans Pp.parKeep Pq.bo_le
   celG := Pp.celG
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
-  chain := fun hs => (Pq.chain hs).seq (Pp.chain Pq.ok.softTop) (Pp.edges Pq.ok.elt) Pq.ok Pp.ok Pq.bo_le
-    (SoftFr.of_rec Pq.ok.softLt (fun o ho c' hc' => by
-      obtain ⟨c, hc, _, _, hk, _, _, hout, _⟩ := Pp.req_old o ho c' hc'
-      exact ⟨c, hc, hk, hout⟩))
-    (fun t ht h1 _ => by
-      have e : t = nq.th.there := ht
-      subst e
-      exact (Pq.own.th h1).lp)
+  chain := fun hs => Pp.chainAfter Pq.ok Pq.bo_le (Pq.chain hs) (fun hn _ => (Pq.own.th hn).lp)
   own := OwnP.trans Pq.own.old Pp.own Pq.bo_le (fun h1 h2 => by
     have e : nex.th.there = nq.th.there := Pp.th_new.resolve_left (by omega)
     rw [e] at h1 ⊢; exact Pq.own.th h1)
@@ -469,17 +460,18 @@ theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   { toPostN1 := Pq.toPostN1.then Pp W hW, fam := hF, names := hN }
 
 /-- **`q` toward a goal with a need, then `p` toward what `q` handed back**: the steps of the families compose
-(`FamP.then`); the other clauses are `PostN.thenG`. -/
+(`FamP.then`); the other clauses are `PostN.thenG`.  At any flag `W`, the same for both parts and for the whole
+(two halves give a half). -/
 theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
-    (Pq : PostN sa s1 laz th region nq) (Pp : PostN s1 sb nq.laz nq.th region nex) :
-    PostN sa sb laz th region nex :=
+    {W : Prop} (Pq : PostN sa s1 laz th region nq W) (Pp : PostN s1 sb nq.laz nq.th region nex W) :
+    PostN sa sb laz th region nex W :=
   Pq.thenG Pp.toPostN1 ((Pq.fam).then (Pp.fam) Pq.re_le)
     ((Pq.names).trans (Pp.names) Pq.re_le Pq.bo_le
       (fun x hx h => (Pq.regs x h).1.resolve_left (by omega))
       (fun ep hep ⟨q, hq, e⟩ => by
         rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩
         · omega
-        · exact ⟨e', he', heq.trans e⟩))
+        · exact ⟨e', he', heq.trans e⟩)) W (fun w => ⟨w, w⟩)
 
 /-! ## 3. The two equations compose -/
 

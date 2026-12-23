@@ -289,7 +289,11 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     · have := (Fh3.regs r hrH).2; omega
     · exact dHT r hrH h
   -- `q` toward the need of the edited noun, and `+copy`
-  obtain ⟨hp7, PP, gb, RUN⟩ := pair_tailN (gul := gul) env code hpre hE hEP rq q hq region PQ1
+  -- the rider form of `PQ1` (one half of `+into` and its sub-call, the need of the other half riding): WAITS
+  -- FOR THE FORM OF `+into` (the twin of the form of `+split`, `RunConsN.lean`), then `VwG.frame` /
+  -- `VwG.rideThen`
+  obtain ⟨hp7, PP, gb, RUN⟩ := pair_tailN (gul := gul) env code hpre hE hEP rq q hq region PQ1.toH
+    (fun hT _ _ => hT.g _ _ _ _ _ _ _ _)
     (fun r hr => ⟨(Fh3.regs r hr).1, by have := (Fh3.regs r hr).2; omega⟩)
     Fh3.nodup
     (fun r hr => by rw [PQ3.cond_old r (Fh3.regs r hr).2]; exact Fh3.ncond r hr)

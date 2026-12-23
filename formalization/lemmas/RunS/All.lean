@@ -75,6 +75,7 @@ import lemmas.RunS.RunMeanKonst
 import lemmas.RunS.RunMeanMono
 import lemmas.RunS.RunMeanSoft
 import lemmas.RunS.RunMede
+import lemmas.RunS.RunMedeNext
 import lemmas.RunS.RunMedeLaw
 import lemmas.RunS.RunMedeSoft
 import lemmas.RunS.RunMedeWalk

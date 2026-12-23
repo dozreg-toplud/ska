@@ -11,11 +11,20 @@
 # is inlined, `+lax-whole` is a callee (table Comp)
 # (the Hoon's pair case calls the trap again on `[%both r-ned ned]`: the twin `kernLoopH` has that recursion,
 # lemmas/Link/Mold/KernNeed.lean; `kernLoop_eq` reads the model through it)
+# (k11) the crash `crashM`, the fold of `[%mov r d]` onto the list, and `kernBoth` opened in `he`
 's6/comp/$/kern-need/$/^0/$': dict(door=True, model='kernLoopH', call='@kernLoopH (TreapMap Hoon.mugF) r ned ops', inline=['re'],
-    extra=['kernBoth'], keeps=True, imports=['lemmas.Link.Mold.PoleList', 'lemmas.Link.Mold.KernNeed'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+    extra=['kernBoth', 'crashM', 'listNoun', 'Pole.toNoun_mov', 'Pole.toNoun_cel', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Tag.mov', 'Tag.cel', 'Tag.hed', 'Tag.tal', 'listNoun_pole_eq_tal', 'listNoun_pole_eq_hed', 'pole_tal_eq_listNoun', 'pole_hed_eq_listNoun'], keeps=True, imports=['lemmas.Link.Mold.PoleList', 'lemmas.Link.Mold.KernNeed', 'lemmas.Link.Mold.Op'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)'],
+    # (k11) the model's `kernBoth` in `he` taken apart into its binds: the premises of the two induction hypotheses
+    alts=["(simp only [kernBoth, re, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right'] at he; (try l2_hyps); (try l2_drops))",
+          "(simp only [crashM, reduceCtorEq, stateT_pure_some] at *)",
+          # (k11) the test `!=(ops-1 ops)` once split: the model's `if ops1 ≠ ops` read with it in the hypotheses
+          "(simp only [*, ne_eq, not_true_eq_false, not_false_eq_true, ↓reduceIte, ite_true, ite_false, if_true, if_false] at *)"]),
 # the gate: the face `r` clashes with the product's binder `r` of the generated statement
 's6/comp/$/kern-need/$': dict(door=True, recursive=False, model='kernLoop', rename={'r': 'src'}, call='kernLoop src ned []',
     open='intro r he gul tr; rw [kernLoop_eq] at he',
+    # (k11) `opaque` (spec-k5.txt) takes precedence over `open` in the generator: the model is read through the twin by
+    # a step of the loop instead (then the trap's link finds its model hypothesis)
+    alts=['(rw [kernLoop_eq] at *)'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 # `+need-from`: the gate tests `%none` before its trap (no derived form); the trap is the model's `fromPath` (it returns
 # at 0 where `+cap` crashes: `h0`, which the gate's model supplies: `needFrom` is `none` at 0); an arm of the door that
@@ -39,6 +48,14 @@
     trap=dict(of='s6/comp/$/mono-try-call/$', res='@uwoo', vars=[('o', '@uwoo'), ('fail', '@uwoo'), ('r', '@uvre'), ('ned', 'need')],
               subj='C {fol} (C {o} (C {fail} (C {r} (C {row:s6/comp/$/mono-try-call/$} (C (C {ned} rest) {door})))))'),
     extra=['jmp0', 'Pole.toNoun', 'Termin.toNoun', 'listNoun', 'crashM', 'Tag.mov', 'Tag.hed', 'Tag.tal', 'Tag.hop', 'Tag.clq'],
+    # (k13) the `%both` case: after the split of `?<  =(r r.ned)` the two emits stand as one `StateT.bind` in a
+    # hypothesis of no name: taken apart into the two steps, so that the link of `+emit` finds each
+    alts=['(simp only [bind, StateT.bind, Option.bind_eq_some_iff, Prod.exists] at *; (try l2_hyps); (try l2_drops))',
+          # the crash of `?<` / `%lax` in the model's hypothesis; the model's `if r = rn` read with the run's split
+          '(simp only [crashM, reduceCtorEq, stateT_pure_some] at *)',
+          # (not `simp only [*] at *`: it turned the two equal facts `hdrop` into `True`)
+          '(simp (disch := assumption) only [if_neg, if_pos] at *)'],
+    imports=['lemmas.Link.Mold.PoleList'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 's6/comp/$/mono-try-call/$': dict(door=True, model='monoTryCall', recursive=False, opaque=True,
     binders='(ned : Need) (opt sub o : Nat)', sample='(C (needNoun ned) (C (A opt) (C (A sub) (A o))))',
@@ -91,5 +108,8 @@
     hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
 's6/comp/$/laze-from-sure/$': dict(model='fromSureS', partial=True, recursive=False, imports=['lemmas.Link.Mold.LazeFromSure'],
     open='intro r he gul tr; have hl1 := fs_layer1 hl2; have h0 := fromSureS_axe he; have hnz := fromSureS_nz he; unfold fromSureS at he',
-    extra=['lfs_empty', 'fs_setOne', '(lfs_run (bp := {row:s6/comp/$/from-sure/$/^0/$}) rfl lib hl2 axe sur.lok h0 hnz)'],
+    extra=['lfs_empty', 'fs_setOne'],
+    # (PIL 10, on track PG's test `S/pg/r2/spec-laze-from-sure-test.txt`) the fold key in place of the extra `lfs_run`:
+    # the gate `|=(x=@ (peg axe x))` is a bell, its link holds at the members of the set only (`fs_peg_gate`)
+    fold=dict(thm='runIn_l2', item=('x', '@'), step='Hoon.pegF axe x', hf='exact minkR_of_nock lib gul tr (fs_peg_gate hl2 _ _ axe p (Nat.pos_of_ne_zero (by omega)) (Nat.pos_of_ne_zero (hnz p hp)))'),
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
