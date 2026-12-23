@@ -22,3 +22,5 @@
 '(list [* id=identity d=datum])': dict(type='List (Sock × (Ana.Ident × Ana.FDatum FinMap))', enc='(listNoun gitElem {})', simp=['listNoun', 'gitElem_mk', 'fdatumNoun_mk', 'fdatumNoun_wut', 'identNoun_inj_iff', 'identNoun_wut'], imports=['lemmas.Link.Mold.Graph']),
 # the answer of `+recursive-call`: `true` is `%rec`, `false` is `%he`
 '(unit [?(%rec %he) identity])': dict(type='Option (Bool × Ana.Ident)', enc='(unitNoun rcNoun {})', simp=['unitNoun_l2_none', 'unitNoun_l2_some'], imports=['lemmas.Link.Mold.Ana']),
+# the registrations of `+cole-match`, typed (their nouns are treaps): a path is its noun
+'(jug path sock)': dict(type='FinMap Noun (FinMap Sock Unit)', enc='(Ana.Treap.toNoun Ana.Treap.setNoun {})', simp=[], imports=['lemmas.Link.Mold.Graph']),

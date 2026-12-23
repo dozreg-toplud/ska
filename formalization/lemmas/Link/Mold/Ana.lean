@@ -59,14 +59,6 @@ theorem colePutM_call (b : Bell) (r : Noun) (c : FinMap Bell Noun) (k : FinMap N
 theorem colePutM_back (b : Bell) (r : Noun) (c : FinMap Bell Noun) (k : FinMap Noun (FinMap Bell Unit)) :
     (colePutM b r ⟨c, k⟩).back = putJuB k r b := rfl
 
-theorem putRing_l2 (lib : Lib) (m : FinMap Bell Noun) (b : Bell) (r gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C by.put.battery (C (C b.toNoun r) (C by.battery (C (Treap.toNoun id m) layer2))))
-      by.put.battery = some (Tone.zero (Treap.toNoun id (Treap.put m b r))) := putByT_l2 lib id m b r gul tr
-
-theorem juPutRing_l2 (lib : Lib) (m : FinMap Noun (FinMap Bell Unit)) (r : Noun) (b : Bell) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C ju.put.battery (C (C r b.toNoun) (C ju.battery (C (Treap.toNoun Treap.setNoun m) layer2))))
-      ju.put.battery = some (Tone.zero (Treap.toNoun Treap.setNoun (putJuB m r b))) := putJuT_l2 lib m r b gul tr
-
 end Link
 end Formalization
 

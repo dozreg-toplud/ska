@@ -1,6 +1,7 @@
 import lemmas.Link.L2Base
 import lemmas.Link.Mold.Identity
 import lemmas.Link.Mold.Nomm
+import lemmas.Link.Mold.Keys
 import lemmas.Link.Lib.MapOps
 import lemmas.Link.Lib.TSet
 import lemmas.Link.StdLib
@@ -65,46 +66,6 @@ theorem fm_empty {κ ν : Type} [DecidableEq κ] [TKey κ] (f : ν → Noun) :
 theorem gutT_nil {κ κ' ν : Type} [DecidableEq κ] [TKey κ] [DecidableEq κ'] [TKey κ'] (f : ν → Noun) (m : FinMap κ (FinMap κ' ν)) (k : κ) :
     ((Treap.get m k).map (Treap.toNoun f)).getD (A 0) = Treap.toNoun f (Treap.gut m k Treap.empty) := by
   rw [← fm_empty (κ := κ') f, gutT_enc]
-
-/-! ## The links of `+by` at the key types of the analysis
-
-`gutByT_l2`, `putByT_l2`, `delByT_l2` (`lemmas/Link/Lib/MapOps.lean`) name a key by `TKey.enc k`, which a rewrite does not
-find in the encoder written out: the same links in the form a run meets. -/
-
-section keys
-
-variable {ν : Type}
-
-theorem gutI_l2 (lib : Lib) (f : ν → Noun) (m : FinMap Ident ν) (k : Ident) (d gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C Pill.by.gut.battery (C (C (identNoun k) d) (C Pill.by.battery (C (Treap.toNoun f m) Pill.layer2))))
-      Pill.by.gut.battery = some (Tone.zero (((Treap.get m k).map f).getD d)) := gutByT_l2 lib f m k d gul tr
-
-theorem gutN_l2 (lib : Lib) (f : ν → Noun) (m : FinMap Noun ν) (k : Noun) (d gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C Pill.by.gut.battery (C (C k d) (C Pill.by.battery (C (Treap.toNoun f m) Pill.layer2))))
-      Pill.by.gut.battery = some (Tone.zero (((Treap.get m k).map f).getD d)) := gutByT_l2 lib f m k d gul tr
-
-theorem delI_l2 (lib : Lib) (f : ν → Noun) (m : FinMap Ident ν) (k : Ident) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C Pill.by.del.battery (C (identNoun k) (C Pill.by.battery (C (Treap.toNoun f m) Pill.layer2))))
-      Pill.by.del.battery = some (Tone.zero (Treap.toNoun f (Treap.del m k))) := delByT_l2 lib f m k gul tr
-
-theorem putI_l2 (lib : Lib) (f : ν → Noun) (m : FinMap Ident ν) (k : Ident) (v : ν) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C Pill.by.put.battery (C (C (identNoun k) (f v)) (C Pill.by.battery (C (Treap.toNoun f m) Pill.layer2))))
-      Pill.by.put.battery = some (Tone.zero (Treap.toNoun f (Treap.put m k v))) := putByT_l2 lib f m k v gul tr
-
-theorem putN_l2 (lib : Lib) (f : ν → Noun) (m : FinMap Noun ν) (k : Noun) (v : ν) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C Pill.by.put.battery (C (C k (f v)) (C Pill.by.battery (C (Treap.toNoun f m) Pill.layer2))))
-      Pill.by.put.battery = some (Tone.zero (Treap.toNoun f (Treap.put m k v))) := putByT_l2 lib f m k v gul tr
-
-theorem putS_l2 (lib : Lib) (f : ν → Noun) (m : FinMap Sock ν) (k : Sock) (v : ν) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C Pill.by.put.battery (C (C k.toNoun (f v)) (C Pill.by.battery (C (Treap.toNoun f m) Pill.layer2))))
-      Pill.by.put.battery = some (Tone.zero (Treap.toNoun f (Treap.put m k v))) := putByT_l2 lib f m k v gul tr
-
-/-- The inner put of `+put:mi`: the entry `[id d]` as the run builds it. -/
-theorem putE_l2 (lib : Lib) (m : FinMap Sock (Ident × FDatum FinMap)) (k : Sock) (i : Ident) (d : FDatum FinMap) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C Pill.by.put.battery (C (C k.toNoun (C (identNoun i) d.toNoun)) (C Pill.by.battery (C (Treap.toNoun entryNoun m) Pill.layer2))))
-      Pill.by.put.battery = some (Tone.zero (Treap.toNoun entryNoun (Treap.put m k (i, d)))) := putByT_l2 lib entryNoun m k (i, d) gul tr
-
-end keys
 
 /-! ## `+git:mi`: its loop over the entries -/
 

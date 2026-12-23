@@ -250,8 +250,8 @@ theorem dirty_gate (regsNoun : R → Noun) (K : Noun) {x : Noun} (hK : slot? 31 
       | some ce => decide ((Treap.gut ticks m (0, 0)).1 ≤ (Treap.gut ticks ce.id (0, 0)).2)
       | none => false)
     (Treap.setNoun dc) (Tree.of_isSet (FinMap.isSet_setNoun dc)) (by
-      intro x hx
-      obtain ⟨ce, -, rfl⟩ := (mem_preorder_setNoun dc x).1 hx
+      intro y hy
+      obtain ⟨ce, -, rfl⟩ := (mem_preorder_setNoun dc y).1 hy
       refine (dirty_test _ _ _ _ _ _ _ _ _ _ _ _ hK hx hl1 ticks ce).trans ?_
       simp only [FinMap.decode?_enc])
   have hp := any_preorder_setNoun dc
