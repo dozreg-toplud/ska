@@ -736,7 +736,8 @@ theorem collapse_gate_soft (N r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (
     refine ⟨⟨fun _ => [], ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ x hx => (by cases hx),
       fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
       fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx),
-      fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx)⟩,
+      fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx),
+      ⟨fun _ _ => opsCel_nil, fun k e (h : HoonMap.get g1.cond k = some e) => Or.inl (hc1 ▸ h)⟩⟩,
       fun _ y hy => (by cases hy)⟩,
       Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
@@ -846,7 +847,16 @@ theorem collapse_gate_soft (N r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (
           rw [List.mem_singleton.1 hx']
           have hq := hL _ (List.mem_singleton.2 rfl) p hp ho.symm
           exact sureRequireLook_norm h3' hq.1 hq.2
-        · rw [if_neg ho] at hx'; cases hx')⟩, ?_⟩, ?_, ?_⟩
+        · rw [if_neg ho] at hx'; cases hx'),
+      ⟨fun _ _ => opsCel_nil, fun k e (hk : HoonMap.get (HoonMap.put g1.cond g1.re (r, tag)) k = some e) => by
+        rw [HoonMap.get_put] at hk
+        split at hk
+        · cases hk
+          refine Or.inr ?_
+          show HoonMap.get (HoonMap.put g1.cond g1.re (r, tag)) r = none
+          rw [HoonMap.get_put, if_neg (by have := hJ.1; omega), hc1]
+          exact hJ.2
+        · exact Or.inl (hc1 ▸ hk)⟩⟩, ?_⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]
