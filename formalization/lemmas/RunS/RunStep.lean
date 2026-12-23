@@ -1,6 +1,7 @@
 import lemmas.RunS.RunFlow
 import lemmas.RunS.RunCopyNeed
 import lemmas.RunS.RunEpiPath
+import lemmas.RunS.RunBlkShape
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -64,6 +65,9 @@ structure Step (g g' : Gen TM) (T : Nat → Prop) (Tg : List Nat → Prop) : Pro
   /-- (EPI-DOM), since 2026-12-21: the edges of a step.  Every new block has its home in an old block (`EJ` with
   no target: a step makes no block of a spine).  It asks of the soft calls only that they are at labels. -/
   edg : ∀ s : GenSf TM, s.g = g → GOK g → SoftLt s → EJ g.bo s ⟨g', s.soft, s.sofp⟩ (fun _ => False)
+  /-- (BLK-SHAPE), since 2026-12-23 (run 43): a step keeps the shape of the blocks (`BlkShape`,
+  `RunBlkShape.lean`) -/
+  shp : GOK g → ∀ s s' : GenSf TM, s.g = g → s'.g = g' → BlkShape s → BlkShape s'
 
 /-- (JUMPS) of a step, with the soft calls kept. -/
 theorem Step.noJmp {g g' : Gen TM} {T : Nat → Prop} {Tg : List Nat → Prop} (h : Step g g' T Tg)
@@ -150,7 +154,7 @@ theorem Step.ok {g g' : Gen TM} {T : Nat → Prop} {Tg : List Nat → Prop} (h :
 theorem Step.refl (g : Gen TM) (hd : g.drop = false) (T : Nat → Prop) (Tg : List Nat → Prop) : Step g g T Tg :=
   ⟨hd, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ _ _ => rfl,
     fun _ b h => ⟨b, h, rfl⟩, fun s e hs _ => by subst e; exact hs, fun _ _ h => h,
-    fun s e hg hs => by subst e; exact EJ.refl (hg.elt hs) _⟩
+    fun s e hg hs => by subst e; exact EJ.refl (hg.elt hs) _, fun _ s s' e e' h => h.same (by rw [e', e])⟩
 
 /-- Two steps one after the other: the second changes, among the blocks of the first state, only blocks of `T`. -/
 theorem Step.trans {g g1 g2 : Gen TM} {T T' : Nat → Prop} {Tg : List Nat → Prop} (h1 : Step g g1 T Tg)
@@ -168,7 +172,7 @@ theorem Step.trans {g g1 g2 : Gen TM} {T T' : Nat → Prop} {Tg : List Nat → P
       have := hs u c hc hk
       rw [e] at this
       exact ⟨Nat.lt_of_lt_of_le this.1 h1.bo_le, Nat.lt_of_lt_of_le this.2 h1.bo_le⟩)) h1.bo_le
-      (fun _ hf => hf.elim)⟩
+      (fun _ hf => hf.elim), fun hg s s' e e' h => h2.shp (h1.ok hg) ⟨g1, s.soft, s.sofp⟩ s' rfl e' (h1.shp hg s _ e rfl h)⟩
   · intro x hx
     rw [h2.tags x (Nat.lt_of_lt_of_le hx h1.bo_le), h1.tags x hx]
   · intro k hk
@@ -193,7 +197,7 @@ theorem Step.mono {g g' : Gen TM} {T T' : Nat → Prop} {Tg Tg' : List Nat → P
     fun k e hk => (h.cond_new k e hk).elim Or.inl (fun ⟨a, b, c, d⟩ => Or.inr ⟨a, b, c, hTg _ d⟩),
     fun x hx hn => h.frame x hx (fun ht => hn (hT x hx ht)), h.keep,
     fun s e hs hn => h.okS s e hs (fun x hx ht => hn x hx (hT x hx ht)), h.jmp,
-    h.edg⟩
+    h.edg, h.shp⟩
 
 /-- A block whose registers are below `N`, read through two proxy maps that are the same below `N`. -/
 theorem renBlob_cond {c c' : TM (Nat × List Nat)} {N : Nat} (hc : ∀ k, k < N → HoonMap.get c' k = HoonMap.get c k)
@@ -261,7 +265,7 @@ theorem step_re (g : Gen TM) (hd : g.drop = false) (T : Nat → Prop) (Tg : List
   ⟨hd, Nat.le_succ _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ _ _ => rfl,
     fun _ b h => ⟨b, h, rfl⟩, fun s e hs _ => by
       subst e; exact StOK_prep hs (Prep.re s.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp) (NoPl.nil _), fun _ _ h => h,
-    fun s e hg hs => by subst e; exact EJ.same (hg.elt hs) _ rfl rfl⟩
+    fun s e hg hs => by subst e; exact EJ.same (hg.elt hs) _ rfl rfl, fun _ s s' e e' h => h.same (by rw [e', e])⟩
 
 /-- `+proxy` that returns: the block has a tag, the proxy is the next register, and it is recorded. -/
 theorem proxy_inv {r o p : Nat} {g g' : Gen TM} (h : proxy r o g = some (p, g')) (hd : g.drop = false) :
@@ -283,7 +287,7 @@ theorem step_proxy (g : Gen TM) (hok : GOK g) (r : Nat) (hr : r < g.re) (tag : L
     (Tg : List Nat → Prop) (hTg : Tg tag) :
     Step g { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, tag) } T Tg := by
   refine ⟨hok.nodrop, Nat.le_succ _, Nat.le_refl _, fun _ _ => rfl, ?_, ?_, fun _ _ _ => rfl,
-    fun _ b h => ⟨b, h, rfl⟩, ?_, fun _ _ h => h, fun s e hg hs => by subst e; exact EJ.same (hg.elt hs) _ rfl rfl⟩
+    fun _ b h => ⟨b, h, rfl⟩, ?_, fun _ _ h => h, fun s e hg hs => by subst e; exact EJ.same (hg.elt hs) _ rfl rfl, fun _ s s' e e' h => h.same (by rw [e', e])⟩
   · intro k hk
     show HoonMap.get (HoonMap.put g.cond g.re (r, tag)) k = _
     rw [HoonMap.get_put, if_neg (by omega)]
@@ -364,7 +368,7 @@ theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g 
       rw [HoonMap.get_put]
       split
       · next hx => subst hx; rw [hb0]; rfl
-      · rfl⟩,
+      · rfl, fun _ s s' e e' hS => by subst e; exact hS.prepB hP (by rw [e'])⟩,
     rfl, rfl, rfl, ?_⟩
   · intro x _ hn
     show HoonMap.get (HoonMap.put g.blocks o _) x = _

@@ -418,7 +418,8 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
   have hpro : pro < s1.g.re := hG.regs pro (by rw [lazyRegs_ofSure]; simp [flattenNeed])
   have X0 : CallExt s1 (emitS (reS (reS s1))
       ⟨[], [Pole.spy (s1.g.re + 1) s1.g.re pro], Termin.hop (jmp0 out)⟩) region := by
-    refine ((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_
+    refine ((CallExt.refl hok region).re.re).emit (hNew := newOK_hop (t := jmp0 out) List.nodup_nil rfl (by simp [jmp0])
+      (jmpOK_nil rfl (par_nil_of_unp hG.th_blk))) _ ?_ ?_ ?_ ?_
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact hout

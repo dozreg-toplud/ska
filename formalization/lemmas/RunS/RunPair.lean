@@ -92,6 +92,8 @@ structure CallExt (s1 s3 : GenSf TM) (region : List Nat) : Prop where
   tags : ∀ o, o < s1.g.bo → HoonMap.get s3.g.tags o = HoonMap.get s1.g.tags o
   /-- (OWN), since 2026-12-20: the frame.  A call that the blocks open has `last` and `plain` at new blocks. -/
   owns : Owns s1 s3
+  /-- (BLK-SHAPE), since 2026-12-23 (run 43): the blocks of the step keep the shape of the blocks -/
+  shape : BlkShape s1 → BlkShape s3
 
 /-- **`CallExt` but for the labels `ex` in the frame of (OWN)** (since 2026-12-21, run 34): what the birth of a
 call changes.  The record of a deferred `%mean` names an old block, its epilogue, so the frame of (OWN) across
@@ -108,20 +110,22 @@ structure CallExtX (ex : Nat → Prop) (s1 s3 : GenSf TM) (region : List Nat) : 
     HoonMap.get s1.g.cond k = some e ∨ (s1.g.re ≤ k ∧ region <:+ e.2)
   tags : ∀ o, o < s1.g.bo → HoonMap.get s3.g.tags o = HoonMap.get s1.g.tags o
   owns : OwnsX ex s1 s3
+  /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
+  shape : BlkShape s1 → BlkShape s3
 
 theorem CallExt.toX {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 region) (ex : Nat → Prop) :
     CallExtX ex s1 s3 region :=
-  ⟨X.ok, X.bo_le, X.re_le, X.frame, X.soft_old, X.sofp_old, X.cond_old, X.cond, X.tags, X.owns.toX ex⟩
+  ⟨X.ok, X.bo_le, X.re_le, X.frame, X.soft_old, X.sofp_old, X.cond_old, X.cond, X.tags, X.owns.toX ex, X.shape⟩
 
 theorem CallExtX.mono {ex ex' : Nat → Prop} {s1 s3 : GenSf TM} {region : List Nat}
     (h : ∀ o, ex o → ex' o) (X : CallExtX ex s1 s3 region) : CallExtX ex' s1 s3 region :=
   ⟨X.ok, X.bo_le, X.re_le, X.frame, X.soft_old, X.sofp_old, X.cond_old, X.cond, X.tags,
-    fun o ho hx ha => X.owns.1 o ho (fun hx' => hx (h o hx')) ha, X.owns.2⟩
+    ⟨fun o ho hx ha => X.owns.1 o ho (fun hx' => hx (h o hx')) ha, X.owns.2⟩, X.shape⟩
 
 /-- No old label is taken: the plain frame. -/
 theorem CallExtX.ext {ex : Nat → Prop} {s1 s3 : GenSf TM} {region : List Nat} (X : CallExtX ex s1 s3 region)
     (hex : ∀ o, o < s1.g.bo → ¬ ex o) : CallExt s1 s3 region :=
-  ⟨X.ok, X.bo_le, X.re_le, X.frame, X.soft_old, X.sofp_old, X.cond_old, X.cond, X.tags, X.owns.owns hex⟩
+  ⟨X.ok, X.bo_le, X.re_le, X.frame, X.soft_old, X.sofp_old, X.cond_old, X.cond, X.tags, X.owns.owns hex, X.shape⟩
 
 /-- **(PAST) at one run**: after `+past`, the code from the need handed back does what the code from the need
 before `+past` does, for riders and frames that are old for the state `sa` in which the run toward the goal's
@@ -244,7 +248,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (∀ surG : Sure LS, Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False) →
       Names s1 s7 (fun x => x ∈ lazyRegs (ofSure surG))
         (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) ∧
-    (SoftTop s1 → ChainN s1.g.bo s7) := by
+    (SoftTop s1 → ChainN s1.g.bo s7) ∧ (BlkShape s1 → BlkShape s7) := by
   have noE : ∀ {sur : Sure LS} {x : Req}, x ∈ entries (A 0) (ofSure sur) whole → False := fun hx => by cases hx
   have noB : ∀ {s : GenSf TM} {sur : Sure LS} {o : Nat}, SoftBlk s (ofSure sur) o → False :=
     fun ⟨_, hy, _⟩ => noE hy
@@ -534,13 +538,14 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           · exact absurd (rSub x h).1 (by omega)
           · exact absurd (rFol x h).1 (by omega))
         (fun _ _ h => h)).wide (fun _ _ h => h) (fun _ _ h => h.elim)
+  have ST : BlkShape s1 → BlkShape s7 := fun hS => L.shape (PP.shape (PQ.shape (X.shape hS)))
   refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' hE hN hB hFX hNm => ⟨⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
       fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩,
-      fun hs => BT (hB hs), CT⟩, fun hG => FX surG (hFX) hG, NX surG (hNm)⟩, ?_, ?_, PN0, JT,
+      fun hs => BT (hB hs), CT, ST⟩, fun hG => FX surG (hFX) hG, NX surG (hNm)⟩, ?_, ?_, PN0, JT,
     L.th_nojmp (NoJmp.of_ge PP.ok hth7), ET, BT, FX,
     fun surG thG hJ hD hG' hE hN hB => ⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
       fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩,
-      fun hs => BT (hB hs), CT⟩, NX, CT⟩
+      fun hs => BT (hB hs), CT, ST⟩, NX, CT, ST⟩
   · -- the class of the need handed back
     intro x hx
     cases hs : HoonMap.get s7.sofp x.o with

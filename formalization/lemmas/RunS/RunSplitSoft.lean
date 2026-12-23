@@ -1504,7 +1504,7 @@ theorem split_ej {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat
     (hnew : ∃ b, HoonMap.get (unpM s'.g) s.g.bo = some b ∧ b.par = []) :
     EJ s.g.bo s s' (fun t => t = nex.th.there) := by
   obtain ⟨_, T, M, _⟩ := splitLS_splW h hok
-  exact EJ.hopFin hok nex.th hth M.finKeep hso keep hnew
+  exact EJ.hopFin hok nex.th hth M.finKeep.fin hso keep hnew
 
 /-- (TH-NOJMP) of `+split`, since 2026-12-20: a label that is not the target of the need is a jump target only
 if it was one. -/
@@ -1514,6 +1514,15 @@ theorem split_noJmp {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : 
   obtain ⟨_, T, M, _⟩ := splitLS_splW h hok
   have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (fun hm => ht (List.mem_singleton.1 hm))
   exact j1.finKeep M.finKeep hso
+
+/-- **(BLK-SHAPE) of `+split`** (Fable 5.2, run 43): the new block hops without arguments to the target of the
+need, which is no block with parameters, and every other block keeps its parameters and its terminator. -/
+theorem split_shape {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (hth : nex.th.there < s.g.bo)
+    (ha : nex.th.args = []) (hb : NoPar s nex.th.there) (hS : BlkShape s) : BlkShape s' := by
+  obtain ⟨_, T, M, _⟩ := splitLS_splW h hok
+  have h1 : BlkShape (hopS s nex.th) := hS.emitHop hok.toLab [] ha hth hb
+  exact h1.keep M.finKeep
 
 /-! ## (DEFS) and (ONCE) of `+split` (since 2026-12-17, Fable) -/
 

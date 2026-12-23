@@ -61,6 +61,7 @@ variable {gul : Noun}
 theorem PostN1.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
     (P : PostN1 sa sb laz th region nex) {R : Nat} (hR : R ≤ sa.g.re) :
     PostN1 (rew sa R) sb laz th region nex where
+  shape := fun hS => P.shape (hS.same rfl)
   defs := P.defs.base (sa := rew sa R) hR rfl rfl rfl
   once := P.once
   ok := P.ok

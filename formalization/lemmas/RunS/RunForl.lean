@@ -309,8 +309,8 @@ theorem forl_run {s : GenSf TM} (hok : StOK s) (r o : Nat) (b : Blob)
 theorem forlS_names {sa s : GenSf TM} {R E : Nat → Prop} (h : Names sa s R E) (hre : sa.g.re ≤ s.g.re)
     (hbo : sa.g.bo ≤ s.g.bo) (hok : StOK s) (r o : Nat) (ho : o < s.g.bo)
     (hso : HoonMap.get s.soft o = none) (hr : r < s.g.re) : Names sa (forlS s r o) R E := by
-  have X1 : CallExt s (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩) [] := by
-    refine ((CallExt.refl hok []).re.re).emit _ ?_ ?_ ?_ ?_
+  have X1 : StOK (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩) := by
+    refine StOK_emit (StOK_re (StOK_re hok)) _ ?_ ?_ ?_ ?_
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact ho
@@ -323,9 +323,9 @@ theorem forlS_names {sa s : GenSf TM} {R E : Nat → Prop} (h : Names sa s R E) 
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact hso
-  have X2 : CallExt s (emitS (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
-      ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩) [] := by
-    refine X1.emit _ ?_ ?_ ?_ ?_
+  have X2 : StOK (emitS (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
+      ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩) := by
+    refine StOK_emit X1 _ ?_ ?_ ?_ ?_
     · intro t ht
       simp [finTargets] at ht
       show t < s.g.bo + 1
@@ -344,11 +344,11 @@ theorem forlS_names {sa s : GenSf TM} {R E : Nat → Prop} (h : Names sa s R E) 
   have N0 : Names sa (reS (reS s)) R E := h.sameR rfl (fun _ => rfl) rfl
   have N1 := N0.emitAfter (StOK_re (StOK_re hok)) hbo ⟨[r], [], Termin.hop (jmp0 o)⟩
     (fun x hx => by simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx)
-  have N2 := N1.emitAfter X1.ok (by show sa.g.bo ≤ s.g.bo + 1; omega)
+  have N2 := N1.emitAfter X1 (by show sa.g.bo ≤ s.g.bo + 1; omega)
     ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩ (fun x hx => Or.inl (by
       have e : x = s.g.re := by simpa [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] using hx
       rw [e]; exact Nat.le_trans hre (Nat.le_of_eq (unproxy_ge hok (Nat.le_refl _)).symm)))
-  exact N2.emitAfter X2.ok (by show sa.g.bo ≤ s.g.bo + 1 + 1; omega)
+  exact N2.emitAfter X2 (by show sa.g.bo ≤ s.g.bo + 1 + 1; omega)
     ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.hop ⟨[some (s.g.re + 1)], s.g.bo⟩⟩ (fun x hx => Or.inl (by
       have e : x = s.g.re + 1 := by simpa [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] using hx
       rw [e]; exact Nat.le_trans (Nat.le_succ_of_le hre) (Nat.le_of_eq (unproxy_ge hok (Nat.le_succ _)).symm)))
@@ -358,8 +358,8 @@ theorem forlS_fam {s : GenSf TM} (hok : StOK s) (r o : Nat) (ho : o < s.g.bo)
     (hso : HoonMap.get s.soft o = none) (hr : r < s.g.re) (hH : FamHome s)
     (hrf : NoFam s r) (hrc : HoonMap.get s.g.cond r = none) :
     FamHome (forlS s r o) ∧ FamFr s (forlS s r o) ∧ FamKeep s (forlS s r o) := by
-  have X1 : CallExt s (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩) [] := by
-    refine ((CallExt.refl hok []).re.re).emit _ ?_ ?_ ?_ ?_
+  have X1 : StOK (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩) := by
+    refine StOK_emit (StOK_re (StOK_re hok)) _ ?_ ?_ ?_ ?_
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact ho
@@ -372,9 +372,9 @@ theorem forlS_fam {s : GenSf TM} (hok : StOK s) (r o : Nat) (ho : o < s.g.bo)
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact hso
-  have X2 : CallExt s (emitS (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
-      ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩) [] := by
-    refine X1.emit _ ?_ ?_ ?_ ?_
+  have X2 : StOK (emitS (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
+      ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩) := by
+    refine StOK_emit X1 _ ?_ ?_ ?_ ?_
     · intro t ht
       simp [finTargets] at ht
       show t < s.g.bo + 1
@@ -394,21 +394,43 @@ theorem forlS_fam {s : GenSf TM} (hok : StOK s) (r o : Nat) (ho : o < s.g.bo)
     (by show s.g.re ≤ s.g.re + 1 + 1; omega) ⟨[r], [], Termin.hop (jmp0 o)⟩
     (fun x hx => by simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx)
     (fun x hx => by rw [List.mem_singleton.1 hx, unproxy_fix hrc]; exact Or.inr hrf)
-  obtain ⟨a2, f2, k2⟩ := a1.emitRe X1.ok X1.ok rfl (fun _ => rfl) rfl (Nat.le_refl _)
+  obtain ⟨a2, f2, k2⟩ := a1.emitRe X1 X1 rfl (fun _ => rfl) rfl (Nat.le_refl _)
     ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩ (fun x hx => Or.inr (by
       have e : x = s.g.re := by simpa [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] using hx
       rw [e]; exact k1.noFam (NoFam.unp_ge hok (Nat.le_refl _))))
-  obtain ⟨a3, f3, k3⟩ := a2.emitRe X2.ok X2.ok rfl (fun _ => rfl) rfl (Nat.le_refl _)
+  obtain ⟨a3, f3, k3⟩ := a2.emitRe X2 X2 rfl (fun _ => rfl) rfl (Nat.le_refl _)
     ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.hop ⟨[some (s.g.re + 1)], s.g.bo⟩⟩ (fun x hx => Or.inr (by
       have e : x = s.g.re + 1 := by simpa [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] using hx
       rw [e]; exact k2.noFam (k1.noFam (NoFam.unp_ge hok (Nat.le_succ _)))))
   exact ⟨a3, (f1.trans f2 (by show s.g.re ≤ s.g.re + 1 + 1; omega)).trans f3
     (by show s.g.re ≤ s.g.re + 1 + 1; omega), (k1.trans k2).trans k3⟩
 
+/-- The two blocks of `+forl` that load the loobean have no parameters. -/
+theorem forlS_noPar (s : GenSf TM) (r o : Nat) :
+    NoPar (forlS s r o) (s.g.bo + 1) ∧ NoPar (forlS s r o) (s.g.bo + 2) :=
+  ⟨(NoPar.self (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
+      ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩ rfl).emitS
+      (by show s.g.bo + 1 < s.g.bo + 1 + 1; omega) _,
+    NoPar.self (emitS (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
+      ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩)
+      ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.hop ⟨[some (s.g.re + 1)], s.g.bo⟩⟩ rfl⟩
+
 /-- The state after `+forl` only adds blocks and registers. -/
 theorem forlS_ext {s : GenSf TM} (hok : StOK s) (region : List Nat) (r o : Nat) (ho : o < s.g.bo)
-    (hso : HoonMap.get s.soft o = none) (hr : r < s.g.re) : CallExt s (forlS s r o) region := by
-  refine ((((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_).emit _ ?_ ?_ ?_ ?_).emit _ ?_ ?_ ?_ ?_
+    (hso : HoonMap.get s.soft o = none) (hr : r < s.g.re) (hob : NoPar s o) : CallExt s (forlS s r o) region := by
+  have N1 : NewOK (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩ :=
+    newOK_hop (t := jmp0 o) (by simp) rfl (by simp [jmp0]) (jmpOK_nil rfl hob)
+  have N2 : NewOK (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
+      ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩ :=
+    newOK_hop (t := ⟨[some s.g.re], s.g.bo⟩) List.nodup_nil rfl (by simp)
+      (jmpOK_blk (b2 := ⟨[r], [], Termin.hop (jmp0 o)⟩) (by simp [emitS, reS, HoonMap.get_put]) rfl)
+  have N3 : NewOK (emitS (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩)
+      ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩)
+      ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.hop ⟨[some (s.g.re + 1)], s.g.bo⟩⟩ :=
+    newOK_hop (t := ⟨[some (s.g.re + 1)], s.g.bo⟩) List.nodup_nil rfl (by simp)
+      (jmpOK_blk (b2 := ⟨[r], [], Termin.hop (jmp0 o)⟩) (by simp [emitS, reS, HoonMap.get_put]) rfl)
+  refine ((((CallExt.refl hok region).re.re).emit (hNew := N1) _ ?_ ?_ ?_ ?_).emit (hNew := N2) _ ?_ ?_ ?_ ?_).emit
+    (hNew := N3) _ ?_ ?_ ?_ ?_
   · intro t ht
     simp [finTargets, jmp0] at ht
     rw [ht]; exact ho

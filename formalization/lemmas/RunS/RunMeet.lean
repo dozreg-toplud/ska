@@ -119,7 +119,7 @@ theorem step_cond {g g2 : Gen TM} {Tg : List Nat → Prop} (hok : GOK g)
   have ht : g2.tags = g.tags := by rw [hrest]
   refine ⟨by rw [hd]; exact hok.nodrop, hre, by rw [hbo]; exact Nat.le_refl _, fun _ _ => by rw [ht], hco, hcn,
     fun _ _ _ => by rw [hb], fun x b h => ⟨b, by rw [hb]; exact h, rfl⟩, ?_, fun _ _ h => by rw [hb]; exact h,
-    fun s e hg hs => by subst e; exact EJ.same (hg.elt hs) _ hb rfl⟩
+    fun s e hg hs => by subst e; exact EJ.same (hg.elt hs) _ hb rfl, fun _ s s' e e' hS => hS.same (by rw [e', e, hb])⟩
   intro s hsg hs _
   have hb' : g2.blocks = s.g.blocks := by rw [hb, hsg]
   obtain ⟨rank, hr, hrS⟩ := hs.acyc

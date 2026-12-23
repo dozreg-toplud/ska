@@ -298,6 +298,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   refine ⟨hpre.same L.soft hp6, fun surG thG hJ hXd hG' hEJ hNJ hBo hFX hNm => ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
+        shape := fun hS => L.shape (PP.shape (PQ.shape (X.shape hS)))
         names := ((((hNm).trans (PQ.names) r13 b13
             (fun x hx h => by rw [lazyRegs_ofSure] at h; exact absurd (hQr x h) (by omega))
             (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)).trans (PP.names) (by omega) (by omega)
@@ -841,13 +842,13 @@ theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : ou
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
     (hsl : sureNoLax sur = true) (hbv : bl.less ≠ Sock.void)
     (hpl0 : ∀ c : SoftCall, c.b = bl → c.rin = rin → c.key = key → pl = softCallP c (flattenNeed subNed) pro)
-    (hpn : HoonMap.get s1.g.cond pro = none) :
+    (hpn : HoonMap.get s1.g.cond pro = none) (houtb : NoPar s1 out) :
     CallExt s1 (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
       (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region) region := by
   refine born_ext hok _ ?_ ?_ ?_ _ ?_ hv (fun _ => hpro) rfl region
     (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact houts) rfl hnd hsc hsl hbv
     (fun _ => by rw [hpl0 (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) rfl rfl rfl]; rfl)
-    (fun hk => by cases hk) (Nat.zero_le 2) (fun _ => hpn) (fun hk => by cases hk)
+    (fun hk => by cases hk) (Nat.zero_le 2) (fun _ => hpn) (fun hk => by cases hk) (fun _ => houtb)
   · intro t ht
     simp [finTargets, jmp0] at ht
     rw [ht]; exact hout
@@ -925,7 +926,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     rw [hs3]
     exact born_ext_call hok1 out pro hout hre1 pl b subNed
       (fun x hx => by have := (hreg x hx).2; omega) hpl rin _ aux ckey region hso hnd hsc
-      (hen.surNoLax b _ hneed) (hen.bell b _ hneed) hpl0 hpc
+      (hen.surNoLax b _ hneed) (hen.bell b _ hneed) hpl0 hpc (par_nil_of_unp MID.blk)
   have X : CallExt (rew s1 sa.g.re) s3 region := X0.rew (by omega)
   rw [← hs3] at h4
   have hbo3 : s3.g.bo = s1.g.bo + 5 := by rw [hs3]; rfl
@@ -2078,7 +2079,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       (fun h0 => by simp [newRec] at h0) rfl region
       (by intro t ht; rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht) rfl hnd hsc
       (hen.surNoLax b _ hneed) (hen.bell b _ hneed) (fun hk => by cases hk) (fun hk => by cases hk)
-      (Nat.le_succ 1) (fun hk => by cases hk) (fun _ => rfl)
+      (Nat.le_succ 1) (fun hk => by cases hk) (fun _ => rfl) (fun h1 => absurd rfl h1)
     · intro t ht
       rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht
     · intro x hx

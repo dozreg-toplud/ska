@@ -474,15 +474,92 @@ theorem cutRk_1 (B : Nat) : cutRk B (B + 1) = 3 := by simp [cutRk]
 theorem cutRk_3 (B : Nat) : cutRk B (B + 3) = 2 := by simp [cutRk]
 theorem cutRk_2 (B : Nat) : cutRk B (B + 2) = 1 := by simp [cutRk]
 
+/-- (BLK-SHAPE) the cut of `+meet-lax` (`cutG`): the block `o` (without parameters, `meetLax_open`) is cut: `o`
+hops to the test of the flag, the test goes to two blocks that hop with the registers of their copy of the need
+to the join, the join hops to the block that holds what `o` held.  Owed by the caller: the registers of the need
+are distinct; `arity` is `Shape.length`. -/
+theorem cutG_shape {s s' : GenSf TM} (h : BlkShape s) (hok : Lab s) {o : Nat} {b : Blob}
+    {tag : List Nat} {g : Nat} {t t0 t1 : Need} {R : Nat}
+    (e : s'.g.blocks = (cutG s.g o b tag g t t0 t1 R).blocks)
+    (hb : HoonMap.get s.g.blocks o = some b) (hbp : b.par = []) (hnd : (flattenNeed t).Nodup)
+    (sh0 : Shape t0 t) (sh1 : Shape t1 t) :
+    BlkShape s' := by
+  have ho : o < s.g.bo := (hok o b hb).1
+  have gb := fun x => (congrArg (fun m => HoonMap.get m x) e).trans (cutG_blocks s.g o b tag g t t0 t1 R x)
+  have nsm : ∀ l : List Nat, Option.none ∉ l.map some := by
+    intro l hm
+    obtain ⟨x, _, hx⟩ := List.mem_map.1 hm
+    cases hx
+  have g2 : HoonMap.get s'.g.blocks (s.g.bo + 2) = some ⟨[], b.body, b.fin⟩ := by
+    rw [gb, if_neg (by omega), if_pos rfl]
+  have g4 : HoonMap.get s'.g.blocks (s.g.bo + 4) = some ⟨[], [], Termin.brz R (jmp0 s.g.bo) (jmp0 (s.g.bo + 1))⟩ := by
+    rw [gb, if_neg (by omega), if_neg (by omega), if_pos rfl]
+  have g1 : HoonMap.get s'.g.blocks (s.g.bo + 1) =
+      some ⟨[], [], Termin.hop ⟨(flattenNeed t1).map some, s.g.bo + 3⟩⟩ := by
+    rw [gb, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+  have g0 : HoonMap.get s'.g.blocks s.g.bo =
+      some ⟨[], [], Termin.hop ⟨(flattenNeed t0).map some, s.g.bo + 3⟩⟩ := by
+    rw [gb, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+  have g3 : HoonMap.get s'.g.blocks (s.g.bo + 3) = some ⟨flattenNeed t, [], Termin.hop (jmp0 (s.g.bo + 2))⟩ := by
+    rw [gb, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      if_pos rfl]
+  have nil : ∀ {k : Nat} {bk : Blob}, HoonMap.get s'.g.blocks k = some bk → bk.par = [] →
+      ∀ b2, HoonMap.get s'.g.blocks k = some b2 → b2.par = [] := by
+    intro k bk hk hp b2 h2
+    rw [hk] at h2
+    cases h2
+    exact hp
+  refine h.cut hok o b hb ?_ ?_
+  · intro x hx
+    rw [gb]
+    repeat' split
+    all_goals first
+      | rfl
+      | exact hx
+  · intro x bx hg
+    rw [gb] at hg
+    split at hg
+    · rename_i ex
+      cases hg
+      exact Or.inr ⟨Or.inl ⟨ex, rfl⟩, Or.inr (newOK_hop (t := ⟨[], s.g.bo + 4⟩) (by rw [hbp]; exact List.nodup_nil)
+        rfl (by simp) (jmpOK_nil rfl (nil g4 rfl)))⟩
+    · split at hg
+      · cases hg
+        exact Or.inr ⟨Or.inr (by omega), Or.inl ⟨List.nodup_nil, rfl⟩⟩
+      · split at hg
+        · cases hg
+          exact Or.inr ⟨Or.inr (by omega), Or.inr (newOK_two (z := jmp0 s.g.bo) (o := jmp0 (s.g.bo + 1))
+            List.nodup_nil rfl rfl rfl (nil g0 rfl) (nil g1 rfl))⟩
+        · split at hg
+          · cases hg
+            exact Or.inr ⟨Or.inr (by omega), Or.inr (newOK_hop (t := ⟨(flattenNeed t1).map some, s.g.bo + 3⟩)
+              List.nodup_nil rfl (nsm _) (jmpOK_blk g3 (by simp [sh1.length])))⟩
+          · split at hg
+            · cases hg
+              exact Or.inr ⟨Or.inr (by omega), Or.inr (newOK_hop (t := ⟨(flattenNeed t0).map some, s.g.bo + 3⟩)
+                List.nodup_nil rfl (nsm _) (jmpOK_blk g3 (by simp [sh0.length])))⟩
+            · split at hg
+              · cases hg
+                exact Or.inr ⟨Or.inr (by omega), Or.inr (newOK_hop (t := jmp0 (s.g.bo + 2)) hnd rfl
+                  (by simp [jmp0]) (jmpOK_nil rfl (nil g2 rfl)))⟩
+              · rename_i ex _ _ _ _ _
+                exact Or.inl ⟨ex, hg⟩
+
 /-- **The step of the blocks of `+meet-lax`.** -/
 theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t t0 t1 : Need} {R : Nat}
     {j0 : Jmp} (hok : GOK G) (ho : o < G.bo) (htag : HoonMap.get G.tags o = some tag)
     (hb : HoonMap.get G.blocks o = some b) (hpar : b.par = []) (hfin : b.fin = Termin.hop j0) (hg : g < G.re)
     (hR : G.re ≤ R) (ht : ∀ x ∈ flattenNeed t, x < G.re)
-    (hfresh : ∀ x, x ∈ flattenNeed t0 ∨ x ∈ flattenNeed t1 → G.re ≤ x ∧ x < R) :
+    (hfresh : ∀ x, x ∈ flattenNeed t0 ∨ x ∈ flattenNeed t1 → G.re ≤ x ∧ x < R)
+    (hnd : (flattenNeed t).Nodup) (sh0 : Shape t0 t) (sh1 : Shape t1 t) :
     Step G (cutG G o b tag g t t0 t1 R) (· = o) (fun tg => HoonMap.get G.tags o = some tg) := by
   have hd := hok.nodrop
-  refine ⟨hd, by show G.re ≤ R + 1; omega, by show G.bo ≤ G.bo + 5; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?jmp, ?edg⟩
+  refine ⟨hd, by show G.re ≤ R + 1; omega, by show G.bo ≤ G.bo + 5; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?jmp, ?edg,
+    fun _ s s' e e' hS => by
+      subst e
+      obtain ⟨s0, e0, h0⟩ := hok
+      exact cutG_shape hS (fun x bx hx => by have := h0.lab x bx (by rw [e0]; exact hx); rw [e0] at this; exact this)
+        (by rw [e']) hb hpar hnd sh0 sh1⟩
   case edg =>
     -- (EPI-DOM): the home of the five new blocks is `o`; the block `G.bo + 2` holds the old terminator
     intro s hsg hg hsl
@@ -904,7 +981,7 @@ theorem meetLaxLaw {o g r : Nat} {h tt t : Need}
   have hinl : ∀ x ∈ flattenNeed h ++ flattenNeed tt, x ∈ flattenNeed (Need.lax g r h tt) := fun x hx => by
     simp only [flattenNeed, List.mem_cons]; exact Or.inr (Or.inr hx)
   have sC := cut_step (g := g) (t := t) (t0 := t0) (t1 := t1) (R := R) pre.ok pre.ho htag hb hpar hfin hg hR
-    (fun x hx => (pre.treg x hx).1) hfresh
+    (fun x hx => (pre.treg x hx).1) hfresh pre.nodup sh0 sh1
   obtain ⟨Uo, Uif, U0, U1, Uj, Uin⟩ := cut_unp (tag := tag) (g := g) (t := t) (t0 := t0) (t1 := t1) pre.ok pre.ho hb
     hpar hR pre.treg hfresh
   obtain ⟨G3, hG3⟩ : ∃ G3, G3 = cutG G o b tag g t t0 t1 R := ⟨_, rfl⟩
