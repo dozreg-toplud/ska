@@ -50,6 +50,13 @@ Executed (run twenty-two, harness `t22/rows`, native): the clauses of `PreOptN` 
 `%done` compile of the row sets of run twenty-one and of four sets of random programs with soft calls, requests,
 baked registers and pessimized shapes.  FINDING of those rows: the view of run twenty-one (no request ops) is
 false where the walk itself files a request.
+
+Run twenty-five: FOUR clauses more, for the step of `+coerce-lazy` (`CoerceMid`, `FinishMid.lean`), each with rows
+first at the state behind the walk at mono `|` of every `%done` compile of 19 sets (1669 states, harness
+`t25/rows/mkq25.py`, 0 false): `nodef` (NEED-ONCE; in `PreOpt` too, 0 false of 893 states at mono `&`), `bond`
+(BOND-HOP), `qreg` (REQ-REGS): the walk's invariant has each (`GoalN.once`, `SoftShape`, `SoftInv.req`,
+`lemmas/RunS`); `qsrc` (REQ-SRC, 38 states with an open request and an entry of the need at a soft label): no
+invariant has it yet.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -136,6 +143,28 @@ structure PreOptN (nex : NextL LS) (s : GenSf TM) : Prop where
   any open call) -/
   rsrc : ∀ k k' op r, op ∈ reqOps s.soft k → r ∈ aliasReads op →
     unproxy s.g.cond r ∉ (reqOps s.soft k').filterMap aliasDst
+  /-- (NEED-ONCE; the need handed back; run twenty-five, rows first) no block has a register of the need handed
+  back as a parameter or as the destination of an op, reached from the entry or not: `Once` of the walk's
+  invariant (`GoalN.once`, `lemmas/RunS/RunNext.lean`).  `+coerce-lazy` puts the definitions of those registers
+  in front of other blocks than the view does (of the sure need: the block of `then.nex`, not block 0; of an entry
+  at a soft label: the bond of its call, not the end of the head block), so `view.once` does not carry them -/
+  nodef : ∀ r ∈ needRegs nex, ∀ o b, HoonMap.get s.g.blocks o = some b → r ∉ blockDefs b
+  /-- (BOND-HOP; local to `+soft-bond`; run twenty-five, rows first) the head block of the soft call of an entry
+  of the need at a soft label is a block that hops, without arguments, to the key of the call (its bond):
+  `SoftShape` of the walk's invariant (`StOK.dom`, `lemmas/RunS/RunHop.lean`).  `+coerce-lazy` puts the moves of
+  such an entry in front of the bond, the view fills its registers at the end of the head block -/
+  bond : ∀ e ∈ nex.laz.ents, ∀ p c, HoonMap.get s.sofp e.o = some p → HoonMap.get s.soft p.o = some c →
+    ∃ b, HoonMap.get s.g.blocks c.head = some b ∧ b.fin = Termin.hop ⟨[], p.o⟩
+  /-- (REQ-REGS; local to `+soft-ask`; run twenty-five, rows first) the source and the registers of the need of
+  a request of an open soft call are below `re-gen`: `SoftInv.req` of the walk's invariant.  The registers of
+  `ned-final` are new (`+collapse-shape` allocates them), so no request defines one -/
+  qreg : ∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, q.1 < s.g.re ∧ ∀ r ∈ flattenNeed q.2.1, r < s.g.re
+  /-- (REQ-SRC; the need handed back and the requests; run twenty-five, rows first: 0 false of 1669 states, 38 of
+  them with an open request and an entry of the need at a soft label) the source of a request of an open soft
+  call, read through the proxies, is no register of the need handed back.  `+coerce-lazy` files the need of an
+  entry at a soft label as the need of a new request; with a source of an old request among its registers, `rsrc`
+  would be false behind it.  NO INVARIANT OF THE WALK HAS IT YET -/
+  qsrc : ∀ k op r, op ∈ reqOps s.soft k → r ∈ aliasReads op → unproxy s.g.cond r ∉ needRegs nex
 
 /-! ## With no soft label it is `PreOpt` -/
 
@@ -168,13 +197,18 @@ theorem preOptN_iff {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get s.so
     (hq : s.soft = HoonMap.empty) : PreOptN nex s ↔ PreOpt nex s := by
   constructor
   · intro p
-    exact ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, by rw [← preViewN_noSoft h hq]; exact p.view⟩
+    exact ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, by rw [← preViewN_noSoft h hq]; exact p.view,
+      p.nodef⟩
   · intro p
     refine ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, fun o b j r _ _ _ k => ?_,
       fun r _ k hk => by rw [hq, reqOps_empty] at hk; simp at hk,
       by rw [preViewN_noSoft h hq]; exact p.view,
       fun k op r z bz hop => (by rw [hq, reqOps_empty] at hop; cases hop),
-      fun k k' op r hop => (by rw [hq, reqOps_empty] at hop; cases hop)⟩
+      fun k k' op r hop => (by rw [hq, reqOps_empty] at hop; cases hop),
+      p.nodef,
+      fun e _ p c hp => (by rw [h e.o] at hp; cases hp),
+      fun o c hc => (by rw [hq, HoonMap.get_empty] at hc; cases hc),
+      fun k op r hop => (by rw [hq, reqOps_empty] at hop; cases hop)⟩
     rw [hq, reqOps_empty]
     have e0 : ∀ l : List (LazyEnt LS), l.filter (fun _ => false) = [] := fun l => by
       induction l with
