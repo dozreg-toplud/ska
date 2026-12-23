@@ -690,6 +690,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
           rw [hS5] at ok5 ⊢
           exact Total.VwG.bornMean PB.ok ok5 ht4 rfl
             (fun e he => eo4 ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)) hsc))
+      (fun F o c hc q hq _ hm => (((hun _ hm).call o c hc).2.2 q hq).1 rfl)
   obtain ⟨VW, hpb, PP, gb, EQT⟩ := pair_tailB_core (gul := gul) env code PreOK.envIf hE rp p hp region PQ.toH
     VQ
     (sK := rew s4 R) (by show sx.g.bo ≤ s4.g.bo; exact PB.bo_le) (by show s4.g.bo ≤ S5.g.bo; omega)
