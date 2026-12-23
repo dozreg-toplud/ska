@@ -131,7 +131,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail (gul := gul) env code hpre hE rp p hp region (fun o h => unpM_lt hok h) X
     (surQ := Sure.bunt) (surP := Sure.bunt)
     (fun r hr => by cases hr) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr)
-    (fun r hr => by cases hr) (fun r hr => by cases hr) trivial rfl trivial PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
+    (fun r hr => by cases hr) (fun r hr => by cases hr) trivial rfl trivial PQ hG3 gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
     (fun _ h => Bool.noConfusion (show true = false from h))
     (fun _ => (Own.of_ge hok (Nat.le_refl _)).same hso3) (fun hs => ChainN.ofSame hs hso3)
   refine ⟨hpb, (PP Sure.bunt ⟨[], s1.g.bo⟩ (by

@@ -145,7 +145,10 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
     (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
     {s1 s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {lazP : Lazy LS}
-    {nexFol : NextL LS} (PQ : PostN s1 s5 lazG thG region nexFol)
+    {nexFol : NextL LS} (PQ : PostNH s1 s5 lazG thG region nexFol)
+    (hQ : Total.VwTodo → StOK s1 → GoalN s1 lazG thG →
+      Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned) (nexFol.laz.ents ++ lazP.ents)
+        nexFol.th.there (flattenNeed nexFol.laz.sure.ned ++ flattenNeed lazP.sure.ned))
     (hPr : ∀ r ∈ lazyRegs lazP, (s1.g.re ≤ r ∨ r ∈ lazyRegs lazG) ∧ r < s5.g.re)
     (hPn : (lazyRegs lazP).Nodup)
     (hPc : ∀ r ∈ lazyRegs lazP, HoonMap.get s5.g.cond r = none) (hPon : Once s5 lazP)
@@ -362,7 +365,23 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           obtain ⟨b6, hb6, hpar6⟩ := PP.keep o b5 hb5
           obtain ⟨b7, hb7, hpar7⟩ := L.keep o b6 hb6
           exact ⟨b7, hb7, hpar7.trans (hpar6.trans hpar5)⟩
-        vw := fun _ hT _ _ => hT.n _ _ _ _ _
+        vw := fun _ hT hok1 hG1 =>
+          Total.VwN.pairTail (hQ hT hok1 hG1) (PP.vw trivial hT PQ.ok hG5) (Total.VwG.copy PP.ok CP h7)
+            b35 r35 PQ.entL
+            (fun q hq => by
+              rcases (hPe ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩)).1 with h | ⟨e, he, heo⟩
+              · exact Or.inl h
+              · obtain ⟨e0, he0, rfl⟩ := List.mem_map.1 he
+                exact Or.inr ⟨e0, he0, heo⟩)
+            (PQ.softWas hG1) (fun r hr => (PQ.regs r hr).1) (fun r hr => (hPr r hr).1)
+            (fun e he => (eF ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2)
+            (fun q hq hs e he heq => by
+              have h5 := hAp ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩)
+                ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) heq.symm
+              have h5' : HoonMap.get s5.sofp q.o = none := h5
+              rw [h5'] at hs; cases hs)
+            (fun r hr => ⟨(PQ.regs r hr).2, fun hm => hPF r hm hr⟩)
+            b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
         front := fun o b ho hb hne => by
           obtain ⟨K1, h1⟩ := PQ.front o b ho hb hne
           obtain ⟨K2, h2⟩ := PP.front o _ (by omega) h1 (fun q hq => oldP q hq o ho hne)

@@ -60,7 +60,7 @@ theorem «s6/count-args».l2 (lib : Lib) {ctx : Noun} (hctx : den st count_args_
   all_goals (try rw [count_args_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/count-args/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/count-args/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit] | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit]) <;> try l2_simp [«s6/count-args/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit]) | l2_ctx | (l2_hsplit <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit]) <;> (try (repeat l2_ih))) | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, fol2, add_l2, slotLit]))
   all_goals (try grind)
 
 /-- What the bell of `s6/need-ord-edit/$` knows of the context of its gate. -/
@@ -94,7 +94,7 @@ theorem «s6/need-ord-edit».l2 (lib : Lib) {ctx : Noun} (hctx : den st need_ord
   all_goals (try rw [need_ord_edit_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/need-ord-edit/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/need-ord-edit/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, slotLit] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, slotLit]) <;> try l2_simp [«s6/need-ord-edit/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, slotLit]) | l2_ctx | (l2_hsplit <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, slotLit]) <;> (try (repeat l2_ih))) | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, slotLit]))
   all_goals (try grind)
 
 #print axioms «s6/count-args».l2
