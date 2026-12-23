@@ -59,6 +59,26 @@ noncomputable def calleeSureX (c : CacheX) (b : Bell) : NeedOrd := (Treap.get c.
 /-- **`+callee-compiled`** (Hoon 4589) on a hit of `nary.cache.gen`, on the cache of the poke model. -/
 noncomputable def calleeCompiledX (c : CacheX) (b : Bell) : Option NeedOrd := (Treap.get c.nary b).map (·.need)
 
+/-- **`+callee-compiled`** (Hoon 4589 to 4597) with the map `m` that `+compile-scc-in` returns at a miss: on a hit
+the need of the stored straight, on a miss the need of the callee's straight in `m` (4597 reads `m`, not the
+cache). -/
+noncomputable def calleeCompiledM (c : CacheX) (m : FinMap Bell (Straight TM)) (b : Bell) : Option NeedOrd :=
+  match Treap.get c.nary b with
+  | some s => some s.need
+  | none => (Treap.get m b).map (·.need)
+
+/-- **`+scc-of`** (Hoon 3264) ON A HIT of `sccs` (3268): the stored set, `sccs` as it was.  `none` is a miss
+(where the Hoon runs `+tarjan`); the compile on demand calls `+scc-of` only at bells that the scan of the root
+reached, where it is a hit (`sccOf_demand`, `lemmas/Total/DemBridge.lean`). -/
+noncomputable def sccOfHitX (sccs : FinMap Bell (FinMap Bell Unit)) (b : Bell) : Option (FinMap Bell Unit) :=
+  Treap.get sccs b
+
+/-- **The `∃` text of a callee of the final-cache form whose end cache is `cT`**, as a definition: the `simp at *`
+of a generated script does not open it, and `l2_kont` unfolds it (as it does `ArmGrow`). -/
+def KontAt (R : CacheX → List Bell → CacheX → Prop) (P : CacheX → Prop) (c cT : CacheX) (run : CacheX → Prop) :
+    Prop :=
+  ∃ (c' : CacheX) (asks : List Bell), R c asks c' ∧ P c' ∧ c' = cT ∧ run c'
+
 /-- **The twin is the model**: `+callee-sure` on the lists that the poke model hands to the driver. -/
 theorem calleeSureX_eq (c : CacheX) (b : Bell) : calleeSureX c b = calleeSure (cacheOf c) b := by
   unfold calleeSureX calleeSure cacheOf
@@ -97,6 +117,13 @@ theorem getByB_l2 (lib : Lib) {ν : Type} (f : ν → Noun) (m : FinMap Bell ν)
     minkR lib gul tr (C by.get.battery (C k.toNoun (C by.battery (C (FinMap.toNoun f m) layer2))))
       by.get.battery = some (Tone.zero (unitNoun f (Treap.get m k))) :=
   getByT_l2 lib f m k gul tr
+
+/-- **`+got:by`** on a map of the driver whose keys are bells, at a key that is there. -/
+theorem gotByB_l2 (lib : Lib) {ν : Type} (f : ν → Noun) (m : FinMap Bell ν) (k : Bell) (v : ν) (gul : Noun)
+    (tr : Trace) (h : Treap.get m k = some v) :
+    minkR lib gul tr (C by.got.battery (C k.toNoun (C by.battery (C (FinMap.toNoun f m) layer2))))
+      by.got.battery = some (Tone.zero (f v)) :=
+  gotByT_l2 lib f m k v gul tr h
 
 /-- The product of `+callee-sure` as the run leaves it: `+gut:by` at the default `[%none ~]`. -/
 theorem calleeSureX_noun (c : CacheX) (b : Bell) :

@@ -1,0 +1,3 @@
+# Track DRV's molds (format: the head of molds.txt): the maps of the driver's arms, as the state bridge encodes them.
+# `sccs.cache` (Hoon 3048), the sample and the product of `+scc-of`: a map from a bell to its class
+'(map bell (set bell))': dict(type='FinMap Bell (FinMap Bell Unit)', enc='(FinMap.toNoun FinMap.setNoun {})', simp=[], imports=['lemmas.Compiler.TreapKey']),
