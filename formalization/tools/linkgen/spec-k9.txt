@@ -47,3 +47,30 @@
           dict(thm='skip_l2', gate='s6/comp/$/copy-lazy/$/^3/$', item='e',
                args={'seen': '(first.ents.map fun e => e.o).foldl HoonSet.put (HoonSet.empty : S)'})],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+into-need` (Hoon 6475; model `intoNeed`, twin `intoNeedH` of lemmas/Link/Mold/IntoNeed.lean: the loop as the
+# Hoon goes round, a `%lax` need once more at the same axis; `intoNeed_eqH`).
+# THE GATE OF ITS `+roll` (Hoon 6492, `|:  [*[h=? n=need] acc=`need`[%none ~]]`): pure and total, model `side`.
+'s6/comp/$/into-need/$/^0/$/^0/$': dict(model='side', call='side h acc n', recursive=False, extra=['side', 'consNeed'],
+    trap=dict(of='s6/comp/$/into-need/$', name='big', rec=False, res='need',
+              vars=[('h', '?'), ('n', 'need'), ('acc', 'need')],
+              subj='C {fol} (C (C (C {h} {n}) {acc}) {ctx})')),
+# THE LOOP (Hoon 6486, `|-` after `=|  tack` and `=|  ops`): the trap core is `[fol [ops [tack GATE]]]`
+'s6/comp/$/into-need/$/^0/$': dict(door=True, model='intoLoopH', call='@intoLoopH (TreapMap Hoon.mugF) _ o axe ned tack ops', inline=['re'],
+    imports=['lemmas.Link.Mold.IntoNeed', 'lemmas.Link.ModelEq.AliasLink'], extra=['rollTack', 'laxPartsOps', 'weld_laxParts lib'],
+    trap=dict(of='s6/comp/$/into-need/$', name='loop', res='[need need]',
+              vars=[('ops', '(list pole)'), ('tack', '(list [h=? n=need])'), ('axe', '@'), ('ned', 'need'), ('o', '@uwoo')],
+              subj='C {fol} (C {ops} (C {tack} (C {row:s6/comp/$/into-need/$} (C (C {axe} (C {ned} {o})) {door}))))'),
+    fold=dict(thm='rollT_l2', gate='s6/comp/$/into-need/$/^0/$/^0/$', item=['h', 'n'], acc=['acc']),
+    # the fold's alternative again with the first accumulator given (`[%none ~]`, the bunt of the gate's sample):
+    # the key's own text leaves it to the side condition `x = toN s`, which no unifier solves at `needNoun ?s`
+    alts=["(l2_rw (rollT_l2 lib (pn := fun (p : Bool × Need) => (C (flag (p.1)) (needNoun (p.2)))) (toN := fun s : Need => (needNoun s)) (f := fun (p : Bool × Need) (s : Need) => side (p.1) s (p.2)) (s := Need.none)) (first | assumption | rfl | (intro p hp s gul tr; exact «s6/comp/$/into-need/$/^0/$/^0».l2 lib (p.1) (p.2) (s)  _ _ _ (by (apply den_cellI; den_fit!; apply den_cellI; den_fit!; apply den_cellI; den_fit!; apply den_cellI; den_fit!; apply den_cellI; den_fit!; den_door!)) rfl rfl rfl gul tr) | (simp [needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, listNoun, flag]; done)))",
+          # the step of the induction after `+must-at` (the case `%both`): its `gen` is a value of the model, its mode
+          # the hypothesis `hdrop` (by `assumption`: the name is the macro's); `den_gen` would `apply den_cellI` against `K.slotP` over the store, which runs out
+          # of heartbeats here (an error `first` does not catch): the knowledge written out, `den_genRun`
+          "(l2_rec (first | assumption | rfl | (refine den_door (mkStore_ok _) ‹den _ _ (C _ (C _ _))› ?_ ?_ ?_ ?_ <;> first | l2_krfl | exact le_sound (mkStore_ok _) _ _ _ (by l2_krfl) (den_genRun (kF := K.cell K.any (K.cell K.any (K.cell K.any (K.atom 0)))) (by assumption) (den_from (mkStore_ok _) [true, false, true, true, true, true, true, true, true] ‹den _ _ (C _ (C _ _))› (by simp [slotAtPath, genNoun]) (by l2_krfl)))) | (simp [listNoun, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, flag, genNoun_fold, blob_fold]; done)))"],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# THE GATE: the axis split into 0, 1 and two or more before the run (the tests `=(0 axe)`, `=(1 axe)` then read
+# literals; a hypothesis `1 = axe` of the script's own split rewrites every `1` of the goal into `axe`)
+'s6/comp/$/into-need/$': dict(door=True, model='intoNeedH', recursive=False, imports=['lemmas.Link.Mold.IntoNeed'],
+    open='unfold intoNeedH; intro r he gul tr; rcases axe with _ | _ | axe <;> (try simp only [Nat.zero_add, show ∀ n : Nat, n + 1 + 1 ≠ 0 from fun n => by omega, show ∀ n : Nat, n + 1 + 1 ≠ 1 from fun n => by omega, one_ne_zero, ↓reduceIte, if_true, if_false, reduceCtorEq] at he ⊢)',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
