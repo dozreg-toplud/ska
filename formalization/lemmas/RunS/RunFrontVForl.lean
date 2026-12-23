@@ -346,7 +346,7 @@ theorem forl_vwF {s1 s3 : GenSf TM} {r o : Nat} {fin : Termin} {sr : List Nat} {
         rw [hur] at h'
         have e : y = r := by simpa [blockDefs] using h'
         rw [e]; exact hr
-      · exact viewE_defs_lt hok hFr hz y hy
+      · exact viewE_defs_lt hok hFr hz hy
     have hdB : ∀ z bz, viewE F (forlB s1 r o) z = some bz → ∀ y ∈ blockDefs bz, y < s1.g.re + 1 := by
       intro z bz hz y hy
       rw [KB.2.2.2.2 z] at hz

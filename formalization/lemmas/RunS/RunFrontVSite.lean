@@ -1,6 +1,7 @@
 import lemmas.RunS.RunVwGate
 import lemmas.RunS.RunVwLeaf
 import lemmas.RunS.RunVwHint
+import lemmas.RunS.RunVwSix
 import lemmas.RunS.RunKernSoft
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -15,7 +16,8 @@ leaves (`FrontW`, `FrontK`) and from `StOK` of the state before the gate, so tha
 own.
 
 1. From `StOK`: `hu` (the old registers keep their proxies, `FrontW.hu`), `hargs` (`hargs_ok`), and the bound of
-   the definitions of a view (`viewE_defs_lt`).
+   the definitions of a view (`viewE_defs_lt` of `RunVwSix.lean`; the jump lemma is `jmpArg_fin` of
+   `RunVwHint.lean`).
 2. `FrontW.hhome`: the home of an entry in flight is kept, when a soft label keeps its part or is retired and is
    a label of an entry of the need.
 3. `noReach_fresh`: no block of a view reaches a label that no block jumps to.
@@ -40,22 +42,6 @@ open Lazy
 
 /-! ## 1. From `StOK` -/
 
-/-- A register that a jump of a terminator passes is a register of the terminator. -/
-theorem jmpArg_finRegs {fin : Termin} {j : Jmp} {r : Nat} (hj : j ∈ getJmps fin) (hr : some r ∈ j.args) :
-    r ∈ finRegs fin := by
-  have hjr : r ∈ Opt.jmpRegs j := List.mem_filterMap.2 ⟨some r, hr, rfl⟩
-  cases fin with
-  | clq s z o => simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; rcases hj with rfl | rfl <;> simp [finRegs, hjr]
-  | eqq l q z o => simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; rcases hj with rfl | rfl <;> simp [finRegs, hjr]
-  | brn s z o => simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; rcases hj with rfl | rfl <;> simp [finRegs, hjr]
-  | brz s z o => simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; rcases hj with rfl | rfl <;> simp [finRegs, hjr]
-  | lti n s z o => simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; rcases hj with rfl | rfl <;> simp [finRegs, hjr]
-  | hop t => simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; subst hj; simpa [finRegs] using hjr
-  | jmp a v => simp [getJmps] at hj
-  | jmf a v n => simp [getJmps] at hj
-  | jsp a s => simp [getJmps] at hj
-  | _ => simp [getJmps] at hj
-
 /-- A jump of a block of a well formed state, read through the proxies, passes registers below `re-gen`. -/
 theorem hargs_ok {s : GenSf TM} (hok : StOK s) : ∀ k b, HoonMap.get s.g.blocks k = some b →
     ∀ j ∈ getJmps (renFin (unproxy s.g.cond) b.fin), ∀ r, some r ∈ j.args → r < s.g.re := by
@@ -69,7 +55,7 @@ theorem hargs_ok {s : GenSf TM} (hok : StOK s) : ∀ k b, HoonMap.get s.g.blocks
   | some r0 =>
     have e' : unproxy s.g.cond r0 = r := Option.some.inj e
     rw [← e']
-    exact unproxy_lt hok (hok.uses k b hb r0 (List.mem_append_right _ (jmpArg_finRegs hj0 ha)))
+    exact unproxy_lt hok (hok.uses k b hb r0 (List.mem_append_right _ (jmpArg_fin hj0 ha)))
 
 /-- **`hu` of the consumer**: a register of an old block (a parameter, a register of an op or of a request op, a
 register of the terminator) is below `re-gen`, so the gate keeps its proxy. -/
@@ -91,49 +77,6 @@ theorem FrontW.hu {S : Nat → Prop} {C D : Nat → Nat → Prop} {s s' : GenSf 
     · obtain ⟨c, e, y, z, hc, _, hy, hz, rfl⟩ := mem_vwFills.1 hp
       have hx' : x = z := by simpa [Opt.poleRegs] using hx
       rw [hx']; exact h.old ((hok.soft.req c e hc y hy).2 z hz)
-
-/-- **What a view defines is below `re-gen`**, when the registers of its entries are. -/
-theorem viewE_defs_lt {s : GenSf TM} (hok : StOK s) {E : List (LazyEnt LS)}
-    (hE : ∀ e ∈ E, ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) {k : Nat} {b : Blob}
-    (hb : viewE E s k = some b) : ∀ r ∈ blockDefs b, r < s.g.re := by
-  intro r hr
-  by_cases h0 : k = 0
-  · rw [h0, viewE_zero] at hb; cases hb
-  · rw [viewE_ne E s h0] at hb
-    cases hraw : HoonMap.get s.g.blocks k with
-    | none => rw [hraw] at hb; cases hb
-    | some b0 =>
-      rw [hraw] at hb
-      simp only [Option.map_some, Option.some.injEq] at hb
-      subst hb
-      rcases mem_defs_view.1 hr with h | h | h | h
-      · obtain ⟨x, hx, rfl⟩ := List.mem_map.1 h
-        exact unproxy_lt hok (hok.defs k b0 hraw x (List.mem_append_left _ hx))
-      · obtain ⟨e, he, _, _, hx⟩ := mem_entOwnL.1 h
-        exact hE e he r hx
-      · obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 h
-        obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp
-        rw [aliasDst_renV] at hpd
-        cases hd0 : aliasDst p0 with
-        | none => rw [hd0] at hpd; cases hpd
-        | some d0 =>
-          rw [hd0] at hpd
-          have e : unproxy s.g.cond d0 = r := Option.some.inj hpd
-          rw [← e]
-          refine unproxy_lt hok ?_
-          rcases List.mem_append.1 hp0 with hp0 | hp0
-          · exact hok.defs k b0 hraw d0
-              (List.mem_append_right _ (List.mem_append_right _ (List.mem_filterMap.2 ⟨p0, hp0, hd0⟩)))
-          · rw [reqOps_eq] at hp0
-            rcases List.mem_append.1 hp0 with hp0 | hp0
-            · obtain ⟨c, e, y, hc, _, hy, rfl⟩ := mem_vwCels.1 hp0
-              cases hd0
-            · obtain ⟨c, e, y, z, hc, _, hy, hz, rfl⟩ := mem_vwFills.1 hp0
-              have ez : z = d0 := Option.some.inj hd0
-              rw [← ez]
-              exact (hok.soft.req c e hc y hy).2 z hz
-      · obtain ⟨e, he, _, hx⟩ := mem_entSoftL.1 h
-        exact hE e he r hx
 
 /-! ## 2. The home of an entry in flight -/
 
@@ -219,8 +162,8 @@ theorem VwG.ofFrontW {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs 
     (fun F _ c e y hc _ _ _ => noReach_fresh (fun h => by rw [h, hso] at hc; cases hc) hnj)
     (fun F _ hFr r hr c _ hd => by
       obtain ⟨z, bz, _, hz, hd⟩ := hd
-      have h1 := viewE_defs_lt hok (E := ents ++ F)
-        (fun e he => (List.mem_append.1 he).elim (hE e) (fun h ρ hρ => (hFr e h ρ hρ).1)) hz r hd
+      have h1 := viewE_defs_lt hok (ents := ents ++ F)
+        (fun e he => (List.mem_append.1 he).elim (hE e) (fun h ρ hρ => (hFr e h ρ hρ).1)) hz hd
       have h2 := hnew r hr
       omega)
     (fun F _ c e R y hc hc' hy hns => absurd (fk.src c e R hc hc' y hy) hns)
