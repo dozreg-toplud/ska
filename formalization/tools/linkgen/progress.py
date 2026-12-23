@@ -122,7 +122,8 @@ def writes(a, raws, table=None):
             args, res = l2gen.hoon_header(sp.get('hoon', a))
         except (SystemExit, ValueError, IndexError):
             return 'header'
-        if res is None: return 'header'
+        # (track PG, run three) `([], None)` = a mold arm `+$`, a wet gate `|*`: stated by its entry alone
+        if res is None and not ('renc' in sp and any(k in sp for k in ('binders', 'sample', 'call'))): return 'header'
         if 'binders' not in sp: molds += [mo for _, mo in args]
         if 'renc' not in sp: molds.append(res[1] if isinstance(res, tuple) else res)
     else:

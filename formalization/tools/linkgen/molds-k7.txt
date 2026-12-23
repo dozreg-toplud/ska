@@ -12,8 +12,9 @@
 'k7-ent-index': dict(type='List (LazeEnt S)', enc='(HoonMap.toNoun lazeEntNoun (entIndex {}))', simp=['entIndex_get'],
                      imports=['lemmas.Link.Mold.LazeCopyEq']),
 # `seen` of `+laze-copy` (Hoon 4848, `(set @uxid)` = `(silt (turn ents.first |=(e o.e)))`): the LIST of the first's
-# entries, encoded by the set of their identifiers; `has:in` on it is `any` (`silt_has_any`)
-'k7-ent-seen': dict(type='List (LazeEnt S)', enc='(HoonSet.toNoun ((List.map (fun x => x.o) {}).foldl HoonSet.put (HoonSet.empty : Link.CSet)))',
+# entries, encoded by the set of their identifiers; `has:in` on it is `any` (`silt_has_any`); the set is at the look
+# sets `S` (k11: the run's `silt` is read at `LS` by `silt_cs_ls`, at `CSet` the skip's link did not match)
+'k7-ent-seen': dict(type='List (LazeEnt S)', enc='(HoonSet.toNoun ((List.map (fun x => x.o) {}).foldl HoonSet.put (HoonSet.empty : S)))',
                     simp=['silt_has_any'], imports=['lemmas.Link.Mold.LazeCopyEq']),
 # the items `[o.e e]` of the `turn` that makes `index` of `+laze-copy`: the pairs of `malt_l2`
 'k7-ent-pair': dict(type='Nat × LazeEnt S', enc='(Tr.pairNoun lazeEntNoun {})', fn='(Tr.pairNoun lazeEntNoun)', simp=['Tr.pairNoun'],

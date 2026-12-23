@@ -81,6 +81,57 @@
               subj='C {fol} (C (C {r} {acc}) (C {row:s5/remove-empty-middle/$/^1/$} (C (C (C {o} sb) sacc) (C {row:s5/remove-empty-middle/$} (C sblk {ctx})))))'),
     imports=['lemmas.Link.ModelEq.MiddleLink'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# the gate of the inner `+roll` over `body.b`: `|=([op=pole acc=_acc] (roll (get-regs op) put(acc acc)))`.  Its context
+# is `[put gate]` with the rep gate under it; `put` keeps the rep gate as it stood when `put` was built (its `o`
+# is the one `put` reads; its sample is the bunt `[0 0]`, which the bell knows), the rep gate itself has had `acc`
+# replaced since
+'s5/remove-empty-middle/$/^1/$/^1/$': dict(model='rdOpL', call='rdOpL o op acc', extra=['rdOpL', 'rdPutsL'],
+    binders='(op : Pole) (acc : FinMap Nat (FinMap Nat Unit)) (o : Nat)',
+    trap=dict(of='s5/remove-empty-middle/$', name='ops', rec=False, res='(jug @uvre @uwoo)',
+              vars=[('op', 'pole'), ('acc', '(jug @uvre @uwoo)'), ('o', '@uwoo')],
+              subj='C {fol} (C (C {op} {acc}) (C (C {row:s5/remove-empty-middle/$/^1/$/^0/$} (C {part:spt} (C {row:s5/remove-empty-middle/$/^1/$} (C (C (C {o} sb0) sacc0) (C {row:s5/remove-empty-middle/$} (C sblk0 {ctx})))))) (C {row:s5/remove-empty-middle/$/^1/$} (C (C (C so sb) sacc) (C {row:s5/remove-empty-middle/$} (C sblk {ctx}))))))'),
+    # `+get-regs` at the op of the sum: `opNoun (Sum.inl op)` is `op.toNoun` by `rfl` only, and a rewrite neither
+    # solves `opNoun ?x = op.toNoun` nor sees through `opNoun (Sum.inl op)`: the link is stated in `pre` at the noun
+    # the run has, on any context (the run reads the callee's context as a part of its own);
+    # `+roll` of `put` (total: `rollT_l2`), its gate by the entry of `put`
+    # the sample of `put` in the context is the bunt `[0 0]`: the bell knows it as a literal (`hk_spt`), and the run
+    # edits its tail, so the literal is put in place of the part
+    pre=['have hspt : spt = C (A 0) (A 0) := by first | exact hk_spt | exact cast (by kernel_rfl) hk_spt', 'subst hspt',
+         'have h_gr : ∀ (y : Noun), den st get_regs_ctxK y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C op.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inl op)))) := fun y hy h2 gul tr => «s7/get-regs».l2 lib hy (Sum.inl op) h2 gul tr'],
+    alts=['(l2_rw (h_gr) (first | assumption | den_fit! | den_door! | l2_part | (simp [nock_exec, *]; done)))',
+          '(l2_rw (rollT_l2 lib A (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun r a => putJuB a r o)) '
+          '(first | rfl '
+          "| (intro p hp s gul tr; exact «s5/remove-empty-middle/$/^1/$/^0».l2 lib p s o hl2 _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl rfl gul tr) "
+          '| (simp [listNoun]; done)))'],
+    imports=['lemmas.Link.ModelEq.ReadersLink', 'lemmas.Link.ModelEq.AliasLink'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# NOT AN ENTRY YET (2026-12-23, L2M 4): the mold `pole` at its bunt (the sample `op=pole` of the gate of the inner
+# `+roll`): `[%csm *bell 0 0 0]`.  As tried (table XRM3 with `s7/pole/$+`, S/l2m/r4/rm3-8.log) the run of the mold
+# stops at its first callee, a bell with no arm name (the mold of `bell` at `[[1 0] 0 0]`, printed with the battery
+# `Pill.ident_mold.battery`), which has no bunt entry:
+#   's7/pole/$': dict(bunt='C (A 7172963) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (A 0) (A 0))))'),
+# the gate of the `+rep:by` that builds `readers`: `|=([[o b] acc] ..)`: `put` built, `+roll` of `put` over the
+# registers of the terminator (`getRegsH` at `Sum.inr`: `~` at `%lti`), `+roll` of the gate above over `body.b`.
+# NOT CLOSED (2026-12-23, L2M 4; S/l2m/r4/rm3-7.log): the first `+roll` is rewritten, then the run stops at the
+# call of the mold `pole` for the bunt of the inner gate's sample (`s7/pole/$`, see above); the second `+roll`
+# (alternative three) has not been reached by a build
+'s5/remove-empty-middle/$/^1/$': dict(model='rdBlockH', call='rdBlockH o b acc', extra=['rdBlockH', 'rdPutsL', 'Blob.toNoun'],
+    binders='(o : Nat) (b : Blob) (acc : FinMap Nat (FinMap Nat Unit))',
+    trap=dict(of='s5/remove-empty-middle/$', name='blk', rec=False, res='(jug @uvre @uwoo)',
+              vars=[('o', '@uwoo'), ('b', 'blob'), ('acc', '(jug @uvre @uwoo)')],
+              subj='C {fol} (C (C (C {o} {b}) {acc}) (C {row:s5/remove-empty-middle/$} (C sblk {ctx})))'),
+    pre=['have h_gf : ∀ (y : Noun), den st get_regs_ctxK y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C b.fin.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inr b.fin)))) := fun y hy h2 gul tr => «s7/get-regs».l2 lib hy (Sum.inr b.fin) h2 gul tr'],
+    alts=['(l2_rw (h_gf) (first | assumption | den_fit! | den_door! | l2_part | (simp [nock_exec, *]; done)))',
+          '(l2_rw (rollT_l2 lib A (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun r a => putJuB a r o)) '
+          '(first | rfl '
+          "| (intro p hp s gul tr; exact «s5/remove-empty-middle/$/^1/$/^0».l2 lib p s o hl2 _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl rfl gul tr) "
+          '| (simp [listNoun]; done)))',
+          '(l2_rw (rollT_l2 lib Pole.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun op a => rdOpL o op a)) '
+          '(first | rfl '
+          "| (intro p hp s gul tr; exact «s5/remove-empty-middle/$/^1/$/^1».l2 lib p s o hl2 (by den_fit!) _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl rfl gul tr) "
+          '| (simp [listNoun]; done)))'],
+    imports=['lemmas.Link.ModelEq.ReadersLink', 'lemmas.Link.ModelEq.AliasLink'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
 # the gate of `+levy` in `+rewrite-hop`; `readers` is read in the core.  The jump of its context by its two parts
 # (a caller hands it the nouns of an opened jump: `x = j.toNoun` has no solution for `j` by unification)
 's5/remove-empty-middle/$/^2/rewrite-hop/$/^0/$': dict(model='rdTestT', call='rdTestT rd p there',
@@ -146,26 +197,24 @@
     rounds=160,
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
           '(hrd : slot? 6 ctx = some (jugN rd))']),
-# NOT AN ENTRY YET (2026-12-23, L2M 3): the arm `$` of the `|^`, bell `s5/remove-empty-middle/$/^2/$`.  Its subject is the
-# `|^` core itself (no sample), and a `trap=dict(.., vars=[], subj='{ctx}')` stops the script (`sample_noun([])`,
-# IndexError at l2gen.py:791).  The statement wanted, with the model `middleLoopL` of `MiddleLink.lean`:
-#   ∀ rs, den st loop_ctxK ctx → middleLoopL bl rd fuel = some rs → ∀ gul tr,
-#     minkR lib gul tr ctx folN = some (Tone.zero (C (flag rs.1) (HoonMap.toNoun Blob.toNoun rs.2)))
-# under hl2 / hb / hrd as at the main gate (the core is the main gate's context).  The entry as it was tried:
-#   's5/remove-empty-middle/$/^2/$': dict(model='middleLoopL', partial=True, call='middleLoopL bl rd fuel',
-#       binders='(bl : TreapMap Hoon.mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) (fuel : Nat)',
-#       trap=dict(of='s5/remove-empty-middle/$', name='loop', rec=False, res='[? (map @uwoo blob)]',
-#                 vars=[], subj='{ctx}'),
-#       imports=['lemmas.Link.ModelEq.MiddleLink'],
-#       extra=['HoonMap.toNoun_empty', 'flag'],
-#       alts=['(l2_rw (repByK_l2 lib Blob.toNoun (fun (s : Bool × TreapMap Hoon.mugF Blob) => C (flag s.1) (HoonMap.toNoun Blob.toNoun s.2)) '
-#             '(fun k s => (HoonMap.get bl k).bind fun b => middleStepL bl rd fuel k b s.1 s.2) (fun _ => True)) '
-#             '(first | assumption | rfl | trivial | (intros; trivial) '
-#             '| (intro k v hk s s2 hi h gul tr; simp only [hk, Option.bind_some] at h; '
-#             'exact «s5/remove-empty-middle/$/^2/$/^0».l2 lib bl rd fuel k v s.1 s.2 hl2 hb hrd s2 _ _ _ _ (by first | assumption | den_door | den_fit) h rfl rfl rfl rfl gul tr) '
-#             '| (simp [flag, HoonMap.toNoun_empty, middleLoopL, middleLoopK] at *; done) | (unfold middleLoopL middleLoopK at *; assumption)))'],
-#       hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
-#             '(hrd : slot? 6 ctx = some (jugN rd))']),
+# The arm `$` of the `|^`, bell `s5/remove-empty-middle/$/^2/$`: its subject is the `|^` core itself (no sample), a
+# trap with NO variable (`vars=[]`, `subj='{ctx}'`; accepted by the script since PIL 9's commit, first used here,
+# run four: closes on the first build, table XRM2, S/l2m/r4/rm2-1.log).  Model `middleLoopL` of `MiddleLink.lean`
+# (`+rep:by` of the main gate over `blocks`); hl2 / hb / hrd as at the main gate (the core is its context).
+'s5/remove-empty-middle/$/^2/$': dict(model='middleLoopL', partial=True, call='middleLoopL bl rd fuel',
+    binders='(bl : TreapMap Hoon.mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) (fuel : Nat)',
+    trap=dict(of='s5/remove-empty-middle/$', name='loop', rec=False, res='[? (map @uwoo blob)]',
+              vars=[], subj='{ctx}'),
+    imports=['lemmas.Link.ModelEq.MiddleLink'],
+    extra=['HoonMap.toNoun_empty', 'flag'],
+    alts=['(l2_rw (repByK_l2 lib Blob.toNoun (fun (s : Bool × TreapMap Hoon.mugF Blob) => C (flag s.1) (HoonMap.toNoun Blob.toNoun s.2)) '
+          '(fun k s => (HoonMap.get bl k).bind fun b => middleStepL bl rd fuel k b s.1 s.2) (fun _ => True)) '
+          '(first | assumption | rfl | trivial | (intros; trivial) '
+          '| (intro k v hk s s2 hi h gul tr; simp only [hk, Option.bind_some] at h; '
+          'exact «s5/remove-empty-middle/$/^2/$/^0».l2 lib bl rd fuel k v s.1 s.2 hl2 hb hrd s2 _ _ _ _ (by first | assumption | den_door | den_fit) h rfl rfl rfl rfl gul tr) '
+          '| (simp [flag, HoonMap.toNoun_empty, middleLoopL, middleLoopK] at *; done) | (unfold middleLoopL middleLoopK at *; assumption)))'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
+          '(hrd : slot? 6 ctx = some (jugN rd))']),
 # `+alias` (run four), the 20 bells, leaves first.  The arms of its `|^` core (`rn`, `join-reg`, `param-info`,
 # `join-info`, `join-imms`) and the gates built in its `$` are stated on the core as their context (`{ctx}`): `gen` is
 # at 6 of the core (`new` 12, `old` 26, `info` 54, `imms` 110, `info-local` 222, `imms-local` 446, `rev` 894, `folded`
@@ -209,4 +258,76 @@
           "| (intro p hp s gul tr; exact «s5/alias/$/^0/param-info/$/^0».l2 lib p s hl2 _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr) "
           '| (simp [listNoun]; done)))'],
     imports=['lemmas.Link.ModelEq.AliasLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+# THE LOOP OF `join-info` on the two trees.  Its model is the guarded loop `joinInfoP` (AliasJoinLink.lean: no value at
+# fuel 0 or where `+uni:by` gets a tree that is no map), by the model's induction; the variables are trees
+# (`info-tree`), so the induction needs no invariant.  `pre`: the same-key branch substitutes `kb = ka` BEFORE the
+# test `=(a b)` is read, so the hypothesis of that test is brought to the form the run has.  `+uni:by` is a row with
+# no arm name: `exact`.
+'s5/alias/$/^0/join-info/$/^0/$': dict(model='joinInfoP', call='joinInfoP n a b', partial=True,
+    binders='(n : Nat) (a : InfoTree) (b : InfoTree)',
+    trap=dict(of='s5/alias/$/^0/join-info/$', name='loop', res='info-tree',
+              vars=[('a', 'info-tree'), ('b', 'info-tree')],
+              subj='C {fol} (C {row:s5/alias/$/^0/join-info/$} (C (C {a} {b}) {ctx}))'),
+    # THE RUN IS STAGED IN `pre` (every case is closed before the script's own loop).  The simp of the run also
+    # simplifies the branches that are NOT taken (the rest of the formula under the binder of a test's value), and
+    # where such a branch reaches a test of `+mor` or `+gor` that no hypothesis decides, the simp runs out of memory
+    # (exit 137 at 13 GB; S/l2m/r4/a4-d49.log against a4-d50.log).  So (1) the model `joinInfoP` tests `+mor`
+    # outermost: every case has the order of the two keys; (2) the first run has no `gor_l2` (the `+gor` of the
+    # branch not taken has the keys the other way round and nothing decides it): it stops at the taken `+gor`; then
+    # `+gor` alone with the case's hypothesis; then the run again, the two `$` by `l2_rec` (the induction hypotheses
+    # are under `Kept` while simp runs), `+uni:by` by `exact`.
+    pre=['(try subst_vars)', '(try simp only [eq_self_iff_true, true_and] at *)',
+         '(try (simp only [Option.some.injEq, Option.bind_eq_some_iff, reduceCtorEq] at *))',
+         '(try (repeat l2_cases_hyp))', '(try subst_vars)',
+         'l2m_keep',
+         'have h_jr : ∀ (a b : InfoRegT FinMap) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/alias/$/^0/join-reg/$} (C (C a.toNoun b.toNoun) ctx)) {row:s5/alias/$/^0/join-reg/$} = some (Tone.zero (joinRegT a b).toNoun) := fun a b gul tr => «s5/alias/$/^0/join-reg».l2 lib (ctx := ctx) (by den_fit!) a b (by first | assumption | (simp [nock_exec, *]; done)) gul tr',
+         '(try rw [join_info_loop_run lib _ _ (by den_fit)])',
+         '(try (l2_simp [«s5/alias/$/^0/join-info/$/^0/$».nomm, {row:s5/alias/$/^0/join-reg/$}_fold, {row:s5/alias/$/^0/join-info/$/^0/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold2, infoTreeNoun_nil, infoTreeNoun_node, slotLit, infoTreeNoun_eq, InfoRegT.toNoun_eq, morT_eq, {row:s15/mor/$}, mor_l2, {row:s15/gor/$}]))',
+         '(try (simp only [gor_l2, flag, gorT_eq, *]))',
+         '(try (l2_simp [{row:s5/alias/$/^0/join-reg/$}_fold, {row:s5/alias/$/^0/join-info/$/^0/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold2, infoTreeNoun_nil, infoTreeNoun_node, slotLit]))',
+         '(try (l2m_unkeep; l2_rec (first | assumption | rfl | (simp [infoTreeNoun_nil, infoTreeNoun_node]; done)); l2m_keep))',
+         '(try (l2_simp [{row:s5/alias/$/^0/join-reg/$}_fold, {row:s5/alias/$/^0/join-info/$/^0/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold2, infoTreeNoun_nil, infoTreeNoun_node, slotLit]))',
+         '(try (l2m_unkeep; l2_rec (first | assumption | rfl | (simp [infoTreeNoun_nil, infoTreeNoun_node]; done)); l2m_keep))',
+         '(try (l2_simp [{row:s5/alias/$/^0/join-reg/$}_fold, {row:s5/alias/$/^0/join-info/$/^0/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold, {row:s5/alias/$/^0/join-info/$}_fold2, infoTreeNoun_nil, infoTreeNoun_node, slotLit]))',
+         '(try (exact uniInfo_l2 lib _ _ _ (by assumption) _ _))', '(try l2m_unkeep)'],
+    alts=['(exact uniInfo_l2 lib _ _ _ (by assumption) _ _)'],
+    imports=['lemmas.Link.ModelEq.AliasJoinLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+# `join-info`: the twin `joinInfoT joinRegT` is the tree of the loop (`joinInfoT_noun`), the trap's model returns it
+# on the trees of two maps (`joinInfoP_run`)
+'s5/alias/$/^0/join-info/$': dict(model='joinInfoT', call='joinInfoT joinRegT a b', recursive=False,
+    open='rw [joinInfoT_noun, infoMap_noun a, infoMap_noun b]',
+    alts=['(exact «s5/alias/$/^0/join-info/$/^0».l2 lib _ _ _ hl2 _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) (joinInfoP_run a b) rfl rfl _ _)'],
+    imports=['lemmas.Link.ModelEq.AliasJoinLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+# THE LOOP OF `join-imms`: as `join-info`, the value at a key of both roots is `+int:in` and the node is dropped where
+# that is `~` (`setNoun_nil_eq` reads the test `=(~ v)`)
+'s5/alias/$/^0/join-imms/$/^0/$': dict(model='joinImmsP', call='joinImmsP n a b', partial=True,
+    binders='(n : Nat) (a : ImmsTree) (b : ImmsTree)',
+    trap=dict(of='s5/alias/$/^0/join-imms/$', name='loop', res='imms-tree',
+              vars=[('a', 'imms-tree'), ('b', 'imms-tree')],
+              subj='C {fol} (C {row:s5/alias/$/^0/join-imms/$} (C (C {a} {b}) {ctx}))'),
+    # staged as the loop of `join-info` (see there); `+int:in` is a row with no arm name: `erw` where the run stops at it
+    pre=['(try subst_vars)', '(try simp only [eq_self_iff_true, true_and] at *)',
+         '(try (simp only [Option.some.injEq, Option.bind_eq_some_iff, reduceCtorEq] at *))',
+         '(try (repeat l2_cases_hyp))', '(try subst_vars)',
+         'l2m_keep',
+         '(try rw [join_imms_loop_run lib _ _ (by den_fit)])',
+         '(try (l2_simp [«s5/alias/$/^0/join-imms/$/^0/$».nomm, {row:s5/alias/$/^0/join-imms/$/^0/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold2, immsTreeNoun_nil, immsTreeNoun_node, slotLit, intInA_l2, setNoun_nil_eq, immsTreeNoun_eq, setNounA_eq, morT_eq, {row:s15/mor/$}, mor_l2, {row:s15/gor/$}]))',
+         '(try (simp only [gor_l2, flag, gorT_eq, *]))',
+         '(try (erw [intInA_l2 lib]))',
+         '(try (l2_simp [{row:s5/alias/$/^0/join-imms/$/^0/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold2, immsTreeNoun_nil, immsTreeNoun_node, slotLit, intInA_l2, setNoun_nil_eq]))',
+         '(try (l2m_unkeep; l2_rec (first | assumption | rfl | (simp [immsTreeNoun_nil, immsTreeNoun_node]; done)); l2m_keep))',
+         '(try (l2_simp [{row:s5/alias/$/^0/join-imms/$/^0/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold2, immsTreeNoun_nil, immsTreeNoun_node, slotLit, intInA_l2, setNoun_nil_eq]))',
+         '(try (l2m_unkeep; l2_rec (first | assumption | rfl | (simp [immsTreeNoun_nil, immsTreeNoun_node]; done)); l2m_keep))',
+         '(try (l2_simp [{row:s5/alias/$/^0/join-imms/$/^0/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold, {row:s5/alias/$/^0/join-imms/$}_fold2, immsTreeNoun_nil, immsTreeNoun_node, slotLit, intInA_l2, setNoun_nil_eq]))',
+         '(try (exact uniImms_l2 lib _ _ _ (by assumption) _ _))', '(try l2m_unkeep)'],
+    alts=['(exact uniImms_l2 lib _ _ _ (by assumption) _ _)', '(first | (exact intInA_l2 lib _ _ _ _) | (erw [intInA_l2 lib]))'],
+    imports=['lemmas.Link.ModelEq.AliasJoinLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+'s5/alias/$/^0/join-imms/$': dict(model='joinImmsT', call='joinImmsT a b', recursive=False,
+    open='rw [joinImmsT_noun, immsJug_noun a, immsJug_noun b]',
+    alts=['(exact «s5/alias/$/^0/join-imms/$/^0».l2 lib _ _ _ hl2 _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) (joinImmsP_run a b) rfl rfl _ _)'],
+    imports=['lemmas.Link.ModelEq.AliasJoinLink'],
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),

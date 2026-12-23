@@ -15,14 +15,20 @@
 # the loop calls `+need-fits` at `%none` and `%this` too, where `simp` has opened the encoder: the link at those
 # two nouns, written out (`hfn`, `hft`)
 's6/bake-need/$/^0/$': dict(model='bakeGo', call='bakeGo ned k imm', partial=True, rounds=100, extra=['bakeTest', 'So.hed', 'So.tel', 'consNeed'],
+    imports=['lemmas.Link.Mold.BakeK12'],
     pre=['have hfn : ∀ (som gul : Noun) (tr : Trace), minkR lib gul tr (C (st.env «s6/need-fits/$».row.f) (C (C (C (A 1701736302) (A 0)) som) ctx)) (st.env «s6/need-fits/$».row.f) = some (Tone.zero (A 0)) := fun som gul tr => by',
          '  rw [need_fits_fol]; exact «s6/need-fits».l2 lib (by den_fit) Need.none som true (by simp [needFits]) gul tr',
          'have hft : ∀ (r : Nat) (som gul : Noun) (tr : Trace), minkR lib gul tr (C (st.env «s6/need-fits/$».row.f) (C (C (C (A 1936287860) (A r)) som) ctx)) (st.env «s6/need-fits/$».row.f) = some (Tone.zero (A 0)) := fun r som gul tr => by',
          '  rw [need_fits_fol]; exact «s6/need-fits».l2 lib (by den_fit) (Need.this r) som true (by simp [needFits]) gul tr',
-         'simp only [need_fits_fol] at hfn hft'],
+         'have hfp : ∀ (p q : Need) (som : Noun) (r : Bool) (gul : Noun) (tr : Trace), needFits (Need.pair p q) som = some r → minkR lib gul tr (C (st.env «s6/need-fits/$».row.f) (C (C (C (needNoun p) (needNoun q)) som) ctx)) (st.env «s6/need-fits/$».row.f) = some (Tone.zero (flag r)) := fun p q som r gul tr he => by',
+         '  rw [need_fits_fol]; exact «s6/need-fits».l2 lib (by den_fit) (Need.pair p q) som r he gul tr',
+         'have hfb : ∀ (r0 : Nat) (h t : Need) (som : Noun) (r : Bool) (gul : Noun) (tr : Trace), needFits (Need.both r0 h t) som = some r → minkR lib gul tr (C (st.env «s6/need-fits/$».row.f) (C (C (C (A 1752461154) (C (A r0) (C (needNoun h) (needNoun t)))) som) ctx)) (st.env «s6/need-fits/$».row.f) = some (Tone.zero (flag r)) := fun r0 h t som r gul tr he => by',
+         '  rw [need_fits_fol]; exact «s6/need-fits».l2 lib (by den_fit) (Need.both r0 h t) som r he gul tr',
+         'simp only [need_fits_fol] at hfn hft hfp hfb'],
+    # (k12) at `%pair` / `%both` the test calls +need-fits on the opened encoder too: `hfp`, `hfb`, as in +bake-need-ord.
     # the model's hypotheses after a test of the run (`Ca.all`, a `%void` sock): the binds taken apart again, the test of
     # `bakeTest` settled by the case (`if_pos` / `if_neg`): by `simp only .. at *`, which leaves the induction hypotheses as they are
-    alts=['((try subst_vars) <;> (simp only [needFits, bakeAll.eq_1, needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, So.hed, So.tel, Sock.dunno, Sock.toNoun_mk, Sock.toNoun_void, Cape.toNoun, Tag.void, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Prod.exists, ↓reduceIte, Bool.false_eq_true, reduceCtorEq, true_and, and_true, exists_eq_left, exists_eq_right, exists_and_left] at *) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
+    alts=['((try subst_vars) <;> (simp only [k12_forall_need_drop, needFits, bakeAll.eq_1, needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, So.hed, So.tel, Sock.dunno, Sock.toNoun_mk, Sock.toNoun_void, Cape.toNoun, Tag.void, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Prod.exists, ↓reduceIte, Bool.false_eq_true, reduceCtorEq, true_and, and_true, exists_eq_left, exists_eq_right, exists_and_left] at *) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
           '((simp only [if_pos ‹Ca.all _ = true›] at *) <;> (try subst_vars))', '((simp only [if_neg ‹¬Ca.all _ = true›] at *) <;> (try subst_vars))']),
 # `+nomm-size` (Hoon line 3299): the trap, model `Total.nommSizeGo` (lemmas/Total/Inlined.lean), its gate derived
 's6/nomm-size/$/^0/$': dict(model='Total.nommSizeGo', call='Total.nommSizeGo nomm n', imports=['lemmas.Total.Inlined'],

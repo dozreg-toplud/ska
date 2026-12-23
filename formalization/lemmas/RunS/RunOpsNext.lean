@@ -6,6 +6,7 @@ import lemmas.RunS.RunHintStep
 import lemmas.RunS.RunDirect
 import lemmas.RunS.RunConsLaw
 import lemmas.RunS.RunVwComb
+import lemmas.RunS.RunFrontVForl
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -307,7 +308,7 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
         sofp_old := P0.sofp_old
         cond_old := P0.cond_old
         keep := P0.keep
-        vw := fun _ hT _ _ => hT.n _ _ _ _ _
+        vw := fun _ _ _ _ => Total.VwN.noneReg hok hn rfl rfl rfl rfl (Nat.le_refl _)
         front := P0.front
         cond := P0.cond
         tags := P0.tags
@@ -1097,7 +1098,15 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         (fun x hx => Or.inl (by
           have e : x = (forlS s1 r o).g.re := by simpa [Opt.finRegs, Opt.jmpRegs, jmp0] using hx
           rw [e]; exact Nat.le_trans X12.re_le (Nat.le_of_eq (unproxy_ge hok2 (Nat.le_refl _)).symm))))
-      (fun hT => hT.n _ _ _ _ _)
+      (fun _ => Total.VwG.toN (Total.VwG.forl (s3 := reS (forlS s1 r o)) (sr := [(forlS s1 r o).g.re]) hok1 ht hst hr
+        hrc rfl rfl rfl rfl rfl (StOK_re hok2)
+        (fun t ht' => by simpa [finTargets, jmp0] using ht')
+        (fun j hj => by
+          simp [Opt.getJmps, jmp0] at hj
+          rcases hj with rfl | rfl <;> rfl)
+        (fun x hx => by
+          have e : x = (forlS s1 r o).g.re := by simpa [Opt.finRegs, Opt.jmpRegs, jmp0] using hx
+          rw [e]; exact List.mem_singleton.2 (unproxy_ge hok2 (Nat.le_refl _)))))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next (gul := gul) env code rp p hp region (forlS s1 r o).g.re (forlS s1 r o).g.bo
     (P1.then Pq) (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩

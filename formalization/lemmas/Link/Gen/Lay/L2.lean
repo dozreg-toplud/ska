@@ -57,7 +57,7 @@ theorem «s6/lay-join».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_join_ctxK
   all_goals (try rw [lay_join_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, layNoun])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, layNoun] | (l2_peek <;> (try l2_norm [layNoun]) <;> try l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, layNoun]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [layNoun])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [layNoun]))
   all_goals (try grind)
 
 /-- What the bell of `s6/lay-slot/$` knows of the context of its gate. -/
@@ -88,7 +88,7 @@ theorem «s6/lay-slot».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_slot_ctxK
   all_goals (try rw [lay_slot_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, layNoun, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, layNoun, slotLit] | (simp (disch := first | omega | (apply hmp; omega)) [hcap4, hmas5, *]) | (l2_peek <;> (try l2_norm [layNoun, slotLit]) <;> try l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, layNoun, slotLit]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [layNoun, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [layNoun, slotLit]))
   all_goals (try grind)
 
 /-- What the bell of `s6/lay-edit/$` knows of the context of its gate. -/
@@ -122,7 +122,7 @@ theorem «s6/lay-edit».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_edit_ctxK
   all_goals (try rw [lay_edit_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, layNoun, layHed, layTel, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, layNoun, layHed, layTel, slotLit] | (simp (disch := omega) [hcap4, hmas5, *]) | (l2_peek <;> (try l2_norm [layNoun, layHed, layTel, slotLit]) <;> try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, layNoun, layHed, layTel, slotLit]) | l2_ctx | (l2_hsplit <;> (try l2_norm [layNoun, layHed, layTel, slotLit]) <;> (try (repeat l2_ih))) | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [layNoun, layHed, layTel, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [layNoun, layHed, layTel, slotLit]))
   all_goals (try grind)
 
 /-- What the bell of `s6/comp/$/lay-of/$` knows of the context of its gate. -/
@@ -160,7 +160,7 @@ theorem «s6/comp/$/lay-of».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_of_c
   all_goals (try rw [lay_of_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/comp/$/lay-of/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, layNoun, slotLit, layDec, layDec_layNoun, layIs_layNoun])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/comp/$/lay-of/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, layNoun, slotLit, layDec, layDec_layNoun, layIs_layNoun] | (l2_rw («s6/lay-join».l2 lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [layNoun, nock_exec, *]; done) | (first | omega | assumption | (simp; done)))) | (l2_rw («s6/lay-slot».l2 lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [layNoun, nock_exec, *]; done) | (first | omega | (apply hmp; omega)) | (first | omega | assumption | (simp; done)))) | (l2_rw («s6/lay-edit».l2 lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [layNoun, nock_exec, *]; done) | (first | omega | assumption | (simp; done)))) | (rw [h_lay_join _ _ (by simp [LayIs, layDec, layDec_layNoun, layIs_layNoun, Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, layNoun, slotLit, layDec, layDec_layNoun, layIs_layNoun]) (by simp [LayIs, layDec, layDec_layNoun, layIs_layNoun, Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, layNoun, slotLit, layDec, layDec_layNoun, layIs_layNoun])]) | (l2_peek <;> (try l2_norm [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, layNoun, slotLit, layDec, layDec_layNoun, layIs_layNoun]) <;> try l2_simp [«s6/comp/$/lay-of/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, layNoun, slotLit, layDec, layDec_layNoun, layIs_layNoun]) | l2_ctx | (l2_hsplit <;> (try l2_norm [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, layNoun, slotLit, layDec, layDec_layNoun, layIs_layNoun]) <;> (try (repeat l2_ih))) | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, layNoun, slotLit, layDec, layDec_layNoun, layIs_layNoun])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, layNoun, slotLit, layDec, layDec_layNoun, layIs_layNoun]))
   all_goals (try grind)
 
 #print axioms «s6/lay-join».l2

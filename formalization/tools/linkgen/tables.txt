@@ -37,7 +37,7 @@ Ann alone | s8/uni-sock/$+ s8/knit-anno/$+ s8/patch-prod/$+ s8/msg-anno/$+ s8/ms
 Spot alone | s8/soft-spot/$/^0/$ s8/soft-spot/$ s8/safe/$ s8/fast-parent/$ | s8/soft-spot/$/^0/$ s8/soft-spot/$ s8/safe/$ s8/fast-parent/$
 RegT alone | s8/index-arms/$/^0/$+ s8/index-arms/$+ s8/register-template/$/^0/$+ s8/register-template/$+ | s8/index-arms/$/^0/$ s8/index-arms/$ s8/register-template/$/^0/$ s8/register-template/$
 # track DRV's arms of the driver (entries in spec-d.txt, the Lean side in lemmas/Link/Drv): stated by their entries
-Drv alone | s6/comp/$/callee-sure/$ s6/scc-of/$ s6/compile-scc-in/$/^0/$ s6/compile-scc-in/$ s6/comp/$/callee-compiled/$ s6/compile-scc/$ s3/compiled-nary/$ | s6/comp/$/callee-sure/$ s6/scc-of/$@hit s6/compile-scc-in/$/^0/$ s6/compile-scc-in/$@hit s6/comp/$/callee-compiled/$ s3/compiled-nary/$
+Drv alone | s6/comp/$/callee-sure/$ s6/scc-of/$ s6/compile-scc-in/$/^0/$ s6/compile-scc-in/$ s6/comp/$/callee-compiled/$ s6/compile-scc/$ s3/compiled-nary/$ s6/compile-unary/$ s3/compiled-mono/$ | s6/comp/$/callee-sure/$ s6/scc-of/$@hit s6/compile-scc-in/$/^0/$ s6/compile-scc-in/$@hit s6/comp/$/callee-compiled/$ s3/compiled-nary/$ s3/compiled-mono/$
 # track PG's `+side` (entry in spec-pg.txt): `+ent-if` (helper k2's entry), then `+turn` over an inlined gate
 # `+laze-ent-if` is a SECOND STATEMENT on the row of `+ent-if` (key `row` of its entry in spec.txt): layer two only
 # helper k6's `+laze-bound` (spec-k6.txt), helper k7's `+laze-side` (spec-k7.txt)
@@ -86,9 +86,10 @@ Fits alone | s6/need-fits/$ s6/bake-need-ord/$/^0/$ s6/bake-need-ord/$ | s6/need
 SoftFits alone | s6/gep/$ s6/comp/$/soft-fits/$/^0/$/^0/$ s6/comp/$/soft-fits/$/^0/$ s6/comp/$/soft-fits/$ | s6/gep/$ s6/comp/$/soft-fits/$/^0/$/^0/$ s6/comp/$/soft-fits/$/^0/$ s6/comp/$/soft-fits/$
 SoftMake alone | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-name/$ s6/comp/$/soft-make/$ | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-name/$ s6/comp/$/soft-make/$
 Chase alone | s6/comp/$/to-straight/$/^3/chase/$/^0/$ s6/comp/$/to-straight/$/^3/chase/$ | s6/comp/$/to-straight/$/^3/chase/$/^0/$ s6/comp/$/to-straight/$/^3/chase/$
-# track PS (entries in spec-k3.txt): `+need-ord-alloc-regs`.  (`+forl`, table `emir emit forl`, is NOT here: its layer
-# two takes 6.7 GB of memory in one Lean process, measured 2026-12-23, and was killed in the parallel build of the audit set)
+# track PS (entries in spec-k3.txt): `+need-ord-alloc-regs`, `+forl`.  (`+forl` took 6.7 GB of memory in one Lean
+# process until `l2_simp` got `-implicitDefEqProofs`, lemmas/Link/L2Base.lean: the kernel's check of the first step)
 Alloc alone | s6/comp/$/need-ord-alloc-regs/$ | s6/comp/$/need-ord-alloc-regs/$
+Forl alone | s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/forl/$ | s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/forl/$
 # THE DOOR ON `GenSf` (run nine; lemmas/Link/SfForm.lean, entries at the end of spec.txt): `+soft-end`, and the
 # second statements of `+soft-name`, `+soft-make` by the form (`@sf`: layer two only)
 SoftSf alone | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-end/$ s6/comp/$/soft-name/$ s6/comp/$/soft-make/$ | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-end/$ s6/comp/$/soft-name/$@sf s6/comp/$/soft-make/$@sf

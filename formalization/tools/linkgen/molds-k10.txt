@@ -1,0 +1,5 @@
+# Helper k10's molds (format: the head of molds.txt).
+# `+$  code-entry  [=nomm pure=? total=?]` and the code table of `+eval-finalized`'s sample: helper k3's `CodeTab`
+# (lemmas/Link/Mold/CodeTab.lean), the same map as `_code:*long-ska`; never opened (`+got:by` by `gotCode_l2`)
+'code-entry': dict(type='Nomm × Bool × Bool', enc='(codeEntNoun {})', fn='codeEntNoun', simp=['codeEntNoun_mk'], imports=['lemmas.Link.Mold.CodeTab']),
+'(map bell code-entry)': dict(type='CodeTab', enc='(codeTabNoun {})', fn='codeTabNoun', simp=['codeEntNoun_mk'], imports=['lemmas.Link.Mold.CodeTab']),
