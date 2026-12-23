@@ -17,6 +17,7 @@ import lemmas.Link.ModelEq.AliasEq
 import lemmas.Link.ModelEq.KTree
 import lemmas.Link.ModelEq.AliasJoin
 import lemmas.Link.ModelEq.AliasLink
+import lemmas.Link.ModelEq.AliasJoinLink
 import lemmas.Link.ModelEq.MiddleLink
 import lemmas.Link.ModelEq.RevHops
 import lemmas.Link.Lib.AnyBy

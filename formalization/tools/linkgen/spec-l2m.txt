@@ -210,3 +210,41 @@
           '| (simp [listNoun]; done)))'],
     imports=['lemmas.Link.ModelEq.AliasLink'],
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+# THE LOOP OF `join-info` on the two trees.  Its model is the guarded loop `joinInfoP` (AliasJoinLink.lean: no value at
+# fuel 0 or where `+uni:by` gets a tree that is no map), by the model's induction; the variables are trees
+# (`info-tree`), so the induction needs no invariant.  `pre`: the same-key branch substitutes `kb = ka` BEFORE the
+# test `=(a b)` is read, so the hypothesis of that test is brought to the form the run has.  `+uni:by` is a row with
+# no arm name: `exact`.
+'s5/alias/$/^0/join-info/$/^0/$': dict(model='joinInfoP', call='joinInfoP n a b', partial=True,
+    binders='(n : Nat) (a : InfoTree) (b : InfoTree)',
+    trap=dict(of='s5/alias/$/^0/join-info/$', name='loop', res='info-tree',
+              vars=[('a', 'info-tree'), ('b', 'info-tree')],
+              subj='C {fol} (C {row:s5/alias/$/^0/join-info/$} (C (C {a} {b}) {ctx}))'),
+    pre=['(try subst_vars)', '(try simp only [eq_self_iff_true, true_and] at *)'],
+    extra=['joinRegT', 'InfoRegT.loobImm'],
+    alts=['(exact uniInfo_l2 lib _ _ _ (by assumption) _ _)'],
+    imports=['lemmas.Link.ModelEq.AliasJoinLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+# `join-info`: the twin `joinInfoT joinRegT` is the tree of the loop (`joinInfoT_noun`), the trap's model returns it
+# on the trees of two maps (`joinInfoP_run`)
+'s5/alias/$/^0/join-info/$': dict(model='joinInfoT', call='joinInfoT joinRegT a b', recursive=False,
+    open='rw [joinInfoT_noun, infoMap_noun a, infoMap_noun b]',
+    alts=['(exact «s5/alias/$/^0/join-info/$/^0».l2 lib _ _ _ hl2 _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) (joinInfoP_run a b) rfl rfl _ _)'],
+    imports=['lemmas.Link.ModelEq.AliasJoinLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+# THE LOOP OF `join-imms`: as `join-info`, the value at a key of both roots is `+int:in` and the node is dropped where
+# that is `~` (`setNoun_nil_eq` reads the test `=(~ v)`)
+'s5/alias/$/^0/join-imms/$/^0/$': dict(model='joinImmsP', call='joinImmsP n a b', partial=True,
+    binders='(n : Nat) (a : ImmsTree) (b : ImmsTree)',
+    trap=dict(of='s5/alias/$/^0/join-imms/$', name='loop', res='imms-tree',
+              vars=[('a', 'imms-tree'), ('b', 'imms-tree')],
+              subj='C {fol} (C {row:s5/alias/$/^0/join-imms/$} (C (C {a} {b}) {ctx}))'),
+    pre=['(try subst_vars)', '(try simp only [eq_self_iff_true, true_and] at *)'],
+    alts=['(exact uniImms_l2 lib _ _ _ (by assumption) _ _)', '(first | (exact intInA_l2 lib _ _ _ _) | (erw [intInA_l2 lib]))'],
+    imports=['lemmas.Link.ModelEq.AliasJoinLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+'s5/alias/$/^0/join-imms/$': dict(model='joinImmsT', call='joinImmsT a b', recursive=False,
+    open='rw [joinImmsT_noun, immsJug_noun a, immsJug_noun b]',
+    alts=['(exact «s5/alias/$/^0/join-imms/$/^0».l2 lib _ _ _ hl2 _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) (joinImmsP_run a b) rfl rfl _ _)'],
+    imports=['lemmas.Link.ModelEq.AliasJoinLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),

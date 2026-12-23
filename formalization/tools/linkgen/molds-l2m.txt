@@ -13,3 +13,13 @@
 'info-reg': dict(type='InfoRegT FinMap', enc='{}.toNoun', simp=['InfoRegT.toNoun_mk', 'InfoRegT.toNoun_wut', 'InfoRegT.toNoun_ne_atom', 'InfoRegT.atom_ne_toNoun', 'unitNoun_l2_none', 'unitNoun_l2_some', 'unitNoun_A_eq', 'unitNoun_n_eq'],
      imports=['lemmas.Link.ModelEq.AliasLink']),
 '(set @uvre)': dict(type='FinMap Nat Unit', enc='(Treap.setNoun {})', simp=[], imports=['lemmas.Link.Lib.All']),
+# the maps of `info-reg`: at the compiler model's treap (the sample of `join-info`), and as the TREE that the loop
+# of `join-info` walks (`info-tree` is no mold of the Hoon: the name of the trap's own variables, AliasJoinLink.lean)
+'(map @uvre info-reg)': dict(type='TreapMap Hoon.mugF (InfoRegT FinMap)', enc='(HoonMap.toNoun InfoRegT.toNoun {})', simp=[], imports=['lemmas.Link.ModelEq.AliasLink']),
+'info-tree': dict(type='InfoTree', enc='(infoTreeNoun {})', simp=['infoTreeNoun_nil', 'infoTreeNoun_node', 'infoTreeNoun_eq', 'InfoRegT.toNoun_eq', 'morT_eq', 'gorT_eq'],
+     imports=['lemmas.Link.ModelEq.AliasJoinLink']),
+# the jug of immediates (`imms-local=(jug * @uvre)`): at the driver's treap with the keys of any noun, and as the tree
+# that the loop of `join-imms` walks (`imms-tree`: the name of the trap's own variables)
+'(jug * @uvre)': dict(type='FinMap Noun (FinMap Nat Unit)', enc='(jugN {})', simp=[], imports=['lemmas.Link.Lib.All']),
+'imms-tree': dict(type='ImmsTree', enc='(immsTreeNoun {})', simp=['immsTreeNoun_nil', 'immsTreeNoun_node', 'immsTreeNoun_eq', 'setNounA_eq', 'setNoun_nil_eq', 'morT_eq', 'gorT_eq'],
+     imports=['lemmas.Link.ModelEq.AliasJoinLink']),
