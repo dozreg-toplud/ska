@@ -2,6 +2,7 @@ import lemmas.Link.State.FrBridge
 import lemmas.Total.ScanGrow
 import lemmas.Total.DirePoke
 import lemmas.Link.State.ScanFresh
+import lemmas.Total.CodeCellScan
 
 /-!
 # `OkX`: the states of the instance that the mold of the pill's state can hold (track ST, 2026-12-23)
@@ -19,6 +20,11 @@ back.  One line per clause on why the frame needs it:
   from another, so `back` is the inverse jug only while no bell is given a ring twice: `+ska-cole-update` (1356)
   runs on the bells of the new code (each once), `+ska-cole-restore` (1395) empties `call` and `back` and runs it
   on the bells of `code`.  A bell with a ring and no code could get code and a second ring from a later `%full`.
+* `codeCell`, `memoCell` (track CC, 2026-12-23): a bell with code has a formula that is a cell, and so has a
+  formula with an entry in the memo.  The mold's types: `+$  bell  [less=sock fol=^]` (Hoon 642), `+$  memo  (map ^
+  ..)` (746); the model's `Bell` and `Memo` hold any noun.  The two go together: the bake reads the memo under the
+  formula of a bell (`Total.skaPokeB_codeCell`, `lemmas/Total/CodeCellScan.lean`).  With `Top.code_notVoid` the
+  bells of the code table are bells that `+validate-bell` accepts.
 
 **The pokes keep `OkX`** (`okKeptX`): the three issued pokes of the instance, from `OkX` itself; the half
 `flagsOn` (`FlagsOK`) is read off the invariant after the poke.
@@ -26,7 +32,9 @@ back.  One line per clause on why the frame needs it:
 * `scanX_keysIn`: the scan writes flags and rings at bells of the new code only (`sccLoop_frame`, `newSccs_ret`,
   `newGraph_vert`, `coleUpdate_frame`, `skaPokeB_old`: the argument of `scanArmX_grow`);
 * `compileStepF_frame`: the compile step writes the cache only;
-* `fastPokeN_keysIn`: `%fast` with reset rebuilds `call.cole` on the bells of `code`, without reset keeps it.
+* `fastPokeN_keysIn`: `%fast` with reset rebuilds `call.cole` on the bells of `code`, without reset keeps it;
+* `Total.scanArmX_codeCell`: the scan of `%full` (at a cell formula: F1) keeps `codeCell` and `memoCell`; `%dire`
+  and `%fast` leave `long`.
 -/
 
 set_option autoImplicit false
@@ -59,6 +67,10 @@ structure OkX (st : StX M H) : Prop where
   flagsOn : FlagsOK st.long.code st.jets.flags
   /-- a bell with a ring has code -/
   coleIn : ∀ b g, Treap.get st.jets.cole b = some g → ∃ e, Treap.get st.long.code b = some e
+  /-- a bell with code has a formula that is a cell -/
+  codeCell : CodeCell st.long.code
+  /-- a formula with an entry in the memo is a cell -/
+  memoCell : MemoCells st.long.memo
 
 /-- **The empty state has `OkX`.** -/
 theorem okX_emptyN (hot : H) : OkX (M := M) (emptyN hot) where
@@ -66,6 +78,8 @@ theorem okX_emptyN (hot : H) : OkX (M := M) (emptyN hot) where
   flagsIn := fun b p h => by simp [emptyN, Treap.get_empty] at h
   flagsOn := fun b e h => by simp [emptyN, Treap.get_empty] at h
   coleIn := fun b g h => by simp [emptyN, Treap.get_empty] at h
+  codeCell := codeCell_empty
+  memoCell := memoCells_empty
 
 /-- **The scan writes flags and rings at bells of the new code only.** -/
 theorem scanX_keysIn {R : Type} {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool}
@@ -180,7 +194,8 @@ theorem okKeptX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) (env : Env Total.Re
     obtain ⟨e1, e2⟩ := compileStepF_frame _ _ _ _ _ hp0
     exact ⟨by rw [e2]; exact hk.new,
       fun b p hb => by rw [e2] at hb; rw [e1]; exact hk.flagsIn b p hb, hfl _ hI,
-      fun b g hb => by rw [e2] at hb; rw [e1]; exact hk.coleIn b g hb⟩
+      fun b g hb => by rw [e2] at hb; rw [e1]; exact hk.coleIn b g hb,
+      by rw [e1]; exact hk.codeCell, by rw [e1]; exact hk.memoCell⟩
   full := fun st s f p st' hk hI hp => by
     simp only [pokeSF] at hp
     obtain ⟨r, hsk, hp⟩ := Option.bind_eq_some_iff.mp hp
@@ -189,18 +204,22 @@ theorem okKeptX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) (env : Env Total.Re
       scanArmX_some (show scanArmX env (jetX XN) fold frozen (anaFuel env (regX XN)) bakeFuel XN s f st.long st.jets
         st.hot = some r from hsk)
     obtain ⟨hf', hc'⟩ := scanX_keysIn hsk' hk.flagsIn hk.coleIn
+    obtain ⟨hmc', hcc'⟩ := scanArmX_codeCell hk.memoCell hk.codeCell
+      (show scanArmX env (jetX XN) fold frozen (anaFuel env (regX XN)) bakeFuel XN s f st.long st.jets
+        st.hot = some r from hsk)
     have hn' := scanX_stored_new hsk'
     have hfl' := hfl _ hI
     split at hp
     · cases hp
-      exact ⟨hn', hf', hfl', hc'⟩
+      exact ⟨hn', hf', hfl', hc', hcc', hmc'⟩
     · obtain ⟨p0, hp0, hp1⟩ := Option.map_eq_some_iff.mp hp
       cases hp1
       obtain ⟨e1, e2⟩ := compileStepF_frame _ _ _ _ _ hp0
       dsimp only at e1 e2
       exact ⟨by rw [e2]; exact hn',
         fun b p hb => by rw [e2] at hb; rw [e1]; exact hf' b p hb, hfl',
-        fun b g hb => by rw [e2] at hb; rw [e1]; exact hc' b g hb⟩
+        fun b g hb => by rw [e2] at hb; rw [e1]; exact hc' b g hb,
+        by rw [e1]; exact hcc', by rw [e1]; exact hmc'⟩
   fast := fun st r q p st' hk hI hp => by
     simp only [pokeSF] at hp
     obtain ⟨x, hx, hp1⟩ := Option.map_eq_some_iff.mp hp
@@ -208,7 +227,7 @@ theorem okKeptX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) (env : Env Total.Re
     have hx' : fastPokeN st r q = some x := hx
     obtain ⟨hn', hf', hc'⟩ := fastPokeN_keysIn hx' hk.coleIn
     have hfl' := hfl _ hI
-    refine ⟨hn', fun b p hb => ?_, hfl', hc'⟩
+    refine ⟨hn', fun b p hb => ?_, hfl', hc', hk.codeCell, hk.memoCell⟩
     have hb' : Treap.get x.1.flags b = some p := hb
     rw [hf'] at hb'
     exact hk.flagsIn b p hb'

@@ -1,0 +1,17 @@
+# Track DRV's entries of the SPEC table (format and keys: the head of spec.txt): THE ARMS OF THE DRIVER.
+# An arm of the driver reads the state.  Its model function takes the state as a typed value, so the entry gives
+# the binders, the sample, the call and the hypotheses itself: the state (or the part the arm reads) is a binder,
+# and a hypothesis `slot? AXIS ctx = some (ENC x)` says where its noun stands in the context of the gate.
+# The Lean side (twins with one refinement theorem each, encoder facts): lemmas/Link/Drv/*.lean.
+#
+# `+callee-sure` (Hoon 4569), an arm of the door `comp` that reads `sure.cache.gen` and returns no `gen`.
+# The context is the door's core `[battery gen payload]`: `gen` at axis 6, `cache.gen` at 1790 (the eighth part
+# of `gen`), `sure.cache` at 28655.  Twin `calleeSureX` (the cache of the poke model, as the state bridge encodes
+# it), `calleeSureX_eq`.  `hl2`: the library core that `by` is built on.
+'s6/comp/$/callee-sure/$': dict(
+    model='calleeSureX', recursive=False, imports=['lemmas.Link.Drv.Callee'],
+    binders='(c : CacheX) (b_callee : Bell)', sample='b_callee.toNoun', call='calleeSureX c b_callee',
+    open='rw [calleeSureX_noun]',
+    pre=['have hsure := slot_sub hc (b := 31) (m := 28655) (by rfl) (by rfl) (by rfl) (cacheNoun_sure c)'],
+    extra=['gutByB_l2'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hc : slot? 1790 ctx = some (Frame.cacheNoun c))']),
