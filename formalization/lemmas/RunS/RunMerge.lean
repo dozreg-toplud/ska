@@ -972,4 +972,94 @@ theorem mer_dsts {g g' : Gen TM} {T : List Tri} (h : Mer g g' T) : g.drop = fals
           · have := hlt2 t' h2 d j1; omega
         · exact j2 t'' ht'' hx
 
+/-! ## (RAW-ONCE) of the merges (run 47) -/
+
+/-- **The ops of one merge define no register twice.** -/
+theorem mer_dnd {g g' : Gen TM} {T : List Tri} (h : Mer g g' T) : g.drop = false →
+    (T.flatMap Tri.regs).Nodup → (∀ x ∈ T.flatMap Tri.regs, x < g.re) →
+    ∀ t ∈ T, (t.K.filterMap Opt.aliasDst).Nodup := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
+  induction h with
+  | nil g => exact fun _ _ _ t ht => (by cases ht)
+  | @cons g ga gb g' t T pair laxl laxr need ops rest ih =>
+    intro hd hnd hlt
+    have hnd' : (t.regs ++ T.flatMap Tri.regs).Nodup := by simpa [List.flatMap_cons] using hnd
+    obtain ⟨n1, n2, n3⟩ := List.nodup_append.1 hnd'
+    have hlt1 : ∀ x ∈ t.regs, x < g.re := fun x hx => hlt x (List.mem_flatMap.2 ⟨t, List.mem_cons_self, hx⟩)
+    have hlt2 : ∀ t' ∈ T, ∀ x ∈ t'.regs, x < g.re := fun t' ht' x hx =>
+      hlt x (List.mem_flatMap.2 ⟨t', List.mem_cons_of_mem _ ht', hx⟩)
+    obtain ⟨K, hK, C⟩ := copyNeed_sem t.l.ned t.r.ned [] g ga t.n t.K need pair laxl laxr n1 hlt1
+    rw [List.append_nil] at hK
+    rw [← hK] at C
+    have hda : ga.drop = false := by rw [C.rest]; exact hd
+    have hP := prep_addOps ga gb t.o t.K hda ops
+    have hdb : gb.drop = false := by rw [hP.rest]; exact hda
+    have hre : g.re ≤ gb.re := Nat.le_trans C.re_le hP.re_le
+    intro t' ht'
+    rcases List.mem_cons.1 ht' with rfl | h2
+    · exact C.dnd
+    · exact ih hdb n2 (fun x hx => by
+        obtain ⟨t'', ht'', hx'⟩ := List.mem_flatMap.1 hx
+        exact Nat.lt_of_lt_of_le (hlt2 t'' ht'' x hx') hre) t' h2
+
+/-- A destination of an op in front of the block `x` is a destination of a merge at `x`. -/
+theorem triK_dst {T : List Tri} {x r : Nat} (h : r ∈ (triK T x).filterMap Opt.aliasDst) :
+    ∃ t ∈ T, t.o = x ∧ r ∈ t.K.filterMap Opt.aliasDst := by
+  obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 h
+  obtain ⟨t, ht, ho, hpt⟩ := mem_triK.1 hp
+  exact ⟨t, ht, ho, List.mem_filterMap.2 ⟨p, hpt, hpd⟩⟩
+
+theorem flatMap_nodup_same {α β : Type} (f : α → List β) : ∀ (T : List α), (T.flatMap f).Nodup →
+    ∀ t ∈ T, ∀ t' ∈ T, ∀ r, r ∈ f t → r ∈ f t' → t = t'
+  | [], _, t, ht, _, _, _, _, _ => by cases ht
+  | a :: T, hnd, t, ht, t', ht', r, hr, hr' => by
+    have hnd' : (f a ++ T.flatMap f).Nodup := by simpa [List.flatMap_cons] using hnd
+    obtain ⟨_, n2, n3⟩ := List.nodup_append.1 hnd'
+    rcases List.mem_cons.1 ht with e1 | h1 <;> rcases List.mem_cons.1 ht' with e2 | h2
+    · rw [e1, e2]
+    · rw [e1] at hr
+      exact absurd rfl (n3 r hr r (List.mem_flatMap.2 ⟨t', h2, hr'⟩))
+    · rw [e2] at hr'
+      exact absurd rfl (n3 r hr' r (List.mem_flatMap.2 ⟨t, h1, hr⟩))
+    · exact flatMap_nodup_same f T n2 t h1 t' h2 r hr hr'
+
+theorem triK_nodup : ∀ (T : List Tri), (T.flatMap Tri.regs).Nodup →
+    (∀ t ∈ T, (t.K.filterMap Opt.aliasDst).Nodup) →
+    (∀ t ∈ T, ∀ d ∈ t.K.filterMap Opt.aliasDst, d ∈ t.regs) → ∀ x, ((triK T x).filterMap Opt.aliasDst).Nodup
+  | [], _, _, _, _ => List.nodup_nil
+  | t :: T, hnd, hn, hd, x => by
+    have hnd' : (t.regs ++ T.flatMap Tri.regs).Nodup := by simpa [List.flatMap_cons] using hnd
+    obtain ⟨_, n2, n3⟩ := List.nodup_append.1 hnd'
+    show ((triK T x ++ at1 t.o t.K x).filterMap Opt.aliasDst).Nodup
+    rw [List.filterMap_append]
+    refine List.nodup_append.2 ⟨triK_nodup T n2 (fun t' h' => hn t' (List.mem_cons_of_mem _ h'))
+      (fun t' h' => hd t' (List.mem_cons_of_mem _ h')) x, ?_, fun a ha b hb e => ?_⟩
+    · unfold at1
+      by_cases c : x = t.o
+      · rw [if_pos c]; exact hn t List.mem_cons_self
+      · rw [if_neg c]; exact List.nodup_nil
+    · subst e
+      obtain ⟨t', ht', _, hr'⟩ := triK_dst ha
+      have hb' : a ∈ t.K.filterMap Opt.aliasDst := by
+        unfold at1 at hb
+        by_cases c : x = t.o
+        · rw [if_pos c] at hb; exact hb
+        · rw [if_neg c] at hb; simp at hb
+      exact n3 a (hd t List.mem_cons_self a hb') a
+        (List.mem_flatMap.2 ⟨t', ht', hd t' (List.mem_cons_of_mem _ ht') a hr'⟩) rfl
+
+/-- **(RAW-ONCE) of the ops of the merges** (run 47): the ops in front of one block define no register twice,
+and the ops in front of two blocks define no register in common: an op of a merge defines a register of the two
+needs of its merge, and the needs of the merges name no register twice. -/
+theorem triK_once {T : List Tri} (hnd : (T.flatMap Tri.regs).Nodup)
+    (hn : ∀ t ∈ T, (t.K.filterMap Opt.aliasDst).Nodup)
+    (hd : ∀ t ∈ T, ∀ d ∈ t.K.filterMap Opt.aliasDst, d ∈ t.regs) :
+    (∀ x, ((triK T x).filterMap Opt.aliasDst).Nodup) ∧
+    ∀ x y r, r ∈ (triK T x).filterMap Opt.aliasDst → r ∈ (triK T y).filterMap Opt.aliasDst → x = y :=
+  ⟨triK_nodup T hnd hn hd, fun x y r hx hy => by
+    obtain ⟨t, ht, ho, hr⟩ := triK_dst hx
+    obtain ⟨t', ht', ho', hr'⟩ := triK_dst hy
+    have e := flatMap_nodup_same Tri.regs T hnd t ht t' ht' r (hd t ht r hr) (hd t' ht' r hr')
+    rw [← ho, ← ho', e]⟩
+
 end Formalization.SkaModel.RunSpec

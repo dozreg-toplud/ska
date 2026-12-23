@@ -1119,7 +1119,7 @@ theorem gate_use_core {r o oL : Nat} {sur : Sure LS} {g g1 g' : Gen TM} {ned' : 
       (∀ p ∈ ops, ∀ x ∈ Opt.poleRegs p, x = src ∨ x ∈ flattenNeed ned' ∨ (g2.re ≤ x ∧ x < g3.re)) ∧
       MovesCel (flattenNeed ned') ops ∧
       addOps oL ops g3 = some ((), g'))) :
-    Step g g' (· = oL) (fun tag => HoonMap.get g.tags oL = some tag) ∧
+    StepU g g' (· = oL) (fun tag => HoonMap.get g.tags oL = some tag) ∧
       UseG g g' oL (fun y => y = r ∨ y ∈ flattenNeed sur.ned) ∧ g'.bo = g.bo ∧ (oL = o → g'.cond = g.cond) ∧
       ∃ K, (∀ b, HoonMap.get (unpM g) oL = some b →
           HoonMap.get (unpM g') oL = some ⟨b.par, K ++ b.body, b.fin⟩) ∧
@@ -1127,8 +1127,8 @@ theorem gate_use_core {r o oL : Nat} {sur : Sure LS} {g g1 g' : Gen TM} {ned' : 
   have hd := hok.nodrop
   obtain ⟨hg1, hre1, _, hreg', hlreg, _, _⟩ := sureRequireLook_sem sur g g1 ned' lop h1 hnd
     (fun y hy => (hsreg y hy).1)
-  have s1 : Step g g1 (· = oL) (fun tag => HoonMap.get g.tags oL = some tag) := by
-    rw [hg1]; exact step_reN g hd _ hre1 _ _
+  have s1 : StepU g g1 (· = oL) (fun tag => HoonMap.get g.tags oL = some tag) := by
+    rw [hg1]; exact (step_reN g hd _ hre1 _ _).toU
   have ok1 : GOK g1 := s1.ok hok
   have hU1 : unpM g1 = unpM g := by rw [hg1]; rfl
   have hc1 : g1.cond = g.cond := by rw [hg1]
@@ -1147,12 +1147,8 @@ theorem gate_use_core {r o oL : Nat} {sur : Sure LS} {g g1 g' : Gen TM} {ned' : 
       fun y b' hy hb' z hz => U0.par y b' hy (by rw [← hU1]; exact hb') z hz⟩, hb1, fun _ => hc1,
       [], fun b hb => by rw [hU1]; exact hb, fun p hp => by cases hp⟩
   -- the ops of the looks
-  obtain ⟨sA, hcA, hreA, hboA, huA⟩ := step_addOps (Tg := fun tag => HoonMap.get g.tags oL = some tag) ha ok1
+  obtain ⟨sA, hcA, hreA, hboA, huA⟩ := stepU_addOps (Tg := fun tag => HoonMap.get g.tags oL = some tag) ha ok1
     (fun p hp y hy => (hreg1 y (hlreg p hp y hy)).1)
-    (OpsCel.of_noSplit (sureRequireLook_noSplit h1))
-    (fun d hd => by
-      obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
-      exact (hreg1 d (hlreg p hp d (aliasDst_mem hpd))).2)
   have okA : GOK ga := sA.ok ok1
   have UA : UseG g ga oL (fun y => y = r ∨ y ∈ flattenNeed sur.ned) :=
     useG_leaf (g2 := g1) hok okA (by rw [hc1]; exact hg1) ha (fun b hb => huA b (by rw [hU1]; exact hb)) hcA
@@ -1239,17 +1235,12 @@ theorem gate_use_core {r o oL : Nat} {sur : Sure LS} {g g1 g' : Gen TM} {ned' : 
       rw [unproxy_fix (hold3 x h5.1 h5.2)]; exact hx'
     · refine ⟨hx'.2, Or.inl ?_⟩
       rw [unproxy_fix (hnone3 x hx'.1)]; omega
-  obtain ⟨sB, hcB, hreB, huB⟩ := leaf_ops (Tg := fun tag => HoonMap.get g.tags oL = some tag) okA
+  obtain ⟨sB, hcB, hreB, huB⟩ := leaf_opsU (Tg := fun tag => HoonMap.get g.tags oL = some tag) okA
     (by rw [hboA, hb1]; exact ho) hrest hre23 hco3
     (fun k e hk => (hcn3 k e hk).imp id (fun h' => ⟨h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1⟩)) h4
     (fun p hp x hx => (hKreg p hp x hx).1)
     (fun k e hk => (hcn3 k e hk).imp id (fun h' => by
       rw [h'.2.2.2.2]; exact hold3 r (by omega) (by rw [hc1]; exact hrc)))
-    (OpsCel.of_noSplit hMC.1)
-    (fun d hd => by
-      obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
-      have hdn := hMC.2 p hp d hpd
-      exact hold3 d (hreg1 d (hreg' d hdn)).1 (hreg1 d (hreg' d hdn)).2)
   have ok' : GOK g' := sB.ok okA
   have UB : UseG ga g' oL (fun y => y = r ∨ y ∈ flattenNeed ned') :=
     useG_leaf (g2 := g3) okA ok' hrest h4 huB hcB
@@ -1288,7 +1279,7 @@ theorem collapseGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
     (hrc : HoonMap.get g.cond r = none) (ho : oL < g.bo)
     (hsreg : ∀ y ∈ flattenNeed sur.ned, y < g.re ∧ HoonMap.get g.cond y = none)
     (hnd : (flattenNeed sur.ned).Nodup) :
-    Step g g' (· = oL) (fun tag => HoonMap.get g.tags oL = some tag) ∧
+    StepU g g' (· = oL) (fun tag => HoonMap.get g.tags oL = some tag) ∧
       UseG g g' oL (fun y => y = r ∨ y ∈ flattenNeed sur.ned) ∧ g'.bo = g.bo ∧ (oL = o → g'.cond = g.cond) ∧
       ∃ K, (∀ b, HoonMap.get (unpM g) oL = some b →
           HoonMap.get (unpM g') oL = some ⟨b.par, K ++ b.body, b.fin⟩) ∧

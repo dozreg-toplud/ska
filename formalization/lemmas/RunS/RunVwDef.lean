@@ -270,6 +270,9 @@ theorem readAt_pref {par : List Nat} {p body : List Pole} {fin : Termin} {i r : 
       show i - p.length + q.length = (q ++ body).length
       rw [List.length_append]; omega
 
+theorem getJmps_ren (ren : Nat → Nat) (t : Termin) : getJmps (renFin ren t) = (getJmps t).map (renJmp ren) := by
+  cases t <;> rfl
+
 /-! ## The bundle of the three view clauses as ONE field of the law, and the scaffold of the sweep (run four) -/
 
 /-- The heads of a flat goal: none for `%done`, the two targets for `%pick`. -/
