@@ -39,7 +39,11 @@ macro_rules
       | exact den_lit (by kernel_rfl)
       | exact rfl
       | exact le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) ‹den _ _ _›
-      | (apply den_cellI <;> den_fit))
+      | (apply den_cellI <;> den_fit)
+      -- THE LAST ALTERNATIVE IS A PLAIN FAILURE (run seven): the last alternative of a `first` runs with the error
+      -- recovery of its `by` block, and `<;>` then LOGS the failure of a part, admits the goal and lets the block
+      -- end: a `try` or a `first` around the term never sees it (found at `+looks` under `+sure-require-look`)
+      | fail "den_fit: the noun does not fit the knowledge")
 
 open Lean Elab Tactic Meta in
 /-- `kernel_rfl`, CHECKED where it stands: the kernel compares the two sides now, and the tactic fails when they
@@ -90,7 +94,8 @@ macro_rules
       | exact den_lit (by l2_krfl)
       | exact rfl
       | den_le
-      | (apply den_cellI <;> den_fit!))
+      | (apply den_cellI <;> den_fit!)
+      | fail "den_fit!: the noun does not fit the knowledge")
 
 /-- **The simp set that runs a nomm** on a subject of known shape: the semantics, the generated pieces of the
 nomm (`link_gen`), the Nock operators, the hint tags, and whatever the arm adds (its nomm, the encoders of its
