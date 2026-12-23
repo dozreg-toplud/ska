@@ -104,4 +104,6 @@ s15/mor | Pill.mor.battery | simp | mor_l2
 s15/levy | Pill.levy.battery | rw | levy_l2 lib _ _ (by first | rfl | assumption) (by intro x _ gul tr; first | exact h_gate x _ _ gul tr | exact h_gate x _ gul tr)
 # (helper k2) `+turn`: the generator's own entry (a small gate run as Nock), and before it a gate's link from the
 # caller, a hypothesis `h_turn` of the arm's `pre`: `∀ x b c, nock (C b (C (enc x) c)) bp = some (F x)`.
-- | Pill.turn.battery | rw | turn_l2 lib _ _ _ _ _ _ _ _ (by (intro x _; first | exact h_turn x _ _ | exact rfl | simp only [nock_exec]; exact rfl))
+- | Pill.turn.battery | rw | turn_l2 lib _ _ _ _ _ _ _ _ (by (intro x hx; first | exact h_turn x _ _ | exact h_turn x hx _ _ | exact rfl | simp only [nock_exec]; exact rfl))
+# (helper k2) `+skip`, as `+levy` above; the caller's gate link may ask that the item is a member of the list.
+s15/skip | Pill.skip.battery | rw | skip_l2 lib _ _ (by first | rfl | assumption) (by intro x hx gul tr; exact h_gate x hx _ _ gul tr)
