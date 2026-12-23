@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmitMean
 import lemmas.RunS.RunSoftTries
+import lemmas.RunS.SoftWalk
+import lemmas.RunS.RunMeetLax
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -79,5 +81,274 @@ structure RetPre (g : Gen TM) (o : Nat) (e : SoftCall) : Prop where
     HoonMap.get g.blocks e.plain = some pla ∧ pla.par = [] ∧ (hopJmp pla.fin).map (·.args) = some [] ∧
     HoonMap.get g.blocks ep = some epi ∧ epi.par = [] ∧ hopJmp epi.fin ≠ Option.none ∧
     epi.body.getLast?.map Pole.isHme = some true ∧ ep < g.bo ∧ ep ≠ e.plain ∧ ep ≠ e.head ∧ ep ≠ e.last
+
+/-! ## 2. Half 1: `softEmit` returns
+
+The frame of a step that returns (`Keep`), the triple (`Ret`), and one lemma per function of the text. -/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+/-- The frame of a step: the mode is not `%drop`, `bo-gen` and `re-gen` do not shrink, and a block below the
+first `bo-gen` whose label is not in `W` is the first one. -/
+structure Keep (g0 g : Gen TM) (W : List Nat) : Prop where
+  drop : g.drop = false
+  bo : g0.bo ≤ g.bo
+  re : g0.re ≤ g.re
+  blk : ∀ x, x < g0.bo → x ∉ W → HoonMap.get g.blocks x = HoonMap.get g0.blocks x
+
+theorem Keep.refl {g : Gen TM} (hd : g.drop = false) (W : List Nat) : Keep g g W :=
+  ⟨hd, Nat.le_refl _, Nat.le_refl _, fun _ _ _ => rfl⟩
+
+theorem Keep.mono {g0 g : Gen TM} {W W' : List Nat} (K : Keep g0 g W) (h : ∀ x ∈ W, x ∈ W') : Keep g0 g W' :=
+  ⟨K.drop, K.bo, K.re, fun x hx hn => K.blk x hx (fun hw => hn (h x hw))⟩
+
+theorem Keep.reOnly {g0 g g' : Gen TM} {W : List Nat} (K : Keep g0 g W) (h1 : g' = { g with re := g'.re })
+    (h2 : g.re ≤ g'.re) : Keep g0 g' W := by
+  refine ⟨by rw [h1]; exact K.drop, by rw [h1]; exact K.bo, Nat.le_trans K.re h2, fun x hx hn => ?_⟩
+  rw [h1]; exact K.blk x hx hn
+
+/-- **The triple of a step that returns**: from `g` the step returns, in a state of the frame whose `re-gen` is
+not below the one of `g`, with `Q`. -/
+def Ret {α : Type} (m : CM TM α) (g0 g : Gen TM) (W : List Nat) (Q : α → Gen TM → Prop) : Prop :=
+  ∃ a g', m g = some (a, g') ∧ Keep g0 g' W ∧ g.re ≤ g'.re ∧ Q a g'
+
+theorem Ret.pure {α : Type} {g0 g : Gen TM} {W : List Nat} {Q : α → Gen TM → Prop} (K : Keep g0 g W) (a : α)
+    (hQ : Q a g) : Ret (Pure.pure a : CM TM α) g0 g W Q := ⟨a, g, rfl, K, Nat.le_refl _, hQ⟩
+
+theorem Ret.bind {α β : Type} {m : CM TM α} {f : α → CM TM β} {g0 g : Gen TM} {W : List Nat}
+    {Q : α → Gen TM → Prop} {R : β → Gen TM → Prop} (hm : Ret m g0 g W Q)
+    (hf : ∀ a g1, Keep g0 g1 W → g.re ≤ g1.re → Q a g1 → Ret (f a) g0 g1 W R) : Ret (m >>= f) g0 g W R := by
+  obtain ⟨a, g1, e1, K1, l1, q1⟩ := hm
+  obtain ⟨b, g2, e2, K2, l2, q2⟩ := hf a g1 K1 l1 q1
+  refine ⟨b, g2, ?_, K2, Nat.le_trans l1 l2, q2⟩
+  show (m g).bind (fun p => f p.1 p.2) = some (b, g2)
+  rw [e1]; exact e2
+
+theorem Ret.post {α : Type} {m : CM TM α} {g0 g : Gen TM} {W : List Nat} {Q Q' : α → Gen TM → Prop}
+    (h : Ret m g0 g W Q) (hq : ∀ a g', g.re ≤ g'.re → Q a g' → Q' a g') : Ret m g0 g W Q' := by
+  obtain ⟨a, g1, e1, K1, l1, q1⟩ := h
+  exact ⟨a, g1, e1, K1, l1, hq a g1 l1 q1⟩
+
+theorem Ret.wide {α : Type} {m : CM TM α} {g0 g : Gen TM} {W W' : List Nat} {Q : α → Gen TM → Prop}
+    (h : Ret m g0 g W Q) (hW : ∀ x ∈ W, x ∈ W') : Ret m g0 g W' Q := by
+  obtain ⟨a, g1, e1, K1, l1, q1⟩ := h
+  exact ⟨a, g1, e1, K1.mono hW, l1, q1⟩
+
+/-- A step that returns and writes `re-gen` only. -/
+theorem Ret.ofRe {α : Type} {m : CM TM α} {g0 g g' : Gen TM} {W : List Nat} (K : Keep g0 g W) {a : α}
+    (h : m g = some (a, g')) (h1 : g' = { g with re := g'.re }) (h2 : g.re ≤ g'.re) {Q : α → Gen TM → Prop}
+    (hQ : Q a g') : Ret m g0 g W Q := ⟨a, g', h, K.reOnly h1 h2, h2, hQ⟩
+
+theorem Ret.re {g0 g : Gen TM} {W : List Nat} (K : Keep g0 g W) :
+    Ret (Comp.re : CM TM Nat) g0 g W (fun a g' => a = g.re ∧ g'.re = g.re + 1) :=
+  ⟨g.re, { g with re := g.re + 1 }, rfl, K.reOnly rfl (Nat.le_succ _), Nat.le_succ _, rfl, rfl⟩
+
+theorem Ret.emit {g0 g : Gen TM} {W : List Nat} (K : Keep g0 g W) (b : Blob) :
+    Ret (emit b : CM TM Nat) g0 g W (fun _ g' => g'.re = g.re) := by
+  refine ⟨g.bo, _, emitC_eq g b K.drop, ⟨K.drop, Nat.le_succ_of_le K.bo, K.re, fun x hx hn => ?_⟩,
+    Nat.le_refl _, rfl⟩
+  show HoonMap.get (HoonMap.put g.blocks g.bo b) x = _
+  have := K.bo
+  rw [HoonMap.get_put, if_neg (by omega)]
+  exact K.blk x hx hn
+
+theorem Ret.emir {g0 g : Gen TM} {W : List Nat} (K : Keep g0 g W) (R : Nat) (hR : R ∈ W) (b : Blob) :
+    Ret (emir R b : CM TM Unit) g0 g W (fun _ g' => g'.re = g.re) := by
+  refine ⟨(), _, emirC_eq g R b K.drop, ⟨K.drop, K.bo, K.re, fun x hx hn => ?_⟩, Nat.le_refl _, rfl⟩
+  show HoonMap.get (HoonMap.put g.blocks R b) x = _
+  rw [HoonMap.get_put, if_neg (fun (h : x = R) => hn (h ▸ hR))]
+  exact K.blk x hx hn
+
+/-- A step returns (no frame). -/
+def Ex {α : Type} (m : CM TM α) (g : Gen TM) : Prop := ∃ a g', m g = some (a, g')
+
+theorem Ex.pure {α : Type} (a : α) (g : Gen TM) : Ex (Pure.pure a : CM TM α) g := ⟨a, g, rfl⟩
+
+theorem Ex.bind {α β : Type} {m : CM TM α} {f : α → CM TM β} {g : Gen TM} (hm : Ex m g)
+    (hf : ∀ a g1, m g = some (a, g1) → Ex (f a) g1) : Ex (m >>= f) g := by
+  obtain ⟨a, g1, e1⟩ := hm
+  obtain ⟨b, g2, e2⟩ := hf a g1 e1
+  refine ⟨b, g2, ?_⟩
+  show (m g).bind (fun p => f p.1 p.2) = some (b, g2)
+  rw [e1]; exact e2
+
+/-! ### The cuts -/
+
+theorem softAxes_some : ∀ (ned : Need) (axe : Nat) (m : List (Nat × Nat)), noLax ned = true →
+    ∃ axs, softAxes ned axe m = some axs
+  | Need.none, _, m, _ => ⟨m, rfl⟩
+  | Need.this _, _, _, _ => ⟨_, rfl⟩
+  | Need.pair h t, axe, m, hn => by
+    simp only [noLax, Bool.and_eq_true] at hn
+    obtain ⟨m1, e1⟩ := softAxes_some h (Hoon.pegF axe 2) m hn.1
+    obtain ⟨m2, e2⟩ := softAxes_some t (Hoon.pegF axe 3) m1 hn.2
+    exact ⟨m2, by simp [softAxes, e1, e2]⟩
+  | Need.both r h t, axe, m, hn => by
+    simp only [noLax, Bool.and_eq_true] at hn
+    obtain ⟨m1, e1⟩ := softAxes_some h (Hoon.pegF axe 2) ((r, axe) :: m) hn.1
+    obtain ⟨m2, e2⟩ := softAxes_some t (Hoon.pegF axe 3) m1 hn.2
+    exact ⟨m2, by simp [softAxes, e1, e2]⟩
+  | Need.lax _ _ _ _, _, _, hn => by simp [noLax] at hn
+
+theorem mas_ne_zero : ∀ a, 2 ≤ a → mas a ≠ 0
+  | 0, h => absurd h (by omega)
+  | 1, h => absurd h (by omega)
+  | 2, _ => by simp [mas]
+  | 3, _ => by simp [mas]
+  | a + 4, _ => by
+    have ih := mas_ne_zero ((a + 4) / 2) (by omega)
+    rw [mas]
+    omega
+decreasing_by omega
+
+theorem cellSure_some (sur : NeedOrd) {k : Sock} (h : k ≠ Sock.void) : ∃ b, cellSure sur k = some b := by
+  cases k with
+  | void => exact absurd rfl h
+  | mk c d => cases sur <;> cases c <;> cases d <;> exact ⟨_, rfl⟩
+
+theorem sureAt_some : ∀ (axe : Nat) (sur : NeedOrd) (k : Sock), axe ≠ 0 → k ≠ Sock.void →
+    ∃ b, sureAt axe sur k = some b := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | _ axe ih =>
+    intro sur k h0 hk
+    rw [sureAt]
+    by_cases h1 : axe = 1
+    · rw [dif_pos h1]; exact cellSure_some sur hk
+    · rw [dif_neg h1, dif_neg h0]
+      split
+      · exact ih (mas axe) (mas_lt axe (by omega)) _ _ (mas_ne_zero axe (by omega)) (hed_ne_void hk)
+      · exact ih (mas axe) (mas_lt axe (by omega)) _ _ (mas_ne_zero axe (by omega)) (tel_ne_void hk)
+
+theorem softHalves_some {node pre : Nat} (h : node ≠ 0 → pre ≠ 0) :
+    ∃ ph pt, softHalves node pre = some (ph, pt) ∧ (ph.1 ≠ 0 → ph.2 ≠ 0) ∧ (pt.1 ≠ 0 → pt.2 ≠ 0) := by
+  unfold softHalves
+  by_cases hn : node = 0
+  · rw [if_pos hn]; exact ⟨_, _, rfl, fun _ => Nat.one_ne_zero, fun _ => Nat.one_ne_zero⟩
+  · rw [if_neg hn]
+    by_cases hp : pre = 1
+    · rw [if_pos hp]; exact ⟨_, _, rfl, fun _ => Nat.one_ne_zero, fun _ => Nat.one_ne_zero⟩
+    · rw [if_neg hp, if_neg (h hn)]
+      have hm : mas pre ≠ 0 := mas_ne_zero pre (by have := h hn; omega)
+      split
+      · exact ⟨_, _, rfl, fun _ => hm, fun _ => Nat.one_ne_zero⟩
+      · exact ⟨_, _, rfl, fun _ => Nat.one_ne_zero, fun _ => hm⟩
+
+/-- A cut returns where the two cuts of the halves do. -/
+theorem cutGo_ex (org : Nat) (pfx : List Pole) (useH useT : Bool)
+    {fh ft : Nat → Nat → Nat → Nat → SoftGot → SoftChk → CutM}
+    (src x : Nat) (ph pt : Nat × Nat)
+    (hh : ∀ s y got chk g, Ex (fh s y ph.1 ph.2 got chk) g)
+    (ht : ∀ s y got chk g, Ex (ft s y pt.1 pt.2 got chk) g)
+    (got : SoftGot) (chk : SoftChk) (g : Gen TM) :
+    Ex (cutGo org pfx useH useT fh ft src x ph pt got chk) g := by
+  have hreg : ∀ (o : Option Nat) (g : Gen TM),
+      Ex (match o with | some u => Pure.pure u | Option.none => Comp.re : CM TM Nat) g := by
+    intro o g
+    cases o with
+    | none => exact ⟨_, _, rfl⟩
+    | some u => exact ⟨_, _, rfl⟩
+  unfold cutGo
+  refine Ex.bind (hreg _ g) (fun rh g1 _ => ?_)
+  refine Ex.bind (hreg _ g1) (fun rt g2 _ => ?_)
+  refine Ex.bind (hh _ _ _ _ g2) (fun r3 g3 _ => ?_)
+  obtain ⟨oa, ta, got3, chk3⟩ := r3
+  refine Ex.bind (ht _ _ _ _ g3) (fun r4 g4 _ => ?_)
+  obtain ⟨ob, tb, got4, chk4⟩ := r4
+  exact Ex.pure _ _
+
+theorem cutGoH_ex (sur : NeedOrd) (k : Sock) (org : Nat) (pfx : List Pole) {h t : Need}
+    (hh : ∀ s y node pre got chk g, (node ≠ 0 → pre ≠ 0) → Ex (softCutM sur k org s h y node pre got chk) g)
+    (ht : ∀ s y node pre got chk g, (node ≠ 0 → pre ≠ 0) → Ex (softCutM sur k org s t y node pre got chk) g)
+    (src x node pre : Nat) (hp : node ≠ 0 → pre ≠ 0) (got : SoftGot) (chk : SoftChk) (g : Gen TM) :
+    Ex (cutGoH sur k org pfx h t src x node pre got chk) g := by
+  obtain ⟨ph, pt, e, h1, h2⟩ := softHalves_some hp
+  unfold cutGoH
+  rw [e]
+  exact cutGo_ex org pfx _ _ src x ph pt (fun s y got chk g => hh s y _ _ got chk g h1)
+    (fun s y got chk g => ht s y _ _ got chk g h2) got chk g
+
+/-- **`+soft-cut` returns**: the need holds no `%lax`, a node has a prefix that is not 0, and the sock of the
+bell is not `%void`. -/
+theorem softCutM_ex (sur : NeedOrd) {k : Sock} (hk : k ≠ Sock.void) (org : Nat) : ∀ (ned : Need),
+    noLax ned = true → ∀ (src x node pre : Nat) (got : SoftGot) (chk : SoftChk) (g : Gen TM),
+    (node ≠ 0 → pre ≠ 0) → Ex (softCutM sur k org src ned x node pre got chk) g
+  | Need.none, _ => fun src x node pre got chk g _ => by
+    rw [softCutM]; exact Ex.pure _ _
+  | Need.lax _ _ _ _, hn => by simp [noLax] at hn
+  | Need.this r, _ => fun src x node pre got chk g _ => by
+    rw [softCutM]
+    split
+    · exact Ex.pure _ _
+    · exact Ex.pure _ _
+  | Need.pair h t, hn => fun src x node pre got chk g hp => by
+    simp only [noLax, Bool.and_eq_true] at hn
+    have IHh := softCutM_ex sur hk org h hn.1
+    have IHt := softCutM_ex sur hk org t hn.2
+    rw [softCutM_pair]
+    by_cases htop : node ≠ 0 ∧ pre = 1
+    · rw [if_pos htop]
+      obtain ⟨b, hb⟩ := sureAt_some node sur k htop.1 hk
+      rw [hb]
+      cases b with
+      | false => exact Ex.pure _ _
+      | true => exact cutGoH_ex sur k org _ IHh IHt src x node pre hp got chk g
+    · rw [if_neg htop]
+      exact cutGoH_ex sur k org _ IHh IHt src x node pre hp got chk g
+  | Need.both r h t, hn => fun src x node pre got chk g hp => by
+    simp only [noLax, Bool.and_eq_true] at hn
+    have IHh := softCutM_ex sur hk org h hn.1
+    have IHt := softCutM_ex sur hk org t hn.2
+    rw [softCutM_both]
+    by_cases htop : node ≠ 0 ∧ pre = 1
+    · rw [if_pos htop]
+      obtain ⟨b, hb⟩ := sureAt_some node sur k htop.1 hk
+      rw [hb]
+      cases b with
+      | false => exact Ex.pure _ _
+      | true => exact cutGoH_ex sur k org _ IHh IHt src x node pre hp got chk g
+    · rw [if_neg htop]
+      exact cutGoH_ex sur k org _ IHh IHt src x node pre hp got chk g
+
+theorem andB_true {a b : Option Bool} (h : andB a b = some true) : a = some true ∧ b = some true := by
+  cases a with
+  | none => cases h
+  | some x => cases x with
+    | false => cases h
+    | true => exact ⟨rfl, h⟩
+
+/-- A need that `+soft-fits` accepts holds no `%lax`. -/
+theorem softFits_noLax (axs : List (Nat × Nat)) (node pre : Nat) : ∀ (ned : Need) (x : Nat),
+    softFits axs node pre ned x = some true → noLax ned = true
+  | Need.none, _, _ => rfl
+  | Need.this _, _, _ => rfl
+  | Need.lax _ _ _ _, _, h => by simp [softFits] at h
+  | Need.pair h t, x, hf => by
+    rw [softFits] at hf
+    obtain ⟨h1, h2⟩ := andB_true hf
+    simp [noLax, softFits_noLax axs node pre h _ h1, softFits_noLax axs node pre t _ h2]
+  | Need.both r h t, x, hf => by
+    rw [softFits] at hf
+    obtain ⟨_, h0⟩ := andB_true hf
+    obtain ⟨h1, h2⟩ := andB_true h0
+    simp [noLax, softFits_noLax axs node pre h _ h1, softFits_noLax axs node pre t _ h2]
+
+/-- **The loop of the cuts returns.** -/
+theorem softCutsM_ex (axs : List (Nat × Nat)) (sur : NeedOrd) {k : Sock} (hk : k ≠ Sock.void) :
+    ∀ (reqs : List (Nat × Need × Nat × Nat)),
+    (∀ q ∈ reqs, softFits axs q.2.2.1 q.2.2.2 q.2.1 1 = some true ∧ (q.2.2.1 ≠ 0 → q.2.2.2 ≠ 0)) →
+    ∀ (got : SoftGot) (chk : SoftChk) (acc : List Pole × List (Nat × Nat × Need)) (g : Gen TM),
+    Ex (softCutsM axs sur k reqs got chk acc) g
+  | [], _ => fun got chk acc g => by rw [softCutsM]; exact Ex.pure _ _
+  | (src, ned, node, pre) :: rest, hq => fun got chk acc g => by
+    obtain ⟨hf, hp⟩ := hq _ List.mem_cons_self
+    have hf' : softFits axs node pre ned 1 = some true := hf
+    rw [softCutsM, hf']
+    refine Ex.bind ⟨g, g, rfl⟩ (fun g1 g2 _ => ?_)
+    refine Ex.bind (softCutM_ex sur hk _ ned (softFits_noLax axs node pre ned 1 hf') src 1 node pre got chk g2 hp)
+      (fun r g3 _ => ?_)
+    obtain ⟨o, t, got1, chk1⟩ := r
+    exact softCutsM_ex axs sur hk rest (fun q hq' => hq q (List.mem_cons_of_mem _ hq')) got1 chk1 _ g3
 
 end Formalization.SkaModel.RunSpec
