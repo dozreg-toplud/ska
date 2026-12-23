@@ -1481,6 +1481,19 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
       · have := hentlt e he; omega
       · obtain ⟨_, _, hlt, _⟩ := hbond e he p hp
         omega), U2, if_pos rfl]
+  have frontG : ∀ x b, HoonMap.get (unpM s.g) x = some b → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) →
+      ∃ K, HoonMap.get (unpM g') x = some ⟨b.par, K ++ b.body, b.fin⟩ := by
+    intro x b hb hne
+    have hx : x < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
+    by_cases hT : WalkT s2 laz.ents x
+    · rcases hWT _ hT with ⟨e, he, _, heq⟩ | ⟨e, he, p, hp, heq⟩
+      · exact (hne _ (hentm e he) heq).elim
+      · obtain ⟨c, hc, _, _⟩ := hbond e he p hp
+        obtain ⟨K, hK, _⟩ := W.bond x c (by rw [hso2, ← heq]; exact hc)
+        refine ⟨K, ?_⟩
+        rw [frB x (Nat.ne_of_lt hx) (by omega)]
+        exact hK b (by rw [U2, if_neg (Nat.ne_of_lt hx)]; exact hb)
+    · exact front_of_eq (fr x hx hT) hb
   have keepG : ∀ x b, HoonMap.get (unpM s.g) x = some b →
       ∃ b', HoonMap.get (unpM g') x = some b' ∧ b'.par = b.par := by
     intro x b hb
@@ -1603,6 +1616,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
         · exact hq ⟨e.o, e.sure, A 0, whole⟩ (hentm e he) heq
         · exact hsb ⟨⟨e.o, e.sure, A 0, whole⟩, hentm e he, p, hp, Or.inl heq⟩)
       keep := keepG
+      front := frontG
       blk := ⟨_, hbN, hp0⟩
       regs := fun x hx => by
         show (s.g.re ≤ x ∨ x ∈ flattenNeed laz.sure.ned) ∧ x < g'.re

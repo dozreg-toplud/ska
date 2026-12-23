@@ -375,6 +375,12 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     obtain ⟨b1, hb1, hp1⟩ := Pq.keep o b hb
     obtain ⟨b2, hb2, hp2⟩ := Pp.keep o b1 hb1
     exact ⟨b2, hb2, hp2.trans hp1⟩
+  front := fun o b ho hb hne => by
+    obtain ⟨K1, h1⟩ := Pq.front o b ho hb hne
+    exact front_trans h1 (Pp.front o _ (Nat.lt_of_lt_of_le ho Pq.bo_le) h1 (fun q hq e => by
+      rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩
+      · omega
+      · exact hne e' he' (heq.trans e)))
   th_args := Pp.th_args
   th_new := by
     rcases Pp.th_new with h | h

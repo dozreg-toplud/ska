@@ -286,6 +286,10 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
     HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x
   /-- every old block stays, with its parameters -/
   keep : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par
+  /-- (FRONT), since 2026-12-23 (run 44): an old block that holds no entry of the need keeps its parameters and
+  its terminator and gets ops only in front (the block of a bond gets the moves of the walk in front) -/
+  front : ∀ x b, HoonMap.get (unpM s.g) x = some b → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) →
+    ∃ K, HoonMap.get (unpM s'.g) x = some ⟨b.par, K ++ b.body, b.fin⟩
   /-- the new block has no parameters -/
   blk : ∃ b, HoonMap.get (unpM s'.g) s.g.bo = some b ∧ b.par = []
   /-- the registers of the need handed back are new or those of the old sure need, none twice, none a proxy -/
@@ -478,6 +482,10 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
     refine hu5 bt0 ?_
     rw [hU4, sw.frameU hok2.gok s.g.bo (by rw [hbo2]; omega) (fun ⟨e, he, heq⟩ => by
       have := hentlt e he; omega), U2, if_pos rfl]
+  have frontG : ∀ x b, HoonMap.get (unpM s.g) x = some b → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) →
+      ∃ K, HoonMap.get (unpM g') x = some ⟨b.par, K ++ b.body, b.fin⟩ := fun x b hb hne =>
+    front_of_eq (fr x (unpM_lt hok (by rw [hb]; rfl)) (fun ⟨e, he, heq⟩ =>
+      hne ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) heq)) hb
   have keepG : ∀ x b, HoonMap.get (unpM s.g) x = some b →
       ∃ b', HoonMap.get (unpM g') x = some b' ∧ b'.par = b.par := by
     intro x b hb
@@ -597,6 +605,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
       frame := fun x hx hq _ => fr x hx (fun ⟨e, he, heq⟩ =>
         hq ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) heq)
       keep := keepG
+      front := frontG
       blk := ⟨_, hbN, hp0⟩
       regs := fun x hx => by
         show (s.g.re ≤ x ∨ x ∈ flattenNeed laz.sure.ned) ∧ x < g'.re

@@ -1691,18 +1691,50 @@ model that `+split` and `+into` are made of (`+re`, `+add-ops`, `+must`, `+must-
 block as before.  (Until 2026-12-23: every block after has the terminator of a block before, `FinKeep.fin`; the
 parameters and the other direction are for (BLK-SHAPE), run 43: the steps only put ops in front of blocks.) -/
 def FinKeep (bl bl' : TM Blob) : Prop :=
-  ∀ o, (HoonMap.get bl' o).map (fun b => (b.par, b.fin)) = (HoonMap.get bl o).map (fun b => (b.par, b.fin))
+  ∀ o, (∀ b, HoonMap.get bl o = some b → ∃ K, HoonMap.get bl' o = some ⟨b.par, K ++ b.body, b.fin⟩) ∧
+    (HoonMap.get bl o = none → HoonMap.get bl' o = none)
 
-theorem FinKeep.refl (bl : TM Blob) : FinKeep bl bl := fun _ => rfl
+/-- The text of `FinKeep` until 2026-12-23 (run 44, when it got "ops only in front", for the clause `front` of
+`PostN0`): parameters and terminator at every label. -/
+theorem FinKeep.pf {bl bl' : TM Blob} (h : FinKeep bl bl') :
+    ∀ o, (HoonMap.get bl' o).map (fun b => (b.par, b.fin)) = (HoonMap.get bl o).map (fun b => (b.par, b.fin)) := by
+  intro o
+  cases hb : HoonMap.get bl o with
+  | none => rw [(h o).2 hb]; all_goals rfl
+  | some b =>
+    obtain ⟨K, hK⟩ := (h o).1 b hb
+    rw [hK]; all_goals rfl
+
+theorem FinKeep.refl (bl : TM Blob) : FinKeep bl bl := fun _ => ⟨fun b hb => ⟨[], by rw [hb]; rfl⟩, fun h => h⟩
 
 theorem FinKeep.trans {a b c : TM Blob} (h1 : FinKeep a b) (h2 : FinKeep b c) : FinKeep a c :=
-  fun o => (h2 o).trans (h1 o)
+  fun o => ⟨fun b0 hb => by
+    obtain ⟨K1, h1'⟩ := (h1 o).1 b0 hb
+    obtain ⟨K2, h2'⟩ := (h2 o).1 _ h1'
+    exact ⟨K2 ++ K1, by rw [h2', List.append_assoc]⟩, fun hn => (h2 o).2 ((h1 o).2 hn)⟩
+
+/-- **(FRONT) from `FinKeep`**, the proxies the same: in the open code every block keeps its parameters and its
+terminator and gets ops only in front. -/
+theorem FinKeep.front {s s' : GenSf TM} (h : FinKeep s.g.blocks s'.g.blocks) (hc : s'.g.cond = s.g.cond) :
+    ∀ o b, HoonMap.get (unpM s.g) o = some b →
+      ∃ K, HoonMap.get (unpM s'.g) o = some ⟨b.par, K ++ b.body, b.fin⟩ := by
+  intro o b hb
+  rw [get_unpM] at hb ⊢
+  cases hr : HoonMap.get s.g.blocks o with
+  | none => rw [hr] at hb; cases hb
+  | some b0 =>
+    rw [hr] at hb
+    obtain ⟨K, hK⟩ := (h o).1 b0 hr
+    have hb' : renBlob (unproxy s.g.cond) b0 = b := Option.some.inj hb
+    subst hb'
+    rw [hK, hc]
+    exact ⟨K.map (renPole (unproxy s.g.cond)), by simp [renBlob]⟩
 
 /-- Every block after has the terminator of a block before. -/
 theorem FinKeep.fin {bl bl' : TM Blob} (h : FinKeep bl bl') :
     ∀ o b', HoonMap.get bl' o = some b' → ∃ b, HoonMap.get bl o = some b ∧ b'.fin = b.fin := by
   intro o b' hb'
-  have e := h o
+  have e := h.pf o
   rw [hb'] at e
   cases hb : HoonMap.get bl o with
   | none => rw [hb] at e; cases e
@@ -1748,12 +1780,21 @@ theorem FK.addOps (o : Nat) (K : List Pole) : FK (addOps o K : CM TM Unit) := fu
       simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨_, rfl⟩ := h
       intro x
-      show (HoonMap.get (HoonMap.put g.blocks o { b with body := K ++ b.body }) x).map _ = _
-      rw [HoonMap.get_put]
-      split
-      · rename_i e
-        rw [e, hb]; rfl
-      · rfl
+      refine ⟨fun b0 hb0 => ?_, fun hn => ?_⟩
+      · show ∃ K0, HoonMap.get (HoonMap.put g.blocks o { b with body := K ++ b.body }) x = _
+        rw [HoonMap.get_put]
+        split
+        · rename_i e
+          rw [e, hb] at hb0
+          cases hb0
+          exact ⟨K, rfl⟩
+        · exact ⟨[], by rw [hb0]; rfl⟩
+      · show HoonMap.get (HoonMap.put g.blocks o { b with body := K ++ b.body }) x = none
+        rw [HoonMap.get_put]
+        split
+        · rename_i e
+          rw [e, hb] at hn; cases hn
+        · exact hn
 
 theorem FK.must (ned : Need) : FK (must ned : CM TM (Nat × Need)) := by
   cases ned with

@@ -257,6 +257,7 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
   sofp_old := fun l _ _ => by rw [sofp]
   cond_old := fun k _ => by rw [cond_eq]
   keep := keep
+  front := fun x b hx hb hne => front_of_eq (frame x hx hne) hb
   th_args := rfl
   th_new := Or.inl (by show s.g.bo ≤ o; omega)
   th_blk := o_blk
@@ -317,6 +318,8 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
     (frame : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → ¬ SoftBlk s laz x →
       HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x)
     (keep : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par)
+    (front : ∀ x b, HoonMap.get (unpM s.g) x = some b →
+      ∃ K, HoonMap.get (unpM s'.g) x = some ⟨b.par, K ++ b.body, b.fin⟩)
     (o_blk : ∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = [])
     (ent : ∀ q ∈ entries (A 0) X whole, ∃ e ∈ entries (A 0) laz whole,
       (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none) ∨
@@ -356,6 +359,7 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
   sofp_old := sofp_old
   cond_old := fun k _ => by rw [cond_eq]
   keep := keep
+  front := fun x b _ hb _ => front x b hb
   th_args := rfl
   th_new := Or.inl (by show s.g.bo ≤ o; omega)
   th_blk := o_blk
@@ -465,13 +469,13 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     split_shape (nex := ⟨laz, th⟩) h1 hok (by obtain ⟨b, hb, _⟩ := G.th_blk; exact unpM_lt hok (by rw [hb]; rfl))
       G.th_args (par_nil_of_unp G.th_blk)
   have Fh : PostN s1 s2 laz th region ⟨hed, jmp0 o⟩ :=
-    PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+    PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 (split_front (nex := ⟨laz, th⟩) h1 hok cd2) oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh bh kh lh (split_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo hEJ (fun hG => ⟨(hFS hG).1, (hFS hG).2.2⟩)
       (split_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12
   have Ft : PostN s1 s2 laz th region ⟨tel, jmp0 o⟩ :=
-    PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+    PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 (split_front (nex := ⟨laz, th⟩) h1 hok cd2) oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt bt kt lt (split_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo hEJ (fun hG => ⟨(hFS hG).2.1, (hFS hG).2.2⟩)
