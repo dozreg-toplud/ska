@@ -426,11 +426,15 @@ def main():
     rev, _ = T.lean_names(os.path.join(T.FORM, 'lemmas', 'Pill'))
     g = Gen(d, ck, rev)
     roots = []
+    plus = []       # track PIL: `ARM+` = the arm with the bells of no arm name that it calls (the gate of a mold)
     for a in arms:
+        w = a.endswith('+')
+        if w: a = a[:-1]
         bs = [b for b in d.code if a in d.names.get(tail(b), ())]
         if not bs:
             sys.exit('no bell of ' + a)
         roots += bs
+        if w: plus += bs
     if how == '--most' and not arms:
         roots = list(d.code)        # the whole dump
     if wide and not closure:
@@ -445,6 +449,12 @@ def main():
         checked = [b for b in d.code if b in seen]
     else:
         checked = list(roots)
+        seen = set(roots); todo = list(plus)
+        while todo:
+            x = todo.pop()
+            for c in d.calls.get(x, ()):
+                if c not in seen and c in d.code and L.bell_name(d, c) is None:
+                    seen.add(c); checked.append(c); todo.append(c)
     if claims:
         import check as CK
         CK.LEAN[0] = True
@@ -586,7 +596,7 @@ def main():
     lout = []; ldefs = []
     # track PIL: a bell with no arm name (the body of a `~+`, a trap) has its layer one too, as `rowJ`: the nomm
     # of a caller reaches it by a direct call, and a layer two runs through it
-    extra = [b for b in checked if b not in roots and L.bell_name(d, b) is None] if how == '--closed' else []
+    extra = [b for b in checked if b not in roots and L.bell_name(d, b) is None]
     for b in roots + extra:
         j = g.index[b]
         nm = L.bell_name(d, b) or 'row%d/' % j

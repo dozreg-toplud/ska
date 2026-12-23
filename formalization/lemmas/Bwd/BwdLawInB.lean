@@ -140,7 +140,8 @@ theorem hotE_of_cell {env : CallEnv} (hN : ∀ a nd, env.need a = some nd → N 
 theorem meanFrames_standE {env : CallEnv} {code : Bell → Option Nomm} (hot : HotE lib N env code) :
     @MeanFrames _ (standE lib N) blurFrame (Stands lib N) (blurStandE lib N) env code :=
   @MeanFrames.mk _ (standE lib N) blurFrame (Stands lib N) (blurStandE lib N) env code
-    (fun _ n trap _ _ _ _ => standE_konst n trap) hot (fun _ _ trap S _ _ _ _ _ _ => standE_cold S trap)
+    (fun _ n trap _ _ _ _ => standE_konst n trap) (fun b nd trap vals hn hnb _ hf ht hs => hot b nd trap vals hn hnb hf ht hs)
+    (fun _ _ trap S _ _ _ _ _ _ => standE_cold S trap)
 
 /-! ## 3. The oracle of (LAW-IN), cut to the set, is the oracle of the law over answers -/
 

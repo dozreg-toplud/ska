@@ -711,8 +711,8 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
           rw [← hBorn, hS5, riders_cons]
           rfl
         -- the frame of the born blocks is alike to the frame of the reference (the node facts `hot`, `cold`)
-        obtain ⟨hnbT, hfitT, hheadT⟩ := Fits.meanTrapA hc hO hF.1 hcv
-        have hfrE : blurT fr = blurT (Tag.mean, c) := hfr.alike hO hnl' hnd hord hbn hnbT hfitT hheadT
+        obtain ⟨hnbT, hfitT, hheadT, hcellT⟩ := Fits.meanTrapA hc hO hF.1 hcv
+        have hfrE : blurT fr = blurT (Tag.mean, c) := hfr.alike hO hnl' hnd hord hbn hnbT hfitT hheadT hcellT
         -- the two traces are the same up to the content of mean frames
         have hbl : RunSpec.blur (nommA libT gul ans m (fr :: w.trace) subj q) =
             RunSpec.blur (nommA libT gul ans m (ans.frm b k c :: w.trace) subj q) :=

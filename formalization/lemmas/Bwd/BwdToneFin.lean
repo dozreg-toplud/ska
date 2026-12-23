@@ -165,7 +165,7 @@ theorem meanFrames_standH {lib : Lib} {env : CallEnv} (hk : KonstE lib env code)
     @MeanFrames _ (standH lib N0) (standHO lib N0) (Stands lib N0) (blurStandH lib N0) env code :=
   @MeanFrames.mk _ (standH lib N0) (standHO lib N0) (Stands lib N0) (blurStandH lib N0) env code
     (fun b n trap h1 h2 h3 h4 => standH_of_standT rfl (standT_konst (hk b n trap h1 h2 h3 h4)))
-    (fun b nd trap vals h1 h2 h3 h4 h5 => standH_of_standT rfl (hot b nd trap vals h1 h2 h3 h4 h5))
+    (fun b nd trap vals h1 h2 _ h3 h4 h5 => standH_of_standT rfl (hot b nd trap vals h1 h2 h3 h4 h5))
     (fun b nd trap S h1 h2 h3 h4 h5 h6 => standH_of_standT rfl (hcold b nd trap S h1 h2 h3 h4 h5 h6))
 
 /-! ## 4. The oracle of the converse at the hybrid instance -/

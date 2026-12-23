@@ -82,6 +82,11 @@ theorem laxParts_fold (g r : Nat) :
     C (C (A 7171433) (C (A 1) (A g))) (C (C (A 7171433) (C (A 0) (A r))) (A 0))
       = listNoun Pole.toNoun (laxPartsOps g r) := rfl
 
+/-- `den_fit` at a known atom that is the mode of a `gen` (a state in a sample: the `gen-init` of a roll's
+gate): by the hypothesis on its `drop`. -/
+macro_rules
+  | `(tactic| den_fit) => `(tactic| (refine (show den _ (K.atom _) _ from ?_); simp [den, modeNoun, *]; done))
+
 /-! ## The mode of `gen` through a model of the door
 
 An arm of the door that calls two arms in a row hands the second the `gen` that the first returned: a variable,
