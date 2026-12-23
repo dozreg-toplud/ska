@@ -348,6 +348,7 @@ import lemmas.Total.SoftCutStatic
 import lemmas.Total.SoftFlagReg
 import lemmas.Total.SoftFold
 import lemmas.Total.SoftRe
+import lemmas.Total.SoftRetFold
 import lemmas.Total.SoftRum
 import lemmas.Total.SoftStepCall
 import lemmas.Total.SoftStepCases
