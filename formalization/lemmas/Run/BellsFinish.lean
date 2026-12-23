@@ -32,9 +32,17 @@ theorem ok_foldrM {σ β γ : Type} {I : σ → Prop} [Ok β] {f : γ → β →
 
 /-! ## `+coerce-soft` -/
 
-/-- The local gate `go` of the two cell branches is opened (`zetaDelta`), then walked. -/
+/-- The local gate `go` of the two cell branches is opened (`zetaDelta`), then walked.
+
+(By induction on the ordered need and not by `fun_induction`, here and at `softWalkM`, `softCutsM`, `sureLoopS`:
+the unfolding induction principle of a definition makes Lean generate auxiliary DEFINITIONS under the names of the
+`match`es of the model, and two files that do not import each other and both generate one cannot be imported
+together.  The six such places of this track are proved by plain induction; `unfold` and `split` generate
+theorems only, which may be generated twice.) -/
 theorem ok_coerceSoftW : Ok.ok P (@Comp.coerceSoftW Map) := by
-  (repeat intro _); fun_induction Comp.coerceSoftW <;> bl_run <;> (dsimp +zetaDelta only; bl_run)
+  intro np hnp
+  induction np with
+  | _ => (repeat intro _); unfold Comp.coerceSoftW; (try dsimp only); bl_run <;> (dsimp +zetaDelta only; bl_run)
 
 theorem ok_softConsM : Ok.ok P (@Comp.softConsM Map) := by bl_rec Comp.softConsM
 
@@ -195,7 +203,10 @@ theorem ok_blobAt : Ok.ok P (@Comp.blobAt Map _) := fun o _ => ⟨fun g a g' e h
   obtain ⟨b, hg, e⟩ := Option.map_eq_some_iff.1 e
   cases e; exact ⟨hi, hi o _ hg⟩⟩
 
-theorem ok_softWalkM : Ok.ok P (@Comp.softWalkM Map _) := by bl_rec Comp.softWalkM
+theorem ok_softWalkM : Ok.ok P (@Comp.softWalkM Map _) := by
+  intro src hsrc ned hned
+  induction ned generalizing src with
+  | _ => (repeat intro _); unfold Comp.softWalkM; (try dsimp only); bl_run
 
 theorem ok_softWalksM : Ok.ok P (@Comp.softWalksM Map _) := by bl_def Comp.softWalksM
 
@@ -214,7 +225,10 @@ theorem ok_softFlag : Ok.ok P (@Comp.softFlag Map _) := by bl_def Comp.softFlag
 theorem ok_softCutM : Ok.ok P (@Comp.softCutM Map) := by
   (repeat intro _); fun_induction Comp.softCutM <;> bl_run <;> (dsimp +zetaDelta only; bl_run)
 
-theorem ok_softCutsM : Ok.ok P (@Comp.softCutsM Map _) := by bl_rec Comp.softCutsM
+theorem ok_softCutsM : Ok.ok P (@Comp.softCutsM Map _) := by
+  intro axs haxs sur hsur k hk l hl
+  induction l with
+  | _ => (repeat intro _); unfold Comp.softCutsM; (try dsimp only); bl_run
 
 /-- The moves of the parts the callee takes whole: `%mov` only. -/
 @[bl_simp] theorem ok_softMoves (tops : List (Nat × Nat × Need)) : Ok.ok P (softMoves tops) = True :=
@@ -255,7 +269,10 @@ theorem softDone_bells [HoonMapKeys Map] {tapS : Map SoftCall → List (Nat × S
 
 theorem ok_sureNoneS : Ok.ok P (@Comp.sureNoneS Map _) := by bl_def Comp.sureNoneS
 
-theorem ok_sureLoopS : Ok.ok P (@Comp.sureLoopS Map _) := by bl_rec Comp.sureLoopS
+theorem ok_sureLoopS : Ok.ok P (@Comp.sureLoopS Map _) := by
+  intro o ho blk hblk sof hsof up hup x hx ned hned
+  induction ned generalizing up x with
+  | _ => (repeat intro _); unfold Comp.sureLoopS; (try dsimp only); bl_run
 
 /-- `+lax-open` on one path: the ops in front are those of `laxPartsOps`. -/
 theorem laxOpenPath_ok (n t : Need) (axe : Nat) (lop : List Pole) (h : Ok.ok P lop) :

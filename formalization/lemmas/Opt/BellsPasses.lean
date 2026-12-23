@@ -25,7 +25,11 @@ theorem ok_hopSeg : Ok.ok P hopSeg := by bp_rec hopSeg
 
 theorem ok_hopDone : Ok.ok P hopDone := by bp_def hopDone
 
-theorem ok_hopChain : Ok.ok P (@hopChain Map _) := by bp_rec hopChain
+/-- (By induction on the fuel and not by `fun_induction`: see `ok_coerceSoftW`, `lemmas/Run/BellsFinish.lean`.) -/
+theorem ok_hopChain : Ok.ok P (@hopChain Map _) := by
+  intro bl hbl rev hrev n hn
+  induction n with
+  | _ => bp_intro; unfold hopChain; (try dsimp only); bp_run
 
 theorem ok_hopsStep : Ok.ok P (@hopsStep Map _) := by bp_def hopsStep
 
@@ -93,7 +97,13 @@ theorem ok_trimGuard : Ok.ok P (@trimGuard Map _ _) := by bp_def trimGuard
 
 /-! ## `+switch-chains` -/
 
-theorem ok_stree : Ok.ok P (@TotOpt.Opt.stree Map _) := by bp_rec TotOpt.Opt.stree
+theorem ok_stree : Ok.ok P (@TotOpt.Opt.stree Map _) := by
+  intro d hd mis hmis n hn
+  induction n with
+  | zero => bp_intro; unfold TotOpt.Opt.stree; bp_run
+  | succ n ih =>
+    intro l hl
+    rcases l with _ | ⟨x, _ | ⟨y, l⟩⟩ <;> (bp_intro; unfold TotOpt.Opt.stree; (try dsimp only); bp_run)
 
 theorem ok_switchPlain : Ok.ok P (@TotOpt.Opt.switchPlain Map _) := by bp_def TotOpt.Opt.switchPlain
 
