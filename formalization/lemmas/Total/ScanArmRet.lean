@@ -260,7 +260,8 @@ theorem scanArmX_ret {lib : Lib} {env : Env R} (jet : H → JX M R → (Bell →
 
 /-- **What the scan arm keeps**, at any fuels: `InvB`, (CALLS-COVER), (CALLS-IN), the flags; the root bell has
 code; an old entry is kept whole; the bells keep tidy socks; the registrations are those of `skaPokeB` from the
-registrations of the state with `new` emptied. -/
+registrations of the state with `new` emptied, stored with `new` emptied again (the Hoon stores `root`, `core`,
+`batt`, `arms` only, 1915 to 1921). -/
 theorem scanArmX_keeps {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R}
     {L : LongB M} {j : JX M R} (hB : InvB lib L) (hcov : CallsCover L.code) (hcin : CallsIn L.code)
@@ -270,8 +271,8 @@ theorem scanArmX_keeps {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell �
       (∃ nb, realOf r.2.1.code r.1 = some nb) ∧
       (∀ b e, Treap.get L.code b = some e → Treap.get r.2.1.code b = some e) ∧
       (CodeTidy L.code → CodeTidy r.2.1.code) ∧
-      skaPokeB env (jet hot j) fold frozen (fuel s f L j) bf (Sock.mk Cape.yes s, f) L (X.fresh j.reg)
-        = some (r.1, r.2.1, r.2.2.1.reg) := by
+      ∃ reg', skaPokeB env (jet hot j) fold frozen (fuel s f L j) bf (Sock.mk Cape.yes s, f) L (X.fresh j.reg)
+        = some (r.1, r.2.1, reg') ∧ r.2.2.1.reg = X.fresh reg' := by
   unfold scanArmX scanX at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, fl, h2, cole, h4, rfl⟩ := h
@@ -287,6 +288,6 @@ theorem scanArmX_keeps {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell �
   rw [h2] at h2'
   cases h2'
   exact ⟨hB', hcov', skaPokeB_callsIn hB hcin hk, fun b e he => h3 b ⟨e, he⟩, hnb, skaPokeB_old hk,
-    fun hT => skaPokeB_codeTidy env hB hT hk, hk⟩
+    fun hT => skaPokeB_codeTidy env hB hT hk, reg', hk, rfl⟩
 
 end Formalization.SkaModel.Total
