@@ -109,14 +109,14 @@ end
 /-- The totalization of an oracle with the escape outside `G` is, at the traces of `G`, the totalization of the
 oracle. -/
 theorem totO_escAt_call {G : Trace → Prop} {e : Tone} {fk : Trace → Tone} {fk0 : Tone} {O : Oracle σ} {t : Trace}
-    (hG : G t) (st : σ) (b : Bell) (m : Bool) (vals : List Noun) (gul : Noun) :
-    (totO fk fk0 (O.escAt G e)).call st b m vals t gul = (totO fk fk0 O).call st b m vals t gul := by
-  show (match (O.escAt G e).call st b m vals t gul with
+    (hG : G t) (st : σ) (b : Bell) (m : Bool) (vals : List Noun) (g : Noun) :
+    (totO fk fk0 (O.escAt G e)).call st b m vals t g = (totO fk fk0 O).call st b m vals t g := by
+  show (match (O.escAt G e).call st b m vals t g with
     | some a => some a
-    | none => if gul = A 0 then some (fk t, st) else none) =
-    (match O.call st b m vals t gul with
+    | none => if g = A 0 then some (fk t, st) else none) =
+    (match O.call st b m vals t g with
     | some a => some a
-    | none => if gul = A 0 then some (fk t, st) else none)
+    | none => if g = A 0 then some (fk t, st) else none)
   rw [Oracle.escAt_in hG]
 
 /-- **What the reference returns, the reference over totalized answers returns.** -/

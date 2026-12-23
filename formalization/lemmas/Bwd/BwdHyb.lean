@@ -135,47 +135,47 @@ noncomputable def fallL (code : Bell → Option Nomm) (need : Bell → Option Ne
 
 /-- **The hybrid of an oracle with the limit of the reference.** -/
 noncomputable def hybL (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (O : Oracle σ) : Oracle σ :=
-  ⟨fun st b m vals t gul =>
-    match O.call st b m vals t gul with
+  ⟨fun st b m vals t g =>
+    match O.call st b m vals t g with
     | some a => some a
-    | none => if gul = A 0 then (fallL code need b m vals t).map fun r => (r, st) else none,
-   fun st u f gul =>
-    match O.nok st u f gul with
+    | none => if g = A 0 then (fallL code need b m vals t).map fun r => (r, st) else none,
+   fun st u f g =>
+    match O.nok st u f g with
     | some a => some a
-    | none => if gul = A 0 then (refN u f).map fun r => (r, st) else none⟩
+    | none => if g = A 0 then (refN u f).map fun r => (r, st) else none⟩
 
 section Hyb
 
 variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {O : Oracle σ}
 
-theorem hybL_call_some {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {gul : Noun} {a : Tone × σ}
-    (h : O.call st b m vals t gul = some a) : (hybL code need O).call st b m vals t gul = some a := by
-  show (match O.call st b m vals t gul with
+theorem hybL_call_some {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun} {a : Tone × σ}
+    (h : O.call st b m vals t g = some a) : (hybL code need O).call st b m vals t g = some a := by
+  show (match O.call st b m vals t g with
     | some a => some a
-    | none => if gul = A 0 then (fallL code need b m vals t).map fun r => (r, st) else none) = some a
+    | none => if g = A 0 then (fallL code need b m vals t).map fun r => (r, st) else none) = some a
   rw [h]
 
-theorem hybL_call_none {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {gul : Noun}
-    (h : O.call st b m vals t gul = none) :
-    (hybL code need O).call st b m vals t gul =
-      if gul = A 0 then (fallL code need b m vals t).map fun r => (r, st) else none := by
-  show (match O.call st b m vals t gul with
+theorem hybL_call_none {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun}
+    (h : O.call st b m vals t g = none) :
+    (hybL code need O).call st b m vals t g =
+      if g = A 0 then (fallL code need b m vals t).map fun r => (r, st) else none := by
+  show (match O.call st b m vals t g with
     | some a => some a
-    | none => if gul = A 0 then (fallL code need b m vals t).map fun r => (r, st) else none) = _
+    | none => if g = A 0 then (fallL code need b m vals t).map fun r => (r, st) else none) = _
   rw [h]
 
-theorem hybL_nok_some {st : σ} {u f gul : Noun} {a : Tone × σ} (h : O.nok st u f gul = some a) :
-    (hybL code need O).nok st u f gul = some a := by
-  show (match O.nok st u f gul with
+theorem hybL_nok_some {st : σ} {u f g : Noun} {a : Tone × σ} (h : O.nok st u f g = some a) :
+    (hybL code need O).nok st u f g = some a := by
+  show (match O.nok st u f g with
     | some a => some a
-    | none => if gul = A 0 then (refN u f).map fun r => (r, st) else none) = some a
+    | none => if g = A 0 then (refN u f).map fun r => (r, st) else none) = some a
   rw [h]
 
-theorem hybL_nok_none {st : σ} {u f gul : Noun} (h : O.nok st u f gul = none) :
-    (hybL code need O).nok st u f gul = if gul = A 0 then (refN u f).map fun r => (r, st) else none := by
-  show (match O.nok st u f gul with
+theorem hybL_nok_none {st : σ} {u f g : Noun} (h : O.nok st u f g = none) :
+    (hybL code need O).nok st u f g = if g = A 0 then (refN u f).map fun r => (r, st) else none := by
+  show (match O.nok st u f g with
     | some a => some a
-    | none => if gul = A 0 then (refN u f).map fun r => (r, st) else none) = _
+    | none => if g = A 0 then (refN u f).map fun r => (r, st) else none) = _
   rw [h]
 
 /-- **An oracle is below its hybrid.** -/
