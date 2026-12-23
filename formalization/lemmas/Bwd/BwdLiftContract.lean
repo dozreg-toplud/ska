@@ -1,5 +1,6 @@
 import lemmas.Bwd.BwdLiftTop
 import lemmas.Bwd.BwdLiftTrace
+import lemmas.Fin.FinInlineW
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -93,7 +94,7 @@ theorem out_of_simTL {τ : Type} {T : Tone → Tone → Prop} {G : Trace → Pro
     (hne : blur (some e0) ≠ blur (some e1)) {O : Oracle τ}
     (h0 : OracleSimE T G I E0 e0 gul O (escH (gul := gul) (σ := σ) code need e0))
     (h1 : OracleSimE T G I E1 e1 gul O (escH (gul := gul) (σ := σ) code need e1))
-    {b : Bell} {nm : Nomm} {str : Straight TM} (hX : FinBwdXL (gul := gul) need code b nm str) (hF : FinAt (gul := gul) need code b nm str)
+    {b : Bell} {nm : Nomm} {str : Straight TM} (hX : FinBwdXL (gul := gul) need code b nm str) (hF : FinAtW (gul := gul) need code b nm str)
     (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
     {s : τ} {q : σ} (hI : I s q) {trace : Trace} {subj : Noun} {vals : List Noun}
     (htr : ∀ (e : Tone) (a : Tone × σ), (∀ p, e ≠ Tone.zero p) →
@@ -113,8 +114,8 @@ theorem out_of_simTL {τ : Type} {T : Tone → Tone → Prop} {G : Trace → Pro
   have X1 := escH_exact (gul := gul) (σ := σ) hdet hdetT e1
   obtain ⟨fuel, hfu⟩ := hX _ q trace subj vals X0 hf hb hs (by rw [hA0]; rfl)
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hfu
-  have F0 := hF _ q trace subj vals fuel ((X0.fwd (fuel + 1)).weaken (Nat.le_succ _) (Nat.le_refl _)) hf.here hb hfu hs
-  have F1 := hF _ q trace subj vals fuel ((X1.fwd (fuel + 1)).weaken (Nat.le_succ _) (Nat.le_refl _)) hf.here hb hfu hs
+  have F0 := hF _ q trace subj vals fuel (fun n => (X0.fwd (n + 1)).weaken (Nat.le_succ _) (Nat.le_refl _)) hf.here hb hfu hs
+  have F1 := hF _ q trace subj vals fuel (fun n => (X1.fwd (n + 1)).weaken (Nat.le_succ _) (Nat.le_refl _)) hf.here hb hfu hs
   rw [hA0, hr] at F0
   rw [hA1, hr] at F1
   have G0 : blur (some x0) = blur (some r) := hbl0.trans F0
@@ -183,7 +184,7 @@ theorem contractBwdAt_nary {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet (
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
     {b : Bell} {nm : Nomm} {str : Straight TM} {P : Noun → Prop} {f : Noun} (hA : Annot libT code P f nm)
-    (hX : FinBwdXL (gul := gul) need code b nm str) (hF : FinAt (gul := gul) need code b nm str) (htr : TraceInL (gul := gul) N need code b nm str)
+    (hX : FinBwdXL (gul := gul) need code b nm str) (hF : FinAtW (gul := gul) need code b nm str) (htr : TraceInL (gul := gul) N need code b nm str)
     {s : Noun} {vals : List Noun} (hP : P s) (hf : FitsL (gul := gul) code nm s) (hb : SkaModel.Fits b.less s)
     (hs : split str.need s = some vals) :
     ContractBwdAt gul libT N s f vals str := by
@@ -247,7 +248,7 @@ theorem contractBwdAt_naryB {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
     ContractBwdAt gul libT N s b.fol vals str :=
   contractBwdAt_nary (hc libS) hdet hdetT hNa hNm (hc libS b nm hcb)
     (FinBwdL.toX (finBwdL_of_naryB hc hcb (hc libS b nm hcb) hdet hdetT h))
-    (finAt_of_nary (hc libS) hcb h.toNaryOKB.toNaryOK) htr hb
+    (FinAt.toW (gul := gul) (finAt_of_nary (hc libS) hcb h.toNaryOKB.toNaryOK)) htr hb
     (fun lib' => @fits_of_table lib' ⟨⟩ gul code (hc lib') (hfol lib') b nm s hcb hb) hb hs
 
 /-- **The same for an entry by subject that is the model's compile** (`MonoOKBL`). -/
@@ -284,9 +285,10 @@ theorem contractBwdG_naryB {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
 /-- **The backward clause of an entry by arguments compiled from an INLINED nomm, at one gate.**  `nm` is any
 annotation of the formula of the bell at its sock (`hin`; (INLINE)), `nmc` is the nomm of the code table; at a
 pessimized shape the fall runs `nmc` and `inl_same` (`lemmas/Ska/AnnotSame.lean`) carries the answer over to
-`nm`.  Two inputs that `contractBwdAt_naryB` derives from `code b = some nm` are taken as given here: FIN's
-(FIN) at the inlined nomm (`hF`; `finAt_of_nary` reads `hcb` at a pessimized shape, FIN's to state with
-`inl_same`) and the subject's `Fits` of the inlined nomm at every library (`hf`). -/
+`nm`.  (FIN) at the inlined nomm is FIN's `finAtW_of_naryI` (`lemmas/Fin/FinInlineW.lean`): the law against an
+oracle that is right at every fuel (`FinAtW`), which is what `out_of_simTL` applies it to; the law by fuel
+(`FinAt`) does not follow at a pessimized shape.  One input that `contractBwdAt_naryB` derives from
+`code b = some nm` is taken as given here: the subject's `Fits` of the inlined nomm at every library (`hf`). -/
 theorem contractBwdAt_naryI {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
     (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
@@ -294,13 +296,13 @@ theorem contractBwdAt_naryI {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
     {b : Bell} {nm nmc : Nomm} {str : Straight TM} (hcb : code b = some nmc)
     (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
     (h : NaryOKBL (gul := gul) need code b nm str)
-    (hF : FinAt (gul := gul) need code b nm str)
     (htr : TraceInL (gul := gul) N need code b nm str)
     {s : Noun} {vals : List Noun} (hb : SkaModel.Fits b.less s) (hf : FitsL (gul := gul) code nm s)
     (hs : split str.need s = some vals) :
     ContractBwdAt gul libT N s b.fol vals str :=
   contractBwdAt_nary (hc libS) hdet hdetT hNa hNm hin
-    (FinBwdL.toX (finBwdL_of_naryB hc hcb hin hdet hdetT h)) hF htr hb hf hb hs
+    (FinBwdL.toX (finBwdL_of_naryB hc hcb hin hdet hdetT h))
+    (finAtW_of_naryI (gul := gul) (hc libS) hcb hin h.toNaryOKB.toNaryOK) htr hb hf hb hs
 
 /-- **The backward clause of an entry by arguments compiled from an inlined nomm, at every scry gate.** -/
 theorem contractBwdG_naryI {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
@@ -311,12 +313,11 @@ theorem contractBwdG_naryI {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
     {b : Bell} {nm nmc : Nomm} {str : Straight TM} (hcb : code b = some nmc)
     (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
     (h : ∀ gul : Noun, NaryOKBL (gul := gul) need code b nm str)
-    (hF : ∀ gul : Noun, FinAt (gul := gul) need code b nm str)
     (htr : ∀ gul : Noun, TraceInL (gul := gul) N need code b nm str)
     {s : Noun} {vals : List Noun} (hb : SkaModel.Fits b.less s)
     (hf : ∀ gul : Noun, FitsL (gul := gul) code nm s) (hs : split str.need s = some vals) :
     ContractBwdG libT N s b.fol vals str :=
-  fun gul => contractBwdAt_naryI hc (hdet gul) (hdetT gul) hNa hNm hcb hin (h gul) (hF gul) (htr gul) hb
+  fun gul => contractBwdAt_naryI hc (hdet gul) (hdetT gul) hNa hNm hcb hin (h gul) (htr gul) hb
     (hf gul) hs
 
 /-- **The same for an entry by subject.** -/
