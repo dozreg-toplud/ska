@@ -49,6 +49,32 @@ theorem Tr.all_get {α : Type} {p : α → Bool} : ∀ {t : Tr α} {j : Nat} {a 
       | true => rw [h1] at hg; exact ihl h.1.2 hg
       | false => rw [h1] at hg; exact ihr h.2 hg
 
+/-! A big table is closed node by node (the generated `Ok.lean` of a whole-dump table): one evaluation of
+`Tr.all` over every row is too large for the kernel. -/
+
+theorem Tr.all_nil {α : Type} {p : α → Bool} : (Tr.nil : Tr α).all p = true := rfl
+
+theorem Tr.all_node {α : Type} {p : α → Bool} {a : α} {l r : Tr α} (ha : p a = true) (hl : l.all p = true)
+    (hr : r.all p = true) : (Tr.node (some a) l r).all p = true := by
+  simp only [Tr.all, ha, hl, hr, Bool.and_self]
+
+theorem Tr.all_node_none {α : Type} {p : α → Bool} {l r : Tr α} (hl : l.all p = true)
+    (hr : r.all p = true) : (Tr.node none l r).all p = true := by
+  simp only [Tr.all, hl, hr, Bool.and_self]
+
+theorem Tr.all_mono {α : Type} {p q : α → Bool} (h : ∀ a, p a = true → q a = true) :
+    ∀ {t : Tr α}, t.all p = true → t.all q = true := by
+  intro t
+  induction t with
+  | nil => intro _; rfl
+  | node v l r ihl ihr =>
+    intro ht
+    simp only [Tr.all, Bool.and_eq_true] at ht ⊢
+    refine ⟨⟨?_, ihl ht.1.2⟩, ihr ht.2⟩
+    cases v with
+    | none => rfl
+    | some a => exact h a ht.1.1
+
 /-- The store the walk runs on: the store proper and the variables of a subject's parts from `base` on.
 The subject is immaterial (`Store.Same.chk`). -/
 abbrev Store.vars (st : Store) (base : Nat) : Store := st.withVars base (A 0) 0
@@ -68,6 +94,11 @@ def rowCl (st : Store) (tab : Tr Row) (n base : Nat) (row : Row) : Bool :=
 
 /-- The test of a table. -/
 def tabOK (st : Store) (tab : Tr Row) (n base : Nat) : Bool := tab.all (rowOK st tab n base)
+
+/-- A table whose every row passes the walk has every claim checked. -/
+theorem tabCl_of_tabOK {st : Store} {tab : Tr Row} {n base : Nat} (h : tabOK st tab n base = true) :
+    tab.all (rowCl st tab n base) = true :=
+  Tr.all_mono (fun row hr => by simp only [rowCl, hr, Bool.or_true]) h
 
 theorem rowsUnder_of {tab : Tr Row} {base : Nat} (hU : tab.all (rowU base) = true) :
     RowsUnder tab base ∧ ∀ j row, tab.get j = some row → row.k.good = true := by
