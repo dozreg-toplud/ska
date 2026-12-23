@@ -1,5 +1,6 @@
 import lemmas.Bwd.BwdToneNary
 import lemmas.Total.SccArm
+import lemmas.Fin.FinNeedDetS
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -11,10 +12,9 @@ the backward half `ContractBwd`.  Here the two are split, and the backward halve
 
 * `NaryCodeFwdL`, `NaryCodeBwdL`, `MonoCodeFwdL`, `MonoCodeBwdL`: the halves; `naryCodeL_of_halves`,
   `monoCodeL_of_halves`: the two halves are the whole (by definition).
-* `NeedDetSJ`, `HotJTJ`: THE TWO NAMED INPUTS at the states of the pokes: `NeedDetS` at every gate (owner FIN:
-  `needDetS_of_needDetM` gives it from FIN's `NeedDetM`), and `HotJT` (the field `hot` of `MeanFrames` at
-  `standT`; goes by `standT_hotE` once the field has the premise of a cell formula).
-* **`naryCodeBwdL`, `monoCodeBwdL`**: the backward halves at the pokes of the instance, from the two.  The nomm of
+* `NeedDetMJ`: THE ONE NAMED INPUT at the states of the pokes (owner FIN): FIN's `NeedDetM` at every bell, at
+  the needs of a joint ghost table.  `needDetS_of_needDetMJ`: it gives `NeedDetS` at every gate.
+* **`naryCodeBwdL`, `monoCodeBwdL`**: the backward halves at the pokes of the instance, from it.  The nomm of
   the code table that `naryBornL_contractBwdT` takes is there: a bell with a nomm of `+inlined` has code
   (`tabX_inl_code`).
 -/
@@ -75,27 +75,27 @@ theorem monoCodeL_of_halves {lib : Lib} {pk : StX M H → Ovum → Option (Prod 
   cases ha'
   exact ⟨hF st Q hI hQ b s hq hb x hx, hB st Q hI hQ b s hq hb x hx⟩
 
-/-! ## The two named inputs, at the states of the pokes -/
+/-! ## The one named input, at the states of the pokes -/
 
-/-- **`NeedDetS` at the states of the pokes, every gate**, NAMED (owner FIN). -/
-def NeedDetSJ (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
+/-- **(NEED-DET-M) at the states of the pokes**, NAMED (owner FIN): FIN's `NeedDetM` (`lemmas/Fin/FinFallRead.lean`)
+at every bell, at the needs of a joint ghost table. -/
+def NeedDetMJ (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
   ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvJ st → GhostJ pk st Q →
-    ∀ gul : Noun, NeedDetS (gul := gul) (realOf st.long.code) (gneed Q)
+    ∀ b, NeedDetM libT (gneed Q) b
 
-/-- **`HotJT` at the states of the pokes**, NAMED (track BWD; until the field `hot` of `MeanFrames` has the
-premise of a cell formula). -/
-def HotJTJ (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
-  ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvJ st → GhostJ pk st Q →
-    RunSpec.HotJT (SkaModel.needOf pk st) (gneed Q) (realOf st.long.code)
+/-- It gives `NeedDetS` of the code table at every gate (FIN's `needDetS_of_needDetM`). -/
+theorem needDetS_of_needDetMJ {pk : StX M H → Ovum → Option (Prod TM × StX M H)} (h : NeedDetMJ pk)
+    {st : StX M H} {Q : Bell → Option (Straight TM)} (hI : InvJ st) (hQ : GhostJ pk st Q) (gul : Noun) :
+    NeedDetS (gul := gul) (realOf st.long.code) (gneed Q) :=
+  needDetS_of_needDetM (hI.invK libS).codeOKS.toCodeOK (h st Q hI hQ)
 
 /-! ## The backward halves -/
 
-/-- **THE BACKWARD HALF OF (NARY-CODE) at the pokes of the instance**, from the two named inputs. -/
+/-- **THE BACKWARD HALF OF (NARY-CODE) at the pokes of the instance**, from the one named input. -/
 theorem naryCodeBwdL (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF : FinishOpt)
-    (hS : NeedDetSJ (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hH : HotJTJ (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
+    (hM : NeedDetMJ (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     NaryCodeBwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) := by
   intro st Q hI hQ b s _ hB x hx args ha
   obtain ⟨sccs, scc, hT, nm, hi, -⟩ := hB (A 0)
@@ -105,18 +105,17 @@ theorem naryCodeBwdL (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Tot
     show (Treap.get st.long.code b).map (·.nomm) = _
     rw [he]
     rfl
-  exact naryBornL_contractBwdT A0 hsoft hW hWN hF hI hQ hcb hB (hS st Q hI hQ) (hH st Q hI hQ) hx ha
+  exact naryBornL_contractBwdT A0 hsoft hW hWN hF hI hQ hcb hB (needDetS_of_needDetMJ hM hI hQ) hx ha
 
-/-- **THE BACKWARD HALF OF (MONO-CODE) at the pokes of the instance**, from the two named inputs. -/
+/-- **THE BACKWARD HALF OF (MONO-CODE) at the pokes of the instance**, from the one named input. -/
 theorem monoCodeBwdL (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF : FinishOpt)
-    (hS : NeedDetSJ (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hH : HotJTJ (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
+    (hM : NeedDetMJ (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     MonoCodeBwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) := by
   intro st Q hI hQ b s _ hB x hx
   obtain ⟨nm, hcb, -⟩ := hB (A 0)
-  exact monoBornL_contractBwdT A0 hsoft hW hWN hF hI hQ hcb hB (hS st Q hI hQ) (hH st Q hI hQ) hx
+  exact monoBornL_contractBwdT A0 hsoft hW hWN hF hI hQ hcb hB (needDetS_of_needDetMJ hM hI hQ) hx
 
 end QRet
 end SkaModel

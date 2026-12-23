@@ -16,7 +16,7 @@ arguments:
   rebuilt subject, and `NeedDetS` (its clause is exactly this) with the exact `nomm_agree` at the two nomms gives
   the likeness; else the law, as by subject.
 * `contractBwdT_naryI`, **`naryBornL_contractBwdT`**: `ContractBwd libT (needOf ..) x b.fol vals s` of an entry by
-  arguments from its birth.  NAMED INPUTS: `NeedDetS` at every gate (owner FIN) and `HotJT`.
+  arguments from its birth.  ONE NAMED INPUT: `NeedDetS` at every gate (owner FIN).
 -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -117,13 +117,14 @@ theorem contractBwdT_nary {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet (g
 
 /-- **`FinAtS` of an entry by arguments that is the model's compile** (`NaryOKBL`), at an annotation `nm` of the
 formula of the bell at its sock (`hin`; the nomm of the code table is `nmc`).  Inputs beside it: `NeedDetS`
-(NAMED), `NeedDetT`, (NEED-DET) in its two directions at the gate `A 0`, and `HotJT` (NAMED). -/
+(NAMED), `NeedDetT`, (NEED-DET) in its two directions at the gate `A 0`, and the needs by arguments of the
+table in `N` (`hNa`). -/
 theorem finAtS_of_naryL {N : Needs} (hc : CodeOK libT code) {b : Bell} {nm nmc : Nomm} {str : Straight TM}
     (hcb : code b = some nmc) (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
     (h : NaryOKBL (gul := gul) need code b nm str)
     (hS : NeedDetS (gul := gul) code need) (hT : NeedDetT (gul := gul) code need)
     (hdet0 : NeedDet (gul := A 0) code need) (hdetT0 : NeedDetT (gul := A 0) code need)
-    (hH : HotJT N need code) :
+    (hNa : ∀ b nd, need b = some nd → N b false = some nd) :
     FinAtS (gul := gul) N need code b nm str := by
   obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw, -, -, hK⟩ := h
   subst hstr
@@ -146,8 +147,8 @@ theorem finAtS_of_naryL {N : Needs} (hc : CodeOK libT code) {b : Bell} {nm nmc :
     rw [hrun, escH_call_legit hL, e3, hr]
     exact alike_of_toneSame hsame
   · have h1 := hlaw (escH (gul := gul) (σ := σ) code need e) q trace fuel hst
-      (escH_atA hle hS hT (meanFrames_standH hK.here (hH env hle libT N0 hN)
-        (standT_coldE hle hc hdet0 hdetT0)) fuel 0) hF (by rw [nommA_ref]; exact hfu)
+      (escH_atA hle hS hT (meanFrames_standH hK.here hle (fun a nd h => (show Needs.le N N0 from hN) a false nd (hNa a nd (hle a nd h)))
+        (hen libS).bell hc hdet0 hdetT0) fuel 0) hF (by rw [nommA_ref]; exact hfu)
     rw [nommA_ref, blur_eq_blurO] at h1
     exact h1
 
@@ -162,14 +163,14 @@ theorem contractBwdT_naryI {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
     {b : Bell} {nm nmc : Nomm} {str : Straight TM} (hcb : code b = some nmc)
     (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
     (h : NaryOKBL (gul := gul) need code b nm str)
-    (htr : TraceInL (gul := gul) N need code b nm str) (hH : HotJT N need code)
+    (htr : TraceInL (gul := gul) N need code b nm str)
     {s : Noun} {vals : List Noun} (hb : SkaModel.Fits b.less s) (hf : FitsL (gul := gul) code nm s)
     (hs : split str.need s = some vals) :
     ContractBwdTAt gul libT N s b.fol vals str :=
   contractBwdT_nary (hc libS) hdet hdetT hNa hNm hin
     (FinBwdL.toX (finBwdL_of_naryB hc hcb hin hdet hdetT h))
     (finAtW_of_naryI (gul := gul) (hc libS) hcb hin h.toNaryOKB.toNaryOK) htr
-    (finAtS_of_naryL (hc libS) hcb hin h hS hdetT hdet0 hdetT0 hH) hb hf hb hs
+    (finAtS_of_naryL (hc libS) hcb hin h hS hdetT hdet0 hdetT0 hNa) hb hf hb hs
 
 end
 
@@ -190,8 +191,7 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 
 /-- **THE BACKWARD HALF OF THE CONTRACT of an entry by arguments at the pokes of the instance**: `ContractBwd`
 itself (`ToneRel` at the end, every scry gate), of an entry from its birth at a state with the joint invariant and
-a joint ghost table.  `nmc` is the nomm of the code table.  Named inputs: `NeedDetS` at every gate (owner FIN)
-and `HotJT`. -/
+a joint ghost table.  `nmc` is the nomm of the code table.  Named input: `NeedDetS` at every gate (owner FIN). -/
 theorem naryBornL_contractBwdT (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF' : FinishOpt) {st : StX M H} {Q : Bell → Option (Straight TM)} (hI : InvJ st)
@@ -199,8 +199,6 @@ theorem naryBornL_contractBwdT (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env
     {b : Bell} {nmc : Nomm} {s : Straight TM} (hcb : realOf st.long.code b = some nmc)
     (hB : ∀ gul, NaryBornL st Q b s gul)
     (hS : ∀ gul : Noun, NeedDetS (gul := gul) (realOf st.long.code) (gneed Q))
-    (hH : RunSpec.HotJT (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) (gneed Q)
-      (realOf st.long.code))
     {x : Noun} {vals : List Noun} (hx : SkaModel.Fits b.less x) (hs : split s.need x = some vals) :
     ContractBwd libT (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) x b.fol vals s :=
   contractBwd_of_at fun gul => by
@@ -211,8 +209,8 @@ theorem naryBornL_contractBwdT (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env
       (fun b nd h => (hQ libS (A 0)).ask b nd h) (needOf_codeJ A0 hsoft hW hWN hF' hI) hcb hin hN
       (traceInL_of_naryLaw (hI.invK libS).codeOKS.toCodeOK hcb hin (hI.needDet hQ.tab gul)
         (hI.needDetT hQ.tab gul) hN
-        (naryLawIn (fun lib' => (hI.invK lib').codeOKS.toCodeOK) (HotJT.toJ hH)))
-      hH hx (hf x hx gul) hs
+        (naryLawIn (fun lib' => (hI.invK lib').codeOKS.toCodeOK) (fun b nd h => (hQ libS (A 0)).ask b nd h)))
+      hx (hf x hx gul) hs
 
 end QRet
 end SkaModel
