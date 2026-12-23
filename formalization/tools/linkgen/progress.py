@@ -67,7 +67,7 @@ def main():
     for a, ms in re.findall(r'L2TIME (\S+) (\d+) ms', logt):
         if norm(a) in l2: l2[norm(a)][1] = int(ms)
     for nm, ax in re.findall(r"'Formalization\.Link\.Gen\.\w+\.«([^»]+)»\.l2' depends on axioms: \[([^\]]*)\]", logt):
-        if nm in l2: l2[nm][2] = (ax == 'propext, Classical.choice, Quot.sound')
+        if nm in l2: l2[nm][2] = (' '.join(ax.split()) == 'propext, Classical.choice, Quot.sound')      # a long name wraps the list
     okbuild = 'Build completed successfully' in logt
     # the arms
     arms = collections.OrderedDict()

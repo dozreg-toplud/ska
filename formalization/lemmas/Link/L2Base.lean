@@ -191,6 +191,81 @@ elab "l2_ih" : tactic => Lean.Elab.Tactic.withMainContext do
     if done then break
   unless done do Lean.throwError "l2_ih: no induction hypothesis to take"
 
+open Lean Elab Tactic Meta in
+/-- **A recursive call of the arm itself** (a trap that calls `$`): rewrite the goal with an induction hypothesis,
+that is a local hypothesis that is a `∀` ending in `minkR .. = ..`.  Its premises are closed by `tac`, in their
+order: the model's hypothesis (`model args g = some r`, by `assumption`) stands before the equations of the
+nouns, so it fixes the values those speak of.  The hypotheses of `fun_induction` have no names: they are found by
+their shape. -/
+elab "l2_rec " "(" tac:tacticSeq ")" : tactic => withMainContext do
+  let goal ← getMainGoal
+  let others := (← getGoals).drop 1
+  for h in ← getLCtx do
+    if h.isImplementationDetail then continue
+    let ht ← instantiateMVars h.type
+    unless ht.isForall do continue
+    let concl := ht.getForallBody
+    unless concl.isAppOfArity ``Eq 3 && (concl.getArg! 1).isAppOf ``Formalization.SkaModel.minkR do continue
+    let s ← saveState
+    try
+      let r ← goal.rewrite (← goal.getType) h.toExpr
+      let goal' ← goal.replaceTargetEq r.eNew r.eqProof
+      for m in r.mvarIds do
+        if ← m.isAssigned then continue
+        unless ← isProp (← m.getType) do continue
+        setGoals [m]
+        evalTactic tac
+        unless (← getGoals).isEmpty do throwError "l2_rec: a premise of the induction hypothesis is left"
+      for m in r.mvarIds do
+        unless ← m.isAssigned do throwError "l2_rec: a value of the induction hypothesis is not fixed"
+      setGoals (goal' :: others)
+      return
+    catch _ => s.restore
+  throwError "l2_rec: no induction hypothesis rewrites the goal"
+
+/-- A part of the subject that the bell knows to be there (a definite read of its knowledge) is there. -/
+theorem slot_some_of_den {st : Store} (hS : st.OK) {ax : Nat} {p : List Bool} {k : K} {x : Noun}
+    (hp : axisPath ax = some p) (e : (K.slotD st p k).isSome = true) (hx : den st k x) :
+    ∃ y, slot? ax x = some y := by
+  obtain ⟨r, hr⟩ := Option.isSome_iff_exists.mp e
+  obtain ⟨y, hy, _⟩ := slotD_slot hS hp hr hx
+  exact ⟨y, hy⟩
+
+open Lean Elab Tactic Meta in
+/-- **A read of the context that no hypothesis names**: the run stands at `slot? n v`, where `v` is a variable and
+a part of the noun `X` of a hypothesis `den st k X` (the context of the gate, the core of the door).  The bell's
+knowledge says that the part is there (`slot_some_of_den`, the test by evaluation), and it gets a name: the run
+goes on with `slot? n v = some y`.  (An inlined arm of an outer core is built on that core: `+cons-need`.) -/
+elab "l2_ctx" : tactic => withMainContext do
+  let g ← stuckAt (← instantiateMVars (← getMainTarget))
+  unless g.isAppOfArity ``Nock.slot? 2 do throwError "l2_ctx: the run does not stand at a read"
+  let some n := (g.getArg! 0).nat? | throwError "l2_ctx: the axis is not a numeral"
+  let v := g.getArg! 1
+  unless v.isFVar && n ≥ 1 do throwError "l2_ctx: the read is not of a variable"
+  let rec find (fuel : Nat) (x : Expr) (ax : Nat) : MetaM (Option Nat) := do
+    if x == v then return some ax
+    match fuel with
+    | 0 => return none
+    | fuel + 1 =>
+      let x' ← whnfR x
+      if x'.isAppOfArity ``Nock.Noun.cell 2 then
+        if let some a ← find fuel (x'.getArg! 0) (2 * ax) then return some a
+        return ← find fuel (x'.getArg! 1) (2 * ax + 1)
+      return none
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    unless t.isAppOfArity ``Formalization.Link.den 3 do continue
+    let some a ← find 12 (t.getArg! 2) 1 | continue
+    let k := Nat.log2 n
+    let m := a * 2 ^ k + (n - 2 ^ k)
+    let h := mkIdent d.userName
+    evalTactic (← `(tactic|
+      (obtain ⟨y, hy⟩ := slot_some_of_den (mkStore_ok _) (ax := $(quote m)) (by rfl) (by rfl) $h:ident
+       simp only [nock_exec] at hy)))
+    return
+  throwError "l2_ctx: no hypothesis about the context holds the variable"
+
 /-- **The time of one generated theorem** (wall, elaboration and kernel; the file sets `Elab.async false`): the
 line `L2TIME name ms` of the build log, read by `tools/linkgen/progress.py`. -/
 elab "l2_timed " n:str " in " c:command : command => do
