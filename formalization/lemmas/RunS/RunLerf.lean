@@ -1,3 +1,4 @@
+import lemmas.RunS.RunBlkCelCopy
 import lemmas.RunS.RunLaxOrd
 import lemmas.RunS.RunFamLerf
 
@@ -408,7 +409,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
     ⟨hok2.gok, by rw [hre2]; exact hre1, fun y hy => by rw [hre2]; exact hlreg y hy, hk,
       fun e he => by rw [hbo2]; exact Nat.lt_succ_of_lt (hentlt e he),
       fun e he y hy => ⟨hG.regs y (hentreg e he y hy), by rw [hc2]; exact hG.ncond y (hentreg e he y hy)⟩,
-      hend, hlaxe⟩
+      hend, hlaxe, fun y hy => by rw [hc2]; exact cond_none_of_ge hok (hlreg y hy).1⟩
   obtain ⟨sw, SW, DW⟩ := lerfWalk_law (N := s.g.re) laz.ents s2.g g3 hw wpre
   have ok3 : GOK g3 := sw.ok hok2.gok
   have h3re : g1.re ≤ g3.re := by have := sw.re_le; rw [hre2] at this; exact this
@@ -451,6 +452,10 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
   -- the moves in the hop block
   obtain ⟨sa, hc5, hre5, hbo5, hu5⟩ := step_addOps (Tg := fun _ => False) ha ok4
     (fun p hp x hx => (hcn x (C.kregs p hp x hx)).1)
+    (OpsCel.of_noSplit (copyNeed_noSplit _ _ _ _ _ _ _ hc (fun p hp => by cases hp)))
+    (fun d hd => by
+      obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
+      exact (hcn d (C.kregs p hp d (aliasDst_mem hpd))).2)
   have hKfix : K.map (renPole (unproxy g4.cond)) = K :=
     (List.map_congr_left (g := id) fun p hp => renPole_id _ p fun y hy =>
       unproxy_fix (hcn y (C.kregs p hp y hy)).2).trans (List.map_id _)
@@ -514,14 +519,14 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
   refine
     { ok := ok5S
       shape := fun hS => by
-        have h1 : BlkShape (⟨g1, s.soft, s.sofp⟩ : GenSf TM) := hS.same (by rw [hg1])
+        have h1 : BlkShape (⟨g1, s.soft, s.sofp⟩ : GenSf TM) := hS.same (by rw [hg1]) hc1
         have h2 : BlkShape s2 := by
           rw [hs2]
           exact h1.emitHop hok1.toLab [] hG.th_args
             (by show th.there < g1.bo; rw [hbo1]; exact unpM_lt hok (by rw [hbt]; rfl))
             (fun b2 hb2 => par_nil_of_unp hG.th_blk b2 (by rw [hg1] at hb2; exact hb2))
         have h3 : BlkShape (⟨g3, s.soft, s.sofp⟩ : GenSf TM) := sw.shp hok2.gok s2 _ rfl rfl h2
-        exact sa.shp ok4 ⟨g4, s.soft, s.sofp⟩ _ rfl rfl (h3.same (by rw [C.rest]))
+        exact sa.shp ok4 ⟨g4, s.soft, s.sofp⟩ _ rfl rfl (h3.same (by rw [C.rest]) hc4)
       defs := fun y hy hn h => ND5 y (fun hm => by
           obtain ⟨p, hp, hd⟩ := List.mem_filterMap.1 hm
           rcases List.mem_append.1 ((C.lop p hp).dst hd) with h1 | h1

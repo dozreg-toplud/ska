@@ -1,4 +1,5 @@
 import lemmas.RunS.RunNeed
+import lemmas.RunS.RunBlkCelCopy
 import lemmas.RunS.RunEpiPath
 import lemmas.RunS.RunNamesLeaf
 
@@ -348,7 +349,12 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       rcases List.mem_append.1 (hPN.mem_iff.1 hx) with h | h
       · obtain ⟨t, ht, hxt⟩ := List.mem_flatMap.1 h
         exact d2 t ht hxt
-      · exact ndTU d (List.mem_flatMap.2 ⟨t', ht', d1⟩) d h rfl, fun h => (h.emitHop hok.toLab [] C.goal.th_args (unpM_lt hok (by rw [hbt]; rfl)) (par_nil_of_unp C.goal.th_blk)).prep P⟩
+      · exact ndTU d (List.mem_flatMap.2 ⟨t', ht', d1⟩) d h rfl, fun h => (h.emitHop hok.toLab [] C.goal.th_args (unpM_lt hok (by rw [hbt]; rfl)) (par_nil_of_unp C.goal.th_blk)).prep P
+        (fun o _ => ⟨triK_opsCel X.mer o, fun d hd => by
+          obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
+          obtain ⟨t', ht', _, hpt⟩ := mem_triK.1 hp
+          have hD := mer_dsts X.mer hok1.nodrop ndT (fun x hx => hlt x (hin x hx))
+          exact hnc d (hin d (List.mem_flatMap.2 ⟨t', ht', (hD.2 t' ht' d (List.mem_filterMap.2 ⟨p, hpt, hpd⟩)).1⟩))⟩)⟩
   · -- the entries of the need handed back
     intro q hq
     obtain ⟨e, he, heo⟩ := X.ent q hq

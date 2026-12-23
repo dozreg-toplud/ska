@@ -695,7 +695,8 @@ theorem doneBlocks_some {s s2 : GenSf TM} {x : Nat × Nat} (hok : StOK s)
   cases h'; exact ⟨rfl, rfl⟩
 
 theorem doneS_ext {s : GenSf TM} (hok : StOK s) (region : List Nat) : CallExt s (doneS s) region := by
-  refine (((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_).emit _ ?_ ?_ ?_ ?_
+  refine (((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)).emit _ ?_ ?_ ?_ ?_
+    (hp := by px_fresh hok)
   · intro t ht; simp [finTargets] at ht
   · intro x hx
     simp [Opt.blockDefs, Opt.aliasDst] at hx
@@ -719,7 +720,7 @@ theorem doneS_names {s : GenSf TM} (hok : StOK s) (R E : Nat → Prop) : Names s
     (((CallExt.refl hok []).re.re).emit _ (by intro t ht; simp [finTargets] at ht)
       (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; rw [hx]; show s.g.re < s.g.re + 1 + 1; omega)
       (by intro x hx; simp [Opt.poleRegs, Opt.finRegs] at hx; rw [hx]; show s.g.re < s.g.re + 1 + 1; omega)
-      (by intro t ht; simp [finTargets] at ht)).ok
+      (by intro t ht; simp [finTargets] at ht) (hp := by px_fresh hok)).ok
   have n1 : Names s (emitS (reS (reS s)) ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩) R E :=
     Names.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
       (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs] at hx; omega))
@@ -736,7 +737,7 @@ theorem doneS_fam {s : GenSf TM} (hok : StOK s) (hH : FamHome s) : FamHome (done
     (((CallExt.refl hok []).re.re).emit _ (by intro t ht; simp [finTargets] at ht)
       (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; rw [hx]; show s.g.re < s.g.re + 1 + 1; omega)
       (by intro x hx; simp [Opt.poleRegs, Opt.finRegs] at hx; rw [hx]; show s.g.re < s.g.re + 1 + 1; omega)
-      (by intro t ht; simp [finTargets] at ht)).ok
+      (by intro t ht; simp [finTargets] at ht) (hp := by px_fresh hok)).ok
   obtain ⟨a1, f1, k1⟩ := hH.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
     (by show s.g.re ≤ s.g.re + 1 + 1; omega) ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩
     (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs] at hx; omega))

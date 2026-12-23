@@ -408,15 +408,23 @@ theorem runFrom_hop_prep {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : No
 theorem aliasDst_mem {p : Pole} {d : Nat} (h : Opt.aliasDst p = some d) : d ∈ Opt.poleRegs p := by
   cases p <;> simp [Opt.aliasDst] at h <;> subst h <;> simp [Opt.poleRegs]
 
-/-- (BLK-SHAPE) the step of `Prep`: ops in front of blocks change no parameter and no terminator. -/
+/-- (BLK-SHAPE) the step of `Prep`: ops in front of blocks change no parameter and no terminator.  Since
+2026-12-23 (track W, the field `cel`) it takes `BlkCel` of the new state: from a law of the walk by
+`BlkShape.wk` / `BlkShape.wkS`, from ops that define no proxy by `BlkCel.prep` (`BlkShape.prep`). -/
 theorem BlkShape.prepB {s s' : GenSf TM} (h : BlkShape s) {K : Nat → List Pole} {g' : Comp.Gen TM}
-    (hp : Prep K s.g g') (e : s'.g.blocks = g'.blocks) : BlkShape s' :=
+    (hp : Prep K s.g g') (e : s'.g.blocks = g'.blocks) (hC : BlkCel s') : BlkShape s' :=
   h.keep (fun o => by
     rw [e, hp.blocks]
-    cases HoonMap.get s.g.blocks o <;> rfl)
+    cases HoonMap.get s.g.blocks o <;> rfl) hC
 
+/-- Since 2026-12-23 (track W, the field `cel`): the ops put in front are guarded among themselves and define no
+proxy. -/
 theorem BlkShape.prep {s : GenSf TM} (h : BlkShape s) {K : Nat → List Pole} {g' : Comp.Gen TM}
-    (hp : Prep K s.g g') : BlkShape (⟨g', s.soft, s.sofp⟩ : GenSf TM) := h.prepB hp rfl
+    (hp : Prep K s.g g')
+    (hK : ∀ o, (HoonMap.get s.g.blocks o).isSome = true → OpsCel (K o) ∧ NoPx s.g.cond (opDsts (K o))) :
+    BlkShape (⟨g', s.soft, s.sofp⟩ : GenSf TM) :=
+  h.prepB hp rfl (h.cel.prep (s' := ⟨g', s.soft, s.sofp⟩) (by show g'.cond = s.g.cond; rw [hp.rest])
+    (fun o => by rw [hp.blocks]) hK)
 
 /-- `StOK` of a state with ops in front of its blocks, when the ops name registers below the new `re-gen`. -/
 theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen TM} (hp : Prep K s.g g')
