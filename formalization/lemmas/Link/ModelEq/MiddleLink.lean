@@ -1,0 +1,79 @@
+import lemmas.Link.ModelEq.MiddleJug
+import lemmas.Link.Lib.All
+
+/-!
+# `+remove-empty-middle`: what the entries of its bells name (track L2M, run three)
+
+The twins of `lemmas/Link/ModelEq/MiddleJug.lean` are on any treap `M`; the Nock run is linked at `FinMap` with the
+library links of `lemmas/Link/Lib` (`putJuT_l2`, `getJuT_l2`, `delInT_l2`), which speak of `putJuB` / `getJuB` (the
+bodies of the model's `Jug.putJu` / `Jug.getJu`, equal by `rfl`).  This file has the test of the gate that
+`+rewrite-hop` hands to `+levy` as a function of its own, and the equations that bring the library's forms to the
+twins'.
+-/
+
+namespace Formalization
+namespace Link
+
+open Nock SkaModel Hoon Compiler Pill SkaModel.Comp SkaModel.Opt SkaModel.Ana SkaModel.Jug
+
+/-- The gate of `+levy` in `+rewrite-hop`: `=(~ (~(del in (~(get ju readers) p)) there.j))`. -/
+noncomputable def rdTestT (rd : FinMap Nat (FinMap Nat Unit)) (p t : Nat) : Bool :=
+  (Treap.tap (Treap.del (getJu rd p) t)).isEmpty
+
+/-! ## The library links of the jug and of the set at atom keys
+
+The links of track LIB (`getJuT_l2`, `putJuT_l2`, `delInT_l2`) are stated at `TKey.enc k`; the run of these bells
+holds `A k` (the encoder of the molds `@uvre`, `@uwoo`, and the instance `csTKeyNat` has `enc = A`).  The same
+links with the key written as the run has it: `simp` finds them. -/
+
+theorem getJuN_l2 (lib : Lib) (m : FinMap Nat (FinMap Nat Unit)) (k : Nat) (B gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C ju.get.battery (C (A k) (C B (C (jugN m) layer2)))) ju.get.battery
+      = some (Tone.zero (Treap.setNoun (getJu m k))) := by
+  have h := getJuT_l2 lib (fun s : FinMap Nat Unit => Treap.setNoun s) m k B gul tr
+  rw [getJuT_set] at h
+  exact h
+
+theorem putJuN_l2 (lib : Lib) (a : FinMap Nat (FinMap Nat Unit)) (k v : Nat) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C ju.put.battery (C (C (A k) (A v)) (C ju.battery (C (jugN a) layer2)))) ju.put.battery
+      = some (Tone.zero (jugN (putJuB a k v))) :=
+  putJuT_l2 lib a k v gul tr
+
+theorem delInN_l2 (lib : Lib) (s : FinMap Nat Unit) (k : Nat) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C in.del.battery (C (A k) (C in.battery (C (Treap.setNoun s) layer2)))) in.del.battery
+      = some (Tone.zero (Treap.setNoun (Treap.del s k))) :=
+  delInT_l2 lib s k gul tr
+
+theorem putJu_eq_B (a : FinMap Nat (FinMap Nat Unit)) (k v : Nat) : putJuB a k v = putJu a k v := rfl
+
+/-- The test `=(~ s)` on the noun of a set is the test on its members. -/
+theorem rdTest_noun (s : FinMap Nat Unit) : (A 0 = Treap.setNoun s) ↔ (Treap.tap s).isEmpty = true := by
+  rw [eq_comm]; exact fs_nil_iff s
+
+/-- The members are none exactly where the noun is `~`: the form `simp` uses at the end of a run. -/
+theorem rdTest_tap (s : FinMap Nat Unit) : Treap.tap s = [] ↔ A 0 = Treap.setNoun s := by
+  rw [rdTest_noun, List.isEmpty_iff]
+
+/-- `=(~ s)` as the run leaves it (the loobean of Nock 5 against `~`), on the noun of a set. -/
+theorem rdTest_if (s : FinMap Nat Unit) :
+    (if A 0 = Treap.setNoun s then Treap.setNoun s else A 1) = flag ((Treap.tap s).isEmpty) := by
+  by_cases h : A 0 = Treap.setNoun s
+  · rw [if_pos h, (rdTest_noun s).1 h, ← h]; rfl
+  · rw [if_neg h]
+    have e : (Treap.tap s).isEmpty = false := by
+      cases e : (Treap.tap s).isEmpty with
+      | false => rfl
+      | true => exact absurd ((rdTest_noun s).2 e) h
+    rw [e]; rfl
+
+/-- `+gut:by` with the default `a` itself, as `pass` of `+rewrite-hop` calls it. -/
+theorem passArg_noun (o : Option (Option Nat)) (v : Nat) :
+    (o.map (unitNoun A)).getD (C (A 0) (A v)) = unitNoun A (o.getD (some v)) := by
+  cases o <;> rfl
+
+end Link
+end Formalization
+
+#print axioms Formalization.Link.rdTest_if
+#print axioms Formalization.Link.getJuN_l2
+#print axioms Formalization.Link.putJuN_l2
+#print axioms Formalization.Link.delInN_l2
