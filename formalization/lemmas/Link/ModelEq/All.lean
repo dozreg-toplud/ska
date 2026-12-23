@@ -13,6 +13,7 @@ import lemmas.Link.ModelEq.SoftCuts
 import lemmas.Link.ModelEq.WaysKid
 import lemmas.Link.ModelEq.TopoSet
 import lemmas.Link.ModelEq.MiddleJug
+import lemmas.Link.Lib.AnyBy
 
 /-! # Track L2M: the model-side equations and lemmas of the pill link
 
@@ -33,6 +34,8 @@ What a generated layer two (`lemmas/Link/Gen/*/L2.lean`) needs of the MODEL to c
 * `TopoSet`: `+bb-topo` with `saw` as a set (`dfsT`, `bbTopoT`; `dfsT_rel`, `bbTopoT_eq`: equal to the model).
 * `MiddleJug`: `+remove-empty-middle` with `readers` as a jug (any `Treap`) and `sub` as a map (`rewriteHopT`,
   `readersT`, `removeEmptyMiddleT`; `removeEmptyMiddleT_eq`: equal to the model, no condition).
+* (`lemmas/Link/Lib/AnyBy.lean`, imported here so that this root builds it: the link of `+any:by`, `anyBy_l2`,
+  `anyByK_l2`, `anyByT_l2`, in track LIB's form.)
 * `Regs`: `+get-regs`, one arm with two model functions (`getRegs` on the sum).
 * `Drv`, `Jets`: arms whose text the model writes out in a caller (`calleeSure`, `calleeCompiled`, `coleRestore`),
   each with the equation to the caller's text.  These two import `lemmas/Fin` and `lemmas/Total`.
