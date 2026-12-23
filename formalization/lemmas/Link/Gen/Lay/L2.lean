@@ -29,7 +29,8 @@ namespace Gen.Lay
 
 open Nock SkaModel SkaModel.Comp Compiler
 
-variable {S : Type} [HoonSet S]
+/-- The set type of the look sets: the instance `LS`. -/
+abbrev S : Type := LS
 
 theorem fol0_fold : (C (A 6) x71) = fol0 := rfl
 theorem fol1_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C Pill.nhc636118663aa (C (C (A 0) (A 12)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 524287)))) Pill.comp.h71fd9e0501bb)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) x428)))))))))) = fol1 := rfl
@@ -80,11 +81,11 @@ theorem «s6/lay-slot».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_slot_ctxK
       rw [← Compiler.masF_eq_mas, show fol4 = Pill.mas.battery by kernel_rfl]
       exact minkR_of_nock lib gul tr (Hoon.mas_gate Pill.layer1 ⟨hadd, hmod, hmul, hdiv⟩ a h)
   fun_induction laySlot a axe <;> intros
-  all_goals (try l2_norm [layNoun])
+  all_goals (try l2_norm [layNoun, slotLit])
   all_goals (try rw [lay_slot_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun] | (simp (disch := first | omega | (apply hmp; omega)) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun]) <;> try l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [layNoun])
+  all_goals (try l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, slotLit])
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, slotLit] | (simp (disch := first | omega | (apply hmp; omega)) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun, slotLit]) <;> try l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, slotLit]) | l2_ctx | l2_split_if))
+  all_goals (try (repeat' split) <;> simp_all [layNoun, slotLit])
   all_goals (try grind)
 
 /-- What the bell of `s6/lay-edit/$` knows of the context of its gate. -/
@@ -110,15 +111,15 @@ theorem «s6/lay-edit».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_edit_ctxK
       rw [← Compiler.masF_eq_mas, show fol4 = Pill.mas.battery by kernel_rfl]
       exact minkR_of_nock lib gul tr (Hoon.mas_gate Pill.layer1 ⟨hadd, hmod, hmul, hdiv⟩ a h)
   fun_induction layEdit rec axe don <;> intros
-  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))
+  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, Option.pure_def, Option.bind_eq_bind, Option.map_eq_map, reduceCtorEq] at *))
   all_goals (try contradiction)
   all_goals (try (repeat l2_cases_hyp))
   all_goals (try l2_ih)
   all_goals (try subst_vars)
   all_goals (try rw [lay_edit_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun, layHed, layTel]) <;> try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel]) | l2_ctx | (l2_hsplit <;> (try l2_norm [layNoun, layHed, layTel]) <;> (try (repeat l2_ih))) | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [layNoun, layHed, layTel])
+  all_goals (try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel, slotLit])
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel, slotLit] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun, layHed, layTel, slotLit]) <;> try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel, slotLit]) | l2_ctx | (l2_hsplit <;> (try l2_norm [layNoun, layHed, layTel, slotLit]) <;> (try (repeat l2_ih))) | l2_split_if))
+  all_goals (try (repeat' split) <;> simp_all [layNoun, layHed, layTel, slotLit])
   all_goals (try grind)
 
 #print axioms «s6/lay-join».l2

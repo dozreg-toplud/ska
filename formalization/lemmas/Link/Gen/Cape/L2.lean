@@ -14,6 +14,7 @@ import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
 import lemmas.Ska.Sock
 import lemmas.Ska.RunStep
+import lemmas.Link.ModelEq.Enc
 import lemmas.Compiler.CapeSize
 import lemmas.Link.Mold.Sock
 
@@ -32,7 +33,8 @@ namespace Gen.Cape
 
 open Nock SkaModel SkaModel.Comp Compiler
 
-variable {S : Type} [HoonSet S]
+/-- The set type of the look sets: the instance `LS`. -/
+abbrev S : Type := LS
 
 theorem row2_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row2/».row.k x) :
     minkR lib gul t x fol2 = nommG lib gul t x «row2/».nomm :=
@@ -56,11 +58,11 @@ theorem «s8/msg-ca».l2 (lib : Lib) {ctx : Noun} (hctx : den st msg_ca_ctxK ctx
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol0 (C (C a.toNoun b.toNoun) ctx)) fol0
       = some (Tone.zero (msgCa a b).toNoun) := by
   fun_induction msgCa a b <;> intros
-  all_goals (try l2_norm [Cape.toNoun])
+  all_goals (try l2_norm [Cape.toNoun, capeNoun_inj_iff])
   all_goals (try rw [msg_ca_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s8/msg-ca/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/msg-ca/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun] | (rw [row2_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm [Cape.toNoun]) <;> try l2_simp [«s8/msg-ca/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [Cape.toNoun])
+  all_goals (try l2_simp [«s8/msg-ca/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, capeNoun_inj_iff])
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/msg-ca/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, capeNoun_inj_iff] | (rw [row2_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm [Cape.toNoun, capeNoun_inj_iff]) <;> try l2_simp [«s8/msg-ca/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, capeNoun_inj_iff]) | l2_ctx | l2_split_if))
+  all_goals (try (repeat' split) <;> simp_all [Cape.toNoun, capeNoun_inj_iff])
   all_goals (try grind)
 
 /-- What the bell of `s8/cape-size/$` knows of the context of its gate. -/
@@ -77,11 +79,11 @@ theorem «s8/cape-size».l2 (lib : Lib) {ctx : Noun} (hctx : den st cape_size_ct
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol1 (C c.toNoun ctx)) fol1
       = some (Tone.zero (A (capeSize c))) := by
   fun_induction capeSize c <;> intros
-  all_goals (try l2_norm [Cape.toNoun, fol3, add_l2])
+  all_goals (try l2_norm [Cape.toNoun, fol3, add_l2, slotLit])
   all_goals (try rw [cape_size_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s8/cape-size/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, fol3, add_l2])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/cape-size/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, fol3, add_l2] | (rw [row2_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm [Cape.toNoun, fol3, add_l2]) <;> try l2_simp [«s8/cape-size/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, fol3, add_l2]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [Cape.toNoun, fol3, add_l2])
+  all_goals (try l2_simp [«s8/cape-size/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, fol3, add_l2, slotLit])
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/cape-size/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, fol3, add_l2, slotLit] | (rw [row2_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm [Cape.toNoun, fol3, add_l2, slotLit]) <;> try l2_simp [«s8/cape-size/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, fol2_fold, Cape.toNoun, fol3, add_l2, slotLit]) | l2_ctx | l2_split_if))
+  all_goals (try (repeat' split) <;> simp_all [Cape.toNoun, fol3, add_l2, slotLit])
   all_goals (try grind)
 
 #print axioms «s8/msg-ca».l2

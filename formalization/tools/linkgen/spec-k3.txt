@@ -1,0 +1,3 @@
+# Helper k3's entries of the SPEC table (format and keys: the head of spec.txt).  `+validate-cape`: spec-k2.txt.
+# `+above`: `none` is the crash `%ska-stack` (the identity is not on the stack)
+'s8/ska-callgraph/$/^0/above/$': dict(model='Ana.above', partial=True, imports=['lemmas.Ska.Analysis']),

@@ -27,6 +27,16 @@
 #   the model (`fun_induction`), else the model `unfold` is opened.  The statement is the CALL FORM, with `gen`
 #   and the nouns quantified inside, so that an induction hypothesis serves at the `gen` an earlier call
 #   returned: `l2_rec`.)
+#   A TRAP ENTRY IS DERIVED where the bell is `GATE/$/^0/$` and the gate reads `|=  sample`, `^-` lines, pushes
+#   with a mold (`=|  v=mold`, `=/  v=mold  value`), assertions `?<` / `?>`, then `|-`: `of`, `vars` (the faces
+#   of the sample, then the pushed ones), `subj`, `res` need not be written (`python3 tools/linkgen/l2gen.py
+#   --trap ARM` prints what is derived, or says that the form is another).  What stays to say: `call` (and
+#   `model`), and under `trap`: `fix` = {variable: Lean text} for a variable whose value THE BELL KNOWS (the
+#   theorem is stated at the constant: a `den_fit` that fails on `den st (K.atom 6) (A max)` says so), `name`,
+#   `rec`.  THE GATE of a derived trap with no assertion needs NO entry when every pushed variable starts plain
+#   (the bunt of an atom, a list, a unit, a flag; a face of the sample): it is `opaque`, its call the trap's at
+#   the entry values, its hypotheses the trap's.  In the table the trap stands BEFORE its gate, and both are
+#   roots of layer one.  Outside the door the trap follows `partial` (a total model: the value is the call).
 # assume (A CALLEE WITH NO LINK YET, AS A HYPOTHESIS of the theorem: a NAMED PREMISE, counted apart by
 #   progress.py; `{row:ARM}` is the callee's battery),
 # open (a tactic in place of `unfold model`: the model restated, `lemmas/Link/ModelAux.lean`),
@@ -108,7 +118,7 @@
 # fix less)  ?:  =(new fix)  new  $(fix new)`) against `fixLoop less k fix`, where that returns.  A trap
 # outside the door.  Its callee `+inter2-fix-round` (a trap through `+turn` and a `+roll`) has no link yet.
 's6/inter2-collapse/$/^0/$': dict(
-    model='fixLoop', call='fixLoop less k fix', binders='(less : Cape) (k : Nat) (fix : I2)',
+    model='fixLoop', call='fixLoop less k fix', binders='(less : Cape) (k : Nat) (fix : I2)', partial=True,
     trap=dict(of='s6/inter2-collapse/$', res='need-inter2', vars=[('less', 'cape'), ('fix', 'need-inter2')],
               subj='C {fol} (C {fix} (C {row:s6/inter2-collapse/$} (C (C intr {less}) {ctx})))'),
     assume=['(h_fix_round : ∀ (prev : I2) (less : Cape) (gul : Noun) (tr : Trace), '
@@ -130,3 +140,9 @@
 's6/need-soft/$': dict(partial=True, extra=['cellSure', 'ordHed', 'ordTel', 'So.hed', 'So.tel', 'Sock.dunno', 'orB'],
                       hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
 's8/cape-size/$': dict(hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)']),
+# A TRAP OUTSIDE THE DOOR WITH A TOTAL MODEL, AND ITS GATE: `+need-ord-regs` (`=|  acc=@ud`, `|-`).  The model
+# `ordRegs max n acc` is the trap.  THE TRAP'S ENTRY IS DERIVED from the Hoon (`l2gen.py --trap ARM` prints it):
+# only the model's call is said here.  THE GATE HAS NO ENTRY: it is the trap at `acc = 0` (derived: `opaque`, its
+# script only runs to the call).  Both bells KNOW `max = 6` (the one caller passes `split-max`): `fix`.
+'s6/need-ord-regs/$/^0/$': dict(model='ordRegs', call='ordRegs 6 n acc', trap=dict(fix={'max': '6'}),
+                               hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
