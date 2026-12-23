@@ -43,9 +43,9 @@ state behind `+coerce-lazy`.  So the tops take, in the place of `hsoft` and of `
   `lemmas/Fin/FinSoftStatic.lean`, passed inside; `FinishOpt` is `finishOpt_of_softPre` of it);
 * `hRG : RetGapS3`: the facts of `RetGap` at `s3` under the hypotheses of `SoftPre` (since the totality track's
   restatement of 2026-12-23 with `EnvStat env (sndOf code)` and (CAPE-NORM) of the bells of the nomm in front).
-  NAMED, NOT PROVED: its three fields (`fits`, `norm`, `epi`) are the open facts of (SOFT-RET), each with its
-  owner in the report of the track, section 79.25 (`once` is a theorem since run twenty-two: `reqNodes_s3`
-  with `once_of_nodes`).
+  NAMED, NOT PROVED: its two fields (`norm`, `epi`) are the open facts of (SOFT-RET), each with its owner in
+  the report of the track, section 79.25 (theorems since run twenty-two: `once`, by `reqNodes_s3` with
+  `once_of_nodes`, and `fits`, the fourth conjunct of (REQ-SHAPE), `reqSh_s3`).
 `softRetX_all` is the passage.
 
 **What the tops take, each with its owner.**  `gapGXL`: `hd0`, `hpm`, `hls`, `hlf`, `hmf` (the pill link); `hhe`,
