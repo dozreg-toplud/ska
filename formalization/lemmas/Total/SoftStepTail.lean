@@ -425,6 +425,11 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       rw [List.nil_append, List.flatMap_nil, List.nil_append, jumpOpR_regs_some] at hr
       rw [List.mem_singleton.1 hr]
       exact hrublt)
+    (by intro j hj hn
+        first
+          | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+          | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+          | exact absurd hj (hJ j))
   -- the new blocks
   have hrf : reqFlat ((softTriesP topsC).map fun t => (t.2.1, t.2.2)) =
       (softTriesP topsC).flatMap fun t => flattenNeed t.2.2 := by

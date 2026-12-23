@@ -253,6 +253,40 @@ theorem reqOps_lt {s : GenSf TM} (hok : StOK s) (hinj : HeadInj s.soft) (k : Nat
 
 /-! ## The step -/
 
+/-- **The registers of the ops of the cuts and of the moves of the tops**: sources of the requests, registers
+of the needs cut, or made by the cuts. -/
+theorem cuts_newRegs {B : Nat} {S : Nat → Prop} {N : List Nat} {g : Comp.Gen TM} {opsC : List Pole}
+    {topsC : List (Nat × Nat × Need)} {got : SoftGot} (CS : CutsS B S N g opsC topsC got) {N0 : Nat}
+    (hS : ∀ r, S r → r < N0) (hNl : ∀ r ∈ N, r < N0) :
+    ∀ op ∈ opsC ++ softMoves topsC, ∀ x ∈ poleRegs op, x < N0 ∨ B ≤ x := by
+  have hdC : ∀ d ∈ opsC.filterMap aliasDst, d < N0 ∨ B ≤ d := fun d hd =>
+    (CS.dst d hd).elim (fun c => Or.inl (hNl d c)) (fun c => Or.inr c.1)
+  have hdl : ∀ d ∈ (opsC ++ softMoves topsC).filterMap aliasDst, d < N0 ∨ B ≤ d := by
+    intro d hd
+    rw [List.filterMap_append] at hd
+    rcases List.mem_append.1 hd with c | c
+    · exact hdC d c
+    · obtain ⟨op, hop, hod⟩ := List.mem_filterMap.1 c
+      obtain ⟨t, ht, d', e', _, hd'⟩ := softMoves_mem hop
+      rw [e'] at hod
+      have ed : d' = d := Option.some.inj hod
+      rw [ed] at hd'
+      exact Or.inl (hNl d (CS.topr t ht d hd').1)
+  have wrd : RdOK S (opsC ++ softMoves topsC) := by
+    refine RdOK.append CS.rd (rdOK_of_all fun op hop r hr => ?_)
+    obtain ⟨t, ht, d, e', _, _⟩ := softMoves_mem hop
+    rw [e'] at hr
+    rw [reads_mov hr]
+    exact (CS.tsrc t ht).imp id And.left
+  intro op hop x hx
+  rcases regs_cases hx with c | c
+  · obtain ⟨i, hi⟩ := List.getElem?_of_mem hop
+    rcases wrd.get i op x hi c with c' | c'
+    · exact Or.inl (hS x c')
+    · obtain ⟨y, hy, hyd⟩ := List.mem_filterMap.1 c'
+      exact hdl x (List.mem_filterMap.2 ⟨y, List.mem_of_mem_take hy, hyd⟩)
+  · exact hdl x (List.mem_filterMap.2 ⟨op, hop, c⟩)
+
 set_option maxHeartbeats 3200000 in
 /-- **One `softEmit` of an open call with a recorded request and no try.** -/
 theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat} {giv : List Nat} {o : Nat}

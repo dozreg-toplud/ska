@@ -40,16 +40,6 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs poleRegs jmpRegs)
 
-/-- An argument of a jump of an end is a register of the end. -/
-theorem jmpArg_regs {f : Termin} {j : Jmp} {r : Nat} (hj : j ∈ getJmps f) (hr : some r ∈ j.args) :
-    r ∈ finRegs f := by
-  have hjr : r ∈ jmpRegs j := List.mem_filterMap.2 ⟨some r, hr, rfl⟩
-  cases f <;> simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj <;>
-    simp only [finRegs, List.mem_cons, List.mem_append]
-  all_goals first
-    | (rcases hj with rfl | rfl <;> simp [hjr])
-    | (subst hj; exact hjr)
-
 /-- The source of a `%mov`: the op is that `%mov`. -/
 theorem movSrc_eq {p : Pole} {sr : Nat} (h : Glue.movSrc p = some sr) : ∃ d, p = Pole.mov sr d := by
   cases p <;> first | (cases h; exact ⟨_, rfl⟩) | cases h
