@@ -3,6 +3,7 @@ import lemmas.Compiler.TreapMap
 import lemmas.Link.Lib.All
 import lemmas.Link.ModelEq.AliasJoinLink
 import lemmas.Link.ModelEq.AliasLink
+import lemmas.Link.ModelEq.AliasWalkLink
 import lemmas.Link.Mold.AllIn
 import lemmas.Link.Mold.Ana
 import lemmas.Link.Mold.Anno
