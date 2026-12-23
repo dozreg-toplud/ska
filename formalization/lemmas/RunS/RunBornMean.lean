@@ -72,6 +72,22 @@ theorem tel_ne_void {k : Sock} (h : k ≠ Sock.void) : So.tel k ≠ Sock.void :=
   | void => exact absurd rfl h
   | mk c d => cases c <;> cases d <;> simp [So.tel, Sock.dunno]
 
+/-- `+knit:so` of a sock that is not `%void` behind one with a cape is not `%void`. -/
+theorem knit_mk_ne_void (c : Cape) (d : Noun) {k : Sock} (h : k ≠ Sock.void) :
+    So.knit (Sock.mk c d) k ≠ Sock.void := by
+  cases k with
+  | void => exact absurd rfl h
+  | mk r d2 =>
+    show (if Ca.con c r = Cape.no then Sock.dunno else Sock.mk (Ca.con c r) (C d d2)) ≠ Sock.void
+    split <;> simp [Sock.dunno]
+
+/-- **`kno` of `+soft-emit` is not `%void`** when the callee's sock is not. -/
+theorem softKno_ne_void {e : SoftCall} (h : e.b.less ≠ Sock.void) : softKno e ≠ Sock.void := by
+  unfold Comp.softKno
+  split
+  · exact knit_mk_ne_void _ _ (tel_ne_void h)
+  · exact h
+
 /-- **The subject after the cut is there** (`+soft-cons` as `subjectOf`) when the sock is not `%void`: the
 failed tries of the cut are in `tom`, and the registers that receive a noun hold it.  (`subjectOf_same` of
 `RunBornCut.lean` without "the noun fits the sock", and without its conclusion about the parts.) -/
@@ -213,7 +229,8 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
               (fillTries ct.tries (fillOwn ct.own m1)) w.trace ⟨[], s1.g.bo⟩).map (·.1)
           else
             ((subjectOf (ct.tries.map fun t => (t.1, t.2.1))
-                (fillTries ct.tries (fillOwn ct.own m1)) subNed 1 bl.less).bind fun S =>
+                (fillTries ct.tries (fillOwn ct.own m1)) subNed 1
+                (So.knit (Sock.mk Cape.yes bl.fol) (So.tel bl.less))).bind fun S =>
               runSoft w.O (unpM s3.g) (softX w.O gul s3 LL) LL gul w.st
                 (fillTries ct.tries (fillOwn ct.own m1)) ((Tag.mean, S) :: w.trace)
                 (jmp0 out)).map (·.1) := by
@@ -311,9 +328,10 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
     rfl
   · rw [if_neg hnil]
     rw [if_neg (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
-    simp only [newRec, bornRec]
+    simp only [newRec, bornRec, softKno_mk2]
     cases hS : subjectOf (ct.tries.map fun t => (t.1, t.2.1))
-        (fillTries ct.tries (fillOwn ct.own m1)) subNed 1 bl.less with
+        (fillTries ct.tries (fillOwn ct.own m1)) subNed 1
+        (So.knit (Sock.mk Cape.yes bl.fol) (So.tel bl.less)) with
     | none => rfl
     | some S => rfl
 
@@ -508,8 +526,8 @@ theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
   · rw [if_neg hnil]
     -- a failed try: the subject taken back from the pieces is pushed as the trap, `[%mean S]`
     obtain ⟨S, hS⟩ := subjectOf_some sur bl.less (ct.tries.map fun t => (t.1, t.2.1))
-      (fillTries ct.tries (fillOwn ct.own m1)) subNed x 1 bl.less ct (by omega) hct hnl
-      hvoid (fun t ht => List.mem_map.2 ⟨t, ht, rfl⟩)
+      (fillTries ct.tries (fillOwn ct.own m1)) subNed x 1 (So.knit (Sock.mk Cape.yes bl.fol) (So.tel bl.less)) ct (by omega) hct hnl
+      (knit_mk_ne_void _ _ (tel_ne_void hvoid)) (fun t ht => List.mem_map.2 ⟨t, ht, rfl⟩)
       (fun o ho => by
         rw [(fillTries_loc ct.tries).out _ o.1 (fun ⟨t, ht, hin⟩ =>
           softCut_own_tries sur bl.less subNed x 1 1 ct hct hnd o ho t ht hin)]

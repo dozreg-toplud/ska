@@ -352,7 +352,7 @@ theorem softX_resp_cutH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (O 
             rw [h2] at e2
             exact (e1.trans (fillOwn_agree _ _ _ hA)).trans e2.symm
   · intro st tr a a' hA hPa
-    simp only [softX, he, he', softJump, hnd, hsu, hb, hkin, hpr, hou]
+    simp only [softX, he, he', softJump, softKno_congr hkin hb, hnd, hsu, hb, hkin, hpr, hou]
     have hT' := hT a a' hA hPa
     cases ht : takenAt s rq o e a with
     | none =>
@@ -385,8 +385,8 @@ theorem softX_resp_cutH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (O 
             rw [h1]
             split
             · trivial
-            · rw [subjectOf_agree hA _ e.ned 1 e.b.less hned]
-              cases hS : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) a e.ned 1 e.b.less with
+            · rw [subjectOf_agree hA _ e.ned 1 (softKno e) hned]
+              cases hS : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) a e.ned 1 (softKno e) with
               | none => trivial
               | some S =>
                 simp only [Option.bind_some]

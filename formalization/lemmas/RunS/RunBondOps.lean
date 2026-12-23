@@ -369,7 +369,7 @@ terminator when none failed. -/
 def jumpTom (O : Oracle σ) (scry : Noun) (e : SoftCall) (st : σ) (m : Regs) (tr : Trace) (tom : List (Nat × Noun)) :
     Option (Option (BOut σ)) :=
   if tom = [] then some Option.none else
-  (subjectOf tom m e.ned 1 e.b.less).bind fun S =>
+  (subjectOf tom m e.ned 1 (softKno e)).bind fun S =>
     if e.kin = 1 then (O.call st e.b true [S] tr scry).map fun r => some (Sum.inl r)
     else if e.kin = 0 then
       (O.call st e.b true [S] tr scry).bind fun r =>
@@ -395,8 +395,8 @@ theorem jumpTom_rel {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle 
   unfold jumpTom
   split
   · trivial
-  · rw [subjectOf_agree hA _ e.ned 1 e.b.less hned]
-    cases hS : subjectOf tom a e.ned 1 e.b.less with
+  · rw [subjectOf_agree hA _ e.ned 1 (softKno e) hned]
+    cases hS : subjectOf tom a e.ned 1 (softKno e) with
     | none => trivial
     | some S =>
       simp only [Option.bind_some]

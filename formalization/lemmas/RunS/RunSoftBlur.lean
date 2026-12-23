@@ -514,7 +514,7 @@ theorem softX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
         simp only [Option.bind_some]
         split
         · trivial
-        · cases subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) m e.ned 1 e.b.less with
+        · cases subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) m e.ned 1 (softKno e) with
           | none => trivial
           | some S =>
             simp only [Option.bind_some]

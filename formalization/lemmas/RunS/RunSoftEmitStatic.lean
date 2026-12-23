@@ -184,7 +184,7 @@ theorem softEmit_tries {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (h
     ∃ bH wal kon rub g2,
       HoonMap.get s.g.blocks e.head = some bH ∧ bH.par = [] ∧ bH.fin = Termin.hop (jmp0 o) ∧
       HoonMap.get s.g.blocks e.last = some ⟨[], [], Termin.hop (jmp0 e.plain)⟩ ∧
-      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 =
+      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 (softKno e) g1 =
         some ((wal, kon, rub), g2) ∧
       softEmitRest o e (bH.body ++ (opsC ++ softMoves topsC)) (softTriesP topsC) (jmp0 o) (jmp0 e.plain) bH.fin
         wal kon rub g2 = some ((), g') := by
@@ -390,7 +390,7 @@ theorem k1_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
     ∃ bH wal kon rub g2 fail sP,
       HoonMap.get s.g.blocks e.head = some bH ∧ bH.par = [] ∧ bH.fin = Termin.hop (jmp0 o) ∧
       HoonMap.get s.g.blocks e.last = some ⟨[], [], Termin.hop (jmp0 e.plain)⟩ ∧
-      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 =
+      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 (softKno e) g1 =
         some ((wal, kon, rub), g2) ∧
       g2 = { s.g with re := g2.re } ∧ g1.re ≤ g2.re ∧ rub < g2.re ∧
       StOK (emitS (emitS (rew (noSoft s) g2.re) ⟨[], [], jumpOpR e.b e.rin (some rub) []⟩)

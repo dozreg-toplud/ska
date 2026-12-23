@@ -327,6 +327,13 @@ def softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → 
     let epb ← emit ⟨[], [Pole.hde Tag.mean rum body], epi.fin⟩
     emir epil ⟨[], epi.body.dropLast, Termin.brz f (jmp0 epa) (jmp0 epb)⟩
 
+/-- **`kno` of `+soft-emit`** (Hoon 5544 to 5546; the round of 2026-12-23): the sock that `+soft-cons` reads where the
+callee's need has nothing.  For a deferred `%mean` (kind 2) axis 2 is known as the arm's formula `fol.b.s`: the head
+of a trap is its arm's formula, which the renderer runs, and the bell has it whatever its sock knows there.  For a
+call and a tail call it is the callee's sock. -/
+def softKno (s : SoftCall) : Sock :=
+  if s.kin = 2 then So.knit (Sock.mk Cape.yes s.b.fol) (So.tel s.b.less) else s.b.less
+
 /-- **`+soft-emit`** (Hoon line 5437), the ring `rin.s` a parameter of the subject-version call of
 `%tail` and `%call`: `jumpOpR` / `callOpR` of it (`%jsp` / `%cal` / `%csl` without a ring, `%jsf` /
 `%caf` / `%csf` with one); the kind `%mean` (2, track I9) by `softEmitMean`.  The walks of `+soft-cons` go in
@@ -346,7 +353,7 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   if tries = [] then emir s.head ⟨[], ops, hed.fin⟩ else do
   let (_, lt) ← hopOf s.last false
   let tom := (topsC.map fun (q, r, _) => (q, r)).reverse
-  let (wal, kon, rub) ← softConsM tom s.ned 1 s.b.less
+  let (wal, kon, rub) ← softConsM tom s.ned 1 (softKno s)
   if s.kin = 2 then softEmitMean s.aux s.out s.plain (fun fail => softFlag s ops tries ht lt fail) wal kon rub else do
   let pes ← (if s.kin = 1 then emit ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩
     else if s.kin = 0 then do

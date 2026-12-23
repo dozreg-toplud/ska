@@ -38,8 +38,8 @@ theorem mas_pos : ∀ a, 2 ≤ a → 1 ≤ mas a
     omega
 decreasing_by omega
 
-/-- `+con:ca`: the cons of two capes, `[| |]` normalized to `|`. -/
-def Ca.con (h t : Cape) : Cape := if h = Cape.no ∧ t = Cape.no then Cape.no else Cape.cell h t
+/-! `Ca.con` and `So.knit` are in `lemmas/Run/Model/Ska/Sock.lean` (moved 2026-12-23, the seventh Hoon round: the model of
+`+soft-emit` calls `+knit:so`). -/
 
 /-- `?=([%| *] s)`: a sock whose cape is `|`. -/
 def Sock.isNo : Sock → Bool
@@ -51,13 +51,6 @@ def Sock.isNo : Sock → Bool
 
 namespace So
 
-/-- `+knit:so`: the cons of two socks. -/
-def knit (one two : Sock) : Sock :=
-  match one, two with
-  | Sock.mk l d1, Sock.mk r d2 =>
-    let c := Ca.con l r
-    if c = Cape.no then Sock.dunno else Sock.mk c (C d1 d2)
-  | _, _ => Sock.void
 
 
 
