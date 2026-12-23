@@ -18,9 +18,10 @@ the model nor the Nock does.  Here the domain of the pill (`DomP`) and its field
 
 **`PokeOwed`**: the three facts that are not theorems yet, each one field.
 
-* `codeValid`: a bell with code is one that `+validate-bell` accepts (a `Sock.mk`, a cell formula).  A fact of the
-  model's scan (the root is `Sock.mk Cape.yes s` with a cell formula since F1; a callee is `⟨less, C fa fb⟩` with
-  `less` not void, `Ana.callStep`); to be carried in `OkX`.
+* `codeCell`: a bell with code has a cell formula.  With `code_notVoid` (a theorem: `InvB.bellNV` is in the
+  invariant) it is "a bell with code is one that `+validate-bell` accepts".  A fact of the model's scan (the root has
+  a cell formula since F1; a callee is `⟨less, C fa fb⟩`, `Ana.callStep`); the analysis loop's invariant `CInv`
+  (`lemmas/Ska/ConvInv.lean` 313) has the clause `nv` for the sock and none for the formula.
 * `direNoCode`: at a bell with no code the model's `%dire` poke is `none`, and where `+validate-bell` accepts the
   bell the Nock of `+poke` does not return (the Hoon crashes inside `+inlined`, under `+compile-scc-in`).
 * `fastCrash`: where the model's `%fast` poke is `none`, the Nock of `+poke` does not return (the mold of the ovum,
@@ -105,13 +106,18 @@ theorem pokeP_dire_some (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) {st 
   exact direAnswersN (stepArms_I a0P (envTop softSpotP) foldP frozenP) hsoft (optInvX_of_walkPre hW' hsoft)
     (memberOpt_of hWN' (finishOpt_of_softPre RunSpec.softPre)) (hI.1.1.at (A 0)).n hb m
 
+/-- **A bell with code has a sock that is not `%void`**: `InvB.bellNV`, a clause of the scan's invariant. -/
+theorem code_notVoid {st : SX} (hI : InvP st) {b : Bell} {e : VarEntry FinMap}
+    (he : Treap.get st.long.code b = some e) : b.less ≠ Sock.void :=
+  (hI.1.1.at (A 0)).n.inv.inv.inv.scan.invB.bellNV b e.nomm (by simp [realOf, he])
+
 /-! ## What is owed -/
 
 /-- **The facts of the poke's domain that are not theorems yet.** -/
 structure PokeOwed : Prop where
-  /-- A bell with code is one that `+validate-bell` accepts. -/
-  codeValid : ∀ (st : SX), InvP st → OkX st → ∀ (b : Bell) e, Treap.get st.long.code b = some e →
-    ∃ c d f g, b = ⟨Sock.mk c d, Noun.cell f g⟩
+  /-- A bell with code has a formula that is a cell.  (Its sock is not `%void`: `code_notVoid`, a theorem.) -/
+  codeCell : ∀ (st : SX), InvP st → OkX st → ∀ (b : Bell) e, Treap.get st.long.code b = some e →
+    ∃ f g, b.fol = Noun.cell f g
   /-- `%dire` at a bell with no code: the model is `none`; and where `+validate-bell` accepts the bell, the Nock of
   `+poke` does not return.  (Where it refuses the bell: `pokeN_dire_bad`.) -/
   direNoCode :
@@ -145,7 +151,12 @@ def domP (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) (O : PokeOwed) : Po
     | full s f => exact hD
     | dire b m =>
       obtain ⟨e, he⟩ := hD
-      exact O.codeValid st hI hok b e he
+      obtain ⟨f, g, hf⟩ := O.codeCell st hI hok b e he
+      have hv := code_notVoid hI he
+      obtain ⟨l, fo⟩ := b
+      cases l with
+      | void => exact absurd rfl hv
+      | mk c d => exact ⟨c, d, f, g, by rw [show fo = Noun.cell f g from hf]⟩
     | fast r p => exact trivial
     | jets p => exact hD
   total := fun st ov hI hok hiss hD => by
