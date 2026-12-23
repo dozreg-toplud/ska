@@ -26,6 +26,28 @@ theorem Pole.toNoun_inj {a b : Pole} (h : a.toNoun = b.toNoun) : a = b := by
     rw [← listDec_listNoun poleDec Pole.toNoun poleDec_toNoun a, ← listDec_listNoun poleDec Pole.toNoun poleDec_toNoun b, h]
   · rintro rfl; rfl
 
+/-- (helper k11) The test `!=(ops-1 ops)` of `+kern-need` after `[%tal ..]` / `[%hed ..]` was put on `ops`: the
+run has the new head opened (`Pole.toNoun_tal`, the tag as its number); read as an equation of the lists. -/
+theorem listNoun_pole_eq_tal (a b : List Pole) (s d : Nat) :
+    (listNoun Pole.toNoun a = C (C (A 7102836) (C (A s) (A d))) (listNoun Pole.toNoun b)) = (a = Pole.tal s d :: b) := by
+  rw [show C (C (A 7102836) (C (A s) (A d))) (listNoun Pole.toNoun b) = listNoun Pole.toNoun (Pole.tal s d :: b) from rfl]
+  exact propext listNoun_pole_inj_iff
+
+theorem listNoun_pole_eq_hed (a b : List Pole) (s d : Nat) :
+    (listNoun Pole.toNoun a = C (C (A 6579560) (C (A s) (A d))) (listNoun Pole.toNoun b)) = (a = Pole.hed s d :: b) := by
+  rw [show C (C (A 6579560) (C (A s) (A d))) (listNoun Pole.toNoun b) = listNoun Pole.toNoun (Pole.hed s d :: b) from rfl]
+  exact propext listNoun_pole_inj_iff
+
+theorem pole_tal_eq_listNoun (a b : List Pole) (s d : Nat) :
+    (C (C (A 7102836) (C (A s) (A d))) (listNoun Pole.toNoun b) = listNoun Pole.toNoun a) = (Pole.tal s d :: b = a) := by
+  rw [show C (C (A 7102836) (C (A s) (A d))) (listNoun Pole.toNoun b) = listNoun Pole.toNoun (Pole.tal s d :: b) from rfl]
+  exact propext listNoun_pole_inj_iff
+
+theorem pole_hed_eq_listNoun (a b : List Pole) (s d : Nat) :
+    (C (C (A 6579560) (C (A s) (A d))) (listNoun Pole.toNoun b) = listNoun Pole.toNoun a) = (Pole.hed s d :: b = a) := by
+  rw [show C (C (A 6579560) (C (A s) (A d))) (listNoun Pole.toNoun b) = listNoun Pole.toNoun (Pole.hed s d :: b) from rfl]
+  exact propext listNoun_pole_inj_iff
+
 /-- The test `=(~ l)` on the noun of any list (`?>  =(~ args.then.nex)` of `+lazy-bound`: a `(list (unit @uvre))`). -/
 theorem nil_eq_listNoun_any {α : Type} (f : α → Noun) (l : List α) : (A 0 = listNoun f l) = (l = []) := by
   cases l <;> simp [listNoun, A, C]

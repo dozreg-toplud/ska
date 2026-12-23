@@ -692,20 +692,20 @@ theorem ReqOld.recFr {sa sb : GenSf TM} {R : List Nat} (h : ReqOld sa sb R) : Re
     exact ⟨c, hc, hk, ha⟩
 
 /-- The frame of the records of a call toward a need. -/
-theorem PostN0.recFr {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN0 sa sb laz th region nex) : RecFr sa.g.bo sa sb := ReqOld.recFr P.req_old
+theorem PostN0.recFr {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS} {W : Prop}
+    (P : PostN0 sa sb laz th region nex W) : RecFr sa.g.bo sa sb := ReqOld.recFr P.req_old
 
 /-- The frame of the old calls that (CHAIN) reads (`SoftFr`, `RunChain.lean`). -/
-theorem PostN0.softFr {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN0 sa sb laz th region nex) (hl : SoftLt sa) : SoftFr sa sb :=
+theorem PostN0.softFr {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS} {W : Prop}
+    (P : PostN0 sa sb laz th region nex W) (hl : SoftLt sa) : SoftFr sa sb :=
   SoftFr.of_rec hl (fun o ho c' hc' => by
     obtain ⟨c, hc, _, _, hk, _, _, hout, _⟩ := P.req_old o ho c' hc'
     exact ⟨c, hc, hk, hout⟩)
 
 /-- (OWN) of the block handed back by a call toward a need, seen from a base `n` at or below the call: at or
 above `n` it belongs to no call, when the goal's target at or above `n` belongs to none. -/
-theorem PostN0.ownTh {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN0 sa sb laz th region nex) {n : Nat} (h : n ≤ th.there → Own sa th.there)
+theorem PostN0.ownTh {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS} {W : Prop}
+    (P : PostN0 sa sb laz th region nex W) {n : Nat} (h : n ≤ th.there → Own sa th.there)
     (hn : n ≤ nex.th.there) : Own sb nex.th.there := by
   rcases Nat.lt_or_ge nex.th.there sa.g.bo with hlt | hge
   · have a : nex.th.there = th.there := P.th_new.resolve_left (by omega)
@@ -715,8 +715,8 @@ theorem PostN0.ownTh {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
 
 /-- **(CHAIN) behind a call toward a need behind a step** (`ChainN.seq` in the terms of the law): the target of
 the call, when it is at or above `n`, is `last` and `plain` of no open call. -/
-theorem PostN1.chainAfter {s1 s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN1 s1 s' laz th region nex) (hok1 : StOK s1) {n : Nat} (hn : n ≤ s1.g.bo) (h1 : ChainN n s1)
+theorem PostN1.chainAfter {s1 s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS} {W : Prop}
+    (P : PostN1 s1 s' laz th region nex W) (hok1 : StOK s1) {n : Nat} (hn : n ≤ s1.g.bo) (h1 : ChainN n s1)
     (hT : n ≤ th.there → th.there < s1.g.bo → OwnLP s1 th.there) : ChainN n s' :=
   h1.seq (P.chain hok1.softTop) (P.edges hok1.elt) hok1 P.ok hn (P.softFr hok1.softLt)
     (fun t ht h1 h2 => by
@@ -726,8 +726,8 @@ theorem PostN1.chainAfter {s1 s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {region 
 
 /-- **(CHAIN) of the whole state behind a call toward a need** whose target is `last` and `plain` of no open
 call. -/
-theorem PostN1.chainAll {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN1 sa sb laz th region nex) (hok : StOK sa) (hC : Chain sa)
+theorem PostN1.chainAll {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS} {W : Prop}
+    (P : PostN1 sa sb laz th region nex W) (hok : StOK sa) (hC : Chain sa)
     (hT : th.there < sa.g.bo → OwnLP sa th.there) : Chain sb :=
   hC.ofN (P.chain hok.softTop) (P.edges hok.elt) hok P.ok (P.softFr hok.softLt) (fun t ht hlt => by
     have e : t = th.there := ht
@@ -736,16 +736,16 @@ theorem PostN1.chainAll {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : 
 
 /-- **A call toward a need behind a step** (`BornP.seqE` in the terms of the law): the target of the call is
 behind no epilogue of a deferred `%mean` open at or above `n`, so what the call hands back is behind none. -/
-theorem PostN1.bornAfter {s1 s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN1 s1 s' laz th region nex) (hl : Lite s1) {n : Nat} (hn : n ≤ s1.g.bo)
+theorem PostN1.bornAfter {s1 s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS} {W : Prop}
+    (P : PostN1 s1 s' laz th region nex W) (hl : Lite s1) {n : Nat} (hn : n ≤ s1.g.bo)
     (h1 : BornP n s1 th.there) : BornP n s' nex.th.there :=
   BornP.seqE hl.epi hn h1 (P.born hl.top) P.recFr (P.edges hl.elt) P.th_new
     (fun a => P.th_nojmp (NoJmp.of_elt hl.elt a))
 
 /-- The target handed back by a call toward a need, seen from a base `n` at or below the call: the goal's target
 or a new label that nothing jumps to. -/
-theorem PostN.tgt {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN sa sb laz th region nex) (hok : ELt sa) {n : Nat} {T : Nat → Prop} (hn : n ≤ sa.g.bo)
+theorem PostN.tgt {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS} {W : Prop}
+    (P : PostN sa sb laz th region nex W) (hok : ELt sa) {n : Nat} {T : Nat → Prop} (hn : n ≤ sa.g.bo)
     (h : TgtOK n sa T th.there) : TgtOK n sb T nex.th.there := by
   rcases P.th_new with a | a
   · exact ⟨Or.inl (by omega), fun _ => P.th_nojmp (NoJmp.of_elt hok a)⟩
