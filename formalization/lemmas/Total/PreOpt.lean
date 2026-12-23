@@ -153,11 +153,15 @@ structure PreOpt (nex : NextL LS) (s : GenSf TM) : Prop where
   some : ∀ o b j, HoonMap.get s.g.blocks o = Option.some b → j ∈ getJmps b.fin → Option.none ∉ j.args
 
 /-- **"The walk gives `PreOpt`"**, the ONE statement left of (OPT-INV) for the track of the walk (RN1): under the
-statics with which the walk at mono `&` is proved to return (`runBodyM_ret`), what it hands back has `PreOpt`. -/
+statics with which the walk at mono `&` is proved to return (`runBodyM_ret`), what it hands back has `PreOpt`.
+Run twenty-six: at the oracle `sndOf code` of a code table, with the two static premises of FIN's `SoftPre'` in
+front (`EnvStat` of the environment, strictly normal socks of the callees; `compileUnary_opt` supplies both). -/
 def WalkPre : Prop :=
-  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
-    SndOK snd → Hinted env.cod nm → CalledM env nm → Axis10 nm →
-    runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOpt nex s1
+  ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
+    EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
+    Hinted env.cod nm → CalledM env nm → Axis10 nm →
+    runModel true env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    PreOpt nex s1
 
 /-! ## The path clauses of a map are those of its function -/
 

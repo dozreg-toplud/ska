@@ -134,7 +134,8 @@ theorem unaryArmX_fuel {lib : Lib} {fS : SccFuel M} {fU : UnaFuel M R}
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) →
       SoftRet (tabX0 sccFuelX L j c.sccs scc) (sccX sccFuelX L c.sccs scc b))
-    (hinl : InlInv L j c.rest.inl) (hc : NaryOK (Treap.tap c.nary)) (h : H) :
+    (hinl : InlInv L j c.rest.inl) (hc : NaryOK (Treap.tap c.nary))
+    (hco : Drv.CacheOK ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩) (h : H) :
     unaryArmX fS fU func scc L j h c = unaryArmX sccFuelX (unaFuelX sccFuelX) func scc L j h c := by
   have hT : ∀ inl, tabX fS L j c.sccs scc inl = tabX sccFuelX L j c.sccs scc inl := by
     intro inl
@@ -149,7 +150,7 @@ theorem unaryArmX_fuel {lib : Lib} {fS : SccFuel M} {fU : UnaFuel M R}
     unfold unaryRunX
     rw [hT, hO]
   obtain ⟨fuel, u, -, hrun⟩ := unaryRunX_stable sccFuelX_ok hI hcov hin hfl hfunc hS hscc hsoft hinl
-    ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc
+    ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc hco
   have hP : ∃ n, UnaryFuelX sccFuelX L j c.sccs scc c.rest.inl func
       ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ n :=
     ⟨fuel + 0, by rw [hrun 0]; rfl, fun k => by rw [Nat.add_assoc, hrun, hrun]⟩
@@ -229,6 +230,6 @@ theorem fullPoke_fuelX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : En
     obtain ⟨hS', hcls, -, -⟩ := sccArmF_keeps hS hin hbc hq'
     exact unaryArmX_fuel h3 h4 hB hcov hin hfl hnb
       ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
-      (fun b hb => hsoft _ _ _ _ hB hcov hin hfl hS' b hb) hinl hI.nary st.hot
+      (fun b hb => hsoft _ _ _ _ hB hcov hin hfl hS' b hb) hinl hI.nary hI.cok st.hot
 
 end Formalization.SkaModel.Total

@@ -194,22 +194,24 @@ theorem plan_order {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bel
 
 /-- **`compileAll_ret` with its answer**: from some fuel on `Drv.compileAll` returns one answer, whose `nary.cache`
 has strictly normal needs, the bells of the cache of the start and every bell of the list. -/
-theorem compileAll_ret' {T : Drv.Tab} (ht : TabOK T) : ∀ (l : List (List Bell × List Bell)) (c : Drv.Cache)
+theorem compileAll_ret' {T : Drv.Tab} (ht : TabOK T) (hts : TabS T) : ∀ (l : List (List Bell × List Bell)) (c : Drv.Cache)
     (log : List Drv.Ev),
     (∀ so, so ∈ l → Members T so.2 ∧ (∀ b, b ∈ so.1 → b ∈ so.2) ∧ SoftRet T so.1) →
-    ListOrder T l (fun k => (Drv.get c.nary k).isSome = true) → NaryOK c.nary →
+    ListOrder T l (fun k => (Drv.get c.nary k).isSome = true) → NaryOK c.nary → Drv.CacheOK c →
     ∃ fuel r, (∀ n, Drv.compileAll T (fuel + n) l c log = some r) ∧ NaryOK r.1.nary ∧
       ∀ k, (Drv.get c.nary k).isSome = true ∨ (∃ so, so ∈ l ∧ k ∈ so.1) → (Drv.get r.1.nary k).isSome = true
-  | [], c, log, _, _, hn => ⟨0, (c, log), fun _ => rfl, hn, fun k hk => hk.elim id (fun ⟨_, h, _⟩ => nomatch h)⟩
-  | (scc, order) :: l, c, log, hl, hord, hn => by
+  | [], c, log, _, _, hn, _ =>
+    ⟨0, (c, log), fun _ => rfl, hn, fun k hk => hk.elim id (fun ⟨_, h, _⟩ => nomatch h)⟩
+  | (scc, order) :: l, c, log, hl, hord, hn, hco => by
     obtain ⟨hm, hsame, htl⟩ := hl (scc, order) (List.mem_cons_self ..)
     have ho : OrderOK T scc order c.nary := fun b hb nm hi k hk hh hs => by
       have := hord.1 b hb nm hi k hk hh hs
       obtain ⟨s, hs'⟩ := Option.isSome_iff_exists.mp this
       exact ⟨s, hs', hn k s hs'⟩
-    obtain ⟨f1, r, hr, p1, p2, -⟩ := compileScc_ret ht hm ho htl hsame hn log
-    obtain ⟨f2, r2, h2, q1, q2⟩ := compileAll_ret' ht l r.2.1 r.2.2
+    obtain ⟨f1, r, hr, p1, p2, -⟩ := compileScc_ret ht hm ho htl hsame hn hts hco log
+    obtain ⟨f2, r2, h2, q1, q2⟩ := compileAll_ret' ht hts l r.2.1 r.2.2
       (fun so hso => hl so (List.mem_cons_of_mem _ hso)) (ListOrder.mono l p2 hord.2) p1
+      (compileScc_cok hco (hr 0)).2
     refine ⟨f1 + f2, r2, fun n => ?_, q1, fun k hk => q2 k ?_⟩
     · have e1 : f1 + f2 + n = f1 + (f2 + n) := by omega
       have e2 : f1 + f2 + n = f2 + (f1 + n) := by omega
@@ -312,11 +314,11 @@ of the SCC of `b`. -/
 theorem compilePlan_ret {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} (ht : TabOK T)
     (hr : AskRank T S rk) (hg : ∀ k, (∃ m, T.code k = some m) → SccOK T (S k)) {b : Bell}
     (hb : ∃ m, T.code b = some m) {n : Nat} (hn : rk b ≤ n) (c : Drv.Cache) (log : List Drv.Ev)
-    (hc : NaryOK c.nary) :
+    (hc : NaryOK c.nary) (hts : TabS T) (hco : Drv.CacheOK c) :
     ∃ fuel r, (∀ j, Drv.compileAll T (fuel + j) (plan T S n b) c log = some r) ∧ NaryOK r.1.nary ∧
       ∀ k, k ∈ (S b).1 → (Drv.get r.1.nary k).isSome = true := by
-  obtain ⟨fuel, r, h1, h2, h3⟩ := compileAll_ret' ht (plan T S n b) c log (fun so hso => plan_code hg n hb hso)
-    (plan_order hr n b hn _) hc
+  obtain ⟨fuel, r, h1, h2, h3⟩ := compileAll_ret' ht hts (plan T S n b) c log
+    (fun so hso => plan_code hg n hb hso) (plan_order hr n b hn _) hc hco
   exact ⟨fuel, r, h1, h2, fun k hk => h3 k (Or.inr ⟨S b, plan_last T S n b, hk⟩)⟩
 
 /-- **`+compile-unary` returns at EVERY `func` of the code table**: `Drv.compileAll` on the list `planU T S n func`
@@ -329,7 +331,8 @@ cache). -/
 theorem compileUnaryAll_ret {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} (ht : TabOK T)
     (hr : AskRank T S rk) (hg : ∀ k, (∃ m, T.code k = some m) → SccOK T (S k)) {func : Bell} {nm : Nomm}
     (hcode : T.code func = some nm) (hcl : ∀ k, k ∈ callB nm → ∃ m', T.code k = some m') {n : Nat}
-    (hn : rk func ≤ n) (c : Drv.Cache) (log : List Drv.Ev) (hc : NaryOK c.nary) :
+    (hn : rk func ≤ n) (c : Drv.Cache) (log : List Drv.Ev) (hc : NaryOK c.nary) (hts : TabS T)
+    (hco : Drv.CacheOK c) :
     ∃ fuel r, ∀ j, Drv.compileAll T (fuel + j) (planU T S n func) c log = some r ∧
       (Drv.compileUnary T (fuel + j) (S func).1 (S func).2 func r.1 r.2).isSome = true := by
   have hfg := hg func ⟨nm, hcode⟩
@@ -344,18 +347,19 @@ theorem compileUnaryAll_ret {T : Drv.Tab} {S : Bell → List Bell × List Bell} 
       cases hc'
       exact hcl k (infoB_sub_callB nm k hki)
     · exact asksOf_code hfg.1 hk
-  obtain ⟨f1, r, h1, h2, h3⟩ := compileAll_ret' ht (planU T S n func) c log
+  obtain ⟨f1, r, h1, h2, h3⟩ := compileAll_ret' ht hts (planU T S n func) c log
     (fun so hso => by
       obtain ⟨k, hk, hso⟩ := List.mem_flatMap.mp hso
       exact plan_code hg n (hcodeK k hk) hso)
-    (listOrder_flatMap _ _ (fun k hk P => plan_order hr n k (hrank k hk) P) _) hc
+    (listOrder_flatMap _ _ (fun k hk P => plan_order hr n k (hrank k hk) P) _) hc hco
   have hin : ∀ k, k ∈ asksU T S func ++ asksOf T (S func) → (Drv.get r.1.nary k).isSome = true := fun k hk =>
     h3 k (Or.inr ⟨S k, List.mem_flatMap.mpr ⟨k, hk, plan_last T S n k⟩, hr.self k⟩)
   have ho : OrderOK T (S func).1 (S func).2 r.1.nary := fun b hb nm' hi k hk hh hs => by
     obtain ⟨s, hs'⟩ := Option.isSome_iff_exists.mp
       (hin k (List.mem_append_right _ (mem_asksOf hb hi hk hh hs)))
     exact ⟨s, hs', h2 k s hs'⟩
-  obtain ⟨f2, h4⟩ := compileUnary_ret ht hfg.1 ho hfg.2.2 hfg.2.1 h2 r.2 hcode hcl
+  obtain ⟨f2, h4⟩ := compileUnary_ret ht hfg.1 ho hfg.2.2 hfg.2.1 h2 hts
+    (compileAll_cok _ _ _ _ hco (h1 0)) r.2 hcode hcl
     (fun k hk hh hs => hin k (List.mem_append_left _ (mem_asksU hcode hk hh hs)))
   refine ⟨f1 + f2, r, fun j => ⟨?_, ?_⟩⟩
   · have e : f1 + f2 + j = f1 + (f2 + j) := by omega

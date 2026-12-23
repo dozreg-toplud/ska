@@ -332,7 +332,7 @@ theorem CoCtx.mid (X : CoCtx nex s1 s3 nedF g2 St) :
 
 /-- **`CoerceMid` from the invariant of the open calls behind `+coerce-lazy`.** -/
 theorem coerceMid_of_softPre (hS : SoftPre) : CoerceMid := by
-  intro env code nm nex s1 cape nedF g2 s3 hsof hh hc hx e1 hP hcol hco
+  intro env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc hx e1 hP hcol hco
   obtain ⟨nex', s1', e1', post⟩ := runBody_ret_inst hsof hh hc hx
   rw [e1] at e1'
   cases e1'
@@ -353,7 +353,7 @@ theorem coerceMid_of_softPre (hS : SoftPre) : CoerceMid := by
     exact hd1
   obtain ⟨St, hF, hm⟩ := coerceLazyLS_sh hco hd2
   -- the invariant of the open calls behind
-  obtain ⟨P, hR, hT, -⟩ := hS env code nm nex s1 cape nedF g2 s3 hsof hh hc hx e1 hP hcol hco
+  obtain ⟨P, hR, hT, -⟩ := hS env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc hx e1 hP hcol hco
   have hA : AllOK env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
     (hR.allOK hT).noLab fun l => HoonMap.get_empty l
   have hinj3 : HeadInj s3.soft := headInj_of (s := ⟨s3.g, s3.soft, HoonMap.empty⟩) hA

@@ -242,13 +242,13 @@ theorem unaryRun_stable {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : Call
     (coleOf : J → Bell → Option Noun) (j : J)
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabOf coleOf L j) (sccF L.code b))
     {func : Bell} {nm : Nomm} (hfunc : realOf L.code func = some nm)
-    (c0 : Drv.Cache) (hc : NaryOK c0.nary) :
+    (c0 : Drv.Cache) (hc : NaryOK c0.nary) (hco : Drv.CacheOK c0) :
     ∃ u, NaryOK u.2.1.nary ∧
       unaryRun coleOf L j func c0 (fuelOf (UnaryFuel coleOf L j func c0)) = some u := by
   have hs := sccF_is L.code
   obtain ⟨fuel, r, u, hn, hr⟩ := compileUnaryScan_stable hI hcov (fl := flagOf L.code (sccF L.code))
     (cole := coleOf j) (scc := sccF L.code) (rk := rkOf L.code) (scan_flag hI hcov hs) (askRank_scan hI hcov hs _ _)
-    (sccIs_cls hs) (sccIs_code hs) hsoft hfunc (Nat.le_refl _) c0 [] hc
+    (sccIs_cls hs) (sccIs_code hs) hsoft hfunc (Nat.le_refl _) c0 [] hc hco
   have hrun : ∀ k, unaryRun coleOf L j func c0 (fuel + k) = some u := fun k => by
     unfold unaryRun
     have e1 : Drv.compileAll (tabOf coleOf L j) (fuel + k)
@@ -269,9 +269,10 @@ theorem unaryArm_ret {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCo
     (j : J) (h : H)
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabOf coleOf L j) (sccF L.code b))
     {func : Bell} {nm : Nomm} (hfunc : realOf L.code func = some nm) (scc : M Bell Unit)
-    (c : PokeM.Cache M TM CR) (hc : NaryOK (Treap.tap c.nary)) :
+    (c : PokeM.Cache M TM CR) (hc : NaryOK (Treap.tap c.nary))
+    (hco : Drv.CacheOK ⟨Treap.tap c.nary, sureOf c.rest⟩) :
     ∃ u, unaryArm coleOf sureOf setSure func scc L j h c = some u := by
-  obtain ⟨u, -, hu⟩ := unaryRun_stable hI hcov coleOf j hsoft hfunc ⟨Treap.tap c.nary, sureOf c.rest⟩ hc
+  obtain ⟨u, -, hu⟩ := unaryRun_stable hI hcov coleOf j hsoft hfunc ⟨Treap.tap c.nary, sureOf c.rest⟩ hc hco
   unfold unaryArm
   simp only [hu, Option.map_some]
   exact ⟨_, rfl⟩
@@ -343,9 +344,10 @@ theorem unaryArm_nary {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsC
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabOf coleOf L j) (sccF L.code b))
     {func : Bell} {nm : Nomm} (hfunc : realOf L.code func = some nm) (scc : M Bell Unit)
     (c : PokeM.Cache M TM CR) (hc : NaryOK (Treap.tap c.nary))
+    (hco : Drv.CacheOK ⟨Treap.tap c.nary, sureOf c.rest⟩)
     {out : (Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM CR}
     (hout : unaryArm coleOf sureOf setSure func scc L j h c = some out) : NaryOK (Treap.tap out.2.nary) := by
-  obtain ⟨u, hn, hu⟩ := unaryRun_stable hI hcov coleOf j hsoft hfunc ⟨Treap.tap c.nary, sureOf c.rest⟩ hc
+  obtain ⟨u, hn, hu⟩ := unaryRun_stable hI hcov coleOf j hsoft hfunc ⟨Treap.tap c.nary, sureOf c.rest⟩ hc hco
   unfold unaryArm at hout
   simp only [hu, Option.map_some, Option.some.injEq] at hout
   subst hout
@@ -396,7 +398,9 @@ theorem fullAnswers_inst (A0 : Arms M TM J H CR) {lib : Lib} {env : Env R}
     {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {regOf : J → R}
     {jetsOf : J → R → J} {newOf : R → Noun} {RG : R → Prop} (coleOf : J → Bell → Option Noun)
     (sureOf : CR → Drv.Tbl NeedOrd) (setSure : CR → Drv.Tbl NeedOrd → CR)
-    (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG) (hsoft : SoftRetAll M lib coleOf) :
+    (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG) (hsoft : SoftRetAll M lib coleOf)
+    (hcok : ∀ st, InvC (M := M) (H := H) (CR := CR) lib regOf RG st →
+      Drv.CacheOK ⟨Treap.tap st.cache.nary, sureOf st.cache.rest⟩) :
     FullAnswers (pokeS (armsOf A0 env jet fold frozen regOf jetsOf newOf coleOf sureOf setSure))
       (InvC (M := M) (H := H) (CR := CR) lib regOf RG) := by
   refine fullAnswers_of_parts _ rfl hhe hfast (fun st h => h.scan) ?_ ?_
@@ -411,7 +415,7 @@ theorem fullAnswers_inst (A0 : Arms M TM J H CR) {lib : Lib} {env : Env R}
     obtain ⟨hB, nb, hnb⟩ := skaPokeB_sound env hI.scan.invB (wf_root s) (normSock_yes s) hroot (tidy_root s) hsk
     have hcov := skaPokeB_cover hI.cover hsk
     exact unaryArm_ret hB hcov coleOf sureOf setSure _ st.hot (fun b hb => hsoft L' _ hB hcov b hb) hnb q.1
-      { st.cache with sccs := q.2 } hI.nary
+      { st.cache with sccs := q.2 } hI.nary (hcok st hI)
 
 /-- **A `%full` poke keeps the invariant**, but for two clauses of `ScanInv` (`MemoNoCallees` of the memo, `RG` of
 the registrations): `InvB` of `long-ska`, (CALLS-COVER) and `NaryOK` of `nary.cache` hold of the state it leaves. -/
@@ -420,7 +424,8 @@ theorem fullKeeps_inst (A0 : Arms M TM J H CR) {lib : Lib} {env : Env R}
     {jetsOf : J → R → J} {newOf : R → Noun} {RG : R → Prop} (coleOf : J → Bell → Option Noun)
     (sureOf : CR → Drv.Tbl NeedOrd) (setSure : CR → Drv.Tbl NeedOrd → CR)
     (hsoft : SoftRetAll M lib coleOf) {st : CSt M TM J H CR} {s f : Noun}
-    (hI : InvC (M := M) (H := H) (CR := CR) lib regOf RG st) {out : Prod TM} {st' : CSt M TM J H CR}
+    (hI : InvC (M := M) (H := H) (CR := CR) lib regOf RG st)
+    (hco : Drv.CacheOK ⟨Treap.tap st.cache.nary, sureOf st.cache.rest⟩) {out : Prod TM} {st' : CSt M TM J H CR}
     (hp : pokeS (armsOf A0 env jet fold frozen regOf jetsOf newOf coleOf sureOf setSure) st (Ovum.full s f)
       = some (out, st')) :
     InvB lib st'.long ∧ CallsCover st'.long.code ∧ NaryOK (Treap.tap st'.cache.nary) := by
@@ -454,6 +459,6 @@ theorem fullKeeps_inst (A0 : Arms M TM J H CR) {lib : Lib} {env : Env R}
           ({ st.cache with sccs := q.2 } : PokeM.Cache M TM CR) = some u := hu
       exact unaryArm_nary hB hcov coleOf sureOf setSure (jetsOf st.jets reg') st.hot
         (fun b hb => hsoft L' _ hB hcov b hb) hnb q.1 ({ st.cache with sccs := q.2 } : PokeM.Cache M TM CR)
-        hI.nary hu'
+        hI.nary hco hu'
 
 end Formalization.SkaModel.Total
