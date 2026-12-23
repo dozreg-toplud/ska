@@ -83,9 +83,12 @@ Fits alone | s6/need-fits/$ s6/bake-need-ord/$/^0/$ s6/bake-need-ord/$ | s6/need
 SoftFits alone | s6/gep/$ s6/comp/$/soft-fits/$/^0/$/^0/$ s6/comp/$/soft-fits/$/^0/$ s6/comp/$/soft-fits/$ | s6/gep/$ s6/comp/$/soft-fits/$/^0/$/^0/$ s6/comp/$/soft-fits/$/^0/$ s6/comp/$/soft-fits/$
 SoftMake alone | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-name/$ s6/comp/$/soft-make/$ | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-name/$ s6/comp/$/soft-make/$
 Chase alone | s6/comp/$/to-straight/$/^3/chase/$/^0/$ s6/comp/$/to-straight/$/^3/chase/$ | s6/comp/$/to-straight/$/^3/chase/$/^0/$ s6/comp/$/to-straight/$/^3/chase/$
-# track PS (entries in spec-k3.txt): `+forl` after `+emir`, `+emit`; `+need-ord-alloc-regs`
-Forl alone | s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/forl/$ | s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/forl/$
+# track PS (entries in spec-k3.txt): `+need-ord-alloc-regs`.  (`+forl`, table `emir emit forl`, is NOT here: its layer
+# two takes 6.7 GB of memory in one Lean process, measured 2026-12-23, and was killed in the parallel build of the audit set)
 Alloc alone | s6/comp/$/need-ord-alloc-regs/$ | s6/comp/$/need-ord-alloc-regs/$
 # THE DOOR ON `GenSf` (run nine; lemmas/Link/SfForm.lean, entries at the end of spec.txt): `+soft-end`, and the
 # second statements of `+soft-name`, `+soft-make` by the form (`@sf`: layer two only)
 SoftSf alone | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-end/$ s6/comp/$/soft-name/$ s6/comp/$/soft-make/$ | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-end/$ s6/comp/$/soft-name/$@sf s6/comp/$/soft-make/$@sf
+# helper k7 (spec-k7.txt): `+prune-callgraph` (the trap, then the gate), `+sweep` of `+ska-callgraph` after `+git-g`
+Prune alone | s8/prune-callgraph/$/^0/$ s8/prune-callgraph/$ | s8/prune-callgraph/$/^0/$ s8/prune-callgraph/$
+Sweep alone | s8/git-g/$ s8/ska-callgraph/$/^0/sweep/$/^0/$ s8/ska-callgraph/$/^0/sweep/$/^1/$ s8/ska-callgraph/$/^0/sweep/$ | s8/git-g/$ s8/ska-callgraph/$/^0/sweep/$/^0/$ s8/ska-callgraph/$/^0/sweep/$/^1/$ s8/ska-callgraph/$/^0/sweep/$
