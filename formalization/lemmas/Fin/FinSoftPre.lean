@@ -17,9 +17,9 @@ equations of the steps (the run of `+run` from `gen0`, `+shape-collapse`, `+coer
 This file is the join between that statement and the theorems of the track of the walk (RN1).
 
 * `S1All need s1 nex`: EVERYTHING the fold over `+coerce-lazy` takes of the state `s1` that `+run` hands back
-  with the `next` `nex`: eleven facts, each a theorem of `+run` of the track of the walk TODAY, but under the
-  premises of its law (`CodeOK`, `EnvOK`, `SureRead`, `Cls`), not under the statics.  The field comments name the
-  theorem.
+  with the `next` `nex`: thirteen facts (eleven until run twenty-three, which added the two of the normal form,
+  `rnorm` and `enorm`), each a theorem of `+run` of the track of the walk TODAY, but under the premises of its
+  law (`CodeOK`, `EnvOK`, `SureRead`, `Cls`), not under the statics.  The field comments name the theorem.
 * `S1All.walk` (THEOREM): from `S1All` and the two equations behind the run, the checked walk returns with the
   state of the model, and `PreR`, `TriesAll`, `StartOK` hold at s3.  (`s1Pre_of`, `walkIn_of_s1`, `walk_T`: the
   chain of `MemberSteps.walkT_of` of `FinAdapt.lean`, without the later steps of a `MemberSteps`.)
@@ -33,7 +33,7 @@ This file is the join between that statement and the theorems of the track of th
   Total.SoftPre` (THEOREM).
 
 **The join, in one line**: `Total.SoftPre` asks under the statics what the track of the walk has under the
-premises of its law.  Either `S1Static` is proved (the eleven facts of `+run` without `CodeOK`, `EnvOK`,
+premises of its law.  Either `S1Static` is proved (the thirteen facts of `+run` without `CodeOK`, `EnvOK`,
 `SureRead`, `Cls`; they are facts of the shape of the code, but today each is read off the closure of the law),
 or the consumers of `SoftPre` (`FinishOpt`, `MemberOpt`, the instance of the step of `+optimize`) take the five
 premises of `SoftPreC`.
@@ -82,6 +82,11 @@ structure S1All (need : Bell → Option NeedOrd) (s : GenSf TM) (nex : NextL LS)
   /-- the three clauses of an entry at a soft label (`run_entR`, `lemmas/RunS/RunSoftShape.lean`) -/
   entR : ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s.sofp e.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
     EntR c.ned p.node e.sure.ned p.pre
+  /-- (REQ-NORM): the need of every recorded request is normal (`run_reqNorm`, `lemmas/RunS/RunSoftShape.lean`) -/
+  rnorm : ∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, NormT q.2.1
+  /-- (ENT-NORM): the need of every lazy entry at a soft label is normal (`run_entNorm`,
+  `lemmas/RunS/RunSoftShape.lean`) -/
+  enorm : ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s.sofp e.o = some p → NormT e.sure.ned
 
 /-- **`S1All` under the premises of the law of the walk**: every field is a theorem of `+run` at the state that a
 compile starts from (the adapters of `FinAdapt.lean`, at the equation of the run in the place of a
@@ -119,6 +124,11 @@ theorem s1All_of_cls {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : B
     (ReqN.ofNone fun x => HoonMap.get_empty x) (BondPos.none fun x => HoonMap.get_empty x)
     (RecW.ofNone fun x => HoonMap.get_empty x)).1
   entR := run_entR env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) s1 [] nex hrun stOK_gen0
+    ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
+  rnorm := run_reqNorm env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) s1 [] nex hrun stOK_gen0
+    ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
+    (fun x => HoonMap.get_empty x)
+  enorm := run_entNorm env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) s1 [] nex hrun stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
 
 /-- **`S1Pre` from `S1All`** (`s1Pre_of`). -/
@@ -161,20 +171,19 @@ theorem S1All.walk {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL
   exact ⟨T, ⟨P', hW.pre, hW.tries, fun x e he => hX.start HoonMap.empty he (hw.2.1 x)⟩, hRI.sh,
     fun o e he => (hRI.reqs o e he).nodes⟩
 
-/-- **(REQ-NORM) across `+coerce-lazy`, from `S1All` and the two facts of the normal form at `s1`** (run
-twenty-two): where every request that `+run` recorded has a normal need (`hRN`, (REQ-NORM) at `s1`) and the sure
-need of every lazy entry at a soft label is normal (`hEN`, (ENT-NORM)), every recorded request of every open
-call of `s3` has a normal need: the fact `norm` of `RetPre`.  The two hypotheses are the walk track's to prove
-at `s1`; the pass inside `+coerce-lazy` is `walk_norm` (`lemmas/Fin/FinReqNorm.lean`).  "No `%lax`" of the
-entries at soft labels is `EntOK.nolax`; the block of the `next` is no soft label. -/
+/-- **(REQ-NORM) across `+coerce-lazy`, from `S1All`** (run twenty-two; no hypothesis beside `S1All` since run
+twenty-three): every request that `+run` recorded has a normal need (the field `rnorm`, (REQ-NORM) at `s1`) and
+the sure need of every lazy entry at a soft label is normal (the field `enorm`, (ENT-NORM)), so every recorded
+request of every open call of `s3` has a normal need: the fact `norm` of `RetPre`.  The two fields are the walk
+track's theorems `run_reqNorm` and `run_entNorm`; the pass inside `+coerce-lazy` is `walk_norm`
+(`lemmas/Fin/FinReqNorm.lean`).  "No `%lax`" of the entries at soft labels is `EntOK.nolax`; the block of the
+`next` is no soft label. -/
 theorem S1All.walkNorm {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL LS} (A : S1All need s1 nex)
     {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
-    (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3))
-    (hRN : ∀ o c, HoonMap.get s1.soft o = some c → ∀ q ∈ c.req, NormT q.2.1)
-    (hEN : ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → NormT e.sure.ned) :
+    (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
     ∀ o c, HoonMap.get s3.soft o = some c → ∀ q ∈ c.req, NormT q.2.1 :=
   walk_norm hco (fun p hp => by have := A.st.thNoLab; rw [this] at hp; cases hp)
-    (fun e he p hp => ⟨(A.s1Pre.ents e he).nolax p hp, hEN e he p hp⟩) hRN
+    (fun e he p hp => ⟨(A.s1Pre.ents e he).nolax p hp, A.enorm e he p hp⟩) A.rnorm
 
 /-- **The conclusion of `Total.SoftPre` is a theorem under the premises of the law of the walk**: at every
 compile whose code table and environment have `CodeOK`, `EnvOK`, `SureRead` and `Cls` of the nomm. -/
@@ -214,7 +223,8 @@ theorem softPreC : SoftPreC (gul := gul) := by
 /-- **(S1-STATIC), NAMED, NOT PROVED: what `Total.SoftPre` takes of the track of the walk.**  `S1All` of the state
 that `+run` hands back, under the STATICS of a compile by arguments (the hypotheses of `Total.SoftPre` in front
 of its two equations).  The track of the walk has every field under `CodeOK`, `EnvOK`, `SureRead`, `Cls`
-(`s1All_of_cls`); under the statics all eleven are owed. -/
+(`s1All_of_cls`); under the statics all thirteen are owed.  (Since run eighteen `S1All` under the statics is the
+theorem `s1All_env`, `lemmas/Fin/FinSoftStatic.lean`.) -/
 def S1Static : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
     Total.SofOK env (Comp.sndOf code) → Total.Hinted env.cod nm → Total.Called env nm → Total.Axis10 nm →
