@@ -148,3 +148,21 @@ s15/by/gas | Pill.by.gas.battery | simp | gasBy_l2, gasByT_l2
 s15/in/del | Pill.in.del.battery | simp | delInT_l2
 s15/in/dif | Pill.in.dif.battery | simp | difInT_l2
 s15/in/gas | Pill.in.gas.battery | simp | gasInT_l2
+# The jug and jar arms (lemmas/Link/Lib/JugOps.lean).  `+get:ju` and `+get:ja` are ONE formula
+# (`Pill.ju.get.battery`): `getJu_l2` (the map of the compiler model, key `A k`) and `getJuT_l2` (a map of the
+# driver, key `TKey.enc k`) for any value encoder `f` and any door battery, result `((get m k).map f).getD (A 0)`;
+# `getJu_list` / `getJuT_set` turn that into the encoding of the model's value with its default; `getJaO_l2` is
+# the same link at the model's `Opt.getJa` (lemmas/Ska/OptTopo.lean).  `+add:ja`: `addJaO_l2` at the model's
+# `Opt.addJa`, `addJa_l2` / `addJaT_l2` for any item encoder.  On a jug of the driver (`jugN a`, a
+# `FinMap κ (FinMap ν Unit)`): `put`, `has`, `gas`, `del` at `putJuB`, `getJuB`, `gasJuB`, `delJuB`, definitions
+# of JugOps.lean with the binders and bodies of the model's `putJu`, `getJu`, `gasJu` (lemmas/Link/State/Jug.lean
+# imports lemmas/Total, this directory cannot import it; equal by `rfl`).
+s15/ju/get | Pill.ju.get.battery | simp | getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set
+s15/ja/add | Pill.ja.add.battery | simp | addJaO_l2, addJa_l2, addJaT_l2
+s15/ju/put | Pill.ju.put.battery | simp | putJuT_l2
+s15/ju/has | Pill.ju.has.battery | simp | hasJuT_l2
+s15/ju/gas | Pill.ju.gas.battery | simp | gasJuT_l2
+s15/ju/del | Pill.ju.del.battery | simp | delJuT_l2
+# `+run:by` (lemmas/Link/Lib/RunBy.lean) takes a gate, so it is NOT registered (as `runIn_l2`, the rep links):
+# `runByV_l2` (the compiler model's `mapVals F m`), `runBy_l2` / `runByT_l2` (any model map `u` with
+# `get u k = (get m k).map F`); the gate is linked at the values of the map only.
