@@ -39,7 +39,7 @@ theorem row2_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «
     minkR lib gul t x fol2 = nommG lib gul t x «row2/».nomm :=
   (show st.env «row2/».row.f = fol2 by kernel_rfl) ▸ «row2/».run lib gul t hx
 
-theorem fol0_fold : (C (A 8) (C (C (A 7) x461) Pill.comp.hbc3df32630ef)) = fol0 := rfl
+theorem fol0_fold : (C (A 8) (C (C (A 7) x472) Pill.comp.hbc3df32630ef)) = fol0 := rfl
 theorem fol1_fold : (C (A 8) (C (C (A 6) (C Pill.nh4c108981eb0c (C (C (C (C (A 8) (C (C (A 9) (C (A 84) (C (A 0) (A 7)))) Pill.comp.hdefe7ce3038e)) (C (A 0) (A 25))) (C (A 0) (A 13))) (C (A 0) (A 0))))) Pill.comp.hbc3df32630ef)) = fol1 := rfl
 
 /-- What the bell of `s4/validate-cape/$` knows of the context of its gate. -/

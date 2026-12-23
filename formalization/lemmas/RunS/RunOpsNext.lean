@@ -78,6 +78,7 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
   sofp_old := fun l hl _ => X.sofp_old l hl
   cond_old := X.cond_old
   keep := fun o b hb => ⟨b, by rw [X.frame o (unpM_lt hok1 (by rw [hb]; rfl))]; exact hb, rfl⟩
+  front := fun o b _ hb _ => front_of_eq (X.frame o (unpM_lt hok1 (by rw [hb]; rfl))) hb
   th_args := rfl
   th_new := Or.inl hob
   th_blk := hblk
@@ -295,6 +296,7 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
         sofp_old := P0.sofp_old
         cond_old := P0.cond_old
         keep := P0.keep
+        front := P0.front
         cond := P0.cond
         tags := P0.tags
         req_old := P0.req_old
@@ -1346,6 +1348,12 @@ theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region
     obtain ⟨b1, hb1, hp1⟩ := Pq.keep o b hb
     obtain ⟨b2, hb2, hp2⟩ := Pp.keep o b1 hb1
     exact ⟨b2, hb2, hp2.trans hp1⟩
+  front := fun o b ho hb hne => by
+    obtain ⟨K1, h1⟩ := Pq.front o b ho hb hne
+    exact front_trans h1 (Pp.front o _ (Nat.lt_of_lt_of_le ho Pq.bo_le) h1 (fun q hq e => by
+      rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩
+      · omega
+      · exact hne e' he' (heq.trans e)))
   th_args := Pp.th_args
   th_new := by
     rcases Pp.th_new with h | h

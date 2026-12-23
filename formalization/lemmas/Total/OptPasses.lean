@@ -3,7 +3,7 @@ import lemmas.Total.OptKeysT
 import lemmas.Total.PokeFuel
 import lemmas.Total.OptPick
 import lemmas.Ska.OptAliasModel
-import lemmas.Ska.OptTrim
+import lemmas.Ska.OptTrimGuard
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -12,7 +12,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 `Opt.Passes` (`lemmas/Ska/OptDriver.lean`) is the three passes that the model of the driver `+optimize-once` and
 `+optimize` takes as parameters.  The models of the three exist: `aliasM` (`lemmas/Ska/OptAliasModel.lean`, builds),
-`trimTraceHints` (`lemmas/Ska/OptTrim.lean`, builds), and `switchChains` (carried, `OptSwitchT.lean`).
+`trimGuard` (`lemmas/Ska/OptTrimGuard.lean`: `trimTraceHints` of `lemmas/Ska/OptTrim.lean` behind the check of the
+bracket, the Hoon since the eighth round, 2026-12-23), and `switchChains` (carried, `OptSwitchT.lean`).
 
 * `passesH sfuel`: the three on treaps (`TM`), with the keys of `+rep:by` (`OptKeysT.lean`).  `+alias` picks with
   `pickH` (`OptPick.lean`): the `+mor`-first member of the list, which is the root of the set's treap, what the
@@ -31,7 +32,7 @@ open Formalization.SkaModel.Raw.RawStGenCheck
 
 /-- **The passes of the Hoon's `+optimize`** on treaps. -/
 def passesH (sfuel : Nat) : Opt.Passes TM :=
-  ⟨Opt.aliasM pickH, Opt.trimTraceHints, TotOpt.Opt.switchChains sfuel⟩
+  ⟨Opt.aliasM pickH, Opt.trimGuard, TotOpt.Opt.switchChains sfuel⟩
 
 /-- **`+optimize`** (Hoon 9714) with the Hoon's passes, at a fuel of the driver and a fuel of `+switch-chains`. -/
 def optimizeH (fuel sfuel : Nat) (s : Straight TM) : Option (Straight TM) :=
