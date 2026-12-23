@@ -1,4 +1,4 @@
-import lemmas.Total.SoftStepMean
+import lemmas.Total.CoerceMid
 import lemmas.RunS.RunSoftRet
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -16,6 +16,10 @@ track): `RetPre` of every open call at the state behind `+coerce-lazy`.  Half 2b
   allocates (`WOK.re`, `WOK.bo`).
 * **`softDoneL_ret`**: so the fold `softDoneL softEmit` RETURNS from a state of the invariant where every open
   call has `RetPre` (with the hypotheses of `softDoneL_mid`, `SoftFold.lean`, which carries `MidN`).
+* **`softDone_ret_of_softPre`**: at the state `s3` behind `+coerce-lazy` of a `%done` compile (the hypotheses of
+  `SoftPre`), `+soft-done` returns when every open call has `RetPre` there (half 2a, the finish track's): `MidN`
+  at `s3` is `coerceMid_of_softPre`, the invariant of the open calls is `SoftPre`.  This is the conclusion of
+  (SOFT-RET) (`SoftRet`, `DrvFinal.lean`) up to half 2a and `SoftPre`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -116,8 +120,48 @@ theorem softDoneL_ret' {need : Bell → Option NeedOrd} (ent : Nat) (giv : List 
     ∃ gF, softDoneL softEmit l s.g = some ((), gF) :=
   softDoneL_ret (softStepN_of_tries softStepTries01 softStepTries2) ent giv l s hA hnl hnd hmem hl hSE hst hM hR
 
+/-- **`+soft-done` returns behind `+coerce-lazy`**, from the premise of the walk and `RetPre` of every open call
+at the state behind `+coerce-lazy` (half 2a). -/
+theorem softDone_ret_of_softPre (hP : SoftPre) :
+    ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
+      (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
+      SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
+      runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+      PreOptN nex s1 →
+      collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
+      coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
+      (∀ x e, HoonMap.get s3.soft x = some e → RetPre s3.g x e) →
+      ∃ g3, softDone softEmit TreapMap.tap s3 = some g3 := by
+  intro env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco hRP
+  have hM := coerceMid_of_softPre hP env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco
+  obtain ⟨P, hR, hT, hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco
+  obtain ⟨nex', s1', nedF', g2', bak, sur, hrun', -, hcol', -, -, -, -, -, -, -, hres⟩ :=
+    memberRes_ret hsof hh hc ha cape (A 0)
+  rw [hrun] at hrun'
+  cases hrun'
+  rw [hcol] at hcol'
+  cases hcol'
+  obtain ⟨-, T3, -, -⟩ := member_term hsof hh hc ha hres hco
+  have hSE := member_softEnt hsof hh hc ha hres hco (rk := False) (rank := fun _ => 0) (fun h => h.elim)
+  have hA : AllOK env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
+    (hR.allOK hT).noLab fun l => HoonMap.get_empty l
+  obtain ⟨gF, hF⟩ := softDoneL_ret' nex.th.there (flattenNeed nedF) (TreapMap.tap s3.soft)
+    ⟨s3.g, s3.soft, HoonMap.empty⟩ hA (fun x => HoonMap.get_empty x)
+    (by
+      rw [List.nodup_iff_pairwise_ne, List.pairwise_map]
+      exact (TreapMap.tap_pairwise s3.soft).imp fun h => h.1)
+    (fun x e => (TreapMap.mem_tap s3.soft x e).symm) T3.loc hSE hst hM
+    (fun x hx => hRP x.1 x.2 ((TreapMap.mem_tap s3.soft x.1 x.2).1 hx))
+  refine ⟨gF, ?_⟩
+  unfold Comp.softDone
+  rw [if_neg (by rw [hM.live]; exact Bool.false_ne_true)]
+  have hF' : softDoneL softEmit (TreapMap.tap s3.soft) s3.g = some ((), gF) := hF
+  rw [hF']
+  rfl
+
 #print axioms retPre_step
 #print axioms softDoneL_ret
 #print axioms softDoneL_ret'
+#print axioms softDone_ret_of_softPre
 
 end Formalization.SkaModel.Total
