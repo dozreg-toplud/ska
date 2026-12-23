@@ -295,8 +295,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.Total (VwN VwF VwTodo)
 
 /-- The entries of the need handed back, as a list of entries: at new labels or at labels of the goal's. -/
-theorem PostN0.entL {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN0 sa sb laz th region nex) : ∀ q ∈ nex.laz.ents, sa.g.bo ≤ q.o ∨ ∃ e ∈ laz.ents, e.o = q.o := by
+theorem PostN0.entL {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS} {W : Prop}
+    (P : PostN0 sa sb laz th region nex W) : ∀ q ∈ nex.laz.ents, sa.g.bo ≤ q.o ∨ ∃ e ∈ laz.ents, e.o = q.o := by
   intro q hq
   rcases (P.ent ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩)).1 with h | ⟨e, he, heo⟩
   · exact Or.inl h
@@ -304,8 +304,8 @@ theorem PostN0.entL {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List
     exact Or.inr ⟨e0, he0, heo⟩
 
 /-- An old label that is soft behind a call was soft before it. -/
-theorem PostN0.softWas {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN0 sa sb laz th region nex) (hG : GoalN sa laz th) :
+theorem PostN0.softWas {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS} {W : Prop}
+    (P : PostN0 sa sb laz th region nex W) (hG : GoalN sa laz th) :
     ∀ l, l < sa.g.bo → (HoonMap.get sb.sofp l).isSome = true → (HoonMap.get sa.sofp l).isSome = true := by
   intro l hl h
   by_cases he : ∃ q ∈ entries (A 0) laz whole, q.o = l

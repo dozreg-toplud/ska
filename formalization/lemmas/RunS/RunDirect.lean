@@ -361,7 +361,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN (gul := gul) hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
   obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail (gul := gul) env code hpre hE rp p hp region hlt1 X (surQ := Sure.bunt) (surP := surP)
-    (fun r hr => by cases hr) hPr hPn hPc hPo (fun r _ hr' => by cases hr') hPnorm hPlax hPnormB PQ gQ hride hp5 h6 h7
+    (fun r hr => by cases hr) hPr hPn hPc hPo (fun r _ hr' => by cases hr') hPnorm hPlax hPnormB PQ hG3 gQ hride hp5 h6 h7
     (fun h => ⟨rfl, hAl h⟩) hAo hAo' hC3
   refine ⟨hpb, PP, gb, ?_⟩
   intro σ w subj rs n f hW hN hRA hO hFp hFq hfol hRp hRq hrq hS

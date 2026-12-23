@@ -32,6 +32,9 @@ the requests, in its text of 2026-12-23 with (SRC-AP) beside it, is in sections 
    `VwFork.tail` pays it from the clauses of the test and of `+copy` (the form between two sides, `VwG`; the law
    of `+copy` is `VwG.copy` of `RunVwCopy.lean`, track VC), `VwFork.flat` makes the clauses of a fork toward a
    flat goal (`six_main`) from those of its two branches and of the rest.
+7. A fork toward a goal with a need (`six_next_main`): the three blocks of `+fork-sure` in the view
+   (`ForkSure`: what is live at the copies and the join, (ARG-ND), (SRC-ND)), the frame of a call that changes
+   one old block (`viewE_oldAt`, `Live.oldBut`), `viewE_defs_lt`, and `VwFork.next`.
 
 `#print axioms` at the end.
 -/
@@ -193,16 +196,16 @@ theorem Live.topHop {ents : List (LazyEnt LS)} {s : GenSf TM} {j : Jmp} {g : Lis
 
 /-! ## 3. The frame of a call toward a flat goal -/
 
-/-- **The view at an old block is the same behind a call toward a flat goal.**  `E`: the entries of the need
-handed back; `F`: the entries in flight. -/
-theorem viewE_flatOld {sa sb : GenSf TM} {E F : List (LazyEnt LS)} (hoka : StOK sa) (hokb : StOK sb)
-    (hfr : ∀ o, o < sa.g.bo → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o)
+/-- **The view at an old block whose open code is the same is the same behind a call.**  `E`: the entries of
+the need handed back (at new labels, at soft labels of new calls only); `F`: the entries in flight. -/
+theorem viewE_oldAt {sa sb : GenSf TM} {E F : List (LazyEnt LS)} {k : Nat} (hoka : StOK sa) (hokb : StOK sb)
+    (hfr : HoonMap.get (unpM sb.g) k = HoonMap.get (unpM sa.g) k)
     (hso : ∀ o, o < sa.g.bo → HoonMap.get sb.soft o = HoonMap.get sa.soft o)
     (hsp : ∀ l, l < sa.g.bo → HoonMap.get sb.sofp l = HoonMap.get sa.sofp l)
     (hco : ∀ k, k < sa.g.re → HoonMap.get sb.g.cond k = HoonMap.get sa.g.cond k)
     (hE : ∀ e ∈ E, sa.g.bo ≤ e.o)
     (hEl : ∀ e ∈ E, ∀ p, HoonMap.get sb.sofp e.o = some p → sa.g.bo ≤ p.o)
-    (hF : FlightOK sa F) {k : Nat} (hk : k < sa.g.bo) :
+    (hF : FlightOK sa F) (hk : k < sa.g.bo) :
     viewE (E ++ F) sb k = viewE F sa k := by
   by_cases hk0 : k = 0
   · rw [hk0, viewE_zero, viewE_zero]
@@ -292,7 +295,7 @@ theorem viewE_flatOld {sa sb : GenSf TM} {E F : List (LazyEnt LS)} (hoka : StOK 
       (reqOps sa.soft k).map (renPole (unproxy sa.g.cond)) :=
     List.map_congr_left (fun p hp => renPole_congr _ _ p (fun x hx => unproxy_congr (hco x (hreq p hp x hx))))
   rw [viewE_ne (E ++ F) sb hk0, viewE_ne F sa hk0, e1, e2, e3]
-  have hfr' := hfr k hk
+  have hfr' := hfr
   rw [get_unpM, get_unpM] at hfr'
   cases ha : HoonMap.get sa.g.blocks k with
   | none =>
@@ -313,6 +316,18 @@ theorem viewE_flatOld {sa sb : GenSf TM} {E F : List (LazyEnt LS)} (hoka : StOK 
       have h3 : renFin (unproxy sb.g.cond) b.fin = renFin (unproxy sa.g.cond) a.fin := congrArg Blob.fin hbb
       simp only [Option.map_some]
       rw [List.map_append, List.map_append, h1, h2, h3, e4]
+
+/-- **The view at an old block is the same behind a call toward a flat goal.** -/
+theorem viewE_flatOld {sa sb : GenSf TM} {E F : List (LazyEnt LS)} (hoka : StOK sa) (hokb : StOK sb)
+    (hfr : ∀ o, o < sa.g.bo → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o)
+    (hso : ∀ o, o < sa.g.bo → HoonMap.get sb.soft o = HoonMap.get sa.soft o)
+    (hsp : ∀ l, l < sa.g.bo → HoonMap.get sb.sofp l = HoonMap.get sa.sofp l)
+    (hco : ∀ k, k < sa.g.re → HoonMap.get sb.g.cond k = HoonMap.get sa.g.cond k)
+    (hE : ∀ e ∈ E, sa.g.bo ≤ e.o)
+    (hEl : ∀ e ∈ E, ∀ p, HoonMap.get sb.sofp e.o = some p → sa.g.bo ≤ p.o)
+    (hF : FlightOK sa F) {k : Nat} (hk : k < sa.g.bo) :
+    viewE (E ++ F) sb k = viewE F sa k :=
+  viewE_oldAt hoka hokb (hfr k hk) hso hsp hco hE hEl hF hk
 
 /-- **What is live at an old block behind a call toward a flat goal was live there before.** -/
 theorem Live.flatOld {sa sb : GenSf TM} {E F : List (LazyEnt LS)} (hoka : StOK sa) (hokb : StOK sb)
@@ -868,8 +883,542 @@ theorem VwFork.flat {s0 s1 s2 s7 : GenSf TM} {H : List Nat} {nex0 nex1 nex : Nex
         have := hFr e he r hr
         omega, old r (hFr e he r hr)⟩) h2
 
+/-! ## 7. A fork toward a goal with a need: `+fork-sure` and the frames of its branches
+
+`six_next_main` of `RunSixNext.lean`: `+fork-sure` puts three blocks (the copies at `n` and `n + 1`, which hop
+with their registers to the join at `n + 2`, whose parameters are the sure registers of the goal's need and which
+hops to the goal's target), the two branches run toward the copies (calls toward a need without entries: an old
+block other than the target is the same), then the rest of the fork. -/
+
+theorem gFrom_under {G G' : BG} {n : Nat}
+    (old : ∀ k b', k < n → G' k = some b' → ∃ b, G k = some b ∧ b.fin = b'.fin ∧ ∀ r ∈ blockDefs b', r ∈ blockDefs b)
+    (lab : ∀ k b j, G k = some b → j ∈ getJmps b.fin → j.there < n) {x z : Nat} (hg : GFrom G' x z) (hx : x < n) :
+    GFrom G x z ∧ z < n := by
+  induction hg with
+  | refl x => exact ⟨GFrom.refl _, hx⟩
+  | step hb hj _ ih =>
+    obtain ⟨b, hb0, hf, _⟩ := old _ _ hx hb
+    have hj0 := hj
+    rw [← hf] at hj0
+    obtain ⟨g, hz⟩ := ih (lab _ b _ hb0 hj0)
+    exact ⟨GFrom.step hb0 hj0 g, hz⟩
+
+/-- A definition at or below a block below `n` of a graph that has, below `n`, the ends and no more definitions
+than `G`, whose blocks jump below `n`, is one of `G` (`OnTop.defB` without the clause on the new blocks). -/
+theorem defB_under {G G' : BG} {n : Nat}
+    (old : ∀ k b', k < n → G' k = some b' → ∃ b, G k = some b ∧ b.fin = b'.fin ∧ ∀ r ∈ blockDefs b', r ∈ blockDefs b)
+    (lab : ∀ k b j, G k = some b → j ∈ getJmps b.fin → j.there < n) {x r : Nat} (hd : DefB G' x r) (hx : x < n) :
+    DefB G x r := by
+  obtain ⟨z, bz, hg, hz, hr⟩ := hd
+  obtain ⟨g, hzn⟩ := gFrom_under old lab hg hx
+  obtain ⟨b, hb, _, hdd⟩ := old _ _ hzn hz
+  exact ⟨z, b, g, hb, hdd r hr⟩
+
+theorem gFrom_inv {G : BG} {x z : Nat} (h : GFrom G x z) :
+    z = x ∨ ∃ b j, G x = some b ∧ j ∈ getJmps b.fin ∧ GFrom G j.there z := by
+  cases h with
+  | refl => exact Or.inl rfl
+  | step hb hj rest => exact Or.inr ⟨_, _, hb, hj, rest⟩
+
+/-- A block that reaches a label that no block jumps to is the block at that label. -/
+theorem gFrom_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
+    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) {k z : Nat}
+    (h : GFrom (viewE ents s) k z) (hz : z = t) : k = t := by
+  induction h with
+  | refl x => exact hz
+  | step hb hj _ ih =>
+    obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf ents s hb
+    have hm := hjj _ hj
+    rw [ih hz] at hm
+    exact absurd hm (hnj _ b0 hb0)
+
+/-- (ARG-NS) toward a label that no block jumps to, for any registers: no jump reaches it. -/
+theorem ArgNS.of_noJmp {ents : List (LazyEnt LS)} {s : GenSf TM} {t : Nat}
+    (hnj : ∀ y b0, HoonMap.get s.g.blocks y = some b0 → t ∉ finTargets b0.fin) (X : List Nat) :
+    ArgNS (viewE ents s) t X := by
+  intro y b j hb hj r hr hg
+  obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf ents s hb
+  have hm := hjj _ hj
+  rw [gFrom_noJmp hnj hg rfl] at hm
+  exact absurd hm (hnj _ b0 hb0)
+
+/-- **What is live at an old block behind a call that changes one old block `t`** (a call toward a need
+without entries: its target) **was live there before**, when the block is not `t` and no block jumped to `t`. -/
+theorem Live.oldBut {sa sb : GenSf TM} {E F : List (LazyEnt LS)} (hoka : StOK sa) (hokb : StOK sb) {t : Nat}
+    (hfr : ∀ o, o < sa.g.bo → o ≠ t → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o)
+    (hso : ∀ o, o < sa.g.bo → HoonMap.get sb.soft o = HoonMap.get sa.soft o)
+    (hsp : ∀ l, l < sa.g.bo → HoonMap.get sb.sofp l = HoonMap.get sa.sofp l)
+    (hco : ∀ k, k < sa.g.re → HoonMap.get sb.g.cond k = HoonMap.get sa.g.cond k)
+    (hE : ∀ e ∈ E, sa.g.bo ≤ e.o)
+    (hEl : ∀ e ∈ E, ∀ p, HoonMap.get sb.sofp e.o = Option.some p → sa.g.bo ≤ p.o)
+    (hF : FlightOK sa F)
+    (hnj : ∀ y b0, HoonMap.get sa.g.blocks y = Option.some b0 → t ∉ finTargets b0.fin)
+    {k r : Nat} (hk : k < sa.g.bo) (hkt : k ≠ t) (h : Live (viewE (E ++ F) sb) k r) :
+    Live (viewE F sa) k r :=
+  (Live.under (G := viewE F sa) (G' := viewE (E ++ F) sb) (T := fun x => sa.g.bo ≤ x ∨ x = t)
+    (fun k' hk' => viewE_oldAt hoka hokb
+      (hfr k' (Nat.lt_of_not_le (fun h => hk' (Or.inl h))) (fun e => hk' (Or.inr e))) hso hsp hco hE hEl hF
+      (Nat.lt_of_not_le (fun h => hk' (Or.inl h))))
+    (fun x hx hg => by
+      rcases hx with hx | hx
+      · exact absurd (viewE_from_lt hoka.lab hg hk) (Nat.not_lt.2 hx)
+      · exact hkt (gFrom_noJmp hnj hg hx))).1 h
+
+theorem aliasDst_regs {p : Pole} {d : Nat} (h : aliasDst p = some d) : d ∈ Opt.poleRegs p := by
+  cases p <;> simp [aliasDst] at h <;> subst h <;> simp [Opt.poleRegs]
+
+/-- The registers of the request ops of an open call are below `re-gen`. -/
+theorem reqOps_regs_lt {s : GenSf TM} (hok : StOK s) (k : Nat) :
+    ∀ p ∈ reqOps s.soft k, ∀ x ∈ Opt.poleRegs p, x < s.g.re := by
+  intro p hp x hx
+  unfold reqOps at hp
+  simp only [List.mem_append, List.mem_flatMap, List.mem_filter, List.mem_map] at hp
+  rcases hp with ⟨pr, ⟨hpr, _⟩, q, hq, rfl⟩ | ⟨pr, ⟨hpr, _⟩, q, hq, hp2⟩
+  · have hg := (Formalization.Compiler.TreapMap.mem_tap s.soft pr.1 pr.2).1 hpr
+    have h1 := (hok.soft.req pr.1 pr.2 hg q hq).1
+    have e : x = q.1 := by simpa [Opt.poleRegs] using hx
+    omega
+  · have hg := (Formalization.Compiler.TreapMap.mem_tap s.soft pr.1 pr.2).1 hpr
+    unfold fillOps at hp2
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hp2
+    have h1 := (hok.soft.req pr.1 pr.2 hg q hq).2 y hy
+    have e : x = y := by simpa [Opt.poleRegs] using hx
+    omega
+
+/-- **A register that a block of the view defines is below `re-gen`**, when the registers of the entries are. -/
+theorem viewE_defs_lt {ents : List (LazyEnt LS)} {s : GenSf TM} (hok : StOK s)
+    (hE : ∀ e ∈ ents, ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) {k : Nat} {b : Blob}
+    (hb : viewE ents s k = some b) {r : Nat} (hr : r ∈ blockDefs b) : r < s.g.re := by
+  by_cases hk : k = 0
+  · rw [hk, viewE_zero] at hb; cases hb
+  · rw [viewE_ne ents s hk] at hb
+    cases hraw : HoonMap.get s.g.blocks k with
+    | none => rw [hraw] at hb; cases hb
+    | some b0 =>
+      rw [hraw] at hb
+      simp only [Option.map_some, Option.some.injEq] at hb
+      subst hb
+      simp only [blockDefs, List.mem_append, List.filterMap_append, fillOps_dst] at hr
+      rcases hr with h | (h | h) | h
+      · obtain ⟨x, hx, e⟩ := List.mem_map.1 h
+        rw [← e]
+        exact unproxy_lt hok (hok.defs k b0 hraw x (List.mem_append_left _ hx))
+      · obtain ⟨e, he, _, _, hx⟩ := mem_entOwnL.1 h
+        exact hE e he r hx
+      · obtain ⟨p, hp, hd⟩ := List.mem_filterMap.1 h
+        obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp
+        have hren : aliasDst (renPole (unproxy s.g.cond) p0) = (aliasDst p0).map (unproxy s.g.cond) := by
+          cases p0 <;> rfl
+        rw [hren] at hd
+        cases hd0 : aliasDst p0 with
+        | none => rw [hd0] at hd; cases hd
+        | some d =>
+          rw [hd0] at hd
+          have e : unproxy s.g.cond d = r := Option.some.inj hd
+          rw [← e]
+          apply unproxy_lt hok
+          rcases List.mem_append.1 hp0 with h1 | h1
+          · refine hok.defs k b0 hraw d (List.mem_append_right _ ?_)
+            simp only [blockDefs, List.mem_append]
+            exact Or.inr (List.mem_filterMap.2 ⟨p0, h1, hd0⟩)
+          · exact reqOps_regs_lt hok k p0 h1 d (aliasDst_regs hd0)
+      · obtain ⟨e, he, _, hx⟩ := mem_entSoftL.1 h
+        exact hE e he r hx
+
+theorem unproxy_noneK {c : TM (Nat × List Nat)} {x : Nat} (h : HoonMap.get c x = none) : unproxy c x = x := by
+  unfold unproxy; rw [h]
+
+/-- The view at a label with a block, no request op and no entry: the block with proxies read as their bases. -/
+theorem viewE_rawAt {ents : List (LazyEnt LS)} {s : GenSf TM} {k : Nat} {b0 : Blob} (hk0 : k ≠ 0)
+    (hraw : HoonMap.get s.g.blocks k = some b0) (hreq : reqOps s.soft k = [])
+    (hown : entOwnL ents s k = []) (hsoft : entSoftL ents s k = []) :
+    viewE ents s k = some ⟨b0.par.map (unproxy s.g.cond), b0.body.map (renPole (unproxy s.g.cond)),
+      renFin (unproxy s.g.cond) b0.fin⟩ := by
+  rw [viewE_ne ents s hk0, hraw, hreq, hown, hsoft]
+  simp [fillOps]
+
+theorem mem_hopRegs {a : List Nat} {t x : Nat} (h : x ∈ finRegs (Termin.hop ⟨a.map some, t⟩)) : x ∈ a := by
+  have h' : x ∈ (a.map some).filterMap id := h
+  obtain ⟨y, hy, e⟩ := List.mem_filterMap.1 h'
+  obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hy
+  have e' : z = x := Option.some.inj e
+  rw [← e']
+  exact hz
+
+/-- **The three blocks of `+fork-sure`** (`Forked` of `RunSixNext.lean`, the part the view reads): from `s0` to
+`sF`, the copies at `bo-gen` and `bo-gen + 1` hop with the new registers `a0`, `a1` to the join at `bo-gen + 2`,
+whose parameters `pj` are old registers that are no proxies and which hops to the old block `t`. -/
+structure ForkSure (s0 sF : GenSf TM) (a0 a1 pj : List Nat) (t : Nat) : Prop where
+  ok : StOK sF
+  bo : sF.g.bo = s0.g.bo + 3
+  re_le : s0.g.re ≤ sF.g.re
+  cond : sF.g.cond = s0.g.cond
+  soft : sF.soft = s0.soft
+  sofp : sF.sofp = s0.sofp
+  raw : ∀ o, HoonMap.get sF.g.blocks o =
+    if o = s0.g.bo + 1 then some ⟨[], [], Termin.hop ⟨a1.map some, s0.g.bo + 2⟩⟩
+    else if o = s0.g.bo then some ⟨[], [], Termin.hop ⟨a0.map some, s0.g.bo + 2⟩⟩
+    else if o = s0.g.bo + 2 then some ⟨pj, [], Termin.hop ⟨[], t⟩⟩
+    else HoonMap.get s0.g.blocks o
+  fresh : ∀ x, x ∈ a0 ∨ x ∈ a1 → s0.g.re ≤ x
+  pj_lt : ∀ x ∈ pj, x < s0.g.re
+  pj_nc : ∀ x ∈ pj, HoonMap.get s0.g.cond x = none
+  t_lt : t < s0.g.bo
+
+namespace ForkSure
+
+variable {s0 sF : GenSf TM} {a0 a1 pj : List Nat} {t : Nat} {Fl : List (LazyEnt LS)}
+
+theorem fresh_nc (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) {x : Nat} (hx : x ∈ a0 ∨ x ∈ a1) :
+    HoonMap.get sF.g.cond x = none := by
+  rw [S.cond]
+  cases e : HoonMap.get s0.g.cond x with
+  | none => rfl
+  | some v =>
+    have := (hok0.cond x v e).1
+    have := S.fresh x hx
+    omega
+
+theorem rawOld (S : ForkSure s0 sF a0 a1 pj t) {k : Nat} (hk : k < s0.g.bo) :
+    HoonMap.get sF.g.blocks k = HoonMap.get s0.g.blocks k := by
+  rw [S.raw, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+
+/-- The view at an old block is the same. -/
+theorem viewOld (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) {k : Nat}
+    (hk : k < s0.g.bo) : viewE Fl sF k = viewE Fl s0 k :=
+  viewE_oldAt (E := []) hok0 S.ok (by rw [get_unpM, get_unpM, S.rawOld hk, S.cond])
+    (fun o _ => by rw [S.soft]) (fun l _ => by rw [S.sofp]) (fun x _ => by rw [S.cond])
+    (fun e he => nomatch he) (fun e he => nomatch he) hF hk
+
+theorem newNil (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) {k : Nat}
+    (hk : s0.g.bo ≤ k) : reqOps sF.soft k = [] ∧ entOwnL Fl sF k = [] ∧ entSoftL Fl sF k = [] := by
+  refine ⟨reqOps_nil (fun o c hc => by
+    rw [S.soft] at hc
+    have := hok0.head_lt hc
+    omega), ?_, ?_⟩
+  · refine List.eq_nil_iff_forall_not_mem.2 (fun x hx => ?_)
+    obtain ⟨e, he, _, a, _⟩ := mem_entOwnL.1 hx
+    have := hF e he
+    omega
+  · refine List.eq_nil_iff_forall_not_mem.2 (fun x hx => ?_)
+    obtain ⟨e, he, a, _⟩ := mem_entSoftL.1 hx
+    obtain ⟨p, c, _, hc, hk'⟩ := softHome_someK a
+    rw [S.soft] at hc
+    have := hok0.head_lt hc
+    omega
+
+/-- The view at the join. -/
+theorem view2 (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) :
+    viewE Fl sF (s0.g.bo + 2) = some ⟨pj.map (unproxy sF.g.cond), [],
+      renFin (unproxy sF.g.cond) (Termin.hop ⟨[], t⟩)⟩ := by
+  obtain ⟨a, b, c⟩ := S.newNil hok0 hF (k := s0.g.bo + 2) (by omega)
+  exact viewE_rawAt (by omega)
+    (by rw [S.raw, if_neg (by omega), if_neg (by omega), if_pos rfl]) a b c
+
+/-- The view at the first copy. -/
+theorem view0 (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) :
+    viewE Fl sF s0.g.bo = some ⟨[], [],
+      renFin (unproxy sF.g.cond) (Termin.hop ⟨a0.map some, s0.g.bo + 2⟩)⟩ := by
+  obtain ⟨a, b, c⟩ := S.newNil hok0 hF (k := s0.g.bo) (Nat.le_refl _)
+  have := S.t_lt
+  exact viewE_rawAt (by omega) (by rw [S.raw, if_neg (by omega), if_pos rfl]) a b c
+
+/-- The view at the second copy. -/
+theorem view1 (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) :
+    viewE Fl sF (s0.g.bo + 1) = some ⟨[], [],
+      renFin (unproxy sF.g.cond) (Termin.hop ⟨a1.map some, s0.g.bo + 2⟩)⟩ := by
+  obtain ⟨a, b, c⟩ := S.newNil hok0 hF (k := s0.g.bo + 1) (Nat.le_succ _)
+  exact viewE_rawAt (by omega) (by rw [S.raw, if_pos rfl]) a b c
+
+theorem gFrom (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) {x z : Nat}
+    (hg : GFrom (viewE Fl sF) x z) (hx : x < s0.g.bo) : GFrom (viewE Fl s0) x z ∧ z < s0.g.bo :=
+  gFrom_under (fun k b' hk hb' => ⟨b', by rw [← S.viewOld hok0 hF hk]; exact hb', rfl, fun r h => h⟩)
+    (fun k b j hb hj => by
+      obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf _ s0 hb
+      exact (hok0.lab _ _ hb0).2 _ (hjj j hj)) hg hx
+
+/-- A definition at or below an old block is one of the view before. -/
+theorem defB (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) {x r : Nat}
+    (hd : DefB (viewE Fl sF) x r) (hx : x < s0.g.bo) : DefB (viewE Fl s0) x r :=
+  defB_under (fun k b' hk hb' => ⟨b', by rw [← S.viewOld hok0 hF hk]; exact hb', rfl, fun r h => h⟩)
+    (fun k b j hb hj => by
+      obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf _ s0 hb
+      exact (hok0.lab _ _ hb0).2 _ (hjj j hj)) hd hx
+
+/-- **What is live at the join**: no parameter of the join, and live at the goal's target before. -/
+theorem liveJoin (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) {r : Nat}
+    (h : Live (viewE Fl sF) (s0.g.bo + 2) r) : r ∉ pj ∧ Live (viewE Fl s0) t r := by
+  rcases Live.inv h (S.view2 hok0 hF) with ⟨i, hr, _, _⟩ | ⟨j', hj', hl, hd⟩
+  · exfalso
+    rcases readAt_iff.1 hr with ⟨op, hop, _⟩ | ⟨_, hrf⟩
+    · simp at hop
+    · have hrf' : r ∈ finRegs (renFin (unproxy sF.g.cond) (Termin.hop ⟨[], t⟩)) := hrf
+      rw [finRegs_renFin] at hrf'
+      obtain ⟨x, hx, _⟩ := List.mem_map.1 hrf'
+      cases (mem_hopRegs (a := []) hx)
+  · have hj2 : j' ∈ getJmps (renFin (unproxy sF.g.cond) (Termin.hop ⟨[], t⟩)) := hj'
+    have ej : j'.there = t := by simpa [finTargets] using renFin_tgt hj2
+    rw [ej] at hl
+    refine ⟨fun hm => hd ?_, ?_⟩
+    · simp only [blockDefs, List.mem_append]
+      exact Or.inl (List.mem_map.2 ⟨r, hm, unproxy_noneK (by rw [S.cond]; exact S.pj_nc r hm)⟩)
+    · exact (Live.under (G := viewE Fl s0) (G' := viewE Fl sF) (T := fun x => s0.g.bo ≤ x)
+        (fun k' hk' => S.viewOld hok0 hF (Nat.lt_of_not_le hk'))
+        (fun x hx hg => absurd (viewE_from_lt hok0.lab hg S.t_lt) (Nat.not_lt.2 hx))).1 hl
+
+/-- **What is live at a copy**: a register of the copy, or no parameter of the join and live at the goal's
+target before. -/
+theorem live (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) {r : Nat} :
+    (Live (viewE Fl sF) s0.g.bo r → r ∈ a0 ∨ (r ∉ pj ∧ Live (viewE Fl s0) t r)) ∧
+    (Live (viewE Fl sF) (s0.g.bo + 1) r → r ∈ a1 ∨ (r ∉ pj ∧ Live (viewE Fl s0) t r)) := by
+  have key : ∀ (a : List Nat) (k : Nat), (∀ x ∈ a, x ∈ a0 ∨ x ∈ a1) →
+      viewE Fl sF k = some ⟨[], [], renFin (unproxy sF.g.cond) (Termin.hop ⟨a.map some, s0.g.bo + 2⟩)⟩ →
+      Live (viewE Fl sF) k r → r ∈ a ∨ (r ∉ pj ∧ Live (viewE Fl s0) t r) := by
+    intro a k ha hv h
+    rcases Live.inv h hv with ⟨i, hr, _, _⟩ | ⟨j', hj', hl, _⟩
+    · rcases readAt_iff.1 hr with ⟨op, hop, _⟩ | ⟨_, hrf⟩
+      · simp at hop
+      · have hrf' : r ∈ finRegs (renFin (unproxy sF.g.cond) (Termin.hop ⟨a.map some, s0.g.bo + 2⟩)) := hrf
+        rw [finRegs_renFin] at hrf'
+        obtain ⟨x, hx, e⟩ := List.mem_map.1 hrf'
+        have hx' := mem_hopRegs hx
+        rw [unproxy_noneK (S.fresh_nc hok0 (ha x hx'))] at e
+        rw [← e]
+        exact Or.inl hx'
+    · have hj2 : j' ∈ getJmps (renFin (unproxy sF.g.cond) (Termin.hop ⟨a.map some, s0.g.bo + 2⟩)) := hj'
+      have ej : j'.there = s0.g.bo + 2 := by simpa [finTargets] using renFin_tgt hj2
+      rw [ej] at hl
+      exact Or.inr (S.liveJoin hok0 hF hl)
+  exact ⟨key a0 _ (fun x h => Or.inl h) (S.view0 hok0 hF), key a1 _ (fun x h => Or.inr h) (S.view1 hok0 hF)⟩
+
+/-- A register defined at or below the join is old. -/
+theorem defJoin (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl)
+    (hFr : ∀ e ∈ Fl, ∀ r ∈ flattenNeed e.sure.ned, r < s0.g.re) {r : Nat}
+    (hd : DefB (viewE Fl sF) (s0.g.bo + 2) r) : r < s0.g.re := by
+  obtain ⟨z, bz, hg, hz, hrz⟩ := hd
+  rcases gFrom_inv hg with e | ⟨b, j, hb, hj, rest⟩
+  · rw [e, S.view2 hok0 hF] at hz
+    cases hz
+    simp only [blockDefs, List.mem_append] at hrz
+    rcases hrz with h | h
+    · obtain ⟨y, hy, e'⟩ := List.mem_map.1 h
+      rw [← e', unproxy_noneK (by rw [S.cond]; exact S.pj_nc y hy)]
+      exact S.pj_lt y hy
+    · simp at h
+  · rw [S.view2 hok0 hF] at hb
+    cases hb
+    have hj2 : j ∈ getJmps (renFin (unproxy sF.g.cond) (Termin.hop ⟨[], t⟩)) := hj
+    have ej : j.there = t := by simpa [finTargets] using renFin_tgt hj2
+    rw [ej] at rest
+    obtain ⟨_, hzn⟩ := S.gFrom hok0 hF rest S.t_lt
+    rw [S.viewOld hok0 hF hzn] at hz
+    exact viewE_defs_lt hok0 hFr hz hrz
+
+/-- **(ARG-ND) behind `+fork-sure`**: an old jump passes what it passed toward the same blocks; a copy passes
+its new registers to the join, at or below which only old registers are defined; the join passes nothing. -/
+theorem argND (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl)
+    (hFr : ∀ e ∈ Fl, ∀ r ∈ flattenNeed e.sure.ned, r < s0.g.re) (h0 : ArgND (viewE Fl s0)) :
+    ArgND (viewE Fl sF) := by
+  intro y b' j hb' hj r hr hd
+  rcases Nat.lt_or_ge y s0.g.bo with hy | hy
+  · have hb0' := hb'
+    rw [S.viewOld hok0 hF hy] at hb0'
+    obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf _ s0 hb0'
+    have hjt : j.there < s0.g.bo := (hok0.lab _ _ hb0).2 _ (hjj j hj)
+    exact h0 y b' j hb0' hj r hr (S.defB hok0 hF hd hjt)
+  · obtain ⟨b0, hb0, hm⟩ := viewE_args_raw hb' hj hr
+    obtain ⟨b1, hb1, hjj⟩ := viewE_viewOf _ sF hb'
+    rw [hb0] at hb1
+    cases hb1
+    have hjt := hjj j hj
+    rw [finRegs_renFin] at hm
+    obtain ⟨x, hx, e⟩ := List.mem_map.1 hm
+    rw [S.raw] at hb0
+    have key : ∀ a : List Nat, (∀ x ∈ a, x ∈ a0 ∨ x ∈ a1) →
+        b0 = ⟨[], [], Termin.hop ⟨a.map some, s0.g.bo + 2⟩⟩ → False := by
+      intro a ha eb
+      rw [eb] at hx hjt
+      have hxa := mem_hopRegs hx
+      have ejt : j.there = s0.g.bo + 2 := by simpa [finTargets] using hjt
+      rw [ejt] at hd
+      have h1 := S.defJoin hok0 hF hFr hd
+      rw [← e, unproxy_noneK (S.fresh_nc hok0 (ha x hxa))] at h1
+      have := S.fresh x (ha x hxa)
+      omega
+    split at hb0
+    · exact key a1 (fun x h => Or.inr h) (Option.some.inj hb0).symm
+    · split at hb0
+      · exact key a0 (fun x h => Or.inl h) (Option.some.inj hb0).symm
+      · split at hb0
+        · have eb := (Option.some.inj hb0).symm
+          rw [eb] at hx
+          cases (mem_hopRegs (a := []) hx)
+        · exact absurd (hok0.lab _ _ hb0).1 (Nat.not_lt.2 hy)
+
+/-- **(SRC-ND), (SRC-AP) behind `+fork-sure`**: the new blocks are reached from no block of a bond. -/
+theorem src (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl)
+    (h0 : SrcNDv (viewE Fl s0) s0 ∧ SrcAp Fl s0) : SrcNDv (viewE Fl sF) sF ∧ SrcAp Fl sF :=
+  ⟨fun o c hc q hq hd => by
+      rw [S.soft] at hc
+      rw [S.cond] at hd
+      exact h0.1 o c hc q hq (S.defB hok0 hF hd (hok0.key_lt hc)),
+    SrcAp.eq S.cond S.soft S.sofp h0.2⟩
+
+end ForkSure
+
+/-- **A fork toward a goal with a need pays its three clauses** (toward the sure part of the need; the entries
+of the goal's need name no register at this site, `VwN.unsure`), from `+fork-sure` (`S`), the clauses of its
+two branches toward the copies (`V1`: from `sF` to `s2` with `nex1`, toward the copy at `bo-gen + 1`; `V0`: from
+`s2` to `s3` with `nex0`, toward the copy at `bo-gen`) and of the rest (`T`).  A branch changes no old block but
+its target (`fr1`, `fr0`), and no block jumps to a copy (`nj1`, `nj0`), so what is live at the first copy
+behind the first branch, and at the target handed back by the first branch behind the second, was live there
+before (`Live.oldBut`); the clause on the jumps toward a copy is empty (`ArgNS.of_noJmp`). -/
+theorem VwFork.next {s0 sF s2 s3 s7 : GenSf TM} {laz : Lazy LS} {th : Jmp} {sur0 sur1 : Sure LS}
+    {nex0 nex1 nex : NextL LS} (hok0 : StOK s0)
+    (S : ForkSure s0 sF (flattenNeed sur0.ned) (flattenNeed sur1.ned) (flattenNeed laz.sure.ned) th.there)
+    (hok2 : StOK s2) (hok3 : StOK s3)
+    (V1 : VwN sF s2 (ofSure sur1) (jmp0 (s0.g.bo + 1)) nex1)
+    (V0 : VwN s2 s3 (ofSure sur0) (jmp0 s0.g.bo) nex0)
+    (T : VwFork s3 s7 nex0.laz.ents nex0.th.there (flattenNeed nex0.laz.sure.ned) nex1.laz.ents nex1.th.there
+      (flattenNeed nex1.laz.sure.ned) nex)
+    (hsF : ∀ x, x ∈ flattenNeed sur0.ned ∨ x ∈ flattenNeed sur1.ned → x < sF.g.re)
+    (hap : ∀ x ∈ flattenNeed sur0.ned, x ∉ flattenNeed sur1.ned)
+    (hbo2 : sF.g.bo ≤ s2.g.bo) (hre2 : sF.g.re ≤ s2.g.re) (hbo3 : s2.g.bo ≤ s3.g.bo) (hre3 : s2.g.re ≤ s3.g.re)
+    (fr1 : ∀ o, o < sF.g.bo → o ≠ s0.g.bo + 1 → HoonMap.get (unpM s2.g) o = HoonMap.get (unpM sF.g) o)
+    (so1 : ∀ o, o < sF.g.bo → HoonMap.get s2.soft o = HoonMap.get sF.soft o)
+    (sp1 : ∀ l, l < sF.g.bo → HoonMap.get s2.sofp l = HoonMap.get sF.sofp l)
+    (co1 : ∀ k, k < sF.g.re → HoonMap.get s2.g.cond k = HoonMap.get sF.g.cond k)
+    (fr0 : ∀ o, o < s2.g.bo → o ≠ s0.g.bo → HoonMap.get (unpM s3.g) o = HoonMap.get (unpM s2.g) o)
+    (so0 : ∀ o, o < s2.g.bo → HoonMap.get s3.soft o = HoonMap.get s2.soft o)
+    (sp0 : ∀ l, l < s2.g.bo → HoonMap.get s3.sofp l = HoonMap.get s2.sofp l)
+    (co0 : ∀ k, k < s2.g.re → HoonMap.get s3.g.cond k = HoonMap.get s2.g.cond k)
+    (e1 : ∀ e ∈ nex1.laz.ents, sF.g.bo ≤ e.o ∧ e.o < s2.g.bo)
+    (l1 : ∀ e ∈ nex1.laz.ents, ∀ p, HoonMap.get s2.sofp e.o = Option.some p → sF.g.bo ≤ p.o)
+    (e0 : ∀ e ∈ nex0.laz.ents, s2.g.bo ≤ e.o)
+    (l0 : ∀ e ∈ nex0.laz.ents, ∀ p, HoonMap.get s3.sofp e.o = Option.some p → s2.g.bo ≤ p.o)
+    (r1 : ∀ r ∈ lazyRegs nex1.laz, (sF.g.re ≤ r ∨ r ∈ flattenNeed sur1.ned) ∧ r < s2.g.re)
+    (r0 : ∀ r ∈ lazyRegs nex0.laz, s2.g.re ≤ r ∨ r ∈ flattenNeed sur0.ned)
+    (nj1 : ∀ y b0, HoonMap.get sF.g.blocks y = Option.some b0 → s0.g.bo + 1 ∉ finTargets b0.fin)
+    (nj0 : ∀ y b0, HoonMap.get s2.g.blocks y = Option.some b0 → s0.g.bo ∉ finTargets b0.fin)
+    (t1 : nex1.th.there < s2.g.bo) (t1n : s0.g.bo + 1 ≤ nex1.th.there) :
+    VwN s0 s7 (ofSure laz.sure) th nex := by
+  have hboF := S.bo
+  have hreF := S.re_le
+  have apO : ∀ (s : GenSf TM) (sur : Sure LS) (F : List (LazyEnt LS)), FlightApart s (ofSure sur) F :=
+    fun s sur F q hq => by cases hq
+  have flF : ∀ {F : List (LazyEnt LS)}, FlightOK s0 F → FlightOK sF F := fun hF e he => by
+    have := hF e he
+    omega
+  have fl2 : ∀ {F : List (LazyEnt LS)}, FlightOK s0 F → FlightOK s2 (nex1.laz.ents ++ F) := fun hF e he => by
+    rcases List.mem_append.1 he with h | h
+    · exact (e1 e h).2
+    · have := hF e h
+      omega
+  have fl3 : ∀ {F : List (LazyEnt LS)}, FlightOK s0 F → FlightOK s3 F := fun hF e he => by
+    have := hF e he
+    omega
+  have ap3 : ∀ {F : List (LazyEnt LS)}, FlightOK s0 F →
+      FlightApart s3 ⟨Sure.bunt, nex0.laz.ents ++ nex1.laz.ents⟩ F := fun hF q hq _ e he heq => by
+    have hq' : q ∈ nex0.laz.ents ++ nex1.laz.ents := hq
+    have := hF e he
+    rcases List.mem_append.1 hq' with h | h
+    · have := e0 q h
+      omega
+    · have := (e1 q h).1
+      omega
+  have rg2 : ∀ {F : List (LazyEnt LS)}, (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < s0.g.re) →
+      ∀ e ∈ nex1.laz.ents ++ F, ∀ r ∈ flattenNeed e.sure.ned, r < s2.g.re := fun hFr e he r hr => by
+    rcases List.mem_append.1 he with h | h
+    · exact (r1 r (mem_sideRegs_lazy.1 (mem_sideRegs.2 (Or.inr ⟨e, h, hr⟩)))).2
+    · have := hFr e h r hr
+      omega
+  have old : ∀ r, r < s0.g.re → r ∉ sideRegs (nex0.laz.ents ++ nex1.laz.ents)
+      (flattenNeed nex0.laz.sure.ned ++ flattenNeed nex1.laz.sure.ned) := fun r hr hm => by
+    rcases mem_sideRegs_app.1 hm with h | h
+    · rcases r0 r (mem_sideRegs_lazy.1 h) with a | a
+      · omega
+      · have := S.fresh r (Or.inl a)
+        omega
+    · rcases (r1 r (mem_sideRegs_lazy.1 h)).1 with a | a
+      · omega
+      · have := S.fresh r (Or.inr a)
+        omega
+  refine ⟨fun F hF _ h' hh' r hr => ?_, fun F X hF _ hFr hX hND _ => ?_, fun F hF _ hFr h0 => ?_⟩
+  · rw [List.mem_singleton.1 hh'] at hr
+    rcases T.live F (fl3 hF) (ap3 hF) r hr with h | ⟨hn, hl⟩ | ⟨hn, hl⟩
+    · exact Or.inl h
+    · rw [List.append_assoc] at hl
+      rcases V0.live (nex1.laz.ents ++ F) (fl2 hF) (apO _ _ _) nex0.th.there (List.mem_singleton.2 rfl) r hl
+        with h | ⟨hn0, h, hh, hl2⟩
+      · exact absurd h hn
+      · rw [List.mem_singleton.1 hh] at hl2
+        have hl2' : Live (viewE (nex1.laz.ents ++ F) s2) s0.g.bo r := hl2
+        have hl3 := Live.oldBut S.ok hok2 fr1 so1 sp1 co1 (fun e he => (e1 e he).1) l1 (flF hF) nj1
+          (k := s0.g.bo) (by omega) (by omega) hl2'
+        rcases (S.live hok0 hF).1 hl3 with a | ⟨b, c⟩
+        · exact absurd a hn0
+        · exact Or.inr ⟨b, th.there, List.mem_singleton.2 rfl, c⟩
+    · rw [List.append_assoc] at hl
+      have hl1 := Live.oldBut hok2 hok3 fr0 so0 sp0 co0 e0 l0 (fl2 hF) nj0 t1 (by omega) hl
+      rcases V1.live F (flF hF) (apO _ _ _) nex1.th.there (List.mem_singleton.2 rfl) r hl1
+        with h | ⟨hn1, h, hh, hl2⟩
+      · exact absurd h hn
+      · rw [List.mem_singleton.1 hh] at hl2
+        have hl2' : Live (viewE F sF) (s0.g.bo + 1) r := hl2
+        rcases (S.live hok0 hF).2 hl2' with a | ⟨b, c⟩
+        · exact absurd a hn1
+        · exact Or.inr ⟨b, th.there, List.mem_singleton.2 rfl, c⟩
+  · have hND' : ArgND (viewE F s0) := hND
+    have ndF : ArgND (viewE F sF) := S.argND hok0 hF hFr hND'
+    obtain ⟨nd2, _⟩ := V1.arg F [] (flF hF) (apO _ _ _)
+      (fun e he r hr => by
+        have := hFr e he r hr
+        omega)
+      (fun r hr => nomatch hr) ndF (ArgNS.of_noJmp nj1 _)
+    obtain ⟨nd3, _⟩ := V0.arg (nex1.laz.ents ++ F) [] (fl2 hF) (apO _ _ _) (rg2 hFr)
+      (fun r hr => nomatch hr) nd2 (ArgNS.of_noJmp nj0 _)
+    rw [← List.append_assoc] at nd3
+    exact T.arg F X (fl3 hF) (ap3 hF)
+      (fun e he r hr => by
+        have := hFr e he r hr
+        omega)
+      (fun r hr => ⟨by
+        have := (hX r hr).1
+        omega, old r (hX r hr).1⟩) nd3
+  · have h0' : SrcNDv (viewE F s0) s0 ∧ SrcAp F s0 := h0
+    have h1 := V1.src F (flF hF) (apO _ _ _)
+      (fun e he r hr => ⟨by
+        have := (hFr e he r hr).1
+        omega, fun hm => by
+        rw [lazyRegs_ofSure] at hm
+        have := S.fresh r (Or.inr hm)
+        have := (hFr e he r hr).1
+        omega⟩) (S.src hok0 hF h0')
+    have h2 := V0.src (nex1.laz.ents ++ F) (fl2 hF) (apO _ _ _)
+      (fun e he r hr => ⟨rg2 (fun e he r hr => (hFr e he r hr).1) e he r hr, fun hm => by
+        rw [lazyRegs_ofSure] at hm
+        rcases List.mem_append.1 he with h | h
+        · rcases (r1 r (mem_sideRegs_lazy.1 (mem_sideRegs.2 (Or.inr ⟨e, h, hr⟩)))).1 with a | a
+          · have := hsF r (Or.inl hm)
+            omega
+          · exact hap r hm a
+        · have := S.fresh r (Or.inl hm)
+          have := (hFr e h r hr).1
+          omega⟩) h1
+    rw [← List.append_assoc] at h2
+    exact T.src F (fl3 hF) (ap3 hF)
+      (fun e he r hr => ⟨by
+        have := (hFr e he r hr).1
+        omega, old r (hFr e he r hr).1⟩) h2
+
 end Formalization.SkaModel.Total
 
+#print axioms Formalization.SkaModel.Total.Live.oldBut
+#print axioms Formalization.SkaModel.Total.viewE_defs_lt
+#print axioms Formalization.SkaModel.Total.ForkSure.live
+#print axioms Formalization.SkaModel.Total.ForkSure.argND
+#print axioms Formalization.SkaModel.Total.ForkSure.src
+#print axioms Formalization.SkaModel.Total.VwFork.next
 #print axioms Formalization.SkaModel.Total.forkTail_src
 #print axioms Formalization.SkaModel.Total.VwFork.tail
 #print axioms Formalization.SkaModel.Total.VwFork.flat

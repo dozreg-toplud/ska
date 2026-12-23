@@ -192,7 +192,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (fun r hr => by rw [rPe r hr]; exact hPc)
     (fun r hr => by rw [rPe r hr]; exact hPo)
     (fun r hr hr' => hPQ ((rPe r hr).symm.trans (rQe r hr')))
-    trivial rfl trivial PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
+    trivial rfl trivial PQ hG3 gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
     (fun _ h => Bool.noConfusion (show true = false from h)) hOb hC3
   refine ⟨hpb, PP, gb, ?_, PN0, JT, NJ⟩
   -- (RUN)
