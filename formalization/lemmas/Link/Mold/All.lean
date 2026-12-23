@@ -51,6 +51,7 @@ import lemmas.Link.Mold.Sock
 import lemmas.Link.Mold.SockOpen
 import lemmas.Link.Mold.Soft
 import lemmas.Link.Mold.SoftCall
+import lemmas.Link.Mold.SoftSplit
 import lemmas.Link.Mold.SoftWalk
 import lemmas.Link.Mold.SoundFar
 import lemmas.Link.Mold.Straight
