@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdInvJ
 import lemmas.Fin.FinGapC
 import lemmas.Total.NeedKeepsI
+import lemmas.Bwd.BwdGhostRun
+import lemmas.Bwd.BwdLiftContract
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -28,9 +30,21 @@ all libraries and gates (the table is "the cache of the run, then the old table"
 * `NeedKeepsJ pk` and `needKeepsJ`: (NEED-KEEPS) at the joint invariant, a THEOREM at the instance: its
   conclusion names no gate, so it is the totality track's `needKeepsI` after `InvJ.at`.
 * `ghostJ_emptyN`: the empty table is a joint ghost table of the empty state.
+* `NaryBornL st Q b s gul`, `MonoBornL st Q b s gul`: the births with ONE environment that is right at every
+  library and with (PURE-T), (SURE-READ-T) of it (`NaryOKBL`, `MonoOKBL` of `BwdLiftTop.lean`): what the backward
+  clause takes of an entry (`contractBwdG_naryB`).  `NaryBornL.toJ`, `MonoBornL.toJ`: at every gate they give
+  `NaryBornJ`, `MonoBornJ`.  So the clause of `GhostKeepsJ` that serves BOTH halves of the contract is
+  `Q a = some s ∨ ∀ gul, NaryBornL st' Q' a s gul`: `GhostKeepsL` below, with `GhostKeepsL.toJ`.  The run-level
+  facts for it are `naryOKBL_of_run_made`, `naryOKBL_ghost_step` (`BwdGhostRun.lean`).
 * `InvJ.codeOK`, `InvJ.folOK`: `CodeOK` at every library and (FOL) at every library and gate, of the table of the
-  driver read off a state with the joint invariant: two of the inputs of `contractBwdG_naryB`
+  driver read off a state with the joint invariant; `InvJ.needDet`, `InvJ.needDetT`: (NEED-DET) and (NEED-DET-T)
+  at every gate, at the needs of a joint ghost table.  Four of the inputs of `contractBwdG_naryB`
   (`BwdLiftContract.lean`), discharged.
+* `monoBornL_contractBwd`: THE BACKWARD CLAUSE of the contract of an entry by subject born at a state with the
+  joint invariant and a joint ghost table, at every scry gate (`ContractBwdG`), from `contractBwdG_monoB`: every
+  input is from the joint forms but `hNm` (a bell with code has a need by subject under the poke) and `htr` (the
+  clause on the traces).  `naryOKBL_contractBwd`: the same of an entry by arguments whose nomm is the nomm of the
+  code table (the birth is at the INLINED nomm: the general case waits for (INLINE)).
 -/
 
 namespace Formalization
@@ -101,6 +115,79 @@ structure GhostKeepsJ (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : 
     ∃ Q', GhostTabJ st' Q' ∧
       (Q' = (fun _ => none) ∨ (Q' = Q ∧ SkaModel.needOf pk st' = SkaModel.needOf pk st))
 
+/-! ## The births with one environment at every library -/
+
+/-- **An entry by arguments at its birth, with what the converse takes**: FIN's `NaryBorn` at `NaryOKBL`: one
+environment of the compile that is right at every library, with (PURE-T) and (SURE-READ-T). -/
+def NaryBornL (st : StX M H) (Q : Bell → Option (Straight TM)) (b : Bell) (s : Straight TM) (gul : Noun) : Prop :=
+  ∃ (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit),
+    SccT st.long.code (sccX sccFuelX st.long sccs scc) ∧ ∃ nm : Nomm,
+      (tabX sccFuelX st.long st.jets sccs scc st.cache.rest.inl).inl b = some nm ∧
+      RunSpec.NaryOKBL (gul := gul) (gneed Q) (tabX sccFuelX st.long st.jets sccs scc st.cache.rest.inl).code b nm s
+
+/-- **An entry by subject at its birth, with what the converse takes**: FIN's `MonoBorn` at `MonoOKBL`. -/
+def MonoBornL (st : StX M H) (Q : Bell → Option (Straight TM)) (b : Bell) (s : Straight TM) (gul : Noun) : Prop :=
+  ∃ nm : Nomm, realOf st.long.code b = some nm ∧
+    RunSpec.MonoOKBL (gul := gul) (gneed Q) (realOf st.long.code) nm s
+
+/-- The births with one environment give FIN's births at every library and gate. -/
+theorem NaryBornL.toJ {st : StX M H} {Q : Bell → Option (Straight TM)} {b : Bell} {s : Straight TM}
+    (h : ∀ gul, NaryBornL st Q b s gul) : NaryBornJ st Q b s := by
+  intro lib' gul
+  obtain ⟨sccs, scc, hT, nm, hi, hN⟩ := h gul
+  exact ⟨sccs, scc, hT, nm, hi, Total.NaryOKBL.toNaryOKL hN lib'⟩
+
+/-- The same for an entry by subject. -/
+theorem MonoBornL.toJ {st : StX M H} {Q : Bell → Option (Straight TM)} {b : Bell} {s : Straight TM}
+    (h : ∀ gul, MonoBornL st Q b s gul) : MonoBornJ st Q b s := by
+  intro lib' gul
+  obtain ⟨nm, hnm, env, snd, h1, h2, h3, -, -⟩ := h gul
+  exact ⟨nm, hnm, env, snd, h1, h2 lib', h3⟩
+
+/-- **The step of the joint ghost table with the births that both halves of the contract take.**  `GhostKeepsJ`
+with `NaryBornL`, `MonoBornL` at every gate in the place of `NaryBornJ`, `MonoBornJ`.  NAMED, NOT PROVED at the
+instance; it is the form to prove (it gives `GhostKeepsJ`, `GhostKeepsL.toJ`). -/
+structure GhostKeepsL (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop where
+  dire : ∀ st Q b m p st', InvJ st → GhostJ pk st Q → pk st (Ovum.dire b m) = some (p, st') →
+    ∃ Q', GhostTabJ st' Q' ∧
+      (∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ SkaModel.needOf pk st' a false = some nd) ∧
+      (∀ a s, Q' a = some s → Q a = some s ∨ ∀ gul, NaryBornL st' Q' a s gul) ∧
+      ∀ a s, Treap.get st'.cache.mono a = some s →
+        Treap.get st.cache.mono a = some s ∨ ∀ gul, MonoBornL st' Q' a s gul
+  full : ∀ st Q s f p st', InvJ st → GhostJ pk st Q → pk st (Ovum.full s f) = some (p, st') →
+    ∃ Q', GhostTabJ st' Q' ∧
+      (∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ SkaModel.needOf pk st' a false = some nd) ∧
+      (∀ a s, Q' a = some s → Q a = some s ∨ ∀ gul, NaryBornL st' Q' a s gul) ∧
+      ∀ a s, Treap.get st'.cache.mono a = some s →
+        Treap.get st.cache.mono a = some s ∨ ∀ gul, MonoBornL st' Q' a s gul
+  fast : ∀ st Q r q p st', InvJ st → GhostJ pk st Q → pk st (Ovum.fast r q) = some (p, st') →
+    ∃ Q', GhostTabJ st' Q' ∧
+      (Q' = (fun _ => none) ∨ (Q' = Q ∧ SkaModel.needOf pk st' = SkaModel.needOf pk st))
+
+/-- The step with the stronger births gives the step with FIN's births. -/
+theorem GhostKeepsL.toJ {pk : StX M H → Ovum → Option (Prod TM × StX M H)} (h : GhostKeepsL pk) :
+    GhostKeepsJ pk where
+  dire := fun st Q b m p st' hI hQ hp =>
+    let ⟨Q', hT, hn, hb, hm⟩ := h.dire st Q b m p st' hI hQ hp
+    ⟨Q', hT, hn, fun a s ha => (hb a s ha).imp id NaryBornL.toJ, fun a s ha => (hm a s ha).imp id MonoBornL.toJ⟩
+  full := fun st Q s f p st' hI hQ hp =>
+    let ⟨Q', hT, hn, hb, hm⟩ := h.full st Q s f p st' hI hQ hp
+    ⟨Q', hT, hn, fun a s ha => (hb a s ha).imp id NaryBornL.toJ, fun a s ha => (hm a s ha).imp id MonoBornL.toJ⟩
+  fast := h.fast
+
+/-- **(NARY-CODE) with the births that the converse takes**, NAMED, NOT PROVED: the hypothesis on the birth is
+`NaryBornL` at every gate.  Weaker than `NaryCodeJ` (more is assumed, `NaryCodeJ.toL`); it is the statement that
+the backward half can be proved against (`contractBwdG_naryB` takes `NaryOKBL` at every gate). -/
+def NaryCodeL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
+  ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvJ st → GhostJ pk st Q →
+    ∀ b s, Q b = some s → (∀ gul, NaryBornL st Q b s gul) → BellContractAt lib (SkaModel.needOf pk st) b false s
+
+/-- **(MONO-CODE) with the births that the converse takes**, NAMED, NOT PROVED. -/
+def MonoCodeL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
+  ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvJ st → GhostJ pk st Q →
+    ∀ b s, Treap.get st.cache.mono b = some s → (∀ gul, MonoBornL st Q b s gul) →
+      BellContractAt lib (SkaModel.needOf pk st) b true s
+
 /-! ## (NARY-CODE), (MONO-CODE) at the joint forms: the text proposed -/
 
 /-- **(NARY-CODE) at the joint forms**, NAMED, NOT PROVED: at a state of the pokes with the joint invariant and a
@@ -127,6 +214,16 @@ theorem NaryCode.toJ {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × S
 theorem MonoCode.toJ {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {gul : Noun}
     (h : MonoCode (gul := gul) lib pk) (hl : lib = libS) : MonoCodeJ lib pk :=
   fun st Q hI hQ b s hb hB => h st Q (hl ▸ hI.at gul) (hQ.at gul) b s hb (hB libS gul)
+
+/-- `NaryCodeJ` gives `NaryCodeL`. -/
+theorem NaryCodeJ.toL {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × StX M H)} (h : NaryCodeJ lib pk) :
+    NaryCodeL lib pk :=
+  fun st Q hI hQ b s hb hB => h st Q hI hQ b s hb (NaryBornL.toJ hB)
+
+/-- `MonoCodeJ` gives `MonoCodeL`. -/
+theorem MonoCodeJ.toL {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × StX M H)} (h : MonoCodeJ lib pk) :
+    MonoCodeL lib pk :=
+  fun st Q hI hQ b s hb hB => h st Q hI hQ b s hb (MonoBornL.toJ hB)
 
 /-! ## (NEED-KEEPS) at the joint invariant: a wrapper -/
 
@@ -170,6 +267,61 @@ theorem InvJ.folOK {st : CSt M TM (JX M Total.Regs) H (CRX M)} (h : InvJ st) (li
     @FolOK lib' ⟨⟩ (tabX fS st.long st.jets sccs scc inl).code gul :=
   @folOK_tabX lib' ⟨⟩ gul M _ _ st.long (h.invK lib') fS st.jets sccs scc inl
 
+/-- **(NEED-DET) at every gate** of the code table of a state with the joint invariant, at the needs of a joint
+ghost table: FIN's `needDet_real` (at every gate since `det_twelve` is) at the clause `ent` of the table. -/
+theorem InvJ.needDet {st : CSt M TM (JX M Total.Regs) H (CRX M)} (h : InvJ st)
+    {Q : Bell → Option (Straight TM)} (hQ : GhostTabJ st Q) (gul : Noun) :
+    NeedDet (gul := gul) (realOf st.long.code) (gneed Q) :=
+  needDet_real (h.invK libS) (hQ libS gul).ent
+
+/-- **(NEED-DET-T) at every gate**, the same way (FIN's `needDetT_real`). -/
+theorem InvJ.needDetT {st : CSt M TM (JX M Total.Regs) H (CRX M)} (h : InvJ st)
+    {Q : Bell → Option (Straight TM)} (hQ : GhostTabJ st Q) (gul : Noun) :
+    NeedDetT (gul := gul) (realOf st.long.code) (gneed Q) :=
+  needDetT_real (h.invK libS) (hQ libS gul).ent
+
+/-! ## The backward clause of (MONO-CODE) at the joint forms -/
+
+/-- **The backward clause of the contract of an entry by subject born at a state with the joint invariant and a
+joint ghost table, at every scry gate**: `contractBwdG_monoB` with every input from the joint forms but two named
+ones: `hNm` (a bell with code has a need by subject under the poke; FIN's, from `direAnswersN`) and `htr` (the
+clause on the traces at every gate, from RN1's law).  This is the backward half of `MonoCodeL` up to the content
+of mean frames (`ContractBwdG`; `ToneRel` at the end is not built). -/
+theorem monoBornL_contractBwd {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st : StX M H}
+    {Q : Bell → Option (Straight TM)} (hI : InvJ st) (hQ : GhostJ pk st Q)
+    (hNm : ∀ b nm, realOf st.long.code b = some nm → ∃ nd, SkaModel.needOf pk st b true = some nd)
+    {b : Bell} {nm : Nomm} {s : Straight TM} (hcb : realOf st.long.code b = some nm)
+    (hB : ∀ gul, MonoBornL st Q b s gul)
+    (htr : ∀ gul : Noun,
+      TraceInMonoL (gul := gul) (SkaModel.needOf pk st) (gneed Q) (realOf st.long.code) nm s)
+    {x : Noun} (hx : SkaModel.Fits b.less x) :
+    ContractBwdG libT (SkaModel.needOf pk st) x b.fol [x] s :=
+  contractBwdG_monoB (need := gneed Q) (code := realOf st.long.code)
+    (fun lib' => (hI.invK lib').codeOKS.toCodeOK)
+    (fun lib' gul => @RunSpec.Drv.CodeOKS.folOK lib' ⟨⟩ gul _ (hI.invK lib').codeOKS)
+    (hI.needDet hQ.tab) (hI.needDetT hQ.tab)
+    (fun b nd h => (hQ libS (A 0)).ask b nd h) hNm hcb
+    (fun gul => by obtain ⟨nm', hnm', h⟩ := hB gul; rw [hcb] at hnm'; cases hnm'; exact h)
+    htr hx
+
+/-- **The same of an entry by arguments, where the nomm of the birth is the nomm of the code table** (`hcb`).
+`NaryBornL` is at the INLINED nomm of the bell, so this covers a bell where `+inlined` changes nothing; the
+general case needs the clause with (INLINE) in the place of `hcb` (the report, section 16.7; not built). -/
+theorem naryOKBL_contractBwd {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st : StX M H}
+    {Q : Bell → Option (Straight TM)} (hI : InvJ st) (hQ : GhostJ pk st Q)
+    (hNm : ∀ b nm, realOf st.long.code b = some nm → ∃ nd, SkaModel.needOf pk st b true = some nd)
+    {b : Bell} {nm : Nomm} {s : Straight TM} (hcb : realOf st.long.code b = some nm)
+    (h : ∀ gul : Noun, NaryOKBL (gul := gul) (gneed Q) (realOf st.long.code) b nm s)
+    (htr : ∀ gul : Noun,
+      TraceInL (gul := gul) (SkaModel.needOf pk st) (gneed Q) (realOf st.long.code) b nm s)
+    {x : Noun} {vals : List Noun} (hx : SkaModel.Fits b.less x) (hs : split s.need x = some vals) :
+    ContractBwdG libT (SkaModel.needOf pk st) x b.fol vals s :=
+  contractBwdG_naryB (need := gneed Q) (code := realOf st.long.code)
+    (fun lib' => (hI.invK lib').codeOKS.toCodeOK)
+    (fun lib' gul => @RunSpec.Drv.CodeOKS.folOK lib' ⟨⟩ gul _ (hI.invK lib').codeOKS)
+    (hI.needDet hQ.tab) (hI.needDetT hQ.tab)
+    (fun b nd h => (hQ libS (A 0)).ask b nd h) hNm hcb h htr hx hs
+
 end QRet
 end SkaModel
 end Formalization
@@ -181,6 +333,22 @@ open Formalization.SkaModel.QRet in
 open Formalization.SkaModel.QRet in
 #print axioms needKeepsJ
 open Formalization.SkaModel.QRet in
+#print axioms NaryBornL.toJ
+open Formalization.SkaModel.QRet in
+#print axioms MonoBornL.toJ
+open Formalization.SkaModel.QRet in
+#print axioms GhostKeepsL.toJ
+open Formalization.SkaModel.QRet in
+#print axioms NaryCodeJ.toL
+open Formalization.SkaModel.QRet in
 #print axioms InvJ.codeOK
 open Formalization.SkaModel.QRet in
 #print axioms InvJ.folOK
+open Formalization.SkaModel.QRet in
+#print axioms InvJ.needDet
+open Formalization.SkaModel.QRet in
+#print axioms InvJ.needDetT
+open Formalization.SkaModel.QRet in
+#print axioms monoBornL_contractBwd
+open Formalization.SkaModel.QRet in
+#print axioms naryOKBL_contractBwd

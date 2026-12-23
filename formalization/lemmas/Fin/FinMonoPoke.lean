@@ -16,13 +16,17 @@ and two more premises (`InvP` of the state and (SURE-READ) of the start cache, w
 take).  The statements of the totality track are not changed; the proofs here repeat theirs and add the last part.
 
 * `unaryArmX_mono_eq`, `sccArmX_mono_eq`: the two arms of the instance leave `mono.cache` as it is;
-* `unaryArmX_runM`: `unaryArmX_run`, and the straight handed back is `MonoOK` of the nomm of `func` in the code
-  table, at the needs of the run's cache (`monoOK_of_unary_tabP`, `lemmas/Fin/FinMonoStart.lean`);
+* `MonoCert L j c0 l cf func s` (THE SPLIT, 2026-12-23): the certificate of an entry by subject at a run: the two
+  equations of the run and the statics, exactly the premises of `monoOK_of_unary_tabP`
+  (`lemmas/Fin/FinMonoStart.lean`) that name NO library and NO scry gate; `MonoCert.monoOK`: the gated fact (under
+  `InvP` and (SURE-READ) of the start cache, the straight is `MonoOK` of the nomm of `func` in the code table, at
+  the needs of the run's cache);
+* `unaryArmX_runM`: `unaryArmX_run`, and the certificate of the straight handed back;
 * `stepRunM`: `stepRun`, and every entry of `mono.cache` behind the compile step is an entry before it, or (the
-  step ran the driver) is `MonoOK` at the needs of the run's cache;
-* `pokeRunM`: `PokeRun` of the instance with that clause.
-
-At the default scry gate, as the files of `lemmas/Total` are.
+  step ran the driver) has its certificate at the run handed back;
+* `pokeRunM`: `PokeRun` of the instance with that clause.  Its premises are those of `pokeRunI`; its conclusion
+  names no library and no gate, so the run under its `∃` is obtained ONCE and read at every library and gate
+  (`QRet.ghostKeepsJ`, `lemmas/Fin/FinGhostJ.lean`).
 -/
 
 set_option linter.unusedVariables false
@@ -61,15 +65,39 @@ theorem sccArmX_mono_eq {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M TM (CRX
   · obtain ⟨w, -, rfl⟩ := Option.map_eq_some_iff.mp hu
     rfl
 
+/-- **The certificate of an entry by subject**: `s` is what `+compile-unary` of `func` hands back behind the run
+`l'` of the driver from the start cache `c0`, with the cache `cf` behind.  Exactly the premises of
+`QRet.monoOK_of_unary_tabP` (`lemmas/Fin/FinMonoStart.lean`) that name NO library and NO scry gate: the two
+equations of the run and the statics of the table and of the list.  The gated fact is `MonoCert.monoOK`. -/
+def MonoCert (L : LongB M) (j : JX M Regs) (c0 : Drv.Cache) (l' : List (List Bell × List Bell)) (cf : Drv.Cache)
+    (func : Bell) (s : Straight TM) : Prop :=
+  ∃ (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) (fuel : Nat)
+    (l : List (List Bell × List Bell)) (sc order : List Bell) (cq : Drv.Cache) (logq log' : List Drv.Ev),
+    l' = l ++ [(sc, order)] ∧ InlInv L j inl ∧ SccT L.code (sccX sccFuelX L sccs scc) ∧
+    (∀ so ∈ l ++ [(sc, order)], ∀ b ∈ so.1, b ∈ so.2) ∧
+    Drv.ListStat (tabX sccFuelX L j sccs scc inl) (l ++ [(sc, order)]) c0 ∧ Drv.CacheOK c0 ∧
+    Drv.compileAll (tabX sccFuelX L j sccs scc inl) fuel l c0 [] = some (cq, logq) ∧
+    Drv.compileUnary (tabX sccFuelX L j sccs scc inl) fuel sc order func cq logq = some (s, cf, log')
+
+/-- **The gated fact of a certificate**: under `InvP` of the state and (SURE-READ) of the start cache, at the
+section's library and scry gate, the straight of the certificate is `MonoOK` of the nomm of `func` in the code
+table, at the needs of the run's cache. -/
+theorem MonoCert.monoOK {L : LongB M} {j : JX M Regs} {c0 cf : Drv.Cache} {l' : List (List Bell × List Bell)}
+    {func : Bell} {s : Straight TM} (h : MonoCert L j c0 l' cf func s) (hP : QRet.InvP (gul := gul) L j)
+    (hr0 : ∀ b sur, Drv.get c0.sure b = some sur → Drv.SureReadAt (gul := gul) (realOf L.code) b sur) :
+    ∃ nm, realOf L.code func = some nm ∧ RunSpec.MonoOK (gul := gul) (Drv.tabNeed cf) (realOf L.code) nm s := by
+  obtain ⟨sccs, scc, inl, fuel, l, sc, order, cq, logq, log', -, hi, hT, hsame, hls, hc0, h, hu⟩ := h
+  exact QRet.monoOK_of_unary_tabP hP hi hT hsame hls hc0 hr0 h hu
+
 /-- **`+compile-unary` of the instance as a run, with the straight it hands back**: `unaryArmX_run`, and the
-straight is `MonoOK` of the nomm of `func` in the code table, at the needs of the run's cache. -/
-theorem unaryArmX_runM {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M TM (CRX M)}
-    {scc : M Bell Unit} {func : Bell} {fU : UnaFuel M Regs} (hP : QRet.InvP (gul := gul) L j) (hS : SccsOK L.code c.sccs)
+certificate of the straight at that run (`MonoCert`: no library, no scry gate). -/
+theorem unaryArmX_runM {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M TM (CRX M)}
+    {scc : M Bell Unit} {func : Bell} {fU : UnaFuel M Regs} (hI : InvB lib L) (hcov : CallsCover L.code)
+    (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags) (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hfc : (Treap.get L.code func).isSome = true) (hinl : InlInv L j c.rest.inl)
     (hn : NaryOK (Treap.tap c.nary)) (hw : WholeX L.code c.nary) (hc0 : Drv.CacheOK (cacheOf c))
-    (hd : SureDom (cacheOf c))
-    (hr0 : ∀ b sur, Drv.get (cacheOf c).sure b = some sur → Drv.SureReadAt (gul := gul) (realOf L.code) b sur) {h : H}
+    (hd : SureDom (cacheOf c)) {h : H}
     {u : (Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM (CRX M)}
     (hu : unaryArmX sccFuelX fU func scc L j h c = some u) :
     ∃ l cf, RunAt L j (cacheOf c) l cf ∧
@@ -78,11 +106,7 @@ theorem unaryArmX_runM {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M TM (CRX 
       (∀ x s, Drv.get (cacheOf u.2).nary x = some s → Drv.get (cacheOf c).nary x = some s ∨
         ((∃ so ∈ l, x ∈ so.1) ∧ Drv.get cf.nary x = some s ∧
           Drv.get (cacheOf u.2).sure x = Drv.get cf.sure x)) ∧
-      ∃ nm, realOf L.code func = some nm ∧ RunSpec.MonoOK (gul := gul) (Drv.tabNeed cf) (realOf L.code) nm u.1.1 := by
-  have hI := hP.invK.invB
-  have hcov := hP.cover
-  have hin := hP.callsIn
-  have hfl := hP.flags
+      MonoCert L j (cacheOf c) l cf func u.1.1 := by
   have hs : SccIs L.code (sccX sccFuelX L c.sccs scc) := sccX_is sccFuelX_ok hS hin hscc
   have hfm : func ∈ tapKeys scc :=
     (mem_tapKeys scc func).mpr ((has_iff scc func).mp ((hscc func).mpr ⟨CReach.refl _, CReach.refl _⟩))
@@ -144,17 +168,17 @@ theorem unaryArmX_runM {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M TM (CRX 
     rw [sccT_unique hT0 hT]
   rw [eT] at hls0 hcv0
   rw [← eo] at hls0 hcv0
-  exact QRet.monoOK_of_unary_tabP hP hinl hT (fun so hso => (hcv0 so hso).mem) hls0 hc0 hr0
-    (c := q.1.1) (log := q.1.2) (s := v.1) (c' := v.2.1) (log' := v.2.2) e hv
+  exact ⟨c.sccs, scc, c.rest.inl, fU func scc L j c,
+    planU (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (Treap.tap L.code).length func,
+    tapKeys scc, (ordX sccFuelX L j c.sccs scc func).2, q.1.1, q.1.2, v.2.2, by rw [eo], hinl, hT,
+    fun so hso => (hcv0 so hso).mem, hls0, hc0, e, hv⟩
 
 /-- **The compile step of a poke as a run, with `mono.cache`**: `stepRun`, and every entry of `mono.cache` behind
-the step is an entry before it, or (the step ran the driver) is `MonoOK` of the nomm of its bell in the code table,
-at the needs of the run's cache. -/
+the step is an entry before it, or (the step ran the driver) has its certificate at the run handed back
+(`MonoCert`).  The conclusion names no library and no scry gate. -/
 theorem stepRunM {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {RG : Regs → Prop}
     (opt : Straight TM → Option (Straight TM))
     {st : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXW (M := M) (H := H) libT RG st)
-    (hP : QRet.InvP (gul := gul) st.long st.jets)
-    (hRd : ∀ b sur, Drv.get (cacheOf st.cache).sure b = some sur → Drv.SureReadAt (gul := gul) (realOf st.long.code) b sur)
     {b : Bell} {m : Bool}
     {p : Straight TM × CSt M TM (JX M Regs) H (CRX M)} (h : compileStepF A opt st b m = some p) :
     p.2.long = st.long ∧ p.2.jets = st.jets ∧
@@ -168,8 +192,7 @@ theorem stepRunM {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {RG : R
           ((∃ so ∈ l, x ∈ so.1) ∧ Drv.get cf.nary x = some s ∧
             Drv.get (cacheOf p.2.cache).sure x = Drv.get cf.sure x)) ∧
         ∀ x s, Treap.get p.2.cache.mono x = some s → Treap.get st.cache.mono x = some s ∨
-          ∃ nm, realOf st.long.code x = some nm ∧
-            RunSpec.MonoOK (gul := gul) (Drv.tabNeed cf) (realOf st.long.code) nm s) := by
+          MonoCert st.long st.jets (cacheOf st.cache) l cf x s) := by
   have hb := step_code hA hI.inv.inv h
   have hbs : (Treap.get st.long.code b).isSome = true := by
     obtain ⟨e, he⟩ := hb
@@ -193,8 +216,7 @@ theorem stepRunM {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {RG : R
           ((∃ so ∈ l, x ∈ so.1) ∧ Drv.get cf.nary x = some s ∧
             Drv.get (cacheOf p0.2).sure x = Drv.get cf.sure x)) ∧
         ∀ x s, Treap.get p0.2.mono x = some s → Treap.get st.cache.mono x = some s ∨
-          ∃ nm, realOf st.long.code x = some nm ∧
-            RunSpec.MonoOK (gul := gul) (Drv.tabNeed cf) (realOf st.long.code) nm s)
+          MonoCert st.long st.jets (cacheOf st.cache) l cf x s)
   cases m with
   | true =>
     simp only [if_true] at hp0
@@ -205,9 +227,9 @@ theorem stepRunM {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {RG : R
     · obtain ⟨u, hu, hp0⟩ := Option.map_eq_some_iff.mp hp0
       cases hp0
       rw [hA.unary] at hu
-      obtain ⟨l, cf, hR, g1, g2, nm, hnm, hmo⟩ := unaryArmX_runM
-        (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hP hS' hcls hbs hJ.inl hJ.nary
-        hI.whole (cacheOK_of hI.inv) hI.dom hRd hu
+      obtain ⟨l, cf, hR, g1, g2, hmo⟩ := unaryArmX_runM
+        (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.scan.invB hJ.cover hJ.callsIn
+        hJ.flags hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
       refine ⟨g1, Or.inr ⟨l, cf, hR, g2, ?_⟩⟩
       intro x s hx
       have hx' : Treap.get (Treap.put u.2.mono b u.1.1) x = some s := hx
@@ -216,7 +238,7 @@ theorem stepRunM {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {RG : R
       · rw [if_pos hxb] at hx'
         cases hx'
         subst hxb
-        exact Or.inr ⟨nm, hnm, hmo⟩
+        exact Or.inr hmo
       · rw [if_neg hxb, unaryArmX_mono_eq hu] at hx'
         exact Or.inl hx'
   | false =>
@@ -238,18 +260,15 @@ theorem stepRunM {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {RG : R
       exact hx'
 
 /-- **(POKE-RUN) at the instance, with `mono.cache`**: the totality track's `PokeRun` (`pokeRunI`), and every
-entry of `mono.cache` behind a `%dire` or a `%full` poke is an entry before it, or (the poke ran the driver) is
-`MonoOK` of the nomm of its bell in the code table behind, at the needs of the run's cache.  Premises beside those
-of `pokeRunI`: `InvP` of the state behind, and (SURE-READ) of `sure.cache` before the poke at the code table
-behind. -/
+entry of `mono.cache` behind a `%dire` or a `%full` poke is an entry before it, or (the poke ran the driver) has
+its certificate at the run handed back (`MonoCert`).  The premises are those of `pokeRunI`; THE CONCLUSION NAMES
+NO LIBRARY AND NO SCRY GATE, so the run `l`, `c` under the `∃` is obtained once and the gated facts
+(`MonoCert.monoOK`) are read off it at every library and gate. -/
 theorem pokeRunM (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
     (hrf : env.registerFast = registerFastN) (st : CSt M TM (JX M Regs) H (CRX M)) (o : Ovum) (p : Prod TM)
     (st' : CSt M TM (JX M Regs) H (CRX M)) (hI : QRet.InvM (gul := gul) libT st)
     (ho : (∃ b m, o = Ovum.dire b m) ∨ ∃ s f, o = Ovum.full s f)
-    (hp : pokeSF (armsI A0 env fold frozen) (optArm passesH) st o = some (p, st'))
-    (hP' : QRet.InvP (gul := gul) st'.long st'.jets)
-    (hRd' : ∀ b sur, Drv.get (cacheOf st.cache).sure b = some sur →
-      Drv.SureReadAt (gul := gul) (realOf st'.long.code) b sur) :
+    (hp : pokeSF (armsI A0 env fold frozen) (optArm passesH) st o = some (p, st')) :
     GrowS st.long st.jets st'.long st'.jets ∧
     (∀ b s, Drv.get (cacheOf st.cache).nary b = some s →
       Drv.get (cacheOf st'.cache).nary b = some s ∧
@@ -262,16 +281,13 @@ theorem pokeRunM (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold f
           ((∃ so ∈ l, b ∈ so.1) ∧ Drv.get c.nary b = some s ∧
             Drv.get (cacheOf st'.cache).sure b = Drv.get c.sure b)) ∧
         ∀ x s, Treap.get st'.cache.mono x = some s → Treap.get st.cache.mono x = some s ∨
-          ∃ nm, realOf st'.long.code x = some nm ∧
-            RunSpec.MonoOK (gul := gul) (Drv.tabNeed c) (realOf st'.long.code) nm s) := by
+          MonoCert st'.long st'.jets (cacheOf st.cache) l c x s) := by
   rcases ho with ⟨b, m, rfl⟩ | ⟨s, f, rfl⟩
   · simp only [pokeSF] at hp
     obtain ⟨p1, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
     cases hp2
     obtain ⟨e1, e2, -, -⟩ := stepRun (stepArms_I A0 env fold frozen) _ hI.w hp1
-    rw [e1, e2] at hP'
-    rw [e1] at hRd'
-    obtain ⟨-, -, g1, g2⟩ := stepRunM (stepArms_I A0 env fold frozen) _ hI.w hP' hRd' hp1
+    obtain ⟨-, -, g1, g2⟩ := stepRunM (stepArms_I A0 env fold frozen) _ hI.w hp1
     rw [e1, e2]
     exact ⟨⟨fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl⟩, g1, g2⟩
   · simp only [pokeSF] at hp
@@ -290,14 +306,13 @@ theorem pokeRunM (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold f
     · obtain ⟨p1, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
       cases hp2
       obtain ⟨e1, e2, -, -⟩ := stepRun (stepArms_I A0 env fold frozen) _ hI1 hp1
-      rw [e1, e2] at hP'
-      rw [e1] at hRd'
-      obtain ⟨-, -, g1, g2⟩ := stepRunM (stepArms_I A0 env fold frozen) _ hI1 hP' hRd' hp1
+      obtain ⟨-, -, g1, g2⟩ := stepRunM (stepArms_I A0 env fold frozen) _ hI1 hp1
       rw [e1, e2]
       exact ⟨hG, g1, g2⟩
 
 end Formalization.SkaModel.Total
 
+#print axioms Formalization.SkaModel.Total.MonoCert.monoOK
 #print axioms Formalization.SkaModel.Total.unaryArmX_runM
 #print axioms Formalization.SkaModel.Total.stepRunM
 #print axioms Formalization.SkaModel.Total.pokeRunM
