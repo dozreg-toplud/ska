@@ -11,3 +11,41 @@
     extra=['Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'listNoun_nil_l2'],
     open='fun_induction Opt.rewriteJump bl k j <;> (try rename_i ih) <;> intro r he gul tr <;> (try (simp only [Option.bind_eq_some_iff] at he; obtain ⟨⟨par, body, fin⟩, hn, he⟩ := he; cases fin <;> (try dsimp only at he) <;> (repeat\' split at he) <;> (try (have hih := ih _ _ he gul tr))))',
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))']),
+# SECOND TASK (2026-12-23): the arms that read or edit the state of the analysis, at the treap `FinMap`.
+'s8/git-g/$': dict(model='Ana.gitG', recursive=False, extra=['gutI_l2', 'gutT_bunt'], hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+'s8/mi/gut/$': dict(model='Ana.gutMi', recursive=False, extra=['gutN_l2', 'gutT_nil'], hyps=['(hl2 : slot? 16383 ctx = some Pill.layer2)']),
+'s8/mi/put/$': dict(model='Ana.putMi', recursive=False, extra=['entryNoun_mk', 'putE_l2', 'putN_l2', 'identNoun_mk'], hyps=['(hl2 : slot? 16383 ctx = some Pill.layer2)']),
+'s8/memo-final-entry/$': dict(model='Ana.memoFinalEntry', recursive=False, extra=['identNoun_mk', 'fs_empty'], hyps=['(hlib : slot? 7 ctx = some Pill.lib)']),
+# the two arms whose Nock lemmas/Compiler runs already (`heSock_l2`, `inlineable_l2`): `open` closes the goal
+# (`rounds=0`: the loop of the script fails on no goal)
+'s8/he-sock/$': dict(model='heSock', rounds=0, imports=['lemmas.Link.Mold.Ana'],
+    open='intro gul tr; exact heSock_l2 lib hl1 (den_at (mkStore_ok _) hctx (by kernel_rfl)) hlib big smol gul tr',
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hlib : slot? 7 ctx = some Pill.lib)']),
+'s8/inlineable/$': dict(model='SkaModel.inlineable', rounds=0, imports=['lemmas.Link.Mold.Ana'], open='intro gul tr; exact inlineable_l2 lib ctx fol gul tr'),
+# the product is `c`, the pair of the two maps
+'s8/cole-put/$': dict(model='colePutM', extra=['putRing_l2', 'juPutRing_l2'], recursive=False, call='colePutM b r ⟨call, back⟩', imports=['lemmas.Link.Mold.Ana'],
+    renc='(C (Ana.Treap.toNoun id {0}.call) (Ana.Treap.toNoun Ana.Treap.setNoun {0}.back))', rtype='ColeM Bell Noun',
+    open='simp only [colePutM_call, colePutM_back]; intros',
+    hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+# the loop of `+git:mi` (its context is the core `mi`: the library at 15), then the gate; the table wants `gut`,
+# `knit-anno`, `patch-prod` before them
+'s8/mi/git/$/^0/$': dict(model='gitLoopR', call='gitLoopR s entries', partial=True, extra=['annoNoun_eq', 'identNoun_mk'],
+    hyps=['(hlib : slot? 15 ctx = some Pill.lib)']),
+'s8/mi/git/$': dict(model='Ana.gitMi', partial=True, recursive=False, inline=['gitLoopR_eq'], extra=['tapGit_l2'],
+    hyps=['(hl2 : slot? 16383 ctx = some Pill.layer2)', '(hlib : slot? 15 ctx = some Pill.lib)']),
+# `ht`: the noun at 510 of the context is the arm `he-threshold`, data the bell does not know (32 in the pill,
+# `Compiler.ana_threshold`): a binder of the model with the place where it stands
+'s8/recursive-call/$': dict(model='recursiveCall', rounds=0, recursive=False, partial=True, imports=['lemmas.Link.Mold.Ana'],
+    binders='(thr : Nat) (kid : Ana.Ident) (stk : List Ana.Ident) (g : Ana.Callgraph FinMap)',
+    sample='(C (Ana.identNoun kid) (C (listNoun Ana.identNoun stk) (Ana.Treap.toNoun Ana.FDatum.toNoun g)))',
+    call='recursiveCall heSock thr kid stk (Ana.gCore g)',
+    open='intro r he gul tr; exact recursiveCall_l2 lib thr ht hl1 hl2 hlib (den_at (mkStore_ok _) hctx (by kernel_rfl)) (den_at (mkStore_ok _) hctx (by kernel_rfl)) (den_at (mkStore_ok _) hctx (by kernel_rfl)) (den_at (mkStore_ok _) hctx (by kernel_rfl)) kid stk g r he gul tr',
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)', '(ht : slot? 510 ctx = some (A thr))']),
+# two arms of the inner core of `+ska-callgraph` (their context is that core, the analysis core at its 31), by the hand
+# runs `pop_l2`, `dirty_l2` (lemmas/Link/Mold/CgCore.lean)
+'s8/ska-callgraph/$/^0/pop/$': dict(model='Ana.pop', rounds=0, recursive=False, partial=True, imports=['lemmas.Link.Mold.CgCore'],
+    open='intro r he gul tr; exact pop_l2 lib hl2 (den_at (mkStore_ok _) hctx (by kernel_rfl)) (den_at (mkStore_ok _) hctx (by kernel_rfl)) id st_ r he gul tr',
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+'s8/ska-callgraph/$/^0/dirty/$': dict(model='Ana.dirty', rounds=0, recursive=False, imports=['lemmas.Link.Mold.CgCore'],
+    open='intro gul tr; exact dirty_l2 lib hl2 hl1 (den_at (mkStore_ok _) hctx (by kernel_rfl)) m st_ gul tr',
+    hyps=['(hl1 : slot? 262143 ctx = some Pill.layer1)', '(hl2 : slot? 131071 ctx = some Pill.layer2)']),
