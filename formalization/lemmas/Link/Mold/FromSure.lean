@@ -9,8 +9,9 @@ import lemmas.Pill.Facts
 
 A PORT of the dead `lemmas/Compiler/CompFrom.lean` (`cf_loop`, `cf_peg_gate`, `comp_from_sure`: the scripts are
 unchanged) from `CSet` to `LS`, on a context `ctx` of which only the core of layer 2 at `1048575` is known, with
-`runIn_l2` of track LIB for `+run:in`.  The side condition `h0`: no look is `0`.  There `(peg axe 0)` does not return
-and the model's `pegF axe 0` is `0`.
+`runIn_l2` of track LIB for `+run:in`.  The side condition `h0` of `from_sure_gate`: no look is `0`.  There
+`(peg axe 0)` does not return, and since 2026-12-23 (track GRD) the model's `fromSure` is `none` there too, so a
+return of the model gives `h0` (`fromSure_nz`) and the link of the arm carries no hypothesis about the looks.
 -/
 
 namespace Formalization
@@ -89,6 +90,7 @@ theorem from_sure_gate (lib : Lib) (hc : slot? 1048575 ctx = some layer2) (axe :
       = (fromSure axe sur).map sureNoun := by
   obtain ⟨ned, lok⟩ := sur
   simp only at h0
+  have hz : ¬ (0 ∈ HoonSet.toList lok) := fun h => h0 0 h rfl
   have hrun : ∀ (B : Noun), 1 ≤ axe →
       nock (C in.run.battery (C (C fsPegBat (C (A 0) (C B (C (C (A axe) (C (needNoun ned)
         (HoonSet.toNoun lok))) ctx)))) (C in.battery (C (HoonSet.toNoun lok) layer2)))) in.run.battery
@@ -108,37 +110,48 @@ theorem from_sure_gate (lib : Lib) (hc : slot? 1048575 ctx = some layer2) (axe :
   cases ned with
   | none =>
     by_cases a1 : axe = 1
-    · subst a1; simp [nock_exec, fromSure, needNoun, Tag.none]
+    · subst a1; simp [nock_exec, fromSure, hz, needNoun, Tag.none]
     have ha1 : ¬ (1 = axe) := fun h => a1 h.symm
     cases hi : HoonSet.isEmpty lok with
     | true =>
       have hn := (ls_isEmpty_noun lok).1 hi
-      simp [nock_exec, fromSure, needNoun, Tag.none, hn, ha0, ha1, a0, a1, hi, fs_setOne, sureNoun]
+      simp [nock_exec, fromSure, hz, needNoun, Tag.none, hn, ha0, ha1, a0, a1, hi, fs_setOne, sureNoun]
     | false =>
       have hn : ¬ (A 0 = HoonSet.toNoun lok) := fun h => by
         rw [(ls_isEmpty_noun lok).2 h.symm] at hi; cases hi
       simp only [needNoun, Tag.none, fsPegBat] at hr
-      simp [nock_exec, fromSure, needNoun, Tag.none, hn, ha0, ha1, a0, a1, hi, hc, in_arm,
+      simp [nock_exec, fromSure, hz, needNoun, Tag.none, hn, ha0, ha1, a0, a1, hi, hc, in_arm,
         in.arm_at, in.run.arm_at, fs_run_in_arm, hr, sureNoun]
   | pair p q =>
     obtain ⟨a, b, hp⟩ : ∃ a b, needNoun p = C a b := by cases p <;> exact ⟨_, _, rfl⟩
     simp only [needNoun, fsPegBat, hp] at hr hl'
-    simp [nock_exec, fromSure, needNoun, hp, ha0, a0, hc, in_arm, in.arm_at, in.run.arm_at,
+    simp [nock_exec, fromSure, hz, needNoun, hp, ha0, a0, hc, in_arm, in.arm_at, in.run.arm_at,
       fs_run_in_arm, hr, hl', sureNoun]
   | both r h t =>
     simp only [needNoun, fsPegBat, Tag.both] at hr hl'
-    simp [nock_exec, fromSure, needNoun, Tag.both, Tag.none, ha0, a0, hc, in_arm, in.arm_at,
+    simp [nock_exec, fromSure, hz, needNoun, Tag.both, Tag.none, ha0, a0, hc, in_arm, in.arm_at,
       in.run.arm_at, fs_run_in_arm, hr, hl', sureNoun]
   | this r =>
     simp only [needNoun, fsPegBat, Tag.this] at hr hl'
-    simp [nock_exec, fromSure, needNoun, Tag.this, Tag.none, ha0, a0, hc, in_arm, in.arm_at,
+    simp [nock_exec, fromSure, hz, needNoun, Tag.this, Tag.none, ha0, a0, hc, in_arm, in.arm_at,
       in.run.arm_at, fs_run_in_arm, hr, hl', sureNoun]
   | lax g r h t =>
     simp only [needNoun, fsPegBat, Tag.lax] at hr hl'
-    simp [nock_exec, fromSure, needNoun, Tag.lax, Tag.none, ha0, a0, hc, in_arm, in.arm_at,
+    simp [nock_exec, fromSure, hz, needNoun, Tag.lax, Tag.none, ha0, a0, hc, in_arm, in.arm_at,
       in.run.arm_at, fs_run_in_arm, hr, hl', sureNoun]
+
+/-- Where the model's `+from-sure` returns, no look is `0` (the guard of `fromSure`). -/
+theorem fromSure_nz {axe : Nat} {sur r : Sure LS} (he : fromSure axe sur = some r) :
+    ∀ y ∈ HoonSet.toList sur.lok, y ≠ 0 := by
+  intro y hy hy0
+  subst hy0
+  unfold fromSure at he
+  by_cases ha : axe = 0
+  · rw [if_pos ha] at he; cases he
+  · rw [if_neg ha, if_pos hy] at he; cases he
 
 end Link
 end Formalization
 
 #print axioms Formalization.Link.from_sure_gate
+#print axioms Formalization.Link.fromSure_nz
