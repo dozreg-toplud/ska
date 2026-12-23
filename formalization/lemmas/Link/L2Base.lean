@@ -325,6 +325,32 @@ macro_rules
   | `(tactic| l2_norm [$ts,*]) => `(tactic|
       ((try l2_hyps) <;> (repeat ((simp +zetaDelta [-Bool.forall_bool, $ts,*] at *) <;> (try l2_hyps)))))
 
+open Lean Elab Tactic Meta in
+/-- **The hypotheses opened once more, where the loop stands still at an open run** (the last alternative of the
+loop; asked by track PS and helpers k11, k13, 2026-12-23).  After a case split inside the loop the model's
+hypotheses of the case are not in the form the callee steps read (`StateT.bind (emit ..) (fun os => emit ..) w =
+some rs` unsplit, `(if c then re else pure x) w = some r` with `c` now decided), so the run stops at a callee
+whose fact finds no `model args g = some r`.  This step is `simp +zetaDelta [..] at h..` over the hypotheses that
+are no `∀` (the facts of the callees and the induction hypotheses keep their text), then `l2_hyps`.  It fails
+where the target holds no run, and where nothing moves (so the loop ends).
+
+NO `*` in the simp set: hypotheses are opened by the lemmas given, never rewritten by each other (`simp only [*]
+at *` turned two equal `drop = false` facts into `True`, and the link of the next callee lacked the mode). -/
+elab "l2_stuck " "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  unless (t.find? fun e => e.isConstOf ``Formalization.SkaModel.minkR
+      || e.isConstOf ``Formalization.SkaModel.tbind).isSome do
+    throwError "l2_stuck: the goal holds no run"
+  let mut hs : Array Term := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    if ty.isForall then continue
+    unless ← isProp ty do continue
+    hs := hs.push (← Term.exprToSyntax d.toExpr)
+  if hs.isEmpty then throwError "l2_stuck: no hypothesis to open"
+  evalTactic (← `(tactic| ((simp +zetaDelta [-Bool.forall_bool, $ts,*] at $hs*) <;> (try l2_hyps))))
+
 /-- **Decide a test that the Nock makes and the hypotheses do not settle as written**: an `if c then _ else _` of
 the goal whose condition is closed is split into the two cases of `c` (the hypotheses then settle one of them). -/
 elab "l2_split_if" : tactic => Lean.Elab.Tactic.withMainContext do
