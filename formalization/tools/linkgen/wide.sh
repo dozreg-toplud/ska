@@ -38,6 +38,9 @@
 #                 default when that file exists).  WIDE_WRAP=scope forces the script's own scope.
 #   WIDE_SHARDS   "NT NR" (default "24 16": the shards of the table's tree and of the rows)
 #   WIDE_STAGES   the stages of `build` (default "BASE STORE TREE OK TABLE LINKS")
+#
+# TO REPEAT THE AUDIT FROM A CLEAN ARCHIVE (python3, elan's lake, 24 GB free; no other input):
+#     git archive HEAD formalization | tar -x -C DIR  &&  cd DIR/formalization  &&  tools/linkgen/wide.sh all
 set -u
 H=$(dirname "$(readlink -f "$0")")
 F=$(readlink -f "$H/../..")
@@ -52,6 +55,9 @@ OUT=lemmas/Link/Gen/$NAME
 LOG=$F/out-wide-$NAME.txt
 HEAVY=/home/kirill/work/ska-scratch/formalization-keep/tools/heavy.sh
 TOOLS="tools/linkgen/gen.py tools/linkgen/check.py tools/linkgen/skalib.py tools/nouns.py tools/pillarms/pilltab.py tools/linkgen/skadump.hoon"
+
+# lake and lean: the toolchain of elan when they are not on the PATH (a login by ssh)
+command -v lake > /dev/null 2>&1 || export PATH="$HOME/.elan/bin:$PATH"
 
 case "$NAME" in Wide|X*) ;; *) echo "wide.sh: WIDE_NAME must be Wide or begin with X (a scratch table)"; exit 2;; esac
 if [ "$NAME" = Wide ] && [ -n "$ARMS" ]; then echo "wide.sh: a slice (WIDE_ARMS) needs WIDE_NAME=X.."; exit 2; fi
@@ -213,7 +219,7 @@ dump() {
   rm -rf "$tmp"; return $e
 }
 
-[ $# -ge 1 ] || { sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,45p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 for step in "$@"; do
   case $step in
     gen) inputs && gen || exit 1;;
