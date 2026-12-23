@@ -560,7 +560,7 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok (hreg x hx).1) rfl rfl rfl))
     (fun x hx => simple_flat_unused hflat hok0 hG0 hsn (hreg x hx).2
       (Unused.reSet.1 (Unused.of_ge hok (hreg x hx).1)))
-  refine ⟨hpb, Post.then_rew hM Pq Pk, ?_, gb⟩
+  refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hW1 : WOld w (rew sx sa.g.re) (nz.laz :: rs.map (·.1)) :=
     ⟨fun k x hk => hW.store k x hk, fun e he => by
