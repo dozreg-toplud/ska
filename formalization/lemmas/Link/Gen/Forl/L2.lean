@@ -60,7 +60,7 @@ theorem «s6/comp/$/emir».l2 (lib : Lib) {bat pay fr : Noun} (g : Gen (TreapMap
   all_goals (try rw [emir_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/comp/$/emir/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3, putBy_l2, putByT_l2, blob_fold, genNoun_fold])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/comp/$/emir/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3, putBy_l2, putByT_l2, blob_fold, genNoun_fold] | (l2_peek <;> (try l2_norm [fol3, putBy_l2, putByT_l2, blob_fold, genNoun_fold, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right', true_and, and_true]) <;> try l2_simp [«s6/comp/$/emir/$».nomm, fol0_fold, fol1_fold, fol2_fold, fol3, putBy_l2, putByT_l2, blob_fold, genNoun_fold]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [fol3, putBy_l2, putByT_l2, blob_fold, genNoun_fold])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [fol3, putBy_l2, putByT_l2, blob_fold, genNoun_fold]))
   all_goals (try grind)
 
 theorem «s6/comp/$/emir».call (lib : Lib) {bat pay fr : Noun} {g : Gen (TreapMap Hoon.mugF)} {o : Nat} {blob : Blob} {r : (Unit) × Gen (TreapMap Hoon.mugF)} {x : Noun}
@@ -91,7 +91,7 @@ theorem «s6/comp/$/emit».l2 (lib : Lib) {bat pay fr : Noun} (g : Gen (TreapMap
   all_goals (try rw [emit_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/comp/$/emit/$».nomm, fol0_fold, fol1_fold, fol2_fold, blob_fold, genNoun_fold])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/comp/$/emit/$».nomm, fol0_fold, fol1_fold, fol2_fold, blob_fold, genNoun_fold] | (rw [«s6/comp/$/emir».call lib (by den_door) (by first | rfl | assumption) (by first | assumption | (simp [nock_exec, *]; done)) (by assumption) (by first | rfl | (simp [genNoun_fold, blob_fold]; done))]) | (l2_peek <;> (try l2_norm [blob_fold, genNoun_fold, oo, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right', true_and, and_true]) <;> try l2_simp [«s6/comp/$/emit/$».nomm, fol0_fold, fol1_fold, fol2_fold, blob_fold, genNoun_fold]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [blob_fold, genNoun_fold])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [blob_fold, genNoun_fold]))
   all_goals (try grind)
 
 theorem «s6/comp/$/emit».call (lib : Lib) {bat pay fr : Noun} {g : Gen (TreapMap Hoon.mugF)} {blob : Blob} {r : (Nat) × Gen (TreapMap Hoon.mugF)} {x : Noun}
@@ -122,7 +122,7 @@ theorem «s6/comp/$/forl».l2 (lib : Lib) {bat pay fr : Noun} (g : Gen (TreapMap
   all_goals (try rw [forl_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/comp/$/forl/$».nomm, fol0_fold, fol1_fold, fol2_fold, blob_fold, genNoun_fold])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/comp/$/forl/$».nomm, fol0_fold, fol1_fold, fol2_fold, blob_fold, genNoun_fold] | (rw [«s6/comp/$/emit».call lib (by den_door) (by first | rfl | assumption) (by first | assumption | (simp [nock_exec, *]; done)) (by assumption) (by first | rfl | (simp [genNoun_fold, blob_fold]; done))]) | (l2_peek <;> (try l2_norm [blob_fold, genNoun_fold, re, jmp0, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right', true_and, and_true]) <;> try l2_simp [«s6/comp/$/forl/$».nomm, fol0_fold, fol1_fold, fol2_fold, blob_fold, genNoun_fold]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [blob_fold, genNoun_fold])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [blob_fold, genNoun_fold]))
   all_goals (try grind)
 
 theorem «s6/comp/$/forl».call (lib : Lib) {bat pay fr : Noun} {g : Gen (TreapMap Hoon.mugF)} {r_ : Nat} {o : Nat} {r : (Nat × Nat) × Gen (TreapMap Hoon.mugF)} {x : Noun}
