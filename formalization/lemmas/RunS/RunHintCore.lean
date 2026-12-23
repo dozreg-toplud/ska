@@ -262,7 +262,11 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
       simp [lazyRegs, about, entries, Sure.bunt, hned, flattenNeed]
     have ok' := pastS_ok hok nf.th region ht ha hG.th_soft
     have P : PostN s (pastS s nf.th region) nf.laz nf.th region ⟨⟨Sure.bunt, nf.laz.ents⟩, jmp0 s.g.bo⟩ :=
-      ⟨hop_post (hSh := fun hS => BlkShape.same (s := emitS s ⟨[], [], Termin.hop nf.th⟩)
+      ⟨hop_post (hV := fun _ => Total.VwN.endEq (sb := emitS s ⟨[], [], Termin.hop nf.th⟩)
+          (Total.VwN.hopKeep (s1 := s) (s0 := s) rfl rfl rfl rfl rfl hok ha ht
+            (fun e he => eo ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)) rfl
+            (fun r hr => by rw [hned] at hr; simp [flattenNeed] at hr)) rfl rfl rfl rfl)
+        (hSh := fun hS => BlkShape.same (s := emitS s ⟨[], [], Termin.hop nf.th⟩)
           (hS.emitHop hok.toLab [] ha ht (par_nil_of_unp hG.th_blk) hG.cel.thC) rfl)
         (hK := fun o ho h => (h.emitS_old ho ⟨[], [], Termin.hop nf.th⟩).same rfl)
         (hPK := fun o ho h => (h.emitS_old ho ⟨[], [], Termin.hop nf.th⟩).same rfl)
