@@ -99,10 +99,16 @@ macro_rules
 
 /-- **The simp set that runs a nomm** on a subject of known shape: the semantics, the generated pieces of the
 nomm (`link_gen`), the Nock operators, the hint tags, and whatever the arm adds (its nomm, the encoders of its
-arguments, the facts about its callees). -/
+arguments, the facts about its callees).
+
+`-implicitDefEqProofs`: the step from the folded run `nommG lib gul t x NOMM` to the expanded one is by
+definitional rules only, and with the default (`implicitDefEqProofs := true`) `simp` leaves no proof term for it:
+the kernel then checks "folded run = expanded run" by its own evaluation at the end of the theorem (`+forl`:
+6.6 GB and 33 s there, 1.8 GB and 0.8 s with the proof term written out; track PS, 2026-12-23). The goal after
+the step is the same either way. -/
 syntax "l2_simp" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
-  | `(tactic| l2_simp [$ts,*]) => `(tactic| simp [nommG, link_gen, nock_exec, mink_exec, eqCode, stopTag,
+  | `(tactic| l2_simp [$ts,*]) => `(tactic| simp -implicitDefEqProofs [nommG, link_gen, nock_exec, mink_exec, eqCode, stopTag,
       Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot, flag, $ts,*, *])
 
 /-- At most `n` rounds of a step; it ends at the first round where the step fails (no goal moves). -/
