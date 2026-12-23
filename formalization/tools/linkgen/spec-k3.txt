@@ -71,7 +71,7 @@
 # `+sound-far`: the twin `soundFarH` of lemmas/Link/Mold/CodeTab.lean (one recursion, as the Hoon), `soundFar_eq`
 's6/sound-far/$': dict(model='soundFar', call='soundFar cod.nomm dep nom ned', partial=True, recursive=False,
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'],
-    open='rw [soundFar_eq]; fun_induction soundFarH cod.nomm dep nom ned <;> intro r he gul tr <;> (try contradiction) <;> (try (simp only [Option.bind_eq_some_iff] at he)) <;> (try (repeat l2_cases_hyp)) <;> (repeat (first | (unfold andB at *) | (split at *))) <;> (try (simp only [Option.some.injEq, reduceCtorEq, CodeTab.nomm, Option.map_eq_some_iff] at *)) <;> (try contradiction) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars) <;> (try (have h_got := gotCode_l2 lib cod _ _ ‹Treap.get cod _ = some _›))'),
+    open='rw [soundFar_eq]; fun_induction soundFarH cod.nomm dep nom ned <;> intro r he gul tr <;> (try contradiction) <;> (try (simp only [Option.bind_eq_some_iff] at he)) <;> (try (repeat l2_cases_hyp)) <;> (repeat (first | (unfold andB at *) | (split at *))) <;> (try (simp only [Option.some.injEq, reduceCtorEq, CodeTab.nomm, Option.map_eq_some_iff] at *)) <;> (try contradiction) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars) <;> (try (have h_got := gotCode_l2 lib cod _ _ ‹Ana.Treap.get cod _ = some _›))'),
 # `+laze-split-sure`: the roll of `+split-sure` again (`splitStep`, one text), the sure need of a shape
 # (its gate is the bell of `+split-sure`'s gate, under that name: `split-sure/$/^0/$` in the table)
 's6/comp/$/laze-split-sure/$': dict(model='lazeSplitSure', partial=True, recursive=False, inline=['splitLokS_eq'],
