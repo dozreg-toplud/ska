@@ -1191,7 +1191,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
           rw [hKdef] at hp
           have := hwk.defsK x p hp d hd
           rw [hregs] at this; exact this)) (Nat.le_refl _) (fun _ _ h => h),
-      Once.bunt _, OwnP.ofAll hok (OwnAll.sameF rfl ?bfr) (fun _ => rfl) (fun q hq => by cases hq)⟩,
+      Once.bunt _, OwnP.ofAll hok (OwnAll.sameF rfl ?bfr) (fun _ => rfl) (fun q hq => by cases hq), fun hT _ _ => hT.n _ _ _ _ _⟩,
       (Jmps.emit sa (T := fun t => t = tt) ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun t ht => by
         simp [finTargets] at ht; exact Or.inr ht)).trans (T' := NoT)
         (Jmps.prepU (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp) (Nat.le_succ _)
