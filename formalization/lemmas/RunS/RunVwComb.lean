@@ -14,6 +14,9 @@ clauses (`RunVwDef.lean`).  This file has what a compositional site pays with:
   state the first handed back.
 * **`VwF.then`**: a call toward a flat goal, then a call toward what it handed back.
 * `VwN.same` (a step that changes no block), `VwF.base` (the base state with `re-gen` set forward).
+* **`VwN.emit`**, **`VwF.emit`** (from `vw_emit`): `+emit` of one block whose jumps pass no argument, all three
+  clauses.
+* `VwN.inc`: the worked example, the block of `[%4 p]` (paid at `four_next` of `RunOpsNext.lean`).
 * `PostN0.entL`, `PostN0.softWas`, `PostN0.regsL`: the three facts of the first call that `VwN.then` takes, read
   off the law; `Post.entL`, `Post.regsL` for `VwF.then`.
 * **`PostN0.vwThen`**, **`Post.vwThen`**: the two compositions as the sites use them.
@@ -32,6 +35,7 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs)
 open Formalization.SkaModel.TotOpt.Opt (ReadAt)
+open Lazy
 
 /-- The view reads the blocks, the proxies, the calls and the soft labels of a state, and nothing else. -/
 theorem viewE_eq {ents : List (LazyEnt LS)} {s s' : GenSf TM} (hbl : s'.g.blocks = s.g.blocks)
@@ -140,6 +144,146 @@ theorem VwF.base {sa sa' sb : GenSf TM} {H : List Nat} {nex : NextL LS} (h : VwF
   · exact h.src F (hF' F hF) (fun e he r hr => Nat.lt_of_lt_of_le (hFr e he r hr) hre)
       (by rw [hV]; exact SrcNDv.eq hc hso h0)
 
+/-! ## One new block whose jumps pass no argument (`+emit`) -/
+
+/-- **The three clauses of `+emit` of one block `b` whose jumps pass no argument**, for a list `F` of entries in
+flight: from the state `s1`, whose view is the view of `s0` (`s0` is `s1`, or `s1` with `re-gen` grown), to
+`emitS s0 b`.  (LIVE-REL) toward the heads `H` with the registers `gs`, handing back the new label with `sr`
+(`LiveRel.emitOf`); (ARG-ND) is kept and (ARG-NS) holds toward the new label for any registers (`ArgND.emit`,
+`ArgNS.emit_new`); (SRC-ND) is kept (`SrcNDv.step`: a new block is below no block of a bond). -/
+theorem vw_emit {s1 s0 : GenSf TM} {b : Blob} {H gs sr : List Nat} {F : List (LazyEnt LS)}
+    (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond) (hso : s0.soft = s1.soft)
+    (hsp : s0.sofp = s1.sofp) (hbo : s0.g.bo = s1.g.bo) (hok0 : StOK s0) (h0 : s0.g.bo ≠ 0)
+    (hF : FlightOK s1 F)
+    (hself : ∀ t ∈ finTargets b.fin, t < s0.g.bo) (hargs : ∀ j ∈ getJmps b.fin, j.args = [])
+    (hread : ∀ i r, ReadAt (renBlob (unproxy s0.g.cond) b) i r → r ∉ (renBlob (unproxy s0.g.cond) b).par →
+      r ∉ ((renBlob (unproxy s0.g.cond) b).body.take i).filterMap aliasDst → r ∈ sr)
+    (htgt : ∀ t ∈ finTargets b.fin, t ∈ H)
+    (hdef : ∀ r ∈ gs, r ∉ blockDefs (renBlob (unproxy s0.g.cond) b) → r ∈ sr) :
+    LiveRel (viewE F s1) (viewE F (emitS s0 b)) H gs [s0.g.bo] sr ∧
+      (ArgND (viewE F s1) → ArgND (viewE F (emitS s0 b))) ∧
+      (∀ X : List Nat, ArgNS (viewE F (emitS s0 b)) s0.g.bo X) ∧
+      (SrcNDv (viewE F s1) s1 → SrcNDv (viewE F (emitS s0 b)) (emitS s0 b)) := by
+  have hlab := hok0.lab
+  have hhead : ∀ o c, HoonMap.get s0.soft o = some c → c.head ≠ s0.g.bo := fun o c hc' => by
+    obtain ⟨bh, hbh, _, _⟩ := (hok0.dom.shape o c hc').head
+    exact Nat.ne_of_lt (hlab _ _ hbh).1
+  have hV : ∀ ents, viewE ents s0 = viewE ents s1 := fun ents => viewE_eq hbl hc hso hsp
+  have hF0 : FlightOK s0 F := fun e he => by rw [hbo]; exact hF e he
+  have hG' : ∀ k, viewE F (emitS s0 b) k =
+      if k = s0.g.bo then some (renBlob (unproxy s0.g.cond) b) else viewE F s1 k := by
+    intro k
+    by_cases hk : k = s0.g.bo
+    · rw [if_pos hk, hk]
+      exact viewE_emitS_new F s0 b h0 (entOwn_nil (fun e he => Nat.ne_of_lt (hF0 e he))) (entSoft_nil hhead)
+        (reqOps_nil hhead)
+    · rw [if_neg hk, viewE_emitS_old F s0 b hk, hV]
+  have hno : ∀ y b0 j, viewE F s1 y = some b0 → j ∈ getJmps b0.fin → j.there ≠ s0.g.bo := by
+    intro y b0 j hy hj
+    rw [← hV] at hy
+    obtain ⟨br, hbr, hjj⟩ := viewE_viewOf F s0 hy
+    exact Nat.ne_of_lt ((hlab _ _ hbr).2 _ (hjj j hj))
+  have hselfJ : ∀ j ∈ getJmps (renBlob (unproxy s0.g.cond) b).fin, j.there ≠ s0.g.bo :=
+    fun j hj => Nat.ne_of_lt (hself _ (renFin_tgt hj))
+  have hargsJ : ∀ j ∈ getJmps (renBlob (unproxy s0.g.cond) b).fin, ∀ r, some r ∈ j.args → False := by
+    intro j hj r hr
+    have hj' : j ∈ getJmps (renFin (unproxy s0.g.cond) b.fin) := hj
+    rw [getJmps_ren] at hj'
+    obtain ⟨j0, hj0, rfl⟩ := List.mem_map.1 hj'
+    have e := hargs j0 hj0
+    simp [renJmp, e] at hr
+  refine ⟨?_, fun hND => ArgND.emit hND hG' hno hselfJ (fun j hj r hr _ => hargsJ j hj r hr),
+    fun X => ArgNS.emit_new hG' hno hselfJ X, fun hS => ?_⟩
+  · have h := LiveRel.emitOf (ents := F) (s := s0) (b := b) (H := H) (gs := gs) (s' := sr) hlab h0 hF0 hhead hself
+      hread htgt hdef
+    rw [hV] at h
+    exact h
+  · refine SrcNDv.step (s := s1) (s' := emitS s0 b) hS (fun _ => False) (fun o x ho hd => ?_)
+      (fun o c' q hc' hq => ?_)
+    · obtain ⟨z, bz, hg, hz, hx⟩ := hd
+      have ho0 : (HoonMap.get s0.soft o).isSome = true := ho
+      obtain ⟨c, hcc⟩ := Option.isSome_iff_exists.1 ho0
+      obtain ⟨g1, g2⟩ := gFrom_emit hG' hno hg (Nat.ne_of_lt (hok0.key_lt hcc))
+      rw [hG' z, if_neg g2] at hz
+      exact Or.inl ⟨z, bz, g1, hz, hx⟩
+    · have hc0 : HoonMap.get s0.soft o = some c' := hc'
+      rw [hso] at hc0
+      exact Or.inl ⟨c', hc0, hq, (by show unproxy s0.g.cond q.1 = unproxy s1.g.cond q.1; rw [hc]), fun h => h⟩
+
+/-- **`+emit` of one block toward a goal with a sure need and no entry, handing back a sure need at the new
+block** (`CallExt.postN`: the block of an op, `[%4 p]`, `[%3 p]`, ..): every register that the block reads before
+it defines it is of the need handed back; its targets are the goal's target; a register of the goal's need that
+the block does not define is of the need handed back. -/
+theorem VwN.emit {s1 s0 : GenSf TM} {b : Blob} {surG surN : Sure LS} {thG : Jmp}
+    (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond) (hso : s0.soft = s1.soft)
+    (hsp : s0.sofp = s1.sofp) (hbo : s0.g.bo = s1.g.bo) (hok0 : StOK s0) (h0 : s0.g.bo ≠ 0)
+    (hself : ∀ t ∈ finTargets b.fin, t < s0.g.bo) (hargs : ∀ j ∈ getJmps b.fin, j.args = [])
+    (hread : ∀ i r, ReadAt (renBlob (unproxy s0.g.cond) b) i r → r ∉ (renBlob (unproxy s0.g.cond) b).par →
+      r ∉ ((renBlob (unproxy s0.g.cond) b).body.take i).filterMap aliasDst → r ∈ flattenNeed surN.ned)
+    (htgt : ∀ t ∈ finTargets b.fin, t = thG.there)
+    (hdef : ∀ r ∈ flattenNeed surG.ned, r ∉ blockDefs (renBlob (unproxy s0.g.cond) b) → r ∈ flattenNeed surN.ned) :
+    VwN s1 (emitS s0 b) (ofSure surG) thG ⟨ofSure surN, jmp0 s0.g.bo⟩ := by
+  have K := fun (F : List (LazyEnt LS)) (hF : FlightOK s1 F) =>
+    vw_emit (b := b) (H := [thG.there]) (gs := flattenNeed surG.ned) (sr := flattenNeed surN.ned) hbl hc hso hsp
+      hbo hok0 h0 hF hself hargs hread (fun t ht => List.mem_singleton.2 (htgt t ht)) hdef
+  exact ⟨fun F hF _ => (K F hF).1, fun F X hF _ _ _ hND _ => ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩,
+    fun F hF _ _ hS => (K F hF).2.2.2 hS⟩
+
+/-- **`+emit` of one block toward a flat goal with the heads `H`, handing back a sure need at the new block**
+(`CallExt.post`). -/
+theorem VwF.emit {s1 s0 : GenSf TM} {b : Blob} {surN : Sure LS} {H : List Nat}
+    (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond) (hso : s0.soft = s1.soft)
+    (hsp : s0.sofp = s1.sofp) (hbo : s0.g.bo = s1.g.bo) (hok0 : StOK s0) (h0 : s0.g.bo ≠ 0)
+    (hself : ∀ t ∈ finTargets b.fin, t < s0.g.bo) (hargs : ∀ j ∈ getJmps b.fin, j.args = [])
+    (hread : ∀ i r, ReadAt (renBlob (unproxy s0.g.cond) b) i r → r ∉ (renBlob (unproxy s0.g.cond) b).par →
+      r ∉ ((renBlob (unproxy s0.g.cond) b).body.take i).filterMap aliasDst → r ∈ flattenNeed surN.ned)
+    (htgt : ∀ t ∈ finTargets b.fin, t ∈ H) :
+    VwF s1 (emitS s0 b) H ⟨ofSure surN, jmp0 s0.g.bo⟩ := by
+  have K := fun (F : List (LazyEnt LS)) (hF : FlightOK s1 F) =>
+    vw_emit (b := b) (H := H) (gs := []) (sr := flattenNeed surN.ned) hbl hc hso hsp
+      hbo hok0 h0 hF hself hargs hread htgt (fun r hr => by cases hr)
+  exact ⟨fun F hF => (K F hF).1, fun F X hF _ _ hND _ => ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩,
+    fun F hF _ hS => (K F hF).2.2.2 hS⟩
+
+/-- **The block `[~ [%inc arg pro]~ %hop t]` of `[%4 p]`** (Hoon lines 4149 to 4159) toward a goal with the one
+register `pro` at the block `t`: it reads the new register `arg` alone, which is the need it hands back, and
+defines `pro`, the one register the goal's block asks for. -/
+theorem VwN.inc {s1 s0 : GenSf TM} {a pro t : Nat} (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond)
+    (hso : s0.soft = s1.soft) (hsp : s0.sofp = s1.sofp) (hbo : s0.g.bo = s1.g.bo) (hok0 : StOK s0)
+    (ht : t < s0.g.bo) (hac : HoonMap.get s0.g.cond a = none) (hpc : HoonMap.get s0.g.cond pro = none)
+    (hne : a ≠ pro) :
+    VwN s1 (emitS s0 ⟨[], [Pole.inc a pro], Termin.hop (jmp0 t)⟩)
+      (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 t) ⟨ofSure (lazyReg a), jmp0 s0.g.bo⟩ := by
+  have hup : unproxy s0.g.cond pro = pro := by simp [unproxy, hpc]
+  have hur : unproxy s0.g.cond a = a := by simp [unproxy, hac]
+  have hbl' : renBlob (unproxy s0.g.cond) ⟨[], [Pole.inc a pro], Termin.hop (jmp0 t)⟩ =
+      ⟨[], [Pole.inc a pro], Termin.hop (jmp0 t)⟩ := by
+    simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map_cons, List.map_nil, hup, hur]
+  refine VwN.emit hbl hc hso hsp hbo hok0 (by omega) ?_ ?_ ?_ ?_ ?_
+  · intro x hx
+    simp [finTargets, jmp0] at hx
+    rw [hx]; exact ht
+  · intro j hj
+    simp [getJmps, jmp0] at hj
+    rw [hj]
+  · rw [hbl']
+    intro i r hr _ _
+    rcases readAt_iff.1 hr with ⟨op, hop, h⟩ | ⟨-, h⟩
+    · rcases i with _ | i
+      · simp at hop
+        subst hop
+        simp [aliasReads, aliasDst, Opt.poleRegs, List.erase_cons, hne] at h
+        simp [lazyReg, flattenNeed, h]
+      · simp at hop
+    · simp [finRegs, Opt.jmpRegs, jmp0] at h
+  · intro x hx
+    simp [finTargets, jmp0] at hx
+    exact hx
+  · rw [hbl']
+    intro r hr hnd
+    simp [flattenNeed] at hr
+    simp [blockDefs, aliasDst, hr] at hnd
+
 end Formalization.SkaModel.Total
 
 namespace Formalization.SkaModel.RunSpec
@@ -200,5 +344,8 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.Total.VwF.then
 #print axioms Formalization.SkaModel.Total.VwN.same
 #print axioms Formalization.SkaModel.Total.VwF.base
+#print axioms Formalization.SkaModel.Total.VwN.emit
+#print axioms Formalization.SkaModel.Total.VwF.emit
+#print axioms Formalization.SkaModel.Total.VwN.inc
 #print axioms Formalization.SkaModel.RunSpec.PostN0.vwThen
 #print axioms Formalization.SkaModel.RunSpec.Post.vwThen

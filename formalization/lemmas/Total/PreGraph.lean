@@ -109,9 +109,6 @@ theorem defs_ren (ren : Nat → Nat) (l : List Pole) :
 theorem blockDefs_ren (ren : Nat → Nat) (b : Blob) : blockDefs (renBlob ren b) = (blockDefs b).map ren := by
   simp only [blockDefs, renBlob, List.map_append, defs_ren]
 
-theorem getJmps_ren (ren : Nat → Nat) (t : Termin) : getJmps (renFin ren t) = (getJmps t).map (renJmp ren) := by
-  cases t <;> rfl
-
 theorem jmpRegs_ren (ren : Nat → Nat) (j : Jmp) : jmpRegs (renJmp ren j) = (jmpRegs j).map ren := by
   rcases j with ⟨args, there⟩
   simp only [jmpRegs, renJmp]
