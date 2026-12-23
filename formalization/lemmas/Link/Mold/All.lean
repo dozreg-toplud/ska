@@ -49,6 +49,7 @@ import lemmas.Link.Mold.Straight
 import lemmas.Link.Mold.WalkLazy
 import lemmas.Link.Mold.Ways
 import lemmas.Link.MoldsGen
+import lemmas.Link.Pg.JugN
 import lemmas.Link.State.Molds
 
 /-!
