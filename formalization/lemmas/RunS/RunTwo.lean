@@ -572,6 +572,8 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   celKeep := K.celKeep
   parKeep := K.parKeep
   cel_o := K.cel_o
+  fw := K.fw
+  fk := K.fk
   o_eq := K.o_eq
   r_eq := K.r_eq
   bo := K.bo
