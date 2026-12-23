@@ -96,3 +96,8 @@ s15/con | Pill.con.battery | simp | con_l2
 s15/cat | Pill.cat.battery | simp | cat_l2
 s15/gor | Pill.gor.battery | simp | gor_l2
 s15/mor | Pill.mor.battery | simp | mor_l2
+# RUN TWO (the container arms).  `+rep:by` and `+rep:in` are ONE formula (`Pill.by.rep.battery`): gate-taking, in
+# the shape of `roll_l2`, NOT registered, in lemmas/Link/Lib/Rep.lean: `rep_l2` (any door, any tree noun whose
+# pre-order is the encoding of a list), `repBy_l2` / `repByK_l2` (the map of the compiler model: the pairs of
+# `TreapMap.rap`, resp. the keys of `HoonMapKeys.keys`), `repByT_l2` (a map of the driver, `FinMap κ ν`),
+# `repIn_l2` (a set of the driver, `FinMap κ Unit`), `repInLS_l2`, `repInCS_l2` (a set of atoms, `HoonSet.toList`).
