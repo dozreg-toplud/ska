@@ -128,6 +128,7 @@ import lemmas.Fin.FinStraight
 import lemmas.Fin.FinSure
 import lemmas.Fin.FinTop
 import lemmas.Fin.FinTries
+import lemmas.Run.Model.Ska.FuelSame
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
