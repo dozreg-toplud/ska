@@ -1,4 +1,5 @@
 import lemmas.RunS.RunCall
+import lemmas.RunS.RunVwComb
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -241,6 +242,7 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
         obtain ⟨K, hK⟩ := KF.keep x b hb
         obtain ⟨b2, hb2, hp2⟩ := P.keep x _ hK
         exact ⟨b2, hb2, hp2⟩
+      vw := fun hT _ _ => hT.n _ _ _ _ _
       front := fun x b hx hb _ => by
         obtain ⟨K, hK⟩ := KF.keep x b hb
         exact front_trans hK (P.front x _ (by show x < s1.g.bo; omega) hK (fun y hy => (noE hy).elim))
@@ -1099,7 +1101,8 @@ theorem two_callS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 `Post.then` of `RunSeven.lean` when the base state of the second has `re-gen` set back. -/
 theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nq nex : NextL LS} {M : Nat}
     (hM : sa.g.re ≤ M) (Pq : Post (rew sa M) s1 goal region nq)
-    (Pp : PostN (rew s1 sa.g.re) sb nq.laz nq.th region nex) : Post sa sb goal region nex where
+    (Pp : PostN (rew s1 sa.g.re) sb nq.laz nq.th region nex)
+    (hV : Total.VwTodo → Total.VwN (rew s1 sa.g.re) sb nq.laz nq.th nex) : Post sa sb goal region nex where
   shape := fun hS => Pp.shape ((Pq.shape (hS.same rfl)).same rfl)
   celKeep := fun o ho h =>
     Pp.celKeep o (Nat.lt_of_lt_of_le ho Pq.bo_le) ((Pq.celKeep o ho (h.same rfl)).same rfl)
@@ -1156,6 +1159,11 @@ theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Na
       · have h2' : sa.g.bo ≤ nq.th.there := h2
         omega
       · rw [h']; exact h2)
+  vw := fun hT hok hG =>
+    (Total.VwF.base (sa := sa) (Pq.vw hT (StOK_rew hok hM) (by cases goal <;> exact hG)) rfl rfl rfl rfl rfl hM).then (hV hT)
+      rfl rfl rfl rfl Pq.bo_le (Nat.le_refl _)
+      (fun q hq => (Pq.ent ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩)).1)
+      (fun r hr => Nat.le_trans hM (Pq.regs r hr).1)
   th_nojmp := fun h => Pp.th_nojmp (NoJmp.same (s := s1) (s' := rew s1 sa.g.re) (by
     rcases Pp.th_new with h' | h'
     · exact NoJmp.of_ge Pq.ok (show s1.g.bo ≤ nex.th.there from h')
@@ -1480,7 +1488,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
     exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP
-  refine ⟨hpb, Post.then_rew hM Pq Pk, ?_, gb⟩
+  refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   refine ⟨whole, ?_⟩
@@ -1596,6 +1604,7 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
   frame := fun o ho => P.frame o ho (fun _ => rfl) (fun q hq => by cases hq) (fun ⟨y, hy, _⟩ => by cases hy)
   th_lax := fun h => P.th_lax h rfl
   jumps := hJ
+  vw := fun hT _ _ => hT.f _ _ _ _
   th_nojmp := hN
   own := P.own
   soft_old := fun o ho => P.soft_old o ho (fun q hq => by cases hq)

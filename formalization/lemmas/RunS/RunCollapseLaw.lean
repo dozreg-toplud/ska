@@ -541,6 +541,7 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
         refine ⟨⟨b.par, (K x).map (renPole (unproxy s'.g.cond)) ++ ((if x = th then Kh else []) ++ b.body),
           b.fin⟩, ?_, rfl⟩
         rw [hunp x, H.old x hx, hb]; rfl
+      vw := fun hT _ _ => hT.n _ _ _ _ _
       front := fun x b hx hb _ => by
         refine ⟨(K x).map (renPole (unproxy s'.g.cond)) ++ (if x = th then Kh else []), ?_⟩
         rw [hunp x, H.old x hx, hb, List.append_assoc]; rfl

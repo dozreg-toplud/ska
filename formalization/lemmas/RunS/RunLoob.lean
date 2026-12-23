@@ -839,6 +839,7 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
     rcases P.th_new with h' | h'
     · have := X.bo_le; omega
     · have := (hT _ h').1; omega)
+  vw := fun hT _ _ => hT.f _ _ _ _
   th_nojmp := fun h => P.th_nojmp (hN _ h)
   own := OwnP.trans X.owns P.own X.bo_le (fun _ h2 => hO _ (P.th_new.resolve_left (fun h3 => by omega)))
   jumps := (hJ.trans P.jumps X.bo_le (fun t ht h => absurd (hT t h).1 (by omega))).wide (fun _ _ h => h.elim)

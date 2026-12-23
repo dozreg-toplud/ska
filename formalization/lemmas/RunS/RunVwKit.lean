@@ -5,8 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The view of the walk: the kit of the sites, first part (track V, run four, 2026-12-23; step A, a pure move)
 
-The theorems of `RunViewOf.lean`, `RunViewOfArg.lean`, `RunViewOfKit.lean` that a site of the walk needs, VERBATIM
-(but `renFin_tgt`, whose proof named `getJmps_ren` of `lemmas/Total/PreGraph.lean`: the one rewrite is inline).
+The theorems of `RunViewOf.lean`, `RunViewOfArg.lean`, `RunViewOfKit.lean` that a site of the walk needs, VERBATIM.
 Those three files keep the end derivations and the kit of (RAW-ONCE), which need `lemmas/Total`.
 
 `#print axioms` at the end.
@@ -23,49 +22,6 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs)
 open Formalization.SkaModel.TotOpt.Opt (ReadAt)
-
-/-! ## Two lemmas on `ReadAt` (the text of `readAt_iff`, `readAt_pref` of `lemmas/Total/KerfGraph.lean`,
-which is above the site files; here under the names `readAt_iffV`, `readAt_prefV`) -/
-
-theorem readAt_iffV {b : Blob} {i r : Nat} :
-    ReadAt b i r ↔ (∃ op, b.body[i]? = some op ∧ r ∈ aliasReads op) ∨ (i = b.body.length ∧ r ∈ finRegs b.fin) := by
-  unfold ReadAt
-  rw [List.head?_drop]
-  cases b.body[i]? <;> simp
-
-/-- A read of a block with a prefix is a read of an op of the prefix, or a read behind it, which is there
-behind any other prefix. -/
-theorem readAt_prefV {par : List Nat} {p body : List Pole} {fin : Termin} {i r : Nat}
-    (h : ReadAt ⟨par, p ++ body, fin⟩ i r) :
-    (∃ op, p[i]? = some op ∧ r ∈ aliasReads op) ∨
-      (p.length ≤ i ∧ ∀ q : List Pole, ReadAt ⟨par, q ++ body, fin⟩ (i - p.length + q.length) r) := by
-  rw [readAt_iffV] at h
-  by_cases hi : i < p.length
-  · rcases h with ⟨op, hop, hr⟩ | ⟨e, -⟩
-    · exact Or.inl ⟨op, by rw [← hop]; exact (List.getElem?_append_left hi).symm, hr⟩
-    · have e' : i = p.length + body.length := by simpa using e
-      omega
-  · have hle : p.length ≤ i := by omega
-    refine Or.inr ⟨hle, fun q => ?_⟩
-    rw [readAt_iffV]
-    rcases h with ⟨op, hop, hr⟩ | ⟨e, hr⟩
-    · refine Or.inl ⟨op, ?_, hr⟩
-      have h1 : (p ++ body)[i]? = body[i - p.length]? := List.getElem?_append_right hle
-      have h2 : (q ++ body)[i - p.length + q.length]? = body[i - p.length + q.length - q.length]? :=
-        List.getElem?_append_right (by omega)
-      show (q ++ body)[i - p.length + q.length]? = some op
-      rw [h2, Nat.add_sub_cancel, ← h1]
-      exact hop
-    · refine Or.inr ⟨?_, hr⟩
-      have e' : i = p.length + body.length := by simpa using e
-      show i - p.length + q.length = (q ++ body).length
-      rw [List.length_append]; omega
-
-/-- The text of `GFrom.trans` of `lemmas/Total/PreGraph.lean` (above the site files). -/
-theorem GFrom.transV {G : BG} {x y z : Nat} (h : GFrom G x y) (h' : GFrom G y z) : GFrom G x z := by
-  induction h with
-  | refl => exact h'
-  | step hb hj _ ih => exact GFrom.step hb hj (ih h')
 
 /-! ## From `RunViewOf.lean` -/
 
@@ -102,7 +58,7 @@ def ViewOf (G : BG) (bl : TM Blob) : Prop :=
 
 theorem renFin_tgt {u : Nat → Nat} {f : Termin} {j : Jmp} (hj : j ∈ getJmps (renFin u f)) :
     j.there ∈ finTargets f := by
-  rw [show getJmps (renFin u f) = (getJmps f).map (renJmp u) from by cases f <;> rfl] at hj
+  rw [getJmps_ren] at hj
   obtain ⟨j0, hj0, rfl⟩ := List.mem_map.1 hj
   show j0.there ∈ finTargets f
   exact getJmps_tgtV hj0
@@ -465,7 +421,7 @@ theorem Live.front {G G' : BG} {o : Nat} {b : Blob} {K : List Pole} (hsame : ∀
     (∃ i op, K[i]? = some op ∧ r ∈ aliasReads op ∧ r ∉ b.par ∧ r ∉ (K.take i).filterMap aliasDst) ∨
       (Live G o r ∧ r ∉ K.filterMap aliasDst) := by
   rcases Live.inv h hb' with ⟨i, hr, hp, hd⟩ | ⟨j, hj, hl, hd⟩
-  · rcases readAt_prefV hr with ⟨op, hop, hro⟩ | ⟨hle, hq⟩
+  · rcases readAt_pref hr with ⟨op, hop, hro⟩ | ⟨hle, hq⟩
     · have hi : i < K.length := by
         rcases Nat.lt_or_ge i K.length with h1 | h1
         · exact h1

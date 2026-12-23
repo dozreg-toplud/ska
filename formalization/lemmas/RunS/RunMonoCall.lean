@@ -1397,7 +1397,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     hM hnd hreg hord MID hp1 plO plP hplO hplP hmk h3 h4 h5 h6 h7
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
     exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP
-  refine ⟨hpb, Post.then_rew hM Pq Pk, ?_, gb⟩
+  refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   refine ⟨whole, ?_⟩

@@ -67,6 +67,7 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     rw [e]; exact hO
   th_lax := fun _ => rfl
   jumps := hJ
+  vw := fun hT _ _ => hT.f _ _ _ _
   th_nojmp := fun _ => hNJ
   own := ⟨X.owns, fun _ => hOw, OwnG.ofSureNoLax _ _ rfl⟩
   ok := X.ok

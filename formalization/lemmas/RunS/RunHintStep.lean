@@ -1,4 +1,5 @@
 import lemmas.RunS.RunHintOp
+import lemmas.RunS.RunVwComb
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -75,6 +76,7 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
   sofp_old := fun l _ _ => by rw [hsofp]
   cond_old := fun k _ => by rw [hcond]
   keep := fun o b hb => ⟨b, by rw [hU o]; exact hb, rfl⟩
+  vw := fun _ _ _ => Total.VwN.same hB hcond hsoft hsofp
   front := fun o b _ hb _ => front_of_eq (hU o) hb
   th_args := hG.th_args
   th_new := Or.inr rfl
@@ -150,6 +152,7 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
       sofp_old := fun l _ _ => by rw [hsofp]
       cond_old := fun k _ => by rw [hcond]
       keep := fun o b hb => ⟨b, by rw [hU o (unpM_lt hok (by rw [hb]; rfl))]; exact hb, rfl⟩
+      vw := fun hT _ _ => hT.n _ _ _ _ _
       front := fun o b _ hb _ => front_of_eq (hU o (unpM_lt hok (by rw [hb]; rfl))) hb
       th_args := rfl
       th_new := Or.inl (Nat.le_refl _)

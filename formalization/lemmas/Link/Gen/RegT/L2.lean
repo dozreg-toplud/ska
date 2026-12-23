@@ -3,6 +3,7 @@ import lemmas.Link.L2Base
 import lemmas.Link.Molds
 import lemmas.Link.MoldsGen
 import lemmas.Link.StdLib
+import lemmas.Link.L2Fold
 import lemmas.Link.Lib.All
 import lemmas.Link.ModelAux
 import lemmas.Run.Model.Ska.CompTop
@@ -36,63 +37,15 @@ open Nock SkaModel SkaModel.Comp Compiler
 /-- The set type of the look sets: the instance `LS`. -/
 abbrev S : Type := LS
 
-theorem row4_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row4/».row.k x) :
-    minkR lib gul t x fol4 = nommG lib gul t x «row4/».nomm :=
-  (show st.env «row4/».row.f = fol4 by kernel_rfl) ▸ «row4/».run lib gul t hx
-
-theorem row5_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row5/».row.k x) :
-    minkR lib gul t x fol5 = nommG lib gul t x «row5/».nomm :=
-  (show st.env «row5/».row.f = fol5 by kernel_rfl) ▸ «row5/».run lib gul t hx
-
 theorem row6_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row6/».row.k x) :
     minkR lib gul t x fol6 = nommG lib gul t x «row6/».nomm :=
   (show st.env «row6/».row.f = fol6 by kernel_rfl) ▸ «row6/».run lib gul t hx
 
-theorem row7_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row7/».row.k x) :
-    minkR lib gul t x fol7 = nommG lib gul t x «row7/».nomm :=
-  (show st.env «row7/».row.f = fol7 by kernel_rfl) ▸ «row7/».run lib gul t hx
-
-theorem row8_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row8/».row.k x) :
-    minkR lib gul t x fol8 = nommG lib gul t x «row8/».nomm :=
-  (show st.env «row8/».row.f = fol8 by kernel_rfl) ▸ «row8/».run lib gul t hx
-
-theorem row9_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row9/».row.k x) :
-    minkR lib gul t x fol9 = nommG lib gul t x «row9/».nomm :=
-  (show st.env «row9/».row.f = fol9 by kernel_rfl) ▸ «row9/».run lib gul t hx
-
-theorem row10_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row10/».row.k x) :
-    minkR lib gul t x fol10 = nommG lib gul t x «row10/».nomm :=
-  (show st.env «row10/».row.f = fol10 by kernel_rfl) ▸ «row10/».run lib gul t hx
-
-theorem row11_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row11/».row.k x) :
-    minkR lib gul t x fol11 = nommG lib gul t x «row11/».nomm :=
-  (show st.env «row11/».row.f = fol11 by kernel_rfl) ▸ «row11/».run lib gul t hx
-
-theorem row12_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row12/».row.k x) :
-    minkR lib gul t x fol12 = nommG lib gul t x «row12/».nomm :=
-  (show st.env «row12/».row.f = fol12 by kernel_rfl) ▸ «row12/».run lib gul t hx
-
-theorem row13_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row13/».row.k x) :
-    minkR lib gul t x fol13 = nommG lib gul t x «row13/».nomm :=
-  (show st.env «row13/».row.f = fol13 by kernel_rfl) ▸ «row13/».run lib gul t hx
-
-theorem row14_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row14/».row.k x) :
-    minkR lib gul t x fol14 = nommG lib gul t x «row14/».nomm :=
-  (show st.env «row14/».row.f = fol14 by kernel_rfl) ▸ «row14/».run lib gul t hx
-
-theorem row15_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row15/».row.k x) :
-    minkR lib gul t x fol15 = nommG lib gul t x «row15/».nomm :=
-  (show st.env «row15/».row.f = fol15 by kernel_rfl) ▸ «row15/».run lib gul t hx
-
-theorem row16_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row16/».row.k x) :
-    minkR lib gul t x fol16 = nommG lib gul t x «row16/».nomm :=
-  (show st.env «row16/».row.f = fol16 by kernel_rfl) ▸ «row16/».run lib gul t hx
-
-theorem fol0_fold : (C (A 7) x305) = fol0 := rfl
-theorem fol1_fold : (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 32767)))) (C (A 9) (C (A 47) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))) Pill.comp.h45709c436243)) (C (C (A 0) (A 27)) (C (A 8) (C (C (A 1) (C (A 7) x305)) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) = fol1 := rfl
-theorem fol2_fold : x281 = fol2 := rfl
-theorem fol16_fold : (C (A 8) (C Pill.nh1039f6d1c8a4 (C (A 8) (C Pill.nh1a5d1190efef Pill.nh76b6e7d47bfe)))) = fol16 := rfl
-theorem fol3_fold : (C (A 6) (C (C (A 3) (C (A 0) (A 26))) (C (C (A 7) (C (C (A 10) (C (C (A 26) (C (A 7) (C (C (C (A 0) (A 26)) (C (A 0) (A 63))) (C (A 8) (C (C (A 1) x281) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) (C (A 0) (A 1)))) (C (A 6) x286))) (C (A 0) (A 0))))) = fol3 := rfl
+theorem fol0_fold : (C (A 7) x279) = fol0 := rfl
+theorem fol1_fold : (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 32767)))) (C (A 9) (C (A 47) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))) Pill.comp.h45709c436243)) (C (C (A 0) (A 27)) (C (A 8) (C (C (A 1) (C (A 7) x279)) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) = fol1 := rfl
+theorem fol2_fold : x255 = fol2 := rfl
+theorem fol6_fold : (C (A 8) (C Pill.nh1039f6d1c8a4 (C (A 8) (C Pill.nh1a5d1190efef Pill.nh76b6e7d47bfe)))) = fol6 := rfl
+theorem fol3_fold : (C (A 6) (C (C (A 3) (C (A 0) (A 26))) (C (C (A 7) (C (C (A 10) (C (C (A 26) (C (A 7) (C (C (C (A 0) (A 26)) (C (A 0) (A 63))) (C (A 8) (C (C (A 1) x255) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) (C (A 0) (A 1)))) (C (A 6) x260))) (C (A 0) (A 0))))) = fol3 := rfl
 theorem fol1_fold2 : (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 32767)))) (C (A 9) (C (A 47) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))) Pill.comp.h45709c436243)) (C (C (A 0) (A 27)) (C (A 8) (C (C (A 1) fol0) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) = fol1 := rfl
 
 /-- What the bell of `s8/index-arms/$/^0/$` knows of the context of its gate. -/
@@ -121,9 +74,9 @@ theorem «s8/index-arms/$/^0».l2 (lib : Lib) {ctx : Noun} (batt : Noun) (pax : 
   all_goals (try l2_ih)
   all_goals (try subst_vars)
   all_goals (try rw [index_arms_trap_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s8/index-arms/$/^0/$».nomm, «row4/».nomm, «row5/».nomm, «row6/».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, «row13/».nomm, «row14/».nomm, «row15/».nomm, «row16/».nomm, fol0_fold, fol1_fold, fol2_fold, fol16_fold, fol3_fold, fol1_fold2, fol5, juPut_l2_s, putJuT_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol6, putBy_l2, putByT_l2, fol8, putIn_l2, putInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, fol19, mor_l2, slotLit])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/index-arms/$/^0/$».nomm, «row4/».nomm, «row5/».nomm, «row6/».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, «row13/».nomm, «row14/».nomm, «row15/».nomm, «row16/».nomm, fol0_fold, fol1_fold, fol2_fold, fol16_fold, fol3_fold, fol1_fold2, fol5, juPut_l2_s, putJuT_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol6, putBy_l2, putByT_l2, fol8, putIn_l2, putInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, fol19, mor_l2, slotLit] | (rw [row4_run lib _ _ (by den_fit)]) | (rw [row5_run lib _ _ (by den_fit)]) | (rw [row6_run lib _ _ (by den_fit)]) | (rw [row7_run lib _ _ (by den_fit)]) | (rw [row8_run lib _ _ (by den_fit)]) | (rw [row9_run lib _ _ (by den_fit)]) | (rw [row10_run lib _ _ (by den_fit)]) | (rw [row11_run lib _ _ (by den_fit)]) | (rw [row12_run lib _ _ (by den_fit)]) | (rw [row13_run lib _ _ (by den_fit)]) | (rw [row14_run lib _ _ (by den_fit)]) | (rw [row15_run lib _ _ (by den_fit)]) | (rw [row16_run lib _ _ (by den_fit)]) | (l2_rec (first | assumption | den_door | rfl | (simp [genNoun_fold, blob_fold]; done))) | (l2_peek <;> (try l2_norm [fol5, juPut_l2_s, putJuT_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol6, putBy_l2, putByT_l2, fol8, putIn_l2, putInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, fol19, mor_l2, slotLit]) <;> try l2_simp [«s8/index-arms/$/^0/$».nomm, «row4/».nomm, «row5/».nomm, «row6/».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, «row13/».nomm, «row14/».nomm, «row15/».nomm, «row16/».nomm, fol0_fold, fol1_fold, fol2_fold, fol16_fold, fol3_fold, fol1_fold2, fol5, juPut_l2_s, putJuT_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol6, putBy_l2, putByT_l2, fol8, putIn_l2, putInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, fol19, mor_l2, slotLit]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [fol5, juPut_l2_s, putJuT_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol6, putBy_l2, putByT_l2, fol8, putIn_l2, putInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, fol19, mor_l2, slotLit])
+  all_goals (try l2_simp [«s8/index-arms/$/^0/$».nomm, «row6/».nomm, fol0_fold, fol1_fold, fol2_fold, fol6_fold, fol3_fold, fol1_fold2, fol5, juPut_l2_s, putJuT_l2, slotLit])
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/index-arms/$/^0/$».nomm, «row6/».nomm, fol0_fold, fol1_fold, fol2_fold, fol6_fold, fol3_fold, fol1_fold2, fol5, juPut_l2_s, putJuT_l2, slotLit] | (rw [row6_run lib _ _ (by den_fit)]) | (l2_rec (first | assumption | den_door | rfl | (simp [genNoun_fold, blob_fold]; done))) | (l2_peek <;> (try l2_norm [fol5, juPut_l2_s, putJuT_l2, slotLit]) <;> try l2_simp [«s8/index-arms/$/^0/$».nomm, «row6/».nomm, fol0_fold, fol1_fold, fol2_fold, fol6_fold, fol3_fold, fol1_fold2, fol5, juPut_l2_s, putJuT_l2, slotLit]) | l2_ctx | l2_split_if))
+  all_goals (try (repeat' split) <;> simp_all [fol5, juPut_l2_s, putJuT_l2, slotLit])
   all_goals (try grind)
 
 /-- What the bell of `s8/index-arms/$` knows of the context of its gate. -/
@@ -147,9 +100,9 @@ theorem «s8/index-arms».l2 (lib : Lib) {ctx : Noun} (hctx : den st index_arms_
   all_goals (try l2_ih)
   all_goals (try subst_vars)
   all_goals (try rw [index_arms_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s8/index-arms/$».nomm, «row4/».nomm, «row5/».nomm, «row6/».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, «row13/».nomm, «row14/».nomm, «row15/».nomm, «row16/».nomm, fol0_fold, fol1_fold, fol2_fold, fol16_fold, fol3_fold, fol1_fold2, fol4, juHas_l2_s, hasJuT_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol13, hasIn_l2, hasInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, slotLit])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/index-arms/$».nomm, «row4/».nomm, «row5/».nomm, «row6/».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, «row13/».nomm, «row14/».nomm, «row15/».nomm, «row16/».nomm, fol0_fold, fol1_fold, fol2_fold, fol16_fold, fol3_fold, fol1_fold2, fol4, juHas_l2_s, hasJuT_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol13, hasIn_l2, hasInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, slotLit] | (rw [row4_run lib _ _ (by den_fit)]) | (rw [row5_run lib _ _ (by den_fit)]) | (rw [row6_run lib _ _ (by den_fit)]) | (rw [row7_run lib _ _ (by den_fit)]) | (rw [row8_run lib _ _ (by den_fit)]) | (rw [row9_run lib _ _ (by den_fit)]) | (rw [row10_run lib _ _ (by den_fit)]) | (rw [row11_run lib _ _ (by den_fit)]) | (rw [row12_run lib _ _ (by den_fit)]) | (rw [row13_run lib _ _ (by den_fit)]) | (rw [row14_run lib _ _ (by den_fit)]) | (rw [row15_run lib _ _ (by den_fit)]) | (rw [row16_run lib _ _ (by den_fit)]) | (l2_rw («s8/index-arms/$/^0».l2 lib) (first | assumption | den_fit | rfl | (simp [nock_exec, *]; done))) | (l2_peek <;> (try l2_norm [fol4, juHas_l2_s, hasJuT_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol13, hasIn_l2, hasInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, slotLit]) <;> try l2_simp [«s8/index-arms/$».nomm, «row4/».nomm, «row5/».nomm, «row6/».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, «row13/».nomm, «row14/».nomm, «row15/».nomm, «row16/».nomm, fol0_fold, fol1_fold, fol2_fold, fol16_fold, fol3_fold, fol1_fold2, fol4, juHas_l2_s, hasJuT_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol13, hasIn_l2, hasInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, slotLit]) | l2_ctx | (l2_hsplit <;> (try l2_norm [fol4, juHas_l2_s, hasJuT_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol13, hasIn_l2, hasInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, slotLit]) <;> (try (repeat l2_ih))) | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [fol4, juHas_l2_s, hasJuT_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol13, hasIn_l2, hasInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, slotLit])
+  all_goals (try l2_simp [«s8/index-arms/$».nomm, «row6/».nomm, fol0_fold, fol1_fold, fol2_fold, fol6_fold, fol3_fold, fol1_fold2, fol4, juHas_l2_s, hasJuT_l2, slotLit])
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/index-arms/$».nomm, «row6/».nomm, fol0_fold, fol1_fold, fol2_fold, fol6_fold, fol3_fold, fol1_fold2, fol4, juHas_l2_s, hasJuT_l2, slotLit] | (rw [row6_run lib _ _ (by den_fit)]) | (l2_rw («s8/index-arms/$/^0».l2 lib) (first | assumption | den_fit | rfl | (simp [nock_exec, *]; done))) | (l2_peek <;> (try l2_norm [fol4, juHas_l2_s, hasJuT_l2, slotLit]) <;> try l2_simp [«s8/index-arms/$».nomm, «row6/».nomm, fol0_fold, fol1_fold, fol2_fold, fol6_fold, fol3_fold, fol1_fold2, fol4, juHas_l2_s, hasJuT_l2, slotLit]) | l2_ctx | (l2_hsplit <;> (try l2_norm [fol4, juHas_l2_s, hasJuT_l2, slotLit]) <;> (try (repeat l2_ih))) | l2_split_if))
+  all_goals (try (repeat' split) <;> simp_all [fol4, juHas_l2_s, hasJuT_l2, slotLit])
   all_goals (try grind)
 
 /-- What the bell of `s8/register-template/$/^0/$` knows of the context of its gate. -/
@@ -178,8 +131,8 @@ theorem «s8/register-template/$/^0».l2 (lib : Lib) {ctx : Noun} (s : Sock) :
   all_goals (try l2_ih)
   all_goals (try subst_vars)
   all_goals (try rw [register_template_trap_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s8/register-template/$/^0/$».nomm, «row4/».nomm, «row5/».nomm, «row6/».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, «row13/».nomm, «row14/».nomm, «row15/».nomm, «row16/».nomm, fol0_fold, fol1_fold, fol2_fold, fol16_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Cape.toNoun_eq_atom, Cape.atom_eq_toNoun])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/register-template/$/^0/$».nomm, «row4/».nomm, «row5/».nomm, «row6/».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, «row13/».nomm, «row14/».nomm, «row15/».nomm, «row16/».nomm, fol0_fold, fol1_fold, fol2_fold, fol16_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Cape.toNoun_eq_atom, Cape.atom_eq_toNoun] | (rw [row4_run lib _ _ (by den_fit)]) | (rw [row5_run lib _ _ (by den_fit)]) | (rw [row6_run lib _ _ (by den_fit)]) | (rw [row7_run lib _ _ (by den_fit)]) | (rw [row8_run lib _ _ (by den_fit)]) | (rw [row9_run lib _ _ (by den_fit)]) | (rw [row10_run lib _ _ (by den_fit)]) | (rw [row11_run lib _ _ (by den_fit)]) | (rw [row12_run lib _ _ (by den_fit)]) | (rw [row13_run lib _ _ (by den_fit)]) | (rw [row14_run lib _ _ (by den_fit)]) | (rw [row15_run lib _ _ (by den_fit)]) | (rw [row16_run lib _ _ (by den_fit)]) | (l2_rec (first | assumption | den_door | rfl | (simp [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, genNoun_fold, blob_fold]; done))) | (l2_peek <;> (try l2_norm [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Cape.toNoun_eq_atom, Cape.atom_eq_toNoun]) <;> try l2_simp [«s8/register-template/$/^0/$».nomm, «row4/».nomm, «row5/».nomm, «row6/».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, «row13/».nomm, «row14/».nomm, «row15/».nomm, «row16/».nomm, fol0_fold, fol1_fold, fol2_fold, fol16_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Cape.toNoun_eq_atom, Cape.atom_eq_toNoun]) | l2_ctx | l2_split_if))
+  all_goals (try l2_simp [«s8/register-template/$/^0/$».nomm, «row6/».nomm, fol0_fold, fol1_fold, fol2_fold, fol6_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Cape.toNoun_eq_atom, Cape.atom_eq_toNoun])
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/register-template/$/^0/$».nomm, «row6/».nomm, fol0_fold, fol1_fold, fol2_fold, fol6_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Cape.toNoun_eq_atom, Cape.atom_eq_toNoun] | (rw [row6_run lib _ _ (by den_fit)]) | (l2_rec (first | assumption | den_door | rfl | (simp [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, genNoun_fold, blob_fold]; done))) | (l2_peek <;> (try l2_norm [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Cape.toNoun_eq_atom, Cape.atom_eq_toNoun]) <;> try l2_simp [«s8/register-template/$/^0/$».nomm, «row6/».nomm, fol0_fold, fol1_fold, fol2_fold, fol6_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Cape.toNoun_eq_atom, Cape.atom_eq_toNoun]) | l2_ctx | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Cape.toNoun_eq_atom, Cape.atom_eq_toNoun])
   all_goals (try grind)
 
@@ -209,9 +162,9 @@ theorem «s8/register-template».l2 (lib : Lib) {ctx : Noun} (hctx : den st regi
   all_goals (try l2_ih)
   all_goals (try subst_vars)
   all_goals (try rw [register_template_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s8/register-template/$».nomm, «row4/».nomm, «row5/».nomm, «row6/».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, «row13/».nomm, «row14/».nomm, «row15/».nomm, «row16/».nomm, fol0_fold, fol1_fold, fol2_fold, fol16_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4, fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_cell, Total.isRootPax, putJuT_l2, hasJuT_l2, fol17, caAll_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol13, hasIn_l2, hasInT_l2, fol6, putBy_l2, putByT_l2, fol8, putIn_l2, putInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, fol19, mor_l2, slotLit])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/register-template/$».nomm, «row4/».nomm, «row5/».nomm, «row6/».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, «row13/».nomm, «row14/».nomm, «row15/».nomm, «row16/».nomm, fol0_fold, fol1_fold, fol2_fold, fol16_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4, fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_cell, Total.isRootPax, putJuT_l2, hasJuT_l2, fol17, caAll_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol13, hasIn_l2, hasInT_l2, fol6, putBy_l2, putByT_l2, fol8, putIn_l2, putInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, fol19, mor_l2, slotLit] | (rw [row4_run lib _ _ (by den_fit)]) | (rw [row5_run lib _ _ (by den_fit)]) | (rw [row6_run lib _ _ (by den_fit)]) | (rw [row7_run lib _ _ (by den_fit)]) | (rw [row8_run lib _ _ (by den_fit)]) | (rw [row9_run lib _ _ (by den_fit)]) | (rw [row10_run lib _ _ (by den_fit)]) | (rw [row11_run lib _ _ (by den_fit)]) | (rw [row12_run lib _ _ (by den_fit)]) | (rw [row13_run lib _ _ (by den_fit)]) | (rw [row14_run lib _ _ (by den_fit)]) | (rw [row15_run lib _ _ (by den_fit)]) | (rw [row16_run lib _ _ (by den_fit)]) | (l2_rw («s8/index-arms».l2 lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [nock_exec, *]; done))) | (l2_rw («s8/register-template/$/^0».l2 lib) (first | assumption | den_fit | rfl | (simp [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, nock_exec, *]; done))) | (l2_peek <;> (try l2_norm [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4, fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_cell, Total.isRootPax, putJuT_l2, hasJuT_l2, fol17, caAll_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol13, hasIn_l2, hasInT_l2, fol6, putBy_l2, putByT_l2, fol8, putIn_l2, putInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, fol19, mor_l2, slotLit]) <;> try l2_simp [«s8/register-template/$».nomm, «row4/».nomm, «row5/».nomm, «row6/».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, «row13/».nomm, «row14/».nomm, «row15/».nomm, «row16/».nomm, fol0_fold, fol1_fold, fol2_fold, fol16_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4, fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_cell, Total.isRootPax, putJuT_l2, hasJuT_l2, fol17, caAll_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol13, hasIn_l2, hasInT_l2, fol6, putBy_l2, putByT_l2, fol8, putIn_l2, putInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, fol19, mor_l2, slotLit]) | l2_ctx | (l2_hsplit <;> (try l2_norm [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4, fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_cell, Total.isRootPax, putJuT_l2, hasJuT_l2, fol17, caAll_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol13, hasIn_l2, hasInT_l2, fol6, putBy_l2, putByT_l2, fol8, putIn_l2, putInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, fol19, mor_l2, slotLit]) <;> (try (repeat l2_ih))) | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4, fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_cell, Total.isRootPax, putJuT_l2, hasJuT_l2, fol17, caAll_l2, fol7, getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set, fol13, hasIn_l2, hasInT_l2, fol6, putBy_l2, putByT_l2, fol8, putIn_l2, putInT_l2, fol10, getBy_l2, getByT_l2, fol18, gor_l2, fol19, mor_l2, slotLit])
+  all_goals (try l2_simp [«s8/register-template/$».nomm, «row6/».nomm, fol0_fold, fol1_fold, fol2_fold, fol6_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4, fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_cell, Total.isRootPax, putJuT_l2, hasJuT_l2, fol7, caAll_l2, slotLit])
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/register-template/$».nomm, «row6/».nomm, fol0_fold, fol1_fold, fol2_fold, fol6_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4, fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_cell, Total.isRootPax, putJuT_l2, hasJuT_l2, fol7, caAll_l2, slotLit] | (rw [row6_run lib _ _ (by den_fit)]) | (l2_rw («s8/index-arms».l2 lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [nock_exec, *]; done))) | (l2_rw («s8/register-template/$/^0».l2 lib) (first | assumption | den_fit | rfl | (simp [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, nock_exec, *]; done))) | (l2_peek <;> (try l2_norm [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4, fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_cell, Total.isRootPax, putJuT_l2, hasJuT_l2, fol7, caAll_l2, slotLit]) <;> try l2_simp [«s8/register-template/$».nomm, «row6/».nomm, fol0_fold, fol1_fold, fol2_fold, fol6_fold, fol3_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4, fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_cell, Total.isRootPax, putJuT_l2, hasJuT_l2, fol7, caAll_l2, slotLit]) | l2_ctx | (l2_hsplit <;> (try l2_norm [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4, fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_cell, Total.isRootPax, putJuT_l2, hasJuT_l2, fol7, caAll_l2, slotLit]) <;> (try (repeat l2_ih))) | l2_split_if))
+  all_goals (try (repeat' split) <;> simp_all [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, Regs.toNoun_mk, fol4, fol5, juHas_l2_s, juPut_l2_s, caAll_l2_yes, caAll_l2_cell, Total.isRootPax, putJuT_l2, hasJuT_l2, fol7, caAll_l2, slotLit])
   all_goals (try grind)
 
 #print axioms «s8/index-arms/$/^0».l2
