@@ -1,5 +1,6 @@
 import lemmas.Bwd.BwdLiftFin
 import lemmas.Bwd.BwdProgTop
+import lemmas.Ska.AnnotSame
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -110,7 +111,8 @@ theorem finBwdXL_of_open_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (
     (hSo : ∀ nd first g', coerceSoftM b (env.ring b) np S.bak.1 S.nex.th.there S.g4 = some ((nd, first), g') →
       toStraightF g'.cond g'.blocks nd first = some str →
       SoftLaw b S.g4 S.bak.1 S.nex.th.there g' nd first ∧ StraightLaw g' nd first str)
-    (hcb : code b = some nm) (hnb : env.need b = some str.need) :
+    {nmc : Nomm} (hcb : code b = some nmc) (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
+    (hc : CodeOK libT code) (hnb : env.need b = some str.need) :
     FinBwdXL (gul := gul) env.need code b nm str := by
   intro σ O st trace subj vals hO hF hB hsp hrun
   have hfin := S.fin
@@ -139,8 +141,10 @@ theorem finBwdXL_of_open_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (
       cases ha : O.call st b true [x] trace gul with
       | none => rw [ha] at hrun; cases hrun
       | some a =>
-        obtain ⟨m, r, hr, -⟩ := hO.bwd.soft st b nm str.need subj x trace a hcb hnb hB (hneed ▸ hx) ha
-        exact ⟨m, by rw [hr]; rfl⟩
+        obtain ⟨m, r, hr, -⟩ := hO.bwd.soft st b nmc str.need subj x trace a hcb hnb hB (hneed ▸ hx) ha
+        -- (INLINE): the fall runs the nomm of the code table, the straight is the compile of `nm`
+        obtain ⟨m', hm'⟩ := (inl_same libT gul hc hcb hin hB trace r).mp ⟨m, hr⟩
+        exact ⟨m', by rw [hm']; rfl⟩
 
 /-- **(BWD) of a function by arguments at a shape that is not pessimized, from `Cls` and (CAPE-NORM), at every
 scry gate.**  `CodeOK`, `EnvOK`, `SureRead` at every library; the total facts of the environment and (NEED-DET)
@@ -172,7 +176,8 @@ theorem finBwdL_of_cls_pes_cn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
     (hcl : Cls (gul := gul) env snd code false sf Option.none nm)
     (hpT : Drv.PureOKT (gul := gul) env code) (hrT : ∀ b, Drv.SureReadAtT (gul := gul) code b (env.sure b))
     (hcn : capeNorm S.cape = true)
-    (hcb : code b = some nm) (hnb : env.need b = some str.need)
+    {nmc : Nomm} (hcb : code b = some nmc) (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
+    (hnb : env.need b = some str.need)
     (h1 : NeedDet (gul := gul) code env.need) (h2 : NeedDetT (gul := gul) code env.need) :
     FinBwdL (gul := gul) env.need code b nm str :=
   have P := fun lib' : Lib => @MemberSteps.pieces_of_cls lib' ⟨⟩ gul env snd code b nm (hc lib') (hen lib')
@@ -195,7 +200,7 @@ theorem finBwdL_of_cls_pes_cn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
         obtain ⟨hS, a1, a2, a3, a4⟩ :=
           soft_law hok4 (bakeGo_noLax _ _ _ _ S.bake) hnd hlt hnp ho ho0 htgt0 hback hcs
         exact ⟨hS, straight_law_of hts a1 a2 a3 a4⟩)
-      hcb hnb)
+      hcb hin (hc libS) hnb)
 
 /-! ## 2. An entry that is the model's compile, every gate -/
 
@@ -259,7 +264,7 @@ theorem finMonoBwdL_of_env (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
 /-- **(BWD) of a function by arguments from `memberDone` in an environment with the total facts, at every scry
 gate.** -/
 theorem finBwdL_of_env (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
-    (nm : Nomm) (hc : ∀ lib' : Lib, CodeOK lib' code) (hcb : code b = some nm)
+    (nm : Nomm) (hc : ∀ lib' : Lib, CodeOK lib' code) {nmc : Nomm} (hcb : code b = some nmc) (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
     (hen : ∀ lib' : Lib, @EnvOK lib' ⟨⟩ env snd code gul)
     (hsr : ∀ lib' : Lib, @SureRead lib' ⟨⟩ env code gul) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf none nm)
@@ -274,7 +279,7 @@ theorem finBwdL_of_env (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   obtain ⟨hcn, hnb⟩ := hOw pes S
   cases pes with
   | none => exact finBwdL_of_cls_cn env snd code b nm S hc hen hsr hcl hpT hrT hcn h1 h2
-  | some np => exact finBwdL_of_cls_pes_cn env snd code b nm S hc hen hsr hcl hpT hrT hcn hcb (hnb rfl) h1 h2
+  | some np => exact finBwdL_of_cls_pes_cn env snd code b nm S hc hen hsr hcl hpT hrT hcn hcb hin (hnb rfl) h1 h2
 
 /-- **(BWD) at `mono` `&` of an entry that is the model's compile, at every scry gate**, at the needs of the
 table. -/
@@ -291,13 +296,13 @@ theorem finMonoBwdL_of_monoB {need : Bell → Option NeedOrd} {code : Bell → O
 /-- **(BWD) of an entry by arguments that is the model's compile, at every scry gate**, at the needs of the
 table. -/
 theorem finBwdL_of_naryB {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
-    {str : Straight TM} (hc : ∀ lib' : Lib, CodeOK lib' code) (hcb : code b = some nm)
+    {str : Straight TM} (hc : ∀ lib' : Lib, CodeOK lib' code) {nmc : Nomm} (hcb : code b = some nmc) (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
     (h1 : NeedDet (gul := gul) code need) (h2 : NeedDetT (gul := gul) code need)
     (h : NaryOKBL (gul := gul) need code b nm str) : FinBwdL (gul := gul) need code b nm str := by
   obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw, hpT, hrT⟩ := h
   subst hstr
   have H : FinBwdL (gul := gul) env.need code b nm out.str :=
-    finBwdL_of_env env snd code b nm hc hcb hen hsr hcl hm hOw hpT hrT (h1.need_le hle) (h2.need_le hle)
+    finBwdL_of_env env snd code b nm hc hcb hin hen hsr hcl hm hOw hpT hrT (h1.need_le hle) (h2.need_le hle)
   intro σ
   exact H.need_le hle
 
