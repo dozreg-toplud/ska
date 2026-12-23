@@ -79,11 +79,12 @@
     imports=['lemmas.Link.Mold.CodeTab'],
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
 # `+past`, `+laze-past`: `h_code` says where `code.long-ska` stands in the door (axis 52 of the payload of the core)
-# and that it is a table; the models take its read `cod.pure`.  Table: `s6/hinted/$+`, `emit`, `set-tag` first
+# and that it is a table; the models take its read `cod.pure`.  Table: `s6/hinted/$+`, `emit`, `set-tag` first.
+# `+past` is opened by `pastL_cases` (lemmas/Link/Mold/Past.lean), as `+laze-past` by `lazePast_cases`
 's6/comp/$/past/$': dict(door=True, model='pastL', call='pastL cod.pure nex nom region', binders='(cod : CodeTab) (nex : NextL S) (nom : Nomm) (region : List Nat)',
-    recursive=False, imports=['lemmas.Link.Mold.CodeTab'], extra=['Lazy.sureEmpty', 'Sure.bunt', 'jmp0', 'Termin.toNoun', 'lazyEntNoun_mk'],
+    recursive=False, imports=['lemmas.Link.Mold.CodeTab', 'lemmas.Link.Mold.Past'], extra=['Lazy.sureEmpty', 'Sure.bunt', 'jmp0', 'Termin.toNoun', 'lazyEntNoun_mk'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_code : slot? 52 pay = some (codeTabNoun cod))'],
-    open='obtain ⟨⟨⟨ned, lok⟩, ents⟩, th⟩ := nex; rcases ls_tests lok with ⟨hs, hln⟩ | ⟨hs, hln⟩ | ⟨hs, x1, l1, r1, hln, hx⟩ | ⟨hs, l1, r1, hln, hx⟩ | ⟨hs, r1, hln, hx⟩ <;> cases ned <;> simp only [pastL, Lazy.sureEmpty, hs] <;> intros'),
+    open='intro r he gul tr; obtain ⟨⟨⟨ned, lok⟩, ents⟩, th⟩ := nex; replace he := pastL_cases he; rcases he with ⟨h0, rfl⟩ | ⟨h0, hh, rfl⟩ | ⟨h0, hh, he⟩ <;> rcases ls_tests lok with ⟨hs, hln⟩ | ⟨hs, hln⟩ | ⟨hs, x1, l1, r1, hln, hx⟩ | ⟨hs, l1, r1, hln, hx⟩ | ⟨hs, r1, hln, hx⟩ <;> cases ned <;> simp [Lazy.sureEmpty, hs] at h0'),
 's6/comp/$/laze-past/$': dict(model='lazePast', door=False, partial=True, recursive=False, imports=['lemmas.Link.Mold.CodeTab'],
     binders='(bat pay cache : Noun) (env : ShapeEnv) (cod : CodeTab) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (s : RSt LS) (laz : Laze S) (nom : Nomm)',
     call='lazePast { env with pure := cod.pure } laz nom s', renc='(C (lazeNoun {0}.1) (genShNoun g soft sofp cache {0}.2))', rtype='Laze S × RSt LS',
