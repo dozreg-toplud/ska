@@ -200,12 +200,9 @@ def k180 : K := (K.cell (K.cell (K.lit 127) (K.cell (K.cell (K.lit 128) (K.cell 
 def k181 : K := (K.cell K.any k180)
 /-- row 3: s8/fast-parent/$ -/
 def row3 : Row := Row.mk (K.cell (K.lit 548) k181) 548 c140 K.any
-def t183 : Tr Row := (Tr.node (some row3) Tr.nil Tr.nil)
-def t184 : Tr Row := (Tr.node (some row1) t183 Tr.nil)
-def t185 : Tr Row := (Tr.node (some row2) Tr.nil Tr.nil)
-def t186 : Tr Row := (Tr.node (some row0) t184 t185)
+def t183 : Tr Row := (Tr.node (some row0) (Tr.node (some row1) (Tr.node (some row3) Tr.nil Tr.nil) Tr.nil) (Tr.node (some row2) Tr.nil Tr.nil))
 
-def tab : Tr Row := t186
+def tab : Tr Row := t183
 
 end Gen.Spot
 end Link

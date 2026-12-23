@@ -116,10 +116,9 @@ def k98 : K := (K.cell (K.cell (K.lit 105) (K.cell (K.cell (K.lit 106) (K.cell (
 def k99 : K := (K.cell K.any k98)
 /-- row 1: s8/safe-fol-fol/$ -/
 def row1 : Row := Row.mk (K.cell (K.lit 440) k99) 440 c58 K.any
-def t101 : Tr Row := (Tr.node (some row1) Tr.nil Tr.nil)
-def t102 : Tr Row := (Tr.node (some row0) t101 Tr.nil)
+def t101 : Tr Row := (Tr.node (some row0) (Tr.node (some row1) Tr.nil Tr.nil) Tr.nil)
 
-def tab : Tr Row := t102
+def tab : Tr Row := t101
 
 end Gen.Safe
 end Link
