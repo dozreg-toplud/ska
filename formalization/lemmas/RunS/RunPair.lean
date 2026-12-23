@@ -1,4 +1,5 @@
 import lemmas.RunS.RunPast
+import lemmas.RunS.RunVwCopy
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -233,7 +234,8 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (hPo : ∀ r ∈ flattenNeed surP.ned, NoDef s3 r)
     (hPQ : ∀ r ∈ flattenNeed surP.ned, r ∉ flattenNeed surQ.ned)
     (hPnorm : NoPNN surP.ned) (hPlax : laxIn false surP.ned = true) (hPnormB : NoBNN surP.ned)
-    {nexFol : NextL LS} (PQ : PostN s3 s5 (ofSure surQ) thQ region nexFol) (gQ : Ents E s5 nexFol.laz)
+    {nexFol : NextL LS} (PQ : PostN s3 s5 (ofSure surQ) thQ region nexFol) (hGQ : GoalN s3 (ofSure surQ) thQ)
+    (gQ : Ents E s5 nexFol.laz)
     (hride : rides env.cod p nexFol.laz = true) (hp5 : pre s5)
     {nexSub : NextL LS} (h6 : rp (CGoalL.next (ofSure surP) nexFol.th) region s5 = some (nexSub, s6))
     {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
@@ -448,7 +450,35 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           exact L.keep o b (by
             rw [U56 o (by omega) (lP o ho), U35 o (by omega) (lQ o ho), X.frame o ho]
             exact hb)
-        vw := fun _ hT _ _ => hT.n _ _ _ _ _
+        vw := fun _ hT hok1 hG1 =>
+          -- `hX`, the rider form of the blocks of `X` (the need of `q` handed back, the need of `p` riding):
+          -- WAITS FOR THE PREMISE of the conclusion, `Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
+          -- Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thQ.there (flattenNeed surQ.ned ++
+          -- flattenNeed surP.ned)`, paid by the callers that know the blocks (the signature head).
+          have hX : Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thQ.there
+              (flattenNeed surQ.ned ++ flattenNeed surP.ned) := hT.g _ _ _ _ _ _ _ _
+          have hQ5 := Total.VwG.rideThen (laz := ofSure surG) (th := thG) (nq := ⟨ofSure surQ, thQ⟩) (R := [])
+            (Xr := flattenNeed surP.ned) hX (PQ.vw trivial hT X.ok hGQ) b13 r13 (fun q hq => by cases hq)
+            (fun q hq => by cases hq) (fun l hl h => by rw [X.sofp_old l hl] at h; exact h)
+            (fun r hr => Or.inl (hQr r (by rw [lazyRegs_ofSure] at hr; exact hr)))
+            (fun r hr => Or.inl (hPr r (Total.mem_sideRegs_nil.1 hr)).1)
+            (fun e he => by cases he) (fun q hq => by cases hq)
+            (fun r hr => ⟨(hPr r (Total.mem_sideRegs_nil.1 hr)).2, fun hm =>
+              hPQ r (Total.mem_sideRegs_nil.1 hr) (by rw [lazyRegs_ofSure] at hm; exact hm)⟩)
+          Total.VwN.pairTail (lazG := ofSure surG) (lazP := ofSure surP) hQ5 (PP.vw trivial hT PQ.ok hG5)
+            (Total.VwG.copy PP.ok CP h7)
+            (by omega) (by omega)
+            (fun q hq => by
+              have h : s3.g.bo ≤ q.o := (eF ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩)).1
+              exact Or.inl (by omega))
+            (fun q hq => by cases hq)
+            (fun l hl h => by rw [sp35 l (by omega), X.sofp_old l hl] at h; exact h)
+            (fun r hr => Or.inl (rFol r hr).1)
+            (fun r hr => Or.inl (hPr r (by rw [lazyRegs_ofSure] at hr; exact hr)).1)
+            (fun e he => (eF ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2)
+            (fun q hq => by cases hq)
+            (fun r hr => ⟨(rFol r hr).2, fun hm => dPF r (by rw [lazyRegs_ofSure] at hm; exact hm) hr⟩)
+            b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
         front := fun o b _ hb _ => by
           have ho := hlt1 _ (by rw [hb]; rfl)
           exact front_of_eq (by rw [L.frame o (by omega) (fun q hq => by have := (eF q hq).1; omega),
