@@ -911,8 +911,7 @@ theorem slot1_det (hc : CodeOK libT code) {n : Nat} {P : Noun → Prop} {r : Nom
 
 /-- **A call `[2 b c]` at one more fuel**, by cases on its annotation (the twin of `two_fwdC`,
 `FinNommCap.lean`): it is also the second part of `[9 a c]` and the whole of a `%memo`. -/
-theorem detM_two (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu : PureUM PureB)
-    (hcrF : ∀ (P : Noun → Prop) (f : Noun), CrashesAtOnce libT f → FuelSame libT P f) {n : Nat}
+theorem detM_two (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu : PureUM PureB) {n : Nat}
     (hD : AllM S code need PureB n gul) (hB : BellM (gul := gul) code need n) :
     ∀ (P : Noun → Prop) (b c : Noun) (nm nm' : Nomm) (g : GoalS S) (l : Laze S),
       Annot libT code P (n3 (A 2) b c) nm → Inl code nm nm' → Tr need PureB nm' g l →
@@ -960,13 +959,12 @@ theorem detM_two (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu :
       cases hT with
       | seven hp hq => exact detM_inline hc hA1 htot hfs (hD _ _ _ _ _ _ hA1 i1 hp) (hD _ _ _ _ _ _ hA2 i2 hq)
   | bare hb => simp [isBare] at hb
-  | crash hcr => exact detM_crash hcr (hcrF _ _ hcr)
+  | crash hcr hfs => exact detM_crash hcr hfs
   | fold hv hfs => exact detM_fold hv hfs
   | bareLit hb => simp [isBare] at hb
 
 /-- **One more fuel.** -/
 theorem detM_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu : PureUM PureB)
-    (hcrF : ∀ (P : Noun → Prop) (f : Noun), CrashesAtOnce libT f → FuelSame libT P f)
     (hB0 : ∀ m, BellAt (gul := A 0) code need m) {n : Nat} (hD : AllM S code need PureB n gul)
     (hB : BellM (gul := gul) code need n) : AllM S code need PureB (n + 1) gul := by
   intro P f nm nm' g l hA hI hT
@@ -987,11 +985,11 @@ theorem detM_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu 
     | n1 =>
       cases hT with
       | n1 => exact detM_quote
-  | indirect hA1 hA2 => exact detM_two hc hfol hpu hcrF hD hB _ _ _ _ _ _ _ (Annot.indirect hA1 hA2) hI hT
+  | indirect hA1 hA2 => exact detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ (Annot.indirect hA1 hA2) hI hT
   | direct hA1 hA2 hcode hy hg =>
-    exact detM_two hc hfol hpu hcrF hD hB _ _ _ _ _ _ _ (Annot.direct hA1 hA2 hcode hy hg) hI hT
+    exact detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ (Annot.direct hA1 hA2 hcode hy hg) hI hT
   | inline hA1 htot hA2 hfs =>
-    exact detM_two hc hfol hpu hcrF hD hB _ _ _ _ _ _ _ (Annot.inline hA1 htot hA2 hfs) hI hT
+    exact detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ (Annot.inline hA1 htot hA2 hfs) hI hT
   | n3 hA1 =>
     cases hI with
     | n3 i1 =>
@@ -1042,7 +1040,7 @@ theorem detM_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu 
     | n7 i1 i2 =>
       cases hT with
       | seven hp hq =>
-        exact detM_nine hc hA1 (hD _ _ _ _ _ _ hA1 i1 hp) (detM_two hc hfol hpu hcrF hD hB _ _ _ _ _ _ _ hA2 i2 hq)
+        exact detM_nine hc hA1 (hD _ _ _ _ _ _ hA1 i1 hp) (detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ hA2 i2 hq)
   | n10 hax hA1 hA2 =>
     cases hI with
     | n10 i1 i2 =>
@@ -1099,8 +1097,8 @@ theorem detM_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu 
             intro x y t t' r px py fx fy hl ht hr
             cases agrL_this.1 (slot1_rel hf (t1 x y hl))
             exact mink_sameM ht hr
-  | memo htot hA1 hfs => exact detM_memo htot hfs (detM_two hc hfol hpu hcrF hD hB _ _ _ _ _ _ _ hA1 hI hT)
-  | crash hcr => exact detM_crash hcr (hcrF _ _ hcr)
+  | memo htot hA1 hfs => exact detM_memo htot hfs (detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ hA1 hI hT)
+  | crash hcr hfs => exact detM_crash hcr hfs
   | fold hv hfs => exact detM_fold hv hfs
   | six0 hb hA2 hfs => exact detM_six0 hb hfs (hD _ _ _ _ _ _ hA2 hI hT)
   | six1 hb hA2 hfs => exact detM_six1 hb hfs (hD _ _ _ _ _ _ hA2 hI hT)
@@ -1141,21 +1139,19 @@ theorem bellM_of_det (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code)
 
 /-- **The law at every fuel, under every tree.** -/
 theorem detM_all (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu : PureUM PureB)
-    (hcrF : ∀ (P : Noun → Prop) (f : Noun), CrashesAtOnce libT f → FuelSame libT P f)
     (hB0 : ∀ m, BellAt (gul := A 0) code need m) (htab : TreeTab S code need PureB) :
     ∀ (n : Nat), AllM S code need PureB n gul
   | 0 => fun P f nm _ g l _ _ _ => detM_zero (gul := gul) P f nm g l
-  | n + 1 => detM_step hc hfol hpu hcrF hB0 (detM_all hc hfol hpu hcrF hB0 htab n)
-      (bellM_of_det hc hfol htab (detM_all hc hfol hpu hcrF hB0 htab n))
+  | n + 1 => detM_step hc hfol hpu hB0 (detM_all hc hfol hpu hB0 htab n)
+      (bellM_of_det hc hfol htab (detM_all hc hfol hpu hB0 htab n))
 
 /-- **`+mink` does not read a subject outside the need of its bell**: on two subjects that fit the bell and
 agree at its need, at the same fuel, in traces that render alike, the outcomes are `ToneSame`.  Under
 (PURE-UM). -/
 theorem bellM_all (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu : PureUM PureB)
-    (hcrF : ∀ (P : Noun → Prop) (f : Noun), CrashesAtOnce libT f → FuelSame libT P f)
     (hB0 : ∀ m, BellAt (gul := A 0) code need m) (htab : TreeTab S code need PureB) (n : Nat) :
     BellM (gul := gul) code need n :=
-  bellM_of_det (gul := gul) hc hfol htab (detM_all hc hfol hpu hcrF hB0 htab n)
+  bellM_of_det (gul := gul) hc hfol htab (detM_all hc hfol hpu hB0 htab n)
 
 #print axioms sffM
 #print axioms detM_cons

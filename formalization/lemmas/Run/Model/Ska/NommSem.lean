@@ -180,8 +180,12 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
       FuelSame lib P h →
       Annot lib code P (n3 (A 11) (C (A Tag.memo) h) f) nm
   /-- The default case of `fol-loop`: a crash, for formulas on which `+mink`
-  crashes at once. -/
-  | crash {P f} : CrashesAtOnce lib f → Annot lib code P f (Nomm.n0 0)
+  crashes at once, at the same fuels on every subject ((FUEL-SAME); the
+  producers crash at the fuel 1 or 2 on every subject, `shape_other_fuel`,
+  `fuelSame_of_one`).  `CrashesAtOnce` alone has no fuel: the formula
+  `[6 [0 2] [0 0] [7 [0 3] [0 0]]]` crashes with the trace as it is on every
+  subject, at the fuel 2 on `[0 0]` and at the fuel 3 on `[1 0]`. -/
+  | crash {P f} : CrashesAtOnce lib f → FuelSame lib P f → Annot lib code P f (Nomm.n0 0)
   /-- A computation that `+know` folds: the formula returns `v` on every
   subject, at the same fuels on every subject ((FUEL-SAME)), so its nomm is
   the literal. -/
