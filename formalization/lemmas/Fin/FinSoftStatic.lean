@@ -78,7 +78,36 @@ def SoftPre' : Prop :=
 /-- **`SoftPre'` is a theorem.** -/
 theorem softPre' : SoftPre' := by
   intro env code nm nex s1 cape nedF g2 s3 hst hnorm _ _ hcal _ hrun _ hcol hco
-  exact ((s1All_env hst hnorm hcal hrun).walk hcol hco).2
+  exact ((s1All_env hst hnorm hcal hrun).walk hcol hco).2.1
+
+/-- **(REQ-SHAPE) at the state behind `+coerce-lazy`**, under the statics of `Total.SoftPre`: every recorded
+request of every open call of `s3` is of the shape `ReqSh` (so its prefix is not 0: the fact `pre` of `RetPre`). -/
+theorem reqSh_s3 {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
+    (hst : EnvStat env (Comp.sndOf code))
+    (hnorm : ∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true)
+    (hcal : Total.Called env nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env (Comp.sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
+    (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
+    (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
+    ReqShAll s3 :=
+  ((s1All_env hst hnorm hcal hrun).walk hcol hco).2.2.1
+
+/-- **The first conjunct of (REQ-NODES) at the state behind `+coerce-lazy`**, under the statics of
+`Total.SoftPre`: the nodes of the recorded requests of every open call of `s3` are pairwise apart (so the parts
+that their cuts hand on are at different axes: the fact `once` of `RetPre`, `once_of_nodes` of
+`lemmas/Fin/FinRetPre.lean`).  The second conjunct, (LAB-REQ), does NOT hold at `s3`: the walk keeps the soft
+labels and records at their nodes. -/
+theorem reqNodes_s3 {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
+    (hst : EnvStat env (Comp.sndOf code))
+    (hnorm : ∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true)
+    (hcal : Total.Called env nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env (Comp.sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
+    (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
+    (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
+    ∀ o e, HoonMap.get s3.soft o = some e → e.req.Pairwise fun a b => NApart a.2.2.1 b.2.2.1 :=
+  ((s1All_env hst hnorm hcal hrun).walk hcol hco).2.2.2
 
 /-- **`Total.SoftPre` is a theorem** (since the totality track's restatement of 2026-12-23 its text is that of
 `SoftPre'`, word for word). -/
@@ -119,4 +148,6 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.Drv.envStat_envOf
 #print axioms Formalization.SkaModel.RunSpec.s1All_env
 #print axioms Formalization.SkaModel.RunSpec.softPre'
+#print axioms Formalization.SkaModel.RunSpec.reqSh_s3
+#print axioms Formalization.SkaModel.RunSpec.reqNodes_s3
 #print axioms Formalization.SkaModel.RunSpec.softPre_of_stat

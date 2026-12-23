@@ -1,5 +1,6 @@
 import lemmas.Glue.SoftHintBr
 import lemmas.Ska.OptBrUDriver
+import lemmas.Ska.OptTrimCheck
 
 /-!
 # (BR): the trim step under the weak bracket is a theorem (track OPT, run three)
@@ -17,8 +18,12 @@ THE INVARIANT CARRIED THROUGH `+optimize` is not `Glue.BrW` (its set of keys is 
 but `BrU` of `lemmas/Ska/OptTrimCnt.lean` (the bracket up to keys that are not count-safe; `trim_keeps_brU`,
 over the walk fact `trimWalk_cnt`).  `lemmas/Ska/OptBrUDriver.lean`: the five passes other than `+alias` keep
 `BrU` (theorems), and `optimize_keeps_brU`: `+optimize` keeps the code on blocks with `DInvR bl BrU`, from the
-NAMED premise `AliasBrU` (`+alias` keeps `BrU`; owner track OPT).  NOT proved yet: `BrU` at the straight that
-enters `+optimize`.
+statement `AliasBrU` (`+alias` keeps `BrU`), which is FALSE (run four: `AliasBrUFalse.not_aliasBrU`,
+`lemmas/Ska/OptAliasBrUFalse.lean`), so that road is closed: no invariant of the blocks stated on keys and counts
+gives the bracket up to the kept keys behind `+alias`.
+
+* **`trim_keeps_check`** (run four): the bracket DECIDED where the pass runs.  If `brCheck` (`lemmas/Ska/
+  OptTrimCheck.lean`) passes at the keys the pass keeps, the trim step `Keeps`, on every block with a good `topo`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -48,6 +53,14 @@ theorem trim_keeps_brW {c : Straight Map} {topo : List Nat} {bl' : Map Blob} (hb
     Keeps c (withBlocks c bl') :=
   Glue.trim_keeps_brW trimKeepsBrE hb ht h
 
+/-- **The trim step keeps the code where the check of the bracket passes** (`brCheck` at the keys the pass keeps,
+`lemmas/Ska/OptTrimCheck.lean`).  No invariant of the blocks is asked: `TopoOK` and the check. -/
+theorem trim_keeps_check {c : Straight Map} {topo : List Nat} {bl' : Map Blob} (ht : TopoOK c.blocks topo)
+    (hc : brCheck (Glue.keptW c.blocks topo (revCfg c.blocks topo)) c.blocks topo = true)
+    (h : trimTraceHints c.blocks topo (revCfg c.blocks topo) = some bl') : Keeps c (withBlocks c bl') :=
+  let ⟨K, hK⟩ := brCheck_sound ht hc
+  trimKeepsBrE c topo bl' K ht hK h
+
 end Opt
 end SkaModel
 end Formalization
@@ -60,3 +73,5 @@ end Formalization
 #print axioms Formalization.SkaModel.Opt.trimWalk_safeE
 #print axioms Formalization.SkaModel.Opt.trimKeepsBrE
 #print axioms Formalization.SkaModel.Opt.trim_keeps_brW
+#check @Formalization.SkaModel.Opt.trim_keeps_check
+#print axioms Formalization.SkaModel.Opt.trim_keeps_check

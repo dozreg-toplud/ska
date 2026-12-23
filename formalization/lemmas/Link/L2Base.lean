@@ -74,8 +74,9 @@ elab_rules : tactic
   | `(tactic| l2_peek $[!%$eager]?) => Lean.Elab.Tactic.withMainContext do
   let g0 ← Lean.instantiateMVars (← Lean.Elab.Tactic.getMainTarget)
   let g1 ← if eager.isSome then pure g0 else stuckAt g0
-  let enc (e : Lean.Expr) : Bool := e.isApp && e.appFn!.isConst && !(e.appFn!.constName! == ``Nock.Noun.atom)
-    && !(e.appFn!.constName! == ``Nock.A)
+  -- an encoder of one argument, or the encoder of a unit over an encoder (`unitNoun f x`)
+  let enc (e : Lean.Expr) : Bool := (e.isApp && e.appFn!.isConst && !(e.appFn!.constName! == ``Nock.Noun.atom)
+    && !(e.appFn!.constName! == ``Nock.A)) || e.isAppOfArity ``Formalization.SkaModel.unitNoun 3
   let encVar (e : Lean.Expr) : Bool := enc e && e.appArg!.isFVar
   let hit (p : Lean.Expr → Bool) (e : Lean.Expr) : Bool :=
     (e.isAppOfArity ``Nock.slot? 2 && p e.appArg!) ||
@@ -349,7 +350,7 @@ elab "l2_ctx" : tactic => do
     let h := mkIdent d.userName
     evalTactic (← `(tactic|
       (obtain ⟨y, hy, hyd⟩ := slot_some_of_den (mkStore_ok _) (ax := $(quote m)) (by rfl) (by rfl) $h:ident
-       simp only [nock_exec] at hy)))
+       try simp only [nock_exec] at hy)))
     return
   throwError "l2_ctx: no hypothesis about the context holds the variable"
 

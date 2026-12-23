@@ -82,6 +82,11 @@ theorem laxParts_fold (g r : Nat) :
     C (C (A 7171433) (C (A 1) (A g))) (C (C (A 7171433) (C (A 0) (A r))) (A 0))
       = listNoun Pole.toNoun (laxPartsOps g r) := rfl
 
+/-- The encoder of a unit at its two constructors (the definition, named in a simp set, would open at a variable
+too, and `l2_peek` would no longer see the encoded value). -/
+theorem unitNoun_l2_none {α : Type} (f : α → Noun) : unitNoun f Option.none = A 0 := rfl
+theorem unitNoun_l2_some {α : Type} (f : α → Noun) (x : α) : unitNoun f (some x) = C (A 0) (f x) := rfl
+
 /-- `den_fit` at a known atom that is the mode of a `gen` (a state in a sample: the `gen-init` of a roll's
 gate): by the hypothesis on its `drop`. -/
 macro_rules

@@ -291,7 +291,7 @@ theorem mem_qsortT {α : Type} (p : α → α → Bool) :
       rw [qsortT, List.mem_append, List.mem_cons,
         ih _ (Nat.le_trans (List.length_filter_le _ _) hl), ih _ (Nat.le_trans (List.length_filter_le _ _) hl),
         List.mem_filter, List.mem_filter, List.mem_cons]
-      cases hp : p y x <;> simp [hp] <;> exact Or.comm
+      cases p y x <;> simp <;> exact Or.comm
 
 #print axioms flop_l2
 #print axioms zing_l2

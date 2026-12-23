@@ -27,7 +27,7 @@ HOON = os.path.join(FORM, '..', 'desk', 'lib', 'nock-compilation.hoon')
 MOLDS = {
     # `$need-inter2`, `$cape`: by their encoders, never opened (the trap of the collapse reads neither)
     '[at=@ pre=@]': ('Nat × Nat', '(C (A {0}.1) (A {0}.2))', []),
-    '(unit @)': ('Option Nat', '(unitNoun A {})', ['unitNoun']),
+    '(unit @)': ('Option Nat', '(unitNoun A {})', ['unitNoun_l2_none', 'unitNoun_l2_some']),
     'need-inter2': ('I2', '{}.toNoun', []),
     'cape': ('Cape', '{}.toNoun', []),
     'need-ordered': ('NeedOrd', '{}.toNoun', ['NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
@@ -149,7 +149,7 @@ SPEC = {
     # A LIBRARY LINK OF TRACK LIB CONSUMED END TO END (`peg`, by the registry): `+soft-rel`, an arm of the door
     # that does not read `gen` (stated on any context the bell's knowledge fits).  `+gep` (bex, con, dis, met,
     # rsh: not linked) rides as a hypothesis.
-    's6/comp/$/soft-rel/$': dict(partial=True, recursive=False, rename={'at': 'node'}, call='softRel node pre x',
+    's6/comp/$/soft-rel/$': dict(partial=True, recursive=False, rename={'at': 'node'}, call='softRel node pre x', extra=['unitNoun_l2_none', 'unitNoun_l2_some'],
                                 assume=['(h_gep : ∀ (c : Noun), slot? 31 ctx = some c → ∀ (a b : Nat) (r : Option Nat) (gul : Noun) (tr : Trace), gep a b = some r → '
                                         'minkR lib gul tr (C {row:s6/gep/$} (C (C (A a) (A b)) c)) {row:s6/gep/$} = some (Tone.zero (unitNoun A r)))'],
                                 disch='first | omega | (exact gep_pos (by assumption))',
@@ -574,6 +574,9 @@ def main():
             sl = ', '.join(simps)
         fl = ', '.join(facts + ['*'])
         ex = ', '.join(simps[1 + len(rownomm) + len(folds):] + (sp.get('inline', []) + CM_SIMPS if door else []))     # the encoders and what the arm adds: for the hypotheses
+        if sp.get('partial') and not sp.get('recursive', True):
+            # the model's hypothesis is opened by these (a bind of two callees, a map over the second)
+            ex = ', '.join(x for x in ['Option.bind_eq_some_iff', 'Option.map_eq_some_iff', ex] if x)
         steps = (['  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))',
                   '  all_goals (try contradiction)',
                   '  all_goals (try (obtain ⟨_, _, _⟩ := ‹Exists _›))',
