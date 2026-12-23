@@ -573,6 +573,7 @@ theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       (newOK_two (z := ⟨[], zt⟩) (o := ⟨[], ot⟩) List.nodup_nil rfl rfl rfl (par_nil_of_unp ⟨bz, hbz, hpz⟩)
         (par_nil_of_unp ⟨bo', hbo, hpo⟩))
       (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption)
+      (by intro j hj; simp [Opt.getJmps] at hj; rcases hj with rfl | rfl <;> rfl)
   obtain ⟨hpb, Pp, Ep, gb⟩ := hp _ _ region _ sb nex h
     (hpre.same (s := s1) (s' := emitS (reS s1) ⟨[], [], Termin.clq s1.g.re ⟨[], zt⟩ ⟨[], ot⟩⟩) rfl hp1) Pq.ok
     (Pq.goalN hok hG0) (Ents.ofSure E _ _) (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
@@ -818,7 +819,8 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
     (hN : ∀ t, NoJmp sa t → NoJmp s2 t) (hO : ∀ t, PickT goal' t → Own s2 t) (hE : EJ sa.g.bo sa s2 NoT)
     (hB : SoftTop sa → ∀ t, BornP sa.g.bo s2 t) (hC : SoftTop sa → ChainN sa.g.bo s2)
     (hF : FamHome sa → FamHome s2 ∧ FamFr sa s2)
-    (hNm : Names sa s2 (fun _ => False) (fun _ => False)) :
+    (hNm : Names sa s2 (fun _ => False) (fun _ => False))
+    (hG2 : GoalOK s2 goal') (hV : Total.VwH sa s2 [] (Total.flatHeads goal')) :
     Post sa sb CGoalL.done region nex where
   shape := fun hS => P.shape (X.shape hS)
   celKeep := X.celKeep.trans P.celKeep X.bo_le
@@ -839,7 +841,7 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
     rcases P.th_new with h' | h'
     · have := X.bo_le; omega
     · have := (hT _ h').1; omega)
-  vw := fun hT _ _ => hT.f _ _ _ _
+  vw := fun hT' _ _ => hV.then (P.vw hT' X.ok hG2) X.bo_le X.re_le
   th_nojmp := fun h => P.th_nojmp (hN _ h)
   own := OwnP.trans X.owns P.own X.bo_le (fun _ h2 => hO _ (P.th_new.resolve_left (fun h3 => by omega)))
   jumps := (hJ.trans P.jumps X.bo_le (fun t ht h => absurd (hT t h).1 (by omega))).wide (fun _ _ h => h.elim)
@@ -882,11 +884,17 @@ set_option maxHeartbeats 1600000 in
 `%done`** (Hoon lines 4116 to 4120 and 4173 to 4175): what the call hands back and (RUN). -/
 theorem done_of_pick {env : CallEnv} {code : Bell → Option Nomm} {sup : Option Nomm} {nm : Nomm}
     {s1 sb : GenSf TM} {nex : NextL LS} {region : List Nat} (hok : StOK s1)
+    (hG2 : GoalOK (doneS s1) (CGoalL.pick (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))))
     (P : Post (doneS s1) sb (CGoalL.pick (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))) region nex)
     (Eq : RunEqA ans gul env code sup nm (CGoalL.pick (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))) (doneS s1) sb nex)
     (hloob : ∀ fuel tr subj v, nommF libT gul code fuel tr subj nm = some (Tone.zero v) → v = A 0 ∨ v = A 1) :
     Post s1 sb CGoalL.done region nex ∧ RunEqA ans gul env code sup nm CGoalL.done s1 sb nex := by
   have X := doneS_ext hok region
+  have ok1 : StOK (emitS (reS (reS s1)) ⟨[], [Pole.imm (A 0) s1.g.re], Termin.don s1.g.re⟩) :=
+    (((CallExt.refl hok []).re.re).emit _ (by intro t ht; simp [finTargets] at ht)
+      (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; rw [hx]; show s1.g.re < s1.g.re + 1 + 1; omega)
+      (by intro x hx; simp [Opt.poleRegs, Opt.finRegs] at hx; rw [hx]; show s1.g.re < s1.g.re + 1 + 1; omega)
+      (by intro t ht; simp [finTargets] at ht) (hp := by px_fresh hok) (hfr := by def_new hok)).ok
   refine ⟨Post.after_ext X P (fun t ht => ?_) (fun t _ _ hj =>
     ((hj.same (s' := reS (reS s1)) rfl rfl).emit _ (by simp [finTargets])).emit _ (by simp [finTargets]))
     (fun x hx _ h => ((NoDef.same (s' := reS (reS s1)) h rfl rfl rfl).emit _ (fun d hd e => by
@@ -916,7 +924,9 @@ theorem done_of_pick {env : CallEnv} {code : Bell → Option Nomm} {sup : Option
           · cases hb; simp [finTargets] at ht
           · have := (hok.lab o b hb).1; omega))
     (fun hs t => BornP.same hs (by rfl) t) (fun hs => ChainN.ofSame hs rfl) (fun hH => doneS_fam hok hH)
-    (doneS_names hok _ _), ?_⟩
+    (doneS_names hok _ _) hG2
+    (Total.VwH.immDon2 (s1 := s1) (s0 := reS (reS s1)) (A 0) (A 1) s1.g.re (s1.g.re + 1) rfl rfl rfl rfl rfl
+      (StOK_re (StOK_re hok)) ok1), ?_⟩
   · rcases ht with rfl | rfl
     · exact ⟨Nat.le_refl _, unpM_lt X.ok (by
         show (HoonMap.get (unpM (doneS s1).g) s1.g.bo).isSome = true
@@ -1004,7 +1014,7 @@ theorem three_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       hok.soft_none (Nat.le_succ _), doneS_cel0 s1, doneS_cel1 s1⟩
   obtain ⟨hpb, P, Eq, gb⟩ := three_pick (gul := gul) env code hpre rp p hp region X.ok
     (hpre.same (s := s1) (s' := doneS s1) rfl hp1) _ _ hG2 h
-  obtain ⟨P', Eq'⟩ := done_of_pick (gul := gul) hok P Eq (loob_three code p)
+  obtain ⟨P', Eq'⟩ := done_of_pick (gul := gul) hok hG2 P Eq (loob_three code p)
   exact ⟨hpb, P', Eq', gb⟩
 
 /-- **(RUN) for `[%3 p]` toward every goal without a need, `mono` `|`** (`runLCS2`), whatever soft calls are
