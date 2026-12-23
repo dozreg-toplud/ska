@@ -1,0 +1,12 @@
+# Helper k13's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+sound-far` (helper k3's entry in spec-k3.txt): the test `?=(?(%none %this %lax) -.ned)` of the twin is `sfQuiet`
+# (lemmas/Link/Mold/CodeTab.lean), opened where the run has split the need.  TABLE `need-ord-edit` (its link, table
+# Edit) before the arm, the arm with `+` (the bell of the `~+` has no name)
+# `%10`: the link of `+need-ord-edit` read at the constructors the run has opened (`ned` is split before the call)
+'s6/sound-far/$': dict(extra=['sfQuiet', 'ordHalves', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    pre=['have hne1 := fun (axe : Nat) (p q : NeedOrd) (r : NeedOrd × NeedOrd) (h : needOrdEdit axe (NeedOrd.pair p q) = some r) (gul : Noun) (tr : Trace) => «s6/need-ord-edit».l2 lib (ctx := ctx) (by den_fit!) axe (NeedOrd.pair p q) hl1 r h gul tr',
+         'have hne2 := fun (axe : Nat) (p q : NeedOrd) (r : NeedOrd × NeedOrd) (h : needOrdEdit axe (NeedOrd.both p q) = some r) (gul : Noun) (tr : Trace) => «s6/need-ord-edit».l2 lib (ctx := ctx) (by den_fit!) axe (NeedOrd.both p q) hl1 r h gul tr',
+         'simp only [NeedOrd.toNoun, Tag.both] at hne1 hne2'],
+    # the induction hypotheses at `%10` quantify the pair of `needOrdEdit` as `∀ a b`, one of them unused
+    alts=['(l2_rw (hne1) (first | assumption))', '(l2_rw (hne2) (first | assumption))', '(simp only [forall_needOrd_const] at *)'],
+    imports=['lemmas.Link.Mold.SoundFar']),
