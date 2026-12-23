@@ -9,10 +9,13 @@
 's6/axe-in-need/$': dict(model='axeInNeed', partial=True, recursive=False, hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
 # `+kern-need`: the trap (`=|  ops`, `|-`) is the model's `kernLoop`, the gate (derived, opaque) is `kernNeed`; `re`
 # is inlined, `+lax-whole` is a callee (table Comp)
-'s6/comp/$/kern-need/$/^0/$': dict(door=True, model='kernLoop', call='kernLoop r ned ops', inline=['re'],
-    extra=['kernBoth'], keeps=True, imports=['lemmas.Link.Mold.PoleList'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# (the Hoon's pair case calls the trap again on `[%both r-ned ned]`: the twin `kernLoopH` has that recursion,
+# lemmas/Link/Mold/KernNeed.lean; `kernLoop_eq` reads the model through it)
+'s6/comp/$/kern-need/$/^0/$': dict(door=True, model='kernLoopH', call='@kernLoopH (TreapMap Hoon.mugF) r ned ops', inline=['re'],
+    extra=['kernBoth'], keeps=True, imports=['lemmas.Link.Mold.PoleList', 'lemmas.Link.Mold.KernNeed'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 # the gate: the face `r` clashes with the product's binder `r` of the generated statement
-'s6/comp/$/kern-need/$': dict(door=True, recursive=False, opaque=True, model='kernLoop', rename={'r': 'src'}, call='kernLoop src ned []',
+'s6/comp/$/kern-need/$': dict(door=True, recursive=False, model='kernLoop', rename={'r': 'src'}, call='kernLoop src ned []',
+    open='intro r he gul tr; rw [kernLoop_eq] at he',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 # `+need-from`: the gate tests `%none` before its trap (no derived form); the trap is the model's `fromPath` (it returns
 # at 0 where `+cap` crashes: `h0`, which the gate's model supplies: `needFrom` is `none` at 0); an arm of the door that
@@ -58,13 +61,14 @@
     imports=['lemmas.Link.ModelEq.Shape', 'lemmas.Link.ModelEq.Enc']),
 # `+meet-moves`: callees `+proxy` (table B18), `+lax-whole` (table Comp); `+lax-parts` is inlined
 # the gate calls itself (`$(l p.l, t p.t)`): stated in the call form of a trap on its own subject, `gen` quantified
-'s6/comp/$/meet-moves/$': dict(door=True, keeps=True, call='@meetMoves (TreapMap Hoon.mugF) _ o l t', extra=['laxPartsOps'],
+'s6/comp/$/meet-moves/$': dict(door=True, keeps=True, call='@meetMoves (TreapMap Hoon.mugF) _ o l t', extra=['laxParts_fold', 'listNoun', 'Pole.toNoun_mov', 'Tag.mov'],
+    imports=['lemmas.Link.Mold.Op'],
     trap=dict(of='s6/comp/$/meet-moves/$', res='(list pole)', vars=[('o', '@uwoo'), ('l', 'need'), ('t', 'need')],
               subj='C {fol} (C (C {o} (C {l} {t})) {door})'),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 # `+lazy-bound`: callees `+emit`, `+set-tag`, `+ent-if`
 # (`+ent-if` at the way `~`: its link is read with `A 0` for the way, as the run has it)
-'s6/comp/$/lazy-bound/$': dict(door=True, recursive=False, keeps=True, extra=['jmp0', 'Sure.bunt'],
+'s6/comp/$/lazy-bound/$': dict(door=True, recursive=False, keeps=True, extra=['jmp0', 'Sure.bunt', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any', 'stateT_pure_some'], imports=['lemmas.Link.Mold.PoleList'],
     pre=['have h_ei0 := fun (g2 : Gen (TreapMap Hoon.mugF)) (o : Nat) (sur : Sure S) (hd : g2.drop = false) (gul : Noun) (tr : Trace) => «s6/comp/$/ent-if».l2 lib (ctx := (C bat (C (genNoun g2 fr) pay))) (by den_door!) o [] sur gul tr',
          'simp only [listNoun] at h_ei0'],
     alts=['(l2_rw (h_ei0) (first | assumption | rfl))'],
@@ -74,3 +78,18 @@
     pre=['have h_lei0 := fun (o : Nat) (sur : SureO S) (gul : Noun) (tr : Trace) => «s6/comp/$/laze-ent-if».l2 lib (ctx := ctx) (by den_fit!) o [] sur gul tr',
          'simp only [listNoun] at h_lei0'],
     extra=['SureO.bunt'], alts=['(rw [h_lei0])']),
+# `+laze-from-sure`: the model is `fromSureS` (lemmas/Run/Model/Ska/RunShape.lean), its trap `fromOrd`
+# its trap (`=/  ned  ned.sur`, `|-`) is `fromOrd` (none at 0, the crash of `+cap`); the gate's `~(run in ..)` over
+# `|=(x=@ (peg axe x))` (the formula of `+from-sure`'s gate) by `runIn_l2` with `fs_peg_gate` (lemmas/Link/Mold/FromSure.lean);
+# `h0`, `hnz` from the model's return (`+peg`'s own assertion: lemmas/Link/Mold/LazeFromSure.lean)
+'s6/comp/$/laze-from-sure/$/^2/$': dict(model='fromOrd', call='fromOrd axe ned', partial=True, imports=['lemmas.Link.Mold.LazeFromSure'],
+    trap=dict(of='s6/comp/$/laze-from-sure/$', res='need-ordered', vars=[('axe', '@'), ('ned', 'need-ordered')],
+              subj='C {fol} (C {ned} (C {row:s6/comp/$/laze-from-sure/$} (C (C {axe} sur) {ctx})))'),
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
+         'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption | (apply hmp; omega)',
+    hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+'s6/comp/$/laze-from-sure/$': dict(model='fromSureS', partial=True, recursive=False, imports=['lemmas.Link.Mold.LazeFromSure'],
+    open='intro r he gul tr; have hl1 := fs_layer1 hl2; have h0 := fromSureS_axe he; have hnz := fromSureS_nz he; unfold fromSureS at he',
+    extra=['lfs_empty', 'fs_setOne', '(lfs_run (bp := {row:s6/comp/$/from-sure/$/^0/$}) rfl lib hl2 axe sur.lok h0 hnz)'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
