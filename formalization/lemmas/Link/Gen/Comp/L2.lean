@@ -27,9 +27,9 @@ theorem fol0_fold : Pill.comp.add_ops.battery = fol0 := rfl
 theorem fol1_fold : Pill.comp.emir.battery = fol1 := rfl
 theorem fol2_fold : Pill.comp.emit.battery = fol2 := rfl
 theorem fol3_fold : Pill.comp.must.battery = fol3 := rfl
-theorem fol4_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 12)))) (C (C (C (A 0) (A 13)) (C (A 1) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 12))) x583)))))))))) = fol4 := rfl
-theorem fol5_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 26)))) (C (C (C (C (A 1) (A 7761773)) (C (C (A 0) (A 12)) (C (A 0) (A 110)))) (C (C (C (A 1) (A 7171433)) (C (C (A 1) (A 0)) (C (A 0) (A 54)))) (C (A 8) x585))) (C (A 0) (A 0))))) = fol5 := rfl
-theorem fol6_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 26)))) x587)) = fol6 := rfl
+theorem fol4_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 12)))) (C (C (C (A 0) (A 13)) (C (A 1) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 12))) x584)))))))))) = fol4 := rfl
+theorem fol5_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 26)))) (C (C (C (C (A 1) (A 7761773)) (C (C (A 0) (A 12)) (C (A 0) (A 110)))) (C (C (C (A 1) (A 7171433)) (C (C (A 1) (A 0)) (C (A 0) (A 54)))) (C (A 8) x586))) (C (A 0) (A 0))))) = fol5 := rfl
+theorem fol6_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 26)))) x588)) = fol6 := rfl
 
 /-- What the bell of `s6/comp/$/add-ops/$` knows of the context of its gate. -/
 abbrev add_ops_ctxK : K := K.slotP st [true, true] «s6/comp/$/add-ops/$».row.k
