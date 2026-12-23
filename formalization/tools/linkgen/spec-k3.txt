@@ -60,10 +60,11 @@
 # line for `+all:in`, the entry applies the link itself).  TABLE `s6/gep/$`, then the arm; layer one without `+`
 's6/comp/$/soft-look/$': dict(model='softLook', partial=True, recursive=False, imports=['lemmas.Link.Mold.AllIn'],
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)'],
-    open='intro r he gul tr; obtain ⟨po, pn, pp⟩ := p; simp only [softLook] at he; rcases (Nat.eq_zero_or_pos pn).symm with h0 | h0; focus (replace h0 : ¬ pn = 0 := (by omega); simp only [h0, ↓reduceIte] at he; obtain ⟨y, hy, hyd⟩ := slot_some_of_den (mkStore_ok _) (ax := 31) (by rfl) (by rfl) hctx; have hz := slot_of_den (mkStore_ok _) hyd 358358 (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) (st.env «s6/gep/$».row.f)) (C (A 0) (A 1))))) (by rfl) (by kernel_rfl); have hh := allIn_l2 lib _ lok r (gp := lookGate) (gs := A 0) (gc := C fol1 (C (C (C (A po) (C (A pn) (A pp))) (HoonSet.toNoun lok)) ctx)) (ib := Pill.in.battery) (cx := Pill.layer2) he (fun a _ b hb => by obtain ⟨d, hd, rfl⟩ := Option.map_eq_some_iff.mp hb; exact softLook_gate hy hz (gf := fol0) (t := C (A 0) (A 0)) (by simp [nock_exec, gep_fol]) (nock_of_minkR («s6/gep».l2 lib (ctx := y) (le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) hyd) pp a (by l2_part) (by l2_part) d hd (A 0) []))) gul tr; rw [soft_look_run lib _ _ (by den_fit)]; have h0s : ¬ 0 = pn := fun e => h0 e.symm; l2_simp [«s6/comp/$/soft-look/$».nomm, softPartNoun_mk, slotLit]; try exact hh); (simp only [h0, ↓reduceIte, Option.some.injEq] at he; subst he; subst h0)'),
+    open='intro r he gul tr; obtain ⟨po, pn, pp⟩ := p; simp only [softLook] at he; rcases (Nat.eq_zero_or_pos pn).symm with h0 | h0; focus (replace h0 : ¬ pn = 0 := (by omega); simp only [h0, ↓reduceIte] at he; obtain ⟨y, hy, hyd⟩ := slot_some_of_den (mkStore_ok _) (ax := 31) (by rfl) (by rfl) hctx; have hz := slot_of_den (mkStore_ok _) hyd 358358 (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) (st.env «s6/gep/$».row.f)) (C (A 0) (A 1))))) (by rfl) (by kernel_rfl); have hh := allIn_l2 lib _ lok r (gp := lookGate) (gs := A 0) (gc := C fol1 (C (C (C (A po) (C (A pn) (A pp))) (HoonSet.toNoun lok)) ctx)) (ib := Pill.in.battery) (cx := Pill.layer2) he (fun a _ b hb => by obtain ⟨d, hd, rfl⟩ := Option.map_eq_some_iff.mp hb; exact softLook_gate (d := d) hy hz (gf := fol0) (t := C (A 0) (A 0)) (by simp [nock_exec, gep_fol]) (nock_of_minkR («s6/gep».l2 lib (ctx := y) (le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) hyd) pp a (by l2_part) (by l2_part) d hd (A 0) [])) (by rfl) (by intro x; rfl)) gul tr; rw [soft_look_run lib _ _ (by den_fit)]; have h0s : ¬ 0 = pn := fun e => h0 e.symm; l2_simp [«s6/comp/$/soft-look/$».nomm, softPartNoun_mk, slotLit]; try exact hh); (simp only [h0, ↓reduceIte, Option.some.injEq] at he; subst he; subst h0)'),
 # `+hinted`: the model reads `pure:(~(got by cod) b)` through `cod.pure`; `+got:by` by `gotCode_l2`
 # (in the table with `+`: the recursion runs in the bell of the `~+`, which has no name)
 's6/hinted/$': dict(model='hinted', call='hinted cod.pure nomm', partial=True, recursive=False,
+    extra=['unitNoun_l2_none', 'unitNoun_l2_some'],
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'],
     open='fun_induction hinted cod.pure nomm <;> intro r he gul tr <;> (try contradiction) <;> (repeat (first | (unfold orB at he) | (split at he))) <;> (try (simp only [Option.some.injEq, reduceCtorEq] at he)) <;> (try contradiction) <;> (try (simp only [CodeTab.pure, Option.map_map, Option.map_eq_some_iff, Function.comp] at *)) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars) <;> (try (have h_got := gotCode_l2 lib cod _ _ ‹Treap.get cod _ = some _›))'),
 # `+sound-far`: the twin `soundFarH` of lemmas/Link/Mold/CodeTab.lean (one recursion, as the Hoon), `soundFar_eq`
@@ -104,10 +105,17 @@
 's6/comp/$/soft-cons/$/^0/$': dict(door=True, model='softConsM', call='softConsM tops ned axe k', inline=['re'], keeps=True,
     trap=dict(of='s6/comp/$/soft-cons/$', res='[(list soft-walk) (list pole) @uvre]', vars=[('ned', 'need'), ('tops', '(map @ @uvre)'), ('k', 'sock'), ('axe', '@')],
               subj='C {fol} (C {axe} (C {row:s6/comp/$/soft-cons/$} (C (C {ned} (C {tops} {k})) {door})))'),
-    extra=['get_alMap', 'unitNoun_l2_none', 'unitNoun_l2_some', 'So.hed', 'So.tel', 'List.append_assoc', 'crashM', 'Pole.toNoun', 'listNoun', 'Tag.imm', 'Tag.con', 'Tag.hed', 'Tag.tal'],
+    imports=['lemmas.Link.Mold.SoftWalk'],
+    extra=['get_alMap', 'unitNoun_l2_none', 'unitNoun_l2_some', 'So.hed', 'So.tel', 'List.append_assoc', 'crashM',
+           # (track PS) the poles and the walks that the run builds are FOLDED to the encoders (lemmas/Link/L2Fold.lean):
+           # `weld_l2` wants `listNoun f l` on both sides, and the value is `listNoun f (.. ++ [Pole.con ..])`
+           'pole_imm_fold', 'pole_con_fold', 'softWalk_fold', 'listNoun_fold1 Pole.toNoun', 'listNoun_fold1 softWalkNoun', 'listNoun_nil'],
     disch='first | omega | assumption | (apply Hoon.pegF_pos <;> omega) | (exact Nat.pos_iff_ne_zero.mp (Hoon.pegF_pos _ (by omega) _ (by omega)))',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h0 : axe ≠ 0)']),
+# (track PS) the gate enters its trap at `axe = 1`: the step is in the entry's own text, with the trap's arguments
+# given (in the script's step the `by` of `h0 : axe ≠ 0` runs before `he` has fixed `axe`, on a metavariable)
 's6/comp/$/soft-cons/$': dict(door=True, model='softConsM', call='softConsM tops ned 1 k', recursive=False, opaque=True, disch='decide',
+    alts=['(rw [«s6/comp/$/soft-cons/$/^0».l2 lib ned tops k 1 hl2 hl1 (by decide) _ _ _ _ _ _ (by den_door) (by first | rfl | assumption) (by assumption) rfl rfl rfl rfl])'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 # `+soft-walk-emit`: the sample `[soft-walk nxt=@uwoo]` has a part with no face: the entry gives the parts of the walk
 # as binders (the model takes them one by one).  A gate of the door that recurses on itself: the script's induction
@@ -117,6 +125,10 @@
     imports=['lemmas.Link.Mold.SoftWalk'],
     extra=['softWalkNoun', 'needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'So.hed', 'So.tel', 'jmp0', 'Pole.toNoun', 'Termin.toNoun', 'listNoun', 'crashM', 'Tag.imm', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.hop', 'Tag.clq'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# (track PS) arms whose entries are other tracks' (spec.txt, spec-l2m.txt), merged key by key: the mode of `gen`
+# through `crashM` and `+emit` (`KeepsDrop`, lemmas/Link/L2Fold.lean) is what they lacked
+'s6/comp/$/need-ord-alloc-regs/$': dict(inline=['crashM'], imports=['lemmas.Link.L2Fold']),
+'s6/comp/$/forl/$': dict(imports=['lemmas.Link.L2Fold']),
 # `+soft-walks`: `softWalksR` is the Hoon's loop on the flopped list (lemmas/Link/Mold/SoftWalk.lean)
 's6/comp/$/soft-walks/$/^0/$': dict(door=True, model='softWalksR', call='@softWalksR (TreapMap Hoon.mugF) _ wal nxt', keeps=True,
     trap=dict(of='s6/comp/$/soft-walks/$', res='@uwoo', vars=[('wal', '(list soft-walk)'), ('nxt', '@uwoo')],

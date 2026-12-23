@@ -101,15 +101,18 @@ def lookGate : Noun :=
     (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 5)))) (C (C (A 1) (A 0))
     (C (A 1) (A 1)))))))))
 
-theorem softLook_gate {a po pn pp : Nat} {d : Option Nat} {fs lk ctx core F gf t : Noun}
+/-- (The answer is stated for ANY `f` with the two values of the Hoon's `|(?=(~ d) =(1 u.d))`: the model's own
+`match` is another matcher than one written here, and the two did not unify at the `exact` of the entry.) -/
+theorem softLook_gate {a po pn pp : Nat} {d : Option Nat} {fs lk ctx core F gf t : Noun} {f : Option Nat → Bool}
     (h1 : slot? 31 ctx = some core) (h2 : slot? 358358 core = some F) (h3 : nock core F = some (C gf (C t core)))
-    (h4 : nock (C gf (C (C (A pp) (A a)) core)) gf = some (unitNoun A d)) :
+    (h4 : nock (C gf (C (C (A pp) (A a)) core)) gf = some (unitNoun A d))
+    (hf0 : f none = true) (hf1 : ∀ x, f (some x) = decide (x = 1)) :
     nock (C lookGate (C (A a) (C fs (C (C (C (A po) (C (A pn) (A pp))) lk) ctx)))) lookGate
-      = some (flag (match d with | none => true | some d => decide (d = 1))) := by
+      = some (flag (f d)) := by
   nock_open lookGate
   cases d with
-  | none => simp [nock_exec, h1, h2, h3, h4, unitNoun, flag]
-  | some d => by_cases hd : d = 1 <;> simp [nock_exec, h1, h2, h3, h4, unitNoun, flag, hd, eq_comm]
+  | none => simp [nock_exec, h1, h2, h3, h4, unitNoun, flag, hf0]
+  | some d => by_cases hd : d = 1 <;> simp [nock_exec, h1, h2, h3, h4, unitNoun, flag, hd, eq_comm, hf1]
 
 end Link
 end Formalization

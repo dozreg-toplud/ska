@@ -1,7 +1,7 @@
 import lemmas.Run.Model.Ska.CoerceSoft
 import lemmas.Link.Mold.Soft
 import lemmas.Link.Mold.Sock
-import lemmas.Link.MoldsGen
+import lemmas.Link.L2Fold
 
 /-!
 # `(list soft-walk)` of `+soft-cons`, `+soft-walks` (helper k3)
@@ -20,20 +20,10 @@ def softWalkNoun (w : SoftWalk) : Noun := C (A w.1) (C (needNoun w.2.1) (C w.2.2
 
 variable {Map : Type → Type} [HoonMap Map]
 
-/-! The mode of `gen` through `crashM`, `+emir`, `+emit` (for the `KeepsDrop` instances of the models that call
-them: `softWalkM`, `softConsM`; track PS). -/
-
-instance keepsDrop_crashM {α : Type} : KeepsDrop (crashM : CM Map α) :=
-  ⟨fun g r h => by simp [crashM] at h⟩
-
-instance keepsDrop_emir (o : Nat) (b : Blob) : KeepsDrop (emir o b : CM Map Unit) :=
-  ⟨fun g r h => by
-    simp only [emir, Option.some.injEq] at h; subst h
-    dsimp only
-    split <;> rfl⟩
-
-instance keepsDrop_emit (b : Blob) : KeepsDrop (emit b : CM Map Nat) := by
-  unfold emit; keeps_drop
+/-- A walk from its parts (the fold of the literal that the run of `+soft-cons` builds; with it, `listNoun_fold1
+softWalkNoun` of `lemmas/Link/L2Fold.lean`). -/
+theorem softWalk_fold (src : Nat) (ned : Need) (k : Sock) (res : Nat) :
+    C (A src) (C (needNoun ned) (C k.toNoun (A res))) = softWalkNoun (src, ned, k, res) := rfl
 
 /-- The trap of `+soft-walks`. -/
 def softWalksR : List SoftWalk → Nat → CM Map Nat

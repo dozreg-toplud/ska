@@ -535,6 +535,26 @@ def main():
         for b in checked:
             if b in bad:
                 sys.exit('fails the check: %s %s' % (L.bell_name(d, b), bad[b]))
+    # track PS (asked by track PIL): SEVERAL BELLS OF ONE ARM NAME AMONG THE ROOTS.  An arm name may have more than
+    # one bell in the dump (`s15/set/$/^0/$`, the gate of `(set item)` on `~`, has five: one per item mold), and
+    # all of them are roots of the table that names the arm; the Lean names of layer one (`«NAME».row`, `.at`,
+    # `.nomm`, `.run`) would be written once per bell.  The k-th bell of such a name (k from 1, in the order of the
+    # dump, which is the order of the roots) is `NAME#k`, in the Lean names, in the row's comment of Tab.lean and
+    # in `the formula of row J: NAME#k` of Links.lean (where l2gen.py reads the row of an arm).  A name with ONE
+    # bell among the roots is written as before: no committed table changes (a table with two could not compile).
+    label = {}
+    nbell = {}
+    for b in roots:
+        nm = L.bell_name(d, b)
+        if nm: nbell[nm] = nbell.get(nm, 0) + 1
+    kth = {}
+    for b in roots:
+        nm = L.bell_name(d, b)
+        if nm and nbell[nm] > 1:
+            kth[nm] = kth.get(nm, 0) + 1
+            label[b] = '%s#%d' % (nm, kth[nm])
+    def lname(b):
+        return label.get(b) or L.bell_name(d, b)
     for b in place + checked:
         g.row(b)
     cert_terms = {}
@@ -606,7 +626,7 @@ def main():
         else:
             cn = '(Cert.n0 0)'
         kn = g.emit(kterms[b], 'K', out, 'k')
-        nm = L.bell_name(d, b)
+        nm = lname(b)
         out.append('/-- row %d: %s -/\ndef row%d : Row := Row.mk %s %d %s %s' % (j, nm or 'a bell with no arm name', j, kn, g.newid[tail(b)], cn, g.emit(claim_terms[b], 'K', out, 'k') if b in claim_terms else 'K.any'))
         rows[j] = 'row%d' % j
         marks.append(len(out))
@@ -661,7 +681,7 @@ def main():
     extra = [b for b in checked if b not in roots and L.bell_name(d, b) is None and not (how == '--alone' and standing(b))]
     for b in roots + extra:
         j = g.index[b]
-        nm = L.bell_name(d, b) or 'row%d/' % j
+        nm = lname(b) or 'row%d/' % j
         q = '«%s»' % nm
         bells = set()
         nt = g.nomm_term(cert_terms[b], ldefs, memo, bells)
@@ -685,7 +705,7 @@ def main():
                 cb = g.rows[jj]
                 # track PIL: the formula has a name (`folJ`), so that a layer two states its theorem on it and the
                 # call sites of the nomm meet the same term
-                lout.append('/-- the formula of row %d: %s -/\ndef fol%d : Noun := %s\n\n@[link_gen] theorem bell%d_fol : (bellAt st tab %d).fol = fol%d := by kernel_rfl\n' % (jj, L.bell_name(d, cb), jj, g.nexpr(tail(cb), ldefs, memo), jj, jj, jj))
+                lout.append('/-- the formula of row %d: %s -/\ndef fol%d : Noun := %s\n\n@[link_gen] theorem bell%d_fol : (bellAt st tab %d).fol = fol%d := by kernel_rfl\n' % (jj, lname(cb), jj, g.nexpr(tail(cb), ldefs, memo), jj, jj, jj))
     with open(os.path.join(sdir, 'Links.lean'), 'w') as f:
         f.write('import %s.Ok\nimport lemmas.Link.Attr\n\n' % mod + HEAD % (note, name))
         chunks = [x.split()[2] for x in ldefs if x.startswith('noncomputable def n')]
@@ -694,7 +714,7 @@ def main():
             f.write('attribute [link_gen] ' + ' '.join(chunks[k:k + 20]) + '\n')
         f.write('\n' + '\n'.join(lout))
         f.write(FOOT % name)
-    print('rows', len(g.rows), 'with a certificate', nchecked, 'roots', [(g.index[b], L.bell_name(d, b)) for b in roots])
+    print('rows', len(g.rows), 'with a certificate', nchecked, 'roots', [(g.index[b], lname(b)) for b in roots])
     print('socks that are not the sock of their K (not normal):', sock_diff)
     print('store ids', len(order), 'taken apart', ncell, 'not taken apart', len(order) - ncell,
           'of them named in lemmas/Pill', sum(1 for i in order if i not in apart and i in rev))
