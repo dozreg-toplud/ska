@@ -40,6 +40,7 @@ import lemmas.Bwd.BwdEnvTab
 import lemmas.Bwd.BwdSure
 import lemmas.Bwd.BwdTop
 import lemmas.Bwd.BwdGhostRun
+import lemmas.Bwd.BwdGhostJ
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
