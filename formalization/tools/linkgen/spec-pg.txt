@@ -70,15 +70,10 @@
     pre=['have h_ne := fun (s2 : Sure S) (r2 : LazyEnt S) (gul : Noun) (tr : Trace) (h : Lazy.entNe { e with sure := s2 } = some r2) => «s6/comp/$/ent-ne».l2 lib (ctx := ctx) (by den_fit!) { e with sure := s2 } r2 h gul tr',
          'simp only [lazyEntNoun_mk, sureNoun_eq] at h_ne'],
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
-# THE ARM'S ENTRY IS HELD (commented out) until the line of table `From` in tables.txt (PIL's file) lists the gate
-# as a row: `From alone | s6/comp/$/from-sure/$ s6/comp/$/ent-ne/$ s6/comp/$/from/$/^0/$ s6/comp/$/from/$ | same`.
-# Then: delete the entry `'s6/comp/$/from/$'` of spec-k2.txt (its hand block `h_from_sure` / `h_ft`), take the `#`
-# off the four lines of the arm's entry, regen, rebuild table From (its only reader is lemmas/Link/All.lean).
-# Tested in the scratch table XPgFrom: the four theorems close on the standard axioms (run two, build-b3.log).
-#'s6/comp/$/from/$': dict(model='Lazy.fromL', partial=True, recursive=False, imports=['lemmas.Link.Pg.Gates'],
-#    open='(rw [fromL_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨s1, h1, es, hm, he⟩ := he; subst he)',
-#    fold=dict(thm='turnM_l2', gate='s6/comp/$/from/$/^0/$', item='e'),
-#    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+'s6/comp/$/from/$': dict(model='Lazy.fromL', partial=True, recursive=False, imports=['lemmas.Link.Pg.Gates'],
+    open='(rw [fromL_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨s1, h1, es, hm, he⟩ := he; subst he)',
+    fold=dict(thm='turnM_l2', gate='s6/comp/$/from/$/^0/$', item='e'),
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
 # `+laze-ent-ne` (Hoon 4648) has the formula of `+ent-ne` (the test `+sure-empty` reads a need and a need-ordered
 # alike; the gate of `+laze-from` calls the bell `s6/comp/$/ent-ne/$`): a second statement on that row (PIL's key
 # `row`), at the molds of the shape walk.  The cast `^+  e` names no mold: the product is written here.
