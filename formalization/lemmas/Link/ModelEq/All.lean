@@ -20,6 +20,7 @@ import lemmas.Link.ModelEq.AliasLink
 import lemmas.Link.ModelEq.AliasJoinLink
 import lemmas.Link.ModelEq.AliasWalkLink
 import lemmas.Link.ModelEq.JabLink
+import lemmas.Link.ModelEq.JabLens
 import lemmas.Link.ModelEq.MiddleLink
 import lemmas.Link.ModelEq.ReadersLink
 import lemmas.Link.ModelEq.RevHops
