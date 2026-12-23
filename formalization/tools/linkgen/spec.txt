@@ -60,6 +60,30 @@
 #   STEP p s) s0` when the run reaches the call: `foldl_cm`, `foldl_bind` of lemmas/Link/ModelAux.lean and an
 #   equation per arm (`open='rw [X_eq]'`, or `inline=['X_eq']`).
 #   `roll=dict(gate, item, acc)` is the same with `thm='roll_l2'`.)
+# THE FINAL-CACHE FORM, key `cache` (PIL 7; an arm of the door through which `cache.gen` can grow: `+callee-compiled`,
+# `+callee-need`, `+run`, `+run-shape`; the other arms of the door keep their form, with `fr` any noun).  The frame is
+# `C (Frame.cacheNoun c) fr'` with `c : CacheX` a binder, and the product's frame holds ANOTHER cache.  Two theorems:
+#   NAME.l2k  the continuation form, which the script proves by the run:
+#               ∀ r, CALL = some r → ∀ gul tr (Q : Option Tone → Prop),
+#                 (∀ c' asks, R c asks c' → P c' → (CONJ) → Q (some (Tone.zero OUT(c')))) → Q (minkR ..)
+#             (the witness of an `∃` text is the cache of the LAST callee, in scope only where the run reaches it);
+#   NAME.l2   the `∃` text, a generated corollary:  P c → ∀ r, CALL = some r → ∃ c' asks, R c asks c' ∧ P c' ∧ (CONJ) ∧
+#             ∀ gul tr, minkR .. = some (Tone.zero OUT(c'))   (or the entry's `arm` text, which must unfold to it).
+# The entry must be `door=True, partial=True, recursive=False` (a gate whose model is opened; no trap, no induction
+# yet).  `cache=dict(..)` with:
+#   state=False   the model returns no `gen` (`r` is the value, the product is `[r gen]` with `gen` as it was);
+#   rel=[..]      the binders of the relation, in place of `(R ..) (hR0 ..) (hRt ..) (P ..)`; with them
+#   nil=, app=    the names of the two laws of `R` (`hR0`, `hRt`; track DRV: 'L.nil', 'L.app');
+#   binders=[..]  more binders after them (they may name `R`, `P`); the `assume` lines come after these, `hP` last;
+#   conj='..'     one more conjunct, `{c}` the end cache and `{asks}` the asks (`Grow (fun e => ..) g (E {c}) (B {asks} {c}) r`);
+#   ask='..'      the tactic that closes the conjunct at the end of a branch (it is a statement about the model alone:
+#                 in the context are the model's hypothesis split along the branch and each callee's conjunct);
+#   arm='..'      the conclusion of NAME.l2 by a definition, `{run}` the place of `∀ gul tr, minkR .. = ..`;
+#   kont=[..]     the callees in the form: each a term (a hypothesis of the entry, a theorem) whose conclusion is the
+#                 continuation form or the `∃` text; the step `l2_kont` finds the call, closes the premises in order.
+# `alts=[..]`: loop steps in the entry's own text (`{row:ARM}` = the formula of the row), for a library arm that takes
+# a gate and has no key yet (`biff_l2`).
+
 's6/movable/$': dict(),
 's6/lay-join/$': dict(),
 's6/lay-slot/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)'],
@@ -183,3 +207,20 @@
     door=True, recursive=False, inline=['splitLok_eq'],
     fold=dict(thm='roll_l2', gate='s6/comp/$/split-sure/$/^0/$', item='axe', acc=['lok_h', 'lok_t']),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+
+# THE FINAL-CACHE FORM, its test arm (PIL 7; the form: the key `cache` at the head of this file).  `+callee-need`
+# (Hoon 4574) on typed tables (`calleeNeedT` of lemmas/Link/CacheForm.lean, a twin for the test: the refinement to
+# `Drv.needOf` is track DRV's), the link of `+callee-compiled` a hypothesis in the continuation form (`hcc`).
+# The five tables in the payload of the door `[gate-battery [scc long-ska jets-hot map-local top b] outer]`.
+'s6/comp/$/callee-need/$': dict(
+    door=True, model='calleeNeedT', recursive=False, partial=True, imports=['lemmas.Link.CacheForm'],
+    binders='(callm : FinMap Bell Noun) (hot : FinMap Noun NeedOrd) (scc : FinMap Bell Unit) (ml : FinMap Bell (Straight Raw.RawStGenCheck.TM)) (top : FinMap Bell NeedOrd) (U : CacheX) (b_callee : Bell)',
+    sample='b_callee.toNoun', call='calleeNeedT callm hot scc ml top U b_callee',
+    cache=dict(state=False, kont=['hcc']),
+    extra=['getByB_l2', 'gutByB_l2', 'hasInB_l2', 'getByN_l2'],
+    alts=['((simp only [{row:s15/biff/$}]); l2_rw (biff_l2 lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get hot)) (first | rfl | assumption | (intro x hx gul tr; exact getByN_l2 lib _ _ _ gul tr)))'],
+    assume=["(hcc : ∀ (c1 : CacheX) (r : NeedOrd), P c1 → calleeCompiledX U b_callee = some r → ∀ (gul : Noun) (tr : Trace) (Q : Option Tone → Prop), (∀ c' asks, R c1 asks c' → P c' → Q (some (Tone.zero (C r.toNoun (genNoun g (C (Frame.cacheNoun c') fr')))))) → Q (minkR lib gul tr (C {row:s6/comp/$/callee-compiled/$} (C b_callee.toNoun (C bat (C (genNoun g (C (Frame.cacheNoun c1) fr')) pay)))) {row:s6/comp/$/callee-compiled/$}))"],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)',
+          '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))', '(hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun hot))',
+          '(hscc : slot? 12 pay = some (FinMap.setNoun scc))', '(hml : slot? 110 pay = some (FinMap.toNoun Straight.toNoun ml))',
+          '(htop : slot? 222 pay = some (FinMap.toNoun NeedOrd.toNoun top))']),
