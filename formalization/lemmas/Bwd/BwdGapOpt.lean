@@ -38,32 +38,34 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 `naryCodeFwdL`, `monoCodeFwdL`. -/
 theorem soundOptC (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN)
-    (hW : WalkPre) (hWN : WalkPreN) (hRG : RetGapS3) :
+    (hW : WalkPre) (hWN : WalkPreN) :
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (fun st => InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧
         StaticX st) :=
-  soundOpt A0 hrf hW hWN hRG
-    (naryCodeFwdL A0 (softRetX_all hWN hRG sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre))
-    (monoCodeFwdL A0 (softRetX_all hWN hRG sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre))
+  soundOpt A0 hrf hW hWN
+    (naryCodeFwdL A0 (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre))
+    (monoCodeFwdL A0 (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre))
 
 /-- **`Assembly.Gap` of the instance at `InvGL` and `StaticX`, without the code premises**: `gapOpt` at
 `naryCodeFwdL`, `monoCodeFwdL`.  What is left of the list: the bridge and the library facts of the assembly, the
-two rest forms of the walk premises, `RetGapS3`.  (`KeepsCache` is no binder since run six of track OPT: the
-theorem `keepsCache`, `lemmas/Opt/GuardDriver.lean`, read inside `gapOpt`.) -/
+two rest forms of the walk premises.  (`KeepsCache` is no binder since run six of track OPT: the theorem
+`keepsCache`, `lemmas/Opt/GuardDriver.lean`, read inside `gapOpt`.  `RetGapS3` is no binder since run twenty-three
+of track FIN: deleted, the soft return is `softRetX_all` from `WalkPreN` alone.)
+
+Superseded by `FrBridge` (2026-12-23): `hpm` was false at every `StBridge`, see track ST. -/
 theorem gapOptC (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
     {env : Env Total.Regs} {fold frozen : Bool} {hot : H} (hd0 : B.dec cor = some (emptyN hot))
     (hpm : Assembly.PokeModel (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
     (hls : Assembly.LibSlam libT) (hlf : Assembly.LibFormat libT) (hmf : Assembly.MookFormat libT)
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
-    (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest)
-    (hRG : RetGapS3) :
+    (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) :
     Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
       (InvOf B (fun st => InvGL (M := M) (H := H) libT
         (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ StaticX st)) :=
-  gapOpt B A0 hd0 hpm hls hlf hmf hhe hrf hW hWN hRG
-    (naryCodeFwdL A0 (softRetX_all (Total.walkPreN_of_rest hWN) hRG sccFuelX) (Total.walkPre_of_rest hW)
+  gapOpt B A0 hd0 hpm hls hlf hmf hhe hrf hW hWN
+    (naryCodeFwdL A0 (softRetX_all (Total.walkPreN_of_rest hWN) sccFuelX) (Total.walkPre_of_rest hW)
       (Total.walkPreN_of_rest hWN) (finishOpt_of_softPre RunSpec.softPre))
-    (monoCodeFwdL A0 (softRetX_all (Total.walkPreN_of_rest hWN) hRG sccFuelX) (Total.walkPre_of_rest hW)
+    (monoCodeFwdL A0 (softRetX_all (Total.walkPreN_of_rest hWN) sccFuelX) (Total.walkPre_of_rest hW)
       (Total.walkPreN_of_rest hWN) (finishOpt_of_softPre RunSpec.softPre))
 
 end QRetO

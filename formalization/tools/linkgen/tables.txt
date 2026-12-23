@@ -1,9 +1,10 @@
 # The tables of the generated links (track PIL): NAME MODE | arms of layer one | arms of layer two, in order
 # (a caller after its callees).  Read by tools/linkgen/regen.sh.
 Movable closed | s6/movable/$ | s6/movable/$
-Lay alone | s6/lay-edit/$ s6/lay-slot/$ s6/lay-join/$ | s6/lay-join/$ s6/lay-slot/$ s6/lay-edit/$
+# `+lay-of` (helper k2's entry; an arm of the door that calls the three on the part at slot 31 of its context)
+Lay alone | s6/lay-edit/$ s6/lay-slot/$ s6/lay-join/$ s6/comp/$/lay-of/$ | s6/lay-join/$ s6/lay-slot/$ s6/lay-edit/$ s6/comp/$/lay-of/$
 Lax closed | s6/lax-ord/$ s6/uni-need-ord/$ | s6/uni-need-ord/$ s6/lax-ord/$
-Comp alone | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/insert-hop/$ s6/comp/$/emit/$ s6/comp/$/must/$ s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/must-at/$ s6/comp/$/split-need/$ s6/comp/$/copy-need-make-ops/$/^0/$ s6/comp/$/copy-need-make-ops/$ s6/comp/$/sure-require-look/$/^0/$/^0/$ s6/comp/$/sure-require-look/$/^0/$ s6/comp/$/sure-require-look/$+ s6/comp/$/soft-rel/$| s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/insert-hop/$ s6/comp/$/emit/$ s6/comp/$/must/$ s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/must-at/$ s6/comp/$/split-need/$ s6/comp/$/copy-need-make-ops/$/^0/$ s6/comp/$/copy-need-make-ops/$ s6/comp/$/sure-require-look/$/^0/$/^0/$ s6/comp/$/sure-require-look/$/^0/$ s6/comp/$/sure-require-look/$ s6/comp/$/soft-rel/$
+Comp alone | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/insert-hop/$ s6/comp/$/emit/$ s6/comp/$/must/$ s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/must-at/$ s6/comp/$/split-need/$ s6/comp/$/copy-need-make-ops/$/^0/$ s6/comp/$/copy-need-make-ops/$ s6/comp/$/sure-require-look/$/^0/$/^0/$ s6/comp/$/sure-require-look/$/^0/$ s6/comp/$/sure-require-look/$+ s6/gep/$ s6/comp/$/set-tag/$ s6/comp/$/soft-rel/$ | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/insert-hop/$ s6/comp/$/emit/$ s6/comp/$/must/$ s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/must-at/$ s6/comp/$/split-need/$ s6/comp/$/copy-need-make-ops/$/^0/$ s6/comp/$/copy-need-make-ops/$ s6/comp/$/sure-require-look/$/^0/$/^0/$ s6/comp/$/sure-require-look/$/^0/$ s6/comp/$/sure-require-look/$ s6/gep/$ s6/comp/$/set-tag/$ s6/comp/$/soft-rel/$
 Col alone | s6/inter2-collapse/$/^0/$ s6/inter2-collapse/$ | s6/inter2-collapse/$/^0/$
 B18 alone | s6/need-to-ordered/$+ s6/comp/$/need-has-none/$ s6/comp/$/uses-up/$ s6/comp/$/proxy/$+ | s6/need-to-ordered/$ s6/comp/$/need-has-none/$ s6/comp/$/uses-up/$ s6/comp/$/proxy/$
 # track L2M's first arms (entries in spec-l2m.txt), and the first arms with the mold `sock` (S/pil/MOLD-KIT.md)
@@ -19,6 +20,13 @@ Val alone | s4/validate-cape/$+ s4/validate-bell/$ | s4/validate-cape/$ s4/valid
 Jmp alone | s7/jmp-regs/$+ | s7/jmp-regs/$
 # helper k3 (spec-k3.txt): an arm of the inner core of `+ska-callgraph`
 Above alone | s8/ska-callgraph/$/^0/above/$ | s8/ska-callgraph/$/^0/above/$
+# track L2M's entries of 13:20 (FROM-L2M.md block 5); `+gep` and `+set-tag` are in table `Comp`
+Edit alone | s6/count-args/$ s6/need-ord-edit/$ | s6/count-args/$ s6/need-ord-edit/$
+# helper k4 (spec-k4.txt, molds-k4.txt): socks with annotations, raw nouns, the registration.  THE LAST TABLE'S
+# ENTRIES NAME ROW NUMBERS (`fol4` = has:ju, `fol5` = put:ju): its columns stay exactly these
+Ann alone | s8/uni-sock/$+ s8/knit-anno/$+ s8/patch-prod/$+ s8/msg-anno/$+ s8/msg-sock/$+ s8/norm-sock/$+ | s8/uni-sock/$ s8/knit-anno/$ s8/patch-prod/$ s8/msg-anno/$ s8/msg-sock/$ s8/norm-sock/$
+Spot alone | s8/soft-spot/$/^0/$ s8/soft-spot/$ s8/safe/$ s8/fast-parent/$ | s8/soft-spot/$/^0/$ s8/soft-spot/$ s8/safe/$ s8/fast-parent/$
+RegT alone | s8/index-arms/$/^0/$+ s8/index-arms/$+ s8/register-template/$/^0/$+ s8/register-template/$+ | s8/index-arms/$/^0/$ s8/index-arms/$ s8/register-template/$/^0/$ s8/register-template/$
 # THE POKE's own bell (the entry of `PokeModel`) with the seven callees whose claims it reads, and the two
 # library bells that need `=` of a literal with a built cell; layer one only.
 Entry alone | s2/poke/$ s2/poke/$/^0/$ s3/compiled-mono/$ s3/compiled-nary/$ s5/optimize/$ s6/scc-of/$ s8/ska-cole-settle/$ s9/bell/$ s9/nomm/$ s13/nock/$ |
