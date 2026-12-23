@@ -166,9 +166,16 @@ theorem intInA_l2 (lib : Lib) (a b : FinMap Nat Unit) (gul : Noun) (tr : Trace) 
       in.int.battery = some (Tone.zero (Treap.setNoun (intIn a b))) :=
   intInT_l2 lib a b (intIn a b) gul tr (has_intIn a b)
 
+/-- **`+del:ju`** on a jug of blocks (`rev.gen`), the key and the member written as the run has them. -/
+theorem delJuA_l2 (lib : Lib) (a : FinMap Nat (FinMap Nat Unit)) (k v : Nat) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C ju.del.battery (C (C (A k) (A v)) (C ju.battery (C (jugN a) layer2)))) ju.del.battery
+      = some (Tone.zero (jugN (delJuB a k v))) :=
+  delJuT_l2 lib a k v gul tr
+
 end Link
 end Formalization
 
+#print axioms Formalization.Link.delJuA_l2
 #print axioms Formalization.Link.InfoRegT.toNoun_bunt
 #print axioms Formalization.Link.intInA_l2
 #print axioms Formalization.Link.tbind_pair_of
