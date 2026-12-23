@@ -849,6 +849,248 @@ theorem liveRel_inc {ents : List (LazyEnt LS)} {s1 : GenSf TM} {pro t : Nat}
     have e : r = pro := List.mem_singleton.1 hm
     simp [blockDefs, aliasDst, e]
 
+/-! ### `+emit`, general: `LiveRel.emitOf`, and the side condition on the entries in flight -/
+
+/-- **The side condition on the entries in flight beside the goal's**, first half (the text of the label half of
+`NeedsOK`): each is at a label below `bo-gen`. -/
+def FlightOK (s : GenSf TM) (F : List (LazyEnt LS)) : Prop := ∀ e ∈ F, e.o < s.g.bo
+
+theorem FlightOK.le {sa sb : GenSf TM} {F : List (LazyEnt LS)} (h : FlightOK sa F) (hle : sa.g.bo ≤ sb.g.bo) :
+    FlightOK sb F := fun e he => Nat.lt_of_lt_of_le (h e he) hle
+
+/-- No entry in flight is at the label `k`: no fill in front of the block `k`. -/
+theorem entOwn_nil {ents : List (LazyEnt LS)} {s : GenSf TM} {k : Nat} (h : ∀ e ∈ ents, e.o ≠ k) :
+    entOwn ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ s k = [] := by
+  have e0 : (ents.filter fun e => softHome s e.o == Option.none && e.o == k) = [] := by
+    apply List.filter_eq_nil_iff.2
+    intro e he
+    simp [h e he]
+  show ((ents.filter fun e => softHome s e.o == Option.none && e.o == k).flatMap _) = []
+  rw [e0]; rfl
+
+/-- No open soft call has its head at `k`: no fill of an entry at a soft label at the end of the block `k`. -/
+theorem entSoft_nil {ents : List (LazyEnt LS)} {s : GenSf TM} {k : Nat}
+    (h : ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ k) : entSoft ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ s k = [] := by
+  have e0 : (ents.filter fun e => softHome s e.o == some k) = [] := by
+    apply List.filter_eq_nil_iff.2
+    intro e he
+    have : softHome s e.o ≠ some k := by
+      intro hs
+      unfold softHome at hs
+      cases hp : HoonMap.get s.sofp e.o with
+      | none => rw [hp] at hs; cases hs
+      | some p =>
+        rw [hp] at hs
+        cases hc : HoonMap.get s.soft p.o with
+        | none => simp [hc] at hs
+        | some c =>
+          simp [hc] at hs
+          exact h p.o c hc hs
+    simpa using this
+  show ((ents.filter fun e => softHome s e.o == some k).flatMap _) = []
+  rw [e0]; rfl
+
+/-- No open soft call has its head at `k`: no request op at the block `k`. -/
+theorem reqOps_nil {soft : TM SoftCall} {k : Nat} (h : ∀ o c, HoonMap.get soft o = some c → c.head ≠ k) :
+    reqOps soft k = [] := by
+  have e0 : ((TreapMap.tap soft).filter fun p => p.2.head == k) = [] := by
+    apply List.filter_eq_nil_iff.2
+    intro p hp
+    have := h p.1 p.2 ((Formalization.Compiler.TreapMap.mem_tap _ p.1 p.2).mp hp)
+    simpa using this
+  unfold reqOps
+  rw [e0]; rfl
+
+/-- **(K-EMIT), general: (LIVE-REL) of `+emit`** of a block `b` toward heads `H` with the registers `gs` of the
+goal's sure need, handing back the new label with the registers `s'`: every register that `b` reads before it
+defines it is handed up; every target of `b` is a head of the goal; every register of the goal's sure need is
+defined by `b` or handed up.  For every list of entries in flight below `bo-gen`. -/
+theorem LiveRel.emitOf {ents : List (LazyEnt LS)} {s : GenSf TM} {b : Blob} {H gs s' : List Nat}
+    (hlab : ∀ o b0, HoonMap.get s.g.blocks o = some b0 → o < s.g.bo ∧ ∀ t ∈ finTargets b0.fin, t < s.g.bo)
+    (h0 : s.g.bo ≠ 0) (hF : FlightOK s ents) (hhead : ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ s.g.bo)
+    (hself : ∀ t ∈ finTargets b.fin, t < s.g.bo)
+    (hread : ∀ i r, ReadAt (renBlob (unproxy s.g.cond) b) i r → r ∉ (renBlob (unproxy s.g.cond) b).par →
+      r ∉ ((renBlob (unproxy s.g.cond) b).body.take i).filterMap aliasDst → r ∈ s')
+    (htgt : ∀ t ∈ finTargets b.fin, t ∈ H)
+    (hdef : ∀ r ∈ gs, r ∉ blockDefs (renBlob (unproxy s.g.cond) b) → r ∈ s') :
+    LiveRel (viewE ents s) (viewE ents (emitS s b)) H gs [s.g.bo] s' := by
+  intro h' hh' r hr
+  have e : h' = s.g.bo := List.mem_singleton.1 hh'
+  subst e
+  rcases Live.emitS_new hlab h0 (entOwn_nil (fun e he => Nat.ne_of_lt (hF e he))) (entSoft_nil hhead)
+      (reqOps_nil hhead) hself hr with ⟨i, hi, hp, hd⟩ | ⟨j, hj, hl, hd⟩
+  · exact Or.inl (hread i r hi hp hd)
+  · by_cases hg : r ∈ gs
+    · exact Or.inl (hdef r hg hd)
+    · exact Or.inr ⟨hg, j.there, htgt _ (renFin_tgt hj), hl⟩
+
+/-- **(LIVE-REL) of a step that leaves the view the same** (or only shrinks what is live), handing back heads of
+the goal with at least the registers of the goal's sure need. -/
+theorem LiveRel.same {Ga Gb : BG} {H gs H' s' : List Nat} (hG : ∀ k r, Live Gb k r → Live Ga k r)
+    (hH : ∀ h' ∈ H', h' ∈ H) (hs : ∀ r ∈ gs, r ∈ s') : LiveRel Ga Gb H gs H' s' := by
+  intro h' hh' r hr
+  by_cases hg : r ∈ gs
+  · exact Or.inl (hs r hg)
+  · exact Or.inr ⟨hg, h', hH h' hh', hG h' r hr⟩
+
+/-! ### The field, as text; the frame of a call and (SEP), as statements (rows only, no proof here) -/
+
+/-- The second half of the side condition on the entries in flight (the shape of `LabApart`, clause 1 of
+(LABEL)): none is at a soft label of an entry of the goal's need (`+soft-end` deletes such a label, and the fill
+of an entry at it would leave the view). -/
+def FlightApart (s : GenSf TM) (laz : Lazy LS) (F : List (LazyEnt LS)) : Prop :=
+  ∀ q ∈ laz.ents, (HoonMap.get s.sofp q.o).isSome = true → ∀ e ∈ F, e.o ≠ q.o
+
+/-- **(LIVE-REL) as the field of `PostN0 sa sb laz th region nex`** (the proposed text). -/
+def LiveField (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS) : Prop :=
+  ∀ F : List (LazyEnt LS), FlightOK sa F → FlightApart sa laz F →
+    LiveRel (viewE (laz.ents ++ F) sa) (viewE (nex.laz.ents ++ F) sb) [th.there] (flattenNeed laz.sure.ned)
+      [nex.th.there] (flattenNeed nex.laz.sure.ned)
+
+/-- **(LIVE-REL) as the field of `Post sa sb goal region nex`** for a flat goal with the heads `H` (none for
+`%done`, the two targets for `%pick`). -/
+def LiveFieldFlat (sa sb : GenSf TM) (H : List Nat) (nex : NextL LS) : Prop :=
+  ∀ F : List (LazyEnt LS), FlightOK sa F →
+    LiveRel (viewE F sa) (viewE (nex.laz.ents ++ F) sb) H [] [nex.th.there] (flattenNeed nex.laz.sure.ned)
+
+/-- The flat field of a top run gives (LIVE-END). -/
+theorem LiveFieldFlat.liveEnd {sa sb : GenSf TM} {nex : NextL LS} (h : LiveFieldFlat sa sb [] nex) :
+    LiveEnd nex sb := by
+  have h' := h [] (fun e he => by cases he)
+  rw [List.append_nil] at h'
+  exact LiveRel.liveEnd h' (List.mem_singleton.2 rfl)
+
+/-- **(RAW-ONCE), the state clause of (ONCE-ALL)**, over the raw blocks: a register has one defining place (a
+parameter of a block or an op of a block) among all the blocks of the state. -/
+def RawOnce (s : GenSf TM) : Prop := OnceAll (HoonMap.get s.g.blocks)
+
+/-- (LIVE-OLD): what is live behind at an old block and was not live before is a new register. -/
+def LiveOld (Ga Gb : BG) (bo re : Nat) : Prop := ∀ o, o < bo → ∀ r, Live Gb o r → Live Ga o r ∨ re ≤ r
+
+/-- (LIVE-SAME): an old block that reaches no touched label (`T`: the goal's target, the blocks of its entries,
+and for an entry at a soft label the block of the bond and the head of its call) has the same live registers. -/
+def LiveSame (Ga Gb : BG) (bo : Nat) (T : Nat → Prop) : Prop :=
+  ∀ o, o < bo → (∀ t, T t → ¬ GFrom Ga o t) → ∀ r, Live Gb o r ↔ Live Ga o r
+
+/-- (PB-OLD): a parameter below an old block behind, not below it before, is a new register or a register of the
+goal's need (`gr`). -/
+def PBelOld (Ga Gb : BG) (bo re : Nat) (gr : List Nat) : Prop :=
+  ∀ o, o < bo → ∀ r, PBel Gb o r → PBel Ga o r ∨ re ≤ r ∨ r ∈ gr
+
+/-- (PB-SAME): an old block that reaches no touched label has the same parameters below. -/
+def PBelSame (Ga Gb : BG) (bo : Nat) (T : Nat → Prop) : Prop :=
+  ∀ o, o < bo → (∀ t, T t → ¬ GFrom Ga o t) → ∀ r, PBel Gb o r ↔ PBel Ga o r
+
+/-- (SEP), the step form: a call keeps (SEP). -/
+def SepStep (Ga Gb : BG) : Prop := SepL Ga → SepL Gb
+
+/-! ### (RAW-ONCE), the state clause of (ONCE-ALL): its kit at `+emit` -/
+
+theorem filterMap_nodup_idx {α β : Type} {f : α → Option β} :
+    ∀ {l : List α} {i i' : Nat} {a a' : α} {r : β}, (l.filterMap f).Nodup → l[i]? = some a → l[i']? = some a' →
+      f a = some r → f a' = some r → i = i'
+  | [], i, i', a, a', r, _, h, _, _, _ => by simp at h
+  | x :: l, i, i', a, a', r, hn, h, h', hf, hf' => by
+    have hn' : (l.filterMap f).Nodup := by
+      cases hx : f x with
+      | none => rw [List.filterMap_cons_none hx] at hn; exact hn
+      | some y => rw [List.filterMap_cons_some hx] at hn; exact (List.nodup_cons.1 hn).2
+    cases i with
+    | zero =>
+      cases i' with
+      | zero => rfl
+      | succ i' =>
+        exfalso
+        simp at h h'
+        subst h
+        rw [List.filterMap_cons_some hf] at hn
+        exact (List.nodup_cons.1 hn).1 (List.mem_filterMap.2 ⟨a', List.mem_of_getElem? h', hf'⟩)
+    | succ i =>
+      cases i' with
+      | zero =>
+        exfalso
+        simp at h h'
+        subst h'
+        rw [List.filterMap_cons_some hf'] at hn
+        exact (List.nodup_cons.1 hn).1 (List.mem_filterMap.2 ⟨a, List.mem_of_getElem? h, hf⟩)
+      | succ i' =>
+        simp at h h'
+        exact congrArg Nat.succ (filterMap_nodup_idx hn' h h' hf hf')
+
+/-- **(RAW-ONCE) at `+emit`**: the definitions of the new block are distinct, and no block of the state defines
+one. -/
+theorem RawOnce.atEmit {s : GenSf TM} {b : Blob} (h : RawOnce s) (hnd : (blockDefs b).Nodup)
+    (hfresh : ∀ r ∈ blockDefs b, ∀ p, ¬ GDefSite (HoonMap.get s.g.blocks) r p) : RawOnce (emitS s b) := by
+  have hg : ∀ k, HoonMap.get (emitS s b).g.blocks k = if k = s.g.bo then some b else HoonMap.get s.g.blocks k :=
+    fun k => by
+      show HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) k = _
+      rw [HoonMap.get_put]
+  have old : ∀ r o x, o ≠ s.g.bo → GDefSite (HoonMap.get (emitS s b).g.blocks) r (o, x) →
+      GDefSite (HoonMap.get s.g.blocks) r (o, x) := by
+    intro r o x ho hp
+    cases x with
+    | none =>
+      obtain ⟨b1, hb1, hr1⟩ := hp
+      rw [hg, if_neg ho] at hb1
+      exact ⟨b1, hb1, hr1⟩
+    | some i =>
+      obtain ⟨b1, op, hb1, hi, hd⟩ := hp
+      rw [hg, if_neg ho] at hb1
+      exact ⟨b1, op, hb1, hi, hd⟩
+  have newN : ∀ r, GDefSite (HoonMap.get (emitS s b).g.blocks) r (s.g.bo, none) → r ∈ b.par := by
+    intro r hp
+    obtain ⟨b1, hb1, hr1⟩ := hp
+    rw [hg, if_pos rfl] at hb1
+    cases hb1; exact hr1
+  have newS : ∀ r i, GDefSite (HoonMap.get (emitS s b).g.blocks) r (s.g.bo, some i) →
+      ∃ op, b.body[i]? = some op ∧ aliasDst op = some r := by
+    intro r i hp
+    obtain ⟨b1, op, hb1, hi, hd⟩ := hp
+    rw [hg, if_pos rfl] at hb1
+    cases hb1; exact ⟨op, hi, hd⟩
+  have newD : ∀ r x, GDefSite (HoonMap.get (emitS s b).g.blocks) r (s.g.bo, x) → r ∈ blockDefs b := by
+    intro r x hp
+    cases x with
+    | none => exact List.mem_append_left _ (newN r hp)
+    | some i =>
+      obtain ⟨op, hi, hd⟩ := newS r i hp
+      exact List.mem_append_right _ (List.mem_filterMap.2 ⟨op, List.mem_of_getElem? hi, hd⟩)
+  have hd := List.nodup_append.1 (show (b.par ++ b.body.filterMap aliasDst).Nodup from hnd)
+  intro r p p' hp hp'
+  obtain ⟨o, x⟩ := p
+  obtain ⟨o', x'⟩ := p'
+  by_cases ho : o = s.g.bo
+  · by_cases ho' : o' = s.g.bo
+    · subst ho
+      subst ho'
+      cases x with
+      | none =>
+        cases x' with
+        | none => rfl
+        | some i' =>
+          obtain ⟨op, hi, hdst⟩ := newS r i' hp'
+          exact absurd rfl (hd.2.2 r (newN r hp) r (List.mem_filterMap.2 ⟨op, List.mem_of_getElem? hi, hdst⟩))
+      | some i =>
+        cases x' with
+        | none =>
+          obtain ⟨op, hi, hdst⟩ := newS r i hp
+          exact absurd rfl (hd.2.2 r (newN r hp') r (List.mem_filterMap.2 ⟨op, List.mem_of_getElem? hi, hdst⟩))
+        | some i' =>
+          obtain ⟨op, hi, hdst⟩ := newS r i hp
+          obtain ⟨op', hi', hdst'⟩ := newS r i' hp'
+          rw [filterMap_nodup_idx hd.2.1 hi hi' hdst hdst']
+    · rw [ho] at hp
+      exact absurd (old r o' x' ho' hp') (hfresh r (newD r x hp) _)
+  · by_cases ho' : o' = s.g.bo
+    · rw [ho'] at hp'
+      exact absurd (old r o x ho hp) (hfresh r (newD r x' hp') _)
+    · exact h r _ _ (old r o x ho hp) (old r o' x' ho' hp')
+
+/-- (RAW-ONCE) of a step that writes no block. -/
+theorem RawOnce.same {sa sb : GenSf TM} (h : RawOnce sa) (e : sb.g.blocks = sa.g.blocks) : RawOnce sb := by
+  unfold RawOnce at h ⊢
+  rw [e]; exact h
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.gInv_of_scope
@@ -874,3 +1116,7 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.Live.emitS_old
 #print axioms Formalization.SkaModel.Total.Live.emitS_new
 #print axioms Formalization.SkaModel.Total.liveRel_inc
+#print axioms Formalization.SkaModel.Total.LiveRel.emitOf
+#print axioms Formalization.SkaModel.Total.LiveRel.same
+#print axioms Formalization.SkaModel.Total.LiveFieldFlat.liveEnd
+#print axioms Formalization.SkaModel.Total.RawOnce.atEmit
