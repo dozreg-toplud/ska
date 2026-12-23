@@ -228,16 +228,17 @@ variable {blQ : Type} {blT : Frame → blQ} {blO : Frame → Frame} {blG : Trace
 /-- **The frames of the code at a `%mean`, as frames of a trace register** (track RN1, run forty-two; the node
 facts of the class `BlurAt`): each frame that the code pushes at a `[%mean p b q body k]` is alike, as a frame of a
 trace register, to the frame `[%mean trap]` of the reference, for a trap that fits the sock of the bell and has
-the formula of the bell at its head, at a bell that has code (the three facts that `Annot.mean` carries).
+the formula of the bell at its head, at a bell that has code (three of the four facts that `Annot.mean` carries).
 `konst`: the constant of `+mean-konst`.  `hot`: the frame of `%hmp`, the bell with the split of the trap by the
-need of the arm.  `cold`: the frame `[%mean S]` of a failed try, `S` what `+soft-cons` takes back (`Reb`), with the formula of the
+need of the arm, at a bell whose formula is a cell (the fourth fact of `Annot.mean`, since 2026-12-23: the bell
+of the frame is then one that `+validate-bell` takes).  `cold`: the frame `[%mean S]` of a failed try, `S` what `+soft-cons` takes back (`Reb`), with the formula of the
 bell at its head (the seventh Hoon round).  At the
 coarse instance all three are trivial (`MeanFrames.coarse`); at another instance its owner proves them. -/
 structure MeanFrames (env : CallEnv) (code : Bell → Option Nomm) : Prop where
   konst : ∀ b n trap, meanKonst env b = some n → (∃ nb, code b = some nb) → SkaModel.Fits b.less trap →
     (∃ t, trap = C b.fol t) → blurT (Tag.meac, n) = blurT (Tag.mean, trap)
-  hot : ∀ b nd trap vals, env.need b = some nd → (∃ nb, code b = some nb) → SkaModel.Fits b.less trap →
-    (∃ t, trap = C b.fol t) → split nd trap = some vals →
+  hot : ∀ b nd trap vals, env.need b = some nd → (∃ nb, code b = some nb) → (∃ a c, b.fol = C a c) →
+    SkaModel.Fits b.less trap → (∃ t, trap = C b.fol t) → split nd trap = some vals →
     blurT (Tag.meaf, C b.toNoun (listNoun id vals)) = blurT (Tag.mean, trap)
   cold : ∀ b nd trap S, env.need b = some nd → (∃ nb, code b = some nb) → SkaModel.Fits b.less trap →
     (∃ t, trap = C b.fol t) → Reb nd b.less trap S → (∃ t', S = C b.fol t') →
@@ -301,7 +302,7 @@ structure OracleAtA (O : Oracle σ) (ans : CallAns) (gul : Noun) (code : Bell �
 theorem MeanFrames.coarse (env : CallEnv) (code : Bell → Option Nomm) :
     @MeanFrames _ blurFrame blurFrame (fun _ => True) blurCoarse env code :=
   ⟨fun _ _ _ _ _ _ _ => by show blurFrame _ = blurFrame _; simp [blurFrame],
-   fun _ _ _ _ _ _ _ _ _ => by show blurFrame _ = blurFrame _; simp [blurFrame],
+   fun _ _ _ _ _ _ _ _ _ _ => by show blurFrame _ = blurFrame _; simp [blurFrame],
    fun _ _ _ _ _ _ _ _ _ _ => by show blurFrame _ = blurFrame _; simp [blurFrame]⟩
 
 theorem OracleAtA.weaken {O : Oracle σ} {ans : CallAns} {gul : Noun} {code : Bell → Option Nomm} {env : CallEnv}

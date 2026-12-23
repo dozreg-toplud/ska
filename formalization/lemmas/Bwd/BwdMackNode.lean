@@ -19,8 +19,8 @@ with no scry gate):
 * `standT_coldE`, `standT_hotE`: the fields `cold` and `hot` (with the premise of a cell formula, which RN1's
   follow-up adds to the field) of `MeanFrames` at `standT`, per environment.
 
-NOT HERE: (K), `MackRel` of the constant of `+mean-konst` (the field `konst`): ruled a conjunct of `NaryOKBL` /
-`MonoOKBL`, from FIN's `mackRel_tabX`; the report of track BWD, section 19.4.
+NOT HERE: (K), `MackRel` of the constant of `+mean-konst` (the field `konst`): the conjunct `KonstL` of
+`NaryOKBL` / `MonoOKBL` (`BwdLiftTop.lean`), from FIN's `mackRel_tabX` (`konstL_tabX`, `BwdGhostL.lean`).
 -/
 
 namespace Formalization.SkaModel.RunSpec

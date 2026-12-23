@@ -173,6 +173,7 @@ theorem naryOKBL_of_run_made {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none)
     (hc0 : Drv.CacheOK c0)
     (h : Drv.compileAll T fuel l c0 [] = some (c, log)) {b : Bell} {nm : Nomm} {s : Straight TM}
     (hen : ∀ e ∈ log, ∀ lib' : Lib, @Drv.Env2 lib' ⟨⟩ T e gul)
+    (hK : ∀ e ∈ log, RunSpec.KonstL (e.env T) T.code)
     (hg : Drv.get c.nary b = some s) (hnew : Drv.get c0.nary b = Option.none) (hinl : T.inl b = some nm)
     (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b →
       ∃ sf, Cls (gul := gul) (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) T.code false sf none nm)
@@ -204,7 +205,8 @@ theorem naryOKBL_of_run_made {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none)
       rw [memberDone_cong _ _ _ _ _ _ _ _ _ hcong]
       exact hm
     refine ⟨ovr (e.env T) e.b (Drv.tabNeed c e.b), sndOf T.code, sf, e.keep, _, _, _, out, ?_, fun lib' => ?_,
-      fun lib' => (hen e he lib').1.2, hc', hm', rfl, fun pes S => ?_, (hen e he libS).2.1, (hen e he libS).2.2⟩
+      fun lib' => (hen e he lib').1.2, hc', hm', rfl, fun pes S => ?_, (hen e he libS).2.1, (hen e he libS).2.2,
+      fun lib' b n trap hk => hK e he lib' b n trap hk⟩
     · intro a nd hn'
       rw [ovr_need] at hn'
       by_cases hab : a = e.b
@@ -225,6 +227,7 @@ theorem naryOKBL_ghost_step {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none)
     (hc0 : Drv.CacheOK c0)
     (h : Drv.compileAll T fuel l c0 [] = some (c, log)) {Q : Drv.Tbl (Straight TM)}
     (hen : ∀ e ∈ log, ∀ lib' : Lib, @Drv.Env2 lib' ⟨⟩ T e gul)
+    (hK : ∀ e ∈ log, RunSpec.KonstL (e.env T) T.code)
     (hsub : ∀ b s, Drv.get c0.nary b = some s → Drv.get Q b = some s)
     (hQ : ∀ b s nm, Drv.get Q b = some s → T.inl b = some nm →
       RunSpec.NaryOKBL (gul := gul) (gneed (Drv.get Q)) T.code b nm s)
@@ -256,7 +259,7 @@ theorem naryOKBL_ghost_step {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none)
       exact naryOKBL_mono (hQ b s nm (hsub b s h0) hinl) (gneed_join hsame)
     | none =>
       exact naryOKBL_mono
-        (naryOKBL_of_run_made hhot htb hls hcov hpart hw hc0 h hen hcb h0 hinl (hcl b nm h0 hinl)
+        (naryOKBL_of_run_made hhot htb hls hcov hpart hw hc0 h hen hK hcb h0 hinl (hcl b nm h0 hinl)
           (hrest b nm h0 hinl))
         (tabNeed_join c Q)
 
@@ -268,11 +271,12 @@ theorem monoOKBL_of_unary {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {fu
     (h : Drv.compileUnary T fuel scc order func c log = some (s, c', log'))
     {need : Bell → Option NeedOrd}
     (hen : ∀ e ∈ log', ∀ lib' : Lib, @Drv.Env2 lib' ⟨⟩ T e gul)
+    (hK : ∀ e ∈ log', RunSpec.KonstL (e.env T) T.code)
     (hle : ∀ e ∈ log', e.kind = Kind.unary → ∀ a nd, (e.env T).need a = some nd → need a = some nd) :
     ∃ nm, T.code func = some nm ∧ RunSpec.MonoOKBL (gul := gul) need T.code nm s := by
   obtain ⟨e, nm, he, hk, -, hc, hu⟩ := compileUnary_ev h
   exact ⟨nm, hc, e.env T, sndOf T.code, hle e he hk, fun lib' => (hen e he lib').1.1, hu, (hen e he libS).2.1,
-    (hen e he libS).2.2⟩
+    (hen e he libS).2.2, hK e he⟩
 
 #print axioms naryOKB_mono
 #print axioms monoOKBL_of_unary
