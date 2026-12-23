@@ -258,8 +258,69 @@ theorem inlWriteX_order {fS : SccFuel M} {L : LongB M} {j : JX M R} {sccs : M Be
   inlRoots_order hmem (inlWriteX_faithful hi hT bs hbs)
     (inlWriteX_faithful hi hT bs' (fun b hb => hbs b ((hmem b).mpr hb)))
 
+/-! ## What a step of the compile on demand leaves of `mono` and `inl`
+
+`StepQ c c'` below says of `inl.cache`: it is what `+inlined` leaves when entered, in some order, at the bells that
+got a straight in the step.  THE WRITTEN ATTEMPT AGAINST IT (asked by the coordinator, 2026-12-23 20:28): a class
+`Y = {y}` whose member `y` is inlined into a caller `x` of ANOTHER class `X`, compiled earlier in the same poke.
+1. `X` first, then `Y`, both in the poke.  The Hoon: `member x` enters `+inlined x`, whose walk enters `y` (no entry)
+   and writes `y`, then `x`; later `member y` enters `+inlined y`, a hit, nothing written.  `StepQ` of the step of
+   `X` alone: new straights `{x}`, the arm at `x` writes `y` and `x`: the same (an entry is written at `y`, which
+   has NO straight: the roots are the bells with a new straight, the keys written are what the roots reach).
+   `StepQ` of the step of `Y`: new straights `{y}`, the arm at `y` is a hit on the map the step entered with: the
+   same.  The two composed (`StepQ.trans`): roots `x, y`; and in the model's order `y, x` (`inlRoots_order`): `y`
+   is written from its own root, `x` stops at it: the same map.
+2. `Y` is never compiled in the poke (`y` only inlined): roots `{x}`, keys `y, x` on both sides.
+3. `X` in an earlier poke, `Y` in this one: the start map has `y`; the root `y` is a hit on both sides (this is the
+   site where the model wrote and the Hoon did not, before the repair of `inlWrite`, run two).
+4. A start map that has `x` and not `y` (no run leaves it: the arm writes the callees before the bell): `x` is a
+   hit, `y` is written from its own root when `Y` is compiled, on both sides; never from `x`.
+5. Inside ONE class the relation does not hold step by step: `member` enters `+inlined` at a member before the
+   member has a straight (the straights of a class are written at its end), so between two members `inl` has
+   grown and `nary` has not.  `StepQ` is therefore a statement about a WHOLE step of `+compile-scc-in` (what
+   `NSccX` relates), and the proof of `BodyLink` carries the finer fact "`inl` = the arm at the roots entered so
+   far, from the map the class entered with" (the members entered, then the bells below with a new straight).
+No counterexample at the granularity of a class.  What the statement leans on: `+inlined` is entered at `member`
+only (Hoon 3506; the other call, 3363, is the arm's own recursion), a member compiled gets a straight when its
+class ends (the one write of `nary.cache`, Hoon 3650, in the final pass: `c(nary (~(uni by nary.c) m))`, which
+keeps every key `nary.c` had, so `nary.cache` only grows), and a bell with a new straight has `T.inl`
+(`demandScc_new_inl`), so its entry is written and a second entry at it is a hit. -/
+
+/-- **The relation between the cache a step of the compile on demand enters with and the cache it leaves**, on the
+two fields that the driver's model does not read: `mono.cache` is as it was (no arm below `+compiled-mono` writes
+it), and `inl.cache` is what `+inlined` leaves when it is entered, in some order, at the bells that got a straight
+in the step.  It is the `Q` of `NSccX` / `NLeafX` (`NockSide.lean`). -/
+def StepQ (T : Drv.Tab) (S : Bell → List Bell × List Bell) (N : Nat) (c c' : PokeM.Cache M TM (CRX M)) : Prop :=
+  c'.mono = c.mono ∧ ∃ bs : List Bell,
+    (∀ b, b ∈ bs ↔ (Treap.get c'.nary b ≠ none ∧ Treap.get c.nary b = none)) ∧
+    bs.foldlM (inlEnterO T S N) c.rest.inl = some c'.rest.inl
+
+theorem StepQ.refl (T : Drv.Tab) (S : Bell → List Bell × List Bell) (N : Nat) (c : PokeM.Cache M TM (CRX M)) :
+    StepQ T S N c c :=
+  ⟨rfl, [], fun b => ⟨fun h => (by cases h), fun h => absurd h.2 h.1⟩, rfl⟩
+
+/-- Two steps one after the other, where `nary.cache` only grows. -/
+theorem StepQ.trans {N : Nat} {c c1 c2 : PokeM.Cache M TM (CRX M)} (h1 : StepQ T S N c c1)
+    (h2 : StepQ T S N c1 c2) (hm1 : ∀ b, Treap.get c.nary b ≠ none → Treap.get c1.nary b ≠ none)
+    (hm2 : ∀ b, Treap.get c1.nary b ≠ none → Treap.get c2.nary b ≠ none) : StepQ T S N c c2 := by
+  obtain ⟨e1, bs1, hb1, f1⟩ := h1
+  obtain ⟨e2, bs2, hb2, f2⟩ := h2
+  refine ⟨e2.trans e1, bs1 ++ bs2, fun b => ?_, ?_⟩
+  · rw [List.mem_append, hb1 b, hb2 b]
+    constructor
+    · rintro (⟨h, h0⟩ | ⟨h, h0⟩)
+      · exact ⟨hm2 b h, h0⟩
+      · exact ⟨h, Classical.byContradiction fun hc => hm1 b hc h0⟩
+    · rintro ⟨h, h0⟩
+      by_cases hc : Treap.get c1.nary b = none
+      · exact Or.inr ⟨h, hc⟩
+      · exact Or.inl ⟨hc, h0⟩
+  · rw [List.foldlM_append, f1]
+    exact f2
+
 end Formalization.Link
 
 #print axioms Formalization.Link.inlEnterO_char
 #print axioms Formalization.Link.inlRoots_order
 #print axioms Formalization.Link.inlWriteX_order
+#print axioms Formalization.Link.StepQ.trans
