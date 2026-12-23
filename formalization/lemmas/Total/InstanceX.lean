@@ -37,7 +37,7 @@ WHAT THE INSTANCE STILL DOES NOT FOLLOW IN THE HOON:
    cache is the Hoon's (executed, both orders of the tie programs); that the two are one function is not proved.
 2. `inl.cache` IS in the state since run seventeen (`CRX.inl`): read first by `tabX`, written by `inlWrite`.  Where
    the Hoon's `+inlined` reads its cache at a callee, the model computes the callee's nomm again (`InlInv`: one
-   nomm), and it writes an entry at a bell the Hoon found in the cache already (the same entry).
+   nomm).  The KEYS it writes are the Hoon's (`inlEnter`: nothing at a bell that has an entry, Hoon 3332).
 3. `+scc-of` for a bell other than `func` is not threaded through the state, and need not be: after `+scc-of` of
    `func` every bell `func` reaches is a key, so every such call is a hit that hands the cache back as it was, at
    any fuel (`sccArmF_hits`, `SccOfSpec.lean`).  No difference from the Hoon is left here.
@@ -161,23 +161,28 @@ def inlKids (T : Drv.Tab) (S : Bell → List Bell × List Bell) : Nomm → List 
   | Nomm.n12 p q => inlKids T S p ++ inlKids T S q
   | Nomm.mean p _ q _ _ => inlKids T S p ++ inlKids T S q
 
-/-- **The bells that `+inlined` of `b` is entered at** (each gets an entry of `inl.cache`, Hoon 3339): the bell,
-and the callees its walk goes into, `n` deep. -/
-def inlVisit (T : Drv.Tab) (S : Bell → List Bell × List Bell) : Nat → Bell → List Bell
-  | 0, _ => []
-  | n + 1, b => b :: ((T.code b).map fun nm => (inlKids T S nm).flatMap (inlVisit T S n)).getD []
-
 /-- The entry of `inl.cache` of one bell: the nomm the table gives it. -/
 def inlPut (T : Drv.Tab) (acc : M Bell Nomm) (x : Bell) : M Bell Nomm :=
   match T.inl x with
   | some v => Treap.put acc x v
   | Option.none => acc
 
-/-- **`inl.cache` after the compiles of the bells `bs`** (`member` calls `+inlined` first thing, Hoon 3507): an
-entry for every bell the arm was entered at, with the nomm `T` gives it. -/
+/-- **`+inlined` entered at `b`, on `inl.cache`** (Hoon 3332 to 3363), `n` deep.  At a bell that has an entry
+nothing is written (3332: `?^  n=(~(get by inl.cache) b)  [u.n cache]`).  Else the callees that the walk goes into
+are entered, in the order of the walk, each on the cache the one before left (3363: `inlined-loop(b c, cache
+cache)`), and the entry of `b` is written last (3338).  The model follows the Hoon here since 2026-12-23: before, it
+wrote an entry at every bell of the walk, also under a bell that had an entry, which the Hoon does not. -/
+def inlEnter (T : Drv.Tab) (S : Bell → List Bell × List Bell) : Nat → M Bell Nomm → Bell → M Bell Nomm
+  | 0, acc, _ => acc
+  | n + 1, acc, b =>
+    if Treap.has acc b then acc
+    else inlPut T (((T.code b).map fun nm => (inlKids T S nm).foldl (inlEnter T S n) acc).getD acc) b
+
+/-- **`inl.cache` after the compiles of the bells `bs`** (`member` calls `+inlined` first thing, Hoon 3507): the
+arm entered at each of them, one after the other, with the nomm `T` gives a bell as its entry. -/
 def inlWrite (T : Drv.Tab) (S : Bell → List Bell × List Bell) (n : Nat) (bs : List Bell) (inl : M Bell Nomm) :
     M Bell Nomm :=
-  (bs.flatMap (inlVisit T S n)).foldl (inlPut T) inl
+  bs.foldl (inlEnter T S n) inl
 
 /-- The driver of run sixteen at the fuel `n` of its sweeps: the whole plan, then `+compile-unary` of `func`.  Its
 cache holds every SCC of the plan (finding 17.2); `unaryRunX` is the run of the instance. -/

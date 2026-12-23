@@ -1,0 +1,14 @@
+# Track PG's entries (format: the head of spec.txt): the arms that hand a gate to `+turn` and its kin.
+# THE GATE KEY FOR `+turn` (the rows `turnT_l2`, `turnM_l2` of FOLDS in l2gen.py; `fold` may be a list):
+#   fold=dict(thm='turnT_l2', item=(NAME, MOLD), res=MOLD, step='LEAN TEXT')    a gate INLINED in the bell of `+turn`
+#       (no bell, no row): `step` is the model's text of the gate's product at the item NAME; its link is proved by
+#       running the gate's Nock on the encoding of the item;
+#   fold=dict(thm='turnT_l2' | 'turnM_l2', gate=BELL, item=VAR)                 a gate that is a bell of its own, a
+#       `trap` entry with `rec=False` outside the door, in the table before the arm.
+# `+side`: `+ent-if` (helper k2's entry), then `+turn` over an inlined gate that puts `[f y]` in front of the way.
+'s6/comp/$/side/$': dict(model='Lazy.side', recursive=False, extra=['Lazy.side', 'wayStepNoun_mk', 'flag'],
+    fold=dict(thm='turnT_l2', item=('e', 'lazy-ent'), res='lazy-ent', step='{ e with way := (f, y) :: e.way }'),
+    # the callee `+ent-if` is called at the LITERAL way `[f y]~`: the run has opened its encoding, so the callee's
+    # link is taken at that way before the run (the hypotheses are normalized with the goal)
+    pre=['have h_e1 := fun gul tr => «s6/comp/$/ent-if».l2 lib (ctx := ctx) (by den_fit!) o [(f, y)] laz.sure gul tr'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
