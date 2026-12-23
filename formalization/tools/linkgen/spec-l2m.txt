@@ -81,12 +81,13 @@
               subj='C {fol} (C (C {r} {acc}) (C {row:s5/remove-empty-middle/$/^1/$} (C (C (C {o} sb) sacc) (C {row:s5/remove-empty-middle/$} (C sblk {ctx})))))'),
     imports=['lemmas.Link.ModelEq.MiddleLink'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
-# the gate of `+levy` in `+rewrite-hop`; `readers` is read in the core
-'s5/remove-empty-middle/$/^2/rewrite-hop/$/^0/$': dict(model='rdTestT', call='rdTestT rd p j.there',
-    binders='(rd : FinMap Nat (FinMap Nat Unit)) (p : Nat) (j : Jmp)',
+# the gate of `+levy` in `+rewrite-hop`; `readers` is read in the core.  The jump of its context by its two parts
+# (a caller hands it the nouns of an opened jump: `x = j.toNoun` has no solution for `j` by unification)
+'s5/remove-empty-middle/$/^2/rewrite-hop/$/^0/$': dict(model='rdTestT', call='rdTestT rd p there',
+    binders='(rd : FinMap Nat (FinMap Nat Unit)) (p : Nat) (jargs : List (Option Nat)) (there : Nat)',
     trap=dict(of='s5/remove-empty-middle/$/^2/rewrite-hop/$', name='test', rec=False, res='?',
-              vars=[('p', '@uvre'), ('j', 'jmp')],
-              subj='C {fol} (C {p} (C snex (C {row:s5/remove-empty-middle/$/^2/rewrite-hop/$} (C {j} {ctx}))))'),
+              vars=[('p', '@uvre'), ('jargs', '(list (unit @uvre))'), ('there', '@uwoo')],
+              subj='C {fol} (C {p} (C snex (C {row:s5/remove-empty-middle/$/^2/rewrite-hop/$} (C (C {jargs} {there}) {ctx}))))'),
     imports=['lemmas.Link.ModelEq.MiddleLink'],
     extra=['getJuA_l2', 'delInA_l2', 'rdTest_if', 'rdTest_tap'],
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hrd : slot? 6 ctx = some (jugN rd))']),
@@ -107,3 +108,22 @@
               subj='C {fol} (C {a} (C {sub} (C snex (C {row:s5/remove-empty-middle/$/^2/rewrite-hop/$} (C sj {ctx})))))'),
     imports=['lemmas.Link.ModelEq.MiddleLink'],
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)']),
+# `+rewrite-hop`: a gate that calls itself; the model `rewriteHopL` (lemmas/Link/ModelEq/MiddleLink.lean) has fuel.
+# `open`: plain induction on the fuel (the hypothesis `ih` is for every jump).  `alts`: `+levy` at the gate `test`,
+# `+turn` at the gate `pass` (a bell of its own: `turn_l2` asks for its Nock), the call of the arm itself by `ih`.
+'s5/remove-empty-middle/$/^2/rewrite-hop/$': dict(model='rewriteHopL', partial=True, call='rewriteHopL bl rd k j',
+    binders='(bl : TreapMap Hoon.mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) (k : Nat) (j : Jmp)',
+    imports=['lemmas.Link.ModelEq.MiddleLink'],
+    extra=['Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'listNoun_nil_l2', 'HoonMap.toNoun_empty', 'listNoun_pass'],
+    open='induction k generalizing j <;> intro r he gul tr <;> (try rename_i n ih) <;> unfold rewriteHopL at he',
+    alts=['(l2_rw (levy_l2 lib A (fun p => rdTestT rd p _)) (first | rfl | assumption '
+          '| (intro x _ gul tr; exact «s5/remove-empty-middle/$/^2/rewrite-hop/$/^0».l2 lib rd x _ _ hl2 hrd _ _ _ (by den_door) rfl rfl rfl gul tr) '
+          '| (simp [listNoun]; done)))',
+          '(l2_rw (turn_l2 lib (unitNoun A) (fun a => unitNoun A (passArgT _ a))) (first | assumption '
+          '| (intro x _; exact nock_of_minkR («s5/remove-empty-middle/$/^2/rewrite-hop/$/^2».l2 lib _ x hl2 _ _ (by den_door) rfl rfl (A 0) [])) '
+          '| rfl | (simp [listNoun]; done)))',
+          '(l2_rw (ih ⟨_, _⟩) (first | assumption | rfl | (simp [listNoun, Jmp.toNoun_mk]; done)))',
+          # the bind on `sub` of the model's hypothesis, which the run has reached
+          '((simp only [Option.bind_eq_some_iff] at he) <;> (repeat l2_cases_hyp))', '((simp only [Option.bind_eq_some_iff] at *) <;> (repeat l2_cases_hyp))'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
+          '(hrd : slot? 6 ctx = some (jugN rd))']),

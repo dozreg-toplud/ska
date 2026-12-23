@@ -70,9 +70,55 @@ theorem passArg_noun (o : Option (Option Nat)) (v : Nat) :
     (o.map (unitNoun A)).getD (C (A 0) (A v)) = unitNoun A (o.getD (some v)) := by
   cases o <;> rfl
 
+/-- The list that `+turn` of `pass` returns is the model's `map`. -/
+theorem listNoun_pass (s : TreapMap mugF (Option Nat)) (l : List (Option Nat)) :
+    listNoun (fun a => unitNoun A (passArgT s a)) l = listNoun (unitNoun A) (l.map (passArgT s)) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp only [listNoun, List.map_cons, ih]
+
+/-! ## `+rewrite-hop` in the shape of its Nock
+
+`rewriteHopT` at the treaps of the pill link, with the test of `+levy` written as the gate's function `rdTestT` and
+the branches in the Hoon's order (`?.  (levy ..)  j`): the hypothesis of the generated proof then reads as the run
+does. -/
+
+/-- **`+rewrite-hop`** as the entries state it. -/
+noncomputable def rewriteHopL (bl : TreapMap mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) : Nat → Jmp → Option Jmp
+  | 0, _ => none
+  | n + 1, j =>
+    (HoonMap.get bl j.there).bind fun nex =>
+      if nex.body ≠ [] then some j else
+      match nex.fin with
+      | Termin.hop t =>
+        if nex.par.all (fun p => rdTestT rd p j.there) then
+          (mkSubT nex.par j.args (HoonMap.empty : TreapMap mugF (Option Nat))).bind fun s =>
+            rewriteHopL bl rd n ⟨t.args.map (passArgT s), t.there⟩
+        else some j
+      | _ => some j
+
+/-- **The function of the entries IS the twin.** -/
+theorem rewriteHopL_eq (bl : TreapMap mugF Blob) (rd : FinMap Nat (FinMap Nat Unit)) :
+    ∀ (n : Nat) (j : Jmp), rewriteHopL bl rd n j = rewriteHopT bl rd n j
+  | 0, _ => rfl
+  | n + 1, j => by
+      rw [rewriteHopL, rewriteHopT]
+      congr 1
+      funext nex
+      obtain ⟨par, body, fin⟩ := nex
+      dsimp only
+      by_cases hb : body ≠ []
+      · rw [if_pos hb, if_pos hb]
+      · rw [if_neg hb, if_neg hb]
+        cases fin <;> try rfl
+        dsimp only [rdTestT]
+        by_cases h : (par.all fun p => (Treap.tap (Treap.del (getJu rd p) j.there)).isEmpty) = true <;>
+          simp [h, rewriteHopL_eq bl rd n]
+
 end Link
 end Formalization
 
+#print axioms Formalization.Link.rewriteHopL_eq
 #print axioms Formalization.Link.rdTest_if
 #print axioms Formalization.Link.getJuA_l2
 #print axioms Formalization.Link.putJuA_l2
