@@ -1122,7 +1122,7 @@ def main():
             rec_keeps = bool(door and sp.get('keeps') and sp.get('recursive', True) and model_recursive(model) and 'opaque' not in sp)
             if rec_keeps:
                 out += ['instance «%s».keeps %s : KeepsDrop (%s : CM (TreapMap Hoon.mugF) _) := by' % (name, binders, call0),
-                        '  fun_induction %s <;> keeps_drop' % call0, '']
+                        '  fun_induction %s <;> keeps_drop' % call0.replace(model, model + ' (Map := TreapMap Hoon.mugF)', 1), '']
             out += ['l2_timed "%s" in' % arm,
                     '/-- **Layer two of `+%s`** (generated): on the gate with the sample `[%s]`, the Nock of the pill is `%s`. -/'
                     % (short, ' '.join(a for a, _ in args), model),
@@ -1198,7 +1198,8 @@ def main():
             # then `∀ g, den .. → g.drop = false → ∀ r, model args' g = some r → ∀ gul tr, minkR .. = ..`, used where
             # the run stands at the arm's own call (`l2_rec` among the steps of the loop, as in a trap)
             gh = [re.match(r'\((\w+)', h).group(1) for h in sp.get('hyps', []) if re.search(r"(?<![\w.])g(?![\w'])", h.split(' : ', 1)[-1])]
-            out += ['  revert g', '  fun_induction %s <;> intro g hctx hrun%s <;> intros' % (call0, ''.join(' ' + x for x in gh))]
+            # (the map of the state is named: with it left to the goal the instance `HoonMap ?m` was stuck at `softWalkM`)
+            out += ['  revert g', '  fun_induction %s <;> intro g hctx hrun%s <;> intros' % (call0.replace(model, model + ' (Map := TreapMap Hoon.mugF)', 1), ''.join(' ' + x for x in gh))]
         elif sp.get('recursive', True):
             out += ['  fun_induction %s <;> intros' % call]
             # a flag of the sample that a case fixes: the induction hypotheses hold `flag true`, the run `A 0`
