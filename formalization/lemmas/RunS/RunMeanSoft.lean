@@ -113,7 +113,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
       keep := fun o b hb => by
         obtain ⟨b', hb', hp⟩ := P.keep o b hb
         exact ⟨b', by rw [X.frame o (unpM_lt P.ok (by rw [hb']; rfl))]; exact hb', hp⟩
-      vw := fun hT _ _ => hT.n _ _ _ _ _
+      vw := fun _ hT _ _ => hT.n _ _ _ _ _
       front := fun o b ho hb hne => by
         obtain ⟨K, hK⟩ := P.front o b ho hb hne
         exact ⟨K, by rw [X.frame o (unpM_lt P.ok (by rw [hK]; rfl))]; exact hK⟩
@@ -520,7 +520,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (fun _ ep body ha o' c' hc' => by cases ha; exact hepO o' c' hc') (fun _ => rfl)
       (fun hk => by cases hk) (fun _ ep body ha => by cases ha; rfl)
       (fun _ => par_nil_of_unp G4.th_blk) (fun _ => hnl')
-      (fun _ ep body ha => by cases ha; exact ⟨epi_of_unp hepS rfl, hepT⟩)).mono
+      (fun _ ep body ha => by cases ha; exact ⟨epi_of_unp hepS rfl, hepT⟩) (fun hk => by cases hk)).mono
       (fun o h => by obtain ⟨_, bd, h⟩ := h; cases h; rfl)
     · intro t ht
       simp [finTargets, jmp0] at ht

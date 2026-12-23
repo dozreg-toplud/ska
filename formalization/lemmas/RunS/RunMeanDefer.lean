@@ -59,8 +59,8 @@ variable {gul : Noun}
 
 /-- The frame facts of a run from a state hold from the state with `re-gen` set back. -/
 theorem PostN1.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN1 sa sb laz th region nex) {R : Nat} (hR : R ≤ sa.g.re) :
-    PostN1 (rew sa R) sb laz th region nex where
+    {W : Prop} (P : PostN1 sa sb laz th region nex W) {R : Nat} (hR : R ≤ sa.g.re) :
+    PostN1 (rew sa R) sb laz th region nex W where
   shape := fun hS => P.shape (hS.same rfl)
   celKeep := fun o ho h => P.celKeep o ho (h.same rfl)
   parKeep := fun o ho h => P.parKeep o ho (h.same rfl)
@@ -81,7 +81,9 @@ theorem PostN1.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : 
   sofp_old := P.sofp_old
   cond_old := fun k hk => P.cond_old k (Nat.lt_of_lt_of_le hk hR)
   keep := P.keep
-  vw := fun hT _ _ => hT.n _ _ _ _ _
+  vw := fun w hT hok hG =>
+    Total.VwN.rewBase (sa := rew sa R) (P.vw w hT (StOK_rew (s := rew sa R) (M := sa.g.re) hok hR) (hG.rew hR))
+      rfl rfl rfl rfl rfl hR
   front := P.front
   th_args := P.th_args
   th_new := P.th_new
@@ -121,8 +123,8 @@ theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
 /-- **What a bracket hands back, from the state with `re-gen` set back below the registers of its ops**: the
 plain post (the registers that the ops name are new there). -/
 theorem PostNX.rew_base {X : Nat → Prop} {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat}
-    {nex : NextL LS} (P : PostNX X sa sb laz th region nex) {R : Nat} (hR : R ≤ sa.g.re)
-    (hX : ∀ x, X x → R ≤ x) : PostN (rew sa R) sb laz th region nex :=
+    {nex : NextL LS} {W : Prop} (P : PostNX X sa sb laz th region nex W) {R : Nat} (hR : R ≤ sa.g.re)
+    (hX : ∀ x, X x → R ≤ x) : PostN (rew sa R) sb laz th region nex W :=
   { toPostN1 := P.toPostN1.rew_base hR
     names := fun x ep hx hr hep he hq =>
       P.names x ep (Nat.lt_of_lt_of_le hx hR)
@@ -261,7 +263,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (twin_copyLS (D := fun _ => False) nt nb.laz).toLift h7c
   have huX : ∀ x ∈ flattenNeed subNed, x < sx.g.re ∧ HoonMap.get sx.g.cond x = none :=
     fun x hx => ⟨(hreg x hx).2, hcn x hx⟩
-  obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq
+  obtain ⟨hp5, PB, VB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq
     (Pole.hme b (flattenNeed subNed) body) (Pole.hmp b (flattenNeed subNed) body) rfl rfl hpa hok hG hg hS
     (fun x hx => huX x hx) (fun x hx => huX x hx)
     (fun c hc => by

@@ -14,9 +14,9 @@
 # `b` (slot 223 of the payload `[gate-battery [scc long-ska jets-hot map-local top b] outer]`) and its ring
 # `(~(get by call.cole.jets.long-ska) b)` (the map at slot 6846, as in `+callee-need`, spec.txt), and `nex` unpacked
 's6/comp/$/coerce-soft/$': dict(model='coerceSoftM', partial=True, recursive=False, imports=['lemmas.Run.Model.Ska.CoerceSoftArm'],
-    binders='(need_pessimized : NeedOrd) (nex : Need × Nat) (callm : FinMap Bell Noun) (b : Bell)',
     call='coerceSoftM b (Ana.Treap.get callm b) need_pessimized nex.1 nex.2',
-    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+    # `callm`, `b` as hypotheses (not `binders`): the generated `.call` passes the hypotheses by name
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(callm : FinMap Bell Noun)', '(b : Bell)', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
           '(hb : slot? 223 pay = some b.toNoun)']),
 # `+to-straight` (Hoon 7112): the product is a bare `straight` (no `gen`), the arm reads `blocks.gen` and `cond.gen`
 # of the door: the model `toStraightF cond blocks ned o` (lemmas/Run/Model/Ska/ToStraight.lean), `nex` unpacked
@@ -26,13 +26,18 @@
     hyps=['(hg : ctx = C bat (C (genNoun g fr) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)'],
     open='subst hg; intro r he gul tr; obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; unfold toStraightF at he'),
 # the two traps of `+coerce-soft`.  The first (Hoon 6788 to 6835) walks `need-pessimized` and `ned.nex` with `req`
-# (`=|  req` pushed on the gate): model `coerceSoftW`; the sample's `nex` by its parts (`then.nex` is `th`;
-# the constant parts `%next`, `~` are opaque nouns of the template, which reads no literal)
-'s6/comp/$/coerce-soft/$/^0/$': dict(door=True, model='coerceSoftW', call='coerceSoftW need_pessimized ned req', inline=['re'], keeps=True,
+# (`=|  req` pushed on the gate): model `coerceSoftW`; the sample's `nex` by its parts (
+# the constant parts `%next`, `~` are variables FIXED at their values, the template reads no literal; `then.nex` an
+# opaque noun `thn`, unread)
+'s6/comp/$/coerce-soft/$/^0/$': dict(door=True, model='coerceSoftW', call='coerceSoftW need_pessimized ned req', inline=['re', 'crashM'],
+    # the local `go` of the model's two cell branches is a `let` in the case of the induction: opened by `zetaDelta`;
+    # no `keeps`: the instance `keepsDrop_coerceSoftW` is NextResolved.lean's (the generated one fails on `go`)
+    pre=['all_goals (try (simp (config := { zetaDelta := true }) only [] at he))'],
     imports=['lemmas.Link.Mold.NextResolved'],
-    trap=dict(of='s6/comp/$/coerce-soft/$', res='[need (list [r=@uvre ned=need])]',
-              vars=[('req', '(list [r=@uvre ned=need])'), ('need_pessimized', 'need-ordered'), ('ned', 'need'), ('th', '@uwoo')],
-              subj='C {fol} (C {req} (C {row:s6/comp/$/coerce-soft/$} (C (C {need_pessimized} (C tg (C (C (C {ned} l0) e0) (C a0 {th})))) {door})))'),
+    trap=dict(of='s6/comp/$/coerce-soft/$', name='walk', res='[need (list [r=@uvre ned=need])]',
+              vars=[('req', '(list [r=@uvre ned=need])'), ('need_pessimized', 'need-ordered'), ('ned', 'need'), ('tg', '@'), ('l0', '@'), ('e0', '@'), ('a0', '@')],
+              fix={'tg': 'Tag.next', 'l0': '0', 'e0': '0', 'a0': '0'},
+              subj='C {fol} (C {req} (C {row:s6/comp/$/coerce-soft/$} (C (C {need_pessimized} (C {tg} (C (C (C {ned} {l0}) {e0}) (C {a0} thn)))) {door})))'),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 # the second (Hoon 6845 to 6851): the requests through `+mono-try-call`, model `coerceTry` (NextResolved.lean, the
 # model's `foldlM` by `coerceTry_eq`).  Its subject: `nxt`, `req`, `fail`, then the pushes of the gate (`[* kon rub]`,
@@ -40,7 +45,38 @@
 # at 8190)
 's6/comp/$/coerce-soft/$/^1/$': dict(door=True, model='coerceTry', call='coerceTry fail req nxt', keeps=True,
     imports=['lemmas.Link.Mold.NextResolved'],
-    trap=dict(of='s6/comp/$/coerce-soft/$', res='@uwoo',
-              vars=[('nxt', '@uwoo'), ('req', '(list [r=@uvre ned=need])'), ('fail', '@uwoo')],
-              subj='C {fol} (C {nxt} (C {req} (C {fail} (C kr (C rin0 (C nr (C req0 (C {row:s6/comp/$/coerce-soft/$} (C sam {door})))))))))'),
+    trap=dict(of='s6/comp/$/coerce-soft/$', name='tries', res='@uwoo',
+              vars=[('nxt', '@uwoo'), ('req', '(list [r=@uvre ned=need])'), ('fail', '@uwoo'), ('tg', '@'), ('l0', '@'), ('e0', '@'), ('a0', '@')],
+              fix={'tg': 'Tag.next', 'l0': '0', 'e0': '0', 'a0': '0'},
+              subj='C {fol} (C {nxt} (C {req} (C {fail} (C kr (C rin0 (C nr (C req0 (C {row:s6/comp/$/coerce-soft/$} (C (C npn (C {tg} (C (C (C ndn {l0}) {e0}) (C {a0} thn)))) {door})))))))))'),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# the inner bells of `+to-straight` (axes read off their nomms, table XK8e): three pure ones, stated on any context.
+# `^0`, the gate `unproxy` (Hoon 7120): `(~(get by cond.gen) r)`, `cond.gen` at 8062 of the gate's context (the axes of `hl1`, `hl2`: where the
+# first build's run read the core)
+'s6/comp/$/to-straight/$/^0/$': dict(model='unproxy', call='unproxy cond rg', recursive=False, imports=['lemmas.Run.Model.Ska.CompStraightMap'],
+    trap=dict(of='s6/comp/$/to-straight/$', name='unproxy', rec=False, res='@uvre', vars=[('rg', '@uvre')],
+              subj='C {fol} (C {rg} {ctx})'),
+    extra=['unitNoun_l2_none', 'unitNoun_l2_some', 'condNoun'],
+    hyps=['(cond : TreapMap Hoon.mugF (Nat × List Nat))', '(hcond : slot? 8062 ctx = some (HoonMap.toNoun condNoun cond))',
+          '(hl2 : slot? 8388607 ctx = some Pill.layer2)']),
+# `^1`, the trap `run` (Hoon 7131): the inputs are the run `r0, r0+1, ..`; model `isRun`
+'s6/comp/$/to-straight/$/^1/$': dict(model='isRun', call='isRun ins r0 i', imports=['lemmas.Run.Model.Ska.ToStraight'],
+    trap=dict(of='s6/comp/$/to-straight/$', name='run', res='?', vars=[('i', '@ud'), ('ins', '(list @uvre)'), ('r0', '@uvre')],
+              subj='C {fol} (C {i} (C nin (C {r0} (C {ins} {ctx}))))'),
+    hyps=['(hl1 : slot? 67108863 ctx = some Pill.layer1)']),
+# `^2`, the gate `ren` (Hoon 7138): model `renReg r0 n-in`
+'s6/comp/$/to-straight/$/^2/$': dict(model='renReg', call='renReg r0 n_in rg', recursive=False, imports=['lemmas.Run.Model.Ska.ToStraight'],
+    trap=dict(of='s6/comp/$/to-straight/$', name='ren', rec=False, res='@uvre', vars=[('rg', '@uvre'), ('n_in', '@ud'), ('r0', '@uvre')],
+              subj='C {fol} (C {rg} (C run0 (C {n_in} (C {r0} {ctx}))))'),
+    hyps=['(hl1 : slot? 134217727 ctx = some Pill.layer1)']),
+# `+laze-sect` (Hoon 4847; coordinator 20:24): an arm of the shape walk, model `lazeSect` in `SM` (lemmas/Run/Model/Ska/
+# RunShape.lean), stated as helper k3's `+laze-past` (spec-k3.txt): the state `genShNoun g soft sofp cache s` where the
+# context is the door's core.  `id` is inlined (`idS`); the callee `+laze-side` (helper k7, table PgSide) stands before it
+'s6/comp/$/laze-sect/$': dict(model='lazeSect', door=False, partial=True, recursive=False, imports=['lemmas.Link.Mold.CodeTab'],
+    binders='(bat pay cache : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (s : RSt LS) (l_0 l_1 : Laze S)',
+    call='lazeSect l_0 l_1 s', renc='(C (lazeNoun {0}.1) (genShNoun g soft sofp cache {0}.2))', rtype='Laze S × RSt LS',
+    # `hl2c`: `hl2` read at the context (the generated link of `+laze-side` is taken before `hg` is substituted, at the
+    # entry's `gen`; the calls are at the `gen` after the two `id`: `h_ls2` in `open`, the link at that state)
+    hyps=['(hg : ctx = C bat (C (genShNoun g soft sofp cache s) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl2c : slot? 1048575 ctx = some Pill.layer2)'],
+    extra=['genShNoun', 'softFrame', 'genNoun_fold', 'SureO.bunt', 'lazeNoun_mk', 'sureONoun_mk', 'NeedOrd.toNoun', 'HoonSet.toNoun_empty'],
+    open='subst hg; intro r he gul tr; obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; simp only [lazeSect, idS, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.some.injEq] at he; subst he; have h_ls2 := fun f y o laz gul tr => «s6/comp/$/laze-side».l2 lib (ctx := C bat (C (genNoun { re := g_re, bo := g_bo, id := s.idg + 1 + 1, drop := g_drop, blocks := g_blocks, tags := g_tags, cond := g_cond } (C cache (C (HoonMap.toNoun softCallNoun soft) (C (HoonMap.toNoun softPartNoun sofp) (HoonSet.toNoun s.sofs))))) pay)) (by den_fit!) f y o laz (by first | assumption | (simp [nock_exec, *]; done)) gul tr; simp only [lazeSide, wayStepNoun_mk, flag] at h_ls2'),

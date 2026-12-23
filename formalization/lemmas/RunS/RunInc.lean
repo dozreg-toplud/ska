@@ -49,7 +49,8 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob) (hOw : Own s3 ob) (hE : EJ s1.g.bo s1 s3 (PickT goal))
     (hB : SoftTop s1 → BornP s1.g.bo s3 ob) (hC : SoftTop s1 → ChainN s1.g.bo s3)
     (hF : FamHome s1 → FamG s3 (ofSure (lazyReg rA)) ∧ FamFr s1 s3)
-    (hNm : Names s1 s3 (fun _ => False) (fun _ => False)) :
+    (hNm : Names s1 s3 (fun _ => False) (fun _ => False))
+    (hV : Total.VwF s1 s3 (Total.flatHeads goal) ⟨ofSure (lazyReg rA), jmp0 ob⟩) :
     Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
   shape := X.shape
   celKeep := X.celKeep
@@ -67,7 +68,7 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     rw [e]; exact hO
   th_lax := fun _ => rfl
   jumps := hJ
-  vw := fun hT _ _ => hT.f _ _ _ _
+  vw := fun _ _ _ => hV
   th_nojmp := fun _ => hNJ
   own := ⟨X.owns, fun _ => hOw, OwnG.ofSureNoLax _ _ rfl⟩
   ok := X.ok
@@ -278,7 +279,7 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       RunEqA ans gul env code sup (Nomm.n4 p) CGoalL.done s1 sb nex ∧ Ents E sb nex.laz := by
   have X0 : CallExt s1 (emitS (reS (reS s1))
       ⟨[], [Pole.inc (s1.g.re + 1) s1.g.re], Termin.don s1.g.re⟩) region := by
-    refine ((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
+    refine ((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok) (hfr := by def_new hok)
     · intro t ht; simp [finTargets] at ht
     · intro x hx
       simp [Opt.blockDefs, Opt.aliasDst] at hx
@@ -312,6 +313,10 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega) hH)
       (Names.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
         (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega)))
+      (Total.VwF.incFin (s1 := s1) (s0 := reS (reS s1)) (a := s1.g.re + 1) (pro := s1.g.re) rfl rfl rfl rfl rfl
+        (StOK_re (StOK_re hok)) (cond_none_of_ge hok (Nat.le_succ _)) (cond_none_of_ge hok (Nat.le_refl _))
+        (by omega) (by intro t ht; simp [finTargets] at ht) (by intro j hj; simp [Opt.getJmps] at hj)
+        (by intro x hx; simp [Opt.finRegs] at hx; exact hx) (by intro t ht; simp [finTargets] at ht))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat (gul := gul) env code rp p hp region hok CGoalL.done trivial (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -563,7 +568,7 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         intro t ht; simp [finTargets] at ht
         rcases ht with rfl | rfl
         · exact hzc
-        · exact hoc) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
+        · exact hoc) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok) (hfr := by def_new hok)
     · intro t ht
       simp [finTargets] at ht
       rcases ht with rfl | rfl <;> assumption
@@ -606,6 +611,13 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega) hH)
       (Names.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
         (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega)))
+      (Total.VwF.incFin (s1 := s1) (s0 := reS (reS s1)) (a := s1.g.re + 1) (pro := s1.g.re) rfl rfl rfl rfl rfl
+        (StOK_re (StOK_re hok)) (cond_none_of_ge hok (Nat.le_succ _)) (cond_none_of_ge hok (Nat.le_refl _))
+        (by omega)
+        (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption)
+        (by intro j hj; simp [Opt.getJmps] at hj; rcases hj with rfl | rfl <;> rfl)
+        (by intro x hx; simp [Opt.finRegs, Opt.jmpRegs] at hx; exact hx)
+        (fun t ht => Total.flatHeads_pickT (by simp [finTargets] at ht; exact ht)))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat (gul := gul) env code rp p hp region hok _ hG0 (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -771,8 +783,13 @@ theorem fiveS_keep {s1 : GenSf TM} (hok : StOK s1) {x : Nat} (h : NoDef s1 x)
 
 theorem fiveS_ext {s1 : GenSf TM} (hok : StOK s1) (region : List Nat) : CallExt s1 (fiveS s1) region := by
   have hokA : StOK (reS (reS s1)) := StOK_re (StOK_re hok)
-  refine (((((CallExt.refl hok region).re.re).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hokA)).emit _ ?_ ?_ ?_ ?_
-    (hp := by px_fresh hokA)).emit
+  refine (((((CallExt.refl hok region).re.re).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hokA)
+    (hfr := by def_new hokA)).emit _ ?_ ?_ ?_ ?_
+    (hp := by px_fresh hokA)
+    (hfr := ((DefFresh.same (s' := reS (reS (reS (reS s1))))
+        (hokA.defFresh (l := [(reS (reS s1)).g.re + 1]) (by simp)) rfl).emitS
+      (by intro r hr; rw [List.mem_singleton.1 hr]; simp [Opt.blockDefs, Opt.aliasDst])).sub
+      (fun r hr => by simpa [Opt.blockDefs, Opt.aliasDst] using hr))).emit
     (hNew := newOK_two (z := jmp0 s1.g.bo) (o := jmp0 (s1.g.bo + 1)) List.nodup_nil rfl rfl rfl
       ((NoPar.self _ _ rfl).emitS (by show s1.g.bo < s1.g.bo + 1; omega) _) (NoPar.self _ _ rfl))
     (hcl := by

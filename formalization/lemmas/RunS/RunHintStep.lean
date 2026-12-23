@@ -1,5 +1,6 @@
 import lemmas.RunS.RunHintOp
 import lemmas.RunS.RunVwComb
+import lemmas.RunS.RunVwHint
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -76,7 +77,7 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
   sofp_old := fun l _ _ => by rw [hsofp]
   cond_old := fun k _ => by rw [hcond]
   keep := fun o b hb => ⟨b, by rw [hU o]; exact hb, rfl⟩
-  vw := fun _ _ _ => Total.VwN.same hB hcond hsoft hsofp
+  vw := fun _ _ _ _ => Total.VwN.same hB hcond hsoft hsofp
   front := fun o b _ hb _ => front_of_eq (hU o) hb
   th_args := hG.th_args
   th_new := Or.inr rfl
@@ -121,7 +122,8 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
     (hkeys : KeysOK laz')
     (hJ : Jmps s s' (fun t => t = th.there)) (hN : ∀ x, NoDef s x → NoDef s' x)
     (hNJ : NoJmp s' s.g.bo) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
-    (hSh : BlkShape s → BlkShape s') (hK : CelKeep s s') (hPK : ParKeep s s') (hCG : CelG s' laz' (jmp0 s.g.bo)) :
+    (hSh : BlkShape s → BlkShape s') (hK : CelKeep s s') (hPK : ParKeep s s') (hCG : CelG s' laz' (jmp0 s.g.bo))
+    (hV : Total.VwTodo → Total.VwN s s' laz th ⟨laz', jmp0 s.g.bo⟩) :
     PostN1 s s' laz th region ⟨laz', jmp0 s.g.bo⟩ := by
   have hE : entries (A 0) laz' whole = entries (A 0) laz whole := by simp only [entries, hents]
   have hlt : ∀ q ∈ entries (A 0) laz whole, q.o < s.g.bo := fun q hq => (hG.ent q hq).lt hok
@@ -152,7 +154,7 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
       sofp_old := fun l _ _ => by rw [hsofp]
       cond_old := fun k _ => by rw [hcond]
       keep := fun o b hb => ⟨b, by rw [hU o (unpM_lt hok (by rw [hb]; rfl))]; exact hb, rfl⟩
-      vw := fun hT _ _ => hT.n _ _ _ _ _
+      vw := fun _ hT _ _ => hV hT
       front := fun o b _ hb _ => front_of_eq (hU o (unpM_lt hok (by rw [hb]; rfl))) hb
       th_args := rfl
       th_new := Or.inl (Nat.le_refl _)
@@ -227,13 +229,16 @@ theorem emit_post {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) 
     (hG : GoalN s laz th) (hst : StatPre s (CGoalL.next laz th) region)
     (ok' : StOK (emitS s ⟨[], [op], Termin.hop th⟩)) (hd : Opt.aliasDst op = none) :
     PostN1 s (emitS s ⟨[], [op], Termin.hop th⟩) laz th region ⟨laz, jmp0 s.g.bo⟩ :=
-  hop_post (hSh := fun hS => hS.emitHop hok.toLab [op] hG.th_args
+  -- NOT PAID, AND FALSE for an op that reads a register of no need (`%hde`, `%hme`: the bracket is a half,
+  -- ruled 2026-12-23 20:41); it goes with the brackets
+  hop_post (hV := fun hT => hT.n _ _ _ _ _) (hSh := fun hS => hS.emitHop hok.toLab [op] hG.th_args
       (unpM_lt hok (by obtain ⟨b, hb, _⟩ := hG.th_blk; rw [hb]; rfl)) (par_nil_of_unp hG.th_blk) hG.cel.thC
       (hc := BodyCel.ofOps _ (OpsCel.of_noSplit (fun p hp => by
         rw [List.mem_singleton.1 hp]; exact splitOf_of_noDst hd)))
       (hp := fun d hd' => by simp [opDsts, hd] at hd')
       (ho := OpsCel.of_noSplit (fun p hp => by
-        rw [List.mem_singleton.1 hp]; exact splitOf_of_noDst hd)))
+        rw [List.mem_singleton.1 hp]; exact splitOf_of_noDst hd))
+      (hon := by simp [opDsts, hd]) (hfr := fun d hd' => by simp [opDsts, hd] at hd'))
     (hK := CelKeep.emitS _ _) (hPK := ParKeep.emitS _ _)
     (hCG := ⟨CelLab.emitS_new s (OpsCel.of_noSplit (fun p hp => by
         rw [List.mem_singleton.1 hp]; exact splitOf_of_noDst hd)),

@@ -646,15 +646,34 @@ theorem celLab_about {s : GenSf TM} {laz : Lazy LS} (hE : ∀ q ∈ entries (A 0
   · obtain ⟨q', hq', e, _⟩ := entries_o hq
     rw [← e]; exact hE q' hq'
 
+/-- (ONCE) of the goal: no block of the state defines a register of the goal's need (run 47, what the sites
+of the field `once` of `BlkShape` read). -/
+theorem GoalN.defFresh {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (G : GoalN s laz th) : DefFresh s (lazyRegs laz) :=
+  DefFresh.of_noDef fun r hr => ⟨G.once r hr, G.ncond r hr⟩
+
+/-- The requests of a walk about a noun, behind a block without ops and parameters (the hop block). -/
+theorem defFresh_about_emit {s : GenSf TM} {laz : Lazy LS} (h : DefFresh s (lazyRegs laz)) (k : Noun) (o : Nat)
+    (f : Form) (fin : Termin) : DefFresh (emitS s ⟨[], [], fin⟩) (regsOf (about k o laz f)) := by
+  rw [regsOf_about]
+  exact h.emitS (fun r _ hm => by simp [Opt.blockDefs] at hm)
+
+/-- The requests of a walk about a noun. -/
+theorem defFresh_about {s : GenSf TM} {laz : Lazy LS} (h : DefFresh s (lazyRegs laz)) (k : Noun) (o : Nat)
+    (f : Form) : DefFresh s (regsOf (about k o laz f)) := by
+  rw [regsOf_about]; exact h
+
 /-- (BLK-SHAPE) after a law of the walk.  Since 2026-12-23 (run 46, the field `monoC`): the block of every
 request is guarded (`hL`: (G) of the goal), and the state behind has no soft call open only if the state before
-has none (`es`; by default the two have the same `soft.gen`). -/
+has none (`es`; by default the two have the same `soft.gen`).  Since run 47 (the field `once`): no block of the
+state defines a register of the requests (`hfr`: (ONCE) of the goal). -/
 theorem BlkShape.wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
     {K : Nat → List Pole} (h : BlkShape s) (hok : StOK s) (w : Wk N P Q s.g g' L K)
     (eb : s'.g.blocks = g'.blocks) (ec : s'.g.cond = g'.cond) (hL : ∀ q ∈ L, CelLab s q.o)
+    (hfr : DefFresh s (regsOf L))
     (es : (∀ t, HoonMap.get s'.soft t = none) → ∀ t, HoonMap.get s.soft t = none := by exact fun h => h) :
     BlkShape s' :=
   h.prepB w.prep eb (w.blkCel hok h.cel eb ec) (fun hs => w.monoC hok (h.monoC (es hs)) eb ec hL)
+    (h.once.ofWalk hok w.prep eb (fun x p hp d hd => (w.dfs x p hp d hd).2) w.once hfr)
 
 /-- **The open code of the state that a walk leaves**: the ops of the walk, read through the proxies, in front of
 the blocks of the open code of the state before. -/
@@ -1191,7 +1210,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
           rw [hKdef] at hp
           have := hwk.defsK x p hp d hd
           rw [hregs] at this; exact this)) (Nat.le_refl _) (fun _ _ h => h),
-      Once.bunt _, OwnP.ofAll hok (OwnAll.sameF rfl ?bfr) (fun _ => rfl) (fun q hq => by cases hq), fun hT _ _ => hT.n _ _ _ _ _⟩,
+      Once.bunt _, OwnP.ofAll hok (OwnAll.sameF rfl ?bfr) (fun _ => rfl) (fun q hq => by cases hq), fun _ hT _ _ => hT.n _ _ _ _ _⟩,
       (Jmps.emit sa (T := fun t => t = tt) ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun t ht => by
         simp [finTargets] at ht; exact Or.inr ht)).trans (T' := NoT)
         (Jmps.prepU (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp) (Nat.le_succ _)
@@ -1200,7 +1219,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         have e : sa.g.bo = tt := List.mem_singleton.1 hm; omega)).prepU
         (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp,
       fun _ => EJ.hopPrep (s' := ⟨gb, sa.soft, sa.sofp⟩) hok ⟨[], tt⟩ htlt rfl K hunp,
-      fun hs => BornP.same hs (by rfl) _, fun h => ChainN.ofSame h rfl, fun h => (h.emitHop hok.toLab [] rfl htlt (par_nil_of_unp ⟨bt, hbt, hpar⟩) hG.cel.thC).wk hok1 hwk rfl rfl (celLab_about (fun q hq => (hG.cel.entC q hq).emitS_old (hlt_o q hq) _) k (CelLab.emitS_new sa opsCel_nil) whole), (CelKeep.emitS sa _).trans (hwk.celKeep rfl) (Nat.le_succ _), (ParKeep.emitS sa _).trans (hwk.parKeep rfl) (Nat.le_succ _), CelG.ofSure _ (hwk.celKeep (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl sa.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new sa opsCel_nil))⟩, ?fam, ?names⟩
+      fun hs => BornP.same hs (by rfl) _, fun h => ChainN.ofSame h rfl, fun h => (h.emitHop hok.toLab [] rfl htlt (par_nil_of_unp ⟨bt, hbt, hpar⟩) hG.cel.thC).wk hok1 hwk rfl rfl (celLab_about (fun q hq => (hG.cel.entC q hq).emitS_old (hlt_o q hq) _) k (CelLab.emitS_new sa opsCel_nil) whole) (defFresh_about_emit hG.defFresh k _ whole _), (CelKeep.emitS sa _).trans (hwk.celKeep rfl) (Nat.le_succ _), (ParKeep.emitS sa _).trans (hwk.parKeep rfl) (Nat.le_succ _), CelG.ofSure _ (hwk.celKeep (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl sa.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new sa opsCel_nil))⟩, ?fam, ?names⟩
     case names =>
       -- the pass of (NAMES): the hop block names no register; the walk of the gate at blocks
       intro x ep hx hr hep he hq

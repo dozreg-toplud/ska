@@ -350,7 +350,7 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
           keep := fun x b hb => by
             obtain ⟨b', hb', hp⟩ := P.keep x b hb
             exact ⟨b', by rw [U x (unpM_lt P.ok (by rw [hb']; rfl))]; exact hb', hp⟩
-          vw := fun hT _ _ => hT.n _ _ _ _ _
+          vw := fun _ hT _ _ => hT.n _ _ _ _ _
           front := fun x b hx hb hne => by
             obtain ⟨K, hK⟩ := P.front x b hx hb hne
             exact ⟨K, by rw [U x (unpM_lt P.ok (by rw [hK]; rfl))]; exact hK⟩
