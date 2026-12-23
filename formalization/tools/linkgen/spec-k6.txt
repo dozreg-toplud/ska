@@ -9,10 +9,13 @@
 's6/axe-in-need/$': dict(model='axeInNeed', partial=True, recursive=False, hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
 # `+kern-need`: the trap (`=|  ops`, `|-`) is the model's `kernLoop`, the gate (derived, opaque) is `kernNeed`; `re`
 # is inlined, `+lax-whole` is a callee (table Comp)
-'s6/comp/$/kern-need/$/^0/$': dict(door=True, model='kernLoop', call='kernLoop r ned ops', inline=['re'],
-    extra=['kernBoth'], keeps=True, imports=['lemmas.Link.Mold.PoleList'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# (the Hoon's pair case calls the trap again on `[%both r-ned ned]`: the twin `kernLoopH` has that recursion,
+# lemmas/Link/Mold/KernNeed.lean; `kernLoop_eq` reads the model through it)
+'s6/comp/$/kern-need/$/^0/$': dict(door=True, model='kernLoopH', call='@kernLoopH (TreapMap Hoon.mugF) r ned ops', inline=['re'],
+    extra=['kernBoth'], keeps=True, imports=['lemmas.Link.Mold.PoleList', 'lemmas.Link.Mold.KernNeed'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 # the gate: the face `r` clashes with the product's binder `r` of the generated statement
-'s6/comp/$/kern-need/$': dict(door=True, recursive=False, opaque=True, model='kernLoop', rename={'r': 'src'}, call='kernLoop src ned []',
+'s6/comp/$/kern-need/$': dict(door=True, recursive=False, model='kernLoop', rename={'r': 'src'}, call='kernLoop src ned []',
+    open='intro r he gul tr; rw [kernLoop_eq] at he',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 # `+need-from`: the gate tests `%none` before its trap (no derived form); the trap is the model's `fromPath` (it returns
 # at 0 where `+cap` crashes: `h0`, which the gate's model supplies: `needFrom` is `none` at 0); an arm of the door that
