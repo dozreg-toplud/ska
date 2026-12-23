@@ -20,11 +20,13 @@ through `cond.gen`, so the guard holds on the view through `unproxy` only (rows:
 * `cutGo_cel`: `cutGo` has the law when the walks into the halves have it.
 * **`softCut_cel`**: `softCutM` keeps the table (`got` only grows) and has `CutC` from every set `C` that the
   registers of the need are not in, that is below `re-gen`, and that has `ChkC`.
+* **`softCuts_cel`**: the loop `softCutsM` over the requests: seen through `unproxy` of `cond.gen`, its ops pass
+  the checker.
 
 Hypotheses of `softCut_cel` beside those of the totality track's `softCut_static`: `u` is the identity from `B`
 up; the registers of the need are sent below `B` and not to `org`; `org` and the table's registers are below
-`re-gen`; the source is the register of its part.  NOT proved here: these at the call of `softCutsM` in
-`softEmit`, and the step from the ops to the block they are put in front of.
+`re-gen`; the source is the register of its part.  NOT proved here: the hypotheses of `softCuts_cel` at the call
+of `softCutsM` in `softEmit`, and the step from the ops to the block they are put into.
 -/
 
 set_option linter.unusedSectionVars false
@@ -688,6 +690,100 @@ theorem softCut_cel (u : Nat → Nat) (B : Nat) (hu : ∀ v, B ≤ v → u v = v
       · exact go hk
     · exact go hk
 
+/-! ## The loop over the requests -/
+
+theorem condOrg_unproxy (cond : TM (Nat × List Nat)) (x : Nat) : condOrg cond x = unproxy cond x := by
+  unfold condOrg unproxy; cases HoonMap.get cond x <;> rfl
+
+set_option maxHeartbeats 1600000 in
+/-- **The loop of `+soft-emit` over the requests has the law**: seen through `unproxy` of `cond.gen`, the ops of
+the cuts pass the checker, from the set `C0` in front of the ops so far.  The registers of the needs are distinct
+per need, below `B`, sent below `B` and to no source of a request, and not in the set so far; the sources are sent
+below `B`; the registers of the table are from `B` up and below `re-gen`, as is the set so far. -/
+theorem softCuts_cel {cond0 : TM (Nat × List Nat)} {B : Nat} (hu : ∀ v, B ≤ v → unproxy cond0 v = v)
+    (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) (C0 : Nat → Prop) :
+    ∀ (reqs : List (Nat × Need × Nat × Nat)) (got : SoftGot) (chk : SoftChk)
+      (acc : List Pole × List (Nat × Nat × Need)) (g : Comp.Gen TM)
+      (r : (List Pole × List (Nat × Nat × Need)) × Comp.Gen TM),
+    g.cond = cond0 → B ≤ g.re →
+    (∀ q ∈ reqs, (flattenNeed q.2.1).Nodup ∧ q.1 ∉ flattenNeed q.2.1 ∧ unproxy cond0 q.1 < B ∧
+      ∀ x ∈ flattenNeed q.2.1, x < B ∧ unproxy cond0 x < B ∧
+        ¬ celAfter C0 (acc.1.map (renPole (unproxy cond0))) (unproxy cond0 x)) →
+    (∀ q ∈ reqs, ∀ q' ∈ reqs, ∀ x ∈ flattenNeed q.2.1, unproxy cond0 x ≠ unproxy cond0 q'.1) →
+    (∀ key v, got.lookup key = Option.some v → B ≤ v ∧ v < g.re) →
+    (∀ v, celAfter C0 (acc.1.map (renPole (unproxy cond0))) v → v < g.re) →
+    ChkC got chk (celAfter C0 (acc.1.map (renPole (unproxy cond0)))) →
+    SplitsIn C0 (acc.1.map (renPole (unproxy cond0))) →
+    softCutsM axs sur k reqs got chk acc g = some r →
+    SplitsIn C0 (r.1.1.map (renPole (unproxy cond0))) := by
+  intro reqs
+  induction reqs with
+  | nil =>
+    intro got chk acc g r _ _ _ _ _ _ _ hs h
+    have h' : some (acc, g) = some r := h
+    cases h'
+    exact hs
+  | cons q rest ih =>
+    obtain ⟨src, ned, node, pre⟩ := q
+    intro got chk acc g r hc hg hQ hX hgot hC hchk hs h
+    obtain ⟨o, t, got1, chk1, g1, e1, h⟩ := softCutsM_cons h
+    rw [condOrg_unproxy, hc] at e1
+    have m0 : (src, ned, node, pre) ∈ (src, ned, node, pre) :: rest := List.mem_cons_self
+    obtain ⟨hN, hsrc, hsB, hreg⟩ := hQ _ m0
+    have S := (softCut_static B sur k _ ned src 1 node pre got chk g g1 o t got1 chk1 hN
+      (fun x hx => (hreg x hx).1) hg hsrc (Nat.le_refl 1) (fun key v hv => (hgot key v hv).1) e1).1
+    obtain ⟨mon, L⟩ := softCut_cel (unproxy cond0) B hu sur k _ ned src 1 node pre got chk g g1 o t got1 chk1 hN
+      (fun x hx => (hreg x hx).1) hg hsrc (Nat.le_refl 1) (fun key v hv => (hgot key v hv).1)
+      (fun x hx => ⟨(hreg x hx).2.1, hX _ m0 _ m0 x hx⟩) (by omega) (fun key v hv => (hgot key v hv).2)
+      (fun _ => partReg_one _ _) e1
+    have Lc := L _ (fun x hx => (hreg x hx).2.2) hC hchk
+    have hle := S.le
+    have eC : celAfter C0 ((acc.1 ++ o).map (renPole (unproxy cond0))) =
+        celAfter (celAfter C0 (acc.1.map (renPole (unproxy cond0)))) (o.map (renPole (unproxy cond0))) := by
+      rw [List.map_append, celAfter_append]
+    have gro : ∀ v, celAfter C0 ((acc.1 ++ o).map (renPole (unproxy cond0))) v →
+        celAfter C0 (acc.1.map (renPole (unproxy cond0))) v ∨ v = unproxy cond0 src ∨
+          (B ≤ v ∧ v < g1.re) := by
+      intro v hv
+      rw [eC] at hv
+      rcases Lc.gro v hv with c1 | c1 | ⟨y, _, c1⟩ | c1
+      · exact Or.inl c1
+      · exact Or.inr (Or.inl c1)
+      · have := hgot _ _ c1; exact Or.inr (Or.inr ⟨this.1, by omega⟩)
+      · exact Or.inr (Or.inr ⟨by omega, c1.2⟩)
+    have c1' : g1.cond = cond0 := by rw [S.gen]; exact hc
+    have hQ' : ∀ q ∈ rest, (flattenNeed q.2.1).Nodup ∧ q.1 ∉ flattenNeed q.2.1 ∧ unproxy cond0 q.1 < B ∧
+        ∀ x ∈ flattenNeed q.2.1, x < B ∧ unproxy cond0 x < B ∧
+          ¬ celAfter C0 ((acc.1 ++ o).map (renPole (unproxy cond0))) (unproxy cond0 x) := by
+      intro q' hq'
+      obtain ⟨a, b, c, d⟩ := hQ q' (List.mem_cons_of_mem _ hq')
+      refine ⟨a, b, c, fun x hx => ⟨(d x hx).1, (d x hx).2.1, fun hv => ?_⟩⟩
+      rcases gro _ hv with c1 | c1 | c1
+      · exact (d x hx).2.2 c1
+      · exact hX q' (List.mem_cons_of_mem _ hq') _ m0 x hx c1
+      · have := (d x hx).2.1; omega
+    have hgot' : ∀ key v, got1.lookup key = Option.some v → B ≤ v ∧ v < g1.re := by
+      intro key v hv
+      refine ⟨S.gotB key v hv, ?_⟩
+      rcases S.tab key v hv with c | c
+      · have := (hgot key v c).2; omega
+      · rcases S.dst v c with d | d
+        · have := (hreg v d).1; have := S.gotB key v hv; omega
+        · exact d.2
+    have hC' : ∀ v, celAfter C0 ((acc.1 ++ o).map (renPole (unproxy cond0))) v → v < g1.re := by
+      intro v hv
+      have hsB' : unproxy cond0 src < B := hsB
+      rcases gro v hv with c1 | c1 | c1
+      · have := hC v c1; omega
+      · omega
+      · exact c1.2
+    have hchk' : ChkC got1 chk1 (celAfter C0 ((acc.1 ++ o).map (renPole (unproxy cond0)))) := by
+      rw [eC]; exact Lc.chk
+    have hs' : SplitsIn C0 ((acc.1 ++ o).map (renPole (unproxy cond0))) := by
+      rw [List.map_append, splitsIn_append]; exact ⟨hs, Lc.spl⟩
+    exact ih got1 chk1 (acc.1 ++ o, acc.2 ++ t) g1 r c1' (by omega) hQ'
+      (fun q hq q' hq' => hX q (List.mem_cons_of_mem _ hq) q' (List.mem_cons_of_mem _ hq')) hgot' hC' hchk' hs' h
+
 end Opt
 end SkaModel
 end Formalization
@@ -696,3 +792,5 @@ end Formalization
 #print axioms Formalization.SkaModel.Opt.cutC_join
 #print axioms Formalization.SkaModel.Opt.cutGo_cel
 #print axioms Formalization.SkaModel.Opt.softCut_cel
+#check @Formalization.SkaModel.Opt.softCuts_cel
+#print axioms Formalization.SkaModel.Opt.softCuts_cel
