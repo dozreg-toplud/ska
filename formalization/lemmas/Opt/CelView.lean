@@ -23,6 +23,7 @@ of the blocks through `unproxy` (the view of TOT's `midView`):
   `ProxOK`.
 * **`staticAnn_toStraightU`**: with the flat poison certificate, the whole `StaticAnn` of the straight.
 * `blocksOKAV_guard`: the in-body guard of every block is an annotation with nothing annotated.
+* `blocksOKAV_front`: ops with no `%hed` / `%tal` put in front of the body of the unannotated entry block keep it.
 -/
 
 set_option linter.unusedSectionVars false
@@ -211,6 +212,60 @@ theorem blocksOKAV_start {V V' : Nat → Option Blob} {K : Nat → Nat → Prop}
       · exact Or.inl h
       · exact absurd h1 (ho s)
     · exact hB.split k b hb i p s hp hs
+
+/-- **Ops with no `%hed` / `%tal` put in front of the body of the unannotated entry block keep the annotation.** -/
+theorem blocksOKAV_front {V V' : Nat → Option Blob} {K : Nat → Nat → Prop} {o : Nat} (hB : BlocksOKAV V K)
+    (ho : ∀ s, ¬ K o s)
+    (hV : ∀ k b', V' k = some b' → (k ≠ o ∧ V k = some b') ∨
+      (k = o ∧ ∃ b pre, V o = some b ∧ b' = ⟨b.par, pre ++ b.body, b.fin⟩ ∧ ∀ p ∈ pre, splitReg p = Option.none)) :
+    BlocksOKAV V' K := by
+  have sh : ∀ (pre body : List Pole) (j : Nat), (pre ++ body)[pre.length + j]? = body[j]? := fun pre body j => by
+    rw [List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
+  have nw : ∀ (pre body : List Pole) (j n s : Nat),
+      (∀ l, j < l → l < n → ∀ q, body[l]? = some q → aliasDst q ≠ some s) →
+      ∀ l, pre.length + j < l → l < pre.length + n → ∀ q, (pre ++ body)[l]? = some q → aliasDst q ≠ some s := by
+    intro pre body j n s hw l l1 l2 q hq
+    have hl : pre.length ≤ l := by omega
+    rw [List.getElem?_append_right hl] at hq
+    exact hw (l - pre.length) (by omega) (by omega) q hq
+  refine ⟨?_, hB.zero, ?_, ?_⟩
+  · intro k b' s hk hks
+    rcases hV k b' hk with ⟨-, hb⟩ | ⟨rfl, -⟩
+    · exact hB.par k b' s hb hks
+    · exact absurd hks (ho s)
+  · intro k b' j s hk hj hks
+    rcases hV k b' hk with ⟨-, hb⟩ | ⟨rfl, b, pre, hb, rfl, -⟩
+    · exact hB.edge k b' j s hb hj hks
+    · rcases hB.edge k b j s hb hj hks with h | ⟨h1, -⟩ | ⟨i, hi, hc, hw⟩
+      · exact Or.inl h
+      · exact absurd h1 (ho s)
+      · refine Or.inr (Or.inr ⟨pre.length + i, ?_, ?_, ?_⟩)
+        · show pre.length + i < (pre ++ b.body).length
+          rw [List.length_append]; omega
+        · show (pre ++ b.body)[pre.length + i]? = _
+          rw [sh]; exact hc
+        · intro l l1 l2 q hq
+          have l2' : l < pre.length + b.body.length := by
+            have : l < (pre ++ b.body).length := l2
+            rwa [List.length_append] at this
+          exact nw pre b.body i b.body.length s hw l l1 l2' q hq
+  · intro k b' hk i p s hp hs
+    rcases hV k b' hk with ⟨-, hb⟩ | ⟨rfl, b, pre, hb, rfl, hpre⟩
+    · exact hB.split k b' hb i p s hp hs
+    · have hp' : (pre ++ b.body)[i]? = some p := hp
+      by_cases hi : i < pre.length
+      · rw [List.getElem?_append_left hi] at hp'
+        rw [hpre p (List.mem_of_getElem? hp')] at hs
+        cases hs
+      · have hil : pre.length ≤ i := Nat.le_of_not_lt hi
+        rw [List.getElem?_append_right hil] at hp'
+        rcases hB.split k b hb (i - pre.length) p s hp' hs with ⟨j, hj, hc, hw⟩ | ⟨h1, -⟩
+        · refine Or.inl ⟨pre.length + j, by omega, ?_, ?_⟩
+          · show (pre ++ b.body)[pre.length + j]? = _
+            rw [sh]; exact hc
+          · intro l l1 l2 q hq
+            exact nw pre b.body j (i - pre.length) s hw l l1 (by omega) q hq
+        · exact absurd h1 (ho s)
 
 theorem renView_start {bl : Map Blob} {u : Nat → Nat} {o : Nat} {start : Blob}
     (hst : HoonMap.get bl o = some start) :
