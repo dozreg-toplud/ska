@@ -951,6 +951,14 @@ structure KernPost (s : GenSf TM) (gb : Gen TM) (o : Nat) (laz : Lazy LS) (r : N
   nodef : NoDef ⟨gb, s.soft, s.sofp⟩ r
   /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
   shape : BlkShape s → BlkShape ⟨gb, s.soft, s.sofp⟩
+  /-- (CEL-KEEP), since 2026-12-23 (run 46): the ops of `+kern` are guarded among themselves -/
+  celKeep : CelKeep s ⟨gb, s.soft, s.sofp⟩
+
+/-- (G) of the goal at the new hop block, with the need of the goal (run 46, 2026-12-23): the new block has no
+op; the entries are old. -/
+theorem GoalN.celHop {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th) (hok : StOK s) :
+    CelG (hopS s th) laz (jmp0 s.g.bo) :=
+  ⟨CelLab.emitS_new s opsCel_nil, fun q hq => (hG.cel.entC q hq).emitS_old (EntAt.lt hok (hG.ent q hq)) _⟩
 
 /-- **The law of `+kern`** (Hoon line 5109), whatever soft calls are open, at a block `o` without parameters
 that is no block of a bond, for a need with no entry at a soft label whose registers are in the state, none
@@ -1032,7 +1040,10 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
           rcases this with h | h
           · have h' : s.g.re + 1 ≤ d := h
             omega
-          · have := hG.regs d h; omega), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).wk hok1 hwk rfl rfl⟩
+          · have := hG.regs d h; omega), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).wk hok1 hwk rfl rfl
+            (celLab_about (fun q hq => (hG.cel.entC q hq).same rfl) (A 0) (hG.cel.thC.same rfl) whole),
+          (CelKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans
+            (hwk.celKeep (s' := ⟨gb, s.soft, s.sofp⟩) rfl) (Nat.le_refl _)⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -1250,6 +1261,10 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) (gul
   own_o : Own s' o
   /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
   shape : BlkShape s → BlkShape s'
+  /-- (CEL-KEEP), (CEL-G), since 2026-12-23 (run 46): the ops of `+kerf` are guarded among themselves, and the
+  block `o` holds only them -/
+  celKeep : CelKeep s s'
+  cel_o : CelLab s' o
 
 /-- The law of `+kerf` from its two steps: the hop block is `hopS s th`, and `+kern` runs at it. -/
 theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen TM}
@@ -1271,7 +1286,8 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
       hok.soft_none (Nat.le_refl _),
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
       hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
-      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
+      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩,
+      ⟨CelLab.emitS_new s opsCel_nil, fun q hq => (hG.cel.entC q hq).emitS_old (EntAt.lt hok (hG.ent q hq)) _⟩⟩
   obtain ⟨KP, KR⟩ := kern_law (gul := gul) (hopS s th) s.g.bo laz r gb hk hok1 hG1 hns
     ((Own.of_ge hok (Nat.le_refl _)).same rfl)
   refine ⟨KP.ok, rfl, rfl, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, ?_,
@@ -1284,7 +1300,9 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
       KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef,
     fun hj => (hj.emit _ (fun hm => by
       have e : s.g.bo = th.there := List.mem_singleton.1 hm
-      omega)).keepU KP.keep KP.absent, (Own.of_ge hok (Nat.le_refl _)).same rfl, fun hS => KP.shape (hS.emitHop hok.toLab [] hG.th_args ht (par_nil_of_unp hG.th_blk))⟩
+      omega)).keepU KP.keep KP.absent, (Own.of_ge hok (Nat.le_refl _)).same rfl, fun hS => KP.shape (hS.emitHop hok.toLab [] hG.th_args ht (par_nil_of_unp hG.th_blk) hG.cel.thC),
+    (CelKeep.emitS s _).trans KP.celKeep (Nat.le_succ _),
+    KP.celKeep s.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new s opsCel_nil)⟩
   · intro x hx hno
     show HoonMap.get (unpM gb) x = _
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]

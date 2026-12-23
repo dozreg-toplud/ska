@@ -86,7 +86,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         by_cases hc : s1.g.bo ≤ nexFol.th.there
         · exact PQ.own.th hc
         · have h2 : noLax surP.ned = false := h
-          rw [hPl (Nat.lt_of_not_le hc)] at h2; cases h2), fun q hq => (noE hq).elim⟩⟩
+          rw [hPl (Nat.lt_of_not_le hc)] at h2; cases h2), fun q hq => (noE hq).elim⟩, CelG.ofSure _ PQ.celG.thC⟩
   obtain ⟨hp6, PP, EP, gP⟩ := hp (ofSure surP) nexFol.th region s5 s6 nexSub h6 hp5 PQ.ok hG5
     (Ents.ofSure E s5 surP) (StatPre.of_sure hPnorm hPlax hPnormB)
   have b56 := PP.bo_le
@@ -131,6 +131,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   -- the last step
   have CP : CopyPre s6 nexSub nexFol.laz :=
     { goal := PP.goalN
+      cel2 := fun q hq => PP.celKeep _ (eF q hq).2 (PQ.celG.entC q hq)
       own2 := fun q hq => PP.own.old.1 _ (eF q hq).2 (PQ.own.g.ent q hq)
       once2 := fun x hx => PP.defs x (PQ.regs x hx).2
         (fun h => by rw [lazyRegs_ofSure] at h; exact hPF x h hx) (PQ.once x hx)
@@ -157,6 +158,8 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   · exact
       { ok := L.ok
         shape := fun hS => L.shape (PP.shape (PQ.shape hS))
+        celKeep := (PQ.celKeep.trans PP.celKeep b35).trans L.celKeep (by omega)
+        celG := L.celG
         defs := (PQ.defs.trans PP.defs r35 (fun x hx h => by
             rw [lazyRegs_ofSure] at h; have := (hPr x h).1; omega)).trans L.defs (by omega) (fun x hx h => by
             rcases h with h | h

@@ -42,6 +42,44 @@ variable {gul : Noun}
 
 /-! ## 1. Helpers -/
 
+/-! ### The texts (K), (M) of the mono `&` `cel` across the walk of `+mede` (run 46, 2026-12-23) -/
+
+/-- The walk of `+mede` keeps the keys of `soft.gen`. -/
+theorem WkM.softNone {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
+    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (w : WkM N s s' L K H KB R)
+    (hs : ∀ t, HoonMap.get s'.soft t = Option.none) : ∀ t, HoonMap.get s.soft t = Option.none := by
+  intro t
+  have := w.soft t
+  rw [hs t] at this
+  cases h0 : HoonMap.get s.soft t with
+  | none => rfl
+  | some e => rw [h0] at this; cases this
+
+/-- **(K) across the walk of `+mede`**, with the frame of the ops (`FrontCel`, track W: `medeWalkS_front`). -/
+theorem WkM.celKeep {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
+    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (w : WkM N s s' L K H KB R)
+    (hf : FrontCel s.g s'.g) : CelKeep s s' :=
+  CelKeep.prep (K := K) (fun o => w.prep.blocks o) (hf.opsCel w.prep rfl)
+
+/-- **(M) across the walk of `+mede`** from a state with no soft call open, when the block of every request is
+guarded: with no soft call there is no soft label (`StOK.sofp`), so a block that holds no request is untouched. -/
+theorem WkM.monoC {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
+    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (w : WkM N s s' L K H KB R) (hok : StOK s)
+    (hs : ∀ t, HoonMap.get s.soft t = Option.none) (h : MonoC s) (hf : FrontCel s.g s'.g)
+    (hL : ∀ q ∈ L, CelLab s q.o) : MonoC s' := by
+  refine h.prep (K := K) (fun o b r hb hr hn => ?_) (fun o => w.prep.blocks o) fun o b hb => ?_
+  · rw [w.cond]
+    exact hn
+  · by_cases hx : ∃ q ∈ L, q.o = o
+    · obtain ⟨q, hqL, hqo⟩ := hx
+      have hc := hL q hqL
+      rw [hqo] at hc
+      exact Or.inr ⟨hf.opsCel w.prep rfl o (by rw [hb]; rfl), hc b hb⟩
+    · refine Or.inl (w.nil o fun q hq => ⟨fun e => hx ⟨q, hq, e⟩, fun p hp => ?_⟩)
+      have := hok.sofp q.o p hp
+      rw [hs p.o] at this
+      cases this
+
 /-- A noun among those of the requests at the labels of the call `o` is that of a request at a label of `o`. -/
 theorem pend_regsB {s : GenSf TM} {rq : List Req} {o : Nat} {ts : List Taken} (h : pend s rq o = some ts) :
     ∀ t ∈ ts, ∃ q ∈ rq, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧ t.ned = q.sur.ned := by
@@ -278,6 +316,11 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
   obtain ⟨K0, H, KB, R, wk⟩ := walkM (N := sa.g.re) k sa.g.bo laz _ sb hw hok1 hwp hEM hnd hplA
   have hre : sa.g.re ≤ sb.g.re := wk.re_le
   have hgb_bo : sb.g.bo = sa.g.bo + 1 := wk.bo
+  -- (G), (K), run 46: the requests of the walk are at the new block and at the entries of the goal
+  have hLc : ∀ q ∈ about k sa.g.bo laz whole, CelLab (hopS sa ⟨[], tt⟩) q.o :=
+    celLab_about (fun q hq => (hG.cel.entC q hq).emitS_old (EntAt.lt hok (hG.ent q hq)) _) k
+      (CelLab.emitS_new sa opsCel_nil) whole
+  have hKw : CelKeep (hopS sa ⟨[], tt⟩) sb := wk.celKeep (medeWalkS_front hw)
   have hsoft : ∀ x, HoonMap.get sb.soft x =
       (HoonMap.get sa.soft x).map fun e => { e with req := R x ++ e.req } := wk.soft
   have hRK : RecK sa sb := fun x c' hc' => by
@@ -355,7 +398,12 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
         (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)).trans (wk.ej hok1 (fun _ => False))
         (Nat.le_succ _) (fun _ hf => hf.elim),
       fun hs => BornP.keys (s := sa) hs (fun x h => wk.soft_none h) _,
-      fun hs => ChainN.ofKeys (s := sa) hs (fun x h => wk.soft_none h), fun hS => (hS.emitHop hok.toLab [] rfl htlt (par_nil_of_unp hG.th_blk)).prepB wk.prep rfl (wk.blkCel hok1 (hS.emitHop hok.toLab [] rfl htlt (par_nil_of_unp hG.th_blk)).cel (medeWalkS_front hw))⟩, ?fam, ?names⟩
+      fun hs => ChainN.ofKeys (s := sa) hs (fun x h => wk.soft_none h), fun hS => (hS.emitHop hok.toLab [] rfl htlt (par_nil_of_unp hG.th_blk) hG.cel.thC).prepB wk.prep rfl (wk.blkCel hok1 (hS.emitHop hok.toLab [] rfl htlt (par_nil_of_unp hG.th_blk) hG.cel.thC).cel (medeWalkS_front hw))
+        (fun hs => wk.monoC hok1 (wk.softNone hs)
+          ((hS.emitHop hok.toLab [] rfl htlt (par_nil_of_unp hG.th_blk) hG.cel.thC).monoC (wk.softNone hs))
+          (medeWalkS_front hw) hLc),
+      (CelKeep.emitS sa _).trans hKw (Nat.le_succ _),
+      CelG.ofSure _ (hKw sa.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new sa opsCel_nil))⟩, ?fam, ?names⟩
     case names =>
       -- the pass of (NAMES): the hop block names no register; the walk is `medeS_names`
       exact (Names.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) ⟨[], [], Termin.hop ⟨[], tt⟩⟩

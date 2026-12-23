@@ -96,6 +96,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     { ok := StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs])
         (by simp [finTargets])
       shape := fun hS => hS.emitEnd hok.toLab _ _ rfl
+      celKeep := CelKeep.emitS _ _
       bo_le := Nat.le_succ _
       re_le := Nat.le_refl _
       frame := fun o ho => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]
@@ -117,7 +118,8 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     ⟨rfl, ⟨_, hb0, rfl⟩, (by rw [hso3]; exact hok.soft_none (Nat.le_refl _)), fun x hx => (by cases hx),
       fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr), (by rw [lazyRegs_bunt]; exact List.nodup_nil),
       fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr), Once.bunt _,
-      OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3)⟩
+      OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3),
+      CelG.ofSure _ (by rw [hs3]; exact CelLab.emitS_new s1 opsCel_nil)⟩
   have hp3 : pre s3 := hpre.same hso3 hp1
   obtain ⟨hp4, PQ0, EQ0, gQ0⟩ := hq (ofSure Sure.bunt) (jmp0 s1.g.bo) region s3 s4 nexFol0 h4 hp3
     X.ok hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl trivial)

@@ -263,7 +263,10 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
     have ok' := pastS_ok hok nf.th region ht ha hG.th_soft
     have P : PostN s (pastS s nf.th region) nf.laz nf.th region ⟨⟨Sure.bunt, nf.laz.ents⟩, jmp0 s.g.bo⟩ :=
       ⟨hop_post (hSh := fun hS => BlkShape.same (s := emitS s ⟨[], [], Termin.hop nf.th⟩)
-          (hS.emitHop hok.toLab [] ha ht (par_nil_of_unp hG.th_blk)) rfl)
+          (hS.emitHop hok.toLab [] ha ht (par_nil_of_unp hG.th_blk) hG.cel.thC) rfl)
+        (hK := fun o ho h => (h.emitS_old ho ⟨[], [], Termin.hop nf.th⟩).same rfl)
+        (hCG := ⟨(CelLab.emitS_new s (b := ⟨[], [], Termin.hop nf.th⟩) opsCel_nil).same rfl,
+          fun q hq => ((hG.cel.entC q hq).emitS_old ((hG.ent q hq).lt hok) ⟨[], [], Termin.hop nf.th⟩).same rfl⟩)
         region hok ok' hG rfl rfl (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
         ⟨_, by rw [pastS_get, if_pos rfl], rfl⟩ rfl rfl rfl
         (fun x hx => by rw [pastS_tags, if_neg (Nat.ne_of_lt hx)]) rfl (fun r hr => by rw [← eR]; exact hr)

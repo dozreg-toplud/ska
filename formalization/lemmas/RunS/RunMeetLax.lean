@@ -569,6 +569,101 @@ theorem cutG_blkCel {s s' : GenSf TM} (h : BlkCel s) (hok : Lab s) {o : Nat} {b 
     · rw [hbd]; exact BodyCel.nil _
     · exact (h.cel x bx hold).state hsub
 
+/-! ### The cut and the texts (K), (M) of the mono `&` `cel` (run 46, 2026-12-23)
+
+`cutG_celKeep`: (K) across the cut, with no hypothesis (`o` has no op behind it).  `cutG_celLab`: every new block
+is guarded when the body that `o` held is.  `cutG_monoC`: (M) across the cut when the body that `o` held is
+guarded ((G): `o` is the block of an entry of a goal).  A cut of a mono block would not keep (M): its body would
+move under a fresh label that the join reaches by a `%hop`. -/
+
+/-- The blocks of the cut, read through a state whose blocks are those of `cutG`. -/
+private theorem cut_get {s s' : GenSf TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t t0 t1 : Need}
+    {R : Nat} (e : s'.g.blocks = (cutG s.g o b tag g t t0 t1 R).blocks) (x : Nat) :
+    HoonMap.get s'.g.blocks x =
+      if x = o then some { b with body := [], fin := Termin.hop ⟨[], s.g.bo + 4⟩ } else
+      if x = s.g.bo + 2 then some ⟨[], b.body, b.fin⟩ else
+      if x = s.g.bo + 4 then some ⟨[], [], Termin.brz R (jmp0 s.g.bo) (jmp0 (s.g.bo + 1))⟩ else
+      if x = s.g.bo + 1 then some ⟨[], [], Termin.hop ⟨(flattenNeed t1).map some, s.g.bo + 3⟩⟩ else
+      if x = s.g.bo then some ⟨[], [], Termin.hop ⟨(flattenNeed t0).map some, s.g.bo + 3⟩⟩ else
+      if x = s.g.bo + 3 then some ⟨flattenNeed t, [], Termin.hop (jmp0 (s.g.bo + 2))⟩ else
+        HoonMap.get s.g.blocks x :=
+  (congrArg (fun m => HoonMap.get m x) e).trans (cutG_blocks s.g o b tag g t t0 t1 R x)
+
+/-- What a block of the cut is: an old block as it was, the block that holds what `o` held, or a block with no
+op whose targets are new labels. -/
+private theorem cut_cases {s s' : GenSf TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t t0 t1 : Need}
+    {R : Nat} (e : s'.g.blocks = (cutG s.g o b tag g t t0 t1 R).blocks) {x : Nat} {bx : Blob}
+    (hg : HoonMap.get s'.g.blocks x = some bx) :
+    (x ≠ o ∧ HoonMap.get s.g.blocks x = some bx) ∨
+    (x = s.g.bo + 2 ∧ bx.body = b.body ∧ bx.fin = b.fin) ∨
+    (bx.body = [] ∧ ∀ y ∈ finTargets bx.fin, s.g.bo ≤ y) := by
+  rw [cut_get e] at hg
+  split at hg
+  · cases hg
+    exact Or.inr (Or.inr ⟨rfl, fun y hy => by simp [finTargets] at hy; omega⟩)
+  · rename_i hxo
+    split at hg
+    · rename_i hx
+      cases hg
+      exact Or.inr (Or.inl ⟨hx, rfl, rfl⟩)
+    · split at hg
+      · cases hg
+        exact Or.inr (Or.inr ⟨rfl, fun y hy => by simp [finTargets, jmp0] at hy; omega⟩)
+      · split at hg
+        · cases hg
+          exact Or.inr (Or.inr ⟨rfl, fun y hy => by simp [finTargets] at hy; omega⟩)
+        · split at hg
+          · cases hg
+            exact Or.inr (Or.inr ⟨rfl, fun y hy => by simp [finTargets] at hy; omega⟩)
+          · split at hg
+            · cases hg
+              exact Or.inr (Or.inr ⟨rfl, fun y hy => by simp [finTargets, jmp0] at hy; omega⟩)
+            · exact Or.inl ⟨hxo, hg⟩
+
+/-- **(K) across the cut of `+meet-lax`**: the block `o` has no op behind the cut and every other old block is as
+it was.  No hypothesis on what `o` held. -/
+theorem cutG_celKeep {s s' : GenSf TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat}
+    {t t0 t1 : Need} {R : Nat} (e : s'.g.blocks = (cutG s.g o b tag g t t0 t1 R).blocks) : CelKeep s s' := by
+  refine CelKeep.step fun x bx hx hg => ?_
+  rcases cut_cases e hg with ⟨-, hold⟩ | ⟨hx2, -, -⟩ | ⟨hnil, -⟩
+  · exact Or.inr ⟨[], bx, hold, rfl, opsCel_nil⟩
+  · omega
+  · exact Or.inl (by rw [hnil]; exact opsCel_nil)
+
+/-- **Every label at or above the old `bo-gen` is guarded behind the cut**, when the body that `o` held is. -/
+theorem cutG_celLab {s s' : GenSf TM} (hl : Lab s) {o : Nat} {b : Blob} {tag : List Nat} {g : Nat}
+    {t t0 t1 : Need} {R : Nat} (e : s'.g.blocks = (cutG s.g o b tag g t t0 t1 R).blocks)
+    (hcl : OpsCel b.body) {x : Nat} (hx : s.g.bo ≤ x) : CelLab s' x := by
+  intro bx hg
+  rcases cut_cases e hg with ⟨-, hold⟩ | ⟨-, hb, -⟩ | ⟨hnil, -⟩
+  · exact absurd (hl x bx hold).1 (by omega)
+  · rw [hb]; exact hcl
+  · rw [hnil]; exact opsCel_nil
+
+/-- The block `o` has no op behind the cut. -/
+theorem cutG_celLab_cut {s s' : GenSf TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat}
+    {t t0 t1 : Need} {R : Nat} (e : s'.g.blocks = (cutG s.g o b tag g t t0 t1 R).blocks) : CelLab s' o := by
+  intro bx hg
+  rw [cut_get e, if_pos rfl] at hg
+  cases hg
+  exact opsCel_nil
+
+/-- **(M) across the cut of `+meet-lax`**, when the body that `o` held is guarded.  `hu` is `StOK.uses` (the
+registers that a block reads are below `re-gen`): the proxy of the flag is the fresh register `R`. -/
+theorem cutG_monoC {s s' : GenSf TM} (h : MonoC s) (hl : Lab s) {o : Nat} {b : Blob} {tag : List Nat} {g : Nat}
+    {t t0 t1 : Need} {R : Nat} (e : s'.g.blocks = (cutG s.g o b tag g t t0 t1 R).blocks)
+    (ec : s'.g.cond = HoonMap.put s.g.cond R (g, tag))
+    (hb : HoonMap.get s.g.blocks o = some b) (hcl : OpsCel b.body) (hR : s.g.re ≤ R)
+    (hu : ∀ x bx, HoonMap.get s.g.blocks x = some bx → ∀ r ∈ bx.body.flatMap Opt.poleRegs, r < s.g.re) :
+    MonoC s' := by
+  refine h.step (fun x bx r hbx hr hn => ?_) fun x bx hg => ?_
+  · rw [ec, HoonMap.get_put, if_neg (by have := hu x bx hbx r hr; omega)]
+    exact hn
+  · rcases cut_cases e hg with ⟨-, hold⟩ | ⟨-, hbd, hfin⟩ | ⟨hnil, htg⟩
+    · exact Or.inl hold
+    · exact Or.inr ⟨by rw [hbd]; exact hcl, Or.inl ⟨o, b, hb, hfin⟩⟩
+    · exact Or.inr ⟨by rw [hnil]; exact opsCel_nil, Or.inr fun y hy => cutG_celLab hl e hcl (htg y hy)⟩
+
 /-- (BLK-SHAPE) the cut of `+meet-lax` (`cutG`): the block `o` (without parameters, `meetLax_open`) is cut: `o`
 hops to the test of the flag, the test goes to two blocks that hop with the registers of their copy of the need
 to the join, the join hops to the block that holds what `o` held.  Owed by the caller: the registers of the need
@@ -577,7 +672,8 @@ theorem cutG_shape {s s' : GenSf TM} (h : BlkShape s) (hok : Lab s) {o : Nat} {b
     {tag : List Nat} {g : Nat} {t t0 t1 : Need} {R : Nat}
     (e : s'.g.blocks = (cutG s.g o b tag g t t0 t1 R).blocks)
     (hb : HoonMap.get s.g.blocks o = some b) (hbp : b.par = []) (hnd : (flattenNeed t).Nodup)
-    (sh0 : Shape t0 t) (sh1 : Shape t1 t) (hC : BlkCel s') :
+    (sh0 : Shape t0 t) (sh1 : Shape t1 t) (hC : BlkCel s')
+    (hM : (∀ t, HoonMap.get s'.soft t = none) → MonoC s') :
     BlkShape s' := by
   have ho : o < s.g.bo := (hok o b hb).1
   have gb := fun x => (congrArg (fun m => HoonMap.get m x) e).trans (cutG_blocks s.g o b tag g t t0 t1 R x)
@@ -604,7 +700,7 @@ theorem cutG_shape {s s' : GenSf TM} (h : BlkShape s) (hok : Lab s) {o : Nat} {b
     rw [hk] at h2
     cases h2
     exact hp
-  refine h.cut hok o b hb ?_ ?_ hC
+  refine h.cut hok o b hb ?_ ?_ hC hM
   · intro x hx
     rw [gb]
     repeat' split
@@ -651,16 +747,27 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
     Step G (cutG G o b tag g t t0 t1 R) (· = o) (fun tg => HoonMap.get G.tags o = some tg) := by
   have hd := hok.nodrop
   refine ⟨hd, by show G.re ≤ R + 1; omega, by show G.bo ≤ G.bo + 5; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?jmp, ?edg,
-    fun _ s s' e e' hS => by
+    fun _ s s' e e' es hc hS => by
       subst e
       have hdefs := hok.bare.defs
       have hcond := hok.bare.cond
+      have huses := hok.bare.uses
       obtain ⟨s0, e0, h0⟩ := hok
       have hlab : Lab s := fun x bx hx => by
         have := h0.lab x bx (by rw [e0]; exact hx); rw [e0] at this; exact this
       exact cutG_shape hS hlab (by rw [e']) hb hpar hnd sh0 sh1
         (cutG_blkCel hS.cel hlab (by rw [e']) (by rw [e']; rfl) hb hdefs hcond hg hR hgc
-          (fun x hx => ⟨ht x hx, htc x hx⟩))⟩
+          (fun x hx => ⟨ht x hx, htc x hx⟩))
+        (fun hs => cutG_monoC (hS.monoC (es hs)) hlab (by rw [e']) (by rw [e']; rfl) hb
+          (hc (es hs) o ho rfl b hb) hR
+          (fun x bx hx r hr => huses x bx hx r (List.mem_append_left _ hr))),
+    fun _ s s' e e' => by subst e; exact cutG_celKeep (by rw [e']),
+    fun hg s s' e e' hc x hx => by
+      subst e
+      obtain ⟨s0, e0, h0⟩ := hg
+      have hlab : Lab s := fun x bx hx => by
+        have := h0.lab x bx (by rw [e0]; exact hx); rw [e0] at this; exact this
+      exact cutG_celLab hlab (by rw [e']) (hc o ho rfl b hb) hx⟩
   case edg =>
     -- (EPI-DOM): the home of the five new blocks is `o`; the block `G.bo + 2` holds the old terminator
     intro s hsg hg hsl

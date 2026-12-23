@@ -211,7 +211,7 @@ changed. -/
 theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo) (hpro : pro < s1.g.re)
     (region : List Nat) (houts : HoonMap.get s1.soft out = none)
     (houtb : ∀ b2, HoonMap.get s1.g.blocks out = some b2 → b2.par = [])
-    (hpc : HoonMap.get s1.g.cond pro = none) :
+    (hpc : HoonMap.get s1.g.cond pro = none) (houtc : CelLab s1 out) :
     CallExt s1 (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩) region := by
   have ok3 : StOK (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩) := by
     refine StOK_emit (StOK_re (StOK_re hok)) _ ?_ ?_ ?_
@@ -229,9 +229,10 @@ theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1
   exact
     { ok := ok3
       shape := fun hS => (BlkShape.same (s' := reS (reS s1)) hS rfl).emitHop (StOK_re (StOK_re hok)).toLab _ rfl
-        hout houtb (hp := fun d hd => by
+        hout houtb (houtc.same rfl) (hp := fun d hd => by
           have hd' : d = pro := by simpa [opDsts, Opt.aliasDst] using hd
           rw [hd']; exact hpc)
+      celKeep := by cel_keep
       bo_le := Nat.le_succ _
       re_le := by show s1.g.re ≤ s1.g.re + 1 + 1; omega
       frame := fun o ho => by
@@ -276,7 +277,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hout : out < s1.g.bo := unpM_lt hok (by rw [hbt]; rfl)
   have hpro : pro < s1.g.re := hG.regs pro (by rw [lazyRegs_ofSure]; simp [flattenNeed])
   have hpc : HoonMap.get s1.g.cond pro = none := hG.ncond pro (by rw [lazyRegs_ofSure]; simp [flattenNeed])
-  have X0 := nok_ext hok out pro hout hpro region hG.th_soft (par_nil_of_unp hG.th_blk) hpc
+  have X0 := nok_ext hok out pro hout hpro region hG.th_soft (par_nil_of_unp hG.th_blk) hpc hG.cel.thC
   obtain ⟨s3, hs3⟩ : ∃ s3 : GenSf TM, s3 =
       emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩ := ⟨_, rfl⟩
   rw [← hs3] at h4 X0
@@ -293,7 +294,8 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hG3 : GoalN s3 (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo) := by
     refine ⟨rfl, ⟨renBlob (unproxy s1.g.cond) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩,
       (by rw [hs3, get_unpM_emitS]; exact if_pos rfl), rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_,
-      fun r hr => ?_, fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3)⟩
+      fun r hr => ?_, fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3),
+      CelG.ofSure _ (by rw [hs3]; exact CelLab.emitS_new (reS (reS s1)) (by ops_celO))⟩
     rotate_right 1
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hs3]
@@ -564,6 +566,8 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   fam := FamP.ofNone hps (fun o => by rw [K.soft]; exact hps o) (fun e he => by cases he)
   ok := K.ok
   shape := K.shape
+  celKeep := K.celKeep
+  cel_o := K.cel_o
   o_eq := K.o_eq
   r_eq := K.r_eq
   bo := K.bo

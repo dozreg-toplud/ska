@@ -1537,8 +1537,37 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
           rw [unproxy_fix (hcn d (C.kregs p hp d (aliasDst_mem hd))).2]
           exact fun e => hy (e ▸ List.mem_filterMap.2 ⟨p, hp, hd⟩)))
       h.pro h.req
+  -- (G), (K), run 46: the gates run at the blocks of the entries and, with a soft call open, at blocks of
+  -- bonds; the moves go into the new block
+  have hE2 : (∀ t, HoonMap.get s2.soft t = none) → ∀ x, x < s2.g.bo → WalkT s2 laz.ents x → CelLab s2 x := by
+    intro hs x _ ⟨e, he, hx⟩
+    rcases hx with ⟨_, hx⟩ | ⟨p, hp, _⟩
+    · subst hx; rw [hs2]
+      exact ((hG.cel.entC ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).same
+        (s' := ⟨g1, s.soft, s.sofp⟩) (by rw [hg1])).emitS_old
+        (by show e.o < g1.bo; rw [hbo1]; exact hentlt e he) _
+    · have := hok2.sofp e.o p hp
+      rw [hs p.o] at this
+      cases this
+  have hK3 : CelKeep s2 s3 := sw.celK hok2.gok s2 s3 rfl rfl
+  have hN2 : CelLab s2 s.g.bo := by
+    have := CelLab.emitS_new (⟨g1, s.soft, s.sofp⟩ : GenSf TM) (b := ⟨[], [], Termin.hop th⟩) opsCel_nil
+    rw [hs2, ← hbo1]; exact this
+  have hE4 : ∀ x, x < g4.bo → x = s.g.bo → CelLab (⟨g4, s3.soft, s3.sofp⟩ : GenSf TM) x := fun x _ hx => by
+    subst hx; exact (hK3 _ (by rw [hbo2]; omega) hN2).same (by rw [C.rest])
+  have hK5 : CelKeep (⟨g4, s3.soft, s3.sofp⟩ : GenSf TM) (⟨g', s3.soft, s3.sofp⟩ : GenSf TM) :=
+    sa.celK ok4 ⟨g4, s3.soft, s3.sofp⟩ ⟨g', s3.soft, s3.sofp⟩ rfl rfl
+  have hKeep : CelKeep s (⟨g', s3.soft, s3.sofp⟩ : GenSf TM) := fun x hx hc =>
+    hK5 x (by show x < g4.bo; omega) ((hK3 x (by rw [hbo2]; omega) (by
+      rw [hs2]
+      exact (hc.same (s' := ⟨g1, s.soft, s.sofp⟩) (by rw [hg1])).emitS_old
+        (by show x < g1.bo; rw [hbo1]; exact hx) _)).same (by rw [C.rest]))
+  have hNew : CelLab (⟨g', s3.soft, s3.sofp⟩ : GenSf TM) s.g.bo :=
+    hK5 _ (by show s.g.bo < g4.bo; omega) (hE4 _ (by omega) rfl)
   refine
     { ok := ok5S
+      celKeep := hKeep
+      cel_o := hNew
       shape := fun hS => by
         have h1 : BlkShape (⟨g1, s.soft, s.sofp⟩ : GenSf TM) := hS.same (by rw [hg1]) hc1
         have h2 : BlkShape s2 := by
@@ -1546,8 +1575,11 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
           exact h1.emitHop hok1.toLab [] hG.th_args
             (by show th.there < g1.bo; rw [hbo1]; exact unpM_lt hok (by rw [hbt]; rfl))
             (fun b2 hb2 => par_nil_of_unp hG.th_blk b2 (by rw [hg1] at hb2; exact hb2))
-        have h3 : BlkShape s3 := sw.shp hok2.gok s2 s3 rfl rfl h2
-        exact sa.shp ok4 ⟨g4, s3.soft, s3.sofp⟩ _ rfl rfl (h3.same (by rw [C.rest]) hc4)
+            (hG.cel.thC.same (s' := ⟨g1, s.soft, s.sofp⟩) (by rw [hg1]))
+        have h3 : BlkShape s3 :=
+          sw.shp hok2.gok s2 s3 rfl rfl (fun h t => by rw [hso2, ← hsoL]; exact h t) hE2 h2
+        exact sa.shp ok4 ⟨g4, s3.soft, s3.sofp⟩ _ rfl rfl (fun h => h) (fun _ => hE4)
+          (h3.same (by rw [C.rest]) hc4)
       defs := fun y hy hn h => ND5 y (fun hm => by
           obtain ⟨p, hp, hd⟩ := List.mem_filterMap.1 hm
           rcases List.mem_append.1 ((C.lop p hp).dst hd) with h1 | h1

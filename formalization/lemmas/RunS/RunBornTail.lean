@@ -42,11 +42,23 @@ theorem RunS_reqEqP {s : GenSf TM} (w : World σ) (j : Jmp) {L L' : List Req} (h
     (fun o _ => (HSame.of_pend rfl rfl rfl (hp o)).same _ _)
     (fun _ _ _ _ _ _ => trivial) (fun _ _ _ _ _ _ _ _ _ _ => trivial) _ _ _ _ trivial
 
+/-- A label at or above the main label of a born call is no block (run 46). -/
+theorem celLab_bornS_ge {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (region : List Nat) {o : Nat}
+    (ho : s1.g.bo + 4 ≤ o) : CelLab (bornS s1 B c region) o := fun b hb => by
+  rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+  exact absurd (hok.lab _ b hb).1 (by omega)
+
+/-- The head of a born call is a hop block: it is guarded (run 46). -/
+theorem celLab_bornS_head (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat) :
+    CelLab (bornS s1 B c region) (s1.g.bo + 3) :=
+  CelLab.of_get (b := hopB (s1.g.bo + 2)) (by rw [bornS_blocks, if_pos rfl]) opsCel_nil
+
 /-- What `pair_tailG` asks of the need `lazP` of the subject, in the state `s3` after the blocks of the call
 from `s1`: its registers are new for `s1` and below `re-gen`, none twice, none a proxy; it is well formed; it is
 in the class; every entry is at a label or block made since `s1`, whose bond and head are made since `s1`, and
 whose tag ends in the region. -/
 structure NewNeed (E : GenSf TM → Req → Prop) (s1 s3 : GenSf TM) (region : List Nat) (lazP : Lazy LS) : Prop where
+  cel : ∀ q ∈ entries (A 0) lazP whole, CelLab s3 q.o
   regs : ∀ r ∈ lazyRegs lazP, s1.g.re ≤ r ∧ r < s3.g.re
   nodup : (lazyRegs lazP).Nodup
   ncond : ∀ r ∈ lazyRegs lazP, HoonMap.get s3.g.cond r = none
@@ -78,6 +90,7 @@ theorem NewNeed.ofSure (E : GenSf TM → Req → Prop) {s1 s3 : GenSf TM} {regio
   keys := keysOK_ofSure _
   lax := by simp [laxOK]; exact ⟨hPlax, fun x hx => by cases hx⟩
   cls := Ents.ofSure E s3 surP
+  cel := fun q hq => by cases hq
   ent := fun q hq => by cases hq
   sofp := fun q hq => by cases hq
   tag := fun q hq => by cases hq
@@ -186,7 +199,8 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           by_cases hc : thQ.there < s1.g.bo
           · rw [(hQl hc).2] at h; cases h
           · rw [h']; exact PQ.own.old.1 _ (by omega) (hXo (by omega) h)),
-        fun q hq => PQ.own.old.1 _ (pO q hq).2 (NP.own q hq)⟩⟩
+        fun q hq => PQ.own.old.1 _ (pO q hq).2 (NP.own q hq)⟩,
+      ⟨PQ.celG.thC, fun q hq => PQ.celKeep _ (pO q hq).2 (NP.cel q hq)⟩⟩
   have gP5 : Ents E s5 lazP := fun q hq =>
     hE.mono s3 s5 q (NP.cls q hq) (sp35 _ (pO q hq).2)
       (fun p hp => so35 _ (hok3.lab_lt hp))
@@ -273,6 +287,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   -- the last step
   have CP : CopyPre s6 nexSub nexFol.laz :=
     { goal := PP.goalN
+      cel2 := fun q hq => PP.celKeep _ (eF q hq).2 (PQ.celG.entC q hq)
       once2 := fun x hx => PP.defs x (PQ.regs x hx).2 (fun h => by
         rcases (PQ.regs x hx).1 with a | a
         · have := (NP.regs x h).2; omega
@@ -301,6 +316,8 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   · exact
       { ok := L.ok
         shape := fun hS => L.shape (PP.shape (PQ.shape (X.shape hS)))
+        celKeep := ((X.celKeep.trans PQ.celKeep b13).trans PP.celKeep (by omega)).trans L.celKeep (by omega)
+        celG := L.celG
         names := ((((hNm).trans (PQ.names) r13 b13
             (fun x hx h => by rw [lazyRegs_ofSure] at h; exact absurd (hQr x h) (by omega))
             (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)).trans (PP.names) (by omega) (by omega)
@@ -630,7 +647,8 @@ theorem direct_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf 
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo) (X : CallExt s1 s3 region)
     (hp3 : pre s3) {thA : Jmp} (hta : thA.args = [])
     (htb : ∃ b, HoonMap.get (unpM s3.g) thA.there = some b ∧ b.par = [])
-    (hts : HoonMap.get s3.soft thA.there = none) {lazP : Lazy LS} (NP : NewNeed E s1 s3 region lazP)
+    (hts : HoonMap.get s3.soft thA.there = none) (htc : CelLab s3 thA.there)
+    {lazP : Lazy LS} (NP : NewNeed E s1 s3 region lazP)
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, thA⟩ : CMS TM (NextL LS))
       else rq (CGoalL.next (ofSure Sure.bunt) thA) region) s3 = some (nexFol0, s4))
@@ -665,7 +683,7 @@ theorem direct_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf 
   have hG3 : GoalN s3 (ofSure Sure.bunt) thA :=
     ⟨hta, htb, hts, fun x hx => (by cases hx), fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr),
       (by rw [lazyRegs_bunt]; exact List.nodup_nil), fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr),
-      Once.bunt _, OwnG.ofSureNoLax _ _ rfl⟩
+      Once.bunt _, OwnG.ofSureNoLax _ _ rfl, CelG.ofSure _ htc⟩
   -- the stage of `q`: compiled by its law, or not run, which is the model of `[%0 1]`
   obtain ⟨qe, hp4, PQ0, EQ0, gQ0, QF⟩ : ∃ qe : Nomm, pre s4 ∧ PostN s3 s4 (ofSure Sure.bunt) thA region nexFol0 ∧
       RunEqNA ans gul env code sup qe (ofSure Sure.bunt) thA s3 s4 nexFol0 ∧ Ents E s4 nexFol0.laz ∧
@@ -984,6 +1002,11 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
         exact hEB s3 _ _ _ hsp3 hsf3 rfl hnl (fun r hr => hr) ⟨rfl, rfl, rfl⟩ hneed
+      cel := fun q hq => by
+        rw [entries_softLaz, List.mem_singleton] at hq
+        subst hq
+        rw [hs3]
+        exact celLab_bornS_ge hok1 _ _ region (Nat.le_refl _)
       ent := fun q hq => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
@@ -1019,7 +1042,8 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   obtain ⟨hpb, PP, gb, RUN⟩ := direct_tailG (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region
     (s1 := rew s1 sa.g.re) (fun o h => unpM_lt hok1 h) X
     (by rw [hs3]; exact EnvIf.born _ _ region hp1 (fun _ => hneed)) (thA := jmp0 (s1.g.bo + 3)) rfl
-    htb3 hts3 NP h4 h5 h6 h7 (fun h => absurd (show s1.g.bo + 3 < s1.g.bo from h) (by omega))
+    htb3 hts3 (by rw [hs3]; exact celLab_bornS_head _ _ _ region) NP h4 h5 h6 h7
+    (fun h => absurd (show s1.g.bo + 3 < s1.g.bo from h) (by omega))
     (fun _ h => Bool.noConfusion (show true = false from h))
     (fun _ => by
       rw [hs3]
@@ -1384,7 +1408,7 @@ theorem KS_flat_agree {s : GenSf TM} (hok : StOK s) {goal : CGoalL LS} (hflat : 
   | next laz th => exact hflat.elim
   | done => rfl
   | pick z o =>
-    obtain ⟨hz, ho, hzb, hob, hzs, hos⟩ := hG
+    obtain ⟨hz, ho, hzb, hob, hzs, hos, _, _⟩ := hG
     have ez : z = jmp0 z.there := by
       cases z with
       | mk ta tt => have : ta = [] := hz; subst this; rfl
@@ -1500,6 +1524,7 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
         (Pq.defs r h2 (fun h => h) (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok h1) rfl rfl rfl))
       bo := by omega
       blk := KF.blk
+      cel_o := KF.cel_o
       pro_ge := by omega
       pro_lt := by omega
       ncond := KF.ncond
@@ -1645,6 +1670,7 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
         (Pq.defs r h2 (fun h => h) (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok h1) rfl rfl rfl))
       bo := by omega
       blk := KF.blk
+      cel_o := KF.cel_o
       pro_ge := by omega
       pro_lt := by omega
       ncond := KF.ncond
@@ -2025,6 +2051,10 @@ theorem born_newNeed {need : Bell → Option NeedOrd} {E : GenSf TM → Req → 
           show r ∈ flattenNeed c.ned
           rw [hcn]; exact hr) ⟨hcn.symm, rfl, rfl⟩
           (by show need c.b = some (needToOrd c.ned); rw [hcn]; exact hcb)
+      cel := fun q hq => by
+        rw [entries_softLaz, List.mem_singleton] at hq
+        subst hq
+        exact celLab_bornS_ge hok1 B c region (Nat.le_refl _)
       ent := fun q hq => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
@@ -2123,7 +2153,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   obtain ⟨hpb, PP, gb, RUN⟩ := direct_tailG (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region
     (s1 := sa) (fun o h => unpM_lt hok h) X
     (by rw [hs3]; exact EnvIf.born _ _ region (PreOK.envIf.same (s := sa) (s' := rew sa M) rfl hps) (fun _ => hneed))
-    (thA := jmp0 (sa.g.bo + 3)) rfl htb3 hts3 NP h4 h5 h6 h7
+    (thA := jmp0 (sa.g.bo + 3)) rfl htb3 hts3 (by rw [hs3]; exact celLab_bornS_head _ _ _ region) NP h4 h5 h6 h7
     (fun h => absurd (show sa.g.bo + 3 < sa.g.bo from h) (by omega))
     (fun _ h => Bool.noConfusion (show true = false from h))
     (fun _ => by
