@@ -257,6 +257,12 @@ FOLDS = {
     # `turn_l2` with the gate run as Nock would take the call with an `F` that is no model text).
     'turnT_l2': dict(kind='turn', part=False, bat='Pill.turn.battery', first=True),
     'turnM_l2': dict(kind='turn', part=True, bat='Pill.turn.battery', first=True),
+    # the folds of a TEST gate (track PG; lemmas/Link/Lib/Lists.lean): `pn` and the test `p`, a total gate whose
+    # product is a flag; the two forms of the gate as for `+turn` (`step` = the Bool of the model at the item)
+    'lien_l2': dict(kind='test', part=False, bat='Pill.lien.battery', first=True),
+    'levy_l2': dict(kind='test', part=False, bat='Pill.levy.battery', first=True),
+    'skim_l2': dict(kind='test', part=False, bat='Pill.skim.battery', first=True),
+    'skip_l2': dict(kind='test', part=False, bat='Pill.skip.battery', first=True),
 }
 for _f in FOLDS.values(): STDLEM.setdefault(_f['bat'], dict(fold=True))
 
@@ -627,18 +633,27 @@ def turn_alt(fo, F, sp, arms, door):
     else:
         if F['part']: sys.exit('fold: an inlined gate (`step`) is linked by turnT_l2 only')
         iname, imold = fo['item']
-        gres = mold(fo['res'])
+        gres = mold(fo.get('res', '?') if F['kind'] == 'test' else fo['res'])
         pty = mold(imold)[0]
         pn = mold(imold)[1].format('p')
         step = re.sub(r"(?<![\w.])%s(?![\w'])" % re.escape(iname), 'p', fo['step'])
         for x in mold(imold)[2] + gres[2] + sp.get('extra', []) + ['listNoun']:
             if x not in encs: encs.append(x)
-        run = 'simp [nock_exec, flag, %s, *]; done' % ', '.join(encs)
-        hf = '(intro p hp gul tr; refine minkR_of_nock lib gul tr ?_; first | (%s) | (cases p; %s))' % (run, run)
+        # `open=[NAME ..]`: what only the run of the gate unfolds (its formula where the table writes it by a name
+        # of lemmas/Pill, an encoder the arm keeps folded); a test in the gate: its cases (see roll_inl_alt)
+        # a test gate whose product is the flag of a Nock `5` itself: `eqCode` is opened (under a `6` it never stands)
+        run0 = 'simp [nock_exec, flag, %s, *]' % ', '.join(encs + [x for x in fo.get('open', []) + (['eqCode'] if F['kind'] == 'test' else []) if x not in encs])
+        run = '%s; done' % run0
+        cas = '%s; split <;> simp [nock_exec, eq_comm, *]; done' % run0
+        hf = ('(intro p hp gul tr; refine minkR_of_nock lib gul tr ?_; first | (%s) | (%s) | (cases p; first | (%s) | (%s)))'
+              % (run, cas, run, cas))
     encs += [x for x in gres[2] if x not in encs]
     encs += [x for x in ('listNoun',) if x not in encs]
-    named = ['(pn := fun (p : %s) => %s)' % (pty, pn), '(pb := fun (y : %s) => %s)' % (gres[0], gres[1].format('y')),
-             '(%s := fun (p : %s) => %s)' % ('g' if F['part'] else 'F', pty, step)]
+    if F['kind'] == 'test':
+        named = ['(pn := fun (p : %s) => %s)' % (pty, pn), '(p := fun (p : %s) => %s)' % (pty, step)]
+    else:
+        named = ['(pn := fun (p : %s) => %s)' % (pty, pn), '(pb := fun (y : %s) => %s)' % (gres[0], gres[1].format('y')),
+                 '(%s := fun (p : %s) => %s)' % ('g' if F['part'] else 'F', pty, step)]
     return ('(l2_rw (%s lib %s) (first | assumption | rfl | %s | (simp [%s]; done)))' % (fo['thm'], ' '.join(named), hf, ', '.join(encs)))
 
 
@@ -684,7 +699,7 @@ def fold_alt(fo, sp, arms, door):
     its context).  The side conditions are closed after the rewrite has fixed the nouns, in the theorem's order."""
     if fo['thm'] not in FOLDS: sys.exit('fold: no row of FOLDS (l2gen.py) for the theorem %s' % fo['thm'])
     F = FOLDS[fo['thm']]
-    if F.get('kind') == 'turn': return turn_alt(fo, F, sp, arms, door)
+    if F.get('kind') in ('turn', 'test'): return turn_alt(fo, F, sp, arms, door)
     if 'step' in fo: return roll_inl_alt(fo, F, sp)
     gsp = spec_of(fo['gate'], arms); gname = fo['gate'][:-2]
     gtrap = gsp['trap']
