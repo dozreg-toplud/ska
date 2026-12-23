@@ -984,6 +984,113 @@ def PBelSame (Ga Gb : BG) (bo : Nat) (T : Nat → Prop) : Prop :=
 /-- (SEP), the step form: a call keeps (SEP). -/
 def SepStep (Ga Gb : BG) : Prop := SepL Ga → SepL Gb
 
+/-! ### (RAW-ONCE), the state clause of (ONCE-ALL): its kit at `+emit` -/
+
+theorem filterMap_nodup_idx {α β : Type} {f : α → Option β} :
+    ∀ {l : List α} {i i' : Nat} {a a' : α} {r : β}, (l.filterMap f).Nodup → l[i]? = some a → l[i']? = some a' →
+      f a = some r → f a' = some r → i = i'
+  | [], i, i', a, a', r, _, h, _, _, _ => by simp at h
+  | x :: l, i, i', a, a', r, hn, h, h', hf, hf' => by
+    have hn' : (l.filterMap f).Nodup := by
+      cases hx : f x with
+      | none => rw [List.filterMap_cons_none hx] at hn; exact hn
+      | some y => rw [List.filterMap_cons_some hx] at hn; exact (List.nodup_cons.1 hn).2
+    cases i with
+    | zero =>
+      cases i' with
+      | zero => rfl
+      | succ i' =>
+        exfalso
+        simp at h h'
+        subst h
+        rw [List.filterMap_cons_some hf] at hn
+        exact (List.nodup_cons.1 hn).1 (List.mem_filterMap.2 ⟨a', List.mem_of_getElem? h', hf'⟩)
+    | succ i =>
+      cases i' with
+      | zero =>
+        exfalso
+        simp at h h'
+        subst h'
+        rw [List.filterMap_cons_some hf'] at hn
+        exact (List.nodup_cons.1 hn).1 (List.mem_filterMap.2 ⟨a, List.mem_of_getElem? h, hf⟩)
+      | succ i' =>
+        simp at h h'
+        exact congrArg Nat.succ (filterMap_nodup_idx hn' h h' hf hf')
+
+/-- **(RAW-ONCE) at `+emit`**: the definitions of the new block are distinct, and no block of the state defines
+one. -/
+theorem RawOnce.atEmit {s : GenSf TM} {b : Blob} (h : RawOnce s) (hnd : (blockDefs b).Nodup)
+    (hfresh : ∀ r ∈ blockDefs b, ∀ p, ¬ GDefSite (HoonMap.get s.g.blocks) r p) : RawOnce (emitS s b) := by
+  have hg : ∀ k, HoonMap.get (emitS s b).g.blocks k = if k = s.g.bo then some b else HoonMap.get s.g.blocks k :=
+    fun k => by
+      show HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) k = _
+      rw [HoonMap.get_put]
+  have old : ∀ r o x, o ≠ s.g.bo → GDefSite (HoonMap.get (emitS s b).g.blocks) r (o, x) →
+      GDefSite (HoonMap.get s.g.blocks) r (o, x) := by
+    intro r o x ho hp
+    cases x with
+    | none =>
+      obtain ⟨b1, hb1, hr1⟩ := hp
+      rw [hg, if_neg ho] at hb1
+      exact ⟨b1, hb1, hr1⟩
+    | some i =>
+      obtain ⟨b1, op, hb1, hi, hd⟩ := hp
+      rw [hg, if_neg ho] at hb1
+      exact ⟨b1, op, hb1, hi, hd⟩
+  have newN : ∀ r, GDefSite (HoonMap.get (emitS s b).g.blocks) r (s.g.bo, none) → r ∈ b.par := by
+    intro r hp
+    obtain ⟨b1, hb1, hr1⟩ := hp
+    rw [hg, if_pos rfl] at hb1
+    cases hb1; exact hr1
+  have newS : ∀ r i, GDefSite (HoonMap.get (emitS s b).g.blocks) r (s.g.bo, some i) →
+      ∃ op, b.body[i]? = some op ∧ aliasDst op = some r := by
+    intro r i hp
+    obtain ⟨b1, op, hb1, hi, hd⟩ := hp
+    rw [hg, if_pos rfl] at hb1
+    cases hb1; exact ⟨op, hi, hd⟩
+  have newD : ∀ r x, GDefSite (HoonMap.get (emitS s b).g.blocks) r (s.g.bo, x) → r ∈ blockDefs b := by
+    intro r x hp
+    cases x with
+    | none => exact List.mem_append_left _ (newN r hp)
+    | some i =>
+      obtain ⟨op, hi, hd⟩ := newS r i hp
+      exact List.mem_append_right _ (List.mem_filterMap.2 ⟨op, List.mem_of_getElem? hi, hd⟩)
+  have hd := List.nodup_append.1 (show (b.par ++ b.body.filterMap aliasDst).Nodup from hnd)
+  intro r p p' hp hp'
+  obtain ⟨o, x⟩ := p
+  obtain ⟨o', x'⟩ := p'
+  by_cases ho : o = s.g.bo
+  · by_cases ho' : o' = s.g.bo
+    · subst ho
+      subst ho'
+      cases x with
+      | none =>
+        cases x' with
+        | none => rfl
+        | some i' =>
+          obtain ⟨op, hi, hdst⟩ := newS r i' hp'
+          exact absurd rfl (hd.2.2 r (newN r hp) r (List.mem_filterMap.2 ⟨op, List.mem_of_getElem? hi, hdst⟩))
+      | some i =>
+        cases x' with
+        | none =>
+          obtain ⟨op, hi, hdst⟩ := newS r i hp
+          exact absurd rfl (hd.2.2 r (newN r hp') r (List.mem_filterMap.2 ⟨op, List.mem_of_getElem? hi, hdst⟩))
+        | some i' =>
+          obtain ⟨op, hi, hdst⟩ := newS r i hp
+          obtain ⟨op', hi', hdst'⟩ := newS r i' hp'
+          rw [filterMap_nodup_idx hd.2.1 hi hi' hdst hdst']
+    · rw [ho] at hp
+      exact absurd (old r o' x' ho' hp') (hfresh r (newD r x hp) _)
+  · by_cases ho' : o' = s.g.bo
+    · rw [ho'] at hp'
+      exact absurd (old r o x ho hp) (hfresh r (newD r x' hp') _)
+    · exact h r _ _ (old r o x ho hp) (old r o' x' ho' hp')
+
+/-- (RAW-ONCE) of a step that writes no block. -/
+theorem RawOnce.same {sa sb : GenSf TM} (h : RawOnce sa) (e : sb.g.blocks = sa.g.blocks) : RawOnce sb := by
+  unfold RawOnce at h ⊢
+  rw [e]; exact h
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.gInv_of_scope
@@ -1012,3 +1119,4 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.LiveRel.emitOf
 #print axioms Formalization.SkaModel.Total.LiveRel.same
 #print axioms Formalization.SkaModel.Total.LiveFieldFlat.liveEnd
+#print axioms Formalization.SkaModel.Total.RawOnce.atEmit
