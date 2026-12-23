@@ -16,7 +16,7 @@ returns that crash, it does not loop.
 This file is the twin of `FinShapeLaw.lean`, node by node, with `Ev` (`lemmas/Ska/NommAgree.lean`) in the place
 of "whenever it ends":
 
-    TLaw code t x nm lack  :=  ∃ r, Ev (fun m => nommF libT (A 0) code m t x nm) r ∧ Out t lack r
+    TLaw code t x nm lack  :=  ∃ r, Ev (fun m => nommF libT gul code m t x nm) r ∧ Out t lack r
     Out t lack r           :=  r = Tone.two t ∨ ∃ v, r = Tone.zero v ∧ lack v
 
 What a node law takes beyond the forward one: a part that the sure need rides over (`Past`: not `+hinted`)
@@ -111,7 +111,7 @@ theorem cleanT {env : ShapeEnv} (H : ShEnvT (gul := gul) env) {nm : Nomm} (h : h
 
 /-- A safe nomm ends in a product. -/
 theorem safeT {code : Bell → Option Nomm} {h : Nomm} (hsafe : safeNomm h = true) (t : Trace) (x : Noun) :
-    TLaw (gul := (A 0)) code t x h (fun _ => True) := by
+    TLaw (gul := gul) code t x h (fun _ => True) := by
   obtain ⟨m, r, hm⟩ := nommF_noCall code (safeNomm_noCall h hsafe) t x
   obtain ⟨v, rfl⟩ := safeNomm_zero h hsafe m t x r hm
   exact ⟨_, Ev.nommF hm, Or.inr ⟨v, rfl, trivial⟩⟩
@@ -303,7 +303,7 @@ theorem hintS_lawT {code : Bell → Option Nomm} {sup : Option Nomm} {tag : Nat}
 /-- A dynamic hint that is not of `$hint-dynamic`, with a safe hint formula: the law of its body. -/
 theorem hintD_safe_lawT {code : Bell → Option Nomm} {sup : Option Nomm} {tag : Nat} {h q : Nomm} {body : Noun}
     {lack : Noun → Prop} {s : SureO S} (hd : hintDynamic tag = false) (hsafe : safeNomm h = true)
-    (hq : SureLawT (gul := (A 0)) code sup q lack s) : SureLawT (gul := (A 0)) code sup (Nomm.n11d tag h q body) lack s := by
+    (hq : SureLawT (gul := gul) code sup q lack s) : SureLawT (gul := gul) code sup (Nomm.n11d tag h q body) lack s := by
   intro x ha hs hx t
   refine TLaw.of_step ?_
   simp only [nommStep, stopTag_dynamic hd, Bool.false_eq_true, if_false]

@@ -67,9 +67,9 @@ theorem pureTabT_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) (
 
 /-- **`RdHyp2` of the table of the driver, every field a theorem**: FIN's `RdHyp` (`rdHyp_tabP`), (PURE-T)
 (`pureTabT_tabX`) and the two (SURE-OF-T). -/
-theorem rdHyp2_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := (A 0)) L j) {fS : SccFuel M}
+theorem rdHyp2_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) {fS : SccFuel M}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
-    (hT : SccT L.code (sccX fS L sccs scc)) : RdHyp2 (gul := (A 0)) (tabX fS L j sccs scc inl) :=
+    (hT : SccT L.code (sccX fS L sccs scc)) : RdHyp2 (gul := gul) (tabX fS L j sccs scc inl) :=
   rdHyp2_of (hotOK_tabX fS L j sccs scc inl) (codeOKS_tabX hP.invP.invK fS j sccs scc inl).toCodeOK
     (sockNorm_tabX hP.invP.invK.invB fS j sccs scc inl) (pureTab_tabX hP.invP fS sccs scc inl)
     (pureTabT_tabX hP fS sccs scc inl) (inlAnnot_tabX hP.invP.invK hi hT)
@@ -77,30 +77,30 @@ theorem rdHyp2_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := (A 0)) L j) {
 
 /-- **FIN's (ENV), (PURE-T) and (SURE-READ-T) at every compile of a run of the driver on the table read off a
 state of the pokes, from a start cache**: the total twin of `env_of_run_tabP`. -/
-theorem envT_of_run_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := (A 0)) L j) {fS : SccFuel M}
+theorem envT_of_run_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) {fS : SccFuel M}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
     (hT : SccT L.code (sccX fS L sccs scc))
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Drv.Ev}
     (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat (tabX fS L j sccs scc inl) l c0)
-    (hc0 : CacheOK c0) (hr0 : ReadOK2 (gul := (A 0)) (tabX fS L j sccs scc inl) c0)
+    (hc0 : CacheOK c0) (hr0 : ReadOK2 (gul := gul) (tabX fS L j sccs scc inl) c0)
     (h : compileAll (tabX fS L j sccs scc inl) fuel l c0 [] = some (c, log)) :
-    ∀ e ∈ log, Env2 (gul := (A 0)) (tabX fS L j sccs scc inl) e :=
-  env_of_run_start2 (gul := A 0) (rdHyp2_tabX hP hi hT) (tabOK_tabX hP.invP.invK.invB hP.invP.flags fS sccs scc inl)
+    ∀ e ∈ log, Env2 (gul := gul) (tabX fS L j sccs scc inl) e :=
+  env_of_run_start2 (gul := gul) (rdHyp2_tabX hP hi hT) (tabOK_tabX hP.invP.invK.invB hP.invP.flags fS sccs scc inl)
     hsame hls hc0 hr0 h
 
 /-- **The same at every compile of the run and of `+compile-unary` behind it.** -/
-theorem envT_of_unary_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := (A 0)) L j) {fS : SccFuel M}
+theorem envT_of_unary_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) {fS : SccFuel M}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
     (hT : SccT L.code (sccX fS L sccs scc))
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Drv.Ev}
     {us uo : List Bell} {func : Bell} {s : Straight TM} {c' : Cache} {log' : List Drv.Ev}
     (hsame : ∀ so ∈ l ++ [(us, uo)], ∀ b ∈ so.1, b ∈ so.2)
     (hls : ListStat (tabX fS L j sccs scc inl) (l ++ [(us, uo)]) c0)
-    (hc0 : CacheOK c0) (hr0 : ReadOK2 (gul := (A 0)) (tabX fS L j sccs scc inl) c0)
+    (hc0 : CacheOK c0) (hr0 : ReadOK2 (gul := gul) (tabX fS L j sccs scc inl) c0)
     (h : compileAll (tabX fS L j sccs scc inl) fuel l c0 [] = some (c, log))
     (hu : compileUnary (tabX fS L j sccs scc inl) fuel us uo func c log = some (s, c', log')) :
-    ∀ e ∈ log', Env2 (gul := (A 0)) (tabX fS L j sccs scc inl) e :=
-  env_of_unary_start2 (gul := A 0) (rdHyp2_tabX hP hi hT) (tabOK_tabX hP.invP.invK.invB hP.invP.flags fS sccs scc inl)
+    ∀ e ∈ log', Env2 (gul := gul) (tabX fS L j sccs scc inl) e :=
+  env_of_unary_start2 (gul := gul) (rdHyp2_tabX hP hi hT) (tabOK_tabX hP.invP.invK.invB hP.invP.flags fS sccs scc inl)
     hsame hls hc0 hr0 h hu
 
 /-- **The three total hypotheses of the converse from `EnvT`**: (PURE-T), (SURE-T) at the bells whose

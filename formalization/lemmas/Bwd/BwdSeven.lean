@@ -80,7 +80,7 @@ structure BLaw (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
 /-- **A nomm with no call has the backward law**, whatever compiles it: it returns in the reference. -/
 theorem blaw_noCall {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm}
-    {sup : Option Nomm} {nm : Nomm} (h : noCall nm = true) : BLaw (gul := (A 0)) G pre run env code sup nm :=
+    {sup : Option Nomm} {nm : Nomm} (h : noCall nm = true) : BLaw (gul := gul) G pre run env code sup nm :=
   ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ w subj _ _ _ _ _ _ _ _ _ _ => by
       obtain ⟨m, r, hr⟩ := nommF_noCall code h w.trace subj
       exact ⟨m, by rw [hr]; rfl⟩,
