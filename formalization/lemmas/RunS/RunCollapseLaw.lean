@@ -1252,7 +1252,11 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     obtain ⟨hw, rfl, rfl⟩ := fin _ H2
     have CP := collapse_post region hok hG hkeys hnE H2 hlopLax (fun p hp => by cases hp) (Or.inr rfl) (hobOf H2) hso
       (hrnOf _ (by simp [flattenNeed])).2 (Or.inr (by simp [flattenNeed])) hw
-      (fun _ m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl) hsh hFam (fun hT => hT.g _ _ _ _ _ _ _ _)
+      (fun _ m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl) hsh hFam
+      (fun _ => by
+        have hg2 := addOps_nil _ _ _ hok.nodrop e2s
+        subst hg2
+        exact Total.VwG.idV _ _ _ _)
     refine ⟨CP.1, by obtain ⟨K, R, wk⟩ := CP.2.2 0; exact (RecK.of_eq H2.soft).trans wk.recK, ?_⟩
     exact (collapse_law_this (gul := gul) _ _ _ _ _ _ _ _ h0 hok hG hkeys hones).2.2.2
   | none =>
@@ -1265,7 +1269,19 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     obtain ⟨hw, rfl, rfl⟩ := fin _ H2.re
     have CP := collapse_post region hok hG hkeys hnE H2.re hlopLax (fun p hp => by cases hp) (Or.inr rfl) (hobOf H2.re) hso
       (Nat.lt_succ_self _) (Or.inl P12.re_le) hw
-      (fun _ m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl) hsh hFam (fun hT => hT.g _ _ _ _ _ _ _ _)
+      (fun _ m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl) hsh hFam
+      (fun _ => by
+        have hg2 := addOps_nil _ _ _ hok.nodrop e2s
+        subst hg2
+        exact Total.VwG.fresh (s := s) (s' := reS s) (g := []) (Y := [s.g.re]) rfl rfl rfl rfl
+          (fun ents y b j hb hj r hr hm => by
+            have h1 := Total.viewE_args_lt hok hb hj hr
+            have h2 : r = s.g.re := List.mem_singleton.1 hm
+            omega)
+          (fun F o c hc q hq _ hm => by
+            have h1 := unproxy_lt hok (hok.soft.req o c hc q hq).1
+            have h2 : unproxy s.g.cond q.1 = s.g.re := List.mem_singleton.1 hm
+            omega))
     refine ⟨CP.1, by obtain ⟨K, R, wk⟩ := CP.2.2 0; exact (RecK.of_eq H2.re.soft).trans wk.recK, ?_⟩
     exact (collapse_law_none (gul := gul) _ _ _ _ _ _ _ h0 hok hG hkeys hones).2.2.2
   | lax g0 r0 hh t =>
@@ -1327,7 +1343,9 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     have CP := collapse_post region hok hG hkeys hnE H3 (fun hl => by simp [noLax] at hl) hKd (Or.inr rfl) (hobOf H3) hso
       (Nat.lt_of_lt_of_le (hlt0 _ hr0) P3.re_le) (Or.inr hr0) hw
       (fun _ m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl) hsh
-      (fun p hp x hx => Or.inr (hKreg p hp x hx)) (fun hT => hT.g _ _ _ _ _ _ _ _)
+      (fun p hp x hx => Or.inr (hKreg p hp x hx))
+      (fun _ => Total.VwG.frontSureK hok P3 (Total.laxTail_opsV s.g.re g0 r0 hh t)
+        (fun x hx => hG.ncond x (hin0 x hx)))
     refine ⟨CP.1, by obtain ⟨K, R, wk⟩ := CP.2.2 0; exact (RecK.of_eq H3.soft).trans wk.recK, ?_⟩
     intro σ w n f rs hW hN hRA hLA
     obtain ⟨hRl, hRt⟩ := List.pairwise_cons.1 hRA
@@ -1390,7 +1408,20 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     cases e3'
     obtain ⟨hw, rfl, rfl⟩ := fin _ H2.re.emitBom
     have C := collapse_crash (gul := gul) (s3 := reS ⟨g2, s.soft, s.sofp⟩) region hok hG hkeys hnE H2.re hlopLax
-      (hKdOf _ (Or.inr P12.re_le)) (Nat.lt_succ_self _) (Or.inl P12.re_le) hw (hnoneOf (fun _ _ => rfl)) hsh hFam (fun hT => hT.g _ _ _ _ _ _ _ _)
+      (hKdOf _ (Or.inr P12.re_le)) (Nat.lt_succ_self _) (Or.inl P12.re_le) hw (hnoneOf (fun _ _ => rfl)) hsh hFam
+      (fun _ =>
+        (Total.VwG.frontSureK (E := ents) hok P12 (Total.sureRequireLook_opsV e1s hnd0 hlt0)
+          (fun x hx => hG.ncond x (hin0 x hx))).then
+        (Total.VwG.emitBom (s1 := ⟨g2, s.soft, s.sofp⟩) (s0 := reS ⟨g2, s.soft, s.sofp⟩) (sr := [g2.re])
+          rfl rfl rfl rfl rfl H2.re.ok
+          (by have h : s.g.bo ≤ g2.bo := H2.bo_le; show g2.bo ≠ 0; omega)
+          (fun e he => Nat.lt_of_lt_of_le
+            ((hG.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).lt hok) H2.bo_le))
+        H2.bo_le H2.re_le (fun q hq => Or.inr ⟨q, hq, rfl⟩) (fun l _ hl => hl)
+        (fun x hx => by
+          rcases Total.mem_sideRegs.1 hx with h | h
+          · exact (hrnOf x h).1.imp id (fun h' => Total.mem_sideRegs.2 (Or.inl h'))
+          · exact Or.inr (Total.mem_sideRegs.2 (Or.inr h))))
     exact ⟨C.1, C.2.1, fun w n f rs hW hN hRA _ => C.2.2 w n f rs hW hN hRA⟩
   | both r0 p q =>
     obtain ⟨o1, t2, h2', hh2⟩ := liftS_bind_some e3
@@ -1404,7 +1435,20 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     obtain ⟨hw, rfl, rfl⟩ := fin _ H2.emitBom
     have hr0 : r0 ∈ flattenNeed (Need.both r0 p q) := by simp [flattenNeed]
     have C := collapse_crash (gul := gul) (s3 := ⟨g2, s.soft, s.sofp⟩) region hok hG hkeys hnE H2 hlopLax
-      (hKdOf _ (Or.inl hr0)) (hrnOf _ hr0).2 (hrnOf _ hr0).1 hw (hnoneOf (fun _ _ => rfl)) hsh hFam (fun hT => hT.g _ _ _ _ _ _ _ _)
+      (hKdOf _ (Or.inl hr0)) (hrnOf _ hr0).2 (hrnOf _ hr0).1 hw (hnoneOf (fun _ _ => rfl)) hsh hFam
+      (fun _ =>
+        (Total.VwG.frontSureK (E := ents) hok P12 (Total.sureRequireLook_opsV e1s hnd0 hlt0)
+          (fun x hx => hG.ncond x (hin0 x hx))).then
+        (Total.VwG.emitBom (s1 := ⟨g2, s.soft, s.sofp⟩) (s0 := ⟨g2, s.soft, s.sofp⟩) (sr := [r0])
+          rfl rfl rfl rfl rfl H2.ok
+          (by have h : s.g.bo ≤ g2.bo := H2.bo_le; show g2.bo ≠ 0; omega)
+          (fun e he => Nat.lt_of_lt_of_le
+            ((hG.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).lt hok) H2.bo_le))
+        H2.bo_le H2.re_le (fun q hq => Or.inr ⟨q, hq, rfl⟩) (fun l _ hl => hl)
+        (fun x hx => by
+          rcases Total.mem_sideRegs.1 hx with h | h
+          · exact (hrnOf x h).1.imp id (fun h' => Total.mem_sideRegs.2 (Or.inl h'))
+          · exact Or.inr (Total.mem_sideRegs.2 (Or.inr h))))
     exact ⟨C.1, C.2.1, fun w n f rs hW hN hRA _ => C.2.2 w n f rs hW hN hRA⟩
 
 end Formalization.SkaModel.RunSpec

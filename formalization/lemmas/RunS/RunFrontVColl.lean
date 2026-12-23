@@ -864,6 +864,38 @@ theorem collapseWalk_vw {N r o : Nat} {lok : LS} {ents : List (LazyEnt LS)} {s s
   · rw [h2, hno] at hp; cases hp
   · exact ⟨e2, he2, p, by rw [h2]; exact hp, hpc⟩
 
+/-! ## 5. The two moves of a head of `+collapse-lazy-atom` -/
+
+/-- **The ops of a head in front of the target, as a view move** (`OpsV.frontSure` of `RunVwSplit.lean` through
+`VwG.ofFront2K`): the entries stay, the sure registers `ned` become `nw`. -/
+theorem VwG.frontSureK {s : GenSf TM} {gb : Gen TM} {o : Nat} {E : List (LazyEnt LS)} {ned nw : List Nat}
+    {K : List Pole} (hok : StOK s) (P : Prep (at1 o K) s.g gb) (V : OpsV s.g.re ned nw K)
+    (hnc : ∀ r ∈ ned, HoonMap.get s.g.cond r = none) :
+    VwG s ⟨gb, s.soft, s.sofp⟩ E o ned E o nw :=
+  VwG.ofFront2K (OpsV.frontSure hok P V hnc)
+    (fun k b hb => by
+      cases hp : HoonMap.get s.sofp k with
+      | none => rfl
+      | some p =>
+        have := (hok.soft.lab k p hp).2
+        rw [hb] at this; cases this)
+    (StOK.vargs hok)
+    (fun c e y hc hy => unproxy_lt hok (hok.soft.req c e hc y hy).1)
+
+/-- **The `bom` block of a head that crashes** (Hoon lines 6040 to 6046): a new block that reads nothing and
+jumps nowhere (`VwG.emitFin` of `RunVwRide.lean`); the side behind is at the new block. -/
+theorem VwG.emitBom {s1 s0 : GenSf TM} {E : List (LazyEnt LS)} {t : Nat} {gs sr : List Nat}
+    (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond) (hso : s0.soft = s1.soft)
+    (hsp : s0.sofp = s1.sofp) (hbo : s0.g.bo = s1.g.bo) (hok0 : StOK s0) (h0 : s0.g.bo ≠ 0)
+    (hE : ∀ e ∈ E, e.o < s1.g.bo) :
+    VwG s1 (emitS s0 ⟨[], [], Termin.bom Option.none⟩) E t gs E s0.g.bo sr :=
+  VwG.emitFin hbl hc hso hsp hbo hok0 h0 (fun j hj => by simp [getJmps] at hj)
+    (fun i r hr _ _ => by
+      rcases readAt_iff.1 hr with ⟨op', hop, _⟩ | ⟨-, h⟩
+      · simp [renBlob] at hop
+      · simp [renBlob, renFin, finRegs] at h)
+    rfl hE
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.viewE_defs_noDef
@@ -878,3 +910,5 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.VwG.ofFront2K
 #print axioms Formalization.SkaModel.Total.VwG.ofFrontK
 #print axioms Formalization.SkaModel.Total.collapseWalk_vw
+#print axioms Formalization.SkaModel.Total.VwG.frontSureK
+#print axioms Formalization.SkaModel.Total.VwG.emitBom
