@@ -16,11 +16,8 @@ open Nock
 
 open SkaModel
 
-noncomputable def n0 : Nomm := (Nomm.n10 6 (Nomm.cons (Nomm.n0 28) (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.n0 131071) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 0) (A 6))) (Nomm.n0 1))))))) (Nomm.n0 2))
-noncomputable def n1 : Nomm := (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 1).fol) (some (Prod.mk (bellAt st tab 1) none)))
-noncomputable def n2 : Nomm := (Nomm.n7 n0 n1)
 
-attribute [link_gen] n0 n1 n2
+
 
 /-- The row of `s7/jmp-regs/$`. -/
 abbrev «s7/jmp-regs/$».row : Row := row0
@@ -28,7 +25,7 @@ abbrev «s7/jmp-regs/$».row : Row := row0
 theorem «s7/jmp-regs/$».at : tab.get 0 = some «s7/jmp-regs/$».row := by kernel_rfl
 
 /-- The nomm of `s7/jmp-regs/$`, as the dump has it. -/
-noncomputable def «s7/jmp-regs/$».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 131071) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (C (C (A 0) (A 15)) (C (A 0) (C (A 0) (A 0)))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.murn.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 1852994925) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (st.env 1))))) (Nomm.n0 1)) n2)
+noncomputable def «s7/jmp-regs/$».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 131071) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (C (C (A 0) (A 15)) (C (A 0) (C (A 0) (A 0)))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.murn.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 1852994925) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (st.env 1))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 28) (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.n0 131071) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 0) (A 6))) (Nomm.n0 1))))))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 1).fol) (some (Prod.mk (bellAt st tab 1) none)))))
 
 theorem «s7/jmp-regs/$».nomm_eq : nommOf st tab «s7/jmp-regs/$».row.c = «s7/jmp-regs/$».nomm := by kernel_rfl
 

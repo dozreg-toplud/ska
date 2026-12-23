@@ -120,6 +120,103 @@ theorem run_preOptRead2_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
   exact ⟨preOptRead2_post H.2.1, qsrcSoft_post H.2.1 (FamHome.ofNone fun x => HoonMap.get_empty x)⟩
 
+/-! ## `args` of `PreOptN` (run 45, 2026-12-23): no jump passes a register of a family
+
+A register of the need of a recorded request is in the family of its call (`Fam`), and so is a register of an
+entry at a soft label ((PEND-FAM)).  (FAM-HOME): a register of a family is named by no block that is no home block
+of the call, terminators included (`Home.blk`), nor by the terminator of the epilogue (`Home.epi`); the other home
+blocks (the bond, `plain`, `last`) pass no argument ((SHAPE)).  So no jump of a block passes such a register.
+(Jumps with arguments do exist at `mono` `|`: the two hops into the join of a loobean, `CompModel.lean` 456 to
+458; executed, harness H86, row `NoArg`: 434,469 of 1,478,768 blocks false.) -/
+
+/-- A register that a jump of a terminator passes is, read through `u`, a register of the terminator read
+through `u`. -/
+theorem finRegs_arg (u : Nat → Nat) {f : Termin} {j : Jmp} {r : Nat} (hj : j ∈ Opt.getJmps f)
+    (hr : some r ∈ j.args) : u r ∈ Opt.finRegs (renFin u f) := by
+  have hm : ∀ t : Jmp, some r ∈ t.args → u r ∈ Opt.jmpRegs (renJmp u t) := fun t ht => by
+    unfold Opt.jmpRegs renJmp
+    exact List.mem_filterMap.2 ⟨some (u r), List.mem_map.2 ⟨some r, ht, rfl⟩, rfl⟩
+  cases f <;> simp only [Opt.getJmps, List.mem_cons, List.mem_nil_iff, or_false, List.mem_singleton] at hj
+  all_goals first
+    | (subst hj; exact hm _ hr)
+    | (rcases hj with rfl | rfl <;> simp only [renFin, Opt.finRegs, List.mem_cons, List.mem_append] <;>
+        first
+          | exact Or.inr (Or.inl (hm _ hr))
+          | exact Or.inr (Or.inr (hm _ hr))
+          | exact Or.inr (Or.inr (Or.inl (hm _ hr)))
+          | exact Or.inr (Or.inr (Or.inr (hm _ hr))))
+
+/-- **No jump of a block passes a register of the family of an open call**, read through the proxies. -/
+theorem fam_noArg {s : GenSf TM} (hok : StOK s) (hH : FamHome s) {x : Nat} {c : SoftCall}
+    (hc : HoonMap.get s.soft x = some c) {y : Nat} (hfam : Fam s x c y) :
+    ∀ o b j r, HoonMap.get s.g.blocks o = some b → j ∈ Opt.getJmps b.fin → some r ∈ j.args →
+      unproxy s.g.cond r ≠ y := by
+  intro o b j r hb hj hr e
+  have H := hH x c hc y hfam
+  have S := hok.dom.shape x c hc
+  have hm : y ∈ Opt.finRegs (renFin (unproxy s.g.cond) b.fin) := by
+    rw [← e]; exact finRegs_arg _ hj hr
+  have hu : HoonMap.get (unpM s.g) o = some (renBlob (unproxy s.g.cond) b) := by rw [get_unpM, hb]; rfl
+  have hop : ∀ t, b.fin = Termin.hop (jmp0 t) → False := fun t hf => by
+    rw [hf] at hj
+    simp only [Opt.getJmps, List.mem_singleton] at hj
+    subst hj
+    simp [jmp0] at hr
+  by_cases hh : HomeB x c o
+  · rcases hh with h1 | h1 | ⟨hk, body, ha⟩ | h1
+    · obtain ⟨b0, g0, _, f0⟩ := S.bond
+      rw [h1, g0] at hb; cases hb
+      exact hop _ f0
+    · have hkin := S.kin
+      rw [h1] at hb
+      rcases (by omega : c.kin = 0 ∨ c.kin = 1 ∨ c.kin = 2) with hk | hk | hk
+      · rw [S.plain0 hk] at hb; cases hb
+        exact hop _ rfl
+      · rw [S.plain1 hk] at hb; cases hb
+        have hn : Opt.getJmps (jumpOpR c.b c.rin Option.none (flattenNeed c.ned)) = [] := by
+          cases hrin : c.rin <;> rfl
+        rw [hn] at hj; cases hj
+      · obtain ⟨b0, g0, f0⟩ := S.plain2 hk
+        rw [g0] at hb; cases hb
+        exact hop _ f0
+    · exact H.epi o body _ hk ha hu (List.mem_append_right _ hm)
+    · rw [h1, S.lastE] at hb; cases hb
+      exact hop _ rfl
+  · exact H.blk o _ hu hh (List.mem_append_right _ hm)
+
+/-- **`args` of `PreOptN`** (no jump passes a register that the end of a head block fills in the view: a register
+of the need of a request, or of an entry at a soft label), from (FAM-HOME) before the call. -/
+theorem args_post {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post sa sb goal region nex) (hF : FamHome sa) :
+    ∀ o b j r, HoonMap.get sb.g.blocks o = some b → j ∈ Opt.getJmps b.fin → some r ∈ j.args →
+      ∀ k, unproxy sb.g.cond r ∉ (reqOps sb.soft k).filterMap Opt.aliasDst ∧
+        unproxy sb.g.cond r ∉ Total.entSoft nex sb k := by
+  intro o b j r hb hj hr k
+  obtain ⟨⟨hH, -, hPend⟩, -⟩ := P.fam hF
+  refine ⟨fun hm => ?_, fun hm => ?_⟩
+  · obtain ⟨x, e, q', hx, -, hq', hrq⟩ := Total.dsts_reqOps1 (show _ ∈ Total.dsts (reqOps sb.soft k) from hm)
+    exact fam_noArg P.ok hH hx (Or.inr (Or.inl ⟨q', hq', hrq⟩)) o b j r hb hj hr rfl
+  · obtain ⟨e, he, p, hp, hx⟩ := Total.entSoft_mem hm
+    obtain ⟨c, hc, hfam⟩ := hPend e he p hp _ hx
+    exact fam_noArg P.ok hH hc hfam o b j r hb hj hr rfl
+
+/-- **`args` at the state that `+run` toward `%done` hands back, under the statics**: the field `args` of track
+TOT's `PreOptNRest` (`lemmas/Total/WalkPreNRest.lean`), word for word. -/
+theorem run_args_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
+    (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    ∀ o b j r, HoonMap.get s1.g.blocks o = some b → j ∈ Opt.getJmps b.fin → some r ∈ j.args →
+      ∀ k, unproxy s1.g.cond r ∉ (reqOps s1.soft k).filterMap Opt.aliasDst ∧
+        unproxy s1.g.cond r ∉ Total.entSoft nex s1 k := by
+  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+    simpa [runModel] using hrun
+  have H := (closesPA_empty (gul := gul) (ans := default) (Ev := False) hst hsound hcl).flat CGoalL.done []
+    (GenSf.ofGen gen0) s1 nex h' trivial (EnvIf.any _) stOK_gen0 trivial
+    ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
+  exact args_post H.2.1 (FamHome.ofNone fun x => HoonMap.get_empty x)
+
 /-- **The twin of `run_rsrc_static` at `mono` `&`.**  No hypothesis of the class. -/
 theorem run_rsrc_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
     (hst : EnvStat env snd)
@@ -237,6 +334,7 @@ theorem run_shapePreOptN_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bo
   blkShape_preOptN (run_blkShape_static_H (gul := gul) hst hsound hrun)
 
 end Formalization.SkaModel.RunSpec
+#print axioms Formalization.SkaModel.RunSpec.run_args_static
 #print axioms Formalization.SkaModel.RunSpec.run_blkShape_static_H
 #print axioms Formalization.SkaModel.RunSpec.run_shapePreOptN_static_H
 #print axioms Formalization.SkaModel.RunSpec.blkShape_gen0

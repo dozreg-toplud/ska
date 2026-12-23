@@ -5,7 +5,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # `+soft-fits` through the looks of a gate (track RN1, run forty-three, 2026-12-23)
 
-For (FITS) of a recorded request (`RetGap.fits` of the finish track): the need of a record is made from the
+For (FITS) of a recorded request (`RetPre.fits`, `lemmas/RunS/RunSoftRet.lean`): the need of a record is made from the
 need of an entry at a soft label by `+sure-require-look` (the gates of `+kern`, `+mede`,
 `+collapse-lazy-atom`), and by the halves that the loop of `+mede` goes down.  The clauses of an entry (`EntR`)
 are NOT kept by a look (a look beside the way makes a `%both` on the way, which (ENT-PATH) does not allow);

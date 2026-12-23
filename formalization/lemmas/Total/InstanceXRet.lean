@@ -237,7 +237,9 @@ theorem fullKeepsX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
   have hS := sccsOK_scan hI.sccs hold
   have hinl : InlInv r.2.1 r.2.2.1 st.cache.rest.inl :=
     inlInv_scan hI.scan.invB hI.callsIn hB hcov hold hI.inl
+  obtain ⟨reg', hsk, hreg⟩ := hsk
   obtain ⟨hM, hR⟩ := skaPokeB_memo_rg hfast.1 hI.scan.memo (hX.fresh _ hI.scan.rg) hsk
+  replace hR : RG r.2.2.1.reg := hreg ▸ hX.fresh _ hR
   split at hp
   · cases hp
     exact ⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS, hI.nary, hinl, hT, hI.cok⟩
