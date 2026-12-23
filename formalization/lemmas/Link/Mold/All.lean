@@ -20,6 +20,7 @@ import lemmas.Link.Mold.Inter1
 import lemmas.Link.Mold.Jmp
 import lemmas.Link.Mold.KernNeed
 import lemmas.Link.Mold.Keys
+import lemmas.Link.Mold.LazeCopyEq
 import lemmas.Link.Mold.LazeFromSure
 import lemmas.Link.Mold.Lazy
 import lemmas.Link.Mold.LookSet
@@ -30,6 +31,7 @@ import lemmas.Link.Mold.PoleList
 import lemmas.Link.Mold.Raw
 import lemmas.Link.Mold.Regs
 import lemmas.Link.Mold.Sock
+import lemmas.Link.Mold.SockOpen
 import lemmas.Link.Mold.Soft
 import lemmas.Link.Mold.SoftCall
 import lemmas.Link.Mold.SoftWalk
