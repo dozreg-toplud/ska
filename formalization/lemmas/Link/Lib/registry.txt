@@ -20,3 +20,9 @@ s16/gte | Pill.gte.battery | simp | gte_l2
 s16/gth | Pill.gth.battery | simp | gth_l2
 s16/max | Pill.max.battery | simp | max_l2
 s16/min | Pill.min.battery | simp | min_l2
+s10/ca/all | Pill.ca.all.battery | simp | caAll_l2
+s10/ca/hed | Pill.ca.hed.battery | simp | caHed_l2
+s10/ca/tel | Pill.ca.tel.battery | simp | caTel_l2
+s10/so/hed | Pill.so.hed.battery | simp | soHed_l2
+s10/so/tel | Pill.so.tel.battery | simp | soTel_l2
+s10/so/jibe | Pill.so.jibe.battery | simp | soJibe_l2
