@@ -128,6 +128,7 @@ import lemmas.Fin.FinStraight
 import lemmas.Fin.FinSure
 import lemmas.Fin.FinTop
 import lemmas.Fin.FinTries
+import lemmas.Fin.FinReqNorm
 import lemmas.Run.Model.Ska.FuelSame
 import lemmas.Fin.FinGapJ
 import lemmas.Fin.FinFall

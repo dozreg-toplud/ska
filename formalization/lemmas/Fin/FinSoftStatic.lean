@@ -109,6 +109,22 @@ theorem reqNodes_s3 {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     ∀ o e, HoonMap.get s3.soft o = some e → e.req.Pairwise fun a b => NApart a.2.2.1 b.2.2.1 :=
   ((s1All_env hst hnorm hcal hrun).walk hcol hco).2.2.2
 
+/-- **The fact `norm` of `RetPre` at the state behind `+coerce-lazy`, FROM THE TWO FACTS AT `s1`**, under the
+statics of `Total.SoftPre`: (REQ-NORM) of the requests that `+run` recorded (`hRN`) and (ENT-NORM) of the lazy
+entries at soft labels (`hEN`).  Both are the walk track's to prove at `s1` (NOT proved; texts in the report of
+the track, run twenty-two); with them the field `norm` of `RetGap` is this theorem. -/
+theorem reqNorm_s3 {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
+    (hst : EnvStat env (Comp.sndOf code))
+    (hnorm : ∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true)
+    (hcal : Total.Called env nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env (Comp.sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
+    (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3))
+    (hRN : ∀ o c, HoonMap.get s1.soft o = some c → ∀ q ∈ c.req, NormT q.2.1)
+    (hEN : ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → NormT e.sure.ned) :
+    ∀ o e, HoonMap.get s3.soft o = some e → ∀ q ∈ e.req, NormT q.2.1 :=
+  (s1All_env hst hnorm hcal hrun).walkNorm hco hRN hEN
+
 /-- **`Total.SoftPre` is a theorem** (since the totality track's restatement of 2026-12-23 its text is that of
 `SoftPre'`, word for word). -/
 theorem softPre : Total.SoftPre := softPre'
@@ -150,4 +166,5 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.softPre'
 #print axioms Formalization.SkaModel.RunSpec.reqSh_s3
 #print axioms Formalization.SkaModel.RunSpec.reqNodes_s3
+#print axioms Formalization.SkaModel.RunSpec.reqNorm_s3
 #print axioms Formalization.SkaModel.RunSpec.softPre_of_stat
