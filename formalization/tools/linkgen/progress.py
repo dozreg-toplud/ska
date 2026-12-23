@@ -21,7 +21,7 @@
                gate      its nomm calls a formula that is computed (a gate passed as a value, a wet gate)
                lib       it calls an arm of the library that has no standing link in l2gen.py (named)
                fold      it calls an arm of the library that takes a gate and has a row of the gate key (FOLDS of
-                         l2gen.py: `+roll`, `+turn`, `+lien`, `+levy`, `+skim`, `+skip`; `+biff` by `alts`): what is
+                         l2gen.py: `+roll`, `+turn`, `+murn`, `+spin`, `+lien`, `+levy`, `+skim`, `+skip`; `+biff` by `alts`): what is
                          left is an entry with `fold=` (and the gate's `trap` entry where the gate is a bell)
                callees   an arm of nock-compilation.hoon that it calls has no layer two yet (count)
                ready     nothing of the above: the header, the molds and the model's name are what is left

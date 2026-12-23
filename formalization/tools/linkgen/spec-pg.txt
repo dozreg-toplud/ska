@@ -42,3 +42,77 @@
 # hypothesis of its own (`h1`, the `hr` of `roll_l2`); the generic opening left it under an `∃`.
 's6/comp/$/laze-split-sure/$': dict(
     open='(unfold lazeSplitSure; intro r he gul tr; simp only [Option.map_eq_some_iff] at he; obtain ⟨⟨lh, lt⟩, h1, he⟩ := he; dsimp only at he; subst he; first | rw [splitLokS_eq] at h1 | rw [splitLok_eq] at h1 | (unfold splitLokS at h1; rw [splitLok_eq] at h1))'),
+# `+laze-split` (Hoon 4686): `+laze-split-sure` on the sure need, then `+turn` over the entries with a gate that is a
+# bell of its own (`/^0/$`: `+laze-split-sure` of the entry, `+laze-ent-if` twice; model `lazeSplitEnt` of
+# lemmas/Link/Pg/Gates.lean, the arm's model restated over it by `lazeSplit_eq`), then `+turn` twice with `head` /
+# `tail` inlined.  The callees' links are the file's: `+laze-split-sure` (k3's entry), `+laze-ent-if` (PIL's `row=`
+# statement on the row of `+ent-if`).
+'s6/comp/$/laze-split/$/^0/$': dict(model='lazeSplitEnt', call='lazeSplitEnt e', partial=True, imports=['lemmas.Link.Pg.Gates'],
+    extra=['lazeEntIf', 'sureEmptyO', 'lazeEntNoun_mk', 'sureONoun_mk', 'listNoun'],
+    trap=dict(of='s6/comp/$/laze-split/$', name='ent', rec=False, res='[(list laze-ent) (list laze-ent)]', vars=[('e', 'laze-ent')],
+              subj='C {fol} (C {e} (C ht (C {row:s6/comp/$/laze-split/$} (C lz {ctx}))))'),
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+'s6/comp/$/laze-split/$': dict(model='lazeSplit', partial=True, recursive=False, imports=['lemmas.Link.Pg.Gates', 'lemmas.Link.Mold.Jmp'], extra=['listNoun_nil_l2'],
+    open='(rw [lazeSplit_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff] at he; obtain ⟨⟨h, t⟩, h1, he⟩ := he; dsimp only at he; by_cases hE : laz.ents = [] <;> simp only [hE, List.isEmpty_nil, List.isEmpty_iff, ↓reduceIte, if_true, if_false, Option.some.injEq, Option.map_eq_some_iff] at he <;> first | subst he | (obtain ⟨halves, hm, he⟩ := he; subst he))',
+    fold=[dict(thm='turnM_l2', gate='s6/comp/$/laze-split/$/^0/$', item='e'),
+          dict(thm='turnT_l2', item=('q', '[(list laze-ent) (list laze-ent)]'), res='(list laze-ent)', step='q.1'),
+          dict(thm='turnT_l2', item=('q', '[(list laze-ent) (list laze-ent)]'), res='(list laze-ent)', step='q.2')],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+# `+from` (Hoon 6266; it was helper k2's entry with the gate's link by hand, `h_ft`): `+from-sure` on the sure need,
+# then `+turn` over the entries with a gate that is a bell of its own (`/^0/$`: `+from-sure` of the entry, then
+# `+ent-ne`; model `fromEnt` of lemmas/Link/Pg/Gates.lean, the arm's model restated over it by `fromL_eq`).
+# TABLE: `from-sure`, `ent-ne`, the gate, the arm.
+'s6/comp/$/from/$/^0/$': dict(model='fromEnt', call='fromEnt axe e', partial=True, imports=['lemmas.Link.Pg.Gates'],
+    trap=dict(of='s6/comp/$/from/$', name='ent', rec=False, res='lazy-ent', vars=[('axe', '@'), ('e', 'lazy-ent')],
+              subj='C {fol} (C {e} (C {row:s6/comp/$/from/$} (C (C {axe} lz) {ctx})))'),
+    # `+ent-ne` is called at an entry that the gate BUILDS (`e(sure ..)`): the run has its noun written out, so the
+    # callee's link is taken at such an entry before the run and normalized the same way; `l2_rec` uses it
+    pre=['have h_ne := fun (s2 : Sure S) (r2 : LazyEnt S) (gul : Noun) (tr : Trace) (h : Lazy.entNe { e with sure := s2 } = some r2) => «s6/comp/$/ent-ne».l2 lib (ctx := ctx) (by den_fit!) { e with sure := s2 } r2 h gul tr',
+         'simp only [lazyEntNoun_mk, sureNoun_eq] at h_ne'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# THE ARM'S ENTRY IS HELD (commented out) until the line of table `From` in tables.txt (PIL's file) lists the gate
+# as a row: `From alone | s6/comp/$/from-sure/$ s6/comp/$/ent-ne/$ s6/comp/$/from/$/^0/$ s6/comp/$/from/$ | same`.
+# Then: delete the entry `'s6/comp/$/from/$'` of spec-k2.txt (its hand block `h_from_sure` / `h_ft`), take the `#`
+# off the four lines below, regen, rebuild table From (its only reader is lemmas/Link/All.lean).  Tested in the
+# scratch table XPgFrom: the four theorems close on the standard axioms (run two, build-b3.log).
+#'s6/comp/$/from/$': dict(model='Lazy.fromL', partial=True, recursive=False, imports=['lemmas.Link.Pg.Gates'],
+#    open='(rw [fromL_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨s1, h1, es, hm, he⟩ := he; subst he)',
+#    fold=dict(thm='turnM_l2', gate='s6/comp/$/from/$/^0/$', item='e'),
+#    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `+laze-ent-ne` (Hoon 4648) has the formula of `+ent-ne` (the test `+sure-empty` reads a need and a need-ordered
+# alike; the gate of `+laze-from` calls the bell `s6/comp/$/ent-ne/$`): a second statement on that row (PIL's key
+# `row`), at the molds of the shape walk.  The cast `^+  e` names no mold: the product is written here.
+'s6/comp/$/laze-ent-ne/$': dict(row='s6/comp/$/ent-ne/$', model='lazeEntNe', partial=True, recursive=False,
+    renc='(lazeEntNoun {})', rtype='LazeEnt S',
+    open='intro res he gul tr; obtain ⟨o, way, ⟨ned, lok⟩⟩ := e; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> simp [lazeEntNe, sureEmptyO, hs] at he <;> subst he'),
+# `+laze-from` (Hoon 4792), the pattern of `+from`: gate `/^0/$` under `turnM_l2` (model `lazeFromEnt`, the arm
+# restated by `lazeFrom_eq`).  NOT CLOSED: `+laze-from-sure` has no link yet, it rides as the NAMED PREMISE `h_lfs`
+# (the `assume` lines go when it has one; its table then: `laze-from-sure` rows, `ent-ne`, the gate, the arm, and
+# `laze-ent-ne` in the layer-two list)
+'s6/comp/$/laze-from/$/^0/$': dict(model='lazeFromEnt', call='lazeFromEnt axe e', partial=True, imports=['lemmas.Link.Pg.Gates'],
+    trap=dict(of='s6/comp/$/laze-from/$', name='ent', rec=False, res='laze-ent', vars=[('axe', '@'), ('e', 'laze-ent')],
+              subj='C {fol} (C {e} (C {row:s6/comp/$/laze-from/$} (C (C {axe} lz) {ctx})))'),
+    pre=['have h_ne := fun (s2 : SureO S) (r2 : LazeEnt S) (gul : Noun) (tr : Trace) (h : lazeEntNe { e with sure := s2 } = some r2) => «s6/comp/$/laze-ent-ne».l2 lib (ctx := ctx) (by den_fit!) { e with sure := s2 } r2 h gul tr',
+         'simp only [lazeEntNoun_mk, sureONoun_mk] at h_ne'],
+    assume=['(h_lfs : ∀ (c : Noun) (axe : Nat) (sur r : SureO S) (gul : Noun) (tr : Trace), fromSureS axe sur = some r → minkR lib gul tr (C {row:s6/comp/$/laze-from-sure/$} (C (C (A axe) (sureONoun sur)) c)) {row:s6/comp/$/laze-from-sure/$} = some (Tone.zero (sureONoun r)))']),
+'s6/comp/$/laze-from/$': dict(model='lazeFrom', partial=True, recursive=False, imports=['lemmas.Link.Pg.Gates'],
+    open='(rw [lazeFrom_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨s1, h1, es, hm, he⟩ := he; subst he)',
+    fold=dict(thm='turnM_l2', gate='s6/comp/$/laze-from/$/^0/$', item='e'),
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
+    assume=['(h_lfs : ∀ (c : Noun) (axe : Nat) (sur r : SureO S) (gul : Noun) (tr : Trace), fromSureS axe sur = some r → minkR lib gul tr (C {row:s6/comp/$/laze-from-sure/$} (C (C (A axe) (sureONoun sur)) c)) {row:s6/comp/$/laze-from-sure/$} = some (Tone.zero (sureONoun r)))']),
+# `+laze-into` (Hoon 4728), the pattern of `+laze-split` with the axis: gate `/^0/$` under `turnM_l2` (model
+# `lazeIntoEnt`, the arm restated by `lazeInto_eq`), `head` / `tail` inlined under `turnT_l2`.  NOT CLOSED:
+# `+laze-into-sure` has no link yet, it rides as the NAMED PREMISE `h_lis`
+'s6/comp/$/laze-into/$/^0/$': dict(model='lazeIntoEnt', call='lazeIntoEnt axe e', partial=True, imports=['lemmas.Link.Pg.Gates'],
+    extra=['lazeEntIf', 'sureEmptyO', 'lazeEntNoun_mk', 'sureONoun_mk', 'listNoun'],
+    trap=dict(of='s6/comp/$/laze-into/$', name='ent', rec=False, res='[(list laze-ent) (list laze-ent)]', vars=[('axe', '@'), ('e', 'laze-ent')],
+              subj='C {fol} (C {e} (C dr (C {row:s6/comp/$/laze-into/$} (C (C {axe} lz) {ctx}))))'),
+    assume=['(h_lis : ∀ (c : Noun) (axe : Nat) (sur : SureO S) (r : SureO S × SureO S) (gul : Noun) (tr : Trace), lazeIntoSure axe sur = some r → minkR lib gul tr (C {row:s6/comp/$/laze-into-sure/$} (C (C (A axe) (sureONoun sur)) c)) {row:s6/comp/$/laze-into-sure/$} = some (Tone.zero (C (sureONoun r.1) (sureONoun r.2))))'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+'s6/comp/$/laze-into/$': dict(model='lazeInto', partial=True, recursive=False, imports=['lemmas.Link.Pg.Gates', 'lemmas.Link.Mold.Jmp'], extra=['listNoun_nil_l2'],
+    open='(rw [lazeInto_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff] at he; obtain ⟨⟨don, rec⟩, h1, he⟩ := he; dsimp only at he; by_cases hE : laz.ents = [] <;> simp only [hE, List.isEmpty_nil, List.isEmpty_iff, ↓reduceIte, if_true, if_false, Option.some.injEq, Option.map_eq_some_iff] at he <;> first | subst he | (obtain ⟨halves, hm, he⟩ := he; subst he))',
+    fold=[dict(thm='turnM_l2', gate='s6/comp/$/laze-into/$/^0/$', item='e'),
+          dict(thm='turnT_l2', item=('q', '[(list laze-ent) (list laze-ent)]'), res='(list laze-ent)', step='q.1'),
+          dict(thm='turnT_l2', item=('q', '[(list laze-ent) (list laze-ent)]'), res='(list laze-ent)', step='q.2')],
+    assume=['(h_lis : ∀ (c : Noun) (axe : Nat) (sur : SureO S) (r : SureO S × SureO S) (gul : Noun) (tr : Trace), lazeIntoSure axe sur = some r → minkR lib gul tr (C {row:s6/comp/$/laze-into-sure/$} (C (C (A axe) (sureONoun sur)) c)) {row:s6/comp/$/laze-into-sure/$} = some (Tone.zero (C (sureONoun r.1) (sureONoun r.2))))'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
