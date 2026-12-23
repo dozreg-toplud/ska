@@ -125,8 +125,12 @@ import lemmas.Total.AuditTreapInst
 import lemmas.Total.AuditUnaryRet
 import lemmas.Total.AuditUnaryStable
 import lemmas.Total.BakeMid
+import lemmas.Total.CoCtx
+import lemmas.Total.CoDec
 import lemmas.Total.CodeClosed
 import lemmas.Total.CoEmit
+import lemmas.Total.CoerceMid
+import lemmas.Total.CoInst
 import lemmas.Total.ColBake
 import lemmas.Total.ColCoerce
 import lemmas.Total.ColCover
