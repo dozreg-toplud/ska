@@ -2,6 +2,8 @@ import lemmas.Link.ModelEq.Drv
 import lemmas.Link.State.Molds
 import lemmas.Link.Lib.All
 import lemmas.Total.PokeGlue
+import lemmas.Total.DrvFinal
+import lemmas.Total.ScanLoopRet
 
 /-!
 # The arms `+callee-sure`, `+callee-compiled` of the door `comp` (track DRV, run one, 2026-12-23)
@@ -102,6 +104,29 @@ theorem calleeSureX_noun (c : CacheX) (b : Bell) :
   unfold calleeSureX
   cases Treap.get c.rest.sure b <;> rfl
 
+/-! ## `+callee-need` (Hoon 4574) on the typed tables, at a cache without a miss -/
+
+/-- **`+callee-need` with no hot jet** (the top issues no `%jets` poke: `jets-hot` is `~`, so the `biff` of Hoon
+4578 is `~`): a member of the SCC reads `map-local`, then `top`, then `[%none ~]`; another bell is
+`+callee-compiled` (here: on a hit). -/
+noncomputable def calleeNeedX (scc : FinMap Bell Unit) (ml : FinMap Bell (Straight TM)) (top : FinMap Bell NeedOrd)
+    (c : CacheX) (b : Bell) : Option NeedOrd :=
+  if Treap.has scc b = true then some (((Treap.get ml b).map (·.need)).getD ((Treap.get top b).getD NeedOrd.none))
+  else calleeCompiledX c b
+
+/-- **The twin is `Drv.needOf`** on the lists of the driver's model, for a table with no hot jet. -/
+theorem calleeNeedX_eq (T : Drv.Tab) (hh : ∀ b, T.hot b = Option.none) (scc : FinMap Bell Unit)
+    (ml : FinMap Bell (Straight TM)) (top : FinMap Bell NeedOrd) (c : CacheX) (b : Bell) :
+    calleeNeedX scc ml top c b =
+      Drv.needOf T (tapKeys scc) ((Treap.tap ml).map fun e => (e.1, e.2.need)) (Treap.tap top) (cacheOf c) b := by
+  have hm : b ∈ tapKeys scc ↔ Treap.has scc b = true := by rw [mem_tapKeys, ← Treap.has_iff]
+  unfold calleeNeedX Drv.needOf
+  rw [hh b]
+  by_cases h : Treap.has scc b = true
+  · simp only [if_pos h, if_pos (hm.mpr h), get_map, get_tap]
+  · simp only [if_neg h, if_neg (fun h' => h (hm.mp h')), calleeCompiledX_eq]
+    rfl
+
 end Link
 end Formalization
 
@@ -110,3 +135,4 @@ end Formalization
 #print axioms Formalization.Link.gutByB_l2
 #print axioms Formalization.Link.getByB_l2
 #print axioms Formalization.Link.calleeSureX_noun
+#print axioms Formalization.Link.calleeNeedX_eq
