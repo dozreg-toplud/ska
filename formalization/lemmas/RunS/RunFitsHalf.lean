@@ -1,5 +1,5 @@
 import lemmas.RunS.RunShapeMede
-import lemmas.RunS.RunFitsLook
+import lemmas.RunS.RunReqFits
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -9,7 +9,6 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 For (FITS) of a recorded request, beside `RunFitsLook.lean` (the looks): the records of the loop of `+mede` are
 halves of the need that the gate made, at the places that the cut goes down to (`descend`).
 
-* `softOk_at`: the gate `ok` at a register that the node has;
 * `softOk_half`, `softFits_half`: a half;
 * `halvesClosed_fits`: "the need fits at the place" is `HalvesClosed` (`RunMedeSoft.lean`). -/
 
@@ -22,13 +21,6 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
-
-/-- The gate `ok` of `+soft-fits` at a register that the node has at the axis `z`, seen at the axis `z` of the
-prefix. -/
-theorem softOk_at {axs : List (Nat × Nat)} {node pre x r z : Nat}
-    (hl : axs.lookup r = some (Hoon.pegF node z)) (hn : node ≠ 0) (hp : 1 ≤ pre) (hz : 1 ≤ z)
-    (hx : x = Hoon.pegF pre z) : softOk axs node pre x r = some true := by
-  simp [softOk, hl, hn, gep_under hp hz hx]
 
 /-- **The gate `ok` at a half**: a register that is accepted at the axis `x` of the half `2 + i` of the noun is
 accepted at the axis `x`, at the place that the cut goes down to. -/

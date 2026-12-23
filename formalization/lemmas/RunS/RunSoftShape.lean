@@ -635,7 +635,23 @@ theorem run_reqPre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqShAll s0) :
     ∀ o e, HoonMap.get s1.soft o = some e → ∀ q ∈ e.req, q.2.2.2 ≠ 0 :=
   fun o e he q hq =>
-    (run_reqSh (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre h0 o e he q hq).2.2
+    (run_reqSh (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre h0 o e he q hq).2.2.1
+
+/-- **(REQ-FITS) IS A THEOREM OF `+run`** (the fact `fits` of the finish track's `RetGap`, `RetPre.fits`, word
+for word): in the state that `+run` toward `%done` hands back, `+soft-fits` accepts every recorded request of
+every open call against the axes of the callee's need.  The fourth conjunct of (REQ-SHAPE): the entry at a soft
+label fits by its three clauses (`entR_softFits`), and the looks of a gate and the halves of `+mede` keep that
+(`look_rec_fits`, `halvesClosed_fits`; the field `rfit` of the record walks). -/
+theorem run_reqFits (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqShAll s0) :
+    ∀ o e, HoonMap.get s1.soft o = some e → ∀ axs, softAxes e.ned 1 [] = some axs →
+      ∀ q ∈ e.req, softFits axs q.2.2.1 q.2.2.2 q.2.1 1 = some true :=
+  fun o e he axs hax q hq =>
+    (run_reqSh (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre h0 o e he q hq).2.2.2 axs hax
 
 end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.run_reqPre
+#print axioms Formalization.SkaModel.RunSpec.run_reqFits

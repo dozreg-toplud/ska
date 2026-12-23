@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSeven
+import lemmas.RunS.RunAxis
 import lemmas.RunS.RunBondStep
 import lemmas.RunS.RunRecW
 
@@ -46,59 +47,6 @@ variable {ans : CallAns}
 variable {gul : Noun}
 
 /-! ## 1. Axes -/
-
-theorem zpeg_eq (a b : Nat) :
-    Hoon.pegF a b = if b = 1 then a else if b = 2 then a * 2 else if b = 3 then a * 2 + 1
-      else if b < 1 then 0 else b % 2 + Hoon.pegF a (b / 2) * 2 := by
-  rw [Hoon.pegF]
-
-theorem zpeg_one (a : Nat) : Hoon.pegF a 1 = a := by rw [zpeg_eq]; simp
-
-theorem zpeg_zero (a : Nat) : Hoon.pegF a 0 = 0 := by rw [zpeg_eq]; simp
-
-/-- `(peg a b)` is at least `a`. -/
-theorem zpeg_ge (a : Nat) : ∀ b, 1 ≤ b → a ≤ Hoon.pegF a b := by
-  intro b
-  induction b using Nat.strongRecOn with
-  | ind b ih =>
-    intro hb
-    rw [zpeg_eq]
-    by_cases b1 : b = 1
-    · rw [if_pos b1]; exact Nat.le_refl _
-    rw [if_neg b1]
-    by_cases b2 : b = 2
-    · rw [if_pos b2]; omega
-    rw [if_neg b2]
-    by_cases b3 : b = 3
-    · rw [if_pos b3]; omega
-    rw [if_neg b3, if_neg (by omega)]
-    have := ih (b / 2) (by omega) (by omega)
-    omega
-
-/-- `(peg 1 b)` is `b`. -/
-theorem zpeg_left : ∀ b, 1 ≤ b → Hoon.pegF 1 b = b := by
-  intro b
-  induction b using Nat.strongRecOn with
-  | ind b ih =>
-    intro hb
-    rw [zpeg_eq]
-    by_cases b1 : b = 1
-    · rw [if_pos b1]; exact b1.symm
-    rw [if_neg b1]
-    by_cases b2 : b = 2
-    · rw [if_pos b2]; omega
-    rw [if_neg b2]
-    by_cases b3 : b = 3
-    · rw [if_pos b3]; omega
-    rw [if_neg b3, if_neg (by omega), ih (b / 2) (by omega) (by omega)]
-    omega
-
-theorem zslot_bit (m : Nat) (hm : 1 ≤ m) (bit : Nat) (hb : bit < 2) (s : Noun) :
-    slot? (2 * m + bit) s = (slot? m s).bind (child (decide (bit = 1))) := by
-  rw [slot?_step _ (by omega)]
-  have h1 : (2 * m + bit) / 2 = m := by omega
-  have h2 : (2 * m + bit) % 2 = bit := by omega
-  rw [h1, h2]
 
 theorem zslot_two (t : Noun) : slot? 2 t = child false t := by
   rw [slot?_step 2 (by decide)]; simp

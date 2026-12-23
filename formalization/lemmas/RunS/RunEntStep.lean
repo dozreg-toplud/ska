@@ -1,5 +1,6 @@
 import lemmas.RunS.RunShapeInto
 import lemmas.RunS.RunEntDef
+import lemmas.RunS.RunAxis
 import lemmas.RunS.RunInto
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -385,23 +386,6 @@ theorem ShapeAt.regAt : ∀ (cn : Need) (a node : Nat) (e : Need), ShapeAt cn a 
         · exact Or.inr (Or.inl rfl)
         · cases hy'
       · cases hn
-
-theorem RegAt.ge : ∀ (cn : Need) (a n y : Nat), RegAt cn a n y → a ≤ n
-  | Need.pair h t, a, n, y, hr => by
-    rw [RegAt] at hr
-    rcases hr with ⟨e, _⟩ | ⟨_, ⟨_, h1⟩ | ⟨_, h1⟩⟩
-    · omega
-    · have := RegAt.ge h _ _ _ h1; omega
-    · have := RegAt.ge t _ _ _ h1; omega
-  | Need.both r h t, a, n, y, hr => by
-    rw [RegAt] at hr
-    rcases hr with ⟨e, _⟩ | ⟨_, ⟨_, h1⟩ | ⟨_, h1⟩⟩
-    · omega
-    · have := RegAt.ge h _ _ _ h1; omega
-    · have := RegAt.ge t _ _ _ h1; omega
-  | Need.this r, a, n, y, hr => by rw [RegAt] at hr; omega
-  | Need.none, a, n, y, hr => by rw [RegAt] at hr; cases hr
-  | Need.lax g r h t, a, n, y, hr => by rw [RegAt] at hr; omega
 
 theorem TopAt.regAt : ∀ (cn : Need) (a n y : Nat), TopAt cn a n y → RegAt cn a n y
   | Need.pair h t, a, n, y, ht => by

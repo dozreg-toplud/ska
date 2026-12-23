@@ -156,7 +156,7 @@ theorem S1All.walk {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL
     exact this
   obtain ⟨T, P', hW, hX, hRI, -⟩ := walk_T hco hw.1 hR2 R.ok.dom.nodes R.thNoLab hK
     (fun e he => ⟨fun p hp c hc' => (A.entR e he p hp c hc').shape,
-      fun p hp c hc' q hq => A.nod.2 e.o p hp c hc' q hq⟩)
+      fun p hp c hc' q hq => A.nod.2 e.o p hp c hc' q hq, fun p hp c hc' => A.entR e he p hp c hc'⟩)
   exact ⟨T, ⟨P', hW.pre, hW.tries, fun x e he => hX.start HoonMap.empty he (hw.2.1 x)⟩, hRI.sh,
     fun o e he => (hRI.reqs o e he).nodes⟩
 
