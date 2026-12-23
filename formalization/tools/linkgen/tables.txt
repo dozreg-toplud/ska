@@ -40,7 +40,7 @@ Drv alone | s6/comp/$/callee-sure/$ s6/scc-of/$ s6/compile-scc-in/$/^0/$ s6/comp
 # track PG's `+side` (entry in spec-pg.txt): `+ent-if` (helper k2's entry), then `+turn` over an inlined gate
 # `+laze-ent-if` is a SECOND STATEMENT on the row of `+ent-if` (key `row` of its entry in spec.txt): layer two only
 # helper k6's `+laze-bound` (spec-k6.txt), helper k7's `+laze-side` (spec-k7.txt)
-PgSide alone | s6/comp/$/ent-if/$ s6/comp/$/side/$ s6/comp/$/laze-bound/$ s6/comp/$/laze-side/$ | s6/comp/$/ent-if/$ s6/comp/$/side/$ s6/comp/$/laze-ent-if/$ s6/comp/$/laze-bound/$ s6/comp/$/laze-side/$
+PgSide alone | s6/comp/$/ent-if/$ s6/comp/$/side/$ s6/comp/$/laze-bound/$ s6/comp/$/laze-side/$ s6/comp/$/laze-sect/$ | s6/comp/$/ent-if/$ s6/comp/$/side/$ s6/comp/$/laze-ent-if/$ s6/comp/$/laze-bound/$ s6/comp/$/laze-side/$ s6/comp/$/laze-sect/$
 # track PG's `+laze-split` (entries in spec-pg.txt): `+laze-split-sure` with the shared roll gate of `+split-sure`, the
 # second statement `+laze-ent-if` on the row of `+ent-if`, the gate `/^0/$` of the `+turn`, the arm
 PgSplit alone | s6/looks/$ s6/comp/$/split-sure/$/^0/$ s6/comp/$/laze-split-sure/$ s6/comp/$/ent-if/$ s6/comp/$/laze-split/$/^0/$ s6/comp/$/laze-split/$ | s6/looks/$ s6/comp/$/split-sure/$/^0/$ s6/comp/$/laze-split-sure/$ s6/comp/$/laze-ent-if/$ s6/comp/$/laze-split/$/^0/$ s6/comp/$/laze-split/$
@@ -80,7 +80,7 @@ NeedFrom alone | s6/comp/$/need-from/$/^0/$ s6/comp/$/need-from/$ | s6/comp/$/ne
 AxeIn alone | s6/axe-in-need/$/^0/$ s6/axe-in-need/$ | s6/axe-in-need/$/^0/$ s6/axe-in-need/$
 # helper k5 (spec-k5.txt): `+need-fits` (recursive model: proved in THIS table only), its second statement at
 # `need-ordered` (`@ord`, layer two only), `+bake-need-ord` (the trap, then the gate)
-Fits alone | s6/need-fits/$ s6/bake-need-ord/$/^0/$ s6/bake-need-ord/$ | s6/need-fits/$ s6/need-fits/$@ord s6/bake-need-ord/$/^0/$ s6/bake-need-ord/$
+Fits alone | s6/need-fits/$ s6/bake-need-ord/$/^0/$ s6/bake-need-ord/$ s6/bake-need/$/^0/$/^0/$ s6/bake-need/$/^0/$ s6/bake-need/$ | s6/need-fits/$ s6/need-fits/$@ord s6/bake-need-ord/$/^0/$ s6/bake-need-ord/$ s6/bake-need/$/^0/$/^0/$ s6/bake-need/$/^0/$ s6/bake-need/$
 # helper k3 (spec-k3.txt): `+soft-fits` (the gate `ok`, the trap, the gate), `+soft-make`, `+chase` of `+to-straight`
 SoftFits alone | s6/gep/$ s6/comp/$/soft-fits/$/^0/$/^0/$ s6/comp/$/soft-fits/$/^0/$ s6/comp/$/soft-fits/$ | s6/gep/$ s6/comp/$/soft-fits/$/^0/$/^0/$ s6/comp/$/soft-fits/$/^0/$ s6/comp/$/soft-fits/$
 SoftMake alone | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-name/$ s6/comp/$/soft-make/$ | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-name/$ s6/comp/$/soft-make/$
@@ -112,3 +112,8 @@ LazeCopy alone | s6/uni-need-ord/$+ s6/comp/$/ent-ne/$ s6/comp/$/laze-copy/$/^1/
 ColeMatch alone | s8/cole-match/$/^0/$/^0/$/^0/$ s8/cole-match/$/^0/$/^0/$ s8/cole-match/$/^0/$ s8/cole-match/$+ | s8/cole-match/$/^0/$/^0/$/^0/$ s8/cole-match/$/^0/$/^0/$ s8/cole-match/$/^0/$ s8/cole-match/$
 # helper k12 (k5's entry): `+nomm-size`
 Size alone | s6/nomm-size/$/^0/$ s6/nomm-size/$ | s6/nomm-size/$/^0/$ s6/nomm-size/$
+# track PG, run three (spec-pg.txt): `simple-next` of the `|^` inside `+run` (a trap entry; it may stand in the table of the trap of `+run` instead)
+PgSn alone | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/run/$/^0/simple-next | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/run/$/^0/simple-next
+# helper k11 (spec-k11.txt): `+fork-need` (trap, gate) with `+fork-sure`; `+kern-need` on the twin `kernLoopH`
+ForkNeed alone | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/flatten-need/$ s6/comp/$/fork-need/$/^0/$ s6/comp/$/fork-need/$ s6/comp/$/fork-sure/$ | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/flatten-need/$ s6/comp/$/fork-need/$/^0/$ s6/comp/$/fork-need/$ s6/comp/$/fork-sure/$
+KernNeed alone | s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/kern-need/$/^0/$ s6/comp/$/kern-need/$ | s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/kern-need/$/^0/$ s6/comp/$/kern-need/$
