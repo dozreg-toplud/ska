@@ -101,3 +101,8 @@ s15/mor | Pill.mor.battery | simp | mor_l2
 # pre-order is the encoding of a list), `repBy_l2` / `repByK_l2` (the map of the compiler model: the pairs of
 # `TreapMap.rap`, resp. the keys of `HoonMapKeys.keys`), `repByT_l2` (a map of the driver, `FinMap κ ν`),
 # `repIn_l2` (a set of the driver, `FinMap κ Unit`), `repInLS_l2`, `repInCS_l2` (a set of atoms, `HoonSet.toList`).
+# The arms of `in` on a set of atoms, GENERIC in the set type (lemmas/Link/Lib/SetOps.lean): any `S` with
+# `[HoonSet S] [CanonSet S]`; the instances of `CanonSet` are the look sets `LS` and `CSet`.  `+uni:in` is the
+# model's `HoonSet.uni`.  `+run:in` (`runIn_l2`, the model's `setRun F`) takes a gate, linked at the members
+# only: NOT registered.
+s15/in/uni | Pill.in.uni.battery | simp | uniIn_l2
