@@ -4,6 +4,7 @@ import lemmas.Opt.CelCut
 import lemmas.Opt.CelCutStep
 import lemmas.Opt.CelEmit
 import lemmas.Opt.CelFold
+import lemmas.Opt.CelMemberFold
 import lemmas.Opt.CelTries
 import lemmas.Opt.CelView
 import lemmas.Opt.CelWalk
