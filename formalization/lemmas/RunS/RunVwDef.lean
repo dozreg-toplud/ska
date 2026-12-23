@@ -270,6 +270,9 @@ theorem readAt_pref {par : List Nat} {p body : List Pole} {fin : Termin} {i r : 
       show i - p.length + q.length = (q ++ body).length
       rw [List.length_append]; omega
 
+theorem getJmps_ren (ren : Nat → Nat) (t : Termin) : getJmps (renFin ren t) = (getJmps t).map (renJmp ren) := by
+  cases t <;> rfl
+
 /-! ## The bundle of the three view clauses as ONE field of the law, and the scaffold of the sweep (run four) -/
 
 /-- The heads of a flat goal: none for `%done`, the two targets for `%pick`. -/
@@ -290,15 +293,39 @@ structure VwF (sa sb : GenSf TM) (H : List Nat) (nex : NextL LS) : Prop where
   arg : ArgFieldFlat sa sb H nex
   src : SrcFieldFlat sa sb nex
 
+/-! ## The form between two sides (the rider form; kit in `RunVwRide.lean`) -/
+
+/-- The registers of a side: its sure registers and the registers of its entries. -/
+def sideRegs (E : List (LazyEnt LS)) (g : List Nat) : List Nat := g ++ E.flatMap fun e => flattenNeed e.sure.ned
+
+/-- **The three view clauses between two sides** (the rider form).  The side before: the entries `Ea`, the
+target `ta`, the sure registers `ga`; the side behind: `Eb`, `tb`, `gb`.  The texts are those of `LiveField`,
+`ArgField`, `SrcField` with the entries and the sure registers of a need replaced by those of a side. -/
+structure VwG (sa sb : GenSf TM) (Ea : List (LazyEnt LS)) (ta : Nat) (ga : List Nat)
+    (Eb : List (LazyEnt LS)) (tb : Nat) (gb : List Nat) : Prop where
+  live : ∀ F : List (LazyEnt LS), FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F →
+    LiveRel (viewE (Ea ++ F) sa) (viewE (Eb ++ F) sb) [ta] ga [tb] gb
+  arg : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F →
+    (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) →
+    (∀ r ∈ X, r < sa.g.re ∧ r ∉ sideRegs Ea ga) →
+    ArgND (viewE (Ea ++ F) sa) → ArgNS (viewE (Ea ++ F) sa) ta (ga ++ X) →
+    ArgND (viewE (Eb ++ F) sb) ∧ ArgNS (viewE (Eb ++ F) sb) tb (gb ++ X)
+  src : ∀ F : List (LazyEnt LS), FlightOK sa F → FlightApart sa ⟨Sure.bunt, Ea⟩ F →
+    (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re ∧ r ∉ sideRegs Ea ga) →
+    SrcNDv (viewE (Ea ++ F) sa) sa → SrcNDv (viewE (Eb ++ F) sb) sb
+
 /-- **THE SCAFFOLD OF THE SECOND SWEEP.  IT IS FALSE AS A PROPOSITION** (two states with nothing in common
 refute it), **AND IT IS TO BE EMPTIED.**  It is no premise and no fact.  The field `vw` of the law reads
-`VwTodo → StOK sa → GoalN sa laz th → ..`; a construction that is not paid yet takes its view clauses from the
+`W → VwTodo → StOK sa → GoalN sa laz th → ..` (`W`: the flag of a whole call, `PostNH` of `RunNext.lean` is the law at `W = False`); a construction that is not paid yet takes its view clauses from the
 scaffold, and only them (`vw := fun hT _ _ => hT.n ..`, `hT.f ..`); a paid construction ignores `hT`.  `hT` pays no other clause and closes
-no other goal.  The sweep is over when no proof names `VwTodo.n` or `VwTodo.f`: then the two fields are deleted,
+no other goal.  The sweep is over when no proof names `VwTodo.n`, `VwTodo.f` or `VwTodo.g`: then the fields are deleted,
 the structure is `True`, and every proof builds unchanged.  Until then `VwTodo` occurs in no file outside
 `lemmas/RunS`, and the fields `view` / `psrc` of `lemmas/Total/WalkPreNRest.lean` stay owed. -/
 structure VwTodo : Prop where
   n : ∀ (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS), VwN sa sb laz th nex
   f : ∀ (sa sb : GenSf TM) (H : List Nat) (nex : NextL LS), VwF sa sb H nex
+  /-- the rider form of a half, or the form of a gate between two sides, not paid yet (since 2026-12-23 20:26) -/
+  g : ∀ (sa sb : GenSf TM) (Ea : List (LazyEnt LS)) (ta : Nat) (ga : List Nat) (Eb : List (LazyEnt LS)) (tb : Nat)
+    (gb : List Nat), VwG sa sb Ea ta ga Eb tb gb
 
 end Formalization.SkaModel.Total

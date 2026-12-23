@@ -424,6 +424,9 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
         simp [Opt.blockDefs, Opt.aliasDst] at hd; rw [hd]
         exact hG.ncond pro (by rw [lazyRegs_ofSure]; simp [flattenNeed]))
       (hcl := by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact hG.cel.thC.same rfl)
+      (hfr := (hG.defFresh.same (s' := reS (reS s1)) rfl).sub (fun x hx => by
+        have e : x = pro := by simpa [Opt.blockDefs, Opt.aliasDst] using hx
+        rw [e, lazyRegs_ofSure]; simp [flattenNeed]))
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact hout

@@ -413,17 +413,63 @@ theorem aliasDst_mem {p : Pole} {d : Nat} (h : Opt.aliasDst p = some d) : d ∈ 
 `BlkShape.wk` / `BlkShape.wkS`, from ops that define no proxy by `BlkCel.prep` (`BlkShape.prep`). -/
 theorem BlkShape.prepB {s s' : GenSf TM} (h : BlkShape s) {K : Nat → List Pole} {g' : Comp.Gen TM}
     (hp : Prep K s.g g') (e : s'.g.blocks = g'.blocks) (hC : BlkCel s')
-    (hM : (∀ t, HoonMap.get s'.soft t = none) → MonoC s') : BlkShape s' :=
+    (hM : (∀ t, HoonMap.get s'.soft t = none) → MonoC s') (hO : RawOnceB s') : BlkShape s' :=
   h.keep (fun o => by
     rw [e, hp.blocks]
-    cases HoonMap.get s.g.blocks o <;> rfl) hC hM
+    cases HoonMap.get s.g.blocks o <;> rfl) hC hM hO
+
+/-- (RAW-ONCE) of the step of `Prep` (run 47): at every block the destinations of the ops put in front are
+distinct and defined by no block of the state, and no two blocks get one destination. -/
+theorem RawOnceB.ofPrep {s s' : GenSf TM} (h : RawOnceB s) {K : Nat → List Pole} {g' : Comp.Gen TM}
+    (hp : Prep K s.g g') (e : s'.g.blocks = g'.blocks)
+    (hK : ∀ o, (HoonMap.get s.g.blocks o).isSome = true → (opDsts (K o)).Nodup ∧ DefFresh s (opDsts (K o)))
+    (hKK : ∀ o o' r, (HoonMap.get s.g.blocks o).isSome = true → (HoonMap.get s.g.blocks o').isSome = true →
+      r ∈ opDsts (K o) → r ∈ opDsts (K o') → o = o') : RawOnceB s' :=
+  h.prep (K := K) (fun o => by rw [e, hp.blocks]) hK hKK
+
+/-- (RAW-ONCE) of a `Prep` that puts ops in front of ONE block. -/
+theorem RawOnceB.ofPrep1 {s s' : GenSf TM} (h : RawOnceB s) {K : Nat → List Pole} {g' : Comp.Gen TM}
+    (hp : Prep K s.g g') (e : s'.g.blocks = g'.blocks) (x : Nat) (hx : ∀ o, o ≠ x → K o = [])
+    (hn : (opDsts (K x)).Nodup) (hf : DefFresh s (opDsts (K x))) : RawOnceB s' := by
+  refine h.ofPrep hp e (fun o _ => ?_) (fun o o' r _ _ hr hr' => ?_)
+  · by_cases c : o = x
+    · rw [c]; exact ⟨hn, hf⟩
+    · rw [hx o c]; exact ⟨List.nodup_nil, defFresh_nil s⟩
+  · by_cases c : o = x
+    · by_cases c' : o' = x
+      · rw [c, c']
+      · rw [hx o' c'] at hr'; cases hr'
+    · rw [hx o c] at hr; cases hr
+
+/-- (RAW-ONCE) of a `Prep` that puts no op. -/
+theorem RawOnceB.ofPrep0 {s s' : GenSf TM} (h : RawOnceB s) {g' : Comp.Gen TM}
+    (hp : Prep (fun _ => []) s.g g') (e : s'.g.blocks = g'.blocks) : RawOnceB s' :=
+  h.ofPrep hp e (fun _ _ => ⟨List.nodup_nil, defFresh_nil s⟩) (fun _ _ _ _ _ hr => by cases hr)
+
+/-- **(RAW-ONCE) across a walk** (run 47): the ops put in front define new registers or registers of the
+requests `L` ((DEFS) of the walk, `hdfs`), their destinations are distinct inside a block and across the blocks
+(the clause (ONCE) of the walk, `hon`), and no block of the state defines a register of the requests (`hfr`:
+(ONCE) of the goal). -/
+theorem RawOnceB.ofWalk {s s' : GenSf TM} (h : RawOnceB s) (hok : StOK s) {K : Nat → List Pole}
+    {g' : Comp.Gen TM} {L : List Req} (hp : Prep K s.g g') (e : s'.g.blocks = g'.blocks)
+    (hdfs : ∀ x, ∀ p ∈ K x, ∀ d, Opt.aliasDst p = some d → s.g.re ≤ d ∨ d ∈ regsOf L)
+    (hon : (∀ x, (HoonMap.get s.g.blocks x).isSome = true → (opDsts (K x)).Nodup) ∧
+      ∀ x y r, (HoonMap.get s.g.blocks x).isSome = true → (HoonMap.get s.g.blocks y).isSome = true →
+        r ∈ opDsts (K x) → r ∈ opDsts (K y) → x = y)
+    (hfr : DefFresh s (regsOf L)) : RawOnceB s' :=
+  h.ofPrep hp e (fun o ho => ⟨hon.1 o ho, fun r hr o' b hb hm => by
+    obtain ⟨p, hpK, hd⟩ := List.mem_filterMap.1 hr
+    rcases hdfs o p hpK r hd with h1 | h1
+    · have := hok.defs o' b hb r (List.mem_append_right _ hm); omega
+    · exact hfr r h1 o' b hb hm⟩) hon.2
 
 /-- Since 2026-12-23 (track W, the field `cel`): the ops put in front are guarded among themselves and define no
 proxy. -/
 theorem BlkShape.prep {s : GenSf TM} (h : BlkShape s) {K : Nat → List Pole} {g' : Comp.Gen TM}
     (hp : Prep K s.g g')
     (hK : ∀ o, (HoonMap.get s.g.blocks o).isSome = true → OpsCel (K o) ∧ NoPx s.g.cond (opDsts (K o)))
-    (hKo : ∀ o, K o = [] ∨ CelLab s o) :
+    (hKo : ∀ o, K o = [] ∨ CelLab s o)
+    (hO : RawOnceB (⟨g', s.soft, s.sofp⟩ : GenSf TM)) :
     BlkShape (⟨g', s.soft, s.sofp⟩ : GenSf TM) :=
   h.prepB hp rfl (h.cel.prep (s' := ⟨g', s.soft, s.sofp⟩) (by show g'.cond = s.g.cond; rw [hp.rest])
     (fun o => by rw [hp.blocks]) hK)
@@ -433,7 +479,7 @@ theorem BlkShape.prep {s : GenSf TM} (h : BlkShape s) {K : Nat → List Pole} {g
         show HoonMap.get g'.cond _ = none
         rw [e]; exact hn)
       (fun o => by rw [hp.blocks])
-      (fun o b hb => (hKo o).imp id (fun hc => ⟨(hK o (by rw [hb]; rfl)).1, hc b hb⟩)))
+      (fun o b hb => (hKo o).imp id (fun hc => ⟨(hK o (by rw [hb]; rfl)).1, hc b hb⟩))) hO
 
 /-- `StOK` of a state with ops in front of its blocks, when the ops name registers below the new `re-gen`. -/
 theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen TM} (hp : Prep K s.g g')

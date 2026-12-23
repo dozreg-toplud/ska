@@ -5,6 +5,7 @@ import lemmas.RunS.RunSixSoft
 import lemmas.RunS.RunHintStep
 import lemmas.RunS.RunDirect
 import lemmas.RunS.RunConsLaw
+import lemmas.RunS.RunVwComb
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -59,7 +60,8 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
     (hB : SoftTop s1 → BornP s1.g.bo s3 ob) (hC : SoftTop s1 → ChainN s1.g.bo s3)
     (hF : FamP s1 s3 (ofSure surG) (ofSure (lazyReg rA)))
     (hNm : Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG))
-      (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) :
+      (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o))
+    (hV : Total.VwTodo → Total.VwN s1 s3 (ofSure surG) thG ⟨ofSure (lazyReg rA), jmp0 ob⟩) :
     PostN s1 s3 (ofSure surG) thG region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
   shape := X.shape
   celKeep := X.celKeep
@@ -82,7 +84,7 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
   sofp_old := fun l hl _ => X.sofp_old l hl
   cond_old := X.cond_old
   keep := fun o b hb => ⟨b, by rw [X.frame o (unpM_lt hok1 (by rw [hb]; rfl))]; exact hb, rfl⟩
-  vw := fun hT _ _ => hT.n _ _ _ _ _
+  vw := fun _ hT _ _ => hV hT
   front := fun o b _ hb _ => front_of_eq (X.frame o (unpM_lt hok1 (by rw [hb]; rfl))) hb
   th_args := rfl
   th_new := Or.inl hob
@@ -305,7 +307,7 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
         sofp_old := P0.sofp_old
         cond_old := P0.cond_old
         keep := P0.keep
-        vw := fun hT _ _ => hT.n _ _ _ _ _
+        vw := fun _ hT _ _ => hT.n _ _ _ _ _
         front := P0.front
         cond := P0.cond
         tags := P0.tags
@@ -612,6 +614,9 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (jmpOK_nil rfl (par_nil_of_unp ⟨bt, hbt, hpt⟩))) _ ?_ ?_ ?_ ?_
       (hp := fun d hd => by simp [Opt.blockDefs, Opt.aliasDst] at hd; rw [hd]; exact hpc)
       (hcl := by intro x hx; simp [finTargets, jmp0] at hx; rw [hx]; exact G1.cel.thC.same rfl)
+      (hfr := (G1.defFresh.same (s' := reS s1) rfl).sub (fun x hx => by
+        have e : x = pro := by simpa [Opt.blockDefs, Opt.aliasDst] using hx
+        rw [e]; exact hpm))
     · intro x hx
       simp [finTargets, jmp0] at hx
       rw [hx]; exact ht
@@ -664,6 +669,8 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           rcases hx with rfl | rfl
           · exact Or.inl (Nat.le_refl _)
           · exact Or.inr ⟨hpc, by simp [flattenNeed]⟩)).wide (fun _ _ h => h) (fun _ _ h => h.elim))
+      (fun _ => Total.VwN.inc (s0 := reS s1) rfl rfl rfl rfl rfl (StOK_re hok1) ht
+        (cond_none_of_ge hok1 (Nat.le_refl _)) hpc (by omega))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next (gul := gul) env code rp p hp region s1.g.re s1.g.bo (P1.then Pq)
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -1014,6 +1021,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have e2b : (forlS s1 r o).g.bo = s1.g.bo + 3 := rfl
   have X12 : CallExt s1 (forlS s1 r o) region := forlS_ext hok1 region r o ht hst hr
     (par_nil_of_unp ⟨bt, hbt, hpt⟩) hrc G1.cel.thC
+    (G1.defFresh.sub (fun x hx => by rw [List.mem_singleton.1 hx]; exact hpm))
   have hok2 := X12.ok
   have X0 : CallExt s1 (emitS (reS (forlS s1 r o)) ⟨[], [], Termin.clq (forlS s1 r o).g.re
       (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩) region := by
@@ -1089,6 +1097,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         (fun x hx => Or.inl (by
           have e : x = (forlS s1 r o).g.re := by simpa [Opt.finRegs, Opt.jmpRegs, jmp0] using hx
           rw [e]; exact Nat.le_trans X12.re_le (Nat.le_of_eq (unproxy_ge hok2 (Nat.le_refl _)).symm))))
+      (fun hT => hT.n _ _ _ _ _)
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next (gul := gul) env code rp p hp region (forlS s1 r o).g.re (forlS s1 r o).g.bo
     (P1.then Pq) (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -1283,7 +1292,8 @@ above `re-gen` of the first base. -/
 theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
     {R : Nat} (hR1 : sa.g.re ≤ R) (Pq : PostN sa s1 laz th region nq)
     (Pp : PostN1 (rew s1 R) sb nq.laz nq.th region nex) (hF : FamP sa sb laz nex.laz)
-    (hNm : Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
+    (hNm : Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o))
+    (hV : Total.VwTodo → Total.VwN (rew s1 R) sb nq.laz nq.th nex) :
     PostN sa sb laz th region nex where
   shape := fun hS => Pp.shape ((Pq.shape hS).same rfl)
   celKeep := Pq.celKeep.trans (fun o ho h => Pp.celKeep o ho (h.same rfl)) Pq.bo_le
@@ -1371,7 +1381,7 @@ theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region
     obtain ⟨b1, hb1, hp1⟩ := Pq.keep o b hb
     obtain ⟨b2, hb2, hp2⟩ := Pp.keep o b1 hb1
     exact ⟨b2, hb2, hp2.trans hp1⟩
-  vw := fun hT _ _ => hT.n _ _ _ _ _
+  vw := fun _ hT hok hG => Pq.toPostN0.vwThen hG (Pq.vw trivial hT hok hG) (hV hT) rfl rfl rfl rfl rfl hR1
   front := fun o b ho hb hne => by
     obtain ⟨K1, h1⟩ := Pq.front o b ho hb hne
     exact front_trans h1 (Pp.front o _ (Nat.lt_of_lt_of_le ho Pq.bo_le) h1 (fun q hq e => by
@@ -1579,6 +1589,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have e2b : (forlS s1 r o).g.bo = s1.g.bo + 3 := rfl
   have X12 : CallExt s1 (forlS s1 r o) region := forlS_ext hok1 region r o ht hst1 hr
     (par_nil_of_unp ⟨bt, hbt, hpt⟩) hrc G1.cel.thC
+    (G1.defFresh.sub (fun x hx => by rw [List.mem_singleton.1 hx]; exact hpm))
   have hok2 := X12.ok
   have X13 : CallExt s1 (emitS (forlS s1 r o) ⟨[], [], Termin.eqq sa.g.re (sa.g.re + 1) (jmp0 (s1.g.bo + 1))
       (jmp0 (s1.g.bo + 2))⟩) region := by
@@ -1704,7 +1715,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         rcases (P1.ent q hq').1 with h' | ⟨e', he', heq⟩
         · omega
         · exact hE0 ⟨e', he', heq.trans e⟩) ((Quiet.reSet (s := s1) (N := sa.g.re)).1 q1)
-  refine ⟨hpb, PostN.then_rewN (R := sa.g.re) (Nat.le_refl _) P1 PB hFam hNm, ?_, gb⟩
+  refine ⟨hpb, PostN.then_rewN (R := sa.g.re) (Nat.le_refl _) P1 PB hFam hNm (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
@@ -2088,7 +2099,7 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
           simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
           rcases hx with rfl | rfl
           · exact Or.inl (Nat.le_refl _)
-          · exact Or.inl (Nat.le_succ _)))).unsure
+          · exact Or.inl (Nat.le_succ _)))).unsure hn
   refine ⟨hpb, PB, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS

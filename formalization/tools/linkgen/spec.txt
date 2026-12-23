@@ -329,3 +329,14 @@
                rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
                     '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)']),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# THE DOOR ON `GenSf` (run nine; lemmas/Link/SfForm.lean, `sfy` of l2gen.py): arms of `+comp` whose model is in `CMS`.
+# No key says so: the model's type does.  `hl2` is the layer of `+by` for the library link of `+del:by`
+'s6/comp/$/soft-end/$': dict(hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# second statements on the rows of helper k3's `+soft-name`, `+soft-make` (spec-k3.txt states them outside the door
+# form, with the binders and the product spelled): the same arms by the form
+'s6/comp/$/soft-name/$@sf': dict(row='s6/comp/$/soft-name/$', door=True, model='softName', recursive=False, inline=['oo'], keeps=True,
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/soft-make/$@sf': dict(row='s6/comp/$/soft-make/$', door=True, model='softMake', partial=True, recursive=False, inline=['crashS'],
+    skip=['s6/comp/$/soft-name/$', 's6/comp/$/soft-make/$'], extra=['Lazy.sureEmpty', 'lazyEntNoun_mk', 'sureNoun_eq', 'needNoun', 'listNoun'],
+    open='intro r he gul tr; obtain ⟨po, pn, pp⟩ := p; obtain ⟨ned, lok⟩ := sur; rcases softMake_cases he with ⟨h0, rfl⟩ | ⟨h0, n, q, l, sf2, hrel, hq, hnm, rfl⟩ <;> clear he <;> (try (by_cases hn : n = 0 <;> simp only [hn, ↓reduceIte] at hnm hrel)) <;> rcases ls_tests lok with ⟨hs, hln⟩ | ⟨hs, hln⟩ | ⟨hs, x1, l1, r1, hln, hx⟩ | ⟨hs, l1, r1, hln, hx⟩ | ⟨hs, r1, hln, hx⟩ <;> cases ned <;> simp [Lazy.sureEmpty, hs] at h0',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hsz : s ≠ 0)']),

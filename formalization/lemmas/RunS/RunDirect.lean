@@ -102,7 +102,8 @@ theorem KS_none {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {th : Jmp} (hnone 
 /-- What a call toward the sure part of a need hands back, it hands back toward the need: the frame facts
 exclude less. -/
 theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN sa sb (ofSure laz.sure) th region nex) : PostN sa sb laz th region nex :=
+    (hn : noneEquivalentL laz = true) (P : PostN sa sb (ofSure laz.sure) th region nex) :
+    PostN sa sb laz th region nex :=
   have noE : ∀ {x : Req}, x ∈ entries (A 0) (ofSure laz.sure) whole → False := fun hx => by cases hx
   { ok := P.ok
     shape := P.shape
@@ -132,7 +133,7 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     sofp_old := fun l hl _ => P.sofp_old l hl (fun x hx => (noE hx).elim)
     cond_old := P.cond_old
     keep := P.keep
-    vw := fun hT _ _ => hT.n _ _ _ _ _
+    vw := fun _ hT hok hG => Total.VwN.unsure (noneEq_noFill hn) (P.vw trivial hT hok hG.sureOnly)
     front := fun o b ho hb _ => P.front o b ho hb (fun x hx => (noE hx).elim)
     th_args := P.th_args
     th_new := P.th_new
@@ -517,7 +518,7 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   refine ⟨hpb, (PP laz.sure th (Jmps.refl _ _) (Defs.refl _ _) (fun _ => rfl) (EJ.refl hok.elt _)
     (fun a => NoJmp.of_ge hok a) (fun hs => BornP.same hs rfl _)
     (FamX.refl (fun x hx => by cases hx) (fun x hx => by cases hx))
-    (Names.refl _ _ _)).unsure, ?_, gb⟩
+    (Names.refl _ _ _)).unsure hnone, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
   cases fuel with

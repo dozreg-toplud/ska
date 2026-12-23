@@ -223,7 +223,7 @@ theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s
     {md : Bool} (hpl : CallOp pl bl v pro md) (region : List Nat)
     (houts : HoonMap.get s1.soft out = none)
     (houtb : ∀ b2, HoonMap.get s1.g.blocks out = some b2 → b2.par = [])
-    (hpc : HoonMap.get s1.g.cond pro = none) (houtc : CelLab s1 out) :
+    (hpc : HoonMap.get s1.g.cond pro = none) (houtc : CelLab s1 out) (hpf : DefFresh s1 [pro]) :
     CallExt s1 (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) region := by
   have hcl := hpl.bodyCel s1
   have hnp := hpl.noPx hpc
@@ -260,6 +260,12 @@ theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s
     { ok := ok3
       shape := fun hS => hS.emitHop hok.toLab _ rfl hout houtb houtc
         (hc := hcl) (hp := hnp) (ho := hpl.opsCel)
+        (hon := by
+          show ([pl].filterMap Opt.aliasDst).Nodup
+          cases e : Opt.aliasDst pl <;> simp [List.filterMap, e])
+        (hfr := hpf.sub (fun r hr => by
+          rw [callOp_defs hpl (Termin.hop (jmp0 out)) r (by simpa [Opt.blockDefs, opDsts] using hr)]
+          exact List.mem_singleton_self _))
       celKeep := CelKeep.emitS _ _
       parKeep := ParKeep.emitS _ _
       bo_le := Nat.le_succ _
