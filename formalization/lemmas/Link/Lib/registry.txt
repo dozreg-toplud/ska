@@ -107,3 +107,65 @@ s15/levy | Pill.levy.battery | rw | levy_l2 lib _ _ (by first | rfl | assumption
 - | Pill.turn.battery | rw | turn_l2 lib _ _ _ _ _ _ _ _ (by (intro x hx; first | exact h_turn x _ _ | exact h_turn x hx _ _ | exact rfl | simp only [nock_exec]; exact rfl))
 # (helper k2) `+skip`, as `+levy` above; the caller's gate link may ask that the item is a member of the list.
 s15/skip | Pill.skip.battery | rw | skip_l2 lib _ _ (by first | rfl | assumption) (by intro x hx gul tr; exact h_gate x hx _ _ gul tr)
+# RUN TWO (the container arms).  `+rep:by` and `+rep:in` are ONE formula (`Pill.by.rep.battery`): gate-taking, in
+# the shape of `roll_l2`, NOT registered, in lemmas/Link/Lib/Rep.lean: `rep_l2` (any door, any tree noun whose
+# pre-order is the encoding of a list), `repBy_l2` / `repByK_l2` (the map of the compiler model: the pairs of
+# `TreapMap.rap`, resp. the keys of `HoonMapKeys.keys`), `repByT_l2` (a map of the driver, `FinMap κ ν`),
+# `repIn_l2` (a set of the driver, `FinMap κ Unit`), `repInLS_l2`, `repInCS_l2` (a set of atoms, `HoonSet.toList`).
+# The arms of `in` on a set of atoms, GENERIC in the set type (lemmas/Link/Lib/SetOps.lean): any `S` with
+# `[HoonSet S] [CanonSet S]`; the instances of `CanonSet` are the look sets `LS` and `CSet`.  `+uni:in` is the
+# model's `HoonSet.uni`.  `+run:in` (`runIn_l2`, the model's `setRun F`) takes a gate, linked at the members
+# only: NOT registered.
+s15/in/uni | Pill.in.uni.battery | simp | uniIn_l2
+# `+put:in` and `+has:in` on a set of atoms, generic as `+uni:in` (SetOps.lean).  At `LS` they are the statements of
+# helper k2's `ls_putIn_l2`, `ls_hasIn_l2` (lemmas/Link/Mold/LookSet.lean), here visible wherever Lib.All is.
+# `+silt` at the look sets: `siltLS_l2`, and `silt_cs_ls` (the product of `silt_l2`, at `CSet`, is the noun of the
+# look set of the list): NOT in the line of `Pill.silt.battery` above; track PIL says which form it reads.
+s15/in/put | Pill.in.put.battery | simp | putIn_l2, putInT_l2
+s15/in/has | Pill.in.has.battery | simp | hasIn_l2, hasInT_l2
+# The plain arms of `by` (lemmas/Link/Lib/MapOps.lean), each at the map of the compiler model (`TreapMap mugF ν`
+# under `HoonMap.toNoun f`, the operations of `HoonMap`) and at a map of the driver (`FinMap κ ν` under
+# `Treap.toNoun f`, keys `TKey.enc k`, the operations of `Treap`; the names ending in `T`).  `+gut` takes ANY noun
+# as the default and gives `((get m k).map f).getD d`; `gut_enc` / `gutT_enc` (equations of the model) turn that
+# into `f ((get m k).getD d)` where the default is an encoding.  `+gas:by`: the pairs put in order.
+s15/by/get | Pill.by.get.battery | simp | getBy_l2, getByT_l2
+s15/by/has | Pill.by.has.battery | simp | hasBy_l2, hasByT_l2
+s15/by/gut | Pill.by.gut.battery | simp | gutBy_l2, gutByT_l2, gut_enc, gutT_enc
+s15/by/del | Pill.by.del.battery | simp | delBy_l2, delByT_l2
+s15/by/gas | Pill.by.gas.battery | simp | gasBy_l2, gasByT_l2
+# NOT registered, in MapOps.lean: `putByT_l2`, `gotByT_l2` (the driver's twins of `putBy_l2`, `gotBy_l2`, whose
+# entries are track PIL's in l2gen.py) and `uniBy_l2` / `uniByT_l2` (`+uni:by`: no model function is named at its
+# callers, the link is for any map `u` with the lookups of the union, `∀ k, get u k = (get b k).orElse fun _ =>
+# get a k`, a side condition).
+# The arms of `in` on a SET OF THE DRIVER (lemmas/Link/Lib/TSet.lean): `FinMap κ Unit` under `Treap.setNoun`, keys
+# `TKey.enc k`, the operations of the class `Treap` (`Treap.has`, `Treap.ins`, `Treap.del`, `Treap.dif`,
+# `Treap.silt`, `Treap.wyt`, `Treap.tap`; `+gas:in` is `l.foldl Treap.ins s`).  `putInT_l2`, `hasInT_l2` are in
+# the lines of their batteries above (new lines of run two).  NOT registered, for track PIL to add to the lines its
+# script reads (ruled by the coordinator, 2026-12-23): `wytInT_l2` (line of `Pill.by.wyt.arm`), `siltT_l2` (line
+# of `Pill.silt.battery`), `tapInT_l2` (line of `Pill.by.tap.arm`).  Not registered either: `uniInT_l2`, `intInT_l2` (the
+# class `Treap` has no union and no intersection: the link is for any set `u` with the members, a side condition
+# `∀ k, Treap.has u k = (Treap.has a k || Treap.has b k)`, resp. `&&`).
+s15/in/del | Pill.in.del.battery | simp | delInT_l2
+s15/in/dif | Pill.in.dif.battery | simp | difInT_l2
+s15/in/gas | Pill.in.gas.battery | simp | gasInT_l2
+# The jug and jar arms (lemmas/Link/Lib/JugOps.lean).  `+get:ju` and `+get:ja` are ONE formula
+# (`Pill.ju.get.battery`): `getJu_l2` (the map of the compiler model, key `A k`) and `getJuT_l2` (a map of the
+# driver, key `TKey.enc k`) for any value encoder `f` and any door battery, result `((get m k).map f).getD (A 0)`;
+# `getJu_list` / `getJuT_set` turn that into the encoding of the model's value with its default; `getJaO_l2` is
+# the same link at the model's `Opt.getJa` (lemmas/Ska/OptTopo.lean).  `+add:ja`: `addJaO_l2` at the model's
+# `Opt.addJa`, `addJa_l2` / `addJaT_l2` for any item encoder.  On a jug of the driver (`jugN a`, a
+# `FinMap κ (FinMap ν Unit)`): `put`, `has`, `gas`, `del` at `putJuB`, `getJuB`, `gasJuB`, `delJuB`, definitions
+# of JugOps.lean with the binders and bodies of the model's `putJu`, `getJu`, `gasJu` (lemmas/Link/State/Jug.lean
+# imports lemmas/Total, this directory cannot import it; equal by `rfl`).
+s15/ju/get | Pill.ju.get.battery | simp | getJaO_l2, getJu_l2, getJuT_l2, getJu_list, getJuT_set
+s15/ja/add | Pill.ja.add.battery | simp | addJaO_l2, addJa_l2, addJaT_l2
+s15/ju/put | Pill.ju.put.battery | simp | putJuT_l2
+s15/ju/has | Pill.ju.has.battery | simp | hasJuT_l2
+s15/ju/gas | Pill.ju.gas.battery | simp | gasJuT_l2
+s15/ju/del | Pill.ju.del.battery | simp | delJuT_l2
+# `+run:by` (lemmas/Link/Lib/RunBy.lean) takes a gate, so it is NOT registered (as `runIn_l2`, the rep links):
+# `runByV_l2` (the compiler model's `mapVals F m`), `runBy_l2` / `runByT_l2` (any model map `u` with
+# `get u k = (get m k).map F`); the gate is linked at the values of the map only.
+# `+end`, `+cut` (lemmas/Link/Lib/Bits.lean), for `+register-fast` (the loop of `(sane %tas)` reads `(end 3 c)`).
+s15/end | Pill.end.battery | rw | end_l2 lib _ _ _ _ _ _ (by first | exact Hoon.BiteIs.cell _ _ | exact Or.inr ⟨rfl, rfl⟩)
+s15/cut | Pill.cut.battery | simp | cut_l2

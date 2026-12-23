@@ -59,10 +59,14 @@ theorem scanArmX_fuel {env : Env R} {jet : H → JX M R → (Bell → Option Dat
     (hn : fuel s f L j ≤ fuel' s f L j) (hb : ∀ E, bf E ≤ bf' E)
     (h : scanArmX env jet fold frozen fuel bf X s f L j hot = some r) :
     scanArmX env jet fold frozen fuel' bf' X s f L j hot = some r := by
-  unfold scanArmX scanX at h ⊢
-  obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.mp h
-  rw [skaPokeB_fuel hn hb ha]
-  exact h
+  cases f with
+  | atom a => rw [scanArmX_atom] at h; cases h
+  | cell f₁ f₂ =>
+    rw [scanArmX_cell] at h ⊢
+    unfold scanX at h ⊢
+    obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.mp h
+    rw [skaPokeB_fuel hn hb ha]
+    exact h
 
 /-! ## `+scc-of` -/
 
@@ -210,8 +214,17 @@ theorem fullPoke_fuelX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : En
     {st : CSt M TM (JX M R) H (CRX M)} (hI : InvX (M := M) (H := H) lib RG st) (s f : Noun) :
     pokeS (armsX A0 env jet fold frozen fuel bf X fS fU) st (Ovum.full s f) =
       pokeS (armsXC A0 env jet fold frozen X) st (Ovum.full s f) := by
+  have hf : (∃ a, f = Noun.atom a) ∨ ∃ a b, f = C a b := by
+    cases f with
+    | atom a => exact Or.inl ⟨a, rfl⟩
+    | cell a b => exact Or.inr ⟨a, b, rfl⟩
+  rcases hf with ⟨a, rfl⟩ | hf
+  · -- an atom formula: neither scan arm returns (`scanArmX_atom`)
+    have e1 : (armsX A0 env jet fold frozen fuel bf X fS fU).skaPoke s (Noun.atom a) st.long st.jets st.hot = none := rfl
+    have e2 : (armsXC A0 env jet fold frozen X).skaPoke s (Noun.atom a) st.long st.jets st.hot = none := rfl
+    simp only [pokeS, e1, e2, Option.bind_none]
   obtain ⟨r, hk⟩ := scanArmX_ret jet fold frozen X hhe hfast hX hI.scan.invB hI.scan.memo hI.scan.rg hI.cover
-    hI.flags hI.tidy s f st.hot
+    hI.flags hI.tidy s f st.hot hf
   obtain ⟨hB, hcov, hin, hfl, ⟨nb, hnb⟩, hold, -, -⟩ :=
     scanArmX_keeps hI.scan.invB hI.cover hI.callsIn hI.flags hk
   have hS := sccsOK_scan hI.sccs hold

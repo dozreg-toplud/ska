@@ -240,7 +240,8 @@ theorem scanArmX_ret {lib : Lib} {env : Env R} (jet : H → JX M R → (Bell →
     (fold frozen : Bool) (X : RegsX R) {RG : R → Prop} (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG)
     (hX : RegsOK RG X)
     {L : LongB M} {j : JX M R} (hB : InvB lib L) (hM : MemoNoCallees L.memo) (hR : RG j.reg)
-    (hcov : CallsCover L.code) (hfl : FlagsOK L.code j.flags) (hT : CodeTidy L.code) (s f : Noun) (hot : H) :
+    (hcov : CallsCover L.code) (hfl : FlagsOK L.code j.flags) (hT : CodeTidy L.code) (s f : Noun) (hot : H)
+    (hf : ∃ a b, f = C a b) :
     ∃ r, scanArmX env jet fold frozen (anaFuel env (regX X)) bakeFuel X s f L j hot = some r := by
   obtain ⟨⟨rb, L', reg'⟩, hk⟩ := skaPokeB_ret jet fold frozen (regX X) hhe hfast hB hM (hX.fresh _ hR) s f hot
   have hk' : skaPokeB env (jet hot j) fold frozen (anaFuel env (regX X) s f L j) bakeFuel (Sock.mk Cape.yes s, f) L
@@ -254,7 +255,9 @@ theorem scanArmX_ret {lib : Lib} {env : Env R} (jet : H → JX M R → (Bell →
   obtain ⟨-, hR'⟩ := skaPokeB_memo_rg hfast.1 hM (hX.fresh _ hR) hk'
   obtain ⟨cole, h4⟩ := coleUpdate_ret (hX.core _ hR') (X.arms reg') (fun _ _ => false)
     (newSeeks L.code L'.code) j.cole (newSeeks_tidy (skaPokeB_codeTidy env hB hT hk'))
-  unfold scanArmX scanX
+  obtain ⟨f₁, f₂, rfl⟩ := hf
+  rw [show C f₁ f₂ = Noun.cell f₁ f₂ from rfl, scanArmX_cell]
+  unfold scanX
   simp only [hk', Option.bind_some, h1, h2, h4, Option.map_some]
   exact ⟨_, rfl⟩
 
@@ -273,7 +276,8 @@ theorem scanArmX_keeps {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell �
       (CodeTidy L.code → CodeTidy r.2.1.code) ∧
       ∃ reg', skaPokeB env (jet hot j) fold frozen (fuel s f L j) bf (Sock.mk Cape.yes s, f) L (X.fresh j.reg)
         = some (r.1, r.2.1, reg') ∧ r.2.2.1.reg = X.fresh reg' := by
-  unfold scanArmX scanX at h
+  replace h := scanArmX_some h
+  unfold scanX at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, fl, h2, cole, h4, rfl⟩ := h
   have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion
