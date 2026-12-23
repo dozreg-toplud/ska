@@ -1,0 +1,16 @@
+# Helper k16's entries (format: the head of spec.txt).
+# `+inlined` (Hoon 3323 to 3413), track DRV's two entries (S/drv/FOR-K12-INLINED.md), the recursion `rec` abstract:
+# the gate's link at the next depth is the hypothesis `hrec` (DRV's `inlinedN_link` closes it).  The gate's subject
+# `[gbat [[b [ls [jh cache]]] ctx]]`, `ls` = `[code jets calls]` written out, `jh` = `jets-hot` (the empty map at the
+# state: `hjh`), `call.cole` at 126 of `jets` (`hcall`), `calls` the noun of a map `cm` of sets `cf e` (DRV's text at
+# `cm := L.code`, `cf := (·.calls)`).
+# The gate `hot` (3334): `[fol [c [~ [gbat [[b [ls [jh cache0]]] ctx]]]]]`, a bell of its own; model `inlHotF` (`|`).
+'s6/inlined/$/^0/$': dict(model='inlHotF', call='inlHotF callm c', imports=['lemmas.Link.Mold.Inlined'],
+    binders='(callm : FinMap Bell Noun) (c : Bell)',
+    pre=['subst hjh'],
+    extra=['inlHotF', 'getByB_l2', 'getByN_l2', 'unitNoun_l2_none', 'unitNoun_l2_some', 'bind_hot_empty', 'hcall'],
+    alts=['((simp only [{row:s15/biff/$}]); l2_rw (biff_l2 lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd))) (first | rfl | assumption | (intro x hx gul tr; exact getByN_l2 lib _ _ _ gul tr)))'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hcall : slot? 126 jetsN = some (FinMap.toNoun (fun x => x) callm))',
+          '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))'],
+    trap=dict(of='s6/inlined/$', name='hot', rec=False, res='?', vars=[('c', 'bell')],
+              subj='C {fol} (C {c} (C nN (C {row:s6/inlined/$} (C (C bN (C (C codeN (C jetsN callsN)) (C jhN c0N))) {ctx}))))')),
