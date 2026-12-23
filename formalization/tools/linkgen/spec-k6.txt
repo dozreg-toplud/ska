@@ -1,0 +1,46 @@
+# Helper k6's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+axe-in-need`: `?<  =(0 axe)` (the gate), then the trap; the model `axeInNeedL` returns at 0 where the gate crashes:
+# `h0` is the gate's assertion
+'s6/axe-in-need/$/^0/$': dict(model='axeInNeedL', call='axeInNeedL axe ned', partial=True, trap=dict(res='?'),
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
+         'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption | (apply hmp; omega)',
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)']),
+'s6/axe-in-need/$': dict(model='axeInNeed', partial=True, recursive=False, hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+# `+kern-need`: the trap (`=|  ops`, `|-`) is the model's `kernLoop`, the gate (derived, opaque) is `kernNeed`; `re`
+# is inlined, `+lax-whole` is a callee (table Comp)
+'s6/comp/$/kern-need/$/^0/$': dict(door=True, model='kernLoop', call='kernLoop r ned ops', inline=['re'],
+    extra=['kernBoth'], keeps=True, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# the gate: the face `r` clashes with the product's binder `r` of the generated statement
+'s6/comp/$/kern-need/$': dict(door=True, recursive=False, opaque=True, model='kernLoop', rename={'r': 'src'}, call='kernLoop src ned []',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+need-from`: the gate tests `%none` before its trap (no derived form); the trap is the model's `fromPath` (it returns
+# at 0 where `+cap` crashes: `h0`, which the gate's model supplies: `needFrom` is `none` at 0); an arm of the door that
+# does not read `gen`
+'s6/comp/$/need-from/$/^0/$': dict(model='fromPath', call='fromPath ned axe', partial=False,
+    trap=dict(of='s6/comp/$/need-from/$', res='need', vars=[('axe', '@'), ('ned', 'need')],
+              subj='C {fol} (C {row:s6/comp/$/need-from/$} (C (C {axe} {ned}) {ctx}))'),
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
+         'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption | (apply hmp; omega)',
+    hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)']),
+'s6/comp/$/need-from/$': dict(partial=True, recursive=False, hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+# `+mono-try-call`: three pushes from the sample (`=/  r  sub.pes`, `=/  fail  o.pes`, `=/  o  opt`), then the trap
+# (`$(ned +.ned, r r-t)` edits `ned` in the sample: `pes`, `opt` stay the opaque `rest`); the model's loop
+# `monoTryLoop fail ned r o`; callee `+emit` (table Comp), `re` inlined
+'s6/comp/$/mono-try-call/$/^0/$': dict(door=True, model='monoTryLoop', call='monoTryLoop fail ned r o', inline=['re'], keeps=True,
+    trap=dict(of='s6/comp/$/mono-try-call/$', res='@uwoo', vars=[('o', '@uwoo'), ('fail', '@uwoo'), ('r', '@uvre'), ('ned', 'need')],
+              subj='C {fol} (C {o} (C {fail} (C {r} (C {row:s6/comp/$/mono-try-call/$} (C (C {ned} rest) {door})))))'),
+    extra=['jmp0', 'Pole.toNoun', 'Termin.toNoun', 'listNoun', 'crashM', 'Tag.mov', 'Tag.hed', 'Tag.tal', 'Tag.hop', 'Tag.clq'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/mono-try-call/$': dict(door=True, model='monoTryCall', recursive=False, opaque=True,
+    binders='(ned : Need) (opt sub o : Nat)', sample='(C (needNoun ned) (C (A opt) (C (A sub) (A o))))',
+    call='monoTryLoop o ned sub opt', hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+fork-need`: the trap is the value of the `=;` (subject: the gate); it reads `ned` and `gen` only (`os` the rest of
+# the sample); the model's loop `forkNeedGo`
+'s6/comp/$/fork-need/$/^0/$': dict(door=True, model='forkNeedGo', call='forkNeedGo ned', inline=['re'], keeps=True,
+    trap=dict(of='s6/comp/$/fork-need/$', res='[need need]', vars=[('ned', 'need')],
+              subj='C {fol} (C {row:s6/comp/$/fork-need/$} (C (C {ned} os) {door}))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/fork-need/$': dict(door=True, recursive=False, inline=['re'], keeps=True, extra=['jmp0', 'Termin.toNoun', 'Tag.hop'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
