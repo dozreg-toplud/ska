@@ -1,6 +1,7 @@
 import lemmas.Link.ModelEq.Enc
 import lemmas.Link.ModelEq.Comp
 import lemmas.Link.ModelEq.Shape
+import lemmas.Link.ModelEq.Gate
 
 /-! # Track L2M: the model-side equations and lemmas of the pill link
 
