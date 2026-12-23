@@ -179,7 +179,7 @@ theorem gapTop (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M Total.Regs) H 
     (softSpot : Noun → Option Noun) {fold frozen : Bool} {hot : H}
     (hd0 : B.dec cor = some (emptyN hot))
     (hpm : PokeModelAt (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen))
-    (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) (hRG : RetGapS3) :
+    (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) :
     Assembly.Gap libP (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen) := by
   have hW' := Total.walkPre_of_rest hW
   have hWN' := Total.walkPreN_of_rest hWN
@@ -188,10 +188,10 @@ theorem gapTop (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M Total.Regs) H 
         (pokeSF (armsI A0 (envTop softSpot) fold frozen) (optArm passesH)) st ∧ StaticX st) OkX :=
     okKeptX A0 (envTop softSpot) fold frozen _ (fun st hI => (hI.1.1.at (A 0)).ps.invP.flags)
   have hS : Sound libP (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen) :=
-    sound_fr B hOk (QRetO.soundOptC (libS := libP) A0 (envTop_registerFast softSpot) hW' hWN' hRG)
+    sound_fr B hOk (QRetO.soundOptC (libS := libP) A0 (envTop_registerFast softSpot) hW' hWN')
   have hF : Assembly.InvKept (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen) :=
     invKept_fr B hOk (fun st r q p st' hI hp =>
-      ⟨fastKeepsGL A0 (envTop_registerFast softSpot) (softRetX_all hWN' hRG sccFuelX) hW' hWN'
+      ⟨fastKeepsGL A0 (envTop_registerFast softSpot) (softRetX_all hWN' sccFuelX) hW' hWN'
           (finishOpt_of_softPre RunSpec.softPre) hI.1 hp,
         fastKeepsQM (armsI A0 (envTop softSpot) fold frozen) rfl _ hI.2 hp⟩)
   have h0 : Assembly.InvStart (invTop B A0 softSpot fold frozen) :=
@@ -201,7 +201,7 @@ theorem gapTop (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M Total.Regs) H 
       contract := hS
       halting := halting_fr B (fun st s f₁ f₂ hI =>
         fullAnswersJ A0 (envTop_he softSpot) (envTop_registerFast softSpot)
-          (softRetX_all hWN' hRG sccFuelX libP) hW' st s f₁ f₂ hI.1.1)
+          (softRetX_all hWN' sccFuelX libP) hW' st s f₁ f₂ hI.1.1)
       invStart := h0
       invKept := hF
       libSlam := libSlam_libP
@@ -214,8 +214,8 @@ DATA (free in the statement; chosen by the owner of `hpm`, track PIL): the treap
 `jets-hot`, the bridge `B`, the arms `A0` that the pokes of the statement do not call, `softSpot`, the two flags
 of the analysis `fold` and `frozen`, the value `hot`.
 
-OWED, one binder each: `hd0`, `hpm` (PIL); `hW`, `hWN` (the walk: RN1, with the totality track's carries);
-`hRG` (FIN, its two fields are RN1's facts). -/
+OWED, one binder each: `hd0`, `hpm` (PIL); `hW`, `hWN` (the walk: RN1, with the totality track's carries).
+(`hRG : RetGapS3` left in run twenty-three of track FIN: the soft return is a theorem from `hWN`.) -/
 theorem fullTop
     -- DATA, owner ST (track ST builds it; PIL's `hpm` is stated through it): the frame bridge between the
     -- compiler's inner core and the state of the model; its encoder reads the ovum and the product.
@@ -234,14 +234,11 @@ theorem fullTop
     -- OWED, owner RN1 (the walk at mono `&`; carried by TOT's `walkPre_of_rest`): three fields of `PreOpt` left
     -- (`proxy`, `view`, `cel`).
     (hW : Total.WalkPreRest)
-    -- OWED, owner RN1 (the walk at mono `|`; carried by TOT's `walkPreN_of_rest`): five fields of `PreOptN` left
-    -- (`proxy`, `args`, `view`, `psrc`, `cel`).
-    (hWN : Total.WalkPreNRest)
-    -- OWED, owner FIN (`lemmas/Fin/FinGapJ.lean`): two fields left, `norm` and `epi`; both are facts of `+run`
-    -- at the state before `+coerce-lazy`, RN1's ((REQ-NORM) and (ENT-NORM); the field `epi` of `CallShape`).
-    (hRG : RetGapS3) :
+    -- OWED, owner RN1 (the walk at mono `|`; carried by TOT's `walkPreN_of_rest`): four fields of `PreOptN` left
+    -- (`proxy`, `view`, `psrc`, `cel`; `args` is `run_args_static` since 2026-12-23).
+    (hWN : Total.WalkPreNRest) :
     Ska.Full :=
-  Assembly.full_of (gapTop B A0 softSpot hd0 hpm hW hWN hRG) Assembly.cueLink
+  Assembly.full_of (gapTop B A0 softSpot hd0 hpm hW hWN) Assembly.cueLink
 
 end Top
 end SkaModel

@@ -1,0 +1,14 @@
+# Track ST's molds (format: the head of molds.txt; the Lean side: lemmas/Link/State/Molds.lean).
+# NOT TRIED ON AN ARM: every field of the three is a bell-keyed or identity-keyed map or set (`FinMap`), which the
+# generator does not state yet (MOLD-KIT.md, section 6: track PIL's).  The entries give the type, the encoder and
+# the equation at the constructor; the simp lists of the fields are to be added with the generator's FinMap file.
+# `+$  long-ska` (Hoon 752): a structure of three parts of the model (the long state, the jets state, `pend.jets`);
+# its encoder is the state bridge's (`Frame.longNoun`); not recursive: the equation by constructor
+'long-ska': dict(type='LongSka', enc='{}.toNoun', simp=['LongSka.toNoun_mk', 'LongSka.toNoun_wut', 'LongSka.toNoun_ne_atom', 'LongSka.atom_ne_toNoun', 'Regs.toNoun_mk'],
+     imports=['lemmas.Link.State.Molds']),
+# `+$  ska-state` (Hoon 721): the model's `SkaState` at `FinMap` and `Total.Regs`, the model's encoder
+'ska-state': dict(type='SkaState Compiler.FinMap SkaModel.Total.Regs', enc='(skaStateNoun {})', simp=['skaStateNoun_mk', 'skaStateNoun_wut', 'skaStateNoun_ne_atom', 'atom_ne_skaStateNoun', 'Regs.toNoun_mk'],
+     imports=['lemmas.Link.State.Molds']),
+# `+$  comp-cache` (Hoon 3044): the model's cache at `FinMap`, the state bridge's encoder
+'comp-cache': dict(type='SkaModel.PokeM.Cache Compiler.FinMap TM (SkaModel.Total.CRX Compiler.FinMap)', enc='(SkaModel.Frame.cacheNoun {})', simp=['cacheNoun_mk', 'cacheNoun_wut'],
+     imports=['lemmas.Link.State.Molds']),

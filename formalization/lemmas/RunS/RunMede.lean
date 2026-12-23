@@ -1,4 +1,5 @@
 import lemmas.RunS.RunOne
+import lemmas.RunS.RunBlkCelOps
 import lemmas.RunS.RunPrep
 import lemmas.RunS.RunLook
 import lemmas.RunS.RunNext
@@ -439,6 +440,12 @@ structure Wk (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (g g' : Gen TM) (L
   /-- (DEFS), since 2026-12-17 (finding F-M): an op of the walk defines a register that is no proxy, and is new
   or a register of a request of `L` -/
   dfs : ∀ x, ∀ p ∈ K x, ∀ d, Opt.aliasDst p = some d → HoonMap.get g'.cond d = none ∧ (g.re ≤ d ∨ d ∈ regsOf L)
+  /-- (CEL), since 2026-12-23 (track W, for `BlkCel` of `RunBlkCel.lean`): the ops of the walk at a block are
+  guarded among themselves (`OpsCel`), and the base of a new proxy is no proxy.  The first clause is asked only
+  where the state has a block (`isSome`): `Prep` says nothing of `K` at a label with no block, so a gate could
+  not prove it there from its `Prep` -/
+  cel : (∀ x, (HoonMap.get g.blocks x).isSome = true → OpsCel (K x)) ∧
+    ∀ k e, HoonMap.get g'.cond k = some e → HoonMap.get g.cond k = some e ∨ HoonMap.get g'.cond e.1 = none
 
 namespace Wk
 
@@ -473,14 +480,20 @@ end Wk
 
 theorem Wk.none (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (g : Gen TM) : Wk N P Q g g [] (fun _ => []) :=
   ⟨Prep.refl g, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ p hp => (by cases hp), fun _ _ => rfl,
-    fun _ => OpsSem.nil N P, fun _ p hp => (by cases hp)⟩
+    fun _ => OpsSem.nil N P, fun _ p hp => (by cases hp), ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl h⟩⟩
 
 /-- Two walks one after the other, over requests apart in their registers. -/
 theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Gen TM} {L1 L2 : List Req}
     {K1 K2 : Nat → List Pole} (h1 : Wk N P Q g g1 L1 K1) (h2 : Wk N P Q g1 g2 L2 K2)
     (hap : ∀ q ∈ L1, ∀ e ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned) :
     Wk N P Q g g2 (L1 ++ L2) (fun x => K2 x ++ K1 x) := by
-  refine ⟨h1.prep.trans (h2.prep.recond g.cond), ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h1.prep.trans (h2.prep.recond g.cond), ?_, ?_, ?_, ?_, ?_, ?_,
+    ⟨fun x hx => (h2.cel.1 x (by
+      have := h1.prep.blocks x
+      cases hb : HoonMap.get g.blocks x with
+      | none => rw [hb] at hx; cases hx
+      | some b0 => rw [hb] at this; exact (congrArg Option.isSome this).trans rfl)).append (h1.cel.1 x hx),
+      fun k e hk => ?_⟩⟩
   rotate_left 5
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
@@ -488,6 +501,13 @@ theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Ge
       exact ⟨a, b.elim (fun h => Or.inl (Nat.le_trans h1.re_le h)) (fun h => Or.inr (mem_regsOf_right h))⟩
     · obtain ⟨a, b⟩ := h1.dfs x p hp d hd
       exact ⟨by rw [h2.cond_old d (h1.regs x p hp d (aliasDst_mem hd))]; exact a, b.imp id mem_regsOf_left⟩
+  · rcases h2.cel.2 k e hk with h | h
+    · rcases h1.cel.2 k e h with h' | h'
+      · exact Or.inl h'
+      · rcases h1.cond_new k e h with h'' | ⟨_, _, c, _⟩
+        · exact Or.inl h''
+        · exact Or.inr (by rw [h2.cond_old _ c]; exact h')
+    · exact Or.inr h
   · intro k hk
     rw [h2.cond_old k (Nat.lt_of_lt_of_le hk h1.re_le), h1.cond_old k hk]
   · intro k e hk
@@ -789,8 +809,11 @@ theorem mede_gate (N : Nat) (k : Noun) :
       · exact hw.nc x (hin x h')
       · exact hnone x h'.1
     simp [unproxy, hn]
+  have hF : FrontCel g g' := ((FrontCel.ofBlocks (by rw [hg1])).trans
+    (frontCel_addOps h2 (OpsCel.of_noSplit (sureRequireLook_noSplit h1)))).trans (medeLoop_front o k ned' g2 g' h3)
   refine ⟨whole, at1 o (K ++ lop), rfl, by rw [hg']; exact hP2, fun _ _ => by rw [hc],
-    fun _ _ h => Or.inl (by rw [hc] at h; exact h), ?_, ?_, ?_, ?_⟩
+    fun _ _ h => Or.inl (by rw [hc] at h; exact h), ?_, ?_, ?_, ?_,
+    ⟨hF.opsCel hP2 rfl, fun _ _ h => Or.inl (by rw [hc] at h; exact h)⟩⟩
   rotate_left 3
   · intro x p hp d hd
     have hp' : p ∈ K ++ lop := by
