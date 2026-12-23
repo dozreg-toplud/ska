@@ -22,7 +22,7 @@
          'simp only [need_fits_fol] at hfn hft'],
     # the model's hypotheses after a test of the run (`Ca.all`, a `%void` sock): the binds taken apart again, the test of
     # `bakeTest` settled by the case (`if_pos` / `if_neg`): by `simp only .. at *`, which leaves the induction hypotheses as they are
-    alts=['((simp only [needFits, bakeAll.eq_1, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Prod.exists, ↓reduceIte, Bool.false_eq_true, reduceCtorEq, true_and, and_true, exists_eq_left, exists_eq_right, exists_and_left] at *) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
+    alts=['((try subst_vars) <;> (simp only [needFits, bakeAll.eq_1, needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, So.hed, So.tel, Sock.dunno, Sock.toNoun_mk, Sock.toNoun_void, Cape.toNoun, Tag.void, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Prod.exists, ↓reduceIte, Bool.false_eq_true, reduceCtorEq, true_and, and_true, exists_eq_left, exists_eq_right, exists_and_left] at *) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
           '((simp only [if_pos ‹Ca.all _ = true›] at *) <;> (try subst_vars))', '((simp only [if_neg ‹¬Ca.all _ = true›] at *) <;> (try subst_vars))']),
 # `+nomm-size` (Hoon line 3299): the trap, model `Total.nommSizeGo` (lemmas/Total/Inlined.lean), its gate derived
 's6/nomm-size/$/^0/$': dict(model='Total.nommSizeGo', call='Total.nommSizeGo nomm n', imports=['lemmas.Total.Inlined'],
@@ -30,7 +30,8 @@
     hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
 # `+get-regs` (Hoon line 3133): the model is `getRegsH` (lemmas/Link/Mold/Op.lean): track L2M's twin `getRegs` with the
 # Nock's answer `~` at `%lti` (no case of the header mold `termin`); `getRegsH_eq` gives `getRegs` off `%lti`
-'s7/get-regs/$': dict(model='getRegsH', recursive=False, imports=['lemmas.Link.Mold.Op'], extra=['getRegsH', 'finRegsH', 'Opt.poleRegs', 'Opt.finRegs']),
+'s7/get-regs/$': dict(model='getRegsH', recursive=False, imports=['lemmas.Link.Mold.Op'], extra=['getRegsH', 'finRegsH', 'Opt.poleRegs', 'Opt.finRegs'],
+    hyps=['(hl2 : slot? 32767 ctx = some Pill.layer2)']),
 # `+kern-need` (Hoon line 5153), an arm of the door: `=|  ops`, then the trap (model `kernLoop`, CompTop.lean).  At a
 # pair the Hoon calls ITSELF on `[%both r-ned ned]` where the model calls `kernBoth` (inlined): layer one again;
 # `re` and `+cons-need` inlined; `+lax-whole` a callee of the table
@@ -64,5 +65,5 @@
          'have hft : ∀ (som gul : Noun) (tr : Trace), minkR lib gul tr (C (st.env «s6/need-fits/$».row.f) (C (C (C (A 1936287860) (A 0)) som) ctx)) (st.env «s6/need-fits/$».row.f) = some (Tone.zero (A 0)) := fun som gul tr => by',
          '  rw [need_fits_fol]; exact «s6/need-fits@ord».l2 lib (by den_fit) NeedOrd.this som true (by simp [ordFits]) gul tr',
          'simp only [need_fits_fol] at hfn hft'],
-    alts=['((simp only [ordFits, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Prod.exists, ↓reduceIte, Bool.false_eq_true, reduceCtorEq, true_and, and_true, exists_eq_left, exists_eq_right, exists_and_left] at *) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
+    alts=['((try subst_vars) <;> (simp only [ordFits, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, So.hed, So.tel, Sock.dunno, Sock.toNoun_mk, Sock.toNoun_void, Cape.toNoun, Tag.void, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Prod.exists, ↓reduceIte, Bool.false_eq_true, reduceCtorEq, true_and, and_true, exists_eq_left, exists_eq_right, exists_and_left] at *) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
           '((simp only [if_pos ‹Ca.all _ = true›] at *) <;> (try subst_vars))', '((simp only [if_neg ‹¬Ca.all _ = true›] at *) <;> (try subst_vars))']),
