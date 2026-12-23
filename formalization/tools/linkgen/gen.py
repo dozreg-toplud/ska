@@ -61,6 +61,10 @@ class Gen:
             return ('@lit', K[1])
         if t == 'cell':
             return ('K.cell', self.kterm(K[1]), self.kterm(K[2]))
+        if t == 'ax':               # track PIL: a claim's "the part of the subject at this axis"
+            return ('@var', K[1])
+        if t == 'void':
+            return 'K.void'
         raise ValueError(('K', K))
 
     def ksock(self, K):
@@ -167,6 +171,8 @@ class Gen:
             return '(K.lit %d)' % self.newid[t[1]]
         if t[0] == '@id':
             return '%d' % self.newid[t[1]]
+        if t[0] == '@var':
+            return '(K.lit (base + %d))' % t[1]
         if t[0] == '@env':
             return '(st.env %d)' % self.newid[t[1]]
         return '(' + ' '.join([t[0]] + [self.render(x) for x in t[1:]]) + ')'
@@ -321,6 +327,10 @@ def main():
     pill = None; outdir = os.path.join(T.FORM, 'lemmas', 'Link', 'Gen'); fuel = 4000
     debug = '--debug' in args
     if debug: args.remove('--debug')
+    # track PIL: the claims of the checked rows (check.py's mode prov with the Lean rule set, run here on the
+    # table's own bells: a row that is not checked has the claim `any`); --no-claims: every claim `any`
+    claims = '--no-claims' not in args
+    if not claims: args.remove('--no-claims')
     if '--pill' in args:
         i = args.index('--pill'); pill = args[i + 1]; del args[i:i + 2]
     if '--out' in args:
@@ -332,7 +342,7 @@ def main():
     d = L.load(dump, pill)
     ck = pickle.load(open(pick, 'rb'))
     assert ck['mode'] == 'none', 'the Lean check is mode none'
-    certs = ck['certs']; bad = ck['bad']; less = ck['less']; used = ck['used']
+    certs = ck['certs']; bad = ck['bad']; less = ck['less']; used = ck['used']; claim = {}
     rev, _ = T.lean_names(os.path.join(T.FORM, 'lemmas', 'Pill'))
     g = Gen(d, ck, rev)
     roots = []
@@ -341,7 +351,9 @@ def main():
         if not bs:
             sys.exit('no bell of ' + a)
         roots += bs
-    if how == '--closed':
+    if how == '--most' and not arms:
+        roots = list(d.code)        # the whole dump
+    if how in ('--closed', '--most'):
         seen = set(roots); todo = list(roots)
         while todo:
             x = todo.pop()
@@ -349,11 +361,25 @@ def main():
                 if c not in seen and c in d.code:
                     seen.add(c); todo.append(c)
         checked = [b for b in d.code if b in seen]
+    else:
+        checked = list(roots)
+    if claims:
+        import check as CK
+        CK.LEAN[0] = True
+        ck = CK.run(d, 'prov', only=set(checked))
+        certs = ck['certs']; bad = ck['bad']; less = ck['less']; used = ck['used']; claim = ck['claim']
+    if how == '--most':
+        # a measuring table (track PIL): every bell the arms reach, checked where the check passes; a bell that
+        # fails is a row with no certificate and the claim `any` (as the check had it)
+        nall = len(checked)
+        checked = [b for b in checked if b not in bad and not ck.get('unreached', {}).get(b)]
+        roots = []
+        print('most: bells %d checked %d' % (nall, len(checked)))
+    if how == '--closed':
         fails = [L.bell_name(d, b) for b in checked if b in bad]
         if fails:
             sys.exit('not closed: %d bells fail the check, %s' % (len(fails), fails[:8]))
     else:
-        checked = list(roots)
         for b in checked:
             if b in bad:
                 sys.exit('fails the check: %s %s' % (L.bell_name(d, b), bad[b]))
@@ -376,6 +402,7 @@ def main():
         cp, dt = g.ksock(less[b])
         if L.cell(cp, dt) != head(b):
             sock_diff += 1
+    claim_terms = {b: g.kterm(claim[b]) for b in checked if b in claim}
     # the store: the cells that the check takes apart, and the nouns below them
     apart = set()
     for b in checked:
@@ -412,6 +439,9 @@ def main():
         f.write('/-! The nouns that the check does not take apart. -/\n\n')
         f.write('\n'.join(ext_defs) + '\n\n/-! The store. -/\n\n' + '\n'.join(out) + '\n\n')
         f.write('def st : Store := mkStore %s\n\ntheorem st_ok : st.OK := mkStore_ok _\n' % tr)
+        # track PIL (claims with provenance): the ids from `base` on are the variables of a subject's parts
+        f.write('\n/-- The first id that is no noun of the store: the part of a subject at axis `a` is `base + a`. -/\n')
+        f.write('abbrev base : Nat := %d\n\ntheorem st_below : st.Below base := mkStore_below _ _\n' % (max(ents) + 1 if ents else 0))
         f.write(FOOT % name)
     nstore = len(ext_defs) + len(out)
     # Tab.lean
@@ -424,7 +454,7 @@ def main():
             cn = '(Cert.n0 0)'
         kn = g.emit(kterms[b], 'K', out, 'k')
         nm = L.bell_name(d, b)
-        out.append('/-- row %d: %s -/\ndef row%d : Row := Row.mk %s %d %s' % (j, nm or 'a bell with no arm name', j, kn, g.newid[tail(b)], cn))
+        out.append('/-- row %d: %s -/\ndef row%d : Row := Row.mk %s %d %s %s' % (j, nm or 'a bell with no arm name', j, kn, g.newid[tail(b)], cn, g.emit(claim_terms[b], 'K', out, 'k') if b in claim_terms else 'K.any'))
         rows[j] = 'row%d' % j
     tab = g.named(build_tr(rows), 'Tr Row', out, 't')
     with open(os.path.join(sdir, 'Tab.lean'), 'w') as f:
@@ -438,18 +468,32 @@ def main():
         f.write('/-- The fuel of the total evaluation. -/\nabbrev fuel : Nat := %d\n\n' % fuel)
         if how == '--closed':
             f.write('/-- **The table passes the test** (the kernel evaluates it). -/\n')
-            f.write('theorem tab_ok : tabOK st tab fuel = true := by kernel_rfl\n\n')
+            f.write('theorem tab_u : tab.all (rowU base) = true := by kernel_rfl\n\n')
+            f.write('theorem tab_ok : tabOK (st.vars base) tab fuel base = true := by kernel_rfl\n\n')
+        elif how == '--most':
+            f.write('theorem tab_u : tab.all (rowU base) = true := by kernel_rfl\n\n')
+            f.write('/-- Every row with a claim passes the walk (a row without one is not walked here). -/\n')
+            f.write('theorem tab_cl : tab.all (rowCl (st.vars base) tab fuel base) = true := by kernel_rfl\n\n')
+            with open(os.path.join(sdir, 'Rows.lean'), 'w') as fr:
+                fr.write('import %s.Tab\n\n' % mod + HEAD % (note, name))
+                fr.write('abbrev fuel : Nat := %d\n\n' % fuel)
+                for b in checked:
+                    j = g.index[b]
+                    fr.write('theorem row%d_ok : rowOK (st.vars base) tab fuel base row%d = true := by kernel_rfl\n\n' % (j, j))
+                fr.write(FOOT % name)
         else:
-            f.write('theorem tab_good : tab.all (fun row => row.k.good) = true := by kernel_rfl\n\n')
+            f.write('theorem tab_u : tab.all (rowU base) = true := by kernel_rfl\n\n')
+            f.write('/-- Every row with a claim passes the walk (a row without one is not walked here). -/\n')
+            f.write('theorem tab_cl : tab.all (rowCl (st.vars base) tab fuel base) = true := by kernel_rfl\n\n')
             for b in checked:
                 j = g.index[b]
-                f.write('theorem row%d_ok : (chk st tab fuel row%d.c row%d.k (.r row%d.f)).isSome = true := by kernel_rfl\n\n' % (j, j, j, j))
+                f.write('theorem row%d_ok : rowOK (st.vars base) tab fuel base row%d = true := by kernel_rfl\n\n' % (j, j))
         f.write(FOOT % name)
     # a file to find the row that fails, with the compiled check (not part of the library)
     if debug:
         with open(os.path.join(sdir, 'debug.lean.txt'), 'w') as f:
             f.write('import %s.Tab\nopen Formalization Link Gen.%s\n' % (mod, name))
-            f.write('#eval (List.range %d).filter fun j => match tab.get j with | some row => !(rowOK st tab %d row) | none => true\n' % (nchecked, fuel))
+            f.write('#eval (List.range %d).filter fun j => match tab.get j with | some row => !(rowOK (st.vars base) tab %d base row) | none => true\n' % (nchecked, fuel))
     # Links.lean: layer one of the roots
     lout = []; ldefs = []
     # track PIL: a bell with no arm name (the body of a `~+`, a trap) has its layer one too, as `rowJ`: the nomm
@@ -468,10 +512,10 @@ def main():
         lout.append('theorem %s.nomm_eq : nommOf st tab %s.row.c = %s.nomm := by kernel_rfl\n' % (q, q, q))
         if how == '--closed':
             lout.append('/-- **Layer one of `%s`**, as `nomm_agree` gives it: on a subject of the bell, `+mink` on the\npill\'s Nock returns what the bell\'s nomm returns. -/' % nm)
-            lout.append('theorem %s.link (lib : Lib) (gul : Noun) {x : Noun} (hx : den st %s.row.k x) (t : Trace) (r : Tone) :\n    Mink lib gul t x (st.env %s.row.f) r ↔\n      ∃ m, nommF lib gul (codeOf st tab) m t x %s.nomm = some r :=\n  %s.nomm_eq ▸ Link.link lib st_ok tab_ok %s.at gul hx t r\n' % (q, q, q, q, q, q))
-            prf = 'link_run_tab lib st_ok tab_ok %s.at gul t hx' % q
+            lout.append('theorem %s.link (lib : Lib) (gul : Noun) {x : Noun} (hx : den st %s.row.k x) (t : Trace) (r : Tone) :\n    Mink lib gul t x (st.env %s.row.f) r ↔\n      ∃ m, nommF lib gul (codeOf st tab) m t x %s.nomm = some r :=\n  %s.nomm_eq ▸ Link.link lib st_ok st_below tab_u tab_ok %s.at gul hx t r\n' % (q, q, q, q, q, q))
+            prf = 'link_run_tab lib st_ok st_below tab_u tab_ok %s.at gul t hx' % q
         else:
-            prf = 'link_run lib st_ok tab_good row%d_ok gul t hx' % j
+            prf = 'link_run lib st_ok st_below tab_u tab_cl %s.at row%d_ok gul t hx' % (q, j)
         lout.append('/-- **Layer one of `%s`**, as an equation: a direct call is `+mink` on the callee\'s Nock. -/' % nm)
         lout.append('theorem %s.run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st %s.row.k x) :\n    minkR lib gul t x (st.env %s.row.f) = nommG lib gul t x %s.nomm :=\n  %s.nomm_eq ▸ %s\n' % (q, q, q, q, q, prf))
         # track PIL: the row's own formula is named too (a layer two states its theorem on it)

@@ -63,7 +63,7 @@ def k46 : K := (K.cell k4 k45)
 def k47 : K := (K.cell k3 k46)
 def k48 : K := (K.cell K.any k47)
 /-- row 0: s6/movable/$ -/
-def row0 : Row := Row.mk (K.cell (K.lit 127) k48) 127 c2
+def row0 : Row := Row.mk (K.cell (K.lit 127) k48) 127 c2 K.any
 def t50 : Tr Row := (Tr.node (some row0) Tr.nil Tr.nil)
 
 def tab : Tr Row := t50

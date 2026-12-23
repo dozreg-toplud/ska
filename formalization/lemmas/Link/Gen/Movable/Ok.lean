@@ -17,7 +17,9 @@ open Nock
 abbrev fuel : Nat := 4000
 
 /-- **The table passes the test** (the kernel evaluates it). -/
-theorem tab_ok : tabOK st tab fuel = true := by kernel_rfl
+theorem tab_u : tab.all (rowU base) = true := by kernel_rfl
+
+theorem tab_ok : tabOK (st.vars base) tab fuel base = true := by kernel_rfl
 
 
 end Gen.Movable

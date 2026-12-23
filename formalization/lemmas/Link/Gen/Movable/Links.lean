@@ -37,12 +37,12 @@ pill's Nock returns what the bell's nomm returns. -/
 theorem «s6/movable/$».link (lib : Lib) (gul : Noun) {x : Noun} (hx : den st «s6/movable/$».row.k x) (t : Trace) (r : Tone) :
     Mink lib gul t x (st.env «s6/movable/$».row.f) r ↔
       ∃ m, nommF lib gul (codeOf st tab) m t x «s6/movable/$».nomm = some r :=
-  «s6/movable/$».nomm_eq ▸ Link.link lib st_ok tab_ok «s6/movable/$».at gul hx t r
+  «s6/movable/$».nomm_eq ▸ Link.link lib st_ok st_below tab_u tab_ok «s6/movable/$».at gul hx t r
 
 /-- **Layer one of `s6/movable/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/movable/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/movable/$».row.k x) :
     minkR lib gul t x (st.env «s6/movable/$».row.f) = nommG lib gul t x «s6/movable/$».nomm :=
-  «s6/movable/$».nomm_eq ▸ link_run_tab lib st_ok tab_ok «s6/movable/$».at gul t hx
+  «s6/movable/$».nomm_eq ▸ link_run_tab lib st_ok st_below tab_u tab_ok «s6/movable/$».at gul t hx
 
 /-- the formula of row 0: s6/movable/$ -/
 def fol0 : Noun := (C (A 6) x57)

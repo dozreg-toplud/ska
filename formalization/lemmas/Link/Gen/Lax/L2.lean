@@ -23,13 +23,13 @@ namespace Gen.Lax
 
 open Nock SkaModel SkaModel.Comp Compiler
 
-theorem row2_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row2/».row.k x) :
-    minkR lib gul t x fol2 = nommG lib gul t x «row2/».nomm :=
-  (show st.env «row2/».row.f = fol2 by kernel_rfl) ▸ «row2/».run lib gul t hx
+theorem row0_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row0/».row.k x) :
+    minkR lib gul t x fol0 = nommG lib gul t x «row0/».nomm :=
+  (show st.env «row0/».row.f = fol0 by kernel_rfl) ▸ «row0/».run lib gul t hx
 
-theorem row3_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row3/».row.k x) :
-    minkR lib gul t x fol3 = nommG lib gul t x «row3/».nomm :=
-  (show st.env «row3/».row.f = fol3 by kernel_rfl) ▸ «row3/».run lib gul t hx
+theorem row1_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row1/».row.k x) :
+    minkR lib gul t x fol1 = nommG lib gul t x «row1/».nomm :=
+  (show st.env «row1/».row.f = fol1 by kernel_rfl) ▸ «row1/».run lib gul t hx
 
 theorem row4_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row4/».row.k x) :
     minkR lib gul t x fol4 = nommG lib gul t x «row4/».nomm :=
@@ -39,49 +39,49 @@ theorem row5_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «
     minkR lib gul t x fol5 = nommG lib gul t x «row5/».nomm :=
   (show st.env «row5/».row.f = fol5 by kernel_rfl) ▸ «row5/».run lib gul t hx
 
-theorem fol0_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 24)))) (C (C (A 0) (A 12)) (C (A 7) x436)))) = fol0 := rfl
-theorem fol1_fold : (C (A 6) x427) = fol1 := rfl
-theorem fol2_fold : (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 31)))) (C (A 9) x420))) = fol2 := rfl
-theorem fol3_fold : (C (C (A 1) (A 7889260)) (C Pill.nheacabe13a494 Pill.nha0ed403a9f57)) = fol3 := rfl
-theorem fol4_fold : (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 7)))) Pill.nh2bc75d7e5a60)) = fol4 := rfl
-theorem fol5_fold : (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) Pill.nh1039f6d1c8a4)) (C (A 7) (C (C (A 0) (A 3)) Pill.nhb7de75ab941a)))) (C (A 0) (A 2)))))))) = fol5 := rfl
+theorem fol2_fold : (C (A 6) x427) = fol2 := rfl
+theorem fol3_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 24)))) (C (C (A 0) (A 12)) (C (A 7) x436)))) = fol3 := rfl
+theorem fol0_fold : (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 31)))) (C (A 9) x420))) = fol0 := rfl
+theorem fol1_fold : (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) Pill.nh1039f6d1c8a4)) (C (A 7) (C (C (A 0) (A 3)) Pill.nhb7de75ab941a)))) (C (A 0) (A 2)))))))) = fol1 := rfl
+theorem fol4_fold : (C (C (A 1) (A 7889260)) (C Pill.nheacabe13a494 Pill.nha0ed403a9f57)) = fol4 := rfl
+theorem fol5_fold : (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 7)))) Pill.nh2bc75d7e5a60)) = fol5 := rfl
 
 /-- What the bell of `s6/uni-need-ord/$` knows of the context of its gate. -/
 abbrev uni_need_ord_ctxK : K := K.slotP st [true, true] «s6/uni-need-ord/$».row.k
 
-theorem uni_need_ord_fol : st.env «s6/uni-need-ord/$».row.f = fol1 := by kernel_rfl
+theorem uni_need_ord_fol : st.env «s6/uni-need-ord/$».row.f = fol2 := by kernel_rfl
 
 theorem uni_need_ord_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/uni-need-ord/$».row.k x) :
-    minkR lib gul t x fol1 = nommG lib gul t x «s6/uni-need-ord/$».nomm := uni_need_ord_fol ▸ «s6/uni-need-ord/$».run lib gul t hx
+    minkR lib gul t x fol2 = nommG lib gul t x «s6/uni-need-ord/$».nomm := uni_need_ord_fol ▸ «s6/uni-need-ord/$».run lib gul t hx
 
 l2_timed "s6/uni-need-ord/$" in
 /-- **Layer two of `+uni-need-ord`** (generated): on the gate with the sample `[a b]`, the Nock of the pill is `uniOrd`. -/
 theorem «s6/uni-need-ord».l2 (lib : Lib) {ctx : Noun} (hctx : den st uni_need_ord_ctxK ctx) (a : NeedOrd) (b : NeedOrd) :
-    ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol1 (C (C a.toNoun b.toNoun) ctx)) fol1
+    ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol2 (C (C a.toNoun b.toNoun) ctx)) fol2
       = some (Tone.zero (uniOrd a b).toNoun) := by
   fun_induction uniOrd a b <;> intros
   all_goals (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth])
   all_goals (try rw [uni_need_ord_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s6/uni-need-ord/$».nomm, «row2/».nomm, «row3/».nomm, «row4/».nomm, «row5/».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, fol4_fold, fol5_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/uni-need-ord/$».nomm, «row2/».nomm, «row3/».nomm, «row4/».nomm, «row5/».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, fol4_fold, fol5_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth] | (rw [row2_run lib _ _ (by den_fit)]) | (rw [row3_run lib _ _ (by den_fit)]) | (rw [row4_run lib _ _ (by den_fit)]) | (rw [row5_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth]) <;> try l2_simp [«s6/uni-need-ord/$».nomm, «row2/».nomm, «row3/».nomm, «row4/».nomm, «row5/».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, fol4_fold, fol5_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth]) | (rw [uni_need_ord_run lib _ _ (by den_fit)]) | l2_split_if))
+  all_goals (try l2_simp [«s6/uni-need-ord/$».nomm, «row0/».nomm, «row1/».nomm, «row4/».nomm, «row5/».nomm, fol2_fold, fol3_fold, fol0_fold, fol1_fold, fol4_fold, fol5_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth])
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/uni-need-ord/$».nomm, «row0/».nomm, «row1/».nomm, «row4/».nomm, «row5/».nomm, fol2_fold, fol3_fold, fol0_fold, fol1_fold, fol4_fold, fol5_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth] | (rw [row0_run lib _ _ (by den_fit)]) | (rw [row1_run lib _ _ (by den_fit)]) | (rw [row4_run lib _ _ (by den_fit)]) | (rw [row5_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth]) <;> try l2_simp [«s6/uni-need-ord/$».nomm, «row0/».nomm, «row1/».nomm, «row4/».nomm, «row5/».nomm, fol2_fold, fol3_fold, fol0_fold, fol1_fold, fol4_fold, fol5_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth]) | (rw [uni_need_ord_run lib _ _ (by den_fit)]) | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth])
   all_goals (try grind)
 
 /-- What the bell of `s6/lax-ord/$` knows of the context of its gate. -/
 abbrev lax_ord_ctxK : K := K.slotP st [true, true] «s6/lax-ord/$».row.k
 
-theorem lax_ord_fol : st.env «s6/lax-ord/$».row.f = fol0 := by kernel_rfl
+theorem lax_ord_fol : st.env «s6/lax-ord/$».row.f = fol3 := by kernel_rfl
 
 theorem lax_ord_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «s6/lax-ord/$».row.k x) :
-    minkR lib gul t x fol0 = nommG lib gul t x «s6/lax-ord/$».nomm := lax_ord_fol ▸ «s6/lax-ord/$».run lib gul t hx
+    minkR lib gul t x fol3 = nommG lib gul t x «s6/lax-ord/$».nomm := lax_ord_fol ▸ «s6/lax-ord/$».run lib gul t hx
 
 l2_timed "s6/lax-ord/$" in
 /-- **Layer two of `+lax-ord`** (generated): on the gate with the sample `[s a b]`, the Nock of the pill is `laxOrd`. -/
 theorem «s6/lax-ord».l2 (lib : Lib) {ctx : Noun} (hctx : den st lax_ord_ctxK ctx) (s : NeedOrd) (a : Lay) (b : Lay) :
-    ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol0 (C (C s.toNoun (C (layNoun a) (layNoun b))) ctx)) fol0
+    ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol3 (C (C s.toNoun (C (layNoun a) (layNoun b))) ctx)) fol3
       = some (Tone.zero (laxOrd s a b).toNoun) := by
   have h_uni_need_ord : ∀ (x0 x1 : Noun), OrdIs x0 → OrdIs x1 → ∀ (gul : Noun) (tr : Trace),
-        minkR lib gul tr (C fol1 (C (C x0 x1) ctx)) fol1 = some (Tone.zero (uniOrd (ordDec x0) (ordDec x1)).toNoun) := by
+        minkR lib gul tr (C fol2 (C (C x0 x1) ctx)) fol2 = some (Tone.zero (uniOrd (ordDec x0) (ordDec x1)).toNoun) := by
       intro x0 x1 h0 h1 gul tr
       have h := «s6/uni-need-ord».l2 lib (ctx := ctx) (by den_fit) (ordDec x0) (ordDec x1) gul tr
       rw [show (ordDec x0).toNoun = x0 from h0, show (ordDec x1).toNoun = x1 from h1] at h
@@ -89,8 +89,8 @@ theorem «s6/lax-ord».l2 (lib : Lib) {ctx : Noun} (hctx : den st lax_ord_ctxK c
   fun_induction laxOrd s a b <;> intros
   all_goals (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun])
   all_goals (try rw [lax_ord_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s6/lax-ord/$».nomm, «row2/».nomm, «row3/».nomm, «row4/».nomm, «row5/».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, fol4_fold, fol5_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/lax-ord/$».nomm, «row2/».nomm, «row3/».nomm, «row4/».nomm, «row5/».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, fol4_fold, fol5_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun] | (rw [row2_run lib _ _ (by den_fit)]) | (rw [row3_run lib _ _ (by den_fit)]) | (rw [row4_run lib _ _ (by den_fit)]) | (rw [row5_run lib _ _ (by den_fit)]) | (rw [h_uni_need_ord _ _ (by simp [OrdIs, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun]) (by simp [OrdIs, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun])]) | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun]) <;> try l2_simp [«s6/lax-ord/$».nomm, «row2/».nomm, «row3/».nomm, «row4/».nomm, «row5/».nomm, fol0_fold, fol1_fold, fol2_fold, fol3_fold, fol4_fold, fol5_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun]) | l2_split_if))
+  all_goals (try l2_simp [«s6/lax-ord/$».nomm, «row0/».nomm, «row1/».nomm, «row4/».nomm, «row5/».nomm, fol2_fold, fol3_fold, fol0_fold, fol1_fold, fol4_fold, fol5_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun])
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/lax-ord/$».nomm, «row0/».nomm, «row1/».nomm, «row4/».nomm, «row5/».nomm, fol2_fold, fol3_fold, fol0_fold, fol1_fold, fol4_fold, fol5_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun] | (rw [row0_run lib _ _ (by den_fit)]) | (rw [row1_run lib _ _ (by den_fit)]) | (rw [row4_run lib _ _ (by den_fit)]) | (rw [row5_run lib _ _ (by den_fit)]) | (rw [h_uni_need_ord _ _ (by simp [OrdIs, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun]) (by simp [OrdIs, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun])]) | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun]) <;> try l2_simp [«s6/lax-ord/$».nomm, «row0/».nomm, «row1/».nomm, «row4/».nomm, «row5/».nomm, fol2_fold, fol3_fold, fol0_fold, fol1_fold, fol4_fold, fol5_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun]) | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, layNoun, laxSh, laxSt, ordHed, ordTel, consOrd, layHed, layTel, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun])
   all_goals (try grind)
 
