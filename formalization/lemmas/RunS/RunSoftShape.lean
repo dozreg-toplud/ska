@@ -623,6 +623,19 @@ theorem run_reqCov (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     trivial hpre
   intro o c hc' q hq
   have hs := H.2.1.own.old.2.1 h0 o c hc' q hq
-  exact ⟨shape_reqCov hs.1 hs.2 (H.2.1.ok.dom.shape o c hc').nodup, shape_reqTries hs.1⟩
+  exact ⟨shape_reqCov hs.1 hs.2.1 (H.2.1.ok.dom.shape o c hc').nodup, shape_reqTries hs.1⟩
+
+/-- **(REQ-PRE) IS A THEOREM OF `+run`** (the fact `pre` of the finish track's `RetGap`, `RetPre.pre`): in the
+state that `+run` toward `%done` hands back, the prefix of every recorded request of every open call is not 0
+(at every node: `+soft-rel` never gives the prefix 0, `softRel_pre_ne`).  The third conjunct of (REQ-SHAPE). -/
+theorem run_reqPre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqShAll s0) :
+    ∀ o e, HoonMap.get s1.soft o = some e → ∀ q ∈ e.req, q.2.2.2 ≠ 0 :=
+  fun o e he q hq =>
+    (run_reqSh (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre h0 o e he q hq).2.2
 
 end Formalization.SkaModel.RunSpec
+#print axioms Formalization.SkaModel.RunSpec.run_reqPre

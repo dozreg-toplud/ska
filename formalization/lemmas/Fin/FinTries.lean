@@ -264,7 +264,7 @@ theorem ask_T {s s' : GenSf TM} {P : Nat → Nat → Prop} {l src x : Nat} {nd :
     · exact ReqsOK.other (o := p0.o) (c := c) (q := (src, nd, node, pre)) (hR.reqs o2 e2 h2')
   · rcases asked_old hc h2 with ⟨rfl, rfl⟩ | ⟨hne, h2'⟩
     · rcases List.mem_cons.1 hq with rfl | hq'
-      · exact ⟨hsh, hnl⟩
+      · exact ⟨hsh, hnl, softRel_pre_ne hrel⟩
       · exact hR.sh p0.o c hc q hq'
     · exact hR.sh o2 e2 h2' q hq
   · have hbO' : HoonMap.get s.g.blocks o2 = some bO := hbO

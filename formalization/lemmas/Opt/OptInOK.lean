@@ -32,7 +32,9 @@ hint ops of the keys the trim pass keeps read as frames without key).  SINCE 202
 `BrU` (`lemmas/Ska/OptTrimCnt.lean`: the bracket up to keys that are not count-safe):
 
 * **`optOK_keeps_brU`**: on a straight with `OptOK` and `BrU`, what `optArm passesH` returns `Keeps` it, from the one
-  named premise `AliasBrU` (`+alias` keeps `BrU`; `lemmas/Ska/OptBrUDriver.lean`).
+  named premise `AliasBrU` (`+alias` keeps `BrU`; `lemmas/Ska/OptBrUDriver.lean`).  THAT PREMISE IS FALSE (run
+  four, the witness is in its doc comment): the theorem is a true implication that nothing may be discharged
+  through; the top (`lemmas/Opt/GapOpt.lean`) takes `KeepsCache` as a named premise again.
 
 Read `optIn_of_ok` and `optOK_keeps` as "at every straight whose trace hints are bracketed block by block".
 -/

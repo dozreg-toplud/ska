@@ -714,6 +714,64 @@ theorem sureRequireLook_cut (cal : List Nat) (sur : NeedOrd) (k : Sock) (su : Su
 
 /-! ## 3. The place that `+soft-ask` records -/
 
+/-- An axis that `+gep` gives is not 0. -/
+theorem gep_pos {a b r : Nat} (h : gep a b = some (some r)) : r ≠ 0 := by
+  unfold gep at h
+  by_cases a0 : a = 0
+  · simp [a0] at h
+  by_cases b0 : b = 0
+  · simp [b0] at h
+  simp only [a0, b0, if_false] at h
+  by_cases ab : a = b
+  · simp only [ab, if_true, Option.some.injEq] at h; omega
+  rw [if_neg ab] at h
+  by_cases ba : b < a
+  · simp [ba] at h
+  rw [if_neg ba] at h
+  generalize hd : Hoon.metF 0 b - Hoon.metF 0 a = d at h
+  by_cases ht : b / 2 ^ d ≠ a
+  · simp [ht] at h
+  simp only [ht, if_false, Option.some.injEq] at h
+  rw [Nat.and_two_pow_sub_one_eq_mod, Nat.or_comm] at h
+  have hm : b % 2 ^ d < 2 ^ d := Nat.mod_lt _ (Nat.two_pow_pos d)
+  have e := Nat.two_pow_add_eq_or_of_lt hm 1
+  rw [Nat.mul_one] at e
+  rw [← e] at h
+  have := Nat.two_pow_pos d
+  omega
+
+/-- **(REQ-PRE)**: the prefix that `softRel` gives, the one `+soft-ask` records, is never 0 (the answers are
+`[0 1]`, `[node d]` for an axis `d` that `+gep` gave, and `[(peg node y) 1]`). -/
+theorem softRel_pre_ne {node pre x n' p' : Nat} (h : softRel node pre x = some (n', p')) : p' ≠ 0 := by
+  unfold softRel at h
+  by_cases h0 : node = 0
+  · rw [if_pos h0] at h
+    cases h
+    decide
+  · rw [if_neg h0] at h
+    cases hg : gep x pre with
+    | none => rw [hg] at h; cases h
+    | some d =>
+      rw [hg] at h
+      cases d with
+      | some d =>
+        simp only [Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
+        have := gep_pos hg
+        omega
+      | none =>
+        simp only [Option.bind_some] at h
+        cases hg2 : gep pre x with
+        | none => rw [hg2] at h; cases h
+        | some y =>
+          rw [hg2] at h
+          cases y with
+          | some y =>
+            simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+            omega
+          | none =>
+            simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+            omega
+
 /-- `+soft-rel` at the axis 1: the place itself, or "no part is the callee's". -/
 theorem softRel_one {node pre node' pre' : Nat} (h : softRel node pre 1 = some (node', pre')) :
     (node = 0 ∧ node' = 0 ∧ pre' = 1) ∨ (node ≠ 0 ∧ node' = node ∧ pre' = pre) := by

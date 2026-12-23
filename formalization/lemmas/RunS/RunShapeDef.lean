@@ -75,10 +75,11 @@ theorem ShapeE.pre0 (cn : Need) (node : Nat) (e : Need) : ShapeE cn node e 0 := 
 /-! ## (REQ-SHAPE): the recorded requests -/
 
 /-- **A recorded request of an open call is of (ENT-SHAPE) against the callee's need, at its node and prefix,
-and holds no `%lax`.**  From it the strict cover of the request (`shape_reqCov` of `RunSoftShape.lean`).
-Executed: harness H64, row `s7ReqShape`. -/
+and holds no `%lax`; its prefix is not 0** (the third conjunct, (REQ-PRE), since run 43, 2026-12-23).  From it
+the strict cover of the request (`shape_reqCov` of `RunSoftShape.lean`).  Executed: harness H64, row
+`s7ReqShape`; the prefix: harness H83, row `sReqPre`. -/
 def ReqSh (c : SoftCall) (x : Nat × Need × Nat × Nat) : Prop :=
-  ShapeE c.ned x.2.2.1 x.2.1 x.2.2.2 ∧ noLax x.2.1 = true
+  ShapeE c.ned x.2.2.1 x.2.1 x.2.2.2 ∧ noLax x.2.1 = true ∧ x.2.2.2 ≠ 0
 
 theorem ReqSh.ned {c c' : SoftCall} {x : Nat × Need × Nat × Nat} (h : ReqSh c x) (e : c.ned = c'.ned) :
     ReqSh c' x := by

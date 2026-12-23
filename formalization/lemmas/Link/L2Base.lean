@@ -74,8 +74,9 @@ elab_rules : tactic
   | `(tactic| l2_peek $[!%$eager]?) => Lean.Elab.Tactic.withMainContext do
   let g0 ← Lean.instantiateMVars (← Lean.Elab.Tactic.getMainTarget)
   let g1 ← if eager.isSome then pure g0 else stuckAt g0
-  let enc (e : Lean.Expr) : Bool := e.isApp && e.appFn!.isConst && !(e.appFn!.constName! == ``Nock.Noun.atom)
-    && !(e.appFn!.constName! == ``Nock.A)
+  -- an encoder of one argument, or the encoder of a unit over an encoder (`unitNoun f x`)
+  let enc (e : Lean.Expr) : Bool := (e.isApp && e.appFn!.isConst && !(e.appFn!.constName! == ``Nock.Noun.atom)
+    && !(e.appFn!.constName! == ``Nock.A)) || e.isAppOfArity ``Formalization.SkaModel.unitNoun 3
   let encVar (e : Lean.Expr) : Bool := enc e && e.appArg!.isFVar
   let hit (p : Lean.Expr → Bool) (e : Lean.Expr) : Bool :=
     (e.isAppOfArity ``Nock.slot? 2 && p e.appArg!) ||
@@ -277,6 +278,26 @@ elab "l2_rec " "(" tac:tacticSeq ")" : tactic => withMainContext do
     catch _ => s.restore
   throwError "l2_rec: no induction hypothesis rewrites the goal"
 
+open Lean Elab Tactic Meta in
+/-- **A link with side conditions, used where the run stands** (a line `rw` of `lemmas/Link/Lib/registry.txt`):
+rewrite the goal with the theorem `t` (its arguments fixed by the rewrite), then close each side condition by
+`tac`.  A `(by omega)` written in the term would run before the rewrite has fixed the numbers. -/
+elab "l2_rw " "(" t:term ")" " (" tac:tacticSeq ")" : tactic => withMainContext do
+  let goal ← getMainGoal
+  let others := (← getGoals).drop 1
+  let e ← elabTerm t none true
+  let r ← goal.rewrite (← goal.getType) e
+  let goal' ← goal.replaceTargetEq r.eNew r.eqProof
+  for m in r.mvarIds do
+    if ← m.isAssigned then continue
+    unless ← isProp (← m.getType) do continue
+    setGoals [m]
+    evalTactic tac
+    unless (← getGoals).isEmpty do throwError "l2_rw: a side condition of the link is left"
+  for m in r.mvarIds do
+    unless ← m.isAssigned do throwError "l2_rw: a value of the link is not fixed"
+  setGoals (goal' :: others)
+
 /-- A part of the subject that the bell knows to be there (a definite read of its knowledge) is there. -/
 theorem slot_some_of_den {st : Store} (hS : st.OK) {ax : Nat} {p : List Bool} {k : K} {x : Noun}
     (hp : axisPath ax = some p) (e : (K.slotD st p k).isSome = true) (hx : den st k x) :
@@ -291,7 +312,19 @@ a part of the noun `X` of a hypothesis `den st k X` (the context of the gate, th
 knowledge says that the part is there (`slot_some_of_den`, the test by evaluation), and it gets a name: the run
 goes on with `slot? n v = some y`, and what the bell knows of the part stays as a hypothesis on `y` (for the
 callee that is handed the part as its context: `den_fit` by `le_sound`).  (An inlined arm of an outer core is built on that core: `+cons-need`.) -/
-elab "l2_ctx" : tactic => withMainContext do
+elab "l2_ctx" : tactic => do
+  -- a context that an earlier step opened by the bell's knowledge (a hypothesis `ctx = C h t ∧ den .. h ∧ den ..
+  -- t` AS WRITTEN; no unification: `den` is not to be unfolded): the equation is substituted
+  let lctx ← withMainContext getLCtx
+  for d in lctx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if t.isAppOfArity ``And 2 && (t.getArg! 0).isAppOfArity ``Eq 3 && ((t.getArg! 0).getArg! 1).isFVar then
+      let sub ← (← getMainGoal).cases d.fvarId
+      replaceMainGoal (sub.map (·.mvarId)).toList
+      evalTactic (← `(tactic| try subst_vars))
+      break
+  withMainContext do
   let g ← stuckAt (← instantiateMVars (← getMainTarget))
   unless g.isAppOfArity ``Nock.slot? 2 do throwError "l2_ctx: the run does not stand at a read"
   let some n := (g.getArg! 0).nat? | throwError "l2_ctx: the axis is not a numeral"
@@ -317,7 +350,7 @@ elab "l2_ctx" : tactic => withMainContext do
     let h := mkIdent d.userName
     evalTactic (← `(tactic|
       (obtain ⟨y, hy, hyd⟩ := slot_some_of_den (mkStore_ok _) (ax := $(quote m)) (by rfl) (by rfl) $h:ident
-       simp only [nock_exec] at hy)))
+       try simp only [nock_exec] at hy)))
     return
   throwError "l2_ctx: no hypothesis about the context holds the variable"
 
