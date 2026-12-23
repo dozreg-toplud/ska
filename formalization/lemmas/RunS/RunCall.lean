@@ -144,6 +144,35 @@ def CallOp (pl : Pole) (a : Bell) (v : List Nat) (d : Nat) : Bool → Prop
   | false => pl = Pole.cal a v d ∨ (∃ n, pl = Pole.caf a v d n) ∨ ∃ k, pl = Pole.cam a v d k
   | true => ∃ s, v = [s] ∧ (pl = Pole.csl a s d ∨ (∃ n, pl = Pole.csf a s d n) ∨ ∃ k, pl = Pole.csm a s d k)
 
+/-- A call op is no `%hed` / `%tal` (track W, 2026-12-23, for the field `cel` of `BlkShape`). -/
+theorem CallOp.noSplit {pl : Pole} {a : Bell} {v : List Nat} {d : Nat} {md : Bool} (h : CallOp pl a v d md) :
+    splitOf pl = none := by
+  cases md with
+  | false => rcases h with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> rfl
+  | true =>
+    obtain ⟨s, rfl, h⟩ := h
+    rcases h with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> rfl
+
+/-- A call op defines its product register. -/
+theorem CallOp.dsts {pl : Pole} {a : Bell} {v : List Nat} {d : Nat} {md : Bool} (h : CallOp pl a v d md) :
+    opDsts [pl] = [d] := by
+  cases md with
+  | false => rcases h with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> rfl
+  | true =>
+    obtain ⟨s, rfl, h⟩ := h
+    rcases h with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> rfl
+
+theorem CallOp.bodyCel {pl : Pole} {a : Bell} {v : List Nat} {d : Nat} {md : Bool} (h : CallOp pl a v d md)
+    (s : GenSf TM) : BodyCel s [pl] :=
+  BodyCel.ofOps _ (OpsCel.of_noSplit (fun p hp => by rw [List.mem_singleton.1 hp]; exact h.noSplit))
+
+theorem CallOp.noPx {pl : Pole} {a : Bell} {v : List Nat} {d : Nat} {md : Bool} (h : CallOp pl a v d md)
+    {c : TM (Nat × List Nat)} (hd : HoonMap.get c d = none) : NoPx c (opDsts [pl]) := by
+  rw [h.dsts]
+  intro x hx
+  rw [List.mem_singleton.1 hx]
+  exact hd
+
 /-- The step of the block `[~ [op]~ %hop t]` for a call op with arguments, `%cal` or `%caf`, when its requests
 can be honoured and its argument registers hold nouns: the oracle's answer. -/
 theorem blockStep_call (O : Oracle σ) (scry : Noun) (pl : Pole) (a : Bell) (v : List Nat) (d o t : Nat)
@@ -188,8 +217,11 @@ theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s
     (pl : Pole) (bl : Bell) (v : List Nat) (hv : ∀ x ∈ v, x < s1.g.re)
     {md : Bool} (hpl : CallOp pl bl v pro md) (region : List Nat)
     (houts : HoonMap.get s1.soft out = none)
-    (houtb : ∀ b2, HoonMap.get s1.g.blocks out = some b2 → b2.par = []) :
+    (houtb : ∀ b2, HoonMap.get s1.g.blocks out = some b2 → b2.par = [])
+    (hpc : HoonMap.get s1.g.cond pro = none) :
     CallExt s1 (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) region := by
+  have hcl := hpl.bodyCel s1
+  have hnp := hpl.noPx hpc
   have ok3 : StOK (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) := by
     refine StOK_emit hok _ ?_ ?_ ?_
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact houts)
@@ -222,6 +254,7 @@ theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s
   exact
     { ok := ok3
       shape := fun hS => hS.emitHop hok.toLab _ rfl hout houtb
+        (hc := hcl) (hp := hnp)
       bo_le := Nat.le_succ _
       re_le := Nat.le_refl _
       frame := fun o ho => by

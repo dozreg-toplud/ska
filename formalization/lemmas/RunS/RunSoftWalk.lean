@@ -408,6 +408,21 @@ theorem WkS.ej {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
       rw [w.prep.blocks o]; cases HoonMap.get s.g.blocks o <;> rfl)
     (fun o => by rw [w.soft]; cases HoonMap.get s.soft o <;> rfl)
 
+/-- (BLK-CEL) after a law of the walk with soft labels (track W, 2026-12-23), as `Wk.blkCel`. -/
+theorem WkS.blkCel {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List (Nat × Need × Nat × Nat)} (w : WkS N P Q s s' L K R) (hok : StOK s)
+    (h : BlkCel s) {s2 : GenSf TM} (eb : s2.g.blocks = s'.g.blocks) (ec : s2.g.cond = s'.g.cond) : BlkCel s2 :=
+  h.wk (fun o => by rw [eb]; exact w.prep.blocks o) w.cel.1
+    (fun o p hp d hd => by rw [ec]; exact (w.dfs o p hp d hd).1) hok.defs hok.cond
+    (fun k hk => by rw [ec]; exact w.cond_old k hk) (fun k e hk => by rw [ec] at hk ⊢; exact w.cel.2 k e hk)
+
+/-- (BLK-SHAPE) after a law of the walk with soft labels. -/
+theorem BlkShape.wkS {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List (Nat × Need × Nat × Nat)} (h : BlkShape s) (hok : StOK s)
+    (w : WkS N P Q s s' L K R) {s2 : GenSf TM} (eb : s2.g.blocks = s'.g.blocks) (ec : s2.g.cond = s'.g.cond) :
+    BlkShape s2 :=
+  h.prepB w.prep eb (w.blkCel hok h.cel eb ec)
+
 /-- Nothing walked. -/
 theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM) :
     WkS N P Q s s [] (fun _ => []) (fun _ => []) := by
