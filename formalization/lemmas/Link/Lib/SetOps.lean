@@ -1,5 +1,5 @@
 import lemmas.Link.Lib.LSet
-import lemmas.Link.Lib.By
+import lemmas.Link.Lib.Sets
 import lemmas.Hoon.UniIn
 import lemmas.Hoon.SetFolds
 
@@ -15,6 +15,10 @@ November lemma (the Hoon's result is a set with these members) and the membershi
 operation (`canon_eq`).  One proof per arm, every instance.
 
 * `uniIn_l2`: `+uni:in`, the model's `HoonSet.uni`.
+* `putIn_l2`, `hasIn_l2`: `+put:in` (`HoonSet.put`) and `+has:in` (the membership in `toList`).  At `LS` these
+  are the statements of helper k2's `ls_putIn_l2`, `ls_hasIn_l2` (`lemmas/Link/Mold/LookSet.lean`, a file that
+  imports this directory): here they are generic, and visible wherever `lemmas.Link.Lib.All` is imported.
+* `silt_cs_ls`, `siltLS_l2`: `+silt` at the look sets (`silt_l2` of `Sets.lean` is at `CSet`).
 * `runIn_l2`: `+run:in` with a gate on atoms, the model's `setRun F` (`lemmas/Run/Model/Ska/CompModel.lean`).
   The gate's own link is a hypothesis asked ONLY AT THE MEMBERS (the gate of `+from-sure` is
   `|=(x=@ (peg axe x))`, which crashes at 0).  The loop for such a gate (`run_in_loop_on`, `run_in_gate_on`) is
@@ -163,9 +167,81 @@ theorem runIn_l2 (lib : Lib) {S : Type} [HoonSet S] [CanonSet S] (F : Nat → Na
   obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hx
   exact nock_of_minkR (hf k hk (A 0) [])
 
+/-! ## `+put:in`, `+has:in`, and `+silt` across the instances -/
+
+/-- **`+put:in`** on a set of atoms: the model's `HoonSet.put`. -/
+theorem putIn_l2 (lib : Lib) {S : Type} [HoonSet S] [CanonSet S] (s : S) (x : Nat) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C in.put.battery (C (A x) (C in.battery (C (HoonSet.toNoun s) layer2)))) in.put.battery
+      = some (Tone.zero (HoonSet.toNoun (HoonSet.put s x))) := by
+  obtain ⟨out, hp, hs, hh⟩ := putInF_spec mugF (HoonSet.toNoun s) (A x) (CanonSet.set s)
+  have e : out = HoonSet.toNoun (HoonSet.put s x) := canon_eq _ hs (fun kn => by
+    rw [hh, CanonSet.mem]
+    constructor
+    · rintro (rfl | ⟨k, hk, rfl⟩)
+      · exact ⟨x, (HoonSet.mem_put s x x).2 (Or.inl rfl), rfl⟩
+      · exact ⟨k, (HoonSet.mem_put s x k).2 (Or.inr hk), rfl⟩
+    · rintro ⟨k, hk, rfl⟩
+      rcases (HoonSet.mem_put s x k).1 hk with rfl | h
+      · exact Or.inl rfl
+      · exact Or.inr ⟨k, h, rfl⟩)
+  subst e
+  exact minkR_of_nock lib gul tr (put_in_gate layer2 gorIn_morIn_layer2 _ _ _ hp)
+
+/-- **`+has:in`** on a set of atoms: the membership in `HoonSet.toList`. -/
+theorem hasIn_l2 (lib : Lib) {S : Type} [HoonSet S] [CanonSet S] (s : S) (x : Nat) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C in.has.battery (C (A x) (C in.battery (C (HoonSet.toNoun s) layer2)))) in.has.battery
+      = some (Tone.zero (flag (decide (x ∈ HoonSet.toList s)))) := by
+  obtain ⟨t, ht, hiff⟩ := hasInF_spec mugF (HoonSet.toNoun s) (A x) (CanonSet.set s)
+  have e : t = decide (x ∈ HoonSet.toList s) := by
+    rw [Bool.eq_iff_iff, hiff, CanonSet.mem, decide_eq_true_iff]
+    constructor
+    · rintro ⟨k, hk, e⟩
+      cases e
+      exact hk
+    · intro h
+      exact ⟨x, h, rfl⟩
+  subst e
+  have h := has_in_gate layer2 gorIn_morIn_layer2.1 _ _ _ ht
+  have e : ∀ b : Bool, loob b = flag b := by intro b; cases b <;> rfl
+  rw [e] at h
+  exact minkR_of_nock lib gul tr h
+
+theorem mem_foldl_put_empty {S : Type} [HoonSet S] (l : List Nat) (y : Nat) :
+    y ∈ HoonSet.toList (l.foldl HoonSet.put (HoonSet.empty : S)) ↔ y ∈ l := by
+  rw [mem_foldl_put]
+  have := HoonSet.mem_empty (S := S) y
+  simp [this]
+
+/-- The set of a list is ONE noun at every instance. -/
+theorem foldl_put_canon {S T : Type} [HoonSet S] [CanonSet S] [HoonSet T] [CanonSet T] (l : List Nat) :
+    HoonSet.toNoun (l.foldl HoonSet.put (HoonSet.empty : S))
+      = HoonSet.toNoun (l.foldl HoonSet.put (HoonSet.empty : T)) :=
+  canon_eq _ (CanonSet.set _) (fun kn => by
+    rw [CanonSet.mem]
+    constructor
+    · rintro ⟨k, hk, rfl⟩
+      exact ⟨k, (mem_foldl_put_empty l k).2 ((mem_foldl_put_empty l k).1 hk), rfl⟩
+    · rintro ⟨k, hk, rfl⟩
+      exact ⟨k, (mem_foldl_put_empty l k).2 ((mem_foldl_put_empty l k).1 hk), rfl⟩)
+
+/-- The product of `silt_l2` (at `CSet`) is the noun of the look set of the list. -/
+theorem silt_cs_ls (l : List Nat) :
+    HoonSet.toNoun (l.foldl HoonSet.put (HoonSet.empty : CSet))
+      = HoonSet.toNoun (l.foldl HoonSet.put (HoonSet.empty : LS)) := foldl_put_canon l
+
+/-- **`+silt`** on a list of atoms, at the look sets. -/
+theorem siltLS_l2 (lib : Lib) (l : List Nat) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C silt.battery (C (listNoun A l) layer2)) silt.battery
+      = some (Tone.zero (HoonSet.toNoun (l.foldl HoonSet.put (HoonSet.empty : LS)))) := by
+  rw [← silt_cs_ls]
+  exact silt_l2 lib l gul tr
+
 #print axioms canon_eq
 #print axioms uniIn_l2
 #print axioms runIn_l2
+#print axioms putIn_l2
+#print axioms hasIn_l2
+#print axioms siltLS_l2
 
 end Link
 end Formalization

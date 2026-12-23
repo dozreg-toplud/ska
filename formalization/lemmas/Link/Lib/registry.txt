@@ -117,3 +117,23 @@ s15/skip | Pill.skip.battery | rw | skip_l2 lib _ _ (by first | rfl | assumption
 # model's `HoonSet.uni`.  `+run:in` (`runIn_l2`, the model's `setRun F`) takes a gate, linked at the members
 # only: NOT registered.
 s15/in/uni | Pill.in.uni.battery | simp | uniIn_l2
+# `+put:in` and `+has:in` on a set of atoms, generic as `+uni:in` (SetOps.lean).  At `LS` they are the statements of
+# helper k2's `ls_putIn_l2`, `ls_hasIn_l2` (lemmas/Link/Mold/LookSet.lean), here visible wherever Lib.All is.
+# `+silt` at the look sets: `siltLS_l2`, and `silt_cs_ls` (the product of `silt_l2`, at `CSet`, is the noun of the
+# look set of the list): NOT in the line of `Pill.silt.battery` above; track PIL says which form it reads.
+s15/in/put | Pill.in.put.battery | simp | putIn_l2
+s15/in/has | Pill.in.has.battery | simp | hasIn_l2
+# The plain arms of `by` (lemmas/Link/Lib/MapOps.lean), each at the map of the compiler model (`TreapMap mugF ν`
+# under `HoonMap.toNoun f`, the operations of `HoonMap`) and at a map of the driver (`FinMap κ ν` under
+# `Treap.toNoun f`, keys `TKey.enc k`, the operations of `Treap`; the names ending in `T`).  `+gut` takes ANY noun
+# as the default and gives `((get m k).map f).getD d`; `gut_enc` / `gutT_enc` (equations of the model) turn that
+# into `f ((get m k).getD d)` where the default is an encoding.  `+gas:by`: the pairs put in order.
+s15/by/get | Pill.by.get.battery | simp | getBy_l2, getByT_l2
+s15/by/has | Pill.by.has.battery | simp | hasBy_l2, hasByT_l2
+s15/by/gut | Pill.by.gut.battery | simp | gutBy_l2, gutByT_l2, gut_enc, gutT_enc
+s15/by/del | Pill.by.del.battery | simp | delBy_l2, delByT_l2
+s15/by/gas | Pill.by.gas.battery | simp | gasBy_l2, gasByT_l2
+# NOT registered, in MapOps.lean: `putByT_l2`, `gotByT_l2` (the driver's twins of `putBy_l2`, `gotBy_l2`, whose
+# entries are track PIL's in l2gen.py) and `uniBy_l2` / `uniByT_l2` (`+uni:by`: no model function is named at its
+# callers, the link is for any map `u` with the lookups of the union, `∀ k, get u k = (get b k).orElse fun _ =>
+# get a k`, a side condition).
