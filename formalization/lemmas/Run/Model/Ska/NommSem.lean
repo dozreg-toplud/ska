@@ -4,6 +4,7 @@ import lemmas.Run.Model.Ska.Contract
 import lemmas.Run.Model.Ska.Interp
 import lemmas.Run.Model.Ska.Mink
 import lemmas.Run.Model.Ska.Types
+import lemmas.Run.Model.Ska.FuelSame
 import lemmas.Run.Model.Spec
 
 /-! Definitions moved from `lemmas/Ska/NommSem.lean` by `tools/run/split.py` (track RN1, 2026-12-10): the declarations that
@@ -120,10 +121,12 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
       (∀ x gul g, P x → Mink lib gul [] x c (Tone.zero g) → g = bl.fol) →
       Annot lib code P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k)))
   /-- An inlined call of the formula `g`: the formula-formula `c` is dropped,
-  so it must return `g` on every subject. -/
+  so it must return `g` on every subject, at the same fuels on every subject
+  ((FUEL-SAME): the Hoon drops it only behind `+safe-fol-fol`). -/
   | inline {P b c g p q} : Annot lib code P b p →
       (∀ x gul, P x → Mink lib gul [] x c (Tone.zero g)) →
       Annot lib code (Img lib P b) g q →
+      FuelSame lib P c →
       Annot lib code P (n3 (A 2) b c) (Nomm.n7 p q)
   | n3 {P b p} : Annot lib code P b p → Annot lib code P (n2 (A 3) b) (Nomm.n3 p)
   | n4 {P b p} : Annot lib code P b p → Annot lib code P (n2 (A 4) b) (Nomm.n4 p)
@@ -156,10 +159,13 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
   The bell is that of the call `[%2 [%0 1] %0 2]` on the product of the trap
   formula `h` (Hoon 2700 to 2710), so the two last premises read as those of
   `direct` at `b := slot 1`, `c := slot 2`: every product of `h` fits the
-  bell's sock, and it is a cell whose head is the bell's formula. -/
+  bell's sock, and it is a cell whose head is the bell's formula.  The last
+  premise: the bell's formula is a cell (`+fol-loop` makes the bell only behind
+  `?=(^ data.sock.prod.f)`, and `+validate-bell` asserts it). -/
   | mean {P h f p q b k} : Annot lib code P h p → Annot lib code P f q → (∃ nb, code b = some nb) →
       (∀ x gul y, P x → Mink lib gul [] x h (Tone.zero y) → Fits b.less y) →
       (∀ x gul y, P x → Mink lib gul [] x h (Tone.zero y) → ∃ t, y = C b.fol t) →
+      (∃ a c, b.fol = C a c) →
       Annot lib code P (n3 (A 11) (C (A Tag.mean) h) f) (Nomm.mean p b q f k)
   | n12 {P b c p q} : Annot lib code P b p → Annot lib code P c q →
       Annot lib code P (n3 (A 12) b c) (Nomm.n12 p q)
@@ -167,22 +173,29 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
   which `+eval-top` gives to `+mink`. -/
   | bare {P f} : isBare f = true → Annot lib code P f (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) none)
   /-- `[11 [%memo h] f]` with a safe clue: the call of `f` on the subject,
-  `[2 [0 1] 1 f]`, memoized.  The clue is dropped, so it must return. -/
+  `[2 [0 1] 1 f]`, memoized.  The clue is dropped, so it must return, at the
+  same fuels on every subject ((FUEL-SAME)). -/
   | memo {P h f nm} : (∀ x gul, P x → ∃ c, Mink lib gul [] x h (Tone.zero c)) →
       Annot lib code P (n3 (A 2) (slot 1) (quote f)) nm →
+      FuelSame lib P h →
       Annot lib code P (n3 (A 11) (C (A Tag.memo) h) f) nm
   /-- The default case of `fol-loop`: a crash, for formulas on which `+mink`
   crashes at once. -/
   | crash {P f} : CrashesAtOnce lib f → Annot lib code P f (Nomm.n0 0)
   /-- A computation that `+know` folds: the formula returns `v` on every
-  subject, so its nomm is the literal. -/
-  | fold {P f v} : (∀ x gul, P x → Mink lib gul [] x f (Tone.zero v)) → Annot lib code P f (Nomm.n1 v)
+  subject, at the same fuels on every subject ((FUEL-SAME)), so its nomm is
+  the literal. -/
+  | fold {P f v} : (∀ x gul, P x → Mink lib gul [] x f (Tone.zero v)) → FuelSame lib P f →
+      Annot lib code P f (Nomm.n1 v)
   /-- A `%6` whose condition returns `0` on every subject: `+know` keeps the
-  nomm of the branch taken. -/
+  nomm of the branch taken.  The dropped condition returns at the same fuels
+  on every subject ((FUEL-SAME)). -/
   | six0 {P b c d q} : (∀ x gul, P x → Mink lib gul [] x b (Tone.zero (A 0))) → Annot lib code P c q →
+      FuelSame lib P b →
       Annot lib code P (n4 (A 6) b c d) q
   /-- A `%6` whose condition returns `1` on every subject. -/
   | six1 {P b c d r} : (∀ x gul, P x → Mink lib gul [] x b (Tone.zero (A 1))) → Annot lib code P d r →
+      FuelSame lib P b →
       Annot lib code P (n4 (A 6) b c d) r
   /-- `[8 b c]` whose pushed subject `+know` folded to a literal (`r`, for
   `[0 1]`). -/

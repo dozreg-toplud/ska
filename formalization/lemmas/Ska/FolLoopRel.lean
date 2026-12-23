@@ -402,8 +402,9 @@ theorem rgood_call (hT : RTab lib code tab) (hwf : WellFormed bus) (IH : GoRGood
         have hWf : ∀ q, (distribute Cape.yes f.prod.src).Has q → W.Has q := fun q hq =>
           hW q (hM _ _ _ _ _ _ _ _ hi q (by show (Ca.uni _ _).Has q; rw [uni_has]; exact Or.inr hq))
         have Gi := IH _ _ _ _ _ _ _ _ hi hW
-        refine RGood.of_plain (Annot.inline Gs.annot ?_ (Gi.annot.mono (rsub_img Gs.prod))) ?_ rfl rfl rfl
+        refine RGood.of_plain (Annot.inline Gs.annot ?_ (Gi.annot.mono (rsub_img Gs.prod)) ?_) ?_ rfl rfl rfl
         · exact fun x gul hx => Gf.sff hin.2.2.2 _ hfp hWf x gul hx
+        · exact Bake.annot_sff_fuel Gf.annot hin.2.2.2 fun x gul hx => ⟨_, Gf.sff hin.2.2.2 _ hfp hWf x gul hx⟩
         · intro X' x gul p hx hm
           obtain ⟨y, g, m1, m2, m3⟩ := mink_inv_n2 hm
           rw [hg hWf X' x gul g hx m2] at m3
@@ -613,7 +614,7 @@ theorem rp_arm_cell {bus : Sock} {W : Cape} {a : Anno} {X' y F : Noun} (h : RP b
     simp only [slotO, List.append_nil, Option.bind_some, slotAtPath, Option.some.injEq] at hk
     exact ⟨t, by rw [hk]⟩
 
-theorem rgood_op11d (IH : GoRGood lib code bus W go) (hM : GoMono go) (hA : GoArm go) {tag : Nat}
+theorem rgood_op11d (IH : GoRGood lib code bus W go) (hM : GoMono go) (hA : GoArm go) (hS : GoSafN go) {tag : Nat}
     {h1 h2 f : Noun}
     (hs : shape fol = Shape.op11d tag h1 h2 f)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) (hW : WCov W gen') :
@@ -633,7 +634,7 @@ theorem rgood_op11d (IH : GoRGood lib code bus W go) (hM : GoMono go) (hA : GoAr
     obtain ⟨dh, _, mh⟩ := Gh.saf hsaf
     have hret : ∀ x gul, ∃ c, Mink lib gul [] x (C h1 h2) (Tone.zero c) := fun x gul => ⟨dh, mh x gul⟩
     exact G'.transfer (fun x gul p => mink_memo_iff (hret x gul))
-      (Annot.memo (fun x gul _ => hret x gul) G'.annot)
+      (Annot.memo (fun x gul _ => hret x gul) G'.annot (Bake.annot_safe_fuel Gh.annot (hS _ _ _ _ _ _ _ _ hh1 hsaf)))
   · simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨⟨arm, g2⟩, ha, ⟨fr, g3⟩, hf1, rfl, rfl⟩ := h
     have Gf := IH _ _ _ _ _ _ _ _ hf1 hW
@@ -689,7 +690,12 @@ theorem rgood_op11d (IH : GoRGood lib code bus W go) (hM : GoMono go) (hA : GoAr
         have R := Gh.prod X' x gul y hx hm
         exact ⟨harm.1 y ⟨X', R⟩, rp_arm_cell R hpl fun r hr => hW2 r (hwa r hr)⟩
       refine ⟨Annot.mean Gh.annot Gf.annot (Gco.annot.n2_code hn)
-        (fun x gul y hx hm => (htrap x gul y hx hm).1) (fun x gul y hx hm => (htrap x gul y hx hm).2),
+        (fun x gul y hx hm => (htrap x gul y hx hm).1) (fun x gul y hx hm => (htrap x gul y hx hm).2)
+        (by
+          obtain ⟨fa, fb, hp2⟩ := meanArm_pull ha
+          have e := hpl.symm.trans hp2
+          simp only [Option.some.injEq, Sock.mk.injEq, true_and] at e
+          exact ⟨fa, fb, e⟩),
         hprod, hsaf, ?_, ?_⟩
       · intro hn x gul hx
         simp only [safeNomm, Bool.and_eq_true] at hn
@@ -843,7 +849,7 @@ theorem folLoop_rgood {lib : Lib} {code : Bell → Option Nomm} {tab : Tab} {bus
     by_cases hp : p = Tag.bare
     · exact rgood_bare IH hs hp h hW
     · exact rgood_op11s_plain IH hs hp h hW
-  | op11d tag h1 h2 f => exact rgood_op11d IH hM (goArm_folLoopF tab m) hs h hW
+  | op11d tag h1 h2 f => exact rgood_op11d IH hM (goArm_folLoopF tab m) (goSafN_folLoopF tab m) hs h hW
   | op11c x y h1 h2 f => exact rgood_op11c IH hs h hW
   | op12 a b q => exact rgood_op12 IH hM hs h hW
   | other => exact rgood_other hs h

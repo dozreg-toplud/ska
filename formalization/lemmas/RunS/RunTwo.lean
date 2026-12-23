@@ -64,9 +64,9 @@ theorem annot_two {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} {
   | indirect hb hc => intro e; cases e; exact ⟨⟨_, hb⟩, ⟨_, hc⟩⟩
   | bare _ => intro e; cases e; exact ⟨⟨_, Annot.n0⟩, ⟨_, Annot.n1⟩⟩
   | bareLit _ _ => intro e; cases e; exact ⟨⟨_, Annot.n1⟩, ⟨_, Annot.n1⟩⟩
-  | memo _ _ ih => exact ih
-  | six0 _ _ ih => exact ih
-  | six1 _ _ ih => exact ih
+  | memo _ _ _hfs ih => exact ih
+  | six0 _ _ _hfs ih => exact ih
+  | six1 _ _ _hfs ih => exact ih
   | _ => intro e; cases e
 
 /-- `Fits` of an indirect call gives `Fits` of its two parts on the same subject. -/

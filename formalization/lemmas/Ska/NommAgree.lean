@@ -248,7 +248,7 @@ theorem two_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
     subst hgf
     simp only [hcode, Option.bind_some]
     exact IH (hc bl nb hcode) hfit e2
-  | inline hp htot hq =>
+  | inline hp htot hq _hfs =>
     rename_i g p' q'
     simp only [nommStep]
     refine ev_tbind (fun _ e1 => IH hp hP e1) (fun y r2 hxy e1 => ?_) hrun'
@@ -265,7 +265,7 @@ theorem two_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
     refine ⟨0, fun _ _ => ?_⟩
     simp only [nommStep]
     rfl
-  | fold hv =>
+  | fold hv _hfs =>
     cases mink_det_zero (hv x gul hP) hrun
     exact ⟨0, fun _ _ => rfl⟩
   | bareLit hb => simp [isBare] at hb
@@ -317,7 +317,7 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     subst hgf
     simp only [hcode, Option.bind_some]
     exact IH (hc bl nb hcode) hfit h2
-  | inline hA1 htot hA2 =>
+  | inline hA1 htot hA2 _hfs =>
     rename_i b c g p q
     simp only [minkStep] at h
     simp only [nommStep]
@@ -395,7 +395,7 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     simp only [slot?_one, tbind_zero]
     rw [show nommF lib gul code (k + 1) t x (Nomm.n1 f) = some (Tone.zero f) from rfl, tbind_zero]
     exact minkF_le lib gul (by omega) _ _ _ _ h0
-  | @memo _ hh f' nm' htot hA1 =>
+  | @memo _ hh f' nm' htot hA1 _hfs =>
     have hst : stopTag Tag.memo = false := by decide
     simp only [minkStep, hst, Bool.false_eq_true, if_false] at h
     have hf : minkF lib gul n t x f' = some r := by
@@ -461,10 +461,10 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     refine ⟨0, fun _ _ => ?_⟩
     simp only [nommStep]
     rfl
-  | fold hv =>
+  | fold hv _hfs =>
     cases mink_det_zero (hv x gul hP) h0
     exact ⟨0, fun _ _ => rfl⟩
-  | six0 hb hA2 =>
+  | six0 hb hA2 _hfs =>
     simp only [minkStep] at h
     show Ev (fun m => nommF lib gul code (m + 1) t x _) r
     rcases tbind_eq_some h with ⟨v, hv, h1⟩ | ⟨hv, hnz⟩
@@ -472,7 +472,7 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
       obtain ⟨m0, e⟩ := IH hA2 hP h1
       exact ⟨m0, fun m hm => e (m + 1) (by omega)⟩
     · exact absurd (mink_det_zero (hb x gul hP) hv) (hnz _)
-  | six1 hb hA2 =>
+  | six1 hb hA2 _hfs =>
     simp only [minkStep] at h
     show Ev (fun m => nommF lib gul code (m + 1) t x _) r
     rcases tbind_eq_some h with ⟨v, hv, h1⟩ | ⟨hv, hnz⟩
@@ -585,7 +585,7 @@ theorem two_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
     subst hgf
     simp only [hcode, Option.bind_some] at h2
     exact IH (hc bl nb hcode) hfit h2
-  | inline hA1 htot hA2 =>
+  | inline hA1 htot hA2 _hfs =>
     rename_i g p q
     simp only [nommStep] at h
     simp only [minkStep]
@@ -611,7 +611,7 @@ theorem two_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
     have e : minkF lib gul (n + 1) t x (n3 (A 2) b c) = some (Tone.two t) := e0 (n + 1) (by omega)
     rw [minkF_succ_eq] at e
     exact e
-  | fold hv =>
+  | fold hv _hfs =>
     simp only [nommStep, Option.some.injEq] at h
     subst h
     exact Ev.of_mink_nil (hv x gul hP)
@@ -663,7 +663,7 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     subst hgf
     simp only [hcode, Option.bind_some] at h2
     exact IH (hc bl nb hcode) hfit h2
-  | inline hA1 htot hA2 _ih1 _ih2 =>
+  | inline hA1 htot hA2 _hfs _ih1 _ih2 =>
     intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
     rename_i b c g p q
     simp only [nommStep] at h
@@ -771,7 +771,7 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     simp only [minkStep]
     exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
       (fun _ _ _ h3 => by cases h3; exact Ev.const _) h1) h
-  | mean hA1 hA2 _ _ _ _ih1 _ih2 =>
+  | mean hA1 hA2 _ _ _ _hfc _ih1 _ih2 =>
     intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
     have hst : stopTag Tag.mean = true := by decide
     simp only [nommStep] at h
@@ -806,7 +806,7 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
       show Ev (fun n => minkF lib gul (n + 1) t x f') r
       obtain ⟨m0, e0⟩ := Ev.minkF h
       exact ⟨m0, fun n hn => e0 (n + 1) (by omega)⟩
-  | @memo _ hh f' nm' htot hA1 _ih1 =>
+  | @memo _ hh f' nm' htot hA1 _hfs _ih1 =>
     intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
     obtain ⟨m0, e0⟩ := two_bwd lib gul code hc m IH hA1 hP h0
     have hst : stopTag Tag.memo = false := by decide
@@ -836,13 +836,13 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     have e : minkF lib gul (n + 1) t x f' = some (Tone.two t) := e0 (n + 1) (by omega)
     rw [minkF_succ_eq] at e
     exact e
-  | fold hv =>
+  | fold hv _hfs =>
     intro hP h
     rw [nommF_n1, Option.some.injEq] at h
     subst h
     obtain ⟨k, hk⟩ := hv x gul hP
     exact Ev.minkF (mink_t_of_nil_zero t hk)
-  | six0 hb _ ih2 =>
+  | six0 hb _ _hfs ih2 =>
     intro hP h
     obtain ⟨m2, e2⟩ := ih2 t x r hP h
     obtain ⟨k, hk⟩ := hb x gul hP
@@ -852,7 +852,7 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     rw [minkF_succ_eq]; simp only [minkStep]
     rw [minkF_le lib gul (show k ≤ n' by omega) _ _ _ _ (mink_t_of_nil_zero t hk), tbind_zero]
     exact e2 n' (by omega)
-  | six1 hb _ ih2 =>
+  | six1 hb _ _hfs ih2 =>
     intro hP h
     obtain ⟨m2, e2⟩ := ih2 t x r hP h
     obtain ⟨k, hk⟩ := hb x gul hP

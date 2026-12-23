@@ -36,6 +36,7 @@ inductive AnnotS (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) →
   | inline {P b c g p q} : AnnotS lib code P b p →
       (∀ x gul, P x → Mink lib gul [] x c (Tone.zero g)) →
       AnnotS lib code (Img lib P b) g q →
+      FuelSame lib P c →
       AnnotS lib code P (n3 (A 2) b c) (Nomm.n7 p q)
   | n3 {P b p} : AnnotS lib code P b p → AnnotS lib code P (n2 (A 3) b) (Nomm.n3 p)
   | n4 {P b p} : AnnotS lib code P b p → AnnotS lib code P (n2 (A 4) b) (Nomm.n4 p)
@@ -61,18 +62,23 @@ inductive AnnotS (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) →
   | mean {P h f p q b k} : AnnotS lib code P h p → AnnotS lib code P f q → (∃ nb, code b = some nb) →
       (∀ x gul y, P x → Mink lib gul [] x h (Tone.zero y) → Fits b.less y) →
       (∀ x gul y, P x → Mink lib gul [] x h (Tone.zero y) → ∃ t, y = C b.fol t) →
+      (∃ a c, b.fol = C a c) →
       AnnotS lib code P (n3 (A 11) (C (A Tag.mean) h) f) (Nomm.mean p b q f k)
   | n12 {P b c p q} : AnnotS lib code P b p → AnnotS lib code P c q →
       AnnotS lib code P (n3 (A 12) b c) (Nomm.n12 p q)
   | bare {P f} : isBare f = true → AnnotS lib code P f (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) none)
   | memo {P h f nm} : (∀ x gul, P x → ∃ c, Mink lib gul [] x h (Tone.zero c)) →
       AnnotS lib code P (n3 (A 2) (slot 1) (quote f)) nm →
+      FuelSame lib P h →
       AnnotS lib code P (n3 (A 11) (C (A Tag.memo) h) f) nm
   | crash {P f} : CrashesAtOnce lib f → AnnotS lib code P f (Nomm.n0 0)
-  | fold {P f v} : (∀ x gul, P x → Mink lib gul [] x f (Tone.zero v)) → AnnotS lib code P f (Nomm.n1 v)
+  | fold {P f v} : (∀ x gul, P x → Mink lib gul [] x f (Tone.zero v)) → FuelSame lib P f →
+      AnnotS lib code P f (Nomm.n1 v)
   | six0 {P b c d q} : (∀ x gul, P x → Mink lib gul [] x b (Tone.zero (A 0))) → AnnotS lib code P c q →
+      FuelSame lib P b →
       AnnotS lib code P (n4 (A 6) b c d) q
   | six1 {P b c d r} : (∀ x gul, P x → Mink lib gul [] x b (Tone.zero (A 1))) → AnnotS lib code P d r →
+      FuelSame lib P b →
       AnnotS lib code P (n4 (A 6) b c d) r
   | n8g {P b c p r q} : AnnotS lib code P b p → AnnotS lib code P (slot 1) r →
       AnnotS lib code (Img8 lib P b) c q →
@@ -96,7 +102,7 @@ theorem AnnotS.toAnnot {lib : Lib} {code : Bell → Option Nomm} {P f nm}
   | n1 => exact Annot.n1
   | indirect _ _ i1 i2 => exact Annot.indirect i1 i2
   | direct _ _ hc hy hg _ i1 i2 => exact Annot.direct i1 i2 hc hy hg
-  | inline _ ht _ i1 i2 => exact Annot.inline i1 ht i2
+  | inline _ ht _ hf i1 i2 => exact Annot.inline i1 ht i2 hf
   | n3 _ i => exact Annot.n3 i
   | n4 _ i => exact Annot.n4 i
   | n5 _ _ i1 i2 => exact Annot.n5 i1 i2
@@ -108,14 +114,14 @@ theorem AnnotS.toAnnot {lib : Lib} {code : Bell → Option Nomm} {P f nm}
   | n11s _ i => exact Annot.n11s i
   | n11d _ _ i1 i2 => exact Annot.n11d i1 i2
   | n11c _ _ i1 i2 => exact Annot.n11c i1 i2
-  | mean _ _ hb hl hc i1 i2 => exact Annot.mean i1 i2 hb hl hc
+  | mean _ _ hb hl hc hfc i1 i2 => exact Annot.mean i1 i2 hb hl hc hfc
   | n12 _ _ i1 i2 => exact Annot.n12 i1 i2
   | bare hb => exact Annot.bare hb
-  | memo hh _ i => exact Annot.memo hh i
+  | memo hh _ hf i => exact Annot.memo hh i hf
   | crash hc => exact Annot.crash hc
-  | fold hf => exact Annot.fold hf
-  | six0 hb _ i => exact Annot.six0 hb i
-  | six1 hb _ i => exact Annot.six1 hb i
+  | fold hf hs => exact Annot.fold hf hs
+  | six0 hb _ hf i => exact Annot.six0 hb i hf
+  | six1 hb _ hf i => exact Annot.six1 hb i hf
   | n8g _ _ _ i1 i2 i3 => exact Annot.n8g i1 i2 i3
   | n8l hb _ i => exact Annot.n8l hb i
   | bareLit hb hd => exact Annot.bareLit hb hd
