@@ -46,14 +46,14 @@ s15/sort | Pill.sort.battery | simp | sortGth_l2
 # The door `by` on the map of the compiler model (`TreapMap mugF`): `+key:by` gives the pill's set of atoms with
 # the keys (`keySetC m`), `+wyt:by` the number of keys (`(HoonMapKeys.keys m).length`).
 s15/by/key | Pill.by.key.arm | simp | keyBy_l2
-s15/by/wyt | Pill.by.wyt.arm | simp | wytBy_l2, wytIn_l2, wytInT_l2
+s15/by/wyt | Pill.by.wyt.arm | simp | wytBy_l2, wytIn_l2
 # Gate-taking, in the shape of `roll_l2` (the gate's own link is a hypothesis), NOT registered, in
 # lemmas/Link/Lib/Higher.lean: `turnT_l2` (total gate), `turnM_l2` (partial gate), `murn_l2`, `spin_l2` (a gate
 # with a state; the model is `Hoon.spinT`, `spinT_mapM` reads it as `List.mapM` in `StateT σ Option`).
 # `+silt` on a list of atoms: the items put in order into the empty `CSet`; `+wyt:in` is the formula of `+wyt:by`
 # (the line above).  All 29 + 1 BATTERY names of this file are the names the generator's own table
 # (`pilltab.lean_names` over lemmas/Pill) gives to those formulas, each the only name of its node.
-s15/silt | Pill.silt.battery | simp | silt_l2, siltT_l2
+s15/silt | Pill.silt.battery | simp | silt_l2
 # `+malt` (lemmas/Link/Lib/Sets.lean, `malt_l2`): on a list of pairs with atom keys.  The names `malt.battery`,
 # `molt.arm`, `molt.battery` of lemmas/Pill and this line were added by track PIL (2026-12-23, after LIB's hand-back).
 s15/malt | Pill.malt.battery | simp | malt_l2
@@ -139,9 +139,10 @@ s15/by/gas | Pill.by.gas.battery | simp | gasBy_l2, gasByT_l2
 # get a k`, a side condition).
 # The arms of `in` on a SET OF THE DRIVER (lemmas/Link/Lib/TSet.lean): `FinMap κ Unit` under `Treap.setNoun`, keys
 # `TKey.enc k`, the operations of the class `Treap` (`Treap.has`, `Treap.ins`, `Treap.del`, `Treap.dif`,
-# `Treap.silt`, `Treap.wyt`, `Treap.tap`; `+gas:in` is `l.foldl Treap.ins s`).  `putInT_l2`, `hasInT_l2`,
-# `wytInT_l2`, `siltT_l2` are added to the lines of their batteries above.  NOT registered: `tapInT_l2` (the line of
-# `Pill.by.tap.arm` is helper k2's, consumed: track PIL adds the name there), `uniInT_l2` and `intInT_l2` (the
+# `Treap.silt`, `Treap.wyt`, `Treap.tap`; `+gas:in` is `l.foldl Treap.ins s`).  `putInT_l2`, `hasInT_l2` are in
+# the lines of their batteries above (new lines of run two).  NOT registered, for track PIL to add to the lines its
+# script reads (ruled by the coordinator, 2026-12-23): `wytInT_l2` (line of `Pill.by.wyt.arm`), `siltT_l2` (line
+# of `Pill.silt.battery`), `tapInT_l2` (line of `Pill.by.tap.arm`).  Not registered either: `uniInT_l2`, `intInT_l2` (the
 # class `Treap` has no union and no intersection: the link is for any set `u` with the members, a side condition
 # `∀ k, Treap.has u k = (Treap.has a k || Treap.has b k)`, resp. `&&`).
 s15/in/del | Pill.in.del.battery | simp | delInT_l2
