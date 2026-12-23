@@ -25,6 +25,8 @@ the header of `FinQRetInv.lean`).
 -/
 
 namespace Formalization
+variable {gul : Noun}
+
 namespace SkaModel
 namespace QRet
 
@@ -81,16 +83,16 @@ theorem tabOK_tabX {lib : Lib} {L : LongB M} (hB : InvB lib L) {j : JX M R} (hfl
 `+inlined`. -/
 theorem sureOfSweep_tabX {L : LongB M} (hK : InvK libT L) {fS : SccFuel M} {j : JX M R}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
-    (hT : SccT L.code (sccX fS L sccs scc)) : SureOfSweep (tabX fS L j sccs scc inl) :=
-  sureOfSweep_of (codeOKS_tabX hK fS j sccs scc inl).toCodeOK (sockNorm_tabX hK.invB fS j sccs scc inl)
+    (hT : SccT L.code (sccX fS L sccs scc)) : SureOfSweep (gul := gul) (tabX fS L j sccs scc inl) :=
+  sureOfSweep_of (gul := gul) (codeOKS_tabX hK fS j sccs scc inl).toCodeOK (sockNorm_tabX hK.invB fS j sccs scc inl)
     (inlAnnot_tabX hK hi hT)
 
 /-- **(SURE-OF) of a final compile at the table of the driver.** -/
 theorem sureOfDone_tabX {L : LongB M} (hK : InvK libT L) {fS : SccFuel M} {j : JX M R}
     (hfl : FlagsOK L.code j.flags)
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
-    (hT : SccT L.code (sccX fS L sccs scc)) : SureOfDone (tabX fS L j sccs scc inl) :=
-  sureOfDone_of_stat (hotOK_tabX fS L j sccs scc inl) (tabOK_tabX hK.invB hfl fS sccs scc inl)
+    (hT : SccT L.code (sccX fS L sccs scc)) : SureOfDone (gul := gul) (tabX fS L j sccs scc inl) :=
+  sureOfDone_of_stat (gul := gul) (hotOK_tabX fS L j sccs scc inl) (tabOK_tabX hK.invB hfl fS sccs scc inl)
     (sureOfSweep_tabX hK hi hT)
 
 /-- **`RdHyp` of the table of the driver**: the fields `hot`, `norm`, `done`, `sweep` are theorems; `pure` takes
@@ -100,8 +102,8 @@ theorem rdHyp_tabX {L : LongB M} (hK : InvK libT L) {fS : SccFuel M} {j : JX M R
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
     (hT : SccT L.code (sccX fS L sccs scc)) {ft : PokeF.FlagTab} {l : List (List Bell)}
     (hl : PokeF.sccLoop (realOf L.code) (fun _ => none) l = some ft)
-    (hf : ∀ b, flagX j b = (ft b).map (·.1)) : RdHyp (tabX fS L j sccs scc inl) :=
-  rdHyp_of_shape (hotOK_tabX fS L j sccs scc inl) (codeOKS_tabX hK fS j sccs scc inl).toCodeOK
+    (hf : ∀ b, flagX j b = (ft b).map (·.1)) : RdHyp (gul := gul) (tabX fS L j sccs scc inl) :=
+  rdHyp_of_shape (gul := gul) (hotOK_tabX fS L j sccs scc inl) (codeOKS_tabX hK fS j sccs scc inl).toCodeOK
     (sockNorm_tabX hK.invB fS j sccs scc inl) hl hf (inlAnnot_tabX hK hi hT) (sureOfDone_tabX hK hfl hi hT)
 
 /-! ## The tops at the table of the driver -/
@@ -116,12 +118,12 @@ theorem env_of_run_tabX {L : LongB M} (hK : InvK libT L) {fS : SccFuel M} {j : J
     (hf : ∀ b, flagX j b = (ft b).map (·.1))
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Drv.Ev}
     (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat (tabX fS L j sccs scc inl) l c0)
-    (hc0 : CacheOK c0) (hr0 : ReadOK (tabX fS L j sccs scc inl) c0)
+    (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) (tabX fS L j sccs scc inl) c0)
     (h : compileAll (tabX fS L j sccs scc inl) fuel l c0 [] = some (c, log)) :
-    ∀ e ∈ log, EnvOK (e.env (tabX fS L j sccs scc inl)) (sndOf (tabX fS L j sccs scc inl).code)
+    ∀ e ∈ log, EnvOK (gul := gul) (e.env (tabX fS L j sccs scc inl)) (sndOf (tabX fS L j sccs scc inl).code)
         (tabX fS L j sccs scc inl).code ∧
-      SureRead (e.env (tabX fS L j sccs scc inl)) (tabX fS L j sccs scc inl).code :=
-  env_of_run_stat_start (hotOK_tabX fS L j sccs scc inl) (codeOKS_tabX hK fS j sccs scc inl).toCodeOK
+      SureRead (gul := gul) (e.env (tabX fS L j sccs scc inl)) (tabX fS L j sccs scc inl).code :=
+  env_of_run_stat_start (gul := gul) (hotOK_tabX fS L j sccs scc inl) (codeOKS_tabX hK fS j sccs scc inl).toCodeOK
     (sockNorm_tabX hK.invB fS j sccs scc inl) hl hf (inlAnnot_tabX hK hi hT)
     (tabOK_tabX hK.invB hfl fS sccs scc inl) hsame hls hc0 hr0 h
 
@@ -136,20 +138,20 @@ theorem naryOK_of_run_tabX {L : LongB M} (hK : InvK libT L) {fS : SccFuel M} {j 
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Drv.Ev}
     (hls : ListStat (tabX fS L j sccs scc inl) l c0)
     (hcov : ∀ so ∈ l, SccCov (tabX fS L j sccs scc inl) so) (hpart : ListPart l)
-    (hw : ∀ so ∈ l, Whole c0 so.1) (hc0 : CacheOK c0) (hr0 : ReadOK (tabX fS L j sccs scc inl) c0)
+    (hw : ∀ so ∈ l, Whole c0 so.1) (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) (tabX fS L j sccs scc inl) c0)
     (hold : ∀ b s nm, get c0.nary b = some s → (tabX fS L j sccs scc inl).inl b = some nm →
-      NaryOK (tabNeed c0) (tabX fS L j sccs scc inl).code b nm s)
+      NaryOK (gul := gul) (tabNeed c0) (tabX fS L j sccs scc inl).code b nm s)
     (h : compileAll (tabX fS L j sccs scc inl) fuel l c0 [] = some (c, log)) {b : Bell} {nm : Nomm}
     {s : Straight TM} (hg : get c.nary b = some s) (hinl : (tabX fS L j sccs scc inl).inl b = some nm)
     (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b →
-      ∃ sf, Cls (ovr (e.env (tabX fS L j sccs scc inl)) b (tabNeed c b))
+      ∃ sf, Cls (gul := gul) (ovr (e.env (tabX fS L j sccs scc inl)) b (tabNeed c b))
         (sndOf (tabX fS L j sccs scc inl).code) (tabX fS L j sccs scc inl).code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env (tabX fS L j sccs scc inl)) b (tabNeed c b))
         (sndOf (tabX fS L j sccs scc inl).code) b nm pes out.str),
       capeNorm S.cape = true) :
-    NaryOK (tabNeed c) (tabX fS L j sccs scc inl).code b nm s :=
-  naryOK_of_run_start (tabX_hot fS L j sccs scc inl) (codeOKS_tabX hK fS j sccs scc inl).toCodeOK
+    NaryOK (gul := gul) (tabNeed c) (tabX fS L j sccs scc inl).code b nm s :=
+  naryOK_of_run_start (gul := gul) (tabX_hot fS L j sccs scc inl) (codeOKS_tabX hK fS j sccs scc inl).toCodeOK
     (sockNorm_tabX hK.invB fS j sccs scc inl) hl hf (inlAnnot_tabX hK hi hT)
     (tabOK_tabX hK.invB hfl fS sccs scc inl) hls hcov hpart hw hc0 hr0 hold h hg hinl hcl hrest
 

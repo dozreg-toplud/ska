@@ -128,10 +128,10 @@ def eqRUNA (ans : CallAns) (gul : Noun) (w : World σ) (code : Bell → Option N
 parameter: the form that `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read (`lemmas/RunS/RunRef.lean` gives it
 from `eqRUNA`). -/
 def eqRUN (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm) (goal : CGoalL LS)
-    (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) : Eqn :=
-  RunNex w s1 nex subj f (riders nex.th.there rs) ≐
-  match nommF libT (A 0) code fuel w.trace subj nm with
-  | some (Tone.zero v) => K w s0 goal v f' rs
+    (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) (gul : Noun := A 0) : Eqn :=
+  RunNex (gul := gul) w s1 nex subj f (riders nex.th.there rs) ≐
+  match nommF libT gul code fuel w.trace subj nm with
+  | some (Tone.zero v) => K (gul := gul) w s0 goal v f' rs
   | r => r
 
 def lawRUNA (ans : CallAns) (gul : Noun) (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) : Prop :=

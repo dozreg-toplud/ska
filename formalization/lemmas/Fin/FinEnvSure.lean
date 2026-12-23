@@ -22,6 +22,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
   `FinOracleGap.lean` with its bell in `nary.cache`): the pair is not empty. -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
@@ -113,15 +115,15 @@ theorem needSoft_atom : ∀ ned : NeedOrd, AtomAt ned := by
 
 /-- (SURE) at a bell and a need from (SURE-READ) of the sure need that `+need-soft` was asked with. -/
 theorem sureAt_of_sureReadAt {code : Bell → Option Nomm} {b : Bell} {sur ned : NeedOrd}
-    (hsr : SureReadAt code b sur) (hn : needSoft ned sur b.less = some false) : SureAt code b ned := by
+    (hsr : SureReadAt (gul := gul) code b sur) (hn : needSoft ned sur b.less = some false) : SureAt (gul := gul) code b ned := by
   intro nb hcb x hx hp m t r hr
   obtain ⟨z, a, -, h1, h2⟩ := needSoft_atom ned sur b.less x hn hp
   exact hsr nb hcb x hx z a h1 h2 m t r hr
 
 /-- **The field `sure` of `EnvOK` follows from `SureRead`**, at any need. -/
-theorem envOK_sure {env : CallEnv} {code : Bell → Option Nomm} (hsr : SureRead env code) :
-    ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false → SureAt code b ned :=
-  fun b _ _ hn => sureAt_of_sureReadAt (fun nb hcb x hx z a h1 h2 m t r hr => hsr b nb hcb x hx z a h1 h2 m t r hr) hn
+theorem envOK_sure {env : CallEnv} {code : Bell → Option Nomm} (hsr : SureRead (gul := gul) env code) :
+    ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false → SureAt (gul := gul) code b ned :=
+  fun b _ _ hn => sureAt_of_sureReadAt (gul := gul) (fun nb hcb x hx z a h1 h2 m t r hr => hsr b nb hcb x hx z a h1 h2 m t r hr) hn
 
 /-! ## 3. An absent entry of `sure.cache` -/
 
@@ -130,22 +132,22 @@ theorem envOK_sure {env : CallEnv} {code : Bell → Option Nomm} (hsr : SureRead
 
 /-- **An absent entry satisfies (SURE-READ)** at a bell with a normal cape. -/
 theorem sureReadAt_none (code : Bell → Option Nomm) (b : Bell) (hn : sockNorm b.less = true) :
-    SureReadAt code b NeedOrd.none :=
+    SureReadAt (gul := gul) code b NeedOrd.none :=
   fun _ _ x hx z a h1 h2 _ _ _ _ => (sureAt_none_cell z b.less x a hn hx h1 h2).elim
 
 /-- **`SureRead` of the driver's environment** from (SURE-READ) of every entry of `sure.cache` and (CAPE-NORM) of
 the bells of the table. -/
 theorem sureRead_envOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache)
     (hcn : ∀ b nb, T.code b = some nb → sockNorm b.less = true)
-    (hent : ∀ b sur, get c.sure b = some sur → SureReadAt T.code b sur) :
-    SureRead (envOf T scc ml top c) T.code := by
+    (hent : ∀ b sur, get c.sure b = some sur → SureReadAt (gul := gul) T.code b sur) :
+    SureRead (gul := gul) (envOf T scc ml top c) T.code := by
   intro b nb hcb x hx z a hs
-  have key : SureReadAt T.code b (sureOf T c b) := by
+  have key : SureReadAt (gul := gul) T.code b (sureOf T c b) := by
     unfold sureOf
     split
-    · exact sureReadAt_none _ _ (hcn b nb hcb)
+    · exact sureReadAt_none (gul := gul) _ _ (hcn b nb hcb)
     · cases hg : get c.sure b with
-      | none => exact sureReadAt_none _ _ (hcn b nb hcb)
+      | none => exact sureReadAt_none (gul := gul) _ _ (hcn b nb hcb)
       | some sur => exact hent b sur hg
   exact key nb hcb x hx z a hs
 
@@ -154,13 +156,13 @@ theorem sureRead_envOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : C
 /-- **`EnvOK` of the driver's environment**, from what this run does not prove: (PURE), (SURE-READ), and the two
 decidable facts of the driver's state. -/
 theorem envOK_envOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache)
-    (hp : PureOK (envOf T scc ml top c) T.code) (hsr : SureRead (envOf T scc ml top c) T.code)
+    (hp : PureOK (gul := gul) (envOf T scc ml top c) T.code) (hsr : SureRead (gul := gul) (envOf T scc ml top c) T.code)
     (hnd : ∀ b ned, needOf T scc ml top c b = some ned → ordNoLax ned = true ∧ b.less ≠ Sock.void)
     (hsl : ∀ b ned, needOf T scc ml top c b = some ned → sureNoLax (sureOf T c b) = true) :
-    EnvOK (envOf T scc ml top c) (sndOf T.code) T.code where
+    EnvOK (gul := gul) (envOf T scc ml top c) (sndOf T.code) T.code where
   pure := hp
-  sound := sndOf_sound T.code
-  sure := envOK_sure hsr
+  sound := sndOf_sound (gul := gul) T.code
+  sure := envOK_sure (gul := gul) hsr
   sof := sofTestS_sof _ _ _
   nolax := fun b ned h => (hnd b ned h).1
   sofThis := fun nom p q b => sofTestS_this _ _ _ nom p q b
@@ -177,10 +179,10 @@ def cacheW : Cache := ⟨[(Gap.bW, ⟨NeedOrd.none, 0, HoonMap.empty⟩)], []⟩
 
 /-- **`EnvOK` and `SureRead` with the driver's test hold at a table whose bell has a need**: the hypotheses of
 the per-function laws are not empty at `sofTestS`. -/
-theorem envOK_model : EnvOK (envOf tabW [] [] [] cacheW) (sndOf Gap.codeW) Gap.codeW ∧
-    SureRead (envOf tabW [] [] [] cacheW) Gap.codeW := by
-  have hsr : SureRead (envOf tabW [] [] [] cacheW) tabW.code :=
-    sureRead_envOf tabW [] [] [] cacheW
+theorem envOK_model : EnvOK (gul := gul) (envOf tabW [] [] [] cacheW) (sndOf Gap.codeW) Gap.codeW ∧
+    SureRead (gul := gul) (envOf tabW [] [] [] cacheW) Gap.codeW := by
+  have hsr : SureRead (gul := gul) (envOf tabW [] [] [] cacheW) tabW.code :=
+    sureRead_envOf (gul := gul) tabW [] [] [] cacheW
       (fun b nb h => by
         have hb : b = Gap.bW := by
           by_cases hb : b = Gap.bW

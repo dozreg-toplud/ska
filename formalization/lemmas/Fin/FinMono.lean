@@ -39,6 +39,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-- **The finish of the code by subject** (`+compile-unary`, Hoon 3432 to 3445): `+run` with `mono` `&` toward
 `%done` from `gen0`, `+kerf`, `+to-straight` of the need `[%this sub]` at the block of `+kerf`.  Read against the
@@ -51,30 +52,30 @@ def unaryDone (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Op
 subject, and for every oracle that answers the calls as Nock does and every subject that the annotation of `nm`
 fits, on which Nock returns with `fuel`: the code, entered at block 0 with the subject in register 0, gives what
 Nock gives, up to the content of mean frames.  No sock, no shape. -/
-def FinMono (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) : Prop :=
+def FinMono (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) : Prop :=
   str.need = NeedOrd.this ∧
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat),
-    OracleOK O code env.need → Fits code nm subj →
-    (nommF libT (A 0) code fuel trace subj nm).isSome = true →
-    blur ((execEntry libT O st str [subj] trace (A 0)).map (·.1)) = blur (nommF libT (A 0) code fuel trace subj nm)
+    OracleOK O code env.need → Fits (gul := gul) code nm subj →
+    (nommF libT gul code fuel trace subj nm).isSome = true →
+    blur ((execEntry libT O st str [subj] trace gul).map (·.1)) = blur (nommF libT gul code fuel trace subj nm)
 
 /-- **(FIN) at `mono` `&`, the oracle by fuel.**  `FinMono` with `OracleAt O code need fuel 0`:
 the code by subject has no fall (`slackOf true` = 0).  (Moved here from `FinProgDef.lean` in run seven, the same text, so that
 `fin_mono` can conclude it.) -/
-def FinMonoAt (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) : Prop :=
+def FinMonoAt (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) : Prop :=
   str.need = NeedOrd.this ∧
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat),
-    OracleAt O code need fuel 0 → Fits code nm subj →
-    (nommF libT (A 0) code fuel trace subj nm).isSome = true →
-    blur ((execEntry libT O st str [subj] trace (A 0)).map (·.1)) = blur (nommF libT (A 0) code fuel trace subj nm)
+    OracleAt (gul := gul) O code need fuel 0 → Fits (gul := gul) code nm subj →
+    (nommF libT gul code fuel trace subj nm).isSome = true →
+    blur ((execEntry libT O st str [subj] trace gul).map (·.1)) = blur (nommF libT gul code fuel trace subj nm)
 
 /-- **The post of (RUN) at `mono` `&` at the state that a compile starts from**, for every nomm. -/
 theorem post_gen0_mono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (nex : NextL LS) (s1 : GenSf TM)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (nex : NextL LS) (s1 : GenSf TM)
     (h : runModel true env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     Post (GenSf.ofGen gen0) s1 CGoalL.done [] nex := by
   have h' : runH env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := h
-  exact ((closes_H env snd code hc hen EntClass.noSoft (Cls.all_H nm false none) rfl).flat CGoalL.done [] _ s1 nex h'
+  exact ((closes_H (gul := gul) env snd code hc hen EntClass.noSoft (Cls.all_H nm false none) rfl).flat CGoalL.done [] _ s1 nex h'
     trivial (fun o => HoonMap.get_empty o) stOK_gen0 trivial
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩).2.1
 
@@ -84,13 +85,13 @@ state `s1` behind `+run` at `mono` `&` toward `%done`, from the block that `+run
 its need about the subject ((STRAIGHT), the law of `+kerf`, the request against the store).  No oracle premise, no
 fuel, no premise on the subject. -/
 theorem fin_mono_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) {str : Straight TM}
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {str : Straight TM}
     (h : unaryDone env snd nm = some str) :
     ∃ nex s1, runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) ∧
       softFree s1 = true ∧ str.need = NeedOrd.this ∧
       ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun),
-        (execEntry libT O st str [subj] trace (A 0)).map (·.1) =
-          Run (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz whole) := by
+        (execEntry libT O st str [subj] trace gul).map (·.1) =
+          Run (gul := gul) (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz whole) := by
   unfold unaryDone at h
   cases hr : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) with
   | none => rw [hr] at h; cases h
@@ -108,14 +109,14 @@ theorem fin_mono_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
         have h' : (kerfS nex s1).bind (fun (x : (Nat × Nat) × GenSf TM) =>
             toStraightF x.2.g.cond x.2.g.blocks (Need.this x.1.2) x.1.1) = some str := h
         rw [hk] at h'; exact h'
-      have hP := post_gen0_mono env snd code nm hc hen nex s1 hr
+      have hP := post_gen0_mono (gul := gul) env snd code nm hc hen nex s1 hr
       have hok1 := hP.ok
       -- no soft call is open behind the run
       obtain ⟨hsoft1, _⟩ := liftS_soft (m := runLCHR env snd true Option.none nm CGoalL.done [])
         (s := GenSf.ofGen gen0) (s' := s1) (a := nex) hr
       have hsn1 : SoftNone s1 := fun x => by rw [hsoft1]; exact HoonMap.get_empty x
       have hsf1 : softFree s1 = true := softFree_of_none hsn1
-      have hK := kerf_lawS (gul := A 0) (laz := nex.laz) (th := nex.th) hk hok1 (Post.goalN stOK_gen0 (show GoalOK _ CGoalL.done from trivial) hP) hP.keys
+      have hK := kerf_lawS (gul := gul) (laz := nex.laz) (th := nex.th) hk hok1 (Post.goalN stOK_gen0 (show GoalOK _ CGoalL.done from trivial) hP) hP.keys
         (fun q _ p _ c hc => by rw [hsn1 p.o] at hc; cases hc)
       have hok2 := hK.ok
       have hsf2 : softFree s2 = true := softFree_of_none (fun x => hK.soft_keys x (hsn1 x))
@@ -141,14 +142,14 @@ theorem fin_mono_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
       intro σ O st trace subj
       have hnl2 : NoLabel s2 := hok2.noLabel hsf2
       -- (STRAIGHT): the straight is the open code of the state behind `+kerf` from its block, the subject in `sub`
-      rw [hSt.2 O st trace (A 0) subj [subj] (HoonMap.put HoonMap.empty sub (some subj)) rfl rfl]
-      have e1 : (runFrom O (unpM s2.g) [] (A 0) st (HoonMap.put HoonMap.empty sub (some subj)) trace (jmp0 o)).map
-          (·.1) = Run ⟨O, st, HoonMap.put HoonMap.empty sub (some subj), [], trace⟩ s2 (jmp0 o) [] :=
+      rw [hSt.2 O st trace gul subj [subj] (HoonMap.put HoonMap.empty sub (some subj)) rfl rfl]
+      have e1 : (runFrom O (unpM s2.g) [] gul st (HoonMap.put HoonMap.empty sub (some subj)) trace (jmp0 o)).map
+          (·.1) = Run (gul := gul) ⟨O, st, HoonMap.put HoonMap.empty sub (some subj), [], trace⟩ s2 (jmp0 o) [] :=
         (Run_softFree ⟨O, st, HoonMap.put HoonMap.empty sub (some subj), [], trace⟩ s2 (jmp0 o) [] hsf2 hnl2).symm
       -- the store that holds the subject against the request at the block
       have hfr : (World.enter O st trace).frames = [] := rfl
-      have e2 : RunS ⟨O, st, HoonMap.put HoonMap.empty sub (some subj), [], trace⟩ s2 (jmp0 o) [] =
-          RunS (World.enter O st trace) s2 (jmp0 o) [⟨o, ⟨Need.this sub, HoonSet.empty⟩, subj, whole⟩] := by
+      have e2 : RunS (gul := gul) ⟨O, st, HoonMap.put HoonMap.empty sub (some subj), [], trace⟩ s2 (jmp0 o) [] =
+          RunS (gul := gul) (World.enter O st trace) s2 (jmp0 o) [⟨o, ⟨Need.this sub, HoonSet.empty⟩, subj, whole⟩] := by
         refine RunS_prep2 (s := s2) (s' := s2) hok2 (Stable.true _) (fun _ => [])
           (fun x => by cases HoonMap.get (unpM s2.g) x <;> rfl) rfl rfl (fun _ _ => rfl) (fun _ _ _ => rfl) o hK.blk
           (get_soft_of_softFree hsf2 o) (World.enter O st trace) (HoonMap.put HoonMap.empty sub (some subj))
@@ -165,7 +166,7 @@ theorem fin_mono_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
               have e' : o = x := by simpa using hex
               exact hx e'.symm)
           rw [hf]
-          exact entryRel_same O (A 0) st' tr rfl hA
+          exact entryRel_same O gul st' tr rfl hA
         · have hf : (([⟨o, ⟨Need.this sub, HoonSet.empty⟩, subj, whole⟩] : List Req) ++
               (World.enter O st trace).frames).filter (·.o == o) =
               [⟨o, ⟨Need.this sub, HoonSet.empty⟩, subj, whole⟩] := by
@@ -192,22 +193,22 @@ theorem fin_mono_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
 /-- **(FIN) at `mono` `&` is a theorem**, for every nomm: from the top of (RUN) at `mono` `&` toward `%done`
 (`all_lawRUN_H_done`), the law of `+kerf` (`kerf_lawS`) and (STRAIGHT) (`straight_law_of`). -/
 theorem fin_mono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) {str : Straight TM}
-    (h : unaryDone env snd nm = some str) : FinMonoAt env.need code nm str := by
-  obtain ⟨nex, s1, hr, hsf1, hneed, hopen⟩ := fin_mono_open env snd code nm hc hen h
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {str : Straight TM}
+    (h : unaryDone env snd nm = some str) : FinMonoAt (gul := gul) env.need code nm str := by
+  obtain ⟨nex, s1, hr, hsf1, hneed, hopen⟩ := fin_mono_open (gul := gul) env snd code nm hc hen h
   refine ⟨hneed, ?_⟩
   intro σ O st trace subj fuel hO hF hs
   -- (RUN) at `mono` `&`
-  obtain ⟨f', hrun⟩ := all_lawRUN_H_done env snd code nm hc hen (GenSf.ofGen gen0) s1 [] nex hr stOK_gen0
+  obtain ⟨f', hrun⟩ := all_lawRUN_H_done (gul := gul) env snd code nm hc hen (GenSf.ofGen gen0) s1 [] nex hr stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩ hsf1
     (World.enter O st trace) subj fuel whole rfl hO hF hs
-  have hrun' : blur (Run (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz whole)) =
-      blur (nommF libT (A 0) code fuel trace subj nm) := by
+  have hrun' : blur (Run (gul := gul) (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz whole)) =
+      blur (nommF libT gul code fuel trace subj nm) := by
     unfold Eqn.holdsIn at hrun
     rw [if_pos hsf1] at hrun
     unfold Eqn.holds Eqn.blur eqRUN RunNex at hrun
     simp only [World.enter, riders, List.flatMap_nil, List.append_nil] at hrun
-    cases hn : nommF libT (A 0) code fuel trace subj nm with
+    cases hn : nommF libT gul code fuel trace subj nm with
     | none => rw [hn] at hrun; exact hrun
     | some t =>
       rw [hn] at hrun

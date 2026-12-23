@@ -24,17 +24,18 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-- **(RUN-BWD) at the root, `mono` `|`, from the backward law of the nomm toward the goals without a need.** -/
 theorem runBwdDone_of_law (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hb : RunBwdLawG AnySoft (runLCS2 env snd Option.none nm) env code Option.none nm)
+    (hb : RunBwdLawG (gul := gul) AnySoft (runLCS2 env snd Option.none nm) env code Option.none nm)
     (nex : NextL LS) (s1 : GenSf TM)
     (h : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
-    RunBwdDone env code nm s1 nex := by
+    RunBwdDone (gul := gul) env code nm s1 nex := by
   intro σ O st trace subj f hO hF hC1 hE1 hrun
   have hL := hE1 hC1 (hO.fwd 0).trace
   have h' : runLCS2 env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := h
-  have B : RunBwd env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex :=
+  have B : RunBwd (gul := gul) env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex :=
     hb CGoalL.done [] _ s1 nex h' trivial trivial stOK_gen0 trivial
       ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
   refine B (World.enter O st trace) subj [] f
@@ -46,19 +47,19 @@ theorem runBwdDone_of_law (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod
     (fun _ hx => by cases hx) ?_
   have e1 : about subj nex.th.there nex.laz f ++ riders nex.th.there [] = about subj nex.th.there nex.laz f := by
     simp [riders]
-  show (RunS (World.enter O st trace) s1 nex.th
+  show (RunS (gul := gul) (World.enter O st trace) s1 nex.th
     (about subj nex.th.there nex.laz f ++ riders nex.th.there [])).isSome = true
   rw [e1, ← blur_isSome hL]
   exact hrun
 
 /-- **(RUN-BWD) at the root, `mono` `&`, from the backward law of the nomm toward the goals without a need.** -/
 theorem runBwdDoneH_of_law (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code)
-    (hb : RunBwdLawG SoftNone (runH env snd Option.none nm) env code Option.none nm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
+    (hb : RunBwdLawG (gul := gul) SoftNone (runH env snd Option.none nm) env code Option.none nm)
     (nex : NextL LS) (s1 : GenSf TM)
     (hr : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
-    RunBwdDoneH env code nm s1 nex := by
-  have hP := post_gen0_mono env snd code nm hc hen nex s1 hr
+    RunBwdDoneH (gul := gul) env code nm s1 nex := by
+  have hP := post_gen0_mono (gul := gul) env snd code nm hc hen nex s1 hr
   have hok1 := hP.ok
   obtain ⟨hsoft1, _⟩ := liftS_soft (m := runLCHR env snd true Option.none nm CGoalL.done [])
     (s := GenSf.ofGen gen0) (s' := s1) (a := nex) hr
@@ -67,7 +68,7 @@ theorem runBwdDoneH_of_law (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
   intro σ O st trace subj hO hF hrun
   rw [← RunS_free _ hok1 hsf1] at hrun
   have h' : runH env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := hr
-  have B : RunBwd env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex :=
+  have B : RunBwd (gul := gul) env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex :=
     hb CGoalL.done [] _ s1 nex h' trivial (fun o => HoonMap.get_empty o) stOK_gen0 trivial
       ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
   refine B (World.enter O st trace) subj [] whole
@@ -80,7 +81,7 @@ theorem runBwdDoneH_of_law (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
   have e1 : about subj nex.th.there nex.laz whole ++ riders nex.th.there [] =
       about subj nex.th.there nex.laz whole := by
     simp [riders]
-  show (RunS (World.enter O st trace) s1 nex.th
+  show (RunS (gul := gul) (World.enter O st trace) s1 nex.th
     (about subj nex.th.there nex.laz whole ++ riders nex.th.there [])).isSome = true
   rw [e1]
   exact hrun

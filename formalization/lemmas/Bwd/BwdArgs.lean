@@ -20,6 +20,8 @@ namespace Formalization.SkaModel.RunSpec
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 
+variable {gul : Noun}
+
 /-- The subject rebuilt for a need under a sock with the data of the sock at every leaf that the need does not
 have. -/
 def canon : NeedOrd → Sock → Noun → Noun
@@ -149,7 +151,7 @@ theorem canon_split : ∀ (nd : NeedOrd) (k : Sock) (x x' : Noun) (vals : List N
 
 /-- **`ArgsDet` from (NEED-DET) in its two directions.** -/
 theorem argsDet_of_needDet {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
-    (h1 : NeedDet code need) (h2 : NeedDetT code need) : ArgsDet code need := by
+    (h1 : NeedDet (gul := gul) code need) (h2 : NeedDetT (gul := gul) code need) : ArgsDet (gul := gul) code need := by
   intro b nm x y vals t m r hcb hx hy hsx hsy hr
   cases hn : need b with
   | none => rw [hn] at hsx; cases hsx
@@ -163,21 +165,21 @@ theorem argsDet_of_needDet {code : Bell → Option Nomm} {need : Bell → Option
     obtain ⟨m', hm'⟩ := h2 b nm nd y (canon nd b.less x) t m hcb hn hy hyr (by rw [hr1]; rfl)
     obtain ⟨r2, hr2⟩ := Option.isSome_iff_exists.1 hm'
     obtain ⟨r3, hr3, hb3⟩ := h1 b nm nd y (canon nd b.less x) t m' r2 hcb hn hy hyr hr2
-    have e13 : r1 = r3 := nommF_det code (A 0) hr1 hr3
+    have e13 : r1 = r3 := nommF_det code gul hr1 hr3
     refine ⟨m', r2, hr2, ?_⟩
     rw [← hb3, ← e13, hb1]
 
 /-- `finBwd_of_exact` with `ArgsDet` derived. -/
 theorem finBwd_of_exactN {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
-    {str : Straight TM} (h1 : NeedDet code need) (h2 : NeedDetT code need) (h : FinBwdX need code b nm str) :
-    FinBwd need code b nm str :=
-  finBwd_of_exact h1 h2 (argsDet_of_needDet h1 h2) h
+    {str : Straight TM} (h1 : NeedDet (gul := gul) code need) (h2 : NeedDetT (gul := gul) code need) (h : FinBwdX (gul := gul) need code b nm str) :
+    FinBwd (gul := gul) need code b nm str :=
+  finBwd_of_exact (gul := gul) h1 h2 (argsDet_of_needDet h1 h2) h
 
 /-- `finMonoBwd_of_exact` with `ArgsDet` derived. -/
 theorem finMonoBwd_of_exactN {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {nm : Nomm}
-    {str : Straight TM} (h1 : NeedDet code need) (h2 : NeedDetT code need) (h : FinMonoBwdX need code nm str) :
-    FinMonoBwd need code nm str :=
-  finMonoBwd_of_exact h1 h2 (argsDet_of_needDet h1 h2) h
+    {str : Straight TM} (h1 : NeedDet (gul := gul) code need) (h2 : NeedDetT (gul := gul) code need) (h : FinMonoBwdX (gul := gul) need code nm str) :
+    FinMonoBwd (gul := gul) need code nm str :=
+  finMonoBwd_of_exact (gul := gul) h1 h2 (argsDet_of_needDet h1 h2) h
 
 end Formalization.SkaModel.RunSpec
 

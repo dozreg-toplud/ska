@@ -44,6 +44,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. The statement -/
 
@@ -72,20 +73,20 @@ that is not a product, every subject that fits and its split: if the code, enter
 that stands for none, then it returns under the oracle of the converse itself, the same up to the content of
 mean frames. -/
 def TraceIn (N : Needs) (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm)
-    (str : Straight TM) : Prop :=
+    (str : Straight TM) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (N' : Needs) (e : Tone) (q : σ) (t : Trace) (subj : Noun) (vals : List Noun) (a : Tone × σ),
-    N ≤ N' → (∀ p, e ≠ Tone.zero p) → Stands libT N' t → Fits code nm subj → SkaModel.Fits b.less subj →
+    N ≤ N' → (∀ p, e ≠ Tone.zero p) → Stands libT N' t → Fits (gul := gul) code nm subj → SkaModel.Fits b.less subj →
     split str.need subj = some vals →
-    execEntry libT ((escH code need e).escAt (Stands libT N') e) q str vals t (A 0) = some a →
-    ∃ a', execEntry libT (escH code need e) q str vals t (A 0) = some a' ∧ blur (some a.1) = blur (some a'.1)
+    execEntry libT ((escH (gul := gul) code need e).escAt (Stands libT N') e) q str vals t gul = some a →
+    ∃ a', execEntry libT (escH (gul := gul) code need e) q str vals t gul = some a' ∧ blur (some a.1) = blur (some a'.1)
 
 /-- **(CALL-TRACE) at `mono` `&`.**  A NAMED HYPOTHESIS. -/
 def TraceInMono (N : Needs) (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm)
-    (str : Straight TM) : Prop :=
+    (str : Straight TM) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (N' : Needs) (e : Tone) (q : σ) (t : Trace) (subj : Noun) (a : Tone × σ),
-    N ≤ N' → (∀ p, e ≠ Tone.zero p) → Stands libT N' t → Fits code nm subj →
-    execEntry libT ((escH code need e).escAt (Stands libT N') e) q str [subj] t (A 0) = some a →
-    ∃ a', execEntry libT (escH code need e) q str [subj] t (A 0) = some a' ∧ blur (some a.1) = blur (some a'.1)
+    N ≤ N' → (∀ p, e ≠ Tone.zero p) → Stands libT N' t → Fits (gul := gul) code nm subj →
+    execEntry libT ((escH (gul := gul) code need e).escAt (Stands libT N') e) q str [subj] t gul = some a →
+    ∃ a', execEntry libT (escH (gul := gul) code need e) q str [subj] t gul = some a' ∧ blur (some a.1) = blur (some a'.1)
 
 section
 variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
@@ -98,26 +99,26 @@ variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
 theorem out_of_simT {τ : Type} {T : Tone → Tone → Prop} {G : Trace → Prop} {I : τ → σ → Prop} {E0 E1 : Prop}
     (hT : ToneSim T) {e0 e1 : Tone} (he0 : ∀ p, e0 ≠ Tone.zero p) (he1 : ∀ p, e1 ≠ Tone.zero p)
     (hne : blur (some e0) ≠ blur (some e1)) {O : Oracle τ}
-    (h0 : OracleSimE T G I E0 e0 (A 0) O (escH (σ := σ) code need e0))
-    (h1 : OracleSimE T G I E1 e1 (A 0) O (escH (σ := σ) code need e1))
-    {b : Bell} {nm : Nomm} {str : Straight TM} (hX : FinBwdX need code b nm str) (hF : FinAt need code b nm str)
-    (hdet : NeedDet code need) (hdetT : NeedDetT code need)
+    (h0 : OracleSimE T G I E0 e0 gul O (escH (gul := gul) (σ := σ) code need e0))
+    (h1 : OracleSimE T G I E1 e1 gul O (escH (gul := gul) (σ := σ) code need e1))
+    {b : Bell} {nm : Nomm} {str : Straight TM} (hX : FinBwdX (gul := gul) need code b nm str) (hF : FinAt (gul := gul) need code b nm str)
+    (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
     {s : τ} {q : σ} (hI : I s q) {trace : Trace} {subj : Noun} {vals : List Noun}
     (htr : ∀ (e : Tone) (a : Tone × σ), (∀ p, e ≠ Tone.zero p) →
-      execEntry libT ((escH code need e).escAt G e) q str vals trace (A 0) = some a →
-      ∃ a', execEntry libT (escH code need e) q str vals trace (A 0) = some a' ∧
+      execEntry libT ((escH (gul := gul) code need e).escAt G e) q str vals trace gul = some a →
+      ∃ a', execEntry libT (escH (gul := gul) code need e) q str vals trace gul = some a' ∧
         blur (some a.1) = blur (some a'.1))
-    (hf : Fits code nm subj) (hb : SkaModel.Fits b.less subj) (hs : split str.need subj = some vals)
-    {ton : Tone} {s' : τ} (hrun : execEntry libT O s str vals trace (A 0) = some (ton, s')) :
-    ∃ fuel r x, nommF libT (A 0) code fuel trace subj nm = some r ∧ T ton x ∧ blur (some x) = blur (some r) := by
+    (hf : Fits (gul := gul) code nm subj) (hb : SkaModel.Fits b.less subj) (hs : split str.need subj = some vals)
+    {ton : Tone} {s' : τ} (hrun : execEntry libT O s str vals trace gul = some (ton, s')) :
+    ∃ fuel r x, nommF libT gul code fuel trace subj nm = some r ∧ T ton x ∧ blur (some x) = blur (some r) := by
   obtain ⟨x0, q0, hB0, c0⟩ := execEntry_simE (P := fun _ => True) hT (fun _ _ _ => trivial)
     (fun _ _ _ => trivial) he0 h0.escAt libT str vals trace hI trivial hrun
   obtain ⟨x1, q1, hB1, c1⟩ := execEntry_simE (P := fun _ => True) hT (fun _ _ _ => trivial)
     (fun _ _ _ => trivial) he1 h1.escAt libT str vals trace hI trivial hrun
   obtain ⟨a0, hA0, hbl0⟩ := htr e0 (x0, q0) he0 hB0
   obtain ⟨a1, hA1, hbl1⟩ := htr e1 (x1, q1) he1 hB1
-  have X0 := escH_exact (σ := σ) hdet hdetT e0
-  have X1 := escH_exact (σ := σ) hdet hdetT e1
+  have X0 := escH_exact (gul := gul) (σ := σ) hdet hdetT e0
+  have X1 := escH_exact (gul := gul) (σ := σ) hdet hdetT e1
   obtain ⟨fuel, hfu⟩ := hX _ q trace subj vals X0 hf hb hs (by rw [hA0]; rfl)
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hfu
   have F0 := hF _ q trace subj vals fuel ((X0.fwd (fuel + 1)).weaken (Nat.le_succ _) (Nat.le_refl _)) hf hb hfu hs
@@ -137,26 +138,26 @@ theorem out_of_simT_mono {τ : Type} {T : Tone → Tone → Prop} {G : Trace →
     {E0 E1 : Prop}
     (hT : ToneSim T) {e0 e1 : Tone} (he0 : ∀ p, e0 ≠ Tone.zero p) (he1 : ∀ p, e1 ≠ Tone.zero p)
     (hne : blur (some e0) ≠ blur (some e1)) {O : Oracle τ}
-    (h0 : OracleSimE T G I E0 e0 (A 0) O (escH (σ := σ) code need e0))
-    (h1 : OracleSimE T G I E1 e1 (A 0) O (escH (σ := σ) code need e1))
-    {nm : Nomm} {str : Straight TM} (hX : FinMonoBwdX need code nm str) (hF : FinMonoAt need code nm str)
-    (hdet : NeedDet code need) (hdetT : NeedDetT code need)
+    (h0 : OracleSimE T G I E0 e0 gul O (escH (gul := gul) (σ := σ) code need e0))
+    (h1 : OracleSimE T G I E1 e1 gul O (escH (gul := gul) (σ := σ) code need e1))
+    {nm : Nomm} {str : Straight TM} (hX : FinMonoBwdX (gul := gul) need code nm str) (hF : FinMonoAt (gul := gul) need code nm str)
+    (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
     {s : τ} {q : σ} (hI : I s q) {trace : Trace} {subj : Noun}
     (htr : ∀ (e : Tone) (a : Tone × σ), (∀ p, e ≠ Tone.zero p) →
-      execEntry libT ((escH code need e).escAt G e) q str [subj] trace (A 0) = some a →
-      ∃ a', execEntry libT (escH code need e) q str [subj] trace (A 0) = some a' ∧
+      execEntry libT ((escH (gul := gul) code need e).escAt G e) q str [subj] trace gul = some a →
+      ∃ a', execEntry libT (escH (gul := gul) code need e) q str [subj] trace gul = some a' ∧
         blur (some a.1) = blur (some a'.1))
-    (hf : Fits code nm subj)
-    {ton : Tone} {s' : τ} (hrun : execEntry libT O s str [subj] trace (A 0) = some (ton, s')) :
-    ∃ fuel r x, nommF libT (A 0) code fuel trace subj nm = some r ∧ T ton x ∧ blur (some x) = blur (some r) := by
+    (hf : Fits (gul := gul) code nm subj)
+    {ton : Tone} {s' : τ} (hrun : execEntry libT O s str [subj] trace gul = some (ton, s')) :
+    ∃ fuel r x, nommF libT gul code fuel trace subj nm = some r ∧ T ton x ∧ blur (some x) = blur (some r) := by
   obtain ⟨x0, q0, hB0, c0⟩ := execEntry_simE (P := fun _ => True) hT (fun _ _ _ => trivial)
     (fun _ _ _ => trivial) he0 h0.escAt libT str [subj] trace hI trivial hrun
   obtain ⟨x1, q1, hB1, c1⟩ := execEntry_simE (P := fun _ => True) hT (fun _ _ _ => trivial)
     (fun _ _ _ => trivial) he1 h1.escAt libT str [subj] trace hI trivial hrun
   obtain ⟨a0, hA0, hbl0⟩ := htr e0 (x0, q0) he0 hB0
   obtain ⟨a1, hA1, hbl1⟩ := htr e1 (x1, q1) he1 hB1
-  have X0 := escH_exact (σ := σ) hdet hdetT e0
-  have X1 := escH_exact (σ := σ) hdet hdetT e1
+  have X0 := escH_exact (gul := gul) (σ := σ) hdet hdetT e0
+  have X1 := escH_exact (gul := gul) (σ := σ) hdet hdetT e1
   obtain ⟨fuel, hfu⟩ := hX _ q trace subj X0 hf (by rw [hA0]; rfl)
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hfu
   have F0 := hF.2 _ q trace subj fuel (X0.fwd fuel) hf hfu
@@ -184,24 +185,24 @@ it was compiled against.  The hypotheses, with their owners in the header of the
   nomm;
 * `hX`: (BWD) for the exact oracles; `hF`: (FIN);
 * `htr`: (CALL-TRACE), the named hypothesis on the traces. -/
-theorem contractBwdB_nary {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet code need)
-    (hdetT : NeedDetT code need)
+theorem contractBwdB_nary {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet (gul := (A 0)) code need)
+    (hdetT : NeedDetT (gul := (A 0)) code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
     {b : Bell} {nm : Nomm} {str : Straight TM} {P : Noun → Prop} {f : Noun} (hA : Annot libT code P f nm)
-    (hX : FinBwdX need code b nm str) (hF : FinAt need code b nm str) (htr : TraceIn N need code b nm str)
-    {s : Noun} {vals : List Noun} (hP : P s) (hf : Fits code nm s) (hb : SkaModel.Fits b.less s)
+    (hX : FinBwdX (gul := (A 0)) need code b nm str) (hF : FinAt (gul := (A 0)) need code b nm str) (htr : TraceIn (gul := (A 0)) N need code b nm str)
+    {s : Noun} {vals : List Noun} (hP : P s) (hf : Fits (gul := (A 0)) code nm s) (hb : SkaModel.Fits b.less s)
     (hs : split str.need s = some vals) :
     ContractBwdB libT N s f vals str := by
   intro τ Inv ν O ti tm hle hS hB st ton st' hI htm hrun
   have hN : N ≤ ν st := hle st hI
   have hN' : Needs.le N (ν st) := hN
   have sim : ∀ e : Tone, OracleSimE (fun a b : Tone => blur (some a) = blur (some b)) (Stands libT (ν st))
-      (fun (x : τ) (_ : Unit) => Inv x ∧ ν st ≤ ν x) True e (A 0) O (escH (σ := Unit) code need e) :=
-    fun e => contract_simE hc hdet hdetT (fun b nd h => hN' b false nd (hNa b nd h))
+      (fun (x : τ) (_ : Unit) => Inv x ∧ ν st ≤ ν x) True e (A 0) O (escH (gul := (A 0)) (σ := Unit) code need e) :=
+    fun e => contract_simE (gul := A 0) hc hdet hdetT (fun b nd h => hN' b false nd (hNa b nd h))
       (fun b nm h => let ⟨nd, hnd⟩ := hNm b nm h; ⟨nd, hN' b true nd hnd⟩) (fun _ hx => hx.2)
       (hS.from (ν st)) (hB.weaken fun _ hx => hx.1) e
-  obtain ⟨fuel, r, x, hr, hT, hbl⟩ := out_of_simT (q := ()) toneSim_blur (e0 := Tone.one (A 0))
+  obtain ⟨fuel, r, x, hr, hT, hbl⟩ := out_of_simT (gul := A 0) (q := ()) toneSim_blur (e0 := Tone.one (A 0))
     (e1 := Tone.one (A 1)) (fun p h => by cases h) (fun p h => by cases h) blur_one_ne (sim _) (sim _) hX hF
     hdet hdetT ⟨hI, Needs.le_refl _⟩
     (fun e a he h => htr (ν st) e () ti s vals a hN he ⟨tm, htm⟩ hf hb hs h) hf hb hs hrun
@@ -211,23 +212,23 @@ theorem contractBwdB_nary {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet co
 
 /-- **The same for a code by subject** (a `%dire` at `mono` `&`, and the code of a `%full` poke), compiled of
 the nomm `nm`, which stands for the formula `f` on the subjects of `P`. -/
-theorem contractBwdB_mono {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet code need)
-    (hdetT : NeedDetT code need)
+theorem contractBwdB_mono {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet (gul := (A 0)) code need)
+    (hdetT : NeedDetT (gul := (A 0)) code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
     {nm : Nomm} {str : Straight TM} {P : Noun → Prop} {f : Noun} (hA : Annot libT code P f nm)
-    (hX : FinMonoBwdX need code nm str) (hF : FinMonoAt need code nm str) (htr : TraceInMono N need code nm str)
-    {s : Noun} (hP : P s) (hf : Fits code nm s) :
+    (hX : FinMonoBwdX (gul := (A 0)) need code nm str) (hF : FinMonoAt (gul := (A 0)) need code nm str) (htr : TraceInMono (gul := (A 0)) N need code nm str)
+    {s : Noun} (hP : P s) (hf : Fits (gul := (A 0)) code nm s) :
     ContractBwdB libT N s f [s] str := by
   intro τ Inv ν O ti tm hle hS hB st ton st' hI htm hrun
   have hN : N ≤ ν st := hle st hI
   have hN' : Needs.le N (ν st) := hN
   have sim : ∀ e : Tone, OracleSimE (fun a b : Tone => blur (some a) = blur (some b)) (Stands libT (ν st))
-      (fun (x : τ) (_ : Unit) => Inv x ∧ ν st ≤ ν x) True e (A 0) O (escH (σ := Unit) code need e) :=
-    fun e => contract_simE hc hdet hdetT (fun b nd h => hN' b false nd (hNa b nd h))
+      (fun (x : τ) (_ : Unit) => Inv x ∧ ν st ≤ ν x) True e (A 0) O (escH (gul := (A 0)) (σ := Unit) code need e) :=
+    fun e => contract_simE (gul := A 0) hc hdet hdetT (fun b nd h => hN' b false nd (hNa b nd h))
       (fun b nm h => let ⟨nd, hnd⟩ := hNm b nm h; ⟨nd, hN' b true nd hnd⟩) (fun _ hx => hx.2)
       (hS.from (ν st)) (hB.weaken fun _ hx => hx.1) e
-  obtain ⟨fuel, r, x, hr, hT, hbl⟩ := out_of_simT_mono (q := ()) toneSim_blur (e0 := Tone.one (A 0))
+  obtain ⟨fuel, r, x, hr, hT, hbl⟩ := out_of_simT_mono (gul := A 0) (q := ()) toneSim_blur (e0 := Tone.one (A 0))
     (e1 := Tone.one (A 1)) (fun p h => by cases h) (fun p h => by cases h) blur_one_ne (sim _) (sim _) hX hF
     hdet hdetT ⟨hI, Needs.le_refl _⟩
     (fun e a he h => htr (ν st) e () ti s a hN he ⟨tm, htm⟩ hf h) hf hrun
@@ -241,24 +242,24 @@ theorem contractBwdB_mono {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet co
 track FIN's `NaryOK` with (PURE-T) and (SURE-READ-T) of the environment), at a bell of the table: (BWD) is
 `finBwd_of_naryB`, (FIN) is `finAt_of_nary`, `Fits` is `fits_of_table`.  Left: `CodeOK`, (FOL), (NEED-DET) in
 its two directions, the two facts of the needs, and (CALL-TRACE). -/
-theorem contractBwdB_naryB {N : Needs} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code need)
-    (hdetT : NeedDetT code need)
+theorem contractBwdB_naryB {N : Needs} (hc : CodeOK libT code) (hfol : FolOK (gul := (A 0)) code) (hdet : NeedDet (gul := (A 0)) code need)
+    (hdetT : NeedDetT (gul := (A 0)) code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
-    {b : Bell} {nm : Nomm} {str : Straight TM} (hcb : code b = some nm) (h : NaryOKB need code b nm str)
-    (htr : TraceIn N need code b nm str)
+    {b : Bell} {nm : Nomm} {str : Straight TM} (hcb : code b = some nm) (h : NaryOKB (gul := (A 0)) need code b nm str)
+    (htr : TraceIn (gul := (A 0)) N need code b nm str)
     {s : Noun} {vals : List Noun} (hb : SkaModel.Fits b.less s) (hs : split str.need s = some vals) :
     ContractBwdB libT N s b.fol vals str :=
   contractBwdB_nary hc hdet hdetT hNa hNm (hc b nm hcb) (FinBwd.toX (finBwd_of_naryB hc hcb hdet hdetT h))
     (finAt_of_nary hc hcb h.toNaryOK) htr hb (fits_of_table hc hfol hcb hb) hb hs
 
 /-- **The same for an entry by subject that is the model's compile** (`MonoOKB`). -/
-theorem contractBwdB_monoB {N : Needs} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code need)
-    (hdetT : NeedDetT code need)
+theorem contractBwdB_monoB {N : Needs} (hc : CodeOK libT code) (hfol : FolOK (gul := (A 0)) code) (hdet : NeedDet (gul := (A 0)) code need)
+    (hdetT : NeedDetT (gul := (A 0)) code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
-    {b : Bell} {nm : Nomm} {str : Straight TM} (hcb : code b = some nm) (h : MonoOKB need code nm str)
-    (htr : TraceInMono N need code nm str) {s : Noun} (hb : SkaModel.Fits b.less s) :
+    {b : Bell} {nm : Nomm} {str : Straight TM} (hcb : code b = some nm) (h : MonoOKB (gul := (A 0)) need code nm str)
+    (htr : TraceInMono (gul := (A 0)) N need code nm str) {s : Noun} (hb : SkaModel.Fits b.less s) :
     ContractBwdB libT N s b.fol [s] str :=
   contractBwdB_mono hc hdet hdetT hNa hNm (hc b nm hcb) (FinMonoBwd.toX (finMonoBwd_of_monoB hc hdet hdetT h))
     (finMonoAt_of_mono hc h.toMonoOK) htr hb (fits_of_table hc hfol hcb hb)
