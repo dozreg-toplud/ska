@@ -256,6 +256,194 @@ theorem psrc_of_nopar {nex : NextL LS} {s : GenSf TM}
     rw [show (Blob.mk (b0.par.map (unproxy s.g.cond)) _ _).par = b0.par.map (unproxy s.g.cond) from rfl, this] at hr
     cases hr
 
+/-! ## `down` and `psrc`: parameters at or below a block -/
+
+/-- **(PAR-BELOW)**: `Dn o r`, "the register `r` is a parameter of a block at or below `o`", holds at the block of
+a parameter and is closed against the jumps. -/
+structure ParBelow (G : BG) (Dn : Nat → Nat → Prop) : Prop where
+  here : ∀ o b, G o = some b → ∀ r ∈ b.par, Dn o r
+  edge : ∀ o b j, G o = some b → j ∈ getJmps b.fin → ∀ r, Dn j.there r → Dn o r
+
+/-- **(SEP)**: what is owed to a block from above is no parameter at or below it. -/
+def Sep (Av Dn : Nat → Nat → Prop) : Prop := ∀ o r, Av o r → ¬ Dn o r
+
+theorem ParBelow.from {G : BG} {Dn : Nat → Nat → Prop} (hB : ParBelow G Dn) {x z : Nat} (h : GFrom G x z) :
+    ∀ r, Dn z r → Dn x r := by
+  induction h with
+  | refl x => exact fun r h => h
+  | step hb hj _ ih => exact fun r h => hB.edge _ _ _ hb hj r (ih r h)
+
+/-- **A register read at a place of a block, and no parameter of that block, is no parameter of a block at or
+below it.** -/
+theorem noPar_below {G : BG} {Av Dn : Nat → Nat → Prop} (hS : Scope G Av) (hB : ParBelow G Dn) (hSep : Sep Av Dn)
+    (hU : OnceAll G) {k : Nat} {b : Blob} {i r : Nat} (hb : G k = some b) (hr : ReadAt b i r) (hp : r ∉ b.par)
+    {z : Nat} {bz : Blob} (hz : GFrom G k z) (hbz : G z = some bz) : r ∉ bz.par := by
+  intro hrz
+  rcases hS.read k b i r hb hr with h | h | h
+  · exact hSep k r h (hB.from hz r (hB.here z bz hbz r hrz))
+  · exact hp h
+  · obtain ⟨op, hop, hd⟩ := List.mem_filterMap.1 h
+    obtain ⟨n, hn⟩ := List.getElem?_of_mem (List.mem_of_mem_take hop)
+    have e := hU r (k, some n) (z, none) ⟨b, op, hb, hn, hd⟩ ⟨bz, hbz, hrz⟩
+    exact absurd (Prod.mk.inj e).2 (by simp)
+
+theorem rank_from {G : BG} {ρ : Nat → Nat} (hρ : ∀ o b j, G o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o)
+    {x z : Nat} (h : GFrom G x z) : ρ z ≤ ρ x := by
+  induction h with
+  | refl x => exact Nat.le_refl _
+  | step hb hj _ ih => exact Nat.le_of_lt (Nat.lt_of_le_of_lt ih (hρ _ _ _ hb hj))
+
+theorem jmp_arg_fin {f : Termin} {j : Jmp} (hj : j ∈ getJmps f) {r : Nat} (hr : some r ∈ j.args) :
+    r ∈ finRegs f := by
+  have h1 : r ∈ Opt.jmpRegs j := List.mem_filterMap.2 ⟨some r, hr, rfl⟩
+  cases f <;> simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
+  all_goals first
+    | (rcases hj with rfl | rfl <;> simp [finRegs, h1])
+    | (subst hj; simpa [finRegs] using h1)
+    | exact hj.elim
+
+/-- **The clause `down`** from (SCOPE), (PAR-BELOW), (SEP), (ONCE-ALL) and the falling rank. -/
+theorem downG_of_scope {G : BG} {Av Dn : Nat → Nat → Prop} (hS : Scope G Av) (hB : ParBelow G Dn)
+    (hSep : Sep Av Dn) (hU : OnceAll G)
+    (hR : ∃ ρ : Nat → Nat, ∀ o b j, G o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o) : DownG G := by
+  intro y b j hb hj r hr z bz hz hbz
+  by_cases hp : r ∈ b.par
+  · intro hrz
+    have e := hU r (y, none) (z, none) ⟨b, hb, hp⟩ ⟨bz, hbz, hrz⟩
+    have e' : y = z := (Prod.mk.inj e).1
+    obtain ⟨ρ, hρ⟩ := hR
+    have h1 := hρ y b j hb hj
+    have h2 : ρ z ≤ ρ j.there := rank_from hρ hz
+    subst e'
+    omega
+  · exact noPar_below hS hB hSep hU hb (Or.inr ⟨rfl, jmp_arg_fin hj hr⟩) hp (GFrom.step hb hj hz) hbz
+
+/-- **Block 0 on top of (PAR-BELOW) and (SEP)**, when no jump goes to the label 0. -/
+theorem ParBelow.addEntry {G : BG} {Av Dn : Nat → Nat → Prop} {sure : List Nat} {th : Jmp}
+    (h0 : G 0 = some ⟨[], fillOps sure, Termin.hop th⟩) (hB : ParBelow (noZero G) Dn) (hSep : Sep Av Dn)
+    (hZ : ∀ o b j, G o = some b → j ∈ getJmps b.fin → j.there ≠ 0) :
+    ParBelow G (fun o r => if o = 0 then Dn th.there r else Dn o r) ∧
+      Sep (fun o r => o ≠ 0 ∧ Av o r) (fun o r => if o = 0 then Dn th.there r else Dn o r) := by
+  refine ⟨⟨fun o b hb r hr => ?_, fun o b j hb hj r hr => ?_⟩, fun o r h => ?_⟩
+  · by_cases ho : o = 0
+    · subst ho
+      rw [h0] at hb
+      cases hb; cases hr
+    · show (if o = 0 then Dn th.there r else Dn o r)
+      rw [if_neg ho]
+      exact hB.here o b (by rw [noZero_ne G ho]; exact hb) r hr
+  · have hj0 := hZ o b j hb hj
+    have hr' : (if j.there = 0 then Dn th.there r else Dn j.there r) := hr
+    rw [if_neg hj0] at hr'
+    show (if o = 0 then Dn th.there r else Dn o r)
+    by_cases ho : o = 0
+    · subst ho
+      rw [h0] at hb
+      cases hb
+      have hj' : j = th := by simpa [getJmps] using hj
+      subst hj'
+      rw [if_pos rfl]; exact hr'
+    · rw [if_neg ho]
+      exact hB.edge o b j (by rw [noZero_ne G ho]; exact hb) hj r hr'
+  · intro hd
+    have hd' : (if o = 0 then Dn th.there r else Dn o r) := hd
+    rw [if_neg h.1] at hd'
+    exact hSep o r h.2 hd'
+
+/-- **(V-SCOPE) with parameters, of what the walk hands back**, on a view `G` of it: (SCOPE), (PAR-BELOW) and (SEP)
+of the blocks of the view other than block 0, and the scope owes to the target of the jump handed back only
+registers of the sure need handed back. -/
+def ViewScopeP (G : BG) (nex : NextL LS) : Prop :=
+  ∃ Av Dn : Nat → Nat → Prop, Scope (noZero G) Av ∧ ParBelow (noZero G) Dn ∧ Sep Av Dn ∧
+    ∀ r, Av nex.th.there r → r ∈ flattenNeed nex.laz.sure.ned
+
+theorem ViewScopeP.scope {G : BG} {nex : NextL LS} (h : ViewScopeP G nex) : ViewScope G nex := by
+  obtain ⟨Av, Dn, hS, _, _, hh⟩ := h
+  exact ⟨Av, hS, hh⟩
+
+/-- **The four path clauses of a view** whose block 0 fills the sure need and hops to the jump handed back, from
+(V-SCOPE) with parameters, (ONCE-ALL), `th_args`, "no jump goes to the label 0" and the falling rank. -/
+theorem view_gInv {G : BG} {nex : NextL LS}
+    (h0 : G 0 = some ⟨[], fillOps (flattenNeed nex.laz.sure.ned), Termin.hop nex.th⟩) (hV : ViewScopeP G nex)
+    (hU : OnceAll G) (hth : nex.th.args = [])
+    (hZ : ∀ o b j, G o = some b → j ∈ getJmps b.fin → j.there ≠ 0)
+    (hR : ∃ ρ : Nat → Nat, ∀ o b j, G o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o) :
+    GInv (fun _ => False) G 0 := by
+  obtain ⟨Av, Dn, hS, hB, hSep, hh⟩ := hV
+  have hS' := hS.addEntry h0 hh hth
+  obtain ⟨hB', hSep'⟩ := hB.addEntry h0 hSep hZ
+  exact gInv_of_scope _ hS' (fun r h => h.1 rfl) hU (downG_of_scope hS' hB' hSep' hU hR)
+
+/-- **THE END DERIVATION, mono `|`, with parameters** (the field `view` of `PreOptNRest`). -/
+theorem preViewN_gInvP {nex : NextL LS} {s : GenSf TM} (hV : ViewScopeP (preViewN nex s) nex)
+    (hU : OnceAll (preViewN nex s)) (hth : nex.th.args = [])
+    (hZ : ∀ o b j, preViewN nex s o = some b → j ∈ getJmps b.fin → j.there ≠ 0)
+    (hR : ∃ ρ : Nat → Nat, ∀ o b j, preViewN nex s o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o) :
+    GInv (fun _ => False) (preViewN nex s) 0 :=
+  view_gInv (preViewN_zero nex s) hV hU hth hZ hR
+
+/-- **THE END DERIVATION, mono `&`, with parameters** (the field `view` of `PreOptRest`). -/
+theorem preView_gInvP {nex : NextL LS} {s : GenSf TM} (hV : ViewScopeP (preView nex s) nex)
+    (hU : OnceAll (preView nex s)) (hth : nex.th.args = [])
+    (hZ : ∀ o b j, preView nex s o = some b → j ∈ getJmps b.fin → j.there ≠ 0)
+    (hR : ∃ ρ : Nat → Nat, ∀ o b j, preView nex s o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o) :
+    GInv (fun _ => False) (preView nex s) 0 :=
+  view_gInv (preView_zero nex s) hV hU hth hZ hR
+
+/-- A request op at `k` is of a call whose head is `k`. -/
+theorem reqOps_head {soft : TM SoftCall} {k : Nat} {op : Pole} (h : op ∈ reqOps soft k) :
+    ∃ o c, HoonMap.get soft o = some c ∧ c.head = k := by
+  have key : ∀ p ∈ (TreapMap.tap soft).filter (fun p => p.2.head == k),
+      ∃ o c, HoonMap.get soft o = some c ∧ c.head = k := by
+    intro p hp
+    obtain ⟨hp1, hp2⟩ := List.mem_filter.1 hp
+    exact ⟨p.1, p.2, (Formalization.Compiler.TreapMap.mem_tap _ p.1 p.2).mp hp1, by simpa using hp2⟩
+  unfold reqOps at h
+  rcases List.mem_append.1 h with h | h
+  · obtain ⟨p, hp, _⟩ := List.mem_flatMap.1 h
+    exact key p hp
+  · obtain ⟨p, hp, _⟩ := List.mem_flatMap.1 h
+    exact key p hp
+
+/-- **THE END DERIVATION OF `psrc`** (the field `psrc` of `PreOptNRest`): from (V-SCOPE) with parameters and
+(ONCE-ALL) of the view with soft labels, `th_args`, "no jump goes to the label 0", "the head of an open soft call is
+not the label 0" (`CallShape.pos`: `c.head = o + 1`), and (REQ-PAR): the source of a request is no parameter of the
+head block of its call. -/
+theorem preViewN_psrc {nex : NextL LS} {s : GenSf TM} (hV : ViewScopeP (preViewN nex s) nex)
+    (hU : OnceAll (preViewN nex s)) (hth : nex.th.args = [])
+    (hZ : ∀ o b j, preViewN nex s o = some b → j ∈ getJmps b.fin → j.there ≠ 0)
+    (hk0 : ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ 0)
+    (hQ : ∀ k b0, HoonMap.get s.g.blocks k = some b0 → ∀ op ∈ reqOps s.soft k,
+      ∀ r ∈ aliasReads (renPole (unproxy s.g.cond) op), r ∉ b0.par.map (unproxy s.g.cond)) :
+    ∀ k op r z bz, op ∈ reqOps s.soft k → r ∈ aliasReads (renPole (unproxy s.g.cond) op) →
+      GFrom (preViewN nex s) k z → preViewN nex s z = some bz → r ∉ bz.par := by
+  obtain ⟨Av, Dn, hS, hB, hSep, hh⟩ := hV
+  have hS' := hS.addEntry (preViewN_zero nex s) hh hth
+  obtain ⟨hB', hSep'⟩ := hB.addEntry (preViewN_zero nex s) hSep hZ
+  intro k op r z bz hop hr hz hbz
+  have hk : k ≠ 0 := by
+    obtain ⟨o, c, hc, e⟩ := reqOps_head hop
+    exact e ▸ hk0 o c hc
+  cases hg : preViewN nex s k with
+  | none =>
+    cases hz with
+    | refl => rw [hg] at hbz; cases hbz
+    | step hb' _ _ => rw [hg] at hb'; cases hb'
+  | some bk =>
+    have hg' := hg
+    unfold preViewN at hg'
+    rw [if_neg hk] at hg'
+    obtain ⟨b0, hb0, e⟩ := Option.map_eq_some_iff.1 hg'
+    subst e
+    have hmem : renPole (unproxy s.g.cond) op ∈ fillOps (entOwn nex s k) ++
+        (b0.body ++ reqOps s.soft k).map (renPole (unproxy s.g.cond)) ++ fillOps (entSoft nex s k) :=
+      List.mem_append_left _ (List.mem_append_right _ (List.mem_map_of_mem (List.mem_append_right _ hop)))
+    obtain ⟨i, hi⟩ := List.getElem?_of_mem hmem
+    refine noPar_below hS' hB' hSep' hU hg (i := i) (Or.inl ?_) (hQ k b0 hb0 op hop r hr) hz hbz
+    rw [List.head?_drop]
+    simp only [hi, Option.map_some, Option.getD_some]
+    exact hr
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.gInv_of_scope
@@ -265,3 +453,8 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.preViewN_gInv_down
 #print axioms Formalization.SkaModel.Total.preView_gInv
 #print axioms Formalization.SkaModel.Total.psrc_of_nopar
+#print axioms Formalization.SkaModel.Total.downG_of_scope
+#print axioms Formalization.SkaModel.Total.view_gInv
+#print axioms Formalization.SkaModel.Total.preViewN_gInvP
+#print axioms Formalization.SkaModel.Total.preView_gInvP
+#print axioms Formalization.SkaModel.Total.preViewN_psrc
