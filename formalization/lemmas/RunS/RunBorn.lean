@@ -316,7 +316,8 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
     (hB2 : c.kin = 2 → B.fin = Termin.hop (jmp0 c.out))
     (hB1 : c.kin = 1 → B = ⟨[], [], jumpOpR c.b c.rin Option.none (flattenNeed c.ned)⟩)
     (hB2x : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) →
-      B = ⟨[], [Pole.hmp c.b (flattenNeed c.ned) body], Termin.hop (jmp0 c.out)⟩) :
+      B = ⟨[], [Pole.hmp c.b (flattenNeed c.ned) body], Termin.hop (jmp0 c.out)⟩)
+    (hnl2 : c.kin = 2 → noLax c.ned = true) :
     StOK (bornS s1 B c region) := by
   have h1 : StOKw (emitS s1 B) := StOKw_emit h.w B hb hd hu
   have hB : HoonMap.get (emitS s1 B).g.blocks s1.g.bo = some B := by
@@ -514,7 +515,7 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
           exact congrArg some (hB2x hk ep body ha), by
           -- (LAST-EMPTY): `last` is the hop block that `+soft-bond` emits
           show HoonMap.get (bornS s1 B c region).g.blocks (s1.g.bo + 1) = some ⟨[], [], Termin.hop (jmp0 c.plain)⟩
-          rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_pos rfl, hpl]; rfl⟩
+          rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_pos rfl, hpl]; rfl, hnl2⟩
     · rw [if_neg h2] at hc'
       by_cases h0 : k = s1.g.bo
       · rw [if_pos h0] at hc'; cases hc'
@@ -533,7 +534,7 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
             have hk := h.key_lt hc'
             rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
             exact H.bpure b hb p hp, fun hk => hold _ _ (H.plain1 hk),
-            fun hk ep body ha => hold _ _ (H.plain2x hk ep body ha), hold _ _ H.lastE⟩
+            fun hk ep body ha => hold _ _ (H.plain2x hk ep body ha), hold _ _ H.lastE, H.nolax2⟩
   · rw [bornS_blocks] at hx
     rw [bornS_soft] at hc'
     by_cases h3 : x = s1.g.bo + 3
@@ -867,10 +868,10 @@ theorem born_extX {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTa
     (hB1 : c.kin = 1 → B = ⟨[], [], jumpOpR c.b c.rin Option.none (flattenNeed c.ned)⟩)
     (hB2x : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) →
       B = ⟨[], [Pole.hmp c.b (flattenNeed c.ned) body], Termin.hop (jmp0 c.out)⟩)
-    (hNo : c.kin ≠ 1 → NoPar s1 c.out) :
+    (hNo : c.kin ≠ 1 → NoPar s1 c.out) (hnl2 : c.kin = 2 → noLax c.ned = true) :
     CallExtX (fun o => c.kin = 2 ∧ ∃ body, c.aux = some (o, body)) s1 (bornS s1 B c region) region where
   ok := StOK_bornS h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0 hep hkin hax hpn hepO hB2 hB1
-    hB2x
+    hB2x hnl2
   shape := fun hS => by
     have hBc : B.par = [] ∧ NewOK s1 B := by
       have hk : c.kin = 0 ∨ c.kin = 1 ∨ c.kin = 2 := by omega
@@ -916,7 +917,7 @@ theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTar
     CallExt s1 (bornS s1 B c region) region :=
   (born_extX h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0
     (fun hk => absurd hk hk2) hkin (fun hk => absurd hk hk2) hpn (fun hk => absurd hk hk2)
-    (fun hk => absurd hk hk2) hB1 (fun hk => absurd hk hk2) hNo).ext
+    (fun hk => absurd hk hk2) hB1 (fun hk => absurd hk hk2) hNo (fun hk => absurd hk hk2)).ext
     (fun _ _ hex => hk2 hex.1)
 
 /-! ## 2. The run of the head, the block of the bond and the block of the call -/
