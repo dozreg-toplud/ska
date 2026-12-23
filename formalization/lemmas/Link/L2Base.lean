@@ -34,6 +34,57 @@ macro_rules
       | exact le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) ‹den _ _ _›
       | (apply den_cellI <;> den_fit))
 
+open Lean Elab Tactic Meta in
+/-- `kernel_rfl`, CHECKED where it stands: the kernel compares the two sides now, and the tactic fails when they
+differ.  For a step that is a TEST (an alternative of `first`, a `try`): `kernel_rfl` itself leaves the comparison
+to the end of the theorem, so it never fails, and a wrong alternative taken there is an error of the whole
+theorem. -/
+elab "l2_krfl" : tactic => withMainContext do
+  let goal ← getMainGoal
+  let type ← instantiateMVars (← goal.getType)
+  let some (_, lhs, rhs) := type.eq? | throwError "l2_krfl: the goal is not an equation"
+  if type.hasMVar then throwError "l2_krfl: a value is not fixed yet"
+  match Kernel.isDefEq (← getEnv) (← getLCtx) lhs rhs with
+  | .ok true => goal.assign (← mkEqRefl lhs)
+  | _ => throwError "l2_krfl: the sides differ"
+
+open Lean Elab Tactic Meta in
+/-- "This noun fits this knowledge" from a hypothesis about THE SAME NOUN whose knowledge is within the goal's
+(`le_sound`), the comparison checked by the kernel where it stands; every hypothesis about the noun is tried. -/
+elab "den_le" : tactic => withMainContext do
+  let goal ← getMainGoal
+  let t ← instantiateMVars (← goal.getType)
+  unless t.isAppOfArity ``Formalization.Link.den 3 do throwError "den_le: the goal is no `den`"
+  if t.hasMVar then throwError "den_le: a value is not fixed yet"
+  let st := t.getArg! 0
+  let k2 := t.getArg! 1
+  let x := t.getArg! 2
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let dt ← instantiateMVars d.type
+    unless dt.isAppOfArity ``Formalization.Link.den 3 && dt.getArg! 2 == x && dt.getArg! 0 == st do continue
+    let le := mkApp3 (mkConst ``Formalization.Link.K.le) st (dt.getArg! 1) k2
+    match Kernel.isDefEq (← getEnv) (← getLCtx) le (mkConst ``Bool.true) with
+    | .ok true =>
+      let h ← Term.exprToSyntax d.toExpr
+      evalTactic (← `(tactic| exact le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) $h))
+      return
+    | _ => continue
+  throwError "den_le: no hypothesis about the noun gives the knowledge"
+
+/-- `den_fit` with every comparison checked where it stands: it FAILS when the noun does not fit (`den_fit` leaves
+the comparisons to the kernel at the end of the theorem).  For a use that is a test: the fact of a callee on the
+caller's own context, which does not hold when the callee is called on a part of it. -/
+syntax "den_fit!" : tactic
+macro_rules
+  | `(tactic| den_fit!) => `(tactic| first
+      | exact trivial
+      | assumption
+      | exact den_lit (by l2_krfl)
+      | exact rfl
+      | den_le
+      | (apply den_cellI <;> den_fit!))
+
 /-- **The simp set that runs a nomm** on a subject of known shape: the semantics, the generated pieces of the
 nomm (`link_gen`), the Nock operators, the hint tags, and whatever the arm adds (its nomm, the encoders of its
 arguments, the facts about its callees). -/
@@ -415,6 +466,53 @@ elab "l2_ctx" : tactic => do
        try simp only [nock_exec] at hy)))
     return
   throwError "l2_ctx: no hypothesis about the context holds the variable"
+
+/-! ## A part of a part of the context -/
+
+theorem slotAtPath_append : ∀ (p q : List Bool) (x : Noun),
+    slotAtPath x (p ++ q) = (slotAtPath x p).bind fun y => slotAtPath y q
+  | [], q, x => by cases x <;> simp [slotAtPath]
+  | _ :: _, q, .atom _ => by simp [slotAtPath]
+  | false :: p, q, .cell h _ => by simpa [slotAtPath] using slotAtPath_append p q h
+  | true :: p, q, .cell _ t => by simpa [slotAtPath] using slotAtPath_append p q t
+
+/-- A read of a part `y` of `x` is a read of `x` at the joined axis (the paths by evaluation). -/
+theorem slot_part {x y : Noun} {a b m : Nat} {p q : List Bool} (hy : slot? a x = some y)
+    (hp : axisPath a = some p) (hq : axisPath b = some q) (hm : axisPath m = some (p ++ q)) :
+    slot? b y = slot? m x := by
+  simp only [slot?, hp, hq, hm] at hy ⊢
+  rw [slotAtPath_append, hy]; rfl
+
+open Lean Elab Tactic Meta in
+/-- One step of `l2_part`: the goal is `slot? b y = _` and a hypothesis `slot? a x = some y` names `y` as a part of
+`x` (left by `l2_ctx`): the goal becomes the read of `x` at the joined axis. -/
+elab "l2_part1" : tactic => withMainContext do
+  let g ← instantiateMVars (← getMainTarget)
+  unless g.isAppOfArity ``Eq 3 && (g.getArg! 1).isAppOfArity ``Nock.slot? 2 do throwError "l2_part: the goal is no read"
+  let rd := g.getArg! 1
+  let some b := (rd.getArg! 0).nat? | throwError "l2_part: the axis is not a numeral"
+  let y := rd.getArg! 1
+  unless b ≥ 1 do throwError "l2_part: axis 0"
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    unless t.isAppOfArity ``Eq 3 && (t.getArg! 1).isAppOfArity ``Nock.slot? 2 && (t.getArg! 2).isAppOfArity ``Option.some 2 do continue
+    unless (t.getArg! 2).appArg! == y do continue
+    let some a := ((t.getArg! 1).getArg! 0).nat? | continue
+    unless a ≥ 1 do continue
+    let k := Nat.log2 b
+    let m := a * 2 ^ k + (b - 2 ^ k)
+    let h ← Term.exprToSyntax d.toExpr
+    evalTactic (← `(tactic| rw [slot_part $h (m := $(quote m)) (by rfl) (by rfl) (by rfl)]))
+    return
+  throwError "l2_part: no hypothesis names the noun as a part"
+
+/-- **A hypothesis about the context, asked on a part of it** (a callee is handed a part `y` of the caller's
+context and asks `slot? 131071 y = some Pill.layer1`; the caller has `slot? 2097151 ctx = some Pill.layer1` and
+`l2_ctx` left `slot? 31 ctx = some y`): the read is moved up until a hypothesis says it. -/
+syntax "l2_part" : tactic
+macro_rules
+  | `(tactic| l2_part) => `(tactic| (l2_part1; first | assumption | l2_part | (simp [nock_exec, *]; done)))
 
 /-- **The time of one generated theorem** (wall, elaboration and kernel; the file sets `Elab.async false`): the
 line `L2TIME name ms` of the build log, read by `tools/linkgen/progress.py`. -/

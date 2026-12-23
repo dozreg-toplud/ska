@@ -19,7 +19,9 @@
                       imports=['lemmas.Ska.Bake', 'lemmas.Link.Mold.Anno'], extra=['normJoin', 'Option.bind_eq_some_iff']),
 # `softSpotN`, `safeR`: lemmas/Link/Mold/Raw.lean (the first is `Compiler.softSpotF`, whose module does not build)
 # the trap over `hed`, a bell of its own; the gate takes its theorem by `pre`
-'s8/soft-spot/$/^0/$': dict(model='spotLoop', call='spotLoop hed', imports=['lemmas.Link.Mold.Raw'],
+# (`partial=True` on the three traps of this file: added by track PIL at the merge; since `8e13f8ca` a trap outside
+# the door is stated where its model returns only when the entry says so)
+'s8/soft-spot/$/^0/$': dict(model='spotLoop', call='spotLoop hed', partial=True, imports=['lemmas.Link.Mold.Raw'],
                            trap=dict(of='s8/soft-spot/$', res='(unit path)', vars=[('hed', '*')],
                                      subj='C {fol} (C {hed} (C tel (C {row:s8/soft-spot/$} (C n {ctx}))))')),
 's8/soft-spot/$': dict(model='softSpotN', imports=['lemmas.Link.Mold.Raw'], extra=['softSpotN', 'pintShapeN'],
@@ -36,7 +38,7 @@
 # and (2) when l2gen.py states the fold of a formula with the folds of its parts applied (the formula of
 # `+index-arms` holds that of its trap, which `fol0_fold` rewrites first).
 # the trap of `+index-arms`: it changes `batt` and `arms` in the gate's own sample
-'s8/index-arms/$/^0/$': dict(model='indexLoopR', call='indexLoopR pax batt arms', imports=['lemmas.Link.Mold.Regs'],
+'s8/index-arms/$/^0/$': dict(model='indexLoopR', call='indexLoopR pax batt arms', partial=True, imports=['lemmas.Link.Mold.Regs'],
                             hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)'], extra=['fol5', 'juPut_l2_s'],
                             trap=dict(of='s8/index-arms/$', res='arms', vars=[('batt', '^'), ('pax', 'path'), ('arms', '(jug ^ path)')],
                                       subj='C {fol} (C {row:s8/index-arms/$} (C (C {batt} (C {pax} {arms})) {ctx}))')),
@@ -45,7 +47,7 @@
                        pre=['have hloop := fun (r : Noun) (e : Total.indexLoop pax batt arms = some r) (gul : Noun) (tr : Trace) => «s8/index-arms/$/^0».l2 lib (ctx := ctx) batt pax arms hl2 r batt pax arms (by den_fit) ((indexLoop_eq pax batt arms).symm.trans e) rfl rfl rfl gul tr'],
                        open='unfold Total.indexArms; intro r he gul tr; rcases hh : Hoon.juHasF Hoon.mugF batt pax arms with _ | _ | _ <;> (try simp only [hh, Option.bind_some, Option.bind_none, reduceCtorEq, Bool.false_eq_true, if_true, if_false, Option.some.injEq] at he) <;> (try have hl := hloop _ he)'),
 # the normalizing trap of `+register-template`: its context is `[s=tem ..sock]`
-'s8/register-template/$/^0/$': dict(model='normTrap', call='normTrap s', imports=['lemmas.Link.Mold.Regs'],
+'s8/register-template/$/^0/$': dict(model='normTrap', call='normTrap s', partial=True, imports=['lemmas.Link.Mold.Regs'],
                                    extra=['Cape.toNoun_eq_atom', 'Cape.atom_eq_toNoun'],
                                    trap=dict(of='s8/register-template/$', res='sock', vars=[('s', 'sock')], subj='C {fol} (C {s} {ctx})')),
 's8/register-template/$': dict(model='Total.registerTemplateN', partial=True, imports=['lemmas.Link.Mold.Regs', 'lemmas.Link.Mold.Anno'],
