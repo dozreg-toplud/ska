@@ -261,6 +261,7 @@ theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s
       shape := fun hS => hS.emitHop hok.toLab _ rfl hout houtb houtc
         (hc := hcl) (hp := hnp) (ho := hpl.opsCel)
       celKeep := CelKeep.emitS _ _
+      parKeep := ParKeep.emitS _ _
       bo_le := Nat.le_succ _
       re_le := Nat.le_refl _
       frame := fun o ho => by
