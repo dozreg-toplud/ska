@@ -79,6 +79,27 @@ theorem entryLoopT_run (nargs : Nat) :
   unfold entryInfoT
   rw [List.range_eq_range']
 
+/-- The gate of the `+turn` over `pre` that collects the edges into `o`:
+`|=(p=@uwoo (murn (get-jmps fin:(~(got by new.gen) p)) |=(j=jmp ?.(=(there.j o) ~ `[p args.j]))))`, with
+`+get-jmps` as the Nock answers (`getJmpsH`: `~` at `%lti`). -/
+noncomputable def edgeStepT (new : TreapMap mugF Blob) (o p : Nat) : Option (List (Nat × List (Option Nat))) :=
+  (HoonMap.get new p).map fun pb =>
+    (getJmpsH pb.fin).filterMap fun j => if j.there = o then some (p, j.args) else none
+
+/-- The gate of the `+turn` over `edges` in the parameter trap, the twin's `aliasInT` with the edge as two
+arguments (a script splits the `match` of a hypothesis on a variable, not on a pair):
+`|=([p=@uwoo args=(list (unit @uvre))] ?>(?=(^ args) ?~(i.args ~ `(~(got by (~(got by info.gen) p)) u.i.args))))`. -/
+noncomputable def aliasInL (info : InfoMaps) (p : Nat) : List (Option Nat) → Option (Option (InfoRegT FinMap))
+  | [] => none
+  | none :: _ => some none
+  | some u :: _ => ((HoonMap.get info p).bind fun ip => HoonMap.get ip u).map some
+
+theorem aliasInL_eq (info : InfoMaps) (p : Nat) (args : List (Option Nat)) :
+    aliasInL info p args = aliasInT (Map := TreapMap mugF) (M := FinMap) info (p, args) := by
+  cases args with
+  | nil => rfl
+  | cons a t => cases a <;> rfl
+
 /-! ## The lens gates of `%con` that call `+put:in` (bells of their own) -/
 
 /-- `|=(info-reg +<(hed-of (~(put in hed-of) new)))`. -/
@@ -97,4 +118,5 @@ end Link
 end Formalization
 
 #print axioms Formalization.Link.entryLoopT_run
+#print axioms Formalization.Link.aliasInL_eq
 #print axioms Formalization.Link.putInA_l2

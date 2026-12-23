@@ -385,3 +385,34 @@
               subj='C {fol} (C {i} (C {part:sinfo} (C {d} {ctx})))'),
     imports=['lemmas.Link.ModelEq.AliasWalkLink'],
     hyps=['(hl2 : slot? 8589934591 ctx = some Pill.layer2)']),
+# the gate of the `+turn` over `edges` in the parameter trap: `|=([p=@uwoo args=(list (unit @uvre))] ?>(?=(^ args)
+# ?~(i.args ~ `(~(got by (~(got by info.gen) p)) u.i.args))))`, the twin's `aliasInT` as `aliasInL` (the edge as two
+# arguments: a script splits the `match` of a hypothesis on a variable, not on a pair); it stands under the push `new`
+# in the trap (`{row:..}`: the trap's battery) under `out`, `edges`, `bob`, `imms`, `info`, `pre`
+'s5/alias/$/^0/$/^11/$/^0/$': dict(model='aliasInL', partial=True,
+    call='aliasInL info p args', extra=['aliasInL'],
+    binders='(info : InfoMaps) (p : Nat) (args : List (Option Nat))',
+    trap=dict(of='s5/alias/$', name='ins', rec=False, res='(unit info-reg)',
+              vars=[('p', '@uwoo'), ('args', '(list (unit @uvre))')],
+              subj='C {fol} (C (C {p} {args}) (C snew (C {row:s5/alias/$/^0/$/^11/$} (C sout (C sedges (C sbob (C simms (C sinfo (C spre {ctx})))))))))'),
+    # the list of the edge is split where the run first stops (`l2_peek` opens an encoder of ONE argument, not
+    # `listNoun f x`; split before `rw [.._run ..]` the `den_fit` of that step fails), the model's hypothesis with it
+    alts=['((cases args <;> (first | (simp at he; done) | (rename_i a_ t_; cases a_ <;> (first | dsimp only at he | simp only [] at he | skip)))) '
+          '<;> (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, reduceCtorEq] at he)) '
+          '<;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))'],
+    imports=['lemmas.Link.ModelEq.AliasWalkLink'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hinfo : slot? 54 ctx = some (infoMapsN info))']),
+# the gate of the `+turn` over `pre` that collects the edges into `o`: `+got:by` of `new.gen`, `+get-jmps` (inlined:
+# `getJmpsH`), `+murn` with a gate that is no bell (its Nock is run where `murn_l2` asks for it)
+'s5/alias/$/^0/$/^10/$': dict(model='edgeStepT', call='edgeStepT new o p', partial=True,
+    binders='(new : TreapMap Hoon.mugF Blob) (o : Nat) (p : Nat)',
+    trap=dict(of='s5/alias/$', name='edge', rec=False, res='(list [p=@uwoo args=(list (unit @uvre))])',
+              vars=[('p', '@uwoo')],
+              subj='C {fol} (C {p} (C sbob (C simms (C sinfo (C spre {ctx})))))'),
+    extra=['edgeStepT', 'getJmpsH', 'Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'listNoun_nil_l2'],
+    # the list of jumps is written out by the run (the terminator is split): `murn_l2` at a list of two, one, none
+    alts=['(first | (l2_rw (murn_l2 lib Jmp.toNoun (fun x : Nat × List (Option Nat) => C (A x.1) (listNoun (unitNoun A) x.2)) (fun j : Jmp => if j.there = o then some (p, j.args) else none) (L := [_, _])) (first | rfl | (intro x _ gul tr; obtain ⟨xa, xt⟩ := x; by_cases hto : xt = o <;> l2_simp [slotLit, Jmp.toNoun_mk, unitNoun_l2_none, unitNoun_l2_some, hto] <;> done))) '
+          '| (l2_rw (murn_l2 lib Jmp.toNoun (fun x : Nat × List (Option Nat) => C (A x.1) (listNoun (unitNoun A) x.2)) (fun j : Jmp => if j.there = o then some (p, j.args) else none) (L := [_])) (first | rfl | (intro x _ gul tr; obtain ⟨xa, xt⟩ := x; by_cases hto : xt = o <;> l2_simp [slotLit, Jmp.toNoun_mk, unitNoun_l2_none, unitNoun_l2_some, hto] <;> done))) '
+          '| (l2_rw (murn_l2 lib Jmp.toNoun (fun x : Nat × List (Option Nat) => C (A x.1) (listNoun (unitNoun A) x.2)) (fun j : Jmp => if j.there = o then some (p, j.args) else none) (L := [])) (first | rfl | (intro x _ gul tr; obtain ⟨xa, xt⟩ := x; by_cases hto : xt = o <;> l2_simp [slotLit, Jmp.toNoun_mk, unitNoun_l2_none, unitNoun_l2_some, hto] <;> done))))'],
+    imports=['lemmas.Link.ModelEq.AliasWalkLink', 'lemmas.Link.ModelEq.TopoSet'],
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hnew : slot? 12 ctx = some (HoonMap.toNoun Blob.toNoun new))', '(ho : slot? 494 ctx = some (A o))']),
