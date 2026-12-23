@@ -46,4 +46,13 @@ s15/sort | Pill.sort.battery | simp | sortGth_l2
 # The door `by` on the map of the compiler model (`TreapMap mugF`): `+key:by` gives the pill's set of atoms with
 # the keys (`keySetC m`), `+wyt:by` the number of keys (`(HoonMapKeys.keys m).length`).
 s15/by/key | Pill.by.key.arm | simp | keyBy_l2
-s15/by/wyt | Pill.by.wyt.arm | simp | wytBy_l2
+s15/by/wyt | Pill.by.wyt.arm | simp | wytBy_l2, wytIn_l2
+# Gate-taking, in the shape of `roll_l2` (the gate's own link is a hypothesis), NOT registered, in
+# lemmas/Link/Lib/Higher.lean: `turnT_l2` (total gate), `turnM_l2` (partial gate), `murn_l2`, `spin_l2` (a gate
+# with a state; the model is `Hoon.spinT`, `spinT_mapM` reads it as `List.mapM` in `StateT σ Option`).
+# `+silt` on a list of atoms: the items put in order into the empty `CSet`; `+wyt:in` is the formula of `+wyt:by`
+# (the line above).  All 29 + 1 BATTERY names of this file are the names the generator's own table
+# (`pilltab.lean_names` over lemmas/Pill) gives to those formulas, each the only name of its node.
+s15/silt | Pill.silt.battery | simp | silt_l2
+# `+malt` (lemmas/Link/Lib/Sets.lean, `malt_l2`): lemmas/Pill has NO NAME for its formula, so no line; the
+# theorem is on the battery written out (`Formalization.Link.maltBattery`).
