@@ -31,6 +31,8 @@ Spot alone | s8/soft-spot/$/^0/$ s8/soft-spot/$ s8/safe/$ s8/fast-parent/$ | s8/
 RegT alone | s8/index-arms/$/^0/$+ s8/index-arms/$+ s8/register-template/$/^0/$+ s8/register-template/$+ | s8/index-arms/$/^0/$ s8/index-arms/$ s8/register-template/$/^0/$ s8/register-template/$
 # track DRV's arms of the driver (entries in spec-d.txt, the Lean side in lemmas/Link/Drv): stated by their entries
 Drv alone | s6/comp/$/callee-sure/$ | s6/comp/$/callee-sure/$
+# track PG's `+side` (entry in spec-pg.txt): `+ent-if` (helper k2's entry), then `+turn` over an inlined gate
+PgSide alone | s6/comp/$/ent-if/$ s6/comp/$/side/$ | s6/comp/$/ent-if/$ s6/comp/$/side/$
 # THE FINAL-CACHE FORM's worked example (run eight; the entry in spec.txt, the Lean side in lemmas/Link/CacheForm.lean):
 # `+callee-need` in track DRV's `ArmGrow` text, the link of `+callee-compiled` its hypothesis `hcc` (layer one only)
 Cnd alone | s6/comp/$/callee-compiled/$ s6/comp/$/callee-need/$ | s6/comp/$/callee-need/$
