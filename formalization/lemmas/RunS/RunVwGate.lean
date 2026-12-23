@@ -1017,7 +1017,10 @@ theorem VwG.ofFront {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs s
       ∀ r ∈ sr, ∀ c, (HoonMap.get s.soft c).isSome = true → ¬ DefB (viewE (ents ++ F) s) c r)
     (hmede : ∀ F, FlightOK s F → ∀ c e R y, HoonMap.get s.soft c = some e →
       HoonMap.get s'.soft c = some { e with req := R ++ e.req } → y ∈ R →
-      unproxy s'.g.cond y.1 ∉ sr → ¬ DefB (viewE F s') c (unproxy s'.g.cond y.1)) :
+      unproxy s'.g.cond y.1 ∉ sr → ¬ DefB (viewE F s') c (unproxy s'.g.cond y.1))
+    (hS : ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK s F →
+      SrcNS (viewE (ents ++ F) s) s o (gs ++ X) → EntFar (viewE (ents ++ F) s) s ents o →
+      SrcNS (viewE F s') s' o (sr ++ X)) :
     VwG s s' ents o gs [] o sr := by
   have hargsV : ∀ F y b j r, viewE (ents ++ F) s y = some b → j ∈ getJmps b.fin → some r ∈ j.args →
       r < s.g.re := by
@@ -1035,10 +1038,11 @@ theorem VwG.ofFront {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs s
   exact ⟨fun F hFo hFa => LiveRel.ofFront hF hsn hu hnpK hnpR (hhome F hFo hFa),
     fun F X hFo hFa hFr hX hND hNS =>
       argOfFront hF hA hsn hu hnpK hnpR (hhome F hFo hFa) hnl (hargsV F) hsr hND hNS,
-    fun F hFo hFa hFr h0 =>
-      ⟨srcOfFront hF hA hsn hu hnpK hnpR (hhome F hFo hFa) hnl hnd hndR hsrcU hsrcOld (hsrcG F hFo)
-        (hsrD F hFo hFr) (hmede F hFo) h0.1,
-       srcApOfFront hF hA hsn hnpK (hhome F hFo hFa) hsr hsrcU hFr h0.2⟩⟩
+    fun F X hFo hFa hFr hX h0 =>
+      ⟨⟨srcOfFront hF hA hsn hu hnpK hnpR (hhome F hFo hFa) hnl hnd hndR hsrcU hsrcOld (hsrcG F hFo)
+        (hsrD F hFo hFr) (hmede F hFo) h0.1.1,
+       srcApOfFront hF hA hsn hnpK (hhome F hFo hFa) hsr hsrcU hFr h0.1.2⟩,
+       hS F X hFo h0.2.1 h0.2.2, EntFar.nil _ _ _⟩⟩
 
 /-- **The consumer in the form of a whole call**: the gate toward the need `laz` at `o` handing back the sure
 need `sr0` at `o`. -/
