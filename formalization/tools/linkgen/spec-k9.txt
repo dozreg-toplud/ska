@@ -74,3 +74,22 @@
 's6/comp/$/into-need/$': dict(door=True, model='intoNeedH', recursive=False, imports=['lemmas.Link.Mold.IntoNeed'],
     open='unfold intoNeedH; intro r he gul tr; rcases axe with _ | _ | axe <;> (try simp only [Nat.zero_add, show ∀ n : Nat, n + 1 + 1 ≠ 0 from fun n => by omega, show ∀ n : Nat, n + 1 + 1 ≠ 1 from fun n => by omega, one_ne_zero, ↓reduceIte, if_true, if_false, reduceCtorEq] at he ⊢)',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# `+into-sure` (Hoon 6457; model `intoSure`, its `+into-need` by `intoNeed_eqH`): `%+  roll  (looks lok.sur)` over a
+# gate that reads `axe` of the sample (its context is the gate of the arm), then `+into-need`.
+# THE GATE OF THE `+roll` (Hoon 6467): model `intoStepG axe axe_lok lok_don lok_rec` (lemmas/Link/Mold/IntoNeed.lean,
+# `intoStep` of the model at a returned accumulator); callees `+gep`, `put:in`
+'s6/comp/$/into-sure/$/^0/$': dict(
+    model='intoStepG', call='intoStepG axe axe_lok lok_don lok_rec', partial=True, imports=['lemmas.Link.Mold.IntoNeed'],
+    trap=dict(of='s6/comp/$/into-sure/$', name='step', rec=False, res='[(set @) (set @)]',
+              vars=[('axe_lok', '@'), ('lok_don', '(set @)'), ('lok_rec', '(set @)'), ('axe', '@')],
+              subj='C {fol} (C (C {axe_lok} (C {lok_don} {lok_rec})) (C {row:s6/comp/$/into-sure/$} (C (C {axe} (C sur o)) {ctx})))'),
+    extra=['intoStep', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    # `+gep` is called through the core at axis 31 of the context: its link there (as helper k3's `+soft-fits`)
+    pre=['obtain ⟨y31, hy31, hyd31⟩ := slot_some_of_den (mkStore_ok _) (ax := 31) (by rfl) (by rfl) hctx',
+         'have h_gep : ∀ r, gep axe axe_lok = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/gep/$} (C (C (A axe) (A axe_lok)) y31)) {row:s6/gep/$} = some (Tone.zero (unitNoun A r)) := fun r hr gul tr => «s6/gep».l2 lib (ctx := y31) (le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) hyd31) axe axe_lok (by l2_part) (by l2_part) r hr gul tr',
+         '(try (rcases hgep : gep axe axe_lok with _ | _ | ga <;> simp only [intoStepG, intoStep, hgep, Option.bind_some] at he <;> (try (have h_g := h_gep _ hgep))))'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+'s6/comp/$/into-sure/$': dict(
+    door=True, recursive=False, inline=['intoLok_eq', 'intoNeed_eqH'], imports=['lemmas.Link.Mold.IntoNeed'],
+    fold=dict(thm='roll_l2', gate='s6/comp/$/into-sure/$/^0/$', item='axe_lok', acc=['lok_don', 'lok_rec']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),

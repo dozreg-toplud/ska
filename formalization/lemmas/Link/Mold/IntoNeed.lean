@@ -25,11 +25,11 @@ open Nock SkaModel SkaModel.Comp
 variable {Map : Type → Type} [HoonMap Map]
 
 /-- The measure of a need for `intoLoopH`: a `%lax` need goes round once more. -/
-def laxW : Need → Nat
+def intoLaxW : Need → Nat
   | Need.lax .. => 1
   | _ => 0
 
-theorem laxW_le : ∀ n, laxW n ≤ 1 := by intro n; cases n <;> simp [laxW]
+theorem intoLaxW_le : ∀ n, intoLaxW n ≤ 1 := by intro n; cases n <;> simp [intoLaxW]
 
 /-- The loop of `+into-need` as the Hoon goes round: a `%lax` need goes round once more at the same axis. -/
 def intoLoopH (o : Nat) (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole) :
@@ -64,10 +64,10 @@ def intoLoopH (o : Nat) (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (o
         let (rp, rq) ← mustAt o t
         intoLoopH o (mas axe) rq ((false, lq) :: tack) (Pole.con lp rp r :: ops)
     | Need.lax g r hh t => intoLoopH o axe (Need.pair hh t) tack (laxPartsOps g r ++ ops)
-termination_by 2 * axe + laxW ned
+termination_by 2 * axe + intoLaxW ned
 decreasing_by
-  all_goals (have := mas_lt axe (by omega); simp_wf; (try simp only [laxW]))
-  all_goals first | omega | (refine Nat.lt_of_le_of_lt (Nat.add_le_add_left (laxW_le _) _) ?_; omega)
+  all_goals (have := mas_lt axe (by omega); simp_wf; (try simp only [intoLaxW]))
+  all_goals first | omega | (refine Nat.lt_of_le_of_lt (Nat.add_le_add_left (intoLaxW_le _) _) ?_; omega)
 
 /-- `+into-need` with the loop of the Hoon. -/
 def intoNeedH (axe : Nat) (ned : Need) (o : Nat) : CM Map (Need × Need) :=
@@ -174,6 +174,22 @@ theorem den_genRun {st : Store} {w : Gen Map} {fr : Noun} {kF : K} (hd : w.drop 
   exact ⟨_, _, rfl, trivial, _, _, rfl, trivial, _, _, rfl, trivial, _, _, rfl, rfl, _, _, rfl, trivial,
     _, _, rfl, trivial, _, _, rfl, trivial, hf⟩
 
+/-- The gate of the `+roll` of `+into-sure` (Hoon line 6467) on an accumulator `[lok-don lok-rec]`: `intoStep` of the
+model at a returned accumulator.  `axe` is the sample of `+into-sure`, read from the gate's context. -/
+def intoStepG {S : Type} [HoonSet S] (axe l : Nat) (ld lr : S) : Option (S × S) :=
+  intoStep axe (some (ld, lr)) l
+
+/-- The fold of `+into-sure` over the looks is `foldlM` of its gate. -/
+theorem intoLok_eq {S : Type} [HoonSet S] (axe : Nat) (lok : S) :
+    intoLok axe lok = (looks lok).foldlM (fun s l => intoStepG axe l s.1 s.2) (HoonSet.empty, HoonSet.empty) := by
+  unfold intoLok
+  have e : intoStep (S := S) axe = fun acc l => acc.bind fun (s : S × S) => intoStepG axe l s.1 s.2 := by
+    funext acc l
+    rcases acc with _ | ⟨a, b⟩ <;> rfl
+  rw [e]
+  exact foldl_bind (fun l (s : S × S) => intoStepG axe l s.1 s.2) (looks lok) (some (HoonSet.empty, HoonSet.empty))
+
+#print axioms intoLok_eq
 #print axioms den_genRun
 #print axioms weld_laxParts
 #print axioms intoLoop_eqH
