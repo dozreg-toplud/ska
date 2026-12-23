@@ -298,9 +298,310 @@ theorem blk_gate (N : Nat → Prop) {par : List Nat} {P P' K M Cb Ca Qb Qa : Lis
         refine ⟨(P ++ M ++ Cb ++ Qb).length, readAt_iff.2 (Or.inr ⟨rfl, hrf⟩), ?_⟩
         exact tr r hn _ _ (by rw [hi', hL']; omega) (fun m1 _ h2 => by rw [hi', hL']; omega) (Or.inr hi')
 
+/-- A register that the front `K` defines and that is no source is read nowhere in the block before a
+definition. -/
+theorem front_defined {N : Nat → Prop} {par : List Nat} {P' K rest : List Pole} {fin : Termin} {r : Nat}
+    (hP' : ∀ op ∈ P', aliasReads op = []) (hK : RdOps N K) (hr : r ∈ K.filterMap aliasDst) (hn : ¬ N r)
+    {i : Nat} (h : ReadAt ⟨par, P' ++ K ++ rest, fin⟩ i r) :
+    r ∈ ((P' ++ K ++ rest).take i).filterMap aliasDst := by
+  obtain ⟨kk, opd, hkk, hdd⟩ := mem_dst.1 hr
+  have hlt := getElem?_lt hkk
+  rw [readAt_iff] at h
+  rcases h with ⟨op, hop, hro⟩ | ⟨hi, _⟩
+  · have hop' : (P' ++ K ++ rest)[i]? = some op := hop
+    rcases getElem?_app hop' with h1 | ⟨m, hm, _⟩
+    · rcases getElem?_app h1 with h2 | ⟨k, hk, hKk⟩
+      · rw [hP' op (List.mem_of_getElem? h2)] at hro; cases hro
+      · rcases hK k op r hKk hro with h | h
+        · exact absurd h hn
+        · obtain ⟨j, op', hj, hop'', hd'⟩ := mem_dst_take.1 h
+          exact mem_dst_take.2 ⟨P'.length + j, op', by omega, getElem?_appL (getElem?_appR hop''), hd'⟩
+    · exact mem_dst_take.2 ⟨P'.length + kk, opd, by rw [hm]; simp only [List.length_append]; omega,
+        getElem?_appL (getElem?_appR hkk), hdd⟩
+  · have hi' : i = (P' ++ K ++ rest).length := hi
+    exact mem_dst_take.2 ⟨P'.length + kk, opd, by rw [hi']; simp only [List.length_append]; omega,
+      getElem?_appL (getElem?_appR hkk), hdd⟩
+
+/-! ## 5. The request ops of the view, in two parts -/
+
+/-- The guards of the requests of the calls whose head block is `k`. -/
+def celsOf (soft : TM SoftCall) (k : Nat) : List Pole :=
+  ((TreapMap.tap soft).filter fun p => p.2.head == k).flatMap fun p => p.2.req.map fun q => Pole.cel q.1
+
+/-- The fills of the needs of the requests of the calls whose head block is `k`. -/
+def fillsOf (soft : TM SoftCall) (k : Nat) : List Pole :=
+  ((TreapMap.tap soft).filter fun p => p.2.head == k).flatMap fun p =>
+    p.2.req.flatMap fun q => fillOps (flattenNeed q.2.1)
+
+theorem reqOps_eq (soft : TM SoftCall) (k : Nat) : reqOps soft k = celsOf soft k ++ fillsOf soft k := rfl
+
+theorem mem_celsOf {soft : TM SoftCall} {k : Nat} {op : Pole} :
+    op ∈ celsOf soft k ↔ ∃ c e y, HoonMap.get soft c = some e ∧ e.head = k ∧ y ∈ e.req ∧ op = Pole.cel y.1 := by
+  unfold celsOf
+  constructor
+  · intro h
+    obtain ⟨p, hp, hop⟩ := List.mem_flatMap.1 h
+    obtain ⟨hp1, hp2⟩ := List.mem_filter.1 hp
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hop
+    exact ⟨p.1, p.2, y, (Formalization.Compiler.TreapMap.mem_tap _ p.1 p.2).mp hp1, by simpa using hp2, hy, rfl⟩
+  · rintro ⟨c, e, y, hc, hk, hy, rfl⟩
+    exact List.mem_flatMap.2 ⟨(c, e), List.mem_filter.2
+      ⟨(Formalization.Compiler.TreapMap.mem_tap _ c e).mpr hc, by simpa using hk⟩, List.mem_map.2 ⟨y, hy, rfl⟩⟩
+
+theorem mem_fillsOf {soft : TM SoftCall} {k : Nat} {op : Pole} :
+    op ∈ fillsOf soft k ↔ ∃ c e y x, HoonMap.get soft c = some e ∧ e.head = k ∧ y ∈ e.req ∧
+      x ∈ flattenNeed y.2.1 ∧ op = Pole.imm (A 0) x := by
+  unfold fillsOf
+  constructor
+  · intro h
+    obtain ⟨p, hp, hop⟩ := List.mem_flatMap.1 h
+    obtain ⟨hp1, hp2⟩ := List.mem_filter.1 hp
+    obtain ⟨y, hy, hop2⟩ := List.mem_flatMap.1 hop
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hop2
+    exact ⟨p.1, p.2, y, x, (Formalization.Compiler.TreapMap.mem_tap _ p.1 p.2).mp hp1, by simpa using hp2,
+      hy, hx, rfl⟩
+  · rintro ⟨c, e, y, x, hc, hk, hy, hx, rfl⟩
+    exact List.mem_flatMap.2 ⟨(c, e), List.mem_filter.2
+      ⟨(Formalization.Compiler.TreapMap.mem_tap _ c e).mpr hc, by simpa using hk⟩,
+      List.mem_flatMap.2 ⟨y, hy, List.mem_map.2 ⟨x, hx, rfl⟩⟩⟩
+
+theorem aliasDst_ren (u : Nat → Nat) (p : Pole) : aliasDst (renPole u p) = (aliasDst p).map u := by
+  cases p <;> rfl
+
+theorem reads_cel {u : Nat → Nat} {x r : Nat} : r ∈ aliasReads (renPole u (Pole.cel x)) ↔ r = u x := by
+  simp [renPole, aliasReads, aliasDst, Opt.poleRegs]
+
+theorem reads_imm (u : Nat → Nat) (n : Noun) (x : Nat) : aliasReads (renPole u (Pole.imm n x)) = [] := by
+  simp [renPole, aliasReads, aliasDst, Opt.poleRegs]
+
+/-- A destination that the renaming keeps is a destination of the renamed ops. -/
+theorem dst_map {u : Nat → Nat} {K : List Pole} {d : Nat} (h : d ∈ K.filterMap aliasDst) (hu : u d = d) :
+    d ∈ (K.map (renPole u)).filterMap aliasDst := by
+  obtain ⟨op, hop, hd⟩ := List.mem_filterMap.1 h
+  exact List.mem_filterMap.2 ⟨renPole u op, List.mem_map_of_mem hop, by rw [aliasDst_ren, hd]; simp [hu]⟩
+
+/-! ## 6. (LIVE-REL) of a gate -/
+
+set_option maxHeartbeats 1600000 in
+/-- **(LIVE-REL) of a gate**, from (READ) and (COVER): the step from `s` to `s'` meets the entries `ents` and
+the registers `gs` at the block `o` out of the registers `sr` (`FrontV`), the entries `F` in flight keep their
+homes, the old registers keep their proxies, and the destinations of the fronts and the registers of the new
+records are no proxies behind.  What is live behind at `o` is of `sr`, or was live before and is not of `gs`. -/
+theorem LiveRel.ofFront {s s' : GenSf TM} {ents F : List (LazyEnt LS)} {o : Nat} {gs sr : List Nat}
+    (hF : FrontV (· ∈ sr)
+      (fun x ρ => (x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ ents, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned)
+      (fun c ρ => ∃ e ∈ ents, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p.o = c ∧ ρ ∈ flattenNeed e.sure.ned)
+      s s')
+    (hsn : ∀ c, HoonMap.get s.soft c = none → HoonMap.get s'.soft c = none)
+    (hu : ∀ k b, HoonMap.get s.g.blocks k = some b →
+      (∀ x ∈ b.par, unproxy s'.g.cond x = unproxy s.g.cond x) ∧
+      (∀ p ∈ b.body ++ reqOps s.soft k, ∀ x ∈ Opt.poleRegs p, unproxy s'.g.cond x = unproxy s.g.cond x) ∧
+      ∀ x ∈ Opt.finRegs b.fin, unproxy s'.g.cond x = unproxy s.g.cond x)
+    (hnpK : ∀ x b K, HoonMap.get s.g.blocks x = some b →
+      HoonMap.get s'.g.blocks x = some ⟨b.par, K ++ b.body, b.fin⟩ →
+      ∀ d ∈ K.filterMap aliasDst, unproxy s'.g.cond d = d)
+    (hnpR : ∀ c e R, HoonMap.get s.soft c = some e →
+      HoonMap.get s'.soft c = some { e with req := R ++ e.req } →
+      ∀ y ∈ R, ∀ ρ ∈ flattenNeed y.2.1, unproxy s'.g.cond ρ = ρ)
+    (hhome : ∀ e ∈ F, softHome s' e.o = softHome s e.o) :
+    LiveRel (viewE (ents ++ F) s) (viewE F s') [o] gs [o] sr := by
+  classical
+  -- the two blocks at a label
+  have blkD : ∀ k, k ≠ 0 → ∀ b, HoonMap.get s.g.blocks k = some b →
+      ∃ (K P P' M Cb Ca Qb Qa : List Pole) (par : List Nat) (fin : Termin),
+        viewE (ents ++ F) s k = some ⟨par, P ++ M ++ Cb ++ Qb, fin⟩ ∧
+        viewE F s' k = some ⟨par, P' ++ K ++ M ++ Ca ++ Qa, fin⟩ ∧
+        (∀ op ∈ P', aliasReads op = []) ∧ (∀ op ∈ Qa, aliasReads op = []) ∧
+        (∀ op ∈ Cb, aliasDst op = none) ∧ RdOps (· ∈ sr) K ∧
+        (∀ r ∈ P.filterMap aliasDst, r ∈ sr ∨ r ∈ P'.filterMap aliasDst ∨ r ∈ K.filterMap aliasDst) ∧
+        (∀ op ∈ Ca, ∀ r ∈ aliasReads op, r ∈ sr ∨ r ∈ K.filterMap aliasDst ∨ ∃ op0 ∈ Cb, r ∈ aliasReads op0) ∧
+        (∀ r ∈ Qb.filterMap aliasDst, r ∈ sr ∨ r ∈ P'.filterMap aliasDst ∨ r ∈ K.filterMap aliasDst ∨
+          r ∈ Qa.filterMap aliasDst) ∧
+        (k = o → ∀ r ∈ gs, r ∈ sr ∨ r ∈ K.filterMap aliasDst) := by
+    intro k hk b hb
+    obtain ⟨K, hb', hrd, hcv⟩ := hF.blk k b hb
+    obtain ⟨h1, h2, h3⟩ := hu k b hb
+    have e1 : b.par.map (unproxy s'.g.cond) = b.par.map (unproxy s.g.cond) := List.map_congr_left h1
+    have e2 : b.body.map (renPole (unproxy s'.g.cond)) = b.body.map (renPole (unproxy s.g.cond)) :=
+      List.map_congr_left (fun p hp => renPole_congr _ _ p (h2 p (List.mem_append_left _ hp)))
+    have e3 : renFin (unproxy s'.g.cond) b.fin = renFin (unproxy s.g.cond) b.fin := renFin_congr _ _ _ h3
+    have hKd : ∀ d ∈ K.filterMap aliasDst, d ∈ (K.map (renPole (unproxy s'.g.cond))).filterMap aliasDst :=
+      fun d hd => dst_map hd (hnpK k b K hb hb' d hd)
+    refine ⟨K.map (renPole (unproxy s'.g.cond)), fillOps (entOwnL (ents ++ F) s k), fillOps (entOwnL F s' k),
+      b.body.map (renPole (unproxy s.g.cond)), (celsOf s.soft k).map (renPole (unproxy s.g.cond)),
+      (celsOf s'.soft k).map (renPole (unproxy s'.g.cond)),
+      (fillsOf s.soft k).map (renPole (unproxy s.g.cond)) ++ fillOps (entSoftL (ents ++ F) s k),
+      (fillsOf s'.soft k).map (renPole (unproxy s'.g.cond)) ++ fillOps (entSoftL F s' k),
+      b.par.map (unproxy s.g.cond), renFin (unproxy s.g.cond) b.fin, ?_, ?_, fun op h => fillOps_reads h, ?_, ?_,
+      hrd, ?_, ?_, ?_, ?_⟩
+    · rw [viewE_ne _ _ hk, hb, reqOps_eq]
+      simp only [Option.map_some, List.map_append, List.append_assoc]
+    · rw [viewE_ne _ _ hk, hb', reqOps_eq]
+      simp only [Option.map_some, List.map_append, List.append_assoc, e1, e2, e3]
+    · -- the end behind reads nothing
+      intro op hop
+      rcases List.mem_append.1 hop with h | h
+      · obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 h
+        obtain ⟨c, e, y, x, _, _, _, _, rfl⟩ := mem_fillsOf.1 hp0
+        exact reads_imm _ _ _
+      · exact fillOps_reads h
+    · -- the guards before define nothing
+      intro op hop
+      obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hop
+      obtain ⟨c, e, y, _, _, _, rfl⟩ := mem_celsOf.1 hp0
+      rfl
+    · -- the fills in front
+      intro r hr
+      rw [fillOps_dst] at hr
+      obtain ⟨e, he, hh, hko, hx⟩ := mem_entOwnL.1 hr
+      rcases List.mem_append.1 he with he | he
+      · rcases hcv r (Or.inr ⟨e, he, hko, hx⟩) with h | h
+        · exact Or.inl h
+        · exact Or.inr (Or.inr (hKd r h))
+      · refine Or.inr (Or.inl ?_)
+        rw [fillOps_dst]
+        exact mem_entOwnL.2 ⟨e, he, by rw [hhome e he]; exact hh, hko, hx⟩
+    · -- the guards behind
+      intro op hop r hr
+      obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hop
+      obtain ⟨c, e', y, hc', hk', hy, rfl⟩ := mem_celsOf.1 hp0
+      have hr' : r = unproxy s'.g.cond y.1 := reads_cel.1 hr
+      cases hs : HoonMap.get s.soft c with
+      | none => rw [hsn c hs] at hc'; cases hc'
+      | some e =>
+        obtain ⟨R, hR, hsrc, _⟩ := hF.req c e hs
+        rw [hR] at hc'
+        cases hc'
+        have hk'' : e.head = k := hk'
+        have hy' : y ∈ R ++ e.req := hy
+        rcases List.mem_append.1 hy' with hy1 | hy1
+        · rcases hsrc y hy1 with h | ⟨b2, K2, hb2, hb2', hd⟩
+          · exact Or.inl (by rw [hr']; exact h)
+          · rw [hk''] at hb2 hb2'
+            have ebb : b2 = b := by rw [hb] at hb2; exact (Option.some.inj hb2).symm
+            rw [ebb] at hb2'
+            rw [hb'] at hb2'
+            have h4 : K ++ b.body = K2 ++ b.body := congrArg Blob.body (Option.some.inj hb2')
+            have eK : K = K2 := List.append_cancel_right h4
+            rw [← eK] at hd
+            have hfix := hnpK k b K hb hb' y.1 hd
+            exact Or.inr (Or.inl (by rw [hr', hfix]; exact hKd y.1 hd))
+        · refine Or.inr (Or.inr ⟨renPole (unproxy s.g.cond) (Pole.cel y.1),
+            List.mem_map_of_mem (mem_celsOf.2 ⟨c, e, y, hs, hk'', hy1, rfl⟩), reads_cel.2 ?_⟩)
+          rw [hr']
+          exact h2 (Pole.cel y.1) (List.mem_append_right _ (by
+            rw [reqOps_eq]; exact List.mem_append_left _ (mem_celsOf.2 ⟨c, e, y, hs, hk'', hy1, rfl⟩)))
+            y.1 (by simp [Opt.poleRegs])
+    · -- the end before
+      intro r hr
+      rw [List.filterMap_append] at hr
+      rcases List.mem_append.1 hr with h | h
+      · obtain ⟨op, hop, hd⟩ := List.mem_filterMap.1 h
+        obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hop
+        obtain ⟨c, e, y, x, hs, hk', hy, hx, rfl⟩ := mem_fillsOf.1 hp0
+        have hrx : r = unproxy s.g.cond x := by
+          have : some (unproxy s.g.cond x) = some r := hd
+          exact (Option.some.inj this).symm
+        obtain ⟨R, hR, _, _⟩ := hF.req c e hs
+        have hux : unproxy s'.g.cond x = unproxy s.g.cond x :=
+          h2 (Pole.imm (A 0) x) (List.mem_append_right _ (by
+            rw [reqOps_eq]; exact List.mem_append_right _ (mem_fillsOf.2 ⟨c, e, y, x, hs, hk', hy, hx, rfl⟩)))
+            x (by simp [Opt.poleRegs])
+        refine Or.inr (Or.inr (Or.inr ?_))
+        rw [List.filterMap_append]
+        refine List.mem_append_left _ (List.mem_filterMap.2 ⟨renPole (unproxy s'.g.cond) (Pole.imm (A 0) x),
+          List.mem_map_of_mem (mem_fillsOf.2 ⟨c, _, y, x, hR, hk', List.mem_append_right _ hy, hx, rfl⟩), ?_⟩)
+        show some (unproxy s'.g.cond x) = some r
+        rw [hux, hrx]
+      · rw [fillOps_dst] at h
+        obtain ⟨e, he, hh, hx⟩ := mem_entSoftL.1 h
+        rcases List.mem_append.1 he with he | he
+        · -- an entry of the goal at a soft label of a call whose head is `k`
+          cases hp : HoonMap.get s.sofp e.o with
+          | none => simp [softHome, hp] at hh
+          | some p =>
+            cases hc : HoonMap.get s.soft p.o with
+            | none => simp [softHome, hp, hc] at hh
+            | some c0 =>
+              have hk0 : c0.head = k := by simpa [softHome, hp, hc] using hh
+              obtain ⟨R, hR, _, hcov⟩ := hF.req p.o c0 hc
+              rcases hcov r ⟨e, he, p, hp, rfl, hx⟩ with h | ⟨y, hy, hρ⟩
+              · exact Or.inl h
+              · refine Or.inr (Or.inr (Or.inr ?_))
+                rw [List.filterMap_append]
+                refine List.mem_append_left _ (List.mem_filterMap.2
+                  ⟨renPole (unproxy s'.g.cond) (Pole.imm (A 0) r),
+                    List.mem_map_of_mem (mem_fillsOf.2
+                      ⟨p.o, _, y, r, hR, hk0, List.mem_append_left _ hy, hρ, rfl⟩), ?_⟩)
+                show some (unproxy s'.g.cond r) = some r
+                rw [hnpR p.o c0 R hc hR y hy r hρ]
+        · refine Or.inr (Or.inr (Or.inr ?_))
+          rw [List.filterMap_append, fillOps_dst]
+          exact List.mem_append_right _ (mem_entSoftL.2 ⟨e, he, by rw [hhome e he]; exact hh, hx⟩)
+    · -- (COVER) of the registers `gs` at `o`
+      intro hko r hr
+      rcases hcv r (Or.inl ⟨hko, hr⟩) with h | h
+      · exact Or.inl h
+      · exact Or.inr (hKd r h)
+  -- the hypotheses of `Live.growN`
+  have key : ∀ k b', viewE F s' k = some b' → ∃ b, viewE (ents ++ F) s k = some b ∧
+      (∀ j ∈ getJmps b'.fin, ∃ j0 ∈ getJmps b.fin, j0.there = j.there) ∧
+      (∀ r ∈ blockDefs b, r ∈ blockDefs b' ∨ r ∈ sr ∨ ¬ Live (viewE F s') k r) ∧
+      ∀ i r, ReadAt b' i r → r ∈ sr ∨ r ∈ b'.par ∨ r ∈ (b'.body.take i).filterMap aliasDst ∨
+        ∃ i0, ReadAt b i0 r ∧ (r ∈ b.par → r ∈ b'.par ∨ r ∈ (b'.body.take i).filterMap aliasDst) ∧
+          (r ∈ (b.body.take i0).filterMap aliasDst → r ∈ b'.par ∨ r ∈ (b'.body.take i).filterMap aliasDst) := by
+    intro k b' hb'
+    by_cases hk : k = 0
+    · rw [hk, viewE_zero] at hb'; cases hb'
+    · cases hraw : HoonMap.get s.g.blocks k with
+      | none => rw [viewE_ne _ _ hk, hF.new k hraw] at hb'; cases hb'
+      | some b =>
+        obtain ⟨K, P, P', M, Cb, Ca, Qb, Qa, par, fin, v1, v2, a1, a2, a3, a4, a5, a6, a7, _⟩ :=
+          blkD k hk b hraw
+        rw [v2] at hb'
+        cases hb'
+        obtain ⟨hd, hrd⟩ := blk_gate (· ∈ sr) (par := par) (M := M) (fin := fin) a1 a2 a3 a4 a5 a6 a7
+        refine ⟨_, v1, fun j hj => ⟨j, hj, rfl⟩, fun r hr => (hd r hr).elim Or.inl (fun h => Or.inr (Or.inl h)),
+          fun i r hr => ?_⟩
+        rcases hrd i r hr with h | h | ⟨i0, h1, h2⟩
+        · exact Or.inl h
+        · exact Or.inr (Or.inr (Or.inl h))
+        · exact Or.inr (Or.inr (Or.inr ⟨i0, h1, fun hp => Or.inl hp, fun hx => Or.inr (h2 hx)⟩))
+  intro h' hh' r hr
+  have eo : h' = o := by simpa using hh'
+  subst eo
+  by_cases hg : r ∈ gs
+  · by_cases hs : r ∈ sr
+    · exact Or.inl hs
+    · exfalso
+      obtain ⟨b', hb'⟩ : ∃ b', viewE F s' h' = some b' := by
+        cases hr with
+        | read hb _ _ _ => exact ⟨_, hb⟩
+        | edge hb _ _ _ => exact ⟨_, hb⟩
+      have hk : h' ≠ 0 := fun h0 => by rw [h0, viewE_zero] at hb'; cases hb'
+      cases hraw : HoonMap.get s.g.blocks h' with
+      | none => rw [viewE_ne _ _ hk, hF.new h' hraw] at hb'; cases hb'
+      | some b =>
+        obtain ⟨K, P, P', M, Cb, Ca, Qb, Qa, par, fin, v1, v2, a1, a2, a3, a4, a5, a6, a7, a8⟩ :=
+          blkD h' hk b hraw
+        have hK : r ∈ K.filterMap aliasDst := (a8 rfl r hg).resolve_left hs
+        have e : P' ++ K ++ M ++ Ca ++ Qa = P' ++ K ++ (M ++ Ca ++ Qa) := by simp only [List.append_assoc]
+        rw [e] at v2
+        rcases Live.inv hr v2 with ⟨i, hrd, hp, hd⟩ | ⟨j, hj, hl, hd⟩
+        · exact hd (front_defined a1 a4 hK hs hrd)
+        · apply hd
+          show r ∈ par ++ (P' ++ K ++ (M ++ Ca ++ Qa)).filterMap aliasDst
+          refine List.mem_append_right _ ?_
+          simp only [List.filterMap_append, List.mem_append]
+          exact Or.inl (Or.inr hK)
+  · rcases Live.growN (· ∈ sr) key hr with hl | hn
+    · exact Or.inr ⟨hg, h', List.mem_singleton.2 rfl, hl⟩
+    · exact Or.inl hn
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.FrontV.none
 #print axioms Formalization.SkaModel.Total.FrontV.mono
 #print axioms Formalization.SkaModel.Total.Live.growN
 #print axioms Formalization.SkaModel.Total.blk_gate
+#print axioms Formalization.SkaModel.Total.LiveRel.ofFront
