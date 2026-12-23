@@ -1,4 +1,5 @@
 import lemmas.Fin.FinSure
+import lemmas.Fin.FinSureCel
 import lemmas.RunS.RunTrapFit
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -1027,10 +1028,21 @@ theorem coerce_gate (N : Nat) (nedF : Need) (less : Cape) (d subj : Noun) (hcn :
     split
     · rw [hpreS F hFt subj m hft, hFo]
     · rfl
+  -- (CEL), track W: the ops of `+lax-parts` and of the looks hold no split, those of `sure-loop` are guarded
+  have hFr : FrontCel g g' :=
+    ((FrontCel.ofBlocks (g := g) (g' := g1) (by rw [hg1])).trans
+      (frontCel_addOps h2 (OpsCel.of_noSplit (fun p hp => by
+        rw [elop] at hp
+        rcases List.mem_append.1 hp with hp | hp
+        · obtain ⟨n, d, rfl, _, _⟩ := hpreR p hp
+          rfl
+        · exact sureRequireLook_noSplit h1 p hp)))).trans
+      (sureLoopG_front o nedF none 1 ned' g2 g' h3 hI.nodup hI.tlt).1
   refine ⟨⟨F, at1 o (K ++ lop), trivial,
     { prep := by rw [hg']; exact hP2
       cond_old := fun _ _ => by rw [hc]
       cond_new := fun _ _ h => Or.inl (by rw [hc] at h; exact h)
+      cel := ⟨hFr.opsCel hP2 rfl, fun _ _ h => Or.inl (by rw [hc] at h; exact h)⟩
       regs := ?_
       nil := ?_
       sem := ?_
