@@ -1,0 +1,9 @@
+# Helper k19's entries (format: the head of spec.txt).
+# THE BUNT LINKS OF `sure-ordered` AND `sure` (row `Want`): the run calls the `(set @)` gate at its bunt.  That gate has
+# five bells `s15/set/$/^0/$#1..#5` with ONE formula: the simp set folds the battery of the gate in the subject to the
+# name of the first of the five rows, the call itself has the name of its own row (`#4`, `#3`), so the callee's link does
+# not match.  The alternative brings goal and link to the name of the first row (both names unfold to one noun).
+'s6/sure-ordered/$': dict(
+    alts=['((try rw [show {row:s15/set/$/^0/$#4} = {row:s15/set/$/^0/$#1} from rfl]); l2_rw (show ∀ {ctx : Noun}, den st set_g0_4_ctxK ctx → ∀ sam : Noun, sam = A 0 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s15/set/$/^0/$#1} (C sam ctx)) {row:s15/set/$/^0/$#1} = some (Tone.zero (A 0)) from fun hc sam hs gul tr => «s15/set/$/^0#4».l2 lib hc sam hs gul tr) (first | assumption | den_fit! | rfl))']),
+'s7/sure/$': dict(imports=['lemmas.Link.Mold.Lazy'], extra=['needNoun', 'Tag.none'],
+    alts=['((try rw [show {row:s15/set/$/^0/$#3} = {row:s15/set/$/^0/$#1} from rfl]); l2_rw (show ∀ {ctx : Noun}, den st set_g0_3_ctxK ctx → ∀ sam : Noun, sam = A 0 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s15/set/$/^0/$#1} (C sam ctx)) {row:s15/set/$/^0/$#1} = some (Tone.zero (A 0)) from fun hc sam hs gul tr => «s15/set/$/^0#3».l2 lib hc sam hs gul tr) (first | assumption | den_fit! | rfl))']),
