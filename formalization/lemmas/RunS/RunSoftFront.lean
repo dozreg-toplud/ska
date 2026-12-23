@@ -350,7 +350,8 @@ theorem allOK_bondFront (hA : AllOK need s) (he : HoonMap.get s.soft o = some e)
       · exact hooks o2 e2 h2' bO2 hb2 bO0 hb0 x e' (hreach _ _ hx) he' (K.hooks bO0 hb0 x e' (hreach _ _ hx) he')
   · have E := hA.ex
     refine ⟨E.nodup, E.disj, E.lt, fun o2 e2 h2 hk hrq bO2 hb2 x e' hx he' q hq y hy => ?_,
-      fun o2 e2 h2 g0 hg0 hre0 axs opsC topsC g1 hax hcut hne => ?_⟩
+      fun o2 e2 h2 g0 hg0 hre0 axs opsC topsC g1 hax hcut hne => ?_,
+      fun o2 e2 h2 y hy z bz hbz => ?_, E.nedOth⟩
     · have h2' : HoonMap.get s.soft o2 = some e2 := h2
       by_cases h2o : o2 = o
       · subst h2o
@@ -374,6 +375,13 @@ theorem allOK_bondFront (hA : AllOK need s) (he : HoonMap.get s.soft o = some e)
           · exact hdn _ _ he q hq hxq
         · exact t1 bO hbO p hp x hx t ht hxt
       · exact t1 bO2 (hold o2 bO2 h2o hb2) p hp x hx t ht hxt
+    · rw [fronted_blk] at hbz
+      by_cases hz : z = o
+      · rw [if_pos hz] at hbz
+        cases hbz
+        exact E.par o2 e2 h2 y hy o bO hbO
+      · rw [if_neg hz] at hbz
+        exact E.par o2 e2 h2 y hy z bz hbz
 
 end front
 

@@ -14277,13 +14277,31 @@
 "cax": 2,
 "kind": "inner"
 },
-"s5/trim-trace-hints/$/^1/$/^0/$/^0/$": {
+"s5/trim-trace-hints/$/^1/$/^1/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
 "kind": "inner"
 },
-"s5/trim-trace-hints/$/^1/$/^1/$": {
+"s5/trim-trace-hints/$/^1/$/^1/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s5/trim-trace-hints/$/^1/$/^2/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s5/trim-trace-hints/$/^1/$/^2/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s5/trim-trace-hints/$/^1/$/^3/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
@@ -24986,12 +25004,27 @@
 "hoon": false,
 "kind": "brts"
 },
-"s5/trim-trace-hints/$/^1/$/^0/$/^0": {
+"s5/trim-trace-hints/$/^1/$/^1": {
 "abs": null,
 "hoon": false,
 "kind": "brts"
 },
-"s5/trim-trace-hints/$/^1/$/^1": {
+"s5/trim-trace-hints/$/^1/$/^1/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
+},
+"s5/trim-trace-hints/$/^1/$/^2": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
+},
+"s5/trim-trace-hints/$/^1/$/^2/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
+},
+"s5/trim-trace-hints/$/^1/$/^3": {
 "abs": null,
 "hoon": false,
 "kind": "brhp"

@@ -41,6 +41,7 @@ namespace SkaModel
 namespace Glue
 
 open Nock Opt Path
+open TotOpt TotOpt.Opt
 
 section
 variable {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] {σ : Type}
@@ -98,7 +99,7 @@ theorem clq_cell {regs : Map (Option Noun)} {f : Termin} {s o : Nat} {j : Jmp} (
 /-- **`EInvP` is kept by every step.** -/
 theorem einvP_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat}
     {W : Nat → BrFacts → (Nat → Prop) → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W)
+    (hD : DefFirst c.blocks) (hR : TotOpt.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W)
     {x y : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O c gul x e y) (hx : EInvP n c.blocks W x) :
     EInvP n c.blocks W y := by
   refine ⟨einv_step hD hR hW hs hx.1, ?_⟩
@@ -144,7 +145,7 @@ theorem einvP_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {
 
 theorem einvP_steps {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat}
     {W : Nat → BrFacts → (Nat → Prop) → Prop}
-    (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W)
+    (hD : DefFirst c.blocks) (hR : TotOpt.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W)
     {x y : Cfg σ Map} {es : List (Nat × Nat)} (hs : Steps lib O c gul x es y) (hx : EInvP n c.blocks W x) :
     EInvP n c.blocks W y := by
   induction hs with
@@ -176,7 +177,7 @@ theorem split_cell {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {
 /-- **`EntryOK` from the static facts with the PATH guard**: `DefFirst`,
 `ReadsIn` at the argument count, `NoPoison`, `CelGuardP`, and at least
 `nargs` entry values; for every oracle, scry gate, state and trace. -/
-theorem entryOK_ofP {c : Straight Map} (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn c.nargs c.blocks)
+theorem entryOK_ofP {c : Straight Map} (hD : DefFirst c.blocks) (hR : TotOpt.ReadsIn c.nargs c.blocks)
     (hP : NoPoison c.blocks) (hG : CelGuardP c.blocks) {vals : List Noun} (hn : c.nargs ≤ vals.length)
     (lib : Lib) (O : Oracle σ) (gul : Noun) (st : σ) (t : Trace) : EntryOK lib O c gul st vals t := by
   have hW := poisAnn_of_noPoison hP
@@ -214,7 +215,7 @@ theorem entryOK_ofP {c : Straight Map} (hD : DefFirst c.blocks) (hR : Compiler.R
     | _ => simp [safeAssign] at hsa
 
 /-- **The old theorem is the special case** (`CelGuard` gives `CelGuardP`). -/
-theorem entryOK_of' {c : Straight Map} (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn c.nargs c.blocks)
+theorem entryOK_of' {c : Straight Map} (hD : DefFirst c.blocks) (hR : TotOpt.ReadsIn c.nargs c.blocks)
     (hP : NoPoison c.blocks) (hG : CelGuard c.blocks) {vals : List Noun} (hn : c.nargs ≤ vals.length)
     (lib : Lib) (O : Oracle σ) (gul : Noun) (st : σ) (t : Trace) : EntryOK lib O c gul st vals t :=
   entryOK_ofP hD hR hP (celGuardP_of hG) hn lib O gul st t
