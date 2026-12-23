@@ -43,23 +43,25 @@ open Formalization.Compiler (TreapMap)
 
 variable {M : Type → Type → Type} [Treap M] {H : Type}
 
+variable {gul : Noun}
+
 /-! ## What is handed -/
 
 /-- **(NEED-KEEPS): the needs a `%dire` answers with only grow over a `%dire` and a `%full` poke**, under FIN's
 `InvM`.  The second half of `PokeSteps`.  ONE library: the section's (`libT`), in every clause of `InvM`; the top
 takes it at the pill's library by `(libS := lib)`.  (So also `NeedRun`, `PokeRun`.) -/
 structure NeedKeeps
-    (pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))) : Prop where
-  dire : ∀ st b m p st', QRet.InvM libT st → pk st (Ovum.dire b m) = some (p, st') →
+    (pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))) (gul : Noun := A 0) : Prop where
+  dire : ∀ st b m p st', QRet.InvM (gul := gul) libT st → pk st (Ovum.dire b m) = some (p, st') →
     SkaModel.needOf pk st ≤ SkaModel.needOf pk st'
-  full : ∀ st s f p st', QRet.InvM libT st → pk st (Ovum.full s f) = some (p, st') →
+  full : ∀ st s f p st', QRet.InvM (gul := gul) libT st → pk st (Ovum.full s f) = some (p, st') →
     SkaModel.needOf pk st ≤ SkaModel.needOf pk st'
 
 /-- `Total.NeedKeeps` is FIN's `QRet.NeedKeeps` (`lemmas/Fin/FinGapC.lean`), field by field: the two texts are one
 (checked at the common head `f9abfdea`). -/
 theorem NeedKeeps.toFin
     {pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))}
-    (h : NeedKeeps pk) : QRet.NeedKeeps pk :=
+    (h : NeedKeeps (gul := gul) pk) : QRet.NeedKeeps (gul := gul) pk :=
   ⟨h.dire, h.full⟩
 
 /-! ## Asked of track FIN -/
@@ -146,8 +148,8 @@ def RunAgree : Prop :=
 (no straight cached) the need of the straight that a run at the state, from the cache of the state, leaves at the
 bell, the bell in an SCC of the list. -/
 def NeedRun
-    (pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))) : Prop :=
-  ∀ st a nd, QRet.InvM libT st → SkaModel.needOf pk st a false = some nd →
+    (pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))) (gul : Noun := A 0) : Prop :=
+  ∀ st a nd, QRet.InvM (gul := gul) libT st → SkaModel.needOf pk st a false = some nd →
     (∃ s, Treap.get st.cache.nary a = some s ∧ s.need = nd) ∨
     (Treap.get st.cache.nary a = none ∧ ∃ l c s, RunAt st.long st.jets (cacheOf st.cache) l c ∧
       (∃ so ∈ l, a ∈ so.1) ∧ Drv.get c.nary a = some s ∧ s.need = nd)
@@ -157,8 +159,8 @@ state behind; the cache keeps its straights and their sure needs; and either it 
 is a run at the state behind, from the cache before, and every straight of the cache behind is one of the cache
 before or (at a bell of an SCC of the list) the one the run leaves, with the sure need the run leaves. -/
 def PokeRun
-    (pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))) : Prop :=
-  ∀ st o p st', QRet.InvM libT st → ((∃ b m, o = Ovum.dire b m) ∨ ∃ s f, o = Ovum.full s f) →
+    (pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))) (gul : Noun := A 0) : Prop :=
+  ∀ st o p st', QRet.InvM (gul := gul) libT st → ((∃ b m, o = Ovum.dire b m) ∨ ∃ s f, o = Ovum.full s f) →
     pk st o = some (p, st') →
     GrowS st.long st.jets st'.long st'.jets ∧
     (∀ b s, Drv.get (cacheOf st.cache).nary b = some s →

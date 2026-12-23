@@ -35,6 +35,8 @@ open Formalization.Tarjan Formalization.Hoon
 
 variable {M : Type → Type → Type} [Treap M] {H : Type}
 
+variable {gul : Noun}
+
 /-- The table of a map reads as the map. -/
 theorem get_tap {α : Type} (m : M Bell α) (k : Bell) : Drv.get (Treap.tap m) k = Treap.get m k := by
   cases hg : Drv.get (Treap.tap m) k with
@@ -468,7 +470,7 @@ theorem stepNeed {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : 
 
 /-- **(NEED-RUN) at the instance**: the statement `NeedRun` of `NeedKeeps.lean`, no premise. -/
 theorem needRunI (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold frozen : Bool) :
-    NeedRun (pokeSF (armsI A0 env fold frozen) (optArm passesH)) := by
+    NeedRun (gul := gul) (pokeSF (armsI A0 env fold frozen) (optArm passesH)) := by
   intro st a nd hI hn
   obtain ⟨b', c, new, st1, hd, hc⟩ := needOf_some hn
   simp only [pokeSF] at hd
@@ -482,7 +484,7 @@ theorem needRunI (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold f
 `+register-fast` (the scan of a `%full` poke keeps the invariant). -/
 theorem pokeRunI (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
     (hrf : env.registerFast = registerFastN) :
-    PokeRun (pokeSF (armsI A0 env fold frozen) (optArm passesH)) := by
+    PokeRun (gul := gul) (pokeSF (armsI A0 env fold frozen) (optArm passesH)) := by
   intro st o p st' hI ho hp
   rcases ho with ⟨b, m, rfl⟩ | ⟨s, f, rfl⟩
   · simp only [pokeSF] at hp
