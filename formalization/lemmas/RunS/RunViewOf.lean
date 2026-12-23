@@ -1,4 +1,5 @@
 import lemmas.Total.PreOptN
+import lemmas.Total.PreGraph
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -15,15 +16,26 @@ file derives them from clauses that speak of no path:
   in front of the place).  It is a post-fixpoint of the liveness equations, so the least `Av` is "live at the entry
   of `o`"; no path is named.
 * **`OnceAll G`** (ONCE-ALL): a register has one defining place among ALL the blocks of `G`, reached or not.
-* **`NoParG G`**: no block has a parameter (the walk at mono `|`), or the clause `down` itself.
+* **`ParBelow G Dn`** (PAR-BELOW) and **`Sep Av Dn`** (SEP): `Dn o r` reads "`r` is a parameter of a block at or
+  below `o`" (holds at the block of the parameter, closed against the jumps); nothing owed to a block is a parameter
+  at or below it.  The clause `down` and the field `psrc` come from these (`downG_of_scope`, `noPar_below`): a
+  register read at a place and no parameter of its own block is owed from above or defined by an op in front, so
+  by (SEP) and (ONCE-ALL) it is no parameter of a block below.
 
-`gInv_of_scope` (and `gInv_of_scope_nopar`): a scope that owes nothing to the entry, (ONCE-ALL) and `down` give
-`GInv In G e` for every `In`.  The path reasoning of the fields is all here (`Scope.above`: on a path from the
-entry, a register owed to the last block is defined by a block earlier on the path).
+`gInv_of_scope`: a scope that owes nothing to the entry, (ONCE-ALL) and `down` give `GInv In G e` for every `In`.
+The path reasoning of the fields is all here (`Scope.above`: on a path from the entry, a register owed to the last
+block is defined by a block earlier on the path).
 
-`Scope.addEntry`: the scope of the blocks of the view without block 0, which owes to the target of the jump handed
-back only registers of the sure need, is a scope of the whole view that owes nothing to block 0, when the jump handed
-back passes no argument (`th_args` of `Post`).  `preViewN_gInv`, `preView_gInv`: the two fields.
+`Scope.addEntry`, `ParBelow.addEntry`: block 0 of the view (it fills the sure need and hops to the jump handed
+back) on top of the clauses of the other blocks, when the scope owes to the target of the jump handed back only
+registers of the sure need and the jump passes no argument (`Post.th_args`).
+
+**The end derivations**: `preViewN_gInvT` (mono `|`, the field `view` of `PreOptNRest`), `preView_gInvT` (mono `&`,
+the field `view` of `PreOptRest`), `preViewN_psrcT` (the field `psrc` of `PreOptNRest`).  Their hypotheses are the
+clauses (`ViewScopeP`, `OnceAll`, and for `psrc` (REQ-PAR)) and named existing posts: `nex.th.args = []`
+(`Post.th_args`), `TermOK s.g` (`lemmas/Total/Term.lean`: the label 0 names no block, every target is a block, the
+rank), "the jump handed back goes to a block" (`Post.th_blk`), and for `psrc` "the head of an open soft call is not
+the label 0" (`CallShape.pos` of `SoftInv.shape`).
 
 `#print axioms` at the end.
 -/
@@ -56,15 +68,9 @@ structure Scope (G : BG) (Av : Nat → Nat → Prop) : Prop where
 /-- **(ONCE-ALL)**: a register has one defining place among all the blocks, reached or not. -/
 def OnceAll (G : BG) : Prop := ∀ r p p', GDefSite G r p → GDefSite G r p' → p = p'
 
-/-- No block has a parameter. -/
-def NoParG (G : BG) : Prop := ∀ o b, G o = some b → b.par = []
-
 /-- The clause `down` of `GInv`, by itself. -/
 def DownG (G : BG) : Prop := ∀ y b j, G y = some b → j ∈ getJmps b.fin → ∀ r, some r ∈ j.args →
   ∀ z bz, GFrom G j.there z → G z = some bz → r ∉ bz.par
-
-theorem NoParG.down {G : BG} (h : NoParG G) : DownG G := fun y b j _ _ r _ z bz _ hbz hr => by
-  rw [h z bz hbz] at hr; cases hr
 
 /-! ## Paths -/
 
@@ -122,11 +128,6 @@ theorem gInv_of_scope {G : BG} {Av : Nat → Nat → Prop} {e : Nat} (In : Nat �
   ⟨hD, fun o p b hp hb i r hr _ => hS.first he o p b hp hb i r hr,
     fun r s s' _ hs _ hs' => hU r s s' hs hs',
     fun o b i r ho hb hr => Or.inl (hS.reads he o b i r ho hb hr)⟩
-
-/-- **The four path clauses from (SCOPE) and (ONCE-ALL) where no block has a parameter.** -/
-theorem gInv_of_scope_nopar {G : BG} {Av : Nat → Nat → Prop} {e : Nat} (In : Nat → Prop) (hS : Scope G Av)
-    (he : ∀ r, ¬ Av e r) (hU : OnceAll G) (hP : NoParG G) : GInv In G e :=
-  gInv_of_scope In hS he hU hP.down
 
 /-! ## Block 0 of the view -/
 
@@ -204,26 +205,6 @@ theorem preViewN_zero (nex : NextL LS) (s : GenSf TM) :
 theorem preView_zero (nex : NextL LS) (s : GenSf TM) :
     preView nex s 0 = some ⟨[], fillOps (flattenNeed nex.laz.sure.ned), Termin.hop nex.th⟩ := if_pos rfl
 
-/-- **THE END DERIVATION, mono `|`** (the field `view` of `PreOptNRest`): from (V-SCOPE) and (ONCE-ALL) of the view
-with soft labels, `th_args` of the law of the walk (`Post.th_args`, `lemmas/RunS/RunLaw.lean`), and "no block has
-a parameter" (the clause `arg0` of the walk's track at mono `|`). -/
-theorem preViewN_gInv {nex : NextL LS} {s : GenSf TM} (hV : ViewScope (preViewN nex s) nex)
-    (hU : OnceAll (preViewN nex s)) (hth : nex.th.args = [])
-    (hP : ∀ o b, HoonMap.get s.g.blocks o = some b → b.par = []) :
-    GInv (fun _ => False) (preViewN nex s) 0 := by
-  obtain ⟨Av, hS, hh⟩ := hV
-  refine gInv_of_scope_nopar _ (hS.addEntry (preViewN_zero nex s) hh hth) (fun r h => h.1 rfl) hU
-    (fun o b hb => ?_)
-  by_cases ho : o = 0
-  · subst ho
-    rw [preViewN_zero] at hb
-    cases hb; rfl
-  · unfold preViewN at hb
-    rw [if_neg ho] at hb
-    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.1 hb
-    show b0.par.map _ = []
-    rw [hP o b0 hb0]; rfl
-
 /-- **THE END DERIVATION, mono `|`, with `down` given** (for a view with parameters). -/
 theorem preViewN_gInv_down {nex : NextL LS} {s : GenSf TM} (hV : ViewScope (preViewN nex s) nex)
     (hU : OnceAll (preViewN nex s)) (hth : nex.th.args = []) (hD : DownG (preViewN nex s)) :
@@ -238,23 +219,6 @@ theorem preView_gInv {nex : NextL LS} {s : GenSf TM} (hV : ViewScope (preView ne
     GInv (fun _ => False) (preView nex s) 0 := by
   obtain ⟨Av, hS, hh⟩ := hV
   exact gInv_of_scope _ (hS.addEntry (preView_zero nex s) hh hth) (fun r h => h.1 rfl) hU hD
-
-/-- **The field `psrc` of `PreOptNRest` where no block has a parameter.** -/
-theorem psrc_of_nopar {nex : NextL LS} {s : GenSf TM}
-    (hP : ∀ o b, HoonMap.get s.g.blocks o = some b → b.par = []) :
-    ∀ k op r z bz, op ∈ reqOps s.soft k → r ∈ aliasReads (renPole (unproxy s.g.cond) op) →
-      GFrom (preViewN nex s) k z → preViewN nex s z = some bz → r ∉ bz.par := by
-  intro k op r z bz _ _ _ hbz hr
-  by_cases ho : z = 0
-  · subst ho
-    rw [preViewN_zero] at hbz
-    cases hbz; cases hr
-  · unfold preViewN at hbz
-    rw [if_neg ho] at hbz
-    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.1 hbz
-    have : (b0.par.map (unproxy s.g.cond)) = [] := by rw [hP z b0 hb0]; rfl
-    rw [show (Blob.mk (b0.par.map (unproxy s.g.cond)) _ _).par = b0.par.map (unproxy s.g.cond) from rfl, this] at hr
-    cases hr
 
 /-! ## `down` and `psrc`: parameters at or below a block -/
 
@@ -444,17 +408,243 @@ theorem preViewN_psrc {nex : NextL LS} {s : GenSf TM} (hV : ViewScopeP (preViewN
     simp only [hi, Option.map_some, Option.getD_some]
     exact hr
 
+/-! ## The posts of the walk that the derivation names: `TermOK` -/
+
+theorem getJmps_tgtV {fin : Termin} {j : Jmp} (hj : j ∈ getJmps fin) : j.there ∈ finTargets fin := by
+  cases fin with
+  | clq s z o => simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; rcases hj with rfl | rfl <;> simp [finTargets]
+  | eqq l q z o => simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; rcases hj with rfl | rfl <;> simp [finTargets]
+  | brn s z o => simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; rcases hj with rfl | rfl <;> simp [finTargets]
+  | brz s z o => simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; rcases hj with rfl | rfl <;> simp [finTargets]
+  | lti n s z o => simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; rcases hj with rfl | rfl <;> simp [finTargets]
+  | hop t => simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj; subst hj; simp [finTargets]
+  | jmp a v => simp [getJmps] at hj
+  | jmf a v n => simp [getJmps] at hj
+  | jsp a s => simp [getJmps] at hj
+  | _ => simp [getJmps] at hj
+
+/-- A view over a block map: a block of the view other than block 0 is at a block of the map and jumps where that
+block jumps. -/
+def ViewOf (G : BG) (bl : TM Blob) : Prop :=
+  ∀ k b, k ≠ 0 → G k = some b → ∃ b0, HoonMap.get bl k = some b0 ∧ ∀ j ∈ getJmps b.fin, j.there ∈ finTargets b0.fin
+
+/-- **No jump of the view goes to the label 0, and a rank falls along its jumps**, from (TERM) of the blocks of the
+walk and "the jump handed back goes to a block". -/
+theorem view_term {G : BG} {bl : TM Blob} {bo : Nat} {sure : List Nat} {th : Jmp}
+    (h0 : G 0 = some ⟨[], fillOps sure, Termin.hop th⟩) (hG : ViewOf G bl) (hT : TermB bl bo)
+    (hb : (HoonMap.get bl th.there).isSome = true) :
+    (∀ o b j, G o = some b → j ∈ getJmps b.fin → j.there ≠ 0) ∧
+      ∃ ρ : Nat → Nat, ∀ o b j, G o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o := by
+  have blk0 : ∀ t, (HoonMap.get bl t).isSome = true → t ≠ 0 := fun t ht e => by
+    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp ht
+    have := (hT.loc.lab t b hb).1
+    omega
+  have hZ : ∀ o b j, G o = some b → j ∈ getJmps b.fin → j.there ≠ 0 := by
+    intro o b j hob hj
+    by_cases ho : o = 0
+    · subst ho
+      rw [h0] at hob
+      cases hob
+      have hj' : j = th := by simpa [getJmps] using hj
+      subst hj'
+      exact blk0 _ hb
+    · obtain ⟨b0, hb0, hjj⟩ := hG o b ho hob
+      exact blk0 _ ((hT.loc.fin o b0 hb0).tgt _ (hjj j hj))
+  refine ⟨hZ, ?_⟩
+  obtain ⟨rank, hr⟩ := hT.acyc
+  refine ⟨fun o => if o = 0 then rank th.there + 1 else rank o, fun o b j hob hj => ?_⟩
+  have hj0 := hZ o b j hob hj
+  show (if j.there = 0 then rank th.there + 1 else rank j.there) < (if o = 0 then rank th.there + 1 else rank o)
+  rw [if_neg hj0]
+  by_cases ho : o = 0
+  · subst ho
+    rw [h0] at hob
+    cases hob
+    have hj' : j = th := by simpa [getJmps] using hj
+    subst hj'
+    rw [if_pos rfl]; omega
+  · rw [if_neg ho]
+    obtain ⟨b0, hb0, hjj⟩ := hG o b ho hob
+    exact hr o b0 hb0 _ (hjj j hj)
+
+theorem renFin_tgt {u : Nat → Nat} {f : Termin} {j : Jmp} (hj : j ∈ getJmps (renFin u f)) :
+    j.there ∈ finTargets f := by
+  rw [getJmps_ren] at hj
+  obtain ⟨j0, hj0, rfl⟩ := List.mem_map.1 hj
+  show j0.there ∈ finTargets f
+  exact getJmps_tgtV hj0
+
+theorem preViewN_viewOf (nex : NextL LS) (s : GenSf TM) : ViewOf (preViewN nex s) s.g.blocks := by
+  intro k b hk hb
+  unfold preViewN at hb
+  rw [if_neg hk] at hb
+  obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.1 hb
+  exact ⟨b0, hb0, fun j hj => renFin_tgt hj⟩
+
+theorem preView_viewOf (nex : NextL LS) (s : GenSf TM) : ViewOf (preView nex s) s.g.blocks := by
+  intro k b hk hb
+  unfold preView at hb
+  rw [if_neg hk] at hb
+  obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.1 hb
+  exact ⟨b0, hb0, fun j hj => renFin_tgt hj⟩
+
+/-- **THE END DERIVATION, mono `|`** (the field `view` of `PreOptNRest`): the clauses (V-SCOPE) with parameters and
+(ONCE-ALL) of the view with soft labels, and the posts `Post.th_args`, `TermOK`, `Post.th_blk`. -/
+theorem preViewN_gInvT {nex : NextL LS} {s : GenSf TM} (hV : ViewScopeP (preViewN nex s) nex)
+    (hU : OnceAll (preViewN nex s)) (hth : nex.th.args = []) (hT : TermOK s.g)
+    (hb : (HoonMap.get s.g.blocks nex.th.there).isSome = true) :
+    GInv (fun _ => False) (preViewN nex s) 0 :=
+  let h := view_term (preViewN_zero nex s) (preViewN_viewOf nex s) hT hb
+  preViewN_gInvP hV hU hth h.1 h.2
+
+/-- **THE END DERIVATION, mono `&`** (the field `view` of `PreOptRest`): the clauses (V-SCOPE) with parameters and
+(ONCE-ALL) of the view, and the posts `Post.th_args`, `TermOK`, `Post.th_blk`. -/
+theorem preView_gInvT {nex : NextL LS} {s : GenSf TM} (hV : ViewScopeP (preView nex s) nex)
+    (hU : OnceAll (preView nex s)) (hth : nex.th.args = []) (hT : TermOK s.g)
+    (hb : (HoonMap.get s.g.blocks nex.th.there).isSome = true) :
+    GInv (fun _ => False) (preView nex s) 0 :=
+  let h := view_term (preView_zero nex s) (preView_viewOf nex s) hT hb
+  preView_gInvP hV hU hth h.1 h.2
+
+/-- **THE END DERIVATION OF `psrc`** (the field `psrc` of `PreOptNRest`): the clauses (V-SCOPE) with parameters,
+(ONCE-ALL) and (REQ-PAR), and the posts `Post.th_args`, `TermOK`, `Post.th_blk`, and "the head of an open soft call
+is not the label 0" (`CallShape.pos`). -/
+theorem preViewN_psrcT {nex : NextL LS} {s : GenSf TM} (hV : ViewScopeP (preViewN nex s) nex)
+    (hU : OnceAll (preViewN nex s)) (hth : nex.th.args = []) (hT : TermOK s.g)
+    (hb : (HoonMap.get s.g.blocks nex.th.there).isSome = true)
+    (hk0 : ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ 0)
+    (hQ : ∀ k b0, HoonMap.get s.g.blocks k = some b0 → ∀ op ∈ reqOps s.soft k,
+      ∀ r ∈ aliasReads (renPole (unproxy s.g.cond) op), r ∉ b0.par.map (unproxy s.g.cond)) :
+    ∀ k op r z bz, op ∈ reqOps s.soft k → r ∈ aliasReads (renPole (unproxy s.g.cond) op) →
+      GFrom (preViewN nex s) k z → preViewN nex s z = some bz → r ∉ bz.par :=
+  preViewN_psrc hV hU hth (view_term (preViewN_zero nex s) (preViewN_viewOf nex s) hT hb).1 hk0 hQ
+
+/-! ## The least scope `Live`, the parameters below `PBel`: the clauses without a certificate -/
+
+/-- **`Live G o r`**: the register `r` is read, on some way down from the head of the block `o`, before an op or a
+parameter defines it (the least scope; "live at the head of `o`"). -/
+inductive Live (G : BG) : Nat → Nat → Prop where
+  | read {o : Nat} {b : Blob} {i r : Nat} : G o = some b → ReadAt b i r → r ∉ b.par →
+      r ∉ (b.body.take i).filterMap aliasDst → Live G o r
+  | edge {o : Nat} {b : Blob} {j : Jmp} {r : Nat} : G o = some b → j ∈ getJmps b.fin → Live G j.there r →
+      r ∉ blockDefs b → Live G o r
+
+theorem Live.scope (G : BG) : Scope G (Live G) := by
+  refine ⟨fun o b j hb hj r hr => ?_, fun o b i r hb hr => ?_⟩
+  · by_cases hd : r ∈ blockDefs b
+    · exact Or.inr hd
+    · exact Or.inl (Live.edge hb hj hr hd)
+  · by_cases hp : r ∈ b.par
+    · exact Or.inr (Or.inl hp)
+    · by_cases hd : r ∈ (b.body.take i).filterMap aliasDst
+      · exact Or.inr (Or.inr hd)
+      · exact Or.inl (Live.read hb hr hp hd)
+
+/-- **`Live` is the least scope**: to bound what is live at a block, show a scope with the bound. -/
+theorem Live.le {G : BG} {Av : Nat → Nat → Prop} (hS : Scope G Av) {o r : Nat} (h : Live G o r) : Av o r := by
+  induction h with
+  | read hb hr hp hd =>
+    rcases hS.read _ _ _ _ hb hr with h | h | h
+    · exact h
+    · exact absurd h hp
+    · exact absurd h hd
+  | edge hb hj _ hd ih =>
+    rcases hS.edge _ _ _ hb hj _ ih with h | h
+    · exact h
+    · exact absurd h hd
+
+/-- **`PBel G o r`**: `r` is a parameter of a block at or below `o` (the least (PAR-BELOW)). -/
+def PBel (G : BG) (o r : Nat) : Prop := ∃ z bz, GFrom G o z ∧ G z = some bz ∧ r ∈ bz.par
+
+theorem PBel.parBelow (G : BG) : ParBelow G (PBel G) :=
+  ⟨fun o b hb r hr => ⟨o, b, GFrom.refl o, hb, hr⟩,
+    fun o b j hb hj r h => by
+      obtain ⟨z, bz, hz, hbz, hr⟩ := h
+      exact ⟨z, bz, GFrom.step hb hj hz, hbz, hr⟩⟩
+
+theorem PBel.le {G : BG} {Dn : Nat → Nat → Prop} (hB : ParBelow G Dn) {o r : Nat} (h : PBel G o r) : Dn o r := by
+  obtain ⟨z, bz, hz, hbz, hr⟩ := h
+  exact hB.from hz r (hB.here z bz hbz r hr)
+
+/-- **The view of a state for a list of entries in flight**: the blocks of `preViewN` other than block 0 (the
+fills of the entries at their blocks, the request ops and the fills of the entries at soft labels at the heads of
+the calls; proxies read as their bases). -/
+def viewE (ents : List (LazyEnt LS)) (s : GenSf TM) : BG :=
+  noZero (preViewN ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ s)
+
+theorem noZero_preViewN (nex : NextL LS) (s : GenSf TM) : noZero (preViewN nex s) = viewE nex.laz.ents s := by
+  funext k
+  unfold viewE noZero
+  by_cases hk : k = 0
+  · rw [if_pos hk, if_pos hk]
+  · rw [if_neg hk, if_neg hk]
+    unfold preViewN
+    rw [if_neg hk, if_neg hk]
+    rfl
+
+/-- **(LIVE-END)**: what is live at the target of the jump handed back is a register of the sure need handed
+back. -/
+def LiveEnd (nex : NextL LS) (s : GenSf TM) : Prop :=
+  ∀ r, Live (viewE nex.laz.ents s) nex.th.there r → r ∈ flattenNeed nex.laz.sure.ned
+
+/-- **(SEP)**: no register live at a block is a parameter of a block at or below it. -/
+def SepL (G : BG) : Prop := ∀ o r, Live G o r → ¬ PBel G o r
+
+theorem viewScopeP_of_live {nex : NextL LS} {s : GenSf TM} (hL : LiveEnd nex s)
+    (hSep : SepL (viewE nex.laz.ents s)) : ViewScopeP (preViewN nex s) nex := by
+  refine ⟨Live (viewE nex.laz.ents s), PBel (viewE nex.laz.ents s), ?_, ?_, hSep, hL⟩
+  · rw [noZero_preViewN]; exact Live.scope _
+  · rw [noZero_preViewN]; exact PBel.parBelow _
+
+/-- **THE END DERIVATION, mono `|`, from the clauses without a certificate** (the field `view` of `PreOptNRest`):
+(LIVE-END), (SEP), (ONCE-ALL) of the view with soft labels, and the posts `Post.th_args`, `TermOK`,
+`Post.th_blk`. -/
+theorem preViewN_gInvL {nex : NextL LS} {s : GenSf TM} (hL : LiveEnd nex s) (hSep : SepL (viewE nex.laz.ents s))
+    (hU : OnceAll (preViewN nex s)) (hth : nex.th.args = []) (hT : TermOK s.g)
+    (hb : (HoonMap.get s.g.blocks nex.th.there).isSome = true) :
+    GInv (fun _ => False) (preViewN nex s) 0 :=
+  preViewN_gInvT (viewScopeP_of_live hL hSep) hU hth hT hb
+
+/-- **THE END DERIVATION, mono `&`, from the clauses without a certificate** (the field `view` of `PreOptRest`):
+the same clauses, on the view with soft labels, where the state has no soft label and no open soft call (the
+existing `runModel_true_sofp` of `lemmas/Total/PreOptN.lean`). -/
+theorem preView_gInvL {nex : NextL LS} {s : GenSf TM} (hL : LiveEnd nex s) (hSep : SepL (viewE nex.laz.ents s))
+    (hU : OnceAll (preViewN nex s)) (hth : nex.th.args = []) (hT : TermOK s.g)
+    (hb : (HoonMap.get s.g.blocks nex.th.there).isSome = true)
+    (hs : ∀ o, HoonMap.get s.sofp o = none) (hq : s.soft = HoonMap.empty) :
+    GInv (fun _ => False) (preView nex s) 0 := by
+  rw [← preViewN_noSoft hs hq]
+  exact preViewN_gInvL hL hSep hU hth hT hb
+
+/-- **THE END DERIVATION OF `psrc`, from the clauses without a certificate** (the field `psrc` of `PreOptNRest`):
+(LIVE-END), (SEP), (ONCE-ALL), (REQ-PAR), and the posts `Post.th_args`, `TermOK`, `Post.th_blk`, and "the head of an
+open soft call is not the label 0" (`CallShape.pos`). -/
+theorem preViewN_psrcL {nex : NextL LS} {s : GenSf TM} (hL : LiveEnd nex s) (hSep : SepL (viewE nex.laz.ents s))
+    (hU : OnceAll (preViewN nex s)) (hth : nex.th.args = []) (hT : TermOK s.g)
+    (hb : (HoonMap.get s.g.blocks nex.th.there).isSome = true)
+    (hk0 : ∀ o c, HoonMap.get s.soft o = some c → c.head ≠ 0)
+    (hQ : ∀ k b0, HoonMap.get s.g.blocks k = some b0 → ∀ op ∈ reqOps s.soft k,
+      ∀ r ∈ aliasReads (renPole (unproxy s.g.cond) op), r ∉ b0.par.map (unproxy s.g.cond)) :
+    ∀ k op r z bz, op ∈ reqOps s.soft k → r ∈ aliasReads (renPole (unproxy s.g.cond) op) →
+      GFrom (preViewN nex s) k z → preViewN nex s z = some bz → r ∉ bz.par :=
+  preViewN_psrcT (viewScopeP_of_live hL hSep) hU hth hT hb hk0 hQ
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.gInv_of_scope
-#print axioms Formalization.SkaModel.Total.gInv_of_scope_nopar
 #print axioms Formalization.SkaModel.Total.Scope.addEntry
-#print axioms Formalization.SkaModel.Total.preViewN_gInv
 #print axioms Formalization.SkaModel.Total.preViewN_gInv_down
 #print axioms Formalization.SkaModel.Total.preView_gInv
-#print axioms Formalization.SkaModel.Total.psrc_of_nopar
 #print axioms Formalization.SkaModel.Total.downG_of_scope
 #print axioms Formalization.SkaModel.Total.view_gInv
 #print axioms Formalization.SkaModel.Total.preViewN_gInvP
 #print axioms Formalization.SkaModel.Total.preView_gInvP
 #print axioms Formalization.SkaModel.Total.preViewN_psrc
+#print axioms Formalization.SkaModel.Total.view_term
+#print axioms Formalization.SkaModel.Total.preViewN_gInvT
+#print axioms Formalization.SkaModel.Total.preView_gInvT
+#print axioms Formalization.SkaModel.Total.preViewN_psrcT
+#print axioms Formalization.SkaModel.Total.Live.le
+#print axioms Formalization.SkaModel.Total.preViewN_gInvL
+#print axioms Formalization.SkaModel.Total.preView_gInvL
+#print axioms Formalization.SkaModel.Total.preViewN_psrcL
