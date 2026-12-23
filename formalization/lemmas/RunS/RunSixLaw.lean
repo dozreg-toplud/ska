@@ -280,7 +280,9 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
     (hlo : loOf laz q r = some lo) (L : LerfPost (gul := gul) s0 s1 laz th lo ⟨ofSure sur, jmp0 s0.g.bo⟩)
     (hP : PostN s1 s7 (ofSure sur) (jmp0 s0.g.bo) region nex)
     (hR : RunEqNA ans gul env code sup (Nomm.n6 p q r) (ofSure sur) (jmp0 s0.g.bo) s1 s7 nex)
-    (hth : s1.g.bo ≤ nex.th.there) (hbk : BK s0 s1) :
+    (hth : s1.g.bo ≤ nex.th.there) (hbk : BK s0 s1)
+    (hV : Total.VwTodo → Total.VwG s0 s1 laz.ents th.there (flattenNeed laz.sure.ned) [] s0.g.bo
+      (flattenNeed sur.ned)) :
     PostN s0 s7 laz th region nex ∧ RunEqNA ans gul env code sup (Nomm.n6 p q r) laz th s0 s7 nex := by
   have hbo := L.bo_lt
   have hre := L.re_le
@@ -333,7 +335,19 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
           obtain ⟨b1, hb1, hp1⟩ := L.keep o b hb
           obtain ⟨b2, hb2, hp2⟩ := hP.keep o b1 hb1
           exact ⟨b2, hb2, hp2.trans hp1⟩
-        vw := fun _ hT _ _ => hT.n _ _ _ _ _
+        vw := fun _ hT hok _ =>
+          -- the view clauses of the gate between its two sides (`hV`, owed by the caller), then those of the
+          -- case toward the need that the gate hands back (track VL, 2026-12-24)
+          Total.VwG.toN (Total.VwG.then (hV hT)
+            (hP.vw trivial hT L.ok (lerf_mid (gul := gul) (region := region) hok L).1).toG
+            (Nat.le_of_lt L.bo_lt) L.re_le (fun q hq => by cases hq)
+            (fun l _ h => by
+              obtain ⟨p', hp'⟩ := Option.isSome_iff_exists.1 h
+              rw [L.sofp_sub l p' hp']; rfl)
+            (fun r hr => by
+              rcases (L.regs r (Total.mem_sideRegs_nil.1 hr)).1 with h | h
+              · exact Or.inl h
+              · exact Or.inr (Total.mem_sideRegs.2 (Or.inl h))))
         front := fun o b ho hb hne => by
           obtain ⟨K1, h1⟩ := L.front o b hb hne
           exact front_trans h1 (hP.front o _ (by omega) h1 (fun x hx => (noE hx).elim))
@@ -430,7 +444,9 @@ theorem lerf_at {s0 s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {regi
     (e2 : s1.sofp = s0.sofp) (hns : NoSoftEnt s0 laz) (hok : StOK s0) (hG : GoalN s0 laz th)
     (hpre : StatPre s0 (CGoalL.next laz th) region) :
     ∃ lo sur, loOf laz q r = some lo ∧ ler = some ⟨ofSure sur, jmp0 s0.g.bo⟩ ∧
-      LerfPost (gul := gul) s0 s1 laz th lo ⟨ofSure sur, jmp0 s0.g.bo⟩ := by
+      LerfPost (gul := gul) s0 s1 laz th lo ⟨ofSure sur, jmp0 s0.g.bo⟩ ∧
+      (Total.VwTodo → Total.VwG s0 s1 laz.ents th.there (flattenNeed laz.sure.ned) [] s0.g.bo
+        (flattenNeed sur.ned)) := by
   have hm : laz ∈ goalNeeds (CGoalL.next laz th) := List.mem_singleton.2 rfl
   obtain ⟨lo, nex', hlo, hres, L⟩ := lerf_law (gul := gul) hl0 hns hok hG (hpre.keys laz hm) (hpre.lax laz hm)
     (hpre.norm laz hm).1 (hpre.normB laz hm).1
@@ -445,7 +461,8 @@ theorem lerf_at {s0 s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {regi
   have he : ents = [] := L.ents
   have ht : th' = jmp0 s0.g.bo := L.th_eq
   subst he ht
-  exact ⟨lo, sur, hlo, hres, L⟩
+  -- THE VIEW LAW OF THE GATE `+lerf` IS NOT WRITTEN (2026-12-24): the one scaffold use of this file
+  exact ⟨lo, sur, hlo, hres, L, fun hT => hT.g _ _ _ _ _ _ _ _⟩
 
 /-! ## 4. The case toward a goal with a need -/
 
@@ -469,14 +486,14 @@ theorem sixNextLCS_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
   · rw [if_pos hne] at h
     obtain ⟨ler, s1, hl, h2⟩ := bind_some h
     obtain ⟨e1, e2, hl0⟩ := twin_lerf _ q r hok hl hns
-    obtain ⟨lo, sur, hlo, hres, L⟩ := lerf_at (gul := gul) hl0 e1 e2 hns hok hG hpre
+    obtain ⟨lo, sur, hlo, hres, L, hVL⟩ := lerf_at (gul := gul) hl0 e1 e2 hns hok hG hpre
     subst hres
     have h2 : sixNextSimpleCS rp rq rr (ofSure sur) (jmp0 sa.g.bo) region s1 = some (nex, sb) := h2
     obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (gul := gul) (region := region) hok L
     obtain ⟨S, P, R, g, hth⟩ := six_next_simple (gul := gul) env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
       region hnone1 s1 sb nex h2 (PreOK.envIf.same e1 hp0) L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
     obtain ⟨P', R'⟩ := lerf_then (gul := gul) hlo L P R hth (BK.mk (fun al hR hB => L.bondPos al hok hR hB
-      (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp)) (L.recW hok hG.once))
+      (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp)) (L.recW hok hG.once)) hVL
     exact ⟨S, P', R', g⟩
   · rw [if_neg hne] at h
     have hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by simpa using hne
@@ -506,14 +523,14 @@ theorem sixNextLC_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf T
     have e1 : s1.soft = sa.soft := (liftS_soft hl).1
     have e2 : s1.sofp = sa.sofp := liftS_sofp hl
     have hl0 : lerf ⟨laz, th⟩ q r sa.g = some (ler, s1.g) := (liftS_soft hl).2
-    obtain ⟨lo, sur, hlo, hres, L⟩ := lerf_at (gul := gul) hl0 e1 e2 hns hok hG hpre
+    obtain ⟨lo, sur, hlo, hres, L, hVL⟩ := lerf_at (gul := gul) hl0 e1 e2 hns hok hG hpre
     subst hres
     have h2 : liftS (sixNextSimpleC rp rq rr (ofSure sur) (jmp0 sa.g.bo) region) s1 = some (nex, sb) := h2
     obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (gul := gul) (region := region) hok L
     obtain ⟨S, P, R, g, hth⟩ := six_next_simple_H (gul := gul) env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
       region hnone1 s1 sb nex h2 (fun o => by rw [e1]; exact hp0 o) L.ok hG1 hpre1
     obtain ⟨P', R'⟩ := lerf_then (gul := gul) hlo L P R hth (BK.mk (fun al hR hB => L.bondPos al hok hR hB
-      (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp)) (L.recW hok hG.once))
+      (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp)) (L.recW hok hG.once)) hVL
     exact ⟨S, P', R', g⟩
   · rw [if_neg hne] at h
     have hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by simpa using hne
