@@ -116,6 +116,7 @@ theorem _root_.Formalization.SkaModel.Total.VwG.rewBase {sa sa' sb : GenSf TM} {
     Total.VwG sa sb Ea ta ga Eb tb gb := by
   have h0 : Total.VwG sa sa' Ea ta ga Ea ta (ga ++ []) :=
     Total.VwG.fresh hbl hc hso hsp (fun ents y b j hb hj r hr hm => by cases hm)
+      (fun _ _ _ _ _ _ _ hm => by cases hm)
   rw [List.append_nil] at h0
   exact Total.VwG.then h0 h (Nat.le_of_eq hbo.symm) hre (fun q hq => Or.inr ⟨q, hq, rfl⟩)
     (fun l _ hl => by rw [hsp] at hl; exact hl) (fun r hr => Or.inr hr)
