@@ -12,6 +12,7 @@ import lemmas.Link.Mold.CgCore
 import lemmas.Link.Mold.CodeTab
 import lemmas.Link.Mold.Cole
 import lemmas.Link.Mold.EachImm
+import lemmas.Link.Mold.EvalFin
 import lemmas.Link.Mold.FromSure
 import lemmas.Link.Mold.Graph
 import lemmas.Link.Mold.IdentSet
@@ -21,6 +22,7 @@ import lemmas.Link.Mold.Jmp
 import lemmas.Link.Mold.KernNeed
 import lemmas.Link.Mold.Keys
 import lemmas.Link.Mold.LazeFromSure
+import lemmas.Link.Mold.LazeWant
 import lemmas.Link.Mold.Lazy
 import lemmas.Link.Mold.LookSet
 import lemmas.Link.Mold.NextResolved
