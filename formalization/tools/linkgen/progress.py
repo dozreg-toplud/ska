@@ -140,7 +140,10 @@ def writes(a, raws, table=None):
     if sig and 'trap' not in sp:
         # (an entry that writes the product itself, `renc` / `rtype` or the final-cache form, has its statement)
         mo = re.match(r'(CMS|RM)\b', sig[1])
-        if mo and not ('renc' in sp or 'cache' in sp): return 'form ' + mo.group(1)
+        # (track PG, run three) `CMS` on an arm of the door HAS a form since PIL's run nine (the door on `GenSf`, `sfy`
+        # of l2gen.py: `sf` is set where the model is in `CMS` and the arm is of the door); `RM` has none
+        isdoor = sp.get('door', isinstance(res, tuple) or res in ('_gen', 'gen'))
+        if mo and not ('renc' in sp or 'cache' in sp) and not (mo.group(1) == 'CMS' and isdoor): return 'form ' + mo.group(1)
         if not any(k in sp for k in ('call', 'binders', 'open')) and sig[0] != len(args):
             return 'signature %s takes %d, the sample has %d' % (model, sig[0], len(args))
     # an inner bell is stated when it has a trap entry (written, or derived from the Hoon) AND its model is named

@@ -270,7 +270,13 @@ STDLEM = {
     'Pill.weld.battery': dict(simp='weld_l2'),
     # a gate passed as a value: `turn_l2` asks for the gate's link; a small gate is run as Nock, `F` read off it
     'Pill.turn.battery': dict(rw='turn_l2 lib _ _ _ _ _ _ _ _ (by intro x _; (try simp only [nock_exec]); exact rfl)'),
+    # THE ARM OF THE WET `+spin` (track PG, run three; lemmas/Link/Pg/SpinArm.lean): its bunt is computed (`(list)`
+    # kicked, a gate that holds the subject), so the bell `s15/spin` is CALLED by a caller's nomm, unlike the arms of
+    # `+turn` and `+roll` (a constant bunt: the analysis runs them).  `imports`: the module of the fact, for a table
+    # with such a caller (STD_IMPORTS)
+    'Pill.spin.arm': dict(simp='spinArm_l2', imports=['lemmas.Link.Pg.SpinArm']),
 }
+STD_IMPORTS = []      # the modules of the rows of STDLEM that the arms of this table used
 
 # THE LINKS THAT TAKE A GATE (the SPEC key `fold`: the theorem's NAME is data of the caller's entry).  What the
 # script must know of a theorem beyond its name, all of them in the binder order of `roll_l2` (the item encoder,
@@ -1273,6 +1279,7 @@ def main():
           for sd in [STDLEM.get(cbody.strip())] + STDMORE.get(cbody.strip(), []):
             if sd and int(cj) in called_rows(links, '%s.nomm' % q):
                 stdsimp += ['fol%s' % cj] + ([sd['simp']] if 'simp' in sd else [])
+                STD_IMPORTS.extend(m for m in sd.get('imports', []) if m not in STD_IMPORTS)
                 if 'rw' in sd and sd.get('reg'):
                     # a line of track LIB: the theorem's head, its side conditions closed AFTER the rewrite has
                     # fixed the values (a `(by omega)` in the term would run before), by the line's own tactics,
@@ -1862,6 +1869,7 @@ def main():
     # the modules of the molds that the arms of this table used
     mimp = ['import lemmas.Link.SfForm'] if sf_any else []        # the Lean side of the door on `GenSf`
     if hg_any: mimp.append('import lemmas.Link.Pg.HgForm')      # (track PG) a callee's context after a state edit, for a caller in the hg form
+    mimp += ['import ' + m for m in STD_IMPORTS if 'import ' + m not in mimp and 'import ' + m not in out]
     for k in MOLD_USED: mimp += ['import ' + m for m in MOLDTAB[k].get('imports', []) if 'import ' + m not in mimp and 'import ' + m not in out]
     k0 = max(i for i, l in enumerate(out[:40]) if l.startswith('import '))
     out[k0 + 1:k0 + 1] = mimp
