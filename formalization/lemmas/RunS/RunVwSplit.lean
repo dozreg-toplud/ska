@@ -1834,7 +1834,8 @@ theorem Turn.softVw {sx sy : GenSf TM} {e : LazyEnt LS} {P : List (LazyEnt LS)} 
       refine S3 o c' hc' q hq ?_
       show DefB _ o (unproxy g1.cond q.1)
       rw [hcm]; exact hd
-    · intro o c' hc' q hq f hf hh hm
+    · refine ⟨?_, h0.1.2.2.eq hcd hso⟩
+      intro o c' hc' q hq f hf hh hm
       rw [hso] at hc'
       rw [hcd] at hm
       rcases List.mem_append.1 hf with h1 | h1
@@ -1847,12 +1848,12 @@ theorem Turn.softVw {sx sy : GenSf TM} {e : LazyEnt LS} {P : List (LazyEnt LS)} 
           omega
         rw [eo, hcl] at hc'; cases hc'
         rcases V.nws _ ((hPr _).2 ⟨f, h1, hm⟩) with h2 | h2
-        · exact h0.1.2 p.o c hcl q hq e (List.mem_append_left _ (List.mem_singleton.2 rfl))
+        · exact h0.1.2.1 p.o c hcl q hq e (List.mem_append_left _ (List.mem_singleton.2 rfl))
             (softHome_ofV hp hcl) h2
         · have := unproxy_lt hok (hok.soft.req p.o c hcl q hq).1
           omega
       · rw [hFh F hFo hFa f h1] at hh
-        exact h0.1.2 o c' hc' q hq f (List.mem_append_right _ h1) hh hm
+        exact h0.1.2.1 o c' hc' q hq f (List.mem_append_right _ h1) hh hm
 
 /-- The registers of the entry of a piece of `+soft-make` are those of its need (a piece that asks nothing has
 no entry and no register). -/
