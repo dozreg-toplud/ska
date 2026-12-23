@@ -5,8 +5,10 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The compile BY SUBJECT with the compile on demand, and its bridge (track TOT, run twenty-eight)
 
-STATEMENTS ONLY: nothing here is proved, and the relation is not yet read against the Nock by track PIL (the
-coordinator rules on it after that reading).  `Bridge` (`DemBridge.lean`, a theorem: `bridge_thm`) is about
+THE STATEMENTS.  `BridgeU` is a THEOREM since run twenty-nine (`bridgeU_thm`, `BridgeU.lean`; the instance
+`bridgeUX`, `BridgeInst.lean`).  The relation `DemU` was read against the Hoon by track PIL (2026-12-23: yes on all
+five premises; (U3) is an inclusion: the walk drops a pure callee whose product is not used before the ask, Hoon
+3984) and ruled by the coordinator as it stands; `DemU` of the Nock run is track PIL's to prove.  `Bridge` (`DemBridge.lean`, a theorem: `bridge_thm`) is about
 `+compile-scc-in` alone, whose model in the poke is `demandScc`.  The compile by subject, `+compile-unary` (Hoon
 3415..3445), has the model `demandRun` (`Demand.lean`): the plan `planU`, then `Drv.compileUnary`, and of the cache
 what was wanted from the roots `scc ++ askedU ..`.  Here is the relation for it and the statement of its bridge.
@@ -46,7 +48,7 @@ inside at 1169, in the cache of the plan already at 273), 1386 asks (`asksU ++ a
     in `asksU`.
   - CONTROL "every ask is asked": false at 225 of 1386, as it must be.
 
-WHAT THE PROOF OF `BridgeU` WOULD REUSE (all theorems of run twenty-eight):
+WHAT THE PROOF OF `BridgeU` REUSES (the plan of run twenty-eight; the proof is in `BridgeU.lean`):
   - (B1) for the part (U1): `dem_b1` with the context `B1Ctx` at a cache `U` that is the cache of `Drv.compileAll`
     on `planU` followed by the compile of the SCC inside `Drv.compileUnary` (`planInv_all`, `planInv_step`); the
     coverage `plan_cov` gives the class of every bell reached from an ask of `func` (`asksU` goes down in the rank:
@@ -115,7 +117,7 @@ inductive DemU (T : Drv.Tab) (S : Bell → List Bell × List Bell) :
 
 /-- **(DEM-BRIDGE-U)**: `+compile-unary` of `func` with the compile on demand ends in the straight and the cache of
 `demandRun` on the plan by subject of `func` (`planU`; candidates `asksU ++ asksOf`, as the instance `unaryRunX`
-of `InstanceX.lean` calls it).  NOT PROVED.  The hypotheses are those of `Bridge`, each a theorem at the instance
+of `InstanceX.lean` calls it).  THEOREM `bridgeU_thm` (`BridgeU.lean`).  The hypotheses are those of `Bridge`, each a theorem at the instance
 (`BridgeInst.lean`: `clsS_sccOrd`, `askRankX`, `rkOf_le`, `wholeS_sccOrd`). -/
 def BridgeU : Prop :=
   ∀ (T : Drv.Tab) (S : Bell → List Bell × List Bell) (rk : Bell → Nat) (N n : Nat) (func : Bell)

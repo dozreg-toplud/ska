@@ -8,6 +8,8 @@ import lemmas.Link.ModelAux
 import lemmas.Run.Model.Ska.CompTop
 import lemmas.Run.Model.Ska.ShapeCollapse
 import lemmas.Run.Model.Ska.CollapseSpecSoft
+import lemmas.Run.Model.Ska.CoerceSoft
+import lemmas.Run.Model.Ska.CoerceLazy
 import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
 import lemmas.Ska.Sock
