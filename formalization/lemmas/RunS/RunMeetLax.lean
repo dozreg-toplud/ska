@@ -393,7 +393,25 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
             · rw [hxb] at h1; cases h1; rfl
             · rcases h2 with h2 | ⟨h2, _⟩
               · exact absurd h2 hlo
-              · exact absurd (h.lab c.last b hxb).1 (Nat.not_lt.2 h2))),
+              · exact absurd (h.lab c.last b hxb).1 (Nat.not_lt.2 h2))
+        (fun k c hc hk2 ep body ha b hxb hn => by
+          -- the epilogue has no tag ((EPI-TAG)), the block that is cut has one
+          have heo : ep ≠ o := fun e => by rw [e] at hn; rw [hn] at htg; cases htg
+          refine ⟨?_, ?_⟩
+          · have hk' := hkeep ep (by rw [hxb]; rfl)
+            cases hx' : HoonMap.get s'.g.blocks ep with
+            | none => rw [hx'] at hk'; cases hk'
+            | some b' =>
+              rcases hb ep b' hx' with ⟨_, h1⟩ | ⟨h2, _⟩
+              · rw [hxb] at h1; cases h1; exact ⟨[], rfl⟩
+              · rcases h2 with h2 | ⟨h2, _⟩
+                · exact absurd h2 heo
+                · exact absurd (h.lab ep b hxb).1 (Nat.not_lt.2 h2)
+          · cases ht : HoonMap.get s'.g.tags ep with
+            | none => rfl
+            | some t =>
+              have := htags ep heo (h.soft.epi k c hc hk2 ep body ha) (by rw [ht]; rfl)
+              rw [hn] at this; cases this)),
     h.soft.mono hso hsp hbol hre hkeep ?softl⟩
   case acycS =>
     intro x e he hk

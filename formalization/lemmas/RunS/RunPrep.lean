@@ -442,9 +442,9 @@ theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen 
     h.dom.blocks (Nat.le_of_eq hbo.symm) rfl rfl (fun x b' hb' => by
       obtain ⟨b, hb, rfl⟩ := hblk x b' hb'
       exact Or.inl ⟨b, hb, rfl, by rw [htags]; exact id⟩)
-      (h.dom.shape.blocks rfl (fun x b hx => ⟨⟨b.par, K x ++ b.body, b.fin⟩, by
+      (h.dom.shape.blocks rfl (fun x b hx => ⟨K x, by
           show HoonMap.get g'.blocks x = _
-          rw [hp.blocks, hx]; rfl, rfl, rfl⟩)
+          rw [hp.blocks, hx]; rfl⟩)
         (fun x b _ hx => by show HoonMap.get g'.tags x = none; rw [htags]; exact hx) h.soft.regs
         (fun r _ hx => by show HoonMap.get g'.cond r = none; rw [hcond]; exact hx)
         (fun o c hc b hb => by

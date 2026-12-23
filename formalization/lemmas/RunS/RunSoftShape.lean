@@ -688,7 +688,29 @@ theorem run_reqFits (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   fun o e he axs hax q hq =>
     (run_reqSh (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre h0 o e he q hq).2.2.2 axs hax
 
+/-- **(EPI-SHAPE) IS A THEOREM OF THE STATE INVARIANT** (run 45, 2026-12-23; the field `epi` of the finish
+track's `RetGap`, `lemmas/Fin/FinRetPre.lean`, word for word, at every state with `StOK`: so at the state that
+`+run` hands back, and at the state behind `+coerce-lazy`, where the finish track has `PreR.ok`): the epilogue of
+an open deferred `%mean` is a block without parameters that ends in a hop and whose last op is a `%hme`.  It is
+the field `epi` of `CallShape` (`RunHop.lean`), born in `defer_soft` from the clause `front` of the two laws
+toward `%next` of the bracket (`bracket_pre`: the block of the `%hme` holds no entry of the two goals, so it gets
+ops only in front) and kept by every step: `+add-ops` puts in front, `+insert-hop` cuts a tagged block and the
+epilogue has no tag (the field `etag`, the theorem below). -/
+theorem StOK.epiShape {s : GenSf TM} (hok : StOK s) :
+    ∀ o e, HoonMap.get s.soft o = some e → e.kin = 2 → ∀ ep body, e.aux = some (ep, body) →
+      ∃ epi : Blob, HoonMap.get s.g.blocks ep = some epi ∧ epi.par = [] ∧ hopJmp epi.fin ≠ Option.none ∧
+        epi.body.getLast?.map Pole.isHme = some true :=
+  fun o e he hk ep body ha => (hok.dom.shape o e he).epi hk ep body ha
+
+/-- **(EPI-TAG)**: the epilogue of an open deferred `%mean` has no tag, at every state with `StOK`. -/
+theorem StOK.epiTag {s : GenSf TM} (hok : StOK s) :
+    ∀ o e, HoonMap.get s.soft o = some e → e.kin = 2 → ∀ ep body, e.aux = some (ep, body) →
+      HoonMap.get s.g.tags ep = none :=
+  fun o e he hk ep body ha => (hok.dom.shape o e he).etag hk ep body ha
+
 end Formalization.SkaModel.RunSpec
+#print axioms Formalization.SkaModel.RunSpec.StOK.epiShape
+#print axioms Formalization.SkaModel.RunSpec.StOK.epiTag
 #print axioms Formalization.SkaModel.RunSpec.run_reqPre
 #print axioms Formalization.SkaModel.RunSpec.run_reqFits
 #print axioms Formalization.SkaModel.RunSpec.run_entNorm
