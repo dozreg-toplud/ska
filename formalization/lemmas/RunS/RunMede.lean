@@ -441,8 +441,9 @@ structure Wk (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (g g' : Gen TM) (L
   or a register of a request of `L` -/
   dfs : ∀ x, ∀ p ∈ K x, ∀ d, Opt.aliasDst p = some d → HoonMap.get g'.cond d = none ∧ (g.re ≤ d ∨ d ∈ regsOf L)
   /-- (CEL), since 2026-12-23 (track W, for `BlkCel` of `RunBlkCel.lean`): the ops of the walk at a block are
-  guarded among themselves (`OpsCel`; `K` is free where there is no block), and the base of a new proxy is no
-  proxy -/
+  guarded among themselves (`OpsCel`), and the base of a new proxy is no proxy.  The first clause is asked only
+  where the state has a block (`isSome`): `Prep` says nothing of `K` at a label with no block, so a gate could
+  not prove it there from its `Prep` -/
   cel : (∀ x, (HoonMap.get g.blocks x).isSome = true → OpsCel (K x)) ∧
     ∀ k e, HoonMap.get g'.cond k = some e → HoonMap.get g.cond k = some e ∨ HoonMap.get g'.cond e.1 = none
 

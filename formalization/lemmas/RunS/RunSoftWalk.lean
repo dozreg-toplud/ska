@@ -349,7 +349,8 @@ structure WkS (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s s' : GenSf TM)
   rnorm : ∀ o, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o →
       noLax q.sur.ned = true ∧ NormT q.sur.ned) → ∀ x ∈ R o, NormT x.2.1
   /-- (CEL), since 2026-12-23 (track W, for `BlkCel` of `RunBlkCel.lean`; the clause of `Wk`): the ops of the walk
-  at a block are guarded among themselves (`OpsCel`), and the base of a new proxy is no proxy -/
+  at a block are guarded among themselves (`OpsCel`; asked only where the state has a block, as in `Wk`), and
+  the base of a new proxy is no proxy -/
   cel : (∀ x, (HoonMap.get s.g.blocks x).isSome = true → OpsCel (K x)) ∧
     ∀ k e, HoonMap.get s'.g.cond k = some e → HoonMap.get s.g.cond k = some e ∨ HoonMap.get s'.g.cond e.1 = none
 
