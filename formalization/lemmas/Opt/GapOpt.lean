@@ -31,8 +31,8 @@ binder either**: it is `celMono hW` (`lemmas/Opt/CelMono.lean`: the fronts of `+
 `PreOpt`, whose second case carries the conjunct `r ∉ entRegs nex o` since the same commit: an obligation of
 `WalkPre`, executed and read off `monoTryLoop`, not proved).  **The two walk binders of `gapOpt` are the rest forms**
 (`lemmas/Total/WalkPreNRest.lean`, TOT's carries `walkPre_of_rest`, `walkPreN_of_rest`): `hW : Total.WalkPreRest`
-(three fields of `PreOpt` left: `proxy`, `view`, `cel`) and `hWN : Total.WalkPreNRest` (five fields of `PreOptN`
-left: `proxy`, `args`, `view`, `psrc`, `cel`).  **The two code laws of `gapOpt` are their forward halves**
+(three fields of `PreOpt` left: `proxy`, `view`, `cel`) and `hWN : Total.WalkPreNRest` (four fields of `PreOptN`
+left: `proxy`, `view`, `psrc`, `cel`; `args` is `run_args_static` since 2026-12-23).  **The two code laws of `gapOpt` are their forward halves**
 (`lemmas/Bwd/BwdToneCode.lean`): `hNF : NaryCodeFwdL`, `hMF : MonoCodeFwdL`.  The backward halves are theorems
 outright: BWD's `naryCodeBwdL`, `monoCodeBwdL` give them from the walk premises and (NEED-DET-M), and (NEED-DET-M)
 is FIN's theorem `needDetMJ` with no hypothesis (`lemmas/Fin/FinNeedDetMJ.lean`; the binder `hM : NeedDetMJ` stood
