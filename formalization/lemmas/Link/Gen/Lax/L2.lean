@@ -3,6 +3,8 @@ import lemmas.Link.L2Base
 import lemmas.Link.Molds
 import lemmas.Link.MoldsGen
 import lemmas.Link.StdLib
+import lemmas.Link.Lib.All
+import lemmas.Link.ModelAux
 import lemmas.Run.Model.Ska.CompTop
 import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
@@ -22,6 +24,8 @@ namespace Link
 namespace Gen.Lax
 
 open Nock SkaModel SkaModel.Comp Compiler
+
+variable {S : Type} [HoonSet S]
 
 theorem row0_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row0/».row.k x) :
     minkR lib gul t x fol0 = nommG lib gul t x «row0/».nomm :=
@@ -96,6 +100,14 @@ theorem «s6/lax-ord».l2 (lib : Lib) {ctx : Noun} (hctx : den st lax_ord_ctxK c
 
 #print axioms «s6/uni-need-ord».l2
 #print axioms «s6/lax-ord».l2
+
+/-- Every layer two of this file, used: its axioms are the axioms of all of them. -/
+theorem l2_axioms : True := by
+  have := @«s6/uni-need-ord».l2
+  have := @«s6/lax-ord».l2
+  trivial
+
+#print axioms l2_axioms
 
 end Gen.Lax
 end Link
