@@ -266,10 +266,12 @@ theorem det_five {n : Nat} {p q : Nomm} {g : GoalS S} {l : Laze S}
   cases hk2
   exact ⟨_, rfl, relV_refl g _⟩
 
-/-- `[%12 p q]`: the reference of (NEED-DET) has no scry gate. -/
+/-- `[%12 p q]`, at every scry gate: both operands are needed whole, so the scry call is the same call on the two
+subjects; with no gate (`A 0`) it is a crash with the trace, a `%hunk` is a crash with the same frame put on the
+two traces, a block is the same path. -/
 theorem det_twelve {n : Nat} {p q : Nomm} {g : GoalS S} {l : Laze S}
-    (hp : DetAt (gul := (A 0)) code n p (GoalS.next thisL) l) (hq : DetAt (gul := (A 0)) code n q (GoalS.next thisL) l) :
-    DetAt (gul := (A 0)) code (n + 1) (Nomm.n12 p q) g l := by
+    (hp : DetAt (gul := gul) code n p (GoalS.next thisL) l) (hq : DetAt (gul := gul) code n q (GoalS.next thisL) l) :
+    DetAt (gul := gul) code (n + 1) (Nomm.n12 p q) g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨fxp, fxq⟩ := fx.twelve
   obtain ⟨fyp, fyq⟩ := fy.twelve
@@ -277,9 +279,32 @@ theorem det_twelve {n : Nat} {p q : Nomm} {g : GoalS S} {l : Laze S}
   simp only [nommStep] at hr ⊢
   refine sim_bind hr (fun rp e => hp x y t t' rp fxp fyp hl ht e) (fun a a' _ _ ha hk => ?_)
   refine sim_bind hk (fun rq e => hq x y t t' rq fxq fyq hl ht e) (fun b b' _ _ hb hk2 => ?_)
-  simp only [if_true] at hk2 ⊢
-  cases hk2
-  exact ⟨_, rfl, ht⟩
+  have ea : a = a' := agrL_this.1 ha
+  have eb : b = b' := agrL_this.1 hb
+  subst ea; subst eb
+  by_cases hg : gul = A 0
+  · simp only [if_pos hg] at hk2 ⊢
+    cases hk2
+    exact ⟨_, rfl, ht⟩
+  · simp only [if_neg hg] at hk2 ⊢
+    cases hs : libT.slam gul (C a b) with
+    | none => rw [hs] at hk2; cases hk2
+    | some res =>
+      rw [hs] at hk2
+      simp only [Option.bind_some] at hk2 ⊢
+      cases hd : scryDecode res with
+      | none => rw [hd] at hk2; cases hk2
+      | some d =>
+        rw [hd] at hk2
+        simp only [Option.bind_some] at hk2 ⊢
+        cases d with
+        | block => cases hk2; exact ⟨_, rfl, rfl⟩
+        | hunk =>
+          cases hk2
+          refine ⟨_, rfl, ?_⟩
+          show ((Tag.hunk, C a b) :: t).map blurFrame = ((Tag.hunk, C a b) :: t').map blurFrame
+          rw [List.map_cons, List.map_cons, ht]
+        | val v => cases hk2; exact ⟨_, rfl, relV_refl g v⟩
 
 /-- The step of the reference at `[%6 p q r]`, its `?+` written with two tests. -/
 theorem nommStep_six (go : Trace → Noun → Nomm → Option Tone) (mk : Trace → Noun → Noun → Option Tone)

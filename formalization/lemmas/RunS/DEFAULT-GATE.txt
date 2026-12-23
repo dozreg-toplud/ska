@@ -33,12 +33,6 @@ A. AT THE DEFAULT GATE BY INTENT: the roots (named in the list of the script) an
   roots:   contractBwdB_mono (Bwd/BwdContractB.lean), contractBwdB_nary (Bwd/BwdContractB.lean)
   readers, lemmas/Bwd/BwdContractB.lean: contractBwdB_monoB contractBwdB_naryB
 
-  REASON: FIN's `%12` case of `det`: the law of `%12` of (NEED-DET) is proved at the gate `A 0` only (FIN takes it at a gate after this commit)
-  roots:   det_twelve (Fin/FinDetLaw.lean)
-  readers, lemmas/Fin/FinDetDrv.lean: needDetT_of_ent needDet_of_ent
-  readers, lemmas/Fin/FinDetPoke.lean: needDetT_real needDet_real
-  readers, lemmas/Fin/FinDetTree.lean: bellAt_all det_all det_step needDetT_of_trees needDet_of_trees
-
   REASON: side result, off the path (the family of `nok_both`)
   roots:   nokBwd_succ (Fin/FinContract.lean), nokFwd_succ (Fin/FinContract.lean), nok_full (Fin/FinContract.lean)
   readers, lemmas/Fin/FinContract.lean: nokBwd_all nokFwd_all nok_both
@@ -60,7 +54,7 @@ A. AT THE DEFAULT GATE BY INTENT: the roots (named in the list of the script) an
   readers, lemmas/Fin/FinMearCold.lean: frameRel_mear_real
   readers, lemmas/Fin/FinMearHead.lean: cold_frameRel (added by hand with the theorem, 2026-12-23)
 
-  56 theorems (11 roots)
+  46 theorems (10 roots)
 
 B. THE REST: the files the script does not touch, and the statements that name a constant gate
 lemmas/Bwd/BwdSeam.lean
