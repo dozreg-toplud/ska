@@ -98,8 +98,11 @@ theorem softFromEnt_so (axe : Nat) (e : LazyEnt LS) : SoM (softFromEnt axe e : C
   cases p with
   | none => exact SoM.pure _
   | some p =>
-    exact SoM.bind (SoM.softSaneGot _ _) fun _ => SoM.bind (SoM.softEnd _) fun _ =>
-      SoM.bind (SoM.softName _) fun n => SoM.pure _
+    refine SoM.bind (SoM.softSaneGot _ _) fun _ => ?_
+    by_cases hz : p.node ≠ 0 ∧ p.pre = 0
+    · rw [if_pos hz]; intro s a s' h; cases h
+    · rw [if_neg hz]
+      exact SoM.bind (SoM.softEnd _) fun _ => SoM.bind (SoM.softName _) fun n => SoM.pure _
 
 theorem softFromEnts_so (axe : Nat) : ∀ l : List (LazyEnt LS), SoM (softFromEnts axe l : CMS TM (List (LazyEnt LS)))
   | [] => by rw [softFromEnts]; exact SoM.pure _
