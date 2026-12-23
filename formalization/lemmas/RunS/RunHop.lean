@@ -206,6 +206,11 @@ structure CallShape (g : Gen TM) (o : Nat) (c : SoftCall) : Prop where
   of no goal ((OWN)).  It contains the clause `last`.  Executed: harness H34 and later, row `eShLastBody`
   (562,740 open calls on the recorded sets of H79, 0 false). -/
   lastE : HoonMap.get g.blocks c.last = some ⟨[], [], Termin.hop (jmp0 c.plain)⟩
+  /-- (NED-NOLAX-2), since the forty-third Fable run (2026-12-23), for the return of `+soft-emit` (`RetPre.nolax`;
+  the field `nolax2` of the finish track's `RetGap`): the need in the record of a deferred `%mean` holds no
+  `%lax`.  At the kinds 0 and 1 the need is the callee's need of the table (`EnvStat.nolax`); at the kind 2 it is
+  the need that the walk of the hinted formula handed back, which `$` records only when it holds no `%lax`. -/
+  nolax2 : c.kin = 2 → noLax c.ned = true
 
 /-- (SHAPE): every open soft call has the shape `CallShape`.  A clause of `SoftDom`, so of `StOK`. -/
 def SoftShape (s : GenSf TM) : Prop := ∀ o c, HoonMap.get s.soft o = some c → CallShape s.g o c
@@ -271,7 +276,8 @@ theorem SoftShape.mono {s s' : GenSf TM} (h : SoftShape s)
       have hk2 : c.kin = 2 := by rw [← e7]; exact hk
       have hP := hp o c hc0 _ (H.plain2x hk2 ep body (by rw [← e12]; exact ha))
       rw [e3, e6, e4, e11]; exact hP,
-    by rw [e2, e3]; exact hl o c hc0 _ H.lastE⟩
+    by rw [e2, e3]; exact hl o c hc0 _ H.lastE,
+    fun hk => by rw [e4]; exact H.nolax2 (by rw [← e7]; exact hk)⟩
   have hk0 : c.kin = 0 := by rw [← e7]; exact hk
   have hP := hp o c hc0 _ (H.plain0 hk0)
   have eP : softCallP c' (flattenNeed c'.ned) c'.pro = softCallP c (flattenNeed c.ned) c.pro := by
@@ -478,7 +484,7 @@ theorem SoftDom.tagged {s : GenSf TM} (h : SoftDom s) (o : Nat) (region : List N
     intro k c hc
     have H := h.shape k c hc
     refine ⟨H.head, H.bond, H.last, ?_, ?_, H.nodup, H.nprox, H.nolax, H.bell, H.plain0, H.kin, H.pos, H.aux2,
-      H.pronp, H.plain2, fun hk => ?_, H.bpure, H.plain1, H.plain2x, H.lastE⟩
+      H.pronp, H.plain2, fun hk => ?_, H.bpure, H.plain1, H.plain2x, H.lastE, H.nolax2⟩
     rotate_left 2
     · show HoonMap.get (HoonMap.put s.g.tags o region) c.plain = none
       rw [HoonMap.get_put, if_neg (hl k c hc).2]
