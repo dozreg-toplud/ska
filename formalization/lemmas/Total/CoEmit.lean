@@ -516,7 +516,129 @@ theorem sureLoopS_sh {o blk : Nat} {sof : Option SoftPart} (hb : sof = Option.no
           rw [count_cons']
           rfl
 
+/-! ## `+coerce-sure` -/
+
+/-- Only `re-gen` moves, with new registers. -/
+theorem sureSh_re (blk : Nat) (sof : Option SoftPart) {s : GenSf TM} {g2 : Comp.Gen TM} {F : List Nat}
+    (eg : g2 = { s.g with re := g2.re }) (hre : s.g.re ≤ g2.re) (nd : F.Nodup)
+    (fr : ∀ x ∈ F, s.g.re ≤ x ∧ x < g2.re) : SureSh blk sof s { s with g := g2 } [] [] F := by
+  refine ⟨fun k => ?_, fun k => by rw [map_addQ_nil, ite_self], fun _ => rfl, rfl, ?_, ?_, hre, nd, fr⟩
+  · rw [map_addB_nil, ite_self]
+    show HoonMap.get g2.blocks k = _
+    rw [eg]
+  · show g2.cond = _
+    rw [eg]
+  · show g2.drop = _
+    rw [eg]
+
+/-- The block that `+coerce-sure` puts its ops in front of: the block of the need, or the bond of the call at a
+soft label. -/
+def coBlk (sof : Option SoftPart) (o : Nat) : Nat :=
+  match sof with
+  | Option.none => o
+  | some p => p.o
+
+/-- **`+coerce-sure`** (`coerceLazyS`), the need `sur` at the label `o` met from the registers of `ned`: the ops
+`K` in front of the block (of the need, or of the bond at a soft label) and the requests `Q` define, counted,
+the registers of the need of the entry and new ones; an op reads a register of `ned` or a destination of an
+earlier op of `K`; the source of a request is a register of `ned`. -/
+theorem coerceLazyS_sh {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' : GenSf TM} {u : Unit}
+    (h : coerceLazyS ned o sur less s = some (u, s')) (hd : s.g.drop = false) :
+    ∃ K Q F, SureSh (coBlk (HoonMap.get s.sofp o) o) (HoonMap.get s.sofp o) s s' K Q F ∧
+      (∀ a, List.count a (dsts K) + List.count a (reqRegs Q) =
+        List.count a (flattenNeed sur.ned) + List.count a F) ∧
+      RdP (· ∈ flattenNeed ned) K ∧ ∀ q ∈ Q, q.1 ∈ flattenNeed ned := by
+  unfold coerceLazyS at h
+  obtain ⟨sof, s0, e0, h⟩ := coBind h
+  have e0' : some (HoonMap.get s.sofp o, s) = some (sof, s0) := e0
+  cases e0'
+  obtain ⟨sane, s0, e0, h⟩ := coBind h
+  have es0 : s0 = s := by
+    cases hs : HoonMap.get s.sofp o with
+    | none =>
+      rw [hs] at e0
+      cases e0
+      rfl
+    | some p =>
+      rw [hs] at e0
+      have e0' : softSane o sur s = some (sane, s0) := e0
+      unfold softSane at e0'
+      rw [hs] at e0'
+      obtain ⟨b, -, eb⟩ := Option.map_eq_some_iff.mp e0'
+      cases eb
+      rfl
+  rw [es0] at h
+  by_cases hsn : (!sane) = true
+  · rw [if_pos hsn] at h
+    cases h
+  · rw [if_neg hsn] at h
+    obtain ⟨lok, s1, e1, h⟩ := coBind h
+    obtain ⟨g1, hg1, rfl⟩ := coLift e1
+    obtain ⟨l0, -, el⟩ := Option.map_eq_some_iff.mp hg1
+    cases el
+    obtain ⟨hpre, hcp⟩ := laxOpen_sh ned sur.ned (looks lok)
+    cases hop : laxOpen ned sur.ned (looks lok) with
+    | mk opn pre =>
+    rw [hop] at hpre hcp
+    simp only [hop] at h
+    obtain ⟨tl, s2, e2, h⟩ := coBind h
+    obtain ⟨tgt, lop⟩ := tl
+    obtain ⟨g2, hg2, rfl⟩ := coLift e2
+    obtain ⟨eg2, hre2, FL, pmL, ndL, frL, rdL, -⟩ := sureRequireLook_sh _ _ _ _ _ hg2
+    have S1 : SureSh (coBlk (HoonMap.get s.sofp o) o) (HoonMap.get s.sofp o) s { s with g := g2 } [] [] FL :=
+      sureSh_re _ _ eg2 hre2 ndL frL
+    have hd2 : g2.drop = false := by rw [eg2]; exact hd
+    by_cases hcr : ((HoonMap.get s.sofp o).isSome && !(pre ++ lop).isEmpty) = true
+    · rw [if_pos hcr] at h
+      cases h
+    · rw [if_neg hcr] at h
+      obtain ⟨u3, s3, e3, h⟩ := coBind h
+      have S2 := sureSh_addOps (HoonMap.get s.sofp o) e3 hd2
+      have hb : HoonMap.get s.sofp o = Option.none → coBlk (HoonMap.get s.sofp o) o = o := fun e => by
+        rw [e]
+        rfl
+      obtain ⟨KS, Q, FS, S3, cS, rS, qS⟩ := sureLoopS_sh hb ned Option.none 1 tgt s3 s' u h
+        (S2.drop.trans hd2) (by rw [S2.sofp])
+      have S := (S1.trans S2).trans S3
+      simp only [List.append_nil, List.nil_append] at S
+      have gS : ∀ x, SureG ned Option.none x → x ∈ flattenNeed ned := by
+        rintro x (hx | ⟨u0, hu, -⟩)
+        · exact hx
+        · cases hu
+      refine ⟨KS ++ (pre ++ lop), Q, FL ++ FS, S, fun a => ?_, ?_, fun q hq => gS _ (qS q hq)⟩
+      · have a1 := cS a
+        have a2 := pmL.count_eq a
+        have a3 := hcp a
+        have a3' : List.count a (flattenNeed opn) + List.count a (dsts pre) = List.count a (flattenNeed sur.ned) := a3
+        rw [List.count_append, List.count_append] at a2
+        have a2' : List.count a (flattenNeed tgt) + List.count a (dsts lop) =
+            List.count a (flattenNeed opn) + List.count a FL := a2
+        rw [dsts_append, dsts_append]
+        simp only [List.count_append]
+        omega
+      · -- a register of the target that an op of the looks reads is defined by `sure-loop` (at a block); at a
+        -- soft label there is no op of the looks
+        cases hsf : HoonMap.get s.sofp o with
+        | none =>
+          refine RdP.append (rS.mono gS) (RdP.append (RdP.of_noreads hpre) (rdL.mono fun x hx => ?_))
+          have hQ : Q = [] := S3.noq hsf
+          have a1 := cS x
+          rw [hQ] at a1
+          have hpos : 0 < List.count x (flattenNeed tgt) := List.count_pos_iff.mpr hx
+          have e : List.count x (reqRegs []) = 0 := rfl
+          have : 0 < List.count x (dsts KS) := by omega
+          exact Or.inr (Or.inl (List.count_pos_iff.mp this))
+        | some p =>
+          rw [hsf] at hcr
+          have hemp : pre ++ lop = [] := by
+            cases hpl : pre ++ lop with
+            | nil => rfl
+            | cons a l => rw [hpl] at hcr; simp at hcr
+          rw [hemp]
+          exact RdP.append (rS.mono gS) trivial
+
 #print axioms laxOpen_sh
 #print axioms sureLoopS_sh
+#print axioms coerceLazyS_sh
 
 end Formalization.SkaModel.Total
