@@ -1,0 +1,49 @@
+# Helper k9's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+copy-lazy` (Hoon 6407; model `copyLazyLS`, lemmas/Run/Model/Ska/CollapseSpecSoft.lean: it reads `sofp.gen`).
+# THE GATE OF ITS `+spin` (bell `/^1/$`, Hoon 6421): `|=  [e=lazy-ent gen-acc=_gen]`, `=.  gen  gen-acc`; its context
+# is the subject of the arm at the spin: `index` (the variable `idx` here), `sur`, `[ned ops]`, the gate of the arm.
+# Model `mergeEntS idx e` (the same file); callees `+copy-need-make-ops`, `+add-ops`, `+ent-ne`.
+# (THE BELL KNOWS `sofs.gen = ~` of the door's state and of `gen-acc`: the gate's statement takes any `sofs`; `pre`
+# reads `sofs = A 0` off `hctx` (the door's state, path [true false true*10]) so that the subject fits the bell)
+# (its `KeepsDropS` is an instance of lemmas/Link/Mold/CopyLazy.lean: no `keeps` key; the two `match` of the model, on
+# `get:by` of the index and on `sofp.gen`, are split in `pre`)
+'s6/comp/$/copy-lazy/$/^1/$': dict(door=True, model='mergeEntS', call='mergeEntS idx e',
+    extra=['Lazy.mergeEnt', 'sofpGet', 'crashS', 'listNoun_way_inj_iff', 'unitNoun_l2_none', 'unitNoun_l2_some'], imports=['lemmas.Link.Mold.CopyLazy'],
+    pre=['have hs0 : sofs = A 0 := by have h := den_from (y := sofs) (k := K.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [den] using h',
+         'subst hs0',
+         # `+ent-ne` is called at an entry that the gate BUILDS (`[o.e way.e ned (~(uni in ..) ..)]`): its link taken at
+         # an entry written out, any context the bell's knowledge fits (`l2_rec` uses it), as `+from` does
+         "have h_ne := fun (c : Noun) (hc : den st ent_ne_ctxK c) (o : Nat) (w : LazyWay) (ned : Need) (lok : S) (r2 : LazyEnt S) (gul : Noun) (tr : Trace) (h : Lazy.entNe ⟨o, w, ⟨ned, lok⟩⟩ = some r2) => «s6/comp/$/ent-ne».l2 lib hc ⟨o, w, ⟨ned, lok⟩⟩ r2 h gul tr",
+         'simp only [lazyEntNoun_mk, sureNoun_eq] at h_ne',
+         'rcases hget : HoonMap.get idx e.o with _ | m <;> simp only [hget] at he',
+         'all_goals (try (rcases hsp : HoonMap.get g.sofp e.o with _ | sp <;> simp only [bind, StateT.bind, sofpGet, Option.bind_some, hsp, crashS, reduceCtorEq, liftS, Lazy.mergeEnt, hget] at he))',
+         'all_goals (try (by_cases hw : e.way = m.way <;> simp only [hw, ne_eq, not_true_eq_false, not_false_eq_true, ↓reduceIte, reduceCtorEq] at he))'],
+    trap=dict(of='s6/comp/$/copy-lazy/$', name='merge', rec=False, res='lazy-ent',
+              vars=[('e', 'lazy-ent'), ('idx', '(map @uwoo lazy-ent)')],
+              subj='C {fol} (C (C {e} {gen}) (C {idx} (C sur (C nops (C {row:s6/comp/$/copy-lazy/$} (C sam {door0}))))))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# THE GATE OF ITS `+skip` (bell `/^3/$`, Hoon 6436): `|=(e=lazy-ent (~(has in seen) o.e))`, a pure gate on the subject
+# `[e seen merged index sur [ned ops] <the arm's gate>]`; model `seenHas seen e.o` (lemmas/Link/Mold/CopyLazy.lean)
+'s6/comp/$/copy-lazy/$/^3/$': dict(model='seenHas', call='seenHas seen e.o', partial=False, imports=['lemmas.Link.Mold.CopyLazy'],
+    trap=dict(of='s6/comp/$/copy-lazy/$', name='seen', rec=False, res='?',
+              vars=[('e', 'lazy-ent'), ('seen', '(set @uwoo)')],
+              subj='C {fol} (C {e} (C {seen} (C merged (C ix (C sur (C nops (C {row:s6/comp/$/copy-lazy/$} (C sam {ctx}))))))))'),
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# THE ARM: the model restated in the words of the Nock (`index` as `+malt` of a `+turn`, `tagsOnce` as `wyt = lent`,
+# `mergeEntsS` as `spinT`, `seen` as `+silt` and `+has:in`: lemmas/Link/Mold/CopyLazy.lean), then the four folds
+'s6/comp/$/copy-lazy/$': dict(door=True, model='copyLazyLS', recursive=False, imports=['lemmas.Link.Mold.CopyLazy', 'lemmas.Link.Mold.PoleList'],
+    # the model's three tests split before the run (`=(~ ents.second)`, `=(~ ents.first)`, `wyt = lent`), so that the
+    # hypothesis of each branch is the model's calls in a row (the `spinT` that `spin_l2` asks for among them)
+    open=('unfold copyLazyLS; simp only [index_malt, tagsOnce_wyt, mergeEntsS_spin, seen_has]; intro r he gul tr; '
+          'by_cases h1 : second.ents = [] <;> by_cases h2 : first.ents = [] <;> '
+          'simp only [h1, h2, List.isEmpty_nil, List.isEmpty_iff, if_true, if_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true, not_true_eq_false] at he <;> '
+          '(try (by_cases hk : (HoonMapKeys.keys ((second.ents.map fun e => (e.o, e)).foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : TreapMap Hoon.mugF (LazyEnt S)))).length = second.ents.length <;> '
+          'simp only [hk, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_eq_true, if_true, if_false, ↓reduceIte] at he))'),
+    extra=['maltP_l2', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any', 'crashS', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    fold=[dict(thm='turnT_l2', item=('e', 'lazy-ent'), res='[@uwoo lazy-ent]', step='(e.o, e)'),
+          dict(thm='spin_l2', gate='s6/comp/$/copy-lazy/$/^1/$', item='e',
+               args={'idx': '(second.ents.map fun e => (e.o, e)).foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : TreapMap Hoon.mugF (LazyEnt S))'}),
+          dict(thm='turnT_l2', item=('e', 'lazy-ent'), res='@uwoo', step='e.o'),
+          dict(thm='skip_l2', gate='s6/comp/$/copy-lazy/$/^3/$', item='e',
+               args={'seen': '(first.ents.map fun e => e.o).foldl HoonSet.put (HoonSet.empty : S)'})],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
