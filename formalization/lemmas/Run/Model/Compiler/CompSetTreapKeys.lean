@@ -64,6 +64,14 @@ theorem mem_putAll (l : List Nat) :
 /-- The set of a list. -/
 def ofList (l : List Nat) : TSet := putAll TreapMap.empty l
 
+/-- The noun of a tree as `+in` lays a set out: `[n l r]` at a node, `~` at the empty set. -/
+def nodeNoun : Tr Unit → Noun
+  | Tr.nil => A 0
+  | Tr.node k _ l r => C (A k) (C (nodeNoun l) (nodeNoun r))
+
+/-- The noun of a set: the pill's `+in` treap. -/
+def setNoun (m : TSet) : Noun := nodeNoun m.1
+
 end TSet
 
 /-- The members of `l`, each once, in the pill's fold order. -/

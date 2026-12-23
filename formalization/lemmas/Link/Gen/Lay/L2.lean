@@ -8,6 +8,8 @@ import lemmas.Link.ModelAux
 import lemmas.Run.Model.Ska.CompTop
 import lemmas.Run.Model.Ska.ShapeCollapse
 import lemmas.Run.Model.Ska.CollapseSpecSoft
+import lemmas.Run.Model.Ska.CoerceSoft
+import lemmas.Run.Model.Ska.CoerceLazy
 import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
 import lemmas.Ska.Sock
@@ -30,7 +32,7 @@ open Nock SkaModel SkaModel.Comp Compiler
 variable {S : Type} [HoonSet S]
 
 theorem fol0_fold : (C (A 6) x71) = fol0 := rfl
-theorem fol1_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C Pill.nhc636118663aa (C (C (A 0) (A 12)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 524287)))) Pill.comp.h71fd9e0501bb)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) x429)))))))))) = fol1 := rfl
+theorem fol1_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C Pill.nhc636118663aa (C (C (A 0) (A 12)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 524287)))) Pill.comp.h71fd9e0501bb)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) x428)))))))))) = fol1 := rfl
 theorem fol2_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 120)) (C (A 0) (A 12)))) (C (C (A 0) (A 13)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 120)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) x75))))))) = fol2 := rfl
 
 /-- What the bell of `s6/lay-join/$` knows of the context of its gate. -/

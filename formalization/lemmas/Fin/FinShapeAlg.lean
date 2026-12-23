@@ -98,11 +98,16 @@ def SetEq (a b : LS) : Prop := ∀ y, y ∈ HoonSet.toList a ↔ y ∈ HoonSet.t
 
 /-- **The same members, the same list**: `+rep:in` visits two equal sets in one order. -/
 theorem toList_ext {a b : LS} (h : SetEq a b) : HoonSet.toList a = HoonSet.toList b := by
-  show canonKeys a.l = canonKeys b.l
-  apply canonKeys_ext
-  intro y
-  have := h y
-  simpa [HoonSet.toList] using this
+  show TSet.keys a.t = TSet.keys b.t
+  apply tset_keys_ext
+  intro k
+  have e : TreapMap.get a.t k = some () ↔ TreapMap.get b.t k = some () := by
+    rw [← TSet.mem_keys, ← TSet.mem_keys]; exact h k
+  cases h1 : TreapMap.get a.t k <;> cases h2 : TreapMap.get b.t k
+  · rfl
+  · exact absurd (e.2 h2) (by rw [h1]; simp)
+  · exact absurd (e.1 h1) (by rw [h2]; simp)
+  · rfl
 
 theorem SetEq.of_toList {a b : LS} (h : HoonSet.toList a = HoonSet.toList b) : SetEq a b := fun y => by rw [h]
 

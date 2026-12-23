@@ -1,0 +1,13 @@
+# Track L2M's entries of the SPEC table of tools/linkgen/l2gen.py (format and keys: the head of spec.txt).
+# An entry here for an arm that has one in spec.txt is MERGED over it key by key (the lists `extra`, `hyps`,
+# `pre`, `inline`, `assume`, `imports` are appended, every other key is replaced).  The usual entry of this file:
+#     'S/ARM/$': dict(open='rw [X_eq]', imports=['lemmas.Link.ModelEq.FILE'], extra=['lemmaName']),
+# Check with `python3 tools/linkgen/l2gen.py --spec 'S/ARM/$'` (from formalization/).
+# `+meet-sure`: the model's own induction is enough; `meetEnd` opens to a `match consOrd ..`
+'s6/meet-sure/$': dict(extra=['consOrd']),
+# `+lax-out`: `l2_simp` opens `flag w` in the run, nothing opened it in the induction hypotheses
+'s6/lax-out/$': dict(extra=['flag']),
+# `+insert-hop`: the block read by `got:by` must be a constructor term before the run reads its `fin` (`blobHop`),
+# and the model's hypothesis must hold the call of `+emir` (`insertHop_eq`)
+'s6/comp/$/insert-hop/$': dict(open='rw [insertHop_eq]', inline=['blobHop_some'], extra=['listNoun', 'insertHop_blob_fold'],
+                              imports=['lemmas.Link.ModelEq.Comp']),

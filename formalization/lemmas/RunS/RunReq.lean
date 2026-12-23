@@ -326,8 +326,7 @@ theorem fills_noop : ∀ (pre l : List Req) (m : Regs), (∀ q ∈ pre, ∀ m, f
 
 theorem uni_empty (a : LS) : HoonSet.uni a (HoonSet.empty : LS) = a := by
   cases a
-  show (⟨_ ++ []⟩ : LS) = _
-  rw [List.append_nil]
+  rfl
 
 /-! ## 2. `about` -/
 
