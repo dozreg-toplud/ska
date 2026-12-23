@@ -243,6 +243,35 @@ def TrimBr (bl : Map Blob) (K : Nat → List (Option TKey)) : Prop :=
   K 0 = [] ∧ ∀ o b, Reach bl o → HoonMap.get bl o = some b →
     ∃ g, brBody (K o) b.body = some g ∧ ∀ j ∈ getJmps b.fin, K j.there = g
 
+/-! ## The bracket up to a set of keys (track SH1's `TrimBrE`, moved here from `lemmas/Glue/SoftHintBr.lean`) -/
+
+/-- The hint ops of the keys of `E` as frames without key: a keyed push of a key of `E` is a `%hdp` of
+`%hunk`, a keyed pop a `%hde` of `%hunk`; every other op unchanged. -/
+def eraseOp (E : TKey → Bool) (op : Pole) : Pole :=
+  match traceKey op with
+  | some (true, k) => if E k then Pole.hdp Tag.hunk 0 (A 0) else op
+  | some (false, k) => if E k then Pole.hde Tag.hunk 0 (A 0) else op
+  | none => op
+
+/-- **Trace hints bracketed up to `E`**: `TrimBr` with the hint ops of the keys of `E` read by
+`eraseOp`.  `TrimBr` is the instance at `E = ∅` (`trimBrE_false`). -/
+def TrimBrE (E : TKey → Bool) (bl : Map Blob) (K : Nat → List (Option TKey)) : Prop :=
+  K 0 = [] ∧ ∀ o b, Reach bl o → HoonMap.get bl o = some b →
+    ∃ g, brBody (K o) (b.body.map (eraseOp E)) = some g ∧ ∀ j ∈ getJmps b.fin, K j.there = g
+
+theorem eraseOp_false (op : Pole) : eraseOp (fun _ => false) op = op := by
+  unfold eraseOp
+  split <;> first | rfl | simp
+
+theorem trimBrE_false {bl : Map Blob} {K : Nat → List (Option TKey)} :
+    TrimBrE (fun _ => false) bl K ↔ TrimBr bl K := by
+  have h : ∀ l : List Pole, l.map (eraseOp fun _ => false) = l := fun l => by
+    induction l with
+    | nil => rfl
+    | cons a l ih => simp only [List.map_cons, eraseOp_false, ih]
+  unfold TrimBrE TrimBr
+  simp only [h]
+
 /-- The preservation statement of `+trim-trace-hints` under `TrimBr`
 (proved: `trimKeepsBr`, `OptTrimSim.lean`; `TrimKeeps` without a bracketing
 is false, see the header). -/
