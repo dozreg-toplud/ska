@@ -67,7 +67,7 @@ theorem softStepN_of_tries (h01 : SoftStepTries01) (h2 : SoftStepTries2) : SoftS
     · by_cases hk : e.kin = 2
       · exact h2 need s ent giv o e g' hA hl he hr ht hk hterm hst hM hE
       · exact h01 need s ent giv o e g' hA hl he hr ht hk hterm hst hM hE
-    · refine softStep_notry hA he hr (fun axs opsC topsC g1 hax hc => ?_) hM hE
+    · refine (softStep_notry hA he hr (fun axs opsC topsC g1 hax hc => ?_) hM hE).1
       cases hn : softTriesP topsC with
       | nil => rfl
       | cons t ts => exact absurd ⟨axs, opsC, topsC, g1, hax, hc, by rw [hn]; exact List.cons_ne_nil _ _⟩ ht
