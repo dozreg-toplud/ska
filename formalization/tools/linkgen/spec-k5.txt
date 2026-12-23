@@ -22,3 +22,7 @@
          'simp only [need_fits_fol] at hfn hft'],
     # the model's hypotheses after a test of the run (`Ca.all`, a `%void` sock): the binds are taken apart again
     alts=['((simp_all only [needFits, bakeAll, knownData, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Prod.exists, ↓reduceIte, Bool.false_eq_true, reduceCtorEq, true_and, and_true, exists_eq_left, exists_eq_right, exists_and_left]) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))']),
+# `+nomm-size` (Hoon line 3299): the trap, model `Total.nommSizeGo` (lemmas/Total/Inlined.lean), its gate derived
+'s6/nomm-size/$/^0/$': dict(model='Total.nommSizeGo', call='Total.nommSizeGo nomm n', imports=['lemmas.Total.Inlined'],
+    extra=['Total.inlineMax'], pre=['try (simp only [Total.inlineMax] at *)'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
