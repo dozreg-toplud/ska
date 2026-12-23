@@ -52,6 +52,7 @@ public import lemmas.Pill.Arm.Lsh
 public import lemmas.Pill.Arm.Lte
 public import lemmas.Pill.Arm.Lth
 public import lemmas.Pill.Arm.Mack
+public import lemmas.Pill.Arm.Malt
 public import lemmas.Pill.Arm.Mas
 public import lemmas.Pill.Arm.Max
 public import lemmas.Pill.Arm.Met
@@ -62,6 +63,7 @@ public import lemmas.Pill.Arm.Mink
 public import lemmas.Pill.Arm.Mix
 public import lemmas.Pill.Arm.Mock
 public import lemmas.Pill.Arm.Mod
+public import lemmas.Pill.Arm.Molt
 public import lemmas.Pill.Arm.Monk
 public import lemmas.Pill.Arm.Mook
 public import lemmas.Pill.Arm.Mor
@@ -164,6 +166,7 @@ import all lemmas.Pill.Arm.Lsh
 import all lemmas.Pill.Arm.Lte
 import all lemmas.Pill.Arm.Lth
 import all lemmas.Pill.Arm.Mack
+import all lemmas.Pill.Arm.Malt
 import all lemmas.Pill.Arm.Mas
 import all lemmas.Pill.Arm.Max
 import all lemmas.Pill.Arm.Met
@@ -174,6 +177,7 @@ import all lemmas.Pill.Arm.Mink
 import all lemmas.Pill.Arm.Mix
 import all lemmas.Pill.Arm.Mock
 import all lemmas.Pill.Arm.Mod
+import all lemmas.Pill.Arm.Molt
 import all lemmas.Pill.Arm.Monk
 import all lemmas.Pill.Arm.Mook
 import all lemmas.Pill.Arm.Mor
@@ -681,6 +685,10 @@ theorem ident_mold.arm_at : slot? ident_mold.axis ana_tail = some ident_mold.arm
 theorem msg_ca.arm_at : slot? msg_ca.axis ana = some msg_ca.arm := by kernel_rfl
 
 theorem silt.arm_at : slot? silt.axis layer2 = some silt.arm := by kernel_rfl
+
+theorem malt.arm_at : slot? malt.axis layer2 = some malt.arm := by kernel_rfl
+
+theorem molt.arm_at : slot? molt.axis layer2 = some molt.arm := by kernel_rfl
 
 theorem in.bif.arm_at : ∀ x, slot? in.bif.axis (C in.battery x) = some in.bif.arm := by
   intro x; kernel_rfl

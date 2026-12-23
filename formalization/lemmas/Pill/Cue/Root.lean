@@ -51,6 +51,7 @@ import all lemmas.Pill.Arm.Lsh
 import all lemmas.Pill.Arm.Lte
 import all lemmas.Pill.Arm.Lth
 import all lemmas.Pill.Arm.Mack
+import all lemmas.Pill.Arm.Malt
 import all lemmas.Pill.Arm.Mas
 import all lemmas.Pill.Arm.Max
 import all lemmas.Pill.Arm.Met
@@ -61,6 +62,7 @@ import all lemmas.Pill.Arm.Mink
 import all lemmas.Pill.Arm.Mix
 import all lemmas.Pill.Arm.Mock
 import all lemmas.Pill.Arm.Mod
+import all lemmas.Pill.Arm.Molt
 import all lemmas.Pill.Arm.Monk
 import all lemmas.Pill.Arm.Mook
 import all lemmas.Pill.Arm.Mor

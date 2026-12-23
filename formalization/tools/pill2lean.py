@@ -1237,6 +1237,15 @@ def main():
     name(door_gate_battery(silt_a), 'silt.battery')
     formulas.add(door_gate_battery(silt_a))
     axes.append(('silt', 767, 'slot? silt.axis layer2 = some silt.arm'))
+    # +malt (arm 382 of layer 2) and +molt (arm 766), neither with a %fast label: named as +silt is
+    # (2026-12-23: a library link's registry key is a name of lemmas/Pill, never generator text)
+    for lbl_, ax_ in (('malt', 382), ('molt', 766)):
+        a_ = slot(ax_, layer2)
+        name(a_, lbl_ + '.arm')
+        formulas.add(a_)
+        name(door_gate_battery(a_), lbl_ + '.battery')
+        formulas.add(door_gate_battery(a_))
+        axes.append((lbl_, ax_, 'slot? %s.axis layer2 = some %s.arm' % (lbl_, lbl_)))
     in_bat = [i for i, nm in names.items() if nm == 'in.battery'][0]
     bif_a = slot(86, cell(in_bat, atom(0)))
     name(bif_a, 'in.bif.arm')

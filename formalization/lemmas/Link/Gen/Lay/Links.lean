@@ -22,7 +22,7 @@ noncomputable def n2 : Nomm := (Nomm.n11d 1936945012 (Nomm.n5 (Nomm.n1 (A 3)) (N
 noncomputable def n3 : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 2)) (Nomm.n0 2)) n1 n2)
 noncomputable def n4 : Nomm := (Nomm.n7 n0 n3)
 noncomputable def n5 : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 120)) (Nomm.n0 12)) (Nomm.n1 (A 120)) n4)
-def x429 : Noun := C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 24)) Pill.nh3a942c67764b)) (C (A 0) (A 1)))))))) (C (A 11) (C (C (A 1936945012) (C (A 5) (C (C (A 1) (A 3)) (C (A 0) (A 2))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 25)) Pill.nh3a942c67764b)) (C (A 0) (A 1))))))))))
+def x428 : Noun := C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 24)) Pill.nh3a942c67764b)) (C (A 0) (A 1)))))))) (C (A 11) (C (C (A 1936945012) (C (A 5) (C (C (A 1) (A 3)) (C (A 0) (A 2))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 25)) Pill.nh3a942c67764b)) (C (A 0) (A 1))))))))))
 noncomputable def n7 : Nomm := (Nomm.n5 (Nomm.n1 (A 120)) (Nomm.n0 12))
 
 attribute [link_gen] n0 n1 n2 n3 n4 n5 n7
@@ -73,7 +73,7 @@ theorem «s6/lay-slot/$».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (h
   «s6/lay-slot/$».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «s6/lay-slot/$».at row1_ok gul t hx
 
 /-- the formula of row 1: s6/lay-slot/$ -/
-def fol1 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C Pill.nhc636118663aa (C (C (A 0) (A 12)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 524287)))) Pill.comp.h71fd9e0501bb)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) x429))))))))))
+def fol1 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C Pill.nhc636118663aa (C (C (A 0) (A 12)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 524287)))) Pill.comp.h71fd9e0501bb)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) x428))))))))))
 
 @[link_gen] theorem bell1_fol : (bellAt st tab 1).fol = fol1 := by kernel_rfl
 

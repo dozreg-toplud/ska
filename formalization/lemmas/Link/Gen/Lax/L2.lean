@@ -47,9 +47,9 @@ theorem row5_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «
     minkR lib gul t x fol5 = nommG lib gul t x «row5/».nomm :=
   (show st.env «row5/».row.f = fol5 by kernel_rfl) ▸ «row5/».run lib gul t hx
 
-theorem fol2_fold : (C (A 6) x427) = fol2 := rfl
-theorem fol3_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 24)))) (C (C (A 0) (A 12)) (C (A 7) x436)))) = fol3 := rfl
-theorem fol0_fold : (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 31)))) (C (A 9) x420))) = fol0 := rfl
+theorem fol2_fold : (C (A 6) x426) = fol2 := rfl
+theorem fol3_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 24)))) (C (C (A 0) (A 12)) (C (A 7) x435)))) = fol3 := rfl
+theorem fol0_fold : (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 31)))) (C (A 9) x419))) = fol0 := rfl
 theorem fol1_fold : (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) Pill.nh1039f6d1c8a4)) (C (A 7) (C (C (A 0) (A 3)) Pill.nhb7de75ab941a)))) (C (A 0) (A 2)))))))) = fol1 := rfl
 theorem fol4_fold : (C (C (A 1) (A 7889260)) (C Pill.nheacabe13a494 Pill.nha0ed403a9f57)) = fol4 := rfl
 theorem fol5_fold : (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 7)))) Pill.nh2bc75d7e5a60)) = fol5 := rfl

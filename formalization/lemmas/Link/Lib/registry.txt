@@ -54,8 +54,9 @@ s15/by/wyt | Pill.by.wyt.arm | simp | wytBy_l2, wytIn_l2
 # (the line above).  All 29 + 1 BATTERY names of this file are the names the generator's own table
 # (`pilltab.lean_names` over lemmas/Pill) gives to those formulas, each the only name of its node.
 s15/silt | Pill.silt.battery | simp | silt_l2
-# `+malt` (lemmas/Link/Lib/Sets.lean, `malt_l2`): lemmas/Pill has NO NAME for its formula, so no line; the
-# theorem is on the battery written out (`Formalization.Link.maltBattery`).
+# `+malt` (lemmas/Link/Lib/Sets.lean, `malt_l2`): on a list of pairs with atom keys.  The names `malt.battery`,
+# `molt.arm`, `molt.battery` of lemmas/Pill and this line were added by track PIL (2026-12-23, after LIB's hand-back).
+s15/malt | Pill.malt.battery | simp | malt_l2
 # The rest of `+so` (lemmas/Link/Lib/So.lean), context the pill's core of `+so` (`C so.battery Pill.lib`).  A
 # partial model function (`So.huge`, `So.pull`, `So.darn`) is linked where it returns: kind `rw`, the last
 # argument is that equation.
