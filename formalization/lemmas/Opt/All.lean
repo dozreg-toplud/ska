@@ -2,6 +2,7 @@ import lemmas.Opt.DepthBracket
 import lemmas.Opt.EntryStatic
 import lemmas.Opt.FlatFinish
 import lemmas.Opt.FlatMid
+import lemmas.Opt.GapOpt
 import lemmas.Opt.MonoQ
 import lemmas.Opt.NaryQ
 import lemmas.Opt.NeedCount
