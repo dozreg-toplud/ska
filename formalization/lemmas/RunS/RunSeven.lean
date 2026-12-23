@@ -264,6 +264,7 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
   own := OwnP.trans Pq.own.old Pp.own Pq.bo_le (fun h1 h2 => by
     have e : nex.th.there = nq.th.there := Pp.th_new.resolve_left (by omega)
     rw [e] at h1 ⊢; exact Pq.own.th h1)
+  vw := fun hT _ _ => hT.f _ _ _ _
   th_nojmp := fun h => Pp.th_nojmp (by
     rcases Pp.th_new with h' | h'
     · exact NoJmp.of_ge Pq.ok h'
@@ -382,6 +383,7 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     obtain ⟨b1, hb1, hp1⟩ := Pq.keep o b hb
     obtain ⟨b2, hb2, hp2⟩ := Pp.keep o b1 hb1
     exact ⟨b2, hb2, hp2.trans hp1⟩
+  vw := fun hT _ _ => hT.n _ _ _ _ _
   front := fun o b ho hb hne => by
     obtain ⟨K1, h1⟩ := Pq.front o b ho hb hne
     exact front_trans h1 (Pp.front o _ (Nat.lt_of_lt_of_le ho Pq.bo_le) h1 (fun q hq e => by

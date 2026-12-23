@@ -241,6 +241,7 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
         obtain ⟨K, hK⟩ := KF.keep x b hb
         obtain ⟨b2, hb2, hp2⟩ := P.keep x _ hK
         exact ⟨b2, hb2, hp2⟩
+      vw := fun hT _ _ => hT.n _ _ _ _ _
       front := fun x b hx hb _ => by
         obtain ⟨K, hK⟩ := KF.keep x b hb
         exact front_trans hK (P.front x _ (by show x < s1.g.bo; omega) hK (fun y hy => (noE hy).elim))
@@ -1151,6 +1152,7 @@ theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Na
       · have h2' : sa.g.bo ≤ nq.th.there := h2
         omega
       · rw [h']; exact h2)
+  vw := fun hT _ _ => hT.f _ _ _ _
   th_nojmp := fun h => Pp.th_nojmp (NoJmp.same (s := s1) (s' := rew s1 sa.g.re) (by
     rcases Pp.th_new with h' | h'
     · exact NoJmp.of_ge Pq.ok (show s1.g.bo ≤ nex.th.there from h')
@@ -1590,6 +1592,7 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
   frame := fun o ho => P.frame o ho (fun _ => rfl) (fun q hq => by cases hq) (fun ⟨y, hy, _⟩ => by cases hy)
   th_lax := fun h => P.th_lax h rfl
   jumps := hJ
+  vw := fun hT _ _ => hT.f _ _ _ _
   th_nojmp := hN
   own := P.own
   soft_old := fun o ho => P.soft_old o ho (fun q hq => by cases hq)

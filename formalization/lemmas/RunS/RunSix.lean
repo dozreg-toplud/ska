@@ -1900,7 +1900,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         P0.recFr (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
       (BornP.keep P1.ok.epiLt P1.bo_le (P1.born hs) (P0.born P1.ok.softTop) P0.recFr
         (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names, ?chain, fun h => T.shape (P0.shape (P1.shape h)),
-      B.celK.trans T.celKeep B.bo_le, B.parK.trans T.parKeep B.bo_le, T.celG⟩, ?_, g7⟩
+      B.celK.trans T.celKeep B.bo_le, B.parK.trans T.parKeep B.bo_le, T.celG, fun hT _ _ => hT.f _ _ _ _⟩, ?_, g7⟩
   case chain =>
     intro hs
     refine T.chain s0.g.bo (Nat.le_trans P1.bo_le P0.bo_le)

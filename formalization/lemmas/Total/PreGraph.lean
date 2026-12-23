@@ -35,11 +35,6 @@ open Formalization.SkaModel.TotOpt.Opt (ReadAt)
 
 /-! ## Paths and reach -/
 
-theorem GFrom.trans {G : BG} {x y z : Nat} (h : GFrom G x y) (h' : GFrom G y z) : GFrom G x z := by
-  induction h with
-  | refl => exact h'
-  | step hb hj _ ih => exact GFrom.step hb hj (ih h')
-
 theorem GFrom.snoc {G : BG} {x y : Nat} {b : Blob} {j : Jmp} (h : GFrom G x y) (hb : G y = some b)
     (hj : j ∈ getJmps b.fin) : GFrom G x j.there := h.trans (GFrom.step hb hj (GFrom.refl _))
 

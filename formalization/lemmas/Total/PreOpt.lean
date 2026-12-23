@@ -1,3 +1,4 @@
+import lemmas.RunS.RunVwDef
 import lemmas.Total.OptWire
 import lemmas.Total.UnaryRet
 import lemmas.Glue.Entry
@@ -46,28 +47,6 @@ open Formalization.SkaModel.TotOpt.Opt (ReadAt)
 
 /-! ## Block graphs as functions -/
 
-/-- A block graph as a function of the label. -/
-abbrev BG := Nat → Option Blob
-
-/-- `z` is reached from `x` along jumps. -/
-inductive GFrom (G : BG) : Nat → Nat → Prop
-  | refl (x : Nat) : GFrom G x x
-  | step {x z : Nat} {b : Blob} {j : Jmp} : G x = some b → j ∈ getJmps b.fin → GFrom G j.there z → GFrom G x z
-
-/-- A path of blocks from `e` along jumps, the last block first. -/
-inductive GPath (G : BG) (e : Nat) : List Nat → Prop
-  | start : GPath G e [e]
-  | step {p : List Nat} {o : Nat} {b : Blob} {j : Jmp} :
-      GPath G e (o :: p) → G o = some b → j ∈ getJmps b.fin → GPath G e (j.there :: o :: p)
-
-/-- Some block defines `r` (as a parameter or by an op). -/
-def GDefd (G : BG) (r : Nat) : Prop := ∃ o b, G o = some b ∧ r ∈ blockDefs b
-
-/-- A place that defines `r`: a parameter of block `o` (`(o, none)`) or its op `i` (`(o, some i)`). -/
-def GDefSite (G : BG) (r : Nat) : Nat × Option Nat → Prop
-  | (o, none) => ∃ b, G o = some b ∧ r ∈ b.par
-  | (o, some i) => ∃ b op, G o = some b ∧ b.body[i]? = some op ∧ aliasDst op = some r
-
 /-- **The four path clauses** of a graph entered at `e`, with the registers in `In` given from outside. -/
 structure GInv (In : Nat → Prop) (G : BG) (e : Nat) : Prop where
   /-- (`DownPar`) no jump passes a register that is a parameter of a block at or below its target -/
@@ -93,9 +72,6 @@ structure GLoc (G : BG) : Prop where
   rank : ∃ ρ : Nat → Nat, ∀ o b j, G o = some b → j ∈ getJmps b.fin → ρ j.there < ρ o
 
 /-! ## The view -/
-
-/-- The fill of a list of registers: an immediate into each. -/
-def fillOps (l : List Nat) : List Pole := l.map fun x => Pole.imm (A 0) x
 
 /-- The registers of the entries of the need at block `k`. -/
 def entRegs (nex : NextL LS) (k : Nat) : List Nat :=
