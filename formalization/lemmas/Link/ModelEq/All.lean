@@ -14,6 +14,8 @@ import lemmas.Link.ModelEq.WaysKid
 import lemmas.Link.ModelEq.TopoSet
 import lemmas.Link.ModelEq.MiddleJug
 import lemmas.Link.ModelEq.AliasEq
+import lemmas.Link.ModelEq.KTree
+import lemmas.Link.ModelEq.AliasJoin
 import lemmas.Link.Lib.AnyBy
 
 /-! # Track L2M: the model-side equations and lemmas of the pill link
@@ -35,6 +37,11 @@ What a generated layer two (`lemmas/Link/Gen/*/L2.lean`) needs of the MODEL to c
 * `TopoSet`: `+bb-topo` with `saw` as a set (`dfsT`, `bbTopoT`; `dfsT_rel`, `bbTopoT_eq`: equal to the model).
 * `MiddleJug`: `+remove-empty-middle` with `readers` as a jug (any `Treap`) and `sub` as a map (`rewriteHopT`,
   `readersT`, `removeEmptyMiddleT`; `removeEmptyMiddleT_eq`: equal to the model, no condition).
+* `KTree`: a treap as a tree with keys of any encoded type (`KTr`), its bridge to `FinMap` and `TreapMap
+  mugF`, and the loop of `join-info` / `join-imms` on it (`KTr.join`, `joinF_spec`).
+* `AliasJoin`: the two joins of `+alias` DEFINED at the treaps of the pill link (`joinInfoT`, `joinImmsT`), their
+  laws with no hypothesis, and `aliasT_eq_pill`: the twin with the Hoon's joins IS the model `aliasM (pickR
+  FinMap)`.
 * `AliasT`, `AliasRel`, `AliasBody`, `AliasEnds`, `AliasEq`: `+alias` typed as the Hoon's state (`aliasT`: maps
   of `info-reg` with sets, jugs for `imms` and `rev`; `join-info` and `join-imms` are parameters), the relations
   to the model's functions and lists, and `aliasT_eq`: equal to the model `aliasM (pickT M)` for joins under
