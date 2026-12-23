@@ -25,3 +25,8 @@
      imports=['lemmas.Link.ModelEq.AliasJoinLink']),
 # `op=pole` of the gates of `readers` (`+remove-empty-middle`): an op handed on to `+get-regs`, never opened
 'pole': dict(type='Pole', enc='{}.toNoun', simp=[]),
+# `rev.gen=(jug @uwoo @uwoo)` of `+alias` (run five): the jug of predecessors at the driver's treap; never opened
+'(jug @uwoo @uwoo)': dict(type='FinMap Nat (FinMap Nat Unit)', enc='(jugN {})', simp=[], imports=['lemmas.Link.Lib.All']),
+# `info.gen`, `imms.gen` of `+alias`: maps per block, never opened (the links of `got:by` / `put:by` are stated on them)
+'(map @uwoo (map @uvre info-reg))': dict(type='InfoMaps', enc='(infoMapsN {})', simp=[], imports=['lemmas.Link.ModelEq.AliasWalkLink']),
+'(map @uwoo (jug * @uvre))': dict(type='ImmsMaps', enc='(immsMapsN {})', simp=[], imports=['lemmas.Link.ModelEq.AliasWalkLink']),
