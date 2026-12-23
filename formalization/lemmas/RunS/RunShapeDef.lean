@@ -78,8 +78,8 @@ theorem ShapeE.pre0 (cn : Need) (node : Nat) (e : Need) : ShapeE cn node e 0 := 
 and holds no `%lax`; its prefix is not 0** (the third conjunct, (REQ-PRE), since run 43, 2026-12-23).  From it
 the strict cover of the request (`shape_reqCov` of `RunSoftShape.lean`).  Executed: harness H64, row
 `s7ReqShape`; the prefix: harness H83, row `sReqPre`.  The fourth conjunct, (REQ-FITS), since run 43 too:
-`+soft-fits` accepts the request against the axes of the callee's need (the field `fits` of the finish track's
-`RetGap`); executed: row `s7Fits1` (H57 and later). -/
+`+soft-fits` accepts the request against the axes of the callee's need (`RetPre.fits`; the finish track's
+`RetGap`, which had it as a field, is gone); executed: row `s7Fits1` (H57 and later). -/
 def ReqSh (c : SoftCall) (x : Nat × Need × Nat × Nat) : Prop :=
   ShapeE c.ned x.2.2.1 x.2.1 x.2.2.2 ∧ noLax x.2.1 = true ∧ x.2.2.2 ≠ 0 ∧
     ∀ axs, softAxes c.ned 1 [] = some axs → softFits axs x.2.2.1 x.2.2.2 x.2.1 1 = some true

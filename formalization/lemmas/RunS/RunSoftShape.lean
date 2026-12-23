@@ -661,7 +661,7 @@ theorem run_reqCov (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have hs := H.2.1.own.old.2.1.1 h0 o c hc' q hq
   exact ⟨shape_reqCov hs.1 hs.2.1 (H.2.1.ok.dom.shape o c hc').nodup, shape_reqTries hs.1⟩
 
-/-- **(REQ-PRE) IS A THEOREM OF `+run`** (the fact `pre` of the finish track's `RetGap`, `RetPre.pre`): in the
+/-- **(REQ-PRE) IS A THEOREM OF `+run`** (the fact `RetPre.pre`; once the field `pre` of the finish track's `RetGap`): in the
 state that `+run` toward `%done` hands back, the prefix of every recorded request of every open call is not 0
 (at every node: `+soft-rel` never gives the prefix 0, `softRel_pre_ne`).  The third conjunct of (REQ-SHAPE). -/
 theorem run_reqPre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
@@ -673,8 +673,8 @@ theorem run_reqPre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   fun o e he q hq =>
     (run_reqSh (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre h0 o e he q hq).2.2.1
 
-/-- **(REQ-FITS) IS A THEOREM OF `+run`** (the fact `fits` of the finish track's `RetGap`, `RetPre.fits`, word
-for word): in the state that `+run` toward `%done` hands back, `+soft-fits` accepts every recorded request of
+/-- **(REQ-FITS) IS A THEOREM OF `+run`** (the fact `RetPre.fits`, word for word; once the field `fits` of the
+finish track's `RetGap`): in the state that `+run` toward `%done` hands back, `+soft-fits` accepts every recorded request of
 every open call against the axes of the callee's need.  The fourth conjunct of (REQ-SHAPE): the entry at a soft
 label fits by its three clauses (`entR_softFits`), and the looks of a gate and the halves of `+mede` keep that
 (`look_rec_fits`, `halvesClosed_fits`; the field `rfit` of the record walks). -/
@@ -688,8 +688,8 @@ theorem run_reqFits (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   fun o e he axs hax q hq =>
     (run_reqSh (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre h0 o e he q hq).2.2.2 axs hax
 
-/-- **(EPI-SHAPE) IS A THEOREM OF THE STATE INVARIANT** (run 45, 2026-12-23; the field `epi` of the finish
-track's `RetGap`, `lemmas/Fin/FinRetPre.lean`, word for word, at every state with `StOK`: so at the state that
+/-- **(EPI-SHAPE) IS A THEOREM OF THE STATE INVARIANT** (run 45, 2026-12-23; the facts of the epilogue in `RetPre.k2`,
+which were the field `epi` of the finish track's `RetGap` word for word until that structure went; at every state with `StOK`: so at the state that
 `+run` hands back, and at the state behind `+coerce-lazy`, where the finish track has `PreR.ok`): the epilogue of
 an open deferred `%mean` is a block without parameters that ends in a hop and whose last op is a `%hme`.  It is
 the field `epi` of `CallShape` (`RunHop.lean`), born in `defer_soft` from the clause `front` of the two laws

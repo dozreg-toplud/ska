@@ -8,8 +8,8 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 /-! # (FITS) of a request from the three clauses of an entry (track RN1, run forty-three, 2026-12-23)
 
 `+soft-fits` (Hoon line 5684, `softFits` of `lemmas/Run/Model/Ska/SccLoopSoftTry.lean`) is what `+soft-emit`
-asserts of every recorded request of an open call (`RetPre.fits` of `RunSoftRet.lean`; the field `fits` of the
-finish track's `RetGap`): every register of the callee's need that the need of the request holds is at the
+asserts of every recorded request of an open call (`RetPre.fits` of `RunSoftRet.lean`; the finish track's
+structure `RetGap`, which had it as a field, is gone): every register of the callee's need that the need of the request holds is at the
 place the request says, below the prefix, where the node has it.
 
 Here: **a need that meets the three clauses of an entry at a soft label against the callee's need** (`EntR` of
