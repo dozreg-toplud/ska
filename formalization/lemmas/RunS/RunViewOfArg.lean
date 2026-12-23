@@ -276,9 +276,16 @@ theorem ArgND.step {G G' : BG} (h : ArgND G) (Old : Nat → Prop) (Nw : Nat → 
 /-- **(ARG-ND) as the field of `PostN0 sa sb laz th region nex`** (the proposed text, in the shape of
 `LiveField`).  `F`: the entries in flight beside the goal's (their fills are definitions of the view).  `X`: the
 sure registers in flight beside the goal's, which ride on the goal's target (the roots of the riders of
-`DownParVRun.lean`): old registers that the goal's need does not name. -/
+`DownParVRun.lean`): old registers that the goal's need does not name.
+
+The registers of `F` are OLD (run three, accepted by the coordinator 2026-12-23 17:25).  Without that hypothesis
+the text is FALSE, by a hand-built `F`: toward `[%next (this r) th]` at a `%6`, `+fork-need` takes `r0 = re-gen`
+and emits `o0 = [~ ~ hop [[r0] barg]]`, `barg = [[r] ~ hop [~ th]]`; with `F := [⟨th.there, [], this r0⟩]`
+(ARG-ND) and (ARG-NS) hold before (nothing passes `r0`), and behind `o0` passes `r0` while the fill of `r0` at
+`th.there` is a definition below `barg`.  (`FlightOK` and `FlightApart` hold for this `F`.) -/
 def ArgField (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS) : Prop :=
   ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F → FlightApart sa laz F →
+    (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) →
     (∀ r ∈ X, r < sa.g.re ∧ r ∉ lazyRegs laz) →
     ArgND (viewE (laz.ents ++ F) sa) →
     ArgNS (viewE (laz.ents ++ F) sa) th.there (flattenNeed laz.sure.ned ++ X) →
@@ -288,7 +295,8 @@ def ArgField (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS) : Pr
 /-- **(ARG-ND) as the field of `Post sa sb goal region nex`** for a flat goal with the heads `H` (none for
 `%done`, the two targets for `%pick`). -/
 def ArgFieldFlat (sa sb : GenSf TM) (H : List Nat) (nex : NextL LS) : Prop :=
-  ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F → (∀ r ∈ X, r < sa.g.re) →
+  ∀ (F : List (LazyEnt LS)) (X : List Nat), FlightOK sa F →
+    (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < sa.g.re) → (∀ r ∈ X, r < sa.g.re) →
     ArgND (viewE F sa) → (∀ h ∈ H, ArgNS (viewE F sa) h X) →
     ArgND (viewE (nex.laz.ents ++ F) sb) ∧
       ArgNS (viewE (nex.laz.ents ++ F) sb) nex.th.there (flattenNeed nex.laz.sure.ned ++ X)
@@ -296,7 +304,8 @@ def ArgFieldFlat (sa sb : GenSf TM) (H : List Nat) (nex : NextL LS) : Prop :=
 /-- The flat field of a top run, from a state whose view passes no argument, gives (ARG-ND) of the end state. -/
 theorem ArgFieldFlat.argND {sa sb : GenSf TM} {nex : NextL LS} (h : ArgFieldFlat sa sb [] nex)
     (h0 : ArgND (viewE [] sa)) : ArgND (viewE nex.laz.ents sb) := by
-  have := (h [] [] (fun e he => by cases he) (fun r hr => by cases hr) h0 (fun x hx => by cases hx)).1
+  have := (h [] [] (fun e he => by cases he) (fun e he => by cases he) (fun r hr => by cases hr) h0
+    (fun x hx => by cases hx)).1
   rwa [List.append_nil] at this
 
 end Formalization.SkaModel.Total
