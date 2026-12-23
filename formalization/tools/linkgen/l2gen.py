@@ -1221,7 +1221,7 @@ def main():
                 # a callee in the final-cache form: its `.l2k`, for a caller in the form (no other caller can use it)
                 if cache is not None: kontuse.append(nargs)
                 continue
-            if ds == 'typed': lines_ = lines_[1 if door else 0]
+            if ds == 'typed': lines_ = lines_[2 if cache is not None else 1 if door else 0]
             if ds == 'typed' or (isinstance(ds, list) and lines_):
                 # the fact on the caller's OWN context: where the callee is called on another one (an arm of the door
                 # calls an arm of the outer core at `slot? 31 ctx`) its `den_fit` fails, and the fact is not stated;
@@ -1474,7 +1474,9 @@ def main():
             # THE CALL FORM, for the callers after it in the file: the sample is any noun equal to the encoding (a
             # caller's script may have opened the encoder), the arguments are read off the model's hypothesis.
             # A caller uses it by `rw`, with no local copy (a `simp .. at *` would rewrite a local copy).
-            an = [a for a, _ in args]
+            # the arguments of the theorem: the entry's own binders where it writes them (helper k7: the header's
+            # faces were passed where an entry gives `binders`)
+            an = binder_names(binders) if 'binders' in sp else [a for a, _ in args]
             cthm = '«%s».call' % name
             ib = re.sub(r'\(([^()]*)\)', r'{\1}', binders)
             hy = sp.get('hyps', [])
@@ -1526,7 +1528,13 @@ def main():
             fd_ = ['have %s : ∀ (g\' : Gen (TreapMap Hoon.mugF)) %s, g\'.drop = false → ∀ (gul : Noun) (tr : Trace),' % (hn, binders),
                    '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (j, sample, dctx, j, rty[1].format('(' + call + ')')),
                    '    fun g\' %s hd gul tr => %s lib (ctx := %s) (by den_door!) %s %s gul tr' % (' '.join(an), thm, dctx, ' '.join(an), ' '.join(others))] + norm
-            done.append((j, hn, (fl_, fd_), 'typed', len(args)))
+            # the same for a caller in the final-cache form: at any `gen` and ANY cache in the frame (the cache
+            # grows between two calls of the caller; found at `+lax-whole` under the trap of `+copy-need-make-ops`)
+            kctx = "(C bat (C (genNoun g' (C (Frame.cacheNoun c') fr')) pay))"
+            fk_ = ['have %s : ∀ (g\' : Gen (TreapMap Hoon.mugF)) (c\' : CacheX) %s, g\'.drop = false → ∀ (gul : Noun) (tr : Trace),' % (hn, binders),
+                   '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (j, sample, kctx, j, rty[1].format('(' + call + ')')),
+                   '    fun g\' c\' %s hd gul tr => %s lib (ctx := %s) (by den_door!) %s %s gul tr' % (' '.join(an), thm, kctx, ' '.join(an), ' '.join(others))] + norm
+            done.append((j, hn, (fl_, fd_, fk_), 'typed', len(args)))
         elif not sp.get('partial'):
             # THE DECODER FORM, for a caller whose run may have opened the argument: on any nouns that ARE encodings
             # (`OrdIs x`), at the decoded values.  A face that the bell knows (`_fix`) is its constant, with no noun;
