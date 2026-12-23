@@ -180,12 +180,6 @@ theorem mergeEntsS_spin {S : Type} [HoonSet S] (idx : Compiler.TreapMap Hoon.mug
 `+copy-need-make-ops` keeps the mode by the instance of the table that proves it (an induction of `copyNeed`, made
 once, in that table): these two take it as an instance argument. -/
 
-instance keepsDropS_sofpGet {Map : Type → Type} [HoonMap Map] (l : Nat) : KeepsDropS (sofpGet l : CMS Map _) :=
-  ⟨fun s r h => by simp only [sofpGet, Option.some.injEq] at h; subst h; rfl⟩
-
-instance keepsDropS_crashS {Map : Type → Type} {α : Type} : KeepsDropS (crashS : CMS Map α) :=
-  ⟨fun s r h => by simp [crashS] at h⟩
-
 /-- The last step of `mergeEnt`: a value of the model's `entNe`, the state as it was. -/
 instance keepsDrop_optPair {Map : Type → Type} {α : Type} (o : Option α) :
     KeepsDrop (fun g => o.map fun x => (x, g) : CM Map α) :=
