@@ -1,0 +1,5 @@
+# Track L2M's entries of the SPEC table of tools/linkgen/l2gen.py (format and keys: the head of spec.txt).
+# An entry here for an arm that has one in spec.txt is MERGED over it key by key (the lists `extra`, `hyps`,
+# `pre`, `inline`, `assume`, `imports` are appended, every other key is replaced).  The usual entry of this file:
+#     'S/ARM/$': dict(open='rw [X_eq]', imports=['lemmas.Link.ModelEq.FILE'], extra=['lemmaName']),
+# Check with `python3 tools/linkgen/l2gen.py --spec 'S/ARM/$'` (from formalization/).

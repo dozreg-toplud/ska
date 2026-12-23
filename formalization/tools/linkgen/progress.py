@@ -5,7 +5,13 @@
   arm        the named arm (the bells of its `$` and of its inner traps are counted with it)
   bells      bells of the dump under that name / of them with a certificate of layer one (check.py)
   L1         the arm is a root of a table of tables.txt (layer one is a Lean theorem, `«ARM».run`)
-  L2         `«ARM».l2` is in the build log with the three standard axioms; its time (`L2TIME`, ms)
+  writes     COLUMN ONE, "the generator writes a theorem": `yes`, or the first cause why l2gen.py cannot state the
+             arm: `header` (no `|=` with `^-` read for the gate), `mold M..` (a mold of the sample or the product
+             is not in MOLDS), `model F` (no definition `F` in lemmas/Run/Model, lemmas/Link/ModelAux.lean,
+             lemmas/Link/ModelEq), `trap B..` (an inner bell of the arm, a trap or an inner gate, has no `trap`
+             entry in the SPEC table).  It says NOTHING about the script: the statement can be written.
+  L2         COLUMN TWO, "the script closes": `«ARM».l2` is in the build log with the three standard axioms; its
+             time (`L2TIME`, ms).  Only an arm of the layer-two column of tables.txt can have it.
   hand       what l2gen.py's SPEC says of the arm (keys), and whether it takes `hl1` / `hl2`
   next       for an arm without layer two: the first step that stops it, found from the dump alone:
                L1        a bell of it has no certificate
@@ -47,6 +53,47 @@ def norm(p):
     while len(c) > 1 and (c[-1] == '$' or c[-1].startswith('^')): c.pop()
     return '/'.join(c)
 
+MODELDEFS = None
+
+def model_defs():
+    """the names defined in the model tree (the files a generated L2.lean can import)"""
+    global MODELDEFS
+    if MODELDEFS is None:
+        import glob
+        MODELDEFS = set()
+        fs = glob.glob(os.path.join(l2gen.FORM, 'lemmas', 'Run', 'Model', '**', '*.lean'), recursive=True)
+        fs += glob.glob(os.path.join(l2gen.FORM, 'lemmas', 'Link', 'ModelEq', '*.lean'))
+        fs += [os.path.join(l2gen.FORM, 'lemmas', 'Link', 'ModelAux.lean')]
+        for f in fs:
+            for m in re.finditer(r'^(?:@\[[^\]]*\]\s*)?(?:noncomputable |private |protected |partial )*(?:def|abbrev) ([^\s:({\[]+)',
+                                 open(f, encoding='utf8').read(), re.M):
+                MODELDEFS.add(m.group(1).split('.')[-1])
+    return MODELDEFS
+
+def writes(a, raws):
+    """'' if l2gen.py can STATE layer two of the arm `a` (every named bell of it), else the first cause"""
+    gate = a + '/$' if (a + '/$') in raws or a not in raws else a
+    sp = l2gen.SPEC.get(gate, {})
+    short = a.split('/')[-1]
+    molds = []
+    if 'trap' not in sp:
+        try:
+            args, res = l2gen.hoon_header(short)
+        except (SystemExit, ValueError, IndexError):
+            return 'header'
+        if res is None: return 'header'
+        if 'binders' not in sp: molds += [mo for _, mo in args]
+        molds.append(res[1] if isinstance(res, tuple) else res)
+    else:
+        molds += [mo for _, mo in sp['trap']['vars']] + [sp['trap']['res']]
+    miss = sorted(set(m for m in molds if m not in l2gen.MOLDS))
+    if miss: return 'mold ' + ' | '.join(miss)
+    model = sp.get('model', l2gen.camel(short))
+    if model not in model_defs(): return 'model ' + model
+    inner = sorted(x for x in raws if x != gate and x != a and 'trap' not in l2gen.SPEC.get(x, {}))
+    if inner: return 'trap ' + ' '.join(inner)
+    return ''
+
 def main():
     args = sys.argv[1:]
     tsv = None
@@ -74,8 +121,8 @@ def main():
     for b, (nm, pure, total) in d.code.items():
         name = L.bell_name(d, b)
         if name is None: continue
-        r = arms.setdefault(norm(name), dict(bells=0, ok=0, ind=0, callees=set()))
-        r['bells'] += 1; r['ok'] += b not in bad
+        r = arms.setdefault(norm(name), dict(bells=0, ok=0, ind=0, callees=set(), raws=set()))
+        r['bells'] += 1; r['ok'] += b not in bad; r['raws'].add(name)
         seen = [nm]
         while seen:
             n = seen.pop()
@@ -103,8 +150,10 @@ def main():
             elif miss: nxt = 'lib ' + ' '.join(miss)
             elif cal: nxt = 'callees %d' % len(cal)
             else: nxt = 'ready'
+        w = '' if lib(a) else (writes(a, r['raws']) or 'yes')
         rows.append((a, 'library' if lib(a) else 'compiler', r['bells'], r['ok'], roots.get(a, ''), 'yes' if done else '',
-                     l2[a][1] if a in l2 and l2[a][1] is not None else '', ' '.join(sorted(sp)), hl, nxt))
+                     l2[a][1] if a in l2 and l2[a][1] is not None else '', ' '.join(sorted(k for k in sp if not k.startswith('_'))), hl, nxt,
+                     w, l2[a][0] if a in l2 else ''))
     if tsv:
         with open(tsv, 'w') as f:
             f.write('# CAVEATS (do not quote a number of this table without them):\n'
@@ -116,18 +165,38 @@ def main():
                     '#    the arms with an `L1 table`.  `L2 ms` is the time of the theorem in the build of this run.\n'
                     '# 4. A library arm of a door has no name in the dump: it is known by its formula and not counted.\n')
             for line in HCTX: f.write('# ' + line + '\n')
-            f.write('arm\tside\tbells\tcertified\tL1 table\tL2\tL2 ms\tSPEC keys\thl\tnext\n')
+            f.write('# 5. `writes` (column one) is about the STATEMENT only; `L2` (column two) is the built theorem.  An arm with\n'
+                    '#    `writes = yes` and no `L2` is either not in a table (not tried in a build) or was tried and its\n'
+                    '#    script does not close (it is then taken out of tables.txt: the build of the tree stays green).\n')
+            f.write('arm\tside\tbells\tcertified\tL1 table\tL2\tL2 ms\tSPEC keys\thl\tnext\twrites\tL2 table\n')
             for x in rows: f.write('\t'.join(str(y) for y in x) + '\n')
     for side in ('compiler', 'library'):
         rs = [x for x in rows if x[1] == side]
         print('%s: %d arms reached, %d bells, %d with a certificate of layer one' % (side, len(rs), sum(x[2] for x in rs), sum(x[3] for x in rs)))
         print('  layer one a Lean theorem (root of a table): %d' % sum(1 for x in rs if x[4]))
         asm = [x[0] for x in rs if x[5] and 'assume' in x[7].split()]
-        print('  layer two generated and built: %d   (taking hl1/hl2: %d; TAKING THE LINK OF A CALLEE AS A HYPOTHESIS, a named premise: %d%s)' % (
-            sum(1 for x in rs if x[5]), sum(1 for x in rs if x[5] and x[8]), len(asm), (' ' + ' '.join(asm)) if asm else ''))
+        if side == 'compiler':
+            wr = [x for x in rs if x[10] == 'yes']
+            print('  COLUMN ONE, the generator WRITES a theorem (header read, molds known, model defined, traps have templates): %d'
+                  '   (of them in the layer-two column of a table, i.e. written into a generated file: %d)' % (len(wr), sum(1 for x in wr if x[11])))
+            print('  COLUMN TWO, the script CLOSES (built, standard axioms): %d   (taking hl1/hl2: %d; TAKING THE LINK OF A CALLEE AS A HYPOTHESIS, a named premise: %d%s)' % (
+                sum(1 for x in rs if x[5]), sum(1 for x in rs if x[5] and x[8]), len(asm), (' ' + ' '.join(asm)) if asm else ''))
+            bad2 = [x[0] for x in rs if x[5] and x[10] != 'yes']
+            if bad2: print('  !! closed but not counted in column one (the count of column one is too strict there): ' + ' '.join(bad2))
+            c1 = collections.Counter(x[10].split()[0] for x in rs if x[10] != 'yes')
+            print('  no theorem written, by the first cause: ' + ', '.join('%s %d' % kv for kv in sorted(c1.items(), key=lambda kv: -kv[1])))
+            mm = collections.Counter(m for x in rs if x[10].startswith('mold ') for m in x[10][5:].split(' | '))
+            print('    molds missing (arms naming them): ' + ', '.join('%s %d' % kv for kv in mm.most_common(14)))
+            c2 = collections.Counter(x[9].split()[0] for x in wr if not x[5])
+            print('  written but not closed, by the first stop found from the dump: ' + ', '.join('%s %d' % kv for kv in sorted(c2.items(), key=lambda kv: -kv[1]))
+                  + '   (`ready` = no stop found: the script was tried and does not close, or was not tried)')
+            tried = [x[0] for x in wr if not x[5] and x[7]]
+            print('    of them with a SPEC entry (tried or prepared): %d %s' % (len(tried), ' '.join(t.split('/')[-1] for t in tried)))
+        else:
+            print('  layer two generated and built: %d' % sum(1 for x in rs if x[5]))
         if side == 'compiler':
             c = collections.Counter(x[9].split()[0] for x in rs if x[9])
-            print('  the rest, by the first step that stops it: ' + ', '.join('%s %d' % kv for kv in sorted(c.items(), key=lambda kv: -kv[1])))
+            print('  every arm not closed (whether or not its theorem can be written), by the first stop found from the dump: ' + ', '.join('%s %d' % kv for kv in sorted(c.items(), key=lambda kv: -kv[1])))
             lm = collections.Counter(m for x in rs if x[9].startswith('lib ') for m in x[9].split()[1:])
             print('  library arms asked for, with no standing link in l2gen (callers): ' + ', '.join('%s %d' % kv for kv in lm.most_common(12)))
     print('layer two, per arm (ms): ' + ', '.join('%s %s' % (x[0], x[6]) for x in rows if x[5]))
