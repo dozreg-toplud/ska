@@ -74,6 +74,8 @@
 # which neither `simp` nor `rw` finds in the opened noun.  The model's bind on `So.huge` is taken apart (`obtain`, named
 # `hnest`), `+huge` is rewritten by its variant at the opened template (lemmas/Link/Mold/SockOpen.lean, `rw`, not `erw`:
 # `erw` ran out of heartbeats here in round 2), and the variants of `+jibe`, `+hed` (no premise) go into the simp set.
+# (k11) the bind is taken apart by the tactic `l2k_huge_bind` (SockOpen.lean), not by `obtain .. := ‹..›`: that one LOGS
+# its failure as an error, and the theorem fails though its goals close
 's8/cole-match/$/^0/$/^0/$': dict(imports=['lemmas.Link.Mold.SockOpen'], rounds=120,
     extra=['soJibeV_l2', 'soJibeM_l2', 'soHedV_l2', 'soHedM_l2', 'So.hed', 'Sock.dunno'],
     pre=['try (have hdf : den st cole_match_fol_loop_ctxK ctx := by den_fit)',
@@ -81,14 +83,22 @@
          'try (have h_flY := fun (d : Noun) (axis : Nat) (h0 : 1 ≤ axis) (nst tem tps\' : Noun) (gul : Noun) (tr : Trace) => «s8/cole-match/$/^0/$/^0/$/^0».l2 lib (ctx := ctx) (nst := nst) (tem := tem) (tps := tps\') (cnd := cnd) (sek := seek.toNoun) (cor := C (C x_path tps) trs) (arm := arm) (hot := x_hot) axis (Sock.mk Cape.yes d) b hl1 hlib h0 _ (C (A 0) d) _ hdf rfl rfl rfl gul tr)',
          'try (have h_flN := fun (d : Noun) (axis : Nat) (h0 : 1 ≤ axis) (nst tem tps\' : Noun) (gul : Noun) (tr : Trace) => «s8/cole-match/$/^0/$/^0/$/^0».l2 lib (ctx := ctx) (nst := nst) (tem := tem) (tps := tps\') (cnd := cnd) (sek := seek.toNoun) (cor := C (C x_path tps) trs) (arm := arm) (hot := x_hot) axis (Sock.mk Cape.no d) b hl1 hlib h0 _ (C (A 1) d) _ hdf rfl rfl rfl gul tr)',
          'try (have h_flG := fun (c : Cape) (d : Noun) (axis : Nat) (h0 : 1 ≤ axis) (nst tem tps\' : Noun) (gul : Noun) (tr : Trace) => «s8/cole-match/$/^0/$/^0/$/^0».l2 lib (ctx := ctx) (nst := nst) (tem := tem) (tps := tps\') (cnd := cnd) (sek := seek.toNoun) (cor := C (C x_path tps) trs) (arm := arm) (hot := x_hot) axis (Sock.mk c d) b hl1 hlib h0 _ (C c.toNoun d) _ hdf rfl rfl rfl gul tr)'],
-    alts=["(obtain ⟨nest, hnest, -⟩ := Option.bind_eq_some_iff.mp ‹Option.bind (So.huge _ _) _ = some _›; first | (rw [soHugeV_l2 lib _ _ _ _ _ hnest]; cases nest) | (rw [soHugeM_l2 lib _ _ _ _ _ _ _ hnest]; cases nest))", "(l2_rw (hasInN_l2 lib) (first | assumption | (obtain ⟨h1, h2⟩ := ‹Hoon.hasInF _ _ _ = some _ ∧ _›; subst h2; exact h1)))"]),
+    alts=["(l2k_huge_bind; first | (rw [soHugeV_l2 lib _ _ _ _ _ hnest]; cases nest) | (rw [soHugeM_l2 lib _ _ _ _ _ _ _ hnest]; cases nest))", "(l2_rw (hasInN_l2 lib) (first | assumption | (obtain ⟨h1, h2⟩ := ‹Hoon.hasInF _ _ _ = some _ ∧ _›; subst h2; exact h1)))",
+         # (k11) the model's hypotheses of the case (`tmplR .. = some (some a)`, `.. = some none`, as implications and binds)
+         # are read with the facts the run has found (the test of `seek`, `hnest`, `jibe`): a case the run refutes closes, the
+         # premise of `hasInN_l2` appears as a hypothesis of its own
+         "(simp only [*, Option.bind_some, Option.map_some, Option.map_none, Bool.false_eq_true, Bool.true_eq_false, false_and, and_false, true_and, and_true, true_implies, false_implies, implies_true, ite_true, ite_false, ↓reduceIte, Option.map_eq_some_iff, reduceCtorEq, Option.some.injEq, imp_false, not_true, not_false_eq_true, exists_eq_right, exists_eq_left, exists_const, Bool.or_false, Bool.false_or, Bool.or_true, Bool.true_or, ite_eq_right_iff, ite_eq_left_iff] at *)"]),
 # THE PATH LOOP: the link of the template loop at its call is applied by hand (`h_tl`, the loop's own `l2_rw` did not
 # take it, cause not found by helper k1), and `unitNoun` opens the product `(unit ring)` (`wut` of `[~ rg]`)
 's8/cole-match/$/^0/$': dict(extra=['unitNoun', 'wut_cell', 'wut_atom'], rounds=120,
-    alts=['(simp only [nock_exec])', '(l2_rec (first | assumption | rfl | den_fit))'],
+    # (k11) the model's hypothesis of the case (`if h = true then tmplsT .. else some none = ..`) read with the test the
+    # run has split (as in the template loop): `h_tl` then applies by `l2_rec`, a refuted case closes
+    alts=['(simp only [nock_exec])', '(l2_rec (first | assumption | rfl | den_fit))',
+          "(simp only [*, Option.bind_some, Bool.false_eq_true, Bool.true_eq_false, false_and, true_and, true_implies, false_implies, ite_true, ite_false, ↓reduceIte, Option.map_eq_some_iff, reduceCtorEq, Option.some.injEq, imp_false, not_true, not_false_eq_true, exists_eq_right, exists_eq_left, ite_eq_right_iff, ite_eq_left_iff] at *)"],
     pre=['try (have h_tl := fun (templates : STree) (path tps trs : Noun) (rs : Option Nat) (he : tmplsT b seek x_hot path templates = some rs) (gul : Noun) (tr : Trace) => «s8/cole-match/$/^0/$/^0».l2 lib (ctx := ctx) (cnd := x_cands) (tps := tps) (trs := trs) (arm := arm) templates b seek x_hot path hl1 hl2 hlib rs _ _ _ _ _ hden he rfl rfl rfl rfl rfl gul tr)']),
 # THE GATE: the link of the path loop applied by hand at the noun of `core` (`PTree.ofMap_toNoun`, helper k1's)
-'s8/cole-match/$': dict(extra=['unitNoun'],
+# (k11) the test `=(~ cands)` read as the model writes it (`setNoun_a0_flip`, lemmas/Link/Mold/ColeGate.lean)
+'s8/cole-match/$': dict(extra=['unitNoun', 'setNoun_a0_flip'], imports=['lemmas.Link.Mold.ColeGate'],
     pre=['try (have h_pl := fun (rs : Option Noun) (he : pathsT b seek (Ana.Treap.setNoun hot) (Ana.Treap.setNoun (getJuB arms b.fol)) (PTree.ofMap core) = some rs) (gul : Noun) (tr : Trace) => «s8/cole-match/$/^0».l2 lib (ctx := ctx) (arm := Ana.Treap.toNoun Ana.Treap.setNoun arms) (PTree.ofMap core) (Ana.Treap.setNoun (getJuB arms b.fol)) b seek (Ana.Treap.setNoun hot) hl1 hl2 hlib rs (Ana.Treap.toNoun Ana.Treap.setNoun core) _ _ _ _ (by den_fit) he (PTree.ofMap_toNoun core).symm rfl rfl rfl rfl gul tr)']),
 # `+laze-copy` (Hoon 4823).  THE GATE OF THE `turn` OF `merged` (`/^1/$`, Hoon 4837): stated outside the door on its
 # subject `C {fol} (C {e} (C {index} (C {row:laze-copy} (C (C fs sc) {ctx}))))`.  Axes measured on the dump (b24b) and
@@ -99,6 +109,9 @@
     imports=['lemmas.Link.Mold.LazeCopyEq', 'lemmas.Link.Pg.Gates'],
     extra=['lazeMergeEnt', 'sofsHas_decide', 'wayNoun_eq_iff', 'entIndex_get', 'getBy_l2', 'hasIn_l2', 'uniIn_l2', 'unitNoun'],
     hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
+    # (k11) the lookup `(~(get by index) o.e)` is split at the model's `lastE` before the test `?~ m` (else the split of
+    # the test leaves `A 0 = match lastE ..` and `l2_norm` at * reaches max recursion)
+    alts=['(cases hlm : lastE index e.o <;> simp only [hlm] at he ⊢)'],
     trap=dict(of='s6/comp/$/laze-copy/$', name='merge', rec=False, res='laze-ent', vars=[('e', 'laze-ent'), ('index', 'k7-ent-index')],
               subj='C {fol} (C {e} (C {index} (C {row:s6/comp/$/laze-copy/$} (C (C fs sc) {ctx}))))'),
     pre=['have h_ne := fun (o : Nat) (w : LazeWay) (n : NeedOrd) (l : S) (r2 : LazeEnt S) (gul : Noun) (tr : Trace) (h : lazeEntNe ⟨o, w, ⟨n, l⟩⟩ = some r2) => «s6/comp/$/laze-ent-ne».l2 lib (ctx := ctx) (by den_fit!) ⟨o, w, ⟨n, l⟩⟩ r2 h gul tr',
@@ -116,8 +129,10 @@
 # `/^3/$` with `seen` = `first.ents`); `malt_l2` / `silt_l2` give the map and the set as folds (`entIndex_eq`).
 # `ctx` as in the gates (the context of the gate of `+laze-copy`).
 's6/comp/$/laze-copy/$': dict(model='lazeCopy', call='lazeCopy sofs first second', partial=True, recursive=False,
-    imports=['lemmas.Link.Mold.LazeCopyEq'],
-    extra=['lazeCopy', 'entIndex_eq', 'malt_l2', 'silt_l2', 'uniIn_l2', 'Tr.pairNoun', 'List.map_map', 'Function.comp_def'],
+    imports=['lemmas.Link.Mold.LazeCopyEq', 'lemmas.Link.Mold.PoleList'],
+    extra=['lazeCopy', 'entIndex_eq', 'maltEntIndex_l2', 'malt_l2', 'silt_l2', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any', 'uniIn_l2', 'Tr.pairNoun', 'List.map_map', 'Function.comp_def', 'lazeSkipEnt'],
+    # (k11) the model's `mapM` of the merge read off `he` once both tests have split (the premise `hr` of `turnM_l2`)
+    alts=['(simp [*] at he; obtain ⟨merged, hm, rfl⟩ := he)'],
     hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
     fold=[dict(thm='turnT_l2', item=('e', 'laze-ent'), res='k7-ent-pair', step='(e.o, e)'),
           dict(thm='turnM_l2', gate='s6/comp/$/laze-copy/$/^1/$', item='e', args=dict(index='second.ents')),

@@ -89,7 +89,7 @@ theorem «s7/need».l2 (lib : Lib) {ctx : Noun} (hctx : den st need_ctxK ctx) (s
   all_goals (try rw [need_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s7/need/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold])
   l2_rounds 40 (any_goals (first | l2_simp [«s7/need/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold] | (rw [row7_run lib _ _ (by den_fit)]) | (rw [row8_run lib _ _ (by den_fit)]) | (rw [row9_run lib _ _ (by den_fit)]) | (rw [row10_run lib _ _ (by den_fit)]) | (rw [row11_run lib _ _ (by den_fit)]) | (rw [row12_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm []) <;> try l2_simp [«s7/need/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all []))
   all_goals (try grind)
 
 /-- What the bell of `s9/nomm/$` knows of the context of its gate. -/
@@ -110,7 +110,7 @@ theorem «s9/nomm».l2 (lib : Lib) {ctx : Noun} (hctx : den st nomm_ctxK ctx) (s
   all_goals (try rw [nomm_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s9/nomm/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold])
   l2_rounds 40 (any_goals (first | l2_simp [«s9/nomm/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold] | (rw [row7_run lib _ _ (by den_fit)]) | (rw [row8_run lib _ _ (by den_fit)]) | (rw [row9_run lib _ _ (by den_fit)]) | (rw [row10_run lib _ _ (by den_fit)]) | (rw [row11_run lib _ _ (by den_fit)]) | (rw [row12_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm []) <;> try l2_simp [«s9/nomm/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all []))
   all_goals (try grind)
 
 /-- What the bell of `s7/termin/$` knows of the context of its gate. -/
@@ -131,7 +131,7 @@ theorem «s7/termin».l2 (lib : Lib) {ctx : Noun} (hctx : den st termin_ctxK ctx
   all_goals (try rw [termin_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s7/termin/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold])
   l2_rounds 40 (any_goals (first | l2_simp [«s7/termin/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold] | (rw [row7_run lib _ _ (by den_fit)]) | (rw [row8_run lib _ _ (by den_fit)]) | (rw [row9_run lib _ _ (by den_fit)]) | (rw [row10_run lib _ _ (by den_fit)]) | (rw [row11_run lib _ _ (by den_fit)]) | (rw [row12_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm []) <;> try l2_simp [«s7/termin/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all []))
   all_goals (try grind)
 
 /-- What the bell of `s7/jmp/$` knows of the context of its gate. -/
@@ -152,7 +152,7 @@ theorem «s7/jmp».l2 (lib : Lib) {ctx : Noun} (hctx : den st jmp_ctxK ctx) (sam
   all_goals (try rw [jmp_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s7/jmp/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold])
   l2_rounds 40 (any_goals (first | l2_simp [«s7/jmp/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold] | (rw [row7_run lib _ _ (by den_fit)]) | (rw [row8_run lib _ _ (by den_fit)]) | (rw [row9_run lib _ _ (by den_fit)]) | (rw [row10_run lib _ _ (by den_fit)]) | (rw [row11_run lib _ _ (by den_fit)]) | (rw [row12_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm []) <;> try l2_simp [«s7/jmp/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all []))
   all_goals (try grind)
 
 /-- What the bell of `s7/lazy-way/$` knows of the context of its gate. -/
@@ -173,7 +173,7 @@ theorem «s7/lazy-way».l2 (lib : Lib) {ctx : Noun} (hctx : den st lazy_way_ctxK
   all_goals (try rw [lazy_way_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s7/lazy-way/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold])
   l2_rounds 40 (any_goals (first | l2_simp [«s7/lazy-way/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold] | (rw [row7_run lib _ _ (by den_fit)]) | (rw [row8_run lib _ _ (by den_fit)]) | (rw [row9_run lib _ _ (by den_fit)]) | (rw [row10_run lib _ _ (by den_fit)]) | (rw [row11_run lib _ _ (by den_fit)]) | (rw [row12_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm []) <;> try l2_simp [«s7/lazy-way/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all []))
   all_goals (try grind)
 
 /-- What the bell of `s6/laze-way/$` knows of the context of its gate. -/
@@ -194,7 +194,7 @@ theorem «s6/laze-way».l2 (lib : Lib) {ctx : Noun} (hctx : den st laze_way_ctxK
   all_goals (try rw [laze_way_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/laze-way/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/laze-way/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold] | (rw [row7_run lib _ _ (by den_fit)]) | (rw [row8_run lib _ _ (by den_fit)]) | (rw [row9_run lib _ _ (by den_fit)]) | (rw [row10_run lib _ _ (by den_fit)]) | (rw [row11_run lib _ _ (by den_fit)]) | (rw [row12_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm []) <;> try l2_simp [«s6/laze-way/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all []))
   all_goals (try grind)
 
 /-- What the bell of `s7/blob/$` knows of the context of its gate. -/
@@ -220,7 +220,7 @@ theorem «s7/blob».l2 (lib : Lib) {ctx : Noun} (hctx : den st blob_ctxK ctx) (s
   all_goals (try rw [blob_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s7/blob/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold])
   l2_rounds 40 (any_goals (first | l2_simp [«s7/blob/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold] | (rw [row7_run lib _ _ (by den_fit)]) | (rw [row8_run lib _ _ (by den_fit)]) | (rw [row9_run lib _ _ (by den_fit)]) | (rw [row10_run lib _ _ (by den_fit)]) | (rw [row11_run lib _ _ (by den_fit)]) | (rw [row12_run lib _ _ (by den_fit)]) | (l2_rw («s7/termin».l2 lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [nock_exec, *]; done))) | (l2_peek <;> (try l2_norm []) <;> try l2_simp [«s7/blob/$».nomm, «row7/».nomm, «row8/».nomm, «row9/».nomm, «row10/».nomm, «row11/».nomm, «row12/».nomm, fol0_fold, fol1_fold, fol2_fold, fol12_fold, fol3_fold, fol11_fold, fol4_fold, fol10_fold, fol5_fold, fol9_fold, fol6_fold, fol7_fold, fol8_fold]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all []))
   all_goals (try grind)
 
 #print axioms «s7/need».l2
