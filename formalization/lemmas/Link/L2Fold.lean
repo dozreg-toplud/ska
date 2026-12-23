@@ -1,5 +1,6 @@
 import lemmas.Link.MoldsGen
 import lemmas.Link.StdLib
+import lemmas.Run.Model.Ska.CompLazyRun
 
 /-!
 # Fold lemmas of layer two: literal nouns of the IR back to the encoders (track PS, 2026-12-23)
@@ -26,8 +27,8 @@ FOLDS LOOP where a mold of the arm opens `listNoun` (every `(list X)` whose item
 soft-walk)` in `+soft-cons`; simp then ends at the recursion depth).  There the list stays open and the link is
 taken in the open form: `weld_pole1` (a `+weld` with `[pole]~`), with the pole folded by its tag only.
 
-Also here: the mode of `gen` through `crashM`, `+emir`, `+emit` (`KeepsDrop`), which `l2_drops` needs at the `gen`
-that a call of `+emit` returned (the second `+emit` of `+forl`).
+Also here: the mode of `gen` through `crashM`, `+emir`, `+emit`, `+set-tag`, `+proxy` (`KeepsDrop`), which `l2_drops`
+needs at the `gen` that a call of `+emit` returned (the second `+emit` of `+forl`).
 -/
 
 set_option autoImplicit false
@@ -51,6 +52,21 @@ instance keepsDrop_emir (o : Nat) (b : Blob) : KeepsDrop (emir o b : CM Map Unit
 
 instance keepsDrop_emit (b : Blob) : KeepsDrop (emit b : CM Map Nat) := by
   unfold emit; keeps_drop
+
+instance keepsDrop_setTag (o : Nat) (region : List Nat) : KeepsDrop (setTag o region : CM Map Unit) :=
+  ⟨fun g r h => by
+    simp only [setTag, Option.some.injEq] at h
+    subst h; dsimp only; split <;> rfl⟩
+
+instance keepsDrop_proxy (r o : Nat) : KeepsDrop (proxy r o : CM Map Nat) :=
+  ⟨fun g x h => by
+    unfold proxy at h
+    dsimp only at h
+    split at h
+    · simp only [Option.some.injEq] at h; subst h; rfl
+    · simp only [Option.map_eq_some_iff] at h
+      obtain ⟨tag, _, rfl⟩ := h
+      rfl⟩
 
 /-! ## Lists -/
 
@@ -139,5 +155,7 @@ end Link
 end Formalization
 
 #print axioms Formalization.Link.keepsDrop_emit
+#print axioms Formalization.Link.keepsDrop_setTag
+#print axioms Formalization.Link.keepsDrop_proxy
 #print axioms Formalization.Link.blob_fold_np
 #print axioms Formalization.Link.weld_pole1
