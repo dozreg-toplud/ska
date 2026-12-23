@@ -48,6 +48,12 @@ theorem celLab_bornS_ge {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall
   rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
   exact absurd (hok.lab _ b hb).1 (by omega)
 
+/-- A label at or above the main label of a born call is no block (run 47). -/
+theorem noPar_bornS_ge {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (region : List Nat) {o : Nat}
+    (ho : s1.g.bo + 4 ≤ o) : NoPar (bornS s1 B c region) o := fun b hb => by
+  rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+  exact absurd (hok.lab _ b hb).1 (by omega)
+
 /-- The head of a born call is a hop block: it is guarded (run 46). -/
 theorem celLab_bornS_head (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat) :
     CelLab (bornS s1 B c region) (s1.g.bo + 3) :=
@@ -59,6 +65,7 @@ in the class; every entry is at a label or block made since `s1`, whose bond and
 whose tag ends in the region. -/
 structure NewNeed (E : GenSf TM → Req → Prop) (s1 s3 : GenSf TM) (region : List Nat) (lazP : Lazy LS) : Prop where
   cel : ∀ q ∈ entries (A 0) lazP whole, CelLab s3 q.o
+  par : ∀ q ∈ entries (A 0) lazP whole, NoPar s3 q.o
   regs : ∀ r ∈ lazyRegs lazP, s1.g.re ≤ r ∧ r < s3.g.re
   nodup : (lazyRegs lazP).Nodup
   ncond : ∀ r ∈ lazyRegs lazP, HoonMap.get s3.g.cond r = none
@@ -91,6 +98,7 @@ theorem NewNeed.ofSure (E : GenSf TM → Req → Prop) {s1 s3 : GenSf TM} {regio
   lax := by simp [laxOK]; exact ⟨hPlax, fun x hx => by cases hx⟩
   cls := Ents.ofSure E s3 surP
   cel := fun q hq => by cases hq
+  par := fun q hq => by cases hq
   ent := fun q hq => by cases hq
   sofp := fun q hq => by cases hq
   tag := fun q hq => by cases hq
@@ -200,7 +208,8 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           · rw [(hQl hc).2] at h; cases h
           · rw [h']; exact PQ.own.old.1 _ (by omega) (hXo (by omega) h)),
         fun q hq => PQ.own.old.1 _ (pO q hq).2 (NP.own q hq)⟩,
-      ⟨PQ.celG.thC, fun q hq => PQ.celKeep _ (pO q hq).2 (NP.cel q hq)⟩⟩
+      ⟨PQ.celG.thC, fun q hq => PQ.celKeep _ (pO q hq).2 (NP.cel q hq),
+        fun q hq => PQ.parKeep _ (pO q hq).2 (NP.par q hq)⟩⟩
   have gP5 : Ents E s5 lazP := fun q hq =>
     hE.mono s3 s5 q (NP.cls q hq) (sp35 _ (pO q hq).2)
       (fun p hp => so35 _ (hok3.lab_lt hp))
@@ -288,6 +297,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have CP : CopyPre s6 nexSub nexFol.laz :=
     { goal := PP.goalN
       cel2 := fun q hq => PP.celKeep _ (eF q hq).2 (PQ.celG.entC q hq)
+      par2 := fun q hq => PP.parKeep _ (eF q hq).2 (PQ.celG.entP q hq)
       once2 := fun x hx => PP.defs x (PQ.regs x hx).2 (fun h => by
         rcases (PQ.regs x hx).1 with a | a
         · have := (NP.regs x h).2; omega
@@ -317,6 +327,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       { ok := L.ok
         shape := fun hS => L.shape (PP.shape (PQ.shape (X.shape hS)))
         celKeep := ((X.celKeep.trans PQ.celKeep b13).trans PP.celKeep (by omega)).trans L.celKeep (by omega)
+        parKeep := ((X.parKeep.trans PQ.parKeep b13).trans PP.parKeep (by omega)).trans L.parKeep (by omega)
         celG := L.celG
         names := ((((hNm).trans (PQ.names) r13 b13
             (fun x hx h => by rw [lazyRegs_ofSure] at h; exact absurd (hQr x h) (by omega))
@@ -409,6 +420,11 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         ent := fun x hx => by
           obtain ⟨hex, e, he, heo⟩ := L.ent x hx
           refine ⟨Or.inl ?_, hex⟩
+          rcases he with he | he
+          · have := eS e he; omega
+          · have := (eF e he).1; omega
+        entReg := EntReg.ofNew _ fun x hx => by
+          obtain ⟨hex, e, he, heo⟩ := L.ent x hx
           rcases he with he | he
           · have := eS e he; omega
           · have := (eF e he).1; omega
@@ -1007,6 +1023,11 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         subst hq
         rw [hs3]
         exact celLab_bornS_ge hok1 _ _ region (Nat.le_refl _)
+      par := fun q hq => by
+        rw [entries_softLaz, List.mem_singleton] at hq
+        subst hq
+        rw [hs3]
+        exact noPar_bornS_ge hok1 _ _ region (Nat.le_refl _)
       ent := fun q hq => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
@@ -2055,6 +2076,10 @@ theorem born_newNeed {need : Bell → Option NeedOrd} {E : GenSf TM → Req → 
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
         exact celLab_bornS_ge hok1 B c region (Nat.le_refl _)
+      par := fun q hq => by
+        rw [entries_softLaz, List.mem_singleton] at hq
+        subst hq
+        exact noPar_bornS_ge hok1 B c region (Nat.le_refl _)
       ent := fun q hq => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq

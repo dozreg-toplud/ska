@@ -317,6 +317,19 @@ theorem sixMid_celKeep (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) : CelKee
   fun o ho h => ((h.emitS_old ho ⟨[], [], Termin.hop j0⟩).emitS_old
     (show o < (emitS s ⟨[], [], Termin.hop j0⟩).g.bo from Nat.lt_succ_of_lt ho) ⟨[], [], Termin.hop j1⟩).same rfl
 
+/-- (PAR-KEEP) over the two hop blocks of `+sect`, and the two blocks have no parameter. -/
+theorem sixMid_parKeep (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) : ParKeep s (sixMid s j0 j1 region) :=
+  fun o ho h => ((h.emitS_old ho ⟨[], [], Termin.hop j0⟩).emitS_old
+    (show o < (emitS s ⟨[], [], Termin.hop j0⟩).g.bo from Nat.lt_succ_of_lt ho) ⟨[], [], Termin.hop j1⟩).same rfl
+
+theorem sixMid_par0 (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) : NoPar (sixMid s j0 j1 region) s.g.bo :=
+  ((NoPar.emitS_new s (b := ⟨[], [], Termin.hop j0⟩) rfl).emitS_old
+    (show s.g.bo < (emitS s ⟨[], [], Termin.hop j0⟩).g.bo from Nat.lt_succ_self _) ⟨[], [], Termin.hop j1⟩).same rfl
+
+theorem sixMid_par1 (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) :
+    NoPar (sixMid s j0 j1 region) (s.g.bo + 1) :=
+  (NoPar.emitS_new (emitS s ⟨[], [], Termin.hop j0⟩) (b := ⟨[], [], Termin.hop j1⟩) rfl).same rfl
+
 theorem sixMid_cel0 (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) : CelLab (sixMid s j0 j1 region) s.g.bo :=
   ((CelLab.emitS_new s (b := ⟨[], [], Termin.hop j0⟩) opsCel_nil).emitS_old
     (show s.g.bo < (emitS s ⟨[], [], Termin.hop j0⟩).g.bo from Nat.lt_succ_self _) ⟨[], [], Termin.hop j1⟩).same rfl
@@ -640,6 +653,7 @@ structure Branches (s0 s2 : GenSf TM) (nex0 nex1 : NextL LS) : Prop where
   c0 : CelG s2 nex0.laz nex0.th
   c1 : CelG s2 nex1.laz nex1.th
   celK : CelKeep s0 s2
+  parK : ParKeep s0 s2
 
 /-- What the rest of the case hands back, from the state `s2` after the branches to `s7` with `nex`.  An old
 block that holds no entry of the needs of the branches has the same open code; a new proxy has a tag that ends
@@ -717,6 +731,7 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
   shape : BlkShape s2 → BlkShape s7
   /-- (CEL-KEEP), (CEL-G), since 2026-12-23 (run 46) -/
   celKeep : CelKeep s2 s7
+  parKeep : ParKeep s2 s7
   celG : CelG s7 nex.laz nex.th
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
@@ -1114,6 +1129,13 @@ theorem tail_copyPre {s0 s2 s5 s6 : GenSf TM} {nex0 nex1 nexCond : NextL LS} {re
         · rw [h, hs5]; exact sixMid_cel1 s2 _ _ rb
         · exact K5 _ (eb0 _ _ q h).2 (B.c0.entC q h)
         · exact K5 _ (eb1 _ _ q h).2 (B.c1.entC q h))
+      par2 := fun q hq => PC.parKeep _ (EntAt.lt hok5 (hL5 q hq)) (by
+        have K5 : ParKeep s2 s5 := by rw [hs5]; exact sixMid_parKeep s2 _ _ rb
+        rcases sideNeed_blocks hq with h | h | h | h
+        · rw [h, hs5]; exact sixMid_par0 s2 _ _ rb
+        · rw [h, hs5]; exact sixMid_par1 s2 _ _ rb
+        · exact K5 _ (eb0 _ _ q h).2 (B.c0.entP q h)
+        · exact K5 _ (eb1 _ _ q h).2 (B.c1.entP q h))
       own2 := fun q hq => PC.own.old.1 _ (EntAt.lt hok5 (hL5 q hq)) (by
         rcases sideNeed_blocks hq with h | h | h | h
         · rw [h]; exact (Own.of_ge B.ok (Nat.le_refl _)).same so5
@@ -1307,7 +1329,9 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         (RecFr.of_lt (fun o _ => by rw [L.soft])) L.edges (Or.inl hth7)
         (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam, ?names, ?chain, fun h => L.shape (PC.shape (by rw [hs5]; exact sixMid_shape h B.ok.toLab rb ha0 ha1 ht0 ht1 (par_nil_of_unp B.b0) (par_nil_of_unp B.b1) B.c0.thC B.c1.thC)),
       ((show CelKeep s2 s5 from by rw [hs5]; exact sixMid_celKeep s2 _ _ rb).trans PC.celKeep (by omega)).trans
-        L.celKeep (by omega), L.celG⟩, ?_, ?_⟩
+        L.celKeep (by omega),
+      ((show ParKeep s2 s5 from by rw [hs5]; exact sixMid_parKeep s2 _ _ rb).trans PC.parKeep (by omega)).trans
+        L.parKeep (by omega), L.celG⟩, ?_, ?_⟩
   case chain =>
     -- (CHAIN): two hop blocks toward the `then`s of the branches, the test toward them, `+copy`
     intro n hn h2 o0 o1
@@ -1797,8 +1821,9 @@ theorem branches_flat {s0 s1 s2 : GenSf TM} {goal : CGoalL LS} {region : List Na
       l0 := P0.lax
       l1 := P1.lax
       c0 := P0.celG
-      c1 := P1.celG.keep P0.celKeep ht1 (fun q hq => (eb1 (A 0) whole q hq).2)
-      celK := P1.celKeep.trans P0.celKeep P1.bo_le }
+      c1 := P1.celG.keep P0.celKeep P0.parKeep ht1 (fun q hq => (eb1 (A 0) whole q hq).2)
+      celK := P1.celKeep.trans P0.celKeep P1.bo_le
+      parK := P1.parKeep.trans P0.parKeep P1.bo_le }
 
 set_option maxHeartbeats 800000 in
 /-- The case after its steps, with soft calls open or not: `Post` and `RunEqA` of the `%6`.  The three runs `rp`,
@@ -1875,7 +1900,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         P0.recFr (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
       (BornP.keep P1.ok.epiLt P1.bo_le (P1.born hs) (P0.born P1.ok.softTop) P0.recFr
         (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names, ?chain, fun h => T.shape (P0.shape (P1.shape h)),
-      B.celK.trans T.celKeep B.bo_le, T.celG⟩, ?_, g7⟩
+      B.celK.trans T.celKeep B.bo_le, B.parK.trans T.parKeep B.bo_le, T.celG⟩, ?_, g7⟩
   case chain =>
     intro hs
     refine T.chain s0.g.bo (Nat.le_trans P1.bo_le P0.bo_le)

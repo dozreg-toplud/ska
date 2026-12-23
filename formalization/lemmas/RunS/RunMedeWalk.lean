@@ -1,5 +1,6 @@
 import lemmas.RunS.RunNormLook
 import lemmas.RunS.RunMedeSoft
+import lemmas.RunS.RunOnceMede
 import lemmas.RunS.RunShapeMede
 import lemmas.RunS.RunFitsHalf
 import lemmas.RunS.RunOps
@@ -198,6 +199,12 @@ structure WkM (N : Nat) (s s' : GenSf TM) (L : List Req) (K : Nat → List Pole)
   holds no `%lax` (`sureRequireLook_norm`, `halvesClosed_norm`) -/
   rnorm : ∀ o, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o →
       noLax q.sur.ned = true ∧ NormT q.sur.ned) → ∀ x ∈ R o, NormT x.2.1
+  /-- (ONCE), since 2026-12-23 (track W, run two; the clause of `Wk`): the destinations of the ops of the walk
+  are distinct inside a block, and across the blocks of the state (`OnceK` of `RunOnceOps.lean`); the
+  immediates in front of the block of a bond and those in front of the head of its call among them -/
+  once : (∀ x, (HoonMap.get s.g.blocks x).isSome = true → (opDsts (K x)).Nodup) ∧
+    ∀ x y r, (HoonMap.get s.g.blocks x).isSome = true → (HoonMap.get s.g.blocks y).isSome = true →
+      r ∈ opDsts (K x) → r ∈ opDsts (K y) → x = y
 
 namespace WkM
 
@@ -306,7 +313,8 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
     fun y p hp d hd => by have := w.dfs y p hp d hd; rw [hcond d] at this; exact this,
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
     fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx),
-    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx)⟩⟩
+    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx),
+    w.once⟩⟩
   · have ho : o ≠ x := fun e' => by rw [e', hxs] at he; cases he
     rw [w.nil o (hfil o ho)]
     rfl
@@ -432,7 +440,8 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
         have hq := hL _ (List.mem_singleton.2 rfl) sp hp ho.symm
         have hn := sureRequireLook_norm h3 hq.1 hq.2
         exact F (fun _ n _ => NormT n) halvesClosed_norm (fun _ => hn) (fun _ => hn) x hx'
-      · rw [if_neg ho] at hx'; cases hx')⟩⟩
+      · rw [if_neg ho] at hx'; cases hx'),
+    ((medeGateS_once h hnd (fun x hx => Nat.lt_of_lt_of_le (hlt x hx) hN)).once g.prep rfl).1⟩⟩
   rotate_right 1
   · intro y p hp d hd
     have key : ∀ Q : List (Nat × Noun), p ∈ immOps Q →
@@ -762,7 +771,21 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
       · exact h1.rfit o axs hnew (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx), (fun o hL x hx => by
       rcases List.mem_append.1 hx with hx | hx
       · exact h2.rnorm o (fun q hq p hp ho => hL q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
-      · exact h1.rnorm o (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx)⟩
+      · exact h1.rnorm o (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx),
+    OnceK.append h1.once h2.once (fun x hx => h1.prep.isSome hx) (fun x y r hx hy => by
+      obtain ⟨p2, hp2, hd2⟩ := List.mem_filterMap.1 hx
+      obtain ⟨p1, hp1, hd1⟩ := List.mem_filterMap.1 hy
+      have a := h1.regs y p1 hp1 r (aliasDst_mem hd1)
+      rcases (h2.dfs x p2 hp2 r hd2).2 with b | b
+      · omega
+      · simp only [regsOf, List.mem_flatMap] at b
+        obtain ⟨e, he, hre⟩ := b
+        have := hlt e (List.mem_append_right _ he) r hre
+        rcases (h1.dfs y p1 hp1 r hd1).2 with c | c
+        · omega
+        · simp only [regsOf, List.mem_flatMap] at c
+          obtain ⟨q, hq, hrq⟩ := c
+          exact hap q hq e he r hrq hre)⟩
   rotate_right 1
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
@@ -1071,7 +1094,8 @@ theorem WkM.none (N : Nat) (s : GenSf TM) :
       ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩, fun _ p hp => (by cases hp),
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
     fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx),
-    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx)⟩
+    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx),
+    OnceK.nil s.g⟩
   rw [cutAll_nil]
   exact CutRel.nil_some _ ⟨[], []⟩
 

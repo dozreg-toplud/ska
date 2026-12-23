@@ -80,7 +80,10 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     { ok := X.ok
       shape := fun hS => X.shape (P.shape hS)
       celKeep := P.celKeep.trans X.celKeep P.bo_le
-      celG := ⟨htc, fun q hq => X.celKeep _ (eo q hq) (P.celG.entC q hq)⟩
+      parKeep := P.parKeep.trans X.parKeep P.bo_le
+      celG := ⟨htc, fun q hq => X.celKeep _ (eo q hq) (P.celG.entC q hq),
+        fun q hq => X.parKeep _ (eo q hq) (P.celG.entP q hq)⟩
+      entReg := P.entReg
       th_nojmp := fun _ => hNJ
       born := fun hs => hB (P.born hs)
       chain := fun hs => (P.chain hs).seq hC hE P.ok X.ok P.bo_le (SoftFr.of_eq P.ok.softLt X.soft_old)

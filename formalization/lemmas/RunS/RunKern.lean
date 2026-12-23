@@ -689,7 +689,8 @@ theorem kern_gate (r o : Nat) (v : Noun) :
     have hg' : ({ g1 with cond := g.cond } : Gen TM) = g1 := by rw [← hc1]
     refine ⟨⟨whole, fun _ => [], rfl, by rw [hg', hg1]; exact Prep.re g _ hre1, fun _ _ => by rw [hc1],
       fun _ _ h => Or.inl (by rw [hc1] at h; exact h), fun _ p hp => (by cases hp), fun _ _ => rfl, ?_,
-      fun _ p hp => (by cases hp), ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl (by rw [hc1] at h; exact h)⟩⟩,
+      fun _ p hp => (by cases hp), ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl (by rw [hc1] at h; exact h)⟩,
+      OnceK.nil g⟩,
       Nat.lt_of_lt_of_le hrk hre1, by rw [hc1]; exact hcrk⟩
     intro x
     by_cases hxo : x = oL
@@ -798,12 +799,19 @@ theorem kern_gate (r o : Nat) (v : Noun) :
           (fun x hx => by have := (hned x hx).1; omega)).1)
     have hP0 := (((hPre0.trans hPa).trans hPre).trans (hP4.recond g.cond)).of_eq (K' := at1 oL (ops ++ lop))
       (fun x => by simp only [at1]; split <;> simp)
+    -- (ONCE), track W: the ops of the looks, then those of `+kern-need` from the source
+    obtain ⟨nK, leK, dK⟩ := kernNeed_once (r := src) (ned := ned') h3 hnd'
+      (fun x hx => by have := (hned x hx).1; omega)
+    have hO := frontO_look h1 hnd (fun x hx => Nat.lt_of_lt_of_le (hw.lt x (hin x hx)) hw.re) ha
+      (gb := g2) (by rw [hg2]) hre2 (by omega)
+      ((frontO_addOps (D := fun d => d ∈ flattenNeed ned' ∨ (g2.re ≤ d ∧ d < g'.re)) h4 nK
+        (fun d hd => (dK d hd).imp id (fun h' => ⟨h'.1, by omega⟩))).congr (by rw [hg3]) rfl)
     refine ⟨⟨whole, at1 oL (ops ++ lop), rfl, hP0, ?_, ?_, ?_, ?_, ?_, ?_,
       ⟨hF.opsCel hP0 rfl, fun k e hk => by
         rw [hc4] at hk
         rcases hcn k e hk with h' | ⟨_, _, _, e1, _⟩
         · exact Or.inl h'
-        · exact Or.inr (by rw [e1, hc4, hco r (by omega)]; exact hcrk)⟩⟩,
+        · exact Or.inr (by rw [e1, hc4, hco r (by omega)]; exact hcrk)⟩, (hO.once hP0 rfl).1⟩,
       by omega, by rw [hc4, hco r (by omega)]; exact hcrk⟩
     rotate_left 5
     · intro x p hp d hd
@@ -953,12 +961,14 @@ structure KernPost (s : GenSf TM) (gb : Gen TM) (o : Nat) (laz : Lazy LS) (r : N
   shape : BlkShape s → BlkShape ⟨gb, s.soft, s.sofp⟩
   /-- (CEL-KEEP), since 2026-12-23 (run 46): the ops of `+kern` are guarded among themselves -/
   celKeep : CelKeep s ⟨gb, s.soft, s.sofp⟩
+  parKeep : ParKeep s ⟨gb, s.soft, s.sofp⟩
 
 /-- (G) of the goal at the new hop block, with the need of the goal (run 46, 2026-12-23): the new block has no
 op; the entries are old. -/
 theorem GoalN.celHop {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th) (hok : StOK s) :
     CelG (hopS s th) laz (jmp0 s.g.bo) :=
-  ⟨CelLab.emitS_new s opsCel_nil, fun q hq => (hG.cel.entC q hq).emitS_old (EntAt.lt hok (hG.ent q hq)) _⟩
+  ⟨CelLab.emitS_new s opsCel_nil, fun q hq => (hG.cel.entC q hq).emitS_old (EntAt.lt hok (hG.ent q hq)) _,
+    fun q hq => (hG.cel.entP q hq).emitS_old (EntAt.lt hok (hG.ent q hq)) _⟩
 
 /-- **The law of `+kern`** (Hoon line 5109), whatever soft calls are open, at a block `o` without parameters
 that is no block of a bond, for a need with no entry at a soft label whose registers are in the state, none
@@ -1043,7 +1053,9 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
           · have := hG.regs d h; omega), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).wk hok1 hwk rfl rfl
             (celLab_about (fun q hq => (hG.cel.entC q hq).same rfl) (A 0) (hG.cel.thC.same rfl) whole),
           (CelKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans
-            (hwk.celKeep (s' := ⟨gb, s.soft, s.sofp⟩) rfl) (Nat.le_refl _)⟩
+            (hwk.celKeep (s' := ⟨gb, s.soft, s.sofp⟩) rfl) (Nat.le_refl _),
+          (ParKeep.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) rfl).trans
+            (hwk.parKeep (s' := ⟨gb, s.soft, s.sofp⟩) rfl) (Nat.le_refl _)⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -1264,6 +1276,7 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) (gul
   /-- (CEL-KEEP), (CEL-G), since 2026-12-23 (run 46): the ops of `+kerf` are guarded among themselves, and the
   block `o` holds only them -/
   celKeep : CelKeep s s'
+  parKeep : ParKeep s s'
   cel_o : CelLab s' o
 
 /-- The law of `+kerf` from its two steps: the hop block is `hopS s th`, and `+kern` runs at it. -/
@@ -1287,7 +1300,8 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
       hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
       ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩,
-      ⟨CelLab.emitS_new s opsCel_nil, fun q hq => (hG.cel.entC q hq).emitS_old (EntAt.lt hok (hG.ent q hq)) _⟩⟩
+      ⟨CelLab.emitS_new s opsCel_nil, fun q hq => (hG.cel.entC q hq).emitS_old (EntAt.lt hok (hG.ent q hq)) _,
+    fun q hq => (hG.cel.entP q hq).emitS_old (EntAt.lt hok (hG.ent q hq)) _⟩⟩
   obtain ⟨KP, KR⟩ := kern_law (gul := gul) (hopS s th) s.g.bo laz r gb hk hok1 hG1 hns
     ((Own.of_ge hok (Nat.le_refl _)).same rfl)
   refine ⟨KP.ok, rfl, rfl, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, ?_,
@@ -1302,6 +1316,7 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
       have e : s.g.bo = th.there := List.mem_singleton.1 hm
       omega)).keepU KP.keep KP.absent, (Own.of_ge hok (Nat.le_refl _)).same rfl, fun hS => KP.shape (hS.emitHop hok.toLab [] hG.th_args ht (par_nil_of_unp hG.th_blk) hG.cel.thC),
     (CelKeep.emitS s _).trans KP.celKeep (Nat.le_succ _),
+    (ParKeep.emitS s _).trans KP.parKeep (Nat.le_succ _),
     KP.celKeep s.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new s opsCel_nil)⟩
   · intro x hx hno
     show HoonMap.get (unpM gb) x = _

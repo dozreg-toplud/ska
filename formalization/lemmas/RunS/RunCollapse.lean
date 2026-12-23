@@ -113,7 +113,7 @@ theorem gate_core {N r o oL : Nat} {v : Noun} {sur : Sure LS} {g g1 ga g2 g' : G
     (hregK : ∀ p ∈ K, ∀ y ∈ Opt.poleRegs p, y < g2.re)
     (hdfK : ∀ p ∈ K, ∀ d, Opt.aliasDst p = some d → d ∈ flattenNeed ned')
     (hsemK : KDoV g2.re r (K.map (renPole (unproxy g2.cond))) ned' v)
-    (hKc : OpsCel K) :
+    (hKc : OpsCel K) (hKn : (opDsts K).Nodup) :
     Wk N (fun a => read r a = some v) (fun x => x ≠ o) g g' [⟨oL, sur, v, whole⟩] (at1 oL (K ++ lop)) ∧
       HoonMap.get g'.cond r = none := by
   obtain ⟨hrk, hcrk⟩ := hJ
@@ -173,7 +173,15 @@ theorem gate_core {N r o oL : Nat} {v : Noun} {sur : Sure LS} {g g1 ga g2 g' : G
       rw [hc4] at hk
       rcases hcn k e hk with h' | ⟨_, _, _, e1, _⟩
       · exact Or.inl h'
-      · exact Or.inr (by rw [e1, hc4, hco r (by omega)]; exact hcrk)⟩⟩,
+      · exact Or.inr (by rw [e1, hc4, hco r (by omega)]; exact hcrk)⟩,
+    -- (ONCE), track W: the ops `K` define registers of `ned'`, the ops of the looks none of those
+    OnceK.single (o := oL) (fun x hx => by simp [at1, hx]) (fun _ => by
+      have hlo := sureRequireLook_once h1 hnd (fun x hx => Nat.lt_of_lt_of_le (hw.lt x (hin x hx)) hw.re)
+      have e : at1 oL (K ++ lop) oL = K ++ lop := by simp [at1]
+      rw [e, opDsts_append, List.nodup_append]
+      refine ⟨hKn, hlo.1, fun a ha b hb e => ?_⟩
+      obtain ⟨p, hp, hd⟩ := List.mem_filterMap.1 ha
+      exact (hlo.2 b hb).2 (e ▸ hdfK p hp a hd))⟩,
     by rw [hc4, hco r (by omega)]; exact hcrk⟩
   rotate_left 5
   · intro x p hp d hd
@@ -300,7 +308,8 @@ theorem collapse_gate (N r o n : Nat) (oL : Nat) (sur : Sure LS) (g g' : Gen TM)
     have hg' : ({ g1 with cond := g.cond } : Gen TM) = g1 := by rw [← hc1]
     refine ⟨⟨fun _ => [], by rw [hg', hg1]; exact Prep.re g _ hre1, fun _ _ => by rw [hc1],
       fun _ _ h => Or.inl (by rw [hc1] at h; exact h), fun _ p hp => (by cases hp), fun _ _ => rfl, ?_,
-      fun _ p hp => (by cases hp), ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl (by rw [hc1] at h; exact h)⟩⟩,
+      fun _ p hp => (by cases hp), ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl (by rw [hc1] at h; exact h)⟩,
+      OnceK.nil g⟩,
       Nat.lt_of_lt_of_le hrk hre1, by rw [hc1]; exact hcrk⟩
     intro x
     by_cases hxo : x = oL
@@ -320,14 +329,14 @@ theorem collapse_gate (N r o n : Nat) (oL : Nat) (sur : Sure LS) (g g' : Gen TM)
     -- from the source and the ops to the law
     have fin : ∀ (K : List Pole) (src : Nat) (g2 : Gen TM),
         (if oL = o then pure r else proxy r oL : CM TM Nat) ga = some (src, g2) →
-        addOps oL K g2 = some ((), g') → OpsCel K →
+        addOps oL K g2 = some ((), g') → OpsCel K → (opDsts K).Nodup →
         (∀ p ∈ K, ∀ y ∈ Opt.poleRegs p, y = src ∨ y ∈ flattenNeed ned') →
         (∀ p ∈ K, ∀ d, Opt.aliasDst p = some d → d ∈ flattenNeed ned') →
         (∀ u : Nat → Nat, u src = r → (∀ x ∈ flattenNeed ned', u x = x) →
           KDoV g2.re r (K.map (renPole u)) ned' (A n)) →
         (∃ K', Wk N (fun a => read r a = some (A n)) (fun x => x ≠ o) g g' [⟨oL, sur, A n, whole⟩] K') ∧
           (r < g'.re ∧ HoonMap.get g'.cond r = none) := by
-      intro K src g2 h2 h4 hKc hrK hdK hsK
+      intro K src g2 h2 h4 hKc hKn hrK hdK hsK
       have hsrc : g2 = { ga with re := g2.re, cond := g2.cond } ∧ ga.re ≤ g2.re ∧ src < g2.re ∧
           (∀ k, k < ga.re → HoonMap.get g2.cond k = HoonMap.get g.cond k) ∧
           (∀ k e, HoonMap.get g2.cond k = some e → HoonMap.get g.cond k = some e ∨
@@ -366,7 +375,7 @@ theorem collapse_gate (N r o n : Nat) (oL : Nat) (sur : Sure LS) (g g' : Gen TM)
         hdK
         (hsK (unproxy g2.cond) hur (fun x hx => by
           unfold unproxy
-          rw [hco x (by have := (hned x hx).1; omega), (hned x hx).2])) hKc
+          rw [hco x (by have := (hned x hx).1; omega), (hned x hx).2])) hKc hKn
       exact ⟨⟨_, w⟩, by omega, hc'⟩
     cases ned' with
     | none => exact absurd rfl hne
@@ -375,7 +384,7 @@ theorem collapse_gate (N r o n : Nat) (oL : Nat) (sur : Sure LS) (g g' : Gen TM)
       have hrr : r ≠ r' := fun e => hrn (by simp [flattenNeed, e])
       rw [if_neg hrr] at h
       obtain ⟨src, g2, h2, h4⟩ := bindC_some h
-      refine fin [Pole.mov src r'] src g2 h2 h4 (OpsCel.of_noSplit (by simp [splitOf])) ?_ ?_ ?_
+      refine fin [Pole.mov src r'] src g2 h2 h4 (OpsCel.of_noSplit (by simp [splitOf])) (nodup_one r') ?_ ?_ ?_
       · intro p hp y hy
         rw [List.mem_singleton.1 hp] at hy
         simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hy
@@ -400,7 +409,8 @@ theorem collapse_gate (N r o n : Nat) (oL : Nat) (sur : Sure LS) (g g' : Gen TM)
       obtain ⟨src, g2, h2, h4⟩ := bindC_some h
       have hnd2 : (g0 :: r' :: (flattenNeed hh ++ flattenNeed t)).Nodup := hnd'
       rw [List.nodup_cons] at hnd2
-      refine fin (laxWholeOps src g0 r' hh t) src g2 h2 h4 (OpsCel.of_noSplit (laxWholeOps_noSplit _ _ _ _ _)) ?_ ?_ ?_
+      refine fin (laxWholeOps src g0 r' hh t) src g2 h2 h4 (OpsCel.of_noSplit (laxWholeOps_noSplit _ _ _ _ _))
+        (by rw [opDsts_laxWhole]; exact nodup_laxDst hnd') ?_ ?_ ?_
       · intro p hp y hy
         exact regs_laxWhole src g0 r' hh t p hp y hy
       · intro p hp d hd
@@ -423,7 +433,8 @@ theorem collapse_gate (N r o n : Nat) (oL : Nat) (sur : Sure LS) (g g' : Gen TM)
       dsimp only at h
       obtain ⟨src, g2, h2, h4⟩ := bindC_some h
       refine fin (Pole.cel src :: ((flattenNeed (Need.pair p q)).filter (· != src)).map fun x => Pole.imm (A 0) x)
-        src g2 h2 h4 (OpsCel.of_noSplit (crashOps_noSplit (p0 := Pole.cel _) rfl _ (fun _ => A 0))) ?_ ?_ ?_
+        src g2 h2 h4 (OpsCel.of_noSplit (crashOps_noSplit (p0 := Pole.cel _) rfl _ (fun _ => A 0)))
+        (by rw [opDsts_crash rfl]; exact List.Pairwise.sublist (List.filter_sublist ..) hnd') ?_ ?_ ?_
       · intro p0 hp y hy
         simp only [List.mem_cons, List.mem_map, List.mem_filter] at hp
         rcases hp with rfl | ⟨x, ⟨hx, _⟩, rfl⟩
@@ -446,7 +457,8 @@ theorem collapse_gate (N r o n : Nat) (oL : Nat) (sur : Sure LS) (g g' : Gen TM)
       dsimp only at h
       obtain ⟨src, g2, h2, h4⟩ := bindC_some h
       refine fin (Pole.cel src :: ((flattenNeed (Need.both r' hh t)).filter (· != src)).map fun x => Pole.imm (A 0) x)
-        src g2 h2 h4 (OpsCel.of_noSplit (crashOps_noSplit (p0 := Pole.cel _) rfl _ (fun _ => A 0))) ?_ ?_ ?_
+        src g2 h2 h4 (OpsCel.of_noSplit (crashOps_noSplit (p0 := Pole.cel _) rfl _ (fun _ => A 0)))
+        (by rw [opDsts_crash rfl]; exact List.Pairwise.sublist (List.filter_sublist ..) hnd') ?_ ?_ ?_
       · intro p0 hp y hy
         simp only [List.mem_cons, List.mem_map, List.mem_filter] at hp
         rcases hp with rfl | ⟨x, ⟨hx, _⟩, rfl⟩
@@ -587,7 +599,7 @@ theorem collapse_gate_head (N r o n : Nat) (lok : LS) (g g' : Gen TM)
   have hca : ga.cond = g.cond := by rw [hPa.rest]; exact hc1
   have hrea : g1.re ≤ ga.re := hPa.re_le
   have hur : unproxy ga.cond r = r := by unfold unproxy; rw [hca, hcrk]
-  have fin : ∀ (K : List Pole), Prep (fun x => if x = o then K else []) ga g' → OpsCel K →
+  have fin : ∀ (K : List Pole), Prep (fun x => if x = o then K else []) ga g' → OpsCel K → (opDsts K).Nodup →
       (∀ p ∈ K, ∀ y ∈ Opt.poleRegs p, y < ga.re) →
       (∀ p ∈ K, ∀ d, Opt.aliasDst p = some d → d ∈ flattenNeed ned') →
       KDoV ga.re r (K.map (renPole (unproxy ga.cond))) ned' (A n) →
@@ -597,9 +609,9 @@ theorem collapse_gate_head (N r o n : Nat) (lok : LS) (g g' : Gen TM)
         [⟨o, ⟨Need.this r, lok⟩, A n, whole⟩] K' ∧ (∀ x, ∀ p ∈ K' x, Opt.aliasDst p ≠ some r) ∧
         ((∀ m, (fillReq m ⟨o, ⟨Need.this r, lok⟩, A n, whole⟩).isSome = true) → ∀ x, K' x = [])) ∧
       (r < g'.re ∧ HoonMap.get g'.cond r = none) := by
-    intro K hP hKc hrK hdK hsK hnr hnil
+    intro K hP hKc hKn hrK hdK hsK hnr hnil
     obtain ⟨w, hc'⟩ := gate_core (o := o) (g2 := ga) h1 hJ hw (fun p hp => by cases hp) ha rfl (Nat.le_refl _)
-      (fun k _ => by rw [hca]) (fun k e hk => Or.inl (by rw [hca] at hk; exact hk)) hP hrK hdK hsK hKc
+      (fun k _ => by rw [hca]) (fun k e hk => Or.inl (by rw [hca] at hk; exact hk)) hP hrK hdK hsK hKc hKn
     refine ⟨⟨_, w, fun x p hp => ?_, fun hall x => ?_⟩, by have := hP.re_le; omega, hc'⟩
     · unfold at1 at hp
       split at hp
@@ -624,7 +636,7 @@ theorem collapse_gate_head (N r o n : Nat) (lok : LS) (g g' : Gen TM)
       have h' : some ((), ga) = some ((), g') := h
       cases h'; rfl
     subst hgg
-    refine fin [] ((Prep.re ga ga.re (Nat.le_refl _)).of_eq (fun x => by split <;> rfl)) opsCel_nil
+    refine fin [] ((Prep.re ga ga.re (Nat.le_refl _)).of_eq (fun x => by split <;> rfl)) opsCel_nil List.nodup_nil
       (fun p hp => by cases hp) (fun p hp => by cases hp) ?_ (fun p hp => by cases hp) (fun _ => rfl)
     intro σ O scry st tr m hv
     rw [fillNeed_this]
@@ -644,7 +656,8 @@ theorem collapse_gate_head (N r o n : Nat) (lok : LS) (g g' : Gen TM)
     have h2' : some (r', ga) = some (src, g2) := h2
     cases h2'
     refine fin (Pole.cel r' :: ((flattenNeed (Need.both r' hh t)).filter (· != r')).map fun x => Pole.imm (A 0) x)
-      (prep_addOps ga g' o _ hda h4) (OpsCel.of_noSplit (crashOps_noSplit (p0 := Pole.cel _) rfl _ (fun _ => A 0))) ?_ ?_ ?_ ?_ ?_
+      (prep_addOps ga g' o _ hda h4) (OpsCel.of_noSplit (crashOps_noSplit (p0 := Pole.cel _) rfl _ (fun _ => A 0)))
+      (by rw [opDsts_crash rfl]; exact List.Pairwise.sublist (List.filter_sublist ..) hnd') ?_ ?_ ?_ ?_ ?_
     rotate_left 3
     · intro p0 hp
       simp only [List.mem_cons, List.mem_map, List.mem_filter] at hp
@@ -737,7 +750,7 @@ theorem collapse_gate_soft (N r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (
       fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
       fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx),
       fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx),
-      ⟨fun _ _ => opsCel_nil, fun k e (h : HoonMap.get g1.cond k = some e) => Or.inl (hc1 ▸ h)⟩⟩,
+      ⟨fun _ _ => opsCel_nil, fun k e (h : HoonMap.get g1.cond k = some e) => Or.inl (hc1 ▸ h)⟩, OnceK.nil s.g⟩,
       fun _ y hy => (by cases hy)⟩,
       Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
@@ -856,7 +869,7 @@ theorem collapse_gate_soft (N r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (
           show HoonMap.get (HoonMap.put g1.cond g1.re (r, tag)) r = none
           rw [HoonMap.get_put, if_neg (by have := hJ.1; omega), hc1]
           exact hJ.2
-        · exact Or.inl (hc1 ▸ hk)⟩⟩, ?_⟩, ?_, ?_⟩
+        · exact Or.inl (hc1 ▸ hk)⟩, OnceK.nil s.g⟩, ?_⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]
@@ -1024,7 +1037,7 @@ theorem collapse_walkEnts (N r o n : Nat) : ∀ (es : List (LazyEnt LS)) (s s' :
     rw [List.map_cons, List.nodup_cons] at hnd
     obtain ⟨⟨K2, R2, w2, a2, b2⟩, hJ2⟩ := collapse_walkEnts N r o n rest s1 s' h2 hJ1 (hw'.nextS w1)
       (fun e' he' => hr e' (List.mem_cons_of_mem _ he')) hnd.2
-    refine ⟨⟨_, _, w1.append w2 hw'.apart (fun q hq _ hm => ?_), fun x p hp => ?_, fun x y hy => ?_⟩, hJ2⟩
+    refine ⟨⟨_, _, w1.append w2 hw'.apart (fun q hq _ hm => ?_) hw'.below_right, fun x p hp => ?_, fun x y hy => ?_⟩, hJ2⟩
     · obtain ⟨e', he', rfl⟩ := List.mem_map.1 hq
       rw [List.map_singleton, List.mem_singleton] at hm
       have hm' : e'.o = e.o := hm
@@ -1069,7 +1082,7 @@ theorem collapse_walk (N r o n : Nat) (lok : LS) (ents : List (LazyEnt LS)) (s s
     hw'.apart _ (List.mem_singleton.2 rfl) ⟨e.o, e.sure, A n, whole⟩ (List.mem_map_of_mem he) r
       (by simp [flattenNeed])
   obtain ⟨⟨K2, R2, w2, a2, b2⟩, hJ2⟩ := collapse_walkEnts N r o n ents s1 s' h2 hJ1 (hw'.nextS w1) hrE hk'
-  refine ⟨⟨_, _, w1.append w2 hw'.apart (fun q hq hs hm => ?_), fun x p hp => ?_, fun x y hy => ?_,
+  refine ⟨⟨_, _, w1.append w2 hw'.apart (fun q hq hs hm => ?_) hw'.below_right, fun x p hp => ?_, fun x y hy => ?_,
     fun hall hne => ?_⟩, hJ2⟩
   · rw [List.map_singleton, List.mem_singleton] at hm
     have hm' : q.o = o := hm
@@ -2072,7 +2085,7 @@ theorem collapse_law_none (s : GenSf TM) (th : Nat) (lok : LS) (ents : List (Laz
       ⟨⟨Need.this s2.g.re, lok⟩, ents⟩ (jmp0 th) := by
     refine ⟨rfl, hG.th_blk, hG.th_soft, hG.ent, ?_, ?_, ?_, ?_,
       ⟨fun h => Bool.noConfusion (show true = false from h), fun q hq => hG.own.ent q hq⟩,
-      ⟨hG.cel.thC, hG.cel.entC⟩⟩
+      ⟨hG.cel.thC, hG.cel.entC, hG.cel.entP⟩⟩
     · intro x hx
       rw [e1] at hx
       rcases List.mem_cons.1 hx with rfl | hx
