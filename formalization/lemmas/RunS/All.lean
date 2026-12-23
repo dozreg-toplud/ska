@@ -154,6 +154,9 @@ import lemmas.RunS.RunSoftKno
 import lemmas.RunS.RunSoftRet
 import lemmas.RunS.RunSoftRun
 import lemmas.RunS.RunSoftShape
+import lemmas.RunS.RunFitsLook
+import lemmas.RunS.RunFitsHalf
+import lemmas.RunS.RunReqFits
 import lemmas.RunS.RunSoftSplit
 import lemmas.RunS.RunSoftSubj
 import lemmas.RunS.RunSoftTries

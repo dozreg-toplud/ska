@@ -1182,7 +1182,8 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
     ∃ KB KH R, GateS cal sur kk ⟨som, su.ned, HoonSet.toList su.lok, sp.node, sp.pre⟩ o sp c s s' KB KH R
       (fun x => x ∈ flattenNeed su.ned ∨ (s.g.re ≤ x ∧ x < s'.g.re)) ∧
       ∃ ned' g1, sureRequireLook su s.g = some ((ned', []), g1) ∧ softLook sp su.lok = some true ∧
-        (∀ Sh : Nat → Need → Nat → Prop, HalvesClosed Sh → Sh 0 ned' 1 → Sh sp.node ned' sp.pre →
+        (∀ Sh : Nat → Need → Nat → Prop, HalvesClosed Sh → (sp.node = 0 → Sh 0 ned' 1) →
+          (sp.node ≠ 0 → Sh sp.node ned' sp.pre) →
           ∀ z ∈ R, Sh z.2.2.1 z.2.1 z.2.2.2) ∧ R.Pairwise fun a b => NApart a.2.2.1 b.2.2.1 := by
   unfold medeGateS at h
   obtain ⟨sof, s1, h0, h⟩ := bind_some h
@@ -1212,13 +1213,13 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
     -- the place at the axis 1
     obtain ⟨np, hnp, hcutnp, hnpv⟩ : ∃ np : Nat × Nat, (softRel sp.node sp.pre 1 = some np ∨ (sp.node ≠ 0 ∧ sp.pre = 0)) ∧
         softCut sur kk ned' som np.1 np.2 = softCut sur kk ned' som sp.node sp.pre ∧
-        (np = (0, 1) ∨ np = (sp.node, sp.pre)) := by
+        ((sp.node = 0 ∧ np = (0, 1)) ∨ (sp.node ≠ 0 ∧ np = (sp.node, sp.pre))) := by
       by_cases hn : sp.node = 0
-      · refine ⟨(0, 1), Or.inl (by unfold softRel; rw [if_pos hn]), ?_, Or.inl rfl⟩
+      · refine ⟨(0, 1), Or.inl (by unfold softRel; rw [if_pos hn]), ?_, Or.inl ⟨hn, rfl⟩⟩
         rw [hn, softCut_zero sur kk ned' som sp.pre]
       · by_cases h0 : sp.pre = 0
-        · exact ⟨(sp.node, sp.pre), Or.inr ⟨hn, h0⟩, rfl, Or.inr rfl⟩
-        · refine ⟨(sp.node, sp.pre), Or.inl ?_, rfl, Or.inr rfl⟩
+        · exact ⟨(sp.node, sp.pre), Or.inr ⟨hn, h0⟩, rfl, Or.inr ⟨hn, rfl⟩⟩
+        · refine ⟨(sp.node, sp.pre), Or.inl ?_, rfl, Or.inr ⟨hn, rfl⟩⟩
           unfold softRel; rw [if_neg hn, gep_one (by omega)]; rfl
     obtain ⟨KB, KH, R, L⟩ := medeLoop_soft cal sur kk ned' som 1 np.1 np.2 ⟨g4, s.soft, s.sofp⟩ s5 c h5 hd4 hp hc
       hne (Nat.le_refl _) hnp hnl' hnd'
@@ -1232,9 +1233,9 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
       fun q hq q' hq' => ?_,
       fun z hz => ⟨(L.recs z hz).1, fun r hr => hD _ ((L.recs z hz).2 r hr)⟩, fun z hz r hr q' hq' => ?_,
       fun u m hm => ?_, L.apart, L.rdis hnd', L.rpre⟩, ned', g1, h3', hlook, fun Sh hS h0 h1 z hz => L.shp Sh hS (by
-        rcases hnpv with e | e
-        · rw [e]; exact h0
-        · rw [e]; exact h1) z hz, L.nod⟩
+        rcases hnpv with ⟨e0, e⟩ | ⟨e0, e⟩
+        · rw [e]; exact h0 e0
+        · rw [e]; exact h1 e0) z hz, L.nod⟩
     · have e : (⟨g1, s.soft, s.sofp⟩ : GenSf TM).g = { s.g with re := g1.re } := hg1
       have p1 : Prep (fun _ => []) s.g g1 := by rw [hg1]; exact Prep.re s.g _ hre1
       exact ((p1.trans hp4).trans L.prep).congr (fun y => by by_cases h1 : y = sp.o <;> simp [h1])
