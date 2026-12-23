@@ -390,6 +390,45 @@ theorem VwG.born {s1 : GenSf TM} {body : List Pole} {fin : Termin} {out : Nat} {
             exact hh
           exact h0.2 o c' hc' q hq' e h1 hh'
 
+/-- **`VwG.born` at the birth of the soft call of a deferred `%mean`** (`defer_soft` of `RunMeanSoft.lean`): the
+call block is `[%hmp b (registers of sub-ned) body]`, which defines nothing; the registers of `sub-ned`, no
+proxies, ride on the side before and are the registers of the born entry behind.  The side behind is in the
+order of `pair_tailB`: the entries that ride, then the entry of `softLaz`. -/
+theorem VwG.bornMean {s1 : GenSf TM} {b : Bell} {bodyN : Noun} {subNed : Need} {out : Nat} {c : SoftCall}
+    {region : List Nat} {E : List (LazyEnt LS)} {g : List Nat}
+    (hok : StOK s1)
+    (hok3 : StOK (bornS s1 ⟨[], [Pole.hmp b (flattenNeed subNed) bodyN], Termin.hop (jmp0 out)⟩ c region))
+    (hout : out < s1.g.bo) (hq : c.req = []) (hE : ∀ e ∈ E, e.o < s1.g.bo)
+    (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none) :
+    VwG s1 (bornS s1 ⟨[], [Pole.hmp b (flattenNeed subNed) bodyN], Termin.hop (jmp0 out)⟩ c region)
+      E out (g ++ flattenNeed subNed) (E ++ (softLaz (s1.g.bo + 4) subNed).ents) (s1.g.bo + 3)
+      (g ++ flattenNeed (softLaz (s1.g.bo + 4) subNed).sure.ned) := by
+  have hrd : ∀ r, (∃ op ∈ [Pole.hmp b (flattenNeed subNed) bodyN],
+        r ∈ aliasReads (renPole (unproxy s1.g.cond) op)) ∨
+      r ∈ finRegs (renFin (unproxy s1.g.cond) (Termin.hop (jmp0 out))) →
+      r ∈ g ∨ r ∈ flattenNeed subNed := by
+    intro r hr
+    rcases hr with ⟨op, hop, hr⟩ | hr
+    · rw [List.mem_singleton.1 hop] at hr
+      have hr' : r ∈ (flattenNeed subNed).map (unproxy s1.g.cond) := hr
+      obtain ⟨x, hx, e⟩ := List.mem_map.1 hr'
+      rw [unproxy_noneK (hsc x hx)] at e
+      rw [← e]
+      exact Or.inr hx
+    · exfalso
+      rw [finRegs_renFin] at hr
+      obtain ⟨x, hx, _⟩ := List.mem_map.1 hr
+      cases (mem_hopRegs (a := []) hx)
+  refine (VwG.born (eb := ⟨s1.g.bo + 4, [], ⟨subNed, HoonSet.empty⟩⟩) (gb := g) hok hok3
+    (fun j hj => by
+      have e : j = jmp0 out := by simpa [getJmps] using hj
+      exact ⟨e, hout⟩) hq hE rfl hrd
+    (fun r hr => (List.mem_append.1 hr).elim Or.inl (fun h => Or.inr (Or.inl h)))).congrB
+    (fun e => ?_) (fun r => ?_)
+  · simp [softLaz, or_comm]
+  · simp [softLaz, Sure.bunt, flattenNeed]
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.VwG.born
+#print axioms Formalization.SkaModel.Total.VwG.bornMean

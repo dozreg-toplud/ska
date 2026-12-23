@@ -1,0 +1,95 @@
+# Helper k9's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+copy-lazy` (Hoon 6407; model `copyLazyLS`, lemmas/Run/Model/Ska/CollapseSpecSoft.lean: it reads `sofp.gen`).
+# THE GATE OF ITS `+spin` (bell `/^1/$`, Hoon 6421): `|=  [e=lazy-ent gen-acc=_gen]`, `=.  gen  gen-acc`; its context
+# is the subject of the arm at the spin: `index` (the variable `idx` here), `sur`, `[ned ops]`, the gate of the arm.
+# Model `mergeEntS idx e` (the same file); callees `+copy-need-make-ops`, `+add-ops`, `+ent-ne`.
+# (THE BELL KNOWS `sofs.gen = ~` of the door's state and of `gen-acc`: the gate's statement takes any `sofs`; `pre`
+# reads `sofs = A 0` off `hctx` (the door's state, path [true false true*10]) so that the subject fits the bell)
+# (its `KeepsDropS` is an instance of lemmas/Link/Mold/CopyLazy.lean: no `keeps` key; the two `match` of the model, on
+# `get:by` of the index and on `sofp.gen`, are split in `pre`)
+'s6/comp/$/copy-lazy/$/^1/$': dict(door=True, model='mergeEntS', call='mergeEntS idx e',
+    extra=['Lazy.mergeEnt', 'sofpGet', 'crashS', 'listNoun_way_inj_iff', 'unitNoun_l2_none', 'unitNoun_l2_some'], imports=['lemmas.Link.Mold.CopyLazy'],
+    pre=['have hs0 : sofs = A 0 := by have h := den_from (y := sofs) (k := K.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [den] using h',
+         'subst hs0',
+         # `+ent-ne` is called at an entry that the gate BUILDS (`[o.e way.e ned (~(uni in ..) ..)]`): its link taken at
+         # an entry written out, any context the bell's knowledge fits (`l2_rec` uses it), as `+from` does
+         "have h_ne := fun (c : Noun) (hc : den st ent_ne_ctxK c) (o : Nat) (w : LazyWay) (ned : Need) (lok : S) (r2 : LazyEnt S) (gul : Noun) (tr : Trace) (h : Lazy.entNe ⟨o, w, ⟨ned, lok⟩⟩ = some r2) => «s6/comp/$/ent-ne».l2 lib hc ⟨o, w, ⟨ned, lok⟩⟩ r2 h gul tr",
+         'simp only [lazyEntNoun_mk, sureNoun_eq] at h_ne',
+         'rcases hget : HoonMap.get idx e.o with _ | m <;> simp only [hget] at he',
+         'all_goals (try (rcases hsp : HoonMap.get g.sofp e.o with _ | sp <;> simp only [bind, StateT.bind, sofpGet, Option.bind_some, hsp, crashS, reduceCtorEq, liftS, Lazy.mergeEnt, hget] at he))',
+         'all_goals (try (by_cases hw : e.way = m.way <;> simp only [hw, ne_eq, not_true_eq_false, not_false_eq_true, ↓reduceIte, reduceCtorEq] at he))'],
+    trap=dict(of='s6/comp/$/copy-lazy/$', name='merge', rec=False, res='lazy-ent',
+              vars=[('e', 'lazy-ent'), ('idx', '(map @uwoo lazy-ent)')],
+              subj='C {fol} (C (C {e} {gen}) (C {idx} (C sur (C nops (C {row:s6/comp/$/copy-lazy/$} (C sam {door0}))))))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# THE GATE OF ITS `+skip` (bell `/^3/$`, Hoon 6436): `|=(e=lazy-ent (~(has in seen) o.e))`, a pure gate on the subject
+# `[e seen merged index sur [ned ops] <the arm's gate>]`; model `seenHas seen e.o` (lemmas/Link/Mold/CopyLazy.lean)
+'s6/comp/$/copy-lazy/$/^3/$': dict(model='seenHas', call='seenHas seen e.o', partial=False, imports=['lemmas.Link.Mold.CopyLazy'],
+    trap=dict(of='s6/comp/$/copy-lazy/$', name='seen', rec=False, res='?',
+              vars=[('e', 'lazy-ent'), ('seen', '(set @uwoo)')],
+              subj='C {fol} (C {e} (C {seen} (C merged (C ix (C sur (C nops (C {row:s6/comp/$/copy-lazy/$} (C sam {ctx}))))))))'),
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# THE ARM: the model restated in the words of the Nock (`index` as `+malt` of a `+turn`, `tagsOnce` as `wyt = lent`,
+# `mergeEntsS` as `spinT`, `seen` as `+silt` and `+has:in`: lemmas/Link/Mold/CopyLazy.lean), then the four folds
+'s6/comp/$/copy-lazy/$': dict(door=True, model='copyLazyLS', recursive=False, imports=['lemmas.Link.Mold.CopyLazy', 'lemmas.Link.Mold.PoleList'],
+    # the model's three tests split before the run (`=(~ ents.second)`, `=(~ ents.first)`, `wyt = lent`), so that the
+    # hypothesis of each branch is the model's calls in a row (the `spinT` that `spin_l2` asks for among them)
+    open=('unfold copyLazyLS; simp only [index_malt, tagsOnce_wyt, mergeEntsS_spin, seen_has]; intro r he gul tr; '
+          'by_cases h1 : second.ents = [] <;> by_cases h2 : first.ents = [] <;> '
+          'simp only [h1, h2, List.isEmpty_nil, List.isEmpty_iff, if_true, if_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true, not_true_eq_false] at he <;> '
+          '(try (by_cases hk : (HoonMapKeys.keys ((second.ents.map fun e => (e.o, e)).foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : TreapMap Hoon.mugF (LazyEnt S)))).length = second.ents.length <;> '
+          'simp only [hk, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_eq_true, if_true, if_false, ↓reduceIte] at he))'),
+    extra=['maltP_l2', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any', 'crashS', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    fold=[dict(thm='turnT_l2', item=('e', 'lazy-ent'), res='[@uwoo lazy-ent]', step='(e.o, e)'),
+          dict(thm='spin_l2', gate='s6/comp/$/copy-lazy/$/^1/$', item='e',
+               args={'idx': '(second.ents.map fun e => (e.o, e)).foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : TreapMap Hoon.mugF (LazyEnt S))'}),
+          dict(thm='turnT_l2', item=('e', 'lazy-ent'), res='@uwoo', step='e.o'),
+          dict(thm='skip_l2', gate='s6/comp/$/copy-lazy/$/^3/$', item='e',
+               args={'seen': '(first.ents.map fun e => e.o).foldl HoonSet.put (HoonSet.empty : S)'})],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+into-need` (Hoon 6475; model `intoNeed`, twin `intoNeedH` of lemmas/Link/Mold/IntoNeed.lean: the loop as the
+# Hoon goes round, a `%lax` need once more at the same axis; `intoNeed_eqH`).
+# THE GATE OF ITS `+roll` (Hoon 6492, `|:  [*[h=? n=need] acc=`need`[%none ~]]`): pure and total, model `side`.
+'s6/comp/$/into-need/$/^0/$/^0/$': dict(model='side', call='side h acc n', recursive=False, extra=['side', 'consNeed'],
+    trap=dict(of='s6/comp/$/into-need/$', name='big', rec=False, res='need',
+              vars=[('h', '?'), ('n', 'need'), ('acc', 'need')],
+              subj='C {fol} (C (C (C {h} {n}) {acc}) {ctx})')),
+# THE LOOP (Hoon 6486, `|-` after `=|  tack` and `=|  ops`): the trap core is `[fol [ops [tack GATE]]]`
+'s6/comp/$/into-need/$/^0/$': dict(door=True, model='intoLoopH', call='@intoLoopH (TreapMap Hoon.mugF) _ o axe ned tack ops', inline=['re'],
+    imports=['lemmas.Link.Mold.IntoNeed', 'lemmas.Link.ModelEq.AliasLink'], extra=['rollTack', 'laxPartsOps', 'weld_laxParts lib'],
+    trap=dict(of='s6/comp/$/into-need/$', name='loop', res='[need need]',
+              vars=[('ops', '(list pole)'), ('tack', '(list [h=? n=need])'), ('axe', '@'), ('ned', 'need'), ('o', '@uwoo')],
+              subj='C {fol} (C {ops} (C {tack} (C {row:s6/comp/$/into-need/$} (C (C {axe} (C {ned} {o})) {door}))))'),
+    fold=dict(thm='rollT_l2', gate='s6/comp/$/into-need/$/^0/$/^0/$', item=['h', 'n'], acc=['acc']),
+    # the fold's alternative again with the first accumulator given (`[%none ~]`, the bunt of the gate's sample):
+    # the key's own text leaves it to the side condition `x = toN s`, which no unifier solves at `needNoun ?s`
+    alts=["(l2_rw (rollT_l2 lib (pn := fun (p : Bool × Need) => (C (flag (p.1)) (needNoun (p.2)))) (toN := fun s : Need => (needNoun s)) (f := fun (p : Bool × Need) (s : Need) => side (p.1) s (p.2)) (s := Need.none)) (first | assumption | rfl | (intro p hp s gul tr; exact «s6/comp/$/into-need/$/^0/$/^0».l2 lib (p.1) (p.2) (s)  _ _ _ (by (apply den_cellI; den_fit!; apply den_cellI; den_fit!; apply den_cellI; den_fit!; apply den_cellI; den_fit!; apply den_cellI; den_fit!; den_door!)) rfl rfl rfl gul tr) | (simp [needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, listNoun, flag]; done)))",
+          # the step of the induction after `+must-at` (the case `%both`): its `gen` is a value of the model, its mode
+          # the hypothesis `hdrop` (by `assumption`: the name is the macro's); `den_gen` would `apply den_cellI` against `K.slotP` over the store, which runs out
+          # of heartbeats here (an error `first` does not catch): the knowledge written out, `den_genRun`
+          "(l2_rec (first | assumption | rfl | (refine den_door (mkStore_ok _) ‹den _ _ (C _ (C _ _))› ?_ ?_ ?_ ?_ <;> first | l2_krfl | exact le_sound (mkStore_ok _) _ _ _ (by l2_krfl) (den_genRun (kF := K.cell K.any (K.cell K.any (K.cell K.any (K.atom 0)))) (by assumption) (den_from (mkStore_ok _) [true, false, true, true, true, true, true, true, true] ‹den _ _ (C _ (C _ _))› (by simp [slotAtPath, genNoun]) (by l2_krfl)))) | (simp [listNoun, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, flag, genNoun_fold, blob_fold]; done)))"],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# THE GATE: the axis split into 0, 1 and two or more before the run (the tests `=(0 axe)`, `=(1 axe)` then read
+# literals; a hypothesis `1 = axe` of the script's own split rewrites every `1` of the goal into `axe`)
+'s6/comp/$/into-need/$': dict(door=True, model='intoNeedH', recursive=False, imports=['lemmas.Link.Mold.IntoNeed'],
+    open='unfold intoNeedH; intro r he gul tr; rcases axe with _ | _ | axe <;> (try simp only [Nat.zero_add, show ∀ n : Nat, n + 1 + 1 ≠ 0 from fun n => by omega, show ∀ n : Nat, n + 1 + 1 ≠ 1 from fun n => by omega, one_ne_zero, ↓reduceIte, if_true, if_false, reduceCtorEq] at he ⊢)',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# `+into-sure` (Hoon 6457; model `intoSure`, its `+into-need` by `intoNeed_eqH`): `%+  roll  (looks lok.sur)` over a
+# gate that reads `axe` of the sample (its context is the gate of the arm), then `+into-need`.
+# THE GATE OF THE `+roll` (Hoon 6467): model `intoStepG axe axe_lok lok_don lok_rec` (lemmas/Link/Mold/IntoNeed.lean,
+# `intoStep` of the model at a returned accumulator); callees `+gep`, `put:in`
+'s6/comp/$/into-sure/$/^0/$': dict(
+    model='intoStepG', call='intoStepG axe axe_lok lok_don lok_rec', partial=True, imports=['lemmas.Link.Mold.IntoNeed'],
+    trap=dict(of='s6/comp/$/into-sure/$', name='step', rec=False, res='[(set @) (set @)]',
+              vars=[('axe_lok', '@'), ('lok_don', '(set @)'), ('lok_rec', '(set @)'), ('axe', '@')],
+              subj='C {fol} (C (C {axe_lok} (C {lok_don} {lok_rec})) (C {row:s6/comp/$/into-sure/$} (C (C {axe} (C sur o)) {ctx})))'),
+    extra=['intoStep', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    # `+gep` is called through the core at axis 31 of the context: its link there (as helper k3's `+soft-fits`)
+    pre=['obtain ⟨y31, hy31, hyd31⟩ := slot_some_of_den (mkStore_ok _) (ax := 31) (by rfl) (by rfl) hctx',
+         'have h_gep : ∀ r, gep axe axe_lok = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/gep/$} (C (C (A axe) (A axe_lok)) y31)) {row:s6/gep/$} = some (Tone.zero (unitNoun A r)) := fun r hr gul tr => «s6/gep».l2 lib (ctx := y31) (le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) hyd31) axe axe_lok (by l2_part) (by l2_part) r hr gul tr',
+         '(try (rcases hgep : gep axe axe_lok with _ | _ | ga <;> simp only [intoStepG, intoStep, hgep, Option.bind_some] at he <;> (try (have h_g := h_gep _ hgep))))'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+'s6/comp/$/into-sure/$': dict(
+    door=True, recursive=False, inline=['intoLok_eq', 'intoNeed_eqH'], imports=['lemmas.Link.Mold.IntoNeed'],
+    fold=dict(thm='roll_l2', gate='s6/comp/$/into-sure/$/^0/$', item='axe_lok', acc=['lok_don', 'lok_rec']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),

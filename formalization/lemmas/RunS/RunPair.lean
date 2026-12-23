@@ -215,6 +215,15 @@ theorem Names.ofEmit {sa s : GenSf TM} {sur : Sure LS} (hok : StOK sa) (hoks : S
     have e : unproxy sa.g.cond x = x := by simp [unproxy, hc]
     rw [e, lazyRegs_ofSure]; exact hm))
 
+/-- No goal of a well formed state has its target at `bo-gen`: there is no block there.  (A caller toward a
+goal without a need takes a pair tail at such a target, `PostN0.toFlat`: the premise on the view of its blocks
+is discharged by this, and its view is the flat one, from `pair_tail`'s last conjunct.) -/
+theorem GoalN.no_fake {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hok : StOK s) (hG : GoalN s laz th)
+    (hth : th.there = s.g.bo) : False := by
+  obtain ⟨b, hb, _⟩ := hG.th_blk
+  have h := unpM_lt hok (o := th.there) (by rw [hb]; rfl)
+  omega
+
 /-- **The run of `p` toward the need of the subject, with the need of `q` riding, and `+copy`.**  `s1` is the
 state before the blocks of the call, `s3` the state after them (`CallExt`), `s5` the state after the run of `q` and
 `+past` with `nexFol` handed back.  The registers of the two goals' needs are new for `s1`.  Of `s1` itself the theorem takes
@@ -249,6 +258,9 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (SoftTop s1 → BornP s1.g.bo s3 thQ.there) →
       (FamX s1 s3 (ofSure surG) (ofSure surQ) surP) →
       (Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
+      (Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
+        Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thQ.there
+          (flattenNeed surQ.ned ++ flattenNeed surP.ned)) →
       PostN s1 s7 (ofSure surG) thG region nex) ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -261,6 +273,9 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
               RunNexS (gul := gul) w s5 nexFol subj fc (riders nexFol.th.there ((ofSure surP, vp, fP) :: rs))
           | x => x)) ∧
     (∀ (surG : Sure LS) (thG : Jmp), Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
+      (Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
+        Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thQ.there
+          (flattenNeed surQ.ned ++ flattenNeed surP.ned)) →
       PostN0 s1 s7 (ofSure surG) thG region nex) ∧
     (∀ T : Nat → Prop, Jmps s1 s3 T → (thQ.there < s1.g.bo → T thQ.there) → Jmps s1 s7 T) ∧
     NoJmp s7 nex.th.there ∧
@@ -272,12 +287,17 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (thQ.there < s1.g.bo → thQ.there = thG.there) →
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thQ.there → NoJmp s3 thQ.there) →
       (SoftTop s1 → BornP s1.g.bo s3 thQ.there) →
+      (Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
+        Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thQ.there
+          (flattenNeed surQ.ned ++ flattenNeed surP.ned)) →
       PostN1 s1 s7 (ofSure surG) thG region nex) ∧
     (∀ surG : Sure LS, Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False) →
       Names s1 s7 (fun x => x ∈ lazyRegs (ofSure surG))
         (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) ∧
     (SoftTop s1 → ChainN s1.g.bo s7) ∧ (BlkShape s1 → BlkShape s7) ∧ CelKeep s1 s7 ∧ ParKeep s1 s7 ∧
-    CelG s7 nex.laz nex.th := by
+    CelG s7 nex.laz nex.th ∧
+    (Total.VwTodo → Total.VwG s3 s7 [] thQ.there (flattenNeed surQ.ned ++ flattenNeed surP.ned)
+      nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned)) := by
   have noE : ∀ {sur : Sure LS} {x : Req}, x ∈ entries (A 0) (ofSure sur) whole → False := fun hx => by cases hx
   have noB : ∀ {s : GenSf TM} {sur : Sure LS} {o : Nat}, SoftBlk s (ofSure sur) o → False :=
     fun ⟨_, hy, _⟩ => noE hy
@@ -415,8 +435,37 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       have t5 := PQ.tgt X.ok.elt b13 hT
       ((hE.seqT (PQ.edges X.ok.elt) b13 hT).seqT (PP.edges PQ.ok.elt) (by omega) t5).seqT L.edges (by omega)
         (PP.tgt PQ.ok.elt (by omega) t5)
+  -- the view of the tail from behind the blocks of `X`, with no goal in it (the last conjunct): the run of `q`
+  -- with the need of `p` riding, the run of `p` with the need handed back riding, `+copy`
+  have VT : Total.VwTodo → Total.VwG s3 s7 [] thQ.there (flattenNeed surQ.ned ++ flattenNeed surP.ned)
+      nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned) := fun hT =>
+    have hQ5 : Total.VwG s3 s5 [] thQ.there (flattenNeed surQ.ned ++ flattenNeed surP.ned)
+        (nexFol.laz.ents ++ (ofSure surP).ents) nexFol.th.there
+        (flattenNeed nexFol.laz.sure.ned ++ flattenNeed (ofSure surP).sure.ned) :=
+      (PQ.vw trivial hT X.ok hGQ).toG.frame [] (flattenNeed surP.ned) (fun e he => by cases he)
+        (fun q _ _ e he => by cases he) (fun e he => by cases he)
+        (fun r hr => ⟨(hPr r hr).2, fun hm => hPQ r hr (by
+          have h' := Total.mem_sideRegs_lazy.1 hm
+          rw [lazyRegs_ofSure] at h'
+          exact h')⟩)
+    Total.VwG.pairTail (lazP := ofSure surP) hQ5 (PP.vw trivial hT PQ.ok hG5) (Total.VwG.copy PP.ok CP h7)
+      b35 r35
+      (fun q hq => Or.inl (eF ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩)).1)
+      (fun q hq => by cases hq)
+      (fun l hl h => by rw [sp35 l hl] at h; exact h)
+      (fun r hr => (PQ.regs r hr).1.imp id (fun h => Total.mem_sideRegs_nil.2 (List.mem_append_left _ (by
+        rw [lazyRegs_ofSure] at h; exact h))))
+      (fun r hr => Or.inr (Total.mem_sideRegs_nil.2 (List.mem_append_right _ (by
+        rw [lazyRegs_ofSure] at hr; exact hr))))
+      (fun e he => (eF ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2)
+      (fun q hq => by cases hq)
+      (fun r hr => ⟨(rFol r hr).2, fun hm => dPF r (by rw [lazyRegs_ofSure] at hm; exact hm) hr⟩)
+      b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
   have PN0 : ∀ (surG : Sure LS) (thG : Jmp), Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
-      PostN0 s1 s7 (ofSure surG) thG region nex := fun surG thG hXd =>
+      (Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
+        Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thQ.there
+          (flattenNeed surQ.ned ++ flattenNeed surP.ned)) →
+      PostN0 s1 s7 (ofSure surG) thG region nex := fun surG thG hXd hXv =>
       { ok := L.ok
         defs := (((hXd.trans PQ.defs r13 (fun x hx h => by
             rw [lazyRegs_ofSure] at h; have := hQr x h; omega)).trans PP.defs (by omega) (fun x hx h => by
@@ -451,34 +500,13 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
             rw [U56 o (by omega) (lP o ho), U35 o (by omega) (lQ o ho), X.frame o ho]
             exact hb)
         vw := fun _ hT hok1 hG1 =>
-          -- `hX`, the rider form of the blocks of `X` (the need of `q` handed back, the need of `p` riding):
-          -- WAITS FOR THE PREMISE of the conclusion, `Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
-          -- Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thQ.there (flattenNeed surQ.ned ++
-          -- flattenNeed surP.ned)`, paid by the callers that know the blocks (the signature head).
-          have hX : Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thQ.there
-              (flattenNeed surQ.ned ++ flattenNeed surP.ned) := hT.g _ _ _ _ _ _ _ _
-          have hQ5 := Total.VwG.rideThen (laz := ofSure surG) (th := thG) (nq := ⟨ofSure surQ, thQ⟩) (R := [])
-            (Xr := flattenNeed surP.ned) hX (PQ.vw trivial hT X.ok hGQ) b13 r13 (fun q hq => by cases hq)
+          -- the form of the blocks of `X` (the caller's, `hXv`), then the view of the tail (`VT`)
+          Total.VwG.toN (laz := ofSure surG) (th := thG) ((hXv hT hok1 hG1).then (VT hT) b13 r13
             (fun q hq => by cases hq) (fun l hl h => by rw [X.sofp_old l hl] at h; exact h)
-            (fun r hr => Or.inl (hQr r (by rw [lazyRegs_ofSure] at hr; exact hr)))
-            (fun r hr => Or.inl (hPr r (Total.mem_sideRegs_nil.1 hr)).1)
-            (fun e he => by cases he) (fun q hq => by cases hq)
-            (fun r hr => ⟨(hPr r (Total.mem_sideRegs_nil.1 hr)).2, fun hm =>
-              hPQ r (Total.mem_sideRegs_nil.1 hr) (by rw [lazyRegs_ofSure] at hm; exact hm)⟩)
-          Total.VwN.pairTail (lazG := ofSure surG) (lazP := ofSure surP) hQ5 (PP.vw trivial hT PQ.ok hG5)
-            (Total.VwG.copy PP.ok CP h7)
-            (by omega) (by omega)
-            (fun q hq => by
-              have h : s3.g.bo ≤ q.o := (eF ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩)).1
-              exact Or.inl (by omega))
-            (fun q hq => by cases hq)
-            (fun l hl h => by rw [sp35 l (by omega), X.sofp_old l hl] at h; exact h)
-            (fun r hr => Or.inl (rFol r hr).1)
-            (fun r hr => Or.inl (hPr r (by rw [lazyRegs_ofSure] at hr; exact hr)).1)
-            (fun e he => (eF ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2)
-            (fun q hq => by cases hq)
-            (fun r hr => ⟨(rFol r hr).2, fun hm => dPF r (by rw [lazyRegs_ofSure] at hm; exact hm) hr⟩)
-            b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
+            (fun r hr => Or.inl (by
+              rcases List.mem_append.1 (Total.mem_sideRegs_nil.1 hr) with h | h
+              · exact hQr r h
+              · exact (hPr r h).1)))
         front := fun o b _ hb _ => by
           have ho := hlt1 _ (by rw [hb]; rfl)
           exact front_of_eq (by rw [L.frame o (by omega) (fun q hq => by have := (eF q hq).1; omega),
@@ -613,13 +641,13 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     ((X.celKeep.trans PQ.celKeep b13).trans PP.celKeep (by omega)).trans L.celKeep (by omega)
   have PT : ParKeep s1 s7 :=
     ((X.parKeep.trans PQ.parKeep b13).trans PP.parKeep (by omega)).trans L.parKeep (by omega)
-  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' hE hN hB hFX hNm => ⟨⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
+  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' hE hN hB hFX hNm hXv => ⟨⟨PN0 surG thG hD hXv, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
       fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩,
       fun hs => BT (hB hs), CT, ST, KT, PT, L.celG⟩, fun hG => FX surG (hFX) hG, NX surG (hNm)⟩, ?_, ?_, PN0, JT,
     L.th_nojmp (NoJmp.of_ge PP.ok hth7), ET, BT, FX,
-    fun surG thG hJ hD hG' hE hN hB => ⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
+    fun surG thG hJ hD hG' hE hN hB hXv => ⟨PN0 surG thG hD hXv, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
       fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩,
-      fun hs => BT (hB hs), CT, ST, KT, PT, L.celG⟩, NX, CT, ST, KT, PT, L.celG⟩
+      fun hs => BT (hB hs), CT, ST, KT, PT, L.celG⟩, NX, CT, ST, KT, PT, L.celG, VT⟩
   · -- the class of the need handed back
     intro x hx
     cases hs : HoonMap.get s7.sofp x.o with
