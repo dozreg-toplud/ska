@@ -5,6 +5,7 @@ import lemmas.Fin.FinCapeNorm
 import lemmas.Fin.FinDetPoke
 import lemmas.Fin.FinCachedAsk
 import lemmas.Fin.FinGapC
+import lemmas.Fin.FinMonoPoke
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -26,6 +27,9 @@ on 2026-12-23:
   the scan of a `%full` poke: that was the named hypothesis `GhostScan pk`, gone).  In its place the step says of
   every entry of the new table that it is an entry of the old one or is BORN at the state behind
   (`QRet.NaryBorn`).  The old `ghost_dire` (the clause (b) of old entries over a `%dire`) is gone with it.
+* **(M)** (track FIN, the same day): the step says of every entry of `mono.cache` behind a `%dire` or a `%full`
+  poke that it is an entry before or is `QRet.MonoBorn` at the state behind, at the needs of the new table (the
+  run's cache holds the needs the compile by subject read; the poke prunes `nary.cache` behind it).
 
 What is proved:
 
@@ -237,7 +241,9 @@ theorem ghost_fast (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold
 /-- **The step of the ghost table over a `%dire` or a `%full` poke**, with (GK-READ).  The last clause (FIN's form
 of 2026-12-23, in the place of the clause (b) of `GhostTab`): an entry of the new table is an entry of the old one,
 or it is BORN at the state behind (`QRet.NaryBorn`: `NaryOK` at the needs of the new table, at a table read off
-the state behind).  Nothing is asked of an old entry at the new code table. -/
+the state behind).  Nothing is asked of an old entry at the new code table.  And (M): an entry of `mono.cache`
+behind is an entry before, or is `QRet.MonoBorn` at the state behind (track FIN's `pokeRunM`,
+`lemmas/Fin/FinMonoPoke.lean`: `pokeRunI` with the fact about `mono.cache` at the same run). -/
 theorem ghost_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
     (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs libT sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF : FinishOpt) {st st' : StX M H} {o : Ovum} {p : Prod TM}
@@ -248,12 +254,13 @@ theorem ghost_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold
     ∃ Q', (GhostTab st' Q' ∧ ReadSt st') ∧ (∀ a nd, gneed Q' a = some nd →
       gneed Q a = some nd ∨
         SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st' a false = some nd) ∧
-      ∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn st' Q' a s := by
+      (∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn st' Q' a s) ∧
+      ∀ a s, Treap.get st'.cache.mono a = some s → Treap.get st.cache.mono a = some s ∨ MonoBorn st' Q' a s := by
   have hI' : InvM libT st' := by
     rcases ho with ⟨b2, m2, rfl⟩ | ⟨s, f, rfl⟩
     · exact (pokeKeepsM A0 hrf hsoft hW hWN hF _).dire st b2 m2 p st' hI hp
     · exact (pokeKeepsM A0 hrf hsoft hW hWN hF _).full st s f p st' hI hp
-  obtain ⟨hG, hkeep, hrun⟩ := pokeRunI A0 hrf st o p st' hI ho hp
+  obtain ⟨hG, hkeep, -⟩ := pokeRunI A0 hrf st o p st' hI ho hp
   have hJ := hI.w.inv.inv.inv.inv
   have hJ' := hI'.w.inv.inv.inv.inv
   have hsub0 : ∀ b s, Drv.get (cacheOf st.cache).nary b = some s → Q b = some s :=
@@ -268,9 +275,11 @@ theorem ghost_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold
     obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (hI.w.dom b (by rw [h]; rfl))
     have h3 : Treap.get st.cache.nary b = some s := by rw [← hs]; exact (get_tap _ _).symm
     exact sureReadAt_scan hG.code hJ.cover hJ.callsIn (hI.n.inv.naryK b s h3) (hRd b sur h1)
-  rcases hrun with e | ⟨l2, c2, R2, hnew⟩
+  obtain ⟨-, -, hrun⟩ := pokeRunM A0 hrf st o p st' hI ho hp hI'.ps.invP rdOld
+  rcases hrun with ⟨e, hms⟩ | ⟨l2, c2, R2, hnew, hmb⟩
   · -- the cache is the cache before: the same table
-    refine ⟨Q, ghostTab_rd ?_ entOld ?_, fun a nd h => Or.inl h, fun a s h => Or.inl h⟩
+    refine ⟨Q, ghostTab_rd ?_ entOld ?_, fun a nd h => Or.inl h, fun a s h => Or.inl h,
+      fun a s h => Or.inl (hms a s h)⟩
     · intro b s h
       have h' : Drv.get (cacheOf st'.cache).nary b = some s := by rw [← h]; exact get_tap _ _
       rw [e] at h'
@@ -346,7 +355,7 @@ theorem ghost_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold
       show ((Drv.get c2.nary a).or (Q a)).map (·.need) = some s'.need
       rw [hs']
       rfl
-    refine ⟨fun b => (Drv.get c2.nary b).or (Q b), ghostTab_rd ?_ ?_ ?_, ?_, ?_⟩
+    refine ⟨fun b => (Drv.get c2.nary b).or (Q b), ghostTab_rd ?_ ?_ ?_, ?_, ?_, ?_⟩
     · -- (a)
       intro b s h
       have h' : Drv.get (cacheOf st'.cache).nary b = some s := by rw [← h]; exact get_tap _ _
@@ -418,22 +427,29 @@ theorem ghost_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold
         have ⟨sccs0, scc0, _, _, hT0, _⟩ := R2
         obtain ⟨nm, h1, h3⟩ := (made2 b s h2 h0).2 sccs0 scc0 _ hJ'.inl hT0
         exact ⟨sccs0, scc0, hT0, nm, h1, naryOK_mono h3 hle2⟩
+    · -- (M): an entry of `mono.cache` behind is an entry before, or born at the state behind
+      intro a s h
+      rcases hmb a s h with h1 | ⟨nm, hnm, env, snd, hle3, hen, hu⟩
+      · exact Or.inl h1
+      · exact Or.inr ⟨nm, hnm, env, snd, fun x nd hx => hle2 x nd (hle3 x nd hx), hen, hu⟩
 
 /-! ## The top -/
 
 /-- **FIN's `GhostKeeps` with the clause (GK-READ) threaded**: the text of `QRet.GhostKeeps`
 (`lemmas/Fin/FinGapC.lean`) at `libT`, with `ReadSt` a hypothesis at the state before and a conclusion at the state
-behind.  `ReadSt` is the field `rd` of `GhostTab`, so this is `GhostKeeps libT pk` (`QRet.ghostKeepsG`,
-`lemmas/Fin/FinGapTop.lean`). -/
+behind, the clause (M) on `mono.cache` included.  `ReadSt` is the field `rd` of `GhostTab`, so this is
+`GhostKeeps libT pk` (`QRet.ghostKeepsG`, `lemmas/Fin/FinGapTop.lean`). -/
 structure GhostKeepsR (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop where
   dire : ∀ st Q b m p st', InvM libT st → GhostAt pk st Q → ReadSt st → pk st (Ovum.dire b m) = some (p, st') →
     ∃ Q', (GhostTab st' Q' ∧ ReadSt st') ∧
       (∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ SkaModel.needOf pk st' a false = some nd) ∧
-      ∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn st' Q' a s
+      (∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn st' Q' a s) ∧
+      ∀ a s, Treap.get st'.cache.mono a = some s → Treap.get st.cache.mono a = some s ∨ MonoBorn st' Q' a s
   full : ∀ st Q s f p st', InvM libT st → GhostAt pk st Q → ReadSt st → pk st (Ovum.full s f) = some (p, st') →
     ∃ Q', (GhostTab st' Q' ∧ ReadSt st') ∧
       (∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ SkaModel.needOf pk st' a false = some nd) ∧
-      ∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn st' Q' a s
+      (∀ a s, Q' a = some s → Q a = some s ∨ NaryBorn st' Q' a s) ∧
+      ∀ a s, Treap.get st'.cache.mono a = some s → Treap.get st.cache.mono a = some s ∨ MonoBorn st' Q' a s
   fast : ∀ st Q r q p st', InvM libT st → GhostAt pk st Q → ReadSt st → pk st (Ovum.fast r q) = some (p, st') →
     ∃ Q', (GhostTab st' Q' ∧ ReadSt st') ∧
       (Q' = (fun _ => none) ∨ (Q' = Q ∧ SkaModel.needOf pk st' = SkaModel.needOf pk st))

@@ -1,6 +1,7 @@
 import lemmas.Fin.FinGapC
 import lemmas.Fin.FinRoot
 import lemmas.Total.NeedKeepsI
+import lemmas.Total.GhostKeepsI
 import lemmas.Total.DireReg
 import lemmas.Opt.OptStepInst
 
@@ -26,15 +27,14 @@ The tops of `lemmas/Fin/FinGapC.lean`.  They are here because they read the tota
 
 **What `soundG` and `gapG` take, each with its owner.**  `gapG`: `hd0`, `hpm`, `hls`, `hlf`, `hmf` (the pill link);
 `hhe`, `hrf` (facts of the instance's `env`); `hsoft`, `hW`, `hWN` (RN1); `hF` (the totality track); `hO` (track
-OPT, its `optStepG`); and, in the place of the old `hd`, `hf` and of `GhostScan` under `hG`:
-* `hG : GhostKeeps libT pk`: the step of the ghost table.  A THEOREM of the totality track but for its clause (M)
-  on `mono.cache` (`ghostKeepsI`, `lemmas/Total/GhostKeepsI.lean`, no hypothesis of its own; the file sits above
-  `FinGapC.lean`).  (M) is open: the totality track adds it to `ghost_poke` from which entry a poke writes into
-  `mono.cache` and this track's `monoOK_of_unary_tabP` (`lemmas/Fin/FinMonoStart.lean`);
+OPT, its `optStepG`); and, in the place of the old `hd`, `hf`:
 * `hC : NaryCode libT pk`, `hCM : MonoCode libT pk`: an entry BORN at a state (`NaryOK` / `MonoOK` at the code
   table and the needs of that state) satisfies `BellContractAt` at the needs the poke answers with at that state.
   NAMED, NOT PROVED; owners: this track forward, the backward track backward, over RN1's law.
-(NEED-KEEPS) is no hypothesis: it is the totality track's `needKeepsI`.  The `%fast` step of (k) is proved inside
+(NEED-KEEPS) is no hypothesis: it is the totality track's `needKeepsI`.  The step of the ghost table is no
+hypothesis either (since 2026-12-23, the old `hG`): `ghostKeepsG` here, from the totality track's `ghostKeepsI`
+(`lemmas/Total/GhostKeepsI.lean`), whose clause (M) on `mono.cache` is from this track's `pokeRunM`
+(`lemmas/Fin/FinMonoPoke.lean`) and `monoOK_of_unary_tabP` (`lemmas/Fin/FinMonoStart.lean`).  The `%fast` step of (k) is proved inside
 `gapG` (the totality track's `fast_needOf`: the caches are emptied, or kept with the same answers).
 
 **With one more state predicate.**  `soundGX`, `gapGX`: the same at the invariant `fun st => InvG libT pk st ∧ X st`,
@@ -141,19 +141,36 @@ theorem fullCode_of_con {A : Arms M TM (JX M Total.Regs) H (CRX M)} (hA : StepAr
   rw [hfol] at hcon
   exact ⟨r.1, c, r.2.2.2, rfl, (hM'.w.one r.1 c hm).2, (hM'.w.one r.1 c hm).1, hcon.1, hcon.2⟩
 
+/-- **The step of the ghost table over the pokes of the instance**: `GhostKeeps`, whole (the clause (M) on
+`mono.cache` included), from the totality track's `ghostKeepsI` (`lemmas/Total/GhostKeepsI.lean`); the clause
+(SURE-READ) that it threads is the field `rd` of the ghost table.  At the default gate, as that file is. -/
+theorem ghostKeepsG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
+    {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
+    (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt) :
+    GhostKeeps (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) where
+  dire := fun st Q b m p st' hM hQ hp =>
+    let ⟨Q', hT, h⟩ := (Total.ghostKeepsI A0 hrf hsoft hW hWN hF).dire st Q b m p st' hM hQ hQ.rd hp
+    ⟨Q', hT.1, h⟩
+  full := fun st Q s f p st' hM hQ hp =>
+    let ⟨Q', hT, h⟩ := (Total.ghostKeepsI A0 hrf hsoft hW hWN hF).full st Q s f p st' hM hQ hQ.rd hp
+    ⟨Q', hT.1, h⟩
+  fast := fun st Q r q p st' hM hQ hp =>
+    let ⟨Q', hT, h⟩ := (Total.ghostKeepsI A0 hrf hsoft hW hWN hF).fast st Q r q p st' hM hQ hQ.rd hp
+    ⟨Q', hT.1, h⟩
+
 /-- **`Sound` of the instance at `InvG`**: the two code clauses at the cache entry are `direCode_of_con` and
 `fullCode_of_con`. -/
 theorem soundG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
     (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hC : NaryCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hCM : MonoCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hO : OptStep libT (armsI A0 env fold frozen)
       (InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) :
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) := by
-  have hs := pokeStepsG A0 hrf hsoft hW hWN hF hG hC hCM (Total.needKeepsI A0 hrf hsoft hW hWN hF).toFin
+  have hs := pokeStepsG A0 hrf hsoft hW hWN hF (ghostKeepsG A0 hrf hsoft hW hWN hF) hC hCM
+    (Total.needKeepsI A0 hrf hsoft hW hWN hF).toFin
   have hd := direCode_of_con (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft)
     (memberOpt_of hWN hF) hs
   have hf := fullCode_of_con (stepArms_I A0 env fold frozen) (armsI_jetRoot A0 env fold frozen) hsoft
@@ -170,7 +187,6 @@ theorem gapG (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX M
     (hls : Assembly.LibSlam libT) (hlf : Assembly.LibFormat libT) (hmf : Assembly.MookFormat libT)
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
     (hsoft : SoftRetX M Total.Regs libT sccFuelX) (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hC : NaryCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hCM : MonoCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hO : OptStep libT (armsI A0 env fold frozen)
@@ -178,13 +194,13 @@ theorem gapG (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX M
     Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
       (InvOf B (InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) where
   pokeModel := hpm
-  contract := sound_bridge B (soundG A0 hrf hsoft hW hWN hF hG hC hCM hO)
+  contract := sound_bridge B (soundG A0 hrf hsoft hW hWN hF hC hCM hO)
   halting := halting_of B (fun st s f₁ f₂ hI => fullAnswersM (gul := A 0) A0 hhe hrf hsoft hW st s f₁ f₂ hI.1)
   invStart := invStart_of B hd0 ⟨invM_emptyN libT hot, _, ghostAt_emptyN A0 libT env fold frozen _ hot,
     ghostCon_emptyN A0 libT env fold frozen _ hot⟩
   invKept := invKept_of B (fun st r q p st' hI hp => by
     obtain ⟨hM, Q, hQ, hc⟩ := hI
-    obtain ⟨Q', hQ', hk⟩ := hG.fast st Q r q p st' hM hQ hp
+    obtain ⟨Q', hQ', hk⟩ := (ghostKeepsG A0 hrf hsoft hW hWN hF).fast st Q r q p st' hM hQ hp
     refine ⟨fastKeepsM A0 _ hM hp, Q', ghostAt_fast hQ hQ' hk, ghostCon_fast hc hk ?_⟩
     rcases Total.fast_needOf A0 env fold frozen _ hp with h1 | ⟨h1, h2⟩
     · left
@@ -221,7 +237,6 @@ straights of the caches, `lemmas/Opt/NaryQ.lean`.)  At the default gate, as `sou
 theorem soundGX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
     (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hC : NaryCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hCM : MonoCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     {X : StX M H → Prop} (hX : PokeKeeps (pokeSF (armsI A0 env fold frozen) (optArm passesH)) X)
@@ -229,7 +244,8 @@ theorem soundGX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Re
       (fun st => InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st)) :
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (fun st => InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st) := by
-  have hs := pokeStepsG A0 hrf hsoft hW hWN hF hG hC hCM (Total.needKeepsI A0 hrf hsoft hW hWN hF).toFin
+  have hs := pokeStepsG A0 hrf hsoft hW hWN hF (ghostKeepsG A0 hrf hsoft hW hWN hF) hC hCM
+    (Total.needKeepsI A0 hrf hsoft hW hWN hF).toFin
   have hd := (direCode_of_con (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft)
     (memberOpt_of hWN hF) hs).imp
     (Inv' := fun st => InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st) (fun st h => h.1)
@@ -250,7 +266,6 @@ theorem gapGX (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX 
     (hls : Assembly.LibSlam libT) (hlf : Assembly.LibFormat libT) (hmf : Assembly.MookFormat libT)
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
     (hsoft : SoftRetX M Total.Regs libT sccFuelX) (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hC : NaryCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hCM : MonoCode (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     {X : StX M H → Prop} (hX : PokeKeeps (pokeSF (armsI A0 env fold frozen) (optArm passesH)) X)
@@ -261,13 +276,13 @@ theorem gapGX (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX 
     Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
       (InvOf B (fun st => InvG (gul := (A 0)) (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st)) where
   pokeModel := hpm
-  contract := sound_bridge B (soundGX A0 hrf hsoft hW hWN hF hG hC hCM hX hO)
+  contract := sound_bridge B (soundGX A0 hrf hsoft hW hWN hF hC hCM hX hO)
   halting := halting_of B (fun st s f₁ f₂ hI => fullAnswersM (gul := A 0) A0 hhe hrf hsoft hW st s f₁ f₂ hI.1.1)
   invStart := invStart_of B hd0 ⟨⟨invM_emptyN libT hot, _, ghostAt_emptyN A0 libT env fold frozen _ hot,
     ghostCon_emptyN A0 libT env fold frozen _ hot⟩, hX0⟩
   invKept := invKept_of B (fun st r q p st' hI hp => by
     obtain ⟨⟨hM, Q, hQ, hc⟩, hx⟩ := hI
-    obtain ⟨Q', hQ', hk⟩ := hG.fast st Q r q p st' hM hQ hp
+    obtain ⟨Q', hQ', hk⟩ := (ghostKeepsG A0 hrf hsoft hW hWN hF).fast st Q r q p st' hM hQ hp
     refine ⟨⟨fastKeepsM A0 _ hM hp, Q', ghostAt_fast hQ hQ' hk, ghostCon_fast hc hk ?_⟩, hXf st r q p st' hx hp⟩
     rcases Total.fast_needOf A0 env fold frozen _ hp with h1 | ⟨h1, h2⟩
     · left
@@ -286,6 +301,7 @@ end Formalization
 #print axioms Formalization.SkaModel.QRet.needOf_opt_le
 #print axioms Formalization.SkaModel.QRet.direCode_of_con
 #print axioms Formalization.SkaModel.QRet.fullCode_of_con
+#print axioms Formalization.SkaModel.QRet.ghostKeepsG
 #print axioms Formalization.SkaModel.QRet.soundG
 #print axioms Formalization.SkaModel.QRet.gapG
 #print axioms Formalization.SkaModel.QRet.soundGX
