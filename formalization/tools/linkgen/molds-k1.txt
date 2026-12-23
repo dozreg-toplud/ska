@@ -1,0 +1,6 @@
+# Helper k1's molds (format and keys: the head of molds.txt).
+# `+$  jmp  [args=(list (unit @uvre)) there=@uwoo]`: a structure of the model, its encoder opened at a constructor
+'jmp': dict(type='Jmp', enc='{}.toNoun', simp=['Jmp.toNoun_mk'], imports=['lemmas.Link.Mold.Jmp']),
+# `(map @uwoo blob)`: the treap of the model with the pill's `+mug`; never opened, `+got:by` / `+put:by` have their
+# links on this encoder (`gotBy_l2`, `putBy_l2`, lemmas/Link/StdLib.lean)
+'(map @uwoo blob)': dict(type='TreapMap Hoon.mugF Blob', enc='(HoonMap.toNoun Blob.toNoun {})', simp=[], imports=['lemmas.Compiler.TreapMap']),
