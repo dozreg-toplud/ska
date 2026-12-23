@@ -208,17 +208,6 @@ def MonoCodeJ (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)
     ∀ b s, Treap.get st.cache.mono b = some s → MonoBornJ st Q b s →
       BellContractAt lib (SkaModel.needOf pk st) b true s
 
-/-- The restated (NARY-CODE) is WEAKER than FIN's at any one gate (more is assumed): FIN's statement at the
-section's library and a gate gives it. -/
-theorem NaryCode.toJ {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {gul : Noun}
-    (h : NaryCode (gul := gul) lib pk) (hl : lib = libS) : NaryCodeJ lib pk :=
-  fun st Q hI hQ b s hb hB => h st Q (hl ▸ hI.at gul) (hQ.at gul) b s hb (hB libS gul)
-
-/-- The same for (MONO-CODE). -/
-theorem MonoCode.toJ {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {gul : Noun}
-    (h : MonoCode (gul := gul) lib pk) (hl : lib = libS) : MonoCodeJ lib pk :=
-  fun st Q hI hQ b s hb hB => h st Q (hl ▸ hI.at gul) (hQ.at gul) b s hb (hB libS gul)
-
 /-- `NaryCodeJ` gives `NaryCodeL`. -/
 theorem NaryCodeJ.toL {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × StX M H)} (h : NaryCodeJ lib pk) :
     NaryCodeL lib pk :=
@@ -353,8 +342,6 @@ end Formalization
 
 open Formalization.SkaModel.QRet in
 #print axioms ghostJ_emptyN
-open Formalization.SkaModel.QRet in
-#print axioms NaryCode.toJ
 open Formalization.SkaModel.QRet in
 #print axioms needKeepsJ
 open Formalization.SkaModel.QRet in

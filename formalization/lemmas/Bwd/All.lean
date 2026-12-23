@@ -45,6 +45,7 @@ import lemmas.Bwd.BwdGhostL
 import lemmas.Bwd.BwdBlurStand
 import lemmas.Bwd.BwdTraceFall
 import lemmas.Bwd.BwdInlFits
+import lemmas.Bwd.BwdLawInF
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
