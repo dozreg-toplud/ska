@@ -9295,11 +9295,24 @@
     |-  ^-  (set key)
     ?~  topo  unsafe
     =/  b  (~(got by blocks) i.topo)
+    =/  pre=(list (map key @ud))
+      %+  turn  (~(get ja rev) i.topo)
+      |=(p=@uwoo (~(gut by out) p *(map key @ud)))
     =/  open=(map key @ud)
-      %+  roll  (~(get ja rev) i.topo)
-      |=  [p=@uwoo acc=(map key @ud)]
-      %-  (~(uno by acc) (~(gut by out) p *(map key @ud)))
+      %+  roll  pre
+      |=  [m=(map key @ud) acc=(map key @ud)]
+      %-  (~(uno by acc) m)
       |=([k=key v=@ud w=@ud] (max v w))
+    ::  a hint that is open on one way into the block and not on another,
+    ::  or another number of times: which frame is on top here is not
+    ::  known statically (the join of a deferred %mean, +soft-emit:comp),
+    ::  so its prologues and epilogues stay
+    ::
+    =.  unsafe
+      %-  ~(rep by open)
+      |=  [[k=key n=@ud] acc=_unsafe]
+      ?:  (levy pre |=(m=(map key @ud) =(n (~(gut by m) k 0))))  acc
+      (~(put in acc) k)
     ::
     =/  body  body.b
     |-  ^-  (set key)
@@ -9308,6 +9321,10 @@
       ?^  hint=(trace op)
         =/  n=@ud  (~(gut by open) key.u.hint 0)
         ?:  open.u.hint  $(body t.body, open (~(put by open) key.u.hint +(n)))
+        ::  an epilogue of a hint that is not open here ends the frame of a
+        ::  prologue with another key
+        ::
+        =?  unsafe  =(0 n)  (~(put in unsafe) key.u.hint)
         ?:  (lte n 1)  $(body t.body, open (~(del by open) key.u.hint))
         $(body t.body, open (~(put by open) key.u.hint (dec n)))
       ?:  ?=(pole-not-crashing -.op)  $(body t.body)
