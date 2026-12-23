@@ -197,17 +197,18 @@ theorem BornFrame.reb {bl : Bell} {subNed : Need} {sur : NeedOrd} {t : Noun} {fr
     exact Or.inr ⟨t', rfl, hr⟩
 
 /-- **The frame of (BORN-MEAN) is alike, as a frame of a trace register, to the frame of the reference**: at a
-trap that fits the sock of the bell and has its formula at its head, by the node facts `hot` and `cold`. -/
+trap that fits the sock of the bell and has its formula at its head, at a bell whose formula is a cell, by the
+node facts `hot` and `cold`. -/
 theorem BornFrame.alike {O : Oracle σ} {code : Bell → Option Nomm} {env : CallEnv} {n k : Nat}
     (hO : OracleAtA O ans gul code env n k) {bl : Bell} {subNed : Need} {bNed sur : NeedOrd} {x : Noun} {fr : Frame}
     (h : BornFrame bl subNed sur x fr) (hnl : noLax subNed = true) (hnd : (flattenNeed subNed).Nodup)
     (hord : needToOrd subNed = bNed) (hbn : env.need bl = some bNed) (hnb : ∃ nb, code bl = some nb)
-    (hfit : SkaModel.Fits bl.less x) (hhead : ∃ t, x = C bl.fol t) :
+    (hfit : SkaModel.Fits bl.less x) (hhead : ∃ t, x = C bl.fol t) (hcell : ∃ a c, bl.fol = C a c) :
     blurT fr = blurT (Tag.mean, x) := by
   obtain ⟨t, rfl⟩ := hhead
   subst hord
   rcases h.reb hnl hnd hfit with ⟨vals, hs, rfl⟩ | ⟨t', rfl, hr⟩
-  · exact hO.mean.hot bl _ _ vals hbn hnb hfit ⟨t, rfl⟩ hs
+  · exact hO.mean.hot bl _ _ vals hbn hnb hcell hfit ⟨t, rfl⟩ hs
   · exact hO.mean.cold bl _ _ _ hbn hnb hfit ⟨t, rfl⟩ hr ⟨t', rfl⟩
 
 #print axioms cold_trap
