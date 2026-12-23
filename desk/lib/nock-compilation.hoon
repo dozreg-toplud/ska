@@ -9351,6 +9351,49 @@
     ?~  hint=(trace op)  acc
     ?.  open.u.hint  acc
     (~(put in acc) key.u.hint)
+  ::  the hints that go, by key
+  ::
+  =/  drop
+    |=  k=key
+    &(!(~(has in unsafe) k) (~(has in opened) k))
+  ::  The counts of the walk do not say which frame an epilogue ends. So the
+  ::  frames open at the start of each block are followed once more, in the
+  ::  order of the walk: a hint that goes by its key, any other frame as ~.
+  ::  An epilogue must find its own frame on top, and every way into a block
+  ::  must bring the same frames. Otherwise a hint that goes could end the
+  ::  frame of one that stays, and nothing is dropped
+  ::
+  =/  nested=?
+    =/  stk=(map @uwoo (list (unit key)))
+      (~(put by *(map @uwoo (list (unit key)))) 0w0 ~)
+    |-  ^-  ?
+    ?~  topo  &
+    ?~  top=(~(get by stk) i.topo)  $(topo t.topo)
+    ?~  b=(~(get by blocks) i.topo)  |
+    =/  end=(unit (list (unit key)))
+      =/  [g=(list (unit key)) body=(list pole)]  [u.top body.u.b]
+      |-  ^-  (unit (list (unit key)))
+      ?~  body  `g
+      =/  frame=(unit [open=? k=(unit key)])
+        ?^  hint=(trace i.body)
+          `[open.u.hint ?:((drop key.u.hint) `key.u.hint ~)]
+        ?+  i.body  ~
+          [%hdp ?(%hunk %hand %lose) *]  `[& ~]
+          [%hde ?(%hunk %hand %lose) *]  `[| ~]
+        ==
+      ?~  frame  $(body t.body)
+      ?:  open.u.frame  $(body t.body, g [k.u.frame g])
+      ?.  &(?=(^ g) =(i.g k.u.frame))  ~
+      $(body t.body, g t.g)
+    ?~  end  |
+    =/  jumps=(list jmp)  (get-jmps fin.u.b)
+    |-  ^-  ?
+    ?~  jumps  ^$(topo t.topo, stk stk)
+    ?~  had=(~(get by stk) there.i.jumps)
+      $(jumps t.jumps, stk (~(put by stk) there.i.jumps u.end))
+    ?.  =(u.had u.end)  |
+    $(jumps t.jumps)
+  ?.  nested  blocks
   ::
   %-  ~(run by blocks)
   |=  b=blob
@@ -9359,9 +9402,7 @@
     %+  skip  body.b
     |=  op=pole
     ?~  hint=(trace op)  |
-    ?&  !(~(has in unsafe) key.u.hint)
-        (~(has in opened) key.u.hint)
-    ==
+    (drop key.u.hint)
   ==
 ::
 ++  remove-useless-branching
