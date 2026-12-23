@@ -6,6 +6,7 @@ import lemmas.Link.StdLib
 import lemmas.Link.Lib.All
 import lemmas.Link.ModelAux
 import lemmas.Run.Model.Ska.CompTop
+import lemmas.Run.Model.Ska.ShapeCollapse
 import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
 import lemmas.Ska.Sock
