@@ -330,9 +330,19 @@ theorem CoCtx.mid (X : CoCtx nex s1 s3 nedF g2 St) :
 
 /-! ## The assembly -/
 
-/-- **`CoerceMid` from the invariant of the open calls behind `+coerce-lazy`.** -/
-theorem coerceMid_of_softPre (hS : SoftPre) : CoerceMid := by
-  intro env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc hx e1 hP hcol hco
+/-- **The context of `+coerce-lazy` behind the walk** (asked by track OPT for its `CelLazy`): under the invariant
+of the open calls, the hypotheses of `CoerceMid` give the list of steps `St` of `+coerce-lazy` and the context
+`CoCtx` of the instance, whose consequences (`CoCtx.dOne`, `CoCtx.dMem`, `CoCtx.newFix`, `CoCtx.freshGe`,
+`CoCtx.dec`, `CoCtx.mid`, ..) can then be cited. -/
+theorem coCtx_of_softPre (hS : SoftPre) {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {nex : NextL LS}
+    {s1 : GenSf TM} {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
+    (hes : EnvStat env (sndOf code)) (hno : ∀ b, b ∈ callB nm → Drv.sockNorm b.less = true)
+    (hsof : SofOK env (sndOf code)) (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm)
+    (e1 : runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hP : PreOptN nex s1)
+    (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
+    (hco : coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3)) :
+    ∃ St : List CoStep, CoCtx nex s1 s3 nedF g2 St := by
   obtain ⟨nex', s1', e1', post⟩ := runBody_ret_inst hsof hh hc hx
   rw [e1] at e1'
   cases e1'
@@ -390,6 +400,12 @@ theorem coerceMid_of_softPre (hS : SoftPre) : CoerceMid := by
         have hn' : HoonMap.get s3.g.cond r = none := hn
         rw [cond3] at hn'
         exact hn' }
+  exact ⟨St, X⟩
+
+/-- **`CoerceMid` from the invariant of the open calls behind `+coerce-lazy`.** -/
+theorem coerceMid_of_softPre (hS : SoftPre) : CoerceMid := by
+  intro env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc hx e1 hP hcol hco
+  obtain ⟨St, X⟩ := coCtx_of_softPre hS hes hno hsof hh hc hx e1 hP hcol hco
   exact X.mid
 
 /-- **The finish of a function body** (`FinishOpt`) under the one premise `SoftPre`. -/
@@ -397,6 +413,7 @@ theorem finishOpt_of_softPre (hS : SoftPre) : FinishOpt :=
   finishOpt_of_ned (coerceMid_of_softPre hS) hS
 
 #print axioms CoCtx.mid
+#print axioms coCtx_of_softPre
 #print axioms coerceMid_of_softPre
 #print axioms finishOpt_of_softPre
 
