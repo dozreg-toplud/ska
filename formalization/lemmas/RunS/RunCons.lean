@@ -148,7 +148,9 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (by
       rw [hs3]
       exact Names.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) _
-        (fun x hx => by simp [Opt.finRegs] at hx))).toFlat _,
+        (fun x hx => by simp [Opt.finRegs] at hx))
+    -- the goal `⟨[], s1.g.bo⟩` is no goal of `s1`: the view of this site is the flat one (`toFlat`)
+    (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim)).toFlat _,
     ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
