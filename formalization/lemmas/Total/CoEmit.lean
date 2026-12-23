@@ -600,7 +600,7 @@ theorem coerceLazyS_sh {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s
       obtain ⟨KS, Q, FS, S3, cS, rS, qS⟩ := sureLoopS_sh hb ned Option.none 1 tgt s3 s' u h
         (S2.drop.trans hd2) (by rw [S2.sofp])
       have S := (S1.trans S2).trans S3
-      simp only [List.append_nil, List.nil_append] at S
+      simp only [List.append_nil] at S
       have gS : ∀ x, SureG ned Option.none x → x ∈ flattenNeed ned := by
         rintro x (hx | ⟨u0, hu, -⟩)
         · exact hx
@@ -637,8 +637,278 @@ theorem coerceLazyS_sh {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s
           rw [hemp]
           exact RdP.append (rS.mono gS) trivial
 
+/-! ## The walk over the entries -/
+
+/-- One call of `+coerce-sure` as a record: the label `o` of the entry, what `sofp.gen` has at it, the registers
+`need` of the need of the entry, the ops `K`, the requests `Q`, the new registers `F`. -/
+structure CoStep where
+  o : Nat
+  sof : Option SoftPart
+  need : List Nat
+  K : List Pole
+  Q : List (Nat × Need × Nat × Nat)
+  F : List Nat
+
+/-- The ops that the steps (the latest first) leave in front of block `k`. -/
+def coP (St : List CoStep) (k : Nat) : List Pole := St.flatMap fun e => if coBlk e.sof e.o = k then e.K else []
+
+/-- The requests that the steps (the latest first) leave in front of the requests of the call `k`. -/
+def coQ (St : List CoStep) (k : Nat) : List (Nat × Need × Nat × Nat) :=
+  St.flatMap fun e => if e.sof.map (·.o) = some k then e.Q else []
+
+/-- The new registers of the steps, in the order of the steps (the first first). -/
+def coF : List CoStep → List Nat
+  | [] => []
+  | e :: St => coF St ++ e.F
+
+theorem coP_cons (e : CoStep) (St : List CoStep) (k : Nat) :
+    coP (e :: St) k = (if coBlk e.sof e.o = k then e.K else []) ++ coP St k := rfl
+
+theorem coQ_cons (e : CoStep) (St : List CoStep) (k : Nat) :
+    coQ (e :: St) k = (if e.sof.map (·.o) = some k then e.Q else []) ++ coQ St k := rfl
+
+/-- **The state of the walk of `+coerce-lazy`** from `s0` to `s` with the registers of `ned`: the steps `St`
+(the latest first).  A block has the ops of the steps at it in front, a call the requests of the steps at its
+soft labels; each step defines, counted, the registers of the need of its entry and new ones, by ops that read a
+register of `ned` or an earlier destination of the step and by requests whose source is a register of `ned`. -/
+structure FoldSh (ned : Need) (s0 s : GenSf TM) (St : List CoStep) : Prop where
+  blocks : ∀ k, HoonMap.get s.g.blocks k = (HoonMap.get s0.g.blocks k).map (addB (coP St k))
+  soft : ∀ k, HoonMap.get s.soft k = (HoonMap.get s0.soft k).map (addQ (coQ St k))
+  sofp : s.sofp = s0.sofp
+  cond : s.g.cond = s0.g.cond
+  drop : s.g.drop = s0.g.drop
+  re : s0.g.re ≤ s.g.re
+  sof : ∀ e ∈ St, e.sof = HoonMap.get s0.sofp e.o
+  noq : ∀ e ∈ St, e.sof = Option.none → e.Q = []
+  cnt : ∀ e ∈ St, ∀ a, List.count a (dsts e.K) + List.count a (reqRegs e.Q) = List.count a e.need + List.count a e.F
+  rd : ∀ e ∈ St, RdP (· ∈ flattenNeed ned) e.K
+  src : ∀ e ∈ St, ∀ q ∈ e.Q, q.1 ∈ flattenNeed ned
+  nd : (coF St).Nodup
+  fresh : ∀ x ∈ coF St, s0.g.re ≤ x ∧ x < s.g.re
+
+theorem FoldSh.init (ned : Need) (s : GenSf TM) : FoldSh ned s s [] :=
+  ⟨fun k => (map_addB_nil _).symm, fun k => (map_addQ_nil _).symm, rfl, rfl, rfl, Nat.le_refl _,
+    fun _ h => (nomatch h), fun _ h => (nomatch h), fun _ h => (nomatch h), fun _ h => (nomatch h),
+    fun _ h => (nomatch h), List.nodup_nil, fun _ h => (nomatch h)⟩
+
+/-- One call of `+coerce-sure` more. -/
+theorem FoldSh.step {ned : Need} {s0 s s' : GenSf TM} {St : List CoStep} {o : Nat} {need : List Nat}
+    {K : List Pole} {Q : List (Nat × Need × Nat × Nat)} {F : List Nat} (h : FoldSh ned s0 s St)
+    (S : SureSh (coBlk (HoonMap.get s.sofp o) o) (HoonMap.get s.sofp o) s s' K Q F)
+    (hc : ∀ a, List.count a (dsts K) + List.count a (reqRegs Q) = List.count a need + List.count a F)
+    (hr : RdP (· ∈ flattenNeed ned) K) (hq : ∀ q ∈ Q, q.1 ∈ flattenNeed ned) :
+    FoldSh ned s0 s' (⟨o, HoonMap.get s.sofp o, need, K, Q, F⟩ :: St) := by
+  refine ⟨fun k => ?_, fun k => ?_, S.sofp.trans h.sofp, S.cond.trans h.cond, S.drop.trans h.drop,
+    Nat.le_trans h.re S.re, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [S.blocks k, coP_cons, h.blocks k]
+    by_cases hk : k = coBlk (HoonMap.get s.sofp o) o
+    · rw [if_pos hk, if_pos hk.symm, map_addB_addB]
+    · rw [if_neg hk, if_neg (fun e => hk e.symm), List.nil_append]
+  · rw [S.soft k, coQ_cons, h.soft k]
+    by_cases hk : (HoonMap.get s.sofp o).map (·.o) = some k
+    · rw [if_pos hk, if_pos hk, map_addQ_addQ]
+    · rw [if_neg hk, if_neg hk, List.nil_append]
+  · intro e he
+    rcases List.mem_cons.mp he with rfl | he
+    · show HoonMap.get s.sofp o = HoonMap.get s0.sofp o
+      rw [h.sofp]
+    · exact h.sof e he
+  · intro e he
+    rcases List.mem_cons.mp he with rfl | he
+    · exact S.noq
+    · exact h.noq e he
+  · intro e he
+    rcases List.mem_cons.mp he with rfl | he
+    · exact hc
+    · exact h.cnt e he
+  · intro e he
+    rcases List.mem_cons.mp he with rfl | he
+    · exact hr
+    · exact h.rd e he
+  · intro e he
+    rcases List.mem_cons.mp he with rfl | he
+    · exact hq
+    · exact h.src e he
+  · show (coF St ++ F).Nodup
+    refine List.nodup_append.mpr ⟨h.nd, S.nd, fun a ha b hb e => ?_⟩
+    have h1 := (h.fresh a ha).2
+    have h2 := (S.fresh b hb).1
+    omega
+  · intro x hx
+    have hx' : x ∈ coF St ++ F := hx
+    rcases List.mem_append.mp hx' with hx | hx
+    · exact ⟨(h.fresh x hx).1, Nat.lt_of_lt_of_le (h.fresh x hx).2 S.re⟩
+    · exact ⟨Nat.le_trans h.re (S.fresh x hx).1, (S.fresh x hx).2⟩
+
+/-- The entries of a walk as pairs of the label and the registers of the need, the latest first. -/
+def entPairs (es : List (LazyEnt LS)) : List (Nat × List Nat) :=
+  (es.map fun e => (e.o, flattenNeed e.sure.ned)).reverse
+
+/-- The walk over the entries. -/
+theorem walkEntsS_sh {ned : Need} {less : Cape} {s0 : GenSf TM} : ∀ (es : List (LazyEnt LS)) {s s' : GenSf TM}
+    {St : List CoStep} {u : Unit}, walkEntsS (fun o sur => coerceLazyS ned o sur less) es s = some (u, s') →
+    s0.g.drop = false → FoldSh ned s0 s St →
+    ∃ St', FoldSh ned s0 s' (St' ++ St) ∧ St'.map (fun e => (e.o, e.need)) = entPairs es
+  | [], s, s', St, u, h, _, hF => by
+    cases h
+    exact ⟨[], hF, rfl⟩
+  | e :: es, s, s', St, u, h, hd, hF => by
+    unfold walkEntsS at h
+    obtain ⟨u1, s1, e1, h⟩ := coBind h
+    obtain ⟨K, Q, F, S, hc, hr, hq⟩ := coerceLazyS_sh e1 (hF.drop.trans hd)
+    obtain ⟨St', hF', hm⟩ := walkEntsS_sh es h hd (hF.step S hc hr hq)
+    refine ⟨St' ++ [⟨e.o, HoonMap.get s.sofp e.o, flattenNeed e.sure.ned, K, Q, F⟩], ?_, ?_⟩
+    · rw [List.append_assoc]
+      exact hF'
+    · rw [List.map_append, hm]
+      simp [entPairs]
+
+/-- **`+coerce-lazy`** (`coerceLazyLS`) from `s` to `s'` with the registers of `ned`: the steps, the latest
+first, are those of the entries in the reverse of their order and then that of the sure need at `o`. -/
+theorem coerceLazyLS_sh {ned : Need} {less : Cape} {o : Nat} {laz : Lazy LS} {s s' : GenSf TM} {u : Unit}
+    (h : coerceLazyLS ned less o laz s = some (u, s')) (hd : s.g.drop = false) :
+    ∃ St, FoldSh ned s s' St ∧
+      St.map (fun e => (e.o, e.need)) = entPairs laz.ents ++ [(o, flattenNeed laz.sure.ned)] := by
+  unfold coerceLazyLS at h
+  obtain ⟨u1, s1, e1, h⟩ := coBind h
+  obtain ⟨K, Q, F, S, hc, hr, hq⟩ := coerceLazyS_sh e1 hd
+  obtain ⟨St', hF', hm⟩ := walkEntsS_sh laz.ents h hd ((FoldSh.init ned s).step S hc hr hq)
+  exact ⟨_, hF', by rw [List.map_append, hm]; rfl⟩
+
+/-! ## What the steps give per block -/
+
+/-- A sum of counts over a list, term by term. -/
+theorem count_flatMap_le {α : Type} (f g h : α → List Nat) (a : Nat) : ∀ (l : List α),
+    (∀ e ∈ l, List.count a (f e) + List.count a (g e) ≤ List.count a (h e)) →
+    List.count a (l.flatMap f) + List.count a (l.flatMap g) ≤ List.count a (l.flatMap h)
+  | [], _ => Nat.le_refl _
+  | e :: l, hl => by
+    have h1 := hl e List.mem_cons_self
+    have h2 := count_flatMap_le f g h a l fun e he => hl e (List.mem_cons_of_mem _ he)
+    simp only [List.flatMap_cons, List.count_append]
+    omega
+
+/-- All the definitions of the steps: the destinations of the ops and the registers of the requests. -/
+def coD (St : List CoStep) : List Nat := St.flatMap fun e => dsts e.K ++ reqRegs e.Q
+
+theorem dsts_coP (St : List CoStep) (k : Nat) :
+    dsts (coP St k) = St.flatMap fun e => if coBlk e.sof e.o = k then dsts e.K else [] := by
+  induction St with
+  | nil => rfl
+  | cons e St ih =>
+    rw [coP_cons, dsts_append, ih, List.flatMap_cons]
+    by_cases hk : coBlk e.sof e.o = k
+    · rw [if_pos hk, if_pos hk]
+    · rw [if_neg hk, if_neg hk]
+      rfl
+
+theorem reqRegs_coQ (St : List CoStep) (k : Nat) :
+    reqRegs (coQ St k) = St.flatMap fun e => if e.sof.map (·.o) = some k then reqRegs e.Q else [] := by
+  induction St with
+  | nil => rfl
+  | cons e St ih =>
+    rw [coQ_cons, reqRegs_append, ih, List.flatMap_cons]
+    by_cases hk : e.sof.map (·.o) = some k
+    · rw [if_pos hk, if_pos hk]
+    · rw [if_neg hk, if_neg hk]
+      rfl
+
+/-- The ops in front of a block and the requests of a call are among the definitions of the steps, counted. -/
+theorem coD_ops_req (St : List CoStep) (k c a : Nat) :
+    List.count a (dsts (coP St k)) + List.count a (reqRegs (coQ St c)) ≤ List.count a (coD St) := by
+  rw [dsts_coP, reqRegs_coQ]
+  refine count_flatMap_le _ _ _ a St fun e _ => ?_
+  rw [List.count_append]
+  by_cases h1 : coBlk e.sof e.o = k <;> by_cases h2 : e.sof.map (·.o) = some c <;>
+    simp only [if_pos, if_neg, h1, h2, List.count_nil, not_false_eq_true] <;> omega
+
+/-- The ops in front of two blocks are among the definitions of the steps, counted. -/
+theorem coD_ops_ops (St : List CoStep) {k k' : Nat} (hk : k ≠ k') (a : Nat) :
+    List.count a (dsts (coP St k)) + List.count a (dsts (coP St k')) ≤ List.count a (coD St) := by
+  rw [dsts_coP, dsts_coP]
+  refine count_flatMap_le _ _ _ a St fun e _ => ?_
+  rw [List.count_append]
+  by_cases h1 : coBlk e.sof e.o = k
+  · have h2 : ¬ coBlk e.sof e.o = k' := fun h2 => hk (h1.symm.trans h2)
+    rw [if_pos h1, if_neg h2, List.count_nil]
+    omega
+  · by_cases h2 : coBlk e.sof e.o = k'
+    · rw [if_neg h1, if_pos h2, List.count_nil]
+      omega
+    · rw [if_neg h1, if_neg h2, List.count_nil]
+      omega
+
+/-- The requests of two calls are among the definitions of the steps, counted. -/
+theorem coD_req_req (St : List CoStep) {c c' : Nat} (hc : c ≠ c') (a : Nat) :
+    List.count a (reqRegs (coQ St c)) + List.count a (reqRegs (coQ St c')) ≤ List.count a (coD St) := by
+  rw [reqRegs_coQ, reqRegs_coQ]
+  refine count_flatMap_le _ _ _ a St fun e _ => ?_
+  rw [List.count_append]
+  by_cases h1 : e.sof.map (·.o) = some c
+  · have h2 : ¬ e.sof.map (·.o) = some c' := fun h2 => hc (Option.some.inj (h1.symm.trans h2))
+    rw [if_pos h1, if_neg h2, List.count_nil]
+    omega
+  · by_cases h2 : e.sof.map (·.o) = some c'
+    · rw [if_neg h1, if_pos h2, List.count_nil]
+      omega
+    · rw [if_neg h1, if_neg h2, List.count_nil]
+      omega
+
+/-- The definitions of the steps are, counted, the registers of the needs of the entries and the new ones. -/
+theorem FoldSh.count {ned : Need} {s0 s : GenSf TM} : ∀ {St : List CoStep}, FoldSh ned s0 s St → ∀ a,
+    List.count a (coD St) = List.count a (St.flatMap fun e => e.need) + List.count a (coF St) := by
+  intro St h a
+  have key : ∀ (L : List CoStep), (∀ e ∈ L, ∀ a, List.count a (dsts e.K) + List.count a (reqRegs e.Q) =
+      List.count a e.need + List.count a e.F) →
+      List.count a (coD L) = List.count a (L.flatMap fun e => e.need) + List.count a (coF L) := by
+    intro L
+    induction L with
+    | nil => intro _; rfl
+    | cons e L ih =>
+      intro hl
+      have h1 := hl e List.mem_cons_self a
+      have h2 := ih fun e he => hl e (List.mem_cons_of_mem _ he)
+      show List.count a ((dsts e.K ++ reqRegs e.Q) ++ coD L) =
+        List.count a (e.need ++ L.flatMap fun e => e.need) + List.count a (coF L ++ e.F)
+      simp only [List.count_append]
+      omega
+  exact key St h.cnt
+
+/-- The ops in front of a block read a register of `ned` or an earlier destination of the front. -/
+theorem FoldSh.rdP {ned : Need} {s0 s : GenSf TM} {St : List CoStep} (h : FoldSh ned s0 s St) (k : Nat) :
+    RdP (· ∈ flattenNeed ned) (coP St k) := by
+  have key : ∀ (L : List CoStep), (∀ e ∈ L, RdP (· ∈ flattenNeed ned) e.K) →
+      RdP (· ∈ flattenNeed ned) (coP L k) := by
+    intro L
+    induction L with
+    | nil => intro _; trivial
+    | cons e L ih =>
+      intro hl
+      rw [coP_cons]
+      refine RdP.append ?_ (RdP.mono (fun x hx => Or.inr hx) (ih fun e he => hl e (List.mem_cons_of_mem _ he)))
+      by_cases hk : coBlk e.sof e.o = k
+      · rw [if_pos hk]
+        exact hl e List.mem_cons_self
+      · rw [if_neg hk]
+        trivial
+  exact key St h.rd
+
+/-- The source of a request of the steps is a register of `ned`. -/
+theorem FoldSh.srcQ {ned : Need} {s0 s : GenSf TM} {St : List CoStep} (h : FoldSh ned s0 s St) (k : Nat) :
+    ∀ q ∈ coQ St k, q.1 ∈ flattenNeed ned := by
+  intro q hq
+  obtain ⟨e, he, hq⟩ := List.mem_flatMap.mp hq
+  by_cases hk : e.sof.map (·.o) = some k
+  · rw [if_pos hk] at hq
+    exact h.src e he q hq
+  · rw [if_neg hk] at hq
+    cases hq
+
 #print axioms laxOpen_sh
 #print axioms sureLoopS_sh
 #print axioms coerceLazyS_sh
+#print axioms coerceLazyLS_sh
+#print axioms FoldSh.count
+#print axioms coD_ops_ops
 
 end Formalization.SkaModel.Total
