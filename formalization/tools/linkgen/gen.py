@@ -386,7 +386,8 @@ def write_wide(sdir, mod, name, note, out, marks, rows, checked, fuel, nt, nr):
         f.write('theorem tab_u : tab.all (rowU base) = true := %s_u\n\n' % root)
         f.write('/-- **The table passes the test**: every row of the dump passes the walk. -/\n')
         f.write('theorem tab_ok : tabOK (st.vars base) tab fuel base = true := %s_ok\n\n' % root)
-        f.write('theorem tab_cl : tab.all (rowCl (st.vars base) tab fuel base) = true := tabCl_of_tabOK tab_ok\n')
+        f.write('theorem tab_cl : tab.all (rowCl (st.vars base) tab fuel base) = true := tabCl_of_tabOK tab_ok\n\n')
+        f.write('#print axioms tab_u\n#print axioms tab_ok\n')
         f.write(FOOT % name)
     print('wide: tab shards', len(shards), 'row shards', nrs, 'tree nodes', len(defs))
 

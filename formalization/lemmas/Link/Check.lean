@@ -387,9 +387,9 @@ theorem chk_annot :
     obtain ⟨hg2, hfin⟩ := gd_some h
     clear h
     simp only [Bool.and_eq_true] at hg hg2
-    have := Ref.beq_eq hg.1
+    have := Ref.beq_eq hg.1.1
     subst this
-    have := Ref.beq_eq hg.2
+    have := Ref.beq_eq hg.1.2
     subst this
     obtain ⟨e, l1, l2⟩ := arg2_at hS hB hf hc
     obtain ⟨e2, l3, l4⟩ := cell_at hS hB l1 htc

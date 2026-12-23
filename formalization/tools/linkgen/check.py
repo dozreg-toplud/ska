@@ -893,6 +893,10 @@ class Checker:
             if tag == 'mean':
                 if not (is_atom(htag) and NODES[htag] == MEAN) or ex[1] != nx:
                     fail('%mean', 'shape')
+                # the formula of the bell is a cell, taken apart by the store (`chk_mean_cell`, for `Annot.mean`)
+                if is_atom(tail(ex[0])):
+                    fail('%mean', 'the formula of the bell is an atom')
+                FUSED.add(tail(ex[0]))
                 S, cp = self.chk(K, clue, ks[0])
                 # Annot.mean since f92525a7: the trap's product fits the bell's sock, and its head is the bell's formula
                 if S is not VOID:

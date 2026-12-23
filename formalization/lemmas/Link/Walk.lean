@@ -247,7 +247,7 @@ def chk (st : Store) (tab : Tr Row) (n base : Nat) : Cert → K → Ref → Opti
       gd (tc.1.beq (.a tag) && hn.2.beq body)
         ((chk st tab n base p k tc.2).bind fun _ => chk st tab n base q k hn.2)
   | .mean p j q body _, k, f => (st.arg2 11 f).bind fun hn => (st.cell? hn.1).bind fun tc =>
-      (tab.get j).bind fun row => gd (tc.1.beq (.a Tag.mean) && hn.2.beq body)
+      (tab.get j).bind fun row => gd (tc.1.beq (.a Tag.mean) && hn.2.beq body && (st.cell? (.r row.f)).isSome)
         ((chk st tab n base p k tc.2).bind fun S => (K.slotD st [false] S).bind fun G =>
           gd (G.isRef st (.r row.f) && S.le st row.k) (chk st tab n base q k hn.2))
   | .memo j _ body, k, f => (st.arg2 11 f).bind fun hn => (st.cell? hn.1).bind fun tc =>
@@ -854,9 +854,9 @@ theorem chk_prod (n : Nat) :
     obtain ⟨hg2, hfin⟩ := gd_some h
     clear h
     simp only [Bool.and_eq_true] at hg hg2
-    have := Ref.beq_eq hg.1
+    have := Ref.beq_eq hg.1.1
     subst this
-    have := Ref.beq_eq hg.2
+    have := Ref.beq_eq hg.1.2
     subst this
     rw [Store.arg2_sound hC hc, Store.cell?_sound hC htc] at hm
     exact ihq _ _ _ hfin x gul y hx (en_sub (en_inv_n11d hm))
@@ -1029,8 +1029,25 @@ theorem evW (lib : Lib) {n : Nat} {k r : K} {f : Ref} {x1 : Noun} {c1 : Nat}
     Tot lib (st.withVars base x0 c0) k ((st.withVars base x0 c0).val f) r :=
   ev_sound lib (withVars_ok hS hB x0 c0) _ _ _ _ (by rw [(same_withVars st base x0 c0 x1 c1).ev]; exact h)
 
+/-- **The formula of the bell of a `%mean` node is a cell** (track PIL, for FIN's premise of `Annot.mean`): the
+walk asks the store for the parts of the bell's formula. -/
+theorem chk_mean_cell {tab : Tr Row} {n : Nat} (hrw : RowsUnder tab base) {p q : Cert} {j : Nat} {body : Ref}
+    {key : Option Ref} {k r : K} {f : Ref} {row : Row} (hrow : tab.get j = some row)
+    (h : chk (st.withVars base x0 c0) tab n base (.mean p j q body key) k f = some r) :
+    ∃ a c, (bellOf st row).fol = C a c := by
+  simp only [chk] at h
+  obtain ⟨⟨hint, nx⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨⟨tg, clue⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨row', hrow', h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨hg, -⟩ := gd_some h
+  obtain rfl : row = row' := Option.some.inj (hrow.symm.trans hrow')
+  simp only [Bool.and_eq_true] at hg
+  obtain ⟨⟨a, c⟩, e⟩ := Option.isSome_iff_exists.mp hg.2
+  exact ⟨_, _, (cell_at hS hB (show (Ref.r row.f).lt base = true from Nat.blt_eq.mpr (hrw j row hrow).2) e).1⟩
+
 end AtBase
 
+#print axioms chk_mean_cell
 #print axioms Store.Same.chk
 #print axioms chk_prod
 #print axioms claims_mink
