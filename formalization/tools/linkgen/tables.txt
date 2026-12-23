@@ -1,6 +1,5 @@
 # The tables of the generated links (track PIL): NAME MODE | arms of layer one | arms of layer two, in order
 # (a caller after its callees).  Read by tools/linkgen/regen.sh.
-Movable closed | s6/movable/$ | s6/movable/$
 # `+lay-of` (helper k2's entry; an arm of the door that calls the three on the part at slot 31 of its context)
 Lay alone | s6/lay-edit/$ s6/lay-slot/$ s6/lay-join/$ s6/comp/$/lay-of/$ | s6/lay-join/$ s6/lay-slot/$ s6/lay-edit/$ s6/comp/$/lay-of/$
 Lax closed | s6/lax-ord/$ s6/uni-need-ord/$ | s6/uni-need-ord/$ s6/lax-ord/$
@@ -52,7 +51,7 @@ Git alone | s8/knit-anno/$+ s8/patch-prod/$+ s8/mi/gut/$ s8/mi/git/$/^0/$ s8/mi/
 Cg alone | s8/ska-callgraph/$/^0/pop/$ s8/ska-callgraph/$/^0/dirty/$ | s8/ska-callgraph/$/^0/pop/$ s8/ska-callgraph/$/^0/dirty/$
 # helper k2's arms of the collapse of shapes (spec-k2.txt; its table Yc3 with `+laze-to-inter1`): `+need-ord-alloc-regs`
 # is at layer one only (its link is the premise `h_alloc` of `+collapse-shape`; `+shape-collapse` has `h_col`)
-Inter alone | s6/look-ord/$/^0/$/^0/$ s6/look-ord/$/^0/$ s6/looks/$ s6/look-ord/$ s6/axe-in-less-cape/$/^0/$ s6/axe-in-less-cape/$ s6/lax-out/$ s6/inter1-to-inter2/$ s6/sure-of/$ s6/need-to-ordered/$+ s6/uni-need-ord/$+ s6/ways-to-inter1/$+ s6/lazy-to-inter1/$ s6/laze-to-inter1/$ s6/shape-collapse/$ s6/comp/$/need-ord-alloc-regs/$ s6/comp/$/collapse-shape/$+ | s6/look-ord/$/^0/$/^0/$ s6/look-ord/$/^0/$ s6/looks/$ s6/look-ord/$ s6/axe-in-less-cape/$/^0/$ s6/axe-in-less-cape/$ s6/lax-out/$ s6/inter1-to-inter2/$ s6/sure-of/$ s6/need-to-ordered/$ s6/uni-need-ord/$ s6/ways-to-inter1/$ s6/lazy-to-inter1/$ s6/laze-to-inter1/$ s6/shape-collapse/$ s6/comp/$/collapse-shape/$
+Inter alone | s6/movable/$ s6/look-ord/$/^0/$/^0/$ s6/look-ord/$/^0/$ s6/looks/$ s6/look-ord/$ s6/axe-in-less-cape/$/^0/$ s6/axe-in-less-cape/$ s6/lax-out/$ s6/inter1-to-inter2/$ s6/sure-of/$ s6/need-to-ordered/$+ s6/uni-need-ord/$+ s6/ways-to-inter1/$+ s6/lazy-to-inter1/$ s6/laze-to-inter1/$ s6/shape-collapse/$ s6/comp/$/need-ord-alloc-regs/$ s6/comp/$/collapse-shape/$+ s6/comp/$/laze-soft-ok/$/^0/$ s6/comp/$/laze-soft-ok/$ | s6/movable/$ s6/look-ord/$/^0/$/^0/$ s6/look-ord/$/^0/$ s6/looks/$ s6/look-ord/$ s6/axe-in-less-cape/$/^0/$ s6/axe-in-less-cape/$ s6/lax-out/$ s6/inter1-to-inter2/$ s6/sure-of/$ s6/need-to-ordered/$ s6/uni-need-ord/$ s6/ways-to-inter1/$ s6/lazy-to-inter1/$ s6/laze-to-inter1/$ s6/shape-collapse/$ s6/comp/$/collapse-shape/$ s6/comp/$/laze-soft-ok/$/^0/$ s6/comp/$/laze-soft-ok/$
 Rev alone | s8/reverse-bell-graph/$/^0/$/^0/$ s8/reverse-bell-graph/$/^0/$ s8/reverse-bell-graph/$ | s8/reverse-bell-graph/$/^0/$/^0/$ s8/reverse-bell-graph/$/^0/$ s8/reverse-bell-graph/$
 # `+bomb` after its callees (they are proved in table Comp too: a callee's theorem is used inside its file only)
 Bomb alone | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/bomb/$ | s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/bomb/$
@@ -75,7 +74,7 @@ Entry alone | s2/poke/$ s2/poke/$/^0/$ s3/compiled-mono/$ s3/compiled-nary/$ s5/
 # helper k7 (spec-k7.txt): `+copy-tag` at the two-element list the bell knows; its callees are library links
 CopyTag alone | s6/comp/$/copy-tag/$ | s6/comp/$/copy-tag/$
 # helper k7: `+have` of `+eval-finalized`, the trap before its gate (the trap's h0 = the gate's `?<  =(0 axe)`, Hoon 2030)
-Have alone | s8/eval-finalized/$/^0/have/$/^0/$ s8/eval-finalized/$/^0/have/$ | s8/eval-finalized/$/^0/have/$/^0/$ s8/eval-finalized/$/^0/have/$
+Have alone | s8/eval-finalized/$/^0/have/$/^0/$ s8/eval-finalized/$/^0/have/$ s8/eval-finalized/$/^0/$ s8/eval-finalized/$ s6/comp/$/mean-konst/$ | s8/eval-finalized/$/^0/have/$/^0/$ s8/eval-finalized/$/^0/have/$ s8/eval-finalized/$/^0/$ s8/eval-finalized/$ s6/comp/$/mean-konst/$@c
 # helper k6 (spec-k6.txt): `+need-from` (the trap `fromPath`, then the gate), `+axe-in-need`
 NeedFrom alone | s6/comp/$/need-from/$/^0/$ s6/comp/$/need-from/$ | s6/comp/$/need-from/$/^0/$ s6/comp/$/need-from/$
 AxeIn alone | s6/axe-in-need/$/^0/$ s6/axe-in-need/$ | s6/axe-in-need/$/^0/$ s6/axe-in-need/$
@@ -96,3 +95,20 @@ SoftSf alone | s6/gep/$ s6/comp/$/soft-rel/$ s6/comp/$/soft-end/$ s6/comp/$/soft
 # helper k7 (spec-k7.txt): `+prune-callgraph` (the trap, then the gate), `+sweep` of `+ska-callgraph` after `+git-g`
 Prune alone | s8/prune-callgraph/$/^0/$ s8/prune-callgraph/$ | s8/prune-callgraph/$/^0/$ s8/prune-callgraph/$
 Sweep alone | s8/git-g/$ s8/ska-callgraph/$/^0/sweep/$/^0/$ s8/ska-callgraph/$/^0/sweep/$/^1/$ s8/ska-callgraph/$/^0/sweep/$ | s8/git-g/$ s8/ska-callgraph/$/^0/sweep/$/^0/$ s8/ska-callgraph/$/^0/sweep/$/^1/$ s8/ska-callgraph/$/^0/sweep/$
+# RUN TEN, the rows other tracks reported (S/pil/ROWS-INBOX.md), each built alone by its track before it came here.
+# helper k6: `+meet-moves`, `+lazy-bound` (spec-k6.txt)
+MeetMoves alone | s6/comp/$/proxy/$+ s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/meet-moves/$ | s6/comp/$/proxy/$ s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/meet-moves/$
+LazyBound alone | s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/set-tag/$ s6/comp/$/ent-if/$ s6/comp/$/lazy-bound/$ | s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/set-tag/$ s6/comp/$/ent-if/$ s6/comp/$/lazy-bound/$
+# helper k6 + track PG: `+laze-from-sure` (trap `fromOrd`, the gate by the fold key `runIn_l2`), then `+laze-from` (spec-pg.txt)
+LazeFrom alone | s6/comp/$/laze-from-sure/$/^2/$ s6/comp/$/laze-from-sure/$+ s6/comp/$/ent-ne/$ s6/comp/$/laze-from/$/^0/$+ s6/comp/$/laze-from/$ | s6/comp/$/laze-from-sure/$/^2/$ s6/comp/$/laze-from-sure/$ s6/comp/$/ent-ne/$ s6/comp/$/laze-ent-ne/$ s6/comp/$/laze-from/$/^0/$ s6/comp/$/laze-from/$
+# track PS (spec-k3.txt): `+hinted` with `+laze-past`; `+soft-look`
+Hinted alone | s6/hinted/$+ s6/comp/$/laze-past/$ | s6/hinted/$ s6/comp/$/laze-past/$
+SoftLook alone | s6/gep/$ s6/comp/$/soft-look/$ | s6/gep/$ s6/comp/$/soft-look/$
+# track L2M (spec-l2m.txt): eight bells of `+alias`; `+remove-empty-middle` (layer one has two rows more than layer two)
+AliasJ alone | s5/alias/$/^0/rn/$ s5/alias/$/^0/join-reg/$ s5/alias/$/^0/param-info/$/^0/$ s5/alias/$/^0/param-info/$ s5/alias/$/^0/join-info/$/^0/$ s5/alias/$/^0/join-info/$ s5/alias/$/^0/join-imms/$/^0/$ s5/alias/$/^0/join-imms/$ | s5/alias/$/^0/rn/$ s5/alias/$/^0/join-reg/$ s5/alias/$/^0/param-info/$/^0/$ s5/alias/$/^0/param-info/$ s5/alias/$/^0/join-info/$/^0/$ s5/alias/$/^0/join-info/$ s5/alias/$/^0/join-imms/$/^0/$ s5/alias/$/^0/join-imms/$
+Middle alone | s5/remove-empty-middle/$/^2/rewrite-hop/$/^0/$ s5/remove-empty-middle/$/^2/rewrite-hop/$/^1/$ s5/remove-empty-middle/$/^2/rewrite-hop/$/^2/$ s5/remove-empty-middle/$/^2/rewrite-hop/$ s5/remove-empty-middle/$/^2/rewrite-jump/$ s5/remove-empty-middle/$/^2/$/^0/$ s5/remove-empty-middle/$/^2/$ s7/jmp-regs/$ s7/get-regs/$ s5/remove-empty-middle/$/^1/$/^0/$ s5/remove-empty-middle/$/^1/$/^1/$ s5/remove-empty-middle/$/^1/$ s5/remove-empty-middle/$ | s5/remove-empty-middle/$/^2/rewrite-hop/$/^0/$ s5/remove-empty-middle/$/^2/rewrite-hop/$/^1/$ s5/remove-empty-middle/$/^2/rewrite-hop/$/^2/$ s5/remove-empty-middle/$/^2/rewrite-hop/$ s5/remove-empty-middle/$/^2/rewrite-jump/$ s5/remove-empty-middle/$/^2/$/^0/$ s5/remove-empty-middle/$/^2/$ s7/jmp-regs/$ s7/get-regs/$ s5/remove-empty-middle/$/^1/$/^0/$ s5/remove-empty-middle/$/^1/$/^1/$
+# helper k11 (spec-k7.txt): `+laze-copy` with its two gates; `+cole-match`, four bells
+LazeCopy alone | s6/uni-need-ord/$+ s6/comp/$/ent-ne/$ s6/comp/$/laze-copy/$/^1/$ s6/comp/$/laze-copy/$/^3/$ s6/comp/$/laze-copy/$ | s6/uni-need-ord/$ s6/comp/$/laze-ent-ne/$ s6/comp/$/laze-copy/$/^1/$ s6/comp/$/laze-copy/$/^3/$ s6/comp/$/laze-copy/$
+ColeMatch alone | s8/cole-match/$/^0/$/^0/$/^0/$ s8/cole-match/$/^0/$/^0/$ s8/cole-match/$/^0/$ s8/cole-match/$+ | s8/cole-match/$/^0/$/^0/$/^0/$ s8/cole-match/$/^0/$/^0/$ s8/cole-match/$/^0/$ s8/cole-match/$
+# helper k12 (k5's entry): `+nomm-size`
+Size alone | s6/nomm-size/$/^0/$ s6/nomm-size/$ | s6/nomm-size/$/^0/$ s6/nomm-size/$
