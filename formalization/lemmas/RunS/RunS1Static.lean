@@ -7,8 +7,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # `S1All` under the statics (route J2)
 
 Track RN1, run forty-one, 2026-12-23.  `S1All need s1 nex` (track FIN, `lemmas/Fin/FinSoftPre.lean`) is everything
-the fold over `+coerce-lazy` takes of the state behind `+run`: eleven fields, each a theorem of `+run` that is read
-off the closure (`closesPA`) and so took `CodeOK`, `EnvOK`, `SureRead` beside the class.  None of the eleven names
+the fold over `+coerce-lazy` takes of the state behind `+run`: thirteen fields, each a theorem of `+run` that is read
+off the closure (`closesPA`) and so took `CodeOK`, `EnvOK`, `SureRead` beside the class.  None of the thirteen names
 the code table or a run, and the walk does not read the table.  Here: `S1All` under THE STATICS, by `s1All_of_cls`
 at the empty table (`lemmas/RunS/RunEmptyTable.lean`):
 
@@ -32,7 +32,7 @@ set_option linter.unusedVariables false
 
 variable {gul : Noun}
 
-/-- **`S1All` under the statics**: every one of the eleven facts of the state behind `+run`, with no premise on
+/-- **`S1All` under the statics**: every one of the thirteen facts of the state behind `+run`, with no premise on
 the code table but (SOUND) of `snd` at the empty one. -/
 theorem s1All_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env snd)

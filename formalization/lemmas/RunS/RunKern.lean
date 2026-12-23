@@ -689,7 +689,7 @@ theorem kern_gate (r o : Nat) (v : Noun) :
     have hg' : ({ g1 with cond := g.cond } : Gen TM) = g1 := by rw [← hc1]
     refine ⟨⟨whole, fun _ => [], rfl, by rw [hg', hg1]; exact Prep.re g _ hre1, fun _ _ => by rw [hc1],
       fun _ _ h => Or.inl (by rw [hc1] at h; exact h), fun _ p hp => (by cases hp), fun _ _ => rfl, ?_,
-      fun _ p hp => (by cases hp)⟩,
+      fun _ p hp => (by cases hp), ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl (by rw [hc1] at h; exact h)⟩⟩,
       Nat.lt_of_lt_of_le hrk hre1, by rw [hc1]; exact hcrk⟩
     intro x
     by_cases hxo : x = oL
@@ -789,9 +789,21 @@ theorem kern_gate (r o : Nat) (v : Noun) :
       refine renPole_id _ p fun x hx => ?_
       have := hreg1 x (hlreg p hp x hx)
       exact hfix x (by omega) this.2.1
-    refine ⟨⟨whole, at1 oL (ops ++ lop), rfl,
-      (((hPre0.trans hPa).trans hPre).trans (hP4.recond g.cond)).of_eq (fun x => by
-        simp only [at1]; split <;> simp), ?_, ?_, ?_, ?_, ?_, ?_⟩,
+    -- (CEL), track W: the ops of the looks hold no split, those of `+kern-need` are guarded among themselves
+    have hF : FrontCel g g' :=
+      (((FrontCel.ofBlocks (g := g) (g' := g1) (by rw [hg1])).trans
+        (frontCel_addOps ha (OpsCel.of_noSplit (sureRequireLook_noSplit h1)))).trans
+        (FrontCel.ofBlocks (g := ga) (g' := g3) (by rw [hg3, hg2]))).trans
+        (frontCel_addOps h4 (kernNeed_cel (r := src) (ned := ned') h3 hnd'
+          (fun x hx => by have := (hned x hx).1; omega)).1)
+    have hP0 := (((hPre0.trans hPa).trans hPre).trans (hP4.recond g.cond)).of_eq (K' := at1 oL (ops ++ lop))
+      (fun x => by simp only [at1]; split <;> simp)
+    refine ⟨⟨whole, at1 oL (ops ++ lop), rfl, hP0, ?_, ?_, ?_, ?_, ?_, ?_,
+      ⟨hF.opsCel hP0 rfl, fun k e hk => by
+        rw [hc4] at hk
+        rcases hcn k e hk with h' | ⟨_, _, _, e1, _⟩
+        · exact Or.inl h'
+        · exact Or.inr (by rw [e1, hc4, hco r (by omega)]; exact hcrk)⟩⟩,
       by omega, by rw [hc4, hco r (by omega)]; exact hcrk⟩
     rotate_left 5
     · intro x p hp d hd

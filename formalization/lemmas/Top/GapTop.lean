@@ -234,8 +234,8 @@ theorem fullTop
     -- OWED, owner RN1 (the walk at mono `&`; carried by TOT's `walkPre_of_rest`): three fields of `PreOpt` left
     -- (`proxy`, `view`, `cel`).
     (hW : Total.WalkPreRest)
-    -- OWED, owner RN1 (the walk at mono `|`; carried by TOT's `walkPreN_of_rest`): five fields of `PreOptN` left
-    -- (`proxy`, `args`, `view`, `psrc`, `cel`).
+    -- OWED, owner RN1 (the walk at mono `|`; carried by TOT's `walkPreN_of_rest`): four fields of `PreOptN` left
+    -- (`proxy`, `view`, `psrc`, `cel`; `args` is `run_args_static` since 2026-12-23).
     (hWN : Total.WalkPreNRest) :
     Ska.Full :=
   Assembly.full_of (gapTop B A0 softSpot hd0 hpm hW hWN) Assembly.cueLink
