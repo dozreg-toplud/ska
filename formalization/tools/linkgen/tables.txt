@@ -6,3 +6,4 @@ Lax closed | s6/lax-ord/$ s6/uni-need-ord/$ | s6/uni-need-ord/$ s6/lax-ord/$
 AddOps alone | s6/comp/$/add-ops/$ | s6/comp/$/add-ops/$
 Emit alone | s6/comp/$/emir/$ s6/comp/$/emit/$ | s6/comp/$/emir/$ s6/comp/$/emit/$
 Must alone | s6/comp/$/must/$ | s6/comp/$/must/$
+LaxWhole closed | s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ | s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$

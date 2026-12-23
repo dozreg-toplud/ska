@@ -10,6 +10,7 @@ import lemmas.Link.Gen.Lax.L2
 import lemmas.Link.Gen.AddOps.L2
 import lemmas.Link.Gen.Emit.L2
 import lemmas.Link.Gen.Must.L2
+import lemmas.Link.Gen.LaxWhole.L2
 
 /-! # Track PIL: every module that the track makes build on the common head
 
