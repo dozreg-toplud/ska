@@ -89,6 +89,9 @@ DOOR_HYPS = ['(hrun : g.drop = false)']
 # is about a `Gen` (the fact of a pure callee, the `.call` theorem) writes the type as `Gen (Compiler.TreapMap ..)`
 # and is left as it is.
 SF_SIMPS = ['liftS', 'genSfNoun', 'softFrame']
+# the budget of the script's tail on a goal that still holds a run, in thousands of heartbeats (`l2_tail`); the key
+# `tail` of an entry gives another
+TAIL_BUDGET = 25000
 def sfy(l):
     if 'Compiler.TreapMap' in l: return l
     l = l.replace('Gen (TreapMap Hoon.mugF)', 'GenSf (TreapMap Hoon.mugF)')
@@ -1586,8 +1589,10 @@ def main():
                 '  all_goals (try l2_norm [%s])' % ex if not (sp.get('partial') or door or trap) else None,
                 '  all_goals (try rw [%s_run lib _ _ (by den_fit)])' % t,
                 '  all_goals (try l2_simp [%s])' % sl,
-
-                '  all_goals (try (repeat\' split) <;> simp_all [%s])' % ', '.join(x for x in simps[1 + len(rownomm) + len(folds):]),
+                # THE TAIL: for what the loop leaves behind a finished run.  `l2_tail N` is `try` with a budget of N
+                # thousand heartbeats where the goal still holds a run (the loop stopped before its end): unbounded,
+                # `simp_all` took 14 GB there before any error message (lemmas/Link/L2Base.lean)
+                '  all_goals (l2_tail %d ((repeat\' split) <;> simp_all [%s]))' % (sp.get('tail', TAIL_BUDGET), ', '.join(x for x in simps[1 + len(rownomm) + len(folds):])),
                 '  all_goals (try grind)', '']
         steps = [x for x in steps if x is not None]
         if True:
