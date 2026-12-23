@@ -506,7 +506,7 @@ theorem StOK_grow {s s' : GenSf TM} (h : StOK s) (hd : s'.g.drop = false) (hbo :
           | none => rw [hx'] at hk; cases hk
           | some b' =>
             rcases hb x b' hx' with h1 | ⟨⟨h2, _⟩, _⟩
-            · rw [hx] at h1; cases h1; exact ⟨b, rfl, rfl, rfl⟩
+            · rw [hx] at h1; cases h1; exact ⟨[], rfl⟩
             · exact absurd (h.lab x b hx).1 (Nat.not_lt.2 h2))
         (fun x b hx hn => by
           cases ht : HoonMap.get s'.g.tags x with

@@ -508,7 +508,8 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
                 rcases hr with hr | ⟨hk0, rfl⟩
                 · exact hok.ned_lt o c hc r hr
                 · exact (hok.soft.regs o c hc).2 hk0
-              omega) (fun o c _ b hb => hb)),
+              omega) (fun o c _ b hb => hb)
+        (he := fun o c _ _ ep _ _ b hx hn => ⟨⟨[], hx⟩, hn⟩)),
     ?_, ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
