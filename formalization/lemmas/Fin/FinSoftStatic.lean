@@ -1,5 +1,6 @@
 import lemmas.RunS.RunS1Static
 import lemmas.Fin.FinEnvC
+import lemmas.Fin.FinEnvSure
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -23,6 +24,9 @@ What is here:
 * `softPre'` (THEOREM): `SoftPre'`.
 * `softPre_of_stat` (THEOREM): `Total.SoftPre` itself from the two premises at every environment, code table and
   nomm that have the statics of `SoftPre`.
+* `Drv.envStat_envOf` (THEOREM): `EnvStat` of the driver's environment `Drv.envOf T scc ml top c` at the flags
+  `sndOf T.code`, from the two decidable facts of the driver's state that `Drv.envOK_envOf` takes (every need of
+  `needOf` has no `%lax` and its bell no `%void` sock; every `sure` of a bell with a need has no `%lax`).
 
 Neither of the two premises follows from the statics that `Total.SoftPre` has today (`SofOK`, `Hinted`, `Called`,
 `Axis10`, the run, `PreOptN`): `SofOK` is the converse direction of `EnvStat.sof`, and nothing there speaks of
@@ -94,8 +98,21 @@ theorem softPre_of_stat
     Total.SoftPre :=
   softPre_of_static (s1Static_of_stat hE)
 
+/-- **`EnvStat` of the driver's environment**, from the two decidable facts of the driver's state (the static
+half of `Drv.envOK_envOf`, `lemmas/Fin/FinEnvSure.lean`: no (PURE), no (SURE-READ)). -/
+theorem Drv.envStat_envOf (T : Drv.Tab) (scc : List Bell) (ml top : Drv.Tbl NeedOrd) (c : Drv.Cache)
+    (hnd : ∀ b ned, Drv.needOf T scc ml top c b = some ned → ordNoLax ned = true ∧ b.less ≠ Sock.void)
+    (hsl : ∀ b ned, Drv.needOf T scc ml top c b = some ned → sureNoLax (Drv.sureOf T c b) = true) :
+    EnvStat (Drv.envOf T scc ml top c) (Comp.sndOf T.code) where
+  sof := Drv.sofTestS_sof _ _ _
+  nolax := fun b ned h => (hnd b ned h).1
+  sofThis := fun nom p q b => Drv.sofTestS_this _ _ _ nom p q b
+  surNoLax := hsl
+  bell := fun b ned h => (hnd b ned h).2
+
 end Formalization.SkaModel.RunSpec
 
+#print axioms Formalization.SkaModel.RunSpec.Drv.envStat_envOf
 #print axioms Formalization.SkaModel.RunSpec.s1All_env
 #print axioms Formalization.SkaModel.RunSpec.softPre'
 #print axioms Formalization.SkaModel.RunSpec.softPre_of_stat
