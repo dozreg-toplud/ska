@@ -17,6 +17,7 @@ import lemmas.Link.Mold.ColeGate
 import lemmas.Link.Mold.CopyLazy
 import lemmas.Link.Mold.EachImm
 import lemmas.Link.Mold.EvalFin
+import lemmas.Link.Mold.ForkNeed
 import lemmas.Link.Mold.FromSure
 import lemmas.Link.Mold.Goal
 import lemmas.Link.Mold.Graph
