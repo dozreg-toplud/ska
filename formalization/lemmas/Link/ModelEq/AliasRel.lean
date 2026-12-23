@@ -7,9 +7,9 @@ import lemmas.Ska.OptAliasPerm
 The twin (`lemmas/Link/ModelEq/AliasT.lean`) holds maps, sets and jugs where the model
 (`lemmas/Ska/OptAliasModel.lean`) holds functions and lists.  The relations, container by container:
 
-* `SetOf s l`: the set has the members of the list (`hed-of`, `tel-of`, the sets of the two jugs).  A set with
+* `NSetOf s l`: the set has the members of the list (`hed-of`, `tel-of`, the sets of the two jugs).  A set with
   the members of `l` IS `Treap.silt l` (`Treap.ext`), so its root is the model's choice `pickT M l`
-  (`SetOf.root`), and it is `~` exactly when `l = []` (`SetOf.nonempty`).
+  (`NSetOf.root`), and it is `~` exactly when `l = []` (`NSetOf.nonempty`).
 * `RegOf x y`: an `info-reg` of the twin against the model's.  It is `InfoEq` of `lemmas/Ska/OptAliasPerm.lean`
   read on the twin: `is-cell` and the units EQUAL, `hed-of` / `tel-of` the same members, and `is-loob ∨ ?=([~ ?]
   has-imm)` equal.  NOT `is-loob` itself: `join-info` returns an equal subtree as it is where the model joins
@@ -60,12 +60,12 @@ theorem optUnit_ext {o o' : Option Unit} (h : o = some () ↔ o' = some ()) : o 
 /-! ## Sets -/
 
 /-- The set has the members of the list. -/
-def SetOf (s : M Nat Unit) (l : List Nat) : Prop := ∀ x, Treap.get s x = some () ↔ x ∈ l
+def NSetOf (s : M Nat Unit) (l : List Nat) : Prop := ∀ x, Treap.get s x = some () ↔ x ∈ l
 
-theorem SetOf.empty : SetOf (Treap.empty : M Nat Unit) [] := fun x => by simp [Treap.get_empty]
+theorem NSetOf.empty : NSetOf (Treap.empty : M Nat Unit) [] := fun x => by simp [Treap.get_empty]
 
-theorem SetOf.put {s : M Nat Unit} {l : List Nat} (h : SetOf s l) (d : Nat) :
-    SetOf (Treap.put s d ()) (insN l d) := by
+theorem NSetOf.put {s : M Nat Unit} {l : List Nat} (h : NSetOf s l) (d : Nat) :
+    NSetOf (Treap.put s d ()) (insN l d) := by
   intro x
   rw [Treap.get_put]
   unfold insN
@@ -74,7 +74,7 @@ theorem SetOf.put {s : M Nat Unit} {l : List Nat} (h : SetOf s l) (d : Nat) :
     by_cases hm : x ∈ l <;> simp [hm]
   · by_cases hm : d ∈ l <;> simp [hm, e, h x]
 
-theorem SetOf.single (a : Nat) : SetOf (Treap.put (Treap.empty : M Nat Unit) a ()) [a] := by
+theorem NSetOf.single (a : Nat) : NSetOf (Treap.put (Treap.empty : M Nat Unit) a ()) [a] := by
   intro x
   rw [Treap.get_put, Treap.get_empty]
   by_cases e : x = a <;> simp [e]
@@ -92,23 +92,23 @@ theorem get_silt_fold' (k : Nat) : ∀ (l : List Nat) (acc : M Nat Unit),
     · simp [e]
 
 /-- The set of a list has its members. -/
-theorem setOf_silt (l : List Nat) : SetOf (Treap.silt l : M Nat Unit) l := by
+theorem setOf_silt (l : List Nat) : NSetOf (Treap.silt l : M Nat Unit) l := by
   intro k
   unfold Treap.silt
   rw [get_silt_fold' k l Treap.empty, Treap.get_empty]
   simp
 
 /-- A set with the members of `l` IS the set of `l`. -/
-theorem SetOf.eq_silt {s : M Nat Unit} {l : List Nat} (h : SetOf s l) : s = Treap.silt l :=
+theorem NSetOf.eq_silt {s : M Nat Unit} {l : List Nat} (h : NSetOf s l) : s = Treap.silt l :=
   Treap.ext _ _ fun k => optUnit_ext (by rw [h k, setOf_silt l k])
 
 /-- **The root of a set with the members of `l` is the model's choice.** -/
-theorem SetOf.root {s : M Nat Unit} {l : List Nat} (h : SetOf s l) : rootOf s = pickT M l := by
+theorem NSetOf.root {s : M Nat Unit} {l : List Nat} (h : NSetOf s l) : rootOf s = pickT M l := by
   rw [h.eq_silt]
   rfl
 
 /-- A set is not `~` exactly when the list is not empty. -/
-theorem SetOf.nonempty {s : M Nat Unit} {l : List Nat} (h : SetOf s l) :
+theorem NSetOf.nonempty {s : M Nat Unit} {l : List Nat} (h : NSetOf s l) :
     (!(Treap.tap s).isEmpty) = true ↔ l ≠ [] := by
   rw [Bool.not_eq_true', ← Bool.not_eq_true, List.isEmpty_iff]
   constructor
@@ -154,8 +154,8 @@ theorem get_intFold (b : M Nat Unit) (k : Nat) : ∀ (L : List (Nat × Unit)) (a
       · simp [e]
 
 /-- **`+int:in`** against the filter. -/
-theorem SetOf.int {a b : M Nat Unit} {l m : List Nat} (ha : SetOf a l) (hb : SetOf b m) :
-    SetOf (intIn a b) (l.filter (· ∈ m)) := by
+theorem NSetOf.int {a b : M Nat Unit} {l m : List Nat} (ha : NSetOf a l) (hb : NSetOf b m) :
+    NSetOf (intIn a b) (l.filter (· ∈ m)) := by
   intro k
   unfold intIn
   rw [get_intFold, Treap.get_empty, Treap.mem_tap, ha k, hb k, List.mem_filter]
@@ -178,8 +178,8 @@ theorem has_intIn (a b : M Nat Unit) (k : Nat) :
 structure RegOf (x : InfoRegT M) (y : InfoReg) : Prop where
   cell : x.isCell = y.isCell
   loob : (x.isLoob || x.loobImm) = y.loobC
-  hed : SetOf x.hedOf y.hedOf
-  tel : SetOf x.telOf y.telOf
+  hed : NSetOf x.hedOf y.hedOf
+  tel : NSetOf x.telOf y.telOf
   hasHed : x.hasHed = y.hasHed
   hasTel : x.hasTel = y.hasTel
   decOf : x.decOf = y.decOf
@@ -188,8 +188,8 @@ structure RegOf (x : InfoRegT M) (y : InfoReg) : Prop where
 theorem RegOf.bunt : RegOf (InfoRegT.bunt : InfoRegT M) {} where
   cell := rfl
   loob := rfl
-  hed := SetOf.empty
-  tel := SetOf.empty
+  hed := NSetOf.empty
+  tel := NSetOf.empty
   hasHed := rfl
   hasTel := rfl
   decOf := rfl
@@ -280,8 +280,8 @@ theorem RegOf.join {a b : InfoRegT M} {a' b' : InfoReg} (ha : RegOf a a') (hb : 
     · simp
     · obtain ⟨h1, h2⟩ := joinRegT_loobImm hl
       simp [h1, h2]
-  hed := SetOf.int ha.hed hb.hed
-  tel := SetOf.int ha.tel hb.tel
+  hed := NSetOf.int ha.hed hb.hed
+  tel := NSetOf.int ha.tel hb.tel
   hasHed := by simp [joinRegT, joinReg, ha.hasHed, hb.hasHed]
   hasTel := by simp [joinRegT, joinReg, ha.hasTel, hb.hasTel]
   decOf := by simp [joinRegT, joinReg, ha.decOf, hb.decOf]
@@ -301,14 +301,14 @@ theorem RegOf.infoEq {x : InfoRegT M} {y z : InfoReg} (h1 : RegOf x y) (h2 : Reg
 /-! ## Maps -/
 
 /-- A map against a partial function, key by key. -/
-def MapRel {α β : Type} (R : α → β → Prop) (m : Map α) (f : Nat → Option β) : Prop :=
+def MapFn {α β : Type} (R : α → β → Prop) (m : Map α) (f : Nat → Option β) : Prop :=
   ∀ k, OptRel R (HoonMap.get m k) (f k)
 
-theorem MapRel.empty {α β : Type} (R : α → β → Prop) : MapRel R (HoonMap.empty : Map α) (fun _ => none) :=
+theorem MapFn.empty {α β : Type} (R : α → β → Prop) : MapFn R (HoonMap.empty : Map α) (fun _ => none) :=
   fun k => by rw [HoonMap.get_empty]; trivial
 
-theorem MapRel.put {α β : Type} {R : α → β → Prop} {m : Map α} {f : Nat → Option β} (h : MapRel R m f) (k : Nat)
-    {x : α} {y : β} (hx : R x y) : MapRel R (HoonMap.put m k x) (updA f k (some y)) := by
+theorem MapFn.put {α β : Type} {R : α → β → Prop} {m : Map α} {f : Nat → Option β} (h : MapFn R m f) (k : Nat)
+    {x : α} {y : β} (hx : R x y) : MapFn R (HoonMap.put m k x) (updA f k (some y)) := by
   intro k'
   rw [HoonMap.get_put]
   unfold updA
@@ -317,14 +317,14 @@ theorem MapRel.put {α β : Type} {R : α → β → Prop} {m : Map α} {f : Nat
   · rw [if_neg e, if_neg e]; exact h k'
 
 /-- **A map of facts against the model's function.** -/
-abbrev InfoOf (m : Map (InfoRegT M)) (f : AInfo) : Prop := MapRel RegOf m f
+abbrev InfoOf (m : Map (InfoRegT M)) (f : AInfo) : Prop := MapFn RegOf m f
 
 /-- `+jab:by` on a map of facts. -/
 theorem InfoOf.jab {m : Map (InfoRegT M)} {f : AInfo} (h : InfoOf m f) (k : Nat) {g : InfoRegT M → InfoRegT M}
     {g' : InfoReg → InfoReg} (hg : ∀ x y, RegOf x y → RegOf (g x) (g' y)) :
     OptRel InfoOf (jabT m k g) (jabA f k g') := by
   unfold jabT jabA
-  exact OptRel.map (h k) fun x y hxy => MapRel.put h k (hg x y hxy)
+  exact OptRel.map (h k) fun x y hxy => MapFn.put h k (hg x y hxy)
 
 /-- `InfoOf` is closed under `AInfoEq` on the model's side. -/
 theorem InfoOf.rightEq {m : Map (InfoRegT M)} {f f' : AInfo} (h : InfoOf m f) (e : AInfoEq f f') : InfoOf m f' :=
@@ -352,13 +352,13 @@ theorem OldOf.fn {m : Map Nat} {f : Nat → Nat} (h : OldOf m f) : rnT m = f := 
 
 /-- **A jug against the model's function of lists**: under every key the set has the members of the list. -/
 def JugOf {κ : Type} [DecidableEq κ] [TKey κ] (J : M κ (M Nat Unit)) (f : κ → List Nat) : Prop :=
-  ∀ n, SetOf (getJu J n) (f n)
+  ∀ n, NSetOf (getJu J n) (f n)
 
 theorem JugOf.empty {κ : Type} [DecidableEq κ] [TKey κ] : JugOf (Treap.empty : M κ (M Nat Unit)) (fun _ => []) := by
   intro n
   have e : getJu (Treap.empty : M κ (M Nat Unit)) n = Treap.empty := by simp [getJu, Treap.get_empty]
   rw [e]
-  exact SetOf.empty
+  exact NSetOf.empty
 
 /-- `+put:ju`. -/
 theorem JugOf.put {κ : Type} [DecidableEq κ] [TKey κ] {J : M κ (M Nat Unit)} {f : κ → List Nat} (h : JugOf J f)
@@ -507,3 +507,8 @@ structure BRel (st : ABodyT Map M) (st' : ABody) : Prop where
 
 end Link
 end Formalization
+
+#print axioms Formalization.Link.RegOf.join
+#print axioms Formalization.Link.JoinLaw.rel
+#print axioms Formalization.Link.JoinImmsLaw.rel
+#print axioms Formalization.Link.JugOf.del

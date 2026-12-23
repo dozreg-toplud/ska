@@ -169,7 +169,7 @@ theorem aliasFinB_rel {old : Map Nat} {old' : Nat → Nat} {loc : Map (InfoRegT 
 
 /-- **The facts at the start of a block**, on the same list of predecessors. -/
 theorem aliasStartT_rel {ji : Map (InfoRegT M) → Map (InfoRegT M) → Map (InfoRegT M)} (hji : JoinLaw ji)
-    {info : Map (Map (InfoRegT M))} {g : AGen Map} (hi : MapRel InfoOf info g.info) (hb : BrzInv g) (o : Nat)
+    {info : Map (Map (InfoRegT M))} {g : AGen Map} (hi : MapFn InfoOf info g.info) (hb : BrzInv g) (o : Nat)
     (pre : List Nat) : OptRel InfoOf (aliasStartT ji info g.new o pre) (aliasStart g o pre) := by
   cases pre with
   | nil => simp only [aliasStartT, aliasStart]; trivial
@@ -242,7 +242,7 @@ theorem aliasStartT_rel {ji : Map (InfoRegT M) → Map (InfoRegT M) → Map (Inf
 
 /-- **The immediates at the start of a block**, on the same list of predecessors. -/
 theorem aliasStartImmsT_rel {jm : M Noun (M Nat Unit) → M Noun (M Nat Unit) → M Noun (M Nat Unit)}
-    (hjm : JoinImmsLaw jm) {imms : Map (M Noun (M Nat Unit))} {g : AGen Map} (hi : MapRel JugOf imms g.imms)
+    (hjm : JoinImmsLaw jm) {imms : Map (M Noun (M Nat Unit))} {g : AGen Map} (hi : MapFn JugOf imms g.imms)
     (pre : List Nat) : OptRel JugOf (aliasStartImmsT jm imms pre) (aliasStartImms g pre) := by
   cases pre with
   | nil => exact JugOf.empty
@@ -272,7 +272,7 @@ theorem entryInfoT_rel (nargs : Nat) : InfoOf (entryInfoT nargs : Map (InfoRegT 
 
 /-! ## The parameter loop -/
 
-theorem aliasInT_rel {info : Map (Map (InfoRegT M))} {g : AGen Map} (hi : MapRel InfoOf info g.info)
+theorem aliasInT_rel {info : Map (Map (InfoRegT M))} {g : AGen Map} (hi : MapFn InfoOf info g.info)
     (e : Nat × List (Option Nat)) : OptRel (OptRel RegOf) (aliasInT info e) (aliasIn g e) := by
   obtain ⟨p, l⟩ := e
   rcases l with _ | ⟨(_ | u), l⟩
@@ -328,10 +328,10 @@ theorem paramInfoT_rel {ins : List (Option (InfoRegT M))} {ins' : List (Option I
       rw [if_pos c, if_pos c']; exact hj
     · have c' : ¬ (x' :: t').length = ins'.length := fun c' => c (by rw [hfl, c', hl])
       rw [if_neg c, if_neg c']
-      exact ⟨hj.cell, hj.loob, SetOf.empty, SetOf.empty, rfl, rfl, rfl, hj.hasImm⟩
+      exact ⟨hj.cell, hj.loob, NSetOf.empty, NSetOf.empty, rfl, rfl, rfl, hj.hasImm⟩
 
 /-- **The parameter loop** on the same edges: the parameters as they are, and related facts. -/
-theorem aliasParsB_rel {info : Map (Map (InfoRegT M))} {g : AGen Map} (hi : MapRel InfoOf info g.info) :
+theorem aliasParsB_rel {info : Map (Map (InfoRegT M))} {g : AGen Map} (hi : MapFn InfoOf info g.info) :
     ∀ (ps out : List Nat) (edges : List (Nat × List (Option Nat))) {loc : Map (InfoRegT M)} {loc' : AInfo},
       InfoOf loc loc' →
       OptRel (fun (r : List Nat × Map (InfoRegT M)) (l' : AInfo) => r.1 = out.reverse ++ ps ∧ InfoOf r.2 l')
@@ -343,7 +343,7 @@ theorem aliasParsB_rel {info : Map (Map (InfoRegT M))} {g : AGen Map} (hi : MapR
     simp only [aliasParsB, aliasPars]
     refine OptRel.bind (mapM_rel (aliasInT_rel hi) edges) fun ins ins' hins => ?_
     have ih := aliasParsB_rel hi ps (x :: out) (edges.map fun e => (e.1, e.2.tail))
-      (MapRel.put h x (paramInfoT_rel hins))
+      (MapFn.put h x (paramInfoT_rel hins))
     refine ih.mono fun r l' hr => ⟨?_, hr.2⟩
     rw [hr.1]; simp
 

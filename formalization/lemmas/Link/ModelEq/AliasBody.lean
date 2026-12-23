@@ -36,7 +36,7 @@ theorem loobImm_eq {x : InfoRegT M} {y : InfoReg} (h : x.hasImm = y.hasImm) : x.
 
 /-- `RegOf` from EQUAL `is-loob` (a fact as the twin and the model write it). -/
 theorem RegOf.mk' {x : InfoRegT M} {y : InfoReg} (cell : x.isCell = y.isCell) (isLoob : x.isLoob = y.isLoob)
-    (hed : SetOf x.hedOf y.hedOf) (tel : SetOf x.telOf y.telOf) (hasHed : x.hasHed = y.hasHed)
+    (hed : NSetOf x.hedOf y.hedOf) (tel : NSetOf x.telOf y.telOf) (hasHed : x.hasHed = y.hasHed)
     (hasTel : x.hasTel = y.hasTel) (decOf : x.decOf = y.decOf) (hasImm : x.hasImm = y.hasImm) : RegOf x y :=
   ⟨cell, by unfold InfoReg.loobC; rw [isLoob, loobImm_eq hasImm], hed, tel, hasHed, hasTel, decOf, hasImm⟩
 
@@ -80,18 +80,18 @@ theorem RegOf.addTel {x : InfoRegT M} {y : InfoReg} (h : RegOf x y) (d : Nat) :
 /-! ## One op -/
 
 /-- The same op kept or dropped, and related states. -/
-def OpR (r : Option Pole × ABodyT Map M) (r' : Option Pole × ABody) : Prop := r.1 = r'.1 ∧ BRel r.2 r'.2
+def AOpR (r : Option Pole × ABodyT Map M) (r' : Option Pole × ABody) : Prop := r.1 = r'.1 ∧ BRel r.2 r'.2
 
 /-- **One op of the body on the twin against the model.** -/
 theorem aliasOpB_rel {st : ABodyT Map M} {st' : ABody} (h : BRel st st') (op : Pole) :
-    OptRel OpR (aliasOpB st op) (aliasOp (pickT M) st' op) := by
+    OptRel AOpR (aliasOpB st op) (aliasOp (pickT M) st' op) := by
   cases op with
   | imm n d =>
     simp only [aliasOpB, aliasOp]
     have hs := h.imml n
     by_cases hl : st'.imml n = []
     · rw [if_neg (fun hc => hs.nonempty.1 hc hl), if_neg (fun hc => hc hl)]
-      exact ⟨rfl, ⟨h.old, MapRel.put h.loc d (RegOf.mk' rfl rfl SetOf.empty SetOf.empty rfl rfl rfl rfl),
+      exact ⟨rfl, ⟨h.old, MapFn.put h.loc d (RegOf.mk' rfl rfl NSetOf.empty NSetOf.empty rfl rfl rfl rfl),
         h.imml.put n d⟩⟩
     · rw [if_pos (hs.nonempty.2 hl), if_pos hl, hs.root]
       exact ⟨rfl, ⟨h.old.put _ _, h.loc, h.imml⟩⟩
@@ -105,17 +105,17 @@ theorem aliasOpB_rel {st : ABodyT Map M} {st' : ABody} (h : BRel st st') (op : P
     cases ai'.decOf with
     | some x => exact ⟨rfl, ⟨h.old.put _ _, h.loc, h.imml⟩⟩
     | none =>
-      exact OptRel.map (InfoOf.jab (MapRel.put h.loc d RegOf.bunt) _ fun x y hxy => hxy.setDecOf d)
+      exact OptRel.map (InfoOf.jab (MapFn.put h.loc d RegOf.bunt) _ fun x y hxy => hxy.setDecOf d)
         fun l l' hl => ⟨rfl, ⟨h.old, hl, h.imml⟩⟩
   | con hh t d =>
     simp only [aliasOpB, aliasOp, h.old.fn]
     refine OptRel.bind (h.loc _) fun hi hi' hhi => ?_
     refine OptRel.bind (h.loc _) fun ti ti' hti => ?_
-    have hI := SetOf.int (RegOf.hed hhi) (RegOf.tel hti)
+    have hI := NSetOf.int (RegOf.hed hhi) (RegOf.tel hti)
     by_cases hl : hi'.hedOf.filter (· ∈ ti'.telOf) = []
     · rw [if_neg (fun hc => hI.nonempty.1 hc hl), if_neg (fun hc => hc hl)]
-      refine OptRel.bind (InfoOf.jab (MapRel.put h.loc d
-        (RegOf.mk' rfl rfl SetOf.empty SetOf.empty rfl rfl rfl rfl)) _ fun x y hxy => hxy.addHed d)
+      refine OptRel.bind (InfoOf.jab (MapFn.put h.loc d
+        (RegOf.mk' rfl rfl NSetOf.empty NSetOf.empty rfl rfl rfl rfl)) _ fun x y hxy => hxy.addHed d)
         fun l1 l1' hl1 => ?_
       exact OptRel.map (InfoOf.jab hl1 _ fun x y hxy => hxy.addTel d)
         fun l2 l2' hl2 => ⟨rfl, ⟨h.old, hl2, h.imml⟩⟩
@@ -128,8 +128,8 @@ theorem aliasOpB_rel {st : ABodyT Map M} {st' : ABody} (h : BRel st st') (op : P
     cases ai'.hasHed with
     | some x => exact ⟨rfl, ⟨h.old.put _ _, h.loc, h.imml⟩⟩
     | none =>
-      exact OptRel.map (InfoOf.jab (MapRel.put h.loc d
-        (RegOf.mk' rfl rfl (SetOf.single _) SetOf.empty rfl rfl rfl rfl)) _ fun x y hxy => hxy.setHasHed d)
+      exact OptRel.map (InfoOf.jab (MapFn.put h.loc d
+        (RegOf.mk' rfl rfl (NSetOf.single _) NSetOf.empty rfl rfl rfl rfl)) _ fun x y hxy => hxy.setHasHed d)
         fun l l' hl => ⟨rfl, ⟨h.old, hl, h.imml⟩⟩
   | tal s d =>
     simp only [aliasOpB, aliasOp, h.old.fn]
@@ -138,8 +138,8 @@ theorem aliasOpB_rel {st : ABodyT Map M} {st' : ABody} (h : BRel st st') (op : P
     cases ai'.hasTel with
     | some x => exact ⟨rfl, ⟨h.old.put _ _, h.loc, h.imml⟩⟩
     | none =>
-      exact OptRel.map (InfoOf.jab (MapRel.put h.loc d
-        (RegOf.mk' rfl rfl SetOf.empty (SetOf.single _) rfl rfl rfl rfl)) _ fun x y hxy => hxy.setHasTel d)
+      exact OptRel.map (InfoOf.jab (MapFn.put h.loc d
+        (RegOf.mk' rfl rfl NSetOf.empty (NSetOf.single _) rfl rfl rfl rfl)) _ fun x y hxy => hxy.setHasTel d)
         fun l l' hl => ⟨rfl, ⟨h.old, hl, h.imml⟩⟩
   | cel p =>
     simp only [aliasOpB, aliasOp, h.old.fn]
@@ -186,28 +186,28 @@ theorem aliasOpB_rel {st : ABodyT Map M} {st' : ABody} (h : BRel st st') (op : P
   | hce n f => exact ⟨rfl, h⟩
   | spy e p d =>
     simp only [aliasOpB, aliasOp, h.old.fn]
-    exact ⟨rfl, ⟨h.old, MapRel.put h.loc d RegOf.bunt, h.imml⟩⟩
+    exact ⟨rfl, ⟨h.old, MapFn.put h.loc d RegOf.bunt, h.imml⟩⟩
   | nok u f d =>
     simp only [aliasOpB, aliasOp, h.old.fn]
-    exact ⟨rfl, ⟨h.old, MapRel.put h.loc d RegOf.bunt, h.imml⟩⟩
+    exact ⟨rfl, ⟨h.old, MapFn.put h.loc d RegOf.bunt, h.imml⟩⟩
   | cal a v d =>
     simp only [aliasOpB, aliasOp, h.old.fn]
-    exact ⟨rfl, ⟨h.old, MapRel.put h.loc d RegOf.bunt, h.imml⟩⟩
+    exact ⟨rfl, ⟨h.old, MapFn.put h.loc d RegOf.bunt, h.imml⟩⟩
   | caf a v d n =>
     simp only [aliasOpB, aliasOp, h.old.fn]
-    exact ⟨rfl, ⟨h.old, MapRel.put h.loc d RegOf.bunt, h.imml⟩⟩
+    exact ⟨rfl, ⟨h.old, MapFn.put h.loc d RegOf.bunt, h.imml⟩⟩
   | cam a v d k =>
     simp only [aliasOpB, aliasOp, h.old.fn]
-    exact ⟨rfl, ⟨h.old, MapRel.put h.loc d RegOf.bunt, h.imml⟩⟩
+    exact ⟨rfl, ⟨h.old, MapFn.put h.loc d RegOf.bunt, h.imml⟩⟩
   | csl a s d =>
     simp only [aliasOpB, aliasOp, h.old.fn]
-    exact ⟨rfl, ⟨h.old, MapRel.put h.loc d RegOf.bunt, h.imml⟩⟩
+    exact ⟨rfl, ⟨h.old, MapFn.put h.loc d RegOf.bunt, h.imml⟩⟩
   | csf a s d n =>
     simp only [aliasOpB, aliasOp, h.old.fn]
-    exact ⟨rfl, ⟨h.old, MapRel.put h.loc d RegOf.bunt, h.imml⟩⟩
+    exact ⟨rfl, ⟨h.old, MapFn.put h.loc d RegOf.bunt, h.imml⟩⟩
   | csm a s d k =>
     simp only [aliasOpB, aliasOp, h.old.fn]
-    exact ⟨rfl, ⟨h.old, MapRel.put h.loc d RegOf.bunt, h.imml⟩⟩
+    exact ⟨rfl, ⟨h.old, MapFn.put h.loc d RegOf.bunt, h.imml⟩⟩
 
 /-! ## The body -/
 
