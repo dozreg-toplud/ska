@@ -61,3 +61,12 @@ s10/so/knit | Pill.so.knit.battery | simp | soKnit_l2
 s10/so/purr | Pill.so.purr.battery | simp | soPurr_l2
 s10/so/pull | Pill.so.pull.battery | rw | soPull_l2 lib _ _ _ _ _ (by assumption)
 s10/so/darn | Pill.so.darn.battery | rw | soDarn_l2 lib _ _ _ _ _ _ (by assumption)
+# The rest of `+ca` (lemmas/Link/Lib/Ca.lean), context the pill's core of `+ca` (`C ca.battery Pill.lib`).
+s10/ca/app | Pill.ca.app.battery | simp | caApp_l2
+s10/ca/int | Pill.ca.int.battery | simp | caInt_l2
+s10/ca/uni | Pill.ca.uni.battery | simp | caUni_l2
+s10/ca/lack | Pill.ca.lack.battery | simp | caLack_l2
+s10/ca/yea | Pill.ca.yea.battery | simp | caYea_l2
+s10/ca/dif | Pill.ca.dif.battery | rw | caDif_l2 lib _ _ _ _ _ (by assumption)
+s10/ca/pat | Pill.ca.pat.battery | rw | caPat_l2 lib _ _ _ _ _ (by assumption)
+s10/ca/lot | Pill.ca.lot.battery | rw | caLot_l2 lib _ _ _ _ _ (by assumption)
