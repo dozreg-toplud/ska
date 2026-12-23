@@ -5,8 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The view of the walk: the kit of the sites, first part (track V, run four, 2026-12-23; step A, a pure move)
 
-The theorems of `RunViewOf.lean`, `RunViewOfArg.lean`, `RunViewOfKit.lean` that a site of the walk needs, VERBATIM
-(but `renFin_tgt`, whose proof named `getJmps_ren` of `lemmas/Total/PreGraph.lean`: the one rewrite is inline).
+The theorems of `RunViewOf.lean`, `RunViewOfArg.lean`, `RunViewOfKit.lean` that a site of the walk needs, VERBATIM.
 Those three files keep the end derivations and the kit of (RAW-ONCE), which need `lemmas/Total`.
 
 `#print axioms` at the end.
@@ -59,7 +58,7 @@ def ViewOf (G : BG) (bl : TM Blob) : Prop :=
 
 theorem renFin_tgt {u : Nat → Nat} {f : Termin} {j : Jmp} (hj : j ∈ getJmps (renFin u f)) :
     j.there ∈ finTargets f := by
-  rw [show getJmps (renFin u f) = (getJmps f).map (renJmp u) from by cases f <;> rfl] at hj
+  rw [getJmps_ren] at hj
   obtain ⟨j0, hj0, rfl⟩ := List.mem_map.1 hj
   show j0.there ∈ finTargets f
   exact getJmps_tgtV hj0
