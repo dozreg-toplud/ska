@@ -1,4 +1,4 @@
-import lemmas.Link.Lib.All
+import lemmas.Link.Mold.LookSet
 import lemmas.Ska.PokeJets
 
 /-!
@@ -48,9 +48,57 @@ theorem putJu_bell (lib : Lib) (a : FinMap Bell (FinMap Bell Unit)) (k v : Bell)
       ju.put.battery = some (Tone.zero (FinMap.toNoun FinMap.setNoun (putJu a k v))) :=
   putJuT_l2 lib a k v gul tr
 
+/-! ## The bunt of the mold `bell` in the sample of the inner gate
+
+The gate `|=([c=bell acc=_acc] ..)` is built with the bunt of `bell`, which the Nock makes by the mold `+$  bell` on its
+own default sample `[[1 0] 0 0]`; `+rep:in` overwrites it.  What is needed is that the mold returns. -/
+
+/-- The Nock of `+$  bell` (`Pill.ident_mold.battery`), written out. -/
+def bellMold : Noun := C (A 8) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 11) (C (A 0) (A 7)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 26)) (C (A 0) (A 27)))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))
+
+/-- The arm of `+$  sock`, written out. -/
+def sockArm : Noun := C (A 8) (C (C (A 1) (C (A 1) (A 0))) (C (C (A 1) (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 10) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 0) (A 13))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 6)) (C (A 1) (A 1684631414)))) (C (C (A 1) (A 1684631414)) (C (A 0) (A 0)))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))))) (C (A 0) (A 1))))
+
+/-- The arm of `+$  cape`, written out. -/
+def capeArm : Noun := C (A 8) (C (C (A 1) (A 1)) (C (C (A 1) (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 10) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 10) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 6)))) (C (C (A 1) (A 1)) (C (A 0) (A 0))))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))))) (C (A 0) (A 1))))
+
+/-- `[[1 0] 0 0]`. -/
+abbrev bellBunt : Noun := C (C (A 1) (A 0)) (C (A 0) (A 0))
+
+theorem bellMold_eq : ident_mold.battery = bellMold := by kernel_rfl
+
+theorem bell_bunt_nock {y z : Noun} (hy : slot? 7 y = some z) (h10 : slot? 10 z = some capeArm)
+    (h11 : slot? 11 z = some sockArm) : nock (C bellMold (C bellBunt y)) bellMold = some bellBunt := by
+  simp [nock_exec, bellMold, sockArm, capeArm, hy, h10, h11]
+
+/-- **The bunt of `bell`**, from the two arms of the core at slot 15 of `ctx` (slot 7 of its slot 3). -/
+theorem bell_bunt (lib : Lib) {ctx z z2 : Noun} (hc : slot? 15 ctx = some z) (h11 : slot? 11 z = some sockArm)
+    (hc' : slot? 15 ctx = some z2) (h10 : slot? 10 z2 = some capeArm) :
+    ∃ y, slot? 3 ctx = some y ∧ ∀ (gul : Noun) (tr : Trace),
+      minkR lib gul tr (C ident_mold.battery (C bellBunt y)) ident_mold.battery = some (Tone.zero bellBunt) := by
+  obtain rfl : z = z2 := by rw [hc] at hc'; exact Option.some.inj hc'
+  rcases ctx with _ | ⟨a, y⟩
+  · simp [nock_exec] at hc
+  · refine ⟨y, by simp [nock_exec], fun gul tr => ?_⟩
+    have hy : slot? 7 y = some z := by
+      rcases y with _ | ⟨b, _ | ⟨c, d⟩⟩ <;> simp_all [nock_exec]
+    rw [bellMold_eq]
+    exact minkR_of_nock lib gul tr (bell_bunt_nock hy h10 h11)
+
+/-- The empty jug, as the bunt of the accumulator. -/
+theorem jug_empty_noun : FinMap.toNoun FinMap.setNoun (Treap.empty : FinMap Bell (FinMap Bell Unit)) = A 0 := by
+  show (FinMap.empty : FinMap Bell (FinMap Bell Unit)).toNoun FinMap.setNoun = A 0
+  unfold FinMap.toNoun
+  generalize (FinMap.empty : FinMap Bell (FinMap Bell Unit)).supp = l
+  induction l with
+  | nil => rfl
+  | cons k l ih => simpa [List.foldl, FinMap.step, FinMap.empty] using ih
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.revStep_fold
 #print axioms Formalization.Link.reverseGraph_fold
 #print axioms Formalization.Link.putJu_bell
+#print axioms Formalization.Link.bell_bunt
+#print axioms Formalization.Link.jug_empty_noun
