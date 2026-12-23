@@ -39,6 +39,9 @@ MOLDS = {
     '(lest pole)': ('List Pole', '(listNoun Pole.toNoun {})', ['listNoun', 'listNoun_map', 'listNoun_map_append', 'Pole.toNoun', 'Tag.mov', 'Tag.imm']),
     'need': ('Need', '(needNoun {})', ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
     '(pair @uvre $>(?(%both %this) need))': ('Nat × Need', '(C (A {0}.1) (needNoun {0}.2))', ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+    '[need (list pole)]': ('Need × List Pole', '(C (needNoun {0}.1) (listNoun Pole.toNoun {0}.2))',
+                           ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax',
+                            'listNoun', 'Pole.toNoun', 'Tag.mov', 'Tag.imm']),
     '[need need]': ('Need × Need', '(C (needNoun {0}.1) (needNoun {0}.2))', ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
     # the product `^+  gen` of an arm of the door `+comp`: the model returns no value, the state is the product
     'gen': ('Unit', None, []),
@@ -63,7 +66,13 @@ DECS = {
 # per arm, what the defaults do not give: model (the function), imports, recursive (default True),
 # again (the Hoon recurses where the model does not, as `$(a b, b a)`: layer one is applied again),
 # partial (the model returns an Option: the theorem is stated where it returns), extra (simp lemmas),
-# pre (tactic lines before the script: the facts about callees outside the table)
+# pre (tactic lines before the script: the facts about callees outside the table),
+# opaque (the model is not opened: the arm only calls its trap, whose theorem speaks of the same model call),
+# trap (THE ARM IS A TRAP `|-` THAT CALLS `$`, a bell of its own in the dump with no gate header: `of` = the gate
+#   it stands in, `frame` = the variables pushed between the gate's core and the trap's battery, innermost first,
+#   with their molds, `res` = the mold of the product; `call` = the model call on those variables.  The theorem is
+#   by the induction of the model (`fun_induction`), stated in the CALL FORM with `gen` and the nouns quantified
+#   inside, so that an induction hypothesis serves at the `gen` an earlier call returned: `l2_rec`.)
 SPEC = {
     's6/movable/$': dict(),
     's6/lay-join/$': dict(),
@@ -90,6 +99,15 @@ SPEC = {
     # the first arm through CLAIMS (layer one needs what `+add-ops` and `+must-at` return); `+lax-parts` is inlined
     's6/comp/$/split-need/$': dict(door=True, recursive=False, cases='ned', inline=['re'], extra=['laxPartsOps'], keeps=True,
                                   hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+    # KIND (a), a recursive door arm: the trap of `+copy-need-make-ops` (`=/ l`, `=/ r`, `=| ops`, `|-`), which
+    # recurses twice with `gen` threaded between the calls; `+lax-parts`, `+cons-need` and `re` are inlined
+    's6/comp/$/copy-need-make-ops/$/^0/$': dict(door=True, model='copyNeed', call='copyNeed l r ops', inline=['re'],
+                                               extra=['consNeed', 'laxParts_fold'], keeps=True,
+                                               trap=dict(of='s6/comp/$/copy-need-make-ops/$', res='[need (list pole)]',
+                                                         frame=[('ops', '(list pole)'), ('r', 'need'), ('l', 'need')]),
+                                               hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+    's6/comp/$/copy-need-make-ops/$': dict(door=True, recursive=False, opaque=True, model='copyNeed', call='copyNeed first second []',
+                                          hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 }
 IMPORTS = ['lemmas.Link.L2Base', 'lemmas.Link.Molds', 'lemmas.Link.MoldsGen', 'lemmas.Link.StdLib',
            'lemmas.Run.Model.Ska.CompTop', 'lemmas.Compiler.Axes', 'lemmas.Hoon.Layer1', 'lemmas.Ska.Sock']
@@ -214,7 +232,17 @@ def main():
         j = int(m.group(1))
         if 'def fol%d ' % j not in links:
             out += ['/-- The Nock of `%s`. -/' % arm, 'def fol%d : Noun := st.env %s.row.f' % (j, q), '']
-        args, res = hoon_header(short)
+        trap = sp.get('trap')
+        if trap:
+            # a trap: no gate header; its variables and their molds are the frame of SPEC
+            gq = '«%s»' % trap['of']
+            m = re.search(r'theorem %s\.at : tab\.get (\d+) = ' % re.escape(gq), links)
+            if not m: sys.exit('no row of the gate ' + trap['of'])
+            gj = int(m.group(1))
+            short = trap['of'][:-2].split('/')[-1] + '-trap'
+            args, res = list(trap['frame']), ('gen', trap['res'])
+        else:
+            args, res = hoon_header(short)
         model = sp.get('model', camel(short))
         tys = [MOLDS[mo] for (_, mo) in args]
         rty = MOLDS[res[1]] if isinstance(res, tuple) else MOLDS[res]
@@ -243,7 +271,7 @@ def main():
         sl = ', '.join(simps)
         t = short.replace('-', '_')
         out += ['/-- What the bell of `%s` knows of the context of its gate. -/' % arm,
-                'abbrev %s_ctxK : K := K.slotP st [true, true] %s.row.k' % (t, q), '',
+                'abbrev %s_ctxK : K := K.slotP st [%s] %s.row.k' % (t, ', '.join(['true'] * (len(args) + 3 if trap else 2)), q), '',
                 'theorem %s_fol : st.env %s.row.f = fol%d := by kernel_rfl' % (t, q, j), '',
                 'theorem %s_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st %s.row.k x) :' % (t, q),
                 '    minkR lib gul t x fol%d = nommG lib gul t x %s.nomm := %s_fol ▸ %s.run lib gul t hx' % (j, q, t, q), '']
@@ -261,23 +289,45 @@ def main():
         nommtxt = links
         thm = '«%s».l2' % name
         thms.append(thm)
-        out += ['l2_timed "%s" in' % arm,
-                '/-- **Layer two of `+%s`** (generated): on the gate with the sample `[%s]`, the Nock of the pill is `%s`. -/'
-                % (short, ' '.join(a for a, _ in args), model),
-                'theorem %s (lib : Lib) %s (hctx : den st %s_ctxK %s) %s%s :' % (thm, DOOR_BINDERS if door else '{ctx : Noun}', t, ctx, binders, ''.join(' ' + h for h in (DOOR_HYPS if door else []) + sp.get('hyps', []))),
-                '    ' + concl + ' := by']
-        out += ['  ' + l for l in sp.get('pre', [])]
+        Gty = 'Gen (TreapMap Hoon.mugF)'
+        if trap:
+            if not door: sys.exit('a trap outside the door: not generated yet (%s)' % arm)
+            # the mode of `gen` through the recursion, for `l2_drops` at the `gen` a recursive call returned
+            if sp.get('keeps'):
+                out += ['instance «%s».keeps %s : KeepsDrop (%s : CM (TreapMap Hoon.mugF) _) := by' % (name, binders, call0),
+                        '  fun_induction %s <;> keeps_drop' % call0, '']
+            xs = ['x_' + a for a, _ in args]
+            subj = 'C fol%d (C sam %s)' % (gj, ctx)
+            for x in reversed(xs): subj = 'C %s (%s)' % (x, subj)
+            out += ['l2_timed "%s" in' % arm,
+                    '/-- **Layer two of the trap of `+%s`** (generated), in the call form: on the trap with the variables `%s`'
+                    % (trap['of'][:-2].split('/')[-1], ' '.join(a for a, _ in args)),
+                    'any nouns that are their encodings, under the gate of row %d, the Nock of the pill is `%s`. -/' % (gj, model),
+                    'theorem %s (lib : Lib) {bat pay fr sam : Noun} %s%s :' % (thm, binders, ''.join(' ' + h for h in sp.get('hyps', []))),
+                    '    ∀ (g : %s) (rs : (%s) × %s) (%s : Noun),' % (Gty, rty[0], Gty, ' '.join(xs)),
+                    '      den st %s_ctxK %s → g.drop = false → %s = some rs →' % (t, ctx, call),
+                    '      %s →' % ' → '.join('%s = %s' % (x, ty[1].format(a)) for x, (a, _), ty in zip(xs, args, tys)),
+                    '      ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (%s)) fol%d' % (j, subj, j),
+                    '        = some (Tone.zero (C %s (genNoun rs.2 fr))) := by' % rty[1].format('rs.1')]
+        else:
+            out += ['l2_timed "%s" in' % arm,
+                    '/-- **Layer two of `+%s`** (generated): on the gate with the sample `[%s]`, the Nock of the pill is `%s`. -/'
+                    % (short, ' '.join(a for a, _ in args), model),
+                    'theorem %s (lib : Lib) %s (hctx : den st %s_ctxK %s) %s%s :' % (thm, DOOR_BINDERS if door else '{ctx : Noun}', t, ctx, binders, ''.join(' ' + h for h in (DOOR_HYPS if door else []) + sp.get('hyps', []))),
+                    '    ' + concl + ' := by']
+        # the facts about the callees: tactic lines; in a trap they stand after the induction (they read `hctx`)
+        pre = list(sp.get('pre', []))
         facts = []
         for cj, cn in re.findall(r'/-- the formula of row (\d+): (\S+) -/', links):
             if cn in STDLIB and int(cj) in called_rows(links, '%s.nomm' % q):
-                out += ['  ' + l.format(j=cj) for l in STDLIB[cn]]
+                pre += [l.format(j=cj) for l in STDLIB[cn]]
                 facts.append(STDFACT[cn].format(j=cj))
         decsimps = []; rwfacts = []
         callees = called_rows(links, '%s.nomm' % q)
         for (cj, hn, lines_, ds, nargs) in done:
             if cj not in callees: continue
             if ds == 'typed': lines_ = lines_[1 if door else 0]
-            out += ['  ' + l for l in lines_]
+            pre += lines_
             if ds == 'typed':
                 pass        # used as a hypothesis (the `*` of every simp); named in a simp set it would rewrite itself away
             elif ds == 'door':
@@ -286,7 +336,18 @@ def main():
             else:
                 rwfacts.append((hn, nargs))
                 decsimps += [x for x in ds if x not in decsimps]
-        if sp.get('recursive', True):
+        if trap:
+            hx = ['hx_' + a for a, _ in args]
+            out += ['  fun_induction %s <;> intro g rs %s hctx hrun he %s gul tr <;> subst %s' % (call0, ' '.join(xs), ' '.join(hx), ' '.join(hx))]
+            if pre:
+                out += ['  all_goals ('] + ['    ' + l for l in pre[:-1]] + ['    ' + pre[-1] + ')']
+        else:
+            out += ['  ' + l for l in pre]
+        if trap:
+            pass
+        elif sp.get('opaque'):
+            out += ['  intros']
+        elif sp.get('recursive', True):
             out += ['  fun_induction %s <;> intros' % call]
         else:
             # `cases`: the model is a `match` on this argument with calls in a row inside a branch (the facts of
@@ -328,16 +389,33 @@ def main():
             # a callee of this file: its fact on nouns, by `rw` (the side goals: the nouns are encodings)
             dd = 'simp [%s]' % ', '.join(decsimps + simps[1 + len(rownomm) + len(folds):])
             for x in stdrw: alts.append('(rw [%s])' % x)
+            if trap:
+                encs_ = []
+                for ty in tys:
+                    encs_ += [x for x in ty[2] if x not in encs_]
+                alts.append('(l2_rec (first | assumption | den_door | rfl | (simp [%s]; done)))' % ', '.join(encs_ + ['genNoun_fold', 'blob_fold']))
             for hn, nargs in rwfacts:
                 alts.append('(rw [%s %s %s])' % (hn, ' '.join(['_'] * nargs), ' '.join(['(by %s)' % dd] * nargs)))
             alts.append('(l2_peek <;> (try l2_norm [%s]) <;> try l2_simp [%s])' % (ex, sl))
+            # a read of the context that the bell knows to be there and no hypothesis names
+            alts.append('l2_ctx')
             # the Hoon recurses where the model does not (`$(a b, b a)`): layer one again
             if sp.get('again'): alts.append('(rw [%s_run lib _ _ (by den_fit)])' % t)
             alts.append('l2_split_if')
             steps[i:i] = ['  l2_rounds %d (any_goals (first | %s))' % (sp.get('rounds', 40), ' | '.join(alts))]
         out += [x for x in steps if x is not None]
         # the fact of this arm for the callers after it in the file: on nouns that are encodings
-        if door:
+        if trap:
+            # the theorem is its own call form; the model's hypothesis stands before the equations of the nouns
+            encs = []
+            for ty in tys:
+                encs += [x for x in ty[2] if x not in encs]
+            hy = sp.get('hyps', [])
+            use = '%s lib %s %s _ _ %s (by den_door) (by first | rfl | assumption) (by assumption) %s' % (
+                thm, ' '.join('_' for _ in args), ' '.join('(by first | assumption | (simp [nock_exec, *]; done))' for _ in hy),
+                ' '.join('_' for _ in args), ' '.join('(by first | rfl | (simp [%s]; done))' % ', '.join(encs + ['genNoun_fold', 'blob_fold']) for _ in args))
+            done.append((j, thm, [], 'door', use))
+        elif door:
             # THE CALL FORM, for the callers after it in the file: the sample is any noun equal to the encoding (a
             # caller's script may have opened the encoder), the arguments are read off the model's hypothesis.
             # A caller uses it by `rw`, with no local copy (a `simp .. at *` would rewrite a local copy).
