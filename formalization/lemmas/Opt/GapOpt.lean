@@ -1,6 +1,7 @@
 import lemmas.Opt.GapStatic
 import lemmas.Opt.CelLazy
 import lemmas.Opt.CelMono
+import lemmas.Total.WalkPreNRest
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -76,7 +77,7 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     (hpm : Assembly.PokeModel (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
     (hls : Assembly.LibSlam libT) (hlf : Assembly.LibFormat libT) (hmf : Assembly.MookFormat libT)
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
-    (hW : WalkPre) (hWN : WalkPreN)
+    (hW : WalkPre) (hWN : Total.WalkPreNRest)
     (hRG : RetGapS3)
     (hNC : NaryCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hMC : MonoCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
@@ -84,6 +85,7 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
       (InvOf B (fun st => InvGL (M := M) (H := H) libT
         (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ StaticX st)) :=
+  have hWN := Total.walkPreN_of_rest hWN
   gapGXL B A0 hd0 hpm hls hlf hmf hhe hrf hW hWN hRG hNC hMC
     (pokeKeepsStatic A0 hrf hW hWN hRG _)
     (fun st r q p st' hx hp => fastKeepsQM (armsI A0 env fold frozen) rfl _ hx hp)
