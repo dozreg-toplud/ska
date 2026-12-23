@@ -82,8 +82,9 @@ theorem optOK_keeps_brU {s s' : Straight TM} (h : Total.OptOK s) (hk : BrU s.blo
     (ho : Total.optArm Total.passesH s = some s') : Keeps s s' := by
   obtain ⟨ρ, L, hI, hJ, hR⟩ := h
   obtain ⟨F, sf, h⟩ := optArm_some ho
-  exact optimize_keeps_brU (P := Total.passesH sf) Total.pickH_mem (by rw [passesH_eq]) (by rw [passesH_eq])
-    (by rw [passesH_eq]) hAl (dInvR_of_totU hJ hk) h
+  rw [passesH_eq] at h
+  exact optimize_keeps ((driverHypU_of (P := ⟨aliasM Total.pickH, trimTraceHints, switchChains sf⟩)
+    Total.pickH_mem rfl rfl rfl hAl).guard rfl KeepsB.refl) (dInvR_of_totU hJ hk) h
 
 /-- **`OptIn` of a straight with the input invariant of the totality track and the bracket.** -/
 theorem optIn_of_ok {s : Straight TM} (h : Total.OptOK s) (hk : Bracketed s.blocks) : OptIn s.blocks := by

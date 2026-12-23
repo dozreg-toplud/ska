@@ -1,4 +1,5 @@
 import lemmas.Opt.GapStatic
+import lemmas.Opt.GuardDriver
 import lemmas.Opt.CelLazy
 import lemmas.Opt.CelMono
 import lemmas.Total.WalkPreNRest
@@ -17,9 +18,11 @@ and the way from them to `CacheOpt`).
 
 **`gapOpt`** is `gapGXL` at this `X`: its hypothesis list has no `hO`, no `FinishOpt`, no soft return (FIN's
 `softRetX_all` from `SoftPre`, `WalkPreN` and the named `RetGapS3`) and no `GhostKeeps`, but the pieces under them:
-`KeepsCache` alone (NAMED, not proved, a statement at the states of the pokes; the pair `BrPrem` / `AliasBrU` that
-stood in its place for some hours of 2026-12-23 was rolled back in run four: `AliasBrU` is FALSE, the witness is in
-its doc comment in `lemmas/Ska/OptBrUDriver.lean`).  `soundOpt` is the same instance of `soundGXL`.  `SoftPre` is no binder since
+**`KeepsCache` (BR) is no binder since run six**: it is the theorem `keepsCache` (`lemmas/Opt/GuardDriver.lean`),
+with no premise, since the eighth Hoon round made `+trim-trace-hints` check the bracket of its input (the pair
+`BrPrem` / `AliasBrU` that stood in its place for some hours of 2026-12-23 was rolled back in run four: `AliasBrU`
+is FALSE, the witness is in its doc comment in `lemmas/Ska/OptBrUDriver.lean`).  `soundOpt` is the same instance of
+`soundGXL`.  `SoftPre` is no binder since
 2026-12-23: it is FIN's theorem `RunSpec.softPre` (`lemmas/Fin/FinSoftStatic.lean`).  **`CelMember` is no binder
 since run three**: it is `celMember hWN` (`lemmas/Opt/CelLazy.lean`: `CelLazy` from the walk field `cel` of
 `PreOptN` and the fronts of `+coerce-lazy`, `PesCel` from the state invariant of `+coerce-soft`).  **`CelMono` is no
@@ -71,8 +74,7 @@ theorem soundOpt (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.R
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN)
     (hW : WalkPre) (hWN : WalkPreN) (hRG : RetGapS3)
     (hNF : NaryCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hMF : MonoCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
+    (hMF : MonoCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (fun st => InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧
         StaticX st) :=
@@ -83,7 +85,7 @@ theorem soundOpt (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.R
   soundGXL A0 hrf hW hWN hRG hNC hMC
     (pokeKeepsStatic A0 hrf hW hWN hRG _)
     (optStepGXL A0 hrf hW hWN hRG hNC hMC
-      (pokeKeepsStatic A0 hrf hW hWN hRG _) (cacheOpt_static hK))
+      (pokeKeepsStatic A0 hrf hW hWN hRG _) (cacheOpt_static keepsCache))
 
 /-- **`Assembly.Gap` of the instance at `InvGL` and `StaticX`**: FIN's `gapGXL` (`lemmas/Fin/FinGapJ.lean`) with
 the distance (OPT) opened into its named pieces.  No `hO`, no `FinishOpt`, no soft return: the binder list is the
@@ -96,8 +98,7 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest)
     (hRG : RetGapS3)
     (hNF : NaryCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hMF : MonoCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
+    (hMF : MonoCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
       (InvOf B (fun st => InvGL (M := M) (H := H) libT
         (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ StaticX st)) :=
@@ -112,7 +113,7 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     (fun st r q p st' hx hp => fastKeepsQM (armsI A0 env fold frozen) rfl _ hx hp)
     (invQM_emptyN _ _ libT hot)
     (optStepGXL A0 hrf hW hWN hRG hNC hMC
-      (pokeKeepsStatic A0 hrf hW hWN hRG _) (cacheOpt_static hK))
+      (pokeKeepsStatic A0 hrf hW hWN hRG _) (cacheOpt_static keepsCache))
 
 end QRetO
 

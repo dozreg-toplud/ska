@@ -9,11 +9,13 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 The poke model of `lemmas/Total` answers with `optArm passesH` of the straight in the cache
 (`lemmas/Total/PokeFuel.lean`, `OptPasses.lean`): the fuelled driver `Opt.optimizeF` at the passes
-`passesH sfuel = ⟨aliasM pickH, trimTraceHints, TotOpt.Opt.switchChains sfuel⟩` on treaps.  The old
-preservation theorem `Opt.optimize_keeps_plain` (`lemmas/Ska/OptAliasPlainDriver.lean`) is about
-`⟨aliasM pick, trimTraceHints, Opt.switchChains sfuel⟩` for any `pick` that picks a member of its list.
+`passesH sfuel = ⟨aliasM pickH, trimGuard, TotOpt.Opt.switchChains sfuel⟩` on treaps (since the eighth Hoon round
+the trim pass is the checked one, `lemmas/Ska/OptTrimGuard.lean`).  The old preservation theorem
+`Opt.optimize_keeps_plain` (`lemmas/Ska/OptAliasPlainDriver.lean`) is about
+`⟨aliasM pick, trimTraceHints, Opt.switchChains sfuel⟩` for any `pick` that picks a member of its list; its driver
+fields (`driverHypR_of`) hold with the checked pass too (`DriverHyp.guard`).
 
-* `passesH_eq`: the two `Passes` values are one (`switchChains_same`).
+* `passesH_eq`: `passesH sfuel` is `⟨aliasM pickH, trimGuard, Opt.switchChains sfuel⟩` (`switchChains_same`).
 * **(O1)** `optimizeF_need`, `optArm_need`: `+optimize` keeps the need and the argument count, for ANY passes and
   with no hypothesis on the straight (the driver only replaces the blocks, `withBlocks`).
 * **`optimizeH_keeps`, `optArmH_keeps`**: on a straight whose blocks have `Opt.OptIn` (the input invariant WITH
@@ -81,7 +83,7 @@ end Gen
 /-- **The passes of the poke model are the passes of the old preservation theorem**, at the pick `Total.pickH` (the root of the set's
 treap, `lemmas/Total/OptPick.lean`). -/
 theorem passesH_eq (sf : Nat) :
-    Total.passesH sf = ⟨aliasM Total.pickH, trimTraceHints, switchChains sf⟩ := by
+    Total.passesH sf = ⟨aliasM Total.pickH, trimGuard, switchChains sf⟩ := by
   unfold Total.passesH
   congr 1
   funext bl
@@ -96,8 +98,9 @@ theorem headD_mem (l : List Nat) (h : l ≠ []) : l.headD 0 ∈ l := by
 theorem optimizeH_keeps {F sf : Nat} {s s' : Straight TM} (hin : OptIn s.blocks)
     (h : Total.optimizeH F sf s = some s') : Keeps s s' := by
   unfold Total.optimizeH at h
-  exact optimize_keeps_plain (P := Total.passesH sf) Total.pickH_mem (by rw [passesH_eq]) (by rw [passesH_eq])
-    (by rw [passesH_eq]) (optIn_iff.mp hin) h
+  rw [passesH_eq] at h
+  exact optimize_keeps ((driverHypR_of (P := ⟨aliasM Total.pickH, trimTraceHints, switchChains sf⟩)
+    Total.pickH_mem rfl rfl rfl).guard rfl KeepsB.refl) (optIn_iff.mp hin) h
 
 /-- **The arm of the poke model keeps the code**: on a straight with `OptIn`, what `optArm passesH` returns has
 the need, the argument count and the block-`0` parameters of the straight, and under every oracle, gate, state,

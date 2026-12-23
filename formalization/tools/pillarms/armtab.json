@@ -14325,7 +14325,31 @@
 "cax": 2,
 "kind": "inner"
 },
-"s5/trim-trace-hints/$/^3/$/^0/$": {
+"s5/trim-trace-hints/$/^4/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s5/trim-trace-hints/$/^4/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s5/trim-trace-hints/$/^4/$/^1/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s5/trim-trace-hints/$/^5/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s5/trim-trace-hints/$/^5/$/^0/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
@@ -25044,7 +25068,27 @@
 "hoon": false,
 "kind": "brts"
 },
-"s5/trim-trace-hints/$/^3/$/^0": {
+"s5/trim-trace-hints/$/^4": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
+},
+"s5/trim-trace-hints/$/^4/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
+},
+"s5/trim-trace-hints/$/^4/$/^1": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
+},
+"s5/trim-trace-hints/$/^5": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
+},
+"s5/trim-trace-hints/$/^5/$/^0": {
 "abs": null,
 "hoon": false,
 "kind": "brts"
