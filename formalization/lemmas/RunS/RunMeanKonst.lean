@@ -199,7 +199,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       | zero c =>
         have hSq : (nommA libT gul ans m (ans.frm b k c :: w.trace) subj q).isSome = true := hSome
         -- the frame of the code is alike to the frame of the reference (the node fact `konst` of the class)
-        obtain ⟨hnbT, hfitT, hheadT⟩ := Fits.meanTrapA hc hO hF.1 hcv
+        obtain ⟨hnbT, hfitT, hheadT, -⟩ := Fits.meanTrapA hc hO hF.1 hcv
         have hfrE : blurT (Tag.meac, n) = blurT (Tag.mean, c) := hO.mean.konst b n c hk hnbT hfitT hheadT
         -- the two traces are the same up to the content of mean frames
         have hbl : RunSpec.blur (nommA libT gul ans m ((Tag.meac, n) :: w.trace) subj q) =
