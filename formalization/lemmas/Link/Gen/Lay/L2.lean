@@ -53,7 +53,7 @@ theorem «s6/lay-join».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_join_ctxK
   all_goals (try l2_norm [layNoun])
   all_goals (try rw [lay_join_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun]) <;> try l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun]) | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun]) <;> try l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun]) | l2_ctx | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [layNoun])
   all_goals (try grind)
 
@@ -84,7 +84,7 @@ theorem «s6/lay-slot».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_slot_ctxK
   all_goals (try l2_norm [layNoun])
   all_goals (try rw [lay_slot_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun] | (simp (disch := first | omega | (apply hmp; omega)) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun]) <;> try l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun]) | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun] | (simp (disch := first | omega | (apply hmp; omega)) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun]) <;> try l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun]) | l2_ctx | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [layNoun])
   all_goals (try grind)
 
@@ -118,7 +118,7 @@ theorem «s6/lay-edit».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_edit_ctxK
   all_goals (try subst_vars)
   all_goals (try rw [lay_edit_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun, layHed, layTel]) <;> try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel]) | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun, layHed, layTel]) <;> try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel]) | l2_ctx | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [layNoun, layHed, layTel])
   all_goals (try grind)
 

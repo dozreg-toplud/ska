@@ -4,7 +4,9 @@ import lemmas.Opt.CelCut
 import lemmas.Opt.CelCutStep
 import lemmas.Opt.CelEmit
 import lemmas.Opt.CelFold
+import lemmas.Opt.CelLazy
 import lemmas.Opt.CelMemberFold
+import lemmas.Opt.CelMono
 import lemmas.Opt.CelPes
 import lemmas.Opt.CelTries
 import lemmas.Opt.CelView
@@ -14,6 +16,7 @@ import lemmas.Opt.EntryStatic
 import lemmas.Opt.FlatFinish
 import lemmas.Opt.FlatMid
 import lemmas.Opt.GapOpt
+import lemmas.Opt.GapStatic
 import lemmas.Opt.MonoQ
 import lemmas.Opt.NaryQ
 import lemmas.Opt.NeedCount

@@ -76,6 +76,12 @@ theorem needNoun_ne_atom (n : Need) (a : Nat) : needNoun n ≠ A a := by
 
 theorem atom_ne_needNoun (n : Need) (a : Nat) : A a ≠ needNoun n := fun h => needNoun_ne_atom n a h.symm
 
+/-- What the inlined `+lax-parts` leaves is the list of the model (the tags as `simp` leaves them): a caller
+that hands it to `+weld` meets it as `listNoun`. -/
+theorem laxParts_fold (g r : Nat) :
+    C (C (A 7171433) (C (A 1) (A g))) (C (C (A 7171433) (C (A 0) (A r))) (A 0))
+      = listNoun Pole.toNoun (laxPartsOps g r) := rfl
+
 /-! ## The mode of `gen` through a model of the door
 
 An arm of the door that calls two arms in a row hands the second the `gen` that the first returned: a variable,
@@ -121,11 +127,21 @@ instance keepsDrop_addOps (o : Nat) (ops : List Pole) : KeepsDrop (addOps o ops 
       obtain ⟨b, _, rfl⟩ := h
       rfl⟩
 
-/-- `KeepsDrop` of a model written with `do`, `match` and the arms before it. -/
+/-- `keepsDrop_bind` with its premises as goals: for a `do` whose continuation is a `match` on what the first
+step returned (`let (a, b) ← m`), which instance search does not open. -/
+theorem keepsDrop_bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : KeepsDrop m)
+    (hf : ∀ a, KeepsDrop (f a)) : KeepsDrop (m >>= f) :=
+  keepsDrop_bind (hm := hm) (hf := hf) m f
+
+/-- `KeepsDrop` of a model written with `do`, `match` and the arms before it.  In a recursive model
+(`fun_induction model args <;> keeps_drop`) the induction hypotheses are taken as they are. -/
 syntax "keeps_drop" : tactic
 macro_rules
   | `(tactic| keeps_drop) => `(tactic| first
       | infer_instance
+      | assumption
+      | (intro _; keeps_drop)
+      | (apply keepsDrop_bind' <;> keeps_drop)
       | (split <;> keeps_drop)
       | (refine ⟨fun _ _ h => ?_⟩; simp at h; done))
 
