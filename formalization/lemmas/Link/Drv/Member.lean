@@ -1,4 +1,5 @@
 import lemmas.Link.Drv.Class
+import lemmas.Link.Drv.Closing
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -316,7 +317,76 @@ theorem sweepOneE_arm (L : GrowLaws (CacheLe X) R E B) {top : Drv.Tbl NeedOrd} {
 
 end Arm
 
+/-! ## At the closing induction
+
+The three member steps at the instance of `closing` (`Closing.lean`): the class of `x`, its relations `RX`, `PX`,
+`BX` and its view `viewX`.  The two side hypotheses are theorems there: the view strips the sure needs of the
+members (`stripS_sure_in`), and the driving cache holds none (the clause of `BodyLink`, from `class_drive`). -/
+
+section ArmX
+
+variable {κ : Type} {co : κ → Drv.Cache} {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 U : Drv.Cache}
+
+/-- **`hM` of `armGrowK_class` at the closing induction**, from the link of `+run-shape`. -/
+theorem mayOneE_armX {x b : Bell} (hb : b ∈ (S x).1) {V : Drv.Cache}
+    (hVS : ∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) {e y : ESw} {c : κ}
+    {NRun : Nomm → Laze LS × RSt LS → κ → Prop}
+    (hrun : ∀ nm, T.inl b = some nm → ∀ rs,
+      runShape (S := LS) (Drv.senvOf T (S x).1 e.1 [] (over e.2 V)) Option.none nm GoalS.done rsSt0 = some rs →
+      ArmGrow (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
+        (fun C => runShape (S := LS) (Drv.senvOf T (S x).1 e.1 [] (over e.2 C)) Option.none nm GoalS.done) rsSt0 c
+        rs (NRun nm rs))
+    (h : mayOneE T (S x).1 V e b = some y) :
+    ArmGrowK (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
+      (fun C e => mayOneE T (S x).1 C e b) e c y
+      (fun c' => ∃ nm rs, T.inl b = some nm ∧
+        runShape (S := LS) (Drv.senvOf T (S x).1 e.1 [] (over e.2 V)) Option.none nm GoalS.done rsSt0 = some rs ∧
+        NRun nm rs c') :=
+  mayOneE_arm hrun (fun c' _ => stripS_sure_in hb) (hVS b hb) h
+
+/-- **`hS` of `armGrowK_class` at the closing induction**, from the link of `+run-shape`. -/
+theorem sweepOneE_armX {x b : Bell} (hb : b ∈ (S x).1) {V : Drv.Cache}
+    (hVS : ∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) {top : Drv.Tbl NeedOrd} {e y : Drv.Tick × ESw} {c : κ}
+    {NRun : Nomm → Laze LS × RSt LS → κ → Prop}
+    (hrun : ∀ nm, T.inl b = some nm → ∀ rs,
+      runShape (S := LS) (Drv.senvOf T (S x).1 e.2.1 top (over e.2.2 V)) Option.none nm GoalS.done rsSt0 =
+        some rs →
+      ArmGrow (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
+        (fun C => runShape (S := LS) (Drv.senvOf T (S x).1 e.2.1 top (over e.2.2 C)) Option.none nm GoalS.done)
+        rsSt0 c rs (NRun nm rs))
+    (hP : PX co T S c0 U x c) (h : sweepOneE T (S x).1 top V e b = some y) :
+    ArmGrowK (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
+      (fun C e => sweepOneE T (S x).1 top C e b) e c y
+      (fun c' => (c' = c ∧ y = e) ∨ ∃ nm rs, T.inl b = some nm ∧
+        runShape (S := LS) (Drv.senvOf T (S x).1 e.2.1 top (over e.2.2 V)) Option.none nm GoalS.done rsSt0 =
+          some rs ∧ NRun nm rs c') :=
+  sweepOneE_arm (growLaws_X co T S x) hrun (fun c' _ => stripS_sure_in hb) (hVS b hb) hP h
+
+/-- **`hF` of `armGrowK_class` at the closing induction**, from the link of `+run` (`mono` `|`). -/
+theorem finalOneE_armX {x b : Bell} (hb : b ∈ (S x).1) {V : Drv.Cache}
+    (hVS : ∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) {keep : Bool} {e y : EFin} {c : κ}
+    {NRun : Nomm → NextL LS × GenSf TM → κ → Prop}
+    (hrun : ∀ nm, T.inl b = some nm → ∀ rs,
+      runLCS2 (S := LS) (Map := TM) (Drv.envOf T (S x).1 e.1 [] (over e.2.2 V)) (sndOf T.code) Option.none nm
+        CGoalL.done [] (GenSf.ofGen gen0) = some rs →
+      ArmGrow (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
+        (fun C => runLCS2 (S := LS) (Map := TM) (Drv.envOf T (S x).1 e.1 [] (over e.2.2 C)) (sndOf T.code)
+          Option.none nm CGoalL.done []) (GenSf.ofGen gen0) c rs (NRun nm rs))
+    (h : finalOneE T (S x).1 keep V e b = some y) :
+    ArmGrowK (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
+      (fun C e => finalOneE T (S x).1 keep C e b) e c y
+      (fun c' => ∃ nm rs, T.inl b = some nm ∧
+        runLCS2 (S := LS) (Map := TM) (Drv.envOf T (S x).1 e.1 [] (over e.2.2 V)) (sndOf T.code) Option.none nm
+          CGoalL.done [] (GenSf.ofGen gen0) = some rs ∧ NRun nm rs c') :=
+  finalOneE_arm hrun (fun c' _ => stripS_sure_in hb) (hVS b hb) h
+
+end ArmX
+
 end Formalization.Link
+
+#print axioms Formalization.Link.mayOneE_armX
+#print axioms Formalization.Link.sweepOneE_armX
+#print axioms Formalization.Link.finalOneE_armX
 
 #print axioms Formalization.Link.doneS_arm
 #print axioms Formalization.Link.sweepS_arm
