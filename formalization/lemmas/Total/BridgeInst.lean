@@ -1,4 +1,5 @@
 import lemmas.Total.BridgeB2
+import lemmas.Total.BridgeU
 import lemmas.Total.PokeGlue
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -80,8 +81,29 @@ theorem bridgeX {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (CR
   exact bridge (clsS_sccOrd hs _) (askRankX hI hcov hin hS hscc hinl) (rkOf_le L.code b)
     (wholeS_sccOrd hs _ _ hw) hd hD hm
 
+/-- **(DEM-BRIDGE-U) at the instance** (run twenty-nine): `+compile-unary` of `b` with the compile on demand, from
+the cache of the poke, ends in the straight and the cache of `demandRun` on the plan by subject of `b` at the depth
+"number of bells of the code table" (`unaryRunX` of `InstanceX.lean` is this `demandRun` at `b := func`, where the
+class `(ordX .. func).1` is `tapKeys scc`). -/
+theorem bridgeUX {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (CRX M)} {scc : M Bell Unit}
+    {func b : Bell} {n : Nat} {c' cm : Drv.Cache} {s sm : Straight TM} {log : List Drv.Ev} (hI : InvB lib L)
+    (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code c.sccs)
+    (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
+    (hinl : InlInv L j c.rest.inl) (hw : WholeX L.code c.nary) (hd : SureDom (cacheOf c))
+    (hD : DemU (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) b s c')
+    (hm : demandRun (tabX sccFuelX L j c.sccs scc c.rest.inl) n
+      (planU (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (Treap.tap L.code).length b)
+      (asksU (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) b ++
+        asksOf (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc b))
+      (ordX sccFuelX L j c.sccs scc b).1 (ordX sccFuelX L j c.sccs scc b).2 b (cacheOf c) = some (sm, cm, log)) :
+    s = sm ∧ ∀ k, Drv.get c'.nary k = Drv.get cm.nary k ∧ Drv.get c'.sure k = Drv.get cm.sure k := by
+  have hs : SccIs L.code (sccX sccFuelX L c.sccs scc) := sccX_is sccFuelX_ok hS hin hscc
+  exact bridgeU (clsS_sccOrd hs _) (askRankX hI hcov hin hS hscc hinl) (rkOf_le L.code b)
+    (wholeS_sccOrd hs _ _ hw) hd hD hm
+
 end Formalization.SkaModel.Total
 
+#print axioms Formalization.SkaModel.Total.bridgeUX
 #print axioms Formalization.SkaModel.Total.wholeS_sccOrd
 #print axioms Formalization.SkaModel.Total.askRankX
 #print axioms Formalization.SkaModel.Total.bridgeX
