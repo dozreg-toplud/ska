@@ -65,6 +65,14 @@ import lemmas.Link.Gen.Middle.L2
 import lemmas.Link.Gen.LazeCopy.L2
 import lemmas.Link.Gen.ColeMatch.L2
 import lemmas.Link.Gen.Size.L2
+import lemmas.Link.Gen.PgSn.L2
+import lemmas.Link.Gen.ForkNeed.L2
+import lemmas.Link.Gen.KernNeed.L2
+import lemmas.Link.Gen.MonoTry.L2
+import lemmas.Link.Gen.Sound.L2
+import lemmas.Link.Gen.IntoSure.L2
+import lemmas.Link.Gen.PgUni.L2
+import lemmas.Link.Gen.LazeIntoSure.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All
