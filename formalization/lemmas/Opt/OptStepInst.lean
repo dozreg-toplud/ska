@@ -21,10 +21,13 @@ OF THE TWO CACHES of a state with the invariant:
 * `nary_fit`, `optAt_of_cache`'s `hOne`: the two fits of the number of arguments, which were fields of `CacheOpt`
   until 2026-12-23 and are theorems now: an entry by arguments has as many as the split of a subject by its need
   gives (`OptOK.count`, the totality track's fifth conjunct, and `fit_of_count`); an entry by subject has one (the
-  totality track's `InvXW.one`, read at `InvG` in `optStepG`);
-* **`optAt_of_cache`**: `OptAt` from `CacheOpt` at the states with the invariant;
-* **`optStepG`**: FIN's `OptStep` of the instance at `InvG` (the hypothesis `hO` of `soundG` / `gapG`,
-  `lemmas/Fin/FinGapC.lean`) from `CacheOpt` at the states with `InvG`, under the premises `pokeStepsG` has.
+  totality track's `InvXW.one`, read at the invariant of the top by the caller);
+* **`optAt_of_cache`**: `OptAt` from `CacheOpt` at the states with the invariant.
+
+`OptStep` of the instance at the invariant of the top is FIN's `optStepGXL` (`lemmas/Fin/FinGapJ.lean`, at the joint
+invariant `InvGL` and one more state predicate), from `optStep_of_straight` and `optAt_of_cache`.  The two
+statements at the old invariant `InvG` (`optStepG`, `optStepGX`) were deleted on 2026-12-23, when
+`lemmas/Opt/GapOpt.lean` moved to `gapGXL`: nothing read them.
 
 `CacheOpt` is NOT proved here.  `keeps` is `optOK_keeps` (`OptInOK.lean`) once the bracket of the trace hints holds
 of the entry in the weak form (the plain one is false at the join of a deferred `%mean`); `entry` is static
@@ -173,55 +176,6 @@ theorem optAt_of_cache {A : Arms M TM (JX M Total.Regs) H (CRX M)} (hA : StepArm
     exact ⟨⟨c', hc'⟩, fun c1 h1 => hC'.keeps _ c c1 (Or.inl hm) h1,
       fun args ha => hC'.entry _ c args (Or.inl hm) ha⟩
 
-/-- **The distance (OPT) of the instance at `InvG`** (the hypothesis `hO` of FIN's `soundG` and `gapG`), from
-`CacheOpt` at the states with `InvG`.  At the library of the section, as `pokeStepsG` is since 2026-12-23 (track
-FIN, a minimal repair: the totality track's `NeedKeeps` reads `InvM libT st`).  (NEED-KEEPS) is no premise since
-2026-12-23: it is the totality track's `needKeepsI` (`lemmas/Total/NeedKeepsI.lean`), from premises this statement
-has, as in FIN's `gapG`. -/
-theorem optStepG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
-    {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
-    (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hNC : NaryCode (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hMC : MonoCode (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hC : ∀ st, InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st →
-      CacheOpt libT st) :
-    OptStep libT (armsI A0 env fold frozen)
-      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :=
-  optStep_of_straight (pokeStepsG A0 hrf hsoft hW hWN hF hG hNC hMC (Total.needKeepsI A0 hrf hsoft hW hWN hF).toFin)
-    (optAt_of_cache (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft) (memberOpt_of hWN hF)
-      (fun st hI => hI.1.n) (pokeStepsG A0 hrf hsoft hW hWN hF hG hNC hMC (Total.needKeepsI A0 hrf hsoft hW hWN hF).toFin)
-      (fun st s f r hI hk => ⟨scanKeepsD _ (fastOK_N hrf) regsOK_N hI.1.n.inv hk, hI.1.n.nary⟩)
-      (fun st hI b c hm => (hI.1.w.one b c hm).2) hC)
-
-/-- **The distance (OPT) of the instance at `InvG` and one more state predicate `X`** (the hypothesis `hO` of
-FIN's `soundGX` and `gapGX`, `lemmas/Fin/FinGapTop.lean`): `optStepG` with `X` beside `InvG`.  `X` is kept by the
-two pokes from `X` alone (`hX`); `CacheOpt` is asked only at the states with `InvG` AND `X`, so that `X` can carry
-the static clauses of the entries of the two caches (`lemmas/Opt/GapOpt.lean`). -/
-theorem optStepGX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
-    {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
-    (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hNC : NaryCode (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hMC : MonoCode (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    {X : StX M H → Prop} (hX : PokeKeeps (pokeSF (armsI A0 env fold frozen) (optArm passesH)) X)
-    (hC : ∀ st, InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st →
-      CacheOpt libT st) :
-    OptStep libT (armsI A0 env fold frozen)
-      (fun st => InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st) := by
-  have hs := pokeStepsG A0 hrf hsoft hW hWN hF hG hNC hMC (Total.needKeepsI A0 hrf hsoft hW hWN hF).toFin
-  have hsX : PokeSteps (pokeSF (armsI A0 env fold frozen) (optArm passesH))
-      (fun st => InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st) :=
-    { dire := fun st b m p st' hI hp =>
-        ⟨⟨(hs.dire st b m p st' hI.1 hp).1, hX.dire st b m p st' hI.2 hp⟩, (hs.dire st b m p st' hI.1 hp).2⟩
-      full := fun st s f p st' hI hp =>
-        ⟨⟨(hs.full st s f p st' hI.1 hp).1, hX.full st s f p st' hI.2 hp⟩, (hs.full st s f p st' hI.1 hp).2⟩ }
-  exact optStep_of_straight hsX
-    (optAt_of_cache (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft) (memberOpt_of hWN hF)
-      (fun st hI => hI.1.1.n) hsX
-      (fun st s f r hI hk => ⟨scanKeepsD _ (fastOK_N hrf) regsOK_N hI.1.1.n.inv hk, hI.1.1.n.nary⟩)
-      (fun st hI b c hm => (hI.1.1.w.one b c hm).2) hC)
-
 end QRetO
 
 #check @QRetO.step_entry
@@ -229,14 +183,10 @@ end QRetO
 #check @QRetO.CacheOpt
 #check @QRetO.nary_fit
 #check @QRetO.optAt_of_cache
-#check @QRetO.optStepG
-#check @QRetO.optStepGX
 #print axioms QRetO.step_entry
 #print axioms QRetO.step_ret
 #print axioms QRetO.nary_fit
 #print axioms QRetO.optAt_of_cache
-#print axioms QRetO.optStepG
-#print axioms QRetO.optStepGX
 
 end Opt
 end SkaModel

@@ -43,16 +43,16 @@ theorem nodup_of_flatMap {α β : Type} (f : α → List β) : ∀ {l : List α}
     · exact nodup_of_flatMap f (List.nodup_append.1 h).2.1 x hx
 
 set_option maxHeartbeats 1600000 in
-/-- **The cuts of one `softEmit` keep the cell guard** (local form, on the view through `unproxy`). -/
-theorem softCut_step_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0 : Nat} {giv : List Nat} {o : Nat}
+/-- **The ops of the cuts of one `softEmit` pass the checker** from the set behind the old body of the head
+block, seen through `unproxy`. -/
+theorem softCut_step_splits {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0 : Nat} {giv : List Nat} {o : Nat}
     {e : SoftCall} (hA : AllOK need s) (he : HoonMap.get s.soft o = some e)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Comp.Gen TM}
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
     {bH : Blob} (hbH : HoonMap.get s.g.blocks e.head = some bH)
-    (hM : MidN s.g ent0 giv (reqOps s.soft))
-    {ent : Nat} (hL : CelLocal (renView s.g.blocks (unproxy s.g.cond)) ent) :
-    CelLocal (renView (HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin))
-      (unproxy g1.cond)) ent := by
+    (hM : MidN s.g ent0 giv (reqOps s.soft)) :
+    SplitsIn (celAfter (fun _ => False) (bH.body.map (renPole (unproxy s.g.cond))))
+      ((opsC ++ softMoves topsC).map (renPole (unproxy s.g.cond))) := by
   have hok := hA.ok
   have hR := (hA.call o e he).req
   have hsreq := hok.soft.req o e he
@@ -72,9 +72,6 @@ theorem softCut_step_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0 :
       exact (hsreq q (List.mem_reverse.1 hq)).2 x hxq)
     (fun q hq => ⟨⟨q, List.mem_reverse.1 hq, rfl⟩,
       hsrcN q (List.mem_reverse.1 hq) q (List.mem_reverse.1 hq)⟩) hc).2
-  have hg1 : g1 = { s.g with re := g1.re } := hS.2
-  have hbl : g1.blocks = s.g.blocks := by have := congrArg Comp.Gen.blocks hg1; exact this
-  have hcd : g1.cond = s.g.cond := by have := congrArg Comp.Gen.cond hg1; exact this
   -- the set behind the old body
   have hC0 : ∀ v, celAfter (fun _ => False) (bH.body.map (renPole (unproxy s.g.cond))) v → v < s.g.re := by
     intro v hv
@@ -108,13 +105,42 @@ theorem softCut_step_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0 :
         exact hR.src q' (List.mem_reverse.1 hq') q (List.mem_reverse.1 hq) (ex ▸ hx))
       (fun key v hv => by simp at hv) (fun v hv => hC0 v hv.1) (fun e' he' => absurd he' List.not_mem_nil)
       trivial hc
+  rw [List.map_append, splitsIn_append]
+  refine ⟨hSpl, splitsIn_nosplit fun p hp => ?_⟩
+  obtain ⟨op, hop, rfl⟩ := List.mem_map.1 hp
+  obtain ⟨t, ht, d, e', _, _⟩ := softMoves_mem hop
+  rw [e']; rfl
+
+set_option maxHeartbeats 1600000 in
+/-- **The cuts of one `softEmit` keep the cell guard** (local form, on the view through `unproxy`). -/
+theorem softCut_step_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0 : Nat} {giv : List Nat} {o : Nat}
+    {e : SoftCall} (hA : AllOK need s) (he : HoonMap.get s.soft o = some e)
+    {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Comp.Gen TM}
+    (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
+    {bH : Blob} (hbH : HoonMap.get s.g.blocks e.head = some bH)
+    (hM : MidN s.g ent0 giv (reqOps s.soft))
+    {ent : Nat} (hL : CelLocal (renView s.g.blocks (unproxy s.g.cond)) ent) :
+    CelLocal (renView (HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin))
+      (unproxy g1.cond)) ent := by
+  have hok := hA.ok
+  have hR := (hA.call o e he).req
+  have hsreq := hok.soft.req o e he
+  have hsrcN : ∀ q ∈ e.req, ∀ q' ∈ e.req, q.1 ∉ flattenNeed q'.2.1 := fun q hq q' hq' hm =>
+    hR.src q hq q' hq' (by rw [unproxy_fix (hR.nprox q' hq' _ hm)]; exact hm)
+  have hS := (softCuts_static s.g.re (fun r => ∃ q ∈ e.req, r = q.1) axs e.sur e.b.less
+    e.req.reverse [] [] [] ([], []) s.g ((opsC, topsC), g1) (cutsS_nil _ _ _) (Nat.le_refl _)
+    (by simpa using hR.nodup)
+    (fun x hx => by
+      rw [List.nil_append] at hx
+      obtain ⟨q, hq, hxq⟩ := List.mem_flatMap.1 hx
+      exact (hsreq q (List.mem_reverse.1 hq)).2 x hxq)
+    (fun q hq => ⟨⟨q, List.mem_reverse.1 hq, rfl⟩,
+      hsrcN q (List.mem_reverse.1 hq) q (List.mem_reverse.1 hq)⟩) hc).2
+  have hg1 : g1 = { s.g with re := g1.re } := hS.2
+  have hbl : g1.blocks = s.g.blocks := by have := congrArg Comp.Gen.blocks hg1; exact this
+  have hcd : g1.cond = s.g.cond := by have := congrArg Comp.Gen.cond hg1; exact this
   have hops : SplitsIn (celAfter (fun _ => False) (renBlob (unproxy s.g.cond) bH).body)
-      ((opsC ++ softMoves topsC).map (renPole (unproxy s.g.cond))) := by
-    rw [List.map_append, splitsIn_append]
-    refine ⟨hSpl, splitsIn_nosplit fun p hp => ?_⟩
-    obtain ⟨op, hop, rfl⟩ := List.mem_map.1 hp
-    obtain ⟨t, ht, d, e', _, _⟩ := softMoves_mem hop
-    rw [e']; rfl
+      ((opsC ++ softMoves topsC).map (renPole (unproxy s.g.cond))) := softCut_step_splits hA he hc hbH hM
   rw [hcd, hbl]
   refine celLocal_tail (o := e.head) (b := renBlob (unproxy s.g.cond) bH)
     (b' := renBlob (unproxy s.g.cond) (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin)) hL ?_ ?_ ?_ ?_ rfl
@@ -199,6 +225,7 @@ end Opt
 end SkaModel
 end Formalization
 
+#check @Formalization.SkaModel.Opt.softCut_step_splits
 #check @Formalization.SkaModel.Opt.softCut_step_cel
 #print axioms Formalization.SkaModel.Opt.softCut_step_cel
 #check @Formalization.SkaModel.Opt.softStep_notry_cel
