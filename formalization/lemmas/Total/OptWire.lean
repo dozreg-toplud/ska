@@ -36,7 +36,7 @@ open Formalization.SkaModel.TotOpt
 twenty-five: `+to-straight` computes it so; of a code by subject the need is `%this` and `n-args` is 1). -/
 def OptOK (s : Straight TM) : Prop :=
   ∃ (ρ : Nat → Nat) (L : List Nat), StInv ρ L s.blocks ∧ TotOpt.Opt.DInvR s.blocks (fun _ => True) ∧
-    ReadsLoop (fun l => l.headD 0) s.nargs s.blocks ∧ ReadsIn s.nargs s.blocks ∧
+    ReadsLoop pickH s.nargs s.blocks ∧ ReadsIn s.nargs s.blocks ∧
     Comp.countArgs s.need = some s.nargs
 
 /-- Plain `ReadsIn` of a straight with the input invariant. -/
