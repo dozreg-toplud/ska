@@ -405,6 +405,13 @@ def HalvesClosed (Sh : Nat → Need → Nat → Prop) : Prop :=
   ∀ nd pr h t e, (e = Need.pair h t ∨ ∃ r, e = Need.both r h t) → Sh nd e pr →
     Sh (descend (nd, pr) 0).1 h (descend (nd, pr) 0).2 ∧ Sh (descend (nd, pr) 1).1 t (descend (nd, pr) 1).2
 
+/-- The normal form of a need is kept by the halves (since 2026-12-23, run 44, for (REQ-NORM)). -/
+theorem halvesClosed_norm : HalvesClosed (fun _ n _ => NormT n) := by
+  intro nd pr h t e he hs
+  rcases he with rfl | ⟨r, rfl⟩
+  · exact ⟨hs.2.1, hs.2.2⟩
+  · exact ⟨hs.2.1, hs.2.2⟩
+
 /-- "The node is 0 or the prefix is not 0" is kept by the halves. -/
 theorem halvesClosed_pre : HalvesClosed (fun nd _ pr => nd = 0 ∨ pr ≠ 0) := by
   intro nd pr h t e _ hs

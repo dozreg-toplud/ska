@@ -1,3 +1,4 @@
+import lemmas.RunS.RunNormLook
 import lemmas.RunS.RunMedeSoft
 import lemmas.RunS.RunShapeMede
 import lemmas.RunS.RunFitsHalf
@@ -192,6 +193,11 @@ structure WkM (N : Nat) (s s' : GenSf TM) (L : List Req) (K : Nat → List Pole)
     (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o →
       softFits axs p.node p.pre q.sur.ned 1 = some true) →
     ∀ x ∈ R o, softFits axs x.2.2.1 x.2.2.2 x.2.1 1 = some true
+  /-- (REQ-NORM), since 2026-12-23 (run 44): the need of a record at the call `o` is normal (`NormT`: no `%pair`
+  and no `%both` of two `%none`s) when the need of every request of `L` at a soft label of the call is normal and
+  holds no `%lax` (`sureRequireLook_norm`, `halvesClosed_norm`) -/
+  rnorm : ∀ o, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o →
+      noLax q.sur.ned = true ∧ NormT q.sur.ned) → ∀ x ∈ R o, NormT x.2.1
 
 namespace WkM
 
@@ -300,7 +306,7 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
     fun y p hp d hd => by have := w.dfs y p hp d hd; rw [hcond d] at this; exact this,
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
     fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx),
-    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx)⟩⟩
+    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx)⟩⟩
   · have ho : o ≠ x := fun e' => by rw [e', hxs] at he; cases he
     rw [w.nil o (hfil o ho)]
     rfl
@@ -418,6 +424,14 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
           (hL _ (List.mem_singleton.2 rfl) sp hp ho.symm)
         exact F _ (halvesClosed_fits axs) (fun e0 => by rw [e0] at hf; exact softFits_zero axs 1 ned' 1 hf)
           (fun _ => hf) x hx'
+      · rw [if_neg ho] at hx'; cases hx'), (fun o0 hL x hx => by
+      have hx' : x ∈ (if o0 = sp.o then R else []) := hx
+      by_cases ho : o0 = sp.o
+      · rw [if_pos ho] at hx'
+        obtain ⟨ned', g1, h3, hlk, F, _⟩ := gsh
+        have hq := hL _ (List.mem_singleton.2 rfl) sp hp ho.symm
+        have hn := sureRequireLook_norm h3 hq.1 hq.2
+        exact F (fun _ n _ => NormT n) halvesClosed_norm (fun _ => hn) (fun _ => hn) x hx'
       · rw [if_neg ho] at hx'; cases hx')⟩⟩
   rotate_right 1
   · intro y p hp d hd
@@ -745,7 +759,10 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
       rcases List.mem_append.1 hx with hx | hx
       · exact h2.rfit o axs (fun r hr => hnew r (Nat.le_trans hre1 hr))
           (fun q hq p hp ho => hL q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
-      · exact h1.rfit o axs hnew (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx)⟩
+      · exact h1.rfit o axs hnew (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx), (fun o hL x hx => by
+      rcases List.mem_append.1 hx with hx | hx
+      · exact h2.rnorm o (fun q hq p hp ho => hL q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
+      · exact h1.rnorm o (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx)⟩
   rotate_right 1
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
@@ -1053,7 +1070,7 @@ theorem WkM.none (N : Nat) (s : GenSf TM) :
       ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩, fun _ p hp => (by cases hp),
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
     fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx),
-    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx)⟩
+    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx)⟩
   rw [cutAll_nil]
   exact CutRel.nil_some _ ⟨[], []⟩
 
@@ -1307,7 +1324,8 @@ theorem WkM.recW {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Po
 run its frame carries (REC-W), for requests at distinct registers that nothing wrote ((ONCE)). -/
 theorem WkM.ownAll {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
     {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (w : WkM N s s' L K H KB R) (hsh : ∀ q ∈ L, ShQ s q)
-    (hok : StOK s) (hnd : (regsOf L).Nodup) (hNd : ∀ r ∈ regsOf L, NoDef s r) : OwnAll s s' := by
+    (hok : StOK s) (hnd : (regsOf L).Nodup) (hNd : ∀ r ∈ regsOf L, NoDef s r)
+    (hnm : ∀ q ∈ L, NormT q.sur.ned) : OwnAll s s' := by
   have hNo : NodesOK s.sofp := hok.dom.nodes
   refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hNo (fun o => ⟨(w.rnd hNo o).1, fun m hm =>
     (w.rnd hNo o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩),
@@ -1316,9 +1334,11 @@ theorem WkM.ownAll {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List 
   refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_, rfl, rfl⟩
   rcases List.mem_append.1 hq with hq | hq
   · have hR := w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq
-    exact Or.inr ⟨hR.1, hR.2, w.rpre x q hq, fun axs hax =>
+    exact Or.inr ⟨⟨hR.1, hR.2, w.rpre x q hq, fun axs hax =>
       w.rfit x axs (axs_new hok he0 hax) (fun q0 hq0 p hp ho =>
-        (hsh q0 hq0).fits hok (regsOf_nodup_mem hnd q0 hq0) hp (c := e0) (by rw [ho]; exact he0) hax) q hq⟩
+        (hsh q0 hq0).fits hok (regsOf_nodup_mem hnd q0 hq0) hp (c := e0) (by rw [ho]; exact he0) hax) q hq⟩,
+      w.rnorm x (fun q0 hq0 p hp ho =>
+        ⟨((hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)).2, hnm q0 hq0⟩) q hq⟩
   · exact Or.inl hq
 
 /-! ## 5. The pass of (HOME): the walk of `+mede` as a step of the families (run 38) -/

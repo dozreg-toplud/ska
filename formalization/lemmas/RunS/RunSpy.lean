@@ -616,6 +616,7 @@ theorem twelve_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := bind_some h
   have KF := kerf_lawS (gul := gul) hk hok hG (hst.keys laz (List.mem_singleton.2 rfl)) (fun q hq => hE.sh _ _ (hg q hq))
+    (hst.norm laz (List.mem_singleton.2 rfl)) (hst.normB laz (List.mem_singleton.2 rfl))
   obtain ⟨rPath, s2, h1, h⟩ := bind_some h
   cases (re_eq s1).symm.trans h1
   obtain ⟨rRef, s2', h2, h⟩ := bind_some h
