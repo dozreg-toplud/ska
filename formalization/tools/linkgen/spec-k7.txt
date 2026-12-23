@@ -5,3 +5,22 @@
     fold=dict(thm='turnT_l2', item=('e', 'laze-ent'), res='laze-ent', step='{ e with way := (f, y) :: e.way }'),
     pre=['have h_e1 := fun gul tr => «s6/comp/$/laze-ent-if».l2 lib (ctx := ctx) (by den_fit!) o [(f, y)] laz.sure gul tr'],
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `+copy-tag` (Hoon 4387; track L2M's entry in spec-l2m.txt has the statement): `+got:by`, then `+gas:by` over the
+# `+turn` of an inlined gate that pairs each block with the region.  The bell KNOWS the sample `to` is a list of two
+# (`[* * ~]`: the one call site, Hoon 5083 `(copy-tag o ~[o-0 o-1])`): stated at `[tos.1, tos.2]` (the binder keeps the header's face `tos`: the `.call` theorem passes the faces).  The run opens the literal
+# list, so `turnT_l2` and `gasBy_l2` cannot find their list: both are taken at the pair before the run (`pre`),
+# the gate `[[0 6] [0 14]]` run on the item, the region `w` and the rest of the gate's context quantified
+'s6/comp/$/copy-tag/$': dict(model='copyTag', binders='(frm : Nat) (tos : Nat × Nat)', sample='(C (A frm) (listNoun A [tos.1, tos.2]))', call='copyTag frm [tos.1, tos.2]',
+    extra=['copyTag', 'Tr.pairNoun'],
+    pre=['have h_turn := fun (w : List Nat) (bs bc : Noun) (gul : Noun) (tr : Trace) => turnT_l2 lib (fun p : Nat => A p) (fun y : Nat × List Nat => C (A y.1) (listNoun A y.2)) (fun p : Nat => (p, w)) (L := [tos.1, tos.2]) (bp := C (C (A 0) (A 6)) (C (A 0) (A 14))) (bs := bs) (bc := C (listNoun A w) bc) rfl (by intro x _ gul tr; refine minkR_of_nock lib gul tr ?_; simp [nock_exec]) gul tr',
+         'have h_gas := fun (w : List Nat) (m : TreapMap Hoon.mugF (List Nat)) (gul : Noun) (tr : Trace) => gasBy_l2 lib (listNoun A) m [(tos.1, w), (tos.2, w)] gul tr']),
+# `+have` of `+eval-finalized` (Hoon 2027): `?<  =(0 axe)`, then the trap; the trap's model `haveAx` returns at axe 0
+# where the Nock does not (a cell sock at axe 0 reaches `+cap`): `h0`, supplied by the gate's assertion (Hoon 2030)
+'s8/eval-finalized/$/^0/have/$/^0/$': dict(model='PokeF.haveAx', call='PokeF.haveAx sock axe', imports=['lemmas.Ska.EvalFin'],
+    extra=['So.hed', 'So.tel'],
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
+         'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption | (apply hmp; omega)',
+    hyps=['(hlib : slot? 255 ctx = some Pill.lib)', '(hl1 : slot? 524287 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)']),
+'s8/eval-finalized/$/^0/have/$': dict(model='PokeF.haveO', partial=True, recursive=False, imports=['lemmas.Ska.EvalFin'],
+    hyps=['(hlib : slot? 255 ctx = some Pill.lib)', '(hl1 : slot? 524287 ctx = some Pill.layer1)']),
