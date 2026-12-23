@@ -65,6 +65,8 @@ class Gen:
             return ('@var', K[1])
         if t == 'void':
             return 'K.void'
+        if t == 'when':             # track PIL: a condition on a part of the subject being a cell
+            return ('K.when', ('@varid', K[1]), self.kterm(K[2]))
         raise ValueError(('K', K))
 
     def ksock(self, K):
@@ -173,6 +175,8 @@ class Gen:
             return '%d' % self.newid[t[1]]
         if t[0] == '@var':
             return '(K.lit (base + %d))' % t[1]
+        if t[0] == '@varid':
+            return '(base + %d)' % t[1]
         if t[0] == '@env':
             return '(st.env %d)' % self.newid[t[1]]
         return '(' + ' '.join([t[0]] + [self.render(x) for x in t[1:]]) + ')'
@@ -322,6 +326,72 @@ end Formalization
 """
 
 
+def write_wide(sdir, mod, name, note, out, marks, rows, checked, fuel, nt, nr):
+    """a whole-dump table in shards (track PIL): `Tab0..` (the rows, independent files over the store),
+    `Tree` (every node of the table's tree a definition; `tab`), `Rows0..` (per row: the walk passes, by the
+    kernel), `Ok` (the table closed node by node from the rows' theorems: `tab_u`, `tab_ok`, `tab_cl`)"""
+    for fn in os.listdir(sdir):
+        if fn.endswith('.lean') and fn[:-5].rstrip('0123456789') in ('Tab', 'Rows', 'Tree', 'Ok'):
+            os.remove(os.path.join(sdir, fn))
+    sec = 'noncomputable section\n\n'
+    # the rows, by size
+    total = sum(len(x) for x in out); per = total / nt
+    shards = [[]]; acc = 0; lo = 0
+    for hi in marks:
+        if acc > per and len(shards) < nt:
+            shards.append([]); acc = 0
+        shards[-1] += out[lo:hi]; acc += sum(len(x) for x in out[lo:hi]); lo = hi
+    for i, sh in enumerate(shards):
+        with open(os.path.join(sdir, 'Tab%d.lean' % i), 'w') as f:
+            f.write('import %s.Store\n\n' % mod + HEAD % (note, name) + sec + '\n'.join(sh) + '\n\nend\n' + FOOT % name)
+    # the tree
+    defs = []; oks = []; us = []
+    def node(items):
+        if not items:
+            return None
+        v = items.get(0)
+        l = node({n // 2: x for n, x in items.items() if n % 2 == 1})
+        r = node({n // 2 - 1: x for n, x in items.items() if n and n % 2 == 0})
+        nm = 'tn%d' % len(defs)
+        defs.append('def %s : Tr Row := Tr.node %s %s %s' % (nm, 'none' if v is None else '(some %s)' % v, l or 'Tr.nil', r or 'Tr.nil'))
+        for th, suf, pred in ((oks, 'ok', 'rowOK (st.vars base) tab fuel base'), (us, 'u', 'rowU base')):
+            kid = lambda x: '%s_%s' % (x, suf) if x else 'Tr.all_nil'
+            th.append('theorem %s_%s : %s.all (%s) = true := %s %s %s' % (nm, suf, nm, pred,
+                      'Tr.all_node_none' if v is None else 'Tr.all_node %s_%s' % (v, suf), kid(l), kid(r)))
+        return nm
+    root = node(rows)
+    with open(os.path.join(sdir, 'Tree.lean'), 'w') as f:
+        f.write(''.join('import %s.Tab%d\n' % (mod, i) for i in range(len(shards))) + '\n' + HEAD % (note, name))
+        f.write('/-- The fuel of the total evaluation. -/\nabbrev fuel : Nat := %d\n\n' % fuel)
+        f.write(sec + '\n'.join(defs) + '\n\ndef tab : Tr Row := %s\n\nend\n' % root)
+        f.write(FOOT % name)
+    # the rows' theorems
+    k = (len(checked) + nr - 1) // nr
+    nrs = 0
+    for i in range(nr):
+        part = checked[i * k:(i + 1) * k]
+        if not part:
+            break
+        nrs += 1
+        with open(os.path.join(sdir, 'Rows%d.lean' % i), 'w') as f:
+            f.write('import %s.Tree\n\n' % mod + HEAD % (note, name))
+            for j in part:
+                f.write('theorem row%d_ok : rowOK (st.vars base) tab fuel base row%d = true := by kernel_rfl\n' % (j, j))
+                f.write('theorem row%d_u : rowU base row%d = true := by kernel_rfl\n\n' % (j, j))
+            f.write(FOOT % name)
+    with open(os.path.join(sdir, 'Ok.lean'), 'w') as f:
+        f.write(''.join('import %s.Rows%d\n' % (mod, i) for i in range(nrs)) + '\n' + HEAD % (note, name))
+        f.write('/-! The table closed node by node of its tree, from the theorems of the rows. -/\n\n')
+        f.write('\n'.join(us) + '\n\n' + '\n'.join(oks) + '\n\n')
+        f.write('theorem tab_u : tab.all (rowU base) = true := %s_u\n\n' % root)
+        f.write('/-- **The table passes the test**: every row of the dump passes the walk. -/\n')
+        f.write('theorem tab_ok : tabOK (st.vars base) tab fuel base = true := %s_ok\n\n' % root)
+        f.write('theorem tab_cl : tab.all (rowCl (st.vars base) tab fuel base) = true := tabCl_of_tabOK tab_ok\n\n')
+        f.write('#print axioms tab_u\n#print axioms tab_ok\n')
+        f.write(FOOT % name)
+    print('wide: tab shards', len(shards), 'row shards', nrs, 'tree nodes', len(defs))
+
+
 def main():
     args = sys.argv[1:]
     pill = None; outdir = os.path.join(T.FORM, 'lemmas', 'Link', 'Gen'); fuel = 4000
@@ -337,7 +407,17 @@ def main():
         i = args.index('--out'); outdir = args[i + 1]; del args[i:i + 2]
     if '--fuel' in args:
         i = args.index('--fuel'); fuel = int(args[i + 1]); del args[i:i + 2]
+    nt, nr = 24, 10
+    if '--shards' in args:
+        i = args.index('--shards'); nt, nr = int(args[i + 1]), int(args[i + 2]); del args[i:i + 3]
     dump, pick, name, how = args[:4]
+    # track PIL: --wide = the WHOLE dump as one closed table, written in shards and closed node by node of the
+    # table's tree (one kernel evaluation of the whole table is too large); the arms are the roots of Links.lean
+    wide = how == '--wide'
+    closure = '--closure' in args       # with --wide: the bells the arms reach, not the whole dump
+    if closure: args.remove('--closure')
+    if wide:
+        how = '--closed'
     arms = args[4:]
     d = L.load(dump, pill)
     ck = pickle.load(open(pick, 'rb'))
@@ -353,7 +433,9 @@ def main():
         roots += bs
     if how == '--most' and not arms:
         roots = list(d.code)        # the whole dump
-    if how in ('--closed', '--most'):
+    if wide and not closure:
+        checked = list(d.code)
+    elif how in ('--closed', '--most'):
         seen = set(roots); todo = list(roots)
         while todo:
             x = todo.pop()
@@ -447,6 +529,7 @@ def main():
     # Tab.lean
     out = []
     rows = {}
+    marks = []                      # the definitions of each row end here (a shard breaks only there)
     for j, b in enumerate(g.rows):
         if b in cert_terms:
             cn = g.named(cert_terms[b], 'Cert', out, 'c')
@@ -456,14 +539,19 @@ def main():
         nm = L.bell_name(d, b)
         out.append('/-- row %d: %s -/\ndef row%d : Row := Row.mk %s %d %s %s' % (j, nm or 'a bell with no arm name', j, kn, g.newid[tail(b)], cn, g.emit(claim_terms[b], 'K', out, 'k') if b in claim_terms else 'K.any'))
         rows[j] = 'row%d' % j
-    tab = g.named(build_tr(rows), 'Tr Row', out, 't')
-    with open(os.path.join(sdir, 'Tab.lean'), 'w') as f:
-        f.write('import %s.Store\n\n' % mod + HEAD % (note, name))
-        f.write('\n'.join(out) + '\n\ndef tab : Tr Row := %s\n' % tab)
-        f.write(FOOT % name)
+        marks.append(len(out))
+    if wide:
+        write_wide(sdir, mod, name, note, out, marks, rows, [g.index[b] for b in checked], fuel, nt, nr)
+    else:
+        tab = g.named(build_tr(rows), 'Tr Row', out, 't')
+        with open(os.path.join(sdir, 'Tab.lean'), 'w') as f:
+            f.write('import %s.Store\n\n' % mod + HEAD % (note, name))
+            f.write('\n'.join(out) + '\n\ndef tab : Tr Row := %s\n' % tab)
+            f.write(FOOT % name)
     ntab = len(out)
     # Ok.lean
-    with open(os.path.join(sdir, 'Ok.lean'), 'w') as f:
+    if not wide:
+      with open(os.path.join(sdir, 'Ok.lean'), 'w') as f:
         f.write('import %s.Tab\n\n' % mod + HEAD % (note, name))
         f.write('/-- The fuel of the total evaluation. -/\nabbrev fuel : Nat := %d\n\n' % fuel)
         if how == '--closed':
@@ -540,9 +628,10 @@ def main():
           'of them named in lemmas/Pill', sum(1 for i in order if i not in apart and i in rev))
     print('definitions: store', nstore, 'table', ntab)
     print('counts', dict(g.cnt))
-    for fn in ('Store.lean', 'Tab.lean', 'Ok.lean', 'Links.lean'):
+    for fn in sorted(os.listdir(sdir)):
         p = os.path.join(sdir, fn)
-        print('  %s: %d lines, %d bytes' % (fn, sum(1 for _ in open(p)), os.path.getsize(p)))
+        if fn.endswith('.lean'):
+            print('  %s: %d lines, %d bytes' % (fn, sum(1 for _ in open(p)), os.path.getsize(p)))
 
 
 if __name__ == '__main__':

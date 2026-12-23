@@ -98,6 +98,7 @@ def K.isAny : K → Bool
 def K.good : K → Bool
   | .void => false
   | .cell a b => a.good && b.good && !(a.isAny && b.isAny)
+  | .when _ _ => false
   | _ => true
 
 theorem cape_isNo {k : K} (hg : k.good = true) : k.cape.isNo = k.isAny := by
@@ -106,6 +107,7 @@ theorem cape_isNo {k : K} (hg : k.good = true) : k.cape.isNo = k.isAny := by
   | void => cases hg
   | atom n => rfl
   | lit i => rfl
+  | when i k _ => cases hg
   | cell a b iha ihb =>
     simp only [K.good, Bool.and_eq_true, Bool.not_eq_true'] at hg
     simp only [K.cape, Cape.isNo, iha hg.1.1, ihb hg.1.2]
@@ -119,6 +121,7 @@ theorem fits_iff {st : Store} : ∀ {k : K} {y : Noun}, k.good = true →
   | void => intro y hg; cases hg
   | atom n => intro y _; exact Iff.rfl
   | lit i => intro y _; exact Iff.rfl
+  | when i k _ => intro y hg; cases hg
   | cell a b iha ihb =>
     intro y hg
     have hno := cape_isNo hg
@@ -244,7 +247,7 @@ def chk (st : Store) (tab : Tr Row) (n base : Nat) : Cert → K → Ref → Opti
       gd (tc.1.beq (.a tag) && hn.2.beq body)
         ((chk st tab n base p k tc.2).bind fun _ => chk st tab n base q k hn.2)
   | .mean p j q body _, k, f => (st.arg2 11 f).bind fun hn => (st.cell? hn.1).bind fun tc =>
-      (tab.get j).bind fun row => gd (tc.1.beq (.a Tag.mean) && hn.2.beq body)
+      (tab.get j).bind fun row => gd (tc.1.beq (.a Tag.mean) && hn.2.beq body && (st.cell? (.r row.f)).isSome)
         ((chk st tab n base p k tc.2).bind fun S => (K.slotD st [false] S).bind fun G =>
           gd (G.isRef st (.r row.f) && S.le st row.k) (chk st tab n base q k hn.2))
   | .memo j _ body, k, f => (st.arg2 11 f).bind fun hn => (st.cell? hn.1).bind fun tc =>
@@ -276,8 +279,24 @@ theorem Store.Same.arg2 {s1 s2 : Store} (h : s1.Same s2) : s1.arg2 = s2.arg2 := 
 theorem Store.Same.split {s1 s2 : Store} (h : s1.Same s2) : K.split s1 = K.split s2 := by
   funext k; cases k <;> simp [K.split, h.kids]
 
+theorem Store.Same.mkWhen {s1 s2 : Store} (h : s1.Same s2) : K.mkWhen s1 = K.mkWhen s2 := by
+  funext i k; cases k <;> simp only [K.mkWhen, h.kids]
+
+theorem Store.Same.strip {s1 s2 : Store} (h : s1.Same s2) : K.strip s1 = K.strip s2 := by
+  funext i k
+  induction k with
+  | cell a b iha ihb => simp only [K.strip, iha, ihb]
+  | when j k ih => simp only [K.strip, ih]
+  | _ => simp only [K.strip, h.kidsW]
+
+theorem Store.Same.mkWhenS {s1 s2 : Store} (h : s1.Same s2) : K.mkWhenS s1 = K.mkWhenS s2 := by
+  funext i k; simp only [K.mkWhenS, h.mkWhen, h.strip]
+
 theorem Store.Same.parts {s1 s2 : Store} (h : s1.Same s2) : K.parts s1 = K.parts s2 := by
-  funext k; simp only [K.parts, h.split, h.kidsW]
+  funext k
+  induction k with
+  | when i k ih => simp only [K.parts, h.mkWhen, ih]
+  | _ => simp only [K.parts, h.kids, h.kidsW]
 
 theorem Store.Same.slotP {s1 s2 : Store} (h : s1.Same s2) : K.slotP s1 = K.slotP s2 := by
   funext p
@@ -313,16 +332,21 @@ theorem Store.Same.le {s1 s2 : Store} (h : s1.Same s2) : K.le s1 = K.le s2 := by
   funext a b
   induction b generalizing a with
   | cell b1 b2 ih1 ih2 => cases a <;> simp only [K.le, h.split, ih1, ih2]
+  | when i k ih => cases a <;> simp only [K.le, h.strip, ih]
   | _ => cases a <;> simp only [K.le, h.isRef]
-
-theorem Store.Same.subst {s1 s2 : Store} (h : s1.Same s2) : K.subst s1 = K.subst s2 := by
-  funext base S k
-  induction k with
-  | cell a b iha ihb => simp only [K.subst, iha, ihb]
-  | _ => simp only [K.subst, h.slotP]
 
 theorem Store.Same.isCell {s1 s2 : Store} (h : s1.Same s2) : K.isCell s1 = K.isCell s2 := by
   funext k; cases k <;> simp [K.isCell, h.kids]
+
+theorem Store.Same.cellAt {s1 s2 : Store} (h : s1.Same s2) : K.cellAt s1 = K.cellAt s2 := by
+  funext p k; simp only [K.cellAt, h.slotD, h.isCell]
+
+theorem Store.Same.subst {s1 s2 : Store} (h : s1.Same s2) : K.subst s1 = K.subst s2 := by
+  funext base S k
+  induction k generalizing S with
+  | cell a b iha ihb => simp only [K.subst, iha, ihb]
+  | when i k ih => simp only [K.subst, h.slotP, h.cellAt, h.strip, h.mkWhenS, ih]
+  | _ => simp only [K.subst, h.slotP]
 
 theorem Store.Same.wut {s1 s2 : Store} (h : s1.Same s2) : K.wut s1 = K.wut s2 := by
   funext k; simp only [K.wut, h.isCell]
@@ -333,14 +357,16 @@ theorem Store.Same.eqK {s1 s2 : Store} (h : s1.Same s2) : K.eqK s1 = K.eqK s2 :=
 theorem Store.Same.joinL {s1 s2 : Store} (h : s1.Same s2) : K.joinL s1 = K.joinL s2 := by
   funext r b
   induction b generalizing r with
-  | cell b1 b2 ih1 ih2 => cases r <;> simp only [K.joinL, h.cell?, ih1, ih2]
+  | cell b1 b2 ih1 ih2 => cases r <;> simp only [K.joinL, h.kids, h.kidsW, h.mkWhenS, ih1, ih2]
+  | when i k ih => cases r <;> simp only [K.joinL, h.mkWhenS, ih]
   | _ => cases r <;> rfl
 
 theorem Store.Same.join {s1 s2 : Store} (h : s1.Same s2) : K.join s1 = K.join s2 := by
   funext a b
   induction a generalizing b with
-  | cell a1 a2 ih1 ih2 => cases b <;> simp only [K.join, h.joinL, ih1, ih2]
-  | _ => cases b <;> simp only [K.join, h.joinL]
+  | cell a1 a2 ih1 ih2 => cases b <;> simp only [K.join, h.joinL, h.mkWhenS, h.split, ih1, ih2]
+  | when i k ih => cases b <;> simp only [K.join, h.mkWhenS, ih]
+  | _ => simp only [K.join, h.joinL]
 
 theorem Store.Same.pick6 {s1 s2 : Store} (h : s1.Same s2) : K.pick6 s1 = K.pick6 s2 := by
   funext c a b; simp only [K.pick6, h.join]
@@ -533,7 +559,7 @@ theorem call_prod {j : Nat} {row : Row} (hj : tab.get j = some row) {S : K} {s g
   rw [withVars_env_lt (hrw j row hj).2] at hg
   subst hg
   have hc := hcl j row hj s gul y hk hm
-  exact subst_sound hC (fun i hi => withVars_env_lt hi) hs row.cl y (hc 0) (hc 1)
+  exact subst_sound hC (fun i hi => withVars_env_lt hi) row.cl S y hs (hc 0) (hc 1)
 
 /-- **The products of the walk**, for runs of depth `N` whose callees' claims hold one level below. -/
 theorem chk_prod (n : Nat) :
@@ -828,9 +854,9 @@ theorem chk_prod (n : Nat) :
     obtain ⟨hg2, hfin⟩ := gd_some h
     clear h
     simp only [Bool.and_eq_true] at hg hg2
-    have := Ref.beq_eq hg.1
+    have := Ref.beq_eq hg.1.1
     subst this
-    have := Ref.beq_eq hg.2
+    have := Ref.beq_eq hg.1.2
     subst this
     rw [Store.arg2_sound hC hc, Store.cell?_sound hC htc] at hm
     exact ihq _ _ _ hfin x gul y hx (en_sub (en_inv_n11d hm))
@@ -1003,8 +1029,25 @@ theorem evW (lib : Lib) {n : Nat} {k r : K} {f : Ref} {x1 : Noun} {c1 : Nat}
     Tot lib (st.withVars base x0 c0) k ((st.withVars base x0 c0).val f) r :=
   ev_sound lib (withVars_ok hS hB x0 c0) _ _ _ _ (by rw [(same_withVars st base x0 c0 x1 c1).ev]; exact h)
 
+/-- **The formula of the bell of a `%mean` node is a cell** (track PIL, for FIN's premise of `Annot.mean`): the
+walk asks the store for the parts of the bell's formula. -/
+theorem chk_mean_cell {tab : Tr Row} {n : Nat} (hrw : RowsUnder tab base) {p q : Cert} {j : Nat} {body : Ref}
+    {key : Option Ref} {k r : K} {f : Ref} {row : Row} (hrow : tab.get j = some row)
+    (h : chk (st.withVars base x0 c0) tab n base (.mean p j q body key) k f = some r) :
+    ∃ a c, (bellOf st row).fol = C a c := by
+  simp only [chk] at h
+  obtain ⟨⟨hint, nx⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨⟨tg, clue⟩, _, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨row', hrow', h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨hg, -⟩ := gd_some h
+  obtain rfl : row = row' := Option.some.inj (hrow.symm.trans hrow')
+  simp only [Bool.and_eq_true] at hg
+  obtain ⟨⟨a, c⟩, e⟩ := Option.isSome_iff_exists.mp hg.2
+  exact ⟨_, _, (cell_at hS hB (show (Ref.r row.f).lt base = true from Nat.blt_eq.mpr (hrw j row hrow).2) e).1⟩
+
 end AtBase
 
+#print axioms chk_mean_cell
 #print axioms Store.Same.chk
 #print axioms chk_prod
 #print axioms claims_mink
