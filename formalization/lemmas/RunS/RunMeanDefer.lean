@@ -263,7 +263,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (twin_copyLS (D := fun _ => False) nt nb.laz).toLift h7c
   have huX : ∀ x ∈ flattenNeed subNed, x < sx.g.re ∧ HoonMap.get sx.g.cond x = none :=
     fun x hx => ⟨(hreg x hx).2, hcn x hx⟩
-  obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq
+  obtain ⟨hp5, PB, VB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq
     (Pole.hme b (flattenNeed subNed) body) (Pole.hmp b (flattenNeed subNed) body) rfl rfl hpa hok hG hg hS
     (fun x hx => huX x hx) (fun x hx => huX x hx)
     (fun c hc => by
