@@ -390,7 +390,7 @@ theorem compileUnaryTop_ret {T : Drv.Tab} {scc : Bell → List Bell} {rk : Bell 
     (hcode : ∀ b, (∃ m, T.code b = some m) → ∀ x, x ∈ scc b → ∃ m, T.code x = some m)
     (hsoft : ∀ b, (∃ m, T.code b = some m) → SoftRet (withInl T (sccOrd T scc) rk) (scc b))
     {func : Bell} {nm : Nomm} (hfunc : T.code func = some nm) {n : Nat} (hn : rk func ≤ n) (c : Drv.Cache)
-    (log : List Drv.Ev) (hc : NaryOK c.nary) :
+    (log : List Drv.Ev) (hc : NaryOK c.nary) (hts : TabS (withInl T (sccOrd T scc) rk)) (hco : Drv.CacheOK c) :
     ∃ fuel r, ∀ j,
       Drv.compileAll (withInl T (sccOrd T scc) rk) (fuel + j)
           (planU (withInl T (sccOrd T scc) rk) (sccOrd T scc) n func) c log = some r ∧
@@ -399,6 +399,6 @@ theorem compileUnaryTop_ret {T : Drv.Tab} {scc : Bell → List Bell} {rk : Bell 
   have hdU : ∀ b k, k ∈ asksU T (sccOrd T scc) b → rk k < rk b := fun b k hk => hr.downU b k hk
   exact compileUnaryAll_ret ht hr
     (fun k hk => sccOK_inl (T := T) (scc := scc) (fun b m h => ht.a10 b m h) hr.self hdU hi (hcode k hk)
-      (hsoft k hk)) hfunc (hi.closed func nm hfunc) hn c log hc
+      (hsoft k hk)) hfunc (hi.closed func nm hfunc) hn c log hc hts hco
 
 end Formalization.SkaModel.Total

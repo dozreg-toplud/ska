@@ -1,4 +1,5 @@
 import lemmas.Total.InlCache
+import lemmas.Total.CacheKeep
 import lemmas.Ska.RegsKeep
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -55,7 +56,7 @@ theorem unaryRunP_parts {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : L
     (hfunc : realOf L.code func = some nm) (hS : SccsOK L.code sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabX0 fS L j sccs scc) (sccX fS L sccs scc b))
-    {inl : M Bell Nomm} (hinl : InlInv L j inl) (c0 : Drv.Cache) (hc : NaryOK c0.nary) :
+    {inl : M Bell Nomm} (hinl : InlInv L j inl) (c0 : Drv.Cache) (hc : NaryOK c0.nary) (hco : Drv.CacheOK c0) :
     ∃ fuel r u, NaryOK u.2.1.nary ∧ ∀ k,
       Drv.compileAll (tabX fS L j sccs scc inl) (fuel + k)
           (planU (tabX fS L j sccs scc inl) (ordX fS L j sccs scc) (Treap.tap L.code).length func) c0 [] = some r ∧
@@ -82,7 +83,7 @@ theorem unaryRunP_parts {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : L
     exact h
   obtain ⟨fuel, r, u, hn, hr⟩ := compileUnaryScan_stable hI hcov (fl := flagX j)
     (cole := fun b => Treap.get j.cole b) (scc := sccX fS L sccs scc) (rk := rkOf L.code) hflag
-    (askRank_scan hI hcov hs _ _) (sccIs_cls hs) (sccIs_code hs) hsoft' hfunc (rkOf_le L.code func) c0 [] hc
+    (askRank_scan hI hcov hs _ _) (sccIs_cls hs) (sccIs_code hs) hsoft' hfunc (rkOf_le L.code func) c0 [] hc hco
   have hfm : func ∈ tapKeys scc :=
     (mem_tapKeys scc func).mpr ((has_iff scc func).mp ((hscc func).mpr ⟨CReach.refl _, CReach.refl _⟩))
   have ef : tapKeys scc = sccX fS L sccs scc func := by simp [sccX, hfm]
@@ -101,9 +102,9 @@ theorem unaryRunX_stable {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : 
     (hfunc : realOf L.code func = some nm) (hS : SccsOK L.code sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabX0 fS L j sccs scc) (sccX fS L sccs scc b))
-    {inl : M Bell Nomm} (hinl : InlInv L j inl) (c0 : Drv.Cache) (hc : NaryOK c0.nary) :
+    {inl : M Bell Nomm} (hinl : InlInv L j inl) (c0 : Drv.Cache) (hc : NaryOK c0.nary) (hco : Drv.CacheOK c0) :
     ∃ fuel u, NaryOK u.2.1.nary ∧ ∀ k, unaryRunX fS L j sccs scc inl func c0 (fuel + k) = some u := by
-  obtain ⟨N0, r, u, hn, hr⟩ := unaryRunP_parts hfS hI hcov hin hfl hfunc hS hscc hsoft hinl c0 hc
+  obtain ⟨N0, r, u, hn, hr⟩ := unaryRunP_parts hfS hI hcov hin hfl hfunc hS hscc hsoft hinl c0 hc hco
   obtain ⟨N, keep, hd⟩ := demandRun_stable
     (cands := asksU (tabX fS L j sccs scc inl) (ordX fS L j sccs scc) func ++
       asksOf (tabX fS L j sccs scc inl) (ordX fS L j sccs scc func)) hr
@@ -128,11 +129,12 @@ theorem unaryArmX_spec {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : Lo
     (c : PokeM.Cache M TM (CRX M)) (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabX0 fS L j c.sccs scc) (sccX fS L c.sccs scc b))
-    (hinl : InlInv L j c.rest.inl) (hc : NaryOK (Treap.tap c.nary)) (h : H) :
+    (hinl : InlInv L j c.rest.inl) (hc : NaryOK (Treap.tap c.nary))
+    (hco : Drv.CacheOK ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩) (h : H) :
     ∃ u, unaryArmX fS (unaFuelX fS) func scc L j h c = some u ∧ NaryOK (Treap.tap u.2.nary) ∧
       InlInv L j u.2.rest.inl ∧ u.2.sccs = c.sccs ∧ u.2.mono = c.mono := by
   obtain ⟨fuel, u, hn, hrun⟩ := unaryRunX_stable hfS hI hcov hin hfl hfunc hS hscc hsoft hinl
-    ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc
+    ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc hco
   have hP : ∃ n, UnaryFuelX fS L j c.sccs scc c.rest.inl func ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ n :=
     ⟨fuel + 0, by rw [hrun 0]; rfl, fun k => by rw [Nat.add_assoc, hrun, hrun]⟩
   have hsp := fuelOf_spec hP
@@ -164,6 +166,10 @@ structure InvX (lib : Lib) (RG : R → Prop) (st : CSt M TM (JX M R) H (CRX M)) 
   nary : NaryOK (Treap.tap st.cache.nary)
   inl : InlInv st.long st.jets st.cache.rest.inl
   tidy : CodeTidy st.long.code
+  /-- (run twenty-six) the finish track's `CacheOK` of the cache the driver is run on: every need of `nary.cache`
+  and every entry of `sure.cache` holds no `%lax`, every bell of `nary.cache` has a sock.  The two static premises
+  of the walk are supplied from it (`done_stat`, `DrvFinal.lean`); kept by `unaryArmX_cok`, `sccArmX_cok`. -/
+  cok : Drv.CacheOK ⟨Treap.tap st.cache.nary, Treap.tap st.cache.rest.sure⟩
 
 /-- **`InvX` holds of the empty state**, with registrations in `RG`. -/
 theorem invX_empty (lib : Lib) {RG : R → Prop} {reg : R} (hR : RG reg) (hot : H) :
@@ -179,6 +185,7 @@ theorem invX_empty (lib : Lib) {RG : R → Prop} {reg : R} (hR : RG reg) (hot : 
     simp [Treap.get_empty] at h1
   inl := inlInv_empty _ _
   tidy := codeTidy_empty
+  cok := cacheOK_emptyX
 
 /-- **Every `%full` poke returns** on the instance with nothing chosen but fuel, from every state where `InvX`
 holds. -/
@@ -208,7 +215,7 @@ theorem fullAnswersX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env 
       ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M R) H (CRX M)) r.1 q hq (fun _ => by
         obtain ⟨u, hu, -⟩ := unaryArmX_spec sccFuelX_ok hB hcov hin hfl hnb
           ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
-          (fun b hb => hsoft _ _ _ _ hB hcov hin hfl hS' b hb) hinl hI.nary st.hot
+          (fun b hb => hsoft _ _ _ _ hB hcov hin hfl hS' b hb) hinl hI.nary hI.cok st.hot
         exact ⟨u, hu⟩)
     exact ⟨_, by rw [hp]; rfl⟩
 
@@ -233,7 +240,7 @@ theorem fullKeepsX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
   obtain ⟨hM, hR⟩ := skaPokeB_memo_rg hfast.1 hI.scan.memo (hX.fresh _ hI.scan.rg) hsk
   split at hp
   · cases hp
-    exact ⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS, hI.nary, hinl, hT⟩
+    exact ⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS, hI.nary, hinl, hT, hI.cok⟩
   · obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
     cases hp2
     simp only [compileStep] at hp1
@@ -249,12 +256,12 @@ theorem fullKeepsX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
-      exact ⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS', hI.nary, hinl, hT⟩
+      exact ⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS', hI.nary, hinl, hT, hI.cok⟩
     · obtain ⟨u, hu, hp0⟩ := Option.map_eq_some_iff.mp hp0
       cases hp0
       obtain ⟨u', hu', hn, hil, hs, -⟩ := unaryArmX_spec sccFuelX_ok hB hcov hin hfl hnb
         ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
-        (fun b hb => hsoft _ _ _ _ hB hcov hin hfl hS' b hb) hinl hI.nary st.hot
+        (fun b hb => hsoft _ _ _ _ hB hcov hin hfl hS' b hb) hinl hI.nary hI.cok st.hot
       have hu2 : unaryArmX sccFuelX (unaFuelX sccFuelX) r.1 q.1 r.2.1 r.2.2.1 st.hot
           ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) = some u := hu
       have e := Option.some.inj (hu'.symm.trans hu2)
@@ -262,6 +269,6 @@ theorem fullKeepsX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
       exact ⟨⟨hB, hM, hR⟩, hcov, hin, hfl, by
         show SccsOK r.2.1.code u'.2.sccs
         rw [hs]
-        exact hS', hn, hil, hT⟩
+        exact hS', hn, hil, hT, unaryArmX_cok (c := { st.cache with sccs := q.2 }) hI.cok hu'⟩
 
 end Formalization.SkaModel.Total
