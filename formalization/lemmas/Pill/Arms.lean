@@ -53,6 +53,7 @@ public import lemmas.Pill.Arm.Lsh
 public import lemmas.Pill.Arm.Lte
 public import lemmas.Pill.Arm.Lth
 public import lemmas.Pill.Arm.Mack
+public import lemmas.Pill.Arm.Malt
 public import lemmas.Pill.Arm.Mas
 public import lemmas.Pill.Arm.Max
 public import lemmas.Pill.Arm.Met
@@ -63,6 +64,7 @@ public import lemmas.Pill.Arm.Mink
 public import lemmas.Pill.Arm.Mix
 public import lemmas.Pill.Arm.Mock
 public import lemmas.Pill.Arm.Mod
+public import lemmas.Pill.Arm.Molt
 public import lemmas.Pill.Arm.Monk
 public import lemmas.Pill.Arm.Mook
 public import lemmas.Pill.Arm.Mor
@@ -165,6 +167,7 @@ import all lemmas.Pill.Arm.Lsh
 import all lemmas.Pill.Arm.Lte
 import all lemmas.Pill.Arm.Lth
 import all lemmas.Pill.Arm.Mack
+import all lemmas.Pill.Arm.Malt
 import all lemmas.Pill.Arm.Mas
 import all lemmas.Pill.Arm.Max
 import all lemmas.Pill.Arm.Met
@@ -175,6 +178,7 @@ import all lemmas.Pill.Arm.Mink
 import all lemmas.Pill.Arm.Mix
 import all lemmas.Pill.Arm.Mock
 import all lemmas.Pill.Arm.Mod
+import all lemmas.Pill.Arm.Molt
 import all lemmas.Pill.Arm.Monk
 import all lemmas.Pill.Arm.Mook
 import all lemmas.Pill.Arm.Mor
@@ -420,7 +424,7 @@ abbrev «s13/vi».cax : Nat := 22526
 
 theorem «s13/vi».arm_at : slot? «s13/vi».bax «s13».bat = some «s13/vi».arm := by kernel_rfl
 
-def «s15/bind».arm : Noun := ((slot? 351 nha4b3baaed5ba).getD (A 0))
+def «s15/bind».arm : Noun := ((slot? 351 nha2027871fb2e).getD (A 0))
 
 /-- `s15/bind`: its axis in the battery of its core. -/
 abbrev «s15/bind».bax : Nat := 3935
@@ -450,7 +454,7 @@ abbrev «s15/in/bif».cax : Nat := 86
 
 theorem «s15/in/bif».arm_at : slot? «s15/in/bif».bax «s15/in».bat = some «s15/in/bif».arm := by kernel_rfl
 
-def «s15/lift».arm : Noun := ((slot? 20 nha4b3baaed5ba).getD (A 0))
+def «s15/lift».arm : Noun := ((slot? 20 nha2027871fb2e).getD (A 0))
 
 /-- `s15/lift`: its axis in the battery of its core. -/
 abbrev «s15/lift».bax : Nat := 244
@@ -460,7 +464,7 @@ abbrev «s15/lift».cax : Nat := 372
 
 theorem «s15/lift».arm_at : slot? «s15/lift».bax «s15».bat = some «s15/lift».arm := by kernel_rfl
 
-def «s15/malt».arm : Noun := ((slot? 30 nha4b3baaed5ba).getD (A 0))
+def «s15/malt».arm : Noun := malt.arm
 
 /-- `s15/malt`: its axis in the battery of its core. -/
 abbrev «s15/malt».bax : Nat := 254
@@ -470,7 +474,7 @@ abbrev «s15/malt».cax : Nat := 382
 
 theorem «s15/malt».arm_at : slot? «s15/malt».bax «s15».bat = some «s15/malt».arm := by kernel_rfl
 
-def «s15/molt».arm : Noun := ((slot? 62 nha4b3baaed5ba).getD (A 0))
+def «s15/molt».arm : Noun := molt.arm
 
 /-- `s15/molt`: its axis in the battery of its core. -/
 abbrev «s15/molt».bax : Nat := 510
@@ -490,7 +494,7 @@ abbrev «s15/silt».cax : Nat := 767
 
 theorem «s15/silt».arm_at : slot? «s15/silt».bax «s15».bat = some «s15/silt».arm := by kernel_rfl
 
-def «s15/sy».arm : Noun := ((slot? 10 nh03a5f8dce81b).getD (A 0))
+def «s15/sy».arm : Noun := ((slot? 10 nh1c380b08fceb).getD (A 0))
 
 /-- `s15/sy`: its axis in the battery of its core. -/
 abbrev «s15/sy».bax : Nat := 26
@@ -1510,7 +1514,7 @@ abbrev «s15/by/val».cax : Nat := 702
 
 theorem «s15/by/val».arm_at : slot? «s15/by/val».bax «s15/by».bat = some «s15/by/val».arm := by kernel_rfl
 
-def «s15/map».arm : Noun := ((slot? 934 nha4b3baaed5ba).getD (A 0))
+def «s15/map».arm : Noun := ((slot? 934 nha2027871fb2e).getD (A 0))
 
 /-- `s15/map`: its axis in the battery of its core. -/
 abbrev «s15/map».bax : Nat := 8102
@@ -2059,16 +2063,6 @@ abbrev «s13/vi/mute».bax : Nat := 15
 abbrev «s13/vi/mute».cax : Nat := 23
 
 theorem «s13/vi/mute».arm_at : slot? «s13/vi/mute».bax «s13/vi».bat = some «s13/vi/mute».arm := by kernel_rfl
-
-def «s6/comp/$/soft-new».arm : Noun := ((slot? 62 comp.ha4e8be1dec2f).getD (A 0))
-
-/-- `s6/comp/$/soft-new`: its axis in the battery of its core. -/
-abbrev «s6/comp/$/soft-new».bax : Nat := 1022
-
-/-- `s6/comp/$/soft-new`: its axis in its core (the `[9 cax ..]` of a caller). -/
-abbrev «s6/comp/$/soft-new».cax : Nat := 1534
-
-theorem «s6/comp/$/soft-new».arm_at : slot? «s6/comp/$/soft-new».bax «s6/comp/$».bat = some «s6/comp/$/soft-new».arm := by kernel_rfl
 
 def «s6/comp/$/run/$».arm : Noun := ((slot? 1005 comp.h29924d235910).getD (A 0))
 
