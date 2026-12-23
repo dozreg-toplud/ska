@@ -333,6 +333,7 @@ theorem callP_of {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Na
 theorem preR_of {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Nat → Prop} (ok : StOK s)
     (hS : ∀ o e, HoonMap.get s.soft o = some e → CallS need s o e)
     (hH : ∀ o e, HoonMap.get s.soft o = some e → ∀ x, NdP P o e x → Home s o e x)
+    (hN : ∀ o e, HoonMap.get s.soft o = some e → ∀ x ∈ flattenNeed e.ned, Home s o e x)
     (hA : ∀ o e, HoonMap.get s.soft o = some e → ∀ bO, HoonMap.get s.g.blocks o = some bO →
       ∀ x ∈ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst, Home s o e x)
     (hnd : ∀ o e, HoonMap.get s.soft o = some e → (e.req.reverse.flatMap fun q => flattenNeed q.2.1).Nodup)
@@ -349,7 +350,14 @@ theorem preR_of {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Nat
     (hl : ∀ o e, HoonMap.get s.soft o = some e → ∀ x ∈ ownL o e, x < s.g.bo) : PreR need s P :=
   ⟨ok, fun o e he => callP_of ok he (hS o e he) (hH o e he) (hA o e he) (hnd o e he) (hRD o e he)
     (fun y r hr => hPR y r hr o e he) (fun y r hr bO hb => hPD y r hr o bO hb) hplt
-    (fun y r h1 h2 => hPP y o r h1 h2), hn, hd, hl⟩
+    (fun y r h1 h2 => hPP y o r h1 h2), hn, hd, hl,
+    fun o e he r hr z bz hbz hmem => by
+      have H := hN o e he r hr
+      refine H.par z (renBlob (unproxy s.g.cond) bz) (by rw [get_unpM, hbz]; rfl) ?_
+      have h1 : unproxy s.g.cond r ∈ bz.par.map (unproxy s.g.cond) := List.mem_map_of_mem hmem
+      rw [unproxy_fix H.nprox] at h1
+      exact h1,
+    fun o e o' e' he he' hne r hr => (hH o' e' he' r hr).ned o e he hne⟩
 
 /-! ## 3. The facts of the pending registers that `preR_of` takes (since 2026-12-21, run 34)
 
@@ -542,7 +550,8 @@ theorem preR_of_fam {need : Bell → Option NeedOrd} {s : GenSf TM} {laz : Lazy 
       r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
     (hplt : ∀ y r, PendP s laz y r → r < s.g.re) (hPP : ∀ y y' r, PendP s laz y r → PendP s laz y' r → y = y') :
     PreR need s (PendP s laz) :=
-  preR_of ok hS (home_of_fam hF hP).1 (home_of_fam hF hP).2 hnd hRD hPR hPD hplt hPP
+  preR_of ok hS (home_of_fam hF hP).1 (fun o e he x hx => hF o e he x (Or.inl hx)) (home_of_fam hF hP).2 hnd hRD
+    hPR hPD hplt hPP
     (fun _ _ he => ok.ownL_nodup he) (fun _ _ _ _ he he' hne => ok.ownL_apart he he' hne)
     (fun _ _ he => ok.ownL_lt he)
 
