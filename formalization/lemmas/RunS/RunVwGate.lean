@@ -971,6 +971,83 @@ theorem srcOfFront {s s' : GenSf TM} {ents F : List (LazyEnt LS)} {o : Nat} {gs 
       · rw [hzo] at hg0
         exact hsrcG c e q hs hq1 hgs hns hg0
 
+/-! ## 10. The consumer: the three clauses of a gate -/
+
+/-- **The three clauses of a gate, between the side of the goal and the side handed back** (`VwG`), from
+(READ) and (COVER) (`FrontV`) and (DEFS-AT) (`FrontAt`).  The gate goes from `s` to `s'`, makes no block, meets
+the entries `ents` and the sure registers `gs` at `o` out of the registers `sr`, and hands back `sr` at `o` with
+no entry.  The other binders are facts of the two states (see `LiveRel.ofFront`, `argOfFront`, `srcOfFront`). -/
+theorem VwG.ofFront {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs sr : List Nat}
+    (hF : FrontV (· ∈ sr)
+      (fun x ρ => (x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ ents, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned)
+      (fun c ρ => ∃ e ∈ ents, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p.o = c ∧ ρ ∈ flattenNeed e.sure.ned)
+      s s')
+    (hA : FrontAt
+      (fun x ρ => (x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ ents, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned)
+      (fun c ρ => ∃ e ∈ ents, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p.o = c ∧ ρ ∈ flattenNeed e.sure.ned)
+      s s')
+    (hsn : ∀ c, HoonMap.get s.soft c = none → HoonMap.get s'.soft c = none)
+    (hu : ∀ k b, HoonMap.get s.g.blocks k = some b →
+      (∀ x ∈ b.par, unproxy s'.g.cond x = unproxy s.g.cond x) ∧
+      (∀ p ∈ b.body ++ reqOps s.soft k, ∀ x ∈ Opt.poleRegs p, unproxy s'.g.cond x = unproxy s.g.cond x) ∧
+      ∀ x ∈ Opt.finRegs b.fin, unproxy s'.g.cond x = unproxy s.g.cond x)
+    (hnpK : ∀ x b K, HoonMap.get s.g.blocks x = some b →
+      HoonMap.get s'.g.blocks x = some ⟨b.par, K ++ b.body, b.fin⟩ →
+      ∀ d ∈ K.filterMap aliasDst, unproxy s'.g.cond d = d)
+    (hnpR : ∀ c e R, HoonMap.get s.soft c = some e →
+      HoonMap.get s'.soft c = some { e with req := R ++ e.req } →
+      ∀ y ∈ R, ∀ ρ ∈ flattenNeed y.2.1, unproxy s'.g.cond ρ = ρ)
+    (hnl : ∀ k b, HoonMap.get s.g.blocks k = some b → HoonMap.get s.sofp k = none)
+    (hnd : ∀ x b K, HoonMap.get s.g.blocks x = some b →
+      HoonMap.get s'.g.blocks x = some ⟨b.par, K ++ b.body, b.fin⟩ →
+      ∀ d ∈ K.filterMap aliasDst, d ∉ sr)
+    (hndR : ∀ c e R, HoonMap.get s.soft c = some e →
+      HoonMap.get s'.soft c = some { e with req := R ++ e.req } →
+      ∀ y ∈ R, ∀ ρ ∈ flattenNeed y.2.1, ρ ∉ sr)
+    (hhome : ∀ F, FlightOK s F → FlightApart s ⟨Sure.bunt, ents⟩ F →
+      ∀ e ∈ F, softHome s' e.o = softHome s e.o)
+    (hargs : ∀ k b, HoonMap.get s.g.blocks k = some b →
+      ∀ j ∈ getJmps (renFin (unproxy s.g.cond) b.fin), ∀ r, some r ∈ j.args → r < s.g.re)
+    (hsr : ∀ r ∈ sr, s.g.re ≤ r ∨ r ∈ gs)
+    (hsrcU : ∀ c e y, HoonMap.get s.soft c = some e → y ∈ e.req →
+      unproxy s'.g.cond y.1 = unproxy s.g.cond y.1)
+    (hsrcOld : ∀ c e y, HoonMap.get s.soft c = some e → y ∈ e.req → unproxy s.g.cond y.1 < s.g.re)
+    (hsrcG : ∀ F, FlightOK s F → ∀ c e y, HoonMap.get s.soft c = some e → y ∈ e.req →
+      unproxy s.g.cond y.1 ∈ gs → unproxy s.g.cond y.1 ∉ sr → ¬ GFrom (viewE (ents ++ F) s) c o)
+    (hsrD : ∀ F, FlightOK s F →
+      (∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re ∧ r ∉ sideRegs ents gs) →
+      ∀ r ∈ sr, ∀ c, (HoonMap.get s.soft c).isSome = true → ¬ DefB (viewE (ents ++ F) s) c r)
+    (hmede : ∀ F, FlightOK s F → ∀ c e R y, HoonMap.get s.soft c = some e →
+      HoonMap.get s'.soft c = some { e with req := R ++ e.req } → y ∈ R →
+      unproxy s'.g.cond y.1 ∉ sr → ¬ DefB (viewE F s') c (unproxy s'.g.cond y.1)) :
+    VwG s s' ents o gs [] o sr := by
+  have hargsV : ∀ F y b j r, viewE (ents ++ F) s y = some b → j ∈ getJmps b.fin → some r ∈ j.args →
+      r < s.g.re := by
+    intro F y b j r hb hj hr
+    by_cases hy : y = 0
+    · rw [hy, viewE_zero] at hb; cases hb
+    · rw [viewE_ne _ _ hy] at hb
+      cases hraw : HoonMap.get s.g.blocks y with
+      | none => rw [hraw] at hb; cases hb
+      | some b0 =>
+        rw [hraw] at hb
+        have eb := Option.some.inj hb
+        subst eb
+        exact hargs y b0 hraw j hj r hr
+  exact ⟨fun F hFo hFa => LiveRel.ofFront hF hsn hu hnpK hnpR (hhome F hFo hFa),
+    fun F X hFo hFa hFr hX hND hNS =>
+      argOfFront hF hA hsn hu hnpK hnpR (hhome F hFo hFa) hnl (hargsV F) hsr hND hNS,
+    fun F hFo hFa hFr h0 =>
+      srcOfFront hF hA hsn hu hnpK hnpR (hhome F hFo hFa) hnl hnd hndR hsrcU hsrcOld (hsrcG F hFo)
+        (hsrD F hFo hFr) (hmede F hFo) h0⟩
+
+/-- **The consumer in the form of a whole call**: the gate toward the need `laz` at `o` handing back the sure
+need `sr0` at `o`. -/
+theorem VwN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {o : Nat} {sr0 : Sure LS}
+    (h : VwG s s' laz.ents o (flattenNeed laz.sure.ned) [] o (flattenNeed sr0.ned)) :
+    VwN s s' laz (jmp0 o) ⟨ofSure sr0, jmp0 o⟩ :=
+  VwG.toN h
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.FrontV.none
@@ -980,3 +1057,5 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.LiveRel.ofFront
 #print axioms Formalization.SkaModel.Total.argOfFront
 #print axioms Formalization.SkaModel.Total.srcOfFront
+#print axioms Formalization.SkaModel.Total.VwG.ofFront
+#print axioms Formalization.SkaModel.Total.VwN.ofFront
