@@ -1066,7 +1066,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     rfl
   have hpost : PostN sa ⟨gb, sa.soft, sa.sofp⟩ laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
     refine ⟨⟨⟨?ok, ?bo, hre, ?frame, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl,
-      fun x hx => hwk.cond_old x hx, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
+      fun x hx => hwk.cond_old x hx, ?keep, ?front, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
       hok.soft_none (Nat.le_refl _), ?regs, ?nodup,
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, ⟨trivial, fun e he => by cases he⟩, keysOK_ofSure _,
       fun q hq => (by cases hq), ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl,
@@ -1161,6 +1161,12 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       intro x b hb
       have hx := (unpM_targets hok rank hrank hb).1
       refine ⟨⟨b.par, K x ++ b.body, b.fin⟩, ?_, rfl⟩
+      show HoonMap.get (unpM gb) x = _
+      rw [hget_old x (Nat.ne_of_lt hx), hb]; rfl
+    case front =>
+      intro x b _ hb _
+      have hx := (unpM_targets hok rank hrank hb).1
+      refine ⟨K x, ?_⟩
       show HoonMap.get (unpM gb) x = _
       rw [hget_old x (Nat.ne_of_lt hx), hb]; rfl
     case ent => intro q hq; cases hq

@@ -4,10 +4,11 @@ import lemmas.Ska.OptTrimGuard
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-!
-# `+optimize` with the checked trim pass keeps the code, no premise on the trace hints (track OPT, run five)
+# `+optimize` with the checked trim pass keeps the code, no premise on the trace hints (track OPT, runs five and six)
 
-The checked pass `trimGuard` (`lemmas/Ska/OptTrimGuard.lean`; the model of a Hoon text that is PROPOSED, not landed)
-returns today's result where `brCheck` passes at the keys it keeps, and its input where it fails.  So:
+The checked pass `trimGuard` (`lemmas/Ska/OptTrimGuard.lean`; the model of the Hoon since the eighth Hoon round,
+2026-12-23) returns the result of `trimTraceHints` where `brCheck` passes at the keys it keeps, and its input where
+it fails.  So:
 
 * **`trimGuard_keeps`**: the pass keeps the code on every blocks with a good `topo`, NO invariant of the blocks
   (`trim_keeps_checkR` where the check passes, the identity where it fails).
@@ -17,10 +18,9 @@ returns today's result where `brCheck` passes at the keys it keeps, and its inpu
   with `Total.OptOK` (track TOT's invariant), it keeps the code.
 * **`keepsCache_guard : KeepsCacheG Ps pk`**: the statement of `KeepsCache` at such passes, A THEOREM WITH NO
   `ChkCache`.  **`keepsCache_of_passes`**: `KeepsCache pk` itself from the one equation `(Total.passesH sf).trim =
-  trimGuard`, which is FALSE today (`passesH` names `trimTraceHints`) and is `rfl` once `passesH` names the checked
-  pass.
-
-Nothing of the top reads this file.
+  trimGuard`, which is `rfl` since run six (`passesH` names the checked pass).
+* **`keepsCache : KeepsCache pk`**: (BR) IS A THEOREM, for every `pk`.  It was the binder `hK` of `QRetO.gapOpt`
+  and of `Top.fullTop` until run six; `lemmas/Opt/GapOpt.lean` reads it.
 -/
 
 set_option linter.unusedSectionVars false
@@ -51,8 +51,8 @@ theorem trimGuard_keeps {c : Straight Map} {topo : List Nat} {rev : Map (List Na
   · subst e
     exact keeps_refl c
 
-/-- **`trimGuard` has `TrimField`**: `Keeps` with no invariant, the invariants of totality as of today's pass or
-of the input. -/
+/-- **`trimGuard` has `TrimField`**: `Keeps` with no invariant, the invariants of totality as of `trimTraceHints`
+or of the input. -/
 theorem trimField_guard : TrimField (Map := Map) trimGuard := by
   intro bl topo rev bl' hb hi h
   refine ⟨fun c hcb => by subst hcb; exact trimGuard_keeps hi.1 h, ?_⟩
@@ -62,9 +62,6 @@ theorem trimField_guard : TrimField (Map := Map) trimGuard := by
       bl topo rev bl' hb hi ht).2
   · subst e
     exact ⟨hb, hi⟩
-
-/-- The passes with the checked trim pass in the place of the trim pass. -/
-def Passes.guard (P : Passes Map) : Passes Map := ⟨P.alias, trimGuard, P.switch⟩
 
 /-- **`+optimize` with the checked trim pass keeps the code** on blocks with `TotInv`. -/
 theorem optimize_keeps_guard {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
@@ -90,7 +87,7 @@ theorem optOK_keeps_guard {Ps : Nat → Passes TM} (hP : GuardPasses Ps) {s s' :
   exact optimize_keeps_guard hpick ha ht hsw
     ⟨⟨hJ.1.1, trivial⟩, defFirst_same hJ.2.1, hJ.2.2.1, hJ.2.2.2⟩ h
 
-/-- Today's passes of the poke model with the checked trim pass. -/
+/-- The passes of the poke model with the checked trim pass (since run six `passesH` itself: `passesG_eq`). -/
 def passesG (sf : Nat) : Passes TM := (Total.passesH sf).guard
 
 /-- `passesG` has `GuardPasses`. -/
@@ -125,16 +122,25 @@ theorem keepsCache_guard {Ps : Nat → Passes TM} (hP : GuardPasses Ps)
     · exact hI.2.q.n.nary b c hm
   exact optOK_keeps_guard hP hO ho
 
-/-- At today's passes with the checked trim pass. -/
+/-- `passesG` is `passesH`. -/
+theorem passesG_eq (sf : Nat) : passesG sf = Total.passesH sf := rfl
+
+/-- At the passes of the poke model with the checked trim pass. -/
 theorem keepsCache_passesG {pk : StX M H → Ovum → Option (Prod TM × StX M H)} :
     KeepsCacheG (M := M) (H := H) passesG pk := keepsCache_guard passesG_ok
 
-/-- **What is left between the theorem and the binder `hK` of the top**: `KeepsCache pk` from the one equation
-that `passesH` names the checked pass (false today; `rfl` after the one-line change of `passesH`). -/
+/-- `KeepsCache pk` from the one equation that `passesH` names the checked pass (`rfl` since run six). -/
 theorem keepsCache_of_passes (hT : ∀ sf, (Total.passesH sf).trim = trimGuard)
     {pk : StX M H → Ovum → Option (Prod TM × StX M H)} : KeepsCache (M := M) (H := H) pk :=
   keepsCache_guard (Ps := Total.passesH) fun sf =>
     ⟨_, Total.pickH_mem, by rw [passesH_eq], hT sf, by rw [passesH_eq]⟩
+
+/-- **(BR) IS A THEOREM**: what the arm of the poke model returns on an entry of the two caches `Keeps` the entry,
+at every state with `InvGL` and `StaticX`, for every `pk`.  No premise: the trim pass of `passesH` is the checked
+pass of the Hoon (the eighth Hoon round), which keeps the code on every blocks with a good `topo`
+(`trimGuard_keeps`); the other passes keep it under the totality invariant `Total.OptOK` of the cache. -/
+theorem keepsCache {pk : StX M H → Ovum → Option (Prod TM × StX M H)} : KeepsCache (M := M) (H := H) pk :=
+  keepsCache_of_passes fun _ => rfl
 
 end QRetO
 end Opt
@@ -147,9 +153,11 @@ end Formalization
 #check @Formalization.SkaModel.Opt.QRetO.keepsCache_guard
 #check @Formalization.SkaModel.Opt.QRetO.keepsCache_passesG
 #check @Formalization.SkaModel.Opt.QRetO.keepsCache_of_passes
+#check @Formalization.SkaModel.Opt.QRetO.keepsCache
 #print axioms Formalization.SkaModel.Opt.trimGuard_keeps
 #print axioms Formalization.SkaModel.Opt.trimField_guard
 #print axioms Formalization.SkaModel.Opt.optOK_keeps_guard
 #print axioms Formalization.SkaModel.Opt.QRetO.keepsCache_guard
 #print axioms Formalization.SkaModel.Opt.QRetO.keepsCache_passesG
 #print axioms Formalization.SkaModel.Opt.QRetO.keepsCache_of_passes
+#print axioms Formalization.SkaModel.Opt.QRetO.keepsCache
