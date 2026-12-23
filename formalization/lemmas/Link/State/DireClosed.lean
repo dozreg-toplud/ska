@@ -19,7 +19,15 @@ three laws about `pkFr bridge pokeP`:
   straight that a `%dire` or a `%full` poke returns has code at the core the poke leaves.
 
 **`StrClosedP`** is the totality track's `Total.StrClosed` (`lemmas/Total/CodeClosed.lean` 322, a NAMED PREMISE
-there, not proved) at the pill's instance, word for word: the ONE target of the track that proves it.
+there, not proved) at the pill's instance, word for word.
+
+**`StrClosedP` IS FALSE AS STATED** (track SC, 2026-12-23): on a hit in `cache.mono` or `cache.nary` the poke
+returns `optArm passesH` of the CACHED straight, and `InvXN` says of a cached straight only `OptOK` and that its key
+has code; a hand-built state whose cache holds a straight that jumps to a bell with no code has `InvXN` and
+refutes it.  So `good_of_poke` below has a hypothesis that does not hold.  THE REPAIR (ruled, not done here): the
+invariant gets `CacheBells` (track SC's file: every straight of the two caches has its call bells reached in the
+call graph from its key), and `good_of_poke` takes `CacheBells` of the state and SC's `strClosedB` in the place
+of `StrClosedP`.  (G1) `dire_answered` and (G3) `hasCode_kept` do not read `StrClosedP`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -46,7 +54,7 @@ local instance libAtP3 : LibAt libP := ⟨⟩
 for every state `st` with `InvXN libP RGN st`, every `%dire` or `%full` ovum `ov`, if
 `pokeP st ov = some (Prod.ir b c new, st')` then every bell of a call op, of a call end and of a `%hmp` op of `c`
 is reached, in the call graph of `st'.long.code`, from `b` (`StrBells (fun a => CReach st'.long.code b a) c`).
-NOT PROVED. -/
+FALSE AS STATED (a cached straight, see the header); to be replaced by track SC's `strClosedB` under `CacheBells`. -/
 abbrev StrClosedP : Prop :=
   Total.StrClosed (M := FinMap) (H := Unit) a0P libP (envTop softSpotP) foldP frozenP
 
