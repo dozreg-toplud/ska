@@ -1,0 +1,7 @@
+# Helper k7's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+laze-side` (Hoon 4654): `+side` at the molds of the shape walk (track PG's entry of `+side` is the pattern);
+# its callee `+laze-ent-if` is the second statement on the row of `+ent-if` (table PgSide)
+'s6/comp/$/laze-side/$': dict(model='lazeSide', recursive=False, extra=['lazeSide', 'wayStepNoun_mk', 'flag'],
+    fold=dict(thm='turnT_l2', item=('e', 'laze-ent'), res='laze-ent', step='{ e with way := (f, y) :: e.way }'),
+    pre=['have h_e1 := fun gul tr => «s6/comp/$/laze-ent-if».l2 lib (ctx := ctx) (by den_fit!) o [(f, y)] laz.sure gul tr'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
