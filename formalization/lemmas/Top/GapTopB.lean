@@ -11,7 +11,7 @@ import lemmas.Link.State.Bridge
 
 Binders gone from the list of what is owed: the data `M`, `H`, `B`, `hot`, and `hd0`.  What is left: the data
 `A0`, `softSpot`, `fold`, `frozen`; `hpm` (the pill link, stated through `pkTop bridge ..` and `invTop bridge ..`:
-the pill's `+poke` leaves the core `bridge.enc cr ov p st'`, `Frame.bridge_enc`); `hW`, `hWN`, `hRG`.
+the pill's `+poke` leaves the core `bridge.enc cr ov p st'`, `Frame.bridge_enc`); `hW`, `hWN`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -45,11 +45,9 @@ theorem fullTopB
     -- OWED, owner RN1.
     (hW : Total.WalkPreRest)
     -- OWED, owner RN1.
-    (hWN : Total.WalkPreNRest)
-    -- OWED, owner FIN.
-    (hRG : RetGapS3) :
+    (hWN : Total.WalkPreNRest) :
     Ska.Full :=
-  fullTop bridge A0 softSpot bridge_hd0 hpm hW hWN hRG
+  fullTop bridge A0 softSpot bridge_hd0 hpm hW hWN
 
 end Top
 end SkaModel
