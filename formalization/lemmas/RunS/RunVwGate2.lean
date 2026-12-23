@@ -19,7 +19,8 @@ proxy, and puts a front at blocks; it meets the side `(Ea, o, ga)` and hands bac
 * **(COVER)**: at `o`, a register of `ga` is of `gb` or defined by the front; a register of an entry of `Ea` at
   `x` is a register of an entry of `Eb` at `x` (kept) or defined by the front of `x`.
 * **(DEFS-AT)**: a destination of the front of `x` is a new register, or (at `o`) a register of `ga`, or a
-  register of an entry of `Ea` at `x`; it is no proxy, no register of `gb` and of no entry of `Eb`.
+  register of an entry of `Ea` at `x`; it is no proxy.  (That it is no register handed back is not asked: no
+  clause needs it.)
 * **(ENT-AT)**: a register of an entry of `Eb` at `x` is new, or (at `o`) of `ga`, or a register of an entry of
   `Ea` at `x`.  ("New or of some entry of `Ea`" is not enough, by a hand-built value: `Ea = [⟨x2, this b⟩]`,
   `Eb = [⟨x2, this b⟩, ⟨x1, this b⟩]`, no front, a block that passes `b` to `x1`, `x1` not reaching `x2`:
@@ -66,7 +67,7 @@ structure FrontE (Ea Eb : List (LazyEnt LS)) (o : Nat) (ga gb : List Nat) (s s' 
     (x = o → ∀ ρ ∈ ga, ρ ∈ gb ∨ ρ ∈ K.filterMap aliasDst) ∧
     (∀ ρ, EntsAt Ea x ρ → EntsAt Eb x ρ ∨ ρ ∈ K.filterMap aliasDst) ∧
     (∀ d ∈ K.filterMap aliasDst, (s.g.re ≤ d ∨ (x = o ∧ d ∈ ga) ∨ EntsAt Ea x d) ∧
-      unproxy s.g.cond d = d ∧ d ∉ gb ∧ ∀ e ∈ Eb, d ∉ flattenNeed e.sure.ned) ∧
+      unproxy s.g.cond d = d) ∧
     (∀ ρ, EntsAt Eb x ρ → s.g.re ≤ ρ ∨ (x = o ∧ ρ ∈ ga) ∨ EntsAt Ea x ρ)
   /-- the entries at soft labels are kept, both ways -/
   softE : ∀ e : LazyEnt LS, (HoonMap.get s.sofp e.o).isSome = true → (e ∈ Eb ↔ e ∈ Ea)
@@ -170,7 +171,7 @@ theorem LiveRel.ofFront2 {s s' : GenSf TM} {Ea Eb F : List (LazyEnt LS)} {o : Na
         · left
           rw [fillOps_dst]
           exact mem_entOwnL.2 ⟨e', List.mem_append_left _ he', by rw [hsh, hko']; exact hk0, hko', hx'⟩
-        · exact Or.inr (dst_map h (hda r h).2.1)
+        · exact Or.inr (dst_map h (hda r h).2)
       · left
         rw [fillOps_dst]
         exact mem_entOwnL.2 ⟨e, List.mem_append_right _ he, by rw [hsh]; exact hh, hko, hx⟩
@@ -190,7 +191,7 @@ theorem LiveRel.ofFront2 {s s' : GenSf TM} {Ea Eb F : List (LazyEnt LS)} {o : Na
       intro hko r hr
       rcases hcg hko r hr with h | h
       · exact Or.inl h
-      · exact Or.inr (dst_map h (hda r h).2.1)
+      · exact Or.inr (dst_map h (hda r h).2)
   -- the hypotheses of `Live.growN`
   have key : ∀ k b', viewE (Eb ++ F) s' k = some b' → ∃ b, viewE (Ea ++ F) s k = some b ∧
       (∀ j ∈ getJmps b'.fin, ∃ j0 ∈ getJmps b.fin, j0.there = j.there) ∧
@@ -323,7 +324,7 @@ theorem defsOfFront2 {s s' : GenSf TM} {Ea Eb F : List (LazyEnt LS)} {o : Nat} {
             | some d =>
               rw [hd0] at hd
               have hdK : d ∈ K.filterMap aliasDst := List.mem_filterMap.2 ⟨p0, hK, hd0⟩
-              obtain ⟨hat, hfix, _, _⟩ := hda d hdK
+              obtain ⟨hat, hfix⟩ := hda d hdK
               have erd : r = d := by
                 have : some (unproxy s.g.cond d) = some r := hd
                 rw [hfix] at this
@@ -374,9 +375,84 @@ theorem argOfFront2 {s s' : GenSf TM} {Ea Eb F : List (LazyEnt LS)} {o : Nat} {g
       · exact Or.inl (List.mem_append_left _ h1)
     · exact Or.inl (List.mem_append_right _ h)
 
+/-! ## 5. (SRC-ND), (SRC-AP) -/
+
+/-- **(SRC-ND) of a step that puts fronts at blocks with entries behind.**  The step files no record and changes
+no proxy; a source is an old register (`hsrcOld`); if it is a register of `ga`, the block of its bond does not
+reach `o` (`hsrcG`; at `+copy`, `o` is the new block, which nothing jumps to). -/
+theorem srcOfFront2 {s s' : GenSf TM} {Ea Eb F : List (LazyEnt LS)} {o : Nat} {ga gb : List Nat}
+    (hF : FrontE Ea Eb o ga gb s s')
+    (hnl : ∀ k b, HoonMap.get s.g.blocks k = some b → HoonMap.get s.sofp k = none)
+    (hsrcOld : ∀ c e y, HoonMap.get s.soft c = some e → y ∈ e.req → unproxy s.g.cond y.1 < s.g.re)
+    (hsrcG : ∀ c e y, HoonMap.get s.soft c = some e → y ∈ e.req → unproxy s.g.cond y.1 ∈ ga →
+      ¬ GFrom (viewE (Ea ++ F) s) c o)
+    (h0 : SrcNDv (viewE (Ea ++ F) s) s) : SrcNDv (viewE (Eb ++ F) s') s' := by
+  have key := defsOfFront2 (F := F) hF hnl
+  intro c e hc q hq hd
+  rw [hF.soft] at hc
+  rw [hF.cond] at hd
+  obtain ⟨z, bz, hg, hz, hx⟩ := hd
+  obtain ⟨b, hb, _, hdf⟩ := key z bz hz
+  have hg0 : GFrom (viewE (Ea ++ F) s) c z := gFrom_congr (fun k bk hk => by
+    obtain ⟨b0, h1, h2, _⟩ := key k bk hk
+    exact ⟨b0, h1, fun j hj => ⟨j, h2 j hj, rfl⟩⟩) hg
+  rcases hdf _ hx with h | h | ⟨hzo, hgs⟩
+  · exact h0 c e hc q hq ⟨z, b, hg0, hb, h⟩
+  · have := hsrcOld c e q hc hq; omega
+  · rw [hzo] at hg0
+    exact hsrcG c e q hc hq hgs hg0
+
+/-- **(SRC-AP) of the step**: the calls, the soft labels, the proxies and the entries at soft labels are the
+same. -/
+theorem srcApOfFront2 {s s' : GenSf TM} {Ea Eb F : List (LazyEnt LS)} {o : Nat} {ga gb : List Nat}
+    (hF : FrontE Ea Eb o ga gb s s') (h0 : SrcAp (Ea ++ F) s) : SrcAp (Eb ++ F) s' := by
+  intro c e hc q hq e' he' hh
+  rw [hF.soft] at hc
+  rw [hF.home] at hh
+  rw [hF.cond]
+  refine h0 c e hc q hq e' ?_ hh
+  rcases List.mem_append.1 he' with h | h
+  · exact List.mem_append_left _ ((hF.softE e' (softHome_isSome hh)).1 h)
+  · exact List.mem_append_right _ h
+
+/-! ## 6. The second consumer -/
+
+/-- **The three clauses of a step that puts fronts at blocks with entries behind, between the side before and
+the side handed back** (`VwG`), from `FrontE`.  The other binders are facts of the state before: a block is no
+soft label (`hnl`), no jump passes a register at or above `re-gen` (`hargs`), a source is an old register
+(`hsrcOld`), and the block of a bond whose record has a source of `ga` does not reach `o` (`hsrcG`). -/
+theorem VwG.ofFront2 {s s' : GenSf TM} {Ea Eb : List (LazyEnt LS)} {o : Nat} {ga gb : List Nat}
+    (hF : FrontE Ea Eb o ga gb s s')
+    (hnl : ∀ k b, HoonMap.get s.g.blocks k = some b → HoonMap.get s.sofp k = none)
+    (hargs : ∀ k b, HoonMap.get s.g.blocks k = some b →
+      ∀ j ∈ getJmps (renFin (unproxy s.g.cond) b.fin), ∀ r, some r ∈ j.args → r < s.g.re)
+    (hsrcOld : ∀ c e y, HoonMap.get s.soft c = some e → y ∈ e.req → unproxy s.g.cond y.1 < s.g.re)
+    (hsrcG : ∀ F, FlightOK s F → ∀ c e y, HoonMap.get s.soft c = some e → y ∈ e.req →
+      unproxy s.g.cond y.1 ∈ ga → ¬ GFrom (viewE (Ea ++ F) s) c o) :
+    VwG s s' Ea o ga Eb o gb := by
+  have hargsV : ∀ F y b j r, viewE (Ea ++ F) s y = some b → j ∈ getJmps b.fin → some r ∈ j.args →
+      r < s.g.re := by
+    intro F y b j r hb hj hr
+    by_cases hy : y = 0
+    · rw [hy, viewE_zero] at hb; cases hb
+    · rw [viewE_ne _ _ hy] at hb
+      cases hraw : HoonMap.get s.g.blocks y with
+      | none => rw [hraw] at hb; cases hb
+      | some b0 =>
+        rw [hraw] at hb
+        have eb := Option.some.inj hb
+        subst eb
+        exact hargs y b0 hraw j hj r hr
+  exact ⟨fun F _ _ => LiveRel.ofFront2 hF hnl,
+    fun F X _ _ _ _ hND hNS => argOfFront2 hF hnl (hargsV F) hND hNS,
+    fun F hFo _ _ h0 => ⟨srcOfFront2 hF hnl hsrcOld (hsrcG F hFo) h0.1, srcApOfFront2 hF h0.2⟩⟩
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.read_fills
 #print axioms Formalization.SkaModel.Total.LiveRel.ofFront2
 #print axioms Formalization.SkaModel.Total.defsOfFront2
 #print axioms Formalization.SkaModel.Total.argOfFront2
+#print axioms Formalization.SkaModel.Total.srcOfFront2
+#print axioms Formalization.SkaModel.Total.srcApOfFront2
+#print axioms Formalization.SkaModel.Total.VwG.ofFront2
