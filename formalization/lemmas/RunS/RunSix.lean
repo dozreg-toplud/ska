@@ -777,6 +777,10 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
   celKeep : CelKeep s2 s7
   parKeep : ParKeep s2 s7
   celG : CelG s7 nex.laz nex.th
+  /-- the three view clauses of the rest of the case, since 2026-12-23 (track VL), toward the two sides of the
+  branches (`Total.VwFork` of `RunVwSix.lean`); the scaffold pays `+copy` alone (see `six_tail`) -/
+  vw : Total.VwTodo → Total.VwFork s2 s7 nex0.laz.ents nex0.th.there (flattenNeed nex0.laz.sure.ned)
+    nex1.laz.ents nex1.th.there (flattenNeed nex1.laz.sure.ned) nex
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
     (f : Form) (q : Req) (hq : q ∈ entries v nex0.laz f) : s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := by
@@ -1375,7 +1379,47 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       ((show CelKeep s2 s5 from by rw [hs5]; exact sixMid_celKeep s2 _ _ rb).trans PC.celKeep (by omega)).trans
         L.celKeep (by omega),
       ((show ParKeep s2 s5 from by rw [hs5]; exact sixMid_parKeep s2 _ _ rb).trans PC.parKeep (by omega)).trans
-        L.parKeep (by omega), L.celG⟩, ?_, ?_⟩
+        L.parKeep (by omega), L.celG, ?vw⟩, ?_, ?_⟩
+  case vw =>
+    -- The three view clauses of the rest of the case (track VL, 2026-12-23): the two hop blocks and the test
+    -- are paid (`Total.VwFork.tail`); `+copy` is the ONE scaffold use, `hJ` below.  THE LAW OF `+copy` THAT
+    -- PAYS IT (track VC, `lemmas/RunS/RunVwCopy.lean`):
+    --   theorem VwG.copy (hok : StOK s) (C : CopyPre s first second)
+    --       (h : liftS (copyL first second) s = some (nex, s')) :
+    --       VwG s s' (first.laz.ents ++ second.ents) first.th.there
+    --         (flattenNeed first.laz.sure.ned ++ flattenNeed second.sure.ned)
+    --         nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned)
+    -- here at `s := s6`, `first := nexCond`, `second := sideNeed ..`: `hJ := Total.VwG.copy PC.ok CP hlast'`.
+    intro hT
+    have hJ : Total.VwG s6 s7 (nexCond.laz.ents ++ (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz).ents)
+        nexCond.th.there
+        (flattenNeed nexCond.laz.sure.ned ++
+          flattenNeed (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz).sure.ned)
+        nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned) := hT.g _ _ _ _ _ _ _ _
+    exact Total.VwFork.tail (s := s2) (s5 := s5) B.ok ha0 ha1 ht0 ht1
+      (sideNeed_forkEnts s2.g.bo nex0.laz nex1.laz)
+      (fun e he => by
+        rcases List.mem_append.1 he with h | h
+        · exact (eb0 (A 0) whole _ (List.mem_map.2 ⟨e, h, rfl⟩)).2
+        · exact (eb1 (A 0) whole _ (List.mem_map.2 ⟨e, h, rfl⟩)).2)
+      (fun e he r hr => by
+        rcases List.mem_append.1 he with h | h
+        · exact (B.r0 r (Total.mem_sideRegs_lazy.1 (Total.mem_sideRegs.2 (Or.inr ⟨e, h, hr⟩)))).2
+        · exact (B.r1 r (Total.mem_sideRegs_lazy.1 (Total.mem_sideRegs.2 (Or.inr ⟨e, h, hr⟩)))).2)
+      (fun r hr => (B.r0 r (Total.mem_sideRegs_lazy.1 (Total.mem_sideRegs.2 (Or.inl hr)))).2)
+      (fun r hr => (B.r1 r (Total.mem_sideRegs_lazy.1 (Total.mem_sideRegs.2 (Or.inl hr)))).2)
+      (fun ents => by rw [hs5]; exact sixMid_view s2 _ _ rb ents)
+      so5 sp5 hc5 hb5 hr5 (PC.vw hT hok5 hG5) hJ
+      (fun r hr => List.mem_append_left _ hr)
+      (fun r hr => by
+        rcases List.mem_append.1 hr with h | h
+        · exact h
+        · simp [sideNeed, Sure.bunt, flattenNeed] at h)
+      PC.bo_le PC.re_le PC.sofp_old
+      (fun e he => by
+        rw [hb5]
+        exact (ebC (A 0) whole _ (List.mem_map.2 ⟨e, he, rfl⟩)).1)
+      (fun r hr => (PC.regs r (Total.mem_sideRegs_lazy.1 hr)).1)
   case chain =>
     -- (CHAIN): two hop blocks toward the `then`s of the branches, the test toward them, `+copy`
     intro n hn h2 o0 o1
@@ -1792,6 +1836,12 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
 
 /-! ## The case under a goal without a need -/
 
+/-- A head of a flat goal (in the view clauses) is a target of the goal `%pick`. -/
+theorem pickT_of_heads {goal : CGoalL LS} {t : Nat} (h : t ∈ Total.flatHeads goal) : PickT goal t := by
+  cases goal with
+  | pick z o => simpa [Total.flatHeads, PickT] using h
+  | _ => simp [Total.flatHeads] at h
+
 theorem Flat.needs {goal : CGoalL LS} (h : Flat goal) : goalNeeds goal = [] := by
   cases goal with
   | next laz th => cases h
@@ -1944,7 +1994,20 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         P0.recFr (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
       (BornP.keep P1.ok.epiLt P1.bo_le (P1.born hs) (P0.born P1.ok.softTop) P0.recFr
         (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names, ?chain, fun h => T.shape (P0.shape (P1.shape h)),
-      B.celK.trans T.celKeep B.bo_le, B.parK.trans T.parKeep B.bo_le, T.celG, fun hT _ _ => hT.f _ _ _ _⟩, ?_, g7⟩
+      B.celK.trans T.celKeep B.bo_le, B.parK.trans T.parKeep B.bo_le, T.celG, fun hT _ _ => ?vw⟩, ?_, g7⟩
+  case vw =>
+    -- the three view clauses (track VL, 2026-12-23): the two branches, then the rest of the case; the entries
+    -- of the first call are in flight across the second, and the view at an old block is the same behind a call
+    -- toward a flat goal (`Total.VwFork.flat`)
+    exact Total.VwFork.flat hok0 P1.ok P0.ok (P1.vw hT hok0 hG) (P0.vw hT P1.ok hG1) (T.vw hT)
+      (fun h hh => GoalOK.pickT_lt hok0 hG (pickT_of_heads hh))
+      P1.bo_le P1.re_le P0.bo_le P0.re_le P1.frame P1.soft_old P1.sofp_old P1.cond_old
+      P0.frame P0.soft_old P0.sofp_old P0.cond_old
+      (fun e he => eb1 (A 0) whole _ (List.mem_map.2 ⟨e, he, rfl⟩))
+      (fun e he p hp => P1.lab_new _ (List.mem_map.2 ⟨e, he, rfl⟩) p hp)
+      (fun e he => (eb0 (A 0) whole _ (List.mem_map.2 ⟨e, he, rfl⟩)).1)
+      (fun e he p hp => P0.lab_new _ (List.mem_map.2 ⟨e, he, rfl⟩) p hp)
+      P1.regs (fun r hr => (P0.regs r hr).1) ht1
   case chain =>
     intro hs
     refine T.chain s0.g.bo (Nat.le_trans P1.bo_le P0.bo_le)
