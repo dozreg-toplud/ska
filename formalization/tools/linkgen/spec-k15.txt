@@ -66,3 +66,17 @@
          'have h_loop := fun (it : Noun) (gul : Noun) (tr : Trace) => «s6/inter2-orig/$/^0».l2 lib (ctx := ctx) (it := it) ffk fk s (I2.mk fs ffk) less hl1 '
          '(fun i f r1 hi => h_orig i f r1 (by simp only [I2.size] at hi ⊢; omega)) r _ _ _ _ _ (by den_fit) he rfl rfl rfl rfl rfl gul tr',
     extra=['k12_I2_toNoun_mk']),
+# `+inter2-collapse` (Hoon line 8283): the gate.  Its trap (spec.txt, row Col) takes `h_fix_round`, paid here by the
+# link of `+inter2-fix-round` (`h_fr`); `+inter2-orig` by the closing step of its cycle, the strong induction on the
+# size over `«s6/inter2-orig».l2` (`h_ob`).  `!@  collapse-check` takes its first branch (`collapse-check` is
+# commented out, Hoon 2819): the product is `res`.  The model with the fuel of its fixed point: `inter2Collapse`.
+'s6/inter2-collapse/$': dict(model='inter2Collapse', call='inter2Collapse fuel intr less', partial=True, recursive=False,
+    binders='(fuel : Nat) (intr : I2) (less : Cape)', sample='(C intr.toNoun less.toNoun)',
+    imports=['lemmas.Link.Mold.InterOrig', 'lemmas.Link.Mold.FixRound', 'lemmas.Link.Mold.LazeMay'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)'],
+    pre=['have h_fr : ∀ (prev : I2) (less : Cape) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/inter2-fix-round/$} (C (C prev.toNoun less.toNoun) ctx)) {row:s6/inter2-fix-round/$} = some (Tone.zero (fixRound less prev NeedOrd.none).toNoun) := fun prev less gul tr => «s6/inter2-fix-round».l2 lib (ctx := ctx) (by den_fit) prev less hl1 hl2 gul tr',
+         'have h_ob : ∀ (N : Nat) (i f : I2) (r : NeedOrd), i.size < N → orig less i f = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/inter2-orig/$} (C (C i.toNoun (C f.toNoun less.toNoun)) ctx)) {row:s6/inter2-orig/$} = some (Tone.zero r.toNoun) := by intro N; induction N with | zero => intro i f r h; omega | succ N ih => intro i f r hN he gul tr; exact «s6/inter2-orig».l2 lib (ctx := ctx) (by den_fit) i f less hl1 (fun i1 f1 r1 hi => ih i1 f1 r1 (by omega)) r he gul tr'],
+    open='intro r he gul tr; simp only [inter2Collapse, Option.bind_eq_some_iff] at he; obtain ⟨fx, h1, h2⟩ := he; '
+         'have hb := fun gul tr => «s6/inter2-collapse/$/^0».l2 lib (ctx := ctx) (intr := intr.toNoun) less fuel intr h_fr fx _ _ (by den_fit) h1 rfl rfl gul tr; '
+         'have hc := fun gul tr => h_ob _ intr fx r (Nat.lt_succ_self _) h2 gul tr; clear h1 h2 h_ob h_fr',
+    extra=['k12_I2_toNoun_mk']),
