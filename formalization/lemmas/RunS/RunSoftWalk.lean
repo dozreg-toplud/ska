@@ -348,6 +348,11 @@ structure WkS (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s s' : GenSf TM)
   holds no `%lax` (`sureRequireLook_norm`, `halvesClosed_norm`) -/
   rnorm : ∀ o, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o →
       noLax q.sur.ned = true ∧ NormT q.sur.ned) → ∀ x ∈ R o, NormT x.2.1
+  /-- (CEL), since 2026-12-23 (track W, for `BlkCel` of `RunBlkCel.lean`; the clause of `Wk`): the ops of the walk
+  at a block are guarded among themselves (`OpsCel`; asked only where the state has a block, as in `Wk`), and
+  the base of a new proxy is no proxy -/
+  cel : (∀ x, (HoonMap.get s.g.blocks x).isSome = true → OpsCel (K x)) ∧
+    ∀ k e, HoonMap.get s'.g.cond k = some e → HoonMap.get s.g.cond k = some e ∨ HoonMap.get s'.g.cond e.1 = none
 
 namespace WkS
 
@@ -411,7 +416,8 @@ theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM)
     fun o e _ a' _ => TakenR.refl _ _ _ (some []), fun _ x hx => (by cases hx),
     fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
     fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx),
-    fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx)⟩
+    fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx),
+    ⟨fun _ _ => opsCel_nil, fun _ _ h => Or.inl h⟩⟩
   cases HoonMap.get s.soft o <;> rfl
 
 /-- A walk that reads no soft label is a walk with no record. -/
@@ -421,7 +427,8 @@ theorem WkS.of_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM
   refine ⟨w.prep, w.cond_old, ?_, w.regs, w.nil, fun x _ => w.sem x, fun l => ?_, fun o => ?_, fun _ _ => rfl,
     fun _ x hx => (by cases hx), fun o e _ a' _ => ?_, fun _ x hx => (by cases hx), w.dfs,
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
-    fun _ x hx => (by cases hx), fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx)⟩
+    fun _ x hx => (by cases hx), fun _ _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx),
+    w.cel⟩
   · intro k e hk
     rcases w.cond_new k e hk with h | ⟨a, b, c, q, hq, hQ, ht⟩
     · exact Or.inl h
@@ -497,7 +504,20 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
       · exact h1.rfit o axs hnew (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx), (fun o hL x hx => by
       rcases List.mem_append.1 hx with hx | hx
       · exact h2.rnorm o (fun q hq p hp ho => hL q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
-      · exact h1.rnorm o (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx)⟩
+      · exact h1.rnorm o (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx),
+    ⟨fun x hx => (h2.cel.1 x (by
+      have := h1.prep.blocks x
+      cases hb : HoonMap.get s.g.blocks x with
+      | none => rw [hb] at hx; cases hx
+      | some b0 => rw [hb] at this; exact (congrArg Option.isSome this).trans rfl)).append (h1.cel.1 x hx),
+      fun k e hk => by
+        rcases h2.cel.2 k e hk with h | h
+        · rcases h1.cel.2 k e h with h' | h'
+          · exact Or.inl h'
+          · rcases h1.cond_new k e h with h'' | ⟨_, _, c, _⟩
+            · exact Or.inl h''
+            · exact Or.inr (by rw [h2.cond_old _ c]; exact h')
+        · exact Or.inr h⟩⟩
   rotate_left 11
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
