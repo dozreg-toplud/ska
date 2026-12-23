@@ -6,6 +6,7 @@ import lemmas.Opt.PesFlatProof
 import lemmas.Total.CoerceMid
 import lemmas.Total.SoftRum
 import lemmas.Opt.CelView
+import lemmas.Opt.OptInOK
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -23,8 +24,20 @@ of every straight of `nary.cache` and of `mono.cache`.  With it `hO` is FIN's `o
 `OptStepInst.lean`, at the joint invariant) from `CacheOpt` at the states with `InvGL` and `StaticX`, and `CacheOpt` is `cacheOpt_of` (`EntryStatic.lean`):
 
 * its field `entry` (`EntryOK` against every oracle) is a THEOREM from `StaticX` (`entryAll_of_ok`);
-* its field `keeps` (what `+optimize` returns `Keeps` the entry) is the named premise `KeepsCache` (BR): it waits
-  for the weak bracket of the trace hints (the plain one is false at the join of a deferred `%mean`).
+* its field `keeps` (what `+optimize` returns `Keeps` the entry) is the NAMED premise `KeepsCache` (BR), NOT
+  PROVED (owner track OPT): a statement at the states of the pokes.  The plain bracket of the trace hints is false
+  at the join of a deferred `%mean`.
+
+THE ATTEMPT OF RUN THREE, ROLLED BACK IN RUN FOUR (2026-12-23): for some hours `KeepsCache` was derived from two
+named premises, `BrPrem` (the bracket up to keys that are not count-safe, `BrU`, at the straight that enters
+`+optimize`) and `AliasBrU` (`+alias` keeps `BrU`, `lemmas/Ska/OptBrUDriver.lean`).  **`AliasBrU` IS FALSE** (the
+witness is in its doc comment: `+alias` merges two keys, and a key that was not count-safe becomes count-safe
+without becoming bracketed), so it is no binder of the top any more.  What was proved under it stays as
+CONDITIONAL lemmas, at a state predicate of their own: `BrQ`, `BrPrem`, `StaticB`, `StaticXB`, `KeepsCacheB`,
+`keepsCacheB : AliasBrU .. → KeepsCacheB pk`.  Nothing of the top reads them.  `BrPrem` is a statement about what
+ONE compile returns (not refutable by a hand-built block; rows EXECUTED 2026-12-23 on the real Hoon, 2,258 n-ary and
+377 mono straights of set m4, the six wide sets and set S: the bracket up to the keys that are not
+count-consistent 0 false), but alone it gives nothing: the invariant that replaces `BrU` must say more.
 
 `StaticX` is kept by the pokes (`pokeKeepsQMI`, `fastKeepsQM`, `invQM_emptyN`, `lemmas/Opt/MonoQ.lean`) from the
 statement about ONE compile:
@@ -203,16 +216,61 @@ theorem unaryP_static (hW : WalkPre) (hCel : CelPrem) : UnaryP StaticAnn :=
   fun env code nm str h1 h2 h3 h4 h5 h6 =>
     ⟨unaryP_pois hW env code nm str h1 h2 h3 h4 h5 h6, hCel.mono env code nm str h1 h2 h3 h4 h5 h6⟩
 
+/-- **The trace hints of a straight are bracketed up to keys that are not count-safe** (`BrU`,
+`lemmas/Ska/OptTrimCnt.lean`). -/
+def BrQ (s : Straight TM) : Prop := BrU s.blocks
+
+/-- **(BR) AT THE STRAIGHT THAT ENTERS `+optimize`, NAMED, NOT PROVED** (owner: track OPT): `BrQ` of the straight
+of one compile by arguments and of one compile by subject.  NO BINDER OF THE TOP since run four (see the head of
+the file): alone it gives nothing, since `+alias` does not keep `BrU`. -/
+structure BrPrem : Prop where
+  nary : MemberQ (fun _ => BrQ)
+  mono : UnaryP BrQ
+
+/-- The three static clauses of a straight: `StaticAnn` and `BrQ`. -/
+def StaticB (c : Straight TM) : Prop := StaticAnn c ∧ BrQ c
+
+theorem memberQ_staticB (hS : MemberQ (fun _ => StaticAnn)) (hB : BrPrem) : MemberQ (fun _ => StaticB) :=
+  fun env code b nm keep was prev out h1 h2 h3 h4 h5 h6 h7 h8 =>
+    ⟨hS env code b nm keep was prev out h1 h2 h3 h4 h5 h6 h7 h8,
+      hB.nary env code b nm keep was prev out h1 h2 h3 h4 h5 h6 h7 h8⟩
+
+theorem unaryP_staticB (hS : UnaryP StaticAnn) (hB : BrPrem) : UnaryP StaticB :=
+  fun env code nm str h1 h2 h3 h4 h5 h6 =>
+    ⟨hS env code nm str h1 h2 h3 h4 h5 h6, hB.mono env code nm str h1 h2 h3 h4 h5 h6⟩
+
 /-- **The state predicate beside `InvGL`**: `InvXN`, and `StaticAnn` of every straight of the two caches. -/
 def StaticX (st : StX M H) : Prop := InvQM (M := M) (H := H) (fun _ => StaticAnn) StaticAnn libT RGN st
 
-/-- **(BR), NAMED, NOT PROVED**: what `optArm passesH` returns on an entry of the two caches `Keeps` it, at the
-states with `InvGL` and `StaticX`.  (`optOK_keeps`, `OptInOK.lean`, gives it at an entry whose trace hints are
-bracketed in the plain form, which is false at the join of a deferred `%mean`; the weak form is not proved.) -/
+/-- **(BR), NAMED, NOT PROVED** (owner: track OPT): what `optArm passesH` returns on an entry of the two caches
+`Keeps` it, at the states with `InvGL` and `StaticX`.  (`optOK_keeps`, `OptInOK.lean`, gives it at an entry whose
+trace hints are bracketed in the plain form, which is false at the join of a deferred `%mean`.) -/
 def KeepsCache (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
   ∀ st, InvGL (M := M) (H := H) libT pk st ∧ StaticX st → ∀ b c c',
     Treap.get st.cache.mono b = some c ∨ Treap.get st.cache.nary b = some c →
     optArm passesH c = some c' → Keeps c c'
+
+/-- (CONDITIONAL, not read by the top) the state predicate with the third clause `BrQ`. -/
+def StaticXB (st : StX M H) : Prop := InvQM (M := M) (H := H) (fun _ => StaticB) StaticB libT RGN st
+
+/-- (CONDITIONAL, not read by the top) `KeepsCache` at the states with `InvGL` and `StaticXB`. -/
+def KeepsCacheB (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
+  ∀ st, InvGL (M := M) (H := H) libT pk st ∧ StaticXB st → ∀ b c c',
+    Treap.get st.cache.mono b = some c ∨ Treap.get st.cache.nary b = some c →
+    optArm passesH c = some c' → Keeps c c'
+
+/-- **(CONDITIONAL, not read by the top; ITS HYPOTHESIS `AliasBrU` IS FALSE, see the doc comment of `AliasBrU`)**:
+`KeepsCacheB` from `AliasBrU` at the pick of the poke model: an entry of the two caches has `OptOK` (the totality
+track's invariant) and `BrU` (`StaticXB`), and `optOK_keeps_brU` runs the driver.  Kept for the proof shape: the
+invariant that replaces `BrU` goes the same way. -/
+theorem keepsCacheB {pk : StX M H → Ovum → Option (Prod TM × StX M H)}
+    (hAl : AliasBrU (Map := TM) (fun l => l.headD 0)) : KeepsCacheB (M := M) (H := H) pk := by
+  intro st hI b c c' hm ho
+  have hO : Total.OptOK c := by
+    rcases hm with hm | hm
+    · exact hI.2.q.n.inv.inv.mono b c hm
+    · exact hI.2.q.n.nary b c hm
+  exact optOK_keeps_brU hO (hm.elim (hI.2.m b c) (hI.2.q.q b c)).2 hAl ho
 
 /-- **`CacheOpt` at the states with `InvGL` and `StaticX`**: `entry` is a theorem, `keeps` is (BR). -/
 theorem cacheOpt_static {pk : StX M H → Ovum → Option (Prod TM × StX M H)} (hK : KeepsCache pk) :
@@ -223,10 +281,12 @@ end QRetO
 #check @QRetO.celFront_of_local
 #check @QRetO.celFront_addOps
 #check @QRetO.celPrem_of
+#check @QRetO.keepsCacheB
 #check @QRetO.cacheOpt_static
 #print axioms QRetO.celFront_of_local
 #print axioms QRetO.celFront_addOps
 #print axioms QRetO.celPrem_of
+#print axioms QRetO.keepsCacheB
 #print axioms QRetO.cacheOpt_static
 
 end Opt

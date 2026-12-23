@@ -1,4 +1,5 @@
 import lemmas.Fin.FinQRetPure
+import lemmas.Fin.FinPureFuel
 import lemmas.Fin.FinDetDrv
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -91,9 +92,13 @@ theorem StatV.of_some {code : Bell → Option Nomm} {nm : Nomm} {N : Nat} {x v :
     cases hr
     exact ⟨hle, rfl⟩
 
-/-- **A bell runs statically**: one fuel for every subject that fits it. -/
+/-- **A bell runs statically**: one fuel of the reference for every subject that fits it, and `+mink` on its
+formula returns at the same fuels on every subject that fits it ((FUEL-SAME); the second half is not a
+consequence of the first: the fuel of the reference by nomm says nothing of the parts the nomm drops.  Run
+twenty-one, the ruling of 2026-12-23 on (PURE-UM)). -/
 def PureBellN (code : Bell → Option Nomm) (b : Bell) : Prop :=
-  ∀ nb, code b = some nb → ∃ N, ∀ x, SkaModel.Fits b.less x → StaticAt code nb N x
+  ∀ nb, code b = some nb → (∃ N, ∀ x, SkaModel.Fits b.less x → StaticAt code nb N x) ∧
+    FuelSame libT (SkaModel.Fits b.less) b.fol
 
 /-- Every `&` of the flags `pure` of a flag table is a bell that runs statically. -/
 def FlagStatic (code : Bell → Option Nomm) (ft : FlagTab) : Prop :=
@@ -102,7 +107,7 @@ def FlagStatic (code : Bell → Option Nomm) (ft : FlagTab) : Prop :=
 /-- (PURE) of a bell that runs statically. -/
 theorem PureBellN.toPure {code : Bell → Option Nomm} {b : Bell} (h : PureBellN code b) : PureBell (gul := gul) code b := by
   intro nb hnb x hx m t r hr
-  obtain ⟨N, hN⟩ := h nb hnb
+  obtain ⟨⟨N, hN⟩, -⟩ := h nb hnb
   obtain ⟨v, hv⟩ := hN x hx
   exact ⟨v, (hv.of_some hr).2⟩
 
@@ -114,7 +119,7 @@ theorem FlagStatic.toSound {code : Bell → Option Nomm} {ft : FlagTab} (h : Fla
 theorem PureBellN.ev {code : Bell → Option Nomm} {b : Bell} (h : PureBellN code b) {nb : Nomm}
     (hnb : code b = some nb) {x : Noun} (hx : SkaModel.Fits b.less x) (gul : Noun) (t : Trace) :
     ∃ v, SkaModel.Ev (fun m => nommF libT gul code m t x nb) (Tone.zero v) := by
-  obtain ⟨N, hN⟩ := h nb hnb
+  obtain ⟨⟨N, hN⟩, -⟩ := h nb hnb
   obtain ⟨v, hv⟩ := hN x hx
   exact ⟨v, N, fun m hm => (hv gul t m).1 hm⟩
 
@@ -125,7 +130,7 @@ theorem PureBellN.uniform {code : Bell → Option Nomm} {b : Bell} (h : PureBell
     {gul gul' : Noun} {t : Trace} (t' : Trace) {n : Nat} {r : Tone}
     (hr : nommF libT gul code n t s nb = some r) :
     ∃ v v', r = Tone.zero v ∧ nommF libT gul' code n t' s' nb = some (Tone.zero v') := by
-  obtain ⟨N, hN⟩ := h nb hnb
+  obtain ⟨⟨N, hN⟩, -⟩ := h nb hnb
   obtain ⟨v, hv⟩ := hN s hs
   obtain ⟨v', hv'⟩ := hN s' hs'
   obtain ⟨hle, rfl⟩ := hv.of_some hr
@@ -225,7 +230,7 @@ theorem efGo_static {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : 
         rw [hcb] at hnb
         cases hnb
       | some nb =>
-        obtain ⟨Nb, gb⟩ := hft bl it hfb nb hcb
+        obtain ⟨⟨Nb, gb⟩, -⟩ := hft bl it hfb nb hcb
         refine ⟨max Np (max Nq Nb) + 1, fun x hx ha => ?_⟩
         obtain ⟨hap, haq, nb', hnb', hfit⟩ := ha.direct hc
         obtain ⟨a, sa⟩ := gp x hx hap
@@ -375,6 +380,126 @@ theorem efGo_static {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : 
     refine stat_bind (sv gul _ n) ?_
     exact stat_const _ _
 
+/-! ## 2a. The fuel of `+mink` on a nomm the trap answers `pure` on -/
+
+/-- **The trap answers `pure` only on a nomm of the pure shape** (`Bake.PurN`, `FinPureFuel.lean`), whose callees
+are flagged pure. -/
+theorem efGo_purN {ft : FlagTab} : ∀ (nm : Nomm) (sub s : Sock) (tot : Bool),
+    efGo ft sub nm = some (s, true, tot) → Bake.PurN (fun b => ∃ it, ft b = some (true, it)) nm := by
+  intro nm
+  induction nm with
+  | cons p q ihp ihq =>
+    intro sub s tot h
+    simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq, Bool.and_eq_true] at h
+    obtain ⟨⟨sp, pp, tp⟩, hp, ⟨sq, pq, tq⟩, hq, rfl, ⟨e1, e2⟩, -⟩ := h
+    have e1' : pp = true := e1
+    have e2' : pq = true := e2
+    subst e1' e2'
+    exact Bake.PurN.cons (ihp sub sp tp hp) (ihq sub sq tq hq)
+  | n0 ax => intro _ _ _ _; exact Bake.PurN.n0 ax
+  | n1 k => intro _ _ _ _; exact Bake.PurN.n1 k
+  | n2 p q info ihp ihq =>
+    intro sub s tot h
+    cases info with
+    | none =>
+      exfalso
+      simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
+      obtain ⟨pu, h1, to, -, -, e, -⟩ := h
+      subst e
+      have := (andS_true (andS_true h1).2).2
+      cases this
+    | some i =>
+      obtain ⟨bl, key⟩ := i
+      simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
+      obtain ⟨pu, h1, to, -, rfl, e, -⟩ := h
+      subst e
+      obtain ⟨hA, hB⟩ := andS_true h1
+      obtain ⟨hB, hI⟩ := andS_true hB
+      obtain ⟨⟨sp, pp, tp⟩, hp, hpp⟩ := Option.map_eq_some_iff.1 hA
+      obtain ⟨⟨sq, pq, tq⟩, hq, hpq⟩ := Option.map_eq_some_iff.1 hB
+      obtain ⟨⟨ib, it⟩, hfb, hib⟩ := Option.map_eq_some_iff.1 hI
+      have e1 : pp = true := hpp
+      have e2 : pq = true := hpq
+      have e3 : ib = true := hib
+      subst e1 e2 e3
+      exact Bake.PurN.call (ihp sub sp tp hp) (ihq sub sq tq hq) ⟨it, hfb⟩
+  | n3 p ih =>
+    intro sub s tot h
+    simp only [efGo, Option.map_eq_some_iff, Prod.mk.injEq] at h
+    obtain ⟨⟨sp, pp, tp⟩, hp, rfl, hpp, -⟩ := h
+    have e1 : pp = true := hpp
+    subst e1
+    exact Bake.PurN.n3 (ih sub sp tp hp)
+  | n4 p _ =>
+    intro sub s tot h
+    simp [efGo] at h
+  | n5 p q ihp ihq =>
+    intro sub s tot h
+    simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
+    obtain ⟨pu, h1, to, -, rfl, e, -⟩ := h
+    subst e
+    obtain ⟨hA, hB⟩ := andS_true h1
+    obtain ⟨⟨sp, pp, tp⟩, hp, hpp⟩ := Option.map_eq_some_iff.1 hA
+    obtain ⟨⟨sq, pq, tq⟩, hq, hpq⟩ := Option.map_eq_some_iff.1 hB
+    have e1 : pp = true := hpp
+    have e2 : pq = true := hpq
+    subst e1 e2
+    exact Bake.PurN.n5 (ihp sub sp tp hp) (ihq sub sq tq hq)
+  | n6 p q r _ _ _ =>
+    intro sub s tot h
+    simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
+    obtain ⟨_, _, _, _, _, hf, _⟩ := h
+    cases hf
+  | n7 p q ihp ihq =>
+    intro sub s tot h
+    simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq, Bool.and_eq_true] at h
+    obtain ⟨⟨sp, pp, tp⟩, hp, ⟨sq, pq, tq⟩, hq, rfl, ⟨e1, e2⟩, -⟩ := h
+    have e1' : pp = true := e1
+    have e2' : pq = true := e2
+    subst e1' e2'
+    exact Bake.PurN.n7 (ihp sub sp tp hp) (ihq sp sq tq hq)
+  | n10 ax v q ihv ihq =>
+    intro sub s tot h
+    simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq, Bool.and_eq_true] at h
+    obtain ⟨⟨sd, pd, td⟩, hd, ⟨sr, pr, tr⟩, hrq, got, hgot, s', hdarn, rfl, ⟨⟨e1, e2⟩, e3⟩, -⟩ := h
+    have e1' : pr = true := e1
+    have e2' : pd = true := e2
+    subst e1' e2' e3
+    exact Bake.PurN.n10 (ihv sub sd td hd) (ihq sub sr tr hrq)
+  | n11s tag q body _ =>
+    intro sub s tot h
+    simp only [efGo, Option.map_eq_some_iff, Prod.mk.injEq] at h
+    obtain ⟨_, _, _, hf, _⟩ := h
+    cases hf
+  | n11d tag hh q body ihh ihq =>
+    intro sub s tot h
+    simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq, Bool.and_eq_true] at h
+    obtain ⟨⟨st, pt, tt⟩, ht, ⟨sf, pf, tf⟩, hf, rfl, ⟨⟨-, e1⟩, e2⟩, -⟩ := h
+    have e1' : pt = true := e1
+    have e2' : pf = true := e2
+    subst e1' e2'
+    exact Bake.PurN.n11d (ihh sub st tt ht) (ihq sub sf tf hf)
+  | n12 p q _ _ =>
+    intro sub s tot h
+    simp [efGo] at h
+  | mean p b q body k ihp ihq =>
+    intro sub s tot h
+    simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq, Bool.and_eq_true] at h
+    obtain ⟨⟨st, pt, tt⟩, ht, ⟨sf, pf, tf⟩, hf, rfl, ⟨e1, e2⟩, -⟩ := h
+    have e1' : pt = true := e1
+    have e2' : pf = true := e2
+    subst e1' e2'
+    exact Bake.PurN.mean (ihp sub st tt ht) (ihq sub sf tf hf)
+
+/-- A bell whose nomm runs statically on every subject that fits it: `+mink` on its formula returns a product
+on each, the same at every gate (`nomm_agree`). -/
+theorem retG_of_static {code : Bell → Option Nomm} (hc : CodeOK libT code) {b : Bell} {nb : Nomm}
+    (hnb : code b = some nb) {N : Nat} (h : ∀ x, SkaModel.Fits b.less x → StaticAt code nb N x) :
+    Bake.RetG libT (SkaModel.Fits b.less) b.fol := by
+  intro x hx
+  obtain ⟨v, hv⟩ := h x hx
+  exact ⟨v, fun gul => (nomm_agree libT gul code hc (hc b nb hnb) hx [] (Tone.zero v)).2 ⟨N, hv.at gul []⟩⟩
+
 /-! ## 3. `+eval-finalized` and the SCC loop -/
 
 /-- **`+eval-finalized` answers `pure` only on a bell that runs statically**, on a flag table of such bells. -/
@@ -387,7 +512,16 @@ theorem evalFin_static {code : Bell → Option Nomm} (hc : CodeOK libT code)
   have e' : pu = true ∧ to = tot := by simpa using e
   obtain ⟨rfl, rfl⟩ := e'
   obtain ⟨N, f⟩ := efGo_static hc hft nb b.less s to he (hn b nb hnb)
-  exact ⟨N, fun x hx => f x hx ⟨SkaModel.Fits b.less, b.fol, hc b nb hnb, hx⟩⟩
+  have hst : ∀ x, SkaModel.Fits b.less x → StaticAt code nb N x :=
+    fun x hx => f x hx ⟨SkaModel.Fits b.less, b.fol, hc b nb hnb, hx⟩
+  refine ⟨⟨N, hst⟩, ?_⟩
+  have hok : ∀ c nc, (∃ it, ft c = some (true, it)) → code c = some nc →
+      Bake.RetG libT (SkaModel.Fits c.less) c.fol ∧ FuelSame libT (SkaModel.Fits c.less) c.fol := by
+    intro c nc hfc hnc
+    obtain ⟨it, hfc⟩ := hfc
+    obtain ⟨⟨Nc, hNc⟩, hfs⟩ := hft c it hfc nc hnc
+    exact ⟨retG_of_static hc hnc hNc, hfs⟩
+  exact (Bake.annot_pure_fuel hok (hc b nb hnb) (efGo_purN nb b.less s to he) (retG_of_static hc hnb hst).rets).2
 
 theorem sccFold_static {code : Bell → Option Nomm} (hc : CodeOK libT code)
     (hn : ∀ b nb, code b = some nb → sockNorm b.less = true) :
@@ -478,8 +612,8 @@ theorem pureBellN_grow {code code' : Bell → Option Nomm} (hext : ∀ b nb, cod
   intro nb' hnb'
   have e : nb' = nb := by rw [hext b nb hnb] at hnb'; exact (Option.some.inj hnb').symm
   subst e
-  obtain ⟨N, hN⟩ := hs nb' hnb
-  refine ⟨N, fun x hx => ?_⟩
+  obtain ⟨⟨N, hN⟩, hfs⟩ := hs nb' hnb
+  refine ⟨⟨N, fun x hx => ?_⟩, hfs⟩
   obtain ⟨v, hv⟩ := hN x hx
   refine ⟨v, fun gul t n => ?_⟩
   rw [nommF_grow libT gul hext hcl n nb' (hcl b nb' hnb) t x]

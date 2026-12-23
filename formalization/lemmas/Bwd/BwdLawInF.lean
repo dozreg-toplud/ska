@@ -119,7 +119,7 @@ theorem traceInL_of_naryLaw {N : Needs} {need : Bell → Option NeedOrd} {code :
     TraceInL (gul := gul) N need code b nm str := by
   have hF : FinAtW (gul := gul) need code b nm str :=
     finAtW_of_naryI (gul := gul) hc hcb hin h.toNaryOKB.toNaryOK
-  obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw, hpT, hrT⟩ := h
+  obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw, hpT, hrT, -⟩ := h
   intro σ
   exact traceInL_of_lawF hle hc hcb hin (hL env snd sf keep was prev topB out hle hen hsr hcl hm hstr hOw) hF
     hdet hdetT hpT hrT
@@ -131,7 +131,7 @@ theorem traceInMonoL_of_monoLaw {N : Needs} {need : Bell → Option NeedOrd} {co
     (h : MonoOKBL (gul := gul) need code nm str) (hL : MonoLawIn (gul := gul) N need code nm str) :
     TraceInMonoL (gul := gul) N need code nm str := by
   have hF : FinMonoAt (gul := gul) need code nm str := finMonoAt_of_mono hc h.toMonoOKB.toMonoOK
-  obtain ⟨env, snd, hle, hen, hu, hpT, hrT⟩ := h
+  obtain ⟨env, snd, hle, hen, hu, hpT, hrT, -⟩ := h
   intro σ
   exact traceInMonoL_of_law hle (hL env snd hle hen hu) hF hdet hdetT hpT hrT
 

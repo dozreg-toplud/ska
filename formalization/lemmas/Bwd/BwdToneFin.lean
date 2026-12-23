@@ -18,9 +18,9 @@ reference:
 * **`escH_atA`**: the oracle of the converse is the oracle of the law over answers, at the answers of the
   reference and at the hybrid instance.  INPUTS: `NeedDetS` (NAMED, owner FIN; clauses `args`, `soft`, `trace`),
   `NeedDetT`, and the node facts `MeanFrames` at the instance.
-* `KonstE` ((K), NAMED until it is a conjunct of `NaryOKBL` / `MonoOKBL`), `HotT` (the field `hot` at `standT`,
-  NAMED until track RN1's follow-up gives the field its premise of a cell formula), `meanFrames_standH`: the
-  node facts at the hybrid instance from (K), `HotT` and (C).
+* `KonstE` ((K) at one library: the conjunct `KonstL` of `NaryOKBL` / `MonoOKBL`, `BwdLiftTop.lean`, gives it),
+  `meanFrames_standH`: the node facts at the hybrid instance from (K), (M) with the cell formula
+  (`standT_hotE`) and (C) (`standT_coldE`).
 * **`finMonoAtS_of_unary`**: `FinMonoAtS` of a compile by subject.
 -/
 
@@ -142,29 +142,28 @@ theorem fallL_blurH (hargs : ArgsDetS (gul := gul) code need) (b : Bell) (m : Bo
 
 /-! ## 3. The node facts at the hybrid instance -/
 
-/-- **(K)**, NAMED (until it is a conjunct of `NaryOKBL` / `MonoOKBL`, from FIN's `mackRel_tabX`): the constant
-of `+mean-konst` is `+mack` of the trap. -/
+/-- **(K) at one library**: the constant of `+mean-konst` is `+mack` of the trap.  The conjunct `KonstL` of
+`NaryOKBL` / `MonoOKBL` (`BwdLiftTop.lean`) is this at every library (`KonstL.here`). -/
 def KonstE (lib : Lib) (env : CallEnv) (code : Bell → Option Nomm) : Prop :=
   ∀ b n trap, meanKonst env b = some n → (∃ nb, code b = some nb) → SkaModel.Fits b.less trap →
     (∃ t, trap = C b.fol t) → MackRel lib trap n
 
-/-- **The field `hot` of `MeanFrames` at `standT`**, NAMED (until track RN1's follow-up gives the field the
-premise of a cell formula; then it is `standT_hotE`, `BwdMackNode.lean`). -/
-def HotT (lib : Lib) (N : Needs) (env : CallEnv) (code : Bell → Option Nomm) : Prop :=
-  ∀ b nd trap vals, env.need b = some nd → (∃ nb, code b = some nb) → SkaModel.Fits b.less trap →
-    (∃ t, trap = C b.fol t) → split nd trap = some vals →
-    standT lib N (Tag.meaf, C b.toNoun (listNoun id vals)) = standT lib N (Tag.mean, trap)
+theorem KonstL.here {env : CallEnv} (h : KonstL env code) : KonstE libT env code := h libT
 
-/-- **The node facts at the hybrid instance**, from (K), `HotT` and (C) in the form of `standT_coldE`. -/
-theorem meanFrames_standH {lib : Lib} {env : CallEnv} (hk : KonstE lib env code) (hot : HotT lib N0 env code)
-    (hcold : ∀ b nd trap S, env.need b = some nd → (∃ nb, code b = some nb) → SkaModel.Fits b.less trap →
-      (∃ t, trap = C b.fol t) → Reb nd b.less trap S → (∃ t', S = C b.fol t') →
-      standT lib N0 (Tag.mean, S) = standT lib N0 (Tag.mean, trap)) :
-    @MeanFrames _ (standH lib N0) (standHO lib N0) (Stands lib N0) (blurStandH lib N0) env code :=
-  @MeanFrames.mk _ (standH lib N0) (standHO lib N0) (Stands lib N0) (blurStandH lib N0) env code
+/-- **The node facts at the hybrid instance**, at an environment below the table of needs whose needs by
+arguments are in `N0`: (K) given, (M) with the cell formula (`standT_hotE`), (C) (`standT_coldE`). -/
+theorem meanFrames_standH {env : CallEnv} (hk : KonstE libT env code)
+    (hle : ∀ a nd, env.need a = some nd → need a = some nd)
+    (hN : ∀ a nd, env.need a = some nd → N0 a false = some nd)
+    (hv : ∀ a nd, env.need a = some nd → a.less ≠ Sock.void)
+    (hc : CodeOK libT code) (hD : NeedDet (gul := A 0) code need) (hDT : NeedDetT (gul := A 0) code need) :
+    @MeanFrames _ (standH libT N0) (standHO libT N0) (Stands libT N0) (blurStandH libT N0) env code :=
+  @MeanFrames.mk _ (standH libT N0) (standHO libT N0) (Stands libT N0) (blurStandH libT N0) env code
     (fun b n trap h1 h2 h3 h4 => standH_of_standT rfl (standT_konst (hk b n trap h1 h2 h3 h4)))
-    (fun b nd trap vals h1 h2 _ h3 h4 h5 => standH_of_standT rfl (hot b nd trap vals h1 h2 h3 h4 h5))
-    (fun b nd trap S h1 h2 h3 h4 h5 h6 => standH_of_standT rfl (hcold b nd trap S h1 h2 h3 h4 h5 h6))
+    (fun b nd trap vals h1 h2 hcell h3 h4 h5 =>
+      standH_of_standT rfl (standT_hotE hle hN hv hc hD hDT b nd trap vals h1 h2 hcell h3 h4 h5))
+    (fun b nd trap S h1 h2 h3 h4 h5 h6 =>
+      standH_of_standT rfl (standT_coldE hle hc hD hDT b nd trap S h1 h2 h3 h4 h5 h6))
 
 /-! ## 4. The oracle of the converse at the hybrid instance -/
 

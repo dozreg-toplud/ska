@@ -407,7 +407,7 @@ theorem _root_.Formalization.SkaModel.RunSpec.Drv.AnnotS.mono {lib : Lib} {code 
   | memo hh _ hfs ih =>
     intro Q hQ
     exact RunSpec.Drv.AnnotS.memo (fun x gul hx => hh x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
-  | crash hc => intro Q _; exact RunSpec.Drv.AnnotS.crash hc
+  | crash hc hfs => intro Q hQ; exact RunSpec.Drv.AnnotS.crash hc (hfs.mono hQ)
   | fold hv hfs => intro Q hQ; exact RunSpec.Drv.AnnotS.fold (fun x gul hx => hv x gul (hQ x hx)) (hfs.mono hQ)
   | six0 hb _ hfs ih => intro Q hQ; exact RunSpec.Drv.AnnotS.six0 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
   | six1 hb _ hfs ih => intro Q hQ; exact RunSpec.Drv.AnnotS.six1 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
@@ -446,7 +446,7 @@ theorem _root_.Formalization.SkaModel.RunSpec.Drv.AnnotS.mono_code {lib : Lib} {
   | n12 _ _ ih1 ih2 => exact RunSpec.Drv.AnnotS.n12 ih1 ih2
   | bare hb => exact RunSpec.Drv.AnnotS.bare hb
   | memo hs _ hfs ih => exact RunSpec.Drv.AnnotS.memo hs ih hfs
-  | crash hc => exact RunSpec.Drv.AnnotS.crash hc
+  | crash hc hfs => exact RunSpec.Drv.AnnotS.crash hc hfs
   | fold hv hfs => exact RunSpec.Drv.AnnotS.fold hv hfs
   | six0 hb _ hfs ih => exact RunSpec.Drv.AnnotS.six0 hb ih hfs
   | six1 hb _ hfs ih => exact RunSpec.Drv.AnnotS.six1 hb ih hfs
@@ -1091,11 +1091,11 @@ theorem knowGo_soundK (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResO
     have hQP : ∀ x, Q x → _ := fun x hx => (hQ x hx).1
     have K1 := ih1 sub st r h hsuf Q hQ
     exact ⟨RunSpec.Drv.AnnotS.memo (fun x gul hx => hh x gul (hQP x hx)) K1.1 (hfs.mono hQP), K1.2⟩
-  | crash hcr =>
+  | crash hcr hfs =>
     intro sub st r h hsuf Q hQ
     simp only [knowGo, if_true, Option.some.injEq] at h
     cases h
-    refine ⟨RunSpec.Drv.AnnotS.crash hcr, ?_⟩
+    refine ⟨RunSpec.Drv.AnnotS.crash hcr (hfs.mono fun x hx => (hQ x hx).1), ?_⟩
     intro x hx gul t m y hm
     obtain ⟨m', rfl, hm'⟩ := nommF_succ_inv hm
     simp [nommStep, slot?, axisPath, axisPathFuel] at hm'

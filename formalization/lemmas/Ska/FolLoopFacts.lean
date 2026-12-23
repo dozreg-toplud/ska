@@ -65,7 +65,7 @@ theorem Annot.mono {lib : Lib} {code : Bell → Option Nomm} :
   | memo hh _ hfs ih =>
     intro Q hQ
     exact Annot.memo (fun x gul hx => hh x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
-  | crash hc => intro Q _; exact Annot.crash hc
+  | crash hc hfs => intro Q hQ; exact Annot.crash hc (hfs.mono hQ)
   | fold hv hfs => intro Q hQ; exact Annot.fold (fun x gul hx => hv x gul (hQ x hx)) (hfs.mono hQ)
   | six0 hb _ hfs ih => intro Q hQ; exact Annot.six0 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
   | six1 hb _ hfs ih => intro Q hQ; exact Annot.six1 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
@@ -141,6 +141,72 @@ theorem shape_other_crash {f : Noun} (h : shape f = Shape.other) (lib : Lib) (gu
 theorem shape_other_crashes {f : Noun} (h : shape f = Shape.other) (lib : Lib) :
     CrashesAtOnce lib f :=
   fun gul t s => ⟨2, shape_other_crash h lib gul t s⟩
+
+/-- On the default case of the `?+`, what `+mink` does with the fuel 1 does not depend on the subject. -/
+theorem shape_other_one {f : Noun} (h : shape f = Shape.other) (lib : Lib) (gul : Noun)
+    (t : Trace) (s s' : Noun) : minkF lib gul 1 t s f = minkF lib gul 1 t s' f := by
+  match f, h with
+  | Noun.atom _, _ => rfl
+  | Noun.cell (Noun.cell _ _) _, h => simp [shape] at h
+  | Noun.cell (Noun.atom 0) (Noun.atom _), h => simp [shape] at h
+  | Noun.cell (Noun.atom 0) (Noun.cell _ _), _ => rfl
+  | Noun.cell (Noun.atom 1) _, h => simp [shape] at h
+  | Noun.cell (Noun.atom 2) (Noun.atom _), _ => rfl
+  | Noun.cell (Noun.atom 2) (Noun.cell (Noun.atom _) _), _ => rfl
+  | Noun.cell (Noun.atom 2) (Noun.cell (Noun.cell _ _) _), h => simp [shape] at h
+  | Noun.cell (Noun.atom 3) (Noun.atom _), _ => rfl
+  | Noun.cell (Noun.atom 3) (Noun.cell _ _), h => simp [shape] at h
+  | Noun.cell (Noun.atom 4) (Noun.atom _), _ => rfl
+  | Noun.cell (Noun.atom 4) (Noun.cell _ _), h => simp [shape] at h
+  | Noun.cell (Noun.atom 5) (Noun.atom _), _ => rfl
+  | Noun.cell (Noun.atom 5) (Noun.cell (Noun.atom _) _), _ => rfl
+  | Noun.cell (Noun.atom 5) (Noun.cell (Noun.cell _ _) _), h => simp [shape] at h
+  | Noun.cell (Noun.atom 6) (Noun.atom _), _ => rfl
+  | Noun.cell (Noun.atom 6) (Noun.cell _ (Noun.atom _)), _ => rfl
+  | Noun.cell (Noun.atom 6) (Noun.cell (Noun.atom _) (Noun.cell _ _)), _ => rfl
+  | Noun.cell (Noun.atom 6) (Noun.cell (Noun.cell _ _) (Noun.cell _ _)), h => simp [shape] at h
+  | Noun.cell (Noun.atom 7) (Noun.atom _), _ => rfl
+  | Noun.cell (Noun.atom 7) (Noun.cell (Noun.atom _) _), _ => rfl
+  | Noun.cell (Noun.atom 7) (Noun.cell (Noun.cell _ _) _), h => simp [shape] at h
+  | Noun.cell (Noun.atom 8) (Noun.atom _), _ => rfl
+  | Noun.cell (Noun.atom 8) (Noun.cell (Noun.atom _) _), _ => rfl
+  | Noun.cell (Noun.atom 8) (Noun.cell (Noun.cell _ _) _), h => simp [shape] at h
+  | Noun.cell (Noun.atom 9) (Noun.atom _), _ => rfl
+  | Noun.cell (Noun.atom 9) (Noun.cell (Noun.cell _ _) _), _ => rfl
+  | Noun.cell (Noun.atom 9) (Noun.cell (Noun.atom _) (Noun.atom _)), _ => rfl
+  | Noun.cell (Noun.atom 9) (Noun.cell (Noun.atom _) (Noun.cell _ _)), h => simp [shape] at h
+  | Noun.cell (Noun.atom 10) (Noun.atom _), _ => rfl
+  | Noun.cell (Noun.atom 10) (Noun.cell (Noun.atom _) _), _ => rfl
+  | Noun.cell (Noun.atom 10) (Noun.cell (Noun.cell (Noun.cell _ _) _) _), _ => rfl
+  | Noun.cell (Noun.atom 10) (Noun.cell (Noun.cell (Noun.atom a) _) (Noun.atom _)), _ =>
+    by_cases ha : a = 0
+    · subst ha; rfl
+    · simp [minkF, minkStep, ha]
+  | Noun.cell (Noun.atom 10) (Noun.cell (Noun.cell (Noun.atom _) _) (Noun.cell _ _)), h =>
+    simp [shape] at h
+  | Noun.cell (Noun.atom 11) (Noun.atom _), _ => rfl
+  | Noun.cell (Noun.atom 11) (Noun.cell (Noun.atom _) (Noun.atom _)), _ => rfl
+  | Noun.cell (Noun.atom 11) (Noun.cell (Noun.atom _) (Noun.cell _ _)), h => simp [shape] at h
+  | Noun.cell (Noun.atom 11) (Noun.cell (Noun.cell (Noun.cell _ _) (Noun.atom _)) _), _ => rfl
+  | Noun.cell (Noun.atom 11) (Noun.cell (Noun.cell (Noun.cell _ _) (Noun.cell _ _)) _), h =>
+    simp [shape] at h
+  | Noun.cell (Noun.atom 11) (Noun.cell (Noun.cell (Noun.atom _) (Noun.atom _)) _), _ => rfl
+  | Noun.cell (Noun.atom 11) (Noun.cell (Noun.cell (Noun.atom _) (Noun.cell _ _)) _), h =>
+    simp [shape] at h
+  | Noun.cell (Noun.atom 12) (Noun.atom _), _ => rfl
+  | Noun.cell (Noun.atom 12) (Noun.cell (Noun.atom _) _), _ => rfl
+  | Noun.cell (Noun.atom 12) (Noun.cell (Noun.cell _ _) _), h => simp [shape] at h
+  | Noun.cell (Noun.atom (_ + 13)) _, _ => rfl
+
+/-- (FUEL-SAME) on the default case of the `?+`: the crash is at the fuel 2 on every subject, and what the
+fuel 1 does is the same on every subject. -/
+theorem shape_other_fuel {f : Noun} (h : shape f = Shape.other) (lib : Lib) (P : Noun → Prop) :
+    FuelSame lib P f := by
+  intro gul x y j r _ _ hx
+  match j, hx with
+  | 0, hx => simp [minkF] at hx
+  | 1, hx => exact ⟨r, by rw [shape_other_one h lib gul [] y x]; exact hx⟩
+  | j + 2, _ => exact ⟨_, minkF_le lib gul (Nat.le_add_left 2 j) [] y f _ (shape_other_crash h lib gul [] y)⟩
 
 /-! ## What `+mink` returns, taken apart -/
 
@@ -399,7 +465,7 @@ theorem annot_ctag {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop}
     simp only [n3, C, A, Noun.cell.injEq, Noun.atom.injEq] at hF
     obtain ⟨-, ⟨rfl, rfl⟩, rfl⟩ := hF
     exact Annot.n11c hh hf
-  | crash hcr => subst hF; exact Annot.crash fun gul t s => (mink_ctag_iff).mpr (hcr gul t s)
+  | crash hcr hfs => subst hF; exact Annot.crash (fun gul t s => (mink_ctag_iff).mpr (hcr gul t s)) hfs.ctag
   | fold hv hfs => subst hF; exact Annot.fold (fun x gul hx => (mink_ctag_iff).mpr (hv x gul hx)) hfs.ctag
   | bare hb => subst hF; simp [isBare] at hb
   | bareLit hb => subst hF; simp [isBare] at hb

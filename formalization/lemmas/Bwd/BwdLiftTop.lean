@@ -47,7 +47,7 @@ theorem bwd_tail1L (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
       Drv.SureAtT (gul := gul) code b ned)
     (hrT : ∀ b, Drv.SureReadAtT (gul := gul) code b (env.sure b))
-    (hCo : ∀ lib' : Lib, @CoerceLaw1 lib' ⟨⟩ b.less S.s1 S.nex S.nedF S.s3 gul)
+    (hCo : ∀ lib' : Lib, @CoerceLaw1 lib' ⟨⟩ _ blurFrame blurFrame (fun _ => True) blurCoarse b.less S.s1 S.nex S.nedF S.s3 gul)
     (hBa : ∀ lib' : Lib, @BakeLaw lib' ⟨⟩ b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (mB : Regs)
     (hO : OracleX (gul := gul) O code env.need) (hF : FitsL (gul := gul) code nm subj)
@@ -87,7 +87,7 @@ theorem finBwdXL_of_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
       Drv.SureAtT (gul := gul) code b ned)
     (hrT : ∀ b, Drv.SureReadAtT (gul := gul) code b (env.sure b))
-    (hCo : ∀ lib' : Lib, @CoerceLaw1 lib' ⟨⟩ b.less S.s1 S.nex S.nedF S.s3 gul)
+    (hCo : ∀ lib' : Lib, @CoerceLaw1 lib' ⟨⟩ _ blurFrame blurFrame (fun _ => True) blurCoarse b.less S.s1 S.nex S.nedF S.s3 gul)
     (hBa : ∀ lib' : Lib, @BakeLaw lib' ⟨⟩ b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hSt : StraightLaw S.g4 S.bak.1 S.nex.th.there str) :
     FinBwdXL (gul := gul) env.need code b nm str := by
@@ -106,7 +106,7 @@ theorem finBwdXL_of_open_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
       Drv.SureAtT (gul := gul) code b ned)
     (hrT : ∀ b, Drv.SureReadAtT (gul := gul) code b (env.sure b))
-    (hCo : ∀ lib' : Lib, @CoerceLaw1 lib' ⟨⟩ b.less S.s1 S.nex S.nedF S.s3 gul)
+    (hCo : ∀ lib' : Lib, @CoerceLaw1 lib' ⟨⟩ _ blurFrame blurFrame (fun _ => True) blurCoarse b.less S.s1 S.nex S.nedF S.s3 gul)
     (hBa : ∀ lib' : Lib, @BakeLaw lib' ⟨⟩ b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hSo : ∀ nd first g', coerceSoftM b (env.ring b) np S.bak.1 S.nex.th.there S.g4 = some ((nd, first), g') →
       toStraightF g'.cond g'.blocks nd first = some str →
@@ -204,15 +204,21 @@ theorem finBwdL_of_cls_pes_cn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
 
 /-! ## 2. An entry that is the model's compile, every gate -/
 
-/-- `MonoOKB` in one environment that is right at every library. -/
+/-- **(K) of an environment, at every library**: the constant of `+mean-konst` at a bell with code is `+mack` of
+every trap of the bell (the node fact of `FrameRel.meac`; FIN's `mackRel_tabX` at the tables of the pokes). -/
+def KonstL (env : CallEnv) (code : Bell → Option Nomm) : Prop :=
+  ∀ lib' : Lib, ∀ b n trap, meanKonst env b = some n → (∃ nb, code b = some nb) → SkaModel.Fits b.less trap →
+    (∃ t, trap = C b.fol t) → MackRel lib' trap n
+
+/-- `MonoOKB` in one environment that is right at every library, with (K). -/
 def MonoOKBL (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM)
     (gul : Noun := A 0) : Prop :=
   ∃ (env : CallEnv) (snd : Nomm → NeedOrd → Bool),
     (∀ a nd, env.need a = some nd → need a = some nd) ∧ (∀ lib' : Lib, @EnvOK lib' ⟨⟩ env snd code gul) ∧
     unaryDone env snd nm = some str ∧
-    Drv.PureOKT (gul := gul) env code ∧ Drv.SureReadT (gul := gul) env code
+    Drv.PureOKT (gul := gul) env code ∧ Drv.SureReadT (gul := gul) env code ∧ KonstL env code
 
-/-- `NaryOKB` in one environment that is right at every library. -/
+/-- `NaryOKB` in one environment that is right at every library, with (K). -/
 def NaryOKBL (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM)
     (gul : Noun := A 0) : Prop :=
   ∃ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sf : Bool) (keep : Bool) (was prev : Option NeedOrd)
@@ -224,17 +230,17 @@ def NaryOKBL (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b :
     (∀ (pes : Option NeedOrd) (S : MemberSteps env snd b nm pes str),
       capeNorm S.cape = true ∧
       (pes.isSome = true → env.need b = some str.need)) ∧
-    Drv.PureOKT (gul := gul) env code ∧ Drv.SureReadT (gul := gul) env code
+    Drv.PureOKT (gul := gul) env code ∧ Drv.SureReadT (gul := gul) env code ∧ KonstL env code
 
 theorem MonoOKBL.toMonoOKB {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {nm : Nomm}
     {str : Straight TM} (h : MonoOKBL (gul := gul) need code nm str) : MonoOKB (gul := gul) need code nm str := by
-  obtain ⟨env, snd, hle, hen, hu, hpT, hrT⟩ := h
+  obtain ⟨env, snd, hle, hen, hu, hpT, hrT, -⟩ := h
   exact ⟨env, snd, hle, hen libS, hu, hpT, hrT⟩
 
 theorem NaryOKBL.toNaryOKB {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
     {str : Straight TM} (h : NaryOKBL (gul := gul) need code b nm str) :
     NaryOKB (gul := gul) need code b nm str := by
-  obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw, hpT, hrT⟩ := h
+  obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw, hpT, hrT, -⟩ := h
   exact ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen libS, hsr libS, hcl, hm, hstr, hOw, hpT, hrT⟩
 
 /-- (BWD) of a straight at fewer needs gives it at more, `L` form. -/
@@ -287,7 +293,7 @@ theorem finMonoBwdL_of_monoB {need : Bell → Option NeedOrd} {code : Bell → O
     {str : Straight TM} (hc : ∀ lib' : Lib, CodeOK lib' code) (h1 : NeedDet (gul := gul) code need)
     (h2 : NeedDetT (gul := gul) code need) (h : MonoOKBL (gul := gul) need code nm str) :
     FinMonoBwdL (gul := gul) need code nm str := by
-  obtain ⟨env, snd, hle, hen, hu, hpT, hrT⟩ := h
+  obtain ⟨env, snd, hle, hen, hu, hpT, hrT, -⟩ := h
   have H : FinMonoBwdL (gul := gul) env.need code nm str :=
     finMonoBwdL_of_env env snd code nm hc hen hu hpT hrT (h1.need_le hle) (h2.need_le hle)
   intro σ
@@ -299,7 +305,7 @@ theorem finBwdL_of_naryB {need : Bell → Option NeedOrd} {code : Bell → Optio
     {str : Straight TM} (hc : ∀ lib' : Lib, CodeOK lib' code) {nmc : Nomm} (hcb : code b = some nmc) (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
     (h1 : NeedDet (gul := gul) code need) (h2 : NeedDetT (gul := gul) code need)
     (h : NaryOKBL (gul := gul) need code b nm str) : FinBwdL (gul := gul) need code b nm str := by
-  obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw, hpT, hrT⟩ := h
+  obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw, hpT, hrT, -⟩ := h
   subst hstr
   have H : FinBwdL (gul := gul) env.need code b nm out.str :=
     finBwdL_of_env env snd code b nm hc hcb hin hen hsr hcl hm hOw hpT hrT (h1.need_le hle) (h2.need_le hle)

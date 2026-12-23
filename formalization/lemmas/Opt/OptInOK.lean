@@ -1,4 +1,5 @@
 import lemmas.Opt.OptArm
+import lemmas.Ska.OptBrUDriver
 import lemmas.Total.OptWire
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -27,8 +28,15 @@ at the join of `+soft-emit`'s deferred `%mean`: the plain side of the flag bring
 `%brz f` to `%hme a v f` or to `%hde %mean rum`.  So `optIn_of_ok` and `optOK_keeps` say nothing at such a straight
 (their hypothesis `Bracketed` does not hold there), and `Bracketed` is not a clause any track can prove of every nary
 straight.  The replacement is the weaker bracket of the old track SH1 (`lemmas/Glue/SoftHintBr.lean`: `TrimBrE E`, the
-hint ops of the keys the trim pass keeps read as frames without key); until it stands, read the two theorems as
-"at every straight whose trace hints are bracketed block by block".
+hint ops of the keys the trim pass keeps read as frames without key).  SINCE 2026-12-23 IT STANDS in the form
+`BrU` (`lemmas/Ska/OptTrimCnt.lean`: the bracket up to keys that are not count-safe):
+
+* **`optOK_keeps_brU`**: on a straight with `OptOK` and `BrU`, what `optArm passesH` returns `Keeps` it, from the one
+  named premise `AliasBrU` (`+alias` keeps `BrU`; `lemmas/Ska/OptBrUDriver.lean`).  THAT PREMISE IS FALSE (run
+  four, the witness is in its doc comment): the theorem is a true implication that nothing may be discharged
+  through; the top (`lemmas/Opt/GapOpt.lean`) takes `KeepsCache` as a named premise again.
+
+Read `optIn_of_ok` and `optOK_keeps` as "at every straight whose trace hints are bracketed block by block".
 -/
 
 namespace Formalization
@@ -61,7 +69,21 @@ def Bracketed (bl : Map Blob) : Prop := ∃ K, TrimBr bl K
 theorem dInvR_of_tot {bl : Map Blob} (h : TotOpt.Opt.DInvR bl (fun _ => True)) (hk : Bracketed bl) : DInvR bl :=
   ⟨⟨h.1.1, hk⟩, defFirst_same h.2.1, h.2.2.1, h.2.2.2⟩
 
+/-- The carried block invariant without the bracket, and `BrU`, give the block invariant at `BrU`. -/
+theorem dInvR_of_totU {bl : Map Blob} (h : TotOpt.Opt.DInvR bl (fun _ => True)) (hk : BrU bl) : DInvR bl BrU :=
+  ⟨⟨h.1.1, hk⟩, defFirst_same h.2.1, h.2.2.1, h.2.2.2⟩
+
 end Gen
+
+/-- **The arm of the poke model keeps the code** on a straight with `OptOK` and `BrU`, from the named `AliasBrU`
+at the pick of the poke model. -/
+theorem optOK_keeps_brU {s s' : Straight TM} (h : Total.OptOK s) (hk : BrU s.blocks)
+    (hAl : AliasBrU (Map := TM) (fun l => l.headD 0))
+    (ho : Total.optArm Total.passesH s = some s') : Keeps s s' := by
+  obtain ⟨ρ, L, hI, hJ, hR⟩ := h
+  obtain ⟨F, sf, h⟩ := optArm_some ho
+  exact optimize_keeps_brU (P := Total.passesH sf) headD_mem (by rw [passesH_eq]) (by rw [passesH_eq])
+    (by rw [passesH_eq]) hAl (dInvR_of_totU hJ hk) h
 
 /-- **`OptIn` of a straight with the input invariant of the totality track and the bracket.** -/
 theorem optIn_of_ok {s : Straight TM} (h : Total.OptOK s) (hk : Bracketed s.blocks) : OptIn s.blocks := by
@@ -77,5 +99,6 @@ end Opt
 end SkaModel
 end Formalization
 
+#print axioms Formalization.SkaModel.Opt.optOK_keeps_brU
 #print axioms Formalization.SkaModel.Opt.optIn_of_ok
 #print axioms Formalization.SkaModel.Opt.optOK_keeps

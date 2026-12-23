@@ -125,6 +125,9 @@ import lemmas.Total.AuditTreapInst
 import lemmas.Total.AuditUnaryRet
 import lemmas.Total.AuditUnaryStable
 import lemmas.Total.BakeMid
+import lemmas.Total.BridgeB1
+import lemmas.Total.BridgeB2
+import lemmas.Total.BridgeInst
 import lemmas.Total.CacheKeep
 import lemmas.Total.CensusR
 import lemmas.Total.CoCtx
@@ -148,6 +151,7 @@ import lemmas.Total.ColTree
 import lemmas.Total.CoView
 import lemmas.Total.Demand
 import lemmas.Total.DemBridge
+import lemmas.Total.DemBridgeU
 import lemmas.Total.DemKeep
 import lemmas.Total.DireGap
 import lemmas.Total.DireKeys
@@ -157,6 +161,7 @@ import lemmas.Total.DireReg
 import lemmas.Total.DireRet
 import lemmas.Total.DireSteps
 import lemmas.Total.DrvFinal
+import lemmas.Total.DrvMonoA
 import lemmas.Total.DrvMono
 import lemmas.Total.DrvStatic
 import lemmas.Total.EntCoerce
@@ -288,6 +293,7 @@ import lemmas.Total.PesNorm
 import lemmas.Total.PesReg
 import lemmas.Total.PesShape
 import lemmas.Total.PesWalk
+import lemmas.Total.PlanInv
 import lemmas.Total.Plan
 import lemmas.Total.PokeFuel
 import lemmas.Total.PokeFuelX

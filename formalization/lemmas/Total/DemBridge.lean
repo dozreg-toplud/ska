@@ -4,12 +4,13 @@ import lemmas.Total.SccArm
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-!
-# The compile on demand as a relation, and the bridge to `demandScc` (track TOT, run twenty-five)
+# The compile on demand as a relation, and the bridge to `demandScc` (track TOT, runs twenty-five to twenty-eight)
 
-STATEMENTS ONLY (nothing here is proved).  Ruling of the coordinator (2026-12-23): `demandRun` / `demandScc` stay
-the model of the poke; what the Hoon's walk does (`+callee-need` compiles a callee ON DEMAND, `+callee-compiled`,
-Hoon 4589) is said as a relation `Dem` that track PIL proves of the Nock run, and this track proves that `Dem` ends
-in the cache of `demandScc`.
+THE STATEMENTS.  Ruling of the coordinator (2026-12-23): `demandRun` / `demandScc` stay the model of the poke; what
+the Hoon's walk does (`+callee-need` compiles a callee ON DEMAND, `+callee-compiled`, Hoon 4589) is said as a
+relation `Dem` that track PIL proves of the Nock run, and this track proves that `Dem` ends in the cache of
+`demandScc`: `Bridge` is a THEOREM since run twenty-eight (`bridge_thm`, `BridgeB2.lean`; its parts: `PlanInv.lean`,
+`DrvMonoA.lean`, `BridgeB1.lean`).
 
 * `Dem T S c so c'`: `+compile-scc-in` of the SCC `so` from the cache `c` ends in `c'`.  A hit returns at once.  A
   miss: bells `asks`, each with no straight in the cache of its moment, are compiled on demand one after the other
@@ -24,18 +25,27 @@ in the cache of `demandScc`.
   is what an induction over the Nock's walk gives: the walks in front of the asking node return the same under
   every larger cache (`WalkMono.lean`, `DrvMono.lean`), and the node returns nowhere without the need of `k`
   (`WalkAsk.lean`).
+  NAMED (added in run twenty-eight, ruled provisionally by the coordinator 2026-12-23; ONE commit, a premise that
+  track PIL proves at the asking node): every bell compiled on demand is an ASK of the SCC (`asksOf T so`,
+  `Plan.lean`): a bell of a direct call, or of a `%mean` without a constant, of the inlined nomm of a member, no hot
+  jet and no member.  Without it the relation admits a derivation that no run makes: a CALLER `k` of the SCC taken
+  as an ask; its compile on demand compiles the SCC inside it, the last compile is then a hit, and the clause
+  "asked" is vacuous (no cache above the one behind the asks is without the members' straights).  With it an ask
+  goes down in the rank (`AskRank.down`), so no compile on demand under an SCC reaches that SCC.
 * `SameBut X`: while the SCC with the members `X` is compiled, the sweeps write the sure needs of the members into
   `sure.cache` (`Drv.sweepMember`), so the cache a compile on demand starts from is the clean one but for the sure
   needs at `X`; the compile on demand does not read them and hands them back.
-* `Bridge`: (DEM-BRIDGE).  `Dem` of the SCC of `b`, from a cache with the statics of the plan of `b`, ends in a
-  cache that reads as the cache of `demandScc` on the plan (`nary` and `sure` at every bell).
-* `ReadsDone`, `ReadsSweep`: (READS), the lemma under everything: a member compile that returns has a list of bells
-  outside the SCC at which it read the cache; the cache has a straight at each; under any cache that reads alike at
-  them (need and sure need) and has the sure needs of the members it returns the same; under a cache that reads
-  alike at the others and has no straight at one of them it does not return.  NOT proved by anyone: FIN's
-  `Drv.envCong` asks agreement at every called bell (`callB`), `SccCongA` at every bell of `needB`; a call with a
-  cell key (Hoon 4003, 4452: `b-ned` is `this`, no `+callee-need`) and a dropped pure call are in `needB` and are
-  not read.
+* `Bridge`: (DEM-BRIDGE).  `Dem` of the SCC of `b`, from a cache `c0`, ends in a cache that reads as the cache of
+  `demandScc` on the plan of `b` (`nary` and `sure` at every bell).  Hypotheses (restated in run twenty-eight, where
+  it became a theorem; each is a theorem at the instance, `BridgeInst.lean`): the table of classes `ClsS S` (a bell
+  is in its class, `S` is constant on a class, the two orders of a class have the same members), the rank `AskRank
+  T S rk` with `rk b ≤ N` (the depth of the plan), `WholeS S c0` (every class is wholly in the start cache or
+  wholly out), `SureDom c0`; `demandScc` at ONE fuel.  Gone: `T.hot` empty, `TabOK`, `ListStat`, `SccCov`,
+  `ListPart`, `CacheOK`, the fuel past which the plan's run does not move.
+* (READS) (`ReadsDone`, `ReadsSweep`, stated in run twenty-five, proved by no one) is DELETED in run twenty-eight:
+  the bridge does not go through the list of the bells a member compile read; it goes through the asks of the class
+  (`asksOf`), at which FIN's congruences `Drv.memberDone_congA` / `Drv.memberSweep_congA` hold as equations
+  (`DrvMonoA.lean`).
 -/
 
 namespace Formalization.SkaModel.Total
@@ -55,6 +65,17 @@ def CacheLe (X : List Bell) (c c' : Drv.Cache) : Prop :=
   (∀ b s, Drv.get c.nary b = some s → Drv.get c'.nary b = some s) ∧
   ∀ b, (Drv.get c.nary b).isSome = true ∨ b ∈ X → Drv.get c'.sure b = Drv.get c.sure b
 
+/-- Every class of `S` is wholly in `nary.cache` or wholly out of it. -/
+def WholeS (S : Bell → List Bell × List Bell) (c : Drv.Cache) : Prop := ∀ k, Drv.Whole c (S k).1
+
+/-- **The table of classes**: a bell is in its class, `S` is constant on a class, and the two orders of a class
+have the same members. -/
+structure ClsS (S : Bell → List Bell × List Bell) : Prop where
+  self : ∀ b, b ∈ (S b).1
+  same : ∀ k a, a ∈ (S k).1 → S a = S k
+  ord : ∀ k, ∀ b ∈ (S k).2, b ∈ (S k).1
+  mem : ∀ k, ∀ b ∈ (S k).1, b ∈ (S k).2
+
 mutual
 /-- **`+compile-scc-in` with the compile on demand**, from the cache `c` to the cache `c'`. -/
 inductive Dem (T : Drv.Tab) (S : Bell → List Bell × List Bell) :
@@ -65,6 +86,7 @@ inductive Dem (T : Drv.Tab) (S : Bell → List Bell × List Bell) :
       (r : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev) :
       (so.1.all fun b => (Drv.get c.nary b).isSome) = false →
       DemL T S so.1 c asks cn →
+      (∀ k ∈ asks, k ∈ asksOf T so) →
       (∀ k ∈ asks, ∀ (c2 : Drv.Cache) (log2 : List Drv.Ev), CacheLe so.1 (delKey cn k) c2 →
         Drv.get c2.nary k = Option.none → (∀ b ∈ so.1, Drv.get c2.nary b = Option.none) →
         Drv.compileScc T fuel so.1 so.2 c2 log2 = Option.none) →
@@ -80,44 +102,14 @@ inductive DemL (T : Drv.Tab) (S : Bell → List Bell × List Bell) :
 end
 
 /-- **(DEM-BRIDGE)**: the compile on demand of the SCC of `b` ends in the cache of `demandScc` on the plan of `b`.
-The statics are those of FIN's folds at the plan (`ListStat`, `SccCov`, `ListPart`, `Whole`, `CacheOK`), `SureDom`
-of the start cache, and a fuel past which the plan's run does not move. -/
+THEOREM `bridge_thm` (`BridgeB2.lean`). -/
 def Bridge : Prop :=
-  ∀ (T : Drv.Tab) (S : Bell → List Bell × List Bell) (N n : Nat) (b : Bell) (c0 c' cm : Drv.Cache)
-    (log : List Drv.Ev),
-    (∀ a, T.hot a = Option.none) → TabOK T → Drv.ListStat T (plan T S N b) c0 →
-    (∀ so ∈ plan T S N b, Drv.SccCov T so) → Drv.ListPart (plan T S N b) →
-    (∀ so ∈ plan T S N b, Drv.Whole c0 so.1) → Drv.CacheOK c0 → SureDom c0 →
+  ∀ (T : Drv.Tab) (S : Bell → List Bell × List Bell) (rk : Bell → Nat) (N n : Nat) (b : Bell)
+    (c0 c' cm : Drv.Cache) (log : List Drv.Ev),
+    ClsS S → AskRank T S rk → rk b ≤ N → WholeS S c0 → SureDom c0 →
     Dem T S c0 (S b) c' →
-    (∀ j, demandScc T (n + j) (plan T S N b) (S b).1 c0 = some (cm, log)) →
+    demandScc T n (plan T S N b) (S b).1 c0 = some (cm, log) →
     ∀ k, Drv.get c'.nary k = Drv.get cm.nary k ∧ Drv.get c'.sure k = Drv.get cm.sure k
-
-/-- The caches read alike at the bells `bs` (need and sure need) and have the same sure needs at the members. -/
-def ReadAlike (scc bs : List Bell) (c c2 : Drv.Cache) : Prop :=
-  (∀ k ∈ bs, Drv.tabNeed c2 k = Drv.tabNeed c k ∧ Drv.get c2.sure k = Drv.get c.sure k) ∧
-  ∀ k ∈ scc, Drv.get c2.sure k = Drv.get c.sure k
-
-/-- **(READS) of the final compile of a member.** -/
-def ReadsDone : Prop :=
-  ∀ (T : Drv.Tab) (scc : List Bell) (keep : Bool) (b : Bell) (ml : Drv.Tbl NeedOrd) (c : Drv.Cache)
-    (r : MemOut TM × Drv.Tbl NeedOrd × Drv.Cache),
-    Drv.doneMember T scc keep b ml c = some r →
-    ∃ bs : List Bell, (∀ k ∈ bs, k ∉ scc ∧ (Drv.get c.nary k).isSome = true) ∧
-      (∀ c2, ReadAlike scc bs c c2 →
-        (Drv.doneMember T scc keep b ml c2).map (fun x => (x.1, x.2.1)) = some (r.1, r.2.1)) ∧
-      ∀ c2 k, k ∈ bs → Drv.get c2.nary k = Option.none → ReadAlike scc (bs.filter fun x => !decide (x = k)) c c2 →
-        Drv.doneMember T scc keep b ml c2 = Option.none
-
-/-- **(READS) of a sweep compile of a member.** -/
-def ReadsSweep : Prop :=
-  ∀ (T : Drv.Tab) (scc : List Bell) (must keep : Bool) (top : Drv.Tbl NeedOrd) (b : Bell) (ml : Drv.Tbl NeedOrd)
-    (c : Drv.Cache) (r : SweepOut × Drv.Tbl NeedOrd × Drv.Cache),
-    Drv.sweepMember T scc must keep top b ml c = some r →
-    ∃ bs : List Bell, (∀ k ∈ bs, k ∉ scc ∧ (Drv.get c.nary k).isSome = true) ∧
-      (∀ c2, ReadAlike scc bs c c2 →
-        (Drv.sweepMember T scc must keep top b ml c2).map (fun x => (x.1, x.2.1)) = some (r.1, r.2.1)) ∧
-      ∀ c2 k, k ∈ bs → Drv.get c2.nary k = Option.none → ReadAlike scc (bs.filter fun x => !decide (x = k)) c c2 →
-        Drv.sweepMember T scc must keep top b ml c2 = Option.none
 
 /-! ## The `sccs.cache` clause of the bridge (a theorem) -/
 

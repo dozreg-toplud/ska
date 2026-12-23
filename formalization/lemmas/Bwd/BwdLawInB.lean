@@ -10,7 +10,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 `NaryLawIn` / `MonoLawIn` (`BwdLawInF.lean`) were the two named inputs of `htr` of the backward clause.  Here they
 are THEOREMS, from the port of FIN's forward chain to answers (`BwdFinA.lean`, generic in the class `BlurAt` since
-RN1's spread), with ONE named hypothesis: the node fact `hot` of `MeanFrames` at the instance (`HotE`).
+RN1's spread), with NO named hypothesis: the node fact `hot` of `MeanFrames` at the instance (`HotE`) is
+`hotE_of_cell` since the field has the premise of a cell formula.
 
 * The instances of the class at the relation of the converse (no global instance: `haveI`):
   - `blurStand lib N : BlurAt (standT lib N) blurFrame (Stands lib N)`, the finer one of `BwdBlurStand.lean` (a
@@ -22,10 +23,11 @@ RN1's spread), with ONE named hypothesis: the node fact `hot` of `MeanFrames` at
     (LAW-IN) asks: its oracle is right at the traces that stand and its conclusion is the coarse likeness.
 * The node facts at `standE` (`MeanFrames`): `konst` and `cold` are THEOREMS WITH NO INPUT (`standE_konst`: a
   frame `[%meac n]` stands for the frame `[%mean [[1 n] 0]]`; `standE_cold`: a `%mean` frame stands for itself).
-  `hot` is `HotE`, the NAMED HYPOTHESIS: the frame `[%meaf bell args]` of a deferred `%mean` stands for a frame.
-  It is false as RN1's field states it today (the root bell of a `%full` poke on an atom formula is no bell that
-  `+validate-bell` takes); after FIN's premise `(∃ a c, bl.fol = C a c)` of `Annot.mean` and RN1's follow-up on
-  `MeanFrames.hot` it is `hotE_of_cell` (proved here: from the cell formula, `EnvOK.bell`, and the need in `N`).
+  `hot` is `HotE` (the text of the field): the frame `[%meaf bell args]` of a deferred `%mean` stands for a
+  frame.  With the premise of a cell formula (FIN's `(∃ a c, bl.fol = C a c)` of `Annot.mean`, RN1's follow-up on
+  `MeanFrames.hot`) it is the THEOREM `hotE_of_cell`: from the cell formula, `EnvOK.bell`, and the need in `N`
+  (without the premise it was false: the root bell of a `%full` poke on an atom formula is no bell that
+  `+validate-bell` takes).
 * `oracleAtA_constE`: the oracle premise of (LAW-IN) (`OracleOAt (Stands lib N')`), CUT TO THE SET (`gate`,
   `lemmas/RunS/RunGate.lean`), is the oracle of the law over answers at the constant answers, at the instance.
 * **`lawInF_of_finAtA`**, **`lawInMono_of_finMonoAtA`**: the bridge.  The law over answers is read at the cut
@@ -106,12 +108,12 @@ theorem standE_konst (n trap : Noun) : standE lib N (Tag.meac, n) = standE lib N
 theorem standE_cold (S trap : Noun) : standE lib N (Tag.mean, S) = standE lib N (Tag.mean, trap) :=
   standE_of ⟨_, FrameRel.same rfl⟩ ⟨_, FrameRel.same rfl⟩ (by rw [bF_mean, bF_mean])
 
-/-- **The hot kind, THE NAMED HYPOTHESIS of the bridge** (the text of the field `hot` of `MeanFrames` at `standE`):
-the frame `[%meaf bell args]` of a deferred `%mean` is read as the frame `[%mean trap]` of the reference, i.e. it
-stands for a frame of `+mink`.  It closes by `hotE_of_cell` once the field has the premise of a cell formula. -/
+/-- **The hot kind** (the text of the field `hot` of `MeanFrames` at `standE`): the frame `[%meaf bell args]` of
+a deferred `%mean` at a bell with a cell formula is read as the frame `[%mean trap]` of the reference, i.e. it
+stands for a frame of `+mink`.  A theorem: `hotE_of_cell`. -/
 def HotE (lib : Lib) (N : Needs) (env : CallEnv) (code : Bell → Option Nomm) : Prop :=
-  ∀ b nd trap vals, env.need b = some nd → (∃ nb, code b = some nb) → SkaModel.Fits b.less trap →
-    (∃ t, trap = C b.fol t) → split nd trap = some vals →
+  ∀ b nd trap vals, env.need b = some nd → (∃ nb, code b = some nb) → (∃ a c, b.fol = C a c) →
+    SkaModel.Fits b.less trap → (∃ t, trap = C b.fol t) → split nd trap = some vals →
     standE lib N (Tag.meaf, C b.toNoun (listNoun id vals)) = standE lib N (Tag.mean, trap)
 
 /-- A bell with a sock that is not `%void` and a cell formula is a bell that `+validate-bell` takes. -/
@@ -125,22 +127,21 @@ theorem bell_valid {b : Bell} (hl : b.less ≠ Sock.void) (hc : ∃ a c, b.fol =
 
 /-- **The hot kind with the premise of a cell formula** (what closes `HotE` after RN1's follow-up on
 `MeanFrames.hot`): from the need of the bell in `N` and a sock that is not `%void` (`EnvOK.bell`). -/
-theorem hotE_of_cell {env : CallEnv} (hN : ∀ a nd, env.need a = some nd → N a false = some nd)
-    (hv : ∀ a nd, env.need a = some nd → a.less ≠ Sock.void) (b : Bell) (nd : NeedOrd) (trap : Noun)
-    (vals : List Noun) (hn : env.need b = some nd) (hc : ∃ a c, b.fol = C a c)
-    (hf : SkaModel.Fits b.less trap) (ht : ∃ t, trap = C b.fol t) (hs : split nd trap = some vals) :
-    standE lib N (Tag.meaf, C b.toNoun (listNoun id vals)) = standE lib N (Tag.mean, trap) := by
+theorem hotE_of_cell {env : CallEnv} {code : Bell → Option Nomm}
+    (hN : ∀ a nd, env.need a = some nd → N a false = some nd)
+    (hv : ∀ a nd, env.need a = some nd → a.less ≠ Sock.void) : HotE lib N env code := by
+  intro b nd trap vals hn _ hc hf ht hs
   obtain ⟨t, rfl⟩ := ht
   exact standE_of
     ⟨_, FrameRel.meaf (bell_valid (hv b nd hn) hc) hf rfl (hN b nd hn) hs
       ⟨_, _, _, _, rfl, rfl, fun _ => Iff.rfl, Iff.rfl⟩⟩
     ⟨_, FrameRel.same rfl⟩ (by rw [bF_meaf, bF_mean])
 
-/-- **The node facts at `standE`**: `konst` and `cold` with no input, `hot` the named hypothesis. -/
+/-- **The node facts at `standE`**: `konst` and `cold` with no input, `hot` is `HotE`. -/
 theorem meanFrames_standE {env : CallEnv} {code : Bell → Option Nomm} (hot : HotE lib N env code) :
     @MeanFrames _ (standE lib N) blurFrame (Stands lib N) (blurStandE lib N) env code :=
   @MeanFrames.mk _ (standE lib N) blurFrame (Stands lib N) (blurStandE lib N) env code
-    (fun _ n trap _ _ _ _ => standE_konst n trap) (fun b nd trap vals hn hnb _ hf ht hs => hot b nd trap vals hn hnb hf ht hs)
+    (fun _ n trap _ _ _ _ => standE_konst n trap) hot
     (fun _ _ trap S _ _ _ _ _ _ => standE_cold S trap)
 
 /-! ## 3. The oracle of (LAW-IN), cut to the set, is the oracle of the law over answers -/
@@ -257,31 +258,32 @@ theorem hbl_blurFrame {Q : Type} {bT : Frame → Q} {G : Trace → Prop} (I : Bl
 
 /-! ## 5. The two named inputs of `BwdLawInF.lean`, as theorems -/
 
-/-- **`NaryLawIn` IS A THEOREM**, from `CodeOK` at every library and the named hypothesis `HotE` (per
-environment of the birth, at every library and every finer table of needs). -/
+/-- **`NaryLawIn` IS A THEOREM**, from `CodeOK` at every library and the needs by arguments of the table in `N`
+(`hNa`; with `EnvOK.bell` it gives `HotE` by `hotE_of_cell`, per environment of the birth, at every library and
+every finer table of needs). -/
 theorem naryLawIn {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
     {str : Straight TM} (hc : ∀ lib' : Lib, CodeOK lib' code)
-    (hot : ∀ (env : CallEnv), (∀ a nd, env.need a = some nd → need a = some nd) →
-      ∀ (lib' : Lib) (N' : Needs), N ≤ N' → HotE lib' N' env code) :
+    (hNa : ∀ b nd, need b = some nd → N b false = some nd) :
     NaryLawIn (gul := gul) N need code b nm str := by
   intro env snd sf keep was prev topB out hle hen hsr hcl hm hstr hOw lib'
   haveI : Comp.LibAt lib' := ⟨⟩
   subst hstr
-  refine lawInF_of_finAtA (libS := lib') (fun N' hN => hot env hle lib' N' hN) (fun N' ans => ?_)
+  refine lawInF_of_finAtA (libS := lib') (fun N' hN => hotE_of_cell
+    (fun a nd h => (show Needs.le N N' from hN) a false nd (hNa a nd (hle a nd h))) (hen lib').bell) (fun N' ans => ?_)
   haveI I := blurStandE lib' N'
-  exact finAtA_of_member (libS := lib') (hbl_blurFrame I) env snd code b nm (hc lib') (hen lib') (hsr lib') hcl hm
+  exact finAtA_of_member (libS := lib') env snd code b nm (hc lib') (hen lib') (hsr lib') hcl hm
     hOw
 
 /-- **`MonoLawIn` IS A THEOREM**, from the same. -/
 theorem monoLawIn {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {nm : Nomm}
     {str : Straight TM} (hc : ∀ lib' : Lib, CodeOK lib' code)
-    (hot : ∀ (env : CallEnv), (∀ a nd, env.need a = some nd → need a = some nd) →
-      ∀ (lib' : Lib) (N' : Needs), N ≤ N' → HotE lib' N' env code) :
+    (hNa : ∀ b nd, need b = some nd → N b false = some nd) :
     MonoLawIn (gul := gul) N need code nm str := by
   intro env snd hle hen hu lib'
   haveI : Comp.LibAt lib' := ⟨⟩
   intro σ
-  exact lawInMono_of_finMonoAtA (libS := lib') (fun N' hN => hot env hle lib' N' hN) (fun N' ans => by
+  exact lawInMono_of_finMonoAtA (libS := lib') (fun N' hN => hotE_of_cell
+    (fun a nd h => (show Needs.le N N' from hN) a false nd (hNa a nd (hle a nd h))) (hen lib').bell) (fun N' ans => by
     haveI I := blurStandE lib' N'
     intro σ'
     exact finMonoAtA (libS := lib') (ans := ans) env snd code nm (hc lib') (hen lib') hu)
@@ -301,41 +303,31 @@ open Formalization.Tarjan Formalization.Hoon
 
 variable {M : Type → Type → Type} [Treap M] {H : Type}
 
-/-- **THE NAMED HYPOTHESIS of the backward clauses at a state of the pokes**: `HotE` at every environment below
-the ghost table of needs, every library, every table of needs above the needs of the state. -/
-def HotJ (N : Needs) (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) : Prop :=
-  ∀ (env : CallEnv), (∀ a nd, env.need a = some nd → need a = some nd) →
-    ∀ (lib' : Lib) (N' : Needs), N ≤ N' → HotE lib' N' env code
-
 /-- **The backward clause of an entry by subject at the pokes of the instance**: `hL` of
-`monoBornL_contractBwdF` discharged.  Named input left: `HotJ`. -/
+`monoBornL_contractBwdF` discharged.  No named input left. -/
 theorem monoBornL_contractBwdH (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF : FinishOpt) {st : StX M H} {Q : Bell → Option (Straight TM)} (hI : InvJ st)
     (hQ : GhostJ (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st Q)
     {b : Bell} {nm : Nomm} {s : Straight TM} (hcb : realOf st.long.code b = some nm)
     (hB : ∀ gul, MonoBornL st Q b s gul)
-    (hH : HotJ (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) (gneed Q)
-      (realOf st.long.code))
     {x : Noun} (hx : SkaModel.Fits b.less x) :
     ContractBwdG libT (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) x b.fol [x] s :=
   monoBornL_contractBwdF A0 hsoft hW hWN hF hI hQ hcb hB
-    (fun _ => monoLawIn (fun lib' => (hI.invK lib').codeOKS.toCodeOK) hH) hx
+    (fun _ => monoLawIn (fun lib' => (hI.invK lib').codeOKS.toCodeOK) (fun b nd h => (hQ libS (A 0)).ask b nd h)) hx
 
 /-- **The backward clause of an entry by arguments from its birth, at the pokes of the instance**: `hL` of
-`naryBornL_contractBwdF` discharged.  Named input left: `HotJ`. -/
+`naryBornL_contractBwdF` discharged.  No named input left. -/
 theorem naryBornL_contractBwdH (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF' : FinishOpt) {st : StX M H} {Q : Bell → Option (Straight TM)} (hI : InvJ st)
     (hQ : GhostJ (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st Q)
     {b : Bell} {nmc : Nomm} {s : Straight TM} (hcb : realOf st.long.code b = some nmc)
     (hB : ∀ gul, NaryBornL st Q b s gul)
-    (hH : HotJ (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) (gneed Q)
-      (realOf st.long.code))
     {x : Noun} {vals : List Noun} (hx : SkaModel.Fits b.less x) (hs : split s.need x = some vals) :
     ContractBwdG libT (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) x b.fol vals s :=
   naryBornL_contractBwdF A0 hsoft hW hWN hF' hI hQ hcb hB
-    (fun _ _ => naryLawIn (fun lib' => (hI.invK lib').codeOKS.toCodeOK) hH) hx hs
+    (fun _ _ => naryLawIn (fun lib' => (hI.invK lib').codeOKS.toCodeOK) (fun b nd h => (hQ libS (A 0)).ask b nd h)) hx hs
 
 end QRet
 end SkaModel

@@ -112,6 +112,16 @@ def CallCl (need : Bell → Option NeedOrd) (PureB : Bell → Prop) (b : Bell) (
   ((∀ v v', RelV g v v') ∧ PureB b) ∨ (∀ s s', RelV gp s s' → s = s') ∨
     ∃ ned, need b = some ned ∧ ∀ s s', RelV gp s s' → agO ned s s'
 
+/-- **The clause of a `%mean`** (run twenty-one): the bell `b` of the trap's arm, the goal `gp` of the trap.
+`+mean-konst` gave a constant, and then `+run-shape` asks nothing of the trap (`[%none ~]`): the arm returns ONE
+product on every trap that fits the bell (said of `+mink` on the bell's formula, with no gate, as `+mack` runs
+it: no code table in the text, so the clause does not move when the table grows).  Or the goal of the trap holds
+the need of the bell, as at a kept call.  It is what the walk of `+mink` reads to get `MackSame` of the two
+traps (`FinDetMink.lean`); the coarse walk does not read it. -/
+def MeanCl (need : Bell → Option NeedOrd) (b : Bell) (gp : GoalS S) : Prop :=
+  (∃ v, ∀ x, SkaModel.Fits b.less x → Mink libT (A 0) [] x b.fol (Tone.zero v)) ∨
+    ∃ ned, need b = some ned ∧ ∀ s s', RelV gp s s' → agO ned s s'
+
 /-- **The tree of one run of `+run-shape`** on an inlined nomm, read for the law of two subjects. -/
 inductive Tr (need : Bell → Option NeedOrd) (PureB : Bell → Prop) : Nomm → GoalS S → Laze S → Prop where
   | cons {p q g hed tel l1 l2 l} :
@@ -158,7 +168,7 @@ inductive Tr (need : Bell → Option NeedOrd) (PureB : Bell → Prop) : Nomm →
       Tr need PureB (Nomm.n11d tag h q body) g l
   | mean {p b q body k g gq gp lp lq l} : Tr need PureB p gp lp → Tr need PureB q gq lq →
       (∀ v v', RelV gq v v' → RelV g v v') → (∀ x y, AgrL l x y → AgrL lp x y) →
-      (∀ x y, AgrL l x y → AgrL lq x y) → Tr need PureB (Nomm.mean p b q body k) g l
+      (∀ x y, AgrL l x y → AgrL lq x y) → MeanCl need b gp → Tr need PureB (Nomm.mean p b q body k) g l
   | twelve {p q g l1 l2 l} : Tr need PureB p (GoalS.next thisL) l1 → Tr need PureB q (GoalS.next thisL) l2 →
       (∀ x y, AgrL l x y → AgrL l1 x y) → (∀ x y, AgrL l x y → AgrL l2 x y) → Tr need PureB (Nomm.n12 p q) g l
 
