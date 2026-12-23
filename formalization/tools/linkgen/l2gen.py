@@ -461,6 +461,10 @@ def hoon_header(arm):
                         r = re.search(r'`([a-z?@-]+)`', L[k])
                         if r:
                             res = r.group(1); break
+                        # (track PG) the wide form on the line of a wide gate: `++  rn  |=(r=@uvre ^-(@uvre ..))`
+                        r = re.search(r'\|=\([^ ]+ \^-\(', L[k])
+                        if r:
+                            res = _read_mold(L[k], r.end())[0]; break
                     tr = _parse_sample(sam)
                     if isinstance(tr, list) and any(isinstance(x, list) for x in tr):
                         # a nested sample (`[[at=@ pre=@] x=@]`): the faces in order, and the tree for the noun

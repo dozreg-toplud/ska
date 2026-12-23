@@ -48,6 +48,16 @@ HCTX = [
     ' H5 a gate passed to `+turn` returns on every item (`turn_l2` asks its link over `nock`); so far only literal gates.',
 ]
 
+# OFF THE TOP (track PG, on the coordinator's list of 12-23): arms that the dump reaches and the top never asks.  They
+# are taken out of every open count below and shown apart, with the reason.  Add a line only with the caller chased.
+OFFTOP = {
+    's4/hot-diff': 'called only at Hoon 10011..10020, the `%jets` branch of the poke; `ovumOf?` is `none` on `%jets`',
+    's4/hot-stale': 'the same: only the `%jets` branch calls it',
+    's4/del-bells': 'the same: only the `%jets` branch calls it',
+    's8/ska-cole-settle': 'the same: only the `%jets` branch calls it',
+    's7/map-regs': 'no bell in the dump of the pill',
+}
+
 def norm(p):
     c = p.rstrip('+').split('/')
     while len(c) > 1 and (c[-1] == '$' or c[-1].startswith('^')): c.pop()
@@ -155,7 +165,7 @@ def main():
         w = '' if lib(a) else (writes(a, r['raws']) or 'yes')
         rows.append((a, 'library' if lib(a) else 'compiler', r['bells'], r['ok'], roots.get(a, ''), 'yes' if done else '',
                      l2[a][1] if a in l2 and l2[a][1] is not None else '', ' '.join(sorted(k for k in sp if not k.startswith('_'))), hl, nxt,
-                     w, l2[a][0] if a in l2 else ''))
+                     w, l2[a][0] if a in l2 else '', 'off' if a in OFFTOP else ''))
     if tsv:
         with open(tsv, 'w') as f:
             f.write('# CAVEATS (do not quote a number of this table without them):\n'
@@ -170,12 +180,22 @@ def main():
             f.write('# 5. `writes` (column one) is about the STATEMENT only; `L2` (column two) is the built theorem.  An arm with\n'
                     '#    `writes = yes` and no `L2` is either not in a table (not tried in a build) or was tried and its\n'
                     '#    script does not close (it is then taken out of tables.txt: the build of the tree stays green).\n')
-            f.write('arm\tside\tbells\tcertified\tL1 table\tL2\tL2 ms\tSPEC keys\thl\tnext\twrites\tL2 table\n')
+            f.write('# 6. `top` = `off`: the arm is OFF THE TOP (the list `OFFTOP` of progress.py, with the reason); it is in no\n'
+                    '#    count of the printed totals after the line "arms reached".\n')
+            f.write('arm\tside\tbells\tcertified\tL1 table\tL2\tL2 ms\tSPEC keys\thl\tnext\twrites\tL2 table\ttop\n')
             for x in rows: f.write('\t'.join(str(y) for y in x) + '\n')
     for side in ('compiler', 'library'):
         rs = [x for x in rows if x[1] == side]
         print('%s: %d arms reached, %d bells, %d with a certificate of layer one' % (side, len(rs), sum(x[2] for x in rs), sum(x[3] for x in rs)))
         print('  layer one a Lean theorem (root of a table): %d' % sum(1 for x in rs if x[4]))
+        off = [x for x in rs if x[12]]
+        if off:
+            print('  OFF THE TOP, in no count below (%d): ' % len(off) + '; '.join(
+                '%s (%s%s)' % (x[0], OFFTOP[x[0]], ', closed' if x[5] else '') for x in off))
+            rs = [x for x in rs if not x[12]]
+            print('  on the top: %d arms' % len(rs))
+        for a in OFFTOP:
+            if side == 'compiler' and a not in arms: print('  (off the top and not in the dump: %s)' % a)
         asm = [x[0] for x in rs if x[5] and 'assume' in x[7].split()]
         if side == 'compiler':
             wr = [x for x in rs if x[10] == 'yes']
