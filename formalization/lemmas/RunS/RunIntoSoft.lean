@@ -1606,7 +1606,20 @@ theorem into_shape {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Laz
     (ha : nex.th.args = []) (hb : NoPar s nex.th.there) (hS : BlkShape s) : BlkShape s' := by
   obtain ⟨_, T, M, _⟩ := intoLS_intW h hok
   have h1 : BlkShape (hopS s nex.th) := hS.emitHop hok.toLab [] ha hth hb
-  exact h1.keep M.finKeep
+  exact h1.keep M.finKeep.pf
+
+/-- **(FRONT) of `+into`** (Fable 5.2, run 44): in the open code every old block keeps its parameters and its
+terminator and gets ops only in front (`FinKeep`). -/
+theorem into_front {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) (hcd : s'.g.cond = s.g.cond) :
+    ∀ x b, HoonMap.get (unpM s.g) x = some b →
+      ∃ K, HoonMap.get (unpM s'.g) x = some ⟨b.par, K ++ b.body, b.fin⟩ := by
+  intro x b hb
+  obtain ⟨_, T, M, _⟩ := intoLS_intW h hok
+  have hx : x < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
+  have U := get_unpM_emitS s (⟨[], [], Termin.hop nex.th⟩ : Blob) x
+  rw [if_neg (Nat.ne_of_lt hx)] at U
+  exact M.finKeep.front (s := hopS s nex.th) hcd x b (U.trans hb)
 
 /-! ## 7. (DEFS) and (ONCE) of `+into` (since 2026-12-17, Fable) -/
 

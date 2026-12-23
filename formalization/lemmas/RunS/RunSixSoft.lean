@@ -211,6 +211,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         sofp_old := fun l hl _ => P.sofp_old l hl (fun x hx => (noE hx).elim)
         cond_old := P.cond_old
         keep := P.keep
+        front := fun o b ho hb _ => P.front o b ho hb (fun x hx => (noE hx).elim)
         th_args := P.th_args
         th_new := P.th_new
         th_blk := P.th_blk
@@ -362,6 +363,9 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
           obtain ⟨K, hK⟩ := KF.keep x b hb
           obtain ⟨b2, hb2, hp2⟩ := P.keep x _ hK
           exact ⟨b2, hb2, hp2⟩
+        front := fun x b hx hb _ => by
+          obtain ⟨K, hK⟩ := KF.keep x b hb
+          exact front_trans hK (P.front x _ (by omega) hK (fun y hy => (noE hy).elim))
         th_args := P.th_args
         th_new := by
           rcases P.th_new with h1 | h1
