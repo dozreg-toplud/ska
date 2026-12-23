@@ -1562,11 +1562,20 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
       rw [hs2]
       exact (hc.same (s' := ⟨g1, s.soft, s.sofp⟩) (by rw [hg1])).emitS_old
         (by show x < g1.bo; rw [hbo1]; exact hx) _)).same (by rw [C.rest]))
+  have hPK3 : ParKeep s2 s3 := sw.parK hok2.gok s2 s3 rfl rfl
+  have hPK5 : ParKeep (⟨g4, s3.soft, s3.sofp⟩ : GenSf TM) (⟨g', s3.soft, s3.sofp⟩ : GenSf TM) :=
+    sa.parK ok4 ⟨g4, s3.soft, s3.sofp⟩ ⟨g', s3.soft, s3.sofp⟩ rfl rfl
+  have hPKeep : ParKeep s (⟨g', s3.soft, s3.sofp⟩ : GenSf TM) := fun x hx hc =>
+    hPK5 x (by show x < g4.bo; omega) ((hPK3 x (by rw [hbo2]; omega) (by
+      rw [hs2]
+      exact (hc.same (s' := ⟨g1, s.soft, s.sofp⟩) (by rw [hg1])).emitS_old
+        (by show x < g1.bo; rw [hbo1]; exact hx) _)).same (by rw [C.rest]))
   have hNew : CelLab (⟨g', s3.soft, s3.sofp⟩ : GenSf TM) s.g.bo :=
     hK5 _ (by show s.g.bo < g4.bo; omega) (hE4 _ (by omega) rfl)
   refine
     { ok := ok5S
       celKeep := hKeep
+      parKeep := hPKeep
       cel_o := hNew
       shape := fun hS => by
         have h1 : BlkShape (⟨g1, s.soft, s.sofp⟩ : GenSf TM) := hS.same (by rw [hg1]) hc1

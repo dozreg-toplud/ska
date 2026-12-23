@@ -171,6 +171,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (hPlx : nexFol.th.there < s1.g.bo → noLax lazG.sure.ned = true → noLax lazP.sure.ned = true)
     (hOwE : ∀ q ∈ entries (A 0) lazP whole, Own s5 q.o)
     (hPC : ∀ q ∈ entries (A 0) lazP whole, CelLab s5 q.o)
+    (hPP : ∀ q ∈ entries (A 0) lazP whole, NoPar s5 q.o) (hPR : EntReg s1 lazG lazP)
     (hOwT : nexFol.th.there < s1.g.bo → noLax lazP.sure.ned = false → Own s5 nexFol.th.there)
     (hPN : FamG s1 lazG → GFree s5 lazP ∧ PendFam s5 lazP) :
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
@@ -193,7 +194,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       ⟨fun h => (by
         by_cases hc : s1.g.bo ≤ nexFol.th.there
         · exact PQ.own.th hc
-        · exact hOwT (Nat.lt_of_not_le hc) h), hOwE⟩, ⟨PQ.celG.thC, hPC⟩⟩
+        · exact hOwT (Nat.lt_of_not_le hc) h), hOwE⟩, ⟨PQ.celG.thC, hPC, hPP⟩⟩
   obtain ⟨hp6, PP, EP, gP⟩ := hp lazP nexFol.th region s5 s6 nexSub h6 hp5 PQ.ok hG5 gPE
     ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact hPnorm),
       fun l h => (by rw [List.mem_singleton.1 h]; exact hPk),
@@ -256,6 +257,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have CP : CopyPre s6 nexSub nexFol.laz :=
     { goal := PP.goalN
       cel2 := fun q hq => PP.celKeep _ (eF q hq).2 (PQ.celG.entC q hq)
+      par2 := fun q hq => PP.parKeep _ (eF q hq).2 (PQ.celG.entP q hq)
       own2 := fun q hq => PP.own.old.1 _ (eF q hq).2 (PQ.own.g.ent q hq)
       once2 := fun x hx => PP.defs x (PQ.regs x hx).2 (fun h => hPF x h hx) (PQ.once x hx)
       ent := fun q hq => by
@@ -293,6 +295,9 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       { ok := L.ok
         shape := fun hS => L.shape (PP.shape (PQ.shape hS))
         celKeep := (PQ.celKeep.trans PP.celKeep b35).trans L.celKeep (by omega)
+        parKeep := (PQ.parKeep.trans PP.parKeep b35).trans L.parKeep (by omega)
+        entReg := L.entRegOf (by omega) (by omega)
+          (EntReg.trans hPR PP.entReg (by omega) (by omega)) PQ.entReg
         celG := L.celG
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
         born := fun hs => BornP.gateS PP.ok (by omega) (PP.bornAfter PQ.ok.lite PQ.bo_le (PQ.born hs)) L.soft

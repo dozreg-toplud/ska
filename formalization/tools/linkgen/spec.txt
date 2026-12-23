@@ -21,7 +21,7 @@
 # again (the Hoon recurses where the model does not, as `$(a b, b a)`: layer one is applied again),
 # partial (the model returns an Option: the theorem is stated where it returns), extra (simp lemmas; `{row:ARM}`
 #   is the name of that row's formula in the table at hand, `folN`: never write the number),
-# pre (tactic lines before the script: the facts about callees outside the table),
+# pre (tactic lines before the script: the facts about callees outside the table; `{row:ARM}` as in `extra`),
 # opaque (the model is not opened: the arm only calls its trap, whose theorem speaks of the same model call),
 # trap (THE ARM IS A BELL OF ITS OWN WITH NO GATE HEADER OF ITS OWN SHAPE: a trap `|-` that calls `$`, or a gate
 #   built inside an arm and handed to `+roll`.  `of` = the gate it stands in; `vars` = the typed variables of its
@@ -281,3 +281,29 @@
 's7/sure/$': dict(bunt='sureNoun (Sure.bunt : Sure S)', lit='C (C (A 1701736302) (A 0)) (A 0)'),
 's7/lazy-ent/$': dict(bunt='C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0)))'),
 's7/need-lazy/$': dict(bunt='C (C (C (A 1701736302) (A 0)) (A 0)) (A 0)'),
+
+# THE GROWING FORM WITH A RECURSIVE MODEL, the worked example (PIL 9; key `grow` of `cache`, lemmas/Link/GrowForm.lean).
+# The trap of `+copy-need-make-ops` a SECOND time on its row (key `row`), in the final-cache form: the cache `c` and
+# `P c` inside the induction, the conclusion in the continuation text, the conjunct track DRV's `Grow` of the model
+# as a function of the environment (`grow`; this model does not read it, but an induction hypothesis returns ANY
+# cache and ANY asks, so the branch is composed by DRV's `armGrow_bind` as for an arm that grows the cache).  The
+# trap recurses twice in a row with `gen` threaded: the shape of the recursion of the trap of `+run`.
+# `skip`: the plain statement of the same row would close the recursive calls (its frame is any noun).
+'s6/comp/$/copy-need-make-ops/$/^0/$@k': dict(
+    row='s6/comp/$/copy-need-make-ops/$/^0/$', door=True, model='copyNeed', call='copyNeed l r ops', inline=['re'],
+    extra=['consNeed', 'laxParts_fold'], skip=['s6/comp/$/copy-need-make-ops/$/^0/$'],
+    trap=dict(of='s6/comp/$/copy-need-make-ops/$', name='ktrap', res='[need (list pole)]',
+              vars=[('ops', '(list pole)'), ('r', 'need'), ('l', 'need')],
+              subj='C {fol} (C {ops} (C {r} (C {l} (C {row:s6/comp/$/copy-need-make-ops/$} (C sam {door})))))'),
+    cache=dict(grow='(fun (_ : ε) => copyNeed l r ops)',
+               rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
+                    '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# its gate, by the trap's `.l2k` (a callee of the file in the form is a `kont` that no entry names)
+'s6/comp/$/copy-need-make-ops/$@k': dict(
+    row='s6/comp/$/copy-need-make-ops/$', door=True, recursive=False, opaque=True, model='copyNeed', call='copyNeed first second []',
+    skip=['s6/comp/$/copy-need-make-ops/$/^0/$', 's6/comp/$/copy-need-make-ops/$'],
+    cache=dict(grow='(fun (_ : ε) => copyNeed first second [])',
+               rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
+                    '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),

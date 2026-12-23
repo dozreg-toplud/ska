@@ -50,6 +50,7 @@ theorem CallExt.refl {s : GenSf TM} (hok : StOK s) (region : List Nat) : CallExt
   owns := Owns.refl _
   shape := fun h => h
   celKeep := CelKeep.refl _
+  parKeep := ParKeep.refl _
   soft_old := fun _ _ => rfl
   sofp_old := fun _ _ => rfl
   cond_old := fun _ _ => rfl
@@ -62,6 +63,7 @@ theorem CallExt.re {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 reg
   ok := StOK_re X.ok
   shape := fun h => (X.shape h).same rfl
   celKeep := fun o ho h => (X.celKeep o ho h).same rfl
+  parKeep := fun o ho h => (X.parKeep o ho h).same rfl
   bo_le := X.bo_le
   re_le := Nat.le_succ_of_le X.re_le
   frame := X.frame
@@ -94,6 +96,7 @@ theorem CallExt.emit {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 r
   ok := StOK_emit X.ok b hb hd hu hnb
   shape := fun h => (X.shape h).emitS X.ok.toLab (NewOK.emitS hNew hb _) hcl hc hp ho
   celKeep := X.celKeep.trans (CelKeep.emitS s2 b) X.bo_le
+  parKeep := X.parKeep.trans (ParKeep.emitS s2 b) X.bo_le
   bo_le := Nat.le_succ_of_le X.bo_le
   re_le := X.re_le
   frame := fun o ho => by
@@ -167,7 +170,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (∀ surG : Sure LS, Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False) →
       Names s1 sb (fun x => x ∈ lazyRegs (ofSure surG))
         (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) ∧
-    (SoftTop s1 → ChainN s1.g.bo sb) ∧ (BlkShape s1 → BlkShape sb) ∧ CelKeep s1 sb ∧
+    (SoftTop s1 → ChainN s1.g.bo sb) ∧ (BlkShape s1 → BlkShape sb) ∧ CelKeep s1 sb ∧ ParKeep s1 sb ∧
     CelG sb nex.laz nex.th := by
   have rQe : ∀ r, r ∈ flattenNeed (lazyReg rQ : Sure LS).ned → r = rQ := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
