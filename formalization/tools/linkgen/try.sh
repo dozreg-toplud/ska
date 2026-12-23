@@ -11,12 +11,12 @@
 # (no `sorryAx`), and the theorem has no hypothesis that tools/linkgen/spec*.txt does not name.
 # (The scripts try.sh / build.sh / where.sh / dbg.py are ONE kit with track L2M's S/l2m/kit: gen.sh, hv.sh, hl.sh,
 # dbg2.py were taken into the tree under these names, 2026-12-23.)
-# DUMP and CHECK default to the dump of the pill 2a47c536 in track PIL's scratch.
+# DUMP and CHECK default to the dump of the pill b24b77c7 (eighth Hoon round) in track PIL's scratch.
 set -eu
 H=$(dirname "$(readlink -f "$0")")
 K=/home/kirill/work/ska-scratch/formalization-keep
 P=$K/scratch-2026-12-10/track-rn1/pil
-D=${DUMP:-$P/dump/dump-2a47.jam}; C=${CHECK:-$P/dump/check-nonelean3-2a47.pickle}
+D=${DUMP:-$P/dump/dump-b24b.jam}; C=${CHECK:-$P/dump/check-nonelean3-b24b.pickle}
 [ $# -ge 2 ] || { echo "usage: try.sh NAME ARM..."; exit 2; }
 name=X$1; shift
 two=${L2:-}; [ -n "$two" ] || for a in "$@"; do two="$two ${a%+}"; done
