@@ -30,3 +30,11 @@
     assume=['(h_code : slot? 244 ctx = some code)',
             '(h_far : ∀ (c : Noun), slot? 31 ctx = some c → ∀ (nom : Nomm) (ned : NeedOrd) (dep : Nat) (r : Bool), soundFar cod dep nom ned = some r → ∀ (gul : Noun) (tr : Trace), '
             'minkR lib gul tr (C {row:s6/sound-far/$} (C (C nom.toNoun (C ned.toNoun (C code (A dep)))) c)) {row:s6/sound-far/$} = some (Tone.zero (flag r)))']),
+# THE LOOK SET (`S := LS`).  `+looks`: the model stays folded, `ls_looks_tap` makes it of the sort of the tap
+'s6/looks/$': dict(recursive=False, open='skip', hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+# `+ent-if`, `+ent-ne`: `+sure-empty` is inlined; `ls_tests` gives the noun of the look set in the form it tests
+'s6/comp/$/ent-if/$': dict(model='Lazy.entIf', recursive=False, extra=['Lazy.entIf', 'Lazy.sureEmpty', 'lazyEntNoun_mk', 'sureNoun_eq', 'listNoun'],
+    open='obtain ⟨ned, lok⟩ := sur; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> simp only [Lazy.entIf, Lazy.sureEmpty, hs] <;> intros'),
+'s6/comp/$/ent-ne/$': dict(model='Lazy.entNe', partial=True, recursive=False,
+    open='intro res he gul tr; obtain ⟨o, way, ⟨ned, lok⟩⟩ := e; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> simp [Lazy.entNe, Lazy.sureEmpty, hs] at he <;> subst he'),
+'s6/comp/$/bomb/$': dict(door=True, recursive=False, model='bombL', call='bombL (S := S) miss', extra=['Lazy.ofSure', 'Sure.bunt', 'jmp0', 'Termin.toNoun', 'Tag.bom'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),

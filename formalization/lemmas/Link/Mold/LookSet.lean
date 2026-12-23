@@ -1,0 +1,101 @@
+import lemmas.Link.Lib.All
+import lemmas.Link.L2Base
+
+/-!
+# The look set `(set @)` at `LS`, what the scripts need beyond `lemmas/Link/Lib/LSet.lean` (helper k2)
+
+* `ls_cases`, `ls_tests`: the noun of a look set by the test `?=(?(~ [%1 ~ ~]) lok)` of `+sure-empty` (`HoonSet.small`);
+* `ls_silt_l2`: `+silt` of a list of atoms, at `LS` (`silt_l2` is at `CSet`);
+* `ls_putIn_l2`, `ls_hasIn_l2`: `+put:in`, `+has:in` over `minkR` (`ls_putIn`, `ls_hasIn` speak of the functions
+  `putInF`, `hasInF`, not of a run of the pill's formula).
+-/
+
+namespace Formalization
+namespace Link
+
+open Nock Pill Hoon SkaModel SkaModel.Comp Compiler
+
+/-- **The noun of a look set by the test of `+sure-empty`**: `~`, `[1 ~ ~]`, or a node that is neither. -/
+theorem ls_cases (s : LS) :
+    (HoonSet.small s = true ∧ HoonSet.toNoun s = A 0) ∨
+    (HoonSet.small s = true ∧ HoonSet.toNoun s = C (A 1) (C (A 0) (A 0))) ∨
+    (HoonSet.small s = false ∧ ∃ x l r, HoonSet.toNoun s = C (A x) (C l r) ∧ ¬ (x = 1 ∧ l = A 0 ∧ r = A 0)) := by
+  have h := ls_small_noun s
+  cases hs : HoonSet.small s with
+  | true =>
+    rcases h.1 hs with e | e
+    · exact Or.inl ⟨rfl, e⟩
+    · exact Or.inr (Or.inl ⟨rfl, e⟩)
+  | false =>
+    refine Or.inr (Or.inr ⟨rfl, ?_⟩)
+    have hn : ¬ (HoonSet.toNoun s = A 0 ∨ HoonSet.toNoun s = C (A 1) (C (A 0) (A 0))) := by
+      intro e; rw [h.2 e] at hs; exact absurd hs (by simp)
+    rw [ls_toNoun] at hn ⊢
+    cases ht : s.t.1 with
+    | nil => rw [ht] at hn; exact absurd (Or.inl rfl) hn
+    | node k v l r =>
+      refine ⟨k, TSet.nodeNoun l, TSet.nodeNoun r, rfl, ?_⟩
+      rintro ⟨rfl, hl, hr⟩
+      apply hn
+      right
+      rw [ht]
+      show C (A 1) (C (TSet.nodeNoun l) (TSet.nodeNoun r)) = _
+      rw [hl, hr]
+
+/-- `ls_cases` with the third case split in the order of the tests of the Nock (`=(1 n)`, `=(~ l)`, `=(~ r)`), each
+part that the test reads written out: the form a script runs on. -/
+theorem ls_tests (s : LS) :
+    (HoonSet.small s = true ∧ HoonSet.toNoun s = A 0) ∨
+    (HoonSet.small s = true ∧ HoonSet.toNoun s = C (A 1) (C (A 0) (A 0))) ∨
+    (HoonSet.small s = false ∧ ∃ x l r, HoonSet.toNoun s = C (A x) (C l r) ∧ ¬ 1 = x) ∨
+    (HoonSet.small s = false ∧ ∃ l r, HoonSet.toNoun s = C (A 1) (C l r) ∧ ¬ A 0 = l) ∨
+    (HoonSet.small s = false ∧ ∃ r, HoonSet.toNoun s = C (A 1) (C (A 0) r) ∧ ¬ A 0 = r) := by
+  rcases ls_cases s with h | h | ⟨hs, x, l, r, hn, hx⟩
+  · exact Or.inl h
+  · exact Or.inr (Or.inl h)
+  · by_cases h1 : 1 = x
+    · subst h1
+      by_cases h2 : A 0 = l
+      · subst h2
+        by_cases h3 : A 0 = r
+        · subst h3; exact absurd ⟨rfl, rfl, rfl⟩ hx
+        · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hs, r, hn, h3⟩)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hs, l, r, hn, h2⟩)))
+    · exact Or.inr (Or.inr (Or.inl ⟨hs, x, l, r, hn, h1⟩))
+
+/-- **`+silt`** on a list of atoms, at the look set of the model. -/
+theorem ls_silt_l2 (lib : Lib) (l : List Nat) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C silt.battery (C (listNoun A l) layer2)) silt.battery
+      = some (Tone.zero (HoonSet.toNoun (l.foldl HoonSet.put (HoonSet.empty : LS)))) := by
+  rw [silt_l2]
+  congr 2
+  refine (ls_toNoun_cs _ _ ?_).symm
+  intro x
+  rw [mem_foldl_putS, mem_foldl_putS]
+  have h1 := HoonSet.mem_empty (S := LS) x
+  have h2 := HoonSet.mem_empty (S := CSet) x
+  simp [h1, h2]
+
+/-- **`+put:in`** on the noun of a look set. -/
+theorem ls_putIn_l2 (lib : Lib) (s : LS) (x : Nat) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C in.put.battery (C (A x) (C in.battery (C (HoonSet.toNoun s) layer2)))) in.put.battery
+      = some (Tone.zero (HoonSet.toNoun (HoonSet.put s x))) :=
+  minkR_of_nock lib gul tr (put_in_gate layer2 gorIn_morIn_layer2 _ _ _ (ls_putIn s x))
+
+/-- **`+has:in`** on the noun of a look set. -/
+theorem ls_hasIn_l2 (lib : Lib) (s : LS) (x : Nat) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C in.has.battery (C (A x) (C in.battery (C (HoonSet.toNoun s) layer2)))) in.has.battery
+      = some (Tone.zero (flag (decide (x ∈ HoonSet.toList s)))) := by
+  have h := has_in_gate layer2 gorIn_morIn_layer2.1 _ _ _ (ls_hasIn s x)
+  have e : ∀ b : Bool, loob b = flag b := by intro b; cases b <;> rfl
+  rw [e] at h
+  exact minkR_of_nock lib gul tr h
+
+end Link
+end Formalization
+
+#print axioms Formalization.Link.ls_cases
+#print axioms Formalization.Link.ls_silt_l2
+#print axioms Formalization.Link.ls_putIn_l2
+#print axioms Formalization.Link.ls_hasIn_l2
+#print axioms Formalization.Link.ls_tests

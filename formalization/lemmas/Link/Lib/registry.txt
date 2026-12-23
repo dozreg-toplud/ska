@@ -96,3 +96,6 @@ s15/con | Pill.con.battery | simp | con_l2
 s15/cat | Pill.cat.battery | simp | cat_l2
 s15/gor | Pill.gor.battery | simp | gor_l2
 s15/mor | Pill.mor.battery | simp | mor_l2
+# (helper k2) `~(tap in s)` at the look set `LS` of the generated files (lemmas/Link/Lib/LSet.lean): this line REPLACES
+# the line of `by.tap.arm` above for the generator (one battery, one line: it holds the three names of that one too).
+- | Pill.by.tap.arm | simp | tapBy_l2, tapIn_l2, looks_tap, ls_tapIn_l2, ls_looks_tap
