@@ -1,4 +1,5 @@
 import lemmas.Link.Drv.InlOrder
+import lemmas.Link.Drv.NockSide
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -54,8 +55,19 @@ Written refutation attempts (hand-built values) before the statement over all ca
 5. A bell with an entry and a fuel too small for the model: the premise `inlinedM T S n b = some m` fails;
    nothing is said.  (The statement is one-way, as every link is.)
 
-NOT here: the Nock's side (the link of `s6/inlined/$` and of its trap `^1` to `inlinedN`; the gate `^0` is
-`hot`), and the use in `BodyLink` (the first call of `member`, Hoon 3506).
+Who pays the hypotheses in the closing induction: **`inlinedX_closing`**.  Within the compile of one root `func`
+(`closingX_drv`: `hS : SccsOK L.code c.sccs`, `hscc`, `hkey : Treap.get c.sccs func = some scc`, `hcov`, `hin`,
+`hinl : InlInv ..`), `K` is "reached from `func` by calls"; `hsc` is `sccsHitX` (`NockSide.lean`), `hcl` is
+`CallsCover`.  So `hsc` is no new hypothesis.  `InlTab` at the cache the compile starts with is `inlTab_tabX`, and a
+step keeps it (`StepQ.inlTab`): it rides beside `StepQ`.
+
+`inlinedStep` is the body of the gate once, with the recursion `rec` abstract, and **`inlinedN_link`** closes the
+recursion: a statement about the arm that holds of `inlinedStep .. rec` whenever it holds of `rec` holds of
+`inlinedN` at every depth.  The two script entries (the gate with `inlinedStep`, its trap `^1` with `inlWalkN`,
+both with `rec` abstract) are handed to helper k12 (`S/drv/FOR-K12-INLINED.md`).
+
+NOT here: the Nock's side (the link of `s6/inlined/$` and of its trap `^1`; the gate `^0` is `hot`), and the use
+in `BodyLink` (the first call of `member`, Hoon 3506).
 -/
 
 set_option linter.unusedSectionVars false
@@ -137,18 +149,45 @@ def inlWalkN (hot : Bell → Bool) (calls : Bell → List Bell)
     (inlWalkN hot calls rec p c).bind fun a => (inlWalkN hot calls rec q a.2).map fun d =>
       (Nomm.mean a.1 b d.1 body k, d.2)
 
+/-- **The body of the gate of `+inlined`, once** (Hoon 3332 to 3342): the hit of `inl.cache`, else the walk over
+the nomm of `b` and the write of its nomm at `b`; `rec` is the arm at a callee. -/
+def inlinedStep (code : Bell → Option Nomm) (hot : Bell → Bool) (calls : Bell → List Bell)
+    (rec : Bell → PokeM.Cache M TM (CRX M) → Option (Nomm × PokeM.Cache M TM (CRX M))) (b : Bell)
+    (c : PokeM.Cache M TM (CRX M)) : Option (Nomm × PokeM.Cache M TM (CRX M)) :=
+  match Treap.get c.rest.inl b with
+  | some nm => some (nm, c)
+  | Option.none =>
+    (code b).bind fun nm => (inlWalkN hot calls rec nm c).map fun r =>
+      (r.1, setInl r.2 (Treap.put r.2.rest.inl b r.1))
+
 /-- **`+inlined` as the Nock computes it** (Hoon 3323 to 3413), at most `n` deep through the callees: the nomm
 and the cache.  `code b` is `nomm:(~(got by code.long-ska) b)`, `hot` the gate of 3334, `calls c` the members of
 `(~(gut by calls.long-ska) c ~)`. -/
 def inlinedN (code : Bell → Option Nomm) (hot : Bell → Bool) (calls : Bell → List Bell) :
     Nat → Bell → PokeM.Cache M TM (CRX M) → Option (Nomm × PokeM.Cache M TM (CRX M))
   | 0, _, _ => Option.none
-  | n + 1, b, c =>
-    match Treap.get c.rest.inl b with
-    | some nm => some (nm, c)
-    | Option.none =>
-      (code b).bind fun nm => (inlWalkN hot calls (inlinedN code hot calls n) nm c).map fun r =>
-        (r.1, setInl r.2 (Treap.put r.2.rest.inl b r.1))
+  | n + 1, b, c => inlinedStep code hot calls (inlinedN code hot calls n) b c
+
+theorem inlinedN_succ (code : Bell → Option Nomm) (hot : Bell → Bool) (calls : Bell → List Bell) (n : Nat)
+    (b : Bell) (c : PokeM.Cache M TM (CRX M)) :
+    inlinedN code hot calls (n + 1) b c = inlinedStep code hot calls (inlinedN code hot calls n) b c := rfl
+
+/-- **The recursion of the arm through its callees, closed**: a statement `N` about the arm that holds of one
+body (`inlinedStep`) whenever it holds of the recursion handed to it holds of `inlinedN` at every depth.  (`N b c
+r`: "the Nock of the gate on `b` and the cache `c` returns `r`"; the hypothesis is the two script entries, of
+the gate and of its trap, with `rec` abstract.) -/
+theorem inlinedN_link {code : Bell → Option Nomm} {hot : Bell → Bool} {calls : Bell → List Bell}
+    (N : Bell → PokeM.Cache M TM (CRX M) → Nomm × PokeM.Cache M TM (CRX M) → Prop)
+    (hstep : ∀ rec : Bell → PokeM.Cache M TM (CRX M) → Option (Nomm × PokeM.Cache M TM (CRX M)),
+      (∀ cb c1 r1, rec cb c1 = some r1 → N cb c1 r1) →
+      ∀ b c r, inlinedStep code hot calls rec b c = some r → N b c r) :
+    ∀ (n : Nat) (b : Bell) (c : PokeM.Cache M TM (CRX M)) (r : Nomm × PokeM.Cache M TM (CRX M)),
+      inlinedN code hot calls n b c = some r → N b c r
+  | 0, b, c, r, h => by
+    rw [inlinedN] at h
+    cases h
+  | n + 1, b, c, r, h =>
+    hstep (inlinedN code hot calls n) (fun cb c1 r1 h1 => inlinedN_link N hstep n cb c1 r1 h1) b c r h
 
 /-- **`+inlined` at the state of the bridge**: the code and the calls of `long-ska`, no hot jet (`jets-hot` is
 `~` in the state of the bridge). -/
@@ -412,7 +451,7 @@ theorem inlinedN_spec (hcode : ∀ x, code x = T.code x) (hhot : ∀ x, hot x = 
         rw [hg]
         rfl
       refine ⟨I, ?_, ?_, hI⟩
-      · simp only [inlinedN, setInl_inl, hg]
+      · simp only [inlinedN, inlinedStep, setInl_inl, hg]
       · rw [inlEnterO, if_pos hh]
     | none =>
       have hh : ¬ Treap.has I b = true := by
@@ -424,7 +463,8 @@ theorem inlinedN_spec (hcode : ∀ x, code x = T.code x) (hhot : ∀ x, hot x = 
           inlinedN_spec hcode hhot hcalls c hcl hsc n0 hT n x (Nat.le_of_succ_le hn) hx I' m' hI' h')
         nm m I (hcl b nm hb hc) hI hw
       refine ⟨Treap.put J b m, ?_, ?_, ?_⟩
-      · simp only [inlinedN, setInl_inl, hg, hcode, hc, Option.bind_some, w, Option.map_some, setInl_setInl]
+      · simp only [inlinedN, inlinedStep, setInl_inl, hg, hcode, hc, Option.bind_some, w, Option.map_some,
+          setInl_setInl]
       · rw [inlEnterO, if_neg hh, hc]
         show ((inlKids T S nm).foldlM (inlEnterO T S n) I).map (fun a => inlPut T a b) = some (Treap.put J b m)
         rw [f]
@@ -490,8 +530,52 @@ theorem inlinedX_spec {fS : SccFuel M} {L : LongB M} {j : JX M R} {sccs : M Bell
     (calls := fun b => ((Treap.get L.code b).map fun e => (Treap.tap e.calls).map Prod.fst).getD [])
     (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) c hcl hsc _ hT' _ b (Nat.le_refl _) hb I m hI hm'
 
+/-- **`InlTab` is kept by what `+inlined` writes**: a map that is the start map with the table's nomm at some
+bells. -/
+theorem InlTab.char {T : Drv.Tab} {I J : M Bell Nomm} {P : Bell → Prop} (hI : InlTab T I)
+    (h : InlChar T I J P) : InlTab T J := by
+  intro x m hx
+  by_cases hp : P x
+  · rw [(h x).1 hp] at hx
+    exact hx
+  · rw [(h x).2 hp] at hx
+    exact hI x m hx
+
+/-- **`InlTab` rides beside `StepQ`**: a step of the compile on demand keeps it. -/
+theorem StepQ.inlTab {T : Drv.Tab} {S : Bell → List Bell × List Bell} {N : Nat}
+    {c c' : PokeM.Cache M TM (CRX M)} (h : StepQ T S N c c') (hI : InlTab T c.rest.inl) :
+    InlTab T c'.rest.inl := by
+  obtain ⟨-, bs, -, f⟩ := h
+  exact InlTab.char hI (inlRoots_char N bs _ _ f)
+
+/-- **`+inlined` within the compile of one root** (the hypotheses of `closingX_drv`): at a bell `b` that the root
+`func` reaches by calls, with the table's nomm `m`, on a cache whose `sccs` is the one the root's `+scc-of` left.
+The class of every bell the walk reaches is a hit of `sccs.cache` and is the class the driver's table reads
+(`sccsHitX`, from `SccsOK` and the root's key); the bells reached are closed under the direct callees of the code
+(`CallsCover`). -/
+theorem inlinedX_closing {L : LongB M} {j : JX M R} {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit}
+    {func : Bell} {inl : M Bell Nomm} (hcov : CallsCover L.code) (hin : CallsIn L.code)
+    (hS : SccsOK L.code sccs) (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
+    (hinl : InlInv L j inl) (hkey : Treap.get sccs func = some scc) (c : PokeM.Cache M TM (CRX M))
+    (hc : c.sccs = sccs) {b : Bell} {m : Nomm} (hb : CReach L.code func b)
+    (hm : (tabX sccFuelX L j sccs scc inl).inl b = some m) (I : M Bell Nomm)
+    (hI : InlTab (tabX sccFuelX L j sccs scc inl) I) :
+    ∃ J, inlinedX L ((Treap.tap L.code).length + 1) b (setInl c I) = some (m, setInl c J) ∧
+      inlEnterO (tabX sccFuelX L j sccs scc inl) (ordX sccFuelX L j sccs scc) ((Treap.tap L.code).length + 1) I b =
+        some J ∧
+      InlTab (tabX sccFuelX L j sccs scc inl) J := by
+  subst hc
+  exact inlinedX_spec hinl (sccX_sccT sccFuelX_ok hS hin hscc) (CReach L.code func)
+    (fun b m hb hbm x hx => CReach.trans hb (CReach.one (calls_of_callB hcov hbm (infoB_sub_callB m x hx))))
+    c (fun x hx => by
+      obtain ⟨sc, h1, h2, -⟩ := sccsHitX (j := j) hS hscc hkey hx
+      exact ⟨sc, h1, h2⟩) hb hm I hI
+
 end Formalization.Link
 
+#print axioms Formalization.Link.inlinedN_link
+#print axioms Formalization.Link.StepQ.inlTab
+#print axioms Formalization.Link.inlinedX_closing
 #print axioms Formalization.Link.inlWalkN_spec
 #print axioms Formalization.Link.inlinedN_spec
 #print axioms Formalization.Link.inlinedX_spec
