@@ -72,7 +72,7 @@ theorem «s8/eval-finalized/$/^0/have/$/^0».l2 (lib : Lib) {ctx : Noun} (sock :
   all_goals (try rw [have_trap_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/eval-finalized/$/^0/have/$/^0/$».nomm, fol0_fold, fol1_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, So.hed, So.tel, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s8/eval-finalized/$/^0/have/$/^0/$».nomm, fol0_fold, fol1_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, So.hed, So.tel, slotLit] | (simp (disch := first | omega | assumption | (apply hmp; omega)) [hcap2, hmas3, *]) | (l2_rec (first | assumption | den_door | rfl | (simp [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, genNoun_fold, blob_fold]; done) | (first | omega | assumption | (apply hmp; omega)))) | (l2_peek <;> (try l2_norm [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, So.hed, So.tel, slotLit]) <;> try l2_simp [«s8/eval-finalized/$/^0/have/$/^0/$».nomm, fol0_fold, fol1_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, So.hed, So.tel, slotLit]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, So.hed, So.tel, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, So.hed, So.tel, slotLit]))
   all_goals (try grind)
 
 /-- What the bell of `s8/eval-finalized/$/^0/have/$` knows of the context of its gate. -/
@@ -92,7 +92,7 @@ theorem «s8/eval-finalized/$/^0/have».l2 (lib : Lib) {ctx : Noun} (hctx : den 
   all_goals (try rw [have_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/eval-finalized/$/^0/have/$».nomm, fol0_fold, fol1_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, slotLit])
   l2_rounds 40 (any_goals (first | l2_simp [«s8/eval-finalized/$/^0/have/$».nomm, fol0_fold, fol1_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, slotLit] | (l2_rw («s8/eval-finalized/$/^0/have/$/^0».l2 lib) (first | assumption | den_fit | rfl | (simp [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, nock_exec, *]; done) | (first | omega | assumption | (apply hmp; omega)))) | (l2_peek <;> (try l2_norm [Option.bind_eq_some_iff, Option.map_eq_some_iff, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, slotLit]) <;> try l2_simp [«s8/eval-finalized/$/^0/have/$».nomm, fol0_fold, fol1_fold, fol1_fold2, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, slotLit]) | l2_ctx | ((l2_split_sym at he) <;> (try l2_norm [Option.bind_eq_some_iff, Option.map_eq_some_iff, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, slotLit]))))
-  all_goals (try (repeat' split) <;> simp_all [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, slotLit])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, slotLit]))
   all_goals (try grind)
 
 #print axioms «s8/eval-finalized/$/^0/have/$/^0».l2

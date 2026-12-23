@@ -54,7 +54,7 @@ theorem «s6/meet-sure».l2 (lib : Lib) {ctx : Noun} (hctx : den st meet_sure_ct
   all_goals (try rw [meet_sure_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/meet-sure/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, meetEnd, consOrd])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/meet-sure/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, meetEnd, consOrd] | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, meetEnd, consOrd]) <;> try l2_simp [«s6/meet-sure/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, meetEnd, consOrd]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, meetEnd, consOrd])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, meetEnd, consOrd]))
   all_goals (try grind)
 
 /-- What the bell of `s6/lax-out/$` knows of the context of its gate. -/
@@ -76,7 +76,7 @@ theorem «s6/lax-out».l2 (lib : Lib) {ctx : Noun} (hctx : den st lax_out_ctxK c
   all_goals (try rw [lax_out_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/lax-out/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth, flag])
   l2_rounds 40 (any_goals (first | l2_simp [«s6/lax-out/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth, flag] | (simp only [l2_flag_true, l2_flag_false] at *) | (l2_peek <;> (try l2_norm [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth, flag]) <;> try l2_simp [«s6/lax-out/$».nomm, fol0_fold, fol1_fold, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth, flag]) | l2_ctx | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth, flag])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, consOrd, uniBoth, flag]))
   all_goals (try grind)
 
 #print axioms «s6/meet-sure».l2

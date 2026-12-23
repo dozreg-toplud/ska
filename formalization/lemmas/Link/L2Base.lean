@@ -111,6 +111,41 @@ macro_rules
   | `(tactic| l2_simp [$ts,*]) => `(tactic| simp -implicitDefEqProofs [nommG, link_gen, nock_exec, mink_exec, eqCode, stopTag,
       Tag.hunk, Tag.hand, Tag.lose, Tag.mean, Tag.spot, flag, $ts,*, *])
 
+open Lean Elab Tactic Meta in
+/-- **The script's tail**, `try tac` with a BUDGET where the target still holds a run (`minkR`, or a `tbind` over
+one): there `tac` gets `n` thousand heartbeats of its own, and a goal it does not close within them is left as it
+stands, with a warning.
+
+The tail's `simp_all` is for what the loop leaves behind a finished run (branch hypotheses that contradict each
+other, equations of nouns), and it also finishes some runs that the loop left one step short (a callee's fact
+that fires only once the hypotheses are rewritten into each other: seven arms of the committed tables close this
+way, with at most a few thousand heartbeats).  On a goal where the loop stopped in the MIDDLE of a run the same
+simp set rewrites the open run and the hypotheses into each other without end (`+soft-walk-emit`: killed at 14 GB
+before it could say "unsolved goals"; measured by track PS, 2026-12-23).  A goal that holds no run is as before
+(the limit of the theorem).  With `L2TAILHB` in the environment a closing run goal reports what it took. -/
+elab "l2_tail " n:num ppSpace tac:tacticSeq : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  let run := (t.find? fun e => e.isConstOf ``Formalization.SkaModel.minkR
+      || e.isConstOf ``Formalization.SkaModel.tbind).isSome
+  let s ← saveState
+  let hb0 ← IO.getNumHeartbeats
+  let over ← tryCatchRuntimeEx
+    (do
+      if run then
+        withTheReader Core.Context
+          (fun c => { c with initHeartbeats := hb0, maxHeartbeats := n.getNat * 1000 }) (evalTactic tac)
+        if (← IO.getEnv "L2TAILHB").isSome then
+          logInfo m!"L2TAILHB {((← IO.getNumHeartbeats) - hb0) / 1000} thousand heartbeats (budget {n.getNat})"
+      else evalTactic tac
+      pure false)
+    (fun e => do
+      if e.isInterrupt then throw e
+      if e.isRuntime && !(run && e.isMaxHeartbeat) then throw e
+      s.restore
+      pure (run && e.isMaxHeartbeat))
+  if over then
+    logWarning m!"l2_tail: the goal still holds a run and the tail did not close it within {n.getNat} thousand heartbeats; it is left as it stands"
+
 /-- At most `n` rounds of a step; it ends at the first round where the step fails (no goal moves). -/
 syntax "l2_rounds " num ppSpace tacticSeq : tactic
 macro_rules

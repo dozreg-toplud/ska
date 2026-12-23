@@ -65,7 +65,7 @@ theorem «s4/validate-cape».l2 (lib : Lib) {ctx : Noun} (hctx : den st validate
   all_goals (try rw [validate_cape_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s4/validate-cape/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, Cape.toNoun])
   l2_rounds 40 (any_goals (first | l2_simp [«s4/validate-cape/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, Cape.toNoun] | (rw [row2_run lib _ _ (by den_fit)]) | (l2_peek <;> (try l2_norm [Cape.toNoun]) <;> try l2_simp [«s4/validate-cape/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, Cape.toNoun]) | l2_ctx | (l2_hsplit <;> (try l2_norm [Cape.toNoun]) <;> (try (repeat l2_ih))) | l2_split_if))
-  all_goals (try (repeat' split) <;> simp_all [Cape.toNoun])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [Cape.toNoun]))
   all_goals (try grind)
 
 /-- What the bell of `s4/validate-bell/$` knows of the context of its gate. -/
@@ -85,7 +85,7 @@ theorem «s4/validate-bell».l2 (lib : Lib) {ctx : Noun} (hctx : den st validate
   all_goals (try rw [validate_bell_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s4/validate-bell/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void])
   l2_rounds 40 (any_goals (first | l2_simp [«s4/validate-bell/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void] | (rw [row2_run lib _ _ (by den_fit)]) | (l2_rw («s4/validate-cape».l2 lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [nock_exec, *]; done))) | (l2_peek <;> (try l2_norm [Option.bind_eq_some_iff, Option.map_eq_some_iff, Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void]) <;> try l2_simp [«s4/validate-bell/$».nomm, «row2/».nomm, fol0_fold, fol1_fold, Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void]) | l2_ctx | ((l2_split_sym at he) <;> (try l2_norm [Option.bind_eq_some_iff, Option.map_eq_some_iff, Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void]))))
-  all_goals (try (repeat' split) <;> simp_all [Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void])
+  all_goals (l2_tail 25000 ((repeat' split) <;> simp_all [Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void]))
   all_goals (try grind)
 
 #print axioms «s4/validate-cape».l2
