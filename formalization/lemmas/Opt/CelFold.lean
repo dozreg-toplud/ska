@@ -15,6 +15,8 @@ when every `softEmit` keeps it.  The step is a theorem at the calls without a re
 * `softStep_cel : SoftStepCelTries → ..`: every `softEmit` keeps `CelLocal`.
 * **`softDoneL_cel`**: the fold, by the induction of the totality track's `softDoneL_mid` (`SoftFold.lean`) with
   one more invariant.
+* **`celDone_of_step : SoftPre → SoftStepCelTries → ..`**: `+soft-done` of a member (the statement of `SoftMid`
+  with `CelLocal` in the place of `MidN`): from `s3` (behind `+coerce-lazy`) to `g3`, at any entry block.
 -/
 
 set_option linter.unusedSectionVars false
@@ -111,6 +113,46 @@ theorem softDoneL_cel (hT : SoftStepCelTries) {need : Bell → Option NeedOrd} (
     · rw [hyb_soft, if_neg (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
       exact (hmem x e').2 (List.mem_cons_of_mem _ hx)
 
+/-- **`+soft-done` of a member keeps the cell guard**, when the steps with tries do: the statement of the totality
+track's `SoftMid` with `CelLocal` in the place of `MidN` (the proof of `softMid_of_step` with the fold above). -/
+theorem celDone_of_step (hP : SoftPre) (hT : SoftStepCelTries) (env : CallEnv) (code : Bell → Option Nomm)
+    (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape) (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM)
+    (g3 : Comp.Gen TM) (hsof : SofOK env (sndOf code)) (hh : Hinted env.cod nm) (hc : Called env nm)
+    (ha : Axis10 nm)
+    (hrun : runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hpre : PreOptN nex s1)
+    (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
+    (hco : coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3))
+    (hM : MidN s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft))
+    (hD : softDone softEmit TreapMap.tap s3 = some g3) (entC : Nat)
+    (hL : CelLocal (renView s3.g.blocks (unproxy s3.g.cond)) entC) :
+    CelLocal (renView g3.blocks (unproxy g3.cond)) entC := by
+  obtain ⟨P, hR, hT', hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco
+  obtain ⟨nex', s1', nedF', g2', bak, sur, hrun', -, hcol', -, -, -, -, -, -, -, hres⟩ :=
+    memberRes_ret hsof hh hc ha cape (A 0)
+  rw [hrun] at hrun'
+  cases hrun'
+  rw [hcol] at hcol'
+  cases hcol'
+  obtain ⟨-, T3, -, -⟩ := member_term hsof hh hc ha hres hco
+  have hSE := member_softEnt hsof hh hc ha hres hco (rk := False) (rank := fun _ => 0) (fun h => h.elim)
+  have hA : AllOK env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
+    (hR.allOK hT').noLab fun l => HoonMap.get_empty l
+  unfold Comp.softDone at hD
+  rw [if_neg (by rw [hM.live]; exact Bool.false_ne_true)] at hD
+  cases hl : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
+  | none => rw [hl] at hD; cases hD
+  | some p =>
+    obtain ⟨⟨⟩, g⟩ := p
+    rw [hl] at hD
+    cases hD
+    exact softDoneL_cel hT nex.th.there (flattenNeed nedF) entC (TreapMap.tap s3.soft)
+      ⟨s3.g, s3.soft, HoonMap.empty⟩ g hA (fun x => HoonMap.get_empty x)
+      (by
+        rw [List.nodup_iff_pairwise_ne, List.pairwise_map]
+        exact (TreapMap.tap_pairwise s3.soft).imp fun h => h.1)
+      (fun x e => (TreapMap.mem_tap s3.soft x e).symm) T3.loc hSE hst hM hL hl
+
 end Opt
 end SkaModel
 end Formalization
@@ -118,3 +160,5 @@ end Formalization
 #check @Formalization.SkaModel.Opt.softDoneL_cel
 #print axioms Formalization.SkaModel.Opt.softStep_cel
 #print axioms Formalization.SkaModel.Opt.softDoneL_cel
+#check @Formalization.SkaModel.Opt.celDone_of_step
+#print axioms Formalization.SkaModel.Opt.celDone_of_step
