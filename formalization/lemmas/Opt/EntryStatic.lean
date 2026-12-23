@@ -10,11 +10,16 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `EntryOK` from four static facts of the blocks: `DefFirst` and `ReadsIn` (both in the totality track's `OptOK`, which
 its invariant holds of every entry), a poison certificate (`Glue.PoisAnn`) and a cell annotation (`Glue.CelAnn`).
 
-* **`PoisFlat bl Z`**: the poison certificate in a FLAT form, with no path and no branch fact: a set `Z` of registers
-  that holds every parameter a reachable jump passes `~` or a register of `Z`, and the destination of every `%mov`
-  from a register of `Z`, and that no reachable op or end really reads.
-* **`poisAnn_of_flat`**: `PoisFlat bl Z` gives `Glue.PoisAnn`.
-* `StaticAnn c`: the two clauses of a straight, `∃ Z, PoisFlat c.blocks Z` and `∃ K, Glue.CelAnn c.blocks K`.
+* `StaticAnn c`: the two clauses of a straight, `∃ W, Glue.PoisAnn (HoonMap.get c.blocks) W` and
+  `∃ K, Glue.CelAnn c.blocks K`.
+* **`PoisFlat bl Z`**: a SUFFICIENT flat form of the poison certificate, with no path and no branch fact: a set `Z`
+  of registers that holds every parameter a reachable jump passes `~` or a register of `Z`, and the destination of
+  every `%mov` from a register of `Z`, and that no reachable op or end really reads.  It holds where the only `~` is
+  the one of a deferred `%mean` (`+soft-emit`).  It is NOT the general clause: where `+sect` threads a register
+  through a join (`$cond`), the join parameter gets `~` on one side and is read in a lazy block behind a re-test of
+  the branch's flag, so the certificate needs the facts of the branches (track H5, 2026-12-08:
+  `checks/Glue/MonoLeavesPoisAnnCheck.lean`, the path-insensitive clause false at 786 nomms of nested `%6`).
+* **`poisAnn_of_flat`**: `PoisFlat bl Z` gives `Glue.PoisAnn`; `staticAnn_of_flat`.
 * **`entryAll_of_ok`**: `EntryAll lib c args` from `Total.OptOK c`, `StaticAnn c` and `c.nargs ≤ args.length`.
 * **`cacheOpt_of`**: `CacheOpt` of a state with the totality track's invariant `InvXN`, from `Keeps` and `StaticAnn`
   of every entry.
@@ -22,8 +27,9 @@ its invariant holds of every entry), a poison certificate (`Glue.PoisAnn`) and a
 `StaticAnn` is NOT proved here.  It speaks of a straight BEFORE `+optimize` (an entry of a cache): a fact of the code
 as `+run` emits it (`~` is passed at the join of a deferred `%mean` of `+soft-emit` and at a join of `+sect`; `%hed`
 and `%tal` come behind a `%cel` or the yes edge of a `%clq`), carried through `+to-straight` and the member finish.
-Executed on 25 sets (rows `OPT poisFlat`, `OPT celAnn`, 2026-12-23): 0 false on 2425 straights of the member finish,
-2355 entries by arguments, 1253 entries by subject; `Z` is not empty at 127 of them.
+Executed on 25 sets (rows `OPT poisAnn`, `OPT poisFlat`, `OPT celAnn`, 2026-12-23): 0 false on 2425 straights of
+the member finish, 2355 entries by arguments, 1253 entries by subject; `Z` is not empty at 127 of them (the joins
+of a deferred `%mean`; no set of the 25 has a `~` of `+sect`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -100,18 +106,23 @@ theorem poisAnn_of_flat {bl : Map Blob} {Z : Nat → Prop} (h : PoisFlat bl Z) :
 
 end Flat
 
-/-- **The two static clauses of a straight**: a flat poison certificate and a cell annotation. -/
+/-- **The two static clauses of a straight**: a poison certificate and a cell annotation. -/
 def StaticAnn (c : Straight TM) : Prop :=
-  (∃ Z, PoisFlat c.blocks Z) ∧ ∃ K, CelAnn c.blocks K
+  (∃ W, PoisAnn (HoonMap.get c.blocks) W) ∧ ∃ K, CelAnn c.blocks K
+
+/-- The two clauses from the flat form of the first. -/
+theorem staticAnn_of_flat {c : Straight TM} {Z : Nat → Prop} {K : Nat → Nat → Prop} (hZ : PoisFlat c.blocks Z)
+    (hK : CelAnn c.blocks K) : StaticAnn c :=
+  ⟨⟨_, poisAnn_of_flat hZ⟩, K, hK⟩
 
 /-- **`EntryOK` against every oracle, of a straight with the input invariant of `+optimize` and the two static
 clauses**, on at least `nargs` values. -/
 theorem entryAll_of_ok {lib : Lib} {c : Straight TM} (h : Total.OptOK c) (hA : StaticAnn c) {args : List Noun}
     (hn : c.nargs ≤ args.length) : EntryAll lib c args := by
   obtain ⟨ρ, L, -, hJ, -, hR, -⟩ := h
-  obtain ⟨⟨Z, hZ⟩, K, hK⟩ := hA
+  obtain ⟨⟨W, hW⟩, K, hK⟩ := hA
   intro σ O gul st t
-  exact entryOK_ofK hJ.2.1 hR (poisAnn_of_flat hZ) hK hn lib O gul st t
+  exact entryOK_ofK hJ.2.1 hR hW hK hn lib O gul st t
 
 namespace QRetO
 
@@ -137,6 +148,7 @@ end QRetO
 
 #check @PoisFlat
 #check @poisAnn_of_flat
+#check @staticAnn_of_flat
 #check @entryAll_of_ok
 #check @QRetO.cacheOpt_of
 #print axioms poisAnn_of_flat
