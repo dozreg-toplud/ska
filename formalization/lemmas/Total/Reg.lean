@@ -61,6 +61,8 @@ structure Reg (B lo0 : Nat) (g g' : Comp.Gen TM) (lo : Nat → Nat) (T : Nat →
     j.args = []
   regs : ∀ x b, g.bo ≤ x → HoonMap.get g'.blocks x = some b →
     ∀ r ∈ b.par ++ (b.body.flatMap poleRegs ++ finRegs b.fin), r < g'.re
+  /-- (run twenty-five, for the census of `+soft-done`) no jump of an emitted block passes `~` -/
+  nn : ∀ x b j, g.bo ≤ x → HoonMap.get g'.blocks x = some b → j ∈ getJmps b.fin → Option.none ∉ j.args
 
 theorem Reg.refl {B lo0 : Nat} {g : Comp.Gen TM} (hl : Lab g) (lo : Nat → Nat) (T : Nat → Prop)
     (Src : Nat → Nat → Prop) (ASrc Dfs : Nat → Prop) :
@@ -76,7 +78,8 @@ theorem Reg.refl {B lo0 : Nat} {g : Comp.Gen TM} (hl : Lab g) (lo : Nat → Nat)
    fun x b j r hx hb => absurd (hl x b hb) (Nat.not_lt.mpr hx),
    fun x b j b2 hx hb => absurd (hl x b hb) (Nat.not_lt.mpr hx),
    fun x b j hx hb => absurd (hl x b hb) (Nat.not_lt.mpr hx),
-   fun x b hx hb => absurd (hl x b hb) (Nat.not_lt.mpr hx)⟩
+   fun x b hx hb => absurd (hl x b hb) (Nat.not_lt.mpr hx),
+   fun x b j hx hb => absurd (hl x b hb) (Nat.not_lt.mpr hx)⟩
 
 theorem Reg.mono {B lo0 lo0' : Nat} {g g' : Comp.Gen TM} {lo : Nat → Nat} {T A D T' A' D' : Nat → Prop}
     {S S' : Nat → Nat → Prop}
@@ -88,7 +91,7 @@ theorem Reg.mono {B lo0 lo0' : Nat} {g g' : Comp.Gen TM} {lo : Nat → Nat} {T A
    fun y hy hy' => Nat.le_trans hlo (h.lob y hy hy'),
    fun x b i r hx hb hr => (h.read x b i r hx hb hr).imp id (Or.imp id (Or.imp (hS x r hx) id)),
    fun x b r hx hb hr => hD r (h.defs x b r hx hb hr), h.dnd, h.ddis, h.par,
-   fun x b j r hx hb hj hr => (h.arg x b j r hx hb hj hr).imp (hA r) id, h.arity, h.two, h.regs⟩
+   fun x b j r hx hb hj hr => (h.arg x b j r hx hb hj hr).imp (hA r) id, h.arity, h.two, h.regs, h.nn⟩
 
 /-- **Two runs of blocks, one after the other.** -/
 theorem Reg.app {B lo0 : Nat} {g g1 g2 : Comp.Gen TM} {lo1 lo2 : Nat → Nat}
@@ -112,7 +115,7 @@ theorem Reg.app {B lo0 : Nat} {g g1 g2 : Comp.Gen TM} {lo1 lo2 : Nat → Nat}
   have hb01 := h1.bo
   refine ⟨fun x hx => by rw [h2.keep x (Nat.lt_of_lt_of_le hx h1.bo), h1.keep x hx], Nat.le_trans h1.bo h2.bo,
     Nat.le_trans h1.re h2.re, h2.cond.trans h1.cond, h2.drop.trans h1.drop, h2.lab,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro x b j hx hb hj
     by_cases c : x < g1.bo
     · obtain ⟨a1, a2, a3⟩ := h1.jmp x b j hx (low x b c hb) hj
@@ -197,6 +200,10 @@ theorem Reg.app {B lo0 : Nat} {g g1 g2 : Comp.Gen TM} {lo1 lo2 : Nat → Nat}
       have h4 := h2.re
       omega
     · exact h2.regs x b (by omega) hb r hr
+  · intro x b j hx hb hj
+    by_cases c : x < g1.bo
+    · exact h1.nn x b j hx (low x b c hb) hj
+    · exact h2.nn x b j (by omega) hb hj
 
 /-- **`+emit` of one block.** -/
 theorem reg_emit {B lo0 : Nat} {g g' : Comp.Gen TM} {b : Blob} {x : Nat} (lo : Nat → Nat)
@@ -209,7 +216,8 @@ theorem reg_emit {B lo0 : Nat} {g g' : Comp.Gen TM} {b : Blob} {x : Nat} (lo : N
     (harg : ∀ j ∈ getJmps b.fin, ∀ r, some r ∈ j.args → ASrc r ∨ (B ≤ r ∧ r ∈ b.body.filterMap aliasDst))
     (har : ∀ j ∈ getJmps b.fin, ∀ b2, HoonMap.get g.blocks j.there = some b2 → j.args.length = b2.par.length)
     (htwo : twoWay b.fin = true → ∀ j ∈ getJmps b.fin, j.args = [])
-    (hregs : ∀ r ∈ b.par ++ (b.body.flatMap poleRegs ++ finRegs b.fin), r < g.re) :
+    (hregs : ∀ r ∈ b.par ++ (b.body.flatMap poleRegs ++ finRegs b.fin), r < g.re)
+    (hnn : ∀ j ∈ getJmps b.fin, Option.none ∉ j.args) :
     x = g.bo ∧ g'.bo = g.bo + 1 ∧ g'.re = g.re ∧ g'.cond = g.cond ∧ g'.drop = g.drop ∧
       HoonMap.get g'.blocks g.bo = some b ∧ Reg B lo0 g g' lo T Src ASrc Dfs := by
   rw [emit_eqL hd] at hrun
@@ -225,7 +233,7 @@ theorem reg_emit {B lo0 : Nat} {g g' : Comp.Gen TM} {b : Blob} {x : Nat} (lo : N
     · rw [if_neg c] at hb'
       exact absurd (hl k b' hb') (Nat.not_lt.mpr hk)
   refine ⟨rfl, rfl, rfl, rfl, rfl, by rw [hget, if_pos rfl],
-    ⟨?_, Nat.le_succ _, Nat.le_refl _, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+    ⟨?_, Nat.le_succ _, Nat.le_refl _, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · intro k hk
     show HoonMap.get (HoonMap.put g.blocks g.bo b) k = _
     rw [hget, if_neg (Nat.ne_of_lt hk)]
@@ -279,8 +287,43 @@ theorem reg_emit {B lo0 : Nat} {g g' : Comp.Gen TM} {b : Blob} {x : Nat} (lo : N
   · intro k b' hk hb' r hr
     obtain ⟨rfl, rfl⟩ := new k b' hk hb'
     exact hregs r hr
+  · intro k b' j hk hb' hj'
+    obtain ⟨rfl, rfl⟩ := new k b' hk hb'
+    exact hnn j hj'
+
+/-- **The registers of an emitted block**: parameters at or above `B`, registers defined (`Dfs`) or read from
+outside (`Src`); so below `N0` or at or above `lo'` when those are. -/
+theorem Reg.newRegs {B lo0 N0 lo' : Nat} {g g' : Comp.Gen TM} {lo : Nat → Nat} {T : Nat → Prop}
+    {Src : Nat → Nat → Prop} {ASrc Dfs : Nat → Prop} (R : Reg B lo0 g g' lo T Src ASrc Dfs)
+    (hB : lo' ≤ B) (hS : ∀ x r, Src x r → r < N0 ∨ lo' ≤ r) (hD : ∀ r, Dfs r → r < N0 ∨ lo' ≤ r)
+    {x : Nat} {b : Blob} (hx : g.bo ≤ x) (hb : HoonMap.get g'.blocks x = some b) :
+    (∀ p ∈ b.body, ∀ r ∈ poleRegs p, r < N0 ∨ lo' ≤ r) ∧ ∀ r ∈ finRegs b.fin, r < N0 ∨ lo' ≤ r := by
+  have hdef : ∀ r ∈ blockDefs b, r < N0 ∨ lo' ≤ r := fun r hr => hD r (R.defs x b r hx hb hr)
+  have hrd : ∀ i r, ReadAt b i r → r < N0 ∨ lo' ≤ r := by
+    intro i r hr
+    rcases R.read x b i r hx hb hr with c | c | c | ⟨y, b', hxy, _, hb', c⟩
+    · exact Or.inr (Nat.le_trans hB (R.par x b r hx hb c))
+    · obtain ⟨op, hop, hd⟩ := List.mem_filterMap.1 c
+      exact hdef r (List.mem_append_right _ (List.mem_filterMap.2 ⟨op, List.mem_of_mem_take hop, hd⟩))
+    · exact hS x r c
+    · exact hD r (R.defs y b' r (by omega) hb' c)
+  refine ⟨fun p hp r hr => ?_, fun r hr => hrd b.body.length r (Or.inr ⟨rfl, hr⟩)⟩
+  by_cases c : aliasDst p = some r
+  · exact hdef r (List.mem_append_right _ (List.mem_filterMap.2 ⟨p, hp, c⟩))
+  · obtain ⟨i, hi⟩ := List.getElem?_of_mem hp
+    refine hrd i r (Or.inl ?_)
+    rw [List.head?_drop, hi]
+    show r ∈ aliasReads p
+    unfold aliasReads
+    cases hd : aliasDst p with
+    | none => exact hr
+    | some d =>
+      refine (List.mem_erase_of_ne ?_).2 hr
+      intro e
+      exact c (by rw [hd, e])
 
 #print axioms Reg.app
+#print axioms Reg.newRegs
 #print axioms reg_emit
 
 end Formalization.SkaModel.Total

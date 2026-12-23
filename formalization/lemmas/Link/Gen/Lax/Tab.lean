@@ -63,7 +63,7 @@ def k46 : K := (K.cell K.any k45)
 def k47 : K := (K.cell (K.lit 327) k46)
 def k48 : K := (K.cell K.any k47)
 /-- row 0: a bell with no arm name -/
-def row0 : Row := Row.mk (K.cell K.any k48) 276 c0 K.any
+def row0 : Row := Row.mk (K.cell K.any k48) 276 c0 (K.cell K.any K.any)
 def c50 : Cert := (Cert.n8 (Cert.n9inl (Cert.n0 7) 86 128 (Cert.n8 (Cert.lit (Ref.r 3)) (Cert.cons (Cert.lit (Ref.r 124)) (Cert.n0 1)))) (Cert.n9inl (Cert.n10 6 (Cert.cons (Cert.n7 (Cert.n0 3) (Cert.n9d (Cert.n10 6 (Cert.cons (Cert.n0 24) (Cert.n0 26)) (Cert.n0 1)) 2 2 none)) (Cert.n7 (Cert.n0 3) (Cert.n9d (Cert.n10 6 (Cert.cons (Cert.n0 25) (Cert.n0 27)) (Cert.n0 1)) 2 2 none))) (Cert.n0 2)) 2 124 (Cert.n6 (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1701736302)) (Cert.n0 24)) (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1701736302)) (Cert.n0 26)) (Cert.lit (Ref.a 0)) (Cert.lit (Ref.a 1))) (Cert.lit (Ref.a 1))) (Cert.lit (Ref.r 48)) (Cert.cons (Cert.n0 12) (Cert.n0 13)))))
 def k51 : K := (K.cell (K.lit 90) (K.cell (K.cell (K.lit 100) (K.cell (K.cell (K.lit 13) (K.cell (K.lit 106) (K.cell (K.lit 113) K.any))) (K.cell (K.lit 128) (K.cell (K.cell (K.lit 129) (K.cell (K.lit 346) (K.cell (K.lit 363) (K.cell (K.cell (K.lit 364) (K.cell (K.lit 365) (K.cell (K.cell (K.lit 366) (K.cell (K.lit 367) (K.cell (K.lit 368) (K.cell (K.lit 369) (K.cell (K.lit 370) (K.cell (K.cell (K.lit 371) K.any) (K.cell K.any (K.lit 374)))))))) (K.lit 375)))) (K.lit 530))))) (K.cell (K.lit 531) (K.cell K.any (K.lit 532))))))) (K.cell (K.lit 550) (K.cell (K.lit 551) (K.cell (K.lit 569) (K.cell (K.cell (K.lit 570) (K.cell (K.cell (K.lit 571) (K.cell (K.cell K.any (K.cell (K.cell (K.lit 572) (K.cell (K.lit 573) K.any)) (K.lit 574))) (K.lit 575))) (K.lit 576))) (K.cell (K.lit 577) (K.cell (K.lit 578) (K.cell K.any (K.lit 579))))))))))
 def k52 : K := (K.cell (K.lit 580) (K.cell (K.cell (K.lit 581) (K.cell (K.cell (K.lit 582) (K.cell (K.cell (K.lit 583) (K.cell (K.lit 584) (K.cell (K.cell (K.lit 585) (K.cell K.any (K.lit 586))) (K.lit 587)))) (K.cell K.any (K.lit 588)))) (K.cell K.any (K.cell K.any (K.cell (K.lit 589) (K.cell (K.lit 590) K.any)))))) (K.cell (K.lit 591) (K.cell (K.cell K.any (K.cell (K.cell (K.lit 592) K.any) (K.cell K.any (K.cell (K.lit 593) (K.cell (K.lit 594) (K.cell (K.cell (K.lit 595) K.any) K.any)))))) (K.cell (K.lit 596) (K.cell (K.cell (K.lit 597) (K.cell (K.lit 598) K.any)) (K.lit 599)))))))
@@ -112,7 +112,7 @@ def k94 : K := (K.cell k52 k93)
 def k95 : K := (K.cell k51 k94)
 def k96 : K := (K.cell K.any k95)
 /-- row 1: a bell with no arm name -/
-def row1 : Row := Row.mk (K.cell (K.lit 327) k96) 227 c50 K.any
+def row1 : Row := Row.mk (K.cell (K.lit 327) k96) 227 c50 (K.cell K.any K.any)
 def c98 : Cert := (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1936287860)) (Cert.n0 26)) (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1752461154)) (Cert.n0 24)) (Cert.n0 12) (Cert.n11d 1936945012 (Cert.n3 (Cert.n0 24)) (Cert.cons (Cert.lit (Ref.a 1752461154)) (Cert.n0 12)) (Ref.r 205))) (Cert.n6 (Cert.n6 (Cert.n3 (Cert.n0 24)) (Cert.n6 (Cert.n3 (Cert.n0 26)) (Cert.lit (Ref.a 0)) (Cert.lit (Ref.a 1))) (Cert.lit (Ref.a 1))) (Cert.memo 1 (some (Ref.a 0)) (Ref.r 227)) (Cert.n6 (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1752461154)) (Cert.n0 24)) (Cert.lit (Ref.a 0)) (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1752461154)) (Cert.n0 26)) (Cert.lit (Ref.a 0)) (Cert.lit (Ref.a 1)))) (Cert.n8 (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1752461154)) (Cert.n0 24)) (Cert.n7 (Cert.n0 12) (Cert.cons (Cert.n0 6) (Cert.n0 7))) (Cert.n11d 1936945012 (Cert.n3 (Cert.n0 24)) (Cert.n0 12) (Ref.r 20))) (Cert.n8 (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1752461154)) (Cert.n0 58)) (Cert.n7 (Cert.n0 29) (Cert.cons (Cert.n0 6) (Cert.n0 7))) (Cert.n11d 1936945012 (Cert.n3 (Cert.n0 58)) (Cert.n0 29) (Ref.r 16))) (Cert.n8 (Cert.memo 0 (some (Ref.a 0)) (Ref.r 276)) (Cert.n6 (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1701736302)) (Cert.n0 4)) (Cert.lit (Ref.a 0)) (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1936287860)) (Cert.n0 4)) (Cert.lit (Ref.a 0)) (Cert.lit (Ref.a 1)))) (Cert.lit (Ref.r 21)) (Cert.cons (Cert.lit (Ref.a 1752461154)) (Cert.n6 (Cert.n3 (Cert.n0 4)) (Cert.n0 2) (Cert.n7 (Cert.n0 2) (Cert.cons (Cert.n0 6) (Cert.n0 7))))))))) (Cert.n0 0))))
 def c99 : Cert := (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1936287860)) (Cert.n0 24)) (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1752461154)) (Cert.n0 26)) (Cert.n0 13) (Cert.n6 (Cert.n3 (Cert.n0 26)) (Cert.cons (Cert.lit (Ref.a 1752461154)) (Cert.n0 13)) (Cert.n0 0))) c98)
 def c100 : Cert := (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 7889260)) (Cert.n0 24)) (Cert.n6 (Cert.n6 (Cert.n5 (Cert.lit (Ref.a 1752461154)) (Cert.n0 26)) (Cert.lit (Ref.a 0)) (Cert.n5 (Cert.lit (Ref.a 1936287860)) (Cert.n0 26))) (Cert.n0 13) (Cert.n11d 1936945012 (Cert.n3 (Cert.n0 26)) (Cert.memo 5 (some (Ref.a 0)) (Ref.r 188)) (Ref.r 190))) c99)
@@ -334,7 +334,7 @@ def k312 : K := (K.cell k270 k311)
 def k313 : K := (K.cell k269 k312)
 def k314 : K := (K.cell K.any k313)
 /-- row 5: a bell with no arm name -/
-def row5 : Row := Row.mk (K.cell (K.lit 327) k314) 188 c268 K.any
+def row5 : Row := Row.mk (K.cell (K.lit 327) k314) 188 c268 (K.cell K.any K.any)
 def t316 : Tr Row := (Tr.node (some row0) (Tr.node (some row1) (Tr.node (some row3) Tr.nil Tr.nil) (Tr.node (some row5) Tr.nil Tr.nil)) (Tr.node (some row2) (Tr.node (some row4) Tr.nil Tr.nil) Tr.nil))
 
 def tab : Tr Row := t316

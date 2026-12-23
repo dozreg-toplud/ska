@@ -317,12 +317,13 @@ theorem CoCtx.mid (X : CoCtx nex s1 s3 nedF g2 St) :
         omega
     · -- an old op
       rcases X.dstsReq3.1 hin with d | d
-      · rcases X.reqOrigin d with d | ⟨d, -⟩
+      · rcases X.reqOrigin d with d | ⟨-, k'', d⟩
         · obtain ⟨x, e, q', hx, -, hq', rfl⟩ := reads_reqOps1 c hr
           have := X.rhoLt (X.hP.qreg x e hx q' hq').1
           have := X.re2
           omega
-        · exact X.hP.qsrc k op r c hr d
+        · obtain ⟨en, hen, pn, hpn, hxn⟩ := entSoft_mem d
+          exact X.hP.qsrc en hen pn hpn _ hxn k op r c hr rfl
       · exact X.hP.rsrc k k' op r c hr d
     · rw [reads_imm] at hr
       cases hr

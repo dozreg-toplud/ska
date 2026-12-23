@@ -4,6 +4,7 @@ import lemmas.Total.MeanColdReg
 import lemmas.Total.SoftFlagReg
 import lemmas.Total.SoftStepTail
 import lemmas.Total.NedPar
+import lemmas.Total.CensusR
 import lemmas.RunS.RunNedPar
 import lemmas.Total.SoftStepTries
 
@@ -105,7 +106,8 @@ theorem softStep_mean {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     (hterm : TermL s.g.blocks s.g.bo) (hst : StartOK s o e (jmp0 ent))
     {epil : Nat} {body : Noun} (K2 : K2OK s o e epil body)
     (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit o e s.g = some ((), g')) :
-    MidN g' ent giv (reqOps (HoonMap.del s.soft o)) := by
+    MidN g' ent giv (reqOps (HoonMap.del s.soft o)) ∧
+      ∀ N0, N0 ≤ s.g.re → CallLt N0 e → ∃ Rm, Census s.g g' N0 Rm := by
   have hok := hA.ok
   have hinj := headInj_of hA
   have hC := hA.call o e he
@@ -649,6 +651,170 @@ theorem softStep_mean {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     rw [hg'old k (by omega) h1 h4 h5 h7] at hb
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr ⟨by omega, h1, h4, h5, h7, hb⟩))))))))
+  -- the census (second conclusion), at the set of the one register `rum = g2.re`, the parameter of the join:
+  -- the ten blocks of `hcase`
+  have hcen : ∀ N0, N0 ≤ s.g.re → CallLt N0 e → ∃ Rm, Census s.g g' N0 Rm := by
+    intro N0 hN0 hCL
+    refine ⟨fun r => r = g2.re, ?_⟩
+    have h12 : g1.re ≤ g2.re := h2re
+    have hP : ∀ r, (r < N0 ∨ s.g.re ≤ r) → r ≠ g2.re → CenReg N0 s.g.re (fun r => r = g2.re) r :=
+      fun r h1 h2 => ⟨h1, h2⟩
+    have hcut := cuts_newRegs CS (N0 := N0)
+      (fun r hr => by obtain ⟨q, hq, e'⟩ := hr; rw [e']; exact (hCL.2.2 q hq).1)
+      (fun r hr => by obtain ⟨q, hq, hx⟩ := hNmem.1 hr; exact (hCL.2.2 q hq).2 r hx)
+    have hAh0 : HoonMap.get gA.blocks e.head = some ⟨[], bH.body ++ (opsC ++ softMoves topsC), bH.fin⟩ := by
+      rw [hAb, if_pos rfl]
+    have hclt : ∀ op ∈ opsC ++ softMoves topsC, ∀ x ∈ poleRegs op, x < g1.re := by
+      intro op hop x hx
+      have := hMA.regs.2.1 e.head _ hAh0 x
+        (List.mem_append_left _ (List.mem_flatMap.2 ⟨op, List.mem_append_right _ hop, hx⟩))
+      rw [hAr] at this
+      exact this
+    have htP : ∀ t ∈ topsC, CenReg N0 s.g.re (fun r => r = g2.re) t.2.1 := by
+      intro t ht
+      have hlt := htsrc t ht
+      refine hP _ ?_ (by omega)
+      rcases CS.tsrc t ht with ⟨q, hq, e'⟩ | ⟨_, c⟩
+      · left; rw [e']; exact (hCL.2.2 q hq).1
+      · exact Or.inr c
+    have hSx : ∀ r, ((∃ t ∈ topsC, r = t.2.1) ∨ nonTop ((topsC.map fun t => (t.1, t.2.1)).reverse) e.ned 1 r) →
+        CenReg N0 s.g.re (fun r => r = g2.re) r := by
+      intro r hr
+      rcases hr with ⟨t, ht, e'⟩ | c
+      · rw [e']; exact htP t ht
+      · have hm := nonTop_mem _ _ _ _ c
+        have := hnedlt r hm
+        exact hP r (Or.inl (hCL.1 r hm)) (by omega)
+    have h8 : ∀ x b, g2.bo + 1 ≤ x → HoonMap.get gW.blocks x = some b →
+        (∀ p ∈ b.body, ∀ r ∈ poleRegs p, CenReg N0 s.g.re (fun r => r = g2.re) r) ∧
+          ∀ r ∈ finRegs b.fin, CenReg N0 s.g.re (fun r => r = g2.re) r :=
+      fun x b hx hb => R3.allRegs (fun _ r hr => hSx r hr)
+        (fun r hr => by
+          rcases hr with c | c
+          · exact hP r (Or.inr (by omega)) (by omega)
+          · exact hP r (Or.inr (by omega)) (by omega))
+        (by rw [hjbo]; exact hx) hb
+    have h6 : ∀ x b, gW.bo ≤ x → HoonMap.get gL.blocks x = some b →
+        (∀ p ∈ b.body, ∀ r ∈ poleRegs p, CenReg N0 s.g.re (fun r => r = g2.re) r) ∧
+          ∀ r ∈ finRegs b.fin, CenReg N0 s.g.re (fun r => r = g2.re) r :=
+      fun x b hx hb => R2.allRegs
+        (fun y r hr => by
+          rcases hr with ⟨t, ht, e'⟩ | c | c
+          · obtain ⟨t0, ht0, e2, _⟩ := tries_mem (List.mem_reverse.1 ht)
+            rw [e', e2]
+            exact htP t0 ht0
+          · exact hP r (Or.inr (by omega)) (by omega)
+          · have := T1 y r c
+            exact hP r (Or.inr (by omega)) (by omega))
+        (fun r hr => by
+          rcases hr with ⟨t, ht, c⟩ | c | c
+          · have hm : r ∈ (softTriesP topsC).flatMap (fun t => flattenNeed t.2.2) :=
+              List.mem_flatMap.2 ⟨t, List.mem_reverse.1 ht, c⟩
+            obtain ⟨q, hq, hx'⟩ := dtN r hm
+            have := dtlt r hm
+            exact hP r (Or.inl ((hCL.2.2 q hq).2 r hx')) (by omega)
+          · have := hFlt r c
+            exact hP r (Or.inr (by omega)) (by omega)
+          · exact hP r (Or.inr (by omega)) (by omega))
+        (by rw [hpbo]; exact hx) hb
+    have hbrz : ∀ a b : Nat, (∀ r ∈ finRegs (Termin.brz f (jmp0 a) (jmp0 b)),
+          CenReg N0 s.g.re (fun r => r = g2.re) r) ∧
+        ∀ j ∈ getJmps (Termin.brz f (jmp0 a) (jmp0 b)), Option.none ∈ j.args →
+          ∃ bt rum, HoonMap.get g'.blocks j.there = some bt ∧ bt.par = [rum] ∧ (fun r => r = g2.re) rum := by
+      intro a b
+      refine ⟨fun r hr => ?_, fun j hj hn => ?_⟩
+      · simp [finRegs, jmpRegs, jmp0] at hr
+        rw [hr]
+        exact hP f (Or.inr (by omega)) (by omega)
+      · rw [brz0_args hj] at hn
+        exact absurd hn List.not_mem_nil
+    have hhop : ∀ t : Nat, (∀ r ∈ finRegs (Termin.hop (jmp0 t)), CenReg N0 s.g.re (fun r => r = g2.re) r) ∧
+        ∀ j ∈ getJmps (Termin.hop (jmp0 t)), Option.none ∈ j.args →
+          ∃ bt rum, HoonMap.get g'.blocks j.there = some bt ∧ bt.par = [rum] ∧ (fun r => r = g2.re) rum := by
+      intro t
+      refine ⟨fun r hr => absurd hr hop0_regs, fun j hj hn => ?_⟩
+      have e' := hop_jmp hj
+      subst e'
+      simp [jmp0] at hn
+    refine Census.of_blocksR (by rw [hgr]; exact hsL) hgc
+      (fun r hr => by have hr : r = g2.re := hr; rw [hgr]; omega) ?_ ?_
+    · intro k b0 hb0
+      have hk0 := (hok.lab k b0 hb0).1
+      by_cases h1 : k = epil
+      · rw [h1, hepi0] at hb0
+        cases hb0
+        have h := hg'e
+        rw [← h1] at h
+        exact ⟨_, h, rfl⟩
+      by_cases h2 : k = e.last
+      · rw [h2, hbL] at hb0
+        cases hb0
+        have h := hg'l
+        rw [← h2] at h
+        exact ⟨_, h, rfl⟩
+      by_cases h3 : k = e.head
+      · rw [h3, hbH] at hb0
+        cases hb0
+        have h := hg'h
+        rw [← h3] at h
+        exact ⟨_, h, hpH.symm⟩
+      by_cases h4 : k = e.plain
+      · rw [h4, hpl] at hb0
+        cases hb0
+        have h := hg'p
+        rw [← h4] at h
+        exact ⟨_, h, rfl⟩
+      exact ⟨b0, by rw [hg'old k (by omega) h1 h2 h3 h4]; exact hb0, rfl⟩
+    · intro k b hb
+      rcases hcase k b hb with ⟨hk1, hb1⟩ | ⟨hk1, hb1⟩ | ⟨hk1, hb1⟩ | ⟨hk1, hb1⟩ | ⟨hk1, hb1⟩ | ⟨hk1, hk2, hb1⟩ |
+        ⟨hk1, hb1⟩ | ⟨hk1, hk2, hb1⟩ | ⟨hk1, hb1⟩ | ⟨hk1, _, _, _, _, hb1⟩
+      · -- the epilogue block: its ops but the last, a branch on the flag
+        subst hb1
+        exact ⟨fun p hp => Or.inl ⟨epil, _, hepi0, List.mem_append_left _ hp⟩, Or.inr (hbrz _ _)⟩
+      · -- the cold end of the epilogue: the keyed `%hde`, then the end of the epilogue
+        subst hb1
+        refine ⟨fun p hp => Or.inr (Or.inr ?_), Or.inl ⟨epil, _, hepi0, rfl⟩⟩
+        rw [List.mem_singleton.1 hp]
+        exact ⟨rfl, fun sr d h => by cases h⟩
+      · -- the plain end of the epilogue: its last op, then its end
+        subst hb1
+        refine ⟨fun p hp => Or.inl ⟨epil, _, hepi0, ?_⟩, Or.inl ⟨epil, _, hepi0, rfl⟩⟩
+        rw [List.mem_singleton.1 hp]
+        exact List.mem_append_right _ (List.mem_singleton.2 rfl)
+      · -- `last`: a branch on the flag
+        subst hb1
+        exact ⟨fun p hp => absurd hp List.not_mem_nil, Or.inr (hbrz _ _)⟩
+      · -- `head`: its ops, the cuts and the moves, the flag
+        subst hb1
+        refine ⟨fun p hp => ?_, Or.inr (hhop _)⟩
+        rcases List.mem_append.1 hp with c | c
+        · rcases List.mem_append.1 c with c | c
+          · exact Or.inl ⟨e.head, bH, hbH, c⟩
+          · refine Or.inr (Or.inl fun x hx => ?_)
+            have := hclt p c x hx
+            exact hP x (hcut p c x hx) (by omega)
+        · rw [List.mem_singleton.1 c]
+          exact Or.inr (Or.inr ⟨rfl, fun sr d h => by cases h⟩)
+      · -- the blocks of the flags
+        obtain ⟨c1, c2⟩ := h6 k b hk1 hb1
+        exact ⟨fun p hp => Or.inr (Or.inl (c1 p hp)),
+          Or.inr ⟨c2, fun j hj hn => absurd hn (R2.nn k b j (by rw [hpbo]; exact hk1) hb1 hj)⟩⟩
+      · -- `plain`: the push, then `~` to the join
+        subst hb1
+        refine ⟨fun p hp => Or.inl ⟨e.plain, _, hpl, hp⟩, Or.inr ⟨fun r hr => absurd hr hopN_regs, fun j hj hn => ?_⟩⟩
+        have e' := hop_jmp hj
+        subst e'
+        exact ⟨_, g2.re, hg'J, rfl, rfl⟩
+      · -- the cold blocks
+        obtain ⟨c1, c2⟩ := h8 k b hk1 hb1
+        exact ⟨fun p hp => Or.inr (Or.inl (c1 p hp)),
+          Or.inr ⟨c2, fun j hj hn => absurd hn (R3.nn k b j (by rw [hjbo]; exact hk1) hb1 hj)⟩⟩
+      · -- the join
+        subst hb1
+        exact ⟨fun p hp => absurd hp List.not_mem_nil, Or.inr (hhop _)⟩
+      · -- an old block
+        exact ⟨fun p hp => Or.inl ⟨k, b, hb1, hp⟩, Or.inl ⟨k, b, hb1, rfl⟩⟩
+  refine ⟨?_, hcen⟩
   obtain ⟨G, hG⟩ : ∃ G : BG, G = midView gA ent giv preA := ⟨_, rfl⟩
   obtain ⟨G', hG'⟩ : ∃ G' : BG, G' = midView g' ent giv (reqOps (HoonMap.del s.soft o)) := ⟨_, rfl⟩
   rw [← hG] at hAV
@@ -1605,7 +1771,7 @@ theorem softStepTries2 : SoftStepTries2 := by
   intro need s ent giv o e g' hA hl he hr ht hk hterm hst hM hE
   obtain ⟨axs, opsC, topsC, g1, hax, hc, hnt⟩ := ht
   obtain ⟨epil, body, K2⟩ := (hA.call o e he).k2 hk hr
-  exact softStep_mean nedPar nedReq hA he hk hax hc hnt hterm (hst o e he) K2 hM hE
+  exact (softStep_mean nedPar nedReq hA he hk hax hc hnt hterm (hst o e he) K2 hM hE).1
 
 /-- **`SoftMid` from the premise of the walk.** -/
 theorem softMid_of_ned (hP : SoftPre) : SoftMid :=

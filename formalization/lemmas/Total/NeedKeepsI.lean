@@ -34,6 +34,8 @@ open Formalization.Tarjan Formalization.Hoon
 
 variable {M : Type → Type → Type} [Treap M] {H : Type}
 
+variable {gul : Noun}
+
 /-- **Two runs agree at a bell of an SCC of both.**  The first at `L`, `j` from `c0`, the second at `L'`, `j'`
 from `c0'`, with `GrowS` from the first state to the second; the second start cache holds the first with the same
 sure needs, and what it holds at a bell of the first list is what the first run leaves there. -/
@@ -114,7 +116,7 @@ theorem stepMono_need {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {l
 
 /-- A `%dire` by subject of the instance answers with the need `this`. -/
 theorem needOf_mono (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold frozen : Bool)
-    {st : CSt M TM (JX M Regs) H (CRX M)} (hI : QRet.InvM libT st) {b : Bell} {nd : NeedOrd}
+    {st : CSt M TM (JX M Regs) H (CRX M)} (hI : QRet.InvM (gul := gul) libT st) {b : Bell} {nd : NeedOrd}
     (hn : SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st b true = some nd) :
     nd = NeedOrd.this := by
   obtain ⟨b', c, new, st1, hd, hc⟩ := needOf_some hn
@@ -128,13 +130,13 @@ theorem needOf_mono (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fol
 theorem needKeeps_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
     (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs libT sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF : FinishOpt) {st st' : CSt M TM (JX M Regs) H (CRX M)} {o : Ovum} {p : Prod TM}
-    (hI : QRet.InvM libT st) (ho : (∃ b m, o = Ovum.dire b m) ∨ ∃ s f, o = Ovum.full s f)
+    (hI : QRet.InvM (gul := gul) libT st) (ho : (∃ b m, o = Ovum.dire b m) ∨ ∃ s f, o = Ovum.full s f)
     (hp : pokeSF (armsI A0 env fold frozen) (optArm passesH) st o = some (p, st')) :
     SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ≤
       SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st' := by
   intro b m nd hn
   obtain ⟨nd', hn'⟩ := QRet.needOf_live A0 hrf hsoft hW hWN hF hI ho hp b m nd hn
-  have hI' : QRet.InvM libT st' := by
+  have hI' : QRet.InvM (gul := gul) libT st' := by
     rcases ho with ⟨b2, m2, rfl⟩ | ⟨s, f, rfl⟩
     · exact (QRet.pokeKeepsM A0 hrf hsoft hW hWN hF _).dire st b2 m2 p st' hI hp
     · exact (QRet.pokeKeepsM A0 hrf hsoft hW hWN hF _).full st s f p st' hI hp
@@ -208,7 +210,7 @@ theorem needKeeps_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {
 theorem needKeepsI (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
     (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs libT sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF : FinishOpt) :
-    NeedKeeps (pokeSF (armsI A0 env fold frozen) (optArm passesH)) where
+    NeedKeeps (gul := gul) (pokeSF (armsI A0 env fold frozen) (optArm passesH)) where
   dire := fun _ b m _ _ hI hp => needKeeps_poke A0 hrf hsoft hW hWN hF hI (Or.inl ⟨b, m, rfl⟩) hp
   full := fun _ s f _ _ hI hp => needKeeps_poke A0 hrf hsoft hW hWN hF hI (Or.inr ⟨s, f, rfl⟩) hp
 

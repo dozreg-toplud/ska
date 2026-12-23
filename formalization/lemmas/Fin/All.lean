@@ -24,13 +24,16 @@ import lemmas.Fin.FinInvC
 import lemmas.Fin.FinGapC
 import lemmas.Fin.FinCachedAsk
 import lemmas.Fin.FinGapTop
+import lemmas.Fin.FinGhostJ
 import lemmas.Fin.FinMearCold
 import lemmas.Fin.FinMearHead
 import lemmas.Fin.FinSoftPre
+import lemmas.Fin.FinSoftStatic
 import lemmas.Fin.FinMonoStart
 import lemmas.Fin.FinMonoPoke
 import lemmas.Fin.FinFrameBlur
 import lemmas.Fin.FinNommAns
+import lemmas.Fin.FinOracleCapM
 import lemmas.Fin.FinContract
 import lemmas.Fin.FinNommCap
 import lemmas.Fin.FinDetSame

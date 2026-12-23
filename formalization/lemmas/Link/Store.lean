@@ -517,17 +517,84 @@ theorem le_sound {st : Store} (hS : st.OK) : ∀ (b a : K) (y : Noun),
       obtain ⟨h, t, rfl, h1, h2⟩ := hy
       exact ⟨h, t, rfl, ih1 a1 h e.1 h1, ih2 a2 t e.2 h2⟩
 
-/-- What both know. -/
-def K.join : K → K → K
+/-- A noun of the store against a knowledge: what both know.  The parts of the noun are read from the store
+(its strong kids), so a built cell keeps its shape against a literal. -/
+def K.joinL (st : Store) : Ref → K → K
+  | r, .void => K.ofRef r
+  | _, .any => .any
+  | .a n, .atom m => bif n == m then .atom m else .any
+  | .r _, .atom _ => .any
+  | .r i, .lit j => bif i == j then .lit j else .any
+  | .a _, .lit _ => .any
+  | r, .cell b1 b2 =>
+      match st.cell? r with
+      | some p => K.mkCell (K.joinL st p.1 b1) (K.joinL st p.2 b2)
+      | none => .any
+
+theorem joinL_sound {st : Store} (hS : st.OK) : ∀ (b : K) (r : Ref) (y : Noun),
+    (y = st.val r ∨ den st b y) → den st (K.joinL st r b) y := by
+  intro b
+  induction b with
+  | any => intro r y _; cases r <;> trivial
+  | void =>
+    intro r y h
+    rcases h with h | h
+    · cases r <;> exact h
+    · exact h.elim
+  | atom m =>
+    intro r y h
+    cases r with
+    | a n =>
+      simp only [K.joinL]
+      cases e : (n == m) with
+      | false => trivial
+      | true =>
+        have : n = m := by simpa using e
+        subst this
+        rcases h with h | h <;> exact h
+    | r i => trivial
+  | lit j =>
+    intro r y h
+    cases r with
+    | a n => trivial
+    | r i =>
+      simp only [K.joinL]
+      cases e : (i == j) with
+      | false => trivial
+      | true =>
+        have : i = j := by simpa using e
+        subst this
+        rcases h with h | h <;> exact h
+  | cell b1 b2 ih1 ih2 =>
+    intro r y h
+    have e : K.joinL st r (.cell b1 b2) = (match st.cell? r with
+        | some p => K.mkCell (K.joinL st p.1 b1) (K.joinL st p.2 b2)
+        | none => .any) := by cases r <;> rfl
+    rw [e]
+    cases hc : st.cell? r with
+    | none => trivial
+    | some p =>
+      obtain ⟨p1, p2⟩ := p
+      have hv := Store.cell?_sound hS hc
+      rcases h with h | ⟨h1, t1, rfl, x1, x2⟩
+      · subst h
+        rw [hv]
+        exact den_mkCell (ih1 p1 _ (Or.inl rfl)) (ih2 p2 _ (Or.inl rfl))
+      · exact den_mkCell (ih1 p1 h1 (Or.inr x1)) (ih2 p2 t1 (Or.inr x2))
+
+/-- What both know.  A literal of the store against a built cell is joined part by part (`K.joinL`). -/
+def K.join (st : Store) : K → K → K
   | .void, b => b
   | a, .void => a
-  | .cell a1 a2, .cell b1 b2 => K.mkCell (K.join a1 b1) (K.join a2 b2)
+  | .cell a1 a2, .cell b1 b2 => K.mkCell (K.join st a1 b1) (K.join st a2 b2)
   | .atom n, .atom m => bif n == m then .atom n else .any
   | .lit i, .lit j => bif i == j then .lit i else .any
+  | .lit i, .cell b1 b2 => K.joinL st (.r i) (.cell b1 b2)
+  | .cell a1 a2, .lit j => K.joinL st (.r j) (.cell a1 a2)
   | _, _ => .any
 
-theorem join_sound {st : Store} : ∀ (a b : K) (y : Noun),
-    (den st a y ∨ den st b y) → den st (K.join a b) y := by
+theorem join_sound {st : Store} (hS : st.OK) : ∀ (a b : K) (y : Noun),
+    (den st a y ∨ den st b y) → den st (K.join st a b) y := by
   intro a
   induction a with
   | any => intro b y _; cases b <;> first | trivial | (rename_i h; rcases h with h | h <;> first | exact h | exact h.elim | trivial)
@@ -561,6 +628,7 @@ theorem join_sound {st : Store} : ∀ (a b : K) (y : Noun),
         have : i = j := by simpa using e
         subst this
         rcases h with h | h <;> exact h
+    | cell b1 b2 => exact joinL_sound hS (.cell b1 b2) (.r i) y h
     | _ => trivial
   | cell a1 a2 ih1 ih2 =>
     intro b y h
@@ -571,6 +639,7 @@ theorem join_sound {st : Store} : ∀ (a b : K) (y : Noun),
       rcases h with ⟨h1, t1, rfl, x1, x2⟩ | ⟨h1, t1, rfl, x1, x2⟩
       · exact den_mkCell (ih1 b1 h1 (Or.inl x1)) (ih2 b2 t1 (Or.inl x2))
       · exact den_mkCell (ih1 b1 h1 (Or.inr x1)) (ih2 b2 t1 (Or.inr x2))
+    | lit j => exact joinL_sound hS (.cell a1 a2) (.r j) y (h.elim Or.inr Or.inl)
     | _ => trivial
 
 end Link
