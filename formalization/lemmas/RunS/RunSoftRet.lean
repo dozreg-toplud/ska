@@ -2,6 +2,7 @@ import lemmas.RunS.RunSoftEmitMean
 import lemmas.RunS.RunSoftTries
 import lemmas.RunS.SoftWalk
 import lemmas.RunS.RunMeetLax
+import lemmas.RunS.RunBornMean
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -656,5 +657,176 @@ theorem softFuel_ge {bs : TM Blob} {o : Nat} {b : Blob} (hb : HoonMap.get bs o =
   have hm : o ∈ HoonMapKeys.keys bs := (HoonMapKeys.mem_keys bs o).2 (by rw [hb]; rfl)
   have hl := List.length_pos_of_mem hm
   exact ⟨2 * (HoonMapKeys.keys bs).length - 1, by unfold softFuel; omega⟩
+
+/-! ### The kit, second part: a step in a smaller set, reads -/
+
+/-- `Ret.bind` with the step in one set and the rest in another: the rest gets the frame of the step's set. -/
+theorem Ret.bindW {α β : Type} {m : CM TM α} {f : α → CM TM β} {g0 g : Gen TM} {W W' : List Nat}
+    {Q : α → Gen TM → Prop} {R : β → Gen TM → Prop} (hm : Ret m g0 g W Q)
+    (hf : ∀ a g1, Keep g0 g1 W → g.re ≤ g1.re → Q a g1 → Ret (f a) g0 g1 W' R) : Ret (m >>= f) g0 g W' R := by
+  obtain ⟨a, g1, e1, K1, l1, q1⟩ := hm
+  obtain ⟨b, g2, e2, K2, l2, q2⟩ := hf a g1 K1 l1 q1
+  refine ⟨b, g2, ?_, K2, Nat.le_trans l1 l2, q2⟩
+  show (m g).bind (fun p => f p.1 p.2) = some (b, g2)
+  rw [e1]; exact e2
+
+/-- A step whose result is known. -/
+theorem Ret.step {α β : Type} {x : CM TM α} {f : α → CM TM β} {g0 g g1 : Gen TM} {W : List Nat}
+    {R : β → Gen TM → Prop} {a : α} (h : x g = some (a, g1)) (hre : g.re ≤ g1.re) (hf : Ret (f a) g0 g1 W R) :
+    Ret (x >>= f) g0 g W R := by
+  obtain ⟨b, g2, e2, K2, l2, q2⟩ := hf
+  exact ⟨b, g2, (bindC_eq h).trans e2, K2, Nat.le_trans hre l2, q2⟩
+
+/-- A block of the first state that the frame keeps is read as it was. -/
+theorem Ret.blobAt {g0 g : Gen TM} {W : List Nat} (K : Keep g0 g W) {x : Nat} {b : Blob} (hx : x < g0.bo)
+    (hW : x ∉ W) (hb : HoonMap.get g0.blocks x = some b) :
+    Ret (blobAt x : CM TM Blob) g0 g W (fun a g' => a = b ∧ g' = g) := by
+  refine ⟨b, g, ?_, K, Nat.le_refl _, rfl, rfl⟩
+  show (HoonMap.get g.blocks x).map (fun b => (b, g)) = some (b, g)
+  rw [K.blk x hx hW, hb]; rfl
+
+theorem Ret.get {g0 g : Gen TM} {W : List Nat} (K : Keep g0 g W) :
+    Ret (get : CM TM (Gen TM)) g0 g W (fun a g' => a = g ∧ g' = g) :=
+  ⟨g, g, rfl, K, Nat.le_refl _, rfl, rfl⟩
+
+/-! ### The tries of the tops -/
+
+/-- A property of needs that goes from a `%pair` and from a `%both` to the two halves holds of every part that the
+cut of a need with it hands on. -/
+theorem cutTops_all (sur : NeedOrd) (k : Sock) (Pr : Need → Prop)
+    (hp : ∀ h t, Pr (Need.pair h t) → Pr h ∧ Pr t) (hb : ∀ r h t, Pr (Need.both r h t) → Pr h ∧ Pr t) :
+    ∀ (ned : Need) (node pre : Nat), Pr ned → ∀ p ∈ cutTops sur k ned node pre, Pr p.2
+  | Need.none, node, pre => fun _ p hp' => by rw [cutTops] at hp'; cases hp'
+  | Need.lax _ _ _ _, node, pre => fun _ p hp' => by rw [cutTops] at hp'; cases hp'
+  | Need.this r, node, pre => fun h0 p hp' => by
+    rw [cutTops] at hp'
+    by_cases htop : node ≠ 0 ∧ pre = 1
+    · rw [if_pos htop] at hp'; rw [List.mem_singleton.1 hp']; exact h0
+    · rw [if_neg htop] at hp'; cases hp'
+  | Need.pair h t, node, pre => fun h0 p hp' => by
+    rw [cutTops] at hp'
+    by_cases htop : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
+    · rw [if_pos htop] at hp'; rw [List.mem_singleton.1 hp']; exact h0
+    · rw [if_neg htop] at hp'
+      rcases List.mem_append.1 hp' with h1 | h1
+      · exact cutTops_all sur k Pr hp hb h _ _ (hp h t h0).1 p h1
+      · exact cutTops_all sur k Pr hp hb t _ _ (hp h t h0).2 p h1
+  | Need.both r h t, node, pre => fun h0 p hp' => by
+    rw [cutTops] at hp'
+    by_cases htop : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
+    · rw [if_pos htop] at hp'; rw [List.mem_singleton.1 hp']; exact h0
+    · rw [if_neg htop] at hp'
+      rcases List.mem_append.1 hp' with h1 | h1
+      · exact cutTops_all sur k Pr hp hb h _ _ (hb r h t h0).1 p h1
+      · exact cutTops_all sur k Pr hp hb t _ _ (hb r h t h0).2 p h1
+
+/-- **The tries of `+soft-emit`**: the need of each is a `%pair` with no `%lax`, of a normal shape, and names
+registers below the first `re-gen`. -/
+theorem tries_facts {g : Gen TM} {o : Nat} {e : SoftCall} (H : RetPre g o e) {axs : List (Nat × Nat)}
+    (hax : softAxes e.ned 1 [] = some axs) {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
+    (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) g = some ((opsC, topsC), g1)) :
+    ∀ q ∈ softTriesP topsC, noLax q.2.2 = true ∧ OrdN (needToOrd q.2.2) ∧ (∃ h t, q.2.2 = Need.pair h t) ∧
+      ∀ x ∈ flattenNeed q.2.2, x < g.re := by
+  intro q hq
+  rw [softTriesP_eq] at hq
+  obtain ⟨t0, ht0, e0⟩ := List.mem_filterMap.1 hq
+  obtain ⟨a0, r0, n0⟩ := t0
+  have hT := softCutsM_tops axs e.sur e.b.less e.req.reverse [] [] ([], []) g g1 opsC topsC hc
+  have hm : (a0, n0) ∈ e.req.reverse.flatMap (reqTops e.sur e.b.less) := by
+    have hm' : (a0, n0) ∈ topsC.map fun t => (t.1, t.2.2) := List.mem_map.2 ⟨(a0, r0, n0), ht0, rfl⟩
+    rw [hT] at hm'
+    simpa using hm'
+  obtain ⟨rq, hrq, hin⟩ := List.mem_flatMap.1 hm
+  have hrq' : rq ∈ e.req := List.mem_reverse.1 hrq
+  have hP : noLax n0 = true ∧ NormT n0 ∧ ∀ x ∈ flattenNeed n0, x < g.re :=
+    cutTops_all e.sur e.b.less (fun n => noLax n = true ∧ NormT n ∧ ∀ x ∈ flattenNeed n, x < g.re)
+      (fun h t hh => by
+        obtain ⟨a, b, c⟩ := hh
+        simp only [noLax, Bool.and_eq_true] at a
+        have b' : ¬(h = Need.none ∧ t = Need.none) ∧ NormT h ∧ NormT t := b
+        exact ⟨⟨a.1, b'.2.1, fun x hx => c x (by simp [flattenNeed, hx])⟩,
+          ⟨a.2, b'.2.2, fun x hx => c x (by simp [flattenNeed, hx])⟩⟩)
+      (fun r h t hh => by
+        obtain ⟨a, b, c⟩ := hh
+        simp only [noLax, Bool.and_eq_true] at a
+        have b' : ¬(h = Need.none ∧ t = Need.none) ∧ NormT h ∧ NormT t := b
+        exact ⟨⟨a.1, b'.2.1, fun x hx => c x (by simp [flattenNeed, hx])⟩,
+          ⟨a.2, b'.2.2, fun x hx => c x (by simp [flattenNeed, hx])⟩⟩)
+      rq.2.1 rq.2.2.1 rq.2.2.2
+      ⟨softFits_noLax axs _ _ _ _ (H.fits axs hax rq hrq'), H.norm rq hrq', H.regs rq hrq'⟩ (a0, n0) hin
+  obtain ⟨p1, p2, p3⟩ := hP
+  cases n0 with
+  | none => simp [topTryS] at e0
+  | this d => simp [topTryS] at e0
+  | lax a b c d => simp [topTryS] at e0
+  | pair h t =>
+    have e1 : (a0, r0, Need.pair h t) = q := Option.some.inj e0
+    subst e1
+    exact ⟨p1, NormT.ord p2, ⟨h, t, rfl⟩, p3⟩
+  | both d h t =>
+    have e1 : (a0, r0, Need.pair h t) = q := Option.some.inj e0
+    subst e1
+    have p2' : ¬(h = Need.none ∧ t = Need.none) ∧ NormT h ∧ NormT t := p2
+    refine ⟨?_, NormT.ord (n := Need.pair h t) p2', ⟨h, t, rfl⟩, fun x hx => p3 x (List.mem_cons_of_mem _ hx)⟩
+    simp only [noLax, Bool.and_eq_true] at p1 ⊢
+    exact p1
+
+/-- **The free path of the tries returns** (`+mono-try-call` of each try, back to front). -/
+theorem monoTries_ret {g0 : Gen TM} {W : List Nat} (fail N : Nat) : ∀ (tries : List (Nat × Nat × Need))
+    (nxt : Nat) (g : Gen TM), Keep g0 g W → N ≤ g.re →
+    (∀ q ∈ tries, noLax q.2.2 = true ∧ (∃ h t, q.2.2 = Need.pair h t) ∧ ∀ x ∈ flattenNeed q.2.2, x < N) →
+    Ret (tries.foldlM (fun nxt (q : Nat × Nat × Need) => monoTryCall q.2.2 nxt q.2.1 fail) nxt : CM TM Nat)
+      g0 g W (fun _ _ => True) := by
+  intro tries
+  induction tries with
+  | nil => intro nxt g K _ _; exact Ret.pure K _ trivial
+  | cons q tries ih =>
+    intro nxt g K hN hq
+    rw [List.foldlM_cons]
+    obtain ⟨h1, h2, h3⟩ := hq q List.mem_cons_self
+    refine Ret.bind (monoTryLoop_ret fail q.2.2 q.2.1 nxt g K h1
+      (fun x hx => Nat.lt_of_lt_of_le (h3 x hx) hN) (Or.inr h2)) (fun n g1 K1 l1 _ => ?_)
+    exact ih n g1 K1 (Nat.le_trans hN l1) (fun q' hq' => hq q' (List.mem_cons_of_mem _ hq'))
+
+/-! ### The `%mean` branch -/
+
+/-- **The `%mean` branch of `+soft-emit` returns**: the prologue block and the epilogue block are read before
+they are written. -/
+theorem softEmitMean_ret {g0 g : Gen TM} {e : SoftCall} {o : Nat} (H : RetPre g0 o e) (hk : e.kin = 2)
+    (K : Keep g0 g []) (flag : Nat → CM TM Nat)
+    (hflag : ∀ fail g1, Keep g0 g1 [e.plain] →
+      Ret (flag fail) g0 g1 [e.head, e.last, e.plain] (fun _ _ => True))
+    (wal : List SoftWalk) (kon : List Pole) (rub : Nat)
+    (hw : ∀ j ∈ wal, noLax j.2.1 = true ∧ j.2.2.1 ≠ Sock.void) :
+    Ret (softEmitMean e.aux e.out e.plain flag wal kon rub : CM TM Unit) g0 g
+      (e.head :: e.last :: e.plain :: (e.aux.map (·.1)).toList) (fun _ _ => True) := by
+  obtain ⟨ep, body, pla, epi, haux, hpla, hpp, hpf, hepi, hep, hef, hel, hlt, hn1, hn2, hn3⟩ := H.k2 hk
+  rw [haux]
+  show Ret (softEmitMean (some (ep, body)) e.out e.plain flag wal kon rub : CM TM Unit) g0 g
+    [e.head, e.last, e.plain, ep] (fun _ _ => True)
+  unfold Comp.softEmitMean
+  dsimp only
+  refine Ret.bindW (Ret.re K) (fun rum g1 K1 _ _ => ?_)
+  refine Ret.bindW (Ret.emit K1 _) (fun join g2 K2 _ _ => ?_)
+  refine Ret.bindW (Ret.emit K2 _) (fun fail0 g3 K3 _ _ => ?_)
+  refine Ret.bindW (softWalksM_ret wal fail0 g3 K3 hw) (fun fail g4 K4 _ _ => ?_)
+  refine Ret.bindW (Ret.blobAt K4 H.lab.2.1 (by simp) hpla) (fun pla' g5 K5 _ q => ?_)
+  obtain ⟨rfl, rfl⟩ := q
+  rw [if_neg (by simp [hpp, hpf])]
+  have K5' : Keep g0 g5 [e.plain] := K4.mono (by simp)
+  refine Ret.bindW (Ret.emir K5' e.plain (by simp) _) (fun _ g6 K6 _ _ => ?_)
+  refine Ret.bindW (hflag fail g6 K6) (fun f g7 K7 _ _ => ?_)
+  refine Ret.bindW (Ret.blobAt K7 hlt (by simp [hn1, hn2, hn3]) hepi) (fun epi' g8 K8 _ q => ?_)
+  obtain ⟨rfl, rfl⟩ := q
+  rw [if_neg (by simp [hep, hef]), if_neg (by simp [hel])]
+  have K9 : Keep g0 g8 [e.head, e.last, e.plain, ep] := K7.mono (fun x hx => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
+    rcases hx with h | h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr (Or.inl h)))
+  refine Ret.bind (Ret.emit K9 _) (fun epa g9 K10 _ _ => ?_)
+  refine Ret.bind (Ret.emit K10 _) (fun epb g10 K11 _ _ => ?_)
+  exact (Ret.emir K11 ep (by simp) _).post (fun _ _ _ _ => trivial)
 
 end Formalization.SkaModel.RunSpec
