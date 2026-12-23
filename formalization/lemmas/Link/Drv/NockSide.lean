@@ -31,6 +31,10 @@ From the first two, **`HLeafHit` and `HLeafMiss` of `closing` are theorems** (`l
 is `INHit` at the classes of `sccs0` (`hitX`).  **`closingX_nock`**: `closingX_run` with these three discharged; the
 hypotheses left on the Nock's side are `INHit` (the link of one arm at a hit) and `BodyLink`.
 
+`Q` is a relation between the cache a step enters with and the cache it leaves (any reflexive one): `NSccX` and
+`NLeafX` carry it, so that what the passes of a class prove of the fields the driver's model does not read (`mono`
+as it was, `inl` by `+inlined` at the members compiled: `InlOrder.lean`) comes out of the induction at the root.
+
 `leafMissX` needs no reachability: `NSccX` itself says that `sccs0` has the class.  The reachability is used once,
 in `hitX`, by `sccsHitX`: a bell that the root reaches by asks is a key of `sccs0` (`SccsOK.closed`, from the key
 of the root), its entry is the class the driver's table reads (`sccX`), and it is a member of it.
@@ -206,18 +210,18 @@ abbrev KX (sccs0 : FinMap Bell (FinMap Bell Unit)) : Type := {c : CacheX // c.sc
 noncomputable def coX (sccs0 : FinMap Bell (FinMap Bell Unit)) (c : KX sccs0) : Drv.Cache := cacheOf c.1
 
 /-- **`NScc` on `CacheX`**: the Nock of `+compile-scc-in` of the class of `x`, from the cache `c` to the cache `c'`. -/
-def NSccX (lib : Lib) (fin lsN jhN outC : Noun) (sccs0 : FinMap Bell (FinMap Bell Unit)) (c : KX sccs0) (x : Bell)
+def NSccX (Q : CacheX → CacheX → Prop) (lib : Lib) (fin lsN jhN outC : Noun) (sccs0 : FinMap Bell (FinMap Bell Unit)) (c : KX sccs0) (x : Bell)
     (c' : KX sccs0) : Prop :=
   ∃ (sc : FinMap Bell Unit) (m : FinMap Bell (Straight TM)),
-    Treap.get sccs0 x = some sc ∧ x ∈ tapKeys sc ∧ SccMapOf m sc c'.1.nary ∧
+    Treap.get sccs0 x = some sc ∧ x ∈ tapKeys sc ∧ SccMapOf m sc c'.1.nary ∧ Q c.1 c'.1 ∧
     ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C fin (C (C (FinMap.setNoun sc) (C lsN (C jhN (Frame.cacheNoun c.1)))) outC)) fin =
         some (Tone.zero (C (FinMap.toNoun Straight.toNoun m) (Frame.cacheNoun c'.1)))
 
 /-- **`NLeaf` on `CacheX`**: the Nock of `+callee-compiled` of `k` in a door whose `cache.gen` is `c`. -/
-def NLeafX (lib : Lib) (fcc : Noun) (D : Noun → Prop) (callsN outC lsN jhN : Noun)
+def NLeafX (Q : CacheX → CacheX → Prop) (lib : Lib) (fcc : Noun) (D : Noun → Prop) (callsN outC lsN jhN : Noun)
     (sccs0 : FinMap Bell (FinMap Bell Unit)) (c : KX sccs0) (k : Bell) (nd : NeedOrd) (c' : KX sccs0) : Prop :=
-  ∀ (bat pay fr' : Noun) (g : Gen (TreapMap mugF)),
+  Q c.1 c'.1 ∧ ∀ (bat pay fr' : Noun) (g : Gen (TreapMap mugF)),
     D (C bat (C (genNoun g (C (Frame.cacheNoun c.1) fr')) pay)) → g.drop = false →
     slot? 262143 pay = some layer2 → slot? 107 pay = some callsN → slot? 7 pay = some outC →
     slot? 26 pay = some lsN → slot? 54 pay = some jhN →
@@ -227,13 +231,14 @@ def NLeafX (lib : Lib) (fcc : Noun) (D : Noun → Prop) (callsN outC lsN jhN : N
 
 section Side
 
-variable {lib : Lib} {fcc fso fin : Noun} {D Dso : Noun → Prop} {callsN outC lsN jhN : Noun}
+variable {Q : CacheX → CacheX → Prop} {lib : Lib} {fcc fso fin : Noun} {D Dso : Noun → Prop} {callsN outC lsN jhN : Noun}
   {sccs0 : FinMap Bell (FinMap Bell Unit)}
 
 /-- **`HLeafHit` is a theorem** (Hoon 4592). -/
-theorem leafHitX (hcc : CCLink lib fcc fso fin D) (c : KX sccs0) (k : Bell) (s : Straight TM)
+theorem leafHitX (hQ : ∀ c, Q c c) (hcc : CCLink lib fcc fso fin D) (c : KX sccs0) (k : Bell) (s : Straight TM)
     (hg : Drv.get (coX sccs0 c).nary k = some s) :
-    NLeafX lib fcc D callsN outC lsN jhN sccs0 c k s.need c := by
+    NLeafX Q lib fcc D callsN outC lsN jhN sccs0 c k s.need c := by
+  refine ⟨hQ c.1, ?_⟩
   intro bat pay fr' g hD hrun hl2 hcalls hout hls hjh gul tr
   have hg' : Treap.get c.1.nary k = some s := (get_tap c.1.nary k).symm.trans hg
   obtain ⟨c', asks, -, -, ⟨h1, -⟩, hr⟩ := hcc bat pay fr' g c.1 hD (Treap.empty : FinMap Bell Unit)
@@ -249,10 +254,11 @@ theorem leafHitX (hcc : CCLink lib fcc fso fin D) (c : KX sccs0) (k : Bell) (s :
 is `NSccX`, and the read of the straight is in the map returned. -/
 theorem leafMissX (hcc : CCLink lib fcc fso fin D) (hso : SOLink lib fso Dso) (hDso : Dso outC)
     (hl2o : slot? 65535 outC = some layer2) (k : Bell) (c c' : KX sccs0) (s : Straight TM)
-    (hg : Drv.get (coX sccs0 c).nary k = Option.none) (hN : NSccX lib fin lsN jhN outC sccs0 c k c')
+    (hg : Drv.get (coX sccs0 c).nary k = Option.none) (hN : NSccX Q lib fin lsN jhN outC sccs0 c k c')
     (hs : Drv.get (coX sccs0 c').nary k = some s) :
-    NLeafX lib fcc D callsN outC lsN jhN sccs0 c k s.need c' := by
-  obtain ⟨sc, m, hsc, hmem, hm, hin⟩ := hN
+    NLeafX Q lib fcc D callsN outC lsN jhN sccs0 c k s.need c' := by
+  obtain ⟨sc, m, hsc, hmem, hm, hq, hin⟩ := hN
+  refine ⟨hq, ?_⟩
   intro bat pay fr' g hD hrun hl2 hcalls hout hls hjh gul tr
   have hg' : Treap.get c.1.nary k = none := (get_tap c.1.nary k).symm.trans hg
   have hs' : Treap.get c'.1.nary k = some s := (get_tap c'.1.nary k).symm.trans hs
@@ -266,11 +272,12 @@ theorem leafMissX (hcc : CCLink lib fcc fso fin D) (hso : SOLink lib fso Dso) (h
   exact hr gul tr
 
 /-- **`HHit` from the link of `+compile-scc-in` at a hit**, at the classes that `sccs0` has. -/
-theorem hitX {T : Drv.Tab} {S : Bell → List Bell × List Bell} {func : Bell} (hin : INHit lib fin lsN jhN outC)
+theorem hitX {T : Drv.Tab} {S : Bell → List Bell × List Bell} {func : Bell} (hQ : ∀ c, Q c c)
+    (hin : INHit lib fin lsN jhN outC)
     (hcls : ∀ x, AskReach T S func x → ∃ sc, Treap.get sccs0 x = some sc ∧ (S x).1 = tapKeys sc ∧ x ∈ tapKeys sc)
     (x : Bell) (hx : AskReach T S func x) (c : KX sccs0)
     (hall : ((S x).1.all fun a => (Drv.get (coX sccs0 c).nary a).isSome) = true) :
-    NSccX lib fin lsN jhN outC sccs0 c x c := by
+    NSccX Q lib fin lsN jhN outC sccs0 c x c := by
   obtain ⟨sc, hsc, hS, hmem⟩ := hcls x hx
   rw [hS] at hall
   have hall' : ((tapKeys sc).all fun a => (Treap.get c.1.nary a).isSome) = true := by
@@ -279,7 +286,7 @@ theorem hitX {T : Drv.Tab} {S : Bell → List Bell × List Bell} {func : Bell} (
     funext a
     exact congrArg Option.isSome (get_tap c.1.nary a).symm
   obtain ⟨m, hm, hr⟩ := hin sc c.1 hall'
-  exact ⟨sc, m, hsc, hmem, hm, hr⟩
+  exact ⟨sc, m, hsc, hmem, hm, hQ c.1, hr⟩
 
 end Side
 
@@ -299,6 +306,7 @@ theorem closingX_nock {R : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R
     (hfm : func ∈ tapKeys scc)
     (hm : sccRunX sccFuelX L j c.sccs scc c.rest.inl func (cacheOf c) n = some (cm, log))
     (hkey : Treap.get c.sccs func = some scc)
+    {Q : CacheX → CacheX → Prop} (hQ : ∀ c, Q c c)
     {fcc fso fin : Noun} {D Dso : Noun → Prop} {callsN outC lsN jhN : Noun}
     (hcc : CCLink lib fcc fso fin D) (hso : SOLink lib fso Dso) (hDso : Dso outC)
     (hl2o : slot? 65535 outC = some layer2)
@@ -306,20 +314,20 @@ theorem closingX_nock {R : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R
     (HBody : ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
-        func (NSccX lib fin lsN jhN outC c.sccs) (NLeafX lib fcc D callsN outC lsN jhN c.sccs)) :
+        func (NSccX Q lib fin lsN jhN outC c.sccs) (NLeafX Q lib fcc D callsN outC lsN jhN c.sccs)) :
     ∃ (c' : CacheX) (m : FinMap Bell (Straight TM)), c'.sccs = c.sccs ∧ SccMapOf m scc c'.nary ∧
-      Reads (cacheOf c') cm ∧
+      Reads (cacheOf c') cm ∧ Q c c' ∧
       ∀ (gul : Noun) (tr : Trace),
         minkR lib gul tr (C fin (C (C (FinMap.setNoun scc) (C lsN (C jhN (Frame.cacheNoun c)))) outC)) fin =
           some (Tone.zero (C (FinMap.toNoun Straight.toNoun m) (Frame.cacheNoun c'))) := by
-  obtain ⟨c', ⟨sc, m, hsc, -, hmo, hr⟩, hRd⟩ := closingX_run (co := coX c.sccs)
-    (NScc := NSccX lib fin lsN jhN outC c.sccs) (NLeaf := NLeafX lib fcc D callsN outC lsN jhN c.sccs)
+  obtain ⟨c', ⟨sc, m, hsc, -, hmo, hq, hr⟩, hRd⟩ := closingX_run (co := coX c.sccs)
+    (NScc := NSccX Q lib fin lsN jhN outC c.sccs) (NLeaf := NLeafX Q lib fcc D callsN outC lsN jhN c.sccs)
     hI hcov hin hS hscc hinl hw hd hfm hm rfl rfl
-    (hitX HHit (fun x hx => sccsHitX hS hscc hkey (askReachX_creach hI hcov hin hS hscc hinl hx)))
-    (leafHitX hcc) (fun k _ => leafMissX hcc hso hDso hl2o k) HBody (⟨c, rfl⟩ : KX c.sccs) rfl
+    (hitX hQ HHit (fun x hx => sccsHitX hS hscc hkey (askReachX_creach hI hcov hin hS hscc hinl hx)))
+    (leafHitX hQ hcc) (fun k _ => leafMissX hcc hso hDso hl2o k) HBody (⟨c, rfl⟩ : KX c.sccs) rfl
   rw [hkey] at hsc
   cases hsc
-  exact ⟨c'.1, m, c'.2, hmo, hRd, hr⟩
+  exact ⟨c'.1, m, c'.2, hmo, hRd, hq, hr⟩
 
 end Formalization.Link
 
