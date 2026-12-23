@@ -25,6 +25,11 @@ HOON = os.path.join(FORM, '..', 'desk', 'lib', 'nock-compilation.hoon')
 
 # mold -> (Lean type, encoder as a format, simp lemmas that open the encoder)
 MOLDS = {
+    # `$need-inter2`, `$cape`: by their encoders, never opened (the trap of the collapse reads neither)
+    '[at=@ pre=@]': ('Nat × Nat', '(C (A {0}.1) (A {0}.2))', []),
+    '(unit @)': ('Option Nat', '(unitNoun A {})', ['unitNoun']),
+    'need-inter2': ('I2', '{}.toNoun', []),
+    'cape': ('Cape', '{}.toNoun', []),
     'need-ordered': ('NeedOrd', '{}.toNoun', ['NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
     'lay': ('Lay', '(layNoun {})', ['layNoun']),
     '?': ('Bool', '(flag {})', []),
@@ -77,7 +82,8 @@ DECS = {
 #   of another row, `{v}` a typed variable, `{gen}` the state where it is a part of the sample (the gate of a
 #   roll), `{door}` the core of the door with the state, `{door0}` the core of the door with a STALE state (the
 #   gate of a roll overwrites it by `=.  gen  gen-init`), `{gen1}` a state that is not read any more but of which
-#   the bell knows the mode (the `gen-init` of the roll's gate, seen from its trap), any other name an opaque noun; `res` = the mold of the
+#   the bell knows the mode (the `gen-init` of the roll's gate, seen from its trap), `{ctx}` the context of the
+#   gate for a trap OUTSIDE the door (no state: the statement has no `gen`), any other name an opaque noun; `res` = the mold of the
 #   product; `call` = the model call on the variables; `rec` (default True): the theorem is by the induction of
 #   the model (`fun_induction`), else the model `unfold` is opened.  The statement is the CALL FORM, with `gen`
 #   and the nouns quantified inside, so that an induction hypothesis serves at the `gen` an earlier call
@@ -140,6 +146,24 @@ SPEC = {
                   vars=[('axe', '@'), ('ned', 'need'), ('lop', '(list pole)')],
                   subj='C {fol} (C (C {axe} (C (C {ned} {lop}) {gen})) (C {row:s6/comp/$/sure-require-look/$} (C sur {door0})))'),
         hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+    # A LIBRARY LINK OF TRACK LIB CONSUMED END TO END (`peg`, by the registry): `+soft-rel`, an arm of the door
+    # that does not read `gen` (stated on any context the bell's knowledge fits).  `+gep` (bex, con, dis, met,
+    # rsh: not linked) rides as a hypothesis.
+    's6/comp/$/soft-rel/$': dict(partial=True, recursive=False, rename={'at': 'node'}, call='softRel node pre x',
+                                assume=['(h_gep : ∀ (c : Noun), slot? 31 ctx = some c → ∀ (a b : Nat) (r : Option Nat) (gul : Noun) (tr : Trace), gep a b = some r → '
+                                        'minkR lib gul tr (C {row:s6/gep/$} (C (C (A a) (A b)) c)) {row:s6/gep/$} = some (Tone.zero (unitNoun A r)))'],
+                                disch='first | omega | (exact gep_pos (by assumption))',
+                                hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+    # KIND (c), A LOOP THE MODEL WRITES WITH FUEL: the trap of `+inter2-collapse` (`|-  =/  new  (inter2-fix-round
+    # fix less)  ?:  =(new fix)  new  $(fix new)`) against `fixLoop less k fix`, where that returns.  A trap
+    # outside the door.  Its callee `+inter2-fix-round` (a trap through `+turn` and a `+roll`) has no link yet.
+    's6/inter2-collapse/$/^0/$': dict(
+        model='fixLoop', call='fixLoop less k fix', binders='(less : Cape) (k : Nat) (fix : I2)',
+        trap=dict(of='s6/inter2-collapse/$', res='need-inter2', vars=[('less', 'cape'), ('fix', 'need-inter2')],
+                  subj='C {fol} (C {fix} (C {row:s6/inter2-collapse/$} (C (C intr {less}) {ctx})))'),
+        assume=['(h_fix_round : ∀ (prev : I2) (less : Cape) (gul : Noun) (tr : Trace), '
+                'minkR lib gul tr (C {row:s6/inter2-fix-round/$} (C (C prev.toNoun less.toNoun) ctx)) {row:s6/inter2-fix-round/$} '
+                '= some (Tone.zero (fixRound less prev NeedOrd.none).toNoun))']),
     's6/comp/$/sure-require-look/$': dict(
         door=True, recursive=False, open='rw [sureRequireLook_eq]',
         roll=dict(gate='s6/comp/$/sure-require-look/$/^0/$', item='axe', acc=['ned', 'lop']),
@@ -148,7 +172,7 @@ SPEC = {
         hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 }
 IMPORTS = ['lemmas.Link.L2Base', 'lemmas.Link.Molds', 'lemmas.Link.MoldsGen', 'lemmas.Link.StdLib', 'lemmas.Link.Lib.All', 'lemmas.Link.ModelAux',
-           'lemmas.Run.Model.Ska.CompTop', 'lemmas.Compiler.Axes', 'lemmas.Hoon.Layer1', 'lemmas.Ska.Sock']
+           'lemmas.Run.Model.Ska.CompTop', 'lemmas.Run.Model.Ska.ShapeCollapse', 'lemmas.Run.Model.Ska.CollapseSpecSoft', 'lemmas.Compiler.Axes', 'lemmas.Hoon.Layer1', 'lemmas.Ska.Sock']
 # THE CALLEES OUTSIDE THE TABLE: an arm of the library with a link that stands (lemmas/Hoon), written once per
 # arm: the fact a caller's script needs, as tactic lines, `{j}` the callee's row in the caller's table.
 # It is the standing link moved to `minkR` on the formula `fol{j}` and to the model's own function.
@@ -186,13 +210,16 @@ if os.path.exists(REG):
         if _line.startswith('#') or '|' not in _line: continue
         _arm, _bat, _how, _text = [x.strip() for x in _line.split('|', 3)]
         if _how not in ('simp', 'rw'): sys.exit('registry.txt: simp or rw expected: ' + _line)
-        STDLEM[_bat] = {_how: _text}
+        STDLEM[_bat] = {_how: _text, 'reg': True}
         if _arm != '-': STDARMS.append(_arm)
 
 
 def camel(s):
     p = s.split('-')
     return p[0] + ''.join(x.capitalize() for x in p[1:])
+
+
+SAMPLE_TREE = {}      # the tree of a nested sample, by the arm's short name (filled by hoon_header)
 
 
 def hoon_header(arm):
@@ -209,10 +236,25 @@ def hoon_header(arm):
                         r = re.search(r'\^-\s+\[(.*) _gen\]', L[k])
                         if r:
                             res = ('gen', r.group(1)); break
-                        r = re.search(r'\^[-+]\s+(\([^)]*\)|\S+)', L[k]) or re.search(r'`([a-z?@-]+)`', L[k])
+                        r = re.search(r'\^[-+]\s+(\([^)]*\)|\[[^\]]*\]|\S+)', L[k]) or re.search(r'`([a-z?@-]+)`', L[k])
                         if r:
                             res = r.group(1); break
-                    if sam.startswith('['):
+                    if sam.startswith('[') and '[' in sam[1:-1]:
+                        # a nested sample (`[[at=@ pre=@] x=@]`): the faces in order, and the tree for the noun
+                        toks = re.findall(r'\[|\]|[a-z0-9-]*=(?:\([^)]*\)|[^\s\[\]]+)', sam)
+                        pos = [0]
+                        def tree():
+                            t = toks[pos[0]]; pos[0] += 1
+                            if t != '[': return tuple(t.split('=', 1))
+                            kids = []
+                            while toks[pos[0]] != ']': kids.append(tree())
+                            pos[0] += 1
+                            return kids
+                        tr = tree()
+                        flat = lambda t: [t] if isinstance(t, tuple) else [x for k in t for x in flat(k)]
+                        args = flat(tr)
+                        SAMPLE_TREE[arm] = tr
+                    elif sam.startswith('['):
                         args = [tuple(x.split('=', 1)) for x in re.findall(r'[a-z-]*=(?:\([^)]*\)|\S+)', sam[1:-1])]
                     else:
                         args = [tuple(sam.split('=', 1))]
@@ -339,11 +381,13 @@ def main():
             short = trap['of'][:-2].split('/')[-1] + '-' + trap.get('name', 'trap')
             args, res = list(trap['vars']), ('gen', trap['res'])
             tsub = parse_subj(trap['subj'])
-            dpath = subj_path(tsub, ('{door}', '{door0}'))
+            dpath = subj_path(tsub, ('{door}', '{door0}', '{ctx}'))
             stale = '{door0}' in subj_leaves(tsub)
-            if dpath is None: sys.exit('a trap outside the door: not generated yet (%s)' % arm)
+            if dpath is None: sys.exit('the subject template of %s names neither the door nor the context' % arm)
         else:
             args, res = hoon_header(short)
+            # a face that is a Lean keyword (`at`), or that the model names otherwise
+            args = [(sp.get('rename', {}).get(a, a), mo) for a, mo in args]
         model = sp.get('model', camel(short))
         tys = [MOLDS[mo] for (_, mo) in args]
         rty = MOLDS[res[1]] if isinstance(res, tuple) else MOLDS[res]
@@ -351,6 +395,12 @@ def main():
         binders = ' '.join('(%s : %s)' % (a, t[0]) for (a, _), t in zip(args, tys))
         ctx = DOOR_CTX if door else 'ctx'
         sample = sample_noun([t[1].format(a) for (a, _), t in zip(args, tys)])
+        if not trap and short in SAMPLE_TREE:
+            it = iter([t[1].format(a) for (a, _), t in zip(args, tys)])
+            def tnoun(t):
+                if isinstance(t, tuple): return next(it)
+                return sample_noun([tnoun(k) for k in t])
+            sample = tnoun(SAMPLE_TREE[short])
         if 'binders' in sp: binders = sp['binders']
         if 'sample' in sp: sample = sp['sample']
         call = '%s %s' % (model, ' '.join(a for a, _ in args))
@@ -362,12 +412,22 @@ def main():
             for s in t[2]:
                 if s not in simps: simps.append(s)
         # the callees with a standing link (lemmas/Link/StdLib.lean): their formula is read by its name
-        stdsimp = []; stdrw = []
+        stdsimp = []; stdrw = []; stdl2rw = []
         for cj, cbody in re.findall(r'^def fol(\d+) : Noun := (.*)$', links, re.M):
             sd = STDLEM.get(cbody.strip())
             if sd and int(cj) in called_rows(links, '%s.nomm' % q):
                 stdsimp += ['fol%s' % cj] + ([sd['simp']] if 'simp' in sd else [])
-                if 'rw' in sd: stdrw.append(sd['rw'])
+                if 'rw' in sd and sd.get('reg'):
+                    # a line of track LIB: the theorem's head, its side conditions closed AFTER the rewrite has
+                    # fixed the values (a `(by omega)` in the term would run before), by the line's own tactics,
+                    # then by the caller's (`disch` of SPEC)
+                    head = re.split(r' _| \(by ', sd['rw'])[0]
+                    tacs = re.findall(r'\(by ([^()]*(?:\([^()]*\)[^()]*)*)\)', sd['rw'])
+                    tl = []
+                    for x in tacs + ['assumption', '(simp [nock_exec, *]; done)'] + (['(%s)' % sp['disch']] if sp.get('disch') else []):
+                        if x not in tl: tl.append(x)
+                    stdl2rw.append('(l2_rw (%s) (first | %s))' % (head, ' | '.join(tl)))
+                elif 'rw' in sd: stdrw.append(sd['rw'])
         simps = ['%s.nomm' % q] + rownomm + folds + simps + sp.get('extra', []) + stdsimp + (DOOR_SIMPS if door else [])
         sl = ', '.join(simps)
         t = short.replace('-', '_')
@@ -396,7 +456,6 @@ def main():
         thms.append(thm)
         Gty = 'Gen (TreapMap Hoon.mugF)'
         if trap:
-            if not door: sys.exit('a trap outside the door: not generated yet (%s)' % arm)
             rec = trap.get('rec', True)
             # the mode of `gen` through the model, for `l2_drops` at the `gen` a call returned
             if sp.get('keeps'):
@@ -405,7 +464,7 @@ def main():
             xs = ['x_' + a for a, _ in args]
             vnames = [a for a, _ in args]
             special = {'{fol}': 'fol%d' % j, '{door}': ctx, '{door0}': '(C bat (C (genNoun g0 fr) pay))', '{gen}': '(genNoun g fr)',
-                       '{gen1}': '(genNoun g1 fr)'}
+                       '{gen1}': '(genNoun g1 fr)', '{ctx}': 'ctx'}
             if '{gen1}' in subj_leaves(tsub):
                 sp = dict(sp, hyps=sp.get('hyps', []) + ['(hg1 : g1.drop = false)'])
             def leaf(x):
@@ -420,7 +479,20 @@ def main():
                 if not x.startswith('{') and x not in nouns: nouns.append(x)
             subj = subj_text(tsub, leaf)
             dctx0 = special['{door0}'] if stale else ctx
-            out += ['l2_timed "%s" in' % arm,
+            if not door:
+                # A TRAP OUTSIDE THE DOOR (a pure arm's loop; the model may be a loop with fuel): no state
+                out += ['l2_timed "%s" in' % arm,
+                        '/-- **Layer two of the trap `%s` of `+%s`** (generated), in the call form: on its subject with the variables'
+                        % (trap.get('name', 'trap'), trap['of'][:-2].split('/')[-1]),
+                        '`%s` any nouns that are their encodings, where the model `%s` returns, the Nock of the pill returns its value. -/' % (' '.join(vnames), model),
+                        'theorem %s (lib : Lib) {ctx%s : Noun} %s%s :' % (thm, ''.join(' ' + n for n in nouns), binders, ''.join(' ' + h for h in sp.get('hyps', []))),
+                        '    ∀ (rs : %s) (%s : Noun),' % (rty[0], ' '.join(xs)),
+                        '      den st %s_ctxK ctx → %s = some rs →' % (t, call),
+                        '      %s →' % ' → '.join('%s = %s' % (x, ty[1].format(a)) for x, (a, _), ty in zip(xs, args, tys)),
+                        '      ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (%s) fol%d' % (subj, j),
+                        '        = some (Tone.zero %s) := by' % rty[1].format('rs')]
+            else:
+              out += ['l2_timed "%s" in' % arm,
                     '/-- **Layer two of the %s `%s` of `+%s`** (generated), in the call form: on its subject with the variables `%s`'
                     % ('trap' if rec else 'gate', trap.get('name', 'trap'), trap['of'][:-2].split('/')[-1], ' '.join(vnames)),
                     'any nouns that are their encodings, the Nock of the pill is `%s`. -/' % model,
@@ -459,7 +531,13 @@ def main():
                 decsimps += [x for x in ds if x not in decsimps]
         if trap:
             hx = ['hx_' + a for a, _ in args]
-            if rec:
+            if not door:
+                # the model's hypothesis in each case of the induction: no value (the fuel is out: no goal), a
+                # value (it is `rs`), or the next round (the induction hypothesis: `l2_rec`)
+                out += ['  fun_induction %s <;> intro rs %s hctx he %s gul tr <;> subst %s' % (call0, ' '.join(xs), ' '.join(hx), ' '.join(hx)),
+                        '  all_goals (try (simp only [Option.some.injEq, reduceCtorEq] at he))',
+                        '  all_goals (try subst he)']
+            elif rec:
                 out += ['  fun_induction %s <;> intro g rs %s hctx hrun he %s gul tr <;> subst %s' % (call0, ' '.join(xs), ' '.join(hx), ' '.join(hx))]
             else:
                 out += ['  intro g rs %s hctx hrun he %s gul tr; subst %s; unfold %s at he' % (' '.join(xs), ' '.join(hx), ' '.join(hx), model)]
@@ -478,7 +556,12 @@ def main():
         else:
             # `cases`: the model is a `match` on this argument with calls in a row inside a branch (the facts of
             # `l2_drops` are per branch, so the branches part before the hypotheses are opened)
-            out += ['  unfold %s; intros' % model + ('; cases %s' % sp['cases'] if 'cases' in sp else '')]
+            if sp.get('partial'):
+                # a partial model that is not recursive: its hypothesis is named and takes its branches with the
+                # run (`l2_split_sym at he`), a callee's value is opened when the run reads it (`l2_peek`)
+                out += ['  unfold %s; intro r he gul tr' % model]
+            else:
+                out += ['  unfold %s; intros' % model + ('; cases %s' % sp['cases'] if 'cases' in sp else '')]
         if door:
             # `gen` by its fields, the mode a constant: no `g.drop` is left to rewrite
             out += ['  all_goals (obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; dsimp only at hrun; subst hrun)',
@@ -495,8 +578,8 @@ def main():
                   '  all_goals (try contradiction)',
                   '  all_goals (try (obtain ⟨_, _, _⟩ := ‹Exists _›))',
                   '  all_goals (try l2_ih)',
-                  '  all_goals (try subst_vars)'] if sp.get('partial') else []) + [
-                '  all_goals (try l2_norm [%s])' % ex if not (sp.get('partial') or door) else None,
+                  '  all_goals (try subst_vars)'] if sp.get('partial') and sp.get('recursive', True) else []) + [
+                '  all_goals (try l2_norm [%s])' % ex if not (sp.get('partial') or door or trap) else None,
                 '  all_goals (try rw [%s_run lib _ _ (by den_fit)])' % t,
                 '  all_goals (try l2_simp [%s])' % sl,
 
@@ -515,12 +598,16 @@ def main():
             # a callee of this file: its fact on nouns, by `rw` (the side goals: the nouns are encodings)
             dd = 'simp [%s]' % ', '.join(decsimps + simps[1 + len(rownomm) + len(folds):])
             for x in stdrw: alts.append('(rw [%s])' % x)
+            alts += stdl2rw
             if trap:
                 encs_ = []
                 for ty in tys:
                     encs_ += [x for x in ty[2] if x not in encs_]
                 alts.append('(l2_rec (first | assumption | den_door | rfl | (simp [%s]; done)%s))' % (
                     ', '.join(encs_ + ['genNoun_fold', 'blob_fold']), ' | (%s)' % sp['disch'] if sp.get('disch') else ''))
+            if sp.get('assume') and not trap:
+                # a callee that rides as a hypothesis, where its model returned: by `rw`, the side goals in order
+                alts.append('(l2_rec (first | assumption | (simp [nock_exec, *]; done)%s))' % (' | (%s)' % sp['disch'] if sp.get('disch') else ''))
             if sp.get('roll'):
                 # THE ROLL OF A GATE OF THE ARM: `roll_l2` with the gate's theorem; the accumulator is value and `gen`
                 ro = sp['roll']; gsp = SPEC[ro['gate']]; gname = ro['gate'][:-2]
@@ -549,7 +636,10 @@ def main():
             # the Hoon recurses where the model does not (`$(a b, b a)`): layer one again
             if sp.get('again'): alts.append('(rw [%s_run lib _ _ (by den_fit)])' % t)
             # a test decided: in a gate whose model is not opened by cases, the model's own tests are settled with it
-            alts.append('(l2_split_sym at he)' if trap and not trap.get('rec', True) else 'l2_split_if')
+            if sp.get('partial') and not sp.get('recursive', True):
+                alts.append('((l2_split_sym at he) <;> (try l2_norm [%s]))' % ex)
+            else:
+                alts.append('(l2_split_sym at he)' if trap and not trap.get('rec', True) else 'l2_split_if')
             steps[i:i] = ['  l2_rounds %d (any_goals (first | %s))' % (sp.get('rounds', 40), ' | '.join(alts))]
         out += [x for x in steps if x is not None]
         # the fact of this arm for the callers after it in the file: on nouns that are encodings
@@ -559,6 +649,7 @@ def main():
             for ty in tys:
                 encs += [x for x in ty[2] if x not in encs]
             hy = sp.get('hyps', [])
+            if not door: continue       # a trap outside the door: its gate is not generated yet (no caller's form)
             use = '%s lib %s %s _ _ %s (by den_door) (by first | rfl | assumption) (by assumption) %s' % (
                 thm, ' '.join('_' for _ in args), ' '.join('(by first | assumption | (simp [nock_exec, *]; done)%s)' % (' | (%s)' % sp['disch'] if sp.get('disch') else '') for _ in hy),
                 ' '.join('_' for _ in args), ' '.join('(by first | rfl | (simp [%s]; done))' % ', '.join(encs + ['genNoun_fold', 'blob_fold']) for _ in args))
