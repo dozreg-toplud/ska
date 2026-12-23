@@ -242,6 +242,45 @@ theorem VwG.emitFin {s1 s0 : GenSf TM} {b : Blob} {E : List (LazyEnt LS)} {t : N
   · exact Or.inl a
   · cases hh
 
+/-- **`+emit` of the block `[~ [op]~ %hop out]` of one op that defines `pro`** (the block of `[%2 p q]`, of
+`[%12 p q]`: the form of `X` at `two_core`, `twelve_core`), toward a goal with the one register `pro` at the
+block `out`: the op names no proxy (`hid`), defines `pro`, and what it reads is of `sr`, the need handed back
+and the need that rides. -/
+theorem VwG.emitDef {s1 s0 : GenSf TM} {op : Pole} {out pro : Nat} {sr : List Nat}
+    (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond) (hso : s0.soft = s1.soft)
+    (hsp : s0.sofp = s1.sofp) (hbo : s0.g.bo = s1.g.bo) (hok0 : StOK s0) (hout : out < s0.g.bo)
+    (hid : renPole (unproxy s0.g.cond) op = op) (hdst : aliasDst op = some pro)
+    (hrd : ∀ x ∈ aliasReads op, x ∈ sr) :
+    VwG s1 (emitS s0 ⟨[], [op], Termin.hop (jmp0 out)⟩) [] out [pro] [] s0.g.bo sr := by
+  have hbl' : renBlob (unproxy s0.g.cond) ⟨[], [op], Termin.hop (jmp0 out)⟩ =
+      ⟨[], [op], Termin.hop (jmp0 out)⟩ := by
+    show (⟨[], [renPole (unproxy s0.g.cond) op], Termin.hop (renJmp (unproxy s0.g.cond) (jmp0 out))⟩ : Blob) = _
+    rw [hid]
+    rfl
+  refine VwG.emit hbl hc hso hsp hbo hok0 (by omega) ?_ ?_ ?_ ?_ ?_
+  · intro x hx
+    simp [finTargets, jmp0] at hx
+    rw [hx]; exact hout
+  · intro j hj
+    simp [getJmps, jmp0] at hj
+    rw [hj]
+  · rw [hbl']
+    intro i r hr _ _
+    rcases readAt_iff.1 hr with ⟨op', hop, h⟩ | ⟨-, h⟩
+    · rcases i with _ | i
+      · simp at hop
+        subst hop
+        exact hrd r h
+      · simp at hop
+    · simp [finRegs, Opt.jmpRegs, jmp0] at h
+  · intro x hx
+    simp [finTargets, jmp0] at hx
+    exact hx
+  · rw [hbl']
+    intro r hr hnd
+    have e : r = pro := by simpa using hr
+    exact absurd (by rw [e]; simp [blockDefs, hdst]) hnd
+
 /-- **Two steps in a row.** -/
 theorem VwG.then {sa s1 sb : GenSf TM} {Ea Em Eb : List (LazyEnt LS)} {ta tm tb : Nat} {ga gm gb : List Nat}
     (h1 : VwG sa s1 Ea ta ga Em tm gm) (h2 : VwG s1 sb Em tm gm Eb tb gb)
@@ -602,6 +641,8 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.VwN.pairTail
 #print axioms Formalization.SkaModel.Total.VwG.fresh
 #print axioms Formalization.SkaModel.Total.VwG.emit
+#print axioms Formalization.SkaModel.Total.VwG.emitFin
+#print axioms Formalization.SkaModel.Total.VwG.emitDef
 #print axioms Formalization.SkaModel.Total.VwG.pairTail
 #print axioms Formalization.SkaModel.Total.VwHG.toF
 #print axioms Formalization.SkaModel.Total.VwHG.emit

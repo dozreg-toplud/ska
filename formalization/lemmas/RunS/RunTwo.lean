@@ -367,8 +367,25 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         · omega
         · omega
         · rw [h]; exact Or.inr ⟨hpc, by simp [flattenNeed]⟩))
-    -- the form of the block `[~ [%nok ..]~ %hop out]`: NOT PAID YET (`VwG.emit`)
-    (fun hT _ _ => hT.g _ _ _ _ _ _ _ _), ?_, gb⟩
+    -- the form of the block `[~ [%nok ..]~ %hop out]` (`VwG.emitDef`): it reads the two new registers and
+    -- defines `pro`
+    (fun _ _ _ => by
+      rw [hs3]
+      exact Total.VwG.emitDef (s1 := s1) (s0 := reS (reS s1)) (sr := [s1.g.re + 1, s1.g.re]) rfl rfl rfl rfl rfl
+        (StOK_re (StOK_re hok)) hout
+        (renPole_id _ _ (fun x hx => by
+          simp [Opt.poleRegs] at hx
+          rcases hx with h | h | h
+          · rw [h]; exact unproxy_fix (cond_none_of_ge hok (Nat.le_refl _))
+          · rw [h]; exact unproxy_fix (cond_none_of_ge hok (Nat.le_succ _))
+          · rw [h]; exact unproxy_fix hpc))
+        rfl
+        (fun x hx => by
+          have h1 : s1.g.re ≠ pro := by omega
+          have h2 : s1.g.re + 1 ≠ pro := by omega
+          simp [Opt.aliasReads, Opt.aliasDst, Opt.poleRegs, List.erase_cons, h1, h2] at hx
+          simp only [List.mem_cons, List.mem_nil_iff, or_false]
+          omega)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.two
