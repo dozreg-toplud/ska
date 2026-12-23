@@ -46,11 +46,13 @@
 # molds-st.txt writes `TM` (see molds-k16.txt).
 's6/inlined/$': dict(model='inlinedStep', partial=True, recursive=False, door=False,
     imports=['lemmas.Link.Mold.Inlined', 'lemmas.Link.Drv.InlinedN'],
-    binders='(L : LongB FinMap) (fl : FinMap Bell (Bool × Bool)) (callm : FinMap Bell Noun) (rec : Bell → CacheX → Option (Nomm × CacheX)) (b : Bell) (c : CacheX)',
+    binders='{jetsN jhN : Noun} (L : Bake.LongB FinMap) (fl : FinMap Bell (Bool × Bool)) (callm : FinMap Bell Noun) (rec : Bell → CacheX → Option (Nomm × CacheX)) (b : Bell) (c : CacheX)',
     sample='(C b.toNoun (C (C (Frame.codeNoun fl L.code) (C jetsN (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code))) (C jhN (Frame.cacheNoun c))))',
-    call='inlinedStep (realOf L.code) (fun _ => false) (inlCallsF L.code (fun e => e.calls)) rec b c',
+    call='inlinedStep (Bake.realOf L.code) (fun _ => false) (inlCallsF L.code (fun e => e.calls)) rec b c',
     renc='(C ({0}).1.toNoun (SkaModel.Frame.cacheNoun ({0}).2))', rtype='Nomm × CacheX',
-    open='unfold inlinedStep; intro r he gul tr; cases hg : Ana.Treap.get c.rest.inl b <;> simp only [hg, realOf, Option.some.injEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he',
+    open='unfold inlinedStep; intro r he gul tr; cases hg : Ana.Treap.get c.rest.inl b <;> simp only [hg, Bake.realOf, Option.some.injEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he <;> (try subst he)',
+    # (track PS: `try subst he`: on a hit `he` is `(nm, c) = r`; with `r` left a variable the run ended at
+    # `nm.toNoun = r.1.toNoun ∧ ..` and `l2_peek` split `r.1` by the constructors of `nomm`, 14 goals)
     extra=['hg', 'setInl', 'getByB_l2', 'putByB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some'],
     alts=['(l2_rw (inl_gotCode_l2 lib) (first | assumption | (simp [nock_exec, *]; done)))'],
     hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)',

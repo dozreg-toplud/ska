@@ -196,6 +196,19 @@ elab "inl_one" : tactic => Lean.Elab.Tactic.withMainContext do
         ⟨h1, $c:ident⟩ | ⟨n, h1, $c:ident⟩ | ⟨n, l, r, h1, h2, $c:ident⟩ | ⟨n, r, h1, h2, $c:ident⟩ <;>
       (have h1u : FinMap.unMap (FinMap.toNoun (fun _ => A 0) $stx) = _ := h1) <;> simp only [h1, h1u])))
 
+/-! ## The gate: `nomm:(~(got by code.long-ska) b)` (Hoon 3340) on the code noun of the state -/
+
+open Formalization.Pill in
+/-- **`+got:by` on `code.long-ska`** at a bell with an entry: the entry `[nomm flags]`. -/
+theorem inl_gotCode_l2 (lib : Lib) (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (Bake.VarEntry FinMap))
+    (b : Bell) (e : Bake.VarEntry FinMap) (h : Treap.get code b = some e) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C by.got.battery (C b.toNoun (C by.battery (C (Frame.codeNoun fl code) layer2))))
+      by.got.battery = some (Tone.zero (C e.nomm.toNoun (Frame.flagsNoun (fl.1 b)))) :=
+  gotByB_l2 lib (fun x => x) _ b _ gul tr (by
+    show (code.1 b).map _ = _
+    rw [show code.1 b = some e from h]
+    rfl)
+
 end Formalization.Link
 
 #print axioms Formalization.Link.inlHotF_eq
@@ -205,3 +218,4 @@ end Formalization.Link
 #print axioms Formalization.Link.inl_setNoun_cases
 #print axioms Formalization.Link.inl_setNoun_cases4
 #print axioms Formalization.Link.inl_cacheNoun_eta
+#print axioms Formalization.Link.inl_gotCode_l2
