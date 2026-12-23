@@ -89,6 +89,9 @@ DOOR_HYPS = ['(hrun : g.drop = false)']
 # is about a `Gen` (the fact of a pure callee, the `.call` theorem) writes the type as `Gen (Compiler.TreapMap ..)`
 # and is left as it is.
 SF_SIMPS = ['liftS', 'genSfNoun', 'softFrame']
+# the budget of the script's tail on a goal that still holds a run, in thousands of heartbeats (`l2_tail`); the key
+# `tail` of an entry gives another
+TAIL_BUDGET = 25000
 def sfy(l):
     if 'Compiler.TreapMap' in l: return l
     l = l.replace('Gen (TreapMap Hoon.mugF)', 'GenSf (TreapMap Hoon.mugF)')
@@ -438,6 +441,7 @@ def camel(s):
 
 SAMPLE_TREE = {}      # the tree of a nested sample, by the arm's short name (filled by hoon_header)
 HEADER_LINE = {}      # the line of the `|=` of a gate header, by the name hoon_header was asked for
+HEADER_END = {}       # the last line of its sample (the `==` of a `|=  $:`; else the line of the `|=`)
 
 
 def _read_mold(s, i=0):
@@ -496,7 +500,16 @@ def hoon_header(arm):
     file) or the path of the dump (`s6/comp/$/run`: the first `++  run` AFTER `++  comp`, so that an arm of a core
     is not taken for an arm of the same name before it).  Read: `|=  face=mold`, `|=  [a=M b=N]` (nested cells
     too), `|=  $:  a=M` over lines up to `==`; then `^-  mold` (or `^-  $:  .. ==`) within three lines.  A mold is
-    read with its brackets balanced."""
+    read with its brackets balanced.
+    THE HEADER CASES OF RUN THREE (track PG):
+    (B) the cast is not within three lines (`+soft-cut`: `|=  $: .. ==`, pushes, `=*  res  $: .. ==`, `|-  ^-  [res
+        _gen]`): the lines after the sample are read on over comments, one-line pushes (`=/`, `=|`, `=.`) and mold
+        aliases (`=*  NAME  $: .. ==`, `=*  NAME  mold`) up to `|-  ^-  mold`; a cast that is an alias is its mold.
+    (C), (D) NO `|=` TO READ: a mold arm `+$  NAME` called as a gate, a wet gate `|*` (`+uni-ju`: `|*  a=(jug)`, `|*
+        b=_a`): `([], None)`.  The entry states such an arm by itself (`binders`, `sample`, `call`, `renc` / `rtype`;
+        a mold gate at its bunt: the key `bunt`); without them l2gen stops at the product.
+    An arm with NO SAMPLE that is no mold (`++  simple-next` / `^-  [next _gen]`, `+soft-done`) is no gate at all: its
+    subject is its core.  It is stated by a `trap` entry with `subj`, and this function is not asked."""
     L = open(HOON, encoding='utf8').read().split('\n')
     start = 0
     arm0 = arm
@@ -533,6 +546,25 @@ def hoon_header(arm):
                         r = re.search(r'\|=\([^ ]+ \^-\(', L[k])
                         if r:
                             res = _read_mold(L[k], r.end())[0]; break
+                    if res is None:
+                        # (B) the cast at the trap, behind pushes and mold aliases
+                        k = end + 1; alias = {}
+                        while k < min(len(L) - 1, end + 40):
+                            l = L[k].strip()
+                            if l == '' or l.startswith('::'): k += 1; continue
+                            ma = re.match(r'=\*\s+([a-z0-9-]+)\s*$', l)
+                            if ma and L[k + 1].strip().startswith('$:'):
+                                alias[ma.group(1)], k = _bucol(L, k + 1, L[k + 1].strip()); k += 1; continue
+                            ma = re.match(r'=\*\s+([a-z0-9-]+)\s\s+(\S.*)$', l)
+                            if ma: alias[ma.group(1)] = ma.group(2).split('  ::')[0].strip(); k += 1; continue
+                            if re.match(r'=[/|.]\s', l): k += 1; continue
+                            ma = re.match(r'\|-\s+\^-\s+(\S.*)$', l)
+                            if ma:
+                                c = ma.group(1).split('  ::')[0].strip()
+                                r = re.match(r'\[(.*) _gen\]$', c)
+                                body = r.group(1) if r else _read_mold(c)[0]
+                                res = ('gen', alias.get(body, body)) if r else alias.get(body, body)
+                            break
                     tr = _parse_sample(sam)
                     if isinstance(tr, list) and any(isinstance(x, list) for x in tr):
                         # a nested sample (`[[at=@ pre=@] x=@]`): the faces in order, and the tree for the noun
@@ -545,8 +577,14 @@ def hoon_header(arm):
                     lf = lambda t: ((t[0] or t[1]).replace('-', '_'), t[1]) if isinstance(t, tuple) else [lf(k) for k in t]
                     args = [lf(x) for x in args]
                     if arm in SAMPLE_TREE: SAMPLE_TREE[arm] = lf(SAMPLE_TREE[arm])
-                    HEADER_LINE[arm0] = j
+                    HEADER_LINE[arm0] = j; HEADER_END[arm0] = end
                     return args, res
+    # (C), (D): the arm is there and has no `|=`: a mold arm `+$`, a wet gate `|*`
+    for i, l in enumerate(L):
+        if i < start: continue
+        if re.match(r'\s*\+\$  ' + re.escape(arm) + r'(\s|$)', l): return [], None
+        if re.match(r'\s*\+\+  ' + re.escape(arm) + r'(\s|$)', l) and any(re.match(r'\s*(?:\+\+  \S+\s+)?\|\*\s', L[k]) for k in range(i, min(len(L), i + 4))):
+            return [], None
     sys.exit('no gate header for ' + arm)
 
 
@@ -569,10 +607,14 @@ def derive_trap(arm):
         return None
     if res is None: return None
     L = open(HOON, encoding='utf8').read().split('\n')
-    pushed = []; k = HEADER_LINE[gate] + 1; guard = False
+    pushed = []; k = HEADER_END[gate] + 1; guard = False
     while k < len(L):
         l = L[k].strip(); k += 1
         if l.startswith('^-') or l.startswith('::') or l == '': continue
+        # (track PG, run three) a mold alias pushes nothing: `=*  NAME  $: .. ==` (the lines up to `==`), `=*  NAME  mold`
+        if re.match(r'=\*\s+[a-z0-9-]+\s*$', l) and k < len(L) and L[k].strip().startswith('$:'):
+            while k < len(L) and L[k].strip() != '==': k += 1
+            k += 1; continue
         m1 = re.match(r'=\|\s+([a-z0-9-]+)=(\S.*?)\s*$', l)
         m2 = re.match(r'=/\s+([a-z0-9-]+)=(\([^)]*\)|\[[^\]]*\]|\S+)\s\s+(\S.*?)\s*$', l)
         if m1: pushed.append((m1.group(1).replace('-', '_'), m1.group(2), None))
@@ -811,16 +853,24 @@ def spin_alt(fo, F, sp, arms, door):
     door's own state is stale there, `{door0}`) and whose product is `[value gen]`: the state of the spin is `gen`, the
     invariant its mode.  `item`: the gate's variable that is the item (a list: the typed parts of a cell item); any
     other variable of the gate is a variable of the arm with the same name.  `hr` of `spin_l2`, that the model's spin
-    returns, is found among the hypotheses: it must stand as `spinT (fun p s => CALL p s) L g = some (R, g')`."""
+    returns, is found among the hypotheses: it must stand as `spinT (fun p s => CALL p s) L g = some (R, g')`.
+    `args=dict(VAR='LEAN TEXT')` as in `turn_alt` (run three; helper k9's first run, `+copy-lazy`: the gate's `idx` is
+    a map the arm builds).  A GATE ON `GenSf` (its model in `CMS`; the arm is then on `GenSf` too and its lines go
+    through `sfy`, which turns the state's type and noun): the invariant is the mode of `s.g`, kept by `drop_ofS`."""
     par = lambda t: '(%s)' % t if ' ' in t else t
     gsp = spec_of(fo['gate'], arms); gname = fo['gate'][:-2]
     gtrap = gsp['trap']
     if not gsp.get('door'): sys.exit('fold: spin_l2 is written for a gate of the door whose state is `gen` (%s is none)' % fo['gate'])
     gargs = list(gtrap['vars']); gmold = dict(gargs)
+    gms = model_sig(gsp['model']) if gsp.get('model') else None
+    gsf = bool(gsp.get('sf', bool(gms and 'CMS' in gms[1])))
     items = fo['item'] if isinstance(fo['item'], list) else [fo['item']]
     tup = lambda root, k, n: root if n == 1 else root + ''.join(['.2'] * k) + ('.1' if k < n - 1 else '')
     proj = {a: tup('p', k, len(items)) for k, a in enumerate(items)}
-    sub = lambda txt: re.sub(r"(?<![\w.])(%s)(?![\w'])" % '|'.join(re.escape(a) for a in proj), lambda m: '(%s)' % proj[m.group(1)] if '.' in proj[m.group(1)] else proj[m.group(1)], txt)
+    for a, t in fo.get('args', {}).items():
+        if a in proj or a not in gmold: sys.exit('fold: `args` names a variable of the gate %s that is no item (%s)' % (fo['gate'], a))
+        proj[a] = '(%s)' % t
+    sub = lambda txt: re.sub(r"(?<![\w.])(%s)(?![\w'])" % '|'.join(re.escape(a) for a in proj), lambda m: '(%s)' % proj[m.group(1)] if '.' in proj[m.group(1)] and not proj[m.group(1)].startswith('(') else proj[m.group(1)], txt)
     gcall = sub(gsp['call'])
     gres = mold(gtrap['res'])
     Gty_ = 'Gen (TreapMap Hoon.mugF)'
@@ -828,8 +878,8 @@ def spin_alt(fo, F, sp, arms, door):
     pn = sample_noun([mold(gmold[a])[1].format(proj[a] if '.' not in proj[a] else '(%s)' % proj[a]) for a in items])
     named = ['(pn := fun (p : %s) => %s)' % (pty, pn), '(pb := fun (y : %s) => %s)' % (gres[0], gres[1].format('y')),
              '(toN := fun (s : %s) => genNoun s fr)' % Gty_, '(gf := fun (p : %s) (s : %s) => (%s) s)' % (pty, Gty_, gcall),
-             '(I := fun s => s.drop = false)']
-    hI = "(intro p s r hi h; exact (drop_of (m := %s) h).trans hi)" % gcall
+             '(I := fun s => s.%sdrop = false)' % ('g.' if gsf else '')]
+    hI = "(intro p s r hi h; exact (%s (m := %s) h).trans hi)" % ('drop_ofS' if gsf else 'drop_of', gcall)
     gbind = [a for a, _ in gargs if a not in gtrap.get('fix', {})]
     ghy = []
     for h in gsp.get('hyps', []):
@@ -1112,6 +1162,7 @@ def main():
     rownomm = ['«row%d/».nomm' % r for r in rows]
     owner = []; prev_arm = None    # the arm of each item of `done`
     sf_from = None; sf_any = False
+    hg_any = []         # (track PG) not empty: a fact in the hg form was written (the import of its tactics)
     for arm in arms:
         if sf_from is not None:
             out[sf_from:] = [sfy(l) for l in out[sf_from:]]; sf_from = None
@@ -1150,6 +1201,9 @@ def main():
                 # a face that is a name of the theorem's own text (`r` is the model's value, `g` the door's `gen`):
                 # `r_` (found at `+forl`, whose sample `[r=@uvre o=@uwoo]` made `forl r o g = some r` ill-typed)
                 args = [(a + '_' if a in ('r', 'g', 'rs', 'gul', 'tr', 'lib', 'ctx', 'fr', 'bat', 'pay', 'st', 'he', 'hctx', 'hrun') else a, mo) for a, mo in args]
+        if res is None and 'renc' not in sp:
+            # (track PG, run three) a mold arm `+$`, a wet gate `|*`: there is no `|=` to read the sample and the cast of
+            sys.exit('%s: the arm has no `|=` header (a mold arm, a wet gate): its entry states it (`binders`, `sample`, `call`, `renc` / `rtype`)' % arm)
         model = sp.get('model', camel(short))
         if 'recursive' not in sp and not trap and not any(k in sp for k in ('open', 'opaque')) and model_recursive(model) is False:
             # the model does not name itself: there is no induction to run (`unfold`, as with `recursive=False`)
@@ -1379,6 +1433,25 @@ def main():
                 facts.append(STDFACT[cn].format(j=cj))
         decsimps = []; rwfacts = []
         callees = called_rows(links, '%s.nomm' % q)
+        hgm = None if door else next((m_ for m_ in (re.match(r'\(hg : ctx = C (\w+) \(C \((.*)\) (\w+)\)\)$', h) for h in sp.get('hyps', [])) if m_), None)
+        # the binder that is the model's state: `state=NAME` of the entry, else the last word of `call` where it is a
+        # binder of the entry that the state noun of `hg` names
+        hgs = None
+        if hgm and 'binders' in sp:
+            sb_ = sp.get('state', call0.split()[-1] if call0.split() else '')
+            tb_ = [(n_, t_.strip()) for grp, t_ in re.findall(r'\(([^:()]*) : ((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)', sp['binders']) for n_ in grp.split()]
+            if sb_ in dict(tb_) and re.search(r"(?<![\w.])%s(?![\w'])" % re.escape(sb_), hgm.group(2)):
+                hgs = (sb_, dict(tb_)[sb_])
+        def hgf(new, old):
+            # `new`: (the three lines of the fact with `{QS}` the binder of the state, `{QA}` its name, `{CTX}` the
+            # context; the callee's own normalization)
+            st_ = re.sub(r"(?<![\w.])%s(?![\w'])" % re.escape(hgs[0]), "sv'", hgm.group(2))
+            cx_ = '(C %s (C (%s) %s))' % (hgm.group(1), st_, hgm.group(3))
+            fill = lambda l: l.replace('{QS}', "(sv' : %s) " % hgs[1]).replace('{QA}', "sv' ").replace('{CTX}', cx_)
+            hn_ = new[0][0].split()[1]; hg_any.append(hn_)
+            nl = [fill(l) for l in new[0]] + ['l2_fields %s' % hn_] + new[1] + (['(try simp only [%s] at %s)' % (', '.join(xtra), hn_)] if xtra else [])
+            return (['(first'] + ['  | (' + nl[0]] + ['     ' + l for l in nl[1:-1]] + ['     ' + nl[-1] + ')']
+                    + ['  | (' + old[0]] + ['     ' + l for l in old[1:-1]] + ['     ' + old[-1] + '))'])
         kontuse = []
         for di_, (cj, hn, lines_, ds, nargs) in enumerate(done):
             if cj not in callees: continue
@@ -1388,7 +1461,15 @@ def main():
                 # a callee in the final-cache form: its `.l2k`, for a caller in the form (no other caller can use it)
                 if cache is not None: kontuse.append(nargs)
                 continue
-            if ds == 'typed': lines_ = lines_[3 if sf else 2 if cache is not None else 1 if door else 0]
+            # (track PG, run three) A CALLER IN THE hg FORM (no arm of the door by its entry; its context is the door's
+            # core by a hypothesis `(hg : ctx = C bat (C STATE pay))`: helper k3's soft arms, the arms of the shape walk)
+            # WHOSE MODEL HAS A STATE (`hgs`): the fact of a pure callee at the core with the state noun at ANY values
+            # of the model's state, so that it serves where the call stands (`+laze-sect` calls `+laze-side` after two
+            # `+id`).  The callee's context: `den_door_edit` (lemmas/Link/Pg/HgForm.lean), the caller's own context
+            # fact with the edited places unknown to the callee.  Where that fails (the callee's bell knows an edited
+            # place) the fact on the entry context is taken, as before
+            if ds == 'typed' and hgs: lines_ = hgf(lines_[4], lines_[0])
+            elif ds == 'typed': lines_ = lines_[3 if sf else 2 if cache is not None else 1 if door else 0]
             if ds == 'typed' or (isinstance(ds, list) and lines_):
                 # the fact on the caller's OWN context: where the callee is called on another one (an arm of the door
                 # calls an arm of the outer core at `slot? 31 ctx`) its `den_fit` fails, and the fact is not stated;
@@ -1508,8 +1589,10 @@ def main():
                 '  all_goals (try l2_norm [%s])' % ex if not (sp.get('partial') or door or trap) else None,
                 '  all_goals (try rw [%s_run lib _ _ (by den_fit)])' % t,
                 '  all_goals (try l2_simp [%s])' % sl,
-
-                '  all_goals (try (repeat\' split) <;> simp_all [%s])' % ', '.join(x for x in simps[1 + len(rownomm) + len(folds):]),
+                # THE TAIL: for what the loop leaves behind a finished run.  `l2_tail N` is `try` with a budget of N
+                # thousand heartbeats where the goal still holds a run (the loop stopped before its end): unbounded,
+                # `simp_all` took 14 GB there before any error message (lemmas/Link/L2Base.lean)
+                '  all_goals (l2_tail %d ((repeat\' split) <;> simp_all [%s]))' % (sp.get('tail', TAIL_BUDGET), ', '.join(x for x in simps[1 + len(rownomm) + len(folds):])),
                 '  all_goals (try grind)', '']
         steps = [x for x in steps if x is not None]
         if True:
@@ -1737,7 +1820,12 @@ def main():
             fs_ = ['have %s : ∀ (g\' : Gen (Compiler.TreapMap Hoon.mugF)) (ca\' so\' sp\' : Noun) %s, g\'.drop = false → ∀ (gul : Noun) (tr : Trace),' % (hn, binders),
                    '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (j, sample, sctx, j, rty[1].format('(' + call + ')')),
                    '    fun g\' ca\' so\' sp\' %s hd gul tr => %s lib (ctx := %s) (by den_door!) %s %s gul tr' % (' '.join(an), thm, sctx, ' '.join(an), ' '.join(others))] + norm
-            done.append((j, hn, (fl_, fd_, fk_, fs_), 'typed', len(args)))
+            # (track PG, run three) for a caller in the hg form (see `hgf` at the caller): `{QS}` the binder of the
+            # model's state, `{QA}` its name, `{CTX}` the door's core with the state noun at that binder
+            fh_ = (['have %s : ∀ {QS}%s (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (C %s {CTX})) fol%d' % (hn, binders, j, sample, j),
+                    '        = some (Tone.zero %s) :=' % rty[1].format('(' + call + ')'),
+                    '    fun {QA}%s gul tr => %s lib (ctx := {CTX}) (by subst hg; den_door_edit) %s %s gul tr' % (' '.join(an), thm, ' '.join(an), ' '.join(others).replace('(simp [nock_exec, *]', '(simp [slotLit, nock_exec, *]'))], norm)
+            done.append((j, hn, (fl_, fd_, fk_, fs_, fh_), 'typed', len(args)))
         elif not sp.get('partial'):
             # THE DECODER FORM, for a caller whose run may have opened the argument: on any nouns that ARE encodings
             # (`OrdIs x`), at the decoded values.  A face that the bell knows (`_fix`) is its constant, with no noun;
@@ -1773,6 +1861,7 @@ def main():
     out += ['', 'end Gen.%s' % table, 'end Link', 'end Formalization', '']
     # the modules of the molds that the arms of this table used
     mimp = ['import lemmas.Link.SfForm'] if sf_any else []        # the Lean side of the door on `GenSf`
+    if hg_any: mimp.append('import lemmas.Link.Pg.HgForm')      # (track PG) a callee's context after a state edit, for a caller in the hg form
     for k in MOLD_USED: mimp += ['import ' + m for m in MOLDTAB[k].get('imports', []) if 'import ' + m not in mimp and 'import ' + m not in out]
     k0 = max(i for i, l in enumerate(out[:40]) if l.startswith('import '))
     out[k0 + 1:k0 + 1] = mimp
