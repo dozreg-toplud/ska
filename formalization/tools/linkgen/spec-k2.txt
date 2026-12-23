@@ -56,25 +56,37 @@
 's6/laze-to-inter1/$': dict(model='lazeToI1', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1', 'lemmas.Link.Mold.Ways'],
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'], pre=['have h_turn := lazeWay_gate (S := S)', 'have h_ways := ways_triples (fun sur ents r he gul tr => «s6/ways-to-inter1».l2 lib (ctx := ctx) (by den_fit) sur ents hl2 r he gul tr)'],
     open='intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; have h := fun gul tr => h_ways ned lok (ents.map lazeWayEnt) r gul tr he; clear he h_ways', extra=['listNoun_lazeWay']),
+# (in a table after `+inter1-to-inter2` and `+lax-out`)
 's6/sure-of/$': dict(model='sureOfS', call='sureOfS sur.ned sur.lok less', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
-    open='intro r he gul tr; obtain ⟨ned, lok⟩ := sur; simp only [sureOfS, Option.map_eq_some_iff] at he; obtain ⟨⟨s, f⟩, hi, rfl⟩ := he; have h := fun gul tr => h_i12 _ _ _ gul tr hi; clear hi h_i12; simp only [inter1Noun, inter1Forks, I2.toNoun] at h', extra=['I2.sure', 'I2.toNoun'],
-    assume=['(h_i12 : ∀ (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace), i12 less intr = some r → '
-            'minkR lib gul tr (C {row:s6/inter1-to-inter2/$} (C (C (inter1Noun intr) less.toNoun) ctx)) {row:s6/inter1-to-inter2/$} = some (Tone.zero r.toNoun))']),
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'],
+    pre=['have h_i12 := fun (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace) (he : i12 less intr = some r) => «s6/inter1-to-inter2».l2 lib (ctx := ctx) (by den_fit) intr less hl2 hl1 r he gul tr'],
+    open='intro r he gul tr; obtain ⟨ned, lok⟩ := sur; simp only [sureOfS, Option.map_eq_some_iff] at he; obtain ⟨⟨s, f⟩, hi, rfl⟩ := he; have h := fun gul tr => h_i12 _ _ _ gul tr hi; clear hi h_i12; simp only [inter1Noun, inter1Forks, I2.toNoun] at h', extra=['I2.sure', 'I2.toNoun']),
+# (in a table after `+inter1-to-inter2`, `+lazy-to-inter1`, `+lax-out`; `h_col`: `+inter2-collapse` has no link yet)
 's6/shape-collapse/$': dict(model='shapeColT', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'],
+    pre=['have h_i12 := fun (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace) (he : i12 less intr = some r) => «s6/inter1-to-inter2».l2 lib (ctx := ctx) (by den_fit) intr less hl2 hl1 r he gul tr',
+         'have h_l2i := fun (laz : Lazy S) (r : I1 S) (gul : Noun) (tr : Trace) (he : l2i laz = some r) => «s6/lazy-to-inter1».l2 lib (ctx := ctx) (by den_fit) laz hl2 r he gul tr'],
     open='intro r he gul tr; simp only [shapeColT, shapeCol, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨i1, h1, i, h2, o, h3, rfl⟩ := he; have ha := fun gul tr => h_l2i _ _ gul tr h1; have hb := fun gul tr => h_i12 _ _ _ gul tr h2; have hc := fun gul tr => h_col _ _ _ _ gul tr h3; clear h1 h2 h3 h_l2i h_i12 h_col',
-    assume=['(h_l2i : ∀ (laz : Lazy S) (r : I1 S) (gul : Noun) (tr : Trace), l2i laz = some r → '
-            'minkR lib gul tr (C {row:s6/lazy-to-inter1/$} (C (lazyNoun laz) ctx)) {row:s6/lazy-to-inter1/$} = some (Tone.zero (inter1Noun r)))',
-            '(h_i12 : ∀ (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace), i12 less intr = some r → '
-            'minkR lib gul tr (C {row:s6/inter1-to-inter2/$} (C (C (inter1Noun intr) less.toNoun) ctx)) {row:s6/inter1-to-inter2/$} = some (Tone.zero r.toNoun))',
-            '(h_col : ∀ (fuel : Nat) (intr : I2) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace), inter2Collapse fuel intr less = some r → '
+    assume=['(h_col : ∀ (fuel : Nat) (intr : I2) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace), inter2Collapse fuel intr less = some r → '
             'minkR lib gul tr (C {row:s6/inter2-collapse/$} (C (C intr.toNoun less.toNoun) ctx)) {row:s6/inter2-collapse/$} = some (Tone.zero r.toNoun))']),
 # (`+need-ord-alloc-regs` has an entry and a link of its own, track PIL's; its fact is on the state before the call)
-# FOR THE TABLE `need-ord-alloc-regs`, `collapse-shape+`: `fol2` is `+shape-collapse` there; its text is one shared name
-# `xN`, for which the generator writes no `fol2_fold`, so the premise's formula is opened (`fol2` in `extra` and in `open`)
-'s6/comp/$/collapse-shape/$': dict(extra=['fol2'], model='collapseShapeS', door=True, recursive=False,
-    open='intro r he gul tr; obtain ⟨laz, ⟨args, th⟩⟩ := nex; by_cases ha : args = [] <;> simp only [collapseShapeS, ha, ne_eq, not_true_eq_false, not_false_eq_true, if_true, if_false, reduceCtorEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨o, h1, ⟨nf, g2⟩, h2, rfl⟩ := he; subst ha; have a1 := fun c hc gul tr => h_shape c hc laz less o gul tr h1; have a2 := fun gul tr => h_alloc o g g2 nf gul tr hrun h2; clear h_shape h_alloc h1 h2; simp only [fol2] at a1',
-    assume=['(h_shape : ∀ (c : Noun), slot? 7 pay = some c → ∀ (laz : Lazy S) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace), shapeColT laz less = some r → '
-            'minkR lib gul tr (C {row:s6/shape-collapse/$} (C (C (lazyNoun laz) less.toNoun) c)) {row:s6/shape-collapse/$} = some (Tone.zero r.toNoun))',
+# (in a table after `+shape-collapse`, with `+need-ord-alloc-regs` at layer one)  The link of `+shape-collapse` is used at
+# the part `c` at slot 7 of `pay`; its premise `h_col` stays, and `h_alloc` (`+need-ord-alloc-regs`, track PIL's entry) stays
+'s6/comp/$/collapse-shape/$': dict(model='collapseShapeS', door=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)'],
+    pre=['have h_part : ∀ c, slot? 7 pay = some c → den st shape_collapse_ctxK c ∧ slot? 65535 c = some Pill.layer2 ∧ slot? 131071 c = some Pill.layer1 := by',
+         '  intro c hc',
+         "  obtain ⟨c', hc', hd⟩ := slot_some_of_den (mkStore_ok _) (ax := 31) (by rfl) (by rfl) hctx",
+         '  rcases pay with _ | ⟨a, _ | ⟨b, c0⟩⟩',
+         '  · simp [nock_exec] at hc',
+         '  · simp [nock_exec] at hc',
+         "  · simp [nock_exec] at hc hc' hl1 hl2",
+         "    subst hc; subst hc'",
+         '    exact ⟨by den_fit, by simpa [nock_exec] using hl2, by simpa [nock_exec] using hl1⟩',
+         'have h_shape := fun (c : Noun) (hc : slot? 7 pay = some c) (laz : Lazy S) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace) (he : shapeColT laz less = some r) => «s6/shape-collapse».l2 lib (ctx := c) (h_part c hc).1 laz less (h_part c hc).2.1 (h_part c hc).2.2 (h_col c hc) r he gul tr'],
+    open='intro r he gul tr; obtain ⟨laz, ⟨args, th⟩⟩ := nex; by_cases ha : args = [] <;> simp only [collapseShapeS, ha, ne_eq, not_true_eq_false, not_false_eq_true, if_true, if_false, reduceCtorEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨o, h1, ⟨nf, g2⟩, h2, rfl⟩ := he; subst ha; have a1 := fun c hc gul tr => h_shape c hc laz less o gul tr h1; have a2 := fun gul tr => h_alloc o g g2 nf gul tr hrun h2; clear h_shape h_alloc h_part h_col h1 h2',
+    assume=['(h_col : ∀ (c : Noun), slot? 7 pay = some c → ∀ (fuel : Nat) (intr : I2) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace), inter2Collapse fuel intr less = some r → '
+            'minkR lib gul tr (C {row:s6/inter2-collapse/$} (C (C intr.toNoun less.toNoun) c)) {row:s6/inter2-collapse/$} = some (Tone.zero r.toNoun))',
             '(h_alloc : ∀ (ord : NeedOrd) (g g2 : Gen (TreapMap Hoon.mugF)) (nd : Need) (gul : Noun) (tr : Trace), g.drop = false → needOrdAllocRegs ord g = some (nd, g2) → '
             'minkR lib gul tr (C {row:s6/comp/$/need-ord-alloc-regs/$} (C ord.toNoun (C bat (C (genNoun g fr) pay)))) {row:s6/comp/$/need-ord-alloc-regs/$} = some (Tone.zero (C (needNoun nd) (genNoun g2 fr))))']),
 # the gate of its `+turn` calls `+need-to-ordered` (a link of the same table, before it) from a core of the context
@@ -89,21 +101,20 @@
          '  have h : nock (C nf (C (needNoun e.sure.ned) ctx)) nf = some (needToOrd e.sure.ned).toNoun := by rw [hnf, need_to_ordered_fol]; exact nock_of_minkR («s6/need-to-ordered».l2 lib (ctx := ctx) (by den_fit) e.sure.ned (A 0) [])',
          '  exact lazyWay_gate e (core := ctx) (t := C (A 1701736302) (A 0)) (by simp [nock_exec]) hz (by simp [nock_exec]) h'],
     open='intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; have h := fun gul tr => h_ways (needToOrd ned) lok (ents.map lazyWayEnt) r gul tr he; clear he h_ways'),
-# FOR THE TABLE `look-ord`, `axe-in-less-cape`, `inter1-to-inter2+` (L2 of the last alone: the first two are premises
-# here; `fol1` is `+axe-in-less-cape`).  The arm calls itself through the gate of its `+turn`: the induction is over
-# the forks (`I1.ind`), `forks_gate` makes the gate's link of the hypotheses
+# FOR A TABLE with the links of `+look-ord` and `+axe-in-less-cape` (entries at the end of this file).  The arm calls
+# itself through the gate of its `+turn`: the induction is over the forks (`I1.ind`), `forks_gate` makes the gate's
+# link of the hypotheses
 's6/inter1-to-inter2/$': dict(model='i12', call='i12 less intr', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
-    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'], extra=['silt_cs_ls', 'I2.toNoun', 'inter1Forks_list'],
-    pre=['have h_ax : ∀ (x : Nat), x ≠ 0 → ∀ (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A 1535) (C (A 0) (A 31)))) Pill.nhbb4dccd22cce)) (C (A x) (C s (C (C u less.toNoun) ctx)))) (C (A 8) (C (C (A 9) (C (A 1535) (C (A 0) (A 31)))) Pill.nhbb4dccd22cce)) = some (Tone.zero (flag (axeInCape x less))) := by',
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'], extra=['silt_cs_ls', 'I2.toNoun', 'inter1Forks_list'],
+    pre=['have h_look := fun (ned : NeedOrd) (lok : S) (r : NeedOrd) (gul : Noun) (tr : Trace) (he : lookOrd ned lok = some r) => «s6/look-ord».l2 lib (ctx := ctx) (by den_fit) (⟨ned, lok⟩ : SureO S) hl2 hl1 r he gul tr',
+         'simp only [sureONoun_mk] at h_look',
+         'obtain ⟨af, haf⟩ : ∃ af : Noun, af = st.env «s6/axe-in-less-cape/$».row.f := ⟨_, rfl⟩',
+         'have h_ax : ∀ (x : Nat), x ≠ 0 → ∀ (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A 1535) (C (A 0) (A 31)))) Pill.nhbb4dccd22cce)) (C (A x) (C s (C (C u less.toNoun) ctx)))) (C (A 8) (C (C (A 9) (C (A 1535) (C (A 0) (A 31)))) Pill.nhbb4dccd22cce)) = some (Tone.zero (flag (axeInCape x less))) := by',
          '  intro x hx s u gul tr',
-         '  have hz := slot_of_den (mkStore_ok _) hctx 1535 (C (A 8) (C (C (A 1) (C (A 0) (A 1))) (C (C (A 1) fol1) (C (A 0) (A 1))))) (by rfl) (by kernel_rfl)',
-         '  have h := nock_of_minkR (h_axe x less (axeInCape x less) (A 0) [] (by simp only [axeInLessCape, if_neg hx]))',
+         '  have hz := slot_of_den (mkStore_ok _) hctx 1535 (C (A 8) (C (C (A 1) (C (A 0) (A 1))) (C (C (A 1) af) (C (A 0) (A 1))))) (by rfl) (by rw [haf]; kernel_rfl)',
+         '  have h : nock (C af (C (C (A x) less.toNoun) ctx)) af = some (flag (axeInCape x less)) := by rw [haf, axe_in_less_cape_fol]; exact nock_of_minkR («s6/axe-in-less-cape».l2 lib (ctx := ctx) (by den_fit) x less hl1 (axeInCape x less) (by simp only [axeInLessCape, if_neg hx]) (A 0) [])',
          '  exact minkR_of_nock lib gul tr (less_gate (core := ctx) (t := C (A 0) (A 1)) (by simp [nock_exec]) hz (by simp [nock_exec]) h)'],
-    open='induction intr using I1.ind; rename_i ned lok fk ih; intro r he gul tr; simp only [i12, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨l, h1, s, h2, f, h3, rfl⟩ := he; obtain ⟨rfl, hnz⟩ := lokLess_tap h1; obtain ⟨hf, hm⟩ := i12Forks_eq h3; have a := fun gul tr => h_look ned _ s gul tr h2; have h_turn := forks_gate ih hm; have h_gate := fun x hx => h_ax x (hnz x hx); clear ih h1 h2 h3 hm h_look h_axe h_ax',
-    assume=['(h_look : ∀ (ned : NeedOrd) (lok : S) (r : NeedOrd) (gul : Noun) (tr : Trace), lookOrd ned lok = some r → '
-            'minkR lib gul tr (C {row:s6/look-ord/$} (C (C ned.toNoun (HoonSet.toNoun lok)) ctx)) {row:s6/look-ord/$} = some (Tone.zero r.toNoun))',
-            '(h_axe : ∀ (axe : Nat) (less : Cape) (r : Bool) (gul : Noun) (tr : Trace), axeInLessCape axe less = some r → '
-            'minkR lib gul tr (C {row:s6/axe-in-less-cape/$} (C (C (A axe) less.toNoun) ctx)) {row:s6/axe-in-less-cape/$} = some (Tone.zero (flag r)))']),
+    open='induction intr using I1.ind; rename_i ned lok fk ih; intro r he gul tr; simp only [i12, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨l, h1, s, h2, f, h3, rfl⟩ := he; obtain ⟨rfl, hnz⟩ := lokLess_tap h1; obtain ⟨hf, hm⟩ := i12Forks_eq h3; have a := fun gul tr => h_look ned _ s gul tr h2; have h_turn := forks_gate ih hm; have h_gate := fun x hx => h_ax x (hnz x hx); clear ih h1 h2 h3 hm h_look h_ax'),
 # FOR THE TABLE `from-sure`, `ent-ne`, `from+` (`fol0`, `fol1` are the first two; layer two for all three).  THE LOOK 0: `+peg` crashes there, the model's `pegF` returns: `hnz`
 's6/comp/$/from/$': dict(model='Lazy.fromL', partial=True, recursive=False,
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hnz : (∀ a ∈ HoonSet.toList laz.sure.lok, a ≠ 0) ∧ ∀ e ∈ laz.ents, ∀ a ∈ HoonSet.toList e.sure.lok, a ≠ 0)'],
@@ -115,8 +126,26 @@
          '  obtain ⟨y, hy, hz2⟩ := arm_of_den (mkStore_ok _) hctx 1 24061 (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0)))) (C (C (A 1) fol0) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 2057591729482588417786331557359459) (C (C (A 0) (A 524287)) (A 0))))) (C (A 0) (A 1)))))) (by rfl) (by rfl) (by kernel_rfl)',
          '  obtain rfl : ctx = y := by simpa [nock_exec] using hy',
          '  exact from_gate (core := ctx) (t1 := (C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0))))) (t2 := (C (A 0) (C (C (A 1701736302) (A 0)) (A 0)))) hs he (by simp [nock_exec]) hz1 (by simp [nock_exec]) (nock_of_minkR («s6/comp/$/ent-ne».l2 lib (ctx := ctx) (by den_fit) _ e2 he (A 0) [])) hz2 (by simp [nock_exec]) (nock_of_minkR (h_from_sure axe e.sure s2 (A 0) [] hs hz))']),
-# THE ONE TRY of a bell-keyed set (`molds-k2.txt`): needs a link of `~(rep by g)` and `~(rep in cs)` at `FinMap Bell`
-'s8/reverse-bell-graph/$': dict(model='reverseGraph', call='SkaModel.Jets.reverseGraph g', imports=['lemmas.Ska.PokeJets'], open='intro gul tr'),
+# THE BELL-KEYED GRAPH: `+rep:by` over the graph, its gate `+rep:in` over the callees, its gate `+put:ju`; TABLE inner
+# gate, gate, arm.  The models of the gates (`revPut`, `revStep`) and the folds as `foldlM`: lemmas/Link/Mold/BellGraph.lean.  `h_bunt`: the bunt
+# of `bell` in the inner gate's sample is made by the mold (`fol4` = `s9/bell/$`)
+'s8/reverse-bell-graph/$/^0/$/^0/$': dict(model='revPut', call='revPut m c acc', imports=['lemmas.Link.Mold.BellGraph'], extra=['putJu_bell'],
+    trap=dict(of='s8/reverse-bell-graph/$', name='put', rec=False, res='(jug bell bell)', vars=[('c', 'bell'), ('acc', '(jug bell bell)'), ('m', 'bell')],
+              subj='C {fol} (C (C {c} {acc}) (C {row:s8/reverse-bell-graph/$/^0/$} (C (C (C {m} cs0) acc0) (C {row:s8/reverse-bell-graph/$} (C g0 {ctx})))))'),
+    hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+'s8/reverse-bell-graph/$/^0/$': dict(model='revStep', call='revStep m cs acc', imports=['lemmas.Link.Mold.BellGraph'], extra=['revStep', 'fol4'],
+    trap=dict(of='s8/reverse-bell-graph/$', name='step', rec=False, res='(jug bell bell)', vars=[('m', 'bell'), ('cs', '(set bell)'), ('acc', '(jug bell bell)')],
+              subj='C {fol} (C (C (C {m} {cs}) {acc}) (C {row:s8/reverse-bell-graph/$} (C g0 {ctx})))'),
+    pre=['have hr := revStep_fold m cs acc',
+         'obtain ⟨z, hc, h11⟩ := arm_of_den (mkStore_ok _) hctx 15 11 sockArm (by rfl) (by rfl) (by kernel_rfl)',
+         "obtain ⟨z', hc', h10⟩ := arm_of_den (mkStore_ok _) hctx 15 10 capeArm (by rfl) (by rfl) (by kernel_rfl)",
+         "obtain ⟨y, hy, h_bunt⟩ := bell_bunt lib hc h11 hc' h10"],
+    fold=dict(thm='repIn_l2', gate='s8/reverse-bell-graph/$/^0/$/^0/$', item='c', acc=['acc']),
+    hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+'s8/reverse-bell-graph/$': dict(model='reverseGraph', call='SkaModel.Jets.reverseGraph g', imports=['lemmas.Link.Mold.BellGraph'],
+    open='have hr := reverseGraph_fold g; intro gul tr',
+    fold=dict(thm='repByT_l2', gate='s8/reverse-bell-graph/$/^0/$', item=['m', 'cs'], acc=['acc']),
+    hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
 # (the `--` at the end of an `open` hides the `; intros` that the generator puts after it: no goal is left)
 # `+from-sure`: the Nock proof stands (`lemmas/Link/Mold/FromSure.lean`, a port); THE LOOK 0 as in `+from`
 's6/comp/$/from-sure/$': dict(partial=True, recursive=False, imports=['lemmas.Link.Mold.FromSure'],
@@ -131,3 +160,28 @@
     pre=['obtain ⟨uf, huf⟩ : ∃ uf : Noun, uf = st.env «s6/uni-need-ord/$».row.f := ⟨_, rfl⟩',
          'have hu1 := slot_of_den (mkStore_ok _) hctx 1396 (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (A 1701736302) (A 0)) (C (A 1701736302) (A 0)))) (C (C (A 1) uf) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 31086843545587956346266414709) (C (C (A 0) (A 32767)) (A 0))))) (C (A 0) (A 1)))))) (by rfl) (by rw [huf]; kernel_rfl)',
          'have hu3 : ∀ a b : NeedOrd, nock (C uf (C (C a.toNoun b.toNoun) ctx)) uf = some (uniOrd a b).toNoun := fun a b => by rw [huf, uni_need_ord_fol]; exact nock_of_minkR («s6/uni-need-ord».l2 lib (ctx := ctx) (by den_fit) a b (A 0) [])']),
+# THE CALLEES OF `+inter1-to-inter2` (third task).  `+look-ord`: `%+  roll  (looks lok.sur)` over a pure gate whose trap
+# walks the axis.  TABLE `look-ord/$/^0/$/^0/$`, `look-ord/$/^0/$`, `looks`, `look-ord`.  The trap's model is `sureLook` in
+# the form `lookWalk` (`lookWalk_eq`); it returns at axis 0 where `+cap` crashes: `h0`, supplied by the gate's model (`lookStep` is `none` at 0)
+'s6/look-ord/$/^0/$/^0/$': dict(model='lookWalk', call='lookWalk axe new', imports=['lemmas.Link.Mold.Inter1'], extra=['ordRebuild', 'ordHalves', 'consOrd'],
+    trap=dict(of='s6/look-ord/$', name='walk', res='need-ordered', vars=[('axe', '@'), ('new', 'need-ordered')],
+              subj='C {fol} (C {row:s6/look-ord/$/^0/$} (C (C {axe} {new}) (C {row:s6/look-ord/$} (C sam {ctx}))))'),
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
+         'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption | (apply hmp; omega)',
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)']),
+'s6/look-ord/$/^0/$': dict(model='SkaModel.Comp.lookStep', call='SkaModel.Comp.lookStep new axe', partial=True,
+    trap=dict(of='s6/look-ord/$', name='step', rec=False, res='need-ordered', vars=[('axe', '@'), ('new', 'need-ordered')],
+              subj='C {fol} (C (C {axe} {new}) (C {row:s6/look-ord/$} (C sam {ctx})))'),
+    imports=['lemmas.Link.Mold.Inter1'], extra=['lookWalk_eq'], pre=['have h0 : ¬ axe = 0 := by rintro rfl; simp at he'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+'s6/look-ord/$': dict(call='lookOrd sur.ned sur.lok', partial=True, recursive=False,
+    fold=dict(thm='roll_l2', gate='s6/look-ord/$/^0/$', item='axe', acc=['new']),
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+# `+axe-in-less-cape`: `?<  =(0 axe)`, then the trap (its model returns at 0: `h0`, supplied by the gate's assertion)
+'s6/axe-in-less-cape/$/^0/$': dict(model='axeInCape', call='axeInCape axe less', trap=dict(res='?'),
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
+         'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption | (apply hmp; omega)',
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)']),
+'s6/axe-in-less-cape/$': dict(partial=True, recursive=False, hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
