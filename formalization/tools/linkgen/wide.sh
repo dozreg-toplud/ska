@@ -30,8 +30,10 @@
 # like every Gen/X*), with no manifest of the generated files, and builds its Store, Tree, Ok and Links.
 #
 # ENVIRONMENT
-#   WIDE_MEM      the cap of a build stage (default 24G; measured: STORE 11.0 GB, TREE 3.9 GB, OK 17.4 GB at 8 threads)
-#   WIDE_THREADS  LEAN_NUM_THREADS of the build (default 8)
+#   WIDE_MEM      the cap of a build stage (default 40G).  Measured on the second machine: the largest single
+#                 process is 10.9 GB in STORE, 4.2 GB in TREE, 17.3 GB in OK; with 6 threads under 22G two of the
+#                 16 row shards of OK were killed by the cap, so the cap goes with the threads
+#   WIDE_THREADS  LEAN_NUM_THREADS of the build, which is also how many files lake compiles at once (default 3)
 #   WIDE_TIMEOUT  seconds for one build stage (default 5000); a stage that times out is killed with its group
 #   WIDE_WRAP     a command `WRAP MEM CMD...` that runs CMD under the cap MEM, in place of this script's own
 #                 systemd scope (on the shared machine: K/tools/heavy.sh, which also takes a slot; it is the
@@ -39,7 +41,7 @@
 #   WIDE_SHARDS   "NT NR" (default "24 16": the shards of the table's tree and of the rows)
 #   WIDE_STAGES   the stages of `build` (default "BASE STORE TREE OK TABLE LINKS")
 #
-# TO REPEAT THE AUDIT FROM A CLEAN ARCHIVE (python3, elan's lake, 24 GB free; no other input):
+# TO REPEAT THE AUDIT FROM A CLEAN ARCHIVE (python3, elan's lake, 40 GB of memory; no other input):
 #     git archive HEAD formalization | tar -x -C DIR  &&  cd DIR/formalization  &&  tools/linkgen/wide.sh all
 set -u
 H=$(dirname "$(readlink -f "$0")")
@@ -69,9 +71,9 @@ cap() {
   local wrap=${WIDE_WRAP:-}
   [ -z "$wrap" ] && [ -x "$HEAVY" ] && wrap=$HEAVY
   if [ -n "$wrap" ] && [ "$wrap" != scope ]; then
-    HEAVY_THREADS=${WIDE_THREADS:-8} "$wrap" "$mem" "$@"
+    HEAVY_THREADS=${WIDE_THREADS:-3} "$wrap" "$mem" "$@"
   elif systemd-run --user --scope -q true 2>/dev/null; then
-    LEAN_NUM_THREADS=${WIDE_THREADS:-8} systemd-run --user --scope -q -p MemoryMax="$mem" -p MemorySwapMax=0 -- "$@"
+    LEAN_NUM_THREADS=${WIDE_THREADS:-3} systemd-run --user --scope -q -p MemoryMax="$mem" -p MemorySwapMax=0 -- "$@"
   else
     echo "wide.sh: no systemd scope here for the memory cap: set WIDE_WRAP to a command 'WRAP MEM CMD...'" >&2
     return 3
@@ -95,26 +97,20 @@ inputs() {
   return $e
 }
 
-# TWO RUNS MUST WRITE THE SAME BYTES (the manifest needs that).  As gen.py is, Links.lean is not a function of
-# the dump alone: `Gen.size` keeps the sizes of terms by `id(t)` (gen.py, `self.sizes[id(t)]`), an id is reused
-# when a term dies, and a stale size moves the cuts of the shared sub-terms `nJ`.  Seven runs gave four texts of
-# Links.lean (each a correct table: only the cuts differ; the other 41 files never differed).  Checked: with every
-# sized term kept alive (a scratch copy of `size`, one line more) four runs of four wrote the same Links.lean
-# with nothing pinned.  Until the generator does that, the run is pinned here: a fixed hash seed and a fixed
-# address layout (`setarch -R`), with which five runs of five wrote the same bytes ON ONE MACHINE AND ONE PYTHON.
-# The manifest records the Python it was made with; under another Python Links.lean may differ, and `check`
-# then names the files that do.
+# Two runs write the same bytes (the manifest needs that): since the generator keeps every sized term alive
+# (`self.sized` of gen.py; before, a size cached by `id(t)` could be read by a later term and seven runs gave four
+# texts of Links.lean), the table is a function of the dump, on either machine and under Python 3.10 and 3.14.
 gen() {
   local tmp; tmp=$(mktemp -d "${TMPDIR:-/tmp}/wide.XXXXXX")
   echo "wide: certificates (check.py --mode none --lean)"
-  cap 8G timeout -k 5 1800 env PYTHONHASHSEED=0 python3 tools/linkgen/check.py "$DUMP" --mode none --lean --out "$tmp/check.pickle" > "$tmp/check.txt" 2>&1
+  cap 8G timeout -k 5 1800 python3 tools/linkgen/check.py "$DUMP" --mode none --lean --out "$tmp/check.pickle" > "$tmp/check.txt" 2>&1
   local e=$?
   tail -3 "$tmp/check.txt" | cut -c1-200
   [ $e -eq 0 ] && [ -s "$tmp/check.pickle" ] || { echo "wide: check.py failed (exit $e)"; tail -5 "$tmp/check.txt"; rm -rf "$tmp"; return 1; }
   rm -rf "$OUT"
   echo "wide: the table (gen.py $NAME --wide ${ARMS:+--closure $ARMS }--shards $SHARDS)"
   # shellcheck disable=SC2086
-  cap 8G timeout -k 5 1800 env PYTHONHASHSEED=0 setarch "$(uname -m)" -R python3 tools/linkgen/gen.py "$DUMP" "$tmp/check.pickle" "$NAME" --wide ${ARMS:+--closure} $ARMS --shards $SHARDS > "$tmp/gen.txt" 2>&1
+  cap 8G timeout -k 5 1800 python3 tools/linkgen/gen.py "$DUMP" "$tmp/check.pickle" "$NAME" --wide ${ARMS:+--closure} $ARMS --shards $SHARDS > "$tmp/gen.txt" 2>&1
   e=$?
   grep '^rows' "$tmp/gen.txt" | cut -c1-200
   [ $e -eq 0 ] && [ -f "$OUT/Ok.lean" ] || { echo "wide: gen.py failed (exit $e)"; tail -8 "$tmp/gen.txt" | cut -c1-300; rm -rf "$tmp"; return 1; }
@@ -159,7 +155,7 @@ check() {
   if [ $e -ne 0 ]; then
     for f in $TOOLS; do [ "$(man_get tool "$f")" = "$(sha "$f")" ] || echo "wide: (the generator changed since the manifest: $f)"; done
     local pm; pm=$(awk '$1 == "python" { print $3 }' "$MAN"); local ph; ph=$(python3 -c 'import platform; print(platform.python_version())')
-    [ "$pm" = "$ph" ] || echo "wide: (the manifest was made with Python $pm, this is Python $ph: see the note at gen() in wide.sh)"
+    [ "$pm" = "$ph" ] || echo "wide: (the manifest was made with Python $pm, this is Python $ph)"
     echo "wide: MANIFEST CHECK FAILED ($bad of $n files differ)"
   else echo "wide: manifest check passed: $n generated files, each with the manifest's sha256"; fi
   return $e
@@ -170,7 +166,7 @@ stage() {
   local st=$1; shift
   echo "== $st: lake build $* ($(date '+%F %T'))" | tee -a "$LOG"
   local t0; t0=$(date +%s)
-  cap "${WIDE_MEM:-24G}" /usr/bin/time -f "MAXRSS %M kB (the largest process)" timeout -k 5 "${WIDE_TIMEOUT:-5000}" lake build "$@" >> "$LOG" 2>&1
+  cap "${WIDE_MEM:-40G}" /usr/bin/time -f "MAXRSS %M kB (the largest process)" timeout -k 5 "${WIDE_TIMEOUT:-5000}" lake build "$@" >> "$LOG" 2>&1
   local e=$?
   local line; line="TIME $st wall $(( $(date +%s) - t0 )) s exit $e $(grep '^MAXRSS' "$LOG" | tail -1)"
   echo "$line" | tee -a "$LOG"
