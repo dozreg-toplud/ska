@@ -58,8 +58,12 @@ LOG=$F/out-wide-$NAME.txt
 HEAVY=/home/kirill/work/ska-scratch/formalization-keep/tools/heavy.sh
 TOOLS="tools/linkgen/gen.py tools/linkgen/check.py tools/linkgen/skalib.py tools/nouns.py tools/pillarms/pilltab.py tools/linkgen/skadump.hoon"
 
-# lake and lean: the toolchain of elan when they are not on the PATH (a login by ssh)
-command -v lake > /dev/null 2>&1 || export PATH="$HOME/.elan/bin:$PATH"
+# lake and lean: when they are not on the PATH (a login by ssh), elan's, or the toolchain that the file
+# lean-toolchain names, in elan's directory (`leanprover/lean4:v4.33.1` is `leanprover--lean4---v4.33.1`)
+if ! command -v lake > /dev/null 2>&1; then
+  tc=$(sed 's|/|--|; s|:|---|' lean-toolchain 2>/dev/null)
+  export PATH="$HOME/.elan/toolchains/$tc/bin:$HOME/.elan/bin:$PATH"
+fi
 
 case "$NAME" in Wide|X*) ;; *) echo "wide.sh: WIDE_NAME must be Wide or begin with X (a scratch table)"; exit 2;; esac
 if [ "$NAME" = Wide ] && [ -n "$ARMS" ]; then echo "wide.sh: a slice (WIDE_ARMS) needs WIDE_NAME=X.."; exit 2; fi
@@ -175,6 +179,7 @@ stage() {
 
 build() {
   [ -f "$OUT/Ok.lean" ] || { echo "wide: no $OUT (run: wide.sh gen)"; return 1; }
+  command -v lake > /dev/null 2>&1 || { echo "wide: no lake on the PATH, and none in ~/.elan for $(cat lean-toolchain)"; return 1; }
   : > "$LOG"
   echo "wide: build of $NAME at $(git rev-parse --short HEAD 2>/dev/null || echo 'no git'), log $LOG" | tee -a "$LOG"
   local e=0 st
