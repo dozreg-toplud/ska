@@ -1,0 +1,16 @@
+# Helper k4's molds (format and keys: the head of molds.txt).
+# `+$  spring  $~(~ *)`: a bare noun
+'spring': dict(type='Noun', enc='{}', fn='id', simp=[]),
+# `+$  sock-anno  [=sock src=spring]`: the model's type is the structure `Anno`, not a product
+'[=sock src=spring]': dict(type='Anno', enc='{}.toNoun', simp=['Anno.toNoun_mk', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'Cape.toNoun', 'Tag.void'],
+                          imports=['lemmas.Link.Mold.Sock', 'lemmas.Link.Mold.Anno']),
+# a raw noun, and a cell taken as one (`fol=^`): the models of RegFast, SoftSpot take a `Noun`
+'*': dict(type='Noun', enc='{}', fn='id', simp=[]),
+'^': dict(type='Noun', enc='{}', fn='id', simp=[]),
+# `+$  spot  [p=path q=pint]`: the model of `+soft-spot` keeps the noun that passed the test
+'spot': dict(type='Noun', enc='{}', fn='id', simp=[]),
+# the product of `+fast-parent`, `(unit (unit @))`, AS `hoon_header` READS IT: its pattern for a product ends at the
+# first `)`.  The entry goes when that pattern reads nested parentheses (the derived mold then does)
+'(unit (unit @)': dict(type='Option (Option Nat)', enc='(unitNoun (unitNoun A) {})', simp=['unitNoun_l2_none', 'unitNoun_l2_some']),
+# the product of `+safe`: the nomm is kept as the noun the Hoon builds
+'(unit [=nomm prod=*])': dict(type='Option (Noun × Noun)', enc='(unitNoun (fun p : Noun × Noun => C p.1 p.2) {})', simp=['unitNoun_l2_none', 'unitNoun_l2_some']),
