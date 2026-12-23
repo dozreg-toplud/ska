@@ -1,4 +1,5 @@
 import lemmas.Fin.FinPureStatic
+import lemmas.Fin.FinMeanKonst
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -48,9 +49,19 @@ theorem inlGraph_tabX {L : LongB M} {fS : SccFuel M} {j : JX M R} {sccs : M Bell
   rw [tabX_eq hi hT]
   exact inlGraph_withInl _ _ _
 
+/-- **The constants of `+mean-konst` at the table read off a state of the pokes** (the premise `KonT` of the
+walk): no premise beside `InvPS` (the flags static). -/
+theorem konT_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) (fS : SccFuel M)
+    (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) : KonT (tabX fS L j sccs scc inl) :=
+  konT_of_static (codeOKS_tabX hP.invP.invK fS j sccs scc inl).toCodeOK
+    (fun c hc => pureBellN_tabX (gul := gul) hP fS sccs scc inl hc)
+    (sockNorm_tabX hP.invP.invK.invB fS j sccs scc inl)
+
 /-- **An entry that a run of the driver made on the table read off a state of the pokes is an entry of the table
-of trees**, at the needs of the cache behind the run: `treeEnt_of_run_made` without `hI`, `hhot`, `hn`, `htb`. -/
-theorem treeEnt_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) L j) {fS : SccFuel M}
+of trees**, at the needs of the cache behind the run: `treeEnt_of_run_made` without `hI`, `hhot`, `hn`, `htb`.
+Since run twenty-one it takes `InvPS` (the flags static): the clause of the tree at `%mean` reads the constant
+of `+mean-konst` semantically (`konT_tabX`). -/
+theorem treeEnt_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) {fS : SccFuel M}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
     (hT : SccT L.code (sccX fS L sccs scc))
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Drv.Ev}
@@ -60,8 +71,9 @@ theorem treeEnt_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) L
     (h : compileAll (tabX fS L j sccs scc inl) fuel l c0 [] = some (c, log)) {b : Bell} {s : Straight TM}
     (hg : get c.nary b = some s) (hnew : get c0.nary b = Option.none) :
     TreeEnt (tabX fS L j sccs scc inl).code (tabNeed c) (FlagB (tabX fS L j sccs scc inl)) b s.need :=
-  treeEnt_of_run_made (inlGraph_tabX hi hT) (tabX_hot fS L j sccs scc inl)
-    (sockNorm_tabX hP.invK.invB fS j sccs scc inl) (tabOK_tabX hP.invK.invB hP.flags fS sccs scc inl)
+  treeEnt_of_run_made (inlGraph_tabX hi hT) (tabX_hot fS L j sccs scc inl) (konT_tabX hP fS sccs scc inl)
+    (sockNorm_tabX hP.invP.invK.invB fS j sccs scc inl)
+    (tabOK_tabX hP.invP.invK.invB hP.invP.flags fS sccs scc inl)
     hls hcov hpart hw hc0 h hg hnew
 
 /-- **The step of the ghost table over one run of the driver on the table read off a state of the pokes**, with
@@ -82,6 +94,7 @@ theorem treeEnt_ghost_tabP {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L
     ∀ b s, gjoin c.nary Q b = some s →
       TreeEnt (realOf L.code) (gneed (gjoin c.nary Q)) (PureS (realOf L.code)) b s.need :=
   treeEnt_ghost_step (T := tabX fS L j sccs scc inl) (inlGraph_tabX hi hT) (tabX_hot fS L j sccs scc inl)
+    (konT_tabX hP fS sccs scc inl)
     (sockNorm_tabX hP.invP.invK.invB fS j sccs scc inl)
     (tabOK_tabX hP.invP.invK.invB hP.invP.flags fS sccs scc inl) hls hcov hpart hw hc0 h
     (fun _ ha => pureS_tabX (gul := gul) hP fS sccs scc inl ha) hsub hQ hsame

@@ -146,7 +146,7 @@ def FlagB (T : Tab) (b : Bell) : Prop := T.flag b = some true
 /-- **An entry that a run of the driver made has its tree**, at the needs of the cache behind the run and the
 flags of the table.  The premises are the totality track's statics of the table, of the list and of the start
 cache (those of `compileAll_tab_start`), the normal socks of the bells, and no hot jet. -/
-theorem treeAt_of_run_made {T : Tab} (hhot : ∀ a, T.hot a = Option.none)
+theorem treeAt_of_run_made {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hkon : KonT T)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {fuel : Nat}
     {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Ev} (htb : Total.TabOK T)
     (hls : ListStat T l c0) (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
@@ -178,7 +178,7 @@ theorem treeAt_of_run_made {T : Tab} (hhot : ∀ a, T.hot a = Option.none)
     rw [hinl] at hinl'
     cases hinl'
     obtain ⟨⟨m, hcode⟩, -⟩ := hmb e.b hbo
-    obtain ⟨lb, htr, hcv⟩ := tree_of_done hT hst (Total.shOK_of nm hcal hsd) (hn e.b m hcode)
+    obtain ⟨lb, htr, hcv⟩ := tree_of_done hT hkon hst (Total.shOK_of nm hcal hsd) (hn e.b m hcode)
       (fun p hp => hmln e.b p hp) hm'
     refine ⟨lb, htr.mono_calls (fun a ha nd hnd => ?_) (fun a _ hpa => hpa), hcv⟩
     have hnd' : (e.env T).need a = some nd := by
@@ -352,7 +352,7 @@ theorem TreeEnt.mono {code code' : Bell → Option Nomm} {need need' : Bell → 
 
 /-- **An entry that a run of the driver made is an entry of the table of trees**, at the needs of the cache
 behind the run. -/
-theorem treeEnt_of_run_made {T : Tab} (hI : InlGraph T) (hhot : ∀ a, T.hot a = Option.none)
+theorem treeEnt_of_run_made {T : Tab} (hI : InlGraph T) (hhot : ∀ a, T.hot a = Option.none) (hkon : KonT T)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {fuel : Nat}
     {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Ev} (htb : Total.TabOK T)
     (hls : ListStat T l c0) (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
@@ -363,7 +363,7 @@ theorem treeEnt_of_run_made {T : Tab} (hI : InlGraph T) (hhot : ∀ a, T.hot a =
   · rw [hnew] at ho
     cases ho
   · obtain ⟨nb, hnb, hI'⟩ := hI b nm hnm
-    exact ⟨nb, nm, hnb, hI', treeAt_of_run_made hhot hn htb hls hcov hpart hw hc0 h hg hnew hnm⟩
+    exact ⟨nb, nm, hnb, hI', treeAt_of_run_made hhot hkon hn htb hls hcov hpart hw hc0 h hg hnew hnm⟩
 
 /-- **The step of the ghost table over one run of the driver, for the table of trees** (the totality track's
 `naryOK_ghost_step`, `lemmas/Total/GhostRun.lean`, is the same step for `NaryOK`).  `Q` holds the start cache
@@ -371,7 +371,7 @@ theorem treeEnt_of_run_made {T : Tab} (hI : InlGraph T) (hhot : ∀ a, T.hot a =
 totality track's `NeedSame`).  Then every entry of the joined table has `TreeEnt` at the needs of the joined
 table.  The predicate `P` of the pure bells is any that the flags of the table imply (`hfp`): the flags
 themselves, or a semantic one that goes up over the pokes (`PureS`, `FinPureStatic.lean`). -/
-theorem treeEnt_ghost_step {T : Tab} (hI : InlGraph T) (hhot : ∀ a, T.hot a = Option.none)
+theorem treeEnt_ghost_step {T : Tab} (hI : InlGraph T) (hhot : ∀ a, T.hot a = Option.none) (hkon : KonT T)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {fuel : Nat}
     {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Ev} (htb : Total.TabOK T)
     (hls : ListStat T l c0) (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
@@ -399,7 +399,7 @@ theorem treeEnt_ghost_step {T : Tab} (hI : InlGraph T) (hhot : ∀ a, T.hot a = 
       cases h1
       exact (hQ b s (hsub b s h0)).mono (fun _ _ hc => hc) (gneed_join hsame) (fun _ hp => hp)
     | none =>
-      exact (treeEnt_of_run_made hI hhot hn htb hls hcov hpart hw hc0 h hcb h0).mono (fun _ _ hc => hc)
+      exact (treeEnt_of_run_made hI hhot hkon hn htb hls hcov hpart hw hc0 h hcb h0).mono (fun _ _ hc => hc)
         (tabNeed_join c Q) hfp
 
 /-! ## 5. `TreeTab` and (NEED-DET) at a table of straights -/

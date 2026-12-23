@@ -365,7 +365,7 @@ theorem cover_laze {n : Nat} {l : Laze LS} {cape : Cape} {data : Noun} {col shap
 
 /-- **The record of `member` in a `%must` sweep**: its laze is the tree of the simulation, and two subjects that
 fit the bell's sock and agree at the sweep's shape agree at the laze. -/
-theorem sweep_cover {env : ShapeEnv} {nm : Nomm} {less : Sock} {r : SweepRes} (hs : ShOK env nm)
+theorem sweep_cover {env : ShapeEnv} (hkon : KonOK env) {nm : Nomm} {less : Sock} {r : SweepRes} (hs : ShOK env nm)
     (hk : sockNorm less = true) (e : sweepRes env true nm less = some r) :
     Tr env.need (PureE env) nm GoalS.done r.l ∧
       ∀ x y, SkaModel.Fits less x → SkaModel.Fits less y → agO r.shape x y → AgrL r.l x y := by
@@ -398,7 +398,7 @@ theorem sweep_cover {env : ShapeEnv} {nm : Nomm} {less : Sock} {r : SweepRes} (h
             have hok : LazeOK st.idg l :=
               (sr_det (runShape_ret env nm Option.none hs (fun s e => by cases e) GoalS.done rsSt0
                 (lazeOK_this _)) e1).2.1
-            exact ⟨tr_of_runShape hs e1, fun x y hx hy h => cover_laze hok hk e2 e3 hx hy h⟩
+            exact ⟨tr_of_runShape hkon hs e1, fun x y hx hy h => cover_laze hok hk e2 e3 hx hy h⟩
 
 #print axioms leO_agO
 #print axioms lazeCol_cover

@@ -493,8 +493,16 @@ theorem slot_one (x : Noun) : slot? 1 x = some x := by cases x <;> rfl
 
 /-! ## 4. The walk -/
 
+/-- **What the walk takes of the constants of `+mean-konst`** (run twenty-one): where the environment says that
+`+mean-konst` gives a constant for a bell, the arm returns one product on every trap that fits the bell (the
+first branch of `MeanCl`).  A semantic premise of the environment: at the table read off a state of the pokes it
+is `meanKonstF_static` (`konOK_tabX`, `FinDetPoke.lean`). -/
+def KonOK (env : ShapeEnv) : Prop :=
+  ∀ b, env.konst b = some true →
+    ∃ v, ∀ x, SkaModel.Fits b.less x → Mink libT (A 0) [] x b.fol (Tone.zero v)
+
 /-- **The tree of a run of `+run-shape`.** -/
-theorem runShape_walk (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShOK env nm →
+theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup : Option Nomm), ShOK env nm →
     Formalization.SkaModel.Total.SupOK env sup →
     WalkOK (fun g l => Tr env.need (PureE env) nm g l) (runShape (S := LS) env sup nm) := by
   intro nm
@@ -855,26 +863,29 @@ theorem runShape_walk (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), Sh
     obtain ⟨ekon, esa⟩ := shLift_inv e1
     subst esa
     obtain ⟨ned, sb, e2, eb⟩ := smInv ea
-    have hned : (⟨s2.idg + 1, s2.sofs⟩ : Comp.RSt LS) = sb ∧ NormO ned := by
+    have hned : (⟨s2.idg + 1, s2.sofs⟩ : Comp.RSt LS) = sb ∧ NormO ned ∧
+        ∀ gp : GoalS LS, (∀ s s', RelV gp s s' → agO ned s s') → MeanCl env.need b gp := by
       split at e2
-      · cases e2
-        exact ⟨rfl, by simp [NormO]⟩
+      · rename_i hk
+        cases e2
+        exact ⟨rfl, by simp [NormO], fun _ _ => Or.inl (hkon b (by rw [hk] at ekon; exact ekon))⟩
       · rename_i hk
         obtain ⟨h1, h2⟩ := shLift_inv e2
         obtain ⟨nb, enb, nnb⟩ := hneed (by rw [ekon]; simpa using hk)
         rw [enb] at h1
         cases h1
-        exact ⟨h2, nnb⟩
-    obtain ⟨esb, hnn⟩ := hned
+        exact ⟨h2, nnb, fun _ hgp => Or.inr ⟨_, enb, hgp⟩⟩
+    obtain ⟨esb, hnn, hmc⟩ := hned
     subst esb
     obtain ⟨snd, sc, e3, ec⟩ := smInv eb
     obtain ⟨esnd, esc⟩ := shLift_inv e3
     subst esc
     obtain ⟨la, s4, e4, ed⟩ := smInv ec
-    have hla : LazeOK s4.idg la ∧ KeyFn s4.sofs la.ents ∧ SofLe s2.sofs s4.sofs := by
+    have hla : LazeOK s4.idg la ∧ KeyFn s4.sofs la.ents ∧ SofLe s2.sofs s4.sofs ∧
+        ∀ s s', AgrL la s s' → agO ned s s' := by
       split at e4
       · cases e4
-        exact ⟨lazeOK_ned _ hnn, keyFn_nil _, SofLe.refl _⟩
+        exact ⟨lazeOK_ned _ hnn, keyFn_nil _, SofLe.refl _, fun s s' hr => agrL_ned.1 hr⟩
       · rename_i hsn
         have hne : ned ≠ NeedOrd.none := fun h => by
           rw [h, soundS_none] at esnd
@@ -883,8 +894,8 @@ theorem runShape_walk (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), Sh
         have ek2 := softEnt_inv e4
         cases ek2
         exact ⟨softLaze_ok hnn hne (Nat.lt_succ_self _), keyFn_cons (fun _ h => nomatch h) (keyFn_nil _),
-          sofLe_put _ _⟩
-    obtain ⟨okla, kla, f4⟩ := hla
+          sofLe_put _ _, fun s s' hr => (hr.2 _ List.mem_cons_self).1⟩
+    obtain ⟨okla, kla, f4, hag⟩ := hla
     obtain ⟨lt, s5, e5, ef⟩ := smInv ed
     obtain ⟨m5, okt, -⟩ := sr_det (op (GoalS.next la) s4 okla) e5
     obtain ⟨tp, kp, f5⟩ := wp (GoalS.next la) s4 lt s5 okla kla e5
@@ -892,13 +903,13 @@ theorem runShape_walk (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), Sh
       (keyFn_mono (f4.trans f5) (lazeBound_key okf kf)) ef
     subst es
     exact ⟨Tr.mean tp tq (fun v v' h => relV_simple (ag v v' h)) (fun x y h => (ag2 x y h).1)
-      (fun x y h => lazeBound_agr (ag2 x y h).2), kk, (f.trans f4).trans f5⟩
+      (fun x y h => lazeBound_agr (ag2 x y h).2) (hmc _ hag), kk, (f.trans f4).trans f5⟩
 
 /-- **The tree of the run of a member** (goal `%done`, the start state of the arm). -/
-theorem tr_of_runShape {env : ShapeEnv} {nm : Nomm} (hs : ShOK env nm) {l : Laze LS} {st : Comp.RSt LS}
-    (e : runShape (S := LS) env Option.none nm GoalS.done rsSt0 = some (l, st)) :
+theorem tr_of_runShape {env : ShapeEnv} (hkon : KonOK env) {nm : Nomm} (hs : ShOK env nm) {l : Laze LS}
+    {st : Comp.RSt LS} (e : runShape (S := LS) env Option.none nm GoalS.done rsSt0 = some (l, st)) :
     Tr env.need (PureE env) nm GoalS.done l :=
-  (runShape_walk env nm Option.none hs (fun s e => by cases e) GoalS.done rsSt0 l st (lazeOK_this _)
+  (runShape_walk env hkon nm Option.none hs (fun s e => by cases e) GoalS.done rsSt0 l st (lazeOK_this _)
     (keyFn_nil _) e).1
 
 #print axioms runShape_walk

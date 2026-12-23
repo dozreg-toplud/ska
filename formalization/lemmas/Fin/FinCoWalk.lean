@@ -1,6 +1,7 @@
 import lemmas.Fin.FinCoSoft
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (COERCE) at every compile: the walk of `+coerce-lazy` over blocks and soft labels (track RN1, run 40,
 Fable 5.2, 2026-12-22)

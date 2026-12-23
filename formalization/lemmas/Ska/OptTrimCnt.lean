@@ -1,28 +1,39 @@
 import lemmas.Ska.OptTrimSim
 
 /-!
-# (BR): the bracket up to the keys that are not count-consistent (track OPT, run three)
+# (BR): the bracket up to the keys that are not count-safe (track OPT, run three)
 
 The plain bracket `TrimBr` is false at the join of a deferred `%mean` of `+soft-emit`; `TrimBrE E` (the hint ops
 of the keys of `E` read as frames without key) is what the simulation of `+trim-trace-hints` needs, for any `E`
 of keys the pass keeps (`trim_keepsE`, `lemmas/Ska/OptTrimSim.lean`).  This file gives a set that does not depend
 on the walk of the pass:
 
-* `cntOp`, `cntBody`, **`CntBr k bl`**: key `k` is COUNT-CONSISTENT: a number of its open frames per block, `0` at
-  block `0`, a push adds one, a pop takes one and never finds `0`, and every way into a block brings the same
-  number.
-* **`BrU bl`**: the trace hints are bracketed up to a set of keys none of which is count-consistent.
+* `cntOp`, `cntBody`, **`CntBr k bl`**: key `k` is COUNT-SAFE: a number of its open frames per block, `0` at
+  block `0`, a push adds one, a pop takes one and never finds `0`, every way into a block brings the same
+  number, and the number is `0` at every op that can crash and at every end that is not quiet.
+* **`BrU bl`**: the trace hints are bracketed up to a set of keys none of which is count-safe.
 * **`trimWalk_cnt`** (the one walk fact; it is what the sixth Hoon round bought): a key the walk of
-  `+trim-trace-hints` leaves safe is count-consistent, with the counts of the walk itself.  A key whose counts
+  `+trim-trace-hints` leaves safe is count-safe, with the counts of the walk itself.  A key whose counts
   differ on two ways into a block is marked by the join rule (`Uns.rule`), a key popped at count `0` by the second
-  line (`Uns.put` in `trimBody`).
+  line (`Uns.put` in `trimBody`), a key open at an op or an end that can crash by `Uns.add`.
+
+WHY THE CRASH CLAUSES ARE IN `CntBr` (and not the counts alone): the passes of `+optimize-once` must keep "not
+count-safe" (`lemmas/Ska/OptCntBack.lean`), and with the counts alone `+remove-useless-branching` does not.
+THE COUNTEREXAMPLE (one blob at two labels, two counts): block `0` ends in a branch to `P` and `Q`; `P` pushes the
+key and ends in a branch to `C1` and `D`; `Q` pushes nothing and ends in a branch to `C2` and `D`; `C1`, `C2`,
+`D` are one blob, an empty body with an end that leaves the function.  The key comes to `D` with the counts 1
+and 0, so it is not count-consistent.  The pass turns the two branches into hops to `C1` and to `C2`, `D` is not
+reached, and every block has one count.  With the clauses the key is not count-safe before (count 1 at an end
+that is not quiet, on the way through `P`) and not after (the same at `C1`): two blocks that are one blob have
+one count, since the count behind the body is that of the next block, or `0` at an end that is not quiet, and a
+body takes two counts to two counts (`cntBody_inj`).
 * **`trim_keeps_brU`**: under `BrU`, `+trim-trace-hints` keeps the code.  No premise.
 
 Rows (EXECUTED 2026-12-23, real Hoon in `nct`, a copy of `+optimize-once` with six check points per round, on set
 m4, the six wide sets and set S: 2,258 n-ary and 377 mono straights; the other 18 recorded sets have no deferred
-`%mean` join and were not run): `BrU` with `E` the keys that are not count-consistent 0 false at every point;
-every such key is marked by the rule or popped at count `0`; the set shrinks only behind `+alias` (18 + 5
-straights).
+`%mean` join and were not run): the bracket up to the keys that are not count-CONSISTENT (the counts alone) 0
+false at every point; every such key is marked by the rule or popped at count `0`.  A key that is not
+count-consistent is not count-safe, so `BrU` holds wherever those rows hold.
 -/
 
 set_option linter.unusedSectionVars false
@@ -36,25 +47,29 @@ open Nock
 
 variable {Map : Type → Type} [HoonMap Map]
 
-/-- The count of the open frames of key `k` over one op; `none` at a pop that finds no frame. -/
+/-- The count of the open frames of key `k` over one op; `none` at a pop that finds no frame, and at an op that
+can crash while a frame of the key is open (`notCrashing`, the walk's test). -/
 def cntOp (k : TKey) (n : Nat) (op : Pole) : Option Nat :=
   match traceKey op with
   | some (true, k') => if k' = k then some (n + 1) else some n
   | some (false, k') => if k' = k then (if n = 0 then none else some (n - 1)) else some n
-  | none => some n
+  | none => if notCrashing op = true ∨ n = 0 then some n else none
 
 /-- `cntOp` along a body. -/
 def cntBody (k : TKey) : Nat → List Pole → Option Nat
   | n, [] => some n
   | n, op :: l => (cntOp k n op).bind fun n' => cntBody k n' l
 
-/-- **Key `k` is count-consistent**: a count of its open frames at the start of every reachable block, `0` at
-block `0`, that the body takes to the count of every jump target, with no pop at count `0`. -/
+/-- **Key `k` is count-safe**: a count of its open frames at the start of every reachable block, `0` at block `0`,
+that the body takes to the count of every jump target, with no pop at count `0`, no op that can crash at a
+positive count, and count `0` at an end that is not quiet (`finQuiet`: an end that can crash or leave the
+function).  It is what the walk of `+trim-trace-hints` checks of a key, read without the walk. -/
 def CntBr (k : TKey) (bl : Map Blob) : Prop :=
   ∃ N : Nat → Nat, N 0 = 0 ∧ ∀ o b, Reach bl o → HoonMap.get bl o = some b →
-    ∃ n, cntBody k (N o) b.body = some n ∧ ∀ j ∈ getJmps b.fin, N j.there = n
+    ∃ n, cntBody k (N o) b.body = some n ∧ (∀ j ∈ getJmps b.fin, N j.there = n) ∧
+      (finQuiet b.fin = false → n = 0)
 
-/-- **The trace hints are bracketed up to keys that are not count-consistent.** -/
+/-- **The trace hints are bracketed up to keys that are not count-safe.** -/
 def BrU (bl : Map Blob) : Prop := ∃ E K, TrimBrE E bl K ∧ ∀ k, E k = true → ¬ CntBr k bl
 
 /-- The plain bracket is the instance at no key. -/
@@ -95,12 +110,19 @@ theorem trimBody_cnt {k : TKey} : ∀ (l : List Pole) (opn : Cnt) (uns : Uns),
   | op :: l, opn, uns, h => by
     cases e : traceKey op with
     | none =>
-      have hc : cntOp k (opn k) op = some (opn k) := by simp only [cntOp, e]
       rw [trimBody_none l opn uns e] at h ⊢
-      simp only [cntBody, hc, Option.bind_some]
       by_cases hn : notCrashing op = true
-      · rw [if_pos hn] at h ⊢; exact trimBody_cnt l opn uns h
-      · rw [if_neg hn] at h ⊢; exact trimBody_cnt l opn _ h
+      · have hc : cntOp k (opn k) op = some (opn k) := by simp [cntOp, e, hn]
+        rw [if_pos hn] at h ⊢
+        simp only [cntBody, hc, Option.bind_some]
+        exact trimBody_cnt l opn uns h
+      · rw [if_neg hn] at h ⊢
+        have hu := trimBody_uns_false h
+        have h0 : opn k = 0 := by
+          simp only [Uns.add, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hu; omega
+        have hc : cntOp k (opn k) op = some (opn k) := by simp [cntOp, e, h0]
+        simp only [cntBody, hc, Option.bind_some]
+        exact trimBody_cnt l opn _ h
     | some p =>
       obtain ⟨b, k'⟩ := p
       cases b with
@@ -182,7 +204,8 @@ theorem trimOpen_none {rev : Map (List Nat)} {out : Map Cnt} (h : ∀ p, HoonMap
 def CInv (bl : Map Blob) (k : TKey) (pre : List Nat) (out : Map Cnt) (N M : Nat → Nat) : Prop :=
   (∀ p, p ∉ pre → HoonMap.get out p = none) ∧
   (∀ p ∈ pre, ∀ b, HoonMap.get bl p = some b →
-    ∃ c, HoonMap.get out p = some c ∧ c k = M p ∧ cntBody k (N p) b.body = some (M p)) ∧
+    ∃ c, HoonMap.get out p = some c ∧ c k = M p ∧ cntBody k (N p) b.body = some (M p) ∧
+      (finQuiet b.fin = false → M p = 0)) ∧
   (∀ (i i' q o : Nat), i < i' → pre[i]? = some q → pre[i']? = some o → ∀ bq, HoonMap.get bl q = some bq →
     ∀ j ∈ getJmps bq.fin, j.there = o → N o = M q) ∧
   (∀ o, pre.head? = some o → N o = 0)
@@ -207,6 +230,12 @@ theorem trimWalk_cntInv {bl : Map Blob} {rev : Map (List Nat)} {k : TKey} :
       · rw [if_neg hq] at hu'
         simp only [Uns.add, Bool.or_eq_false_iff] at hu'
         exact hu'.1
+    have h2q : finQuiet b.fin = false →
+        (trimBody b.body (trimOpen rev out o) (uns.rule (trimPre rev out o) (trimOpen rev out o))).1 k = 0 := by
+      intro hq
+      rw [if_neg (by rw [hq]; simp)] at hu'
+      simp only [Uns.add, Bool.or_eq_false_iff, decide_eq_false_iff_not] at hu'
+      omega
     have h3 := trimBody_uns_false h2
     have hrule : trimOpen rev out o k = 0 ∨ ∀ m ∈ trimPre rev out o, m k = trimOpen rev out o k := by
       simp only [Uns.rule, Bool.or_eq_false_iff, Bool.and_eq_false_iff, decide_eq_false_iff_not,
@@ -238,7 +267,7 @@ theorem trimWalk_cntInv {bl : Map Blob} {rev : Map (List Nat)} {k : TKey} :
           subst hp
           rw [hb] at hbp; cases hbp
           exact ⟨_, by rw [HoonMap.get_put, if_pos rfl], by simp only [if_true],
-            by simp only [if_true]; exact trimBody_cnt _ _ _ h2⟩
+            by simp only [if_true]; exact ⟨trimBody_cnt _ _ _ h2, h2q⟩⟩
       · have hi' : i' < (pre ++ [o]).length := (List.getElem?_eq_some_iff.mp ho').1
         simp only [List.length_append, List.length_singleton] at hi'
         by_cases hin : i' < pre.length
@@ -281,8 +310,8 @@ theorem trimWalk_cntInv {bl : Map Blob} {rev : Map (List Nat)} {k : TKey} :
     obtain ⟨out', N', M', hF⟩ := trimWalk_cntInv l (pre ++ [o]) _ _ uf _ _ hnd' hrev' h hk hC
     exact ⟨out', N', M', by rw [List.append_assoc] at hF; exact hF⟩
 
-/-- **THE WALK FACT: a key the walk of `+trim-trace-hints` leaves safe is count-consistent.**  So a key that is
-not count-consistent is unsafe after the walk (marked by the join rule or popped at count `0`). -/
+/-- **THE WALK FACT: a key the walk of `+trim-trace-hints` leaves safe is count-safe.**  So a key that is
+not count-safe is unsafe after the walk (marked by the join rule or popped at count `0`). -/
 theorem trimWalk_cnt {bl : Map Blob} {rev : Map (List Nat)} {topo : List Nat} {uf : Uns} {k : TKey}
     (ht : TopoOK bl topo)
     (hrev : ∀ o b j, o ∈ topo → HoonMap.get bl o = some b → j ∈ getJmps b.fin → o ∈ getJa rev j.there)
@@ -294,8 +323,8 @@ theorem trimWalk_cnt {bl : Map Blob} {rev : Map (List Nat)} {topo : List Nat} {u
   simp only [List.nil_append] at hI2 hI3 hI4
   refine ⟨N, hI4 0 ht.2.1, fun o b hr hb => ?_⟩
   have hm := ht.2.2.2.1 o hr
-  obtain ⟨c, -, -, hcb⟩ := hI2 o hm b hb
-  refine ⟨M o, hcb, fun j hj => ?_⟩
+  obtain ⟨c, -, -, hcb, hq⟩ := hI2 o hm b hb
+  refine ⟨M o, hcb, fun j hj => ?_, hq⟩
   obtain ⟨i, hi⟩ := List.getElem?_of_mem hm
   obtain ⟨i', hlt, hi'⟩ := ht.2.2.2.2 i o b j hi hb hj
   exact hI3 i i' o j.there hlt hi hi' b hb j hj rfl
@@ -303,16 +332,23 @@ theorem trimWalk_cnt {bl : Map Blob} {rev : Map (List Nat)} {topo : List Nat} {u
 section
 variable [MapKeys Map]
 
-/-- **`+trim-trace-hints` keeps the code under `BrU`**: the keys of the bracket's set are not count-consistent, so
+/-- **`+trim-trace-hints` keeps the code under `BrU`**: the keys of the bracket's set are not count-safe, so
 the walk marks them (`trimWalk_cnt`) and the pass keeps them (`trim_keepsE`). -/
-theorem trim_keeps_brU {c : Straight Map} {topo : List Nat} {bl' : Map Blob} (hb : BrU c.blocks)
-    (ht : TopoOK c.blocks topo) (h : trimTraceHints c.blocks topo (revCfg c.blocks topo) = some bl') :
-    Keeps c (withBlocks c bl') := by
+theorem trim_keeps_brU' {c : Straight Map} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
+    (hb : BrU c.blocks) (ht : TopoOK c.blocks topo)
+    (hrev : ∀ o b j, o ∈ topo → HoonMap.get c.blocks o = some b → j ∈ getJmps b.fin → o ∈ getJa rev j.there)
+    (h : trimTraceHints c.blocks topo rev = some bl') : Keeps c (withBlocks c bl') := by
   obtain ⟨E, K, TB, hE⟩ := hb
-  refine trim_keepsE c ht (fun _ _ _ ho hb hj => revCfg_mem ho hb hj) TB (fun uf hu k hk => ?_) h
+  refine trim_keepsE c ht hrev TB (fun uf hu k hk => ?_) h
   cases hf : uf k with
   | true => exact Or.inl rfl
-  | false => exact absurd (trimWalk_cnt ht (fun _ _ _ ho hb hj => revCfg_mem ho hb hj) hu hf) (hE k hk)
+  | false => exact absurd (trimWalk_cnt ht hrev hu hf) (hE k hk)
+
+/-- `trim_keeps_brU'` at the `+rev-cfg` of the blocks. -/
+theorem trim_keeps_brU {c : Straight Map} {topo : List Nat} {bl' : Map Blob} (hb : BrU c.blocks)
+    (ht : TopoOK c.blocks topo) (h : trimTraceHints c.blocks topo (revCfg c.blocks topo) = some bl') :
+    Keeps c (withBlocks c bl') :=
+  trim_keeps_brU' hb ht (fun _ _ _ ho hb hj => revCfg_mem ho hb hj) h
 
 end
 

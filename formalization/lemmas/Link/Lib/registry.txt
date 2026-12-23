@@ -8,3 +8,15 @@
 # WHOSE FILE IS WHAT: this file and lemmas/Link/Lib/*.lean are track LIB's.  The five links that stood before
 # LIB (`roll_l2`, `weld_l2`, `turn_l2`, `gotBy_l2`, `putBy_l2`) stay in lemmas/Link/StdLib.lean, track PIL's,
 # with their entries in l2gen.py (`STDLEM`); a line here for a battery that has an entry there replaces it.
+s15/flop | Pill.flop.battery | simp | flop_l2
+s16/peg | Pill.peg.battery | rw | peg_l2 lib _ _ _ _ (by omega) (by omega)
+s16/add | Pill.add.battery | simp | add_l2
+s16/sub | Pill.sub.battery | rw | sub_l2 lib _ _ _ _ (by omega)
+s16/dec | Pill.dec.battery | rw | dec_l2 lib _ _ _ (by omega)
+s16/mul | Pill.mul.battery | simp | mul_l2
+s16/lth | Pill.lth.battery | simp | lth_l2
+s16/lte | Pill.lte.battery | simp | lte_l2
+s16/gte | Pill.gte.battery | simp | gte_l2
+s16/gth | Pill.gth.battery | simp | gth_l2
+s16/max | Pill.max.battery | simp | max_l2
+s16/min | Pill.min.battery | simp | min_l2
