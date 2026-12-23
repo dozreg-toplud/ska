@@ -492,6 +492,83 @@ theorem cutRk_1 (B : Nat) : cutRk B (B + 1) = 3 := by simp [cutRk]
 theorem cutRk_3 (B : Nat) : cutRk B (B + 3) = 2 := by simp [cutRk]
 theorem cutRk_2 (B : Nat) : cutRk B (B + 2) = 1 := by simp [cutRk]
 
+/-- (BLK-CEL) of the cut (track W, 2026-12-23): the old body moves to the block `in` as it is, the join has the
+registers of `t` as its parameters (no proxies), the other new blocks are empty, and the new proxy reads the
+flag `g`, a register of the state that is no proxy. -/
+theorem cutG_blkCel {s s' : GenSf TM} (h : BlkCel s) (hok : Lab s) {o : Nat} {b : Blob}
+    {tag : List Nat} {g : Nat} {t t0 t1 : Need} {R : Nat}
+    (e : s'.g.blocks = (cutG s.g o b tag g t t0 t1 R).blocks)
+    (ec : s'.g.cond = HoonMap.put s.g.cond R (g, tag))
+    (hb : HoonMap.get s.g.blocks o = some b)
+    (hdefs : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re)
+    (hcond : ∀ k e, HoonMap.get s.g.cond k = some e → k < s.g.re ∧ e.1 < s.g.re)
+    (hg : g < s.g.re) (hR : s.g.re ≤ R) (hgc : HoonMap.get s.g.cond g = none)
+    (htc : ∀ x ∈ flattenNeed t, x < s.g.re ∧ HoonMap.get s.g.cond x = none) : BlkCel s' := by
+  have gb := fun x => (congrArg (fun m => HoonMap.get m x) e).trans (cutG_blocks s.g o b tag g t t0 t1 R x)
+  have key : ∀ x, x < s.g.re → HoonMap.get s'.g.cond x = HoonMap.get s.g.cond x := fun x hx => by
+    rw [ec, HoonMap.get_put, if_neg (by omega)]
+  have cls : ∀ x bx, HoonMap.get s'.g.blocks x = some bx →
+      (bx.par = b.par ∧ bx.body = []) ∨ (bx.par = [] ∧ bx.body = b.body) ∨ (bx.par = [] ∧ bx.body = []) ∨
+      (bx.par = flattenNeed t ∧ bx.body = []) ∨ HoonMap.get s.g.blocks x = some bx := by
+    intro x bx hg
+    rw [gb] at hg
+    split at hg
+    · cases hg; exact Or.inl ⟨rfl, rfl⟩
+    · split at hg
+      · cases hg; exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+      · split at hg
+        · cases hg; exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
+        · split at hg
+          · cases hg; exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
+          · split at hg
+            · cases hg; exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
+            · split at hg
+              · cases hg; exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+              · exact Or.inr (Or.inr (Or.inr (Or.inr hg)))
+  have old : ∀ d, d ∈ Opt.blockDefs b → HoonMap.get s'.g.cond d = none := fun d hd => by
+    rw [key d (hdefs o b hb d (List.mem_append_right _ hd))]; exact h.pdef o b hb d hd
+  have hsub : BySub s → BySub s' := fun hs => hs.mono fun x bx hx => by
+    by_cases hxo : x = o
+    · subst hxo
+      rw [hb] at hx; cases hx
+      exact ⟨s.g.bo + 2, ⟨[], b.body, b.fin⟩, [], by
+        rw [gb, if_neg (by have := (hok _ b hb).1; omega), if_pos rfl], fun _ => rfl, rfl⟩
+    · have := (hok x bx hx).1
+      exact ⟨x, bx, [], by
+        rw [gb, if_neg hxo, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+          if_neg (by omega)]
+        exact hx, fun _ => rfl, rfl⟩
+  refine ⟨fun x bx hg d hd => ?_, fun k e hk => ?_, fun x bx hg => ?_⟩
+  · have hd' : d ∈ bx.par ∨ d ∈ bx.body.filterMap Opt.aliasDst := List.mem_append.1 hd
+    rcases cls x bx hg with ⟨hp, hbd⟩ | ⟨hp, hbd⟩ | ⟨hp, hbd⟩ | ⟨hp, hbd⟩ | hold
+    · rw [hp, hbd] at hd'
+      rcases hd' with hd' | hd'
+      · exact old d (List.mem_append_left _ hd')
+      · cases hd'
+    · rw [hp, hbd] at hd'
+      rcases hd' with hd' | hd'
+      · cases hd'
+      · exact old d (List.mem_append_right _ hd')
+    · rw [hp, hbd] at hd'
+      rcases hd' with hd' | hd' <;> cases hd'
+    · rw [hp, hbd] at hd'
+      rcases hd' with hd' | hd'
+      · rw [key d (htc d hd').1]; exact (htc d hd').2
+      · cases hd'
+    · rw [key d (hdefs x bx hold d (List.mem_append_right _ hd))]; exact h.pdef x bx hold d hd
+  · rw [ec, HoonMap.get_put] at hk
+    split at hk
+    · cases hk
+      show HoonMap.get s'.g.cond g = none
+      rw [key g hg]; exact hgc
+    · rw [key _ (hcond k e hk).2]; exact h.pbase k e hk
+  · rcases cls x bx hg with ⟨_, hbd⟩ | ⟨_, hbd⟩ | ⟨_, hbd⟩ | ⟨_, hbd⟩ | hold
+    · rw [hbd]; exact BodyCel.nil _
+    · rw [hbd]; exact (h.cel o b hb).state hsub
+    · rw [hbd]; exact BodyCel.nil _
+    · rw [hbd]; exact BodyCel.nil _
+    · exact (h.cel x bx hold).state hsub
+
 /-- (BLK-SHAPE) the cut of `+meet-lax` (`cutG`): the block `o` (without parameters, `meetLax_open`) is cut: `o`
 hops to the test of the flag, the test goes to two blocks that hop with the registers of their copy of the need
 to the join, the join hops to the block that holds what `o` held.  Owed by the caller: the registers of the need
@@ -500,7 +577,7 @@ theorem cutG_shape {s s' : GenSf TM} (h : BlkShape s) (hok : Lab s) {o : Nat} {b
     {tag : List Nat} {g : Nat} {t t0 t1 : Need} {R : Nat}
     (e : s'.g.blocks = (cutG s.g o b tag g t t0 t1 R).blocks)
     (hb : HoonMap.get s.g.blocks o = some b) (hbp : b.par = []) (hnd : (flattenNeed t).Nodup)
-    (sh0 : Shape t0 t) (sh1 : Shape t1 t) :
+    (sh0 : Shape t0 t) (sh1 : Shape t1 t) (hC : BlkCel s') :
     BlkShape s' := by
   have ho : o < s.g.bo := (hok o b hb).1
   have gb := fun x => (congrArg (fun m => HoonMap.get m x) e).trans (cutG_blocks s.g o b tag g t t0 t1 R x)
@@ -527,7 +604,7 @@ theorem cutG_shape {s s' : GenSf TM} (h : BlkShape s) (hok : Lab s) {o : Nat} {b
     rw [hk] at h2
     cases h2
     exact hp
-  refine h.cut hok o b hb ?_ ?_
+  refine h.cut hok o b hb ?_ ?_ hC
   · intro x hx
     rw [gb]
     repeat' split
@@ -569,15 +646,21 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
     (hb : HoonMap.get G.blocks o = some b) (hpar : b.par = []) (hfin : b.fin = Termin.hop j0) (hg : g < G.re)
     (hR : G.re ≤ R) (ht : ∀ x ∈ flattenNeed t, x < G.re)
     (hfresh : ∀ x, x ∈ flattenNeed t0 ∨ x ∈ flattenNeed t1 → G.re ≤ x ∧ x < R)
-    (hnd : (flattenNeed t).Nodup) (sh0 : Shape t0 t) (sh1 : Shape t1 t) :
+    (hnd : (flattenNeed t).Nodup) (sh0 : Shape t0 t) (sh1 : Shape t1 t)
+    (hgc : HoonMap.get G.cond g = none) (htc : ∀ x ∈ flattenNeed t, HoonMap.get G.cond x = none) :
     Step G (cutG G o b tag g t t0 t1 R) (· = o) (fun tg => HoonMap.get G.tags o = some tg) := by
   have hd := hok.nodrop
   refine ⟨hd, by show G.re ≤ R + 1; omega, by show G.bo ≤ G.bo + 5; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?jmp, ?edg,
     fun _ s s' e e' hS => by
       subst e
+      have hdefs := hok.bare.defs
+      have hcond := hok.bare.cond
       obtain ⟨s0, e0, h0⟩ := hok
-      exact cutG_shape hS (fun x bx hx => by have := h0.lab x bx (by rw [e0]; exact hx); rw [e0] at this; exact this)
-        (by rw [e']) hb hpar hnd sh0 sh1⟩
+      have hlab : Lab s := fun x bx hx => by
+        have := h0.lab x bx (by rw [e0]; exact hx); rw [e0] at this; exact this
+      exact cutG_shape hS hlab (by rw [e']) hb hpar hnd sh0 sh1
+        (cutG_blkCel hS.cel hlab (by rw [e']) (by rw [e']; rfl) hb hdefs hcond hg hR hgc
+          (fun x hx => ⟨ht x hx, htc x hx⟩))⟩
   case edg =>
     -- (EPI-DOM): the home of the five new blocks is `o`; the block `G.bo + 2` holds the old terminator
     intro s hsg hg hsl
@@ -999,7 +1082,8 @@ theorem meetLaxLaw {o g r : Nat} {h tt t : Need}
   have hinl : ∀ x ∈ flattenNeed h ++ flattenNeed tt, x ∈ flattenNeed (Need.lax g r h tt) := fun x hx => by
     simp only [flattenNeed, List.mem_cons]; exact Or.inr (Or.inr hx)
   have sC := cut_step (g := g) (t := t) (t0 := t0) (t1 := t1) (R := R) pre.ok pre.ho htag hb hpar hfin hg hR
-    (fun x hx => (pre.treg x hx).1) hfresh pre.nodup sh0 sh1
+    (fun x hx => (pre.treg x hx).1) hfresh pre.nodup sh0 sh1 (pre.lnc g (by simp [flattenNeed]))
+    (fun x hx => (pre.treg x hx).2)
   obtain ⟨Uo, Uif, U0, U1, Uj, Uin⟩ := cut_unp (tag := tag) (g := g) (t := t) (t0 := t0) (t1 := t1) pre.ok pre.ho hb
     hpar hR pre.treg hfresh
   obtain ⟨G3, hG3⟩ : ∃ G3, G3 = cutG G o b tag g t t0 t1 R := ⟨_, rfl⟩
@@ -1033,7 +1117,10 @@ theorem meetLaxLaw {o g r : Nat} {h tt t : Need}
     fun x hx hx' => by
       simp only [flattenNeed, List.mem_singleton] at hx
       have := hfresh x (Or.inl hx'); omega,
-    by rw [sh0.lax_in]; exact pre.lax⟩
+    by rw [sh0.lax_in]; exact pre.lax,
+    fun x hx => by
+      simp only [flattenNeed, List.mem_singleton] at hx
+      rw [hx, hc3 r (by omega)]; exact pre.lnc r (by simp [flattenNeed])⟩
   have ok4 := s0.ok ok3
   have hbo4 : G.bo + 5 ≤ G4.bo := by rw [← hbo3]; exact s0.bo_le
   have hre4 : R + 1 ≤ G4.re := by rw [← hre3]; exact s0.re_le
@@ -1043,7 +1130,9 @@ theorem meetLaxLaw {o g r : Nat} {h tt t : Need}
     fun x hx => s0.treg (fresh3 x (Or.inr hx)), nd1,
     fun x hx hx' => by
       have := pre.lreg x (hinl x hx); have := hfresh x (Or.inr hx'); omega,
-    by rw [sh1.lax_in]; exact pre.lax⟩
+    by rw [sh1.lax_in]; exact pre.lax,
+    fun x hx => (s0.treg ⟨by rw [hre3]; have := pre.lreg x (hinl x hx); omega, by
+      rw [hc3 x (by have := pre.lreg x (hinl x hx); omega)]; exact pre.lnc x (hinl x hx)⟩).2⟩
   have hbo' : G4.bo ≤ G'.bo := s1.bo_le
   have s0' : Step G3 G4 (· = G.bo) (fun tg => HoonMap.get G.tags o = some tg) :=
     s0.mono (fun _ _ h => h) (fun tg h => by rw [tg0] at h; cases h; exact htag)
