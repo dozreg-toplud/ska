@@ -83,7 +83,8 @@ theorem drop_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   obtain ⟨P5, _, g5, hride, hso, _⟩ := past_thenN (gul := gul) (env := env) (code := code) (sup := none)
     (nm := Nomm.n0 1) hE h ok1 P0 (RunEqNA.id (ans := default) env code s1 nq.laz nq.th) g1 h5
   have hp5 : pre s5 := hpre.same hso hp1
-  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rh h hh region P5 (surP := Sure.bunt)
+  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rh h hh region P5.toH
+    (fun hT => hT.g _ _ _ _ _ _ _ _) (surP := Sure.bunt)
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     (by simp [Sure.bunt, flattenNeed])
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)

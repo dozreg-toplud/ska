@@ -289,7 +289,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       (fun r hr => (hreg r hr).1)
       (VB hT (flattenNeed subNed) (fun x hx => by simpa [Opt.poleRegs] using hx)
         (fun x hx => by simpa [Opt.poleRegs] using hx) (fun x hx => ⟨(hreg x hx).2, hnl x hx⟩))
-  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rp p hp region PQ
+  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rp p hp region PQ.toH VQ
     (surP := ⟨subNed, HoonSet.empty⟩)
     (fun r hr => ⟨(hreg r hr).1, Nat.lt_of_lt_of_le (hreg r hr).2 PB.re_le⟩)
     hnd

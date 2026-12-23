@@ -1246,7 +1246,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
             (fun e => Or.inr (by rw [e, lazyRegs_ofSure]; simp [flattenNeed]))
             (fun h => Or.inl (hreg x h).1))
         (fun x hx => Or.inl (hreg x hx).1)
-        (fun _ => Or.inr (by rw [lazyRegs_ofSure]; simp [flattenNeed, newRec]))), gb, ?_⟩
+        (fun _ => Or.inr (by rw [lazyRegs_ofSure]; simp [flattenNeed, newRec]))) (fun hT _ _ => hT.g _ _ _ _ _ _ _ _), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -2380,7 +2380,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
             rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hy <;> simpa [Opt.finRegs] using hy
           rw [unproxy_fix (hsc y hy')]; exact (hreg y hy').1))
         (fun x hx => Or.inl (hreg x hx).1)
-        (fun h0 => by simp [newRec] at h0))), ?_, gb⟩
+        (fun h0 => by simp [newRec] at h0)) (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim)) (fun hT => hT.f _ _ _ _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

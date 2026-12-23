@@ -467,6 +467,12 @@ theorem VwHG.toF {sa sb : GenSf TM} {H : List Nat} {nex : NextL LS}
   ⟨fun F hF => h.live F hF, fun F X hF hFr hX hND hNS => h.arg F X hF hFr hX hND hNS,
     fun F hF hFr h0 => h.src F hF hFr h0⟩
 
+/-- The other way. -/
+theorem VwF.toHG {sa sb : GenSf TM} {H : List Nat} {nex : NextL LS} (h : VwF sa sb H nex) :
+    VwHG sa sb H nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned) :=
+  ⟨fun F hF => h.live F hF, fun F X hF hFr hX hND hNS => h.arg F X hF hFr hX hND hNS,
+    fun F hF hFr h0 => h.src F hF hFr h0⟩
+
 /-- **`+emit` of one block whose jumps pass no argument, from a flat side**: the targets of the block are heads
 of the side before; every register that the block reads before it defines it is of `sr`. -/
 theorem VwHG.emit {s1 s0 : GenSf TM} {b : Blob} {H sr : List Nat}
