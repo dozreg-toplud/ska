@@ -60,6 +60,10 @@ instance okCM {Map : Type → Type} [HoonMap Map] {α : Type} [Ok α] : Ok (Stat
 instance okCMS {Map : Type → Type} [HoonMap Map] {α : Type} [Ok α] : Ok (StateT (GenSf Map) Option α) :=
   ⟨fun P => Keeps P (InvS P)⟩
 
+/-- A step of the map path of `+to-straight` (the state: `re-gen` and the map of registers; no invariant). -/
+instance okRM {Map : Type → Type} {α : Type} [Ok α] : Ok (StateT (Nat × Map Nat) Option α) :=
+  ⟨fun P => Keeps P (fun _ => True)⟩
+
 /-- A type all of whose values are ok (found by instance search: the types with no bell inside). -/
 class OkTriv (α : Type) [Ok α] : Prop where
   triv : ∀ (P : Bell → Prop) (a : α), Ok.ok P a
@@ -98,6 +102,12 @@ variable {P : Bell → Prop}
   exact ⟨fun h x hx => h _ ⟨x, hx, rfl⟩, fun h y ⟨x, hx, e⟩ => e ▸ h x hx⟩
 theorem ok_tail {α : Type} [Ok α] {l : List α} (h : Ok.ok P l) : Ok.ok P l.tail :=
   fun x hx => h x (List.mem_of_mem_tail hx)
+theorem ok_dropLast {α : Type} [Ok α] {l : List α} (h : Ok.ok P l) : Ok.ok P l.dropLast :=
+  fun x hx => h x (List.dropLast_subset l hx)
+theorem ok_getLast? {α : Type} [Ok α] {l : List α} (h : Ok.ok P l) : Ok.ok P l.getLast? :=
+  fun x hx => h x (List.mem_of_getLast? hx)
+theorem ok_toList {α : Type} [Ok α] {o : Option α} (h : Ok.ok P o) : Ok.ok P o.toList :=
+  fun x hx => h x (Option.mem_toList.mp hx)
 theorem ok_mem {α : Type} [Ok α] {l : List α} (h : Ok.ok P l) {x : α} (hx : x ∈ l) : Ok.ok P x := h x hx
 @[bl_simp] theorem ok_pair {α β : Type} [Ok α] [Ok β] (a : α) (b : β) :
     Ok.ok P (a, b) ↔ (Ok.ok P a ∧ Ok.ok P b) := Iff.rfl
@@ -257,6 +267,15 @@ theorem ok_foldlM [Ok α] {f : α → γ → StateT σ Option α} {a : α} {l : 
 theorem ok_map [Ok α] [Ok β] {f : α → β} {m : StateT σ Option α} (hm : Keeps P I m)
     (hf : ∀ a, Ok.ok P a → Ok.ok P (f a)) : Keeps P I (f <$> m) := Keeps.map hm hf
 
+theorem ok_mapM [Ok α] [Ok β] {f : α → StateT σ Option β} {l : List α}
+    (hf : ∀ a, Ok.ok P a → Keeps P I (f a)) (hl : Ok.ok P l) : Keeps P I (l.mapM f) := by
+  induction l with
+  | nil => rw [List.mapM_nil]; exact Keeps.pure (fun _ h => nomatch h)
+  | cons x l ih =>
+    rw [List.mapM_cons]
+    have h1 := (ok_cons x l).1 hl
+    exact Keeps.bind (hf x h1.1) (fun b hb => Keeps.bind (ih h1.2) (fun bs hbs => Keeps.pure ((ok_cons b bs).2 ⟨hb, hbs⟩)))
+
 end Comb
 
 /-! ## The tactic -/
@@ -291,7 +310,7 @@ def blStep (g : MVarId) : TacticM (List MVarId) := g.withContext do
   let t ← instantiateMVars (← g.getType)
   -- `Ok.ok` at a function or at a step is opened; at a value (a list, a pair, ..) it is left to the simp set
   let opens := t.isAppOfArity ``Ok.ok 4 &&
-    (let i := (t.getArg! 1).getAppFn; i.isConstOf ``okFun || i.isConstOf ``okCM || i.isConstOf ``okCMS)
+    (let i := (t.getArg! 1).getAppFn; i.isConstOf ``okFun || i.isConstOf ``okCM || i.isConstOf ``okCMS || i.isConstOf ``okRM)
   let t' ← if opens then withTransparency .instances (whnf t) else pure t
   if t'.isAppOfArity ``Keeps 6 then
     let g ← if t' == t then pure g else g.replaceTargetDefEq t'
