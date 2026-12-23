@@ -158,6 +158,21 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     have e : x = sa.g.re := by
       rcases h with h | h <;> simpa [Opt.poleRegs] using h
     rw [e]; exact Nat.le_refl _)
+  -- the view clauses of the bracket from `sa`, in the form between two sides: the token joins the side at the
+  -- step that makes it (`VwG.fresh`), then rides through the bracket; this is the rider-form argument of the
+  -- pair's tail (`hQ` of `VwN.pairTail` with the need `ofSure (lazyReg toke)` riding)
+  have VQ : Total.VwTodo → Total.VwG sa s5 laz.ents th.there (flattenNeed laz.sure.ned) nb.laz.ents prol
+      (flattenNeed nb.laz.sure.ned ++ [sa.g.re]) := fun hT =>
+    Total.VwG.freshThen (s := sa) (s' := reS sa) rfl rfl rfl rfl (Nat.le_refl _) (Nat.le_succ _)
+      (fun ents y b j hb hj r hr hm => by
+        have e := List.mem_singleton.1 hm
+        subst e
+        exact Nat.lt_irrefl _ (Total.viewE_args_lt hok hb hj hr))
+      (fun r hr => by rw [List.mem_singleton.1 hr]; exact Nat.le_refl _)
+      (VB hT [sa.g.re] (fun x hx => by simpa [Opt.poleRegs] using hx) (fun x hx => by simpa [Opt.poleRegs] using hx)
+        (fun x hx => by
+          rw [List.mem_singleton.1 hx]
+          exact ⟨Nat.lt_succ_self _, fun hl => Nat.lt_irrefl _ (hG.regs _ hl)⟩))
   have rT : ∀ r, r ∈ flattenNeed (lazyReg sa.g.re : Sure LS).ned → r = sa.g.re := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have re5 : sa.g.re < s5.g.re := Nat.lt_of_lt_of_le (Nat.lt_succ_self _) PB.re_le
