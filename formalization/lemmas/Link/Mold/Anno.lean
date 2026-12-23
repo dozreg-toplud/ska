@@ -62,6 +62,18 @@ theorem caAll_l2_cell (lib : Lib) (c d : Cape) (ctx gul : Noun) (tr : Trace) :
 theorem caAll_yes : Ca.all Cape.yes = true := rfl
 theorem caAll_no : Ca.all Cape.no = false := rfl
 
+/-- The last branch of the model `uniSock` is never taken: a cape that is not `|` and not all `&` is a cell. -/
+theorem capes_cell {ca cb : Cape} {P : Prop} (h : ∀ ah aT bh bT : Cape, ca = Cape.cell ah aT → cb = Cape.cell bh bT → False)
+    (h1 : ¬Ca.all ca = true) (h2 : ¬Ca.all cb = true) (h3 : ¬ca = Cape.no) (h4 : ¬cb = Cape.no) : P := by
+  cases ca with
+  | yes => exact absurd rfl h1
+  | no => exact absurd rfl h3
+  | cell ah aT =>
+    cases cb with
+    | yes => exact absurd rfl h2
+    | no => exact absurd rfl h4
+    | cell bh bT => exact (h ah aT bh bT rfl rfl).elim
+
 theorem piHed_cell (h t : Noun) : Pi.hed (Noun.cell h t) = h := rfl
 theorem piTel_cell (h t : Noun) : Pi.tel (Noun.cell h t) = t := rfl
 
@@ -71,12 +83,12 @@ The model `Bake.normSockH` (`lemmas/Ska/Bake.lean`) is a wrapper of the recursio
 Hoon recurses on the sock itself.  `normSockR` is the twin on socks and `normSock_eq` the equation the script
 opens with. -/
 
-/-- The last lines of `+norm-sock`: the two normalized halves put together. -/
-def normJoin : Sock → Sock → Sock
+/-- The last lines of `+norm-sock`: the two normalized halves put together; `none` is the `?>`. -/
+def normJoin : Sock → Sock → Option Sock
   | Sock.mk c1 d1, Sock.mk c2 d2 =>
-    if c1 = Cape.no ∧ c2 = Cape.no then Sock.mk Cape.no (A 0) else
-    Sock.mk (if (c1 = Cape.yes ∨ c1 = Cape.no) ∧ c1 = c2 then c1 else Cape.cell c1 c2) (C d1 d2)
-  | _, _ => Sock.void
+    if c1 = Cape.no ∧ c2 = Cape.no then some (Sock.mk Cape.no (A 0)) else
+    some (Sock.mk (if (c1 = Cape.yes ∨ c1 = Cape.no) ∧ c1 = c2 then c1 else Cape.cell c1 c2) (C d1 d2))
+  | _, _ => none
 
 /-- `+norm-sock`, by recursion on the sock. -/
 def normSockR : Sock → Option Sock
@@ -85,7 +97,7 @@ def normSockR : Sock → Option Sock
   | Sock.mk Cape.yes d => some (Sock.mk Cape.yes d)
   | Sock.mk (Cape.cell _ _) (Noun.atom _) => none
   | Sock.mk (Cape.cell h t) (Noun.cell dh dt) =>
-    (normSockR (Sock.mk h dh)).bind fun l => (normSockR (Sock.mk t dt)).map fun r => normJoin l r
+    (normSockR (Sock.mk h dh)).bind fun l => (normSockR (Sock.mk t dt)).bind fun r => normJoin l r
 termination_by s => So.depth s
 decreasing_by all_goals simp only [So.depth, So.capeDepth]; omega
 

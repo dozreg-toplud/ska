@@ -14,3 +14,5 @@
 '(unit (unit @)': dict(type='Option (Option Nat)', enc='(unitNoun (unitNoun A) {})', simp=['unitNoun_l2_none', 'unitNoun_l2_some']),
 # the product of `+safe`: the nomm is kept as the noun the Hoon builds
 '(unit [=nomm prod=*])': dict(type='Option (Noun × Noun)', enc='(unitNoun (fun p : Noun × Noun => C p.1 p.2) {})', simp=['unitNoun_l2_none', 'unitNoun_l2_some']),
+# `+$  path  (list knot)`: the models of the registration and of `+soft-spot` keep it as a noun
+'path': dict(type='Noun', enc='{}', fn='id', simp=[]),

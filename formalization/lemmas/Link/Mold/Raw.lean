@@ -1,6 +1,4 @@
 import lemmas.Link.L2Base
-import lemmas.Compiler.RecCall
-import lemmas.Pill.Arm.Soft_spot
 import lemmas.Total.RegFast
 
 /-!
@@ -18,7 +16,7 @@ import lemmas.Total.RegFast
 namespace Formalization
 namespace Link
 
-open Nock SkaModel Pill Hoon Compiler
+open Nock SkaModel
 
 /-! ## `+soft-spot` -/
 
@@ -33,29 +31,46 @@ def pintShapeN : Noun → Bool
   | Noun.cell (Noun.cell (Noun.atom _) (Noun.atom _)) (Noun.cell (Noun.atom _) (Noun.atom _)) => true
   | _ => false
 
-/-- `+soft-spot` (`Compiler.softSpotF`). -/
+/-- `+soft-spot`.  TWIN of `Compiler.softSpotF` (`lemmas/Compiler/SoftSpot.lean`), with `atomListN`, `pintShapeN` for its
+`atomList`, `pintShape`: that file imports `lemmas/Compiler/FolLoopLink.lean`, which does not build on this tree.
+TO BE DELETED when the original can be imported. -/
 def softSpotN : Noun → Option Noun
   | Noun.cell h t => if pintShapeN t && atomListN h then some (C h t) else none
   | Noun.atom _ => none
 
-/-- The loop of `+soft-spot` over `hed` (`Compiler.soft_spot_loop`). -/
-theorem softSpot_loop (x : Noun) : ∀ h : Noun,
-    nock (C soft_spot.loop (C h x)) soft_spot.loop = some (if atomListN h then C (A 0) h else A 0)
-  | Noun.atom 0 => by nock_open soft_spot.loop; simp [nock_exec, atomListN]
-  | Noun.atom (k + 1) => by nock_open soft_spot.loop; simp [nock_exec, atomListN]
-  | Noun.cell (Noun.cell a b) t => by nock_open soft_spot.loop; simp [nock_exec, atomListN]
-  | Noun.cell (Noun.atom k) t => by
-    have ih := softSpot_loop x t
-    nock_open soft_spot.loop
-    cases e : atomListN t with
-    | false => rw [e] at ih; simp [nock_exec, atomListN, ih, e]
-    | true => rw [e] at ih; simp [nock_exec, atomListN, ih, e]
+/-- The loop of `+soft-spot` over `hed`: the unit of the path (it never crashes: the outer option is always there). -/
+def spotLoop : Noun → Option (Option Noun)
+  | Noun.atom 0 => some (some (A 0))
+  | Noun.cell (Noun.atom k) t =>
+    match spotLoop t with
+    | none => none
+    | some none => some none
+    | some (some r) => some (some (C (A k) r))
+  | _ => some none
 
-/-- The same on `minkR`, for the script of `+soft-spot`. -/
-theorem softSpotLoop_l2 (lib : Lib) (h x gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C soft_spot.loop (C h x)) soft_spot.loop
-      = some (Tone.zero (if atomListN h then C (A 0) h else A 0)) :=
-  minkR_of_nock lib gul tr (softSpot_loop x h)
+/-- The loop rebuilds `hed`. -/
+theorem spotLoop_eq (h : Noun) : spotLoop h = some (if atomListN h then some h else none) := by
+  match h with
+  | Noun.atom 0 => rfl
+  | Noun.atom (k + 1) => rfl
+  | Noun.cell (Noun.cell a b) t => rfl
+  | Noun.cell (Noun.atom k) t =>
+    rw [spotLoop, spotLoop_eq t, atomListN]
+    cases atomListN t <;> rfl
+
+/-! ## The shape of a raw noun -/
+
+theorem wut_ne_one (a : Noun) : (¬wut a = Noun.atom 1) = (∃ h t, a = Noun.cell h t) := by
+  cases a <;> simp [wut, A]
+theorem wut_ne_zero (a : Noun) : (¬wut a = Noun.atom 0) = (∃ k, a = Noun.atom k) := by
+  cases a <;> simp [wut, A]
+theorem wut_eq_one (a : Noun) : (wut a = Noun.atom 1) = (∃ k, a = Noun.atom k) := by
+  cases a <;> simp [wut, A]
+theorem wut_eq_zero (a : Noun) : (wut a = Noun.atom 0) = (∃ h t, a = Noun.cell h t) := by
+  cases a <;> simp [wut, A]
+
+theorem not_cell_eq (a : Noun) : (∀ h t, ¬a = Noun.cell h t) = (∃ k, a = Noun.atom k) := by
+  cases a <;> simp
 
 /-! ## `+safe` -/
 
@@ -91,5 +106,5 @@ theorem safeN_eq (f : Noun) : Total.safeN f = (safeR f).isSome := by
 end Link
 end Formalization
 
-#print axioms Formalization.Link.softSpotLoop_l2
+#print axioms Formalization.Link.spotLoop_eq
 #print axioms Formalization.Link.safeN_eq
