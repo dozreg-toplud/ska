@@ -133,7 +133,19 @@ theorem GoalOK.pickT_soft {s : GenSf TM} {goal : CGoalL LS} (hG : GoalOK s goal)
     (h : PickT goal t) : HoonMap.get s.soft t = none := by
   cases goal with
   | pick z o =>
-    obtain ⟨_, _, _, _, hz, ho⟩ := hG
+    obtain ⟨_, _, _, _, hz, ho, _, _⟩ := hG
+    rcases h with h | h
+    · rw [h]; exact hz
+    · rw [h]; exact ho
+  | next _ _ => exact h.elim
+  | done => exact h.elim
+
+/-- A target of a goal `%pick` is a block guarded in its own body ((G) of a goal `%pick`, run 46). -/
+theorem GoalOK.pickT_cel {s : GenSf TM} {goal : CGoalL LS} (hG : GoalOK s goal) {t : Nat}
+    (h : PickT goal t) : CelLab s t := by
+  cases goal with
+  | pick z o =>
+    obtain ⟨_, _, _, _, _, _, hz, ho⟩ := hG
     rcases h with h | h
     · rw [h]; exact hz
     · rw [h]; exact ho
@@ -165,14 +177,16 @@ theorem Post.th_softU {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} 
 /-- A goal that is in a state is in a later state with the same old open code. -/
 theorem GoalOK.frame {sa sb : GenSf TM} {goal : CGoalL LS} (hok : StOK sa) (hG : GoalOK sa goal)
     (hfr : ∀ o, o < sa.g.bo → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o)
-    (hso : ∀ o, o < sa.g.bo → HoonMap.get sb.soft o = HoonMap.get sa.soft o) : GoalOK sb goal := by
+    (hso : ∀ o, o < sa.g.bo → HoonMap.get sb.soft o = HoonMap.get sa.soft o) (hK : CelKeep sa sb) :
+    GoalOK sb goal := by
   cases goal with
   | pick z o =>
-    obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo, hbo, hpo⟩, hsz, hso'⟩ := hG
+    obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo, hbo, hpo⟩, hsz, hso', hcz, hco⟩ := hG
     have hz := unpM_lt hok (show (HoonMap.get (unpM sa.g) z.there).isSome = true by rw [hbz]; rfl)
     have ho := unpM_lt hok (show (HoonMap.get (unpM sa.g) o.there).isSome = true by rw [hbo]; rfl)
     exact ⟨hza, hoa, ⟨bz, by rw [hfr _ hz]; exact hbz, hpz⟩,
-      ⟨bo, by rw [hfr _ ho]; exact hbo, hpo⟩, by rw [hso _ hz]; exact hsz, by rw [hso _ ho]; exact hso'⟩
+      ⟨bo, by rw [hfr _ ho]; exact hbo, hpo⟩, by rw [hso _ hz]; exact hsz, by rw [hso _ ho]; exact hso',
+      hK _ hz hcz, hK _ ho hco⟩
   | done => trivial
   | next laz th => trivial
 

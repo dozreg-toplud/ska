@@ -1,6 +1,5 @@
 import lemmas.RunS.RunMedeWalk
 import lemmas.RunS.RunSoftWalk
-import lemmas.RunS.RunMonoC
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -29,33 +28,6 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
-
-/-- A label that holds a request of `L`, when the requests of `L` at it are not none. -/
-private theorem req_at {L : List Req} {o : Nat} (hf : L.filter (·.o == o) ≠ []) : ∃ q ∈ L, q.o = o := by
-  obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil _ hf
-  obtain ⟨hqL, hqo⟩ := List.mem_filter.1 hq
-  exact ⟨q, hqL, by simpa using hqo⟩
-
-/-! ## 1. `Wk` -/
-
-/-- **(K) across a law of the walk.** -/
-theorem Wk.celKeep {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
-    {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (eb : s'.g.blocks = g'.blocks) : CelKeep s s' :=
-  CelKeep.prep (K := K) (fun o => by rw [eb]; exact w.prep.blocks o) w.cel.1
-
-/-- **(M) across a law of the walk**, when the block of every request is guarded. -/
-theorem Wk.monoC {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
-    {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hok : StOK s) (h : MonoC s)
-    (eb : s'.g.blocks = g'.blocks) (ec : s'.g.cond = g'.cond) (hL : ∀ q ∈ L, CelLab s q.o) : MonoC s' := by
-  refine h.prep (K := K) (fun o b r hb hr hn => ?_) (fun o => by rw [eb]; exact w.prep.blocks o) fun o b hb => ?_
-  · rw [ec, w.cond_old r (hok.uses o b hb r (List.mem_append_left _ hr))]
-    exact hn
-  · by_cases hf : L.filter (·.o == o) = []
-    · exact Or.inl (w.nil o hf)
-    · obtain ⟨q, hqL, hqo⟩ := req_at hf
-      have hc := hL q hqL
-      rw [hqo] at hc
-      exact Or.inr ⟨w.cel.1 o (by rw [hb]; rfl), hc b hb⟩
 
 /-! ## 2. `WkS` -/
 
@@ -132,8 +104,6 @@ theorem WkM.monoC {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List P
 
 end Formalization.SkaModel.RunSpec
 
-#print axioms Formalization.SkaModel.RunSpec.Wk.celKeep
-#print axioms Formalization.SkaModel.RunSpec.Wk.monoC
 #print axioms Formalization.SkaModel.RunSpec.WkS.softNone
 #print axioms Formalization.SkaModel.RunSpec.WkS.celKeep
 #print axioms Formalization.SkaModel.RunSpec.WkS.monoC

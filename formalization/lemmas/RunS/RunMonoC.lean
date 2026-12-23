@@ -428,6 +428,24 @@ macro "ops_celO" : tactic => `(tactic| first
   | exact opsCel_nil
   | exact OpsCel.of_noSplit (by simp [splitOf]))
 
+/-- A step that leaves every old label as it was (blocks under fresh labels only). -/
+theorem CelKeep.ofOld {s s' : GenSf TM}
+    (hb : ∀ o, o < s.g.bo → HoonMap.get s'.g.blocks o = HoonMap.get s.g.blocks o) : CelKeep s s' :=
+  CelKeep.fresh fun o b' ho hg => by rw [← hb o ho]; exact hg
+
+/-- (K) of a site that only emits blocks (and takes registers): the old labels are as they were. -/
+macro "cel_keep" : tactic => `(tactic| first
+  | exact CelKeep.refl _
+  | exact CelKeep.same rfl
+  | exact CelKeep.emitS _ _
+  | exact CelKeep.ofOld (fun o ho => by
+      simp only [RunSpec.emitS, HoonMap.get_put]
+      repeat (rw [if_neg (by omega)])))
+
+/-- (G) of what a site hands back when it is a block just emitted with a sure need: the body of the block is
+guarded (no op, or no `%hed` / `%tal`). -/
+macro "cel_new" : tactic => `(tactic| exact CelG.ofSure _ (CelLab.emitS_new _ (by ops_celO)))
+
 end Formalization.SkaModel.RunSpec
 
 #print axioms Formalization.SkaModel.RunSpec.MonoC.step

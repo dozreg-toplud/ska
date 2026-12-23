@@ -302,14 +302,28 @@ if they are blocks (`Post.th_blk` of the two branches through `par_nil_of_unp`).
 theorem sixMid_shape {s : GenSf TM} (h : BlkShape s) (hok : Lab s) {j0 j1 : Jmp}
     (region : List Nat) (a0 : j0.args = []) (a1 : j1.args = []) (l0 : j0.there < s.g.bo) (l1 : j1.there < s.g.bo)
     (b0 : ∀ b2, HoonMap.get s.g.blocks j0.there = some b2 → b2.par = [])
-    (b1 : ∀ b2, HoonMap.get s.g.blocks j1.there = some b2 → b2.par = []) :
+    (b1 : ∀ b2, HoonMap.get s.g.blocks j1.there = some b2 → b2.par = [])
+    (c0 : CelLab s j0.there) (c1 : CelLab s j1.there) :
     BlkShape (sixMid s j0 j1 region) := by
-  have h1 := h.emitHop hok [] a0 l0 b0
+  have h1 := h.emitHop hok [] a0 l0 b0 c0
   have L1 := hok.emitS (b := ⟨[], [], Termin.hop j0⟩)
     (fun t ht => by simp only [finTargets, List.mem_singleton] at ht; subst ht; exact l0)
   have h2 := h1.emitHop L1 [] (th := j1) a1 (by show j1.there < s.g.bo + 1; omega)
-    (fun b2 h2 => b1 b2 (by rw [← get_emitS_lt s ⟨[], [], Termin.hop j0⟩ l1]; exact h2))
+    (fun b2 h2 => b1 b2 (by rw [← get_emitS_lt s ⟨[], [], Termin.hop j0⟩ l1]; exact h2)) (c1.emitS_old l1 _)
   exact h2.same rfl
+
+/-- (K) over the two hop blocks of `+sect`, and the two blocks are guarded (they have no op). -/
+theorem sixMid_celKeep (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) : CelKeep s (sixMid s j0 j1 region) :=
+  fun o ho h => ((h.emitS_old ho ⟨[], [], Termin.hop j0⟩).emitS_old
+    (show o < (emitS s ⟨[], [], Termin.hop j0⟩).g.bo from Nat.lt_succ_of_lt ho) ⟨[], [], Termin.hop j1⟩).same rfl
+
+theorem sixMid_cel0 (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) : CelLab (sixMid s j0 j1 region) s.g.bo :=
+  ((CelLab.emitS_new s (b := ⟨[], [], Termin.hop j0⟩) opsCel_nil).emitS_old
+    (show s.g.bo < (emitS s ⟨[], [], Termin.hop j0⟩).g.bo from Nat.lt_succ_self _) ⟨[], [], Termin.hop j1⟩).same rfl
+
+theorem sixMid_cel1 (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) :
+    CelLab (sixMid s j0 j1 region) (s.g.bo + 1) :=
+  (CelLab.emitS_new (emitS s ⟨[], [], Termin.hop j0⟩) (b := ⟨[], [], Termin.hop j1⟩) opsCel_nil).same rfl
 
 /-- The blocks `yes` and `nuh` are a goal `%pick` of the state `sixMid`. -/
 theorem sixMid_goal {s : GenSf TM} (hok : StOK s) (j0 j1 : Jmp) (region : List Nat) :
@@ -319,7 +333,8 @@ theorem sixMid_goal {s : GenSf TM} (hok : StOK s) (j0 j1 : Jmp) (region : List N
            rw [sixMid_get, if_neg (by omega), if_pos rfl], rfl⟩,
     ⟨_, by show HoonMap.get (unpM (sixMid s j0 j1 region).g) (s.g.bo + 1) = _
            rw [sixMid_get, if_pos rfl], rfl⟩,
-    hok.soft_none (Nat.le_refl _), hok.soft_none (Nat.le_succ _)⟩
+    hok.soft_none (Nat.le_refl _), hok.soft_none (Nat.le_succ _), sixMid_cel0 s j0 j1 region,
+    sixMid_cel1 s j0 j1 region⟩
 
 /-! ## The need of the fork -/
 
@@ -620,6 +635,11 @@ structure Branches (s0 s2 : GenSf TM) (nex0 nex1 : NextL LS) : Prop where
   owns : Owns s0 s2
   w0 : ∀ q ∈ entries (A 0) nex0.laz whole, Own s2 q.o
   w1 : ∀ q ∈ entries (A 0) nex1.laz whole, Own s2 q.o
+  /-- (CEL-G), (CEL-KEEP), since 2026-12-23 (run 46): the goals of the two branches name guarded blocks; an
+  old guarded block stays one over the two branches -/
+  c0 : CelG s2 nex0.laz nex0.th
+  c1 : CelG s2 nex1.laz nex1.th
+  celK : CelKeep s0 s2
 
 /-- What the rest of the case hands back, from the state `s2` after the branches to `s7` with `nex`.  An old
 block that holds no entry of the needs of the branches has the same open code; a new proxy has a tag that ends
@@ -695,6 +715,9 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
     (n ≤ nex1.th.there → nex1.th.there < s2.g.bo → OwnLP s2 nex1.th.there) → ChainN n s7
   /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
   shape : BlkShape s2 → BlkShape s7
+  /-- (CEL-KEEP), (CEL-G), since 2026-12-23 (run 46) -/
+  celKeep : CelKeep s2 s7
+  celG : CelG s7 nex.laz nex.th
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
     (f : Form) (q : Req) (hq : q ∈ entries v nex0.laz f) : s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := by
@@ -1083,7 +1106,14 @@ theorem tail_copyPre {s0 s2 s5 s6 : GenSf TM} {nex0 nex1 nexCond : NextL LS} {re
         · omega
   exact
     { goal := ⟨PC.th_args, PC.th_blk, thS, fun q hq => (PC.ent q hq).2, fun x hx => (PC.regs x hx).2, PC.nodup,
-        PC.ncond, PC.once, PC.own.g⟩
+        PC.ncond, PC.once, PC.own.g, PC.celG⟩
+      cel2 := fun q hq => PC.celKeep _ (EntAt.lt hok5 (hL5 q hq)) (by
+        have K5 : CelKeep s2 s5 := by rw [hs5]; exact sixMid_celKeep s2 _ _ rb
+        rcases sideNeed_blocks hq with h | h | h | h
+        · rw [h, hs5]; exact sixMid_cel0 s2 _ _ rb
+        · rw [h, hs5]; exact sixMid_cel1 s2 _ _ rb
+        · exact K5 _ (eb0 _ _ q h).2 (B.c0.entC q h)
+        · exact K5 _ (eb1 _ _ q h).2 (B.c1.entC q h))
       own2 := fun q hq => PC.own.old.1 _ (EntAt.lt hok5 (hL5 q hq)) (by
         rcases sideNeed_blocks hq with h | h | h | h
         · rw [h]; exact (Own.of_ge B.ok (Nat.le_refl _)).same so5
@@ -1275,7 +1305,9 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           (fun a => PC.th_nojmp (NoJmp.of_ge hok5 a))
       exact BornP.gate PC.ok.epiLt (by omega) b6 (fun x hx => by rw [L.soft]; exact PC.ok.soft_none hx)
         (RecFr.of_lt (fun o _ => by rw [L.soft])) L.edges (Or.inl hth7)
-        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam, ?names, ?chain, fun h => L.shape (PC.shape (by rw [hs5]; exact sixMid_shape h B.ok.toLab rb ha0 ha1 ht0 ht1 (par_nil_of_unp B.b0) (par_nil_of_unp B.b1)))⟩, ?_, ?_⟩
+        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam, ?names, ?chain, fun h => L.shape (PC.shape (by rw [hs5]; exact sixMid_shape h B.ok.toLab rb ha0 ha1 ht0 ht1 (par_nil_of_unp B.b0) (par_nil_of_unp B.b1) B.c0.thC B.c1.thC)),
+      ((show CelKeep s2 s5 from by rw [hs5]; exact sixMid_celKeep s2 _ _ rb).trans PC.celKeep (by omega)).trans
+        L.celKeep (by omega), L.celG⟩, ?_, ?_⟩
   case chain =>
     -- (CHAIN): two hop blocks toward the `then`s of the branches, the test toward them, `+copy`
     intro n hn h2 o0 o1
@@ -1763,7 +1795,10 @@ theorem branches_flat {s0 s1 s2 : GenSf TM} {goal : CGoalL LS} {region : List Na
       nb0 := P0.normB
       nb1 := P1.normB
       l0 := P0.lax
-      l1 := P1.lax }
+      l1 := P1.lax
+      c0 := P0.celG
+      c1 := P1.celG.keep P0.celKeep ht1 (fun q hq => (eb1 (A 0) whole q hq).2)
+      celK := P1.celKeep.trans P0.celKeep P1.bo_le }
 
 set_option maxHeartbeats 800000 in
 /-- The case after its steps, with soft calls open or not: `Post` and `RunEqA` of the `%6`.  The three runs `rp`,
@@ -1783,7 +1818,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     pre s7 ∧ Post s0 s7 goal region nex ∧ RunEqA ans gul env code sup (Nomm.n6 p q r) goal s0 s7 nex ∧ Ents E s7 nex.laz := by
   obtain ⟨h1, h0, hmid, ha0, ha1, hc⟩ := st
   obtain ⟨hp1, P1, E1, g1⟩ := hr goal region s0 s1 nex1 h1 hflat hp0 hok0 hG (StatPre.of_flat hflat.needs)
-  have hG1 : GoalOK s1 goal := GoalOK.frame hok0 hG P1.frame P1.soft_old
+  have hG1 : GoalOK s1 goal := GoalOK.frame hok0 hG P1.frame P1.soft_old P1.celKeep
   obtain ⟨hp2, P0, E0, g0⟩ := hq goal region s1 s2 nex0 h0 hflat hp1 P1.ok hG1 (StatPre.of_flat hflat.needs)
   obtain ⟨hy, hn, hs5⟩ := hmid.eval P0.ok.nodrop
   subst hy hn
@@ -1839,7 +1874,8 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         (fun g hg hge => absurd (GoalOK.pickT_lt hok0 hG hg) (Nat.not_lt.2 hge)) (P0.born P1.ok.softTop)
         P0.recFr (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
       (BornP.keep P1.ok.epiLt P1.bo_le (P1.born hs) (P0.born P1.ok.softTop) P0.recFr
-        (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names, ?chain, fun h => T.shape (P0.shape (P1.shape h))⟩, ?_, g7⟩
+        (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names, ?chain, fun h => T.shape (P0.shape (P1.shape h)),
+      B.celK.trans T.celKeep B.bo_le, T.celG⟩, ?_, g7⟩
   case chain =>
     intro hs
     refine T.chain s0.g.bo (Nat.le_trans P1.bo_le P0.bo_le)

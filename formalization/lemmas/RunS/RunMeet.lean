@@ -124,12 +124,17 @@ theorem step_cond {g g2 : Gen TM} {Tg : List Nat → Prop} (hok : GOK g)
   have ht : g2.tags = g.tags := by rw [hrest]
   refine ⟨by rw [hd]; exact hok.nodrop, hre, by rw [hbo]; exact Nat.le_refl _, fun _ _ => by rw [ht], hco, hcn,
     fun _ _ _ => by rw [hb], fun x b h => ⟨b, by rw [hb]; exact h, rfl⟩, ?_, fun _ _ h => by rw [hb]; exact h,
-    fun s e hg hs => by subst e; exact EJ.same (hg.elt hs) _ hb rfl, fun _ s s' e e' hS => by
+    fun s e hg hs => by subst e; exact EJ.same (hg.elt hs) _ hb rfl, fun _ s s' e e' es _ hS => by
       subst e
       exact hS.sameB (by rw [e', hb]) (hS.cel.wk (K := fun _ => [])
         (fun o => by rw [e', hb]; cases HoonMap.get s.g.blocks o <;> rfl) (fun _ _ => opsCel_nil)
         (fun _ p hp => by cases hp) hok.bare.defs hok.bare.cond (fun k hk => by rw [e']; exact hco k hk)
-        (fun k e hk => by rw [e'] at hk ⊢; exact hcb k e hk))⟩
+        (fun k e hk => by rw [e'] at hk ⊢; exact hcb k e hk))
+        (fun hs => (hS.monoC (es hs)).step
+          (fun o b r hbo hr hn => by
+            rw [e', hco r (hok.bare.uses o b hbo r (List.mem_append_left _ hr))]; exact hn)
+          (fun o b hg' => Or.inl (by rw [e', hb] at hg'; exact hg'))),
+    fun hg s s' e e' _ => celK_same hg hb s s' e e'⟩
   intro s hsg hs _
   have hb' : g2.blocks = s.g.blocks := by rw [hb, hsg]
   obtain ⟨rank, hr, hrS⟩ := hs.acyc
