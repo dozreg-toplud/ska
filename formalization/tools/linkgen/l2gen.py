@@ -250,6 +250,13 @@ FOLDS = {
     'repIn_l2': dict(penc=None, item='fst', bat='Pill.by.rep.battery'),
     'repInLS_l2': dict(penc=None, item='p', bat='Pill.by.rep.battery'),
     'repInCS_l2': dict(penc=None, item='p', bat='Pill.by.rep.battery'),
+    # `+turn` (track PG; lemmas/Link/Lib/Higher.lean): no accumulator, the gate's product has an encoder of its own
+    # (`pb`).  `kind='turn'`: `turnT_l2` for a gate whose model is total (`F`, the product `L.map F`), `turnM_l2` for
+    # a gate that may fail (`g`, where `L.mapM g` returns: the model's fold must stand as `L.mapM (fun p => STEP p)`
+    # in a hypothesis).  `first`: the alternative stands BEFORE the standing lines of the formula (the registry's
+    # `turn_l2` with the gate run as Nock would take the call with an `F` that is no model text).
+    'turnT_l2': dict(kind='turn', part=False, bat='Pill.turn.battery', first=True),
+    'turnM_l2': dict(kind='turn', part=True, bat='Pill.turn.battery', first=True),
 }
 for _f in FOLDS.values(): STDLEM.setdefault(_f['bat'], dict(fold=True))
 
@@ -454,6 +461,10 @@ def hoon_header(arm):
                         r = re.search(r'`([a-z?@-]+)`', L[k])
                         if r:
                             res = r.group(1); break
+                        # (track PG) the wide form on the line of a wide gate: `++  rn  |=(r=@uvre ^-(@uvre ..))`
+                        r = re.search(r'\|=\([^ ]+ \^-\(', L[k])
+                        if r:
+                            res = _read_mold(L[k], r.end())[0]; break
                     tr = _parse_sample(sam)
                     if isinstance(tr, list) and any(isinstance(x, list) for x in tr):
                         # a nested sample (`[[at=@ pre=@] x=@]`): the faces in order, and the tree for the noun
@@ -557,6 +568,67 @@ def spec_of(arm, bells=()):
     return sp
 
 
+def turn_alt(fo, F, sp, arms, door):
+    """THE GATE OF A `+turn` (track PG): `fold=dict(thm='turnT_l2' | 'turnM_l2', ..)`, in one of two forms.
+    (a) `gate=BELL, item=VAR`: the gate is a bell of its own (it is not inlined in the bell of `+turn`), a `trap`
+        entry with `rec=False` OUTSIDE the door (a pure gate, stated on `{ctx}`: in an arm of the door its context is
+        the door's core); `item` is its variable that is the item (a list: the typed parts of a cell item); any other
+        variable of the gate is a variable of the arm with the same name.  With `turnM_l2` a gate whose model is
+        total is the step `some (call)`; `turnT_l2` asks for a total model.
+    (b) `item=(NAME, MOLD), res=MOLD, step=LEAN TEXT`: the gate is INLINED in the bell of `+turn` (a few Nock
+        operators with no bell and no row): `step` is the model's text of the gate's product at the item `NAME` (it may
+        name the variables of the arm), and the gate's link is proved where it is asked, by running the Nock of the
+        gate on the encoding of the item (`simp` with `nock_exec` and the encoders of the two molds, the item opened
+        by its constructor where the Nock reads into it).  Only with `turnT_l2`.
+    The list is any noun that is the encoding of a list by the item's encoder (`hl`, by `rfl`: it fixes the list)."""
+    par = lambda t: '(%s)' % t if ' ' in t else t
+    encs = []
+    if fo.get('gate'):
+        gsp = spec_of(fo['gate'], arms); gname = fo['gate'][:-2]
+        gtrap = gsp['trap']
+        if gsp.get('door'): sys.exit('fold: the gate %s of a `+turn` is stated outside the door (no form for a gate that reads `gen`)' % fo['gate'])
+        gargs = list(gtrap['vars']); gmold = dict(gargs)
+        gpart = bool(gsp.get('partial'))
+        if gpart and not F['part']: sys.exit('fold: the gate %s has a partial model: turnM_l2' % fo['gate'])
+        items = fo['item'] if isinstance(fo['item'], list) else [fo['item']]
+        tup = lambda root, k, n: root if n == 1 else root + ''.join(['.2'] * k) + ('.1' if k < n - 1 else '')
+        proj = {a: tup('p', k, len(items)) for k, a in enumerate(items)}
+        sub = lambda txt: re.sub(r"(?<![\w.])(%s)(?![\w'])" % '|'.join(re.escape(a) for a in proj), lambda m: '(%s)' % proj[m.group(1)] if '.' in proj[m.group(1)] else proj[m.group(1)], txt)
+        gcall = sub(gsp['call'])
+        gres = mold(gtrap['res'])
+        pty = ' × '.join(par(mold(gmold[a])[0]) if k < len(items) - 1 else mold(gmold[a])[0] for k, a in enumerate(items))
+        pn = sample_noun([mold(gmold[a])[1].format(proj[a] if '.' not in proj[a] else '(%s)' % proj[a]) for a in items])
+        gbind = [a for a, _ in gargs if a not in gtrap.get('fix', {})]
+        ghy = [(re.match(r'\((\w+)', h).group(1) if h in sp.get('hyps', []) else '(by den_fit!)' if re.match(r'\(hk_', h) else '(by first | assumption | (simp [nock_exec, *]; done))') for h in gsp.get('hyps', [])]
+        # a callee of the gate that rides as a hypothesis (`assume` of the gate's entry) is found at the arm
+        ghy += ['(by assumption)' for _ in gsp.get('assume', [])]
+        barg = ' '.join('(%s)' % proj.get(a, a) for a in gbind)
+        xs_ = ' '.join('_' for _ in gargs); rf = ' '.join('rfl' for _ in gargs)
+        dn = '(by first | den_fit! | den_door!)'
+        tot = "exact «%s».l2 lib %s %s %s %s %s gul tr" % (gname, barg, ' '.join(ghy), xs_, dn, rf)
+        if not F['part']: hf = '(intro p hp gul tr; %s)' % tot
+        elif gpart: hf = "(intro p hp y hy gul tr; exact «%s».l2 lib %s %s y %s %s hy %s gul tr)" % (gname, barg, ' '.join(ghy), xs_, dn, rf)
+        else: hf = '(intro p hp y hy gul tr; injection hy with hy; subst hy; %s)' % tot
+        step = gcall if (gpart or not F['part']) else 'some (%s)' % gcall
+        for a in items: encs += [x for x in mold(gmold[a])[2] if x not in encs]
+    else:
+        if F['part']: sys.exit('fold: an inlined gate (`step`) is linked by turnT_l2 only')
+        iname, imold = fo['item']
+        gres = mold(fo['res'])
+        pty = mold(imold)[0]
+        pn = mold(imold)[1].format('p')
+        step = re.sub(r"(?<![\w.])%s(?![\w'])" % re.escape(iname), 'p', fo['step'])
+        for x in mold(imold)[2] + gres[2] + sp.get('extra', []) + ['listNoun']:
+            if x not in encs: encs.append(x)
+        run = 'simp [nock_exec, flag, %s, *]; done' % ', '.join(encs)
+        hf = '(intro p hp gul tr; refine minkR_of_nock lib gul tr ?_; first | (%s) | (cases p; %s))' % (run, run)
+    encs += [x for x in gres[2] if x not in encs]
+    encs += [x for x in ('listNoun',) if x not in encs]
+    named = ['(pn := fun (p : %s) => %s)' % (pty, pn), '(pb := fun (y : %s) => %s)' % (gres[0], gres[1].format('y')),
+             '(%s := fun (p : %s) => %s)' % ('g' if F['part'] else 'F', pty, step)]
+    return ('(l2_rw (%s lib %s) (first | assumption | rfl | %s | (simp [%s]; done)))' % (fo['thm'], ' '.join(named), hf, ', '.join(encs)))
+
+
 def fold_alt(fo, sp, arms, door):
     """THE FOLD OF A GATE OF THE ARM (`fold=dict(thm=, gate=, item=, acc=)` of the caller's entry; `roll=dict(..)`
     is `fold` with `thm='roll_l2'`): one alternative of the loop, `l2_rw` with the theorem `thm` (a row of FOLDS)
@@ -568,6 +640,7 @@ def fold_alt(fo, sp, arms, door):
     its context).  The side conditions are closed after the rewrite has fixed the nouns, in the theorem's order."""
     if fo['thm'] not in FOLDS: sys.exit('fold: no row of FOLDS (l2gen.py) for the theorem %s' % fo['thm'])
     F = FOLDS[fo['thm']]
+    if F.get('kind') == 'turn': return turn_alt(fo, F, sp, arms, door)
     gsp = spec_of(fo['gate'], arms); gname = fo['gate'][:-2]
     gtrap = gsp['trap']
     gargs = list(gtrap['vars']); gmold = dict(gargs)
@@ -624,7 +697,9 @@ def fold_alt(fo, sp, arms, door):
     for h in gsp.get('hyps', []):
         n = re.match(r'\((\w+)', h).group(1)
         # a hypothesis the caller has under the same name and text; any other is found where the theorem asks
-        ghy.append(n if h in sp.get('hyps', []) else '(by first | assumption | (simp [nock_exec, *]; done))')
+        # a hypothesis `hk_NAME` of the gate (PIL's template leaf `{part:NAME}`: what the gate's bell knows of a place
+        # of its subject) is a `den` fact of the caller's store
+        ghy.append(n if h in sp.get('hyps', []) else '(by den_fit!)' if n.startswith('hk_') else '(by first | assumption | (simp [nock_exec, *]; done))')
     barg = ' '.join('(%s)' % proj.get(a, a) for a in gbind)
     xs_ = ' '.join('_' for _ in gargs); rf = ' '.join('rfl' for _ in gargs)
     intro = "intro p v hv s s' hi h gul tr" if F['item'] == 'kv' else "intro p hp s s' hi h gul tr"
@@ -1145,8 +1220,11 @@ def main():
                 # a callee that rides as a hypothesis, where its model returned: by `rw`, the side goals in order
                 alts.append('(l2_rec (first | assumption | (simp [nock_exec, *]; done)%s))' % (' | (%s)' % sp['disch'] if sp.get('disch') else ''))
             fo = sp.get('fold') or (dict(sp['roll'], thm='roll_l2') if sp.get('roll') else None)
-            if fo:
-                alts.append(fold_alt(fo, sp, arms, door))
+            # (track PG) `fold` may be a LIST (an arm with several gates: three `+turn` in `+laze-split`); the
+            # alternative of a row of FOLDS marked `first` stands right after the run of the nomm
+            for f1 in (fo if isinstance(fo, list) else [fo] if fo else []):
+                if FOLDS.get(f1['thm'], {}).get('first'): alts.insert(1, fold_alt(f1, sp, arms, door))
+                else: alts.append(fold_alt(f1, sp, arms, door))
             # loop steps that the entry writes itself (a library arm that takes a gate and has no key yet)
             alts += [rowfol(x) for x in sp.get('alts', [])]
             if cache is not None:
