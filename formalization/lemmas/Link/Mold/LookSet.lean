@@ -5,9 +5,8 @@ import lemmas.Link.L2Base
 # The look set `(set @)` at `LS`, what the scripts need beyond `lemmas/Link/Lib/LSet.lean` (helper k2)
 
 * `ls_cases`, `ls_tests`: the noun of a look set by the test `?=(?(~ [%1 ~ ~]) lok)` of `+sure-empty` (`HoonSet.small`);
-* `ls_silt_l2`: `+silt` of a list of atoms, at `LS` (`silt_l2` is at `CSet`);
-* `ls_putIn_l2`, `ls_hasIn_l2`: `+put:in`, `+has:in` over `minkR` (`ls_putIn`, `ls_hasIn` speak of the functions
-  `putInF`, `hasInF`, not of a run of the pill's formula).
+* `arm_of_den`, `slot_of_den`: the formula of an arm at an axis of a context of which the bell's knowledge is given.
+The links of the arms of `in` and of `+silt` on a look set are in `lemmas/Link/Lib/SetOps.lean` (track LIB).
 -/
 
 namespace Formalization
@@ -63,45 +62,6 @@ theorem ls_tests (s : LS) :
       · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hs, l, r, hn, h2⟩)))
     · exact Or.inr (Or.inr (Or.inl ⟨hs, x, l, r, hn, h1⟩))
 
-/-- **`+silt`** on a list of atoms, at the look set of the model. -/
-theorem ls_silt_l2 (lib : Lib) (l : List Nat) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C silt.battery (C (listNoun A l) layer2)) silt.battery
-      = some (Tone.zero (HoonSet.toNoun (l.foldl HoonSet.put (HoonSet.empty : LS)))) := by
-  rw [silt_l2]
-  congr 2
-  refine (ls_toNoun_cs _ _ ?_).symm
-  intro x
-  rw [mem_foldl_putS, mem_foldl_putS]
-  have h1 := HoonSet.mem_empty (S := LS) x
-  have h2 := HoonSet.mem_empty (S := CSet) x
-  simp [h1, h2]
-
-/-- The product of `+silt` as `silt_l2` states it (at `CSet`), at the look set of the model: a simp lemma for a script
-that has both. -/
-theorem cs_silt_ls (l : List Nat) :
-    HoonSet.toNoun (l.foldl HoonSet.put (HoonSet.empty : CSet)) = HoonSet.toNoun (l.foldl HoonSet.put (HoonSet.empty : LS)) := by
-  refine (ls_toNoun_cs _ _ ?_).symm
-  intro x
-  rw [mem_foldl_putS, mem_foldl_putS]
-  have h1 := HoonSet.mem_empty (S := LS) x
-  have h2 := HoonSet.mem_empty (S := CSet) x
-  simp [h1, h2]
-
-/-- **`+put:in`** on the noun of a look set. -/
-theorem ls_putIn_l2 (lib : Lib) (s : LS) (x : Nat) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C in.put.battery (C (A x) (C in.battery (C (HoonSet.toNoun s) layer2)))) in.put.battery
-      = some (Tone.zero (HoonSet.toNoun (HoonSet.put s x))) :=
-  minkR_of_nock lib gul tr (put_in_gate layer2 gorIn_morIn_layer2 _ _ _ (ls_putIn s x))
-
-/-- **`+has:in`** on the noun of a look set. -/
-theorem ls_hasIn_l2 (lib : Lib) (s : LS) (x : Nat) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C in.has.battery (C (A x) (C in.battery (C (HoonSet.toNoun s) layer2)))) in.has.battery
-      = some (Tone.zero (flag (decide (x ∈ HoonSet.toList s)))) := by
-  have h := has_in_gate layer2 gorIn_morIn_layer2.1 _ _ _ (ls_hasIn s x)
-  have e : ∀ b : Bool, loob b = flag b := by intro b; cases b <;> rfl
-  rw [e] at h
-  exact minkR_of_nock lib gul tr h
-
 /-! ## A gate handed to a library arm
 
 A gate that an arm hands to `+levy`, `+skip`, `+turn` has no row in the table (the library arm is one jetted formula):
@@ -138,12 +98,46 @@ theorem arm_of_den {st : Store} (hS : st.OK) {k : K} {x : Noun} (hx : den st k x
   obtain ⟨z, hz, hd2⟩ := slotD_slot hS hq h2 hd
   exact ⟨y, hy, by rw [hz, den_val hd2 h3]⟩
 
+/-- A part of the noun, where it is known; below a noun that the store keeps whole, the part of that noun. -/
+def K.slotN (st : Store) : List Bool → K → Option Noun
+  | [], k => K.val st k
+  | b :: rest, k =>
+      match k.split st with
+      | some p => K.slotN st rest (bif b then p.2 else p.1)
+      | none => (K.val st k).bind fun y => slotAtPath y (b :: rest)
+
+theorem slotN_sound {st : Store} (hS : st.OK) : ∀ (p : List Bool) (k : K) (x F : Noun),
+    K.slotN st p k = some F → den st k x → slotAtPath x p = some F := by
+  intro p
+  induction p with
+  | nil => intro k x F e hx; rw [den_val hx e]; cases F <;> rfl
+  | cons b rest ih =>
+    intro k x F e hx
+    simp only [K.slotN] at e
+    cases es : k.split st with
+    | none =>
+      rw [es] at e
+      simp only [Option.bind_eq_some_iff] at e
+      obtain ⟨y, hy, e⟩ := e
+      rw [den_val hx hy]; exact e
+    | some q =>
+      obtain ⟨a, c⟩ := q
+      rw [es] at e
+      obtain ⟨h, t, rfl, ha, hc⟩ := split_sound hS es hx
+      cases b with
+      | false => exact ih _ h F e ha
+      | true => exact ih _ t F e hc
+
+/-- `arm_of_den` for an arm that has no row of its own: the store may keep it inside a noun that it does not cut. -/
+theorem slot_of_den {st : Store} (hS : st.OK) {k : K} {x : Noun} (hx : den st k x) (n : Nat) (F : Noun)
+    {q : List Bool} (hq : axisPath n = some q) (e : K.slotN st q k = some F) : slot? n x = some F := by
+  have h := slotN_sound hS q k x F e hx
+  unfold slot?; rw [hq]; exact h
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.ls_cases
-#print axioms Formalization.Link.ls_silt_l2
-#print axioms Formalization.Link.ls_putIn_l2
-#print axioms Formalization.Link.ls_hasIn_l2
 #print axioms Formalization.Link.ls_tests
 #print axioms Formalization.Link.arm_of_den
+#print axioms Formalization.Link.slot_of_den
