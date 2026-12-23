@@ -41,7 +41,9 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
     (hbo : s'.g.bo = s.g.bo) (hre : s.g.re ≤ s'.g.re)
     (hU : ∀ x, HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x)
     (hsoft : s'.soft = s.soft) (hsofp : s'.sofp = s.sofp) (hcond : s'.g.cond = s.g.cond)
-    (hT : s'.g.tags = s.g.tags) : PostN s s' laz th region ⟨laz, th⟩ where
+    (hT : s'.g.tags = s.g.tags)
+    (hSh : BlkShape s → BlkShape s' := by exact fun hS => hS.same rfl) : PostN s s' laz th region ⟨laz, th⟩ where
+  shape := hSh
   defs := Defs.sameU hU hsoft
   once := fun x hx => (hG.once x hx).sameU hU hsoft
   ok := ok'
@@ -108,12 +110,14 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
     (hents : laz'.ents = laz.ents) (hregs : ∀ r ∈ lazyRegs laz', r ∈ lazyRegs laz)
     (hnd : (lazyRegs laz').Nodup) (hlax : laxOK laz' = true) (hnorm : NormA laz') (hkeys : KeysOK laz')
     (hJ : Jmps s s' (fun t => t = th.there)) (hN : ∀ x, NoDef s x → NoDef s' x)
-    (hNJ : NoJmp s' s.g.bo) (hEJ : EJ s.g.bo s s' (fun t => t = th.there)) :
+    (hNJ : NoJmp s' s.g.bo) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
+    (hSh : BlkShape s → BlkShape s') :
     PostN1 s s' laz th region ⟨laz', jmp0 s.g.bo⟩ := by
   have hE : entries (A 0) laz' whole = entries (A 0) laz whole := by simp only [entries, hents]
   have hlt : ∀ q ∈ entries (A 0) laz whole, q.o < s.g.bo := fun q hq => (hG.ent q hq).lt hok
   exact
     { ok := ok'
+      shape := hSh
       defs := fun x _ _ h => hN x h
       once := fun x hx => hN x (hG.once x (hregs x hx))
       bo_le := by rw [hbo]; exact Nat.le_succ _
@@ -206,7 +210,9 @@ theorem emit_post {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) 
     (hG : GoalN s laz th) (hst : StatPre s (CGoalL.next laz th) region)
     (ok' : StOK (emitS s ⟨[], [op], Termin.hop th⟩)) (hd : Opt.aliasDst op = none) :
     PostN1 s (emitS s ⟨[], [op], Termin.hop th⟩) laz th region ⟨laz, jmp0 s.g.bo⟩ :=
-  hop_post region hok ok' hG rfl rfl (fun x hx => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)])
+  hop_post (hSh := fun hS => hS.emitHop hok.toLab [op] hG.th_args
+      (unpM_lt hok (by obtain ⟨b, hb, _⟩ := hG.th_blk; rw [hb]; rfl)) (par_nil_of_unp hG.th_blk))
+    region hok ok' hG rfl rfl (fun x hx => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)])
     ⟨_, by rw [get_unpM_emitS, if_pos rfl], rfl⟩ rfl rfl rfl (fun _ _ => rfl) rfl (fun _ h => h) hG.nodup
     (hst.lax laz (List.mem_singleton.2 rfl)) (hst.norm laz (List.mem_singleton.2 rfl))
     (hst.keys laz (List.mem_singleton.2 rfl))

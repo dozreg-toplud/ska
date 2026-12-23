@@ -2,6 +2,7 @@ import lemmas.RunS.RunReq
 import lemmas.RunS.RunEpiPath
 import lemmas.RunS.RunChain
 import lemmas.RunS.RunFamDef
+import lemmas.RunS.RunBlkShape
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -451,6 +452,11 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   its `plain` is from its `last`.  With the frame of the edges it gives (CHAIN) of the whole state behind
   (`Post.chainAll`), which is the clauses `lastPred`, `outL`, `plainPred`, `outP` of `CallS`. -/
   chain : SoftTop sa → ChainN sa.g.bo sb
+  /-- (BLK-SHAPE), since 2026-12-23 (Fable 5.2, run 43; `BlkShape`, `RunBlkShape.lean`): the pass of the shape of
+  the blocks: distinct parameters, only a hop passes arguments, as many as its target has parameters, none of
+  them `~`, and none to a label that is no block.  The fields `par`, `two`, `arity`, `some` of track TOT's
+  `PreOptN` (`blkShape_preOptN`). -/
+  shape : BlkShape sa → BlkShape sb
 
 /-- The frame of the records of a call: the old calls are the same. -/
 theorem Post.recFr {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}

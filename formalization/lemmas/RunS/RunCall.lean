@@ -187,7 +187,8 @@ theorem callOp_defs {pl : Pole} {bl : Bell} {v : List Nat} {pro : Nat} {md : Boo
 theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo) (hpro : pro < s1.g.re)
     (pl : Pole) (bl : Bell) (v : List Nat) (hv : ∀ x ∈ v, x < s1.g.re)
     {md : Bool} (hpl : CallOp pl bl v pro md) (region : List Nat)
-    (houts : HoonMap.get s1.soft out = none) :
+    (houts : HoonMap.get s1.soft out = none)
+    (houtb : ∀ b2, HoonMap.get s1.g.blocks out = some b2 → b2.par = []) :
     CallExt s1 (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) region := by
   have ok3 : StOK (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) := by
     refine StOK_emit hok _ ?_ ?_ ?_
@@ -220,6 +221,7 @@ theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s
             | (rw [h]; exact hv s List.mem_cons_self))
   exact
     { ok := ok3
+      shape := fun hS => hS.emitHop hok.toLab _ rfl hout houtb
       bo_le := Nat.le_succ _
       re_le := Nat.le_refl _
       frame := fun o ho => by

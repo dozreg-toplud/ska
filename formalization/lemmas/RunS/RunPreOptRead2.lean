@@ -126,4 +126,65 @@ theorem run_preOptRead2_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
 #print axioms Formalization.SkaModel.RunSpec.rsrc_post
 #print axioms Formalization.SkaModel.RunSpec.run_rsrc_static
 
+/-! ## `par`, `two`, `arity`, `some`: the pass (BLK-SHAPE) (run forty-three, 2026-12-23)
+
+The field `shape` of `Post` (`BlkShape`, `RunBlkShape.lean`) carries the four clauses of `PreOptN` that speak of
+the parameters of a block and of the arguments of its jumps, and (DANGL), across every step of the walk. -/
+
+/-- The first state of the walk has no block. -/
+theorem blkShape_gen0 : BlkShape (GenSf.ofGen gen0 : GenSf TM) :=
+  ⟨fun o b hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
+    fun o b j hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
+    fun o b j b2 hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
+    fun o b j hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
+    fun o b j hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg⟩
+
+/-- **`par`, `two`, `arity`, `some` of `PreOptN`, in track TOT's texts, from `BlkShape`.** -/
+theorem blkShape_preOptN {s : GenSf TM} (h : BlkShape s) :
+    (∀ o b, HoonMap.get s.g.blocks o = some b → b.par.Nodup) ∧
+    (∀ o b j, HoonMap.get s.g.blocks o = some b → TotOpt.twoWay b.fin = true → j ∈ Opt.getJmps b.fin →
+      j.args = []) ∧
+    (∀ o b j b2, HoonMap.get s.g.blocks o = some b → j ∈ Opt.getJmps b.fin →
+      HoonMap.get s.g.blocks j.there = some b2 → j.args.length = b2.par.length) ∧
+    (∀ o b j, HoonMap.get s.g.blocks o = Option.some b → j ∈ Opt.getJmps b.fin → Option.none ∉ j.args) :=
+  ⟨h.par, fun o b j hb ht hj => h.two o b j hb (fun t e => by rw [e] at ht; cases ht) hj, h.arity, h.nopoi⟩
+
+/-- What a call hands back has the shape when the state before has it. -/
+theorem blkShape_post {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post sa sb goal region nex) (h : BlkShape sa) : BlkShape sb := P.shape h
+
+/-- **(BLK-SHAPE) at the state that `+run` toward `%done` hands back, under the statics** (the closure at the
+empty table), from the first state of the walk. -/
+theorem run_blkShape_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
+    (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    BlkShape s1 := by
+  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+    simpa [runModel] using hrun
+  have H := (closesPA_empty (gul := gul) (ans := default) (Ev := False) hst hsound hcl).flat CGoalL.done []
+    (GenSf.ofGen gen0) s1 nex h' trivial (EnvIf.any _) stOK_gen0 trivial
+    ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
+  exact H.2.1.shape blkShape_gen0
+
+/-- **The fields `par`, `two`, `arity`, `some` of `PreOptN` at the state that `+run` toward `%done` hands back,
+under the statics**, in track TOT's texts. -/
+theorem run_shapePreOptN_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
+    {nm : Nomm} (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (∀ o b, HoonMap.get s1.g.blocks o = some b → b.par.Nodup) ∧
+    (∀ o b j, HoonMap.get s1.g.blocks o = some b → TotOpt.twoWay b.fin = true → j ∈ Opt.getJmps b.fin →
+      j.args = []) ∧
+    (∀ o b j b2, HoonMap.get s1.g.blocks o = some b → j ∈ Opt.getJmps b.fin →
+      HoonMap.get s1.g.blocks j.there = some b2 → j.args.length = b2.par.length) ∧
+    (∀ o b j, HoonMap.get s1.g.blocks o = Option.some b → j ∈ Opt.getJmps b.fin → Option.none ∉ j.args) :=
+  blkShape_preOptN (run_blkShape_static (gul := gul) hst hsound hcl hrun)
+
 end Formalization.SkaModel.RunSpec
+#print axioms Formalization.SkaModel.RunSpec.blkShape_gen0
+#print axioms Formalization.SkaModel.RunSpec.blkShape_preOptN
+#print axioms Formalization.SkaModel.RunSpec.run_blkShape_static
+#print axioms Formalization.SkaModel.RunSpec.run_shapePreOptN_static

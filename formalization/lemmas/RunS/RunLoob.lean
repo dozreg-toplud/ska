@@ -289,7 +289,8 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have hot : ot < s1.g.bo := unpM_lt hok (by rw [hbo]; rfl)
   have X0 : CallExt s1 (emitS (reS (reS s1))
       ⟨[], [], Termin.eqq s1.g.re (s1.g.re + 1) ⟨[], zt⟩ ⟨[], ot⟩⟩) region := by
-    refine ((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_
+    refine ((CallExt.refl hok region).re.re).emit (hNew := newOK_two (z := ⟨[], zt⟩) (o := ⟨[], ot⟩) List.nodup_nil rfl rfl
+      rfl (par_nil_of_unp ⟨bz, hbz, hpz⟩) (par_nil_of_unp ⟨bo', hbo, hpo⟩)) _ ?_ ?_ ?_ ?_
     · intro t ht
       simp [finTargets] at ht
       rcases ht with rfl | rfl <;> assumption
@@ -339,7 +340,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_succ _)
-  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ, ET, BT, FX, _, NX, CT⟩ := pairB_core (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
+  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ, ET, BT, FX, _, NX, CT, ST⟩ := pairB_core (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) s1.g.re (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (Nat.le_refl _) (by rw [hre3]; omega)
     (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
     (by
@@ -388,7 +389,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           rcases hx' with rfl | rfl
           · exact Or.inl (Nat.le_refl _)
           · exact Or.inl (Nat.le_succ _)))).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
-      (fun _ _ ⟨q, hq, _⟩ => by cases hq)), ?_, gb⟩
+      (fun _ _ ⟨q, hq, _⟩ => by cases hq)) ST, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
@@ -563,6 +564,8 @@ theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption)
       (by intro t ht; simp [finTargets] at ht; exact ht)
       (by intro x hx; simp [Opt.finRegs, Opt.jmpRegs] at hx; omega)
+      (newOK_two (z := ⟨[], zt⟩) (o := ⟨[], ot⟩) List.nodup_nil rfl rfl rfl (par_nil_of_unp ⟨bz, hbz, hpz⟩)
+        (par_nil_of_unp ⟨bo', hbo, hpo⟩))
   obtain ⟨hpb, Pp, Ep, gb⟩ := hp _ _ region _ sb nex h
     (hpre.same (s := s1) (s' := emitS (reS s1) ⟨[], [], Termin.clq s1.g.re ⟨[], zt⟩ ⟨[], ot⟩⟩) rfl hp1) Pq.ok
     (Pq.goalN hok hG0) (Ents.ofSure E _ _) (StatPre.of_next Pq.norm Pq.keys Pq.lax)
@@ -795,6 +798,7 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
     (hF : FamHome sa → FamHome s2 ∧ FamFr sa s2)
     (hNm : Names sa s2 (fun _ => False) (fun _ => False)) :
     Post sa sb CGoalL.done region nex where
+  shape := fun hS => P.shape (X.shape hS)
   names := hNm.trans (P.names) X.re_le X.bo_le (fun _ _ h => h) (fun _ _ h => h)
   fam := fun hH => by
     obtain ⟨h2, f2⟩ := hF hH

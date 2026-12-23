@@ -48,6 +48,7 @@ theorem CallExt.refl {s : GenSf TM} (hok : StOK s) (region : List Nat) : CallExt
   re_le := Nat.le_refl _
   frame := fun _ _ => rfl
   owns := Owns.refl _
+  shape := fun h => h
   soft_old := fun _ _ => rfl
   sofp_old := fun _ _ => rfl
   cond_old := fun _ _ => rfl
@@ -58,6 +59,7 @@ theorem CallExt.refl {s : GenSf TM} (hok : StOK s) (region : List Nat) : CallExt
 theorem CallExt.re {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 region) :
     CallExt s1 (reS s2) region where
   ok := StOK_re X.ok
+  shape := fun h => (X.shape h).same rfl
   bo_le := X.bo_le
   re_le := Nat.le_succ_of_le X.re_le
   frame := X.frame
@@ -74,8 +76,10 @@ theorem CallExt.emit {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 r
     (hb : ∀ t ∈ finTargets b.fin, t < s2.g.bo)
     (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s2.g.re)
     (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s2.g.re)
-    (hnb : ∀ t ∈ finTargets b.fin, HoonMap.get s2.soft t = none) : CallExt s1 (emitS s2 b) region where
+    (hnb : ∀ t ∈ finTargets b.fin, HoonMap.get s2.soft t = none) (hNew : NewOK s2 b := by blk_new) :
+    CallExt s1 (emitS s2 b) region where
   ok := StOK_emit X.ok b hb hd hu hnb
+  shape := fun h => (X.shape h).emitS X.ok.toLab (NewOK.emitS hNew hb _)
   bo_le := Nat.le_succ_of_le X.bo_le
   re_le := X.re_le
   frame := fun o ho => by
@@ -149,7 +153,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (∀ surG : Sure LS, Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False) →
       Names s1 sb (fun x => x ∈ lazyRegs (ofSure surG))
         (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) ∧
-    (SoftTop s1 → ChainN s1.g.bo sb) := by
+    (SoftTop s1 → ChainN s1.g.bo sb) ∧ (BlkShape s1 → BlkShape sb) := by
   have rQe : ∀ r, r ∈ flattenNeed (lazyReg rQ : Sure LS).ned → r = rQ := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have rPe : ∀ r, r ∈ flattenNeed (lazyReg rP : Sure LS).ned → r = rP := fun r hr => by

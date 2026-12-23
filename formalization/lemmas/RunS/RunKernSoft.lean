@@ -1640,6 +1640,8 @@ structure KernPostS (s s' : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop
   nodef : NoDef s' r
   /-- (OWN), since 2026-12-20: `+kern` opens no call and keeps `last` and `plain` of every call -/
   ownA : OwnAll s s'
+  /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
+  shape : BlkShape s → BlkShape s'
 
 /-- (EPI-DOM): `+kern` keeps the edges.  It puts ops in front of blocks, and every call keeps its kind and its
 `out` (`ReqOld`). -/
@@ -1763,7 +1765,7 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         · exact hso
         · exact hnb q hq) (by rw [hregs]; exact hG.nodup)
         (fun x hx => by rw [hregs] at hx; exact Nat.lt_succ_of_lt (hG.regs x hx))
-        (fun x hx => by rw [hregs] at hx; exact (hG.once x hx).same rfl rfl rfl))⟩
+        (fun x hx => by rw [hregs] at hx; exact (hG.once x hx).same rfl rfl rfl)), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).prepB hwk.prep rfl⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -2417,6 +2419,8 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) (gu
   fam : FamP s s' laz (ofSure ⟨Need.this r, HoonSet.empty⟩)
   /-- (NAMES), since 2026-12-22 (run 38, second part) -/
   names : Names s s' (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)
+  /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
+  shape : BlkShape s → BlkShape s'
 
 /-- **The law of `+kerf` reading `soft.gen`** (Hoon line 5088), whatever soft calls are open, for a `next` that
 is a goal of the state, the entries of its need at blocks or at soft labels, no two at one. -/
@@ -2466,7 +2470,7 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       have e : s.g.bo = th.there := List.mem_singleton.1 hm
       omega)), OwnAll.trans (OwnAll.sameF (s := s) (s' := hopS s th) rfl (BFr.emit hok _)) KP.ownA,
     (Own.of_ge hok (Nat.le_refl _)).all (OwnAll.trans (OwnAll.sameF (s := s) (s' := hopS s th) rfl (BFr.emit hok _)) KP.ownA),
-    hfam, kerf_namesS h hok hG hkeys⟩
+    hfam, kerf_namesS h hok hG hkeys, fun hS => KP.shape (hS.emitHop hok.toLab [] hG.th_args ht (par_nil_of_unp hG.th_blk))⟩
   · intro x hx hno
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
   · intro x b hb

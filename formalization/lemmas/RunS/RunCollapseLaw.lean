@@ -229,6 +229,8 @@ structure HeadOK (s s3 : GenSf TM) (th : Nat) (Kh : List Pole) : Prop where
   /-- the pass of (NAMES) (run 38): a register that the ops in front of the target do not name, quiet at an old
   block, is quiet there behind the head -/
   quiet : ∀ ep x, (∀ p ∈ Kh, x ∉ Opt.poleRegs p) → ep < s.g.bo → Quiet s ep x → Quiet s3 ep x
+  /-- (BLK-SHAPE), since 2026-12-23 (run 43) -/
+  shape : BlkShape s → BlkShape s3
 
 /-- Ops in front of the target, on registers that are no proxies. -/
 theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {gp : Gen TM}
@@ -248,7 +250,7 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
   refine ⟨StOK_prep hok hp (fun o p hp' x hx => (hK1 o p hp' x hx).1) (NoPl.at1Or hnb (hpl.imp id (fun h o' c hc => ⟨((h o' c hc).2.1).symm, ((h o' c hc).1).symm⟩))), rfl, rfl, by rw [hp.rest], by rw [hp.rest],
     Nat.le_of_eq hbo.symm, hp.re_le, fun x _ => hU x, Jmps.prepU rfl _ hU, EJ.prepU hok.elt _ rfl _ hU,
     fun t h => h.prepU rfl _ hU,
-    fun x hx hd => ?_, fun hH hNF => ?_, fun ep x hKx _ hq => ?_⟩
+    fun x hx hd => ?_, fun hH hNF => ?_, fun ep x hKx _ hq => ?_, fun hS => hS.prep hp⟩
   rotate_left 2
   · exact hq.prep (sb := ⟨gp, s.soft, s.sofp⟩) hok rfl (by show gp.cond = s.g.cond; rw [hp.rest])
       (K := fun x => if x = th then Kh else []) hU
@@ -298,7 +300,8 @@ theorem HeadOK.emitBom {s s3 : GenSf TM} {th : Nat} {Kh : List Pole} (H : HeadOK
         ⟨[], [], Termin.bom Option.none⟩ (fun x hx => by simp [Opt.finRegs] at hx)
       exact ⟨a2, b.trans b2 H.re_le, c.trans c2⟩,
     fun ep x hKx hep hq => (H.quiet ep x hKx hep hq).emit H.ok (Nat.lt_of_lt_of_le hep H.bo_le) _
-      (fun hm => by simp [renBlob, renFin, Opt.finRegs] at hm)⟩
+      (fun hm => by simp [renBlob, renFin, Opt.finRegs] at hm),
+    fun hS => (H.shape hS).emitEnd H.ok.toLab _ _ rfl⟩
   rw [get_unpM_emitS, if_neg (by have := H.bo_le; omega)]
   exact H.old x hx
 
@@ -401,6 +404,7 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
   exact
     { fam := hF
       names := hNm
+      shape := fun hS => (H.shape hS).prepB hwk.prep rfl
       ok := hwk.ok H.ok ⟨fun o' c hc => ⟨(by
         have hc' : HoonMap.get s.soft o' = some c := by rw [← H.soft]; exact hc
         have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc').2.1
@@ -803,7 +807,7 @@ theorem HeadOK.re {s s3 : GenSf TM} {th : Nat} {Kh : List Pole} (H : HeadOK s s3
     fun hH hNF => by
       obtain ⟨a, b, c⟩ := H.fam hH hNF
       exact ⟨FamHome.reSet.1 a, b.reR, fun o c' x hc hf => c o c' x hc hf⟩,
-    fun ep x hKx hep hq => Quiet.reSet.1 (H.quiet ep x hKx hep hq)⟩
+    fun ep x hKx hep hq => Quiet.reSet.1 (H.quiet ep x hKx hep hq), fun hS => (H.shape hS).same rfl⟩
 
 /-- A request that can be honoured about an atom looks at the whole noun only. -/
 theorem looks_one_of_fill {m : Regs} {o : Nat} {sur : Sure LS} {n : Nat} {f : Form}
