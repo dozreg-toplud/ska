@@ -69,7 +69,7 @@ def writes(a, raws):
             return 'header'
         if res is None: return 'header'
         if 'binders' not in sp: molds += [mo for _, mo in args]
-        molds.append(res[1] if isinstance(res, tuple) else res)
+        if 'renc' not in sp: molds.append(res[1] if isinstance(res, tuple) else res)
     else:
         molds += [mo for _, mo in sp['trap']['vars']] + [sp['trap']['res']]
     miss = sorted(set(m for m in molds if not l2gen.has_mold(m)))

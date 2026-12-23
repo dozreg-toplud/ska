@@ -209,13 +209,17 @@ STDLEM = {
 }
 
 # THE LIBRARY LINKS OF TRACK LIB (lemmas/Link/Lib/*.lean): one line each of lemmas/Link/Lib/registry.txt
+STDMORE = {}
 REG = os.path.join(FORM, 'lemmas', 'Link', 'Lib', 'registry.txt')
 if os.path.exists(REG):
     for _line in open(REG, encoding='utf8'):
         if _line.startswith('#') or '|' not in _line: continue
         _arm, _bat, _how, _text = [x.strip() for x in _line.split('|', 3)]
         if _how not in ('simp', 'rw'): sys.exit('registry.txt: simp or rw expected: ' + _line)
-        STDLEM[_bat] = {_how: _text, 'reg': True}
+        # SEVERAL LINES FOR ONE FORMULA (`tap:by` at `TreapMap` and at `FinMap`: one arm of the pill, two instances
+        # of the model): the first is the entry, the others are tried after it (`STDMORE`)
+        if _bat in STDLEM and STDLEM[_bat].get('reg'): STDMORE.setdefault(_bat, []).append({_how: _text, 'reg': True})
+        else: STDLEM[_bat] = {_how: _text, 'reg': True}
         if _arm != '-': STDARMS.append(_arm)
 
 
@@ -698,7 +702,14 @@ def main():
             # the model does not name itself: there is no induction to run (`unfold`, as with `recursive=False`)
             sp = dict(sp, recursive=False)
         tys = [mold(mo) for (_, mo) in args]
-        rty = mold(res[1]) if isinstance(res, tuple) else mold(res)
+        if 'renc' in sp:
+            # THE PRODUCT WRITTEN OUT BY THE ENTRY (an arm of the driver returns `[value core]`, the core with a new
+            # state: no mold says that): `renc` is the Lean text of the product's noun with `{}` for the model's
+            # value, `rtype` the Lean type of that value.  With `binders`, `sample`, `call` and `hyps` (the state a
+            # typed binder, `slot? AXIS ctx = some (enc st)` a hypothesis) an entry states such an arm by itself
+            rty = (sp.get('rtype', '_'), sp['renc'], [])
+        else:
+            rty = mold(res[1]) if isinstance(res, tuple) else mold(res)
         msig = model_sig(model)
         nopt = lambda t: len(re.match(r'(?:\(*Option\s*)*', t).group(0).split('Option')) - 1
         if (msig and 'partial' not in sp and not trap and not any(k in sp for k in ('open', 'opaque'))
@@ -736,7 +747,7 @@ def main():
         # the callees with a standing link (lemmas/Link/StdLib.lean): their formula is read by its name
         stdsimp = []; stdrw = []; stdl2rw = []
         for cj, cbody in re.findall(r'^def fol(\d+) : Noun := (.*)$', links, re.M):
-            sd = STDLEM.get(cbody.strip())
+          for sd in [STDLEM.get(cbody.strip())] + STDMORE.get(cbody.strip(), []):
             if sd and int(cj) in called_rows(links, '%s.nomm' % q):
                 stdsimp += ['fol%s' % cj] + ([sd['simp']] if 'simp' in sd else [])
                 if 'rw' in sd and sd.get('reg'):
