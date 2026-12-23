@@ -177,6 +177,7 @@ theorem VwG.ofFrontW {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs 
           rw [hK] at hb0
           cases hb0
           exact hnj y b1 hr) (fw.soft_new o hso) _)
+    (fw.reqNP hok)
 
 /-! ## 4b. A site that puts nothing: a need that asks nothing, met by a new register -/
 
@@ -289,12 +290,13 @@ theorem VwG.pastHop {s : GenSf TM} {E : List (LazyEnt LS)} {th : Jmp} (sur : Sur
     refine ⟨⟨fun o c hc q hq hd => h0.1.1 o c hc q hq (OT.defB hd (hok.key_lt hc)), ?_⟩,
       fun o c hc q hq hg _ => absurd (OT.gFrom hg (hok.key_lt hc)).2 (Nat.lt_irrefl _),
       fun e he p hp hg => ?_⟩
-    · intro o c hc q hq e he hh
+    · refine ⟨?_, a.2⟩
+      intro o c hc q hq e he hh
       rcases List.mem_cons.1 he with h | h
       · rw [h] at hh
         have hh' : softHome (emitS s (hopB th)) s.g.bo = some c.head := hh
         rw [hsn'] at hh'; cases hh'
-      · exact a o c hc q hq e h hh
+      · exact a.1 o c hc q hq e h hh
     · have hp' : HoonMap.get s.sofp e.o = some p := hp
       obtain ⟨c0, hc0⟩ := Option.isSome_iff_exists.1 (hok.sofp _ p hp')
       exact absurd (OT.gFrom hg (hok.key_lt hc0)).2 (Nat.lt_irrefl _)

@@ -1813,15 +1813,15 @@ theorem Turn.softVw {sx sy : GenSf TM} {e : LazyEnt LS} {P : List (LazyEnt LS)} 
         obtain ⟨q0, hq0, hr⟩ := hR
         rw [hcl] at hc'; cases hc'
         rw [List.mem_singleton.1 hq0] at hr
-        exact h0.1.2 p.o c hcl q hq e (List.mem_append_left _ (List.mem_singleton.2 rfl))
+        exact h0.1.2.1 p.o c hcl q hq e (List.mem_append_left _ (List.mem_singleton.2 rfl))
           (softHome_ofV hp hcl) hr)
-    have Sa1 : SrcAp ([({ e with o := p.o } : LazyEnt LS)] ++ F) sx := fun o c' hc' q hq f hf hh => by
+    have Sa1 : SrcAp ([({ e with o := p.o } : LazyEnt LS)] ++ F) sx := ⟨fun o c' hc' q hq f hf hh => by
       rcases List.mem_append.1 hf with h1 | h1
       · have hf' : f = ({ e with o := p.o } : LazyEnt LS) := List.mem_singleton.1 h1
         rw [hf'] at hh
         have hh' : softHome sx p.o = some c'.head := hh
         rw [softHome_noneV hlk] at hh'; cases hh'
-      · exact h0.1.2 o c' hc' q hq f (List.mem_append_right _ h1) hh
+      · exact h0.1.2.1 o c' hc' q hq f (List.mem_append_right _ h1) hh, h0.1.2.2⟩
     obtain ⟨⟨S2, Sa2⟩, _⟩ := hmid.src F X hFo (hFa' F)
       (fun f hf r hr => ⟨(hFr f hf r hr).1, fun hm => (hFr f hf r hr).2 (hside r hm)⟩)
       (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (hside r hm)⟩)

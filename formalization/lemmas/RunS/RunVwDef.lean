@@ -218,6 +218,51 @@ through the proxies, is defined by nothing at or below the block of the bond. -/
 def SrcNDv (G : BG) (s : GenSf TM) : Prop :=
   ∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, ¬ DefB G o (unproxy s.g.cond q.1)
 
+/-- **(REQ-NP)**, since 2026-12-24 (finding of W 5 at collapse toward a head `%this` / `%lax`, ruled by the
+coordinator 12-23 23:39): no register of the need of a recorded request of an open soft call is a proxy.
+
+Why: a view block shows, at the end of the head block of a call, the fills of the needs of its recorded requests,
+READ THROUGH THE PROXIES (`reqOps`, renamed by `unproxy`).  Collapse at a head `%this r0` / `%lax` files a record
+whose source is the goal's OLD register `r0`; (SRC-ND) behind asks that no view block at or below the bond of the
+call defines `r0`.  `NoDef.req` gives `r0 ∉ flattenNeed q.2.1` raw only.  Without the clause (SRC-ND) is not
+inductive, by a hand-built state (W 5, `S/w4/STOPS-2212-23.md`): calls `c1` upstream and `c2` below `c1.out`,
+`c2.req = [[x (this z)]]`, `cond z = [r0 tag]`, the goal `[[%this r0] lok]` with one entry at a soft label of
+`c1`: `StOK`, `GoalN`, (SRC-ND), (SRC-AP), (SRC-NS), (ENT-FAR) hold before, the walk files a record with the source
+`r0` at `c1`, and behind it the head of `c2` shows `[%imm 0 r0]` at or below the bond of `c1`.
+
+The written attempt to refute it as a fact of runs (W 5): a record's need is the need of an entry of a goal when
+it is filed (`GoalN.ncond`, `FrontW.npR`) or holds new registers of `+soft-split` / `+soft-into`; a proxy is made
+only at `re-gen`, so an old register that is no proxy never becomes one (`ReqNP.frame`).  Executed: harness H34,
+row `eNoProxy` of the requests, 0 false. -/
+def ReqNP (s : GenSf TM) : Prop :=
+  ∀ c e, HoonMap.get s.soft c = some e → ∀ q ∈ e.req, ∀ z ∈ flattenNeed q.2.1, HoonMap.get s.g.cond z = none
+
+/-- (REQ-NP) in a state with no open call (the start of a top run). -/
+theorem ReqNP.of_noCall {s : GenSf TM} (h0 : ∀ o, HoonMap.get s.soft o = none) : ReqNP s :=
+  fun c e hc => by rw [h0 c] at hc; cases hc
+
+/-- (REQ-NP) reads the calls and the proxies. -/
+theorem ReqNP.eq {s s' : GenSf TM} (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft) (h : ReqNP s) :
+    ReqNP s' := fun c e he q hq z hz => by
+  rw [hso] at he
+  rw [hc]
+  exact h c e he q hq z hz
+
+/-- **The step of (REQ-NP).**  The registers of the needs of the old records are below `re-gen` (`hold`:
+`StOK.soft.req`), the old registers keep their proxies, and a record behind is an old record of the same call or
+its need names no proxy behind. -/
+theorem ReqNP.frame {s s' : GenSf TM} (h : ReqNP s)
+    (hold : ∀ c e, HoonMap.get s.soft c = some e → ∀ q ∈ e.req, ∀ z ∈ flattenNeed q.2.1, z < s.g.re)
+    (hc : ∀ k, k < s.g.re → HoonMap.get s'.g.cond k = HoonMap.get s.g.cond k)
+    (hreq : ∀ c e' q, HoonMap.get s'.soft c = some e' → q ∈ e'.req →
+      (∃ e, HoonMap.get s.soft c = some e ∧ q ∈ e.req) ∨
+      ∀ z ∈ flattenNeed q.2.1, HoonMap.get s'.g.cond z = none) : ReqNP s' := by
+  intro c e' he' q hq z hz
+  rcases hreq c e' q he' hq with ⟨e, he, hqe⟩ | h1
+  · rw [hc z (hold c e he q hqe z hz)]
+    exact h c e he q hqe z hz
+  · exact h1 z hz
+
 /-- **(SRC-AP)**, carried beside (SRC-ND) since 2026-12-23 (ruling (P1) of the coordinator): the source of a
 recorded request of an open soft call, read through the proxies, is no register of an entry (of the list `E` in
 flight) at a soft label of that call.
@@ -228,18 +273,21 @@ at the end of the head block before.  (SRC-ND) behind such a step needs that no 
 register as its source.  Without it (SRC-ND) is not inductive, by a hand-built state: the call `c` with
 `c.req = [[r ned]]` and the goal's entry `[l (this r)]` at a soft label `l` of `c`; `StOK`, `GoalN` and (SRC-ND)
 hold before, and behind `+soft-split` the op `[%con h t r]` in front of the bond's block defines the source `r`.
-(The walk's law excludes that state by `Home.src` under `FamG`, which the view clauses do not have.) -/
+(The walk's law excludes that state by `Home.src` under `FamG`, which the view clauses do not have.)
+
+Since 2026-12-24 (finding of W 5, ruled by the coordinator 12-23 23:39) the second conjunct is (REQ-NP), a fact of
+the state alone (`ReqNP`). -/
 def SrcAp (E : List (LazyEnt LS)) (s : GenSf TM) : Prop :=
-  ∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, ∀ e ∈ E, softHome s e.o = some c.head →
-    unproxy s.g.cond q.1 ∉ flattenNeed e.sure.ned
+  (∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, ∀ e ∈ E, softHome s e.o = some c.head →
+    unproxy s.g.cond q.1 ∉ flattenNeed e.sure.ned) ∧ ReqNP s
 
 /-- (SRC-AP) in a state with no open call (the start of a top run). -/
 theorem SrcAp.of_noCall {E : List (LazyEnt LS)} {s : GenSf TM} (h0 : ∀ o, HoonMap.get s.soft o = none) :
-    SrcAp E s := fun o c hc => by rw [h0 o] at hc; cases hc
+    SrcAp E s := ⟨fun o c hc => (by rw [h0 o] at hc; cases hc), ReqNP.of_noCall h0⟩
 
 /-- (SRC-AP) of fewer entries. -/
 theorem SrcAp.mono {E E' : List (LazyEnt LS)} {s : GenSf TM} (h : SrcAp E s) (hE : ∀ e ∈ E', e ∈ E) :
-    SrcAp E' s := fun o c hc q hq e he => h o c hc q hq e (hE e he)
+    SrcAp E' s := ⟨fun o c hc q hq e he => h.1 o c hc q hq e (hE e he), h.2⟩
 
 /-- **The step of (SRC-AP).**  A record behind is a record before of the same call (the same head) whose source
 reads the same, or (a record that the step files) its source is no register of an entry behind at a soft label
@@ -252,8 +300,10 @@ theorem SrcAp.step {E E' : List (LazyEnt LS)} {s s' : GenSf TM} (h : SrcAp E s)
       ∀ e' ∈ E', softHome s' e'.o = some c'.head → unproxy s'.g.cond q.1 ∉ flattenNeed e'.sure.ned)
     (hE : ∀ e' ∈ E', ∀ k, softHome s' e'.o = some k → ∀ r ∈ flattenNeed e'.sure.ned,
       s.g.re ≤ r ∨ ∃ e ∈ E, softHome s e.o = some k ∧ r ∈ flattenNeed e.sure.ned)
-    (hold : ∀ o c q, HoonMap.get s.soft o = some c → q ∈ c.req → unproxy s.g.cond q.1 < s.g.re) :
-    SrcAp E' s' := by
+    (hold : ∀ o c q, HoonMap.get s.soft o = some c → q ∈ c.req → unproxy s.g.cond q.1 < s.g.re)
+    (hnp : ReqNP s') : SrcAp E' s' := by
+  refine ⟨?_, hnp⟩
+  have h := h.1
   intro o c' hc' q hq e' he' hh hm
   rcases hreq o c' q hc' hq with ⟨c, hc, hhd, hqc, hu⟩ | h1
   · rw [hu] at hm
@@ -266,6 +316,8 @@ theorem SrcAp.step {E E' : List (LazyEnt LS)} {s s' : GenSf TM} (h : SrcAp E s)
 /-- (SRC-AP) beside a state reads its calls, its soft labels and its proxies. -/
 theorem SrcAp.eq {E : List (LazyEnt LS)} {s s' : GenSf TM} (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft)
     (hsp : s'.sofp = s.sofp) (h : SrcAp E s) : SrcAp E s' := by
+  refine ⟨?_, h.2.eq hc hso⟩
+  have h := h.1
   intro o c hc' q hq e he hh
   rw [hso] at hc'
   have hh' : softHome s e.o = some c.head := by
