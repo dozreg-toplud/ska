@@ -224,5 +224,13 @@ macro_rules
       | (refine den_door (mkStore_ok _) ‹den _ _ (C _ (C _ _))› ?_ ?_ ?_ ?_ <;> (first | kernel_rfl | den_gen))
       | den_fit)
 
+/-- `den_door` with every comparison checked where it stands (it fails when the callee's context is not the door's
+core): for a use that is a test, as `den_fit!`. -/
+syntax "den_door!" : tactic
+macro_rules
+  | `(tactic| den_door!) => `(tactic| first
+      | (refine den_door (mkStore_ok _) ‹den _ _ (C _ (C _ _))› ?_ ?_ ?_ ?_ <;> (first | l2_krfl | den_gen))
+      | den_fit!)
+
 end Link
 end Formalization
