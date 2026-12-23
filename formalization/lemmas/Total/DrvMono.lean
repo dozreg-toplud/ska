@@ -10,8 +10,9 @@ The Nock compiles a callee outside the SCC on demand, so the cache of a compile 
 compiles under ONE cache.  Here: a compile of the driver that returns under a cache returns the same under every
 cache above it.
 
-* `CacheLe X c c'`: every straight of `c` is in `c'`, and the sure needs agree at the bells that have a straight
-  in `c` and at the bells of `X` (the members of the SCCs being compiled, whose sure needs the sweeps write).
+* `CacheLe X c c'` (defined in `DemBridge.lean`): every straight of `c` is in `c'`, and the sure needs agree at
+  the bells that have a straight in `c` and at the bells of `X` (the members of the SCCs being compiled, whose sure
+  needs the sweeps write).
 * `envOf_le`, `senvOf_le` (THEOREMS): the environments `Drv.envOf` / `Drv.senvOf` of `c` are below those of `c'`
   in the sense `CallLe` / `ShapeLe` of `WalkMono.lean`.
 * `memberRes_le`, `memberDone_le`, `sweepRes_le`, `memberSweep_le`, `unaryDone_le` (THEOREMS): the compiles of a
@@ -133,11 +134,7 @@ theorem unaryDone_le {env env' : CallEnv} (h : CallLeM env env') {snd : Nomm →
 
 /-! ## The order of two caches -/
 
-/-- **The cache `c'` is above `c`** for the compiles of the bells `X`: every straight of `c` is in `c'`; the sure
-needs agree at the bells with a straight in `c` and at the bells of `X`. -/
-def CacheLe (X : List Bell) (c c' : Drv.Cache) : Prop :=
-  (∀ b s, Drv.get c.nary b = some s → Drv.get c'.nary b = some s) ∧
-  ∀ b, (Drv.get c.nary b).isSome = true ∨ b ∈ X → Drv.get c'.sure b = Drv.get c.sure b
+-- `CacheLe X c c'` is defined in `DemBridge.lean` (the clause "asked" of `Dem.miss` names it).
 
 theorem CacheLe.refl (X : List Bell) (c : Drv.Cache) : CacheLe X c c := ⟨fun _ _ h => h, fun _ _ => rfl⟩
 
