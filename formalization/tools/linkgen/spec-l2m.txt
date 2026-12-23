@@ -527,3 +527,21 @@
           '(rw [slot5_tr softCallNoun _ _ _ (by assumption)])',
           # the call of `+jab:by` (a row with no arm name): the lens' Nock is run for `hg`
           '(erw [jabSoftReq_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, softCallNoun_mk, reqNoun_mk, listNoun]; done)))']),
+# THE WALK, LIVE (run six): the state is one variable `ag` at the mold line `alias-gen`.
+'s5/alias/$/^0/$': dict(model='aliasWalkL', partial=True,
+    call='aliasWalkL nargs bl topo ag',
+    binders='(nargs : Nat) (bl : TreapMap Hoon.mugF Blob) (topo : List Nat) (ag : AGenL)',
+    renc='(C (flag {0}.1) (HoonMap.toNoun Blob.toNoun {0}.2))', rtype='Bool × TreapMap Hoon.mugF Blob',
+    trap=dict(of='s5/alias/$', name='walk', res='[? (map @uwoo blob)]',
+              vars=[('nargs', '@ud'), ('bl', '(map @uwoo blob)'), ('topo', '(list @uwoo)'), ('ag', 'alias-gen')],
+              subj='C {part:scb} (C {ag} (C sgb (C (C {nargs} (C {bl} (C srev0 {topo}))) {ctx})))'),
+    extra=['agenN', 'refineV', 'finV', 'getJuA_l2', 'listNoun_nil_l2', 'preOf_fold'],
+    rounds=200,
+    # the block is opened on its predecessors before the run (`hpre` then rewrites the run's `preOf`)
+    pre=['(try (rename_i o topo g ih; simp only [aliasBlockL] at he; rcases hpre : preOf g.rev o with _ | ⟨p, t⟩ <;> simp only [hpre, aliasBlockP, aliasLiveL] at he))'],
+    alts=['(simp only [hpre])',
+          'l2m_he',
+          '((l2_split_sym at he) <;> (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, reduceCtorEq] at he)) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
+          '(subst ‹0 = _›)'],
+    imports=['lemmas.Link.ModelEq.AliasBlockLink'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
