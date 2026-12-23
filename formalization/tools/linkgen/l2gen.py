@@ -277,7 +277,7 @@ def main():
                 pass        # used as a hypothesis (the `*` of every simp); named in a simp set it would rewrite itself away
             elif ds == 'door':
                 # a callee of the door: by `rw`, the callee's `gen` is not dropping, its model returned (a hypothesis)
-                stdrw.append('%s %s (by rfl) (by assumption)' % (hn, ' '.join(['_'] * nargs)))
+                stdrw.append(nargs)
             else:
                 rwfacts.append((hn, nargs))
                 decsimps += [x for x in ds if x not in decsimps]
@@ -329,14 +329,25 @@ def main():
         out += [x for x in steps if x is not None]
         # the fact of this arm for the callers after it in the file: on nouns that are encodings
         if door:
-            hn = 'h_' + t
+            # THE CALL FORM, for the callers after it in the file: the sample is any noun equal to the encoding (a
+            # caller's script may have opened the encoder), the arguments are read off the model's hypothesis.
+            # A caller uses it by `rw`, with no local copy (a `simp .. at *` would rewrite a local copy).
             an = [a for a, _ in args]
-            others = ['(by first | assumption | (simp [nock_exec, *]; done))' for _ in sp.get('hyps', [])]
-            fl_ = ['have %s : ∀ (g\' : Gen (TreapMap Hoon.mugF)) %s (r : %s × Gen (TreapMap Hoon.mugF)), g\'.drop = false → %s %s g\' = some r →' % (hn, binders, rlean, model, ' '.join(an)),
-                   '      ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (C %s (C bat (C (genNoun g\' fr) pay)))) fol%d' % (j, sample, j),
-                   '        = some (Tone.zero (%s)) :=' % renc,
-                   '    fun g\' %s r hd he gul tr => %s lib g\' (by den_door) %s hd %s r he gul tr' % (' '.join(an), thm, ' '.join(an), ' '.join(others))]
-            done.append((j, hn, fl_, 'door', len(args) + 2))
+            cthm = '«%s».call' % name
+            ib = re.sub(r'\(([^()]*)\)', r'{\1}', binders)
+            hy = sp.get('hyps', [])
+            hn_ = [re.match(r'\((\w+)', h).group(1) for h in hy]
+            out += ['theorem %s (lib : Lib) {bat pay fr : Noun} {g : Gen (TreapMap Hoon.mugF)} %s {r : (%s) × Gen (TreapMap Hoon.mugF)} {x : Noun}' % (cthm, ib, rlean),
+                    '    (hctx : den st %s_ctxK %s) (hrun : g.drop = false)%s' % (t, ctx, ''.join(' ' + h for h in hy)),
+                    '    (he : %s = some r) (hx : x = %s) (gul : Noun) (tr : Trace) :' % (call, sample),
+                    '    minkR lib gul tr (C fol%d (C x %s)) fol%d = some (Tone.zero (%s)) := by' % (j, ctx, j, renc),
+                    '  subst hx; exact %s lib g hctx %s hrun %s r he gul tr' % (thm, ' '.join(an), ' '.join(hn_)), '']
+            encs = []
+            for ty in tys:
+                encs += [x for x in ty[2] if x not in encs]
+            use = '%s lib (by den_door) (by rfl) %s (by assumption) (by first | rfl | (simp [%s]; done))' % (
+                cthm, ' '.join('(by first | assumption | (simp [nock_exec, *]; done))' for _ in hy), ', '.join(encs + ['genNoun_fold', 'blob_fold']))
+            done.append((j, cthm, [], 'door', use))
         elif not sp.get('partial') and ('binders' in sp or not all(mo in DECS for (_, mo) in args)):
             # a pure arm called with encodings of typed values (a part of the caller's own argument): the fact as it
             # is, on the caller's context: its own (a pure caller), or the door with any `gen` that is not dropping

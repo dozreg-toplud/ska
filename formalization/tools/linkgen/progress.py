@@ -87,6 +87,14 @@ def main():
                      l2[a][1] if a in l2 and l2[a][1] is not None else '', ' '.join(sorted(sp)), hl, nxt))
     if tsv:
         with open(tsv, 'w') as f:
+            f.write('# CAVEATS (do not quote a number of this table without them):\n'
+                    '# 1. `next` is only the FIRST step that stops an arm, found from the dump alone; an arm counted under\n'
+                    '#    `lib` or `callees` can also need a mold, a door state, a gate as a value.\n'
+                    '# 2. `ready` says only that nothing of L1 / gate / lib / callees stops it: the header, the molds and the\n'
+                    "#    model's name are still to do, and the mold gates (`+$` arms, no model function) are counted in it.\n"
+                    '# 3. `certified` is the Python check (check.py --mode none --lean); layer one is a Lean theorem only for\n'
+                    '#    the arms with an `L1 table`.  `L2 ms` is the time of the theorem in the build of this run.\n'
+                    '# 4. A library arm of a door has no name in the dump: it is known by its formula and not counted.\n')
             f.write('arm\tside\tbells\tcertified\tL1 table\tL2\tL2 ms\tSPEC keys\thl\tnext\n')
             for x in rows: f.write('\t'.join(str(y) for y in x) + '\n')
     for side in ('compiler', 'library'):
