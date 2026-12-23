@@ -14,7 +14,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
   nothing, Hoon 3268, so `sccs.cache` stays as `+scc-of` of the root left it);
 * `NSccX c x c'`: `sccs0` has the class `sc` of `x`, and the Nock of `+compile-scc-in` on the sample
   `[sc long-ska jets-hot cache]` (Hoon 3462) with the cache `c` returns `[m cache']` with the cache `c'`, where `m`
-  holds exactly the straights of the members of `sc` as `c'` has them (`MapOf`);
+  holds exactly the straights of the members of `sc` as `c'` has them (`SccMapOf`);
 * `NLeafX c k nd c'`: the Nock of `+callee-compiled` (Hoon 4589) of `k`, in a door whose `cache.gen` is `c`,
   returns the need `nd` and the door's `gen` with the cache `c'`; the door context is bound (any `bat`, `pay`,
   frame, state `g` that is not dropping, under the context predicate `D` and the slots of `pay` that the arm reads).
@@ -186,14 +186,14 @@ def CCLink (lib : Lib) (fcc fso fin : Noun) (D : Noun → Prop) : Prop :=
 
 /-- The map that `+compile-scc-in` returns: the straights of the members of the class, as the cache has them, and
 nothing else. -/
-def MapOf (m : FinMap Bell (Straight TM)) (sc : FinMap Bell Unit) (nary : FinMap Bell (Straight TM)) : Prop :=
+def SccMapOf (m : FinMap Bell (Straight TM)) (sc : FinMap Bell Unit) (nary : FinMap Bell (Straight TM)) : Prop :=
   ∀ a, Treap.get m a = if a ∈ tapKeys sc then Treap.get nary a else none
 
 /-- **`+compile-scc-in` at a class wholly in `nary.cache`** (Hoon 3468 to 3470): the map of the stored straights,
 the cache as it was.  (The link of one arm on one branch: the target of the script entry of `s6/compile-scc-in/$`.) -/
 def INHit (lib : Lib) (fin lsN jhN outC : Noun) : Prop :=
   ∀ (sc : FinMap Bell Unit) (c : CacheX), ((tapKeys sc).all fun a => (Treap.get c.nary a).isSome) = true →
-    ∃ m, MapOf m sc c.nary ∧ ∀ (gul : Noun) (tr : Trace),
+    ∃ m, SccMapOf m sc c.nary ∧ ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C fin (C (C (FinMap.setNoun sc) (C lsN (C jhN (Frame.cacheNoun c)))) outC)) fin =
         some (Tone.zero (C (FinMap.toNoun Straight.toNoun m) (Frame.cacheNoun c)))
 
@@ -209,7 +209,7 @@ noncomputable def coX (sccs0 : FinMap Bell (FinMap Bell Unit)) (c : KX sccs0) : 
 def NSccX (lib : Lib) (fin lsN jhN outC : Noun) (sccs0 : FinMap Bell (FinMap Bell Unit)) (c : KX sccs0) (x : Bell)
     (c' : KX sccs0) : Prop :=
   ∃ (sc : FinMap Bell Unit) (m : FinMap Bell (Straight TM)),
-    Treap.get sccs0 x = some sc ∧ x ∈ tapKeys sc ∧ MapOf m sc c'.1.nary ∧
+    Treap.get sccs0 x = some sc ∧ x ∈ tapKeys sc ∧ SccMapOf m sc c'.1.nary ∧
     ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C fin (C (C (FinMap.setNoun sc) (C lsN (C jhN (Frame.cacheNoun c.1)))) outC)) fin =
         some (Tone.zero (C (FinMap.toNoun Straight.toNoun m) (Frame.cacheNoun c'.1)))
@@ -307,7 +307,7 @@ theorem closingX_nock {R : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
         func (NSccX lib fin lsN jhN outC c.sccs) (NLeafX lib fcc D callsN outC lsN jhN c.sccs)) :
-    ∃ (c' : CacheX) (m : FinMap Bell (Straight TM)), c'.sccs = c.sccs ∧ MapOf m scc c'.nary ∧
+    ∃ (c' : CacheX) (m : FinMap Bell (Straight TM)), c'.sccs = c.sccs ∧ SccMapOf m scc c'.nary ∧
       Reads (cacheOf c') cm ∧
       ∀ (gul : Noun) (tr : Trace),
         minkR lib gul tr (C fin (C (C (FinMap.setNoun scc) (C lsN (C jhN (Frame.cacheNoun c)))) outC)) fin =
