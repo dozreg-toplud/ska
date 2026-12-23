@@ -45,6 +45,19 @@ theorem callCl_mono {need need' : Bell → Option NeedOrd} {P P' : Bell → Prop
   · exact Or.inr (Or.inl h)
   · exact Or.inr (Or.inr ⟨ned, hn ned h1, h2⟩)
 
+/-- **The constants of `+mean-konst` on a table of the driver, read semantically** (run twenty-one): the
+premise `KonOK` of the walk of `+run-shape` at the shape environment of every compile on the table (they all
+read `konS T`). -/
+def KonT (T : Tab) : Prop :=
+  ∀ b, konS T b = some true →
+    ∃ v, ∀ x, SkaModel.Fits b.less x → Mink libT (A 0) [] x b.fol (Tone.zero v)
+
+theorem meanCl_mono {need need' : Bell → Option NeedOrd} {b : Bell} {gp : GoalS LS}
+    (h : MeanCl need b gp) (hn : ∀ nd, need b = some nd → need' b = some nd) : MeanCl need' b gp := by
+  rcases h with h | ⟨ned, h1, h2⟩
+  · exact Or.inl h
+  · exact Or.inr ⟨ned, hn ned h1, h2⟩
+
 local macro "cm" hn:ident : term => `(fun a ha => $hn a (by simp [callsOf, ha]))
 
 /-- **A tree under a table that has the needs and the flags of the first at the bells the nomm calls.** -/
@@ -77,8 +90,9 @@ theorem Tr.mono_calls {need need' : Bell → Option NeedOrd} {P P' : Bell → Pr
   | hintDS hsafe hst _ hrel tq ihq => intro hn hp; exact Tr.hintDS hsafe hst (ihq (cm hn) (cm hp)) hrel tq
   | hintD hc _ _ hrel th tq ihh ihq =>
     intro hn hp; exact Tr.hintD hc (ihh (cm hn) (cm hp)) (ihq (cm hn) (cm hp)) hrel th tq
-  | mean _ _ hrel tp tq ihp ihq =>
-    intro hn hp; exact Tr.mean (ihp (cm hn) (cm hp)) (ihq (cm hn) (cm hp)) hrel tp tq
+  | mean _ _ hrel tp tq hm ihp ihq =>
+    intro hn hp
+    exact Tr.mean (ihp (cm hn) (cm hp)) (ihq (cm hn) (cm hp)) hrel tp tq (meanCl_mono hm (hn _ (by simp [callsOf])))
   | twelve _ _ t1 t2 ih1 ih2 => intro hn hp; exact Tr.twelve (ih1 (cm hn) (cm hp)) (ih2 (cm hn) (cm hp)) t1 t2
 
 /-! ## 2. `+msg-need-ord-kept` is above the new shape -/
@@ -190,7 +204,7 @@ theorem memberDone_le {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bel
 
 /-- **(c) at one final compile**: the `%must` sweep compile in the environment of the compile gives a tree of the
 member's nomm, and two subjects that fit the bell and agree at the need of the straight agree at its laze. -/
-theorem tree_of_done {T : Tab} (hT : HotOK T) {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache} {b : Bell}
+theorem tree_of_done {T : Tab} (hT : HotOK T) (hkon : KonT T) {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache} {b : Bell}
     {nm : Nomm} {keep : Bool} {was : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM}
     (hst : StOK scc ml [] c) (hs : Total.ShOK (senvOf T scc ml [] c) nm) (hk : sockNorm b.less = true)
     (hml : ∀ p, get ml b = some p → SNormO p)
@@ -201,7 +215,7 @@ theorem tree_of_done {T : Tab} (hT : HotOK T) {scc : List Bell} {ml : Tbl NeedOr
   obtain ⟨rs, hrs, hw⟩ := simAt hT hst hs hr
   have hsh : rs.shape = r.needNew := shape_of_sum hrs hr hw
   have hno : SNormO rs.shape := sweepRes_norm hrs
-  obtain ⟨htr, hcov⟩ := sweep_cover hs hk hrs
+  obtain ⟨htr, hcov⟩ := sweep_cover (env := senvOf T scc ml [] c) hkon hs hk hrs
   refine ⟨rs.l, htr, fun x y hx hy h => hcov x y hx hy ?_⟩
   rw [hsh]
   exact leO_agO _ _ _ _ (hle (hsh ▸ hno)) h

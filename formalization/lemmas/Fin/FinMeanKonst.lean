@@ -166,6 +166,27 @@ theorem mackRel_envOf {T : Tab} (hc : CodeOK libT T.code) (hS : ∀ c, FlagB T c
     MackRel libT trap n :=
   mackRel_of_konst hc hS (hnorm b nb hb) (konstOf_of_env hk) hb hfit hcell
 
+/-- **The premise `KonT` of the walk of `+run-shape`** (`FinDetTab.lean`), from a table whose flagged bells run
+statically: where `+mean-konst` gives a constant, `+mink` on the bell's formula returns it on every subject that
+fits the bell (`meanKonstF_static` through `nomm_agree`). -/
+theorem konT_of_static {T : Tab} (hc : CodeOK libT T.code) (hS : ∀ c, FlagB T c → PureBellN T.code c)
+    (hnorm : ∀ b nb, T.code b = some nb → sockNorm b.less = true) : KonT T := by
+  intro b hb
+  obtain ⟨o, ho, hsome⟩ := Option.map_eq_some_iff.1 (show (konstOf T b).map Option.isSome = some true from hb)
+  cases o with
+  | none => cases hsome
+  | some n =>
+    have hk : PokeF.meanKonstF T.code T.flag b = some (some n) := ho
+    cases hcb : T.code b with
+    | none =>
+      unfold PokeF.meanKonstF at hk
+      rw [hcb] at hk
+      cases hk
+    | some nb =>
+      obtain ⟨N, hN⟩ := meanKonstF_static hc hS (hnorm b nb hcb) hk hcb
+      exact ⟨n, fun x hx => (nomm_agree libT (A 0) T.code hc (hc b nb hcb) hx [] (Tone.zero n)).2
+        ⟨N, (hN x hx).at (A 0) []⟩⟩
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
@@ -209,6 +230,7 @@ end Formalization
 
 #print axioms Formalization.SkaModel.RunSpec.Drv.meanKonstF_ok
 #print axioms Formalization.SkaModel.RunSpec.Drv.meanKonstF_static
+#print axioms Formalization.SkaModel.RunSpec.Drv.konT_of_static
 #print axioms Formalization.SkaModel.RunSpec.Drv.mackRel_of_konst
 #print axioms Formalization.SkaModel.RunSpec.Drv.meanOK_envOf
 #print axioms Formalization.SkaModel.QRet.meanOK_tabX
