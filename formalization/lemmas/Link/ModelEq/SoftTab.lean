@@ -17,7 +17,8 @@ list (no order, duplicate keys allowed: `List.lookup` reads the first match, `+p
   table: twin `softAxesT`; `softAxesT_rel`: from related tables the two crash together or return related tables.
   At the arm's entry (`=|  m`, `axe = 1`): `softAxesT_entry`.
 * `+soft-cons` (Hoon line 5830), model `softConsM` (`lemmas/Run/Model/Ska/CoerceSoft.lean`), which only READS
-  `tops`: twin `softConsT`; `softConsT_eq`: on related tables the two are EQUAL.
+  `tops`: twin `softConsT`; `softConsT_eq`: on related tables the two are EQUAL.  At its site in `+soft-emit`
+  the table is `(malt l)`: `MapOf.malt` (the map of a list answers as the list flopped), `softConsT_malt`.
 -/
 
 set_option linter.unusedVariables false
@@ -44,6 +45,19 @@ theorem MapOf.put {ν : Type} {m : Map ν} {l : List (Nat × ν)} (h : MapOf m l
   · simp [hk]
   · have : (k' == k) = false := by simpa using hk
     simp [hk, this, h k']
+
+/-- `+gas:by`: the puts of a list in its order are the list flopped in front (the last put is read first). -/
+theorem MapOf.gas {ν : Type} : ∀ (L : List (Nat × ν)) {m : Map ν} {l : List (Nat × ν)}, MapOf m l →
+    MapOf (L.foldl (fun m p => HoonMap.put m p.1 p.2) m) (L.reverse ++ l)
+  | [], m, l, h => by simpa using h
+  | (k, v) :: L, m, l, h => by
+      have := MapOf.gas L (h.put k v)
+      simpa [List.foldl_cons, List.reverse_cons, List.append_assoc] using this
+
+/-- `+malt`: the map of a list answers as the FLOPPED list does, whatever keys the list repeats. -/
+theorem MapOf.malt {ν : Type} (L : List (Nat × ν)) :
+    MapOf (L.foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : Map ν)) L.reverse := by
+  simpa using MapOf.gas L (MapOf.empty (Map := Map))
 
 /-- Two results of partial functions: both crash, or both return and the values are related. -/
 def OptRel {α β : Type} (R : α → β → Prop) : Option α → Option β → Prop
@@ -127,8 +141,17 @@ theorem softConsT_eq (tops : Map Nat) (tom : List (Nat × Nat)) (h : MapOf tops 
   | both r p q _ _ => intro axe k; rw [softConsT, softConsM, h axe]; cases tom.lookup axe <;> rfl
   | lax g r p q _ _ => intro axe k; rw [softConsT, softConsM, h axe]; cases tom.lookup axe <;> rfl
 
+/-- **`+soft-cons` at its site in `+soft-emit`** (Hoon line 5538: `tom` is `(malt ..)` of a list): the twin on
+the map of the list is the model on the list FLOPPED, which is how `softEmit` builds `tom`.  No condition on the
+list: a key met twice is answered by its last entry on both sides. -/
+theorem softConsT_malt (L : List (Nat × Nat)) (ned : Need) (axe : Nat) (k : Sock) :
+    softConsT (L.foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : Map Nat)) ned axe k =
+      softConsM L.reverse ned axe k :=
+  softConsT_eq _ _ (MapOf.malt L) ned axe k
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.softAxesT_entry
 #print axioms Formalization.Link.softConsT_eq
+#print axioms Formalization.Link.softConsT_malt
