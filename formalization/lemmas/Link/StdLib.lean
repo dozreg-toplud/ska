@@ -1,5 +1,6 @@
 import lemmas.Link.L2Base
 import lemmas.Hoon.Layer2
+import lemmas.Hoon.RollUni
 import lemmas.Compiler.TreapMap
 
 /-!
@@ -87,7 +88,47 @@ theorem turn_l2 (lib : Lib) {α : Type} (fa : α → Noun) (F : α → Noun) (l 
   rw [e]
   exact minkR_of_nock lib gul tr h
 
+/-- **`+roll` over an arbitrary gate, with a state, where the fold returns** (one theorem for every caller;
+`+roll` is wet, all its bells have this one formula).  The gate is `[bp [e x] bc]`, `x` the first accumulator.
+The accumulator is a value of the model (`σ`: for a gate of the door, value and `gen`) with the encoder `toN`;
+the gate's own link is `hf`: on an item and an accumulator that satisfies the invariant `I` (for the door: the
+mode of `gen`), where the gate's model `gf` returns, the Nock of the gate returns its encoding, from any trace
+and under any scry gate.  Where the fold of the model returns (`hr`), `+roll` returns its encoding.  The call
+form: the list and the first accumulator are any nouns equal to encodings; `hr` stands first, it fixes them. -/
+theorem roll_l2 (lib : Lib) {α σ : Type} (pn : α → Noun) (toN : σ → Noun) (gf : α → σ → Option σ)
+    (I : σ → Prop) {L : List α} {s r : σ} {xl x bp e bc c : Noun}
+    (hr : L.foldlM (fun s p => gf p s) s = some r) (hl : xl = listNoun pn L) (hx : x = toN s) (h0 : I s)
+    (hI : ∀ p s s', I s → gf p s = some s' → I s')
+    (hf : ∀ p ∈ L, ∀ s s', I s → gf p s = some s' → ∀ (gul : Noun) (tr : Trace),
+      minkR lib gul tr (C bp (C (C (pn p) (toN s)) bc)) bp = some (Tone.zero (toN s')))
+    (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C roll.battery (C (C xl (C bp (C (C e x) bc))) c)) roll.battery
+      = some (Tone.zero (toN r)) := by
+  subst hl hx
+  have key : ∀ (L : List α) (s : σ), I s →
+      (∀ p ∈ L, ∀ s s', I s → gf p s = some s' → nock (C bp (C (C (pn p) (toN s)) bc)) bp = some (toN s')) →
+      L.foldlM (fun s p => gf p s) s = some r →
+      (L.map pn).foldlM (fun acc y => nock (C bp (C (C y acc) bc)) bp) (toN s) = some (toN r) := by
+    intro L
+    induction L with
+    | nil =>
+      intro s _ _ h
+      simp only [List.foldlM_nil, pure, Option.some.injEq] at h
+      simp [h]
+    | cons p L ih =>
+      intro s hs hf h
+      simp only [List.foldlM_cons, bind, Option.bind_eq_some_iff] at h
+      obtain ⟨s', h1, h2⟩ := h
+      simp only [List.map_cons, List.foldlM_cons, hf p (by simp) s s' hs h1, bind, Option.bind_some]
+      exact ih s' (hI p s s' hs h1) (fun q hq => hf q (by simp [hq])) h2
+  have h := roll_gate_M c bp e (toN s) bc (fun y acc => nock (C bp (C (C y acc) bc)) bp) (L.map pn)
+    (fun _ _ _ => rfl)
+  rw [key L s h0 (fun p hp s s' hs h' => nock_of_minkR (hf p hp s s' hs h' (A 0) [])) hr] at h
+  rw [listNoun_listN]
+  exact minkR_of_nock lib gul tr h
+
 #print axioms turn_l2
+#print axioms roll_l2
 #print axioms weld_l2
 #print axioms gotBy_l2
 #print axioms putBy_l2

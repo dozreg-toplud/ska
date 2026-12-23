@@ -3,6 +3,7 @@ import lemmas.Link.L2Base
 import lemmas.Link.Molds
 import lemmas.Link.MoldsGen
 import lemmas.Link.StdLib
+import lemmas.Link.ModelAux
 import lemmas.Run.Model.Ska.CompTop
 import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
@@ -22,6 +23,8 @@ namespace Link
 namespace Gen.Movable
 
 open Nock SkaModel SkaModel.Comp Compiler
+
+variable {S : Type} [HoonSet S]
 
 theorem fol0_fold : (C (A 6) x57) = fol0 := rfl
 
@@ -47,6 +50,13 @@ theorem «s6/movable».l2 (lib : Lib) {ctx : Noun} (hctx : den st movable_ctxK c
   all_goals (try grind)
 
 #print axioms «s6/movable».l2
+
+/-- Every layer two of this file, used: its axioms are the axioms of all of them. -/
+theorem l2_axioms : True := by
+  have := @«s6/movable».l2
+  trivial
+
+#print axioms l2_axioms
 
 end Gen.Movable
 end Link
