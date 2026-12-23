@@ -256,7 +256,8 @@ theorem VwG.congrB {sa sb : GenSf TM} {Ea Eb Eb' : List (LazyEnt LS)} {ta tb : N
   · obtain ⟨a1, a2⟩ := h.arg F X hF hA hFr hX hND hNS
     exact ⟨(viewE_sim (h2 F)).argND a1, ((viewE_sim (h2 F)).argNS a2).mono (fun r hr =>
       (List.mem_append.1 hr).elim (fun a => List.mem_append_left _ ((hg r).1 a)) (List.mem_append_right _))⟩
-  · exact (viewE_sim (h2 F)).srcND (h.src F hF hA hFr h0)
+  · have a := h.src F hF hA hFr h0
+    exact ⟨(viewE_sim (h2 F)).srcND a.1, a.2.mono (h2 F)⟩
 
 /-! ## 3. The two compositions of a pair site -/
 
@@ -361,8 +362,7 @@ theorem VwG.fresh {s s' : GenSf TM} {E : List (LazyEnt LS)} {t : Nat} {g Y : Lis
       · exact hNS y b j hb hj r hr hg (List.mem_append_left _ h)
       · exact hY _ y b j hb hj r hr h
     · exact hNS y b j hb hj r hr hg (List.mem_append_right _ h)
-  · rw [hV]
-    exact SrcNDv.eq hc hso h0
+  · exact ⟨by rw [hV]; exact SrcNDv.eq hc hso h0.1, SrcAp.eq hc hso hsp h0.2⟩
 
 end Formalization.SkaModel.Total
 
