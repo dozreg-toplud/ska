@@ -325,19 +325,19 @@ theorem front_defined {N : Nat → Prop} {par : List Nat} {P' K rest : List Pole
 /-! ## 5. The request ops of the view, in two parts -/
 
 /-- The guards of the requests of the calls whose head block is `k`. -/
-def celsOf (soft : TM SoftCall) (k : Nat) : List Pole :=
+def vwCels (soft : TM SoftCall) (k : Nat) : List Pole :=
   ((TreapMap.tap soft).filter fun p => p.2.head == k).flatMap fun p => p.2.req.map fun q => Pole.cel q.1
 
 /-- The fills of the needs of the requests of the calls whose head block is `k`. -/
-def fillsOf (soft : TM SoftCall) (k : Nat) : List Pole :=
+def vwFills (soft : TM SoftCall) (k : Nat) : List Pole :=
   ((TreapMap.tap soft).filter fun p => p.2.head == k).flatMap fun p =>
     p.2.req.flatMap fun q => fillOps (flattenNeed q.2.1)
 
-theorem reqOps_eq (soft : TM SoftCall) (k : Nat) : reqOps soft k = celsOf soft k ++ fillsOf soft k := rfl
+theorem reqOps_eq (soft : TM SoftCall) (k : Nat) : reqOps soft k = vwCels soft k ++ vwFills soft k := rfl
 
-theorem mem_celsOf {soft : TM SoftCall} {k : Nat} {op : Pole} :
-    op ∈ celsOf soft k ↔ ∃ c e y, HoonMap.get soft c = some e ∧ e.head = k ∧ y ∈ e.req ∧ op = Pole.cel y.1 := by
-  unfold celsOf
+theorem mem_vwCels {soft : TM SoftCall} {k : Nat} {op : Pole} :
+    op ∈ vwCels soft k ↔ ∃ c e y, HoonMap.get soft c = some e ∧ e.head = k ∧ y ∈ e.req ∧ op = Pole.cel y.1 := by
+  unfold vwCels
   constructor
   · intro h
     obtain ⟨p, hp, hop⟩ := List.mem_flatMap.1 h
@@ -348,10 +348,10 @@ theorem mem_celsOf {soft : TM SoftCall} {k : Nat} {op : Pole} :
     exact List.mem_flatMap.2 ⟨(c, e), List.mem_filter.2
       ⟨(Formalization.Compiler.TreapMap.mem_tap _ c e).mpr hc, by simpa using hk⟩, List.mem_map.2 ⟨y, hy, rfl⟩⟩
 
-theorem mem_fillsOf {soft : TM SoftCall} {k : Nat} {op : Pole} :
-    op ∈ fillsOf soft k ↔ ∃ c e y x, HoonMap.get soft c = some e ∧ e.head = k ∧ y ∈ e.req ∧
+theorem mem_vwFills {soft : TM SoftCall} {k : Nat} {op : Pole} :
+    op ∈ vwFills soft k ↔ ∃ c e y x, HoonMap.get soft c = some e ∧ e.head = k ∧ y ∈ e.req ∧
       x ∈ flattenNeed y.2.1 ∧ op = Pole.imm (A 0) x := by
-  unfold fillsOf
+  unfold vwFills
   constructor
   · intro h
     obtain ⟨p, hp, hop⟩ := List.mem_flatMap.1 h
@@ -365,20 +365,20 @@ theorem mem_fillsOf {soft : TM SoftCall} {k : Nat} {op : Pole} :
       ⟨(Formalization.Compiler.TreapMap.mem_tap _ c e).mpr hc, by simpa using hk⟩,
       List.mem_flatMap.2 ⟨y, hy, List.mem_map.2 ⟨x, hx, rfl⟩⟩⟩
 
-theorem aliasDst_ren (u : Nat → Nat) (p : Pole) : aliasDst (renPole u p) = (aliasDst p).map u := by
+theorem aliasDst_renV (u : Nat → Nat) (p : Pole) : aliasDst (renPole u p) = (aliasDst p).map u := by
   cases p <;> rfl
 
-theorem reads_cel {u : Nat → Nat} {x r : Nat} : r ∈ aliasReads (renPole u (Pole.cel x)) ↔ r = u x := by
+theorem reads_celV {u : Nat → Nat} {x r : Nat} : r ∈ aliasReads (renPole u (Pole.cel x)) ↔ r = u x := by
   simp [renPole, aliasReads, aliasDst, Opt.poleRegs]
 
-theorem reads_imm (u : Nat → Nat) (n : Noun) (x : Nat) : aliasReads (renPole u (Pole.imm n x)) = [] := by
+theorem reads_immV (u : Nat → Nat) (n : Noun) (x : Nat) : aliasReads (renPole u (Pole.imm n x)) = [] := by
   simp [renPole, aliasReads, aliasDst, Opt.poleRegs]
 
 /-- A destination that the renaming keeps is a destination of the renamed ops. -/
 theorem dst_map {u : Nat → Nat} {K : List Pole} {d : Nat} (h : d ∈ K.filterMap aliasDst) (hu : u d = d) :
     d ∈ (K.map (renPole u)).filterMap aliasDst := by
   obtain ⟨op, hop, hd⟩ := List.mem_filterMap.1 h
-  exact List.mem_filterMap.2 ⟨renPole u op, List.mem_map_of_mem hop, by rw [aliasDst_ren, hd]; simp [hu]⟩
+  exact List.mem_filterMap.2 ⟨renPole u op, List.mem_map_of_mem hop, by rw [aliasDst_renV, hd]; simp [hu]⟩
 
 /-! ## 6. (LIVE-REL) of a gate -/
 
@@ -428,10 +428,10 @@ theorem LiveRel.ofFront {s s' : GenSf TM} {ents F : List (LazyEnt LS)} {o : Nat}
     have hKd : ∀ d ∈ K.filterMap aliasDst, d ∈ (K.map (renPole (unproxy s'.g.cond))).filterMap aliasDst :=
       fun d hd => dst_map hd (hnpK k b K hb hb' d hd)
     refine ⟨K.map (renPole (unproxy s'.g.cond)), fillOps (entOwnL (ents ++ F) s k), fillOps (entOwnL F s' k),
-      b.body.map (renPole (unproxy s.g.cond)), (celsOf s.soft k).map (renPole (unproxy s.g.cond)),
-      (celsOf s'.soft k).map (renPole (unproxy s'.g.cond)),
-      (fillsOf s.soft k).map (renPole (unproxy s.g.cond)) ++ fillOps (entSoftL (ents ++ F) s k),
-      (fillsOf s'.soft k).map (renPole (unproxy s'.g.cond)) ++ fillOps (entSoftL F s' k),
+      b.body.map (renPole (unproxy s.g.cond)), (vwCels s.soft k).map (renPole (unproxy s.g.cond)),
+      (vwCels s'.soft k).map (renPole (unproxy s'.g.cond)),
+      (vwFills s.soft k).map (renPole (unproxy s.g.cond)) ++ fillOps (entSoftL (ents ++ F) s k),
+      (vwFills s'.soft k).map (renPole (unproxy s'.g.cond)) ++ fillOps (entSoftL F s' k),
       b.par.map (unproxy s.g.cond), renFin (unproxy s.g.cond) b.fin, ?_, ?_, fun op h => fillOps_reads h, ?_, ?_,
       hrd, ?_, ?_, ?_, ?_⟩
     · rw [viewE_ne _ _ hk, hb, reqOps_eq]
@@ -442,13 +442,13 @@ theorem LiveRel.ofFront {s s' : GenSf TM} {ents F : List (LazyEnt LS)} {o : Nat}
       intro op hop
       rcases List.mem_append.1 hop with h | h
       · obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 h
-        obtain ⟨c, e, y, x, _, _, _, _, rfl⟩ := mem_fillsOf.1 hp0
-        exact reads_imm _ _ _
+        obtain ⟨c, e, y, x, _, _, _, _, rfl⟩ := mem_vwFills.1 hp0
+        exact reads_immV _ _ _
       · exact fillOps_reads h
     · -- the guards before define nothing
       intro op hop
       obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hop
-      obtain ⟨c, e, y, _, _, _, rfl⟩ := mem_celsOf.1 hp0
+      obtain ⟨c, e, y, _, _, _, rfl⟩ := mem_vwCels.1 hp0
       rfl
     · -- the fills in front
       intro r hr
@@ -464,8 +464,8 @@ theorem LiveRel.ofFront {s s' : GenSf TM} {ents F : List (LazyEnt LS)} {o : Nat}
     · -- the guards behind
       intro op hop r hr
       obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hop
-      obtain ⟨c, e', y, hc', hk', hy, rfl⟩ := mem_celsOf.1 hp0
-      have hr' : r = unproxy s'.g.cond y.1 := reads_cel.1 hr
+      obtain ⟨c, e', y, hc', hk', hy, rfl⟩ := mem_vwCels.1 hp0
+      have hr' : r = unproxy s'.g.cond y.1 := reads_celV.1 hr
       cases hs : HoonMap.get s.soft c with
       | none => rw [hsn c hs] at hc'; cases hc'
       | some e =>
@@ -487,10 +487,10 @@ theorem LiveRel.ofFront {s s' : GenSf TM} {ents F : List (LazyEnt LS)} {o : Nat}
             have hfix := hnpK k b K hb hb' y.1 hd
             exact Or.inr (Or.inl (by rw [hr', hfix]; exact hKd y.1 hd))
         · refine Or.inr (Or.inr ⟨renPole (unproxy s.g.cond) (Pole.cel y.1),
-            List.mem_map_of_mem (mem_celsOf.2 ⟨c, e, y, hs, hk'', hy1, rfl⟩), reads_cel.2 ?_⟩)
+            List.mem_map_of_mem (mem_vwCels.2 ⟨c, e, y, hs, hk'', hy1, rfl⟩), reads_celV.2 ?_⟩)
           rw [hr']
           exact h2 (Pole.cel y.1) (List.mem_append_right _ (by
-            rw [reqOps_eq]; exact List.mem_append_left _ (mem_celsOf.2 ⟨c, e, y, hs, hk'', hy1, rfl⟩)))
+            rw [reqOps_eq]; exact List.mem_append_left _ (mem_vwCels.2 ⟨c, e, y, hs, hk'', hy1, rfl⟩)))
             y.1 (by simp [Opt.poleRegs])
     · -- the end before
       intro r hr
@@ -498,19 +498,19 @@ theorem LiveRel.ofFront {s s' : GenSf TM} {ents F : List (LazyEnt LS)} {o : Nat}
       rcases List.mem_append.1 hr with h | h
       · obtain ⟨op, hop, hd⟩ := List.mem_filterMap.1 h
         obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hop
-        obtain ⟨c, e, y, x, hs, hk', hy, hx, rfl⟩ := mem_fillsOf.1 hp0
+        obtain ⟨c, e, y, x, hs, hk', hy, hx, rfl⟩ := mem_vwFills.1 hp0
         have hrx : r = unproxy s.g.cond x := by
           have : some (unproxy s.g.cond x) = some r := hd
           exact (Option.some.inj this).symm
         obtain ⟨R, hR, _, _⟩ := hF.req c e hs
         have hux : unproxy s'.g.cond x = unproxy s.g.cond x :=
           h2 (Pole.imm (A 0) x) (List.mem_append_right _ (by
-            rw [reqOps_eq]; exact List.mem_append_right _ (mem_fillsOf.2 ⟨c, e, y, x, hs, hk', hy, hx, rfl⟩)))
+            rw [reqOps_eq]; exact List.mem_append_right _ (mem_vwFills.2 ⟨c, e, y, x, hs, hk', hy, hx, rfl⟩)))
             x (by simp [Opt.poleRegs])
         refine Or.inr (Or.inr (Or.inr ?_))
         rw [List.filterMap_append]
         refine List.mem_append_left _ (List.mem_filterMap.2 ⟨renPole (unproxy s'.g.cond) (Pole.imm (A 0) x),
-          List.mem_map_of_mem (mem_fillsOf.2 ⟨c, _, y, x, hR, hk', List.mem_append_right _ hy, hx, rfl⟩), ?_⟩)
+          List.mem_map_of_mem (mem_vwFills.2 ⟨c, _, y, x, hR, hk', List.mem_append_right _ hy, hx, rfl⟩), ?_⟩)
         show some (unproxy s'.g.cond x) = some r
         rw [hux, hrx]
       · rw [fillOps_dst] at h
@@ -531,7 +531,7 @@ theorem LiveRel.ofFront {s s' : GenSf TM} {ents F : List (LazyEnt LS)} {o : Nat}
                 rw [List.filterMap_append]
                 refine List.mem_append_left _ (List.mem_filterMap.2
                   ⟨renPole (unproxy s'.g.cond) (Pole.imm (A 0) r),
-                    List.mem_map_of_mem (mem_fillsOf.2
+                    List.mem_map_of_mem (mem_vwFills.2
                       ⟨p.o, _, y, r, hR, hk0, List.mem_append_left _ hy, hρ, rfl⟩), ?_⟩)
                 show some (unproxy s'.g.cond r) = some r
                 rw [hnpR p.o c0 R hc hR y hy r hρ]
@@ -597,6 +597,21 @@ theorem LiveRel.ofFront {s s' : GenSf TM} {ents F : List (LazyEnt LS)} {o : Nat}
   · rcases Live.growN (· ∈ sr) key hr with hl | hn
     · exact Or.inr ⟨hg, h', List.mem_singleton.2 rfl, hl⟩
     · exact Or.inl hn
+
+/-! ## 7. (DEFS-AT) -/
+
+/-- **(DEFS-AT) of a gate**: a destination of the front of the block `x` is a new register or a register of a
+request AT `x` (`C x`); a register of the need of a new record at the call `c` is new or a register of a request
+at a soft label of `c` (`D c`).  (The walks' `dfs` / `rnew` say "of some request", which is not enough for
+(ARG-ND): a register newly defined at a block must have been defined at the same block before.)  Owed by the
+gates beside `FrontV`. -/
+structure FrontAt (C D : Nat → Nat → Prop) (s s' : GenSf TM) : Prop where
+  blk : ∀ x b K, HoonMap.get s.g.blocks x = some b →
+    HoonMap.get s'.g.blocks x = some ⟨b.par, K ++ b.body, b.fin⟩ →
+    ∀ d ∈ K.filterMap aliasDst, s.g.re ≤ d ∨ C x d
+  req : ∀ c e R, HoonMap.get s.soft c = some e →
+    HoonMap.get s'.soft c = some { e with req := R ++ e.req } →
+    ∀ y ∈ R, ∀ ρ ∈ flattenNeed y.2.1, s.g.re ≤ ρ ∨ D c ρ
 
 end Formalization.SkaModel.Total
 
