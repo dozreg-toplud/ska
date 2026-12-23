@@ -50,6 +50,7 @@ import lemmas.Bwd.BwdTraceFall
 import lemmas.Bwd.BwdInlFits
 import lemmas.Bwd.BwdLawInF
 import lemmas.Bwd.BwdFinA
+import lemmas.Bwd.BwdNeedDetS
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
