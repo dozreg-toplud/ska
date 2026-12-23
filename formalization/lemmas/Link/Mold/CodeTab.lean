@@ -21,7 +21,7 @@ bridge (`Frame.codeNoun`) is the noun of such a map.  `gotCode_l2` is `+got:by` 
 namespace Formalization
 namespace Link
 
-open Nock Pill SkaModel SkaModel.Comp SkaModel.Ana Compiler Hoon
+open Nock Pill SkaModel SkaModel.Comp SkaModel.Ana SkaModel.Bake Compiler Hoon
 
 abbrev CodeTab : Type := FinMap Bell (Nomm × Bool × Bool)
 
@@ -32,13 +32,13 @@ theorem codeEntNoun_mk (n : Nomm) (p t : Bool) : codeEntNoun (n, p, t) = C n.toN
 noncomputable def codeTabNoun (c : CodeTab) : Noun := FinMap.toNoun codeEntNoun c
 
 /-- `pure:(~(got by cod) b)`. -/
-def CodeTab.pure (c : CodeTab) (b : Bell) : Option Bool := (Treap.get c b).map fun e => e.2.1
+noncomputable def CodeTab.pure (c : CodeTab) (b : Bell) : Option Bool := (Treap.get c b).map fun e => e.2.1
 
 /-- `nomm:(~(got by cod) b)`. -/
-def CodeTab.nomm (c : CodeTab) (b : Bell) : Option Nomm := (Treap.get c b).map Prod.fst
+noncomputable def CodeTab.nomm (c : CodeTab) (b : Bell) : Option Nomm := (Treap.get c b).map Prod.fst
 
 /-- The table that the state bridge's `code` and `flags` make. -/
-def codeTabOf (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (VarEntry FinMap)) : CodeTab :=
+noncomputable def codeTabOf (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (VarEntry FinMap)) : CodeTab :=
   Frame.mapK (fun b e => (e.nomm, (fl.1 b).getD (false, false))) code
 
 /-- **`+got:by`** on the code table (the encoders written out, in the form a run meets them). -/
@@ -112,13 +112,16 @@ theorem sfAt_eq (cod : Bell → Option Nomm) (dep : Nat) (rec : Nomm → NeedOrd
     (hr : dep ≠ 0 → ∀ m ned, rec m ned = soundFarH cod (dep - 1) m ned) :
     ∀ (nom : Nomm) (ned : NeedOrd), sfAt cod dep rec nom ned = soundFarH cod dep nom ned := by
   intro nom
-  induction nom <;> intro ned <;> rw [soundFarH] <;> cases ned <;>
-    first
-    | (simp only [sfAt, sfQuiet, andO_andB, Bool.false_eq_true, ↓reduceIte, *]; done)
-    | (rename_i info _ _ _ _; rcases info with _ | ⟨b, k⟩ <;>
-        simp only [sfAt, sfQuiet, Bool.false_eq_true, ↓reduceIte] <;>
-        (by_cases hd : dep = 0 <;> simp [hd, hr]))
-    | simp_all [sfAt, sfQuiet, andO_andB]
+  induction nom with
+  | n2 p q info ihp ihq =>
+    intro ned
+    rw [soundFarH.eq_def]
+    rcases info with _ | ⟨b, k⟩
+    · cases ned <;> simp [sfAt, sfQuiet]
+    · by_cases hd : dep = 0
+      · cases ned <;> simp [sfAt, sfQuiet, hd]
+      · cases ned <;> simp [sfAt, sfQuiet, hd, hr hd]
+  | _ => intro ned; rw [soundFarH.eq_def]; cases ned <;> simp_all [sfAt, sfQuiet, andO_andB]
 
 theorem soundFar_eq (cod : Bell → Option Nomm) : ∀ (dep : Nat) (nom : Nomm) (ned : NeedOrd),
     soundFar cod dep nom ned = soundFarH cod dep nom ned
@@ -173,25 +176,28 @@ def chaseN (bs : Map Blob) : Nat → Bool → Jmp → Option Jmp
           if bypassable branch b then (if j.args = [] then chaseN bs k branch t else none) else some j
       | _ => some j
 
+open Lean.Order in
 /-- Where `+chase` returns, the loop with some fuel returns the same. -/
-theorem chase_fuel (bs : Map Blob) (branch : Bool) (j r : Jmp) (h : chase bs branch j = some r) :
-    ∃ k, chaseN bs k branch j = some r := by
-  refine chase.partial_correctness (motive := fun bs br j r => ∃ k, chaseN bs k br j = some r) ?_ bs branch j r h
-  intro f ih bs br j r he
-  obtain ⟨b, hb, he⟩ := Option.bind_eq_some_iff.mp he
-  rcases hf : b.fin with _ | _ | _ | _ | t | _ | _ | _ | _ | _ | _ | _
-  case hop =>
-    simp only [hf] at he
-    by_cases hy : bypassable br b = true
-    · by_cases ha : j.args = []
-      · simp only [hy, ha, ↓reduceIte] at he
-        obtain ⟨k, hk⟩ := ih _ _ _ _ he
-        exact ⟨k + 1, by simp [chaseN, hb, hf, hy, ha, hk]⟩
-      · simp [hy, ha] at he
-    · refine ⟨1, ?_⟩
-      simp only [hy] at he
-      simpa [chaseN, hb, hf, hy] using he
-  all_goals exact ⟨1, by simpa [chaseN, hb, hf] using he⟩
+theorem chase_fuel (bs : Map Blob) (branch : Bool) :
+    ∀ (j r : Jmp), chase bs branch j = some r → ∃ k, chaseN bs k branch j = some r := by
+  refine chase.partial_correctness bs branch (fun j r => ∃ k, chaseN bs k branch j = some r) ?_
+  intro ch ih j r he
+  cases hb : HoonMap.get bs j.there with
+  | none => simp [hb] at he
+  | some b =>
+    simp only [hb, Option.bind_some, bind, Option.bind] at he
+    cases hf : b.fin with
+    | hop t =>
+      rw [hf] at he
+      by_cases hy : bypassable branch b = true
+      · by_cases ha : j.args = []
+        · simp only [hy, ha, ↓reduceIte] at he
+          obtain ⟨k, hk⟩ := ih _ _ he
+          exact ⟨k + 1, by simp [chaseN, hb, hf, hy, ha, hk]⟩
+        · simp [hy, ha] at he
+      · simp only [hy, Bool.false_eq_true, ↓reduceIte] at he
+        exact ⟨0 + 1, by simp [chaseN, hb, hf, hy, he]⟩
+    | _ => rw [hf] at he; exact ⟨0 + 1, by simp only [chaseN, hb, hf]; simpa using he⟩
 end
 
 end Link

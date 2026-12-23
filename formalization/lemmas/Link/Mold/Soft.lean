@@ -73,6 +73,10 @@ theorem genSfNoun_mk (g : Gen (Compiler.TreapMap Hoon.mugF)) (soft : TMk SoftCal
 
 /-! ## `(map @uvre @)` of `+soft-axes`, `+soft-fits` -/
 
+/-- `(map @ @uvre)` and `(map @uvre @)` as an association list (a name without parentheses, for the binders of
+the scripts). -/
+abbrev AxMap : Type := List (Nat × Nat)
+
 /-- The map that the puts of an association list make, the head put last. -/
 def alMap : List (Nat × Nat) → TMk Nat
   | [] => HoonMap.empty

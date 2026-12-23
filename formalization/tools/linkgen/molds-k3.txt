@@ -14,4 +14,4 @@
 '_code:*long-ska': dict(type='CodeTab', enc='(codeTabNoun {})', simp=['codeEntNoun_mk'], imports=['lemmas.Link.Mold.CodeTab']),
 'soft-walk': dict(type='SoftWalk', enc='(softWalkNoun {})', simp=['softWalkNoun', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'], imports=['lemmas.Link.Mold.SoftWalk']),
 # `tops` of `+soft-cons`: the same map as `(map @uvre @)`
-'(map @ @uvre)': dict(type='List (Nat × Nat)', enc='(HoonMap.toNoun A (alMap {}))', simp=['alMap_cons', 'alMap_nil'], imports=['lemmas.Link.Mold.Soft']),
+'(map @ @uvre)': dict(type='AxMap', enc='(HoonMap.toNoun A (alMap {}))', simp=['alMap_cons', 'alMap_nil'], imports=['lemmas.Link.Mold.Soft']),
