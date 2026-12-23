@@ -8,6 +8,13 @@
 # item that is there already is not repeated); every other key is replaced.  `python3 tools/linkgen/l2gen.py
 # --spec [ARM]` prints the merged table (or one entry) and exits: run it after an edit.
 #
+# THE DEFAULTS READ OFF THE HOON AND THE MODEL (run six; a written key wins): `recursive` is False when the text
+# of the model does not name itself; `partial` is True when the model's result has one `Option` more than the
+# product's type; `door` is True when the product is `[x _gen]`, `_gen` or `gen`; a face with a hep is the Lean
+# name with `_` (`o-0` is `o_0`); a face `r`, `g`, .. that is a name of the theorem's own text gets a `_` behind.
+# `renc` / `rtype`: the product's noun written out, `{}` for the model's value, and the Lean type of that value,
+# for a product that no mold describes (an arm of the driver returns `[value core]`); with `binders`, `sample`,
+# `call` and `hyps` such an arm is stated by its entry alone.
 # THE KEYS.  Per arm, what the defaults do not give: model (the function), recursive (default True),
 # imports (Lean modules that the generated file of the arm's table imports besides the standing list: the file
 #   of an `X_eq`, of an `extra` lemma),
@@ -40,8 +47,19 @@
 # assume (A CALLEE WITH NO LINK YET, AS A HYPOTHESIS of the theorem: a NAMED PREMISE, counted apart by
 #   progress.py; `{row:ARM}` is the callee's battery),
 # open (a tactic in place of `unfold model`: the model restated, `lemmas/Link/ModelAux.lean`),
-# roll (the arm hands a gate of its own to `+roll`: `gate` = the gate's arm, a `trap` entry with `rec=False`;
-#   `item` = its variable that is the item, `acc` = its variables that are the accumulator: `roll_l2`)
+# fold (THE GATE KEY, run seven: the arm hands a gate of its own to a library arm that folds: `thm` = THE NAME OF THE
+#   LIBRARY'S THEOREM (`roll_l2`; `rep_l2`, `repBy_l2`, `repByK_l2`, `repByT_l2`, `repIn_l2`, `repInLS_l2`,
+#   `repInCS_l2` of lemmas/Link/Lib/Rep.lean: the rows of FOLDS in l2gen.py); `gate` = the gate's bell, a `trap`
+#   entry with `rec=False` (in the table BEFORE the arm); `item` = the gate's variable that is the item, or a list:
+#   the typed parts of a cell item, `[key, value]` for a map (`repByK_l2`: the model's step takes the key only and
+#   the gate's entry has a hypothesis `get m key = some value`); `acc` = its variables that are the accumulator, in
+#   order.  Any other variable of the gate is a variable of the arm with the same name (a face of the arm's sample
+#   that the gate reads from its context: it stands in the gate's `vars` and at its place in `subj`).  A gate of the
+#   door (`door=True`) folds value and `gen`; a PURE gate is stated on any context `{ctx}`, and where its model has
+#   no `Option` (`partial` absent) the step is `some (call)`.  The model's fold must stand as `L.foldlM (fun s p =>
+#   STEP p s) s0` when the run reaches the call: `foldl_cm`, `foldl_bind` of lemmas/Link/ModelAux.lean and an
+#   equation per arm (`open='rw [X_eq]'`, or `inline=['X_eq']`).
+#   `roll=dict(gate, item, acc)` is the same with `thm='roll_l2'`.)
 's6/movable/$': dict(),
 's6/lay-join/$': dict(),
 's6/lay-slot/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)'],
@@ -126,8 +144,6 @@
 's6/comp/$/sure-require-look/$': dict(
     door=True, recursive=False, open='rw [sureRequireLook_eq]',
     roll=dict(gate='s6/comp/$/sure-require-look/$/^0/$', item='axe', acc=['ned', 'lop']),
-    assume=['(h_looks : ∀ (c : Noun), slot? 7 pay = some c → ∀ (lok : S) (gul : Noun) (tr : Trace), '
-            'minkR lib gul tr (C {row:s6/looks/$} (C (HoonSet.toNoun lok) c)) {row:s6/looks/$} = some (Tone.zero (listNoun A (looks lok))))'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 # THE MOLD `sock` (2026-12-23, the worked example of S/pil/MOLD-KIT.md): the two arms that missed only it.
 # `+cell-sure`, `+hed-need-ord`, `+tel-need-ord` are inlined in the nomm: their models are opened.
@@ -149,3 +165,21 @@
 # equation of its `match` is made on demand in whichever module asks first; two modules that each made it cannot
 # be imported together (`lemmas.Link.All`).  The table imports the first maker.
 's8/msg-anno/$': dict(imports=['lemmas.Ska.SockNorm']),
+# THE GATE KEY (run seven): `fold=dict(thm=, gate=, item=, acc=)`, the theorem's NAME as data (a row of FOLDS in
+# l2gen.py: `roll_l2`, the `rep` theorems of lemmas/Link/Lib/Rep.lean).  The gate is a bell of its own with a `trap`
+# entry, `rec=False`; a PURE gate (no `gen`) is stated on any context `{ctx}`, also inside an arm of the door (its
+# context is then the door's core, with the state in it).  The model's fold is restated as `foldlM` of the gate's
+# model, named in lemmas/Link/ModelAux.lean (`X_eq`, a line of `inline` or `open`).
+# `+split-sure`: `%+  roll  (looks lok.sur)` over a pure gate, then `+split-need`.
+'s6/comp/$/split-sure/$/^0/$': dict(
+    model='splitStep', call='splitStep axe lok_h lok_t', partial=True,
+    trap=dict(of='s6/comp/$/split-sure/$', name='step', rec=False, res='[(set @) (set @)]',
+              vars=[('axe', '@'), ('lok_h', '(set @)'), ('lok_t', '(set @)')],
+              subj='C {fol} (C (C {axe} (C {lok_h} {lok_t})) (C {row:s6/comp/$/split-sure/$} (C sam {ctx})))'),
+    pre=['have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption',
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+'s6/comp/$/split-sure/$': dict(
+    door=True, recursive=False, inline=['splitLok_eq'],
+    fold=dict(thm='roll_l2', gate='s6/comp/$/split-sure/$/^0/$', item='axe', acc=['lok_h', 'lok_t']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),

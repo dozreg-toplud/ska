@@ -1032,7 +1032,7 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
           rcases this with h | h
           · have h' : s.g.re + 1 ≤ d := h
             omega
-          · have := hG.regs d h; omega), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).prepB hwk.prep rfl⟩
+          · have := hG.regs d h; omega), fun hS => (BlkShape.same (s' := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hS rfl).wk hok1 hwk rfl rfl⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _

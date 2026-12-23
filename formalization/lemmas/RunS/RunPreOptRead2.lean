@@ -1,5 +1,6 @@
 import lemmas.RunS.RunPreOptRead
 import lemmas.Total.CoerceMid
+import lemmas.Run.NoSubWalk
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -263,7 +264,15 @@ theorem blkShape_gen0 : BlkShape (GenSf.ofGen gen0 : GenSf TM) :=
     fun o b j hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
     fun o b j b2 hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
     fun o b j hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
-    fun o b j hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg⟩
+    fun o b j hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
+    ⟨fun o b hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
+      fun k e hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg,
+      fun o b hg => by simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg⟩⟩
+
+/-- The first state of the walk has no call by subject (it has no block). -/
+theorem not_bySub_gen0 : ¬ BySub (GenSf.ofGen gen0 : GenSf TM) := by
+  rintro ⟨o, b, hg, _⟩
+  simp [GenSf.ofGen, gen0, HoonMap.get_empty] at hg
 
 /-- **`par`, `two`, `arity`, `some` of `PreOptN`, in track TOT's texts, from `BlkShape`.** -/
 theorem blkShape_preOptN {s : GenSf TM} (h : BlkShape s) :
@@ -318,6 +327,54 @@ theorem run_blkShape_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} 
     BlkShape s1 :=
   (run_post_static_H (gul := gul) hst hsound hrun).2.shape blkShape_gen0
 
+/-! ## `proxy` (both modes) and `cel` (mono `|`): the field `cel : BlkCel s` of `BlkShape` (track W, 2026-12-23)
+
+`BlkCel` (`RunBlkCel.lean`) is carried by every step of the walk as a field of `BlkShape`; its first two clauses are
+the field `proxy` of `PreOpt` / `PreOptN` word for word, and its third gives the field `cel` of `PreOptN` in a state
+with no call by subject, which the walk at mono `|` keeps (`walkNoSub`, track NS). -/
+
+/-- **The field `proxy` of `PreOptN` at the state that `+run` toward `%done` hands back at mono `|`, under the
+statics**, in track TOT's text. -/
+theorem run_proxy_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
+    (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (∀ o b, HoonMap.get s1.g.blocks o = some b → ∀ r ∈ Opt.blockDefs b, HoonMap.get s1.g.cond r = none) ∧
+    ∀ k e, HoonMap.get s1.g.cond k = some e → HoonMap.get s1.g.cond e.1 = none :=
+  (run_blkShape_static (gul := gul) hst hsound hcl hrun).cel.proxyText
+
+/-- **The field `cel` of `PreOptN` at the state that `+run` toward `%done` hands back at mono `|`, under the
+statics**, in track TOT's text: a `%hed` / `%tal` of a register is behind a `%cel` of it in its own body, with no
+write of the register between. -/
+theorem run_cel_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
+    (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    ∀ o b i p r, HoonMap.get s1.g.blocks o = Option.some b →
+      (b.body.map (renPole (unproxy s1.g.cond)))[i]? = Option.some p → Glue.splitReg p = Option.some r →
+      ∃ j : Nat, j < i ∧ (b.body.map (renPole (unproxy s1.g.cond)))[j]? = Option.some (Pole.cel r) ∧
+        ∀ l, j < l → l < i → ∀ q, (b.body.map (renPole (unproxy s1.g.cond)))[l]? = Option.some q →
+          Opt.aliasDst q ≠ Option.some r := by
+  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+    simpa [runModel] using hrun
+  have hns : ¬ BySub s1 := walkNoSub env snd none nm CGoalL.done [] _ s1 nex h' not_bySub_gen0
+  intro o b i p r hb hp hs
+  have e : splitOf p = Glue.splitReg p := by cases p <;> rfl
+  exact (run_blkShape_static (gul := gul) hst hsound hcl hrun).cel.celText hns o b i p r hb hp (by rw [e]; exact hs)
+
+/-- **The field `proxy` of `PreOpt` at the state that `+run` toward `%done` hands back at mono `&`**, in track
+TOT's text.  No hypothesis of the class. -/
+theorem run_proxy_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (hst : EnvStat env snd)
+    (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
+    {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (∀ o b, HoonMap.get s1.g.blocks o = some b → ∀ r ∈ Opt.blockDefs b, HoonMap.get s1.g.cond r = none) ∧
+    ∀ k e, HoonMap.get s1.g.cond k = some e → HoonMap.get s1.g.cond e.1 = none :=
+  (run_blkShape_static_H (gul := gul) hst hsound hrun).cel.proxyText
+
 /-- **The twin of `run_shapePreOptN_static` at `mono` `&`**: the fields `par`, `two`, `arity`, `some`.  No
 hypothesis of the class. -/
 theorem run_shapePreOptN_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
@@ -338,6 +395,9 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.run_blkShape_static_H
 #print axioms Formalization.SkaModel.RunSpec.run_shapePreOptN_static_H
 #print axioms Formalization.SkaModel.RunSpec.blkShape_gen0
+#print axioms Formalization.SkaModel.RunSpec.run_proxy_static
+#print axioms Formalization.SkaModel.RunSpec.run_cel_static
+#print axioms Formalization.SkaModel.RunSpec.run_proxy_static_H
 #print axioms Formalization.SkaModel.RunSpec.blkShape_preOptN
 #print axioms Formalization.SkaModel.RunSpec.run_blkShape_static
 #print axioms Formalization.SkaModel.RunSpec.run_shapePreOptN_static

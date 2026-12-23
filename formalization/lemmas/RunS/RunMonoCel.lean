@@ -1,4 +1,4 @@
-import lemmas.RunS.RunBlkCel
+import lemmas.RunS.RunMonoC
 import lemmas.Total.WalkPreNRest
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -20,8 +20,8 @@ EXECUTED (harnesses H88, H89 of the track's scratch `relink`, both modes): a mon
 every entry of a goal's need has every split guarded in its own body: 28,210 and 5,471, 0 false), no new block
 jumps to one, the block that jumps to one keeps its terminator, its register is no proxy.
 
-THE TEXTS (accepted by the coordinator, 12-23 14:50).  This file STATES them and proves the end; no site of the
-walk is paid here, and none of the three is a field of the law yet.
+THE TEXTS (accepted by the coordinator, 12-23 14:50).  The definitions and the kit are in
+`lemmas/RunS/RunMonoC.lean` (run 46); this file proves the end.
 
 * **(G)**, the one goal-side clause, `CelG s laz th`: the block of the target and of every entry of the need is
   `OpsCel` (`CelLab`).  To be two fields of `OwnG` (`RunLaw.lean`), which `GoalN.own` and `Post.own.g` carry.
@@ -47,53 +47,10 @@ open Lazy
 
 set_option linter.unusedSectionVars false
 
-/-! ## The texts -/
+/-! ## The end
 
-/-- The body of the block at `o`, if there is one, has every split guarded in itself. -/
-def CelLab (s : GenSf TM) (o : Nat) : Prop := ∀ b, HoonMap.get s.g.blocks o = some b → OpsCel b.body
-
-/-- **(G)**: no goal names a block with an unguarded split. -/
-structure CelG (s : GenSf TM) (laz : Lazy LS) (th : Jmp) : Prop where
-  thC : CelLab s th.there
-  entC : ∀ q ∈ entries (A 0) laz whole, CelLab s q.o
-
-/-- **(K)**: an old block whose splits are guarded stays so. -/
-def CelKeep (sa sb : GenSf TM) : Prop := ∀ o, o < sa.g.bo → CelLab sa o → CelLab sb o
-
-/-- The block `b` at `o` is a block of `+mono-try-call` that nothing was put in front of. -/
-def MonoAt (s : GenSf TM) (o : Nat) (b : Blob) : Prop :=
-  b.par = [] ∧ ∃ r, MonoBodyAt r b.body ∧ (∀ q ∈ b.body, Opt.aliasDst q ≠ some r) ∧
-    HoonMap.get s.g.cond r = none ∧
-    ∀ o' b' j, HoonMap.get s.g.blocks o' = some b' → j ∈ Opt.getJmps b'.fin → j.there = o →
-      ∃ z w, b'.fin = Termin.clq r z w ∧ w.there ≠ o
-
-/-- **(M)**: every block has its splits guarded in its own body, or is a block of `+mono-try-call`. -/
-def MonoC (s : GenSf TM) : Prop := ∀ o b, HoonMap.get s.g.blocks o = some b → OpsCel b.body ∨ MonoAt s o b
-
-/-! ## The end -/
-
-/-- A mono body is not guarded in itself: its first op is a split. -/
-theorem MonoBodyAt.not_opsCel {r : Nat} {M : List Pole} (h : MonoBodyAt r M) : ¬ OpsCel M := by
-  intro hc
-  obtain ⟨rh, rt, h | ⟨rn, h⟩⟩ := h <;> subst h
-  · obtain ⟨j, hj, -⟩ := hc 0 (Pole.hed r rh) r rfl rfl
-    omega
-  · obtain ⟨j, hj, -⟩ := hc 0 (Pole.hed r rh) r rfl rfl
-    omega
-
-/-- The register that an op of a mono body of `r` takes apart is `r`. -/
-theorem MonoBodyAt.split {r : Nat} {M : List Pole} (h : MonoBodyAt r M) {i : Nat} {p : Pole} {d : Nat}
-    (hp : M[i]? = some p) (hd : splitOf p = some d) : d = r := by
-  obtain ⟨rh, rt, h | ⟨rn, h⟩⟩ := h <;> subst h
-  · rcases i with _ | _ | i
-    · simp at hp; subst hp; simpa [splitOf] using hd.symm
-    · simp at hp; subst hp; simpa [splitOf] using hd.symm
-    · simp at hp
-  · rcases i with _ | _ | _ | i
-    · simp at hp; subst hp; simpa [splitOf] using hd.symm
-    · simp at hp; subst hp; simpa [splitOf] using hd.symm
-    · simp at hp; subst hp; simp [splitOf] at hd
-    · simp at hp
+The texts `CelLab`, `CelG`, `CelKeep`, `MonoAt`, `MonoC` and the facts of a mono body (`MonoBodyAt.not_opsCel`,
+`MonoBodyAt.split`) are in `lemmas/RunS/RunMonoC.lean` since run 46 (with the kit of the pass). -/
 
 theorem splitReg_eq (p : Pole) : Glue.splitReg p = splitOf p := by cases p <;> rfl
 
@@ -180,13 +137,13 @@ theorem monoC_celText {s : GenSf TM} {nex : NextL LS} (hB : BlkCel s) (hM : Mono
           obtain ⟨z, w, hf, hwo⟩ := hedge o' b' j hb' hj hjo
           exact ⟨d, z, w, hf, unproxy_noPx hrn, hwo⟩
 
-/-- **The three fields that are left at mono `&`** from the texts, W's `BlkCel` (`proxy`) and the field `view`
-(track V). -/
+/-- **The two fields that are left at mono `&`** (`proxy` is a theorem of track W since its head `dbdc0e65`): `cel`
+from the texts, `view` given (track V). -/
 theorem preOptRest_of {s : GenSf TM} {nex : NextL LS} (hB : BlkCel s) (hM : MonoC s)
     (h0 : HoonMap.get s.g.blocks 0 = none) (hth : CelLab s nex.th.there)
     (hent : ∀ e ∈ nex.laz.ents, CelLab s e.o)
     (hview : Total.GInv (fun _ => False) (Total.preView nex s) 0) : Total.PreOptRest nex s :=
-  ⟨hB.proxyText, hview, monoC_celText hB hM h0 hth hent⟩
+  ⟨hview, monoC_celText hB hM h0 hth hent⟩
 
 end Formalization.SkaModel.RunSpec
 

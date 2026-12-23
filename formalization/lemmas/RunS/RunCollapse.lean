@@ -1104,6 +1104,7 @@ theorem gate_use_core {r o oL : Nat} {sur : Sure LS} {g g1 g' : Gen TM} {ned' : 
       (if oL = o then pure r else proxy r oL : CM TM Nat) ga = some (src, g2) ∧
       g3 = { g2 with re := g3.re } ∧ g2.re ≤ g3.re ∧
       (∀ p ∈ ops, ∀ x ∈ Opt.poleRegs p, x = src ∨ x ∈ flattenNeed ned' ∨ (g2.re ≤ x ∧ x < g3.re)) ∧
+      MovesCel (flattenNeed ned') ops ∧
       addOps oL ops g3 = some ((), g'))) :
     Step g g' (· = oL) (fun tag => HoonMap.get g.tags oL = some tag) ∧
       UseG g g' oL (fun y => y = r ∨ y ∈ flattenNeed sur.ned) ∧ g'.bo = g.bo ∧ (oL = o → g'.cond = g.cond) ∧
@@ -1135,6 +1136,10 @@ theorem gate_use_core {r o oL : Nat} {sur : Sure LS} {g g1 g' : Gen TM} {ned' : 
   -- the ops of the looks
   obtain ⟨sA, hcA, hreA, hboA, huA⟩ := step_addOps (Tg := fun tag => HoonMap.get g.tags oL = some tag) ha ok1
     (fun p hp y hy => (hreg1 y (hlreg p hp y hy)).1)
+    (OpsCel.of_noSplit (sureRequireLook_noSplit h1))
+    (fun d hd => by
+      obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
+      exact (hreg1 d (hlreg p hp d (aliasDst_mem hpd))).2)
   have okA : GOK ga := sA.ok ok1
   have UA : UseG g ga oL (fun y => y = r ∨ y ∈ flattenNeed sur.ned) :=
     useG_leaf (g2 := g1) hok okA (by rw [hc1]; exact hg1) ha (fun b hb => huA b (by rw [hU1]; exact hb)) hcA
@@ -1154,7 +1159,7 @@ theorem gate_use_core {r o oL : Nat} {sur : Sure LS} {g g1 g' : Gen TM} {ned' : 
     obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hz
     rw [unproxy_fix (hreg1 y (hlreg p0 hp0 y hy)).2]
     exact (hlreg p0 hp0 y hy).elim (fun h' => Or.inr (Or.inr h')) (fun h' => Or.inl h'.1)
-  rcases hT with rfl | ⟨src, g2, ops, g3, h2, hg3, hre3, hregK, h4⟩
+  rcases hT with rfl | ⟨src, g2, ops, g3, h2, hg3, hre3, hregK, hMC, h4⟩
   · exact ⟨s1.trans sA (fun _ _ h => h), UA, hboA.trans hb1, fun _ => hcA', _,
       fun b hb => huA b (by rw [hU1]; exact hb), hKA⟩
   -- the source: `r`, or a new proxy of it
@@ -1225,6 +1230,13 @@ theorem gate_use_core {r o oL : Nat} {sur : Sure LS} {g g1 g' : Gen TM} {ned' : 
     (by rw [hboA, hb1]; exact ho) hrest hre23 hco3
     (fun k e hk => (hcn3 k e hk).imp id (fun h' => ⟨h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1⟩)) h4
     (fun p hp x hx => (hKreg p hp x hx).1)
+    (fun k e hk => (hcn3 k e hk).imp id (fun h' => by
+      rw [h'.2.2.2.2]; exact hold3 r (by omega) (by rw [hc1]; exact hrc)))
+    (OpsCel.of_noSplit hMC.1)
+    (fun d hd => by
+      obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
+      have hdn := hMC.2 p hp d hpd
+      exact hold3 d (hreg1 d (hreg' d hdn)).1 (hreg1 d (hreg' d hdn)).2)
   have ok' : GOK g' := sB.ok okA
   have UB : UseG ga g' oL (fun y => y = r ∨ y ∈ flattenNeed ned') :=
     useG_leaf (g2 := g3) okA ok' hrest h4 huB hcB
@@ -1287,7 +1299,12 @@ theorem collapseGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
       exact Or.inl (pureC_some h).2.symm
     · rw [if_neg hrr] at h
       obtain ⟨src, g2, h2, h4⟩ := bindC_some h
-      refine Or.inr ⟨src, g2, _, g2, h2, rfl, Nat.le_refl _, fun p hp x hx => ?_, h4⟩
+      refine Or.inr ⟨src, g2, _, g2, h2, rfl, Nat.le_refl _, fun p hp x hx => ?_,
+        ⟨fun p hp => by rw [List.mem_singleton.1 hp]; rfl, fun p hp d hd => by
+          rw [List.mem_singleton.1 hp] at hd
+          simp only [Opt.aliasDst, Option.some.injEq] at hd
+          subst hd
+          simp [flattenNeed]⟩, h4⟩
       rw [List.mem_singleton] at hp
       subst hp
       simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
@@ -1301,14 +1318,21 @@ theorem collapseGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
       exact Or.inl (pureC_some h).2.symm
     · rw [if_neg hrr] at h
       obtain ⟨src, g2, h2, h4⟩ := bindC_some h
-      refine Or.inr ⟨src, g2, _, g2, h2, rfl, Nat.le_refl _, fun p hp x hx => ?_, h4⟩
+      refine Or.inr ⟨src, g2, _, g2, h2, rfl, Nat.le_refl _, fun p hp x hx => ?_,
+        laxWholeOps_movesCel src g0 r' hh t, h4⟩
       exact (regs_laxWhole src g0 r' hh t p hp x hx).imp id Or.inl
   | pair p0 q0 =>
     simp only at h
     obtain ⟨src, g2, h2, h4⟩ := bindC_some h
     have h4' : addOps oL (Pole.cel src :: ((flattenNeed (Need.pair p0 q0)).filter (· != src)).map
         fun x => Pole.imm (A 0) x) g2 = some ((), g') := h4
-    refine Or.inr ⟨src, g2, _, g2, h2, rfl, Nat.le_refl _, fun p hp x hx => ?_, h4'⟩
+    refine Or.inr ⟨src, g2, _, g2, h2, rfl, Nat.le_refl _, fun p hp x hx => ?_,
+      MovesCel.cons rfl (fun d hd => by simp [Opt.aliasDst] at hd)
+        ⟨fun p hp => by obtain ⟨y, _, rfl⟩ := List.mem_map.1 hp; rfl, fun p hp d hd => by
+          obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hp
+          simp only [Opt.aliasDst, Option.some.injEq] at hd
+          subst hd
+          exact (List.mem_filter.1 hy).1⟩, h4'⟩
     rcases List.mem_cons.1 hp with rfl | hp
     · simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
       exact Or.inl hx
@@ -1321,7 +1345,13 @@ theorem collapseGate_use {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM}
     obtain ⟨src, g2, h2, h4⟩ := bindC_some h
     have h4' : addOps oL (Pole.cel src :: ((flattenNeed (Need.both r' p0 q0)).filter (· != src)).map
         fun x => Pole.imm (A 0) x) g2 = some ((), g') := h4
-    refine Or.inr ⟨src, g2, _, g2, h2, rfl, Nat.le_refl _, fun p hp x hx => ?_, h4'⟩
+    refine Or.inr ⟨src, g2, _, g2, h2, rfl, Nat.le_refl _, fun p hp x hx => ?_,
+      MovesCel.cons rfl (fun d hd => by simp [Opt.aliasDst] at hd)
+        ⟨fun p hp => by obtain ⟨y, _, rfl⟩ := List.mem_map.1 hp; rfl, fun p hp d hd => by
+          obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hp
+          simp only [Opt.aliasDst, Option.some.injEq] at hd
+          subst hd
+          exact (List.mem_filter.1 hy).1⟩, h4'⟩
     rcases List.mem_cons.1 hp with rfl | hp
     · simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
       exact Or.inl hx
@@ -1420,7 +1450,7 @@ theorem FamHome.atCollapseGateS {r o oL : Nat} {sur : Sure LS} {s s' : GenSf TM}
     exact ⟨fa, fb⟩
   | some sp =>
     obtain ⟨n, ned', hn, hreg', hs'⟩ := collapseGateS_soft hg hp hok hnd (fun x hx => (hsreg x hx).1)
-    exact h.ask hok hn hr hrlt (fun x hx => (hreg' x hx).imp (fun h1 c hc => by
+    exact h.ask hok hn hr hrlt hrc (fun x hx => (hreg' x hx).imp (fun h1 c hc => by
       obtain ⟨c0, hc0, hf⟩ := hS sp hp x h1
       rw [hc] at hc0; cases hc0; exact hf) id) hs'
 

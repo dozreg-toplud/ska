@@ -816,11 +816,24 @@ theorem own_bornS {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (reg
     · cases hc'
     · exact Own.of_ge hok (by omega) x c' hc'
 
+/-- The op of the block of a soft call of kind 0 is no `%hed` / `%tal` and defines its product register (track
+W, 2026-12-23, for the field `cel` of `BlkShape`). -/
+theorem softCallP_cel (c : SoftCall) (v : List Nat) (d : Nat) :
+    splitOf (softCallP c v d) = none ∧ opDsts [softCallP c v d] = [d] := by
+  unfold softCallP
+  cases c.key with
+  | some k => exact ⟨rfl, rfl⟩
+  | none =>
+    cases c.rin with
+    | none => exact ⟨rfl, rfl⟩
+    | some u => exact ⟨rfl, rfl⟩
+
 /-- **(BLK-SHAPE) at the born state of a soft call** (`bornS`): the block of the call `B` under the fresh label
 and three hops above it.  Owed by the caller: `B` has no parameter (a hop without arguments enters it), jumps
 below `bo-gen`, and is right in the old state. -/
 theorem bornS_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (B : Blob) (c : SoftCall)
-    (region : List Nat) (hBp : B.par = []) (hbt : ∀ t ∈ finTargets B.fin, t < s1.g.bo) (hB : NewOK s1 B) :
+    (region : List Nat) (hBp : B.par = []) (hbt : ∀ t ∈ finTargets B.fin, t < s1.g.bo) (hB : NewOK s1 B)
+    (hBc : BodyCel s1 B.body) (hBx : NoPx s1.g.cond (Opt.blockDefs B)) :
     BlkShape (bornS s1 B c region) := by
   have gold : ∀ k, k < s1.g.bo →
       HoonMap.get (bornS s1 B c region).g.blocks k = HoonMap.get s1.g.blocks k := by
@@ -834,7 +847,20 @@ theorem bornS_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (B : Blob) 
         rw [h2] at h2''
         cases h2''
         exact hp)
-  refine h.fresh hok ?_ ?_
+  have hC : BlkCel (bornS s1 B c region) := h.cel.fresh rfl
+    (fun k b0 hk0 => by rw [gold k (hok k b0 hk0).1]; exact hk0)
+    (fun k b hg => by
+      rw [bornS_blocks] at hg
+      split at hg
+      · cases hg; exact Or.inr ⟨noPx_nil _, BodyCel.nil _⟩
+      · split at hg
+        · cases hg; exact Or.inr ⟨noPx_nil _, BodyCel.nil _⟩
+        · split at hg
+          · cases hg; exact Or.inr ⟨noPx_nil _, BodyCel.nil _⟩
+          · split at hg
+            · cases hg; exact Or.inr ⟨hBx, hBc⟩
+            · exact Or.inl hg)
+  refine h.fresh hok ?_ ?_ hC
   · intro k hk
     cases hk0 : HoonMap.get s1.g.blocks k with
     | none => rw [hk0] at hk; cases hk
@@ -896,21 +922,29 @@ theorem born_extX {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTa
   ok := StOK_bornS h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0 hep hkin hax hpn hepO hB2 hB1
     hB2x hnl2 hepS
   shape := fun hS => by
-    have hBc : B.par = [] ∧ NewOK s1 B := by
+    have hBc : B.par = [] ∧ NewOK s1 B ∧ BodyCel s1 B.body ∧ NoPx s1.g.cond (Opt.blockDefs B) := by
       have hk : c.kin = 0 ∨ c.kin = 1 ∨ c.kin = 2 := by omega
       rcases hk with hk | hk | hk
       · rw [hB0 hk]
         exact ⟨rfl, newOK_hop (t := jmp0 c.out) List.nodup_nil rfl (by simp [jmp0])
-          (jmpOK_nil rfl (hNo (by omega)))⟩
+          (jmpOK_nil rfl (hNo (by omega))),
+          BodyCel.ofOps _ (OpsCel.of_noSplit (fun p hp => by
+            rw [List.mem_singleton.1 hp]; exact (softCallP_cel _ _ _).1)),
+          fun d hd => by
+            have hd' : d ∈ opDsts [softCallP c (flattenNeed c.ned) c.pro] := by simpa [Opt.blockDefs] using hd
+            rw [(softCallP_cel _ _ _).2] at hd'
+            rw [List.mem_singleton.1 hd']; exact hpn hk⟩
       · rw [hB1 hk]
-        refine ⟨rfl, newOK_nojmp List.nodup_nil ?_⟩
+        refine ⟨rfl, newOK_nojmp List.nodup_nil ?_, BodyCel.nil _, noPx_nil _⟩
         show Opt.getJmps (jumpOpR c.b c.rin Option.none (flattenNeed c.ned)) = []
         cases hrin : c.rin <;> rfl
       · obtain ⟨ep, body, ha⟩ := hax hk
         rw [hB2x hk ep body ha]
         exact ⟨rfl, newOK_hop (t := jmp0 c.out) List.nodup_nil rfl (by simp [jmp0])
-          (jmpOK_nil rfl (hNo (by omega)))⟩
-    exact bornS_shape hS h.toLab B c region hBc.1 hb hBc.2
+          (jmpOK_nil rfl (hNo (by omega))),
+          BodyCel.ofOps _ (OpsCel.of_noSplit (by simp [splitOf])),
+          fun d hd => by simp [Opt.blockDefs, Opt.aliasDst] at hd⟩
+    exact bornS_shape hS h.toLab B c region hBc.1 hb hBc.2.1 hBc.2.2.1 hBc.2.2.2
   bo_le := by rw [bornS_bo]; omega
   re_le := Nat.le_refl _
   frame := fun o ho => by

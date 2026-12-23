@@ -68,7 +68,7 @@ theorem FamHome.atLerfWalk {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS))
     obtain ⟨_, hkr⟩ := List.nodup_cons.1 pre.keys
     have gpre : GPre N l s.g e.o e.sure :=
       ⟨pre.ok, pre.ho e (by simp), pre.hN, pre.lreg, pre.sreg e (by simp), pre.nodup e (by simp),
-        pre.lax e (by simp)⟩
+        pre.lax e (by simp), pre.lnc⟩
     haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨s1, _, _, _⟩ := lerfGate_law hg gpre
     obtain ⟨h1, f1, k1⟩ := h.atLerfGate hok hg gpre (ho e (by simp)) hl (hs e (by simp))
@@ -82,7 +82,8 @@ theorem FamHome.atLerfWalk {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS))
           have := pre.sreg e' (by simp [he']) y hy
           refine ⟨this.1, ?_⟩
           rw [s1.cond_old y (Nat.lt_of_lt_of_le this.1 pre.hN)]; exact this.2,
-        fun e' he' => pre.nodup e' (by simp [he']), fun e' he' => pre.lax e' (by simp [he'])⟩
+        fun e' he' => pre.nodup e' (by simp [he']), fun e' he' => pre.lax e' (by simp [he']),
+        fun y hy => by rw [s1.cond_old y (pre.lreg y hy).2]; exact pre.lnc y hy⟩
     obtain ⟨h2, f2, k2⟩ := FamHome.atLerfWalk rest ⟨g1, s.soft, s.sofp⟩ g' h1 hok1 hw' wpre
       (fun e' he' => ho e' (by simp [he'])) (fun y hy => k1.noFam (hl y hy))
       (fun e' he' y hy => k1.noFam (hs e' (by simp [he']) y hy))
@@ -167,7 +168,7 @@ theorem Quiet.atLerfWalk {N : Nat} {l : Need} {ep x : Nat} (hxl : x ∉ flattenN
     obtain ⟨_, hkr⟩ := List.nodup_cons.1 pre.keys
     have gpre : GPre N l s.g e.o e.sure :=
       ⟨pre.ok, pre.ho e (by simp), pre.hN, pre.lreg, pre.sreg e (by simp), pre.nodup e (by simp),
-        pre.lax e (by simp)⟩
+        pre.lax e (by simp), pre.lnc⟩
     haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨s1, _, _, _⟩ := lerfGate_law hg gpre
     have h1 := Quiet.atLerfGate hok hg gpre hx hxl (hxe e (by simp)) (hne e (by simp)) hep h
@@ -181,7 +182,8 @@ theorem Quiet.atLerfWalk {N : Nat} {l : Need} {ep x : Nat} (hxl : x ∉ flattenN
           have := pre.sreg e' (by simp [he']) y hy
           refine ⟨this.1, ?_⟩
           rw [s1.cond_old y (Nat.lt_of_lt_of_le this.1 pre.hN)]; exact this.2,
-        fun e' he' => pre.nodup e' (by simp [he']), fun e' he' => pre.lax e' (by simp [he'])⟩
+        fun e' he' => pre.nodup e' (by simp [he']), fun e' he' => pre.lax e' (by simp [he']),
+        fun y hy => by rw [s1.cond_old y (pre.lreg y hy).2]; exact pre.lnc y hy⟩
     exact Quiet.atLerfWalk hxl rest ⟨g1, s.soft, s.sofp⟩ g' hok1 hw' wpre
       (fun e' he' => ho e' (by simp [he'])) (Nat.lt_of_lt_of_le hx s1.re_le)
       (fun e' he' => hxe e' (by simp [he'])) (Nat.lt_of_lt_of_le hep s1.bo_le)

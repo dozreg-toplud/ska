@@ -3,6 +3,7 @@ import lemmas.Link.Mold.Jmp
 import lemmas.Link.Mold.LookSet
 import lemmas.Run.Model.Ska.CompLazyRun
 import lemmas.Run.Model.Ska.RunShape
+import lemmas.Run.Model.Ska.CompLazyArms
 
 /-!
 # The molds `lazy-way`, `lazy-ent`, `need-lazy`, `next`, and their shapes `sure-ordered`, `laze-ent`, `laze` (helper k2)
@@ -102,6 +103,40 @@ theorem sureEmptyO_gate (e : LazeEnt LS) {ax a : Nat} {b r core : Noun}
   rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;>
     simp only [lazeEntNoun_mk, sureONoun_mk, NeedOrd.toNoun, hn, Tag.none, Tag.this, Tag.both, Tag.lax] at h1 ⊢ <;>
     simp [flag, sureEmptyO, h1, h2, hs, sureEmptyFol, nock_exec, *]
+
+/-! ## `+from`: its `+turn` and the gate `|=(e=lazy-ent (ent-ne e(sure (from-sure axe sure.e))))` -/
+
+/-- An entry moved to `axe`, as a noun. -/
+def fromN (axe : Nat) (e : LazyEnt S) : Noun :=
+  (((fromSure axe e.sure).bind fun s' => Lazy.entNe { e with sure := s' }).map lazyEntNoun).getD (A 0)
+
+theorem fromEnts_eq {axe : Nat} : ∀ {es r : List (LazyEnt S)}, Lazy.fromEnts axe es = some r →
+    listNoun lazyEntNoun r = listNoun (fromN axe) es ∧
+      ∀ e ∈ es, ∃ s' e', fromSure axe e.sure = some s' ∧ Lazy.entNe { e with sure := s' } = some e'
+  | [], r, h => by simp only [Lazy.fromEnts, Option.some.injEq] at h; subst h; simp [listNoun]
+  | e :: es, r, h => by
+    simp only [Lazy.fromEnts, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨s', h1, e', h2, r', h3, rfl⟩ := h
+    obtain ⟨h4, h5⟩ := fromEnts_eq h3
+    refine ⟨by simp [listNoun, h4, fromN, h1, h2], ?_⟩
+    intro x hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact ⟨s', e', h1, h2⟩
+    · exact h5 x hx
+
+/-- The gate of `+from` as Nock: the core with `+ent-ne` (arm at `ax`) and `+from-sure` (at `ax2`) stands at `a`. -/
+theorem from_gate {axe ax ax2 a : Nat} {e e' : LazyEnt S} {s' : Sure S} {b f0 lz c core F1 F2 f1 f2 t1 t2 : Noun}
+    (hs : fromSure axe e.sure = some s') (he : Lazy.entNe { e with sure := s' } = some e')
+    (h1 : slot? a (C b (C (lazyEntNoun e) (C f0 (C (C (A axe) lz) c)))) = some core)
+    (h2 : slot? ax core = some F1) (h3 : nock core F1 = some (C f1 (C t1 core)))
+    (h4 : nock (C f1 (C (lazyEntNoun { e with sure := s' }) core)) f1 = some (lazyEntNoun e'))
+    (h5 : slot? ax2 core = some F2) (h6 : nock core F2 = some (C f2 (C t2 core)))
+    (h7 : nock (C f2 (C (C (A axe) (sureNoun e.sure)) core)) f2 = some (sureNoun s')) :
+    nock (C b (C (lazyEntNoun e) (C f0 (C (C (A axe) lz) c)))) (C (A 8) (C (C (A 9) (C (A ax) (C (A 0) (A a)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 10) (C (C (A 7) (C (A 8) (C (C (A 9) (C (A ax2) (C (A 0) (A a)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 0) (A 59)))) (C (A 0) (A 2))))))))) (C (A 0) (A 6))))))) (C (A 0) (A 2)))))))) = some (fromN axe e) := by
+  obtain ⟨o, way, sr⟩ := e
+  simp only [lazyEntNoun_mk] at h1 h4 h7 ⊢
+  simp only at hs he
+  simp [nock_exec, h1, h2, h3, h4, h5, h6, h7, fromN, hs, he]
 
 end Link
 end Formalization
