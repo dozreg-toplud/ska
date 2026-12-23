@@ -71,7 +71,7 @@ theorem VwN.viewEq {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS
     (hV : ∀ F, FlightOK sa F → FlightApart sa laz F →
       viewE (nex.laz.ents ++ F) sb = viewE (laz.ents ++ F) sa ∧
         (SrcAp (laz.ents ++ F) sa → SrcAp (nex.laz.ents ++ F) sb))
-    (hS : ∀ F, EntFar (viewE (laz.ents ++ F) sa) sa laz.ents th.there →
+    (hS : ∀ F, FlightOK sa F → FlightApart sa laz F → EntFar (viewE (laz.ents ++ F) sa) sa laz.ents th.there →
       EntFar (viewE (nex.laz.ents ++ F) sb) sb nex.laz.ents nex.th.there) : VwN sa sb laz th nex := by
   refine ⟨fun F hF hA => ?_, fun F X hF hA _ _ hND hNS => ?_, fun F X hF hA _ _ h0 => ?_⟩
   · have e := (hV F hF hA).1
@@ -82,7 +82,7 @@ theorem VwN.viewEq {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS
       ArgNS (viewE (nex.laz.ents ++ F) sb) nex.th.there (flattenNeed nex.laz.sure.ned ++ X)
     rw [(hV F hF hA).1, hth, hsu]
     exact ⟨hND, hNS⟩
-  · refine ⟨⟨?_, (hV F hF hA).2 h0.1.2⟩, ?_, hS F h0.2.2⟩
+  · refine ⟨⟨?_, (hV F hF hA).2 h0.1.2⟩, ?_, hS F hF hA h0.2.2⟩
     · show SrcNDv (viewE (nex.laz.ents ++ F) sb) sb
       rw [(hV F hF hA).1]
       exact SrcNDv.eq hc hso h0.1.1

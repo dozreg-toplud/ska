@@ -377,6 +377,7 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
         vw := fun w hT hok hG =>
           kerf_then_vw (gul := gul) (sa := s0) KF hok hG (P.vw w hT KF.ok (kerf_goalN hok KF))
             rfl rfl rfl rfl rfl (Nat.le_refl _) rfl rfl rfl rfl (by omega) (by omega)
+            (fun F X => (hT.s _ _ _ _ []).1)
         front := fun x b hx hb _ => by
           obtain ⟨K, hK⟩ := KF.keep x b hb
           exact front_trans hK (P.front x _ (by omega) hK (fun y hy => (noE hy).elim))
