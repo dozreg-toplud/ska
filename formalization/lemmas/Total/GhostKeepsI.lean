@@ -169,7 +169,7 @@ theorem RunAt.ghost {L : LongB M} {j : JX M Regs} (hP : InvPS (gul := gul) L j) 
   refine ⟨?_, fun b s hg hnew => ⟨?_, ?_⟩⟩
   · exact (compileAll_rd (rdHyp_tabP hP.invP hi0 hT) htb l c0 [] c log hc0 (fun _ h => by cases h) hr0
       (fun _ h => by cases h) hsame hls hrun).2.1
-  · exact (treeEnt_of_run_tabP hP.invP hi0 hT hls hcv hpart hwh hc0 hrun hg hnew).mono (fun _ _ h => h)
+  · exact (treeEnt_of_run_tabP hP hi0 hT hls hcv hpart hwh hc0 hrun hg hnew).mono (fun _ _ h => h)
       (fun _ _ h => h) (fun a ha => pureS_tabX hP sccFuelX sccs0 scc0 _ ha)
   · intro sccs scc inl hi hT'
     rw [tabX_eq hi hT', tabX0_scc hT hT', ← hE]

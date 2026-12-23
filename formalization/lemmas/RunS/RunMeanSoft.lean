@@ -482,7 +482,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (fun _ => ⟨epil, body, rfl⟩) (fun hk => by cases hk)
       (fun _ ep body ha o' c' hc' => by cases ha; exact hepO o' c' hc') (fun _ => rfl)
       (fun hk => by cases hk) (fun _ ep body ha => by cases ha; rfl)
-      (fun _ => par_nil_of_unp G4.th_blk)).mono
+      (fun _ => par_nil_of_unp G4.th_blk) (fun _ => hnl')).mono
       (fun o h => by obtain ⟨_, bd, h⟩ := h; cases h; rfl)
     · intro t ht
       simp [finTargets, jmp0] at ht

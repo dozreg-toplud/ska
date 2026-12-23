@@ -737,7 +737,7 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
           exact S.bpure b2 g2 p hp),
         fun hk => H.keep_old (S.plain1 hk) (hno (by simp [ownL])),
         fun hk ep body ha => H.keep_old (S.plain2x hk ep body ha) (hno (by simp [ownL])),
-        H.keep_old S.lastE (hno (by simp [ownL]))⟩
+        H.keep_old S.lastE (hno (by simp [ownL])), S.nolax2⟩
     · intro o2 c h2
       exact H.soft_none (hok.dom.plainNB o2 c (H.other h2).2)
   · refine ⟨?_, ?_, ?_, ?_, ?_, fun o2 e2 h2 hk2 ep body ha =>
