@@ -269,7 +269,7 @@ theorem naryLawIn {need : Bell → Option NeedOrd} {code : Bell → Option Nomm}
   subst hstr
   refine lawInF_of_finAtA (libS := lib') (fun N' hN => hot env hle lib' N' hN) (fun N' ans => ?_)
   haveI I := blurStandE lib' N'
-  exact finAtA_of_member (libS := lib') (hbl_blurFrame I) env snd code b nm (hc lib') (hen lib') (hsr lib') hcl hm
+  exact finAtA_of_member (libS := lib') env snd code b nm (hc lib') (hen lib') (hsr lib') hcl hm
     hOw
 
 /-- **`MonoLawIn` IS A THEOREM**, from the same. -/
