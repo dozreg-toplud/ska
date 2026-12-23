@@ -21,6 +21,13 @@ cache above it without the straight of an ask.
 `ArmGrow` is the conclusion of an arm's theorem in this form (the text track PIL's script writes), `GrowLaws` what
 the binders `R`, `E`, `B` must satisfy, `armGrow_bind` the step over a bind.
 
+WHERE THE TIGHT HALF BITES (attempt to refute it, on paper, by a walk with a hit, a miss and a call at a cell key,
+Hoon 4003): the driving environment must be that of `U*`, the plan's cache with the RUNNING sure needs of the class
+in compile, per member step (with the final ones the sure read of a member differs under the end cache); and it
+rests on three fields of TOT's `CallLe`: the equal table fields (`pure`, `ring`, `cod`, `konst`), `sure` (the sure
+needs agree where the smaller environment has a need) and `sofThis` / `sofThis'` (the sure need read at a cell key,
+which the end cache need not have, goes only into `sof .. this`, false in both).
+
 Everything here is about functions and options: no model of the compiler is opened.
 -/
 
