@@ -26,6 +26,7 @@ that is right at every library (`NaryOKBL`, `BwdLiftTop.lean`), which the backwa
 (`contractBwdG_naryB`, `BwdLiftContract.lean`):
 
 * `NaryOKBL.toNaryOKL`: `NaryOKBL` gives FIN's `NaryOK` at every library.
+* `monoOKBL_of_unary`: the code by subject that the driver builds is `MonoOKBL`, under the same premise.
 * `naryOKBL_mono`, `naryOKBL_of_run_made`, `naryOKBL_ghost_step`: the three above at `NaryOKBL`; the premise on
   the environments is `Env2` of every compile of the log at every library (`envT_of_run_tabX` at each library,
   from the joint invariant and (SURE-READ), (SURE-READ-T) of the start cache at each library).
@@ -259,7 +260,22 @@ theorem naryOKBL_ghost_step {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none)
           (hrest b nm h0 hinl))
         (tabNeed_join c Q)
 
+/-- **`MonoOKBL` of the code by subject that the driver builds**: `monoOKB_of_unary` (`BwdProgTop.lean`) with
+`Env2` of the compiles of the log at every library; the environment of the witness is that of the compile by
+subject, the same at every library. -/
+theorem monoOKBL_of_unary {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {func : Bell} {c c' : Drv.Cache}
+    {log log' : List Drv.Ev} {s : Straight TM}
+    (h : Drv.compileUnary T fuel scc order func c log = some (s, c', log'))
+    {need : Bell → Option NeedOrd}
+    (hen : ∀ e ∈ log', ∀ lib' : Lib, @Drv.Env2 lib' ⟨⟩ T e gul)
+    (hle : ∀ e ∈ log', e.kind = Kind.unary → ∀ a nd, (e.env T).need a = some nd → need a = some nd) :
+    ∃ nm, T.code func = some nm ∧ RunSpec.MonoOKBL (gul := gul) need T.code nm s := by
+  obtain ⟨e, nm, he, hk, -, hc, hu⟩ := compileUnary_ev h
+  exact ⟨nm, hc, e.env T, sndOf T.code, hle e he hk, fun lib' => (hen e he lib').1.1, hu, (hen e he libS).2.1,
+    (hen e he libS).2.2⟩
+
 #print axioms naryOKB_mono
+#print axioms monoOKBL_of_unary
 #print axioms NaryOKBL.toNaryOKL
 #print axioms naryOKBL_of_run_made
 #print axioms naryOKBL_ghost_step
