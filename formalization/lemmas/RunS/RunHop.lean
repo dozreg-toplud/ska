@@ -801,7 +801,7 @@ theorem softJump_target {O : Oracle σ} {scry : Noun} {s : GenSf TM} {rq : List 
       simp only [Option.bind_some] at h
       split at h
       · cases h
-      · cases h3 : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) m e.ned 1 e.b.less with
+      · cases h3 : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) m e.ned 1 (softKno e) with
         | none => rw [h3] at h; cases h
         | some S =>
           rw [h3] at h
