@@ -7,6 +7,7 @@ import lemmas.Link.ModelEq.AliasWalkLink
 import lemmas.Link.Mold.AllIn
 import lemmas.Link.Mold.Ana
 import lemmas.Link.Mold.Anno
+import lemmas.Link.Mold.BakeK12
 import lemmas.Link.Mold.Bell
 import lemmas.Link.Mold.BellGraph
 import lemmas.Link.Mold.CalleeEntry
@@ -17,6 +18,7 @@ import lemmas.Link.Mold.ColeGate
 import lemmas.Link.Mold.EachImm
 import lemmas.Link.Mold.EvalFin
 import lemmas.Link.Mold.FromSure
+import lemmas.Link.Mold.Goal
 import lemmas.Link.Mold.Graph
 import lemmas.Link.Mold.IdentSet
 import lemmas.Link.Mold.Identity
