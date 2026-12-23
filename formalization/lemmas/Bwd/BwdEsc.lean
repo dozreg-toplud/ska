@@ -78,13 +78,13 @@ noncomputable def escO (code : Bell → Option Nomm) (need : Bell → Option Nee
    fun _ _ _ _ => none⟩
 
 theorem escO_call_legit {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {e : Tone} {st : σ}
-    {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {gul : Noun} (h : LegitCall code need b m vals) :
-    (escO code need e).call st b m vals t gul = none :=
+    {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun} (h : LegitCall code need b m vals) :
+    (escO code need e).call st b m vals t g = none :=
   if_pos h
 
 theorem escO_call_esc {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {e : Tone} {st : σ}
-    {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {gul : Noun} (h : ¬ LegitCall code need b m vals) :
-    (escO code need e).call st b m vals t gul = some (e, st) :=
+    {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun} (h : ¬ LegitCall code need b m vals) :
+    (escO code need e).call st b m vals t g = some (e, st) :=
   if_neg h
 
 /-- **The escape is a backward oracle**: it answers at no call that `OracleBwd` asks about. -/
@@ -118,8 +118,8 @@ noncomputable def escH (code : Bell → Option Nomm) (need : Bell → Option Nee
 section
 variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {e : Tone}
 
-theorem escH_call_esc {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {gul : Noun}
-    (h : ¬ LegitCall code need b m vals) : (escH code need e).call st b m vals t gul = some (e, st) :=
+theorem escH_call_esc {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun}
+    (h : ¬ LegitCall code need b m vals) : (escH code need e).call st b m vals t g = some (e, st) :=
   hybL_call_some (escO_call_esc h)
 
 theorem escH_call_legit {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace}
