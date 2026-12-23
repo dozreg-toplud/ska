@@ -14,6 +14,7 @@ import lemmas.Link.Mold.CgCore
 import lemmas.Link.Mold.CodeTab
 import lemmas.Link.Mold.Cole
 import lemmas.Link.Mold.ColeGate
+import lemmas.Link.Mold.CopyLazy
 import lemmas.Link.Mold.EachImm
 import lemmas.Link.Mold.EvalFin
 import lemmas.Link.Mold.ForkNeed
@@ -23,15 +24,18 @@ import lemmas.Link.Mold.Graph
 import lemmas.Link.Mold.IdentSet
 import lemmas.Link.Mold.Identity
 import lemmas.Link.Mold.Inter1
+import lemmas.Link.Mold.IntoNeed
 import lemmas.Link.Mold.Jmp
 import lemmas.Link.Mold.KernNeed
 import lemmas.Link.Mold.Keys
 import lemmas.Link.Mold.LazeCopyEq
 import lemmas.Link.Mold.LazeFromSure
 import lemmas.Link.Mold.LazeInto
+import lemmas.Link.Mold.LazeMay
 import lemmas.Link.Mold.LazeWant
 import lemmas.Link.Mold.Lazy
 import lemmas.Link.Mold.LookSet
+import lemmas.Link.Mold.Meet
 import lemmas.Link.Mold.NextResolved
 import lemmas.Link.Mold.Nomm
 import lemmas.Link.Mold.Op
@@ -44,7 +48,9 @@ import lemmas.Link.Mold.SockOpen
 import lemmas.Link.Mold.Soft
 import lemmas.Link.Mold.SoftCall
 import lemmas.Link.Mold.SoftWalk
+import lemmas.Link.Mold.SoundFar
 import lemmas.Link.Mold.Straight
+import lemmas.Link.Mold.WalkLazy
 import lemmas.Link.Mold.Ways
 import lemmas.Link.MoldsGen
 import lemmas.Link.Pg.JugN
