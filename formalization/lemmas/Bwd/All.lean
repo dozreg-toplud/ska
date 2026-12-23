@@ -6,6 +6,7 @@ import lemmas.Bwd.BwdLiftFin
 import lemmas.Bwd.BwdLiftTop
 import lemmas.Bwd.BwdLiftTrace
 import lemmas.Bwd.BwdLiftContract
+import lemmas.Bwd.BwdInvJ
 import lemmas.Bwd.BwdSimC
 import lemmas.Bwd.BwdEsc
 import lemmas.Bwd.BwdSeam
