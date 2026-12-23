@@ -177,7 +177,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         rw [lazyRegs_ofSure]
         exact (List.nodup_append.1 this).1,
       fun x hx => hG.ncond x (lazyRegs_sure hx), fun x hx => hG.once x (lazyRegs_sure hx),
-      ⟨fun h => hG.own.th h, fun x hx => (noE hx).elim⟩⟩
+      ⟨fun h => hG.own.th h, fun x hx => (noE hx).elim⟩, ⟨hG.cel.thC, fun x hx => (noE hx).elim⟩⟩
   have hlax : laxIn false laz.sure.ned = true := by
     have := hpre.lax laz hm
     unfold laxOK at this
@@ -191,6 +191,8 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
   · exact
       { ok := P.ok
         shape := P.shape
+        celKeep := P.celKeep
+        celG := P.celG
         bo_le := P.bo_le
         re_le := P.re_le
         frame := fun o ho hl _ _ => P.frame o ho hl (fun x hx => (noE hx).elim) (fun ⟨x, hx, _⟩ => noE hx)
@@ -316,6 +318,8 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
   · exact
       { ok := P.ok
         shape := fun hS => P.shape (KF.shape hS)
+        celKeep := KF.celKeep.trans P.celKeep (by omega)
+        celG := P.celG
         own := OwnP.trans KF.ownA.owns P.own (by omega) (fun h1 h2 => by
           have e : nex.th.there = o := P.th_new.resolve_left (by omega)
           rw [e]; exact KF.own_o)
@@ -465,7 +469,7 @@ theorem kerf_mid {s0 s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} {regi
       StatPre s1 (CGoalL.next (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o)) region := by
   refine ⟨⟨rfl, KF.blk, ?_, fun x hx => (by cases hx), fun x hx => ?_, ?_, fun x hx => ?_,
     fun x hx => by rw [mem_regs_thisS hx]; exact KF.nodef,
-    OwnG.ofSure _ KF.own_o⟩,
+    OwnG.ofSure _ KF.own_o, CelG.ofSure _ KF.cel_o⟩,
     StatPre.of_sure trivial rfl trivial⟩
   · show HoonMap.get s1.soft o = none
     rw [KF.o_eq]

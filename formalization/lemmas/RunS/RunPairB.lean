@@ -49,6 +49,7 @@ theorem CallExt.refl {s : GenSf TM} (hok : StOK s) (region : List Nat) : CallExt
   frame := fun _ _ => rfl
   owns := Owns.refl _
   shape := fun h => h
+  celKeep := CelKeep.refl _
   soft_old := fun _ _ => rfl
   sofp_old := fun _ _ => rfl
   cond_old := fun _ _ => rfl
@@ -60,6 +61,7 @@ theorem CallExt.re {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 reg
     CallExt s1 (reS s2) region where
   ok := StOK_re X.ok
   shape := fun h => (X.shape h).same rfl
+  celKeep := fun o ho h => (X.celKeep o ho h).same rfl
   bo_le := X.bo_le
   re_le := Nat.le_succ_of_le X.re_le
   frame := X.frame
@@ -76,11 +78,14 @@ theorem CallExt.emit {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 r
     (hb : ∀ t ∈ finTargets b.fin, t < s2.g.bo)
     (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s2.g.re)
     (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s2.g.re)
-    (hnb : ∀ t ∈ finTargets b.fin, HoonMap.get s2.soft t = none) (hNew : NewOK s2 b := by blk_new)
-    (hc : BodyCel s2 b.body := by ops_cel) (hp : NoPx s2.g.cond (Opt.blockDefs b) := by no_px) :
+    (hnb : ∀ t ∈ finTargets b.fin, HoonMap.get s2.soft t = none)
+    (hcl : ∀ t ∈ finTargets b.fin, CelLab s2 t) (hNew : NewOK s2 b := by blk_new)
+    (hc : BodyCel s2 b.body := by ops_cel) (hp : NoPx s2.g.cond (Opt.blockDefs b) := by no_px)
+    (ho : OpsCel b.body := by ops_celO) :
     CallExt s1 (emitS s2 b) region where
   ok := StOK_emit X.ok b hb hd hu hnb
-  shape := fun h => (X.shape h).emitS X.ok.toLab (NewOK.emitS hNew hb _) hc hp
+  shape := fun h => (X.shape h).emitS X.ok.toLab (NewOK.emitS hNew hb _) hcl hc hp ho
+  celKeep := X.celKeep.trans (CelKeep.emitS s2 b) X.bo_le
   bo_le := Nat.le_succ_of_le X.bo_le
   re_le := X.re_le
   frame := fun o ho => by

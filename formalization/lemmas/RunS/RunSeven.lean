@@ -198,25 +198,25 @@ the state after.  The target, when it is a target of the goal `%pick`, is no blo
 theorem Post.goalN {sa s1 : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS} (hok : StOK sa)
     (hG : GoalOK sa goal) (P : Post sa s1 goal region nex) : GoalN s1 nex.laz nex.th := by
   refine ⟨P.th_args, P.th_blk, ?_, fun q hq => (P.ent q hq).2, fun r hr => (P.regs r hr).2, P.nodup, P.ncond,
-    P.once, P.own.g⟩
+    P.once, P.own.g, P.celG⟩
   rcases P.th_new with h | h
   · exact P.th_soft h
   · have hlt := GoalOK.pickT_lt hok hG h
     rw [P.soft_old _ hlt]
     cases goal with
     | pick z o =>
-      obtain ⟨_, _, _, _, hz, ho⟩ := hG
+      obtain ⟨_, _, _, _, hz, ho, _, _⟩ := hG
       rcases h with h | h
       · rw [h]; exact hz
       · rw [h]; exact ho
     | done => cases h
     | next _ _ => cases h
 
-/-- The same of a call toward a goal with a need. -/
-theorem PostN0.goalN {sa s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN0 sa s1 laz th region nex) : GoalN s1 nex.laz nex.th :=
+/-- The same of a call toward a goal with a need.  Since 2026-12-23 (run 46) of `PostN1`, which holds (G). -/
+theorem PostN1.goalN {sa s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN1 sa s1 laz th region nex) : GoalN s1 nex.laz nex.th :=
   ⟨P.th_args, P.th_blk, P.th_soft, fun q hq => (P.ent q hq).2, fun r hr => (P.regs r hr).2, P.nodup, P.ncond,
-    P.once, P.own.g⟩
+    P.once, P.own.g, P.celG⟩
 
 /-- `StatPre` toward a goal with a need, from the three facts that `Post` and `PostN` conclude of a need. -/
 theorem StatPre.of_next {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} (hn : NormA laz)
@@ -255,6 +255,8 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
     obtain ⟨g2, f2⟩ := Pp.fam g1
     exact ⟨g2, f1.trans f2 Pq.re_le⟩
   shape := fun hS => Pp.shape (Pq.shape hS)
+  celKeep := Pq.celKeep.trans Pp.celKeep Pq.bo_le
+  celG := Pp.celG
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
   chain := fun hs => Pp.chainAfter Pq.ok Pq.bo_le (Pq.chain hs) (fun hn _ => (Pq.own.th hn).lp)
@@ -346,6 +348,8 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     · exact h'.trans h2)
   born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
   shape := fun hS => Pp.shape (Pq.shape hS)
+  celKeep := Pq.celKeep.trans Pp.celKeep Pq.bo_le
+  celG := Pp.celG
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
   chain := fun hs => Pp.chainAfter Pq.ok Pq.bo_le (Pq.chain hs) (fun hn _ => (Pq.own.th hn).lp)
