@@ -318,8 +318,38 @@ theorem softRum_of_census (hP : SoftPre) (hC : SoftCensus) : Opt.SoftRum := by
       hR0 hl
     exact ⟨R', hR'.view (fun k e hk => hM.regs.2.2 k e (by rw [← hcd]; exact hk)) _ _⟩
 
+/-- **`SoftCensus` from the census of ONE case**, the deferred `%mean` with tries (kind 2; `softStep_mean`, the
+one step whose census has a register `rum`): the three other cases are theorems (`census_noreq`; the second
+conclusions of `softStep_notry`, `softStep_tail`, `softStep_call`).  The hypothesis is `SoftCensus` restricted to
+the calls with a request, with tries, of the kind 2 (the hypotheses of `SoftStepTries2`). -/
+theorem softCensus_of_mean
+    (h2 : ∀ (need : Bell → Option NeedOrd) (s : GenSf TM) (ent : Nat) (giv : List Nat) (o : Nat) (e : SoftCall)
+      (g' : Comp.Gen TM) (N0 : Nat),
+      AllOK need s → (∀ l, HoonMap.get s.sofp l = none) → HoonMap.get s.soft o = some e → e.req ≠ [] →
+      HasTries s e → e.kin = 2 →
+      TermL s.g.blocks s.g.bo → (∀ x e', HoonMap.get s.soft x = some e' → StartOK s x e' (jmp0 ent)) →
+      MidN s.g ent giv (reqOps s.soft) → N0 ≤ s.g.re → CallLt N0 e → softEmit o e s.g = some ((), g') →
+      ∃ Rm, Census s.g g' N0 Rm) : SoftCensus := by
+  intro need s ent giv o e g' N0 hA hl he hterm hst hM hN0 hCL hE
+  by_cases hr : e.req = []
+  · exact ⟨_, census_noreq hr hE N0⟩
+  · by_cases ht : HasTries s e
+    · by_cases hk : e.kin = 2
+      · exact h2 need s ent giv o e g' N0 hA hl he hr ht hk hterm hst hM hN0 hCL hE
+      · obtain ⟨axs, opsC, topsC, g1, hax, hc, hnt⟩ := ht
+        have hent : ent ≠ o ∧ ent ≠ e.last := ⟨(hst o e he).bond, (hst o e he).last⟩
+        have hk2 := (hA.call o e he).kin
+        by_cases h1 : e.kin = 1
+        · exact ⟨_, (softStep_tail hA he h1 hax hc hnt hterm hent hM hE).2 N0 hN0 hCL⟩
+        · exact ⟨_, (softStep_call hA he (by omega) hax hc hnt hterm hent hM hE).2 N0 hN0 hCL⟩
+    · refine ⟨_, (softStep_notry hA he hr (fun axs opsC topsC g1 hax hc => ?_) hM hE).2 N0 hN0 hCL⟩
+      cases hn : softTriesP topsC with
+      | nil => rfl
+      | cons t ts => exact absurd ⟨axs, opsC, topsC, g1, hax, hc, by rw [hn]; exact List.cons_ne_nil _ _⟩ ht
+
 #print axioms RumRaw.step
 #print axioms RumRaw.view
 #print axioms softRum_of_census
+#print axioms softCensus_of_mean
 
 end Formalization.SkaModel.Total
