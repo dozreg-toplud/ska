@@ -163,13 +163,16 @@ def softMake (p : SoftPart) (x s : Nat) (way : LazyWay) (sur : Sure S) : CMS Map
     pure [⟨n, way, sur⟩]
 
 /-- The gate of the `spin` of `+soft-from` (Hoon line 5340): a soft entry is named anew, its prefix grown by
-`axe`. -/
+`axe`.  At a part with `at ≠ 0` and `pre = 0` the Hoon runs `(peg axe 0)` (line 5350), which `+peg` asserts
+against: `none` (track GRD, 2026-12-23; before, `pegF axe 0 = 0` was returned).  `+soft-sane` does not exclude
+that part at an entry with no look. -/
 def softFromEnt (axe : Nat) (e : LazyEnt S) : CMS Map (LazyEnt S) := do
   let p ← sofpGet e.o
   match p with
   | Option.none => pure e
   | some p => do
     let _ ← softSaneGot e.o e.sure
+    if p.node ≠ 0 ∧ p.pre = 0 then crashS else do
     softEnd e.o
     let n ← softName ⟨p.o, p.node, if p.node = 0 then 1 else Hoon.pegF axe p.pre⟩
     pure { e with o := n }

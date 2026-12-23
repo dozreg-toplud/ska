@@ -744,6 +744,9 @@ theorem softFromEnt_spec {ax : Nat} {e e' : LazyEnt LS} {s s1 : GenSf TM} (h : s
       · cases h2; rfl
       · cases h2
     subst e2
+    by_cases hz : p.node ≠ 0 ∧ p.pre = 0
+    · rw [if_pos hz] at hb; cases hb
+    rw [if_neg hz] at hb
     obtain ⟨u, s3, h3, hc⟩ := bind_some hb
     have h3' : some ((), (⟨s2.g, s2.soft, HoonMap.del s2.sofp e.o⟩ : GenSf TM)) = some (u, s3) := h3
     cases h3'
