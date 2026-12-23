@@ -25,6 +25,8 @@ environment needs it of the start cache (`Drv.ReadOK2`, `envT_of_run_tabX`).  It
 * `monoOKBL_of_unary_start`, `monoCert_monoOKBL`: (2) of the twin: the straight of a certificate is `MonoOKBL`.
 * `ghost_pokeL`: the step over a `%dire` or `%full` poke, with `NaryBornL` / `MonoBornL` at every gate.
 * `ghost_fastL`: the `.fast` clause with (GK-READ-T).
+* `monoBornL_contractBwdX`, `naryOKBL_contractBwdX`: the backward clause at the pokes of the instance, the input
+  `hNm` discharged by FIN's `needOf_codeJ` as it stands.
 -/
 
 set_option linter.unusedSectionVars false
@@ -403,6 +405,40 @@ theorem readStTJ_of_empty {st : StX M H}
     (h : ∀ b, Treap.get st.cache.rest.sure b = Option.none) : ReadStTJ st :=
   fun lib' gul b sur hb => by rw [h b] at hb; cases hb
 
+/-! ## The backward clause at the instance, `hNm` discharged -/
+
+/-- **The backward clause of the contract of an entry by subject, at the pokes of the instance**:
+`monoBornL_contractBwd` with `hNm` from FIN's `needOf_codeJ` (`lemmas/Fin/FinGhostJ.lean`), as it stands.  Named
+input left: `htr`. -/
+theorem monoBornL_contractBwdX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
+    {fold frozen : Bool} (hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX) (hW : WalkPre)
+    (hWN : WalkPreN) (hF : FinishOpt) {st : StX M H} {Q : Bell → Option (Straight TM)} (hI : InvJ st)
+    (hQ : GhostJ (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st Q)
+    {b : Bell} {nm : Nomm} {s : Straight TM} (hcb : realOf st.long.code b = some nm)
+    (hB : ∀ gul, MonoBornL st Q b s gul)
+    (htr : ∀ gul : Noun, TraceInMonoL (gul := gul)
+      (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) (gneed Q) (realOf st.long.code) nm s)
+    {x : Noun} (hx : SkaModel.Fits b.less x) :
+    ContractBwdG libT (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) x b.fol [x] s :=
+  monoBornL_contractBwd hI hQ (needOf_codeJ A0 hsoft hW hWN hF hI) hcb hB htr hx
+
+/-- **The same of an entry by arguments born at the inlined nomm**: `naryOKBL_contractBwdI` with `hNm` from
+`needOf_codeJ`.  Named inputs left: `htr`, and at the inlined nomm `hF`, `hf`. -/
+theorem naryOKBL_contractBwdX (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
+    {fold frozen : Bool} (hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX) (hW : WalkPre)
+    (hWN : WalkPreN) (hF' : FinishOpt) {st : StX M H} {Q : Bell → Option (Straight TM)} (hI : InvJ st)
+    (hQ : GhostJ (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st Q)
+    {b : Bell} {nm nmc : Nomm} {s : Straight TM} (hcb : realOf st.long.code b = some nmc)
+    (hin : Annot libT (realOf st.long.code) (SkaModel.Fits b.less) b.fol nm)
+    (h : ∀ gul : Noun, NaryOKBL (gul := gul) (gneed Q) (realOf st.long.code) b nm s)
+    (hF : ∀ gul : Noun, FinAt (gul := gul) (gneed Q) (realOf st.long.code) b nm s)
+    (htr : ∀ gul : Noun, TraceInL (gul := gul)
+      (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) (gneed Q) (realOf st.long.code) b nm s)
+    {x : Noun} {vals : List Noun} (hx : SkaModel.Fits b.less x)
+    (hf : ∀ gul : Noun, FitsL (gul := gul) (realOf st.long.code) nm x) (hs : split s.need x = some vals) :
+    ContractBwdG libT (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) x b.fol vals s :=
+  naryOKBL_contractBwdI hI hQ (needOf_codeJ A0 hsoft hW hWN hF' hI) hcb hin h hF htr hx hf hs
+
 end QRet
 end SkaModel
 end Formalization
@@ -425,3 +461,7 @@ open Formalization.SkaModel.QRet in
 #print axioms ghostKeepsLT
 open Formalization.SkaModel.QRet in
 #print axioms readStTJ_of_empty
+open Formalization.SkaModel.QRet in
+#print axioms monoBornL_contractBwdX
+open Formalization.SkaModel.QRet in
+#print axioms naryOKBL_contractBwdX
