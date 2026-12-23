@@ -215,6 +215,9 @@ theorem softFromEnt_tidy {ax : Nat} {e e' : LazyEnt LS} {s s' : GenSf TM} (h : s
     rw [hp] at h
     obtain ⟨q, s2, h2, h⟩ := bindO_some h
     obtain ⟨rfl, -⟩ := softSaneGot_law h2
+    by_cases hz : p.node ≠ 0 ∧ p.pre = 0
+    · rw [if_pos hz] at h; cases h
+    rw [if_neg hz] at h
     obtain ⟨u, s3, h3, h⟩ := bindO_some h
     have e3 : some ((), ({ s with sofp := HoonMap.del s.sofp e.o } : GenSf TM)) = some (u, s3) := h3
     cases e3
