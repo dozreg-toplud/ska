@@ -75,7 +75,7 @@ def setList : Noun → List Nat
   | Noun.cell (Noun.atom n) (Noun.cell l r) => n :: (setList l ++ setList r)
   | _ => []
 
-def lsOf (n : Noun) : LS := ⟨setList n⟩
+def lsOf (n : Noun) : LS := (setList n).foldl HoonSet.put HoonSet.empty
 
 /-- A `lazy-way` from its noun: a list of `[f y]`. -/
 def wayOf : Noun → Option LazyWay
@@ -110,11 +110,11 @@ def wayN : LazyWay → Noun
 
 /-- `laz` with its sets as sorted lists: the noun compared. -/
 def lazyN (l : Lazy LS) : Noun :=
-  C (C (needN l.sure.ned) (listNat (norm l.sure.lok.l))) (entsN l.ents)
+  C (C (needN l.sure.ned) (listNat (norm (HoonSet.toList l.sure.lok)))) (entsN l.ents)
 where
   entsN : List (LazyEnt LS) → Noun
     | [] => A 0
-    | e :: rest => C (C (A e.o) (C (wayN e.way) (C (needN e.sure.ned) (listNat (norm e.sure.lok.l))))) (entsN rest)
+    | e :: rest => C (C (A e.o) (C (wayN e.way) (C (needN e.sure.ned) (listNat (norm (HoonSet.toList e.sure.lok)))))) (entsN rest)
 
 def bellOf (n : Noun) : Option Bell := Bell.ofNoun? n
 
