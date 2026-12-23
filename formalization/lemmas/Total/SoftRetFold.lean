@@ -1,5 +1,6 @@
 import lemmas.Total.CoerceMid
 import lemmas.RunS.RunSoftRet
+import lemmas.Total.InstanceXRet
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -20,6 +21,11 @@ track): `RetPre` of every open call at the state behind `+coerce-lazy`.  Half 2b
   `SoftPre`), `+soft-done` returns when every open call has `RetPre` there (half 2a, the finish track's): `MidN`
   at `s3` is `coerceMid_of_softPre`, the invariant of the open calls is `SoftPre`.  This is the conclusion of
   (SOFT-RET) (`SoftRet`, `DrvFinal.lean`) up to half 2a and `SoftPre`.
+* **`softRet_of : SoftPre → WalkPreN → RetPre2a → ∀ T scc, SoftRet T scc`** and **`softRetX_of`** (`SoftRetX` at
+  every library: the library of `SoftRetX` is read only by its hypothesis `InvB`, which the proof does not use; the
+  model, `SoftPre`, `WalkPreN` and half 2a are at the section library).  HALF 2a, THE TEXT the finish track
+  proves, is the hypothesis `h2a` of `softRet_of` (written out there, no name): the hypotheses of `SoftPre`, then
+  `∀ x e, HoonMap.get s3.soft x = some e → RetPre s3.g x e`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -159,9 +165,54 @@ theorem softDone_ret_of_softPre (hP : SoftPre) :
   rw [hF']
   rfl
 
+/-- **(SOFT-RET) from the premise of the walk, "the walk at mono `|` gives `PreOptN`", and half 2a** (`RetPre` of
+every open call at the state behind `+coerce-lazy`, under the hypotheses of `SoftPre`; the finish track's). -/
+theorem softRet_of (hP : SoftPre) (hWN : WalkPreN)
+    (h2a : ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM)
+      (cape : Cape) (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
+      SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
+      runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+      PreOptN nex s1 →
+      collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
+      coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
+      ∀ x e, HoonMap.get s3.soft x = some e → RetPre s3.g x e)
+    (T : Drv.Tab) (scc : List Bell) : SoftRet T scc := by
+  intro b hb nm hinl ml c cape dat hml hcd hh hca h10 r st s3 hres hco
+  have hsof := sofOK_envOf T scc ml [] c
+  obtain ⟨nex, s1, nedF, g2, bak, sur, hrun, -, hcol, -, -, -, -, -, -, -, hres'⟩ :=
+    memberRes_ret hsof hh hca h10 cape dat
+  rw [hres'] at hres
+  cases hres
+  have hpre := hWN _ _ nm nex s1 (sndOK_sndOf T.code) hsof hh hca h10 hrun
+  exact softDone_ret_of_softPre hP _ T.code nm nex s1 cape nedF g2 s3 hsof hh hca h10 hrun hpre hcol hco
+    (h2a _ T.code nm nex s1 cape nedF g2 s3 hsof hh hca h10 hrun hpre hcol hco)
+
+section instance_
+
+open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaModel.PokeM
+open Formalization.Tarjan Formalization.Hoon
+
+/-- **(SOFT-RET) on the tables of the instance, at every library** (the library of `SoftRetX` is read only by its
+hypothesis `InvB`, not used here). -/
+theorem softRetX_of {M : Type → Type → Type} [Treap M] {R : Type} (hP : SoftPre) (hWN : WalkPreN)
+    (h2a : ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM)
+      (cape : Cape) (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
+      SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
+      runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+      PreOptN nex s1 →
+      collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
+      coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
+      ∀ x e, HoonMap.get s3.soft x = some e → RetPre s3.g x e)
+    (lib' : Lib) (fS : SccFuel M) : SoftRetX M R lib' fS :=
+  fun L j sccs scc _ _ _ _ _ b _ => softRet_of hP hWN h2a _ _
+
+end instance_
+
 #print axioms retPre_step
 #print axioms softDoneL_ret
 #print axioms softDoneL_ret'
 #print axioms softDone_ret_of_softPre
+#print axioms softRet_of
+#print axioms softRetX_of
 
 end Formalization.SkaModel.Total
