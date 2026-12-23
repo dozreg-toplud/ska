@@ -13,10 +13,11 @@ they are copied, and the way from them to `CelLocal` of the view through `unprox
 
 * `CelBodyW g` (the text for `PreOptN nex s` at `g := s.g`): seen through `unproxy`, a `%hed` / `%tal` is behind a
   `%cel` of its register in its own body, with no write of the register between.
-* `CelLocalW g ent` (the text for `PreOpt nex s` at `g := s.g`, `ent := nex.th.there`): that, or the block (not `0`,
-  not `ent`) does not take the register as a parameter, writes it at no op before, and every jump into the block is
-  the yes edge of a `%clq` of the register.
-* `celLocalW_of_body`, **`celLocal_of_walk`** : `CelLocalW g ent → CelLocal (renView g.blocks (unproxy g.cond)) ent`.
+* `CelLocalW g ent E` (the text for `PreOpt nex s` at `g := s.g`, `ent := nex.th.there`, `E := entRegs nex`): that,
+  or the block (not `0`, not `ent`) does not take the register as a parameter, has it in no entry of the need at the
+  block (`r ∉ E o`; what `lemmas/Opt/CelMono.lean` needs behind the fronts of `+kern`), writes it at no op before,
+  and every jump into the block is the yes edge of a `%clq` of the register.
+* `celLocalW_of_body`, **`celLocal_of_walk`** : `CelLocalW g ent E → CelLocal (renView g.blocks (unproxy g.cond)) ent`.
 
 Rows (EXECUTED, the 25 sets, `OPT celLocU` and the control "no annotation"): `CelLocalW` 0 false at 1253 end states
 of the walk at mono `&` (its first disjunct alone is false at 693 of them); `CelBodyW` 0 false at 2425 end states of
@@ -42,29 +43,31 @@ def CelBodyW (g : Comp.Gen TM) : Prop :=
       ∀ l, j < l → l < i → ∀ q, (b.body.map (renPole (unproxy g.cond)))[l]? = Option.some q →
         aliasDst q ≠ Option.some r
 
-/-- **The field text for `PreOpt`** (the walk at mono `&`), entered at `ent`: the in-body guard, or every jump into
-the block is the yes edge of a `%clq` of the register. -/
-def CelLocalW (g : Comp.Gen TM) (ent : Nat) : Prop :=
+/-- **The field text for `PreOpt`** (the walk at mono `&`), entered at `ent`, at `E := entRegs nex` (the registers
+of the entries of the need at a block): the in-body guard, or the register is no parameter and no register of an
+entry at the block, is not written before, and every jump into the block is the yes edge of a `%clq` of it. -/
+def CelLocalW (g : Comp.Gen TM) (ent : Nat) (E : Nat → List Nat) : Prop :=
   ∀ o b i p r, HoonMap.get g.blocks o = Option.some b →
     (b.body.map (renPole (unproxy g.cond)))[i]? = Option.some p → Glue.splitReg p = Option.some r →
     (∃ j : Nat, j < i ∧ (b.body.map (renPole (unproxy g.cond)))[j]? = Option.some (Pole.cel r) ∧
       ∀ l, j < l → l < i → ∀ q, (b.body.map (renPole (unproxy g.cond)))[l]? = Option.some q →
         aliasDst q ≠ Option.some r) ∨
-    (o ≠ 0 ∧ o ≠ ent ∧ r ∉ b.par.map (unproxy g.cond) ∧
+    (o ≠ 0 ∧ o ≠ ent ∧ r ∉ b.par.map (unproxy g.cond) ∧ r ∉ E o ∧
       (∀ l, l < i → ∀ q, (b.body.map (renPole (unproxy g.cond)))[l]? = Option.some q →
         aliasDst q ≠ Option.some r) ∧
       ∀ o' b' j, HoonMap.get g.blocks o' = Option.some b' → j ∈ getJmps b'.fin → j.there = o →
         ∃ s1 z w, b'.fin = Termin.clq s1 z w ∧ unproxy g.cond s1 = r ∧ w.there ≠ o)
 
-theorem celLocalW_of_body {g : Comp.Gen TM} (h : CelBodyW g) (ent : Nat) : CelLocalW g ent :=
+theorem celLocalW_of_body {g : Comp.Gen TM} (h : CelBodyW g) (ent : Nat) (E : Nat → List Nat) :
+    CelLocalW g ent E :=
   fun o b i p r hb hp hs => Or.inl (h o b i p r hb hp hs)
 
 /-- **The field text gives the local form of the view through `unproxy`.** -/
-theorem celLocal_of_walk {g : Comp.Gen TM} {ent : Nat} (h : CelLocalW g ent) :
+theorem celLocal_of_walk {g : Comp.Gen TM} {ent : Nat} {E : Nat → List Nat} (h : CelLocalW g ent E) :
     CelLocal (renView g.blocks (unproxy g.cond)) ent := by
   intro o b' i p r hb hp hs
   obtain ⟨b, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
-  rcases h o b i p r hb0 hp hs with h1 | ⟨h0, he, hpar, hw, hy⟩
+  rcases h o b i p r hb0 hp hs with h1 | ⟨h0, he, hpar, -, hw, hy⟩
   · exact Or.inl h1
   · refine Or.inr ⟨h0, he, hpar, hw, ?_⟩
     intro o' c' j' hc hj ho'
@@ -76,7 +79,8 @@ theorem celLocal_of_walk {g : Comp.Gen TM} {ent : Nat} (h : CelLocalW g ent) :
 
 /-- The local form at the end of a walk at mono `|`, at any entry block. -/
 theorem celLocal_of_walkN {g : Comp.Gen TM} (h : CelBodyW g) (ent : Nat) :
-    CelLocal (renView g.blocks (unproxy g.cond)) ent := celLocal_of_walk (celLocalW_of_body h ent)
+    CelLocal (renView g.blocks (unproxy g.cond)) ent :=
+  celLocal_of_walk (celLocalW_of_body h ent fun _ => [])
 
 end Opt
 end SkaModel
