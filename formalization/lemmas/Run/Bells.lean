@@ -1,4 +1,5 @@
 import lemmas.Run.Model.Ska.SccLoopSoft2
+import lemmas.Run.NoSubWalk
 import lemmas.Run.Model.Checks.Ska.RawStGenCheck
 
 /-! # The bells of the ops of compiled code (track SC, 2026-12-23)
@@ -20,7 +21,10 @@ This file holds the carried form, over a predicate `P` on bells:
   in `P`.  (`Total.callB` lists the same bells: `nommOK_iff_callB`, `lemmas/Total/StrClosedGlue.lean`.)
 
 The theorems that the walk keeps `BellsB P` and `SoftB P` when the nomm has `nommOK P` are in
-`lemmas/Run/BellsWalk.lean`. -/
+`lemmas/Run/BellsWalk.lean`.
+
+(The import of `lemmas.Run.NoSubWalk` is for one thing only: the files of track NS open the same model
+definitions, and Lean must generate the auxiliary equations of a definition once.) -/
 
 namespace Formalization.SkaModel.BL
 
