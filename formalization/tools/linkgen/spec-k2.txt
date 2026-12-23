@@ -28,3 +28,66 @@
     assume=['(h_code : slot? 244 ctx = some code)',
             '(h_far : ∀ (c : Noun), slot? 31 ctx = some c → ∀ (nom : Nomm) (ned : NeedOrd) (dep : Nat) (r : Bool), soundFar cod dep nom ned = some r → ∀ (gul : Noun) (tr : Trace), '
             'minkR lib gul tr (C {row:s6/sound-far/$} (C (C nom.toNoun (C ned.toNoun (C code (A dep)))) c)) {row:s6/sound-far/$} = some (Tone.zero (flag r)))']),
+# THE LOOK SET (`S := LS`).  `+looks`: the model stays folded, `ls_looks_tap` makes it of the sort of the tap
+'s6/looks/$': dict(recursive=False, open='skip', hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+# `+ent-if`, `+ent-ne`: `+sure-empty` is inlined; `ls_tests` gives the noun of the look set in the form it tests
+'s6/comp/$/ent-if/$': dict(model='Lazy.entIf', recursive=False, extra=['Lazy.entIf', 'Lazy.sureEmpty', 'lazyEntNoun_mk', 'sureNoun_eq', 'listNoun'],
+    open='obtain ⟨ned, lok⟩ := sur; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> simp only [Lazy.entIf, Lazy.sureEmpty, hs] <;> intros'),
+'s6/comp/$/ent-ne/$': dict(model='Lazy.entNe', partial=True, recursive=False,
+    open='intro res he gul tr; obtain ⟨o, way, ⟨ned, lok⟩⟩ := e; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> simp [Lazy.entNe, Lazy.sureEmpty, hs] at he <;> subst he'),
+'s6/comp/$/bomb/$': dict(door=True, recursive=False, model='bombL', call='bombL (S := S) miss', extra=['Lazy.ofSure', 'Sure.bunt', 'jmp0', 'Termin.toNoun', 'Tag.bom'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+levy` over a gate of the arm that calls the inlined `+sure-empty`
+'s6/none-equivalent/$': dict(model='Lazy.noneEquivalentL', recursive=False, extra=['Lazy.noneEquivalentL', 'Lazy.sureEmpty'],
+  hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'],
+  open='obtain ⟨⟨ned, lok⟩, ents⟩ := laz; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> simp only [Lazy.noneEquivalentL, Lazy.sureEmpty, hs] <;> intros',
+  pre=['have h_gate : ∀ (e : LazyEnt S) (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A 24404) (C (A 0) (A 31)))) Pill.comp.h33e37faac32a)) (C (lazyEntNoun e) (C s (C u ctx)))) (C (A 8) (C (C (A 9) (C (A 24404) (C (A 0) (A 31)))) Pill.comp.h33e37faac32a)) = some (Tone.zero (flag (Lazy.sureEmpty e.sure))) := by',
+       '  intro e s u gul tr',
+       '  obtain ⟨y, hy, hz⟩ := arm_of_den (mkStore_ok _) hctx 1 24404 sureEmptyFol (by rfl) (by rfl) (by kernel_rfl)',
+       '  exact minkR_of_nock lib gul tr (sureEmpty_gate e (core := y) (by simpa [nock_exec] using hy) hz)']),
+'s6/comp/$/laze-none-equivalent/$': dict(model='noneEq', recursive=False, extra=['noneEq', 'sureEmptyO'],
+  hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
+  open='obtain ⟨⟨ned, lok⟩, ents⟩ := laz; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> simp only [noneEq, sureEmptyO, hs] <;> intros',
+  pre=['have h_gate : ∀ (e : LazeEnt S) (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A 24404) (C (A 0) (A 511)))) Pill.comp.h33e37faac32a)) (C (lazeEntNoun e) (C s (C u ctx)))) (C (A 8) (C (C (A 9) (C (A 24404) (C (A 0) (A 511)))) Pill.comp.h33e37faac32a)) = some (Tone.zero (flag (sureEmptyO e.sure))) := by',
+       '  intro e s u gul tr',
+       '  obtain ⟨y, hy, hz⟩ := arm_of_den (mkStore_ok _) hctx 31 24404 sureEmptyFol (by rfl) (by rfl) (by kernel_rfl)',
+       '  exact minkR_of_nock lib gul tr (sureEmptyO_gate e (core := y) (by simpa [nock_exec] using hy) hz)']),
+# ARMS THAT ONLY COMPOSE OTHERS: a callee with no link in the table is a named premise; the fact is taken at the
+# witnesses of the model's equation before the run
+'s6/laze-to-inter1/$': dict(model='lazeToI1', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'], pre=['have h_turn := lazeWay_gate (S := S)'],
+    open='intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; have h := fun gul tr => h_ways ned lok (ents.map lazeWayEnt) r gul tr he; clear he h_ways', extra=['listNoun_lazeWay'],
+    assume=['(h_ways : ∀ (ned : NeedOrd) (lok : S) (ents : List (WayEnt S)) (r : I1 S) (gul : Noun) (tr : Trace), waysToI1 (waysFuel ents) ned lok ents = some r → '
+            'minkR lib gul tr (C {row:s6/ways-to-inter1/$} (C (C (C ned.toNoun (HoonSet.toNoun lok)) (listNoun wayEntNoun ents)) ctx)) {row:s6/ways-to-inter1/$} = some (Tone.zero (inter1Noun r)))']),
+'s6/sure-of/$': dict(model='sureOfS', call='sureOfS sur.ned sur.lok less', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
+    open='intro r he gul tr; obtain ⟨ned, lok⟩ := sur; simp only [sureOfS, Option.map_eq_some_iff] at he; obtain ⟨⟨s, f⟩, hi, rfl⟩ := he; have h := fun gul tr => h_i12 _ _ _ gul tr hi; clear hi h_i12; simp only [inter1Noun, inter1Forks, I2.toNoun] at h', extra=['I2.sure', 'I2.toNoun'],
+    assume=['(h_i12 : ∀ (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace), i12 less intr = some r → '
+            'minkR lib gul tr (C {row:s6/inter1-to-inter2/$} (C (C (inter1Noun intr) less.toNoun) ctx)) {row:s6/inter1-to-inter2/$} = some (Tone.zero r.toNoun))']),
+'s6/shape-collapse/$': dict(model='shapeColT', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
+    open='intro r he gul tr; simp only [shapeColT, shapeCol, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨i1, h1, i, h2, o, h3, rfl⟩ := he; have ha := fun gul tr => h_l2i _ _ gul tr h1; have hb := fun gul tr => h_i12 _ _ _ gul tr h2; have hc := fun gul tr => h_col _ _ _ _ gul tr h3; clear h1 h2 h3 h_l2i h_i12 h_col',
+    assume=['(h_l2i : ∀ (laz : Lazy S) (r : I1 S) (gul : Noun) (tr : Trace), l2i laz = some r → '
+            'minkR lib gul tr (C {row:s6/lazy-to-inter1/$} (C (lazyNoun laz) ctx)) {row:s6/lazy-to-inter1/$} = some (Tone.zero (inter1Noun r)))',
+            '(h_i12 : ∀ (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace), i12 less intr = some r → '
+            'minkR lib gul tr (C {row:s6/inter1-to-inter2/$} (C (C (inter1Noun intr) less.toNoun) ctx)) {row:s6/inter1-to-inter2/$} = some (Tone.zero r.toNoun))',
+            '(h_col : ∀ (fuel : Nat) (intr : I2) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace), inter2Collapse fuel intr less = some r → '
+            'minkR lib gul tr (C {row:s6/inter2-collapse/$} (C (C intr.toNoun less.toNoun) ctx)) {row:s6/inter2-collapse/$} = some (Tone.zero r.toNoun))']),
+# (`+need-ord-alloc-regs` has an entry and a link of its own, track PIL's; its fact is on the state before the call)
+# FOR THE TABLE `need-ord-alloc-regs`, `collapse-shape+`: `fol2` is `+shape-collapse` there; its text is one shared name
+# `xN`, for which the generator writes no `fol2_fold`, so the premise's formula is opened (`fol2` in `extra` and in `open`)
+'s6/comp/$/collapse-shape/$': dict(extra=['fol2'], model='collapseShapeS', door=True, recursive=False,
+    open='intro r he gul tr; obtain ⟨laz, ⟨args, th⟩⟩ := nex; by_cases ha : args = [] <;> simp only [collapseShapeS, ha, ne_eq, not_true_eq_false, not_false_eq_true, if_true, if_false, reduceCtorEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨o, h1, ⟨nf, g2⟩, h2, rfl⟩ := he; subst ha; have a1 := fun c hc gul tr => h_shape c hc laz less o gul tr h1; have a2 := fun gul tr => h_alloc o g g2 nf gul tr hrun h2; clear h_shape h_alloc h1 h2; simp only [fol2] at a1',
+    assume=['(h_shape : ∀ (c : Noun), slot? 7 pay = some c → ∀ (laz : Lazy S) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace), shapeColT laz less = some r → '
+            'minkR lib gul tr (C {row:s6/shape-collapse/$} (C (C (lazyNoun laz) less.toNoun) c)) {row:s6/shape-collapse/$} = some (Tone.zero r.toNoun))',
+            '(h_alloc : ∀ (ord : NeedOrd) (g g2 : Gen (TreapMap Hoon.mugF)) (nd : Need) (gul : Noun) (tr : Trace), g.drop = false → needOrdAllocRegs ord g = some (nd, g2) → '
+            'minkR lib gul tr (C {row:s6/comp/$/need-ord-alloc-regs/$} (C ord.toNoun (C bat (C (genNoun g fr) pay)))) {row:s6/comp/$/need-ord-alloc-regs/$} = some (Tone.zero (C (needNoun nd) (genNoun g2 fr))))']),
+# the gate of its `+turn` calls `+need-to-ordered` (a link of the same table, before it) from a core of the context
+'s6/lazy-to-inter1/$': dict(model='l2i', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'], extra=['listNoun_lazyWay'],
+    pre=['have h_turn : ∀ (e : LazyEnt S) (s u : Noun), nock (C (C (C (A 0) (A 26)) (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 31)))) Pill.comp.h53eaa946f1e6)) (C (A 0) (A 55)))) (C (lazyEntNoun e) (C s (C u ctx)))) (C (C (A 0) (A 26)) (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 31)))) Pill.comp.h53eaa946f1e6)) (C (A 0) (A 55)))) = some (wayEntNoun (lazyWayEnt e)) := by',
+         '  intro e s u',
+         '  obtain ⟨y, hy, hz⟩ := arm_of_den (mkStore_ok _) hctx 1 44780 (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 1701736302) (A 0))) (C (C (A 1) fol0) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 521287272613397182259271341728687470) (C (C (A 0) (A 32767)) (A 0))))) (C (A 0) (A 1)))))) (by rfl) (by rfl) (by kernel_rfl)',
+         '  obtain rfl : ctx = y := by simpa [nock_exec] using hy',
+         '  have h := nock_of_minkR («s6/need-to-ordered».l2 lib (ctx := ctx) (by den_fit) e.sure.ned (A 0) [])',
+         '  exact lazyWay_gate e (core := ctx) (t := C (A 1701736302) (A 0)) (by simp [nock_exec]) hz (by simp [nock_exec]) h'],
+    open='intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; have h := fun gul tr => h_ways (needToOrd ned) lok (ents.map lazyWayEnt) r gul tr he; clear he h_ways',
+    assume=['(h_ways : ∀ (ned : NeedOrd) (lok : S) (ents : List (WayEnt S)) (r : I1 S) (gul : Noun) (tr : Trace), waysToI1 (waysFuel ents) ned lok ents = some r → '
+            'minkR lib gul tr (C {row:s6/ways-to-inter1/$} (C (C (C ned.toNoun (HoonSet.toNoun lok)) (listNoun wayEntNoun ents)) ctx)) {row:s6/ways-to-inter1/$} = some (Tone.zero (inter1Noun r)))']),
