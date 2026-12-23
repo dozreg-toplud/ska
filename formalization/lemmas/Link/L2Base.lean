@@ -125,9 +125,27 @@ elab "l2_cases_hyp" : tactic => Lean.Elab.Tactic.withMainContext do
       return
   Lean.throwError "l2_cases_hyp: no conjunction and no witness among the hypotheses"
 
+/-- `injection` at the first hypothesis that is an equation of two constructor applications AS WRITTEN.  The
+library's `injections` evaluates both sides first: it would run the model of a callee on a constructor and
+drop the hypothesis `callee args g = some r` that the callee's link asks for. -/
+elab "l2_inj" : tactic => Lean.Elab.Tactic.withMainContext do
+  let env ← Lean.getEnv
+  for d in ← Lean.getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← Lean.instantiateMVars d.type
+    let isCtor (e : Lean.Expr) : Bool := match e.getAppFn with
+      | .const n _ => (match env.find? n with | some (.ctorInfo _) => true | _ => false)
+      | _ => false
+    if t.isAppOfArity ``Eq 3 && isCtor (t.getArg! 1) && isCtor (t.getArg! 2) then
+      match ← Lean.Meta.injection (← Lean.Elab.Tactic.getMainGoal) d.fvarId with
+      | .solved => Lean.Elab.Tactic.replaceMainGoal []
+      | .subgoal g _ _ => Lean.Elab.Tactic.replaceMainGoal [g]
+      return
+  Lean.throwError "l2_inj: no equation of two constructor applications among the hypotheses"
+
 syntax "l2_hyps" : tactic
 macro_rules
-  | `(tactic| l2_hyps) => `(tactic| ((try injections); (repeat l2_cases_hyp); (try subst_vars)))
+  | `(tactic| l2_hyps) => `(tactic| ((repeat l2_inj); (repeat l2_cases_hyp); (try subst_vars)))
 
 /-- **The hypotheses normalized to a fixed point**: `simp` with the encoders at every hypothesis, then `l2_hyps`,
 until neither moves (a substitution can make a test of another hypothesis decidable). -/
