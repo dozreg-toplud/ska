@@ -326,6 +326,124 @@ theorem celLocal_ext {V V' : Nat → Option Blob} {ent : Nat} (hV : CelLocal V e
           rw [List.getElem?_append_right (by omega)] at hq
           exact hjw (l - b.body.length) (by omega) (by omega) q hq
 
+/-! ## The in-body guard of one body, and the step with rewritten bodies -/
+
+/-- **The in-body guard**: every `%hed` / `%tal` of the body is behind a `%cel` of its register in the body, with
+no write of the register between.  A block with such a body relies on no jump into it. -/
+def GuardIn (body : List Pole) : Prop :=
+  ∀ i p s, body[i]? = Option.some p → Glue.splitReg p = Option.some s →
+    ∃ j : Nat, j < i ∧ body[j]? = Option.some (Pole.cel s) ∧
+      ∀ l, j < l → l < i → ∀ q, body[l]? = Option.some q → aliasDst q ≠ Option.some s
+
+theorem guardIn_of_splitsIn {body : List Pole} (h : SplitsIn (fun _ => False) body) : GuardIn body :=
+  fun _ _ _ hp hs => splitsIn_body h hp hs
+
+theorem guardIn_nosplit {body : List Pole} (h : ∀ p ∈ body, Glue.splitReg p = Option.none) : GuardIn body :=
+  guardIn_of_splitsIn (splitsIn_nosplit h)
+
+theorem guardIn_nil : GuardIn [] := guardIn_nosplit (fun _ hp => absurd hp List.not_mem_nil)
+
+/-- A split among the ops put behind a prefix that pass the checker from the set behind the prefix. -/
+theorem guard_tail {pre ops : List Pole} (hops : SplitsIn (celAfter (fun _ => False) pre) ops) {i : Nat} {p : Pole}
+    {s : Nat} (hi : pre.length ≤ i) (hp : (pre ++ ops)[i]? = Option.some p)
+    (hs : Glue.splitReg p = Option.some s) :
+    ∃ j : Nat, j < i ∧ (pre ++ ops)[j]? = Option.some (Pole.cel s) ∧
+      ∀ l, j < l → l < i → ∀ q, (pre ++ ops)[l]? = Option.some q → aliasDst q ≠ Option.some s := by
+  have hp0 : ops[i - pre.length]? = Option.some p := by
+    rw [List.getElem?_append_right hi] at hp; exact hp
+  rcases splitsIn_guard hops hp0 hs with ⟨hc, hw⟩ | ⟨j, hj, hjc, hjw⟩
+  · rcases celAfter_guard hc with ⟨hf, _⟩ | ⟨j, hjc, hjw⟩
+    · exact hf.elim
+    · have hjl : j < pre.length := by
+        rcases Nat.lt_or_ge j pre.length with h | h
+        · exact h
+        · rw [List.getElem?_eq_none h] at hjc; cases hjc
+      refine ⟨j, by omega, by rw [List.getElem?_append_left hjl]; exact hjc, ?_⟩
+      intro l hl hli q hq
+      by_cases hll : l < pre.length
+      · rw [List.getElem?_append_left hll] at hq; exact hjw l hl q hq
+      · rw [List.getElem?_append_right (Nat.le_of_not_lt hll)] at hq
+        exact hw (l - pre.length) (by omega) q hq
+  · refine ⟨j + pre.length, by omega, ?_, ?_⟩
+    · rw [List.getElem?_append_right (by omega), Nat.add_sub_cancel]; exact hjc
+    · intro l hl hli q hq
+      rw [List.getElem?_append_right (by omega)] at hq
+      exact hjw (l - pre.length) (by omega) (by omega) q hq
+
+/-- A body with the in-body guard keeps it when a tail is replaced by ops that pass the checker from the set behind
+the kept prefix. -/
+theorem guardIn_ext {pre drop ops : List Pole} (h : GuardIn (pre ++ drop))
+    (hops : SplitsIn (celAfter (fun _ => False) pre) ops) : GuardIn (pre ++ ops) := by
+  intro i p s hp hs
+  by_cases hi : i < pre.length
+  · have hp0 : (pre ++ drop)[i]? = Option.some p := by
+      rw [List.getElem?_append_left hi] at hp ⊢; exact hp
+    obtain ⟨j, hj, hjc, hjw⟩ := h i p s hp0 hs
+    refine ⟨j, hj, ?_, fun l hl hli q hq => ?_⟩
+    · rw [List.getElem?_append_left (by omega)] at hjc ⊢; exact hjc
+    · rw [List.getElem?_append_left (by omega)] at hq
+      exact hjw l hl hli q (by rw [List.getElem?_append_left (by omega)]; exact hq)
+  · exact guard_tail hops (Nat.le_of_not_lt hi) hp hs
+
+/-- **The step of the local form with rewritten bodies**, for the steps of `+soft-emit` with tries.  An old block
+keeps a prefix of its body and takes no new parameter, and the ops put behind the prefix pass the checker from the
+set behind it; a new block has the clause of `CelLocal` in the new view; a jump of the new view is of an end that
+is as before, or goes to no old block, or goes to an old block whose body has the in-body guard (such a block
+relies on no jump). -/
+theorem celLocal_step {V V' : Nat → Option Blob} {ent : Nat} (hV : CelLocal V ent)
+    (hold : ∀ k b, V k = Option.some b → ∃ b' pre drop ops, V' k = Option.some b' ∧ b.body = pre ++ drop ∧
+      b'.body = pre ++ ops ∧ (∀ x, x ∈ b'.par → x ∈ b.par) ∧ SplitsIn (celAfter (fun _ => False) pre) ops)
+    (hnew : ∀ k b' i p s, V k = Option.none → V' k = Option.some b' → b'.body[i]? = Option.some p →
+      Glue.splitReg p = Option.some s →
+      (∃ j : Nat, j < i ∧ b'.body[j]? = Option.some (Pole.cel s) ∧
+        ∀ l, j < l → l < i → ∀ q, b'.body[l]? = Option.some q → aliasDst q ≠ Option.some s) ∨
+      (k ≠ 0 ∧ k ≠ ent ∧ s ∉ b'.par ∧ NoWriteBefore b'.body i s ∧
+        ∀ o' c' j, V' o' = Option.some c' → j ∈ getJmps c'.fin → j.there = k → ClqYes c'.fin s k))
+    (hedge : ∀ o' c' j, V' o' = Option.some c' → j ∈ getJmps c'.fin →
+      (∃ c, V o' = Option.some c ∧ c'.fin = c.fin) ∨ ∀ c0, V j.there = Option.some c0 → GuardIn c0.body) :
+    CelLocal V' ent := by
+  intro k c i p s hc hp hs
+  cases hk : V k with
+  | none => exact hnew k c i p s hk hc hp hs
+  | some b =>
+    obtain ⟨b', pre, drop, ops, hb', eb, eb', hpar, hops⟩ := hold k b hk
+    rw [hb'] at hc
+    cases hc
+    rw [eb'] at hp ⊢
+    by_cases hi : i < pre.length
+    · have tr : ∀ l, l < pre.length → (pre ++ ops)[l]? = b.body[l]? := fun l hl => by
+        rw [eb, List.getElem?_append_left hl, List.getElem?_append_left hl]
+      have hp0 : b.body[i]? = Option.some p := by rw [← tr i hi]; exact hp
+      have first : (∃ j : Nat, j < i ∧ b.body[j]? = Option.some (Pole.cel s) ∧
+          ∀ l, j < l → l < i → ∀ q, b.body[l]? = Option.some q → aliasDst q ≠ Option.some s) →
+          ∃ j : Nat, j < i ∧ (pre ++ ops)[j]? = Option.some (Pole.cel s) ∧
+            ∀ l, j < l → l < i → ∀ q, (pre ++ ops)[l]? = Option.some q → aliasDst q ≠ Option.some s := by
+        rintro ⟨j, hj, hjc, hjw⟩
+        refine ⟨j, hj, by rw [tr j (by omega)]; exact hjc, fun l hl hli q hq => ?_⟩
+        rw [tr l (by omega)] at hq
+        exact hjw l hl hli q hq
+      by_cases hex : ∃ o' c' j, V' o' = Option.some c' ∧ j ∈ getJmps c'.fin ∧ j.there = k ∧
+          ¬ ∃ c, V o' = Option.some c ∧ c'.fin = c.fin
+      · obtain ⟨o', c', j, hc', hj, hjk, hne⟩ := hex
+        rcases hedge o' c' j hc' hj with h1 | h2
+        · exact absurd h1 hne
+        · exact Or.inl (first (h2 b (by rw [hjk]; exact hk) i p s hp0 hs))
+      · rcases hV k b i p s hk hp0 hs with h1 | ⟨h0, he, hpr, hw, hy⟩
+        · exact Or.inl (first h1)
+        · right
+          refine ⟨h0, he, fun hm => hpr (hpar _ hm), ?_, ?_⟩
+          · show ∀ l, l < i → ∀ q, (pre ++ ops)[l]? = Option.some q → aliasDst q ≠ Option.some s
+            intro l hl q hq
+            rw [tr l (by omega)] at hq
+            exact hw l hl q hq
+          · intro o' c' j hc' hj hjk
+            have hsame : ∃ c, V o' = Option.some c ∧ c'.fin = c.fin :=
+              Classical.byContradiction fun hn => hex ⟨o', c', j, hc', hj, hjk, hn⟩
+            obtain ⟨c0, hc0, ef⟩ := hsame
+            rw [ef] at hj ⊢
+            exact hy o' c0 j hc0 hj hjk
+    · exact Or.inl (guard_tail hops (Nat.le_of_not_lt hi) hp hs)
+
 end Opt
 end SkaModel
 end Formalization
@@ -342,3 +460,6 @@ end Formalization
 #print axioms Formalization.SkaModel.Opt.celLocal_tail
 #check @Formalization.SkaModel.Opt.celLocal_ext
 #print axioms Formalization.SkaModel.Opt.celLocal_ext
+#check @Formalization.SkaModel.Opt.celLocal_step
+#print axioms Formalization.SkaModel.Opt.celLocal_step
+#print axioms Formalization.SkaModel.Opt.guardIn_ext
