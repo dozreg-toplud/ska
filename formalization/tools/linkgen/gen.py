@@ -300,6 +300,20 @@ class Gen:
         return e
 
 
+def registry_formulas():
+    """the Lean names (`Pill.by.got.battery`) of the formulas of the library arms that have a STANDING LINK: the
+    second column of lemmas/Link/Lib/registry.txt and of tools/linkgen/registry-pil.txt (the files l2gen.py reads
+    its library links from, same format: ARM | BATTERY | simp or rw | TEXT)"""
+    out = set()
+    for reg in (os.path.join(T.FORM, 'lemmas', 'Link', 'Lib', 'registry.txt'),
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), 'registry-pil.txt')):
+        if not os.path.exists(reg): continue
+        for line in open(reg, encoding='utf8'):
+            if line.startswith('#') or '|' not in line: continue
+            out.add(line.split('|')[1].strip())
+    return out
+
+
 def build_tr(items):
     if not items:
         return 'Tr.nil'
@@ -433,6 +447,20 @@ def main():
     g = Gen(d, ck, rev)
     roots = []
     plus = []       # track PIL: `ARM+` = the arm with the bells of no arm name that it calls (the gate of a mold)
+    # track PS: A BELL OF THE LIBRARY WITH A STANDING LINK IS NO INNER BELL OF AN ARM.  An arm of a door of the
+    # library (`+got:by`) has no arm name in the dump, so `ARM+` took it, and through it `+get:by` and its loop, as
+    # checked rows with a layer one `rowJ`; the script of layer two then ran the callee's Nock (the treap loop on
+    # the noun of the map) where the registry has the link (`gotByT_l2`).  `+` stops at such a bell: it stays a
+    # row without a certificate, as the callee of an arm without `+` is, and it gets no layer one of its own even
+    # where an `--alone` table is grown by it for its claim.  The test is the one l2gen.py makes: the FIRST name of the
+    # formula in lemmas/Pill (what `nexpr` writes for `folJ`) is a formula of the registry.
+    # Such a bell keeps the PLACE among the rows that it had as a checked row (`place`: an entry of the SPEC may
+    # name the formula of a library bell by its row, `fol4` = `+has:ju` in table RegT).
+    regs = registry_formulas()
+    place = []
+    def standing(b):
+        nm = rev.get(tail(b))
+        return bool(nm) and 'Pill.' + nm[0] in regs
     for a in arms:
         w = a.endswith('+')
         if w: a = a[:-1]
@@ -455,12 +483,15 @@ def main():
         checked = [b for b in d.code if b in seen]
     else:
         checked = list(roots)
+        place = list(roots)
         seen = set(roots); todo = list(plus)
         while todo:
             x = todo.pop()
             for c in d.calls.get(x, ()):
                 if c not in seen and c in d.code and L.bell_name(d, c) is None:
-                    seen.add(c); checked.append(c); todo.append(c)
+                    seen.add(c); place.append(c)
+                    if not standing(c):
+                        checked.append(c); todo.append(c)
     if claims:
         import check as CK
         CK.LEAN[0] = True
@@ -504,7 +535,7 @@ def main():
         for b in checked:
             if b in bad:
                 sys.exit('fails the check: %s %s' % (L.bell_name(d, b), bad[b]))
-    for b in checked:
+    for b in place + checked:
         g.row(b)
     cert_terms = {}
     for b in checked:
@@ -625,7 +656,9 @@ def main():
     lout = []; ldefs = []
     # track PIL: a bell with no arm name (the body of a `~+`, a trap) has its layer one too, as `rowJ`: the nomm
     # of a caller reaches it by a direct call, and a layer two runs through it
-    extra = [b for b in checked if b not in roots and L.bell_name(d, b) is None]
+    # (track PS: in an `--alone` table a library bell with a standing link has none, see `standing`; a closed table
+    # and the whole-dump table keep theirs: tools/linkgen/wide.manifest is unchanged)
+    extra = [b for b in checked if b not in roots and L.bell_name(d, b) is None and not (how == '--alone' and standing(b))]
     for b in roots + extra:
         j = g.index[b]
         nm = L.bell_name(d, b) or 'row%d/' % j
