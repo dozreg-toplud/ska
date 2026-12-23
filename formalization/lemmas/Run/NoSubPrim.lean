@@ -40,6 +40,10 @@ theorem Keeps.of_g {α : Type} [Ok α] {f : CMS Map α}
 @[ns_simp] theorem ok_laxWholeOps (src g r : Nat) (h t : Need) : Ok.ok (laxWholeOps src g r h t) = True :=
   eq_true (by simp [laxWholeOps, ns_simp])
 
+@[ns_simp] theorem ok_laxWholeOps_tail (src g r : Nat) (h t : Need) :
+    Ok.ok (laxWholeOps src g r h t).tail = True :=
+  eq_true (ok_tail (of_eq_true (ok_laxWholeOps src g r h t)))
+
 /-- `call-op` with no pessimistic register: `%cam`, `%csm` with a CELL key, or `%cal`. -/
 @[ns_simp] theorem opOK_callOp (b : Bell) (key : Option Noun) (subV : List Nat) (pro : Nat) :
     opOK (callOp b key Option.none subV pro) = true := by
@@ -234,6 +238,19 @@ theorem ok_softAsk : Ok.ok (@Comp.softAsk Map _) := fun l _ src _ ned _ x _ => K
         cases h3 : HoonMap.get s.soft p.o with
         | none => rw [h3] at e; exact nomatch e
         | some c => rw [h3] at e; cases e; exact ⟨rfl, trivial⟩
+
+/-- A raw step of `CMS` that maps an `Option` read from the state and leaves the `Gen` part as it was. -/
+theorem Keeps.of_g_map {α β : Type} [Ok β] {x : GenSf Map → Option α} {f : GenSf Map → α → β × GenSf Map}
+    (hg : ∀ s c, (f s c).2.g = s.g) (hb : ∀ s c, Ok.ok (f s c).1) :
+    Keeps (fun s : GenSf Map => NoSubB s.g.blocks) (fun s => (x s).map (f s)) :=
+  Keeps.of_g fun s a s' e => by
+    cases hx : x s with
+    | none => rw [hx] at e; exact nomatch e
+    | some c =>
+      rw [hx] at e
+      have e' : f s c = (a, s') := Option.some.inj e
+      have h1 := hg s c; have h2 := hb s c
+      rw [e'] at h1 h2; exact ⟨h1, h2⟩
 
 theorem ok_softName : Ok.ok (@Comp.softName Map _) := fun p _ => by
   unfold softName
