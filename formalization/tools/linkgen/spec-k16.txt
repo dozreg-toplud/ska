@@ -17,7 +17,7 @@
 # The walk (the trap `|-` at 3342): `[fol [nomm [hot [~ [gbat [[b [ls [jh cache]]] ctx]]]]]]`, `nomm` at 6, `cache` at
 # 1015; `hot` holds the gate's ENTRY sample (`c0N`, fixed).  Model `inlWalkN` with `hot := fun _ => false`.
 # (track PS) The sample of the gate `hot` is the bunt of `c=bell`, `[[| ~] 0 0]`, a CONSTANT that the bell knows
-# (`K.lit`): written out.  With a variable `hc0` there the script closed its goals and the kernel refused the
+# (`K.lit`): written out (four variables fixed at their values: the template reads no literal).  With a variable `hc0` there the script closed its goals and the kernel refused the
 # theorem at its end (`den_lit (Eq.refl hc0)`: `den_fit` leaves the comparison to the kernel).
 's6/inlined/$/^1/$': dict(model='inlWalkN', partial=True, imports=['lemmas.Link.Mold.Inlined', 'lemmas.Link.Drv.InlinedN', 'lemmas.Link.L2Test'],
     call='inlWalkN (fun _ => false) (inlCallsF cm cf) rec nomm cache',
@@ -36,8 +36,10 @@
           '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))',
           '(hcalls : callsN = FinMap.toNoun (fun e => FinMap.setNoun (cf e)) cm)'],
     assume=['(hrec : ∀ (cb : Bell) (c1 : CacheX) (r1 : Nomm × CacheX), rec cb c1 = some r1 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/inlined/$} (C (C cb.toNoun (C (C codeN (C jetsN callsN)) (C jhN (Frame.cacheNoun c1)))) ctx)) {row:s6/inlined/$} = some (Tone.zero (C r1.1.toNoun (Frame.cacheNoun r1.2))))'],
-    trap=dict(of='s6/inlined/$', name='walk', res='[nomm cachex]', vars=[('nomm', 'nomm'), ('cache', 'cachex')],
-              subj='C {fol} (C {nomm} (C (C {row:s6/inlined/$/^0/$} (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C nN (C {row:s6/inlined/$} (C (C bN (C (C codeN (C jetsN callsN)) (C jhN c0N))) {ctx}))))) (C nN (C {row:s6/inlined/$} (C (C bN (C (C codeN (C jetsN callsN)) (C jhN {cache}))) {ctx})))))')),
+    trap=dict(of='s6/inlined/$', name='walk', res='[nomm cachex]',
+              vars=[('nomm', 'nomm'), ('cache', 'cachex'), ('hb1', '@'), ('hb0', '@'), ('hf0', '@'), ('hf1', '@')],
+              fix={'hb1': '1', 'hb0': '0', 'hf0': '0', 'hf1': '0'},
+              subj='C {fol} (C {nomm} (C (C {row:s6/inlined/$/^0/$} (C (C (C {hb1} {hb0}) (C {hf0} {hf1})) (C nN (C {row:s6/inlined/$} (C (C bN (C (C codeN (C jetsN callsN)) (C jhN c0N))) {ctx}))))) (C nN (C {row:s6/inlined/$} (C (C bN (C (C codeN (C jetsN callsN)) (C jhN {cache}))) {ctx})))))')),
 # The gate (Hoon 3323 to 3342), model `inlinedStep` at the state (`code` = `realOf L.code`, `calls` = DRV's), `rec` abstract
 # (`hrec`, the gate itself at the next depth).  The hit of `inl.cache` (3332) is opened in `open` (`hg`); the code noun
 # is `Frame.codeNoun fl L.code` (`inl_gotCode_l2`); the product is written out (`renc`): the mold `comp-cache` of
