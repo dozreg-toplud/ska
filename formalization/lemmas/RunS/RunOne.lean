@@ -168,7 +168,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
               (⟨[], [Pole.imm k sa.g.re], Termin.don sa.g.re⟩ : Blob) (fun x hx => Or.inl (by
                 simp [Opt.poleRegs, Opt.finRegs] at hx; omega)))
             ⟨FamG.ofSureFree kk.1 (fun x hx => by cases hx), kk.2.1⟩, Names.emitRe hok hok1 rfl (fun _ => rfl) rfl (Nat.le_refl _) _
-              (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs] at hx; omega)), fun h => ChainN.ofSame h rfl, fun h => (BlkShape.same (s' := reS sa) h rfl).emitEnd hok1.toLab _ _ rfl (hp := by px_fresh hok), by cel_keep, by par_keep, by cel_new⟩, ?_, hG0 _ _⟩
+              (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs] at hx; omega)), fun h => ChainN.ofSame h rfl, fun h => (BlkShape.same (s' := reS sa) h rfl).emitEnd hok1.toLab _ _ rfl (hp := by px_fresh hok) (hfr := by def_new hok), by cel_keep, by par_keep, by cel_new⟩, ?_, hG0 _ _⟩
     · intro o ho
       rw [get_unpM_emitS]
       show (if o = sa.g.bo then _ else _) = _

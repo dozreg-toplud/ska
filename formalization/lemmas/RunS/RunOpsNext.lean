@@ -610,6 +610,9 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (jmpOK_nil rfl (par_nil_of_unp ⟨bt, hbt, hpt⟩))) _ ?_ ?_ ?_ ?_
       (hp := fun d hd => by simp [Opt.blockDefs, Opt.aliasDst] at hd; rw [hd]; exact hpc)
       (hcl := by intro x hx; simp [finTargets, jmp0] at hx; rw [hx]; exact G1.cel.thC.same rfl)
+      (hfr := (G1.defFresh.same (s' := reS s1) rfl).sub (fun x hx => by
+        have e : x = pro := by simpa [Opt.blockDefs, Opt.aliasDst] using hx
+        rw [e]; exact hpm))
     · intro x hx
       simp [finTargets, jmp0] at hx
       rw [hx]; exact ht
@@ -1012,6 +1015,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have e2b : (forlS s1 r o).g.bo = s1.g.bo + 3 := rfl
   have X12 : CallExt s1 (forlS s1 r o) region := forlS_ext hok1 region r o ht hst hr
     (par_nil_of_unp ⟨bt, hbt, hpt⟩) hrc G1.cel.thC
+    (G1.defFresh.sub (fun x hx => by rw [List.mem_singleton.1 hx]; exact hpm))
   have hok2 := X12.ok
   have X0 : CallExt s1 (emitS (reS (forlS s1 r o)) ⟨[], [], Termin.clq (forlS s1 r o).g.re
       (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩) region := by
@@ -1576,6 +1580,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have e2b : (forlS s1 r o).g.bo = s1.g.bo + 3 := rfl
   have X12 : CallExt s1 (forlS s1 r o) region := forlS_ext hok1 region r o ht hst1 hr
     (par_nil_of_unp ⟨bt, hbt, hpt⟩) hrc G1.cel.thC
+    (G1.defFresh.sub (fun x hx => by rw [List.mem_singleton.1 hx]; exact hpm))
   have hok2 := X12.ok
   have X13 : CallExt s1 (emitS (forlS s1 r o) ⟨[], [], Termin.eqq sa.g.re (sa.g.re + 1) (jmp0 (s1.g.bo + 1))
       (jmp0 (s1.g.bo + 2))⟩) region := by

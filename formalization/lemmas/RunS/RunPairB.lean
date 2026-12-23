@@ -91,10 +91,11 @@ theorem CallExt.emit {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 r
     (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s2.g.re)
     (hnb : ∀ t ∈ finTargets b.fin, HoonMap.get s2.soft t = none) (hNew : NewOK s2 b := by blk_new)
     (hc : BodyCel s2 b.body := by ops_cel) (hp : NoPx s2.g.cond (Opt.blockDefs b) := by no_px)
-    (ho : OpsCel b.body := by ops_celO) (hcl : ∀ t ∈ finTargets b.fin, CelLab s2 t := by cel_tgt) :
+    (ho : OpsCel b.body := by ops_celO) (hcl : ∀ t ∈ finTargets b.fin, CelLab s2 t := by cel_tgt)
+    (hon : BlkOnceB b := by once_blk) (hfr : DefFresh s2 (Opt.blockDefs b) := by def_fresh) :
     CallExt s1 (emitS s2 b) region where
   ok := StOK_emit X.ok b hb hd hu hnb
-  shape := fun h => (X.shape h).emitS X.ok.toLab (NewOK.emitS hNew hb _) hcl hc hp ho
+  shape := fun h => (X.shape h).emitS X.ok.toLab (NewOK.emitS hNew hb _) hcl hc hp ho (hon := hon) (hfr := hfr)
   celKeep := X.celKeep.trans (CelKeep.emitS s2 b) X.bo_le
   parKeep := X.parKeep.trans (ParKeep.emitS s2 b) X.bo_le
   bo_le := Nat.le_succ_of_le X.bo_le

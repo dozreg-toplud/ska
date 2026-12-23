@@ -10,6 +10,7 @@ import lemmas.RunS.RunBondEnt
 import lemmas.RunS.RunRecSplit
 import lemmas.RunS.RunFamSplit
 import lemmas.RunS.RunNamesSplit
+import lemmas.RunS.RunOnceFront
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -478,6 +479,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have hSh12 : BlkShape s1 → BlkShape s2 := fun hS =>
     split_shape (nex := ⟨laz, th⟩) h1 hok (by obtain ⟨b, hb, _⟩ := G.th_blk; exact unpM_lt hok (by rw [hb]; rfl))
       G.th_args (par_nil_of_unp G.th_blk) hS G.ncond so2 G.cel frame2
+      (split_rawOnce (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1 hS.once)
   have KCS := split_celKeep h1 hok
   have PKS := split_parKeep h1 hok
   -- (ENT-REG-OLD) of a half: an entry of a half at an old block is at the block of an entry of the need, with

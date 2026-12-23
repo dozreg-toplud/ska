@@ -277,7 +277,7 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       RunEqA ans gul env code sup (Nomm.n4 p) CGoalL.done s1 sb nex ∧ Ents E sb nex.laz := by
   have X0 : CallExt s1 (emitS (reS (reS s1))
       ⟨[], [Pole.inc (s1.g.re + 1) s1.g.re], Termin.don s1.g.re⟩) region := by
-    refine ((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
+    refine ((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok) (hfr := by def_new hok)
     · intro t ht; simp [finTargets] at ht
     · intro x hx
       simp [Opt.blockDefs, Opt.aliasDst] at hx
@@ -562,7 +562,7 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         intro t ht; simp [finTargets] at ht
         rcases ht with rfl | rfl
         · exact hzc
-        · exact hoc) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok)
+        · exact hoc) _ ?_ ?_ ?_ ?_ (hp := by px_fresh hok) (hfr := by def_new hok)
     · intro t ht
       simp [finTargets] at ht
       rcases ht with rfl | rfl <;> assumption
@@ -770,8 +770,13 @@ theorem fiveS_keep {s1 : GenSf TM} (hok : StOK s1) {x : Nat} (h : NoDef s1 x)
 
 theorem fiveS_ext {s1 : GenSf TM} (hok : StOK s1) (region : List Nat) : CallExt s1 (fiveS s1) region := by
   have hokA : StOK (reS (reS s1)) := StOK_re (StOK_re hok)
-  refine (((((CallExt.refl hok region).re.re).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hokA)).emit _ ?_ ?_ ?_ ?_
-    (hp := by px_fresh hokA)).emit
+  refine (((((CallExt.refl hok region).re.re).re.re).emit _ ?_ ?_ ?_ ?_ (hp := by px_fresh hokA)
+    (hfr := by def_new hokA)).emit _ ?_ ?_ ?_ ?_
+    (hp := by px_fresh hokA)
+    (hfr := ((DefFresh.same (s' := reS (reS (reS (reS s1))))
+        (hokA.defFresh (l := [(reS (reS s1)).g.re + 1]) (by simp)) rfl).emitS
+      (by intro r hr; rw [List.mem_singleton.1 hr]; simp [Opt.blockDefs, Opt.aliasDst])).sub
+      (fun r hr => by simpa [Opt.blockDefs, Opt.aliasDst] using hr))).emit
     (hNew := newOK_two (z := jmp0 s1.g.bo) (o := jmp0 (s1.g.bo + 1)) List.nodup_nil rfl rfl rfl
       ((NoPar.self _ _ rfl).emitS (by show s1.g.bo < s1.g.bo + 1; omega) _) (NoPar.self _ _ rfl))
     (hcl := by

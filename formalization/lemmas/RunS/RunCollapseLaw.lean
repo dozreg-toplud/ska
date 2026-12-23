@@ -241,7 +241,8 @@ structure HeadOK (s s3 : GenSf TM) (th : Nat) (Kh : List Pole) : Prop where
 theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {gp : Gen TM}
     (hp : Prep (fun x => if x = th then Kh else []) s.g gp)
     (hK : ∀ p ∈ Kh, ∀ x ∈ Opt.poleRegs p, x < gp.re ∧ HoonMap.get s.g.cond x = none)
-    (hpl : Kh = [] ∨ Own s th) (hnb : HoonMap.get s.soft th = none) (hKc : OpsCel Kh) (hcl : CelLab s th) :
+    (hpl : Kh = [] ∨ Own s th) (hnb : HoonMap.get s.soft th = none) (hKc : OpsCel Kh) (hcl : CelLab s th)
+    (hKn : (opDsts Kh).Nodup) (hKf : DefFresh s (opDsts Kh)) :
     HeadOK s ⟨gp, s.soft, s.sofp⟩ th Kh := by
   have hK1 : ∀ o, ∀ p ∈ (fun x => if x = th then Kh else []) o, ∀ x ∈ Opt.poleRegs p,
       x < gp.re ∧ HoonMap.get s.g.cond x = none := by
@@ -267,7 +268,10 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
         show (if o = th then Kh else []) = [] ∨ CelLab s o
         by_cases ho : o = th
         · subst ho; exact Or.inr hcl
-        · rw [if_neg ho]; exact Or.inl rfl),
+        · rw [if_neg ho]; exact Or.inl rfl)
+      (hS.once.ofPrep1 hp rfl th (fun o ho => if_neg ho)
+        (by show (opDsts (if th = th then Kh else [])).Nodup; rw [if_pos rfl]; exact hKn)
+        (by show DefFresh s (opDsts (if th = th then Kh else [])); rw [if_pos rfl]; exact hKf)),
     CelKeep.prep (s' := ⟨gp, s.soft, s.sofp⟩) (K := fun x => if x = th then Kh else [])
       (fun o => by rw [hp.blocks]) (fun o _ => by
         show OpsCel (if o = th then Kh else [])
@@ -450,6 +454,12 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
     { fam := hF
       names := hNm
       shape := fun hS => (H.shape hS).wkS H.ok hwk rfl rfl rfl hLc
+        (DefFresh.of_noDef fun x hx => ⟨hLN x hx, by
+          rw [H.cond]
+          rw [eL] at hx
+          rcases List.mem_cons.1 hx with rfl | hx
+          · exact hrn.elim (cond_none_of_ge hok) (fun h => hG.ncond _ (mem_lazyRegs.2 (Or.inl h)))
+          · exact hG.ncond x (hentL x hx)⟩)
       celKeep := H.celKeep.trans (hwk.celKeep rfl) H.bo_le
       parKeep := H.parKeep.trans (hwk.parKeep rfl) H.bo_le
       entReg := EntReg.ofSure _ _ _
@@ -1162,7 +1172,9 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
       cases hl : noLax ned0 with
       | true => exact Or.inl (hlopLax hl)
       | false => exact Or.inr (hG.own.th hl)) hG.th_soft (OpsCel.of_noSplit (sureRequireLook_noSplit e1s))
-    hG.cel.thC
+    hG.cel.thC (sureRequireLook_once e1s hnd0 hlt0).1
+    (DefFresh.of_either hok fun x hx => ((sureRequireLook_once e1s hnd0 hlt0).2 x hx).1.elim
+      (fun h => Or.inr ⟨hG.once x (hin0 x h), hG.ncond x (hin0 x h)⟩) (fun h => Or.inl h.1))
   have hd2 : g2.drop = false := H2.ok.nodrop
   have hKdOf : ∀ r, (r ∈ flattenNeed nedSure ∨ s.g.re ≤ r) → ∀ p ∈ lop, ∀ d, Opt.aliasDst p = some d →
       d ∈ flattenNeed ned0 ∧ d ≠ r := by
@@ -1254,10 +1266,23 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
       rcases regs_laxWhole r0 g0 r0 hh t p (List.mem_of_mem_tail hp') x hx with rfl | h
       · simp [flattenNeed]
       · exact h
+    have eKd : opDsts (laxWholeOps r0 g0 r0 hh t).tail = g0 :: (flattenNeed hh ++ flattenNeed t) :=
+      congrArg (fun l => g0 :: l) (opDsts_imms (fun _ => A 0) (flattenNeed hh ++ flattenNeed t))
+    have hKin : ∀ x ∈ opDsts (laxWholeOps r0 g0 r0 hh t).tail, x ∈ flattenNeed (Need.lax g0 r0 hh t) :=
+      fun x hx => by
+        rw [eKd] at hx
+        simp only [flattenNeed, List.mem_cons] at hx ⊢
+        exact hx.elim Or.inl (fun h' => Or.inr (Or.inr h'))
     have H3 : HeadOK s ⟨g3, s.soft, s.sofp⟩ th (laxWholeOps r0 g0 r0 hh t).tail :=
       HeadOK.prep hok P3 (fun p hp x hx => ⟨by have := hlt0 x (hKreg p hp x hx); have := P3.re_le; omega,
         hG.ncond x (hin0 x (hKreg p hp x hx))⟩) (Or.inr (hG.own.th (by simp [noLax]))) hG.th_soft
         (OpsCel.of_noSplit (fun p hp => laxWholeOps_noSplit _ _ _ _ _ p (List.mem_of_mem_tail hp))) hG.cel.thC
+        (by
+          rw [eKd]
+          have h2 : (g0 :: r0 :: (flattenNeed hh ++ flattenNeed t)).Nodup := hnd0
+          simp only [List.nodup_cons, List.mem_cons, not_or] at h2 ⊢
+          exact ⟨h2.1.2, h2.2.2⟩)
+        (DefFresh.of_noDef fun x hx => ⟨hG.once x (hin0 x (hKin x hx)), hG.ncond x (hin0 x (hKin x hx))⟩)
     have hKd : ∀ p ∈ (laxWholeOps r0 g0 r0 hh t).tail, ∀ d, Opt.aliasDst p = some d →
         d ∈ flattenNeed (Need.lax g0 r0 hh t) ∧ d ≠ r0 := by
       intro p hp d hd
