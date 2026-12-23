@@ -1,6 +1,7 @@
 import lemmas.RunS.RunHintDyn
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `[%11 [tag h] q]` without a frame, with a hint formula that may crash
 
@@ -269,7 +270,7 @@ theorem drop_coreF (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         refine ⟨Nat.lt_of_lt_of_le hlt Pq.re_le, fun l hl => ?_⟩
         rcases List.mem_cons.1 hl with rfl | hl
         · intro hx; have := (Pq.regs r hx).1; omega
-        · exact hne l hl⟩
+        · exact hne l hl, by wold_good⟩
     have hN1 : NeedsOK s1 (rs.map (·.1)) := fun l hl =>
       ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) Pq.re_le,
         fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) Pq.bo_le⟩

@@ -2,6 +2,7 @@ import lemmas.RunS.RunEpiPath
 import lemmas.RunS.RunCallN
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The direct call at `mono` `&`: the two blocks of the call and `+mono-try-call`
 

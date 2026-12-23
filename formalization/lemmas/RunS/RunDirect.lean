@@ -2,6 +2,7 @@ import lemmas.RunS.RunTwo
 import lemmas.Run.NommAWalk
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The direct call `[%2 p q [b key]]`: the ending shared by its paths, and the dropped call
 
@@ -379,7 +380,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
           rcases hl with rfl | rfl | hl
           · intro hx; rw [lazyRegs_bunt] at hx; cases hx
           · intro hx; rw [lazyRegs_ofSure] at hx; exact hlt r hx r hlt' rfl
-          · exact hne l hl⟩
+          · exact hne l hl, by wold_good⟩
       have hN3 : NeedsOK s3 (((ofSure surP, vp, fP) :: rs : List Rider).map (·.1)) := fun l hl => by
         simp only [List.map_cons, List.mem_cons] at hl
         rcases hl with rfl | hl
@@ -523,7 +524,7 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
   have hW1 : WOld w sa (rs.map (·.1)) :=
     ⟨hW.store, fun e he => ⟨(hW.frames e he).1, fun r hr =>
-      ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
+      ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
   have hFr : ∀ e ∈ w.frames, ∀ r ∈ flattenNeed e.sur.ned, r < sa.g.re := fun e he r hr =>
     ((hW.frames e he).2 r hr).1
   obtain ⟨fP, hE1⟩ := RUN w subj rs n f hW1 hN hRA' hO.pred hFp hFq hfol

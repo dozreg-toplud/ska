@@ -3,6 +3,7 @@ import lemmas.RunS.RunBornCut
 import lemmas.RunS.RunRecW
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (BORN): the soft call is born, `+soft-new` and `+soft-bond` (track RN1, Opus 5.5, 2026-12-16)
 
@@ -1385,7 +1386,7 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
         rw [← fillOwnC_all (flattenNeed subNed) ct.own m1 (softCut_regs sur bl.less subNed x 1 1 ct hct).1,
           hget m1 y hy hy])
     obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
-      (hO.args w.st bl nb x vals w.trace r n (Nat.lt_succ_self n) hnb hfit (by rw [hneed]; exact hvals) hr)
+      (hO.args w.st bl nb x vals w.trace r n (Nat.lt_succ_self n) hnb hfit (by rw [hneed]; exact hvals) hr (by wold_good))
     -- the block of the call
     have hblk0 := call_blk (s1 := s1) out pro bl pl subNed hpl hpc hsc
     rw [get_unpM_emitS, if_pos rfl] at hblk0
@@ -1438,7 +1439,7 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
         exact fillOwn_get_mem ct.own m1 o ho (softCut_own_nodup sur bl.less subNed x 1 1 ct hct hnd))
     rw [hS, Option.bind_some]
     obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
-      (hO.soft w.st bl nb (needToOrd subNed) x S w.trace r n (by omega) hnb hneed hfit hreb hr)
+      (hO.soft w.st bl nb (needToOrd subNed) x S w.trace r n (by omega) hnb hneed hfit hreb hr (by wold_good))
     rw [hcall, Option.bind_some]
     rcases blur_cases hbl with ⟨v, rfl, rfl⟩ | ⟨v, rfl, rfl⟩ | ⟨t, t', rfl, rfl⟩
     · exact hcont _ hFl v

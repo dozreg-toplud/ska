@@ -139,6 +139,7 @@ is the totality track's, with its `SoftMid`, whose hypotheses these are). -/
 def SoftRum : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM) (g3 : Comp.Gen TM),
+    EnvStat env (sndOf code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
     runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
     collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
@@ -161,9 +162,9 @@ def PesFlat : Prop :=
 the totality track's three open steps and the two statements above. -/
 theorem memberQ_pois (hW : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) (hSR : SoftRum)
     (hPF : PesFlat) : MemberQ (fun _ s => ∃ W, PoisAnn (HoonMap.get s.blocks) W) := by
-  intro env code b nm keep was prev out hso hh hc hx hprev hmem
+  intro env code b nm keep was prev out hes hno hso hh hc hx hprev hmem
   obtain ⟨nex0, s10, hw⟩ := memberDone_walk hmem
-  have hpre := hW env (sndOf code) nm nex0 s10 (sndOK_sndOf code) hso hh hc hx hw
+  have hpre := hW env code nm nex0 s10 hes hno hso hh hc hx hw
   cases hbl : b.less with
   | void =>
     unfold memberDone at hmem
@@ -176,10 +177,10 @@ theorem memberQ_pois (hW : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMi
     cases hrun
     obtain ⟨pes, hfin, hpes⟩ := memberDone_str hbl hres hmem
     obtain ⟨s3, g3, g4, h3, hs, h4, h5⟩ := finishS_parts hfin
-    have M3 := hC env code nm nex0 s10 cape nedF g2 s3 hso hh hc hx hw hpre hcol h3
-    have M4 := hS env code nm nex0 s10 cape nedF g2 s3 g3 hso hh hc hx hw hpre hcol h3 M3 hs
+    have M3 := hC env code nm nex0 s10 cape nedF g2 s3 hes hno hso hh hc hx hw hpre hcol h3
+    have M4 := hS env code nm nex0 s10 cape nedF g2 s3 g3 hes hno hso hh hc hx hw hpre hcol h3 M3 hs
     have M5 := bakeMid g3 g4 nex0.th.there nedF (Sock.mk cape dat) bak M4 hbak h4
-    obtain ⟨R, hR⟩ := hSR env code nm nex0 s10 cape nedF g2 s3 g3 hso hh hc hx hw hpre hcol h3 M3
+    obtain ⟨R, hR⟩ := hSR env code nm nex0 s10 cape nedF g2 s3 g3 hes hno hso hh hc hx hw hpre hcol h3 M3
       (coerce_some hpre ho h3) hs
     have F4 : FlatMid g3 nex0.th.there (flattenNeed nedF) (fun _ => []) := flatMid_of_rum hR
     obtain ⟨be, hbe, -⟩ := M4.ent

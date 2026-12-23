@@ -1,6 +1,7 @@
 import lemmas.RunS.RunKern
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The cut of a noun for a soft call, against `+sure-require-look` and `+soft-ask` (track RN1, 2026-12-15)
 

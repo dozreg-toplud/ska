@@ -2,6 +2,7 @@ import lemmas.RunS.RunHintStat
 import lemmas.RunS.RunPairGoal
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `[%11 [tag h] q]` with a tag that keeps a frame
 
@@ -238,7 +239,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
             · intro hx
               rw [lazyRegs_ofSure] at hx
               have := rT r hx; omega
-            · exact a2 l (List.mem_cons_of_mem _ hl)⟩⟩
+            · exact a2 l (List.mem_cons_of_mem _ hl)⟩, by wold_good⟩
         have hNb : NeedsOK (reS sa) (((ofSure (lazyReg sa.g.re), c, fP) :: rs : List Rider).map (·.1)) :=
           fun l hl => by
             simp only [List.map_cons, List.mem_cons] at hl
@@ -286,7 +287,8 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
             cases hs : stopTag tag <;> simp [execPole, localPole, hs, popTrace])
           (fun m hm => by
             cases hs : stopTag tag <;> simp [execPole, localPole, hs, hm])
-          hWb hNb hRAb hLAb hO.pred ⟨hFh.2, hF.2⟩ hHb hRDb hSq
+          hWb (by split <;> first | exact traceG_stop ‹_› hWb.good | exact hWb.good) hNb hRAb hLAb hO.pred
+          ⟨hFh.2, hF.2⟩ hHb hRDb hSq
         have hT2 : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
             RunSpec.blur (RunS (gul := gul) w s5 (jmp0 prol) (about subj prol nb.laz fc ++
               riders prol ((ofSure (lazyReg sa.g.re), c, fP) :: rs))) := hT'

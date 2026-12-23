@@ -2,6 +2,7 @@ import lemmas.RunS.RunSoftDone
 import lemmas.RunS.SoftBlocks
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `softRecord`: phase I of the fold of `+soft-done`
 
@@ -369,7 +370,8 @@ theorem cls_lawRUNP_done_rec (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
     (hfr : ∀ q ∈ w.frames, HoonMap.get s0.sofp q.o = none)
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f) = true)
-    (hH1 : DoneOK env.need w s1 nex.th (about subj nex.th.there nex.laz f)) :
+    (hH1 : DoneOK env.need w s1 nex.th (about subj nex.th.there nex.laz f))
+    (hGt : traceG w.trace := by wold_good) :
     blur (Run (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f)) =
       blur (nommA libT gul ans fuel w.trace subj nm) := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by

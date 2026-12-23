@@ -106,6 +106,10 @@ variable {σ : Type}
 variable {ans : CallAns}
 variable {gul : Noun}
 
+section blurGen
+
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
+
 /-- **The nomms whose every case of `$` is proved**, for the analysis `env`, in the mode `mono`, compiled under
 `sup`.  One constructor per proved case.  The second index `sf` says whether the soft direct call (`ClsG.soft`,
 since 2026-12-16, Opus) may occur: its proof runs the subject part toward a need with an entry at a soft label,
@@ -513,9 +517,9 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     exact fun hm => law_hintDrop (gul := gul) env snd code _ _ _ _ body hE ht hs (ihh hS hm) (ihq hS hm)
   | meanMono _ _ _ _ _ => exact fun hm => by cases hm
   | meanKonst n hk _ _ ihp ihq =>
-    exact fun hm => law_meanKonst (gul := gul) env snd code hen _ _ _ _ _ _ n hE hk (ihp hS hm) (ihq hS hm)
+    exact fun hm => law_meanKonst (gul := gul) env snd code hen hc _ _ _ _ _ _ n hE hk (ihp hS hm) (ihq hS hm)
   | meanSound bNed hk hbn hs _ _ ihp ihq =>
-    exact fun hm => law_meanDefer_sound (gul := gul) env snd code hen _ _ _ _ _ _ bNed hE hk hbn hs (ihp hS hm) (ihq hS hm)
+    exact fun hm => law_meanDefer_sound (gul := gul) env snd code hen hc _ _ _ _ _ _ bNed hE hk hbn hs (ihp hS hm) (ihq hS hm)
   | meanSoft bNed hk hbn hs htc hvoid _ _ ihp ihq =>
     exact fun hm => law_meanDefer_soft (gul := gul) env snd code hen _ _ _ _ _ _ bNed hE (hS rfl).1 hk hbn hs hc htc hvoid
       (ihp hS hm) (ihq hS hm)
@@ -575,7 +579,7 @@ theorem closes_HA (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   | meanMono hk _ _ ihp ihq =>
     exact fun hm => law_meanMono_H (gul := gul) env snd code hen _ _ _ _ _ _ hE hk (ihp hm) (ihq hm)
   | meanKonst n hk _ _ ihp ihq =>
-    exact fun hm => law_meanKonst_H (gul := gul) env snd code hen _ _ _ _ _ _ n hE hk (ihp hm) (ihq hm)
+    exact fun hm => law_meanKonst_H (gul := gul) env snd code hen hc _ _ _ _ _ _ n hE hk (ihp hm) (ihq hm)
   | meanSound _ _ _ _ _ _ _ _ => exact fun hm => by cases hm
   | meanSoft _ _ _ _ _ _ _ _ _ _ => exact fun hm => by cases hm
 
@@ -748,7 +752,8 @@ theorem cls_lawRUNS0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hLA : ∀ laz ∈ goalNeeds goal, LabApart s0 laz (ridersE rs ++ w.frames))
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj) (hSup : SupOK (gul := gul) code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds :=
   law_lawRUNS (gul := gul) env snd code sup nm (closes0 env snd code hc hen hcl) s0 s1 goal region nex h hok hg
     (fun laz hl => Ents.noSoft_iff.2 (hG laz hl)) hpre w subj rs fuel f hw hA hD hLA hO ⟨hF, hSup⟩ hrd hs
@@ -773,7 +778,8 @@ theorem cls_lawRUNSP (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hLA : ∀ laz ∈ goalNeeds goal, LabApart s0 laz (ridersE rs ++ w.frames))
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj) (hSup : SupOK (gul := gul) code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds :=
   law_lawRUNS (gul := gul) env snd code sup nm (closesPA env snd code hc hen hsr hcl) s0 s1 goal region nex h hok hg hG hpre w
     subj rs fuel f hw hA hD hLA hO ⟨hF, hSup⟩ hrd hs
@@ -793,7 +799,8 @@ theorem cls_lawRUNSP_doneA (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hw : w.okS s0 [] = true)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holds :=
   cls_lawRUNSP (gul := gul) env snd code none nm hc hen hsr hcl s0 s1 CGoalL.done region nex h hok trivial
     (fun _ hl => by cases hl) hpre w subj [] fuel f hw List.Pairwise.nil (fun _ _ hr => by cases hr)
@@ -813,7 +820,8 @@ theorem cls_lawRUNS_H (env : CallEnv)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj) (hSup : SupOK (gul := gul) code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds :=
   law_lawRUNS_H (gul := gul) EntClass.noSoft env snd code sup nm (closes_HA env snd code hc hen EntClass.noSoft hcl rfl) s0 s1 goal
     region nex h hp0 hok hg hpre w subj rs fuel f hw hA hD hO ⟨hF, hSup⟩ hrd hs
@@ -833,7 +841,8 @@ theorem cls_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj) (hSup : SupOK (gul := gul) code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 :=
   law_lawRUN (gul := gul) EntClass.noSoft env snd code sup nm (closes0 env snd code hc hen hcl) s0 s1 goal region nex h hok hg
     hpre hsf w subj rs fuel f hw hA hD hO ⟨hF, hSup⟩ hrd hs
@@ -855,7 +864,8 @@ theorem cls_lawRUNP (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj) (hSup : SupOK (gul := gul) code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 :=
   law_lawRUN (gul := gul) (EntClass.piece env.need) env snd code sup nm (closesPA env snd code hc hen hsr hcl) s0 s1 goal region
     nex h hok hg hpre hsf w subj rs fuel f hw hA hD hO ⟨hF, hSup⟩ hrd hs
@@ -874,7 +884,8 @@ theorem cls_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj) (hSup : SupOK (gul := gul) code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 :=
   law_lawRUN_H (gul := gul) EntClass.noSoft env snd code sup nm (closes_HA env snd code hc hen EntClass.noSoft hcl rfl) s0 s1 goal
     region nex h hok hg hpre hsf w subj rs fuel f hw hA hD hO ⟨hF, hSup⟩ hrd hs
@@ -917,7 +928,8 @@ theorem cls_lawRUNS0_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hw : w.okS s0 [] = true)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holds :=
   cls_lawRUNS0 (gul := gul) env snd code none nm hc hen hcl s0 s1 CGoalL.done region nex h hok trivial
     (fun _ hl => by cases hl) hpre w subj [] fuel f hw List.Pairwise.nil (fun _ _ hr => by cases hr)
@@ -934,7 +946,8 @@ theorem cls_lawRUNS_H_done (env : CallEnv)
     (hw : w.okS s0 [] = true)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holds :=
   cls_lawRUNS_H (gul := gul) env snd code none nm hc hen hcl s0 s1 CGoalL.done region nex h hp0 hok trivial hpre w subj []
     fuel f hw List.Pairwise.nil (fun _ _ hr => by cases hr) hO hF (fun _ e => by cases e)
@@ -951,7 +964,8 @@ theorem cls_lawRUN_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hw : w.ok s0 [] = true)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holdsIn w s1 :=
   cls_lawRUN (gul := gul) env snd code none nm hc hen hcl s0 s1 CGoalL.done region nex h hok trivial hpre hsf w subj []
     fuel f hw List.Pairwise.nil (fun _ _ hr => by cases hr) hO hF (fun _ e => by cases e)
@@ -969,7 +983,8 @@ theorem cls_lawRUNP_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hw : w.ok s0 [] = true)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holdsIn w s1 :=
   cls_lawRUNP (gul := gul) env snd code none nm hc hen hsr hcl s0 s1 CGoalL.done region nex h hok trivial hpre hsf w subj []
     fuel f hw List.Pairwise.nil (fun _ _ hr => by cases hr) hO hF (fun _ e => by cases e)
@@ -986,7 +1001,8 @@ theorem cls_lawRUN_H_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hw : w.ok s0 [] = true)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holdsIn w s1 :=
   cls_lawRUN_H (gul := gul) env snd code none nm hc hen hcl s0 s1 CGoalL.done region nex h hok trivial hpre hsf w subj []
     fuel f hw List.Pairwise.nil (fun _ _ hr => by cases hr) hO hF (fun _ e => by cases e)
@@ -1011,7 +1027,8 @@ theorem all_lawRUNS_H (env : CallEnv)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj) (hSup : SupOK (gul := gul) code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
   exact cls_lawRUNS_H (gul := gul) env snd code sup nm hc hen (Cls.all_H nm false sup) s0 s1 goal region nex h hp0 hok hg hpre w subj
     rs fuel f hw hA hD hO hF hSup hrd hs
@@ -1030,7 +1047,8 @@ theorem all_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj) (hSup : SupOK (gul := gul) code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 := by
   exact cls_lawRUN_H (gul := gul) env snd code sup nm hc hen (Cls.all_H nm false sup) s0 s1 goal region nex h hok hg hpre hsf w subj
     rs fuel f hw hA hD hO hF hSup hrd hs
@@ -1047,7 +1065,8 @@ theorem all_lawRUNS_H_done (env : CallEnv)
     (hw : w.okS s0 [] = true)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holds := by
   exact cls_lawRUNS_H_done (gul := gul) env snd code nm hc hen (Cls.all_H nm false none) s0 s1 region nex h hp0 hok hpre w subj fuel
     f hw hO hF hs
@@ -1064,10 +1083,13 @@ theorem all_lawRUN_H_doneA (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hw : w.ok s0 [] = true)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holdsIn w s1 := by
   exact cls_lawRUN_H_done (gul := gul) env snd code nm hc hen (Cls.all_H nm false none) s0 s1 region nex h hok hpre hsf w subj fuel
     f hw hO hF hs
+
+end blurGen
 
 /-! ## The roots at the answers of the reference, under their names -/
 

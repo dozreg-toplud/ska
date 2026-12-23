@@ -4,6 +4,7 @@ import lemmas.RunS.RunChain
 import lemmas.RunS.RunFamDef
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) in the form the induction over `+run` needs, for goals without a need (track RN1, 2026-12-10)
 
@@ -92,11 +93,26 @@ entries are below `bo-gen`. -/
 def NeedsOK (s : GenSf TM) (ls : List (Lazy LS)) : Prop :=
   ∀ l ∈ ls, (∀ r ∈ lazyRegs l, r < s.g.re) ∧ ∀ q ∈ entries (A 0) l whole, q.o < s.g.bo
 
+/-- Fills the field `good` of `WOld`: `trivial` at the coarse instance, else the field of a `WOld` at hand. -/
+syntax "wold_good" : tactic
+
 /-- `World.old`: the store gives values only below `re-gen`, and every request of another frame is at a block
 below `bo-gen`, on registers below `re-gen` that no need of `ls` names. -/
 structure WOld (w : World σ) (s : GenSf TM) (ls : List (Lazy LS)) : Prop where
   store : ∀ k x, HoonMap.get w.store k = some x → k < s.g.re
   frames : ∀ q ∈ w.frames, q.o < s.g.bo ∧ ∀ r ∈ flattenNeed q.sur.ned, r < s.g.re ∧ ∀ l ∈ ls, r ∉ lazyRegs l
+  /-- the trace of the world is one at which the oracle is asked to be right (the set of the class `BlurAt`;
+  every trace at the coarse instance).  Filled by `wold_good` where a `WOld` of a world with the same trace is at
+  hand. -/
+  good : traceG w.trace := by wold_good
+
+macro_rules
+  | `(tactic| wold_good) =>
+    `(tactic| first
+      | exact trivial
+      | assumption
+      | exact WOld.good (by assumption)
+      | (dsimp only; first | assumption | exact WOld.good (by assumption)))
 
 /-- A goal without a need: `%done` or `%pick`. -/
 def Flat : CGoalL LS → Prop

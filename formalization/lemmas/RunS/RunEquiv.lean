@@ -2,6 +2,7 @@ import lemmas.RunS.RunPrep
 import lemmas.RunS.RunSixPre
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # Requests up to order; the hop law and the ops law in rider form (track RN1, 2026-12-10)
 

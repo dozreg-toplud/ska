@@ -2,6 +2,7 @@ import lemmas.RunS.RunSoftLeaves
 import lemmas.RunS.RunFamDef
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The rest of `S1Pre` at the state that `+run` hands back (track RN1, thirty-first run, Fable 5.2, 2026-12-20)
 

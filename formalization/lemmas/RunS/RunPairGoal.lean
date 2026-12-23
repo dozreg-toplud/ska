@@ -1,6 +1,7 @@
 import lemmas.RunS.RunPair
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The ending of a pair toward a goal with entries
 
@@ -310,7 +311,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < s1.g.re := fun l hl => (hN l hl).1
     -- the last step
     have hW6 : WOld w s6 (nexSub.laz :: nexFol.laz :: rs.map (·.1)) := by
-      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_, by wold_good⟩
       obtain ⟨hyo, hyr⟩ := hW.frames y hy
       refine ⟨by omega, fun x hx => ?_⟩
       obtain ⟨hx0, hxl⟩ := hyr x hx
@@ -346,7 +347,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       · rw [hx]; exact ridesOn_of_rides env.cod p nexFol.laz subj hride
       · exact hR x hx
     have hW5 : WOld w s5 (ofSure surP :: ((nexFol.laz, subj, fc) :: rs).map (·.1)) := by
-      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_, by wold_good⟩
       obtain ⟨hyo, hyr⟩ := hW.frames y hy
       refine ⟨by omega, fun x hx => ?_⟩
       obtain ⟨hx0, hxl⟩ := hyr x hx

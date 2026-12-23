@@ -3,6 +3,7 @@ import lemmas.RunS.RunBornCut
 import lemmas.RunS.RunMeet
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # RUN-S: the block of a bond when a soft entry is taken apart (track RN1, Fable 5.2, 2026-12-16)
 

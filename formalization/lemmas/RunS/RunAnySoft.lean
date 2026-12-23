@@ -1,6 +1,7 @@
 import lemmas.RunS.RunClose
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-!
 # The laws at `mono` `|` at the slot `AnySoft` (the fortieth Fable run, 2026-12-22)

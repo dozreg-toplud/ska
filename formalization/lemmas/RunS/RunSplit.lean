@@ -3,6 +3,7 @@ import lemmas.RunS.RunHintStep
 import lemmas.RunS.RunHintCore
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The entry of a block whose need `+split-need` takes apart (track RN1, 2026-12-16) (Fable)
 

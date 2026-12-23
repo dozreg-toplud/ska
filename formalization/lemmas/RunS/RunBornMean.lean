@@ -2,6 +2,7 @@ import lemmas.RunS.RunBornTail
 import lemmas.RunS.RunBlurTrace
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (BORN-MEAN): the soft call of kind `%mean` is born (SPEC-CASES 6.13; Hoon lines 4329 to 4336)
 
@@ -345,7 +346,9 @@ the riders write registers apart.  (`born_kont` of `RunBorn.lean` without the re
 theorem born_kont2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     (hout : ∃ b, HoonMap.get (unpM s1.g) out = some b ∧ b.par = []) (hso : HoonMap.get s1.soft out = none)
     (w : World σ) (rs : List Rider) (hRA' : RidersApart rs)
-    (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1))) (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
+    (hWf : ∀ q ∈ w.frames, q.o < s1.g.bo ∧
+      ∀ r ∈ flattenNeed q.sur.ned, r < s1.g.re ∧ ∀ l ∈ rs.map (·.1), r ∉ lazyRegs l)
+    (hN : NeedsOK s1 (rs.map (·.1))) (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
     (subNed : Need) (F : Regs → Regs) (hF : Loc (fun y => y ∈ flattenNeed subNed) F)
     (hdis : ∀ r ∈ rs, ∀ y ∈ lazyRegs r.1, y ∉ flattenNeed subNed)
     (t : Nat) (m1 : Regs) (hm1 : fills w.store (ridersS t rs) = some m1) :
@@ -387,7 +390,7 @@ theorem born_kont2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
       rcases List.mem_append.1 he with he | he
       · obtain ⟨r, hr, hreg⟩ := ridersE_regs he
         exact (hN r.1 (List.mem_map.2 ⟨r, hr, rfl⟩)).1 y (hreg y hy)
-      · exact ((hW.frames e he).2 y hy).1)
+      · exact ((hWf e he).2 y hy).1)
   rw [show ridersE rs = [] ++ ridersE rs from rfl]
   refine stepA.trans ?_
   refine RunS_reqEq _ _ (riders_split _ rs hRA').symm ?_
@@ -466,7 +469,7 @@ theorem born_law2C {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
         RunS (gul := gul) { w with store := F w.store, trace := fr :: w.trace } s1 (jmp0 out) (riders out rs) := by
     intro F hFl fr
     rw [born_out hok _ _ region X out hob w x fP subNed rs hE w.st (F m1) (fr :: w.trace)]
-    have e := born_kont2 (gul := gul) hok out hout hso { w with trace := fr :: w.trace } rs hRA' ⟨hW.store, hW.frames⟩ hN hH
+    have e := born_kont2 (gul := gul) hok out hout hso { w with trace := fr :: w.trace } rs hRA' hW.frames hN hH
       subNed F hFl hdis (s1.g.bo + 3) m1 hm1
     have e' : RunS (gul := gul) { w with st := w.st, store := F m1, trace := fr :: w.trace } s1 (jmp0 out) (ridersE rs) =
         RunS (gul := gul) { w with store := F w.store, trace := fr :: w.trace } s1 (jmp0 out) (riders out rs) := e

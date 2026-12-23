@@ -2,6 +2,7 @@ import lemmas.RunS.SoftKeeps
 import lemmas.RunS.RunBase
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # Statics of `+soft-done` for the finish track, part 2: the blocks and the targets of the terminators
 

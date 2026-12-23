@@ -5,6 +5,7 @@ import lemmas.RunS.RunMeetLax
 import lemmas.RunS.RunBornMean
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (SOFT-RET): what `+soft-emit` of an open call needs in order to return (track RN1, run forty-one, Fable 5.2, 2026-12-22)
 

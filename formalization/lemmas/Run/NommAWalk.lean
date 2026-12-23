@@ -5,6 +5,7 @@ import lemmas.Ska.NommAgree
 import lemmas.Ska.MinkTrace
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The reference over answers (`nommA`): what the walk of (RUN) takes of it
 
@@ -219,11 +220,11 @@ theorem nommA_fol (code : Bell → Option Nomm) (ans : CallAns) {q : Nomm} (hsf 
     | two v => exact hk.elim
 
 /-- Two traces that are the same up to the content of mean frames. -/
-def BlurEq (t t' : Trace) : Prop := t.map blurFrame = t'.map blurFrame
+def BlurEq (t t' : Trace) : Prop := t.map blurT = t'.map blurT
 
-theorem BlurEq.cons {f f' : Frame} {t t' : Trace} (hf : blurFrame f = blurFrame f') (h : BlurEq t t') :
+theorem BlurEq.cons {f f' : Frame} {t t' : Trace} (hf : blurT f = blurT f') (h : BlurEq t t') :
     BlurEq (f :: t) (f' :: t') := by
-  show (f :: t).map blurFrame = (f' :: t').map blurFrame
+  show (f :: t).map blurT = (f' :: t').map blurT
   rw [List.map_cons, List.map_cons, hf, h]
 
 theorem BlurEq.ite {c : Prop} [Decidable c] {f : Frame} {t t' : Trace} (h : BlurEq t t') :
@@ -255,7 +256,7 @@ theorem nommStepA_prod (code : Bell → Option Nomm) {ask : Trace → Noun → B
       ∃ M, ∀ k, M ≤ k → nommF libT gul code k t' s nm = some (Tone.zero v))
     (hm : ∀ t t' u f v, BlurEq t t' → mk t u f = some (Tone.zero v) →
       ∃ m, minkF libT gul m t' u f = some (Tone.zero v))
-    (hfrm : ∀ b k trap, blurFrame (frm b k trap) = blurFrame (Tag.mean, trap))
+    (hfrm : ∀ b k trap, blurT (frm b k trap) = blurT (Tag.mean, trap))
     (t t' : Trace) (hR : BlurEq t t') (s : Noun) (nm : Nomm) (v : Noun)
     (h : nommStepA libT gul ask go mk frm t s nm = some (Tone.zero v)) :
     ∃ M, ∀ k, M ≤ k → nommF libT gul code (k + 1) t' s nm = some (Tone.zero v) := by
@@ -412,7 +413,7 @@ theorem nommA_prod_ev (code : Bell → Option Nomm) {ans : CallAns}
       ∃ nb m', code b = some nb ∧ nommF libT gul code m' t' x nb = some (Tone.zero v))
     (hm : ∀ m t t' u f v, BlurEq t t' → ans.askN m t u f = some (Tone.zero v) →
       ∃ m', minkF libT gul m' t' u f = some (Tone.zero v))
-    (hfrm : ∀ b k trap, blurFrame (ans.frm b k trap) = blurFrame (Tag.mean, trap)) :
+    (hfrm : ∀ b k trap, blurT (ans.frm b k trap) = blurT (Tag.mean, trap)) :
     ∀ (m : Nat) (t t' : Trace) (s : Noun) (nm : Nomm) (v : Noun), BlurEq t t' →
       nommA libT gul ans m t s nm = some (Tone.zero v) →
       ∃ M, ∀ k, M ≤ k → nommF libT gul code k t' s nm = some (Tone.zero v)

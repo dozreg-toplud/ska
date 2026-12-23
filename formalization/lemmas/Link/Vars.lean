@@ -173,6 +173,7 @@ theorem mkStore_below (tr : Tr Ent) (base : Nat) : (mkStore tr).Below base := by
 def K.under (base : Nat) : K → Bool
   | .lit i => Nat.blt i base
   | .cell a b => a.under base && b.under base
+  | .when i k => Nat.blt i base && k.under base
   | _ => true
 
 theorem den_withVars {st : Store} {base : Nat} {x0 : Noun} {c : Nat} :
@@ -193,6 +194,14 @@ theorem den_withVars {st : Store} {base : Nat} {x0 : Noun} {c : Nat} :
     constructor
     · rintro ⟨h, t, e, h1, h2⟩; exact ⟨h, t, e, (iha hb.1).mp h1, (ihb hb.2).mp h2⟩
     · rintro ⟨h, t, e, h1, h2⟩; exact ⟨h, t, e, (iha hb.1).mpr h1, (ihb hb.2).mpr h2⟩
+  | when i k ih =>
+    intro y hb
+    simp only [K.under, Bool.and_eq_true] at hb
+    have hi : i < base := (Nat.blt_eq).mp hb.1
+    show ((∃ h t, (st.withVars base x0 c).env i = C h t) → den (st.withVars base x0 c) k y) ↔
+      ((∃ h t, st.env i = C h t) → den st k y)
+    rw [withVars_env_lt hi]
+    exact ⟨fun h hc => (ih hb.2).mp (h hc), fun h hc => (ih hb.2).mpr (h hc)⟩
 
 /-- The sock of a bell, every part it does not know replaced by the variable of that part. -/
 def K.seed (base : Nat) : Nat → K → K
@@ -213,6 +222,7 @@ theorem den_seed {st : Store} {base : Nat} {x0 : Noun} {c : Nat} :
   | void => intro ax y _ _ hy _; exact hy.elim
   | atom n => intro ax y _ _ hy _; exact hy
   | lit i => intro ax y hb _ hy _; exact (den_withVars (k := K.lit i) hb).mpr hy
+  | when i k _ => intro ax y hb _ hy _; exact (den_withVars (k := K.when i k) hb).mpr hy
   | cell a b iha ihb =>
     intro ax y hb hax hy hs
     simp only [K.under, Bool.and_eq_true] at hb
@@ -222,29 +232,52 @@ theorem den_seed {st : Store} {base : Nat} {x0 : Noun} {c : Nat} :
     exact ⟨h, t, rfl, iha hb.1 (by omega) h1 s1, ihb hb.2 (by omega) h2 s2⟩
 
 /-- A claim of a callee at a call: the variable of the part at axis `n` of the callee's subject becomes
-what the caller knows of that part of the call's subject `S`. -/
-def K.subst (st : Store) (base : Nat) (S : K) : K → K
-  | .lit i => bif Nat.blt i base then .lit i else
+what the caller knows of that part of the call's subject `S`.  A condition on a part of the callee's subject
+is met when the caller knows that part to be a cell (`K.cellAt`); it becomes a condition on a noun of the
+caller's (`K.keyOf` of what the caller knows there) when that noun being a cell makes the part one
+(`K.strip`); otherwise the claim is dropped. -/
+def K.subst (st : Store) (base : Nat) : K → K → K
+  | S, .lit i => bif Nat.blt i base then .lit i else
       (match axisPath (i - base) with
        | some p => K.slotP st p S
        | none => .any)
-  | .cell a b => K.mkCell (K.subst st base S a) (K.subst st base S b)
-  | k => k
+  | S, .cell a b => K.mkCell (K.subst st base S a) (K.subst st base S b)
+  | S, .when i k =>
+      bif S.isVoid then .void else
+      bif Nat.blt i base then K.mkWhenS st i (K.subst st base S k) else
+      (match axisPath (i - base) with
+       | none => .any
+       | some p =>
+         bif K.cellAt st p S then K.subst st base S k else
+         (match (K.slotP st p S).keyOf with
+          | none => .any
+          | some m =>
+            bif K.cellAt st p (K.strip st m S) then K.mkWhenS st m (K.subst st base (K.strip st m S) k)
+            else .any))
+  | _, k => k
+
+theorem cellAt_rho {st : Store} (hS : st.OK) {n : Nat} {p : List Bool} (hp : axisPath n = some p) {S : K}
+    {s : Noun} (h : K.cellAt st p S = true) (hs : den st S s) (c : Nat) : ∃ a b, rho s c n = C a b := by
+  obtain ⟨a, b, e⟩ := cellAt_sound hS h hs
+  refine ⟨a, b, rho_of_slot ?_⟩
+  unfold slot?
+  rw [hp]
+  exact e
 
 /-- **A claim at a call.**  `stC` is the caller's store (it agrees with the store proper below `base`), `S`
 what the caller knows of the call's subject `s`.  A product `y` that is within the claim in the callee's
 store, for both defaults, is within the substituted claim in the caller's store. -/
 theorem subst_sound {st stC : Store} (hC : stC.OK) {base : Nat}
-    (hagree : ∀ i, i < base → stC.env i = st.env i) {S : K} {s : Noun} (hs : den stC S s) :
-    ∀ (cl : K) (y : Noun), den (st.withVars base s 0) cl y → den (st.withVars base s 1) cl y →
-      den stC (K.subst stC base S cl) y := by
+    (hagree : ∀ i, i < base → stC.env i = st.env i) {s : Noun} :
+    ∀ (cl : K) (S : K) (y : Noun), den stC S s → den (st.withVars base s 0) cl y →
+      den (st.withVars base s 1) cl y → den stC (K.subst stC base S cl) y := by
   intro cl
   induction cl with
-  | any => intro y _ _; trivial
-  | void => intro y h0 _; exact h0.elim
-  | atom n => intro y h0 _; exact h0
+  | any => intro S y _ _ _; trivial
+  | void => intro S y _ h0 _; exact h0.elim
+  | atom n => intro S y _ h0 _; exact h0
   | lit i =>
-    intro y h0 h1
+    intro S y hs h0 h1
     show den stC (bif Nat.blt i base then K.lit i else
       (match axisPath (i - base) with | some p => K.slotP stC p S | none => K.any)) y
     cases hb : Nat.blt i base with
@@ -280,12 +313,63 @@ theorem subst_sound {st stC : Store} (hC : stC.OK) {base : Nat}
           rw [hp] at hsl
           exact slotP_sound hC p S s y hs hsl
   | cell a b iha ihb =>
-    intro y h0 h1
+    intro S y hs h0 h1
     obtain ⟨h, t, e, a0, b0⟩ := h0
     obtain ⟨h', t', e', a1, b1⟩ := h1
     subst e
     cases e'
-    exact den_mkCell (iha h a0 a1) (ihb t b0 b1)
+    exact den_mkCell (iha S h hs a0 a1) (ihb S t hs b0 b1)
+  | when i k ih =>
+    intro S y hs h0 h1
+    simp only [K.subst]
+    cases hv : S.isVoid with
+    | true =>
+      cases S with
+      | void => exact hs.elim
+      | _ => cases hv
+    | false =>
+      simp only [cond_false]
+      cases hb : Nat.blt i base with
+      | true =>
+        have hi : i < base := (Nat.blt_eq).mp hb
+        simp only [cond_true]
+        refine den_mkWhenS hC fun hc => ?_
+        rw [hagree i hi] at hc
+        refine ih S y hs (h0 ?_) (h1 ?_)
+        · rw [withVars_env_lt hi]; exact hc
+        · rw [withVars_env_lt hi]; exact hc
+      | false =>
+        have hi : base ≤ i := by
+          rcases Nat.lt_or_ge i base with h' | h'
+          · rw [(Nat.blt_eq).mpr h'] at hb; cases hb
+          · exact h'
+        obtain ⟨n, rfl⟩ : ∃ n, i = base + n := ⟨i - base, by omega⟩
+        simp only [cond_false]
+        rw [show base + n - base = n by omega]
+        have key : ∀ S', den stC S' s → (∀ c, ∃ a b, rho s c n = C a b) → den stC (K.subst stC base S' k) y := by
+          intro S' hs' hr
+          refine ih S' y hs' (h0 ?_) (h1 ?_)
+          · rw [withVars_env_ge]; exact hr 0
+          · rw [withVars_env_ge]; exact hr 1
+        cases hp : axisPath n with
+        | none => trivial
+        | some p =>
+          simp only
+          cases hca : K.cellAt stC p S with
+          | true => exact key S hs fun c => cellAt_rho hC hp hca hs c
+          | false =>
+            simp only [cond_false]
+            cases hk : (K.slotP stC p S).keyOf with
+            | none => trivial
+            | some m =>
+              simp only
+              cases hcb : K.cellAt stC p (K.strip stC m S) with
+              | false => trivial
+              | true =>
+                simp only [cond_true]
+                refine den_mkWhenS hC fun hc => ?_
+                have hs' := strip_sound hC hc hs
+                exact key _ hs' fun c => cellAt_rho hC hp hcb hs' c
 
 /-! ## A `%6` whose test is known -/
 
@@ -335,6 +419,7 @@ theorem pick6_sound {st : Store} (hS : st.OK) {c a b : K} {t y : Noun} (ht : den
   | void => exact hj
   | lit i => exact hj
   | cell c1 c2 => exact hj
+  | when i k => exact hj
 
 #print axioms mink_inv_n6_test
 #print axioms pick6_sound

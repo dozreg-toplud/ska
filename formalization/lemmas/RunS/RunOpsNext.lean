@@ -7,6 +7,7 @@ import lemmas.RunS.RunDirect
 import lemmas.RunS.RunConsLaw
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-!
 # `[%3 p]`, `[%4 p]` and `[%5 p q]` toward a goal with a need (track RN1, Fable)
@@ -44,7 +45,7 @@ variable {gul : Noun}
 theorem WOld.tail {w : World σ} {s : GenSf TM} {l : Lazy LS} {ls : List (Lazy LS)} (h : WOld w s (l :: ls)) :
     WOld w s ls :=
   ⟨h.store, fun q hq => ⟨(h.frames q hq).1, fun r hr => ⟨((h.frames q hq).2 r hr).1,
-    fun l' hl => ((h.frames q hq).2 r hr).2 l' (List.mem_cons_of_mem _ hl)⟩⟩⟩
+    fun l' hl => ((h.frames q hq).2 r hr).2 l' (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
 
 /-- **A state that only adds blocks and registers, with the need of a new register at a new block, is what a
 call toward a goal with a sure need hands back** (`CallExt.post` of `RunInc.lean` toward a need). -/
@@ -1094,7 +1095,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       have hW2 : WOld w (forlS s1 r o) (rs.map (·.1)) :=
         ⟨fun k x hk => by have := hW1.store k x hk; omega, fun q hq => by
           obtain ⟨a, b⟩ := hW1.frames q hq
-          exact ⟨by omega, fun y hy => ⟨by have := (b y hy).1; omega, (b y hy).2⟩⟩⟩
+          exact ⟨by omega, fun y hy => ⟨by have := (b y hy).1; omega, (b y hy).2⟩⟩, by wold_good⟩
       have hN2 : NeedsOK (forlS s1 r o) (rs.map (·.1)) :=
         fun l hl => ⟨fun y hy => by have := (hN1 l hl).1 y hy; omega,
           fun e he => by have := (hN1 l hl).2 e he; omega⟩
@@ -1665,7 +1666,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have hWB : WOld w (rew s1 sa.g.re) (rs.map (·.1)) :=
     ⟨fun k x hk => hW.store k x hk, fun e he => ⟨Nat.lt_of_lt_of_le (hW.frames e he).1 hbo1,
       fun y hy => ⟨((hW.frames e he).2 y hy).1,
-        fun l hl => ((hW.frames e he).2 y hy).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
+        fun l hl => ((hW.frames e he).2 y hy).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
   have hNB : NeedsOK (rew s1 sa.g.re) (rs.map (·.1)) :=
     fun l hl => ⟨(hN l hl).1, fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) hbo1⟩
   obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hWB hNB hRA1 hO.pred hFp hFq
@@ -1721,7 +1722,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
               rcases hmem l hl with rfl | rfl | hl
               · intro hx; have := rQe y hx; have := (b y hy).1; omega
               · intro hx; have := rPe y hx; have := (b y hy).1; omega
-              · exact (b y hy).2 l (List.mem_cons_of_mem _ hl)⟩
+              · exact (b y hy).2 l (List.mem_cons_of_mem _ hl), by wold_good⟩
           have hN1 : NeedsOK s1 (((ofSure (lazyReg (sa.g.re + 1)), vq, fq) ::
               (ofSure (lazyReg sa.g.re), vp, fP) :: rs : List Rider).map (·.1)) := fun l hl => by
             rcases hmem l hl with rfl | rfl | hl
@@ -1773,7 +1774,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
               · rcases hmem l hl with rfl | rfl | hl
                 · intro hx; have := rQe y hx; have := (b y hy).1; omega
                 · intro hx; have := rPe y hx; have := (b y hy).1; omega
-                · exact (b y hy).2 l (List.mem_cons_of_mem _ hl)⟩
+                · exact (b y hy).2 l (List.mem_cons_of_mem _ hl), by wold_good⟩
           have hNC : NeedsOK (reS (reS sa)) (((ofSure (lazyReg (sa.g.re + 1)), vq, fq) ::
               (ofSure (lazyReg sa.g.re), vp, fP) :: rs : List Rider).map (·.1)) := fun l hl => by
             rcases hmem l hl with rfl | rfl | hl

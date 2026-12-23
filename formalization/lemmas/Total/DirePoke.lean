@@ -97,7 +97,7 @@ theorem scanKeepsD (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
   have hinl : InlInv r.2.1 r.2.2.1 st.cache.rest.inl :=
     inlInv_scan hJ.scan.invB hJ.callsIn hB hcov hold hJ.inl
   obtain ⟨hM, hR⟩ := skaPokeB_memo_rg hfast.1 hJ.scan.memo (hX.fresh _ hJ.scan.rg) hsk
-  exact ⟨⟨⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS, hJ.nary, hinl, hT⟩, hI.inv.mono⟩,
+  exact ⟨⟨⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS, hJ.nary, hinl, hT, hJ.cok⟩, hI.inv.mono⟩,
     fun b s hb => (hI.naryK b s hb).elim fun e he => ⟨e, hold b e he⟩,
     fun b s hb => (hI.monoK b s hb).elim fun e he => ⟨e, hold b e he⟩⟩
 
@@ -174,7 +174,7 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
-      exact ⟨⟨⟨⟨hB, hJ.scan.memo, hJ.scan.rg⟩, hJ.cover, hJ.callsIn, hJ.flags, hS', hJ.nary, hJ.inl, hJ.tidy⟩,
+      exact ⟨⟨⟨⟨hB, hJ.scan.memo, hJ.scan.rg⟩, hJ.cover, hJ.callsIn, hJ.flags, hS', hJ.nary, hJ.inl, hJ.tidy, hJ.cok⟩,
         hI.inv.mono⟩, hI.naryK, hI.monoK⟩
     · obtain ⟨u, hu, hp0⟩ := Option.map_eq_some_iff.mp hp0
       cases hp0
@@ -184,15 +184,16 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
       obtain ⟨w, hw, e⟩ := Option.map_eq_some_iff.mp hu
       have hok : OptOK w.1 :=
         ho st.long st.jets ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) q.1 b e0.nomm hB hJ.cover
-          hJ.callsIn hJ.flags hnb hS' hcls hJ.inl hJ.nary w hw
+          hJ.callsIn hJ.flags hnb hS' hcls hJ.inl hJ.nary hJ.cok w hw
       obtain ⟨u', hu', hn, hil, hs, hm⟩ := unaryArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hJ.flags hnb
         ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
-        (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hJ.flags hS' b hb) hJ.inl hJ.nary st.hot
+        (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hJ.flags hS' b hb) hJ.inl hJ.nary hJ.cok st.hot
       have e2 := Option.some.inj (hu'.symm.trans hu0)
       subst e2
       obtain ⟨-, hkeys⟩ :=
         unaryArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu0
-      refine ⟨⟨⟨⟨hB, hJ.scan.memo, hJ.scan.rg⟩, hJ.cover, hJ.callsIn, hJ.flags, ?_, hn, hil, hJ.tidy⟩, ?_⟩,
+      refine ⟨⟨⟨⟨hB, hJ.scan.memo, hJ.scan.rg⟩, hJ.cover, hJ.callsIn, hJ.flags, ?_, hn, hil, hJ.tidy,
+        unaryArmX_cok (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.cok hu0⟩, ?_⟩,
         ?_, ?_⟩
       · show SccsOK st.long.code u'.2.sccs
         rw [hs]
@@ -219,7 +220,7 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
     unfold compiledNary at hp0
     split at hp0
     · cases hp0
-      exact ⟨⟨⟨⟨hB, hJ.scan.memo, hJ.scan.rg⟩, hJ.cover, hJ.callsIn, hJ.flags, hS', hJ.nary, hJ.inl, hJ.tidy⟩,
+      exact ⟨⟨⟨⟨hB, hJ.scan.memo, hJ.scan.rg⟩, hJ.cover, hJ.callsIn, hJ.flags, hS', hJ.nary, hJ.inl, hJ.tidy, hJ.cok⟩,
         hI.inv.mono⟩, hI.naryK, hI.monoK⟩
     · obtain ⟨u, hu, hp0⟩ := Option.bind_eq_some_iff.mp hp0
       obtain ⟨s0, -, e⟩ := Option.map_eq_some_iff.mp hp0
@@ -227,12 +228,13 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
       rw [hA.scc] at hu
       obtain ⟨u', hu', hn, hil, hs, hm, -⟩ := sccArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hJ.flags hnb
         ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
-        (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hJ.flags hS' b hb) hJ.inl hJ.nary st.hot
+        (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hJ.flags hS' b hb) hJ.inl hJ.nary hJ.cok st.hot
       have e2 := Option.some.inj (hu'.symm.trans hu)
       subst e2
       obtain ⟨hkeys, -⟩ :=
         sccArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu
-      refine ⟨⟨⟨⟨hB, hJ.scan.memo, hJ.scan.rg⟩, hJ.cover, hJ.callsIn, hJ.flags, ?_, hn, hil, hJ.tidy⟩, ?_⟩,
+      refine ⟨⟨⟨⟨hB, hJ.scan.memo, hJ.scan.rg⟩, hJ.cover, hJ.callsIn, hJ.flags, ?_, hn, hil, hJ.tidy,
+        sccArmX_cok (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.cok hu⟩, ?_⟩,
         ?_, ?_⟩
       · show SccsOK st.long.code u'.2.sccs
         rw [hs]

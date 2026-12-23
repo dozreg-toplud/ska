@@ -3,6 +3,7 @@ import lemmas.RunS.RunSoftGate
 import lemmas.RunS.RunBondStep
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-!
 # The pure facts of (BOND-POS) (track RN1, Fable 5.2, thirty-fourth run, 2026-12-21)

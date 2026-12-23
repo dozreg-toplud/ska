@@ -1,4 +1,5 @@
 import lemmas.Fin.FinGapJ
+import lemmas.Fin.FinSoftStatic
 import lemmas.Opt.MonoQ
 import lemmas.Opt.EntryStatic
 import lemmas.Opt.PesFlatProof
@@ -41,10 +42,9 @@ statement about ONE compile:
 `SoftRum` is TOT's `softRum_of_softPre` (`lemmas/Total/SoftRum.lean`) from `SoftPre` (`SoftCensus` is its theorem).
 
 **`gapOpt`** is `gapGXL` at this `X`: its hypothesis list has no `hO`, no `FinishOpt`, no soft return (FIN's
-`softRetX_all` from `SoftPre`, `WalkPreN` and the named `RetGapS3`) and no `GhostKeeps`, but the pieces under them: `SoftPre`, `CelMono`, `CelMember`,
-`KeepsCache` (`SoftCensus` is the totality track's theorem `Total.softCensus` since 2026-12-23).  `soundOpt` is the same instance of `soundGXL`.  `hSP : SoftPre` enters each of
-`pokeKeepsStatic`, `soundOpt`, `gapOpt` as a binder only: when `SoftPre` is a theorem, the binder goes and one
-`have hSP : SoftPre := ..` at the head of the proof takes its place.
+`softRetX_all` from `SoftPre`, `WalkPreN` and the named `RetGapS3`) and no `GhostKeeps`, but the pieces under them: `CelMono`, `CelMember`,
+`KeepsCache` (`SoftCensus` is the totality track's theorem `Total.softCensus` since 2026-12-23).  `soundOpt` is the same instance of `soundGXL`.  `SoftPre` is no binder since 2026-12-23: it is FIN's theorem
+`RunSpec.softPre` (`lemmas/Fin/FinSoftStatic.lean`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -89,9 +89,10 @@ theorem celFront_of_local {g : Comp.Gen TM} {o : Nat}
 Rows (EXECUTED, the 25 sets, `OPT celAllU` at u-M2): 0 false at 1253 walks; controls (no yes edge of `%clq`; no
 annotation) false at 693. -/
 def CelMono : Prop :=
-  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (nex : NextL LS) (s1 s2 : GenSf TM) (o sub : Nat),
-    SndOK snd → Hinted env.cod nm → CalledM env nm → Axis10 nm →
-    runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+  ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 s2 : GenSf TM) (o sub : Nat),
+    EnvStat env (sndOf code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
+    Hinted env.cod nm → CalledM env nm → Axis10 nm →
+    runModel true env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     kerfS nex s1 = some ((o, sub), s2) → CelFront s2.g o
 
 /-- **(CEL-N), NAMED, NOT PROVED**: of a compile by arguments, at the state behind `+soft-done`: no register of the
@@ -101,6 +102,7 @@ need`, `OPT celAllU` at n-M4 and n-M6): 0 false; controls false. -/
 def CelMember : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (cape : Cape) (dat : Noun)
     (r : MemRes LS) (st s3 : GenSf TM) (g3 : Comp.Gen TM),
+    EnvStat env (sndOf code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm → b.less = Sock.mk cape dat →
     memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st) →
     coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
@@ -147,18 +149,18 @@ theorem celFront_addOps {g g' : Comp.Gen TM} {o : Nat} {ops : List Pole}
 
 /-- **The straight of one run of `+compile-unary` has a cell annotation**, under (CEL-U). -/
 theorem unaryP_cel (hU : CelMono) : UnaryP CelQ := by
-  intro env snd nm str hsnd hh hc hx h
+  intro env code nm str hes hno hh hc hx h
   unfold unaryText at h
   obtain ⟨⟨nex, s1⟩, e1, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨⟨⟨o, sub⟩, s2⟩, e2, h⟩ := Option.bind_eq_some_iff.mp h
   have e3 : toStraightF s2.g.cond s2.g.blocks (Need.this sub) o = some str := h
-  obtain ⟨K, hB, ho⟩ := hU env snd nm nex s1 s2 o sub hsnd hh hc hx e1 e2
+  obtain ⟨K, hB, ho⟩ := hU env code nm nex s1 s2 o sub hes hno hh hc hx e1 e2
   obtain ⟨start, hs, -, hren⟩ := Total.toStraightF_spec e3
   exact celAnn_renU hs (Total.renReg_inj sub) hren hB ho
 
 /-- **The straight of one compile by arguments has a cell annotation**, under (CEL-N). -/
 theorem memberQ_cel (hN : CelMember) : MemberQ (fun _ => CelQ) := by
-  intro env code b nm keep was prev out hso hh hc hx hprev hmem
+  intro env code b nm keep was prev out hes hno hso hh hc hx hprev hmem
   cases hbl : b.less with
   | void =>
     unfold memberDone at hmem
@@ -169,7 +171,7 @@ theorem memberQ_cel (hN : CelMember) : MemberQ (fun _ => CelQ) := by
       memberRes_ret hso hh hc hx cape dat
     obtain ⟨pes, hfin, hpes⟩ := memberDone_str hbl hres hmem
     obtain ⟨s3, g3, g4, h3, hs, h4, h5⟩ := finishS_parts hfin
-    obtain ⟨⟨hn3, hF3⟩, hpesN⟩ := hN env code b nm cape dat _ _ s3 g3 hso hh hc hx hbl hres h3 hs
+    obtain ⟨⟨hn3, hF3⟩, hpesN⟩ := hN env code b nm cape dat _ _ s3 g3 hes hno hso hh hc hx hbl hres h3 hs
     obtain ⟨hcond, K, hB, hK⟩ := celFront_addOps (fun p hp => by
       obtain ⟨x, -, rfl⟩ := List.mem_map.mp hp; rfl) h4 hF3
     have hn4 : ∀ x ∈ flattenNeed bak.1, HoonMap.get g4.cond x = Option.none := fun x hx => by
@@ -192,14 +194,14 @@ theorem celPrem_of (hU : CelMono) (hN : CelMember) : CelPrem := ⟨memberQ_cel h
 /-- The two static clauses of the straight of a compile by arguments. -/
 theorem memberQ_static (hWN : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) (hSR : SoftRum)
     (hPF : PesFlat) (hCel : CelPrem) : MemberQ (fun _ => StaticAnn) :=
-  fun env code b nm keep was prev out h1 h2 h3 h4 h5 h6 =>
-    ⟨memberQ_pois hWN hC hS hP hSR hPF env code b nm keep was prev out h1 h2 h3 h4 h5 h6,
-      hCel.nary env code b nm keep was prev out h1 h2 h3 h4 h5 h6⟩
+  fun env code b nm keep was prev out h1 h2 h3 h4 h5 h6 h7 h8 =>
+    ⟨memberQ_pois hWN hC hS hP hSR hPF env code b nm keep was prev out h1 h2 h3 h4 h5 h6 h7 h8,
+      hCel.nary env code b nm keep was prev out h1 h2 h3 h4 h5 h6 h7 h8⟩
 
 /-- The two static clauses of the straight of a compile by subject. -/
 theorem unaryP_static (hW : WalkPre) (hCel : CelPrem) : UnaryP StaticAnn :=
-  fun env snd nm str h1 h2 h3 h4 h5 =>
-    ⟨unaryP_pois hW env snd nm str h1 h2 h3 h4 h5, hCel.mono env snd nm str h1 h2 h3 h4 h5⟩
+  fun env code nm str h1 h2 h3 h4 h5 h6 =>
+    ⟨unaryP_pois hW env code nm str h1 h2 h3 h4 h5 h6, hCel.mono env code nm str h1 h2 h3 h4 h5 h6⟩
 
 /-- **The state predicate beside `InvGL`**: `InvXN`, and `StaticAnn` of every straight of the two caches. -/
 def StaticX (st : StX M H) : Prop := InvQM (M := M) (H := H) (fun _ => StaticAnn) StaticAnn libT RGN st
@@ -221,29 +223,29 @@ theorem cacheOpt_static {pk : StX M H → Ovum → Option (Prod TM × StX M H)} 
 (RET-GAP). -/
 theorem pokeKeepsStatic (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs} {fold frozen : Bool}
     (hrf : env.registerFast = registerFastN) (hW : WalkPre)
-    (hWN : WalkPreN) (hSP : SoftPre) (hRG : RetGapS3) (hCU : CelMono) (hCN : CelMember)
+    (hWN : WalkPreN) (hRG : RetGapS3) (hCU : CelMono) (hCN : CelMember)
     (opt : Straight TM → Option (Straight TM)) :
     PokeKeeps (pokeSF (armsI A0 env fold frozen) opt) (StaticX (M := M) (H := H)) :=
-  pokeKeepsQMI (memberQ_static hWN (coerceMid_of_softPre hSP) (softMid_of_ned hSP) pesMid
-      (softRum_of_softPre hSP) pesFlat (celPrem_of hCU hCN))
-    (unaryP_static hW (celPrem_of hCU hCN)) A0 hrf (softRetX_all hSP hWN hRG sccFuelX libT) hW hWN
-    (finishOpt_of_softPre hSP) opt
+  pokeKeepsQMI (memberQ_static hWN (coerceMid_of_softPre RunSpec.softPre) (softMid_of_ned RunSpec.softPre) pesMid
+      (softRum_of_softPre RunSpec.softPre) pesFlat (celPrem_of hCU hCN))
+    (unaryP_static hW (celPrem_of hCU hCN)) A0 hrf (softRetX_all RunSpec.softPre hWN hRG sccFuelX libT) hW hWN
+    (finishOpt_of_softPre RunSpec.softPre) opt
 
 /-- **`Sound` of the instance at `InvGL` and `StaticX`**, the distance (OPT) opened into its named pieces:
 FIN's `soundGXL` (`lemmas/Fin/FinGapJ.lean`) at `X := StaticX`. -/
 theorem soundOpt (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN)
-    (hW : WalkPre) (hWN : WalkPreN) (hSP : SoftPre) (hRG : RetGapS3) (hCU : CelMono) (hCN : CelMember)
+    (hW : WalkPre) (hWN : WalkPreN) (hRG : RetGapS3) (hCU : CelMono) (hCN : CelMember)
     (hNC : NaryCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hMC : MonoCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (fun st => InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧
         StaticX st) :=
-  soundGXL A0 hrf hW hWN hSP hRG hNC hMC
-    (pokeKeepsStatic A0 hrf hW hWN hSP hRG hCU hCN _)
-    (optStepGXL A0 hrf hW hWN hSP hRG hNC hMC
-      (pokeKeepsStatic A0 hrf hW hWN hSP hRG hCU hCN _) (cacheOpt_static hK))
+  soundGXL A0 hrf hW hWN RunSpec.softPre hRG hNC hMC
+    (pokeKeepsStatic A0 hrf hW hWN hRG hCU hCN _)
+    (optStepGXL A0 hrf hW hWN RunSpec.softPre hRG hNC hMC
+      (pokeKeepsStatic A0 hrf hW hWN hRG hCU hCN _) (cacheOpt_static hK))
 
 /-- **`Assembly.Gap` of the instance at `InvGL` and `StaticX`**: FIN's `gapGXL` (`lemmas/Fin/FinGapJ.lean`) with
 the distance (OPT) opened into its named pieces.  No `hO`, no `FinishOpt`, no soft return: the binder list is the
@@ -254,19 +256,19 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     (hls : Assembly.LibSlam libT) (hlf : Assembly.LibFormat libT) (hmf : Assembly.MookFormat libT)
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
     (hW : WalkPre) (hWN : WalkPreN)
-    (hSP : SoftPre) (hRG : RetGapS3) (hCU : CelMono) (hCN : CelMember)
+    (hRG : RetGapS3) (hCU : CelMono) (hCN : CelMember)
     (hNC : NaryCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hMC : MonoCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
       (InvOf B (fun st => InvGL (M := M) (H := H) libT
         (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ StaticX st)) :=
-  gapGXL B A0 hd0 hpm hls hlf hmf hhe hrf hW hWN hSP hRG hNC hMC
-    (pokeKeepsStatic A0 hrf hW hWN hSP hRG hCU hCN _)
+  gapGXL B A0 hd0 hpm hls hlf hmf hhe hrf hW hWN RunSpec.softPre hRG hNC hMC
+    (pokeKeepsStatic A0 hrf hW hWN hRG hCU hCN _)
     (fun st r q p st' hx hp => fastKeepsQM (armsI A0 env fold frozen) rfl _ hx hp)
     (invQM_emptyN _ _ libT hot)
-    (optStepGXL A0 hrf hW hWN hSP hRG hNC hMC
-      (pokeKeepsStatic A0 hrf hW hWN hSP hRG hCU hCN _) (cacheOpt_static hK))
+    (optStepGXL A0 hrf hW hWN RunSpec.softPre hRG hNC hMC
+      (pokeKeepsStatic A0 hrf hW hWN hRG hCU hCN _) (cacheOpt_static hK))
 
 end QRetO
 

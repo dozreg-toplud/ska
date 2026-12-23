@@ -2,6 +2,7 @@ import lemmas.RunS.RunDirect
 import lemmas.RunS.RunCallN
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-!
 # (RUN) for the cons `[p q]` toward `%pick` (Hoon lines 3904 to 3916)
@@ -194,7 +195,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           rcases hl with rfl | rfl | hl
           · intro hx; rw [lazyRegs_bunt] at hx; cases hx
           · intro hx; rw [lazyRegs_bunt] at hx; cases hx
-          · exact hne l hl⟩
+          · exact hne l hl, by wold_good⟩
       have hN3 : NeedsOK s3 (((ofSure Sure.bunt, vp, fP) :: rs : List Rider).map (·.1)) := fun l hl => by
         simp only [List.map_cons, List.mem_cons] at hl
         rcases hl with rfl | hl

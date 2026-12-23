@@ -42,6 +42,25 @@ def scanTab (L : LongB M) (fl : Bell → Option Bool) (cole : Bell → Option No
   hot := fun _ => Option.none
   calls := fun b => ((Treap.get L.code b).map fun e => (Treap.tap e.calls).map Prod.fst).getD []
 
+theorem capeNorm_of_norm : ∀ {c : Cape}, NormCape c → capeNorm c = true
+  | Cape.yes, _ => rfl
+  | Cape.no, _ => rfl
+  | Cape.cell h t, hn => by
+    obtain ⟨h1, h2, h3⟩ := hn
+    simp [capeNorm, h1, capeNorm_of_norm h2, capeNorm_of_norm h3]
+
+theorem sockNorm_of_norm : ∀ {s : Sock}, NormSock s → Drv.sockNorm s = true
+  | Sock.void, _ => rfl
+  | Sock.mk _ _, hn => capeNorm_of_norm hn
+
+/-- **`TabS` of the table of a scan** (run twenty-six): it has no hot jet, and (CAPE-NORM) of its bells is the
+clause `bellNorm` of `InvB`. -/
+theorem scan_tabS {lib : Lib} {L : LongB M} (hI : InvB lib L) (fl : Bell → Option Bool)
+    (cole : Bell → Option Noun) (S : Bell → List Bell × List Bell) (rk : Bell → Nat) :
+    TabS (withInl (scanTab L fl cole) S rk) :=
+  { hot := ⟨fun b nd h => by simp [withInl, scanTab] at h, fun b nd h => by simp [withInl, scanTab] at h⟩
+    norm := fun b m h => sockNorm_of_norm (hI.bellNorm b m h) }
+
 /-- **`+compile-unary` returns at every `func` of the code table that the scan leaves.** -/
 theorem compileUnaryScan_ret {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
     {fl : Bell → Option Bool} {cole : Bell → Option Noun} {scc : Bell → List Bell} {rk : Bell → Nat}
@@ -53,7 +72,7 @@ theorem compileUnaryScan_ret {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov :
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) →
       SoftRet (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) rk) (scc b))
     {func : Bell} {nm : Nomm} (hfunc : realOf L.code func = some nm) {n : Nat} (hn : rk func ≤ n) (c : Drv.Cache)
-    (log : List Drv.Ev) (hc : NaryOK c.nary) :
+    (log : List Drv.Ev) (hc : NaryOK c.nary) (hco : Drv.CacheOK c) :
     ∃ fuel r, ∀ j,
       Drv.compileAll (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) rk) (fuel + j)
           (planU (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) rk)
@@ -76,6 +95,6 @@ theorem compileUnaryScan_ret {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov :
         rw [he]
         exact (mem_tap_keys e.calls b).mpr (scan_self hcov b e he hin)
       closed := scan_closed hI }
-  exact compileUnaryTop_ret ht hr hi hcode hsoft hfunc hn c log hc
+  exact compileUnaryTop_ret ht hr hi hcode hsoft hfunc hn c log hc (scan_tabS hI _ _ _ _) hco
 
 end Formalization.SkaModel.Total

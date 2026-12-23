@@ -2,6 +2,7 @@ import lemmas.RunS.RunSoftTries
 import lemmas.RunS.RunShapeStep
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (ENT-SHAPE): the strict cover of a request from the shape of its need (track RN1, thirty-third run, Fable 5.2, 2026-12-21)
 

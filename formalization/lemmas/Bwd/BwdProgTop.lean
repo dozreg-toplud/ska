@@ -65,7 +65,7 @@ theorem runS_done_enterO {env : CallEnv} {code : Bell → Option Nomm} {nm : Nom
     ⟨fun k x hk => (by
         rw [show HoonMap.get (World.enter O st trace).store k = none from HoonMap.get_empty k] at hk
         cases hk),
-      fun q hq => (by cases hq)⟩
+      fun q hq => (by cases hq), by wold_good⟩
     (fun _ hl => by cases hl) List.Pairwise.nil (fun _ _ hr => by cases hr) hA hO (FitsS.ofNone hF)
     (fun _ hx => by cases hx) hs
   have he' : RunSpec.blur (RunS (gul := gul) (World.enter O st trace) s1 nex.th

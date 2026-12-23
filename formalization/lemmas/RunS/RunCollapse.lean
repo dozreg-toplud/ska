@@ -3,6 +3,7 @@ import lemmas.RunS.RunHold
 import lemmas.RunS.RunCallN
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The gate of `+collapse-lazy-atom` at an entry at a block (track RN1, 2026-12-17, Fable 5.2)
 
@@ -2028,7 +2029,7 @@ theorem collapse_law_none (s : GenSf TM) (th : Nat) (lok : LS) (ents : List (Laz
   have hW3 : WOld w (⟨{ s2.g with re := s2.g.re + 1 }, s2.soft, s2.sofp⟩ : GenSf TM)
       ((⟨⟨Need.this s2.g.re, lok⟩, ents⟩ : Lazy LS) :: rs.map (·.1)) := by
     refine ⟨fun k x hk => Nat.lt_succ_of_lt (hW.store k x hk), fun q hq => ⟨(hW.frames q hq).1, fun x hx =>
-      ⟨Nat.lt_succ_of_lt ((hW.frames q hq).2 x hx).1, fun l hl => ?_⟩⟩⟩
+      ⟨Nat.lt_succ_of_lt ((hW.frames q hq).2 x hx).1, fun l hl => ?_⟩⟩, by wold_good⟩
     rcases List.mem_cons.1 hl with rfl | hl
     · rw [e1]
       intro hm

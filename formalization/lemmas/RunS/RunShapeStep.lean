@@ -2,6 +2,7 @@ import lemmas.RunS.RunSoftGate
 import lemmas.RunS.RunShapeMede
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (ENT-SHAPE): the halves (track RN1, thirty-third run, Fable 5.2, 2026-12-21)
 

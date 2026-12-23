@@ -2,6 +2,7 @@ import lemmas.Run.RunSoft
 import lemmas.Compiler.TreapList
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `Run` on a state with no open soft call, block by block (track RN1, 2026-12-10)
 

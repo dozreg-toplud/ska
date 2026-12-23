@@ -1,6 +1,7 @@
 import lemmas.RunS.RunSix
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) for `[%6 p q r]` toward a goal with a need: the path without lazy needs (track RN1, 2026-12-15)
 
@@ -1519,7 +1520,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   case run =>
     intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
     have hW0 : WOld w s0 (rs.map (·.1)) := ⟨hW.store, fun y hy => ⟨(hW.frames y hy).1, fun x hx =>
-      ⟨((hW.frames y hy).2 x hx).1, fun l hl => ((hW.frames y hy).2 x hx).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
+      ⟨((hW.frames y hy).2 x hx).1, fun l hl => ((hW.frames y hy).2 x hx).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
     obtain ⟨hRh, hRt⟩ := List.pairwise_cons.1 hRA
     have hWf : ∀ y ∈ w.frames, y.o < s0.g.bo := fun y hy => (hW.frames y hy).1
     have hWr : ∀ y ∈ w.frames, ∀ x ∈ flattenNeed y.sur.ned, x < s0.g.re := fun y hy x hx =>
@@ -1546,7 +1547,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         rw [← ho]; exact ent1 y' hy'
       have hWq : WOld ({ w with frames := entries subj nex1.laz fb ++ w.frames } : World σ) s2
           (ofSure sur0 :: rs.map (·.1)) := by
-        refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+        refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_, by wold_good⟩
         rw [List.mem_append] at hy
         rcases hy with hy | hy
         · obtain ⟨y', hy', _, hs⟩ := entries_o hy
@@ -1647,7 +1648,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
           simp only [List.filter_append, z1, List.nil_append]) nex1.th ⟨ht1, by omega⟩
       rw [tr]
       have hWr1 : WOld w sF (ofSure sur1 :: rs.map (·.1)) := by
-        refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+        refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_, by wold_good⟩
         obtain ⟨hyo, hyr⟩ := hW.frames y hy
         refine ⟨by omega, fun x hx => ⟨by have := (hyr x hx).1; omega, fun l hl hmem => ?_⟩⟩
         rw [List.mem_cons] at hl

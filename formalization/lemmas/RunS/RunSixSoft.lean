@@ -1,6 +1,7 @@
 import lemmas.RunS.RunLerfSoft
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `[%6 p q r]` toward a need with entries at soft labels (track RN1, 2026-12-15, Phase E, milestones M2, M3)
 
@@ -232,7 +233,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
     have hRA' : (∀ b ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs b.1) ∧ RidersApart rs :=
       List.pairwise_cons.1 hRA
     have hW1 : WOld w sa (ofSure laz.sure :: rs.map (·.1)) := by
-      refine ⟨hW.store, fun y hy => ⟨(hW.frames y hy).1, fun x hx => ⟨((hW.frames y hy).2 x hx).1, fun l hl hmem => ?_⟩⟩⟩
+      refine ⟨hW.store, fun y hy => ⟨(hW.frames y hy).1, fun x hx => ⟨((hW.frames y hy).2 x hx).1, fun l hl hmem => ?_⟩⟩, by wold_good⟩
       rw [List.mem_cons] at hl
       rcases hl with rfl | hl
       · exact ((hW.frames y hy).2 x hx).2 laz (List.mem_cons_self ..) (lazyRegs_sure hmem)
@@ -411,7 +412,7 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
       List.pairwise_cons.1 hRA
     have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < s0.g.re := fun l hl => (hN l hl).1
     have hW1 : WOld w s1 (ofSure ⟨Need.this r, HoonSet.empty⟩ :: rs.map (·.1)) := by
-      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_, by wold_good⟩
       obtain ⟨hyo, hyr⟩ := hW.frames y hy
       refine ⟨by omega, fun x hx => ⟨by have := (hyr x hx).1; omega, fun l hl hmem => ?_⟩⟩
       rw [List.mem_cons] at hl

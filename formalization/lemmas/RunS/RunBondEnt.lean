@@ -3,6 +3,7 @@ import lemmas.RunS.RunShapeInto
 import lemmas.RunS.RunIntoSoft
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-!
 # The clauses of an entry at a soft label, and (BOND-POS) at `+soft-split` and `+soft-into`

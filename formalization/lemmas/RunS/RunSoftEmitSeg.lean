@@ -1,6 +1,7 @@
 import lemmas.RunS.RunSoftEmitNoTry
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The closed code of a soft call with tries: the store of its segment (Fable 5.2, 2026-12-17, track RN1)
 

@@ -80,6 +80,10 @@ theorem softPre' : SoftPre' := by
   intro env code nm nex s1 cape nedF g2 s3 hst hnorm _ _ hcal _ hrun _ hcol hco
   exact ((s1All_env hst hnorm hcal hrun).walk hcol hco).2
 
+/-- **`Total.SoftPre` is a theorem** (since the totality track's restatement of 2026-12-23 its text is that of
+`SoftPre'`, word for word). -/
+theorem softPre : Total.SoftPre := softPre'
+
 /-- **(S1-STATIC) from the two premises**, at every compile that has the statics of `SoftPre`. -/
 theorem s1Static_of_stat
     (hE : ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm),

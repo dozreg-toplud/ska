@@ -98,23 +98,6 @@ end rules
 
 /-! ## Knowledge of `?`, `+` and `=` -/
 
-/-- The knowledge says the noun is a cell. -/
-def K.isCell (st : Store) : K → Bool
-  | .cell _ _ => true
-  | .lit i => (st.kids i).isSome
-  | _ => false
-
-theorem isCell_sound {st : Store} (hS : st.OK) {k : K} {y : Noun} (h : k.isCell st = true)
-    (hy : den st k y) : ∃ a b, y = C a b := by
-  cases k with
-  | cell a b => obtain ⟨h1, t1, e, _, _⟩ := hy; exact ⟨h1, t1, e⟩
-  | lit i =>
-    simp only [K.isCell] at h
-    cases hk : st.kids i with
-    | none => rw [hk] at h; cases h
-    | some p => exact ⟨_, _, hy.trans (hS.1 i p.1 p.2 hk)⟩
-  | _ => cases h
-
 def K.wut (st : Store) (k : K) : K :=
   match k with
   | .void => .void

@@ -2,6 +2,7 @@ import lemmas.RunS.RunSoftRest
 import lemmas.RunS.RunSoftAsk
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (TRIES-ANY-RE) from three facts of each recorded request (track RN1, thirty-first run, Fable 5.2, 2026-12-20)
 

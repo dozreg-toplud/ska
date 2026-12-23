@@ -91,13 +91,14 @@ structure OracleCap (O : Oracle σ) (gul : Noun) (code : Bell → Option Nomm) (
 /-- **`OracleAtA` at the capped answers**, from the five facts of the oracle alone. -/
 theorem OracleAtA.ofCap {O : Oracle σ} {gul : Noun} {code : Bell → Option Nomm} {env : CallEnv} {c n k : Nat}
     (h : OracleCap O gul code env c n k) : OracleAtA O (CallAns.cap code gul c) gul code env n k where
-  args := fun st b nm x vals t r m hm hb hx hv hr =>
+  args := fun st b nm x vals t r m hm hb hx hv hr _ =>
     h.args st b nm x vals t r m hm hb hx hv (by rw [← cap_ask hb]; exact hr)
-  subj := fun st b nm x t r m hm hb hx hr => h.subj st b nm x t r m hm hb hx (by rw [← cap_ask hb]; exact hr)
-  soft := fun st b nm nd x y t r m hm hb hn hx hy hr =>
+  subj := fun st b nm x t r m hm hb hx hr _ => h.subj st b nm x t r m hm hb hx (by rw [← cap_ask hb]; exact hr)
+  soft := fun st b nm nd x y t r m hm hb hn hx hy hr _ =>
     h.soft st b nm nd x y t r m hm hb hn hx hy (by rw [← cap_ask hb]; exact hr)
   nok := fun st u f r m hm hr => h.nok st u f r m hm hr
   trace := h.trace
+  mean := MeanFrames.coarse env code
   mono := fun m t x b r hr => (CallAns.cap_mono code gul c).ask m t x b r hr
   monoN := fun m t u f r hr => (CallAns.cap_mono code gul c).askN m t u f r hr
   mkTr := fun m t u f => minkF_trace libT gul (min m c) t u f
