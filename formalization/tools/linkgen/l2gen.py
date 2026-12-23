@@ -280,9 +280,14 @@ FOLDS = {
     # model is the total `F : Nat → Nat`, the product `setRun F s`; the theorem fixes the encoders.  Forms (b), (c) of
     # `+turn` with `item=(NAME, '@')` and no `res`.  The link is asked at the MEMBERS of the set (`hp : p ∈
     # HoonSet.toList s`): a gate that crashes off them (`(peg axe x)` at a look 0) takes `hf=` with the arm's fact
-    'runIn_l2': dict(kind='run', part=False, bat='Pill.in.run.battery', first=True),
+    # `held`: the battery is NOT yet among the formulas read by their name (the line below the table): that would put
+    # the `folN` of `run:in` into the simp sets of the committed table From (`+from-sure` calls `run:in` and is closed
+    # by hand), a move of generated text.  The first entry that names this row takes the key off, in one commit with
+    # the regenerated table From; until then the row cannot fire (the run shows `folN`, not the battery)
+    'runIn_l2': dict(kind='run', part=False, bat='Pill.in.run.battery', first=True, held=True),
 }
-for _f in FOLDS.values(): STDLEM.setdefault(_f['bat'], dict(fold=True))
+for _f in FOLDS.values():
+    if not _f.get('held'): STDLEM.setdefault(_f['bat'], dict(fold=True))
 
 # THE LIBRARY LINKS OF TRACK LIB (lemmas/Link/Lib/*.lean): one line each of lemmas/Link/Lib/registry.txt (track
 # LIB's file, closed), then of tools/linkgen/registry-pil.txt (track PIL's: the links that LIB left for PIL to place
