@@ -1,5 +1,6 @@
 import lemmas.Opt.GapStatic
 import lemmas.Opt.CelLazy
+import lemmas.Opt.CelMono
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -13,10 +14,13 @@ and the way from them to `CacheOpt`).
 
 **`gapOpt`** is `gapGXL` at this `X`: its hypothesis list has no `hO`, no `FinishOpt`, no soft return (FIN's
 `softRetX_all` from `SoftPre`, `WalkPreN` and the named `RetGapS3`) and no `GhostKeeps`, but the pieces under them:
-`CelMono` and `KeepsCache`.  `soundOpt` is the same instance of `soundGXL`.  `SoftPre` is no binder since
+`KeepsCache` alone.  `soundOpt` is the same instance of `soundGXL`.  `SoftPre` is no binder since
 2026-12-23: it is FIN's theorem `RunSpec.softPre` (`lemmas/Fin/FinSoftStatic.lean`).  **`CelMember` is no binder
 since run three**: it is `celMember hWN` (`lemmas/Opt/CelLazy.lean`: `CelLazy` from the walk field `cel` of
-`PreOptN` and the fronts of `+coerce-lazy`, `PesCel` from the state invariant of `+coerce-soft`).
+`PreOptN` and the fronts of `+coerce-lazy`, `PesCel` from the state invariant of `+coerce-soft`).  **`CelMono` is no
+binder either**: it is `celMono hW` (`lemmas/Opt/CelMono.lean`: the fronts of `+kerf` and the walk field `cel` of
+`PreOpt`, whose second case carries the conjunct `r ∉ entRegs nex o` since the same commit: an obligation of
+`WalkPre`, executed and read off `monoTryLoop`, not proved).
 -/
 
 set_option linter.unusedSectionVars false
@@ -40,19 +44,19 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 (RET-GAP). -/
 theorem pokeKeepsStatic (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs} {fold frozen : Bool}
     (hrf : env.registerFast = registerFastN) (hW : WalkPre)
-    (hWN : WalkPreN) (hRG : RetGapS3) (hCU : CelMono)
+    (hWN : WalkPreN) (hRG : RetGapS3)
     (opt : Straight TM → Option (Straight TM)) :
     PokeKeeps (pokeSF (armsI A0 env fold frozen) opt) (StaticX (M := M) (H := H)) :=
   pokeKeepsQMI (memberQ_static hWN (coerceMid_of_softPre RunSpec.softPre) (softMid_of_ned RunSpec.softPre) pesMid
-      (softRum_of_softPre RunSpec.softPre) pesFlat (celPrem_of hCU (celMember hWN)))
-    (unaryP_static hW (celPrem_of hCU (celMember hWN))) A0 hrf (softRetX_all RunSpec.softPre hWN hRG sccFuelX libT) hW hWN
+      (softRum_of_softPre RunSpec.softPre) pesFlat (celPrem_of (celMono hW) (celMember hWN)))
+    (unaryP_static hW (celPrem_of (celMono hW) (celMember hWN))) A0 hrf (softRetX_all RunSpec.softPre hWN hRG sccFuelX libT) hW hWN
     (finishOpt_of_softPre RunSpec.softPre) opt
 
 /-- **`Sound` of the instance at `InvGL` and `StaticX`**, the distance (OPT) opened into its named pieces:
 FIN's `soundGXL` (`lemmas/Fin/FinGapJ.lean`) at `X := StaticX`. -/
 theorem soundOpt (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN)
-    (hW : WalkPre) (hWN : WalkPreN) (hRG : RetGapS3) (hCU : CelMono)
+    (hW : WalkPre) (hWN : WalkPreN) (hRG : RetGapS3)
     (hNC : NaryCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hMC : MonoCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
@@ -60,9 +64,9 @@ theorem soundOpt (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.R
       (fun st => InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧
         StaticX st) :=
   soundGXL A0 hrf hW hWN RunSpec.softPre hRG hNC hMC
-    (pokeKeepsStatic A0 hrf hW hWN hRG hCU _)
+    (pokeKeepsStatic A0 hrf hW hWN hRG _)
     (optStepGXL A0 hrf hW hWN RunSpec.softPre hRG hNC hMC
-      (pokeKeepsStatic A0 hrf hW hWN hRG hCU _) (cacheOpt_static hK))
+      (pokeKeepsStatic A0 hrf hW hWN hRG _) (cacheOpt_static hK))
 
 /-- **`Assembly.Gap` of the instance at `InvGL` and `StaticX`**: FIN's `gapGXL` (`lemmas/Fin/FinGapJ.lean`) with
 the distance (OPT) opened into its named pieces.  No `hO`, no `FinishOpt`, no soft return: the binder list is the
@@ -73,7 +77,7 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     (hls : Assembly.LibSlam libT) (hlf : Assembly.LibFormat libT) (hmf : Assembly.MookFormat libT)
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
     (hW : WalkPre) (hWN : WalkPreN)
-    (hRG : RetGapS3) (hCU : CelMono)
+    (hRG : RetGapS3)
     (hNC : NaryCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hMC : MonoCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hK : KeepsCache (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
@@ -81,11 +85,11 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
       (InvOf B (fun st => InvGL (M := M) (H := H) libT
         (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ StaticX st)) :=
   gapGXL B A0 hd0 hpm hls hlf hmf hhe hrf hW hWN RunSpec.softPre hRG hNC hMC
-    (pokeKeepsStatic A0 hrf hW hWN hRG hCU _)
+    (pokeKeepsStatic A0 hrf hW hWN hRG _)
     (fun st r q p st' hx hp => fastKeepsQM (armsI A0 env fold frozen) rfl _ hx hp)
     (invQM_emptyN _ _ libT hot)
     (optStepGXL A0 hrf hW hWN RunSpec.softPre hRG hNC hMC
-      (pokeKeepsStatic A0 hrf hW hWN hRG hCU _) (cacheOpt_static hK))
+      (pokeKeepsStatic A0 hrf hW hWN hRG _) (cacheOpt_static hK))
 
 end QRetO
 

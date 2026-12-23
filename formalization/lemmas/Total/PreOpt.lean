@@ -152,14 +152,17 @@ structure PreOpt (nex : NextL LS) (s : GenSf TM) : Prop where
   seen through `unproxy`, a `%hed` / `%tal` of a register is behind a `%cel` of it in its own body with no write
   of it between (`+kern-need`), or its block (not 0, not the entry) does not take the register as a parameter,
   writes it at no op before, and every jump into the block is the yes edge of a `%clq` of the register
-  (`+mono-try-call`).  The text is track OPT's `Opt.CelLocalW s.g nex.th.there` (`lemmas/Opt/CelWalk.lean`, which
-  sits above this file), word for word -/
+  (`+mono-try-call`).  The text is track OPT's `Opt.CelLocalW s.g nex.th.there (entRegs nex)`
+  (`lemmas/Opt/CelWalk.lean`, which sits above this file), word for word.  The conjunct `r ∉ entRegs nex o` of the
+  second case (track OPT, 2026-12-23, ruled; rows first: `OPT celEnt` 0 false at 1253 end states, 14 of them with
+  both such a split and an entry; read off `monoTryLoop`: the block of the `%hed` / `%tal` is the label of no
+  entry of the need) is what lets the case pass the front that `+kern` puts before the block -/
   cel : ∀ o b i p r, HoonMap.get s.g.blocks o = Option.some b →
     (b.body.map (renPole (unproxy s.g.cond)))[i]? = Option.some p → Glue.splitReg p = Option.some r →
     (∃ j : Nat, j < i ∧ (b.body.map (renPole (unproxy s.g.cond)))[j]? = Option.some (Pole.cel r) ∧
       ∀ l, j < l → l < i → ∀ q, (b.body.map (renPole (unproxy s.g.cond)))[l]? = Option.some q →
         aliasDst q ≠ Option.some r) ∨
-    (o ≠ 0 ∧ o ≠ nex.th.there ∧ r ∉ b.par.map (unproxy s.g.cond) ∧
+    (o ≠ 0 ∧ o ≠ nex.th.there ∧ r ∉ b.par.map (unproxy s.g.cond) ∧ r ∉ entRegs nex o ∧
       (∀ l, l < i → ∀ q, (b.body.map (renPole (unproxy s.g.cond)))[l]? = Option.some q →
         aliasDst q ≠ Option.some r) ∧
       ∀ o' b' j, HoonMap.get s.g.blocks o' = Option.some b' → j ∈ getJmps b'.fin → j.there = o →
