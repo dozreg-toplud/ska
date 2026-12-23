@@ -16,6 +16,7 @@ that proof at a general `Q`, beside `InvXN` (nothing under `lemmas/Total` change
   `InvQ` (the text of `stepKeepsN` & co. with `Q` in the place of `OptOK`).
 * **`pokeKeepsQI`**: the two pokes the interpreter issues keep `InvQ Q lib RGN` on the instance, from `MemberQ Q`
   and the premises of `pokeKeepsNI`.
+* **`invQ_emptyN`**: the empty state has `InvQ Q lib RGN`.
 * **`pokeKeepsPois`**: its instance at "the straight has a poison certificate" (`memberQ_pois`, `FlatFinish.lean`).
 
 NOT here: the straights of `mono.cache` (the compile by subject; a twin of `Total/OptWire.lean`), and the place of
@@ -187,6 +188,11 @@ theorem pokeKeepsQI {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) (A0 : A
     fullKeepsQ hQ _ (fastOK_N hrf) regsOK_N hsoft (optInvX_of_walkPre hW hsoft) (memberOpt_of hWN hF) opt hI hp
       (stepArms_I A0 env fold frozen)
 
+/-- **The empty state has `InvQ Q lib RGN`**, for every `Q`. -/
+theorem invQ_emptyN (Q : Bell → Straight TM → Prop) (lib : Lib) (hot : H) :
+    InvQ (M := M) Q lib RGN (emptyN hot) :=
+  ⟨invXN_emptyN lib hot, fun b s h => by simp [emptyN, Treap.get_empty] at h⟩
+
 /-- **The pokes keep "every straight of `nary.cache` has a poison certificate"** on the instance, under the
 premises of `memberQ_pois`. -/
 theorem pokeKeepsPois (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {lib : Lib} {env : Env Total.Regs} {fold frozen : Bool}
@@ -206,3 +212,6 @@ end Formalization.SkaModel.Opt
 #print axioms Formalization.SkaModel.Opt.fastKeepsQ
 #print axioms Formalization.SkaModel.Opt.pokeKeepsQI
 #print axioms Formalization.SkaModel.Opt.pokeKeepsPois
+#check @Formalization.SkaModel.Opt.invQ_emptyN
+#check @Formalization.SkaModel.Opt.fastKeepsQ
+#print axioms Formalization.SkaModel.Opt.invQ_emptyN
