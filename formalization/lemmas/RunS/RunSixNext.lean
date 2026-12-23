@@ -1568,6 +1568,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       (fun e he => (ent0 _ (List.mem_map.2 ⟨e, he, rfl⟩)).1)
       (fun e he p hp => lab0 _ (List.mem_map.2 ⟨e, he, rfl⟩) p hp)
       reg1 (fun r hr => (reg0 r hr).1) (F.noJmp1 hok0 hth0).blk hNJ.blk ht1 ht1n
+      (fun F => (hT.s _ _ _ _ []).1) (fun F => (hT.s _ _ _ _ []).1)
   case chain =>
     -- (CHAIN): `+fork-sure` opens no call; the branches toward the copies, which are new blocks; the tail
     intro hs

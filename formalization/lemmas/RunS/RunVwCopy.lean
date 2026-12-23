@@ -546,7 +546,7 @@ theorem VwG.emitHop {s : GenSf TM} {E : List (LazyEnt LS)} {th : Jmp} {g : List 
       (by intro t ht'; simp [finTargets] at ht'; exact List.mem_singleton.2 ht')
       (fun r hr _ => hr)
   exact ⟨fun F hF _ => (K F hF).1, fun F X' hF _ _ _ hND _ => ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩,
-    fun F hF _ _ hS => (K F hF).2.2.2 hS⟩
+    fun F X' hF _ _ _ hS => ⟨(K F hF).2.2.2.1 hS.1, (K F hF).2.2.2.2 _ _⟩⟩
 
 theorem jmpArg_finRegs {fin : Termin} {j : Jmp} {r : Nat} (hj : j ∈ getJmps fin) (hr : some r ∈ j.args) :
     r ∈ finRegs fin := by
@@ -607,7 +607,10 @@ theorem hop_noReach {s : GenSf TM} (hok : StOK s) {th : Jmp} (ht : th.there < s.
 the side of the merged need at the new block. -/
 theorem VwG.copy {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
     (hok : StOK s) (C : CopyPre s first second)
-    (h : liftS (copyL first second) s = some (nex, s')) :
+    (h : liftS (copyL first second) s = some (nex, s'))
+    (hS : ∀ (F : List (LazyEnt LS)) (X : List Nat),
+      SrcNS (viewE (nex.laz.ents ++ F) s') s' nex.th.there (flattenNeed nex.laz.sure.ned ++ X) ∧
+        EntFar (viewE (nex.laz.ents ++ F) s') s' nex.laz.ents nex.th.there) :
     VwG s s' (first.laz.ents ++ second.ents) first.th.there
       (flattenNeed first.laz.sure.ned ++ flattenNeed second.sure.ned)
       nex.laz.ents nex.th.there (flattenNeed nex.laz.sure.ned) := by
@@ -630,6 +633,10 @@ theorem VwG.copy {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
     (StOK.vargs hok1)
     (fun c e y hc hy => unproxy_lt hok1 (hok1.soft.req c e hc y hy).1)
     (fun F _ c e y hc _ _ => hop_noReach hok ht _ (hok.key_lt hc))
+    (fun F X _ _ _ => by
+      have h' := hS F X
+      rw [hth] at h'
+      exact h')
   rw [hth]
   exact A.then B (Nat.le_succ _) (Nat.le_refl _) (fun q hq => Or.inr ⟨q, hq, rfl⟩) (fun l _ h => h)
     (fun r hr => Or.inr hr)

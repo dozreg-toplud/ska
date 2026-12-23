@@ -424,7 +424,7 @@ structure VwTodo : Prop where
     (gb : List Nat), VwG sa sb Ea ta ga Eb tb gb
   /-- the new half of a `src` clause, (SRC-NS) and (ENT-FAR) behind, not paid yet (since 2026-12-23 23:00); it
   pays nothing else -/
-  s : ∀ (s : GenSf TM) (E F : List (LazyEnt LS)) (t : Nat) (g : List Nat),
-    SrcNS (viewE (E ++ F) s) s t g ∧ EntFar (viewE (E ++ F) s) s E t
+  s : ∀ (G : BG) (s : GenSf TM) (t : Nat) (g : List Nat) (E : List (LazyEnt LS)),
+    SrcNS G s t g ∧ EntFar G s E t
 
 end Formalization.SkaModel.Total
