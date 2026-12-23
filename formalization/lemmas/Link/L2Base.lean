@@ -163,6 +163,60 @@ elab "l2_split_if" : tactic => Lean.Elab.Tactic.withMainContext do
   let (a, b) ← (← Lean.Elab.Tactic.getMainGoal).byCases (x.getArg! 1)
   Lean.Elab.Tactic.replaceMainGoal [a.mvarId, b.mvarId]
 
+open Lean Elab Tactic Meta in
+/-- `l2_split_if`, and the model's own test settled with it, for a model that is not opened by cases before the
+run (the gate of a roll): the run stands at a closed test; by cases on it, and in each case the model's
+hypothesis `he` (`(if axe = 1 then .. else ..) g = some rs`) takes its branch by the case's hypothesis, also
+turned around where it is an equation (the Nock tests `=(1 axe)`, the model `axe = 1`).  Where the model does
+not return in the case, the case is closed; where it returns a value, `rs` is that value. -/
+elab "l2_split_sym " "at " he:ident : tactic => withMainContext do
+  let g ← stuckAt (← instantiateMVars (← getMainTarget))
+  let some x := g.find? (fun e => e.isAppOfArity ``ite 5 && !(e.getArg! 1).hasLooseBVars)
+    | throwError "l2_split_sym: no closed test in the goal"
+  let (a, b) ← (← getMainGoal).byCases (x.getArg! 1)
+  let others := (← getGoals).tail
+  let mut out := []
+  for sg in [a, b] do
+    let (g', hasSym, isEq) ← sg.mvarId.withContext do
+      let h := mkFVar sg.fvarId
+      let t ← instantiateMVars (← inferType h)
+      let pf? ← try
+          if t.isAppOfArity ``Eq 3 then pure (some (← mkAppM ``Eq.symm #[h]))
+          else if t.isAppOfArity ``Not 1 && (t.getArg! 0).isAppOfArity ``Eq 3 then pure (some (← mkAppM ``Ne.symm #[h]))
+          else pure none
+        catch _ => pure none
+      let g0 ← sg.mvarId.rename sg.fvarId `l2c
+      match pf? with
+      | some pf =>
+        let g1 ← g0.assert `l2s (← inferType pf) pf
+        let (_, g2) ← g1.intro1P
+        pure (g2, true, t.isAppOfArity ``Eq 3)
+      | none => pure (g0, false, false)
+    setGoals [g']
+    let here ← g'.withContext do pure ((← getLCtx).findFromUserName? he.getId).isSome
+    if here then
+      let c := mkIdent `l2c
+      let sy := mkIdent `l2s
+      if isEq then
+        -- an equation rewrites one way only (the two together would loop): the model's way
+        evalTactic (← `(tactic| try simp only [$sy:ident, ↓reduceIte, pure, StateT.pure, Option.some.injEq,
+          reduceCtorEq] at $he:ident))
+      else if hasSym then
+        evalTactic (← `(tactic| try simp only [$c:ident, $sy:ident, ↓reduceIte, ne_eq, pure, StateT.pure,
+          Option.some.injEq, reduceCtorEq] at $he:ident))
+      else
+        evalTactic (← `(tactic| try simp only [$c:ident, ↓reduceIte, pure, StateT.pure, Option.some.injEq,
+          reduceCtorEq] at $he:ident))
+      evalTactic (← `(tactic| try subst $he:ident))
+    if isEq then
+      -- the two ways of one equation do not stay together (they loop as rewrite rules)
+      let c := mkIdent `l2c
+      let sy := mkIdent `l2s
+      unless (← getGoals).isEmpty do
+        evalTactic (← `(tactic| first | subst $c:ident | clear $sy:ident))
+    out := out ++ (← getGoals)
+  setGoals (out ++ others)
+
 /-- **Take the induction hypothesis of a partial model where the model returned**: for a hypothesis
 `h : ∀ r, f = some r → P r` and a hypothesis `e : f = some a`, put `h a e : P a` in place of `h`. -/
 elab "l2_ih" : tactic => Lean.Elab.Tactic.withMainContext do
@@ -226,16 +280,17 @@ elab "l2_rec " "(" tac:tacticSeq ")" : tactic => withMainContext do
 /-- A part of the subject that the bell knows to be there (a definite read of its knowledge) is there. -/
 theorem slot_some_of_den {st : Store} (hS : st.OK) {ax : Nat} {p : List Bool} {k : K} {x : Noun}
     (hp : axisPath ax = some p) (e : (K.slotD st p k).isSome = true) (hx : den st k x) :
-    ∃ y, slot? ax x = some y := by
+    ∃ y, slot? ax x = some y ∧ den st ((K.slotD st p k).get e) y := by
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.mp e
-  obtain ⟨y, hy, _⟩ := slotD_slot hS hp hr hx
-  exact ⟨y, hy⟩
+  obtain ⟨y, hy, hd⟩ := slotD_slot hS hp hr hx
+  exact ⟨y, hy, by simpa [hr] using hd⟩
 
 open Lean Elab Tactic Meta in
 /-- **A read of the context that no hypothesis names**: the run stands at `slot? n v`, where `v` is a variable and
 a part of the noun `X` of a hypothesis `den st k X` (the context of the gate, the core of the door).  The bell's
 knowledge says that the part is there (`slot_some_of_den`, the test by evaluation), and it gets a name: the run
-goes on with `slot? n v = some y`.  (An inlined arm of an outer core is built on that core: `+cons-need`.) -/
+goes on with `slot? n v = some y`, and what the bell knows of the part stays as a hypothesis on `y` (for the
+callee that is handed the part as its context: `den_fit` by `le_sound`).  (An inlined arm of an outer core is built on that core: `+cons-need`.) -/
 elab "l2_ctx" : tactic => withMainContext do
   let g ← stuckAt (← instantiateMVars (← getMainTarget))
   unless g.isAppOfArity ``Nock.slot? 2 do throwError "l2_ctx: the run does not stand at a read"
@@ -261,7 +316,7 @@ elab "l2_ctx" : tactic => withMainContext do
     let m := a * 2 ^ k + (n - 2 ^ k)
     let h := mkIdent d.userName
     evalTactic (← `(tactic|
-      (obtain ⟨y, hy⟩ := slot_some_of_den (mkStore_ok _) (ax := $(quote m)) (by rfl) (by rfl) $h:ident
+      (obtain ⟨y, hy, hyd⟩ := slot_some_of_den (mkStore_ok _) (ax := $(quote m)) (by rfl) (by rfl) $h:ident
        simp only [nock_exec] at hy)))
     return
   throwError "l2_ctx: no hypothesis about the context holds the variable"

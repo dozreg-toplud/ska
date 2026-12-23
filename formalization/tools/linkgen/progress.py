@@ -43,7 +43,7 @@ HCTX = [
 ]
 
 def norm(p):
-    c = p.split('/')
+    c = p.rstrip('+').split('/')
     while len(c) > 1 and (c[-1] == '$' or c[-1].startswith('^')): c.pop()
     return '/'.join(c)
 
@@ -122,7 +122,9 @@ def main():
         rs = [x for x in rows if x[1] == side]
         print('%s: %d arms reached, %d bells, %d with a certificate of layer one' % (side, len(rs), sum(x[2] for x in rs), sum(x[3] for x in rs)))
         print('  layer one a Lean theorem (root of a table): %d' % sum(1 for x in rs if x[4]))
-        print('  layer two generated and built: %d   (taking hl1/hl2: %d)' % (sum(1 for x in rs if x[5]), sum(1 for x in rs if x[5] and x[8])))
+        asm = [x[0] for x in rs if x[5] and 'assume' in x[7].split()]
+        print('  layer two generated and built: %d   (taking hl1/hl2: %d; TAKING THE LINK OF A CALLEE AS A HYPOTHESIS, a named premise: %d%s)' % (
+            sum(1 for x in rs if x[5]), sum(1 for x in rs if x[5] and x[8]), len(asm), (' ' + ' '.join(asm)) if asm else ''))
         if side == 'compiler':
             c = collections.Counter(x[9].split()[0] for x in rs if x[9])
             print('  the rest, by the first step that stops it: ' + ', '.join('%s %d' % kv for kv in sorted(c.items(), key=lambda kv: -kv[1])))
