@@ -262,7 +262,7 @@ theorem lerf_mid {s0 s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo : NeedOrd} {s
   refine ⟨⟨rfl, L.blk, ?_, fun x hx => (by cases hx), fun x hx => ?_, ?_, fun x hx => ?_,
     fun x hx => L.once x (by rw [lazyRegs_ofSure] at hx; exact hx),
     OwnG.ofSure _ ((Own.of_ge hok0 (Nat.le_refl _)).same L.soft)⟩,
-    StatPre.of_sure L.norm L.lax, rfl⟩
+    StatPre.of_sure L.norm L.lax L.normB, rfl⟩
   · show HoonMap.get s1.soft s0.g.bo = none
     rw [L.soft]; exact hok0.soft_none (Nat.le_refl _)
   · rw [lazyRegs_ofSure] at hx; exact (L.regs x hx).2
@@ -366,6 +366,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
           exact (noE hy).elim
         lax := hP.lax
         norm := hP.norm
+        normB := hP.normB
         keys := hP.keys
         lab_new := fun x hx sp hsp => by
           rcases hP.lab_new x hx sp hsp with h1 | ⟨e, he, _⟩
@@ -423,7 +424,7 @@ theorem lerf_at {s0 s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {regi
       LerfPost (gul := gul) s0 s1 laz th lo ⟨ofSure sur, jmp0 s0.g.bo⟩ := by
   have hm : laz ∈ goalNeeds (CGoalL.next laz th) := List.mem_singleton.2 rfl
   obtain ⟨lo, nex', hlo, hres, L⟩ := lerf_law (gul := gul) hl0 hns hok hG (hpre.keys laz hm) (hpre.lax laz hm)
-    (hpre.norm laz hm).1
+    (hpre.norm laz hm).1 (hpre.normB laz hm).1
   have es : (⟨s1.g, s0.soft, s0.sofp⟩ : GenSf TM) = s1 := by
     cases s1 with
     | mk g1 a b =>

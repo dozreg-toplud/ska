@@ -160,7 +160,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     simpa [lazyReg, flattenNeed] using hr
   -- `q` toward its register
   obtain ⟨hp4, PQ0, EQ0, gQ0⟩ := hq (ofSure (lazyReg rQ)) (jmp0 ob) region s3 s4 nexFol0 h4 hp3
-    X.ok hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl)
+    X.ok hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl trivial)
   -- `+past`
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN (gul := gul) hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
@@ -173,7 +173,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (fun r hr => by rw [rPe r hr]; exact hPc)
     (fun r hr => by rw [rPe r hr]; exact hPo)
     (fun r hr hr' => hPQ ((rPe r hr).symm.trans (rQe r hr')))
-    trivial rfl PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
+    trivial rfl trivial PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
     (fun _ h => Bool.noConfusion (show true = false from h)) hOb hC3
   refine ⟨hpb, PP, gb, ?_, PN0, JT, NJ⟩
   -- (RUN)

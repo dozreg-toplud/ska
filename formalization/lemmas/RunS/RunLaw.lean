@@ -404,6 +404,10 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   lax : laxOK nex.laz = true
   /-- the need handed back holds no pair of two `%none`s, and no two of its entries are at one block ((TAG)) -/
   norm : NormA nex.laz
+  /-- (NORM-B), since 2026-12-23 (Fable 5.2, run 44): the `%both` half of the normal form: the need handed back
+  holds no `%both` of two `%none`s (`NoBNN`, `NormB` of `Run.lean`; with `norm` it is `NormT` of every request,
+  `normT_iff`).  Executed: harness H83, row `sNexNormT`. -/
+  normB : NormB nex.laz
   keys : KeysOK nex.laz
   /-- a soft label of the need handed back names a soft call that the call opened -/
   lab_new : ∀ q ∈ entries (A 0) nex.laz whole, ∀ p, HoonMap.get sb.sofp q.o = some p → sa.g.bo ≤ p.o
@@ -551,7 +555,17 @@ two entries of the need are at one block ((TAG) of design Q), and no `%lax` part
 structure StatPre (s : GenSf TM) (goal : CGoalL LS) (region : List Nat) : Prop where
   norm : ∀ l ∈ goalNeeds goal, NormA l
   keys : ∀ l ∈ goalNeeds goal, KeysOK l
-  lax : ∀ l ∈ goalNeeds goal, laxOK l = true
+  /-- (LAXIN), and (NORM-B) since 2026-12-23 (run 44): no request of the goal's need holds a `%both` of two
+  `%none`s (`NormB` of `Run.lean`).  The two are ONE field, read through `StatPre.lax` and `StatPre.normB` below,
+  so that a `StatPre` toward a goal without a need is still three vacuous facts (the many sites of that form in
+  other tracks' files stay as they are).  Executed: harness H83, row `sGoalNormT`. -/
+  laxB : ∀ l ∈ goalNeeds goal, laxOK l = true ∧ NormB l
+
+theorem StatPre.lax {s : GenSf TM} {goal : CGoalL LS} {region : List Nat} (h : StatPre s goal region) :
+    ∀ l ∈ goalNeeds goal, laxOK l = true := fun l hl => (h.laxB l hl).1
+
+theorem StatPre.normB {s : GenSf TM} {goal : CGoalL LS} {region : List Nat} (h : StatPre s goal region) :
+    ∀ l ∈ goalNeeds goal, NormB l := fun l hl => (h.laxB l hl).2
 
 theorem keysOK_ofSure (s : Sure LS) : KeysOK (ofSure s) := List.nodup_nil
 
@@ -563,11 +577,13 @@ theorem StatPre.of_flat {s : GenSf TM} {goal : CGoalL LS} {region : List Nat} (h
 
 /-- `StatPre` toward a goal whose need has a sure part only. -/
 theorem StatPre.of_sure {s : GenSf TM} {sur : Sure LS} {th : Jmp} {region : List Nat} (hn : NoPNN sur.ned)
-    (hx : laxIn false sur.ned = true) :
+    (hx : laxIn false sur.ned = true) (hb : NoBNN sur.ned) :
     StatPre s (CGoalL.next (ofSure sur) th) region :=
   ⟨fun l hl => (by rw [List.mem_singleton.1 hl]; exact ⟨hn, fun q hq => by cases hq⟩),
     fun l hl => (by rw [List.mem_singleton.1 hl]; exact keysOK_ofSure _),
-    fun l hl => (by rw [List.mem_singleton.1 hl]; simpa [laxOK, ofSure] using hx)⟩
+    fun l hl => (by
+      rw [List.mem_singleton.1 hl]
+      exact ⟨by simpa [laxOK, ofSure] using hx, hb, fun e he => by cases he⟩)⟩
 
 /-- No soft call is open in the state (`softFree` of `Run.lean`, as a Prop). -/
 def SoftNone (s : GenSf TM) : Prop := ∀ o, HoonMap.get s.soft o = none

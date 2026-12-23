@@ -112,6 +112,24 @@ theorem SplitL.noPNN {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N 
   | both r mh mt hne => exact ⟨mh.noPNN hn.1, mt.noPNN hn.2⟩
   | lax g r h t => exact hn
 
+theorem MustL.noBNN {N : Nat} {h nh : Need} {hr : Nat} {Kh : List Pole} (M : MustL N h hr nh Kh)
+    (hn : NoPNN h) (hb : NoBNN h) : NoBNN nh := by
+  cases M with
+  | both _ h t => exact hb
+  | this _ => exact hb
+  | pair p q _ hw => exact ⟨hn.1, hb.1, hb.2⟩
+  | none _ hw => trivial
+  | lax g r h t _ hw => trivial
+
+theorem SplitL.noBNN {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N ned nh nt K)
+    (hn : NoPNN ned) (hb : NoBNN ned) : NoBNN nh ∧ NoBNN nt := by
+  cases S with
+  | pair _ _ => exact hb
+  | none => exact ⟨trivial, trivial⟩
+  | this r h t hh ht hne => exact ⟨trivial, trivial⟩
+  | both r mh mt hne => exact ⟨mh.noBNN hn.1 hb.2.1, mt.noBNN hn.2 hb.2.2⟩
+  | lax g r h t => exact hb
+
 /-! ## 2. The state after `+soft-split` of one entry -/
 
 set_option maxHeartbeats 800000 in
@@ -134,7 +152,8 @@ theorem softSplit_st {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt L
       (∀ b ∈ bh ++ bt, ∀ r ∈ flattenNeed b.sure.ned, r < s'.g.re ∧ (r ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ r)) ∧
       s'.g.tags = s.g.tags ∧
       (∀ x, x ≠ p.o → HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x) ∧
-      (∀ b ∈ bh ++ bt, noLax b.sure.ned = true ∧ (NoPNN e.sure.ned → NoPNN b.sure.ned)) := by
+      (∀ b ∈ bh ++ bt, noLax b.sure.ned = true ∧
+        (NoPNN e.sure.ned → NoPNN b.sure.ned ∧ (NoBNN e.sure.ned → NoBNN b.sure.ned))) := by
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨p, sh, st, g1, K, hg, hl, hs, ⟨s3, e3, e4⟩, S, hprep, hnd', hregs, hK, nl1, nl2, hcut⟩ :=
     softSplit_gate h hok.nodrop hnl hnd hreg
@@ -189,8 +208,8 @@ theorem softSplit_st {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt L
     | some b => simp only [Option.map_some, if_neg hx, List.nil_append]
   · intro b hb
     rcases List.mem_append.1 hb with hb | hb
-    · rw [hsh b hb]; exact ⟨nl1, fun hn => (S.noPNN hn).1⟩
-    · rw [hst b hb]; exact ⟨nl2, fun hn => (S.noPNN hn).2⟩
+    · rw [hsh b hb]; exact ⟨nl1, fun hn => ⟨(S.noPNN hn).1, fun hb => (S.noBNN hn hb).1⟩⟩
+    · rw [hst b hb]; exact ⟨nl2, fun hn => ⟨(S.noPNN hn).2, fun hb => (S.noBNN hn hb).2⟩⟩
 
 /-! ## 3. The walk -/
 
@@ -322,7 +341,8 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
     s'.g.tags = s.g.tags ∧
     ((T.flatMap Wst.hs).map (·.1)).Nodup ∧ ((T.flatMap Wst.ts).map (·.1)).Nodup ∧
     (∀ a ∈ T.flatMap Wst.hs, ∀ b ∈ T.flatMap Wst.ts, a.1 = b.1 → HoonMap.get s'.sofp a.1 = none) ∧
-    (∀ t ∈ T, ∀ b ∈ t.hs ++ t.ts, laxIn false b.2.ned = true ∧ (NoPNN t.sur.ned → NoPNN b.2.ned) ∧
+    (∀ t ∈ T, ∀ b ∈ t.hs ++ t.ts, laxIn false b.2.ned = true ∧
+      (NoPNN t.sur.ned → NoPNN b.2.ned ∧ (NoBNN t.sur.ned → NoBNN b.2.ned)) ∧
       (b.1 ≠ t.o → noLax b.2.ned = true)) ∧
     ∀ {σ : Type} (w : World σ) (o : Nat) (x y : Noun) (fh ft : Form) (L1 L2 : List Req),
       HoonMap.get s.soft o = none → (∃ b, HoonMap.get (unpM s.g) o = some b ∧ b.par = []) →
@@ -488,10 +508,10 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
         · intro hn
           rcases List.mem_append.1 hb with hb | hb
           · rcases hh with rfl | ⟨_, rfl⟩
-            · rw [List.mem_singleton.1 hb]; exact (S.noPNN hn).1
+            · rw [List.mem_singleton.1 hb]; exact ⟨(S.noPNN hn).1, fun hB => (S.noBNN hn hB).1⟩
             · cases hb
           · rcases ht with rfl | ⟨_, rfl⟩
-            · rw [List.mem_singleton.1 hb]; exact (S.noPNN hn).2
+            · rw [List.mem_singleton.1 hb]; exact ⟨(S.noPNN hn).2, fun hB => (S.noBNN hn hB).2⟩
             · cases hb
       · exact hT1 t' ht' b hb
     · intro σ w o0 x y fh ft L1 L2 hsf hb hctx hlab hA hS hL2
@@ -1123,7 +1143,8 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     s'.g.tags = s.g.tags ∧ KeysOK hed ∧ KeysOK tel ∧
     (∀ q ∈ entries (A 0) hed whole, ∀ e ∈ entries (A 0) tel whole, q.o = e.o →
       HoonMap.get s'.sofp q.o = none) ∧
-    laxOK hed = true ∧ laxOK tel = true ∧ (NormA nex.laz → NormA hed ∧ NormA tel) ∧
+    laxOK hed = true ∧ laxOK tel = true ∧
+    (NormA nex.laz → (NormA hed ∧ NormA tel) ∧ (NormB nex.laz → NormB hed ∧ NormB tel)) ∧
     ∀ {σ : Type} (w : World σ) (x y : Noun) (fh ft : Form) (rs : List Rider),
       WOld w s (nex.laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) →
       RidersApart ((nex.laz, A 0, whole) :: rs) → LabApart s nex.laz (ridersE rs ++ w.frames) →
@@ -1281,16 +1302,27 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
   have hLt : laxOK tel = true := laxOK_iff.2 ⟨h0t.1, fun e he => by
     obtain ⟨t, ht, hm⟩ := hT1t e he
     exact (hT1 t (List.mem_cons_of_mem _ ht) (e.o, e.sure) (List.mem_append_right _ hm)).1⟩
-  have hNrm : NormA nex.laz → NormA hed ∧ NormA tel := by
+  have hNrm : NormA nex.laz → (NormA hed ∧ NormA tel) ∧ (NormB nex.laz → NormB hed ∧ NormB tel) := by
     intro hn
     have hTn : ∀ t ∈ T, NoPNN t.sur.ned := fun t ht => by
       obtain ⟨e, he, _, hes⟩ := hTk t ht
       rw [← hes]; exact hn.2 ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)
-    refine ⟨⟨h0h.2.1 hn.1, normE_iff.2 (fun e he => ?_)⟩, ⟨h0t.2.1 hn.1, normE_iff.2 (fun e he => ?_)⟩⟩
+    refine ⟨⟨⟨(h0h.2.1 hn.1).1, normE_iff.2 (fun e he => ?_)⟩, ⟨(h0t.2.1 hn.1).1, normE_iff.2 (fun e he => ?_)⟩⟩,
+      fun hB => ?_⟩
     · obtain ⟨t, ht, hm⟩ := hT1h e he
-      exact (hT1 t (List.mem_cons_of_mem _ ht) (e.o, e.sure) (List.mem_append_left _ hm)).2.1 (hTn t ht)
+      exact ((hT1 t (List.mem_cons_of_mem _ ht) (e.o, e.sure) (List.mem_append_left _ hm)).2.1 (hTn t ht)).1
     · obtain ⟨t, ht, hm⟩ := hT1t e he
-      exact (hT1 t (List.mem_cons_of_mem _ ht) (e.o, e.sure) (List.mem_append_right _ hm)).2.1 (hTn t ht)
+      exact ((hT1 t (List.mem_cons_of_mem _ ht) (e.o, e.sure) (List.mem_append_right _ hm)).2.1 (hTn t ht)).1
+    · have hTb : ∀ t ∈ T, NoBNN t.sur.ned := fun t ht => by
+        obtain ⟨e, he, _, hes⟩ := hTk t ht
+        rw [← hes]; exact hB.2 e he
+      refine ⟨⟨(h0h.2.1 hn.1).2 hB.1, fun e he => ?_⟩, ⟨(h0t.2.1 hn.1).2 hB.1, fun e he => ?_⟩⟩
+      · obtain ⟨t, ht, hm⟩ := hT1h e he
+        exact ((hT1 t (List.mem_cons_of_mem _ ht) (e.o, e.sure) (List.mem_append_left _ hm)).2.1 (hTn t ht)).2
+          (hTb t ht)
+      · obtain ⟨t, ht, hm⟩ := hT1t e he
+        exact ((hT1 t (List.mem_cons_of_mem _ ht) (e.o, e.sure) (List.mem_append_right _ hm)).2.1 (hTn t ht)).2
+          (hTb t ht)
   have U1 : ∀ x, HoonMap.get (unpM (hopS s nex.th).g) x =
       if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop nex.th⟩)
       else HoonMap.get (unpM s.g) x := get_unpM_emitS s _

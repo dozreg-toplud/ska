@@ -120,7 +120,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3)⟩
   have hp3 : pre s3 := hpre.same hso3 hp1
   obtain ⟨hp4, PQ0, EQ0, gQ0⟩ := hq (ofSure Sure.bunt) (jmp0 s1.g.bo) region s3 s4 nexFol0 h4 hp3
-    X.ok hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl)
+    X.ok hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl trivial)
   -- `+past`
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN (gul := gul) hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
@@ -128,7 +128,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail (gul := gul) env code hpre hE rp p hp region (fun o h => unpM_lt hok h) X
     (surQ := Sure.bunt) (surP := Sure.bunt)
     (fun r hr => by cases hr) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr)
-    (fun r hr => by cases hr) (fun r hr => by cases hr) trivial rfl PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
+    (fun r hr => by cases hr) (fun r hr => by cases hr) trivial rfl trivial PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
     (fun _ h => Bool.noConfusion (show true = false from h))
     (fun _ => (Own.of_ge hok (Nat.le_refl _)).same hso3) (fun hs => ChainN.ofSame hs hso3)
   refine ⟨hpb, (PP Sure.bunt ⟨[], s1.g.bo⟩ (by
