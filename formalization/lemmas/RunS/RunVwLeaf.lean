@@ -1,4 +1,5 @@
 import lemmas.RunS.RunVwComb
+import lemmas.RunS.RunEquiv
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -12,6 +13,8 @@ What the leaf steps (`%1`, `%0`, ..) pay the field `vw` of `Post` / `PostN0` wit
   need (`[%1 0]` / `[%1 1]` toward `%pick`).
 * **`VwN.viewEq`**: a step toward a goal with a need whose view behind IS the view before, with another list of
   entries (`[%0 ax]`: `+soft-from` names the soft labels of the entries anew, `+from` wraps the needs).
+* `viewE_noFill`, **`VwN.unsure`** (entries that name no register have no fill; `PostN.unsure`), **`VwN.rewBase`**
+  (the base state with `re-gen` set back; the twin of `VwF.base`), `GoalN.sureOnly`, `noneEq_noFill`.
 * `ownF`, `softF`, `entOwnL_flat`, `entSoftL_flat`, `ownF_pair`, `softF_pair`, **`viewE_entsEq`**: the view of two
   lists of entries that agree entry by entry (the same registers, the same head block of the soft call, the same
   block for an entry at a block) is the same view.
@@ -147,8 +150,100 @@ theorem viewE_entsEq {ents ents' F : List (LazyEnt LS)} {s s' : GenSf TM} (hbl :
       rw [entSoftL_flat, entSoftL_flat, List.flatMap_append, List.flatMap_append, hsoft k, f2]
     rw [viewE_ne _ s' hk, viewE_ne _ s hk, hbl, hc, hso, e1, e2]
 
+/-! ## 4. Entries that name no register -/
+
+/-- Entries whose needs name no register have no fill: the view without them is the same view. -/
+theorem viewE_noFill {ents F : List (LazyEnt LS)} {s : GenSf TM}
+    (hn : ∀ e ∈ ents, flattenNeed e.sure.ned = []) : viewE (ents ++ F) s = viewE F s := by
+  have h := viewE_entsEq (ents := []) (ents' := ents) (F := F) (s := s) (s' := s) rfl rfl rfl
+    (fun k => flatMap_nil_of (fun e he => by unfold ownF; rw [hn e he]; simp))
+    (fun k => flatMap_nil_of (fun e he => by unfold softF; rw [hn e he]; simp))
+    (fun _ _ => rfl)
+  exact h
+
+/-- **A call toward the sure part of a need whose entries name no register is a call toward the need**
+(`PostN.unsure`: the dropped call, `[%5 p q]` toward a need that asks nothing). -/
+theorem VwN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS}
+    (hn : ∀ e ∈ laz.ents, flattenNeed e.sure.ned = []) (h : VwN sa sb (ofSure laz.sure) th nex) :
+    VwN sa sb laz th nex := by
+  have hA : ∀ F, FlightApart sa (ofSure laz.sure) F := fun F q hq => by cases hq
+  have hE : ∀ F, viewE (laz.ents ++ F) sa = viewE F sa := fun F => viewE_noFill hn
+  have hsub : ∀ r, r ∈ lazyRegs (ofSure laz.sure) → r ∈ lazyRegs laz := fun r hr =>
+    mem_lazyRegs.2 (Or.inl (by rw [lazyRegs_ofSure] at hr; exact hr))
+  refine ⟨fun F hF _ => ?_, fun F X hF _ hFr hX hND hNS => ?_, fun F hF _ hFr h0 => ?_⟩
+  · have a := h.live F hF (hA F)
+    show LiveRel (viewE (laz.ents ++ F) sa) _ _ _ _ _
+    rw [hE]
+    exact a
+  · rw [hE] at hND hNS
+    exact h.arg F X hF (hA F) hFr (fun r hr => ⟨(hX r hr).1, fun hm => (hX r hr).2 (hsub r hm)⟩) hND hNS
+  · rw [hE] at h0
+    exact h.src F hF (hA F) (fun e he r hr => ⟨(hFr e he r hr).1, fun hm => (hFr e he r hr).2 (hsub r hm)⟩) h0
+
+/-! ## 5. The base state with `re-gen` set back -/
+
+/-- **The clauses toward a goal with a need, from a base state with the same view and `re-gen` not below**
+(`re-gen` set back before the call: `PostN1.rew_base`).  The twin of `VwF.base`. -/
+theorem VwN.rewBase {sa sa' sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS}
+    (h : VwN sa' sb laz th nex) (hbl : sa'.g.blocks = sa.g.blocks) (hc : sa'.g.cond = sa.g.cond)
+    (hso : sa'.soft = sa.soft) (hsp : sa'.sofp = sa.sofp) (hbo : sa'.g.bo = sa.g.bo)
+    (hre : sa.g.re ≤ sa'.g.re) : VwN sa sb laz th nex := by
+  have hV : ∀ ents, viewE ents sa' = viewE ents sa := fun ents => viewE_eq hbl hc hso hsp
+  have hF' : ∀ F, FlightOK sa F → FlightOK sa' F := fun F hF e he => by rw [hbo]; exact hF e he
+  have hA' : ∀ F, FlightApart sa laz F → FlightApart sa' laz F := fun F hA q hq hs =>
+    hA q hq (by rw [← hsp]; exact hs)
+  refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F hF hA hFr h0 => ?_⟩
+  · have a := h.live F (hF' F hF) (hA' F hA)
+    rw [hV] at a
+    exact a
+  · exact h.arg F X (hF' F hF) (hA' F hA) (fun e he r hr => Nat.lt_of_lt_of_le (hFr e he r hr) hre)
+      (fun r hr => ⟨Nat.lt_of_lt_of_le (hX r hr).1 hre, (hX r hr).2⟩) (by rw [hV]; exact hND)
+      (by rw [hV]; exact hNS)
+  · exact h.src F (hF' F hF) (hA' F hA)
+      (fun e he r hr => ⟨Nat.lt_of_lt_of_le (hFr e he r hr).1 hre, (hFr e he r hr).2⟩)
+      (by rw [hV]; exact SrcNDv.eq hc hso h0)
+
 end Formalization.SkaModel.Total
+
+namespace Formalization.SkaModel.RunSpec
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Lazy
+
+/-- A goal with a need is a goal with the sure part of the need alone. -/
+theorem GoalN.sureOnly {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th) :
+    GoalN s (ofSure laz.sure) th :=
+  have noE : ∀ {x : Req}, x ∈ entries (A 0) (ofSure laz.sure) whole → False := fun hx => by cases hx
+  have hsub : ∀ {r : Nat}, r ∈ lazyRegs (ofSure laz.sure) → r ∈ lazyRegs laz := fun hr =>
+    mem_lazyRegs.2 (Or.inl (by rw [lazyRegs_ofSure] at hr; exact hr))
+  ⟨hG.th_args, hG.th_blk, hG.th_soft, fun x hx => (noE hx).elim, fun x hx => hG.regs x (hsub hx),
+    by
+      have := hG.nodup
+      rw [lazyRegs_eq] at this
+      rw [lazyRegs_ofSure]
+      exact (List.nodup_append.1 this).1,
+    fun x hx => hG.ncond x (hsub hx), fun x hx => hG.once x (hsub hx),
+    ⟨fun h => hG.own.th h, fun x hx => (noE hx).elim⟩,
+    ⟨hG.cel.thC, fun x hx => (noE hx).elim, fun x hx => (noE hx).elim⟩⟩
+
+/-- The entries of a need that asks nothing name no register. -/
+theorem noneEq_noFill {laz : Lazy LS} (hn : noneEquivalentL laz = true) :
+    ∀ e ∈ laz.ents, flattenNeed e.sure.ned = [] := by
+  intro e he
+  unfold noneEquivalentL at hn
+  simp only [Bool.and_eq_true, List.all_eq_true] at hn
+  have h := hn.2 e he
+  unfold sureEmpty at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  rw [h.1]
+  rfl
+
+end Formalization.SkaModel.RunSpec
 
 #print axioms Formalization.SkaModel.Total.VwF.same
 #print axioms Formalization.SkaModel.Total.VwN.viewEq
 #print axioms Formalization.SkaModel.Total.viewE_entsEq
+#print axioms Formalization.SkaModel.Total.VwN.unsure
+#print axioms Formalization.SkaModel.Total.VwN.rewBase
+#print axioms Formalization.SkaModel.RunSpec.GoalN.sureOnly
