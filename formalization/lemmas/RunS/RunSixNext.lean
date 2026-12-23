@@ -1448,7 +1448,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         · rcases (reg1 x h).1 with a | a
           · omega
           · have := (F.fresh x (Or.inr a)).1; omega),
-    T.once, OwnP.transNew B.owns T.own B.bo_le T.th_new⟩,
+    T.once, OwnP.transNew B.owns T.own B.bo_le T.th_new, fun hT _ _ => hT.n _ _ _ _ _⟩,
     ((F.jmps.trans P1.jumps (by omega) (fun t ht h => by
         have h' : t = s0.g.bo + 1 := h
         omega)).trans P0.jumps (by omega) (fun t ht h => by

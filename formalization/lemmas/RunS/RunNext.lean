@@ -604,6 +604,12 @@ structure PostN0 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   once : Once sb nex.laz
   /-- (OWN), since 2026-12-20 (Fable 5.2, thirtieth run).  Executed: harness H53, rows `sNexTOwn`, `sNexEOwn`. -/
   own : OwnP sa sb nex
+  /-- (VIEW), since 2026-12-23 (track V, run four; `VwN`, `RunVwDef.lean`): the three view clauses (LIVE-REL),
+  (ARG-ND) / (ARG-NS), (SRC-ND) in their step forms, over the entries in flight beside the goal's.  Behind the
+  scaffold `VwTodo` while the sweep of the sites runs (see there), and under the law's own preconditions (`StOK`
+  of the state before, `GoalN` of the goal).  Executed: harness V5 to V7 of track V, rows
+  `LiveRel`, `ArgND`, `ArgNS`, `ArgNDE`, `SrcND` (wide, 0 false). -/
+  vw : Total.VwTodo → StOK sa → GoalN sa laz th → Total.VwN sa sb laz th nex
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`: every clause
 but the step of the families (`PostN.fam`).  (Apart since 2026-12-22, run 38: a step that names registers that
