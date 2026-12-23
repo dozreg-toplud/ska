@@ -1,6 +1,7 @@
 import lemmas.RunS.RunSoftEmitFlagSeg
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The run law of `+soft-walk-emit` and of `+soft-walks` (Hoon lines 5878, 5862)
 

@@ -3,6 +3,7 @@ import lemmas.RunS.RunSix
 import lemmas.RunS.RunBondStep
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `+walk-lazy` with a gate that records at a soft entry (track RN1, 2026-12-15)
 

@@ -3,6 +3,7 @@ import lemmas.RunS.RunHint
 import lemmas.Ska.MinkTrace
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The plain interpreter does not read the content of mean frames
 
@@ -27,9 +28,10 @@ namespace Formalization.SkaModel.RunSpec
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
 
 /-- Two crashes whose traces are the same up to the content of mean frames are the same up to it. -/
-theorem blur_two {t t' : Trace} (h : t.map blurFrame = t'.map blurFrame) :
+theorem blur_two {t t' : Trace} (h : t.map blurT = t'.map blurT) :
     RunSpec.blur (some (Tone.two t)) = RunSpec.blur (some (Tone.two t')) := by
-  simp only [RunSpec.blur, h]
+  show some (Tone.two (t.map blurF)) = some (Tone.two (t'.map blurF))
+  rw [blurF_of_blurT h]
 
 /-- `blur` goes through `tbind`. -/
 theorem blur_tbind {a b : Option Tone} {k k' : Noun → Option Tone} (h : RunSpec.blur a = RunSpec.blur b)
@@ -51,7 +53,7 @@ theorem blur_tbind {a b : Option Tone} {k k' : Noun → Option Tone} (h : RunSpe
 
 /-- An outcome of `+mink` from the empty trace, put under two traces that are the same up to the content of
 mean frames. -/
-theorem blur_app {t t' : Trace} (h : t.map blurFrame = t'.map blurFrame) (x : Option Tone) :
+theorem blur_app {t t' : Trace} (h : t.map blurT = t'.map blurT) (x : Option Tone) :
     RunSpec.blur (x.map (Tone.app t)) = RunSpec.blur (x.map (Tone.app t')) := by
   cases x with
   | none => rfl
@@ -68,7 +70,7 @@ set_option maxHeartbeats 1600000 in
 that content, on the same subject and nomm and with the same fuel, its outcomes are the same up to that
 content. -/
 theorem nommF_blur (code : Bell → Option Nomm) (gul : Noun) :
-    ∀ (n : Nat) (t t' : Trace) (s : Noun) (nm : Nomm), t.map blurFrame = t'.map blurFrame →
+    ∀ (n : Nat) (t t' : Trace) (s : Noun) (nm : Nomm), t.map blurT = t'.map blurT →
       RunSpec.blur (nommF libT gul code n t s nm) = RunSpec.blur (nommF libT gul code n t' s nm) := by
   intro n
   induction n with
@@ -129,7 +131,7 @@ theorem nommF_blur (code : Bell → Option Nomm) (gul : Noun) :
       refine blur_tbind (ih t t' s hh h) fun c => blur_tbind (ih _ _ s q ?_) fun _ => rfl
       cases stopTag tag
       · exact h
-      · show ((tag, c) :: t).map blurFrame = ((tag, c) :: t').map blurFrame
+      · show ((tag, c) :: t).map blurT = ((tag, c) :: t').map blurT
         rw [List.map_cons, List.map_cons, h]
     | n12 p q =>
       refine blur_tbind (ih t t' s p h) fun r => blur_tbind (ih t t' s q h) fun path => ?_
@@ -163,7 +165,7 @@ theorem blurFrame_meaf (x : Noun) : blurFrame (Tag.meaf, x) = (Tag.mean, A 0) :=
 /-- The case that `%mean` uses: two traces whose top frames are mean frames of any content, over the same
 trace. -/
 theorem nommF_blur_top (code : Bell → Option Nomm) (gul : Noun) (n : Nat) (t : Trace) (s : Noun) (nm : Nomm)
-    (f f' : Frame) (h : blurFrame f = blurFrame f') :
+    (f f' : Frame) (h : blurT f = blurT f') :
     RunSpec.blur (nommF libT gul code n (f :: t) s nm) = RunSpec.blur (nommF libT gul code n (f' :: t) s nm) :=
   nommF_blur code gul n _ _ s nm (by rw [List.map_cons, List.map_cons, h])
 
@@ -176,10 +178,10 @@ the same up to it; `hmk`, an indirect call answered from a trace as from the emp
 fuel only, so the fact can be proved of answers that are themselves a reference (`CallAns.ref`, `CallAns.cap`) by
 induction on the fuel.  The frame of `%mean` (`ans.frm`) is the same on both sides: nothing is asked of it. -/
 theorem nommA_blur_lt (gul : Noun) (ans : CallAns) :
-    ∀ (n : Nat), (∀ m, m < n → ∀ b x t t', t.map blurFrame = t'.map blurFrame →
+    ∀ (n : Nat), (∀ m, m < n → ∀ b x t t', t.map blurT = t'.map blurT →
         RunSpec.blur (ans.ask m t x b) = RunSpec.blur (ans.ask m t' x b)) →
       (∀ m, m < n → ∀ t u f, ans.askN m t u f = (ans.askN m [] u f).map (Tone.app t)) →
-      ∀ (t t' : Trace) (s : Noun) (nm : Nomm), t.map blurFrame = t'.map blurFrame →
+      ∀ (t t' : Trace) (s : Noun) (nm : Nomm), t.map blurT = t'.map blurT →
         RunSpec.blur (nommA libT gul ans n t s nm) = RunSpec.blur (nommA libT gul ans n t' s nm) := by
   intro n
   induction n with
@@ -238,7 +240,7 @@ theorem nommA_blur_lt (gul : Noun) (ans : CallAns) :
       refine blur_tbind (ih t t' s hh h) fun c => blur_tbind (ih _ _ s q ?_) fun _ => rfl
       cases stopTag tag
       · exact h
-      · show ((tag, c) :: t).map blurFrame = ((tag, c) :: t').map blurFrame
+      · show ((tag, c) :: t).map blurT = ((tag, c) :: t').map blurT
         rw [List.map_cons, List.map_cons, h]
     | n12 p q =>
       refine blur_tbind (ih t t' s p h) fun r => blur_tbind (ih t t' s q h) fun path => ?_
@@ -264,7 +266,7 @@ theorem nommA_blur_lt (gul : Noun) (ans : CallAns) :
 frames** (fields `tr`, `mkTr` of `OracleAtA`), at every fuel. -/
 theorem nommA_blur {σ : Type} {O : Oracle σ} {ans : CallAns} {gul : Noun} {code : Bell → Option Nomm}
     {env : CallEnv} {n k : Nat} (hO : OracleAtA O ans gul code env n k) (m : Nat) (t t' : Trace) (s : Noun)
-    (nm : Nomm) (h : t.map blurFrame = t'.map blurFrame) :
+    (nm : Nomm) (h : t.map blurT = t'.map blurT) :
     RunSpec.blur (nommA libT gul ans m t s nm) = RunSpec.blur (nommA libT gul ans m t' s nm) :=
   nommA_blur_lt gul ans m (fun m' _ b x t t' h => hO.tr m' b x t t' h) (fun m' _ t u f => hO.mkTr m' t u f)
     t t' s nm h
@@ -273,7 +275,7 @@ theorem nommA_blur {σ : Type} {O : Oracle σ} {ans : CallAns} {gul : Noun} {cod
 content, over the same trace. -/
 theorem nommA_blur_top {σ : Type} {O : Oracle σ} {ans : CallAns} {gul : Noun} {code : Bell → Option Nomm}
     {env : CallEnv} {n k : Nat} (hO : OracleAtA O ans gul code env n k) (m : Nat) (t : Trace) (s : Noun)
-    (nm : Nomm) (f f' : Frame) (h : blurFrame f = blurFrame f') :
+    (nm : Nomm) (f f' : Frame) (h : blurT f = blurT f') :
     RunSpec.blur (nommA libT gul ans m (f :: t) s nm) = RunSpec.blur (nommA libT gul ans m (f' :: t) s nm) :=
   nommA_blur hO m _ _ s nm (by rw [List.map_cons, List.map_cons, h])
 

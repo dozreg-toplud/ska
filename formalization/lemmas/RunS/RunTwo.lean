@@ -1,6 +1,7 @@
 import lemmas.RunS.RunNok
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) at the indirect call `[%2 p q ~]` (Hoon lines 3962 to 3979)
 
@@ -146,7 +147,7 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
       refine ⟨Nat.lt_of_lt_of_le hlt Pq.re_le, fun l hl => ?_⟩
       rcases List.mem_cons.1 hl with rfl | hl
       · intro hx; have := (Pq.regs r hx).1; omega
-      · exact hne l hl⟩
+      · exact hne l hl, by wold_good⟩
   have hN1 : NeedsOK s1 (rs.map (·.1)) := fun l hl =>
     ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) Pq.re_le,
       fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) Pq.bo_le⟩
@@ -369,7 +370,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     hasParts_two env.cod p q r.1 r.2.1 (hR r hr)
   have hW1 : WOld w s1 (rs.map (·.1)) :=
     ⟨hW.store, fun e he => ⟨(hW.frames e he).1, fun r hr =>
-      ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
+      ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
   obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW1 hN hRA' hO.pred hFp
@@ -415,7 +416,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           rcases hl with rfl | rfl | hl
           · intro hx; rw [lazyRegs_ofSure] at hx; have := rQ r hx; omega
           · intro hx; rw [lazyRegs_ofSure] at hx; have := rP r hx; omega
-          · exact hne l (List.mem_cons_of_mem _ hl)⟩
+          · exact hne l (List.mem_cons_of_mem _ hl), by wold_good⟩
       have hN3 : NeedsOK s3 (((ofSure (lazyReg s1.g.re), vp, fP) :: rs : List Rider).map (·.1)) := fun l hl => by
         simp only [List.map_cons, List.mem_cons] at hl
         rcases hl with rfl | hl

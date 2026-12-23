@@ -1,6 +1,7 @@
 import lemmas.RunS.RunSeven
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) at the hints `[%11 p q]` (Hoon lines 4267 to 4302)
 
@@ -89,7 +90,7 @@ theorem blur_kont {a b : Option Tone} (K : Noun → Option Tone) : RunSpec.blur 
         Tone.two.injEq, reduceCtorEq] at h
       · subst h; rfl
       · subst h; rfl
-      · show some (Tone.two (List.map blurFrame _)) = some (Tone.two (List.map blurFrame _))
+      · show some (Tone.two (List.map blurF _)) = some (Tone.two (List.map blurF _))
         rw [h]
 
 /-- **A nomm `nm` whose code is the code of `q` has the law of `q`**, when the plain interpreter runs `nm` as it

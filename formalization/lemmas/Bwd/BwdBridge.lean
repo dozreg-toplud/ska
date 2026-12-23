@@ -184,11 +184,12 @@ theorem oracleAtA_const {O : Oracle σ} {env : CallEnv} {code : Bell → Option 
     {ask : Trace → Noun → Bell → Option Tone} {mk0 : Noun → Noun → Option Tone}
     (hA : AskOK (gul := gul) env code ask mk0) (hO : OracleO (gul := gul) O code env.need ask mk0) (n k : Nat) :
     OracleAtA O (constAns ask (mkOf mk0)) gul code env n k where
-  args := fun st b nm x vals t r m _ hb hx hv hr => hO.args st b nm x vals t r hb hx hv hr
-  subj := fun st b nm x t r m _ hb hx hr => hO.subj st b nm x t r hb hx hr
-  soft := fun st b nm nd x y t r m _ hb hn hx hy hr => hO.soft st b nm nd x y t r hb hn hx hy hr
+  args := fun st b nm x vals t r m _ hb hx hv hr _ => hO.args st b nm x vals t r hb hx hv hr
+  subj := fun st b nm x t r m _ hb hx hr _ => hO.subj st b nm x t r hb hx hr
+  soft := fun st b nm nd x y t r m _ hb hn hx hy hr _ => hO.soft st b nm nd x y t r hb hn hx hy hr
   nok := fun st u f r m _ hr => hO.nok st u f r (by rw [← mkOf_nil mk0 u f]; exact hr)
   trace := hO.trace
+  mean := MeanFrames.coarse env code
   mono := fun _ _ _ _ _ h => h
   monoN := fun _ _ _ _ _ h => h
   mkTr := fun m t u f => by

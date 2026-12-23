@@ -3,9 +3,11 @@ import lemmas.RunS.RunChainBorn
 import lemmas.RunS.RunMeanDefer
 import lemmas.RunS.RunTrapFit
 import lemmas.RunS.RunBornMean
+import lemmas.RunS.RunBornReb
 import lemmas.RunS.RunPairBorn
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The deferred `[%mean p b q body k]` with a soft call, `mono` `|` (Hoon lines 4329 to 4343)
 
@@ -191,7 +193,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       (∀ x ∈ Opt.poleRegs opE, x ∉ lazyRegs laz → Unused sa x → Quiet s4 epil x)) ∧
     (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       (∀ m : Regs, execPole libT w.O gul w.st opE m (T w.trace) = some (Tone.zero (A 0), m, w.trace, w.st)) →
-      WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
+      WOld w sa (laz :: rs.map (·.1)) → traceG (T w.trace) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
       LabApart sa laz (ridersE rs ++ w.frames) → OracleAtA w.O ans gul code env n 0 → FitsS (gul := gul) code sup q subj →
       (∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) →
       (nommA libT gul ans n (T w.trace) subj q).isSome = true →
@@ -321,7 +323,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     · exact n3' _ body hk2 ha rfl
   refine ⟨hpre.same (s := s3) hs43 hp3, { toPostN1 := PA4, fam := FA4, names := NA4 }, g4, hbunt,
     ⟨hEp.1, hEp.2.1, hEp.2.2, hEpF, hEpO, hEpQ⟩, ?_⟩
-  intro σ w T subj rs n f hopE hW hN hRA hLA hO hF hH hSome
+  intro σ w T subj rs n f hopE hW hGT hN hRA hLA hO hF hH hSome
   have W1 := WOld.post F1 hW
   have N1 := NeedsOK.post F1 hN
   have W2 := WOld.post0 PA2.toPostN0 hW
@@ -334,11 +336,11 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have hbo : nb.th.there = s3.g.bo := by rw [hnb]; rfl
   rw [hbo]
   -- (LAZY-BOUND)
-  have W3' : WOld (w.tr (T w.trace)) s3 (nf.laz :: rs.map (·.1)) := ⟨W3.store, W3.frames⟩
+  have W3' : WOld (w.tr (T w.trace)) s3 (nf.laz :: rs.map (·.1)) := ⟨W3.store, W3.frames, by wold_good⟩
   rw [F6 (w.tr (T w.trace)) subj f rs W3' N3 A3]
   -- the law of `q`, in the world inside the hint
   have W2' : WOld (w.tr (T w.trace)) (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (n1.laz :: rs.map (·.1)) :=
-    ⟨W2.store, W2.frames⟩
+    ⟨W2.store, W2.frames, by wold_good⟩
   obtain ⟨f', hq'⟩ := R23 (w.tr (T w.trace)) subj rs n f W2' N2 A2 L2 hO hF
     (fun r hr => ridesOn_parts env.cod q _ _ (hH r hr)) hSome
   refine ⟨f', ?_⟩
@@ -365,7 +367,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
         rcases List.mem_cons.1 hl with rfl | hl
         · exact ⟨G1.regs, fun e he => (G1.ent e he).lt F1.ok⟩
         · exact N1 l hl
-      have W1' : WOld (w.tr (T w.trace)) s1 (n1.laz :: rs.map (·.1)) := ⟨W1.store, W1.frames⟩
+      have W1' : WOld (w.tr (T w.trace)) s1 (n1.laz :: rs.map (·.1)) := ⟨W1.store, W1.frames, by wold_good⟩
       have stepE := hint_block (gul := gul) F1.ok n1.th.there ⟨bk1, hbk1, hpar1⟩ opE (hrE _ hc1) (w.tr (T w.trace))
         ((n1.laz, v, f') :: rs) w.trace W1' N1' (RidersApart.post F1 hN hRA v f')
         (fun r hr => by
@@ -668,7 +670,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
           ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) hR, fun e he => ⟨(hW.frames e he).1, fun r hr => by
             obtain ⟨a1, a2⟩ := (hW.frames e he).2 r hr
             have a1' : r < R := a1
-            exact ⟨Nat.lt_of_lt_of_le a1' hR, a2⟩⟩⟩
+            exact ⟨Nat.lt_of_lt_of_le a1' hR, a2⟩⟩, by wold_good⟩
         have hNx : NeedsOK sx (rs.map (·.1)) := fun l hl =>
           ⟨fun r hr => by
             have a1 : r < R := (hN l hl).1 r hr
@@ -696,7 +698,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
             have := (hreg y hyS).1
             omega
         -- (BORN-MEAN): the run from the head is the run from `then.nex-fol2` with one mean frame
-        obtain ⟨fr, mK, hfr, hmK, hBorn⟩ := born_law2 (gul := gul) PB.ok nb.th.there ⟨bk4, hbk4, hpar4⟩ G4.th_soft b body subNed
+        obtain ⟨fr, mK, hfr, hmK, hBorn⟩ := born_law2C (gul := gul) PB.ok nb.th.there ⟨bk4, hbk4, hpar4⟩ G4.th_soft b body subNed
           hnlo' hnl' hnd hsc none NeedOrd.none 0 (some (epil, body)) none region (by rw [← hS5]; exact X)
           w c fP ((nb.laz, subj, fc) :: rs) hW4 hN4 hRA4 hdis hH4 hvoid
           (fun z a hz hza => trap_cell (gul := gul) hc htc hF.1 (nommA_prod hO hcv).choose_spec hz hza)
@@ -706,10 +708,13 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
               (riders nb.th.there ((nb.laz, subj, fc) :: rs)) := by
           rw [← hBorn, hS5, riders_cons]
           rfl
+        -- the frame of the born blocks is alike to the frame of the reference (the node facts `hot`, `cold`)
+        obtain ⟨hnbT, hfitT, hheadT⟩ := Fits.meanTrapA hc hO hF.1 hcv
+        have hfrE : blurT fr = blurT (Tag.mean, c) := hfr.alike hO hnl' hnd hord hbn hnbT hfitT hheadT
         -- the two traces are the same up to the content of mean frames
         have hbl : RunSpec.blur (nommA libT gul ans m (fr :: w.trace) subj q) =
             RunSpec.blur (nommA libT gul ans m (ans.frm b k c :: w.trace) subj q) :=
-          nommA_blur_top hO m w.trace subj q _ _ (by rw [hfr, hO.frm, blurFrame_mean])
+          nommA_blur_top hO m w.trace subj q _ _ (by rw [hfrE, hO.frm])
         have hSq' : (nommA libT gul ans m (fr :: w.trace) subj q).isSome = true := by
           rw [blur_isSome hbl]; exact hSq
         -- the bracket, in the world with the store that the bond left
@@ -718,10 +723,10 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
             by_cases hkS : k ∈ flattenNeed subNed
             · exact (hreg k hkS).2
             · have hk' : HoonMap.get w.store k = some x := by rw [← hmK k hkS]; exact hk
-              exact hWx.store k x hk', hWx.frames⟩
+              exact hWx.store k x hk', hWx.frames, by wold_good⟩
         obtain ⟨f', hB⟩ := EQB { w with store := mK } (fun t => fr :: t) subj rs m fc
           (fun m' => by simp [execPole, localPole, popTrace])
-          hWm hNx hRA hLA hO.pred ⟨hFh.2, hF.2⟩ hH hSq'
+          hWm (traceG_mean hfrE hWx.good) hNx hRA hLA hO.pred ⟨hFh.2, hF.2⟩ hH hSq'
         have hB2 : RunSpec.blur (RunS (gul := gul) { w with store := mK, trace := fr :: w.trace } s4 (jmp0 nb.th.there)
               (riders nb.th.there ((nb.laz, subj, fc) :: rs))) =
             RunSpec.blur (match nommA libT gul ans m (fr :: w.trace) subj q with

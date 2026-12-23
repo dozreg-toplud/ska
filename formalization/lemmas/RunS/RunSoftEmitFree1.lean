@@ -1,6 +1,7 @@
 import lemmas.RunS.RunSimSet
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `+soft-emit` for a tail call on the free path (Fable 5.2, 2026-12-17, track RN1, twenty-fourth run)
 

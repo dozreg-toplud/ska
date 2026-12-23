@@ -2,6 +2,7 @@ import lemmas.RunS.RunMoves
 import lemmas.RunS.RunUse
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `+meet`: the statement and the cases without a flag (track RN1, 2026-12-15)
 

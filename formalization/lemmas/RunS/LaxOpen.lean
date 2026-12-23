@@ -2,6 +2,7 @@ import lemmas.RunS.RunLaxOrd
 import lemmas.Run.Model.Ska.CoerceLazy
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `+lax-open` (track RL2, the round of 2026-12-20, change (A)): the registers and the ops
 

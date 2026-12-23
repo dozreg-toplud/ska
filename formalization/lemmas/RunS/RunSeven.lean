@@ -2,6 +2,7 @@ import lemmas.RunS.RunSixSoft
 import lemmas.Ska.NommAgree
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) at `[%7 p q]` (track RN1, round of 2026-12-16, Stage 2)
 
@@ -526,7 +527,7 @@ theorem seven_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
       refine ⟨Nat.lt_of_lt_of_le hlt Pq.re_le, fun l hl => ?_⟩
       rcases List.mem_cons.1 hl with rfl | hl
       · intro hx; have := (Pq.regs r hx).1; omega
-      · exact hne l hl⟩
+      · exact hne l hl, by wold_good⟩
   have hN1 : NeedsOK s1 (rs.map (·.1)) := fun l hl =>
     ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) Pq.re_le,
       fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) Pq.bo_le⟩
@@ -575,7 +576,7 @@ theorem seven_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
         rcases (Pq.regs r hx).1 with h | h
         · omega
         · exact hne laz List.mem_cons_self h
-      · exact hne l (List.mem_cons_of_mem _ hl)⟩
+      · exact hne l (List.mem_cons_of_mem _ hl), by wold_good⟩
   have hN1 : NeedsOK s1 (rs.map (·.1)) := fun l hl =>
     ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) Pq.re_le,
       fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) Pq.bo_le⟩

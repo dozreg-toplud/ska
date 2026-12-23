@@ -3,6 +3,7 @@ import lemmas.RunS.SoftWalk
 import lemmas.Run.Model.Ska.Member
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The hybrid step: one invariant of the open calls that one `softEmit` keeps
 

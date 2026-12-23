@@ -12,6 +12,7 @@ import lemmas.RunS.RunFamSplit
 import lemmas.RunS.RunNamesSplit
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) for the cons `[p q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
@@ -651,7 +652,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have wold : ∀ (s' : GenSf TM) (X Y : Lazy LS), s1.g.bo ≤ s'.g.bo → s1.g.re ≤ s'.g.re →
       (∀ x ∈ lazyRegs X, s1.g.re ≤ x ∨ x ∈ lazyRegs laz) → (∀ x ∈ lazyRegs Y, s1.g.re ≤ x ∨ x ∈ lazyRegs laz) →
       WOld w s' (X :: Y :: rs.map (·.1)) := fun s' X Y hb hr hX hY => by
-    refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+    refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_, by wold_good⟩
     obtain ⟨hyo, hyr⟩ := hW.frames y hy
     refine ⟨by omega, fun x hx => ?_⟩
     obtain ⟨hx0, hxl⟩ := hyr x hx

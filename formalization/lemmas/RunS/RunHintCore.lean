@@ -1,6 +1,7 @@
 import lemmas.RunS.RunHintStep
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The bracket of a hint: `+past-if`, `epil`, the hinted formula, `+lazy-bound`, `prol`
 
@@ -92,7 +93,7 @@ theorem WOld.post0 {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List 
       rcases (P.regs r hx).1 with h | h
       · omega
       · exact hne laz List.mem_cons_self h
-    · exact hne l (List.mem_cons_of_mem _ hl)⟩
+    · exact hne l (List.mem_cons_of_mem _ hl), by wold_good⟩
 
 theorem NeedsOK.post0 {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
     (P : PostN0 sa sb laz th region nex) {rs : List Rider} (hN : NeedsOK sa (rs.map (·.1))) :

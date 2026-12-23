@@ -42,7 +42,7 @@ theorem runBwdDone_of_law (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod
     ⟨fun k x hk => (by
         rw [show HoonMap.get (World.enter O st trace).store k = none from HoonMap.get_empty k] at hk
         cases hk),
-      fun q hq => (by cases hq)⟩
+      fun q hq => (by cases hq), by wold_good⟩
     (fun _ hl => by cases hl) List.Pairwise.nil (fun _ _ hr => by cases hr) hO (FitsS.ofNone hF)
     (fun _ hx => by cases hx) ?_
   have e1 : about subj nex.th.there nex.laz f ++ riders nex.th.there [] = about subj nex.th.there nex.laz f := by
@@ -75,7 +75,7 @@ theorem runBwdDoneH_of_law (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
     ⟨fun k x hk => (by
         rw [show HoonMap.get (World.enter O st trace).store k = none from HoonMap.get_empty k] at hk
         cases hk),
-      fun q hq => (by cases hq)⟩
+      fun q hq => (by cases hq), by wold_good⟩
     (fun _ hl => by cases hl) List.Pairwise.nil (fun _ _ hr => by cases hr) hO (FitsS.ofNone hF)
     (fun _ hx => by cases hx) ?_
   have e1 : about subj nex.th.there nex.laz whole ++ riders nex.th.there [] =

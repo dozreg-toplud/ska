@@ -1,6 +1,7 @@
 import lemmas.RunS.RunInc
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `+forl` (Hoon line 6230): a loobean into a register, from two blocks
 Track RN1, 2026-12-17 (Fable), SPEC-CASES section 8.2 ((FORL)).

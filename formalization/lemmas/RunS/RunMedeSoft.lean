@@ -2,6 +2,7 @@ import lemmas.RunS.RunZero
 import lemmas.RunS.RunLerfSoft
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) for `[%1 k]` toward a need with entries at soft labels: M4 (track RN1, Opus 5.5, 2026-12-16)
 

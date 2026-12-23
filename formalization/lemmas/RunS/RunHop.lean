@@ -2,6 +2,7 @@ import lemmas.RunS.RunShapeDef
 import lemmas.RunS.RunEntDef
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The law of an emitted hop block (track RN1, 2026-12-10)
 

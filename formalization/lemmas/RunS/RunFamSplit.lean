@@ -3,6 +3,7 @@ import lemmas.RunS.RunIntoSoft
 import lemmas.RunS.RunFamGate
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The pass of (HOME): `+split` and `+into` as steps of the families
 

@@ -3,6 +3,7 @@ import lemmas.RunS.RunLaxOrd
 import lemmas.RunS.SoftBlocks
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The walk over the text of `+soft-emit` with an owner for every new block
 

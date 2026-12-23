@@ -1,6 +1,7 @@
 import lemmas.RunS.RunCopyLaw
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) for `[%6 p q r]` toward a goal without a need (track RN1, 2026-12-15)
 
@@ -1500,7 +1501,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < s0.g.re := fun l hl => (hN l hl).1
     -- the last step: the need of the test, the need of the fork riding, both in one form
     have hW6 : WOld w s6 (nexCond.laz :: sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz :: rs.map (·.1)) := by
-      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_, by wold_good⟩
       obtain ⟨hyo, hyr⟩ := hW.frames y hy
       refine ⟨by omega, fun x hx => ?_⟩
       obtain ⟨hx0, hxl⟩ := hyr x hx
@@ -1540,7 +1541,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         simp [hasParts, fillReq_bunt]
       · exact ridesOn_sub env.cod _ p x.1 x.2.1 (fun h => (hinted_six env.cod p q r h).1) (hR x hx)
     have hW5 : WOld w s5 (((sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz, subj, fc) :: rs).map (·.1)) := by
-      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_, by wold_good⟩
       obtain ⟨hyo, hyr⟩ := hW.frames y hy
       refine ⟨by omega, fun x hx => ?_⟩
       obtain ⟨hx0, hxl⟩ := hyr x hx
@@ -1946,7 +1947,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         ridesOn_sub env.cod _ q x.1 x.2.1 (fun h => (hinted_six env.cod p q r h).2.1) (hR x hx)
       have hWq : WOld ({ w with frames := entries subj nex1.laz fb ++ w.frames } : World σ) s1
           (rs.map (·.1)) := by
-        refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+        refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_, by wold_good⟩
         rw [List.mem_append] at hy
         rcases hy with hy | hy
         · obtain ⟨y', hy', ho, hs⟩ := entries_o hy

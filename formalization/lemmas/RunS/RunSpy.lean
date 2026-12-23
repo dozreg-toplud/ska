@@ -1,6 +1,7 @@
 import lemmas.RunS.RunOpsNext
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # (RUN) at `[%12 p q]` (Hoon lines 4345 to 4357), at every scry gate
 
@@ -534,7 +535,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     hasParts_twelve env.cod p q r.1 r.2.1 (hR r hr)
   have hW1 : WOld w s1 (rs.map (·.1)) :=
     ⟨hW.store, fun e he => ⟨(hW.frames e he).1, fun r hr =>
-      ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
+      ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
   have hap : ∀ r ∈ rs, pro ∉ flattenNeed r.1.sure.ned := fun r hr hin =>
     (List.pairwise_cons.1 hRA).1 r hr pro (by rw [lazyRegs_ofSure]; simp [flattenNeed])
       (mem_lazyRegs.2 (Or.inl hin))

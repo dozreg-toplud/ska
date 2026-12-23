@@ -2,6 +2,7 @@ import lemmas.RunS.RunSoftEmitSeg
 import lemmas.RunS.RunBlurTrace
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # `runSoft` does not read the content of mean frames (Fable 5.2, 2026-12-17, track RN1, twenty-fifth run)
 
@@ -43,25 +44,25 @@ theorem blur_one_inv {v : Noun} {t : Tone} (h : blur (some (Tone.one v)) = blur 
   | two b => simp [blur] at h
 
 theorem blur_two_inv {b : Trace} {t : Tone} (h : blur (some (Tone.two b)) = blur (some t)) :
-    ∃ b', t = Tone.two b' ∧ b.map blurFrame = b'.map blurFrame := by
+    ∃ b', t = Tone.two b' ∧ blur (some (Tone.two b)) = blur (some (Tone.two b')) := by
   cases t with
   | zero q => simp [blur] at h
   | one b' => simp [blur] at h
-  | two b' => exact ⟨b', rfl, by simpa [blur] using h⟩
+  | two b' => exact ⟨b', rfl, h⟩
 
 /-- What a local op gives in two traces: stuck in both, or the same store and two outcomes and traces that are
 the same up to the content of mean frames. -/
 def LB : Option (Tone × Regs × Trace) → Option (Tone × Regs × Trace) → Prop
   | none, none => True
   | some x, some y => blur (some x.1) = blur (some y.1) ∧ x.2.1 = y.2.1 ∧
-      x.2.2.map blurFrame = y.2.2.map blurFrame
+      x.2.2.map blurT = y.2.2.map blurT
   | _, _ => False
 
 /-- What an op gives in two traces. -/
 def TB : Option (Tone × Regs × Trace × σ) → Option (Tone × Regs × Trace × σ) → Prop
   | none, none => True
   | some x, some y => blur (some x.1) = blur (some y.1) ∧ x.2.1 = y.2.1 ∧
-      x.2.2.1.map blurFrame = y.2.2.1.map blurFrame ∧ x.2.2.2 = y.2.2.2
+      x.2.2.1.map blurT = y.2.2.1.map blurT ∧ x.2.2.2 = y.2.2.2
   | _, _ => False
 
 theorem LB.bind {α : Type} (o : Option α) {f f' : α → Option (Tone × Regs × Trace)}
@@ -89,7 +90,7 @@ theorem TB.of_LB (st : σ) {x y : Option (Tone × Regs × Trace)} (h : LB x y) :
     | none => exact h.elim
     | some b => exact ⟨h.1, h.2.1, h.2.2, rfl⟩
 
-theorem pop_blur {tr tr' : Trace} (h : tr.map blurFrame = tr'.map blurFrame) (m : Regs) :
+theorem pop_blur {tr tr' : Trace} (h : tr.map blurT = tr'.map blurT) (m : Regs) :
     LB ((popTrace tr).bind fun t => some (Tone.zero (A 0), m, t))
       ((popTrace tr').bind fun t => some (Tone.zero (A 0), m, t)) := by
   cases tr with
@@ -105,7 +106,7 @@ theorem pop_blur {tr tr' : Trace} (h : tr.map blurFrame = tr'.map blurFrame) (m 
       exact ⟨rfl, rfl, h.2⟩
 
 /-- **A local op does not read the content of mean frames.** -/
-theorem localPole_blur {tr tr' : Trace} (h : tr.map blurFrame = tr'.map blurFrame) (scry : Noun) (p : Pole)
+theorem localPole_blur {tr tr' : Trace} (h : tr.map blurT = tr'.map blurT) (scry : Noun) (p : Pole)
     (m : Regs) : LB (localPole libT scry p m tr) (localPole libT scry p m tr') := by
   have hboom : ∀ m2 : Regs, LB (some (Tone.two tr, m2, tr)) (some (Tone.two tr', m2, tr')) :=
     fun m2 => ⟨blur_two h, rfl, h⟩
@@ -182,7 +183,7 @@ theorem localPole_blur {tr tr' : Trace} (h : tr.map blurFrame = tr'.map blurFram
 
 /-- A call of the oracle in two traces, then `afterCall`. -/
 theorem call_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
-    (h : tr.map blurFrame = tr'.map blurFrame) (scry : Noun) (st : σ) (a : Bell) (sub : Bool) (vs : List Noun)
+    (h : tr.map blurT = tr'.map blurT) (scry : Noun) (st : σ) (a : Bell) (sub : Bool) (vs : List Noun)
     (m : Regs) (d : Nat) :
     TB ((O.call st a sub vs tr scry).bind fun (ton, st') => afterCall st' m tr d ton)
       ((O.call st a sub vs tr' scry).bind fun (ton, st') => afterCall st' m tr' d ton) := by
@@ -212,11 +213,11 @@ theorem call_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
       | two b =>
         obtain ⟨b', e, hbb⟩ := blur_two_inv hb
         rw [e]
-        exact ⟨blur_two hbb, rfl, h, rfl⟩
+        exact ⟨hbb, rfl, h, rfl⟩
 
 /-- **An op does not read the content of mean frames**, where the oracle does not. -/
 theorem execPole_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
-    (h : tr.map blurFrame = tr'.map blurFrame) (scry : Noun) (st : σ) (p : Pole) (m : Regs) :
+    (h : tr.map blurT = tr'.map blurT) (scry : Noun) (st : σ) (p : Pole) (m : Regs) :
     TB (execPole libT O scry st p m tr) (execPole libT O scry st p m tr') := by
   cases p with
   | nok u f d =>
@@ -253,7 +254,7 @@ theorem execPole_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
 
 /-- **Ops do not read the content of mean frames.** -/
 theorem runOps_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun) :
-    ∀ (ops : List Pole) (st : σ) (m : Regs) (tr tr' : Trace), tr.map blurFrame = tr'.map blurFrame →
+    ∀ (ops : List Pole) (st : σ) (m : Regs) (tr tr' : Trace), tr.map blurT = tr'.map blurT →
       TB (runOps O scry st m tr ops) (runOps O scry st m tr' ops)
   | [], st, m, tr, tr', h => ⟨rfl, rfl, h, rfl⟩
   | p :: rest, st, m, tr, tr', h => by
@@ -285,7 +286,7 @@ theorem runOps_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun) :
         | two b =>
           obtain ⟨b', e, hbb⟩ := blur_two_inv hb
           rw [e]
-          exact ⟨blur_two hbb, rfl, htr, rfl⟩
+          exact ⟨hbb, rfl, htr, rfl⟩
 
 /-! ## 2. A block in two traces -/
 
@@ -293,7 +294,7 @@ theorem runOps_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun) :
 the same state, store and jump with two such traces. -/
 def BB : BOut σ → BOut σ → Prop
   | .inl r, .inl r' => blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2
-  | .inr p, .inr q => p.1 = q.1 ∧ p.2.1 = q.2.1 ∧ p.2.2.1.map blurFrame = q.2.2.1.map blurFrame ∧
+  | .inr p, .inr q => p.1 = q.1 ∧ p.2.1 = q.2.1 ∧ p.2.2.1.map blurT = q.2.2.1.map blurT ∧
       p.2.2.2 = q.2.2.2
   | _, _ => False
 
@@ -310,7 +311,7 @@ theorem OB.bind {α : Type} (o : Option α) {f f' : α → Option (BOut σ)} (h 
 
 /-- A call of the oracle that ends the block, in two traces. -/
 theorem jump_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
-    (h : tr.map blurFrame = tr'.map blurFrame) (scry : Noun) (st : σ) (a : Bell) (sub : Bool) (vs : List Noun) :
+    (h : tr.map blurT = tr'.map blurT) (scry : Noun) (st : σ) (a : Bell) (sub : Bool) (vs : List Noun) :
     OB ((O.call st a sub vs tr scry).map Sum.inl) ((O.call st a sub vs tr' scry).map Sum.inl) := by
   obtain ⟨h1, h2⟩ := hB st a sub vs tr tr' scry h
   cases c1 : O.call st a sub vs tr scry with
@@ -327,7 +328,7 @@ theorem jump_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
 
 /-- **A terminator does not read the content of mean frames.** -/
 theorem finStep_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
-    (h : tr.map blurFrame = tr'.map blurFrame) (scry : Noun) (fin : Termin) (st : σ) (m : Regs) :
+    (h : tr.map blurT = tr'.map blurT) (scry : Noun) (fin : Termin) (st : σ) (m : Regs) :
     OB (finStep O scry fin st m tr) (finStep O scry fin st m tr') := by
   cases fin with
   | lti n r z o => exact OB.bind (read r m) (fun v => ⟨rfl, rfl, h, rfl⟩)
@@ -361,7 +362,7 @@ def JB : Option (Option (BOut σ)) → Option (Option (BOut σ)) → Prop
 
 /-- **The hook does not read the content of mean frames** at the block `o`. -/
 def Hook.Blur (X : Hook σ) (o : Nat) : Prop :=
-  ∀ (st : σ) (m : Regs) (tr tr' : Trace), tr.map blurFrame = tr'.map blurFrame →
+  ∀ (st : σ) (m : Regs) (tr tr' : Trace), tr.map blurT = tr'.map blurT →
     JB (X.jump o st m tr) (X.jump o st m tr')
 
 theorem Hook.Blur.inert {X : Hook σ} {o : Nat} (h : X.Inert o) : X.Blur o := by
@@ -372,7 +373,7 @@ theorem Hook.Blur.inert {X : Hook σ} {o : Nat} (h : X.Inert o) : X.Blur o := by
 /-- **A block does not read the content of mean frames.** -/
 theorem stepX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
     {X : Hook σ} (b : Blob) (rqs : List Req) (j : Jmp) (hX : X.Blur j.there) (st : σ) (m : Regs)
-    {tr tr' : Trace} (h : tr.map blurFrame = tr'.map blurFrame) :
+    {tr tr' : Trace} (h : tr.map blurT = tr'.map blurT) :
     OB (stepX O scry X b rqs st m tr j) (stepX O scry X b rqs st m tr' j) := by
   unfold stepX
   refine OB.bind (evalPass j.args b.par m) (fun regs1 => ?_)
@@ -433,7 +434,7 @@ theorem stepX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
           | two bb =>
             obtain ⟨b', e, hbb⟩ := blur_two_inv hb
             rw [e]
-            exact ⟨blur_two hbb, rfl⟩
+            exact ⟨hbb, rfl⟩
 
 /-! ## 3. The run in two traces -/
 
@@ -443,12 +444,12 @@ theorem runSoft_blur {O : Oracle σ} (hB : OracleTrace O) {scry : Noun}
     {bl : TM Blob} {X : Hook σ} {rq : List Req} (hX : ∀ o, X.Blur o) :
     ∀ (st : σ) (m : Regs) (tr : Trace) (j : Jmp) (r : Tone × σ),
       runSoft O bl X rq scry st m tr j = some r →
-      ∀ tr', tr.map blurFrame = tr'.map blurFrame →
+      ∀ tr', tr.map blurT = tr'.map blurT →
         ∃ r', runSoft O bl X rq scry st m tr' j = some r' ∧ blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 := by
   intro st m tr j r hrun tr' htr
   exact runSoft_sim_le (bl := bl) (bl' := bl) (X := X) (X' := X) (rq := rq) (rq' := rq) (O := O) (scry := scry)
     (fun r r' => blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2)
-    (fun p q => p.1 = q.1 ∧ p.2.1 = q.2.1 ∧ p.2.2.1.map blurFrame = q.2.2.1.map blurFrame ∧ p.2.2.2 = q.2.2.2)
+    (fun p q => p.1 = q.1 ∧ p.2.1 = q.2.1 ∧ p.2.2.1.map blurT = q.2.2.1.map blurT ∧ p.2.2.2 = q.2.2.2)
     (fun st m tr j q r hP hrun => by
       obtain ⟨st', m', tr', j'⟩ := q
       obtain ⟨e1, e2, e3, e4⟩ := hP
@@ -561,7 +562,7 @@ theorem softX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
                     | two b =>
                       obtain ⟨b', e', hbb⟩ := blur_two_inv hb
                       rw [e']
-                      exact ⟨blur_two hbb, rfl⟩
+                      exact ⟨hbb, rfl⟩
               · simp only [if_neg k0]
                 by_cases k2 : e.kin = 2
                 · simp only [if_pos k2]

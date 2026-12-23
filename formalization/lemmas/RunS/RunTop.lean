@@ -1,6 +1,7 @@
 import lemmas.RunS.RunSixSoft
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The result in the shape of `lawRUNSA` (track RN1, 2026-12-15, restated 2026-12-16)
 
@@ -59,9 +60,10 @@ theorem needsOK_of_okS {s : GenSf TM} {ls : List (Lazy LS)} (hok : StOK s) (h : 
   · exact Or.inl ⟨by rw [isSome_unpM]; exact h1, Option.isNone_iff_eq_none.1 h2⟩
   · exact Or.inr h2
 
-theorem wOld_of_old {w : World σ} {s : GenSf TM} {ls : List (Lazy LS)} (h : w.old s ls = true) : WOld w s ls := by
+theorem wOld_of_old {w : World σ} {s : GenSf TM} {ls : List (Lazy LS)} (h : w.old s ls = true)
+    (hG : traceG w.trace := by wold_good) : WOld w s ls := by
   simp only [World.old, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
-  refine ⟨fun k x hk => h.1 (k, x) ((TreapMap.mem_tap _ _ _).2 hk), fun q hq => ?_⟩
+  refine ⟨fun k x hk => h.1 (k, x) ((TreapMap.mem_tap _ _ _).2 hk), fun q hq => ?_, hG⟩
   obtain ⟨ho, hr⟩ := h.2 q hq
   exact ⟨ho, fun r hr' => ⟨(hr r hr').1, fun l hl hc => by
     have := (hr r hr').2 l hl
@@ -83,7 +85,8 @@ theorem law_flat_lawRUNS {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM →
     (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true) (hA : RidersApart rs) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0) (hF : FitsS (gul := gul) code sup nm subj)
     (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
   obtain ⟨_, _, E, _⟩ := L.flat goal region s0 s1 nex h hflat hp0 hok hg hpre
   rw [goalNeeds_flat hflat, List.nil_append] at hw
@@ -103,7 +106,8 @@ theorem law_next_lawRUNS {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM →
     (hA : RidersApart ((laz, A 0, whole) :: rs)) (hLA : LabApart s0 laz (ridersE rs ++ w.frames))
     (hO : OracleAtA w.O ans gul code env fuel 0) (hF : FitsS (gul := gul) code sup nm subj)
     (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm (CGoalL.next laz th) nex subj f f' rs).blur.holds := by
   obtain ⟨_, _, E, _⟩ := L.next laz th region s0 s1 nex h hp0 hok hg hG hpre
   have hw' : w.okS s0 (laz :: rs.map (·.1)) = true := hw
@@ -139,7 +143,8 @@ theorem law_lawRUNS {G : GenSf TM → Lazy LS → Prop} (env : CallEnv) (snd : N
     (hLA : ∀ laz ∈ goalNeeds goal, LabApart s0 laz (ridersE rs ++ w.frames))
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : FitsS (gul := gul) code sup nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
   have h' : runLCS2 env snd sup nm goal region s0 = some (nex, s1) := by
     simpa [runModel] using h
@@ -171,7 +176,8 @@ theorem law_lawRUNS_H {E : GenSf TM → Req → Prop} (hE : EntClass E) (env : C
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : FitsS (gul := gul) code sup nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
   have h' : runH env snd sup nm goal region s0 = some (nex, s1) := by
     simpa [runModel, runH] using h
@@ -203,7 +209,8 @@ theorem six_lawRUNS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (hLA : ∀ laz ∈ goalNeeds goal, LabApart s0 laz (ridersE rs ++ w.frames))
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : FitsS (gul := gul) code sup (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r)).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holds :=
   law_lawRUNS (gul := gul) env snd code sup _ (law_sixS env snd code sup p q r hE hPc hp hq hr) s0 s1 goal region nex h hok hg
     hG hpre w subj rs fuel f hw hA hD hLA hO hF hrd hs
@@ -225,7 +232,8 @@ theorem six_lawRUNS0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : FitsS (gul := gul) code sup (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r)).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holds :=
   six_lawRUNS (gul := gul) env snd code sup p q r hE hPc hp hq hr s0 s1 goal region nex h hok hg
     (fun laz hl q hq => hE.blk _ _ ((hns laz hl).entries hq)) hpre w subj rs fuel f hw hA hD
@@ -248,7 +256,8 @@ theorem six_lawRUNS_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : FitsS (gul := gul) code sup (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r)).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holds :=
   law_lawRUNS_H (gul := gul) hE env snd code sup _ (law_six_H env snd code sup p q r hE hp hq hr) s0 s1 goal region nex h hp0
     hok hg hpre w subj rs fuel f hw hA hD hO hF hrd hs
@@ -365,7 +374,8 @@ theorem law_lawRUN {E : GenSf TM → Req → Prop} (hE : EntClass E) (env : Call
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : FitsS (gul := gul) code sup nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 := by
   have h' : runLCS2 env snd sup nm goal region s0 = some (nex, s1) := by
     simpa [runModel] using h
@@ -423,7 +433,8 @@ theorem law_lawRUN_H {E : GenSf TM → Req → Prop} (hE : EntClass E) (env : Ca
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : FitsS (gul := gul) code sup nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 := by
   have h' : runH env snd sup nm goal region s0 = some (nex, s1) := by
     simpa [runModel, runH] using h
@@ -461,7 +472,8 @@ theorem six_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : FitsS (gul := gul) code sup (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r)).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holdsIn w s1 :=
   law_lawRUN (gul := gul) hE env snd code sup _ (law_sixS env snd code sup p q r hE hPc hp hq hr) s0 s1 goal region nex h hok
     hg hpre hsf w subj rs fuel f hw hA hD hO hF hrd hs
@@ -482,7 +494,8 @@ theorem six_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : FitsS (gul := gul) code sup (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
+    (hs : (nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r)).isSome = true)
+    (hGt : traceG w.trace := by wold_good) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holdsIn w s1 :=
   law_lawRUN_H (gul := gul) hE env snd code sup _ (law_six_H env snd code sup p q r hE hp hq hr) s0 s1 goal region nex h hok
     hg hpre hsf w subj rs fuel f hw hA hD hO hF hrd hs

@@ -2,6 +2,7 @@ import lemmas.RunS.RunJoin
 import lemmas.RunS.RunEpiPath
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-! # The law of `+kern` (track RN1, 2026-12-10)
 
@@ -1292,7 +1293,7 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
         rw [← ho]; exact EntAt.lt hok (hG.ent q' hq')
       · exact hN.ridersE_lt hok q h
     have hW1 : WOld w (hopS s th) (laz :: rs.map (·.1)) :=
-      ⟨hW.store, fun q hq => ⟨by have := (hW.frames q hq).1; show q.o < s.g.bo + 1; omega, (hW.frames q hq).2⟩⟩
+      ⟨hW.store, fun q hq => ⟨by have := (hW.frames q hq).1; show q.o < s.g.bo + 1; omega, (hW.frames q hq).2⟩, by wold_good⟩
     have hN1 : NeedsOK (hopS s th) (rs.map (·.1)) := fun l hl =>
       ⟨(hN l hl).1, fun q hq => Nat.lt_succ_of_lt ((hN l hl).2 q hq)⟩
     rw [← hop_law hok th hG.th_args ⟨bt, hbt, hpar⟩ w _ hRA' hE bF, riders_cons, riders_cons]

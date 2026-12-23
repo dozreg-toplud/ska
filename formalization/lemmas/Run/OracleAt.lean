@@ -223,6 +223,26 @@ def OracleSame (O : Oracle σ) (need : Bell → Option NeedOrd) : Prop :=
 of the answers themselves.  At the answers of the reference (`CallAns.ref`) it is `OracleAt`
 (`OracleAtA.ofRef`, `RunS/RunRef.lean`). -/
 
+variable {blQ : Type} {blT : Frame → blQ} {blO : Frame → Frame} {blG : Trace → Prop} [BlurAt blT blO blG]
+
+/-- **The frames of the code at a `%mean`, as frames of a trace register** (track RN1, run forty-two; the node
+facts of the class `BlurAt`): each frame that the code pushes at a `[%mean p b q body k]` is alike, as a frame of a
+trace register, to the frame `[%mean trap]` of the reference, for a trap that fits the sock of the bell and has
+the formula of the bell at its head, at a bell that has code (the three facts that `Annot.mean` carries).
+`konst`: the constant of `+mean-konst`.  `hot`: the frame of `%hmp`, the bell with the split of the trap by the
+need of the arm.  `cold`: the frame `[%mean S]` of a failed try, `S` what `+soft-cons` takes back (`Reb`), with the formula of the
+bell at its head (the seventh Hoon round).  At the
+coarse instance all three are trivial (`MeanFrames.coarse`); at another instance its owner proves them. -/
+structure MeanFrames (env : CallEnv) (code : Bell → Option Nomm) : Prop where
+  konst : ∀ b n trap, meanKonst env b = some n → (∃ nb, code b = some nb) → SkaModel.Fits b.less trap →
+    (∃ t, trap = C b.fol t) → blurT (Tag.meac, n) = blurT (Tag.mean, trap)
+  hot : ∀ b nd trap vals, env.need b = some nd → (∃ nb, code b = some nb) → SkaModel.Fits b.less trap →
+    (∃ t, trap = C b.fol t) → split nd trap = some vals →
+    blurT (Tag.meaf, C b.toNoun (listNoun id vals)) = blurT (Tag.mean, trap)
+  cold : ∀ b nd trap S, env.need b = some nd → (∃ nb, code b = some nb) → SkaModel.Fits b.less trap →
+    (∃ t, trap = C b.fol t) → Reb nd b.less trap S → (∃ t', S = C b.fol t') →
+    blurT (Tag.mean, S) = blurT (Tag.mean, trap)
+
 /-- **The oracle answers as `ans` answers, below a fuel**, and what the laws take of the answers.  The last three
 fields are (PURE), (SURE), (SURE-READ) of the answers, each under the fact of the reference that the law of a
 direct call has as a hypothesis (`PureOK`, `SureAt`, `SureRead` of `lemmas/RunS`, written out): at the answers of
@@ -230,15 +250,17 @@ the reference they are those hypotheses. -/
 structure OracleAtA (O : Oracle σ) (ans : CallAns) (gul : Noun) (code : Bell → Option Nomm) (env : CallEnv) (n k : Nat) :
     Prop where
   args : ∀ st b nm x vals t r m, m < n → code b = some nm → SkaModel.Fits b.less x →
-    (env.need b).bind (fun nd => split nd x) = some vals → ans.ask m t x b = some r →
+    (env.need b).bind (fun nd => split nd x) = some vals → ans.ask m t x b = some r → traceG t →
     sameAnswer (O.call st b false vals t gul) (some (r, st))
   subj : ∀ st b nm x t r m, m < n + k → code b = some nm → SkaModel.Fits b.less x →
-    ans.ask m t x b = some r → sameAnswer (O.call st b true [x] t gul) (some (r, st))
+    ans.ask m t x b = some r → traceG t → sameAnswer (O.call st b true [x] t gul) (some (r, st))
   soft : ∀ st b nm nd x y t r m, m < n + k → code b = some nm → env.need b = some nd →
     SkaModel.Fits b.less x → Reb nd b.less x y →
-    ans.ask m t x b = some r → sameAnswer (O.call st b true [y] t gul) (some (r, st))
+    ans.ask m t x b = some r → traceG t → sameAnswer (O.call st b true [y] t gul) (some (r, st))
   nok : ∀ st u f r m, m < n → ans.askN m [] u f = some r → O.nok st u f gul = some (r, st)
-  trace : ∀ st b m vals t t' gul, t.map blurFrame = t'.map blurFrame →
+  /-- the oracle does not tell apart two traces alike as trace registers (at every trace: an oracle that is right
+  at the traces of the set only is first cut to the set, `lemmas/RunS/RunGate.lean`) -/
+  trace : ∀ st b m vals t t' gul, t.map blurT = t'.map blurT →
     sameAnswer (O.call st b m vals t gul) (O.call st b m vals t' gul)
   /-- the answers grow with the fuel -/
   mono : ∀ m t x b r, ans.ask m t x b = some r → ans.ask (m + 1) t x b = some r
@@ -251,9 +273,11 @@ structure OracleAtA (O : Oracle σ) (ans : CallAns) (gul : Noun) (code : Bell �
   prodN : ∀ m u f v, ans.askN m [] u f = some (Tone.zero v) →
     ∃ m', minkF libT gul m' [] u f = some (Tone.zero v)
   /-- an answer does not read the content of mean frames -/
-  tr : ∀ m b x t t', t.map blurFrame = t'.map blurFrame → blur (ans.ask m t x b) = blur (ans.ask m t' x b)
-  /-- the frame of `%mean` is a mean frame -/
-  frm : ∀ b k trap, blurFrame (ans.frm b k trap) = blurFrame (Tag.mean, trap)
+  tr : ∀ m b x t t', t.map blurT = t'.map blurT → blur (ans.ask m t x b) = blur (ans.ask m t' x b)
+  /-- the frame of `%mean` of the answers is alike to the frame of the reference -/
+  frm : ∀ b k trap, blurT (ans.frm b k trap) = blurT (Tag.mean, trap)
+  /-- the frames of the code at a `%mean` are alike to the frame of the reference -/
+  mean : MeanFrames env code
   /-- (PURE) of the answers, under (PURE) of the reference -/
   pure : (∀ b nb, (env.pure b = true ∨ env.cod b = some true) → code b = some nb → ∀ x,
       SkaModel.Fits b.less x → ∀ m t r, nommF libT gul code m t x nb = some r → ∃ v, r = Tone.zero v) →
@@ -272,6 +296,13 @@ structure OracleAtA (O : Oracle σ) (ans : CallAns) (gul : Noun) (code : Bell �
     ∀ m b nb, code b = some nb → ∀ x, SkaModel.Fits b.less x → ∀ z a,
       sureAt z (env.sure b) b.less = some true → slot? z x = some (Noun.atom a) →
       ∀ t r, ans.ask m t x b = some r → r = Tone.two t
+
+/-- The node facts at the coarse instance: every frame of a `%mean` is the same mean frame. -/
+theorem MeanFrames.coarse (env : CallEnv) (code : Bell → Option Nomm) :
+    @MeanFrames _ blurFrame blurFrame (fun _ => True) blurCoarse env code :=
+  ⟨fun _ _ _ _ _ _ _ => by show blurFrame _ = blurFrame _; simp [blurFrame],
+   fun _ _ _ _ _ _ _ _ _ => by show blurFrame _ = blurFrame _; simp [blurFrame],
+   fun _ _ _ _ _ _ _ _ _ _ => by show blurFrame _ = blurFrame _; simp [blurFrame]⟩
 
 theorem OracleAtA.weaken {O : Oracle σ} {ans : CallAns} {gul : Noun} {code : Bell → Option Nomm} {env : CallEnv}
     {n k n' k' : Nat} (h : OracleAtA O ans gul code env n k) (hn : n' ≤ n) (hk : n' + k' ≤ n + k) :

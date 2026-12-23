@@ -3,6 +3,7 @@ import lemmas.RunS.RunEntDef
 import lemmas.RunS.RunInto
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-!
 # The clauses of an entry at a soft label across `+soft-split` and `+soft-into` (track RN1, Fable 5.2, runs

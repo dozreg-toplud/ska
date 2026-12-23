@@ -52,13 +52,14 @@ theorem ref_ask_some {code : Bell → Option Nomm} {gul : Noun} {n : Nat} {t : T
 /-- **`OracleAt` is `OracleAtA` at the answers of the reference.** -/
 theorem OracleAtA.ofRef {O : Oracle σ} {code : Bell → Option Nomm} {env : CallEnv} {n k : Nat}
     (h : OracleAt (gul := gul) O code env.need n k) : OracleAtA O (CallAns.ref code gul) gul code env n k where
-  args := fun st b nm x vals t r m hm hb hx hv hr =>
+  args := fun st b nm x vals t r m hm hb hx hv hr _ =>
     h.args st b nm x vals t r m hm hb hx hv (by rw [← ref_ask hb]; exact hr)
-  subj := fun st b nm x t r m hm hb hx hr => h.subj st b nm x t r m hm hb hx (by rw [← ref_ask hb]; exact hr)
-  soft := fun st b nm nd x y t r m hm hb hn hx hy hr =>
+  subj := fun st b nm x t r m hm hb hx hr _ => h.subj st b nm x t r m hm hb hx (by rw [← ref_ask hb]; exact hr)
+  soft := fun st b nm nd x y t r m hm hb hn hx hy hr _ =>
     h.soft st b nm nd x y t r m hm hb hn hx hy (by rw [← ref_ask hb]; exact hr)
   nok := fun st u f r m hm hr => h.nok st u f r m hm hr
   trace := h.trace
+  mean := MeanFrames.coarse env code
   mono := fun m t x b r hr => by
     obtain ⟨nb, hb, hr'⟩ := ref_ask_some hr
     rw [ref_ask hb]

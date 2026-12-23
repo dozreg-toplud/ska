@@ -107,6 +107,8 @@ def OracleOK (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Opti
   (∀ st u f gul r m, minkF libT gul m [] u f = some r → O.nok st u f gul = some (r, st)) ∧
   OracleBlind O need ∧ OracleSub O code
 
+variable {blQ : Type} {blT : Frame → blQ} {blO : Frame → Frame} {blG : Trace → Prop} [BlurAt blT blO blG]
+
 /-- The model of `$` of `+run`: `runLCS2` for `mono` `|`, `runLCHR` for `mono` `&`, the two runs that the link
 files tie to the pill (`comp_run_softChain2` of `Compiler/CompRunSoftChain2.lean`, `cu_gate_hintM` of
 `Compiler/CompUnaryHint.lean`).  Track SR1 had `runLCH` for `mono` `&`, which is `runLCHR` where no callee has a
