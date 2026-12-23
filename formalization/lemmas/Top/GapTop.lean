@@ -1,5 +1,6 @@
 import lemmas.Bwd.BwdGapOpt
 import lemmas.Glue.LibPillLeaves
+import lemmas.Link.State.OkX
 
 /-!
 # The top at the pill's library: ONE list of what is owed (track FIN, run twenty-two, 2026-12-23)
@@ -44,13 +45,17 @@ THE DATA BINDERS of `fullTop`, each with what pins it.  `Ska.Full` names none of
 the pill link (track PIL), who chooses them so that `hd0` and `hpm` hold.
 
 * `M` with `[Treap M]`: the maps of the model's state (`long`, the three caches).  Pinned by `B` (its type is
-  `StBridge (StX M H)`): the nouns of the pill's `+by` maps have to read as an `M`.  The laws of the tracks hold
+  `FrBridge (StX M H) OkX`): the nouns of the pill's `+by` maps have to read as an `M`.  The laws of the tracks hold
   at every `Treap`.
 * `H`: the type of `jets-hot` in the state.  Pinned by `B`.  No law reads a value of it: the jetted root of a
   `%full` poke is `jetRootN` (never taken), and `%jets` is not issued.
-* `B : StBridge (StX M H)`: `dec` reads the state of a compiler's inner core, `enc` puts one back, `dec_enc`.
-  Pinned by `hd0` (the pill's `cor` reads as the empty state) and by `hpm` (the core the Nock poke leaves is
-  `B.enc cr st'` of the state the model leaves).
+* `B : FrBridge (StX M H) OkX` (`lemmas/Link/State/FrBridge.lean`, `OkX.lean`; track ST, 2026-12-23): `dec`
+  reads the state of a compiler's inner core, a state with `OkX`; `enc cr ov p st'` is the core that the poke of
+  `cr` on the ovum `ov` leaves when the model returns the product `p` and the state `st'`; `dec_enc`.  Pinned by
+  `hd0` (the pill's `cor` reads as the empty state) and by `hpm` (the core the Nock poke leaves is
+  `B.enc cr ov p st'`).  The encoder reads the ovum and the product because two slots of the pill's state are no
+  part of the model's state (`pend.jets`, `back.cole`): at the old form `StBridge` (`enc cr st'`) `hpm` was false
+  at every bridge (`S/st/PendWitness.lean` of track ST).
 * `A0 : Arms ..`: the arms that the three issued pokes do not call.  `armsI` replaces every arm they call
   (`skaPoke`, `sccOf`, `compileUnary`, `compileScc`, `jetRoot`, `fastPoke`), and `pokeSF` replaces `optimize` by
   `optArm passesH`; what is left of `A0` is `jetsPoke`.  Pinned by NOTHING: any value does.
@@ -94,6 +99,7 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.RunSpec Formalization.Ska
 open Formalization.Tarjan Formalization.Hoon Formalization.Compiler Formalization.SkaModel.Comp
 open Formalization.SkaModel.Total.OptP Formalization.Pill Formalization.SkaModel.Opt Formalization.SkaModel.Opt.QRetO
 open Formalization.SkaModel.Glue (libP libSlam_libP libFormat_libP mookFormat_libP)
+open Formalization.SkaModel.Frame
 
 /-- The library of the section is the pill's, in this file only. -/
 local instance libAtP : LibAt libP := ⟨⟩
@@ -110,14 +116,14 @@ theorem envTop_registerFast (softSpot : Noun → Option Noun) : (envTop softSpot
 
 /-- **The poke of the top**: the poke of the instance at `envTop`, with the Hoon's `+optimize`, on the cores that
 the bridge `B` reads. -/
-noncomputable def pkTop (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
+noncomputable def pkTop (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
     (softSpot : Noun → Option Noun) (fold frozen : Bool) : Noun → Ovum → Option (Prod TM × Noun) :=
-  pkOf B (pokeSF (armsI A0 (envTop softSpot) fold frozen) (optArm passesH))
+  pkFr B (pokeSF (armsI A0 (envTop softSpot) fold frozen) (optArm passesH))
 
 /-- **The invariant of the top**, on cores: the core reads as a state with `InvGL` and `StaticX`. -/
-def invTop (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
+def invTop (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
     (softSpot : Noun → Option Noun) (fold frozen : Bool) : Noun → Prop :=
-  InvOf B (fun st => InvGL (M := M) (H := H) libP
+  InvFr B (fun st => InvGL (M := M) (H := H) libP
     (pokeSF (armsI A0 (envTop softSpot) fold frozen) (optArm passesH)) st ∧ StaticX st)
 
 /-! ## The pill link at the cores of the invariant is the pill link -/
@@ -165,9 +171,11 @@ theorem pokeModel_of_at {pk : Noun → Ovum → Option (Prod TM × Noun)} {InvC 
 
 /-! ## The top -/
 
-/-- **`Assembly.Gap` at the pill's library**: `gapOptC` at `libP` and `envTop`, the three facts of the library
-and the two equations of the environment discharged, the pill link asked at the cores of the invariant. -/
-theorem gapTop (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
+/-- **`Assembly.Gap` at the pill's library**: the record of `gapOptC` at `libP` and `envTop`, built here over the
+frame bridge (`FrBridge`: `sound_fr`, `halting_fr`, `invKept_fr`, `invStart_fr`, with `okKeptX`) from the
+state-level theorems that `gapOptC` reads; the three facts of the library and the two equations of the environment
+discharged, the pill link asked at the cores of the invariant. -/
+theorem gapTop (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
     (softSpot : Noun → Option Noun) {fold frozen : Bool} {hot : H}
     (hd0 : B.dec cor = some (emptyN hot))
     (hpm : PokeModelAt (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen))
@@ -175,18 +183,30 @@ theorem gapTop (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     Assembly.Gap libP (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen) := by
   have hW' := Total.walkPre_of_rest hW
   have hWN' := Total.walkPreN_of_rest hWN
+  have hOk : OkKept (pokeSF (armsI A0 (envTop softSpot) fold frozen) (optArm passesH))
+      (fun st => InvGL (M := M) (H := H) libP
+        (pokeSF (armsI A0 (envTop softSpot) fold frozen) (optArm passesH)) st ∧ StaticX st) OkX :=
+    okKeptX A0 (envTop softSpot) fold frozen _ (fun st hI => (hI.1.1.at (A 0)).ps.invP.flags)
   have hS : Sound libP (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen) :=
-    sound_bridge B (QRetO.soundOptC (libS := libP) A0 (envTop_registerFast softSpot) hW' hWN' hRG)
+    sound_fr B hOk (QRetO.soundOptC (libS := libP) A0 (envTop_registerFast softSpot) hW' hWN' hRG)
   have hF : Assembly.InvKept (pkTop B A0 softSpot fold frozen) (invTop B A0 softSpot fold frozen) :=
-    invKept_of B (fun st r q p st' hI hp =>
+    invKept_fr B hOk (fun st r q p st' hI hp =>
       ⟨fastKeepsGL A0 (envTop_registerFast softSpot) (softRetX_all hWN' hRG sccFuelX) hW' hWN'
           (finishOpt_of_softPre RunSpec.softPre) hI.1 hp,
         fastKeepsQM (armsI A0 (envTop softSpot) fold frozen) rfl _ hI.2 hp⟩)
   have h0 : Assembly.InvStart (invTop B A0 softSpot fold frozen) :=
-    invStart_of B hd0 ⟨invGL_emptyN A0 libP (envTop softSpot) fold frozen _ hot, invQM_emptyN _ _ libP hot⟩
-  exact QRetO.gapOptC (libS := libP) B A0 hd0 (pokeModel_of_at hS.toPokeSteps hF h0 hpm)
-    libSlam_libP libFormat_libP mookFormat_libP
-    (envTop_he softSpot) (envTop_registerFast softSpot) hW hWN hRG
+    invStart_fr B hd0 ⟨invGL_emptyN A0 libP (envTop softSpot) fold frozen _ hot, invQM_emptyN _ _ libP hot⟩
+  exact
+    { pokeModel := pokeModel_of_at hS.toPokeSteps hF h0 hpm
+      contract := hS
+      halting := halting_fr B (fun st s f₁ f₂ hI =>
+        fullAnswersJ A0 (envTop_he softSpot) (envTop_registerFast softSpot)
+          (softRetX_all hWN' hRG sccFuelX libP) hW' st s f₁ f₂ hI.1.1)
+      invStart := h0
+      invKept := hF
+      libSlam := libSlam_libP
+      libFormat := libFormat_libP
+      mookFormat := mookFormat_libP }
 
 /-- **THE TOP: `Ska.Full`** (`core/Statement.lean`), from the list of what is owed.
 
@@ -197,8 +217,9 @@ of the analysis `fold` and `frozen`, the value `hot`.
 OWED, one binder each: `hd0`, `hpm` (PIL); `hW`, `hWN` (the walk: RN1, with the totality track's carries);
 `hRG` (FIN, its two fields are RN1's facts). -/
 theorem fullTop
-    -- DATA, owner PIL (the pill link): the bridge between the compiler's inner core and the state of the model.
-    (B : StBridge (StX M H))
+    -- DATA, owner ST (track ST builds it; PIL's `hpm` is stated through it): the frame bridge between the
+    -- compiler's inner core and the state of the model; its encoder reads the ovum and the product.
+    (B : FrBridge (StX M H) OkX)
     -- DATA, owner PIL: the arms that `%full`, `%fast` and `%dire` do not call (`%jets`, the total `+optimize`).
     (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
     -- DATA, owner PIL: the model of `+soft-spot` (the pill's: `Compiler.softSpotF`).

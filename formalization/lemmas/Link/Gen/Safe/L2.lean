@@ -71,15 +71,17 @@ l2_timed "s8/safe-fol-fol/$" in
 theorem «s8/safe-fol-fol».l2 (lib : Lib) {ctx : Noun} (hctx : den st safe_fol_fol_ctxK ctx) (nomm : Nomm) :
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol1 (C nomm.toNoun ctx)) fol1
       = some (Tone.zero (flag (safeFolFol nomm))) := by
-  have h_safe_nomm : ∀ (nomm : Nomm) (gul : Noun) (tr : Trace), minkR lib gul tr (C fol0 (C nomm.toNoun ctx)) fol0
-          = some (Tone.zero (flag (safeNomm nomm))) :=
-      fun nomm gul tr => «s8/safe-nomm».l2 lib (ctx := ctx) (by den_fit) nomm  gul tr
-  (try simp only [hintSafeMemo, hintSafe, stopTag, Tag.memo] at h_safe_nomm)
+  (try (
+    have h_safe_nomm : ∀ (nomm : Nomm) (gul : Noun) (tr : Trace), minkR lib gul tr (C fol0 (C nomm.toNoun ctx)) fol0
+            = some (Tone.zero (flag (safeNomm nomm))) :=
+        fun nomm gul tr => «s8/safe-nomm».l2 lib (ctx := ctx) (by den_fit!) nomm  gul tr
+    (try simp only [hintSafeMemo, hintSafe, stopTag, Tag.memo] at h_safe_nomm)
+    skip))
   fun_induction safeFolFol nomm <;> intros
   all_goals (try l2_norm [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, hintSafeMemo, hintSafe, stopTag, Tag.memo])
   all_goals (try rw [safe_fol_fol_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s8/safe-fol-fol/$».nomm, fol0_fold, fol1_fold, Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, hintSafeMemo, hintSafe, stopTag, Tag.memo])
-  l2_rounds 40 (any_goals (first | l2_simp [«s8/safe-fol-fol/$».nomm, fol0_fold, fol1_fold, Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, hintSafeMemo, hintSafe, stopTag, Tag.memo] | (l2_peek <;> (try l2_norm [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, hintSafeMemo, hintSafe, stopTag, Tag.memo]) <;> try l2_simp [«s8/safe-fol-fol/$».nomm, fol0_fold, fol1_fold, Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, hintSafeMemo, hintSafe, stopTag, Tag.memo]) | l2_ctx | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s8/safe-fol-fol/$».nomm, fol0_fold, fol1_fold, Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, hintSafeMemo, hintSafe, stopTag, Tag.memo] | (l2_rw («s8/safe-nomm».l2 lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, nock_exec, *]; done))) | (l2_peek <;> (try l2_norm [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, hintSafeMemo, hintSafe, stopTag, Tag.memo]) <;> try l2_simp [«s8/safe-fol-fol/$».nomm, fol0_fold, fol1_fold, Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, hintSafeMemo, hintSafe, stopTag, Tag.memo]) | l2_ctx | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, hintSafeMemo, hintSafe, stopTag, Tag.memo])
   all_goals (try grind)
 
