@@ -5,6 +5,7 @@ import lemmas.Link.ModelEq.AliasLink
 import lemmas.Link.Mold.AllIn
 import lemmas.Link.Mold.Ana
 import lemmas.Link.Mold.Anno
+import lemmas.Link.Mold.BakeK12
 import lemmas.Link.Mold.Bell
 import lemmas.Link.Mold.BellGraph
 import lemmas.Link.Mold.CalleeEntry
