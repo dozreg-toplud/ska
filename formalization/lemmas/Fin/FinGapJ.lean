@@ -1,6 +1,7 @@
 import lemmas.Bwd.BwdGhostL
 import lemmas.Fin.FinGapTop
 import lemmas.Fin.FinRetPre
+import lemmas.Fin.FinSoftStatic
 import lemmas.Total.SoftRetFold
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -38,16 +39,16 @@ births that both halves of the contract take.  This file is that restatement, ab
 `ghostKeepsLT`) is the totality track's THEOREM `softRetX_of` (`lemmas/Total/SoftRetFold.lean`) from `SoftPre`,
 `WalkPreN` and half 2a, and half 2a is `retPre_s3` (`lemmas/Fin/FinRetPre.lean`) from the facts of `RetGap` at the
 state behind `+coerce-lazy`.  So the tops take, in the place of `hsoft` and of `hF : FinishOpt`:
-* `hSP : Total.SoftPre` (the facts before a soft call; `FinishOpt` is `finishOpt_of_softPre`);
+* (no binder since run twenty: `Total.SoftPre`, the facts before a soft call, is the theorem `RunSpec.softPre`,
+  `lemmas/Fin/FinSoftStatic.lean`, passed inside; `FinishOpt` is `finishOpt_of_softPre` of it);
 * `hRG : RetGapS3`: the facts of `RetGap` at `s3` under the hypotheses of `SoftPre` (since the totality track's
   restatement of 2026-12-23 with `EnvStat env (sndOf code)` and (CAPE-NORM) of the bells of the nomm in front).
   NAMED, NOT PROVED: its six fields are the open facts of (SOFT-RET), each with its owner in the report of the
-  track, section 79.25.  (`hSP` itself is a theorem since that restatement: `RunSpec.softPre`,
-  `lemmas/Fin/FinSoftStatic.lean`; the binder stays until the tops are rebuilt.)
+  track, section 79.25.
 `softRetX_all` is the passage.
 
 **What the tops take, each with its owner.**  `gapGXL`: `hd0`, `hpm`, `hls`, `hlf`, `hmf` (the pill link); `hhe`,
-`hrf` (facts of the instance's `env`); `hW`, `hWN` (RN1); `hSP` (this track and the totality track); `hRG` (RN1
+`hrf` (facts of the instance's `env`); `hW`, `hWN` (RN1); `hRG` (RN1
 and this track); `hC : NaryCodeL`, `hCM : MonoCodeL`; `hX`, `hXf`, `hX0`, `hO` (track OPT).
 
 The old statements stay in `FinGapC.lean` / `FinGapTop.lean` until `lemmas/Opt/GapOpt.lean` reads these.
@@ -87,11 +88,11 @@ def RetGapS3 : Prop :=
 
 /-- **The soft return at every library**, from the facts before a soft call, the walk premise at mono `|` and
 (RET-GAP): the totality track's `softRetX_of` at half 2a from `retPre_s3`. -/
-theorem softRetX_all {R : Type} (hSP : Total.SoftPre) (hWN : WalkPreN) (hRG : RetGapS3) (fS : SccFuel M) :
+theorem softRetX_all {R : Type} (hWN : WalkPreN) (hRG : RetGapS3) (fS : SccFuel M) :
     ∀ lib' : Lib, SoftRetX M R lib' fS :=
-  fun lib' => Total.softRetX_of hSP hWN
+  fun lib' => Total.softRetX_of RunSpec.softPre hWN
     (fun env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco =>
-      retPre_s3 hSP env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco
+      retPre_s3 RunSpec.softPre env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco
         (hRG env code nm nex s1 cape nedF g2 s3 hst hno hsof hh hc ha hrun hpre hcol hco))
     lib' fS
 
@@ -258,7 +259,7 @@ theorem fullCode_of_conL {A : Arms M TM (JX M Total.Regs) H (CRX M)} (hA : StepA
 named pieces. -/
 theorem soundGXL (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN)
-    (hW : WalkPre) (hWN : WalkPreN) (hSP : Total.SoftPre) (hRG : RetGapS3)
+    (hW : WalkPre) (hWN : WalkPreN) (hRG : RetGapS3)
     (hC : NaryCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hCM : MonoCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     {X : StX M H → Prop} (hX : PokeKeeps (pokeSF (armsI A0 env fold frozen) (optArm passesH)) X)
@@ -266,8 +267,8 @@ theorem soundGXL (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.R
       (fun st => InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st)) :
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (fun st => InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st) := by
-  have hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX := softRetX_all hSP hWN hRG sccFuelX
-  have hF : FinishOpt := finishOpt_of_softPre hSP
+  have hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX := softRetX_all hWN hRG sccFuelX
+  have hF : FinishOpt := finishOpt_of_softPre RunSpec.softPre
   have hs := pokeStepsGL A0 hrf hsoft hW hWN hF hC hCM
   have hd := (direCode_of_conL (stepArms_I A0 env fold frozen) (hsoft libT) (optInvX_of_walkPre hW (hsoft libT))
     (memberOpt_of hWN hF) hs).imp
@@ -291,7 +292,7 @@ theorem gapGXL (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     (hpm : Assembly.PokeModel (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
     (hls : Assembly.LibSlam libT) (hlf : Assembly.LibFormat libT) (hmf : Assembly.MookFormat libT)
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
-    (hW : WalkPre) (hWN : WalkPreN) (hSP : Total.SoftPre) (hRG : RetGapS3)
+    (hW : WalkPre) (hWN : WalkPreN) (hRG : RetGapS3)
     (hC : NaryCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hCM : MonoCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     {X : StX M H → Prop} (hX : PokeKeeps (pokeSF (armsI A0 env fold frozen) (optArm passesH)) X)
@@ -304,12 +305,12 @@ theorem gapGXL (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
       (InvOf B (fun st =>
         InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st)) where
   pokeModel := hpm
-  contract := sound_bridge B (soundGXL A0 hrf hW hWN hSP hRG hC hCM hX hO)
+  contract := sound_bridge B (soundGXL A0 hrf hW hWN hRG hC hCM hX hO)
   halting := halting_of B (fun st s f₁ f₂ hI =>
-    fullAnswersJ A0 hhe hrf (softRetX_all hSP hWN hRG sccFuelX libT) hW st s f₁ f₂ hI.1.1)
+    fullAnswersJ A0 hhe hrf (softRetX_all hWN hRG sccFuelX libT) hW st s f₁ f₂ hI.1.1)
   invStart := invStart_of B hd0 ⟨invGL_emptyN A0 libT env fold frozen _ hot, hX0⟩
   invKept := invKept_of B (fun st r q p st' hI hp =>
-    ⟨fastKeepsGL A0 hrf (softRetX_all hSP hWN hRG sccFuelX) hW hWN (finishOpt_of_softPre hSP) hI.1 hp,
+    ⟨fastKeepsGL A0 hrf (softRetX_all hWN hRG sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre) hI.1 hp,
       hXf st r q p st' hI.2 hp⟩)
   libSlam := hls
   libFormat := hlf
@@ -318,15 +319,15 @@ theorem gapGXL (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
 /-- **`Sound` of the instance at `InvGL`** (no further state predicate): `soundG` at the joint invariant. -/
 theorem soundGL (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN)
-    (hW : WalkPre) (hWN : WalkPreN) (hSP : Total.SoftPre) (hRG : RetGapS3)
+    (hW : WalkPre) (hWN : WalkPreN) (hRG : RetGapS3)
     (hC : NaryCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hCM : MonoCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hO : OptStep libT (armsI A0 env fold frozen)
       (InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) :
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) := by
-  have hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX := softRetX_all hSP hWN hRG sccFuelX
-  have hF : FinishOpt := finishOpt_of_softPre hSP
+  have hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX := softRetX_all hWN hRG sccFuelX
+  have hF : FinishOpt := finishOpt_of_softPre RunSpec.softPre
   have hs := pokeStepsGL A0 hrf hsoft hW hWN hF hC hCM
   have hd := direCode_of_conL (stepArms_I A0 env fold frozen) (hsoft libT) (optInvX_of_walkPre hW (hsoft libT))
     (memberOpt_of hWN hF) hs
@@ -344,7 +345,7 @@ theorem gapGL (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX 
     (hpm : Assembly.PokeModel (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
     (hls : Assembly.LibSlam libT) (hlf : Assembly.LibFormat libT) (hmf : Assembly.MookFormat libT)
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
-    (hW : WalkPre) (hWN : WalkPreN) (hSP : Total.SoftPre) (hRG : RetGapS3)
+    (hW : WalkPre) (hWN : WalkPreN) (hRG : RetGapS3)
     (hC : NaryCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hCM : MonoCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hO : OptStep libT (armsI A0 env fold frozen)
@@ -352,12 +353,12 @@ theorem gapGL (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX 
     Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
       (InvOf B (InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) where
   pokeModel := hpm
-  contract := sound_bridge B (soundGL A0 hrf hW hWN hSP hRG hC hCM hO)
+  contract := sound_bridge B (soundGL A0 hrf hW hWN hRG hC hCM hO)
   halting := halting_of B (fun st s f₁ f₂ hI =>
-    fullAnswersJ A0 hhe hrf (softRetX_all hSP hWN hRG sccFuelX libT) hW st s f₁ f₂ hI.1)
+    fullAnswersJ A0 hhe hrf (softRetX_all hWN hRG sccFuelX libT) hW st s f₁ f₂ hI.1)
   invStart := invStart_of B hd0 (invGL_emptyN A0 libT env fold frozen _ hot)
   invKept := invKept_of B (fun st r q p st' hI hp =>
-    fastKeepsGL A0 hrf (softRetX_all hSP hWN hRG sccFuelX) hW hWN (finishOpt_of_softPre hSP) hI hp)
+    fastKeepsGL A0 hrf (softRetX_all hWN hRG sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre) hI hp)
   libSlam := hls
   libFormat := hlf
   mookFormat := hmf
@@ -369,7 +370,7 @@ with both: track OPT's `optStepGX` with the invariant replaced (its proof reads 
 `optAt_of_cache`, which are generic in the invariant). -/
 theorem optStepGXL (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN)
-    (hW : WalkPre) (hWN : WalkPreN) (hSP : Total.SoftPre) (hRG : RetGapS3)
+    (hW : WalkPre) (hWN : WalkPreN) (hRG : RetGapS3)
     (hC : NaryCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hCM : MonoCodeL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     {X : StX M H → Prop} (hX : PokeKeeps (pokeSF (armsI A0 env fold frozen) (optArm passesH)) X)
@@ -377,8 +378,8 @@ theorem optStepGXL (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total
       Opt.QRetO.CacheOpt libT st) :
     OptStep libT (armsI A0 env fold frozen)
       (fun st => InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ X st) := by
-  have hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX := softRetX_all hSP hWN hRG sccFuelX
-  have hF : FinishOpt := finishOpt_of_softPre hSP
+  have hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX := softRetX_all hWN hRG sccFuelX
+  have hF : FinishOpt := finishOpt_of_softPre RunSpec.softPre
   have hsX := pokeSteps_and (pokeStepsGL A0 hrf hsoft hW hWN hF hC hCM) hX
   exact Opt.QRetO.optStep_of_straight hsX
     (Opt.QRetO.optAt_of_cache (stepArms_I A0 env fold frozen) (hsoft libT) (optInvX_of_walkPre hW (hsoft libT))

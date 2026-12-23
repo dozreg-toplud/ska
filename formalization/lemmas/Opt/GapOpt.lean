@@ -49,7 +49,7 @@ theorem pokeKeepsStatic (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env 
     PokeKeeps (pokeSF (armsI A0 env fold frozen) opt) (StaticX (M := M) (H := H)) :=
   pokeKeepsQMI (memberQ_static hWN (coerceMid_of_softPre RunSpec.softPre) (softMid_of_ned RunSpec.softPre) pesMid
       (softRum_of_softPre RunSpec.softPre) pesFlat (celPrem_of (celMono hW) (celMember hWN)))
-    (unaryP_static hW (celPrem_of (celMono hW) (celMember hWN))) A0 hrf (softRetX_all RunSpec.softPre hWN hRG sccFuelX libT) hW hWN
+    (unaryP_static hW (celPrem_of (celMono hW) (celMember hWN))) A0 hrf (softRetX_all hWN hRG sccFuelX libT) hW hWN
     (finishOpt_of_softPre RunSpec.softPre) opt
 
 /-- **`Sound` of the instance at `InvGL` and `StaticX`**, the distance (OPT) opened into its named pieces:
@@ -63,9 +63,9 @@ theorem soundOpt (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.R
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (fun st => InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧
         StaticX st) :=
-  soundGXL A0 hrf hW hWN RunSpec.softPre hRG hNC hMC
+  soundGXL A0 hrf hW hWN hRG hNC hMC
     (pokeKeepsStatic A0 hrf hW hWN hRG _)
-    (optStepGXL A0 hrf hW hWN RunSpec.softPre hRG hNC hMC
+    (optStepGXL A0 hrf hW hWN hRG hNC hMC
       (pokeKeepsStatic A0 hrf hW hWN hRG _) (cacheOpt_static hK))
 
 /-- **`Assembly.Gap` of the instance at `InvGL` and `StaticX`**: FIN's `gapGXL` (`lemmas/Fin/FinGapJ.lean`) with
@@ -84,11 +84,11 @@ theorem gapOpt (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX
     Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
       (InvOf B (fun st => InvGL (M := M) (H := H) libT
         (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧ StaticX st)) :=
-  gapGXL B A0 hd0 hpm hls hlf hmf hhe hrf hW hWN RunSpec.softPre hRG hNC hMC
+  gapGXL B A0 hd0 hpm hls hlf hmf hhe hrf hW hWN hRG hNC hMC
     (pokeKeepsStatic A0 hrf hW hWN hRG _)
     (fun st r q p st' hx hp => fastKeepsQM (armsI A0 env fold frozen) rfl _ hx hp)
     (invQM_emptyN _ _ libT hot)
-    (optStepGXL A0 hrf hW hWN RunSpec.softPre hRG hNC hMC
+    (optStepGXL A0 hrf hW hWN hRG hNC hMC
       (pokeKeepsStatic A0 hrf hW hWN hRG _) (cacheOpt_static hK))
 
 end QRetO
