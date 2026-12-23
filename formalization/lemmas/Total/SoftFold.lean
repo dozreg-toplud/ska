@@ -1,6 +1,7 @@
 import lemmas.Total.FinishMid
 import lemmas.Total.TermSoft
 import lemmas.RunS.RunSoftPre
+import lemmas.Ska.ExecPath
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -32,7 +33,7 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
-open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs)
+open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs poleRegs)
 
 /-! ## The ops of the view at one block -/
 
@@ -272,5 +273,114 @@ theorem softStep_noreq {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
     · rfl
   rw [hg, hv]
   exact hM
+
+/-! ## The register census of one `softEmit` (run twenty-five)
+
+`+soft-done` folds `softEmit` over the open calls.  `SoftStepN` (`SoftFold.lean`) says that one `softEmit` keeps
+`MidN`.  The poison certificate behind `+soft-done` (`Opt.RumOK`, `lemmas/Opt/FlatFinish.lean`) needs one more
+fact per step, which `MidN` does not carry: what the blocks WRITTEN by a step read.  This section states it, with no
+name of `lemmas/Opt` in it, so that the files of the steps can prove it beside `MidN`.
+
+* `CallLt N e`: the registers of the data of an open call (its need, `pro` of a call, the sources and the needs
+  of its requests) are below `N`.  At the start of the fold it holds at `N = re-gen` (`StOK.soft`), and the data
+  of a call do not change in the fold.
+* `CenReg N0 lo Rm r`: a register a NEW op may read: below `N0` (the start of the fold) or at or above `lo`
+  (`re-gen` in front of the step: made in this step), and no `rum` of the step.
+* `Census g g' N0 Rm`: the census of a step from `g` to `g'`.  `Rm` is the set of the registers `rum` the step
+  makes (the parameter of the join of a deferred `%mean`, `softEmitMean`; empty at the other kinds).
+  (`keep`) a block stays a block with its parameters.  (`ops`) an op of a block behind is an op of a block in
+  front (moved or copied), or new: then its real reads (`Path.poleReads`, the keyed `%hde` is none) and its
+  `%mov` source are `CenReg`.  (`fin`), (`arg`): the same for the real reads of an end and for the arguments of
+  a jump.  (`non`) a jump that passes `~` is a jump of a block in front, or its target has the one parameter
+  `rum` of `Rm` (`plain → join`).
+* `SoftCensus` (NAMED; proved below at the calls without a request, `census_noreq`, and in `SoftStepNoTry.lean`
+  at the requests whose cuts hand on no cell, second conclusion of `softStep_notry`; the two cases with tries,
+  `SoftStepTries01` and `SoftStepTries2`, are open): every `softEmit` has a census.
+-/
+
+/-- The registers of the data of an open call are below `N`. -/
+def CallLt (N : Nat) (e : SoftCall) : Prop :=
+  (∀ r ∈ flattenNeed e.ned, r < N) ∧ (e.kin = 0 → e.pro < N) ∧
+    ∀ x ∈ e.req, x.1 < N ∧ ∀ r ∈ flattenNeed x.2.1, r < N
+
+/-- A register a new op of a step may read: below the start of the fold or made in this step, and no `rum` of
+the step. -/
+def CenReg (N0 lo : Nat) (Rm : Nat → Prop) (r : Nat) : Prop := (r < N0 ∨ lo ≤ r) ∧ ¬ Rm r
+
+/-- **The register census of a step from `g` to `g'`**, with `Rm` the registers `rum` the step makes. -/
+structure Census (g g' : Comp.Gen TM) (N0 : Nat) (Rm : Nat → Prop) : Prop where
+  /-- the step only allocates registers -/
+  re : g.re ≤ g'.re
+  /-- the step makes no proxy -/
+  cond : g'.cond = g.cond
+  /-- a `rum` of the step is made in the step -/
+  rng : ∀ r, Rm r → g.re ≤ r ∧ r < g'.re
+  /-- a block stays a block, with its parameters -/
+  keep : ∀ k b0, HoonMap.get g.blocks k = some b0 → ∃ b, HoonMap.get g'.blocks k = some b ∧ b.par = b0.par
+  /-- an op behind is an op in front, or its real reads and its `%mov` source are `CenReg` -/
+  ops : ∀ k b p, HoonMap.get g'.blocks k = some b → p ∈ b.body →
+    (∃ k0 b0, HoonMap.get g.blocks k0 = some b0 ∧ p ∈ b0.body) ∨
+    ((∀ r ∈ Path.poleReads (A 1) p, CenReg N0 g.re Rm r) ∧ ∀ sr d, p = Pole.mov sr d → CenReg N0 g.re Rm sr)
+  /-- a real read of an end behind is one of an end in front, or `CenReg` -/
+  fin : ∀ k b r, HoonMap.get g'.blocks k = some b → r ∈ Path.finReads b.fin →
+    (∃ k0 b0, HoonMap.get g.blocks k0 = some b0 ∧ r ∈ Path.finReads b0.fin) ∨ CenReg N0 g.re Rm r
+  /-- an argument of a jump behind is one of a jump in front, or `CenReg` -/
+  arg : ∀ k b j r, HoonMap.get g'.blocks k = some b → j ∈ getJmps b.fin → some r ∈ j.args →
+    (∃ k0 b0 j0, HoonMap.get g.blocks k0 = some b0 ∧ j0 ∈ getJmps b0.fin ∧ some r ∈ j0.args) ∨
+    CenReg N0 g.re Rm r
+  /-- a jump behind that passes `~` is a jump in front, or its target has the one parameter `rum` -/
+  non : ∀ k b j, HoonMap.get g'.blocks k = some b → j ∈ getJmps b.fin → Option.none ∈ j.args →
+    (∃ k0 b0, HoonMap.get g.blocks k0 = some b0 ∧ j ∈ getJmps b0.fin) ∨
+    ∃ bt rum, HoonMap.get g'.blocks j.there = some bt ∧ bt.par = [rum] ∧ Rm rum
+
+/-- A step that changes nothing has the census, at the empty set. -/
+theorem Census.refl (g : Comp.Gen TM) (N0 : Nat) : Census g g N0 (fun _ => False) where
+  re := Nat.le_refl _
+  cond := rfl
+  rng := fun _ h => h.elim
+  keep := fun k b0 h => ⟨b0, h, rfl⟩
+  ops := fun k b p hb hp => Or.inl ⟨k, b, hb, hp⟩
+  fin := fun k b r hb hr => Or.inl ⟨k, b, hb, hr⟩
+  arg := fun k b j r hb hj hr => Or.inl ⟨k, b, j, hb, hj, hr⟩
+  non := fun k b j hb hj _ => Or.inl ⟨k, b, hb, hj⟩
+
+/-- **Every `softEmit` has a census** (NAMED; the hypotheses of `SoftStepN`, the start `N0` of the fold and the
+bound of the data of the call). -/
+def SoftCensus : Prop :=
+  ∀ (need : Bell → Option NeedOrd) (s : GenSf TM) (ent : Nat) (giv : List Nat) (o : Nat) (e : SoftCall)
+    (g' : Comp.Gen TM) (N0 : Nat),
+    AllOK need s → (∀ l, HoonMap.get s.sofp l = none) → HoonMap.get s.soft o = some e →
+    TermL s.g.blocks s.g.bo → (∀ x e', HoonMap.get s.soft x = some e' → StartOK s x e' (jmp0 ent)) →
+    MidN s.g ent giv (reqOps s.soft) → N0 ≤ s.g.re → CallLt N0 e → softEmit o e s.g = some ((), g') →
+    ∃ Rm, Census s.g g' N0 Rm
+
+/-- The census at a call without a request: `softEmit` does nothing. -/
+theorem census_noreq {o : Nat} {e : SoftCall} {g g' : Comp.Gen TM} (hr : e.req = [])
+    (hE : softEmit o e g = some ((), g')) (N0 : Nat) : Census g g' N0 (fun _ => False) := by
+  have hg : g' = g := by
+    unfold softEmit at hE
+    rw [if_pos hr] at hE
+    have hE' : some ((), g) = some ((), g') := hE
+    cases hE'
+    rfl
+  rw [hg]
+  exact Census.refl g N0
+
+/-- A real read of an op is a register of the op. -/
+theorem poleReads_regs {gul : Noun} {p : Pole} {k : Nat} (h : k ∈ Path.poleReads gul p) : k ∈ poleRegs p := by
+  cases p <;> simp only [Path.poleReads, poleRegs] at h ⊢ <;> (try split at h) <;> (try simp_all) <;>
+    (rcases h with h | h <;> simp [h])
+
+/-- A new op all of whose registers are below `N0` or at or above `lo` has the census of a new op, at the empty
+set. -/
+theorem cenNew_of_regs {N0 lo : Nat} {p : Pole} (h : ∀ x ∈ poleRegs p, x < N0 ∨ lo ≤ x) :
+    (∀ r ∈ Path.poleReads (A 1) p, CenReg N0 lo (fun _ => False) r) ∧
+      ∀ sr d, p = Pole.mov sr d → CenReg N0 lo (fun _ => False) sr := by
+  refine ⟨fun r hr => ⟨h r (poleReads_regs hr), fun f => f⟩, fun sr d ep => ⟨h sr ?_, fun f => f⟩⟩
+  rw [ep]
+  simp [poleRegs]
+
+#print axioms census_noreq
+#print axioms cenNew_of_regs
 
 end Formalization.SkaModel.Total
