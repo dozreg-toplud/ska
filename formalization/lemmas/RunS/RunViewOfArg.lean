@@ -21,6 +21,13 @@ jump passes an argument.  The clause for all blocks, ruled by the coordinator 20
 * **(SRC-ND)** `SrcND nex s`, the twin for the field `psrc`: the source of a recorded request of an open soft call,
   read through the proxies, is defined by nothing at or below the block of the bond (the target of the head block).
 
+## Rows (executed 2026-12-23, the wide run: 306 shards, 281,113 states per mode; `S/v/h/mid5.m{0,1}.sum`)
+
+False of the rows, mono `|` and mono `&`: `ArgND` (per block of the view behind) 0 of 8,379,828 and 0 of 9,542,917;
+`ArgNS` 0 of 8,098,715 and 0 of 9,261,804; the same two before each call, on the goal's side (`ArgNDG`, `ArgNSG`)
+0 of 6,294,067 and 0 of 7,323,181; `SrcND` (per recorded request) 0 of 121,225 at mono `|` (no request at mono `&`).
+One end state of 22,722 at mono `|` has a head block with a request op that block 0 does not reach.
+
 ## Theorems
 
 * `ArgND.down`, `ArgND.downAt`: (ARG-ND) is `GInv.down` at every block.
