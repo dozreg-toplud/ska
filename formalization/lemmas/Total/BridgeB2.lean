@@ -11,8 +11,8 @@ plan.  Here: the bells with a straight in `c'` are those of the start cache and 
 `demandScc` keeps of `U`), and the sure needs follow.
 
 * `asked_has` (THEOREM; "not asked, so not wanted"): the class of `x`, compiled by the plan from the cache `C` and
-  by a miss of the compile on demand from a cache `cn` (both below `U`, both without the class); an ask `k` of the
-  class that has NO straight in `cn`: the plan's compile returns without the straight of `k` too, so `k` is not in
+  by a miss of the compile on demand from a cache `cn` (both below `U`, both without the class); a bell `k` outside
+  the class (run twenty-nine: it need not be an ask of the class) that has NO straight in `cn`: the plan's compile returns without the straight of `k` too, so `k` is not in
   `askedScc`.  Proof: the compile returns under `cn`, so under `U` without the class and without `k`
   (`compileScc_le`); the plan's cache without `k` is above that cache AT THE ASKS of the class (every ask has a
   straight in `C`: (L-ORDER)), so the compile returns under it (`compileScc_leA`), and at the plan's fuel
@@ -128,12 +128,11 @@ theorem asked_has (hS : ClsS S) {x k : Bell} {C U cn : Drv.Cache} {m F : Nat} {l
     (hthere : ∀ b ∈ asksOf T (S x), (Drv.get C.nary b).isSome = true)
     (hC : Drv.compileScc T m (S x).1 (S x).2 C lg = some r) (hcnU : CacheLe [] cn U)
     (hn : ∀ a ∈ (S x).1, Drv.get cn.nary a = Option.none) (hs : ∀ a ∈ (S x).1, Drv.get cn.sure a = Option.none)
-    (hcn : Drv.compileScc T F (S x).1 (S x).2 cn lgn = some rn) (hk : k ∈ asksOf T (S x))
+    (hcn : Drv.compileScc T F (S x).1 (S x).2 cn lgn = some rn) (hkX : k ∉ (S x).1)
     (hkn : Drv.get cn.nary k = Option.none) :
     (Drv.compileScc T m (S x).1 (S x).2 (delKey C k) []).isNone = false := by
   have hord := hS.ord x
   have hx := hS.self x
-  have hkX := asksOf_out hk
   have hW1n : ∀ b ∈ (S x).1, Drv.get (delKey (delClass U (S x).1) k).nary b = Option.none :=
     fun b hb => delKey_none (delClass_nary_in hb)
   have hDn : ∀ b ∈ (S x).1, Drv.get (delKey C k).nary b = Option.none := fun b hb => delKey_none (hXn b hb)
@@ -206,7 +205,7 @@ structure B2Ctx (T : Drv.Tab) (S : Bell → List Bell × List Bell) (c0 U c' : D
   whole : WholeS S c'
   start : ∀ a, (Drv.get c0.nary a).isSome = true → (Drv.get c'.nary a).isSome = true
   roots : ∀ a ∈ R, (Drv.get c'.nary a).isSome = true
-  made1 : ∀ a, (Drv.get c'.nary a).isSome = true → (Drv.get c0.nary a).isSome = true ∨ a ∈ R ∨
+  made1 : ∀ a, (Drv.get c'.nary a).isSome = true → (Drv.get c0.nary a).isSome = true ∨ (∃ k ∈ R, a ∈ (S k).1) ∨
     ∃ y ks k, NodeIn T S c0 U c' y ks ∧ k ∈ ks ∧ a ∈ (S k).1
   made2 : ∀ a, (Drv.get c'.nary a).isSome = true → (Drv.get c0.nary a).isSome = true ∨
     ∃ ks, NodeIn T S c0 U c' a ks
@@ -287,10 +286,12 @@ theorem wanted_char {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 U c'
         (∀ a ∈ (S x).1, Drv.get C.nary a = Option.none) →
         ((S x).1.any fun mm => decide (mm ∈ wanted E' R)) = true := by
       intro a hax hca hXn
-      rcases hB.made1 a hca with h | h | ⟨y, ks, k, hN, hk, hak⟩
+      rcases hB.made1 a hca with h | ⟨k, hkR, hak⟩ | ⟨y, ks, k, hN, hk, hak⟩
       · have := h0 a h
         rw [hXn a hax] at this; cases this
-      · exact List.any_eq_true.mpr ⟨a, hax, decide_eq_true (mem_wanted_roots h E')⟩
+      · have hSk : S k = S x := (hS.same k a hak).symm.trans (hS.same x a hax)
+        have hkX : k ∈ (S x).1 := hSk ▸ hS.self k
+        exact List.any_eq_true.mpr ⟨k, hkX, decide_eq_true (mem_wanted_roots hkR E')⟩
       · have hSk : S k = S x := (hS.same k a hak).symm.trans (hS.same x a hax)
         have hkX : k ∈ (S x).1 := hSk ▸ hS.self k
         have hN' := hN
@@ -346,7 +347,7 @@ theorem wanted_char {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 U c'
               cases hg : Drv.get cn.nary a with
               | none => rfl
               | some v => exact absurd (n1 a (by rw [hg]; rfl)) hna
-            have := asked_has hS hCU hXn hXs hthere hr n6 n4 n5 n7 hk hkn
+            have := asked_has hS hCU hXn hXs hthere hr n6 n4 n5 n7 (asksOf_out hk) hkn
             rw [this] at hnone
             cases hnone
         · exact b1 a h
@@ -402,7 +403,8 @@ theorem bridge {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
   have hstart : ∀ a, (Drv.get c0.nary a).isSome = true → (Drv.get c'.nary a).isSome = true := fun a ha => by
     obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp ha
     rw [hk1.1 a s hs]; rfl
-  have hB : B2Ctx T S c0 U c' (S b).1 := ⟨hS, b1, hk2, hstart, hk3, b6, b7⟩
+  have hB : B2Ctx T S c0 U c' (S b).1 := ⟨hS, b1, hk2, hstart, hk3,
+    fun a ha => (b6 a ha).imp id (fun h => h.imp (fun h => ⟨a, h, hS.self a⟩) id), b7⟩
   have hl : ∀ so ∈ plan T S N b, ∃ k, so = S k := fun so hso => by
     obtain ⟨k, -, e⟩ := plan_mem (Q := fun _ => True) (fun _ _ _ _ => trivial) N b trivial so hso
     exact ⟨k, e⟩

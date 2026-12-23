@@ -1,5 +1,6 @@
 import lemmas.Fin.FinAdapt
 import lemmas.Fin.FinClsSide
+import lemmas.Fin.FinReqNorm
 import lemmas.Total.SoftFold
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -156,9 +157,24 @@ theorem S1All.walk {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL
     exact this
   obtain ⟨T, P', hW, hX, hRI, -⟩ := walk_T hco hw.1 hR2 R.ok.dom.nodes R.thNoLab hK
     (fun e he => ⟨fun p hp c hc' => (A.entR e he p hp c hc').shape,
-      fun p hp c hc' q hq => A.nod.2 e.o p hp c hc' q hq⟩)
+      fun p hp c hc' q hq => A.nod.2 e.o p hp c hc' q hq, fun p hp c hc' => A.entR e he p hp c hc'⟩)
   exact ⟨T, ⟨P', hW.pre, hW.tries, fun x e he => hX.start HoonMap.empty he (hw.2.1 x)⟩, hRI.sh,
     fun o e he => (hRI.reqs o e he).nodes⟩
+
+/-- **(REQ-NORM) across `+coerce-lazy`, from `S1All` and the two facts of the normal form at `s1`** (run
+twenty-two): where every request that `+run` recorded has a normal need (`hRN`, (REQ-NORM) at `s1`) and the sure
+need of every lazy entry at a soft label is normal (`hEN`, (ENT-NORM)), every recorded request of every open
+call of `s3` has a normal need: the fact `norm` of `RetPre`.  The two hypotheses are the walk track's to prove
+at `s1`; the pass inside `+coerce-lazy` is `walk_norm` (`lemmas/Fin/FinReqNorm.lean`).  "No `%lax`" of the
+entries at soft labels is `EntOK.nolax`; the block of the `next` is no soft label. -/
+theorem S1All.walkNorm {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL LS} (A : S1All need s1 nex)
+    {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
+    (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3))
+    (hRN : ∀ o c, HoonMap.get s1.soft o = some c → ∀ q ∈ c.req, NormT q.2.1)
+    (hEN : ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → NormT e.sure.ned) :
+    ∀ o c, HoonMap.get s3.soft o = some c → ∀ q ∈ c.req, NormT q.2.1 :=
+  walk_norm hco (fun p hp => by have := A.st.thNoLab; rw [this] at hp; cases hp)
+    (fun e he p hp => ⟨(A.s1Pre.ents e he).nolax p hp, hEN e he p hp⟩) hRN
 
 /-- **The conclusion of `Total.SoftPre` is a theorem under the premises of the law of the walk**: at every
 compile whose code table and environment have `CodeOK`, `EnvOK`, `SureRead` and `Cls` of the nomm. -/
@@ -214,6 +230,7 @@ end Formalization.SkaModel.RunSpec
 
 #print axioms Formalization.SkaModel.RunSpec.s1All_of_cls
 #print axioms Formalization.SkaModel.RunSpec.S1All.walk
+#print axioms Formalization.SkaModel.RunSpec.S1All.walkNorm
 #print axioms Formalization.SkaModel.RunSpec.softPre_cls
 #print axioms Formalization.SkaModel.RunSpec.softPre_of_static
 #print axioms Formalization.SkaModel.RunSpec.softPreC

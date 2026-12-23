@@ -1,6 +1,7 @@
 import lemmas.RunS.RunBondPos
 import lemmas.RunS.RunSoftInto
 import lemmas.RunS.RunShapeMede
+import lemmas.RunS.RunFitsHalf
 import lemmas.RunS.LaxOpen
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -144,17 +145,68 @@ theorem laxOpen_shape (cn : Need) (node pre : Nat) (ned tgt : Need) (lok : List 
 
 /-! ## The part of the need at an axis of the noun -/
 
-/-- **The need `T` of the part at the axis `x` of the noun of a soft label is of (ENT-SHAPE)** at the place that
-`+soft-rel` gives for `x`: what `+soft-ask` records there. -/
-def SubSh (cn : Need) (p : SoftPart) (x : Nat) (T : Need) : Prop :=
-  ∀ n' p', softRel p.node p.pre x = some (n', p') → ShapeE cn n' T p'
+/-! ### `+lax-open` keeps what `+soft-fits` accepts (run 43, 2026-12-23) -/
 
-/-- At the axis 1 it is (ENT-SHAPE) of the label. -/
-theorem SubSh.one {cn : Need} {p : SoftPart} {T : Need} (hs : ShapeE cn p.node T p.pre) : SubSh cn p 1 T := by
+theorem softFits_consNeed {axs : List (Nat × Nat)} {nd pr : Nat} {a b : Need} {x : Nat}
+    (ha : softFits axs nd pr a (Hoon.pegF x 2) = some true)
+    (hb : softFits axs nd pr b (Hoon.pegF x 3) = some true) :
+    softFits axs nd pr (consNeed a b) x = some true := by
+  unfold consNeed
+  split
+  · rfl
+  · rw [softFits]; exact andB_tt ha hb
+
+theorem laxOpenPath_softFits (axs : List (Nat × Nat)) (nd pr : Nat) (ned tgt : Need) (axe : Nat)
+    (lop : List Pole) : ∀ x, softFits axs nd pr tgt x = some true →
+      softFits axs nd pr (laxOpenPath ned tgt axe lop).1 x = some true := by
+  fun_induction laxOpenPath ned tgt axe lop with
+  | case1 => exact fun x h => h
+  | case2 => intro x h; simp [softFits] at h
+  | case3 => intro x h; simp [softFits] at h
+  | case4 => exact fun x h => h
+  | case5 p q tp tq axe lop _ _ kl ih =>
+    intro x h
+    rw [softFits] at h
+    obtain ⟨h1, h2⟩ := andB_true h
+    exact softFits_consNeed (ih _ h1) h2
+  | case6 p q tp tq axe lop _ _ kl ih =>
+    intro x h
+    rw [softFits] at h
+    obtain ⟨h1, h2⟩ := andB_true h
+    exact softFits_consNeed h1 (ih _ h2)
+  | case7 => exact fun x h => h
+
+theorem laxOpenFold_softFits (axs : List (Nat × Nat)) (nd pr : Nat) (ned : Need) (x : Nat) :
+    ∀ (lok : List Nat) (acc : Need × List Pole), softFits axs nd pr acc.1 x = some true →
+    softFits axs nd pr (lok.foldl (fun acc axe => laxOpenPath ned acc.1 axe acc.2) acc).1 x = some true
+  | [], _, h => h
+  | a :: l, acc, h => by
+    rw [List.foldl_cons]
+    exact laxOpenFold_softFits axs nd pr ned x l _ (laxOpenPath_softFits axs nd pr ned acc.1 a acc.2 x h)
+
+/-- **`+lax-open` keeps what `+soft-fits` accepts**: the registers of the need stay at their axes. -/
+theorem laxOpen_softFits (axs : List (Nat × Nat)) (nd pr : Nat) (ned tgt : Need) (lok : List Nat) (x : Nat)
+    (h : softFits axs nd pr tgt x = some true) : softFits axs nd pr (laxOpen ned tgt lok).1 x = some true :=
+  laxOpenFold_softFits axs nd pr ned x lok (tgt, []) h
+
+/-- **The need `T` of the part at the axis `x` of the noun of a soft label is of (ENT-SHAPE)** at the place that
+`+soft-rel` gives for `x`, **and fits there** (since run 43, 2026-12-23: `+soft-fits` accepts it against the
+axes of the callee's need): what `+soft-ask` records there. -/
+def SubSh (cn : Need) (p : SoftPart) (x : Nat) (T : Need) : Prop :=
+  ∀ n' p', softRel p.node p.pre x = some (n', p') → ShapeE cn n' T p' ∧
+    ∀ axs, softAxes cn 1 [] = some axs → softFits axs n' p' T 1 = some true
+
+/-- At the axis 1 it is (ENT-SHAPE) of the label, and the fit at the label. -/
+theorem SubSh.one {cn : Need} {p : SoftPart} {T : Need} (hs : ShapeE cn p.node T p.pre)
+    (hf : ∀ axs, softAxes cn 1 [] = some axs → softFits axs p.node p.pre T 1 = some true) :
+    SubSh cn p 1 T := by
   intro n' p' hr
-  rcases softRel_one hr with ⟨_, rfl, rfl⟩ | ⟨_, rfl, rfl⟩
-  · exact ShapeE.zero _ _ _
-  · exact hs
+  rcases softRel_one hr with ⟨e0, rfl, rfl⟩ | ⟨_, rfl, rfl⟩
+  · exact ⟨ShapeE.zero _ _ _, fun axs hax => by
+      have := hf axs hax
+      rw [e0] at this
+      exact softFits_zero axs 1 T 1 this⟩
+  · exact ⟨hs, hf⟩
 
 /-- **The halves of a cell** have it at the axes `2x` and `2x + 1`. -/
 theorem SubSh.halves {cn : Need} {p : SoftPart} {x : Nat} {e h t : Need} (hx : 1 ≤ x) (hs : SubSh cn p x e)
@@ -175,15 +227,17 @@ theorem SubSh.halves {cn : Need} {p : SoftPart} {x : Nat} {e h t : Need} (hx : 1
       exact ⟨np, hnp, (Option.some.inj hr).symm⟩
   refine ⟨fun n' p' hr => ?_, fun n' p' hr => ?_⟩
   · obtain ⟨np, hnp, e⟩ := key 0 (by omega) n' p' hr
-    have H := (ShapeE.halves (hs np.1 np.2 hnp) he).1
+    have H := (ShapeE.halves (hs np.1 np.2 hnp).1 he).1
     have e1 : n' = (descend np 0).1 := congrArg Prod.fst e
     have e2 : p' = (descend np 0).2 := congrArg Prod.snd e
-    rw [e1, e2]; exact H
+    rw [e1, e2]
+    exact ⟨H, fun axs hax => (halvesClosed_fits axs np.1 np.2 h t _ he ((hs np.1 np.2 hnp).2 axs hax)).1⟩
   · obtain ⟨np, hnp, e⟩ := key 1 (by omega) n' p' hr
-    have H := (ShapeE.halves (hs np.1 np.2 hnp) he).2
+    have H := (ShapeE.halves (hs np.1 np.2 hnp).1 he).2
     have e1 : n' = (descend np 1).1 := congrArg Prod.fst e
     have e2 : p' = (descend np 1).2 := congrArg Prod.snd e
-    rw [e1, e2]; exact H
+    rw [e1, e2]
+    exact ⟨H, fun axs hax => (halvesClosed_fits axs np.1 np.2 h t _ he ((hs np.1 np.2 hnp).2 axs hax)).2⟩
 
 #print axioms laxOpen_shape
 #print axioms SubSh.halves

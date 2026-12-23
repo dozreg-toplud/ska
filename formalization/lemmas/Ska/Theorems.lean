@@ -145,7 +145,10 @@ theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ
   intro L
   induction L with
   | zero => exact ⟨fun _ _ m _ _ _ _ _ _ _ _ hj => by cases m <;> simp at hj,
-                   fun _ _ _ _ _ _ _ hj => by simp at hj⟩
+                   fun _ _ _ _ j _ _ hj hmink => by
+                     have hj0 : j = 0 := by rcases hj with hj | ⟨-, hj⟩ <;> omega
+                     subst hj0
+                     cases hmink⟩
   | succ L ih =>
     have hsteps := interp_steps lib hS.toPokeSteps L
     constructor
@@ -176,10 +179,15 @@ theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ
       | cell f₁ f₂ =>
         cases hb : isBare (C f₁ f₂) with
         | true =>
-          have hm := minkF_le lib gul (show j ≤ L by omega) _ _ _ _ hmink
+          have hjL : j ≤ L := by rcases hj with hj | ⟨-, hj⟩ <;> omega
+          have hm := minkF_le lib gul hjL _ _ _ _ hmink
           refine ⟨r, st, ?_, toneRel_mink_self lib _ hmink⟩
           simp [interp, topBody, hb, hm]
         | false =>
+        replace hj : j < (L + 1) / 2 + (L + 1) % 2 := by
+          rcases hj with hj | ⟨hb', -⟩
+          · exact hj
+          · rw [hb] at hb'; cases hb'
         obtain ⟨⟨p, st1⟩, hp⟩ := hF st u f₁ f₂ hI
         obtain ⟨b, c, new, hpeq, hn, hneed, hfwd, -⟩ := hS.full_code _ _ _ _ _ hI hp
         cases hpeq

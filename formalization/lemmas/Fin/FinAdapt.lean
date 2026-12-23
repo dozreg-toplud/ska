@@ -330,7 +330,8 @@ theorem MemberSteps.walkT_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {
     exact this
   obtain ⟨T, P', hW, _, hRI, hC⟩ := walk_T S.coerce hw.1 hR2 R.ok.dom.nodes R.thNoLab hK
     (fun e he => ⟨fun p hp c hc' => (S.entR_of hc hen hsr hcl e he p hp c hc').shape,
-      fun p hp c hc' q hq => hnod.2 e.o p hp c hc' q hq⟩)
+      fun p hp c hc' q hq => hnod.2 e.o p hp c hc' q hq,
+      fun p hp c hc' => S.entR_of hc hen hsr hcl e he p hp c hc'⟩)
   exact ⟨T, P', hW, hRI, hC⟩
 
 /-! ## 4. The tops from `Cls` -/

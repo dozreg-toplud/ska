@@ -29,6 +29,8 @@ import lemmas.Opt.PesFlatProof
 import lemmas.Opt.StraightCarry
 import lemmas.Opt.SwitchSame
 import lemmas.Opt.TrimE
+import lemmas.Opt.CheckDriver
+import lemmas.Opt.CheckCache
 import lemmas.Opt.UnaryP
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
