@@ -147,7 +147,7 @@ SPEC = {
                 'minkR lib gul tr (C {row:s6/looks/$} (C (HoonSet.toNoun lok) c)) {row:s6/looks/$} = some (Tone.zero (listNoun A (looks lok))))'],
         hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 }
-IMPORTS = ['lemmas.Link.L2Base', 'lemmas.Link.Molds', 'lemmas.Link.MoldsGen', 'lemmas.Link.StdLib', 'lemmas.Link.ModelAux',
+IMPORTS = ['lemmas.Link.L2Base', 'lemmas.Link.Molds', 'lemmas.Link.MoldsGen', 'lemmas.Link.StdLib', 'lemmas.Link.Lib.All', 'lemmas.Link.ModelAux',
            'lemmas.Run.Model.Ska.CompTop', 'lemmas.Compiler.Axes', 'lemmas.Hoon.Layer1', 'lemmas.Ska.Sock']
 # THE CALLEES OUTSIDE THE TABLE: an arm of the library with a link that stands (lemmas/Hoon), written once per
 # arm: the fact a caller's script needs, as tactic lines, `{j}` the callee's row in the caller's table.
@@ -178,6 +178,16 @@ STDLEM = {
     # `+roll` over a gate of the arm itself: the `rw` is built from the SPEC key `roll` of the caller
     'Pill.roll.battery': dict(roll=True),
 }
+
+# THE LIBRARY LINKS OF TRACK LIB (lemmas/Link/Lib/*.lean): one line each of lemmas/Link/Lib/registry.txt
+REG = os.path.join(FORM, 'lemmas', 'Link', 'Lib', 'registry.txt')
+if os.path.exists(REG):
+    for _line in open(REG, encoding='utf8'):
+        if _line.startswith('#') or '|' not in _line: continue
+        _arm, _bat, _how, _text = [x.strip() for x in _line.split('|', 3)]
+        if _how not in ('simp', 'rw'): sys.exit('registry.txt: simp or rw expected: ' + _line)
+        STDLEM[_bat] = {_how: _text}
+        if _arm != '-': STDARMS.append(_arm)
 
 
 def camel(s):
