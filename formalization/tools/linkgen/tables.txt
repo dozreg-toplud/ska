@@ -31,6 +31,9 @@ Spot alone | s8/soft-spot/$/^0/$ s8/soft-spot/$ s8/safe/$ s8/fast-parent/$ | s8/
 RegT alone | s8/index-arms/$/^0/$+ s8/index-arms/$+ s8/register-template/$/^0/$+ s8/register-template/$+ | s8/index-arms/$/^0/$ s8/index-arms/$ s8/register-template/$/^0/$ s8/register-template/$
 # track DRV's arms of the driver (entries in spec-d.txt, the Lean side in lemmas/Link/Drv): stated by their entries
 Drv alone | s6/comp/$/callee-sure/$ | s6/comp/$/callee-sure/$
+# THE FINAL-CACHE FORM's worked example (run eight; the entry in spec.txt, the Lean side in lemmas/Link/CacheForm.lean):
+# `+callee-need` in track DRV's `ArmGrow` text, the link of `+callee-compiled` its hypothesis `hcc` (layer one only)
+Cnd alone | s6/comp/$/callee-compiled/$ s6/comp/$/callee-need/$ | s6/comp/$/callee-need/$
 # THE POKE's own bell (the entry of `PokeModel`) with the seven callees whose claims it reads, and the two
 # library bells that need `=` of a literal with a built cell; layer one only.
 Entry alone | s2/poke/$ s2/poke/$/^0/$ s3/compiled-mono/$ s3/compiled-nary/$ s5/optimize/$ s6/scc-of/$ s8/ska-cole-settle/$ s9/bell/$ s9/nomm/$ s13/nock/$ |

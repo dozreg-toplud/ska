@@ -28,6 +28,7 @@ import lemmas.Link.Gen.Spot.L2
 import lemmas.Link.Gen.RegT.L2
 import lemmas.Link.Gen.Drv.L2
 import lemmas.Link.CacheForm
+import lemmas.Link.Gen.Cnd.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All
