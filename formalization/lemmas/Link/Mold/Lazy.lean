@@ -74,7 +74,38 @@ theorem lazeNoun_model (l : Laze S) : lazeNoun l = l.toNoun := by
     | cons e r ih => simp [listNoun, Laze.entsNoun, lazeEntNoun, sureONoun, SureO.toNoun, hw, ih]
   simp [lazeNoun, Laze.toNoun, sureONoun, SureO.toNoun, he]
 
+/-! ## `+sure-empty` as Nock, and the gates `|=(e=lazy-ent (sure-empty sure.e))`, `|=(e=laze-ent (sure-empty sure.e))`
+
+The gate that `+none-equivalent` and `+laze-none-equivalent` hand to `+levy`: `[8 [9 ax 0 a] 9 2 10 [6 0 29] 0 2]`, where
+the core with `+sure-empty` stands at `a` of the subject and its arm at `ax` of the core. -/
+
+/-- The arm `+sure-empty`: the formula that makes its gate. -/
+def sureEmptyFol : Noun :=
+  C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 24)))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 25)))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 3) (C (A 0) (A 13))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 26)))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 27))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 54)))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 55)))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1)))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1)))))) (C (A 0) (A 1))))
+
+set_option linter.unusedSimpArgs false in
+theorem sureEmpty_gate (e : LazyEnt LS) {ax a : Nat} {b r core : Noun}
+    (h1 : slot? a (C b (C (lazyEntNoun e) r)) = some core) (h2 : slot? ax core = some sureEmptyFol) :
+    nock (C b (C (lazyEntNoun e) r)) (C (A 8) (C (C (A 9) (C (A ax) (C (A 0) (A a)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2))))))))
+      = some (flag (Lazy.sureEmpty e.sure)) := by
+  obtain ⟨o, way, ⟨ned, lok⟩⟩ := e
+  rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;>
+    simp only [lazyEntNoun_mk, sureNoun_eq, needNoun, needNoun_wut, hn, Tag.none, Tag.this, Tag.both, Tag.lax] at h1 ⊢ <;>
+    simp [flag, Lazy.sureEmpty, h1, h2, hs, sureEmptyFol, needNoun_ne_atom, atom_ne_needNoun, nock_exec, *]
+
+set_option linter.unusedSimpArgs false in
+theorem sureEmptyO_gate (e : LazeEnt LS) {ax a : Nat} {b r core : Noun}
+    (h1 : slot? a (C b (C (lazeEntNoun e) r)) = some core) (h2 : slot? ax core = some sureEmptyFol) :
+    nock (C b (C (lazeEntNoun e) r)) (C (A 8) (C (C (A 9) (C (A ax) (C (A 0) (A a)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2))))))))
+      = some (flag (sureEmptyO e.sure)) := by
+  obtain ⟨o, way, ⟨ned, lok⟩⟩ := e
+  rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;>
+    simp only [lazeEntNoun_mk, sureONoun_mk, NeedOrd.toNoun, hn, Tag.none, Tag.this, Tag.both, Tag.lax] at h1 ⊢ <;>
+    simp [flag, sureEmptyO, h1, h2, hs, sureEmptyFol, nock_exec, *]
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.lazeNoun_model
+#print axioms Formalization.Link.sureEmpty_gate
+#print axioms Formalization.Link.sureEmptyO_gate

@@ -91,6 +91,42 @@ theorem ls_hasIn_l2 (lib : Lib) (s : LS) (x : Nat) (gul : Noun) (tr : Trace) :
   rw [e] at h
   exact minkR_of_nock lib gul tr h
 
+/-! ## A gate handed to a library arm
+
+A gate that an arm hands to `+levy`, `+skip`, `+turn` has no row in the table (the library arm is one jetted formula):
+its run is a run of its Nock on a context of which the bell of the ARM knows the cores.  `arm_of_den` names the core
+and the formula that the gate pulls from it. -/
+
+/-- The noun that a knowledge fixes. -/
+def K.val (st : Store) : K → Option Noun
+  | .atom n => some (A n)
+  | .lit i => some (st.env i)
+  | .cell a b => (K.val st a).bind fun x => (K.val st b).map fun y => C x y
+  | _ => none
+
+theorem den_val {st : Store} : ∀ {k : K} {y F : Noun}, den st k y → K.val st k = some F → y = F
+  | .atom n, y, F, h, e => by simp only [K.val, Option.some.injEq] at e; exact h.trans e
+  | .lit i, y, F, h, e => by simp only [K.val, Option.some.injEq] at e; exact h.trans e
+  | .cell a b, y, F, h, e => by
+    simp only [K.val, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e
+    obtain ⟨x, hx, z, hz, rfl⟩ := e
+    obtain ⟨p, q, rfl, hp, hq⟩ := h
+    rw [den_val hp hx, den_val hq hz]
+  | .any, _, _, _, e => by simp [K.val] at e
+  | .void, _, _, _, e => by simp [K.val] at e
+  | .when _ _, _, _, _, e => by simp [K.val] at e
+
+/-- **A core of the context and the formula at an axis of it**: the core stands at `m`, its arm at `n`. -/
+theorem arm_of_den {st : Store} (hS : st.OK) {k : K} {x : Noun} (hx : den st k x) (m n : Nat) (F : Noun)
+    {p q : List Bool} (hp : axisPath m = some p) (hq : axisPath n = some q)
+    (e : ((K.slotD st p k).bind fun k1 => (K.slotD st q k1).bind (K.val st)) = some F) :
+    ∃ y, slot? m x = some y ∧ slot? n y = some F := by
+  simp only [Option.bind_eq_some_iff] at e
+  obtain ⟨k1, h1, k2, h2, h3⟩ := e
+  obtain ⟨y, hy, hd⟩ := slotD_slot hS hp h1 hx
+  obtain ⟨z, hz, hd2⟩ := slotD_slot hS hq h2 hd
+  exact ⟨y, hy, by rw [hz, den_val hd2 h3]⟩
+
 end Link
 end Formalization
 
@@ -99,3 +135,4 @@ end Formalization
 #print axioms Formalization.Link.ls_putIn_l2
 #print axioms Formalization.Link.ls_hasIn_l2
 #print axioms Formalization.Link.ls_tests
+#print axioms Formalization.Link.arm_of_den

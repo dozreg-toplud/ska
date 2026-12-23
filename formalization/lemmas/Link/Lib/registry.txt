@@ -99,3 +99,9 @@ s15/mor | Pill.mor.battery | simp | mor_l2
 # (helper k2) `~(tap in s)` at the look set `LS` of the generated files (lemmas/Link/Lib/LSet.lean): this line REPLACES
 # the line of `by.tap.arm` above for the generator (one battery, one line: it holds the three names of that one too).
 - | Pill.by.tap.arm | simp | tapBy_l2, tapIn_l2, looks_tap, ls_tapIn_l2, ls_looks_tap
+# (helper k2) `+levy` with the gate's link taken from the caller: a hypothesis `h_gate` of the arm's `pre`,
+# `∀ x (s : Noun) gul tr, minkR .. (C bp (C (enc x) (C s ctx))) bp = some (Tone.zero (flag (p x)))`; `p` is read off it.
+s15/levy | Pill.levy.battery | rw | levy_l2 lib _ _ (by first | rfl | assumption) (by intro x _ gul tr; first | exact h_gate x _ _ gul tr | exact h_gate x _ gul tr)
+# (helper k2) `+turn`: the generator's own entry (a small gate run as Nock), and before it a gate's link from the
+# caller, a hypothesis `h_turn` of the arm's `pre`: `∀ x b c, nock (C b (C (enc x) c)) bp = some (F x)`.
+- | Pill.turn.battery | rw | turn_l2 lib _ _ _ _ _ _ _ _ (by (intro x _; first | exact h_turn x _ _ | exact rfl | simp only [nock_exec]; exact rfl))
