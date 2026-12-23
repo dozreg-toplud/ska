@@ -639,7 +639,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have X0 : CallExt s1 s3 region := by
     rw [hs3]
     exact call_ext hok1 out pro hout hre1 pl b (flattenNeed subNed)
-      (fun x hx => by have := (hreg x hx).2; omega) hpl region MID.nsoft (par_nil_of_unp MID.blk)
+      (fun x hx => by have := (hreg x hx).2; omega) hpl region MID.nsoft (par_nil_of_unp MID.blk) hpc
   have X : CallExt (rew s1 sa.g.re) s3 region := X0.rew (by omega)
   have hso3 : s3.soft = s1.soft := by rw [hs3]; rfl
   have hco3 : s3.g.cond = s1.g.cond := by rw [hs3]; rfl

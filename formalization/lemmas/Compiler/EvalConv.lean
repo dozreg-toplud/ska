@@ -126,30 +126,34 @@ section
 variable (lib : Lib) (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
 
 /-- What the pill's `+eval-top` returns at depth `k`, the model returns from
-some level on. -/
-def TopGe (k : Nat) : Prop :=
-  ∀ cr, CorIn cr → ∀ s f scry x, iterN k (topS cr s f scry) eval_top.battery = some x →
+some level on, at a core with the invariant `K`. -/
+def TopGe (K : Noun → Prop) (k : Nat) : Prop :=
+  ∀ cr, CorIn cr → K cr → ∀ s f scry x, iterN k (topS cr s f scry) eval_top.battery = some x →
     ∃ r, Ev (fun m => (SkaModel.interp lib pk m).nok cr s f scry) r
 
-/-- The same for `+eval-blob`. -/
-def BlobGe (k : Nat) : Prop :=
-  ∀ cr, CorIn cr → ∀ regs trace b s params scry x,
+/-- The same for `+eval-blob`, on a block and a straight whose bells (of the call ops, the call
+ends and the `%hmp` ops) are good at the core. -/
+def BlobGe (K : Noun → Prop) (P : Noun → Bell → Prop) (k : Nat) : Prop :=
+  ∀ cr, CorIn cr → K cr → ∀ regs trace b s params scry x, StrG (P cr) s → BlobG (P cr) b →
     iterN k (blobS cr regs trace b s params scry) eval_blob.battery = some x →
     ∃ r, Ev (fun m => execBlob lib (SkaModel.interp lib pk m) s scry cr regs trace b params) r
 
-/-- The same for `+eval-pole`. -/
-def PoleGe (k : Nat) : Prop :=
-  ∀ cr, CorIn cr → ∀ pole regs trace scry x,
+/-- The same for `+eval-pole`, on an op whose call bell, if it has one, is good at the core. -/
+def PoleGe (K : Noun → Prop) (P : Noun → Bell → Prop) (k : Nat) : Prop :=
+  ∀ cr, CorIn cr → K cr → ∀ pole regs trace scry x, (∀ a, poleBell pole = some a → P cr a) →
     iterN k (poleS cr pole regs trace scry) eval_pole.battery = some x →
     ∃ r, Ev (fun m => execPole lib (SkaModel.interp lib pk m) scry cr pole regs trace) r
 
-theorem topGe_zero : TopGe lib pk 0 := fun _ _ _ _ _ _ h => by simp [iterN] at h
-theorem blobGe_zero : BlobGe lib pk 0 := fun _ _ _ _ _ _ _ _ _ h => by simp [iterN] at h
-theorem poleGe_zero : PoleGe lib pk 0 := fun _ _ _ _ _ _ _ h => by simp [iterN] at h
+theorem topGe_zero (K : Noun → Prop) : TopGe lib pk K 0 := fun _ _ _ _ _ _ _ h => by simp [iterN] at h
+theorem blobGe_zero (K : Noun → Prop) (P : Noun → Bell → Prop) : BlobGe lib pk K P 0 :=
+  fun _ _ _ _ _ _ _ _ _ _ _ _ h => by simp [iterN] at h
+theorem poleGe_zero (K : Noun → Prop) (P : Noun → Bell → Prop) : PoleGe lib pk K P 0 :=
+  fun _ _ _ _ _ _ _ _ _ h => by simp [iterN] at h
 
-theorem blobGe_mono {k k' : Nat} (hk : k ≤ k') (h : BlobGe lib pk k') : BlobGe lib pk k :=
-  fun cr hc regs trace b s params scry x e =>
-    h cr hc regs trace b s params scry x (iterN_mono hk _ _ x e)
+theorem blobGe_mono {K : Noun → Prop} {P : Noun → Bell → Prop} {k k' : Nat} (hk : k ≤ k')
+    (h : BlobGe lib pk K P k') : BlobGe lib pk K P k :=
+  fun cr hc hK regs trace b s params scry x hs hb e =>
+    h cr hc hK regs trace b s params scry x hs hb (iterN_mono hk _ _ x e)
 
 end
 
@@ -165,9 +169,9 @@ theorem pokeW_le {c : Noun → Noun → Option Noun} (hc : ∀ s f, Below? (c s 
   Below?.bind (Below?.bind (Below?.refl _) fun a => hc cr a) fun _ =>
     Below?.bind (Below?.refl _) fun g' => Below?.bind (Below?.refl _) fun f => hc g' f
 
-/-- Under `hyb k`, the poke crashes or returns what the model `pk` says. -/
+/-- Under `hyb k`, the poke on an ovum from outside crashes or returns what the model `pk` says. -/
 theorem pokeW_cases {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)}
-    {cr : Noun} (hpk : PokeIs pk cr) (k : Nat) (ov : Ovum) (hov : Ska.Issued ov.toNoun) :
+    {cr : Noun} (hpk : PokeIs pk cr) (k : Nat) (ov : Ovum) (hov : Ska.Outer ov.toNoun) :
     pokeW (hyb k) cr ov.toNoun = none ∨
       ∃ p cr', pk cr ov = some (p, cr') ∧ pokeW (hyb k) cr ov.toNoun = some (C p.toNoun cr') := by
   cases e : pokeW (hyb k) cr ov.toNoun with
@@ -175,8 +179,26 @@ theorem pokeW_cases {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF
   | some y =>
     right
     have h1 := pokeW_le (hyb_le k) cr ov.toNoun y e
-    rw [hpk.1 ov hov] at h1
+    rw [hpk.1.1 ov hov] at h1
     obtain ⟨⟨p, cr'⟩, e1, rfl⟩ := Option.map_eq_some_iff.1 h1
+    exact ⟨p, cr', e1, rfl⟩
+
+/-- Under `hyb k`, the poke on a `%dire` where the model returns crashes or returns what the
+model says. -/
+theorem pokeW_dire {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)}
+    {cr : Noun} (hpk : PokeIs pk cr) (k : Nat) (a : Bell) (m : Bool)
+    (hret : ∃ r, pk cr (Ovum.dire a m) = some r) :
+    pokeW (hyb k) cr (Ovum.dire a m).toNoun = none ∨
+      ∃ p cr', pk cr (Ovum.dire a m) = some (p, cr') ∧
+        pokeW (hyb k) cr (Ovum.dire a m).toNoun = some (C p.toNoun cr') := by
+  obtain ⟨⟨p, cr'⟩, e1⟩ := hret
+  cases e : pokeW (hyb k) cr (Ovum.dire a m).toNoun with
+  | none => exact Or.inl rfl
+  | some y =>
+    right
+    have h1 := pokeW_le (hyb_le k) cr _ y e
+    rw [hpk.1.2 a m _ e1] at h1
+    cases h1
     exact ⟨p, cr', e1, rfl⟩
 
 /-! ## The values, from the other direction -/
@@ -184,44 +206,44 @@ theorem pokeW_cases {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF
 section
 variable (lib : Lib) (hslam : SlamIsNock lib)
   (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-  (hpk : ∀ cr, CorIn cr → PokeIs pk cr)
-include hslam hpk
+  {K : Noun → Prop} (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hKp : PokeKeeps pk K)
+include hslam hpk hKp
 
-theorem interp_call_le (m : Nat) : CallLe lib pk (SkaModel.interp lib pk m) := by
+theorem interp_call_le (m : Nat) : CallLe lib pk K (SkaModel.interp lib pk m) := by
   cases m with
   | zero => intro _ _ _ _ _ _ _ h; simp [SkaModel.interp] at h
   | succ m =>
-    exact fun _ _ _ _ _ _ _ h => ⟨SkaModel.interp lib pk m, (interp_le lib hslam pk hpk m).1, h⟩
+    exact fun _ _ _ _ _ _ _ h => ⟨SkaModel.interp lib pk m, (interp_le lib hslam pk hpk hKp m).1, h⟩
 
-theorem top_val {k : Nat} {cr s f scry x : Noun} {r : Tone × Noun} (hc : CorIn cr)
+theorem top_val {k : Nat} {cr s f scry x : Noun} {r : Tone × Noun} (hc : CorIn cr) (hK : K cr)
     (hr : Ev (fun m => (SkaModel.interp lib pk m).nok cr s f scry) r)
     (h : iterN k (topS cr s f scry) eval_top.battery = some x) : x = resN r ∧ CorIn r.2 := by
   obtain ⟨m, hm⟩ := hr.at
-  obtain ⟨h1, h2⟩ := (interp_le lib hslam pk hpk m).2 cr hc s f scry r hm
+  obtain ⟨h1, h2⟩ := (interp_le lib hslam pk hpk hKp m).2 cr hc hK s f scry r hm
   have h3 := iterN_sound k _ _ x h
   rw [h1] at h3
   exact ⟨(Option.some.inj h3).symm, h2⟩
 
 theorem blob_val {k : Nat} {cr : Noun} {regs : TreapMap mugF (Option Noun)} {trace : Trace} {b : Blob}
     {s : Straight (TreapMap mugF)} {params : List (Option Nat)} {scry x : Noun} {r : Tone × Noun}
-    (hc : CorIn cr)
+    (hc : CorIn cr) (hK : K cr)
     (hr : Ev (fun m => execBlob lib (SkaModel.interp lib pk m) s scry cr regs trace b params) r)
     (h : iterN k (blobS cr regs trace b s params scry) eval_blob.battery = some x) :
     x = resN r ∧ CorIn r.2 := by
   obtain ⟨m, hm⟩ := hr.at
-  obtain ⟨h1, h2⟩ := (interp_le lib hslam pk hpk m).1 cr hc regs trace b s params scry r hm
+  obtain ⟨h1, h2⟩ := (interp_le lib hslam pk hpk hKp m).1 cr hc hK regs trace b s params scry r hm
   have h3 := iterN_sound k _ _ x h
   rw [h1] at h3
   exact ⟨(Option.some.inj h3).symm, h2⟩
 
 theorem pole_val {k : Nat} {cr : Noun} {pole : Pole} {regs : TreapMap mugF (Option Noun)} {trace : Trace}
-    {scry x : Noun} {r : Tone × TreapMap mugF (Option Noun) × Trace × Noun} (hc : CorIn cr)
+    {scry x : Noun} {r : Tone × TreapMap mugF (Option Noun) × Trace × Noun} (hc : CorIn cr) (hK : K cr)
     (hr : Ev (fun m => execPole lib (SkaModel.interp lib pk m) scry cr pole regs trace) r)
     (h : iterN k (poleS cr pole regs trace scry) eval_pole.battery = some x) :
     x = poleOutS r ∧ CorIn r.2.2.2 := by
   obtain ⟨m, hm⟩ := hr.at
-  obtain ⟨h1, h2⟩ := eval_pole_le cr hc lib hslam pk (hpk cr hc) _ (interp_call_le lib hslam pk hpk m)
-    (interp_le lib hslam pk hpk m).2 scry pole regs trace r hm
+  obtain ⟨h1, h2⟩ := eval_pole_le cr hc lib hslam pk (hpk cr hc hK) hKp hK _
+    (interp_call_le lib hslam pk hpk hKp m) (interp_le lib hslam pk hpk hKp m).2 scry pole regs trace r hm
   have h3 := iterN_sound k _ _ x h
   rw [h1] at h3
   exact ⟨(Option.some.inj h3).symm, h2⟩
@@ -292,14 +314,15 @@ theorem Ev.succ {α : Type} {g : Nat → Option α} {a : α} (h : ∃ m0, ∀ m,
 section
 variable (lib : Lib) (hslam : SlamIsNock lib)
   (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-  (hpk : ∀ cr, CorIn cr → PokeIs pk cr)
-include hslam hpk
+  {K : Noun → Prop} {P : Noun → Bell → Prop}
+  (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P)
+include hslam hpk hG
 
 set_option maxHeartbeats 16000000 in
 /-- `+eval-top` at depth `k + 1`: an atom formula, a `%bare` one by `+mink`, and
 any other by the poke and `+eval-blob` at depth `k`. -/
-theorem top_step (k : Nat) (hB : BlobGe lib pk k) : TopGe lib pk (k + 1) := by
-  intro cr hc s f scry x h
+theorem top_step (k : Nat) (hB : BlobGe lib pk K P k) : TopGe lib pk K (k + 1) := by
+  intro cr hc hK s f scry x h
   have h' := iterN_succ_hyb h
   have hl4 : slot? (read.layer2.axis / 4) (icore cr) = some layer4 := hc.2.1
   simp only [read.layer2.axis, icore, Nat.reduceDiv, nock_exec] at hl4
@@ -332,7 +355,7 @@ theorem top_step (k : Nat) (hB : BlobGe lib pk k) : TopGe lib pk (k + 1) := by
         · refine Or.inr (Or.inr ⟨rfl, th, tt, rfl, fun e => ?_⟩)
           subst e; simp [isBare] at hb
       · exact Or.inl fun e => h11 e.symm
-    rcases pokeW_cases (hpk cr hc) k (Ovum.full s (C fh ft)) (iss_full _ _) with hw | ⟨p, cr', e1, hw⟩
+    rcases pokeW_cases (hpk cr hc hK) k (Ovum.full s (C fh ft)) (out_full _ _) with hw | ⟨p, cr', e1, hw⟩
     · exfalso
       simp only [pokeW, Ska.axPoke, Ovum.toNoun, Tag.full] at hw
       rcases hdisp with hd | ⟨rfl, t, rfl⟩ | ⟨rfl, th, tt, rfl, hd⟩
@@ -341,7 +364,8 @@ theorem top_step (k : Nat) (hB : BlobGe lib pk k) : TopGe lib pk (k + 1) := by
       · simp only [Tag.bare] at hd
         top_simp_at h' [hw, hd]
     · simp only [pokeW, Ska.axPoke, Ovum.toNoun, Tag.full] at hw
-      have hc' := (hpk cr hc).2 _ _ e1 (iss_full _ _)
+      have hc' := (hpk cr hc hK).2 _ _ e1 (iss_full _ _)
+      have hK' : K cr' := hG.keep.full _ _ _ _ _ hK e1
       have hl2 : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
       simp only [read.layer2.axis, icore, nock_exec] at hl2
       have hnd : NeedIn layer2 ∧ SomeIn layer2 ∧ GorIn mugF layer2 :=
@@ -392,7 +416,8 @@ theorem top_step (k : Nat) (hB : BlobGe lib pk k) : TopGe lib pk (k + 1) := by
             Tag.this, hl2, by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg,
             eval_blob.arm, eB, hreg, listNoun]
         | some y =>
-          obtain ⟨r, m0, hm⟩ := hB cr' hc' _ _ _ _ _ _ _ eB
+          have hs := hG.good _ _ _ _ _ _ hK (Or.inr ⟨s, _, rfl⟩) e1
+          obtain ⟨r, m0, hm⟩ := hB cr' hc' hK' _ _ _ _ _ _ _ hs (hs _ _ e2) eB
           refine ⟨r, Ev.succ ⟨m0, fun m hm' => ?_⟩⟩
           simp [SkaModel.interp, topBody, hb, e1, h1, h2, e2, hm m hm']
 
@@ -401,9 +426,9 @@ set_option maxHeartbeats 16000000 in
 `nock`, `%nok` by `+eval-top` at depth `k`, the calls by the poke and
 `+eval-blob` at depth `k`, and `%caf`, `%cam`, `%csf`, `%csm` by `+eval-pole`
 at depth `k` on the plain call. -/
-theorem pole_step (k : Nat) (hB : BlobGe lib pk k) (hT : TopGe lib pk k) (hP : PoleGe lib pk k) :
-    PoleGe lib pk (k + 1) := by
-  intro cr hc pole regs trace scry x h
+theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
+    (hP : PoleGe lib pk K P k) : PoleGe lib pk K P (k + 1) := by
+  intro cr hc hK pole regs trace scry x hpb h
   have h' := iterN_succ_hyb h
   have hcor : slot? 3 (icore cr) = some cr := by simp [nock_exec]
   have hpi := evalPoleIn_icore hc
@@ -419,28 +444,29 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk k) (hT : TopGe lib pk k) (hP : P
     obtain ⟨r', h2, -⟩ := Option.map_eq_some_iff.1 h1
     exact ⟨_, 0, fun m _ => (hx m).trans (by rw [h2]; rfl)⟩
   -- the plain call that `%caf`, `%cam`, `%csf`, `%csm` run
-  have plain : ∀ pole', (∀ m, execPole lib (SkaModel.interp lib pk m) scry cr pole regs trace =
+  have plain : ∀ pole', (∀ a, poleBell pole' = some a → P cr a) →
+      (∀ m, execPole lib (SkaModel.interp lib pk m) scry cr pole regs trace =
         execPole lib (SkaModel.interp lib pk m) scry cr pole' regs trace) →
       iterN k (poleS cr pole' regs trace scry) eval_pole.battery = some x →
       ∃ r, Ev (fun m => execPole lib (SkaModel.interp lib pk m) scry cr pole regs trace) r := by
-    intro pole' hx e
-    obtain ⟨r, m0, hm⟩ := hP cr hc pole' regs trace scry x e
+    intro pole' hb' hx e
+    obtain ⟨r, m0, hm⟩ := hP cr hc hK pole' regs trace scry x hb' e
     exact ⟨r, m0, fun m hm' => (hx m).trans (hm m hm')⟩
   cases pole with
   | caf a v d n =>
-    refine plain (Pole.cal a v d) (fun m => rfl) ?_
+    refine plain (Pole.cal a v d) (fun a' h => hpb a' h) (fun m => rfl) ?_
     pole_simp_at h' []
     simpa [poleS, icore, Pole.toNoun, Tag.cal] using h'
   | cam a v d n =>
-    refine plain (Pole.cal a v d) (fun m => rfl) ?_
+    refine plain (Pole.cal a v d) (fun a' h => hpb a' h) (fun m => rfl) ?_
     pole_simp_at h' []
     simpa [poleS, icore, Pole.toNoun, Tag.cal] using h'
   | csf a sr d n =>
-    refine plain (Pole.csl a sr d) (fun m => rfl) ?_
+    refine plain (Pole.csl a sr d) (fun a' h => hpb a' h) (fun m => rfl) ?_
     pole_simp_at h' []
     simpa [poleS, icore, Pole.toNoun, Tag.csl] using h'
   | csm a sr d n =>
-    refine plain (Pole.csl a sr d) (fun m => rfl) ?_
+    refine plain (Pole.csl a sr d) (fun a' h => hpb a' h) (fun m => rfl) ?_
     pole_simp_at h' []
     simpa [poleS, icore, Pole.toNoun, Tag.csl] using h'
   | hmp a v f =>
@@ -465,20 +491,22 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk k) (hT : TopGe lib pk k) (hP : P
       simp only [topS, icore] at e3
       pole_simp_at h' [hld, e1, e2, htarm, e3]
     | some y =>
-      obtain ⟨⟨ton, cr'⟩, m0, hm⟩ := hT cr hc vu vf scry y e3
+      obtain ⟨⟨ton, cr'⟩, m0, hm⟩ := hT cr hc hK vu vf scry y e3
       apply ev_of m0
       · intro m hm'
         simp only [execPole, e1, e2, Option.bind_some, hm m hm']
         exact rfl
       · cases ton <;> simp
   | cal a v d =>
-    rcases pokeW_cases (hpk cr hc) k (Ovum.dire a false) (iss_dire _ _) with hw | ⟨p, cr', e1, hw⟩
+    rcases pokeW_dire (hpk cr hc hK) k a false (hG.answered cr a false hK (hpb a rfl)) with
+      hw | ⟨p, cr', e1, hw⟩
     · exfalso
       simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hw
       pole_simp_at h' [Tag.dire, hw]
     simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hw
     pole_simp_at h' [Tag.dire, hw]
-    have hc' := (hpk cr hc).2 _ _ e1 (iss_dire _ _)
+    have hc' := (hpk cr hc hK).2 _ _ e1 (iss_dire _ _)
+    have hK' : K cr' := hG.keep.dire _ _ _ _ _ hK e1
     have hl2' : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
     simp only [read.layer2.axis, icore, nock_exec] at hl2'
     have hnd : NeedIn layer2 ∧ SomeIn layer2 ∧ GorIn mugF layer2 :=
@@ -514,7 +542,8 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk k) (hT : TopGe lib pk k) (hP : P
         by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg, unitNoun, eval_blob.arm, eB, argsN,
         listNoun]
     | some y =>
-      obtain ⟨⟨ton, cr''⟩, m0, hm⟩ := hB cr' hc' _ _ _ _ _ _ _ eB
+      have hs := hG.good _ _ _ _ _ _ hK (Or.inl ⟨a, _, rfl⟩) e1
+      obtain ⟨⟨ton, cr''⟩, m0, hm⟩ := hB cr' hc' hK' _ _ _ _ _ _ _ hs (hs _ _ e3) eB
       apply ev_of (m0 + 1)
       · intro m hm'
         obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
@@ -523,13 +552,15 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk k) (hT : TopGe lib pk k) (hP : P
         exact rfl
       · cases ton <;> simp [afterCall]
   | csl a sr d =>
-    rcases pokeW_cases (hpk cr hc) k (Ovum.dire a true) (iss_dire _ _) with hw | ⟨p, cr', e1, hw⟩
+    rcases pokeW_dire (hpk cr hc hK) k a true (hG.answered cr a true hK (hpb a rfl)) with
+      hw | ⟨p, cr', e1, hw⟩
     · exfalso
       simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire] at hw
       pole_simp_at h' [Tag.dire, hw]
     simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire] at hw
     pole_simp_at h' [Tag.dire, hw]
-    have hc' := (hpk cr hc).2 _ _ e1 (iss_dire _ _)
+    have hc' := (hpk cr hc hK).2 _ _ e1 (iss_dire _ _)
+    have hK' : K cr' := hG.keep.dire _ _ _ _ _ hK e1
     have hl2' : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
     simp only [read.layer2.axis, icore, nock_exec] at hl2'
     have hnd : NeedIn layer2 ∧ SomeIn layer2 ∧ GorIn mugF layer2 :=
@@ -561,7 +592,8 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk k) (hT : TopGe lib pk k) (hP : P
         by_arm, by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg, unitNoun, eval_blob.arm, eB,
         argsN, listNoun]
     | some y =>
-      obtain ⟨⟨ton, cr''⟩, m0, hm⟩ := hB cr' hc' _ _ _ _ _ _ _ eB
+      have hs := hG.good _ _ _ _ _ _ hK (Or.inl ⟨a, _, rfl⟩) e1
+      obtain ⟨⟨ton, cr''⟩, m0, hm⟩ := hB cr' hc' hK' _ _ _ _ _ _ _ hs (hs _ _ e3) eB
       apply ev_of (m0 + 1)
       · intro m hm'
         obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
@@ -595,7 +627,7 @@ macro "jump_tac" j:term "," ts:Lean.Parser.Tactic.simpLemma,* : tactic => `(tact
       blob_simp_at h' [Blob.toNoun, Termin.toNoun, Jmp.toNoun, hrd, read_arm, hrm, hl2, hl1,
         by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg, eB, $ts,*]
     | some y =>
-      obtain ⟨r, hr⟩ := hB cr hc regs trace b' s ($j).args scry y eB
+      obtain ⟨r, hr⟩ := hB cr hc hK regs trace b' s ($j).args scry y hs (hs _ _ e5) eB
       exact ev_jump $j (fun m => by rw [execBlob]; simp [$ts,*]) e5 hr))
 
 set_option hygiene false in
@@ -608,9 +640,9 @@ set_option maxHeartbeats 16000000 in
 /-- `+eval-blob` at depth `k + 1`: the passing of the parameters, the ops by
 `+eval-pole` at depth `k`, the jumps through the gate `hop` and the calls at
 the end by `+eval-blob` at depth `k`. -/
-theorem blob_step (k : Nat) (hP : PoleGe lib pk k) (hB : BlobGe lib pk k) :
-    BlobGe lib pk (k + 1) := by
-  intro cr hc regs trace b s params scry x h
+theorem blob_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k) :
+    BlobGe lib pk K P (k + 1) := by
+  intro cr hc hK regs trace b s params scry x hs hb h
   have h' := iterN_succ_hyb h
   have hpi := evalPoleIn_icore hc
   obtain ⟨hmv, hrd, hst, hrc⟩ := hpi
@@ -649,7 +681,7 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk k) (hB : BlobGe lib pk k) :
         simp only [argsN, parN, listNoun] at hp2
         blob_simp_at h' [Blob.toNoun, hp2, eval_pass_arm, eB]
     | some y =>
-      obtain ⟨r, m0, hm⟩ := hB cr hc regs' trace _ s [] scry y eB
+      obtain ⟨r, m0, hm⟩ := hB cr hc hK regs' trace ⟨[], bbody, bfin⟩ s [] scry y hs ⟨hb.1, hb.2⟩ eB
       refine ⟨r, m0, fun m hm' => ?_⟩
       dsimp only
       rw [execBlob, if_pos hp]
@@ -664,10 +696,16 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk k) (hB : BlobGe lib pk k) :
       simp only [poleS] at eP
       blob_simp_at h' [Blob.toNoun, eP, eval_pole.arm]
     | some y =>
-    obtain ⟨r1, hr1⟩ := hP cr hc p regs trace scry y eP
-    obtain ⟨rfl, hc1⟩ := pole_val lib hslam pk hpk hc hr1 eP
+    obtain ⟨r1, hr1⟩ := hP cr hc hK p regs trace scry y
+      (fun a ha => (hb.1 p List.mem_cons_self).1 a ha) eP
+    obtain ⟨rfl, hc1⟩ := pole_val lib hslam pk hpk hG.keep hc hK hr1 eP
     obtain ⟨m1, hm1⟩ := hr1
     obtain ⟨ton, regs', trace', cr'⟩ := r1
+    have hOK := interp_keeps lib (hG.keepsFrom cr) m1
+    obtain ⟨hK1, hP1⟩ : K cr' ∧ ∀ a, P cr a → P cr' a :=
+      execPole_state (r := (ton, regs', trace', cr')) (fun st => K st ∧ ∀ a, P cr a → P st a)
+        ⟨hK, fun _ h => h⟩ (fun _ _ _ _ _ _ h => hOK.call _ _ _ _ _ _ _ _ ⟨hK, fun _ h => h⟩ h)
+        (fun _ _ _ _ h => hOK.nok _ _ _ _ _ _ ⟨hK, fun _ h => h⟩ h) (hm1 m1 (Nat.le_refl _))
     simp only [poleS, poleOutS] at eP
     cases ton with
     | zero q =>
@@ -677,7 +715,9 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk k) (hB : BlobGe lib pk k) :
         simp only [blobS, Blob.toNoun, argsN, listNoun] at eB
         blob_simp_at h' [Blob.toNoun, eP, eval_pole.arm, Tone.toNoun, eB]
       | some y2 =>
-        obtain ⟨r, m0, hm⟩ := hB cr' hc1 regs' trace' _ s [] scry y2 eB
+        obtain ⟨r, m0, hm⟩ := hB cr' hc1 hK1 regs' trace' ⟨[], rest, bfin⟩ s [] scry y2 (hs.mono hP1)
+          (BlobG.mono hP1 (b := ⟨[], rest, bfin⟩)
+            ⟨fun q hq => hb.1 q (List.mem_cons_of_mem _ hq), hb.2⟩) eB
         refine ⟨r, max m0 m1, fun m hm' => ?_⟩
         dsimp only
         rw [execBlob]
@@ -747,7 +787,8 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk k) (hB : BlobGe lib pk k) :
     · exact ⟨(Tone.two trace, cr), 0, fun m _ => by dsimp only; rw [execBlob]; simp [e1]⟩
   | jmf a v n =>
     blob_simp_at h' [Blob.toNoun, Termin.toNoun]
-    obtain ⟨r, m0, hm⟩ := hB cr hc regs trace ⟨[], [], Termin.jmp a v⟩ s [] scry x
+    obtain ⟨r, m0, hm⟩ := hB cr hc hK regs trace ⟨[], [], Termin.jmp a v⟩ s [] scry x hs
+      ⟨fun _ h => absurd h List.not_mem_nil, fun a' h => hb.2 a' h⟩
       (by simpa [blobS, Blob.toNoun, Termin.toNoun, Tag.jmp, argsN, listNoun] using h')
     refine ⟨r, m0, fun m hm' => (Eq.trans ?_ (hm m hm'))⟩
     dsimp only
@@ -756,7 +797,8 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk k) (hB : BlobGe lib pk k) :
     simp
   | jsf a sr n =>
     blob_simp_at h' [Blob.toNoun, Termin.toNoun]
-    obtain ⟨r, m0, hm⟩ := hB cr hc regs trace ⟨[], [], Termin.jsp a sr⟩ s [] scry x
+    obtain ⟨r, m0, hm⟩ := hB cr hc hK regs trace ⟨[], [], Termin.jsp a sr⟩ s [] scry x hs
+      ⟨fun _ h => absurd h List.not_mem_nil, fun a' h => hb.2 a' h⟩
       (by simpa [blobS, Blob.toNoun, Termin.toNoun, Tag.jsp, argsN, listNoun] using h')
     refine ⟨r, m0, fun m hm' => (Eq.trans ?_ (hm m hm'))⟩
     dsimp only
@@ -764,13 +806,15 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk k) (hB : BlobGe lib pk k) :
     conv => { rhs; rw [execBlob] }
     simp
   | jmp a v =>
-    rcases pokeW_cases (hpk cr hc) k (Ovum.dire a false) (iss_dire _ _) with hw | ⟨p, cr', e1, hw⟩
+    rcases pokeW_dire (hpk cr hc hK) k a false (hG.answered cr a false hK (hb.2 a rfl)) with
+      hw | ⟨p, cr', e1, hw⟩
     · exfalso
       simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hw
       blob_simp_at h' [Blob.toNoun, Termin.toNoun, Tag.dire, hw]
     simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hw
     blob_simp_at h' [Blob.toNoun, Termin.toNoun, Tag.dire, hw]
-    have hc' := (hpk cr hc).2 _ _ e1 (iss_dire _ _)
+    have hc' := (hpk cr hc hK).2 _ _ e1 (iss_dire _ _)
+    have hK' : K cr' := hG.keep.dire _ _ _ _ _ hK e1
     have hl2' : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
     simp only [read.layer2.axis, icore, nock_exec] at hl2'
     rcases p with _ | ⟨b, c, new⟩ | ps
@@ -804,20 +848,23 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk k) (hB : BlobGe lib pk k) :
       hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, hloop, Straight.toNoun, hl2', by.arm_at, by_arm,
         by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg, eval_blob.arm, eB]
     | some y =>
-      obtain ⟨r, m0, hm⟩ := hB cr' hc' _ _ _ _ _ _ _ eB
+      have hs' := hG.good _ _ _ _ _ _ hK (Or.inl ⟨a, _, rfl⟩) e1
+      obtain ⟨r, m0, hm⟩ := hB cr' hc' hK' _ _ _ _ _ _ _ hs' (hs' _ _ e3) eB
       refine ⟨r, m0 + 1, fun m hm' => ?_⟩
       obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
       dsimp only
       rw [execBlob]
       simp [e2, SkaModel.interp, callBody, e1, execEntry, e3, hm m' (by omega)]
   | jsp a sr =>
-    rcases pokeW_cases (hpk cr hc) k (Ovum.dire a true) (iss_dire _ _) with hw | ⟨p, cr', e1, hw⟩
+    rcases pokeW_dire (hpk cr hc hK) k a true (hG.answered cr a true hK (hb.2 a rfl)) with
+      hw | ⟨p, cr', e1, hw⟩
     · exfalso
       simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire] at hw
       blob_simp_at h' [Blob.toNoun, Termin.toNoun, Tag.dire, hw]
     simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire] at hw
     blob_simp_at h' [Blob.toNoun, Termin.toNoun, Tag.dire, hw]
-    have hc' := (hpk cr hc).2 _ _ e1 (iss_dire _ _)
+    have hc' := (hpk cr hc hK).2 _ _ e1 (iss_dire _ _)
+    have hK' : K cr' := hG.keep.dire _ _ _ _ _ hK e1
     have hl2' : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
     simp only [read.layer2.axis, icore, nock_exec] at hl2'
     obtain ⟨_, hrd', _, hrc'⟩ := evalPoleIn_icore hc'
@@ -850,7 +897,8 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk k) (hB : BlobGe lib pk k) :
         hl2', by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg,
         eval_blob.arm, eB]
     | some y =>
-      obtain ⟨r, m0, hm⟩ := hB cr' hc' _ _ _ _ _ _ _ eB
+      have hs' := hG.good _ _ _ _ _ _ hK (Or.inl ⟨a, _, rfl⟩) e1
+      obtain ⟨r, m0, hm⟩ := hB cr' hc' hK' _ _ _ _ _ _ _ hs' (hs' _ _ e3) eB
       refine ⟨r, m0 + 1, fun m hm' => ?_⟩
       obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
       dsimp only
@@ -860,22 +908,22 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk k) (hB : BlobGe lib pk k) :
 
 /-- At every depth of calls, what the pill's `+eval-top`, `+eval-blob` and
 `+eval-pole` return, the model returns from some level on. -/
-theorem interp_ge : ∀ k, TopGe lib pk k ∧ BlobGe lib pk k ∧ PoleGe lib pk k
-  | 0 => ⟨topGe_zero lib pk, blobGe_zero lib pk, poleGe_zero lib pk⟩
+theorem interp_ge : ∀ k, TopGe lib pk K k ∧ BlobGe lib pk K P k ∧ PoleGe lib pk K P k
+  | 0 => ⟨topGe_zero lib pk K, blobGe_zero lib pk K P, poleGe_zero lib pk K P⟩
   | k + 1 =>
     let ⟨hT, hB, hP⟩ := interp_ge k
-    ⟨top_step lib hslam pk hpk k hB, blob_step lib hslam pk hpk k hP hB,
-      pole_step lib hslam pk hpk k hB hT hP⟩
+    ⟨top_step lib hslam pk hpk hG k hB, blob_step lib hslam pk hpk hG k hP hB,
+      pole_step lib hslam pk hpk hG k hB hT hP⟩
 
 /-- What the pill's `+eval-top` returns, slammed on `[[s f] gul]` in the
-interpreter core over a compiler's core `cr` that keeps layers 2 and 4, is a
-tone and a core that the model's `EvalTop` says. -/
-theorem eval_top_to_model (cr : Noun) (hc : CorIn cr) (s f gul x : Noun)
+interpreter core over a compiler's core `cr` that keeps layers 2 and 4 and has
+the invariant `K`, is a tone and a core that the model's `EvalTop` says. -/
+theorem eval_top_to_model (cr : Noun) (hc : CorIn cr) (hK : K cr) (s f gul x : Noun)
     (h : nock (topS cr s f gul) eval_top.battery = some x) :
     ∃ ton cr', x = C ton.toNoun cr' ∧ EvalTop lib pk cr s f gul ton cr' ∧ CorIn cr' := by
   obtain ⟨k, hk⟩ := iterN_complete h
-  obtain ⟨r, hr⟩ := (interp_ge lib hslam pk hpk k).1 cr hc s f gul x hk
-  obtain ⟨rfl, hc'⟩ := top_val lib hslam pk hpk hc hr hk
+  obtain ⟨r, hr⟩ := (interp_ge lib hslam pk hpk hG k).1 cr hc hK s f gul x hk
+  obtain ⟨rfl, hc'⟩ := top_val lib hslam pk hpk hG.keep hc hK hr hk
   obtain ⟨m, hm⟩ := hr.at
   exact ⟨r.1, r.2, rfl, ⟨m, hm⟩, hc'⟩
 
@@ -895,21 +943,23 @@ theorem tone_toNoun_inj {a b : Tone} (h : a.toNoun = b.toNoun) : a = b := by
 
 /-- The pill's `+eval-top` returns `[ton cr']` exactly when the model's
 `EvalTop` says so: slammed on `[[s f] gul]` in the interpreter core over a
-compiler's core `cr` that keeps layers 2 and 4, with a poke that the model
-`pk` computes and that keeps them, and the scry gate slammed as Nock does. -/
+compiler's core `cr` that keeps layers 2 and 4 and has the invariant `K`,
+with a poke that the model `pk` computes as `PokeIs` says (one-way at a
+`%dire`) under the laws `DireG`, and the scry gate slammed as Nock does. -/
 theorem eval_top_iff (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (cr : Noun) (hc : CorIn cr) (s f gul : Noun)
-    (ton : Tone) (cr' : Noun) :
+    {K : Noun → Prop} {P : Noun → Bell → Prop}
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (cr : Noun) (hc : CorIn cr)
+    (hK : K cr) (s f gul : Noun) (ton : Tone) (cr' : Noun) :
     nock (topS cr s f gul) eval_top.battery = some (C ton.toNoun cr') ↔
       EvalTop lib pk cr s f gul ton cr' := by
   constructor
   · intro h
-    obtain ⟨ton', cr'', e, he, -⟩ := eval_top_to_model lib hslam pk hpk cr hc s f gul _ h
+    obtain ⟨ton', cr'', e, he, -⟩ := eval_top_to_model lib hslam pk hpk hG cr hc hK s f gul _ h
     simp only [Noun.cell.injEq] at e
     rw [tone_toNoun_inj e.1, e.2]
     exact he
-  · exact fun h => (eval_top_of_model lib hslam pk hpk cr hc s f gul ton cr' h).1
+  · exact fun h => (eval_top_of_model lib hslam pk hpk hG.keep cr hc hK s f gul ton cr' h).1
 
 end Compiler
 end Formalization

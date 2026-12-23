@@ -122,7 +122,7 @@ theorem mono_loop_monoC (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenS
       (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; omega)
       (by intro x hx; simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx; omega)
     cases (emit_eq _ _ XS.ok.nodrop).symm.trans hrun
-    refine ⟨MH.emitTry Xh.ok.lab (monoBodyAt_two r _ _) (fun q hq => ?_) (by rw [Xh.cond, hcT]; exact hcr) CH hoh
+    refine ⟨MH.emitTry Xh.ok.lab (monoBodyAt_two r _ _ (by omega) (by omega) (by omega)) (fun q hq => ?_) (by rw [Xh.cond, hcT]; exact hcr) CH hoh
         hcfH (by omega), CelLab.emitS_new _ opsCel_nil,
       (((CelKeep.trans (CelKeep.same rfl : CelKeep s (reS (reS s))) KT (Nat.le_refl _)).trans KH hboT).trans
         (CelKeep.emitS sH _) (by omega)).trans (CelKeep.emitS _ _) (by show s.g.bo ≤ sH.g.bo + 1; omega)⟩
@@ -198,7 +198,7 @@ theorem mono_loop_monoC (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenS
       (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; omega)
       (by intro x hx; simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx; omega)
     cases (emit_eq _ _ XS.ok.nodrop).symm.trans hrun
-    refine ⟨MH.emitTry Xh.ok.lab (monoBodyAt_three r _ _ rn) (fun q hq => ?_) (by rw [Xh.cond, hcT]; exact hcr) CH
+    refine ⟨MH.emitTry Xh.ok.lab (monoBodyAt_three r _ _ rn (by omega) (by omega) (by omega) (fun e => hrn e.symm)) (fun q hq => ?_) (by rw [Xh.cond, hcT]; exact hcr) CH
         hoh hcfH (by omega), CelLab.emitS_new _ opsCel_nil,
       (((CelKeep.trans (CelKeep.same rfl : CelKeep s (reS (reS s))) KT (Nat.le_refl _)).trans KH hboT).trans
         (CelKeep.emitS sH _) (by omega)).trans (CelKeep.emitS _ _) (by show s.g.bo ≤ sH.g.bo + 1; omega)⟩

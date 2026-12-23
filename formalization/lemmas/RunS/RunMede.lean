@@ -574,6 +574,21 @@ theorem Wk.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM} {g
   · exact ⟨Nat.lt_of_lt_of_le (hok.cond k e h').1 w.re_le, Nat.lt_of_lt_of_le (hok.cond k e h').2 w.re_le⟩
   · exact ⟨b, c⟩
 
+/-- (BLK-CEL) after a law of the walk (track W, 2026-12-23): the ops are guarded (`cel`) and define no proxy
+(`dfs`), a new proxy is a new register (`cond_old`) whose base is no proxy (`cel`). -/
+theorem Wk.blkCel {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
+    {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hok : StOK s) (h : BlkCel s)
+    (eb : s'.g.blocks = g'.blocks) (ec : s'.g.cond = g'.cond) : BlkCel s' :=
+  h.wk (fun o => by rw [eb]; exact w.prep.blocks o) w.cel.1
+    (fun o p hp d hd => by rw [ec]; exact (w.dfs o p hp d hd).1) hok.defs hok.cond
+    (fun k hk => by rw [ec]; exact w.cond_old k hk) (fun k e hk => by rw [ec] at hk ⊢; exact w.cel.2 k e hk)
+
+/-- (BLK-SHAPE) after a law of the walk. -/
+theorem BlkShape.wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {g' : Gen TM} {L : List Req}
+    {K : Nat → List Pole} (h : BlkShape s) (hok : StOK s) (w : Wk N P Q s.g g' L K)
+    (eb : s'.g.blocks = g'.blocks) (ec : s'.g.cond = g'.cond) : BlkShape s' :=
+  h.prepB w.prep eb (w.blkCel hok h.cel eb ec)
+
 /-- **The open code of the state that a walk leaves**: the ops of the walk, read through the proxies, in front of
 the blocks of the open code of the state before. -/
 theorem Wk.unpM {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM} {g' : Gen TM} {L : List Req}
@@ -1107,7 +1122,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         have e : sa.g.bo = tt := List.mem_singleton.1 hm; omega)).prepU
         (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp,
       fun _ => EJ.hopPrep (s' := ⟨gb, sa.soft, sa.sofp⟩) hok ⟨[], tt⟩ htlt rfl K hunp,
-      fun hs => BornP.same hs (by rfl) _, fun h => ChainN.ofSame h rfl, fun h => (h.emitHop hok.toLab [] rfl htlt (par_nil_of_unp ⟨bt, hbt, hpar⟩)).prepB hwk.prep rfl⟩, ?fam, ?names⟩
+      fun hs => BornP.same hs (by rfl) _, fun h => ChainN.ofSame h rfl, fun h => (h.emitHop hok.toLab [] rfl htlt (par_nil_of_unp ⟨bt, hbt, hpar⟩)).wk hok1 hwk rfl rfl⟩, ?fam, ?names⟩
     case names =>
       -- the pass of (NAMES): the hop block names no register; the walk of the gate at blocks
       intro x ep hx hr hep he hq

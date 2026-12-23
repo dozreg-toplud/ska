@@ -70,7 +70,7 @@ def MonoC (s : GenSf TM) : Prop := ∀ o b, HoonMap.get s.g.blocks o = some b �
 /-- A mono body is not guarded in itself: its first op is a split. -/
 theorem MonoBodyAt.not_opsCel {r : Nat} {M : List Pole} (h : MonoBodyAt r M) : ¬ OpsCel M := by
   intro hc
-  obtain ⟨rh, rt, h | ⟨rn, h⟩⟩ := h <;> subst h
+  obtain ⟨rh, rt, -, -, -, h | ⟨rn, -, h⟩⟩ := h <;> subst h
   · obtain ⟨j, hj, -⟩ := hc 0 (Pole.hed r rh) r rfl rfl
     omega
   · obtain ⟨j, hj, -⟩ := hc 0 (Pole.hed r rh) r rfl rfl
@@ -79,7 +79,7 @@ theorem MonoBodyAt.not_opsCel {r : Nat} {M : List Pole} (h : MonoBodyAt r M) : �
 /-- The register that an op of a mono body of `r` takes apart is `r`. -/
 theorem MonoBodyAt.split {r : Nat} {M : List Pole} (h : MonoBodyAt r M) {i : Nat} {p : Pole} {d : Nat}
     (hp : M[i]? = some p) (hd : splitOf p = some d) : d = r := by
-  obtain ⟨rh, rt, h | ⟨rn, h⟩⟩ := h <;> subst h
+  obtain ⟨rh, rt, -, -, -, h | ⟨rn, -, h⟩⟩ := h <;> subst h
   · rcases i with _ | _ | i
     · simp at hp; subst hp; simpa [splitOf] using hd.symm
     · simp at hp; subst hp; simpa [splitOf] using hd.symm
@@ -92,22 +92,23 @@ theorem MonoBodyAt.split {r : Nat} {M : List Pole} (h : MonoBodyAt r M) {i : Nat
 
 /-- A mono body of `r` reads `r`. -/
 theorem MonoBodyAt.reads {r : Nat} {M : List Pole} (h : MonoBodyAt r M) : r ∈ M.flatMap Opt.poleRegs := by
-  obtain ⟨rh, rt, h | ⟨rn, h⟩⟩ := h <;> subst h <;> simp [Opt.poleRegs]
+  obtain ⟨rh, rt, -, -, -, h | ⟨rn, -, h⟩⟩ := h <;> subst h <;> simp [Opt.poleRegs]
 
 /-- The first op of a mono body of `r` takes `r` apart. -/
 theorem MonoBodyAt.head {r : Nat} {M : List Pole} (h : MonoBodyAt r M) :
     ∃ p, M[0]? = some p ∧ splitOf p = some r := by
-  obtain ⟨rh, rt, h | ⟨rn, h⟩⟩ := h <;> subst h <;> exact ⟨Pole.hed r rh, rfl, rfl⟩
+  obtain ⟨rh, rt, -, -, -, h | ⟨rn, -, h⟩⟩ := h <;> subst h <;> exact ⟨Pole.hed r rh, rfl, rfl⟩
 
 /-- A mono body is the mono body of one register. -/
 theorem MonoBodyAt.inj {r r' : Nat} {M : List Pole} (h : MonoBodyAt r M) (h' : MonoBodyAt r' M) : r' = r := by
   obtain ⟨p, hp, hs⟩ := h'.head
   exact h.split hp hs
 
-theorem monoBodyAt_two (r rh rt : Nat) : MonoBodyAt r [Pole.hed r rh, Pole.tal r rt] := ⟨rh, rt, Or.inl rfl⟩
+theorem monoBodyAt_two (r rh rt : Nat) (h1 : rh ≠ r) (h2 : rt ≠ r) (h3 : rh ≠ rt) :
+    MonoBodyAt r [Pole.hed r rh, Pole.tal r rt] := ⟨rh, rt, h1, h2, h3, Or.inl rfl⟩
 
-theorem monoBodyAt_three (r rh rt rn : Nat) : MonoBodyAt r [Pole.hed r rh, Pole.tal r rt, Pole.mov r rn] :=
-  ⟨rh, rt, Or.inr ⟨rn, rfl⟩⟩
+theorem monoBodyAt_three (r rh rt rn : Nat) (h1 : rh ≠ r) (h2 : rt ≠ r) (h3 : rh ≠ rt) (h4 : rn ≠ r) :
+    MonoBodyAt r [Pole.hed r rh, Pole.tal r rt, Pole.mov r rn] := ⟨rh, rt, h1, h2, h3, Or.inr ⟨rn, h4, rfl⟩⟩
 
 /-- A jump of a terminator goes to one of its targets (`getJmps_tgt` of `RunBlkShape.lean`, which is above this
 file). -/
@@ -420,6 +421,12 @@ theorem MonoC.emitTry {s : GenSf TM} (h : MonoC s)
   simp only [RunSpec.emitS, HoonMap.get_put, if_true] at hb
   cases hb
   exact Or.inr hM
+
+/-- The default evidence of an emit lemma of `BlkShape` (`RunBlkShape.lean`) that the body of the new block is
+guarded: no op, or no `%hed` / `%tal` among the ops. -/
+macro "ops_celO" : tactic => `(tactic| first
+  | exact opsCel_nil
+  | exact OpsCel.of_noSplit (by simp [splitOf]))
 
 end Formalization.SkaModel.RunSpec
 

@@ -124,10 +124,35 @@ theorem BySub.same {s s' : GenSf TM} (h : BySub s) (e : s'.g.blocks = s.g.blocks
   obtain ⟨o, b, hb, hs⟩ := h
   exact ⟨o, b, by rw [e]; exact hb, hs⟩
 
+/-- The mark stays under a new block (`emitS`), when the labels of the blocks are below `bo-gen`. -/
+theorem BySub.emitS {s : GenSf TM} (h : BySub s)
+    (hl : ∀ o b, HoonMap.get s.g.blocks o = some b → o < s.g.bo) (b : Blob) : BySub (RunSpec.emitS s b) :=
+  h.mono fun o b0 h0 => ⟨o, b0, [], by
+    simp only [RunSpec.emitS, HoonMap.get_put]
+    have := hl o b0 h0
+    rw [if_neg (by omega)]
+    exact h0, fun _ => rfl, rfl⟩
+
+/-- **An op that calls by subject with no memo key or with an atom key**: the third branch of `BySub`. -/
+def SubOp (p : Pole) : Prop :=
+  (∃ a x d, p = Pole.csl a x d) ∨ (∃ a x d n, p = Pole.csf a x d n) ∨
+    ∃ a x d k, p = Pole.csm a x d (Noun.atom k)
+
+theorem BySub.ofOp {s : GenSf TM} {o : Nat} {b : Blob} {p : Pole} (hb : HoonMap.get s.g.blocks o = some b)
+    (hp : p ∈ b.body) (h : SubOp p) : BySub s := ⟨o, b, hb, Or.inr (Or.inr ⟨p, hp, h⟩)⟩
+
+/-- An op that defines no register is no `%hed` / `%tal`. -/
+theorem splitOf_of_noDst {p : Pole} (h : Opt.aliasDst p = none) : splitOf p = none := by
+  cases p <;> first | rfl | (simp [Opt.aliasDst] at h)
+
 /-- **A body of `+mono-try-call` that takes the register `r` apart** (`monoTryLoop`, `CompDirectM.lean` 64,
-72). -/
+72).  Its own ops do not write `r`, and the two halves go into two registers (since 2026-12-23, the
+coordinator's ruling for RN1's carrier at `mono` `&`): `r-t` and `r-h` are two results of `+re` in a row (Hoon:
+`=^  r-t  gen  re`, `=^  r-h  gen  re` of `+mono-try-call`), `r` is older, and the `%mov` is behind
+`?<  =(r r.ned)`. -/
 def MonoBodyAt (r : Nat) (M : List Pole) : Prop :=
-  ∃ rh rt, M = [Pole.hed r rh, Pole.tal r rt] ∨ ∃ rn, M = [Pole.hed r rh, Pole.tal r rt, Pole.mov r rn]
+  ∃ rh rt, rh ≠ r ∧ rt ≠ r ∧ rh ≠ rt ∧
+    (M = [Pole.hed r rh, Pole.tal r rt] ∨ ∃ rn, rn ≠ r ∧ M = [Pole.hed r rh, Pole.tal r rt, Pole.mov r rn])
 
 /-- A body of `+mono-try-call`. -/
 def MonoBody (M : List Pole) : Prop := ∃ r, MonoBodyAt r M
@@ -257,6 +282,50 @@ theorem BlkCel.prep {s s' : GenSf TM} (h : BlkCel s) (ec : s'.g.cond = s.g.cond)
     cases hg
     obtain ⟨hc, hd⟩ := hK o (by rw [h0]; rfl)
     exact ⟨fun d hd' => h.pdef o b0 h0 d (List.mem_append_left _ hd'), Or.inr ⟨K o, o, b0, h0, rfl, hc, hd⟩⟩
+
+/-- **A law of the walk** (`Wk`, `WkS`): ops in front of blocks and new proxies at once.  The ops at a block are
+guarded among themselves and define no proxy of the new state; a new proxy is a new register whose base is no
+proxy.  The bounds are `StOK.defs` and `StOK.cond`. -/
+theorem BlkCel.wk {s s' : GenSf TM} (h : BlkCel s) {K : Nat → List Pole}
+    (hbl : ∀ o, HoonMap.get s'.g.blocks o =
+      (HoonMap.get s.g.blocks o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
+    (hK : ∀ o, (HoonMap.get s.g.blocks o).isSome = true → OpsCel (K o))
+    (hdfs : ∀ o, ∀ p ∈ K o, ∀ d, Opt.aliasDst p = some d → HoonMap.get s'.g.cond d = none)
+    (hdefs : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re)
+    (hcond : ∀ k e, HoonMap.get s.g.cond k = some e → k < s.g.re ∧ e.1 < s.g.re)
+    (hold : ∀ k, k < s.g.re → HoonMap.get s'.g.cond k = HoonMap.get s.g.cond k)
+    (hnew : ∀ k e, HoonMap.get s'.g.cond k = some e →
+      HoonMap.get s.g.cond k = some e ∨ HoonMap.get s'.g.cond e.1 = none) : BlkCel s' := by
+  refine ⟨fun o b' hg d hd => ?_, fun k e hk => ?_, fun o b' hg => ?_⟩
+  · rw [hbl] at hg
+    cases h0 : HoonMap.get s.g.blocks o with
+    | none => rw [h0] at hg; cases hg
+    | some b0 =>
+      rw [h0] at hg
+      cases hg
+      have hd' : d ∈ b0.par ++ ((K o).filterMap Opt.aliasDst ++ b0.body.filterMap Opt.aliasDst) := by
+        simpa [Opt.blockDefs, List.filterMap_append] using hd
+      have hold' : d ∈ Opt.blockDefs b0 → HoonMap.get s'.g.cond d = none := fun hm => by
+        rw [hold d (hdefs o b0 h0 d (List.mem_append_right _ hm))]
+        exact h.pdef o b0 h0 d hm
+      rcases List.mem_append.1 hd' with hm | hm
+      · exact hold' (List.mem_append_left _ hm)
+      · rcases List.mem_append.1 hm with hm | hm
+        · obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hm
+          exact hdfs o p hp d hpd
+        · exact hold' (List.mem_append_right _ hm)
+  · rcases hnew k e hk with hk' | hk'
+    · rw [hold _ (hcond k e hk').2]
+      exact h.pbase k e hk'
+    · exact hk'
+  · rw [hbl] at hg
+    cases h0 : HoonMap.get s.g.blocks o with
+    | none => rw [h0] at hg; cases hg
+    | some b0 =>
+      rw [h0] at hg
+      cases hg
+      exact ((h.cel o b0 h0).front (hK o (by rw [h0]; rfl))).state (fun hs => hs.mono fun o1 b1 h1 =>
+        ⟨o1, ⟨b1.par, K o1 ++ b1.body, b1.fin⟩, K o1, by rw [hbl, h1]; rfl, fun _ => rfl, rfl⟩)
 
 /-- **A step in the shape of `StOK_grow`**: the old blocks stay as they are, the others are right by themselves. -/
 theorem BlkCel.fresh {s s' : GenSf TM} (h : BlkCel s) (ec : s'.g.cond = s.g.cond)

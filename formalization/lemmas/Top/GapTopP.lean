@@ -69,8 +69,9 @@ noncomputable abbrev pokeP : SX → Ovum → Option (Prod TM × SX) :=
 
 /-- **THE TOP WITH THE DATA OF THE PILL: `Ska.Full`**, from the pill link and the two binders of the walk. -/
 theorem fullTopP
-    -- OWED, owner PIL: the pill's `+poke` computes the poke of the instance at the data of the pill.
-    (hpm : PokeModelAt (pkTop bridge a0P softSpotP foldP frozenP) (invTop bridge a0P softSpotP foldP frozenP))
+    -- OWED, owner PIL / ST: the pill link of `+poke` at the data of the pill (`Assembly.PokeModel`: an invariant
+    -- of the cores with the laws of the one-way `%dire`, and the link at its cores).
+    (hpm : Assembly.PokeModel (pkTop bridge a0P softSpotP foldP frozenP))
     -- OWED, owner RN1.
     (hW : Total.WalkPreRest)
     -- OWED, owner RN1.
