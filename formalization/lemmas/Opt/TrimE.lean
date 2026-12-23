@@ -1,4 +1,5 @@
 import lemmas.Glue.SoftHintBr
+import lemmas.Ska.OptTrimCnt
 
 /-!
 # (BR): the trim step under the weak bracket is a theorem (track OPT, run three)
@@ -12,8 +13,10 @@ or opened by no op).  It is `trim_keepsE` (`lemmas/Ska/OptTrimSim.lean`: the sim
 * **`trim_keeps_brW`**: under `Glue.BrW c.blocks` (at every `topo` with `TopoOK`, a stack per block up to the keys
   the pass keeps there), the trim step `Keeps`.  No premise.
 
-NOT here (the rest of the static half of (BR)): `Glue.BrW` at the straight that enters `+optimize`, and `Glue.BrW`
-kept by the passes of `+optimize-once` (`+alias`: held by the coordinator).
+THE INVARIANT CARRIED THROUGH `+optimize` is not `Glue.BrW` (its set of keys is computed by the walk of the pass)
+but `BrU` of `lemmas/Ska/OptTrimCnt.lean` (the bracket up to keys that are not count-consistent; `trim_keeps_brU`,
+over the walk fact `trimWalk_cnt`).  NOT proved yet: `BrU` at the straight that enters `+optimize`, and `BrU` kept
+by the passes of `+optimize-once` (`+alias`: a named premise, held).
 -/
 
 set_option linter.unusedSectionVars false
