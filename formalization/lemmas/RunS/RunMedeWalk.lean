@@ -182,6 +182,8 @@ structure WkM (N : Nat) (s s' : GenSf TM) (L : List Req) (K : Nat → List Pole)
   /-- (REC-W), since 2026-12-22 (run 40): the registers of the needs of the records at a call are distinct, when
   the registers of the requests of `L` are -/
   rdis : (regsOf L).Nodup → ∀ o, ((R o).reverse.flatMap fun x => flattenNeed x.2.1).Nodup
+  /-- (REQ-PRE), since 2026-12-23 (run 43): the prefix of a record is not 0 (`softRel_pre_ne`) -/
+  rpre : ∀ o, ∀ x ∈ R o, x.2.2.2 ≠ 0
 
 namespace WkM
 
@@ -290,7 +292,7 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
     fun y p hp d hd => by have := w.dfs y p hp d hd; rw [hcond d] at this; exact this,
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
     fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx),
-    fun _ _ => List.nodup_nil⟩⟩
+    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx)⟩⟩
   · have ho : o ≠ x := fun e' => by rw [e', hxs] at he; cases he
     rw [w.nil o (hfil o ho)]
     rfl
@@ -395,7 +397,11 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
       · simp only [if_pos ho]
         exact g.rdis
       · simp only [if_neg ho]
-        exact List.nodup_nil)⟩⟩
+        exact List.nodup_nil), (fun o0 x hx => by
+      have hx' : x ∈ (if o0 = sp.o then R else []) := hx
+      by_cases ho : o0 = sp.o
+      · rw [if_pos ho] at hx'; exact g.rpre x hx'
+      · rw [if_neg ho] at hx'; cases hx')⟩⟩
   rotate_right 1
   · intro y p hp d hd
     have key : ∀ Q : List (Nat × Noun), p ∈ immOps Q →
@@ -718,7 +724,7 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
       · exact hap e1 he1 e2 he2 _ hr1 hr2
       · have := hlt1 e1 he1 _ hr1; omega
       · have := hlt2 e2 he2 _ hr2; omega
-      · omega)⟩
+      · omega), fun o x hx => (List.mem_append.1 hx).elim (h2.rpre o x) (h1.rpre o x)⟩
   rotate_right 1
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
@@ -1026,7 +1032,7 @@ theorem WkM.none (N : Nat) (s : GenSf TM) :
       ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩, fun _ p hp => (by cases hp),
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
     fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx),
-    fun _ _ => List.nodup_nil⟩
+    fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx)⟩
   rw [cutAll_nil]
   exact CutRel.nil_some _ ⟨[], []⟩
 
@@ -1288,7 +1294,8 @@ theorem WkM.ownAll {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List 
   obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
   refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_, rfl, rfl⟩
   rcases List.mem_append.1 hq with hq | hq
-  · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq)
+  · have hR := w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq
+    exact Or.inr ⟨hR.1, hR.2, w.rpre x q hq⟩
   · exact Or.inl hq
 
 /-! ## 5. The pass of (HOME): the walk of `+mede` as a step of the families (run 38) -/

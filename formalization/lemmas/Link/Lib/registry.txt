@@ -26,3 +26,24 @@ s10/ca/tel | Pill.ca.tel.battery | simp | caTel_l2
 s10/so/hed | Pill.so.hed.battery | simp | soHed_l2
 s10/so/tel | Pill.so.tel.battery | simp | soTel_l2
 s10/so/jibe | Pill.so.jibe.battery | simp | soJibe_l2
+s15/zing | Pill.zing.battery | simp | zing_l2
+s15/lent | Pill.lent.battery | simp | lent_l2
+s15/snoc | Pill.snoc.battery | simp | snoc_l2
+s15/rear | Pill.rear.battery | rw | rear_l2 lib _ _ _ _ _ (by assumption)
+s15/snip | Pill.snip.battery | simp | snip_l2
+s15/scag | Pill.scag.battery | simp | scag_l2
+s15/slag | Pill.slag.battery | simp | slag_l2
+# LINKS THAT TAKE A GATE, in lemmas/Link/Lib/Lists.lean, NOT registered: the gate's own link is a hypothesis
+# (`hf`, over `minkR`, at the members of the list), which the caller's SPEC must supply as for `+roll`:
+#   s15/skim  Pill.skim.battery  skim_l2      s15/skip  Pill.skip.battery  skip_l2
+#   s15/levy  Pill.levy.battery  levy_l2      s15/lien  Pill.lien.battery  lien_l2
+# `+tap:in` and `+tap:by` are ONE formula.  `tapIn_l2` is at the pill's set of atoms (`CSet`, `csHoonSet` of
+# lemmas/Link/Lib/CSet.lean); `looks_tap` (a fact of the model) turns the sort by `gth` of the tap into `looks s`.
+s15/by/tap | Pill.by.tap.arm | simp | tapBy_l2, tapIn_l2, looks_tap
+# `+sort` with the gate `+gth` on atoms (the call of `+looks`).  The generic `sort_l2` takes the gate's link as a
+# hypothesis and is not registered.
+s15/sort | Pill.sort.battery | simp | sortGth_l2
+# The door `by` on the map of the compiler model (`TreapMap mugF`): `+key:by` gives the pill's set of atoms with
+# the keys (`keySetC m`), `+wyt:by` the number of keys (`(HoonMapKeys.keys m).length`).
+s15/by/key | Pill.by.key.arm | simp | keyBy_l2
+s15/by/wyt | Pill.by.wyt.arm | simp | wytBy_l2
