@@ -180,7 +180,7 @@ theorem Annot.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
   | n12 _ _ ih1 ih2 => exact Annot.n12 ih1 ih2
   | bare hb => exact Annot.bare hb
   | memo hs _ hfs ih => exact Annot.memo hs ih hfs
-  | crash hc => exact Annot.crash hc
+  | crash hc hfs => exact Annot.crash hc hfs
   | fold hv hfs => exact Annot.fold hv hfs
   | six0 hb _ hfs ih => exact Annot.six0 hb ih hfs
   | six1 hb _ hfs ih => exact Annot.six1 hb ih hfs

@@ -83,6 +83,16 @@ theorem RetsOn.mono {P Q : Noun → Prop} {f : Noun} (h : RetsOn lib P f) (hQ : 
     RetsOn lib Q f :=
   fun x gul px => h x gul (hQ x px)
 
+/-- A formula on which `+mink` ends at the fuel 1 on every subject: (FUEL-SAME) on every set of subjects. -/
+theorem fuelSame_of_one {f : Noun} (h : ∀ gul y, ∃ r, minkF lib gul 1 [] y f = some r) (P : Noun → Prop) :
+    FuelSame lib P f := by
+  intro gul x y j r _ _ hx
+  cases j with
+  | zero => simp [minkF] at hx
+  | succ j =>
+    obtain ⟨r1, h1⟩ := h gul y
+    exact ⟨r1, minkF_le lib gul (Nat.succ_le_succ (Nat.zero_le j)) [] y f r1 h1⟩
+
 /-- One subject: nothing is asked (so `Annot.n8l` needs no premise). -/
 theorem FuelSame.one {P : Noun → Prop} {f d : Noun} (hd : ∀ x, P x → x = d) : FuelSame lib P f := by
   intro gul x y j r px py hx

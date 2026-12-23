@@ -94,10 +94,11 @@ theorem Good.of_dunno {lib : Lib} {code : Bell → Option Nomm} {fol : Noun} {su
 /-- A result of a formula that crashes at once: the nomm is `[%0 0]` and the product is `%void` (no noun fits
 it, and the formula has no product). -/
 theorem Good.of_crash {lib : Lib} {code : Bell → Option Nomm} {fol : Noun} {sub : Anno}
-    {out : FolOut} (hc : CrashesAtOnce lib fol) (hn : out.nomm = Nomm.n0 0)
+    {out : FolOut} (hc : CrashesAtOnce lib fol) (hfs : ∀ P, FuelSame lib P fol)
+    (hn : out.nomm = Nomm.n0 0)
     (hd : out.prod.sock = Sock.void) (hsaf : out.saf = false) :
     Good lib code fol sub out where
-  annot := by rw [hn]; exact Annot.crash hc
+  annot := by rw [hn]; exact Annot.crash hc (hfs _)
   prod := fun x gul p _ hm => by cases Mink.det hm (hc gul [] x)
   saf := fun h => by rw [hsaf] at h; cases h
   safe := fun h => by rw [hn] at h; cases h
@@ -279,7 +280,7 @@ theorem good_other (hs : shape fol = Shape.other)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) : Good lib code fol sub out := by
   simp only [folStep, hs, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
-  exact Good.of_crash (shape_other_crashes hs lib) rfl rfl rfl
+  exact Good.of_crash (shape_other_crashes hs lib) (shape_other_fuel hs lib) rfl rfl rfl
 
 theorem good_op1 {p : Noun} (hs : shape fol = Shape.op1 p)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) : Good lib code fol sub out := by
@@ -537,7 +538,8 @@ theorem good_op10 (IH : GoGood lib code go) {ax : Nat} {don r1 r2 : Noun}
     subst hax
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact Good.of_crash (fun gul t s => ⟨1, by simp [minkF, minkStep]⟩) rfl rfl rfl
+    exact Good.of_crash (fun gul t s => ⟨1, by simp [minkF, minkStep]⟩)
+      (fuelSame_of_one fun gul y => ⟨Tone.two [], by simp [minkF, minkStep]⟩) rfl rfl rfl
   · rename_i hax
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
     obtain ⟨⟨dn, g1⟩, h1, ⟨rc, g2⟩, h2, sk, hd, rfl, rfl⟩ := h

@@ -151,6 +151,7 @@ import lemmas.Total.ColTree
 import lemmas.Total.CoView
 import lemmas.Total.Demand
 import lemmas.Total.DemBridge
+import lemmas.Total.DemBridgeU
 import lemmas.Total.DemKeep
 import lemmas.Total.DireGap
 import lemmas.Total.DireKeys

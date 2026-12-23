@@ -303,7 +303,7 @@ theorem inlWalk_annotS (hgo : GoOKS lib T.code go) {P f nm} (h : AnnotS lib T.co
     obtain ⟨a, rfl, d, rfl, rfl⟩ := e
     exact AnnotS.bare hb
   | memo hh _ hfs i => intro nm' e; exact AnnotS.memo hh (i e) hfs
-  | crash hc => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact AnnotS.crash hc
+  | crash hc hfs => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact AnnotS.crash hc hfs
   | fold hf hfs => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact AnnotS.fold hf hfs
   | six0 hb _ hfs i => intro nm' e; exact AnnotS.six0 hb (i e) hfs
   | six1 hb _ hfs i => intro nm' e; exact AnnotS.six1 hb (i e) hfs
