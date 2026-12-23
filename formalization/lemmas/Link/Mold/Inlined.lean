@@ -163,22 +163,8 @@ elab "inl_one" : tactic => Lean.Elab.Tactic.withMainContext do
   Lean.Elab.Tactic.evalTactic (← `(tactic|
     (rcases inl_setNoun_cases $stx with ⟨h1, h2⟩ | ⟨n, h1, h2⟩ | ⟨n, l, r, h1, h2, h3⟩ <;> rw [h1])))
 
-/-! ## The gate: `nomm:(~(got by code.long-ska) b)` (Hoon 3340) on the code noun of the state -/
-
-open Formalization.Pill in
-/-- **`+got:by` on `code.long-ska`** at a bell with an entry: the entry `[nomm flags]`. -/
-theorem inl_gotCode_l2 (lib : Lib) (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (Bake.VarEntry FinMap))
-    (b : Bell) (e : Bake.VarEntry FinMap) (h : Treap.get code b = some e) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C by.got.battery (C b.toNoun (C by.battery (C (Frame.codeNoun fl code) layer2))))
-      by.got.battery = some (Tone.zero (C e.nomm.toNoun (Frame.flagsNoun (fl.1 b)))) :=
-  gotByB_l2 lib (fun x => x) _ b _ gul tr (by
-    show (code.1 b).map _ = _
-    rw [show code.1 b = some e from h]
-    rfl)
-
 end Formalization.Link
 
-#print axioms Formalization.Link.inl_gotCode_l2
 #print axioms Formalization.Link.inlHotF_eq
 #print axioms Formalization.Link.inlGut_set
 #print axioms Formalization.Link.inlCalls_has
