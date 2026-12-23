@@ -1,3 +1,4 @@
+import lemmas.Link.ModelEq.Tac
 import lemmas.Link.ModelEq.Enc
 import lemmas.Link.ModelEq.Comp
 import lemmas.Link.ModelEq.Shape

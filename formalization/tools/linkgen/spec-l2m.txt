@@ -33,3 +33,4 @@
 # `+msg-ca`, `+cape-size`: the model functions are LIVE in built files outside `lemmas/Run/Model` (no port)
 's8/msg-ca/$': dict(model='msgCa', imports=['lemmas.Ska.RunStep', 'lemmas.Link.ModelEq.Enc'], extra=['Cape.toNoun', 'capeNoun_inj_iff']),
 's8/cape-size/$': dict(model='capeSize', imports=['lemmas.Compiler.CapeSize'], extra=['Cape.toNoun'], hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)']),
+'s6/count-args/$': dict(partial=True, open='fun_induction countArgs args <;> intros <;> l2_opt', extra=['slotLit'], imports=['lemmas.Run.Model.Ska.ToStraight', 'lemmas.Link.ModelEq.Tac'], hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
