@@ -147,7 +147,7 @@ theorem dem_keep {T : Drv.Tab} {S : Bell → List Bell × List Bell} (hP : PartS
     ∀ {c : Drv.Cache} {so : List Bell × List Bell} {c' : Drv.Cache}, Dem T S c so c' → ∀ b0, so = S b0 →
       WholeS S c → CacheLe [] c c' ∧ WholeS S c' ∧ ∀ b ∈ so.1, (Drv.get c'.nary b).isSome = true
   | c, so, _, Dem.hit hh, _, _, hw => ⟨CacheLe.refl [] c, hw, fun b hb => List.all_eq_true.mp hh b hb⟩
-  | c, so, _, @Dem.miss _ _ _ cn _ asks fuel log r hmiss hL hask hc, b0, hso, hw => by
+  | c, so, _, @Dem.miss _ _ _ cn _ asks fuel log r hmiss hL hin hask hc, b0, hso, hw => by
     obtain ⟨h1, hwn⟩ := demL_keep hP hL hw
     subst hso
     have hord := hP.ord b0
