@@ -126,6 +126,11 @@ theorem meanCold_reg {B N M : Nat} {gj gf gW : Comp.Gen TM} {Sx Sa : Nat → Pro
         · have e := List.mem_singleton.1 (hop_args_regs' c)
           have e : r = rub := Option.some.inj e
           omega)
+    (by intro j hj hn
+        first
+          | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+          | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+          | exact absurd hj (hJ j))
   have hbf : gf.bo = N + 2 := by rw [ebf, hbj]
   have hdf : gf.drop = false := by rw [edf]; exact hdj
   have hgf' : HoonMap.get gf.blocks (N + 1) =

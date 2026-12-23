@@ -34,7 +34,7 @@ theorem Reg.left {B lo0 : Nat} {g ga g' : Comp.Gen TM} {lo : Nat → Nat} {T : N
     (e1 : g.bo = ga.bo) (e2 : g.blocks = ga.blocks) (e3 : g.cond = ga.cond) (e4 : g.drop = ga.drop)
     (e5 : ga.re ≤ g.re) : Reg B lo0 ga g' lo T S A D := by
   refine ⟨fun x hx => by rw [← e2]; exact h.keep x (by omega), by have := h.bo; omega, Nat.le_trans e5 h.re,
-    h.cond.trans e3, h.drop.trans e4, h.lab, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    h.cond.trans e3, h.drop.trans e4, h.lab, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro x b j hx hb hj
     obtain ⟨a1, a2, a3⟩ := h.jmp x b j (by omega) hb hj
     exact ⟨a1, a2, fun y hy => a3 y (by omega)⟩
@@ -51,6 +51,7 @@ theorem Reg.left {B lo0 : Nat} {g ga g' : Comp.Gen TM} {lo : Nat → Nat} {T : N
   · intro x b j b2 hx; exact h.arity x b j b2 (by omega)
   · intro x b j hx; exact h.two x b j (by omega)
   · intro x b hx; exact h.regs x b (by omega)
+  · intro x b j hx; exact h.nn x b j (by omega)
 
 theorem re_some {g g' : Comp.Gen TM} {r : Nat} (h : (re : CM TM Nat) g = some (r, g')) :
     r = g.re ∧ g'.re = g.re + 1 ∧ g'.bo = g.bo ∧ g'.blocks = g.blocks ∧ g'.cond = g.cond ∧ g'.drop = g.drop := by
@@ -159,6 +160,11 @@ theorem softWalk_reg (B : Nat) : ∀ (ned : Need) (src : Nat) (k : Sock) (res nx
                 ([Pole.imm d res].flatMap poleRegs ++ ([] : List (Option Nat)).filterMap id) := hr
             simp [poleRegs] at hr
             omega)
+        (by intro j hj hn
+            first
+              | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+              | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+              | exact absurd hj (hJ j))
       subst ex
       refine ⟨by omega, fun b2 hb2 => by rw [eget] at hb2; cases hb2; rfl, fun _ => lo0, R,
         fun _ => ⟨g.bo, _, Nat.le_refl _, eget, ?_, rfl⟩⟩
@@ -189,6 +195,11 @@ theorem softWalk_reg (B : Nat) : ∀ (ned : Need) (src : Nat) (k : Sock) (res nx
           have hr : r ∈ [res] ++ (([] : List Pole).flatMap poleRegs ++ ([] : List (Option Nat)).filterMap id) := hr
           simp at hr
           omega)
+      (by intro j hj hn
+          first
+            | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+            | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+            | exact absurd hj (hJ j))
     subst e1x
     have hd1 : g1.drop = false := e1d.trans hd
     -- the atom block
@@ -216,6 +227,11 @@ theorem softWalk_reg (B : Nat) : ∀ (ned : Need) (src : Nat) (k : Sock) (res nx
           have hr : r ∈ ([] : List Nat) ++ (([] : List Pole).flatMap poleRegs ++ [some src].filterMap id) := hr
           simp at hr
           omega)
+      (by intro j hj hn
+          first
+            | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+            | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+            | exact absurd hj (hJ j))
     subst e2x
     -- the registers
     obtain ⟨rh, g3a, h3, hrun⟩ := bindO_some hrun
@@ -302,6 +318,11 @@ theorem softWalk_reg (B : Nat) : ∀ (ned : Need) (src : Nat) (k : Sock) (res nx
           have hr : r ∈ ([] : List Nat) ++ ([Pole.con ph pt c].flatMap poleRegs ++ [some c].filterMap id) := hr
           simp [poleRegs] at hr
           omega)
+      (by intro j hj hn
+          first
+            | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+            | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+            | exact absurd hj (hJ j))
     subst e3x
     have hd3 : g3.drop = false := e3d.trans C_drop
     have R3' : Reg B lo0 g2 g3 (fun y => y) (fun u => u = g.bo)
@@ -387,6 +408,11 @@ theorem softWalk_reg (B : Nat) : ∀ (ned : Need) (src : Nat) (k : Sock) (res nx
             have hr' : r ∈ [src, rt] := hr'
             simp at hr'
             omega)
+      (by intro j hj hn
+          first
+            | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+            | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+            | exact absurd hj (hJ j))
     subst e6x
     have hd6 : g6.drop = false := e6d.trans hd5
     have low6 : ∀ x, x < g2.bo → HoonMap.get g6.blocks x = HoonMap.get g2.blocks x := by
@@ -434,6 +460,11 @@ theorem softWalk_reg (B : Nat) : ∀ (ned : Need) (src : Nat) (k : Sock) (res nx
             (src :: (([] : List (Option Nat)).filterMap id ++ ([] : List (Option Nat)).filterMap id))) := hr
           simp at hr
           omega)
+      (by intro j hj hn
+          first
+            | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+            | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+            | exact absurd hj (hJ j))
     subst e7x
     -- the seven runs of blocks, one after the other
     have R12 := R1.app R2 (T := fun u => nxt ≤ u) (S := fun _ r => r = src) (A := fun r => r = src)

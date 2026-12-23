@@ -144,7 +144,7 @@ theorem seg_reg {L0 e B lo0 : Nat} {g g' : Comp.Gen TM} {src dfs : Nat → Prop}
     intro x b hx hb
     show b.par ++ b.body.filterMap aliasDst = _
     rw [(h.shape x b hx hb).1, List.nil_append]
-  refine ⟨h.keep, h.bo, h.re, h.cond, h.drop, h.lab, ?_, fun y _ _ => hlo, ?_, h.defs, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h.keep, h.bo, h.re, h.cond, h.drop, h.lab, ?_, fun y _ _ => hlo, ?_, h.defs, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro x b j hx hb hj
     rcases ((h.shape x b hx hb).2.1 j hj).2 with c | c
     · rw [c]; exact ⟨by omega, Or.inl rfl, fun y hy hlt _ => by omega⟩
@@ -199,6 +199,9 @@ theorem seg_reg {L0 e B lo0 : Nat} {g g' : Comp.Gen TM} {src dfs : Nat → Prop}
   · intro x b hx hb r hr
     rw [(h.shape x b hx hb).1, List.nil_append] at hr
     exact (h.shape x b hx hb).2.2 r hr
+  · intro x b j hx hb hj hn
+    rw [((h.shape x b hx hb).2.1 j hj).1] at hn
+    cases hn
 
 #print axioms softWalks_reg
 #print axioms seg_reg

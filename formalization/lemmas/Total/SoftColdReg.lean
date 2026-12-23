@@ -101,6 +101,11 @@ theorem cold_reg {B N K M : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → N
           have := hkr p hp r hx
           omega
         · simp [finRegs, jmp0, jmpRegs] at c)
+    (by intro j hj hn
+        first
+          | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
+          | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
+          | exact absurd hj (hJ j))
   have hbf : gf.bo = N + 2 := by rw [ebf, hbp]
   have hdf : gf.drop = false := by rw [edf]; exact hdp
   have hef : fail0 = N + 1 := by rw [ef, hbp]

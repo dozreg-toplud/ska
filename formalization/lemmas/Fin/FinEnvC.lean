@@ -173,9 +173,14 @@ def SoundP (code : Bell → Option Nomm) (f : Nomm → NeedOrd → Option Bool) 
     nommF libT gul code m t x nom = some (Tone.zero v) → hasPartsOrd ned v = true
 
 set_option maxHeartbeats 1600000 in
-/-- **One depth of `+sound-far` is sound** when the depth below is. -/
-theorem sfAt_sound (code : Bell → Option Nomm) (dep : Nat) (rec : Nomm → NeedOrd → Option Bool)
-    (hrec : SoundP (gul := gul) code rec) : SoundP (gul := gul) code (sfAt code dep rec) := by
+/-- **One depth of `+sound-far` is sound, the two-table form**: the test reads the table `code`,
+the reference runs over a sub-table `code'` of it.  The only case that reads a table is the
+direct call: the test finds the callee `nb` in `code`; the reference either finds no callee in
+`code'` (then it has no result at all, so nothing is claimed) or finds the same `nb`. -/
+theorem sfAt_soundS (code code' : Bell → Option Nomm)
+    (hsub : ∀ b n, code' b = some n → code b = some n)
+    (dep : Nat) (rec : Nomm → NeedOrd → Option Bool)
+    (hrec : SoundP (gul := gul) code' rec) : SoundP (gul := gul) code' (sfAt code dep rec) := by
   intro nom
   induction nom with
   | cons p q ihp ihq =>
@@ -228,8 +233,13 @@ theorem sfAt_sound (code : Bell → Option Nomm) (dep : Nat) (rec : Nomm → Nee
           simp only [nommF, nommStep] at hr
           obtain ⟨s', -, hr⟩ := tbind_zero hr
           obtain ⟨_, -, hr⟩ := tbind_zero hr
-          rw [hcb] at hr
-          exact hrec nb ned hrb m t s' v hr
+          cases hcb' : code' b with
+          | none => rw [hcb'] at hr; cases hr
+          | some nb' =>
+            rw [hcb'] at hr
+            have he : nb' = nb := Option.some.inj ((hsub b nb' hcb').symm.trans hcb)
+            subst he
+            exact hrec nb' ned hrb m t s' v hr
   | n3 p ihp =>
     intro ned hs m t x v hr
     cases hn : isNL ned with
@@ -345,10 +355,40 @@ theorem sfAt_sound (code : Bell → Option Nomm) (dep : Nat) (rec : Nomm → Nee
         cases hr
         exact ihq _ hs' m _ x _ hy
 
+/-- **One depth of `+sound-far` is sound** when the depth below is. -/
+theorem sfAt_sound (code : Bell → Option Nomm) (dep : Nat) (rec : Nomm → NeedOrd → Option Bool)
+    (hrec : SoundP (gul := gul) code rec) : SoundP (gul := gul) code (sfAt code dep rec) :=
+  sfAt_soundS (gul := gul) code code (fun _ _ h => h) dep rec hrec
+
+/-- **`+sound-far` over `code` is sound for the reference over a sub-table**, at every depth. -/
+theorem soundFar_soundS (code code' : Bell → Option Nomm)
+    (hsub : ∀ b n, code' b = some n → code b = some n) :
+    ∀ d, SoundP (gul := gul) code' (soundFar code d)
+  | 0 => sfAt_soundS (gul := gul) code code' hsub 0 _ (fun _ _ h => by cases h)
+  | d + 1 => sfAt_soundS (gul := gul) code code' hsub (d + 1) _ (soundFar_soundS code code' hsub d)
+
 /-- **`+sound-far` is sound** at every depth, on every subject. -/
-theorem soundFar_sound (code : Bell → Option Nomm) : ∀ d, SoundP (gul := gul) code (soundFar code d)
-  | 0 => sfAt_sound (gul := gul) code 0 _ (fun _ _ h => by cases h)
-  | d + 1 => sfAt_sound (gul := gul) code (d + 1) _ (soundFar_sound code d)
+theorem soundFar_sound (code : Bell → Option Nomm) : ∀ d, SoundP (gul := gul) code (soundFar code d) :=
+  soundFar_soundS (gul := gul) code code (fun _ _ h => h)
+
+/-- **The flags of `code` are sound at every sub-table**: a `true` of `+sound` computed on the
+table `code` holds of the reference run over any `code'` below it. -/
+theorem sndOf_soundS (code code' : Bell → Option Nomm)
+    (hsub : ∀ b n, code' b = some n → code b = some n) :
+    ∀ nom ned, sndOf code nom ned = true → SoundAt (gul := gul) code' nom ned := by
+  intro nom ned h x m t v _ hr
+  have h' : soundFar code 3 nom ned = some true := by
+    unfold sndOf at h
+    cases hh : soundFar code 3 nom ned with
+    | none => rw [hh] at h; cases h
+    | some b => rw [hh] at h; cases b <;> simp_all
+  exact soundFar_soundS (gul := gul) code code' hsub 3 nom ned h' m t x v hr
+
+/-- **The flags of the real table are sound at the empty table** (the form the closure of
+`+run` at the empty code table reads as its `EnvOK.sound`). -/
+theorem sndOf_sound_empty (code : Bell → Option Nomm) :
+    ∀ nom ned, sndOf code nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned :=
+  sndOf_soundS (gul := gul) code (fun _ => none) (fun _ _ h => by cases h)
 
 /-- **The field `sound`** of `+sound` on the code table: no premise. -/
 theorem sndOf_sound (code : Bell → Option Nomm) :
@@ -363,3 +403,5 @@ theorem sndOf_sound (code : Bell → Option Nomm) :
 
 end Drv
 end Formalization.SkaModel.RunSpec
+
+#print axioms Formalization.SkaModel.RunSpec.Drv.sndOf_sound_empty

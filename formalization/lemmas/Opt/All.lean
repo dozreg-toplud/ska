@@ -1,3 +1,5 @@
+import lemmas.Opt.CelCarry
+import lemmas.Opt.CelView
 import lemmas.Opt.DepthBracket
 import lemmas.Opt.EntryStatic
 import lemmas.Opt.FlatFinish
