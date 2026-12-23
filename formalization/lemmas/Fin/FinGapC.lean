@@ -67,11 +67,10 @@ NAMED, NOT PROVED HERE:
 * `NeedKeeps pk`: the needs a `%dire` answers with only grow over a `%dire` and a `%full` poke, under `InvM libT`
   (the second half of `PokeSteps` verbatim).  It is the totality track's THEOREM `needKeepsI`
   (`lemmas/Total/NeedKeepsI.lean`, which imports this file);
-* `GhostKeeps lib pk`: the step of the ghost table over the three pokes, see its text below.  All of it but the
-  clause (M) on `mono.cache` is the totality track's THEOREM `ghostKeepsI` (`lemmas/Total/GhostKeepsI.lean`), with
-  no hypothesis of its own; (M) is open (owners: the totality track for which entry a poke writes into `mono.cache`
-  and the unfolding of its `unaryArmX` to `Drv.compileUnary (tabX ..)`; this track's part is the theorem
-  `monoOK_of_unary_tabP`, `lemmas/Fin/FinMonoStart.lean`);
+* `GhostKeeps lib pk`: the step of the ghost table over the three pokes, see its text below.  It is a THEOREM at
+  the instance: `ghostKeepsG` (`lemmas/Fin/FinGapTop.lean`), from the totality track's `ghostKeepsI`
+  (`lemmas/Total/GhostKeepsI.lean`, no hypothesis of its own) with the clause (M) on `mono.cache` from this
+  track's `pokeRunM` (`lemmas/Fin/FinMonoPoke.lean`) and `monoOK_of_unary_tabP` (`lemmas/Fin/FinMonoStart.lean`);
 * `NaryCode lib pk`, `MonoCode lib pk`: above.
 
 ## 2. `Sound` and `Gap` from the named parts
@@ -83,7 +82,7 @@ NAMED, NOT PROVED HERE:
   entry itself (`pokeSF A some`) give the two clauses at the poke with `optArm passesH`;
 * `direCode_of_con`, `fullCode_of_con`, `soundG`, `gapG` (`lemmas/Fin/FinGapTop.lean`): the two clauses AT THE
   CACHE ENTRY are THEOREMS from the clause (k) of the ghost table; `Sound` of the instance at `InvG` and
-  `Assembly.Gap` over a bridge from `GhostKeeps`, `NaryCode`, `MonoCode` and `OptStep`.
+  `Assembly.Gap` over a bridge from `NaryCode`, `MonoCode` and `OptStep`.
 
 ## 3. What separates the per-straight laws from `DireCode` at the cache entry (the map; no statement is claimed)
 
@@ -204,11 +203,11 @@ table with the clauses (a), (c), (r) at the state behind, such that
 * (M) every entry of `mono.cache` behind is an entry before or is BORN at the state behind (`MonoBorn`, at the
   needs of the new table).
 A `%fast` poke leads to the empty table, or to the same table with the same answers.
-THEOREM at the instance but for (M): the totality track's `ghostKeepsI` (`lemmas/Total/GhostKeepsI.lean`, its
-`GhostKeepsR`: this text without (M), with no hypothesis of its own).  (M) is NAMED, NOT PROVED: it goes into the
-same proof (`ghost_poke` has the new table and the needs of the run's cache in it) from the totality track's
-unfolding of `unaryArmX` to `Drv.compileUnary (tabX ..)` and of which entry a poke writes into `mono.cache`, and
-this track's `monoOK_of_unary_tabP` (`lemmas/Fin/FinMonoStart.lean`). -/
+THEOREM at the instance: `ghostKeepsG` (`lemmas/Fin/FinGapTop.lean`), from the totality track's `ghostKeepsI`
+(`lemmas/Total/GhostKeepsI.lean`, its `GhostKeepsR`: this text with (SURE-READ) threaded, no hypothesis of its
+own).  (M) is in the same proof (`ghost_poke` has the new table and the needs of the run's cache in it), from this
+track's `pokeRunM` (`lemmas/Fin/FinMonoPoke.lean`: the totality track's `pokeRunI` with the entry written into
+`mono.cache`) and `monoOK_of_unary_tabP` (`lemmas/Fin/FinMonoStart.lean`). -/
 structure GhostKeeps (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (gul : Noun := A 0) : Prop where
   dire : ∀ st Q b m p st', InvM (gul := gul) lib st → GhostAt (gul := gul) pk st Q → pk st (Ovum.dire b m) = some (p, st') →
     ∃ Q', GhostTab (gul := gul) st' Q' ∧
