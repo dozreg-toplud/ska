@@ -740,7 +740,8 @@ def turn_alt(fo, F, sp, arms, door):
     if F['kind'] == 'test':
         named = ['(pn := fun (p : %s) => %s)' % (pty, pn), '(%s := fun (p : %s) => %s)' % ('g' if F['part'] else 'p', pty, step)]
     elif F['kind'] == 'run':
-        named = ['(F := fun (p : Nat) => %s)' % step]
+        # the set type is named (`S`, the tables' own): the theorem's instances are found at the rewrite
+        named = ['(S := S)', '(F := fun (p : Nat) => %s)' % step]
     elif F['kind'] == 'murn':
         named = ['(pn := fun (p : %s) => %s)' % (pty, pn), '(pb := fun (y : %s) => %s)' % (gres[0], gres[1].format('y')),
                  '(g := fun (p : %s) => %s)' % (pty, step)]
