@@ -59,19 +59,24 @@ theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
     simp only [evalRend, h1, h2, if_false]
     rw [rendF_le lib (show k₁ ≤ 2 * (k₁ + 1) by omega) _ _ hz]
     rfl
-  | @meaf a vals h t nd hv hfit hfol hnd hsplit =>
+  | @meaf a vals h t trap nd hv hfit hfol hnd hsplit hms =>
+    -- the fuel of `+mack` on the trap that fits is not bounded by its fuel on the trap of `+mink`
+    obtain ⟨k', hk'⟩ := (hms.rend z).2 ⟨k₁, hz⟩
+    have hz := rendF_le lib (Nat.le_max_right k₁ k') _ _ hk'
+    have hle2 : k₁ ≤ max k₁ k' := Nat.le_max_left _ _
+    generalize max k₁ k' = k₂ at hz hle2
     simp only [rendF, if_true] at hz
-    cases hm : minkF lib (A 0) k₁ [] (C h t) h with
+    cases hm : minkF lib (A 0) k₂ [] (C h t) h with
     | none => rw [hm] at hz; simp at hz
     | some r =>
       rw [hm] at hz
       have hargs : argsFor (needOf poke st) a false (C h t) = some vals := by
         simp [argsFor, hnd, hsplit]
-      have hm' : minkF lib (A 0) k₁ [] (C h t) a.fol = some r := by rw [hfol]; exact hm
-      obtain ⟨ton, st₁, hcall, hrel⟩ := (interp_fwd_of_at lib hS hF (k₁ + 1)).call st a false vals
-        [] [] (A 0) (C h t) k₁ r hI (Nat.lt_succ_self _) hfit hargs Forall2.nil hm'
-      obtain ⟨hI1, hle⟩ := (interp_steps lib hS.toPokeSteps (2 * (k₁ + 1))).call _ _ _ _ _ _ _ _ hI hcall
-      refine ⟨2 * (k₁ + 1), st₁, Nat.le_refl _, ?_, hI1, hle⟩
+      have hm' : minkF lib (A 0) k₂ [] (C h t) a.fol = some r := by rw [hfol]; exact hm
+      obtain ⟨ton, st₁, hcall, hrel⟩ := (interp_fwd_of_at lib hS hF (k₂ + 1)).call st a false vals
+        [] [] (A 0) (C h t) k₂ r hI (Nat.lt_succ_self _) hfit hargs Forall2.nil hm'
+      obtain ⟨hI1, hle⟩ := (interp_steps lib hS.toPokeSteps (2 * (k₂ + 1))).call _ _ _ _ _ _ _ _ hI hcall
+      refine ⟨2 * (k₂ + 1), st₁, by omega, ?_, hI1, hle⟩
       have hmc : Tag.meaf ≠ Tag.meac := by decide
       simp only [evalRend, hmc, if_false, if_true, nounList?_listNoun, Option.bind_some, hv,
         hcall]
@@ -154,7 +159,7 @@ theorem evalRend_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
     simp only [evalRend, h1, h2, if_false, Option.map_eq_some_iff, Prod.mk.injEq] at hev
     obtain ⟨tank, hr, rfl, rfl⟩ := hev
     exact ⟨⟨k, hr⟩, hI, Needs.le_refl _⟩
-  | @meaf a vals h t nd hv hfit hfol hnd hsplit =>
+  | @meaf a vals h t trap nd hv hfit hfol hnd hsplit hms =>
     have hmc : Tag.meaf ≠ Tag.meac := by decide
     simp only [evalRend, hmc, if_false, if_true, nounList?_listNoun, Option.bind_some, hv,
       Option.bind_eq_some_iff] at hev
@@ -165,7 +170,7 @@ theorem evalRend_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
     obtain ⟨r, ⟨k', hk'⟩, hrel⟩ := (interp_bwd lib hS k).call st a false vals [] (A 0) ton st'
       hI hcall (C h t) [] hfit hargs Forall2.nil
     rw [hfol] at hk'
-    refine ⟨⟨k', ?_⟩, ?_⟩
+    refine ⟨(hms.rend _).1 ⟨k', ?_⟩, ?_⟩
     · simp only [rendF, if_true, hk']
       cases hrel with
       | zero p => simp only [Option.some.injEq, Prod.mk.injEq] at hev; simp [← hev.1]

@@ -58,6 +58,19 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 def ReadSt (st : CSt M TM (JX M Regs) H (CRX M)) : Prop :=
   ∀ b sur, Treap.get st.cache.rest.sure b = some sur → Drv.SureReadAt (realOf st.long.code) b sur
 
+/-- (a) to (c) and (GK-READ) make FIN's `GhostTab`, with `ReadSt` beside it.  (`ReadSt` is the field `rd` of
+`GhostTab` since 2026-12-23; this lemma is the minimal repair of the four places below that built a `GhostTab` of
+three fields, made by track FIN with the field.) -/
+theorem ghostTab_rd {st : CSt M TM (JX M Regs) H (CRX M)} {Q : Bell → Option (Straight TM)}
+    (sub : ∀ b s, Treap.get st.cache.nary b = some s → Q b = some s)
+    (nary : ∀ b s, Q b = some s → ∀ (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit),
+      SccT st.long.code (sccX sccFuelX st.long sccs scc) → ∃ nm : Nomm,
+      (tabX sccFuelX st.long st.jets sccs scc st.cache.rest.inl).inl b = some nm ∧
+      RunSpec.NaryOK (gneed Q) (tabX sccFuelX st.long st.jets sccs scc st.cache.rest.inl).code b nm s)
+    (ent : ∀ b s, Q b = some s → TreeEnt (realOf st.long.code) (gneed Q) (PureS (realOf st.long.code)) b s.need)
+    (rd : ReadSt st) : GhostTab st Q ∧ ReadSt st :=
+  ⟨⟨sub, nary, ent, rd⟩, rd⟩
+
 /-! ## An entry that a run made -/
 
 /-- **`RunSpec.NaryOK` of an entry that the run made**, at the needs of the cache behind the run, with the nomm
@@ -209,7 +222,7 @@ theorem ghost_fast (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold
         SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st' =
           SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st)) := by
     intro hc
-    refine ⟨fun _ => none, ⟨⟨?_, fun b s h => (by cases h), fun b s h => (by cases h)⟩, ?_⟩, Or.inl rfl⟩
+    refine ⟨fun _ => none, ghostTab_rd ?_ (fun b s h => (by cases h)) (fun b s h => (by cases h)) ?_, Or.inl rfl⟩
     · intro b s h
       rw [hc] at h
       simp [dropCache, Treap.get_empty] at h
@@ -220,7 +233,7 @@ theorem ghost_fast (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold
   · exact key hc
   · obtain ⟨-, hc | ⟨r, rfl⟩⟩ := fast_shape A0 env fold frozen _ hp
     · exact key hc
-    · exact ⟨Q, ⟨⟨hQ.sub, hQ.nary, hQ.ent⟩, hRd⟩, Or.inr ⟨rfl, hn⟩⟩
+    · exact ⟨Q, ghostTab_rd hQ.sub hQ.nary hQ.ent hRd, Or.inr ⟨rfl, hn⟩⟩
 
 /-! ## The `.dire` and `.full` clauses -/
 
@@ -262,7 +275,7 @@ theorem ghost_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold
     exact sureReadAt_scan hG.code hJ.cover hJ.callsIn (hI.n.inv.naryK b s h3) (hRd b sur h1)
   rcases hrun with e | ⟨l2, c2, R2, hnew⟩
   · -- the cache is the cache before: the same table
-    refine ⟨Q, ⟨⟨?_, hsc, entOld⟩, ?_⟩, fun a nd h => Or.inl h⟩
+    refine ⟨Q, ghostTab_rd ?_ hsc entOld ?_, fun a nd h => Or.inl h⟩
     · intro b s h
       have h' : Drv.get (cacheOf st'.cache).nary b = some s := by rw [← h]; exact get_tap _ _
       rw [e] at h'
@@ -338,7 +351,7 @@ theorem ghost_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold
       show ((Drv.get c2.nary a).or (Q a)).map (·.need) = some s'.need
       rw [hs']
       rfl
-    refine ⟨fun b => (Drv.get c2.nary b).or (Q b), ⟨⟨?_, ?_, ?_⟩, ?_⟩, ?_⟩
+    refine ⟨fun b => (Drv.get c2.nary b).or (Q b), ghostTab_rd ?_ ?_ ?_ ?_, ?_⟩
     · -- (a)
       intro b s h
       have h' : Drv.get (cacheOf st'.cache).nary b = some s := by rw [← h]; exact get_tap _ _
