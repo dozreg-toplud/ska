@@ -1,4 +1,3 @@
-import lemmas.RunS.RunSoftRet
 import lemmas.RunS.RunFitsHalf
 import lemmas.RunS.RunEntStep
 import lemmas.RunS.RunMedeSoft
@@ -357,7 +356,7 @@ theorem softFits_path (axs : List (Nat × Nat)) {cn : Need} {node pre : Nat} (hn
           (fun y hy => (hreg y hy).imp id (hout y))
       · exact absurd rfl h
     · have h2 : 2 ≤ p := by omega
-      have hm1 : 1 ≤ mas p := by have := mas_ne_zero p h2; omega
+      have hm1 : 1 ≤ mas p := by exact mas_pos p h2
       simp only [noLax, Bool.and_eq_true] at hle
       simp only [flattenNeed] at hde
       obtain ⟨d1, d2, _⟩ := List.nodup_append.1 hde
