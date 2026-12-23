@@ -642,6 +642,37 @@ def turn_alt(fo, F, sp, arms, door):
     return ('(l2_rw (%s lib %s) (first | assumption | rfl | %s | (simp [%s]; done)))' % (fo['thm'], ' '.join(named), hf, ', '.join(encs)))
 
 
+def roll_inl_alt(fo, F, sp):
+    """THE INLINED GATE OF A `+roll` (track PG): `fold=dict(thm='roll_l2', item=(NAME, MOLD), acc=(NAME, MOLD),
+    step='LEAN TEXT')`.  The gate has no bell of its own (its Nock stands in the bell of `+roll`); `step` is its model
+    on the item and the accumulator, a total function: `gf := fun p s => some STEP`.  The link of the gate is the run
+    of its Nock (`minkR_of_nock` + `simp` over the molds' lists and the arm's `extra`).  The theorem's `hr`, that the
+    model's fold returns, must stand as a hypothesis of that very fold (a `pre` line of the entry, from a lemma that
+    says what the fold is in the model's words): `L.foldlM (fun ACC ITEM => some STEP) s0 = some r`.
+    `open=[NAME ..]` of the key: what the run of the gate unfolds and the arm's own steps do not (the gate's formula
+    where the table writes it by its name of lemmas/Pill, `Pill.recursive_call.cnt`; an encoder that the arm keeps
+    folded, `Ana.identNoun`)."""
+    if fo['thm'] != 'roll_l2': sys.exit('fold: an inlined gate (`step`) of a fold is linked by roll_l2 only')
+    (iname, imold), (aname, amold) = fo['item'], fo['acc']
+    ie, ae = mold(imold), mold(amold)
+    ren = lambda txt: re.sub(r"(?<![\w.])%s(?![\w'])" % re.escape(aname), 's',
+                             re.sub(r"(?<![\w.])%s(?![\w'])" % re.escape(iname), 'p', txt))
+    encs = []
+    for x in ie[2] + ae[2] + sp.get('extra', []) + ['listNoun']:
+        if x not in encs: encs.append(x)
+    run = 'simp [nock_exec, flag, %s, *]' % ', '.join(encs + [x for x in fo.get('open', []) if x not in encs])
+    # a test of the gate leaves an `if` on each side (the formula's and the model's, which may read the equation
+    # the other way round): the cases of the first, the second by the case's hypothesis.  No `simp_all`: among the
+    # arm's hypotheses it runs out of recursion depth, an error that `first` does not catch
+    fin = "(%s; done) | (%s; split <;> simp [nock_exec, eq_comm, *]; done)" % (run, run)
+    hf = ("(intro p hp s s' hi h gul tr; injection h with h; subst h; refine minkR_of_nock lib gul tr ?_; "
+          "first | %s | (cases p; first | %s))" % (fin, fin))
+    named = ['(pn := fun (p : %s) => %s)' % (ie[0], ie[1].format('p')), '(toN := fun (s : %s) => %s)' % (ae[0], ae[1].format('s')),
+             '(gf := fun (p : %s) (s : %s) => some (%s))' % (ie[0], ae[0], ren(fo['step'])), '(I := fun _ => True)']
+    return ('(l2_rw (roll_l2 lib %s) (first | assumption | rfl | trivial | (intros; trivial) | %s | (simp [%s]; done)))'
+            % (' '.join(named), hf, ', '.join(encs)))
+
+
 def fold_alt(fo, sp, arms, door):
     """THE FOLD OF A GATE OF THE ARM (`fold=dict(thm=, gate=, item=, acc=)` of the caller's entry; `roll=dict(..)`
     is `fold` with `thm='roll_l2'`): one alternative of the loop, `l2_rw` with the theorem `thm` (a row of FOLDS)
@@ -654,6 +685,7 @@ def fold_alt(fo, sp, arms, door):
     if fo['thm'] not in FOLDS: sys.exit('fold: no row of FOLDS (l2gen.py) for the theorem %s' % fo['thm'])
     F = FOLDS[fo['thm']]
     if F.get('kind') == 'turn': return turn_alt(fo, F, sp, arms, door)
+    if 'step' in fo: return roll_inl_alt(fo, F, sp)
     gsp = spec_of(fo['gate'], arms); gname = fo['gate'][:-2]
     gtrap = gsp['trap']
     gargs = list(gtrap['vars']); gmold = dict(gargs)
