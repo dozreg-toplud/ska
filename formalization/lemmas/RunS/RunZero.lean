@@ -1492,8 +1492,8 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
       fun _ hl => (show noLax laz2.sure.ned = true from by rw [noLax_fromSure hax hsu]; exact hl),
       Defs.sameU (fun o => I.unp o) I.soft,
       fun x hx => (hG.once x (by rw [← hregs]; exact hx)).sameU (fun o => I.unp o) I.soft, ?own,
-      fun _ _ _ _ => Total.VwN.viewEq rfl (flatten_fromSure hax hsu) I.cond I.soft
-        (fun F hF hA => from_view hax hok hentlt I R hF hA)⟩,
+      fun _ hT _ _ => Total.VwN.viewEq rfl (flatten_fromSure hax hsu) I.cond I.soft
+        (fun F hF hA => from_view hax hok hentlt I R hF hA) (fun F _ _ _ => (hT.s _ _ _ [] _).2)⟩,
       Jmps.same (by rw [I.g]) I.soft, fun h => h.same (by rw [I.g]) I.soft,
       fun _ => EJ.same hok.elt _ (by rw [I.g]) I.soft, fun hs => BornP.same hs I.soft _, fun hs => ChainN.ofSame hs I.soft, fun hS => hS.same (by rw [I.g]) I.cond (es := fun h t => by rw [← I.soft]; exact h t), CelKeep.same (by rw [I.g]), ParKeep.same (by rw [I.g]), ⟨hG.cel.thC.same (by rw [I.g]), hcelE, hparE⟩⟩, ?fam, Names.sameU I.soft (fun o => I.unp o) I.cond _ _⟩, ?eq, ?cls⟩
   case fam =>

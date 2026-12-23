@@ -599,8 +599,21 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     (fun a => NoJmp.of_ge hok a) (fun hs => BornP.same hs rfl _)
     (FamX.refl (fun x hx => by cases hx) (fun x hx => by cases hx))
     (Names.refl _ _ _)
-    -- the form of no block at all (the dropped call), toward a need that asks nothing: NOT PAID YET
-    (fun hT _ _ => hT.g _ _ _ _ _ _ _ _)).unsure hnone, ?_, gb⟩
+    -- the form of no block at all (the dropped call), toward a need that asks nothing: the view of the step
+    -- that changes nothing (`VwN.same`), the sure need of the goal being `%none`
+    (fun _ _ _ => by
+      have hn : laz.sure.ned = Need.none := by
+        have h := hnone
+        unfold noneEquivalentL at h
+        simp only [Bool.and_eq_true, List.all_eq_true] at h
+        have h1 := h.1
+        unfold sureEmpty at h1
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at h1
+        exact h1.1
+      have h : Total.VwG sa sa [] th.there (flattenNeed laz.sure.ned) [] th.there (flattenNeed laz.sure.ned) :=
+        (Total.VwN.same (s := sa) (s' := sa) (laz := ofSure laz.sure) (th := th) rfl rfl rfl rfl).toG
+      rw [hn] at h ⊢
+      exact h)).unsure hnone, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
   cases fuel with

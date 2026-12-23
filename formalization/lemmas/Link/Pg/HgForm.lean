@@ -54,6 +54,16 @@ macro_rules
       | (simp [den, modeNoun, *]; done)
       | fail "den_edit: a place the callee's bell knows was edited")
 
+/-- The context of a gate that was built INSIDE A TRAP of the door (the gate of a `+roll` in a loop: its context is the
+trap's subject, cells over the door's core): each cell's head fits what the gate's bell knows of it (`den_fit!`),
+the door's core at the end by `den_door!`.  For the key `den` of a `fold` (tools/linkgen/l2gen.py, `fold_alt`). -/
+syntax "den_over" : tactic
+macro_rules
+  | `(tactic| den_over) => `(tactic| first
+      | den_door!
+      | (apply den_cellI; den_fit!; den_over)
+      | fail "den_over: the context is not cells that fit over the door's core")
+
 /-- `den_door!` for a callee called after an edit of the state: the battery and the payload are the caller's, the
 new state fits place by place (`den_edit`). -/
 syntax "den_door_edit" : tactic

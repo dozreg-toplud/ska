@@ -351,6 +351,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         (fun q hq => by cases hq)
         (fun e he r hr => hin r (Total.mem_sideRegs_lazy.1 (Total.mem_sideRegs.2 (Or.inr ⟨e, he, hr⟩))))
         (fun r hr => hin r (Total.mem_sideRegs_lazy.1 (Total.mem_sideRegs.2 (Or.inl hr))))
+        (fun F _ => (hT.s _ _ _ [] _).2)
     Total.VwG.pairTail (lazP := lazP) hQ5 (PP.vw trivial hT PQ.ok hG5) (Total.VwG.copy PP.ok CP h7)
       b35 r35
       (fun q hq => Or.inl (eFl q hq).1)
@@ -368,6 +369,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         omega)
       (fun r hr => ⟨(rFol r hr).2, fun hm => dPF r hm hr⟩)
       b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
+      (fun F _ => (hT.s _ _ _ [] _).2)
   refine ⟨hpre.same L.soft hp6, fun surG thG hJ hXd hG' hEJ hNJ hBo hFX hNm hXv => ?_, ?_, ?_, VT⟩
   · exact
       { ok := L.ok

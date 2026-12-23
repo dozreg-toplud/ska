@@ -167,6 +167,16 @@ theorem VwG.ofFrontW {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs 
       have h2 := hnew r hr
       omega)
     (fun F _ c e R y hc hc' hy hns => absurd (fk.src c e R hc hc' y hy) hns)
+    -- the new half of `src` (track V, 2026-12-23): the gate puts no block and keeps the ends, so no block jumps
+    -- to `o` behind it either, and `o` is no block of a bond
+    (fun F X _ _ _ => SrcNS.of_noJmp (fun y b0 hb0 => by
+        cases hr : HoonMap.get s.g.blocks y with
+        | none => rw [fw.fv.new y hr] at hb0; cases hb0
+        | some b1 =>
+          obtain ⟨K, hK, _⟩ := fw.fv.blk y b1 hr
+          rw [hK] at hb0
+          cases hb0
+          exact hnj y b1 hr) (fw.soft_new o hso) _)
 
 /-! ## 4b. A site that puts nothing: a need that asks nothing, met by a new register -/
 
@@ -192,6 +202,10 @@ theorem VwN.noneReg {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {x : Nat} (hok 
       have h1 := viewE_args_lt hok hb hj hr
       have h2 : r = x := List.mem_singleton.1 hm
       omega)
+      (fun F o c hc q hq _ hm => by
+        have h1 := unproxy_lt hok (hok.soft.req o c hc q hq).1
+        have h2 : unproxy s.g.cond q.1 = x := List.mem_singleton.1 hm
+        omega)
   have e : flattenNeed laz.sure.ned ++ [x] = [x] := by rw [hs]; rfl
   rw [e] at h0
   exact VwN.unsure (noneEq_noFill hn) (VwG.toN h0)
@@ -251,7 +265,7 @@ theorem VwG.pastHop {s : GenSf TM} {E : List (LazyEnt LS)} {th : Jmp} (sur : Sur
   have hn0 : s.g.bo ≠ 0 := by omega
   have hsn' : softHome (emitS s (hopB th)) s.g.bo = none :=
     softHome_none_of (s := emitS s (hopB th)) (sofp_none_of_ge hok (Nat.le_refl _))
-  refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F hF hA hFr h0 => ?_⟩
+  refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F X hF hA hFr hX h0 => ?_⟩
   · intro h' hh' r hr
     rw [List.mem_singleton.1 hh'] at hr
     have hr' : Live (viewE (⟨s.g.bo, [], sur⟩ :: (E ++ F)) (emitS s (hopB th))) s.g.bo r := hr
@@ -271,14 +285,19 @@ theorem VwG.pastHop {s : GenSf TM} {E : List (LazyEnt LS)} {th : Jmp} (sur : Sur
   · have OT := pastHop_onTop (E := E) (F := F) sur hok ha ht
     exact ⟨OT.argND hND, OT.argNS (Nat.le_refl _) _⟩
   · have OT := pastHop_onTop (E := E) (F := F) sur hok ha ht
-    refine ⟨fun o c hc q hq hd => h0.1 o c hc q hq (OT.defB hd (hok.key_lt hc)), ?_⟩
-    have a : SrcAp (E ++ F) (emitS s (hopB th)) := SrcAp.eq rfl rfl rfl h0.2
-    intro o c hc q hq e he hh
-    rcases List.mem_cons.1 he with h | h
-    · rw [h] at hh
-      have hh' : softHome (emitS s (hopB th)) s.g.bo = some c.head := hh
-      rw [hsn'] at hh'; cases hh'
-    · exact a o c hc q hq e h hh
+    have a : SrcAp (E ++ F) (emitS s (hopB th)) := SrcAp.eq rfl rfl rfl h0.1.2
+    refine ⟨⟨fun o c hc q hq hd => h0.1.1 o c hc q hq (OT.defB hd (hok.key_lt hc)), ?_⟩,
+      fun o c hc q hq hg _ => absurd (OT.gFrom hg (hok.key_lt hc)).2 (Nat.lt_irrefl _),
+      fun e he p hp hg => ?_⟩
+    · intro o c hc q hq e he hh
+      rcases List.mem_cons.1 he with h | h
+      · rw [h] at hh
+        have hh' : softHome (emitS s (hopB th)) s.g.bo = some c.head := hh
+        rw [hsn'] at hh'; cases hh'
+      · exact a o c hc q hq e h hh
+    · have hp' : HoonMap.get s.sofp e.o = some p := hp
+      obtain ⟨c0, hc0⟩ := Option.isSome_iff_exists.1 (hok.sofp _ p hp')
+      exact absurd (OT.gFrom hg (hok.key_lt hc0)).2 (Nat.lt_irrefl _)
 
 /-- **The hop block of `+past` as the clauses of a call** toward `[laz th]`, in a state `s'` whose blocks,
 proxies, calls and soft labels are those behind the hop block (`pastS` of `RunPast.lean` adds a tag): the need
@@ -290,7 +309,7 @@ theorem VwN.pastHop {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (hok : StOK s) 
     VwN s s' laz th ⟨⟨Sure.bunt, ⟨s.g.bo, [], laz.sure⟩ :: laz.ents⟩, jmp0 s.g.bo⟩ := by
   have h := VwG.pastHop (E := laz.ents) laz.sure hok ha ht
   have hV : ∀ ents, viewE ents s' = viewE ents (emitS s (hopB th)) := fun ents => viewE_eq hbl hc hso hsp
-  refine VwG.toN ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F hF hA hFr h0 => ?_⟩
+  refine VwG.toN ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ?_, fun F X hF hA hFr hX h0 => ?_⟩
   · have b := h.live F hF hA
     show LiveRel _ (viewE _ s') _ _ _ _
     rw [hV]
@@ -299,10 +318,7 @@ theorem VwN.pastHop {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (hok : StOK s) 
     show ArgND (viewE _ s') ∧ ArgNS (viewE _ s') _ _
     rw [hV]
     exact b
-  · obtain ⟨b1, b2⟩ := h.src F hF hA hFr h0
-    show SrcNDv (viewE _ s') s' ∧ SrcAp _ s'
-    rw [hV]
-    exact ⟨SrcNDv.eq hc hso b1, SrcAp.eq hc hso hsp b2⟩
+  · exact SrcSide.eq hbl hc hso hsp (h.src F X hF hA hFr hX h0)
 
 end Formalization.SkaModel.Total
 

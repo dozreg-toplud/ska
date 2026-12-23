@@ -1,5 +1,6 @@
 import lemmas.Compiler.TreapKey
 import lemmas.Compiler.TreapMap
+import lemmas.Link.Drv.Callee
 import lemmas.Link.Lib.All
 import lemmas.Link.ModelEq.AliasJoinLink
 import lemmas.Link.ModelEq.AliasLink
@@ -23,6 +24,7 @@ import lemmas.Link.Mold.Goal
 import lemmas.Link.Mold.Graph
 import lemmas.Link.Mold.IdentSet
 import lemmas.Link.Mold.Identity
+import lemmas.Link.Mold.Inlined
 import lemmas.Link.Mold.Inter1
 import lemmas.Link.Mold.IntoNeed
 import lemmas.Link.Mold.Jmp
