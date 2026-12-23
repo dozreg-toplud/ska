@@ -301,6 +301,7 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   cond_old : ∀ k, k < s.g.re → HoonMap.get s'.g.cond k = HoonMap.get s.g.cond k
   lax : laxIn false nex'.laz.sure.ned = true
   norm : NoPNN nex'.laz.sure.ned
+  normB : NoBNN nex'.laz.sure.ned
   /-- law L6 with riders: from the new block with the one sure need met for `v` in the form `f`, as from `th`
   with the lazy need met for `v` in some form, for a noun that has the parts of the shape, when no other request
   is at a soft label that an entry of the need is at -/
@@ -335,7 +336,8 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
 state and has no entry at a soft label, with (TAG), (LAXIN) and no pair of two `%none`s in its sure need. -/
 theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : Option (NextL LS)} {g' : Gen TM}
     (h : lerf ⟨laz, th⟩ q r s.g = some (res, g')) (hns : NoSoftEnt s laz) (hok : StOK s) (hG : GoalN s laz th)
-    (hkeys : KeysOK laz) (hlax : laxOK laz = true) (hnorm : NoPNN laz.sure.ned) :
+    (hkeys : KeysOK laz) (hlax : laxOK laz = true) (hnorm : NoPNN laz.sure.ned)
+    (hnormB : NoBNN laz.sure.ned) :
     ∃ lo nex', loOf laz q r = some lo ∧ res = some nex' ∧ LerfPost (gul := gul) s ⟨g', s.soft, s.sofp⟩ laz th lo nex' := by
   obtain ⟨lo, l, g1, g3, ned, K, g4, hlo, hal, hw, hc, ha, rfl⟩ := lerf_open h hok.nodrop
   refine ⟨lo, _, hlo, rfl, ?_⟩
@@ -618,6 +620,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
         rw [hc5, hc4, sw.cond_old k (by rw [hre2]; omega), hc2]
       lax := cr.laxIn false hlaxs hlx
       norm := (cr.norm hnorm hlnorm).1
+      normB := cr.normB hnorm hlnorm hnormB (alloc_noBNN lo s.g g1 l hal)
       jumps := fun t ht hn hj => by
         have h1 : NoJmp (⟨g1, s.soft, s.sofp⟩ : GenSf TM) t := hj.same (by rw [hg1]) rfl
         have h2 : NoJmp s2 t := by rw [hs2]; exact h1.emit _ (by simp [finTargets]; exact hn)

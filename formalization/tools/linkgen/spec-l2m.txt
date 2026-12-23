@@ -11,3 +11,25 @@
 # and the model's hypothesis must hold the call of `+emir` (`insertHop_eq`)
 's6/comp/$/insert-hop/$': dict(open='rw [insertHop_eq]', inline=['blobHop_some'], extra=['listNoun', 'insertHop_blob_fold'],
                               imports=['lemmas.Link.ModelEq.Comp']),
+# `+msg-need-ord`: the Hoon calls itself on `[none+~ b less]`, the model calls `msgNone` / `msgOne`: the twin
+# `msgOrdH` has the Hoon's recursion.  `+need-ord-regs` (a trap; total model `ordRegs`) rides as a hypothesis.
+'s6/msg-need-ord/$': dict(open='rw [msgOrd_eq]; fun_induction msgOrdH a b less <;> intros',
+                         extra=['ordLax', 'ordFlat', 'capeAtom', 'ordBoth', 'ordHed', 'ordTel', 'msgRes', 'splitMax', 'Cape.toNoun',
+                                'caHed_capeHed', 'caTel_capeTel', 'capeHed', 'capeTel'],
+                         assume=['(h_regs : ∀ (x : Noun) (max : Nat), OrdIs x → ∀ (gul : Noun) (tr : Trace), '
+                                 'minkR lib gul tr (C {row:s6/need-ord-regs/$} (C (C x (A max)) ctx)) {row:s6/need-ord-regs/$} '
+                                 '= some (Tone.zero (A (ordRegs max (ordDec x) 0))))'],
+                         disch='first | omega | (simp [OrdIs, ordDec, ordDec_pair, ordDec_toNoun, ordIs_toNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax]; done)',
+                         hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'],
+                         imports=['lemmas.Link.ModelEq.Shape']),
+# `+msg-need-ord-fix-aware`: the model has the Hoon's recursion; its callee `+msg-need-ord` brings `hl1` and the
+# premise `h_regs` along
+'s6/msg-need-ord-fix-aware/$': dict(extra=['l2_ordeq', 'ordWhole', 'ordHed', 'ordTel', 'capeHed', 'capeTel', 'caHed_capeHed', 'caTel_capeTel', 'Cape.toNoun'],
+                         assume=['(h_regs : ∀ (x : Noun) (max : Nat), OrdIs x → ∀ (gul : Noun) (tr : Trace), '
+                                 'minkR lib gul tr (C {row:s6/need-ord-regs/$} (C (C x (A max)) ctx)) {row:s6/need-ord-regs/$} '
+                                 '= some (Tone.zero (A (ordRegs max (ordDec x) 0))))'],
+                         hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'],
+                         imports=['lemmas.Link.ModelEq.Shape', 'lemmas.Link.ModelEq.Enc']),
+# `+msg-ca`, `+cape-size`: the model functions are LIVE in built files outside `lemmas/Run/Model` (no port)
+'s8/msg-ca/$': dict(model='msgCa', imports=['lemmas.Ska.RunStep', 'lemmas.Link.ModelEq.Enc'], extra=['Cape.toNoun', 'capeNoun_inj_iff']),
+'s8/cape-size/$': dict(model='capeSize', imports=['lemmas.Compiler.CapeSize'], extra=['Cape.toNoun'], hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)']),

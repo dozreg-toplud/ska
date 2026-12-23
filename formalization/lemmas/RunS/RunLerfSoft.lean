@@ -1306,7 +1306,8 @@ label the moves of the gate, in front of the body of the block of the bond, do w
 label does (`softX_respK`). -/
 theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n : NextL LS}
     (h : lerfS ⟨laz, th⟩ q r s = some (some n, s')) (hpc : SoftPiece s laz) (hok : StOK s) (hG : GoalN s laz th)
-    (hkeys : KeysOK laz) (hlax : laxOK laz = true) (hnorm : NoPNN laz.sure.ned) :
+    (hkeys : KeysOK laz) (hlax : laxOK laz = true) (hnorm : NoPNN laz.sure.ned)
+    (hnormB : NoBNN laz.sure.ned) :
     ∃ lo, loOf laz q r = some lo ∧ LerfPost (gul := gul) s s' laz th lo n := by
   obtain ⟨lo, l, g1, s3, ned, K, g4, g', hlo, hal, hw, hc, ha, rfl, rfl⟩ := lerfS_open h hok
   refine ⟨lo, hlo, ?_⟩
@@ -1626,6 +1627,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
         rw [hc5, hc4, sw.cond_old k (by rw [hre2]; omega), hc2]
       lax := cr.laxIn false hlaxs hlx
       norm := (cr.norm hnorm hlnorm).1
+      normB := cr.normB hnorm hlnorm hnormB (alloc_noBNN lo s.g g1 l hal)
       jumps := fun t ht hn hj => by
         have h1 : NoJmp (⟨g1, s.soft, s.sofp⟩ : GenSf TM) t := hj.same (by rw [hg1]) rfl
         have h2 : NoJmp s2 t := by rw [hs2]; exact h1.emit _ (by simp [finTargets]; exact hn)

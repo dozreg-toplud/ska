@@ -53,22 +53,8 @@ def norm(p):
     while len(c) > 1 and (c[-1] == '$' or c[-1].startswith('^')): c.pop()
     return '/'.join(c)
 
-MODELDEFS = None
-
 def model_defs():
-    """the names defined in the model tree (the files a generated L2.lean can import)"""
-    global MODELDEFS
-    if MODELDEFS is None:
-        import glob
-        MODELDEFS = set()
-        fs = glob.glob(os.path.join(l2gen.FORM, 'lemmas', 'Run', 'Model', '**', '*.lean'), recursive=True)
-        fs += glob.glob(os.path.join(l2gen.FORM, 'lemmas', 'Link', 'ModelEq', '*.lean'))
-        fs += [os.path.join(l2gen.FORM, 'lemmas', 'Link', 'ModelAux.lean')]
-        for f in fs:
-            for m in re.finditer(r'^(?:@\[[^\]]*\]\s*)?(?:noncomputable |private |protected |partial )*(?:def|abbrev) ([^\s:({\[]+)',
-                                 open(f, encoding='utf8').read(), re.M):
-                MODELDEFS.add(m.group(1).split('.')[-1])
-    return MODELDEFS
+    return l2gen.model_defs()
 
 def writes(a, raws):
     """'' if l2gen.py can STATE layer two of the arm `a` (every named bell of it), else the first cause"""
@@ -78,7 +64,7 @@ def writes(a, raws):
     molds = []
     if 'trap' not in sp:
         try:
-            args, res = l2gen.hoon_header(short)
+            args, res = l2gen.hoon_header(a)
         except (SystemExit, ValueError, IndexError):
             return 'header'
         if res is None: return 'header'
@@ -86,10 +72,10 @@ def writes(a, raws):
         molds.append(res[1] if isinstance(res, tuple) else res)
     else:
         molds += [mo for _, mo in sp['trap']['vars']] + [sp['trap']['res']]
-    miss = sorted(set(m for m in molds if m not in l2gen.MOLDS))
+    miss = sorted(set(m for m in molds if not l2gen.has_mold(m)))
     if miss: return 'mold ' + ' | '.join(miss)
     model = sp.get('model', l2gen.camel(short))
-    if model not in model_defs(): return 'model ' + model
+    if model.split('.')[-1] not in model_defs(): return 'model ' + model
     inner = sorted(x for x in raws if x != gate and x != a and 'trap' not in l2gen.SPEC.get(x, {}))
     if inner: return 'trap ' + ' '.join(inner)
     return ''

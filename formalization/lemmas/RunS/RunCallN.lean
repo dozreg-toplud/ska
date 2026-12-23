@@ -283,6 +283,7 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
         exact (noE hy).elim
       lax := P.lax
       norm := P.norm
+      normB := P.normB
       keys := P.keys
       lab_new := fun x hx sp hsp => by
         rcases P.lab_new x hx sp hsp with h1 | ⟨e, he, _⟩
@@ -594,7 +595,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA ans gul env snd code b p q sup md bNed)
     {subNed : Need} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
     (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
-    (hnn : NoPNN subNed) {out pro : Nat} (MID : CallMid sa M s1 out pro)
+    (hnn : NoPNN subNed) (hnb : NoBNN subNed) {out pro : Nat} (MID : CallMid sa M s1 out pro)
     (hun : ∀ r ∈ flattenNeed subNed, Unused s1 r) (hp1 : pre s1)
     (pl : Pole) (hpl : CallOp pl b (flattenNeed subNed) pro md)
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -654,7 +655,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       rw [hs3]
       exact (MID.nodef r (hreg r hr').1 (hreg r hr').2).emit _ (fun d hd => by
         rw [callOp_defs hpl _ d hd, unproxy_fix hpc]; have := (hreg r hr').2; omega))
-    hnn hlax h4 h5 h6 h7
+    hnn hlax hnb h4 h5 h6 h7
     (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))
     (fun _ _ => (Own.of_ge hok1 (Nat.le_refl _)).same hso3)
     (fun _ => (Own.of_ge hok1 (Nat.le_refl _)).same hso3) (fun hs => ChainN.ofSame hs hso3)
@@ -863,7 +864,7 @@ theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA ans gul env snd code b p q sup md bNed)
     {subNed : Need} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
     (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
-    (hnn : NoPNN subNed) {out pro : Nat} (KF : KerfPostS (gul := gul) (rew sa M) s1 laz th out pro)
+    (hnn : NoPNN subNed) (hnb : NoBNN subNed) {out pro : Nat} (KF : KerfPostS (gul := gul) (rew sa M) s1 laz th out pro)
     (hun : ∀ r ∈ flattenNeed subNed, Unused s1 r)
     (pl : Pole) (hpl : CallOp pl b (flattenNeed subNed) pro md)
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -877,7 +878,7 @@ theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       RunEqNA ans gul env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have hp1 : pre s1 := hpre sa s1 (RecK.of_reqOld (sa := rew sa M) hok.softTop KF.soft_keys KF.req_old) hps
   obtain ⟨hpb, PP, gb, RUN⟩ := call_mid (gul := gul) env snd code hc hen hpre hE rp rq p q b key sup hp hq region hok hcn
-    hM hnd hreg hord hnn (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hun hp1 pl hpl h4 h5 h6 h7
+    hM hnd hreg hord hnn hnb (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hun hp1 pl hpl h4 h5 h6 h7
   refine ⟨hpb, kerf_then_rew hM KF PP, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
@@ -941,6 +942,17 @@ theorem callOpR_cases (b : Bell) (rin : Option Noun) (subV : List Nat) (pro : Na
   | none => exact Or.inl rfl
   | some u => exact Or.inr (Or.inl ⟨_, rfl⟩)
 
+/-- The need that `+need-ord-alloc-regs` makes holds no `%both` of two `%none`s. -/
+theorem alloc_rew_noBNN {lo : NeedOrd} {sa s0 : GenSf TM} {l : Need}
+    (h : liftS (needOrdAllocRegs lo) sa = some (l, s0)) : NoBNN l := by
+  unfold liftS at h
+  cases hh : needOrdAllocRegs lo sa.g with
+  | none => rw [hh] at h; cases h
+  | some r =>
+    obtain ⟨l', g'⟩ := r
+    rw [hh] at h; cases h
+    exact alloc_noBNN lo sa.g g' l' hh
+
 /-- `+need-ord-alloc-regs` in the terms of `rew`. -/
 theorem alloc_rew' {lo : NeedOrd} {sa s0 : GenSf TM} {l : Need}
     (h : liftS (needOrdAllocRegs lo) sa = some (l, s0)) :
@@ -989,7 +1001,7 @@ theorem call_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA ans gul env snd code b p q sup md bNed)
     {subNed : Need} {M : Nat} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
     (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
-    (hnn : NoPNN subNed) (plf : Nat → Pole)
+    (hnn : NoPNN subNed) (hnb : NoBNN subNed) (plf : Nat → Pole)
     (hpl : ∀ pro, CallOp (plf pro) b (flattenNeed subNed) pro md)
     {callBlock : Nat} (hblk : callBlk plf (CGoalL.next laz th) (rew sa M) = some (callBlock, s3))
     (hrest : callEnd env rp rq p q subNed region callBlock s3 = some (nex, sb))
@@ -1031,7 +1043,7 @@ theorem call_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
   exact call_core (gul := gul) env snd code hc hen PreOK.envIf hE rp rq p q b key sup hp hq region hok hps hG hcn hM hnd
-    hreg hord hnn KF (fun r hr => kerf_unusedS hk (StOK_rew hok hM) (hG.rew hM) hkeys (x := r) (hreg r hr).2
+    hreg hord hnn hnb KF (fun r hr => kerf_unusedS hk (StOK_rew hok hM) (hG.rew hM) hkeys (x := r) (hreg r hr).2
       (fun hl => by have h1 := hG.regs r hl; have h2 := (hreg r hr).1; omega)
       (Unused.reSet.1 (Unused.of_ge hok (hreg r hr).1))) _ (hpl pro) h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
@@ -1054,9 +1066,10 @@ theorem two_callS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   unfold callLS at h
   simp only [hdrop, hbn, hsof, Bool.false_eq_true, if_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+  have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
   obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
-  exact call_next (gul := gul) env snd code hc hen hE rp rq p q b none sup hp hq (CallNeedOKA.ofNeed hen hbn hsof) hM hnd hreg hord hnn
+  exact call_next (gul := gul) env snd code hc hen hE rp rq p q b none sup hp hq (CallNeedOKA.ofNeed hen hbn hsof) hM hnd hreg hord hnn hnb
     (fun pro => callOpR b (env.ring b) none none (flattenNeed subNed) pro)
     (fun pro => callOpR_cases b (env.ring b) (flattenNeed subNed) pro) hcb h hps hok hG hkeys hg
 
@@ -1185,6 +1198,7 @@ theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Na
   blk := fun o ho h => Pq.blk o ho (Pp.blk o (Nat.lt_of_lt_of_le ho Pq.bo_le) h)
   lax := Pp.lax
   norm := Pp.norm
+  normB := Pp.normB
   keys := Pp.keys
   lab_new := fun q hq p hp => by
     rcases Pp.lab_new q hq p hp with h | ⟨e, he, p', hp', hpo⟩
@@ -1363,7 +1377,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA ans gul env snd code b p q sup md bNed)
     {subNed : Need} {M : Nat} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
     (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
-    (hnn : NoPNN subNed) (plf : Nat → Pole)
+    (hnn : NoPNN subNed) (hnb : NoBNN subNed) (plf : Nat → Pole)
     (hpl : ∀ pro, CallOp (plf pro) b (flattenNeed subNed) pro md)
     {callBlock : Nat} (hblk : callBlk plf goal (rew sa M) = some (callBlock, s3))
     (hrest : callEnd env rp rq p q subNed region callBlock s3 = some (nex, sb))
@@ -1383,7 +1397,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hG0 : GoalOK (rew sa M) goal := by cases goal <;> exact hG
   obtain ⟨hpx, Pq, Eq, gz⟩ := zero_flat (gul := gul) (sup := none) (G := Ents E) (fun s sur => Ents.ofSure E s sur) PreOK.envIf env code 1
-    goal region (rew sa M) sx nz hz hflat (PreOK.envIf.same (s := sa) rfl hps) hok0 hG0 ⟨hst.norm, hst.keys, hst.lax⟩
+    goal region (rew sa M) sx nz hz hflat (PreOK.envIf.same (s := sa) rfl hps) hok0 hG0 ⟨hst.norm, hst.keys, hst.laxB⟩
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
   have KF := kerf_lawS (gul := gul) hk Pq.ok hGz Pq.keys (fun q hq => hE.sh _ _ (gz q hq))
@@ -1431,7 +1445,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
         exact Pq.cond_old k hk
       nsoft := by rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _)) }
   obtain ⟨hpb, PP, gb, RUN⟩ := call_mid (gul := gul) env snd code hc hen PreOK.envIf hE rp rq p q b key sup hp hq region hok hcn
-    hM hnd hreg hord hnn MID (fun r hr => kerf_unusedS hk Pq.ok hGz Pq.keys (x := r)
+    hM hnd hreg hord hnn hnb MID (fun r hr => kerf_unusedS hk Pq.ok hGz Pq.keys (x := r)
       (Nat.lt_of_lt_of_le (hreg r hr).2 hrex)
       (fun hl => by have h1 : M ≤ r := (Pq.regs r hl).1; have h2 := (hreg r hr).2; omega)
       (simple_flat_unused hflat hok0 hG0 hsn (hreg r hr).2 (Unused.reSet.1 (Unused.of_ge hok (hreg r hr).1))))
@@ -1518,10 +1532,11 @@ theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   unfold callLS at h
   simp only [hbn, hsof, Bool.false_eq_true, if_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+  have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
   obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
   exact call_flat (gul := gul) env snd code hc hen hE rp rq p q b none sup hp hq (goal := CGoalL.pick z o) trivial
-    (CallNeedOKA.ofNeed hen hbn hsof) hM hnd hreg hord hnn
+    (CallNeedOKA.ofNeed hen hbn hsof) hM hnd hreg hord hnn hnb
     (fun pro => callOpR b (env.ring b) none none (flattenNeed subNed) pro)
     (fun pro => callOpR_cases b (env.ring b) (flattenNeed subNed) pro) hcb h hps hok hG hst
 
@@ -1592,6 +1607,7 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
     cases hy
   lax := P.lax
   norm := P.norm
+  normB := P.normB
   keys := P.keys
   lab_new := fun q hq p hp => by
     rcases P.lab_new q hq p hp with h | ⟨e, he, _⟩
@@ -1780,6 +1796,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   unfold callLS at h
   simp only [hbn, hsof, Bool.false_eq_true, if_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+  have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
   obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
   obtain ⟨o', s3', he, hcb⟩ := bind_some hcb
@@ -1818,7 +1835,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (surP := ⟨subNed, HoonSet.empty⟩) (fun r hr' => hreg r hr') hnd (fun r hr' => hsc r hr')
     (fun r hr' => (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok (hreg r hr').1) rfl rfl rfl).emit _
       (by simp [Opt.blockDefs]))
-    hnn hlax h4 h5 h6
+    hnn hlax hnb h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
     (fun h => absurd (show sa.g.bo < sa.g.bo from h) (Nat.lt_irrefl _))
     (fun _ _ => (Own.of_ge hok (Nat.le_refl _)).same rfl)
@@ -2027,11 +2044,12 @@ theorem two_camS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   unfold callLS at h
   simp only [hdrop, hbn, memoNeed, hsof, Bool.false_eq_true, if_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+  have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
   obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
   unfold keyBlockS at hcb
   exact call_next (gul := gul) env snd code hc hen hE rp rq p q b _ sup hp hq (CallNeedOKA.ofNeed hen hbn hsof) hM hnd hreg hord
-    hnn
+    hnn hnb
     (fun pro => Pole.cam b (flattenNeed subNed) pro (Noun.atom a)) (fun _ => Or.inr (Or.inr ⟨_, rfl⟩))
     hcb h hps hok hG hkeys hg
 
@@ -2053,20 +2071,22 @@ theorem two_camS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
   | done =>
     simp only [hbn, memoNeed, hsof, Bool.false_eq_true, if_false] at h
     obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+    have hnb := alloc_rew_noBNN ha
     obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
     obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
     unfold keyBlockS at hcb
     exact call_flat (gul := gul) env snd code hc hen hE rp rq p q b _ sup hp hq (goal := CGoalL.done) trivial
-      (CallNeedOKA.ofNeed hen hbn hsof) hM hnd hreg hord hnn (fun pro => Pole.cam b (flattenNeed subNed) pro (Noun.atom a))
+      (CallNeedOKA.ofNeed hen hbn hsof) hM hnd hreg hord hnn hnb (fun pro => Pole.cam b (flattenNeed subNed) pro (Noun.atom a))
       (fun _ => Or.inr (Or.inr ⟨_, rfl⟩)) hcb h hps hok hG hst
   | pick z o =>
     simp only [hbn, memoNeed, hsof, Bool.false_eq_true, if_false] at h
     obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+    have hnb := alloc_rew_noBNN ha
     obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
     obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
     unfold keyBlockS at hcb
     exact call_flat (gul := gul) env snd code hc hen hE rp rq p q b _ sup hp hq (goal := CGoalL.pick z o) trivial
-      (CallNeedOKA.ofNeed hen hbn hsof) hM hnd hreg hord hnn (fun pro => Pole.cam b (flattenNeed subNed) pro (Noun.atom a))
+      (CallNeedOKA.ofNeed hen hbn hsof) hM hnd hreg hord hnn hnb (fun pro => Pole.cam b (flattenNeed subNed) pro (Noun.atom a))
       (fun _ => Or.inr (Or.inr ⟨_, rfl⟩)) hcb h hps hok hG hst
 
 /-- **The law of the direct call `[%2 p q ~ b ~ k]` with a memo key `k` that is an atom, `mono` `|`, when the
@@ -2134,12 +2154,13 @@ theorem two_csmS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   unfold callLS at h
   simp only [hdrop, memoNeed, hsof, Bool.false_eq_true, if_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+  have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
   obtain ⟨r, rfl⟩ := need_of_ord_this hord
   obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
   unfold keyBlockS at hcb
   exact call_next (gul := gul) env snd code hc hen hE rp rq p q b _ sup hp hq (CallNeedOKA.whole hen hsof) hM hnd hreg hord
-    hnn (fun pro => Pole.csm b r pro (Noun.cell kh kt)) (fun _ => ⟨r, rfl, Or.inr (Or.inr ⟨_, rfl⟩)⟩)
+    hnn hnb (fun pro => Pole.csm b r pro (Noun.cell kh kt)) (fun _ => ⟨r, rfl, Or.inr (Or.inr ⟨_, rfl⟩)⟩)
     hcb h hps hok hG hkeys hg
 
 /-- **The direct call with a cell memo key that is not soft, toward a goal without a need, `mono` `|`.** -/
@@ -2162,22 +2183,24 @@ theorem two_csmS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
   | done =>
     simp only [memoNeed, hsof, Bool.false_eq_true, if_false] at h
     obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+    have hnb := alloc_rew_noBNN ha
     obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
     obtain ⟨r, rfl⟩ := need_of_ord_this hord
     obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
     unfold keyBlockS at hcb
     exact call_flat (gul := gul) env snd code hc hen hE rp rq p q b _ sup hp hq (goal := CGoalL.done) trivial
-      (CallNeedOKA.whole hen hsof) hM hnd hreg hord hnn (fun pro => Pole.csm b r pro (Noun.cell kh kt))
+      (CallNeedOKA.whole hen hsof) hM hnd hreg hord hnn hnb (fun pro => Pole.csm b r pro (Noun.cell kh kt))
       (fun _ => ⟨r, rfl, Or.inr (Or.inr ⟨_, rfl⟩)⟩) hcb h hps hok hG hst
   | pick z o =>
     simp only [memoNeed, hsof, Bool.false_eq_true, if_false] at h
     obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+    have hnb := alloc_rew_noBNN ha
     obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
     obtain ⟨r, rfl⟩ := need_of_ord_this hord
     obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
     unfold keyBlockS at hcb
     exact call_flat (gul := gul) env snd code hc hen hE rp rq p q b _ sup hp hq (goal := CGoalL.pick z o) trivial
-      (CallNeedOKA.whole hen hsof) hM hnd hreg hord hnn (fun pro => Pole.csm b r pro (Noun.cell kh kt))
+      (CallNeedOKA.whole hen hsof) hM hnd hreg hord hnn hnb (fun pro => Pole.csm b r pro (Noun.cell kh kt))
       (fun _ => ⟨r, rfl, Or.inr (Or.inr ⟨_, rfl⟩)⟩) hcb h hps hok hG hst
 
 /-- **The law of the direct call `[%2 p q ~ b ~ k]` with a memo key `k` that is a cell, `mono` `|`, when the

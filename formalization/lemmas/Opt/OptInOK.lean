@@ -78,11 +78,11 @@ end Gen
 /-- **The arm of the poke model keeps the code** on a straight with `OptOK` and `BrU`, from the named `AliasBrU`
 at the pick of the poke model. -/
 theorem optOK_keeps_brU {s s' : Straight TM} (h : Total.OptOK s) (hk : BrU s.blocks)
-    (hAl : AliasBrU (Map := TM) (fun l => l.headD 0))
+    (hAl : AliasBrU (Map := TM) Total.pickH)
     (ho : Total.optArm Total.passesH s = some s') : Keeps s s' := by
   obtain ⟨ρ, L, hI, hJ, hR⟩ := h
   obtain ⟨F, sf, h⟩ := optArm_some ho
-  exact optimize_keeps_brU (P := Total.passesH sf) headD_mem (by rw [passesH_eq]) (by rw [passesH_eq])
+  exact optimize_keeps_brU (P := Total.passesH sf) Total.pickH_mem (by rw [passesH_eq]) (by rw [passesH_eq])
     (by rw [passesH_eq]) hAl (dInvR_of_totU hJ hk) h
 
 /-- **`OptIn` of a straight with the input invariant of the totality track and the bracket.** -/

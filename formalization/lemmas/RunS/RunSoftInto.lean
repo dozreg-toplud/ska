@@ -1462,6 +1462,54 @@ theorem SibL.noPNN {p : SoftPart} : ∀ {s : Nat} {sibs : List (Bool × Need)} {
         exact noPNN_fromPath off ho (hn (h, off) List.mem_cons_self) _ (by omega)
     · exact ih (by omega) (fun y hy => hn y (List.mem_cons_of_mem _ hy)) x hx
 
+theorem MustN.noBNN {N : Nat} {h nh : Need} {hr : Nat} (M : MustN N h hr nh) (hn : NoPNN h) (hb : NoBNN h) :
+    NoBNN nh := by
+  cases M with
+  | both _ h t => exact hb
+  | this _ => exact hb
+  | pair p q _ hw => exact ⟨hn.1, hb.1, hb.2⟩
+  | none _ hw => trivial
+
+theorem SplitN.noBNN {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitN N ned nh nt K)
+    (hn : NoPNN ned) (hb : NoBNN ned) : NoBNN nh ∧ NoBNN nt := by
+  cases S with
+  | pair _ _ => exact hb
+  | none => exact ⟨trivial, trivial⟩
+  | this r h t hh ht hne => exact ⟨trivial, trivial⟩
+  | both r h t hr tr nh nt mh mt => exact ⟨mh.noBNN hn.1 hb.2.1, mt.noBNN hn.2 hb.2.2⟩
+
+/-- `+into-need` keeps the normal form: the need of the new part and the need of every sibling of the way. -/
+theorem IntoN.noBNN : ∀ {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × Need)} {K : List Pole},
+    IntoN N M axe ned nd sibs K → NoPNN ned → NoBNN ned → NoBNN nd ∧ ∀ y ∈ sibs, NoBNN y.2 := by
+  intro N M axe ned nd sibs K I
+  induction I with
+  | stop N axe ned h1 => intro _ hb; exact ⟨hb, fun y hy => (by cases hy)⟩
+  | step N N1 M axe h ned nh nt K0 nd sibs K h2 eh S hN hnd' hregs l1 l2 I ih =>
+    intro hn hb
+    obtain ⟨a, b⟩ := S.noPNN hn
+    obtain ⟨a', b'⟩ := S.noBNN hn hb
+    obtain ⟨f1, f2⟩ := ih (by cases h <;> simp [a, b]) (by cases h <;> simp [a', b'])
+    refine ⟨f1, fun y hy => ?_⟩
+    rcases List.mem_cons.1 hy with rfl | hy
+    · cases h <;> simp [a', b']
+    · exact f2 y hy
+
+/-- The pieces that the loop of `+soft-into` makes of siblings without a `%both` of two `%none`s have none. -/
+theorem SibL.noBNN {p : SoftPart} : ∀ {s : Nat} {sibs : List (Bool × Need)} {L : PieceL}, SibL p s sibs L →
+    1 ≤ s → (∀ y ∈ sibs, NoBNN y.2) → ∀ x ∈ L, NoBNN x.2.1.ned := by
+  intro s sibs L hL
+  induction hL with
+  | nil s => intro _ _ x hx; cases hx
+  | cons s h off rest L pl b hpl hrest ih =>
+    intro hs hn x hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    · show NoBNN (if off = Need.none then Need.none else fromPath off (2 * s + (if h then 1 else 0)))
+      by_cases ho : off = Need.none
+      · rw [if_pos ho]; trivial
+      · rw [if_neg ho]
+        exact noBNN_fromPath off (hn (h, off) List.mem_cons_self) _ (by omega)
+    · exact ih (by omega) (fun y hy => hn y (List.mem_cons_of_mem _ hy)) x hx
+
 theorem SibL.needs {p : SoftPart} : ∀ {s : Nat} {sibs : List (Bool × Need)} {L : PieceL}, SibL p s sibs L →
     1 ≤ s → ∀ x ∈ L, x.2.1.ned = Need.none ∨ ∃ y ∈ sibs, ∃ a, 1 ≤ a ∧ x.2.1.ned = fromPath y.2 a := by
   intro s sibs L hL
@@ -1567,7 +1615,7 @@ theorem softInto_gate {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
             (softG s' p.o d bd ++ softG s' p.o r out)) ∧
       (∀ (sur : NeedOrd) (k : Sock) (d r : Noun), edit? axe d r = Option.none →
         cutAll sur k (softG s' p.o d bd ++ softG s' p.o r out) = Option.none) ∧
-      (NoPNN e.sure.ned → ∀ x ∈ Lf, NoPNN x.2.1.ned) ∧
+      (NoPNN e.sure.ned → ∀ x ∈ Lf, NoPNN x.2.1.ned ∧ (NoBNN e.sure.ned → NoBNN x.2.1.ned)) ∧
       (∃ (nd : Need) (sibs : List (Bool × Need)), IntoN s.g.re g1.re axe e.sure.ned nd sibs K ∧
         ∀ x ∈ Lf, x.2.1.ned = nd ∨ flattenNeed x.2.1.ned = [] ∨
           ∃ y ∈ sibs, flattenNeed x.2.1.ned = flattenNeed y.2) := by
@@ -1715,10 +1763,10 @@ theorem softInto_gate {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
       · intro hn x hx
         obtain ⟨n1, n2⟩ := I.noPNN hn
         rcases List.mem_cons.1 hx with rfl | hx
-        · exact n1
+        · exact ⟨n1, fun hB => (I.noBNN hn hB).1⟩
         · rcases List.mem_cons.1 hx with rfl | hx
-          · trivial
-          · exact sL.noPNN (Nat.le_refl 1) n2 x hx
+          · exact ⟨trivial, fun _ => trivial⟩
+          · exact ⟨sL.noPNN (Nat.le_refl 1) n2 x hx, fun hB => sL.noBNN (Nat.le_refl 1) (I.noBNN hn hB).2 x hx⟩
       · refine ⟨nd, sibs, I, fun x hx => ?_⟩
         rcases List.mem_cons.1 hx with rfl | hx
         · exact Or.inl rfl

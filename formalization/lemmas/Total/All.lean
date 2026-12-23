@@ -56,6 +56,7 @@ import lemmas.Total.AuditOptOnce
 import lemmas.Total.AuditOptOneAnswer
 import lemmas.Total.AuditOptPasses
 import lemmas.Total.AuditOptPassesTot
+import lemmas.Total.AuditOptPick
 import lemmas.Total.AuditOptSwitchT
 import lemmas.Total.AuditOptWire
 import lemmas.Total.AuditOrder
@@ -284,6 +285,8 @@ import lemmas.Total.OptOnce
 import lemmas.Total.OptOneAnswer
 import lemmas.Total.OptPasses
 import lemmas.Total.OptPassesTot
+import lemmas.Total.OptPick
+import lemmas.Total.OptPickRoot
 import lemmas.Total.OptSwitchT
 import lemmas.Total.OptTopoT
 import lemmas.Total.OptWire

@@ -1111,6 +1111,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   have hbF := F.bo
   have hreF := F.re_le
   have hnl : NoPNN laz.sure.ned := (hst.norm laz (List.mem_singleton.2 rfl)).1
+  have hbl : NoBNN laz.sure.ned := (hst.normB laz (List.mem_singleton.2 rfl)).1
   have hxl : laxIn false laz.sure.ned = true := (laxOK_iff.1 (hst.lax laz (List.mem_singleton.2 rfl))).1
   have hpF : pre sF := hpre.same F.soft hp0
   -- the no branch, toward the copy at `o-1`
@@ -1134,7 +1135,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         rw [F.cond]
         exact cond_none_of_ge hok0 (F.fresh x (Or.inr hx)).1 }
   obtain ⟨hp2, P1, E1, g1⟩ := hr _ _ _ sF s2 nex1 h1 hpF F.ok G1 (Ents.ofSure _ _ _)
-    (StatPre.of_sure (F.sh1.noPNN hnl) (F.sh1.laxIn false hxl))
+    (StatPre.of_sure (F.sh1.noPNN hnl) (F.sh1.laxIn false hxl) (F.sh1.noBNN hbl))
   have hle1 := P1.bo_le
   have hre1 := P1.re_le
   -- the target `o-1` of the no branch is excused in its frame, and `o-0` in the frame of the yes branch
@@ -1194,7 +1195,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
           · rw [cond_none_of_ge hok0 hfx.1] at h; cases h
           · omega }
   obtain ⟨hp3, P0, E0, g0⟩ := hq _ _ _ s2 s3 nex0 h0 hp2 P1.ok G0 (Ents.ofSure _ _ _)
-    (StatPre.of_sure (F.sh0.noPNN hnl) (F.sh0.laxIn false hxl))
+    (StatPre.of_sure (F.sh0.noPNN hnl) (F.sh0.laxIn false hxl) (F.sh0.noBNN hbl))
   have hle0 := P0.bo_le
   have hre0 := P0.re_le
   have hno0 : ∀ o, o < s2.g.bo → o ≠ s0.g.bo → HoonMap.get (unpM s3.g) o = HoonMap.get (unpM s2.g) o :=
@@ -1346,6 +1347,8 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
           · have := (reg1 x hx).2; omega
       t0 := ⟨P0.keys, P0.norm⟩
       t1 := ⟨P1.keys, P1.norm⟩
+      nb0 := P0.normB
+      nb1 := P1.normB
       l0 := P0.lax
       l1 := P1.lax }
   have g1' : Ents E s3 nex1.laz := fun x hx =>
@@ -1368,7 +1371,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   refine ⟨hp7, ⟨⟨⟨T.ok, by omega, by omega, fun o ho _ _ _ => fr o ho, fun o ho h => by rw [so o ho]; exact h,
     fun o ho _ => so o ho, fun l hl _ => sp l hl, cd, ?keep, T.th_args,
     Or.inl (by have := T.th_new; omega), T.th_blk, ?ent, T.th_soft, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag,
-    ?blk, T.lax, T.norm, T.keys, ?lab, ReqOld.of_eq so, fun h => absurd h (by have := T.th_new; omega),
+    ?blk, T.lax, T.norm, T.normB, T.keys, ?lab, ReqOld.of_eq so, fun h => absurd h (by have := T.th_new; omega),
     (((show Defs s0 sF (fun x => x ∈ lazyRegs laz) from fun x _ hn hd =>
           F.nodef (fun y hy => hG.ncond y (mem_lazyRegs.2 (Or.inl hy))) hd
             (fun hy => hn (mem_lazyRegs.2 (Or.inl hy)))).trans P1.defs (by omega) (fun x hx h => by

@@ -1,5 +1,6 @@
 import lemmas.Link.ModelEq.Attr
 import lemmas.Ska.Types
+import lemmas.Link.L2Base
 
 /-!
 # Encoders that are not recursive, by constructor (track L2M)
@@ -43,7 +44,56 @@ open Nock SkaModel
 @[l2_termin] theorem termin_lti (n s : Nat) (z o : Jmp) :
     (Termin.lti n s z o).toNoun = C (A Tag.lti) (C (A n) (C (A s) (C z.toNoun o.toNoun))) := rfl
 
+/-! ## `=(a b)` on shapes, one side opened
+
+`NeedOrd.toNoun_inj_iff` (`lemmas/Link/L2Base.lean`) turns `a.toNoun = b.toNoun` into `a = b`.  Where the run has
+opened one side by `cases` (the Nock read its tag first), the test stands as `a.toNoun = C (A 7889260) (C
+h.toNoun t.toNoun)`, the encoder written out with the tag a numeral, and no lemma turns it into `a = lax h t`:
+a hypothesis `∀ h t, ¬a = lax h t` of the model's case then does not close the branch (`+msg-need-ord-fix-aware`,
+the case `| a, lax h t`).  The simp set `l2_ordeq`: both directions, the five constructors. -/
+
+@[l2_ordeq] theorem ordNoun_eq_pair (a p q : NeedOrd) :
+    (a.toNoun = C p.toNoun q.toNoun) = (a = NeedOrd.pair p q) :=
+  propext (NeedOrd.toNoun_inj_iff (a := a) (b := NeedOrd.pair p q))
+@[l2_ordeq] theorem ordNoun_eq_both (a h t : NeedOrd) :
+    (a.toNoun = C (A 1752461154) (C h.toNoun t.toNoun)) = (a = NeedOrd.both h t) :=
+  propext (NeedOrd.toNoun_inj_iff (a := a) (b := NeedOrd.both h t))
+@[l2_ordeq] theorem ordNoun_eq_lax (a h t : NeedOrd) :
+    (a.toNoun = C (A 7889260) (C h.toNoun t.toNoun)) = (a = NeedOrd.lax h t) :=
+  propext (NeedOrd.toNoun_inj_iff (a := a) (b := NeedOrd.lax h t))
+@[l2_ordeq] theorem ordNoun_eq_this (a : NeedOrd) :
+    (a.toNoun = C (A 1936287860) (A 0)) = (a = NeedOrd.this) :=
+  propext (NeedOrd.toNoun_inj_iff (a := a) (b := NeedOrd.this))
+@[l2_ordeq] theorem ordNoun_eq_none (a : NeedOrd) :
+    (a.toNoun = C (A 1701736302) (A 0)) = (a = NeedOrd.none) :=
+  propext (NeedOrd.toNoun_inj_iff (a := a) (b := NeedOrd.none))
+@[l2_ordeq] theorem pair_eq_ordNoun (a p q : NeedOrd) :
+    (C p.toNoun q.toNoun = a.toNoun) = (NeedOrd.pair p q = a) :=
+  propext (NeedOrd.toNoun_inj_iff (a := NeedOrd.pair p q) (b := a))
+@[l2_ordeq] theorem both_eq_ordNoun (a h t : NeedOrd) :
+    (C (A 1752461154) (C h.toNoun t.toNoun) = a.toNoun) = (NeedOrd.both h t = a) :=
+  propext (NeedOrd.toNoun_inj_iff (a := NeedOrd.both h t) (b := a))
+@[l2_ordeq] theorem lax_eq_ordNoun (a h t : NeedOrd) :
+    (C (A 7889260) (C h.toNoun t.toNoun) = a.toNoun) = (NeedOrd.lax h t = a) :=
+  propext (NeedOrd.toNoun_inj_iff (a := NeedOrd.lax h t) (b := a))
+@[l2_ordeq] theorem this_eq_ordNoun (a : NeedOrd) :
+    (C (A 1936287860) (A 0) = a.toNoun) = (NeedOrd.this = a) :=
+  propext (NeedOrd.toNoun_inj_iff (a := NeedOrd.this) (b := a))
+@[l2_ordeq] theorem none_eq_ordNoun (a : NeedOrd) :
+    (C (A 1701736302) (A 0) = a.toNoun) = (NeedOrd.none = a) :=
+  propext (NeedOrd.toNoun_inj_iff (a := NeedOrd.none) (b := a))
+
+/-- The encoder of `cape` is injective: `=(a b)` on the nouns is `a = b` (for the SPEC key `extra`). -/
+theorem capeNoun_inj_iff : ∀ {a b : Cape}, a.toNoun = b.toNoun ↔ a = b := by
+  intro a
+  induction a with
+  | yes => intro b; cases b <;> simp [Cape.toNoun, A, C]
+  | no => intro b; cases b <;> simp [Cape.toNoun, A, C]
+  | cell h t ihh iht => intro b; cases b <;> simp [Cape.toNoun, A, C, ihh, iht]
+
 #print axioms termin_hop
+#print axioms capeNoun_inj_iff
+#print axioms ordNoun_eq_lax
 
 end Link
 end Formalization

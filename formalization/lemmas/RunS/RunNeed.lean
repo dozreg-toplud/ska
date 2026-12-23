@@ -529,4 +529,159 @@ theorem tidy_side {l0 l1 : Lazy LS} (f yes nuh : Nat) (T0 : Tidy l0) (T1 : Tidy 
   rw [List.map_append]
   exact hnd.sublist ((side_os f true yes l0).append (side_os f false nuh l1))
 
+/-! ## 6. The `%both` half of the normal form (`NoBNN`, `NormB`; since 2026-12-23, run 44) -/
+
+theorem normB_ofSure {s : Sure LS} (hs : NoBNN s.ned) : NormB (ofSure s) :=
+  ⟨hs, fun e he => by cases he⟩
+
+theorem noBNN_consNeed {a b : Need} (ha : NoBNN a) (hb : NoBNN b) : NoBNN (consNeed a b) := by
+  unfold consNeed; split
+  · trivial
+  · exact ⟨ha, hb⟩
+
+/-- `+copy-need-make-ops` of two normal needs makes no `%both` of two `%none`s. -/
+theorem CopyR.normB {l r n : Need} (h : CopyR l r n) :
+    NoPNN l → NoPNN r → NoBNN l → NoBNN r → NoBNN n := by
+  induction h with
+  | noneL r => exact fun _ _ _ hr => hr
+  | noneR l => exact fun _ _ hl _ => hl
+  | laxlax _ _ iha ihb => exact fun pl pr hl hr => ⟨iha pl.1 pr.1 hl.1 hr.1, ihb pl.2 pr.2 hl.2 hr.2⟩
+  | swap _ ih => exact fun pl pr hl hr => ih pr pl hr hl
+  | laxthis _ _ _ _ _ => exact fun _ _ _ _ => trivial
+  | laxboth _ _ _ _ _ _ _ => exact fun _ _ _ hr => hr
+  | laxpair _ _ iha ihb =>
+    exact fun pl pr hl hr => ⟨iha pl.1 pr.2.1 hl.1 hr.1, ihb pl.2 pr.2.2 hl.2 hr.2⟩
+  | thisthis _ _ => exact fun _ _ _ _ => trivial
+  | thisboth _ _ _ _ => exact fun _ _ _ hr => hr
+  | thispair _ _ _ _ => exact fun _ pr _ hr => ⟨pr.1, hr.1, hr.2⟩
+  | boththis _ _ _ _ => exact fun _ _ hl _ => hl
+  | pairthis _ _ _ _ => exact fun pl _ hl _ => ⟨pl.1, hl.1, hl.2⟩
+  | bothboth h1 h2 iha ihb =>
+    exact fun pl pr hl hr => ⟨fun e => hl.1 ⟨((h1.norm pl.1 pr.1).2 e.1).1, ((h2.norm pl.2 pr.2).2 e.2).1⟩,
+      iha pl.1 pr.1 hl.2.1 hr.2.1, ihb pl.2 pr.2 hl.2.2 hr.2.2⟩
+  | bothpair h1 h2 iha ihb =>
+    exact fun pl pr hl hr => ⟨fun e => hl.1 ⟨((h1.norm pl.1 pr.2.1).2 e.1).1, ((h2.norm pl.2 pr.2.2).2 e.2).1⟩,
+      iha pl.1 pr.2.1 hl.2.1 hr.1, ihb pl.2 pr.2.2 hl.2.2 hr.2⟩
+  | pairpair _ _ iha ihb =>
+    exact fun pl pr hl hr => noBNN_consNeed (iha pl.2.1 pr.2.1 hl.1 hr.1) (ihb pl.2.2 pr.2.2 hl.2 hr.2)
+  | pairboth h1 h2 iha ihb =>
+    exact fun pl pr hl hr => ⟨fun e => hr.1 ⟨((h1.norm pl.2.1 pr.1).2 e.1).2, ((h2.norm pl.2.2 pr.2).2 e.2).2⟩,
+      iha pl.2.1 pr.1 hl.1 hr.2.1, ihb pl.2.2 pr.2 hl.2 hr.2.2⟩
+
+/-- The `spin` of `+copy-lazy` over the entries of the first need keeps the `%both` half of the normal form. -/
+theorem mergeEnts_normB (idx : TM (LazyEnt LS)) : ∀ (f1 : List (LazyEnt LS)) (g g' : Gen TM) (out : List (LazyEnt LS)),
+    mergeEnts idx f1 g = some (out, g') →
+    (∀ e ∈ f1, NoPNN e.sure.ned ∧ NoBNN e.sure.ned) →
+    (∀ k m, HoonMap.get idx k = some m → NoPNN m.sure.ned ∧ NoBNN m.sure.ned) →
+    ∀ e ∈ out, NoBNN e.sure.ned
+  | [], g, g', out, h, _, _ => by
+    obtain ⟨rfl, rfl⟩ := pureC_some h
+    exact fun e he => by cases he
+  | e :: rest, g, g', out, h, H1, H2 => by
+    unfold mergeEnts at h
+    obtain ⟨e', g1, he, h⟩ := bindC_some h
+    obtain ⟨r, g2, hr, h⟩ := bindC_some h
+    obtain ⟨rfl, rfl⟩ := pureC_some h
+    have hT := mergeEnts_normB idx rest g1 g2 r hr (fun e he => H1 e (List.mem_cons_of_mem _ he)) H2
+    have key : NoBNN e'.sure.ned := by
+      unfold mergeEnt at he
+      cases hi : HoonMap.get idx e.o with
+      | none =>
+        rw [hi] at he
+        obtain ⟨rfl, rfl⟩ := pureC_some he
+        exact (H1 _ (by simp)).2
+      | some m =>
+        rw [hi] at he
+        by_cases hw : e.way ≠ m.way
+        · simp only [if_pos hw] at he
+          cases he
+        · simp only [if_neg hw] at he
+          obtain ⟨⟨ned, ops⟩, ga, hcn, he⟩ := bindC_some he
+          obtain ⟨u, gb, hao, he⟩ := bindC_some he
+          have he' : (entNe (S := LS) ⟨e.o, e.way, ⟨ned, HoonSet.uni e.sure.lok m.sure.lok⟩⟩).map
+              (fun x => (x, gb)) = some (e', g1) := he
+          unfold entNe at he'
+          split at he'
+          · cases he'
+          · simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at he'
+            obtain ⟨rfl, rfl⟩ := he'
+            have R := copyNeed_rel _ _ _ _ _ _ _ hcn
+            obtain ⟨a1, a2⟩ := H1 e (by simp)
+            obtain ⟨b1, b2⟩ := H2 _ m hi
+            exact R.normB a1 b1 a2 b2
+    intro x hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact key
+    · exact hT x hx
+
+/-- **`+copy-lazy` of two normal needs keeps the `%both` half of the normal form.** -/
+theorem copyLazyL_normB (first second : Lazy LS) (o : Nat) (g g' : Gen TM) (out : Lazy LS)
+    (h : copyLazyL o first second g = some (out, g')) (N1 : NormA first) (N2 : NormA second)
+    (B1 : NormB first) (B2 : NormB second) : NormB out := by
+  unfold copyLazyL at h
+  obtain ⟨⟨n, K⟩, ga, hcn, h⟩ := bindC_some h
+  obtain ⟨u, gb, hao, h⟩ := bindC_some h
+  obtain ⟨N1, E1⟩ := N1
+  obtain ⟨N2, E2⟩ := N2
+  have R := copyNeed_rel _ _ _ _ _ _ _ hcn
+  have hn : NoBNN n := R.normB N1 N2 B1.1 B2.1
+  dsimp only at h
+  by_cases h2 : second.ents.isEmpty = true
+  · rw [if_pos h2] at h
+    obtain ⟨rfl, rfl⟩ := pureC_some h
+    exact ⟨hn, B1.2⟩
+  · rw [if_neg h2] at h
+    by_cases h1 : first.ents.isEmpty = true
+    · rw [if_pos h1] at h
+      obtain ⟨rfl, rfl⟩ := pureC_some h
+      exact ⟨hn, B2.2⟩
+    · rw [if_neg h1] at h
+      by_cases ht : (!(tagsOnce (second.ents.map fun e => e.o))) = true
+      · rw [if_pos ht] at h
+        cases h
+      · rw [if_neg ht] at h
+        obtain ⟨merged, gc, hm, h⟩ := bindC_some h
+        obtain ⟨rfl, rfl⟩ := pureC_some h
+        have hT := mergeEnts_normB _ first.ents gb gc merged hm
+          (fun e he => ⟨normE_iff.1 E1 e he, B1.2 e he⟩)
+          (fun k m hk => by
+            obtain ⟨hm2, _⟩ := index_mem _ _ hk
+            exact ⟨normE_iff.1 E2 m hm2, B2.2 m hm2⟩)
+        refine ⟨hn, fun e he => ?_⟩
+        rcases List.mem_append.1 he with h3 | h3
+        · exact hT e h3
+        · exact B2.2 e (List.mem_filter.1 h3).1
+
+/-- `+copy` of normal needs. -/
+theorem copyL_normB {first : NextL LS} {second : Lazy LS} {g g' : Gen TM} {nex : NextL LS}
+    (h : copyL first second g = some (nex, g')) (N1 : NormA first.laz) (N2 : NormA second)
+    (B1 : NormB first.laz) (B2 : NormB second) : NormB nex.laz := by
+  unfold copyL at h
+  obtain ⟨o, g1, _, h⟩ := bindC_some h
+  obtain ⟨laz, g2, hl, h⟩ := bindC_some h
+  obtain ⟨rfl, rfl⟩ := pureC_some h
+  exact copyLazyL_normB _ _ _ _ _ _ hl N1 N2 B1 B2
+
+/-- A need of the shape of a need without a `%both` of two `%none`s has none. -/
+theorem Shape.noBNN {a b : Need} (h : Shape a b) : NoBNN b → NoBNN a := by
+  induction h with
+  | none => exact id
+  | this _ _ => exact id
+  | pair _ _ ihp ihq => exact fun hb => ⟨ihp hb.1, ihq hb.2⟩
+  | both _ _ hh ht ihh iht =>
+    exact fun hb => ⟨fun e => hb.1 ⟨hh.none_iff.1 e.1, ht.none_iff.1 e.2⟩, ihh hb.2.1, iht hb.2.2⟩
+  | lax _ _ _ _ _ _ ihh iht => exact fun hb => ⟨ihh hb.1, iht hb.2⟩
+
+/-- The need of the fork that `+sect` makes of the needs of two branches keeps the `%both` half. -/
+theorem normB_side {l0 l1 : Lazy LS} (f yes nuh : Nat) (B0 : NormB l0) (B1 : NormB l1) :
+    NormB (⟨Sure.bunt, side f true yes l0 ++ side f false nuh l1⟩ : Lazy LS) := by
+  refine ⟨trivial, fun e he => ?_⟩
+  rcases List.mem_append.1 he with h | h
+  · rcases mem_side h with ⟨_, hs⟩ | ⟨e0, he0, _, hs⟩
+    · rw [hs]; exact B0.1
+    · rw [hs]; exact B0.2 e0 he0
+  · rcases mem_side h with ⟨_, hs⟩ | ⟨e0, he0, _, hs⟩
+    · rw [hs]; exact B1.1
+    · rw [hs]; exact B1.2 e0 he0
+
 end Formalization.SkaModel.RunSpec

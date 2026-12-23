@@ -128,7 +128,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have P0 : PostN sa (reS sa) laz th region ⟨laz, th⟩ :=
     PostN.same region ok0 hG hS rfl (Nat.le_succ _) (fun _ => rfl) rfl rfl rfl rfl
   have G0 := P0.goalN
-  have S0 : StatPre (reS sa) (CGoalL.next laz th) region := StatPre.of_next P0.norm P0.keys P0.lax
+  have S0 : StatPre (reS sa) (CGoalL.next laz th) region := StatPre.of_next P0.norm P0.keys P0.lax P0.normB
   have g0 : Ents E (reS sa) laz := fun x hx => hE.mono sa _ x (hg x hx) rfl (fun _ _ => rfl)
   have hcT : HoonMap.get sa.g.cond sa.g.re = none := cond_none_of_ge hok (Nat.le_refl _)
   -- the new register `toke` is in no family
@@ -174,7 +174,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       rcases (PB.regs _ hr').1 with hx | hx
       · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hx)
       · exact Nat.lt_irrefl _ (hG.regs _ hx))
-    trivial rfl gB (rides_of_empty env.cod h _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7 (fun _ => rfl)
+    trivial rfl trivial gB (rides_of_empty env.cod h _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7 (fun _ => rfl)
     (fun hF r hr => by
       rw [rT r hr]
       obtain ⟨g0', _⟩ := P0.fam hF

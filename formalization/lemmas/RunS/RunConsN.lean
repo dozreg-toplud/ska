@@ -226,7 +226,7 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
     (o_blk : ∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = [])
     (ent : ∀ q ∈ entries (A 0) X whole, ∃ e ∈ entries (A 0) laz whole, e.o = q.o)
     (regs : ∀ x ∈ lazyRegs X, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs laz))
-    (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true)
+    (nodup : (lazyRegs X).Nodup) (norm : NormA X) (normB : NormB X) (keys : KeysOK X) (lax : laxOK X = true)
     (hJ : Jmps s s' (fun t => t = th.there)) (hD : Defs s s' (fun x => x ∈ lazyRegs laz)) (hO : Once s' X)
     (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
     (hF : FamP s s' laz X)
@@ -296,6 +296,7 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
     rw [sofp, ← heo, hN.entries he] at hp'; cases hp'
   lax := lax
   norm := norm
+  normB := normB
   keys := keys
   lab_new := fun q hq p hp => by
     obtain ⟨e, he, heo⟩ := ent q hq
@@ -322,7 +323,7 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
       ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
         HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o)
     (regs : ∀ x ∈ lazyRegs X, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs laz))
-    (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true)
+    (nodup : (lazyRegs X).Nodup) (norm : NormA X) (normB : NormB X) (keys : KeysOK X) (lax : laxOK X = true)
     (hJ : Jmps s s' (fun t => t = th.there)) (hD : Defs s s' (fun x => x ∈ lazyRegs laz)) (hO : Once s' X)
     (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
     (hF : FamP s s' laz X)
@@ -404,6 +405,7 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
       exact ⟨e, he, p, hp, hb⟩
   lax := lax
   norm := norm
+  normB := normB
   keys := keys
   lab_new := fun q hq p2 hp2 => by
     obtain ⟨e, he, h | ⟨p, p', hp, h1, h2, hp', hpo⟩⟩ := ent q hq
@@ -439,7 +441,8 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have hSP1 : SoftPiece s1 laz := fun q hq => hEP _ _ hp1 hok (gE q hq)
   obtain ⟨hLS, ok2, so2, o_eq, bo_lt, re2, cd2, regs2, nd2, sofpF, entC, keep2, oblk, frame2, tags2, kh, kt, aHT, lh, lt,
     hNrm, run2⟩ := split_runS (gul := gul) h1 hok G hlax hkeys hSP1
-  obtain ⟨nh, nt⟩ := hNrm hnorm
+  obtain ⟨⟨nh, nt⟩, hNB⟩ := hNrm hnorm
+  obtain ⟨bh, bt⟩ := hNB (hst.normB laz (List.mem_singleton.2 rfl))
   obtain ⟨ndh, ndt, ndht⟩ := List.nodup_append.1 nd2
   have entW : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, ∃ e ∈ entries (A 0) laz whole,
       (HoonMap.get s1.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s2.sofp q.o = none) ∨
@@ -464,13 +467,13 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have Fh : PostN s1 s2 laz th region ⟨hed, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
-      (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (split_jmps h1 hok so2) hD1
+      (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh bh kh lh (split_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo hEJ (fun hG => ⟨(hFS hG).1, (hFS hG).2.2⟩)
       (split_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12
   have Ft : PostN s1 s2 laz th region ⟨tel, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
-      (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (split_jmps h1 hok so2) hD1
+      (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt bt kt lt (split_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo hEJ (fun hG => ⟨(hFS hG).2.1, (hFS hG).2.2⟩)
       (split_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1) hSh12
   have hp2 : pre s2 := hpre.same so2 hp1
@@ -495,7 +498,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have P0 : PostN s2 s2 hed (jmp0 o) region ⟨hed, jmp0 o⟩ :=
     PostN.same region ok2 Fh.goalN
       ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact nh), fun l h => (by rw [List.mem_singleton.1 h]; exact kh),
-        fun l h => (by rw [List.mem_singleton.1 h]; exact lh)⟩ rfl (Nat.le_refl _) (fun _ => rfl) rfl rfl rfl rfl
+        fun l h => (by rw [List.mem_singleton.1 h]; exact ⟨lh, bh⟩)⟩ rfl (Nat.le_refl _) (fun _ => rfl) rfl rfl rfl rfl
   obtain ⟨Pst, _, gh3, hrideh, e32, p32⟩ := past_thenN (gul := gul) (env := env) (code := code) (sup := none)
     (nm := Nomm.n0 1) hE q ok2 P0 (RunEqNA.id (ans := default) env code s2 hed (jmp0 o)) gh2 h2
   have Fh3 : PostN s1 s3 laz th region nexh := Fh.then Pst
@@ -553,7 +556,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   -- `q` toward the tail, and the second `+past`
   obtain ⟨hp4, Pq, EQ0, gQ0⟩ := hq tel nexh.th region s3 s4 nexFol0 h3 hp3 Fh3.ok Ft3.goalN gt3
     ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact nt), fun l h => (by rw [List.mem_singleton.1 h]; exact kt),
-      fun l h => (by rw [List.mem_singleton.1 h]; exact lt)⟩
+      fun l h => (by rw [List.mem_singleton.1 h]; exact ⟨lt, bt⟩)⟩
   obtain ⟨PQ3, EQ, gQ, hride, e54, _⟩ := past_thenN (gul := gul) hE p Fh3.ok Pq EQ0 gQ0 h4
   have hp5 : pre s5 := hpre.same e54 hp4
   have PQ1 : PostN s1 s5 laz th region nexFol := Ft3.then PQ3
@@ -618,7 +621,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         · have := hlt3 x hx; omega
         · exact hsh x hx e2 he2 (heq.trans h2.symm)
       rw [tr35 x hx]; exact h3)
-    Fh3.norm Fh3.keys Fh3.lax gPE gQ hride hp5 h5 h6
+    Fh3.norm Fh3.keys Fh3.lax Fh3.normB gPE gQ hride hp5 h5 h6
     (fun h => absurd h (by
       have h1 := PQ3.th_new
       have h2 : s2.g.bo ≤ nexh.th.there ∨ nexh.th.there = o := Pst.th_new

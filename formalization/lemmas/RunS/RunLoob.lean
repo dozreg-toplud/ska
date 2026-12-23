@@ -568,7 +568,7 @@ theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         (par_nil_of_unp ⟨bo', hbo, hpo⟩))
   obtain ⟨hpb, Pp, Ep, gb⟩ := hp _ _ region _ sb nex h
     (hpre.same (s := s1) (s' := emitS (reS s1) ⟨[], [], Termin.clq s1.g.re ⟨[], zt⟩ ⟨[], ot⟩⟩) rfl hp1) Pq.ok
-    (Pq.goalN hok hG0) (Ents.ofSure E _ _) (StatPre.of_next Pq.norm Pq.keys Pq.lax)
+    (Pq.goalN hok hG0) (Ents.ofSure E _ _) (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
   refine ⟨hpb, Pq.then Pp, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
@@ -843,6 +843,7 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
   blk := fun o ho => P.blk o (Nat.lt_of_lt_of_le ho X.bo_le)
   lax := P.lax
   norm := P.norm
+  normB := P.normB
   keys := P.keys
   lab_new := fun q hq p hp => Nat.le_trans X.bo_le (P.lab_new q hq p hp)
   th_soft := fun _ => by

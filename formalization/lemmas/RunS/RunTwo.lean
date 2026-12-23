@@ -136,7 +136,7 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
     rfl
   obtain ⟨hpre1, Pq, Eq, g1⟩ := zero_flat (gul := gul) (sup := none) hG0 hpre env code 1 goal region sa s1 nz hz hflat hps hok hG hst
   obtain ⟨hpreb, Pp, Ep, gb⟩ := hn nz.laz nz.th region s1 sb nex hrn hpre1 Pq.ok (Pq.goalN hok hG) g1
-    (StatPre.of_next Pq.norm Pq.keys Pq.lax)
+    (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
   refine ⟨hpreb, Pq.then Pp, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hW1 : WOld w s1 (nz.laz :: rs.map (·.1)) :=
@@ -305,7 +305,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_succ _)
   have hp3 : pre s3 := hpre.same hso3 hp1
   obtain ⟨hp4, PQ0, EQ0, gQ0⟩ := hq (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo) region s3 s4 nexFol0 h4 hp3
-    X.ok hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl)
+    X.ok hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl trivial)
   -- `+past`
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN (gul := gul) hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
@@ -321,7 +321,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       exact NoDef.emitOf (sa := s1) (s := reS (reS s1)) hok (Nat.le_refl _) rfl rfl rfl _ (by
         simp [Opt.blockDefs, Opt.aliasDst]; omega))
     (fun r hr hr' => by have a := rP r hr; have b := rQ r hr'; omega)
-    trivial rfl PQ gQ hride hp5 h6 h7 (fun h => absurd h (Nat.lt_irrefl _))
+    trivial rfl trivial PQ gQ hride hp5 h6 h7 (fun h => absurd h (Nat.lt_irrefl _))
     (fun _ _ => (Own.of_ge hok (Nat.le_refl _)).same hso3)
     (fun _ => (Own.of_ge hok (Nat.le_refl _)).same hso3) (fun hs => ChainN.ofSame hs hso3)
   refine ⟨hpb, PP _ _ (by
