@@ -93,7 +93,7 @@
 # here; `fol1` is `+axe-in-less-cape`).  The arm calls itself through the gate of its `+turn`: the induction is over
 # the forks (`I1.ind`), `forks_gate` makes the gate's link of the hypotheses
 's6/inter1-to-inter2/$': dict(model='i12', call='i12 less intr', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
-    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'], extra=['cs_silt_ls', 'I2.toNoun', 'inter1Forks_list'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'], extra=['silt_cs_ls', 'I2.toNoun', 'inter1Forks_list'],
     pre=['have h_ax : ∀ (x : Nat), x ≠ 0 → ∀ (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A 1535) (C (A 0) (A 31)))) Pill.nhbb4dccd22cce)) (C (A x) (C s (C (C u less.toNoun) ctx)))) (C (A 8) (C (C (A 9) (C (A 1535) (C (A 0) (A 31)))) Pill.nhbb4dccd22cce)) = some (Tone.zero (flag (axeInCape x less))) := by',
          '  intro x hx s u gul tr',
          '  have hz := slot_of_den (mkStore_ok _) hctx 1535 (C (A 8) (C (C (A 1) (C (A 0) (A 1))) (C (C (A 1) fol1) (C (A 0) (A 1))))) (by rfl) (by kernel_rfl)',
@@ -107,7 +107,7 @@
 # FOR THE TABLE `from-sure`, `ent-ne`, `from+` (`fol0`, `fol1` are the first two; layer two for all three).  THE LOOK 0: `+peg` crashes there, the model's `pegF` returns: `hnz`
 's6/comp/$/from/$': dict(model='Lazy.fromL', partial=True, recursive=False,
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hnz : (∀ a ∈ HoonSet.toList laz.sure.lok, a ≠ 0) ∧ ∀ e ∈ laz.ents, ∀ a ∈ HoonSet.toList e.sure.lok, a ≠ 0)'],
-    open='intro r he gul tr; obtain ⟨sr, ents⟩ := laz; simp only [Lazy.fromL, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he hnz; obtain ⟨s1, h1, es, h2, rfl⟩ := he; obtain ⟨hz1, hz2⟩ := hnz; obtain ⟨hf, hm⟩ := fromEnts_eq h2; have a1 := fun gul tr => h_from_sure axe sr s1 gul tr h1 hz1; have h_turn := fun e he => h_ft e s1 (hm e he) (hz2 e he); simp only [sureNoun_eq] at a1; clear h_from_sure h_ft h1 h2 hm hz1 hz2',
+    open='intro r he gul tr; obtain ⟨sr, ents⟩ := laz; simp only [Lazy.fromL, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he hnz; obtain ⟨s1, h1, es, h2, rfl⟩ := he; obtain ⟨hz1, hz2⟩ := hnz; obtain ⟨hf, hm⟩ := fromEnts_eq h2; have a1 := fun gul tr => h_from_sure axe sr s1 gul tr h1 hz1; have h_turn := fun e he => h_ft e s1 (hm e he) (hz2 e he); clear h_from_sure h_ft h1 h2 hm hz1 hz2',
     pre=['have h_from_sure := fun (axe : Nat) (sur r : Sure S) (gul : Noun) (tr : Trace) (he : fromSure axe sur = some r) (hz : ∀ a ∈ HoonSet.toList sur.lok, a ≠ 0) => «s6/comp/$/from-sure».l2 lib (ctx := ctx) (by den_fit) axe sur hl2 hz r he gul tr',
          'have h_ft : ∀ (e : LazyEnt S) (_ : Sure S), (∃ s2 e2, fromSure axe e.sure = some s2 ∧ Lazy.entNe { e with sure := s2 } = some e2) → (∀ a ∈ HoonSet.toList e.sure.lok, a ≠ 0) → ∀ b u : Noun, nock (C b (C (lazyEntNoun e) (C fol2 (C (C (A axe) u) ctx)))) (C (A 8) (C (C (A 9) (C (A 98295) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 10) (C (C (A 7) (C (A 8) (C (C (A 9) (C (A 24061) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 0) (A 59)))) (C (A 0) (A 2))))))))) (C (A 0) (A 6))))))) (C (A 0) (A 2)))))))) = some (fromN axe e) := by',
          '  rintro e _ ⟨s2, e2, hs, he⟩ hz b u',
