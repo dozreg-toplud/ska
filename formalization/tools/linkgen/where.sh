@@ -1,11 +1,30 @@
 #!/bin/bash
 # usage: tools/linkgen/where.sh LOG TABLE 'NAME-PART' [ROUNDS]     (from formalization/; TABLE as in Gen/, e.g. XSock)
-# WHERE THE RUN OF A SCRIPT STOPS.  Writes lemmas/Link/Gen/TABLE/Dbg.lean by tools/linkgen/dbg.py (every other proof
-# `sorry`; the loop of the theorem whose name holds NAME-PART, e.g. 'sure-at».l2', traced: `ALT k` for each
-# alternative of the loop that fires, `ROUND` per round; the goals after ROUNDS rounds, default all, 0 = before the
-# loop), builds it as the lake target lemmas.Link.Gen.TABLE.Dbg (tools/linkgen/build.sh: local, or REMOTE=1),
-# prints the list of alternatives, how often each fired and the number of goals left, and DELETES Dbg.lean.
-# The goals are in LOG after the last `ROUND`: read them with grep / cut -c1-300 (one goal can be 200 lines).
+# WHERE THE RUN OF A SCRIPT STOPS, AND WHY.  Writes lemmas/Link/Gen/TABLE/Dbg.lean by tools/linkgen/dbg.py (every
+# other proof `sorry`; the loop of the theorem whose name holds NAME-PART, e.g. 'sure-at».l2', run by `l2_why` of
+# lemmas/Link/L2Why.lean for ROUNDS rounds, default all, 0 = the state before the loop), builds it as the lake target
+# lemmas.Link.Gen.TABLE.Dbg (tools/linkgen/build.sh: local, or REMOTE=1), prints the report and DELETES Dbg.lean.
+# THE REPORT (track PS, run two; the lines `L2WHY ..` of LOG):
+#   THE LOOP   how many rounds, what ended it, the goals left after it; per alternative `ALT k` how often it fired
+#              and failed and the heartbeats of each.  An alternative that dies of a RESOURCE LIMIT (heartbeats,
+#              recursion) is named with its round: `first` does not catch that error, the script proper ends
+#              there.  An alternative that fires and LOGS an error is named too.
+#   THE STEPS AFTER THE LOOP   (the tail of the script) are run on each goal the loop left: how many they close.
+#              Only the goals LEFT after both are stops.  `NOTHING IS LEFT`: the script closes the theorem.
+#   GOAL i     for the first L2WHY goals left (environment, default 5; the goal where the loop died comes first):
+#              where its run stands, and per alternative its error on THIS goal: a name out of scope, a pattern not
+#              found, a side condition left.  Under an alternative, as a tree:
+#                `a first was asked GOAL: every alternative fails` with one line per alternative of a `first`
+#                   INSIDE it (the discharger of an `l2_rw` / `l2_rec`; `den_door`, `den_gen`, `den_fit` are opened);
+#                `a side condition by .. was asked GOAL: ERROR` for a `by` inside a term (`rw [X.call lib (by ..)]`);
+#                `l2_rec, induction hypothesis i of n: ..` where each hypothesis stopped: the rewrite with the
+#                   FIRST DIFFERENCE between the hypothesis and the goal's run, a premise, a value nothing fixes,
+#                   a binder that occurs nowhere.
+#              `NOTE: the hypotheses of this goal CONTRADICT each other`: an impossible branch nothing closes.
+#              `FIRES here`: the round limit ended the loop.
+# The goals themselves are in LOG (the lines up to the first `L2WHY`): read them with grep / cut -c1-300 (one goal
+# can be 200 lines).  WHYW=n: the width of the printed lines (default 400); WHYLINES=n: how many (default 150; all
+# of them are in LOG).  L2WHY=0: no report, the trace of before (`ALT k` per firing, `ROUND` per round).
 set -u
 H=$(dirname "$(readlink -f "$0")")
 [ $# -ge 3 ] || { echo "usage: where.sh LOG TABLE NAME-PART [ROUNDS]"; exit 2; }
@@ -13,5 +32,10 @@ LOG=$1; T=$2; shift 2
 python3 "$H/dbg.py" "$T" "$@" | cut -c1-160
 "$H/build.sh" "$LOG" "lemmas.Link.Gen.$T.Dbg" > /dev/null
 rm -f "lemmas/Link/Gen/$T/Dbg.lean"
-echo "fired: $(grep -o "ALT [0-9]*\|ROUND" "$LOG" | sort | uniq -c | tr '\n' ' ')"
+if grep -q 'L2WHY ' "$LOG"; then
+  grep 'L2WHY ' "$LOG" | sed 's/^.*L2WHY //' | cut -c1-"${WHYW:-400}" | head -"${WHYLINES:-150}"
+  n=$(grep -c 'L2WHY ' "$LOG"); [ "$n" -le "${WHYLINES:-150}" ] || echo "($n report lines in $LOG; WHYLINES=n prints more)"
+else
+  echo "fired: $(grep -o "ALT [0-9]*\|ROUND" "$LOG" | sort | uniq -c | tr '\n' ' ')"
+fi
 echo "goals left: $(grep -c '^⊢\|^ *⊢' "$LOG")    errors: $(grep -c ': error' "$LOG")"
