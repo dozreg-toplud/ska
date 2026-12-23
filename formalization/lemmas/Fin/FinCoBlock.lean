@@ -28,6 +28,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. `RunS_prep` from another store -/
 
@@ -45,11 +46,11 @@ theorem RunS_prep2 {s s' : GenSf TM} (hok : StOK s)
     (hlab : labsU s (L' ++ w.frames) = labsU s (L ++ w.frames))
     (hreg : ∀ q ∈ labs s (L ++ w.frames), ∀ r ∈ flattenNeed q.sur.ned, r < s.g.re)
     (hE : ∀ x, x ≠ o → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree s.g.re a a' → P a' →
-      EntryRel w.O (A 0) s.g.re P (K x) st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
+      EntryRel w.O gul s.g.re P (K x) st tr (fills a ((L ++ w.frames).filter (·.o == x))) a'
         ((L' ++ w.frames).filter (·.o == x)))
-    (hE2 : EntryRel w.O (A 0) s.g.re P (K o) w.st w.trace (fills w.store ((L ++ w.frames).filter (·.o == o)))
+    (hE2 : EntryRel w.O gul s.g.re P (K o) w.st w.trace (fills w.store ((L ++ w.frames).filter (·.o == o)))
       m' ((L' ++ w.frames).filter (·.o == o))) :
-    RunS ⟨w.O, w.st, m', w.frames, w.trace⟩ s' (jmp0 o) L' = RunS w s (jmp0 o) L := by
+    RunS (gul := gul) ⟨w.O, w.st, m', w.frames, w.trace⟩ s' (jmp0 o) L' = RunS (gul := gul) w s (jmp0 o) L := by
   obtain ⟨bt, hbt, hpar⟩ := hb
   obtain ⟨rank, hrank, hrankS⟩ := hok.acyc
   have htl := unpM_targets hok rank hrank hbt
@@ -69,7 +70,7 @@ theorem RunS_prep2 {s s' : GenSf TM} (hok : StOK s)
   · intro x hx st tr a a' hA hp
     exact hE x (fun e => by rw [e] at hx; exact Nat.lt_irrefl _ hx.2) st tr a a' hA hp
   · intro x hx
-    exact hookOK_of hok (Nat.le_refl _) hP _ K w.O (A 0)
+    exact hookOK_of hok (Nat.le_refl _) hP _ K w.O gul
       (fun y _ => by rw [hsoft]) hcond (fun y e _ he => hK y e he)
       (fun y e _ _ => by rw [pend_sofp hsofp, pend_of_labsU hlab]) hreg
       (fun y e hy he hk => ⟨hok.soft.out y e he hk, Nat.lt_trans (hrankS y e he hk) hy.2⟩) x hx
@@ -170,16 +171,16 @@ theorem jmp0_of_args (j : Jmp) (h : j.args = []) : j = jmp0 j.there := by
 cape of the bell.  The form of the requests is the glued form of the entries' forms (`formParts` of the `%lax`
 parts that `+coerce-sure` splits, turned whole on the registers that `+sure-require-look` turns). -/
 theorem coerceSim_block {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {b : Bell}
-    {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str)
     (hno : HoonMap.get S.s1.sofp S.nex.th.there = none)
     (hns : ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none)
     (hl0 : laxFlat S.nex.laz.sure.ned = true)
     (hle : ∀ e ∈ S.nex.laz.ents, laxFlat e.sure.ned = true)
     (hcn : capeNorm S.cape = true) :
-    CoerceSim b.less S.s1 S.nex S.nedF S.s3 := by
-  have hP := post_gen0 env snd code nm hc hen hsr hcl S.nex S.s1 S.run
+    CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3 := by
+  have hP := post_gen0 (gul := gul) env snd code nm hc hen hsr hcl S.nex S.s1 S.run
   obtain ⟨hg2, hre, hnd, hreg, _⟩ := S.alloc
   have hok := hP.ok
   obtain ⟨g3, hwalk, hs3⟩ := coerceLazyLS_block (s := { S.s1 with g := S.g2 }) hno hns S.coerce
@@ -242,8 +243,8 @@ theorem coerceSim_block {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code 
   have hAg : Agree S.s1.g.re HoonMap.empty mF := fun x hx =>
     fillNeed_get whole S.nedF subj HoonMap.empty mF hfill x (fun hx' => by have := (hreg x hx').1; omega)
   have hHolds : Holds S.nedF subj mF := holds_fill whole S.nedF subj HoonMap.empty mF hfill hnd
-  have key : RunS ⟨O, st, mF, [], trace⟩ ⟨g3, S.s1.soft, S.s1.sofp⟩ (jmp0 S.nex.th.there) [] =
-      RunS (World.enter O st trace) S.s1 (jmp0 S.nex.th.there) Lw := by
+  have key : RunS (gul := gul) ⟨O, st, mF, [], trace⟩ ⟨g3, S.s1.soft, S.s1.sofp⟩ (jmp0 S.nex.th.there) [] =
+      RunS (gul := gul) (World.enter O st trace) S.s1 (jmp0 S.nex.th.there) Lw := by
     refine RunS_prep2 (s := S.s1) (s' := ⟨g3, S.s1.soft, S.s1.sofp⟩) hok hStable
       (fun x => (K0 x).map (renPole (unproxy g3.cond))) hunp rfl rfl ?_ ?_ S.nex.th.there hP.th_blk hso
       (World.enter O st trace) mF Lw [] (labsU_of_labs (hlabs0.trans hlabs.symm)) ?_ ?_ ?_
@@ -258,17 +259,17 @@ theorem coerceSim_block {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code 
       rfl
     · rw [hlabs]; intro q hq; cases hq
     · intro x _ st' tr a a' hA hp
-      refine entryRel_of_sem (hwk.sem x) O (A 0) st' tr _ [] [] a a' hA (fun y hy => ?_) ?_
+      refine entryRel_of_sem (hwk.sem x) O gul st' tr _ [] [] a a' hA (fun y hy => ?_) ?_
       · cases hy; exact hp
       · rw [hfr, List.append_nil]; rfl
-    · refine entryRel_of_sem (hwk.sem S.nex.th.there) O (A 0) st trace _ [] [] HoonMap.empty mF hAg
+    · refine entryRel_of_sem (hwk.sem S.nex.th.there) O gul st trace _ [] [] HoonMap.empty mF hAg
         (fun y hy => ?_) ?_
       · cases hy; exact hHolds
       · rw [hfr, List.append_nil]; rfl
   -- the requests in one form
-  have hreq : RunS (World.enter O st trace) S.s1 (jmp0 S.nex.th.there)
+  have hreq : RunS (gul := gul) (World.enter O st trace) S.s1 (jmp0 S.nex.th.there)
       (about subj S.nex.th.there S.nex.laz (glue Lw)) =
-      RunS (World.enter O st trace) S.s1 (jmp0 S.nex.th.there) Lw := by
+      RunS (gul := gul) (World.enter O st trace) S.s1 (jmp0 S.nex.th.there) Lw := by
     refine RunS_reqEq _ _ (reqEq_glue hRf hP.nodup) ?_
     rw [labs_nil_of hsofpL, labs_nil_of]
     intro q hq
@@ -288,53 +289,53 @@ theorem coerceSim_block {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code 
 /-- **(COERCE), owed at soft labels only**: `CoerceSim` from (LAXFLAT), (CAPE-NORM), and `CoerceSim` at a compile
 where `then.nex` or an entry of the need is at a soft label. -/
 theorem coerceSim_split {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {b : Bell}
-    {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str)
     (hl0 : laxFlat S.nex.laz.sure.ned = true)
     (hle : ∀ e ∈ S.nex.laz.ents, laxFlat e.sure.ned = true)
     (hcn : capeNorm S.cape = true)
     (hSimS : ¬ (HoonMap.get S.s1.sofp S.nex.th.there = none ∧
-        ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim b.less S.s1 S.nex S.nedF S.s3) :
-    CoerceSim b.less S.s1 S.nex S.nedF S.s3 :=
+        ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3) :
+    CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3 :=
   by
   by_cases h : HoonMap.get S.s1.sofp S.nex.th.there = none ∧
       ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none
-  · exact coerceSim_block hc hen hsr hcl S h.1 h.2 hl0 hle hcn
+  · exact coerceSim_block (gul := gul) hc hen hsr hcl S h.1 h.2 hl0 hle hcn
   · exact hSimS h
 
 /-- **(FIN) from the state behind `+run`, with (COERCE) owed at soft labels only.**  `fin_of_s1`
 (`Fin/FinPre.lean`) with `hSim` taken only where `then.nex` or an entry of the need is at a soft label; in its
 place (LAXFLAT) at the sure part and the entries, and (CAPE-NORM) for the cape of the bell. -/
 theorem fin_of_s1_block (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
-    (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) {str : Straight TM}
+    (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
     (hl0 : laxFlat S.nex.laz.sure.ned = true)
     (hle : ∀ e ∈ S.nex.laz.ents, laxFlat e.sure.ned = true)
     (hcn : capeNorm S.cape = true)
     (hSimS : ¬ (HoonMap.get S.s1.sofp S.nex.th.there = none ∧
-        ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim b.less S.s1 S.nex S.nedF S.s3)
+        ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true) :
-    FinAt env.need code b nm str :=
-  fin_of_s1 env snd code b nm hc hen hsr hcl S L (coerceSim_split hc hen hsr hcl S hl0 hle hcn hSimS) h1 hT
+    FinAt (gul := gul) env.need code b nm str :=
+  fin_of_s1 (gul := gul) env snd code b nm hc hen hsr hcl S L (coerceSim_split hc hen hsr hcl S hl0 hle hcn hSimS) h1 hT
 
 /-- **(FIN) at a pessimized shape, from the state behind `+run`, with (COERCE) owed at soft labels only.** -/
 theorem fin_of_s1_pes_block (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
-    (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : RunLeaves S.s1 S.nex.th.there)
     (hl0 : laxFlat S.nex.laz.sure.ned = true)
     (hle : ∀ e ∈ S.nex.laz.ents, laxFlat e.sure.ned = true)
     (hcn : capeNorm S.cape = true)
     (hSimS : ¬ (HoonMap.get S.s1.sofp S.nex.th.there = none ∧
-        ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim b.less S.s1 S.nex S.nedF S.s3)
+        ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
-    FinAt env.need code b nm str :=
-  fin_of_s1_pes env snd code b nm hc hen hsr hcl S L (coerceSim_split hc hen hsr hcl S hl0 hle hcn hSimS) h1 hT
+    FinAt (gul := gul) env.need code b nm str :=
+  fin_of_s1_pes (gul := gul) env snd code b nm hc hen hsr hcl S L (coerceSim_split hc hen hsr hcl S hl0 hle hcn hSimS) h1 hT
     hcb hnb
 
 end Formalization.SkaModel.RunSpec

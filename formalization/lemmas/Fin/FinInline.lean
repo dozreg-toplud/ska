@@ -37,6 +37,8 @@ witness: a direct call with `q = [0 7]` on subjects without the axis 7).
 -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
@@ -210,7 +212,7 @@ theorem inlAnnot_withInl {T : Tab} (S : Bell → List Bell × List Bell) (rk : B
 returns (`FolAt`, `Run/LawRun.lean`).  The walk of `FolAt` goes to the products of the head of a `%7` under
 `nommF`, which are in the `Img` of the annotation (`img_nomm`). -/
 theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P : Noun → Prop} {f : Noun}
-    {nm : Nomm} (h : AnnotS libT code P f nm) : ∀ x, P x → FolAt code nm x := by
+    {nm : Nomm} (h : AnnotS libT code P f nm) : ∀ x, P x → FolAt (gul := gul) code nm x := by
   induction h with
   | cons _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
   | n0 => intro x _; simp [FolAt]
@@ -220,8 +222,8 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
     intro x hx
     rw [FolAt]
     refine ⟨i1 x hx, i2 x hx, fun hs m t r hr => ?_⟩
-    obtain ⟨g, hg⟩ := hret hs x (A 0) hx
-    obtain ⟨n, hn⟩ := (nomm_agree libT (A 0) code hc hq.toAnnot hx t r).mpr ⟨m, hr⟩
+    obtain ⟨g, hg⟩ := hret hs x gul hx
+    obtain ⟨n, hn⟩ := (nomm_agree libT gul code hc hq.toAnnot hx t r).mpr ⟨m, hr⟩
     exact ⟨g, mink_det_zero hg hn⟩
   | inline hb _ _ i1 i2 =>
     intro x hx; rw [FolAt]
@@ -238,8 +240,8 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
     refine ⟨by rw [FolAt]; exact ⟨i1 x hx, by simp [FolAt]⟩, fun m t v hv => i2 v ?_⟩
     rcases nommF_cons_n0_inv hv with ⟨y, hy, hr⟩ | ⟨_, hnz⟩
     · cases hr
-      obtain ⟨n, hn⟩ := (nomm_agree libT (A 0) code hc hb.toAnnot hx t _).mpr ⟨m, hy⟩
-      exact ⟨x, y, A 0, hx, ⟨n, mink_nil_of_zero hn⟩, rfl⟩
+      obtain ⟨n, hn⟩ := (nomm_agree libT gul code hc hb.toAnnot hx t _).mpr ⟨m, hy⟩
+      exact ⟨x, y, gul, hx, ⟨n, mink_nil_of_zero hn⟩, rfl⟩
     · exact absurd rfl (hnz v)
   | n9 hb _ i1 i2 =>
     intro x hx; rw [FolAt]
@@ -266,11 +268,11 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
       obtain ⟨y, hy, h2⟩ := tbind_zero hv
       obtain ⟨w', hw, h3⟩ := tbind_zero h2
       cases h3
-      obtain ⟨n2, hn2⟩ := (nomm_agree libT (A 0) code hc hr.toAnnot hx t _).mpr ⟨m', hw⟩
-      have e1 := minkF_det libT (A 0) hn2 (minkF_slot1' libT (A 0) 0 t x)
+      obtain ⟨n2, hn2⟩ := (nomm_agree libT gul code hc hr.toAnnot hx t _).mpr ⟨m', hw⟩
+      have e1 := minkF_det libT gul hn2 (minkF_slot1' libT gul 0 t x)
       cases e1
-      obtain ⟨n1, hn1⟩ := (nomm_agree libT (A 0) code hc hb.toAnnot hx t _).mpr ⟨m', hy⟩
-      exact ⟨x, y, A 0, hx, ⟨n1, mink_nil_of_zero hn1⟩, rfl⟩
+      obtain ⟨n1, hn1⟩ := (nomm_agree libT gul code hc hb.toAnnot hx t _).mpr ⟨m', hy⟩
+      exact ⟨x, y, gul, hx, ⟨n1, mink_nil_of_zero hn1⟩, rfl⟩
   | n8l hb _ i =>
     intro x hx; rw [FolAt]
     refine ⟨by simp [FolAt], fun m t v hv => i v ?_⟩
@@ -279,15 +281,15 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
     | succ m' =>
       rw [nommF_n1] at hv
       cases hv
-      obtain ⟨hby, hxd⟩ := hb x (A 0) hx
+      obtain ⟨hby, hxd⟩ := hb x gul hx
       subst hxd
-      exact ⟨_, _, A 0, hx, hby, rfl⟩
+      exact ⟨_, _, gul, hx, hby, rfl⟩
   | bareLit _ _ => intro x _; simp [FolAt]
 
 /-- **(FOL) of the table from `CodeOKS`**: the premise `FolOK` of (PROG) (`FinProg.lean`) is the same fact of the
 analysis as (INLINE)'s. -/
-theorem CodeOKS.folOK {code : Bell → Option Nomm} (hS : CodeOKS libT code) : FolOK code :=
-  fun b nm x hb hx => folAt_of_annotS hS.toCodeOK (hS b nm hb) x hx
+theorem CodeOKS.folOK {code : Bell → Option Nomm} (hS : CodeOKS libT code) : FolOK (gul := gul) code :=
+  fun b nm x hb hx => folAt_of_annotS (gul := gul) hS.toCodeOK (hS b nm hb) x hx
 
 end Drv
 end Formalization.SkaModel.RunSpec

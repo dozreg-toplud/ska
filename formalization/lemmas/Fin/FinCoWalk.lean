@@ -37,6 +37,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. What the walk of `+coerce-lazy` leaves -/
 
@@ -466,16 +467,16 @@ labels (`hpc`: no register of the need of such an entry is in a recorded need of
 needs of the entries at blocks, and (CAPE-NORM) for the cape of the bell.  The form of the requests is the glued
 form of the block entries' forms; a request at a soft label is read without its form. -/
 theorem coerceSim_all {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {b : Bell}
-    {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) (R : PreStS S.s1 S.nex)
     (hpc : ∀ e ∈ S.nex.laz.ents, ∀ p, HoonMap.get S.s1.sofp e.o = some p → ∀ c,
       HoonMap.get S.s1.soft p.o = some c → ∀ x ∈ c.req, ∀ r ∈ flattenNeed e.sure.ned, r ∉ flattenNeed x.2.1)
     (hl0 : laxFlat S.nex.laz.sure.ned = true)
     (hle : ∀ e ∈ S.nex.laz.ents, laxFlat e.sure.ned = true)
     (hcn : capeNorm S.cape = true) :
-    CoerceSim b.less S.s1 S.nex S.nedF S.s3 := by
-  have hP := post_gen0 env snd code nm hc hen hsr hcl S.nex S.s1 S.run
+    CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3 := by
+  have hP := post_gen0 (gul := gul) env snd code nm hc hen hsr hcl S.nex S.s1 S.run
   obtain ⟨hg2, hre, hnd, hreg, _⟩ := S.alloc
   have hok := hP.ok
   have hno := R.thNoLab
@@ -561,8 +562,8 @@ theorem coerceSim_all {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : 
       | none => exact hblk e he hp
       | some sp => exact hlab e.o sp hp
   have e0 : ∀ x, pend S.s3 (([] : List Req) ++ (World.enter O st trace).frames) x = some [] := fun _ => rfl
-  have key : RunS { World.enter O st trace with store := mF } S.s3 (jmp0 S.nex.th.there) [] =
-      RunS (World.enter O st trace) S.s1 (jmp0 S.nex.th.there) Lw := by
+  have key : RunS (gul := gul) { World.enter O st trace with store := mF } S.s3 (jmp0 S.nex.th.there) [] =
+      RunS (gul := gul) (World.enter O st trace) S.s1 (jmp0 S.nex.th.there) Lw := by
     refine RunS_prepK2 (s := S.s1) (s' := S.s3) hok hStable K hunp S.nex.th.there hP.th_blk hso
       (World.enter O st trace) mF Lw [] ?_ ?_ ?_ ?_ ?_
     · intro x hx
@@ -572,7 +573,7 @@ theorem coerceSim_all {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : 
       have hG0' : pend S.s1 Lw x = some G := hG0
       have hGreg : ∀ y, TReg G y → y ∈ lazyRegs S.nex.laz := fun y hy => by
         obtain ⟨q, hq, hr⟩ := treg_pend hG0' hy; exact hLreg q hq y hr
-      refine softX_respKRG (KB := KB x) (K := K x) (G := G) (R := RR x) hStable O (A 0) he
+      refine softX_respKRG (KB := KB x) (K := K x) (G := G) (R := RR x) hStable O gul he
         (by rw [hsoft3 x, he]; rfl) (fun y _ => unproxy_congr (hcond3 _)) ?hp
         (fun y hy => unproxy_lt hok (hok.soft.req x e he y hy).1)
         (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk)
@@ -610,25 +611,25 @@ theorem coerceSim_all {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : 
     · intro x _ hxs hxb st' tr a a' hA hp
       have hsem : OpsSem S.s1.g.re (fun a => Holds S.nedF subj a) (K x) (Lw.filter (·.o == x)) := by
         rw [hKdef]; exact hwk.sem x hxs (hok.not_label hxb)
-      refine entryRel_of_sem hsem O (A 0) st' tr _ [] [] a a' hA (fun y hy => ?_) ?_
+      refine entryRel_of_sem hsem O gul st' tr _ [] [] a a' hA (fun y hy => ?_) ?_
       · cases hy; exact hp
       · rw [hfr, List.append_nil]; rfl
     · intro x e he st' tr a a' hA hp
       have hf : Lw.filter (·.o == x) = [] := filter_o_nil (fun q hq e' => by
         rw [← e', hQs q hq] at he; cases he)
-      refine entryRel_of_sem (@OpsSem.nil _ _ S.s1.g.re (fun a => Holds S.nedF subj a)) O (A 0) st' tr _ [] [] a a' hA (fun y hy => ?_) ?_
+      refine entryRel_of_sem (@OpsSem.nil _ _ S.s1.g.re (fun a => Holds S.nedF subj a)) O gul st' tr _ [] [] a a' hA (fun y hy => ?_) ?_
       · cases hy; exact hp
       · rw [hfr, List.append_nil, hf]; rfl
     · have hsem : OpsSem S.s1.g.re (fun a => Holds S.nedF subj a) (K S.nex.th.there)
           (Lw.filter (·.o == S.nex.th.there)) := by
         rw [hKdef]; exact hwk.sem S.nex.th.there hso hno
-      refine entryRel_of_sem hsem O (A 0) st trace _ [] [] HoonMap.empty mF hAg (fun y hy => ?_) ?_
+      refine entryRel_of_sem hsem O gul st trace _ [] [] HoonMap.empty mF hAg (fun y hy => ?_) ?_
       · cases hy; exact hHolds
       · rw [hfr, List.append_nil]; rfl
   -- the requests in one form
-  have hreq : RunS (World.enter O st trace) S.s1 (jmp0 S.nex.th.there)
+  have hreq : RunS (gul := gul) (World.enter O st trace) S.s1 (jmp0 S.nex.th.there)
       (about subj S.nex.th.there S.nex.laz (glue Lw)) =
-      RunS (World.enter O st trace) S.s1 (jmp0 S.nex.th.there) Lw := by
+      RunS (gul := gul) (World.enter O st trace) S.s1 (jmp0 S.nex.th.there) Lw := by
     refine RunS_reqEqU _ _ (reqEq_glue hRf hP.nodup) ?_
     rw [labsU_unform, labsU_unform, about_unform, hRf.map_unform]
   refine ⟨glue Lw, fun r hr => ⟨r, ?_, rfl⟩⟩

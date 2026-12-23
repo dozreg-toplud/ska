@@ -34,6 +34,8 @@ track's statics of the table and of the list (`Total.TabOK T`, and `ListStat T l
 -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
@@ -489,12 +491,12 @@ theorem ovr_need (env : CallEnv) (b : Bell) (nd : Option NeedOrd) (a : Bell) :
 /-- **`EnvOK` of the overridden environment**: the fields that read `need` at the member ask of the table's need
 that it holds no `%lax` and that the bell has a sock; `sure` holds at any need (`envOK_sure`). -/
 theorem envOK_ovr {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {b : Bell}
-    {nd : Option NeedOrd} (hen : EnvOK env snd code) (hsr : SureRead env code)
+    {nd : Option NeedOrd} (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code)
     (hnl : ∀ n, nd = some n → ordNoLax n = true ∧ b.less ≠ Sock.void)
-    (hsl : sureNoLax (env.sure b) = true) : EnvOK (ovr env b nd) snd code where
+    (hsl : sureNoLax (env.sure b) = true) : EnvOK (gul := gul) (ovr env b nd) snd code where
   pure := hen.pure
   sound := hen.sound
-  sure := envOK_sure (env := ovr env b nd) hsr
+  sure := envOK_sure (gul := gul) (env := ovr env b nd) hsr
   sof := hen.sof
   nolax := fun a ned hn => by
     rw [ovr_need] at hn
@@ -525,13 +527,13 @@ theorem naryOK_of_tab {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)}
     (hord : Total.ListOrder T l (fun _ => False)) (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l)
     (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) {b : Bell} {nm : Nomm} {s : Straight TM}
     (hg : get c.nary b = some s) (hinl : T.inl b = some nm)
-    (hen : ∀ e ∈ log, e.kind = Kind.done → EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code)
+    (hen : ∀ e ∈ log, e.kind = Kind.done → EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code ∧ SureRead (gul := gul) (e.env T) T.code)
     (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b →
-      ∃ sf, Cls (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
+      ∃ sf, Cls (gul := gul) (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) b nm pes out.str),
       capeNorm S.cape = true) :
-    NaryOK (tabNeed c) T.code b nm s := by
+    NaryOK (gul := gul) (tabNeed c) T.code b nm s := by
   obtain ⟨e, he, hk, hb, nm', out, hnm', hm, rfl⟩ := compileAll_src h b s hg
   rw [hinl] at hnm'
   cases hnm'
@@ -580,13 +582,13 @@ theorem naryOK_of_run_stat {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc :
     (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) {b : Bell} {nm : Nomm} {s : Straight TM}
     (hg : get c.nary b = some s) (hinl : T.inl b = some nm)
     (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b →
-      ∃ sf, Cls (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
+      ∃ sf, Cls (gul := gul) (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) b nm pes out.str),
       capeNorm S.cape = true) :
-    NaryOK (tabNeed c) T.code b nm s :=
-  naryOK_of_tab hhot htb hmb hord hcov hpart h hg hinl
-    (fun e he _ => env_of_run_stat
+    NaryOK (gul := gul) (tabNeed c) T.code b nm s :=
+  naryOK_of_tab (gul := gul) hhot htb hmb hord hcov hpart h hg hinl
+    (fun e he _ => env_of_run_stat (gul := gul)
       ⟨fun b nd hb => (by rw [hhot b] at hb; cases hb), fun b nd hb => (by rw [hhot b] at hb; cases hb)⟩
       hc hn hfl hf hi htb (fun so hso => (hcov so hso).mem) hmb hord h e he) hcl hrest
 

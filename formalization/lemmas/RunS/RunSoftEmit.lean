@@ -187,22 +187,22 @@ theorem cls_lawRUNP_closed_doneA (env : CallEnv) (snd : Nomm → NeedOrd → Boo
 was before the answers were a parameter, which `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read. -/
 theorem cls_lawRUNP_closed_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm)
     (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
     (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
     (hw : w.okS s0 [] = true)
-    (hO : OracleAt w.O code env.need fuel 0)
-    (hF : Fits code nm subj)
-    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true)
+    (hO : OracleAt (gul := gul) w.O code env.need fuel 0)
+    (hF : Fits (gul := gul) code nm subj)
+    (hs : (nommF libT gul code fuel w.trace subj nm).isSome = true)
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f) = true)
-    (hE1 : SoftEmit w s1 nex.th (about subj nex.th.there nex.laz f)) :
-    blur (Run w s1 nex.th (about subj nex.th.there nex.laz f)) =
-      blur (nommF libT (A 0) code fuel w.trace subj nm) :=
+    (hE1 : SoftEmit (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f)) :
+    blur (Run (gul := gul) w s1 nex.th (about subj nex.th.there nex.laz f)) =
+      blur (nommF libT gul code fuel w.trace subj nm) :=
   by
-  have he := cls_lawRUNP_closed_doneA (gul := A 0) (ans := CallAns.ref code (A 0)) env snd code nm hc hen hsr hcl s0 s1
+  have he := cls_lawRUNP_closed_doneA (gul := gul) (ans := CallAns.ref code gul) env snd code nm hc hen hsr hcl s0 s1
     region nex h hok hpre w subj fuel f hw (OracleAtA.ofRef hO) hF (by rw [nommA_ref]; exact hs) hC1 hE1
   rw [nommA_ref] at he
   exact he

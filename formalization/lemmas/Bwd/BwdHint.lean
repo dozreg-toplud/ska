@@ -18,6 +18,8 @@ not end.
 * `hinted_term_env`: the same from `PureOKT env code` at `env.cod`. -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.PokeF
@@ -60,17 +62,17 @@ theorem ev_tbind_ret {F : Nat → Option Tone} {K : Noun → Nat → Option Tone
 return a product. -/
 theorem hinted_term {code : Bell → Option Nomm} (hc : CodeOK libT code) {cod : Bell → Option Bool}
     (hcod : ∀ b nb, cod b = some true → code b = some nb → ∀ x, SkaModel.Fits b.less x → ∀ t,
-      ∃ m v, nommF libT (A 0) code m t x nb = some (Tone.zero v)) :
+      ∃ m v, nommF libT gul code m t x nb = some (Tone.zero v)) :
     ∀ (nm : Nomm), hinted cod nm = some false → ∀ x, Ann code nm x → ∀ t,
-      ∃ r, SkaModel.Ev (fun m => nommF libT (A 0) code m t x nm) r := by
+      ∃ r, SkaModel.Ev (fun m => nommF libT gul code m t x nm) r := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
     intro h x ha t
     obtain ⟨h1, h2⟩ := orB_false (by simpa only [hinted] using h)
     obtain ⟨hap, haq⟩ := ha.cons
-    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT (A 0) code m t x p) fun a =>
-        tbind (nommF libT (A 0) code m t x q) fun b => some (Tone.zero (C a b))) r :=
+    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT gul code m t x p) fun a =>
+        tbind (nommF libT gul code m t x q) fun b => some (Tone.zero (C a b))) r :=
       ev_tbind_ret (ihp h1 x hap t) fun a _ => ev_tbind_ret (ihq h2 x haq t) fun b _ => ⟨_, Ev.const _⟩
     exact ⟨r, Ev.succ hr⟩
   | n0 ax =>
@@ -94,8 +96,8 @@ theorem hinted_term {code : Bell → Option Nomm} (hc : CodeOK libT code) {cod :
         | none => rw [hcd] at h0; cases h0
         | some v => rw [hcd] at h0; cases v <;> simp at h0 ⊢
       obtain ⟨hap, haq, nb, hnb, hfit⟩ := ha.direct hc
-      obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT (A 0) code m t x p) fun s' =>
-          tbind (nommF libT (A 0) code m t x q) fun _ => nommF libT (A 0) code m t s' nb) r := by
+      obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT gul code m t x p) fun s' =>
+          tbind (nommF libT gul code m t x q) fun _ => nommF libT gul code m t s' nb) r := by
         refine ev_tbind_ret (ihp h1 x hap t) fun a ea => ev_tbind_ret (ihq h2 x haq t) fun g _ => ?_
         obtain ⟨ma, hma⟩ := ea.exists
         obtain ⟨mv, v, hv⟩ := hcod bl nb hcb hnb a (hfit ma t a hma) t
@@ -103,18 +105,18 @@ theorem hinted_term {code : Bell → Option Nomm} (hc : CodeOK libT code) {cod :
       refine ⟨r, Ev.succ ?_⟩
       obtain ⟨m0, h0'⟩ := hr
       refine ⟨m0, fun m hm => ?_⟩
-      show nommStep libT (A 0) code (nommF libT (A 0) code m) (minkF libT (A 0) m) t x _ = _
+      show nommStep libT gul code (nommF libT gul code m) (minkF libT gul m) t x _ = _
       simp only [nommStep, hnb, Option.bind_some]
       exact h0' m hm
   | n3 p ih =>
     intro h x ha t
-    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT (A 0) code m t x p) fun a =>
+    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT gul code m t x p) fun a =>
         some (Tone.zero (wut a))) r :=
       ev_tbind_ret (ih (by simpa only [hinted] using h) x ha.three t) fun a _ => ⟨_, Ev.const _⟩
     exact ⟨r, Ev.succ hr⟩
   | n4 p ih =>
     intro h x ha t
-    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT (A 0) code m t x p) fun a =>
+    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT gul code m t x p) fun a =>
         match a with
         | Noun.cell _ _ => some (Tone.two t)
         | Noun.atom n => some (Tone.zero (A (n + 1)))) r :=
@@ -127,8 +129,8 @@ theorem hinted_term {code : Bell → Option Nomm} (hc : CodeOK libT code) {cod :
     intro h x ha t
     obtain ⟨h1, h2⟩ := orB_false (by simpa only [hinted] using h)
     obtain ⟨hap, haq⟩ := ha.five
-    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT (A 0) code m t x p) fun a =>
-        tbind (nommF libT (A 0) code m t x q) fun b => some (Tone.zero (eqCode a b))) r :=
+    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT gul code m t x p) fun a =>
+        tbind (nommF libT gul code m t x q) fun b => some (Tone.zero (eqCode a b))) r :=
       ev_tbind_ret (ihp h1 x hap t) fun a _ => ev_tbind_ret (ihq h2 x haq t) fun b _ => ⟨_, Ev.const _⟩
     exact ⟨r, Ev.succ hr⟩
   | n6 p q r0 ihp ihq ihr =>
@@ -136,10 +138,10 @@ theorem hinted_term {code : Bell → Option Nomm} (hc : CodeOK libT code) {cod :
     obtain ⟨h1, h23⟩ := orB_false (by simpa only [hinted] using h)
     obtain ⟨h2, h3⟩ := orB_false h23
     obtain ⟨hap, haq, har⟩ := ha.six
-    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT (A 0) code m t x p) fun v =>
+    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT gul code m t x p) fun v =>
         match v with
-        | Noun.atom 0 => nommF libT (A 0) code m t x q
-        | Noun.atom 1 => nommF libT (A 0) code m t x r0
+        | Noun.atom 0 => nommF libT gul code m t x q
+        | Noun.atom 1 => nommF libT gul code m t x r0
         | _ => some (Tone.two t)) r :=
       ev_tbind_ret (ihp h1 x hap t) fun v _ => by
         cases v with
@@ -156,8 +158,8 @@ theorem hinted_term {code : Bell → Option Nomm} (hc : CodeOK libT code) {cod :
     intro h x ha t
     obtain ⟨h1, h2⟩ := orB_false (by simpa only [hinted] using h)
     obtain ⟨hap, haq⟩ := ha.seven hc
-    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT (A 0) code m t x p) fun s' =>
-        nommF libT (A 0) code m t s' q) r :=
+    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT gul code m t x p) fun s' =>
+        nommF libT gul code m t s' q) r :=
       ev_tbind_ret (ihp h1 x hap t) fun a ea => by
         obtain ⟨ma, hma⟩ := ea.exists
         exact ihq h2 a (haq ma t a hma) t
@@ -168,10 +170,10 @@ theorem hinted_term {code : Bell → Option Nomm} (hc : CodeOK libT code) {cod :
     obtain ⟨hav, haq⟩ := ha.ten
     by_cases h0 : ax = 0
     · refine ⟨Tone.two t, Ev.succ ⟨0, fun m _ => ?_⟩⟩
-      show nommStep libT (A 0) code (nommF libT (A 0) code m) (minkF libT (A 0) m) t x _ = _
+      show nommStep libT gul code (nommF libT gul code m) (minkF libT gul m) t x _ = _
       simp only [nommStep, if_pos h0]
-    · obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT (A 0) code m t x q) fun tt =>
-          tbind (nommF libT (A 0) code m t x v) fun xx =>
+    · obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT gul code m t x q) fun tt =>
+          tbind (nommF libT gul code m t x v) fun xx =>
             match edit? ax xx tt with
             | none => some (Tone.two t)
             | some e => some (Tone.zero e)) r :=
@@ -180,13 +182,13 @@ theorem hinted_term {code : Bell → Option Nomm} (hc : CodeOK libT code) {cod :
       refine ⟨r, Ev.succ ?_⟩
       obtain ⟨m0, h0'⟩ := hr
       refine ⟨m0, fun m hm => ?_⟩
-      show nommStep libT (A 0) code (nommF libT (A 0) code m) (minkF libT (A 0) m) t x _ = _
+      show nommStep libT gul code (nommF libT gul code m) (minkF libT gul m) t x _ = _
       simp only [nommStep, if_neg h0]
       exact h0' m hm
   | n11s tag q body ih =>
     intro h x ha t
     obtain ⟨_, h2⟩ := orB_false (by simpa only [hinted] using h)
-    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT (A 0) code m t x q) fun a =>
+    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT gul code m t x q) fun a =>
         some (Tone.zero a)) r :=
       ev_tbind_ret (ih h2 x ha.hintS t) fun a _ => ⟨_, Ev.const _⟩
     exact ⟨r, Ev.succ hr⟩
@@ -195,8 +197,8 @@ theorem hinted_term {code : Bell → Option Nomm} (hc : CodeOK libT code) {cod :
     obtain ⟨_, h12⟩ := orB_false (by simpa only [hinted] using h)
     obtain ⟨h1, h2⟩ := orB_false h12
     obtain ⟨hah, haq⟩ := ha.hintD
-    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT (A 0) code m t x hh) fun c =>
-        tbind (nommF libT (A 0) code m (if stopTag tag then (tag, c) :: t else t) x q) fun a =>
+    obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT gul code m t x hh) fun c =>
+        tbind (nommF libT gul code m (if stopTag tag then (tag, c) :: t else t) x q) fun a =>
           some (Tone.zero a)) r :=
       ev_tbind_ret (ihh h1 x hah t) fun c _ => ev_tbind_ret (ihq h2 x haq _) fun a _ => ⟨_, Ev.const _⟩
     exact ⟨r, Ev.succ hr⟩
@@ -209,9 +211,9 @@ theorem hinted_term {code : Bell → Option Nomm} (hc : CodeOK libT code) {cod :
 
 /-- **(HINT-T) at the environment of a compile**, from (PURE-T). -/
 theorem hinted_term_env {code : Bell → Option Nomm} (hc : CodeOK libT code) {env : CallEnv}
-    (hp : PureOKT env code) {nm : Nomm} (h : hinted env.cod nm = some false) {x : Noun} (ha : Ann code nm x)
-    (t : Trace) : ∃ m r, nommF libT (A 0) code m t x nm = some r := by
-  obtain ⟨r, hr⟩ := hinted_term hc (fun b nb hb hnb x hx t => hp b nb (Or.inr hb) hnb x hx t) nm h x ha t
+    (hp : PureOKT (gul := gul) env code) {nm : Nomm} (h : hinted env.cod nm = some false) {x : Noun} (ha : Ann code nm x)
+    (t : Trace) : ∃ m r, nommF libT gul code m t x nm = some r := by
+  obtain ⟨r, hr⟩ := hinted_term (gul := gul) hc (fun b nb hb hnb x hx t => hp b nb (Or.inr hb) hnb x hx t) nm h x ha t
   obtain ⟨m, hm⟩ := hr.exists
   exact ⟨m, r, hm⟩
 

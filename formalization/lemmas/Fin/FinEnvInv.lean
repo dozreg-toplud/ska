@@ -22,6 +22,8 @@ The bell of a member of the SCC that has not been compiled yet has the need `[%n
 4583): that its sock is not `%void` is read off the final pass, which compiles every member and returned. -/
 
 namespace Formalization.SkaModel.RunSpec
+variable {gul : Noun}
+
 namespace Drv
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
@@ -869,18 +871,18 @@ theorem compileUnary_fields {T : Tab} {fuel : Nat} {l : List (List Bell × List 
 `EnvOK` are theorems of the driver's environment. -/
 theorem envOK_of_run {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache} {log : List Ev}
     (hT : HotOK T) (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) {e : Ev} (he : e ∈ log)
-    (hp : PureOK (e.env T) T.code) (hsr : SureRead (e.env T) T.code) :
-    EnvOK (e.env T) (sndOf T.code) T.code :=
-  envOK_envOf T e.scc e.ml e.top e.c hp hsr (compileAll_fields hT h e he).1 (compileAll_fields hT h e he).2
+    (hp : PureOK (gul := gul) (e.env T) T.code) (hsr : SureRead (gul := gul) (e.env T) T.code) :
+    EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code :=
+  envOK_envOf (gul := gul) T e.scc e.ml e.top e.c hp hsr (compileAll_fields hT h e he).1 (compileAll_fields hT h e he).2
 
 /-- The same at the compile of the code by subject. -/
 theorem envOK_of_unary {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache} {log : List Ev}
     {scc order : List Bell} {func : Bell} {s : Straight TM} {c' : Cache} {log' : List Ev}
     (hT : HotOK T) (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log))
     (hu : compileUnary T fuel scc order func c log = some (s, c', log')) {e : Ev} (he : e ∈ log')
-    (hp : PureOK (e.env T) T.code) (hsr : SureRead (e.env T) T.code) :
-    EnvOK (e.env T) (sndOf T.code) T.code :=
-  envOK_envOf T e.scc e.ml e.top e.c hp hsr (compileUnary_fields hT h hu e he).1
+    (hp : PureOK (gul := gul) (e.env T) T.code) (hsr : SureRead (gul := gul) (e.env T) T.code) :
+    EnvOK (gul := gul) (e.env T) (sndOf T.code) T.code :=
+  envOK_envOf (gul := gul) T e.scc e.ml e.top e.c hp hsr (compileUnary_fields hT h hu e he).1
     (compileUnary_fields hT h hu e he).2
 
 end Drv

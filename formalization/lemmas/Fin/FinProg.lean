@@ -34,6 +34,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. The clause `trace`: a code does not read the content of mean frames -/
 
@@ -242,8 +243,8 @@ end Congr
 /-- **(FOL) for the table**: on every subject that fits a bell, the formula parts that the code of the bell's nomm
 does not run return (`FolAt`, `Run/LawRun.lean`).  `FolAt` of a caller does not descend into the nomm of a callee,
 so (FOL) of the callees is asked of the table. -/
-def FolOK (code : Bell → Option Nomm) : Prop :=
-  ∀ b nm x, code b = some nm → SkaModel.Fits b.less x → FolAt code nm x
+def FolOK (code : Bell → Option Nomm) (gul : Noun := A 0) : Prop :=
+  ∀ b nm x, code b = some nm → SkaModel.Fits b.less x → FolAt (gul := gul) code nm x
 
 /-- **(NEED-DET): the reference does not see what `+soft-cons` changes.**  On a subject `x` that fits the bell and
 the subject `y` that `+soft-cons` rebuilds of it for the need of the bell (`Reb`: some leaves that the need does
@@ -251,15 +252,15 @@ not have hold the data of the bell's sock), the reference gives, at the same fue
 to the content of mean frames.  A statement about `nommF` and the need alone, on the pairs that the clause `soft`
 of `OracleAt` asks.  It is what `OracleBlind` (a) asked of the oracle, said of the reference: the code by subject
 is run on `y` where the reference ran on `x`. -/
-def NeedDet (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) : Prop :=
+def NeedDet (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (gul : Noun := A 0) : Prop :=
   ∀ b nm nd x y t m r, code b = some nm → need b = some nd →
     SkaModel.Fits b.less x → Reb nd b.less x y →
-    nommF libT (A 0) code m t x nm = some r →
-    ∃ r', nommF libT (A 0) code m t y nm = some r' ∧ blur (some r') = blur (some r)
+    nommF libT gul code m t x nm = some r →
+    ∃ r', nommF libT gul code m t y nm = some r' ∧ blur (some r') = blur (some r)
 
 /-- What (RUN) takes of a subject that fits its bell: `CodeOK` and (FOL) of the table. -/
-theorem fits_of_table {code : Bell → Option Nomm} (hc : CodeOK libT code) (hfol : FolOK code) {b : Bell}
-    {nm : Nomm} {x : Noun} (hb : code b = some nm) (hx : SkaModel.Fits b.less x) : Fits code nm x :=
+theorem fits_of_table {code : Bell → Option Nomm} (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) {b : Bell}
+    {nm : Nomm} {x : Noun} (hb : code b = some nm) (hx : SkaModel.Fits b.less x) : Fits (gul := gul) code nm x :=
   ⟨⟨_, _, hc b nm hb, hx⟩, hfol b nm x hb hx⟩
 
 /-! ## 5. The oracle on the bells that have code, and the reference on the others -/
@@ -267,23 +268,23 @@ theorem fits_of_table {code : Bell → Option Nomm} (hc : CodeOK libT code) (hfo
 /-- **`OracleAt` on the bells of `S`**: the clauses `subj` and `soft` are asked only of the bells that have a code
 by subject. -/
 structure OracleOn (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (S : Bell → Bool)
-    (n k : Nat) : Prop where
+    (n k : Nat) (gul : Noun := A 0) : Prop where
   args : ∀ st b nm x vals t r m, m < n → code b = some nm → SkaModel.Fits b.less x →
-    (need b).bind (fun nd => split nd x) = some vals → nommF libT (A 0) code m t x nm = some r →
-    sameAnswer (O.call st b false vals t (A 0)) (some (r, st))
+    (need b).bind (fun nd => split nd x) = some vals → nommF libT gul code m t x nm = some r →
+    sameAnswer (O.call st b false vals t gul) (some (r, st))
   subj : ∀ st b nm x t r m, m < n + k → S b = true → code b = some nm → SkaModel.Fits b.less x →
-    nommF libT (A 0) code m t x nm = some r → sameAnswer (O.call st b true [x] t (A 0)) (some (r, st))
+    nommF libT gul code m t x nm = some r → sameAnswer (O.call st b true [x] t gul) (some (r, st))
   soft : ∀ st b nm nd x y t r m, m < n + k → S b = true → code b = some nm → need b = some nd →
     SkaModel.Fits b.less x → Reb nd b.less x y →
-    nommF libT (A 0) code m t x nm = some r → sameAnswer (O.call st b true [y] t (A 0)) (some (r, st))
-  nok : ∀ st u f r m, m < n → minkF libT (A 0) m [] u f = some r → O.nok st u f (A 0) = some (r, st)
+    nommF libT gul code m t x nm = some r → sameAnswer (O.call st b true [y] t gul) (some (r, st))
+  nok : ∀ st u f r m, m < n → minkF libT gul m [] u f = some r → O.nok st u f gul = some (r, st)
   trace : ∀ st b m vals t t' gul, t.map blurFrame = t'.map blurFrame →
     sameAnswer (O.call st b m vals t gul) (O.call st b m vals t' gul)
 
 /-- A smaller fuel, a smaller bound of the calls by subject: a weaker predicate. -/
 theorem OracleOn.weaken {O : Oracle σ} {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {S : Bell → Bool}
-    {n k n' k' : Nat} (h : OracleOn O code need S n k) (hn : n' ≤ n) (hk : n' + k' ≤ n + k) :
-    OracleOn O code need S n' k' where
+    {n k n' k' : Nat} (h : OracleOn (gul := gul) O code need S n k) (hn : n' ≤ n) (hk : n' + k' ≤ n + k) :
+    OracleOn (gul := gul) O code need S n' k' where
   args := fun st b nm x vals t r m hm => h.args st b nm x vals t r m (by omega)
   subj := fun st b nm x t r m hm => h.subj st b nm x t r m (by omega)
   soft := fun st b nm nd x y t r m hm => h.soft st b nm nd x y t r m (by omega)
@@ -325,8 +326,8 @@ theorem sameAnswer_map {a b : Option Tone} (st : σ) (h : blur a = blur b) :
 /-- **The hybrid satisfies `OracleAt`** where the oracle satisfies it on the bells of `S`, the reference is blind
 to what `+soft-cons` changes, and the fuel of the hybrid covers the bound. -/
 theorem hybO_at {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {S : Bell → Bool} {O : Oracle σ}
-    {n k F : Nat} (h : OracleOn O code need S n k) (hdet : NeedDet code need) (hF : n + k ≤ F + 1) :
-    OracleAt (hybO code S F O) code need n k where
+    {n k F : Nat} (h : OracleOn (gul := gul) O code need S n k) (hdet : NeedDet (gul := gul) code need) (hF : n + k ≤ F + 1) :
+    OracleAt (gul := gul) (hybO code S F O) code need n k where
   args := fun st b nm x vals t r m hm hb hx hv hr => by
     rw [hybO_call (fun h => by cases h)]
     exact h.args st b nm x vals t r m hm hb hx hv hr
@@ -336,12 +337,12 @@ theorem hybO_at {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {
       rw [hybO_call (fun _ => hS)]
       exact h.subj st b nm x t r m hm hS hb hx hr
     | false =>
-      have e : (hybO code S F O).call st b true [x] t (A 0) =
-          (nommF libT (A 0) code F t x nm).map fun r => (r, st) := by
+      have e : (hybO code S F O).call st b true [x] t gul =
+          (nommF libT gul code F t x nm).map fun r => (r, st) := by
         show (if true = true ∧ S b = false then _ else _) = _
         rw [if_pos ⟨rfl, hS⟩, hb]
         rfl
-      rw [e, nommF_le libT (A 0) code (by omega : m ≤ F) t x nm r hr]
+      rw [e, nommF_le libT gul code (by omega : m ≤ F) t x nm r hr]
       exact ⟨rfl, rfl⟩
   soft := fun st b nm nd x y t r m hm hb hn hx hxy hr => by
     cases hS : S b with
@@ -350,12 +351,12 @@ theorem hybO_at {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {
       exact h.soft st b nm nd x y t r m hm hS hb hn hx hxy hr
     | false =>
       obtain ⟨r', hr', hbl⟩ := hdet b nm nd x y t m r hb hn hx hxy hr
-      have e : (hybO code S F O).call st b true [y] t (A 0) =
-          (nommF libT (A 0) code F t y nm).map fun r => (r, st) := by
+      have e : (hybO code S F O).call st b true [y] t gul =
+          (nommF libT gul code F t y nm).map fun r => (r, st) := by
         show (if true = true ∧ S b = false then _ else _) = _
         rw [if_pos ⟨rfl, hS⟩, hb]
         rfl
-      rw [e, nommF_le libT (A 0) code (by omega : m ≤ F) t y nm r' hr']
+      rw [e, nommF_le libT gul code (by omega : m ≤ F) t y nm r' hr']
       exact ⟨hbl, rfl⟩
   nok := h.nok
   trace := fun st b m vals t t' gul ht => by
@@ -406,16 +407,16 @@ theorem execEntry_hyb (hcl : P.Closed) {b : Bell} {m : Bool} {c : Straight TM} (
 /-- **A call by subject, one depth up**: where the oracle of depth `d` is right below the fuel `j` (no slack), the
 code by subject of a bell at depth `d + 1` answers as the reference does with the fuel `j`, on the subject itself
 or on the subject that `+soft-cons` rebuilds of it. -/
-theorem progO_soft (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code P.need) (hcl : P.Closed)
-    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt P.need code nm str)
-    {d j : Nat} (hO : OracleOn (progO P nk d) code P.need P.hasMono j 0) {b : Bell} {nm : Nomm}
+theorem progO_soft (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hdet : NeedDet (gul := gul) code P.need) (hcl : P.Closed)
+    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt (gul := gul) P.need code nm str)
+    {d j : Nat} (hO : OracleOn (gul := gul) (progO P nk d) code P.need P.hasMono j 0) {b : Bell} {nm : Nomm}
     {str : Straight TM} {x y : Noun} {t : Trace} {r : Tone} (hb : code b = some nm) (hs : P.mono b = some str)
     (hx : SkaModel.Fits b.less x)
     (hxy : (∃ nd, P.need b = some nd ∧ Reb nd b.less x y) ∨ x = y)
-    (hr : nommF libT (A 0) code j t x nm = some r) :
-    sameAnswer ((progO P nk (d + 1)).call () b true [y] t (A 0)) (some (r, ())) := by
+    (hr : nommF libT gul code j t x nm = some r) :
+    sameAnswer ((progO P nk (d + 1)).call () b true [y] t gul) (some (r, ())) := by
   have hy' : SkaModel.Fits b.less y ∧
-      ∃ r', nommF libT (A 0) code j t y nm = some r' ∧ blur (some r') = blur (some r) := by
+      ∃ r', nommF libT gul code j t y nm = some r' ∧ blur (some r') = blur (some r) := by
     cases hxy with
     | inl h => obtain ⟨nd, hn, hreb⟩ := h; exact ⟨hreb.fits hx, hdet b nm nd x y t j r hb hn hx hreb hr⟩
     | inr h => subst h; exact ⟨hx, r, hr, rfl⟩
@@ -430,13 +431,13 @@ theorem progO_soft (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet c
 /-- **A call by arguments, one depth up**: where the oracle of depth `d` is right below the fuel `j` by arguments
 and at `j` by subject (slack 1), the code by arguments of a bell at depth `d + 1` answers as the reference does
 with the fuel `j`. -/
-theorem progO_args (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code P.need) (hcl : P.Closed)
-    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt P.need code b nm str)
-    {d j : Nat} (hO : OracleOn (progO P nk d) code P.need P.hasMono j 1) {b : Bell} {nm : Nomm} {x : Noun}
+theorem progO_args (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hdet : NeedDet (gul := gul) code P.need) (hcl : P.Closed)
+    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt (gul := gul) P.need code b nm str)
+    {d j : Nat} (hO : OracleOn (gul := gul) (progO P nk d) code P.need P.hasMono j 1) {b : Bell} {nm : Nomm} {x : Noun}
     {vals : List Noun} {t : Trace} {r : Tone} (hb : code b = some nm) (hx : SkaModel.Fits b.less x)
     (hv : (P.need b).bind (fun nd => split nd x) = some vals)
-    (hr : nommF libT (A 0) code j t x nm = some r) :
-    sameAnswer ((progO P nk (d + 1)).call () b false vals t (A 0)) (some (r, ())) := by
+    (hr : nommF libT gul code j t x nm = some r) :
+    sameAnswer ((progO P nk (d + 1)).call () b false vals t gul) (some (r, ())) := by
   cases hn : P.nary b with
   | none => simp [Prog.need, hn] at hv
   | some str =>
@@ -453,14 +454,14 @@ compiled code `P` in which every straight by arguments satisfies (FIN) by fuel a
 (FIN) at `mono` `&` by fuel: the oracle that runs the compiled callees to the depth `d` answers, as the reference
 does, every call that the reference runs with `m` fuel or less, when `2 * m ≤ d`: by arguments, of every bell
 that has a need; by subject, of every bell that has a code by subject.  No oracle is assumed. -/
-theorem prog_oracle {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code P.need)
+theorem prog_oracle {N : Nat} (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hdet : NeedDet (gul := gul) code P.need)
     (hcl : P.Closed)
-    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt P.need code b nm str)
-    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt P.need code nm str)
-    (hnk : ∀ u f r m, m < N → minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r) :
-    ∀ m, m < N → ∀ d, 2 * m ≤ d → OracleOn (progO P nk d) code P.need P.hasMono (m + 1) 0 := by
-  have hnok : ∀ d (st : Unit) u f r m, m < N → minkF libT (A 0) m [] u f = some r →
-      (progO P nk d).nok st u f (A 0) = some (r, st) := by
+    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt (gul := gul) P.need code b nm str)
+    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, m < N → minkF libT gul m [] u f = some r → nk u f gul = some r) :
+    ∀ m, m < N → ∀ d, 2 * m ≤ d → OracleOn (gul := gul) (progO P nk d) code P.need P.hasMono (m + 1) 0 := by
+  have hnok : ∀ d (st : Unit) u f r m, m < N → minkF libT gul m [] u f = some r →
+      (progO P nk d).nok st u f gul = some (r, st) := by
     intro d st u f r m hm hr
     rw [progO_nok, hnk u f r m hm hr]
     rfl
@@ -469,7 +470,7 @@ theorem prog_oracle {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet 
   | zero =>
     intro hN d _
     have h0 : ∀ {t : Trace} {x : Noun} {nm : Nomm} {r : Tone} {j : Nat}, j < 1 →
-        nommF libT (A 0) code j t x nm = some r → False := by
+        nommF libT gul code j t x nm = some r → False := by
       intro t x nm r j hj hr
       have : j = 0 := by omega
       subst this
@@ -487,16 +488,16 @@ theorem prog_oracle {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet 
     have hS : ∀ e, 2 * m + 1 ≤ e → ∀ (b : Bell) (nm : Nomm) (x y : Noun) (t : Trace) (r : Tone) (j : Nat),
         j < m + 2 → P.hasMono b = true → code b = some nm → SkaModel.Fits b.less x →
         ((∃ nd, P.need b = some nd ∧ Reb nd b.less x y) ∨ x = y) →
-        nommF libT (A 0) code j t x nm = some r →
-        sameAnswer ((progO P nk e).call () b true [y] t (A 0)) (some (r, ())) := by
+        nommF libT gul code j t x nm = some r →
+        sameAnswer ((progO P nk e).call () b true [y] t gul) (some (r, ())) := by
       intro e he b nm x y t r j hj hm hb hx hxy hr
       obtain ⟨e', rfl⟩ : ∃ e', e = e' + 1 := ⟨e - 1, by omega⟩
       obtain ⟨str, hs⟩ := Option.isSome_iff_exists.1 hm
-      exact progO_soft hc hfol hdet hcl hM ((ih' e' (by omega)).weaken (by omega) (by omega)) hb hs hx hxy hr
+      exact progO_soft (gul := gul) hc hfol hdet hcl hM ((ih' e' (by omega)).weaken (by omega) (by omega)) hb hs hx hxy hr
     obtain ⟨d', rfl⟩ : ∃ d', d = d' + 1 := ⟨d - 1, by omega⟩
     exact
       { args := fun st b nm x vals t r j hj hb hx hv hr => by
-          have hO : OracleOn (progO P nk d') code P.need P.hasMono j 1 :=
+          have hO : OracleOn (gul := gul) (progO P nk d') code P.need P.hasMono j 1 :=
             { args := fun st b nm x vals t r i hi => (ih' d' (by omega)).args st b nm x vals t r i (by omega)
               subj := fun st b nm x t r i hi hm hb hx hr =>
                 hS d' (by omega) b nm x x t r i (by omega) hm hb hx (Or.inr rfl) hr
@@ -504,7 +505,7 @@ theorem prog_oracle {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet 
                 hS d' (by omega) b nm x y t r i (by omega) hm hb hx (Or.inl ⟨nd, hn, hxy⟩) hr
               nok := fun st u f r i hi hr => hnok d' st u f r i (by omega) hr
               trace := progO_trace P nk d' }
-          exact progO_args hc hfol hdet hcl hA hO hb hx hv hr
+          exact progO_args (gul := gul) hc hfol hdet hcl hA hO hb hx hv hr
         subj := fun st b nm x t r j hj hm hb hx hr =>
           hS (d' + 1) (by omega) b nm x x t r j (by omega) hm hb hx (Or.inr rfl) hr
         soft := fun st b nm nd x y t r j hj hm hb hn hx hxy hr =>
@@ -515,17 +516,17 @@ theorem prog_oracle {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet 
 /-- **(PROG) at a bell, by arguments.**  The straight by arguments of a bell of the table, entered on the split
 of a subject that fits the bell, with the compiled code of the callees to the depth `d` for its calls, gives what
 the reference gives with the fuel `m`, up to the content of mean frames, when `2 * m ≤ d + 1`. -/
-theorem prog_args {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code P.need)
+theorem prog_args {N : Nat} (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hdet : NeedDet (gul := gul) code P.need)
     (hcl : P.Closed)
-    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt P.need code b nm str)
-    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt P.need code nm str)
-    (hnk : ∀ u f r m, m < N → minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r)
+    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt (gul := gul) P.need code b nm str)
+    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, m < N → minkF libT gul m [] u f = some r → nk u f gul = some r)
     {b : Bell} {nm : Nomm} {str : Straight TM} {x : Noun} {vals : List Noun} {t : Trace} {r : Tone} {m d : Nat}
     (hb : code b = some nm) (hs : P.nary b = some str) (hx : SkaModel.Fits b.less x)
-    (hv : split str.need x = some vals) (hr : nommF libT (A 0) code m t x nm = some r)
+    (hv : split str.need x = some vals) (hr : nommF libT gul code m t x nm = some r)
     (hm : m < N) (hd : 2 * m ≤ d + 1) :
-    blur ((execEntry libT (progO P nk d) () str vals t (A 0)).map (·.1)) = blur (some r) := by
-  have hO := prog_oracle hc hfol hdet hcl hA hM hnk m hm (d + 1) hd
+    blur ((execEntry libT (progO P nk d) () str vals t gul).map (·.1)) = blur (some r) := by
+  have hO := prog_oracle (gul := gul) hc hfol hdet hcl hA hM hnk m hm (d + 1) hd
   have hp : P.pick b false = some str := hs
   have h := (hO.args () b nm x vals t r m (by omega) hb hx (by simp [Prog.need, hs, hv]) hr).1
   rw [progO_call, hp] at h
@@ -534,16 +535,16 @@ theorem prog_args {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : 
 /-- **(PROG) at a bell, by subject.**  The straight by subject of a bell of the table, entered on a subject that
 fits the bell, with the compiled code of the callees to the depth `d` for its calls, gives what the reference
 gives with the fuel `m`, up to the content of mean frames, when `2 * m ≤ d + 1`. -/
-theorem prog_subj {N : Nat} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code P.need)
+theorem prog_subj {N : Nat} (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hdet : NeedDet (gul := gul) code P.need)
     (hcl : P.Closed)
-    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt P.need code b nm str)
-    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt P.need code nm str)
-    (hnk : ∀ u f r m, m < N → minkF libT (A 0) m [] u f = some r → nk u f (A 0) = some r)
+    (hA : ∀ b nm str, code b = some nm → P.nary b = some str → FinAt (gul := gul) P.need code b nm str)
+    (hM : ∀ b nm str, code b = some nm → P.mono b = some str → FinMonoAt (gul := gul) P.need code nm str)
+    (hnk : ∀ u f r m, m < N → minkF libT gul m [] u f = some r → nk u f gul = some r)
     {b : Bell} {nm : Nomm} {str : Straight TM} {x : Noun} {t : Trace} {r : Tone} {m d : Nat}
     (hb : code b = some nm) (hs : P.mono b = some str) (hx : SkaModel.Fits b.less x)
-    (hr : nommF libT (A 0) code m t x nm = some r) (hm : m < N) (hd : 2 * m ≤ d + 1) :
-    blur ((execEntry libT (progO P nk d) () str [x] t (A 0)).map (·.1)) = blur (some r) := by
-  have hO := prog_oracle hc hfol hdet hcl hA hM hnk m hm (d + 1) hd
+    (hr : nommF libT gul code m t x nm = some r) (hm : m < N) (hd : 2 * m ≤ d + 1) :
+    blur ((execEntry libT (progO P nk d) () str [x] t gul).map (·.1)) = blur (some r) := by
+  have hO := prog_oracle (gul := gul) hc hfol hdet hcl hA hM hnk m hm (d + 1) hd
   have hp : P.pick b true = some str := hs
   have h := (hO.subj () b nm x t r m (by omega) (by simp [Prog.hasMono, hs]) hb hx hr).1
   rw [progO_call, hp] at h

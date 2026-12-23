@@ -103,7 +103,7 @@ theorem env_of_run_loop {fuel : Nat} {l : List (List Bell × List Bell)} {c : Ca
     (hmb : ∀ so, so ∈ l → Total.Members tabL so.2) (hord : Total.ListOrder tabL l (fun _ => False))
     (h : compileAll tabL fuel l ⟨[], []⟩ [] = some (c, log)) :
     ∀ e ∈ log, EnvOK (e.env tabL) (sndOf tabL.code) tabL.code ∧ SureRead (e.env tabL) tabL.code :=
-  env_of_run rdHyp_model ht hsame hmb hord h
+  env_of_run (gul := A 0) rdHyp_model ht hsame hmb hord h
 
 end Drv
 end Formalization.SkaModel.RunSpec

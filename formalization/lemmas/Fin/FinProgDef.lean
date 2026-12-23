@@ -34,6 +34,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. The subject that `+soft-cons` rebuilds; the oracle of the laws, by fuel
 
@@ -67,13 +68,13 @@ theorem Reb.sameOn : ∀ {nd : NeedOrd} {k : Sock} {x y : Noun}, Reb nd k x y �
 
 /-- **`OracleOK` is `OracleAt` at every fuel**: the new predicate asks less of the oracle. -/
 theorem OracleOK.toAt {O : Oracle σ} {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
-    (h : OracleOK O code need) (n k : Nat) : OracleAt O code need n k where
-  args := fun st b nm x vals t r m _ hb _ hv hr => (h.1 st b nm x vals t (A 0) r m hb hv hr).1
-  subj := fun st b nm x t r m _ hb hx hr => h.2.2.2 st b nm x t (A 0) r m hb hx hr
+    (h : OracleOK O code need) (n k : Nat) : OracleAt (gul := gul) O code need n k where
+  args := fun st b nm x vals t r m _ hb _ hv hr => (h.1 st b nm x vals t gul r m hb hv hr).1
+  subj := fun st b nm x t r m _ hb hx hr => h.2.2.2 st b nm x t gul r m hb hx hr
   soft := fun st b nm nd x y t r m _ hb hn hx hxy hr =>
-    sameAnswer_trans (sameAnswer_symm (h.2.2.1.1 st b nd x y t (A 0) hn hxy.sameOn))
-      (h.2.2.2 st b nm x t (A 0) r m hb hx hr)
-  nok := fun st u f r m _ hm => h.2.1 st u f (A 0) r m hm
+    sameAnswer_trans (sameAnswer_symm (h.2.2.1.1 st b nd x y t gul hn hxy.sameOn))
+      (h.2.2.2 st b nm x t gul r m hb hx hr)
+  nok := fun st u f r m _ hm => h.2.1 st u f gul r m hm
   trace := h.2.2.1.2
 
 /-! `FinAt` is in `Fin.lean` and `FinMonoAt` in `FinMono.lean` since run seven (the same text), so that the tops of
@@ -81,11 +82,11 @@ the track can conclude them. -/
 
 /-- The law by fuel implies the law as it was. -/
 theorem finAt_fin {env : CallEnv} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm} {str : Straight TM}
-    (h : FinAt env.need code b nm str) : Fin env code b nm str :=
+    (h : FinAt (gul := gul) env.need code b nm str) : Fin (gul := gul) env code b nm str :=
   fun O st trace subj vals fuel hO => h O st trace subj vals fuel (hO.toAt fuel 1)
 
 theorem finMonoAt_finMono {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {str : Straight TM}
-    (h : FinMonoAt env.need code nm str) : FinMono env code nm str :=
+    (h : FinMonoAt (gul := gul) env.need code nm str) : FinMono (gul := gul) env code nm str :=
   ⟨h.1, fun O st trace subj fuel hO => h.2 O st trace subj fuel (hO.toAt fuel 0)⟩
 
 /-! ## 3. The compiled program and its oracle -/
