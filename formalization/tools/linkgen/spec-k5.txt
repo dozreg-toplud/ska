@@ -14,14 +14,14 @@
               subj='C {fol} (C {j} (C {row:s6/bake-need/$/^0/$} (C kk (C {imm} (C {row:s6/bake-need/$} (C (C {ned} kw) {ctx}))))))')),
 # the loop calls `+need-fits` at `%none` and `%this` too, where `simp` has opened the encoder: the link at those
 # two nouns, written out (`hfn`, `hft`)
-'s6/bake-need/$/^0/$': dict(model='bakeGo', call='bakeGo ned k imm', partial=True, extra=['bakeTest', 'So.hed', 'So.tel', 'consNeed'],
+'s6/bake-need/$/^0/$': dict(model='bakeGo', call='bakeGo ned k imm', partial=True, rounds=100, extra=['bakeTest', 'So.hed', 'So.tel', 'consNeed'],
     pre=['have hfn : ∀ (som gul : Noun) (tr : Trace), minkR lib gul tr (C (st.env «s6/need-fits/$».row.f) (C (C (C (A 1701736302) (A 0)) som) ctx)) (st.env «s6/need-fits/$».row.f) = some (Tone.zero (A 0)) := fun som gul tr => by',
          '  rw [need_fits_fol]; exact «s6/need-fits».l2 lib (by den_fit) Need.none som true (by simp [needFits]) gul tr',
          'have hft : ∀ (r : Nat) (som gul : Noun) (tr : Trace), minkR lib gul tr (C (st.env «s6/need-fits/$».row.f) (C (C (C (A 1936287860) (A r)) som) ctx)) (st.env «s6/need-fits/$».row.f) = some (Tone.zero (A 0)) := fun r som gul tr => by',
          '  rw [need_fits_fol]; exact «s6/need-fits».l2 lib (by den_fit) (Need.this r) som true (by simp [needFits]) gul tr',
          'simp only [need_fits_fol] at hfn hft'],
     # the model's hypotheses after a test of the run (`Ca.all`, a `%void` sock): the binds are taken apart again
-    alts=['((simp_all only [needFits, bakeAll, knownData, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Prod.exists, ↓reduceIte, Bool.false_eq_true, reduceCtorEq, true_and, and_true, exists_eq_left, exists_eq_right, exists_and_left]) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))']),
+    alts=['((simp_all only [needFits, bakeAll.eq_1, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Prod.exists, ↓reduceIte, Bool.false_eq_true, reduceCtorEq, true_and, and_true, exists_eq_left, exists_eq_right, exists_and_left]) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))']),
 # `+nomm-size` (Hoon line 3299): the trap, model `Total.nommSizeGo` (lemmas/Total/Inlined.lean), its gate derived
 's6/nomm-size/$/^0/$': dict(model='Total.nommSizeGo', call='Total.nommSizeGo nomm n', imports=['lemmas.Total.Inlined'],
     extra=['Total.inlineMax'], pre=['try (simp only [Total.inlineMax] at *)'],
@@ -33,7 +33,6 @@
 # pair the Hoon calls ITSELF on `[%both r-ned ned]` where the model calls `kernBoth` (inlined): layer one again;
 # `re` and `+cons-need` inlined; `+lax-whole` a callee of the table
 's6/comp/$/kern-need/$/^0/$': dict(door=True, model='kernLoop', call='kernLoop r ned ops', inline=['re'], extra=['kernBoth'],
-    rounds=6,
     trap=dict(of='s6/comp/$/kern-need/$', res='(list pole)', vars=[('ops', '(list pole)'), ('r', '@uvre'), ('ned', 'need')],
               subj='C {fol} (C {ops} (C {row:s6/comp/$/kern-need/$} (C (C {r} {ned}) {door})))'),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
