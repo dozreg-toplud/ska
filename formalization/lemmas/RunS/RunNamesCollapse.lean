@@ -46,7 +46,7 @@ theorem Quiet.atCollapseGateS {r o oL : Nat} {sur : Sure LS} {s s' : GenSf TM} (
     exact fa
   | some sp =>
     obtain ⟨n, ned', hn, hreg', hs'⟩ := collapseGateS_soft hg hp hok hnd (fun z hz => (hsreg z hz).1)
-    exact Quiet.ask hok hn hrlt hs' hx hxr (fun hm => (hreg' x hm).elim hxs (fun h2 => by omega)) h
+    exact Quiet.ask hok hn hrlt hrc hs' hx hxr (fun hm => (hreg' x hm).elim hxs (fun h2 => by omega)) h
 
 /-- The gate of `+collapse-lazy-atom` at the head `[[%this r] lok]`, at the block handed back, keeps a register
 that is quiet at ANY block and is not `r`: the ops of the gate go in front of the block and name `r` and new

@@ -210,7 +210,8 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
 changed. -/
 theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo) (hpro : pro < s1.g.re)
     (region : List Nat) (houts : HoonMap.get s1.soft out = none)
-    (houtb : ∀ b2, HoonMap.get s1.g.blocks out = some b2 → b2.par = []) :
+    (houtb : ∀ b2, HoonMap.get s1.g.blocks out = some b2 → b2.par = [])
+    (hpc : HoonMap.get s1.g.cond pro = none) :
     CallExt s1 (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩) region := by
   have ok3 : StOK (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩) := by
     refine StOK_emit (StOK_re (StOK_re hok)) _ ?_ ?_ ?_
@@ -228,7 +229,9 @@ theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1
   exact
     { ok := ok3
       shape := fun hS => (BlkShape.same (s' := reS (reS s1)) hS rfl).emitHop (StOK_re (StOK_re hok)).toLab _ rfl
-        hout houtb
+        hout houtb (hp := fun d hd => by
+          have hd' : d = pro := by simpa [opDsts, Opt.aliasDst] using hd
+          rw [hd']; exact hpc)
       bo_le := Nat.le_succ _
       re_le := by show s1.g.re ≤ s1.g.re + 1 + 1; omega
       frame := fun o ho => by
@@ -273,7 +276,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hout : out < s1.g.bo := unpM_lt hok (by rw [hbt]; rfl)
   have hpro : pro < s1.g.re := hG.regs pro (by rw [lazyRegs_ofSure]; simp [flattenNeed])
   have hpc : HoonMap.get s1.g.cond pro = none := hG.ncond pro (by rw [lazyRegs_ofSure]; simp [flattenNeed])
-  have X0 := nok_ext hok out pro hout hpro region hG.th_soft (par_nil_of_unp hG.th_blk)
+  have X0 := nok_ext hok out pro hout hpro region hG.th_soft (par_nil_of_unp hG.th_blk) hpc
   obtain ⟨s3, hs3⟩ : ∃ s3 : GenSf TM, s3 =
       emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩ := ⟨_, rfl⟩
   rw [← hs3] at h4 X0

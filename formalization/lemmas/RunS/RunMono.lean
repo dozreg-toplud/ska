@@ -878,37 +878,53 @@ theorem MonoExt.noPar {s s' : GenSf TM} (X : MonoExt s s') {o : Nat} (ho : o < s
 /-- The last two blocks of a step of `+mono-try-call`: the block that takes the cell apart and hops to the block
 of the head, and the block that tests for a cell. -/
 theorem mono_tail_shape {sH : GenSf TM} (hok : StOK sH) (hS : BlkShape sH) (body : List Pole) {oh fail : Nat}
-    (r : Nat) (hoh : oh < sH.g.bo) (hfl : fail < sH.g.bo) (hpo : NoPar sH oh) (hpf : NoPar sH fail) :
+    (r : Nat) (hoh : oh < sH.g.bo) (hfl : fail < sH.g.bo) (hpo : NoPar sH oh) (hpf : NoPar sH fail)
+    (hc : BodyCel sH body) (hp : NoPx sH.g.cond (opDsts body)) :
     BlkShape (emitS (emitS sH ⟨[], body, Termin.hop (jmp0 oh)⟩)
       ⟨[], [], Termin.clq r (jmp0 sH.g.bo) (jmp0 fail)⟩) := by
-  have h1 : BlkShape (emitS sH ⟨[], body, Termin.hop (jmp0 oh)⟩) := hS.emitHop hok.toLab body rfl hoh hpo
+  have h1 : BlkShape (emitS sH ⟨[], body, Termin.hop (jmp0 oh)⟩) := hS.emitHop hok.toLab body rfl hoh hpo hc hp
   have L1 : Lab (emitS sH ⟨[], body, Termin.hop (jmp0 oh)⟩) :=
     hok.toLab.emitS (fun t ht => by simp only [finTargets, jmp0, List.mem_singleton] at ht; subst ht; exact hoh)
   exact h1.emitTwo L1 [] (Termin.clq r (jmp0 sH.g.bo) (jmp0 fail)) (z := jmp0 sH.g.bo) (o := jmp0 fail) rfl rfl rfl
     (by show sH.g.bo < sH.g.bo + 1; omega) (by show fail < sH.g.bo + 1; omega)
     (NoPar.self sH _ rfl) (hpf.emitS hfl _)
 
+/-- A need that `+mono-try-call` takes apart with a `%hed` and a `%tal` (track W, 2026-12-23). -/
+def SplitsNeed : Need → Prop
+  | Need.pair _ _ => True
+  | Need.both _ _ _ => True
+  | _ => False
+
 /-- **`+mono-try-call` keeps the shape of the blocks** when `o` and `fail` are no blocks with parameters: every
-block it writes has no parameters and jumps without arguments, to `o`, to `fail`, or to a block of its own. -/
+block it writes has no parameters and jumps without arguments, to `o`, to `fail`, or to a block of its own.
+
+Since 2026-12-23 (track W, the field `cel` of `BlkShape`): a block that takes a register apart is a body of
+`+mono-try-call` (`MonoBody`), which the field allows in a state with the mark of a call by subject (`BySub`).
+So the need is a pair or a `%both` only in a state with the mark, and the loop keeps the mark. -/
 theorem mono_loop_shape (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) (o' : Nat),
     liftS (monoTryLoop fail ned r o) s = some (o', s') → StOK s →
     (HoonMap.get s.soft o = none ∧ HoonMap.get s.soft fail = none) → r < s.g.re →
     (∀ k ∈ flattenNeed ned, k < s.g.re) → (∀ k ∈ flattenNeed ned, HoonMap.get s.g.cond k = none) →
-    o < s.g.bo → fail < s.g.bo → NoPar s o → NoPar s fail → BlkShape s → BlkShape s'
-  | Need.none, r, o, s, s', o', hrun, _, _, _, _, _, _, _, _, _, hS => by
+    o < s.g.bo → fail < s.g.bo → NoPar s o → NoPar s fail → BlkShape s → (SplitsNeed ned → BySub s) →
+    BlkShape s' ∧ (BySub s → BySub s')
+  | Need.none, r, o, s, s', o', hrun, _, _, _, _, _, _, _, _, _, hS, _ => by
     have h' : some (o, s) = some (o', s') := hrun
     cases h'
-    exact hS
-  | Need.lax _ _ _ _, r, o, s, s', o', hrun, _, _, _, _, _, _, _, _, _, _ => by
+    exact ⟨hS, id⟩
+  | Need.lax _ _ _ _, r, o, s, s', o', hrun, _, _, _, _, _, _, _, _, _, _, _ => by
     simp [monoTryLoop, liftS, crashM] at hrun
-  | Need.this rn, r, o, s, s', o', hrun, hok, _, _, _, _, ho, _, hpo, _, hS => by
+  | Need.this rn, r, o, s, s', o', hrun, hok, _, _, _, hcn, ho, _, hpo, _, hS, _ => by
     by_cases hrn : r = rn
     · simp [monoTryLoop, hrn, liftS, crashM] at hrun
     · have hrun' : liftS (emit ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩) s = some (o', s') := by
         simpa [monoTryLoop, hrn] using hrun
       cases (emit_eq s _ hok.nodrop).symm.trans hrun'
-      exact hS.emitHop hok.toLab _ rfl ho hpo
-  | Need.pair h t, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcn, ho, hfl, hpo, hpf, hS => by
+      exact ⟨hS.emitHop hok.toLab _ rfl ho hpo (hp := fun d hd => by
+          have e : d = rn := by simpa [opDsts, Opt.aliasDst] using hd
+          rw [e]; exact hcn rn (by simp [flattenNeed])),
+        fun hb => hb.emitS (fun o b h0 => (hok.toLab o b h0).1) _⟩
+  | Need.pair h t, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcn, ho, hfl, hpo, hpf, hS, hmk => by
+    have hbs : BySub s := hmk trivial
     haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     unfold monoTryLoop at hrun
     obtain ⟨rt, s1, h1, hrun⟩ := liftS_bind_some hrun
@@ -929,8 +945,9 @@ theorem mono_loop_shape (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenS
       fun k hk => hcn k (by simp [flattenNeed, hk])
     obtain ⟨⟨Xt, _⟩, Dt, _⟩ := mono_loopU fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       aT1 aT2 aT3 ho hfl
-    have hST : BlkShape sT := mono_loop_shape fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
-      aT1 aT2 aT3 ho hfl hpo hpf (hS.same rfl)
+    obtain ⟨hST, bT⟩ := mono_loop_shape fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
+      aT1 aT2 aT3 ho hfl hpo hpf (hS.same rfl) (fun _ => hbs.same rfl)
+    have hbsT : BySub sT := bT (hbs.same rfl)
     have hreT : s.g.re + 2 ≤ sT.g.re := Xt.re_le
     have hboT : s.g.bo ≤ sT.g.bo := Xt.bo_le
     have hcT : sT.g.cond = s.g.cond := Xt.cond
@@ -955,8 +972,9 @@ theorem mono_loop_shape (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenS
       fun k hk => by rw [hcT]; exact hcn k (by simp [flattenNeed, hk])
     have hflT : fail < sT.g.bo := by omega
     obtain ⟨⟨Xh, _⟩, Dh, _⟩ := mono_loopU fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok ⟨hsot, hsfT⟩ aH1 aH2 aH3 hot hflT
-    have hSH : BlkShape sH := mono_loop_shape fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok ⟨hsot, hsfT⟩ aH1 aH2 aH3
-      hot hflT hpoT hpfT hST
+    obtain ⟨hSH, bH⟩ := mono_loop_shape fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok ⟨hsot, hsfT⟩ aH1 aH2 aH3
+      hot hflT hpoT hpfT hST (fun _ => hbsT)
+    have hbsH : BySub sH := bH hbsT
     have hreH : sT.g.re ≤ sH.g.re := Xh.re_le
     have hboH : sT.g.bo ≤ sH.g.bo := Xh.bo_le
     have hoh : oh < sH.g.bo := by
@@ -981,8 +999,17 @@ theorem mono_loop_shape (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenS
       (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; omega)
       (by intro x hx; simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx; omega)
     cases (emit_eq _ _ XS.ok.nodrop).symm.trans hrun
-    exact mono_tail_shape Xh.ok hSH _ r hoh (by omega) hpoH hpfH
-  | Need.both rn h t, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcn, ho, hfl, hpo, hpf, hS => by
+    exact ⟨mono_tail_shape Xh.ok hSH _ r hoh (by omega) hpoH hpfH
+        (BodyCel.ofMono ⟨r, s.g.re + 1, s.g.re, by omega, by omega, by omega, Or.inl rfl⟩ hbsH)
+        (by
+          rw [Xh.cond, hcT]
+          exact noPx_ge hok.cond (fun d hd => by
+            simp [opDsts, Opt.aliasDst] at hd
+            omega)),
+      fun _ => (hbsH.emitS (fun o b h0 => (Xh.ok.toLab o b h0).1) _).emitS
+        (fun o b h0 => (XS.ok.toLab o b h0).1) _⟩
+  | Need.both rn h t, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcn, ho, hfl, hpo, hpf, hS, hmk => by
+    have hbs : BySub s := hmk trivial
     haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     unfold monoTryLoop at hrun
     obtain ⟨rt, s1, h1, hrun⟩ := liftS_bind_some hrun
@@ -1004,8 +1031,9 @@ theorem mono_loop_shape (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenS
       fun k hk => hcn k (by simp [flattenNeed, hk])
     obtain ⟨⟨Xt, _⟩, Dt, _⟩ := mono_loopU fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       aT1 aT2 aT3 ho hfl
-    have hST : BlkShape sT := mono_loop_shape fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
-      aT1 aT2 aT3 ho hfl hpo hpf (hS.same rfl)
+    obtain ⟨hST, bT⟩ := mono_loop_shape fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
+      aT1 aT2 aT3 ho hfl hpo hpf (hS.same rfl) (fun _ => hbs.same rfl)
+    have hbsT : BySub sT := bT (hbs.same rfl)
     have hreT : s.g.re + 2 ≤ sT.g.re := Xt.re_le
     have hboT : s.g.bo ≤ sT.g.bo := Xt.bo_le
     have hcT : sT.g.cond = s.g.cond := Xt.cond
@@ -1030,8 +1058,9 @@ theorem mono_loop_shape (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenS
       fun k hk => by rw [hcT]; exact hcn k (by simp [flattenNeed, hk])
     have hflT : fail < sT.g.bo := by omega
     obtain ⟨⟨Xh, _⟩, Dh, _⟩ := mono_loopU fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok ⟨hsot, hsfT⟩ aH1 aH2 aH3 hot hflT
-    have hSH : BlkShape sH := mono_loop_shape fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok ⟨hsot, hsfT⟩ aH1 aH2 aH3
-      hot hflT hpoT hpfT hST
+    obtain ⟨hSH, bH⟩ := mono_loop_shape fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok ⟨hsot, hsfT⟩ aH1 aH2 aH3
+      hot hflT hpoT hpfT hST (fun _ => hbsT)
+    have hbsH : BySub sH := bH hbsT
     have hreH : sT.g.re ≤ sH.g.re := Xh.re_le
     have hboH : sT.g.bo ≤ sH.g.bo := Xh.bo_le
     have hoh : oh < sH.g.bo := by
@@ -1060,7 +1089,19 @@ theorem mono_loop_shape (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenS
       (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; omega)
       (by intro x hx; simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx; omega)
     cases (emit_eq _ _ XS.ok.nodrop).symm.trans hrun
-    exact mono_tail_shape Xh.ok hSH _ r hoh (by omega) hpoH hpfH
+    exact ⟨mono_tail_shape Xh.ok hSH _ r hoh (by omega) hpoH hpfH
+        (BodyCel.ofMono ⟨r, s.g.re + 1, s.g.re, by omega, by omega, by omega,
+          Or.inr ⟨rn, fun e => hrn e.symm, rfl⟩⟩ hbsH)
+        (by
+          rw [Xh.cond, hcT]
+          intro d hd
+          have hd' : d = s.g.re + 1 ∨ d = s.g.re ∨ d = rn := by simpa [opDsts, Opt.aliasDst] using hd
+          rcases hd' with e | e | e
+          · rw [e]; exact cond_none_of_ge hok (by omega)
+          · rw [e]; exact cond_none_of_ge hok (Nat.le_refl _)
+          · rw [e]; exact hcn rn (by simp [flattenNeed])),
+      fun _ => (hbsH.emitS (fun o b h0 => (Xh.ok.toLab o b h0).1) _).emitS
+        (fun o b h0 => (XS.ok.toLab o b h0).1) _⟩
 
 /-- The frame of the edges across the last two blocks of a step of `+mono-try-call` (Fable 5.2, run 34): the
 block that takes the cell apart and hops to the block of the head, and the block that tests for a cell. -/

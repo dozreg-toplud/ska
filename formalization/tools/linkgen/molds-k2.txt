@@ -22,3 +22,6 @@
 # `^+  e` of `+ent-ne` (a face of the sample): the generator takes the word for a mold.  RIGHT ONLY for an arm whose
 # `e` is a `lazy-ent` (`+laze-ent-ne` also says `^+  e`, of a `laze-ent`: there the statement does not type)
 'e': dict(type='LazyEnt S', enc='(lazyEntNoun {})', simp=['lazyEntNoun_mk', 'sureNoun_eq'], imports=['lemmas.Link.Mold.Lazy']),
+# ONE TRY of the bell-keyed set and jug at the instance `FinMap` (first arm: `+reverse-bell-graph`)
+'(set bell)': dict(type='FinMap Bell Unit', enc='(FinMap.setNoun {})', simp=['FinMap.setNoun'], imports=['lemmas.Compiler.TreapKey']),
+'(jug bell bell)': dict(type='FinMap Bell (FinMap Bell Unit)', enc='(FinMap.toNoun FinMap.setNoun {})', simp=['FinMap.toNoun'], imports=['lemmas.Compiler.TreapKey']),
