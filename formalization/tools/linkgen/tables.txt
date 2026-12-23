@@ -12,7 +12,9 @@ Shp alone | s6/meet-sure/$ s6/lax-out/$ | s6/meet-sure/$ s6/lax-out/$
 Sock alone | s6/sure-at/$ s6/need-soft/$ | s6/sure-at/$ s6/need-soft/$
 Cape alone | s8/msg-ca/$ s8/cape-size/$+ | s8/msg-ca/$ s8/cape-size/$
 # a trap outside the door with a total model, derived from the Hoon, and its gate (no entry: derived)
-Regs alone | s6/need-ord-regs/$/^0/$ s6/need-ord-regs/$ | s6/need-ord-regs/$/^0/$ s6/need-ord-regs/$
+# `+msg-need-ord` and `+msg-need-ord-fix-aware` (track L2M's entries) on the link of `+need-ord-regs`, their callee:
+# one table (a callee's theorem is used only inside its file); `+uni-need-ord` is proved here again for the same reason
+Regs alone | s6/need-ord-regs/$/^0/$ s6/need-ord-regs/$ s6/uni-need-ord/$+ s6/msg-need-ord/$+ s6/msg-need-ord-fix-aware/$+ | s6/need-ord-regs/$/^0/$ s6/need-ord-regs/$ s6/uni-need-ord/$ s6/msg-need-ord/$ s6/msg-need-ord-fix-aware/$
 # helper k2's molds `nomm`, `bell`, `*` (molds-k2.txt, spec-k2.txt)
 Safe alone | s8/safe-nomm/$ s8/safe-fol-fol/$ | s8/safe-nomm/$ s8/safe-fol-fol/$
 Val alone | s4/validate-cape/$+ s4/validate-bell/$ | s4/validate-cape/$ s4/validate-bell/$
