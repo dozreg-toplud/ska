@@ -39,6 +39,8 @@ open Formalization.Tarjan Formalization.Hoon
 
 variable {M : Type → Type → Type} [Treap M] {H : Type}
 
+variable {gul : Noun}
+
 /-- `+compile-unary` of the instance leaves `mono.cache` as it is. -/
 theorem unaryArmX_mono_eq {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M TM (CRX M)} {scc : M Bell Unit}
     {func : Bell} {fU : UnaFuel M Regs} {h : H}
@@ -62,12 +64,12 @@ theorem sccArmX_mono_eq {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M TM (CRX
 /-- **`+compile-unary` of the instance as a run, with the straight it hands back**: `unaryArmX_run`, and the
 straight is `MonoOK` of the nomm of `func` in the code table, at the needs of the run's cache. -/
 theorem unaryArmX_runM {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M TM (CRX M)}
-    {scc : M Bell Unit} {func : Bell} {fU : UnaFuel M Regs} (hP : QRet.InvP L j) (hS : SccsOK L.code c.sccs)
+    {scc : M Bell Unit} {func : Bell} {fU : UnaFuel M Regs} (hP : QRet.InvP (gul := gul) L j) (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hfc : (Treap.get L.code func).isSome = true) (hinl : InlInv L j c.rest.inl)
     (hn : NaryOK (Treap.tap c.nary)) (hw : WholeX L.code c.nary) (hc0 : Drv.CacheOK (cacheOf c))
     (hd : SureDom (cacheOf c))
-    (hr0 : ∀ b sur, Drv.get (cacheOf c).sure b = some sur → Drv.SureReadAt (realOf L.code) b sur) {h : H}
+    (hr0 : ∀ b sur, Drv.get (cacheOf c).sure b = some sur → Drv.SureReadAt (gul := gul) (realOf L.code) b sur) {h : H}
     {u : (Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM (CRX M)}
     (hu : unaryArmX sccFuelX fU func scc L j h c = some u) :
     ∃ l cf, RunAt L j (cacheOf c) l cf ∧
@@ -76,7 +78,7 @@ theorem unaryArmX_runM {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M TM (CRX 
       (∀ x s, Drv.get (cacheOf u.2).nary x = some s → Drv.get (cacheOf c).nary x = some s ∨
         ((∃ so ∈ l, x ∈ so.1) ∧ Drv.get cf.nary x = some s ∧
           Drv.get (cacheOf u.2).sure x = Drv.get cf.sure x)) ∧
-      ∃ nm, realOf L.code func = some nm ∧ RunSpec.MonoOK (Drv.tabNeed cf) (realOf L.code) nm u.1.1 := by
+      ∃ nm, realOf L.code func = some nm ∧ RunSpec.MonoOK (gul := gul) (Drv.tabNeed cf) (realOf L.code) nm u.1.1 := by
   have hI := hP.invK.invB
   have hcov := hP.cover
   have hin := hP.callsIn
@@ -151,8 +153,8 @@ at the needs of the run's cache. -/
 theorem stepRunM {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {RG : Regs → Prop}
     (opt : Straight TM → Option (Straight TM))
     {st : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXW (M := M) (H := H) libT RG st)
-    (hP : QRet.InvP st.long st.jets)
-    (hRd : ∀ b sur, Drv.get (cacheOf st.cache).sure b = some sur → Drv.SureReadAt (realOf st.long.code) b sur)
+    (hP : QRet.InvP (gul := gul) st.long st.jets)
+    (hRd : ∀ b sur, Drv.get (cacheOf st.cache).sure b = some sur → Drv.SureReadAt (gul := gul) (realOf st.long.code) b sur)
     {b : Bell} {m : Bool}
     {p : Straight TM × CSt M TM (JX M Regs) H (CRX M)} (h : compileStepF A opt st b m = some p) :
     p.2.long = st.long ∧ p.2.jets = st.jets ∧
@@ -167,7 +169,7 @@ theorem stepRunM {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {RG : R
             Drv.get (cacheOf p.2.cache).sure x = Drv.get cf.sure x)) ∧
         ∀ x s, Treap.get p.2.cache.mono x = some s → Treap.get st.cache.mono x = some s ∨
           ∃ nm, realOf st.long.code x = some nm ∧
-            RunSpec.MonoOK (Drv.tabNeed cf) (realOf st.long.code) nm s) := by
+            RunSpec.MonoOK (gul := gul) (Drv.tabNeed cf) (realOf st.long.code) nm s) := by
   have hb := step_code hA hI.inv.inv h
   have hbs : (Treap.get st.long.code b).isSome = true := by
     obtain ⟨e, he⟩ := hb
@@ -192,7 +194,7 @@ theorem stepRunM {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {RG : R
             Drv.get (cacheOf p0.2).sure x = Drv.get cf.sure x)) ∧
         ∀ x s, Treap.get p0.2.mono x = some s → Treap.get st.cache.mono x = some s ∨
           ∃ nm, realOf st.long.code x = some nm ∧
-            RunSpec.MonoOK (Drv.tabNeed cf) (realOf st.long.code) nm s)
+            RunSpec.MonoOK (gul := gul) (Drv.tabNeed cf) (realOf st.long.code) nm s)
   cases m with
   | true =>
     simp only [if_true] at hp0
@@ -242,12 +244,12 @@ of `pokeRunI`: `InvP` of the state behind, and (SURE-READ) of `sure.cache` befor
 behind. -/
 theorem pokeRunM (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
     (hrf : env.registerFast = registerFastN) (st : CSt M TM (JX M Regs) H (CRX M)) (o : Ovum) (p : Prod TM)
-    (st' : CSt M TM (JX M Regs) H (CRX M)) (hI : QRet.InvM libT st)
+    (st' : CSt M TM (JX M Regs) H (CRX M)) (hI : QRet.InvM (gul := gul) libT st)
     (ho : (∃ b m, o = Ovum.dire b m) ∨ ∃ s f, o = Ovum.full s f)
     (hp : pokeSF (armsI A0 env fold frozen) (optArm passesH) st o = some (p, st'))
-    (hP' : QRet.InvP st'.long st'.jets)
+    (hP' : QRet.InvP (gul := gul) st'.long st'.jets)
     (hRd' : ∀ b sur, Drv.get (cacheOf st.cache).sure b = some sur →
-      Drv.SureReadAt (realOf st'.long.code) b sur) :
+      Drv.SureReadAt (gul := gul) (realOf st'.long.code) b sur) :
     GrowS st.long st.jets st'.long st'.jets ∧
     (∀ b s, Drv.get (cacheOf st.cache).nary b = some s →
       Drv.get (cacheOf st'.cache).nary b = some s ∧
@@ -261,7 +263,7 @@ theorem pokeRunM (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold f
             Drv.get (cacheOf st'.cache).sure b = Drv.get c.sure b)) ∧
         ∀ x s, Treap.get st'.cache.mono x = some s → Treap.get st.cache.mono x = some s ∨
           ∃ nm, realOf st'.long.code x = some nm ∧
-            RunSpec.MonoOK (Drv.tabNeed c) (realOf st'.long.code) nm s) := by
+            RunSpec.MonoOK (gul := gul) (Drv.tabNeed c) (realOf st'.long.code) nm s) := by
   rcases ho with ⟨b, m, rfl⟩ | ⟨s, f, rfl⟩
   · simp only [pokeSF] at hp
     obtain ⟨p1, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp

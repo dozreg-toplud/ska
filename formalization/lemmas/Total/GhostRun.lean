@@ -33,6 +33,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec Formalization.SkaModel.RunSpec.Drv
 open Formalization.Compiler (TreapMap)
 
+variable {gul : Noun}
+
 /-! ## FIN's theorem without `hold`, at an entry the run made -/
 
 /-- **`RunSpec.NaryOK` of an entry that the run made**, at the needs of the cache behind the run: FIN's
@@ -43,15 +45,15 @@ theorem naryOK_of_run_made {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none) (
     (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Drv.Cache}
     {log : List Drv.Ev} (htb : Total.TabOK T) (hls : ListStat T l c0)
     (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
-    (hc0 : Drv.CacheOK c0) (hr0 : Drv.ReadOK T c0)
+    (hc0 : Drv.CacheOK c0) (hr0 : Drv.ReadOK (gul := gul) T c0)
     (h : Drv.compileAll T fuel l c0 [] = some (c, log)) {b : Bell} {nm : Nomm} {s : Straight TM}
     (hg : Drv.get c.nary b = some s) (hnew : Drv.get c0.nary b = Option.none) (hinl : T.inl b = some nm)
     (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b →
-      ∃ sf, Cls (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) T.code false sf none nm)
+      ∃ sf, Cls (gul := gul) (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) b nm pes out.str),
       capeNorm S.cape = true) :
-    RunSpec.NaryOK (Drv.tabNeed c) T.code b nm s := by
+    RunSpec.NaryOK (gul := gul) (Drv.tabNeed c) T.code b nm s := by
   rcases compileAll_src_start h b s hg with ho | ⟨e, he, hk, hb, nm', out, hnm', hm, rfl⟩
   · rw [hnew] at ho
     cases ho
@@ -138,19 +140,19 @@ theorem naryOK_ghost_step {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none) (h
     (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Drv.Cache}
     {log : List Drv.Ev} (htb : Total.TabOK T) (hls : ListStat T l c0)
     (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
-    (hc0 : Drv.CacheOK c0) (hr0 : Drv.ReadOK T c0)
+    (hc0 : Drv.CacheOK c0) (hr0 : Drv.ReadOK (gul := gul) T c0)
     (h : Drv.compileAll T fuel l c0 [] = some (c, log)) {Q : Drv.Tbl (Straight TM)}
     (hsub : ∀ b s, Drv.get c0.nary b = some s → Drv.get Q b = some s)
-    (hQ : ∀ b s nm, Drv.get Q b = some s → T.inl b = some nm → RunSpec.NaryOK (gneed (Drv.get Q)) T.code b nm s)
+    (hQ : ∀ b s nm, Drv.get Q b = some s → T.inl b = some nm → RunSpec.NaryOK (gul := gul) (gneed (Drv.get Q)) T.code b nm s)
     (hsame : NeedSame c.nary (Drv.get Q))
     (hcl : ∀ b nm, Drv.get c0.nary b = Option.none → T.inl b = some nm → ∀ e ∈ log, e.kind = Kind.done → e.b = b →
-      ∃ sf, Cls (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) T.code false sf none nm)
+      ∃ sf, Cls (gul := gul) (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ b nm, Drv.get c0.nary b = Option.none → T.inl b = some nm → ∀ e ∈ log, e.kind = Kind.done → e.b = b →
       ∀ (out : MemOut TM) (pes : Option NeedOrd)
         (S : MemberSteps (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) b nm pes out.str),
         capeNorm S.cape = true) :
     ∀ b s nm, gjoin c.nary Q b = some s → T.inl b = some nm →
-      RunSpec.NaryOK (gneed (gjoin c.nary Q)) T.code b nm s := by
+      RunSpec.NaryOK (gul := gul) (gneed (gjoin c.nary Q)) T.code b nm s := by
   have hkeep := compileAll_keep hhot htb l _ _ c log hls hcov hpart hw hc0 (fun _ h => by cases h)
     (fun _ h => by cases h) h
   intro b s nm hg hinl
