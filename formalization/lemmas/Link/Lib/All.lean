@@ -5,6 +5,7 @@ import lemmas.Link.Lib.Sock
 import lemmas.Link.Lib.ModelFacts
 import lemmas.Link.Lib.In
 import lemmas.Link.Lib.By
+import lemmas.Link.Lib.ModelOpt
 
 /-!
 # The library links of track LIB (the 222 library arms the compiler reaches)
