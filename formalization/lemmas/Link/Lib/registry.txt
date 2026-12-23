@@ -44,3 +44,6 @@ s15/sort | Pill.sort.battery | simp | sortGth_l2
 # the keys (`keySetC m`), `+wyt:by` the number of keys (`(HoonMapKeys.keys m).length`).
 s15/by/key | Pill.by.key.arm | simp | keyBy_l2
 s15/by/wyt | Pill.by.wyt.arm | simp | wytBy_l2
+# Gate-taking, in the shape of `roll_l2` (the gate's own link is a hypothesis), NOT registered, in
+# lemmas/Link/Lib/Higher.lean: `turnT_l2` (total gate), `turnM_l2` (partial gate), `murn_l2`, `spin_l2` (a gate
+# with a state; the model is `Hoon.spinT`, `spinT_mapM` reads it as `List.mapM` in `StateT σ Option`).
