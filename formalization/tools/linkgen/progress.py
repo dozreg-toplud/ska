@@ -128,8 +128,9 @@ def main():
     lib = lambda a: re.match(r's1[0-7]/', a) is not None
     rows = []
     for a, r in arms.items():
-        sp = l2gen.SPEC.get(a + '/$', l2gen.SPEC.get(a, {}))
-        hl = ' '.join(sorted(set(re.findall(r'\((hl\d)', ' '.join(sp.get('hyps', []))))))
+        sp = l2gen.spec_of(a + '/$', r['raws']) if (a + '/$') in r['raws'] else l2gen.SPEC.get(a, {})
+        # `hl1`, `hl2`, `hlib`: a slot of the context is a core of the pill itself (one kind, discharged at the pill)
+        hl = ' '.join(sorted(set(re.findall(r'\((hl\w+)', ' '.join(sp.get('hyps', []))))))
         done = a in l2 and l2[a][2] and okbuild
         nxt = ''
         if not done and not lib(a):
@@ -170,7 +171,7 @@ def main():
             wr = [x for x in rs if x[10] == 'yes']
             print('  COLUMN ONE, the generator WRITES a theorem (header read, molds known, model defined, traps have templates): %d'
                   '   (of them in the layer-two column of a table, i.e. written into a generated file: %d)' % (len(wr), sum(1 for x in wr if x[11])))
-            print('  COLUMN TWO, the script CLOSES (built, standard axioms): %d   (taking hl1/hl2: %d; TAKING THE LINK OF A CALLEE AS A HYPOTHESIS, a named premise: %d%s)' % (
+            print('  COLUMN TWO, the script CLOSES (built, standard axioms): %d   (taking hl1/hl2/hlib: %d; TAKING THE LINK OF A CALLEE AS A HYPOTHESIS, a named premise: %d%s)' % (
                 sum(1 for x in rs if x[5]), sum(1 for x in rs if x[5] and x[8]), len(asm), (' ' + ' '.join(asm)) if asm else ''))
             bad2 = [x[0] for x in rs if x[5] and x[10] != 'yes']
             if bad2: print('  !! closed but not counted in column one (the count of column one is too strict there): ' + ' '.join(bad2))

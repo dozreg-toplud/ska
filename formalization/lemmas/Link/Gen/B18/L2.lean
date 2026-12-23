@@ -30,7 +30,8 @@ namespace Gen.B18
 
 open Nock SkaModel SkaModel.Comp Compiler
 
-variable {S : Type} [HoonSet S]
+/-- The set type of the look sets: the instance `LS`. -/
+abbrev S : Type := LS
 
 theorem row4_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row4/».row.k x) :
     minkR lib gul t x fol4 = nommG lib gul t x «row4/».nomm :=

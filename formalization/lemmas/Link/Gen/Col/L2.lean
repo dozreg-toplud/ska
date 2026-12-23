@@ -30,7 +30,8 @@ namespace Gen.Col
 
 open Nock SkaModel SkaModel.Comp Compiler
 
-variable {S : Type} [HoonSet S]
+/-- The set type of the look sets: the instance `LS`. -/
+abbrev S : Type := LS
 
 theorem fol0_fold : (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 2866047) (C (A 0) (A 31)))) Pill.nhbb4dccd22cce)) (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 14)))) (C (C (A 0) (A 2)) Pill.nh13df42ae7c39))))) = fol0 := rfl
 theorem fol2_fold : (C (A 8) (C (C (A 1) (C (A 1701736302) (A 0))) (C (A 8) (C (C (A 1) (C (A 7) (C (C (A 0) (A 1)) x59))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) = fol2 := rfl
