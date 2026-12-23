@@ -145,6 +145,7 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
       exact (noE hy).elim
     lax := P.lax
     norm := P.norm
+    normB := P.normB
     keys := P.keys
     lab_new := fun x hx sp hsp => (P.lab_new x hx sp hsp).imp id (fun ⟨e, he, _⟩ => (noE he).elim) }
 
@@ -249,7 +250,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     (hPr : ∀ r ∈ flattenNeed surP.ned, s1.g.re ≤ r ∧ r < s3.g.re) (hPn : (flattenNeed surP.ned).Nodup)
     (hPc : ∀ r ∈ flattenNeed surP.ned, HoonMap.get s3.g.cond r = none)
     (hPo : ∀ r ∈ flattenNeed surP.ned, NoDef s3 r)
-    (hPnorm : NoPNN surP.ned) (hPlax : laxIn false surP.ned = true)
+    (hPnorm : NoPNN surP.ned) (hPlax : laxIn false surP.ned = true) (hPnormB : NoBNN surP.ned)
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, thA⟩ : CMS TM (NextL LS))
       else rq (CGoalL.next (ofSure Sure.bunt) thA) region) s3 = some (nexFol0, s4))
@@ -307,7 +308,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
           some (⟨ofSure Sure.bunt, thA⟩, s3) from rfl), if_pos rfl]
         exact h4
       obtain ⟨a, b, c, d⟩ := zero_next (gul := gul) hE hpre env code 1 (ofSure Sure.bunt) thA region s3 s4 nexFol0 hz hp3 X.ok
-        hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl)
+        hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl trivial)
       refine ⟨Nomm.n0 1, a, b, c, d, ?_⟩
       intro σ w subj rs' fc n s5' nf R5 hW hN hRA hO hFq hfol hR hSq
       have hz1 : nommA libT gul ans 1 w.trace subj (Nomm.n0 1) = some (Tone.zero subj) :=
@@ -330,7 +331,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
         exact hE'
     · rw [if_neg hsf] at h4
       obtain ⟨a, b, c, d⟩ := hq (ofSure Sure.bunt) thA region s3 s4 nexFol0 h4 hp3 X.ok hG3 (Ents.ofSure E s3 _)
-        (StatPre.of_sure trivial rfl)
+        (StatPre.of_sure trivial rfl trivial)
       refine ⟨q, a, b, c, d, ?_⟩
       intro σ w subj rs' fc n s5' nf R5 hW hN hRA hO hFq hfol hR hSq
       obtain ⟨f', hE0⟩ := R5 w subj rs' n fc hW hN hRA (fun e he => by cases he) hO hFq hR hSq
@@ -353,7 +354,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN (gul := gul) hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
   obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail (gul := gul) env code hpre hE rp p hp region hlt1 X (surQ := Sure.bunt) (surP := surP)
-    (fun r hr => by cases hr) hPr hPn hPc hPo (fun r _ hr' => by cases hr') hPnorm hPlax PQ gQ hride hp5 h6 h7
+    (fun r hr => by cases hr) hPr hPn hPc hPo (fun r _ hr' => by cases hr') hPnorm hPlax hPnormB PQ gQ hride hp5 h6 h7
     (fun h => ⟨rfl, hAl h⟩) hAo hAo' hC3
   refine ⟨hpb, PP, gb, ?_⟩
   intro σ w subj rs n f hW hN hRA hO hFp hFq hfol hRp hRq hrq hS
@@ -504,7 +505,7 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
       fun _ _ h => Or.inl h, fun _ _ => rfl, Owns.refl _, fun h => h⟩
   obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail (gul := gul) env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X hps hG.th_args hG.th_blk
     hG.th_soft (surP := Sure.bunt) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr)
-    (fun r hr => by cases hr) trivial rfl
+    (fun r hr => by cases hr) trivial rfl trivial
     h4 h5 h6 h7 (fun _ => rfl) (fun _ h => Bool.noConfusion (show true = false from h))
     (fun h => Own.of_ge hok h) (fun hs => ChainN.refl hs)
   refine ⟨hpb, (PP laz.sure th (Jmps.refl _ _) (Defs.refl _ _) (fun _ => rfl) (EJ.refl hok.elt _)

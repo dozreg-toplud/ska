@@ -9,7 +9,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 The poke model of `lemmas/Total` answers with `optArm passesH` of the straight in the cache
 (`lemmas/Total/PokeFuel.lean`, `OptPasses.lean`): the fuelled driver `Opt.optimizeF` at the passes
-`passesH sfuel = ⟨aliasM (headD 0), trimTraceHints, TotOpt.Opt.switchChains sfuel⟩` on treaps.  The old
+`passesH sfuel = ⟨aliasM pickH, trimTraceHints, TotOpt.Opt.switchChains sfuel⟩` on treaps.  The old
 preservation theorem `Opt.optimize_keeps_plain` (`lemmas/Ska/OptAliasPlainDriver.lean`) is about
 `⟨aliasM pick, trimTraceHints, Opt.switchChains sfuel⟩` for any `pick` that picks a member of its list.
 
@@ -78,9 +78,10 @@ theorem optArm_need {Ps : Nat → Passes Map} {s s' : Straight Map} (h : Total.o
 
 end Gen
 
-/-- **The passes of the poke model are the passes of the old preservation theorem**, at the pick `headD 0`. -/
+/-- **The passes of the poke model are the passes of the old preservation theorem**, at the pick `Total.pickH` (the root of the set's
+treap, `lemmas/Total/OptPick.lean`). -/
 theorem passesH_eq (sf : Nat) :
-    Total.passesH sf = ⟨aliasM (fun l => l.headD 0), trimTraceHints, switchChains sf⟩ := by
+    Total.passesH sf = ⟨aliasM Total.pickH, trimTraceHints, switchChains sf⟩ := by
   unfold Total.passesH
   congr 1
   funext bl
@@ -95,7 +96,7 @@ theorem headD_mem (l : List Nat) (h : l ≠ []) : l.headD 0 ∈ l := by
 theorem optimizeH_keeps {F sf : Nat} {s s' : Straight TM} (hin : OptIn s.blocks)
     (h : Total.optimizeH F sf s = some s') : Keeps s s' := by
   unfold Total.optimizeH at h
-  exact optimize_keeps_plain (P := Total.passesH sf) headD_mem (by rw [passesH_eq]) (by rw [passesH_eq])
+  exact optimize_keeps_plain (P := Total.passesH sf) Total.pickH_mem (by rw [passesH_eq]) (by rw [passesH_eq])
     (by rw [passesH_eq]) (optIn_iff.mp hin) h
 
 /-- **The arm of the poke model keeps the code**: on a straight with `OptIn`, what `optArm passesH` returns has

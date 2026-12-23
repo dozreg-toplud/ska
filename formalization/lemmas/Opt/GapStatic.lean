@@ -264,7 +264,7 @@ def KeepsCacheB (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :
 track's invariant) and `BrU` (`StaticXB`), and `optOK_keeps_brU` runs the driver.  Kept for the proof shape: the
 invariant that replaces `BrU` goes the same way. -/
 theorem keepsCacheB {pk : StX M H → Ovum → Option (Prod TM × StX M H)}
-    (hAl : AliasBrU (Map := TM) (fun l => l.headD 0)) : KeepsCacheB (M := M) (H := H) pk := by
+    (hAl : AliasBrU (Map := TM) Total.pickH) : KeepsCacheB (M := M) (H := H) pk := by
   intro st hI b c c' hm ho
   have hO : Total.OptOK c := by
     rcases hm with hm | hm

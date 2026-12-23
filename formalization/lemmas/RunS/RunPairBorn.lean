@@ -100,7 +100,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         · exact PQ.own.th hc
         · rw [hPl (Nat.lt_of_not_le hc)] at h; cases h), NP.own⟩⟩
   obtain ⟨hp6, PP, EP, gP⟩ := hp lazP nexFol.th region s5 s6 nexSub h6 hp5 PQ.ok hG5 NP.cls
-    (StatPre.of_next NP.norm NP.keys NP.lax)
+    (StatPre.of_next NP.norm NP.keys NP.lax NP.normB)
   have b56 := PP.bo_le
   have r56 := PP.re_le
   -- where the entries and the registers are
@@ -280,6 +280,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
             exact PQ.blk o ho ⟨x, he, p, hp, hb⟩
         lax := TY.2
         norm := TY.1.2
+        normB := copyPost_normB h7 PP.norm PQ.norm PP.normB PQ.normB
         keys := TY.1.1
         lab_new := fun x hx p hp => by
           have hs : (HoonMap.get s6.sofp x.o).isSome = true := by rw [← L.sofp, hp]; rfl

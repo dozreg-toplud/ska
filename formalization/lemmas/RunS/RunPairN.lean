@@ -163,7 +163,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       (HoonMap.get s1.sofp q.o).isSome = true)
     (hAp : ∀ q ∈ entries (A 0) lazP whole, ∀ e ∈ entries (A 0) nexFol.laz whole, q.o = e.o →
       HoonMap.get s5.sofp q.o = none)
-    (hPnorm : NormA lazP) (hPk : KeysOK lazP) (hPlax : laxOK lazP = true)
+    (hPnorm : NormA lazP) (hPk : KeysOK lazP) (hPlax : laxOK lazP = true) (hPnormB : NormB lazP)
     (gPE : Ents E s5 lazP) (gQ : Ents E s5 nexFol.laz)
     (hride : rides env.cod p nexFol.laz = true) (hp5 : pre s5)
     {nexSub : NextL LS} (h6 : rp (CGoalL.next lazP nexFol.th) region s5 = some (nexSub, s6))
@@ -196,7 +196,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   obtain ⟨hp6, PP, EP, gP⟩ := hp lazP nexFol.th region s5 s6 nexSub h6 hp5 PQ.ok hG5 gPE
     ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact hPnorm),
       fun l h => (by rw [List.mem_singleton.1 h]; exact hPk),
-      fun l h => (by rw [List.mem_singleton.1 h]; exact hPlax)⟩
+      fun l h => (by rw [List.mem_singleton.1 h]; exact ⟨hPlax, hPnormB⟩)⟩
   have b56 := PP.bo_le
   have r56 := PP.re_le
   -- where the entries and the registers are
@@ -421,6 +421,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
               exact PQ.blk o ho ⟨x, he, p, hp, Or.inr ⟨c, hc, by rw [← hh]; exact hd⟩⟩
         lax := TY.2
         norm := TY.1.2
+        normB := copyPost_normB h7 PP.norm PQ.norm PP.normB PQ.normB
         keys := TY.1.1
         lab_new := fun x hx p hp => by
           have hs : (HoonMap.get s6.sofp x.o).isSome = true := by rw [← L.sofp, hp]; rfl

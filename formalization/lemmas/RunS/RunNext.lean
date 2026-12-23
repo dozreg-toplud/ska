@@ -494,6 +494,8 @@ structure PostN0 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   lax : laxOK nex.laz = true
   /-- the need handed back holds no pair of two `%none`s, and no two of its entries are at one block ((TAG)) -/
   norm : NormA nex.laz
+  /-- (NORM-B), since 2026-12-23 (Fable 5.2, run 44): the need handed back holds no `%both` of two `%none`s. -/
+  normB : NormB nex.laz
   keys : KeysOK nex.laz
   /-- a soft label of the need handed back names a soft call that the call opened, or one that a soft label of
   the goal's need names -/
