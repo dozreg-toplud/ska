@@ -11,7 +11,7 @@ side condition names the terminator, and `blob_fin` closes it from its opened no
 namespace Formalization
 namespace Link
 
-open Nock SkaModel SkaModel.Comp
+open Nock SkaModel SkaModel.Comp Compiler
 
 theorem putBlob_l2 (lib : Lib) (m : TreapMap Hoon.mugF Blob) (k : Nat) (p : List Nat) (l : List Pole) (fn : Noun)
     (f : Termin) (hf : fn = f.toNoun) (gul : Noun) (tr : Trace) :

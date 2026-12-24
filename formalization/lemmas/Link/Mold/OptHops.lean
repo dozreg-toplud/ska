@@ -94,12 +94,16 @@ theorem hopChainG_eq (bl : TreapMap Hoon.mugF Blob) (rev : TreapMap Hoon.mugF (L
 def hopsStepG (fuel : Nat) (bl : TreapMap Hoon.mugF Blob) (rev : TreapMap Hoon.mugF (List Nat)) (o : Nat)
     (new : TreapMap Hoon.mugF Blob) (saw : S) : Option (TreapMap Hoon.mugF Blob × S) :=
   if o ∈ HoonSet.toList saw then some (new, saw)
-  else (HoonMap.get bl o).bind fun b => hopChainG bl rev o new fuel o b [] saw
+  else
+    match HoonMap.get bl o with
+    | none => none
+    | some b => hopChainG bl rev o new fuel o b [] saw
 
 theorem hopsStepG_eq (fuel : Nat) (bl : TreapMap Hoon.mugF Blob) (rev : TreapMap Hoon.mugF (List Nat))
     (acc : TreapMap Hoon.mugF Blob × S) (o : Nat) : hopsStepT fuel bl rev acc o = hopsStepG fuel bl rev o acc.1 acc.2 := by
   unfold hopsStepT hopsStepG
   simp only [hopChainG_eq]
+  cases HoonMap.get bl o <;> rfl
 
 /-- **`+remove-hops` as the fold of its gate.** -/
 theorem removeHopsT_fold (fuel : Nat) (bl : TreapMap Hoon.mugF Blob) (rev : TreapMap Hoon.mugF (List Nat))

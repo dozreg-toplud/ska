@@ -5,9 +5,9 @@
 's6/comp/$/laze-past-if/$': dict(model='lazePastIf', door=False, partial=True, recursive=False, imports=['lemmas.Link.Mold.LazePastIf', 'lemmas.Link.Mold.LookSet'],
     binders='(bat pay cache : Noun) (env : ShapeEnv) (code : CodeTab) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (s : RSt LS) (laz : Laze S) (nom : Nomm)',
     call='lazePastIf { env with cod := code.nomm } laz nom s', renc='(C (lazeNoun {0}.1) (genShNoun g soft sofp cache {0}.2))', rtype='Laze S × RSt LS',
-    hyps=['(hg : ctx = C bat (C (genShNoun g soft sofp cache s) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_code : slot? 52 pay = some (codeTabNoun code))'],
+    hyps=['(hrun : g.drop = false)', '(hg : ctx = C bat (C (genShNoun g soft sofp cache s) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_code : slot? 52 pay = some (codeTabNoun code))'],
     extra=['genShNoun', 'softFrame', 'genNoun_fold', 'SureO.bunt', 'lazeEntNoun_mk'],
-    open=('subst hg; intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; '
+    open=('subst hg; intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; dsimp only at hrun; subst hrun; '
           'rcases lazePastIf_cases he with ⟨h0, hf, rfl⟩ | ⟨h0, hf, e2, hne, rfl⟩ | ⟨h0, e2, hne, rfl⟩ <;> clear he <;> dsimp only at h0 <;> (try dsimp only at hf) <;> '
           'rcases ls_tests lok with ⟨hs, hln⟩ | ⟨hs, hln⟩ | ⟨hs, x1, l1, r1, hln, hx⟩ | ⟨hs, l1, r1, hln, hx⟩ | ⟨hs, r1, hln, hx⟩ <;> '
           '(first | (exfalso; rw [hs] at h0; exact absurd h0 (by decide)) | skip) <;> '
@@ -41,7 +41,7 @@
     alts=['(l2_rw (hf) (first | rfl | assumption))', '(l2_rw (turnT_l2 lib A A u) (first | rfl | assumption | (intro p hp gul tr; exact hf p gul tr)))'],
     hyps=['(u : Nat → Nat)', '(hf : ∀ (r : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C rb (C (A r) rc)) rb = some (Tone.zero (A (u r))))', '(hl2 : slot? 32767 ctx = some Pill.layer2)']),
 's7/map-regs/$/$': dict(model='renBlob', call='renBlob u ⟨par, body, Termin.bom none⟩', recursive=False, imports=['lemmas.Link.Mold.Op', 'lemmas.Run.Model.Ska.CompUnproxy'],
-    extra=['renBlob', 'renFin', 'Blob.toNoun', 'Termin.toNoun_bom', 'Tag.bom'],
+    extra=['renBlob', 'renFin', 'Blob.toNoun', 'Termin.toNoun_bom', 'Tag.bom', 'unitNoun_l2_none'],
     trap=dict(of='s7/map-regs/$', name='blk', rec=False, res='blob', vars=[('par', '(list @uvre)'), ('body', '(list pole)'), ('tg', '@'), ('l0', '@')],
               fix={'tg': 'Tag.bom', 'l0': '0'},
               subj='C {fol} (C (C {par} (C {body} (C {tg} {l0}))) (C {part:obat} (C (C {part:rb} (C {part:rs} {part:rc})) {ctx})))'),
@@ -79,7 +79,7 @@
 # `+remove-useless-branching` (Hoon 9408): `+rep:by` with one gate (`rubG`, `rub_fold` of
 # lemmas/Link/Mold/OptBranch.lean, where `blob` and `termin` have injective encoders for the two tests).  TABLE:
 # `tabs.sh m`
-'s5/remove-useless-branching/$/^0/$': dict(model='rubG', call='rubG blocks o b changed new', partial=True, imports=['lemmas.Link.Mold.OptBranch'],
+'s5/remove-useless-branching/$/^0/$': dict(model='rubG', call='rubG blocks o b changed new', partial=True, inline=['rubG2'], imports=['lemmas.Link.Mold.OptBranch'],
     trap=dict(of='s5/remove-useless-branching/$', name='blk', rec=False, res='[? (map @uwoo blob)]',
               vars=[('o', '@uwoo'), ('b', 'blob'), ('changed', '?'), ('new', '(map @uwoo blob)'), ('blocks', '(map @uwoo blob)')],
               subj='C {fol} (C (C (C {o} {b}) (C {changed} {new})) (C {row:s5/remove-useless-branching/$} (C {blocks} {ctx})))'),
@@ -110,7 +110,7 @@
                     ('blocks', '(map @uwoo blob)'), ('rev', '(jar @uwoo @uwoo)'), ('topo', '(list @uwoo)')],
               subj='C {fol} (C {segs} (C {bnew} (C {onew} (C {row:s5/remove-hops/$/^0/$} (C (C {o} (C {new} {saw})) (C {row:s5/remove-hops/$} (C (C {blocks} (C {rev} {topo})) {ctx})))))))'),
     extra=['blob_open', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk',
-           'listNoun_eq_nil_any', 'nil_eq_listNoun_any', 'listNoun_eq_one', 'one_eq_listNoun', 'getJaO_l2', 'zing_cons_l2'],
+           'listNoun_eq_nil_any', 'nil_eq_listNoun_any', 'listNoun_eq_one', 'one_eq_listNoun', 'getJaO_l2', 'SkaModel.Opt.getJa', 'zing_cons_l2'],
     alts=['(l2_rw (putBlob_l2 lib) (blob_fin))'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
 's5/remove-hops/$/^0/$': dict(model='hopsStepG', call='hopsStepG fuel blocks rev o new saw', partial=True, imports=['lemmas.Link.Mold.OptHops'],
@@ -132,3 +132,43 @@
 # `+past` (entry of track PS in spec-k3.txt): the tag of the need asked about, `%none` against `Tag.this`, compared as
 # numbers
 's6/comp/$/past/$': dict(extra=['Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+# GLUE OF THE OPTIMIZER, `+optimize-once` (Hoon 9810): the trap of the structural passes (`structG`, stated at `topo = 0 :: tt`,
+# which the bell knows) and the arm (`optOnceG`), lemmas/Link/Mold/OptOnce.lean.  `mid`, `ali`, `tri`, `dea` are functions
+# of the statement with the callees' links as NAMED PREMISES `h_mid` (`+remove-empty-middle`), `h_ali` (`+alias`), `h_tri`
+# (`+trim-trace-hints`), `h_dea` (`+remove-dead-code`).  TABLE: `tabs.sh o`
+'s5/optimize-once/$/^0/$': dict(model='structG', call='structG mid fuel n bl tt rev', partial=True, imports=['lemmas.Link.Mold.OptOnce'],
+    binders='(mid : BlM → Option (Bool × BlM)) (fuel : Nat) (n : Nat) (bl : BlM) (tt : List Nat) (rev : RevM)',
+    trap=dict(of='s5/optimize-once/$', name='struct', res='[[(list @uwoo) (jar @uwoo @uwoo)] (map @uwoo blob)]',
+              vars=[('bl', '(map @uwoo blob)'), ('tt', '(list @uwoo)'), ('rev', '(jar @uwoo @uwoo)'), ('h0', '@')], fix={'h0': '0'},
+              subj='C {fol} (C {rev} (C (C {h0} {tt}) (C {row:s5/optimize-once/$} (C (C nd (C na {bl})) {ctx}))))'),
+    extra=['flag', 'topo_open', 'sy_cons_l2'],
+    pre=['have h_hops := fun (c : Noun) (hc : den st remove_hops_ctxK c) (h2 : slot? 131071 c = some Pill.layer2) (b : BlM) (rv : RevM) (t : List Nat) (r : Bool × BlM) (h : removeHopsT S fuel b rv (0 :: t) = some r) (gul : Noun) (tr : Trace) => «s5/remove-hops».l2 lib hc fuel b rv (0 :: t) h2 r h gul tr',
+         'simp only [topo_open] at h_hops'],
+    alts=['(l2_rw (h_hops) (first | assumption | den_fit! | den_door!))', '(l2_rw (h_mid) (first | assumption))'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)'],
+    assume=['(h_mid : ∀ (b : BlM) (r : Bool × BlM), mid b = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/remove-empty-middle/$} (C (HoonMap.toNoun Blob.toNoun b) ctx)) {row:s5/remove-empty-middle/$} = some (Tone.zero (C (flag r.1) (HoonMap.toNoun Blob.toNoun r.2))))']),
+'s5/optimize-once/$': dict(model='optOnceG', call='optOnceG mid ali tri dea fuel s', partial=True, recursive=False, imports=['lemmas.Link.Mold.OptOnce'],
+    binders='(mid : BlM → Option (Bool × BlM)) (ali : Nat → BlM → RevM → List Nat → Option (Bool × BlM)) (tri : BlM → List Nat → RevM → Option BlM) (dea : BlM → List Nat → Option BlM) (fuel : Nat) (s : Straight (TreapMap Hoon.mugF))',
+    open='intro r he gul tr; obtain ⟨nd, na, bl⟩ := s; obtain ⟨tt, topo, rev, b1, f, b2, bt, bd, c1, b3, c2, b4, c3, b5, h1, h2, h3, h4, h5, h6, h7, h8, rfl⟩ := optOnceG_cases mid ali tri dea fuel he; clear he',
+    extra=['flag', 'topo_open', 'sy_cons_l2', 'sy_l2', 'Straight.toNoun_mk'],
+    alts=['(l2_rw (skim_l2 lib (pn := A) (p := fun o => (HoonMap.get b2 o).isSome)) (first | rfl | (intro x hx gul tr; exact hasBy_l2 lib Blob.toNoun b2 x gul tr)))',
+          '(l2_rw (h_ali) (first | assumption))', '(l2_rw (h_tri) (first | assumption))', '(l2_rw (h_dea) (first | assumption))', '(l2_rw (h_mid) (first | assumption))'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)'],
+    assume=['(h_mid : ∀ (b : BlM) (r : Bool × BlM), mid b = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/remove-empty-middle/$} (C (HoonMap.toNoun Blob.toNoun b) ctx)) {row:s5/remove-empty-middle/$} = some (Tone.zero (C (flag r.1) (HoonMap.toNoun Blob.toNoun r.2))))',
+            '(h_ali : ∀ (k : Nat) (b : BlM) (rev : RevM) (topo : List Nat) (r : Bool × BlM), ali k b rev topo = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/alias/$} (C (C (A k) (C (HoonMap.toNoun Blob.toNoun b) (C (HoonMap.toNoun (listNoun A) rev) (listNoun A topo)))) ctx)) {row:s5/alias/$} = some (Tone.zero (C (flag r.1) (HoonMap.toNoun Blob.toNoun r.2))))',
+            '(h_tri : ∀ (b : BlM) (topo : List Nat) (rev : RevM) (r : BlM), tri b topo rev = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/trim-trace-hints/$} (C (C (HoonMap.toNoun Blob.toNoun b) (C (listNoun A topo) (HoonMap.toNoun (listNoun A) rev))) ctx)) {row:s5/trim-trace-hints/$} = some (Tone.zero (HoonMap.toNoun Blob.toNoun r)))',
+            '(h_dea : ∀ (b : BlM) (l : List Nat) (r : BlM), dea b l = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/remove-dead-code/$} (C (C (HoonMap.toNoun Blob.toNoun b) (listNoun A l)) ctx)) {row:s5/remove-dead-code/$} = some (Tone.zero (HoonMap.toNoun Blob.toNoun r)))']),
+# `+optimize` (Hoon 9794): the loop over `+optimize-once`, then `+switch-chains`; both callees are functions of the
+# statement with NAMED PREMISES `h_onc`, `h_swi`.  TABLE: `tabs.sh p`
+'s5/optimize/$/^0/$': dict(model='optLoopG', call='optLoopG onc n s', partial=True, imports=['lemmas.Link.Mold.OptOnce'],
+    binders='(onc : Straight (TreapMap Hoon.mugF) → Option (Bool × Straight (TreapMap Hoon.mugF))) (n : Nat) (s : Straight (TreapMap Hoon.mugF))',
+    trap=dict(of='s5/optimize/$', name='loop', res='straight', vars=[('s', 'straight')],
+              subj='C {fol} (C {row:s5/optimize/$} (C {s} {ctx}))'),
+    extra=['flag'], alts=['(l2_rw (h_onc) (first | assumption))'],
+    assume=['(h_onc : ∀ (s : Straight (TreapMap Hoon.mugF)) (r : Bool × Straight (TreapMap Hoon.mugF)), onc s = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/optimize-once/$} (C s.toNoun ctx)) {row:s5/optimize-once/$} = some (Tone.zero (C (flag r.1) r.2.toNoun)))']),
+'s5/optimize/$': dict(model='optimizeG', call='optimizeG onc swi fuel s', partial=True, recursive=False, imports=['lemmas.Link.Mold.OptOnce'],
+    binders='(onc : Straight (TreapMap Hoon.mugF) → Option (Bool × Straight (TreapMap Hoon.mugF))) (swi : BlM → Option BlM) (fuel : Nat) (s : Straight (TreapMap Hoon.mugF))',
+    open='intro r he gul tr; simp only [optimizeG, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨⟨nd, na, b⟩, h1, b2, h2, rfl⟩ := he',
+    extra=['flag', 'Straight.toNoun_mk'], alts=['(l2_rw (h_swi) (first | assumption))'],
+    assume=['(h_onc : ∀ (s : Straight (TreapMap Hoon.mugF)) (r : Bool × Straight (TreapMap Hoon.mugF)), onc s = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/optimize-once/$} (C s.toNoun ctx)) {row:s5/optimize-once/$} = some (Tone.zero (C (flag r.1) r.2.toNoun)))',
+            '(h_swi : ∀ (b : BlM) (r : BlM), swi b = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/switch-chains/$} (C (HoonMap.toNoun Blob.toNoun b) ctx)) {row:s5/switch-chains/$} = some (Tone.zero (HoonMap.toNoun Blob.toNoun r)))']),
