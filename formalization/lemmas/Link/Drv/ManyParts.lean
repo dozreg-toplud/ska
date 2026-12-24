@@ -11,7 +11,8 @@ clauses are `MayStep` (the `%may` roll, against `IMX`), `SwStep` (the roll of a 
 against `ISX`) and `FinStep` (the roll of `final &`, against `IFX`); `manySteps_of` puts them together.
 
 **`manyMay_drv`: the `%may` clause is a THEOREM at the instance of the poke**, from the text `HRS` of the gate of
-`+run-shape` at the door of `member` (`ShapeGate.lean`; OPEN, owner helper k30): T1 is paid (`t1_drv`), the leaf
+`+run-shape` at the door of `member` (`ShapeGate.lean`; a theorem at the instance of the poke: `Shape.hrs_drv`, `lemmas/Link/Shape/RunShapeDrv.lean`, helper k30):
+T1 is paid (`t1_drv`), the leaf
 is paid (`leafS_drv`), the Nock of `member` at `%may` is run on the pill's formula (`memSweep_run`,
 `memSweep_open`), the rows of `+laze-may`, `+bake-need-ord`, `+sure-of`, `+meet-sure`, `+msg-need-ord-kept` are
 wired at the pill's core (`MemSweep.lean`). -/

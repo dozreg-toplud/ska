@@ -21,7 +21,7 @@ product `(l, st)`: the gate `member` on `[b mode keep map-local top cache]` retu
 
 Of the Nock there is left, as hypotheses in plain `nock`: `hi`, the product of `+inlined` (T1, paid by `t1_drv`),
 and `hr`, the product of the gate of `+run-shape` at the door with `top` (the Nock side of `HRS`,
-`ShapeGate.lean`; OPEN, owner helper k30). -/
+`ShapeGate.lean`; a theorem at the instance of the poke: `Shape.hrs_drv`, `lemmas/Link/Shape/RunShapeDrv.lean`, helper k30). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false

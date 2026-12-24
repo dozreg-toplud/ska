@@ -5,6 +5,7 @@ import lemmas.Link.Drv.MonoInst
 import lemmas.Link.Drv.BodyPill
 import lemmas.Link.Shape.RunShapeDrv
 import lemmas.Link.Drv.MemT3
+import lemmas.Link.Drv.MemT5
 import lemmas.Link.Drv.ManyParts
 import lemmas.Link.Drv.ManySw
 import lemmas.Link.Drv.ManyFin
@@ -28,7 +29,7 @@ Track GATE's top `Link.Gate.fullTopC` takes the links of the two arms as the sta
   `Ring.fullTopC3R'` (track FAST's `Fast.fullTopC3'` on the invariant `Top.KPR`) with the two put in;
 * **`naryBodyL_of : NaryPartsL → NaryBodyL`** and **`fullTopParts : Gate.SkaPokeL → MonoTrapL → NaryPartsL →
   Fast.OptCoreOK → Ska.Full`** (a corollary on a WORKING CUT, not the top: the top stays on `NaryBodyL`,
-  `fullTopD`; see its doc line): `BodyLink` at the call from its open parts (`NaryParts`: the callee links T2 to T5
+  `fullTopD`; see its doc line): `BodyLink` at the call from its open parts (`NaryParts`: the callee links T2 and T4
   of `member`), by `bodyLink_drv`, under the antecedent
   `ColeRing s.jets.cole` of `NaryBodyL` (a theorem of the top's invariant, `Top.KPR`); the three member steps
   of a class that is not alone are `manyMay_drv`,
@@ -340,8 +341,8 @@ theorem nary_sides {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b
 
 /-- **(OPEN) The parts of `BodyLink` at the call of `+compile-scc` that are not paid**, at the state `s` after
 `+scc-of` returned the class `scc` and wrote `sccs`, at the root `func`, under the cache `U` of the closing
-induction: the callee links T2 (the gate of `+run`, owner PIL), T4 (`+soft-done`), T5
-(`+to-straight`) at the door of `member` of every class that the root reaches.  The text `HRS` of the
+induction: the callee links T2 (the gate of `+run`, owner PIL) and T4 (`+soft-done`, owner PG with this track)
+at the door of `member` of every class that the root reaches.  The text `HRS` of the
 gate of `+run-shape` there is a THEOREM (`Shape.hrs_drv`, `lemmas/Link/Shape/RunShapeDrv.lean`).  The
 fact of the state that every value of `call.cole.jets` is the noun of a ring (`ColeRing` of
 `lemmas/Link/State/ColeRing.lean`) is NOT a part: it is the antecedent `ColeRing s.jets.cole` of `NaryBodyL`,
@@ -356,7 +357,10 @@ step of the roll of `final &` from T2 to T5 and that antecedent (`manyFin_drv`, 
 pays `SoftRing` of the gen that (T4) is asked at (run nine: `HT4P` takes `SoftRing g`; `bodyLink_drv` and
 `manyFin_drv` get `hR`, and the member step supplies it by the walk `SR.runLCS2_softQ`).  The callee link T3
 (`+coerce-lazy`) is NOT a part since run nine: `ht3_drv` (`MemT3.lean`) proves `HT3P` at every class and every
-state from the row `Gen.CoerceLazy` (the field `t3` is deleted; `naryBodyL_of` calls the theorem). -/
+state from the row `Gen.CoerceLazy` (the field `t3` is deleted; `naryBodyL_of` calls the theorem).  The callee
+link T5 (`+to-straight`) is NOT a part since run ten: `ht5_drv` (`MemT5.lean`) proves `HT5P` at every class and
+every gen of the mode `%run` from the gate of the table `Gen.PgTs` (the field `t5` is deleted; `naryBodyL_of`,
+`bodyOne_parts` of `Mono/Close.lean` and `monoTrap_at` of `Mono/Cut.lean` call the theorem). -/
 structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMap Bell Unit)) (pend : Noun)
     (func : Bell) (U : Drv.Cache) : Prop where
   t2 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc →
@@ -365,8 +369,6 @@ structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMa
       (FinMap.setNoun sc) (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
       (A 0) (mapN mN) b.toNoun ml run V
   t4 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc → HT4P (FinMap.setNoun sc)
-    (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
-  t5 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc → HT5P (FinMap.setNoun sc)
     (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
 
 /-- **(OPEN, `+compile-scc`) the parts of `BodyLink` at the call of the gate**, under the hypotheses of
@@ -420,14 +422,14 @@ theorem naryBodyL_of (HP : NaryPartsL) : NaryBodyL := by
   have P := HP s hW hN hR hF b q hq pend func hh hg u hu s0 hs0 U hU hle
   rw [Gen.Drv.compile_scc_in_hit_fol]
   exact bodyLink_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hR P.t2
-    (fun x sc _ _ => ht3_drv _ _) P.t4 P.t5
+    (fun x sc _ _ => ht3_drv _ _) P.t4 (fun x sc _ _ => ht5_drv _ _)
     (fun x sc hx hsc hmem hS1 hal => manySteps_of
       (manyMay_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1
         (Shape.hrs_drv hJ.scan.invB hJ.flags x sc))
       (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1
         (Shape.hrs_drv hJ.scan.invB hJ.flags x sc))
       (manyFin_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.t2 x sc hx hsc)
-        (ht3_drv _ _) (P.t4 x sc hx hsc) (P.t5 x sc hx hsc) hR))
+        (ht3_drv _ _) (P.t4 x sc hx hsc) (ht5_drv _ _) hR))
 
 /-! ## The top -/
 

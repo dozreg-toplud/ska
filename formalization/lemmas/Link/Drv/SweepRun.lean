@@ -20,7 +20,8 @@ The twin of `MemRun.lean` and `LeafDoor.lean` for `member` outside `%done`.
 * **`imx_step_run`**: the member step of the `%may` roll against `IMX` (the first clause of `ManySteps`,
   `BodyPill.lean`), where `N.may` is the roll's gate of the pill (`mayG` at the gate `member`).
 
-What is left of the Nock under the `%may` clause: `HRS` (OPEN, owner helper k30) and T1 (paid, `t1_drv`). -/
+What is left of the Nock under the `%may` clause: `HRS` (a theorem at the instance of the poke: `Shape.hrs_drv`, `lemmas/Link/Shape/RunShapeDrv.lean`, helper k30) and
+T1 (paid, `t1_drv`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false

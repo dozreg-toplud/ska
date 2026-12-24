@@ -19,7 +19,8 @@ roll (Hoon 3731 to 3754), against the invariant `ISX`.
 * **`manySw_drv`: the `%must` clause of `ManySteps` is a THEOREM at the instance of the poke**, from the same
   text `HRS` of the gate of `+run-shape` as the `%may` clause (`manyMay_drv`), no further hypothesis.
 
-What is left of the Nock under the clause: `HRS` (OPEN, owner helper k30) and T1 (paid, `t1_drv`). -/
+What is left of the Nock under the clause: `HRS` (a theorem at the instance of the poke: `Shape.hrs_drv`, `lemmas/Link/Shape/RunShapeDrv.lean`, helper k30) and T1
+(paid, `t1_drv`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
