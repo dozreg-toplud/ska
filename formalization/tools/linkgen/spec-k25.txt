@@ -63,7 +63,7 @@
     hyps=['(hmis : mis = A 1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)'],
     alts=['(l2_rw (rfGetJu_l2 lib) (first | assumption))', '(l2_rw (rfTap_l2 lib) (first | exact rfTap_list ‹tapL _ _ = some _›))',
           # the call of `sock-loop`: its premise on `past-loop` is the induction hypothesis (split by `simp` at the flag)
-          '(refine («s8/register-fast/$/^9/$/^1».l2 lib _ _ _ _ _ _ _ _ _ rfl hl2 hlib ?_ _ _ _ _ _ _ _ _ _ (by den_fit!) ‹rfSockK _ _ _ _ _ _ _ _ _ = some _› rfl rfl rfl rfl rfl rfl rfl rfl gul tr).trans ?_; (rintro ⟨_ | _, b⟩ hb gul tr <;> first | exact (‹(∀ _ : Total.Regs, _) ∧ (∀ _ : Total.Regs, _)›).1 b _ _ _ _ _ _ _ hb rfl rfl rfl rfl rfl rfl rfl gul tr | exact (‹(∀ _ : Total.Regs, _) ∧ (∀ _ : Total.Regs, _)›).2 b _ _ _ _ _ _ _ hb rfl rfl rfl rfl rfl rfl rfl gul tr); (simp [*, flag]; done))'],
+          '(refine («s8/register-fast/$/^9/$/^1».l2 lib _ _ _ _ _ _ _ _ _ rfl hl2 hlib ?_ _ _ _ _ _ _ _ _ _ (by den_fit!) ‹rfSockK _ _ _ _ _ _ _ _ _ = some _› rfl rfl rfl rfl rfl rfl rfl rfl gul tr).trans ?_; (rename_i hz _; rintro ⟨_ | _, b⟩ hb gul tr <;> first | exact hz.1 b _ _ _ _ _ _ _ hb rfl rfl rfl rfl rfl rfl rfl gul tr | exact hz.2 b _ _ _ _ _ _ _ hb rfl rfl rfl rfl rfl rfl rfl gul tr); (simp [*, flag]; done))'],
     trap=dict(of='s8/register-fast/$', name='past-loop', res='[miss=? =regs]',
               vars=[('past', '(list *)'), ('fore', 'sock'), ('battD', '*'), ('axis', '@'), ('label', '@'), ('cl', '*'), ('reg', 'regs')],
               subj='C {fol} (C {past} (C {fore} (C (C bc {battD}) (C {axis} (C par (C {label} (C {cl} (C (C mis {reg}) (C {row:s8/register-fast/$} (C smp {ctx}))))))))))')),
