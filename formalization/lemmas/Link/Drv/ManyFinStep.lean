@@ -143,7 +143,7 @@ theorem ifxT_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cac
     · rw [stripS_sure_out hk, hs2 k hk]
       rfl
   obtain ⟨c', asks, hR, hP, hG, hN⟩ := hT2 mN (PM T S n sccs0 c0 U x c c1 ((S x).2 ++ p ++ [b])) W (hcn mN hMl)
-    hsur nm (hsnd nm hnm) (setInl c1.1 J) hP1 rs hrs
+    hsur nm b hb rfl hnm (hsnd nm hnm) (setInl c1.1 J) hP1 rs hrs
   obtain ⟨hs', hPX', hsure', hinl2⟩ := id hP
   have hinl3 : InlI T S n ((S x).2 ++ (p ++ [b])) c.1 c' := by
     rw [← List.append_assoc]

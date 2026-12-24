@@ -290,7 +290,7 @@ theorem sweep_step_run {c : KX sccs0} {must keep : Bool} {top : Drv.Tbl NeedOrd}
     · rw [stripS_sure_out hk, hs2 k hk]
       rfl
   obtain ⟨c', asks, hR, hP, hG, hN⟩ := hRS (PM T S n sccs0 c0 U x c c1 (ent ++ [b])) W hcn hsur nm
-    (hsnd nm hnm) (setInl c1.1 J) hP1 rs hrs
+    b hb rfl hnm (hsnd nm hnm) (setInl c1.1 J) hP1 rs hrs
   obtain ⟨hs', hPX', hsure', hinl2⟩ := id hP
   refine ⟨⟨c', hs'⟩, asks, hR, hP, hG, hinl2, fun o ho => ?_⟩
   have hwas : Treap.get c'.rest.sure b = Drv.get e.2 b := by
