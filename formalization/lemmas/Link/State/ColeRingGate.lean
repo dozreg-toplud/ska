@@ -1,6 +1,7 @@
 import lemmas.Link.Gate.GateTop
 import lemmas.Link.Fast.OptL
 import lemmas.Link.State.ColeRingPoke
+import lemmas.Link.State.FlagsIn
 
 /-!
 # The gate of `+poke` and the top with the ring clause (track RING, run one, 2026-12-24)
@@ -38,6 +39,18 @@ texts are WEAKER), so `fullTopGR` is a narrowing of `Gate.fullTopG`.
 
 Read by `lemmas/Link/Drv/GateEq.lean`: `MonoTrapL` and `NaryBodyL` take the same assumption, `monoL` / `naryL`
 conclude `MonoLR` / `NaryLR`, and `Link.fullTopD` is `fullTopC3R'` with the two put in.
+
+THE SECOND ASSUMPTION (track RING, run two, 2026-12-24): `MonoLR` and `NaryLR` are asked where, besides, A BELL
+WITH FLAGS HAS CODE (`Total.FlagsIn st.jets.flags st.long.code`, `lemmas/Link/State/FlagsIn.lean`), right after
+`ColeRing st.jets.cole`.  The model keeps the flags of the entries of `code` in a map of their own, and the gate of
+`+run` reads the flag from the code table, so the links are false at a state with a flag and no code; the two
+invariants `InvXW`, `InvXN` have only "a bell with code has flags".  The clause needs no new invariant of the
+cores: it is `OkX.flagsIn`, and `OkX` of the poke's state is already a binder of `PokeLinkCoreR` (paid by
+`bridge.dec_ok` in `link_in_dom_coreR`).  `step_coreR`, `dire_coreR`, `full_coreR` take it as one more argument,
+and `pokeLinkCoreR_of` supplies it at the two states where the links are asked: at a `%dire` the poke's state
+(`hok.flagsInT`), at a `%full` the state behind the scan (`Frame.scanArmX_flagsIn hok hk'`).  The texts of
+`PokeLinkCoreR`, `link_in_dom_coreR`, `hpm_of_links_coreR`, `fullTopGR`, `fullTopCR`, `fullTopC3R'` did not change;
+`MonoLR`, `NaryLR` got WEAKER.
 -/
 
 set_option linter.unusedSectionVars false
@@ -64,31 +77,31 @@ local instance libAtRG : LibAt libP := ⟨⟩
 
 /-! ## The two links with the ring clause -/
 
-/-- **(G5) THE LINK OF `+compiled-mono`, asked where every value of `call.cole` is a ring**: `Gate.MonoL` with one
-more assumption on the state. -/
+/-- **(G5) THE LINK OF `+compiled-mono`, asked where every value of `call.cole` is a ring and a bell with flags
+has code**: `Gate.MonoL` with two more assumptions on the state. -/
 def MonoLR : Prop :=
   ∀ (st : SX), InvXW (M := FinMap) (H := Unit) libP RGN st → InvXN (M := FinMap) (H := Unit) libP RGN st →
-    ColeRing st.jets.cole → ∀ (b : Bell) q,
+    ColeRing st.jets.cole → FlagsIn st.jets.flags st.long.code → ∀ (b : Bell) q,
     sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q →
     ∀ (pend : Noun) r, compiledMono AP (wsccs st q.2) b q.1 = some r →
       nock (C monoFol (C (C b.toNoun (FinMap.setNoun q.1)) (C corB6 (C (stNoun (wsccs st q.2) pend) corLib))))
         monoFol = some (C (Straight.toNoun r.1) (cacheNoun r.2))
 
-/-- **(G6) THE LINK OF `+compiled-nary`, asked where every value of `call.cole` is a ring**: `Gate.NaryL` with one
-more assumption on the state. -/
+/-- **(G6) THE LINK OF `+compiled-nary`, asked where every value of `call.cole` is a ring and a bell with flags
+has code**: `Gate.NaryL` with two more assumptions on the state. -/
 def NaryLR : Prop :=
   ∀ (st : SX), InvXW (M := FinMap) (H := Unit) libP RGN st → InvXN (M := FinMap) (H := Unit) libP RGN st →
-    ColeRing st.jets.cole → ∀ (b : Bell) q,
+    ColeRing st.jets.cole → FlagsIn st.jets.flags st.long.code → ∀ (b : Bell) q,
     sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q →
     ∀ (pend : Noun) r, compiledNary AP (wsccs st q.2) b q.1 = some r →
       nock (C naryFol (C (C b.toNoun (FinMap.setNoun q.1)) (C corB6 (C (stNoun (wsccs st q.2) pend) corLib))))
         naryFol = some (C (Straight.toNoun r.1) (cacheNoun r.2))
 
 /-- The older text gives the new one. -/
-theorem monoLR_of_monoL (h : MonoL) : MonoLR := fun st hW hN _ => h st hW hN
+theorem monoLR_of_monoL (h : MonoL) : MonoLR := fun st hW hN _ _ => h st hW hN
 
 /-- The older text gives the new one. -/
-theorem naryLR_of_naryL (h : NaryL) : NaryLR := fun st hW hN _ => h st hW hN
+theorem naryLR_of_naryL (h : NaryL) : NaryLR := fun st hW hN _ _ => h st hW hN
 
 /-! ## The compile step, `%dire`, `%full` at the pill's core -/
 
@@ -99,7 +112,7 @@ attribute [local irreducible] corB2 corB6 corLib optK drvK ana layer2 monoA nary
 clause). -/
 theorem step_coreR (m : Bool) (hC : bif m then MonoLR else NaryLR) (hO : OptL) {st : SX}
     (hW : InvXW (M := FinMap) (H := Unit) libP RGN st) (hI : InvXN (M := FinMap) (H := Unit) libP RGN st)
-    (hR : ColeRing st.jets.cole) {b : Bell} {p : Straight TM × SX}
+    (hR : ColeRing st.jets.cole) (hF : FlagsIn st.jets.flags st.long.code) {b : Bell} {p : Straight TM × SX}
     (h : compileStepF AP (optArm passesH) st b m = some p) (pend : Noun) :
     ∃ (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) (r : Straight TM × PokeM.Cache FinMap TM (CRX FinMap)),
       p.2 = { wsccs st q.2 with cache := r.2 } ∧
@@ -117,17 +130,18 @@ theorem step_coreR (m : Bool) (hC : bif m then MonoLR else NaryLR) (hO : OptL) {
   have hq' : sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q := hq
   refine ⟨q, r, rfl, sccOf_core hI.inv.inv.inv.callsIn hq', ?_, hO st hW hI b q hq' m r hr out ho⟩
   cases m with
-  | true => exact hC st hW hI hR b q hq' pend r hr
-  | false => exact hC st hW hI hR b q hq' pend r hr
+  | true => exact hC st hW hI hR hF b q hq' pend r hr
+  | false => exact hC st hW hI hR hF b q hq' pend r hr
 
 /-- **THE `%dire` BRANCH AT THE PILL'S CORE** (`Gate.dire_core` with the ring clause). -/
 theorem dire_coreR (hM : MonoLR) (hN : NaryLR) (hO : OptL) {s : SX}
     (hW : InvXW (M := FinMap) (H := Unit) libP RGN s) (hI : InvXN (M := FinMap) (H := Unit) libP RGN s)
-    (hR : ColeRing s.jets.cole) (b : Bell) (m : Bool) {p : Straight TM × SX}
+    (hR : ColeRing s.jets.cole) (hF : FlagsIn s.jets.flags s.long.code) (b : Bell) (m : Bool)
+    {p : Straight TM × SX}
     (h : compileStepF AP (optArm passesH) s b m = some p) (pend gb ovo : Noun) :
     nock (C (Ovum.toNoun (Ovum.dire b m)) (C gb (C ovo (coreNoun corB2 corB6 corLib s pend)))) gateDireF =
       some (C (Prod.toNoun (Prod.ir b p.1 (A 0))) (coreNoun corB2 corB6 corLib p.2 pend)) := by
-  obtain ⟨q, r, e, h1, h2, h3⟩ := step_coreR m (by cases m <;> assumption) hO hW hI hR h pend
+  obtain ⟨q, r, e, h1, h2, h3⟩ := step_coreR m (by cases m <;> assumption) hO hW hI hR hF h pend
   rw [e]
   have hrun := gateDire_run lib_drvK lib_optK gb ovo corB2 corB6 b.toNoun m (jetsNoun s.jets pend) (memoNoun s.long.memo)
     (codeNoun s.jets.flags s.long.code) (callsNoun s.long)
@@ -146,14 +160,14 @@ theorem full_coreR (hS : SkaPokeL) (hM : MonoLR) (hO : OptL) {s : SX} {pend : No
     (hq : AP.skaPoke sub (C f₁ f₂) s.long s.jets s.hot = some q)
     (hW1 : InvXW (M := FinMap) (H := Unit) libP RGN ({ s with long := q.2.1, jets := q.2.2.1 } : SX))
     (hI1 : InvXN (M := FinMap) (H := Unit) libP RGN ({ s with long := q.2.1, jets := q.2.2.1 } : SX))
-    (hR1 : ColeRing q.2.2.1.cole)
+    (hR1 : ColeRing q.2.2.1.cole) (hF1 : FlagsIn q.2.2.1.flags q.2.1.code)
     {p : Straight TM × SX}
     (h : compileStepF AP (optArm passesH) ({ s with long := q.2.1, jets := q.2.2.1 } : SX) q.1 true = some p)
     (gb ovo : Noun) :
     nock (C (Ovum.toNoun (Ovum.full sub (C f₁ f₂))) (C gb (C ovo (coreNoun corB2 corB6 corLib s pend)))) gateFullF =
       some (C (Prod.toNoun (Prod.ir q.1 p.1 q.2.2.2)) (coreNoun corB2 corB6 corLib p.2
         (jugNoun (uniJu (jugOf pend) (gasJu Treap.empty (newPairs q.2.2.2)))))) := by
-  obtain ⟨q', r, e, h1, h2, h3⟩ := step_coreR true hM hO hW1 hI1 hR1 h
+  obtain ⟨q', r, e, h1, h2, h3⟩ := step_coreR true hM hO hW1 hI1 hR1 hF1 h
     (jugNoun (uniJu (jugOf pend) (gasJu Treap.empty (newPairs q.2.2.2))))
   rw [e]
   have hs3 := hS s pend hpend hok hP sub f₁ f₂ q hq
@@ -189,7 +203,8 @@ theorem pokeLinkCoreR_of_core (hL : PokeLinkCore) : PokeLinkCoreR :=
   fun lib s pend ovo hpend hok hI _ => hL lib s pend ovo hpend hok hI
 
 /-- **`PokeLinkCoreR` FROM THE LINKS OF THE CALLEES** (`Gate.pokeLinkCore_of` with the ring clause): at a `%dire`
-the clause is that of the state; past the scan of a `%full` it is `Total.scanArmX_ring`. -/
+the clause is that of the state; past the scan of a `%full` it is `Total.scanArmX_ring`.  "A bell with flags has
+code" likewise: `OkX.flagsInT` of the state at a `%dire`, `Frame.scanArmX_flagsIn` past the scan of a `%full`. -/
 theorem pokeLinkCoreR_of (hS : SkaPokeL) (hM : MonoLR) (hN : NaryLR) (hO : OptL) (hF : FastL) : PokeLinkCoreR := by
   intro lib s pend ovo hpend hok hI hR r hr gul tr
   rw [← ipokeBat_fol0]
@@ -230,13 +245,15 @@ theorem pokeLinkCoreR_of (hS : SkaPokeL) (hM : MonoLR) (hN : NaryLR) (hO : OptL)
         ⟨⟨hD1, hW0.inv.sure⟩, wholeX_scan hold hJ.callsIn hN0.inv.naryK hW0.whole, hW0.dom, hW0.one⟩
       -- the ring clause past the scan
       have hR1 := (scanArmX_ring (envTop_registerFast softSpotP) (rgn_of_invP hI) hR.1 hR.2 hk').2
-      exact (gate_switch_full _ _).trans (full_coreR hS hM hO hpend hok hI sub f₁ f₂ hq hW1 hN1 hR1 hp1 _ _)
+      -- a bell with flags has code, past the scan
+      have hF1 : FlagsIn q.2.2.1.flags q.2.1.code := scanArmX_flagsIn hok hk'
+      exact (gate_switch_full _ _).trans (full_coreR hS hM hO hpend hok hI sub f₁ f₂ hq hW1 hN1 hR1 hF1 hp1 _ _)
   | dire b m =>
     have hp' : pokeSF AP (optArm passesH) s (Ovum.dire b m) = some (pr, s') := hp
     simp only [pokeSF] at hp'
     obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp'
     cases hp2
-    exact (gate_switch_dire _ _).trans (dire_coreR hM hN hO hW0 hN0 hR.2 b m hp1 pend _ _)
+    exact (gate_switch_dire _ _).trans (dire_coreR hM hN hO hW0 hN0 hR.2 hok.flagsInT b m hp1 pend _ _)
   | fast rs p =>
     rw [pokeP_fast] at hp
     obtain ⟨q, hq, e⟩ := Option.map_eq_some_iff.mp hp
