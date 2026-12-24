@@ -16,7 +16,8 @@ So:
 * **`fullTopG : PokeLinkCore → Ska.Full`**: the chain of `Top.fullTopV` (`hpm_of_poke`, `fullTopL`, `fullTopS`,
   `fullTopF`) on `hpm_of_links_core`; a narrowing of `Top.fullTopV`, since `PokeLink → PokeLinkCore`
   (`Gate.pokeLinkCore_of_link`);
-* **`fullTopC`**: `Ska.Full` from the links of the callees of the gate that are owed.
+* **`fullTopC`**: `Ska.Full` from the links of the callees of the gate that are owed;
+* `RegisterFastL` (P-RF) and **`fullTopR`**: the same with the premise of track ANA's link of `+ska-poke` visible.
 -/
 
 set_option linter.unusedSectionVars false
@@ -92,8 +93,24 @@ theorem fullTopG (hL : PokeLinkCore) : Ska.Full :=
 theorem fullTopC (hS : SkaPokeL) (hM : MonoL) (hN : NaryL) (hO : OptL) (hF : FastL) : Ska.Full :=
   fullTopG (pokeLinkCore_of hS hM hN hO hF)
 
+/-- **(P-RF) THE LINK OF `+register-fast`** (the gate of the arm of `ana`; owner: k25 / k28), against the model
+`Total.registerFastN`.  It is the text of track ANA's `Compiler.RegFastPays`, word for word: ANA's proof of
+`SkaPokeL` takes it as a premise (with its own open half, the baking part of `+ska-poke`).  It speaks of the pill
+and the model only, of no state. -/
+def RegisterFastL : Prop :=
+  ∀ (h f : Sock) (r : Total.Regs) (p : Bool × Total.Regs), Total.registerFastN h f r = some p →
+    nock (C register_fast.battery (C (C h.toNoun (C f.toNoun r.toNoun)) ana)) register_fast.battery
+      = some (C (flag p.1) p.2.toNoun)
+
+/-- **THE TOP WITH (P-RF) VISIBLE**: `fullTopC` where the link of `+ska-poke` is given under the link of
+`+register-fast`, as track ANA proves it. -/
+theorem fullTopR (hRF : RegisterFastL) (hS : RegisterFastL → SkaPokeL) (hM : MonoL) (hN : NaryL) (hO : OptL)
+    (hF : FastL) : Ska.Full :=
+  fullTopC (hS hRF) hM hN hO hF
+
 end Formalization.Link.Gate
 
+#print axioms Formalization.Link.Gate.fullTopR
 #print axioms Formalization.Link.Gate.link_in_dom_core
 #print axioms Formalization.Link.Gate.hpm_of_links_core
 #print axioms Formalization.Link.Gate.fullTopG
