@@ -1416,7 +1416,14 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         rw [hb5]
         exact (ebC (A 0) whole _ (List.mem_map.2 ⟨e, he, rfl⟩)).1)
       (fun r hr => (PC.regs r (Total.mem_sideRegs_lazy.1 hr)).1)
-      (fun F => (hT.s _ _ _ [] _).2)
+      (fun F => Total.EntFar.of_noJmp PC.ok.sofp
+        (PC.th_nojmp (by rw [hs5]; exact sixMid_noJmp B.ok _ _ rb ht0 ht1 htC)).blk
+        (by
+          -- the target of the test is no block of a bond: a new block by `th_soft`; one of the two hop blocks
+          -- of `sixMid` (an old head of the test) by the frame of the soft calls and `StOK` in front of them
+          rcases Nat.lt_or_ge nexCond.th.there s5.g.bo with h | h
+          · rw [PC.soft_old _ h, so5]; exact B.ok.soft_none htC
+          · exact PC.th_soft h) _)
   case chain =>
     -- (CHAIN): two hop blocks toward the `then`s of the branches, the test toward them, `+copy`
     intro n hn h2 o0 o1
