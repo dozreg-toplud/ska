@@ -85,7 +85,8 @@ theorem rsGenN_start (cN : Noun) : rsGenN rsSt0 cN = memGen0 cN := by
 
 /-! ## The text -/
 
-/-- **(TEXT, no proof; owner to be named by the coordinator) The gate of `+run-shape` at the door of `member`**:
+/-- **(TEXT; proved at the instance of the poke by helper k30, `Shape.hrs_drv` of
+`lemmas/Link/Shape/RunShapeDrv.lean`, which imports this file) The gate of `+run-shape` at the door of `member`**:
 the twin of `HT2` on the model `runShape`, on the walk of a member step of the class of `x` under the tables `ml`
 (`map-local`), `top`, `run` (the running sure needs), driven by the cache `V`.  The door is `memDoorT GEN scN lsN
 jhN mlN topN bN = [memBat GEN compGate [scN lsN jhN mlN topN bN] drvK]`, `GEN = rsGenN st (cacheNoun c)`;
