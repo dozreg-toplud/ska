@@ -54,14 +54,15 @@ theorem pwMapNeL {α : Type} (f : α → Nat) : ∀ (l : List α), (l.map f).Nod
 
 /-- **The view of `+lerf` up to the walk**: from the side of the goal to the hop block with the registers of the
 sure need and of the one need `l`, no entry left.  Behind the walk the state is well formed and no block jumps
-to the hop block. -/
+to the hop block; the counters grew and the registers of before the walk kept their proxies. -/
 theorem lerf_walk_vw (HC : CutVw) {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo : NeedOrd} {l : Need}
     {g1 g3 : Gen TM} (hok : StOK s) (hG : GoalN s laz th) (hns : NoSoftEnt s laz) (hkeys : KeysOK laz)
     (hlax : laxOK laz = true) (hal : needOrdAllocRegs lo s.g = some (l, g1))
     (hw : walkEnts (lerfGate l) laz.ents (hopS ⟨g1, s.soft, s.sofp⟩ th).g = some ((), g3)) :
     VwG s ⟨g3, s.soft, s.sofp⟩ laz.ents th.there (flattenNeed laz.sure.ned) [] s.g.bo
         (flattenNeed laz.sure.ned ++ flattenNeed l) ∧
-      StOK ⟨g3, s.soft, s.sofp⟩ ∧ NoJB g3.blocks s.g.bo := by
+      StOK ⟨g3, s.soft, s.sofp⟩ ∧ NoJB g3.blocks s.g.bo ∧ s.g.bo + 1 ≤ g3.bo ∧ g1.re ≤ g3.re ∧
+      (∀ x, x < g1.re → HoonMap.get g3.cond x = HoonMap.get s.g.cond x) := by
   obtain ⟨hg1, hre1, hlnd, hlreg, hlord, hlnorm⟩ := alloc_sem lo s.g g1 l hal
   have hbo1 : g1.bo = s.g.bo := by rw [hg1]
   have hc1 : g1.cond = s.g.cond := by rw [hg1]
@@ -143,7 +144,9 @@ theorem lerf_walk_vw (HC : CutVw) {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo 
   have hok3 : StOK ⟨g3, s.soft, s.sofp⟩ := sw.okS ⟨g2, s.soft, s.sofp⟩ rfl hok2 (fun x _ hx => by
     obtain ⟨e, he, rfl⟩ := hx
     exact (hE2 e he).2)
-  refine ⟨?_, hok3, sw.jmp s.g.bo htl2 hnj2⟩
+  refine ⟨?_, hok3, sw.jmp s.g.bo htl2 hnj2, by have := sw.bo_le; rw [hbo2] at this; exact this,
+    by have := sw.re_le; rw [hre2] at this; exact this,
+    fun x hx => by rw [sw.cond_old x (by rw [hre2]; exact hx), hc2]⟩
   -- the fold
   have F3 := ES.vw [] (flattenNeed laz.sure.ned)
     (fun e he => by
