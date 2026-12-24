@@ -213,7 +213,7 @@ theorem fill_of_split (f : Form) : ∀ (ned : Need) (v : Noun) (vals : List Noun
 
 /-- The state that a compile starts from keeps the invariant of the states. -/
 theorem stOK_gen0 : StOK (GenSf.ofGen (gen0 : Gen TM)) := by
-  refine ⟨rfl, ?_, ⟨fun _ => 0, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨rfl, ?_, ⟨fun _ => 0, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals first
     | (constructor <;> (first
         | (intros; simp_all [GenSf.ofGen, gen0, HoonMap.get_empty]; done)

@@ -20,7 +20,7 @@ pill (`DomP`) and its fields, kind by kind:
 | `%jets p` | not issued | | | |
 
 **`PokeOwed`**: the one fact that was not a theorem when this file was written.  It is a theorem: `Top.pokeOwed`
-(`lemmas/Link/State/FastCrash.lean`); the top is `Top.fullTopF`.
+(`lemmas/Link/State/FastCrash.lean`); the top is `Top.fullTopV : PokeLink → Ska.Full` (`fullTopF` is its form with the two walk premises).
 
 * `fastCrash`: where the model's `%fast` poke is `none`, the Nock of `+poke` does not return (the mold of the ovum,
   or a `?>` of `+register-template` under the roll).
@@ -118,7 +118,7 @@ theorem code_notVoid {st : SX} (hI : InvP st) {b : Bell} {e : VarEntry FinMap}
 /-! ## What was owed (a theorem: `Top.pokeOwed`, `lemmas/Link/State/FastCrash.lean`) -/
 
 /-- **The fact of the poke's domain that this file takes as a record.**  It is a theorem: `Top.pokeOwed`
-(`lemmas/Link/State/FastCrash.lean`); the top is `Top.fullTopF`. -/
+(`lemmas/Link/State/FastCrash.lean`); the top is `Top.fullTopV : PokeLink → Ska.Full` (`fullTopF` is its form with the two walk premises). -/
 structure PokeOwed : Prop where
   /-- `%fast` where the model is `none`: the Nock of `+poke` does not return. -/
   fastCrash : ∀ (cr : Noun) (st : SX) (r : Bool) (p : Noun), CorIn cr → bridge.dec cr = some st → InvP st →

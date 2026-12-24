@@ -41,7 +41,7 @@
           'simp only [hk, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_eq_true, if_true, if_false, ↓reduceIte] at he))'),
     extra=['maltP_l2', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any', 'crashS', 'unitNoun_l2_none', 'unitNoun_l2_some'],
     fold=[dict(thm='turnT_l2', item=('e', 'lazy-ent'), res='[@uwoo lazy-ent]', step='(e.o, e)'),
-          dict(thm='spin_l2', gate='s6/comp/$/copy-lazy/$/^1/$', item='e',
+          dict(thm='spin_l2', gate='s6/comp/$/copy-lazy/$/^1/$', item='e', sofs='(A 0)',
                args={'idx': '(second.ents.map fun e => (e.o, e)).foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : TreapMap Hoon.mugF (LazyEnt S))'}),
           dict(thm='turnT_l2', item=('e', 'lazy-ent'), res='@uwoo', step='e.o'),
           dict(thm='skip_l2', gate='s6/comp/$/copy-lazy/$/^3/$', item='e',

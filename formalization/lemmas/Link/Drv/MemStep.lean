@@ -71,7 +71,7 @@ theorem ifx_step {N : ClassN} {W : Option Noun} {c : KX sccs0} {keep : Bool} {V 
               some (C (mapN (Treap.put mN b o.str)) (Frame.cacheNoun (sureSet c'.1 b o.sur))))) :
     ArmGrowK (RX (coX sccs0) T S x) (PX (coX sccs0) T S c0 U x) (viewX (coX sccs0) S x) (BX (coX sccs0) S x)
       (fun C y => finalOneE T (S x).1 keep C y b) y c1 y' (IFX T S n sccs0 N W x c keep (p ++ [b]) y') := by
-  obtain ⟨mN, ⟨hm1, hm2, hm3⟩, hkeys, ⟨⟨hs1, hs2⟩, -⟩, a0, hpre, hW⟩ := hI
+  obtain ⟨mN, ⟨hm1, hm2, hm3⟩, hkeys, hmlk, ⟨⟨hs1, hs2⟩, -⟩, a0, hpre, hW⟩ := hI
   have hb : b ∈ (S x).1 := by
     rw [hsplit]
     exact List.mem_append_right _ List.mem_cons_self
@@ -111,7 +111,7 @@ theorem ifx_step {N : ClassN} {W : Option Noun} {c : KX sccs0} {keep : Bool} {V 
   · rw [hv, hB]
     exact hG
   · refine ⟨Treap.put mN b o.str, ⟨fun a => ?_, fun a s hs => ?_, fun a ha => ?_⟩, fun a => ?_,
-      ⟨⟨fun a ha => ?_, fun a ha => ?_⟩, hinl⟩, a0, ?_, hW⟩
+      fun hk a ha => ?_, ⟨⟨fun a ha => ?_, fun a ha => ?_⟩, hinl⟩, a0, ?_, hW⟩
     · show Treap.get (Treap.put mN b o.str) a = match Drv.get (Drv.put y.2.1 b o.str) a with
         | some s => some s
         | Option.none => (Drv.get (Drv.put y.1 b o.str.need) a).map holdS
@@ -142,6 +142,12 @@ theorem ifx_step {N : ClassN} {W : Option Noun} {c : KX sccs0} {keep : Bool} {V 
         exact ⟨fun _ => Or.inr e.symm, fun _ => rfl⟩
       · rw [if_neg e, hkeys a]
         exact ⟨Or.inl, fun h => h.elim id (fun h => absurd h.symm e)⟩
+    · have ha' : (Drv.get (Drv.put y.1 b o.str.need) a).isSome = true := ha
+      rw [drv_get_put] at ha'
+      by_cases e : b = a
+      · exact List.mem_append_right _ (e ▸ List.mem_singleton_self b)
+      · rw [if_neg e] at ha'
+        exact List.mem_append_left _ (hmlk hk a ha')
     · show Drv.get (Treap.tap (Treap.put c'.1.rest.sure b o.sur)) a = Drv.get (Drv.put y.2.2 b o.sur) a
       rw [get_tap, Treap.get_put, drv_get_put]
       by_cases e : a = b

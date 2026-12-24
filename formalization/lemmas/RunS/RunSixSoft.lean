@@ -1,4 +1,5 @@
 import lemmas.RunS.RunLerfSoft
+import lemmas.RunS.RunFrontVLerf
 import lemmas.RunS.RunFrontVSite
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -514,6 +515,16 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
     | some n =>
       have hm : laz ∈ goalNeeds (CGoalL.next laz th) := List.mem_singleton.2 rfl
       obtain ⟨lo, hlo, L⟩ := lerf_lawS (gul := gul) hl hpc hok hG (hpre.keys laz hm) (hpre.lax laz hm) (hpre.norm laz hm).1 (hpre.normB laz hm).1
+      -- the view clauses of `+lerf` (`lerfS_vw`, `RunFrontVLerf.lean`); the view clause of the gate at an entry
+      -- AT A BLOCK is track VL's `lerfGate_ent` (`RunVwLerfGate.lean`), read in a state of the walk
+      have hVw : Total.VwG sa s1 laz.ents th.there (flattenNeed laz.sure.ned) [] sa.g.bo
+          (flattenNeed n.laz.sure.ned) :=
+        lerfS_vw hl hpc hok hG (hpre.keys laz hm) (hpre.lax laz hm) (hpre.norm laz hm).1 (hpre.normB laz hm).1
+          (fun l e sx sy hg hso hsp hpl W L hnj hst =>
+            have he : e ∈ [e] := List.mem_singleton.2 rfl
+            (Total.lerfGate_ent e sx sy hg hso hsp hpl W.ok
+              ⟨W.ok.gok, (W.ho e he hpl).1, W.hN, W.lreg, W.sreg e he, W.nodup e he, W.lax e he, W.lnc, W.snd e he⟩
+              ⟨(W.ho e he hpl).2, W.pl e he⟩ L.tlt L.gnd L.gnr).1.vw hnj hst)
       obtain ⟨⟨sur, ents⟩, th'⟩ := n
       have he : ents = [] := L.ents
       have ht : th' = jmp0 sa.g.bo := L.th_eq
@@ -524,7 +535,7 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
         region hnone1 s1 sb nex h2 (PreOK.envIf.same L.soft hp0) L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
       obtain ⟨P', R'⟩ := lerf_then (gul := gul) hlo L P R hth (BK.mk (fun al hR hB => L.bondPos al hok hR hB
         (fun q hq p hp c hc => (hsh q hq p hp c hc).1)) (L.recW hok hG.once))
-        (fun hT => hT.g _ _ _ _ _ _ _ _)
+        (fun _ => hVw)
       exact ⟨S, P', R', g⟩
     | none =>
       have hs1 := lerfS_none hl
