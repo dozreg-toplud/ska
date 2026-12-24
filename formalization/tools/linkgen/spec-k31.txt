@@ -59,3 +59,18 @@
           '(l2_rw («s5/switch-chains/$/^2».l2 lib (p := t.miss)) (first | assumption | den_fit | rfl | (simp [nock_exec, *]; done)))'],
     imports=['lemmas.Link.ModelEq.SwitchCases', 'lemmas.Link.Mold.SwitchPlain', 'lemmas.Link.Mold.OptHops'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hl1 : slot? 262143 ctx = some Pill.layer1)']),
+# THE WALK `^9`: the script only; its statement (model, call, binders, trap, hyps) is in spec-l2m.txt.  One step by
+# `switchWalkC_step`; the gates of `+turn` and `+skip` by lemmas/Link/Mold/SwitchTurn.lean
+'s5/switch-chains/$/^9/$': dict(
+    pre=['obtain he2 := (switchWalkC.eq_def (useCnt uses) blocks rev fuel topo out done nex).trans he', 'clear he', 'induction topo generalizing out done nex rs gul tr',
+         "case' nil => (simp only [switchWalkC, Option.some.injEq] at he2; subst he2)",
+         "case' cons o rest ih => (rcases switchWalkC_step he2 with ⟨h1, h2⟩ | ⟨h1, cs, h2, ⟨t0, tl, nb, nf, ids', nout, b, h3, rfl, hs, hb, h5⟩ | ⟨h3, ps, h4, ⟨h5, h6⟩ | ⟨p0, pl, ids, nex', nb, nf, ids', nout, b, h5, h6, rfl, hn, hf, hs, hb, h7⟩⟩⟩ <;> clear he2)"],
+    extra=['gasIn_l2', 'swTestN', 'swPlainN', 'swCaseN', 'foldl_delC', 'blob_open', 'turnTestY_l2', 'turnTestMiss_l2', 'turnTestCase_l2', 'turnPlainP_l2', "turnPlainP_l2'", 'turnPlainCase_l2', "turnPlainCase_l2'"],
+    alts=['(l2_rw (rollT_l2 lib A (fun s : TreapMap Hoon.mugF Blob => HoonMap.toNoun Blob.toNoun s) (fun o a => delBlobC a o)) (first | rfl | (intro p hp s gul tr; exact «s5/switch-chains/$/^9/$/^2».l2 lib p s (by first | assumption | (simp [nock_exec, *]; done)) _ _ (by first | assumption | den_fit! | den_door!) rfl rfl gul tr)))',
+          '(l2_rw (rollT_l2 lib A (fun s : TreapMap Hoon.mugF Blob => HoonMap.toNoun Blob.toNoun s) (fun o a => delBlobC a o)) (first | rfl | (intro p hp s gul tr; exact «s5/switch-chains/$/^9/$/^5».l2 lib p s (by first | assumption | (simp [nock_exec, *]; done)) _ _ (by first | assumption | den_fit! | den_door!) rfl rfl gul tr)))',
+          '(l2_rw (skipImm_l2 lib p0.2.r) (first | assumption | (simp [nock_exec, *]; done)))',
+          '(l2_rw (putBlobNil_l2 lib (l := Pole.hed t0.s t0.d :: nb) (f := nf)) (first | rfl | (simp [listNoun, Pole.toNoun]; done)))',
+          '(l2_rw (putBlob_l2 lib (p := b.par) (l := b.body) (f := Termin.clq t0.s ⟨[], t0.y⟩ ⟨[], _⟩)) (first | rfl | blob_fin))',
+          '(l2_rw (putBlob_l2 lib) (first | rfl | with_reducible rfl | blob_fin))',
+          '(first | contradiction | omega)'],
+    imports=['lemmas.Link.Mold.SwitchWalk', 'lemmas.Link.Mold.SwitchTurn', 'lemmas.Link.Mold.OptHops', 'lemmas.Link.Mold.OptPut', 'lemmas.Link.ModelEq.AliasLink']),
