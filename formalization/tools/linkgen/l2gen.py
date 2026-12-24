@@ -1164,7 +1164,12 @@ def parse_subj(tmpl):
         t = toks[pos[0]]; pos[0] += 1
         if t == '(':
             e = expr()
-            if toks[pos[0]] != ')': sys.exit('subject template: ) expected in ' + tmpl)
+            # (track PS, run three; item 3(b) of run two) the usual cause, said: a leaf that is a literal or an application
+            if pos[0] >= len(toks) or toks[pos[0]] != ')':
+                sys.exit('subject template: `)` expected after `%s` in %s\n  A LEAF IS A NAME OR A `{var}`: a literal (`(A 0)`) or an application (`(f x)`) is not read.  '
+                         'Make it a variable of `vars` and give its value: `fix={\'NAME\': \'VALUE\'}` in the trap\'s dict (a constant that the bell knows; '
+                         'for an atom the value is the number, the mold writes `A`), or a variable of a mold whose encoder is the application.'
+                         % (' '.join(toks[max(0, pos[0] - 2):pos[0]]), tmpl))
             pos[0] += 1
             return e
         return t
