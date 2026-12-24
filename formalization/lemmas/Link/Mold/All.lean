@@ -48,6 +48,7 @@ import lemmas.Link.Mold.LazeMay
 import lemmas.Link.Mold.LazePastIf
 import lemmas.Link.Mold.LazeWant
 import lemmas.Link.Mold.Lazy
+import lemmas.Link.Mold.LerfArm
 import lemmas.Link.Mold.LerfOk
 import lemmas.Link.Mold.LookSet
 import lemmas.Link.Mold.MedeArm
