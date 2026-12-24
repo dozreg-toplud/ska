@@ -91,23 +91,7 @@ theorem joinK_l2 (lib : Lib) (m acc : KCnt) {G O MB MS MC : Noun} (hG : G = unoM
 /-- The bunt of the mold `key`. -/
 def keyBuntT : Opt.TKey := Opt.TKey.konst (A 0) (A 0)
 
-/-- The trap over a body that makes `end`, with ONE case at an op (the scripts split the op once): the twin's
-`framesT` (`framesC_eq`). -/
-noncomputable def framesC (uns opened : KSet) : List Pole → List (Option Opt.TKey) → Option (List (Option Opt.TKey))
-  | [], g => some g
-  | op :: body, g => (frameStep (frameT uns opened op) g).bind fun g' => framesC uns opened body g'
-
-theorem framesC_eq (uns opened : KSet) : ∀ (body : List Pole) (g : List (Option Opt.TKey)),
-    framesC uns opened body g = framesT uns opened body g
-  | [], g => by simp [framesC, framesT]
-  | op :: body, g => by
-    rw [framesC, framesT_cons]
-    congr 1
-    funext g'
-    exact framesC_eq uns opened body g'
-
 #print axioms preOne_fold
-#print axioms framesC_eq
 #print axioms joinK_l2
 #print axioms gutByK_l2
 #print axioms addK_l2
