@@ -524,7 +524,10 @@ theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen 
           show HoonMap.get g'.blocks c.last = some b
           rw [hp.blocks, hb]
           show some (⟨b.par, K c.last ++ b.body, b.fin⟩ : Blob) = some b
-          rw [(hK0.1 o c hc).2]; rfl)), ?_⟩
+          rw [(hK0.1 o c hc).2]; rfl)), ?_,
+    zero_keep h.zero (Nat.le_of_eq hbo.symm) (fun o b' hb' => by
+      obtain ⟨b, hb, _⟩ := hblk o b' hb'
+      exact Or.inl (by rw [hb]; rfl))⟩
   rotate_right
   · refine h.soft.mono rfl rfl (Nat.le_of_eq hbo.symm) hp.re_le (fun o ho => ?_) (fun l _ hn => ?_)
     · show (HoonMap.get g'.blocks o).isSome = true

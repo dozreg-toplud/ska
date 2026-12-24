@@ -977,7 +977,13 @@ theorem k2_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
     have hokPO : StOK (⟨gpO, HoonMap.empty, HoonMap.empty⟩ : GenSf TM) := by
       refine ⟨pDropO, ?_, ⟨fun x => if x = s.g.bo + 1 then 2 * rank e.out + 2 else if x = s.g.bo then
           2 * rank e.out + 1 else 2 * rank x, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_,
-        SoftDom.ofNone hs0 hp0, ⟨?_, ?_, ?_, ?_, ?_, fun o e he => (by rw [hs0 o] at he; cases he)⟩⟩
+        SoftDom.ofNone hs0 hp0, ⟨?_, ?_, ?_, ?_, ?_, fun o e he => (by rw [hs0 o] at he; cases he)⟩,
+        zero_keep (bo' := gpO.bo) (bl' := gpO.blocks) hok.zero (by rw [pBoO]; omega) (fun x b hb => by
+          rcases hcase x b hb with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, hb0⟩
+          · exact Or.inr (by omega)
+          · exact Or.inr (by omega)
+          · exact Or.inl (by rw [h, hbP]; rfl)
+          · exact Or.inl (by rw [hb0]; rfl))⟩
       · intro x b hb
         show x < gpO.bo ∧ ∀ t ∈ finTargets b.fin, t < gpO.bo
         rw [pBoO]

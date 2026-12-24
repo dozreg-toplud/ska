@@ -3,13 +3,6 @@
 # `+crash-need` (Hoon 6173) reads `sofp.gen` and `soft.gen`: its model is `crashNeedS` on `GenSf` (`CMS`,
 # lemmas/Run/Model/Ska/CollapseSpecSoft.lean), stated as helper k3's soft arms (spec-k3.txt): the state
 # `genSfNoun sf cache sofs` where the context is the door's core `[bat gen pay]` (`hg` defines `ctx`)
-'s6/comp/$/crash-need/$': dict(model='crashNeedS', door=False, partial=True, recursive=False, imports=['lemmas.Link.Mold.Soft', 'lemmas.Link.Mold.EachImm'],
-    binders='(bat pay cache sofs : Noun) (sf : GenSf (TreapMap Hoon.mugF)) (o : Nat) (atom : Sum Nat Nat) (ned : Need) (x : Nat)',
-    call='crashNeedS o atom ned x sf',
-    renc='(genSfNoun {0}.2 cache sofs)', rtype='Unit × GenSf (TreapMap Hoon.mugF)',
-    hyps=['(hg : ctx = C bat (C (genSfNoun sf cache sofs) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)'],
-    extra=['genSfNoun_mk', 'softFrame', 'genNoun_fold'],
-    open='subst hg; intro r he gul tr; obtain ⟨⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩, soft, sofp⟩ := sf; unfold crashNeedS at he'),
 # `+coerce-soft` (Hoon 6784): the model `coerceSoftM` (lemmas/Run/Model/Ska/CoerceSoftArm.lean) takes the door's bell
 # `b` (slot 223 of the payload `[gate-battery [scc long-ska jets-hot map-local top b] outer]`) and its ring
 # `(~(get by call.cole.jets.long-ska) b)` (the map at slot 6846, as in `+callee-need`, spec.txt), and `nex` unpacked
