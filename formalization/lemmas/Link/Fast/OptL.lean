@@ -20,7 +20,8 @@ returned in the compile step of a poke, where the model's `optArm passesH` retur
 * `OptCoreOK`, `optL'`: the same from the link asked only of straights with `Total.OptOK` (weaker; what `optL`
   really uses).
 * `fullTopC3`: `Gate.fullTopC` with `Fast.fastL` and `optL` put in: the top from the three links of `+ska-poke`,
-  `+compiled-mono`, `+compiled-nary` and `OptCoreL`.
+  `+compiled-mono`, `+compiled-nary` and `OptCoreL`; `fullTopC3'`: the same from `OptCoreOK`, the text the top
+  needs.
 -/
 
 namespace Formalization
@@ -69,6 +70,11 @@ model side of `+optimize` (`optL`) paid. -/
 theorem fullTopC3 (hS : Gate.SkaPokeL) (hM : Gate.MonoL) (hN : Gate.NaryL) (hC : OptCoreL) : Ska.Full :=
   Gate.fullTopC hS hM hN (optL hC) fastL
 
+/-- **The top on the weaker text**: the link of `+optimize` asked only of straights with `Total.OptOK`.  This is
+the text the top needs; `OptCoreL` (under `Opt.NoLti` alone) is one way to give it. -/
+theorem fullTopC3' (hS : Gate.SkaPokeL) (hM : Gate.MonoL) (hN : Gate.NaryL) (hC : OptCoreOK) : Ska.Full :=
+  Gate.fullTopC hS hM hN (optL' hC) fastL
+
 end Fast
 end Link
 end Formalization
@@ -76,3 +82,4 @@ end Formalization
 #print axioms Formalization.Link.Fast.optL'
 #print axioms Formalization.Link.Fast.optL
 #print axioms Formalization.Link.Fast.fullTopC3
+#print axioms Formalization.Link.Fast.fullTopC3'
