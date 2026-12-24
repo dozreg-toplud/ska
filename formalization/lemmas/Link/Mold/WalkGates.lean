@@ -20,6 +20,15 @@ open Nock SkaModel SkaModel.Comp
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
+/-- The product of the arm `+walk-lazy` read as an arm (the core of the gate, `^=` its bunt sample): `wb` the gate's
+battery, `ctx` the door's core, `gN` the noun of `gen` in it.  The sample is `[o=0 laz=*need-lazy f=*GATE]`, the bunt of
+the mold `$-([@uwoo sure _gen] _gen)` a gate: battery `[0 15]`, sample `[0 *sure gen]`.  Every caller
+overwrites the sample. -/
+def walkLazyArm (wb ctx gN : Noun) : Noun :=
+  C wb (C (C (A 0) (C (C (C (C (A 1701736302) (A 0)) (A 0)) (A 0))
+    (C (C (A 0) (A 15)) (C (C (A 0) (C (C (C (A 1701736302) (A 0)) (A 0)) gN))
+      (C (C (A 0) (C (C (C (A 1701736302) (A 0)) (A 0)) gN)) gN))))) ctx)
+
 instance keepsDrop_lookPathW (axe : Nat) (ned : Need) (lop : List Pole) :
     KeepsDrop (lookPath ned axe lop : CM Map (Need × List Pole)) := by
   fun_induction lookPath ned axe lop <;> keeps_drop
