@@ -100,26 +100,6 @@ def fol6 : Noun := Pill.by.rep.battery
 
 @[link_gen] theorem bell6_fol : (bellAt st tab 6).fol = fol6 := by kernel_rfl
 
-/-- The row of `row3/`. -/
-abbrev «row3/».row : Row := row3
-
-theorem «row3/».at : tab.get 3 = some «row3/».row := by kernel_rfl
-
-/-- The nomm of `row3/`, as the dump has it. -/
-noncomputable def «row3/».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n1 Pill.by.rep.loop) (Nomm.n0 1)) (Nomm.n7 (Nomm.n0 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 7).fol) (some (Prod.mk (bellAt st tab 7) none)))))
-
-theorem «row3/».nomm_eq : nommOf st tab «row3/».row.c = «row3/».nomm := by kernel_rfl
-
-/-- **Layer one of `row3/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row3/».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row3/».row.k x) :
-    minkR lib gul t x (st.env «row3/».row.f) = nommG lib gul t x «row3/».nomm :=
-  «row3/».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «row3/».at row3_ok gul t hx
-
-/-- the formula of row 7: None -/
-def fol7 : Noun := Pill.by.rep.loop
-
-@[link_gen] theorem bell7_fol : (bellAt st tab 7).fol = fol7 := by kernel_rfl
-
 end Gen.Rev
 end Link
 end Formalization

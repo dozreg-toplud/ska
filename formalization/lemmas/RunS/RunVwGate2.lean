@@ -406,6 +406,8 @@ theorem srcOfFront2 {s s' : GenSf TM} {Ea Eb F : List (LazyEnt LS)} {o : Nat} {g
 same. -/
 theorem srcApOfFront2 {s s' : GenSf TM} {Ea Eb F : List (LazyEnt LS)} {o : Nat} {ga gb : List Nat}
     (hF : FrontE Ea Eb o ga gb s s') (h0 : SrcAp (Ea ++ F) s) : SrcAp (Eb ++ F) s' := by
+  refine ⟨?_, h0.2.eq hF.cond hF.soft⟩
+  have h0 := h0.1
   intro c e hc q hq e' he' hh
   rw [hF.soft] at hc
   rw [hF.home] at hh

@@ -390,6 +390,7 @@ for REG in REGS:
     for _line in open(REG, encoding='utf8'):
         if _line.startswith('#') or '|' not in _line: continue
         _arm, _bat, _how, _text = [x.strip() for x in _line.split('|', 3)]
+        if _how == 'held': continue      # (run eleven) a formula kept out of the rows of a grown table; its link is applied by an entry's `alts`
         if _how not in ('simp', 'rw'): sys.exit('%s: simp or rw expected: %s' % (os.path.basename(REG), _line))
         # SEVERAL LINES FOR ONE FORMULA (`tap:by` at `TreapMap` and at `FinMap`: one arm of the pill, two instances
         # of the model): the first is the entry, the others are tried after it (`STDMORE`)
@@ -1495,6 +1496,10 @@ def main():
                      % (j, sample, j, rty[1].format('(' + call + ')')))
         nommtxt = links
         rowfol = lambda x: re.sub(r'\{row:([^}]*)\}', lambda m: 'fol%d' % row_of(links, m.group(1)), x)
+        # (track PS, run three) `{row:ARM}` also in `hyps` and in `open` (it was read in `extra`, `assume`, `subj`,
+        # `pre`, `alts` only: the `open` of `+soft-look` wrote `fol0` / `fol1` by number and held in ONE order of rows)
+        if any('{row:' in x for x in sp.get('hyps', [])): sp = dict(sp, hyps=[rowfol(x) for x in sp['hyps']])
+        if '{row:' in sp.get('open', ''): sp = dict(sp, open=rowfol(sp['open']))
         if cache is not None:
             # `rel`: the binders of the relation in the entry's own text (track DRV: `{Le} {R} {P} {E} {B}
             # (L : GrowLaws Le R E B) ..`, with `nil='L.nil'`, `app='L.app'`); by default `R` with its two laws, `P`
