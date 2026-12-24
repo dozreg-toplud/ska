@@ -1,6 +1,7 @@
 import lemmas.RunS.RunCall
 import lemmas.RunS.RunVwComb
 import lemmas.RunS.RunFrontVSite
+import lemmas.RunS.RunCallVw
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -633,6 +634,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (h6 : rp (CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN (rew s1 sa.g.re) sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region nex ∧
+      (Total.VwTodo → Total.VwN (rew s1 sa.g.re) sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) nex) ∧
       Ents E sb nex.laz ∧
       ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
         (Kont : Noun → Option Tone),
@@ -688,6 +690,34 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))
     (fun _ _ => (Own.of_ge hok1 (Nat.le_refl _)).same hso3)
     (fun _ => (Own.of_ge hok1 (Nat.le_refl _)).same hso3) (fun hs => ChainN.ofSame hs hso3)
+  have VT := direct_tail_vw (gul := gul) env code hpre hE rp rq p q hp hq region
+    (s1 := rew s1 sa.g.re) (fun o h => unpM_lt hok1 h) X hp3 (thA := jmp0 s1.g.bo) rfl
+    ⟨_, hblk, rfl⟩ (by rw [hso3]; exact hok1.soft_none (Nat.le_refl _))
+    (by rw [hs3]; exact CelLab.emitS_new s1 hpl.opsCel)
+    (surP := ⟨subNed, HoonSet.empty⟩)
+    (fun r hr' => ⟨(hreg r hr').1, by have := (hreg r hr').2; have := X0.re_le; omega⟩) hnd
+    (fun r hr' => by rw [hco3]; exact hsc r hr')
+    (fun r hr' => by
+      rw [hs3]
+      exact (MID.nodef r (hreg r hr').1 (hreg r hr').2).emit _ (fun d hd => by
+        rw [callOp_defs hpl _ d hd, unproxy_fix hpc]; have := (hreg r hr').2; omega))
+    hnn hlax hnb h4 h5 h6 h7
+    (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))
+    (fun _ _ => (Own.of_ge hok1 (Nat.le_refl _)).same hso3)
+    (fun _ => (Own.of_ge hok1 (Nat.le_refl _)).same hso3) (fun hs => ChainN.ofSame hs hso3)
+  -- the form of the block of the call (`VwG.emit`): it reads the registers of the need of the call, which are no
+  -- proxies, defines `pro` and hops to `out`
+  have hOp : Total.VwG (rew s1 sa.g.re) s3 [] out [pro] [] s1.g.bo (flattenNeed subNed) := by
+    rw [hs3]
+    exact Total.VwG.emit (s1 := rew s1 sa.g.re) (s0 := s1) (b := ⟨[], [pl], Termin.hop (jmp0 out)⟩) (E := [])
+      (t := out) (gs := [pro]) (sr := flattenNeed subNed) rfl rfl rfl rfl rfl hok1 (by omega)
+      (fun x hx => by simp [finTargets, jmp0] at hx; omega)
+      (fun j hj => by simp [Opt.getJmps, jmp0] at hj; rw [hj])
+      (fun i r hr _ _ => callBlk_hread hpl _ (unproxy_fix hpc) (fun x hx => unproxy_fix (hsc x hx)) out i r hr)
+      (fun x hx => by simpa [finTargets, jmp0] using hx)
+      (fun r hr hn => absurd (by
+        rw [List.mem_singleton.1 hr]
+        exact callBlk_hdef hpl _ (unproxy_fix hpc) (fun x hx => unproxy_fix (hsc x hx)) _) hn)
   refine ⟨hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out) (by
     rw [hs3]
     exact Jmps.emitOf (sa := rew s1 sa.g.re) (s := s1) rfl rfl (Nat.le_refl _) _ (fun t ht => by
@@ -731,7 +761,12 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
           simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
           rcases (callOp_regs' hpl).2 x hx with h | h
           · rw [h]; exact ⟨hpc, Or.inr (by simp [flattenNeed])⟩
-          · exact ⟨hsc x h, Or.inl (hreg x h).1⟩)) (fun hT _ _ => hT.g _ _ _ _ _ _ _ _), gb, ?_⟩
+          · exact ⟨hsc x h, Or.inl (hreg x h).1⟩))
+    (fun _ _ _ => hOp),
+    (fun hT => Total.VwG.toN (laz := ofSure ⟨Need.this pro, HoonSet.empty⟩) (th := jmp0 out)
+      (hOp.then (VT hT) (by rw [hs3]; exact Nat.le_succ _) (by rw [hs3]; show sa.g.re ≤ s1.g.re; omega)
+        (fun q hq => by cases hq) (fun l _ h => by rw [hs3] at h; exact h)
+        (fun r hr => Or.inl (hreg r (Total.mem_sideRegs_nil.1 hr)).1))), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -906,9 +941,9 @@ theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     pre sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have hp1 : pre s1 := hpre sa s1 (RecK.of_reqOld (sa := rew sa M) hok.softTop KF.soft_keys KF.req_old) hps
-  obtain ⟨hpb, PP, gb, RUN⟩ := call_mid (gul := gul) env snd code hc hen hpre hE rp rq p q b key sup hp hq region hok hcn
+  obtain ⟨hpb, PP, VP, gb, RUN⟩ := call_mid (gul := gul) env snd code hc hen hpre hE rp rq p q b key sup hp hq region hok hcn
     hM hnd hreg hord hnn hnb (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hun hp1 pl hpl h4 h5 h6 h7
-  refine ⟨hpb, kerf_then_rew hM KF PP (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
+  refine ⟨hpb, kerf_then_rew hM KF PP VP, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
   have hRAl : ∀ r ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs r.1 := (List.pairwise_cons.1 hRA).1
@@ -1488,7 +1523,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
         exact Pq.cond_old k hk
       cel_o := KF.cel_o
       nsoft := by rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _)) }
-  obtain ⟨hpb, PP, gb, RUN⟩ := call_mid (gul := gul) env snd code hc hen PreOK.envIf hE rp rq p q b key sup hp hq region hok hcn
+  obtain ⟨hpb, PP, VP, gb, RUN⟩ := call_mid (gul := gul) env snd code hc hen PreOK.envIf hE rp rq p q b key sup hp hq region hok hcn
     hM hnd hreg hord hnn hnb MID (fun r hr => kerf_unusedS hk Pq.ok hGz Pq.keys (x := r)
       (Nat.lt_of_lt_of_le (hreg r hr).2 hrex)
       (fun hl => by have h1 : M ≤ r := (Pq.regs r hl).1; have h2 := (hreg r hr).2; omega)
@@ -1496,9 +1531,13 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (PreOK.envIf sx s1 (RecK.of_reqOld Pq.ok.softTop KF.soft_keys KF.req_old) hpx) _ (hpl pro) h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
-    exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP
-      (fun hT => hT.n _ _ _ _ _)
-  refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
+    exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP VP
+  refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT =>
+    -- the view of `+kerf` then the case toward its register, from the state of `+simple-next` with `re-gen` set
+    -- back (`kerf_then_vw`)
+    kerf_then_vw (gul := gul) (sa := rew sx sa.g.re) (s := sx) (s1' := rew s1 sa.g.re) KF Pq.ok hGz (VP hT)
+      rfl rfl rfl rfl rfl (Nat.le_trans hM hrex) rfl rfl rfl rfl (by show sx.g.bo ≤ s1.g.bo; omega)
+      (Nat.le_refl _)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   refine ⟨whole, ?_⟩

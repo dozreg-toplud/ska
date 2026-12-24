@@ -1,6 +1,7 @@
 import lemmas.Link.L2Base
 import lemmas.Link.CacheForm
 import lemmas.Link.Drv.InlinedN
+import lemmas.Link.State.Molds
 import lemmas.Total.ScanLoopRet
 
 /-!
@@ -72,6 +73,14 @@ theorem inlCalls_has {ν : Type} (cm : FinMap Bell ν) (cf : ν → FinMap Bell 
 theorem inlCalls_mem {ν : Type} (cm : FinMap Bell ν) (cf : ν → FinMap Bell Unit) (x : Bell) :
     (x ∈ inlCallsF cm cf x) ↔ Treap.has ((Treap.get cm x |>.map cf).getD Treap.empty) x = true := by
   rw [← inlCalls_has, List.contains_iff_mem]
+
+/-- The noun of a cache read part by part is the noun of the cache (the run reads `sccs.cache` and writes the cache
+back with the same parts: the product, and the cache of the next call, are literals of the projections). -/
+theorem inl_cacheNoun_eta (c : PokeM.Cache FinMap Raw.RawStGenCheck.TM (CRX FinMap)) :
+    C (FinMap.toNoun Straight.toNoun c.nary) (C (FinMap.toNoun Straight.toNoun c.mono)
+      (C (FinMap.toNoun FinMap.setNoun c.sccs)
+        (C (FinMap.toNoun Nomm.toNoun c.rest.inl) (FinMap.toNoun NeedOrd.toNoun c.rest.sure)))) = Frame.cacheNoun c :=
+  rfl
 
 /-- An induction hypothesis of `inlWalkN` over a pair whose nomm it does not read (lesson (d) of the brief). -/
 theorem inl_forall_nomm_const {p : Prop} : (∀ _ : Nomm, p) ↔ p := ⟨fun h => h (Nomm.n0 0), fun h _ => h⟩
@@ -151,7 +160,23 @@ theorem inl_setNoun_cases (s : FinMap Bell Unit) :
       exact ⟨(inl_unMap_zero hl).mpr ((inl_tapList_nil hl).mp hl0),
         (inl_unMap_zero hr).mpr ((inl_tapList_nil hr).mp hr0)⟩
 
-/-- At the test `?=([* ~ ~] s)` of a set of bells the run reads: its three shapes, the noun rewritten. -/
+/-- The same with the third shape parted by the test the Nock makes first (`=(0 +6.s)`, then `=(0 +7.s)`): the
+facts are in the text of the run's tests (`A 0 = l`), so `simp` settles them; a split of `A 0 = l` by cases would
+leave an equation that `simp [*]` reads as the rewrite of `A 0` into `l` (track PS, 2026-12-24). -/
+theorem inl_setNoun_cases4 (s : FinMap Bell Unit) :
+    (FinMap.setNoun s = A 0 ∧ oneB (M := FinMap) s = false) ∨
+    (∃ n, FinMap.setNoun s = C n (C (A 0) (A 0)) ∧ oneB (M := FinMap) s = true) ∨
+    (∃ n l r, FinMap.setNoun s = C n (C l r) ∧ ¬(A 0 = l) ∧ oneB (M := FinMap) s = false) ∨
+    (∃ n r, FinMap.setNoun s = C n (C (A 0) r) ∧ ¬(A 0 = r) ∧ oneB (M := FinMap) s = false) := by
+  rcases inl_setNoun_cases s with h | h | ⟨n, l, r, h1, h2, h3⟩
+  · exact Or.inl h
+  · exact Or.inr (Or.inl h)
+  · by_cases hl : A 0 = l
+    · subst hl
+      exact Or.inr (Or.inr (Or.inr ⟨n, r, h1, fun hr => h2 ⟨rfl, hr.symm⟩, h3⟩))
+    · exact Or.inr (Or.inr (Or.inl ⟨n, l, r, h1, hl, h3⟩))
+
+/-- At the test `?=([* ~ ~] s)` of a set of bells the run reads: its four shapes, the noun rewritten. -/
 elab "inl_one" : tactic => Lean.Elab.Tactic.withMainContext do
   let g ← Lean.instantiateMVars (← Lean.Elab.Tactic.getMainTarget)
   let isSet (e : Lean.Expr) : Bool :=
@@ -160,8 +185,29 @@ elab "inl_one" : tactic => Lean.Elab.Tactic.withMainContext do
     (e.isAppOfArity ``Nock.slot? 2 && isSet e.appArg!) || (e.isAppOfArity ``Nock.wut 1 && isSet e.appArg!)
   let some x := g.find? hit | Lean.throwError "inl_one: the run reads no set noun"
   let stx ← Lean.Elab.Term.exprToSyntax x.appArg!.appArg!
+  -- the fact about `oneB` is named `l2c` (no hygiene), for `l2_settle l2c [..]` of `L2Test.lean` (track PS)
+  let c := Lean.mkIdent `l2c
+  -- the run holds the set noun in two texts: `FinMap.setNoun s` where a `wut` reads it, and its unfolding
+  -- `FinMap.unMap (s.toNoun fun _ => A 0)` where the simproc `slotLit` has walked into it (the reads `+3`, `+6`, `+7`
+  -- of the same test, in the continuation): both are rewritten (with the first alone `l2_peek` then split the noun
+  -- of the map and the equation was lost; track PS, 2026-12-24)
   Lean.Elab.Tactic.evalTactic (← `(tactic|
-    (rcases inl_setNoun_cases $stx with ⟨h1, h2⟩ | ⟨n, h1, h2⟩ | ⟨n, l, r, h1, h2, h3⟩ <;> rw [h1])))
+    (rcases inl_setNoun_cases4 $stx with
+        ⟨h1, $c:ident⟩ | ⟨n, h1, $c:ident⟩ | ⟨n, l, r, h1, h2, $c:ident⟩ | ⟨n, r, h1, h2, $c:ident⟩ <;>
+      (have h1u : FinMap.unMap (FinMap.toNoun (fun _ => A 0) $stx) = _ := h1) <;> simp only [h1, h1u])))
+
+/-! ## The gate: `nomm:(~(got by code.long-ska) b)` (Hoon 3340) on the code noun of the state -/
+
+open Formalization.Pill in
+/-- **`+got:by` on `code.long-ska`** at a bell with an entry: the entry `[nomm flags]`. -/
+theorem inl_gotCode_l2 (lib : Lib) (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (Bake.VarEntry FinMap))
+    (b : Bell) (e : Bake.VarEntry FinMap) (h : Treap.get code b = some e) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C by.got.battery (C b.toNoun (C by.battery (C (Frame.codeNoun fl code) layer2))))
+      by.got.battery = some (Tone.zero (C e.nomm.toNoun (Frame.flagsNoun (fl.1 b)))) :=
+  gotByB_l2 lib (fun x => x) _ b _ gul tr (by
+    show (code.1 b).map _ = _
+    rw [show code.1 b = some e from h]
+    rfl)
 
 end Formalization.Link
 
@@ -170,3 +216,6 @@ end Formalization.Link
 #print axioms Formalization.Link.inlCalls_has
 #print axioms Formalization.Link.inlCalls_mem
 #print axioms Formalization.Link.inl_setNoun_cases
+#print axioms Formalization.Link.inl_setNoun_cases4
+#print axioms Formalization.Link.inl_cacheNoun_eta
+#print axioms Formalization.Link.inl_gotCode_l2
