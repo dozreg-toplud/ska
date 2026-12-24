@@ -1130,10 +1130,9 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
     (fun h => absurd (show o < s1.g.bo from h) (by omega))
     (fun _ h => Bool.noConfusion (show true = false from h))
     (fun _ => (Own.of_ge hok1 (show s1.g.bo ≤ o by omega)).same X3.soft) (fun hs => ChainN.ofSame hs X3.soft)
-  -- the form of the blocks `merge`, `opt`, `pes` and of the loop of `+mono-try-call`: NOT PAID YET (the view law
-  -- of the loop is track VL's `mono_mid_vw`)
+  -- the form of the blocks `merge`, `opt`, `pes` and of the loop of `+mono-try-call`: track VL's `mono_mid_vw`
   have hOp : Total.VwTodo → Total.VwG (rew s1 sa.g.re) s3 [] out [pro] [] o [s1.g.re + 1] :=
-    fun hT => hT.g _ _ _ _ _ _ _ _
+    fun _ => mono_mid_vw hok1 hp1 hout hre1 hpc hplO hplP hsr hsc h3 (R := sa.g.re) (by omega)
   refine ⟨hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out) (J3.base (sa := rew s1 sa.g.re) (Nat.le_refl _) rfl rfl)
     (fun x hx hn hN => N3 x (hN.same rfl rfl rfl)
       (fun e => hn (by rw [lazyRegs_ofSure]; simp [flattenNeed, e]))
