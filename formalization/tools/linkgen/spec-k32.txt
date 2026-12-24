@@ -1,0 +1,51 @@
+# Helper k32's entries (format and keys: the head of spec.txt): `+soft-emit` (Hoon 5437), its loop over the requests and
+# the gate.  The five other bells and the callees are track PG's (spec-pg.txt), `+soft-cut` helper k29's (spec-k29.txt).
+# THE LOOP (Hoon 5449): model `softReqL` (Mold/SoftEmitArm.lean; `softReqL_eq` gives the model's `softCutsM`).  Above the
+# core of the gate: `axs`, `acc`, `got`, `chk`, `req`.
+'s6/comp/$/soft-emit/$/^0/$': dict(door=True, model='softReqL', call='softReqL axs s.sur s.b.less req chk got acc',
+    imports=['lemmas.Link.Mold.SoftEmitArm', 'lemmas.Link.Mold.SoftCall'], inline=['crashM'],
+    trap=dict(of='s6/comp/$/soft-emit/$', name='reqs', res='[ops=(list pole) tops=(list [q=@ r=@uvre ned=need])]',
+              vars=[('req', '(list [src=@uvre ned=need at=@ pre=@])'), ('chk', '(set [@uvre @])'), ('got', '(map [@uvre @] @uvre)'),
+                    ('acc', '[ops=(list pole) tops=(list [q=@ r=@uvre ned=need])]'), ('axs', '(map @uvre @)'), ('s', 'soft-call')],
+              subj='C {fol} (C {req} (C {chk} (C {got} (C {acc} (C {axs} (C {row:s6/comp/$/soft-emit/$} (C (C o0 {s}) {door})))))))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# THE GATE.  Its model by its paths as a tree (`seRun_tree`, lemmas/Link/Mold/SoftEmitGate.lean): a node of the tree is
+# opened where the run stands at the test it settles (the `rcases` among the steps), so the run up to there is made once.
+# `h_ring`: the ring of the call is the noun of a ring; nothing is asked at kind 2 (%mean), which reads no ring
+'s6/comp/$/soft-emit/$': dict(door=True, model='softEmit', recursive=False, rounds=160,
+    binders='(o : Nat) (s : SoftCall)', sample='(C (A o) (softCallNoun s))', call='softEmit o s',
+    imports=['lemmas.Link.Mold.SoftEmitGate'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)',
+          '(h_ring : s.kin = 2 ∨ ∀ u : Noun, s.rin = some u → (ringOfNoun u).toNoun = u)'],
+    open='intro r he gul tr; rcases seRun_tree (softEmit_open he hrun) with ⟨hq, rfl⟩ | ⟨axs, opsC, tops, g1, body, ht, ⟨hq, h_ax, h_cut, d1, h_one, h_hed⟩, T⟩ <;> clear he <;> '
+         'obtain ⟨kin, ⟨less, fol⟩, rin, ned, sur, plain, head, last, pro, out, aux, key, req⟩ := s <;> dsimp only at *; '
+         'subst hq; rotate_left; have h_once := seWyt_l2 lib h_one; obtain ⟨q0, qs, rfl⟩ := List.exists_cons_of_ne_nil hq; obtain ⟨rl, h_flop, h_rl⟩ := seFlop lib q0 qs; rw [← h_rl] at h_cut; clear h_rl; rotate_left',
+    extra=['softCallNoun_mk', 'Bell.toNoun_mk', 'listNoun', 'seBlob_wut', 'seJmp_wut', '↓telSoR_fold', 'telSoR_val', 'unitNoun_l2_none', 'unitNoun_l2_some', 'auxNoun_none', 'auxNoun_some', 'seKin_call', 'seKin_tail', 'seKin_mean', 'jmp0',
+           'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Tag.mov', 'Tag.brz', 'Tag.jsp', 'Tag.jsf', 'Tag.cam', 'Tag.csm', 'Tag.cal', 'Tag.csl', 'Tag.caf', 'Tag.csf', 'Tag.hdp', 'Tag.hde', 'Tag.hme', 'Tag.mean'],
+    alts=[
+        '(rw [h_once])',
+        '(rw [h_flop])',
+        '(l2_rw (seMoves_l2 lib tops) (rfl))',
+        '(l2_rw (seTries_l2 lib tops) (rfl))',
+        '(rw [seMalt_l2 lib])',
+        '(rw [seSilt_l2 lib])',
+        '(rw [seTom_l2 lib])',
+        '(rw [seRear_l2 lib])',
+        '(rw [seSnip_l2 lib])',
+        '(rw [seSnocHdp_l2 lib])',
+        '(l2_rw (seKnit_l2 lib fol less) (exact seCaOf (mkStore_ok _) (by assumption) (by kernel_rfl)))',
+        '(rw [zing_l2 lib])',
+        '(rw [siltLS_l2 lib])',
+        '(l2_rw («s6/comp/$/soft-emit/$/^0».l2 lib _ _ _ _ axs ⟨kin, ⟨less, fol⟩, rin, ned, sur, plain, head, last, pro, out, aux, key, q0 :: qs⟩ hl2 hl1) (first | assumption | exact seChk_nil | exact seGot_nil | den_door | rfl))',
+        '(simp only [seBlob_hop]; l2_rw («s6/comp/$/soft-emit/$/^4».l2 lib _ lt ht (t :: ts) (body ++ (opsC ++ softMoves tops)) (SoftCall.mk _ ⟨less, fol⟩ _ ned sur plain head last pro out _ _ (q0 :: qs)) hl2 hl1) (first | assumption | den_door! | rfl))',
+        '(l2_rw (seFlats_l2 lib t ts) (first | rfl | (intro x gul tr; exact «s6/comp/$/soft-emit/$/^6».l2 lib x.2.2 (by first | assumption | (simp [nock_exec, *]; done)) (by se_fit!) _ (by den_door!) rfl gul tr)))',
+        '(rw [seDfs lib])',
+        '(l2_rw («s6/comp/$/soft-free».l2 lib (ctx := C bat (C (genNoun gB fr) pay)) ?_ gB.blocks n o last (Ana.Treap.silt (seFlats t ts).flatten)) (first | assumption | exact hf | den_door! | (simp [nock_exec, genNoun, *]; done)))',
+        '(l2_rw («s6/comp/$/soft-emit/$/^7».l2 lib _ (t :: ts) _ hl2) (first | assumption | rfl | se_fit!))',
+        '(rcases T with ⟨h0, h1⟩ | ⟨t, ts, lt, wal, kon, rub, g2, ⟨h_tr, h_las, h_con, d2⟩, B⟩ <;> dsimp only at * <;> first | simp only [h0] | simp only [h_tr])',
+        '(rcases B with ⟨pes, g3, hk, P, R⟩ | ⟨g3, g4, g5, g6, g7, g8, g9, epil, join, fail0, fail, f, epa, epb, bdy, plab, epib, plt, hb, hv, hf, ept, hk, hx, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ <;> (first | (rcases P with ⟨hk1, h1⟩ | ⟨merge, g4, g5, hk1, h1, h2, h3⟩ <;> (try dsimp only at *) <;> subst hk1 <;> simp only [softKno, hk, ↓reduceIte] at h_con <;> (try simp only [d2] at h1) <;> (l2_drops; try (have dq5 : g5.drop = false := (by simp only [*]); have dq3 : g3.drop = false := (by simp only [*])))) | ((try dsimp only at *); subst hk; subst hx; simp only [softKno, ↓reduceIte] at h_con; rw [d2] at h1; l2_drops; have dq8 : g8.drop = false := (by simp only [*]); have dq9 : g9.drop = false := (by simp only [*]))))',
+        '(rcases rin with _ | u <;> (first | (have hu := h_ring.resolve_left (by decide) u rfl; simp only [seJump_some] at h1; generalize ringOfNoun u = rng at h1 hu; subst hu) | (simp only [seJump_none] at h1)))',
+        "(rcases key with _ | k <;> (first | (have hk' := k; clear hk'; dsimp only at h2 h3) | (rcases rin with _ | u <;> (first | (have hu := h_ring.resolve_left (by decide) u rfl; simp only [callOpR] at h2 h3; generalize ringOfNoun u = rng at h2 h3 hu; subst hu) | (simp only [callOpR] at h2 h3)))))",
+        '(rcases R with ⟨n, fail0, fail, f, gA, gB, gC, hA, hB, hC, hD, hr⟩ | ⟨n, fail0, fail, first, gA, gB, gC, gD, hA, hB, hC, hD, hE, hF⟩ <;> (first | (subst hr; (try dsimp only at hC hD); have hf := seFree_tries hC; clear hC; l2_drops) | ((try dsimp only at hC hD hE hF); have hf := seFree_tries hC; clear hC; l2_drops)))',
+    ],
+    ),

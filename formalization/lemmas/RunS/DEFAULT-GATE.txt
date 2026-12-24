@@ -1,0 +1,83 @@
+THE THEOREMS OF lemmas/Fin, lemmas/Bwd, lemmas/Run AND lemmas/RunS THAT STILL STAND AT THE DEFAULT SCRY GATE (`gul = A 0`)
+
+Written by the gate commit of the consumers (track BWD, run four); the list is the output of the commit's script
+(`gate2.py TREE list file`, run on the tree before the commit) and is regenerated with it.  It replaces the list
+of the port of the walk (17 theorems, `lemmas/Run` and `lemmas/RunS` only): of those, the old forms of the walk
+(`OracleAt`, `Law`, `RunEq`, `RunLawG`, `RunEqN`, `RunLawNG`, `eqRUN`, `eqRUNS`) and the closers that read them
+now take the gate themselves, so 15 of the 17 left the list; the two facts of the block of `%12` for the case
+"no scry gate" (`blockStep_spy`, `spy_run` of `RunSpy.lean`) stay, by intent, and are not repeated below (the
+script does not read `RunSpy.lean`).
+
+THE FORM.  A definition that pins the scry gate at `A 0` in its text, or mentions one that does, carries the gate
+as a TRAILING parameter `(gul : Noun := A 0)`; a theorem that names such a definition is stated at the section
+variable `{gul : Noun}` and reads `D (gul := gul) ..`; a constant gate in a gate position reads `gul`.  A file
+the commit did not convert reads `D ..` and means the instance at `A 0`, as before.
+
+THE RULE OF THE `At` TWINS (ruling of the coordinator, 2026-12-23).  A gated definition whose NEXT positional
+argument is a `Noun` (its type is a function type from `Noun`) must NOT take the gate as a default parameter: a
+forgotten conversion `D a b st` would type-check as "the gate is `st`".  Such a definition is written as a twin
+`DAt (gul : Noun) ..` with the gate EXPLICIT and FIRST, and the old name is the twin at `A 0`
+(`@[reducible] def D .. := DAt (A 0) ..`); a generic theorem names `DAt gul ..`.  The script computes the class;
+today it has two members, listed in part C.  The next gated definition of that shape follows the same rule.
+Definitions whose next argument has another type keep the default parameter: there a misread is a type error.
+
+In part B the reasons are:
+  "gated defs at the default: X .."  the statement mentions the gated definition X without naming a gate, so it
+                                     reads X at `A 0`;
+  "a constant gate"                  the statement names `A 0`.
+
+A. AT THE DEFAULT GATE BY INTENT: the roots (named in the list of the script) and their readers
+   (every theorem whose PROOF names one of them, closed; found by name).
+
+  REASON: concludes `ContractBwdB`, the backward clause of the contract AT the gate `A 0` by its definition (run four's statement); its form at every gate comes with the lift of route (B) (BWD)
+  roots:   contractBwdB_mono (Bwd/BwdContractB.lean), contractBwdB_nary (Bwd/BwdContractB.lean)
+  readers, lemmas/Bwd/BwdContractB.lean: contractBwdB_monoB contractBwdB_naryB
+
+  REASON: side result, off the path (the family of `nok_both`)
+  roots:   nokBwd_succ (Fin/FinContract.lean), nokFwd_succ (Fin/FinContract.lean), nok_full (Fin/FinContract.lean)
+  readers, lemmas/Fin/FinContract.lean: nokBwd_all nokFwd_all nok_both
+
+  REASON: route (B): the reference over total answers returns at the gate `A 0` only (at another gate the scry call of `%12` may not return); lifted next by a library whose scry call is total (BWD)
+  roots:   nommO_ret (Bwd/BwdAbs.lean)
+  readers, lemmas/Bwd/BwdAbs.lean: finBwd_of_abs finBwd_of_abs_pes finMonoBwd_of_abs nommO_tot_ret ret_of_fakes ret_of_tot runBwdDoneH_of_abs runBwdDone_of_abs
+  readers, lemmas/Bwd/BwdBridge.lean: finBwd_of_cls finBwd_of_cls_pes finMonoBwd_of_all
+  readers, lemmas/Bwd/BwdContractB.lean: contractBwdB_monoB contractBwdB_naryB
+  readers, lemmas/Bwd/BwdProgTop.lean: bwd_tail1 finBwdX_of_open finBwdX_of_open_pes finBwd_of_cls_cn finBwd_of_cls_pes_cn finBwd_of_env finBwd_of_naryB finMonoBwd_of_env finMonoBwd_of_monoB progB_of_top prog_bwd_mono_only prog_bwd_top_args prog_bwd_top_subj
+  readers, lemmas/Bwd/BwdTraceIn.lean: traceInMono_of_law traceIn_core traceIn_of_law
+
+  REASON: concludes `MackSame` / `FrameRel.mear` (`lemmas/Ska/Contract.lean`), which run the trap of a mean frame at the gate `A 0` by their definition (as `+mook` does), so (NEED-DET) is read at `A 0` (FIN; entry written by hand with the file, 2026-12-23, after the script's run)
+  roots:   mackSame_reb (Fin/FinMearCold.lean)
+  readers, lemmas/Fin/FinMearCold.lean: frameRel_mear_real
+  readers, lemmas/Fin/FinMearHead.lean: cold_frameRel (added by hand with the theorem, 2026-12-23)
+
+  46 theorems (10 roots)
+
+B. THE REST: the files the script does not touch, and the statements that name a constant gate
+lemmas/Bwd/BwdSeam.lean
+  finBwd_at: gated defs at the default: FinBwd OracleBwd (the file is left at the gate `A 0` as a whole, by ruling)
+  finMonoBwd_at: gated defs at the default: FinMonoBwd OracleBwd (the file is left at the gate `A 0` as a whole, by ruling)
+  OracleBwd.args_at: gated defs at the default: OracleBwd; a constant gate (the file is left at the gate `A 0` as a whole, by ruling)
+lemmas/Fin/FinEnvModel.lean
+  nommF_loop: a constant gate (the file is left at the gate `A 0` as a whole, by ruling)
+  sureReadAt_loop: gated defs at the default: SureReadAt (the file is left at the gate `A 0` as a whole, by ruling)
+  rdHyp_model: gated defs at the default: RdHyp (the file is left at the gate `A 0` as a whole, by ruling)
+  env_of_run_loop: gated defs at the default: EnvOK SureRead (the file is left at the gate `A 0` as a whole, by ruling)
+lemmas/Fin/FinOracleGap.lean
+  "`Fin`: gated defs at the default: Run (the file is left at the gate `A 0` as a whole, by ruling)
+  fin_selfcall: gated defs at the default: Fin (the file is left at the gate `A 0` as a whole, by ruling)
+  fin_not_prog: gated defs at the default: Fin; a constant gate (the file is left at the gate `A 0` as a whole, by ruling)
+  nokRef_eq: a constant gate (the file is left at the gate `A 0` as a whole, by ruling)
+  nommW_val: a constant gate (the file is left at the gate `A 0` as a whole, by ruling)
+  oracleAt_W: gated defs at the default: OracleAt (the file is left at the gate `A 0` as a whole, by ruling)
+  oracleAt_same_model: gated defs at the default: OracleAt (the file is left at the gate `A 0` as a whole, by ruling)
+  not_same_was: gated defs at the default: OracleAt (the file is left at the gate `A 0` as a whole, by ruling)
+  nommB_cell: a constant gate (the file is left at the gate `A 0` as a whole, by ruling)
+  nommB_atom: a constant gate (the file is left at the gate `A 0` as a whole, by ruling)
+  nommB_two: a constant gate (the file is left at the gate `A 0` as a whole, by ruling)
+  nommB_val: a constant gate (the file is left at the gate `A 0` as a whole, by ruling)
+  oB_call: a constant gate (the file is left at the gate `A 0` as a whole, by ruling)
+  oracleAt_B: gated defs at the default: OracleAt (the file is left at the gate `A 0` as a whole, by ruling)
+  oracleAt_same_model_both: gated defs at the default: OracleAt (the file is left at the gate `A 0` as a whole, by ruling)
+22 theorems
+
+C. THE `At` TWINS (the rule of the header): InvC / InvCAt (Fin/FinInvC.lean), mkT / mkTAt (Bwd/BwdAbs.lean)

@@ -1,0 +1,64 @@
+# Helper k16's entries (format: the head of spec.txt).
+# `+inlined` (Hoon 3323 to 3413), track DRV's two entries (S/drv/FOR-K12-INLINED.md), the recursion `rec` abstract:
+# the gate's link at the next depth is the hypothesis `hrec` (DRV's `inlinedN_link` closes it).  The gate's subject
+# `[gbat [[b [ls [jh cache]]] ctx]]`, `ls` = `[code jets calls]` written out, `jh` = `jets-hot` (the empty map at the
+# state: `hjh`), `call.cole` at 126 of `jets` (`hcall`), `calls` the noun of a map `cm` of sets `cf e` (DRV's text at
+# `cm := L.code`, `cf := (·.calls)`).
+# The gate `hot` (3334): `[fol [c [~ [gbat [[b [ls [jh cache0]]] ctx]]]]]`, a bell of its own; model `inlHotF` (`|`).
+'s6/inlined/$/^0/$': dict(model='inlHotF', call='inlHotF callm c', imports=['lemmas.Link.Mold.Inlined'],
+    binders='(callm : FinMap Bell Noun) (c : Bell)',
+    pre=['subst hjh'],
+    extra=['inlHotF', 'getByB_l2', 'getByN_l2', 'unitNoun_l2_none', 'unitNoun_l2_some', 'bind_hot_empty', 'hcall'],
+    alts=['((simp only [{row:s15/biff/$}]); l2_rw (biff_l2 lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd))) (first | rfl | assumption | (intro x hx gul tr; exact getByN_l2 lib _ _ _ gul tr)))'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hcall : slot? 126 jetsN = some (FinMap.toNoun (fun x => x) callm))',
+          '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))'],
+    trap=dict(of='s6/inlined/$', name='hot', rec=False, res='?', vars=[('c', 'bell')],
+              subj='C {fol} (C {c} (C nN (C {row:s6/inlined/$} (C (C bN (C (C codeN (C jetsN callsN)) (C jhN c0N))) {ctx}))))')),
+# The walk (the trap `|-` at 3342): `[fol [nomm [hot [~ [gbat [[b [ls [jh cache]]] ctx]]]]]]`, `nomm` at 6, `cache` at
+# 1015; `hot` holds the gate's ENTRY sample (`c0N`, fixed).  Model `inlWalkN` with `hot := fun _ => false`.
+# (track PS) The sample of the gate `hot` is the bunt of `c=bell`, `[[| ~] 0 0]`, a CONSTANT that the bell knows
+# (`K.lit`): written out (four variables fixed at their values: the template reads no literal).  With a variable `hc0` there the script closed its goals and the kernel refused the
+# theorem at its end (`den_lit (Eq.refl hc0)`: `den_fit` leaves the comparison to the kernel).
+'s6/inlined/$/^1/$': dict(model='inlWalkN', partial=True, imports=['lemmas.Link.Mold.Inlined', 'lemmas.Link.Drv.InlinedN', 'lemmas.Link.L2Test'],
+    call='inlWalkN (fun _ => false) (inlCallsF cm cf) rec nomm cache',
+    binders='{ν : Type} (cm : FinMap Bell ν) (cf : ν → FinMap Bell Unit) (callm : FinMap Bell Noun) (rec : Bell → CacheX → Option (Nomm × CacheX)) (nomm : Nomm) (cache : CacheX)',
+    extra=['inlHotF_eq', 'inlGut_set', 'inlCalls_has', 'inlCalls_mem', 'Total.nommSize', 'getByB_l2', 'gutByB_l2', 'hasInB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some', 'inl_cacheNoun_eta', 'Total.inlineMax'],
+    # the induction hypothesis of `q` after `p` quantifies the pair `p` returned, its nomm unused (k13's lesson); the
+    # test `?=([* ~ ~] s)` of 3362 on the set noun: its three shapes (`inl_one`, Mold/Inlined.lean)
+    # (track PS) `l2_unbind` (lemmas/Link/L2Test.lean) does the same for any type (`pre=['try l2_unbind']`, first `alts`
+    # item `l2_unbind`: checked on this trap in scratch, 31 s); the lemma stays here because the committed table
+    # `K16i` was generated with it
+    pre=['try (simp only [inl_forall_nomm_const] at *)'],
+    # (track PS, run three) a test of the model that the run decides is settled in the model's hypotheses too
+    # (`l2_test`, `l2_settle` of `lemmas/Link/L2Test.lean`): `l2_split_if` moves the goal only
+    alts=['(simp only [inl_forall_nomm_const] at *)',
+          '(inl_one <;> (try (l2_settle l2c [Option.bind_eq_some_iff, Option.map_eq_some_iff])))',
+          '(l2_test [Option.bind_eq_some_iff, Option.map_eq_some_iff])'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)',
+          '(hcall : slot? 126 jetsN = some (FinMap.toNoun (fun x => x) callm))',
+          '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))',
+          '(hcalls : callsN = FinMap.toNoun (fun e => FinMap.setNoun (cf e)) cm)'],
+    assume=['(hrec : ∀ (cb : Bell) (c1 : CacheX) (r1 : Nomm × CacheX), rec cb c1 = some r1 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/inlined/$} (C (C cb.toNoun (C (C codeN (C jetsN callsN)) (C jhN (Frame.cacheNoun c1)))) ctx)) {row:s6/inlined/$} = some (Tone.zero (C r1.1.toNoun (Frame.cacheNoun r1.2))))'],
+    trap=dict(of='s6/inlined/$', name='walk', res='[nomm cachex]',
+              vars=[('nomm', 'nomm'), ('cache', 'cachex'), ('hb1', '@'), ('hb0', '@'), ('hf0', '@'), ('hf1', '@')],
+              fix={'hb1': '1', 'hb0': '0', 'hf0': '0', 'hf1': '0'},
+              subj='C {fol} (C {nomm} (C (C {row:s6/inlined/$/^0/$} (C (C (C {hb1} {hb0}) (C {hf0} {hf1})) (C nN (C {row:s6/inlined/$} (C (C bN (C (C codeN (C jetsN callsN)) (C jhN c0N))) {ctx}))))) (C nN (C {row:s6/inlined/$} (C (C bN (C (C codeN (C jetsN callsN)) (C jhN {cache}))) {ctx})))))')),
+# The gate (Hoon 3323 to 3342), model `inlinedStep` at the state (`code` = `realOf L.code`, `calls` = DRV's), `rec` abstract
+# (`hrec`, the gate itself at the next depth).  The hit of `inl.cache` (3332) is opened in `open` (`hg`); the code noun
+# is `Frame.codeNoun fl L.code` (`inl_gotCode_l2`); the product is written out (`renc`): the mold `comp-cache` of
+# molds-st.txt writes `TM` (see molds-k16.txt).
+'s6/inlined/$': dict(model='inlinedStep', partial=True, recursive=False, door=False,
+    imports=['lemmas.Link.Mold.Inlined', 'lemmas.Link.Drv.InlinedN'],
+    binders='{jetsN jhN : Noun} (L : Bake.LongB FinMap) (fl : FinMap Bell (Bool × Bool)) (callm : FinMap Bell Noun) (rec : Bell → CacheX → Option (Nomm × CacheX)) (b : Bell) (c : CacheX)',
+    sample='(C b.toNoun (C (C (Frame.codeNoun fl L.code) (C jetsN (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code))) (C jhN (Frame.cacheNoun c))))',
+    call='inlinedStep (Bake.realOf L.code) (fun _ => false) (inlCallsF L.code (fun e => e.calls)) rec b c',
+    renc='(C ({0}).1.toNoun (SkaModel.Frame.cacheNoun ({0}).2))', rtype='Nomm × CacheX',
+    open='unfold inlinedStep; intro r he gul tr; cases hg : Ana.Treap.get c.rest.inl b <;> simp only [hg, Bake.realOf, Option.some.injEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he <;> (try subst he)',
+    # (track PS: `try subst he`: on a hit `he` is `(nm, c) = r`; with `r` left a variable the run ended at
+    # `nm.toNoun = r.1.toNoun ∧ ..` and `l2_peek` split `r.1` by the constructors of `nomm`, 14 goals)
+    extra=['hg', 'setInl', 'getByB_l2', 'putByB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    alts=['(l2_rw (inl_gotCode_l2 lib) (first | assumption | (simp [nock_exec, *]; done)))'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)',
+          '(hcall : slot? 126 jetsN = some (FinMap.toNoun (fun x => x) callm))',
+          '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))'],
+    assume=['(hrec : ∀ (cb : Bell) (c1 : CacheX) (r1 : Nomm × CacheX), rec cb c1 = some r1 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/inlined/$} (C (C cb.toNoun (C (C (Frame.codeNoun fl L.code) (C jetsN (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code))) (C jhN (Frame.cacheNoun c1)))) ctx)) {row:s6/inlined/$} = some (Tone.zero (C r1.1.toNoun (Frame.cacheNoun r1.2))))']),

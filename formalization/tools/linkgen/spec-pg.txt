@@ -1,0 +1,679 @@
+# Track PG's entries (format: the head of spec.txt): the arms that hand a gate to `+turn` and its kin.
+# THE GATE KEY FOR `+turn` (the rows `turnT_l2`, `turnM_l2` of FOLDS in l2gen.py; `fold` may be a list):
+#   fold=dict(thm='turnT_l2', item=(NAME, MOLD), res=MOLD, step='LEAN TEXT')    a gate INLINED in the bell of `+turn`
+#       (no bell, no row): `step` is the model's text of the gate's product at the item NAME; its link is proved by
+#       running the gate's Nock on the encoding of the item;
+#   fold=dict(thm='turnT_l2' | 'turnM_l2', gate=BELL, item=VAR)                 a gate that is a bell of its own, a
+#       `trap` entry with `rec=False` outside the door, in the table before the arm.
+# `+side`: `+ent-if` (helper k2's entry), then `+turn` over an inlined gate that puts `[f y]` in front of the way.
+'s6/comp/$/side/$': dict(model='Lazy.side', recursive=False, extra=['Lazy.side', 'wayStepNoun_mk', 'flag'],
+    fold=dict(thm='turnT_l2', item=('e', 'lazy-ent'), res='lazy-ent', step='{ e with way := (f, y) :: e.way }'),
+    # the callee `+ent-if` is called at the LITERAL way `[f y]~`: the run has opened its encoding, so the callee's
+    # link is taken at that way before the run (the hypotheses are normalized with the goal)
+    pre=['have h_e1 := fun gul tr => «s6/comp/$/ent-if».l2 lib (ctx := ctx) (by den_fit!) o [(f, y)] laz.sure gul tr'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `+recursive-call` (Hoon 862; helper k1's entry in spec-k1.txt has the statement, the keys here are merged into it).
+# The gate of its `+roll` is INLINED in the bell of `+roll`: form `item=(NAME, MOLD), acc=(NAME, MOLD), step=` of the
+# gate key under `roll_l2` (l2gen.py `roll_inl_alt`).  The model counts with `filter` / `length`: `countFold0_l2`
+# (lemmas/Link/Pg/Gates.lean) is the fold of the gate's model in those words.  Its loop is a trap of its own bell.
+'s8/recursive-call/$': dict(
+    fold=dict(thm='roll_l2', item=('id', 'identity'), acc=('acc', '@'), step='if id.2 = kid.2 then acc + 1 else acc',
+              open=['Pill.recursive_call.cnt', 'Ana.identNoun']),
+    pre=['have h_cnt := countFold0_l2 (fun (id : Ana.Ident) => id.2 = kid.2) stk'],
+    imports=['lemmas.Link.Pg.Gates']),
+'s8/recursive-call/$/^1/$': dict(model='recLoop', call='recLoop heSock heOn (Ana.gCore g) kid stk', partial=True,
+    imports=['lemmas.Link.Mold.Ana', 'lemmas.Link.Mold.Identity'], extra=['rcNoun', 'identNoun_mk'],
+    pre=['try simp only [hitTest, Compiler.gitG_gCore, Ana.FDatum.core, Option.bind_eq_some_iff] at *',
+         'try (obtain ⟨w, hw1, hw2⟩ := ‹∃ _, _›; cases w <;> simp only [Bool.false_eq_true, eq_self, if_true, if_false, ↓reduceIte, Option.some.injEq, Bool.true_eq_false, reduceCtorEq] at hw2)'],
+    disch='(simp only [flag, decide_eq_true_eq]; split <;> first | rfl | (exfalso; omega))',
+    trap=dict(of='s8/recursive-call/$', name='loop', res='(unit [?(%rec %he) identity])',
+              vars=[('heOn', '?'), ('kid', 'identity'), ('stk', '(list identity)'), ('g', 'callgraph')],
+              subj='C {fol} (C {heOn} (C same (C {row:s8/recursive-call/$} (C (C {kid} (C {stk} {g})) {ctx}))))'),
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),
+# THE SHARED GATE of the `+roll` of `+split-sure` and of `+laze-split-sure` (one bell, `split-sure/$/^0/$`; its entry is
+# in spec.txt, only the subject template is replaced here): the gate it stands in is a leaf `{part:gat}`, a free noun of
+# which the theorem asks what the bell knows of that place (`hk_gat`); a caller's fold fills it by `den_fit!`.
+'s6/comp/$/split-sure/$/^0/$': dict(
+    trap=dict(of='s6/comp/$/split-sure/$', name='step', rec=False, res='[(set @) (set @)]',
+              vars=[('axe', '@'), ('lok_h', '(set @)'), ('lok_t', '(set @)')],
+              subj='C {fol} (C (C {axe} (C {lok_h} {lok_t})) (C {part:gat} (C sam {ctx})))')),
+# `+laze-split-sure` (helper k3's entry in spec-k3.txt has the model, the fold and the hypotheses; merged from here:
+# the opening).  The model's hypothesis is taken apart by hand, so that the fold of the gate's model stands as a
+# hypothesis of its own (`h1`, the `hr` of `roll_l2`); the generic opening left it under an `∃`.
+'s6/comp/$/laze-split-sure/$': dict(
+    open='(unfold lazeSplitSure; intro r he gul tr; simp only [Option.map_eq_some_iff] at he; obtain ⟨⟨lh, lt⟩, h1, he⟩ := he; dsimp only at he; subst he; first | rw [splitLokS_eq] at h1 | rw [splitLok_eq] at h1 | (unfold splitLokS at h1; rw [splitLok_eq] at h1))'),
+# `+laze-split` (Hoon 4686): `+laze-split-sure` on the sure need, then `+turn` over the entries with a gate that is a
+# bell of its own (`/^0/$`: `+laze-split-sure` of the entry, `+laze-ent-if` twice; model `lazeSplitEnt` of
+# lemmas/Link/Pg/Gates.lean, the arm's model restated over it by `lazeSplit_eq`), then `+turn` twice with `head` /
+# `tail` inlined.  The callees' links are the file's: `+laze-split-sure` (k3's entry), `+laze-ent-if` (PIL's `row=`
+# statement on the row of `+ent-if`).
+'s6/comp/$/laze-split/$/^0/$': dict(model='lazeSplitEnt', call='lazeSplitEnt e', partial=True, imports=['lemmas.Link.Pg.Gates'],
+    extra=['lazeEntIf', 'sureEmptyO', 'lazeEntNoun_mk', 'sureONoun_mk', 'listNoun'],
+    trap=dict(of='s6/comp/$/laze-split/$', name='ent', rec=False, res='[(list laze-ent) (list laze-ent)]', vars=[('e', 'laze-ent')],
+              subj='C {fol} (C {e} (C ht (C {row:s6/comp/$/laze-split/$} (C lz {ctx}))))'),
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+'s6/comp/$/laze-split/$': dict(model='lazeSplit', partial=True, recursive=False, imports=['lemmas.Link.Pg.Gates', 'lemmas.Link.Mold.Jmp'], extra=['listNoun_nil_l2'],
+    open='(rw [lazeSplit_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff] at he; obtain ⟨⟨h, t⟩, h1, he⟩ := he; dsimp only at he; by_cases hE : laz.ents = [] <;> simp only [hE, List.isEmpty_nil, List.isEmpty_iff, ↓reduceIte, if_true, if_false, Option.some.injEq, Option.map_eq_some_iff] at he <;> first | subst he | (obtain ⟨halves, hm, he⟩ := he; subst he))',
+    fold=[dict(thm='turnM_l2', gate='s6/comp/$/laze-split/$/^0/$', item='e'),
+          dict(thm='turnT_l2', item=('q', '[(list laze-ent) (list laze-ent)]'), res='(list laze-ent)', step='q.1'),
+          dict(thm='turnT_l2', item=('q', '[(list laze-ent) (list laze-ent)]'), res='(list laze-ent)', step='q.2')],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+# `+from` (Hoon 6266; it was helper k2's entry with the gate's link by hand, `h_ft`): `+from-sure` on the sure need,
+# then `+turn` over the entries with a gate that is a bell of its own (`/^0/$`: `+from-sure` of the entry, then
+# `+ent-ne`; model `fromEnt` of lemmas/Link/Pg/Gates.lean, the arm's model restated over it by `fromL_eq`).
+# TABLE: `from-sure`, `ent-ne`, the gate, the arm.
+'s6/comp/$/from/$/^0/$': dict(model='fromEnt', call='fromEnt axe e', partial=True, imports=['lemmas.Link.Pg.Gates'],
+    trap=dict(of='s6/comp/$/from/$', name='ent', rec=False, res='lazy-ent', vars=[('axe', '@'), ('e', 'lazy-ent')],
+              subj='C {fol} (C {e} (C {row:s6/comp/$/from/$} (C (C {axe} lz) {ctx})))'),
+    # `+ent-ne` is called at an entry that the gate BUILDS (`e(sure ..)`): the run has its noun written out, so the
+    # callee's link is taken at such an entry before the run and normalized the same way; `l2_rec` uses it
+    pre=['have h_ne := fun (s2 : Sure S) (r2 : LazyEnt S) (gul : Noun) (tr : Trace) (h : Lazy.entNe { e with sure := s2 } = some r2) => «s6/comp/$/ent-ne».l2 lib (ctx := ctx) (by den_fit!) { e with sure := s2 } r2 h gul tr',
+         'simp only [lazyEntNoun_mk, sureNoun_eq] at h_ne'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+'s6/comp/$/from/$': dict(model='Lazy.fromL', partial=True, recursive=False, imports=['lemmas.Link.Pg.Gates'],
+    open='(rw [fromL_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨s1, h1, es, hm, he⟩ := he; subst he)',
+    fold=dict(thm='turnM_l2', gate='s6/comp/$/from/$/^0/$', item='e'),
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `+laze-ent-ne` (Hoon 4648) has the formula of `+ent-ne` (the test `+sure-empty` reads a need and a need-ordered
+# alike; the gate of `+laze-from` calls the bell `s6/comp/$/ent-ne/$`): a second statement on that row (PIL's key
+# `row`), at the molds of the shape walk.  The cast `^+  e` names no mold: the product is written here.
+'s6/comp/$/laze-ent-ne/$': dict(row='s6/comp/$/ent-ne/$', model='lazeEntNe', partial=True, recursive=False,
+    renc='(lazeEntNoun {})', rtype='LazeEnt S',
+    open='intro res he gul tr; obtain ⟨o, way, ⟨ned, lok⟩⟩ := e; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> simp [lazeEntNe, sureEmptyO, hs] at he <;> subst he'),
+# `+laze-from` (Hoon 4792), the pattern of `+from`: gate `/^0/$` under `turnM_l2` (model `lazeFromEnt`, the arm
+# restated by `lazeFrom_eq`).  Its callee `+laze-from-sure` is helper k6's (spec-k6.txt, by the fold key `runIn_l2`):
+# TABLE `laze-from-sure/$/^2/$`, `laze-from-sure/$+`, `ent-ne`, the gate `+`, the arm; layer two with `laze-ent-ne`
+'s6/comp/$/laze-from/$/^0/$': dict(model='lazeFromEnt', call='lazeFromEnt axe e', partial=True, imports=['lemmas.Link.Pg.Gates'],
+    trap=dict(of='s6/comp/$/laze-from/$', name='ent', rec=False, res='laze-ent', vars=[('axe', '@'), ('e', 'laze-ent')],
+              subj='C {fol} (C {e} (C {row:s6/comp/$/laze-from/$} (C (C {axe} lz) {ctx})))'),
+    pre=['have h_ne := fun (s2 : SureO S) (r2 : LazeEnt S) (gul : Noun) (tr : Trace) (h : lazeEntNe { e with sure := s2 } = some r2) => «s6/comp/$/laze-ent-ne».l2 lib (ctx := ctx) (by den_fit!) { e with sure := s2 } r2 h gul tr',
+         'simp only [lazeEntNoun_mk, sureONoun_mk] at h_ne'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+'s6/comp/$/laze-from/$': dict(model='lazeFrom', partial=True, recursive=False, imports=['lemmas.Link.Pg.Gates'],
+    open='(rw [lazeFrom_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨s1, h1, es, hm, he⟩ := he; subst he)',
+    fold=dict(thm='turnM_l2', gate='s6/comp/$/laze-from/$/^0/$', item='e'),
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `+laze-into` (Hoon 4728), the pattern of `+laze-split` with the axis: gate `/^0/$` under `turnM_l2` (model
+# `lazeIntoEnt`, the arm restated by `lazeInto_eq`), `head` / `tail` inlined under `turnT_l2`.  NOT CLOSED:
+# `+laze-into-sure` has no link yet, it rides as the NAMED PREMISE `h_lis`
+'s6/comp/$/laze-into/$/^0/$': dict(model='lazeIntoEnt', call='lazeIntoEnt axe e', partial=True, imports=['lemmas.Link.Pg.Gates'],
+    extra=['lazeEntIf', 'sureEmptyO', 'lazeEntNoun_mk', 'sureONoun_mk', 'listNoun'],
+    trap=dict(of='s6/comp/$/laze-into/$', name='ent', rec=False, res='[(list laze-ent) (list laze-ent)]', vars=[('axe', '@'), ('e', 'laze-ent')],
+              subj='C {fol} (C {e} (C dr (C {row:s6/comp/$/laze-into/$} (C (C {axe} lz) {ctx}))))'),
+    assume=['(h_lis : ∀ (c : Noun) (axe : Nat) (sur : SureO S) (r : SureO S × SureO S) (gul : Noun) (tr : Trace), lazeIntoSure axe sur = some r → minkR lib gul tr (C {row:s6/comp/$/laze-into-sure/$} (C (C (A axe) (sureONoun sur)) c)) {row:s6/comp/$/laze-into-sure/$} = some (Tone.zero (C (sureONoun r.1) (sureONoun r.2))))'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+'s6/comp/$/laze-into/$': dict(model='lazeInto', partial=True, recursive=False, imports=['lemmas.Link.Pg.Gates', 'lemmas.Link.Mold.Jmp'], extra=['listNoun_nil_l2'],
+    open='(rw [lazeInto_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff] at he; obtain ⟨⟨don, rec⟩, h1, he⟩ := he; dsimp only at he; by_cases hE : laz.ents = [] <;> simp only [hE, List.isEmpty_nil, List.isEmpty_iff, ↓reduceIte, if_true, if_false, Option.some.injEq, Option.map_eq_some_iff] at he <;> first | subst he | (obtain ⟨halves, hm, he⟩ := he; subst he))',
+    fold=[dict(thm='turnM_l2', gate='s6/comp/$/laze-into/$/^0/$', item='e'),
+          dict(thm='turnT_l2', item=('q', '[(list laze-ent) (list laze-ent)]'), res='(list laze-ent)', step='q.1'),
+          dict(thm='turnT_l2', item=('q', '[(list laze-ent) (list laze-ent)]'), res='(list laze-ent)', step='q.2')],
+    assume=['(h_lis : ∀ (c : Noun) (axe : Nat) (sur : SureO S) (r : SureO S × SureO S) (gul : Noun) (tr : Trace), lazeIntoSure axe sur = some r → minkR lib gul tr (C {row:s6/comp/$/laze-into-sure/$} (C (C (A axe) (sureONoun sur)) c)) {row:s6/comp/$/laze-into-sure/$} = some (Tone.zero (C (sureONoun r.1) (sureONoun r.2))))'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `+laze-soft-ok` (Hoon 4963; run two, taken over from helper k7): `+levy` over a gate that reads `sofs.gen` and may
+# crash (`+look-ord` at a look 0), a bell of its own (`/^0/$`): the row `levyM_l2` (lemmas/Link/Pg/LevyM.lean), the
+# gate's model `lazeSoftOkEnt` and `lazeSoftOk_eq` (lemmas/Link/Pg/Gates.lean).  The gate is stated OUTSIDE the door;
+# the read of `sofs.gen` is the pair of hypotheses `sofs`, `hlsofs` in the same text in both entries (axis 7167 of the
+# door's core).  TABLE: `movable`, the chain of `look-ord`, the gate as a root, the arm (the row `Inter`, PIL's).
+'s6/comp/$/laze-soft-ok/$/^0/$': dict(model='lazeSoftOkEnt', call='lazeSoftOkEnt sofs lo e', partial=True, imports=['lemmas.Link.Pg.Gates'],
+    extra=['sofsHas', 'List.contains_eq_mem', 'lazeEntNoun_mk', 'sureONoun_mk'],
+    trap=dict(of='s6/comp/$/laze-soft-ok/$', name='ent', rec=False, res='?', vars=[('lo', 'need-ordered'), ('e', 'laze-ent')],
+              subj='C {fol} (C {e} (C {row:s6/comp/$/laze-soft-ok/$} (C (C {part:lz} {lo}) {ctx})))'),
+    # `+look-ord` and `+movable` are arms of the core at axis 31 of the gate's context: their links there (the pattern
+    # of `soft-fits/$/^0/$/^0/$` in spec-k3.txt), used by `l2_rec`
+    pre=['obtain ⟨y31, hy31, hyd31⟩ := slot_some_of_den (mkStore_ok _) (ax := 31) (by rfl) (by rfl) hctx',
+         'have h_look : ∀ (sur : SureO S) (r : NeedOrd), lookOrd sur.ned sur.lok = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/look-ord/$} (C (sureONoun sur) y31)) {row:s6/look-ord/$} = some (Tone.zero r.toNoun) := fun sur r hr gul tr => «s6/look-ord».l2 lib (ctx := y31) (le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) hyd31) sur (by l2_part) (by l2_part) r hr gul tr',
+         'have h_mov : ∀ (l t : NeedOrd) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/movable/$} (C (C l.toNoun t.toNoun) y31)) {row:s6/movable/$} = some (Tone.zero (flag (movable l t))) := fun l t gul tr => «s6/movable».l2 lib (ctx := y31) (le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) hyd31) l t gul tr'],
+    # the model's test is split by a step of the loop (in `pre` it would leave two goals to the lines after it): the
+    # unit of `+look-ord` then stands as a hypothesis of its own, which the link of `+look-ord` asks
+    alts=['(split at he <;> simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at he <;> (try (obtain ⟨w, hw, he⟩ := he)) <;> (try subst he))'],
+    hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+# THE BELL KNOWS the sure need of the sample: `*sure-ordered` (the one call site, `+laze-lerf`, Hoon 4955): the arm is
+# stated at that constant, and the gate takes what its bell knows of `laz` as `hk_lz` (leaf `{part:lz}`)
+'s6/comp/$/laze-soft-ok/$': dict(model='lazeSoftOk', call='lazeSoftOk sofs lo ents', partial=True, recursive=False, imports=['lemmas.Link.Pg.Gates', 'lemmas.Link.Pg.LevyM'],
+    binders='(ents : List (LazeEnt S)) (lo : NeedOrd)', sample='(C (C (C (C (A 1701736302) (A 0)) (A 0)) (listNoun lazeEntNoun ents)) lo.toNoun)',
+    open='(rw [lazeSoftOk_eq]; intro r he gul tr)',
+    fold=dict(thm='levyM_l2', gate='s6/comp/$/laze-soft-ok/$/^0/$', item='e'),
+    hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+# `+laze-sect` (Hoon 4854; run three, the test of the callee facts of a caller in the hg form).  Helper k8's entry
+# (spec-k8.txt) has the statement; from here: `open` WITHOUT k8's hand link `h_ls2` (the generated fact of `+laze-side`
+# now stands at any values of the model's state `s`, so it serves after the two `+id`), and `lazeSide` in `extra` (the
+# model's two calls are opened as the callee's fact has them).  Row: PgSide (the callee's table).
+'s6/comp/$/laze-sect/$': dict(extra=['lazeSide'],
+    open='subst hg; intro r he gul tr; obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; simp only [lazeSect, idS, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.some.injEq] at he; subst he'),
+# `+simple-next` (Hoon 4361; run three, header case (A)): an arm with NO SAMPLE of the `|^` core inside `+run`.  It is no
+# gate: its subject is that core, `[[simple-next $] <the gate of +run>]` (the battery of the `|^` is the cell of the two
+# formulas, `+simple-next` at its head: the noun `[fol-of-simple-next fol-of-$]` is a noun of the dump, the other order
+# is not), so it is stated as a trap with no variable but `goal` of the sample of `+run` (axis 118 of its subject; `gen`
+# at 62).  No header is read.  The bell KNOWS the whole battery as ONE constant of the store (a first run with the
+# battery written `C {fol} trp` ended in a kernel error at `den_lit`: `C fol3 trp = st.env 300`), and the arm reads
+# nothing of it, so the battery is the leaf `{part:btr}`: a free noun with the hypothesis `hk_btr` "what the bell knows
+# of that place", which a caller closes from its own battery by `den_fit!`.  The same for the battery of the gate of
+# `+run` (`{part:rgt}`: a constant of the store too).
+'s6/comp/$/run/$/^0/simple-next': dict(door=True, model='simpleNextL', call='simpleNextL (S := S) goal', inline=['re'],
+    extra=['Lazy.ofSure', 'jmp0', 'Termin.toNoun', 'Tag.don', 'Tag.brn', 'Tag.this'],
+    trap=dict(of='s6/comp/$/run/$', name='simple-next', rec=False, res='next', vars=[('goal', 'goal')],
+              subj='C {part:btr} (C {part:rgt} (C (C mono (C nom (C {goal} (C region sup)))) {door}))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+uni-ju` (Hoon 1071; run three, header case (D)): a WET curried gate, `|*  a=(jug)` / `|*  b=_a`.  No header is
+# read: its two bells are `trap` entries with their own subject.  `s8/uni-ju/$/$` is the inner gate on `[b <outer
+# gate>]`, the outer gate `[ubat a ctx]` (its battery a constant of the store: the leaf `{part:ubat}`), so `a` is a
+# variable of the bell; `/^0/$` is the gate of its `rep:by`.  Model: track ST's `Jug.uniJu` at jugs keyed and filled
+# by nouns, as the fold of the gate (track DRV's `uniJu_fold`, `jugNoun_zero` of lemmas/Link/Drv/JugD.lean).  The
+# library links at a noun key and the shape of a treap's noun: lemmas/Link/Pg/JugN.lean.  The test `=(~ b)` is split
+# before the run (`treapNoun_cases`): the bunt of the gate's sample reads `n.b`, so the run needs the node.
+'s8/uni-ju/$/$/^0/$': dict(model='uniJuStep', call='uniJuStep p q a', imports=['lemmas.Link.Pg.JugN'], extra=['uniJuStep', 'getJuPg_l2', 'uniInN_l2', 'putByN_l2'],
+    trap=dict(of='s8/uni-ju/$', name='step', rec=False, res='(jug * *)', vars=[('p', '*'), ('q', '(set *)'), ('a', '(jug * *)')],
+              subj='C {fol} (C (C (C {p} {q}) {a}) (C {row:s8/uni-ju/$/$} (C b0 (C {part:ubat} (C a0 {ctx})))))'),
+    hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+'s8/uni-ju/$/$': dict(model='SkaModel.Jug.uniJu', call='SkaModel.Jug.uniJu a b', imports=['lemmas.Link.Pg.JugN'],
+    trap=dict(of='s8/uni-ju/$', name='inner', rec=False, res='(jug * *)', vars=[('b', '(jug * *)'), ('a', '(jug * *)')],
+              subj='C {fol} (C {b} (C {part:ubat} (C {a} {ctx})))'),
+    pre=['have hr := uniJu_fold a b; unfold SkaModel.Jug.uniJu at hr',
+         'rcases treapNoun_cases Ana.Treap.setNoun b with hb | ⟨np, nq, nl, nr, hn⟩',
+         "all_goals first | (have hz := jugNoun_zero b hb; rw [hb]; simp only [hz, List.foldl_nil]) | (have hn' : PgKept (C (C np nq) (C nl nr) = Ana.Treap.toNoun Ana.Treap.setNoun b) := hn.symm; rw [hn]; clear hn)"],
+    fold=dict(thm='repByT_l2', gate='s8/uni-ju/$/$/^0/$', item=['p', 'q'], acc=['a']),
+    hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+
+# `+soft-done` (Hoon 5414; run three): an arm of the door with NO SAMPLE (`^+  gen`), so no gate header: the arm and
+# its loop are `trap` entries (`of` is only a name here).  The loop is a door trap with ONE variable and the product
+# `gen` alone (mold `gen`); the arm has NO variable (its subject is the door), reads `soft.gen` in the frame of the
+# state (`hfr`: the frame is the soft frame of helper k3's `genSfNoun`), taps it (`tapBy_l2`) and calls the loop
+# (`opaque`: the model is not opened).  The callee `+soft-emit` has NO LINK YET: its link rides as the premise `h_se`
+# (`assume`), in the form the script gives a gate of the door (model `softEmit`, any frame); the mode of `gen`
+# through it is the instance of lemmas/Link/Pg/SoftDone.lean (from `softEmit_keeps` of lemmas/RunS/SoftKeeps.lean).
+# RUN SIX (12-24): `h_se` as first written is FALSE at a soft call of kind `%call` or `%tail` whose `rin` is not the
+# noun of a ring (the Nock copies `u.rin.s`, the model writes `ringOfNoun` of it; helper k32's note).  So `h_se` has
+# the clause of the ring after `g'.drop = false`, the loop takes it for every entry of its list (`h_lis`; `ringL_head`
+# and `ringL_tail` of lemmas/Link/Pg/SoftDone.lean hand it to the call and to the recursive call) and the arm takes
+# it for every entry of `soft.gen` (`hsr`, the body of `SoftRing` of lemmas/Link/Drv/SoftRingDef.lean; `ringL_tap`).
+# `softDone softEmit TreapMap.tap ⟨g, soft, sofp⟩` of the model is `(softDoneL softEmit (TreapMap.tap soft) g).map
+# (·.2)` where `g.drop = false`.
+'s6/comp/$/soft-done/^0/$': dict(door=True, keeps=True, imports=['lemmas.Link.Pg.SoftDone'], model='softDoneL', call='softDoneL (Map := TreapMap Hoon.mugF) softEmit lis',
+    trap=dict(of='s6/comp/$/soft-done/$', name='loop', res='gen', vars=[('lis', '(list [o=@uwoo s=soft-call])')],
+              subj='C {fol} (C {lis} {door})'),
+    hyps=['(h_lis : ∀ p ∈ lis, p.2.kin = 2 ∨ ∀ u : Noun, p.2.rin = some u → (ringOfNoun u).toNoun = u)'],
+    pre=['try (have h_r1 := ringL_head h_lis; have h_lt := ringL_tail h_lis)'],
+    assume=["(h_se : ∀ (g' : Gen (TreapMap Hoon.mugF)) (fr' : Noun) (o : Nat) (s : SoftCall) (r : Unit × Gen (TreapMap Hoon.mugF)), g'.drop = false → (s.kin = 2 ∨ ∀ u : Noun, s.rin = some u → (ringOfNoun u).toNoun = u) → softEmit o s g' = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/soft-emit/$} (C (C (A o) (softCallNoun s)) (C bat (C (genNoun g' fr') pay)))) {row:s6/comp/$/soft-emit/$} = some (Tone.zero (genNoun r.2 fr')))"],
+    alts=['(rw [h_se _ _ _ _ _ (by first | rfl | assumption) (by assumption) (by assumption)])']),
+'s6/comp/$/soft-done': dict(door=True, opaque=True, model='softDoneL', call='softDoneL (Map := TreapMap Hoon.mugF) softEmit (TreapMap.tap soft)', extra=['tapBy_l2', '{row:s15/by/tap}', 'softFrame', 'Tr.pairNoun'],
+    binders='{cache sofs : Noun} {soft : TMk SoftCall} {sofp : TMk SoftPart}',
+    trap=dict(of='s6/comp/$/soft-done/$', name='arm', rec=False, res='gen', vars=[], subj='{door}'),
+    hyps=['(hfr : fr = softFrame soft sofp cache sofs)', '(hl2 : slot? 262143 pay = some Pill.layer2)',
+          '(hsr : ∀ k c, HoonMap.get (Map := TreapMap Hoon.mugF) soft k = some c → c.kin = 2 ∨ ∀ u : Noun, c.rin = some u → (ringOfNoun u).toNoun = u)'],
+    assume=["(h_se : ∀ (g' : Gen (TreapMap Hoon.mugF)) (fr' : Noun) (o : Nat) (s : SoftCall) (r : Unit × Gen (TreapMap Hoon.mugF)), g'.drop = false → (s.kin = 2 ∨ ∀ u : Noun, s.rin = some u → (ringOfNoun u).toNoun = u) → softEmit o s g' = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/soft-emit/$} (C (C (A o) (softCallNoun s)) (C bat (C (genNoun g' fr') pay)))) {row:s6/comp/$/soft-emit/$} = some (Tone.zero (genNoun r.2 fr')))"],
+    pre=['subst hfr', 'have h_lis := ringL_tap hsr']),
+
+# THE CALLEES OF `+soft-emit` (run four; the premise `h_se` of `+soft-done` is the link of `+soft-emit`).
+# `+soft-try` (Hoon 5662; model `softTry`): three blocks by `+emit`, fresh registers by `+need-ord-alloc-regs` and `re`,
+# then `+mono-try-call` (the model's `monoTryCall` is `monoTryLoop` at the arguments in the order of helper k6's
+# entry).  The hop arguments `(turn (flatten-need tem) some)` as in `+fork-need` (helper k11: `listNoun_some_unit`).
+# (the mode of `gen` through it: the instance of lemmas/Link/Pg/SoftEmit.lean; `snoc_some_l2`: the `[~ pre]` of a hop's arguments)
+'s6/comp/$/soft-try/$': dict(door=True, recursive=False, inline=['re', 'monoTryCall'],
+    extra=['listNoun_some_unit', 'listNoun_const_unit', 'snoc_some_l2', 'jmp0', 'Pole.toNoun', 'Termin.toNoun', 'listNoun', 'Tag.imm', 'Tag.hop'],
+    imports=['lemmas.Link.Mold.ForkNeed', 'lemmas.Link.Mold.PoleList', 'lemmas.Link.Pg.SoftEmit'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)'],
+    # a `gen` returned by a callee, then `re` inline: its mode in the later hypotheses (lemmas/Link/Pg/SoftEmit.lean)
+    alts=['l2_gen_open']),
+# THE GATE `flag` OF `+soft-emit` (Hoon 5507 to 5535) AND ITS TWO LOOPS.  The gate is made in the arm, so its context is
+# not the door: under its sample stand the six pushes of the arm (`lat hed tries ops cut axs`, top first), the core of
+# the gate `+soft-emit` (`[bat [o s] door]`), and the door last.  The nouns that a bell does not read are names of no
+# brace (`cu0`, `ax0`, ..); a battery that the sock of the bell knows is a row (`{row:..}`: the table has the gate
+# `+soft-emit` as a row of layer one).
+# `^4/$/^0/$` (Hoon 5518): `n` registers, front to back, model `reN`; above the door: `n nxt tops f0`, the gate `flag`
+'s6/comp/$/soft-emit/$/^4/$/^0/$': dict(door=True, model='reN', call='reN (Map := TreapMap Hoon.mugF) n', inline=['re'],
+    imports=['lemmas.Link.Pg.SoftEmit'],
+    trap=dict(of='s6/comp/$/soft-emit/$', name='regs', res='(list @uvre)', vars=[('n', '@')],
+              subj='C {fol} (C {n} (C nx0 (C tp0 (C f00 (C {row:s6/comp/$/soft-emit/$/^4/$} (C fl0 (C lat0 (C hd0 (C tr0 (C op0 (C cu0 (C ax0 (C {row:s6/comp/$/soft-emit/$} (C os0 {door}))))))))))))))'),
+    alts=['l2_gen_open'],
+    # `+dec` of the layer one
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# `^4/$/^1/$` (Hoon 5526): the tries back to front, model `softFlagLoop`; above the door: `fla tops` (both flopped), the
+# first `fla`, `nxt`, the first `tops`, `f0`, the gate `flag`
+'s6/comp/$/soft-emit/$/^4/$/^1/$': dict(door=True, model='softFlagLoop', call='softFlagLoop (Map := TreapMap Hoon.mugF) f0 tops fla nxt', inline=['crashM'],
+    # `pre` of the model (`?~(t.fla f0 i.t.fla)`) is a `let` of the induction's case: put into the hypothesis and
+    # cleared, so that `fla` can be opened where the run reads it
+    pre=['try (simp (config := { zetaDelta := true }) only [] at he)', 'try (rename_i pre ih; clear pre)'],
+    # the run splits on `=(~ t.fla)`: the list is opened by the test's outcome, and the test, now closed, is removed
+    # (left in place, `A 0 = listNoun A []` rewrites against `listNoun` without end)
+    alts=['((first | (have hq := listNoun_nil_of ‹A 0 = listNoun A _›; subst hq) | (obtain ⟨_, _, hq⟩ := listNoun_cons_of ‹¬A 0 = listNoun A _›; subst hq)); (try simp only [listNoun, reduceCtorEq, not_false_eq_true] at *))'],
+    imports=['lemmas.Link.Pg.SoftEmit'],
+    trap=dict(of='s6/comp/$/soft-emit/$', name='tries', res='[@uwoo @uvre]',
+              vars=[('fla', '(list @uvre)'), ('tops', '(list [q=@ r=@uvre ned=need])'), ('nxt', '@uwoo'), ('f0', '@uvre')],
+              subj='C {fol} (C {fla} (C {tops} (C fa0 (C {nxt} (C tp0 (C {f0} (C {row:s6/comp/$/soft-emit/$/^4/$} (C fl0 (C lat0 (C hd0 (C tr0 (C op0 (C cu0 (C ax0 (C {row:s6/comp/$/soft-emit/$} (C os0 {door}))))))))))))))))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `^4/$` (Hoon 5507), the gate `flag`: model `softFlag s ops tries ht lt fail`; `hed` and `lat` are the blocks that the
+# arm asserted `[~ * %hop ~ *]` and `[~ ~ %hop ~ *]`: their constant parts are variables FIXED at their values, the
+# jumps `ht`, `lt` are `jmp0` of their targets
+'s6/comp/$/soft-emit/$/^4/$': dict(door=True, model='softFlag', recursive=False, inline=['re'],
+    call='softFlag (Map := TreapMap Hoon.mugF) s ops tries (jmp0 htt) (jmp0 ltt) fail',
+    imports=['lemmas.Link.Pg.SoftEmit'],
+    trap=dict(of='s6/comp/$/soft-emit/$', name='flag', rec=False, res='@uvre',
+              vars=[('fail', '@uwoo'), ('ltt', '@uwoo'), ('htt', '@uwoo'), ('tries', '(list [q=@ r=@uvre ned=need])'), ('ops', '(list pole)'), ('s', 'soft-call'),
+                    ('z0', '@'), ('z1', '@'), ('z2', '@'), ('z3', '@'), ('z4', '@'), ('hp', '@'), ('hq', '@')],
+              fix={'z0': '0', 'z1': '0', 'z2': '0', 'z3': '0', 'z4': '0', 'hp': 'Tag.hop', 'hq': 'Tag.hop'},
+              subj='C {fol} (C {fail} (C (C {z0} (C {z1} (C {hp} (C {z2} {ltt})))) (C (C {z3} (C hb0 (C {hq} (C {z4} {htt})))) (C {tries} (C {ops} (C cu0 (C ax0 (C {row:s6/comp/$/soft-emit/$} (C (C o0 {s}) {door})))))))))'),
+    extra=['snoc_imm_l2', 'jmp0', 'Pole.toNoun', 'Termin.toNoun', 'listNoun', 'Tag.imm', 'Tag.hop', 'Tag.brz'],
+    alts=['l2_gen_open'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# `+soft-free` (Hoon 5635), three bells.  The model `softFreeF` keeps `seen` and `def` as lists: the entries are on the
+# twin `softFreeT` (lemmas/Link/Pg/SoftFree.lean: `seen` at the set class of the model, `def` a set of the driver;
+# `softFreeT_eq` gives the model).  The arm reads `blocks.gen` only: the bells are stated as pure ones on the door `ctx`, the
+# blocks a hypothesis (`hbl`, as helper k8's `unproxy`).
+# `^0/$/^0/$`, the gate of the outer `+lien` (Hoon 5644): `(lien (get-regs op) ~(has in def))`; above its sample: the
+# blob, the trap (`tb0 td0 sn0`), the gate `+soft-free` with `def` in its sample
+'s6/comp/$/soft-free/$/^0/$/^0/$': dict(model='softFreeHit', call='softFreeHit dfs op', extra=['softFreeHit', 'getRegsH'],
+    binders='(op : Pole) (dfs : FinMap Nat Unit)',
+    imports=['lemmas.Link.Pg.SoftFree'],
+    trap=dict(of='s6/comp/$/soft-free/$', name='hit', rec=False, res='?', vars=[('op', 'pole'), ('dfs', '(set @uvre)')],
+              subj='C {fol} (C {op} (C bl0 (C {row:s6/comp/$/soft-free/$/^0/$} (C td0 (C sn0 (C {row:s6/comp/$/soft-free/$} (C (C o0 (C la0 {dfs})) {ctx})))))))'),
+    # `+get-regs` at a pole (as track L2M's entry of `remove-empty-middle`): the link at the noun the run has
+    pre=['have h_gr : ∀ (y : Noun), den st get_regs_ctxK y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C op.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inl op)))) := fun y hy h2 gul tr => «s7/get-regs».l2 lib hy (Sum.inl op) h2 gul tr'],
+    alts=['(l2_rw (h_gr) (first | assumption | den_fit! | den_door! | l2_part | (simp [nock_exec, *]; done)))',
+          # the inner `+lien`: its gate is the arm `has` of the door `in` with `def` as its sample
+          '(l2_rw (lien_l2 lib A (fun r => Ana.Treap.has dfs r) (L := Opt.poleRegs op)) (first | rfl | (intro x hx gul tr; exact hasInT_l2 lib dfs x gul tr) | (simp [nock_exec, *]; done)))'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `^0/$` (Hoon 5640), the walk: `todo`, `seen`, then the gate with `[o las def]`, then the door (`ctx`; `blocks.gen` at its axis 222)
+'s6/comp/$/soft-free/$/^0/$': dict(model='softFreeT', call='softFreeT blocks las dfs n todo seen', partial=True,
+    binders='(blocks : TreapMap Hoon.mugF Blob) (n : Nat) (todo : List Nat) (seen : S) (las : Nat) (dfs : FinMap Nat Unit)',
+    imports=['lemmas.Link.Pg.SoftFree'],
+    trap=dict(of='s6/comp/$/soft-free/$', name='walk', res='?',
+              vars=[('todo', '(list @uwoo)'), ('seen', '(set @uwoo)'), ('las', '@uwoo'), ('dfs', '(set @uvre)')],
+              subj='C {fol} (C {todo} (C {seen} (C {row:s6/comp/$/soft-free/$} (C (C o0 (C {las} {dfs})) {ctx}))))'),
+    extra=['weld_one_l2', 'weld_two_l2', 'finNext', 'Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'listNoun_nil_l2'],
+    # the outer `+lien`: its gate is the bell above, on the context it was made in
+    alts=['(l2_rw (lien_l2 lib Pole.toNoun (softFreeHit dfs)) (first | rfl '
+          '| (intro p hp gul tr; exact «s6/comp/$/soft-free/$/^0/$/^0».l2 lib p dfs (by first | assumption | (simp [nock_exec, *]; done)) _ _ (by first | assumption | den_fit! | den_door! | l2_part) rfl rfl gul tr) '
+          '| (simp [nock_exec, *]; done)))'],
+    hyps=['(hbl : slot? 222 ctx = some (HoonMap.toNoun Blob.toNoun blocks))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# the gate: no `seen`, `~[o]`, then the walk; the model is not opened (`opaque`), the fuel `n` is any
+'s6/comp/$/soft-free/$': dict(model='softFreeT', partial=True, recursive=False, opaque=True, imports=['lemmas.Link.Pg.SoftFree'],
+    rename={'def': 'dfs'},
+    binders='(blocks : TreapMap Hoon.mugF Blob) (n : Nat) (o las : Nat) (dfs : FinMap Nat Unit)',
+    call='softFreeT (S := S) blocks las dfs n [o] HoonSet.empty',
+    extra=['HoonSet.toNoun_empty', 'listNoun'],
+    hyps=['(hbl : slot? 222 ctx = some (HoonMap.toNoun Blob.toNoun blocks))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# THE TWO LAST INNER BELLS OF `+soft-emit` (the branch of no flag, Hoon 5613 to 5631).  Above the door at that point,
+# top first: `fail` (twice), `pes`, `[wal kon rub]`, `kno`, `tom`, the gate `flag` (a core with a COPY of the subject
+# it was made in: the door in it is stale), then `lat hed tries ops cut axs` and the gate `+soft-emit`.
+# `^6/$` (Hoon 5617): `|=([q r ned] (flatten-need ned))`, pure on the door (`ctx`); the core `flag` is a part of its
+# subject that the bell knows something of (`{part:flg}`: the caller pays `hk_flg`)
+'s6/comp/$/soft-emit/$/^6/$': dict(model='flattenNeed', call='flattenNeed ned', recursive=False, opaque=True,
+    trap=dict(of='s6/comp/$/soft-emit/$', name='flat', rec=False, res='(list @uvre)', vars=[('ned', 'need')],
+              subj='C {fol} (C (C q0 (C r0 {ned})) (C fl1 (C fl0 (C pes0 (C wkr0 (C kn0 (C tom0 (C {part:flg} (C lat0 (C hd0 (C tr0 (C op0 (C cu0 (C ax0 (C {row:s6/comp/$/soft-emit/$} (C os0 {ctx}))))))))))))))))'),
+    # the template opens the model: the product is the callee's, folded back
+    alts=['(rw [← flattenNeed.eq_def])'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `^7/$` (Hoon 5625): the tries, each going on to the one before; model `softTriesLoop` (lemmas/Link/Pg/SoftEmit.lean,
+# `softTriesLoop_eq`: the fold of `softEmit`); the core `flag` a part, as in `^6/$`
+'s6/comp/$/soft-emit/$/^7/$': dict(door=True, model='softTriesLoop', call='softTriesLoop (Map := TreapMap Hoon.mugF) fail tops nxt',
+    imports=['lemmas.Link.Pg.SoftEmit'],
+    trap=dict(of='s6/comp/$/soft-emit/$', name='last', res='@uwoo',
+              vars=[('nxt', '@uwoo'), ('tops', '(list [q=@ r=@uvre ned=need])'), ('fail', '@uwoo')],
+              subj='C {fol} (C {nxt} (C {tops} (C df0 (C {fail} (C fl0 (C pes0 (C wkr0 (C kn0 (C tom0 (C {part:flg} (C lat0 (C hd0 (C tr0 (C op0 (C cu0 (C ax0 (C {row:s6/comp/$/soft-emit/$} (C os0 {door}))))))))))))))))))'),
+    alts=['l2_gen_open'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# THE ARMS OF `+to-straight` BEHIND `+spin` (run five; the form `RM` of track PS, spec-ps.txt: the same binders, the
+# same context hypotheses `hren`, `hunp`).  `fold=dict(thm='spin_l2', ..)` over a gate of the form: `spin_alt` of
+# l2gen.py.  The gate of a `+spin` is made in the arm, so its context is the arm's gate `[bat [sample core]]`; its
+# sample is `[item gen]`, the state of the `|^` in its context is stale (`{door0}`), and it calls the arm of the
+# `|^` on the core with the sample's `gen` (`rer(gen gen)`).  The model's `mapM` is the `spinT` of `spin_l2` by
+# `spinT_mapM`; the Hoon's `?:  =(~ par)  [~ gen]` is settled by the cases of the list in `open`.
+# `+rewrite-par` (Hoon 7268): its gate `|=  [r=@uvre =_gen]  (rer(gen gen) r)`
+'s6/comp/$/to-straight/$/^3/rewrite-par/$/^0/$': dict(door=True, model='rer', call='rer cond proxies run ren rg', opaque=True,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (rg : Nat)',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/rewrite-par/$', name='gate', rec=False, res='@uvre', vars=[('rg', '@uvre')],
+              subj='C {fol} (C (C {rg} {gen}) (C {row:s6/comp/$/to-straight/$/^3/rewrite-par/$} (C par0 {door0})))'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+'s6/comp/$/to-straight/$/^3/rewrite-par/$': dict(model='rewritePar', recursive=False,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (par : List Nat)', sample='(listNoun A par)', call='rewritePar (rer cond proxies run ren) par',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin'],
+    open=("unfold rewritePar; intro r he gul tr; replace he := (spinT_mapM (rer cond proxies run ren) par g).trans he; obtain ⟨R, g'⟩ := r; "
+          "rcases par with _ | ⟨a, t⟩ <;> (try (simp only [Hoon.spinT, Option.some.injEq, Prod.mk.injEq] at he; obtain ⟨hR, hg⟩ := he; subst hR; subst hg))"),
+    fold=dict(thm='spin_l2', gate='s6/comp/$/to-straight/$/^3/rewrite-par/$/^0/$', item='rg'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# `+rewrite-body` (Hoon 7276): its gate `|=  [op=pole =_gen]  (rewrite-op(gen gen) op)`; the arm computes the bunt of
+# `pole` for the gate's sample (the mold gate `s7/pole/$` at its bunt: track L2M's entry, spec-l2m.txt)
+'s6/comp/$/to-straight/$/^3/rewrite-body/$/^0/$': dict(door=True, model='rewriteOp', call='rewriteOp (rer cond proxies run ren) op', opaque=True, rm=True,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (op : Pole)',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/rewrite-body/$', name='gate', rec=False, res='pole', vars=[('op', 'pole')],
+              subj='C {fol} (C (C {op} {gen}) (C {row:s6/comp/$/to-straight/$/^3/rewrite-body/$} (C bod0 {door0})))'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+'s6/comp/$/to-straight/$/^3/rewrite-body/$': dict(model='rewriteBody', recursive=False,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (bod : List Pole)', sample='(listNoun Pole.toNoun bod)', call='rewriteBody (rer cond proxies run ren) bod',
+    extra=['nil_eq_listNoun_any', 'listNoun_eq_nil_any'], imports=['lemmas.Link.Mold.PoleList', 'lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op'],
+    open=("unfold rewriteBody; intro r he gul tr; replace he := (spinT_mapM (rewriteOp (rer cond proxies run ren)) bod g).trans he; obtain ⟨R, g'⟩ := r; "
+          "rcases bod with _ | ⟨a, t⟩ <;> (try (simp only [Hoon.spinT, Option.some.injEq, Prod.mk.injEq] at he; obtain ⟨hR, hg⟩ := he; subst hR; subst hg))"),
+    fold=dict(thm='spin_l2', gate='s6/comp/$/to-straight/$/^3/rewrite-body/$/^0/$', item='op'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# `+rewrite-args` (Hoon 7466).  ITS GATE HAS NO ARM NAME IN THE DUMP (the bunt of its sample `[a=(unit @uvre) gen-init=_gen]`
+# is computed): the root `../rewrite-args/$/^gate/$` of gen.py finds it by its formula.  Model of the gate: `rewriteArg`
+# of lemmas/Link/Pg/RmSpin.lean (the `match` of the model by name; `rewriteArgs_eq`).  The gate sets `gen` of the
+# core in its context to the sample's (`=.  gen  gen-init`), so the state there is stale (`{door0}`)
+'s6/comp/$/to-straight/$/^3/rewrite-args/$/^gate/$': dict(door=True, model='rewriteArg', call='rewriteArg (rer cond proxies run ren) a', rm=True,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (a : Option Nat)',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op'],
+    pre=['rcases a with _ | a'],
+    extra=['unitNoun_l2_none', 'unitNoun_l2_some'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/rewrite-args/$', name='gate', rec=False, res='(unit @uvre)', vars=[('a', '(unit @uvre)')],
+              subj='C {fol} (C (C {a} {gen}) (C {row:s6/comp/$/to-straight/$/^3/rewrite-args/$} (C j0 {door0})))'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+'s6/comp/$/to-straight/$/^3/rewrite-args/$': dict(model='rewriteArgs', recursive=False,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (j : Jmp)', sample='j.toNoun', call='rewriteArgs (rer cond proxies run ren) j',
+    extra=['nil_eq_listNoun_any', 'listNoun_eq_nil_any'], imports=['lemmas.Link.Mold.PoleList', 'lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op'],
+    open=("rw [rewriteArgs_eq]; intro r he gul tr; obtain ⟨R, g'⟩ := r; obtain ⟨ja, jt⟩ := j; "
+          "rcases ja with _ | ⟨a, t⟩ <;> dsimp only at he <;> (first | (rw [if_pos rfl] at he) | (rw [if_neg (List.cons_ne_nil _ _), "
+          "show List.mapM (rewriteArg (rer cond proxies run ren)) (a :: t) = (fun s => Hoon.spinT (fun x s => rewriteArg (rer cond proxies run ren) x s) (a :: t) s) from funext (fun s => (spinT_mapM _ _ s).symm)] at he))"),
+    fold=dict(thm='spin_l2', gate='s6/comp/$/to-straight/$/^3/rewrite-args/$/^gate/$', item='a'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# THE TRAP OF `+to-straight` (Hoon 7148 to 7178): its two gates of `rep:by`, then the trap.  Twin steps of the model in
+# lemmas/Link/Pg/TsTrap.lean (`tsRenameStep`, `tsMapStep`, `renameBlocks_fold`, `mapBlocks_fold`, `tsBody`).
+# The gate of the map path (Hoon 7165), a gate with no arm name (root `../^3/$/^gate/$` of gen.py):
+# `|=  [[k=@uwoo b=blob] new=(map @uwoo blob) gen-acc=_gen]`; `=.  gen  gen-acc`: the live state is the sample's, the
+# door's is stale (`{door0}`).  Its context is `[input door]`.  `bypassable` is walked inline (as in `+chase`, spec-k3.txt)
+'s6/comp/$/to-straight/$/^3/$/^gate/$': dict(door=True, model='tsMapStep', call='tsMapStep (rer cond proxies run ren) bl k b new', rm=True,
+    inline=['rewriteBlob', 'bypassable_mk'],
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (bl : TreapMap Hoon.mugF Blob) (k : Nat) (b : Blob) (new : TreapMap Hoon.mugF Blob)',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.TsTrap', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op', 'lemmas.Link.Mold.OptPut', 'lemmas.Link.Mold.PoleList'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/$', name='gate', rec=False, res='(map @uwoo blob)', vars=[('k', '@uwoo'), ('b', 'blob'), ('new', '(map @uwoo blob)')],
+              subj='C {fol} (C (C (C {k} {b}) (C {new} {gen})) (C inp0 {door0}))'),
+    pre=['obtain ⟨par, body, fin⟩ := b'],
+    extra=['bypassable_mk', 'blob_open', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk', 'listNoun_nil_l2', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any'],
+    alts=['(l2_rw (putBlob_l2 lib) (first | blob_fin | rfl))', '(l2_test [Option.bind_eq_some_iff, Option.map_eq_some_iff])',
+          '(simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.exists, Prod.mk.injEq] at he; (repeat l2_cases_hyp); (try subst_vars))'],
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)',
+          '(hb : slot? 1022 pay = some (HoonMap.toNoun Blob.toNoun bl))'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# The gate of the renaming path (Hoon 7157): `|=  [[k=@uwoo b=blob] new=(map @uwoo blob)]`, pure (no `gen`): a trap
+# outside the form, on the core of the `|^` as its `{ctx}` (axis 31 of its subject `[fol sample rename input core]`).
+# `rename` is the gate that `(map-regs ren)` made: the bell knows its battery (the row `s7/map-regs/$/$`), its sample
+# (the bunt), the battery of the outer gate and the gate `ren` in its sample; `mrc` is the context of `+map-regs`.
+# Model `tsRenameStep` (TsTrap.lean), `keepBlock` opened; `+bypassable` inline as in the gate of the map path
+'s6/comp/$/to-straight/$/^3/$/^0/$': dict(model='tsRenameStep', call='tsRenameStep bl ren k b new', partial=True, recursive=False,
+    binders='(bl : TreapMap Hoon.mugF Blob) (ren : Nat → Nat) (k : Nat) (b : Blob) (new : TreapMap Hoon.mugF Blob)',
+    imports=['lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Run.Model.Ska.CompUnproxy', 'lemmas.Link.Pg.TsTrap', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op', 'lemmas.Link.Mold.OptPut', 'lemmas.Link.Mold.PoleList'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/$', name='keep', rec=False, res='(map @uwoo blob)', vars=[('k', '@uwoo'), ('b', 'blob'), ('new', '(map @uwoo blob)')],
+              subj='C {fol} (C (C (C {k} {b}) {new}) (C (C {row:s7/map-regs/$/$} (C {part:rsm} (C {part:obat} (C (C {row:s6/comp/$/to-straight/$/^2/$} (C {part:renS} {part:renC})) {part:mrc})))) (C inp0 {ctx})))'),
+    # the call of `+chase-fin` where the run has opened the terminator's noun (the test of `+bypassable` reads its tag):
+    # the link at a sample noun `x` with `x = fin.toNoun` as a side condition (`minkR_at_sample`, TsTrap.lean), closed
+    # after the model's hypothesis has fixed `fin`.  (Not a `have` of `pre`: the simp of a later step folds `x` away.)
+    pre=['obtain ⟨par, body, fin⟩ := b', 'simp only [keepBlock, bypassable_mk] at he'],
+    extra=['bypassable_mk', 'renBlob', 'blob_open', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk', 'listNoun_nil_l2', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any'],
+    alts=['(l2_rw (fun (fin1 r1 : Termin) (h : chaseFin bl ren fin1 = some r1) (hc : den st chase_fin_ctxK ctx) (x : Noun) (hx : x = fin1.toNoun) => minkR_at_sample («s6/comp/$/to-straight/$/^3/chase-fin».l2 lib hc bl ren fin1 hb hrenS hl2 hren r1 h) x hx) (first | assumption | rfl | den_fit! | den_door!))',
+          '(l2_rw (putBlob_l2 lib) (first | blob_fin | rfl))', '(l2_test [Option.bind_eq_some_iff, Option.map_eq_some_iff])'],
+    hyps=['(hb : slot? 4094 ctx = some (HoonMap.toNoun Blob.toNoun bl))', '(hrenS : slot? 30 ctx = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))',
+          '(hl2 : slot? 8589934591 ctx = some Pill.layer2)', '(hl2m : slot? 32767 mrc = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))']),
+# The bunt of `(map @uwoo blob)` for the sample of the gate of the map path (the mold gate of `+map` at its bunt; five
+# bells share the formula, the trap of `+to-straight` calls `#5`)
+'s15/map/$/^0/$': dict(bunt='A 0'),
+# THE TRAP (the `$` of the `|^`, Hoon 7148 to 7178): its subject is the core of the `|^` itself, `[bat gen pay]`
+# (`hg`); the product is a bare `straight`, so it is stated outside the form, on `{ctx}`.  Model `tsBody` (TsTrap.lean:
+# the body of the model's `toStraightF` at any state), the two folds as `foldlM` of the gates' steps
+# (`renameBlocks_fold`, `mapBlocks_fold`) for `repByK_l2`.  `ned.nex` is read at 65512 of `pay` (`hned`).
+'s6/comp/$/to-straight/$/^3/$': dict(model='tsBody', call='tsBody cond bl proxies run ren ned g', partial=True, recursive=False,
+    binders='{bat pay renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (bl : TreapMap Hoon.mugF Blob) (proxies run : Bool) (ren : Nat → Nat) (ned : Need) (g : Nat × TreapMap Hoon.mugF Nat)',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.TsTrap', 'lemmas.Link.Pg.HgForm', 'lemmas.Link.Mold.Straight', 'lemmas.Link.Mold.OptPut'],
+    trap=dict(of='s6/comp/$/to-straight/$', name='body', rec=False, res='straight', vars=[], subj='{ctx}'),
+    # `hdS`, `hdC`: what the trap's bell knows of the sample and of the context of the gate `ren` (parts of the payload
+    # that `hrenS` names): the gate of the renaming path asks them (`hk_renS`, `hk_renC`), `den_fit!` finds them
+    pre=['subst hg', 'simp only [renameBlocks_fold, mapBlocks_fold] at he',
+         'have hdS := slot_some_of_den_at (mkStore_ok _) (ax := 122) (y := renS) (by rfl) (by rfl) hctx ((show slot? 122 (C bat (C (rmNoun g) pay)) = slot? 26 pay from rfl).trans ((slot_part hrenS (b := 6) (m := 26) (by rfl) (by rfl) (by rfl)).symm.trans (by first | rfl | (simp [slot?, axisPath, axisPathFuel, slotAtPath]; done))))',
+         'have hdC := slot_some_of_den_at (mkStore_ok _) (ax := 123) (y := renC) (by rfl) (by rfl) hctx ((show slot? 123 (C bat (C (rmNoun g) pay)) = slot? 27 pay from rfl).trans ((slot_part hrenS (b := 7) (m := 27) (by rfl) (by rfl) (by rfl)).symm.trans (by first | rfl | (simp [slot?, axisPath, axisPathFuel, slotAtPath]; done))))'],
+    # the gate of `+rewrite-input` is built from its battery as a literal, which holds the formula of its trap: simp
+    # folds the trap's formula first, and the generated fold of the gate's formula (written with the trap's formula as
+    # a shared name) no longer meets it; this is the fold with the trap's formula by its row
+    extra=['HoonMap.toNoun_empty', 'rmNoun_fold',
+           '(show (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 60)))) (C (C (A 8) (C (C (A 1) {row:s6/comp/$/to-straight/$/^3/rewrite-input/$/^0/$}) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 0))))) = {row:s6/comp/$/to-straight/$/^3/rewrite-input/$} from rfl)'],
+    # the bunt of `(map @uwoo blob)`: its context holds the gate of the key mold, built on the trap's subject after
+    # `+rewrite-input` (the door with the new state, in the head of a cell): cell by cell, the door by `den_door_edit`
+    alts=['(l2_test [Option.bind_eq_some_iff, Option.map_eq_some_iff])',
+          '(l2_rw («s15/map/$/^0#5».l2c lib) (first | rfl | ((repeat\' (first | exact trivial | assumption | exact den_lit (by l2_krfl) | exact rfl | den_door_edit | den_le | apply den_cellI)); done)))',
+          '(l2_rw (repByK_l2 lib Blob.toNoun (fun s : TreapMap Hoon.mugF Blob => HoonMap.toNoun Blob.toNoun s) '
+          '(fun k s => (HoonMap.get bl k).bind fun b => tsRenameStep bl ren k b s) (fun _ => True)) '
+          '(first | assumption | rfl | trivial | (intros; trivial) '
+          '| (intro k v hk s s2 hi h gul tr; simp only [hk, Option.bind_some] at h; refine «s6/comp/$/to-straight/$/^3/$/^0».l2 lib bl ren k v s ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hren s2 _ _ _ ?_ h rfl rfl rfl gul tr <;> (first | assumption | den_fit! | den_door! | den_door_edit | l2_part | (simp [nock_exec, *]; done))) '
+          '| (simp [HoonMap.toNoun_empty]; done)))',
+          '(l2_rw (repByK_l2 lib Blob.toNoun (fun s : TreapMap Hoon.mugF Blob × (Nat × TreapMap Hoon.mugF Nat) => C (HoonMap.toNoun Blob.toNoun s.1) (rmNoun s.2)) '
+          '(fun k s => (HoonMap.get bl k).bind fun b => tsMapStep (rer cond _ _ ren) bl k b s.1 s.2) (fun _ => True)) '
+          '(first | assumption | rfl | trivial | (intros; trivial) '
+          '| (intro k v hk s s2 hi h gul tr; simp only [hk, Option.bind_some] at h; refine «s6/comp/$/to-straight/$/^3/$/^gate».l2 lib cond _ _ ren bl k v s.1 hprox hrunf hrenS hupS hl2 hb hren hunp s.2 s2 _ _ _ ?_ h rfl rfl rfl gul tr <;> (first | assumption | den_fit! | den_door! | den_door_edit)) '
+          '| (simp [HoonMap.toNoun_empty, rmNoun_fold]; done)))'],
+    hyps=['(hg : ctx = C bat (C (rmNoun g) pay))', '(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)', '(hb : slot? 1022 pay = some (HoonMap.toNoun Blob.toNoun bl))',
+          '(hned : slot? 65512 pay = some (needNoun ned))', '(hl1 : slot? 4294967295 pay = some Pill.layer1)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# THE GATE OF `+to-straight` (Hoon 7112 to 7147), over helper k8's entry (spec-k8.txt: the statement, PS's form): the
+# model is read as the body of the `|^` at the first state (`toStraightF_body`, lemmas/Link/Pg/TsTrap.lean); the block
+# of `then.nex` is there (`hst`, else `+got:by` crashes and the model returns nothing), `ins` is taken by its two
+# cases up front (`?~(ins 0v0 i.ins)`).  The library calls by their links, the trap `^1` at each case of `ins`, the
+# `|^` by its link with the model's hypothesis handed first (it fixes the flags and the renaming), its context
+# hypotheses from what the gate pushed, `hren` and `hunp` from the rows `^2` and `^0`.
+# `hl1`: the layer one in the payload of the door (the bells `^1`, `^2` and `+count-args` ask it): NOT in PS's form
+'s6/comp/$/to-straight/$': dict(
+    imports=['lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Link.Pg.TsTrap', 'lemmas.Link.Pg.HgForm', 'lemmas.Link.Mold.Straight', 'lemmas.Link.Mold.OptPut', 'lemmas.Link.Lib.Lists', 'lemmas.Link.Lib.MapOps'],
+    hyps=['(hg : ctx = C bat (C (genNoun g fr) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)'],
+    open=('subst hg; intro r he gul tr; obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; obtain ⟨ned, o⟩ := nex; dsimp only at he; '
+          'rw [toStraightF_body, Option.bind_eq_some_iff] at he; obtain ⟨start, hst, he⟩ := he; '
+          'rcases hins : flattenNeed ned with _ | ⟨i0, it⟩ <;> simp only [hins, List.headD_nil, List.headD_cons, List.length_nil, List.length_cons] at he'),
+    # `hins` (the case of `ins`) is a hypothesis: every simp of the loop rewrites with it (named in a simp set it
+    # would rewrite itself away)
+    extra=['listNoun', 'nil_eq_condNoun', 'condNoun_eq_nil'],
+    alts=['(l2_rw (gotBy_l2 lib Blob.toNoun) (assumption))',
+          '(l2_rw (delBy_l2 lib Blob.toNoun) (rfl))',
+          '(l2_rw (putBy_l2 lib Blob.toNoun) (rfl))',
+          # `+lent` on the opened list (the rewrite compares the pattern as written)
+          '(l2_rw (show ∀ (c gul : Noun) (tr : Trace), minkR lib gul tr (C Pill.lent.battery (C (C (A i0) (listNoun A it)) c)) Pill.lent.battery = some (Tone.zero (A (it.length + 1))) from fun c gul tr => lent_l2 lib A (i0 :: it) c gul tr) (rfl))',
+          '(l2_rw (show ∀ (c gul : Noun) (tr : Trace), minkR lib gul tr (C Pill.lent.battery (C (A 0) c)) Pill.lent.battery = some (Tone.zero (A 0)) from fun c gul tr => lent_l2 lib A ([] : List Nat) c gul tr) (rfl))',
+          '(l2_rw («s6/comp/$/to-straight/$/^1».l2 lib 0 (i0 :: it) i0) (first | assumption | rfl | ((repeat\' (first | exact trivial | assumption | exact den_lit (by l2_krfl) | exact rfl | den_door_edit | den_le | apply den_cellI)); done) | l2_part | (simp [nock_exec, *]; done)))',
+          '(l2_rw («s6/comp/$/to-straight/$/^1».l2 lib 0 ([] : List Nat) 0) (first | assumption | rfl | ((repeat\' (first | exact trivial | assumption | exact den_lit (by l2_krfl) | exact rfl | den_door_edit | den_le | apply den_cellI)); done) | l2_part | (simp [nock_exec, *]; done)))',
+          '(l2_rw («s6/comp/$/to-straight/$/^3».l2 lib _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by first | exact he | assumption)) '
+          '(first | assumption | rfl | (exact congrArg (fun z => C _ (C z _)) rmNoun_init.symm) '
+          '| (intro a gul tr; refine «s6/comp/$/to-straight/$/^2».l2 lib a _ _ ?_ _ _ _ ?_ rfl rfl rfl gul tr <;> (first | assumption | rfl | ((repeat\' (first | exact trivial | assumption | exact den_lit (by l2_krfl) | exact rfl | den_door_edit | den_le | apply den_cellI)); done) | (simp [nock_exec, *]; done))) '
+          '| (intro a gul tr; refine «s6/comp/$/to-straight/$/^0».l2 lib a g_cond ?_ ?_ _ ?_ rfl gul tr <;> (first | assumption | rfl | ((repeat\' (first | exact trivial | assumption | exact den_lit (by l2_krfl) | exact rfl | den_door_edit | den_le | apply den_cellI)); done) | (simp [nock_exec, *]; done))) '
+          '| ((repeat\' (first | exact trivial | assumption | exact den_lit (by l2_krfl) | exact rfl | den_door_edit | den_le | apply den_cellI)); done) '
+          '| (simp [flag, nock_exec, *]; done) '
+          '| (simp [nock_exec, *]; done)))']),
+# BEGIN mkf.py (GENERATED, do not edit: `python3 -I tools/linkgen/mkf.py tools/linkgen/spec-pg.txt block only=Mn2dDn0 only=Mn2dDn1 only=Mn2dPn0 only=Mn2dPn1 only=Mn2dDa only=Mn2dPa`, from formalization/)
+# THE DIRECT CALL OF `%2` AT `mono` `&`, goals `%done` and `%pick` (Hoon 3982 to 4106): the leaves by the kind of the
+# goal, the kind of the key and the ring at key `~`; stated on `callDMSk` (lemmas/Link/RunSMCall.lean); the dead test
+# `sof` is cut to one variable (lemmas/Link/GrowSfPg.lean).  Built as scratch tables over the callee chain.
+# leaf goal `%done`, key kind `~`, ring absent
+'s6/comp/$/run/$/^0/$@Mn2dDn0': dict(like='s6/comp/$/run/$/^0/$@M', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q (some (b, (Option.none : Option Noun))))'),
+    model='Formalization.Link.callDMSk', call='(readM (fun e => (env e).need b) e0 >>= fun bNed => Formalization.Link.callDMSk (env e0) (Formalization.SkaModel.Total.runSM (env e0) snd sup p) (Formalization.SkaModel.Total.runSM (env e0) snd sup q) p q b (Option.none : Option Noun) goal region bNed)',
+    binders='(p : Nomm) (q : Nomm) (b : Bell) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), rounds=120,
+    cache=dict(grow='(fun e => readM (fun e => (env e).need b) e >>= fun bNed => Formalization.Link.callDMSk (env e) (Formalization.SkaModel.Total.runSM (env e) snd sup p) (Formalization.SkaModel.Total.runSM (env e) snd sup q) p q b (Option.none : Option Noun) goal region bNed)', growtac='l2_growC',
+               unfold='refine Formalization.Link.armGrow_envM L W hP (fun en e => readM (fun e => (env e).need b) e >>= fun bNed => Formalization.Link.callDMSk en (Formalization.SkaModel.Total.runSM (env e) (sndOf cod.nomm) sup p) (Formalization.SkaModel.Total.runSM (env e) (sndOf cod.nomm) sup q) p q b (Option.none : Option Noun) CGoalL.done region bNed) ?_; dsimp only; unfold Formalization.Link.callDMSk; simp only [Formalization.SkaModel.Total.monoBlocksRS, hr0, jumpOpR, hcod, Bool.false_eq_true, ↓reduceIte, Formalization.Link.ite_bindS, bind_assoc, pure_bind]',
+               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLawsM Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
+                        '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
+                        '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
+                        '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
+                        '(hsnd_eq : snd = sndOf cod.nomm)',
+                        '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
+                        '(hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)',
+                        '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)',
+                        '(BS : Bell → Prop)'],
+               kont=['hcn']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))', '(hlib : slot? 255 pay = some Pill.lib)'],
+    assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), BS b → g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))", '(hbs : BS b)', '(hg : goal = CGoalL.done)', '(hrn : Ana.Treap.get callm b = Option.none)'],
+    ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']),
+    inline=['re'], extra=['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Lazy.ofSure', 'lazyReg', 'Sure.bunt', 'codeEntNoun_mk', 'jumpOpR', 'callOpR', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'getByB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some', 'gutNone_noun', 'bind_hot_empty', 'gutByB_l2', 'getByN_l2', '↓ Formalization.Link.madeRun_intro', 'Formalization.Link.madeRun_eval', 'Formalization.Link.six_flag_same', 'Tag.cal', 'Tag.caf', 'Tag.csl', 'Tag.csf', 'Tag.mov'],
+    imports=['lemmas.Link.Mold.CodeTab', 'lemmas.Link.Mold.EvalFin', 'lemmas.Link.Drv.RunForm', 'lemmas.Total.ShapeRun', 'lemmas.Fin.FinEnvDef', 'lemmas.Link.GrowSf', 'lemmas.RunS.RunKeepsDrop', 'lemmas.Total.RetRun', 'lemmas.Link.GrowSfM', 'lemmas.Link.GrowSfK', 'lemmas.Link.RunSMCall', 'lemmas.Link.CacheForm', 'lemmas.Link.Mold.CoerceGate', 'lemmas.Link.GrowSfCasC', 'lemmas.Link.GrowSfCasA2', 'lemmas.Link.GrowSfPg'],
+    alts=['(l2_rw (gotCode_l2 lib) (first | assumption | (simp [nock_exec, *]; done)))', '(simp only [hrn, unitNoun_l2_none])', '((simp only [{row:s15/biff/$}]); l2_rw (biff_l2 lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd)) (Option.none : Option Noun)) (first | rfl | assumption | (intro x hx; cases hx) | (intro x hx gul tr; exact getByN_l2 lib _ _ _ gul tr)))', '(l2_rw («s6/comp/$/callee-sure».l2 lib (c := _)) (first | assumption | den_doorS! | den_fit! | rfl | (simp [nock_exec, *]; done)))', '(l2_cutAt {row:s6/comp/$/sound/$})', 'l2_cutEnd', '(l2_rw («s6/comp/$/sound@c».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, nock_exec, *]; done)))', '(l2_rw («s6/need-soft».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (exact (hnsF _).choose_spec) | (simp [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, nock_exec, *]; done)))', '(l2_rw («s6/hinted».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, codeEntNoun_mk, nock_exec, *]; done)))', 'l2_caseOpen', 'l2_dropFix', '(l2_openSt; (try l2_dropFix); (try l2_drops); (try l2_dropsS); (try l2_dropFix); (try l2_drops); (try l2_dropsS); (try l2_dropFix))'],
+    use=['s6/comp/$/need-ord-alloc-regs/$', 's6/comp/$/flatten-need/$', 's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$', 's6/comp/$/emit/$', 's6/comp/$/mono-try-call/$', 's6/comp/$/soft-bond/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$', 's6/comp/$/copy/$'],
+    pre=['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh'],
+    open="subst hsnd_eq; subst hg; have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_p : ∀ b ∈ Formalization.Link.meanB p, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); obtain ⟨mb, hmb, hsb⟩ := hsnd.2 b (by simp [Formalization.SkaModel.Total.infoB]); have hlb : b.less ≠ Sock.void := hless b mb hmb; obtain ⟨⟨en, ep, et⟩, hgb⟩ : ∃ e, Ana.Treap.get cod b = some e := (by cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at hmb | some e => exact ⟨e, rfl⟩); rcases hnd : (env e0).need b with _ | bNed <;> simp only [Formalization.Link.readM, hnd, Option.map_some, Option.map_none, bind, StateT.bind, Option.bind_some, Option.bind_none, reduceCtorEq] at he; have hnsF : ∀ sur, ∃ r, needSoft bNed sur b.less = some r := (fun sur => Formalization.SkaModel.Total.needSoft_some bNed sur b.less hlb); obtain ⟨sf1, hs1⟩ := Formalization.SkaModel.Total.soundFar_some 3 (made p sup) (Formalization.Link.sndD_made hsnd_p hsup) bNed; have hcp : ∀ b m, cod.nomm b = some m → ∃ v, cod.pure b = some v := (by intro b m h; cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at h | some e => exact ⟨e.2.1, by simp [CodeTab.pure, hx]⟩); obtain ⟨sh1, hh1⟩ := Formalization.Link.hinted_of_sndD hcp hsnd_p; obtain ⟨sh2, hh2⟩ := Formalization.Link.hinted_of_sndD hcp hsnd_q; have hr0 : (env e0).ring b = Option.none := (by rw [hring]; exact hrn); simp only [Formalization.SkaModel.Total.monoBlocksRS, hr0, jumpOpR, hcod, Bool.false_eq_true, ↓reduceIte] at he"),
+# leaf goal `%done`, key kind `~`, ring present
+'s6/comp/$/run/$/^0/$@Mn2dDn1': dict(like='s6/comp/$/run/$/^0/$@M', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q (some (b, (Option.none : Option Noun))))'),
+    model='Formalization.Link.callDMSk', call='(readM (fun e => (env e).need b) e0 >>= fun bNed => Formalization.Link.callDMSk (env e0) (Formalization.SkaModel.Total.runSM (env e0) snd sup p) (Formalization.SkaModel.Total.runSM (env e0) snd sup q) p q b (Option.none : Option Noun) goal region bNed)',
+    binders='(p : Nomm) (q : Nomm) (b : Bell) (u : Noun) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), rounds=120,
+    cache=dict(grow='(fun e => readM (fun e => (env e).need b) e >>= fun bNed => Formalization.Link.callDMSk (env e) (Formalization.SkaModel.Total.runSM (env e) snd sup p) (Formalization.SkaModel.Total.runSM (env e) snd sup q) p q b (Option.none : Option Noun) goal region bNed)', growtac='l2_growC',
+               unfold='refine Formalization.Link.armGrow_envM L W hP (fun en e => readM (fun e => (env e).need b) e >>= fun bNed => Formalization.Link.callDMSk en (Formalization.SkaModel.Total.runSM (env e) (sndOf cod.nomm) sup p) (Formalization.SkaModel.Total.runSM (env e) (sndOf cod.nomm) sup q) p q b (Option.none : Option Noun) CGoalL.done region bNed) ?_; dsimp only; unfold Formalization.Link.callDMSk; simp only [Formalization.SkaModel.Total.monoBlocksRS, hr0, hgr, jumpOpR, hcod, Bool.false_eq_true, ↓reduceIte, Formalization.Link.ite_bindS, bind_assoc, pure_bind]',
+               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLawsM Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
+                        '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
+                        '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
+                        '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
+                        '(hsnd_eq : snd = sndOf cod.nomm)',
+                        '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
+                        '(hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)',
+                        '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)',
+                        '(BS : Bell → Prop)'],
+               kont=['hcn']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))', '(hlib : slot? 255 pay = some Pill.lib)'],
+    assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), BS b → g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))", '(hbs : BS b)', '(hg : goal = CGoalL.done)', '(hrn : Ana.Treap.get callm b = some u)', '(hru : (ringOfNoun u).toNoun = u)'],
+    ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']),
+    inline=['re'], extra=['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Lazy.ofSure', 'lazyReg', 'Sure.bunt', 'codeEntNoun_mk', 'jumpOpR', 'callOpR', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'getByB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some', 'gutNone_noun', 'bind_hot_empty', 'gutByB_l2', 'getByN_l2', '↓ Formalization.Link.madeRun_intro', 'Formalization.Link.madeRun_eval', 'Formalization.Link.six_flag_same', 'Tag.cal', 'Tag.caf', 'Tag.csl', 'Tag.csf', 'Tag.mov', 'Ana.Treap.get_empty'],
+    imports=['lemmas.Link.Mold.CodeTab', 'lemmas.Link.Mold.EvalFin', 'lemmas.Link.Drv.RunForm', 'lemmas.Total.ShapeRun', 'lemmas.Fin.FinEnvDef', 'lemmas.Link.GrowSf', 'lemmas.RunS.RunKeepsDrop', 'lemmas.Total.RetRun', 'lemmas.Link.GrowSfM', 'lemmas.Link.GrowSfK', 'lemmas.Link.RunSMCall', 'lemmas.Link.CacheForm', 'lemmas.Link.Mold.CoerceGate', 'lemmas.Link.GrowSfCasC', 'lemmas.Link.GrowSfCasA2', 'lemmas.Link.GrowSfPg'],
+    alts=['(l2_rw (gotCode_l2 lib) (first | assumption | (simp [nock_exec, *]; done)))', '(simp only [hrn, unitNoun_l2_some])', '((simp only [{row:s15/biff/$}]); l2_rw (biff_l2 lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd)) ((some rg.toNoun) : Option Noun)) (first | rfl | assumption | (intro x hx gul tr; exact getByN_l2 lib _ _ _ gul tr)))', '(l2_rw («s6/comp/$/callee-sure».l2 lib (c := _)) (first | assumption | den_doorS! | den_fit! | rfl | (simp [nock_exec, *]; done)))', '(l2_cutAt {row:s6/comp/$/sound/$})', 'l2_cutEnd', '(l2_rw («s6/comp/$/sound@c».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, nock_exec, *]; done)))', '(l2_rw («s6/need-soft».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (exact (hnsF _).choose_spec) | (simp [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, nock_exec, *]; done)))', '(l2_rw («s6/hinted».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, codeEntNoun_mk, nock_exec, *]; done)))', 'l2_caseOpen', 'l2_dropFix', '(l2_openSt; (try l2_dropFix); (try l2_drops); (try l2_dropsS); (try l2_dropFix); (try l2_drops); (try l2_dropsS); (try l2_dropFix))'],
+    use=['s6/comp/$/need-ord-alloc-regs/$', 's6/comp/$/flatten-need/$', 's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$', 's6/comp/$/emit/$', 's6/comp/$/mono-try-call/$', 's6/comp/$/soft-bond/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$', 's6/comp/$/copy/$'],
+    pre=['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh'],
+    open="subst hsnd_eq; subst hg; have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_p : ∀ b ∈ Formalization.Link.meanB p, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); obtain ⟨mb, hmb, hsb⟩ := hsnd.2 b (by simp [Formalization.SkaModel.Total.infoB]); have hlb : b.less ≠ Sock.void := hless b mb hmb; obtain ⟨⟨en, ep, et⟩, hgb⟩ : ∃ e, Ana.Treap.get cod b = some e := (by cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at hmb | some e => exact ⟨e, rfl⟩); rcases hnd : (env e0).need b with _ | bNed <;> simp only [Formalization.Link.readM, hnd, Option.map_some, Option.map_none, bind, StateT.bind, Option.bind_some, Option.bind_none, reduceCtorEq] at he; have hnsF : ∀ sur, ∃ r, needSoft bNed sur b.less = some r := (fun sur => Formalization.SkaModel.Total.needSoft_some bNed sur b.less hlb); obtain ⟨sf1, hs1⟩ := Formalization.SkaModel.Total.soundFar_some 3 (made p sup) (Formalization.Link.sndD_made hsnd_p hsup) bNed; have hcp : ∀ b m, cod.nomm b = some m → ∃ v, cod.pure b = some v := (by intro b m h; cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at h | some e => exact ⟨e.2.1, by simp [CodeTab.pure, hx]⟩); obtain ⟨sh1, hh1⟩ := Formalization.Link.hinted_of_sndD hcp hsnd_p; obtain ⟨sh2, hh2⟩ := Formalization.Link.hinted_of_sndD hcp hsnd_q; have hr0 : (env e0).ring b = some u := (by rw [hring]; exact hrn); simp only [Formalization.SkaModel.Total.monoBlocksRS, hr0, jumpOpR, hcod, Bool.false_eq_true, ↓reduceIte] at he; generalize hgr : ringOfNoun u = rg at hru he; subst hru"),
+# leaf goal `%pick`, key kind `~`, ring absent
+'s6/comp/$/run/$/^0/$@Mn2dPn0': dict(like='s6/comp/$/run/$/^0/$@M', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q (some (b, (Option.none : Option Noun))))'),
+    model='Formalization.Link.callDMSk', call='(readM (fun e => (env e).need b) e0 >>= fun bNed => Formalization.Link.callDMSk (env e0) (Formalization.SkaModel.Total.runSM (env e0) snd sup p) (Formalization.SkaModel.Total.runSM (env e0) snd sup q) p q b (Option.none : Option Noun) goal region bNed)',
+    binders='(p : Nomm) (q : Nomm) (b : Bell) (zz : Jmp) (oo : Jmp) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), rounds=120,
+    cache=dict(grow='(fun e => readM (fun e => (env e).need b) e >>= fun bNed => Formalization.Link.callDMSk (env e) (Formalization.SkaModel.Total.runSM (env e) snd sup p) (Formalization.SkaModel.Total.runSM (env e) snd sup q) p q b (Option.none : Option Noun) goal region bNed)', growtac='l2_growC',
+               unfold='refine Formalization.Link.armGrow_envM L W hP (fun en e => readM (fun e => (env e).need b) e >>= fun bNed => Formalization.Link.callDMSk en (Formalization.SkaModel.Total.runSM (env e) (sndOf cod.nomm) sup p) (Formalization.SkaModel.Total.runSM (env e) (sndOf cod.nomm) sup q) p q b (Option.none : Option Noun) (CGoalL.pick zz oo) region bNed) ?_; dsimp only; unfold Formalization.Link.callDMSk; simp only [Formalization.SkaModel.Total.monoBlocksRS, hr0, callOpR, hcod, Bool.false_eq_true, ↓reduceIte, Formalization.Link.ite_bindS, bind_assoc, pure_bind]',
+               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLawsM Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
+                        '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
+                        '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
+                        '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
+                        '(hsnd_eq : snd = sndOf cod.nomm)',
+                        '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
+                        '(hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)',
+                        '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)',
+                        '(BS : Bell → Prop)'],
+               kont=['hcn']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))', '(hlib : slot? 255 pay = some Pill.lib)'],
+    assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), BS b → g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))", '(hbs : BS b)', '(hg : goal = (CGoalL.pick zz oo))', '(hrn : Ana.Treap.get callm b = Option.none)'],
+    ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']),
+    inline=['re'], extra=['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Lazy.ofSure', 'lazyReg', 'Sure.bunt', 'codeEntNoun_mk', 'jumpOpR', 'callOpR', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'getByB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some', 'gutNone_noun', 'bind_hot_empty', 'gutByB_l2', 'getByN_l2', '↓ Formalization.Link.madeRun_intro', 'Formalization.Link.madeRun_eval', 'Formalization.Link.six_flag_same', 'Tag.cal', 'Tag.caf', 'Tag.csl', 'Tag.csf', 'Tag.mov'],
+    imports=['lemmas.Link.Mold.CodeTab', 'lemmas.Link.Mold.EvalFin', 'lemmas.Link.Drv.RunForm', 'lemmas.Total.ShapeRun', 'lemmas.Fin.FinEnvDef', 'lemmas.Link.GrowSf', 'lemmas.RunS.RunKeepsDrop', 'lemmas.Total.RetRun', 'lemmas.Link.GrowSfM', 'lemmas.Link.GrowSfK', 'lemmas.Link.RunSMCall', 'lemmas.Link.CacheForm', 'lemmas.Link.Mold.CoerceGate', 'lemmas.Link.GrowSfCasC', 'lemmas.Link.GrowSfCasA2', 'lemmas.Link.GrowSfPg'],
+    alts=['(l2_rw (gotCode_l2 lib) (first | assumption | (simp [nock_exec, *]; done)))', '(simp only [hrn, unitNoun_l2_none])', '((simp only [{row:s15/biff/$}]); l2_rw (biff_l2 lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd)) (Option.none : Option Noun)) (first | rfl | assumption | (intro x hx; cases hx) | (intro x hx gul tr; exact getByN_l2 lib _ _ _ gul tr)))', '(l2_rw («s6/comp/$/callee-sure».l2 lib (c := _)) (first | assumption | den_doorS! | den_fit! | rfl | (simp [nock_exec, *]; done)))', '(l2_cutAt {row:s6/comp/$/sound/$})', 'l2_cutEnd', '(l2_rw («s6/comp/$/sound@c».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, nock_exec, *]; done)))', '(l2_rw («s6/need-soft».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (exact (hnsF _).choose_spec) | (simp [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, nock_exec, *]; done)))', '(l2_rw («s6/hinted».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, codeEntNoun_mk, nock_exec, *]; done)))', 'l2_caseOpen', 'l2_dropFix', '(l2_openSt; (try l2_dropFix); (try l2_drops); (try l2_dropsS); (try l2_dropFix); (try l2_drops); (try l2_dropsS); (try l2_dropFix))'],
+    use=['s6/comp/$/need-ord-alloc-regs/$', 's6/comp/$/flatten-need/$', 's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$', 's6/comp/$/emit/$', 's6/comp/$/mono-try-call/$', 's6/comp/$/soft-bond/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$', 's6/comp/$/copy/$'],
+    pre=['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh'],
+    open="subst hsnd_eq; subst hg; have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_p : ∀ b ∈ Formalization.Link.meanB p, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); obtain ⟨mb, hmb, hsb⟩ := hsnd.2 b (by simp [Formalization.SkaModel.Total.infoB]); have hlb : b.less ≠ Sock.void := hless b mb hmb; obtain ⟨⟨en, ep, et⟩, hgb⟩ : ∃ e, Ana.Treap.get cod b = some e := (by cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at hmb | some e => exact ⟨e, rfl⟩); rcases hnd : (env e0).need b with _ | bNed <;> simp only [Formalization.Link.readM, hnd, Option.map_some, Option.map_none, bind, StateT.bind, Option.bind_some, Option.bind_none, reduceCtorEq] at he; have hnsF : ∀ sur, ∃ r, needSoft bNed sur b.less = some r := (fun sur => Formalization.SkaModel.Total.needSoft_some bNed sur b.less hlb); obtain ⟨sf1, hs1⟩ := Formalization.SkaModel.Total.soundFar_some 3 (made p sup) (Formalization.Link.sndD_made hsnd_p hsup) bNed; have hcp : ∀ b m, cod.nomm b = some m → ∃ v, cod.pure b = some v := (by intro b m h; cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at h | some e => exact ⟨e.2.1, by simp [CodeTab.pure, hx]⟩); obtain ⟨sh1, hh1⟩ := Formalization.Link.hinted_of_sndD hcp hsnd_p; obtain ⟨sh2, hh2⟩ := Formalization.Link.hinted_of_sndD hcp hsnd_q; have hr0 : (env e0).ring b = Option.none := (by rw [hring]; exact hrn); simp only [Formalization.SkaModel.Total.monoBlocksRS, hr0, callOpR, hcod, Bool.false_eq_true, ↓reduceIte] at he"),
+# leaf goal `%pick`, key kind `~`, ring present
+'s6/comp/$/run/$/^0/$@Mn2dPn1': dict(like='s6/comp/$/run/$/^0/$@M', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q (some (b, (Option.none : Option Noun))))'),
+    model='Formalization.Link.callDMSk', call='(readM (fun e => (env e).need b) e0 >>= fun bNed => Formalization.Link.callDMSk (env e0) (Formalization.SkaModel.Total.runSM (env e0) snd sup p) (Formalization.SkaModel.Total.runSM (env e0) snd sup q) p q b (Option.none : Option Noun) goal region bNed)',
+    binders='(p : Nomm) (q : Nomm) (b : Bell) (u : Noun) (zz : Jmp) (oo : Jmp) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), rounds=120,
+    cache=dict(grow='(fun e => readM (fun e => (env e).need b) e >>= fun bNed => Formalization.Link.callDMSk (env e) (Formalization.SkaModel.Total.runSM (env e) snd sup p) (Formalization.SkaModel.Total.runSM (env e) snd sup q) p q b (Option.none : Option Noun) goal region bNed)', growtac='l2_growC',
+               unfold='refine Formalization.Link.armGrow_envM L W hP (fun en e => readM (fun e => (env e).need b) e >>= fun bNed => Formalization.Link.callDMSk en (Formalization.SkaModel.Total.runSM (env e) (sndOf cod.nomm) sup p) (Formalization.SkaModel.Total.runSM (env e) (sndOf cod.nomm) sup q) p q b (Option.none : Option Noun) (CGoalL.pick zz oo) region bNed) ?_; dsimp only; unfold Formalization.Link.callDMSk; simp only [Formalization.SkaModel.Total.monoBlocksRS, hr0, hgr, callOpR, hcod, Bool.false_eq_true, ↓reduceIte, Formalization.Link.ite_bindS, bind_assoc, pure_bind]',
+               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLawsM Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
+                        '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
+                        '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
+                        '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
+                        '(hsnd_eq : snd = sndOf cod.nomm)',
+                        '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
+                        '(hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)',
+                        '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)',
+                        '(BS : Bell → Prop)'],
+               kont=['hcn']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))', '(hlib : slot? 255 pay = some Pill.lib)'],
+    assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), BS b → g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))", '(hbs : BS b)', '(hg : goal = (CGoalL.pick zz oo))', '(hrn : Ana.Treap.get callm b = some u)', '(hru : (ringOfNoun u).toNoun = u)'],
+    ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']),
+    inline=['re'], extra=['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Lazy.ofSure', 'lazyReg', 'Sure.bunt', 'codeEntNoun_mk', 'jumpOpR', 'callOpR', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'getByB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some', 'gutNone_noun', 'bind_hot_empty', 'gutByB_l2', 'getByN_l2', '↓ Formalization.Link.madeRun_intro', 'Formalization.Link.madeRun_eval', 'Formalization.Link.six_flag_same', 'Tag.cal', 'Tag.caf', 'Tag.csl', 'Tag.csf', 'Tag.mov', 'Ana.Treap.get_empty'],
+    imports=['lemmas.Link.Mold.CodeTab', 'lemmas.Link.Mold.EvalFin', 'lemmas.Link.Drv.RunForm', 'lemmas.Total.ShapeRun', 'lemmas.Fin.FinEnvDef', 'lemmas.Link.GrowSf', 'lemmas.RunS.RunKeepsDrop', 'lemmas.Total.RetRun', 'lemmas.Link.GrowSfM', 'lemmas.Link.GrowSfK', 'lemmas.Link.RunSMCall', 'lemmas.Link.CacheForm', 'lemmas.Link.Mold.CoerceGate', 'lemmas.Link.GrowSfCasC', 'lemmas.Link.GrowSfCasA2', 'lemmas.Link.GrowSfPg'],
+    alts=['(l2_rw (gotCode_l2 lib) (first | assumption | (simp [nock_exec, *]; done)))', '(simp only [hrn, unitNoun_l2_some])', '((simp only [{row:s15/biff/$}]); l2_rw (biff_l2 lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd)) ((some rg.toNoun) : Option Noun)) (first | rfl | assumption | (intro x hx gul tr; exact getByN_l2 lib _ _ _ gul tr)))', '(l2_rw («s6/comp/$/callee-sure».l2 lib (c := _)) (first | assumption | den_doorS! | den_fit! | rfl | (simp [nock_exec, *]; done)))', '(l2_cutAt {row:s6/comp/$/sound/$})', 'l2_cutEnd', '(l2_rw («s6/comp/$/sound@c».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, nock_exec, *]; done)))', '(l2_rw («s6/need-soft».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (exact (hnsF _).choose_spec) | (simp [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, nock_exec, *]; done)))', '(l2_rw («s6/hinted».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, codeEntNoun_mk, nock_exec, *]; done)))', 'l2_caseOpen', 'l2_dropFix', '(l2_openSt; (try l2_dropFix); (try l2_drops); (try l2_dropsS); (try l2_dropFix); (try l2_drops); (try l2_dropsS); (try l2_dropFix))'],
+    use=['s6/comp/$/need-ord-alloc-regs/$', 's6/comp/$/flatten-need/$', 's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$', 's6/comp/$/emit/$', 's6/comp/$/mono-try-call/$', 's6/comp/$/soft-bond/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$', 's6/comp/$/copy/$'],
+    pre=['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh'],
+    open="subst hsnd_eq; subst hg; have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_p : ∀ b ∈ Formalization.Link.meanB p, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); obtain ⟨mb, hmb, hsb⟩ := hsnd.2 b (by simp [Formalization.SkaModel.Total.infoB]); have hlb : b.less ≠ Sock.void := hless b mb hmb; obtain ⟨⟨en, ep, et⟩, hgb⟩ : ∃ e, Ana.Treap.get cod b = some e := (by cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at hmb | some e => exact ⟨e, rfl⟩); rcases hnd : (env e0).need b with _ | bNed <;> simp only [Formalization.Link.readM, hnd, Option.map_some, Option.map_none, bind, StateT.bind, Option.bind_some, Option.bind_none, reduceCtorEq] at he; have hnsF : ∀ sur, ∃ r, needSoft bNed sur b.less = some r := (fun sur => Formalization.SkaModel.Total.needSoft_some bNed sur b.less hlb); obtain ⟨sf1, hs1⟩ := Formalization.SkaModel.Total.soundFar_some 3 (made p sup) (Formalization.Link.sndD_made hsnd_p hsup) bNed; have hcp : ∀ b m, cod.nomm b = some m → ∃ v, cod.pure b = some v := (by intro b m h; cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at h | some e => exact ⟨e.2.1, by simp [CodeTab.pure, hx]⟩); obtain ⟨sh1, hh1⟩ := Formalization.Link.hinted_of_sndD hcp hsnd_p; obtain ⟨sh2, hh2⟩ := Formalization.Link.hinted_of_sndD hcp hsnd_q; have hr0 : (env e0).ring b = some u := (by rw [hring]; exact hrn); simp only [Formalization.SkaModel.Total.monoBlocksRS, hr0, callOpR, hcod, Bool.false_eq_true, ↓reduceIte] at he; generalize hgr : ringOfNoun u = rg at hru he; subst hru"),
+# leaf goal `%done`, key kind `atom`
+'s6/comp/$/run/$/^0/$@Mn2dDa': dict(like='s6/comp/$/run/$/^0/$@M', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q (some (b, (some (Noun.atom a)))))'),
+    model='Formalization.Link.callDMSk', call='(readM (fun e => (env e).need b) e0 >>= fun bNed => Formalization.Link.callDMSk (env e0) (Formalization.SkaModel.Total.runSM (env e0) snd sup p) (Formalization.SkaModel.Total.runSM (env e0) snd sup q) p q b (some (Noun.atom a)) goal region bNed)',
+    binders='(p : Nomm) (q : Nomm) (b : Bell) (a : Nat) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), rounds=120,
+    cache=dict(grow='(fun e => readM (fun e => (env e).need b) e >>= fun bNed => Formalization.Link.callDMSk (env e) (Formalization.SkaModel.Total.runSM (env e) snd sup p) (Formalization.SkaModel.Total.runSM (env e) snd sup q) p q b (some (Noun.atom a)) goal region bNed)', growtac='l2_growC',
+               unfold='refine Formalization.Link.armGrow_envM L W hP (fun en e => readM (fun e => (env e).need b) e >>= fun bNed => Formalization.Link.callDMSk en (Formalization.SkaModel.Total.runSM (env e) (sndOf cod.nomm) sup p) (Formalization.SkaModel.Total.runSM (env e) (sndOf cod.nomm) sup q) p q b (some (Noun.atom a)) CGoalL.done region bNed) ?_; dsimp only; unfold Formalization.Link.callDMSk; simp only [Formalization.SkaModel.Total.monoBlocksRS, callOpR, hcod, Bool.false_eq_true, ↓reduceIte, Formalization.Link.ite_bindS, bind_assoc, pure_bind]',
+               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLawsM Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
+                        '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
+                        '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
+                        '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
+                        '(hsnd_eq : snd = sndOf cod.nomm)',
+                        '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
+                        '(hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)',
+                        '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)',
+                        '(BS : Bell → Prop)'],
+               kont=['hcn']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))', '(hlib : slot? 255 pay = some Pill.lib)'],
+    assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), BS b → g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))", '(hbs : BS b)', '(hg : goal = CGoalL.done)'],
+    ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']),
+    inline=['re'], extra=['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Lazy.ofSure', 'lazyReg', 'Sure.bunt', 'codeEntNoun_mk', 'jumpOpR', 'callOpR', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'getByB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some', 'gutNone_noun', 'bind_hot_empty', 'gutByB_l2', 'getByN_l2', '↓ Formalization.Link.madeRun_intro', 'Formalization.Link.madeRun_eval', 'Formalization.Link.six_flag_same', 'Tag.cam', 'Tag.csm', 'Tag.mov'],
+    imports=['lemmas.Link.Mold.CodeTab', 'lemmas.Link.Mold.EvalFin', 'lemmas.Link.Drv.RunForm', 'lemmas.Total.ShapeRun', 'lemmas.Fin.FinEnvDef', 'lemmas.Link.GrowSf', 'lemmas.RunS.RunKeepsDrop', 'lemmas.Total.RetRun', 'lemmas.Link.GrowSfM', 'lemmas.Link.GrowSfK', 'lemmas.Link.RunSMCall', 'lemmas.Link.CacheForm', 'lemmas.Link.Mold.CoerceGate', 'lemmas.Link.GrowSfCasC', 'lemmas.Link.GrowSfCasA2', 'lemmas.Link.GrowSfPg'],
+    alts=['(l2_rw (gotCode_l2 lib) (first | assumption | (simp [nock_exec, *]; done)))', '((simp only [{row:s15/biff/$}]); l2_rw (biff_l2 lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd)) ((Ana.Treap.get callm b) : Option Noun)) (first | rfl | assumption | (intro x hx; cases hx) | (intro x hx gul tr; exact getByN_l2 lib _ _ _ gul tr)))', '(l2_rw («s6/comp/$/callee-sure».l2 lib (c := _)) (first | assumption | den_doorS! | den_fit! | rfl | (simp [nock_exec, *]; done)))', '(l2_cutAt {row:s6/comp/$/sound/$})', 'l2_cutEnd', '(l2_rw («s6/comp/$/sound@c».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, nock_exec, *]; done)))', '(l2_rw («s6/need-soft».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (exact (hnsF _).choose_spec) | (simp [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, nock_exec, *]; done)))', '(l2_rw («s6/hinted».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, codeEntNoun_mk, nock_exec, *]; done)))', 'l2_caseOpen', 'l2_dropFix', '(l2_openSt; (try l2_dropFix); (try l2_drops); (try l2_dropsS); (try l2_dropFix); (try l2_drops); (try l2_dropsS); (try l2_dropFix))'],
+    use=['s6/comp/$/need-ord-alloc-regs/$', 's6/comp/$/flatten-need/$', 's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$', 's6/comp/$/emit/$', 's6/comp/$/mono-try-call/$', 's6/comp/$/soft-bond/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$', 's6/comp/$/copy/$'],
+    pre=['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh'],
+    open="subst hsnd_eq; subst hg; have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_p : ∀ b ∈ Formalization.Link.meanB p, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); obtain ⟨mb, hmb, hsb⟩ := hsnd.2 b (by simp [Formalization.SkaModel.Total.infoB]); have hlb : b.less ≠ Sock.void := hless b mb hmb; obtain ⟨⟨en, ep, et⟩, hgb⟩ : ∃ e, Ana.Treap.get cod b = some e := (by cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at hmb | some e => exact ⟨e, rfl⟩); rcases hnd : (env e0).need b with _ | bNed <;> simp only [Formalization.Link.readM, hnd, Option.map_some, Option.map_none, bind, StateT.bind, Option.bind_some, Option.bind_none, reduceCtorEq] at he; have hnsF : ∀ sur, ∃ r, needSoft bNed sur b.less = some r := (fun sur => Formalization.SkaModel.Total.needSoft_some bNed sur b.less hlb); obtain ⟨sf1, hs1⟩ := Formalization.SkaModel.Total.soundFar_some 3 (made p sup) (Formalization.Link.sndD_made hsnd_p hsup) bNed; have hcp : ∀ b m, cod.nomm b = some m → ∃ v, cod.pure b = some v := (by intro b m h; cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at h | some e => exact ⟨e.2.1, by simp [CodeTab.pure, hx]⟩); obtain ⟨sh1, hh1⟩ := Formalization.Link.hinted_of_sndD hcp hsnd_p; obtain ⟨sh2, hh2⟩ := Formalization.Link.hinted_of_sndD hcp hsnd_q; simp only [Formalization.SkaModel.Total.monoBlocksRS, callOpR, hcod, Bool.false_eq_true, ↓reduceIte] at he"),
+# leaf goal `%pick`, key kind `atom`
+'s6/comp/$/run/$/^0/$@Mn2dPa': dict(like='s6/comp/$/run/$/^0/$@M', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q (some (b, (some (Noun.atom a)))))'),
+    model='Formalization.Link.callDMSk', call='(readM (fun e => (env e).need b) e0 >>= fun bNed => Formalization.Link.callDMSk (env e0) (Formalization.SkaModel.Total.runSM (env e0) snd sup p) (Formalization.SkaModel.Total.runSM (env e0) snd sup q) p q b (some (Noun.atom a)) goal region bNed)',
+    binders='(p : Nomm) (q : Nomm) (b : Bell) (a : Nat) (zz : Jmp) (oo : Jmp) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), rounds=120,
+    cache=dict(grow='(fun e => readM (fun e => (env e).need b) e >>= fun bNed => Formalization.Link.callDMSk (env e) (Formalization.SkaModel.Total.runSM (env e) snd sup p) (Formalization.SkaModel.Total.runSM (env e) snd sup q) p q b (some (Noun.atom a)) goal region bNed)', growtac='l2_growC',
+               unfold='refine Formalization.Link.armGrow_envM L W hP (fun en e => readM (fun e => (env e).need b) e >>= fun bNed => Formalization.Link.callDMSk en (Formalization.SkaModel.Total.runSM (env e) (sndOf cod.nomm) sup p) (Formalization.SkaModel.Total.runSM (env e) (sndOf cod.nomm) sup q) p q b (some (Noun.atom a)) (CGoalL.pick zz oo) region bNed) ?_; dsimp only; unfold Formalization.Link.callDMSk; simp only [Formalization.SkaModel.Total.monoBlocksRS, callOpR, hcod, Bool.false_eq_true, ↓reduceIte, Formalization.Link.ite_bindS, bind_assoc, pure_bind]',
+               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLawsM Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
+                        '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
+                        '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
+                        '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
+                        '(hsnd_eq : snd = sndOf cod.nomm)',
+                        '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
+                        '(hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)',
+                        '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)',
+                        '(BS : Bell → Prop)'],
+               kont=['hcn']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))', '(hlib : slot? 255 pay = some Pill.lib)'],
+    assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), BS b → g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))", '(hbs : BS b)', '(hg : goal = (CGoalL.pick zz oo))'],
+    ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']),
+    inline=['re'], extra=['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Lazy.ofSure', 'lazyReg', 'Sure.bunt', 'codeEntNoun_mk', 'jumpOpR', 'callOpR', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'getByB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some', 'gutNone_noun', 'bind_hot_empty', 'gutByB_l2', 'getByN_l2', '↓ Formalization.Link.madeRun_intro', 'Formalization.Link.madeRun_eval', 'Formalization.Link.six_flag_same', 'Tag.cam', 'Tag.csm', 'Tag.mov'],
+    imports=['lemmas.Link.Mold.CodeTab', 'lemmas.Link.Mold.EvalFin', 'lemmas.Link.Drv.RunForm', 'lemmas.Total.ShapeRun', 'lemmas.Fin.FinEnvDef', 'lemmas.Link.GrowSf', 'lemmas.RunS.RunKeepsDrop', 'lemmas.Total.RetRun', 'lemmas.Link.GrowSfM', 'lemmas.Link.GrowSfK', 'lemmas.Link.RunSMCall', 'lemmas.Link.CacheForm', 'lemmas.Link.Mold.CoerceGate', 'lemmas.Link.GrowSfCasC', 'lemmas.Link.GrowSfCasA2', 'lemmas.Link.GrowSfPg'],
+    alts=['(l2_rw (gotCode_l2 lib) (first | assumption | (simp [nock_exec, *]; done)))', '((simp only [{row:s15/biff/$}]); l2_rw (biff_l2 lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd)) ((Ana.Treap.get callm b) : Option Noun)) (first | rfl | assumption | (intro x hx; cases hx) | (intro x hx gul tr; exact getByN_l2 lib _ _ _ gul tr)))', '(l2_rw («s6/comp/$/callee-sure».l2 lib (c := _)) (first | assumption | den_doorS! | den_fit! | rfl | (simp [nock_exec, *]; done)))', '(l2_cutAt {row:s6/comp/$/sound/$})', 'l2_cutEnd', '(l2_rw («s6/comp/$/sound@c».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, nock_exec, *]; done)))', '(l2_rw («s6/need-soft».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (exact (hnsF _).choose_spec) | (simp [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, nock_exec, *]; done)))', '(l2_rw («s6/hinted».l2 lib) (first | assumption | den_fit! | den_doorS! | rfl | l2_part | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, codeEntNoun_mk, nock_exec, *]; done)))', 'l2_caseOpen', 'l2_dropFix', '(l2_openSt; (try l2_dropFix); (try l2_drops); (try l2_dropsS); (try l2_dropFix); (try l2_drops); (try l2_dropsS); (try l2_dropFix))'],
+    use=['s6/comp/$/need-ord-alloc-regs/$', 's6/comp/$/flatten-need/$', 's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$', 's6/comp/$/emit/$', 's6/comp/$/mono-try-call/$', 's6/comp/$/soft-bond/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$', 's6/comp/$/copy/$'],
+    pre=['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh'],
+    open="subst hsnd_eq; subst hg; have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_p : ∀ b ∈ Formalization.Link.meanB p, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); obtain ⟨mb, hmb, hsb⟩ := hsnd.2 b (by simp [Formalization.SkaModel.Total.infoB]); have hlb : b.less ≠ Sock.void := hless b mb hmb; obtain ⟨⟨en, ep, et⟩, hgb⟩ : ∃ e, Ana.Treap.get cod b = some e := (by cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at hmb | some e => exact ⟨e, rfl⟩); rcases hnd : (env e0).need b with _ | bNed <;> simp only [Formalization.Link.readM, hnd, Option.map_some, Option.map_none, bind, StateT.bind, Option.bind_some, Option.bind_none, reduceCtorEq] at he; have hnsF : ∀ sur, ∃ r, needSoft bNed sur b.less = some r := (fun sur => Formalization.SkaModel.Total.needSoft_some bNed sur b.less hlb); obtain ⟨sf1, hs1⟩ := Formalization.SkaModel.Total.soundFar_some 3 (made p sup) (Formalization.Link.sndD_made hsnd_p hsup) bNed; have hcp : ∀ b m, cod.nomm b = some m → ∃ v, cod.pure b = some v := (by intro b m h; cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at h | some e => exact ⟨e.2.1, by simp [CodeTab.pure, hx]⟩); obtain ⟨sh1, hh1⟩ := Formalization.Link.hinted_of_sndD hcp hsnd_p; obtain ⟨sh2, hh2⟩ := Formalization.Link.hinted_of_sndD hcp hsnd_q; simp only [Formalization.SkaModel.Total.monoBlocksRS, callOpR, hcod, Bool.false_eq_true, ↓reduceIte] at he"),
+# END mkf.py

@@ -1,0 +1,116 @@
+old pill 75012450794f765e (793354 bytes), new pill 03d6233e67ae5f70 (793550 bytes)
+  old pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/item arm not located
+  old pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/main/^0 arm not located
+  old pill: not located s12/vast/gasp/^1/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/gasp/^3/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/gasp/^4/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scad/^0/$/^2/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scat/^0/$/^10/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scat/^0/$/^13/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scat/^0/$/^4/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/wise/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s13/so/crub/^1/$/^0 no battery of that shape in the arm
+  old pill: not located s13/stip/^0 no battery of that shape in the arm
+  old pill: not located s13/stip/^0/swot arm not located
+  old pill: not located s15/homo/$/^0 no battery of that shape in the arm
+  old pill: not located s15/limo/$/^0 no battery of that shape in the arm
+  old pill: not located s6/comp/$/sect/$/^4/$ no [[1 bat] 0 1] in the arm
+  old pill: not located s6/compile-scc-in/$/^2/$/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s6/laze/^0 no battery of that shape in the arm
+  old pill: not located s6/need-inter1/^0 no battery of that shape in the arm
+  old pill: not located s6/need-inter2/^0 no battery of that shape in the arm
+  old pill: not located s7/need-lazy/^0 no battery of that shape in the arm
+  old pill: not located s8/bake-graph/$/^2/$/^2/$/^0 no battery of that shape in the arm
+  old pill: not located s8/bake-graph/$/^2/$/^4/$/^0 no battery of that shape in the arm
+  old pill: not located s8/tarjan/$/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s8/tarjan/$/^0/$/^0/$/^0 arm not located
+  old pill: not located s8/tarjan/$/^0/$/^0/$/^1 arm not located
+  new pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/item arm not located
+  new pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/main/^0 arm not located
+  new pill: not located s12/vast/gasp/^1/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/gasp/^3/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/gasp/^4/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scad/^0/$/^2/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scat/^0/$/^10/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scat/^0/$/^13/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scat/^0/$/^4/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/wise/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s13/so/crub/^1/$/^0 no battery of that shape in the arm
+  new pill: not located s13/stip/^0 no battery of that shape in the arm
+  new pill: not located s13/stip/^0/swot arm not located
+  new pill: not located s15/homo/$/^0 no battery of that shape in the arm
+  new pill: not located s15/limo/$/^0 no battery of that shape in the arm
+  new pill: not located s6/comp/$/sect/$/^4/$ no [[1 bat] 0 1] in the arm
+  new pill: not located s6/compile-scc-in/$/^2/$/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s6/laze/^0 no battery of that shape in the arm
+  new pill: not located s6/need-inter1/^0 no battery of that shape in the arm
+  new pill: not located s6/need-inter2/^0 no battery of that shape in the arm
+  new pill: not located s7/need-lazy/^0 no battery of that shape in the arm
+  new pill: not located s8/bake-graph/$/^2/$/^2/$/^0 no battery of that shape in the arm
+  new pill: not located s8/bake-graph/$/^2/$/^4/$/^0 no battery of that shape in the arm
+  new pill: not located s8/tarjan/$/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s8/tarjan/$/^0/$/^0/$/^0 arm not located
+  new pill: not located s8/tarjan/$/^0/$/^0/$/^1 arm not located
+
+1. Paths: 3196 arms and 1676 batteries in both pills; 4827 unchanged, 45 changed
+   OWN (the arm's formula changed, no changed path inside): 6
+     s6/comp/$/run-shape/$                                 3260 ->    3260 cells (or distinct cells past 10^7)
+     s6/comp/$/run/$/^0/$                                  8028 ->    8028 cells (or distinct cells past 10^7)
+     s6/hinted/$                                            623 ->     623 cells (or distinct cells past 10^7)
+     s8/eval-finalized/$/^0/$                               854 ->     854 cells (or distinct cells past 10^7)
+     s8/know/$/^0/$                                        2046 ->    2046 cells (or distinct cells past 10^7)
+     s8/ska-callgraph/$/^0/analyze/$/^0/$                   368 ->     462 cells (or distinct cells past 10^7)
+   HELD (a changed arm or battery inside): 19 arms
+     s5/get-idom
+     s5/get-idom/$
+     s5/get-idom/$/^0/$
+     s5/get-idom/$/^0/nca
+     s5/get-idom/$/^0/nca/$
+     s6/comp
+     s6/comp/$
+     s6/comp/$/run
+     s6/comp/$/run-shape
+     s6/comp/$/run/$
+     s6/hinted
+     s8/eval-finalized
+     s8/eval-finalized/$
+     s8/know
+     s8/know/$
+     s8/ska-callgraph
+     s8/ska-callgraph/$
+     s8/ska-callgraph/$/^0/analyze
+     s8/ska-callgraph/$/^0/analyze/$
+   batteries changed: 20
+     s5
+     s5/get-idom
+     s5/get-idom/$/^0
+     s5/get-idom/$/^0/nca
+     s6
+     s6/comp
+     s6/comp/$
+     s6/comp/$/run
+     s6/comp/$/run-shape
+     s6/comp/$/run/$/^0
+     s6/hinted
+     s8
+     s8/eval-finalized
+     s8/eval-finalized/$/^0
+     s8/know
+     s8/know/$/^0
+     s8/ska-callgraph
+     s8/ska-callgraph/$/^0
+     s8/ska-callgraph/$/^0/analyze
+     s8/ska-callgraph/$/^0/analyze/$/^0
+   only in the new pill: arm s8/ska-callgraph/$/^0/analyze/$/^0/$/^1/$
+   only in the new pill: bat s8/ska-callgraph/$/^0/analyze/$/^0/$/^1
+
+2. Hash names of lemmas/Pill used outside it: 1
+   comp.h50f637450e98 comp.h50f637450e98 =    [lemmas/Compiler/CompDoor.lean]
+   pairs to rename (old new):
+
+3. Noun literals outside lemmas/Pill: 2079 parsed; 2 in the old pill and not in the new one, in 1 files
+   lemmas/Compiler/SkaAnalyze.lean  (generator: none named: by hand)
+     aCullP                       397 cells, in arm s8/ska-callgraph/$/^0/analyze/$ at 16515062
+     aYes                         457 cells, in arm s8/ska-callgraph/$/^0/analyze/$ at 2064382
