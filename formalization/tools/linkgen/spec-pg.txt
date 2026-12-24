@@ -304,3 +304,103 @@
               subj='C {fol} (C {nxt} (C {tops} (C df0 (C {fail} (C fl0 (C pes0 (C wkr0 (C kn0 (C tom0 (C {part:flg} (C lat0 (C hd0 (C tr0 (C op0 (C cu0 (C ax0 (C {row:s6/comp/$/soft-emit/$} (C os0 {door}))))))))))))))))))'),
     alts=['l2_gen_open'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# THE ARMS OF `+to-straight` BEHIND `+spin` (run five; the form `RM` of track PS, spec-ps.txt: the same binders, the
+# same context hypotheses `hren`, `hunp`).  `fold=dict(thm='spin_l2', ..)` over a gate of the form: `spin_alt` of
+# l2gen.py.  The gate of a `+spin` is made in the arm, so its context is the arm's gate `[bat [sample core]]`; its
+# sample is `[item gen]`, the state of the `|^` in its context is stale (`{door0}`), and it calls the arm of the
+# `|^` on the core with the sample's `gen` (`rer(gen gen)`).  The model's `mapM` is the `spinT` of `spin_l2` by
+# `spinT_mapM`; the Hoon's `?:  =(~ par)  [~ gen]` is settled by the cases of the list in `open`.
+# `+rewrite-par` (Hoon 7268): its gate `|=  [r=@uvre =_gen]  (rer(gen gen) r)`
+'s6/comp/$/to-straight/$/^3/rewrite-par/$/^0/$': dict(door=True, model='rer', call='rer cond proxies run ren rg', opaque=True,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (rg : Nat)',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/rewrite-par/$', name='gate', rec=False, res='@uvre', vars=[('rg', '@uvre')],
+              subj='C {fol} (C (C {rg} {gen}) (C {row:s6/comp/$/to-straight/$/^3/rewrite-par/$} (C par0 {door0})))'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+'s6/comp/$/to-straight/$/^3/rewrite-par/$': dict(model='rewritePar', recursive=False,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (par : List Nat)', sample='(listNoun A par)', call='rewritePar (rer cond proxies run ren) par',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin'],
+    open=("unfold rewritePar; intro r he gul tr; replace he := (spinT_mapM (rer cond proxies run ren) par g).trans he; obtain ⟨R, g'⟩ := r; "
+          "rcases par with _ | ⟨a, t⟩ <;> (try (simp only [Hoon.spinT, Option.some.injEq, Prod.mk.injEq] at he; obtain ⟨hR, hg⟩ := he; subst hR; subst hg))"),
+    fold=dict(thm='spin_l2', gate='s6/comp/$/to-straight/$/^3/rewrite-par/$/^0/$', item='rg'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# `+rewrite-body` (Hoon 7276): its gate `|=  [op=pole =_gen]  (rewrite-op(gen gen) op)`; the arm computes the bunt of
+# `pole` for the gate's sample (the mold gate `s7/pole/$` at its bunt: track L2M's entry, spec-l2m.txt)
+'s6/comp/$/to-straight/$/^3/rewrite-body/$/^0/$': dict(door=True, model='rewriteOp', call='rewriteOp (rer cond proxies run ren) op', opaque=True, rm=True,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (op : Pole)',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/rewrite-body/$', name='gate', rec=False, res='pole', vars=[('op', 'pole')],
+              subj='C {fol} (C (C {op} {gen}) (C {row:s6/comp/$/to-straight/$/^3/rewrite-body/$} (C bod0 {door0})))'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+'s6/comp/$/to-straight/$/^3/rewrite-body/$': dict(model='rewriteBody', recursive=False,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (bod : List Pole)', sample='(listNoun Pole.toNoun bod)', call='rewriteBody (rer cond proxies run ren) bod',
+    extra=['nil_eq_listNoun_any', 'listNoun_eq_nil_any'], imports=['lemmas.Link.Mold.PoleList', 'lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op'],
+    open=("unfold rewriteBody; intro r he gul tr; replace he := (spinT_mapM (rewriteOp (rer cond proxies run ren)) bod g).trans he; obtain ⟨R, g'⟩ := r; "
+          "rcases bod with _ | ⟨a, t⟩ <;> (try (simp only [Hoon.spinT, Option.some.injEq, Prod.mk.injEq] at he; obtain ⟨hR, hg⟩ := he; subst hR; subst hg))"),
+    fold=dict(thm='spin_l2', gate='s6/comp/$/to-straight/$/^3/rewrite-body/$/^0/$', item='op'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# `+rewrite-args` (Hoon 7466).  ITS GATE HAS NO ARM NAME IN THE DUMP (the bunt of its sample `[a=(unit @uvre) gen-init=_gen]`
+# is computed): the root `../rewrite-args/$/^gate/$` of gen.py finds it by its formula.  Model of the gate: `rewriteArg`
+# of lemmas/Link/Pg/RmSpin.lean (the `match` of the model by name; `rewriteArgs_eq`).  The gate sets `gen` of the
+# core in its context to the sample's (`=.  gen  gen-init`), so the state there is stale (`{door0}`)
+'s6/comp/$/to-straight/$/^3/rewrite-args/$/^gate/$': dict(door=True, model='rewriteArg', call='rewriteArg (rer cond proxies run ren) a', rm=True,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (a : Option Nat)',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op'],
+    pre=['rcases a with _ | a'],
+    extra=['unitNoun_l2_none', 'unitNoun_l2_some'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/rewrite-args/$', name='gate', rec=False, res='(unit @uvre)', vars=[('a', '(unit @uvre)')],
+              subj='C {fol} (C (C {a} {gen}) (C {row:s6/comp/$/to-straight/$/^3/rewrite-args/$} (C j0 {door0})))'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+'s6/comp/$/to-straight/$/^3/rewrite-args/$': dict(model='rewriteArgs', recursive=False,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (j : Jmp)', sample='j.toNoun', call='rewriteArgs (rer cond proxies run ren) j',
+    extra=['nil_eq_listNoun_any', 'listNoun_eq_nil_any'], imports=['lemmas.Link.Mold.PoleList', 'lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op'],
+    open=("rw [rewriteArgs_eq]; intro r he gul tr; obtain ⟨R, g'⟩ := r; obtain ⟨ja, jt⟩ := j; "
+          "rcases ja with _ | ⟨a, t⟩ <;> dsimp only at he <;> (first | (rw [if_pos rfl] at he) | (rw [if_neg (List.cons_ne_nil _ _), "
+          "show List.mapM (rewriteArg (rer cond proxies run ren)) (a :: t) = (fun s => Hoon.spinT (fun x s => rewriteArg (rer cond proxies run ren) x s) (a :: t) s) from funext (fun s => (spinT_mapM _ _ s).symm)] at he))"),
+    fold=dict(thm='spin_l2', gate='s6/comp/$/to-straight/$/^3/rewrite-args/$/^gate/$', item='a'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# THE TRAP OF `+to-straight` (Hoon 7148 to 7178): its two gates of `rep:by`, then the trap.  Twin steps of the model in
+# lemmas/Link/Pg/TsTrap.lean (`tsRenameStep`, `tsMapStep`, `renameBlocks_fold`, `mapBlocks_fold`, `tsBody`).
+# The gate of the map path (Hoon 7165), a gate with no arm name (root `../^3/$/^gate/$` of gen.py):
+# `|=  [[k=@uwoo b=blob] new=(map @uwoo blob) gen-acc=_gen]`; `=.  gen  gen-acc`: the live state is the sample's, the
+# door's is stale (`{door0}`).  Its context is `[input door]`.  `bypassable` is walked inline (as in `+chase`, spec-k3.txt)
+'s6/comp/$/to-straight/$/^3/$/^gate/$': dict(door=True, model='tsMapStep', call='tsMapStep (rer cond proxies run ren) bl k b new', rm=True,
+    inline=['rewriteBlob', 'bypassable_mk'],
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (bl : TreapMap Hoon.mugF Blob) (k : Nat) (b : Blob) (new : TreapMap Hoon.mugF Blob)',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.TsTrap', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op', 'lemmas.Link.Mold.OptPut', 'lemmas.Link.Mold.PoleList'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/$', name='gate', rec=False, res='(map @uwoo blob)', vars=[('k', '@uwoo'), ('b', 'blob'), ('new', '(map @uwoo blob)')],
+              subj='C {fol} (C (C (C {k} {b}) (C {new} {gen})) (C inp0 {door0}))'),
+    pre=['obtain ⟨par, body, fin⟩ := b'],
+    extra=['bypassable_mk', 'blob_open', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk', 'listNoun_nil_l2', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any'],
+    alts=['(l2_rw (putBlob_l2 lib) (first | blob_fin | rfl))', '(l2_test [Option.bind_eq_some_iff, Option.map_eq_some_iff])',
+          '(simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.exists, Prod.mk.injEq] at he; (repeat l2_cases_hyp); (try subst_vars))'],
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)',
+          '(hb : slot? 1022 pay = some (HoonMap.toNoun Blob.toNoun bl))'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),

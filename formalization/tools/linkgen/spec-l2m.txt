@@ -115,9 +115,9 @@
 # `sock`, `cape` of the core at slot 63 of the context)
 's7/pole/$': dict(bunt='C (A 7172963) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (A 0) (A 0))))',
     imports=['lemmas.Link.ModelEq.PoleBunt'],
-    pre=['obtain ⟨z, hc, h11⟩ := arm_of_den (mkStore_ok _) hctx 63 11 sockArm (by rfl) (by rfl) (by kernel_rfl)',
-         "obtain ⟨z', hc', h10⟩ := arm_of_den (mkStore_ok _) hctx 63 10 capeArm (by rfl) (by rfl) (by kernel_rfl)"],
-    alts=["(rw [show {row:s9/bell/$} = Pill.ident_mold.battery from rfl, bellBunt_at lib (by assumption) hc h11 hc' h10])"]),
+    pre=['have h11 := slot_of_den (mkStore_ok _) hctx 507 sockArm (by rfl) (by kernel_rfl)',
+         'have h10 := slot_of_den (mkStore_ok _) hctx 506 capeArm (by rfl) (by kernel_rfl)'],
+    alts=["(rw [show {row:s9/bell/$} = Pill.ident_mold.battery from rfl, bellBunt_ax lib (by assumption) h11 h10])"]),
 # the gate of the `+rep:by` that builds `readers`: `|=([[o b] acc] ..)`: `put` built, `+roll` of `put` over the
 # registers of the terminator (`getRegsH` at `Sum.inr`: `~` at `%lti`), `+roll` of the gate above over `body.b`.
 # NOT CLOSED (2026-12-23, L2M 4; S/l2m/r4/rm3-7.log): the first `+roll` is rewritten, then the run stops at the
@@ -542,7 +542,7 @@
     renc='(C (flagK {0}.1) (HoonMap.toNoun Blob.toNoun {0}.2))', rtype='Bool × TreapMap Hoon.mugF Blob',
     trap=dict(of='s5/alias/$', name='walk', res='[? (map @uwoo blob)]',
               vars=[('nargs', '@ud'), ('bl', '(map @uwoo blob)'), ('topo', '(list @uwoo)'), ('ag', 'alias-gen')],
-              subj='C {part:scb} (C {ag} (C sgb (C (C {nargs} (C {bl} (C srev0 {topo}))) {ctx})))'),
+              subj='C {part:scb} (C {ag} (C {part:sgb} (C (C {nargs} (C {bl} (C srev0 {topo}))) {ctx})))'),
     extra=['agenN', 'refineV', 'finV', 'getJuA_l2', 'listNoun_nil_l2', 'preOf_fold', 'tkeyEnc_nat', 'listNoun_tkey', 'flagK_true', 'flagK_false', 'getJmpsH', 'Blob.toNoun', 'delJuA_l2', 'putNew_l2', 'putInfo_l2', 'putImms_l2',
            'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Jmp.toNoun_mk',
            'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti',
@@ -552,19 +552,19 @@
     pre=['(try (rename_i o topo g ih; simp only [aliasBlockL] at he; rcases hpre : preOf g.rev o with _ | ⟨p, t⟩ <;> simp only [hpre, aliasBlockP, aliasLiveL] at he))'],
     alts=['(simp only [hpre])',
           # the unreachable block: `+roll` of the gate `/^0` over the jumps of its end (two, one, none)
-          '(first | (l2_rw (rollT_l2 lib Jmp.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun j acc => delJuB acc j.there o) (L := [_, _])) (first | rfl | (simp [listNoun]; done) | (intro j _ s gul tr; exact «s5/alias/$/^0/$/^0».l2 lib j s o (by simp [slotLit]) (by simp [slotLit]) _ _ (by first | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr))) '
-          '| (l2_rw (rollT_l2 lib Jmp.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun j acc => delJuB acc j.there o) (L := [_])) (first | rfl | (simp [listNoun]; done) | (intro j _ s gul tr; exact «s5/alias/$/^0/$/^0».l2 lib j s o (by simp [slotLit]) (by simp [slotLit]) _ _ (by first | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr))) '
-          '| (l2_rw (rollT_l2 lib Jmp.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun j acc => delJuB acc j.there o) (L := [])) (first | rfl | (simp [listNoun]; done) | (intro j _ s gul tr; exact «s5/alias/$/^0/$/^0».l2 lib j s o (by simp [slotLit]) (by simp [slotLit]) _ _ (by first | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr))))',
+          '(first | (l2_rw (rollT_l2 lib Jmp.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun j acc => delJuB acc j.there o) (L := [_, _])) (first | rfl | (simp [listNoun]; done) | (intro j _ s gul tr; exact «s5/alias/$/^0/$/^0».l2 lib j s o (by simp [slotLit, hl2]) (by simp [slotLit, hl2]) _ _ (by first | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr))) '
+          '| (l2_rw (rollT_l2 lib Jmp.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun j acc => delJuB acc j.there o) (L := [_])) (first | rfl | (simp [listNoun]; done) | (intro j _ s gul tr; exact «s5/alias/$/^0/$/^0».l2 lib j s o (by simp [slotLit, hl2]) (by simp [slotLit, hl2]) _ _ (by first | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr))) '
+          '| (l2_rw (rollT_l2 lib Jmp.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun j acc => delJuB acc j.there o) (L := [])) (first | rfl | (simp [listNoun]; done) | (intro j _ s gul tr; exact «s5/alias/$/^0/$/^0».l2 lib j s o (by simp [slotLit, hl2]) (by simp [slotLit, hl2]) _ _ (by first | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr))))',
           # the edges: `+turn` of the gate `/^10` over `pre`, then `+zing` (a simp rule)
           '(l2_rw (turnM_l2 lib A (listNoun (fun x : Nat × List (Option Nat) => C (A x.1) (listNoun (unitNoun A) x.2))) (edgeStepT _ _)) (first | (exact ‹edgesL _ _ _ = some _›) | rfl | (simp [listNoun]; done) '
-          '| (intro e _ y hy gul tr; exact «s5/alias/$/^0/$/^10».l2 lib _ _ e (by simp [slotLit]) (by simp [slotLit, agenN]) (by simp [slotLit]) y _ (by first | den_fit! | den_door! | den_door | den_fit) hy rfl gul tr)))',
+          '| (intro e _ y hy gul tr; exact «s5/alias/$/^0/$/^10».l2 lib _ _ e (by simp [slotLit, hl2]) (by simp [slotLit, agenN, hl2]) (by simp [slotLit, hl2]) y _ (by first | den_fit! | den_door! | den_door | den_fit) hy rfl gul tr)))',
           # the joins over the other predecessors: `+got:by` of `info.gen` / `imms.gen` at the first, `+roll` of the gates `/^2`, `/^9`
           '(l2_rw (gotInfo_l2 lib) (first | assumption))',
           '(l2_rw (gotImms_l2 lib) (first | assumption))',
           '(l2_rw (roll_l2 lib A (HoonMap.toNoun InfoRegT.toNoun) (fun o1 acc => jiStepT g.info acc o1) (fun _ => True)) (first | assumption | rfl | trivial | (intros; trivial) | (simp [listNoun]; done) '
-          '| (intro o1 _ s s2 _ hs gul tr; exact «s5/alias/$/^0/$/^2».l2 lib g.info o1 s (by simp [slotLit, *]) (by simp [slotLit, agenN]) s2 _ _ (by first | den_fit! | den_door! | den_door | den_fit) hs rfl rfl gul tr)))',
+          '| (intro o1 _ s s2 _ hs gul tr; exact «s5/alias/$/^0/$/^2».l2 lib g.info o1 s (by simp [slotLit, *]) (by simp [slotLit, agenN, hl2]) s2 _ _ (by first | den_fit! | den_door! | den_door | den_fit) hs rfl rfl gul tr)))',
           '(l2_rw (roll_l2 lib A (fun s : FinMap Noun (FinMap Nat Unit) => jugN s) (fun o1 acc => jmStepT g.imms acc o1) (fun _ => True)) (first | assumption | rfl | trivial | (intros; trivial) | (simp [listNoun]; done) '
-          '| (intro o1 _ s s2 _ hs gul tr; exact «s5/alias/$/^0/$/^9».l2 lib g.imms o1 s (by simp [slotLit, *]) (by simp [slotLit, agenN]) s2 _ _ (by first | den_fit! | den_door! | den_door | den_fit) hs rfl rfl gul tr)))',
+          '| (intro o1 _ s s2 _ hs gul tr; exact «s5/alias/$/^0/$/^9».l2 lib g.imms o1 s (by simp [slotLit, *]) (by simp [slotLit, agenN, hl2]) s2 _ _ (by first | den_fit! | den_door! | den_door | den_fit) hs rfl rfl gul tr)))',
           # the body: `+roll` of the gate `/^12` over `body.bob`; the state `[body-new gen]` with the parts of `gen` that the body keeps written out
           '(l2_rw (roll_l2 lib Pole.toNoun (fun s : BodyS => C (listNoun Pole.toNoun s.1) (C (HoonMap.toNoun Blob.toNoun g.new) (C (HoonMap.toNoun A s.2.old) (C (infoMapsN g.info) (C (immsMapsN g.imms) (C (HoonMap.toNoun InfoRegT.toNoun s.2.loc) (C (jugN s.2.imml) (C (jugN g.rev) (flagK g.folded))))))))) (fun op s => aliasStepL s.1 s.2.old s.2.loc s.2.imml op) (fun _ => True)) (first | assumption | rfl | trivial | (intros; trivial) | (simp [listNoun, jugN_empty_imm]; done) '
           '| (intro op _ s s2 _ hs gul tr; exact «s5/alias/$/^0/$/^12».l2 lib op s.1 s.2.old s.2.loc s.2.imml (by simp [slotLit, *]) (by first | assumption | den_fit! | den_fit | l2_part) s2 _ _ _ _ _ (by first | den_fit! | den_door! | den_door | den_fit) hs rfl rfl rfl rfl rfl gul tr)))',
@@ -572,14 +572,14 @@
           '(rw [wut_hoonMap InfoRegT.toNoun _ _ _ (by assumption)])',
           '(rw [slot4_tr InfoRegT.toNoun _ _ _ (by assumption)])',
           '(rw [slot5_tr InfoRegT.toNoun _ _ _ (by assumption)])',
-          '(first | (erw [jabImm_l2 lib (x := A 0)]; l2m_dbg "imm0-h" (case h => assumption); l2m_dbg "imm0-hg" (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
-          '| (erw [jabImm_l2 lib (x := A 1)]; l2m_dbg "imm1-h" (case h => assumption); l2m_dbg "imm1-hg" (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
-          '| (erw [jabIsLoob_l2 lib]; l2m_dbg "loob-h" (case h => assumption); l2m_dbg "loob-hg" (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
-          '| (erw [jabIsCell_l2 lib]; l2m_dbg "cell-h" (case h => assumption); l2m_dbg "cell-hg" (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))))',
+          '(first | (erw [jabImm_l2 lib (x := A 0)]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabImm_l2 lib (x := A 1)]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabIsLoob_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabIsCell_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))))',
           # the end: `rn` at `old` of the body's result; `+turn` of `rn` over the arguments of a jump, of `(lift rn)` over those of a hop
           '(l2_rw («s5/alias/$/^0/rn».l2 lib (old := (‹BodyS›).2.old)) (first | assumption | den_fit! | den_door! | den_fit | den_door | (simp [nock_exec, slotLit, *]; done)))',
-          '(l2_rw (turnT_l2 lib A A (rnT (‹BodyS›).2.old)) (first | rfl | (simp [listNoun]; done) | l2m_dbg "jmp-hf" (intro x _ gul tr; exact «s5/alias/$/^0/rn».l2 lib (by first | den_fit! | den_door! | den_fit | den_door) _ x (by simp [nock_exec, slotLit, *]) (by simp [nock_exec, slotLit, *]) gul tr)))',
-          "(erw [turnT_l2 lib (unitNoun A) (unitNoun A) (Option.map (rnT (‹BodyS›).2.old)) rfl]; (case' hf => l2m_dbg \"hop-hf\" (intro x _ gul tr; exact liftGate_l2 lib A A (rnT (‹BodyS›).2.old) rfl (fun y _ gul tr => «s5/alias/$/^0/rn».l2 lib (by first | den_fit! | den_door! | den_fit | den_door) _ y (by simp [nock_exec, slotLit, *]) (by simp [nock_exec, slotLit, *]) gul tr) gul tr)))",
+          '(l2_rw (turnT_l2 lib A A (rnT (‹BodyS›).2.old)) (first | rfl | (simp [listNoun]; done) | (intro x _ gul tr; exact «s5/alias/$/^0/rn».l2 lib (by first | den_fit! | den_door! | den_fit | den_door) _ x (by simp [nock_exec, slotLit, *]) (by simp [nock_exec, slotLit, *]) gul tr)))',
+          "(erw [turnT_l2 lib (unitNoun A) (unitNoun A) (Option.map (rnT (‹BodyS›).2.old)) rfl]; (case' hf => (intro x _ gul tr; refine liftGate_l2 lib A A (rnT (‹BodyS›).2.old) rfl ?_ gul tr; intro y _ gul tr; exact «s5/alias/$/^0/rn».l2 lib (by first | den_fit! | den_door! | den_fit | den_door) _ y (by simp [nock_exec, slotLit, *]) (by simp [nock_exec, slotLit, *]) gul tr)))",
           # a fact of the context that a push before a phase waits for (the cut asks that the run stand at the phase's input)
           'l2_ctx',
           # THE CUTS: the refinement and the end are run as goals of their own
@@ -598,3 +598,138 @@
           '(subst ‹0 = _›)'],
     imports=['lemmas.Link.ModelEq.AliasBlockLink', 'lemmas.Link.Mold.Op'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# THE GATE of `+alias` (bell 20 of 20): `rev.gen` is `(~(run by rev) (bake silt (list @uwoo)))` (`revRun_l2`: the
+# jug `revJugT rev` of the twin), then the walk from the bunt of `gen` (`agenN_init`)
+'s5/alias/$': dict(model='aliasL', call='aliasL n_args blocks rev topo', partial=True, recursive=False,
+    open='unfold aliasL; intro r he gul tr',
+    extra=['agenN_init', 'flagK_eq'],
+    # the outer gate of `+bake` (a bell with an arm name, no row); the run of the mold `(list @uwoo)` on its own
+    # sample `~` is `listMold_bunt`
+    alts=['(erw [bakeGate_l2 lib (ab := A 0) (fun gul tr => listMold_bunt lib gul tr)])',
+          '(erw [revRun_l2 lib rev])'],
+    imports=['lemmas.Link.ModelEq.AliasGateLink', 'lemmas.Link.Mold.Op'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# `+switch-chains` (run seven), the 18 bells, inner ones first.  The model is the twin of
+# lemmas/Link/ModelEq/SwitchC.lean (`switchChainsC`; `switchChainsC_eq`: equal to the driver's pass under `Opt.NoLti`).
+# The gates pinned by `=/` stand on the subject of the gate of `+switch-chains` under the pushes before them:
+# `G = [battery blocks ctx]` (the library at 131071 of `ctx`), `[topo G]`, `[rev topo G]`, `[uses rev topo G]`, ..
+# EVERY bell under the gate knows the gate's battery (`{part:sgate}` with `hk_sgate`: the row of the gate itself
+# makes a layer one of 80,000 lines, which no build takes; see the report) and that `topo` begins with the
+# block 0 (`+bb-topo` returns it so): a variable `t0` with `fix={'t0': '0'}` in the templates of the pinned gates.
+# `put`: `|=([r=@uvre acc=(map @uvre @ud)] (~(put by acc) r +((~(gut by acc) r 0))))`, pinned inside `=/  uses`
+'s5/switch-chains/$/^0/$': dict(model='usePutC', call='usePutC acc r', extra=['usePutC', 'useCnt'],
+    trap=dict(of='s5/switch-chains/$', name='put', rec=False, res='(map @uvre @ud)',
+              vars=[('r', '@uvre'), ('acc', '(map @uvre @ud)'), ('t0', '@uwoo')], fix={'t0': '0'},
+              subj='C {fol} (C (C {r} {acc}) (C srev (C (C {t0} stt) (C {part:sgate} (C sblk {ctx})))))'),
+    imports=['lemmas.Link.ModelEq.SwitchC'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# the gate of the inner `+roll` over `body.b`: `|=([op=pole acc=_acc] (roll (get-regs op) put(acc acc)))`.  Its
+# context is the rep gate `[battery sample put rev topo G]`; `put` is pinned ABOVE the rep gate here (in
+# `+remove-empty-middle` it is built inside it), with the bunt `[0 0]` as its sample (`hk_spt`) and its own copy
+# of `[rev topo G]`
+'s5/switch-chains/$/^1/$/^0/$': dict(model='usesOpC', call='usesOpC acc op',
+    binders='(op : Pole) (acc : TreapMap Hoon.mugF Nat)',
+    trap=dict(of='s5/switch-chains/$', name='ops', rec=False, res='(map @uvre @ud)',
+              vars=[('op', 'pole'), ('acc', '(map @uvre @ud)'), ('t0', '@uwoo'), ('t1', '@uwoo')], fix={'t0': '0', 't1': '0'},
+              subj='C {fol} (C (C {op} {acc}) (C {row:s5/switch-chains/$/^1/$} (C ssmp (C (C {row:s5/switch-chains/$/^0/$} (C {part:spt} (C srev0 (C (C {t1} stt0) (C {part:sgate} (C sblk0 {ctx})))))) (C srev (C (C {t0} stt) (C {part:sgate} (C sblk {ctx}))))))))'),
+    pre=['have hspt : spt = C (A 0) (A 0) := by first | exact hk_spt | exact cast (by kernel_rfl) hk_spt', 'subst hspt',
+         'have h_gr : ∀ (y : Noun), den st get_regs_ctxK y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C op.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inl op)))) := fun y hy h2 gul tr => «s7/get-regs».l2 lib hy (Sum.inl op) h2 gul tr'],
+    alts=['(l2_rw (h_gr) (first | assumption | den_fit! | den_door! | l2_part | (simp [nock_exec, *]; done)))',
+          '(l2_rw (rollT_l2 lib A (fun s : TreapMap Hoon.mugF Nat => HoonMap.toNoun A s) (fun r a => usePutC a r)) '
+          '(first | rfl '
+          "| (intro p hp s gul tr; exact «s5/switch-chains/$/^0».l2 lib p s hl2 (by first | assumption | exact cast (by kernel_rfl) hk_sgate | den_fit!) _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl rfl gul tr) "
+          '| (simp [listNoun]; done)))'],
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.ModelEq.AliasLink'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# the gate of the `+rep:by` that builds `uses`: `|=([[o b] acc] ..)`: `+roll` of `put` over `par.b`, over the
+# registers of the terminator (`getRegsH` at `Sum.inr`: `~` at `%lti`), then `+roll` of the gate above over `body.b`
+'s5/switch-chains/$/^1/$': dict(model='usesBlockC', call='usesBlockC b acc', extra=['Blob.toNoun'],
+    binders='(o : Nat) (b : Blob) (acc : TreapMap Hoon.mugF Nat)',
+    trap=dict(of='s5/switch-chains/$', name='blk', rec=False, res='(map @uvre @ud)',
+              vars=[('o', '@uwoo'), ('b', 'blob'), ('acc', '(map @uvre @ud)'), ('t0', '@uwoo'), ('t1', '@uwoo')], fix={'t0': '0', 't1': '0'},
+              subj='C {fol} (C (C (C {o} {b}) {acc}) (C (C {row:s5/switch-chains/$/^0/$} (C {part:spt} (C srev0 (C (C {t1} stt0) (C {part:sgate} (C sblk0 {ctx})))))) (C srev (C (C {t0} stt) (C {part:sgate} (C sblk {ctx}))))))'),
+    pre=['have hspt : spt = C (A 0) (A 0) := by first | exact hk_spt | exact cast (by kernel_rfl) hk_spt', 'subst hspt',
+         'have h_gf : ∀ (y : Noun), den st get_regs_ctxK y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C b.fin.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inr b.fin)))) := fun y hy h2 gul tr => «s7/get-regs».l2 lib hy (Sum.inr b.fin) h2 gul tr'],
+    alts=['(l2_rw (h_gf) (first | assumption | den_fit! | den_door! | l2_part | (simp [nock_exec, *]; done)))',
+          '(l2_rw (rollT_l2 lib A (fun s : TreapMap Hoon.mugF Nat => HoonMap.toNoun A s) (fun r a => usePutC a r)) '
+          '(first | rfl '
+          "| (intro p hp s gul tr; exact «s5/switch-chains/$/^0».l2 lib p s hl2 (by first | assumption | exact cast (by kernel_rfl) hk_sgate | den_fit!) _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl rfl gul tr) "
+          '| (simp [listNoun]; done)))',
+          '(l2_rw (rollT_l2 lib Pole.toNoun (fun s : TreapMap Hoon.mugF Nat => HoonMap.toNoun A s) (fun op a => usesOpC a op)) '
+          '(first | rfl '
+          "| (intro p hp s gul tr; exact «s5/switch-chains/$/^1/$/^0».l2 lib p s hl2 (by first | assumption | den_fit!) (by first | assumption | exact cast (by kernel_rfl) hk_sgate | den_fit!) _ _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl rfl rfl gul tr) "
+          '| (simp [listNoun]; done)))'],
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.ModelEq.AliasLink'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# FROM HERE ON a bell is stated on ITS WHOLE CONTEXT as `{ctx}` (the pinned cores above it, `uses`, `rev`, `topo`,
+# the gate): what the bell knows of it is the fact `den st .._ctxK ctx`, which a caller closes by `den_fit!`; the
+# library is read at the axis the bell's own formula has (layer one of the library one step below layer two).
+# `^8`, the gate of the `+roll` of `nex`: `|=([o=@uwoo m=@uwoo] ?:((gte o m) +(o) m))`
+'s5/switch-chains/$/^8/$': dict(model='nexStepC', call='nexStepC m o', extra=['nexStepC'],
+    trap=dict(of='s5/switch-chains/$', name='nex-step', rec=False, res='@uwoo',
+              vars=[('o', '@uwoo'), ('m', '@uwoo')],
+              subj='C {fol} (C (C {o} {m}) {ctx})'),
+    imports=['lemmas.Link.ModelEq.SwitchC'],
+    hyps=['(hl1 : slot? 2147483647 ctx = some Pill.layer1)']),
+# `^6/^0/^0`, the gate of `+sort` in `cases`: `|=([a=[c=@ *] b=[c=@ *]] (lth c.a c.b))`
+'s5/switch-chains/$/^6/$/^0/$/^0/$': dict(model='caseLtC', call='caseLtC a b', extra=['caseLtC'],
+    trap=dict(of='s5/switch-chains/$', name='case-lt', rec=False, res='?',
+              vars=[('a', 'sw-case'), ('b', 'sw-case')],
+              subj='C {fol} (C (C {a} {b}) {ctx})'),
+    imports=['lemmas.Link.ModelEq.SwitchC'],
+    hyps=['(hl1 : slot? 2147483647 ctx = some Pill.layer1)']),
+# `^4/^0`, the trap of `plain-of` over the body: the first `%imm` into `l.fin.b` or `r.fin.b` (the model's
+# `immInto l r bod`).  The block is narrowed to an `%eqq` end by the gate; the trap reads `l` and `r` only, so the
+# block is written by its parts with the tag and the two jumps as opaque nouns
+'s5/switch-chains/$/^4/$/^0/$': dict(model='SkaModel.TotOpt.Opt.immInto', call='SkaModel.TotOpt.Opt.immInto l r bod',
+    # the list of ops has an entry of its own with no `simp` (`(list pole)`): the equations of `pole` by hand
+    extra=['listNoun', 'listNoun_nil_l2', 'Pole.toNoun_imm', 'Pole.toNoun_mov', 'Pole.toNoun_inc', 'Pole.toNoun_con', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Pole.toNoun_cel', 'Pole.toNoun_lob', 'Pole.toNoun_equ', 'Pole.toNoun_hsp', 'Pole.toNoun_hse', 'Pole.toNoun_hdp', 'Pole.toNoun_hde', 'Pole.toNoun_hmp', 'Pole.toNoun_hme', 'Pole.toNoun_hcp', 'Pole.toNoun_hce', 'Pole.toNoun_spy', 'Pole.toNoun_nok', 'Pole.toNoun_cal', 'Pole.toNoun_caf', 'Pole.toNoun_cam', 'Pole.toNoun_csl', 'Pole.toNoun_csf', 'Pole.toNoun_csm', 'Tag.imm', 'Tag.mov', 'Tag.inc', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.cel', 'Tag.lob', 'Tag.equ', 'Tag.hsp', 'Tag.hse', 'Tag.hdp', 'Tag.hde', 'Tag.hmp', 'Tag.hme', 'Tag.hcp', 'Tag.hce', 'Tag.spy', 'Tag.nok', 'Tag.cal', 'Tag.caf', 'Tag.cam', 'Tag.csl', 'Tag.csf', 'Tag.csm'],
+    trap=dict(of='s5/switch-chains/$', name='imm-into', res='(unit [n=* d=@uvre])',
+              vars=[('bod', '(list pole)'), ('l', '@uvre'), ('r', '@uvre')],
+              subj='C {fol} (C {bod} (C (C spar (C sbody (C stg (C {l} (C {r} szo))))) {ctx}))'),
+    imports=['lemmas.Link.ModelEq.SwitchC']),
+# `^2`, `test-of`: `|=(p=@uwoo ^-((unit test) ..))`, pinned on `[uses rev topo G]`.  The model is `testOfU` at
+# the counts `useCnt uses` (the outer `none`: a `got:by` of a missing block)
+'s5/switch-chains/$/^2/$': dict(model='testOfU', call='testOfU (useCnt uses) blocks rev p', partial=True,
+    trap=dict(of='s5/switch-chains/$', name='test-of', rec=False, res='(unit sw-test)',
+              vars=[('p', '@uwoo'), ('uses', '(map @uvre @ud)'), ('rev', '(jar @uwoo @uwoo)'), ('blocks', '(map @uwoo blob)'), ('t0', '@uwoo')], fix={'t0': '0'},
+              subj='C {fol} (C {p} (C {uses} (C {rev} (C (C {t0} stt) (C {part:sgate} (C {blocks} {ctx}))))))'),
+    extra=['testOfU', 'useCnt', 'SkaModel.Opt.getJa', 'SkaModel.TotOpt.Opt.hedOf2', 'SkaModel.TotOpt.Opt.immOf2', 'SkaModel.TotOpt.Opt.smallAtom', 'blob_open', 'Jmp.toNoun_mk', 'listNoun', 'listNoun_nil_l2', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any', 'listNoun_eq_one', 'one_eq_listNoun', 'getJaO_l2', 'bex_l2', 'lth_l2', 'gutBy_l2', 'gutByT_l2', 'gut_enc', 'gutT_enc', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Pole.toNoun_imm', 'Pole.toNoun_mov', 'Pole.toNoun_inc', 'Pole.toNoun_con', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Pole.toNoun_cel', 'Pole.toNoun_lob', 'Pole.toNoun_equ', 'Pole.toNoun_hsp', 'Pole.toNoun_hse', 'Pole.toNoun_hdp', 'Pole.toNoun_hde', 'Pole.toNoun_hmp', 'Pole.toNoun_hme', 'Pole.toNoun_hcp', 'Pole.toNoun_hce', 'Pole.toNoun_spy', 'Pole.toNoun_nok', 'Pole.toNoun_cal', 'Pole.toNoun_caf', 'Pole.toNoun_cam', 'Pole.toNoun_csl', 'Pole.toNoun_csf', 'Pole.toNoun_csm', 'Tag.imm', 'Tag.mov', 'Tag.inc', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.cel', 'Tag.lob', 'Tag.equ', 'Tag.hsp', 'Tag.hse', 'Tag.hdp', 'Tag.hde', 'Tag.hmp', 'Tag.hme', 'Tag.hcp', 'Tag.hce', 'Tag.spy', 'Tag.nok', 'Tag.cal', 'Tag.caf', 'Tag.cam', 'Tag.csl', 'Tag.csf', 'Tag.csm'],
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.Mold.OptHops'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hl1 : slot? 262143 ctx = some Pill.layer1)']),
+# `^6/^0`, the trap of `cases`: `|-  ?~  ces  (sort acc lt)  ?:  (~(has in saw) c.i.ces)  $(ces t.ces)  $(..)`
+# on `[[saw acc] cases-gate ces ctx]`; the model is `casesLoopC ces saw acc` at the look set `S`
+'s5/switch-chains/$/^6/$/^0/$': dict(model='casesLoopC', call='casesLoopC ces saw acc',
+    binders='(ces : List SkaModel.TotOpt.Opt.SCase) (saw : S) (acc : List SkaModel.TotOpt.Opt.SCase)',
+    trap=dict(of='s5/switch-chains/$', name='cases-loop', res='(list sw-case)',
+              vars=[('saw', '(set @)'), ('acc', '(list sw-case)'), ('ces', '(list sw-case)')],
+              subj='C {fol} (C (C {saw} {acc}) (C {row:s5/switch-chains/$/^6/$} (C {ces} {ctx})))'),
+    alts=['(l2_rw (sort_l2 lib (pn := swCaseN) (p := fun a b => decide (a.c < b.c))) '
+          '(first | rfl '
+          "| (intro x hx y hy gul tr; exact «s5/switch-chains/$/^6/$/^0/$/^0».l2 lib x y (by first | assumption | (simp [nock_exec, *]; done)) _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr) "
+          '| (simp [listNoun]; done)))'],
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.Lib.Lists', 'lemmas.Link.Lib.SetOps'],
+    hyps=['(hl2 : slot? 67108863 ctx = some Pill.layer2)', '(hl1 : slot? 134217727 ctx = some Pill.layer1)']),
+# `^6`, `cases`: `|=(ces=(list case) =|([saw=(set @) acc=(list case)] |-(..)))`
+'s5/switch-chains/$/^6/$': dict(model='casesC', call='casesC S ces', extra=['casesC', 'HoonSet.toNoun_empty'],
+    # the call of the trap at the bunts of `saw` and `acc`
+    alts=['(l2_rw («s5/switch-chains/$/^6/$/^0».l2 lib ces (HoonSet.empty : S) [] hl2 hl1 (A 0) (A 0) (listNoun swCaseN ces)) '
+          '(first | assumption | rfl | den_fit! | (simp [HoonSet.toNoun_empty, listNoun]; done)))'],
+    binders='(ces : List SkaModel.TotOpt.Opt.SCase)',
+    trap=dict(of='s5/switch-chains/$', name='cases', rec=False, res='(list sw-case)',
+              vars=[('ces', '(list sw-case)')],
+              subj='C {fol} (C {ces} {ctx})'),
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.Lib.Lists', 'lemmas.Link.Lib.SetOps'],
+    hyps=['(hl2 : slot? 67108863 ctx = some Pill.layer2)', '(hl1 : slot? 134217727 ctx = some Pill.layer1)']),
+# `^7`, `tree`: the gate recurses by `$` on its own sample; the model is the driver's `stree` AS IT STANDS (fuel `n`).
+# Its lists stay folded (molds `sw-cases`, `sw-ids`); a block `[~ body fin]` is put by `putBlobNil_l2`
+'s5/switch-chains/$/^7/$': dict(model='SkaModel.TotOpt.Opt.stree', partial=True,
+    call='SkaModel.TotOpt.Opt.stree (Map := TreapMap Hoon.mugF) d mis n cas ids out',
+    binders='(d mis n : Nat) (cas : List SkaModel.TotOpt.Opt.SCase) (ids : List Nat) (out : TreapMap Hoon.mugF Blob)',
+    trap=dict(of='s5/switch-chains/$', name='tree', res='[body=(list pole) fin=termin-out ids=sw-ids out=(map @uwoo blob-out)]',
+              vars=[('cas', 'sw-cases'), ('d', '@uvre'), ('mis', '@uwoo'), ('ids', 'sw-ids'), ('out', '(map @uwoo blob-out)')],
+              subj='C {fol} (C (C {cas} (C {d} (C {mis} (C {ids} {out})))) {ctx})'),
+    extra=['Pole.toNoun_imm', 'Tag.imm'],
+    alts=['(l2_rw (putBlobNil_l2 lib) (first | rfl | with_reducible rfl | blob_fin))'],
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.Mold.SwitchMold', 'lemmas.Link.Lib.Lists', 'lemmas.Link.Lib.Bits'],
+    hyps=['(hl2 : slot? 134217727 ctx = some Pill.layer2)', '(hl1 : slot? 268435455 ctx = some Pill.layer1)']),
