@@ -14,6 +14,8 @@ import lemmas.Run.Model.Ska.CoerceLazy
 import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
 import lemmas.Ska.Sock
+import lemmas.Link.Mold.OnceNeedHasNone
+import lemmas.Link.Mold.OnceUsesUp
 import lemmas.Run.Model.Ska.CompLazyRun
 import lemmas.Run.Model.Ska.CompModel
 import lemmas.Link.Mold.SoftWalk
