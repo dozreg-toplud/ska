@@ -70,7 +70,7 @@ theorem PreOptN.rest {nex : NextL LS} {s : GenSf TM} (p : PreOptN nex s) : PreOp
   ⟨p.view, p.psrc⟩
 
 /-- **"The walk at mono `|` gives the two fields that are left"**: the text of `WalkPreN` with `PreOptNRest` in
-the place of `PreOptN`.  NOT PROVED, for the track of the walk (RN1). -/
+the place of `PreOptN`.  A THEOREM since 2026-12-24: `walkPreNRest`, at the end of this file. -/
 def WalkPreNRest : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
@@ -131,7 +131,7 @@ theorem PreOpt.rest {nex : NextL LS} {s : GenSf TM} (p : PreOpt nex s) : PreOptR
   ⟨p.view⟩
 
 /-- **"The walk at mono `&` gives the field that is left"**: the text of `WalkPre` with `PreOptRest` in the
-place of `PreOpt`.  NOT PROVED, for the track of the walk (RN1). -/
+place of `PreOpt`.  A THEOREM since 2026-12-24: `walkPreRest`, at the end of this file. -/
 def WalkPreRest : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
