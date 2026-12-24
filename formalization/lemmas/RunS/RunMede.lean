@@ -592,7 +592,7 @@ theorem Wk.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM} {g
         · have hn' : HoonMap.get s.g.cond r = Option.none := hn
           rw [hn'] at h'; cases h'
         · omega),
-    h.soft.mono rfl rfl (Nat.le_refl _) (Nat.le_refl _) (fun _ ho => ho) (fun _ _ hn => hn)⟩
+    h.soft.mono rfl rfl (Nat.le_refl _) (Nat.le_refl _) (fun _ ho => ho) (fun _ _ hn => hn), h.zero⟩
   intro k e hk
   rcases w.cond_new k e hk with h' | ⟨_, b, c, _⟩
   · exact ⟨Nat.lt_of_lt_of_le (hok.cond k e h').1 w.re_le, Nat.lt_of_lt_of_le (hok.cond k e h').2 w.re_le⟩

@@ -1,6 +1,7 @@
 import lemmas.RunS.RunCollapse
 import lemmas.RunS.RunVwSplit
 import lemmas.RunS.RunFrontVSite
+import lemmas.RunS.RunFrontVHalf
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -526,56 +527,6 @@ open Lazy
 
 /-! ## 3. For the consumers: the walk hands back an OLD register, the head puts ops in front of the target -/
 
-/-- **A register that no block of the view defines**: no block of the state defines a register that stands for
-it, no entry of the view names it, and no register of the need of a recorded request stands for it.  (The
-twin of `viewE_defs_lt` of `RunVwSix.lean` for a register below `re-gen`.) -/
-theorem viewE_defs_noDef {ents : List (LazyEnt LS)} {s : GenSf TM} {r : Nat}
-    (hB : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ d ∈ b.par ++ blockDefs b, unproxy s.g.cond d ≠ r)
-    (hR : ∀ c e, HoonMap.get s.soft c = some e → ∀ q ∈ e.req, ∀ z ∈ flattenNeed q.2.1,
-      unproxy s.g.cond z ≠ r)
-    (hE : ∀ e ∈ ents, r ∉ flattenNeed e.sure.ned) {k : Nat} {b : Blob}
-    (hb : viewE ents s k = some b) : r ∉ blockDefs b := by
-  intro hr
-  by_cases hk : k = 0
-  · rw [hk, viewE_zero] at hb; cases hb
-  · rw [viewE_ne ents s hk] at hb
-    cases hraw : HoonMap.get s.g.blocks k with
-    | none => rw [hraw] at hb; cases hb
-    | some b0 =>
-      rw [hraw] at hb
-      simp only [Option.map_some, Option.some.injEq] at hb
-      subst hb
-      simp only [blockDefs, List.mem_append, List.filterMap_append, fillOps_dst] at hr
-      rcases hr with h | (h | h) | h
-      · obtain ⟨x, hx, e⟩ := List.mem_map.1 h
-        exact hB k b0 hraw x (List.mem_append_left _ hx) e
-      · obtain ⟨e, he, _, _, hx⟩ := mem_entOwnL.1 h
-        exact hE e he hx
-      · obtain ⟨p, hp, hd⟩ := List.mem_filterMap.1 h
-        obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp
-        have hren : aliasDst (renPole (unproxy s.g.cond) p0) = (aliasDst p0).map (unproxy s.g.cond) := by
-          cases p0 <;> rfl
-        rw [hren] at hd
-        cases hd0 : aliasDst p0 with
-        | none => rw [hd0] at hd; cases hd
-        | some d =>
-          rw [hd0] at hd
-          have e : unproxy s.g.cond d = r := Option.some.inj hd
-          rcases List.mem_append.1 hp0 with h1 | h1
-          · refine hB k b0 hraw d (List.mem_append_right _ ?_) e
-            simp only [blockDefs, List.mem_append]
-            exact Or.inr (List.mem_filterMap.2 ⟨p0, h1, hd0⟩)
-          · rw [reqOps_eq] at h1
-            rcases List.mem_append.1 h1 with h1 | h1
-            · obtain ⟨c, e0, y, _, _, _, rfl⟩ := mem_vwCels.1 h1
-              cases hd0
-            · obtain ⟨c, e0, y, z, hc, _, hy, hz, rfl⟩ := mem_vwFills.1 h1
-              have ez : z = d := Option.some.inj hd0
-              rw [← ez] at e
-              exact hR c e0 hc y hy z hz e
-      · obtain ⟨e, he, _, hx⟩ := mem_entSoftL.1 h
-        exact hE e he hx
-
 /-- **`hsrD` of the consumer `VwG.ofFront` for a register `r` of the goal's side that nothing writes** (the
 walk of `+collapse-lazy-atom` hands back `[r]` toward `[r]`): an entry in flight names no register of the
 side, so no block of the view defines `r`. -/
@@ -616,17 +567,6 @@ theorem FrontK.ofWkS {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : Ge
     have e' : R' = R c := List.append_cancel_right e0
     rw [e'] at hy
     exact hRr c y hy (by rw [← List.mem_singleton.1 hm]; exact hρ)
-
-/-- **The ops of the looks of a sure need** (`+sure-require-look`) as the ops of one front (`OpsV` of
-`RunVwSplit.lean`), against the registers of the need handed back. -/
-theorem sureRequireLook_opsV {sur : Sure LS} {g g' : Gen TM} {ned' : Need} {lop : List Pole}
-    (h : sureRequireLook sur g = some ((ned', lop), g')) (hnd : (flattenNeed sur.ned).Nodup)
-    (hlt : ∀ x ∈ flattenNeed sur.ned, x < g.re) :
-    OpsV g.re (flattenNeed sur.ned) (flattenNeed ned') lop := by
-  obtain ⟨hrd, hcov, _, _⟩ := sureRequireLook_rd h
-  obtain ⟨_, _, _, hn, hp, _⟩ := sureRequireLook_sem sur g g' ned' lop h hnd hlt
-  exact ⟨hrd, hcov, fun p hp' z hz => (hp p hp' z hz).imp id (fun h => h.1),
-    fun ρ hρ => (hn ρ hρ).imp id (fun h => h.1)⟩
 
 /-- **The ops of `+lax-whole` behind its `mov`** (the head `%lax` of `+collapse-lazy-atom`, Hoon line 6035: the
 register `r` of the need is handed back itself, so the `mov` is dropped) as the ops of one front: the guard and
