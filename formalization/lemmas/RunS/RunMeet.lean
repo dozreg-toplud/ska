@@ -155,7 +155,9 @@ theorem step_cond {g g2 : Gen TM} {Tg : List Nat → Prop} (hok : GOK g)
         rw [hco x (by rw [← hsg]; exact hx), ← hsg]; exact hn),
     hs.soft.mono rfl rfl (by show s.g.bo ≤ g2.bo; rw [hbo, hsg]; exact Nat.le_refl _)
       (by show s.g.re ≤ g2.re; rw [hsg]; exact hre) (fun o h => by show (HoonMap.get g2.blocks o).isSome = true; rw [hb']; exact h)
-      (fun l _ h => by show HoonMap.get g2.blocks l = none; rw [hb']; exact h)⟩
+      (fun l _ h => by show HoonMap.get g2.blocks l = none; rw [hb']; exact h),
+    ⟨by show 0 < g2.bo; rw [hbo, ← hsg]; exact hs.zero.1,
+      by show HoonMap.get g2.blocks 0 = none; rw [hb']; exact hs.zero.2⟩⟩
   · intro o b h
     have h' : HoonMap.get s.g.blocks o = some b := by rw [← hb']; exact h
     show o < g2.bo ∧ ∀ t ∈ finTargets b.fin, t < g2.bo
