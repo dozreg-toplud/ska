@@ -661,8 +661,304 @@ theorem mvChain {s : GenSf TM} (hok : StOK s) (B : Nat → Prop) (F : List (Lazy
 
 end Formalization.SkaModel.Total
 
+namespace Formalization.SkaModel.Total
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.RunSpec
+open Formalization.Compiler (TreapMap)
+open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs)
+open Lazy
+
+/-! ## 4. The consumer of the soft gate of `+mede` -/
+
+set_option maxHeartbeats 3200000 in
+/-- **The three clauses of a gate that fills a part `B` of the registers of the entries at soft labels in front
+of the blocks of the bonds and files records for the others** (the gate of `+mede`, Hoon 6062..6093, at
+`sof ≠ ~`; the statement of VL 1 in `STOPS-2212-23.md` with `B` a set of registers).  The gate meets the entries
+`ents` and the sure registers `gs` at `o` out of no register and hands back nothing; nothing jumps to `o`, and
+`o` is no block of a bond.
+
+`hsrcN` is the gate's own fact about the source of a record that it files (`+crash-need`, Hoon 6196..6199): a
+new register, no proxy, defined by the front of the HEAD of the call only, and in the need of no new record.
+With it the clause `hmede` of `srcOfFront` holds for riders whose registers are old: the block of the bond does
+not reach the head of its call (`StOK.acyc`).  (`hmede` in the text of `VwG.ofFront`, over all riders, is not
+provable here: a rider naming the new register at a block below the bond refutes it.)
+
+Route: the entries are read as their halves (`splBs`, `splRs`; `mvChain`), then the components of
+`VwG.ofFront` at the halves.  `hhome` is from `FlightApart` of the entries as they are. -/
+theorem VwG.ofFrontM {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs : List Nat} (B : Nat → Prop)
+    (fw : FrontW (fun _ => False)
+      (fun x ρ => ((x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ ents, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned) ∨
+        (FrDs s.sofp ents x ρ ∧ B ρ))
+      (fun c ρ => FrDs s.sofp ents c ρ ∧ ¬ B ρ) s s')
+    (hok : StOK s)
+    (hsp : ∀ l, HoonMap.get s'.sofp l = HoonMap.get s.sofp l ∨
+      (HoonMap.get s'.sofp l = none ∧ ∃ q ∈ ents, q.o = l))
+    (hso : HoonMap.get s.soft o = none)
+    (hnj : ∀ k b, HoonMap.get s.g.blocks k = some b → o ∉ finTargets b.fin)
+    (hsrcN : ∀ c e R y, HoonMap.get s.soft c = some e →
+      HoonMap.get s'.soft c = some { e with req := R ++ e.req } → y ∈ R →
+      s.g.re ≤ y.1 ∧ HoonMap.get s'.g.cond y.1 = none ∧
+      (∀ x b K, HoonMap.get s.g.blocks x = some b →
+        HoonMap.get s'.g.blocks x = some ⟨b.par, K ++ b.body, b.fin⟩ → y.1 ∈ K.filterMap aliasDst →
+        x = e.head) ∧
+      ∀ c2 e2 R2 y2, HoonMap.get s.soft c2 = some e2 →
+        HoonMap.get s'.soft c2 = some { e2 with req := R2 ++ e2.req } → y2 ∈ R2 →
+        y.1 ∉ flattenNeed y2.2.1) :
+    VwG s s' ents o gs [] o [] := by
+  classical
+  obtain ⟨Es, hEs⟩ : ∃ Es, Es = splBs s B ents ++ splRs s B ents := ⟨_, rfl⟩
+  have hnl : ∀ k b, HoonMap.get s.g.blocks k = some b → HoonMap.get s.sofp k = none := fun k b hb => by
+    cases hp : HoonMap.get s.sofp k with
+    | none => rfl
+    | some p => rw [(hok.soft.lab k p hp).2] at hb; cases hb
+  -- the halves
+  have hmem : ∀ x, x ∈ Es → (∃ e ∈ ents, ∃ p, HoonMap.get s.sofp e.o = some p ∧ x = splB B p.o e) ∨
+      (∃ e ∈ ents, HoonMap.get s.sofp e.o = none ∧ x = e) ∨
+      (∃ e ∈ ents, (∃ p, HoonMap.get s.sofp e.o = some p) ∧ x = splR B e) := by
+    intro x hx
+    rw [hEs] at hx
+    rcases List.mem_append.1 hx with h | h
+    · exact Or.inl (mem_splBs.1 h)
+    · obtain ⟨e, he, h1 | h1⟩ := mem_splRs.1 h
+      · exact Or.inr (Or.inl ⟨e, he, h1⟩)
+      · exact Or.inr (Or.inr ⟨e, he, h1⟩)
+  have hinB : ∀ e ∈ ents, ∀ p, HoonMap.get s.sofp e.o = some p → splB B p.o e ∈ Es := fun e he p hp => by
+    rw [hEs]; exact List.mem_append_left _ (mem_splBs.2 ⟨e, he, p, hp, rfl⟩)
+  have hinP : ∀ e ∈ ents, HoonMap.get s.sofp e.o = none → e ∈ Es := fun e he hp => by
+    rw [hEs]; exact List.mem_append_right _ (mem_splRs.2 ⟨e, he, Or.inl ⟨hp, rfl⟩⟩)
+  have hinR : ∀ e ∈ ents, ∀ p, HoonMap.get s.sofp e.o = some p → splR B e ∈ Es := fun e he p hp => by
+    rw [hEs]; exact List.mem_append_right _ (mem_splRs.2 ⟨e, he, Or.inr ⟨⟨p, hp⟩, rfl⟩⟩)
+  have hsub : ∀ x ∈ Es, ∀ r ∈ flattenNeed x.sure.ned, ∃ e ∈ ents, r ∈ flattenNeed e.sure.ned := by
+    intro x hx r hr
+    rcases hmem x hx with ⟨e, he, p, _, ex⟩ | ⟨e, he, _, ex⟩ | ⟨e, he, _, ex⟩
+    · rw [ex] at hr; exact ⟨e, he, (mem_splB.1 hr).1⟩
+    · rw [ex] at hr; exact ⟨e, he, hr⟩
+    · rw [ex] at hr; exact ⟨e, he, (mem_splR.1 hr).1⟩
+  -- the requests of the halves are the requests that the gate meets
+  have hCto : ∀ x ρ, ((x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ Es, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned) →
+      (((x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ ents, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned) ∨
+        (FrDs s.sofp ents x ρ ∧ B ρ)) := by
+    rintro x ρ (h | ⟨e', he', heo, hρ⟩)
+    · exact Or.inl (Or.inl h)
+    · rcases hmem e' he' with ⟨e, he, p, hp, ex⟩ | ⟨e, he, _, ex⟩ | ⟨e, he, _, ex⟩
+      · rw [ex] at heo hρ
+        obtain ⟨h1, h2⟩ := mem_splB.1 hρ
+        exact Or.inr ⟨⟨e, he, p, hp, heo, h1⟩, h2⟩
+      · rw [ex] at heo hρ
+        exact Or.inl (Or.inr ⟨e, he, heo, hρ⟩)
+      · rw [ex] at heo hρ
+        exact Or.inl (Or.inr ⟨e, he, heo, (mem_splR.1 hρ).1⟩)
+  have hCfrom : ∀ x b, HoonMap.get s.g.blocks x = some b → ∀ ρ,
+      (((x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ ents, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned) ∨
+        (FrDs s.sofp ents x ρ ∧ B ρ)) →
+      ((x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ Es, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned) := by
+    rintro x b hb ρ ((h | ⟨e, he, heo, hρ⟩) | ⟨⟨e, he, p, hp, hpo, hρ⟩, hB⟩)
+    · exact Or.inl h
+    · exact Or.inr ⟨e, hinP e he (by rw [heo]; exact hnl x b hb), heo, hρ⟩
+    · exact Or.inr ⟨splB B p.o e, hinB e he p hp, hpo, mem_splB.2 ⟨hρ, hB⟩⟩
+  have hD : ∀ c ρ,
+      (∃ e ∈ Es, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p.o = c ∧ ρ ∈ flattenNeed e.sure.ned) ↔
+      (FrDs s.sofp ents c ρ ∧ ¬ B ρ) := by
+    intro c ρ
+    constructor
+    · rintro ⟨e', he', p', hp', hc', hρ⟩
+      rcases hmem e' he' with ⟨e, he, p, hp, ex⟩ | ⟨e, he, hp, ex⟩ | ⟨e, he, _, ex⟩
+      · rw [ex] at hp'
+        have h1 : HoonMap.get s.sofp p.o = some p' := hp'
+        rw [sofp_bond_none hok hp] at h1; cases h1
+      · rw [ex, hp] at hp'; cases hp'
+      · rw [ex] at hp' hρ
+        obtain ⟨h1, h2⟩ := mem_splR.1 hρ
+        exact ⟨⟨e, he, p', hp', hc', h1⟩, h2⟩
+    · rintro ⟨⟨e, he, p, hp, hpo, hρ⟩, hnB⟩
+      exact ⟨splR B e, hinR e he p hp, p, hp, hpo, mem_splR.2 ⟨hρ, hnB⟩⟩
+  have fw0 := fw.monoS (S' := fun ρ => ρ ∈ ([] : List Nat)) (fun _ h => h.elim)
+  have fv : FrontV (· ∈ ([] : List Nat))
+      (fun x ρ => (x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ Es, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned)
+      (fun c ρ => ∃ e ∈ Es, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p.o = c ∧ ρ ∈ flattenNeed e.sure.ned)
+      s s' := fw0.fv.mono hCto (fun c ρ => (hD c ρ).1)
+  have fa : FrontAt
+      (fun x ρ => (x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ Es, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned)
+      (fun c ρ => ∃ e ∈ Es, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p.o = c ∧ ρ ∈ flattenNeed e.sure.ned)
+      s s' :=
+    ⟨fun x b K hb hb' d hd => (fw.fa.blk x b K hb hb' d hd).imp id (hCfrom x b hb d),
+      fun c e R he he' y hy ρ hρ => (fw.fa.req c e R he he' y hy ρ hρ).imp id (hD c ρ).2⟩
+  have hhome := fw.hhome hsp
+  have hargsV : ∀ F y b j r, viewE (Es ++ F) s y = some b → j ∈ getJmps b.fin → some r ∈ j.args →
+      r < s.g.re := by
+    intro F y b j r hb hj hr
+    by_cases hy : y = 0
+    · rw [hy, viewE_zero] at hb; cases hb
+    · rw [viewE_ne _ _ hy] at hb
+      cases hraw : HoonMap.get s.g.blocks y with
+      | none => rw [hraw] at hb; cases hb
+      | some b0 =>
+        rw [hraw] at hb
+        have eb := Option.some.inj hb
+        subst eb
+        exact hargs_ok hok y b0 hraw j hj r hr
+  have hnj' : ∀ y b0, HoonMap.get s'.g.blocks y = some b0 → o ∉ finTargets b0.fin := fun y b0 hb0 => by
+    cases hr : HoonMap.get s.g.blocks y with
+    | none => rw [fw.fv.new y hr] at hb0; cases hb0
+    | some b1 =>
+      obtain ⟨K, hK, _⟩ := fw.fv.blk y b1 hr
+      rw [hK] at hb0
+      cases hb0
+      exact hnj y b1 hr
+  -- the view of the entries against the view of their halves
+  have ch : ∀ F : List (LazyEnt LS),
+      (∀ x r, Live (viewE (Es ++ F) s) x r → Live (viewE (ents ++ F) s) x r) ∧
+      (ArgND (viewE (ents ++ F) s) → ArgND (viewE (Es ++ F) s)) ∧
+      (∀ t X, ArgNS (viewE (ents ++ F) s) t X → ArgNS (viewE (Es ++ F) s) t X) ∧
+      ((∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, ∀ e ∈ ents, softHome s e.o = some c.head →
+          unproxy s.g.cond q.1 ∉ flattenNeed e.sure.ned) →
+        SrcNDv (viewE (ents ++ F) s) s → SrcNDv (viewE (Es ++ F) s) s) := by
+    intro F
+    have h0 := mvChain hok B F ents []
+    have eA : splBs s B ents ++ ([] ++ (splRs s B ents ++ F)) = Es ++ F := by rw [hEs]; simp
+    rw [eA] at h0
+    simpa only [List.nil_append] using h0
+  refine ⟨fun F hFo hFa => ?_, fun F X hFo hFa hFr hX hND hNS => ?_, fun F X hFo hFa hFr hX h0 => ?_⟩
+  · -- (LIVE-REL)
+    intro h' hh' r hr
+    rcases LiveRel.ofFront fv fw.hsn (fw.hu hok) fw.hnpK fw.hnpR (hhome F hFo hFa) h' hh' r hr with
+      h1 | ⟨h1, t, ht, h2⟩
+    · exact Or.inl h1
+    · exact Or.inr ⟨h1, t, ht, (ch F).1 t r h2⟩
+  · -- (ARG-ND), (ARG-NS)
+    exact argOfFront fv fa fw.hsn (fw.hu hok) fw.hnpK fw.hnpR (hhome F hFo hFa) hnl (hargsV F)
+      (fun r hr => by cases hr) ((ch F).2.1 hND) ((ch F).2.2.1 o (gs ++ X) hNS)
+  · -- (SRC-ND), (SRC-AP); the new half is free behind: nothing jumps to `o`, no block of a bond
+    have hFr1 : ∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re := fun e he r hr => (hFr e he r hr).1
+    have hFr' : ∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re ∧ r ∉ sideRegs Es gs :=
+      fun e he r hr => ⟨(hFr e he r hr).1, fun hm => (hFr e he r hr).2 (by
+        rcases mem_sideRegs.1 hm with h | ⟨q, hq, h⟩
+        · exact mem_sideRegs.2 (Or.inl h)
+        · exact mem_sideRegs.2 (Or.inr (hsub q hq r h)))⟩
+    have S1 : SrcNDv (viewE (Es ++ F) s) s :=
+      (ch F).2.2.2 (fun o' c hc q hq e he => h0.1.2.1 o' c hc q hq e (List.mem_append_left _ he)) h0.1.1
+    have Sa1 : SrcAp (Es ++ F) s := by
+      refine ⟨fun o' c hc q hq e' he' hh' hm => ?_, h0.1.2.2⟩
+      rcases List.mem_append.1 he' with h1 | h1
+      · rcases hmem e' h1 with ⟨e, he, p, hp, ex⟩ | ⟨e, he, _, ex⟩ | ⟨e, he, _, ex⟩
+        · rw [ex] at hh'
+          have h2 : softHome s p.o = some c.head := hh'
+          rw [softHome_noneV (sofp_bond_none hok hp)] at h2; cases h2
+        · rw [ex] at hh' hm
+          exact h0.1.2.1 o' c hc q hq e (List.mem_append_left _ he) hh' hm
+        · rw [ex] at hh' hm
+          exact h0.1.2.1 o' c hc q hq e (List.mem_append_left _ he) hh' (mem_splR.1 hm).1
+      · exact h0.1.2.1 o' c hc q hq e' (List.mem_append_right _ h1) hh' hm
+    -- the source of a new record is defined by nothing at or below the block of its bond
+    have hmedeF : ∀ c e R y, HoonMap.get s.soft c = some e →
+        HoonMap.get s'.soft c = some { e with req := R ++ e.req } → y ∈ R →
+        unproxy s'.g.cond y.1 ∉ ([] : List Nat) → ¬ DefB (viewE F s') c (unproxy s'.g.cond y.1) := by
+      intro c e R y hc hc' hy _ hd
+      obtain ⟨hge, hnc, honce, hnr⟩ := hsrcN c e R y hc hc' hy
+      rw [unproxy_fix hnc] at hd
+      obtain ⟨z, bz, hg, hz, hdz⟩ := hd
+      obtain ⟨rank, hrank, _⟩ := hok.acyc
+      have hrk : ∀ o1 b1 j, viewE F s' o1 = some b1 → j ∈ getJmps b1.fin → rank j.there < rank o1 := by
+        intro o1 b1 j hb1 hj
+        have h0' : o1 ≠ 0 := fun h0' => by rw [h0', viewE_zero] at hb1; cases hb1
+        rw [viewE_ne _ _ h0'] at hb1
+        cases hraw : HoonMap.get s.g.blocks o1 with
+        | none => rw [fw.fv.new o1 hraw] at hb1; cases hb1
+        | some b0 =>
+          obtain ⟨K, hK, _⟩ := fw.fv.blk o1 b0 hraw
+          rw [hK] at hb1
+          simp only [Option.map_some, Option.some.injEq] at hb1
+          subst hb1
+          exact hrank o1 b0 hraw _ (renFin_tgt hj)
+      have rk : ∀ x1 z1, GFrom (viewE F s') x1 z1 → rank z1 ≤ rank x1 := by
+        intro x1 z1 hgg
+        induction hgg with
+        | refl x => exact Nat.le_refl _
+        | step hb hj _ ih => exact Nat.le_of_lt (Nat.lt_of_le_of_lt ih (hrk _ _ _ hb hj))
+      have hle := rk c z hg
+      obtain ⟨bh, hbh, _, hfin⟩ := (hok.dom.shape c e hc).head
+      have hlt : rank c < rank e.head := hrank e.head bh hbh c (by rw [hfin]; simp [finTargets, jmp0])
+      have hz0 : z ≠ 0 := fun h0' => by rw [h0', viewE_zero] at hz; cases hz
+      rw [viewE_ne _ _ hz0] at hz
+      cases hraw : HoonMap.get s.g.blocks z with
+      | none => rw [fw.fv.new z hraw] at hz; cases hz
+      | some b0 =>
+        obtain ⟨K, hK, _⟩ := fw.fv.blk z b0 hraw
+        rw [hK] at hz
+        simp only [Option.map_some, Option.some.injEq] at hz
+        subst hz
+        simp only [blockDefs, List.mem_append, List.filterMap_append, fillOps_dst] at hdz
+        rcases hdz with h | (h | h) | h
+        · obtain ⟨x, hx, e0⟩ := List.mem_map.1 h
+          have h1 := hok.defs z b0 hraw x (List.mem_append_left _ hx)
+          have h2 := unproxy_lt hok h1
+          rw [fw.old h1] at e0
+          omega
+        · obtain ⟨e1, he1, _, _, hx⟩ := mem_entOwnL.1 h
+          have := hFr1 e1 he1 _ hx
+          omega
+        · obtain ⟨p, hp, hd⟩ := List.mem_filterMap.1 h
+          obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp
+          rw [aliasDst_renV] at hd
+          cases hd0 : aliasDst p0 with
+          | none => rw [hd0] at hd; cases hd
+          | some d =>
+            rw [hd0] at hd
+            have e0 : unproxy s'.g.cond d = y.1 := Option.some.inj hd
+            rcases List.mem_append.1 hp0 with h1 | h1
+            · rcases List.mem_append.1 h1 with h2 | h2
+              · have hdK : d ∈ K.filterMap aliasDst := List.mem_filterMap.2 ⟨p0, h2, hd0⟩
+                rw [fw.hnpK z b0 K hraw hK d hdK] at e0
+                have ez := honce z b0 K hraw hK (by rw [← e0]; exact hdK)
+                rw [ez] at hle
+                omega
+              · have h3 := hok.defs z b0 hraw d (List.mem_append_right _ (by
+                  simp only [blockDefs, List.mem_append]
+                  exact Or.inr (List.mem_filterMap.2 ⟨p0, h2, hd0⟩)))
+                have h4 := unproxy_lt hok h3
+                rw [fw.old h3] at e0
+                omega
+            · rw [reqOps_eq] at h1
+              rcases List.mem_append.1 h1 with h1 | h1
+              · obtain ⟨c2, e2, y2, _, _, _, rfl⟩ := mem_vwCels.1 h1
+                cases hd0
+              · obtain ⟨c2, e2', y2, ρ, hc2', _, hy2, hρ, rfl⟩ := mem_vwFills.1 h1
+                have ez : ρ = d := Option.some.inj hd0
+                subst ez
+                cases hs2 : HoonMap.get s.soft c2 with
+                | none => rw [fw.soft_new c2 hs2] at hc2'; cases hc2'
+                | some e2 =>
+                  obtain ⟨R2, hR2, _, _⟩ := fw.fv.req c2 e2 hs2
+                  rw [hR2] at hc2'
+                  cases hc2'
+                  have hy2' : y2 ∈ R2 ++ e2.req := hy2
+                  rcases List.mem_append.1 hy2' with h4 | h4
+                  · rw [fw.hnpR c2 e2 R2 hs2 hR2 y2 h4 ρ hρ] at e0
+                    exact hnr c2 e2 R2 y2 hs2 hR2 h4 (by rw [← e0]; exact hρ)
+                  · have h5 := (hok.soft.req c2 e2 hs2 y2 h4).2 ρ hρ
+                    have h6 := unproxy_lt hok h5
+                    rw [fw.old h5] at e0
+                    omega
+        · obtain ⟨e1, he1, _, hx⟩ := mem_entSoftL.1 h
+          have := hFr1 e1 he1 _ hx
+          omega
+    exact ⟨⟨srcOfFront fv fa fw.hsn (fw.hu hok) fw.hnpK fw.hnpR (hhome F hFo hFa) hnl
+        (fun _ _ _ _ _ _ _ h => by cases h) (fun _ _ _ _ _ _ _ _ _ h => by cases h)
+        (fun c e y hc hy => fw.old (hok.soft.req c e hc y hy).1)
+        (fun c e y hc hy => unproxy_lt hok (hok.soft.req c e hc y hy).1)
+        (fun c e y hc _ _ _ => noReach_fresh (fun h => by rw [h, hso] at hc; cases hc) hnj)
+        (fun r hr => by cases hr) hmedeF S1,
+      srcApOfFront fv fa fw.hsn fw.hnpK (hhome F hFo hFa) (fun r hr => by cases hr)
+        (fun c e y hc hy => fw.old (hok.soft.req c e hc y hy).1) hFr' Sa1 (fw.reqNP hok)⟩,
+      SrcNS.of_noJmp hnj' (fw.soft_new o hso) _, EntFar.nil _ _ _⟩
+
+end Formalization.SkaModel.Total
+
 #print axioms Formalization.SkaModel.RunSpec.medeGateS_soft_fw
 #print axioms Formalization.SkaModel.Total.walkEntsS_fwB
 #print axioms Formalization.SkaModel.RunSpec.medeWalkS_fw
 #print axioms Formalization.SkaModel.Total.MvG.oneEnt
 #print axioms Formalization.SkaModel.Total.mvChain
+#print axioms Formalization.SkaModel.Total.VwG.ofFrontM
