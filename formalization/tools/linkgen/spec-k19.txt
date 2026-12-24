@@ -49,17 +49,20 @@
     hyps=['{rid : Nat}', '(hrid : slot? 16316 ibc = some (A rid))', '(hl2i : slot? 134217727 ibc = some Pill.layer2)', '(hl2 : slot? 262143 pay = some Pill.layer2)']),
 # `+sect` ITSELF.  Hoon's `=>` with `dot`: the state of the two `rep:by` is the subject (`repSect_l2`, over the links of
 # `^2`, `^4`); `+dif:by` at the model's treap (`difByM_l2`); the three `+jab:by` as L2M's recipe (JabLens.lean).
-'s6/comp/$/sect/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)'],
+'s6/comp/$/sect/$': dict(door=True, recursive=False, rounds=150, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)'],
     imports=['lemmas.Link.Mold.Sect', 'lemmas.Link.ModelEq.JabLens'],
-    extra=['sectAccNoun', 'sectDot', 'Blob.toNoun', 'Termin.toNoun', 'Tag.hop'],
+    extra=['Sure.bunt', 'Lazy.side', 'sectAccNoun', 'sectDot', 'Blob.toNoun', 'Termin.toNoun', 'Tag.hop'],
     # the model opened by a lemma: every call in the order of the Hoon, every value the run reads at its constructor
-    open="intro r he gul tr; obtain ⟨rid, rest, th0, th1, l0, l1, o0b, o1b, g1, g2, g3, g4, g5, g6, p0, p1, pt, d0, d1, dt, ft, a0, a1, tgt, tars1, tars2, y1, n1, y2, n2, t1, t2, v6, v7, v7', v8, v8', hrb, hn0, hn1, e1, k1, e2, k2, e3, k3, e4, k4, b0, b1, bt, r0, k5, r1, k6, i6, i7, q7, i8, q8, hr⟩ := sect_open he hrun; clear he; subst hrb hn0 hn1 hr",
-    alts=['((try l2_lib_fol); l2_rw (difByM_l2 lib condNoun) (first | assumption | rfl))',
-          '((try l2_lib_fol); l2_rw (repSect_l2 lib true) (first | assumption | rfl | (intros; apply «s6/comp/$/sect/$/^2».l2 <;> first | rfl | assumption | den_fit! | (simp [nock_exec, *]; done))))',
-          '((try l2_lib_fol); l2_rw (repSect_l2 lib false) (first | assumption | rfl | (intros; apply «s6/comp/$/sect/$/^4».l2 <;> first | rfl | assumption | den_fit! | (simp [nock_exec, *]; done))))',
-          '(rw [wut_hoonMap Blob.toNoun _ _ _ (by assumption)])',
-          '(rw [slot4_tr Blob.toNoun _ _ _ (by assumption)])',
-          '(rw [slot5_tr Blob.toNoun _ _ _ (by assumption)])',
+    open="intro r he gul tr; obtain ⟨rid, rest, th0, th1, l0, l1, o0b, o1b, g1, g2, g3, g4, g5, g6, p0, p1, pt, d0, d1, dt, ft, a0, a1, tgt, tars1, tars2, y1, n1, y2, n2, t1, t2, v6, v7, v7', v8, v8', hrb, hn0, hn1, e1, k1, e2, k2, e3, k3, e4, k4, b0, b1, bt, r0, k5, r1, k6, i6, i7, q7, i8, q8, hr⟩ := sect_open he hrun; clear he; subst hrb hn0 hn1 hr; "
+         # what the bell of `+sect` knows of the parts of its context: the two gates ask for it at the parts of `dot`
+         "have hkb := slotP_sound (mkStore_ok _) [false] _ _ bat hctx (by simp [slotAtPath, C]); have hkp := slotP_sound (mkStore_ok _) [true, true] _ _ pay hctx (by simp [slotAtPath, C]); "
+         "have hkf := slotP_sound (mkStore_ok _) [true, false, true, true, true, true, true, true, true] _ _ fr hctx (by simp [slotAtPath, C, genNoun])",
+    alts=['(l2_rw (listMold_l2 lib) (rfl))', '((try l2_lib_fol); l2_rw (difByM_l2 lib condNoun) (first | assumption | rfl))',
+          '((try l2_lib_fol); l2_rw (repSect_l2 lib true) (first | assumption | rfl | (intros; apply «s6/comp/$/sect/$/^2».l2 <;> first | rfl | assumption | den_fit! | (simp only [genNoun, k4, modeNoun]; den_fit!) | (simp [nock_exec, *]; done))))',
+          '((try l2_lib_fol); l2_rw (repSect_l2 lib false) (first | assumption | rfl | (simp only [sectAccNoun, k5]; rfl) | (intros; apply «s6/comp/$/sect/$/^4».l2 <;> first | rfl | assumption | den_fit! | (simp only [genNoun, k4, k5, modeNoun]; den_fit!) | (simp [nock_exec, *]; done))))',
+          '(first | rw [wut_hoonMap Blob.toNoun _ _ _ i6] | rw [wut_hoonMap Blob.toNoun _ _ _ i7] | rw [wut_hoonMap Blob.toNoun _ _ _ i8])',
+          '(first | rw [slot4_tr Blob.toNoun _ _ _ i6] | rw [slot4_tr Blob.toNoun _ _ _ i7] | rw [slot4_tr Blob.toNoun _ _ _ i8])',
+          '(first | rw [slot5_tr Blob.toNoun _ _ _ i6] | rw [slot5_tr Blob.toNoun _ _ _ i7] | rw [slot5_tr Blob.toNoun _ _ _ i8])',
           '((try l2_lib_fol); l2_rw (jabSectPar_l2 lib) (assumption))',
           '((try l2_lib_fol); l2_rw (jabSectHop_l2 lib) (assumption))']),
 # `+crash-need` (Hoon 6173), an arm of the door on `GenSf` (as `+soft-ask`; k8's older entry in the `hg` form is taken out
