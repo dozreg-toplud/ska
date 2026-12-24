@@ -108,6 +108,53 @@ theorem switchPlainC_some {bl out : BlM} {fuel o : Nat} {ps : List (Nat × SPlai
       obtain ⟨b, h3, h⟩ := Option.map_eq_some_iff.1 h
       exact ⟨p0, pl, ids, nex', nb, nf, ids', nout, b, rfl, hl, h1, h2, h3, h.symm⟩
 
+/-- **One step of the walk with both steps written out**: the form that the generated script splits by one `rcases`. -/
+theorem switchWalkC_step {u : Nat → Nat} {bl : BlM} {rev : RevM} {fuel o : Nat} {rest : List Nat} {out : BlM}
+    {done : S} {nex : Nat} {rs : BlM} (h : switchWalkC u bl rev fuel (o :: rest) out done nex = some rs) :
+    (o ∈ HoonSet.toList done ∧ switchWalkC u bl rev fuel rest out done nex = some rs) ∨
+    (¬ o ∈ HoonSet.toList done ∧ ∃ cs, chainOfU u bl rev fuel o = some cs ∧
+      ((cs.length ≥ 4 ∧ ∃ t0 tl nb nf ids' nout b, cs = t0 :: tl ∧
+          stree t0.d ((t0 :: tl).getLast (List.cons_ne_nil _ _)).miss fuel
+              (casesC S ((t0 :: tl).map fun t => ⟨t.c, t.hit, t.r⟩))
+              (tl.map STest.y ++ (t0 :: tl).dropLast.map STest.miss)
+              ((tl.map STest.y ++ (t0 :: tl).dropLast.map STest.miss).foldl HoonMap.del out)
+            = some (nb, nf, ids', nout) ∧
+          HoonMap.get bl o = some b ∧
+          switchWalkC u bl rev fuel rest
+            (HoonMap.put (HoonMap.put nout t0.y ⟨[], Pole.hed t0.s t0.d :: nb, nf⟩) o
+              ⟨b.par, b.body, Termin.clq t0.s ⟨[], t0.y⟩
+                ⟨[], ((t0 :: tl).getLast (List.cons_ne_nil _ _)).miss⟩⟩)
+            ((tl.map STest.y ++ (t0 :: tl).dropLast.map STest.miss).foldl HoonSet.put done) nex = some rs) ∨
+       (¬ cs.length ≥ 4 ∧ ∃ ps, plainsOfU u bl rev fuel o = some ps ∧
+          ((ps.length < 4 ∧ switchWalkC u bl rev fuel rest out done nex = some rs) ∨
+           (¬ ps.length < 4 ∧ ∃ p0 pl ids nex' nb nf ids' nout b, ps = p0 :: pl ∧
+              ¬ 2 * (casesC S ((p0 :: pl).map fun t => (⟨t.2.c, t.2.hit, t.2.r⟩ : SCase))).length < 2 ∧
+              freshIdsC (2 * (casesC S ((p0 :: pl).map fun t => (⟨t.2.c, t.2.hit, t.2.r⟩ : SCase))).length - 2 + 1)
+                  ((pl.map Prod.fst).take
+                    (2 * (casesC S ((p0 :: pl).map fun t => (⟨t.2.c, t.2.hit, t.2.r⟩ : SCase))).length - 2))
+                  (2 * (casesC S ((p0 :: pl).map fun t => (⟨t.2.c, t.2.hit, t.2.r⟩ : SCase))).length - 2) nex
+                = some (ids, nex') ∧
+              stree p0.2.d ((p0 :: pl).getLast (List.cons_ne_nil _ _)).2.miss fuel
+                  (casesC S ((p0 :: pl).map fun t => ⟨t.2.c, t.2.hit, t.2.r⟩)) ids
+                  ((pl.map Prod.fst).foldl HoonMap.del out)
+                = some (nb, nf, ids', nout) ∧
+              HoonMap.get bl o = some b ∧
+              switchWalkC u bl rev fuel rest
+                (HoonMap.put nout o ⟨b.par, (b.body.filter fun op => match op with
+                    | Pole.imm _ dd => !(dd = p0.2.r)
+                    | _ => true) ++ nb, nf⟩)
+                ((pl.map Prod.fst).foldl HoonSet.put done) nex' = some rs))))) := by
+  rcases switchWalkC_cases h with h | ⟨h1, cs, h2, ⟨h3, out', done', h4, h5⟩ | ⟨h3, ps, h4, h | ⟨h5, out', done', nex', h6, h7⟩⟩⟩
+  · exact Or.inl h
+  · obtain ⟨t0, tl, nb, nf, ids', nout, b, e, hs, hb, hr⟩ := switchTagC_some h4
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj hr
+    exact Or.inr ⟨h1, cs, h2, Or.inl ⟨h3, t0, tl, nb, nf, ids', nout, b, e, hs, hb, h5⟩⟩
+  · exact Or.inr ⟨h1, cs, h2, Or.inr ⟨h3, ps, h4, Or.inl h⟩⟩
+  · obtain ⟨p0, pl, ids, nex2, nb, nf, ids', nout, b, e, hn, hf, hs, hb, hr⟩ := switchPlainC_some h6
+    simp only [Prod.mk.injEq] at hr
+    obtain ⟨rfl, rfl, rfl⟩ := hr
+    exact Or.inr ⟨h1, cs, h2, Or.inr ⟨h3, ps, h4, Or.inr ⟨h5, p0, pl, ids, _, nb, nf, ids', nout, b, e, hn, hf, hs, hb, h7⟩⟩⟩
+
 end sets
 
 end Link
@@ -116,3 +163,4 @@ end Formalization
 #print axioms Formalization.Link.switchWalkC_cases
 #print axioms Formalization.Link.switchTagC_some
 #print axioms Formalization.Link.switchPlainC_some
+#print axioms Formalization.Link.switchWalkC_step
