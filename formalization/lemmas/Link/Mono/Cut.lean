@@ -7,19 +7,19 @@ import lemmas.Link.Gen.WalkKern.L2
 
 /-! # The cut of `MonoTrapL` (track MONO, run one, 2026-12-24)
 
-**`monoTrap_of : NaryPartsAtL → MonoRunL → MonoTrapR`**: the trap of `+compile-unary` returns the noun of the
-product of the model's arm `unaryArmX`, from two hypotheses:
+**`monoTrapL_of : NaryPartsAtL → MonoRunL → MonoTrapL`**: the trap of `+compile-unary` returns the noun of the
+product of the model's arm `unaryArmX` (DRV's text `MonoTrapL`, `lemmas/Link/Drv/GateEq.lean`), from two
+hypotheses:
 
-* `NaryPartsAtL` (DRV's text, `lemmas/Link/Drv/GateEq.lean`; owner track DRV): the open callee links of the n-ary
-  compile, here at the root `b` of the trap.  The closing induction of `+compile-scc` runs under it at the class
-  of `b` (Hoon 3428) and at the class of every bell that the walk by subject asks (4596).
+* `NaryPartsAtL` (DRV's text, `GateEq.lean`; owner track DRV): the open callee links of the n-ary compile, here
+  at the root `b` of the trap.  The closing induction of `+compile-scc` runs under it at the class of `b` (Hoon
+  3428) and at the class of every bell that the walk by subject asks (4596).
 * `MonoRunL` (the text below; owner track RUM): the gate of `+run` at `mono` `&` at the door of the trap
   (`HT2U` of `RunGate.lean`), at the state of the call.
 
-`MonoTrapR` is the text of DRV's `MonoTrapL` with one more antecedent, `ColeRing s.jets.cole` ("every value of
-`call.cole.jets` is the noun of a ring"), which the `%done` clause of the n-ary compile reads (`manyFin_drv`) and
-which track RING turns into an antecedent of `MonoTrapL` itself; on that text `monoTrap_of` IS `monoTrapL_of`.
-Nothing else is assumed: the miss of `mono.cache` is not read.
+Nothing else is assumed.  Of the antecedents of `MonoTrapL` the miss of `mono.cache` is not read; the ring fact of
+the state (`ColeRing s.jets.cole`, track RING's antecedent) goes to both hypotheses and to the `%done` clause of
+the n-ary compile (`manyFin_drv`).
 
 THE PROOF, in the order of the Hoon (3423 to 3448):
 
@@ -93,25 +93,6 @@ def MonoRunL : Prop :=
       B1Ctx (TX s q) (OX s q) (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) V b →
       CacheLe [] (cacheOf (wsccs s q.2).cache) V →
       HT2U (TX s q) (OX s q) b (FinMap.setNoun q.1) (lsX s pend) (mapN mN) b.toNoun ml V
-
-/-- **The text of DRV's `MonoTrapL` under the ring fact of the state** (the one antecedent
-`ColeRing s.jets.cole` more; track RING puts it into `MonoTrapL`). -/
-def MonoTrapR : Prop :=
-  ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP RGN s → InvXN (M := FinMap) (H := Unit) libP RGN s →
-    Formalization.SkaModel.Total.ColeRing s.jets.cole →
-    ∀ (b : Bell) q, sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q →
-    ∀ (pend : Noun), Treap.get s.cache.mono b = none →
-    ∀ w, unaryArmX sccFuelX (unaFuelX sccFuelX) b q.1 s.long s.jets s.hot (wsccs s q.2).cache = some w →
-      minkR libP (A 0) [] (C cuTrapBat
-        (C (C b.toNoun (C (FinMap.setNoun q.1)
-            (C (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
-              (C (A 0) (cacheNoun (wsccs s q.2).cache)))))
-          (C (cuFolOf cuTrapBat)
-            (C (C b.toNoun (C (FinMap.setNoun q.1)
-                (C (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
-                  (C (A 0) (cacheNoun (wsccs s q.2).cache)))))
-              drvK)))) cuTrapBat =
-        some (Tone.zero (C (C (Straight.toNoun w.1.1) (FinMap.toNoun Straight.toNoun w.1.2)) (cacheNoun w.2)))
 
 /-! ## The instance -/
 
@@ -338,15 +319,15 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
 /-! ## The cut -/
 
 /-- **THE CUT: the trap of `+compile-unary` from DRV's open callee links and the gate of `+run` at `mono` `&`.** -/
-theorem monoTrap_of (HP : NaryPartsAtL) (HR : MonoRunL) : MonoTrapR := by
+theorem monoTrapL_of (HP : NaryPartsAtL) (HR : MonoRunL) : MonoTrapL := by
   intro s hW hN hR b q hq pend _ w hw
   obtain ⟨hS', hscc, hkey, hbc⟩ := mono_sides hN hq hw
   exact monoTrap_at hW hN hR hq pend hw
-    (fun U hU hle => HP s hW hN b q hq pend b hscc hkey hbc U hU hle)
+    (fun U hU hle => HP s hW hN hR b q hq pend b hscc hkey hbc U hU hle)
     (fun mN ml V hV hle => HR s hW hN hR b q hq pend w hw mN ml V hV hle)
 
 end Formalization.Link
 
 #print axioms Formalization.Link.kerf_run
 #print axioms Formalization.Link.monoTrap_at
-#print axioms Formalization.Link.monoTrap_of
+#print axioms Formalization.Link.monoTrapL_of
