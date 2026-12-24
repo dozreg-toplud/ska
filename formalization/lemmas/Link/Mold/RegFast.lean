@@ -97,6 +97,11 @@ theorem met3_eq (n : Nat) : met3 n = metF 3 n := by
 theorem cat3_eq (a b : Nat) : cat3 a b = b * 2 ^ (2 ^ 3 * metF 3 a) + a := by
   rw [cat3, met3_eq, Nat.pow_mul, Nat.add_comm]
 
+/-- The induction of `normTrap` (the trap of `+register-template`), run once here (as Mold/Once.lean): the table `RegT` and
+the table of `+register-fast` both prove that arm and could not be imported together. -/
+theorem normTrap_once (s : Sock) : normTrap s = normTrap s := by
+  fun_induction normTrap s <;> rfl
+
 /-! ## The two loops -/
 
 /-- `tapF` on lists. -/
