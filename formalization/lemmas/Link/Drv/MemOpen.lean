@@ -76,7 +76,7 @@ theorem memDone_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell
       ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) scN lsN jhN (mapN mN) b.toNoun) sdFol =
           some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0)))))
-    (hT5 : ∀ (g : Gen TM) (fr : Noun) (ned : Need) (o : Nat),
+    (hT5 : ∀ (g : Gen TM) (fr : Noun) (ned : Need) (o : Nat), g.drop = false →
       ∀ s, toStraightF g.cond g.blocks ned o = some s → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (C tsFol (C (C (A 1954047342) (C (C (C (needNoun ned) (A 0)) (A 0)) (C (A 0) (A o))))
           (memDoorK (genNoun g fr) scN lsN jhN (mapN mN) b.toNoun))) tsFol =
@@ -113,13 +113,14 @@ theorem memDone_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell
       exact hd1
     have hd3s : s3.g.drop = false := (St.run_to_done.2.1).trans hd1
     have hd3 : g3.drop = false := ((softDone_keeps TreapMap.tap hdn).2).trans hd3s
+    have hd4 : g4.drop = false := (drop_of himm).trans hd3
     have hbN := bell_toNoun hless'
     rw [hbN] at hi hr hT3 hT4 hT5
     have hl := nock_of_minkR (hT3 r.nedFinal cape nex.th.there nex.laz ⟨g2, s1.soft, s1.sofp⟩ (Frame.cacheNoun c2)
       hg2 ((), s3) hco (A 0) [])
     have hd := nock_of_minkR (hT4 s3 (Frame.cacheNoun c2) hd3s (softRing_done hrg hrunM (st := ⟨g2, s1.soft, s1.sofp⟩) rfl hco) g3 hdn (A 0) [])
     have ht := nock_of_minkR (hT5 g4 (softFrame s3.soft s3.sofp (Frame.cacheNoun c2) (A 0)) r.bak.1 nex.th.there
-      str hfp (A 0) [])
+      hd4 str hfp (A 0) [])
     have key := memDone_steps b cape dat hless' keep mN hprev cN c2 dn kd F scN lsN jhN crest0 nex s1 r.nedFinal g2
       r.bak r.sur s3 g3 g4 str hd1 hd3 hcol hbak hsur himm hi hr hl hd ht
     rw [hwas] at key

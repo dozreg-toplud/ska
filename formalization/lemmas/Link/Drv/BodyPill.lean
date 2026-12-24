@@ -79,9 +79,11 @@ def HT4P (scN lsN : Noun) : Prop :=
       minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) scN lsN (A 0) (mapN mN) b.toNoun) sdFol =
         some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0))))
 
-/-- **T5** (`+to-straight`) at the door of `member` of the class `scN`. -/
+/-- **T5** (`+to-straight`) at the door of `member` of the class `scN`.  The antecedent `g.drop = false`: the bell
+of the gate knows the mode of `gen` (`%run`), as the bell of `+add-ops` does; both callers hold it by theorem
+(`memDone_open`, `memDoneP_open`).  A theorem since DRV run nine: `ht5_drv` (`MemT5.lean`). -/
 def HT5P (scN lsN : Noun) : Prop :=
-  ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (g : Gen TM) (fr : Noun) (ned : Need) (o : Nat),
+  ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (g : Gen TM) (fr : Noun) (ned : Need) (o : Nat), g.drop = false →
     ∀ s, toStraightF g.cond g.blocks ned o = some s → ∀ (gul : Noun) (tr : Trace),
       minkR rpLib gul tr (C tsFol (C (C (A 1954047342) (C (C (C (needNoun ned) (A 0)) (A 0)) (C (A 0) (A o))))
         (memDoorK (genNoun g fr) scN lsN (A 0) (mapN mN) b.toNoun))) tsFol =

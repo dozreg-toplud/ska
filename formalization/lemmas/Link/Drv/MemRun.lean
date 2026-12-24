@@ -186,7 +186,7 @@ theorem ifx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
       ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) scN lsN (A 0) (mapN mN) b.toNoun) sdFol =
           some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0)))))
-    (hT5 : ∀ (mN : FinMap Bell (Straight TM)) (g : Gen TM) (fr : Noun) (ned : Need) (o : Nat),
+    (hT5 : ∀ (mN : FinMap Bell (Straight TM)) (g : Gen TM) (fr : Noun) (ned : Need) (o : Nat), g.drop = false →
       ∀ s, toStraightF g.cond g.blocks ned o = some s → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (C tsFol (C (C (A 1954047342) (C (C (C (needNoun ned) (A 0)) (A 0)) (C (A 0) (A o))))
           (memDoorK (genNoun g fr) scN lsN (A 0) (mapN mN) b.toNoun))) tsFol =
