@@ -16,9 +16,8 @@ its own, that the part of the run that computes the phase returns `ENC args r` w
 The model `aliasWalkL` is the twin's `aliasWalkT` with `+get-jmps` as the Nock answers (`getJmpsH`), the tests in
 the order of the Nock (one equation each), the gates of the folds as the closed bells state them.
 
-STATE (track L2M, run five, at its hand-back): this file builds; the layer-two theorem of the walk is NOT proved
-(no table was built with it), and the equation of `aliasWalkL` to the twin is not stated.  The entry is kept as a
-comment block in tools/linkgen/spec-l2m.txt.
+STATE (track L2M, run six): the entry of the walk is live in tools/linkgen/spec-l2m.txt ("THE WALK, LIVE"); the
+gate of `+alias` over it is in `AliasGateLink.lean`.  The equation of `aliasWalkL` to the twin is not stated.
 -/
 
 set_option autoImplicit false
@@ -82,7 +81,6 @@ elab "l2m_cut " ph:ident ppSpace enc:ident : tactic => withMainContext do
   let g2 ← g.replaceTargetEq rw.eNew rw.eqProof
   let g1 ← hm.mvarId!.rename h `he
   let g2 ← (try g2.clear h catch _ => pure g2)
-  IO.eprintln s!"L2MDBG cut {phN} in {← g.getTag} where the run reads {(((← ppExpr spot).pretty.take 300).replace "\n" " ")}"
   replaceMainGoal ([g1, g2] ++ rw.mvarIds)
 
 open Lean Elab Tactic in

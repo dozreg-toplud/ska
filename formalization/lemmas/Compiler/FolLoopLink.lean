@@ -426,7 +426,7 @@ theorem fol_loop_op0 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
     rcases this with rfl | rfl
     · nockW_open fol_loop.battery
       simp (disch := ffar_disch) [nock_exec, hcf, Ana.folStep, shape, folOutNoun, FolOut.toNoun, Nomm.toNoun, Anno.toNoun,
-        Anno.dunno, Sock.dunno, Sock.toNoun, Cape.toNoun, flag]
+        Anno.dunno, Sock.dunno, Sock.toNoun, Cape.toNoun, Tag.void, flag]
     · nockW_open fol_loop.battery
       simp (disch := ffar_disch) [nock_exec, hcf, Ana.folStep, shape, folOutNoun, FolOut.toNoun, Nomm.toNoun, Anno.toNoun, flag]
   · have hs := pi_slot_pill src p (by omega)
@@ -520,7 +520,7 @@ theorem fol_loop_op10 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f
   rcases Nat.eq_zero_or_pos ax with rfl | hax
   · nockW_open fol_loop.battery
     simp (disch := ffar_disch) [nock_exec, hcf, Ana.folStep, shape, folOutNoun, FolOut.toNoun, Nomm.toNoun, Anno.toNoun,
-      Anno.dunno, Sock.dunno, Sock.toNoun, Cape.toNoun, flag]
+      Anno.dunno, Sock.dunno, Sock.toNoun, Cape.toNoun, Tag.void, flag]
   have hax0 : ax ≠ 0 := by omega
   have hax0' : ¬ (0 = ax) := by omega
   have h := hgo don sub seat mk bc df gen
@@ -573,7 +573,7 @@ theorem fol_loop_op10 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f
 /-! ## The default and the static hint -/
 
 /-- The default of the `?+`: a formula of no case (`shape` says `other`) is
-`[0 0]` with no knowledge. -/
+`[0 0]`, a crash, whose product is `%void` (Hoon 2495; since 12-10). -/
 theorem fol_loop_other (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
     (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
     (go : FolGoS FinMap R) (rest fol : Noun) (hs : shape fol = Shape.other) (sub : Anno)
@@ -581,11 +581,11 @@ theorem fol_loop_other (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar 
     nockW c (folSubj regsNoun rest fol sub seat mk bc df gen) fol_loop.battery
       = (Ana.folStep env res go fol sub seat mk bc df gen).map (folOutNoun regsNoun) := by
   have hstep : Ana.folStep env res go fol sub seat mk bc df gen
-      = some (⟨Nomm.n0 0, Anno.dunno, false⟩, gen) := by
+      = some (⟨Nomm.n0 0, ⟨Sock.void, A 0⟩, false⟩, gen) := by
     simp [Ana.folStep, hs]
   rw [hstep]
   simp only [Option.map_some, folOutNoun, FolOut.toNoun, Nomm.toNoun, Anno.toNoun, Anno.dunno,
-    Sock.dunno, Sock.toNoun, Cape.toNoun, flag, folSubj]
+    Sock.dunno, Sock.toNoun, Cape.toNoun, Tag.void, flag, folSubj]
   generalize flag df = n1
   generalize flag bc = n2
   generalize unitNoun id mk = n3
@@ -1291,3 +1291,6 @@ theorem fol_loop_step (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f
 
 end Compiler
 end Formalization
+
+#print axioms Formalization.Compiler.fol_loop_other
+#print axioms Formalization.Compiler.fol_loop_step
