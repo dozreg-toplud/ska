@@ -814,7 +814,7 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
       ⟨I.key, I.out, fun o e he => ⟨fun r hr => Nat.lt_of_lt_of_le ((I.regs o e he).1 r hr) hre,
           fun hk => Nat.lt_of_lt_of_le ((I.regs o e he).2 hk) hre⟩,
         fun o e he x hx => ⟨Nat.lt_of_lt_of_le (I.req o e he x hx).1 hre,
-          fun r hr => Nat.lt_of_lt_of_le ((I.req o e he x hx).2 r hr) hre⟩, I.lab, I.epi⟩⟩
+          fun r hr => Nat.lt_of_lt_of_le ((I.req o e he x hx).2 r hr) hre⟩, I.lab, I.epi⟩, hok.zero⟩
     · have hk' : HoonMap.get cond' k = some c := hk
       by_cases hkr : k < s.g.re
       · have h := hok.cond k c (by rw [← hcold k hkr]; exact hk')

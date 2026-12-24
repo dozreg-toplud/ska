@@ -3,6 +3,7 @@ import lemmas.Fin.FinKeep
 import lemmas.Fin.FinLeaves
 import lemmas.Fin.FinShapeSum
 import lemmas.RunS.SoftKeeps
+import lemmas.RunS.RunKeepsDrop
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -24,8 +25,9 @@ builds (`memDoorK .. scN lsN jhN (mapN mN) b.toNoun`), at the library `rpLib`, w
 * `hi`, `hr`: the PRODUCTS of `+inlined` (T1) and of the gate of `+run` (T2) on the sample of `member`, in plain
   `nock` (their links are composed in `MemRun.lean`).
 
-Of the model: `hd1 : s1.g.drop = false` (the walk keeps the mode; its payer is the walk `KeepsDropS (runLCS2 ..)`,
-not here).  `g3.drop = false` is PAID from it: `MemberSteps.run_to_done` and `softDone_keeps`. -/
+Of the model nothing is left: `s1.g.drop = false` (the walk keeps the mode) is `runModel_drop_gen0`
+(`lemmas/RunS/RunKeepsDrop.lean`, helper k24), and `g3.drop = false` follows by `MemberSteps.run_to_done` and
+`softDone_keeps`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -55,7 +57,6 @@ theorem memDone_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell
     (dn kd F scN lsN jhN crest0 : Noun) {nmN c1N : Noun}
     (nex : NextL LS) (s1 : GenSf TM)
     (hrunM : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
-    (hd1 : s1.g.drop = false)
     (hi : nock (C inlFol (C (C b.toNoun (C lsN (C jhN cN))) drvK)) inlFol = some (C nmN c1N))
     (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
         (memDoorK (memGen0 c1N) scN lsN jhN (mapN mN) b.toNoun))) runFol =
@@ -76,6 +77,7 @@ theorem memDone_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell
           some (Tone.zero (Straight.toNoun s))) :
     finG csiMemBody (memCtxN dn kd F (C scN (C lsN (C jhN crest0))) drvK) (flag keep) (C (mapN mN) cN) b.toNoun =
       some (C (mapN (Treap.put mN b o.str)) (Frame.cacheNoun (sureSet c2 b o.sur))) := by
+  have hd1 : s1.g.drop = false := runModel_drop_gen0 env snd nm nex s1 hrunM
   unfold memberDone at ho
   cases hless : b.less with
   | void => rw [hless] at ho; cases ho
