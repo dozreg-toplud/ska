@@ -2002,7 +2002,10 @@ def main():
             del out[body_from:]
             out += ['  induction %s generalizing %s with' % (co_['var'], co_['rest'])]
             nx_ = len(xs)
-            for tag_, fields_, nf_ in sp['cases']:
+            for case_ in sp['cases']:
+                # (run twelve) an optional fourth field: the constructor, where the tag of the case's statement is not
+                # its name (`('Bn0', 'ax', '', 'n0')`: the statement `..$@Bn0` derived from the generic case `..$@Rn0`)
+                tag_, fields_, nf_ = case_[:3]; ctor_ = case_[3] if len(case_) > 3 else tag_
                 csp = spec_of('%s@%s' % (arm, tag_), arms)
                 cc_ = csp.get('cache') or {}
                 names_ = binder_names(csp.get('binders', '')) + [x for h in csp.get('hyps', []) + cc_.get('rel', CACHE_REL) + cc_.get('binders', []) + csp.get('assume', []) for x in binder_names(h)]
@@ -2012,7 +2015,7 @@ def main():
                 pr_ = ['p%d' % k for k in range(np_)]
                 ihs_ = ' '.join('(ih_%s := fun %s g_ so_ sp_ c_ rs_ %s %s => ihx_%s %s %s g_ so_ sp_ c_ rs_ %s)'
                                 % (x, co_['rest'], ' '.join(lam_), ' '.join(pr_), x, co_['rest'], ' '.join(pr_), ' '.join(lam_)) for x in ihd_.get('vars', []))
-                out += ['  | %s %s %s => exact «%s@%s».l2k lib %s %s' % (tag_, fields_, ' '.join('ihx_' + x for x in nf_.split()), name, tag_,
+                out += ['  | %s %s %s => exact «%s@%s».l2k lib %s %s' % (ctor_, fields_, ' '.join('ihx_' + x for x in nf_.split()), name, tag_,
                                                                    ' '.join('(%s := %s)' % (n_, n_) for n_ in names_), ihs_)]
             out += ['']
         if sp.get('script'):
