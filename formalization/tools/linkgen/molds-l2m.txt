@@ -36,3 +36,9 @@
 'alias-gen': dict(type='AGenL', enc='(agenN {})', simp=['agenN', 'flagK_true', 'flagK_false'], imports=['lemmas.Link.ModelEq.AliasBlockLink']),
 # `+switch-chains` (run seven): `uses=(map @uvre @ud)`, the counts, at the compiler model's treap; never opened
 '(map @uvre @ud)': dict(type='TreapMap Hoon.mugF Nat', enc='(HoonMap.toNoun A {})', simp=[], imports=['lemmas.Compiler.TreapMap']),
+# the three `=*` molds of `+switch-chains` (`test`, `plain`, `case`: tuples of atoms), at the structures of the
+# driver's model; the encoders are written by the projections (lemmas/Link/Mold/SwitchMold.lean), so the definitions
+# are named in `simp`
+'sw-test': dict(type='SkaModel.TotOpt.Opt.STest', enc='(swTestN {})', simp=['swTestN'], imports=['lemmas.Link.Mold.SwitchMold']),
+'sw-plain': dict(type='SkaModel.TotOpt.Opt.SPlain', enc='(swPlainN {})', simp=['swPlainN'], imports=['lemmas.Link.Mold.SwitchMold']),
+'sw-case': dict(type='SkaModel.TotOpt.Opt.SCase', enc='(swCaseN {})', simp=['swCaseN'], imports=['lemmas.Link.Mold.SwitchMold']),

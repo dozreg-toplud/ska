@@ -661,3 +661,30 @@
           '| (simp [listNoun]; done)))'],
     imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.ModelEq.AliasLink'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# FROM HERE ON a bell is stated on ITS WHOLE CONTEXT as `{ctx}` (the pinned cores above it, `uses`, `rev`, `topo`,
+# the gate): what the bell knows of it is the fact `den st .._ctxK ctx`, which a caller closes by `den_fit!`; the
+# library is read at the axis the bell's own formula has (layer one of the library one step below layer two).
+# `^8`, the gate of the `+roll` of `nex`: `|=([o=@uwoo m=@uwoo] ?:((gte o m) +(o) m))`
+'s5/switch-chains/$/^8/$': dict(model='nexStepC', call='nexStepC m o', extra=['nexStepC'],
+    trap=dict(of='s5/switch-chains/$', name='nex-step', rec=False, res='@uwoo',
+              vars=[('o', '@uwoo'), ('m', '@uwoo')],
+              subj='C {fol} (C (C {o} {m}) {ctx})'),
+    imports=['lemmas.Link.ModelEq.SwitchC'],
+    hyps=['(hl1 : slot? 2147483647 ctx = some Pill.layer1)']),
+# `^6/^0/^0`, the gate of `+sort` in `cases`: `|=([a=[c=@ *] b=[c=@ *]] (lth c.a c.b))`
+'s5/switch-chains/$/^6/$/^0/$/^0/$': dict(model='caseLtC', call='caseLtC a b', extra=['caseLtC'],
+    trap=dict(of='s5/switch-chains/$', name='case-lt', rec=False, res='?',
+              vars=[('a', 'sw-case'), ('b', 'sw-case')],
+              subj='C {fol} (C (C {a} {b}) {ctx})'),
+    imports=['lemmas.Link.ModelEq.SwitchC'],
+    hyps=['(hl1 : slot? 2147483647 ctx = some Pill.layer1)']),
+# `^4/^0`, the trap of `plain-of` over the body: the first `%imm` into `l.fin.b` or `r.fin.b` (the model's
+# `immInto l r bod`).  The block is narrowed to an `%eqq` end by the gate; the trap reads `l` and `r` only, so the
+# block is written by its parts with the tag and the two jumps as opaque nouns
+'s5/switch-chains/$/^4/$/^0/$': dict(model='SkaModel.TotOpt.Opt.immInto', call='SkaModel.TotOpt.Opt.immInto l r bod',
+    # the list of ops has an entry of its own with no `simp` (`(list pole)`): the equations of `pole` by hand
+    extra=['listNoun', 'listNoun_nil_l2', 'Pole.toNoun_imm', 'Pole.toNoun_mov', 'Pole.toNoun_inc', 'Pole.toNoun_con', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Pole.toNoun_cel', 'Pole.toNoun_lob', 'Pole.toNoun_equ', 'Pole.toNoun_hsp', 'Pole.toNoun_hse', 'Pole.toNoun_hdp', 'Pole.toNoun_hde', 'Pole.toNoun_hmp', 'Pole.toNoun_hme', 'Pole.toNoun_hcp', 'Pole.toNoun_hce', 'Pole.toNoun_spy', 'Pole.toNoun_nok', 'Pole.toNoun_cal', 'Pole.toNoun_caf', 'Pole.toNoun_cam', 'Pole.toNoun_csl', 'Pole.toNoun_csf', 'Pole.toNoun_csm', 'Tag.imm', 'Tag.mov', 'Tag.inc', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.cel', 'Tag.lob', 'Tag.equ', 'Tag.hsp', 'Tag.hse', 'Tag.hdp', 'Tag.hde', 'Tag.hmp', 'Tag.hme', 'Tag.hcp', 'Tag.hce', 'Tag.spy', 'Tag.nok', 'Tag.cal', 'Tag.caf', 'Tag.cam', 'Tag.csl', 'Tag.csf', 'Tag.csm'],
+    trap=dict(of='s5/switch-chains/$', name='imm-into', res='(unit [n=* d=@uvre])',
+              vars=[('bod', '(list pole)'), ('l', '@uvre'), ('r', '@uvre')],
+              subj='C {fol} (C {bod} (C (C spar (C sbody (C stg (C {l} (C {r} szo))))) {ctx}))'),
+    imports=['lemmas.Link.ModelEq.SwitchC']),
