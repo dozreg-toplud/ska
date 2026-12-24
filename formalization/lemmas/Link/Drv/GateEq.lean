@@ -37,7 +37,10 @@ Track GATE's top `Link.Gate.fullTopC` takes the links of the two arms as the sta
 
 THE OPEN HYPOTHESES, one for each arm, both asked under the miss of the cache only and at the state of the call,
 and both (with `NaryPartsL`, `NaryPartsAtL`) under the antecedent `ColeRing s.jets.cole` right after the two
-invariants (track RING, 2026-12-24: the four statements got WEAKER by it, nothing else in them changed):
+invariants (track RING, 2026-12-24: the four statements got WEAKER by it, nothing else in them changed), and under
+the antecedent `FlagsIn s.jets.flags s.long.code` right after it (track RING, run two: a bell with flags has code,
+`lemmas/Link/State/FlagsIn.lean`; binder `hF` in the proofs; supplied by `Ring.pokeLinkCoreR_of` from `OkX` of the
+poke's state, at a `%full` behind the scan; the four statements got WEAKER again):
 
 * `NaryBodyL`: `BodyLink` of the closing induction of `+compile-scc` (the Nock of the body of `+compile-scc-in`
   and of the leaf of a callee, `lemmas/Link/Drv/BodyInv.lean`), at the class that `+scc-of` returned, where the
@@ -86,6 +89,7 @@ the members of the class. -/
 def NaryBodyL : Prop :=
   ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP RGN s → InvXN (M := FinMap) (H := Unit) libP RGN s →
     Formalization.SkaModel.Total.ColeRing s.jets.cole →
+    Formalization.SkaModel.Total.FlagsIn s.jets.flags s.long.code →
     ∀ (b : Bell) q, sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q →
     ∀ (pend : Noun) (func : Bell), (tapKeys q.1).head? = some func →
     Treap.get s.cache.nary b = none →
@@ -114,6 +118,7 @@ of that product. -/
 def MonoTrapL : Prop :=
   ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP RGN s → InvXN (M := FinMap) (H := Unit) libP RGN s →
     Formalization.SkaModel.Total.ColeRing s.jets.cole →
+    Formalization.SkaModel.Total.FlagsIn s.jets.flags s.long.code →
     ∀ (b : Bell) q, sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q →
     ∀ (pend : Noun), Treap.get s.cache.mono b = none →
     ∀ w, unaryArmX sccFuelX (unaFuelX sccFuelX) b q.1 s.long s.jets s.hot (wsccs s q.2).cache = some w →
@@ -164,7 +169,7 @@ theorem longNoun_jets (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend : Noun
 /-- **(G6) THE LINK OF `+compiled-nary`**, under `BodyLink` of the closing induction at the call. -/
 theorem naryL (HB : NaryBodyL) : Ring.NaryLR := by
   unfold Ring.NaryLR
-  intro s hW hN hR b q hq pend r hr
+  intro s hW hN hR hF b q hq pend r hr
   have hJ := hN.inv.inv.inv
   have hctx := nary_ctx_den (C (A 0) (C (longNoun s.long s.jets pend) (C (A 0) (cacheNoun (wsccs s q.2).cache))))
   rw [naryFol_eq]
@@ -236,7 +241,7 @@ theorem naryL (HB : NaryBodyL) : Ring.NaryLR := by
     refine compiledNary_arm (lib := libP) (L := s.long) (j := s.jets) (c := (wsccs s q.2).cache) (scc := q.1)
       (func := func) (b := b) (fC := sccCFuelX sccFuelX) (h := s.hot) hJ.scan.invB hJ.cover hJ.callsIn hS' hscc
       hinl1 hW.whole hW.dom hh hkey hctx lib_l2 lib_drvK (longNoun_code _ _ _) (longNoun_jets _ _ _)
-      (longNoun_calls _ _ _) (fun _ U hU hle => HB s hW hN hR b q hq pend func hh hg u hu s0 hs0 U hU hle) r ?_ (A 0) []
+      (longNoun_calls _ _ _) (fun _ U hU hle => HB s hW hN hR hF b q hq pend func hh hg u hu s0 hs0 U hU hle) r ?_ (A 0) []
     simp only [hg']
     exact hr'
 
@@ -255,7 +260,7 @@ theorem mono_ctx_den (sn : Noun) : den Gen.Drv.st Gen.Drv.compiled_mono_ctxK (C 
 /-- **(G5) THE LINK OF `+compiled-mono`**, under the trap of `+compile-unary` at the call. -/
 theorem monoL (HT : MonoTrapL) : Ring.MonoLR := by
   unfold Ring.MonoLR
-  intro s hW hN hR b q hq pend r hr
+  intro s hW hN hR hF b q hq pend r hr
   have hctx := mono_ctx_den (C (A 0) (C (longNoun s.long s.jets pend) (C (A 0) (cacheNoun (wsccs s q.2).cache))))
   rw [monoFol_eq]
   refine nock_of_minkR (lib := libP) (t := []) ?_
@@ -277,7 +282,7 @@ theorem monoL (HT : MonoTrapL) : Ring.MonoLR := by
         (fun w => (w.1.1, { w.2 with mono := Treap.put w.2.mono b w.1.1 })) = some r := hr
     obtain ⟨w, hw, hp0⟩ := Option.map_eq_some_iff.mp hr'
     refine compiledMono_arm libP (wsccs s q.2).cache w.2 w.1.1 q.1 b hctx lib_l2 lib_drvK (longNoun_code _ _ _)
-      (longNoun_jets _ _ _) (longNoun_calls _ _ _) (fun _ => HT s hW hN hR b q hq pend hg w hw) r ?_ (A 0) []
+      (longNoun_jets _ _ _) (longNoun_calls _ _ _) (fun _ => HT s hW hN hR hF b q hq pend hg w hw) r ?_ (A 0) []
     simp only [compiledMonoM, hg']
     exact congrArg some hp0
 
@@ -340,7 +345,9 @@ induction: the callee links T2 (the gate of `+run`, owner PIL), T4 (`+soft-done`
 fact of the state that every value of `call.cole.jets` is the noun of a ring (`ColeRing` of
 `lemmas/Link/State/ColeRing.lean`) is NOT a part: it is the antecedent `ColeRing s.jets.cole` of `NaryBodyL`,
 `NaryPartsL`, `NaryPartsAtL` (binder `hR` in the proofs), a theorem of the top's invariant `Top.KPR` (track RING,
-`lemmas/Link/State/ColeRingPoke.lean`, `ColeRingGate.lean`).  The three
+`lemmas/Link/State/ColeRingPoke.lean`, `ColeRingGate.lean`).  Likewise "a bell with flags has code" is NOT a part:
+it is the antecedent `FlagsIn s.jets.flags s.long.code` of the same texts (binder `hF`), a theorem of `OkX` of the
+poke's state (`lemmas/Link/State/FlagsIn.lean`).  The three
 member steps of every such class that is not alone (`ManySteps`) are THEOREMS since run eight: the `%may` step
 and the step of the roll of a sweep from `rs` (`manyMay_drv`, `ManyParts.lean`; `manySw_drv`, `ManySw.lean`), the
 step of the roll of `final &` from T2 to T5 and that antecedent (`manyFin_drv`, `ManyFin.lean`, track DRF:
@@ -372,6 +379,7 @@ structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMa
 def NaryPartsL : Prop :=
   ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP RGN s → InvXN (M := FinMap) (H := Unit) libP RGN s →
     Formalization.SkaModel.Total.ColeRing s.jets.cole →
+    Formalization.SkaModel.Total.FlagsIn s.jets.flags s.long.code →
     ∀ (b : Bell) q, sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q →
     ∀ (pend : Noun) (func : Bell), (tapKeys q.1).head? = some func →
     Treap.get s.cache.nary b = none →
@@ -393,6 +401,7 @@ Not refuted and not proved: it is a statement of the working cut, not of the top
 def NaryPartsAtL : Prop :=
   ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP RGN s → InvXN (M := FinMap) (H := Unit) libP RGN s →
     Formalization.SkaModel.Total.ColeRing s.jets.cole →
+    Formalization.SkaModel.Total.FlagsIn s.jets.flags s.long.code →
     ∀ (b : Bell) q, sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q →
     ∀ (pend : Noun) (func : Bell),
     (∀ x, Treap.has q.1 x = true ↔ CReach s.long.code func x ∧ CReach s.long.code x func) →
@@ -403,17 +412,17 @@ def NaryPartsAtL : Prop :=
 
 /-- The parts at the call of `+compile-scc` are the parts at a root with code (`nary_sides`). -/
 theorem naryPartsL_of_at (H : NaryPartsAtL) : NaryPartsL := by
-  intro s hW hN hR b q hq pend func hh hg u hu s0 hs0 U hU hle
+  intro s hW hN hR hF b q hq pend func hh hg u hu s0 hs0 U hU hle
   obtain ⟨-, hscc, hkey, hfc⟩ := nary_sides hN hq hg hu hs0 hh
-  exact H s hW hN hR b q hq pend func hscc hkey hfc U hU hle
+  exact H s hW hN hR hF b q hq pend func hscc hkey hfc U hU hle
 
 /-- **`BodyLink` at the call of `+compile-scc`, from its open parts** (`bodyLink_drv`): the side conditions are
 paid from the invariant (`nary_sides`, `InvX.flags`). -/
 theorem naryBodyL_of (HP : NaryPartsL) : NaryBodyL := by
-  intro s hW hN hR b q hq pend func hh hg u hu s0 hs0 U hU hle
+  intro s hW hN hR hF b q hq pend func hh hg u hu s0 hs0 U hU hle
   have hJ := hN.inv.inv.inv
   obtain ⟨hS', hscc, hkey, hfc⟩ := nary_sides hN hq hg hu hs0 hh
-  have P := HP s hW hN hR b q hq pend func hh hg u hu s0 hs0 U hU hle
+  have P := HP s hW hN hR hF b q hq pend func hh hg u hu s0 hs0 U hU hle
   rw [Gen.Drv.compile_scc_in_hit_fol]
   exact bodyLink_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hR P.t2
     (fun x sc _ _ => ht3_drv _ _) P.t4 P.t5
