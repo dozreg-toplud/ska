@@ -16,7 +16,7 @@
          "have h_ne := fun (c : Noun) (hc : den st ent_ne_ctxK c) (o : Nat) (w : LazyWay) (ned : Need) (lok : S) (r2 : LazyEnt S) (gul : Noun) (tr : Trace) (h : Lazy.entNe ⟨o, w, ⟨ned, lok⟩⟩ = some r2) => «s6/comp/$/ent-ne».l2 lib hc ⟨o, w, ⟨ned, lok⟩⟩ r2 h gul tr",
          'simp only [lazyEntNoun_mk, sureNoun_eq] at h_ne',
          'rcases hget : HoonMap.get idx e.o with _ | m <;> simp only [hget] at he',
-         'all_goals (try (rcases hsp : HoonMap.get g.sofp e.o with _ | sp <;> simp only [bind, StateT.bind, sofpGet, Option.bind_some, hsp, crashS, reduceCtorEq, liftS, Lazy.mergeEnt, hget] at he))',
+         'all_goals (try (rcases hsp : HoonMap.get sofp e.o with _ | sp <;> simp only [bind, StateT.bind, sofpGet, Option.bind_some, hsp, crashS, reduceCtorEq, liftS, Lazy.mergeEnt, hget] at he))',
          'all_goals (try (by_cases hw : e.way = m.way <;> simp only [hw, ne_eq, not_true_eq_false, not_false_eq_true, ↓reduceIte, reduceCtorEq] at he))'],
     trap=dict(of='s6/comp/$/copy-lazy/$', name='merge', rec=False, res='lazy-ent',
               vars=[('e', 'lazy-ent'), ('idx', '(map @uwoo lazy-ent)')],
