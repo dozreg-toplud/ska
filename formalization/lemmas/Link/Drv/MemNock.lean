@@ -1,0 +1,418 @@
+import lemmas.Link.Drv.ClassNock
+import lemmas.Link.Drv.MemStep
+import lemmas.Link.StdLib
+
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
+/-!
+# The Nock of `member` at `%done` on the pill's formula (track DRV, run five)
+
+`BodyOne` at a class alone is left with one hypothesis about the Nock, the member step `hF` (`ClassNock.lean`),
+which `ifx_step` (`MemStep.lean`) reduces to: the gate of the roll of `final` (`finG csiMemBody ..`) on `[m c]`
+and `b` returns `[(put m b str) cache]`.  Here that gate is run on the pill's formula, in plain `nock`, by hand,
+down to its CALLEES: `csiMemBody` (the body of the gate `member`, the bell `s6/compile-scc-in/$/^2/$`, 1064 cells)
+is cut into its parts by the kernel (`csiMemBody_skel`; the nouns are written by `S/drv/r5/mk.py` from the dump's
+formula, the axes found by `S/drv/r5/ax.py`).
+
+Hoon (`desk/lib/nock-compilation.hoon` 3494 to 3638), at `%done`:
+
+```hoon
+=/  done=?  ?=(%done mode)
+?>  ?=(^ less.b)
+=/  comp  (comp scc long-ska jets-hot map-local top b)        ::  memPre_run
+=^  =nomm  cache  (inlined b long-ska jets-hot cache)
+=|  gen=line-short
+=.  cache.gen  cache                                          ::  memGen0
+=^  ,res  gen                                                 ::  memRunBr (the other branch: memShapeBr, opaque)
+  =.  mode.gen  %run
+  =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~ ~)
+  =^  [ned-final=need laz=need-lazy o=@uwoo]  gen  (~(collapse-shape comp gen) nex cape.less.b)
+  =/  bak=baked  (bake-need ned-final less.b)
+  =/  sur  (sure-of [(need-to-ordered ned.sure.laz) lok.sure.laz] cape.less.b)
+  [[(need-to-ordered ned.bak) laz ned-final bak o sur] gen]
+=.  cache  cache.gen
+=/  was=(unit need-ordered)  (~(get by sure.cache) b)         ::  memTailF, memTail_run
+=/  sur=need-ordered  ?~(was sur ?.(keep sur ?:(done u.was (meet-sure sur u.was))))
+=.  sure.cache  (~(put by sure.cache) b sur)
+=/  moved=?  !=(sur (fall was [%none ~]))
+=/  finish  |=  pessimized=(unit need-ordered)  ..            ::  memFinishF, memFinish_run
+?~  s-previous=(~(get by map-local) b)                        ::  memNoneBr (the other branch: memSomeBr, opaque)
+  :+  ?|(moved !?=([%none ~] need-new) !?=([%none ~] (~(gut by top) b [%none ~])))   ::  memChgF, memChg_run
+    (~(put by map-local) b (finish ~))
+  cache
+..
+```
+
+* **`memPre_run`**: the front, an equation of `Option Noun`: where the door of `comp`, `+inlined`, `+run`,
+  `+collapse-shape`, `+bake-need`, `+need-to-ordered` (twice) and `+sure-of` return, the whole is the tail
+  `memTailF` on the subject with `res` and `gen` pushed and `cache` set to `cache.gen`.
+* **`memFinish_run`**: the body of `finish` at `%done` with `pessimized` `~`: `+coerce-lazy`, `+soft-done`,
+  `+add-ops` of the baked registers (`+turn` over `imm.bak`, by `turn_l2`), `+to-straight`.
+* **`memChg_run`**: the formula of `chg` returns (`memChgV`), at an empty `top`.
+* **`memTail_run`**: the tail at a bell with no entry in `map-local`: `.sur` as it is kept is the model's `keptSur`
+  (`lemmas/Run/Model/Ska/Member.lean`), written at `b` into `sure.cache` (`sureSet`), and the map gets the straight.
+* **`memDone_run`**: the three composed through `finG`.
+
+What is NOT here: the callees.  Each enters `memDone_run` as hypotheses in plain `nock` on nouns (its arm's formula
+in its core, the gate the arm builds, the gate's product on the sample `member` hands it).  The branch of a
+previous entry (`+msg-need-ord-kept`, `+coerce-soft`; the final pass behind the sweeps) is not opened: a class alone
+enters `final` with the empty `map-local`.  The debug assertions are compiled out and `!@  dedicated-shape-pass`
+takes its second branch (as the model's file says); the `%done` branch never runs `+run-shape`.
+
+Checked against false variants (`S/drv/r5/NegTest4.lean`: `keptSur` at `!keep`; `NegTest5.lean`: the map without
+the put): each is rejected.
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+set_option maxRecDepth 100000
+
+namespace Formalization.Link
+
+open Nock Formalization.Pill Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.RunSpec Formalization.SkaModel.Total
+open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaModel.PokeM
+open Formalization.SkaModel.TotOpt
+open Formalization.Tarjan Formalization.Hoon
+open Formalization.Link.Gen.Drv
+
+noncomputable section MemParts
+
+/-- The part at axis 18158513697556494335 of `csiMemBody` (60 cells), kept whole. -/
+noncomputable def memFinSoftBr : Noun := (slot? 18158513697556494335 csiMemBody).getD (A 0)
+
+/-- The part at axis 1108307720798204 of `csiMemBody`. -/
+def memChgF : Noun :=
+  (C (A 6) (C (C (A 0) (A 14)) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 252))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 504)))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 505)))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 8589934591)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 524254))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 32764)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 1701736302) (A 0))))))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 4)))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 5)))) (C (A 1) (A 1))))) (C (A 1) (A 1))))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))))))))
+
+/-- The part at axis 1108307720798125 of `csiMemBody`. -/
+def memFinishF : Noun :=
+  (C (A 6) (C (C (A 0) (A 2046)) (C (C (A 7) (C (C (A 10) (C (C (A 254) (C (A 8) (C (C (A 8) (C (C (A 0) (A 1022)) (C (A 9) (C (A 24060) (C (A 10) (C (C (A 6) (C (A 0) (A 510))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 2038)) (C (C (A 0) (A 8158)) (C (C (A 0) (A 1018)) (C (A 0) (A 131056)))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 254) (C (A 8) (C (C (A 0) (A 1022)) (C (A 9) (C (A 5628) (C (A 10) (C (C (A 6) (C (A 0) (A 510))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 254) (C (A 8) (C (C (A 8) (C (C (A 0) (A 1022)) (C (A 9) (C (A 191230) (C (A 10) (C (C (A 6) (C (A 0) (A 510))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 8158)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 782206) (C (A 0) (A 8589934591)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 8157)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) (C (C (A 1) (A 7171433)) (C (C (A 0) (A 13)) (C (A 0) (A 12))))) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 8) (C (C (C (A 1) (A 1954047342)) (C (C (C (C (A 0) (A 4060)) (C (A 1) (A 0))) (C (A 1) (A 0))) (C (C (A 1) (A 0)) (C (A 0) (A 4062))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14)))) (C (C (A 8) (C (C (A 8) (C (C (A 0) (A 2046)) (C (A 9) (C (A 764894) (C (A 10) (C (C (A 6) (C (A 0) (A 1022))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) memFinSoftBr))))))))))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 0) (A 252)) (C (A 0) (A 13))))) (C (A 1) (C (A 0) (A 0)))))))
+
+/-- The part at axis 554153860399103 of `csiMemBody` (103 cells), kept whole. -/
+noncomputable def memSomeBr : Noun := (slot? 554153860399103 csiMemBody).getD (A 0)
+
+/-- The part at axis 554153860399102 of `csiMemBody`. -/
+def memNoneBr : Noun :=
+  (C memChgF (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 8589934591)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 262126))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 32764)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 0) (A 6)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 262111))))
+
+/-- The part at axis 4227858431 of `csiMemBody`. -/
+def memTailF : Noun :=
+  (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 268435455)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 261631))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 1020))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 0) (A 223)) (C (A 6) (C (C (A 0) (A 4086)) (C (C (A 6) (C (C (A 0) (A 126)) (C (C (A 0) (A 5)) (C (A 8) (C (C (A 9) (C (A 5596) (C (A 0) (A 16383)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 479)) (C (A 0) (A 13)))) (C (A 0) (A 2))))))))))) (C (A 0) (A 223)))))))) (C (A 7) (C (C (A 10) (C (C (A 523775) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 1073741823)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 1048063))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 4092)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 8) (C (C (A 9) (C (A 3007) (C (A 0) (A 1073741823)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 1701736302) (A 0))))))) (C (A 0) (A 2)))))))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) memFinishF) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 9098950351328933757483485054051835578249059) (C (C (A 0) (A 1073741823)) (A 0))))) (C (A 0) (A 1)))))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 4294967295)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 131054))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 16380))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C memNoneBr memSomeBr)))))))))))))))))
+
+/-- The part at axis 2113929183 of `csiMemBody` (135 cells), kept whole. -/
+noncomputable def memShapeBr : Noun := (slot? 2113929183 csiMemBody).getD (A 0)
+
+/-- The part at axis 2113929182 of `csiMemBody`. -/
+def memRunBr : Noun :=
+  (C (A 7) (C (C (A 10) (C (C (A 46) (C (A 1) (A 7239026))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 14)) (C (A 9) (C (A 12287) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 1)))) (C (C (A 0) (A 14)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 1701736292) (A 0))))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0))))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 6) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 30)) (C (A 9) (C (A 6134) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4080)))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 14) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 48826) (C (A 0) (A 16383)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 12)) (C (A 0) (A 4088)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 11194) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 232))) (C (A 0) (A 2)))))))) (C (A 0) (A 105))))) (C (A 0) (A 16368)))) (C (A 0) (A 2)))))))) (C (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 65535)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 58)) (C (C (A 0) (A 28)) (C (C (A 0) (A 6)) (C (C (A 0) (A 59)) (C (A 0) (A 2))))))) (C (A 0) (A 62)))))))))))))))))))))))))
+
+/-- The part at axis 1 of `csiMemBody`. -/
+def memSkel : Noun :=
+  (C (A 8) (C (C (A 5) (C (C (A 1) (A 1701736292)) (C (A 0) (A 26)))) (C (A 6) (C (C (A 3) (C (A 0) (A 56))) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 1398) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 2044)) (C (C (A 0) (A 4090)) (C (C (A 0) (A 8182)) (C (C (A 0) (A 494)) (C (C (A 0) (A 990)) (C (A 0) (A 60)))))))) (C (A 0) (A 2)))))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 1526) (C (A 0) (A 1023)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (C (A 0) (A 8186)) (C (C (A 0) (A 16374)) (C (A 0) (A 2015)))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 2015) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 1) (C (A 0) (C (A 1) (C (A 0) (C (A 7239026) (C (A 0) (C (A 0) (C (A 0) (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))) (C (A 0) (C (A 0) (A 0)))))))))))) (C (A 7) (C (C (A 10) (C (C (A 766) (C (A 0) (A 4063))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 0) (A 1)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 0) (A 30)) (C memRunBr memShapeBr))))) (C (A 7) (C (C (A 10) (C (C (A 6) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 10) (C (C (A 8159) (C (A 0) (A 1790))) (C (A 0) (A 1)))) memTailF)))))))))))))))))))))))))) (C (A 0) (A 0)))))))
+
+
+end MemParts
+
+/-- The formula of `member` is the skeleton (kernel). -/
+theorem csiMemBody_skel : csiMemBody = memSkel := by kernel_rfl
+
+/-- **The body of `finish` at `%done` with no pessimized shape** (Hoon 3594 to 3603), on its core: where the four
+arms of the door return, the straight of `+to-straight`. -/
+theorem memFinish_run {outC bat pay : Noun} (hl2 : slot? 65535 outC = some layer2)
+    (fb movedN surN' wasN nnewN lazN nedFN bnedN oN surN gen2N nmN s0 mb modeN keepN mlN topN c3N capeN datN folN
+      dn kd F sam : Noun) (imm : List (Nat × Noun)) (strN : Noun)
+    {clA clF clS gen3N sdA gen4N aoA aoF aoS gen5N tsA tsF tsS : Noun}
+    (hl1 : ∀ x, slot? 24060 (C bat x) = some clA)
+    (hl2' : ∀ g, nock (C bat (C g pay)) clA = some (C clF (C clS (C bat (C g pay)))))
+    (hl3 : nock (C clF (C (C nedFN (C oN (C lazN capeN))) (C bat (C gen2N pay)))) clF = some gen3N)
+    (hd1 : ∀ x, slot? 5628 (C bat x) = some sdA)
+    (hd3 : nock (C bat (C gen3N pay)) sdA = some gen4N)
+    (ha1 : ∀ x, slot? 191230 (C bat x) = some aoA)
+    (ha2 : ∀ g, nock (C bat (C g pay)) aoA = some (C aoF (C aoS (C bat (C g pay)))))
+    (ha3 : nock (C aoF (C (C oN (listNoun (fun x : Nat × Noun => C (A 7171433) (C x.2 (A x.1))) imm))
+      (C bat (C gen4N pay)))) aoF = some gen5N)
+    (ht1 : ∀ x, slot? 764894 (C bat x) = some tsA)
+    (ht2 : ∀ g, nock (C bat (C g pay)) tsA = some (C tsF (C tsS (C bat (C g pay)))))
+    (ht3 : nock (C tsF (C (C (A 1954047342) (C (C (C bnedN (A 0)) (A 0)) (C (A 0) oN))) (C bat (C gen5N pay)))) tsF =
+      some strN) :
+    nock (C fb (C (A 0) (C movedN (C surN' (C wasN (C (C nnewN (C lazN (C nedFN
+        (C (C bnedN (listNoun (fun x : Nat × Noun => C (A x.1) x.2) imm)) (C oN surN)))))
+      (C gen2N (C nmN (C (C bat (C s0 pay)) (C (A 0) (C mb (C (C (C (C capeN datN) folN)
+        (C modeN (C keepN (C mlN (C topN c3N))))) (memCtxN dn kd F sam outC))))))))))))) memFinishF = some strN := by
+  have hturn : ∀ bc, nock (C turn.battery (C (C (listNoun (fun x : Nat × Noun => C (A x.1) x.2) imm)
+      (C (C (C (A 1) (A 7171433)) (C (C (A 0) (A 13)) (C (A 0) (A 12)))) (C (C (A 0) (A 0)) bc))) layer2)) turn.battery =
+      some (listNoun (fun x : Nat × Noun => C (A 7171433) (C x.2 (A x.1))) imm) := fun bc =>
+    nock_of_minkR (turn_l2 rpLib (fun x : Nat × Noun => C (A x.1) x.2)
+      (fun x : Nat × Noun => C (A 7171433) (C x.2 (A x.1))) imm _ _ bc (A 0) []
+      (fun x _ => by simp [nock_exec]))
+  unfold memFinishF memCtxN
+  generalize listNoun (fun x : Nat × Noun => C (A x.1) x.2) imm = immN at *
+  generalize listNoun (fun x : Nat × Noun => C (A 7171433) (C x.2 (A x.1))) imm = opsN at *
+  simp [nock_exec, hl2, hl1, hl2', hl3, hd1, hd3, ha1, ha2, ha3, ht1, ht2, ht3, turn.arm_at, turn_arm, hturn]
+
+
+/-- The bunt of `gen` (`line-short`) with `cache.gen` set (Hoon 3511, 3512). -/
+def memGen0 (c1N : Noun) : Noun :=
+  C (A 0) (C (A 1) (C (A 0) (C (A 7239026) (C (A 0) (C (A 0) (C (A 0) (C c1N (C (A 0) (C (A 0) (A 0))))))))))
+
+/-- **The front of `member` at `%done`** (Hoon 3503 to 3561): the door of `comp`, `+inlined`, the bunt of `gen`,
+`+run`, `+collapse-shape`, `+bake-need`, `+sure-of`, the record `res`, and `cache` set to `cache.gen`.  Where the
+callees return, the whole is the tail on the subject with `res` and `gen` pushed. -/
+theorem memPre_run {outC : Noun} (capeN datN folN keepN mlN cN dn kd F scN lsN jhN crest0 : Noun)
+    {compA compF compS compC bat s0 pay inlA inlF inlS inlC nmN c1N runA runF runS nexN gen1N colA colF colS nedFN
+      snedN slokN lazR oN g1 g2 g3 g4 g5 g6 g7 c2N gR bakA bakF bakS bakC bnedN immN ntoA ntoF ntoS ntoC sordN nnewN
+      surA surF surS surC surN : Noun}
+    (hc1 : slot? 1398 outC = some compA) (hc2 : nock outC compA = some (C compF (C compS compC)))
+    (hc3 : nock (C compF (C (C scN (C lsN (C jhN (C mlN (C (A 0) (C (C capeN datN) folN)))))) compC)) compF =
+      some (C bat (C s0 pay)))
+    (hi1 : slot? 1526 outC = some inlA) (hi2 : nock outC inlA = some (C inlF (C inlS inlC)))
+    (hi3 : nock (C inlF (C (C (C (C capeN datN) folN) (C lsN (C jhN cN))) inlC)) inlF = some (C nmN c1N))
+    (hr1 : ∀ x, slot? 12287 (C bat x) = some runA)
+    (hr2 : ∀ g, nock (C bat (C g pay)) runA = some (C runF (C runS (C bat (C g pay)))))
+    (hr3 : nock (C runF (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+      (C bat (C (memGen0 c1N) pay)))) runF = some (C nexN gen1N))
+    (hk1 : ∀ x, slot? 6134 (C bat x) = some colA)
+    (hk2 : ∀ g, nock (C bat (C g pay)) colA = some (C colF (C colS (C bat (C g pay)))))
+    (hk3 : nock (C colF (C (C nexN capeN) (C bat (C gen1N pay)))) colF =
+      some (C (C nedFN (C (C (C snedN slokN) lazR) oN))
+        (C g1 (C g2 (C g3 (C g4 (C g5 (C g6 (C g7 (C c2N gR))))))))))
+    (hb1 : slot? 48826 outC = some bakA) (hb2 : nock outC bakA = some (C bakF (C bakS bakC)))
+    (hb3 : nock (C bakF (C (C nedFN (C capeN datN)) bakC)) bakF = some (C bnedN immN))
+    (hn1 : slot? 44780 outC = some ntoA) (hn2 : nock outC ntoA = some (C ntoF (C ntoS ntoC)))
+    (hn3 : nock (C ntoF (C snedN ntoC)) ntoF = some sordN) (hn4 : nock (C ntoF (C bnedN ntoC)) ntoF = some nnewN)
+    (hs1 : slot? 11194 outC = some surA) (hs2 : nock outC surA = some (C surF (C surS surC)))
+    (hs3 : nock (C surF (C (C (C sordN slokN) capeN) surC)) surF = some surN) :
+    nock (C memSkel (C (C (C (C capeN datN) folN) (C (A 1701736292) (C keepN (C mlN (C (A 0) cN)))))
+        (memCtxN dn kd F (C scN (C lsN (C jhN crest0))) outC))) memSkel =
+      nock (C (C nnewN (C (C (C snedN slokN) lazR) (C nedFN (C (C bnedN immN) (C oN surN)))))
+        (C (C g1 (C g2 (C g3 (C g4 (C g5 (C g6 (C g7 (C c2N gR)))))))) (C nmN (C (C bat (C s0 pay)) (C (A 0)
+          (C memSkel (C (C (C (C capeN datN) folN) (C (A 1701736292) (C keepN (C mlN (C (A 0) c2N)))))
+            (memCtxN dn kd F (C scN (C lsN (C jhN crest0))) outC)))))))) memTailF := by
+  unfold memGen0 at hr3
+  unfold memCtxN
+  generalize hM : memSkel = mb
+  conv => lhs; arg 2; rw [← hM]
+  unfold memSkel memRunBr
+  simp [nock_exec, eqCode_self, hc1, hc2, hc3, hi1, hi2, hi3, hr1, hr2, hr3, hk1, hk2, hk3, hb1, hb2, hb3, hn1, hn2, hn3, hn4,
+    hs1, hs2, hs3]
+
+/-- `chg` of `member` at no previous entry (Hoon 3616 to 3619), as a noun: `moved`, or a shape that needs
+something (`top` is empty in the final pass, so its entry reads `[%none ~]`). -/
+def memChgV (movedN nnewN : Noun) : Noun :=
+  if movedN = A 0 then A 0 else if nnewN = C (A 1701736302) (A 0) then A 1 else A 0
+
+theorem toNoun_emptyB : FinMap.toNoun NeedOrd.toNoun (Treap.empty : FinMap Bell NeedOrd) = A 0 := by
+  first | exact State.toNoun_empty _ | exact State.Dec.toNoun_empty _ | rfl
+
+/-- The formula of `chg` returns, at `top` empty. -/
+theorem memChg_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (b : Bell)
+    (sprevN finN movedN surN' wasN nnewN resR gen2N nmN D0 dnN mb modeN keepN mlN cacheN dn kd ml0 F sam : Noun)
+    (hm : movedN = A 0 ∨ movedN = A 1) :
+    nock (C sprevN (C finN (C movedN (C surN' (C wasN (C (C nnewN resR) (C gen2N (C nmN (C D0 (C dnN (C mb
+      (C (C b.toNoun (C modeN (C keepN (C mlN (C (A 0) cacheN))))) (C dn (C kd (C ml0 (C F (C sam outC)))))))))))))))))
+      memChgF = some (memChgV movedN nnewN) := by
+  have hgut : nock (C by.gut.battery (C (C b.toNoun (C (A 1701736302) (A 0))) (C by.battery (C (A 0) layer2))))
+      by.gut.battery = some (C (A 1701736302) (A 0)) := by
+    have h := nock_of_minkR (gutByT_l2 rpLib NeedOrd.toNoun (Treap.empty : FinMap Bell NeedOrd) b
+      (C (A 1701736302) (A 0)) (A 0) [])
+    rw [Treap.get_empty] at h
+    have e : Treap.toNoun NeedOrd.toNoun (Treap.empty : FinMap Bell NeedOrd) = A 0 := toNoun_emptyB
+    rw [e] at h
+    exact h
+  unfold memChgF memChgV
+  generalize b.toNoun = bN at *
+  rcases hm with rfl | rfl
+  · simp [nock_exec]
+  · rcases nnewN with a | ⟨t, r⟩
+    · simp [nock_exec]
+    · by_cases ht : t = A 1701736302
+      · by_cases hr : r = A 0
+        · subst ht hr
+          simp [nock_exec, eqCode_self, hl2, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hgut]
+        · subst ht
+          simp [nock_exec, eqCode_self, eqCode, hr, Ne.symm hr]
+      · simp [nock_exec, eqCode, ht, Ne.symm ht]
+
+/-- The formula `[chg put cache]` is a cons whose head is `memChgF`. -/
+theorem memChg_cons (s d : Noun) : nock s (C memChgF d) =
+    (nock s memChgF).bind fun left => (nock s d).bind fun right => some (C left right) := by
+  unfold memChgF
+  exact nock_cell _ _ _ _
+
+/-- **The tail of `member` at `%done` with no previous entry of `b` in `map-local`** (Hoon 3562 to 3621): `was`,
+`.sur` as it is kept (`keptSur`), the write of `sure.cache` at `b`, `moved`, the gate `finish`, `chg`, and the
+put of `(finish ~)` at `b`. -/
+theorem memTail_run {outC bat pay : Noun} (hl2 : slot? 65535 outC = some layer2)
+    (b : Bell) (cape : Cape) (dat : Noun) (hless : b.less = Sock.mk cape dat) (keep : Bool)
+    (mN : FinMap Bell (Straight TM)) (hprev : Treap.get mN b = none) (c2 : CacheX) (sur : NeedOrd)
+    (str : Straight TM) (nnewN lazN nedFN bnedN oN gen2N nmN s0 mb dn kd F sam : Noun) (imm : List (Nat × Noun))
+    {clA clF clS gen3N sdA gen4N aoA aoF aoS gen5N tsA tsF tsS : Noun}
+    (hl1 : ∀ x, slot? 24060 (C bat x) = some clA)
+    (hl2' : ∀ g, nock (C bat (C g pay)) clA = some (C clF (C clS (C bat (C g pay)))))
+    (hl3 : nock (C clF (C (C nedFN (C oN (C lazN cape.toNoun))) (C bat (C gen2N pay)))) clF = some gen3N)
+    (hd1 : ∀ x, slot? 5628 (C bat x) = some sdA)
+    (hd3 : nock (C bat (C gen3N pay)) sdA = some gen4N)
+    (ha1 : ∀ x, slot? 191230 (C bat x) = some aoA)
+    (ha2 : ∀ g, nock (C bat (C g pay)) aoA = some (C aoF (C aoS (C bat (C g pay)))))
+    (ha3 : nock (C aoF (C (C oN (listNoun (fun x : Nat × Noun => C (A 7171433) (C x.2 (A x.1))) imm))
+      (C bat (C gen4N pay)))) aoF = some gen5N)
+    (ht1 : ∀ x, slot? 764894 (C bat x) = some tsA)
+    (ht2 : ∀ g, nock (C bat (C g pay)) tsA = some (C tsF (C tsS (C bat (C g pay)))))
+    (ht3 : nock (C tsF (C (C (A 1954047342) (C (C (C bnedN (A 0)) (A 0)) (C (A 0) oN))) (C bat (C gen5N pay)))) tsF =
+      some (Straight.toNoun str)) :
+    ∃ chgN, nock (C (C nnewN (C lazN (C nedFN (C (C bnedN (listNoun (fun x : Nat × Noun => C (A x.1) x.2) imm))
+        (C oN sur.toNoun))))) (C gen2N (C nmN (C (C bat (C s0 pay)) (C (A 0) (C mb (C (C b.toNoun
+          (C (A 1701736292) (C (flag keep) (C (mapN mN) (C (A 0) (Frame.cacheNoun c2))))))
+            (memCtxN dn kd F sam outC)))))))) memTailF =
+      some (C chgN (C (mapN (Treap.put mN b str))
+        (Frame.cacheNoun (sureSet c2 b (keptSur true keep (Treap.get c2.rest.sure b) sur))))) := by
+  have hb : b.toNoun = C (C cape.toNoun dat) b.fol := by
+    unfold Bell.toNoun
+    rw [hless]
+    rfl
+  have hget : nock (C by.get.battery (C b.toNoun (C by.battery (C (FinMap.toNoun NeedOrd.toNoun c2.rest.sure)
+      layer2)))) by.get.battery = some (unitNoun NeedOrd.toNoun (Treap.get c2.rest.sure b)) :=
+    nock_of_minkR (getByT_l2 rpLib NeedOrd.toNoun c2.rest.sure b (A 0) [])
+  have hput : ∀ v : NeedOrd, nock (C by.put.battery (C (C b.toNoun v.toNoun) (C by.battery
+      (C (FinMap.toNoun NeedOrd.toNoun c2.rest.sure) layer2)))) by.put.battery =
+      some (FinMap.toNoun NeedOrd.toNoun (Treap.put c2.rest.sure b v)) := fun v =>
+    nock_of_minkR (putByT_l2 rpLib NeedOrd.toNoun c2.rest.sure b v (A 0) [])
+  have hgetm : nock (C by.get.battery (C b.toNoun (C by.battery (C (mapN mN) layer2)))) by.get.battery =
+      some (A 0) := by
+    have h := nock_of_minkR (getByT_l2 rpLib Straight.toNoun mN b (A 0) [])
+    rw [hprev] at h
+    exact h
+  have hputm : nock (C by.put.battery (C (C b.toNoun (Straight.toNoun str)) (C by.battery (C (mapN mN) layer2))))
+      by.put.battery = some (mapN (Treap.put mN b str)) :=
+    nock_of_minkR (putByT_l2 rpLib Straight.toNoun mN b str (A 0) [])
+  have hfin := fun movedN surN' wasN c3N => memFinish_run hl2 memFinishF movedN surN' wasN nnewN lazN nedFN bnedN oN
+    sur.toNoun gen2N nmN s0 mb (A 1701736292) (flag keep) (mapN mN) (A 0) c3N cape.toNoun dat b.fol dn kd F sam imm
+    (Straight.toNoun str) hl1 hl2' hl3 hd1 hd3 ha1 ha2 ha3 ht1 ht2 ht3
+  have hchg := fun sprevN finN movedN surN' wasN resR cacheN (hm : movedN = A 0 ∨ movedN = A 1) =>
+    memChg_run hl2 b sprevN finN movedN surN' wasN nnewN resR gen2N nmN (C bat (C s0 pay)) (A 0) mb (A 1701736292)
+      (flag keep) (mapN mN) cacheN dn kd (A 0) F sam hm
+  have hput1 := hput sur
+  simp only [hb] at hget hput hput1 hgetm hputm hchg
+  rw [hb]
+  unfold memCtxN at hfin ⊢
+  simp only [Frame.cacheNoun, sureSet]
+  generalize hwas : Treap.get c2.rest.sure b = was at hget ⊢
+  generalize listNoun (fun x : Nat × Noun => C (A x.1) x.2) imm = immN at *
+  generalize mapN mN = mlN at *
+  generalize FinMap.toNoun NeedOrd.toNoun c2.rest.sure = sureN at *
+  unfold memTailF memNoneBr
+  cases was with
+  | none =>
+    by_cases hne : sur.toNoun = C (A 1701736302) (A 0)
+    · refine ⟨memChgV (A 1) nnewN, ?_⟩
+      have hmv : (sur.toNoun = C (A 1701736302) (A 0)) = True := eq_true hne
+      simp [nock_exec, eqCode_self, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
+        put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, keptSur, hget, hput1, hgetm, hputm, hfin, hchg, hmv,
+        memChg_cons]
+    · refine ⟨memChgV (A 0) nnewN, ?_⟩
+      simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
+        put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, keptSur, hget, hput1, hgetm, hputm, hfin, hchg, hne, memChg_cons]
+  | some w =>
+    have hputw := hput w
+    cases keep with
+    | false =>
+      have hff : flag false = A 1 := rfl
+      simp only [hff] at hfin hchg ⊢
+      by_cases hne : sur.toNoun = w.toNoun
+      · refine ⟨memChgV (A 1) nnewN, ?_⟩
+        have hmv : (sur.toNoun = w.toNoun) = True := eq_true hne
+        simp [nock_exec, eqCode_self, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
+          put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, keptSur, flag, hget, hput1, hgetm, hputm, hfin,
+          hchg, hmv, memChg_cons]
+      · refine ⟨memChgV (A 0) nnewN, ?_⟩
+        simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
+          put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, keptSur, flag, hget, hput1, hgetm, hputm, hfin,
+          hchg, hne, memChg_cons]
+    | true =>
+      have hft : flag true = A 0 := rfl
+      simp only [hft] at hfin hchg ⊢
+      refine ⟨memChgV (A 1) nnewN, ?_⟩
+      simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
+        put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, keptSur, flag, hget, hputw, hgetm, hputm, hfin, hchg, memChg_cons]
+
+/-- **The gate of the roll of `final` on the pill's `member`, at a bell with no entry in `map-local`** (Hoon 3494 to
+3621 at `%done`, then 3654): where the Nock of each callee returns, the gate returns the map with the straight of
+`+to-straight` put at `b`, and the cache of `+collapse-shape`'s `gen` with `.sur` as it is kept (`keptSur`) put at
+`b` into `sure.cache`.  Every hypothesis is one callee's Nock in plain `nock`, on nouns: the arm's formula in its
+core (`slot?`), the gate the arm builds, the gate's product on the sample that `member` hands it.
+
+`outC` is the core of `+compile-scc-in`'s gate (the arms `comp` 1398, `+inlined` 1526, `+bake-need` 48826,
+`+need-to-ordered` 44780, `+sure-of` 11194); `[bat s0 pay]` is the door `comp` makes (the arms `+run` 12287,
+`+collapse-shape` 6134, `+coerce-lazy` 24060, `+soft-done` 5628, `+add-ops` 191230, `+to-straight` 764894). -/
+theorem memDone_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
+    (b : Bell) (cape : Cape) (dat : Noun) (hless : b.less = Sock.mk cape dat) (keep : Bool)
+    (mN : FinMap Bell (Straight TM)) (hprev : Treap.get mN b = none) (cN : Noun) (c2 : CacheX) (sur : NeedOrd)
+    (str : Straight TM) (dn kd F scN lsN jhN crest0 : Noun) (imm : List (Nat × Noun))
+    {compA compF compS compC bat s0 pay inlA inlF inlS inlC nmN c1N runA runF runS nexN gen1N colA colF colS nedFN
+      snedN slokN lazR oN g1 g2 g3 g4 g5 g6 g7 gR bakA bakF bakS bakC bnedN ntoA ntoF ntoS ntoC sordN nnewN
+      surA surF surS surC clA clF clS gen3N sdA gen4N aoA aoF aoS gen5N tsA tsF tsS : Noun}
+    (hc1 : slot? 1398 outC = some compA) (hc2 : nock outC compA = some (C compF (C compS compC)))
+    (hc3 : nock (C compF (C (C scN (C lsN (C jhN (C (mapN mN) (C (A 0) (C (C cape.toNoun dat) b.fol)))))) compC))
+      compF = some (C bat (C s0 pay)))
+    (hi1 : slot? 1526 outC = some inlA) (hi2 : nock outC inlA = some (C inlF (C inlS inlC)))
+    (hi3 : nock (C inlF (C (C (C (C cape.toNoun dat) b.fol) (C lsN (C jhN cN))) inlC)) inlF = some (C nmN c1N))
+    (hr1 : ∀ x, slot? 12287 (C bat x) = some runA)
+    (hr2 : ∀ g, nock (C bat (C g pay)) runA = some (C runF (C runS (C bat (C g pay)))))
+    (hr3 : nock (C runF (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+      (C bat (C (memGen0 c1N) pay)))) runF = some (C nexN gen1N))
+    (hk1 : ∀ x, slot? 6134 (C bat x) = some colA)
+    (hk2 : ∀ g, nock (C bat (C g pay)) colA = some (C colF (C colS (C bat (C g pay)))))
+    (hk3 : nock (C colF (C (C nexN cape.toNoun) (C bat (C gen1N pay)))) colF =
+      some (C (C nedFN (C (C (C snedN slokN) lazR) oN))
+        (C g1 (C g2 (C g3 (C g4 (C g5 (C g6 (C g7 (C (Frame.cacheNoun c2) gR))))))))))
+    (hb1 : slot? 48826 outC = some bakA) (hb2 : nock outC bakA = some (C bakF (C bakS bakC)))
+    (hb3 : nock (C bakF (C (C nedFN (C cape.toNoun dat)) bakC)) bakF =
+      some (C bnedN (listNoun (fun x : Nat × Noun => C (A x.1) x.2) imm)))
+    (hn1 : slot? 44780 outC = some ntoA) (hn2 : nock outC ntoA = some (C ntoF (C ntoS ntoC)))
+    (hn3 : nock (C ntoF (C snedN ntoC)) ntoF = some sordN) (hn4 : nock (C ntoF (C bnedN ntoC)) ntoF = some nnewN)
+    (hs1 : slot? 11194 outC = some surA) (hs2 : nock outC surA = some (C surF (C surS surC)))
+    (hs3 : nock (C surF (C (C (C sordN slokN) cape.toNoun) surC)) surF = some sur.toNoun)
+    (hl1 : ∀ x, slot? 24060 (C bat x) = some clA)
+    (hl2' : ∀ g, nock (C bat (C g pay)) clA = some (C clF (C clS (C bat (C g pay)))))
+    (hl3 : nock (C clF (C (C nedFN (C oN (C (C (C snedN slokN) lazR) cape.toNoun)))
+      (C bat (C (C g1 (C g2 (C g3 (C g4 (C g5 (C g6 (C g7 (C (Frame.cacheNoun c2) gR)))))))) pay)))) clF = some gen3N)
+    (hd1 : ∀ x, slot? 5628 (C bat x) = some sdA)
+    (hd3 : nock (C bat (C gen3N pay)) sdA = some gen4N)
+    (ha1 : ∀ x, slot? 191230 (C bat x) = some aoA)
+    (ha2 : ∀ g, nock (C bat (C g pay)) aoA = some (C aoF (C aoS (C bat (C g pay)))))
+    (ha3 : nock (C aoF (C (C oN (listNoun (fun x : Nat × Noun => C (A 7171433) (C x.2 (A x.1))) imm))
+      (C bat (C gen4N pay)))) aoF = some gen5N)
+    (ht1 : ∀ x, slot? 764894 (C bat x) = some tsA)
+    (ht2 : ∀ g, nock (C bat (C g pay)) tsA = some (C tsF (C tsS (C bat (C g pay)))))
+    (ht3 : nock (C tsF (C (C (A 1954047342) (C (C (C bnedN (A 0)) (A 0)) (C (A 0) oN))) (C bat (C gen5N pay)))) tsF =
+      some (Straight.toNoun str)) :
+    finG csiMemBody (memCtxN dn kd F (C scN (C lsN (C jhN crest0))) outC) (flag keep) (C (mapN mN) cN) b.toNoun =
+      some (C (mapN (Treap.put mN b str))
+        (Frame.cacheNoun (sureSet c2 b (keptSur true keep (Treap.get c2.rest.sure b) sur)))) := by
+  have hb : b.toNoun = C (C cape.toNoun dat) b.fol := by
+    unfold Bell.toNoun
+    rw [hless]
+    rfl
+  obtain ⟨chgN, hT⟩ := memTail_run hl2 b cape dat hless keep mN hprev c2 sur str nnewN (C (C snedN slokN) lazR)
+    nedFN bnedN oN (C g1 (C g2 (C g3 (C g4 (C g5 (C g6 (C g7 (C (Frame.cacheNoun c2) gR)))))))) nmN s0 memSkel dn kd F
+    (C scN (C lsN (C jhN crest0))) imm hl1 hl2' hl3 hd1 hd3 ha1 ha2 ha3 ht1 ht2 ht3
+  have hP := memPre_run cape.toNoun dat b.fol (flag keep) (mapN mN) cN dn kd F scN lsN jhN crest0 hc1 hc2 hc3 hi1
+    hi2 hi3 hr1 hr2 hr3 hk1 hk2 hk3 hb1 hb2 hb3 hn1 hn2 hn3 hn4 hs1 hs2 hs3
+  rw [hb] at hT
+  unfold finG
+  rw [csiMemBody_skel, hb]
+  simp only []
+  rw [hP, hT]
+  simp [nock_exec]
+
+end Formalization.Link
+
+#print axioms Formalization.Link.csiMemBody_skel
+#print axioms Formalization.Link.memFinish_run
+#print axioms Formalization.Link.memPre_run
+#print axioms Formalization.Link.memChg_run
+#print axioms Formalization.Link.memTail_run
+#print axioms Formalization.Link.memDone_run

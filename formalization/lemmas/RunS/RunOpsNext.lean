@@ -7,6 +7,7 @@ import lemmas.RunS.RunDirect
 import lemmas.RunS.RunConsLaw
 import lemmas.RunS.RunVwComb
 import lemmas.RunS.RunFrontVForl
+import lemmas.RunS.RunCallVw
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -1656,7 +1657,33 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [mem_regs_thisS hy]; exact hcz _ (by omega) (by omega)
     · rw [mem_regs_thisS hy]; exact hNd _ (by omega) (by omega)
+  -- the form of the three blocks of `+forl` and of the block of the test (`VwG.forl`), from the state with `re-gen`
+  -- set back (`VwG.rewBase`)
+  have hOp : Total.VwG (rew s1 sa.g.re) (emitS (forlS s1 r o) ⟨[], [], Termin.eqq sa.g.re (sa.g.re + 1)
+      (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩) [] o [r] [] (forlS s1 r o).g.bo [sa.g.re + 1, sa.g.re] :=
+        Total.VwG.rewBase (sa := rew s1 sa.g.re) (sa' := s1)
+          (Total.VwG.forl (s1 := s1) (s3 := forlS s1 r o)
+            (fin := Termin.eqq sa.g.re (sa.g.re + 1) (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2)))
+            (sr := [sa.g.re + 1, sa.g.re]) hok1 ht hst1 hr hrc rfl rfl rfl rfl rfl hok2
+            (fun t ht => by simp [finTargets, jmp0] at ht; omega)
+            (fun j hj => by
+              simp [Opt.getJmps, jmp0] at hj
+              rcases hj with rfl | rfl <;> rfl)
+            (fun x hx => by
+              simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+              have hu0' : unproxy (forlS s1 r o).g.cond sa.g.re = sa.g.re := hu0
+              have hu1' : unproxy (forlS s1 r o).g.cond (sa.g.re + 1) = sa.g.re + 1 := hu1
+              rcases hx with rfl | rfl
+              · rw [hu0']; simp
+              · rw [hu1']; simp))
+          rfl rfl rfl rfl rfl (by show sa.g.re ≤ s1.g.re; omega)
   obtain ⟨hpb, _, gb, RUN, _, _, _, _, _, FX, PN, NX, _⟩ := pairB_core (gul := gul) env code hpre hE rp rq p q hp hq region
+    (s1 := rew s1 sa.g.re) (fun x h => unpM_lt hok1 h) (X13.rew (by omega)) (hpre.same (s := s1) rfl hp1)
+    sa.g.re (sa.g.re + 1) (forlS s1 r o).g.bo (Nat.le_succ _) (Nat.le_refl _)
+    (by show sa.g.re < (forlS s1 r o).g.re; omega) (by omega) (hcz _ (Nat.le_refl _) (by omega))
+    (hNd _ (Nat.le_refl _) (by omega)) hG3 h4 h5 h6 h7
+    (fun _ => (Own.of_ge hok2 (Nat.le_refl _)).same rfl) (fun hs => ChainN.ofSame (s := rew s1 sa.g.re) hs rfl)
+  have VT := pairB_core_vw (gul := gul) env code hpre hE rp rq p q hp hq region
     (s1 := rew s1 sa.g.re) (fun x h => unpM_lt hok1 h) (X13.rew (by omega)) (hpre.same (s := s1) rfl hp1)
     sa.g.re (sa.g.re + 1) (forlS s1 r o).g.bo (Nat.le_succ _) (Nat.le_refl _)
     (by show sa.g.re < (forlS s1 r o).g.re; omega) (by omega) (hcz _ (Nat.le_refl _) (by omega))
@@ -1670,7 +1697,8 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         simp [finTargets, jmp0] at ht; omega)).1.base (sa := rew s1 sa.g.re) rfl rfl)
       (fun _ => (forl_fin_ej hok1 r o (by omega) (forlS s1 r o) rfl rfl rfl _ (fun t ht => by
         simp [finTargets, jmp0] at ht; omega)).2)
-      (fun hs => BornP.same (s := rew s1 sa.g.re) hs (by rfl) _) (fun hT _ _ => hT.g _ _ _ _ _ _ _ _)
+      (fun hs => BornP.same (s := rew s1 sa.g.re) hs (by rfl) _)
+      (fun _ _ _ => hOp)
   have P0 : PostN sa (reS (reS sa)) laz th region ⟨laz, th⟩ :=
     PostN.same region (StOK_re (StOK_re hok)) hG hst rfl (by show sa.g.re ≤ sa.g.re + 1 + 1; omega)
       (fun _ => rfl) rfl rfl rfl rfl
@@ -1724,7 +1752,16 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         rcases (P1.ent q hq').1 with h' | ⟨e', he', heq⟩
         · omega
         · exact hE0 ⟨e', he', heq.trans e⟩) ((Quiet.reSet (s := s1) (N := sa.g.re)).1 q1)
-  refine ⟨hpb, PostN.then_rewN (R := sa.g.re) (Nat.le_refl _) P1 PB hFam hNm (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
+  refine ⟨hpb, PostN.then_rewN (R := sa.g.re) (Nat.le_refl _) P1 PB hFam hNm (fun hT =>
+    -- the blocks of `+forl` and of the test, then the view of the tail of the pair (`pairB_core_vw`)
+    Total.VwG.toN (laz := ofSure ⟨Need.this r, HoonSet.empty⟩) (th := jmp0 o)
+      (hOp.then (VT hT) (by show s1.g.bo ≤ s1.g.bo + 3 + 1; omega) (by show sa.g.re ≤ s1.g.re + 2; omega)
+        (fun q hq => by cases hq) (fun l _ h => h)
+        (fun x hx => Or.inl (by
+          have hx' := Total.mem_sideRegs_nil.1 hx
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
+          show sa.g.re ≤ x
+          omega)))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
@@ -2108,7 +2145,43 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
           simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
           rcases hx with rfl | rfl
           · exact Or.inl (Nat.le_refl _)
-          · exact Or.inl (Nat.le_succ _))) (fun hT _ _ => hT.g _ _ _ _ _ _ _ _)).unsure hn
+          · exact Or.inl (Nat.le_succ _)))
+      (fun _ _ _ => by
+        -- the form of the block `[~ [%equ r-p r-q]~ %hop then]` (`VwG.emit`): it reads the two registers, defines
+        -- nothing and hops to the goal's target; the sure need asks nothing
+        have hs : flattenNeed laz.sure.ned = [] := by
+          have hn' := hn
+          unfold noneEquivalentL at hn'
+          simp only [Bool.and_eq_true, List.all_eq_true] at hn'
+          have h := hn'.1
+          unfold sureEmpty at h
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+          rw [h.1]
+          rfl
+        rw [hs]
+        have hbl : renBlob (unproxy (reS (reS sa)).g.cond) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
+            Termin.hop (jmp0 tt)⟩ = ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)], Termin.hop (jmp0 tt)⟩ := by
+          show (⟨[], [Pole.equ (unproxy sa.g.cond sa.g.re) (unproxy sa.g.cond (sa.g.re + 1))],
+            Termin.hop (jmp0 tt)⟩ : Blob) = _
+          rw [hu0, hu1]
+        exact Total.VwG.emit (s1 := sa) (s0 := reS (reS sa))
+          (b := ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)], Termin.hop (jmp0 tt)⟩) (E := []) (t := tt) (gs := [])
+          (sr := [sa.g.re + 1, sa.g.re]) rfl rfl rfl rfl rfl hok2 (by show sa.g.bo ≠ 0; omega)
+          (fun x hx => by simp [finTargets, jmp0] at hx; rw [hx]; exact ht)
+          (fun j hj => by simp [Opt.getJmps, jmp0] at hj; rw [hj])
+          (fun i r hr _ _ => by
+            rw [hbl] at hr
+            rcases Total.readAt_iff.1 hr with ⟨op', hop, h⟩ | ⟨-, h⟩
+            · rcases i with _ | i
+              · simp at hop
+                subst hop
+                have h' : r ∈ [sa.g.re, sa.g.re + 1] := h
+                simp only [List.mem_cons, List.not_mem_nil, or_false] at h' ⊢
+                exact h'.symm
+              · simp at hop
+            · simp [Opt.finRegs, Opt.jmpRegs, jmp0] at h)
+          (fun x hx => by simpa [finTargets, jmp0] using hx)
+          (fun r hr => by cases hr))).unsure hn
   refine ⟨hpb, PB, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
