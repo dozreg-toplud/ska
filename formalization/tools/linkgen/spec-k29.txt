@@ -40,6 +40,6 @@
 # and the model's equation still holds its `if`: the fold's premise is read out of the two (`else_eq`)
 # (`disch` does not reach that rewrite, so it is written out; `alts` of a later file REPLACES, so k25's own alternative, the call
 # of the loop at `~`, is repeated first)
-'s8/ska-callgraph/$/^0/cull/$': dict(imports=['lemmas.Link.Mold.CullIf'],
+'s8/ska-callgraph/$/^0/cull/$': dict(imports=['lemmas.Link.Mold.CullIf', 'lemmas.Link.Mold.OnceNommG'],
     alts=['(l2_rw («s8/ska-callgraph/$/^0/cull/$/^0».l2 lib) (first | assumption | den_fit | rfl | exact fs_empty.symm | (simp [listNoun, nock_exec, *]; done)))',
           '(l2_rw (repIn_l2 lib (toN := fun s : Ana.SkaState Compiler.FinMap SkaModel.Total.Regs => (skaStateNoun s)) (gf := fun (p : Ana.Ident × Unit) (s : Ana.SkaState Compiler.FinMap SkaModel.Total.Regs) => some (cullDel s (p.1))) (I := fun _ => True)) (first | assumption | exact else_eq (by assumption) (by assumption) | rfl | trivial | (intros; trivial) | (intro p hp s s\' hi h gul tr; injection h with h; subst h; exact «s8/ska-callgraph/$/^0/cull/$/^1».l2 lib (p.1) (s) hl2 _ _ (by den_door) rfl rfl gul tr)))']),
