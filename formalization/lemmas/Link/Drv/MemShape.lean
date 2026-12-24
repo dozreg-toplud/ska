@@ -252,6 +252,153 @@ theorem memTailA_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
       · simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
           put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, flag, hget, hputw, hgetm, hne, hm1, hm2, hms]
 
+/-! ## The two branches behind the test of a previous entry -/
+
+/-- `chg` of `member` at no previous entry (Hoon 3616 to 3619), as a noun, with the entry of `top` read. -/
+def memChgW (movedN nnewN tvN : Noun) : Noun :=
+  if movedN = A 0 then A 0
+  else if nnewN = C (A 1701736302) (A 0) then (if tvN = C (A 1701736302) (A 0) then A 1 else A 0) else A 0
+
+/-- The formula of `chg` returns, at any `top` whose `gut:by` at `b` returns. -/
+theorem memChgW_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
+    (bN topN tvN sprevN finN movedN surN' wasN nnewN resR gen2N nmN D0 dnN mb mdN keepN mlN cacheN dn kd ml0 F
+      sam : Noun)
+    (hgut : nock (C by.gut.battery (C (C bN (C (A 1701736302) (A 0))) (C by.battery (C topN layer2))))
+      by.gut.battery = some tvN)
+    (hm : movedN = A 0 ∨ movedN = A 1) :
+    nock (C sprevN (C finN (C movedN (C surN' (C wasN (C (C nnewN resR) (C gen2N (C nmN (C D0 (C dnN (C mb
+      (C (C bN (C mdN (C keepN (C mlN (C topN cacheN))))) (C dn (C kd (C ml0 (C F (C sam outC)))))))))))))))))
+      memChgF = some (memChgW movedN nnewN tvN) := by
+  unfold memChgF memChgW
+  rcases hm with rfl | rfl
+  · simp [nock_exec]
+  · rcases nnewN with a | ⟨t, r⟩
+    · simp [nock_exec]
+    · by_cases ht : t = A 1701736302
+      · by_cases hr : r = A 0
+        · subst ht hr
+          rcases tvN with a | ⟨t2, r2⟩
+          · simp [nock_exec, eqCode_self, hl2, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hgut]
+          · by_cases ht2 : t2 = A 1701736302
+            · by_cases hr2 : r2 = A 0
+              · subst ht2 hr2
+                simp [nock_exec, eqCode_self, hl2, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hgut]
+              · subst ht2
+                simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hgut, hr2,
+                  Ne.symm hr2]
+            · simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hgut, ht2,
+                Ne.symm ht2]
+        · subst ht
+          simp [nock_exec, eqCode_self, eqCode, hr, Ne.symm hr]
+      · simp [nock_exec, eqCode, ht, Ne.symm ht]
+
+/-- The noun of `chg` at no previous entry is the model's flag (`memberSweep`). -/
+theorem memChgW_flag (mv : Bool) (shape tv : NeedOrd) :
+    memChgW (flag mv) shape.toNoun tv.toNoun = flag (mv || shape != NeedOrd.none || tv != NeedOrd.none) := by
+  unfold memChgW
+  rw [noneN_eq]
+  cases mv <;> by_cases h1 : shape = NeedOrd.none <;> by_cases h2 : tv = NeedOrd.none <;> simp [flag, h1, h2]
+
+/-- The subject of `member` at the test of a previous entry: `moved`, `.sur` as kept, `was`, then `memSubj`. -/
+def memS3 (movedN surN' wasN subj : Noun) : Noun := C movedN (C surN' (C wasN subj))
+
+/-- **The branch of no previous entry, outside `%done`** (Hoon 3616 to 3621): `chg` of the model, the map with
+`[need-new 0 ~]` put at `b`, the cache. -/
+theorem memNoneS_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (b : Bell)
+    (mN : FinMap Bell (Straight TM)) (topF : FinMap Bell NeedOrd) (shape : NeedOrd) (mv : Bool)
+    (surN' wasN resR gen2N nmN D0 mb mdN keepN cacheN dn kd F sam : Noun) :
+    nock (C (A 0) (C (C memFinishF (C (A 0)
+        (memS3 (flag mv) surN' wasN (memSubj (C shape.toNoun resR) gen2N nmN D0 mb b.toNoun mdN keepN (mapN mN)
+          (FinMap.toNoun NeedOrd.toNoun topF) cacheN (memCtxN dn kd F sam outC)))))
+        (memS3 (flag mv) surN' wasN (memSubj (C shape.toNoun resR) gen2N nmN D0 mb b.toNoun mdN keepN (mapN mN)
+          (FinMap.toNoun NeedOrd.toNoun topF) cacheN (memCtxN dn kd F sam outC))))) memNoneBr =
+      some (C (flag (mv || shape != NeedOrd.none || (Treap.get topF b).getD NeedOrd.none != NeedOrd.none))
+        (C (mapN (Treap.put mN b (holdS shape))) cacheN)) := by
+  have hgut : nock (C by.gut.battery (C (C b.toNoun (C (A 1701736302) (A 0))) (C by.battery
+      (C (FinMap.toNoun NeedOrd.toNoun topF) layer2)))) by.gut.battery =
+      some ((Treap.get topF b).getD NeedOrd.none).toNoun := by
+    have h := nock_of_minkR (gutByT_l2 rpLib NeedOrd.toNoun topF b (C (A 1701736302) (A 0)) (A 0) [])
+    cases hg : Treap.get topF b with
+    | none => rw [hg] at h; exact h
+    | some v => rw [hg] at h; exact h
+  have hputm : nock (C by.put.battery (C (C b.toNoun (C shape.toNoun (C (A 0) (A 0)))) (C by.battery
+      (C (mapN mN) layer2)))) by.put.battery = some (mapN (Treap.put mN b (holdS shape))) := by
+    have h := nock_of_minkR (putByT_l2 rpLib Straight.toNoun mN b (holdS shape) (A 0) [])
+    rw [holdS_noun] at h
+    exact h
+  have hchg := fun sprevN finN surN' wasN resR gen2N nmN D0 dnN mb mdN keepN mlN cacheN dn kd ml0 F sam =>
+    memChgW_run (outC := outC) hl2 b.toNoun (FinMap.toNoun NeedOrd.toNoun topF)
+      ((Treap.get topF b).getD NeedOrd.none).toNoun sprevN finN (flag mv) surN' wasN shape.toNoun resR gen2N nmN D0
+      dnN mb mdN keepN mlN cacheN dn kd ml0 F sam hgut (by cases mv <;> simp [flag])
+  rw [← memChgW_flag]
+  unfold memS3 memSubj memCtxN
+  generalize b.toNoun = bN at *
+  generalize mapN mN = mlN at *
+  generalize FinMap.toNoun NeedOrd.toNoun topF = topN at *
+  unfold memNoneBr
+  simp [nock_exec, hl2, by.arm_at, by_arm, by.put.arm_at, put_arm, hputm, memFinishS_nil, hchg, memChg_cons]
+
+/-- `|(moved !=(np need.u.s-previous))` as the Nock computes it. -/
+theorem flag_or_bne (mv : Bool) (a b : NeedOrd) :
+    flag (mv || a != b) = if mv then A 0 else if a.toNoun = b.toNoun then A 1 else A 0 := by
+  cases mv <;> by_cases h : a = b <;> simp [flag, h]
+
+/-- **The branch of a previous entry, outside `%done`** (Hoon 3622 to 3637): `+msg-need-ord-kept` of the new shape
+and the previous one, `chg` of the model, the map with `[need-pessimized 0 ~]` put at `b`, the cache. -/
+theorem memSomeS_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (b : Bell) (cape : Cape) (dat : Noun)
+    (hless : b.less = Sock.mk cape dat) (mN : FinMap Bell (Straight TM)) (s : Straight TM) (shape np : NeedOrd)
+    (mv : Bool) (surN' wasN resR gen2N nmN D0 mb mdN keepN topN cacheN dn kd F sam : Noun)
+    {mkA mkF mkS mkC : Noun}
+    (hk1 : slot? 358254 outC = some mkA) (hk2 : nock outC mkA = some (C mkF (C mkS mkC)))
+    (hk3 : nock (C mkF (C (C shape.toNoun (C s.need.toNoun cape.toNoun)) mkC)) mkF = some np.toNoun) :
+    nock (C (C (A 0) (Straight.toNoun s)) (C (C memFinishF (C (A 0)
+        (memS3 (flag mv) surN' wasN (memSubj (C shape.toNoun resR) gen2N nmN D0 mb b.toNoun mdN keepN (mapN mN)
+          topN cacheN (memCtxN dn kd F sam outC)))))
+        (memS3 (flag mv) surN' wasN (memSubj (C shape.toNoun resR) gen2N nmN D0 mb b.toNoun mdN keepN (mapN mN)
+          topN cacheN (memCtxN dn kd F sam outC))))) memSomeBr =
+      some (C (flag (mv || np != s.need)) (C (mapN (Treap.put mN b (holdS np))) cacheN)) := by
+  have hb : b.toNoun = C (C cape.toNoun dat) b.fol := by
+    unfold Bell.toNoun
+    rw [hless]
+    rfl
+  have hputm : nock (C by.put.battery (C (C b.toNoun (C np.toNoun (C (A 0) (A 0)))) (C by.battery
+      (C (mapN mN) layer2)))) by.put.battery = some (mapN (Treap.put mN b (holdS np))) := by
+    have h := nock_of_minkR (putByT_l2 rpLib Straight.toNoun mN b (holdS np) (A 0) [])
+    rw [holdS_noun] at h
+    exact h
+  rw [memSomeBr_eq, flag_or_bne]
+  obtain ⟨nd, k, bl⟩ := s
+  simp only [Straight.toNoun] at hk3 ⊢
+  generalize HoonMap.toNoun Blob.toNoun bl = blN
+  simp only [hb] at hputm ⊢
+  generalize mapN (Treap.put mN b (holdS np)) = outN at *
+  generalize mapN mN = mlN at *
+  unfold memS3 memSubj memCtxN memSomeL
+  cases mv
+  · by_cases h1 : np.toNoun = nd.toNoun
+    · have h1' : (np.toNoun = nd.toNoun) = True := eq_true h1
+      by_cases h2 : np.toNoun = shape.toNoun
+      · have h2' : (np.toNoun = shape.toNoun) = True := eq_true h2
+        rw [h2] at hputm
+        simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.put.arm_at, put_arm, hputm, hk1, hk2, hk3,
+          memFinishS_nil, memFinishS_some, flag, h1', h2']
+      · simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.put.arm_at, put_arm, hputm, hk1, hk2, hk3,
+          memFinishS_nil, memFinishS_some, flag, h1', h2]
+    · by_cases h2 : np.toNoun = shape.toNoun
+      · have h2' : (np.toNoun = shape.toNoun) = True := eq_true h2
+        rw [h2] at hputm
+        simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.put.arm_at, put_arm, hputm, hk1, hk2, hk3,
+          memFinishS_nil, memFinishS_some, flag, h1, h2']
+      · simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.put.arm_at, put_arm, hputm, hk1, hk2, hk3,
+          memFinishS_nil, memFinishS_some, flag, h1, h2]
+  · by_cases h2 : np.toNoun = shape.toNoun
+    · have h2' : (np.toNoun = shape.toNoun) = True := eq_true h2
+      rw [h2] at hputm
+      simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.put.arm_at, put_arm, hputm, hk1, hk2, hk3,
+        memFinishS_nil, memFinishS_some, flag, h2']
+    · simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.put.arm_at, put_arm, hputm, hk1, hk2, hk3,
+        memFinishS_nil, memFinishS_some, flag, h2]
+
 end Formalization.Link
 
 #print axioms Formalization.Link.memShapeBr_eq
@@ -260,3 +407,6 @@ end Formalization.Link
 #print axioms Formalization.Link.memFinishS_nil
 #print axioms Formalization.Link.memFinishS_some
 #print axioms Formalization.Link.memTailA_run
+#print axioms Formalization.Link.memChgW_run
+#print axioms Formalization.Link.memNoneS_run
+#print axioms Formalization.Link.memSomeS_run
