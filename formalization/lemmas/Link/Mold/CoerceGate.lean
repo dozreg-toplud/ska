@@ -27,7 +27,7 @@ instance keepsDrop_monoTryLoop (fail : Nat) (ned : Need) (r o : Nat) :
     KeepsDrop (monoTryLoop fail ned r o : CM (TreapMap Hoon.mugF) _) := by
   fun_induction monoTryLoop (Map := TreapMap Hoon.mugF) fail ned r o <;> keeps_drop
 
-instance keepsDrop_monoTryCall (ned : Need) (opt sub pes : Nat) :
+instance keepsDrop_monoTryCallH (ned : Need) (opt sub pes : Nat) :
     KeepsDrop (monoTryCall ned opt sub pes : CM (TreapMap Hoon.mugF) _) := by
   unfold monoTryCall; infer_instance
 
