@@ -1,5 +1,6 @@
 import lemmas.RunS.RunFrontVSite
 import lemmas.RunS.RunFrontVHalf
+import lemmas.RunS.RunFrontVColl
 import lemmas.RunS.RunVwSplit
 import lemmas.RunS.RunMedeWalk
 
