@@ -1291,3 +1291,6 @@ theorem fol_loop_step (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f
 
 end Compiler
 end Formalization
+
+#print axioms Formalization.Compiler.fol_loop_other
+#print axioms Formalization.Compiler.fol_loop_step
