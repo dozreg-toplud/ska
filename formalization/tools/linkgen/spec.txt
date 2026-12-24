@@ -131,7 +131,9 @@
 # `alts=[..]`: loop steps in the entry's own text (`{row:ARM}` = the formula of the row), for a library arm that takes
 # a gate and has no key yet (`biff_l2`).
 
-'s6/movable/$': dict(),
+'s6/movable/$': dict(imports=['lemmas.Link.Mold.Once']),      # the helpers of its induction, made once (tables Inter, Meet)
+'s8/safe-nomm/$': dict(imports=['lemmas.Link.Mold.Once']),       # the same (tables Safe, K16i); helper k2's entry (spec-k2.txt) is merged over this one
+'s8/safe-fol-fol/$': dict(imports=['lemmas.Link.Mold.Once']),
 's6/lay-join/$': dict(),
 's6/lay-slot/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)'],
                       pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)'],
@@ -195,7 +197,7 @@
 's6/meet-sure/$': dict(extra=['meetEnd']),
 's6/need-to-ordered/$': dict(model='needToOrd'),
 's6/msg-need-ord/$': dict(model='msgOrd', extra=['msgOne', 'msgNone', 'msgCap', 'consOrd']),
-'s6/msg-need-ord-fix-aware/$': dict(model='msgFix', extra=['fixEnd', 'consOrd']),
+'s6/msg-need-ord-fix-aware/$': dict(model='msgFix', extra=['fixEnd', 'consOrd'], imports=['lemmas.Link.Mold.Once']),
 's6/comp/$/need-has-none/$': dict(),
 's6/comp/$/uses-up/$': dict(),
 's6/comp/$/proxy/$': dict(door=True, recursive=False, inline=['re'], rename={'r': 'src'}, call='proxy src o', extra=['l2_cond_fold'],
