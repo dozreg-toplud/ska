@@ -1,6 +1,7 @@
 import lemmas.Link.RunSM
 import lemmas.RunS.RunKeepsDrop
 import lemmas.Run.DropDefs
+import lemmas.Link.Mono.DropMono
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -19,9 +20,7 @@ namespace Formalization.SkaModel.DK
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 
-theorem ok_monoTryLoop : Ok.ok (@Comp.monoTryLoop TM _) := by dk_rec Comp.monoTryLoop
-
-theorem ok_monoTryCall : Ok.ok (@Comp.monoTryCall TM _) := by dk_def Comp.monoTryCall
+-- `ok_monoTryLoop`, `ok_monoTryCall` (any map) are track MONO's, `lemmas/Link/Mono/DropMono.lean`
 
 theorem ok_monoBlocksRS : Ok.ok Total.monoBlocksRS := by dk_def Total.monoBlocksRS
 
