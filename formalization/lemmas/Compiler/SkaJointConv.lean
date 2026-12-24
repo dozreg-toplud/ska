@@ -308,3 +308,7 @@ end
 
 end Compiler
 end Formalization
+
+#print axioms Formalization.Compiler.analyze_iff
+#print axioms Formalization.Compiler.ska_run_iff
+#print axioms Formalization.Compiler.pass_loop_iff
