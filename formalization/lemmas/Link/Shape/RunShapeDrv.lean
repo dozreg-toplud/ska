@@ -115,7 +115,7 @@ theorem hrs_of {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (pend :
     (ml top run : Drv.Tbl NeedOrd) (V : Drv.Cache) :
     HRS T S x scN (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN topN bN
       ml top run V := by
-  intro P hW hleaf htie nm hsnd c hP rs h
+  intro P hW hleaf htie nm _ _ _ _ hsnd c hP rs h
   have hjet : ∀ b, (T.hot b).isSome = false := fun b => by rw [hhot]; rfl
   have hpure : ∀ b ∈ infoB nm, T.flag b = (codeTabOf j.flags L.code).pure b := by
     intro b hb
