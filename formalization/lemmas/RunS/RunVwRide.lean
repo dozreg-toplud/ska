@@ -613,6 +613,80 @@ theorem VwG.toHG {sa sb : GenSf TM} {t : Nat} {Eb : List (LazyEnt LS)} {tb : Nat
       (fun r hr => ⟨hX r hr, fun hm => by cases mem_sideRegs_nil.1 hm⟩)
       ⟨h0, SrcNS.of_noJmp hnj hso _, EntFar.nil _ _ _⟩
 
+/-! ## (ENT-FAR) of riders across a step that keeps the terminators of the old blocks (2026-12-24)
+
+The view reads the terminator of a block off the open code (`preViewN`: `renFin (unproxy cond) fin`, the text of
+`unpM`), whatever the entries in flight are.  So a way along jumps behind a step, from a block below the old
+`bo-gen`, is a way before it when every old block of the open code behind is an old block before with the same
+terminator (`GFrom.back`); and the bond of the call of a rider, an old block, reaches behind only what it
+reached before (`EntFar.back`): the target before, or no new block at all. -/
+
+/-- A block of the view is a block of the open code with the same terminator, and is not block 0. -/
+theorem viewE_unpM {ents : List (LazyEnt LS)} {s : GenSf TM} {k : Nat} {b : Blob}
+    (hb : viewE ents s k = some b) : k ≠ 0 ∧ ∃ bu, HoonMap.get (unpM s.g) k = some bu ∧ bu.fin = b.fin := by
+  unfold viewE noZero at hb
+  by_cases hk : k = 0
+  · rw [if_pos hk] at hb; cases hb
+  · rw [if_neg hk] at hb
+    unfold preViewN at hb
+    rw [if_neg hk] at hb
+    obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.1 hb
+    exact ⟨hk, renBlob (unproxy s.g.cond) b0, by rw [get_unpM, hb0]; rfl, rfl⟩
+
+/-- A block of the open code other than block 0 is a block of the view with the same terminator. -/
+theorem viewE_of_unpM {ents : List (LazyEnt LS)} {s : GenSf TM} {k : Nat} {bu : Blob} (hk : k ≠ 0)
+    (hb : HoonMap.get (unpM s.g) k = some bu) : ∃ b, viewE ents s k = some b ∧ b.fin = bu.fin := by
+  rw [get_unpM] at hb
+  obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.1 hb
+  cases hv : viewE ents s k with
+  | none =>
+    exfalso
+    unfold viewE noZero at hv
+    rw [if_neg hk] at hv
+    unfold preViewN at hv
+    rw [if_neg hk, hb0] at hv
+    cases hv
+  | some b =>
+    obtain ⟨_, bu', h1, h2⟩ := viewE_unpM hv
+    rw [get_unpM, hb0] at h1
+    have h1' : renBlob (unproxy s.g.cond) b0 = bu' := Option.some.inj h1
+    exact ⟨b, rfl, by rw [← h2, ← h1']⟩
+
+/-- **A way along jumps behind a step is a way before it**, from a block below the old `bo-gen`, when every old
+block of the open code behind is a block before with the same terminator. -/
+theorem GFrom.back {ents ents' : List (LazyEnt LS)} {s s' : GenSf TM} (hok : StOK s)
+    (hfin : ∀ x b', x < s.g.bo → HoonMap.get (unpM s'.g) x = some b' →
+      ∃ b, HoonMap.get (unpM s.g) x = some b ∧ b.fin = b'.fin)
+    {c t : Nat} (h : GFrom (viewE ents' s') c t) (hc : c < s.g.bo) : GFrom (viewE ents s) c t := by
+  induction h with
+  | refl x => exact GFrom.refl x
+  | step hb hj _ ih =>
+    obtain ⟨hx0, bu', hbu', hf'⟩ := viewE_unpM hb
+    obtain ⟨bu, hbu, hf⟩ := hfin _ bu' hc hbu'
+    obtain ⟨b2, hb2, hf2⟩ := viewE_of_unpM (ents := ents) hx0 hbu
+    have hj2 := hj
+    rw [← hf', ← hf, ← hf2] at hj2
+    obtain ⟨b0, hb0, hjj⟩ := viewE_viewOf ents s hb2
+    exact GFrom.step hb2 hj2 (ih ((hok.lab _ b0 hb0).2 _ (hjj _ hj2)))
+
+/-- **(ENT-FAR) of riders behind a step that keeps the terminators of the old blocks**: the soft labels of the
+riders name the calls that they named; the target behind is the target before, or a new block. -/
+theorem EntFar.back {ents ents' : List (LazyEnt LS)} {s s' : GenSf TM} {R : List (LazyEnt LS)} {t t' : Nat}
+    (hok : StOK s)
+    (hfin : ∀ x b', x < s.g.bo → HoonMap.get (unpM s'.g) x = some b' →
+      ∃ b, HoonMap.get (unpM s.g) x = some b ∧ b.fin = b'.fin)
+    (hsp : ∀ e ∈ R, ∀ p, HoonMap.get s'.sofp e.o = some p → HoonMap.get s.sofp e.o = some p)
+    (ht : t' = t ∨ s.g.bo ≤ t') (h : EntFar (viewE ents s) s R t) : EntFar (viewE ents' s') s' R t' := by
+  intro e he p hp hg
+  have hp5 := hsp e he p hp
+  obtain ⟨c, hc⟩ := Option.isSome_iff_exists.1 (hok.sofp _ p hp5)
+  have hlt : p.o < s.g.bo := hok.key_lt hc
+  have g5 : GFrom (viewE ents s) p.o t' := GFrom.back hok hfin hg hlt
+  rcases ht with rfl | hge
+  · exact h e he p hp5 g5
+  · have := viewE_from_lt hok.lab g5 hlt
+    omega
+
 /-- **`+emit` of one block whose jumps pass no argument, from a flat side**: the targets of the block are heads
 of the side before; every register that the block reads before it defines it is of `sr`. -/
 theorem VwHG.emit {s1 s0 : GenSf TM} {b : Blob} {H sr : List Nat}
@@ -674,5 +748,7 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.VwG.pairTail
 #print axioms Formalization.SkaModel.Total.VwHG.toF
 #print axioms Formalization.SkaModel.Total.VwG.toHG
+#print axioms Formalization.SkaModel.Total.GFrom.back
+#print axioms Formalization.SkaModel.Total.EntFar.back
 #print axioms Formalization.SkaModel.Total.VwHG.emit
 #print axioms Formalization.SkaModel.Total.VwHG.then
