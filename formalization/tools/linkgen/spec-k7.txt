@@ -16,7 +16,7 @@
          'have h_gas := fun (w : List Nat) (m : TreapMap Hoon.mugF (List Nat)) (gul : Noun) (tr : Trace) => gasBy_l2 lib (listNoun A) m [(tos.1, w), (tos.2, w)] gul tr']),
 # `+have` of `+eval-finalized` (Hoon 2027): `?<  =(0 axe)`, then the trap; the trap's model `haveAx` returns at axe 0
 # where the Nock does not (a cell sock at axe 0 reaches `+cap`): `h0`, supplied by the gate's assertion (Hoon 2030)
-'s8/eval-finalized/$/^0/have/$/^0/$': dict(model='PokeF.haveAx', call='PokeF.haveAx sock axe', imports=['lemmas.Ska.EvalFin'],
+'s8/eval-finalized/$/^0/have/$/^0/$': dict(model='PokeF.haveAx', call='PokeF.haveAx sock axe', imports=['lemmas.Ska.EvalFin', 'lemmas.Link.Mold.OnceHave'],
     extra=['So.hed', 'So.tel'],
     pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
          'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],

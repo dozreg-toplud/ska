@@ -144,7 +144,7 @@
     imports=['lemmas.Link.Mold.CoerceSure'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 's6/comp/$/coerce-lazy/$': dict(door=True, model='coerceLazyLS', call='coerceLazyLS ned less o laz', partial=True, recursive=False,
-    imports=['lemmas.Link.Mold.CoerceSure'],
+    imports=['lemmas.Link.Mold.CoerceSure', 'lemmas.Link.Mold.OnceNommG'],
     open='intro r he gul tr; rw [coerceLazyLS_eq, Option.bind_eq_some_iff] at he; obtain ⟨p1, h1, h2⟩ := he; have hd1 := (coerceLazyS_drop (fun u => inferInstance) h1).trans hrun',
     # (the bunt `*lazy-ent` of the roll gate's sample first, as spec-k13.txt)
     alts=['(l2_rw («s7/lazy-ent».l2 lib) (first | rfl | den_fit!))', '(l2_rw (roll_l2 lib (pn := lazyEntNoun) (toN := fun p : Unit × GenSf (Compiler.TreapMap Hoon.mugF) => genNoun p.2.g (C cache (C (HoonMap.toNoun softCallNoun p.2.soft) (C (HoonMap.toNoun softPartNoun p.2.sofp) sofs)))) '
