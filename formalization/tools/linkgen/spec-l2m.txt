@@ -721,3 +721,15 @@
               subj='C {fol} (C {ces} {ctx})'),
     imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.Lib.Lists', 'lemmas.Link.Lib.SetOps'],
     hyps=['(hl2 : slot? 67108863 ctx = some Pill.layer2)', '(hl1 : slot? 134217727 ctx = some Pill.layer1)']),
+# `^7`, `tree`: the gate recurses by `$` on its own sample; the model is the driver's `stree` AS IT STANDS (fuel `n`).
+# Its lists stay folded (molds `sw-cases`, `sw-ids`); a block `[~ body fin]` is put by `putBlobNil_l2`
+'s5/switch-chains/$/^7/$': dict(model='SkaModel.TotOpt.Opt.stree', partial=True,
+    call='SkaModel.TotOpt.Opt.stree (Map := TreapMap Hoon.mugF) d mis n cas ids out',
+    binders='(d mis n : Nat) (cas : List SkaModel.TotOpt.Opt.SCase) (ids : List Nat) (out : TreapMap Hoon.mugF Blob)',
+    trap=dict(of='s5/switch-chains/$', name='tree', res='[body=(list pole) fin=termin-out ids=sw-ids out=(map @uwoo blob-out)]',
+              vars=[('cas', 'sw-cases'), ('d', '@uvre'), ('mis', '@uwoo'), ('ids', 'sw-ids'), ('out', '(map @uwoo blob-out)')],
+              subj='C {fol} (C (C {cas} (C {d} (C {mis} (C {ids} {out})))) {ctx})'),
+    extra=['Pole.toNoun_imm', 'Tag.imm'],
+    alts=['(l2_rw (putBlobNil_l2 lib) (first | rfl | with_reducible rfl | blob_fin))'],
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.Mold.SwitchMold', 'lemmas.Link.Lib.Lists', 'lemmas.Link.Lib.Bits'],
+    hyps=['(hl2 : slot? 134217727 ctx = some Pill.layer2)', '(hl1 : slot? 268435455 ctx = some Pill.layer1)']),

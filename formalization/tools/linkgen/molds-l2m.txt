@@ -42,3 +42,9 @@
 'sw-test': dict(type='SkaModel.TotOpt.Opt.STest', enc='(swTestN {})', simp=['swTestN'], imports=['lemmas.Link.Mold.SwitchMold']),
 'sw-plain': dict(type='SkaModel.TotOpt.Opt.SPlain', enc='(swPlainN {})', simp=['swPlainN'], imports=['lemmas.Link.Mold.SwitchMold']),
 'sw-case': dict(type='SkaModel.TotOpt.Opt.SCase', enc='(swCaseN {})', simp=['swCaseN'], imports=['lemmas.Link.Mold.SwitchMold']),
+# lists that the run keeps FOLDED (lemmas/Link/Mold/SwitchMold.lean, `listNounF_*`): `tree` hands its lists to `+lent`,
+# `+scag`, `+slag`, whose links are stated on `listNoun f l`; the derived mold of a list would open them all
+'sw-cases': dict(type='List SkaModel.TotOpt.Opt.SCase', enc='(listNoun swCaseN {})', simp=['listNounF_slot', 'listNounF_wut_cons', 'listNounF_wut_nil', 'listNounF_nil', 'listNounF_one', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any', 'swCaseN'], imports=['lemmas.Link.Mold.SwitchMold', 'lemmas.Link.Mold.PoleList']),
+'sw-ids': dict(type='List Nat', enc='(listNoun A {})', simp=['listNounF_slot', 'listNounF_wut_cons', 'listNounF_wut_nil', 'listNounF_nil', 'listNounF_one', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any'], imports=['lemmas.Link.Mold.SwitchMold', 'lemmas.Link.Mold.PoleList']),
+# `termin-out` (`termin` with `%lti`): the model has one type for both, `Termin`; helper k8's equations of `termin`
+'termin-out': dict(type='Termin', enc='{}.toNoun', simp=['Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk'], imports=['lemmas.Link.Mold.Op', 'lemmas.Link.Mold.Jmp']),
