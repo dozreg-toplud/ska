@@ -119,3 +119,13 @@
           '(l2_rw («s5/trim-trace-hints/$/^1/$/^3».l2 lib _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) (first | assumption | rfl | den_fit! | den_door! | den_fit | (simp [nock_exec, *]; done) | (intro out1 uns1 r1 h1 gul1 tr1; (l2_rec (first | assumption | rfl)); rfl)))'],
     imports=['lemmas.Link.Mold.TrimTrace', 'lemmas.Link.Mold.TrimRule'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hl1 : slot? 262143 ctx = some Pill.layer1)']),
+# the gate (Hoon 9263): linked on the twin `trimGuardT` itself, in the text of `h_tri` of lemmas/Link/Gate/OptNock.lean
+'s5/trim-trace-hints/$': dict(model='trimGuardT', partial=True, recursive=False,
+    open='intro r he gul tr; rw [trimGuardT_C] at he; obtain ⟨uns, hw, rfl⟩ := Option.map_eq_some_iff.1 he; clear he',
+    extra=['stkInit_l2', 'HoonMap.toNoun_empty', 'flag'],
+    alts=['(l2_rw («s5/trim-trace-hints/$/^1».l2 lib Ana.Treap.empty HoonMap.empty blocks topo rev) (first | assumption | rfl | exact kset_empty.symm | exact (HoonMap.toNoun_empty _).symm | den_fit! | den_door! | den_fit | (simp [nock_exec, *]; done)))',
+          '(l2_rw (repByK_l2 lib Blob.toNoun Ana.Treap.setNoun (fun (k : Nat) (s : KSet) => some (openedStepT blocks k s)) (fun _ => True) (hr := openedT_rep blocks)) (first | rfl | trivial | exact kset_empty.symm | (intro _ _ _ _ _; trivial) | (intro k v hk s s2 hi h gul1 tr1; cases h; rw [openedStepT_get hk]; exact «s5/trim-trace-hints/$/^2».l2 lib v s hl2 (by den_fit!) (by den_fit!) (by den_fit!) _ _ (by den_fit!) rfl rfl gul1 tr1)))',
+          '(l2_rw («s5/trim-trace-hints/$/^4».l2 lib (HoonMap.put HoonMap.empty 0 []) blocks topo (openedT blocks) uns) (first | assumption | rfl | den_fit! | den_door! | den_fit | (simp [nock_exec, *]; done) | (intro g body sb stop sstk sgs gul1 tr1; rw [← framesC_eq]; exact «s5/trim-trace-hints/$/^4/$/^0».l2 lib g body (openedT blocks) uns hl2 (by simp [nock_exec, *]) (by den_fit!) (by den_fit!) (by den_fit!) (by den_fit!) (by den_fit!) _ _ _ _ (by den_fit!) rfl rfl rfl rfl gul1 tr1)))',
+          '(change minkR lib gul tr (C Pill.by.run.battery _) Pill.by.run.battery = _; l2_rw (runBy_l2 lib Blob.toNoun Blob.toNoun (trimBlobT uns (openedT blocks)) (u := trimRunT blocks uns (openedT blocks)) (hu := trimRunT_get blocks uns (openedT blocks))) (first | rfl | (intro k v hk gul1 tr1; exact «s5/trim-trace-hints/$/^5».l2 lib v (openedT blocks) uns hl2 (by simp [nock_exec, *]) (by den_fit!) (by den_fit!) (by den_fit!) (by den_fit!) (by den_fit!) _ _ _ (by den_fit!) rfl rfl rfl gul1 tr1)))'],
+    imports=['lemmas.Link.Mold.TrimGate'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hl1 : slot? 262143 ctx = some Pill.layer1)']),
