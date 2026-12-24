@@ -235,6 +235,9 @@ section sets
 
 variable {S : Type} [HoonSet S]
 
+/-- The comparison handed to `+sort` in `cases` (bell `^6/^0/^0`): `|=([a=[c=@ *] b=[c=@ *]] (lth c.a c.b))`. -/
+def caseLtC (a b : SCase) : Bool := decide (a.c < b.c)
+
 /-- The trap of `cases`: `saw` a set; at the end the `+sort` by the constants. -/
 def casesLoopC : List SCase → S → List SCase → List SCase
   | [], _, acc => qsortT (fun a b => decide (a.c < b.c)) acc
@@ -476,6 +479,9 @@ theorem switchWalkC_eq (bl : BlM) (rev : RevM) (fuel : Nat) : ∀ (topo : List N
 end sets
 
 /-! ## `nex` and the gate -/
+
+/-- The step of the roll of `nex` (bell `^8`): `|=([o=@uwoo m=@uwoo] ?:((gte o m) +(o) m))`. -/
+def nexStepC (m o : Nat) : Nat := if o ≥ m then o + 1 else m
 
 /-- The roll of `nex` over a list of labels: `|=([o=@uwoo m=@uwoo] ?:((gte o m) `@uwoo`+(o) m))`. -/
 def nexRollC (keys : List Nat) : Nat := keys.foldl (fun m o => if o ≥ m then o + 1 else m) 0
