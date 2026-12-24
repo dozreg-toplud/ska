@@ -1,5 +1,7 @@
 import lemmas.RunS.RunMono
 import lemmas.RunS.RunCallN
+import lemmas.RunS.RunCallVw
+import lemmas.RunS.RunVwTry
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -786,6 +788,25 @@ theorem monoMid_ext {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1) {out
   · rcases DL with ⟨e, _⟩ | ⟨_, _, hb⟩
     · rw [e, XL.frame _ (by rw [e2bo]; omega), hbO]; exact ⟨_, rfl, rfl⟩
     · exact hb
+
+/-- **The view across the blocks of the call at `mono` `&`** ((TRY-N), track VL, 2026-12-24): the three view
+clauses between the side `([], out, [pro])` before, read from the state with `re-gen` set back to any `R` not above,
+and the side `([], o, [sub-pes])` behind the blocks `merge`, `opt`, `pes` and the loop of `+mono-try-call`.  By
+`Total.tryN_vw` (`RunVwTry.lean`) on the blocks of `monoMid_cases`; no scaffold. -/
+theorem mono_mid_vw {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1) {out pro : Nat} (hout : out < s1.g.bo)
+    (hpro : pro < s1.g.re) (hpc : HoonMap.get s1.g.cond pro = none)
+    {bl : Bell} {plO : Nat → Pole} {plP : Nat → Nat → Pole} {subNed : Need} {mdO : Bool}
+    (hplO : ∀ d, CallOp (plO d) bl (flattenNeed subNed) d mdO) (hplP : ∀ s d, CallOp (plP s d) bl [s] d true)
+    (hsr : ∀ r ∈ flattenNeed subNed, r < s1.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
+    {subPes o : Nat} (h : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3))
+    {R : Nat} (hR : R ≤ s1.g.re) :
+    Total.VwG (rew s1 R) s3 [] out [pro] [] o [subPes] := by
+  obtain ⟨_, _, _, _, _, _, _, NJ3, _⟩ := monoMid_ext hok hsn0 hout hpro hpc hplO hplP hsr hsc h
+  obtain ⟨rfl, X2, hlt, hbM, hbO, hbP⟩ := monoMid_cases hok hsn0 hout hpro hpc hplO hplP hsr hsc h
+  exact (Total.tryN_vw hok hsn0 hout hpro X2 rfl rfl hsr hsc hlt hbM hbO hbP
+    (callOp_dstV (hplO _)) (fun x hx => callOp_reads (hplO _) x hx)
+    (callOp_dstV (hplP _ _)) (fun x hx => List.mem_singleton.1 (callOp_reads (hplP _ _) x hx)) NJ3).rewBase
+    rfl rfl rfl rfl rfl hR
 
 /-- The blocks `merge`, `opt` and `pes` define new registers and the register of the product (run 47). -/
 theorem monoS2_defsIn {plO : Nat → Pole} {plP : Nat → Nat → Pole} (s1 : GenSf TM) (out pro : Nat) {bl : Bell}
@@ -1993,6 +2014,27 @@ theorem monoTail_ext {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b 
     · rw [e, XL.frame _ (by rw [e2bo]; omega), hbO]; exact ⟨_, rfl, rfl⟩
     · exact hb
 
+/-- **The view across the tail blocks of the call at `mono` `&`** ((TRY-F), track VL, 2026-12-24): the three
+view clauses from the flat side with no head to the side `([], o, [sub-pes])` behind the blocks `opt`, `pes` (two
+jump ops) and the loop of `+mono-try-call`.  By `Total.tryF_vw` (`RunVwTry.lean`) on the blocks of
+`monoTail_cases`; no scaffold. -/
+theorem mono_tail_vw {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Noun}
+    {subNed : Need} (hsr : ∀ r ∈ flattenNeed subNed, r < s0.g.re)
+    (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none)
+    {subPes o : Nat} (h : liftS (monoTailG b rin subNed) s0 = some ((subPes, o), s3)) :
+    Total.VwHG s0 s3 [] [] o [subPes] := by
+  obtain ⟨_, _, _, _, _, _, _, NJ3, _⟩ := monoTail_ext hok hsn0 hsr hsc h
+  obtain ⟨rfl, X2, hlt, hbO, hbP⟩ := monoTail_cases hok hsn0 hsr hsc h
+  exact Total.tryF_vw hok hsn0 X2 rfl rfl hsr hsc hlt hbO hbP
+    (by rcases jumpOpR_cases b rin (flattenNeed subNed) with e | ⟨n, e⟩ <;> rw [e] <;> rfl)
+    (fun x hx => by
+      rcases jumpOpR_cases b rin (flattenNeed subNed) with e | ⟨n, e⟩ <;> rw [e] at hx <;> exact hx)
+    (by rcases jumpOpR_some_cases b rin s0.g.re (flattenNeed subNed) with e | ⟨n, e⟩ <;> rw [e] <;> rfl)
+    (fun x hx => by
+      rcases jumpOpR_some_cases b rin s0.g.re (flattenNeed subNed) with e | ⟨n, e⟩ <;> rw [e] at hx <;>
+        exact List.mem_singleton.1 hx)
+    NJ3
+
 /-- **(BLK-SHAPE) across the tail blocks at `mono` `&`**: the two blocks of the jump, then `+mono-try-call`. -/
 theorem monoTail_shape {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Noun}
     {subNed : Need} (hsr : ∀ r ∈ flattenNeed subNed, r < s0.g.re)
@@ -2152,7 +2194,7 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
       exact h4
     · rw [if_neg hs] at h4 ⊢
       exact h4
-  obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail (gul := gul) env code PreOK.none hE (fun g r => liftS (rp g r))
+  obtain ⟨VT, hpb, PP, gb, RUN⟩ := direct_tail_core (gul := gul) env code PreOK.none hE (fun g r => liftS (rp g r))
     (fun g r => liftS (rq g r)) p q hp hq region
     (s1 := sa) (fun o h => unpM_lt hok h) X hp3 (thA := jmp0 callBlock) rfl
     hbo (hp3 callBlock) CM (surP := lazyReg subPes)
@@ -2185,7 +2227,15 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (fun x ep hx _ hep _ hq =>
       monoTail_quiet hok0 hps hsr hsc hcb x ep (Nat.lt_of_lt_of_le hx hM)
         (fun hk => by have h1 := (hreg x hk).1; have h2 : x < sa.g.re := hx; omega) hep
-        (Quiet.reSet.1 hq)) (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim)) (fun hT => hT.f _ _ _ _), ?_, gb⟩
+        (Quiet.reSet.1 hq)) (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim))
+    -- the flat view: the blocks `opt`, `pes` and the loop of `+mono-try-call`, from no head (`mono_tail_vw`), then
+    -- the view of the tail
+    (fun hT => Total.VwHG.toF
+      (((mono_tail_vw hok0 hps hsr hsc hcb).base (sa := sa) rfl rfl rfl rfl rfl hM).then (VT hT)
+        X3.bo_le (Nat.le_trans hM X3.re_le) (fun q hq => by cases hq)
+        (fun r hr => by
+          rw [List.mem_singleton.1 (Total.mem_sideRegs_nil.1 hr)]
+          exact hM))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl
