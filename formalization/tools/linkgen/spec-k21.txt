@@ -97,7 +97,7 @@
           '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^1».l2 lib ua (Need.both _ _ _)) (first | assumption | den_fit | rfl))',
           '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^1».l2 lib ua (Need.pair _ _)) (first | assumption | den_fit | rfl))',
           '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^1».l2 lib ua (Need.lax _ _ _ _)) (first | assumption | den_fit | rfl))'],
-    disch='first | omega | assumption | exact h_up _ rfl | exact upOk_none | (apply upOk_mk; decide) | (apply upOk_down <;> (first | assumption | decide | exact upOk_none | (apply upOk_mk; decide))) | (exact Nat.pos_iff_ne_zero.mp (Hoon.pegF_pos _ (by omega) _ (by decide)))',
+    disch='first | omega | assumption | exact Nat.one_ne_zero | exact h_up _ rfl | exact upOk_none | (apply upOk_mk; decide) | (apply upOk_down <;> (first | assumption | decide | exact upOk_none | (apply upOk_mk; decide))) | (exact Nat.pos_iff_ne_zero.mp (Hoon.pegF_pos _ (by omega) _ (by decide)))',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_up : UpOk up)', '(hx0 : x ≠ 0)']),
 's6/comp/$/coerce-sure/$/^1/$@s': dict(row='s6/comp/$/coerce-sure/$/^1/$', door=True, model='sureLoopS', call='sureLoopS (Map := TreapMap Hoon.mugF) o blk (some sp) up x ned tgt', partial=True, keeps=True, again=True,
     trap=dict(of='s6/comp/$/coerce-sure/$', name='sureloops',
