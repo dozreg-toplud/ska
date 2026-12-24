@@ -120,10 +120,6 @@ theorem col_run (g : Gen (TreapMap mugF)) (cN sfN spN scN lsN jhN mlN bN : Noun)
   exact nock_of_minkR (Gen.Inter.«s6/comp/$/collapse-shape».l2 rpLib g
     (col_den g cN sfN spN scN lsN jhN mlN bN hrun) nex less hrun (pay_l2 scN lsN jhN mlN bN)
     (pay_l1 scN lsN jhN mlN bN)
-    (fun ord g' g2 nd gul tr hd he => by
-      rw [allocFol_eq]
-      exact Gen.Alloc.«s6/comp/$/need-ord-alloc-regs».l2 rpLib g'
-        (alloc_den g' _ scN lsN jhN mlN bN hd) ord hd (nd, g2) he gul tr)
     r h (A 0) [])
 
 /-- **`+add-ops` on the door of `member`** (`ha` of `memDone_drvK`). -/

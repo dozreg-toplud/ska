@@ -39,6 +39,15 @@ draft is refuted by a hand-built value (`S/mono/REFUTE-HT2U.md`, try 1; the mode
 `(~(got by code) b)` (Hoon 4606, 1950; by reading).  `SndD` says nothing of the bell of a `%mean`.  At the code
 nomm of a bell of the table the bell of every `%mean` has code (`scan_closed`), and `+mean-konst` returns on it
 (`Total.konstOf_ret`), `+sound` returns (`sndD_unary`), and no callee is `%void` (`TabOK.less`).
+
+THE LEAF IS TAKEN AT THE DIRECT CALLEES OF THE CODE NOMM ONLY (`k ∈ infoB nm`; second draft, 2026-12-24).  The
+first draft took the leaf at every bell `k` to which the driving cache gives a need, as `HT2` does.  That leaf
+cannot be paid at this door: the driving cache of the walk is the plan's cache, which holds straights of bells
+that the walk never asks (the bell of a `%mean`, bells of other classes), and a compile on demand of such a bell
+is no step of TOT's `DemU` (its clause (U3): every ask is a bell of `asksU`).  No cut of the driving cache to the
+asks helps, since no theorem says that the model's walk returns under the cut (only `unaryDone_le`, upward).  At
+`mono` `&` the Hoon calls `+callee-need` at one place, the direct call of a `%2` with no cell key (4004); the
+`%mean` branch rewrites to a `%11` with no constant (4310) and takes `[%none ~]` with one (4314).  By reading.
 -/
 
 set_option linter.unusedSectionVars false
@@ -84,8 +93,11 @@ def HT2U (T : Drv.Tab) (S : Bell → List Bell × List Bell) (func : Bell) (scN 
     (ml : Drv.Tbl NeedOrd) (V : Drv.Cache) : Prop :=
   ∀ (P : CacheX → Prop),
     RunLawsM (CacheLe []) P (cacheOf : CacheX → Drv.Cache) (fun C => Drv.envOf T (S func).1 ml [] C) V →
-    -- the leaf `hcn`: the Nock of `+callee-need` at the door, at a callee that the driving cache gives a need
-    (∀ (k : Bell) (g1 : GenSf TM) (c1 : CacheX) (nd : NeedOrd), g1.g.drop = false → P c1 →
+    -- the nomm is the code nomm of `func` (Hoon 3439), NOT any nomm: see the note above
+    ∀ (nm : Nomm), T.code func = some nm →
+    -- the leaf `hcn`: the Nock of `+callee-need` at the door, at a DIRECT CALLEE of the code nomm that the driving
+    -- cache gives a need (at `mono` `&` the walk asks nowhere else: Hoon 4004; the `%mean` branch does not, 4310)
+    (∀ (k : Bell) (g1 : GenSf TM) (c1 : CacheX) (nd : NeedOrd), k ∈ infoB nm → g1.g.drop = false → P c1 →
       (Drv.envOf T (S func).1 ml [] V).need k = some nd →
       ArmGrow (RU T S func) P (cacheOf : CacheX → Drv.Cache) BU
         (readM fun e => (Drv.envOf T (S func).1 ml [] e).need k) g1 c1 (nd, g1)
@@ -93,8 +105,7 @@ def HT2U (T : Drv.Tab) (S : Bell → List Bell × List Bell) (func : Bell) (scN 
           minkR rpLib gul tr (C Gen.Cnd.fol1 (C k.toNoun
             (memDoorK (genSfNoun g1 (Frame.cacheNoun c1) (A 0)) scN lsN (A 0) mlN bN))) Gen.Cnd.fol1 =
             some (Tone.zero (C nd.toNoun (genSfNoun g1 (Frame.cacheNoun c') (A 0)))))) →
-    -- the nomm is the code nomm of `func` (Hoon 3439), NOT any nomm: see the note above
-    ∀ (nm : Nomm), T.code func = some nm → ∀ (c : CacheX), P c → ∀ rs,
+    ∀ (c : CacheX), P c → ∀ rs,
       liftS (runLCHR (S := LS) (Map := TM) (Drv.envOf T (S func).1 ml [] V) (sndOf T.code) true Option.none nm
         CGoalL.done []) (GenSf.ofGen gen0) = some rs →
       ArmGrow (RU T S func) P (cacheOf : CacheX → Drv.Cache) BU
