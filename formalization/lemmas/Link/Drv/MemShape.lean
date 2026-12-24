@@ -139,8 +139,124 @@ theorem memShapePre_run {outC : Noun} (must : Bool) (capeN datN folN keepN mlN t
     simp [nock_exec, eqCode_self, eqCode, hc1, hc2, hc3, hi1, hi2, hi3, hr1, hr2, hr3, hl1, hl2, hl3, hb1, hb2, hb3,
       hs1, hs2, hs3]
 
+/-! ## The tail outside `%done` -/
+
+/-- `[%none ~]` as the formula writes it is the noun of `NeedOrd.none`. -/
+theorem noneN_eq : (C (A 1701736302) (A 0) : Noun) = NeedOrd.none.toNoun := rfl
+
+/-- `!=` of two needs, as the Nock computes it on their nouns. -/
+theorem flag_bne_noun (a b : NeedOrd) : flag (a != b) = if a.toNoun = b.toNoun then A 1 else A 0 := by
+  by_cases h : a = b <;> simp [flag, h]
+
+/-- The straight that `finish` makes outside `%done`: `[need 0 ~]`. -/
+theorem holdS_noun (nd : NeedOrd) : Straight.toNoun (holdS nd) = C nd.toNoun (C (A 0) (A 0)) := by
+  show C nd.toNoun (C (A 0) (HoonMap.toNoun Blob.toNoun (HoonMap.empty : TM Blob))) = _
+  rw [HoonMap.toNoun_empty]
+
+/-- **`finish` outside `%done` at `~`** (Hoon 3594): `[need-new 0 ~]`. -/
+theorem memFinishS_nil (fb movedN surN' wasN nnewN resR gen2N nmN D0 rest : Noun) :
+    nock (C fb (C (A 0) (C movedN (C surN' (C wasN (C (C nnewN resR) (C gen2N (C nmN (C D0 (C (A 1) rest))))))))))
+      memFinishF = some (C nnewN (C (A 0) (A 0))) := by
+  unfold memFinishF
+  simp [nock_exec, eqCode_self, eqCode]
+
+/-- **`finish` outside `%done` at a pessimized shape** (Hoon 3594): `[u.pessimized 0 ~]`. -/
+theorem memFinishS_some (fb npN movedN surN' wasN nnewN resR gen2N nmN D0 rest : Noun) :
+    nock (C fb (C (C (A 0) npN) (C movedN (C surN' (C wasN (C (C nnewN resR) (C gen2N (C nmN (C D0 (C (A 1) rest))))))))))
+      memFinishF = some (C npN (C (A 0) (A 0))) := by
+  unfold memFinishF
+  simp [nock_exec, eqCode_self, eqCode]
+
+/-- The subject of `member` behind the record `res` and `gen`, outside `%done`. -/
+def memSubj (resN gen2N nmN D0 mb bN mdN keepN mlN topN cacheN ctx : Noun) : Noun :=
+  C resN (C gen2N (C nmN (C D0 (C (A 1) (C mb (C (C bN (C mdN (C keepN (C mlN (C topN cacheN))))) ctx))))))
+
+/-- **The tail of `member` outside `%done` up to the test of a previous entry** (Hoon 3562 to 3615): `was`, `.sur`
+as it is kept (`keptSur false keep`; `+meet-sure` at `keep` `&`), the write of `sure.cache` at `b`, `moved`, the
+gate `finish`, and the read of `map-local` at `b` (`sprevN`).  An equation of `Option Noun`. -/
+theorem memTailA_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
+    (b : Bell) (keep : Bool) (c2 : CacheX) (sur : NeedOrd)
+    (nnewN lazN nedFN bakN oN gen2N nmN D0 mb mdN mlN topN dn kd F sam sprevN : Noun)
+    {msA msF msS msC : Noun}
+    (hm1 : slot? 5596 outC = some msA) (hm2 : nock outC msA = some (C msF (C msS msC)))
+    (hm3 : ∀ w : NeedOrd, nock (C msF (C (C sur.toNoun w.toNoun) msC)) msF = some (meetSure sur w).toNoun)
+    (hgetm : nock (C by.get.battery (C b.toNoun (C by.battery (C mlN layer2)))) by.get.battery = some sprevN) :
+    nock (memSubj (C nnewN (C lazN (C nedFN (C bakN (C oN sur.toNoun))))) gen2N nmN D0 mb b.toNoun mdN (flag keep)
+        mlN topN (Frame.cacheNoun c2) (memCtxN dn kd F sam outC)) memTailF =
+      nock (C sprevN (C (C memFinishF (C (A 0)
+          (C (flag (keptSur false keep (Treap.get c2.rest.sure b) sur != (Treap.get c2.rest.sure b).getD NeedOrd.none))
+            (C (keptSur false keep (Treap.get c2.rest.sure b) sur).toNoun
+              (C (unitNoun NeedOrd.toNoun (Treap.get c2.rest.sure b))
+                (memSubj (C nnewN (C lazN (C nedFN (C bakN (C oN sur.toNoun))))) gen2N nmN D0 mb b.toNoun mdN
+                  (flag keep) mlN topN
+                  (Frame.cacheNoun (sureSet c2 b (keptSur false keep (Treap.get c2.rest.sure b) sur)))
+                  (memCtxN dn kd F sam outC)))))))
+          (C (flag (keptSur false keep (Treap.get c2.rest.sure b) sur != (Treap.get c2.rest.sure b).getD NeedOrd.none))
+            (C (keptSur false keep (Treap.get c2.rest.sure b) sur).toNoun
+              (C (unitNoun NeedOrd.toNoun (Treap.get c2.rest.sure b))
+                (memSubj (C nnewN (C lazN (C nedFN (C bakN (C oN sur.toNoun))))) gen2N nmN D0 mb b.toNoun mdN
+                  (flag keep) mlN topN
+                  (Frame.cacheNoun (sureSet c2 b (keptSur false keep (Treap.get c2.rest.sure b) sur)))
+                  (memCtxN dn kd F sam outC)))))))
+        (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C memNoneBr memSomeBr))) := by
+  have hget : nock (C by.get.battery (C b.toNoun (C by.battery (C (FinMap.toNoun NeedOrd.toNoun c2.rest.sure)
+      layer2)))) by.get.battery = some (unitNoun NeedOrd.toNoun (Treap.get c2.rest.sure b)) :=
+    nock_of_minkR (getByT_l2 rpLib NeedOrd.toNoun c2.rest.sure b (A 0) [])
+  have hput : ∀ v : NeedOrd, nock (C by.put.battery (C (C b.toNoun v.toNoun) (C by.battery
+      (C (FinMap.toNoun NeedOrd.toNoun c2.rest.sure) layer2)))) by.put.battery =
+      some (FinMap.toNoun NeedOrd.toNoun (Treap.put c2.rest.sure b v)) := fun v =>
+    nock_of_minkR (putByT_l2 rpLib NeedOrd.toNoun c2.rest.sure b v (A 0) [])
+  have hput1 := hput sur
+  rw [flag_bne_noun]
+  unfold memSubj memCtxN
+  simp only [Frame.cacheNoun, sureSet]
+  generalize hwas : Treap.get c2.rest.sure b = was at hget ⊢
+  generalize b.toNoun = bN at *
+  generalize FinMap.toNoun NeedOrd.toNoun c2.rest.sure = sureN at *
+  unfold memTailF
+  cases was with
+  | none =>
+    have hk : keptSur false keep (Option.none : Option NeedOrd) sur = sur := rfl
+    rw [hk]
+    simp only [Option.getD_none, ← noneN_eq]
+    by_cases hne : sur.toNoun = C (A 1701736302) (A 0)
+    · have hmv : (sur.toNoun = C (A 1701736302) (A 0)) = True := eq_true hne
+      cases keep <;>
+      simp [nock_exec, eqCode_self, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
+        put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, flag, hget, hput1, hgetm, hmv]
+    · cases keep <;>
+      simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
+        put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, flag, hget, hput1, hgetm, hne]
+  | some w =>
+    simp only [Option.getD_some]
+    cases keep with
+    | false =>
+      have hk : keptSur false false (some w) sur = sur := rfl
+      rw [hk]
+      by_cases hne : sur.toNoun = w.toNoun
+      · have hmv : (sur.toNoun = w.toNoun) = True := eq_true hne
+        simp [nock_exec, eqCode_self, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
+          put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, flag, hget, hput1, hgetm, hmv]
+      · simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
+          put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, flag, hget, hput1, hgetm, hne]
+    | true =>
+      have hk : keptSur false true (some w) sur = meetSure sur w := rfl
+      rw [hk]
+      have hms := hm3 w
+      have hputw := hput (meetSure sur w)
+      generalize meetSure sur w = ms at *
+      by_cases hne : ms.toNoun = w.toNoun
+      · have hmv : (ms.toNoun = w.toNoun) = True := eq_true hne
+        simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
+          put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, flag, hget, hputw, hgetm, hmv, hm1, hm2, hms]
+      · simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
+          put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, flag, hget, hputw, hgetm, hne, hm1, hm2, hms]
+
 end Formalization.Link
 
 #print axioms Formalization.Link.memShapeBr_eq
 #print axioms Formalization.Link.memSomeBr_eq
 #print axioms Formalization.Link.memShapePre_run
+#print axioms Formalization.Link.memFinishS_nil
+#print axioms Formalization.Link.memFinishS_some
+#print axioms Formalization.Link.memTailA_run
