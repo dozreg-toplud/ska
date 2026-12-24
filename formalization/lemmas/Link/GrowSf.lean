@@ -147,6 +147,56 @@ instance keepsDropS_softFrom {S : Type} [HoonSet S] [HoonMap Map] (axe : Nat) (l
   ⟨fun s r h => (Formalization.SkaModel.DK.ok_softFrom axe (by first | exact trivial | exact Formalization.SkaModel.DK.OkTriv.triv _)
     laz (by first | exact trivial | exact Formalization.SkaModel.DK.OkTriv.triv _)).keep s r.1 r.2 h⟩
 
+/-! ### The mode of `gen` through the arms that the cases of the trap of `+run` call (run twelve)
+
+For `l2_drops` / `l2_dropsS` at the state such an arm returned: `DK.ok_NAME` of lemmas/Run/DropDefs.lean in the form
+of the linking side, as `keepsDropS_softFrom` above.  The first six are helper k33's text (its `GrowSfK.lean`); a
+case of any track that meets "den_door: the context is not the door's core" behind one of these arms has the
+instance here.  An arm that takes runs as arguments (`sixNextLCS`, `callLS`) has none: its case states the mode of
+the runs it is given.  `softNew` has its instance in lemmas/Link/SfForm.lean. -/
+
+section Mode
+
+local macro "dk_triv" : term => `(by first | exact trivial | exact Formalization.SkaModel.DK.OkTriv.triv _ | exact fun _ _ => Formalization.SkaModel.DK.OkTriv.triv _ | exact fun _ _ _ _ => Formalization.SkaModel.DK.OkTriv.triv _)
+
+instance keepsDropS_kerfS {S : Type} [HoonSet S] [HoonMap Map] (nex : NextL S) :
+    KeepsDropS (kerfS nex : CMS Map (Nat × Nat)) :=
+  ⟨fun s r h => (Formalization.SkaModel.DK.ok_kerfS nex dk_triv).keep s r.1 r.2 h⟩
+
+instance keepsDropS_splitLS {S : Type} [HoonSet S] [HoonMap Map] (nex : NextL S) :
+    KeepsDropS (splitLS nex : CMS Map (Lazy S × Lazy S × Nat)) :=
+  ⟨fun s r h => (Formalization.SkaModel.DK.ok_splitLS nex dk_triv).keep s r.1 r.2 h⟩
+
+instance keepsDropS_intoLS {S : Type} [HoonSet S] [HoonMap Map] (nex : NextL S) (axe : Nat) :
+    KeepsDropS (intoLS nex axe : CMS Map (Lazy S × Lazy S × Nat)) :=
+  ⟨fun s r h => (Formalization.SkaModel.DK.ok_intoLS nex dk_triv axe dk_triv).keep s r.1 r.2 h⟩
+
+instance keepsDropS_copyLS {S : Type} [HoonSet S] [HoonMap Map] (first : NextL S) (second : Lazy S) :
+    KeepsDropS (copyLS first second : CMS Map (NextL S)) :=
+  ⟨fun s r h => (Formalization.SkaModel.DK.ok_copyLS first dk_triv second dk_triv).keep s r.1 r.2 h⟩
+
+instance keepsDrop_pastL {S : Type} [HoonSet S] [HoonMap Map] (cod : Bell → Option Bool) (nex : NextL S)
+    (nom : Nomm) (region : List Nat) : KeepsDrop (pastL cod nex nom region : CM Map (NextL S)) :=
+  ⟨fun g r h => (Formalization.SkaModel.DK.ok_pastL cod dk_triv nex dk_triv nom dk_triv region dk_triv).keep g r.1 r.2 h⟩
+
+instance keepsDrop_pastIfL {S : Type} [HoonSet S] [HoonMap Map] (snd : Nomm → NeedOrd → Bool) (nex : NextL S)
+    (nom : Nomm) (region : List Nat) : KeepsDrop (pastIfL snd nex nom region : CM Map (NextL S)) :=
+  ⟨fun g r h => (Formalization.SkaModel.DK.ok_pastIfL snd dk_triv nex dk_triv nom dk_triv region dk_triv).keep g r.1 r.2 h⟩
+
+instance keepsDropS_medeLS {S : Type} [HoonSet S] [HoonMap Map] (th : Jmp) (som : Noun) (laz : Lazy S) :
+    KeepsDropS (medeLS th som laz : CMS Map Nat) :=
+  ⟨fun s r h => (Formalization.SkaModel.DK.ok_medeLS th dk_triv som dk_triv laz dk_triv).keep s r.1 r.2 h⟩
+
+instance keepsDropS_collapseLazyAtomLS {S : Type} [HoonSet S] [HoonMap Map] (nex : NextL S) :
+    KeepsDropS (collapseLazyAtomLS nex : CMS Map (Option (Nat × Nat))) :=
+  ⟨fun s r h => (Formalization.SkaModel.DK.ok_collapseLazyAtomLS nex dk_triv).keep s r.1 r.2 h⟩
+
+instance keepsDropS_softBond {S : Type} [HoonSet S] [HoonMap Map] (nex : NextL S) (region : List Nat) :
+    KeepsDropS (softBond nex region : CMS Map (NextL S)) :=
+  ⟨fun s r h => (Formalization.SkaModel.DK.ok_softBond nex dk_triv region dk_triv).keep s r.1 r.2 h⟩
+
+end Mode
+
 /-- The bells of the `%mean`s of a nomm (every part, as `infoB` of lemmas/Total/ShapeRun.lean walks them): the
 premise `hmk` of the trap of `+run` says that `+mean-konst` returns on each. -/
 def meanB : Nomm → List Bell
@@ -171,3 +221,12 @@ end Formalization
 #print axioms Formalization.Link.liftS_some
 #print axioms Formalization.Link.keepsDrop_simpleNextL
 #print axioms Formalization.Link.keepsDropS_softFrom
+#print axioms Formalization.Link.keepsDropS_kerfS
+#print axioms Formalization.Link.keepsDropS_splitLS
+#print axioms Formalization.Link.keepsDropS_intoLS
+#print axioms Formalization.Link.keepsDropS_copyLS
+#print axioms Formalization.Link.keepsDrop_pastL
+#print axioms Formalization.Link.keepsDrop_pastIfL
+#print axioms Formalization.Link.keepsDropS_medeLS
+#print axioms Formalization.Link.keepsDropS_collapseLazyAtomLS
+#print axioms Formalization.Link.keepsDropS_softBond
