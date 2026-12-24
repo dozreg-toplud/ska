@@ -297,8 +297,10 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
   rw [enm] at hgot
   have hd1 : s1.g.drop = false := runModel_true_drop_gen0 _ _ nm nex s1 hrs
   have hk := kerf_run s1 (cacheNoun c2) (FinMap.setNoun q.1) (lsX s pend) (A 0) (mapN m) b.toNoun nex hd1 _ hkerf
+  have hd2 : s2.g.drop = false :=
+    ((Formalization.SkaModel.DK.ok_kerfS nex trivial).keep s1 _ s2 hkerf).trans hd1
   have ht := nock_of_minkR (P.t5 b q.1 (CReach.refl b) hkey b m s2.g
-    (softFrame s2.soft s2.sofp (cacheNoun c2) (A 0)) (Need.this sub) o sm hts (A 0) [])
+    (softFrame s2.soft s2.sofp (cacheNoun c2) (A 0)) (Need.this sub) o hd2 sm hts (A 0) [])
   have hr := nock_of_minkR (hnk2 (A 0) [])
   have hsN := nock_of_minkR (hnk1 (A 0) [])
   have fin := cuTrap_drvK b.toNoun (FinMap.setNoun q.1) (codeNoun s.jets.flags s.long.code)
