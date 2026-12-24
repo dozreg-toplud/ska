@@ -56,6 +56,21 @@ theorem upOk_down {up : Option (Nat × Nat × Nat)} (h : UpOk up) (a : Nat) (ha 
   obtain ⟨v, hv, rfl⟩ := hu
   exact Nat.pos_iff_ne_zero.mp (Hoon.pegF_pos _ (Nat.pos_iff_ne_zero.mpr (h v hv)) _ (Nat.pos_iff_ne_zero.mpr ha))
 
+/-- The test `askWhole`, by the two calls of `+uses-up` that the Hoon makes, in their order. -/
+theorem askWhole_true {sof : Option SoftPart} {h t tp tq : Need} (e : askWhole sof h t tp tq = true) :
+    ∃ p, sof = some p ∧ (usesUp h tp = true ∨ (usesUp h tp = false ∧ usesUp t tq = true)) := by
+  cases sof with
+  | none => simp [askWhole] at e
+  | some p =>
+    refine ⟨p, rfl, ?_⟩
+    cases h1 : usesUp h tp <;> simp_all [askWhole]
+
+theorem askWhole_false {sof : Option SoftPart} {h t tp tq : Need} (e : ¬ askWhole sof h t tp tq = true) :
+    sof = Option.none ∨ ∃ p, sof = some p ∧ usesUp h tp = false ∧ usesUp t tq = false := by
+  cases sof with
+  | none => exact Or.inl rfl
+  | some p => exact Or.inr ⟨p, rfl, by simpa [askWhole] using e⟩
+
 /-- A `CM` step in `CMS`, by its result. -/
 theorem liftS_step {α : Type} {m : CM (TreapMap Hoon.mugF) α} {s s' : GenSf (TreapMap Hoon.mugF)} {a : α} :
     liftS m s = some (a, s') ↔ ∃ g', m s.g = some (a, g') ∧ s' = ⟨g', s.soft, s.sofp⟩ := by

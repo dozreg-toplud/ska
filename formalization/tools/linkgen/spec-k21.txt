@@ -80,7 +80,10 @@
               res='gen',
               subj='C {fol} (C {x} (C {up} (C (C {tgt} lop0) (C opre (C {blk} (C {sof} (C {row:s6/comp/$/coerce-sure/$} (C (C {ned} (C {o} sl0)) {door}))))))))'),
     imports=['lemmas.Link.Mold.CoerceSure'], inline=['sureNoneS', 'crashS'],
-    extra=['xDown', 'askWhole', 'laxParts_fold'],
+    extra=['xDown', 'laxParts_fold'],
+    # the test of the two `%both` branches (`askWhole`) as facts about its two `+uses-up`, one case at a time
+    pre=['try have hask := askWhole_true ‹askWhole _ _ _ _ _ = true›', 'try have hask := askWhole_false ‹¬ askWhole _ _ _ _ _ = true›'],
+    alts=['(rcases ‹_ ∨ _› with hq | hq <;> (try l2_hyps))'],
     disch='first | omega | assumption | exact upOk_none | (apply upOk_mk; decide) | (apply upOk_down <;> (first | assumption | decide | exact upOk_none | (apply upOk_mk; decide))) | (exact Nat.pos_iff_ne_zero.mp (Hoon.pegF_pos _ (by omega) _ (by decide)))',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_up : UpOk up)', '(hx0 : x ≠ 0)']),
 # `+coerce-sure` (Hoon 6903): the model by its steps (`coerceLazyS_cases`), the soft label and the plain one apart
