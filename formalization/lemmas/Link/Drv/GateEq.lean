@@ -5,6 +5,8 @@ import lemmas.Link.Drv.MonoInst
 import lemmas.Link.Drv.BodyPill
 import lemmas.Link.Drv.ManyParts
 import lemmas.Link.Drv.ManySw
+import lemmas.Link.Drv.ManyFin
+import lemmas.Link.State.ColeRing
 
 /-!
 # `+compiled-mono` and `+compiled-nary` at the pill's core, against the poke's model (track DRV, run seven)
@@ -21,9 +23,9 @@ Track GATE's top `Link.Gate.fullTopC` takes the links of the two arms as the sta
 * **`naryBodyL_of : NaryPartsL → NaryBodyL`** and **`fullTopParts : Gate.SkaPokeL → MonoTrapL → NaryPartsL →
   Fast.OptCoreOK → Ska.Full`** (a corollary on a WORKING CUT, not the top: the top stays on `NaryBodyL`,
   `fullTopD`; see its doc line): `BodyLink` at the call from its open parts (`NaryParts`: the callee links T2 to T5
-  of `member`, the text `HRS` of the gate of `+run-shape`, and one of the three member steps of a class that is
-  not alone: the roll of `final &`, `FinStep` of `ManyParts.lean`), by `bodyLink_drv`; the `%may` step is
-  `manyMay_drv`, the step of the roll of a sweep is `manySw_drv` (`ManySw.lean`).  PAID between the two: T1 (`t1_drv`), the leaf, `ClassLaws` on the pill, the Nock's steps
+  of `member`, the text `HRS` of the gate of `+run-shape`, and `ring`: every value of `call.cole.jets` is the
+  noun of a ring), by `bodyLink_drv`; the three member steps of a class that is not alone are `manyMay_drv`,
+  `manySw_drv` (`ManySw.lean`) and `manyFin_drv` (`ManyFin.lean`, track DRF).  PAID between the two: T1 (`t1_drv`), the leaf, `ClassLaws` on the pill, the Nock's steps
   between the member steps, the body of a class alone up to T2 to T5, "a bell with code has flags" (`InvX.flags`)
   and "the root has code" (`nary_sides`: the model's arm returned a straight of `b` at a miss).
 
@@ -324,10 +326,13 @@ theorem nary_sides {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b
 `+scc-of` returned the class `scc` and wrote `sccs`, at the root `func`, under the cache `U` of the closing
 induction: the callee links T2 (the gate of `+run`, owner PIL), T3 (`+coerce-lazy`), T4 (`+soft-done`), T5
 (`+to-straight`) at the door of `member` of every class that the root reaches; the text `HRS` of the gate of
-`+run-shape` at the door of `member` of every such class (`rs`, `ShapeGate.lean`; owner helper k30); and of the
-three member steps of every such class that is not alone (`ManySteps`, this track) the one that no theorem pays:
-the roll of `final &` (`manyFin`, `FinStep`; track DRF).  The `%may` step and the step of the roll of a sweep are
-theorems from `rs` since run eight (`manyMay_drv`, `ManyParts.lean`; `manySw_drv`, `ManySw.lean`). -/
+`+run-shape` at the door of `member` of every such class (`rs`, `ShapeGate.lean`; owner helper k30); and the
+fact of the state that every value of `call.cole.jets` is the noun of a ring (`ring`: `ColeRing` of
+`lemmas/Link/State/ColeRing.lean`; owner track RING, which proves it as an invariant of the state).  The three
+member steps of every such class that is not alone (`ManySteps`) are THEOREMS since run eight: the `%may` step
+and the step of the roll of a sweep from `rs` (`manyMay_drv`, `ManyParts.lean`; `manySw_drv`, `ManySw.lean`), the
+step of the roll of `final &` from T2 to T5 and `ring` (`manyFin_drv`, `ManyFin.lean`, track DRF: `+coerce-soft`
+copies the ring of the bell into `%jsf`, the premise `h_ring` of its row). -/
 structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMap Bell Unit)) (pend : Noun)
     (func : Bell) (U : Drv.Cache) : Prop where
   t2 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc →
@@ -347,24 +352,7 @@ structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMa
     HRS (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (ordX sccFuelX s.long s.jets sccs scc) x
       (FinMap.setNoun sc) (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
       (A 0) (mapN mN) (FinMap.toNoun NeedOrd.toNoun topF) b.toNoun ml top run V
-  manyFin : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc →
-    x ∈ tapKeys sc → (ordX sccFuelX s.long s.jets sccs scc x).1 = tapKeys sc →
-    ¬ Drv.alone (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl)
-      (ordX sccFuelX s.long s.jets sccs scc x).1 = true →
-    ManyAt libP (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (ordX sccFuelX s.long s.jets sccs scc)
-      ((Treap.tap s.long.code).length + 1) sccs (cacheOf (wsccs s sccs).cache) U x
-      (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))) (A 0) drvK
-      (Gen.Drv.st.env Gen.Drv.«s6/comp/$/callee-compiled/$».row.f) (callsNoun s.long)
-      (den Gen.Drv.st Gen.Drv.callee_compiled_ctxK)
-      (InlJ (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) sccs)
-      (fun c V => FinStep (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl)
-        (ordX sccFuelX s.long s.jets sccs scc) ((Treap.tap s.long.code).length + 1) sccs
-        (cacheOf (wsccs s sccs).cache) U x
-        (classNF s.long (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) sc
-          (codeNoun s.jets.flags s.long.code) (jetsNoun s.jets pend) (A 0) drvK c.1
-          ((orderM (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (tapKeys sc)).getD []))
-        (manyW Gen.Drv.fol3 sc
-          (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))) (A 0) drvK c) c V)
+  ring : Formalization.SkaModel.Total.ColeRing s.jets.cole
 
 /-- **(OPEN, `+compile-scc`) the parts of `BodyLink` at the call of the gate**, under the hypotheses of
 `NaryBodyL`. -/
@@ -416,7 +404,8 @@ theorem naryBodyL_of (HP : NaryPartsL) : NaryBodyL := by
     (fun x sc hx hsc hmem hS1 hal => manySteps_of
       (manyMay_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.rs x sc hx hsc))
       (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.rs x sc hx hsc))
-      (P.manyFin x sc hx hsc hmem hS1 hal))
+      (manyFin_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.t2 x sc hx hsc)
+        (P.t3 x sc hx hsc) (P.t4 x sc hx hsc) (P.t5 x sc hx hsc) P.ring))
 
 /-! ## The top -/
 
