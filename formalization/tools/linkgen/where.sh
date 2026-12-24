@@ -22,6 +22,8 @@
 #                   a binder that occurs nowhere.
 #              `NOTE: the hypotheses of this goal CONTRADICT each other`: an impossible branch nothing closes.
 #              `FIRES here`: the round limit ended the loop.
+#   KERNEL ERROR   after the report: the kernel refused the theorem at its end (a comparison that `den_fit` left to
+#              it): with `den_lit (Eq.refl X)`, the template has the variable X where the bell knows a constant.
 # The goals themselves are in LOG (the lines up to the first `L2WHY`): read them with grep / cut -c1-300 (one goal
 # can be 200 lines).  WHYW=n: the width of the printed lines (default 400); WHYLINES=n: how many (default 150; all
 # of them are in LOG).  L2WHY=0: no report, the trace of before (`ALT k` per firing, `ROUND` per round).
@@ -39,3 +41,18 @@ else
   echo "fired: $(grep -o "ALT [0-9]*\|ROUND" "$LOG" | sort | uniq -c | tr '\n' ' ')"
 fi
 echo "goals left: $(grep -c '^⊢\|^ *⊢' "$LOG")    errors: $(grep -c ': error' "$LOG")"
+# (track PS, run three) AN ERROR THAT IS NO GOAL: the kernel refuses the theorem at its end although the script
+# closed every goal.  `den_fit` (the context of the arm's own run, of `l2_rec`, of a callee in the door) leaves
+# its comparisons to the kernel; `den_lit (Eq.refl X)` with `X` a variable of the subject template means: the bell
+# KNOWS A CONSTANT at that place of the subject and the template has a variable there.  It sat unread in every
+# log of the trap of `+inlined` (the sample of a gate built in the arm is the bunt of its mold).
+if grep -q '(kernel) application type mismatch' "$LOG"; then
+  echo "KERNEL ERROR (the theorem is refused at its end even when no goal is left):"
+  grep -A5 '(kernel) application type mismatch' "$LOG" | head -6 | cut -c1-"${WHYW:-400}" | sed 's/^/  /'
+  if grep -A1 '(kernel) application type mismatch' "$LOG" | grep -q 'den_lit (Eq.refl'; then
+    echo "  CAUSE: the subject template has a VARIABLE where the bell knows a CONSTANT (the name inside \`Eq.refl\`; the"
+    echo "  constant is \`st.env N\` of the last line).  Cure: write the constant: a variable of the trap fixed by"
+    echo "  \`fix={'name': 'value'}\` (one per atom: the template reads no literal), e.g. the sample of a gate built in"
+    echo "  the arm is the bunt of its mold."
+  fi
+fi
