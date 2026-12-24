@@ -112,7 +112,7 @@ the top of the file. -/
 def MeetVw (run : CM TM Unit) (o : Nat) (l t : Need) : Prop :=
   ∀ (g g' : Gen TM) (so : TM SoftCall) (sp : TM SoftPart), run g = some ((), g') → MPre o g l t →
     ∀ (tgt : Nat) (gS : List Nat) (e : LazyEnt LS), MSide ⟨g, so, sp⟩ tgt gS →
-      HoonMap.get sp o = none → Bare ⟨g, so, sp⟩ o → o ≠ 0 →
+      HoonMap.get sp o = none → Bare ⟨g, so, sp⟩ o →
       (∀ r ∈ flattenNeed l, r ∈ gS) → (∀ r ∈ flattenNeed t, r ∉ gS) → e.o = o → e.sure.ned = t →
       VwG ⟨g, so, sp⟩ ⟨g', so, sp⟩ [e] tgt gS [] tgt gS
 
@@ -267,7 +267,7 @@ theorem regroup_vw {s : GenSf TM} {tgt : Nat} {gS : List Nat} {e : LazyEnt LS} {
 
 /-- **Nothing asked** (`t = %none`): no step, and the entry has no register. -/
 theorem vw_none (o : Nat) (l : Need) : MeetVw (pure ()) o l Need.none := by
-  intro g g' so sp h pre tgt gS e M hpl hbare ho0 hgl hgt heo hen
+  intro g g' so sp h pre tgt gS e M hpl hbare hgl hgt heo hen
   have h' : some ((), g) = some ((), g') := h
   cases h'
   have hfl : flattenNeed e.sure.ned = [] := by rw [hen]; rfl
@@ -288,7 +288,7 @@ theorem vw_halves {o : Nat} {p q tp tq : Need} {r1 r2 : CM TM Unit} (lp : MeetLa
     (hlc : ∀ x ∈ flattenNeed p ++ flattenNeed q, HoonMap.get g.cond x = none)
     (htn : ∀ x ∈ flattenNeed tp ++ flattenNeed tq, NoDB g x)
     {tgt : Nat} {gS : List Nat} (M : MSide ⟨g, so, sp⟩ tgt gS) (hpl : HoonMap.get sp o = none)
-    (hbare : Bare ⟨g, so, sp⟩ o) (ho0 : o ≠ 0) (hgl : ∀ r ∈ flattenNeed p ++ flattenNeed q, r ∈ gS)
+    (hbare : Bare ⟨g, so, sp⟩ o) (hgl : ∀ r ∈ flattenNeed p ++ flattenNeed q, r ∈ gS)
     (hgt : ∀ r ∈ flattenNeed tp ++ flattenNeed tq, r ∉ gS) {e1 e2 : LazyEnt LS}
     (ho1 : e1.o = o) (hn1 : e1.sure.ned = tp) (ho2 : e2.o = o) (hn2 : e2.sure.ned = tq) :
     VwG ⟨g, so, sp⟩ ⟨g2, so, sp⟩ [e1, e2] tgt gS [] tgt gS := by
@@ -308,7 +308,7 @@ theorem vw_halves {o : Nat} {p q tp tq : Need} {r1 r2 : CM TM Unit} (lp : MeetLa
   have M1 : MSide ⟨g1, so, sp⟩ tgt gS :=
     M.step s1 hbare D1 (fun r hr h => hgt r (List.mem_append_left _ h) hr)
   have hbare1 : Bare ⟨g1, so, sp⟩ o := hbare
-  have A := (vp g g1 so sp h1 pre1 tgt gS e1 M hpl hbare ho0 (fun r hr => hgl r (List.mem_append_left _ hr))
+  have A := (vp g g1 so sp h1 pre1 tgt gS e1 M hpl hbare (fun r hr => hgl r (List.mem_append_left _ hr))
       (fun r hr => hgt r (List.mem_append_left _ hr)) ho1 hn1).frame [e2] []
     (fun q' hq' => by
       rw [List.mem_singleton.1 hq']
@@ -328,7 +328,7 @@ theorem vw_halves {o : Nat} {p q tp tq : Need} {r1 r2 : CM TM Unit} (lp : MeetLa
         exact hdj r h r hr rfl)
     (fun r hr => by cases hr)
     (fun F _ => EntFar.of_noJmp M1.ok.sofp M1.tnj M1.tso _)
-  have B := vq g1 g2 so sp h2 pre2 tgt gS e2 M1 hpl hbare1 ho0 (fun r hr => hgl r (List.mem_append_right _ hr))
+  have B := vq g1 g2 so sp h2 pre2 tgt gS e2 M1 hpl hbare1 (fun r hr => hgl r (List.mem_append_right _ hr))
     (fun r hr => hgt r (List.mem_append_right _ hr)) ho2 hn2
   simp only [List.append_nil, List.nil_append, List.singleton_append] at A
   exact A.then B s1.bo_le s1.re_le (fun q' hq' => Or.inr ⟨q', List.mem_cons_of_mem _ hq', rfl⟩)
@@ -343,7 +343,7 @@ each half. -/
 theorem vw_pair_pair {o : Nat} {p q tp tq : Need} {r1 r2 : CM TM Unit} (lp : MeetLaw r1 o p tp)
     (vp : MeetVw r1 o p tp) (vq : MeetVw r2 o q tq) :
     MeetVw (do r1; r2) o (Need.pair p q) (Need.pair tp tq) := by
-  intro g g' so sp h pre tgt gS e M hpl hbare ho0 hgl hgt heo hen
+  intro g g' so sp h pre tgt gS e M hpl hbare hgl hgt heo hen
   obtain ⟨_, g1, h1, h2⟩ := bindC_some h
   have hfl : flattenNeed e.sure.ned = flattenNeed tp ++ flattenNeed tq := by rw [hen]; rfl
   have R := regroup_vw (e := e)
@@ -368,7 +368,7 @@ theorem vw_pair_pair {o : Nat} {p q tp tq : Need} {r1 r2 : CM TM Unit} (lp : Mee
     (fun ρ hρ => by rw [hen] at hρ; exact (pre.treg ρ hρ).1)
     (fun r hr => by rw [hen] at hr; exact hgt r hr)
   have H := vw_halves lp vp vq (so := so) (sp := sp) h1 h2 pre.ok pre.ho pre.lreg pre.treg pre.nodup pre.apart
-    (laxIn_pair pre.lax).1 (laxIn_pair pre.lax).2 pre.lnc pre.tnd M hpl hbare ho0 hgl hgt
+    (laxIn_pair pre.lax).1 (laxIn_pair pre.lax).2 pre.lnc pre.tnd M hpl hbare hgl hgt
     (e1 := { e with sure := ⟨tp, e.sure.lok⟩ }) (e2 := { e with sure := ⟨tq, e.sure.lok⟩ }) heo rfl heo rfl
   exact R.then H (Nat.le_refl _) (Nat.le_refl _)
     (fun q' hq' => Or.inr ⟨e, List.mem_cons_self, by
@@ -413,7 +413,7 @@ theorem rdCon {h t d ρ : Nat} (hh : h ≠ d) (ht : t ≠ d) (hρ : ρ ∈ alias
 ops of `+kern-need` from it in front of the block. -/
 theorem vw_kern (o r : Nat) (t : Need) :
     MeetVw (do let src ← proxy r o; let ops ← kernNeed src t; addOps o ops) o (Need.this r) t := by
-  intro g g' so sp h pre tgt gS e M hpl hbare ho0 hgl hgT heo hen
+  intro g g' so sp h pre tgt gS e M hpl hbare hgl hgT heo hen
   have hd := pre.ok.nodrop
   obtain ⟨src, g1, hp, h⟩ := bindC_some h
   obtain ⟨ops, g2, hk, ha⟩ := bindC_some h
@@ -476,7 +476,7 @@ theorem vw_whole_pair {o d : Nat} {p q : Need} {rp rq : Nat → CM TM Unit}
     (vp : ∀ x, MeetVw (rp x) o p (Need.this x)) (vq : ∀ x, MeetVw (rq x) o q (Need.this x)) :
     MeetVw (do let h ← re; let t ← re; addOps o [Pole.con h t d]; rp h; rq t) o (Need.pair p q)
       (Need.this d) := by
-  intro g g' so sp h pre tgt gS e M hpl hbare ho0 hgl hgT heo hen
+  intro g g' so sp h pre tgt gS e M hpl hbare hgl hgT heo hen
   obtain ⟨hh, ga, e1, h⟩ := bindC_some h
   have e1' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (hh, ga) := e1
   cases e1'
@@ -587,7 +587,7 @@ theorem vw_whole_pair {o d : Nat} {p q : Need} {rp rq : Nat → CM TM Unit}
       show unproxy g.cond _ ≠ x
       rw [unproxy_fix hdt.2]
       omega)
-    MA hpl hbare ho0 hgl
+    MA hpl hbare hgl
     (fun x hx hm => by
       simp only [flattenNeed, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hx
       have hlt : x < g.re := M.glt x hm
@@ -615,7 +615,7 @@ define the flag and the register of the whole; the halves stand as two entries a
 theorem vw_pair_lax {o gt r : Nat} {p q th tt : Need} {r1 r2 : CM TM Unit} (lp : MeetLaw r1 o p th)
     (vp : MeetVw r1 o p th) (vq : MeetVw r2 o q tt) :
     MeetVw (do addOps o (laxPartsOps gt r); r1; r2) o (Need.pair p q) (Need.lax gt r th tt) := by
-  intro g g' so sp h pre tgt gS e M hpl hbare ho0 hgl hgT heo hen
+  intro g g' so sp h pre tgt gS e M hpl hbare hgl hgT heo hen
   obtain ⟨_, gA, hA, h⟩ := bindC_some h
   obtain ⟨_, g1, h1, h2⟩ := bindC_some h
   have hnd' : (gt :: r :: (flattenNeed th ++ flattenNeed tt)).Nodup := pre.nodup
@@ -709,7 +709,7 @@ theorem vw_pair_lax {o gt r : Nat} {p q th tt : Need} {r1 r2 : CM TM Unit} (lp :
       rcases hp with rfl | rfl <;> simp only [Opt.aliasDst, Option.some.injEq] at hd <;> subst hd
       · rw [unproxy_fix hgt.2]; exact fun e => hg (by rw [e]; exact List.mem_cons_of_mem _ hx)
       · rw [unproxy_fix hrt.2]; exact fun e => hr (by rw [e]; exact hx)))
-    MA hpl hbare ho0 hgl (fun x hx => hgT x (hin x hx))
+    MA hpl hbare hgl (fun x hx => hgT x (hin x hx))
     (e1 := { e with sure := ⟨th, e.sure.lok⟩ }) (e2 := { e with sure := ⟨tt, e.sure.lok⟩ }) heo rfl heo rfl
   exact then_at R H sA.bo_le sA.re_le
     (fun q' hq' => by
@@ -723,6 +723,338 @@ theorem vw_pair_lax {o gt r : Nat} {p q th tt : Need} {r1 r2 : CM TM Unit} (lp :
       · rw [h'] at hx; exact hin x (List.mem_append_left _ hx)
       · rw [List.mem_singleton.1 h'] at hx; exact hin x (List.mem_append_right _ hx)))
 
+/-- **A pair against a need with its own register** (Hoon lines 4999 to 5003): the entry read as three entries
+at the block, the register of the whole and the two halves; `+whole-into` meets the first, the halves ride. -/
+theorem vw_pair_both {o rt : Nat} {p q th tt : Need} {rw' r1 r2 : CM TM Unit}
+    (lw : MeetLaw rw' o (Need.pair p q) (Need.this rt)) (lp : MeetLaw r1 o p th)
+    (vw : MeetVw rw' o (Need.pair p q) (Need.this rt)) (vp : MeetVw r1 o p th) (vq : MeetVw r2 o q tt) :
+    MeetVw (do rw'; r1; r2) o (Need.pair p q) (Need.both rt th tt) := by
+  intro g g' so sp h pre tgt gS e M hpl hbare hgl hgT heo hen
+  obtain ⟨_, gA, hA, h⟩ := bindC_some h
+  obtain ⟨_, g1, h1, h2⟩ := bindC_some h
+  have hnd' : (rt :: (flattenNeed th ++ flattenNeed tt)).Nodup := pre.nodup
+  have hrn := (List.nodup_cons.1 hnd').1
+  have hnd2 := (List.nodup_cons.1 hnd').2
+  have hin : ∀ x ∈ flattenNeed th ++ flattenNeed tt, x ∈ flattenNeed (Need.both rt th tt) := fun x hx => by
+    simp only [flattenNeed, List.mem_cons]; exact Or.inr hx
+  have hrt := pre.treg rt (by simp [flattenNeed])
+  have preW : MPre o g (Need.pair p q) (Need.this rt) := ⟨pre.ok, pre.ho, pre.lreg,
+    fun x hx => by simp only [flattenNeed, List.mem_singleton] at hx; subst hx; exact hrt,
+    by simp [flattenNeed], fun x hx hx' => by
+      simp only [flattenNeed, List.mem_singleton] at hx'
+      exact pre.apart x hx (by rw [hx']; simp [flattenNeed]), rfl, pre.lnc,
+    fun x hx => by
+      simp only [flattenNeed, List.mem_singleton] at hx; subst hx; exact pre.tnd _ (by simp [flattenNeed])⟩
+  obtain ⟨sA, _, DA, _⟩ := lw g gA hA preW
+  have lb := laxIn_both pre.lax
+  have hrg : rt ∉ gS := hgT rt (by simp [flattenNeed])
+  have MA : MSide ⟨gA, so, sp⟩ tgt gS := M.step sA hbare DA (fun x hx h' => by
+    simp only [flattenNeed, List.mem_singleton] at h'
+    exact hrg (by rw [← h']; exact hx))
+  have hfl : flattenNeed e.sure.ned = rt :: (flattenNeed th ++ flattenNeed tt) := by rw [hen]; rfl
+  obtain ⟨e0, he0⟩ : ∃ x : LazyEnt LS, x = { e with sure := ⟨Need.this rt, e.sure.lok⟩ } := ⟨_, rfl⟩
+  obtain ⟨e1, he1⟩ : ∃ x : LazyEnt LS, x = { e with sure := ⟨th, e.sure.lok⟩ } := ⟨_, rfl⟩
+  obtain ⟨e2, he2⟩ : ∃ x : LazyEnt LS, x = { e with sure := ⟨tt, e.sure.lok⟩ } := ⟨_, rfl⟩
+  have o0 : e0.o = o := by rw [he0]; exact heo
+  have o1 : e1.o = o := by rw [he1]; exact heo
+  have o2 : e2.o = o := by rw [he2]; exact heo
+  have n0 : e0.sure.ned = Need.this rt := by rw [he0]
+  have n1 : e1.sure.ned = th := by rw [he1]
+  have n2 : e2.sure.ned = tt := by rw [he2]
+  have hEb : ∀ q' ∈ [e0, e1, e2], q'.o = e.o := fun q' hq' => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq'
+    rcases hq' with h'' | h'' | h''
+    · rw [h'', o0, heo]
+    · rw [h'', o1, heo]
+    · rw [h'', o2, heo]
+  have hEr : ∀ ρ, ρ ∈ flattenNeed e.sure.ned ↔ ∃ q' ∈ [e0, e1, e2], ρ ∈ flattenNeed q'.sure.ned := fun ρ => by
+    rw [hfl]
+    constructor
+    · intro h'
+      rcases List.mem_cons.1 h' with h' | h'
+      · exact ⟨e0, List.mem_cons_self, by rw [n0, h']; exact List.mem_cons_self⟩
+      · rcases List.mem_append.1 h' with h' | h'
+        · exact ⟨e1, List.mem_cons_of_mem _ List.mem_cons_self, by rw [n1]; exact h'⟩
+        · exact ⟨e2, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), by rw [n2]; exact h'⟩
+    · rintro ⟨q', hq', h'⟩
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq'
+      rcases hq' with h'' | h'' | h''
+      · rw [h'', n0] at h'
+        simp only [flattenNeed, List.mem_singleton] at h'
+        rw [h']; exact List.mem_cons_self
+      · rw [h'', n1] at h'; exact List.mem_cons_of_mem _ (List.mem_append_left _ h')
+      · rw [h'', n2] at h'; exact List.mem_cons_of_mem _ (List.mem_append_right _ h')
+  have R := regroup_vw (e := e) (Eb := [e0, e1, e2]) M
+    (fun x hx => by rw [hen] at hx; exact (pre.treg x hx).2) (by rw [heo]; exact hpl)
+    (by rw [heo]; exact pre.ho) hEb hEr (fun ρ hρ => by rw [hen] at hρ; exact (pre.treg ρ hρ).1)
+    (fun x hx => by rw [hen] at hx; exact hgT x hx)
+  have A := (vw g gA so sp hA preW tgt gS e0 M hpl hbare hgl (fun x hx => by
+      simp only [flattenNeed, List.mem_singleton] at hx
+      rw [hx]; exact hrg) o0 n0).frame [e1, e2] []
+    (fun q' hq' => by
+      show q'.o < g.bo
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq'
+      rcases hq' with h'' | h''
+      · rw [h'', o1]; exact pre.ho
+      · rw [h'', o2]; exact pre.ho)
+    (fun q' hq' hs => by
+      rw [List.mem_singleton.1 hq'] at hs
+      have hs' : (HoonMap.get sp e0.o).isSome = true := hs
+      rw [o0, hpl] at hs'
+      exact absurd hs' (by simp))
+    (fun q' hq' x hx => by
+      have hx' : x ∈ flattenNeed th ++ flattenNeed tt := by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hq'
+        rcases hq' with h'' | h''
+        · rw [h'', n1] at hx; exact List.mem_append_left _ hx
+        · rw [h'', n2] at hx; exact List.mem_append_right _ hx
+      refine ⟨(pre.treg x (hin x hx')).1, fun hm => ?_⟩
+      rcases mem_sideRegs.1 hm with h' | ⟨q0, hq0, h'⟩
+      · exact hgT x (hin x hx') h'
+      · rw [List.mem_singleton.1 hq0, n0] at h'
+        simp only [flattenNeed, List.mem_singleton] at h'
+        exact hrn (by rw [← h']; exact hx'))
+    (fun x hx => by cases hx)
+    (fun F _ => EntFar.of_noJmp MA.ok.sofp MA.tnj MA.tso _)
+  simp only [List.append_nil, List.nil_append, List.singleton_append, List.cons_append] at A
+  have H := vw_halves lp vp vq (so := so) (sp := sp) h1 h2 (sA.ok pre.ok) (Nat.lt_of_lt_of_le pre.ho sA.bo_le)
+    (fun x hx => Nat.lt_of_lt_of_le (pre.lreg x hx) sA.re_le) (fun x hx => sA.treg (pre.treg x (hin x hx))) hnd2
+    (fun x hx hx' => pre.apart x hx (hin x hx')) lb.1 lb.2
+    (fun x hx => (sA.treg ⟨pre.lreg x hx, pre.lnc x hx⟩).2)
+    (fun x hx => DA x (pre.treg x (hin x hx)).1 (fun h => by
+      simp only [flattenNeed, List.mem_singleton] at h
+      exact hrn (by rw [← h]; exact hx)) (pre.tnd x (hin x hx)))
+    MA hpl hbare hgl (fun x hx => hgT x (hin x hx)) (e1 := e1) (e2 := e2) o1 n1 o2 n2
+  have AH := A.then H sA.bo_le sA.re_le (fun q' hq' => Or.inr ⟨q', List.mem_cons_of_mem _ hq', rfl⟩)
+    (fun l _ h => h)
+    (fun x hx => Or.inr (by
+      rcases mem_sideRegs.1 hx with h' | ⟨q', hq', h'⟩
+      · exact mem_sideRegs.2 (Or.inl h')
+      · exact mem_sideRegs.2 (Or.inr ⟨q', List.mem_cons_of_mem _ hq', h'⟩)))
+  exact then_at R AH (Nat.le_refl _) (Nat.le_refl _) hEb (fun l _ h => h)
+    (fun q' hq' x hx => Or.inr ((hEr x).2 ⟨q', hq', hx⟩))
+
+/-! ## 5. The cut of `+meet-lax` -/
+
+/-- **The view law of the blocks of `+meet-lax`** (the cut), the text of `cut_vw` of track V (`RunVwCut.lean`):
+the entry at the cut block gives two entries at the two branch blocks, on the copies of its need. -/
+def CutVw : Prop :=
+  ∀ (s : GenSf TM) (o : Nat) (b : Blob) (tag : List Nat) (g : Nat) (t t0 t1 : Need) (R : Nat) (j0 : Jmp),
+    StOK s → o < s.g.bo → HoonMap.get s.g.tags o = some tag → HoonMap.get s.g.blocks o = some b →
+    b.par = [] → b.fin = Termin.hop j0 → g < s.g.re → HoonMap.get s.g.cond g = none → s.g.re ≤ R →
+    (∀ x ∈ flattenNeed t, x < s.g.re ∧ HoonMap.get s.g.cond x = none) → (flattenNeed t).Nodup →
+    Shape t0 t → Shape t1 t → (flattenNeed t0).Nodup → (flattenNeed t1).Nodup →
+    (∀ x ∈ flattenNeed t0, x ∉ flattenNeed t1) →
+    (∀ x, x ∈ flattenNeed t0 ∨ x ∈ flattenNeed t1 → s.g.re ≤ x ∧ x < R) →
+    Bare s o → HoonMap.get s.sofp o = none →
+    ∀ (tgt : Nat) (gS : List Nat), g ∈ gS → (∀ r ∈ gS, r < s.g.re) → (∀ r ∈ flattenNeed t, r ∉ gS) →
+    (∀ y b0, HoonMap.get s.g.blocks y = some b0 → tgt ∉ finTargets b0.fin) → HoonMap.get s.soft tgt = none →
+    tgt < s.g.bo →
+    ∀ (e e0 e1 : LazyEnt LS), e.o = o → e.sure.ned = t → e0.o = s.g.bo → e0.sure.ned = t0 →
+      e1.o = s.g.bo + 1 → e1.sure.ned = t1 →
+      VwG s ⟨cutG s.g o b tag g t t0 t1 R, s.soft, s.sofp⟩ [e] tgt gS [e0, e1] tgt gS
+
+/-- **A `%lax` need of the noun** (`+meet-lax`, Hoon 5073): the cut, then `+meet` from the register in the block
+of flag 0 with the entry of the other block riding, then `+meet` from the parts in the block of flag 1. -/
+theorem vw_lax (HC : CutVw) {o g r : Nat} {h tt t : Need}
+    (l0 : ∀ o0 t0, MeetLaw (meet o0 (Need.this r) t0) o0 (Need.this r) t0)
+    (v0 : ∀ o0 t0, MeetVw (meet o0 (Need.this r) t0) o0 (Need.this r) t0)
+    (v1 : ∀ o1 t1, MeetVw (meet o1 (Need.pair h tt) t1) o1 (Need.pair h tt) t1) :
+    MeetVw (meetLax o g r h tt t) o (Need.lax g r h tt) t := by
+  intro G G' so sp hm pre tgt gS e M hpl hbare hgl hgT heo hen
+  have hd := pre.ok.nodrop
+  obtain ⟨tag, b, j0, t0, t1, R, G4, htag, hb, hpar, hfin, hR, sh0, sh1, nd0, nd1, hap01, hfresh, hm0, hm1⟩ :=
+    meetLax_open hm hd pre.ho
+  have hg : g < G.re := pre.lreg g (by simp [flattenNeed])
+  have hr : r < G.re := pre.lreg r (by simp [flattenNeed])
+  have ho : o < G.bo := pre.ho
+  have hinl : ∀ x ∈ flattenNeed h ++ flattenNeed tt, x ∈ flattenNeed (Need.lax g r h tt) := fun x hx => by
+    simp only [flattenNeed, List.mem_cons]; exact Or.inr (Or.inr hx)
+  have sC := cut_step (g := g) (t := t) (t0 := t0) (t1 := t1) (R := R) pre.ok pre.ho htag hb hpar hfin hg hR
+    (fun x hx => (pre.treg x hx).1) hfresh pre.nodup sh0 sh1 (pre.lnc g (by simp [flattenNeed]))
+    (fun x hx => (pre.treg x hx).2) (fun x hx => (pre.tnd x hx).fresh (pre.treg x hx).2)
+  obtain ⟨e0, he0⟩ : ∃ x : LazyEnt LS, x = { e with o := G.bo, sure := ⟨t0, e.sure.lok⟩ } := ⟨_, rfl⟩
+  obtain ⟨e1, he1⟩ : ∃ x : LazyEnt LS, x = { e with o := G.bo + 1, sure := ⟨t1, e.sure.lok⟩ } := ⟨_, rfl⟩
+  have o0 : e0.o = G.bo := by rw [he0]
+  have o1 : e1.o = G.bo + 1 := by rw [he1]
+  have n0 : e0.sure.ned = t0 := by rw [he0]
+  have n1 : e1.sure.ned = t1 := by rw [he1]
+  have C := HC ⟨G, so, sp⟩ o b tag g t t0 t1 R j0 M.ok pre.ho htag hb hpar hfin hg
+    (pre.lnc g (by simp [flattenNeed])) hR pre.treg pre.nodup sh0 sh1 nd0 nd1 hap01 hfresh hbare hpl tgt gS
+    (hgl g (by simp [flattenNeed])) M.glt hgT M.tnj M.tso M.tlt e e0 e1 heo hen o0 n0 o1 n1
+  obtain ⟨G3, hG3⟩ : ∃ G3, G3 = cutG G o b tag g t t0 t1 R := ⟨_, rfl⟩
+  have C' : VwG ⟨G, so, sp⟩ ⟨G3, so, sp⟩ [e] tgt gS [e0, e1] tgt gS := by rw [hG3]; exact C
+  rw [← hG3] at hm0 sC
+  have hre3 : G3.re = R + 1 := by rw [hG3]; rfl
+  have hbo3 : G3.bo = G.bo + 5 := by rw [hG3]; rfl
+  have hc3 : ∀ x, x ≠ R → HoonMap.get G3.cond x = HoonMap.get G.cond x := fun x hx => by
+    rw [hG3]
+    show HoonMap.get (HoonMap.put G.cond R (g, tag)) x = _
+    rw [HoonMap.get_put, if_neg hx]
+  have ok3 := sC.ok pre.ok
+  have fresh3 : ∀ x, x ∈ flattenNeed t0 ∨ x ∈ flattenNeed t1 → x < G3.re ∧ HoonMap.get G3.cond x = none :=
+    fun x hx => by
+      have := hfresh x hx
+      rw [hre3, hc3 x (by omega)]
+      exact ⟨by omega, pre.ok.cond_none this.1⟩
+  have DC : DefsG G G3 (fun x => x ∈ flattenNeed t) := by rw [hG3]; exact cut_dfs pre.ok hb hpar hR pre.treg
+  have pre0 : MPre G.bo G3 (Need.this r) t0 := ⟨ok3, by rw [hbo3]; omega,
+    fun x hx => by
+      simp only [flattenNeed, List.mem_singleton] at hx
+      rw [hx, hre3]; omega,
+    fun x hx => fresh3 x (Or.inl hx), nd0,
+    fun x hx hx' => by
+      simp only [flattenNeed, List.mem_singleton] at hx
+      have := hfresh x (Or.inl hx'); omega,
+    by rw [sh0.lax_in]; exact pre.lax,
+    fun x hx => by
+      simp only [flattenNeed, List.mem_singleton] at hx
+      rw [hx, hc3 r (by omega)]; exact pre.lnc r (by simp [flattenNeed]),
+    fun x hx => by rw [hG3]; exact cut_noDB_new pre.ok hb hpar hR pre.treg (hfresh x (Or.inl hx)).1⟩
+  obtain ⟨s0, _, D0, _⟩ := l0 G.bo t0 G3 G4 hm0 pre0
+  have ok4 := s0.ok ok3
+  have hbo4 : G.bo + 5 ≤ G4.bo := by rw [← hbo3]; exact s0.bo_le
+  have hre4 : R + 1 ≤ G4.re := by rw [← hre3]; exact s0.re_le
+  have pre1 : MPre (G.bo + 1) G4 (Need.pair h tt) t1 := ⟨ok4, by omega,
+    fun x hx => by
+      have := pre.lreg x (hinl x hx); omega,
+    fun x hx => s0.treg (fresh3 x (Or.inr hx)), nd1,
+    fun x hx hx' => by
+      have := pre.lreg x (hinl x hx); have := hfresh x (Or.inr hx'); omega,
+    by rw [sh1.lax_in]; exact pre.lax,
+    fun x hx => (s0.treg ⟨by rw [hre3]; have := pre.lreg x (hinl x hx); omega, by
+      rw [hc3 x (by have := pre.lreg x (hinl x hx); omega)]; exact pre.lnc x (hinl x hx)⟩).2,
+    fun x hx => D0 x (by rw [hre3]; have := hfresh x (Or.inr hx); omega) (fun h' => hap01 x h' hx)
+      (by rw [hG3]; exact cut_noDB_new pre.ok hb hpar hR pre.treg (hfresh x (Or.inr hx)).1)⟩
+  -- the sides
+  have hgl' : ∀ x ∈ gS, x < G.re := M.glt
+  have M3 : MSide ⟨G3, so, sp⟩ tgt gS := M.step sC hbare DC (fun x hx h' => hgT x h' hx)
+  have hb0 : Bare ⟨G3, so, sp⟩ G.bo := Bare.of_ge M.ok (Nat.le_refl _)
+  have hb1 : Bare ⟨G4, so, sp⟩ (G.bo + 1) := Bare.of_ge M.ok (Nat.le_succ _)
+  have hp0 : HoonMap.get sp G.bo = none := sofp_none_of_ge M.ok (Nat.le_refl _)
+  have hp1 : HoonMap.get sp (G.bo + 1) = none := sofp_none_of_ge M.ok (Nat.le_succ _)
+  have M4 : MSide ⟨G4, so, sp⟩ tgt gS := M3.step s0 hb0 D0 (fun x hx h' => by
+    have := hfresh x (Or.inl h'); have := hgl' x hx; omega)
+  have A := (v0 G.bo t0 G3 G4 so sp hm0 pre0 tgt gS e0 M3 hp0 hb0
+      (fun x hx => by
+        simp only [flattenNeed, List.mem_singleton] at hx
+        rw [hx]; exact hgl r (by simp [flattenNeed]))
+      (fun x hx hm' => by have := hfresh x (Or.inl hx); have := hgl' x hm'; omega) o0 n0).frame [e1] []
+    (fun q' hq' => by
+      rw [List.mem_singleton.1 hq']
+      show e1.o < G3.bo
+      rw [o1, hbo3]; omega)
+    (fun q' hq' hs => by
+      rw [List.mem_singleton.1 hq'] at hs
+      have hs' : (HoonMap.get sp e0.o).isSome = true := hs
+      rw [o0, hp0] at hs'
+      exact absurd hs' (by simp))
+    (fun q' hq' x hx => by
+      rw [List.mem_singleton.1 hq', n1] at hx
+      refine ⟨(fresh3 x (Or.inr hx)).1, fun hm' => ?_⟩
+      rcases mem_sideRegs.1 hm' with h' | ⟨q0, hq0, h'⟩
+      · have := hfresh x (Or.inr hx); have := hgl' x h'; omega
+      · rw [List.mem_singleton.1 hq0, n0] at h'
+        exact hap01 x h' hx)
+    (fun x hx => by cases hx)
+    (fun F _ => EntFar.of_noJmp M4.ok.sofp M4.tnj M4.tso _)
+  simp only [List.append_nil, List.nil_append, List.singleton_append] at A
+  have B := v1 (G.bo + 1) t1 G4 G' so sp hm1 pre1 tgt gS e1 M4 hp1 hb1
+    (fun x hx => hgl x (hinl x hx))
+    (fun x hx hm' => by have := hfresh x (Or.inr hx); have := hgl' x hm'; omega) o1 n1
+  have AB := A.then B s0.bo_le s0.re_le (fun q' hq' => Or.inr ⟨q', List.mem_cons_of_mem _ hq', rfl⟩)
+    (fun l _ h => h)
+    (fun x hx => Or.inr (by
+      rcases mem_sideRegs.1 hx with h' | ⟨q', hq', h'⟩
+      · exact mem_sideRegs.2 (Or.inl h')
+      · exact mem_sideRegs.2 (Or.inr ⟨q', List.mem_cons_of_mem _ hq', h'⟩)))
+  exact C'.then AB sC.bo_le sC.re_le
+    (fun q' hq' => Or.inl (by
+      show G.bo ≤ q'.o
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq'
+      rcases hq' with h'' | h''
+      · rw [h'', o0]; exact Nat.le_refl _
+      · rw [h'', o1]; exact Nat.le_succ _))
+    (fun l _ h => h)
+    (fun x hx => by
+      rcases mem_sideRegs.1 hx with h' | ⟨q', hq', h'⟩
+      · exact Or.inr (mem_sideRegs.2 (Or.inl h'))
+      · refine Or.inl ?_
+        show G.re ≤ x
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hq'
+        rcases hq' with h'' | h''
+        · rw [h'', n0] at h'; exact (hfresh x (Or.inl h')).1
+        · rw [h'', n1] at h'; exact (hfresh x (Or.inr h')).1)
+
+/-! ## 6. The view law of `+meet` -/
+
+include libS in
+/-- The three arms, by the induction of `meet_all` (`RunMeetLax.lean`), from the view law of the movable case
+(`HM`) and of the cut (`HC`). The library is a variable of the statement only because the laws without view
+(`meet_law`, `whole_law`) speak of the semantics. -/
+theorem vw_all (HM : ∀ o l t, MeetVw (do let ops ← meetMoves o l t; addOps o ops) o l t) (HC : CutVw) :
+    ∀ n : Nat,
+    (∀ o l t, 3 * Need.lsize l + 2 ≤ n → MeetVw (meet o l t) o l t) ∧
+    (∀ o l d, 3 * Need.lsize l + 1 ≤ n → MeetVw (wholeInto o l d) o l (Need.this d)) ∧
+    (∀ o g r h tt t, 3 * Need.lsize (Need.lax g r h tt) ≤ n →
+      MeetVw (meetLax o g r h tt t) o (Need.lax g r h tt) t)
+  | 0 => ⟨fun _ _ _ h => by omega, fun _ _ _ h => by omega,
+      fun _ _ _ _ _ _ h => by simp only [Need.lsize] at h; omega⟩
+  | n + 1 => by
+    obtain ⟨ihM, ihW, ihL⟩ := vw_all HM HC n
+    refine ⟨?_, ?_, ?_⟩
+    · intro o l t hn
+      rw [meet.eq_def]
+      by_cases ht : t = Need.none
+      · rw [if_pos ht, ht]; exact vw_none o l
+      rw [if_neg ht]
+      by_cases hmv : movable (needToOrd l) (needToOrd t) = true
+      · rw [if_pos hmv]; exact HM o l t
+      rw [if_neg hmv]
+      cases l with
+      | none => intro g g' so sp h _; first | cases h | exact (noneC_some h).elim
+      | both _ _ _ => intro g g' so sp h _; first | cases h | exact (noneC_some h).elim
+      | lax g r h tt => exact ihL o g r h tt t (by omega)
+      | this r => exact vw_kern o r t
+      | pair p q =>
+        have hp : 3 * Need.lsize p + 2 ≤ n := by simp only [Need.lsize] at hn; omega
+        have hq : 3 * Need.lsize q + 2 ≤ n := by simp only [Need.lsize] at hn; omega
+        cases t with
+        | none => exact (ht rfl).elim
+        | this rt => exact ihW o (Need.pair p q) rt (by omega)
+        | pair tp tq => exact vw_pair_pair (meet_law o p tp) (ihM o p tp hp) (ihM o q tq hq)
+        | both rt th tt =>
+          exact vw_pair_both (whole_law o (Need.pair p q) rt) (meet_law o p th)
+            (ihW o (Need.pair p q) rt (by omega)) (ihM o p th hp) (ihM o q tt hq)
+        | lax g r th tt => exact vw_pair_lax (meet_law o p th) (ihM o p th hp) (ihM o q tt hq)
+    · intro o l d hn
+      cases l with
+      | none => rw [wholeInto]; intro g g' so sp h _; first | cases h | exact (noneC_some h).elim
+      | both _ _ _ => rw [wholeInto]; intro g g' so sp h _; first | cases h | exact (noneC_some h).elim
+      | lax g r h tt => rw [wholeInto]; exact ihL o g r h tt (Need.this d) (by omega)
+      | this r =>
+        rw [wholeInto]
+        have e : (do let s ← proxy r o; addOps o [Pole.mov s d] : CM TM Unit) =
+            (do let ops ← meetMoves o (Need.this r) (Need.this d); addOps o ops) := by
+          simp only [meetMoves, bind_assoc, pure_bind]
+        rw [e]
+        exact HM o (Need.this r) (Need.this d)
+      | pair p q =>
+        rw [wholeInto]
+        exact vw_whole_pair (fun x => whole_law o p x)
+          (fun x => ihW o p x (by simp only [Need.lsize] at hn; omega))
+          (fun x => ihW o q x (by simp only [Need.lsize] at hn; omega))
+    · intro o g r h tt t hn
+      exact vw_lax HC (fun o0 t0 => meet_law o0 (Need.this r) t0)
+        (fun o0 t0 => ihM o0 (Need.this r) t0 (by simp only [Need.lsize] at hn ⊢; omega))
+        (fun o1 t1 => ihM o1 (Need.pair h tt) t1 (by simp only [Need.lsize] at hn ⊢; omega))
+
+include libS in
+/-- **The view law of `+meet`** (Hoon line 4975), from the view law of the movable case and of the cut. -/
+theorem meet_vw_of (HM : ∀ o l t, MeetVw (do let ops ← meetMoves o l t; addOps o ops) o l t) (HC : CutVw)
+    (o : Nat) (l t : Need) : MeetVw (meet o l t) o l t :=
+  (vw_all (libS := libS) HM HC (3 * Need.lsize l + 2)).1 o l t (Nat.le_refl _)
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.front1_vw
@@ -732,3 +1064,6 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.vw_kern
 #print axioms Formalization.SkaModel.Total.vw_whole_pair
 #print axioms Formalization.SkaModel.Total.vw_pair_lax
+#print axioms Formalization.SkaModel.Total.vw_pair_both
+#print axioms Formalization.SkaModel.Total.vw_lax
+#print axioms Formalization.SkaModel.Total.meet_vw_of
