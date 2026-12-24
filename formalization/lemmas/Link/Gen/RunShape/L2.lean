@@ -37,14 +37,16 @@ import lemmas.Run.Model.Ska.SccLoopSoftTry
 import lemmas.Run.Model.Ska.SofModel
 import lemmas.Run.Model.Ska.SoundFar
 import lemmas.Link.Mold.SoundFar
-import lemmas.Link.Mold.LazePastIf
+import lemmas.Link.Mold.OnceSoundFar
 import lemmas.Link.Pg.HgForm
 import lemmas.Link.Mold.Lazy
 import lemmas.Link.Mold.Nomm
 import lemmas.Link.Mold.Sock
 import lemmas.Link.Mold.Bell
+import lemmas.Link.Mold.LazePastIf
 import lemmas.Link.Mold.LookSet
 import lemmas.Ska.EvalFin
+import lemmas.Link.Mold.OnceHave
 import lemmas.Link.Mold.EvalFin
 import lemmas.Link.Drv.Callee
 

@@ -61,9 +61,11 @@ import lemmas.Link.Mold.Nomm
 import lemmas.Link.Mold.Once
 import lemmas.Link.Mold.OnceAxeInCape
 import lemmas.Link.Mold.OnceFolT
+import lemmas.Link.Mold.OnceHave
 import lemmas.Link.Mold.OnceLay
 import lemmas.Link.Mold.OnceNeedHasNone
 import lemmas.Link.Mold.OnceNommG
+import lemmas.Link.Mold.OnceSoundFar
 import lemmas.Link.Mold.OnceUsesUp
 import lemmas.Link.Mold.Op
 import lemmas.Link.Mold.OptBranch
@@ -102,6 +104,7 @@ import lemmas.Link.Mold.Straight
 import lemmas.Link.Mold.SwitchMold
 import lemmas.Link.Mold.SwitchPlain
 import lemmas.Link.Mold.TrimBells
+import lemmas.Link.Mold.TrimGate
 import lemmas.Link.Mold.TrimKey
 import lemmas.Link.Mold.TrimLib
 import lemmas.Link.Mold.TrimLink
