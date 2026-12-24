@@ -97,3 +97,25 @@
             'minkR lib gul tr (C {row:s5/trim-trace-hints/$/^1/$} (C (C (Ana.Treap.setNoun uns1) (HoonMap.toNoun (Ana.Treap.toNoun (M := FinMap) A) out1)) '
             '(C (C tb (C ts tg)) (C {row:s5/trim-trace-hints/$} (C (C sblk (C stopo srev)) ctx))))) {row:s5/trim-trace-hints/$/^1/$} '
             '= some (Tone.zero (Ana.Treap.setNoun r)))']),
+# THE WALK (Hoon 9301): the trap over `topo` that makes `unsafe`, on `walkC` (lemmas/Link/Mold/TrimTrace.lean:
+# the twin's `walkK` over `bodyC`, the walk of the rest written as a function; `walkC_eq`).  Its calls, in order:
+# `+got:by` (the registry), `+get:ja` (`getJaO_l2`), `+turn` with the gate `^1/$/^0` (`turnT_l2`), `+roll` with the
+# gate `^1/$/^1` (`roll_l2`, `openT_roll`), the bunt of `key` (`^1/$/^2`), `+rep:by` with the gate of the join rule
+# (`ruleK_l2` of lemmas/Link/Mold/TrimRule.lean: `hRG` says that the gate the run has IS the formula `ruleGateF`
+# that a program cut from this bell's nomm, closed by `l2_krfl`), then the body loop `^1/$/^3` with the induction
+# hypothesis at the rest of `topo` as its `hrec`.  The block stays a variable (`Blob.toNoun` opened by projections)
+'s5/trim-trace-hints/$/^1/$': dict(model='walkC', call='walkC blocks rev topo out uns', partial=True,
+    binders='(uns : KSet) (out : KOut) (blocks : TreapMap Hoon.mugF Blob) (topo : List Nat) (rev : TreapMap Hoon.mugF (List Nat))',
+    trap=dict(of='s5/trim-trace-hints/$', name='walk', res='(set key)',
+              vars=[('uns', '(set key)'), ('out', '(map @uwoo (map key @ud))'), ('blocks', '(map @uwoo blob)'),
+                    ('topo', '(list @uwoo)'), ('rev', '(jar @uwoo @uwoo)')],
+              subj='C {fol} (C (C {uns} {out}) (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C (C {blocks} (C {topo} {rev})) {ctx}))))'),
+    extra=['Blob.toNoun', 'getJaO_l2'],
+    alts=['(l2_rw (turnT_l2 lib A (Ana.Treap.toNoun (M := FinMap) A) _) (first | rfl | (intro x hx gul1 tr1; exact «s5/trim-trace-hints/$/^1/$/^0».l2 lib x _ (by simp [nock_exec, *]) _ _ (by den_fit!) rfl rfl gul1 tr1)))',
+          '(l2_rw (roll_l2 lib (pn := Ana.Treap.toNoun (M := FinMap) A) (toN := Ana.Treap.toNoun (M := FinMap) A) (gf := fun (m acc : KCnt) => some (joinT m acc)) (I := fun _ => True) (hr := openT_roll _)) (first | rfl | trivial | exact (fm_toNoun_empty A).symm | (intro _ _ _ _ _; trivial) | (intro p hp s s1 hs h gul1 tr1; cases h; exact «s5/trim-trace-hints/$/^1/$/^1».l2 lib p s (by simp [nock_exec, *]) (by simp [nock_exec, *]) _ _ (by den_fit!) rfl rfl gul1 tr1)))',
+          # the bunt of `key`: the binder `k` of that entry stands in no premise, so it is given here
+          '(l2_rw («s5/trim-trace-hints/$/^1/$/^2».l2 lib keyBuntT) (first | assumption | rfl | den_fit! | den_fit | den_door!))',
+          '(l2_rw (ruleK_l2 lib _ _ _) (first | l2_krfl | (simp [nock_exec, *]; done)))',
+          '(l2_rw («s5/trim-trace-hints/$/^1/$/^3».l2 lib _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) (first | assumption | rfl | den_fit! | den_door! | den_fit | (simp [nock_exec, *]; done) | (intro out1 uns1 r1 h1 gul1 tr1; (l2_rec (first | assumption | rfl)); rfl)))'],
+    imports=['lemmas.Link.Mold.TrimTrace', 'lemmas.Link.Mold.TrimRule'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hl1 : slot? 262143 ctx = some Pill.layer1)']),

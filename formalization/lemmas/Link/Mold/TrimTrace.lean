@@ -21,7 +21,7 @@ read) is a variable, so that the fold meets the piece in every table.
 namespace Formalization
 namespace Link
 
-open Nock SkaModel SkaModel.Comp Compiler SkaModel.Ana
+open Nock SkaModel SkaModel.Comp SkaModel.Opt SkaModel.Ana Compiler
 
 /-- What `trace` returns under its unit: `[open=? =key]`. -/
 def traceNoun (p : Bool × Opt.TKey) : Noun := C (flag p.1) (tkeyNoun p.2)
@@ -418,12 +418,47 @@ theorem bodyC_eq (walk : KOut → KSet → Option KSet) (fin : Termin) (o : Nat)
       · by_cases h1 : kcntAt opn k ≤ 1 <;> simp [ih, h0, h1]
     · simp [ih]
 
+/-! ## The walk over `topo` -/
+
+/-- `open` at the start of a block as the fold that the link of `+roll` reads. -/
+theorem openT_roll (pre : List KCnt) :
+    pre.foldlM (fun s p => (fun (m acc : KCnt) => some (joinT m acc)) p s) Treap.empty = some (openT pre) := by
+  unfold openT
+  generalize (Treap.empty : KCnt) = s
+  induction pre generalizing s with
+  | nil => rfl
+  | cons m pre ih => exact ih (joinT m s)
+
+/-- The twin's `walkK` over `bodyC`, with the walk of the rest of `topo` written as a function, so that the
+induction has a hypothesis for it (`walkC_eq`). -/
+noncomputable def walkC (bl : BlM) (rev : RevM) : List Nat → KOut → KSet → Option KSet
+  | [], _, uns => some uns
+  | o :: topo, out, uns =>
+    match HoonMap.get bl o with
+    | none => none
+    | some b =>
+      bodyC (fun out1 uns1 => walkC bl rev topo out1 uns1) b.fin o out b.body
+        (openT ((getJa rev o).map (preOneT out)))
+        (ruleT ((getJa rev o).map (preOneT out)) (openT ((getJa rev o).map (preOneT out))) uns)
+
+theorem walkC_eq (bl : BlM) (rev : RevM) : ∀ (topo : List Nat) (out : KOut) (uns : KSet),
+    walkC bl rev topo out uns = walkK bl rev topo out uns
+  | [], _, _ => rfl
+  | o :: topo, out, uns => by
+    have ih : (fun out1 uns1 => walkC bl rev topo out1 uns1) = walkK bl rev topo :=
+      funext fun out1 => funext fun uns1 => walkC_eq bl rev topo out1 uns1
+    rw [walkC, walkK, ih]
+    cases HoonMap.get bl o with
+    | none => rfl
+    | some b => simp [bodyC_eq]
+
 #print axioms traceR_val
 #print axioms noKeyR_val
 #print axioms framesC_eq
 #print axioms notCrashR_val
 #print axioms finQuietR_val
 #print axioms bodyC_eq
+#print axioms walkC_eq
 
 end Link
 end Formalization
