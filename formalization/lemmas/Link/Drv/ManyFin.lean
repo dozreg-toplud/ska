@@ -96,7 +96,7 @@ theorem manyFin_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {p
     exact sndD_member (QRet.tabOK_tabX hB hfl sccFuelX sccs0 scc inl)
       (membersX hB hcov hin hS hscc hinl (b := x) (by rw [he]; rfl)) hb2 hnm
   refine ifxT_step_run hVU hVs hsplit hbp hfin hI hPc1 hJc (RunSpec.Drv.tabX_hot sccFuelX L j sccs0 scc inl)
-    (L := L)
+    hring (L := L)
     (flag (Drv.alone (tabX sccFuelX L j sccs0 scc inl) (tapKeys sc))) (jugN (kidsJ L sc)) Gen.Drv.fol3
     (FinMap.setNoun sc) (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L)))
     (Frame.cacheNoun c.1) rfl ?_ hsnd (t1_drv L j pend _ b)

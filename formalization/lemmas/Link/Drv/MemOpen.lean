@@ -1,4 +1,5 @@
 import lemmas.Link.Drv.MemModel
+import lemmas.Link.Drv.SoftRingRun
 import lemmas.Fin.FinKeep
 import lemmas.Fin.FinLeaves
 import lemmas.Fin.FinShapeSum
@@ -24,6 +25,10 @@ builds (`memDoorK .. scN lsN jhN (mapN mN) b.toNoun`), at the library `rpLib`, w
   owner PS then PG);
 * `hi`, `hr`: the PRODUCTS of `+inlined` (T1) and of the gate of `+run` (T2) on the sample of `member`, in plain
   `nock` (their links are composed in `MemRun.lean`).
+
+`hT4` is asked at a gen with `SoftRing` only (run nine); `memDone_open` supplies it by `softRing_done` (the walk
+`SR.runLCS2_softQ`, `lemmas/Run/SoftRingWalk.lean`) from `hrg`: the rings of the environment are nouns of rings
+(at the poke: `ColeRing` of `call.cole.jets`, track RING).
 
 Of the model nothing is left: `s1.g.drop = false` (the walk keeps the mode) is `runModel_drop_gen0`
 (`lemmas/RunS/RunKeepsDrop.lean`, helper k24), and `g3.drop = false` follows by `MemberSteps.run_to_done` and
@@ -52,6 +57,7 @@ theorem bell_toNoun {b : Bell} {cape : Cape} {dat : Noun} (h : b.less = Sock.mk 
 theorem memDone_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (keep : Bool)
     (was : Option NeedOrd) (o : MemOut TM)
     (ho : memberDone env snd b nm keep was Option.none NeedOrd.none = some o)
+    (hrg : ∀ (b : Bell) (u : Noun), env.ring b = some u → (ringOfNoun u).toNoun = u)
     (mN : FinMap Bell (Straight TM)) (hprev : Treap.get mN b = none) (cN : Noun) (c2 : CacheX)
     (hwas : Treap.get c2.rest.sure b = was)
     (dn kd F scN lsN jhN crest0 : Noun) {nmN c1N : Noun}
@@ -66,7 +72,7 @@ theorem memDone_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell
         minkR rpLib gul tr (C clFol (C (C (needNoun ned) (C (A o) (C (lazyNoun laz) less.toNoun)))
           (memDoorK (genSfNoun g cN (A 0)) scN lsN jhN (mapN mN) b.toNoun))) clFol =
           some (Tone.zero (genSfNoun r.2 cN (A 0))))
-    (hT4 : ∀ (g : GenSf TM) (cN : Noun), g.g.drop = false →
+    (hT4 : ∀ (g : GenSf TM) (cN : Noun), g.g.drop = false → SoftRing g →
       ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) scN lsN jhN (mapN mN) b.toNoun) sdFol =
           some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0)))))
@@ -111,7 +117,7 @@ theorem memDone_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell
     rw [hbN] at hi hr hT3 hT4 hT5
     have hl := nock_of_minkR (hT3 r.nedFinal cape nex.th.there nex.laz ⟨g2, s1.soft, s1.sofp⟩ (Frame.cacheNoun c2)
       hg2 ((), s3) hco (A 0) [])
-    have hd := nock_of_minkR (hT4 s3 (Frame.cacheNoun c2) hd3s g3 hdn (A 0) [])
+    have hd := nock_of_minkR (hT4 s3 (Frame.cacheNoun c2) hd3s (softRing_done hrg hrunM (st := ⟨g2, s1.soft, s1.sofp⟩) rfl hco) g3 hdn (A 0) [])
     have ht := nock_of_minkR (hT5 g4 (softFrame s3.soft s3.sofp (Frame.cacheNoun c2) (A 0)) r.bak.1 nex.th.there
       str hfp (A 0) [])
     have key := memDone_steps b cape dat hless' keep mN hprev cN c2 dn kd F scN lsN jhN crest0 nex s1 r.nedFinal g2
