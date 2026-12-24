@@ -32,3 +32,52 @@
     extra=['cullEndO', 'siltI_l2', 'skipHas_l2', 'hasInI_l2', 'fm_empty'],
     fold=dict(thm='repIn_l2', gate='s8/ska-callgraph/$/^0/cull/$/^1/$', item='i', acc=['st_']),
     hyps=['(hl1 : slot? 262143 ctx = some Pill.layer1)', '(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# OPEN (12-24): the three entries of `+register-fast` below do not close yet (S/l2k/k25/LOG.md); their last changes are NOT BUILT.
+# `+register-fast` (Hoon 1109).  Table (S/l2k/k25/rf.sh): `+index-arms`, `+register-template` with their traps FIRST (k4's entries
+# hold row numbers), `+safe`, `+fast-parent`, then the two loops and the arm.  The context is the analysis core.
+# `sock-loop` calls `past-loop` on the rest of the paths: premise `hpast`, which the loop's own induction gives
+'s8/register-fast/$/^9/$/^1/$': dict(model='rfSockK', call='rfSockK label fore battD axis cl reg p k socks', partial=True,
+    binders='(label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (cl : Noun) (reg : Total.Regs) (p : Noun) (k : Option (Bool × Total.Regs)) (socks : List Noun)',
+    imports=['lemmas.Link.Mold.RegFast'],
+    pre=['subst hmis',
+         # `print-ska`, a gate of the context (254); `fol12` is its battery in the table of rf.sh
+         'obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_den (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_den (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = fol12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := fol3_fold', 'simp only [fol2_fold] at hf3'],   # `miss.gen` is `|` in the loops (the template language has no literal)
+    hyps=['(hmis : mis = A 1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)',
+          '(hpast : ∀ r, k = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s8/register-fast/$/^9/$} (C pt (C fore.toNoun (C (C bc battD) (C (A axis) (C par (C (A label) (C cl (C (C (A 1) reg.toNoun) (C {row:s8/register-fast/$} (C smp ctx))))))))))) {row:s8/register-fast/$/^9/$} = some (Tone.zero (C (flag r.1) r.2.toNoun)))'],
+    alts=['(have e_s := sockOfNoun?_some ‹Total.sockOfNoun? _ = some _›; subst e_s)', '(l2_rw (hpast) (first | assumption | rfl))', '(l2_rw (rfDarn_l2 lib) (first | assumption))'],
+    trap=dict(of='s8/register-fast/$', name='sock-loop', res='[miss=? =regs]',
+              vars=[('socks', '(list *)'), ('label', '@'), ('p', '*'), ('fore', 'sock'), ('battD', '*'), ('axis', '@'), ('cl', '*'), ('reg', 'regs')],
+              subj='C {fol} (C {socks} (C (C {label} {p}) (C {row:s8/register-fast/$/^9/$} (C (C {p} pt) (C {fore} (C (C bc {battD}) (C {axis} (C par (C {label} (C {cl} (C (C mis {reg}) (C {row:s8/register-fast/$} (C smp {ctx})))))))))))))')),
+'s8/register-fast/$/^9/$': dict(model='rfPastL', call='rfPastL label fore battD axis cl reg past', partial=True,
+    binders='(label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (cl : Noun) (reg : Total.Regs) (past : List Noun)',
+    imports=['lemmas.Link.Mold.RegFast'], extra=['id'],
+    pre=['subst hmis',
+         # `print-ska`, a gate of the context (254); `fol12` is its battery in the table of rf.sh
+         'obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_den (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_den (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = fol12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := fol3_fold', 'simp only [fol2_fold] at hf3'],   # `miss.gen` is `|` in the loops (the template language has no literal)
+    hyps=['(hmis : mis = A 1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)'],
+    alts=['(l2_rw (rfGetJu_l2 lib) (first | assumption))', '(l2_rw (rfTap_l2 lib) (first | exact rfTap_list ‹tapL _ _ = some _›))',
+          # the call of `sock-loop`: its premise on `past-loop` is the induction hypothesis (split by `simp` at the flag)
+          '(refine («s8/register-fast/$/^9/$/^1».l2 lib _ _ _ _ _ _ _ _ _ rfl hl2 hlib ?_ _ _ _ _ _ _ _ _ _ (by den_fit!) ‹rfSockK _ _ _ _ _ _ _ _ _ = some _› rfl rfl rfl rfl rfl rfl rfl rfl gul tr).trans ?_; (rintro ⟨_ | _, b⟩ hb gul tr <;> first | exact (‹(∀ _ : Total.Regs, _) ∧ (∀ _ : Total.Regs, _)›).1 b _ _ _ _ _ _ _ hb rfl rfl rfl rfl rfl rfl rfl gul tr | exact (‹(∀ _ : Total.Regs, _) ∧ (∀ _ : Total.Regs, _)›).2 b _ _ _ _ _ _ _ hb rfl rfl rfl rfl rfl rfl rfl gul tr); (simp [*, flag]; done))'],
+    trap=dict(of='s8/register-fast/$', name='past-loop', res='[miss=? =regs]',
+              vars=[('past', '(list *)'), ('fore', 'sock'), ('battD', '*'), ('axis', '@'), ('label', '@'), ('cl', '*'), ('reg', 'regs')],
+              subj='C {fol} (C {past} (C {fore} (C (C bc {battD}) (C {axis} (C par (C {label} (C {cl} (C (C mis {reg}) (C {row:s8/register-fast/$} (C smp {ctx}))))))))))')),
+# the arm.  Two library values that the model reads are premises: `(sane %tas)` (`h_sane`) and `(scot %ud)` (`h_scot`)
+'s8/register-fast/$': dict(model='Total.registerFastN', call='Total.registerFastN clue prod reg', partial=True, recursive=False,
+    imports=['lemmas.Link.Mold.RegFast'],
+    pre=['obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_den (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_den (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = fol12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := fol3_fold', 'simp only [fol2_fold] at hf3'],
+    open='intro r he gul tr; rf_ways he',   # one goal for each way of the model (`RfWay`, Mold/RegFast.lean)
+    extra=['cat3_eq', 'unitNoun', 'id'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hl4 : slot? 2047 ctx = some Pill.layer4)', '(hlib : slot? 7 ctx = some Pill.lib)'],
+    assume=['(h_sane : ∀ (b : Nat) (bat gul : Noun) (tr : Trace), minkR lib gul tr (C fol9 (C (A b) (C bat (C (A 7561588) Pill.layer4)))) fol9 = some (Tone.zero (flag (Total.saneTas b))))',
+            '(h_scot : ∀ (m : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s13/scot/$} (C (C (A 25717) (A m)) Pill.layer4)) {row:s13/scot/$} = some (Tone.zero (A (Total.scotUd m))))'],
+    alts=['(l2_rw (rfPull_l2 lib) (first | assumption | omega))', '(l2_rw (h_sane) (first | assumption))', '(l2_rw (h_scot) (first | assumption))', '(l2_rw (rfGetJu_l2 lib) (first | assumption))', '(l2_rw (rfHasBy_l2 lib) (first | assumption))',
+          '(l2_rw (rfUni_l2 lib) (first | assumption))', '(l2_rw (rfTap_l2 lib) (first | assumption))']),
