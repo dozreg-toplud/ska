@@ -63,6 +63,7 @@ import lemmas.Link.Mold.OnceAxeInCape
 import lemmas.Link.Mold.OnceFolT
 import lemmas.Link.Mold.OnceLay
 import lemmas.Link.Mold.OnceNeedHasNone
+import lemmas.Link.Mold.OnceNommG
 import lemmas.Link.Mold.OnceUsesUp
 import lemmas.Link.Mold.Op
 import lemmas.Link.Mold.OptBranch
