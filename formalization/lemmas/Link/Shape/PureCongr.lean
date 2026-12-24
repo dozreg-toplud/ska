@@ -17,7 +17,7 @@ namespace Comp
 open Nock
 open Formalization.SkaModel.Total (infoB)
 
-theorem hinted_pure {f f' : Bell → Option Bool} : ∀ nm : Nomm, (∀ b ∈ infoB nm, f b = f' b) →
+theorem hinted_pureB {f f' : Bell → Option Bool} : ∀ nm : Nomm, (∀ b ∈ infoB nm, f b = f' b) →
     hinted f nm = hinted f' nm := by
   intro nm
   induction nm with
@@ -42,7 +42,7 @@ variable {S : Type} [HoonSet S]
 
 theorem lazePast_pure (env : ShapeEnv) (f' : Bell → Option Bool) {nm : Nomm} (h : ∀ b ∈ infoB nm, env.pure b = f' b)
     (l : Laze S) : lazePast { env with pure := f' } l nm = lazePast env l nm := by
-  simp only [lazePast, hinted_pure nm h]
+  simp only [lazePast, hinted_pureB nm h]
 
 theorem runShape_pure (env : ShapeEnv) (f' : Bell → Option Bool) : ∀ (nm : Nomm),
     (∀ b ∈ infoB nm, env.pure b = f' b) → ∀ (sup : Option Nomm) (goal : GoalS S),
@@ -62,8 +62,8 @@ theorem runShape_pure (env : ShapeEnv) (f' : Bell → Option Bool) : ∀ (nm : N
     · have hb : f' b = env.pure b := (h b (by simp [infoB])).symm
       have hst : ∀ ned sur, softTest { env with pure := f' } p q b k ned sur sup = softTest env p q b k ned sur sup := by
         intro ned sur
-        simp only [softTest, soundS, hinted_pure p fun c hc => h c (by simp [infoB, hc]),
-          hinted_pure q fun c hc => h c (by simp [infoB, hc])]
+        simp only [softTest, soundS, hinted_pureB p fun c hc => h c (by simp [infoB, hc]),
+          hinted_pureB q fun c hc => h c (by simp [infoB, hc])]
       simp only [runShape, hp, hq, cp, hb, hst]
   | n3 p ihp => intro h sup goal; simp only [runShape, ihp h]
   | n4 p ihp => intro h sup goal; simp only [runShape, ihp h]
