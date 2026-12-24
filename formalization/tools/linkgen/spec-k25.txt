@@ -26,6 +26,8 @@
     binders='(n : Nat) (id : Ana.Ident) (st_ : Ana.SkaState Compiler.FinMap SkaModel.Total.Regs)',
     sample='(C (Ana.identNoun id) (skaStateNoun st_))',
     open='rw [cull_eqK]; intro r he gul tr',
+    # NOT BUILT: the loop starts at `~`, the empty set; `disch` does not reach the rewrite by the link of a trap (tried), so the rewrite is given here
+    alts=['(l2_rw («s8/ska-callgraph/$/^0/cull/$/^0».l2 lib) (first | assumption | den_fit | rfl | exact fs_empty.symm | (simp [listNoun, nock_exec, *]; done)))'],
     extra=['cullEndO', 'siltI_l2', 'skipHas_l2', 'hasInI_l2', 'fm_empty'],
     fold=dict(thm='repIn_l2', gate='s8/ska-callgraph/$/^0/cull/$/^1/$', item='i', acc=['st_']),
     hyps=['(hl1 : slot? 262143 ctx = some Pill.layer1)', '(hl2 : slot? 131071 ctx = some Pill.layer2)']),
