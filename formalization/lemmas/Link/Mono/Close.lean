@@ -14,7 +14,9 @@ not be reached by the asks of that compile (`AskReach` from `b`).  They are reac
 * `TX`, `OX`, `lsX`, `NSccI`, `NLeafI`: the table, the order, the noun of `long-ska` and the Nock's side of the
   closing induction at the instance (the texts of `NaryBodyL`, named).
 * **`bodyOne_parts`**: `BodyOne` at EVERY class that the root reaches by calls, from DRV's open parts
-  `NaryParts` at the root (the proof text of `bodyLink_drv`, which states it at the classes reached by asks).
+  `NaryParts` at the root (the proof text of `bodyLink_drv`, which states it at the classes reached by asks) and
+  the fact that every value of `jets.cole` is a ring (`ColeRing`, a hypothesis `hR` here: the `%done` clause is
+  DRF's `manyFin_drv`, which reads it).
 * **`closeAt`**: the closing induction (`closing`) at any root `ρ` that `b` reaches by calls, under `B1Ctx` at
   `ρ`: from a cache with `PB` at `ρ`, the Nock of `+compile-scc-in` of the class of `ρ` returns, and what the model
   reads of its cache is the end of a derivation `Dem`.
@@ -106,7 +108,8 @@ theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s)
     (hS' : SccsOK s.long.code q.2)
     (hscc : ∀ x, Treap.has q.1 x = true ↔ CReach s.long.code b x ∧ CReach s.long.code x b)
     (hkey : Treap.get q.2 b = some q.1) (hfc : ∃ e, Treap.get s.long.code b = some e)
-    (P : NaryParts s q.1 q.2 pend b U) {x : Bell} (hcx : CReach s.long.code b x) :
+    (P : NaryParts s q.1 q.2 pend b U) (hR : Formalization.SkaModel.Total.ColeRing s.jets.cole) {x : Bell}
+    (hcx : CReach s.long.code b x) :
     BodyOne (coX q.2) (TX s q) (OX s q) (cacheOf (wsccs s q.2).cache) U x (InlJ (TX s q) q.2)
       (NSccI s q pend) (NLeafI s q pend) := by
   have hJ := hN.inv.inv.inv
@@ -127,7 +130,8 @@ theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s)
       (manySteps_of
         (manyMay_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (P.rs x sc hcx hsc))
         (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (P.rs x sc hcx hsc))
-        (P.manyFin x sc hcx hsc hmem hS1 hal))
+        (manyFin_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (P.t2 x sc hcx hsc)
+          (P.t3 x sc hcx hsc) (P.t4 x sc hcx hsc) (P.t5 x sc hcx hsc) hR))
 
 /-- **The closing induction at a root `ρ` that `b` reaches by calls.** -/
 theorem closeAt {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b : Bell}
