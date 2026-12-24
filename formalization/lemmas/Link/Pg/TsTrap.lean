@@ -162,9 +162,28 @@ theorem hasProxies_noun (f : Nat × List Nat → Noun) (cond : TreapMap Hoon.mug
     | nil => exact absurd hr h1
     | cons a t => simp [h]
 
+/-- **The test `=(~ cond.gen)` as the model's flag**: a simp of the run turns the test on the noun into the test on
+`hasProxies` (a hypothesis `A 0 = HoonMap.toNoun f cond` of a case would rewrite every `A 0` of the run). -/
+theorem nil_eq_condNoun (f : Nat × List Nat → Noun) (cond : TreapMap Hoon.mugF (Nat × List Nat)) :
+    (A 0 = HoonMap.toNoun f cond) = (hasProxies cond = false) := by
+  rw [hasProxies_noun f cond]
+  apply propext
+  constructor
+  · intro h; simp [← h]
+  · intro h
+    by_cases hz : HoonMap.toNoun f cond = A 0
+    · exact hz.symm
+    · simp [hz] at h
+
+theorem condNoun_eq_nil (f : Nat × List Nat → Noun) (cond : TreapMap Hoon.mugF (Nat × List Nat)) :
+    (HoonMap.toNoun f cond = A 0) = (hasProxies cond = false) := by
+  rw [← nil_eq_condNoun f cond]; exact propext eq_comm
+
 end Link
 end Formalization
 
+#print axioms Formalization.Link.nil_eq_condNoun
+#print axioms Formalization.Link.condNoun_eq_nil
 #print axioms Formalization.Link.mapBlocks_fold
 #print axioms Formalization.Link.renameBlocks_fold
 #print axioms Formalization.Link.toStraightF_body
