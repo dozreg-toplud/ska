@@ -3,6 +3,7 @@ import lemmas.Link.Fast.OptL
 import lemmas.Link.Drv.NaryInst
 import lemmas.Link.Drv.MonoInst
 import lemmas.Link.Drv.BodyPill
+import lemmas.Link.Shape.RunShapeDrv
 import lemmas.Link.Drv.MemT3
 import lemmas.Link.Drv.ManyParts
 import lemmas.Link.Drv.ManySw
@@ -28,7 +29,7 @@ Track GATE's top `Link.Gate.fullTopC` takes the links of the two arms as the sta
 * **`naryBodyL_of : NaryPartsL → NaryBodyL`** and **`fullTopParts : Gate.SkaPokeL → MonoTrapL → NaryPartsL →
   Fast.OptCoreOK → Ska.Full`** (a corollary on a WORKING CUT, not the top: the top stays on `NaryBodyL`,
   `fullTopD`; see its doc line): `BodyLink` at the call from its open parts (`NaryParts`: the callee links T2 to T5
-  of `member`, the text `HRS` of the gate of `+run-shape`), by `bodyLink_drv`, under the antecedent
+  of `member`), by `bodyLink_drv`, under the antecedent
   `ColeRing s.jets.cole` of `NaryBodyL` (a theorem of the top's invariant, `Top.KPR`); the three member steps
   of a class that is not alone are `manyMay_drv`,
   `manySw_drv` (`ManySw.lean`) and `manyFin_drv` (`ManyFin.lean`, track DRF).  PAID between the two: T1 (`t1_drv`), the leaf, `ClassLaws` on the pill, the Nock's steps
@@ -340,8 +341,8 @@ theorem nary_sides {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b
 /-- **(OPEN) The parts of `BodyLink` at the call of `+compile-scc` that are not paid**, at the state `s` after
 `+scc-of` returned the class `scc` and wrote `sccs`, at the root `func`, under the cache `U` of the closing
 induction: the callee links T2 (the gate of `+run`, owner PIL), T4 (`+soft-done`), T5
-(`+to-straight`) at the door of `member` of every class that the root reaches; the text `HRS` of the gate of
-`+run-shape` at the door of `member` of every such class (`rs`, `ShapeGate.lean`; owner helper k30).  The
+(`+to-straight`) at the door of `member` of every class that the root reaches.  The text `HRS` of the
+gate of `+run-shape` there is a THEOREM (`Shape.hrs_drv`, `lemmas/Link/Shape/RunShapeDrv.lean`).  The
 fact of the state that every value of `call.cole.jets` is the noun of a ring (`ColeRing` of
 `lemmas/Link/State/ColeRing.lean`) is NOT a part: it is the antecedent `ColeRing s.jets.cole` of `NaryBodyL`,
 `NaryPartsL`, `NaryPartsAtL` (binder `hR` in the proofs), a theorem of the top's invariant `Top.KPR` (track RING,
@@ -349,7 +350,7 @@ fact of the state that every value of `call.cole.jets` is the noun of a ring (`C
 it is the antecedent `FlagsIn s.jets.flags s.long.code` of the same texts (binder `hF`), a theorem of `OkX` of the
 poke's state (`lemmas/Link/State/FlagsIn.lean`).  The three
 member steps of every such class that is not alone (`ManySteps`) are THEOREMS since run eight: the `%may` step
-and the step of the roll of a sweep from `rs` (`manyMay_drv`, `ManyParts.lean`; `manySw_drv`, `ManySw.lean`), the
+and the step of the roll of a sweep from `Shape.hrs_drv` (`manyMay_drv`, `ManyParts.lean`; `manySw_drv`, `ManySw.lean`), the
 step of the roll of `final &` from T2 to T5 and that antecedent (`manyFin_drv`, `ManyFin.lean`, track DRF:
 `+coerce-soft` copies the ring of the bell into `%jsf`, the premise `h_ring` of its row).  The same antecedent
 pays `SoftRing` of the gen that (T4) is asked at (run nine: `HT4P` takes `SoftRing g`; `bodyLink_drv` and
@@ -367,12 +368,6 @@ structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMa
     (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
   t5 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc → HT5P (FinMap.setNoun sc)
     (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
-  rs : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc →
-    ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (topF : FinMap Bell NeedOrd) (ml top run : Drv.Tbl NeedOrd)
-      (V : Drv.Cache),
-    HRS (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (ordX sccFuelX s.long s.jets sccs scc) x
-      (FinMap.setNoun sc) (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
-      (A 0) (mapN mN) (FinMap.toNoun NeedOrd.toNoun topF) b.toNoun ml top run V
 
 /-- **(OPEN, `+compile-scc`) the parts of `BodyLink` at the call of the gate**, under the hypotheses of
 `NaryBodyL`. -/
@@ -427,8 +422,10 @@ theorem naryBodyL_of (HP : NaryPartsL) : NaryBodyL := by
   exact bodyLink_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hR P.t2
     (fun x sc _ _ => ht3_drv _ _) P.t4 P.t5
     (fun x sc hx hsc hmem hS1 hal => manySteps_of
-      (manyMay_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.rs x sc hx hsc))
-      (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.rs x sc hx hsc))
+      (manyMay_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1
+        (Shape.hrs_drv hJ.scan.invB hJ.flags x sc))
+      (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1
+        (Shape.hrs_drv hJ.scan.invB hJ.flags x sc))
       (manyFin_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.t2 x sc hx hsc)
         (ht3_drv _ _) (P.t4 x sc hx hsc) (P.t5 x sc hx hsc) hR))
 
@@ -444,7 +441,7 @@ theorem fullTopD (hS : SkaPokeL) (hT : MonoTrapL) (hB : NaryBodyL) (hC : Fast.Op
 /-- **A corollary of `fullTopD` with `BodyLink` opened into its parts**: `Ska.Full` from the link of `+ska-poke`,
 the trap of `+compile-unary`, the open parts of `BodyLink` at the call (`NaryPartsL`), and the link of `+optimize`.
 `NaryPartsL` is a working cut of track DRV (refutation file `S/drv/r7/REFUTE-MANYSTEPS.md`, no unchecked item
-since run eight; the callee text of `+run-shape` under `ManySteps` is `HRS`, `ShapeGate.lean`).  The top is
+since run eight; the callee text of `+run-shape` under `ManySteps` is `Shape.hrs_drv`).  The top is
 `fullTopD`, on `NaryBodyL`. -/
 theorem fullTopParts (hS : SkaPokeL) (hT : MonoTrapL) (hP : NaryPartsL) (hC : Fast.OptCoreOK) : Ska.Full :=
   fullTopD hS hT (naryBodyL_of hP) hC
