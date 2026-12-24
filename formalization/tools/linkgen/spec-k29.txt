@@ -1,0 +1,30 @@
+# Helper k29's entries (format and keys: the head of spec.txt): `+soft-cut` (Hoon 5735), the callee `h_cut` of track PG's
+# loop of `+soft-emit`.  The model of the gate is track L2M's `softCutG` (ModelEq/SoftCutGate.lean), at any frame.
+# THE LOOP: model `softCutL` (Mold/SoftCut.lean: the twin `softCutT` where x is not 0).  The loop edits the gate's own
+# sample (`src ned at pre`, `got chk`); above the gate stand `org` and `x`.
+'s6/comp/$/soft-cut/$/^0/$': dict(door=True, model='softCutL', call='softCutL sur k org src ned x node pre got chk',
+    imports=['lemmas.Link.Mold.SoftCut', 'lemmas.Link.Mold.SoftInto', 'lemmas.Link.L2Test', 'lemmas.Link.Pg.SoftEmit'],
+    inline=['re', 'cutHand', 'softHalves', 'crashM'],
+    extra=['gotGet_l2', 'gotPut_l2', 'chkHas_l2', 'chkPut_l2', 'needNoun_head', 'none_eq_needTag', 'unitNoun_l2_none', 'unitNoun_l2_some',
+           'Pole.toNoun', 'listNoun', 'flag', 'Tag.cel', 'Tag.mov', 'Tag.hed', 'Tag.tal'],
+    trap=dict(of='s6/comp/$/soft-cut/$', name='loop',
+              res='[ops=(list pole) tops=(list [q=@ r=@uvre ned=need]) got=(map [@uvre @] @uvre) chk=(set [@uvre @])]',
+              vars=[('src', '@uvre'), ('ned', 'need'), ('x', '@'), ('node', '@'), ('pre', '@'), ('got', '(map [@uvre @] @uvre)'),
+                    ('chk', '(set [@uvre @])'), ('org', '@uvre'), ('sur', 'need-ordered'), ('k', 'sock')],
+              subj='C {fol} (C {x} (C {org} (C {row:s6/comp/$/soft-cut/$} (C (C (C {src} (C {ned} (C {node} {pre}))) (C {sur} (C {k} (C {got} {chk})))) {door}))))'),
+    # the Hoon's `?-  (cap pre)` tests `%2`, then `%3`
+    pre=['try l2_unbind', 'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption',
+    alts=['l2_unbind', 'l2_gen_open'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# THE GATE: `org` from `cond.gen`, then the loop at x = 1
+'s6/comp/$/soft-cut/$': dict(door=True, model='softCutG', imports=['lemmas.Link.Mold.SoftCut'],
+    call='softCutG sur k src ned node pre got chk',
+    opaque=True, pre=['rw [softCutG_eq] at he'],
+    extra=['unitNoun_l2_none', 'unitNoun_l2_some'],
+    trap=dict(of='s6/comp/$/soft-cut/$', name='gate', rec=False,
+              res='[ops=(list pole) tops=(list [q=@ r=@uvre ned=need]) got=(map [@uvre @] @uvre) chk=(set [@uvre @])]',
+              vars=[('src', '@uvre'), ('ned', 'need'), ('node', '@'), ('pre', '@'), ('sur', 'need-ordered'), ('k', 'sock'),
+                    ('got', '(map [@uvre @] @uvre)'), ('chk', '(set [@uvre @])')],
+              subj='C {fol} (C (C (C {src} (C {ned} (C {node} {pre}))) (C {sur} (C {k} (C {got} {chk})))) {door})'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
