@@ -59,8 +59,8 @@ variable {ans : CallAns}
 variable {gul : Noun}
 
 /-- **What a run handed back, after blocks that change nothing old** (`CallExt`), with a new block `t` as the
-target: still what a call toward the goal hands back.  At any flag `W`, the same in and out (a half gives a
-half). -/
+target: still what a call toward the goal hands back.  The operand is taken at any flag `W`; what is handed
+back is a HALF (`PostNH`): the view of the blocks of `X` is stated by the caller in the rider form. -/
 theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nb : NextL LS}
     {ex : Nat → Prop} {W : Prop} (P : PostN sa s4 laz th region nb W) (X : CallExtX ex s4 s5 region)
     (hexA : ∀ o, o < sa.g.bo → ¬ ex o) (hexE : ∀ q ∈ entries (A 0) nb.laz whole, ¬ ex q.o)
@@ -72,7 +72,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t) (hC : ChainN s4.g.bo s5)
     (hF : FamP sa s5 laz nb.laz)
     (hN : Names sa s5 (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
-    PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ W := by
+    PostNH sa s5 laz th region ⟨nb.laz, jmp0 t⟩ := by
   have b1 := P.bo_le
   have b2 := X.bo_le
   have r1 := P.re_le
@@ -115,7 +115,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
       keep := fun o b hb => by
         obtain ⟨b', hb', hp⟩ := P.keep o b hb
         exact ⟨b', by rw [X.frame o (unpM_lt P.ok (by rw [hb']; rfl))]; exact hb', hp⟩
-      vw := fun _ hT _ _ => hT.n _ _ _ _ _
+      vw := fun h => h.elim
       front := fun o b ho hb hne => by
         obtain ⟨K, hK⟩ := P.front o b ho hb hne
         exact ⟨K, by rw [X.frame o (unpM_lt P.ok (by rw [hK]; rfl))]; exact hK⟩
@@ -172,7 +172,7 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     (hB : BornP sa.g.bo s4 nb.th.there → BornP sa.g.bo s5 t) (hC : ChainN s4.g.bo s5)
     (hF : FamP sa s5 laz nb.laz)
     (hN : Names sa s5 (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
-    PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ W :=
+    PostNH sa s5 laz th region ⟨nb.laz, jmp0 t⟩ :=
   P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft htc hJ hD hNJ hOw hE hB hC hF hN
 
 set_option maxHeartbeats 3200000 in
@@ -693,6 +693,17 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (fun F o c hc q hq _ hm => (((hun _ hm).call o c hc).2.2 q hq).1 rfl)
   obtain ⟨VW, hpb, PP, gb, EQT⟩ := pair_tailB_core (gul := gul) env code PreOK.envIf hE rp p hp region PQ.toH
     VQ
+    (by
+      -- nothing jumps to the head of the born call (track V 6, 2026-12-24: the binder `hNJf` of the pair tail)
+      show NoJmp S5 (s4.g.bo + 3)
+      rw [hS5]
+      exact bornS_noJmp s4 _ _ region (NoJmp.of_ge PB.ok (by omega)) (Or.inr (Nat.le_refl _))
+        (fun hm => by
+          have e : s4.g.bo + 3 = nb.th.there := List.mem_singleton.1 hm
+          omega)
+        (fun _ e => by
+          have e' : nb.th.there = s4.g.bo + 3 := e
+          omega))
     (sK := rew s4 R) (by show sx.g.bo ≤ s4.g.bo; exact PB.bo_le) (by show s4.g.bo ≤ S5.g.bo; omega)
     (Nat.le_refl _) eo4
     (fun q hq p' hp' => by

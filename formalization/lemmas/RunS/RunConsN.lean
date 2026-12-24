@@ -670,7 +670,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         fun hm => dHT r (Total.mem_sideRegs_lazy.1 hr) hm⟩)
       (fun F _ => Total.EntFar.of_noJmp PQ3.ok.sofp hNJ5.blk PQ3.th_soft _)
   obtain ⟨hp7, PP, gb, RUN⟩ := pair_tailN (gul := gul) env code hpre hE hEP rp p hp region PQ1
-    hQv
+    hQv hNJ5
     (fun r hr => ⟨(Fh3.regs r hr).1, by have := (Fh3.regs r hr).2; omega⟩)
     Fh3.nodup
     (fun r hr => by rw [PQ3.cond_old r (Fh3.regs r hr).2]; exact Fh3.ncond r hr)
