@@ -206,3 +206,101 @@
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)'],
     # a `gen` returned by a callee, then `re` inline: its mode in the later hypotheses (lemmas/Link/Pg/SoftEmit.lean)
     alts=['l2_gen_open']),
+# THE GATE `flag` OF `+soft-emit` (Hoon 5507 to 5535) AND ITS TWO LOOPS.  The gate is made in the arm, so its context is
+# not the door: under its sample stand the six pushes of the arm (`lat hed tries ops cut axs`, top first), the core of
+# the gate `+soft-emit` (`[bat [o s] door]`), and the door last.  The nouns that a bell does not read are names of no
+# brace (`cu0`, `ax0`, ..); a battery that the sock of the bell knows is a row (`{row:..}`: the table has the gate
+# `+soft-emit` as a row of layer one).
+# `^4/$/^0/$` (Hoon 5518): `n` registers, front to back, model `reN`; above the door: `n nxt tops f0`, the gate `flag`
+'s6/comp/$/soft-emit/$/^4/$/^0/$': dict(door=True, model='reN', call='reN (Map := TreapMap Hoon.mugF) n', inline=['re'],
+    imports=['lemmas.Link.Pg.SoftEmit'],
+    trap=dict(of='s6/comp/$/soft-emit/$', name='regs', res='(list @uvre)', vars=[('n', '@')],
+              subj='C {fol} (C {n} (C nx0 (C tp0 (C f00 (C {row:s6/comp/$/soft-emit/$/^4/$} (C fl0 (C lat0 (C hd0 (C tr0 (C op0 (C cu0 (C ax0 (C {row:s6/comp/$/soft-emit/$} (C os0 {door}))))))))))))))'),
+    alts=['l2_gen_open'],
+    # `+dec` of the layer one
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# `^4/$/^1/$` (Hoon 5526): the tries back to front, model `softFlagLoop`; above the door: `fla tops` (both flopped), the
+# first `fla`, `nxt`, the first `tops`, `f0`, the gate `flag`
+'s6/comp/$/soft-emit/$/^4/$/^1/$': dict(door=True, model='softFlagLoop', call='softFlagLoop (Map := TreapMap Hoon.mugF) f0 tops fla nxt', inline=['crashM'],
+    # `pre` of the model (`?~(t.fla f0 i.t.fla)`) is a `let` of the induction's case: put into the hypothesis and
+    # cleared, so that `fla` can be opened where the run reads it
+    pre=['try (simp (config := { zetaDelta := true }) only [] at he)', 'try (rename_i pre ih; clear pre)'],
+    # the run splits on `=(~ t.fla)`: the list is opened by the test's outcome, and the test, now closed, is removed
+    # (left in place, `A 0 = listNoun A []` rewrites against `listNoun` without end)
+    alts=['((first | (have hq := listNoun_nil_of ‹A 0 = listNoun A _›; subst hq) | (obtain ⟨_, _, hq⟩ := listNoun_cons_of ‹¬A 0 = listNoun A _›; subst hq)); (try simp only [listNoun, reduceCtorEq, not_false_eq_true] at *))'],
+    imports=['lemmas.Link.Pg.SoftEmit'],
+    trap=dict(of='s6/comp/$/soft-emit/$', name='tries', res='[@uwoo @uvre]',
+              vars=[('fla', '(list @uvre)'), ('tops', '(list [q=@ r=@uvre ned=need])'), ('nxt', '@uwoo'), ('f0', '@uvre')],
+              subj='C {fol} (C {fla} (C {tops} (C fa0 (C {nxt} (C tp0 (C {f0} (C {row:s6/comp/$/soft-emit/$/^4/$} (C fl0 (C lat0 (C hd0 (C tr0 (C op0 (C cu0 (C ax0 (C {row:s6/comp/$/soft-emit/$} (C os0 {door}))))))))))))))))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `^4/$` (Hoon 5507), the gate `flag`: model `softFlag s ops tries ht lt fail`; `hed` and `lat` are the blocks that the
+# arm asserted `[~ * %hop ~ *]` and `[~ ~ %hop ~ *]`: their constant parts are variables FIXED at their values, the
+# jumps `ht`, `lt` are `jmp0` of their targets
+'s6/comp/$/soft-emit/$/^4/$': dict(door=True, model='softFlag', recursive=False, inline=['re'],
+    call='softFlag (Map := TreapMap Hoon.mugF) s ops tries (jmp0 htt) (jmp0 ltt) fail',
+    imports=['lemmas.Link.Pg.SoftEmit'],
+    trap=dict(of='s6/comp/$/soft-emit/$', name='flag', rec=False, res='@uvre',
+              vars=[('fail', '@uwoo'), ('ltt', '@uwoo'), ('htt', '@uwoo'), ('tries', '(list [q=@ r=@uvre ned=need])'), ('ops', '(list pole)'), ('s', 'soft-call'),
+                    ('z0', '@'), ('z1', '@'), ('z2', '@'), ('z3', '@'), ('z4', '@'), ('hp', '@'), ('hq', '@')],
+              fix={'z0': '0', 'z1': '0', 'z2': '0', 'z3': '0', 'z4': '0', 'hp': 'Tag.hop', 'hq': 'Tag.hop'},
+              subj='C {fol} (C {fail} (C (C {z0} (C {z1} (C {hp} (C {z2} {ltt})))) (C (C {z3} (C hb0 (C {hq} (C {z4} {htt})))) (C {tries} (C {ops} (C cu0 (C ax0 (C {row:s6/comp/$/soft-emit/$} (C (C o0 {s}) {door})))))))))'),
+    extra=['snoc_imm_l2', 'jmp0', 'Pole.toNoun', 'Termin.toNoun', 'listNoun', 'Tag.imm', 'Tag.hop', 'Tag.brz'],
+    alts=['l2_gen_open'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# `+soft-free` (Hoon 5635), three bells.  The model `softFreeF` keeps `seen` and `def` as lists: the entries are on the
+# twin `softFreeT` (lemmas/Link/Pg/SoftFree.lean: `seen` at the set class of the model, `def` a set of the driver;
+# `softFreeT_eq` gives the model).  The arm reads `blocks.gen` only: the bells are stated as pure ones on the door `ctx`, the
+# blocks a hypothesis (`hbl`, as helper k8's `unproxy`).
+# `^0/$/^0/$`, the gate of the outer `+lien` (Hoon 5644): `(lien (get-regs op) ~(has in def))`; above its sample: the
+# blob, the trap (`tb0 td0 sn0`), the gate `+soft-free` with `def` in its sample
+'s6/comp/$/soft-free/$/^0/$/^0/$': dict(model='softFreeHit', call='softFreeHit dfs op', extra=['softFreeHit', 'getRegsH'],
+    binders='(op : Pole) (dfs : FinMap Nat Unit)',
+    imports=['lemmas.Link.Pg.SoftFree'],
+    trap=dict(of='s6/comp/$/soft-free/$', name='hit', rec=False, res='?', vars=[('op', 'pole'), ('dfs', '(set @uvre)')],
+              subj='C {fol} (C {op} (C bl0 (C {row:s6/comp/$/soft-free/$/^0/$} (C td0 (C sn0 (C {row:s6/comp/$/soft-free/$} (C (C o0 (C la0 {dfs})) {ctx})))))))'),
+    # `+get-regs` at a pole (as track L2M's entry of `remove-empty-middle`): the link at the noun the run has
+    pre=['have h_gr : ∀ (y : Noun), den st get_regs_ctxK y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C op.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inl op)))) := fun y hy h2 gul tr => «s7/get-regs».l2 lib hy (Sum.inl op) h2 gul tr'],
+    alts=['(l2_rw (h_gr) (first | assumption | den_fit! | den_door! | l2_part | (simp [nock_exec, *]; done)))',
+          # the inner `+lien`: its gate is the arm `has` of the door `in` with `def` as its sample
+          '(l2_rw (lien_l2 lib A (fun r => Ana.Treap.has dfs r) (L := Opt.poleRegs op)) (first | rfl | (intro x hx gul tr; exact hasInT_l2 lib dfs x gul tr) | (simp [nock_exec, *]; done)))'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `^0/$` (Hoon 5640), the walk: `todo`, `seen`, then the gate with `[o las def]`, then the door (`ctx`; `blocks.gen` at its axis 222)
+'s6/comp/$/soft-free/$/^0/$': dict(model='softFreeT', call='softFreeT blocks las dfs n todo seen', partial=True,
+    binders='(blocks : TreapMap Hoon.mugF Blob) (n : Nat) (todo : List Nat) (seen : S) (las : Nat) (dfs : FinMap Nat Unit)',
+    imports=['lemmas.Link.Pg.SoftFree'],
+    trap=dict(of='s6/comp/$/soft-free/$', name='walk', res='?',
+              vars=[('todo', '(list @uwoo)'), ('seen', '(set @uwoo)'), ('las', '@uwoo'), ('dfs', '(set @uvre)')],
+              subj='C {fol} (C {todo} (C {seen} (C {row:s6/comp/$/soft-free/$} (C (C o0 (C {las} {dfs})) {ctx}))))'),
+    extra=['weld_one_l2', 'weld_two_l2', 'finNext', 'Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'listNoun_nil_l2'],
+    # the outer `+lien`: its gate is the bell above, on the context it was made in
+    alts=['(l2_rw (lien_l2 lib Pole.toNoun (softFreeHit dfs)) (first | rfl '
+          '| (intro p hp gul tr; exact «s6/comp/$/soft-free/$/^0/$/^0».l2 lib p dfs (by first | assumption | (simp [nock_exec, *]; done)) _ _ (by first | assumption | den_fit! | den_door! | l2_part) rfl rfl gul tr) '
+          '| (simp [nock_exec, *]; done)))'],
+    hyps=['(hbl : slot? 222 ctx = some (HoonMap.toNoun Blob.toNoun blocks))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# the gate: no `seen`, `~[o]`, then the walk; the model is not opened (`opaque`), the fuel `n` is any
+'s6/comp/$/soft-free/$': dict(model='softFreeT', partial=True, recursive=False, opaque=True, imports=['lemmas.Link.Pg.SoftFree'],
+    rename={'def': 'dfs'},
+    binders='(blocks : TreapMap Hoon.mugF Blob) (n : Nat) (o las : Nat) (dfs : FinMap Nat Unit)',
+    call='softFreeT (S := S) blocks las dfs n [o] HoonSet.empty',
+    extra=['HoonSet.toNoun_empty', 'listNoun'],
+    hyps=['(hbl : slot? 222 ctx = some (HoonMap.toNoun Blob.toNoun blocks))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# THE TWO LAST INNER BELLS OF `+soft-emit` (the branch of no flag, Hoon 5613 to 5631).  Above the door at that point,
+# top first: `fail` (twice), `pes`, `[wal kon rub]`, `kno`, `tom`, the gate `flag` (a core with a COPY of the subject
+# it was made in: the door in it is stale), then `lat hed tries ops cut axs` and the gate `+soft-emit`.
+# `^6/$` (Hoon 5617): `|=([q r ned] (flatten-need ned))`, pure on the door (`ctx`); the core `flag` is a part of its
+# subject that the bell knows something of (`{part:flg}`: the caller pays `hk_flg`)
+'s6/comp/$/soft-emit/$/^6/$': dict(model='flattenNeed', call='flattenNeed ned', recursive=False, opaque=True,
+    trap=dict(of='s6/comp/$/soft-emit/$', name='flat', rec=False, res='(list @uvre)', vars=[('ned', 'need')],
+              subj='C {fol} (C (C q0 (C r0 {ned})) (C fl1 (C fl0 (C pes0 (C wkr0 (C kn0 (C tom0 (C {part:flg} (C lat0 (C hd0 (C tr0 (C op0 (C cu0 (C ax0 (C {row:s6/comp/$/soft-emit/$} (C os0 {ctx}))))))))))))))))'),
+    # the template opens the model: the product is the callee's, folded back
+    alts=['(rw [← flattenNeed.eq_def])'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `^7/$` (Hoon 5625): the tries, each going on to the one before; model `softTriesLoop` (lemmas/Link/Pg/SoftEmit.lean,
+# `softTriesLoop_eq`: the fold of `softEmit`); the core `flag` a part, as in `^6/$`
+'s6/comp/$/soft-emit/$/^7/$': dict(door=True, model='softTriesLoop', call='softTriesLoop (Map := TreapMap Hoon.mugF) fail tops nxt',
+    imports=['lemmas.Link.Pg.SoftEmit'],
+    trap=dict(of='s6/comp/$/soft-emit/$', name='last', res='@uwoo',
+              vars=[('nxt', '@uwoo'), ('tops', '(list [q=@ r=@uvre ned=need])'), ('fail', '@uwoo')],
+              subj='C {fol} (C {nxt} (C {tops} (C df0 (C {fail} (C fl0 (C pes0 (C wkr0 (C kn0 (C tom0 (C {part:flg} (C lat0 (C hd0 (C tr0 (C op0 (C cu0 (C ax0 (C {row:s6/comp/$/soft-emit/$} (C os0 {door}))))))))))))))))))'),
+    alts=['l2_gen_open'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
