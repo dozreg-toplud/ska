@@ -160,7 +160,8 @@ partial def ev (cx : Ctx) (t s n : Expr) : TermElabM (Expr × Expr) := do
     let pr ← whnfD info.appArg!
     let (f, hf) ← bellFol pr.getAppArgs[2]!
     let (v, h) ← call cx t s' f
-    done v (← mkAppM ``ev_call #[h1, h2, hf, h])
+    done v (← mkAppOptM ``ev_call #[cx.lib, cx.gul, t, s, a[0]!, a[1]!, pr.getAppArgs[2]!, pr.getAppArgs[3]!, none, none, none,
+      none, h1, h2, hf, h])
   | some ``Nomm.n3 =>
     let (x, h1) ← ev cx t s a[0]!
     let xr ← whnfR x
@@ -274,7 +275,7 @@ where
       let st ← saveState
       if ← withTransparency .reducible (isDefEq (l.getArg! 4) n) then
         unless ← isDefEq l (mkAppN (mkConst ``nommG) #[cx.lib, cx.gul, t, s, l.getArg! 4]) do
-          throwError "l2_ev: the fact {h} is about this node, but not at{indentExpr s}"
+          throwError "l2_ev: the fact {h} is about this node, but not at{indentExpr s}\nbut at{indentExpr (l.getArg! 3)}"
         let r ← instantiateMVars r
         return some (r.appArg!.appArg!, ← instantiateMVars (mkAppN h ms))
       st.restore
@@ -304,8 +305,8 @@ end EvRun
 about the callees are the hypotheses `∀ gul tr, minkR lib gul tr (C F x) F = some (Tone.zero v)`. -/
 elab "l2_ev" : tactic => withMainContext do
   let goal ← getMainGoal
-  let gt ← instantiateMVars (← goal.getType)
-  let some (_, l, r) := gt.eq? | throwError "l2_ev: the goal is no equation"
+  let gt ← whnfR (← instantiateMVars (← goal.getType)).consumeMData
+  let some (_, l, r) := gt.eq? | throwError "l2_ev: the goal is no equation{indentExpr gt}"
   unless l.isAppOfArity ``nommG 5 do throwError "l2_ev: the goal is no run of a nomm"
   let a := l.getAppArgs
   let mut facts := #[]
