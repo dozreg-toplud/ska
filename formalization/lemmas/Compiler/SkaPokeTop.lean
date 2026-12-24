@@ -2,6 +2,7 @@ import lemmas.Compiler.RegisterFastRegs
 import lemmas.Compiler.RoadPure
 import lemmas.Link.Gate.GateTop
 import lemmas.Link.State.RegisterFastPays
+import lemmas.Link.Drv.GateEq
 
 /-!
 # The link of `+ska-poke` in the form of the gate of `+poke` (track ANA, 2026-12-24)
@@ -117,6 +118,13 @@ theorem registerFastL : Gate.RegisterFastL := Formalization.Link.registerFast_pa
 /-- **`Gate.SkaPokeL` from (SP-REST) alone**: the one hypothesis left under the link of `+ska-poke`. -/
 theorem skaPokeL_rest (hs : SpRestPays) : Gate.SkaPokeL := skaPokeL regFastPays hs
 
+/-- **THE TOP ON (SP-REST)**: track DRV's `Link.fullTopD` with the link of `+ska-poke` put in.  `Ska.Full` from
+(SP-REST) (this track: the one hypothesis left under `Gate.SkaPokeL`), the trap of `+compile-unary` and `BodyLink`
+at the call (track DRV) and the link of `+optimize` under `OptOK` (track FAST's text). -/
+theorem fullTopE (hR : SpRestPays) (hT : Formalization.Link.MonoTrapL) (hB : Formalization.Link.NaryBodyL)
+    (hC : Formalization.Link.Fast.OptCoreOK) : Formalization.Ska.Full :=
+  Formalization.Link.fullTopD (skaPokeL_rest hR) hT hB hC
+
 end Top
 end SkaModel
 end Formalization
@@ -126,3 +134,4 @@ end Formalization
 #print axioms Formalization.SkaModel.Top.skaPokeR
 #print axioms Formalization.SkaModel.Top.registerFastL
 #print axioms Formalization.SkaModel.Top.skaPokeL_rest
+#print axioms Formalization.SkaModel.Top.fullTopE
