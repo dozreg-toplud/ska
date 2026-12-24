@@ -27,11 +27,24 @@
 # The goals themselves are in LOG (the lines up to the first `L2WHY`): read them with grep / cut -c1-300 (one goal
 # can be 200 lines).  WHYW=n: the width of the printed lines (default 400); WHYLINES=n: how many (default 150; all
 # of them are in LOG).  L2WHY=0: no report, the trace of before (`ALT k` per firing, `ROUND` per round).
+# THIS IS A TRACE, NOT A VERDICT (track PS, run three; found by track L2M): an arm is CLOSED only when a build of its
+# table (tools/linkgen/build.sh) ends with `exit 0`, `sorry 0` and no error line.  A step that fires can still log
+# `error: .. unsolved goals` (a `by` inside one of its terms left its goal) and go on: the trace then shows no goal
+# and the theorem is not proved.  The last lines count the error lines of the traced file (`error: ..` at the start
+# of a line: before this run only `: error` was counted, which those lines do not have) and print the first of them.
+# NO STALE TABLE: where.sh stops when the table has no L2.lean (try.sh removes the old one before it generates, so a
+# try.sh that failed, e.g. on a syntax error of a spec file, leaves nothing to trace), and says when a spec file, a
+# molds file or a link script is newer than the table.
 set -u
 H=$(dirname "$(readlink -f "$0")")
 [ $# -ge 3 ] || { echo "usage: where.sh LOG TABLE NAME-PART [ROUNDS]"; exit 2; }
 LOG=$1; T=$2; shift 2
-python3 "$H/dbg.py" "$T" "$@" | cut -c1-160
+[ -f "lemmas/Link/Gen/$T/L2.lean" ] || { echo "where.sh: NO TABLE lemmas/Link/Gen/$T/L2.lean (run from formalization/; did try.sh fail? it removes the old table first): nothing is traced"; exit 3; }
+new=$(find "$H" -maxdepth 1 \( -name 'spec*.txt' -o -name 'molds*.txt' -o -name 'l2gen.py' -o -name 'gen.py' \) -newer "lemmas/Link/Gen/$T/L2.lean" -printf '%f ' 2>/dev/null)
+[ -z "$new" ] || echo "NOTE: newer than the table $T (generate it again if the change is yours): $new" | cut -c1-300
+python3 "$H/dbg.py" "$T" "$@" > "/tmp/where-dbg.$$" 2>&1; e=$?
+cut -c1-160 "/tmp/where-dbg.$$"; rm -f "/tmp/where-dbg.$$"
+[ $e -eq 0 ] || { echo "where.sh: dbg.py failed (exit $e): nothing is traced"; exit 3; }
 "$H/build.sh" "$LOG" "lemmas.Link.Gen.$T.Dbg" > /dev/null
 rm -f "lemmas/Link/Gen/$T/Dbg.lean"
 if grep -q 'L2WHY ' "$LOG"; then
@@ -40,7 +53,13 @@ if grep -q 'L2WHY ' "$LOG"; then
 else
   echo "fired: $(grep -o "ALT [0-9]*\|ROUND" "$LOG" | sort | uniq -c | tr '\n' ' ')"
 fi
-echo "goals left: $(grep -c '^⊢\|^ *⊢' "$LOG")    errors: $(grep -c ': error' "$LOG")"
+ng=$(grep -c '^⊢\|^ *⊢' "$LOG"); ne=$(grep -cE "^error: .*/Dbg\.lean|: error: " "$LOG"); nu=$(grep -cE "^error: .*/Dbg\.lean.*unsolved goals" "$LOG")
+echo "goals left: $ng    error lines of the traced file: $ne (of them \`unsolved goals\`: $nu)"
+if [ "$ne" -gt 0 ]; then
+  grep -nE "^error: .*/Dbg\.lean|: error: " "$LOG" | head -6 | cut -c1-220 | sed 's/^/  /'
+  [ "$ng" -gt 0 ] || echo "NO GOAL IS PRINTED BUT THE TRACE HAS ERROR LINES: the theorem is NOT proved (a \`by\` inside a step left its goal and the step went on, or the kernel refused the theorem)."
+fi
+echo "A TRACE, NOT A VERDICT: closed = tools/linkgen/build.sh of the table says exit 0, sorry 0, no error line."
 # (track PS, run three) AN ERROR THAT IS NO GOAL: the kernel refuses the theorem at its end although the script
 # closed every goal.  `den_fit` (the context of the arm's own run, of `l2_rec`, of a callee in the door) leaves
 # its comparisons to the kernel; `den_lit (Eq.refl X)` with `X` a variable of the subject template means: the bell
