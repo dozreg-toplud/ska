@@ -382,10 +382,9 @@ theorem fullTopD (hS : SkaPokeL) (hT : MonoTrapL) (hB : NaryBodyL) (hC : Fast.Op
 
 /-- **A corollary of `fullTopD` with `BodyLink` opened into its parts**: `Ska.Full` from the link of `+ska-poke`,
 the trap of `+compile-unary`, the open parts of `BodyLink` at the call (`NaryPartsL`), and the link of `+optimize`.
-THIS IS A COROLLARY ON A CUT WHOSE REFUTATION FILE IS INCOMPLETE (`S/drv/r7/REFUTE-MANYSTEPS.md`: the door of
-`comp` reading `top` is not read, the debug assertions rest on file headers, the callee texts inside `ManySteps`
-are not stated): `NaryPartsL` is a working cut of track DRV, not a hypothesis of the top.  The top is `fullTopD`,
-on `NaryBodyL`. -/
+`NaryPartsL` is a working cut of track DRV (refutation file `S/drv/r7/REFUTE-MANYSTEPS.md`, no unchecked item
+since run eight; the callee text of `+run-shape` under `ManySteps` is `HRS`, `ShapeGate.lean`).  The top is
+`fullTopD`, on `NaryBodyL`. -/
 theorem fullTopParts (hS : SkaPokeL) (hT : MonoTrapL) (hP : NaryPartsL) (hC : Fast.OptCoreOK) : Ska.Full :=
   fullTopD hS hT (naryBodyL_of hP) hC
 
