@@ -23,8 +23,8 @@ open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaMod
 open Formalization.SkaModel.TotOpt
 open Formalization.Tarjan Formalization.Hoon
 
-theorem rsFol_eq : rsFol = Gen.XK30a.fol68 := by unfold rsFol fastBody doorArm memBat; kernel_rfl
-theorem cndFol1_eq : Gen.Cnd.fol1 = Gen.XK30a.fol66 := by kernel_rfl
+theorem rsFol_eq : rsFol = Gen.RunShape.fol68 := by unfold rsFol fastBody doorArm memBat; kernel_rfl
+theorem cndFol1_eq : Gen.Cnd.fol1 = Gen.RunShape.fol66 := by kernel_rfl
 
 /-! ## The door -/
 

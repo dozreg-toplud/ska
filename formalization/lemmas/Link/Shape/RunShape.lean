@@ -1,4 +1,4 @@
-import lemmas.Link.Gen.XK30a.L2
+import lemmas.Link.Gen.RunShape.L2
 import lemmas.Link.GrowForm
 import lemmas.Link.CacheForm
 import lemmas.Link.Drv.RunForm
@@ -25,7 +25,7 @@ namespace Shape
 open Nock SkaModel SkaModel.Comp Compiler Pill
 open Formalization.SkaModel.Total (SLe)
 open Formalization.SkaModel.Ana
-open Gen.XK30a
+open Gen.RunShape
 
 /-- The noun of a goal. -/
 def goalSNoun : GoalS LS → Noun

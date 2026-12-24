@@ -107,7 +107,7 @@ theorem door_sh (s : RSt LS) (c : CacheX) (scN lsN jhN mlN topN bN : Noun) :
 theorem goal_sh (nm : Nomm) : C nm.toNoun (C (C (A 1701736292) (A 0)) (A 0)) =
     C nm.toNoun (C (goalSNoun GoalS.done) (unitNoun Nomm.toNoun Option.none)) := rfl
 
-attribute [local irreducible] memBat memPayT drvK ana rsFol Gen.XK30a.fol68 Gen.XK30a.fol66 Gen.Cnd.fol1
+attribute [local irreducible] memBat memPayT drvK ana rsFol Gen.RunShape.fol68 Gen.RunShape.fol66 Gen.Cnd.fol1
 
 theorem hrs_of {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (pend : Noun) (hB : InvB lib L)
     (hfl : FlagsOK L.code j.flags) {T : Drv.Tab} (hcode : T.code = realOf L.code) (hflag : T.flag = flagX j)
