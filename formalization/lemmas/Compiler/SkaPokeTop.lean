@@ -1,6 +1,7 @@
 import lemmas.Compiler.RegisterFastRegs
 import lemmas.Compiler.RoadPure
 import lemmas.Link.Gate.GateTop
+import lemmas.Link.State.RegisterFastPays
 
 /-!
 # The link of `+ska-poke` in the form of the gate of `+poke` (track ANA, 2026-12-24)
@@ -106,6 +107,16 @@ theorem regFastPays_iff : Compiler.RegFastPays ↔ Gate.RegisterFastL := Iff.rfl
 theorem skaPokeR (hs : SpRestPays) : Gate.RegisterFastL → Gate.SkaPokeL :=
   fun hp => skaPokeL (regFastPays_iff.2 hp) hs
 
+/-- **(P-RF) is paid**: the link of the arm `+register-fast` (track k25's table, restated at `ana` by the rows
+helper k28, `lemmas/Link/State/RegisterFastPays.lean`). -/
+theorem regFastPays : Compiler.RegFastPays := Formalization.Link.registerFast_pays
+
+/-- GATE's `Gate.RegisterFastL`, the first argument of `Gate.fullTopR`, with no hypothesis. -/
+theorem registerFastL : Gate.RegisterFastL := Formalization.Link.registerFast_pays
+
+/-- **`Gate.SkaPokeL` from (SP-REST) alone**: the one hypothesis left under the link of `+ska-poke`. -/
+theorem skaPokeL_rest (hs : SpRestPays) : Gate.SkaPokeL := skaPokeL regFastPays hs
+
 end Top
 end SkaModel
 end Formalization
@@ -113,3 +124,5 @@ end Formalization
 #print axioms Formalization.SkaModel.Top.skaPoke_link
 #print axioms Formalization.SkaModel.Top.skaPokeL
 #print axioms Formalization.SkaModel.Top.skaPokeR
+#print axioms Formalization.SkaModel.Top.registerFastL
+#print axioms Formalization.SkaModel.Top.skaPokeL_rest
