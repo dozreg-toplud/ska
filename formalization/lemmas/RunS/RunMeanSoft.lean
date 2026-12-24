@@ -693,6 +693,17 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (fun F o c hc q hq _ hm => (((hun _ hm).call o c hc).2.2 q hq).1 rfl)
   obtain ⟨VW, hpb, PP, gb, EQT⟩ := pair_tailB_core (gul := gul) env code PreOK.envIf hE rp p hp region PQ.toH
     VQ
+    (by
+      -- nothing jumps to the head of the born call (track V 6, 2026-12-24: the binder `hNJf` of the pair tail)
+      show NoJmp S5 (s4.g.bo + 3)
+      rw [hS5]
+      exact bornS_noJmp s4 _ _ region (NoJmp.of_ge PB.ok (by omega)) (Or.inr (Nat.le_refl _))
+        (fun hm => by
+          have e : s4.g.bo + 3 = nb.th.there := List.mem_singleton.1 hm
+          omega)
+        (fun _ e => by
+          have e' : nb.th.there = s4.g.bo + 3 := e
+          omega))
     (sK := rew s4 R) (by show sx.g.bo ≤ s4.g.bo; exact PB.bo_le) (by show s4.g.bo ≤ S5.g.bo; omega)
     (Nat.le_refl _) eo4
     (fun q hq p' hp' => by

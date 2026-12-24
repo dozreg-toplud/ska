@@ -224,6 +224,26 @@ theorem GoalN.no_fake {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hok : StOK s) (
   have h := unpM_lt hok (o := th.there) (by rw [hb]; rfl)
   omega
 
+/-- **A call toward a sure need keeps the terminator of every old block** (2026-12-24, for (ENT-FAR) of the
+riders of a pair tail, `EntFar.back` of `RunVwRide.lean`): the goal's need has no entry, so every old block
+other than the goal's target has the same open code (`frame`), and the target gets ops only in front
+(`front`). -/
+theorem PostN0.finBackSure {sa sb : GenSf TM} {sur : Sure LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    {W : Prop} (P : PostN0 sa sb (ofSure sur) th region nex W)
+    (hth : ∃ b, HoonMap.get (unpM sa.g) th.there = some b ∧ b.par = []) :
+    ∀ x b', x < sa.g.bo → HoonMap.get (unpM sb.g) x = some b' →
+      ∃ b, HoonMap.get (unpM sa.g) x = some b ∧ b.fin = b'.fin := by
+  intro x b' hx hb'
+  have noE : ∀ {y : Req}, y ∈ entries (A 0) (ofSure sur) whole → False := fun hy => by cases hy
+  by_cases hxt : x = th.there
+  · obtain ⟨b, hb, _⟩ := hth
+    obtain ⟨K, hK⟩ := P.front x b hx (by rw [hxt]; exact hb) (fun q hq => (noE hq).elim)
+    rw [hK] at hb'
+    cases hb'
+    exact ⟨b, by rw [hxt]; exact hb, rfl⟩
+  · rw [P.frame x hx (fun h => absurd h hxt) (fun q hq => (noE hq).elim) (fun ⟨_, hy, _⟩ => noE hy)] at hb'
+    exact ⟨b', hb', rfl⟩
+
 /-- **The run of `p` toward the need of the subject, with the need of `q` riding, and `+copy`.**  `s1` is the
 state before the blocks of the call, `s3` the state after them (`CallExt`), `s5` the state after the run of `q` and
 `+past` with `nexFol` handed back.  The registers of the two goals' needs are new for `s1`.  Of `s1` itself the theorem takes
@@ -462,7 +482,11 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (fun q hq => by cases hq)
       (fun r hr => ⟨(rFol r hr).2, fun hm => dPF r (by rw [lazyRegs_ofSure] at hm; exact hm) hr⟩)
       b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
-      (fun F _ => (hT.s _ _ _ [] _).2)
+      (fun F hfar5 => Total.EntFar.back PQ.ok (PostN0.finBackSure PP.toPostN0 PQ.th_blk)
+        (fun e he p hp => by
+          rw [sp56 e.o (eF ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2] at hp
+          exact hp)
+        PP.th_new.symm hfar5)
   have PN0 : ∀ (surG : Sure LS) (thG : Jmp), Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       (Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
         Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thQ.there
