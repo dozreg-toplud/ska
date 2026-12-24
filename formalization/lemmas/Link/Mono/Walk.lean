@@ -19,9 +19,10 @@ enters `+compile-scc-in` at the class of the callee (4596).  No class is open wh
   straight).
 * **`pwd_ask`**: one compile on demand at an ask keeps `PWd` and is one step of the chain `RDem` at no open
   class.
-* **`leafU`**: the leaf `hcn` that the text `HT2U` (`RunGate.lean`) takes, from the closing induction at every
-  ask (`hclose`), the two links of `+callee-compiled` (`HLeafHit`, `HLeafMiss`) and a driving cache `V` below `U`
-  with straights at bells of `asksU` only.  It is the row of `+callee-need` of table `Cnd`
+* **`leafU`**: the leaf `hcn` that the text `HT2U` (`RunGate.lean`) takes, at a direct callee `k` of the code
+  nomm, from the closing induction at every ask (`hclose`), the two links of `+callee-compiled` (`HLeafHit`,
+  `HLeafMiss`) and a driving cache `V` below `U`.  The members of the class of `func` have their straights from
+  the entry of the walk on (`hmemE`), so a callee with no straight is no member, and is a bell of `asksU`.  It is the row of `+callee-need` of table `Cnd`
   (`«s6/comp/$/callee-need».l2`) at the door, as DRV's `hLeaf_drv` (`Drv/LeafDoor.lean`) is for a class.
 -/
 
@@ -127,11 +128,11 @@ theorem leafU {lib : Lib} {T : Drv.Tab} {S : Bell → List Bell × List Bell} {r
       NLeafX (StepQ T S n) lib (Gen.Drv.st.env Gen.Drv.«s6/comp/$/callee-compiled/$».row.f)
         (den Gen.Drv.st Gen.Drv.callee_compiled_ctxK) callsN drvK (C codeN (C (Frame.jetsNoun j pend) callsN))
         (A 0) sccs0 c k s.need c')
-    {V : Drv.Cache} (hVU : CacheLe [] V U) (hVA : ∀ k s, Drv.get V.nary k = some s → k ∈ asksU T S func)
-    {cE : CacheX} (hJE : InlTab T cE.rest.inl)
+    {V : Drv.Cache} (hVU : CacheLe [] V U) {nm : Nomm} (hnm : T.code func = some nm)
+    {cE : CacheX} (hJE : InlTab T cE.rest.inl) (hmemE : ∀ a ∈ (S func).1, Treap.get cE.nary a ≠ none)
     {ml : Drv.Tbl NeedOrd} {mN : FinMap Bell (Straight TM)}
     (hml : ∀ a ∈ (S func).1, (Treap.get mN a).map (·.need) = Drv.get ml a) (bN : Noun)
-    (k : Bell) (g1 : GenSf TM) (cc : CacheX) (nd : NeedOrd) (hdrop : g1.g.drop = false)
+    (k : Bell) (g1 : GenSf TM) (cc : CacheX) (nd : NeedOrd) (hk : k ∈ infoB nm) (hdrop : g1.g.drop = false)
     (hPc : PU T S n sccs0 c0 U cE cc) (hnd : (Drv.envOf T (S func).1 ml [] V).need k = some nd) :
     ArmGrow (RU T S func) (PU T S n sccs0 c0 U cE) (cacheOf : CacheX → Drv.Cache) BU
       (readM fun e => (Drv.envOf T (S func).1 ml [] e).need k) g1 cc (nd, g1)
@@ -163,7 +164,6 @@ theorem leafU {lib : Lib} {T : Drv.Tab} {S : Bell → List Bell × List Bell} {r
     intro c1 nd' hP1 hn1
     obtain ⟨h1, hW1, hQ1, hm1⟩ := hP1
     obtain ⟨sV, hsV, hndV⟩ := Option.map_eq_some_iff.mp hn1
-    have hkA := hVA k sV hsV
     have hUk : Drv.get U.nary k = some sV := hVU.1 k sV hsV
     have hnock : ∀ (c2 : KX sccs0) (s : Straight TM),
         NLeafX (StepQ T S n) lib (Gen.Drv.st.env Gen.Drv.«s6/comp/$/callee-compiled/$».row.f)
@@ -197,6 +197,12 @@ theorem leafU {lib : Lib} {T : Drv.Tab} {S : Bell → List Bell × List Bell} {r
         exact congrArg (fun v => some (v, g)) hndV
       · exact hndV ▸ hnock ⟨c1, h1⟩ s (HLeafHit ⟨c1, h1⟩ k s hg)
     | none =>
+      -- the members have their straights all along the walk, so `k` is no member: it is an ask of the walk
+      have hkn : k ∉ (S func).1 := fun hin => by
+        have h4 : Drv.get (Treap.tap c1.nary) k = Option.none := hg
+        rw [get_tap (M := FinMap)] at h4
+        exact hm1 k (hmemE k hin) h4
+      have hkA : k ∈ asksU T S func := mem_asksU hnm hk (hhot k) hkn
       obtain ⟨c2, hN, D, hD, hRd⟩ := hclose k hkA ⟨c1, h1⟩ (hQ1.inlTab hJE) hW1
       obtain ⟨hR2, hW2⟩ := pwd_ask (e' := cacheOf c2.1) hS hr hI hW1 hg (hcov k hkA) hD hRd
       obtain ⟨-, -, hin⟩ := dem_keep hS.partS hD k rfl hW1.whole

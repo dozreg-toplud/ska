@@ -40,13 +40,14 @@ theorem unaryCtx {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell 
       B1Ctx T S rk c0 r.2.1 func ∧
       (∀ k ∈ asksU T S func ++ asksOf T (S func), ∀ x, AskReach T S k x → ∀ a ∈ (S x).1,
         (Drv.get r.2.1.nary a).isSome = true) ∧
-      CacheLe [] c0 r.2.1 ∧ (∀ b ∈ (S func).1, Drv.get r.1 b = Drv.get r.2.1.nary b) := by
+      CacheLe [] c0 r.2.1 ∧ (∀ b ∈ (S func).1, Drv.get r.1 b = Drv.get r.2.1.nary b) ∧
+      ∃ W, cm = pruneC c0 r.2.1 W := by
   unfold demandRun at hm
   obtain ⟨q, hq, hm⟩ := Option.bind_eq_some_iff.mp hm
   obtain ⟨um, hum, e⟩ := Option.map_eq_some_iff.mp hm
   obtain ⟨⟨Cp, lgp⟩, E⟩ := q
   simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, -, -⟩ := e
+  obtain ⟨rfl, rfl, -⟩ := e
   have hum' := hum
   unfold Drv.compileUnary at hum'
   obtain ⟨r, hr0, h5⟩ := Option.bind_eq_some_iff.mp hum'
@@ -77,8 +78,10 @@ theorem unaryCtx {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell 
     cases hx with
     | refl => exact hallU.1 a ha
     | step hk hx' => exact hcovK _ (List.mem_append_right _ hk) x hx' a ha⟩
-  refine ⟨Cp, lgp, r, nm, hr0, hnm, ?_, hCf, hcovK, hle0, compileScc_tbl (hIp.whole func) hr0⟩
-  rw [hs5, ← e5]
+  refine ⟨Cp, lgp, r, nm, hr0, hnm, ?_, hCf, hcovK, hle0, compileScc_tbl (hIp.whole func) hr0, ?_⟩
+  · rw [hs5, ← e5]
+  · rw [← e5]
+    exact ⟨_, rfl⟩
 
 /-- **`B1Ctx` at another root**, where the plan's cache has the class of every bell that the root reaches. -/
 theorem b1Ctx_ask {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {c0 U : Drv.Cache}

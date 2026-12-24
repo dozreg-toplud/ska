@@ -200,6 +200,7 @@ theorem memDoneP_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
     (was : Option NeedOrd) (o : MemOut TM)
     (mN : FinMap Bell (Straight TM)) (s : Straight TM) (hprev : Treap.get mN b = some s)
     (ho : memberDone env snd b nm keep was (some s.need) NeedOrd.none = some o)
+    (hrg : ∀ (b : Bell) (u : Noun), env.ring b = some u → (ringOfNoun u).toNoun = u)
     (cN : Noun) (c2 : CacheX)
     (hwas : Treap.get c2.rest.sure b = was)
     (dn kd F scN lsN jhN crest0 : Noun) {nmN c1N : Noun}
@@ -214,7 +215,7 @@ theorem memDoneP_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
         minkR rpLib gul tr (C clFol (C (C (needNoun ned) (C (A o) (C (lazyNoun laz) less.toNoun)))
           (memDoorK (genSfNoun g cN (A 0)) scN lsN jhN (mapN mN) b.toNoun))) clFol =
           some (Tone.zero (genSfNoun r.2 cN (A 0))))
-    (hT4 : ∀ (g : GenSf TM) (cN : Noun), g.g.drop = false →
+    (hT4 : ∀ (g : GenSf TM) (cN : Noun), g.g.drop = false → SoftRing g →
       ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) scN lsN jhN (mapN mN) b.toNoun) sdFol =
           some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0)))))
@@ -270,7 +271,7 @@ theorem memDoneP_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
     rw [hbN] at hi hr hT3 hT4 hT5 hCS
     have hl := nock_of_minkR (hT3 r.nedFinal cape nex.th.there nex.laz ⟨g2, s1.soft, s1.sofp⟩ (Frame.cacheNoun c2)
       hg2 ((), s3) hco (A 0) [])
-    have hd := nock_of_minkR (hT4 s3 (Frame.cacheNoun c2) hd3s g3 hdn (A 0) [])
+    have hd := nock_of_minkR (hT4 s3 (Frame.cacheNoun c2) hd3s (softRing_done hrg hrunM (st := ⟨g2, s1.soft, s1.sofp⟩) rfl hco) g3 hdn (A 0) [])
     have key := memDoneP_steps b cape dat hless' keep mN s hprev cN c2 dn kd F scN lsN jhN crest0 nex s1
       r.nedFinal g2 r.bak r.sur np s3 g3 g4 str hd1 hd3 hcol hbak hsur himm hnp hi hr hl hd
       (fun e => by

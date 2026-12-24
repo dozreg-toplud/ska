@@ -181,3 +181,8 @@
     extra=['flag', 'Straight.toNoun_mk'], alts=['(l2_rw (h_swi) (first | assumption))'],
     assume=['(h_onc : ∀ (s : Straight (TreapMap Hoon.mugF)) (r : Bool × Straight (TreapMap Hoon.mugF)), onc s = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/optimize-once/$} (C s.toNoun ctx)) {row:s5/optimize-once/$} = some (Tone.zero (C (flag r.1) r.2.toNoun)))',
             '(h_swi : ∀ (b : BlM) (r : BlM), swi b = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/switch-chains/$} (C (HoonMap.toNoun Blob.toNoun b) ctx)) {row:s5/switch-chains/$} = some (Tone.zero (HoonMap.toNoun Blob.toNoun r)))']),
+# (helper k28) the match helpers of `layJoin`, `layHed`, `laxOrd` are made once, in lemmas/Link/Mold/OnceLay.lean (tables `LazeLerf`,
+# `WalkLerf`); the entries themselves are in spec.txt, this key is merged over them
+'s6/lay-join/$': dict(imports=['lemmas.Link.Mold.OnceLay']),
+'s6/lay-edit/$': dict(imports=['lemmas.Link.Mold.OnceLay']),
+'s6/lax-ord/$': dict(imports=['lemmas.Link.Mold.OnceLay']),

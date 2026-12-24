@@ -184,6 +184,7 @@ theorem bodyOne_alone_door {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.R
     (hsc : Treap.get sccs0 x = some sc) (hmem : x ∈ tapKeys sc)
     (hS1 : (ordX sccFuelX L j sccs0 scc x).1 = tapKeys sc)
     (hal : Drv.alone (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc x).1 = true)
+    (hring : ∀ (b : Bell) (u : Noun), Treap.get j.cole b = some u → (ringOfNoun u).toNoun = u)
     (hT1 : ∀ (b : Bell) (cc : CacheX) (r : Nomm × CacheX),
       inlinedX L ((Treap.tap L.code).length + 1) b cc = some r → ∀ (gul : Noun) (tr : Trace),
       minkR rpLib gul tr (C inlFol (C (C b.toNoun (C (C (Frame.codeNoun j.flags L.code)
@@ -201,7 +202,7 @@ theorem bodyOne_alone_door {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.R
             (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN)
             b.toNoun))) clFol =
           some (Tone.zero (genSfNoun r.2 cN (A 0))))
-    (hT4 : ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (g : GenSf TM) (cN : Noun), g.g.drop = false →
+    (hT4 : ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (g : GenSf TM) (cN : Noun), g.g.drop = false → SoftRing g →
       ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) (FinMap.setNoun sc)
           (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN) b.toNoun)
@@ -224,7 +225,7 @@ theorem bodyOne_alone_door {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.R
         (Gen.Drv.st.env Gen.Drv.«s6/comp/$/callee-compiled/$».row.f) (den Gen.Drv.st Gen.Drv.callee_compiled_ctxK)
         (callsNoun L) drvK
         (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) sccs0) :=
-  bodyOne_alone_drv hB hfl hfc hcov hin hS hscc hinl hkey hx hsc hmem hS1 hal hT1 hT2 hLeaf_drv hT3 hT4 hT5
+  bodyOne_alone_drv hB hfl hfc hcov hin hS hscc hinl hkey hx hsc hmem hS1 hal hring hT1 hT2 hLeaf_drv hT3 hT4 hT5
 
 end Formalization.Link
 
