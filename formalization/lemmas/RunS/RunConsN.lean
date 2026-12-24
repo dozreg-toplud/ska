@@ -11,6 +11,7 @@ import lemmas.RunS.RunRecSplit
 import lemmas.RunS.RunFamSplit
 import lemmas.RunS.RunNamesSplit
 import lemmas.RunS.RunOnceFront
+import lemmas.RunS.RunVwSplit
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -622,11 +623,54 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · have := (Fh3.regs r hrH).2; omega
     · exact dHT r hrH h
   -- `p` toward the head, and `+copy`
-  -- the rider form of `PQ1` (the tail half and `q`, the need of the head half riding): WAITS FOR THE FORM OF
-  -- `+split` (`Total.VwG s1 s2 laz.ents th.there (flattenNeed laz.sure.ned) (hed.ents ++ tel.ents) o
-  -- (flattenNeed hed.sure.ned ++ flattenNeed tel.sure.ned)`), then `VwG.frame` / `VwG.rideThen` over `PQ3`
+  -- the rider form of `PQ1` (the tail half and `q`, the need of the head half riding): the form of `+split`
+  -- (`VwG.splitS`), the first `+past` with the tail half riding, `q` and the second `+past` with the need of the
+  -- head half riding (`VwG.rideThen` twice).  Nothing jumps to the block of `+split`, so nothing jumps to the
+  -- two targets handed back (`th_nojmp`), and (ENT-FAR) of the riders is free there (`EntFar.of_noJmp`).
+  have hNJ3 : NoJmp s3 nexh.th.there := by
+    rcases Pst.th_new with h | h
+    · exact Pst.th_nojmp (NoJmp.of_ge ok2 h)
+    · exact Pst.th_nojmp (by rw [h]; exact hNJo)
+  have hNJ5 : NoJmp s5 nexFol.th.there := by
+    rcases PQ3.th_new with h | h
+    · exact PQ3.th_nojmp (NoJmp.of_ge Fh3.ok h)
+    · exact PQ3.th_nojmp (by rw [h]; exact hNJ3)
+  have hQv : Total.VwTodo → StOK s1 → GoalN s1 laz th →
+      Total.VwG s1 s5 laz.ents th.there (flattenNeed laz.sure.ned) (nexFol.laz.ents ++ nexh.laz.ents)
+        nexFol.th.there (flattenNeed nexFol.laz.sure.ned ++ flattenNeed nexh.laz.sure.ned) := fun hT _ _ => by
+    have S12 := Total.VwG.splitS hok G hlax hkeys hSP1 h1
+    have V23 := Pst.vw trivial hT ok2 Fh.goalN
+    have A13 := Total.VwG.rideThen (nq := ⟨hed, jmp0 o⟩) (R := tel.ents) (Xr := flattenNeed tel.sure.ned) S12 V23
+      Fh.bo_le Fh.re_le Fh.entL Ft.entL (Fh.softWas G) (fun r hr => (Fh.regs r hr).1)
+      (fun r hr => (Ft.regs r (Total.mem_sideRegs_lazy.1 hr)).1)
+      (fun e he => (Ft.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2.lt ok2)
+      (fun q hq hs e he heq => by
+        have h0 := aHT ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩)
+          ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) heq.symm
+        have h0' : HoonMap.get s2.sofp q.o = none := h0
+        rw [h0'] at hs; cases hs)
+      (fun r hr => ⟨(Ft.regs r (Total.mem_sideRegs_lazy.1 hr)).2,
+        fun hm => ndht r hm r (Total.mem_sideRegs_lazy.1 hr) rfl⟩)
+      (fun F _ => Total.EntFar.of_noJmp Pst.ok.sofp hNJ3.blk Pst.th_soft _)
+    have A13' := A13.congrB (Eb' := tel.ents ++ nexh.laz.ents)
+      (gb' := flattenNeed tel.sure.ned ++ flattenNeed nexh.laz.sure.ned)
+      (fun e => by simp only [List.mem_append]; exact Or.comm) (fun r => by simp only [List.mem_append]; exact Or.comm)
+    have V35 := PQ3.vw trivial hT Fh3.ok Ft3.goalN
+    exact Total.VwG.rideThen (nq := ⟨tel, nexh.th⟩) (R := nexh.laz.ents)
+      (Xr := flattenNeed nexh.laz.sure.ned) A13' V35
+      Ft3.bo_le Ft3.re_le Ft3.entL Fh3.entL (Ft3.softWas G) (fun r hr => (Ft3.regs r hr).1)
+      (fun r hr => (Fh3.regs r (Total.mem_sideRegs_lazy.1 hr)).1)
+      (fun e he => hlt3 ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩))
+      (fun q hq hs e he heq => by
+        have h0 := hsh ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)
+          ⟨q.o, q.sure, A 0, whole⟩ (List.mem_map.2 ⟨q, hq, rfl⟩) heq
+        have h0' : HoonMap.get s3.sofp e.o = none := h0
+        rw [← heq, h0'] at hs; cases hs)
+      (fun r hr => ⟨(Fh3.regs r (Total.mem_sideRegs_lazy.1 hr)).2,
+        fun hm => dHT r (Total.mem_sideRegs_lazy.1 hr) hm⟩)
+      (fun F _ => Total.EntFar.of_noJmp PQ3.ok.sofp hNJ5.blk PQ3.th_soft _)
   obtain ⟨hp7, PP, gb, RUN⟩ := pair_tailN (gul := gul) env code hpre hE hEP rp p hp region PQ1
-    (fun hT _ _ => hT.g _ _ _ _ _ _ _ _)
+    hQv
     (fun r hr => ⟨(Fh3.regs r hr).1, by have := (Fh3.regs r hr).2; omega⟩)
     Fh3.nodup
     (fun r hr => by rw [PQ3.cond_old r (Fh3.regs r hr).2]; exact Fh3.ncond r hr)
