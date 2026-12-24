@@ -497,6 +497,9 @@ structure LoopS (cal : List Nat) (sur : NeedOrd) (kk : Sock) (ned : Need) (som :
   rdis : (flattenNeed ned).Nodup → (R.reverse.flatMap fun z => flattenNeed z.2.1).Nodup
   /-- (REQ-PRE), since 2026-12-23 (run 43): the prefix of a record is not 0 -/
   rpre : ∀ z ∈ R, z.2.2.2 ≠ 0
+  /-- (COVER), since 2026-12-24 (track W, run six, for the view pass): a register of the need gets an immediate
+  in front of the block of the bond, or is in the need of a record -/
+  cov : ∀ r ∈ flattenNeed ned, (∃ q ∈ KB, q.1 = r) ∨ ∃ z ∈ R, r ∈ flattenNeed z.2.1
 
 theorem takeRec_one {u : Nat → Nat} {m : Regs} {r : Nat} {v : Noun} {ned : Need} {nd pr : Nat}
     (hu : u r = r) (hr : read r m = some v) (hl : noLax ned = true) :
@@ -522,7 +525,8 @@ theorem loopS_atom (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o n x nd pr : N
   obtain ⟨rfl, rfl⟩ := e
   refine ⟨hprep.congr (fun y => ?_), hsp, fun y => ?_, fun q hq => (by cases hq), fun q hq => ?_, (by simp),
     fun z hz => ?_, fun u m hm => ?_, fun Sh _ h z hz => ?_, List.pairwise_singleton _ _,
-    fun q hq => (by cases hq), fun h => (by simpa using h), fun z hz => (by simp at hz; subst hz; exact softRel_pre_ne hrel)⟩
+    fun q hq => (by cases hq), fun h => (by simpa using h), fun z hz => (by simp at hz; subst hz; exact softRel_pre_ne hrel),
+    fun r hr => Or.inr ⟨_, List.mem_singleton_self _, hr⟩⟩
   · by_cases h1 : y = sp.o
     · subst h1; simp [hne.symm, immOps]
     · by_cases h2 : y = c.head
@@ -564,13 +568,15 @@ theorem loopS_seq {cal : List Nat} {sur : NeedOrd} {kk : Sock} {p q ned : Need} 
     (hdj : ∀ r ∈ flattenNeed p, r ∉ flattenNeed q)
     (hpn : ∀ x ∈ pre, x.1 ∉ flattenNeed p ∧ x.1 ∉ flattenNeed q)
     (hnp : (flattenNeed ned).Nodup → (flattenNeed p).Nodup)
-    (hnq : (flattenNeed ned).Nodup → (flattenNeed q).Nodup) :
+    (hnq : (flattenNeed ned).Nodup → (flattenNeed q).Nodup)
+    (hcv : ∀ r ∈ flattenNeed ned, r ∈ flattenNeed p ∨ r ∈ flattenNeed q ∨ ∃ x ∈ pre, x.1 = r) :
     LoopS cal sur kk ned som nd pr sp c s0 s2 (KB2 ++ KB1 ++ pre) (KH2 ++ KH1) (R2 ++ R1) := by
   have hre1 := L1.prep.re_le
   have hre2 := L2.prep.re_le
   refine ⟨((h0.trans L1.prep).trans L2.prep).congr (fun y => ?_), by rw [L2.sofp, L1.sofp, h0p], fun y => ?_,
     fun x hx => ?_, fun x hx => ?_, ?_, fun z hz => ?_, fun u m hm => ?_, fun Sh hS h z hz => ?_, ?_,
-    fun x hx z hz hm => ?_, fun hn => ?_, fun z hz => (List.mem_append.1 hz).elim (L2.rpre z) (L1.rpre z)⟩
+    fun x hx z hz hm => ?_, fun hn => ?_, fun z hz => (List.mem_append.1 hz).elim (L2.rpre z) (L1.rpre z),
+    fun r hr => ?_⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps_append]
     · by_cases h2 : y = c.head
@@ -629,6 +635,14 @@ theorem loopS_seq {cal : List Nat} {sur : NeedOrd} {kk : Sock} {p q ned : Need} 
     obtain ⟨z2, hz2, hb2⟩ := List.mem_flatMap.1 hb
     subst hab
     exact hdj a ((L1.recs z1 (List.mem_reverse.1 hz1)).2 a ha1) ((L2.recs z2 (List.mem_reverse.1 hz2)).2 a hb2)
+  · rcases hcv r hr with h | h | ⟨x, hx, e⟩
+    · rcases L1.cov r h with ⟨q0, hq0, e⟩ | ⟨z, hz, e⟩
+      · exact Or.inl ⟨q0, List.mem_append.2 (Or.inl (List.mem_append.2 (Or.inr hq0))), e⟩
+      · exact Or.inr ⟨z, List.mem_append.2 (Or.inr hz), e⟩
+    · rcases L2.cov r h with ⟨q0, hq0, e⟩ | ⟨z, hz, e⟩
+      · exact Or.inl ⟨q0, List.mem_append.2 (Or.inl (List.mem_append.2 (Or.inl hq0))), e⟩
+      · exact Or.inr ⟨z, List.mem_append.2 (Or.inl hz), e⟩
+    · exact Or.inl ⟨x, List.mem_append.2 (Or.inr hx), e⟩
 
 /-- The place at a half. -/
 theorem place_step {sp : SoftPart} {x nd pr : Nat} (hx : 1 ≤ x)
@@ -691,7 +705,7 @@ theorem loopS_nil (cal : List Nat) (sur : NeedOrd) (kk : Sock) (som : Noun) (nd 
     fun q hq => (by cases hq), List.nodup_nil, fun z hz => (by cases hz), fun u m _ => ⟨[], rfl,
     fun t ht => (by cases ht), ⟨rfl, fun m y _ => rfl, fun _ _ _ _ q hq => (by cases hq)⟩⟩,
     fun _ _ _ z hz => (by cases hz), List.Pairwise.nil, fun _ _ z hz => (by cases hz),
-    fun _ => List.nodup_nil, fun z hz => (by cases hz)⟩
+    fun _ => List.nodup_nil, fun z hz => (by cases hz), fun r hr => (by simp [flattenNeed] at hr)⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps]
     · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
@@ -708,7 +722,8 @@ theorem loopS_this (cal : List Nat) (sur : NeedOrd) (kk : Sock) {r : Nat} {som :
     fun q hq => (by cases hq), List.nodup_nil, fun z hz => (by cases hz), fun u m _ => ⟨[], rfl,
     fun t ht => (by cases ht), ⟨rfl, fun m y hy => ?_, fun t ht => (by cases ht)⟩⟩,
     fun _ _ _ z hz => (by cases hz), List.Pairwise.nil, fun _ _ z hz => (by cases hz),
-    fun _ => List.nodup_nil, fun z hz => (by cases hz)⟩
+    fun _ => List.nodup_nil, fun z hz => (by cases hz),
+    fun x hx => Or.inl ⟨_, List.mem_singleton_self _, (by simp [flattenNeed] at hx; exact hx.symm)⟩⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps]
     · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
@@ -777,7 +792,10 @@ theorem medeLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o : Nat} {sp
           by_cases h0 : (descend (nd, pr) 1).1 = 0
           · exact Or.inl h0
           · exact Or.inr ⟨h0, under_refl _⟩) z2 hz2))
-      (fun r h1 h2 => hdj r h1 r h2 rfl) (fun x hx => by cases hx) (fun _ => nd1) (fun _ => nh1)⟩
+      (fun r h1 h2 => hdj r h1 r h2 rfl) (fun x hx => by cases hx) (fun _ => nd1) (fun _ => nh1)
+      (fun r hr => by
+        simp only [flattenNeed, List.mem_append] at hr
+        exact hr.elim Or.inl (fun h => Or.inr (Or.inl h)))⟩
     · by_cases h1 : y = sp.o <;> simp [h1, immOps]
     · refine cutRel_cell (np := (nd, pr)) (pre := []) _ ?_ (fun r h1 h2 => hdj r h1 r h2 rfl) (fun _ => False)
         (fun _ h => h.elim) (fun _ h => h.elim) (fun _ h => by cases h) (fun _ _ _ _ h => h.elim)
@@ -826,7 +844,13 @@ theorem medeLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o : Nat} {sp
       (fun x hx => by
         simp only [List.mem_singleton] at hx; subst hx
         exact ⟨fun hm => hr (List.mem_append.2 (Or.inl hm)), fun hm => hr (List.mem_append.2 (Or.inr hm))⟩)
-      (fun _ => nd1) (fun _ => nh1)⟩
+      (fun _ => nd1) (fun _ => nh1)
+      (fun y hy => by
+        simp only [flattenNeed, List.mem_cons, List.mem_append] at hy
+        rcases hy with e | h | h
+        · exact Or.inr (Or.inr ⟨_, List.mem_singleton_self _, e.symm⟩)
+        · exact Or.inl h
+        · exact Or.inr (Or.inl h))⟩
     · by_cases h1 : y = sp.o <;> simp [h1, immOps]
     · refine cutRel_cell (np := (nd, pr)) (pre := [(r, C a b)]) _ ?_ (fun r h1 h2 => hdj r h1 r h2 rfl) (· = r)
         (fun y hy hy' => hr (by rw [← hy]; exact List.mem_append.2 (Or.inl hy')))
@@ -902,7 +926,8 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
       ∃ ned' g1, sureRequireLook su s.g = some ((ned', []), g1) ∧ softLook sp su.lok = some true ∧
         (∀ Sh : Nat → Need → Nat → Prop, HalvesClosed Sh → (sp.node = 0 → Sh 0 ned' 1) →
           (sp.node ≠ 0 → Sh sp.node ned' sp.pre) →
-          ∀ z ∈ R, Sh z.2.2.1 z.2.1 z.2.2.2) ∧ R.Pairwise fun a b => NApart a.2.2.1 b.2.2.1 := by
+          ∀ z ∈ R, Sh z.2.2.1 z.2.1 z.2.2.2) ∧ (R.Pairwise fun a b => NApart a.2.2.1 b.2.2.1) ∧
+        ∀ r ∈ flattenNeed ned', (∃ q ∈ KB, q.1 = r) ∨ ∃ z ∈ R, r ∈ flattenNeed z.2.1 := by
   unfold medeGateS at h
   obtain ⟨sof, s1, h0, h⟩ := bind_some h
   have h0' : some (HoonMap.get s.sofp o, s) = some (sof, s1) := h0
@@ -953,7 +978,7 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
       fun u m hm => ?_, L.apart, L.rdis hnd', L.rpre⟩, ned', g1, h3', hlook, fun Sh hS h0 h1 z hz => L.shp Sh hS (by
         rcases hnpv with ⟨e0, e⟩ | ⟨e0, e⟩
         · rw [e]; exact h0 e0
-        · rw [e]; exact h1 e0) z hz, L.nod⟩
+        · rw [e]; exact h1 e0) z hz, L.nod, L.cov⟩
     · have e : (⟨g1, s.soft, s.sofp⟩ : GenSf TM).g = { s.g with re := g1.re } := hg1
       have p1 : Prep (fun _ => []) s.g g1 := by rw [hg1]; exact Prep.re s.g _ hre1
       exact ((p1.trans hp4).trans L.prep).congr (fun y => by by_cases h1 : y = sp.o <;> simp [h1])

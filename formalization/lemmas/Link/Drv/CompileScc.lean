@@ -145,8 +145,8 @@ theorem compileScc_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMa
 
 The core in which `+compile-scc` and `+compile-scc-in` are arms (`..ride`): the battery `s6` on the core of the
 library's types.  The facts that `compileScc_arm` asks of the context are kernel facts there, and `cscFol` is the
-body of the pill's arm `+compile-scc` (`drvCsc_shape`).  What is left of the context: the two `den` facts of the
-table. -/
+body of the pill's arm `+compile-scc` (`drvCsc_shape`); the two `den` facts of the table hold there by `den_fit`
+(`drvK_dso_den`, `drvK_din_den`). -/
 
 /-- The core of the driver's arms: the battery `s6` on the core of the types (`s7` on `[0 ana]`). -/
 def drvK : Noun := C armtab.«s6».bat (C armtab.«s7».bat (C (A 0) ana))
@@ -199,9 +199,18 @@ theorem drvK_csc_gate : nock drvK armtab.«s6/compile-scc».arm = some (C cscFol
   rw [drvCsc_shape]
   exact gateArm_nock _ _ _ _
 
+set_option maxRecDepth 100000 in
+/-- The pill's core fits what the bell of `+scc-of` knows of its context (`den_fit`: every literal one kernel
+evaluation). -/
+theorem drvK_dso_den : den st scc_of_hit_ctxK drvK := by unfold drvK; den_fit
+
+set_option maxRecDepth 100000 in
+/-- The pill's core fits what the bell of `+compile-scc-in` knows of its context. -/
+theorem drvK_din_den : den st compile_scc_in_hit_ctxK drvK := by unfold drvK; den_fit
+
 /-- **`+compile-scc` of the pill returns the product of the model's arm `sccArmX`**: `compileScc_arm` at the
-pill's core `drvK`, the slots and the arm of the context discharged.  Left of the context: the two `den` facts
-of table `Drv` at `drvK`; left on the Nock's side: `BodyLink` at `Q := StepQ`. -/
+pill's core `drvK`, the slots, the arm and the two `den` facts of the context discharged (`drvK_dso_den`,
+`drvK_din_den`).  Left on the Nock's side: `BodyLink` at `Q := StepQ`. -/
 theorem compileScc_pill {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R} {c : CacheX}
     {scc : FinMap Bell Unit} {func : Bell} {fC : UnaFuel FinMap R} {h : H}
     {u : FinMap Bell (Straight TM) × CacheX} (hI : InvB lib L)
@@ -212,7 +221,6 @@ theorem compileScc_pill {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinM
     (hu : sccArmX sccFuelX fC scc L j h c = some u)
     (hkey : Treap.get c.sccs func = some scc)
     {callsN lsN jhN : Noun}
-    (hDso : den st scc_of_hit_ctxK drvK) (hDin : den st compile_scc_in_hit_ctxK drvK)
     (HBody : ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
@@ -225,7 +233,7 @@ theorem compileScc_pill {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinM
     ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C cscFol (C (C (FinMap.setNoun scc) (C lsN (C jhN (Frame.cacheNoun c)))) drvK)) cscFol =
         some (Tone.zero (C (FinMap.toNoun Straight.toNoun u.1) (Frame.cacheNoun u.2))) :=
-  compileScc_arm hI hcov hin hS hscc hinl hw hd hh hu hkey hDso hDin drvK_l2 drvK_rp rp_l4 rp_l5 rp_mean_at
+  compileScc_arm hI hcov hin hS hscc hinl hw hd hh hu hkey drvK_dso_den drvK_din_den drvK_l2 drvK_rp rp_l4 rp_l5 rp_mean_at
     drvK_csi drvK_csi_gate HBody
 
 end Formalization.Link
@@ -235,4 +243,6 @@ end Formalization.Link
 #print axioms Formalization.Link.compileScc_arm
 #print axioms Formalization.Link.drvCsc_shape
 #print axioms Formalization.Link.drvK_csc_gate
+#print axioms Formalization.Link.drvK_dso_den
+#print axioms Formalization.Link.drvK_din_den
 #print axioms Formalization.Link.compileScc_pill
