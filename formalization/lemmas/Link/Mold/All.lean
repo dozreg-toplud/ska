@@ -62,9 +62,11 @@ import lemmas.Link.Mold.OnceNeedHasNone
 import lemmas.Link.Mold.OnceUsesUp
 import lemmas.Link.Mold.Op
 import lemmas.Link.Mold.OptBranch
+import lemmas.Link.Mold.OptDead
 import lemmas.Link.Mold.OptHops
 import lemmas.Link.Mold.OptOnce
 import lemmas.Link.Mold.OptOnceEq
+import lemmas.Link.Mold.OptOnceEqC
 import lemmas.Link.Mold.OptPut
 import lemmas.Link.Mold.OptRev
 import lemmas.Link.Mold.OptSy
