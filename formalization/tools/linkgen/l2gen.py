@@ -2024,7 +2024,7 @@ def main():
             # `_` per binder (with one per variable the step did not elaborate, and the caller stopped silently at the
             # call of the trap); the nouns `x_` are one per variable, fixed or not
             use = '%s lib %s %s %s %s (by den_door) (by first | rfl | assumption) (by assumption) %s' % (
-                thm, ' '.join('_' for _ in range(nlive)), ' '.join(('(by den_fit!)' if re.match(r'\(hk_', h_) else '(by first | assumption | (simp [nock_exec, *]; done)%s)' % (' | (%s)' % sp['disch'] if sp.get('disch') else '')) for h_ in hy),
+                thm, ' '.join('_' for _ in range(nlive)), ' '.join(('(by den_fit!)' if sp.get('hkfit') and re.match(r'\(hk_', h_) else '(by first | assumption | (simp [nock_exec, *]; done)%s)' % (' | (%s)' % sp['disch'] if sp.get('disch') else '')) for h_ in hy),
                 '_ _ _ _' if sf3 else '_ _', ' '.join('_' for _ in args), ' '.join('(by first | rfl | (simp [%s]; done))' % ', '.join(encs + ['genNoun_fold', 'blob_fold']) for _ in args))
             if rm: use = use.replace('(by den_door) (by first | rfl | assumption) ', '(by den_door) ', 1).replace('genNoun_fold, blob_fold', 'rmNoun_fold')
             done.append((j, thm, [], 'door', use))

@@ -374,7 +374,7 @@
     # `cases`: the trap from its per-constructor statements `..$@TAG` below (TAG, the fields, the fields that are nomms)
     cases=[('n0', 'ax', ''), ('n7', 'p q', 'p q')],
     # `disch`: the premise `hsup` of an induction hypothesis at `sup := some p` (the case `%7`)
-    disch='(intro s hs; cases hs; assumption)', dendoor='den_doorS',
+    disch='(intro s hs; cases hs; assumption)', dendoor='den_doorS', hkfit=True,
     trap=dict(of='s6/comp/$/run/$', name='trap', res='next',
               vars=[('mono', '?'), ('nomm', 'nomm'), ('goal', 'goal'), ('region', '(list @uxid)'), ('sup', '(unit nomm)')],
               fix={'mono': 'false'},
