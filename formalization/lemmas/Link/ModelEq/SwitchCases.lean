@@ -234,6 +234,10 @@ theorem iteAnd2 {α : Sort _} (a b : Prop) [Decidable a] [Decidable b] (x y : α
     (if a ∧ b then x else y) = if a then (if b then x else y) else y := by
   by_cases ha : a <;> by_cases hb : b <;> simp [ha, hb]
 
+/-- The test `a < b` of the run in the branch where it failed: the split leaves `b ≤ a` (`simp` turns the denial
+around), which does not rewrite the test by itself. -/
+theorem ltFalseOfLe {a b : Nat} (h : b ≤ a) : (a < b) = False := eq_false (Nat.not_lt.mpr h)
+
 /-- A list of two labels, compared by the Nock with a cell it built (`=(rev-miss ~[p y.u.t])`). -/
 theorem listNoun_eq_two (l : List Nat) (a b : Nat) : (listNoun A l = C (A a) (C (A b) (A 0))) = (l = [a, b]) := by
   rcases l with _ | ⟨x, _ | ⟨y, _ | ⟨z, l⟩⟩⟩ <;> simp [listNoun, A, C]
