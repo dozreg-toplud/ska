@@ -98,13 +98,18 @@ elab "l2m_main" : tactic => do
 open Lean Elab Tactic in
 /-- (a tool of the search for a script) Runs the steps; where they fail, the error goes to the build's log under
 the label, and the failure stays a failure. -/
-elab "l2m_dbg " lbl:str ppSpace t:tacticSeq : tactic => do
+elab "l2m_dbg " lbl:str " (" t:tacticSeq ")" : tactic => do
   let s ← saveState
+  let n0 := (← getThe Core.State).messages.toList.length
   try evalTactic t
   catch e =>
-    let m ← e.toMessageData.toString
+    let mut m ← (match e with
+      | .internal id _ => do pure s!"internal exception {← id.getName}"
+      | _ => e.toMessageData.toString)
+    for x in (← getThe Core.State).messages.toList.drop n0 do
+      m := m ++ " ¶ LOGGED: " ++ ((← x.data.toString).take 600)
     s.restore
-    IO.eprintln s!"L2MDBG {lbl.getString}: {((m.take 2500).replace "\n" " ¶ ")}"
+    IO.eprintln s!"L2MDBG {lbl.getString}: {((m.take 3000).replace "\n" " ¶ ")}"
     throw e
 
 open Lean Elab Tactic Meta in
@@ -315,7 +320,8 @@ theorem jugN_empty_imm : jugN (Treap.empty : FinMap Noun (FinMap Nat Unit)) = A 
   | cons k l ih => simpa [List.foldl, FinMap.step, FinMap.empty] using ih
 
 /-- **A live block** from the facts `inf` and the immediates `imms` at its start: the edges, the parameters, the
-body, the end, the three `+put:by`. -/
+body, the end, the three `+put:by` (into `new`, `info`, `imms` of the state AFTER the end, as the Nock reads them;
+the end changes none of the three). -/
 noncomputable def aliasLiveL (g : AGenL) (o : Nat) (b : Blob) (pre : List Nat)
     (inf : TreapMap mugF (InfoRegT FinMap)) (imms : FinMap Noun (FinMap Nat Unit)) : Option AGenL :=
   (edgesL g.new o pre).bind fun es =>
@@ -323,9 +329,9 @@ noncomputable def aliasLiveL (g : AGenL) (o : Nat) (b : Blob) (pre : List Nat)
   (b.body.foldlM (fun (s : BodyS) op => aliasStepL s.1 s.2.old s.2.loc s.2.imml op)
       (([], ⟨g.old, rp.2, imms⟩) : BodyS)).bind fun rb =>
   (finL { g with old := rb.2.old, infoLocal := rb.2.loc, immsLocal := rb.2.imml } o b.fin).map fun rf =>
-    { rf.2 with new := HoonMap.put g.new o ⟨rp.1, rb.1.reverse, rf.1⟩
-                info := HoonMap.put g.info o rf.2.infoLocal
-                imms := HoonMap.put g.imms o rf.2.immsLocal }
+    { rf.2 with new := HoonMap.put rf.2.new o ⟨rp.1, rb.1.reverse, rf.1⟩
+                info := HoonMap.put rf.2.info o rf.2.infoLocal
+                imms := HoonMap.put rf.2.imms o rf.2.immsLocal }
 
 /-- **One block of `topo`**, on its list of predecessors. -/
 noncomputable def aliasBlockP (nargs : Nat) (bl : TreapMap mugF Blob) (g : AGenL) (o : Nat) :

@@ -30,7 +30,7 @@ entry of the arm in the spec table reads, so that a caller's premise and the ent
 * `softCutG`: the gate in `CM` (`org` from `cond.gen`, then the loop at `x = 1`), and `softCutS`: the same on `GenSf`
   (`liftS`), the model of the entry;
 * `softCutsL`: the loop of `+soft-emit` (`softCutsT`) at the same classes; `softCutsL_cons`: one round of it is the
-  gate.
+  gate; `softCutsL_eq`: from the empty tables it is the model's `softCutsM`.
 
 No instance of `TKey (Nat × Nat)` is declared: the definitions name `pairKey`.
 -/
@@ -109,8 +109,17 @@ theorem softCutsL_cons (axs : TreapMap mugF Nat) (sur : NeedOrd) (k : Sock) (src
   | none => rfl
   | some b => cases b <;> rfl
 
+/-- **The loop at the link's classes, from the empty tables, IS the model's loop** (`softCutsM` of `softEmit`):
+`softCutsT_eq` read at `FinMap` and `pairKey`. -/
+theorem softCutsL_eq {axs : TreapMap mugF Nat} {axsL : List (Nat × Nat)} (ha : MapOf axs axsL) (sur : NeedOrd)
+    (k : Sock) (reqs : List (Nat × Need × Nat × Nat)) (acc : List Pole × List (Nat × Nat × Need)) :
+    softCutsL axs sur k reqs Treap.empty Treap.empty acc = softCutsM axsL sur k reqs [] [] acc :=
+  letI : TKey (Nat × Nat) := pairKey
+  softCutsT_eq ha sur k reqs acc
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.softCutsL_nil
 #print axioms Formalization.Link.softCutsL_cons
+#print axioms Formalization.Link.softCutsL_eq

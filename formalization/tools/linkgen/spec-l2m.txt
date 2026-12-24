@@ -579,7 +579,7 @@
           # the end: `rn` at `old` of the body's result; `+turn` of `rn` over the arguments of a jump, of `(lift rn)` over those of a hop
           '(l2_rw («s5/alias/$/^0/rn».l2 lib (old := (‹BodyS›).2.old)) (first | assumption | den_fit! | den_door! | (simp [nock_exec, slotLit, *]; done)))',
           '(l2_rw (turnT_l2 lib A A (rnT (‹BodyS›).2.old)) (first | rfl | (simp [listNoun]; done) | l2m_dbg "jmp-hf" (intro x _ gul tr; exact «s5/alias/$/^0/rn».l2 lib (by first | den_fit! | den_door! | den_fit | den_door) _ x (by simp [nock_exec, slotLit, *]) (by simp [nock_exec, slotLit, *]) gul tr)))',
-          '(l2_rw (turnT_l2 lib (unitNoun A) (unitNoun A) (Option.map (rnT (‹BodyS›).2.old))) (first | rfl | (simp [listNoun]; done) | l2m_dbg "hop-hf" (intro x _ gul tr; cases x <;> (try l2_simp [slotLit, unitNoun_l2_none, unitNoun_l2_some]) <;> done)))',
+          '(erw [turnT_l2 lib (unitNoun A) (unitNoun A) (Option.map (rnT (‹BodyS›).2.old)) rfl]; (case hf => (intro x _ gul tr; cases x)))',
           # a fact of the context that a push before a phase waits for (the cut asks that the run stand at the phase's input)
           'l2_ctx',
           # THE CUTS: the refinement and the end are run as goals of their own
