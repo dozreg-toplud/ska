@@ -92,6 +92,11 @@ import lemmas.Link.Gen.CoerceSoft.L2
 import lemmas.Link.Gen.RegisterFast.L2
 import lemmas.Link.Gen.WalkKern.L2
 import lemmas.Link.Gen.Past.L2
+import lemmas.Link.Gen.LazePastIf.L2
+import lemmas.Link.Gen.LazeLerf.L2
+import lemmas.Link.Gen.MapRegs.L2
+import lemmas.Link.Gen.OptOnce.L2
+import lemmas.Link.Gen.Optimize.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All
