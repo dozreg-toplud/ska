@@ -68,8 +68,8 @@
          'have h_l2i := fun (laz : Lazy S) (r : I1 S) (gul : Noun) (tr : Trace) (he : l2i laz = some r) => «s6/lazy-to-inter1».l2 lib (ctx := ctx) (by den_fit) laz hl2 r he gul tr'],
     open='intro r he gul tr; simp only [shapeColT, shapeCol, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨i1, h1, i, h2, o, h3, rfl⟩ := he; have ha := fun gul tr => h_l2i _ _ gul tr h1; have hb := fun gul tr => h_i12 _ _ _ gul tr h2; have hc := fun gul tr => «s6/inter2-collapse».l2 lib (ctx := ctx) (by den_fit) _ _ _ hl1 hl2 _ h3 gul tr; clear h1 h2 h3 h_l2i h_i12'),
 # (`+need-ord-alloc-regs` has an entry and a link of its own, track PIL's; its fact is on the state before the call)
-# (in a table after `+shape-collapse`, with `+need-ord-alloc-regs` at layer one)  The link of `+shape-collapse` is used at
-# the part `c` at slot 7 of `pay`; its premise `h_col` stays, and `h_alloc` (`+need-ord-alloc-regs`, track PIL's entry) stays
+# (in a table after `+shape-collapse` and `+need-ord-alloc-regs`)  The link of `+shape-collapse` is used at
+# the part `c` at slot 7 of `pay`; no premise: `h_alloc` is the link of `+need-ord-alloc-regs` on the state of the call
 's6/comp/$/collapse-shape/$': dict(model='collapseShapeS', door=True, recursive=False, imports=['lemmas.Link.Mold.Inter1'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)'],
     pre=['have h_part : ∀ c, slot? 7 pay = some c → den st shape_collapse_ctxK c ∧ slot? 65535 c = some Pill.layer2 ∧ slot? 131071 c = some Pill.layer1 := by',
@@ -81,10 +81,9 @@
          "  · simp [nock_exec] at hc hc' hl1 hl2",
          "    subst hc; subst hc'",
          '    exact ⟨by den_fit, by simpa [nock_exec] using hl2, by simpa [nock_exec] using hl1⟩',
-         'have h_shape := fun (c : Noun) (hc : slot? 7 pay = some c) (laz : Lazy S) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace) (he : shapeColT laz less = some r) => «s6/shape-collapse».l2 lib (ctx := c) (h_part c hc).1 laz less (h_part c hc).2.1 (h_part c hc).2.2 r he gul tr'],
-    open='intro r he gul tr; obtain ⟨laz, ⟨args, th⟩⟩ := nex; by_cases ha : args = [] <;> simp only [collapseShapeS, ha, ne_eq, not_true_eq_false, not_false_eq_true, if_true, if_false, reduceCtorEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨o, h1, ⟨nf, g2⟩, h2, rfl⟩ := he; subst ha; have a1 := fun c hc gul tr => h_shape c hc laz less o gul tr h1; have a2 := fun gul tr => h_alloc o g g2 nf gul tr hrun h2; clear h_shape h_alloc h_part h1 h2',
-    assume=['(h_alloc : ∀ (ord : NeedOrd) (g g2 : Gen (TreapMap Hoon.mugF)) (nd : Need) (gul : Noun) (tr : Trace), g.drop = false → needOrdAllocRegs ord g = some (nd, g2) → '
-            'minkR lib gul tr (C {row:s6/comp/$/need-ord-alloc-regs/$} (C ord.toNoun (C bat (C (genNoun g fr) pay)))) {row:s6/comp/$/need-ord-alloc-regs/$} = some (Tone.zero (C (needNoun nd) (genNoun g2 fr))))']),
+         'have h_shape := fun (c : Noun) (hc : slot? 7 pay = some c) (laz : Lazy S) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace) (he : shapeColT laz less = some r) => «s6/shape-collapse».l2 lib (ctx := c) (h_part c hc).1 laz less (h_part c hc).2.1 (h_part c hc).2.2 r he gul tr',
+         'have h_alloc := fun (ord : NeedOrd) (nd : Need) (g2 : Gen (TreapMap Hoon.mugF)) (gul : Noun) (tr : Trace) (he : needOrdAllocRegs ord g = some (nd, g2)) => «s6/comp/$/need-ord-alloc-regs».l2 lib g (by den_door) ord hrun (nd, g2) he gul tr'],
+    open='intro r he gul tr; obtain ⟨laz, ⟨args, th⟩⟩ := nex; by_cases ha : args = [] <;> simp only [collapseShapeS, ha, ne_eq, not_true_eq_false, not_false_eq_true, if_true, if_false, reduceCtorEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨o, h1, ⟨nf, g2⟩, h2, rfl⟩ := he; subst ha; have a1 := fun c hc gul tr => h_shape c hc laz less o gul tr h1; have a2 := fun gul tr => h_alloc o nf g2 gul tr h2; clear h_shape h_alloc h_part h1 h2'),
 # the gate of its `+turn` calls `+need-to-ordered` (a link of the same table, before it) from a core of the context
 's6/lazy-to-inter1/$': dict(model='l2i', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1', 'lemmas.Link.Mold.Ways'],
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'], extra=['listNoun_lazyWay'],

@@ -103,6 +103,7 @@ import lemmas.Link.Gen.WalkMede.L2
 import lemmas.Link.Gen.PgRm.L2
 import lemmas.Link.Gen.SoftCut.L2
 import lemmas.Link.Gen.WalkColl.L2
+import lemmas.Link.Gen.CoerceLazy.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All
