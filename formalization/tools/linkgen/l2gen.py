@@ -416,12 +416,14 @@ for _f in FOLDS.values(): STDLEM.setdefault(_f['bat'], dict(fold=True))
 # LIB's file, closed), then of tools/linkgen/registry-pil.txt (track PIL's: the links that LIB left for PIL to place
 # and the two that stood in lemmas/Link/StdLib.lean, `got:by` and `put:by`, each with its twin at a map of the driver)
 STDMORE = {}
+REGFOLS = set()     # (run eleven) every formula of the registries, the `held` ones too: gen.py's `standing`
 REGS = [os.path.join(FORM, 'lemmas', 'Link', 'Lib', 'registry.txt'), os.path.join(HERE, 'registry-pil.txt')]
 for REG in REGS:
     if not os.path.exists(REG): continue
     for _line in open(REG, encoding='utf8'):
         if _line.startswith('#') or '|' not in _line: continue
         _arm, _bat, _how, _text = [x.strip() for x in _line.split('|', 3)]
+        REGFOLS.add(_bat)
         if _how == 'held': continue      # (run eleven) a formula kept out of the rows of a grown table; its link is applied by an entry's `alts`
         if _how not in ('simp', 'rw'): sys.exit('%s: simp or rw expected: %s' % (os.path.basename(REG), _line))
         # SEVERAL LINES FOR ONE FORMULA (`tap:by` at `TreapMap` and at `FinMap`: one arm of the pill, two instances
@@ -1287,6 +1289,12 @@ def main():
     done = []      # the arms of this file that have their layer two: (fact name, tactic lines, simp lemmas)
     # the bells with no arm name (the body of a `~+`, a trap): their layer one, on the formula's name
     rows = [int(x) for x in re.findall(r'theorem «row(\d+)/»\.run ', links)]
+    # (run eleven) A LIBRARY BELL WITH A STANDING LINK HAS NO RUN STEP.  gen.py keeps such a bell out of the rows of
+    # an `--alone` table (`standing`); a closed table and a wide slice keep it as a checked row with `rowJ/.run`,
+    # and the loop's `rw [rowJ_run ..]` then ran the bell's Nock where the registry has the link.  The test is
+    # gen.py's: the name of the row's formula is a formula of the registries.
+    _std = set(int(j) for j, body in re.findall(r'^def fol(\d+) : Noun := (\S+)$', links, re.M) if body in REGFOLS)
+    rows = [r for r in rows if r not in _std]
     for r in rows:
         out += ['theorem row%d_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row%d/».row.k x) :' % (r, r),
                 '    minkR lib gul t x fol%d = nommG lib gul t x «row%d/».nomm :=' % (r, r),
