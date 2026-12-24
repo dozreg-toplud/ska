@@ -1,0 +1,125 @@
+# Helper k21's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+coerce-soft` (Hoon 6784), over helper k8's entries (spec-k8.txt; the first trap closes there): the second trap
+# (`coerceTry`, one `+mono-try-call` per request) and the gate; lemmas/Link/Mold/CoerceGate.lean.
+# THE SECOND TRAP AGAIN, as a second statement on its row (`@t`; the entry of spec-k8.txt is read after this file, so its
+# `trap` cannot be corrected here): the bell knows the gate's first `req` (`=|  req`) as `~`: `rq0` fixed at 0
+'s6/comp/$/coerce-soft/$/^1/$@t': dict(row='s6/comp/$/coerce-soft/$/^1/$', door=True, model='coerceTry', call='coerceTry fail req nxt', keeps=True,
+    imports=['lemmas.Link.Mold.CoerceGate'], extra=['monoTryCall_loop'],
+    trap=dict(of='s6/comp/$/coerce-soft/$', name='tries', res='@uwoo',
+              vars=[('nxt', '@uwoo'), ('req', '(list [r=@uvre ned=need])'), ('fail', '@uwoo'), ('tg', '@'), ('l0', '@'), ('e0', '@'), ('a0', '@'), ('rq0', '@')],
+              fix={'tg': 'Tag.next', 'l0': '0', 'e0': '0', 'a0': '0', 'rq0': '0'},
+              subj='C {fol} (C {nxt} (C {req} (C {fail} (C kr (C rin0 (C nr (C {rq0} (C {row:s6/comp/$/coerce-soft/$} (C (C npn (C {tg} (C (C (C ndn {l0}) {e0}) (C {a0} thn)))) {door})))))))))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# the gate: `h_ring`: every value of `call.cole.jets.long-ska` is the noun of a ring (`+$  ring  [path @]`; the model
+# keeps the map as raw nouns and builds the `Ring` by `ringOfNoun`): what the map's mold says, `Comp.RingNoun`
+'s6/comp/$/coerce-soft/$': dict(imports=['lemmas.Link.Mold.CoerceGate', 'lemmas.Link.CacheForm'],
+    # (the whole list again: `h_ring` speaks of `callm`, `b`, and this file is read before spec-k8.txt)
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(callm : FinMap Bell Noun)', '(b : Bell)',
+          '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))', '(hb : slot? 223 pay = some b.toNoun)',
+          '(h_ring : ∀ u : Noun, Ana.Treap.get callm b = some u → (ringOfNoun u).toNoun = u)'],
+    open='intro r he gul tr; obtain ⟨ned, o⟩ := nex; have hless := slot_less hb; '
+         'obtain ⟨nd, req, g1, h1, hd1, (⟨rfl, rfl⟩ | ⟨p, l, ws, kon, rub, g2, fail, g3, first, g4, rfl, h2, hd2, h3, hd3, h4, rfl⟩)⟩ := coerceSoftM_cases hrun he <;> clear he; '
+         'rotate_left; rcases hr : Ana.Treap.get callm b with _ | u <;> simp only [hr, jumpOpR_none, jumpOpR_some] at h3; '
+         'rotate_left; have hu := h_ring u hr; generalize ringOfNoun u = rng at h3 hu; subst hu; rotate_left; rotate_left',
+    extra=['getByB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some', 'alMap_nil', 'listNoun'],
+    # the two traps by their links written out (l2gen.py counts the FIXED variables of a trap among the arguments of its
+    # link, so the step it writes for a door trap with `fix` never fits)
+    alts=['(rw [«s6/comp/$/coerce-soft/$/^0».l2 lib _ _ _ hl2 _ _ _ _ _ _ _ _ _ (by den_door) (by first | rfl | assumption) (by assumption) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done))])',
+          '(rw [«s6/comp/$/coerce-soft/$/^1@t».l2 lib _ _ _ hl2 _ _ _ _ _ _ _ _ _ _ (by den_door) (by first | rfl | assumption) (by assumption) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done)) (by first | rfl | (simp [listNoun, needNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, genNoun_fold, blob_fold]; done))])']),
+# `+lax-open` (Hoon 6237), pure, called in the door's core (`ctx`): the trap (model `laxOpenPath`; at `%lax` the Hoon goes
+# into the same trap at `[h.t t.t]`, the model writes that step out: `again`), the gate of the `+roll`, the arm
+'s6/comp/$/lax-open/$/^0/$/^0/$': dict(model='laxOpenPath', call='laxOpenPath ned t axe lop', again=True,
+    trap=dict(of='s6/comp/$/lax-open/$', name='path', res='[need (list pole)]',
+              vars=[('axe', '@'), ('t', 'need'), ('lop', '(list pole)'), ('ned', 'need')],
+              subj='C {fol} (C {row:s6/comp/$/lax-open/$/^0/$} (C (C {axe} (C {t} {lop})) (C {row:s6/comp/$/lax-open/$} (C (C {ned} sam0) {ctx}))))'),
+    imports=['lemmas.Link.Mold.CoerceSure'],
+    extra=['consNeed', 'laxParts_fold'], pre=['try dsimp +zetaDelta only'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+'s6/comp/$/lax-open/$/^0/$': dict(model='laxOpenStep', call='laxOpenStep ned axe t lop', recursive=False,
+    trap=dict(of='s6/comp/$/lax-open/$', name='step', rec=False, res='[need (list pole)]',
+              vars=[('axe', '@'), ('t', 'need'), ('lop', '(list pole)'), ('ned', 'need')],
+              subj='C {fol} (C (C {axe} (C {t} {lop})) (C {row:s6/comp/$/lax-open/$} (C (C {ned} sam0) {ctx})))'),
+    imports=['lemmas.Link.Mold.CoerceSure'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+'s6/comp/$/lax-open/$': dict(model='laxOpen', call='laxOpen ned t (looks lok)', recursive=False, imports=['lemmas.Link.Mold.CoerceSure', 'lemmas.Link.ModelEq.AliasLink'],
+    open='rw [laxOpen_step]',
+    alts=['(l2_rw (rollT_l2 lib (pn := A) (toN := fun p : Need × List Pole => C (needNoun p.1) (listNoun Pole.toNoun p.2)) (f := fun (axe : Nat) (p : Need × List Pole) => laxOpenStep ned axe p.1 p.2) (L := looks lok) (s := (t, []))) '
+          '(first | assumption | rfl | (intro axe hm p gul tr; refine «s6/comp/$/lax-open/$/^0».l2 lib axe p.1 p.2 ned hl2 hl1 _ _ _ _ ?_ rfl rfl rfl rfl gul tr; den_fit)))'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+# the gate of the `+roll` of `+coerce-sure` over the looks (Hoon 6911): model `coerceLokStep` (Mold/CoerceSure.lean)
+'s6/comp/$/coerce-sure/$/^0/$': dict(model='coerceLokStep', call='coerceLokStep less ned axe acc', partial=True, recursive=False,
+    trap=dict(of='s6/comp/$/coerce-sure/$', name='keep', rec=False, res='(set @)',
+              vars=[('axe', '@'), ('acc', '(set @)'), ('ned', 'need'), ('less', 'cape')],
+              subj='C {fol} (C (C {axe} {acc}) (C blk (C sof (C {row:s6/comp/$/coerce-sure/$} (C (C {ned} (C o0 (C sur0 {less}))) {ctx})))))'),
+    imports=['lemmas.Link.Mold.CoerceSure'],
+    pre=['obtain ⟨b1, hb1, he⟩ := Option.bind_eq_some_iff.mp he', 'rcases b1 with _ | _', 'rotate_left',
+         'simp only [if_true, ↓reduceIte, Option.some.injEq] at he; subst he', 'rotate_left',
+         'obtain ⟨b2, hb2, he⟩ := Option.map_eq_some_iff.mp he', 'rcases b2 with _ | _ <;> simp only [if_true, Bool.false_eq_true, if_false, ↓reduceIte] at he <;> subst he'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+# `down` of `sure-loop` (Hoon 6938): a pure gate on the trap's core; `h_up`: the axis in `.up` is not 0 (`+peg`'s assertion)
+'s6/comp/$/coerce-sure/$/^1/$/^0/$': dict(model='upDownS', call='upDownS up a', recursive=False,
+    trap=dict(of='s6/comp/$/coerce-sure/$', name='down', rec=False, res='(unit [r=@uvre axe=@ pos=@])',
+              vars=[('a', '@'), ('up', '(unit [r=@uvre axe=@ pos=@])')],
+              subj='C {fol} (C {a} (C {row:s6/comp/$/coerce-sure/$/^1/$} (C x0 (C {up} {ctx}))))'),
+    imports=['lemmas.Link.Mold.CoerceSure'], pre=['rcases up with _ | ⟨ur, ux, up0⟩', 'rotate_left', 'have h_ux : ux ≠ 0 := h_up _ rfl', 'rotate_left'],
+    disch='first | assumption | omega',
+    hyps=['(hl1 : slot? 134217727 ctx = some Pill.layer1)', '(h_up : UpOk up)', '(ha : a ≠ 0)']),
+# the trap `ned-up` of the `%none` branch (Hoon 6947): the model's `fromPath`, as `+need-from`'s (spec-k6.txt)
+'s6/comp/$/coerce-sure/$/^1/$/^1/$': dict(model='fromPath', call='fromPath tgt axe', partial=False,
+    trap=dict(of='s6/comp/$/coerce-sure/$', name='nedup', res='need', vars=[('axe', '@'), ('tgt', 'need'), ('bu', '@')], fix={'bu': '3'},
+              subj='C {fol} (C {axe} (C (C {row:s6/comp/$/coerce-sure/$/^1/$/^0/$} (C {bu} (C {row:s6/comp/$/coerce-sure/$/^1/$} (C x0 (C up0 (C (C {tgt} lop0) {ctx})))))) (C {row:s6/comp/$/coerce-sure/$/^1/$} (C x0 (C up0 (C (C {tgt} lop0) {ctx}))))))'),
+    imports=['lemmas.Link.Mold.CoerceSure'],
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
+         'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption | (apply hmp; omega)',
+    hyps=['(hl1 : slot? 67108863 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)']),
+# `sure-loop` (Hoon 6936), the trap of `+coerce-sure` on `GenSf` (`+soft-ask` is track L2M's link)
+'s6/comp/$/coerce-sure/$/^1/$': dict(door=True, model='sureLoopS', call='sureLoopS (Map := TreapMap Hoon.mugF) o blk sof up x ned tgt', partial=True, keeps=True, again=True,
+    trap=dict(of='s6/comp/$/coerce-sure/$', name='sureloop',
+              vars=[('x', '@'), ('up', '(unit [r=@uvre axe=@ pos=@])'), ('tgt', 'need'), ('blk', '@uwoo'), ('sof', '(unit soft-part)'), ('ned', 'need'), ('o', '@uwoo')],
+              res='gen',
+              subj='C {fol} (C {x} (C {up} (C (C {tgt} lop0) (C opre (C {blk} (C {sof} (C {row:s6/comp/$/coerce-sure/$} (C (C {ned} (C {o} sl0)) {door}))))))))'),
+    imports=['lemmas.Link.Mold.CoerceSure'], inline=['sureNoneS', 'crashS'],
+    extra=['xDown', 'laxParts_fold'],
+    # the test of the two `%both` branches (`askWhole`) as facts about its two `+uses-up`, one case at a time
+    # and `sof`, `.up` of the `%none` case: all parted BEFORE the run (`skip)` / `all_goals (`: the lines the script
+    # writes after these stand in a block of their own, on every goal that the cases leave)
+    pre=['rcases sof with _ | sp', 'all_goals (try (rename askWhole Option.none _ _ _ _ = true => hask; exact absurd hask askWhole_none))',
+         'all_goals (try (rename askWhole _ _ _ _ _ = true => hask; rcases askWhole_true hask with ⟨_, _, hq | ⟨hq, hq2⟩⟩ <;> clear hask))',
+         'all_goals (try (rename ¬ askWhole (some _) _ _ _ _ = true => hask; obtain ⟨hq, hq2⟩ := askWhole_false hask; clear hask))',
+         'all_goals (try (rcases sureNoneS_none he with ⟨ht, hr⟩ | ⟨ht, ur, ua, us, hu, h1⟩ <;> clear he <;> subst_vars))',
+         'all_goals (try (rcases sureNoneS_some he with ⟨ht, hr⟩ | ⟨ht, ur, ua, us, hu, h1⟩ <;> clear he <;> subst_vars))',
+         'all_goals (try (have h_ua := h_up _ rfl; dsimp only at h_ua))',
+         'skip)\n  all_goals ('],
+    disch='first | omega | assumption | exact h_up _ rfl | exact upOk_none | (apply upOk_mk; decide) | (apply upOk_down <;> (first | assumption | decide | exact upOk_none | (apply upOk_mk; decide))) | (exact Nat.pos_iff_ne_zero.mp (Hoon.pegF_pos _ (by omega) _ (by decide)))',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_up : UpOk up)', '(hx0 : x ≠ 0)']),
+# `+coerce-sure` (Hoon 6903): the model by its steps (`coerceLazyS_cases`), the soft label and the plain one apart
+'s6/comp/$/coerce-sure/$': dict(door=True, model='coerceLazyS', call='coerceLazyS ned o sur less', partial=True, recursive=False,
+    imports=['lemmas.Link.Mold.CoerceSure'],
+    fold=dict(thm='roll_l2', gate='s6/comp/$/coerce-sure/$/^0/$', item='axe', acc=['acc']),
+    open='intro r he gul tr; obtain ⟨lok, tgt, lop, g1, g2, h1, h2, (⟨hp, h3, h4⟩ | ⟨p, hp, hsn, hnil, h3, h4⟩)⟩ := coerceLazyS_cases he <;> clear he <;> rw [coerceLok_foldlM] at h1; '
+         'rotate_left; have h_ss := fun gul tr => «s6/comp/$/soft-sane».l2 lib (by den_door!) bat pay cache sofs g o sur rfl hl2 hl1 true hsn gul tr; rotate_left',
+    alts=['(rw [h_ss])', '(simp only [hnil])'], extra=['unitNoun_l2_none', 'unitNoun_l2_some', 'flag', 'listNoun'],
+    disch='first | assumption | exact upOk_none | omega | decide',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# `+coerce-lazy` (Hoon 6891): the gate of its `+roll` (a call of `+coerce-sure` on the state it is handed), the arm (the
+# `+roll`, whose accumulator is `gen` alone: written out)
+'s6/comp/$/coerce-lazy/$/^0/$': dict(door=True, model='coerceLazyS', call='coerceLazyS ned e.o e.sure less', partial=True, recursive=False, opaque=True,
+    trap=dict(of='s6/comp/$/coerce-lazy/$', name='ent', rec=False, res='gen',
+              vars=[('e', 'lazy-ent'), ('ned', 'need'), ('less', 'cape')],
+              subj='C {fol} (C (C {e} {gen}) (C {row:s6/comp/$/coerce-lazy/$} (C (C {ned} (C o0 (C laz0 {less}))) {door0})))'),
+    imports=['lemmas.Link.Mold.CoerceSure'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+'s6/comp/$/coerce-lazy/$': dict(door=True, model='coerceLazyLS', call='coerceLazyLS ned less o laz', partial=True, recursive=False,
+    imports=['lemmas.Link.Mold.CoerceSure'],
+    open='intro r he gul tr; rw [coerceLazyLS_eq, Option.bind_eq_some_iff] at he; obtain ⟨p1, h1, h2⟩ := he; have hd1 := (coerceLazyS_drop (fun u => inferInstance) h1).trans hrun',
+    # (the bunt `*lazy-ent` of the roll gate's sample first, as spec-k13.txt)
+    alts=['(l2_rw («s7/lazy-ent».l2 lib) (first | rfl | den_fit!))', '(l2_rw (roll_l2 lib (pn := lazyEntNoun) (toN := fun p : Unit × GenSf (Compiler.TreapMap Hoon.mugF) => genNoun p.2.g (C cache (C (HoonMap.toNoun softCallNoun p.2.soft) (C (HoonMap.toNoun softPartNoun p.2.sofp) sofs)))) '
+          '(gf := fun (e : LazyEnt S) (p : Unit × GenSf (Compiler.TreapMap Hoon.mugF)) => coerceLazyS ned e.o e.sure less p.2) (I := fun p => ((p.2).g).drop = false)) '
+          '(first | assumption | rfl | (intro e s s1 hi h; exact (coerceLazyS_drop (fun u => inferInstance) h).trans hi) '
+          '| (intro e hem s s1 hi h gul tr; refine «s6/comp/$/coerce-lazy/$/^0».l2 lib (g0 := ⟨_, _, _⟩) e ned less hl2 hl1 s.2.g s.2.soft s.2.sofp s1 _ _ _ ?_ hi h rfl rfl rfl gul tr; den_door) | (simp [lazyNoun_mk]; done)))'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# the helpers of the inductions of `usesUp` and `needHasNone`, made once (the tables of helper k21 prove these two arms as
+# `B18` does): see lemmas/Link/Mold/Once.lean
+'s6/comp/$/uses-up/$': dict(imports=['lemmas.Link.Mold.OnceUsesUp']),
+'s6/comp/$/need-has-none/$': dict(imports=['lemmas.Link.Mold.OnceNeedHasNone']),
