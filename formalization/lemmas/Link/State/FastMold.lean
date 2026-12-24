@@ -13,7 +13,7 @@ the pill's `+poke` does not return.  The model's `%fast` branch (`Total.fastPoke
 * (c) THE LIST IS WELL SHAPED AND THE ROLL IS `none`: `+register-template` is `none` at an element after the
   elements before it registered (`Compiler.FastM.FailsAt`, `Compiler.FastM.fastRoll_failsAt`).  Stated here as
   **`FastRest`**; a theorem: `Top.fastRest` (`lemmas/Link/State/FastCrash.lean`), so `PokeOwed` is a theorem:
-  `Top.pokeOwed` (same file); the top is `Top.fullTopF`.
+  `Top.pokeOwed` (same file); the top is `Top.fullTopV : PokeLink → Ska.Full` (`fullTopF` is its form with the two walk premises).
 * the roll returns and `+ska-cole-restore` (on `reset`) does not: IMPOSSIBLE at the invariant
   (`fastPokeN_of_roll`: `Total.coleUpdate_ret` on the tidy bells of the code table and the cores of registrations
   with `RGN`).

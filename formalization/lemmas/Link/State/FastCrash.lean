@@ -27,6 +27,10 @@ The pieces:
 
 **`fastRest : Top.FastRest`**, **`pokeOwed : Top.PokeOwed`**, and the top without `PokeOwed`:
 **`fullTopF : WalkPreRest → WalkPreNRest → PokeLink → Ska.Full`**.
+
+**THE TOP SINCE 2026-12-24: `fullTopV : PokeLink → Ska.Full`**: `fullTopF` at the two premises of the walk, which
+are theorems (`Total.walkPreRest`, `Total.walkPreNRest`, `lemmas/Total/WalkPreNRest.lean`: the view pass of the
+walk's law, track V).  One hypothesis is left, the link of `+poke`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -163,6 +167,11 @@ theorem pokeOwed : PokeOwed := ⟨fastCrash_of_rest fastRest⟩
 theorem fullTopF (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) (hL : PokeLink) : Ska.Full :=
   fullTopS hW hWN hL pokeOwed
 
+/-- **THE TOP: `Ska.Full` from the link of `+poke` alone.**  `fullTopF` with the walk's two premises proved
+(`Total.walkPreRest`, `Total.walkPreNRest`). -/
+theorem fullTopV (hL : PokeLink) : Ska.Full :=
+  fullTopF (Total.walkPreRest) (Total.walkPreNRest) hL
+
 end Top
 end SkaModel
 end Formalization
@@ -170,6 +179,7 @@ end Formalization
 #check @Formalization.SkaModel.Top.fastRest
 #check @Formalization.SkaModel.Top.pokeOwed
 #check @Formalization.SkaModel.Top.fullTopF
+#check @Formalization.SkaModel.Top.fullTopV
 #print axioms Formalization.Compiler.FastC.den_ana
 #print axioms Formalization.Compiler.FastC.stepN_some
 #print axioms Formalization.Compiler.FastC.stepN_none
@@ -177,3 +187,4 @@ end Formalization
 #print axioms Formalization.SkaModel.Top.fastRest
 #print axioms Formalization.SkaModel.Top.pokeOwed
 #print axioms Formalization.SkaModel.Top.fullTopF
+#print axioms Formalization.SkaModel.Top.fullTopV

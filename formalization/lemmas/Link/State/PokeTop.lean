@@ -19,7 +19,8 @@ with `K := KP` (the core reads as a state with the invariant of the top and `Tot
 THE HYPOTHESES OF THIS TOP: `hW`, `hWN` (the walk: RN1) and `PokeLink` (the link of the arm `s2/poke`: PIL) are
 owed.  `PokeOwed` (one field, `fastCrash`) is a theorem: `Top.pokeOwed` (`lemmas/Link/State/FastCrash.lean`).
 `SCOwed` (two fields, `strClosedB` and `fastKeepsB`) is a theorem: `Top.scOwed` (`lemmas/Total/StrClosed.lean`).
-The top is `Top.fullTopF : WalkPreRest → WalkPreNRest → PokeLink → Ska.Full`.  `direNoCode` is gone: the
+The top is `Top.fullTopV : PokeLink → Ska.Full` (`fullTopF : WalkPreRest → WalkPreNRest → PokeLink → Ska.Full`
+is its form with the two walk premises).  `direNoCode` is gone: the
 `%dire` half of the pill link is one-way.
 -/
 
@@ -49,7 +50,7 @@ theorem pokeModel_P (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) (hL : Po
   ⟨KP, HasCode, hpm_of_poke hW hWN hL O hSC⟩
 
 /-- **`Ska.Full` from the link of `+poke`, the records `PokeOwed` and `SCOwed`, and the walk's two premises.**
-Both records are theorems (`Top.pokeOwed`, `Top.scOwed`); the top is `Top.fullTopF`
+Both records are theorems (`Top.pokeOwed`, `Top.scOwed`); the top is `Top.fullTopV : PokeLink → Ska.Full` (`fullTopF` is its form with the two walk premises)
 (`lemmas/Link/State/FastCrash.lean`). -/
 theorem fullTopL (hW : Total.WalkPreRest) (hWN : Total.WalkPreNRest) (hL : PokeLink) (O : PokeOwed)
     (hSC : SCOwed) : Ska.Full :=
