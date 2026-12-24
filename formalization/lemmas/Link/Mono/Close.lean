@@ -126,7 +126,8 @@ theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s)
     exact bodyOne_many_pill (tabX_calls sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) hsc hmem hS1 hS2 hal
       (manySteps_of
         (manyMay_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (P.rs x sc hcx hsc))
-        (P.manySw x sc hcx hsc hmem hS1 hal) (P.manyFin x sc hcx hsc hmem hS1 hal))
+        (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (P.rs x sc hcx hsc))
+        (P.manyFin x sc hcx hsc hmem hS1 hal))
 
 /-- **The closing induction at a root `ρ` that `b` reaches by calls.** -/
 theorem closeAt {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b : Bell}
