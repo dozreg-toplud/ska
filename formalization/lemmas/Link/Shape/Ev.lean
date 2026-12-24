@@ -1,5 +1,6 @@
 import lemmas.Link.L2Base
 import lemmas.Link.Mold.Lazy
+import lemmas.Link.Mold.Nomm
 
 /-!
 # A straight run of a nomm, evaluated (helper k30, 2026-12-24)
@@ -96,6 +97,10 @@ structure Ctx where
   gul : Expr
   /-- the facts about callees: the formula, the proof -/
   facts : Array (Expr × Expr)
+  /-- the facts about parts of the context: the axis, the noun, the noun there, the proof -/
+  slots : Array (Nat × Expr × Expr × Expr)
+  /-- the facts about nodes of the nomm: the node, the proof -/
+  nodes : Array (Expr × Expr)
   /-- the hypotheses, for the test of two atoms -/
   arith : TSyntax `tactic
 
@@ -127,6 +132,8 @@ partial def ev (cx : Ctx) (t s n : Expr) : TermElabM (Expr × Expr) := do
   let ty (v : Expr) : MetaM Expr := do
     mkEq (mkAppN (mkConst ``nommG) #[cx.lib, cx.gul, t, s, n]) (← mkAppOptM ``Option.some #[none, mkApp (mkConst ``Tone.zero) v])
   let done (v pf : Expr) : MetaM (Expr × Expr) := do return (v, ← mkExpectedTypeHint pf (← ty v))
+  if n.isConst || n'.isAppOf ``Nomm.n6 then
+    if let some (v, h) ← node cx t s n then return ← done v h
   match n'.getAppFn.constName? with
   | some ``Nomm.cons =>
     let (x, h1) ← ev cx t s a[0]!
@@ -137,7 +144,12 @@ partial def ev (cx : Ctx) (t s n : Expr) : TermElabM (Expr × Expr) := do
     match ← findSlot s ax with
     | .noun v pf => done v (← mkAppOptM ``ev_n0 #[cx.lib, cx.gul, t, s, a[0]!, v, pf])
     | .atom _ => throwError "l2_ev: the read of {ax} crashes in{indentExpr s}"
-    | .sub v r _ => throwError "l2_ev: the read of {ax} goes to {r} of{indentExpr v}"
+    | .sub v r pf =>
+      for (k, x, w, h) in cx.slots do
+        if k == r then
+          if ← isDefEq x v then
+            return ← done w (← mkAppOptM ``ev_n0 #[cx.lib, cx.gul, t, s, a[0]!, w, ← mkEqTrans pf h])
+      throwError "l2_ev: the read of {ax} goes to {r} of{indentExpr v}"
     | .stuck => throwError "l2_ev: the read of {ax} is stuck at{indentExpr s}"
   | some ``Nomm.n1 => done a[0]! (← mkAppOptM ``ev_n1 #[cx.lib, cx.gul, t, s, a[0]!])
   | some ``Nomm.n2 =>
@@ -151,6 +163,11 @@ partial def ev (cx : Ctx) (t s n : Expr) : TermElabM (Expr × Expr) := do
     done v (← mkAppM ``ev_call #[h1, h2, hf, h])
   | some ``Nomm.n3 =>
     let (x, h1) ← ev cx t s a[0]!
+    let xr ← whnfR x
+    if xr.isAppOfArity ``Nomm.toNoun 1 then
+      let v := mkApp (mkConst ``Noun.atom) (mkNatLit 0)
+      return ← done v (← mkAppM ``ev_n3 #[h1, ← mkExpectedTypeHint (← mkAppM ``Nomm.toNoun_wut #[xr.appArg!])
+        (← mkEq (mkApp (mkConst ``wut) x) v)])
     let w ← whnfD x
     let v := mkApp (mkConst ``Noun.atom) (mkNatLit (if w.isAppOf ``Noun.cell then 0 else 1))
     unless w.isAppOf ``Noun.cell || w.isAppOf ``Noun.atom do throwError "l2_ev: the test ?=(^ x) at{indentExpr x}"
@@ -165,8 +182,8 @@ partial def ev (cx : Ctx) (t s n : Expr) : TermElabM (Expr × Expr) := do
   | some ``Nomm.n5 =>
     let (x, h1) ← ev cx t s a[0]!
     let (y, h2) ← ev cx t s a[1]!
-    let x' ← whnfD x
-    let y' ← whnfD y
+    let x' ← whnfDN x
+    let y' ← whnfDN y
     let v0 := mkApp (mkConst ``Noun.atom) (mkNatLit 0)
     let v1 := mkApp (mkConst ``Noun.atom) (mkNatLit 1)
     let neTy ← mkAppM ``Ne #[x, y]
@@ -184,6 +201,9 @@ partial def ev (cx : Ctx) (t s n : Expr) : TermElabM (Expr × Expr) := do
           done v0 (← mkAppM ``ev_n5_eq #[h1, h2, ← mkExpectedTypeHint
             (← mkCongrArg (mkConst ``Noun.atom) h) (← mkEq x y)])
         else throwError "l2_ev: the test {i} = {j}"
+    | some ``Noun.atom, some ``Nomm.toNoun =>
+      done v1 (← mkAppM ``ev_n5_ne #[h1, h2, ← mkExpectedTypeHint
+        (← mkAppM ``Ne.symm #[← mkAppM ``Nomm.toNoun_ne_atom #[y'.appArg!, x'.appArg!]]) neTy])
     | some ``Noun.atom, some ``Noun.cell =>
       done v1 (← mkAppM ``ev_n5_ne #[h1, h2, ← mkExpectedTypeHint
         (← mkAppOptM ``ne_atom_cell #[x'.appArg!, y'.getArg! 0, y'.getArg! 1]) neTy])
@@ -237,9 +257,28 @@ partial def ev (cx : Ctx) (t s n : Expr) : TermElabM (Expr × Expr) := do
     done v (← mkAppOptM ``ev_mean #[cx.lib, cx.gul, t, s, a[0]!, a[2]!, a[1]!, a[3]!, c, v, a[4]!, h1, h])
   | _ => throwError "l2_ev: the node {n'}"
 where
+  /-- `whnfD`, but a nomm's noun that is no cell yet stays `Nomm.toNoun n` -/
+  whnfDN (e : Expr) : MetaM Expr := do
+    let w ← whnfD e
+    if w.isAppOf ``Noun.cell || w.isAppOf ``Noun.atom then return w
+    let r ← whnfR e
+    return if r.isAppOfArity ``Nomm.toNoun 1 then r else w
   isCtor (e : Expr) : MetaM Bool := do
     let some c := e.getAppFn.constName? | return false
     return (← getEnv).find? c matches some (.ctorInfo _)
+  /-- a node of the nomm that a fact of the context runs -/
+  node (cx : Ctx) (t s n : Expr) : TermElabM (Option (Expr × Expr)) := do
+    for (_, h) in cx.nodes do
+      let (ms, _, ty) ← forallMetaTelescope (← inferType h)
+      let some (_, l, r) := ty.eq? | continue
+      let st ← saveState
+      if ← withTransparency .reducible (isDefEq (l.getArg! 4) n) then
+        unless ← isDefEq l (mkAppN (mkConst ``nommG) #[cx.lib, cx.gul, t, s, l.getArg! 4]) do
+          throwError "l2_ev: the fact {h} is about this node, but not at{indentExpr s}"
+        let r ← instantiateMVars r
+        return some (r.appArg!.appArg!, ← instantiateMVars (mkAppN h ms))
+      st.restore
+    return none
   /-- a call: the first fact at this formula whose subject is the subject of the call -/
   call (cx : Ctx) (t s f : Expr) : TermElabM (Expr × Expr) := do
     let mut seen := 0
@@ -270,17 +309,23 @@ elab "l2_ev" : tactic => withMainContext do
   unless l.isAppOfArity ``nommG 5 do throwError "l2_ev: the goal is no run of a nomm"
   let a := l.getAppArgs
   let mut facts := #[]
+  let mut slots := #[]
+  let mut nodes := #[]
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let ty := (← instantiateMVars d.type).consumeMData
+    if let some (_, sl, w) := ty.eq? then
+      if sl.isAppOfArity ``slot? 2 && w.isAppOfArity ``Option.some 2 then
+        if let some k := (sl.getArg! 0).nat? then slots := slots.push (k, sl.getArg! 1, w.appArg!, d.toExpr)
     unless ty.isForall do continue
     let b := ty.getForallBody
     unless b.isAppOfArity ``Eq 3 do continue
     let m := b.getArg! 1
+    if m.isAppOfArity ``nommG 5 then nodes := nodes.push (m.getArg! 4, d.toExpr)
     unless m.isAppOfArity ``minkR 5 do continue
     facts := facts.push (m.getArg! 4, d.toExpr)
   let arith ← `(tactic| first | decide | omega)
-  let (v, pf) ← EvRun.ev ⟨a[0]!, a[1]!, facts, arith⟩ a[2]! a[3]! a[4]!
+  let (v, pf) ← EvRun.ev ⟨a[0]!, a[1]!, facts, slots, nodes, arith⟩ a[2]! a[3]! a[4]!
   let want := r.appArg!.appArg!
   unless ← isDefEq want v do throwError "l2_ev: the run gives{indentExpr v}\nthe goal says{indentExpr want}"
   goal.assign (← mkExpectedTypeHint pf gt)
