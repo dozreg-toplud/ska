@@ -22,13 +22,15 @@ PROOF, word for word, in the namespace `AnaR` of the ported copies (`AnaBake*.le
 the old module if both are ever imported; the line `-- from` above each says where the text comes from.  The text
 is written by `S/bake/extract.py` from the list `S/bake/base.spec`.
 
-Four places differ from the old text:
+Five places differ from the old text:
 * `FinMap.preorder_setNoun'` (old `Compiler/PokeLinkLoopRun.lean`) has its section variables written out;
 * `compK` (the core in which the old `bellBunt` is evaluated; old `Compiler/CompCtx.lean`, behind `CompModel`) is
   restated with its payload `compTypes` written out;
 * `vS11` reads the bridge's `Frame.corLib` (the same text as the old encoder's `Compiler.corLib`);
 * `sock_bunt` (the bunt of `sock` by the mold; old `Compiler/BakeTouch.lean`, there by the run of the mold
-  `sockBat_run` of `PokeLinkFast`) is proved by the kernel's evaluation.
+  `sockBat_run` of `PokeLinkFast`) is proved by the kernel's evaluation;
+* the tactic `bake_ps` is the old `rf_ps` (`Compiler/RegisterFastHalts.lean`) under another name, without its
+  `rfT2`.
 -/
 
 namespace Formalization
@@ -272,6 +274,16 @@ theorem rf_print (S t g : Noun) (X n : Nat)
 /-- `*sock`, by the mold (the old `sock_bunt` of `Compiler/BakeTouch.lean`; here by the kernel). -/
 theorem sock_bunt : nock (C sockBat (C (C (A 1) (A 0)) vS11)) sockBat = some (C (A 1) (A 0)) :=
   nock_of_evalFuel (fuel := 200) (by kernel_rfl)
+
+/-- `slot? X S = some (the gate print-ska)` for a subject `S` that ends in `ana` (the old tactic `rf_ps` of
+`Compiler/RegisterFastHalts.lean`, without its `rfT2`; another name, so that both can be imported). -/
+macro "bake_ps" : tactic =>
+  `(tactic| (
+      have hps := cg_ps_at
+      revert hps
+      generalize ana = K
+      intro hps
+      simp [nock_exec, hps]))
 
 namespace FinMap
 

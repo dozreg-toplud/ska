@@ -653,3 +653,7 @@ theorem bakeLoop_bakeFuel {M : Type → Type → Type} [Treap M] (E : BEnv M) (m
 end AnaR
 end Compiler
 end Formalization
+
+#print axioms Formalization.Compiler.AnaR.bg_touchGate
+#print axioms Formalization.Compiler.AnaR.bg_touchRoll
+#print axioms Formalization.Compiler.AnaR.bakeLoop_bakeFuel

@@ -360,3 +360,6 @@ theorem layer1_pairArm : slot? armtab.«s16/pair».cax layer1 = some pairArm := 
 end AnaR
 end Compiler
 end Formalization
+
+#print axioms Formalization.Compiler.AnaR.kwHfS_eq
+#print axioms Formalization.Compiler.AnaR.kwHfD_eq

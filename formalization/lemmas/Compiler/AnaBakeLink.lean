@@ -386,3 +386,6 @@ theorem bg_newRoll (restN curN wb qsN qN stN frN idcN pb gb rootN datN jetN : No
 end AnaR
 end Compiler
 end Formalization
+
+#print axioms Formalization.Compiler.AnaR.bg_res
+#print axioms Formalization.Compiler.AnaR.bg_newRoll
