@@ -1,6 +1,7 @@
 import lemmas.Link.ModelEq.AliasWalkLink
 import lemmas.Link.ModelEq.TopoSet
 import lemmas.Link.ModelEq.MiddleLink
+import lemmas.Link.ModelEq.BindLink
 
 /-!
 # The walk of `+alias` (the arm `$` of its `|^`): the model in the Hoon's steps, and the cut of a run at a phase

@@ -577,9 +577,9 @@
           '| (erw [jabIsLoob_l2 lib]; l2m_dbg "loob-h" (case h => assumption); l2m_dbg "loob-hg" (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
           '| (erw [jabIsCell_l2 lib]; l2m_dbg "cell-h" (case h => assumption); l2m_dbg "cell-hg" (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))))',
           # the end: `rn` at `old` of the body's result; `+turn` of `rn` over the arguments of a jump, of `(lift rn)` over those of a hop
-          '(l2_rw («s5/alias/$/^0/rn».l2 lib (old := (‹BodyS›).2.old)) (first | assumption | den_fit! | den_door! | (simp [nock_exec, slotLit, *]; done)))',
+          '(l2_rw («s5/alias/$/^0/rn».l2 lib (old := (‹BodyS›).2.old)) (first | assumption | den_fit! | den_door! | den_fit | den_door | (simp [nock_exec, slotLit, *]; done)))',
           '(l2_rw (turnT_l2 lib A A (rnT (‹BodyS›).2.old)) (first | rfl | (simp [listNoun]; done) | l2m_dbg "jmp-hf" (intro x _ gul tr; exact «s5/alias/$/^0/rn».l2 lib (by first | den_fit! | den_door! | den_fit | den_door) _ x (by simp [nock_exec, slotLit, *]) (by simp [nock_exec, slotLit, *]) gul tr)))',
-          '(erw [turnT_l2 lib (unitNoun A) (unitNoun A) (Option.map (rnT (‹BodyS›).2.old)) rfl]; (case hf => (intro x _ gul tr; cases x)))',
+          "(erw [turnT_l2 lib (unitNoun A) (unitNoun A) (Option.map (rnT (‹BodyS›).2.old)) rfl]; (case' hf => l2m_dbg \"hop-hf\" (intro x _ gul tr; exact liftGate_l2 lib A A (rnT (‹BodyS›).2.old) rfl (fun y _ gul tr => «s5/alias/$/^0/rn».l2 lib (by first | den_fit! | den_door! | den_fit | den_door) _ y (by simp [nock_exec, slotLit, *]) (by simp [nock_exec, slotLit, *]) gul tr) gul tr)))",
           # a fact of the context that a push before a phase waits for (the cut asks that the run stand at the phase's input)
           'l2_ctx',
           # THE CUTS: the refinement and the end are run as goals of their own
@@ -589,6 +589,10 @@
           # a phase is opened in its own goal only; in the goals of the walk the model's hypothesis is split into the phases' hypotheses
           '(l2m_phase; ((simp only [refineL, refineFinL, finL, foldL, jabT, InfoRegT.cellImm, InfoRegT.atomImm, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, reduceCtorEq] at he) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars)))',
           '(l2m_main; ((simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, reduceCtorEq] at he) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars)))',
+          # two reads of one key of a map are one value (the refinement of `%brz` reads `info` at `s` twice)
+          '(l2m_same <;> (try subst_vars) <;> (try (simp [*]; done)))',
+          # a test `?~ unit` settled as `A 0 = unitNoun _ o` (which `simp` then uses from left to right): the unit is `none`
+          '(have l2u := unitNoun_zero ‹A 0 = unitNoun _ _›; simp only [l2u, unitNoun_l2_none] at *)',
           'l2m_he',
           '((l2_split_sym at he) <;> (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, reduceCtorEq] at he)) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
           '(subst ‹0 = _›)'],
