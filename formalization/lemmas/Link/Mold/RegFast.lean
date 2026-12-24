@@ -1,5 +1,6 @@
 import lemmas.Link.Mold.Regs
 import lemmas.Link.Mold.Cole
+import lemmas.Link.Mold.Raw
 import lemmas.Hoon.TapBy
 import lemmas.Total.RegFastRet
 
@@ -101,6 +102,14 @@ theorem cat3_eq (a b : Nat) : cat3 a b = b * 2 ^ (2 ^ 3 * metF 3 a) + a := by
 the table of `+register-fast` both prove that arm and could not be imported together. -/
 theorem normTrap_once (s : Sock) : normTrap s = normTrap s := by
   fun_induction normTrap s <;> rfl
+
+/-- The same for `+fast-parent` (table `Spot`). -/
+theorem fastParent_once (n : Noun) : fastParent n = fastParent n := by
+  fun_induction fastParent n <;> rfl
+
+/-- The same for `+safe` (table `Spot`). -/
+theorem safeR_once (n : Noun) : safeR n = safeR n := by
+  fun_induction safeR n <;> rfl
 
 /-! ## The two loops -/
 

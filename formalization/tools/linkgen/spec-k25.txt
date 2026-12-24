@@ -32,7 +32,9 @@
     extra=['cullEndO', 'siltI_l2', 'skipHas_l2', 'hasInI_l2', 'fm_empty'],
     fold=dict(thm='repIn_l2', gate='s8/ska-callgraph/$/^0/cull/$/^1/$', item='i', acc=['st_']),
     hyps=['(hl1 : slot? 262143 ctx = some Pill.layer1)', '(hl2 : slot? 131071 ctx = some Pill.layer2)']),
-# `normTrap_once` (Mold/RegFast.lean) for every table that proves the trap of `+register-template`
+# the inductions run once in Mold/RegFast.lean (`normTrap_once`, `fastParent_once`, `safeR_once`), for every table that proves these arms
+'s8/safe/$': dict(imports=['lemmas.Link.Mold.RegFast']),
+'s8/fast-parent/$': dict(imports=['lemmas.Link.Mold.RegFast']),
 's8/register-template/$/^0/$': dict(imports=['lemmas.Link.Mold.RegFast']),
 # `+register-fast` (Hoon 1109).  Table (S/l2k/k25/rf.sh): `+index-arms`, `+register-template` with their traps FIRST (k4's entries
 # hold row numbers), `+safe`, `+fast-parent`, then the two loops and the arm.  The context is the analysis core.
