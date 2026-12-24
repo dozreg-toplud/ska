@@ -242,7 +242,7 @@ theorem reach_asked (hc : HoonMap.get s.soft o = some c) {a x : Nat} (h : Reach 
 theorem asked_stOK (hok : StOK s) (hc : HoonMap.get s.soft o = some c) (hq1 : q.1 < s.g.re)
     (hq2 : ∀ r ∈ flattenNeed q.2.1, r < s.g.re) : StOK (asked s o c q) := by
   have hsome := fun x e (h : HoonMap.get (asked s o c q).soft x = some e) => asked_some (q := q) hc h
-  refine ⟨hok.nodrop, hok.lab, ?_, hok.defs, hok.cond, hok.uses, ?_, hok.tagl, ?_, ?_⟩
+  refine ⟨hok.nodrop, hok.lab, ?_, hok.defs, hok.cond, hok.uses, ?_, hok.tagl, ?_, ?_, hok.zero⟩
   · obtain ⟨rank, h1, h2⟩ := hok.acyc
     refine ⟨rank, h1, fun x e h hk => ?_⟩
     obtain ⟨e0, h0, e1, e2, _⟩ := hsome x e h
