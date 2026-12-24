@@ -37,8 +37,35 @@ theorem stkEnd_inj_iff (a b : List (Option Opt.TKey)) :
     listNoun (unitNoun tkeyNoun) a = listNoun (unitNoun tkeyNoun) b ↔ a = b :=
   ⟨stkEnd_inj a b, fun h => h ▸ rfl⟩
 
+/-- `nested` (the twin's `nestedK`) with the walk of the rest of `topo` handed to the trap over the jumps as a
+function WRITTEN OUT: the induction over `topo` then has a hypothesis for that walk at every `stk`, which is what
+the link of the trap over the jumps asks (`hrec`). -/
+noncomputable def nestedC (uns opened : KSet) (bl : BlM) : List Nat → KStk → Bool
+  | [], _ => true
+  | o :: topo, stk =>
+    match HoonMap.get stk o with
+    | none => nestedC uns opened bl topo stk
+    | some top =>
+      match HoonMap.get bl o with
+      | none => false
+      | some b =>
+        match framesT uns opened b.body top with
+        | none => false
+        | some e => jumpsK (fun stk1 => nestedC uns opened bl topo stk1) e (getJmpsH b.fin) stk
+
+/-- **`nestedC` is the twin's `nestedK`.** -/
+theorem nestedC_eq (uns opened : KSet) (bl : BlM) :
+    ∀ (topo : List Nat) (stk : KStk), nestedC uns opened bl topo stk = nestedK uns opened bl topo stk
+  | [], _ => rfl
+  | o :: topo, stk => by
+    have ih : (fun stk1 => nestedC uns opened bl topo stk1) = nestedK uns opened bl topo :=
+      funext (nestedC_eq uns opened bl topo)
+    rw [nestedC, nestedK, ih, nestedC_eq uns opened bl topo stk]
+    rfl
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.openedBlk_roll
 #print axioms Formalization.Link.stkEnd_inj_iff
+#print axioms Formalization.Link.nestedC_eq
