@@ -233,10 +233,12 @@ structure ClassN where
   may : Noun → Noun → Option Noun
   /-- `top` (3720) of the map that the `%may` roll left -/
   top : Noun → Option Noun
-  /-- the gate of the roll of a sweep (3731 to 3754) at `top`, on `[st m c]` and a bell -/
-  sw : Noun → Noun → Noun → Option Noun
-  /-- the sweep loop (3725 to 3762) on `top`, `st`, `map-local`, `cache`, `counter` -/
-  loop : Noun → Noun → Noun → Noun → Nat → Option Noun
+  /-- the gate of the roll of a sweep (3731 to 3754) at `may`, `top`, on `[st m c]` and a bell -/
+  sw : Noun → Noun → Noun → Noun → Option Noun
+  /-- the sweep loop (3725 to 3762) on `may`, `top`, `st`, `map-local`, `cache`, `counter`.  `may` (the map of
+  3715) is pinned in the subject of the loop and of the gate of the sweep's roll: neither reads it behind `top`,
+  but as functions of nouns they are given it (Finding A of run five). -/
+  loop : Noun → Noun → Noun → Noun → Noun → Nat → Option Noun
 
 /-- A roll of the Nock over bells: the gate folded from the first accumulator. -/
 def rollB (step : Noun → Noun → Option Noun) (l : List Bell) (a : Noun) : Option Noun :=
@@ -245,14 +247,14 @@ def rollB (step : Noun → Noun → Option Noun) (l : List Bell) (a : Noun) : Op
 /-- The Nock behind the `%may` roll (Hoon 3720 to 3724): `top`, the first `st` `[| 0 0 ~ ~]`, and the loop from
 the empty `map-local` and the counter 0. -/
 def ClassN.mayK (N : ClassN) : Noun → Option Noun
-  | Noun.cell m c => (N.top m).bind fun t => N.loop t (C (A 1) (C (A 0) (C (A 0) (C (A 0) (A 0))))) (A 0) c 0
+  | Noun.cell m c => (N.top m).bind fun t => N.loop m t (C (A 1) (C (A 0) (C (A 0) (C (A 0) (A 0))))) (A 0) c 0
   | Noun.atom _ => Option.none
 
 /-- The Nock behind the roll of a sweep (Hoon 3756 to 3762) that started at the map `m0`, the cache `c0` and the
 counter `k`: the loop again, or `final &` at the start's map and cache. -/
-def ClassN.swK (N : ClassN) (scc : List Bell) (topN m0 c0 : Noun) (k : Nat) : Noun → Option Noun
+def ClassN.swK (N : ClassN) (scc : List Bell) (mayN topN m0 c0 : Noun) (k : Nat) : Noun → Option Noun
   | Noun.cell (Noun.cell any st) (Noun.cell m c) =>
-    if any = A 0 then N.loop topN (C (A 1) st) m c (k + 1)
+    if any = A 0 then N.loop mayN topN (C (A 1) st) m c (k + 1)
     else if any = A 1 then (rollB (N.fin true) scc (C m0 c0)).bind N.finK
     else Option.none
   | _ => Option.none
@@ -269,8 +271,9 @@ structure ClassLaws (N : ClassN) (W : Option Noun) (cN : Noun) (al : Bool) (scc 
     (∀ a, Treap.get tm a = (Treap.get m a).map (·.need)) ∧
     N.top (mapN m) = some (FinMap.toNoun NeedOrd.toNoun tm)
   /-- Hoon 3729 to 3762: one turn of the loop -/
-  loop : ∀ topN stN mN c k,
-    N.loop topN stN mN c k = (rollB (N.sw topN) order (C stN (C mN c))).bind (N.swK scc topN mN c k)
+  loop : ∀ mayN topN stN mN c k,
+    N.loop mayN topN stN mN c k =
+      (rollB (N.sw mayN topN) order (C stN (C mN c))).bind (N.swK scc mayN topN mN c k)
   /-- Hoon 3649, 3650: the map goes into `nary.cache` (`uni:by`: the map's value at a common key) -/
   finK : ∀ (m : FinMap Bell (Straight TM)) (c : CacheX), ∃ n' : FinMap Bell (Straight TM),
     (∀ a, Treap.get n' a = (Treap.get m a).or (Treap.get c.nary a)) ∧
@@ -310,16 +313,16 @@ def IMX (pre : List Bell) (e : ESw) (c1 : KX sccs0) : Prop :=
 
 /-- `IH`: at the head of the sweep loop. -/
 def IHX (top : Drv.Tbl NeedOrd) (st : Drv.Tick) (e : ESw) (c1 : KX sccs0) : Prop :=
-  ∃ (mN : FinMap Bell (Straight TM)) (topN stN : Noun) (k : Nat), MlNX (S x).1 e.1 [] mN ∧
+  ∃ (mN : FinMap Bell (Straight TM)) (mayN topN stN : Noun) (k : Nat), MlNX (S x).1 e.1 [] mN ∧
     SideI T S n sccs0 x c (S x).2 e.2 c1 ∧ TopNX top topN ∧ TickNX st stN ∧
-    W = N.loop topN stN (mapN mN) (Frame.cacheNoun c1.1) k
+    W = N.loop mayN topN stN (mapN mN) (Frame.cacheNoun c1.1) k
 
 /-- `IS`: in the roll of the sweep that started at the twin's state `e0`, behind the members `pre`. -/
 def ISX (top : Drv.Tbl NeedOrd) (e0 : ESw) (pre : List Bell) (p : Drv.Tick × ESw) (c1 : KX sccs0) : Prop :=
-  ∃ (mN m0 : FinMap Bell (Straight TM)) (topN stN : Noun) (k : Nat) (cs : KX sccs0),
+  ∃ (mN m0 : FinMap Bell (Straight TM)) (mayN topN stN : Noun) (k : Nat) (cs : KX sccs0),
     MlNX (S x).1 p.2.1 [] mN ∧ MlNX (S x).1 e0.1 [] m0 ∧ SideI T S n sccs0 x c (S x).2 p.2.2 c1 ∧
     TopNX top topN ∧ TickNX p.1 stN ∧ (p.1.any = false → mN = m0 ∧ c1 = cs ∧ p.2 = e0) ∧
-    RollAt W (N.sw topN) (N.swK (S x).1 topN (mapN m0) (Frame.cacheNoun cs.1) k) (S x).2 pre
+    RollAt W (N.sw mayN topN) (N.swK (S x).1 mayN topN (mapN m0) (Frame.cacheNoun cs.1) k) (S x).2 pre
       (C stN (C (mapN mN) (Frame.cacheNoun c1.1)))
 
 end Inv

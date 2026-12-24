@@ -14,6 +14,8 @@ import lemmas.Link.Mold.BellGraph
 import lemmas.Link.Mold.CalleeEntry
 import lemmas.Link.Mold.CgCore
 import lemmas.Link.Mold.CodeTab
+import lemmas.Link.Mold.CoerceGate
+import lemmas.Link.Mold.CoerceSure
 import lemmas.Link.Mold.Cole
 import lemmas.Link.Mold.ColeGate
 import lemmas.Link.Mold.ColeUpd
@@ -49,6 +51,8 @@ import lemmas.Link.Mold.NextResolved
 import lemmas.Link.Mold.Nomm
 import lemmas.Link.Mold.Once
 import lemmas.Link.Mold.OnceFolT
+import lemmas.Link.Mold.OnceNeedHasNone
+import lemmas.Link.Mold.OnceUsesUp
 import lemmas.Link.Mold.Op
 import lemmas.Link.Mold.Ovum
 import lemmas.Link.Mold.OvumPoke

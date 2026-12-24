@@ -330,5 +330,20 @@ theorem sect_open {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0e o1e : Nat} {
    | _ => simp at e6
   | _ => simp at e6
 
+/-- The formula of a `(list item)` mold (the bunt `(list @uxid)` in the sample of the gates). -/
+def listMoldFol : Noun :=
+  C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C Pill.nhf238d0d84185 Pill.nh8805dadd8b8d))) Pill.comp.hbc3df32630ef)
+
+theorem listMold_nil (c : Noun) : nock (C listMoldFol (C (A 0) c)) listMoldFol = some (A 0) := by
+  unfold listMoldFol
+  simp [nock_exec, Pill.nh8805dadd8b8d, Pill.nh925913e0e4bc, Pill.nh03655db86a6e, Pill.nh6d0293708721, Pill.nh2f8564d9a255,
+    Pill.nha0cd64e14da6, Pill.nh5e9525cb11dc, Pill.comp.hbc3df32630ef, Pill.comp.h990694f1997d, Pill.comp.h5e9525cb11dc,
+    Pill.comp.h0c47e6a1c2cd, Pill.comp.h9d5312e12a2d]
+
+/-- A `(list item)` mold on `~`, under the name `f` that a table gives its formula. -/
+theorem listMold_l2 (lib : Lib) {f c : Noun} (hf : f = listMoldFol) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C f (C (A 0) c)) f = some (Tone.zero (A 0)) := by
+  subst hf; exact minkR_of_nock lib gul tr (listMold_nil c)
+
 end Link
 end Formalization
