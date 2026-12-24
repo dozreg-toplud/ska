@@ -11,13 +11,36 @@ import lemmas.Link.Lib.All
   `unfold model; keeps_drop`) does not see through `monoTryCall` of `softTry` nor through the loops.
 * `snoc_some_l2`: `+snoc` of a `(list (unit @uvre))` and a `[~ r]` written out, as the Nock of `+soft-try` (Hoon 5672,
   `(snoc (turn (flatten-need tem) some) `pre)`) leaves it: the item is the cell `[0 r]`, not the text `unitNoun A
-  (some r)` that `snoc_l2` reads.  `listNoun_const_unit`: the list `(turn out |=(* ``zero))` of the same hop.
+  (some r)` that `snoc_l2` reads.  `listNoun_const_unit`: the list `(turn out |=(* ``zero))` of the same hop.* `l2_gen_open` (a loop step of an entry, `alts`): a `gen` that a callee returned, of a known mode, taken apart
+  into its fields.  A model that calls `re` inline after a callee builds `{ w with re := w.re + 1 }`: its later
+  hypotheses hold the mode as `w.drop`, the run (rewritten by the fact of `l2_drops`) as `false`, and the link of
+  the next callee finds no hypothesis for its state (`+soft-try`: `+emit` after two `re`).
 -/
 
 namespace Formalization
 namespace Link
 
 open Nock SkaModel SkaModel.Comp Compiler Pill
+
+open Lean Elab Tactic Meta in
+/-- Every `gen` `w` of the context with a hypothesis `w.drop = false` (the facts of `l2_drops`) is taken apart into
+its fields and the mode is substituted: no `w.drop` is left in a hypothesis.  Fails when there is no such `gen`. -/
+elab "l2_gen_open" : tactic => withMainContext do
+  let lctx ← getLCtx
+  let mut ws : Array FVarId := #[]
+  for d in lctx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    if let some (_, lhs, rhs) := ty.eq? then
+      if rhs.isConstOf ``Bool.false && lhs.isAppOf ``SkaModel.Comp.Gen.drop then
+        let w := lhs.appArg!
+        if w.isFVar && !ws.contains w.fvarId! then ws := ws.push w.fvarId!
+  if ws.isEmpty then throwError "l2_gen_open: no gen of a known mode among the hypotheses"
+  for w in ws do
+    let goal ← getMainGoal
+    let subgoals ← goal.cases w
+    replaceMainGoal (subgoals.toList.map (·.mvarId))
+  evalTactic (← `(tactic| ((try dsimp only at *) <;> (try subst_vars))))
 
 variable {Map : Type → Type} [HoonMap Map]
 
