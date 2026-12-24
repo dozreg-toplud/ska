@@ -1,6 +1,7 @@
 import lemmas.Link.Drv.LeafDoor
 import lemmas.Link.Mono.MeanKonst
 import lemmas.Link.Mold.Goal
+import lemmas.Link.GrowSf
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -12,12 +13,11 @@ instance of the cut, so that the field `t2` of `NaryParts` (`GateEq.lean`) is on
 lands.
 
 * **`RunGateStmt D fRun fCn`**: the statement of the gate, copied word for word from PIL's scratch table
-  (`lemmas/Link/Gen/XRT/L2.lean` 3143 in the worktree of track PIL, kit head `aca849933`, read 2026-12-24 06:08).
+  (`lemmas/Link/Gen/XRT/L2.lean` in the worktree of track PIL, the table as generated 2026-12-24 06:16 on the kit head `102196c90`, with the binder `hless` of
+  track RUM in the entry, read 2026-12-24 06:18).
   Three names of the table are parameters, since the table is not in the tree: `D` stands for `den st run_ctxK`
   (what the bell of the gate knows of its subject), `fRun` for the formula of the gate (`fol87` there), `fCn` for
-  the formula of the gate of `+callee-need` (`fol5` there).  The set type `S` of the table is `LS`.  One name is a
-  COPY: `RunT2.meanB` is `Formalization.Link.meanB` of PIL's `lemmas/Link/GrowSf.lean`, which is not on the common
-  head (to be dropped for PIL's when its kit head lands).
+  the formula of the gate of `+callee-need` (`fol5` there).  The set type `S` of the table is `LS`.
 * **`t2_of_gate`**: `RunGateStmt D runFol Gen.Cnd.fol1 → HT2 ..` at the table `tabX ..` of the state and the door
   that holds the state's `code.long-ska`, `jets.long-ska`, with `jets-hot = ~`: the text of the field `t2`, under
   the hypotheses that `bodyLink_drv` and MONO's `bodyOne_parts` hold at their calls (`InvB`, `FlagsOK`,
@@ -31,13 +31,15 @@ lands.
 
 How each binder is paid: `h_code` from `codeNoun_tab` (the table is `codeTabOf j.flags L.code`), `hcall`
 (`memPay_s6846`), `hl2`, `hl1`, `hjh` by the payload; `hcod`, `hpure` from `RunT2.codeTab_pure` (needs `hfi`);
-`hring`, `hsof` by `rfl`; `hsnd_eq`, `hsnd` from `RunT2.codeTab_nomm`; `hkonst` from `meanKonstC_meanKonstF`;
+`hring`, `hsof` by `rfl`; `hsnd_eq`, `hsnd` from `RunT2.codeTab_nomm`; `hless` (a bell with code is not `%void`)
+from `scan_less`; `hkonst` from `meanKonstC_meanKonstF`;
 `hmk` from `T.inl b = some nm` (`RunT2.inlX_callB`: every bell that the inlined nomm names is reached by calls
 from `b`, so it has code; then `meanKonstC_ret` of track MONO); the laws `L` (`growLaws_X`), `W`, the leaf `hcn`
 and the tie `hsur` are the antecedents of `HT2`.
 
-COPIES TO BE DROPPED: `RunT2.meanB` (PIL's), `RunT2.codeTab_nomm` (helper k30 has `codeTab_nomm` in
-`lemmas/Link/Shape/RunShapeDrv.lean`, not common yet). -/
+A COPY TO BE DROPPED: `RunT2.codeTab_nomm` (helper k30 has `codeTab_nomm` in
+`lemmas/Link/Shape/RunShapeDrv.lean`, not common yet).  (The copy of PIL's `meanB` went when PIL's kit head
+became common, 2026-12-24 06:18.) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -52,24 +54,6 @@ open Formalization.SkaModel.TotOpt
 open Formalization.Tarjan Formalization.Hoon
 
 namespace RunT2
-
-/-- COPY of `Formalization.Link.meanB` (track PIL, `lemmas/Link/GrowSf.lean` at `aca849933`, not common): the
-bells of the `%mean`s of a nomm. -/
-def meanB : Nomm → List Bell
-  | Nomm.cons p q => meanB p ++ meanB q
-  | Nomm.n0 _ => []
-  | Nomm.n1 _ => []
-  | Nomm.n2 p q _ => meanB p ++ meanB q
-  | Nomm.n3 p => meanB p
-  | Nomm.n4 p => meanB p
-  | Nomm.n5 p q => meanB p ++ meanB q
-  | Nomm.n6 p q r => meanB p ++ (meanB q ++ meanB r)
-  | Nomm.n7 p q => meanB p ++ meanB q
-  | Nomm.n10 _ v q => meanB v ++ meanB q
-  | Nomm.n11s _ q _ => meanB q
-  | Nomm.n11d _ h q _ => meanB h ++ meanB q
-  | Nomm.n12 p q => meanB p ++ meanB q
-  | Nomm.mean p b q _ _ => b :: (meanB p ++ meanB q)
 
 /-- The bell of a `%mean` is one of the bells that the nomm names. -/
 theorem meanB_sub_callB : ∀ (nm : Nomm) (b : Bell), b ∈ meanB nm → b ∈ callB nm := by
@@ -219,9 +203,8 @@ end RunT2
 /-! ## The statement of the gate -/
 
 /-- **The statement of the kit's gate of `+run`**, word for word from `«s6/comp/$/run».l2` of track PIL's scratch
-table (`lemmas/Link/Gen/XRT/L2.lean` 3143, kit head `aca849933`), with the table's `den st run_ctxK` as `D`, its
-formula of the gate as `fRun`, its formula of the gate of `+callee-need` as `fCn`, its set type `S` as `LS`, and
-`RunT2.meanB` for PIL's `meanB` (a copy, see the head of the file). -/
+table (`lemmas/Link/Gen/XRT/L2.lean`, as generated 06:16 on the kit head `102196c90`, with `hless`), with the table's `den st run_ctxK` as `D`, its
+formula of the gate as `fRun`, its formula of the gate of `+callee-need` as `fCn`, its set type `S` as `LS`. -/
 def RunGateStmt (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
   ∀ (lib : Lib) {bat pay sofs : Noun} (g : GenSf (TreapMap Hoon.mugF)) (c : CacheX)
     (hctx : D (C bat (C (genSfNoun g (Frame.cacheNoun c) sofs) pay))) (nomm : Nomm) (goal : CGoalL LS)
@@ -233,6 +216,7 @@ def RunGateStmt (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
     (callm : FinMap Bell Noun) (h_code : slot? 52 pay = some (codeTabNoun cod))
     (hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))
     (hpure : (env e0).pure = fun b => (cod.pure b).getD false) (hcod : (env e0).cod = cod.pure)
+    (hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)
     (hring : (env e0).ring = fun b => Ana.Treap.get callm b)
     (hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v) (hsnd_eq : snd = sndOf cod.nomm)
     (hsur : ∀ (c1 : CacheX) (b : Bell) (nd : NeedOrd), P c1 → (env (E c1)).need b = some nd →
@@ -241,7 +225,7 @@ def RunGateStmt (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
       SkaModel.RunSpec.Drv.sofTestS snd (env e).cod (env e).sure m p q b nd)
     (hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)
     (hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)
-    (hmk : ∀ b ∈ RunT2.meanB nomm, ∃ v, meanKonstC cod b = some v)
+    (hmk : ∀ b ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod b = some v)
     (hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX)
       (nd : NeedOrd), g1.drop = false → P c1 → (env e0).need b = some nd →
       ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1
@@ -293,7 +277,8 @@ theorem t2_of_gate {D : Noun → Prop} (H : RunGateStmt D runFol Gen.Cnd.fol1)
     (sndOf (tabX sccFuelX L j sccs scc inl).code) (codeTabOf j.flags L.code) j.cole
     ((RunT2.memPay_s52 _ _ _ _ _ _).trans (congrArg some (codeNoun_tab j.flags L.code)))
     (memPay_s6846 _ _ _ _ _ _ j pend)
-    (by rw [hpur]; rfl) (by rw [hpur]; rfl) rfl
+    (by rw [hpur]; rfl) (by rw [hpur]; rfl)
+    (fun b' m h => scan_less hI b' m (by rw [← RunT2.codeTab_nomm j.flags L.code]; exact h)) rfl
     (fun b' v hv => by
       have h2 := meanKonstC_meanKonstF _ _ _ hv
       rw [hnomm, hpur] at h2
