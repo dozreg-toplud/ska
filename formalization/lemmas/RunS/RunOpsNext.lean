@@ -1657,24 +1657,10 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [mem_regs_thisS hy]; exact hcz _ (by omega) (by omega)
     · rw [mem_regs_thisS hy]; exact hNd _ (by omega) (by omega)
-  obtain ⟨hpb, _, gb, RUN, _, _, _, _, _, FX, PN, NX, _⟩ := pairB_core (gul := gul) env code hpre hE rp rq p q hp hq region
-    (s1 := rew s1 sa.g.re) (fun x h => unpM_lt hok1 h) (X13.rew (by omega)) (hpre.same (s := s1) rfl hp1)
-    sa.g.re (sa.g.re + 1) (forlS s1 r o).g.bo (Nat.le_succ _) (Nat.le_refl _)
-    (by show sa.g.re < (forlS s1 r o).g.re; omega) (by omega) (hcz _ (Nat.le_refl _) (by omega))
-    (hNd _ (Nat.le_refl _) (by omega)) hG3 h4 h5 h6 h7
-    (fun _ => (Own.of_ge hok2 (Nat.le_refl _)).same rfl) (fun hs => ChainN.ofSame (s := rew s1 sa.g.re) hs rfl)
-  have PB : PostN1 (rew s1 sa.g.re) sb (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o) region nex :=
-    PN ⟨Need.this r, HoonSet.empty⟩ (jmp0 o) (F.1.base (sa := rew s1 sa.g.re) (Nat.le_refl _) rfl rfl)
-      (F.2.1.base (sa := rew s1 sa.g.re) (by show sa.g.re ≤ s1.g.re; omega) rfl rfl rfl)
-      (fun h => absurd (show (forlS s1 r o).g.bo < s1.g.bo from h) (by omega))
-      ((forl_fin_ej hok1 r o (by omega) (forlS s1 r o) rfl rfl rfl _ (fun t ht => by
-        simp [finTargets, jmp0] at ht; omega)).1.base (sa := rew s1 sa.g.re) rfl rfl)
-      (fun _ => (forl_fin_ej hok1 r o (by omega) (forlS s1 r o) rfl rfl rfl _ (fun t ht => by
-        simp [finTargets, jmp0] at ht; omega)).2)
-      (fun hs => BornP.same (s := rew s1 sa.g.re) hs (by rfl) _)
-      (fun _ _ _ =>
-        -- the form of the three blocks of `+forl` and of the block of the test (`VwG.forl`), from the state with
-        -- `re-gen` set back (`VwG.rewBase`)
+  -- the form of the three blocks of `+forl` and of the block of the test (`VwG.forl`), from the state with `re-gen`
+  -- set back (`VwG.rewBase`)
+  have hOp : Total.VwG (rew s1 sa.g.re) (emitS (forlS s1 r o) ⟨[], [], Termin.eqq sa.g.re (sa.g.re + 1)
+      (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩) [] o [r] [] (forlS s1 r o).g.bo [sa.g.re + 1, sa.g.re] :=
         Total.VwG.rewBase (sa := rew s1 sa.g.re) (sa' := s1)
           (Total.VwG.forl (s1 := s1) (s3 := forlS s1 r o)
             (fin := Termin.eqq sa.g.re (sa.g.re + 1) (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2)))
@@ -1690,7 +1676,29 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
               rcases hx with rfl | rfl
               · rw [hu0']; simp
               · rw [hu1']; simp))
-          rfl rfl rfl rfl rfl (by show sa.g.re ≤ s1.g.re; omega))
+          rfl rfl rfl rfl rfl (by show sa.g.re ≤ s1.g.re; omega)
+  obtain ⟨hpb, _, gb, RUN, _, _, _, _, _, FX, PN, NX, _⟩ := pairB_core (gul := gul) env code hpre hE rp rq p q hp hq region
+    (s1 := rew s1 sa.g.re) (fun x h => unpM_lt hok1 h) (X13.rew (by omega)) (hpre.same (s := s1) rfl hp1)
+    sa.g.re (sa.g.re + 1) (forlS s1 r o).g.bo (Nat.le_succ _) (Nat.le_refl _)
+    (by show sa.g.re < (forlS s1 r o).g.re; omega) (by omega) (hcz _ (Nat.le_refl _) (by omega))
+    (hNd _ (Nat.le_refl _) (by omega)) hG3 h4 h5 h6 h7
+    (fun _ => (Own.of_ge hok2 (Nat.le_refl _)).same rfl) (fun hs => ChainN.ofSame (s := rew s1 sa.g.re) hs rfl)
+  have VT := pairB_core_vw (gul := gul) env code hpre hE rp rq p q hp hq region
+    (s1 := rew s1 sa.g.re) (fun x h => unpM_lt hok1 h) (X13.rew (by omega)) (hpre.same (s := s1) rfl hp1)
+    sa.g.re (sa.g.re + 1) (forlS s1 r o).g.bo (Nat.le_succ _) (Nat.le_refl _)
+    (by show sa.g.re < (forlS s1 r o).g.re; omega) (by omega) (hcz _ (Nat.le_refl _) (by omega))
+    (hNd _ (Nat.le_refl _) (by omega)) hG3 h4 h5 h6 h7
+    (fun _ => (Own.of_ge hok2 (Nat.le_refl _)).same rfl) (fun hs => ChainN.ofSame (s := rew s1 sa.g.re) hs rfl)
+  have PB : PostN1 (rew s1 sa.g.re) sb (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o) region nex :=
+    PN ⟨Need.this r, HoonSet.empty⟩ (jmp0 o) (F.1.base (sa := rew s1 sa.g.re) (Nat.le_refl _) rfl rfl)
+      (F.2.1.base (sa := rew s1 sa.g.re) (by show sa.g.re ≤ s1.g.re; omega) rfl rfl rfl)
+      (fun h => absurd (show (forlS s1 r o).g.bo < s1.g.bo from h) (by omega))
+      ((forl_fin_ej hok1 r o (by omega) (forlS s1 r o) rfl rfl rfl _ (fun t ht => by
+        simp [finTargets, jmp0] at ht; omega)).1.base (sa := rew s1 sa.g.re) rfl rfl)
+      (fun _ => (forl_fin_ej hok1 r o (by omega) (forlS s1 r o) rfl rfl rfl _ (fun t ht => by
+        simp [finTargets, jmp0] at ht; omega)).2)
+      (fun hs => BornP.same (s := rew s1 sa.g.re) hs (by rfl) _)
+      (fun _ _ _ => hOp)
   have P0 : PostN sa (reS (reS sa)) laz th region ⟨laz, th⟩ :=
     PostN.same region (StOK_re (StOK_re hok)) hG hst rfl (by show sa.g.re ≤ sa.g.re + 1 + 1; omega)
       (fun _ => rfl) rfl rfl rfl rfl
@@ -1744,7 +1752,16 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         rcases (P1.ent q hq').1 with h' | ⟨e', he', heq⟩
         · omega
         · exact hE0 ⟨e', he', heq.trans e⟩) ((Quiet.reSet (s := s1) (N := sa.g.re)).1 q1)
-  refine ⟨hpb, PostN.then_rewN (R := sa.g.re) (Nat.le_refl _) P1 PB hFam hNm (fun hT => hT.n _ _ _ _ _), ?_, gb⟩
+  refine ⟨hpb, PostN.then_rewN (R := sa.g.re) (Nat.le_refl _) P1 PB hFam hNm (fun hT =>
+    -- the blocks of `+forl` and of the test, then the view of the tail of the pair (`pairB_core_vw`)
+    Total.VwG.toN (laz := ofSure ⟨Need.this r, HoonSet.empty⟩) (th := jmp0 o)
+      (hOp.then (VT hT) (by show s1.g.bo ≤ s1.g.bo + 3 + 1; omega) (by show sa.g.re ≤ s1.g.re + 2; omega)
+        (fun q hq => by cases hq) (fun l _ h => h)
+        (fun x hx => Or.inl (by
+          have hx' := Total.mem_sideRegs_nil.1 hx
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
+          show sa.g.re ≤ x
+          omega)))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five

@@ -149,6 +149,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (hQ : Total.VwTodo → StOK s1 → GoalN s1 lazG thG →
       Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned) (nexFol.laz.ents ++ lazP.ents)
         nexFol.th.there (flattenNeed nexFol.laz.sure.ned ++ flattenNeed lazP.sure.ned))
+    (hNJf : NoJmp s5 nexFol.th.there)
     (hPr : ∀ r ∈ lazyRegs lazP, (s1.g.re ≤ r ∨ r ∈ lazyRegs lazG) ∧ r < s5.g.re)
     (hPn : (lazyRegs lazP).Nodup)
     (hPc : ∀ r ∈ lazyRegs lazP, HoonMap.get s5.g.cond r = none) (hPon : Once s5 lazP)
@@ -382,7 +383,9 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
               rw [h5'] at hs; cases hs)
             (fun r hr => ⟨(PQ.regs r hr).2, fun hm => hPF r hm hr⟩)
             b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
-            (fun F _ => (hT.s _ _ _ [] _).2)
+            (fun F _ => Total.EntFar.of_noJmp PP.ok.sofp
+              (PP.th_nojmp (PP.th_new.elim (fun h => NoJmp.of_ge PQ.ok h) (fun h => by rw [h]; exact hNJf))).blk
+              PP.th_soft _)
         front := fun o b ho hb hne => by
           obtain ⟨K1, h1⟩ := PQ.front o b ho hb hne
           obtain ⟨K2, h2⟩ := PP.front o _ (by omega) h1 (fun q hq => oldP q hq o ho hne)

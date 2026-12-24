@@ -11,7 +11,6 @@ import lemmas.Link.ModelAux
 import lemmas.Link.Gen.Lay.L2
 import lemmas.Link.Gen.Lax.L2
 import lemmas.Link.Gen.Comp.L2
-import lemmas.Link.Gen.Col.L2
 import lemmas.Link.Gen.B18.L2
 import lemmas.Link.Gen.Shp.L2
 import lemmas.Link.Gen.Sock.L2
@@ -60,7 +59,7 @@ import lemmas.Link.Gen.LazyBound.L2
 import lemmas.Link.Gen.LazeFrom.L2
 import lemmas.Link.Gen.Hinted.L2
 import lemmas.Link.Gen.SoftLook.L2
-import lemmas.Link.Gen.AliasJ.L2
+import lemmas.Link.Gen.Alias.L2
 import lemmas.Link.Gen.Middle.L2
 import lemmas.Link.Gen.LazeCopy.L2
 import lemmas.Link.Gen.ColeMatch.L2
@@ -73,6 +72,16 @@ import lemmas.Link.Gen.Sound.L2
 import lemmas.Link.Gen.IntoSure.L2
 import lemmas.Link.Gen.PgUni.L2
 import lemmas.Link.Gen.LazeIntoSure.L2
+import lemmas.Link.Gen.SoftSane.L2
+import lemmas.Link.Gen.PgSd.L2
+import lemmas.Link.Gen.Meet.L2
+import lemmas.Link.Gen.K16i.L2
+import lemmas.Link.Gen.Want.L2
+import lemmas.Link.Gen.DifJu.L2
+import lemmas.Link.Gen.SoftAsk.L2
+import lemmas.Link.Gen.Copy.L2
+import lemmas.Link.Gen.Ovum.L2
+import lemmas.Link.Gen.ColeUpd.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All

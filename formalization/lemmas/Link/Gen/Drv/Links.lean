@@ -409,26 +409,6 @@ def fol46 : Noun := Pill.by.run.loop
 
 @[link_gen] theorem bell46_fol : (bellAt st tab 46).fol = fol46 := by kernel_rfl
 
-/-- The row of `row20/`. -/
-abbrev «row20/».row : Row := row20
-
-theorem «row20/».at : tab.get 20 = some «row20/».row := by kernel_rfl
-
-/-- The nomm of `row20/`, as the dump has it. -/
-noncomputable def «row20/».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n1 Pill.by.rep.loop) (Nomm.n0 1)) (Nomm.n7 (Nomm.n0 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt st tab 49).fol) (some (Prod.mk (bellAt st tab 49) none)))))
-
-theorem «row20/».nomm_eq : nommOf st tab «row20/».row.c = «row20/».nomm := by kernel_rfl
-
-/-- **Layer one of `row20/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row20/».run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row20/».row.k x) :
-    minkR lib gul t x (st.env «row20/».row.f) = nommG lib gul t x «row20/».nomm :=
-  «row20/».nomm_eq ▸ link_run lib st_ok st_below tab_u tab_cl «row20/».at row20_ok gul t hx
-
-/-- the formula of row 49: None -/
-def fol49 : Noun := Pill.by.rep.loop
-
-@[link_gen] theorem bell49_fol : (bellAt st tab 49).fol = fol49 := by kernel_rfl
-
 /-- The row of `row22/`. -/
 abbrev «row22/».row : Row := row22
 
