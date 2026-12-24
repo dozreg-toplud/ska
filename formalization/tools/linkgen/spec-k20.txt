@@ -1,0 +1,18 @@
+# Helper k20's entries of the SPEC table (format and keys: the head of spec.txt).
+# THE BUNT OF `lazy-ent` (called by `+copy-lazy` for the sample of its `+spin` gate): the five bells of the name
+# `s15/set/$/^0/$` have ONE formula, so the fold lemmas write the first one's name: turned back to the bell that is called
+'s7/sure/$': dict(extra=['(show {row:s15/set/$/^0/$#1} = {row:s15/set/$/^0/$#3} from rfl)', '(show needNoun Need.none = C (A 1701736302) (A 0) from rfl)']),
+'s7/lazy-ent/$': dict(extra=['(show sureNoun (Sure.bunt : Sure S) = C (C (A 1701736302) (A 0)) (A 0) from by first | rfl | kernel_rfl)']),
+# `+copy-lazy` (k9's entry in spec-k9.txt): the alternative of its `+spin` by hand, the invariant written `(s.g).drop`
+# (the generator's `sfy` turns the text `s.g.drop` of the fold key into `s.g.g.drop`, which does not elaborate)
+# (after the fold: the mode by `keepsDropS_spinT`; `sofs.gen = ~` read off `hctx`, the gate of the `+skip` knows it)
+'s6/comp/$/copy-lazy/$': dict(imports=['lemmas.Link.Mold.SpinDrop'],
+    pre=['have hs0 : sofs = A 0 := by have h := den_from (y := sofs) (k := K.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [den] using h',
+         'subst hs0'],
+    alts=["(l2_rw (spin_l2 lib (pn := fun (p : LazyEnt S) => (lazyEntNoun p)) (pb := fun (y : LazyEnt S) => (lazyEntNoun y)) (toN := fun (s : GenSf (TreapMap Hoon.mugF)) => genSfNoun s cache (A 0)) (gf := fun (p : LazyEnt S) (s : GenSf (TreapMap Hoon.mugF)) => (mergeEntS ((second.ents.map fun e => (e.o, e)).foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : TreapMap Hoon.mugF (LazyEnt S))) p) s) (I := fun s => (s.g).drop = false)) (first | assumption | rfl | trivial | (intro p s r hi h; exact (drop_ofS (m := mergeEntS ((second.ents.map fun e => (e.o, e)).foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : TreapMap Hoon.mugF (LazyEnt S))) p) h).trans hi) | (intro p hp s r hi h gul tr; refine «s6/comp/$/copy-lazy/$/^1».l2 lib (g0 := ⟨_, _, _⟩) p ((second.ents.map fun e => (e.o, e)).foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : TreapMap Hoon.mugF (LazyEnt S))) hl2 s.g s.soft s.sofp r _ _ ?_ hi h rfl rfl gul tr; den_door) | (simp [lazyEntNoun_mk, sureNoun_eq, needNoun, listNoun, genNoun_fold, blob_fold]; done)))",
+          # the `+skip` again with `refine`: under `exact` the block for the gate's context is run before the goal fixes it
+          "(l2_rw (skip_l2 lib (pn := fun (p : LazyEnt S) => (lazyEntNoun p)) (p := fun (p : LazyEnt S) => seenHas ((first.ents.map fun e => e.o).foldl HoonSet.put (HoonSet.empty : S)) p.o)) (first | assumption | rfl | (intro p hp gul tr; refine «s6/comp/$/copy-lazy/$/^3».l2 lib p ((first.ents.map fun e => e.o).foldl HoonSet.put (HoonSet.empty : S)) ?_ _ _ ?_ rfl rfl gul tr; (· first | assumption | (simp [nock_exec, *]; done)); (· first | den_fit! | den_door!))))"]),
+# `+copy` (Hoon 6399; model `copyLS`, lemmas/Run/Model/Ska/CollapseSpecSoft.lean): `+emit`, then `+copy-lazy`
+'s6/comp/$/copy/$': dict(door=True, model='copyLS', recursive=False, imports=['lemmas.Link.Mold.CopyLazy'],
+    extra=['Tag.hop', 'Termin.toNoun', 'Jmp.toNoun', 'jmp0'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),

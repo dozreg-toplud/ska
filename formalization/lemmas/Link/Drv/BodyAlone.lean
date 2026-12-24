@@ -10,11 +10,13 @@ A class alone (`Drv.alone`, Hoon 3486: one member that does not call itself) is 
 invariant `IFX` (`BodyInv.lean`) and the equations `ClassLaws`:
 
 * **`ifx_start`** (`g1` of `armGrowK_class`): at the entry the roll of `final` has done nothing, and the whole is
-  `finK` of the roll (`ClassLaws.alone`).
+  `finK` of the roll (`halone`: the equation `ClassLaws.alone`, asked at the entry cache only).
 * **`ifx_end`** (`g7`): behind the last member the Nock returns `[m c'']` (`NSccX`, with `StepQ` from the entry
   cache), and `c''` reads as `classEnd` of the twin's product.
 * **`bodyOne_alone`**: `BodyOne` at a class alone, from the member step of the final pass in the form of
-  `armGrowK_alone` (`hF`: the Nock of `member` at `%done`, not proved here) and `ClassLaws`.
+  `armGrowK_alone` (`hF`: the Nock of `member` at `%done`, not proved here) and the two equations of the passes
+  that a class alone uses (run five: `halone` at the caches with `PX` only, which hold no member in
+  `nary.cache`, and `hfinK`; both are theorems of the pill's formula in `ClassNock.lean`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -40,13 +42,13 @@ variable {T : Drv.Tab} {S : Bell → List Bell × List Bell} {n : Nat} {sccs0 : 
   {c0 U : Drv.Cache} {x : Bell}
 
 /-- **`g1`**: at the entry of a class alone the roll of `final` has done nothing. -/
-theorem ifx_start {N : ClassN} {W : Option Noun} {c : KX sccs0} {order : List Bell}
-    (hlaw : ClassLaws N W (Frame.cacheNoun c.1) true (S x).1 order)
+theorem ifx_start {N : ClassN} {W : Option Noun} {c : KX sccs0}
+    (halone : W = (rollB (N.fin false) (S x).1 (C (A 0) (Frame.cacheNoun c.1))).bind N.finK)
     (hsure : ∀ a ∈ (S x).1, Drv.get (coX sccs0 c).sure a = Option.none) :
     IFX T S n sccs0 N W x c false [] ([], [], []) c := by
   refine ⟨Treap.empty, ⟨fun a => ?_, fun a s h => (nomatch h), fun a h => (nomatch h)⟩,
     fun a => ⟨fun h => (nomatch h), fun h => (nomatch h)⟩, ⟨⟨hsure, fun _ _ => rfl⟩, rfl, fun b h => h, [], ?_, rfl⟩,
-    C (A 0) (Frame.cacheNoun c.1), ?_, hlaw.alone rfl⟩
+    C (A 0) (Frame.cacheNoun c.1), ?_, halone⟩
   · exact Treap.get_empty a
   · intro b
     constructor
@@ -63,9 +65,10 @@ theorem ifx_start {N : ClassN} {W : Option Noun} {c : KX sccs0} {order : List Be
 the cache it returned reads as `classEnd` of the twin's product. -/
 theorem ifx_end {lib : Lib} {fin lsN jhN outC : Noun} {sc : FinMap Bell Unit}
     (hsc : Treap.get sccs0 x = some sc) (hmem : x ∈ tapKeys sc) (hS1 : (S x).1 = tapKeys sc)
-    {N : ClassN} {c : KX sccs0} {order : List Bell} {al : Bool}
-    (hlaw : ClassLaws N (nock (C fin (C (C (FinMap.setNoun sc) (C lsN (C jhN (Frame.cacheNoun c.1)))) outC)) fin)
-      (Frame.cacheNoun c.1) al (S x).1 order)
+    {N : ClassN} {c : KX sccs0}
+    (hfinK : ∀ (m : FinMap Bell (Straight TM)) (c : CacheX), ∃ n' : FinMap Bell (Straight TM),
+      (∀ a, Treap.get n' a = (Treap.get m a).or (Treap.get c.nary a)) ∧
+      N.finK (C (mapN m) (Frame.cacheNoun c)) = some (C (mapN m) (Frame.cacheNoun { c with nary := n' })))
     (hPc : ∀ a ∈ (S x).1, Drv.get (coX sccs0 c).nary a = Option.none)
     {keep : Bool} (hent : ∀ b, b ∈ (if keep then (S x).2 ++ (S x).1 else (S x).1) ↔ b ∈ (S x).1)
     (y : EFin) (c1 : KX sccs0)
@@ -74,7 +77,7 @@ theorem ifx_end {lib : Lib} {fin lsN jhN outC : Noun} {sc : FinMap Bell Unit}
     ∃ c'', NSccX (StepQ T S n) lib fin lsN jhN outC sccs0 c x c'' ∧
       Reads (coX sccs0 c'') (classEnd (viewX (coX sccs0) S x c1) (y.2.1, y.2.2)) := by
   obtain ⟨mN, ⟨hm1, hm2, hm3⟩, hkeys, ⟨⟨hs1, hs2⟩, hmono, hgrow, bs, hbs, hfold⟩, a0, hpre, hW⟩ := h
-  obtain ⟨n', hn', hfk⟩ := hlaw.finK mN c1.1
+  obtain ⟨n', hn', hfk⟩ := hfinK mN c1.1
   rw [hpre] at hW
   have hW' : nock (C fin (C (C (FinMap.setNoun sc) (C lsN (C jhN (Frame.cacheNoun c.1)))) outC)) fin =
       some (C (mapN mN) (Frame.cacheNoun { c1.1 with nary := n' })) := hW.trans hfk
@@ -143,9 +146,12 @@ and the equations of the passes. -/
 theorem bodyOne_alone {lib : Lib} {fin lsN jhN outC fcc callsN : Noun} {D : Noun → Prop} {sc : FinMap Bell Unit}
     (hsc : Treap.get sccs0 x = some sc) (hmem : x ∈ tapKeys sc) (hS1 : (S x).1 = tapKeys sc)
     (hal : Drv.alone T (S x).1 = true) (N : KX sccs0 → ClassN)
-    (hlaw : ∀ c : KX sccs0, ClassLaws (N c)
-      (nock (C fin (C (C (FinMap.setNoun sc) (C lsN (C jhN (Frame.cacheNoun c.1)))) outC)) fin)
-      (Frame.cacheNoun c.1) true (S x).1 (S x).2)
+    (halone : ∀ c : KX sccs0, PX (coX sccs0) T S c0 U x c →
+      nock (C fin (C (C (FinMap.setNoun sc) (C lsN (C jhN (Frame.cacheNoun c.1)))) outC)) fin =
+        (rollB ((N c).fin false) (S x).1 (C (A 0) (Frame.cacheNoun c.1))).bind (N c).finK)
+    (hfinK : ∀ (c : KX sccs0) (m : FinMap Bell (Straight TM)) (c' : CacheX), ∃ n' : FinMap Bell (Straight TM),
+      (∀ a, Treap.get n' a = (Treap.get m a).or (Treap.get c'.nary a)) ∧
+      (N c).finK (C (mapN m) (Frame.cacheNoun c')) = some (C (mapN m) (Frame.cacheNoun { c' with nary := n' })))
     (hF : ∀ c : KX sccs0, PX (coX sccs0) T S c0 U x c →
       (∀ a ∈ (S x).1, Drv.get (coX sccs0 c).sure a = Option.none) →
       ∀ V : Drv.Cache, CacheLe [] V U → (∀ k s, Drv.get V.nary k = some s → k ∈ asksOf T (S x)) →
@@ -173,8 +179,8 @@ theorem bodyOne_alone {lib : Lib} {fin lsN jhN outC fcc callsN : Noun} {D : Noun
     (fun r c' => ∃ c'', NSccX (StepQ T S n) lib fin lsN jhN outC sccs0 c x c'' ∧
       Reads (coX sccs0 c'') (classEnd (viewX (coX sccs0) S x c') r))
     (hF c hPc hsure V hVU hVn hVs hleaf)
-    (fun y c1 _ hI => ifx_end hsc hmem hS1 (hlaw c) hPc.2 (keep := false) (fun b => Iff.rfl) y c1 hI)
-    r c hr hPc (ifx_start (hlaw c) hsure)
+    (fun y c1 _ hI => ifx_end hsc hmem hS1 (hfinK c) hPc.2 (keep := false) (fun b => Iff.rfl) y c1 hI)
+    r c hr hPc (ifx_start (halone c hPc) hsure)
 
 end Alone
 
