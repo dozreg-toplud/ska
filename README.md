@@ -1,10 +1,12 @@
 # Subject Knowledge Analysis (SKA)
 
-This repo contains an Urbit desk to:
+This repo contains an Urbit desk with a file `nock-compilation.hoon` to:
   1. Run analysis on Nock subject-formula which produces a static call graph;
   2. Compile functions from that call graph to an intermediate representation form that deconstructs the subject into a flat list of arguments, reducing core-editing overhead that comes from Hoon calling convention;
   3. Run optimizations on that IR, simplifying the output code;
   4. Providing a stateful Arvo-shaped core definition for Vere integration.
+
+It also contains a Lean proof of IR compiler correctness up to jets.
 
 Initially based on @zorp-corp/sword (original repo 404's, [my fork](https://github.com/dozreg-toplud/sword)), this project underwent significant changes in the implementation of the originally envisioned algorithm.
 
