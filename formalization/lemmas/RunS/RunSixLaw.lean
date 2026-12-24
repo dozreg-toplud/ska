@@ -3,6 +3,7 @@ import lemmas.RunS.RunMedeNext
 import lemmas.RunS.RunBondStep
 import lemmas.RunS.RunRecW
 import lemmas.Run.NommAWalk
+import lemmas.RunS.RunVwLerf
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -461,8 +462,15 @@ theorem lerf_at {s0 s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {regi
   have he : ents = [] := L.ents
   have ht : th' = jmp0 s0.g.bo := L.th_eq
   subst he ht
-  -- THE VIEW LAW OF THE GATE `+lerf` IS NOT WRITTEN (2026-12-24): the one scaffold use of this file
-  exact ⟨lo, sur, hlo, hres, L, fun hT => hT.g _ _ _ _ _ _ _ _⟩
+  -- the view law of the gate `+lerf` (`Total.lerf_vw`, `RunVwLerf.lean`): no scaffold use in this file
+  obtain ⟨ned, hres', hV⟩ := Total.lerf_vw hl0 hns hok hG (hpre.keys laz hm) (hpre.lax laz hm)
+  rw [es] at hV
+  have hned : sur.ned = ned := by
+    rw [hres] at hres'
+    have h1 := Option.some.inj hres'
+    exact congrArg (fun n : NextL LS => n.laz.sure.ned) h1
+  rw [← hned] at hV
+  exact ⟨lo, sur, hlo, hres, L, fun _ => hV⟩
 
 /-! ## 4. The case toward a goal with a need -/
 
