@@ -33,4 +33,4 @@
 '(map @uvre @uvre)': dict(type='TreapMap Hoon.mugF Nat', enc='(HoonMap.toNoun A {})', simp=[], imports=['lemmas.Compiler.TreapMap']),
 # `gen` of `+alias` as ONE value (run six): the walk `s5/alias/$/^0/$` takes the state as one argument (`AGenL`,
 # `agenN` of lemmas/Link/ModelEq/AliasBlockLink.lean; `alias-gen` is no mold of the Hoon: the name of the trap's variable)
-'alias-gen': dict(type='AGenL', enc='(agenN {})', simp=['agenN'], imports=['lemmas.Link.ModelEq.AliasBlockLink']),
+'alias-gen': dict(type='AGenL', enc='(agenN {})', simp=['agenN', 'flagK_true', 'flagK_false'], imports=['lemmas.Link.ModelEq.AliasBlockLink']),
