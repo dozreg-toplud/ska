@@ -2,6 +2,7 @@ import lemmas.Link.Drv.LeafDoor
 import lemmas.Link.Mono.MeanKonst
 import lemmas.Link.Mold.Goal
 import lemmas.Link.GrowSf
+import lemmas.Link.State.FlagsIn
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -13,7 +14,7 @@ instance of the cut, so that the field `t2` of `NaryParts` (`GateEq.lean`) is on
 lands.
 
 * **`RunGateStmt D fRun fCn`**: the statement of the gate, copied word for word from PIL's scratch table
-  (`lemmas/Link/Gen/XRT/L2.lean` in the worktree of track PIL, the table as generated 2026-12-24 06:16 on the kit head `102196c90`, with the binder `hless` of
+  (`lemmas/Link/Gen/XRT/L2.lean` in the worktree of track PIL, the table as generated 2026-12-24 06:16, the entry committed as the kit head `b6f15bd98`, with the binder `hless` of
   track RUM in the entry, read 2026-12-24 06:18).
   Three names of the table are parameters, since the table is not in the tree: `D` stands for `den st run_ctxK`
   (what the bell of the gate knows of its subject), `fRun` for the formula of the gate (`fol87` there), `fCn` for
@@ -23,11 +24,11 @@ lands.
   the hypotheses that `bodyLink_drv` and MONO's `bodyOne_parts` hold at their calls (`InvB`, `FlagsOK`,
   `CallsCover`, `CallsIn`, `SccsOK`, the class, `InlInv`), plus
     - `hD`: `D` at the door of `member` (a `den_fit` the day the table is in the tree, as `cl_den` of `MemT3.lean`);
-    - **`hfi`: a bell with flags has code** (`OkX.flagsIn`).  The binders `hcod`, `hpure` are equalities of
-      functions over all bells, and the code table of the door has no entry at a bell without code; `InvXW` /
-      `InvXN` give only the converse (`FlagsOK`).  Ruling of "main" (06:14): the clause becomes an antecedent of
-      the cut beside `ColeRing` (track RING, run two); until its head is common it is this ONE explicit
-      hypothesis.
+    - **`hfi : FlagsIn j.flags L.code`: a bell with flags has code** (`lemmas/Link/State/FlagsIn.lean`, track
+      RING, run two).  The binders `hcod`, `hpure` are equalities of functions over all bells, and the code
+      table of the door has no entry at a bell without code; `InvXW` / `InvXN` give only the converse
+      (`FlagsOK`).  By the ruling of "main" (06:14) the clause is an antecedent of the five texts of the cut,
+      right after `ColeRing` (common since `691566557`): at the callers of the field it is the binder `hF`.
 
 How each binder is paid: `h_code` from `codeNoun_tab` (the table is `codeTabOf j.flags L.code`), `hcall`
 (`memPay_s6846`), `hl2`, `hl1`, `hjh` by the payload; `hcod`, `hpure` from `RunT2.codeTab_pure` (needs `hfi`);
@@ -126,9 +127,9 @@ theorem codeTab_flags (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (Var
   rw [he']; rfl
 
 /-- **The flags `pure` of the door's code table are the model's `flagX`**, where the flags and the code have the
-same bells: `FlagsOK` (a bell with code has flags) and `hfi` (a bell with flags has code, `OkX.flagsIn`). -/
+same bells: `FlagsOK` (a bell with code has flags) and `FlagsIn` (a bell with flags has code). -/
 theorem codeTab_pure {fl : FinMap Bell (Bool × Bool)} {code : FinMap Bell (VarEntry FinMap)} (hf : FlagsOK code fl)
-    (hfi : ∀ b p, Treap.get fl b = some p → ∃ e, Treap.get code b = some e) :
+    (hfi : FlagsIn fl code) :
     (codeTabOf fl code).pure = fun b => (Treap.get fl b).map (·.1) := by
   funext b
   show ((code.1 b).map fun e => (e.nomm, (fl.1 b).getD (false, false))).map (fun e => e.2.1) = (fl.1 b).map (·.1)
@@ -203,7 +204,7 @@ end RunT2
 /-! ## The statement of the gate -/
 
 /-- **The statement of the kit's gate of `+run`**, word for word from `«s6/comp/$/run».l2` of track PIL's scratch
-table (`lemmas/Link/Gen/XRT/L2.lean`, as generated 06:16 on the kit head `102196c90`, with `hless`), with the table's `den st run_ctxK` as `D`, its
+table (`lemmas/Link/Gen/XRT/L2.lean`, as generated 06:16, kit head `b6f15bd98`, with `hless`), with the table's `den st run_ctxK` as `D`, its
 formula of the gate as `fRun`, its formula of the gate of `+callee-need` as `fCn`, its set type `S` as `LS`. -/
 def RunGateStmt (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
   ∀ (lib : Lib) {bat pay sofs : Noun} (g : GenSf (TreapMap Hoon.mugF)) (c : CacheX)
@@ -245,8 +246,8 @@ def RunGateStmt (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
 
 /-- **The callee text T2 at the instance of the cut, from the kit's gate of `+run`**: every binder of the gate is
 paid at the table of the state and the door of `member` (see the head of the file).  `hD` is the `den` of the
-gate's context at the door; `hfi` is "a bell with flags has code" (`OkX.flagsIn`), the ONE hypothesis that the
-callers of the field do not hold yet. -/
+gate's context at the door; `hfi` is "a bell with flags has code" (`FlagsIn`), the binder `hF` of the callers of
+the field. -/
 theorem t2_of_gate {D : Noun → Prop} (H : RunGateStmt D runFol Gen.Cnd.fol1)
     {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs}
     {sccs : FinMap Bell (FinMap Bell Unit)} {scc : FinMap Bell Unit} {func : Bell} {inl : FinMap Bell Nomm}
@@ -254,7 +255,7 @@ theorem t2_of_gate {D : Noun → Prop} (H : RunGateStmt D runFol Gen.Cnd.fol1)
     (hS : SccsOK L.code sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hinl : InlInv L j inl)
-    (hfi : ∀ b p, Treap.get j.flags b = some p → ∃ e, Treap.get L.code b = some e)
+    (hfi : FlagsIn j.flags L.code)
     (x : Bell) (scN pend callsN mlN bN : Noun)
     (hD : ∀ (c : CacheX), D (memDoorK (genSfNoun (GenSf.ofGen gen0) (Frame.cacheNoun c) (A 0)) scN
       (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN bN))
