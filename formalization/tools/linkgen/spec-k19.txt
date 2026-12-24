@@ -67,7 +67,7 @@
 # `hl1`: the layer of `+soft-ask`'s `+soft-rel`.
 's6/comp/$/crash-need/$': dict(model='crashNeedS', recursive=False, inline=['re'], imports=['lemmas.Link.Mold.EachImm', 'lemmas.Link.Mold.CrashNeed'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)'],
-    open='intro r he gul tr; (rcases atom with n | p) <;> unfold crashNeedS at he',
-    extra=['crashNeed', 'sofpGet', 'softHead', 'liftS', 'Pole.toNoun', 'Tag.imm', 'Tag.cel'],
-    alts=['(l2_rw (fillReg_l2 lib) (intro x gul tr; refine minkR_of_nock lib gul tr ?_; split <;> simp [nock_exec, unitNoun_l2_none, unitNoun_l2_some, Pole.toNoun, Tag.imm, *]; done))',
+    open='intro r he gul tr; rcases crashNeed_open he hrun with ⟨p, g1, rfl, hs, ha, k1, rfl⟩ | ⟨p, sp, rfl, hs, ha⟩ | ⟨n, g1, rfl, hs, ha, k1, rfl⟩ | ⟨n, sp, c, g1, rfl, hs, hc, hb, k1, ha⟩ <;> clear he',
+    extra=['Pole.toNoun', 'Tag.imm', 'Tag.cel', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    alts=['(rw [hs])', '(l2_rw (fillReg_l2 lib) (intro x gul tr; refine minkR_of_nock lib gul tr ?_; split <;> simp [nock_exec, unitNoun_l2_none, unitNoun_l2_some, Pole.toNoun, Tag.imm, *]; done))',
           '(l2_rw (fillImm_l2 lib) (intro x gul tr; refine minkR_of_nock lib gul tr ?_; simp [nock_exec, unitNoun_l2_some, Pole.toNoun, Tag.imm]; done))']),

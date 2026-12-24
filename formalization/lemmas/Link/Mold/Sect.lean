@@ -294,9 +294,10 @@ theorem sect_open {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0e o1e : Nat} {
   dsimp only at e6
   obtain ⟨⟨p0, d0, f0⟩, b0, e6⟩ := Option.bind_eq_some_iff.1 e6
   obtain ⟨⟨p1, d1', f1⟩, b1, e6⟩ := Option.bind_eq_some_iff.1 e6
-  cases f0 <;> (try (simp at e6; done))
-  cases f1 <;> (try (simp at e6; done))
-  · rename_i t0 t1
+  cases f0 with
+  | hop t0 =>
+   cases f1 with
+   | hop t1 =>
     obtain ⟨a0, tgt⟩ := t0
     obtain ⟨a1, tgt1⟩ := t1
     dsimp only at e6
@@ -326,6 +327,8 @@ theorem sect_open {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0e o1e : Nat} {
     exact ⟨rid, rest, th0, th1, l0, l1, o0b, o1b, g1, g2, g3, g4, g5, g6, p0, p1, pt, d0, d1', dt, ft, a0, a1, tgt, tars1, tars2,
       y1, n1, y2, n2, t1, t2, v6, v7, v7', v8, v8', rfl, rfl, rfl, e1, d1, e2, d2, e3, d3, e4, d4, b0, b1, bt, r0, d5, r1, d6,
       k6, k7, q7, k8, q8, rfl⟩
+   | _ => simp at e6
+  | _ => simp at e6
 
 end Link
 end Formalization
