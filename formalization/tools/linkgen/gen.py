@@ -486,6 +486,32 @@ def main():
         w = a.endswith('+')
         if w: a = a[:-1]
         bs = [b for b in d.code if a in d.names.get(tail(b), ())]
+        if not bs and a.endswith('/^gate/$'):
+            # (track PG, run five) `CALLER/^gate/$`: THE GATE THAT AN ARM MAKES AND HANDS TO AN ARM OF THE LIBRARY, WHERE
+            # THE ARM TABLE GIVES IT NO NAME (the gate of the `+spin` of `+rewrite-args`, the gate of the second
+            # `rep:by` of `+to-straight`: the bunt of the sample is computed, and the walk of the arm table does not
+            # find the core).  Such a bell is called by the loop of the library arm, not by CALLER, so `CALLER+` does
+            # not reach it.  It is found by its formula: the ONE bell with no arm name whose formula stands inside the
+            # formula of a bell of CALLER, that a bell of CALLER reaches by calls (through the library's loop) and
+            # that no bell of CALLER calls directly.  It gets the name asked for, in this table only: layer one, its
+            # row and its entry go by that name.  A table that names no such root is written as before.
+            ca = a[:-len('/^gate/$')]
+            cb = [x for x in d.code if ca in d.names.get(tail(x), ())]
+            inside = set(); todo = [tail(x) for x in cb]
+            while todo and len(inside) < 4000000:
+                i = todo.pop()
+                if i in inside or is_atom(i): continue
+                inside.add(i); todo.extend(NODES[i])
+            direct = set(c for x in cb for c in d.calls.get(x, ()))
+            reach = set(); todo = list(direct)
+            while todo and len(reach) < 4000000:
+                x = todo.pop()
+                if x in reach: continue
+                reach.add(x); todo.extend(d.calls.get(x, ()))
+            bs = [x for x in d.code if tail(x) in inside and x in reach and x not in direct and x not in cb and L.bell_name(d, x) is None]
+            if len(bs) != 1:
+                sys.exit('%s: %d bells with no arm name have their formula inside the formula of %s (one expected)' % (a, len(bs), ca))
+            d.names[tail(bs[0])] = [a]
         if not bs:
             sys.exit('no bell of ' + a)
         roots += [b for b in bs if b not in roots]      # an arm named twice is one row
