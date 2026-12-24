@@ -1,6 +1,7 @@
 import lemmas.RunS.RunCall
 import lemmas.RunS.RunVwComb
 import lemmas.RunS.RunFrontVSite
+import lemmas.RunS.RunCallVw
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -731,7 +732,20 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
           simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
           rcases (callOp_regs' hpl).2 x hx with h | h
           · rw [h]; exact ⟨hpc, Or.inr (by simp [flattenNeed])⟩
-          · exact ⟨hsc x h, Or.inl (hreg x h).1⟩)) (fun hT _ _ => hT.g _ _ _ _ _ _ _ _), gb, ?_⟩
+          · exact ⟨hsc x h, Or.inl (hreg x h).1⟩))
+    (fun _ _ _ => by
+      -- the form of the block of the call (`VwG.emit`): it reads the registers of the need of the call, which
+      -- are no proxies, defines `pro` and hops to `out`
+      rw [hs3]
+      exact Total.VwG.emit (s1 := rew s1 sa.g.re) (s0 := s1) (b := ⟨[], [pl], Termin.hop (jmp0 out)⟩) (E := [])
+        (t := out) (gs := [pro]) (sr := flattenNeed subNed) rfl rfl rfl rfl rfl hok1 (by omega)
+        (fun x hx => by simp [finTargets, jmp0] at hx; omega)
+        (fun j hj => by simp [Opt.getJmps, jmp0] at hj; rw [hj])
+        (fun i r hr _ _ => callBlk_hread hpl _ (unproxy_fix hpc) (fun x hx => unproxy_fix (hsc x hx)) out i r hr)
+        (fun x hx => by simpa [finTargets, jmp0] using hx)
+        (fun r hr hn => absurd (by
+          rw [List.mem_singleton.1 hr]
+          exact callBlk_hdef hpl _ (unproxy_fix hpc) (fun x hx => unproxy_fix (hsc x hx)) _) hn)), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc

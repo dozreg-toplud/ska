@@ -423,6 +423,65 @@ theorem kerf_then_vw {sa s s1 s1' s7 : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r
     · exact h
   · rw [hreg hx, KF.r_eq]; exact hre0
 
+/-! ## 6. The view of `+mede` at a need with no entry at a soft label -/
+
+/-- **The view of `+mede`** (Hoon line 6054) at a need with no entry at a soft label, from the state before it:
+the hop block in front of the goal's target keeps the goal's side (`VwN.hopKeep`), then the walk of the gate of
+`+mede` meets the need at the hop block out of no register (`VwG.ofFrontW` at `sr := []` on `medeWalk_fw`; no
+record is filed, so `FrontK` is free). -/
+theorem mede_vw {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {k : Noun} {gb : Gen TM}
+    (hw : walkLazy (medeGate k) s.g.bo laz (hopS s th).g = some ((), gb)) (hok : StOK s)
+    (hG : GoalN s laz th) (hns : NoSoftEnt s laz) :
+    Total.VwN s ⟨gb, s.soft, s.sofp⟩ laz th ⟨ofSure Sure.bunt, jmp0 s.g.bo⟩ := by
+  obtain ⟨bt, hbt, hpar⟩ := hG.th_blk
+  have ht : th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
+  have hok1 : StOK (hopS s th) :=
+    StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
+      (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args]) (by simp [finTargets]; exact hG.th_soft)
+  have hmem : ∀ e ∈ laz.ents, (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) laz whole :=
+    fun e he => List.mem_map.2 ⟨e, he, rfl⟩
+  have hElt : ∀ e ∈ laz.ents, e.o < s.g.bo := fun e he => EntAt.lt hok (hG.ent _ (hmem e he))
+  -- the hop block
+  have h1 : Total.VwN s (hopS s th) laz th ⟨laz, jmp0 s.g.bo⟩ :=
+    Total.VwN.hopKeep (s1 := s) (s0 := s) rfl rfl rfl rfl rfl hok hG.th_args ht hElt rfl (fun _ h => h)
+  -- the walk
+  have hregs : regsOf (about k s.g.bo laz whole) = lazyRegs laz := regsOf_about k _ laz whole
+  have fw0 : Total.FrontW (fun _ => False) (Total.FrCL s.g.bo laz) (fun _ _ => False) (hopS s th)
+      ⟨gb, s.soft, s.sofp⟩ :=
+    Total.medeWalk_fw s.g.re k s.g.bo laz (hopS s th).g gb s.soft s.sofp hw
+      ⟨hok1.nodrop, Nat.le_refl _, by rw [hregs]; exact hG.nodup, by rw [hregs]; exact hG.regs,
+        fun x e h => (hok.cond x e h).1, by rw [hregs]; exact hG.ncond⟩
+  have fw : Total.FrontW (· ∈ ([] : List Nat)) (Total.FrCL s.g.bo laz) (Total.FrDs (hopS s th).sofp laz.ents)
+      (hopS s th) ⟨gb, s.soft, s.sofp⟩ :=
+    (fw0.monoS (fun _ h => h.elim)).congr (fun _ _ => Iff.rfl)
+      (fun c ρ => ⟨fun ⟨e, he, p, hp, _⟩ => (by
+        have hp' : HoonMap.get s.sofp e.o = some p := hp
+        rw [hns e he] at hp'; cases hp'), False.elim⟩)
+  have fk : Total.FrontK [] (hopS s th) ⟨gb, s.soft, s.sofp⟩ :=
+    Total.FrontK.ofAt fw.fa (Total.FrontSrc.same _ rfl) (fun _ h => by cases h) (fun _ _ _ h => by cases h)
+      (fun _ _ _ h => by cases h)
+  have hG2 : Total.VwG (hopS s th) ⟨gb, s.soft, s.sofp⟩ laz.ents s.g.bo (flattenNeed laz.sure.ned) [] s.g.bo
+      [] := by
+    refine Total.VwG.ofFrontW fw fk hok1 (fun l => Or.inl rfl) (fun x hx => by cases hx)
+      (fun e he ρ hρ => ?_) (hok.soft_none (Nat.le_refl _)) (fun k b hb => ?_)
+    · exact hG.regs ρ (frCL_regs (o := s.g.bo) (x := e.o) (Or.inr ⟨e, he, rfl, hρ⟩))
+    · have hb' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop th⟩) k = some b := hb
+      rw [HoonMap.get_put] at hb'
+      by_cases hk : k = s.g.bo
+      · rw [if_pos hk] at hb'
+        cases hb'
+        intro hm
+        simp [finTargets] at hm
+        omega
+      · rw [if_neg hk] at hb'
+        intro hm
+        have := (hok.lab k b hb').2 _ hm
+        omega
+  have h2 : Total.VwN (hopS s th) ⟨gb, s.soft, s.sofp⟩ laz (jmp0 s.g.bo) ⟨ofSure Sure.bunt, jmp0 s.g.bo⟩ :=
+    Total.VwN.ofFront (sr0 := Sure.bunt) hG2
+  exact Total.VwN.then (s1' := hopS s th) (nq := ⟨laz, jmp0 s.g.bo⟩) h1 h2 rfl rfl rfl rfl (Nat.le_succ _)
+    (Nat.le_refl _) (fun q hq => Or.inr ⟨q, hq, rfl⟩) (fun _ _ h => h) (fun _ h => Or.inr h)
+
 end Formalization.SkaModel.RunSpec
 
 #print axioms Formalization.SkaModel.Total.VwG.ofFrontW
@@ -430,3 +489,4 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.Total.VwN.pastHop
 #print axioms Formalization.SkaModel.RunSpec.kerf_vw
 #print axioms Formalization.SkaModel.RunSpec.kerf_then_vw
+#print axioms Formalization.SkaModel.RunSpec.mede_vw

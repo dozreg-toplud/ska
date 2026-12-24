@@ -17,6 +17,7 @@ import lemmas.Link.Mold.CodeTab
 import lemmas.Link.Mold.Cole
 import lemmas.Link.Mold.ColeGate
 import lemmas.Link.Mold.CopyLazy
+import lemmas.Link.Mold.DifJu
 import lemmas.Link.Mold.EachImm
 import lemmas.Link.Mold.EvalFin
 import lemmas.Link.Mold.FixRound
@@ -27,6 +28,7 @@ import lemmas.Link.Mold.Graph
 import lemmas.Link.Mold.IdentSet
 import lemmas.Link.Mold.Identity
 import lemmas.Link.Mold.Inlined
+import lemmas.Link.Mold.IntBy
 import lemmas.Link.Mold.Inter1
 import lemmas.Link.Mold.InterOrig
 import lemmas.Link.Mold.IntoNeed
