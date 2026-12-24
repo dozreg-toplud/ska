@@ -44,6 +44,11 @@ while i < len(L):
             body.append(L[i]); i += 1
         if not mine: out.append('  sorry')
         else:
+            if not any(b.startswith('  l2_rounds') for b in body):
+                # (track PIL, run eleven) a proof with no loop (the trap of `+run` from its per-constructor statements,
+                # `cases` of its entry): the body as it stands, its errors are the report
+                out += body
+                continue
             k = max(x for x, b in enumerate(body) if b.startswith('  l2_rounds'))
             m = re.match(r'  l2_rounds (\d+) \(any_goals \(first \| (.*)\)\)$', body[k])
             if why != '0':
