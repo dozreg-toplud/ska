@@ -1393,6 +1393,11 @@ def main():
         if trap:
             # a trap or an inner gate: no gate header; its variables and their molds are those of SPEC
             short = trap['of'][:-2].split('/')[-1] + '-' + trap.get('name', 'trap')
+            # (track PG, run five) a trap of a bell whose own name is a number (`../to-straight/$/^3/$`, the `$` of a
+            # `|^`): `^3-gate` is no Lean name; the named arm above it goes in front (`to-straight-3-gate`).  No
+            # table had such a trap before (its file did not parse).
+            if short.startswith('^'):
+                short = [c for c in trap['of'].split('/') if c != '$' and not c.startswith('^')][-1] + '-' + short[1:]
             args, res = list(trap['vars']), ('gen', trap['res'])
             tsub = parse_subj(trap['subj'])
             dpath = subj_path(tsub, ('{door}', '{door0}', '{ctx}'))
