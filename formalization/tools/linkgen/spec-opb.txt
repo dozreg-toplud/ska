@@ -1,0 +1,35 @@
+# THE SPEC ENTRIES OF TRACK OPB (the optimizer arms `+remove-dead-code`, `+switch-chains`); format: the head of spec.txt.
+#
+# `+remove-dead-code` (Hoon 9234): three bells.  Models in lemmas/Link/Mold/OptDead.lean (`deadWalkC`, `removeDeadCodeC`:
+# the Nock's shape, `+get-regs` answers `~` at `%lti`) over the twin `deadBodyT` of lemmas/Link/ModelEq/DeadSet.lean
+# (`saw` a set of the driver, as the mold `(set @uvre)` reads); `removeDeadCodeC_eq` gives the model under `Opt.NoLti`.
+# The trap over `old-body`: `+get-reg-safe-assignment` has no bell (inlined: `Opt.safeAssign`); `+get-regs` is called
+# at an op that the run has opened by then, so its row is run as Nock (no link statement fits an opened op)
+'s5/remove-dead-code/$/^0/$/^0/$': dict(model='deadBodyT', call='deadBodyT old_body new_body saw', imports=['lemmas.Link.Mold.OptDead'], rounds=120,
+    trap=dict(of='s5/remove-dead-code/$', name='body', res='[(list pole) (set @uvre)]',
+              vars=[('old_body', '(list pole)'), ('new_body', '(list pole)'), ('saw', '(set @uvre)')],
+              subj='C {fol} (C {new_body} (C {old_body} (C sb (C {row:s5/remove-dead-code/$/^0/$} (C {saw} (C snew (C {row:s5/remove-dead-code/$} (C ssam {ctx}))))))))'),
+    extra=['Opt.safeAssign', 'getRegsH_pole', 'gasInN_l2', 'hasInN_l2', 'listNoun'],
+    # `+get-regs` at the op: the run keeps `(Pole.c ..).toNoun` folded at the call, so the link is stated at `op.toNoun`;
+    # `poleRegs` stays closed (the model and `+gas:in` read the list as it is).  A branch of the run that the model's
+    # case excludes (`has` against the case's fact) is closed where it shows
+    pre=['have h_gr : ∀ (op : Pole) (y : Noun), den st get_regs_ctxK y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C op.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inl op)))) := fun op y hy h2 gul tr => «s7/get-regs».l2 lib hy (Sum.inl op) h2 gul tr'],
+    alts=['(l2_rw (h_gr) (first | assumption | den_fit! | den_door! | l2_part | (simp [nock_exec, *]; done)))',
+          '(exfalso; contradiction)'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# the trap over `rev-topo`: `+get-regs` at the terminator of the block, not opened (`finRegsH`)
+'s5/remove-dead-code/$/^0/$': dict(model='deadWalkC', call='deadWalkC blocks rev_topo new saw', partial=True, imports=['lemmas.Link.Mold.OptDead'],
+    trap=dict(of='s5/remove-dead-code/$', name='walk', res='(map @uwoo blob)',
+              vars=[('rev_topo', '(list @uwoo)'), ('new', '(map @uwoo blob)'), ('saw', '(set @uvre)'), ('blocks', '(map @uwoo blob)')],
+              subj='C {fol} (C {saw} (C {new} (C {row:s5/remove-dead-code/$} (C (C {blocks} {rev_topo}) {ctx}))))'),
+    extra=['blob_open', 'getRegsH_fin', 'gasInN_l2'],
+    pre=['have h_gf : ∀ (fin : Termin) (y : Noun), den st get_regs_ctxK y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C fin.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inr fin)))) := fun fin y hy h2 gul tr => «s7/get-regs».l2 lib hy (Sum.inr fin) h2 gul tr'],
+    alts=['(l2_rw (h_gf) (first | assumption | den_fit! | den_door! | l2_part | (simp [nock_exec, *]; done)))',
+          '(l2_rw (putBlob_l2 lib) (blob_fin))',
+          # the call of the trap over `old-body` at `new-body = ~` (a bunt: nothing in the run names the list)
+          '(l2_rw («s5/remove-dead-code/$/^0/$/^0».l2 lib _ ([] : List Pole) _ hl2) (first | assumption | den_fit | den_door | rfl | l2_part | (simp [nock_exec, *]; done)))'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+'s5/remove-dead-code/$': dict(model='removeDeadCodeC', call='removeDeadCodeC blocks rev_topo', partial=True, recursive=False, imports=['lemmas.Link.Mold.OptDead'],
+    # the call of the trap over `rev-topo` at the two bunts
+    alts=['(l2_rw («s5/remove-dead-code/$/^0».l2 lib) (first | assumption | den_fit | exact nil_eq_setN | exact nil_eq_blocks | rfl))'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
