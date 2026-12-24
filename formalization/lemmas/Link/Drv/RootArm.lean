@@ -1,5 +1,6 @@
 import lemmas.Link.Drv.NockInst
 import lemmas.Link.Drv.InlOrder
+import lemmas.Link.Drv.InlinedN
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -259,7 +260,7 @@ theorem closingX_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap 
     (HBody : ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
-        func
+        func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) c.sccs)
         (NSccX (StepQ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc)
           ((Treap.tap L.code).length + 1)) lib (st.env «s6/compile-scc-in/$».row.f) lsN jhN outC c.sccs)
         (NLeafX (StepQ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc)
@@ -275,7 +276,9 @@ theorem closingX_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap 
   obtain ⟨⟨cm, log⟩, hm, rfl⟩ := Option.map_eq_some_iff.mp hu
   obtain ⟨c', m, hs, hmo, hRd, hq, hr⟩ := closingX_drv hI hcov hin hS hscc hinl hw hd hfm hm hkey
     (Q := StepQ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc)
-      ((Treap.tap L.code).length + 1)) (StepQ.refl _ _ _) hDso hDin hl2o HBody
+      ((Treap.tap L.code).length + 1)) (StepQ.refl _ _ _)
+    (J := InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) c.sccs)
+    (inlTab_tabX sccFuelX L j c.sccs scc c.rest.inl) hDso hDin hl2o HBody
   obtain ⟨em, ec⟩ := armEnd_eq hI hcov hin hS hscc hinl hw hd hfm hm hs hmo hRd hq
   subst em
   subst ec
