@@ -208,7 +208,32 @@ theorem lerfGate_ent (HC : CutVw) {N : Nat} {l : Need} {t : Nat} (e : LazyEnt LS
         rw [List.mem_singleton.1 hq, en'] at hr
         exact (hnew r hr).symm)
 
+/-! ## 3. The walk over entries at blocks -/
+
+/-- **The walk of `+lerf` over entries at blocks, as the steps of the fold**: every entry is at a block that is
+no soft label and bare; the three side facts go from gate to gate. -/
+theorem lerfWalk_ents (HC : CutVw) {N : Nat} {l : Need} {t : Nat} {so : TM SoftCall} {sp : TM SoftPart} :
+    ∀ (ents : List (LazyEnt LS)) (g g' : Gen TM), walkEnts (lerfGate l) ents g = some ((), g') →
+      WPre N l g ents → StOK ⟨g, so, sp⟩ →
+      (∀ e ∈ ents, HoonMap.get sp e.o = none ∧ Bare ⟨g, so, sp⟩ e.o) → t < g.bo →
+      (∀ r ∈ flattenNeed l, NoDB g r) →
+      (∀ r ∈ flattenNeed l, ∀ c e0, HoonMap.get so c = some e0 → ∀ q ∈ e0.req,
+        ∀ z ∈ flattenNeed q.2.1, unproxy g.cond z ≠ r) →
+      EntSteps t (flattenNeed l) ⟨g, so, sp⟩ ⟨g', so, sp⟩ ents
+  | [], g, g', h, _, _, _, _, _, _ => by
+    obtain ⟨_, hgg⟩ := pureC_some h
+    subst hgg
+    exact EntSteps.nil _
+  | e :: rest, g, g', h, pre, hok, hE, htl, hgd, hgr => by
+    obtain ⟨u, g1, hg, hw⟩ := bindC_some h
+    obtain ⟨st, htl1, hgd1, hgr1⟩ := lerfGate_ent HC (N := N) (l := l) (t := t) e ⟨g, so, sp⟩ ⟨g1, so, sp⟩ hg
+      rfl rfl (hE e List.mem_cons_self).1 hok pre.head (hE e List.mem_cons_self).2 htl hgd hgr
+    exact EntSteps.cons st (lerfWalk_ents HC rest g1 g' hw (pre.tail hg) st.ok
+      (fun e' he' => ⟨(hE e' (List.mem_cons_of_mem _ he')).1,
+        (show Bare ⟨g1, so, sp⟩ e'.o from (hE e' (List.mem_cons_of_mem _ he')).2)⟩) htl1 hgd1 hgr1)
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.lerfGate_open
 #print axioms Formalization.SkaModel.Total.lerfGate_ent
+#print axioms Formalization.SkaModel.Total.lerfWalk_ents
