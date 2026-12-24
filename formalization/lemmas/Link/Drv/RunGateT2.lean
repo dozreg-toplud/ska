@@ -3,6 +3,7 @@ import lemmas.Link.Mono.MeanKonst
 import lemmas.Link.Mold.Goal
 import lemmas.Link.GrowSf
 import lemmas.Link.State.FlagsIn
+import lemmas.Link.Shape.RunShapeDrv
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -32,15 +33,14 @@ lands.
 
 How each binder is paid: `h_code` from `codeNoun_tab` (the table is `codeTabOf j.flags L.code`), `hcall`
 (`memPay_s6846`), `hl2`, `hl1`, `hjh` by the payload; `hcod`, `hpure` from `RunT2.codeTab_pure` (needs `hfi`);
-`hring`, `hsof` by `rfl`; `hsnd_eq`, `hsnd` from `RunT2.codeTab_nomm`; `hless` (a bell with code is not `%void`)
+`hring`, `hsof` by `rfl`; `hsnd_eq`, `hsnd` from `Shape.codeTab_nomm`; `hless` (a bell with code is not `%void`)
 from `scan_less`; `hkonst` from `meanKonstC_meanKonstF`;
 `hmk` from `T.inl b = some nm` (`RunT2.inlX_callB`: every bell that the inlined nomm names is reached by calls
 from `b`, so it has code; then `meanKonstC_ret` of track MONO); the laws `L` (`growLaws_X`), `W`, the leaf `hcn`
 and the tie `hsur` are the antecedents of `HT2`.
 
-A COPY TO BE DROPPED: `RunT2.codeTab_nomm` (helper k30 has `codeTab_nomm` in
-`lemmas/Link/Shape/RunShapeDrv.lean`, not common yet).  (The copy of PIL's `meanB` went when PIL's kit head
-became common, 2026-12-24 06:18.) -/
+NO COPY IS LEFT (run ten): the read of the door's code table is helper k30's `Shape.codeTab_nomm`
+(`lemmas/Link/Shape/RunShapeDrv.lean`), the list `meanB` is PIL's (`lemmas/Link/GrowSf.lean`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -109,13 +109,6 @@ theorem meanB_sub_callB : ∀ (nm : Nomm) (b : Bell), b ∈ meanB nm → b ∈ c
     exact hb.imp id (Or.imp (ihp b) (ihq b))
 
 /-! ## The code table of the door, read as the model reads the state -/
-
-/-- COPY (helper k30 has it as `codeTab_nomm`, not common): the nomms of the door's code table are the state's. -/
-theorem codeTab_nomm (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (VarEntry FinMap)) :
-    (codeTabOf fl code).nomm = realOf code := by
-  funext b
-  show ((code.1 b).map fun e => (e.nomm, (fl.1 b).getD (false, false))).map Prod.fst = (code.1 b).map (·.nomm)
-  rw [Option.map_map]; rfl
 
 /-- A bell with code has flags in the door's code table. -/
 theorem codeTab_flags (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (VarEntry FinMap)) {b : Bell}
@@ -190,7 +183,7 @@ theorem inlX_callB {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs}
 the table of the state). -/
 theorem meanKonst_code {lib : Lib} {L : LongB FinMap} (hI : InvB lib L) (fl : FinMap Bell (Bool × Bool))
     {b : Bell} {m : Nomm} (hm : realOf L.code b = some m) : ∃ v, meanKonstC (codeTabOf fl L.code) b = some v :=
-  meanKonstC_ret (codeTabOf fl L.code) b (by rw [codeTab_nomm]; exact hm) (scan_a10 hI b m hm) fun k hk => by
+  meanKonstC_ret (codeTabOf fl L.code) b (by rw [Shape.codeTab_nomm]; exact hm) (scan_a10 hI b m hm) fun k hk => by
     obtain ⟨m', hm'⟩ := scan_closed hI b m hm k (infoB_sub_callB m k hk)
     exact codeTab_flags fl L.code hm'
 
@@ -264,7 +257,7 @@ theorem t2_of_gate {D : Noun → Prop} (H : RunGateStmt D runFol Gen.Cnd.fol1)
       (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN bN ml run V := by
   intro P W hleaf hsure nm b hb hbN hinlb hsnd c hPc rs hrs
   have hnomm : (codeTabOf j.flags L.code).nomm = (tabX sccFuelX L j sccs scc inl).code :=
-    RunT2.codeTab_nomm j.flags L.code
+    Shape.codeTab_nomm j.flags L.code
   have hpur : (codeTabOf j.flags L.code).pure = (tabX sccFuelX L j sccs scc inl).flag :=
     RunT2.codeTab_pure hfl hfi
   have hcalls := RunT2.inlX_callB hI hcov hin hS hscc hinl hinlb
@@ -279,7 +272,7 @@ theorem t2_of_gate {D : Noun → Prop} (H : RunGateStmt D runFol Gen.Cnd.fol1)
     ((RunT2.memPay_s52 _ _ _ _ _ _).trans (congrArg some (codeNoun_tab j.flags L.code)))
     (memPay_s6846 _ _ _ _ _ _ j pend)
     (by rw [hpur]; rfl) (by rw [hpur]; rfl)
-    (fun b' m h => scan_less hI b' m (by rw [← RunT2.codeTab_nomm j.flags L.code]; exact h)) rfl
+    (fun b' m h => scan_less hI b' m (by rw [← Shape.codeTab_nomm j.flags L.code]; exact h)) rfl
     (fun b' v hv => by
       have h2 := meanKonstC_meanKonstF _ _ _ hv
       rw [hnomm, hpur] at h2
@@ -298,7 +291,6 @@ theorem t2_of_gate {D : Noun → Prop} (H : RunGateStmt D runFol Gen.Cnd.fol1)
 end Formalization.Link
 
 #print axioms Formalization.Link.RunT2.meanB_sub_callB
-#print axioms Formalization.Link.RunT2.codeTab_nomm
 #print axioms Formalization.Link.RunT2.codeTab_pure
 #print axioms Formalization.Link.RunT2.inlX_callB
 #print axioms Formalization.Link.RunT2.meanKonst_code
