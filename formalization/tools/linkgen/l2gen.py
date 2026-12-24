@@ -102,7 +102,9 @@ def sfy(l):
     l = re.sub(r"genNoun ([\w.']+) fr\b(?!')", r'genSfNoun \1 cache sofs', l)
     l = re.sub(r"\bKeepsDrop \((.*) : CM \(TreapMap", r'KeepsDropS (\1 : CMS (TreapMap', l)
     l = re.sub(r"\bkeeps_drop\b", 'keeps_dropS', l)
-    return re.sub(r"\bg\.drop = false", 'g.g.drop = false', l)
+    # (helper k20; applied by track PG on the coordinator's word) not after a dot: the invariant of `spin_alt` on a
+    # `GenSf` gate is `fun s => s.g.drop = false` already, and `\bg` matched it (`s.g.g.drop`: the alternative never fired)
+    return re.sub(r"(?<![\w.])g\.drop = false", 'g.g.drop = false', l)
 # A TRAP OF THE DOOR ON `GenSf` (run ten): the state is THREE binders (`gg`, `soft`, `sofp`) and the state noun is
 # written out, in the statement itself.  With one binder `g : GenSf ..` the subject holds `genSfNoun g ..`, and a use
 # of the theorem where the run stands (an induction hypothesis at the state an earlier call returned, the gate at
@@ -823,9 +825,17 @@ def turn_alt(fo, F, sp, arms, door):
         barg = ' '.join('(%s)' % proj.get(a, a) for a in gbind)
         xs_ = ' '.join('_' for _ in gargs); rf = ' '.join('rfl' for _ in gargs)
         dn = '(by first | den_fit! | den_door!)'
-        tot = "exact «%s».l2 lib %s %s %s %s %s gul tr" % (gname, barg, ' '.join(ghy), xs_, dn, rf)
+        ex_ = 'exact'; after_ = ''
+        if fo.get('args'):
+            # (helper k20, `+skip` of `+copy-lazy`; track PG, run four) A GATE WITH `args`: a variable of the gate is a
+            # value the arm builds, its noun in the subject is that value's encoding only up to `rfl`, and under
+            # `exact` the blocks for the gate's hypotheses and context ran before the goal had fixed the context.
+            # `refine` with those left as goals, closed in their order after it
+            after_ = ''.join('; (· %s)' % x[4:-1] for x in ghy + [dn] if x.startswith('(by '))
+            ghy = ['?_' if x.startswith('(by ') else x for x in ghy]; dn = '?_'; ex_ = 'refine'
+        tot = "%s «%s».l2 lib %s %s %s %s %s gul tr%s" % (ex_, gname, barg, ' '.join(ghy), xs_, dn, rf, after_)
         if not F['part']: hf = '(intro p hp gul tr; %s)' % tot
-        elif gpart: hf = "(intro p hp y hy gul tr; exact «%s».l2 lib %s %s y %s %s hy %s gul tr)" % (gname, barg, ' '.join(ghy), xs_, dn, rf)
+        elif gpart: hf = "(intro p hp y hy gul tr; %s «%s».l2 lib %s %s y %s %s hy %s gul tr%s)" % (ex_, gname, barg, ' '.join(ghy), xs_, dn, rf, after_)
         else: hf = '(intro p hp y hy gul tr; injection hy with hy; subst hy; %s)' % tot
         step = gcall if (gpart or not F['part']) else 'some (%s)' % gcall
         for a in items: encs += [x for x in mold(gmold[a])[2] if x not in encs]
@@ -920,7 +930,8 @@ def spin_alt(fo, F, sp, arms, door):
     returns, is found among the hypotheses: it must stand as `spinT (fun p s => CALL p s) L g = some (R, g')`.
     `args=dict(VAR='LEAN TEXT')` as in `turn_alt` (run three; helper k9's first run, `+copy-lazy`: the gate's `idx` is
     a map the arm builds).  A GATE ON `GenSf` (its model in `CMS`; the arm is then on `GenSf` too and its lines go
-    through `sfy`, which turns the state's type and noun): the invariant is the mode of `s.g`, kept by `drop_ofS`."""
+    through `sfy`, which turns the state's type): the invariant is the mode of `s.g`, kept by `drop_ofS`; the keys
+    `cache`, `sofs` of the fold (default: the variables of those names) are the nouns of the frame in `toN`."""
     par = lambda t: '(%s)' % t if ' ' in t else t
     gsp = spec_of(fo['gate'], arms); gname = thm_name(fo['gate'])
     gtrap = gsp['trap']
@@ -952,7 +963,11 @@ def spin_alt(fo, F, sp, arms, door):
     else:
         pbs = ['(pb := fun (y : %s) => %s)' % (gres[0], gres[1].format('y'))]
     named = ['(pn := fun (p : %s) => %s)' % (pty, pn)] + pbs + [
-             '(toN := fun (s : %s) => genNoun s fr)' % Gty_, '(gf := fun (p : %s) (s : %s) => (%s) s)' % (pty, Gty_, gcall),
+             # (run four) on `GenSf` the state noun is written here, not by `sfy`: `cache` / `sofs` of the fold = the Lean
+             # text of the noun at that place of the frame where the arm's `pre` has replaced the variable (`+copy-lazy`
+             # reads `sofs = A 0` off its bell and substitutes it: the name `sofs` is gone, and the step did not elaborate)
+             '(toN := fun (s : %s) => %s)' % (Gty_, 'genSfNoun s %s %s' % (fo.get('cache', 'cache'), fo.get('sofs', 'sofs')) if gsf else 'genNoun s fr'),
+             '(gf := fun (p : %s) (s : %s) => (%s) s)' % (pty, Gty_, gcall),
              '(I := fun s => s.%sdrop = false)' % ('g.' if gsf else '')]
     hI = "(intro p s r hi h; exact (%s (m := %s) h).trans hi)" % ('drop_ofS' if gsf else 'drop_of', gcall)
     gbind = [a for a, _ in gargs if a not in gtrap.get('fix', {})]
@@ -962,7 +977,12 @@ def spin_alt(fo, F, sp, arms, door):
         ghy.append(n if h in sp.get('hyps', []) else '(by den_fit!)' if n.startswith('hk_') else '(by first | assumption | (simp [nock_exec, *]; done))')
     barg = ' '.join('(%s)' % proj.get(a, a) for a in gbind)
     xs_ = ' '.join('_' for _ in gargs); rf = ' '.join('rfl' for _ in gargs)
-    ex = "intro p hp s r hi h gul tr; exact «%s».l2 lib %s %s s r %s (by den_door) hi h %s gul tr" % (gname, barg, ' '.join(ghy), xs_, rf)
+    # (helper k20, the first `+spin` that fired: `+copy-lazy`; track PG, run four) `refine` with the gate's context
+    # left as a goal: under `exact` the block `(by den_door)` ran before the goal had fixed the context and took
+    # `hctx`.  A GATE ON `GenSf`: its theorem takes the state by three binders (PIL's `sf3y`), and the stale state of
+    # the door in its subject is given as a triple (the unifier does not find it)
+    ex = "intro p hp s r hi h gul tr; refine «%s».l2 lib %s%s %s %s r %s ?_ hi h %s gul tr; den_door" % (
+        gname, '(g0 := ⟨_, _, _⟩) ' if gsf and '{door0}' in gtrap['subj'] else '', barg, ' '.join(ghy), 's.g s.soft s.sofp' if gsf else 's', xs_, rf)
     encs = list(gres[2])
     for a in items: encs += [x for x in mold(gmold[a])[2] if x not in encs]
     encs += [x for x in ('listNoun', 'genNoun_fold', 'blob_fold') if x not in encs]
@@ -1241,11 +1261,29 @@ def main():
         m = re.search(r'theorem «%s»\.at : tab\.get (\d+) = ' % re.escape(arm), links)
         if m: armrows.add(m.group(1))
     fbody = []
+    # (track PG, run four; found by helper k19 at the five bells `s15/set/$/^0/$#1..#5`) ROWS THAT SHARE ONE FORMULA
+    # (several bells of one name: `NAME#k`): each has its fold with the same left side, `simp` folds the battery in
+    # a subject to ONE of the names, and the call in a caller's nomm has the name of its own row, so the callee's
+    # link, stated at its own name, did not match.  `canon`: row -> the first row of the file with the same
+    # formula.  Where an arm of the list is such a row, every row of its group gets `folJ_canon : folJ = folC`, in
+    # the simp set of the file (the goal is brought to the first name), and the forms of the arm that a caller uses
+    # are stated at the first name (`jc` below).  A table with no such arm in its list is written as before
+    first_ = {}; canon = {}
+    for fj, body in re.findall(r'^def fol(\d+) : Noun := (.*)$', links, re.M):
+        b_ = body.strip()
+        if re.fullmatch(r'[A-Za-z_.0-9]+', b_): continue
+        if b_ in first_: canon[int(fj)] = int(first_[b_])
+        else: first_[b_] = fj
+    cgroups = set(canon[int(r)] for r in armrows if int(r) in canon) | set(int(r) for r in armrows if int(r) in canon.values())
+    canon = {j_: c_ for j_, c_ in canon.items() if c_ in cgroups}
     for fj, body in re.findall(r'^def fol(\d+) : Noun := (.*)$', links, re.M):
         if not re.fullmatch(r'[A-Za-z_.0-9]+', body.strip()) or fj in armrows:
             out += ['theorem fol%s_fold : %s = fol%s := rfl' % (fj, body.strip(), fj)]
             folds.append('fol%s_fold' % fj)
             fbody.append((fj, body.strip()))
+    for j_ in sorted(canon):
+        out += ['theorem fol%d_canon : fol%d = fol%d := rfl' % (j_, j_, canon[j_])]
+        folds.append('fol%d_canon' % j_)
     # A FORMULA THAT HOLDS ANOTHER ROW'S FORMULA (a gate holds the battery of its trap; an arm under `~+` its
     # body): `simp` folds the inner one first, and the fold above, whose left side has it written out, never
     # fires (found by track L2M at `+msg-need-ord-fix-aware`).  The second form: the inner formulas by their names
@@ -1289,6 +1327,11 @@ def main():
         m = re.search(r'theorem %s\.at : tab\.get (\d+) = ' % re.escape(q), links)
         if not m: sys.exit('no row of ' + arm)
         j = int(m.group(1))
+        # the name that a caller's goal holds for this arm's formula, and the arm's link read at that name
+        jc = canon.get(j, j)
+        # (`NAME.l2c`: the link with its formula at the first name, a definition after the theorem; written in the step
+        # itself, `(fol_canon ▸ @thm) lib`, the term is postponed by `l2_rw` and the step fails silently)
+        cn_ = (lambda th: th + 'c') if jc != j else (lambda th: th)
         if 'def fol%d ' % j not in links and 'def fol%d : Noun := st.env %s.row.f' % (j, q) not in out:
             out += ['/-- The Nock of `%s`. -/' % arm, 'def fol%d : Noun := st.env %s.row.f' % (j, q), '']
         trap = sp.get('trap')
@@ -1347,6 +1390,7 @@ def main():
         # saw the one caller): no binder, the constant in its place (`fix` of the trap's entry: name -> Lean text)
         fixv = trap.get('fix', {}) if trap else {}
         binders = ' '.join('(%s : %s)' % (a, t[0]) for (a, _), t in zip(args, tys) if a not in fixv)
+        nlive = len([a for a, _ in args if a not in fixv])      # the variables that have a binder
         if fixv: args = [(fixv.get(a, a), mo) for a, mo in args]
         cache = sp.get('cache')
         grow = cache.get('grow') if cache is not None else None
@@ -1452,6 +1496,10 @@ def main():
                      % (j, sample, j, rty[1].format('(' + call + ')')))
         nommtxt = links
         rowfol = lambda x: re.sub(r'\{row:([^}]*)\}', lambda m: 'fol%d' % row_of(links, m.group(1)), x)
+        # (track PS, run three) `{row:ARM}` also in `hyps` and in `open` (it was read in `extra`, `assume`, `subj`,
+        # `pre`, `alts` only: the `open` of `+soft-look` wrote `fol0` / `fol1` by number and held in ONE order of rows)
+        if any('{row:' in x for x in sp.get('hyps', [])): sp = dict(sp, hyps=[rowfol(x) for x in sp['hyps']])
+        if '{row:' in sp.get('open', ''): sp = dict(sp, open=rowfol(sp['open']))
         if cache is not None:
             # `rel`: the binders of the relation in the entry's own text (track DRV: `{Le} {R} {P} {E} {B}
             # (L : GrowLaws Le R E B) ..`, with `nil='L.nil'`, `app='L.app'`); by default `R` with its two laws, `P`
@@ -1819,6 +1867,9 @@ def main():
                 alts.append('(l2_stuck [%s]%s)' % (ex, (' <;> (try l2_drops)' + (' <;> (try l2_dropsS)' if sf else '')) if door else ''))
             steps[i:i] =['  l2_rounds %d (any_goals (first | %s))' % (sp.get('rounds', 40), ' | '.join(alts))]
         out += [x for x in steps if x is not None]
+        if jc != j and not door:
+            out += ['set_option linter.defProp false in', '/-- `%s` at the name of the first row with its formula (`fol%d`): what a caller\'s goal holds. -/' % (thm, jc),
+                    'noncomputable def %sc := fol%d_canon ▸ @%s' % (thm, j, thm), '']
         # the fact of this arm for the callers after it in the file: on nouns that are encodings
         if trap:
             # the theorem is its own call form; the model's hypothesis stands before the equations of the nouns
@@ -1834,11 +1885,14 @@ def main():
                 # arguments): by `l2_rw`; the values are fixed by the rewrite and by the premises in their order
                 # (the context, the model's hypothesis of a partial model, the equations of the nouns)
                 use = '(l2_rw (%s lib) (first | assumption | den_fit | rfl | (simp [%s]; done)%s))' % (
-                    thm, ', '.join(encs + ['nock_exec', '*']), ' | (%s)' % sp['disch'] if sp.get('disch') else '')
+                    cn_(thm), ', '.join(encs + ['nock_exec', '*']), ' | (%s)' % sp['disch'] if sp.get('disch') else '')
                 done.append((j, thm, [], 'l2rw', use))
                 continue
+            # (helper k21, at `+coerce-soft`; track PG, run four) the theorem has NO binder for a variable of `fix`: one
+            # `_` per binder (with one per variable the step did not elaborate, and the caller stopped silently at the
+            # call of the trap); the nouns `x_` are one per variable, fixed or not
             use = '%s lib %s %s %s %s (by den_door) (by first | rfl | assumption) (by assumption) %s' % (
-                thm, ' '.join('_' for _ in args), ' '.join('(by first | assumption | (simp [nock_exec, *]; done)%s)' % (' | (%s)' % sp['disch'] if sp.get('disch') else '') for _ in hy),
+                thm, ' '.join('_' for _ in range(nlive)), ' '.join('(by first | assumption | (simp [nock_exec, *]; done)%s)' % (' | (%s)' % sp['disch'] if sp.get('disch') else '') for _ in hy),
                 '_ _ _ _' if sf3 else '_ _', ' '.join('_' for _ in args), ' '.join('(by first | rfl | (simp [%s]; done))' % ', '.join(encs + ['genNoun_fold', 'blob_fold']) for _ in args))
             done.append((j, thm, [], 'door', use))
         elif cache is not None:
@@ -1883,6 +1937,14 @@ def main():
             ib = implicit_binders(binders)
             hy = sp.get('hyps', [])
             hn_ = [re.match(r'\((\w+)', h).group(1) for h in hy]
+            # (track PG, run four; found by helper k14 at `+soft-split`, which calls `+soft-make@sf` with `s := 1`) A
+            # HYPOTHESIS OF THE ENTRY THAT NAMES AN ARGUMENT OF THE MODEL (`(hsz : s ≠ 0)`) stands AFTER `he`: a caller
+            # uses the theorem by `rw` with its premises closed in their order, and the arguments are fixed only by
+            # `he` (`by assumption`); before it the premise was `?s ≠ 0`.  The others (about the context) stay first
+            an_re = re.compile(r"(?<![\w.'])(%s)(?![\w'])" % '|'.join(re.escape(a) for a in an)) if an else None
+            # (a hypothesis with a `∀` is left where it was: the name may be bound there, as `less` in `h_col`)
+            hy_late = [h for h in hy if an_re is not None and '∀' not in h and an_re.search(h.split(' : ', 1)[-1])]
+            hy_early = [h for h in hy if h not in hy_late]
             if sf:
                 # the state by its three parts and the state noun written out: the caller's run stands at that text
                 # (its own state is opened), and a state that a callee returned fits by its projections
@@ -1892,21 +1954,22 @@ def main():
                 out += ['theorem %s (lib : Lib) {bat pay cache sofs : Noun} {gg : Gen (Compiler.TreapMap Hoon.mugF)} {soft : TMk SoftCall} {sofp : TMk SoftPart} %s {r : (%s) × GenSf (Compiler.TreapMap Hoon.mugF)} {xN : Noun}' % (cthm, ib, rlean),
                         # (track PG, run three; found by helper k13 at `+walk-lazy`, an entry with `(h0 : I g)`) a hypothesis
                         # of the entry that names the state `g`: here the state is written by its parts
-                        '    (hctx : den st %s_ctxK %s) (hrun : gg.drop = false)%s' % (t, cin_, ''.join(' ' + re.sub(r"(?<![\w.'])g(?![\w'])", '(⟨gg, soft, sofp⟩ : GenSf (Compiler.TreapMap Hoon.mugF))', h) for h in hy)),
-                        '    (he : %s ⟨gg, soft, sofp⟩ = some r) (hx : xN = %s) (gul : Noun) (tr : Trace) :' % (call0, sample),
-                        '    minkR lib gul tr (C fol%d (C xN %s)) fol%d = some (Tone.zero (%s)) := by' % (j, cin_, j, cres_),
+                        '    (hctx : den st %s_ctxK %s) (hrun : gg.drop = false)%s' % (t, cin_, ''.join(' ' + re.sub(r"(?<![\w.'])g(?![\w'])", '(⟨gg, soft, sofp⟩ : GenSf (Compiler.TreapMap Hoon.mugF))', h) for h in hy_early)),
+                        '    (he : %s ⟨gg, soft, sofp⟩ = some r)%s (hx : xN = %s) (gul : Noun) (tr : Trace) :' % (call0, ''.join(' ' + re.sub(r"(?<![\w.'])g(?![\w'])", '(⟨gg, soft, sofp⟩ : GenSf (Compiler.TreapMap Hoon.mugF))', h) for h in hy_late), sample),
+                        '    minkR lib gul tr (C fol%d (C xN %s)) fol%d = some (Tone.zero (%s)) := by' % (jc, cin_, jc, cres_),
                         '  subst hx; exact %s lib (cache := cache) (sofs := sofs) ⟨gg, soft, sofp⟩ hctx %s hrun %s r he gul tr' % (thm, ' '.join(an), ' '.join(hn_)), '']
             else:
               out += ['theorem %s (lib : Lib) {bat pay fr : Noun} {g : Gen (TreapMap Hoon.mugF)} %s {r : (%s) × Gen (TreapMap Hoon.mugF)} {x : Noun}' % (cthm, ib, rlean),
-                    '    (hctx : den st %s_ctxK %s) (hrun : g.drop = false)%s' % (t, ctx, ''.join(' ' + h for h in hy)),
-                    '    (he : %s = some r) (hx : x = %s) (gul : Noun) (tr : Trace) :' % (call, sample),
-                    '    minkR lib gul tr (C fol%d (C x %s)) fol%d = some (Tone.zero (%s)) := by' % (j, ctx, j, renc),
+                    '    (hctx : den st %s_ctxK %s) (hrun : g.drop = false)%s' % (t, ctx, ''.join(' ' + h for h in hy_early)),
+                    '    (he : %s = some r)%s (hx : x = %s) (gul : Noun) (tr : Trace) :' % (call, ''.join(' ' + h for h in hy_late), sample),
+                    '    minkR lib gul tr (C fol%d (C x %s)) fol%d = some (Tone.zero (%s)) := by' % (jc, ctx, jc, renc),
                     '  subst hx; exact %s lib g hctx %s hrun %s r he gul tr' % (thm, ' '.join(an), ' '.join(hn_)), '']
             encs = []
             for ty in tys:
                 encs += [x for x in ty[2] if x not in encs]
-            use = '%s lib (by den_door) (by first | rfl | assumption) %s (by assumption) (by first | rfl | (simp [%s]; done))' % (
-                cthm, ' '.join('(by first | assumption | (simp [nock_exec, *]; done))' for _ in hy), ', '.join(encs + ['genNoun_fold', 'blob_fold']))
+            use = '%s lib (by den_door) (by first | rfl | assumption) %s (by assumption)%s (by first | rfl | (simp [%s]; done))' % (
+                cthm, ' '.join('(by first | assumption | (simp [nock_exec, *]; done))' for _ in hy_early),
+                ''.join(' (by first | assumption | (simp [nock_exec, *]; done))' for _ in hy_late), ', '.join(encs + ['genNoun_fold', 'blob_fold']))
             done.append((j, cthm, [], 'door', use))
             if sp.get('keeps'):
                 # the arm keeps the mode of `gen` (for a caller that calls another arm after it)
@@ -1924,7 +1987,7 @@ def main():
             for ty in tys:
                 encs += [x for x in ty[2] if x not in encs]
             use = '(l2_rw (%s lib) (first | assumption | den_fit! | den_door! | rfl | l2_part | (simp [%s]; done)%s/*D*/))' % (
-                thm, ', '.join(encs + ['nock_exec', '*']), ' | (%s)' % sp['disch'] if sp.get('disch') else '')
+                cn_(thm), ', '.join(encs + ['nock_exec', '*']), ' | (%s)' % sp['disch'] if sp.get('disch') else '')
             done.append((j, thm, [], 'l2rw', use))
         if trap or door:
             pass
@@ -1939,28 +2002,28 @@ def main():
             others = ['(by first | assumption | (simp [nock_exec, *]; done))' for _ in sp.get('hyps', [])]
             # (`xtra`: the entry's `extra` with `{row:ARM}` expanded; helper k5 found the template left literally here)
             norm = ['(try simp only [%s] at %s)' % (', '.join(xtra), hn)] if xtra else []
-            fl_ = ['have %s : ∀ %s (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (C %s ctx)) fol%d' % (hn, binders, j, sample, j),
+            fl_ = ['have %s : ∀ %s (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (C %s ctx)) fol%d' % (hn, binders, jc, sample, jc),
                    '        = some (Tone.zero %s) :=' % rty[1].format('(' + call + ')'),
                    '    fun %s gul tr => %s lib (ctx := ctx) (by den_fit!) %s %s gul tr' % (' '.join(an), thm, ' '.join(an), ' '.join(others))] + norm
             dctx = "(C bat (C (genNoun g' fr) pay))"
             fd_ = ['have %s : ∀ (g\' : Gen (TreapMap Hoon.mugF)) %s, g\'.drop = false → ∀ (gul : Noun) (tr : Trace),' % (hn, binders),
-                   '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (j, sample, dctx, j, rty[1].format('(' + call + ')')),
+                   '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (jc, sample, dctx, jc, rty[1].format('(' + call + ')')),
                    '    fun g\' %s hd gul tr => %s lib (ctx := %s) (by den_door!) %s %s gul tr' % (' '.join(an), thm, dctx, ' '.join(an), ' '.join(others))] + norm
             # the same for a caller in the final-cache form: at any `gen` and ANY cache in the frame (the cache
             # grows between two calls of the caller; found at `+lax-whole` under the trap of `+copy-need-make-ops`)
             kctx = "(C bat (C (genNoun g' (C (Frame.cacheNoun c') fr')) pay))"
             fk_ = ['have %s : ∀ (g\' : Gen (TreapMap Hoon.mugF)) (c\' : CacheX) %s, g\'.drop = false → ∀ (gul : Noun) (tr : Trace),' % (hn, binders),
-                   '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (j, sample, kctx, j, rty[1].format('(' + call + ')')),
+                   '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (jc, sample, kctx, jc, rty[1].format('(' + call + ')')),
                    '    fun g\' c\' %s hd gul tr => %s lib (ctx := %s) (by den_door!) %s %s gul tr' % (' '.join(an), thm, kctx, ' '.join(an), ' '.join(others))] + norm
             # the same for a caller on `GenSf` (with or without the final cache): any `gen`, any cache, any two nouns
             # at the places of the soft tables
             sctx = "(C bat (C (genNoun g' (C ca' (C so' (C sp' sofs)))) pay))"
             fs_ = ['have %s : ∀ (g\' : Gen (Compiler.TreapMap Hoon.mugF)) (ca\' so\' sp\' : Noun) %s, g\'.drop = false → ∀ (gul : Noun) (tr : Trace),' % (hn, binders),
-                   '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (j, sample, sctx, j, rty[1].format('(' + call + ')')),
+                   '      minkR lib gul tr (C fol%d (C %s %s)) fol%d = some (Tone.zero %s) :=' % (jc, sample, sctx, jc, rty[1].format('(' + call + ')')),
                    '    fun g\' ca\' so\' sp\' %s hd gul tr => %s lib (ctx := %s) (by den_door!) %s %s gul tr' % (' '.join(an), thm, sctx, ' '.join(an), ' '.join(others))] + norm
             # (track PG, run three) for a caller in the hg form (see `hgf` at the caller): `{QS}` the binder of the
             # model's state, `{QA}` its name, `{CTX}` the door's core with the state noun at that binder
-            fh_ = (['have %s : ∀ {QS}%s (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (C %s {CTX})) fol%d' % (hn, binders, j, sample, j),
+            fh_ = (['have %s : ∀ {QS}%s (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (C %s {CTX})) fol%d' % (hn, binders, jc, sample, jc),
                     '        = some (Tone.zero %s) :=' % rty[1].format('(' + call + ')'),
                     '    fun {QA}%s gul tr => %s lib (ctx := {CTX}) (by subst hg; den_door_edit) %s %s gul tr' % (' '.join(an), thm, ' '.join(an), ' '.join(others).replace('(simp [nock_exec, *]', '(simp [slotLit, nock_exec, *]'))], norm)
             done.append((j, hn, (fl_, fd_, fk_, fs_, fh_), 'typed', len(args)))
@@ -1979,7 +2042,7 @@ def main():
                      else '%s %s' % (model, ' '.join(decs[a] for a, _ in args)))
             others = ['(by first | assumption | (simp [nock_exec, *]; done))' for _ in sp.get('hyps', [])]
             fl_ = ['have %s : ∀ (%s : Noun), %s → ∀ (gul : Noun) (tr : Trace),' % (hn, ' '.join(xs[k] for k in live), ' → '.join('%s %s' % (ds[k][1], xs[k]) for k in live)),
-                   '      minkR lib gul tr (C fol%d (C %s ctx)) fol%d = some (Tone.zero %s) := by' % (j, dsam, j, rty[1].format('(%s)' % dcall)),
+                   '      minkR lib gul tr (C fol%d (C %s ctx)) fol%d = some (Tone.zero %s) := by' % (jc, dsam, jc, rty[1].format('(%s)' % dcall)),
                    '    intro %s %s gul tr' % (' '.join(xs[k] for k in live), ' '.join('h%d' % k for k in live)),
                    '    have h := %s lib (ctx := ctx) (by den_fit!) %s gul tr' % (thm, ' '.join([decs[args[k][0]] for k in live] + others)),
                    '    rw [%s] at h' % ', '.join('show %s = %s from h%d' % (tys[k][1].format(decs[args[k][0]]), xs[k], k) for k in live),

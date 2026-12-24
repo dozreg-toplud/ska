@@ -295,8 +295,23 @@ theorem VwG.born {s1 : GenSf TM} {body : List Pole} {fin : Termin} {out : Nat} {
   have hso3 : HoonMap.get (bornS s1 ⟨[], body, fin⟩ c region).soft (s1.g.bo + 3) = none := by
     rw [bornS_soft, if_neg (by omega), if_neg (by omega)]
     exact hok.soft_none (by omega)
+  -- (REQ-NP), 2026-12-24: the born record has no request, the old records and the proxies are the same
+  have hnp : ReqNP s1 → ReqNP (bornS s1 ⟨[], body, fin⟩ c region) := fun h o c' hc' q hq' z hz => by
+    rw [bornS_soft] at hc'
+    by_cases h2 : o = s1.g.bo + 2
+    · rw [if_pos h2] at hc'
+      cases hc'
+      have hq2 : q ∈ c.req := hq'
+      rw [hq] at hq2
+      cases hq2
+    · rw [if_neg h2] at hc'
+      by_cases hz' : o = s1.g.bo
+      · rw [if_pos hz'] at hc'; cases hc'
+      · rw [if_neg hz'] at hc'
+        exact h o c' hc' q hq' z hz
   refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ⟨?_, ArgNS.of_noJmp hnj _⟩,
-    fun F X hF hA hFr hX h0 => ⟨⟨?_, ?_⟩, SrcNS.of_noJmp hnj hso3 _, EntFar.of_noJmp hok3.sofp hnj hso3 _⟩⟩
+    fun F X hF hA hFr hX h0 =>
+      ⟨⟨?_, ⟨?_, hnp h0.1.2.2⟩⟩, SrcNS.of_noJmp hnj hso3 _, EntFar.of_noJmp hok3.sofp hnj hso3 _⟩⟩
   · -- (LIVE-REL)
     intro h' hh' r hlive
     rw [List.mem_singleton.1 hh'] at hlive
@@ -392,7 +407,7 @@ theorem VwG.born {s1 : GenSf TM} {body : List Pole} {fin : Termin} {out : Nat} {
         · have hh' : softHome s1 e.o = some c'.head := by
             rw [← BornVw.homeOld (B := ⟨[], body, fin⟩) (c := c) (region := region) hok (hFl hF e h1)]
             exact hh
-          exact h0.1.2 o c' hc' q hq' e h1 hh'
+          exact h0.1.2.1 o c' hc' q hq' e h1 hh'
 
 /-- **`VwG.born` at the birth of the soft call of a deferred `%mean`** (`defer_soft` of `RunMeanSoft.lean`): the
 call block is `[%hmp b (registers of sub-ned) body]`, which defines nothing; the registers of `sub-ned`, no

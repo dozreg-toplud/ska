@@ -524,6 +524,7 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
         region hnone1 s1 sb nex h2 (PreOK.envIf.same L.soft hp0) L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
       obtain ⟨P', R'⟩ := lerf_then (gul := gul) hlo L P R hth (BK.mk (fun al hR hB => L.bondPos al hok hR hB
         (fun q hq p hp c hc => (hsh q hq p hp c hc).1)) (L.recW hok hG.once))
+        (fun hT => hT.g _ _ _ _ _ _ _ _)
       exact ⟨S, P', R', g⟩
     | none =>
       have hs1 := lerfS_none hl

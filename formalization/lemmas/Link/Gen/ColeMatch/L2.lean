@@ -14,6 +14,7 @@ import lemmas.Run.Model.Ska.CoerceLazy
 import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
 import lemmas.Ska.Sock
+import lemmas.Link.Mold.OnceFolT
 import lemmas.Link.Mold.Cole
 import lemmas.Link.Mold.SockOpen
 import lemmas.Link.Mold.ColeGate

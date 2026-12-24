@@ -41,13 +41,19 @@
 # `h_snd`: `+sound` does not crash at the call the Hoon makes, on the branch where it makes it (the look set small);
 # paid by the caller (`+run`, track PIL) from the closedness of the code table.  `h_code`: the noun at 52 of the
 # payload is `code.long-ska` (244 of the door core); `+sound`'s layers at 262143 / 524287 of the payload
-# NOT CLOSED (k13, 23:3x, 2 rounds): the run stops at the call of `+need-to-ordered`, a gate of the outer core read at
-# `slot? 7 pay` (left as `okOr`): its context needs `slot_some_of_den` from `hctx` (as k3's `+soft-look` open), then
-# the `if` of the model against the run's test of the look set (`HoonSet.small` vs `?=(?(~ [%1 ~ ~]) lok)`)
+# (helper k22: the core at `slot? 7 pay` named before the run, `ls_tests` for the look set, `+sound`'s answer `b` split)
 's6/comp/$/past-if/$': dict(door=True, model='pastIfL', partial=True, recursive=False,
     binders='(code : CodeTab) (nex : NextL S) (nom : Nomm) (region : List Nat)',
     sample='(C (nextNoun nex) (C nom.toNoun (listNoun A region)))', call='pastIfL (sndOf code.nomm) nex nom region',
-    imports=['lemmas.Run.Model.Ska.SoundFar', 'lemmas.Link.Mold.CodeTab'], extra=['sndOf', 'jmp0', 'Sure.bunt'],
+    imports=['lemmas.Run.Model.Ska.SoundFar', 'lemmas.Link.Mold.CodeTab', 'lemmas.Link.Mold.LookSet', 'lemmas.Link.SfForm'], extra=['jmp0', 'Sure.bunt'], inline=['liftO'],
+    open=('intro r he gul tr; obtain ⟨⟨⟨ned, lok⟩, ents⟩, ⟨args, there⟩⟩ := nex; dsimp only at h_snd; '
+          'obtain ⟨y7, hy7, hyd7⟩ := slot_some_of_den (mkStore_ok _) (ax := 31) (by rfl) (by rfl) hctx; (try simp only [nock_exec] at hy7); '
+          'rcases ls_tests lok with ⟨hs, hln⟩ | ⟨hs, hln⟩ | ⟨hs, x1, l1, r1, hln, hx⟩ | ⟨hs, l1, r1, hln, hx⟩ | ⟨hs, r1, hln, hx⟩ <;> '
+          '(first | (have hs1 : HoonSet.small lok = true := (by assumption); obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (h_snd hs1); clear h_snd; cases b) | (have hb := True.intro; clear h_snd)) <;> '
+          'simp only [pastIfL, sndOf, hs, hb, Option.getD_some, true_and, false_and, and_true, and_false, Bool.false_eq_true, ↓reduceIte] at he <;> '
+          # `+ent-ne` at the entry that the arm builds, its look set as the case has it
+          '(have h_ne := fun (c : Noun) (hc : den st ent_ne_ctxK c) (o : Nat) (r2 : LazyEnt S) (gul : Noun) (tr : Trace) (h : Lazy.entNe ⟨o, [], ⟨ned, lok⟩⟩ = some r2) => «s6/comp/$/ent-ne».l2 lib hc ⟨o, [], ⟨ned, lok⟩⟩ r2 h gul tr; simp only [lazyEntNoun_mk, sureNoun_eq, hln, listNoun] at h_ne)'),
+    alts=['(l2_rw (h_ne) (first | assumption | den_fit! | den_door!))'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_code : slot? 52 pay = some (codeTabNoun code))',
           '(h_snd : HoonSet.small nex.laz.sure.lok = true → (soundFar code.nomm 3 nom (needToOrd nex.laz.sure.ned)).isSome = true)']),
 # `+walk-lazy`, bell #1 (helper k17): the bell that `+kern` calls (`#of:s6/comp/$/kern/$`; the bells are numbered in

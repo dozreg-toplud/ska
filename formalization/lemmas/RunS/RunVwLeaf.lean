@@ -170,6 +170,8 @@ theorem SrcAp.entsEq {ents ents' F : List (LazyEnt LS)} {s s' : GenSf TM}
     (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft)
     (hsoft : ∀ k, ents'.flatMap (softF s' k) = ents.flatMap (softF s k))
     (hF : ∀ e ∈ F, softHome s' e.o = softHome s e.o) (h : SrcAp (ents ++ F) s) : SrcAp (ents' ++ F) s' := by
+  refine ⟨?_, h.2.eq hc hso⟩
+  have h := h.1
   intro o c hc' q hq e' he' hh hm
   rw [hso] at hc'
   rw [hc] at hm
@@ -352,10 +354,8 @@ theorem VwF.emit0 {s1 s0 : GenSf TM} {b : Blob} {surN : Sure LS} {H : List Nat}
       have hc0 : HoonMap.get s0.soft o = some c := hc'
       have := hok0.key_lt hc0
       omega
-    · intro o c hc'
-      have hc0 : HoonMap.get s0.soft o = some c := hc'
-      have := hok0.key_lt hc0
-      omega
+    · refine ⟨?_, ?_⟩ <;> intro o c hc' <;>
+        (have hc0 : HoonMap.get s0.soft o = some c := hc'; have := hok0.key_lt hc0; omega)
     · intro o c hc'
       have hc0 : HoonMap.get s0.soft o = some c := hc'
       have := hok0.key_lt hc0
@@ -589,10 +589,8 @@ theorem VwH.emitKeep {s1 s0 : GenSf TM} {b : Blob} {H : List Nat}
       have hc0 : HoonMap.get s0.soft o = some c := hc'
       have := hok0.key_lt hc0
       omega
-    · intro o c hc'
-      have hc0 : HoonMap.get s0.soft o = some c := hc'
-      have := hok0.key_lt hc0
-      omega
+    · refine ⟨?_, ?_⟩ <;> intro o c hc' <;>
+        (have hc0 : HoonMap.get s0.soft o = some c := hc'; have := hok0.key_lt hc0; omega)
     · intro o c hc'
       have hc0 : HoonMap.get s0.soft o = some c := hc'
       have := hok0.key_lt hc0
