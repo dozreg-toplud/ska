@@ -2,6 +2,7 @@ import lemmas.Link.SfForm
 import lemmas.Link.ModelAux
 import lemmas.Link.Mold.WalkLazy
 import lemmas.Link.Mold.Meet
+import lemmas.Link.Mold.PoleList
 import lemmas.Run.Model.Ska.MedeSpec
 
 /-!
@@ -36,6 +37,10 @@ theorem foldlM_look_drop : ∀ (L : List Nat) (s r : (Need × List Pole) × Gen 
 instance keepsDrop_sureRequireLookW (sur : Sure S) :
     KeepsDrop (sureRequireLook sur : CM Map (Need × List Pole)) :=
   ⟨fun g r h => by rw [sureRequireLook_eq] at h; exact foldlM_look_drop _ _ _ h⟩
+
+/-- `+kern-need` in the text its link speaks of. -/
+instance keepsDrop_kernLoopNil (r : Nat) (ned : Need) : KeepsDrop (kernLoop r ned [] : CM Map (List Pole)) := by
+  rw [kernLoop_eq]; infer_instance
 
 instance keepsDrop_meetW (o : Nat) (l t : Need) : KeepsDrop (meet o l t : CM Map Unit) := keepsDrop_meet o l t
 
