@@ -1,4 +1,5 @@
 import lemmas.RunS.RunPreOptRead2
+import lemmas.RunS.RunViewTop
 import lemmas.RunS.RunMonoCel
 import lemmas.Fin.FinSoftStatic
 
@@ -26,8 +27,9 @@ from (CALLED) and the normal socks of the callees (`Drv.clsSide_of_called`, `Cls
   (`args` left it on 2026-12-23: `run_args_static` of the walk's track, `lemmas/RunS/RunPreOptRead2.lean`;
   `proxy` and `cel` left it the same day: `run_proxy_static`, `run_cel_static` of track W, same file, from the
   field `cel : BlkCel s` of `BlkShape`.)
-* `WalkPreNRest`: the text of `WalkPreN` with `PreOptNRest` in the place of `PreOptN`.  NOT PROVED: the walk's
-  track (RN1).
+* `WalkPreNRest`: the text of `WalkPreN` with `PreOptNRest` in the place of `PreOptN`.  **A THEOREM since
+  2026-12-24: `walkPreNRest`** at the end of this file (track V: `run_viewN_static` of
+  `lemmas/RunS/RunViewTop.lean`, the view pass of the walk's law).
 * **`walkPreN_of_rest : WalkPreNRest → WalkPreN`** (THEOREM).
 
 THE WALK AT MONO `&` (`WalkPre`, eleven fields of `PreOpt`): ten are theorems by the twins of the walk's track at
@@ -37,7 +39,8 @@ THE WALK AT MONO `&` (`WalkPre`, eleven fields of `PreOpt`): ten are theorems by
 * `PreOptRest`: the one field that is left: `view`.  (`proxy` left it on 2026-12-23: `run_proxy_static_H` of
   track W.  `cel`, both cases of the cell guard, left it the same day: `run_cel_static_H` of the walk's track,
   `lemmas/RunS/RunMonoCel.lean`, from the clauses (G), (K), (M) of the law.)
-* `WalkPreRest`: the text of `WalkPre` with `PreOptRest`.  NOT PROVED: the walk's track (RN1).
+* `WalkPreRest`: the text of `WalkPre` with `PreOptRest`.  **A THEOREM since 2026-12-24: `walkPreRest`** at the
+  end of this file (track V: `run_view_static_H`).
 * **`walkPre_of_rest : WalkPreRest → WalkPre`** (THEOREM).
 -/
 
@@ -67,7 +70,7 @@ theorem PreOptN.rest {nex : NextL LS} {s : GenSf TM} (p : PreOptN nex s) : PreOp
   ⟨p.view, p.psrc⟩
 
 /-- **"The walk at mono `|` gives the two fields that are left"**: the text of `WalkPreN` with `PreOptNRest` in
-the place of `PreOptN`.  NOT PROVED, for the track of the walk (RN1). -/
+the place of `PreOptN`.  A THEOREM since 2026-12-24: `walkPreNRest`, at the end of this file. -/
 def WalkPreNRest : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
@@ -128,7 +131,7 @@ theorem PreOpt.rest {nex : NextL LS} {s : GenSf TM} (p : PreOpt nex s) : PreOptR
   ⟨p.view⟩
 
 /-- **"The walk at mono `&` gives the field that is left"**: the text of `WalkPre` with `PreOptRest` in the
-place of `PreOpt`.  NOT PROVED, for the track of the walk (RN1). -/
+place of `PreOpt`.  A THEOREM since 2026-12-24: `walkPreRest`, at the end of this file. -/
 def WalkPreRest : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
@@ -163,8 +166,45 @@ theorem walkPre_of_rest (h : WalkPreRest) : WalkPre :=
   fun env code nm nex s1 hst hnorm hh hcal hax hrun =>
     preOpt_of_rest hst hrun (h env code nm nex s1 hst hnorm hh hcal hax hrun)
 
+/-! ## The two premises of the walk are theorems (track V, 2026-12-24)
+
+The statics in front of `WalkPreNRest` give the hypotheses of `run_viewN_static` (`lemmas/RunS/RunViewTop.lean`)
+by the route of `preOptN_of_rest` (the class from (CALLED) and the normal socks, (SOUND) by
+`Drv.sndOf_sound_empty`); (TERM) of the end state comes from the totality side (`runBody_ret_inst`,
+`RunPost.keeps`, `termOK_gen0`).  The same at mono `&` (`run_view_static_H`, `runBodyM_ret_inst`).  The first
+argument of the two end theorems is the scaffold `VwTodo` of the view pass, which has no field. -/
+
+/-- **`WalkPreNRest` IS PROVED** (mono `|`: the fields `view` and `psrc`). -/
+theorem walkPreNRest : WalkPreNRest := by
+  intro env code nm nex s1 hst hnorm hso hh hcal hax hrun
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
+  have hsound := Drv.sndOf_sound_empty (gul := A 0) code
+  have hcl : Cls env (sndOf code) code false true Option.none nm (A 0) :=
+    Cls.of_side (gul := A 0) nm
+      (Drv.clsSide_of_called (fun a n h => ⟨n, h⟩) (fun _ => rfl) hst.bell nm hcal hnorm) none
+  obtain ⟨r, s', e, post⟩ := runBody_ret_inst hso hh hcal hax
+  rw [hrun] at e
+  cases e
+  have T1 : TermOK s1.g := post.keeps.g.keep.term termOK_gen0
+  obtain ⟨v, p⟩ := run_viewN_static (libS := Formalization.SkaModel.Comp.libRow) (gul := A 0) (code := code) ⟨⟩
+    hst hsound hcl hrun T1
+  exact ⟨v, p⟩
+
+/-- **`WalkPreRest` IS PROVED** (mono `&`: the field `view`). -/
+theorem walkPreRest : WalkPreRest := by
+  intro env code nm nex s1 hst hnorm hh hcal hax hrun
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
+  have hsound := Drv.sndOf_sound_empty (gul := A 0) code
+  obtain ⟨r, s', e, post⟩ := runBodyM_ret_inst (env := env) (code := code) hh hcal hax
+  rw [hrun] at e
+  cases e
+  have T1 : TermOK s1.g := post.keeps.g.keep.term termOK_gen0
+  exact ⟨run_view_static_H (libS := Formalization.SkaModel.Comp.libRow) (gul := A 0) ⟨⟩ hst hsound hrun T1⟩
+
 end Formalization.SkaModel.Total
 
+#print axioms Formalization.SkaModel.Total.walkPreNRest
+#print axioms Formalization.SkaModel.Total.walkPreRest
 #print axioms Formalization.SkaModel.Total.preOpt_of_rest
 #print axioms Formalization.SkaModel.Total.walkPre_of_rest
 #print axioms Formalization.SkaModel.Total.preOptN_of_rest
