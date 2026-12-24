@@ -29,9 +29,10 @@ The test of the jetted root of a `%full` (Hoon 10083, 10084) answers no, as the 
 THE CALLEES THAT HAVE NO CLOSED LINK enter as five named statements, each with its exact text and an owner
 (`S/gate/CALLEE-TEXTS.md`): `SkaPokeL` (G2, `+ska-poke`: track ANA), `MonoL`, `NaryL` (G5, G6, `+compiled-mono`,
 `+compiled-nary`: track DRV), `OptL` (G7, `+optimize`: track FAST for the equation to `optArm passesH`), `FastL`
-(G8 to G10, the `%fast` branch: track FAST).  The side condition of `MonoL`, `NaryL`, `OptL` is the invariant
-`Total.InvXD libP RGN` of the state the callee sees; it is paid here at both call sites (`InvP` on a `%dire`,
-`Total.scanKeepsD` past the scan of a `%full`).
+(G8 to G10, the `%fast` branch: track FAST).  The side condition of `MonoL`, `NaryL`, `OptL` is the pair of
+invariants `Total.InvXW libP RGN`, `Total.InvXN libP RGN` of the state the callee sees; both are paid here at both
+call sites (fields `w`, `n` of the joint invariant under `InvP` on a `%dire`; `Total.scanKeepsD`,
+`Total.wholeX_scan` past the scan of a `%full`).
 
 * `step_core`, `dire_core`, `full_core`: the compile step and the two branches at the pill's core, on the
   bridge's nouns (`Frame.stNoun`, `Frame.coreNoun`), from the model's equations.
@@ -203,10 +204,13 @@ def SkaPokeL : Prop :=
         (jugNoun (uniJu (jugOf pend) (gasJu Treap.empty (newPairs q.2.2.2))))))
 
 /-- **(G5) THE LINK OF `+compiled-mono`** (arm 10 of the core `[corB6 state corLib]`; owner: track DRV).  At a state
-with the invariant `InvXD`, after `+scc-of` of the bell wrote `sccs.cache`: the product `[straight cache]` is the
-noun of the model's `compiledMono`. -/
+with the invariants `Total.InvXW` (`InvXD` with (WHOLE), (SURE-DOM), the no-lax `sure.cache`) and `Total.InvXN`
+(`InvXD` with (OPT-INV) of `nary.cache`), after `+scc-of` of the bell wrote `sccs.cache`: the product
+`[straight cache]` is the noun of the model's `compiledMono`.  Both invariants are paid at the two call sites
+(`pokeLinkCore_of`): a text at `InvXD` alone would ask more than the owner's theorem can give
+(`S/gate/REFUTE-FIVE.md`). -/
 def MonoL : Prop :=
-  ∀ (st : SX), InvXD (M := FinMap) (H := Unit) libP RGN st → ∀ (b : Bell) q,
+  ∀ (st : SX), InvXW (M := FinMap) (H := Unit) libP RGN st → InvXN (M := FinMap) (H := Unit) libP RGN st → ∀ (b : Bell) q,
     sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q →
     ∀ (pend : Noun) r, compiledMono AP (wsccs st q.2) b q.1 = some r →
       nock (C monoFol (C (C b.toNoun (FinMap.setNoun q.1)) (C corB6 (C (stNoun (wsccs st q.2) pend) corLib))))
@@ -214,16 +218,17 @@ def MonoL : Prop :=
 
 /-- **(G6) THE LINK OF `+compiled-nary`** (arm 11 of the core `[corB6 state corLib]`; owner: track DRV). -/
 def NaryL : Prop :=
-  ∀ (st : SX), InvXD (M := FinMap) (H := Unit) libP RGN st → ∀ (b : Bell) q,
+  ∀ (st : SX), InvXW (M := FinMap) (H := Unit) libP RGN st → InvXN (M := FinMap) (H := Unit) libP RGN st → ∀ (b : Bell) q,
     sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q →
     ∀ (pend : Noun) r, compiledNary AP (wsccs st q.2) b q.1 = some r →
       nock (C naryFol (C (C b.toNoun (FinMap.setNoun q.1)) (C corB6 (C (stNoun (wsccs st q.2) pend) corLib))))
         naryFol = some (C (Straight.toNoun r.1) (cacheNoun r.2))
 
 /-- **(G7) THE LINK OF `+optimize`** (arm 2941 of `optK`; owner: track FAST for the equation of k23's glue to
-`optArm passesH`), on the straight that `+compiled-mono` / `+compiled-nary` returned at a state with the invariant. -/
+`optArm passesH`), on the straight that `+compiled-mono` / `+compiled-nary` returned at a state with the two invariants (`InvXN`
+gives `OptOK`, so `Opt.NoLti`, of a straight found in `nary.cache`). -/
 def OptL : Prop :=
-  ∀ (st : SX), InvXD (M := FinMap) (H := Unit) libP RGN st → ∀ (b : Bell) q,
+  ∀ (st : SX), InvXW (M := FinMap) (H := Unit) libP RGN st → InvXN (M := FinMap) (H := Unit) libP RGN st → ∀ (b : Bell) q,
     sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q →
     ∀ (m : Bool) r, (if m then compiledMono AP (wsccs st q.2) b q.1 else compiledNary AP (wsccs st q.2) b q.1) = some r →
     ∀ out, optArm passesH r.1 = some out →
@@ -237,7 +242,7 @@ attribute [local irreducible] corB2 corB6 corLib optK drvK ana layer2 monoA nary
 /-- **The three callees of the compile step** (`+scc-of`, `+compiled-mono` or `+compiled-nary`, `+optimize`) where
 the model's step returns. -/
 theorem step_core (m : Bool) (hC : bif m then MonoL else NaryL) (hO : OptL) {st : SX}
-    (hI : InvXD (M := FinMap) (H := Unit) libP RGN st) {b : Bell} {p : Straight TM × SX}
+    (hW : InvXW (M := FinMap) (H := Unit) libP RGN st) (hI : InvXN (M := FinMap) (H := Unit) libP RGN st) {b : Bell} {p : Straight TM × SX}
     (h : compileStepF AP (optArm passesH) st b m = some p) (pend : Noun) :
     ∃ (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) (r : Straight TM × PokeM.Cache FinMap TM (CRX FinMap)),
       p.2 = { wsccs st q.2 with cache := r.2 } ∧
@@ -253,18 +258,18 @@ theorem step_core (m : Bool) (hC : bif m then MonoL else NaryL) (hO : OptL) {st 
   obtain ⟨out, ho, h⟩ := Option.map_eq_some_iff.mp h
   cases h
   have hq' : sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q := hq
-  refine ⟨q, r, rfl, sccOf_core hI.inv.inv.callsIn hq', ?_, hO st hI b q hq' m r hr out ho⟩
+  refine ⟨q, r, rfl, sccOf_core hI.inv.inv.inv.callsIn hq', ?_, hO st hW hI b q hq' m r hr out ho⟩
   cases m with
-  | true => exact hC st hI b q hq' pend r hr
-  | false => exact hC st hI b q hq' pend r hr
+  | true => exact hC st hW hI b q hq' pend r hr
+  | false => exact hC st hW hI b q hq' pend r hr
 
 /-- **THE `%dire` BRANCH AT THE PILL'S CORE.** -/
 theorem dire_core (hM : MonoL) (hN : NaryL) (hO : OptL) {s : SX}
-    (hI : InvXD (M := FinMap) (H := Unit) libP RGN s) (b : Bell) (m : Bool) {p : Straight TM × SX}
+    (hW : InvXW (M := FinMap) (H := Unit) libP RGN s) (hI : InvXN (M := FinMap) (H := Unit) libP RGN s) (b : Bell) (m : Bool) {p : Straight TM × SX}
     (h : compileStepF AP (optArm passesH) s b m = some p) (pend gb ovo : Noun) :
     nock (C (Ovum.toNoun (Ovum.dire b m)) (C gb (C ovo (coreNoun corB2 corB6 corLib s pend)))) gateDireF =
       some (C (Prod.toNoun (Prod.ir b p.1 (A 0))) (coreNoun corB2 corB6 corLib p.2 pend)) := by
-  obtain ⟨q, r, e, h1, h2, h3⟩ := step_core m (by cases m <;> assumption) hO hI h pend
+  obtain ⟨q, r, e, h1, h2, h3⟩ := step_core m (by cases m <;> assumption) hO hW hI h pend
   rw [e]
   have hrun := gateDire_run lib_drvK lib_optK gb ovo corB2 corB6 b.toNoun m (jetsNoun s.jets pend) (memoNoun s.long.memo)
     (codeNoun s.jets.flags s.long.code) (callsNoun s.long)
@@ -281,14 +286,15 @@ is empty), the compile step by subject. -/
 theorem full_core (hS : SkaPokeL) (hM : MonoL) (hO : OptL) {s : SX} {pend : Noun} (hpend : JugOK pend) (hok : OkX s)
     (hP : InvP s) (sub f₁ f₂ : Noun) {q : Bell × LongB FinMap × JX FinMap Total.Regs × Noun}
     (hq : AP.skaPoke sub (C f₁ f₂) s.long s.jets s.hot = some q)
-    (hI1 : InvXD (M := FinMap) (H := Unit) libP RGN ({ s with long := q.2.1, jets := q.2.2.1 } : SX))
+    (hW1 : InvXW (M := FinMap) (H := Unit) libP RGN ({ s with long := q.2.1, jets := q.2.2.1 } : SX))
+    (hI1 : InvXN (M := FinMap) (H := Unit) libP RGN ({ s with long := q.2.1, jets := q.2.2.1 } : SX))
     {p : Straight TM × SX}
     (h : compileStepF AP (optArm passesH) ({ s with long := q.2.1, jets := q.2.2.1 } : SX) q.1 true = some p)
     (gb ovo : Noun) :
     nock (C (Ovum.toNoun (Ovum.full sub (C f₁ f₂))) (C gb (C ovo (coreNoun corB2 corB6 corLib s pend)))) gateFullF =
       some (C (Prod.toNoun (Prod.ir q.1 p.1 q.2.2.2)) (coreNoun corB2 corB6 corLib p.2
         (jugNoun (uniJu (jugOf pend) (gasJu Treap.empty (newPairs q.2.2.2)))))) := by
-  obtain ⟨q', r, e, h1, h2, h3⟩ := step_core true hM hO hI1 h
+  obtain ⟨q', r, e, h1, h2, h3⟩ := step_core true hM hO hW1 hI1 h
     (jugNoun (uniJu (jugOf pend) (gasJu Treap.empty (newPairs q.2.2.2))))
   rw [e]
   have hs3 := hS s pend hpend hok hP sub f₁ f₂ q hq
@@ -352,7 +358,8 @@ theorem pokeLinkCore_of (hS : SkaPokeL) (hM : MonoL) (hN : NaryL) (hO : OptL) (h
   rw [ho] at hr
   obtain ⟨⟨pr, s'⟩, hp, e⟩ := Option.map_eq_some_iff.mp hr
   cases e
-  have hD : InvXD (M := FinMap) (H := Unit) libP RGN s := (hI.1.1.at (A 0)).n.inv
+  have hN0 : InvXN (M := FinMap) (H := Unit) libP RGN s := (hI.1.1.at (A 0)).n
+  have hW0 : InvXW (M := FinMap) (H := Unit) libP RGN s := (hI.1.1.at (A 0)).w
   cases ov with
   | full sub f =>
     cases f with
@@ -367,14 +374,23 @@ theorem pokeLinkCore_of (hS : SkaPokeL) (hM : MonoL) (hN : NaryL) (hO : OptL) (h
       rw [hj] at hp'
       obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp'
       cases hp2
-      have hI1 := scanKeepsD _ (fastOK_N (envTop_registerFast softSpotP)) regsOK_N hD hq
-      exact (gate_switch_full _ _).trans (full_core hS hM hO hpend hok hI sub f₁ f₂ hq hI1 hp1 _ _)
+      -- the two invariants past the scan (as `Total.fullKeepsN`, `Total.fullKeepsW` have them)
+      have hD1 := scanKeepsD _ (fastOK_N (envTop_registerFast softSpotP)) regsOK_N hN0.inv hq
+      have hk' : scanArmX (envTop softSpotP) (jetX XN) foldP frozenP (anaFuel (envTop softSpotP) (regX XN)) bakeFuel
+          XN sub (C f₁ f₂) s.long s.jets s.hot = some q := hq
+      have hJ := hN0.inv.inv.inv
+      obtain ⟨-, -, -, -, -, hold, -, -⟩ := scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hJ.flags hk'
+      have hN1 : InvXN (M := FinMap) (H := Unit) libP RGN ({ s with long := q.2.1, jets := q.2.2.1 } : SX) :=
+        ⟨hD1, hN0.nary⟩
+      have hW1 : InvXW (M := FinMap) (H := Unit) libP RGN ({ s with long := q.2.1, jets := q.2.2.1 } : SX) :=
+        ⟨⟨hD1, hW0.inv.sure⟩, wholeX_scan hold hJ.callsIn hN0.inv.naryK hW0.whole, hW0.dom, hW0.one⟩
+      exact (gate_switch_full _ _).trans (full_core hS hM hO hpend hok hI sub f₁ f₂ hq hW1 hN1 hp1 _ _)
   | dire b m =>
     have hp' : pokeSF AP (optArm passesH) s (Ovum.dire b m) = some (pr, s') := hp
     simp only [pokeSF] at hp'
     obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp'
     cases hp2
-    exact (gate_switch_dire _ _).trans (dire_core hM hN hO hD b m hp1 pend _ _)
+    exact (gate_switch_dire _ _).trans (dire_core hM hN hO hW0 hN0 b m hp1 pend _ _)
   | fast rs p =>
     rw [pokeP_fast] at hp
     obtain ⟨q, hq, e⟩ := Option.map_eq_some_iff.mp hp

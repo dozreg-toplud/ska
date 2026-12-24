@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # usage: python3 tools/linkgen/progress.py DUMP.jam CHECK.pickle BUILD.log [--tsv OUT.tsv]   (through heavy.sh 6G)
+#   --premises OUT.tsv (run eleven): every named hypothesis of every generated theorem `.l2` / `.l2k` of the tables of
+#   tables.txt, with its class (`pill`, `slot`, `callee`, `other`; see `pclass`): the source of S/pil/PREMISES.md
 """progress.py (track PIL): THE TABLE of the generated links, one row per arm that the poke reaches.
 
   arm        the named arm (the bells of its `$` and of its inner traps are counted with it)
@@ -96,6 +98,61 @@ def written(table, a):
     return a in WRITTEN[table]
 
 
+PREM = {}
+PREM_CTX = ('hctx', 'hrun', 'hx', 'hs', 'he', 'hd')
+
+
+def pclass(name, text):
+    """the class of a named binder `(hNAME : TEXT)` of a generated theorem.  None = no premise: a variable whose name
+    starts with `h` (`hot : FinMap Noun Unit`), or the arm's own context (the mode, the bunt sample, what the bell knows
+    of a part: `hk_*`, a `den st ..`, the door fact `ctx = C bat (..)`, the frame's name `fr = softFrame ..`).
+    `pill` = a slot of the context is a core of the pill (`hl1`, `hl2`, `hlib`); `slot` = a noun of the context is the
+    encoding of a typed value (`slot? 52 pay = some (codeTabNoun cod)`, `callsN = FinMap.toNoun ..`): the caller pays it
+    where its context is the pill's; `grow` = a law of the growing form's parameters (`R` reflexive and transitive,
+    `P c`): the caller picks `R` and `P`; `callee` = the link of a callee (its text holds a run); `other` = any other
+    premise (`axe ≠ 0`, `h_ring`, `h_snd`, a map of the context is EMPTY)"""
+    if name in PREM_CTX or name.startswith('hk_') or text.startswith('den st'): return None
+    if not re.search(r'[=≠≤<→∀∃∧∨¬↔]', text) and re.match(r'(Bool|Noun|Nat|FinMap|List|Option|Nomm|Bell)\b', text): return None
+    if re.match(r'(ctx|fr) = ', text): return None
+    if re.match(r'slot\? \d+ \w+ = some \(?Pill\.', text): return 'pill'
+    if 'minkR' in text or 'Mink ' in text: return 'callee'
+    if text.startswith('slot? '): return 'slot'
+    if re.match(r'\w+ = ', text): return 'other' if '.empty' in text else 'slot'
+    if name in ('hR0', 'hRt', 'hP'): return 'grow'
+    return 'other'
+
+
+def binders(line):
+    """the named hypotheses `(hNAME : TEXT)` at depth 0 of a theorem's first line"""
+    out = []; depth = 0; start = None
+    for i, ch in enumerate(line[:400000]):
+        if ch == '(':
+            if depth == 0: start = i
+            depth += 1
+        elif ch == ')':
+            depth -= 1
+            if depth == 0 and start is not None:
+                m = re.match(r'(h\w*) : (.*)$', line[start + 1:i], re.S)
+                if m: out.append((m.group(1), m.group(2)))
+                start = None
+            if depth < 0: break
+    return out
+
+
+def premises(table):
+    """{theorem name with its suffix (`s6/comp/$/emit.l2`): [(class, name, text)]} of the table's generated L2.lean;
+    the hypotheses of the arm's own context are left out"""
+    if table not in PREM:
+        PREM[table] = {}
+        p = os.path.join(l2gen.FORM, 'lemmas', 'Link', 'Gen', table, 'L2.lean')
+        if os.path.exists(p):
+            with open(p, encoding='utf8') as f:
+                for line in f:
+                    m = re.match(r'theorem «([^»]+)»\.(l2k?) ', line)
+                    if m: PREM[table][m.group(1) + '.' + m.group(2)] = [(pclass(n, x), n, x) for n, x in binders(line) if pclass(n, x)]
+    return PREM[table]
+
+
 def model_known(model, sp):
     """the model's name has a definition: in the model tree (l2gen.model_defs), or in a module of the entry's
     `imports` (`calleeNeedG` of lemmas/Link/CacheForm.lean)"""
@@ -160,6 +217,9 @@ def main():
     tsv = None
     if '--tsv' in args:
         i = args.index('--tsv'); tsv = args[i + 1]; del args[i:i + 2]
+    prem_out = None
+    if '--premises' in args:
+        i = args.index('--premises'); prem_out = args[i + 1]; del args[i:i + 2]
     dump, pick, log = args
     d = L.load(dump)
     ck = pickle.load(open(pick, 'rb'))
@@ -290,12 +350,22 @@ def main():
         for a in OFFTOP:
             if side == 'compiler' and a not in arms: print('  (off the top and not in the dump: %s)' % a)
         asm = [x[0] for x in rs if x[5] and 'assume' in x[7].split()]
+        # (run eleven) the three classes of a closed arm, off the header of its built theorem
+        pcal = []; poth = []
+        for x in rs:
+            if not x[5] or not x[11]: continue
+            ps = premises(x[11]).get(x[0] + '.l2', []) + premises(x[11]).get(x[0] + '.l2k', [])
+            if any(c == 'callee' for c, _, _ in ps) or x[0] in asm: pcal.append(x[0])
+            elif any(c == 'other' for c, _, _ in ps): poth.append('%s (%s)' % (x[0], ' '.join(sorted(set(n for c, n, _ in ps if c == 'other')))))
         if side == 'compiler':
             wr = [x for x in rs if x[10] == 'yes']
             print('  COLUMN ONE, the generator WRITES a theorem (header read, molds known, model defined, traps have templates): %d'
                   '   (of them in the layer-two column of a table, i.e. written into a generated file: %d)' % (len(wr), sum(1 for x in wr if x[11])))
             print('  COLUMN TWO, the script CLOSES (built, standard axioms): %d   (taking hl1/hl2/hlib: %d; TAKING THE LINK OF A CALLEE AS A HYPOTHESIS, a named premise: %d%s)' % (
                 sum(1 for x in rs if x[5]), sum(1 for x in rs if x[5] and x[8]), len(asm), (' ' + ' '.join(asm)) if asm else ''))
+            nclosed = sum(1 for x in rs if x[5])
+            print('  COLUMN TWO IN THREE CLASSES, off the headers of the built theorems: PLAIN %d (hypotheses: the door fact, the mode, slots of the context that hold the pill\'s cores or a typed table); WITH A CALLEE\'S LINK as a hypothesis %d%s; WITH ANOTHER NAMED PREMISE, no callee\'s link %d%s'
+                  % (nclosed - len(pcal) - len(poth), len(pcal), (': ' + ' '.join(pcal)) if pcal else '', len(poth), (': ' + ', '.join(poth)) if poth else ''))
             if second:
                 print('  second statements of a row (`ARM@TAG` in a layer-two list: the same bell at another mold; NOT arms, in no count): %d, closed %d%s' % (
                     len(second), sum(1 for v in second.values() if v[1] and okbuild), ''.join(' ' + k for k in sorted(second))))
@@ -325,6 +395,14 @@ def main():
             print('  library arms asked for, with no standing link in l2gen (callers): ' + ', '.join('%s %d' % kv for kv in lm.most_common(12)))
             fm = collections.Counter(m for x in rs if x[9].startswith('fold ') for m in x[9].split()[1:])
             print('  folds under the gate key that stop an arm first (an entry with `fold=` is what is left; callers): ' + ', '.join('%s %d' % kv for kv in fm.most_common(12)))
+    if prem_out:
+        # every named hypothesis of every generated theorem of the tables of tables.txt (the arm's own context left out)
+        tabs = [l.split()[0] for l in open(os.path.join(l2gen.HERE, 'tables.txt'), encoding='utf8').read(400000).split('\n') if l.count('|') == 2 and not l.startswith('#')]
+        with open(prem_out, 'w', encoding='utf8') as f:
+            f.write('table\ttheorem\tclass\tname\ttext\n')
+            for tb in tabs:
+                for th, ps in sorted(premises(tb).items()):
+                    for c, n, x in ps: f.write('%s\t%s\t%s\t%s\t%s\n' % (tb, th, c, n, x[:600].replace('\t', ' ')))
     print('layer two, per arm (ms): ' + ', '.join('%s %s' % (x[0], x[6]) for x in rows if x[5]))
     print('the build: ' + ('exit 0' if okbuild else 'FAILED'))
 
