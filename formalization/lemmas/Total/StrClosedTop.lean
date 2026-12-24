@@ -9,7 +9,7 @@ import lemmas.Total.StrClosed
 
 **`fullTopS : WalkPreRest → WalkPreNRest → PokeLink → PokeOwed → Ska.Full`.**
 
-`PokeOwed` is a theorem: `Top.pokeOwed` (`lemmas/Link/State/FastCrash.lean`); the top is `Top.fullTopF`.
+`PokeOwed` is a theorem: `Top.pokeOwed` (`lemmas/Link/State/FastCrash.lean`); the top is `Top.fullTopV : PokeLink → Ska.Full` (`fullTopF` is its form with the two walk premises).
 -/
 
 namespace Formalization

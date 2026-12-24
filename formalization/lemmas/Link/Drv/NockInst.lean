@@ -69,13 +69,14 @@ theorem closingX_drv {R : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R}
     (hfm : func ∈ tapKeys scc)
     (hm : sccRunX sccFuelX L j c.sccs scc c.rest.inl func (cacheOf c) n = some (cm, log))
     (hkey : Treap.get c.sccs func = some scc)
-    {Q : CacheX → CacheX → Prop} (hQ : ∀ c, Q c c) {callsN outC lsN jhN : Noun}
+    {Q : CacheX → CacheX → Prop} (hQ : ∀ c, Q c c) {J : KX c.sccs → Prop} (hJ : J ⟨c, rfl⟩)
+    {callsN outC lsN jhN : Noun}
     (hDso : den st scc_of_hit_ctxK outC) (hDin : den st compile_scc_in_hit_ctxK outC)
     (hl2o : slot? 65535 outC = some layer2)
     (HBody : ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
-        func (NSccX Q lib (st.env «s6/compile-scc-in/$».row.f) lsN jhN outC c.sccs)
+        func J (NSccX Q lib (st.env «s6/compile-scc-in/$».row.f) lsN jhN outC c.sccs)
         (NLeafX Q lib (st.env «s6/comp/$/callee-compiled/$».row.f) (den st callee_compiled_ctxK) callsN outC lsN jhN
           c.sccs)) :
     ∃ (c' : CacheX) (m : FinMap Bell (Straight TM)), c'.sccs = c.sccs ∧ SccMapOf m scc c'.nary ∧
@@ -84,7 +85,7 @@ theorem closingX_drv {R : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R}
         minkR lib gul tr (C (st.env «s6/compile-scc-in/$».row.f)
           (C (C (FinMap.setNoun scc) (C lsN (C jhN (Frame.cacheNoun c)))) outC)) (st.env «s6/compile-scc-in/$».row.f) =
           some (Tone.zero (C (FinMap.toNoun Straight.toNoun m) (Frame.cacheNoun c'))) :=
-  closingX_nock hI hcov hin hS hscc hinl hw hd hfm hm hkey hQ (ccLink_drv lib) (soLink_drv lib) hDso hl2o
+  closingX_nock hI hcov hin hS hscc hinl hw hd hfm hm hkey hQ hJ (ccLink_drv lib) (soLink_drv lib) hDso hl2o
     (inHit_drv lib hDin hl2o lsN jhN) HBody
 
 end Formalization.Link

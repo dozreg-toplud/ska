@@ -467,16 +467,13 @@ refute it), **AND IT IS TO BE EMPTIED.**  It is no premise and no fact.  The fie
 scaffold, and only them (`vw := fun hT _ _ => hT.n ..`, `hT.f ..`); a paid construction ignores `hT`.  `hT` pays no other clause and closes
 no other goal.  The sweep is over when no proof names `VwTodo.n`, `VwTodo.f` or `VwTodo.g`: then the fields are deleted,
 the structure is `True`, and every proof builds unchanged.  Until then `VwTodo` occurs in no file outside
-`lemmas/RunS`, and the fields `view` / `psrc` of `lemmas/Total/WalkPreNRest.lean` stay owed. -/
+`lemmas/RunS`, and the fields `view` / `psrc` of `lemmas/Total/WalkPreNRest.lean` stay owed.
+
+**SINCE 2026-12-24 THE SWEEP IS OVER: THE STRUCTURE HAS NO FIELD** (it is `True`, its one value is `⟨⟩`).  The
+binders `hT : VwTodo` along the law are inert; `Total.walkPreNRest`, `Total.walkPreRest`
+(`lemmas/Total/WalkPreNRest.lean`) pass `⟨⟩`, and the top is `Top.fullTopV : PokeLink → Ska.Full`
+(`lemmas/Link/State/FastCrash.lean`).  The four fields were `n` (`VwN`), `f` (`VwF`), `g` (`VwG`) and `s`
+(`SrcNS ∧ EntFar`), each over all states. -/
 structure VwTodo : Prop where
-  n : ∀ (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS), VwN sa sb laz th nex
-  f : ∀ (sa sb : GenSf TM) (H : List Nat) (nex : NextL LS), VwF sa sb H nex
-  /-- the rider form of a half, or the form of a gate between two sides, not paid yet (since 2026-12-23 20:26) -/
-  g : ∀ (sa sb : GenSf TM) (Ea : List (LazyEnt LS)) (ta : Nat) (ga : List Nat) (Eb : List (LazyEnt LS)) (tb : Nat)
-    (gb : List Nat), VwG sa sb Ea ta ga Eb tb gb
-  /-- the new half of a `src` clause, (SRC-NS) and (ENT-FAR) behind, not paid yet (since 2026-12-23 23:00); it
-  pays nothing else -/
-  s : ∀ (G : BG) (s : GenSf TM) (t : Nat) (g : List Nat) (E : List (LazyEnt LS)),
-    SrcNS G s t g ∧ EntFar G s E t
 
 end Formalization.SkaModel.Total
