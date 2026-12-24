@@ -9,6 +9,7 @@ import lemmas.Compiler.SkaPokeTop
 import lemmas.Compiler.AnaRestSeek
 import lemmas.Compiler.AnaRestEnd
 import lemmas.Compiler.AnaRestTop
+import lemmas.Compiler.AnaRestPays
 
 /-! Track ANA, 2026-12-24: the roots of the repaired analysis half import beside the audited line's
 `Link/Drv/MemModel`, `Link/Sco/Whole` and the mold index `Link/Mold/All` (no clash of names). -/
@@ -21,3 +22,6 @@ import lemmas.Compiler.AnaRestTop
 #check @Formalization.Compiler.AnaR.loopLinkAt
 #check @Formalization.Compiler.AnaR.spRestPays_of_bake
 #check @Formalization.Compiler.AnaR.fullTop_of_bake
+#check @Formalization.Compiler.AnaR.spRestPays
+#check @Formalization.Compiler.AnaR.skaPokeL_paid
+#check @Formalization.Compiler.AnaR.fullTopF
