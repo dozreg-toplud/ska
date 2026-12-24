@@ -609,3 +609,55 @@
           '(erw [revRun_l2 lib rev])'],
     imports=['lemmas.Link.ModelEq.AliasGateLink', 'lemmas.Link.Mold.Op'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# `+switch-chains` (run seven), the 18 bells, inner ones first.  The model is the twin of
+# lemmas/Link/ModelEq/SwitchC.lean (`switchChainsC`; `switchChainsC_eq`: equal to the driver's pass under `Opt.NoLti`).
+# The gates pinned by `=/` stand on the subject of the gate of `+switch-chains` under the pushes before them:
+# `G = [battery blocks ctx]` (the library at 131071 of `ctx`), `[topo G]`, `[rev topo G]`, `[uses rev topo G]`, ..
+# EVERY bell under the gate knows the gate's battery (`{part:sgate}` with `hk_sgate`: the row of the gate itself
+# makes a layer one of 80,000 lines, which no build takes; see the report) and that `topo` begins with the
+# block 0 (`+bb-topo` returns it so): a variable `t0` with `fix={'t0': '0'}` in the templates of the pinned gates.
+# `put`: `|=([r=@uvre acc=(map @uvre @ud)] (~(put by acc) r +((~(gut by acc) r 0))))`, pinned inside `=/  uses`
+'s5/switch-chains/$/^0/$': dict(model='usePutC', call='usePutC acc r', extra=['usePutC', 'useCnt'],
+    trap=dict(of='s5/switch-chains/$', name='put', rec=False, res='(map @uvre @ud)',
+              vars=[('r', '@uvre'), ('acc', '(map @uvre @ud)'), ('t0', '@uwoo')], fix={'t0': '0'},
+              subj='C {fol} (C (C {r} {acc}) (C srev (C (C {t0} stt) (C {part:sgate} (C sblk {ctx})))))'),
+    imports=['lemmas.Link.ModelEq.SwitchC'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# the gate of the inner `+roll` over `body.b`: `|=([op=pole acc=_acc] (roll (get-regs op) put(acc acc)))`.  Its
+# context is the rep gate `[battery sample put rev topo G]`; `put` is pinned ABOVE the rep gate here (in
+# `+remove-empty-middle` it is built inside it), with the bunt `[0 0]` as its sample (`hk_spt`) and its own copy
+# of `[rev topo G]`
+'s5/switch-chains/$/^1/$/^0/$': dict(model='usesOpC', call='usesOpC acc op',
+    binders='(op : Pole) (acc : TreapMap Hoon.mugF Nat)',
+    trap=dict(of='s5/switch-chains/$', name='ops', rec=False, res='(map @uvre @ud)',
+              vars=[('op', 'pole'), ('acc', '(map @uvre @ud)'), ('t0', '@uwoo'), ('t1', '@uwoo')], fix={'t0': '0', 't1': '0'},
+              subj='C {fol} (C (C {op} {acc}) (C {row:s5/switch-chains/$/^1/$} (C ssmp (C (C {row:s5/switch-chains/$/^0/$} (C {part:spt} (C srev0 (C (C {t1} stt0) (C {part:sgate} (C sblk0 {ctx})))))) (C srev (C (C {t0} stt) (C {part:sgate} (C sblk {ctx}))))))))'),
+    pre=['have hspt : spt = C (A 0) (A 0) := by first | exact hk_spt | exact cast (by kernel_rfl) hk_spt', 'subst hspt',
+         'have h_gr : ∀ (y : Noun), den st get_regs_ctxK y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C op.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inl op)))) := fun y hy h2 gul tr => «s7/get-regs».l2 lib hy (Sum.inl op) h2 gul tr'],
+    alts=['(l2_rw (h_gr) (first | assumption | den_fit! | den_door! | l2_part | (simp [nock_exec, *]; done)))',
+          '(l2_rw (rollT_l2 lib A (fun s : TreapMap Hoon.mugF Nat => HoonMap.toNoun A s) (fun r a => usePutC a r)) '
+          '(first | rfl '
+          "| (intro p hp s gul tr; exact «s5/switch-chains/$/^0».l2 lib p s hl2 (by first | assumption | exact cast (by kernel_rfl) hk_sgate | den_fit!) _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl rfl gul tr) "
+          '| (simp [listNoun]; done)))'],
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.ModelEq.AliasLink'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# the gate of the `+rep:by` that builds `uses`: `|=([[o b] acc] ..)`: `+roll` of `put` over `par.b`, over the
+# registers of the terminator (`getRegsH` at `Sum.inr`: `~` at `%lti`), then `+roll` of the gate above over `body.b`
+'s5/switch-chains/$/^1/$': dict(model='usesBlockC', call='usesBlockC b acc', extra=['Blob.toNoun'],
+    binders='(o : Nat) (b : Blob) (acc : TreapMap Hoon.mugF Nat)',
+    trap=dict(of='s5/switch-chains/$', name='blk', rec=False, res='(map @uvre @ud)',
+              vars=[('o', '@uwoo'), ('b', 'blob'), ('acc', '(map @uvre @ud)'), ('t0', '@uwoo'), ('t1', '@uwoo')], fix={'t0': '0', 't1': '0'},
+              subj='C {fol} (C (C (C {o} {b}) {acc}) (C (C {row:s5/switch-chains/$/^0/$} (C {part:spt} (C srev0 (C (C {t1} stt0) (C {part:sgate} (C sblk0 {ctx})))))) (C srev (C (C {t0} stt) (C {part:sgate} (C sblk {ctx}))))))'),
+    pre=['have hspt : spt = C (A 0) (A 0) := by first | exact hk_spt | exact cast (by kernel_rfl) hk_spt', 'subst hspt',
+         'have h_gf : ∀ (y : Noun), den st get_regs_ctxK y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C b.fin.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inr b.fin)))) := fun y hy h2 gul tr => «s7/get-regs».l2 lib hy (Sum.inr b.fin) h2 gul tr'],
+    alts=['(l2_rw (h_gf) (first | assumption | den_fit! | den_door! | l2_part | (simp [nock_exec, *]; done)))',
+          '(l2_rw (rollT_l2 lib A (fun s : TreapMap Hoon.mugF Nat => HoonMap.toNoun A s) (fun r a => usePutC a r)) '
+          '(first | rfl '
+          "| (intro p hp s gul tr; exact «s5/switch-chains/$/^0».l2 lib p s hl2 (by first | assumption | exact cast (by kernel_rfl) hk_sgate | den_fit!) _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl rfl gul tr) "
+          '| (simp [listNoun]; done)))',
+          '(l2_rw (rollT_l2 lib Pole.toNoun (fun s : TreapMap Hoon.mugF Nat => HoonMap.toNoun A s) (fun op a => usesOpC a op)) '
+          '(first | rfl '
+          "| (intro p hp s gul tr; exact «s5/switch-chains/$/^1/$/^0».l2 lib p s hl2 (by first | assumption | den_fit!) (by first | assumption | exact cast (by kernel_rfl) hk_sgate | den_fit!) _ _ _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl rfl rfl gul tr) "
+          '| (simp [listNoun]; done)))'],
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.ModelEq.AliasLink'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
