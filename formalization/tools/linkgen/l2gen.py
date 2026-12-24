@@ -1958,6 +1958,12 @@ def main():
                 alts.append('((l2_split_sym at he) <;> (try l2_norm [%s]))' % ex)
             else:
                 alts.append('(l2_split_sym at he)' if trap and not trap.get('rec', True) and (door or sp.get('partial')) else 'l2_split_if')
+            if sp.get('hsplit'):
+                # (run eleven) the key `hsplit`: a `match` of the model on a computed value that is no call of an arm
+                # with a link by hypothesis (`match fromL ax laz with | some laz => .. | none => fun _ => none`): the
+                # hypothesis that holds it is split (`True`: `l2_hsplit` of lemmas/Link/L2Base.lean; or the name of a
+                # tactic, `l2_hmatchS` of lemmas/Link/GrowSf.lean), the branch that did not return is closed
+                alts.append('(%s <;> (try contradiction) <;> (try l2_norm [%s]))' % ('l2_hsplit' if sp['hsplit'] is True else sp['hsplit'], ex))
             # THE HYPOTHESIS ROUND (run ten), LAST: where no step above moves a goal that still holds a run, the model's
             # hypotheses are opened once more (after a split inside the loop they are not in the form a callee's step
             # reads) and the mode facts of the new states are derived; `norm=False` in an entry leaves it out
@@ -1965,6 +1971,11 @@ def main():
                 alts.append('(l2_stuck [%s]%s)' % (ex, (' <;> (try l2_drops)' + (' <;> (try l2_dropsS)' if sf else '')) if door else ''))
             steps[i:i] =['  l2_rounds %d (any_goals (first | %s))' % (sp.get('rounds', 40), ' | '.join(alts))]
         out += [x for x in steps if x is not None]
+        if sp.get('dendoor'):
+            # (run eleven) the key `dendoor`: the tactic that fits a callee's context at a NEW state, in this entry's
+            # own proof, in place of `den_door` (`den_doorS` of lemmas/Link/GrowSf.lean: a state with new soft tables)
+            for k_ in range(body_from, len(out)):
+                out[k_] = re.sub(r'\bden_door(!?)(?![\w])', lambda m_: sp['dendoor'] + m_.group(1), out[k_])
         if sp.get('cases') and trap and cache is not None:
             # (run eleven) THE TRAP FROM ITS PER-CONSTRUCTOR STATEMENTS
             co_ = sp.get('casesof', dict(var='nomm', rest='goal region sup'))
