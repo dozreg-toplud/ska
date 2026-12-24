@@ -1,6 +1,7 @@
 import lemmas.Link.Mold.SoftSplit
 import lemmas.Link.Mold.Soft
 import lemmas.Hoon.LibSpin
+import lemmas.Link.ModelEq.JabLink
 
 /-!
 # `+soft-from` (helper k22)
@@ -82,6 +83,41 @@ instance keepsDropS_softFromEntH (axe : Nat) (e : LazyEnt S) : KeepsDropS (softF
     · simp only [Option.some.injEq] at h; subst h; rfl
     · refine @drop_ofS Map _ _ ?_ _ _ h
       keeps_dropS⟩
+
+/-- `+soft-sane` on the map alone (`softSaneV` at a state with this `sofp`). -/
+def softLookAt (sofp : Map SoftPart) (l : Nat) (sur : Sure S) : Option Bool :=
+  (HoonMap.get sofp l).bind fun p => softLook p sur.lok
+
+/-- What a run of the gate says: no part and the entry as it is, or the part, the assertion held, and the name made
+by `+soft-name` at the state without the old label, its prefix by the test `=(0 at.u.p)`. -/
+theorem softFromEntH_cases {axe : Nat} {e : LazyEnt S} {gg : Gen Map} {soft : Map SoftCall} {sofp : Map SoftPart}
+    {r : LazyEnt S × GenSf Map} (h : softFromEntH axe e ⟨gg, soft, sofp⟩ = some r) :
+    (HoonMap.get sofp e.o = Option.none ∧ r = (e, ⟨gg, soft, sofp⟩)) ∨
+    ∃ p, HoonMap.get sofp e.o = some p ∧ softLookAt sofp e.o e.sure = some true ∧
+      ((p.node = 0 ∧ ∃ n s2, softName ⟨p.o, p.node, 1⟩ ⟨gg, soft, HoonMap.del sofp e.o⟩ = some (n, s2)
+          ∧ r = ({ e with o := n }, s2)) ∨
+       (p.node ≠ 0 ∧ p.pre ≠ 0 ∧ ∃ n s2,
+          softName ⟨p.o, p.node, Hoon.pegF axe p.pre⟩ ⟨gg, soft, HoonMap.del sofp e.o⟩ = some (n, s2)
+          ∧ r = ({ e with o := n }, s2))) := by
+  unfold softFromEntH at h
+  rcases hg : HoonMap.get sofp e.o with _ | p <;> simp only [hg] at h
+  · simp only [Option.some.injEq] at h
+    exact Or.inl ⟨rfl, h.symm⟩
+  · refine Or.inr ⟨p, rfl, ?_⟩
+    rcases hl : softLook p e.sure.lok with _ | _ | _ <;> by_cases h0 : p.node = 0 <;> by_cases h1 : p.pre = 0 <;>
+      simp [softSane, softEnd, crashS, bind, StateT.bind, pure, StateT.pure, hg, hl, h0, h1, Option.bind_eq_some_iff] at h
+    all_goals (obtain ⟨n, s2, h2, rfl⟩ := h; simp [softLookAt, hg, hl, h0, h1, h2])
+
+/-- The test `=(~ sofp.gen)` of the arm: a map whose noun is `~` holds no key. -/
+theorem sofp_nil {m : TMk SoftPart} (h : HoonMap.toNoun softPartNoun m = A 0) (k : Nat) : HoonMap.get m k = Option.none := by
+  rcases hg : HoonMap.get m k with _ | v
+  · rfl
+  · obtain ⟨l, r, e⟩ := hoonMap_node softPartNoun m k v hg
+    rw [h] at e; simp [A, C] at e
+
+theorem hasSofp_nil {m : TMk SoftPart} (h : HoonMap.toNoun softPartNoun m = A 0) (L : List (LazyEnt S)) :
+    (L.any fun e => hasSofp m e.o) = false := by
+  simp [hasSofp, sofp_nil h]
 
 end Link
 end Formalization

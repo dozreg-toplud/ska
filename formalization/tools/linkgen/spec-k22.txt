@@ -57,3 +57,40 @@
     alts=['(l2_rw (h_sn) (first | assumption | rfl | den_door | den_door!))', '(l2_rw (h_ne) (first | assumption | den_fit! | den_door!))'],
     skip=['s6/comp/$/soft-name/$'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+soft-from` (Hoon 5333; model `softFrom`, read with the steps of the Hoon: lemmas/Link/Mold/SoftFrom.lean).
+# THE GATE OF ITS `+lien` (`|=(e=lazy-ent (~(has by sofp.gen) o.e))`): pure, it reads the state of the door from its
+# context `[<the arm's gate> sample door]`, spelled by `hg` (as k14's `+soft-sane`)
+'s6/comp/$/soft-from/$/^0/$': dict(model='hasSofp', call='hasSofp sf.sofp e.o', partial=False, imports=['lemmas.Link.Mold.SoftFrom'],
+    extra=['genSfNoun_mk', 'softFrame', 'genNoun_fold', 'hasSofp', 'lazyEntNoun_mk'],
+    trap=dict(of='s6/comp/$/soft-from/$', name='has', rec=False, res='?', vars=[('e', 'lazy-ent')],
+              subj='C {fol} (C {e} (C {row:s6/comp/$/soft-from/$} (C sam {ctx})))'),
+    pre=['subst hg', 'obtain ⟨⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩, soft, sofp⟩ := sf'],
+    hyps=['{bat pay cache sofs : Noun}', '{sf : GenSf (TreapMap Hoon.mugF)}', '(hg : ctx = C bat (C (genSfNoun sf cache sofs) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# THE GATE OF ITS `+spin` (`|=  [e=lazy-ent gen-acc=_gen]`, `=.  gen  gen-acc`); `h0` is `+peg`'s own assertion
+'s6/comp/$/soft-from/$/^1/$': dict(door=True, model='softFromEntH', call='softFromEntH axe e', imports=['lemmas.Link.Mold.SoftFrom'],
+    extra=['lazyEntNoun_mk', 'sureNoun_eq', 'flag', 'softEnd', 'unitNoun_l2_none', 'unitNoun_l2_some', 'softPartNoun_mk'],
+    disch='first | assumption | omega',
+    # `h_ss`: the assertion's call at the state of `gen-acc`; then the cases of the model, before the run
+    pre=['have hs0 : sofs = A 0 := by have h := den_from (y := sofs) (k := K.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [den] using h', 'subst hs0',
+         "have h_ss : ∀ (l : Nat) (sur : Sure S) (b : Bool) (x : Noun), softLookAt sofp l sur = some b → x = C (A l) (C (needNoun sur.ned) (HoonSet.toNoun sur.lok)) → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/soft-sane/$} (C x (C bat (C (genNoun gg (C cache (C (HoonMap.toNoun softCallNoun soft) (C (HoonMap.toNoun softPartNoun sofp) (A 0))))) pay)))) {row:s6/comp/$/soft-sane/$} = some (Tone.zero (flag b)) := by intro l sur b x h hx gul tr; subst hx; exact «s6/comp/$/soft-sane».l2 lib (by den_door!) bat pay cache (A 0) ⟨gg, soft, sofp⟩ l sur rfl hl2 hl1 b h gul tr",
+         "have h_se : ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/soft-end/$} (C (A e.o) (C bat (C (genNoun gg (C cache (C (HoonMap.toNoun softCallNoun soft) (C (HoonMap.toNoun softPartNoun sofp) (A 0))))) pay)))) {row:s6/comp/$/soft-end/$} = some (Tone.zero (genNoun gg (C cache (C (HoonMap.toNoun softCallNoun soft) (C (HoonMap.toNoun softPartNoun (HoonMap.del sofp e.o)) (A 0)))))) := fun gul tr => «s6/comp/$/soft-end».call lib (by den_door!) hrun hl2 (r := ((), ⟨gg, soft, HoonMap.del sofp e.o⟩)) rfl rfl gul tr",
+         'rcases softFromEntH_cases (axe := axe) (e := e) (gg := gg) (soft := soft) (sofp := sofp) he with ⟨hget, rfl⟩ | ⟨p, hget, hls, hq⟩',
+         'rotate_left',
+         'clear he; obtain ⟨po, pn, pp⟩ := p; rcases hq with ⟨hn, n, s2, hnm, rfl⟩ | ⟨hn, hp, n, s2, hnm, rfl⟩ <;> simp only at hn',
+         'all_goals (try (rcases pn with _ | pn <;> (first | exact absurd rfl hn | skip)))'],
+    trap=dict(of='s6/comp/$/soft-from/$', name='ent', rec=False, res='lazy-ent', vars=[('e', 'lazy-ent'), ('axe', '@')],
+              subj='C {fol} (C (C {e} {gen}) (C {row:s6/comp/$/soft-from/$} (C (C {axe} lz) {door0})))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h0 : axe ≠ 0)']),
+# THE ARM: the three tests of the Hoon split before the run (`=(~ ents.laz)`, `=(~ sofp.gen)`, the `+lien`), then the
+# two folds by hand (the gates' links take their contexts by `refine`)
+'s6/comp/$/soft-from/$': dict(door=True, model='softFrom', recursive=False, imports=['lemmas.Link.Mold.SoftFrom', 'lemmas.Link.Mold.PoleList'],
+    extra=['nil_eq_listNoun_any', 'listNoun_eq_nil_any', 'flag'],
+    open=('intro r he gul tr; rw [softFrom_eqH] at he; by_cases h1 : laz.ents = [] <;> simp only [h1, ↓reduceIte] at he <;> '
+          '(try (by_cases h3 : HoonMap.toNoun softPartNoun g.sofp = A 0 <;> '
+          '(first | simp only [hasSofp_nil h3, ↓reduceIte] at he | (have h4 : ¬ A 0 = HoonMap.toNoun softPartNoun g.sofp := (fun e => h3 e.symm); '
+          'rcases h2 : (laz.ents.any fun e => hasSofp g.sofp e.o) with _ | _ <;> simp only [h2, Bool.true_eq_false, ↓reduceIte] at he))))'),
+    pre=['have hs0 : sofs = A 0 := by have h := den_from (y := sofs) (k := K.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [den] using h', 'subst hs0'],
+    alts=['(l2_rw («s7/lazy-ent».l2 lib) (first | rfl | den_fit!))',
+          "(l2_rw (lien_l2 lib (pn := fun (p : LazyEnt S) => (lazyEntNoun p)) (p := fun (p : LazyEnt S) => hasSofp g_sofp p.o)) (first | assumption | rfl | (intro p hp gul tr; refine «s6/comp/$/soft-from/$/^0».l2 lib p (cache := cache) (sofs := A 0) (sf := ⟨⟨g_re, g_bo, g_id, false, g_blocks, g_tags, g_cond⟩, g_soft, g_sofp⟩) rfl hl2 _ ?_ rfl gul tr; (first | den_fit! | den_door!))))",
+          "(l2_rw (spin_l2 lib (pn := fun (p : LazyEnt S) => (lazyEntNoun p)) (pb := fun (p : LazyEnt S) => (lazyEntNoun p)) (toN := fun (s : GenSf (TreapMap Hoon.mugF)) => genSfNoun s cache (A 0)) (gf := fun (p : LazyEnt S) (s : GenSf (TreapMap Hoon.mugF)) => softFromEntH axe p s) (I := fun s => (s.g).drop = false)) (first | assumption | rfl | trivial | (intro p s r hi h; exact (drop_ofS (m := softFromEntH axe p) h).trans hi) | (intro p hp s r hi h gul tr; refine «s6/comp/$/soft-from/$/^1».l2 lib (g0 := ⟨_, _, _⟩) p axe hl2 hl1 h0 s.g s.soft s.sofp r _ _ ?_ hi h rfl rfl gul tr; den_door)))"],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h0 : axe ≠ 0)']),
