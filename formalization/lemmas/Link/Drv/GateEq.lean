@@ -3,6 +3,7 @@ import lemmas.Link.Fast.OptL
 import lemmas.Link.Drv.NaryInst
 import lemmas.Link.Drv.MonoInst
 import lemmas.Link.Drv.BodyPill
+import lemmas.Link.Drv.MemT3
 import lemmas.Link.Drv.ManyParts
 import lemmas.Link.Drv.ManySw
 import lemmas.Link.Drv.ManyFin
@@ -333,7 +334,7 @@ theorem nary_sides {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b
 
 /-- **(OPEN) The parts of `BodyLink` at the call of `+compile-scc` that are not paid**, at the state `s` after
 `+scc-of` returned the class `scc` and wrote `sccs`, at the root `func`, under the cache `U` of the closing
-induction: the callee links T2 (the gate of `+run`, owner PIL), T3 (`+coerce-lazy`), T4 (`+soft-done`), T5
+induction: the callee links T2 (the gate of `+run`, owner PIL), T4 (`+soft-done`), T5
 (`+to-straight`) at the door of `member` of every class that the root reaches; the text `HRS` of the gate of
 `+run-shape` at the door of `member` of every such class (`rs`, `ShapeGate.lean`; owner helper k30).  The
 fact of the state that every value of `call.cole.jets` is the noun of a ring (`ColeRing` of
@@ -345,7 +346,9 @@ and the step of the roll of a sweep from `rs` (`manyMay_drv`, `ManyParts.lean`; 
 step of the roll of `final &` from T2 to T5 and that antecedent (`manyFin_drv`, `ManyFin.lean`, track DRF:
 `+coerce-soft` copies the ring of the bell into `%jsf`, the premise `h_ring` of its row).  The same antecedent
 pays `SoftRing` of the gen that (T4) is asked at (run nine: `HT4P` takes `SoftRing g`; `bodyLink_drv` and
-`manyFin_drv` get `hR`, and the member step supplies it by the walk `SR.runLCS2_softQ`). -/
+`manyFin_drv` get `hR`, and the member step supplies it by the walk `SR.runLCS2_softQ`).  The callee link T3
+(`+coerce-lazy`) is NOT a part since run nine: `ht3_drv` (`MemT3.lean`) proves `HT3P` at every class and every
+state from the row `Gen.CoerceLazy` (the field `t3` is deleted; `naryBodyL_of` calls the theorem). -/
 structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMap Bell Unit)) (pend : Noun)
     (func : Bell) (U : Drv.Cache) : Prop where
   t2 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc →
@@ -353,8 +356,6 @@ structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMa
     HT2 (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (ordX sccFuelX s.long s.jets sccs scc) x
       (FinMap.setNoun sc) (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
       (A 0) (mapN mN) b.toNoun ml run V
-  t3 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc → HT3P (FinMap.setNoun sc)
-    (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
   t4 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc → HT4P (FinMap.setNoun sc)
     (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
   t5 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc → HT5P (FinMap.setNoun sc)
@@ -414,12 +415,13 @@ theorem naryBodyL_of (HP : NaryPartsL) : NaryBodyL := by
   obtain ⟨hS', hscc, hkey, hfc⟩ := nary_sides hN hq hg hu hs0 hh
   have P := HP s hW hN hR b q hq pend func hh hg u hu s0 hs0 U hU hle
   rw [Gen.Drv.compile_scc_in_hit_fol]
-  exact bodyLink_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hR P.t2 P.t3 P.t4 P.t5
+  exact bodyLink_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hR P.t2
+    (fun x sc _ _ => ht3_drv _ _) P.t4 P.t5
     (fun x sc hx hsc hmem hS1 hal => manySteps_of
       (manyMay_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.rs x sc hx hsc))
       (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.rs x sc hx hsc))
       (manyFin_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.t2 x sc hx hsc)
-        (P.t3 x sc hx hsc) (P.t4 x sc hx hsc) (P.t5 x sc hx hsc) hR))
+        (ht3_drv _ _) (P.t4 x sc hx hsc) (P.t5 x sc hx hsc) hR))
 
 /-! ## The top -/
 

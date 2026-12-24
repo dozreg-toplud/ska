@@ -751,6 +751,25 @@ def spec_of(arm, bells=()):
     `arm` may be one bell of several, `NAME#k` (see `bell_base`): the entry and the header are those of NAME."""
     row_ = arm; arm = bell_base(arm)
     sp = dict(SPEC[row_] if row_ in SPEC else SPEC.get(arm, {}))
+    if 'like' in sp:
+        # (track PIL, run eleven) A STATEMENT LIKE ANOTHER ENTRY's: that entry, this one's keys over it
+        base = spec_of(sp['like'], bells); own = sp; sp = {k_: v_ for k_, v_ in base.items() if k_ not in ('cases', 'script')}
+        for k_, v_ in own.items():
+            if k_ in ('trap', 'cache') and isinstance(v_, dict) and isinstance(sp.get(k_), dict): sp[k_] = dict(sp[k_], **v_)
+            else: sp[k_] = v_
+        # the texts of the general statement, for the induction hypotheses (`ih`)
+        sp['_gen'] = dict(call=base.get('call'), grow=(base.get('cache') or {}).get('grow'),
+                          binders=list((base.get('cache') or {}).get('binders', [])), fix=dict((base.get('trap') or {}).get('fix', {})))
+        for v_, tx_ in sp.get('at', {}).items():
+            sb_ = lambda s: re.sub(r"(?<![\w.'])%s(?![\w'])" % re.escape(v_), lambda m: tx_, s)
+            if 'call' in sp: sp['call'] = sb_(sp['call'])
+            if isinstance(sp.get('cache'), dict):
+                c_ = dict(sp['cache'])
+                if c_.get('grow'): c_['grow'] = sb_(c_['grow'])
+                if c_.get('binders'): c_['binders'] = [sb_(x) for x in c_['binders']]
+                sp['cache'] = c_
+            if isinstance(sp.get('trap'), dict):
+                sp['trap'] = dict(sp['trap'], fix=dict(sp['trap'].get('fix', {}), **{v_: tx_}))
     if arm.endswith('/^0/$') and 'subj' not in sp.get('trap', {}):
         d = derive_trap(arm)
         if d:
@@ -1398,6 +1417,9 @@ def main():
             # table had such a trap before (its file did not parse).
             if short.startswith('^'):
                 short = [c for c in trap['of'].split('/') if c != '$' and not c.startswith('^')][-1] + '-' + short[1:]
+            # (run eleven) a second statement of a trap's row made by `like` (a case of the trap): its own names
+            # (a `@TAG` entry that is the only statement of its trap keeps the trap's names: three committed tables)
+            if '@' in name and sp.get('like'): short += '@' + name.split('@')[-1]
             args, res = list(trap['vars']), ('gen', trap['res'])
             tsub = parse_subj(trap['subj'])
             dpath = subj_path(tsub, ('{door}', '{door0}', '{ctx}'))
@@ -1609,6 +1631,23 @@ def main():
                 if not x.startswith('{') and x not in nouns: nouns.append(x)
             subj = subj_text(tsub, leaf)
             dctx0 = special['{door0}'] if stale else ctx
+            if sp.get('ih') and cache is not None and sp.get('_gen'):
+                # (run eleven) THE INDUCTION HYPOTHESES OF A TRAP PROVED ONE CONSTRUCTOR AT A TIME: the statement of the
+                # general trap (`like`) at a part of the constructor, in the text of the final-cache trap below
+                G_ = sp['_gen']; ihd = sp['ih']
+                gargs_ = [(G_['fix'].get(a, a), mo) for a, mo in trap['vars']]
+                for x_ in ihd['vars']:
+                    sb_ = lambda s, x_=x_: re.sub(r"(?<![\w.'])%s(?![\w'])" % re.escape(ihd.get('of', 'nomm')), lambda m: x_, s)
+                    prem_ = []
+                    for h_ in G_['binders']:
+                        m_ = re.match(r'\((\w+) : (.*)\)$', h_, re.S)
+                        if m_ and m_.group(1) in ihd.get('hyps', []): prem_.append('(%s) → ' % sb_(m_.group(2)))
+                    eqs_ = ' → '.join('%s = %s' % (x, sb_(ty[1].format(a))) for x, (a, _), ty in zip(xs, gargs_, tys))
+                    conj_ = 'Grow %s %s (E c\') (B asks c\') rs' % (sb_(G_['grow']), gst)
+                    ih_ = ("(ih_%s : ∀ %s, ∀ (g : %s) (c : CacheX) (rs : (%s) × %s) (%s : Noun), den st %s_ctxK %s → g.drop = false → P c → %s %s = some rs → %s → %s"
+                           "∀ (gul : Noun) (tr : Trace) (Q : Option Tone → Prop), (∀ c' asks, R c asks c' → P c' → (%s) → Q (some (Tone.zero (C %s (genNoun rs.2 %s))))) → Q (minkR lib gul tr (%s) fol%d))"
+                           % (x_, ihd['binders'], Gty, rty[0], Gty, ' '.join(xs), t, ctx, sb_(G_['call']), gst, eqs_, ''.join(prem_), conj_, rty[1].format('rs.1'), CACHE_FR % "c'", subj, j))
+                    sp = dict(sp, hyps=sp.get('hyps', []) + [ih_])
             if not door:
                 # A TRAP OUTSIDE THE DOOR (a pure arm's loop; the model may be a loop with fuel): no state
                 out += ['l2_timed "%s" in' % arm,
@@ -1668,6 +1707,7 @@ def main():
                     % (short, ' '.join(a for a, _ in args), model),
                     'theorem %s (lib : Lib) %s (hctx : den st %s_ctxK %s) %s%s :' % (thm, (CACHE_BINDERS if cache is not None else DOOR_BINDERS) if door else '{ctx : Noun}', t, ctx, binders, ''.join(' ' + h for h in (DOOR_HYPS if door else []) + sp.get('hyps', []))),
                     '    ' + concl + ' := by']
+        body_from = len(out)      # (run eleven) where the proof body starts: `script` of the entry replaces it
         # the facts about the callees: tactic lines; in a trap they stand after the induction (they read `hctx`)
         pre = [rowfol(x) for x in sp.get('pre', [])]      # `{row:ARM}` in a `pre` line: the formula of that row (run nine)
         facts = []
@@ -1698,9 +1738,15 @@ def main():
                     + ['  | (' + old[0]] + ['     ' + l for l in old[1:-1]] + ['     ' + old[-1] + '))'])
         kontuse = []
         for di_, (cj, hn, lines_, ds, nargs) in enumerate(done):
+            # (run eleven) the marks `/*HK<*/` .. `/*HK>*/` around the block of a callee's `hk_NAME` premise: `hkfit=True` of THIS
+            # entry closes that premise by evaluation (`den_fit!`); else the marks go and the text is the old one
+            if isinstance(nargs, str) and '/*HK<*/' in nargs:
+                nargs = re.sub(r'/\*HK<\*/.*?/\*HK>\*/', '(by den_fit!)', nargs) if sp.get('hkfit') else nargs.replace('/*HK<*/', '').replace('/*HK>*/', '')
             if cj not in callees: continue
             # a statement of the file that this arm must not use (`skip` of its entry: the other statement of a row)
             if owner[di_] in sp.get('skip', []): continue
+            # (run eleven) `use` of the entry: only these callees of the file get their fact stated
+            if sp.get('use') is not None and owner[di_] not in sp['use']: continue
             if ds == 'kont':
                 # a callee in the final-cache form: its `.l2k`, for a caller in the form (no other caller can use it)
                 if cache is not None: kontuse.append(nargs)
@@ -1756,7 +1802,7 @@ def main():
                 if rec:
                     out += ['  fun_induction %s <;> intro g c rs %s hctx hrun hP he %s gul tr Q hk <;> subst %s' % (call0, ' '.join(xs), ' '.join(hx), ' '.join(hx))]
                 else:
-                    out += ['  intro g c rs %s hctx hrun hP he %s gul tr Q hk; subst %s; unfold %s at he' % (' '.join(xs), ' '.join(hx), ' '.join(hx), model)]
+                    out += ['  intro g c rs %s hctx hrun hP he %s gul tr Q hk; subst %s; unfold %s at he%s' % (' '.join(xs), ' '.join(hx), ' '.join(hx), model, '; ' + sp['open'] if sp.get('open') else '')]
                 out += ['  all_goals l2_box']
             elif rec:
                 out += ['  fun_induction %s <;> intro g rs %s hctx hrun he %s gul tr <;> subst %s' % (call0, ' '.join(xs), ' '.join(hx), ' '.join(hx))]
@@ -1911,7 +1957,7 @@ def main():
                     # shows the binds of the branch (the model's equation), `mono`: the monotony theorems of the
                     # front parts that read the environment (a recursive call: the model's own)
                     mono_ = 'first | (exact fun _ _ _ => Formalization.SkaModel.Total.SLe.refl _)' + ''.join(' | (exact %s)' % x for x in cache.get('mono', []))
-                    alts.append('(l2_kend; %sl2_grow (%s) (%s))' % ('(%s); ' % cache['unfold'] if cache.get('unfold') else '', cache.get('laws', 'L'), mono_))
+                    alts.append('(l2_kend; %s%s (%s) (%s))' % ('(%s); ' % cache['unfold'] if cache.get('unfold') else '', cache.get('growtac', 'l2_grow'), cache.get('laws', 'L'), mono_))
                 else:
                     alts.append("(l2_at_end; (first | (refine hk' _ _ _ hRc (by assumption) %s ?_) | (refine hk' _ _ _ (%s _) hP %s ?_)))" % (ask, cache.get('nil', 'hR0'), ask))
             for hn, nargs in rwfacts:
@@ -1932,6 +1978,12 @@ def main():
                 alts.append('((l2_split_sym at he) <;> (try l2_norm [%s]))' % ex)
             else:
                 alts.append('(l2_split_sym at he)' if trap and not trap.get('rec', True) and (door or sp.get('partial')) else 'l2_split_if')
+            if sp.get('hsplit'):
+                # (run eleven) the key `hsplit`: a `match` of the model on a computed value that is no call of an arm
+                # with a link by hypothesis (`match fromL ax laz with | some laz => .. | none => fun _ => none`): the
+                # hypothesis that holds it is split (`True`: `l2_hsplit` of lemmas/Link/L2Base.lean; or the name of a
+                # tactic, `l2_hmatchS` of lemmas/Link/GrowSf.lean), the branch that did not return is closed
+                alts.append('(%s <;> (try contradiction) <;> (try l2_norm [%s]))' % ('l2_hsplit' if sp['hsplit'] is True else sp['hsplit'], ex))
             # THE HYPOTHESIS ROUND (run ten), LAST: where no step above moves a goal that still holds a run, the model's
             # hypotheses are opened once more (after a split inside the loop they are not in the form a callee's step
             # reads) and the mode facts of the new states are derived; `norm=False` in an entry leaves it out
@@ -1939,6 +1991,34 @@ def main():
                 alts.append('(l2_stuck [%s]%s)' % (ex, (' <;> (try l2_drops)' + (' <;> (try l2_dropsS)' if sf else '')) if door else ''))
             steps[i:i] =['  l2_rounds %d (any_goals (first | %s))' % (sp.get('rounds', 40), ' | '.join(alts))]
         out += [x for x in steps if x is not None]
+        if sp.get('dendoor'):
+            # (run eleven) the key `dendoor`: the tactic that fits a callee's context at a NEW state, in this entry's
+            # own proof, in place of `den_door` (`den_doorS` of lemmas/Link/GrowSf.lean: a state with new soft tables)
+            for k_ in range(body_from, len(out)):
+                out[k_] = re.sub(r'\bden_door(!?)(?![\w])', lambda m_: sp['dendoor'] + m_.group(1), out[k_])
+        if sp.get('cases') and trap and cache is not None:
+            # (run eleven) THE TRAP FROM ITS PER-CONSTRUCTOR STATEMENTS
+            co_ = sp.get('casesof', dict(var='nomm', rest='goal region sup'))
+            del out[body_from:]
+            out += ['  induction %s generalizing %s with' % (co_['var'], co_['rest'])]
+            nx_ = len(xs)
+            for tag_, fields_, nf_ in sp['cases']:
+                csp = spec_of('%s@%s' % (arm, tag_), arms)
+                cc_ = csp.get('cache') or {}
+                names_ = binder_names(csp.get('binders', '')) + [x for h in csp.get('hyps', []) + cc_.get('rel', CACHE_REL) + cc_.get('binders', []) + csp.get('assume', []) for x in binder_names(h)]
+                ihd_ = csp.get('ih') or {}
+                np_ = len(ihd_.get('hyps', []))
+                lam_ = ['x%d' % k for k in range(nx_)] + ['h1', 'h2', 'h3', 'h4'] + ['y%d' % k for k in range(nx_)]
+                pr_ = ['p%d' % k for k in range(np_)]
+                ihs_ = ' '.join('(ih_%s := fun %s g_ so_ sp_ c_ rs_ %s %s => ihx_%s %s %s g_ so_ sp_ c_ rs_ %s)'
+                                % (x, co_['rest'], ' '.join(lam_), ' '.join(pr_), x, co_['rest'], ' '.join(pr_), ' '.join(lam_)) for x in ihd_.get('vars', []))
+                out += ['  | %s %s %s => exact «%s@%s».l2k lib %s %s' % (tag_, fields_, ' '.join('ihx_' + x for x in nf_.split()), name, tag_,
+                                                                   ' '.join('(%s := %s)' % (n_, n_) for n_ in names_), ihs_)]
+            out += ['']
+        if sp.get('script'):
+            # (run eleven) THE ENTRY WRITES ITS PROOF BODY ITSELF
+            del out[body_from:]
+            out += ['  ' + rowfol(l) for l in sp['script']] + ['']
         if jc != j and not door:
             out += ['set_option linter.defProp false in', '/-- `%s` at the name of the first row with its formula (`fol%d`): what a caller\'s goal holds. -/' % (thm, jc),
                     'noncomputable def %sc := fol%d_canon ▸ @%s' % (thm, j, thm), '']
@@ -1964,7 +2044,7 @@ def main():
             # `_` per binder (with one per variable the step did not elaborate, and the caller stopped silently at the
             # call of the trap); the nouns `x_` are one per variable, fixed or not
             use = '%s lib %s %s %s %s (by den_door) (by first | rfl | assumption) (by assumption) %s' % (
-                thm, ' '.join('_' for _ in range(nlive)), ' '.join('(by first | assumption | (simp [nock_exec, *]; done)%s)' % (' | (%s)' % sp['disch'] if sp.get('disch') else '') for _ in hy),
+                thm, ' '.join('_' for _ in range(nlive)), ' '.join((lambda b_: '/*HK<*/' + b_ + '/*HK>*/' if re.match(r'\(hk_', h_) else b_)('(by first | assumption | (simp [nock_exec, *]; done)%s)' % (' | (%s)' % sp['disch'] if sp.get('disch') else '')) for h_ in hy),
                 '_ _ _ _' if sf3 else '_ _', ' '.join('_' for _ in args), ' '.join('(by first | rfl | (simp [%s]; done))' % ', '.join(encs + ['genNoun_fold', 'blob_fold']) for _ in args))
             if rm: use = use.replace('(by den_door) (by first | rfl | assumption) ', '(by den_door) ', 1).replace('genNoun_fold, blob_fold', 'rmNoun_fold')
             done.append((j, thm, [], 'door', use))
