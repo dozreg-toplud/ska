@@ -98,6 +98,12 @@ theorem lazyNoun_bunt (ents : List (LazyEnt S)) :
     C (C (C (A 1701736302) (A 0)) (A 0)) (listNoun lazyEntNoun ents) = lazyNoun (⟨Sure.bunt, ents⟩ : Lazy S) := by
   simp [lazyNoun_mk, sureNoun, Sure.bunt, needNoun, Tag.none, HoonSet.toNoun_empty]
 
+/-- `lazyNoun_bunt` where the outer cell stands as `Noun.cell` (a rewrite finds its pattern by the head symbol, and
+`C` is an abbreviation of it). -/
+theorem lazyNoun_buntC (ents : List (LazyEnt S)) :
+    Noun.cell (C (C (A 1701736302) (A 0)) (A 0)) (listNoun lazyEntNoun ents) = lazyNoun (⟨Sure.bunt, ents⟩ : Lazy S) :=
+  lazyNoun_bunt ents
+
 end Link
 end Formalization
 
@@ -105,3 +111,4 @@ end Formalization
 #print axioms Formalization.Link.softOkEnt_eqV
 #print axioms Formalization.Link.lazySoftOk_eqV
 #print axioms Formalization.Link.lazyNoun_bunt
+#print axioms Formalization.Link.lazyNoun_buntC
