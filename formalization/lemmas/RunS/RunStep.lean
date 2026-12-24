@@ -128,7 +128,7 @@ theorem GOK.bare {g : Gen TM} (h : GOK g) : StOK (⟨g, HoonMap.empty, HoonMap.e
     fun he => by rw [e2] at he; cases he
   exact ⟨hs.nodrop, hs.lab, ⟨rank, hr, fun o e he => n1 he⟩, hs.defs, hs.cond, hs.uses, fun l p hp => n2 hp,
     hs.tagl, SoftDom.ofNone e1 e2, ⟨fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun l p hp => n2 hp,
-      fun o e he => n1 he⟩⟩
+      fun o e he => n1 he⟩, hs.zero⟩
 
 /-! ### (DEFS) of the raw blocks, since 2026-12-17 -/
 
@@ -388,7 +388,8 @@ theorem step_proxy (g : Gen TM) (hok : GOK g) (r : Nat) (hr : r < g.re) (tag : L
       fun o b hb x hx => Nat.lt_succ_of_lt (hs.uses o b hb x hx), hs.sofp, hs.tagl,
       hs.dom.same (Nat.le_refl _) rfl rfl rfl rfl hs.soft.regs (fun x hx hn => by
         show HoonMap.get (HoonMap.put s.g.cond s.g.re (r, tag)) x = none
-        rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hx)]; exact hn), hs.soft.mono rfl rfl (Nat.le_refl _) (Nat.le_succ _) (fun _ h => h) (fun _ _ h => h)⟩
+        rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hx)]; exact hn), hs.soft.mono rfl rfl (Nat.le_refl _) (Nat.le_succ _) (fun _ h => h) (fun _ _ h => h),
+      hs.zero⟩
     intro k e hk
     have hk' : HoonMap.get (HoonMap.put s.g.cond s.g.re (r, tag)) k = some e := hk
     rw [HoonMap.get_put] at hk'

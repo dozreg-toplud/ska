@@ -37,7 +37,9 @@ the link scripts (entries of `spec-d.txt`: the bells `s6/compile-scc-in/$` and i
 ## The invariants (`c` the cache at the entry, `c1` the Nock's cache now)
 
 * `I0X c1`: `c1 = c`.
-* `IFX keep pre (ml, strs, run) c1`: `MlNX`, the keys of `strs` are `pre`, `SureNX`, `InlI` at the members
+* `IFX keep pre (ml, strs, run) c1`: `MlNX`, the keys of `strs` are `pre`, at `keep` `|` the keys of `ml` are in
+  `pre` too (the final pass of a class alone starts from the empty `map-local`, so a member not yet done has no
+  entry: `member` takes the branch of 3616 with no previous shape), `SureNX`, `InlI` at the members
   entered (`pre`; with `keep` also the DFS order, which the sweeps entered), and `RollAt` of the gate of `final`
   over the class with the accumulator `[m cache(c1)]`, behind which `finK` writes the map into `nary.cache`.
 * `IMX pre (ml, run) c1`: the same in the `%may` roll over the DFS order (`strs` empty), behind which `mayK`
@@ -156,14 +158,15 @@ theorem stripS_sureSet (c : CacheX) {X : List Bell} {b : Bell} (hb : b ∈ X) (v
 
 /-- The text of `BodyLink` (`Root.lean`) at one bell `x`. -/
 def BodyOne {κ : Type} (co : κ → Drv.Cache) (T : Drv.Tab) (S : Bell → List Bell × List Bell) (c0 U : Drv.Cache)
-    (x : Bell) (NScc : κ → Bell → κ → Prop) (NLeaf : κ → Bell → NeedOrd → κ → Prop) : Prop :=
-  ∀ c, PX co T S c0 U x c →
+    (x : Bell) (J : κ → Prop) (NScc : κ → Bell → κ → Prop) (NLeaf : κ → Bell → NeedOrd → κ → Prop) : Prop :=
+  ∀ c, PX co T S c0 U x c → J c →
     (∀ a ∈ (S x).1, Drv.get (co c).sure a = Option.none) →
     ∀ (V : Drv.Cache) (fuel : Nat) (r : Drv.Tbl (Straight TM) × Drv.Tbl NeedOrd),
       sccE T fuel (S x).1 (S x).2 V = some r → CacheLe [] V U →
       (∀ k s, Drv.get V.nary k = some s → k ∈ asksOf T (S x)) →
       (∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) →
-      (∀ (σ : Type) (g : σ) (k : Bell) (nd : NeedOrd) (c1 : κ), PX co T S c0 U x c1 → needN V k = some nd →
+      (∀ (σ : Type) (g : σ) (k : Bell) (nd : NeedOrd) (c1 : κ), PX co T S c0 U x c1 → J c1 →
+        needN V k = some nd →
         ArmGrowK (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
           (fun C (s : σ) => (needN C k).map fun v => (v, s)) g c1 (nd, g)
           (fun c' => NLeaf c1 k nd c' ∧ ∀ a ∈ (S x).1, Drv.get (co c').sure a = Drv.get (co c1).sure a)) →
@@ -172,8 +175,9 @@ def BodyOne {κ : Type} (co : κ → Drv.Cache) (T : Drv.Tab) (S : Bell → List
         (fun c' => ∃ c'', NScc c x c'' ∧ Reads (co c'') (classEnd (viewX co S x c') r))
 
 theorem bodyLink_iff {κ : Type} (co : κ → Drv.Cache) (T : Drv.Tab) (S : Bell → List Bell × List Bell)
-    (c0 U : Drv.Cache) (b : Bell) (NScc : κ → Bell → κ → Prop) (NLeaf : κ → Bell → NeedOrd → κ → Prop) :
-    BodyLink co T S c0 U b NScc NLeaf ↔ ∀ x, AskReach T S b x → BodyOne co T S c0 U x NScc NLeaf :=
+    (c0 U : Drv.Cache) (b : Bell) (J : κ → Prop) (NScc : κ → Bell → κ → Prop)
+    (NLeaf : κ → Bell → NeedOrd → κ → Prop) :
+    BodyLink co T S c0 U b J NScc NLeaf ↔ ∀ x, AskReach T S b x → BodyOne co T S c0 U x J NScc NLeaf :=
   Iff.rfl
 
 /-! ## The relations -/
@@ -295,6 +299,7 @@ def SideI (ent : List Bell) (run : Drv.Tbl NeedOrd) (c1 : KX sccs0) : Prop :=
 def IFX (keep : Bool) (pre : List Bell) (y : EFin) (c1 : KX sccs0) : Prop :=
   ∃ mN : FinMap Bell (Straight TM), MlNX (S x).1 y.1 y.2.1 mN ∧
     (∀ a, (Drv.get y.2.1 a).isSome = true ↔ a ∈ pre) ∧
+    (keep = false → ∀ a, (Drv.get y.1 a).isSome = true → a ∈ pre) ∧
     SideI T S n sccs0 x c (if keep then (S x).2 ++ pre else pre) y.2.2 c1 ∧
     RollAt W (N.fin keep) N.finK (S x).1 pre (C (mapN mN) (Frame.cacheNoun c1.1))
 

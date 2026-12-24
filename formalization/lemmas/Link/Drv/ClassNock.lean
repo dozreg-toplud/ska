@@ -574,17 +574,17 @@ the member step of the final pass (`hF`: the Nock of `member` at `%done`).  The 
 the sample is `[code jets calls]` with `calls` the noun of the state's (`callsNoun L`), and the table's `calls`
 is the state's (`hT`).  Of the outer context: the library (`hl2`) and the bunt of `bell` (`hbb`). -/
 theorem bodyOne_alone_pill {lib : Lib} {outC bb jhN fcc codeN jetsN : Noun} {D : Noun → Prop}
-    {sc : FinMap Bell Unit} {L : LongB FinMap}
+    {sc : FinMap Bell Unit} {L : LongB FinMap} {J : KX sccs0 → Prop}
     (hl2 : slot? 65535 outC = some layer2) (hbb : nock outC csiBellF = some bb)
     (hT : ∀ b, T.calls b = tapKeys (callsAt L b))
     (hsc : Treap.get sccs0 x = some sc) (hmem : x ∈ tapKeys sc) (hS1 : (S x).1 = tapKeys sc)
     (hal : Drv.alone T (S x).1 = true)
-    (hF : ∀ c : KX sccs0, PX (coX sccs0) T S c0 U x c →
+    (hF : ∀ c : KX sccs0, PX (coX sccs0) T S c0 U x c → J c →
       (∀ a ∈ (S x).1, Drv.get (coX sccs0 c).sure a = Option.none) →
       ∀ V : Drv.Cache, CacheLe [] V U → (∀ k s, Drv.get V.nary k = some s → k ∈ asksOf T (S x)) →
       (∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) →
       (∀ (σ : Type) (g : σ) (k : Bell) (nd : NeedOrd) (c1 : KX sccs0), PX (coX sccs0) T S c0 U x c1 →
-        needN V k = some nd →
+        J c1 → needN V k = some nd →
         ArmGrowK (RX (coX sccs0) T S x) (PX (coX sccs0) T S c0 U x) (viewX (coX sccs0) S x) (BX (coX sccs0) S x)
           (fun C (s : σ) => (needN C k).map fun v => (v, s)) g c1 (nd, g)
           (fun c' => NLeafX (StepQ T S n) lib fcc D (callsNoun L) outC (C codeN (C jetsN (callsNoun L))) jhN sccs0
@@ -600,7 +600,7 @@ theorem bodyOne_alone_pill {lib : Lib} {outC bb jhN fcc codeN jetsN : Noun} {D :
           (IFX T S n sccs0 (classNX L T sc codeN jetsN jhN outC c.1)
             (nock (C fol3 (C (C (FinMap.setNoun sc) (C (C codeN (C jetsN (callsNoun L)))
               (C jhN (Frame.cacheNoun c.1)))) outC)) fol3) x c false (p ++ [b]) y')) :
-    BodyOne (coX sccs0) T S c0 U x
+    BodyOne (coX sccs0) T S c0 U x J
       (NSccX (StepQ T S n) lib fol3 (C codeN (C jetsN (callsNoun L))) jhN outC sccs0)
       (NLeafX (StepQ T S n) lib fcc D (callsNoun L) outC (C codeN (C jetsN (callsNoun L))) jhN sccs0) :=
   bodyOne_alone hsc hmem hS1 hal (fun c => classNX L T sc codeN jetsN jhN outC c.1)

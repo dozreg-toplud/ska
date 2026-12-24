@@ -1,6 +1,7 @@
 import lemmas.RunS.RunMedeWalk
 import lemmas.RunS.RunNamesMede
 import lemmas.RunS.RunSixLaw
+import lemmas.RunS.RunFrontVMede
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -373,6 +374,72 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
         exact ⟨fun e => hsb ⟨q', hq'', p, hp', Or.inl e⟩, fun c hc e => hsb ⟨q', hq'', p, hp', Or.inr ⟨c, hc, e⟩⟩⟩
     rw [hKdef, wk.nil x hU]
     rfl
+  -- the view (track W, run six, 2026-12-24): the hop block keeps the side (`VwN.hopKeep`), then the consumer of
+  -- the soft gate (`VwG.ofFrontM` on `medeWalkS_fw`; the source of a new record by `WkM.rsrc`, `hreg`, `once`,
+  -- `rh`)
+  have hvw : Total.VwN sa sb laz ⟨[], tt⟩ ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
+    have hElt : ∀ e ∈ laz.ents, e.o < sa.g.bo := fun e he =>
+      hlt_o ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)
+    have h1 : Total.VwN sa (hopS sa ⟨[], tt⟩) laz ⟨[], tt⟩ ⟨laz, jmp0 sa.g.bo⟩ :=
+      Total.VwN.hopKeep (s1 := sa) (s0 := sa) rfl rfl rfl rfl rfl hok hG.th_args htlt hElt rfl (fun _ h => h)
+    obtain ⟨B, hB, fw⟩ := medeWalkS_fw k sa.g.bo laz _ sb hw hok1 hwp hEM hnd hplA hbo_p
+    have eK : ∀ x b K', HoonMap.get (hopS sa ⟨[], tt⟩).g.blocks x = some b →
+        HoonMap.get sb.g.blocks x = some ⟨b.par, K' ++ b.body, b.fin⟩ → K' = K0 x := by
+      intro x b K' hb hb'
+      have h1 := wk.prep.blocks x
+      rw [hb] at h1
+      have h1' : HoonMap.get sb.g.blocks x = some ⟨b.par, K0 x ++ b.body, b.fin⟩ := h1
+      exact Total.front_inj hb' h1'
+    have eR : ∀ c e R', HoonMap.get (hopS sa ⟨[], tt⟩).soft c = some e →
+        HoonMap.get sb.soft c = some { e with req := R' ++ e.req } → R' = R c :=
+      fun c e R' hc hc' => Total.recs_inj hc' (by rw [wk.soft, hc]; rfl)
+    have hG2 : Total.VwG (hopS sa ⟨[], tt⟩) sb laz.ents sa.g.bo (flattenNeed laz.sure.ned) [] sa.g.bo [] := by
+      refine Total.VwG.ofFrontM B fw hok1 (fun l => ?_) hbo_s (fun k0 b hb => ?_)
+        (fun c e R' y hc hc' hy => ?_)
+      · -- a soft label keeps its part, or is retired and is the label of an entry
+        rw [wk.sofp l]
+        by_cases hl : l ∈ (about k sa.g.bo laz whole).map (·.o)
+        · rw [if_pos hl]
+          obtain ⟨q, hq, e⟩ := List.mem_map.1 hl
+          rcases habout q hq with e0 | ⟨q', hq', ho, _⟩
+          · refine Or.inl ?_
+            have e1 : l = sa.g.bo := by rw [← e]; exact e0
+            rw [e1]; exact hbo_p.symm
+          · obtain ⟨e', he', rfl⟩ := List.mem_map.1 hq'
+            exact Or.inr ⟨rfl, e', he', by rw [← e]; exact ho⟩
+        · rw [if_neg hl]; exact Or.inl rfl
+      · -- nothing jumps to the new block
+        have hb' : HoonMap.get (HoonMap.put sa.g.blocks sa.g.bo ⟨[], [], Termin.hop ⟨[], tt⟩⟩) k0 = some b := hb
+        rw [HoonMap.get_put] at hb'
+        by_cases hk : k0 = sa.g.bo
+        · rw [if_pos hk] at hb'
+          cases hb'
+          intro hm
+          simp [finTargets] at hm
+          omega
+        · rw [if_neg hk] at hb'
+          intro hm
+          have := (hok.lab k0 b hb').2 _ hm
+          omega
+      · -- the source of a new record
+        have hyR : y ∈ R c := by rw [← eR c e R' hc hc']; exact hy
+        obtain ⟨q, hq, eq⟩ := wk.rsrc c e hc y hyR
+        have hge : (hopS sa ⟨[], tt⟩).g.re ≤ y.1 := by rw [← eq]; exact (wk.hreg e.head q hq).1
+        refine ⟨hge, by rw [wk.cond]; exact cond_none_of_ge hok1 hge, fun x b K' hb hb' hd => ?_,
+          fun c2 e2 R2 y2 hc2 hc2' hy2 hm => ?_⟩
+        · obtain ⟨R'', hR'', hsrc, _⟩ := fw.fv.req c e hc
+          have eR'' : R'' = R c := eR c e R'' hc hR''
+          rcases hsrc y (by rw [eR'']; exact hyR) with h0 | ⟨bh, Kh, hbh, hbh', hdh⟩
+          · exact h0.elim
+          · rw [eK x b K' hb hb'] at hd
+            rw [eK e.head bh Kh hbh hbh'] at hdh
+            exact wk.once.2 x e.head y.1 (by rw [hb]; rfl) (by rw [hbh]; rfl) hd hdh
+        · have hy2R : y2 ∈ R c2 := by rw [← eR c2 e2 R2 hc2 hc2']; exact hy2
+          exact (wk.rh c2 y2 hy2R y.1 hm).2 e.head q hq eq.symm
+    have h2 : Total.VwN (hopS sa ⟨[], tt⟩) sb laz (jmp0 sa.g.bo) ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ :=
+      Total.VwN.ofFront (sr0 := Sure.bunt) hG2
+    exact Total.VwN.then (s1' := hopS sa ⟨[], tt⟩) (nq := ⟨laz, jmp0 sa.g.bo⟩) h1 h2 rfl rfl rfl rfl
+      (Nat.le_succ _) (Nat.le_refl _) (fun q hq => Or.inr ⟨q, hq, rfl⟩) (fun _ _ h => h) (fun _ h => Or.inr h)
   have hpost : PostN sa sb laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
     refine ⟨⟨⟨wk.ok hok1 (wk.noPl hok1 hplA), by omega, hre, ?frame, fun x _ h => wk.soft_none h, ?sold, ?spold,
       fun x _ => wk.cond x, ?keep, ?front, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent, EntReg.ofSure _ _ _,
@@ -394,7 +461,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
             rw [hregs] at hx
             exact (hG.once.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [Opt.blockDefs])) x hx)
           (normT_about hnormA hnormB))) (fun _ => rfl)
-        (fun q hq => by cases hq), fun _ hT _ _ => hT.n _ _ _ _ _⟩,
+        (fun q hq => by cases hq), fun _ _ _ _ => hvw⟩,
       (fun t ht hn hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [finTargets]; exact hn))),
       fun hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun hm => by
         have e : sa.g.bo = tt := List.mem_singleton.1 hm

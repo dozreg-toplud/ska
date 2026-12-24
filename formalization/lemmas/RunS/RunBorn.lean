@@ -109,7 +109,7 @@ theorem StOK_softMod {s : GenSf TM} (h : StOKw s) (soft' : TM SoftCall)
     (hp : ∀ l p, HoonMap.get s.sofp l = some p → (HoonMap.get soft' p.o).isSome = true) :
     StOKw ⟨s.g, soft', s.sofp⟩ := by
   obtain ⟨rank, hrank, hrankS⟩ := h.acyc
-  refine ⟨h.nodrop, h.lab, ⟨rank, hrank, fun o e he hk => ?_⟩, h.defs, h.cond, h.uses, hp, h.tagl, ?_⟩
+  refine ⟨h.nodrop, h.lab, ⟨rank, hrank, fun o e he hk => ?_⟩, h.defs, h.cond, h.uses, hp, h.tagl, ?_, h.zero⟩
   · rcases hold o e he with he | ⟨_, ho, _⟩
     · exact hrankS o e he hk
     · exact (ho hk).2 rank hrank
@@ -136,7 +136,7 @@ theorem StOK_softMod {s : GenSf TM} (h : StOKw s) (soft' : TM SoftCall)
 theorem StOK_tag {s : GenSf TM} (h : StOKw s) (o : Nat) (ho : o < s.g.bo) (region : List Nat) :
     StOKw ⟨{ s.g with tags := HoonMap.put s.g.tags o region }, s.soft, s.sofp⟩ := by
   refine ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, h.sofp, fun k t ht => ?_,
-    ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, h.soft.lab, h.soft.epi⟩⟩
+    ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, h.soft.lab, h.soft.epi⟩, h.zero⟩
   have ht' : HoonMap.get (HoonMap.put s.g.tags o region) k = some t := ht
   rw [HoonMap.get_put] at ht'
   split at ht'
@@ -148,7 +148,7 @@ theorem StOK_name {s : GenSf TM} (h : StOKw s) (p : SoftPart) (hp : (HoonMap.get
     StOKw ⟨{ s.g with bo := s.g.bo + 1 }, s.soft, HoonMap.put s.sofp s.g.bo p⟩ := by
   obtain ⟨rank, hrank, hrankS⟩ := h.acyc
   refine ⟨h.nodrop, fun o b hb => ?_, ⟨rank, hrank, hrankS⟩, h.defs, h.cond, h.uses, fun l q hq => ?_,
-    fun k t ht => Nat.lt_succ_of_lt (h.tagl k t ht), ?_⟩
+    fun k t ht => Nat.lt_succ_of_lt (h.tagl k t ht), ?_, ⟨Nat.succ_pos _, h.zero.2⟩⟩
   · have := h.lab o b hb
     exact ⟨Nat.lt_succ_of_lt this.1, fun t ht => Nat.lt_succ_of_lt (this.2 t ht)⟩
   · have hq' : HoonMap.get (HoonMap.put s.sofp s.g.bo p) l = some q := hq
