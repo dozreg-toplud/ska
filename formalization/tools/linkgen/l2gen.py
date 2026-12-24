@@ -388,6 +388,7 @@ for REG in REGS:
     for _line in open(REG, encoding='utf8'):
         if _line.startswith('#') or '|' not in _line: continue
         _arm, _bat, _how, _text = [x.strip() for x in _line.split('|', 3)]
+        if _how == 'held': continue      # (run eleven) a formula kept out of the rows of a grown table; its link is applied by an entry's `alts`
         if _how not in ('simp', 'rw'): sys.exit('%s: simp or rw expected: %s' % (os.path.basename(REG), _line))
         # SEVERAL LINES FOR ONE FORMULA (`tap:by` at `TreapMap` and at `FinMap`: one arm of the pill, two instances
         # of the model): the first is the entry, the others are tried after it (`STDMORE`)

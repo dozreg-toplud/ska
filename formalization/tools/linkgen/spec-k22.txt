@@ -1,0 +1,51 @@
+# Helper k22's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+validate-ovum`: the run is made by hand on the Nock (lemmas/Link/Mold/Ovum.lean, from track CC's runs of the
+# molds); here only the arms it calls are read off the bell's knowledge of the context (`OvumCtx`)
+'s4/validate-ovum/$': dict(model='validOvum?', partial=True, recursive=False, imports=['lemmas.Link.Mold.Ovum'],
+    pre=['have hf : {row:s4/validate-ovum/$} = vovumBat := (by kernel_rfl)', 'rw [hf]'],
+    open='intro r he gul tr; exact minkR_of_nock lib gul tr (validOvum_nock ⟨slot_of_den (mkStore_ok _) hctx 84 _ (by rfl) (by kernel_rfl), slot_of_den (mkStore_ok _) hctx 343 _ (by rfl) (by kernel_rfl), slot_of_den (mkStore_ok _) hctx 685 _ (by rfl) (by kernel_rfl), (by obtain ⟨y, hy, hyd⟩ := slot_some_of_den (mkStore_ok _) (ax := 524287) (by rfl) (by rfl) hctx; exact ⟨y, hy, slot_of_den (mkStore_ok _) hyd 1407 _ (by rfl) (by kernel_rfl), slot_of_den (mkStore_ok _) hyd 1406 _ (by rfl) (by kernel_rfl)⟩), (by obtain ⟨y, hy, hyd⟩ := slot_some_of_den (mkStore_ok _) (ax := 262143) (by rfl) (by rfl) hctx; exact ⟨y, hy, slot_of_den (mkStore_ok _) hyd 48893 _ (by rfl) (by kernel_rfl)⟩), (by obtain ⟨y, hy, hyd⟩ := slot_some_of_den (mkStore_ok _) (ax := 511) (by rfl) (by rfl) hctx; exact ⟨y, hy, slot_of_den (mkStore_ok _) hyd 11 _ (by rfl) (by kernel_rfl), slot_of_den (mkStore_ok _) hyd 10 _ (by rfl) (by kernel_rfl)⟩)⟩ he) -- '),
+# `+ska-cole-update`: `+rep:in` over the new bells; its gate calls `+got:by` on `seek.lon`, `+cole-match`, `+cole-put`.
+# Stated on the parts of `lon` that it reads as typed maps (`seek`, `core`, `arms`, `cole`), the other parts any
+# nouns; the model is `coleUpdR` (lemmas/Link/Mold/ColeUpd.lean), whose `call` is `Total.coleUpdate` (`coleFold_call`)
+'s8/ska-cole-update/$/^0/$': dict(model='coleStepR', call='coleStepR seek core arms hot b c', partial=True, imports=['lemmas.Link.Mold.ColeUpd'],
+    trap=dict(of='s8/ska-cole-update/$', name='step', rec=False, res='k22-cole',
+              vars=[('b', 'bell'), ('c', 'k22-cole'), ('seek', '(map bell cape)'), ('core', '(jug path sock)'), ('arms', 'k22-arms'), ('hot', '(set ring)')],
+              subj='C {fol} (C (C {b} {c}) (C {row:s8/ska-cole-update/$} (C (C (C (C rt (C {core} (C bt (C {arms} (C pd cl))))) (C me (C co (C cs (C va {seek}))))) (C bs {hot})) {ctx})))'),
+    extra=['unitNoun_l2_none', 'unitNoun_l2_some'],
+    alts=['(l2_rw (gotBy_bell lib) (first | assumption))'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),
+'s8/ska-cole-update/$': dict(model='coleUpdR', partial=True, recursive=False, imports=['lemmas.Link.Mold.ColeUpd'],
+    binders='(rt bt pd me co cs va : Noun) (seek : FinMap Bell Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit)) (c : ColeM Bell Noun) (bells : FinMap Bell Unit) (hot : FinMap Noun Unit)',
+    sample='(C (C (C rt (C (Ana.Treap.toNoun Ana.Treap.setNoun core) (C bt (C (Ana.Treap.toNoun Ana.Treap.setNoun arms) (C pd (coleMN c)))))) (C me (C co (C cs (C va (Ana.Treap.toNoun Cape.toNoun seek)))))) (C (Ana.Treap.setNoun bells) (Ana.Treap.setNoun hot)))',
+    call='coleUpdR seek core arms hot bells c',
+    renc='(C (C rt (C (Ana.Treap.toNoun Ana.Treap.setNoun core) (C bt (C (Ana.Treap.toNoun Ana.Treap.setNoun arms) (C pd (coleMN {0})))))) (C me (C co (C cs (C va (Ana.Treap.toNoun Cape.toNoun seek))))))',
+    rtype='ColeM Bell Noun', extra=['{row:s9/bell/$}', 'coleMN'],
+    open='intro r he gul tr; have hr := he; unfold coleUpdR at hr',
+    pre=['obtain ⟨z, hc, h11⟩ := arm_of_den (mkStore_ok _) hctx 15 11 sockArm (by rfl) (by rfl) (by kernel_rfl)',
+         "obtain ⟨z', hc', h10⟩ := arm_of_den (mkStore_ok _) hctx 15 10 capeArm (by rfl) (by rfl) (by kernel_rfl)",
+         "obtain ⟨y, hy, h_bunt⟩ := bell_bunt lib hc h11 hc' h10"],
+    fold=dict(thm='repIn_l2', gate='s8/ska-cole-update/$/^0/$', item='b', acc=['c']),
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),
+# `+ska-cole-restore`: `cole` and `pend` emptied, then the arm above on `~(key by code.lon)` (`keyByT_l2`); the
+# product's `call` is `Total.coleRestore` (`coleRestoreR_call`).  `code` is a map of any values under any encoder
+'s8/ska-cole-restore/$': dict(model='coleRestoreR', partial=True, recursive=False, imports=['lemmas.Link.Mold.ColeUpd'],
+    binders='{ν : Type} (f : ν → Noun) (rt bt pd me cs va cl : Noun) (seek : FinMap Bell Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit)) (code : FinMap Bell ν) (hot : FinMap Noun Unit)',
+    sample='(C (C (C rt (C (Ana.Treap.toNoun Ana.Treap.setNoun core) (C bt (C (Ana.Treap.toNoun Ana.Treap.setNoun arms) (C pd cl))))) (C me (C (Ana.Treap.toNoun f code) (C cs (C va (Ana.Treap.toNoun Cape.toNoun seek)))))) (Ana.Treap.setNoun hot))',
+    call='coleRestoreR seek core arms hot code',
+    renc='(C (C rt (C (Ana.Treap.toNoun Ana.Treap.setNoun core) (C bt (C (Ana.Treap.toNoun Ana.Treap.setNoun arms) (C (A 0) (coleMN {0})))))) (C me (C (Ana.Treap.toNoun f code) (C cs (C va (Ana.Treap.toNoun Cape.toNoun seek))))))',
+    rtype='ColeM Bell Noun', extra=['keyByT_l2'],
+    open='intro r he gul tr; unfold coleRestoreR at he',
+    pre=['have h_upd := fun (r : ColeM Bell Noun) (he : coleUpdR seek core arms hot (keySetT code) ⟨Ana.Treap.empty, Ana.Treap.empty⟩ = some r) (gul : Noun) (tr : Trace) => «s8/ska-cole-update».l2 lib (ctx := ctx) (by den_fit!) rt bt (A 0) me (Ana.Treap.toNoun f code) cs va seek core arms ⟨Ana.Treap.empty, Ana.Treap.empty⟩ (keySetT code) hot hl1 hl2 hlib r he gul tr',
+         'rw [coleMN_empty] at h_upd'],
+    alts=['(l2_rw (h_upd) (first | assumption))'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),
+# `+soft-bond` (Hoon 5260).  THE BELL (the only one, `+run`'s call) KNOWS the shape of its sample: `lok.sure.laz.nex`
+# is `~`, `ents.laz.nex` is `~`, `args.then.nex` is `~`; so the statement is at such a `nex`, its sample written out
+'s6/comp/$/soft-bond/$': dict(door=True, model='softBond', partial=True, recursive=False, inline=['crashS'],
+    binders='(ned : Need) (there : Nat) (region : List Nat)',
+    sample='(C (C (A 1954047342) (C (C (C (needNoun ned) (A 0)) (A 0)) (C (A 0) (A there)))) (listNoun A region))',
+    call='softBond (⟨⟨⟨ned, HoonSet.empty⟩, []⟩, ⟨[], there⟩⟩ : NextL S) region',
+    renc='(nextNoun {0})', rtype='NextL S', imports=['lemmas.Link.Mold.Lazy'],
+    extra=['jmp0', 'Sure.bunt'],
+    skip=['s6/comp/$/soft-name/$'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
