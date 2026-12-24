@@ -2,6 +2,7 @@ import lemmas.RunS.RunVwFold
 import lemmas.RunS.RunFrontVSite
 import lemmas.RunS.RunFrontVColl
 import lemmas.RunS.RunMeetLax
+import lemmas.RunS.RunMeetRd
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -988,10 +989,9 @@ theorem vw_lax (HC : CutVw) {o g r : Nat} {h tt t : Need}
 
 /-! ## 6. The view law of `+meet` -/
 
-include libS in
 /-- The three arms, by the induction of `meet_all` (`RunMeetLax.lean`), from the view law of the movable case
-(`HM`) and of the cut (`HC`). The library is a variable of the statement only because the laws without view
-(`meet_law`, `whole_law`) speak of the semantics. -/
+(`HM`) and of the cut (`HC`). The laws without view (`meet_law`, `whole_law`) speak of the semantics,
+so they are read at the library of the rows; only their clauses about the state are used. -/
 theorem vw_all (HM : ∀ o l t, MeetVw (do let ops ← meetMoves o l t; addOps o ops) o l t) (HC : CutVw) :
     ∀ n : Nat,
     (∀ o l t, 3 * Need.lsize l + 2 ≤ n → MeetVw (meet o l t) o l t) ∧
@@ -1001,6 +1001,7 @@ theorem vw_all (HM : ∀ o l t, MeetVw (do let ops ← meetMoves o l t; addOps o
   | 0 => ⟨fun _ _ _ h => by omega, fun _ _ _ h => by omega,
       fun _ _ _ _ _ _ h => by simp only [Need.lsize] at h; omega⟩
   | n + 1 => by
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨ihM, ihW, ihL⟩ := vw_all HM HC n
     refine ⟨?_, ?_, ?_⟩
     · intro o l t hn
@@ -1049,11 +1050,39 @@ theorem vw_all (HM : ∀ o l t, MeetVw (do let ops ← meetMoves o l t; addOps o
         (fun o0 t0 => ihM o0 (Need.this r) t0 (by simp only [Need.lsize] at hn ⊢; omega))
         (fun o1 t1 => ihM o1 (Need.pair h tt) t1 (by simp only [Need.lsize] at hn ⊢; omega))
 
-include libS in
 /-- **The view law of `+meet`** (Hoon line 4975), from the view law of the movable case and of the cut. -/
 theorem meet_vw_of (HM : ∀ o l t, MeetVw (do let ops ← meetMoves o l t; addOps o ops) o l t) (HC : CutVw)
     (o : Nat) (l t : Need) : MeetVw (meet o l t) o l t :=
-  (vw_all (libS := libS) HM HC (3 * Need.lsize l + 2)).1 o l t (Nat.le_refl _)
+  (vw_all HM HC (3 * Need.lsize l + 2)).1 o l t (Nat.le_refl _)
+
+/-! ## 7. The movable case, and the law from the cut alone -/
+
+/-- **The movable case** (`+meet-moves`, Hoon line 5011, then `+add-ops`): one front with new proxies, by
+`meetMoves_rd` of track W (`RunMeetRd.lean`). -/
+theorem moves_vw (o : Nat) (l t : Need) : MeetVw (do let ops ← meetMoves o l t; addOps o ops) o l t := by
+  intro g g' so sp h pre tgt gS e M hpl hbare hgl hgT heo hen
+  obtain ⟨K, g1, hm, ha⟩ := bindC_some h
+  obtain ⟨hrd, hcov, hdst, MO⟩ := meetMoves_rd hm pre.ok.nodrop (fun k e hk => (pre.ok.cond_lt hk).1) pre.lreg
+    (fun x hx => (pre.treg x hx).1) pre.nodup pre.apart (fun x hx => (pre.treg x hx).2)
+  have hd1 : g1.drop = false := by rw [MO.rest]; exact pre.ok.nodrop
+  have P := prep_addOps g1 g' o K hd1 ha
+  have eb : g1.blocks = g.blocks := by rw [MO.rest]
+  have ec : g'.cond = g1.cond := by rw [P.rest]
+  refine front1_vw (s := ⟨g, so, sp⟩) (g' := g') (K := K) M hpl (fun x => ?_) (Nat.le_trans MO.re_le P.re_le)
+    (fun k hk => by rw [ec]; exact MO.cond_old k hk)
+    (fun p hp r hr => Nat.lt_of_lt_of_le (MO.kregs p hp r hr) P.re_le)
+    (fun d hd => by rw [ec]; exact (hdst d hd).2)
+    (by rw [ec]; exact hrd.mono (fun ρ hρ => hgl ρ hρ))
+    (fun ρ hρ => by rw [hen] at hρ; exact hcov ρ hρ)
+    (fun d hd => Or.inr (by rw [hen]; exact (hdst d hd).1)) heo
+    (fun r hr => by rw [hen] at hr; exact hgT r hr)
+  have := P.blocks x
+  rw [eb] at this
+  exact this
+
+/-- **The view law of `+meet`** (Hoon line 4975), from the view law of the cut (`cut_vw` of track V). -/
+theorem meet_vw (HC : CutVw) (o : Nat) (l t : Need) : MeetVw (meet o l t) o l t :=
+  meet_vw_of moves_vw HC o l t
 
 end Formalization.SkaModel.Total
 
@@ -1067,3 +1096,5 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.vw_pair_both
 #print axioms Formalization.SkaModel.Total.vw_lax
 #print axioms Formalization.SkaModel.Total.meet_vw_of
+#print axioms Formalization.SkaModel.Total.moves_vw
+#print axioms Formalization.SkaModel.Total.meet_vw
