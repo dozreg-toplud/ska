@@ -114,9 +114,11 @@
 # (its callee, the mold `bell` at `[[1 0] 0 0]`: `bellBunt_at` of lemmas/Link/ModelEq/PoleBunt.lean, from the two arms
 # `sock`, `cape` of the core at slot 63 of the context)
 's7/pole/$': dict(bunt='C (A 7172963) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (A 0) (A 0))))',
-    imports=['lemmas.Link.ModelEq.PoleBunt'],
-    pre=['obtain ⟨z, hc, h11⟩ := arm_of_den (mkStore_ok _) hctx 63 11 sockArm (by rfl) (by rfl) (by kernel_rfl)',
-         "obtain ⟨z', hc', h10⟩ := arm_of_den (mkStore_ok _) hctx 63 10 capeArm (by rfl) (by rfl) (by kernel_rfl)"],
+    # (track PG, run five) `arm_of_denV`: in a table without the rows of `+alias` the battery of that core is one leaf
+    # of the store, where `arm_of_den` stops (lemmas/Link/Pg/ArmAt.lean)
+    imports=['lemmas.Link.ModelEq.PoleBunt', 'lemmas.Link.Pg.ArmAt'],
+    pre=['obtain ⟨z, hc, h11⟩ := arm_of_denV (mkStore_ok _) hctx 63 11 sockArm (by rfl) (by rfl) (by kernel_rfl)',
+         "obtain ⟨z', hc', h10⟩ := arm_of_denV (mkStore_ok _) hctx 63 10 capeArm (by rfl) (by rfl) (by kernel_rfl)"],
     alts=["(rw [show {row:s9/bell/$} = Pill.ident_mold.battery from rfl, bellBunt_at lib (by assumption) hc h11 hc' h10])"]),
 # the gate of the `+rep:by` that builds `readers`: `|=([[o b] acc] ..)`: `put` built, `+roll` of `put` over the
 # registers of the terminator (`getRegsH` at `Sum.inr`: `~` at `%lti`), `+roll` of the gate above over `body.b`.

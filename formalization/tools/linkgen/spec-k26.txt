@@ -1,6 +1,7 @@
 # Helper k26's entries of the SPEC table: arms of the `|^` of `+to-straight` in track PS's form `RM` (spec-ps.txt;
 # written by S/l2k/k26/mkspec.py).  `hren`, `hunp` are the CONTEXT hypotheses of the form (its gate `+to-straight` pays
-# them); `h_args`, `h_par` are NAMED PREMISES: the links of `+rewrite-args`, `+rewrite-par`, not proved yet (`+spin`).
+# them).  The links of `+rewrite-args`, `+rewrite-par` (track PG, run five: spec-pg.txt, `fold=` over `+spin`) are no
+# premises any more (they were `h_args`, `h_par`): the two arms stand BEFORE their callers in the table.
 's6/comp/$/to-straight/$/^3/rewrite-hop/$': dict(model='rewriteHop', recursive=False,
     imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op'],
     binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (bl : TreapMap Hoon.mugF Blob) (j : Jmp)',
@@ -13,8 +14,7 @@
           '(hl2 : slot? 2147483647 pay = some Pill.layer2)',
           '(hb : slot? 1022 pay = some (HoonMap.toNoun Blob.toNoun bl))'],
     assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
-            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))',
-            '(h_args : ∀ (g : Nat × TreapMap Hoon.mugF Nat) (v : Jmp) (r : Jmp × (Nat × TreapMap Hoon.mugF Nat)) (gul : Noun) (tr : Trace), rewriteArgs (rer cond proxies run ren) v g = some r → minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^3/rewrite-args/$} (C v.toNoun (C bat (C (rmNoun g) pay)))) {row:s6/comp/$/to-straight/$/^3/rewrite-args/$} = some (Tone.zero (C r.1.toNoun (rmNoun r.2))))']),
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
 's6/comp/$/to-straight/$/^3/rewrite-jump/$': dict(model='rewriteJump', recursive=False,
     imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op'],
     binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (bl : TreapMap Hoon.mugF Blob) (j : Jmp)',
@@ -27,8 +27,7 @@
           '(hl2 : slot? 2147483647 pay = some Pill.layer2)',
           '(hb : slot? 1022 pay = some (HoonMap.toNoun Blob.toNoun bl))'],
     assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
-            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))',
-            '(h_args : ∀ (g : Nat × TreapMap Hoon.mugF Nat) (v : Jmp) (r : Jmp × (Nat × TreapMap Hoon.mugF Nat)) (gul : Noun) (tr : Trace), rewriteArgs (rer cond proxies run ren) v g = some r → minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^3/rewrite-args/$} (C v.toNoun (C bat (C (rmNoun g) pay)))) {row:s6/comp/$/to-straight/$/^3/rewrite-args/$} = some (Tone.zero (C r.1.toNoun (rmNoun r.2))))']),
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
 's6/comp/$/to-straight/$/^3/rewrite-op/$': dict(model='rewriteOp', recursive=False,
     imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op'],
     binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (op : Pole)',
@@ -40,8 +39,7 @@
           '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
           '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
     assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
-            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))',
-            '(h_par : ∀ (g : Nat × TreapMap Hoon.mugF Nat) (v : (List Nat)) (r : (List Nat) × (Nat × TreapMap Hoon.mugF Nat)) (gul : Noun) (tr : Trace), rewritePar (rer cond proxies run ren) v g = some r → minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^3/rewrite-par/$} (C (listNoun A v) (C bat (C (rmNoun g) pay)))) {row:s6/comp/$/to-straight/$/^3/rewrite-par/$} = some (Tone.zero (C (listNoun A r.1) (rmNoun r.2))))']),
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
 's6/comp/$/to-straight/$/^3/rewrite-fin/$': dict(model='rewriteFin', recursive=False,
     imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op'],
     binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (bl : TreapMap Hoon.mugF Blob) (fin : Termin)',
@@ -55,9 +53,7 @@
           '(hl2 : slot? 2147483647 pay = some Pill.layer2)',
           '(hb : slot? 1022 pay = some (HoonMap.toNoun Blob.toNoun bl))'],
     assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
-            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))',
-            '(h_args : ∀ (g : Nat × TreapMap Hoon.mugF Nat) (v : Jmp) (r : Jmp × (Nat × TreapMap Hoon.mugF Nat)) (gul : Noun) (tr : Trace), rewriteArgs (rer cond proxies run ren) v g = some r → minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^3/rewrite-args/$} (C v.toNoun (C bat (C (rmNoun g) pay)))) {row:s6/comp/$/to-straight/$/^3/rewrite-args/$} = some (Tone.zero (C r.1.toNoun (rmNoun r.2))))',
-            '(h_par : ∀ (g : Nat × TreapMap Hoon.mugF Nat) (v : (List Nat)) (r : (List Nat) × (Nat × TreapMap Hoon.mugF Nat)) (gul : Noun) (tr : Trace), rewritePar (rer cond proxies run ren) v g = some r → minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^3/rewrite-par/$} (C (listNoun A v) (C bat (C (rmNoun g) pay)))) {row:s6/comp/$/to-straight/$/^3/rewrite-par/$} = some (Tone.zero (C (listNoun A r.1) (rmNoun r.2))))']),
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
 # `+chase-fin` (Hoon 7201): no state; `rj` is the gate `^0`.  Only `hren` of the context, no premise.
 's6/comp/$/to-straight/$/^3/chase-fin/$/^0/$': dict(model='renJmp', call='renJmp ren j', recursive=False, imports=['lemmas.Link.ModelEq.BindLink', 'lemmas.Link.Mold.Jmp', 'lemmas.Run.Model.Ska.CompTop'],
     binders='{renS renC : Noun} (ren : Nat → Nat) (j : Jmp)',
