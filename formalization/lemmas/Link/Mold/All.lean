@@ -16,6 +16,7 @@ import lemmas.Link.Mold.CgCore
 import lemmas.Link.Mold.CodeTab
 import lemmas.Link.Mold.Cole
 import lemmas.Link.Mold.ColeGate
+import lemmas.Link.Mold.ColeUpd
 import lemmas.Link.Mold.CopyLazy
 import lemmas.Link.Mold.DifJu
 import lemmas.Link.Mold.EachImm
@@ -46,7 +47,10 @@ import lemmas.Link.Mold.Meet
 import lemmas.Link.Mold.NextResolved
 import lemmas.Link.Mold.Nomm
 import lemmas.Link.Mold.Once
+import lemmas.Link.Mold.OnceFolT
 import lemmas.Link.Mold.Op
+import lemmas.Link.Mold.Ovum
+import lemmas.Link.Mold.OvumPoke
 import lemmas.Link.Mold.Past
 import lemmas.Link.Mold.PoleList
 import lemmas.Link.Mold.Raw
@@ -58,6 +62,7 @@ import lemmas.Link.Mold.SoftCall
 import lemmas.Link.Mold.SoftSplit
 import lemmas.Link.Mold.SoftWalk
 import lemmas.Link.Mold.SoundFar
+import lemmas.Link.Mold.SpinDrop
 import lemmas.Link.Mold.Straight
 import lemmas.Link.Mold.WalkLazy
 import lemmas.Link.Mold.Ways

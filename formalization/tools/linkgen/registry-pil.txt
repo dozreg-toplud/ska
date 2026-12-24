@@ -15,3 +15,6 @@ s15/by/put | Pill.by.put.battery | simp | putBy_l2, putByT_l2
 # The line makes the bell "standing" for gen.py (in a grown `--alone` table it is no row `rowJ`, so no step of the
 # loop runs its Nock before the entry's alternative meets the call); l2gen.py reads nothing from it.
 - | Pill.by.jab.battery | held | the entry's alts
+# (helper k19, the gate of `+sect`) `+rep:by` and `+dif:by` where an entry applies `repSect_l2` / `difByM_l2` from its `alts`
+- | Pill.by.rep.battery | held | the entry's alts
+- | Pill.by.dif.battery | held | the entry's alts
