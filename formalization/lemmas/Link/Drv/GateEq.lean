@@ -379,6 +379,31 @@ def NaryPartsL : Prop :=
         (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) U func →
       CacheLe [] (cacheOf (wsccs s q.2).cache) U → NaryParts s q.1 q.2 pend func U
 
+/-- **(OPEN) The parts at ANY root that has code and is a key of its class** (run eight, for the trap of
+`+compile-unary`, track MONO, whose root is not the head of the class and has no miss of `nary.cache`).  Against
+`NaryPartsL` it DROPS three antecedents and one choice: "`func` is the head of the members of the class"
+(`(tapKeys q.1).head? = some func`), the miss `Treap.get s.cache.nary b = none`, the return of the model's arm
+`sccArmX .. = some u`, and the straight of `b` in it (`Treap.get u.1 b = some s0`).  In their place it takes what
+`nary_sides` makes of them: the set is the class of `func`, `func` is a key of `sccs` with that class, `func` has
+code.  The proofs of this track (`bodyLink_drv`, `manyMay_drv`, `manySw_drv`) use only these.  THE OWNERS OF THE
+FIELDS MUST NOT USE THE DROPPED ANTECEDENTS: a field proved under `NaryPartsL` only does not pay this statement.
+Not refuted and not proved: it is a statement of the working cut, not of the top. -/
+def NaryPartsAtL : Prop :=
+  ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP RGN s → InvXN (M := FinMap) (H := Unit) libP RGN s →
+    ∀ (b : Bell) q, sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q →
+    ∀ (pend : Noun) (func : Bell),
+    (∀ x, Treap.has q.1 x = true ↔ CReach s.long.code func x ∧ CReach s.long.code x func) →
+    Treap.get q.2 func = some q.1 → (∃ e, Treap.get s.long.code func = some e) →
+    ∀ U, B1Ctx (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) (ordX sccFuelX s.long s.jets q.2 q.1)
+        (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) U func →
+      CacheLe [] (cacheOf (wsccs s q.2).cache) U → NaryParts s q.1 q.2 pend func U
+
+/-- The parts at the call of `+compile-scc` are the parts at a root with code (`nary_sides`). -/
+theorem naryPartsL_of_at (H : NaryPartsAtL) : NaryPartsL := by
+  intro s hW hN b q hq pend func hh hg u hu s0 hs0 U hU hle
+  obtain ⟨-, hscc, hkey, hfc⟩ := nary_sides hN hq hg hu hs0 hh
+  exact H s hW hN b q hq pend func hscc hkey hfc U hU hle
+
 /-- **`BodyLink` at the call of `+compile-scc`, from its open parts** (`bodyLink_drv`): the side conditions are
 paid from the invariant (`nary_sides`, `InvX.flags`). -/
 theorem naryBodyL_of (HP : NaryPartsL) : NaryBodyL := by
@@ -412,6 +437,7 @@ theorem fullTopParts (hS : SkaPokeL) (hT : MonoTrapL) (hP : NaryPartsL) (hC : Fa
 end Formalization.Link
 
 #print axioms Formalization.Link.nary_sides
+#print axioms Formalization.Link.naryPartsL_of_at
 #print axioms Formalization.Link.naryBodyL_of
 #print axioms Formalization.Link.fullTopParts
 #print axioms Formalization.Link.naryL
