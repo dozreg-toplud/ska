@@ -127,7 +127,82 @@ example (f : Nat → Bool) (q : Nat) (Q : Prop) (h : Q) :
   fail_if_success l2_test []
   split <;> exact h
 
+/-! ## The binders of an induction hypothesis that occur nowhere (`l2_unbind`) -/
+
+open Lean Elab Tactic Meta in
+/-- One hypothesis for `l2_unbind`: the new type and proof when a binder was dropped. -/
+def l2UnbindOne (h : FVarId) : MetaM (Option (Name × Expr × Expr)) := do
+  let d ← h.getDecl
+  if d.isImplementationDetail then return none
+  let ty ← instantiateMVars d.type
+  unless ty.isForall do return none
+  unless ← isProp ty do return none
+  let outer := (← getLCtx).decls.toArray.filterMap id |>.filter (!·.isImplementationDetail)
+  forallTelescope ty fun xs body => do
+    let mut args : Array Expr := #[]
+    let mut keep : Array Expr := #[]
+    let mut any := false
+    for i in [0:xs.size] do
+      let x := xs[i]!
+      let xty ← instantiateMVars (← inferType x)
+      let mut used := body.containsFVar x.fvarId!
+      for j in [i+1:xs.size] do
+        if (← instantiateMVars (← inferType xs[j]!)).containsFVar x.fvarId! then used := true
+      -- a premise (a binder that is a proof) stays; a type that speaks of another binder has no value outside
+      if used || (← isProp xty) || xs.any (fun y => xty.containsFVar y.fvarId!) then
+        args := args.push x; keep := keep.push x
+        continue
+      let mut w : Option Expr := none
+      for ld in outer do
+        if (← instantiateMVars ld.type) == xty then w := some ld.toExpr
+      if w.isNone then
+        try
+          let inst ← synthInstance (← mkAppM ``Inhabited #[xty])
+          w := some (← mkAppOptM ``Inhabited.default #[xty, inst])
+        catch _ => pure ()
+      match w with
+      | some v => args := args.push v; any := true
+      | none => args := args.push x; keep := keep.push x
+    unless any do return none
+    return some (d.userName, ← mkForallFVars keep body, ← mkLambdaFVars keep (mkAppN d.toExpr args))
+
+open Lean Elab Tactic Meta in
+/-- **`l2_unbind`: the binders of a hypothesis that occur nowhere.**  `fun_induction` at a model that binds a pair
+and reads one half (`let (a, b) ← f x; g b`) leaves an induction hypothesis `∀ (a : α) (b : β), g .. → ..` in which
+`a` occurs in no premise and not in the conclusion: `l2_rec` cannot use it (the rewrite leaves `?a`, which nothing
+fixes; `where.sh` names it "a binder that occurs in no premise and not in the conclusion").  In every hypothesis
+that is a `∀` this tactic fills each such binder (by a local value of its type, else by `default`) and drops it.  A
+binder whose type has neither stays.  It fails when no hypothesis changes (so `try l2_unbind` in `pre`). -/
+elab "l2_unbind" : tactic => do
+  let hs ← withMainContext do
+    pure ((← getLCtx).decls.toArray.filterMap id |>.map (·.fvarId))
+  let mut n := 0
+  for h in hs do
+    let goal ← getMainGoal
+    let r ← goal.withContext (l2UnbindOne h)
+    if let some (name, nty, pf) := r then
+      let g1 ← goal.assert name nty pf
+      let (_, g2) ← g1.intro1P
+      let g3 ← try g2.clear h catch _ => pure g2
+      replaceMainGoal [g3]
+      n := n + 1
+  if n == 0 then throwError "l2_unbind: no hypothesis has a binder that occurs nowhere and can be filled"
+
+example (f : Nat → Option Nat) (P : Nat → Prop) (_l : List Bool) (h : ∀ (_a : List Bool) (b : Nat), f b = some 1 → P b)
+    (h1 : f 3 = some 1) : P 3 := by
+  l2_unbind
+  exact h 3 h1
+
+example (P : Nat → Prop) (h : ∀ (_a : String) (b : Nat), P b) : P 3 := by
+  l2_unbind
+  exact h 3
+
+example (P : Nat → Prop) (h : ∀ (b : Nat), P b) : P 3 := by
+  fail_if_success l2_unbind
+  exact h 3
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.l2FactKey
+#print axioms Formalization.Link.l2UnbindOne
