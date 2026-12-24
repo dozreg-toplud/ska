@@ -69,9 +69,12 @@ def HT3P (scN lsN : Noun) : Prop :=
         (memDoorK (genSfNoun g cN (A 0)) scN lsN (A 0) (mapN mN) b.toNoun))) clFol =
         some (Tone.zero (genSfNoun r.2 cN (A 0)))
 
-/-- **T4** (`+soft-done`) at the door of `member` of the class `scN`. -/
+/-- **T4** (`+soft-done`) at the door of `member` of the class `scN`, at a gen whose soft calls hold nouns of
+rings (`SoftRing g`, `SoftRingDef.lean`; run nine: `+soft-emit` copies the ring `u.rin.s` where the model writes
+`ringOfNoun` of it, so without `SoftRing g` the text is false at a hand-built gen).  The callers supply it:
+`softRing_done` (`SoftRingRun.lean`) in `memDone_open` and `memDoneP_open`. -/
 def HT4P (scN lsN : Noun) : Prop :=
-  ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (g : GenSf TM) (cN : Noun), g.g.drop = false →
+  ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (g : GenSf TM) (cN : Noun), g.g.drop = false → SoftRing g →
     ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
       minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) scN lsN (A 0) (mapN mN) b.toNoun) sdFol =
         some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0))))
@@ -179,6 +182,7 @@ theorem bodyLink_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {
     (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code sccs0)
     (hscc : ∀ a, Treap.has scc a = true ↔ CReach L.code func a ∧ CReach L.code a func)
     (hinl : InlInv L j inl) (hkey : Treap.get sccs0 func = some scc)
+    (hring : ∀ (b : Bell) (u : Noun), Treap.get j.cole b = some u → (ringOfNoun u).toNoun = u)
     (hT2 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc →
       ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache),
       HT2 (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) x (FinMap.setNoun sc)
@@ -215,7 +219,7 @@ theorem bodyLink_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {
   have hcx : CReach L.code func x := askReachX_creach hB hcov hin hS hscc hinl hx
   obtain ⟨sc, hsc, hS1, hmem⟩ := sccsHitX (j := j) hS hscc hkey hcx
   by_cases hal : Drv.alone (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc x).1 = true
-  · exact bodyOne_alone_door hB hfl hfc hcov hin hS hscc hinl hkey hcx hsc hmem hS1 hal
+  · exact bodyOne_alone_door hB hfl hfc hcov hin hS hscc hinl hkey hcx hsc hmem hS1 hal hring
       (fun b cc r h => t1_drv L j pend _ b cc r h) (hT2 x sc hcx hsc) (hT3 x sc hcx hsc) (hT4 x sc hcx hsc) (hT5 x sc hcx hsc)
   · have hS2 : (ordX sccFuelX L j sccs0 scc x).2 =
         (orderM (tabX sccFuelX L j sccs0 scc inl) (tapKeys sc)).getD [] := by
