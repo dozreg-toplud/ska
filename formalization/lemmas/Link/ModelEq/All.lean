@@ -25,6 +25,7 @@ import lemmas.Link.ModelEq.PoleBunt
 import lemmas.Link.ModelEq.SoftCutGate
 import lemmas.Link.ModelEq.AliasGateLink
 import lemmas.Link.ModelEq.AliasLEq
+import lemmas.Link.ModelEq.SwitchC
 import lemmas.Link.ModelEq.MiddleLink
 import lemmas.Link.ModelEq.ReadersLink
 import lemmas.Link.ModelEq.RevHops
@@ -69,6 +70,10 @@ What a generated layer two (`lemmas/Link/Gen/*/L2.lean`) needs of the MODEL to c
 * `AliasLEq`: the link model of `+alias` (`aliasL` of `AliasGateLink`, what the pill's Nock computes) IS the
   driver's pass: `aliasL_eq : Opt.NoLti bl → aliasL nargs bl rev topo = (Total.passesH sfuel).alias nargs bl rev
   topo`, by the walk `aliasWalkL_eq` against the twin's walk and `aliasT_eq_pill` (run seven).
+* `SwitchC`: `+switch-chains` in the shape the Nock computes (`switchChainsC`: `uses` one map built by `+rep:by`,
+  `saw` and `done` sets, `+sort` total, the crash of `ned`, `nex` over the tap of the key set, `+bb-topo` and
+  `+rev-cfg` as their links state them) and `switchChainsC_eq : Opt.NoLti bl → switchChainsC sfuel bl =
+  (Total.passesH sfuel).switch bl` (run seven; this file imports `lemmas/Link/Mold/OptOnceEq.lean`).
 * (`lemmas/Link/Lib/AnyBy.lean`, imported here so that this root builds it: the link of `+any:by`, `anyBy_l2`,
   `anyByK_l2`, `anyByT_l2`, in track LIB's form.)
 * `Regs`: `+get-regs`, one arm with two model functions (`getRegs` on the sum).
