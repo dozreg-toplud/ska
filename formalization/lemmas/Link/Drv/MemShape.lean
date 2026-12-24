@@ -399,6 +399,131 @@ theorem memSomeS_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (b : B
     · simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.put.arm_at, put_arm, hputm, hk1, hk2, hk3,
         memFinishS_nil, memFinishS_some, flag, h2]
 
+/-! ## The gate `member` outside `%done` -/
+
+/-- **`chg` of `member` in a sweep**, as the model's `memberSweep` computes it: `was` is the entry of `sure.cache`
+at `b`, `prev` the need of the previous entry of `map-local`, `topB` the entry of `top`, `np` the pessimized
+shape. -/
+def sweepChg (keep : Bool) (was : Option NeedOrd) (sur shape np : NeedOrd) (prev : Option NeedOrd)
+    (topB : NeedOrd) : Bool :=
+  match prev with
+  | Option.none =>
+    keptSur false keep was sur != was.getD NeedOrd.none || shape != NeedOrd.none || topB != NeedOrd.none
+  | some p => keptSur false keep was sur != was.getD NeedOrd.none || np != p
+
+/-- **The tail of `member` outside `%done`** (Hoon 3562 to 3637): the triple `[chg map cache]`.  `np` is the need
+put into `map-local`: the new shape at no previous entry (`hnp`), the product of `+msg-need-ord-kept` at one
+(`hk3`). -/
+theorem memTailS_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
+    (b : Bell) (cape : Cape) (dat : Noun) (hless : b.less = Sock.mk cape dat) (keep : Bool)
+    (mN : FinMap Bell (Straight TM)) (topF : FinMap Bell NeedOrd) (c2 : CacheX) (shape sur np : NeedOrd)
+    (lazN nedFN bakN oN gen2N nmN D0 mb mdN dn kd F sam : Noun)
+    {msA msF msS msC mkA mkF mkS mkC : Noun}
+    (hm1 : slot? 5596 outC = some msA) (hm2 : nock outC msA = some (C msF (C msS msC)))
+    (hm3 : ∀ w : NeedOrd, nock (C msF (C (C sur.toNoun w.toNoun) msC)) msF = some (meetSure sur w).toNoun)
+    (hk1 : slot? 358254 outC = some mkA) (hk2 : nock outC mkA = some (C mkF (C mkS mkC)))
+    (hk3 : ∀ s, Treap.get mN b = some s →
+      nock (C mkF (C (C shape.toNoun (C s.need.toNoun cape.toNoun)) mkC)) mkF = some np.toNoun)
+    (hnp : Treap.get mN b = none → np = shape) :
+    nock (memSubj (C shape.toNoun (C lazN (C nedFN (C bakN (C oN sur.toNoun))))) gen2N nmN D0 mb b.toNoun mdN
+        (flag keep) (mapN mN) (FinMap.toNoun NeedOrd.toNoun topF) (Frame.cacheNoun c2)
+        (memCtxN dn kd F sam outC)) memTailF =
+      some (C (flag (sweepChg keep (Treap.get c2.rest.sure b) sur shape np ((Treap.get mN b).map (·.need))
+          ((Treap.get topF b).getD NeedOrd.none)))
+        (C (mapN (Treap.put mN b (holdS np)))
+          (Frame.cacheNoun (sureSet c2 b (keptSur false keep (Treap.get c2.rest.sure b) sur))))) := by
+  have hgetm : nock (C by.get.battery (C b.toNoun (C by.battery (C (mapN mN) layer2)))) by.get.battery =
+      some (unitNoun Straight.toNoun (Treap.get mN b)) :=
+    nock_of_minkR (getByT_l2 rpLib Straight.toNoun mN b (A 0) [])
+  rw [memTailA_run hl2 b keep c2 sur shape.toNoun lazN nedFN bakN oN gen2N nmN D0 mb mdN (mapN mN)
+    (FinMap.toNoun NeedOrd.toNoun topF) dn kd F sam _ hm1 hm2 hm3 hgetm]
+  cases hp : Treap.get mN b with
+  | none =>
+    have hN := memNoneS_run hl2 b mN topF shape
+      (keptSur false keep (Treap.get c2.rest.sure b) sur != (Treap.get c2.rest.sure b).getD NeedOrd.none)
+      (keptSur false keep (Treap.get c2.rest.sure b) sur).toNoun
+      (unitNoun NeedOrd.toNoun (Treap.get c2.rest.sure b)) (C lazN (C nedFN (C bakN (C oN sur.toNoun)))) gen2N nmN D0
+      mb mdN (flag keep) (Frame.cacheNoun (sureSet c2 b (keptSur false keep (Treap.get c2.rest.sure b) sur))) dn kd F
+      sam
+    rw [hnp hp]
+    unfold memS3 at hN
+    simp only [unitNoun, sweepChg, Option.map_none]
+    simp only [nock_exec, eqCode_self]
+    exact hN
+  | some s =>
+    have hS := memSomeS_run hl2 b cape dat hless mN s shape np
+      (keptSur false keep (Treap.get c2.rest.sure b) sur != (Treap.get c2.rest.sure b).getD NeedOrd.none)
+      (keptSur false keep (Treap.get c2.rest.sure b) sur).toNoun
+      (unitNoun NeedOrd.toNoun (Treap.get c2.rest.sure b)) (C lazN (C nedFN (C bakN (C oN sur.toNoun)))) gen2N nmN D0
+      mb mdN (flag keep) (FinMap.toNoun NeedOrd.toNoun topF)
+      (Frame.cacheNoun (sureSet c2 b (keptSur false keep (Treap.get c2.rest.sure b) sur))) dn kd F sam hk1 hk2
+      (hk3 s hp)
+    unfold memS3 at hS
+    simp only [unitNoun, sweepChg, Option.map_some]
+    simp only [nock_exec, eqCode]
+    simp
+    exact hS
+
+/-- **The gate `member` outside `%done` on the pill's formula** (Hoon 3494 to 3637 at `%may`, `must = false`, or
+`%must`): where the Nock of each callee returns, the gate on `[b mode keep map-local top cache]` returns the triple
+`[chg ray cache]`: `chg` of the model, the map with `[np 0 ~]` put at `b`, and the cache of the `gen` that
+`+run-shape` left (`c2`) with `.sur` as it is kept put at `b` into `sure.cache`.  Every hypothesis is one callee's
+Nock in plain `nock`, on nouns.
+
+`outC` is the core of `+compile-scc-in`'s gate (the arms `comp` 1398, `+inlined` 1526, `+laze-collapse` 179126,
+`+laze-may` 195325, `+bake-need-ord` 22396, `+sure-of` 11194, `+meet-sure` 5596, `+msg-need-ord-kept` 358254);
+`[bat s0 pay]` is the door `comp` makes (the arm `+run-shape` 1531386). -/
+theorem memSweep_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (must : Bool)
+    (b : Bell) (cape : Cape) (dat : Noun) (hless : b.less = Sock.mk cape dat) (keep : Bool)
+    (mN : FinMap Bell (Straight TM)) (topF : FinMap Bell NeedOrd) (cN : Noun) (c2 : CacheX)
+    (col shape sur np : NeedOrd) (dn kd F scN lsN jhN crest0 : Noun)
+    {compA compF compS compC bat s0 pay inlA inlF inlS inlC nmN c1N rsA rsF rsS snedN slokN entsN
+      g1 g2 g3 g4 g5 g6 g7 gR lcA lcF lcS lcC bkA bkF bkS bkC surA surF surS surC msA msF msS msC mkA mkF mkS
+      mkC : Noun}
+    (hc1 : slot? 1398 outC = some compA) (hc2 : nock outC compA = some (C compF (C compS compC)))
+    (hc3 : nock (C compF (C (C scN (C lsN (C jhN (C (mapN mN) (C (FinMap.toNoun NeedOrd.toNoun topF)
+      (C (C cape.toNoun dat) b.fol)))))) compC)) compF = some (C bat (C s0 pay)))
+    (hi1 : slot? 1526 outC = some inlA) (hi2 : nock outC inlA = some (C inlF (C inlS inlC)))
+    (hi3 : nock (C inlF (C (C (C (C cape.toNoun dat) b.fol) (C lsN (C jhN cN))) inlC)) inlF = some (C nmN c1N))
+    (hr1 : ∀ x, slot? 1531386 (C bat x) = some rsA)
+    (hr2 : ∀ g, nock (C bat (C g pay)) rsA = some (C rsF (C rsS (C bat (C g pay)))))
+    (hr3 : nock (C rsF (C (C nmN (C (C (A 1701736292) (A 0)) (A 0))) (C bat (C (memGen0 c1N) pay)))) rsF =
+      some (C (C (C snedN slokN) entsN)
+        (C g1 (C g2 (C g3 (C g4 (C g5 (C g6 (C g7 (C (Frame.cacheNoun c2) gR))))))))))
+    (hl1 : slot? (colAx must) outC = some lcA) (hl2' : nock outC lcA = some (C lcF (C lcS lcC)))
+    (hl3 : nock (C lcF (C (C (C (C snedN slokN) entsN) cape.toNoun) lcC)) lcF = some col.toNoun)
+    (hb1 : slot? 22396 outC = some bkA) (hb2 : nock outC bkA = some (C bkF (C bkS bkC)))
+    (hb3 : nock (C bkF (C (C col.toNoun (C cape.toNoun dat)) bkC)) bkF = some shape.toNoun)
+    (hs1 : slot? 11194 outC = some surA) (hs2 : nock outC surA = some (C surF (C surS surC)))
+    (hs3 : nock (C surF (C (C (C snedN slokN) cape.toNoun) surC)) surF = some sur.toNoun)
+    (hm1 : slot? 5596 outC = some msA) (hm2 : nock outC msA = some (C msF (C msS msC)))
+    (hm3 : ∀ w : NeedOrd, nock (C msF (C (C sur.toNoun w.toNoun) msC)) msF = some (meetSure sur w).toNoun)
+    (hk1 : slot? 358254 outC = some mkA) (hk2 : nock outC mkA = some (C mkF (C mkS mkC)))
+    (hk3 : ∀ s, Treap.get mN b = some s →
+      nock (C mkF (C (C shape.toNoun (C s.need.toNoun cape.toNoun)) mkC)) mkF = some np.toNoun)
+    (hnp : Treap.get mN b = none → np = shape) :
+    nock (C csiMemBody (C (C b.toNoun (C (modeN must) (C (flag keep) (C (mapN mN)
+        (C (FinMap.toNoun NeedOrd.toNoun topF) cN)))))
+        (memCtxN dn kd F (C scN (C lsN (C jhN crest0))) outC))) csiMemBody =
+      some (C (flag (sweepChg keep (Treap.get c2.rest.sure b) sur shape np ((Treap.get mN b).map (·.need))
+          ((Treap.get topF b).getD NeedOrd.none)))
+        (C (mapN (Treap.put mN b (holdS np)))
+          (Frame.cacheNoun (sureSet c2 b (keptSur false keep (Treap.get c2.rest.sure b) sur))))) := by
+  have hb : b.toNoun = C (C cape.toNoun dat) b.fol := by
+    unfold Bell.toNoun
+    rw [hless]
+    rfl
+  have hT := memTailS_run hl2 b cape dat hless keep mN topF c2 shape sur np
+    (C (C (C (A 1701736302) (A 0)) (A 0)) (A 0)) (C (A 1701736302) (A 0)) (C (C (A 1701736302) (A 0)) (A 0)) (A 0)
+    (C g1 (C g2 (C g3 (C g4 (C g5 (C g6 (C g7 (C (Frame.cacheNoun c2) gR)))))))) nmN (C bat (C s0 pay)) memSkel
+    (modeN must) dn kd F (C scN (C lsN (C jhN crest0))) hm1 hm2 hm3 hk1 hk2 hk3 hnp
+  have hP := memShapePre_run must cape.toNoun dat b.fol (flag keep) (mapN mN) (FinMap.toNoun NeedOrd.toNoun topF)
+    cN dn kd F scN lsN jhN crest0 hc1 hc2 hc3 hi1 hi2 hi3 hr1 hr2 hr3 hl1 hl2' hl3 hb1 hb2 hb3 hs1 hs2 hs3
+  unfold memSubj at hT
+  rw [hb] at hT
+  rw [csiMemBody_skel, hb, hP]
+  exact hT
+
 end Formalization.Link
 
 #print axioms Formalization.Link.memShapeBr_eq
@@ -410,3 +535,5 @@ end Formalization.Link
 #print axioms Formalization.Link.memChgW_run
 #print axioms Formalization.Link.memNoneS_run
 #print axioms Formalization.Link.memSomeS_run
+#print axioms Formalization.Link.memTailS_run
+#print axioms Formalization.Link.memSweep_run
