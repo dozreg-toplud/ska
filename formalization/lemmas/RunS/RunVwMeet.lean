@@ -1,8 +1,9 @@
 import lemmas.RunS.RunVwFold
 import lemmas.RunS.RunFrontVSite
-import lemmas.RunS.RunFrontVColl
+import lemmas.RunS.RunFrontVHalf
 import lemmas.RunS.RunMeetLax
 import lemmas.RunS.RunMeetRd
+import lemmas.RunS.RunVwCut
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -1080,9 +1081,16 @@ theorem moves_vw (o : Nat) (l t : Need) : MeetVw (do let ops ← meetMoves o l t
   rw [eb] at this
   exact this
 
-/-- **The view law of `+meet`** (Hoon line 4975), from the view law of the cut (`cut_vw` of track V). -/
-theorem meet_vw (HC : CutVw) (o : Nat) (l t : Need) : MeetVw (meet o l t) o l t :=
-  meet_vw_of moves_vw HC o l t
+/-- **The cut of `+meet-lax`**: `cut_vw` of track V (`RunVwCut.lean`). -/
+theorem cutVw : CutVw :=
+  fun s o b tag g t t0 t1 R j0 hok ho htag hb hpar hfin hg hgc hR ht hnd sh0 sh1 nd0 nd1 hap hfresh hbare hsp
+      tgt gS hgS hgl htg hnj hso htb e e0 e1 he hen he0 hn0 he1 hn1 =>
+    cut_vw (j0 := j0) hok ho htag hb hpar hfin hg hgc hR ht hnd sh0 sh1 nd0 nd1 hap hfresh hbare hsp hgS hgl htg
+      hnj hso htb he hen he0 hn0 he1 hn1
+
+/-- **The view law of `+meet`** (Hoon line 4975). -/
+theorem meet_vw (o : Nat) (l t : Need) : MeetVw (meet o l t) o l t :=
+  meet_vw_of moves_vw cutVw o l t
 
 end Formalization.SkaModel.Total
 
@@ -1098,3 +1106,4 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.Total.meet_vw_of
 #print axioms Formalization.SkaModel.Total.moves_vw
 #print axioms Formalization.SkaModel.Total.meet_vw
+#print axioms Formalization.SkaModel.Total.cutVw
