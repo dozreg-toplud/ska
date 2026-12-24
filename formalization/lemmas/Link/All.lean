@@ -88,6 +88,7 @@ import lemmas.Link.Gen.SectIn.L2
 import lemmas.Link.Gen.Split.L2
 import lemmas.Link.Gen.Into.L2
 import lemmas.Link.Gen.CrashNeed.L2
+import lemmas.Link.Gen.CoerceSoft.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All
