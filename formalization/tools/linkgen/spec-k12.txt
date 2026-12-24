@@ -7,9 +7,7 @@
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'],
     pre=['have h_i12 := fun (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace) (he : i12 less intr = some r) => «s6/inter1-to-inter2».l2 lib (ctx := ctx) (by den_fit) intr less hl2 hl1 r he gul tr',
          'have h_l2i := fun (laz : Laze S) (r : I1 S) (gul : Noun) (tr : Trace) (he : lazeToI1 laz = some r) => «s6/laze-to-inter1».l2 lib (ctx := ctx) (by den_fit) laz hl2 r he gul tr'],
-    open='intro r he gul tr; simp only [lazeCollapseT, lazeCollapse, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨i1, h1, i, h2, o, h3, rfl⟩ := he; have ha := fun gul tr => h_l2i _ _ gul tr h1; have hb := fun gul tr => h_i12 _ _ _ gul tr h2; have hc := fun gul tr => h_col _ _ _ _ gul tr h3; clear h1 h2 h3 h_l2i h_i12 h_col',
-    assume=['(h_col : ∀ (fuel : Nat) (intr : I2) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace), inter2Collapse fuel intr less = some r → '
-            'minkR lib gul tr (C {row:s6/inter2-collapse/$} (C (C intr.toNoun less.toNoun) ctx)) {row:s6/inter2-collapse/$} = some (Tone.zero r.toNoun))']),
+    open='intro r he gul tr; simp only [lazeCollapseT, lazeCollapse, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨i1, h1, i, h2, o, h3, rfl⟩ := he; have ha := fun gul tr => h_l2i _ _ gul tr h1; have hb := fun gul tr => h_i12 _ _ _ gul tr h2; have hc := fun gul tr => «s6/inter2-collapse».l2 lib (ctx := ctx) (by den_fit) _ _ _ hl1 hl2 _ h3 gul tr; clear h1 h2 h3 h_l2i h_i12'),
 # `+laze-may` (Hoon line 8255): the trap (model `mayGo`) calls itself through the gate of its `+roll` (model `mayStep`,
 # lemmas/Link/Mold/LazeMay.lean).  THE GATE takes the trap's link at its two items as hypotheses (`h_y`, `h_n`: the
 # trap core of its context `[tf [intr rest]]` with `intr` edited, `rest` is `ctx` of the statement, the battery `tf` a part of what the bell knows);

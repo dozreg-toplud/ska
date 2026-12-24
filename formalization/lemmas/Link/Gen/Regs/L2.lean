@@ -16,6 +16,7 @@ import lemmas.Hoon.Layer1
 import lemmas.Ska.Sock
 import lemmas.Link.ModelEq.Shape
 import lemmas.Link.ModelEq.Enc
+import lemmas.Link.Mold.Once
 import lemmas.Link.Mold.Sock
 
 /-
