@@ -22,6 +22,12 @@ What differs from `HT2`:
 * the tie of `sure` has the hypothesis that the callee is no jet, as `ShapeLaws.sure` has (Hoon 4455 to 4458: a
   hot jet reads `[%none ~]`, not `sure.cache`).
 
+As in `HT2`, the nomm is the inlined body of a member whose bell is the door's (`T.inl b = some nm`,
+`b ∈ (S x).1`, `bN = b.toNoun`; NARROWED in run eight, 2026-12-24, with `HT2`).  The value that refutes the old
+`HT2` (a `%mean` whose bell has no code) does not refute the old `HRS`: the model `runShape` fails there as the
+Hoon does (`konS`; executed, `S/drv/r8/EvalRS.lean`).  The narrowing is kept on both texts so that no text asks
+its owner for a walk over a nomm that is no member's body.
+
 `rsFol` is the formula of the gate on the pill: the arm at axis 1531386 of the door (Hoon 3540 on the pill's
 formula of `member`: `9 1531386`), a `~%` arm.
 -/
@@ -103,7 +109,8 @@ def HRS (T : Drv.Tab) (S : Bell → List Bell × List Bell) (x : Bell) (scN lsN 
       (Drv.senvOf T (S x).1 ml top (over run V)).need b = some nd →
       (Drv.senvOf T (S x).1 ml top (over run V)).jet b = false →
       calleeSureX c1 b = (Drv.senvOf T (S x).1 ml top (over run V)).sure b) →
-    ∀ (nm : Nomm), SndD T.code 3 nm → ∀ (c : CacheX), P c → ∀ rs,
+    ∀ (nm : Nomm) (b : Bell), b ∈ (S x).1 → bN = b.toNoun → T.inl b = some nm → SndD T.code 3 nm →
+      ∀ (c : CacheX), P c → ∀ rs,
       runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run V)) Option.none nm GoalS.done rsSt0 = some rs →
       ArmGrow (RX cacheOf T S x) P (viewX cacheOf S x) (BX cacheOf S x)
         (fun C => runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run C)) Option.none nm GoalS.done)

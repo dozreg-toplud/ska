@@ -20,7 +20,7 @@
     trap=dict(of='s5/trim-trace-hints/$', name='pre1', rec=False, res='(map key @ud)',
               vars=[('p', '@uwoo'), ('out', '(map @uwoo (map key @ud))')],
               subj='C {fol} (C {p} (C sb (C {row:s5/trim-trace-hints/$/^1/$} (C (C suns {out}) {ctx}))))'),
-    imports=['lemmas.Link.Mold.TrimLink'],
+    imports=['lemmas.Link.Mold.TrimOps'],
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
 # `drop`: `|=(k=key &(!(~(has in unsafe) k) (~(has in opened) k)))`
 's5/trim-trace-hints/$/^3/$': dict(model='trimDropT', call='trimDropT uns opened k', recursive=False,
@@ -28,16 +28,16 @@
     trap=dict(of='s5/trim-trace-hints/$', name='drop', rec=False, res='?',
               vars=[('k', 'key'), ('opened', '(set key)'), ('uns', '(set key)')],
               subj='C {fol} (C {k} (C {opened} (C {uns} {ctx})))'),
-    imports=['lemmas.Link.Mold.TrimLink'],
+    imports=['lemmas.Link.Mold.TrimOps'],
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
 # the gate of the `+roll` over a body in `opened`; `trace` is run on the gate as it stands in the subject (its
 # battery, its sample and its context are parts: the bell knows the battery)
 's5/trim-trace-hints/$/^2/$/^0/$': dict(model='openedOpT', call='openedOpT op acc', recursive=False,
-    binders='(op : Pole) (acc : KSet)', extra=['Opt.traceKey', 'putInK_l2', 'tkey_fold_clue', 'tkey_fold_defer', 'tkey_fold_konst'],
+    binders='(op : Pole) (acc : KSet)', extra=['traceKey_imm', 'traceKey_mov', 'traceKey_inc', 'traceKey_con', 'traceKey_hed', 'traceKey_tal', 'traceKey_cel', 'traceKey_lob', 'traceKey_equ', 'traceKey_hsp', 'traceKey_hse', 'traceKey_hdp', 'traceKey_hde', 'traceKey_hmp', 'traceKey_hme', 'traceKey_hcp', 'traceKey_hce', 'traceKey_spy', 'traceKey_nok', 'traceKey_cal', 'traceKey_caf', 'traceKey_cam', 'traceKey_csl', 'traceKey_csf', 'traceKey_csm', 'putInK_l2', 'tkey_fold_clue', 'tkey_fold_defer', 'tkey_fold_konst'],
     trap=dict(of='s5/trim-trace-hints/$', name='opn1', rec=False, res='(set key)',
               vars=[('op', 'pole'), ('acc', '(set key)')],
               subj='C {fol} (C (C {op} {acc}) (C {row:s5/trim-trace-hints/$/^2/$} (C sks (C suns (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C sgs {ctx})))))))'),
-    imports=['lemmas.Link.Mold.TrimLink'],
+    imports=['lemmas.Link.Mold.TrimOps'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
 # the gate of the `+roll` that makes `open`: `|=([m acc] ((~(uno by acc) m) max-gate))`
 's5/trim-trace-hints/$/^1/$/^1/$': dict(model='joinT', call='joinT m acc', recursive=False,
@@ -46,30 +46,32 @@
               vars=[('m', '(map key @ud)'), ('acc', '(map key @ud)')],
               subj='C {fol} (C (C {m} {acc}) {ctx})'),
     alts=['(l2_rw (joinK_l2 lib m acc) (first | l2_krfl | rfl | (intro kn va vb gul tr; exact «s5/trim-trace-hints/$/^1/$/^1/$/^0».l2 lib kn va vb (by simp [nock_exec, *]) _ _ _ (by den_fit!) rfl rfl rfl gul tr)))'],
-    imports=['lemmas.Link.Mold.TrimLink'],
+    imports=['lemmas.Link.Mold.TrimOps'],
     hyps=['(hl2 : slot? 16777215 ctx = some Pill.layer2)', '(hl1 : slot? 33554431 ctx = some Pill.layer1)']),
 # the mold `key` called for its bunt (the sample of the gate of the `+rep:by` of the join rule)
 # (no `bunt` entry: the name `^2` is no Lean identifier; a trap entry with the sample fixed at the bunt)
 's5/trim-trace-hints/$/^1/$/^2/$': dict(model='keyBuntT', call='keyBuntT', recursive=False, binders='(k : Opt.TKey)', extra=['keyBuntT'],
     trap=dict(of='s5/trim-trace-hints/$', name='keybunt', rec=False, res='key', vars=[('k', 'key')],
               fix={'k': '(Opt.TKey.konst (A 0) (A 0))'}, subj='C {fol} (C {k} {ctx})'),
-    imports=['lemmas.Link.Mold.TrimLink']),
+    imports=['lemmas.Link.Mold.TrimOps']),
 # THE GATES THAT CALL `drop`: the gate `drop` stands in the subject with its own copy of `opened`, `unsafe` and of
 # what is under them (`{part:dc}`; `hdc`: the library is there); its sample is the bunt (`{part:dk}`)
 # the gate of the `+skip` over a body: `|=(op=pole ?~(hint=(trace op) | (drop key.u.hint)))`
 's5/trim-trace-hints/$/^5/$/^0/$': dict(model='dropOpT', call='dropOpT uns opened op', recursive=False,
-    binders='(op : Pole) (opened uns : KSet)', extra=['Opt.traceKey', 'tkey_fold_clue', 'tkey_fold_defer', 'tkey_fold_konst'],
+    binders='(op : Pole) (opened uns : KSet)', extra=['traceKey_imm', 'traceKey_mov', 'traceKey_inc', 'traceKey_con', 'traceKey_hed', 'traceKey_tal', 'traceKey_cel', 'traceKey_lob', 'traceKey_equ', 'traceKey_hsp', 'traceKey_hse', 'traceKey_hdp', 'traceKey_hde', 'traceKey_hmp', 'traceKey_hme', 'traceKey_hcp', 'traceKey_hce', 'traceKey_spy', 'traceKey_nok', 'traceKey_cal', 'traceKey_caf', 'traceKey_cam', 'traceKey_csl', 'traceKey_csf', 'traceKey_csm', 'tkey_fold_clue', 'tkey_fold_defer', 'tkey_fold_konst'],
     trap=dict(of='s5/trim-trace-hints/$', name='drop1', rec=False, res='?',
               vars=[('op', 'pole'), ('opened', '(set key)'), ('uns', '(set key)')],
               subj='C {fol} (C {op} (C {row:s5/trim-trace-hints/$/^5/$} (C sb (C snes (C (C {row:s5/trim-trace-hints/$/^3/$} (C {part:dk} (C {opened} (C {uns} {part:dc})))) (C sopn (C suns (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C sgs {ctx}))))))))))'),
-    imports=['lemmas.Link.Mold.TrimLink'],
+    imports=['lemmas.Link.Mold.TrimOps'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hdc : slot? 1048575 dc = some Pill.layer2)']),
-# the trap over a body that makes `end` in `nested`
+# the trap over a body that makes `end` in `nested`.  The model `framesC` (lemmas/Link/Mold/TrimTrace.lean,
+# `framesC_eq` to the twin's `framesT`) has the cases as the Hoon decides them; the inlined `trace` and the frame of
+# an op with no key are each ONE step (`traceR`, `noKeyR`: folded downwards before the simp set opens them)
 's5/trim-trace-hints/$/^4/$/^0/$': dict(model='framesC', call='framesC uns opened body g',
     binders='(g : List (Option Opt.TKey)) (body : List Pole) (opened uns : KSet)',
-    extra=['Opt.traceKey', 'frameT', 'frameNoKey', 'frameStep', 'tkey_fold_clue', 'tkey_fold_defer', 'tkey_fold_konst'],
+    extra=['↓traceR_fold', 'traceR_val', '↓noKeyR_fold', 'noKeyR_val', 'traceNoun_mk', 'frameNoun_mk', 'ukey_inj', 'ukey_eq_some', 'ukey_eq_none'],
     trap=dict(of='s5/trim-trace-hints/$', name='frames', res='(unit (list (unit key)))',
               vars=[('g', '(list (unit key))'), ('body', '(list pole)'), ('opened', '(set key)'), ('uns', '(set key)')],
               subj='C {fol} (C (C {g} {body}) (C sb (C stop (C {row:s5/trim-trace-hints/$/^4/$} (C sstk (C (C {row:s5/trim-trace-hints/$/^3/$} (C {part:dk} (C {opened} (C {uns} {part:dc})))) (C sopn (C suns (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C sgs {ctx})))))))))))'),
-    imports=['lemmas.Link.Mold.TrimLink'],
+    imports=['lemmas.Link.Mold.TrimTrace'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hdc : slot? 1048575 dc = some Pill.layer2)']),
