@@ -58,3 +58,21 @@
     alts=['(l2_rw (skip_l2 lib Pole.toNoun (dropOpT uns opened)) (first | rfl | (intro x hx gul tr; exact «s5/trim-trace-hints/$/^5/$/^0».l2 lib x opened uns hl2 hdc (by first | assumption | den_fit! | den_fit) (by first | assumption | den_fit! | den_fit) (by first | assumption | den_fit! | den_fit) (by first | assumption | den_fit! | den_fit) (by first | assumption | den_fit! | den_fit) _ _ _ (by first | assumption | den_fit! | den_door! | den_fit) rfl rfl rfl gul tr)))'],
     imports=['lemmas.Link.Mold.TrimLink', 'lemmas.Link.Mold.TrimBells'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hdc : slot? 1048575 dc = some Pill.layer2)']),
+# the trap over the jumps of a block in `nested` (Hoon 9390): at the end of the jumps it calls the trap of `nested`
+# again at the rest of `topo` (`^$(topo t.topo, stk stk)`): that link is the hypothesis `hrec` (the pattern of
+# `s5/bb-topo/$/^0/$/^0/$` in spec-l2m.txt); `end` is `[~ e]` in the subject (`u0` is the `~`)
+'s5/trim-trace-hints/$/^4/$/^1/$': dict(model='jumpsK', call='jumpsK (fun stk1 => nestedK uns opened blocks topo stk1) e jumps stk',
+    binders='(jumps : List Jmp) (e : List (Option Opt.TKey)) (stk : KStk) (blocks : TreapMap Hoon.mugF Blob) (topo : List Nat) (opened uns : KSet)',
+    trap=dict(of='s5/trim-trace-hints/$', name='jumps', res='?',
+              vars=[('jumps', '(list jmp)'), ('u0', '@'), ('e', '(list (unit key))'), ('stk', '(map @uwoo (list (unit key)))'),
+                    ('blocks', '(map @uwoo blob)'), ('topo', '(list @uwoo)'), ('opened', '(set key)'), ('uns', '(set key)')],
+              fix={'u0': '0'},
+              subj='C {fol} (C {jumps} (C (C {u0} {e}) (C sb (C stop (C {row:s5/trim-trace-hints/$/^4/$} (C {stk} (C (C {row:s5/trim-trace-hints/$/^3/$} (C {part:dk} (C {opened} (C {uns} {part:dc})))) (C sopn (C suns (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C (C {blocks} (C (C so {topo}) srev)) {ctx}))))))))))))'),
+    extra=['stkEnd_inj_iff', 'listNoun'],
+    alts=['(rw [hrec])'],
+    imports=['lemmas.Link.Mold.TrimLink', 'lemmas.Link.Mold.TrimBells'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)'],
+    assume=['(hrec : ∀ (stk1 : KStk) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/trim-trace-hints/$/^4/$} (C (HoonMap.toNoun (listNoun (unitNoun tkeyNoun)) stk1) '
+            '(C (C {row:s5/trim-trace-hints/$/^3/$} (C dk (C (Ana.Treap.setNoun opened) (C (Ana.Treap.setNoun uns) dc)))) (C sopn (C suns (C (C tb (C ts tg)) '
+            '(C {row:s5/trim-trace-hints/$} (C (C (HoonMap.toNoun Blob.toNoun blocks) (C (listNoun A topo) srev)) ctx)))))))) {row:s5/trim-trace-hints/$/^4/$} '
+            '= some (Tone.zero (flag (nestedK uns opened blocks topo stk1))))']),
