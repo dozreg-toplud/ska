@@ -603,6 +603,9 @@
 's5/alias/$': dict(model='aliasL', call='aliasL n_args blocks rev topo', partial=True, recursive=False,
     open='unfold aliasL; intro r he gul tr',
     extra=['agenN_init', 'flagK_eq'],
-    alts=['(erw [revRun_l2 lib rev])'],
+    # the outer gate of `+bake` (a bell with an arm name, no row); the run of the mold `(list @uwoo)` on its own
+    # sample `~` is `listMold_bunt`
+    alts=['(erw [bakeGate_l2 lib (ab := A 0) (fun gul tr => listMold_bunt lib gul tr)])',
+          '(erw [revRun_l2 lib rev])'],
     imports=['lemmas.Link.ModelEq.AliasGateLink', 'lemmas.Link.Mold.Op'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),

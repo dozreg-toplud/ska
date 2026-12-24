@@ -14,6 +14,8 @@ import lemmas.Total.OptKeysT
   sides): the proof of `runBy_l2` on the side of the argument, of `runByT_l2` on the side of the product.
 * `bakeBat`, `bake_silt_gate`: the gate `(bake silt (list @uwoo))` (`|=(arg=a (f arg))` with `f` the gate of `+silt`
   at slot 60) on a list of atoms: the set of the list.
+* `bakeOut`, `bakeGate_l2`: the outer gate of `+bake`, the mold a value with its own run as a hypothesis.
+* `listMoldBat`, `listMold_bunt`: the mold `(list a)` on `~`.
 * `get_revJugT`, `revRun_l2`: the product of the `+run:by` is the noun of the twin's `revJugT rev`, at the keys of
   the driver (`Total.optMapKeys`, the order of `+rep:by`).
 * `aliasL`: THE MODEL OF THE GATE, the walk `aliasWalkL` from the twin's first state `aliasInitT rev`;
@@ -88,6 +90,35 @@ theorem bake_silt_gate (lib : Lib) (l : List Nat) {obat fs a octx : Noun} (gul :
   apply minkR_of_nock
   simp [bakeBat, comp.hc5808a113229, comp.h3a8a0573cb23, comp.h9d5312e12a2d, comp.h0c47e6a1c2cd, nock_exec, h]
 
+/-- The battery of the outer gate of `+bake` (`|*  [f=gate a=mold]`): it slams the mold `a` for the bunt of the inner
+sample and builds the inner gate: `[8 [7 [0 13] [9 2 [0 1]]] [[1 bakeBat] [0 1]]]`. -/
+def bakeOut : Noun :=
+  C (A 8) (C (C (A 7) (C (C (A 0) (A 13)) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 1) bakeBat) (C (A 0) (A 1))))
+
+/-- **The outer gate of `+bake`** on `[f a]` with the mold `a = [mp ms mc]` a value whose own run (on the sample it
+holds) is the hypothesis `hm`: the inner gate with the bunt `ab`. -/
+theorem bakeGate_l2 (lib : Lib) {f mp ms mc c ab : Noun}
+    (hm : ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C mp (C ms mc)) mp = some (Tone.zero ab))
+    (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C bakeOut (C (C f (C mp (C ms mc))) c)) bakeOut
+      = some (Tone.zero (C bakeBat (C ab (C bakeOut (C (C f (C mp (C ms mc))) c))))) := by
+  have h := nock_of_minkR (hm (A 0) [])
+  apply minkR_of_nock
+  simp [bakeOut, nock_exec, h]
+
+/-- The battery of the gate of a mold `(list a)`: `[8 [6 [3 [0 6]] CELL [6 [5 [1 0] [0 6]] [1 0] [0 0]]] [8 [5 [0 14]
+[0 2]] [0 6]]]`. -/
+def listMoldBat : Noun :=
+  C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C nhf238d0d84185 nh8805dadd8b8d))) comp.hbc3df32630ef)
+
+/-- The mold `(list a)` on the sample `~` (its bunt): `~`, whatever its context. -/
+theorem listMold_bunt (lib : Lib) {mc : Noun} (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C listMoldBat (C (A 0) mc)) listMoldBat = some (Tone.zero (A 0)) := by
+  apply minkR_of_nock
+  simp [listMoldBat, nh8805dadd8b8d, nh925913e0e4bc, nh6d0293708721, nh2f8564d9a255, nh5e9525cb11dc,
+    nh03655db86a6e, nha0cd64e14da6, comp.hbc3df32630ef, comp.h990694f1997d, comp.h5e9525cb11dc,
+    comp.h0c47e6a1c2cd, comp.h9d5312e12a2d, nock_exec, eqCode]
+
 /-- The twin's jug of `rev` at a key: the set of the list there. -/
 theorem get_revJugT (rev : TreapMap mugF (List Nat)) (k : Nat) :
     Treap.get (revJugT rev : FinMap Nat (FinMap Nat Unit)) k = (HoonMap.get rev k).map Treap.silt := by
@@ -123,5 +154,7 @@ theorem agenN_init (rev : TreapMap mugF (List Nat)) :
 end Link
 end Formalization
 
+#print axioms Formalization.Link.listMold_bunt
+#print axioms Formalization.Link.bakeGate_l2
 #print axioms Formalization.Link.revRun_l2
 #print axioms Formalization.Link.agenN_init
