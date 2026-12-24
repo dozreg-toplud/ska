@@ -535,7 +535,8 @@ theorem StOK_grow {s s' : GenSf TM} (h : StOK s) (hd : s'.g.drop = false) (hbo :
             rcases hb c.last b' hx' with h1 | ⟨⟨h2, _⟩, _⟩
             · rw [hx] at h1; cases h1; rfl
             · exact absurd (h.lab c.last b hx).1 (Nat.not_lt.2 h2))),
-    h.soft.mono hso hsp hbo hre hkeep ?softl⟩
+    h.soft.mono hso hsp hbo hre hkeep ?softl,
+    zero_keep h.zero hbo (fun o b hb' => (hb o b hb').imp (fun h1 => by rw [h1]; rfl) (fun h2 => h2.1.1))⟩
   case lab =>
     intro o b hg
     rcases hb o b hg with h1 | ⟨h1, h2, _, _⟩
