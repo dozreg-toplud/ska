@@ -18,3 +18,6 @@ s15/by/put | Pill.by.put.battery | simp | putBy_l2, putByT_l2
 # (helper k19, the gate of `+sect`) `+rep:by` and `+dif:by` where an entry applies `repSect_l2` / `difByM_l2` from its `alts`
 - | Pill.by.rep.battery | held | the entry's alts
 - | Pill.by.dif.battery | held | the entry's alts
+# (track L2M, run six, the gate of `+alias`) `+run:by` where an entry applies `revRun_l2` (over `runByMT_l2`,
+# lemmas/Link/ModelEq/AliasGateLink.lean) from its `alts`
+- | Pill.by.run.battery | held | the entry's alts

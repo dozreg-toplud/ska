@@ -526,3 +526,5 @@ theorem cull_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana
 
 end Compiler
 end Formalization
+
+#print axioms Formalization.Compiler.cull_gate
