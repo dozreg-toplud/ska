@@ -32,6 +32,20 @@ theorem tsFoldl_bind {σ κ : Type} (F : Option σ → κ → Option σ) (g : σ
     | none => rfl
     | some s => simp only [Option.bind_some, List.foldlM_cons]; rfl
 
+/-- `+bypassable` at a block by its fields, as the tests the Nock makes one after the other (`?=(~ par.b)`,
+`?=(~ body.b)`, then the terminator).  The model's `match` on the three at once is reduced by no fact `¬par = []`
+of a branch; this text is (a script names this equation in the place of the definition). -/
+theorem bypassable_mk (branch : Bool) (par : List Nat) (body : List Pole) (fin : Termin) :
+    bypassable branch ⟨par, body, fin⟩ =
+      (if par = [] then
+        (if body = [] then
+          (match fin with
+           | Termin.hop t => !branch || t.args.isEmpty
+           | _ => false)
+         else false)
+       else false) := by
+  cases par <;> cases body <;> cases fin <;> rfl
+
 /-- The gate of the `rep:by` of the renaming path (Hoon 7157): a block that every jump bypasses is dropped, another
 one is renamed and put. -/
 def tsRenameStep (bs : TreapMap Hoon.mugF Blob) (ren : Nat → Nat) (k : Nat) (b : Blob)
