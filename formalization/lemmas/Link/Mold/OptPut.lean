@@ -1,0 +1,61 @@
+import lemmas.Link.StdLib
+import lemmas.Link.Mold.Op
+
+/-!
+# `+put:by` of a block whose terminator the run has opened (helper k23)
+
+`putBlob_l2` is `putBy_l2` at the map of blocks, for a value that stands as `[par body fin]` with `fin` a noun; the
+side condition names the terminator, and `blob_fin` closes it from its opened noun.
+-/
+
+namespace Formalization
+namespace Link
+
+open Nock SkaModel SkaModel.Comp
+
+theorem putBlob_l2 (lib : Lib) (m : TreapMap Hoon.mugF Blob) (k : Nat) (p : List Nat) (l : List Pole) (fn : Noun)
+    (f : Termin) (hf : fn = f.toNoun) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C Pill.by.put.battery (C (C (A k) (C (listNoun A p) (C (listNoun Pole.toNoun l) fn)))
+      (C Pill.by.battery (C (HoonMap.toNoun Blob.toNoun m) Pill.layer2)))) Pill.by.put.battery
+      = some (Tone.zero (HoonMap.toNoun Blob.toNoun (HoonMap.put m k ⟨p, l, f⟩))) := by
+  subst hf
+  exact putBy_l2 lib Blob.toNoun m k ⟨p, l, f⟩ gul tr
+
+/-- The encoder of a block, opened at the constructor only. -/
+theorem blob_open (p : List Nat) (l : List Pole) (f : Termin) :
+    Blob.toNoun ⟨p, l, f⟩ = C (listNoun A p) (C (listNoun Pole.toNoun l) f.toNoun) := rfl
+
+/-- `+weld` of poles, the second list opened. -/
+theorem weldP_l2 (lib : Lib) (l : List Pole) (x : Noun) (l' : List Pole) (hx : x = listNoun Pole.toNoun l') (c gul : Noun)
+    (tr : Trace) :
+    minkR lib gul tr (C Pill.weld.battery (C (C (listNoun Pole.toNoun l) x) c)) Pill.weld.battery
+      = some (Tone.zero (listNoun Pole.toNoun (l ++ l'))) := by
+  subst hx
+  exact weld_l2 lib Pole.toNoun l l' c gul tr
+
+theorem poles_nil : A 0 = listNoun Pole.toNoun [] := rfl
+theorem poles_equ (l r : Nat) : C (C (A 7696741) (C (A l) (A r))) (A 0) = listNoun Pole.toNoun [Pole.equ l r] := rfl
+theorem poles_lob (s : Nat) : C (C (A 6451052) (A s)) (A 0) = listNoun Pole.toNoun [Pole.lob s] := rfl
+
+/-- The second list of `+weld` in `+remove-useless-branching`. -/
+macro "weld_poles" : tactic => `(tactic| first | exact poles_nil | exact poles_equ _ _ | exact poles_lob _ | with_reducible rfl)
+
+/-- The terminator of an opened noun. -/
+macro "blob_fin" : tactic => `(tactic| first
+  | with_reducible rfl
+  | exact (Termin.toNoun_hop _).symm
+  | exact (Termin.toNoun_clq _ _ _).symm
+  | exact (Termin.toNoun_eqq _ _ _ _).symm
+  | exact (Termin.toNoun_brn _ _ _).symm
+  | exact (Termin.toNoun_brz _ _ _).symm
+  | exact (Termin.toNoun_jmp _ _).symm
+  | exact (Termin.toNoun_jmf _ _ _).symm
+  | exact (Termin.toNoun_jsp _ _).symm
+  | exact (Termin.toNoun_jsf _ _ _).symm
+  | exact (Termin.toNoun_don _).symm
+  | exact (Termin.toNoun_bom _).symm
+  | exact (Termin.toNoun_lti _ _ _ _).symm
+  | exact (Termin.toNoun_hop ⟨_, _⟩).symm)
+
+end Link
+end Formalization
