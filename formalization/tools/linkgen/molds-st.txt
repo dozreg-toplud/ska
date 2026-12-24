@@ -10,5 +10,5 @@
 'ska-state': dict(type='Ana.SkaState Compiler.FinMap SkaModel.Total.Regs', enc='(skaStateNoun {})', simp=['skaStateNoun_mk', 'skaStateNoun_wut', 'skaStateNoun_ne_atom', 'atom_ne_skaStateNoun', 'Regs.toNoun_mk'],
      imports=['lemmas.Link.State.Molds']),
 # `+$  comp-cache` (Hoon 3044): the model's cache at `FinMap`, the state bridge's encoder
-'comp-cache': dict(type='SkaModel.PokeM.Cache Compiler.FinMap TM (SkaModel.Total.CRX Compiler.FinMap)', enc='(SkaModel.Frame.cacheNoun {})', simp=['cacheNoun_mk', 'cacheNoun_wut'],
+'comp-cache': dict(type='SkaModel.PokeM.Cache Compiler.FinMap Raw.RawStGenCheck.TM (SkaModel.Total.CRX Compiler.FinMap)', enc='(SkaModel.Frame.cacheNoun {})', simp=['cacheNoun_mk', 'cacheNoun_wut'],
      imports=['lemmas.Link.State.Molds']),

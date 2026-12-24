@@ -1,0 +1,82 @@
+# Helper k15's entries of the SPEC table (format and keys: the head of spec.txt).
+# `+inter2-fix-round` (Hoon line 8308): four bells, the gate `$`, its trap `$/^0/$` (model `fixRound`, under the name
+# `k15_fixRoundT`), the gate of the trap's `+turn` `$/^0/$/^0/$` (model `k15_kidPair`) and the gate of its `+roll`
+# `$/^0/$/^1/$` (model `k15_fixStep`); lemmas/Link/Mold/FixRound.lean.  The trap calls itself through the gate of
+# the `+turn` (`round(prev y)`): THE GATE takes the trap's link at its two items as hypotheses (`h_y`, `h_n`), THE
+# TRAP is proved by the induction over the forks (`k12_I2_ind`, the parent generalized) and pays them from its
+# induction hypotheses.  The gate of the `+turn` is built on the trap's core with `parent` edited (`par`, the value
+# `uniOrd parent s` of the trap); the gate of the `+roll` reads `less` only.
+'s6/inter2-fix-round/$/^0/$/^0/$': dict(model='k15_kidPair', call='k15_kidPair less par y n', recursive=False, imports=['lemmas.Link.Mold.FixRound'],
+    trap=dict(of='s6/inter2-fix-round/$', name='kids', rec=False, res='[y=need-inter2 n=need-inter2]',
+              vars=[('y', 'need-inter2'), ('n', 'need-inter2'), ('par', 'need-ordered'), ('less', 'cape')],
+              subj='C {fol} (C (C {y} {n}) (C {part:tf} (C {par} (C {part:gf} (C (C pv {less}) {ctx})))))'),
+    hyps=['(h_y : ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C tf (C par.toNoun (C gf (C (C y.toNoun less.toNoun) ctx)))) tf = some (Tone.zero (fixRound less y par).toNoun))',
+          '(h_n : ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C tf (C par.toNoun (C gf (C (C n.toNoun less.toNoun) ctx)))) tf = some (Tone.zero (fixRound less n par).toNoun))'],
+    # the bell knows the trap's battery (it calls it) and the gate's (in the core it calls): `hk_tf`, `hk_gf`
+    pre=['have htf : tf = {row:s6/inter2-fix-round/$/^0/$} := by first | exact hk_tf | exact cast (by kernel_rfl) hk_tf',
+         'have hgf : gf = {row:s6/inter2-fix-round/$} := by first | exact hk_gf | exact cast (by kernel_rfl) hk_gf', 'subst htf hgf'],
+    extra=['k15_kidPair']),
+'s6/inter2-fix-round/$/^0/$/^1/$': dict(model='k15_fixStep', call='k15_fixStep less y n parent', recursive=False, imports=['lemmas.Link.Mold.FixRound', 'lemmas.Link.Mold.LazeMay'],
+    trap=dict(of='s6/inter2-fix-round/$', name='step', rec=False, res='need-ordered',
+              vars=[('y', 'need-inter2'), ('n', 'need-inter2'), ('parent', 'need-ordered'), ('less', 'cape')],
+              subj='C {fol} (C (C (C {y} {n}) {parent}) (C kd (C {row:s6/inter2-fix-round/$/^0/$} (C pr (C {row:s6/inter2-fix-round/$} (C (C pv {less}) {ctx}))))))'),
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'],
+    extra=['k15_fixStep', 'k15_I2_sure_mk', 'k12_I2_toNoun_mk']),
+# the trap: its subject `[fol [parent [gate-battery [[prev less] ctx]]]]`; the induction over `prev` stands in `pre`
+# with `parent` generalized (the script after it runs in the one case `I2.mk s f`)
+'s6/inter2-fix-round/$/^0/$': dict(model='k15_fixRoundT', call='k15_fixRoundT less prev parent', recursive=False,
+    imports=['lemmas.Link.Mold.FixRound', 'lemmas.Link.Mold.LazeMay', 'lemmas.Link.ModelEq.AliasLink'],
+    trap=dict(of='s6/inter2-fix-round/$', name='round', rec=False, res='need-inter2',
+              vars=[('prev', 'need-inter2'), ('less', 'cape'), ('parent', 'need-ordered')],
+              subj='C {fol} (C {parent} (C {row:s6/inter2-fix-round/$} (C (C {prev} {less}) {ctx})))'),
+    pre=['revert gul tr parent', 'induction prev using k12_I2_ind', 'rename_i s f ih', 'intro parent gul tr', 'have ih1 := fun p hp => (ih p hp).1', 'have ih2 := fun p hp => (ih p hp).2', 'clear ih'],
+    fold=[dict(thm='turnT_l2', gate='s6/inter2-fix-round/$/^0/$/^0/$', item=['y', 'n'], args=dict(par='uniOrd parent s')),
+          dict(thm='rollT_l2', gate='s6/inter2-fix-round/$/^0/$/^1/$', item=['y', 'n'], acc=['parent'])],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)'],
+    extra=['k15_fixRound_mk', 'k12_I2_toNoun_mk', 'k15_I2_sure_mk']),
+# the gate: pushes `parent=[%none ~]` and calls its trap
+'s6/inter2-fix-round/$': dict(model='fixRound', call='fixRound less prev NeedOrd.none', recursive=False, open='skip',
+    imports=['lemmas.Link.Mold.FixRound'], hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)'],
+    # the trap's link at the pushed `[%none ~]` (the run cannot read `NeedOrd.none` back off the noun)
+    pre=['have h_round : ∀ (prev : I2) (less : Cape) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/inter2-fix-round/$/^0/$} (C (C (A 1701736302) (A 0)) (C {row:s6/inter2-fix-round/$} (C (C prev.toNoun less.toNoun) ctx)))) {row:s6/inter2-fix-round/$/^0/$} = some (Tone.zero (fixRound less prev NeedOrd.none).toNoun) := fun prev less gul tr => «s6/inter2-fix-round/$/^0».l2 lib prev less NeedOrd.none hl1 hl2 _ _ _ (by den_fit) rfl rfl rfl gul tr'],
+    extra=['k15_fixRoundT']),
+# `+inter2-orig` (Hoon line 8327): the gate and its trap call each other through `=*  orig  .`.  THE CYCLE IS CUT AT
+# THE LINK OF THE GATE: each of the two theorems takes, as the premise `h_orig`, the gate's link at every `need-inter2`
+# of a smaller size than its own (the trap: at most `I2.sizeF forks`; the gate: below `intr.size`).  The trap's model
+# is the twin `k15_origLoopH (orig less)` (lemmas/Link/Mold/InterOrig.lean), by its own `fun_induction`.  The link with
+# no premise follows by the strong induction on the size (the closing step, by hand: S/l2k/k15/Close-orig.lean).
+'s6/inter2-orig/$/^0/$': dict(model='k15_origLoopH', call='k15_origLoopH (orig less) less fix.sure forks fixes acc', partial=True,
+    binders='(fixes forks : List (I2 × I2)) (acc : NeedOrd) (fix : I2) (less : Cape)',
+    imports=['lemmas.Link.Mold.InterOrig', 'lemmas.Link.Mold.LazeMay'],
+    trap=dict(of='s6/inter2-orig/$', name='loop', res='need-ordered',
+              vars=[('fixes', '(list [y=need-inter2 n=need-inter2])'), ('forks', '(list [y=need-inter2 n=need-inter2])'), ('acc', 'need-ordered'), ('fix', 'need-inter2'), ('less', 'cape')],
+              subj='C {fol} (C {fixes} (C {forks} (C {acc} (C {row:s6/inter2-orig/$} (C (C it (C {fix} {less})) {ctx})))))'),
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'],
+    assume=['(h_orig : ∀ (i f : I2) (r : NeedOrd), i.size ≤ I2.sizeF forks → orig less i f = some r → ∀ (gul : Noun) (tr : Trace), '
+            'minkR lib gul tr (C {row:s6/inter2-orig/$} (C (C i.toNoun (C f.toNoun less.toNoun)) ctx)) {row:s6/inter2-orig/$} = some (Tone.zero r.toNoun))'],
+    disch='first | (simp only [I2.sizeF]; omega) | (intro i1 f1 r1 a1; exact h_orig i1 f1 r1 (by simp only [I2.sizeF] at a1 ⊢; omega))',
+    extra=['k12_I2_toNoun_mk', 'k15_I2_sure_mk']),
+# the gate: `intr` and `fix` by their constructors, the model by `k15_orig_mk`; the trap by its link at the pushed
+# values (`h_loop`, its `h_orig` from the gate's own at the smaller bound)
+'s6/inter2-orig/$': dict(model='orig', call='orig less intr fix', partial=True, recursive=False, imports=['lemmas.Link.Mold.InterOrig', 'lemmas.Link.Mold.LazeMay'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'],
+    assume=['(h_orig : ∀ (i f : I2) (r : NeedOrd), i.size < intr.size → orig less i f = some r → ∀ (gul : Noun) (tr : Trace), '
+            'minkR lib gul tr (C {row:s6/inter2-orig/$} (C (C i.toNoun (C f.toNoun less.toNoun)) ctx)) {row:s6/inter2-orig/$} = some (Tone.zero r.toNoun))'],
+    open='intro r he gul tr; cases intr; rename_i s fk; cases fix; rename_i fs ffk; rw [k15_orig_mk] at he; '
+         'have h_loop := fun (it : Noun) (gul : Noun) (tr : Trace) => «s6/inter2-orig/$/^0».l2 lib (ctx := ctx) (it := it) ffk fk s (I2.mk fs ffk) less hl1 '
+         '(fun i f r1 hi => h_orig i f r1 (by simp only [I2.size] at hi ⊢; omega)) r _ _ _ _ _ (by den_fit) he rfl rfl rfl rfl rfl gul tr',
+    extra=['k12_I2_toNoun_mk']),
+# `+inter2-collapse` (Hoon line 8283): the gate.  Its trap (spec.txt, row Col) takes `h_fix_round`, paid here by the
+# link of `+inter2-fix-round` (`h_fr`); `+inter2-orig` by the closing step of its cycle, the strong induction on the
+# size over `«s6/inter2-orig».l2` (`h_ob`).  `!@  collapse-check` takes its first branch (`collapse-check` is
+# commented out, Hoon 2819): the product is `res`.  The model with the fuel of its fixed point: `inter2Collapse`.
+'s6/inter2-collapse/$': dict(model='inter2Collapse', call='inter2Collapse fuel intr less', partial=True, recursive=False,
+    binders='(fuel : Nat) (intr : I2) (less : Cape)', sample='(C intr.toNoun less.toNoun)',
+    imports=['lemmas.Link.Mold.InterOrig', 'lemmas.Link.Mold.FixRound', 'lemmas.Link.Mold.LazeMay'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)'],
+    pre=['have h_fr : ∀ (prev : I2) (less : Cape) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/inter2-fix-round/$} (C (C prev.toNoun less.toNoun) ctx)) {row:s6/inter2-fix-round/$} = some (Tone.zero (fixRound less prev NeedOrd.none).toNoun) := fun prev less gul tr => «s6/inter2-fix-round».l2 lib (ctx := ctx) (by den_fit) prev less hl1 hl2 gul tr',
+         'have h_ob : ∀ (N : Nat) (i f : I2) (r : NeedOrd), i.size < N → orig less i f = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/inter2-orig/$} (C (C i.toNoun (C f.toNoun less.toNoun)) ctx)) {row:s6/inter2-orig/$} = some (Tone.zero r.toNoun) := by intro N; induction N with | zero => intro i f r h; omega | succ N ih => intro i f r hN he gul tr; exact «s6/inter2-orig».l2 lib (ctx := ctx) (by den_fit) i f less hl1 (fun i1 f1 r1 hi => ih i1 f1 r1 (by omega)) r he gul tr'],
+    open='intro r he gul tr; simp only [inter2Collapse, Option.bind_eq_some_iff] at he; obtain ⟨fx, h1, h2⟩ := he; '
+         'have hb := fun gul tr => «s6/inter2-collapse/$/^0».l2 lib (ctx := ctx) (intr := intr.toNoun) less fuel intr h_fr fx _ _ (by den_fit) h1 rfl rfl gul tr; '
+         'have hc := fun gul tr => h_ob _ intr fx r (Nat.lt_succ_self _) h2 gul tr; clear h1 h2 h_ob h_fr',
+    extra=['k12_I2_toNoun_mk']),
