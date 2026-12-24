@@ -22,6 +22,7 @@ import lemmas.Link.Mold.ColeGate
 import lemmas.Link.Mold.ColeUpd
 import lemmas.Link.Mold.CopyLazy
 import lemmas.Link.Mold.CrashNeed
+import lemmas.Link.Mold.CullIf
 import lemmas.Link.Mold.CullSt
 import lemmas.Link.Mold.DifJu
 import lemmas.Link.Mold.EachImm
@@ -48,6 +49,7 @@ import lemmas.Link.Mold.LazeMay
 import lemmas.Link.Mold.LazePastIf
 import lemmas.Link.Mold.LazeWant
 import lemmas.Link.Mold.Lazy
+import lemmas.Link.Mold.LerfArm
 import lemmas.Link.Mold.LerfOk
 import lemmas.Link.Mold.LookSet
 import lemmas.Link.Mold.MedeArm
@@ -57,7 +59,9 @@ import lemmas.Link.Mold.MiddleEq
 import lemmas.Link.Mold.NextResolved
 import lemmas.Link.Mold.Nomm
 import lemmas.Link.Mold.Once
+import lemmas.Link.Mold.OnceAxeInCape
 import lemmas.Link.Mold.OnceFolT
+import lemmas.Link.Mold.OnceLay
 import lemmas.Link.Mold.OnceNeedHasNone
 import lemmas.Link.Mold.OnceUsesUp
 import lemmas.Link.Mold.Op
@@ -94,10 +98,15 @@ import lemmas.Link.Mold.SoundFar
 import lemmas.Link.Mold.SpinDrop
 import lemmas.Link.Mold.SplitInto
 import lemmas.Link.Mold.Straight
+import lemmas.Link.Mold.SwitchMold
+import lemmas.Link.Mold.SwitchPlain
+import lemmas.Link.Mold.TrimBells
 import lemmas.Link.Mold.TrimKey
 import lemmas.Link.Mold.TrimLib
 import lemmas.Link.Mold.TrimLink
+import lemmas.Link.Mold.TrimOps
 import lemmas.Link.Mold.TrimRule
+import lemmas.Link.Mold.TrimTrace
 import lemmas.Link.Mold.WalkGates
 import lemmas.Link.Mold.WalkLazy
 import lemmas.Link.Mold.Ways

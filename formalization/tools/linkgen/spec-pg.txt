@@ -404,3 +404,64 @@
           '(hb : slot? 1022 pay = some (HoonMap.toNoun Blob.toNoun bl))'],
     assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
             '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# The gate of the renaming path (Hoon 7157): `|=  [[k=@uwoo b=blob] new=(map @uwoo blob)]`, pure (no `gen`): a trap
+# outside the form, on the core of the `|^` as its `{ctx}` (axis 31 of its subject `[fol sample rename input core]`).
+# `rename` is the gate that `(map-regs ren)` made: the bell knows its battery (the row `s7/map-regs/$/$`), its sample
+# (the bunt), the battery of the outer gate and the gate `ren` in its sample; `mrc` is the context of `+map-regs`.
+# Model `tsRenameStep` (TsTrap.lean), `keepBlock` opened; `+bypassable` inline as in the gate of the map path
+'s6/comp/$/to-straight/$/^3/$/^0/$': dict(model='tsRenameStep', call='tsRenameStep bl ren k b new', partial=True, recursive=False,
+    binders='(bl : TreapMap Hoon.mugF Blob) (ren : Nat → Nat) (k : Nat) (b : Blob) (new : TreapMap Hoon.mugF Blob)',
+    imports=['lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Run.Model.Ska.CompUnproxy', 'lemmas.Link.Pg.TsTrap', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op', 'lemmas.Link.Mold.OptPut', 'lemmas.Link.Mold.PoleList'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/$', name='keep', rec=False, res='(map @uwoo blob)', vars=[('k', '@uwoo'), ('b', 'blob'), ('new', '(map @uwoo blob)')],
+              subj='C {fol} (C (C (C {k} {b}) {new}) (C (C {row:s7/map-regs/$/$} (C {part:rsm} (C {part:obat} (C (C {row:s6/comp/$/to-straight/$/^2/$} (C {part:renS} {part:renC})) {part:mrc})))) (C inp0 {ctx})))'),
+    # the call of `+chase-fin` where the run has opened the terminator's noun (the test of `+bypassable` reads its tag):
+    # the link at a sample noun `x` with `x = fin.toNoun` as a side condition (`minkR_at_sample`, TsTrap.lean), closed
+    # after the model's hypothesis has fixed `fin`.  (Not a `have` of `pre`: the simp of a later step folds `x` away.)
+    pre=['obtain ⟨par, body, fin⟩ := b', 'simp only [keepBlock, bypassable_mk] at he'],
+    extra=['bypassable_mk', 'renBlob', 'blob_open', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk', 'listNoun_nil_l2', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any'],
+    alts=['(l2_rw (fun (fin1 r1 : Termin) (h : chaseFin bl ren fin1 = some r1) (hc : den st chase_fin_ctxK ctx) (x : Noun) (hx : x = fin1.toNoun) => minkR_at_sample («s6/comp/$/to-straight/$/^3/chase-fin».l2 lib hc bl ren fin1 hb hrenS hl2 hren r1 h) x hx) (first | assumption | rfl | den_fit! | den_door!))',
+          '(l2_rw (putBlob_l2 lib) (first | blob_fin | rfl))', '(l2_test [Option.bind_eq_some_iff, Option.map_eq_some_iff])'],
+    hyps=['(hb : slot? 4094 ctx = some (HoonMap.toNoun Blob.toNoun bl))', '(hrenS : slot? 30 ctx = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))',
+          '(hl2 : slot? 8589934591 ctx = some Pill.layer2)', '(hl2m : slot? 32767 mrc = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))']),
+# The bunt of `(map @uwoo blob)` for the sample of the gate of the map path (the mold gate of `+map` at its bunt; five
+# bells share the formula, the trap of `+to-straight` calls `#5`)
+'s15/map/$/^0/$': dict(bunt='A 0'),
+# THE TRAP (the `$` of the `|^`, Hoon 7148 to 7178): its subject is the core of the `|^` itself, `[bat gen pay]`
+# (`hg`); the product is a bare `straight`, so it is stated outside the form, on `{ctx}`.  Model `tsBody` (TsTrap.lean:
+# the body of the model's `toStraightF` at any state), the two folds as `foldlM` of the gates' steps
+# (`renameBlocks_fold`, `mapBlocks_fold`) for `repByK_l2`.  `ned.nex` is read at 65512 of `pay` (`hned`).
+'s6/comp/$/to-straight/$/^3/$': dict(model='tsBody', call='tsBody cond bl proxies run ren ned g', partial=True, recursive=False,
+    binders='{bat pay renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (bl : TreapMap Hoon.mugF Blob) (proxies run : Bool) (ren : Nat → Nat) (ned : Need) (g : Nat × TreapMap Hoon.mugF Nat)',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.TsTrap', 'lemmas.Link.Pg.HgForm', 'lemmas.Link.Mold.Straight', 'lemmas.Link.Mold.OptPut'],
+    trap=dict(of='s6/comp/$/to-straight/$', name='body', rec=False, res='straight', vars=[], subj='{ctx}'),
+    # `hdS`, `hdC`: what the trap's bell knows of the sample and of the context of the gate `ren` (parts of the payload
+    # that `hrenS` names): the gate of the renaming path asks them (`hk_renS`, `hk_renC`), `den_fit!` finds them
+    pre=['subst hg', 'simp only [renameBlocks_fold, mapBlocks_fold] at he',
+         'have hdS := slot_some_of_den_at (mkStore_ok _) (ax := 122) (y := renS) (by rfl) (by rfl) hctx ((show slot? 122 (C bat (C (rmNoun g) pay)) = slot? 26 pay from rfl).trans ((slot_part hrenS (b := 6) (m := 26) (by rfl) (by rfl) (by rfl)).symm.trans (by first | rfl | (simp [slot?, axisPath, axisPathFuel, slotAtPath]; done))))',
+         'have hdC := slot_some_of_den_at (mkStore_ok _) (ax := 123) (y := renC) (by rfl) (by rfl) hctx ((show slot? 123 (C bat (C (rmNoun g) pay)) = slot? 27 pay from rfl).trans ((slot_part hrenS (b := 7) (m := 27) (by rfl) (by rfl) (by rfl)).symm.trans (by first | rfl | (simp [slot?, axisPath, axisPathFuel, slotAtPath]; done))))'],
+    # the gate of `+rewrite-input` is built from its battery as a literal, which holds the formula of its trap: simp
+    # folds the trap's formula first, and the generated fold of the gate's formula (written with the trap's formula as
+    # a shared name) no longer meets it; this is the fold with the trap's formula by its row
+    extra=['HoonMap.toNoun_empty', 'rmNoun_fold',
+           '(show (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 60)))) (C (C (A 8) (C (C (A 1) {row:s6/comp/$/to-straight/$/^3/rewrite-input/$/^0/$}) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 0))))) = {row:s6/comp/$/to-straight/$/^3/rewrite-input/$} from rfl)'],
+    # the bunt of `(map @uwoo blob)`: its context holds the gate of the key mold, built on the trap's subject after
+    # `+rewrite-input` (the door with the new state, in the head of a cell): cell by cell, the door by `den_door_edit`
+    alts=['(l2_test [Option.bind_eq_some_iff, Option.map_eq_some_iff])',
+          '(l2_rw («s15/map/$/^0#5».l2c lib) (first | rfl | ((repeat\' (first | exact trivial | assumption | exact den_lit (by l2_krfl) | exact rfl | den_door_edit | den_le | apply den_cellI)); done)))',
+          '(l2_rw (repByK_l2 lib Blob.toNoun (fun s : TreapMap Hoon.mugF Blob => HoonMap.toNoun Blob.toNoun s) '
+          '(fun k s => (HoonMap.get bl k).bind fun b => tsRenameStep bl ren k b s) (fun _ => True)) '
+          '(first | assumption | rfl | trivial | (intros; trivial) '
+          '| (intro k v hk s s2 hi h gul tr; simp only [hk, Option.bind_some] at h; refine «s6/comp/$/to-straight/$/^3/$/^0».l2 lib bl ren k v s ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hren s2 _ _ _ ?_ h rfl rfl rfl gul tr <;> (first | assumption | den_fit! | den_door! | den_door_edit | l2_part | (simp [nock_exec, *]; done))) '
+          '| (simp [HoonMap.toNoun_empty]; done)))',
+          '(l2_rw (repByK_l2 lib Blob.toNoun (fun s : TreapMap Hoon.mugF Blob × (Nat × TreapMap Hoon.mugF Nat) => C (HoonMap.toNoun Blob.toNoun s.1) (rmNoun s.2)) '
+          '(fun k s => (HoonMap.get bl k).bind fun b => tsMapStep (rer cond _ _ ren) bl k b s.1 s.2) (fun _ => True)) '
+          '(first | assumption | rfl | trivial | (intros; trivial) '
+          '| (intro k v hk s s2 hi h gul tr; simp only [hk, Option.bind_some] at h; refine «s6/comp/$/to-straight/$/^3/$/^gate».l2 lib cond _ _ ren bl k v s.1 hprox hrunf hrenS hupS hl2 hb hren hunp s.2 s2 _ _ _ ?_ h rfl rfl rfl gul tr <;> (first | assumption | den_fit! | den_door! | den_door_edit)) '
+          '| (simp [HoonMap.toNoun_empty, rmNoun_fold]; done)))'],
+    hyps=['(hg : ctx = C bat (C (rmNoun g) pay))', '(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)', '(hb : slot? 1022 pay = some (HoonMap.toNoun Blob.toNoun bl))',
+          '(hned : slot? 65512 pay = some (needNoun ned))', '(hl1 : slot? 4294967295 pay = some Pill.layer1)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
