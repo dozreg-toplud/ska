@@ -179,8 +179,8 @@ theorem «s6/comp/$/soft-make@sf».l2 (lib : Lib) {bat pay cache sofs : Noun} (g
   all_goals (try grind)
 
 theorem «s6/comp/$/soft-make@sf».call (lib : Lib) {bat pay cache sofs : Noun} {gg : Gen (Compiler.TreapMap Hoon.mugF)} {soft : TMk SoftCall} {sofp : TMk SoftPart} {p : SoftPart} {x : Nat} {s : Nat} {way : LazyWay} {sur : Sure S} {r : (List (LazyEnt S)) × GenSf (Compiler.TreapMap Hoon.mugF)} {xN : Noun}
-    (hctx : den st soft_make_sf_ctxK (C bat (C (genNoun gg (C cache (C (HoonMap.toNoun softCallNoun soft) (C (HoonMap.toNoun softPartNoun sofp) sofs)))) pay))) (hrun : gg.drop = false) (hl2 : slot? 262143 pay = some Pill.layer2) (hl1 : slot? 524287 pay = some Pill.layer1) (hsz : s ≠ 0)
-    (he : softMake p x s way sur ⟨gg, soft, sofp⟩ = some r) (hx : xN = (C (softPartNoun p) (C (A x) (C (A s) (C (listNoun wayStepNoun way) (C (needNoun sur.ned) (HoonSet.toNoun sur.lok))))))) (gul : Noun) (tr : Trace) :
+    (hctx : den st soft_make_sf_ctxK (C bat (C (genNoun gg (C cache (C (HoonMap.toNoun softCallNoun soft) (C (HoonMap.toNoun softPartNoun sofp) sofs)))) pay))) (hrun : gg.drop = false) (hl2 : slot? 262143 pay = some Pill.layer2) (hl1 : slot? 524287 pay = some Pill.layer1)
+    (he : softMake p x s way sur ⟨gg, soft, sofp⟩ = some r) (hsz : s ≠ 0) (hx : xN = (C (softPartNoun p) (C (A x) (C (A s) (C (listNoun wayStepNoun way) (C (needNoun sur.ned) (HoonSet.toNoun sur.lok))))))) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C fol4 (C xN (C bat (C (genNoun gg (C cache (C (HoonMap.toNoun softCallNoun soft) (C (HoonMap.toNoun softPartNoun sofp) sofs)))) pay)))) fol4 = some (Tone.zero (C (listNoun lazyEntNoun r.1) (genNoun r.2.g (C cache (C (HoonMap.toNoun softCallNoun r.2.soft) (C (HoonMap.toNoun softPartNoun r.2.sofp) sofs)))))) := by
   subst hx; exact «s6/comp/$/soft-make@sf».l2 lib (cache := cache) (sofs := sofs) ⟨gg, soft, sofp⟩ hctx p x s way sur hrun hl2 hl1 hsz r he gul tr
 
