@@ -147,6 +147,24 @@ instance keepsDropS_softFrom {S : Type} [HoonSet S] [HoonMap Map] (axe : Nat) (l
   ⟨fun s r h => (Formalization.SkaModel.DK.ok_softFrom axe (by first | exact trivial | exact Formalization.SkaModel.DK.OkTriv.triv _)
     laz (by first | exact trivial | exact Formalization.SkaModel.DK.OkTriv.triv _)).keep s r.1 r.2 h⟩
 
+/-- The bells of the `%mean`s of a nomm (every part, as `infoB` of lemmas/Total/ShapeRun.lean walks them): the
+premise `hmk` of the trap of `+run` says that `+mean-konst` returns on each. -/
+def meanB : Nomm → List Bell
+  | Nomm.cons p q => meanB p ++ meanB q
+  | Nomm.n0 _ => []
+  | Nomm.n1 _ => []
+  | Nomm.n2 p q _ => meanB p ++ meanB q
+  | Nomm.n3 p => meanB p
+  | Nomm.n4 p => meanB p
+  | Nomm.n5 p q => meanB p ++ meanB q
+  | Nomm.n6 p q r => meanB p ++ (meanB q ++ meanB r)
+  | Nomm.n7 p q => meanB p ++ meanB q
+  | Nomm.n10 _ v q => meanB v ++ meanB q
+  | Nomm.n11s _ q _ => meanB q
+  | Nomm.n11d _ h q _ => meanB h ++ meanB q
+  | Nomm.n12 p q => meanB p ++ meanB q
+  | Nomm.mean p b q _ _ => b :: (meanB p ++ meanB q)
+
 end Link
 end Formalization
 
