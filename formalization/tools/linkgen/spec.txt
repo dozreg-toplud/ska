@@ -361,6 +361,8 @@
 #   `R P E B` binders with `L : GrowLaws`, `W : RunLaws Le P E env e0`; the model's hypothesis at `e0`, the conjunct
 #   `Grow (fun e => runLCS2 (env e) snd sup nomm goal region) ..`; one cache binder `c` inside the induction;
 #   the leaf `hcn` (the link of `+callee-need` at a callee whose need the model read at `e0`, at any cache with `P`);
+#     (run eleven: in DRV 6's text, on a `GenSf` state in its three parts with the frame `softFrame soft1 sofp1 cache sofs`;
+#     run ten had it on `Gen` with any frame noun, a stronger premise that DRV's leaf does not give)
 #   the ties at `e0` to the typed tables in the slots of `pay`: `cod : CodeTab` (`code.long-ska`, slot 52: `pure`, `cod`,
 #   `konst`, `snd`), `callm` (`call.cole.jets.long-ska`, slot 6846: `ring`), no hot jet (`hjh`, slot 54);
 #   `hsur` (the sure need behind the read of the need) and `hsof` (the test `sof` is `SkaModel.RunSpec.Drv.sofTestS`) in DRV's words;
@@ -387,6 +389,34 @@
                         '(hsof : ∀ e m p q b nd, (env e).sof m p q b nd = SkaModel.RunSpec.Drv.sofTestS snd (env e).cod (env e).sure m p q b nd)',
                         '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
                         '(hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)'],
-               mono=['W.mono snd _ _ _ _', 'W.monoNeed _']),
-    assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (c1 : CacheX) (fr1 : Noun) (nd : NeedOrd), g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) g1 c1 (nd, g1) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genNoun g1 (C (Frame.cacheNoun c1) fr1)) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genNoun g1 (C (Frame.cacheNoun c') fr1))))))"],
+               mono=['W.mono snd _ _ _ _', 'W.monoNeed _'],
+               kont=['hcn']),
+    assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))"],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))']),
+# THE GATE OF `+run` AT `mono` `|` (run eleven): `opaque` over the trap above, in the growing form; its `.l2` is the text
+# (T2) of S/drv/r5/CALLEE-TEXTS.md: the door's gen is `genSfNoun g (Frame.cacheNoun c) sofs`, the sample
+# `[mono=| nomm goal region sup]` (Hoon 3893), the product `[next gen]` with `nextNoun`.  Binders, ties and the leaf
+# `hcn` are the trap's, text for text.
+'s6/comp/$/run/$': dict(door=True, recursive=False, opaque=True, partial=True, model='runLCS2',
+    call='runLCS2 (Map := TreapMap Hoon.mugF) (env e0) snd sup nomm goal region',
+    binders='(nomm : Nomm) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)',
+    sample='(C (flag false) (C nomm.toNoun (C (goalNoun goal) (C (listNoun A region) (unitNoun Nomm.toNoun sup)))))',
+    imports=['lemmas.Link.Mold.CodeTab', 'lemmas.Link.Mold.EvalFin', 'lemmas.Link.Drv.RunForm', 'lemmas.Total.ShapeRun', 'lemmas.Fin.FinEnvDef'],
+    cache=dict(grow='(fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd sup nomm goal region)',
+               rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
+                    '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)'],
+               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLaws Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
+                        '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
+                        '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
+                        '(hsnd_eq : snd = sndOf cod.nomm)',
+                        '(hsur : ∀ (c1 : CacheX) (b : Bell) (nd : NeedOrd), P c1 → (env (E c1)).need b = some nd → (env e0).need b = some nd → calleeSureX c1 b = (env e0).sure b)',
+                        '(hsof : ∀ e m p q b nd, (env e).sof m p q b nd = SkaModel.RunSpec.Drv.sofTestS snd (env e).cod (env e).sure m p q b nd)',
+                        '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
+                        '(hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)'],
+               mono=['W.mono snd _ _ _ _', 'W.monoNeed _'],
+               kont=['hcn']),
+    assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))"],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))']),
