@@ -120,6 +120,7 @@ theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s)
   obtain ⟨sc, hsc, hS1, hmem⟩ := sccsHitX (j := s.jets) hS' hscc hkey hcx
   by_cases hal : Drv.alone (TX s q) (OX s q x).1 = true
   · exact bodyOne_alone_door hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hsc hmem hS1 hal
+      hR
       (fun b cc r h => t1_drv s.long s.jets pend _ b cc r h) (P.t2 x sc hcx hsc) (P.t3 x sc hcx hsc)
       (P.t4 x sc hcx hsc) (P.t5 x sc hcx hsc)
   · have hS2 : (OX s q x).2 = (orderM (TX s q) (tapKeys sc)).getD [] := by

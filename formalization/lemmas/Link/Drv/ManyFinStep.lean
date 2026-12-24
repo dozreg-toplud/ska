@@ -45,6 +45,7 @@ theorem ifxT_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cac
     {p q : List Bell} {b : Bell} (hsplit : (S x).1 = p ++ b :: q) (hbp : b ∉ p) {y y' : EFin} {c1 : KX sccs0}
     (h : finalOneE T (S x).1 true V y b = some y') (hI : IFX T S n sccs0 N W x c true p y c1)
     (hPc1 : PX (coX sccs0) T S c0 U x c1) (hJ : InlTab T c.1.rest.inl) (hhot : ∀ a, T.hot a = Option.none)
+    (hrg : ∀ (b : Bell) (u : Noun), T.cole b = some u → (ringOfNoun u).toNoun = u)
     {L : LongB FinMap} (dn kd F scN lsN crest0 : Noun)
     (hNfin : N.fin true = finG csiMemBody (memCtxN dn kd F (C scN (C lsN (C (A 0) crest0))) drvK) (flag true))
     (hinlM : ∀ nm, T.inl b = some nm → ∀ I : FinMap Bell Nomm, InlTab T I →
@@ -71,7 +72,7 @@ theorem ifxT_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cac
         minkR rpLib gul tr (C clFol (C (C (needNoun ned) (C (A o) (C (lazyNoun laz) less.toNoun)))
           (memDoorK (genSfNoun g cN (A 0)) scN lsN (A 0) (mapN mN) b.toNoun))) clFol =
           some (Tone.zero (genSfNoun r.2 cN (A 0))))
-    (hT4 : ∀ (mN : FinMap Bell (Straight TM)) (g : GenSf TM) (cN : Noun), g.g.drop = false →
+    (hT4 : ∀ (mN : FinMap Bell (Straight TM)) (g : GenSf TM) (cN : Noun), g.g.drop = false → SoftRing g →
       ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) scN lsN (A 0) (mapN mN) b.toNoun) sdFol =
           some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0)))))
@@ -160,14 +161,14 @@ theorem ifxT_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cac
     have hprev : Treap.get mN b = none := by
       rw [hMl.1 b, hy2, hy1]
       rfl
-    exact memDone_open _ _ b nm true _ o ho mN hprev (Frame.cacheNoun c1.1) c' hwas dn kd F scN lsN (A 0) crest0
+    exact memDone_open _ _ b nm true _ o ho hrg mN hprev (Frame.cacheNoun c1.1) c' hwas dn kd F scN lsN (A 0) crest0
       rs.1 rs.2 hrs hi hr (hT3 mN) (hT4 mN) (hT5 mN)
   | some nd =>
     rw [hy1] at ho
     have hprev : Treap.get mN b = some (holdS nd) := by
       rw [hMl.1 b, hy2, hy1]
       rfl
-    exact memDoneP_open _ _ b nm true _ o mN (holdS nd) hprev ho (Frame.cacheNoun c1.1) c' hwas dn kd F scN lsN
+    exact memDoneP_open _ _ b nm true _ o mN (holdS nd) hprev ho hrg (Frame.cacheNoun c1.1) c' hwas dn kd F scN lsN
       (A 0) crest0 rs.1 rs.2 hrs hi hr (hT3 mN) (hT4 mN) (hT5 mN) (hCS mN)
 
 end Step

@@ -343,7 +343,9 @@ fact of the state that every value of `call.cole.jets` is the noun of a ring (`C
 member steps of every such class that is not alone (`ManySteps`) are THEOREMS since run eight: the `%may` step
 and the step of the roll of a sweep from `rs` (`manyMay_drv`, `ManyParts.lean`; `manySw_drv`, `ManySw.lean`), the
 step of the roll of `final &` from T2 to T5 and that antecedent (`manyFin_drv`, `ManyFin.lean`, track DRF:
-`+coerce-soft` copies the ring of the bell into `%jsf`, the premise `h_ring` of its row). -/
+`+coerce-soft` copies the ring of the bell into `%jsf`, the premise `h_ring` of its row).  The same antecedent
+pays `SoftRing` of the gen that (T4) is asked at (run nine: `HT4P` takes `SoftRing g`; `bodyLink_drv` and
+`manyFin_drv` get `hR`, and the member step supplies it by the walk `SR.runLCS2_softQ`). -/
 structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMap Bell Unit)) (pend : Noun)
     (func : Bell) (U : Drv.Cache) : Prop where
   t2 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc →
@@ -412,7 +414,7 @@ theorem naryBodyL_of (HP : NaryPartsL) : NaryBodyL := by
   obtain ⟨hS', hscc, hkey, hfc⟩ := nary_sides hN hq hg hu hs0 hh
   have P := HP s hW hN hR b q hq pend func hh hg u hu s0 hs0 U hU hle
   rw [Gen.Drv.compile_scc_in_hit_fol]
-  exact bodyLink_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey P.t2 P.t3 P.t4 P.t5
+  exact bodyLink_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hR P.t2 P.t3 P.t4 P.t5
     (fun x sc hx hsc hmem hS1 hal => manySteps_of
       (manyMay_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.rs x sc hx hsc))
       (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.rs x sc hx hsc))
