@@ -5,6 +5,9 @@ import lemmas.Link.Drv.MemModel
 import lemmas.Link.Sco.Whole
 import lemmas.Link.Mold.All
 import lemmas.Link.Gate.GateTop
+import lemmas.Compiler.SkaPokeTop
+import lemmas.Compiler.AnaRestSeek
+import lemmas.Compiler.AnaRestEnd
 
 /-! Track ANA, 2026-12-24: the roots of the repaired analysis half import beside the audited line's
 `Link/Drv/MemModel`, `Link/Sco/Whole` and the mold index `Link/Mold/All` (no clash of names). -/
@@ -12,3 +15,5 @@ import lemmas.Link.Gate.GateTop
 #check @Formalization.Compiler.ska_poke_ana_iff
 #check @Formalization.Compiler.registerFast_out
 #check @Formalization.SkaModel.Ana.skaPoke_rfLe
+#check @Formalization.SkaModel.Top.fullTopE
+#check @Formalization.Compiler.AnaR.tailLinkAt
