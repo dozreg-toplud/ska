@@ -1,0 +1,5 @@
+# Helper k29's molds (format: the head of molds.txt): the two tables of `+soft-cut` at pair keys `[org axis]`, at the
+# types and nouns that track L2M fixed (lemmas/Link/ModelEq/SoftCutGate.lean).  Never opened: the library links are
+# `gotGet_l2`, `gotPut_l2`, `chkHas_l2`, `chkPut_l2` of lemmas/Link/Mold/SoftCut.lean.
+'(map [@uvre @] @uvre)': dict(type='SoftGotL', enc='(softGotN {})', simp=[], imports=['lemmas.Link.Mold.SoftCut']),
+'(set [@uvre @])': dict(type='SoftChkL', enc='(softChkN {})', simp=[], imports=['lemmas.Link.Mold.SoftCut']),
