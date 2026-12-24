@@ -103,8 +103,55 @@ def csiFinBody : Noun :=
 /-- The part at axis 262061 of `fol3` (1064 cells), kept whole. -/
 def csiMemBody : Noun := (slot? 262061 fol3).getD (A 0)
 
-/-- The part at axis 131071 of `fol3` (1035 cells), kept whole. -/
-def csiFixF : Noun := (slot? 131071 fol3).getD (A 0)
+/-- The part at axis 18014398508941053 of `fol3` (358 cells), kept whole. -/
+noncomputable def csiSwGate : Noun := (slot? 18014398508941053 fol3).getD (A 0)
+
+/-- The part at axis 35184372087802 of `fol3` (126 cells), kept whole. -/
+noncomputable def csiPrintF : Noun := (slot? 35184372087802 fol3).getD (A 0)
+
+/-- The part at axis 8796093021951 of `fol3`. -/
+def csiLoopFin : Noun :=
+  (C (A 8) (C (C (A 0) (A 510)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 0) (A 16382)) (C (A 0) (A 524279))))) (C (A 0) (A 2))))))))
+
+/-- The part at axis 8796093021950 of `fol3`. -/
+def csiLoopAgain : Noun :=
+  (C (A 8) (C csiPrintF (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 131063) (C (A 0) (A 11))) (C (A 10) (C (C (A 4094) (C (A 0) (A 10))) (C (A 10) (C (C (A 14) (C (A 10) (C (C (A 2) (C (A 1) (A 1))) (C (A 0) (A 4))))) (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 14)))) (C (A 0) (A 3))))))))))))))) (C (A 0) (A 2))))))))
+
+/-- The part at axis 1099511627742 of `fol3`. -/
+def csiSwRoll : Noun :=
+  (C (A 8) (C (C (A 9) (C (A 3128828) (C (A 0) (A 536870911)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 254)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 262143)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 0) (A 14)) (C (C (A 0) (A 4094)) (C (A 0) (A 131063))))) (C (C (A 1) csiSwGate) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
+
+/-- The part at axis 549755748093 of `fol3`. -/
+def csiMayGate : Noun :=
+  (C (A 7) (C (C (A 8) (C (C (A 0) (A 62)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 7954797)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 1)))) (C (C (A 0) (A 58)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 59)))))))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 6)) (C (A 0) (A 7)))))
+
+/-- The part at axis 68719476733 of `fol3`. -/
+def csiLoopBody : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C csiSwRoll (C (A 6) (C (C (A 0) (A 8)) (C csiLoopAgain csiLoopFin)))))))
+
+/-- The part at axis 536870910 of `fol3`. -/
+def csiTopF : Noun :=
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 33554431)))) (C (A 9) (C (A 766) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 1701736302) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) (C (A 0) (A 12))) (C (A 0) (A 1)))))))) (C (A 0) (A 2))))))))
+
+/-- The part at axis 268434941 of `fol3` (260 cells), kept whole. -/
+noncomputable def csiOrderBody : Noun := (slot? 268434941 fol3).getD (A 0)
+
+/-- The part at axis 8388607 of `fol3`. -/
+def csiMayK : Noun :=
+  (C (A 7) (C (C (A 10) (C (C (A 8183) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C csiTopF (C (A 8) (C (C (A 1) (C (A 1) (C (A 0) (C (A 0) (C (A 0) (A 0)))))) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) csiLoopBody) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))))))))))
+
+/-- The part at axis 8388606 of `fol3`. -/
+def csiMayF : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 3128828) (C (A 0) (A 16777215)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 7) (C (C (A 8) (C (C (A 9) (C (A 12198) (C (A 0) (A 16777215)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 382) (C (A 0) (A 8191)))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 22) (C (A 0) (A 1023)))))))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 4087)))) (C (C (A 1) csiMayGate) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))))
+
+/-- The part at axis 524286 of `fol3`. -/
+def csiOrderF : Noun :=
+  (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 33554431)))) (C (A 9) (C (A 186) (C (A 10) (C (C (A 6) (C (A 0) (A 4092))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 1) csiOrderBody) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))))))
+
+/-- The part at axis 131071 of `fol3` (1035 cells): the fixed point, Hoon 3675 to 3762 (cut in run six: the DFS
+of `order`, the `%may` roll, `top`, the loop). -/
+def csiFixF : Noun :=
+  (C (A 8) (C csiOrderF (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C csiMayF csiMayK))))))
 
 /-- The part at axis 131070 of `fol3`. -/
 def csiAloneF : Noun :=
@@ -523,7 +570,8 @@ theorem csi_miss_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (L : L
 `csiMemBody` on the context `mc`) and what stands behind the roll.  The four functions of the fixed point are
 parameters here (their formulas are in `csiFixF`, not opened yet). -/
 noncomputable def classNP (mc : Noun) (mayG : Noun → Noun → Option Noun) (topG : Noun → Option Noun)
-    (swG : Noun → Noun → Noun → Option Noun) (loopG : Noun → Noun → Noun → Noun → Nat → Option Noun) : ClassN where
+    (swG : Noun → Noun → Noun → Noun → Option Noun)
+    (loopG : Noun → Noun → Noun → Noun → Noun → Nat → Option Noun) : ClassN where
   fin := fun keep => finG csiMemBody mc (flag keep)
   finK := finKG
   may := mayG
@@ -536,8 +584,8 @@ noncomputable def classNP (mc : Noun) (mayG : Noun → Noun → Option Noun) (to
 there.  (The four functions of the fixed point are not opened yet: they return nowhere.) -/
 noncomputable def classNX (L : LongB FinMap) (T : Drv.Tab) (sc : FinMap Bell Unit) (codeN jetsN jhN outC : Noun)
     (c : CacheX) : ClassN :=
-  classNP (memCtxP L T sc fol3 codeN jetsN jhN outC c) (fun _ _ => none) (fun _ => none) (fun _ _ _ => none)
-    (fun _ _ _ _ _ => none)
+  classNP (memCtxP L T sc fol3 codeN jetsN jhN outC c) (fun _ _ => none) (fun _ => none) (fun _ _ _ _ => none)
+    (fun _ _ _ _ _ _ => none)
 
 /-- **`ClassLaws.alone` of the pill** (Hoon 3655): at a miss, the Nock of `+compile-scc-in` on a class alone is
 `finK` of the roll of the gate of `final` at `keep` `|` over the class, from `[~ cache]`. -/
