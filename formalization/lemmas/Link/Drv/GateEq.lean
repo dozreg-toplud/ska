@@ -2,6 +2,7 @@ import lemmas.Link.Gate.GateLink
 import lemmas.Link.Fast.OptL
 import lemmas.Link.Drv.NaryInst
 import lemmas.Link.Drv.MonoInst
+import lemmas.Link.Drv.BodyPill
 
 /-!
 # `+compiled-mono` and `+compiled-nary` at the pill's core, against the poke's model (track DRV, run seven)
@@ -14,7 +15,14 @@ Track GATE's top `Link.Gate.fullTopC` takes the links of the two arms as the sta
 * **`naryL : NaryBodyL → Gate.NaryL`**,
 * **`monoL : MonoTrapL → Gate.MonoL`**,
 * **`fullTopD : Gate.SkaPokeL → MonoTrapL → NaryBodyL → Fast.OptCoreOK → Ska.Full`**: track FAST's top
-  `Fast.fullTopC3'` with the two put in.
+  `Fast.fullTopC3'` with the two put in;
+* **`naryBodyL_of : NaryPartsL → NaryBodyL`** and **`fullTopParts : Gate.SkaPokeL → MonoTrapL → NaryPartsL →
+  Fast.OptCoreOK → Ska.Full`** (a corollary on a WORKING CUT, not the top: the top stays on `NaryBodyL`,
+  `fullTopD`; see its doc line): `BodyLink` at the call from its open parts (`NaryParts`: the callee links T2 to T5
+  of `member` and the three member steps of a class that is not alone, `ManySteps` of `BodyPill.lean`), by
+  `bodyLink_drv`.  PAID between the two: T1 (`t1_drv`), the leaf, `ClassLaws` on the pill, the Nock's steps
+  between the member steps, the body of a class alone up to T2 to T5, "a bell with code has flags" (`InvX.flags`)
+  and "the root has code" (`nary_sides`: the model's arm returned a straight of `b` at a miss).
 
 THE OPEN HYPOTHESES, one for each arm, both asked under the miss of the cache only and at the state of the call:
 
@@ -59,7 +67,7 @@ local instance libAtE : LibAt libP := ⟨⟩
 
 /-- **(OPEN, `+compile-scc`) `BodyLink` at the call of the gate**: at a state with the invariant, after `+scc-of`
 of `b` returned the class `q.1` and wrote `q.2`, at a miss of `nary.cache`, where the model's arm `sccArmX`
-returned: the Nock of the body of `+compile-scc-in` and of the leaf of a callee follow the closing induction, at
+returned a straight of `b`: the Nock of the body of `+compile-scc-in` and of the leaf of a callee follow the closing induction, at
 the nouns of the bridge (`code`, `jets`, `calls` of `Frame.longNoun`, the empty `jets-hot`), at the head `func` of
 the members of the class. -/
 def NaryBodyL : Prop :=
@@ -68,6 +76,7 @@ def NaryBodyL : Prop :=
     ∀ (pend : Noun) (func : Bell), (tapKeys q.1).head? = some func →
     Treap.get s.cache.nary b = none →
     ∀ u, sccArmX sccFuelX (sccCFuelX sccFuelX) q.1 s.long s.jets s.hot (wsccs s q.2).cache = some u →
+    ∀ s0 : Straight TM, Treap.get u.1 b = some s0 →
     ∀ U, B1Ctx (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) (ordX sccFuelX s.long s.jets q.2 q.1)
         (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) U func →
       CacheLe [] (cacheOf (wsccs s q.2).cache) U →
@@ -212,7 +221,7 @@ theorem naryL (HB : NaryBodyL) : NaryL := by
     refine compiledNary_arm (lib := libP) (L := s.long) (j := s.jets) (c := (wsccs s q.2).cache) (scc := q.1)
       (func := func) (b := b) (fC := sccCFuelX sccFuelX) (h := s.hot) hJ.scan.invB hJ.cover hJ.callsIn hS' hscc
       hinl1 hW.whole hW.dom hh hkey hctx lib_l2 lib_drvK (longNoun_code _ _ _) (longNoun_jets _ _ _)
-      (longNoun_calls _ _ _) (fun _ U hU hle => HB s hW hN b q hq pend func hh hg u hu U hU hle) r ?_ (A 0) []
+      (longNoun_calls _ _ _) (fun _ U hU hle => HB s hW hN b q hq pend func hh hg u hu s0 hs0 U hU hle) r ?_ (A 0) []
     simp only [hg']
     exact hr'
 
@@ -257,6 +266,112 @@ theorem monoL (HT : MonoTrapL) : MonoL := by
     simp only [compiledMonoM, hg']
     exact congrArg some hp0
 
+/-! ## `BodyLink` at the call, from its open parts -/
+
+/-- **The side conditions of the closing induction at the call of `+compile-scc`**, from the invariant and the
+model's arm having returned a straight of `b` at a miss: `sccs.cache` after `+scc-of` is sound, the set is the
+class of the head `func` of its members, `func` is a key with that class, and THE ROOT `func` HAS CODE. -/
+theorem nary_sides {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b : Bell}
+    {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)}
+    (hq : sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q)
+    (hg : Treap.get s.cache.nary b = none)
+    {u : FinMap Bell (Straight TM) × CacheX}
+    (hu : sccArmX sccFuelX (sccCFuelX sccFuelX) q.1 s.long s.jets s.hot (wsccs s q.2).cache = some u)
+    {s0 : Straight TM} (hs0 : Treap.get u.1 b = some s0) {func : Bell} (hh : (tapKeys q.1).head? = some func) :
+    SccsOK s.long.code q.2 ∧
+      (∀ x, Treap.has q.1 x = true ↔ CReach s.long.code func x ∧ CReach s.long.code x func) ∧
+      Treap.get q.2 func = some q.1 ∧ ∃ e, Treap.get s.long.code func = some e := by
+  have hJ := hN.inv.inv.inv
+  have hg' : Treap.get (wsccs s q.2).cache.nary b = none := hg
+  have hscc0 : ∀ x, Treap.has q.1 x = true ↔ CReach s.long.code b x ∧ CReach s.long.code x b := by
+    cases hgs : Treap.get s.cache.sccs b with
+    | some sc0 =>
+      have e : q = (sc0, s.cache.sccs) := by
+        unfold sccArmF at hq
+        simp only [hgs, Option.some.injEq] at hq
+        exact hq.symm
+      subst e
+      exact hJ.sccs.cls b sc0 hgs
+    | none => exact (sccArmF_miss hJ.sccs.closed hJ.callsIn hgs hq).1
+  have hT0 : SccT s.long.code (sccX sccFuelX s.long s.cache.sccs q.1) :=
+    sccX_sccT sccFuelX_ok hJ.sccs hJ.callsIn hscc0
+  have hinl1 : InlInv s.long s.jets (wsccs s q.2).cache.rest.inl := hJ.inl
+  have hbc : ∃ e, Treap.get s.long.code b = some e := by
+    obtain ⟨k1, k2⟩ := sccArmX_keys (c := (wsccs s q.2).cache) hinl1 hT0 hu
+    rcases k1 b s0 (k2 b s0 hs0) with ⟨s1, hs1⟩ | hc
+    · cases hs1.symm.trans hg'
+    · exact hc
+  obtain ⟨hS', hcls, -, h4⟩ := sccArmF_keeps hJ.sccs hJ.callsIn hbc hq
+  have hfm : func ∈ tapKeys q.1 := List.mem_of_mem_head? hh
+  have hfc : CReach s.long.code b func ∧ CReach s.long.code func b := by
+    obtain ⟨v, hv⟩ := (mem_tapKeys q.1 func).mp hfm
+    exact (hcls func).mp (by unfold Treap.has; simp [hv])
+  have hscc : ∀ x, Treap.has q.1 x = true ↔ CReach s.long.code func x ∧ CReach s.long.code x func :=
+    fun x => ⟨fun hx => ⟨hfc.2.trans ((hcls x).mp hx).1, ((hcls x).mp hx).2.trans hfc.1⟩,
+      fun hx => (hcls x).mpr ⟨hfc.1.trans hx.1, hx.2.trans hfc.2⟩⟩
+  have hkey : Treap.get q.2 func = some q.1 := by
+    cases hgf : Treap.get q.2 func with
+    | none => exact absurd hgf (h4 func hfc.1)
+    | some sf =>
+      have e : sf = q.1 := set_ext (fun y => by rw [hS'.cls func sf hgf y, hscc y])
+      rw [e]
+  exact ⟨hS', hscc, hkey, creach_code hJ.callsIn hfc.1 hbc⟩
+
+/-- **(OPEN) The parts of `BodyLink` at the call of `+compile-scc` that are not paid**, at the state `s` after
+`+scc-of` returned the class `scc` and wrote `sccs`, at the root `func`, under the cache `U` of the closing
+induction: the callee links T2 (the gate of `+run`, owner PIL), T3 (`+coerce-lazy`), T4 (`+soft-done`), T5
+(`+to-straight`) at the door of `member` of every class that the root reaches, and the three member steps of every such class
+that is not alone (`ManySteps`, this track). -/
+structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMap Bell Unit)) (pend : Noun)
+    (func : Bell) (U : Drv.Cache) : Prop where
+  t2 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc →
+    ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache),
+    HT2 (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (ordX sccFuelX s.long s.jets sccs scc) x
+      (FinMap.setNoun sc) (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
+      (A 0) (mapN mN) b.toNoun ml run V
+  t3 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc → HT3P (FinMap.setNoun sc)
+    (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
+  t4 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc → HT4P (FinMap.setNoun sc)
+    (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
+  t5 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc → HT5P (FinMap.setNoun sc)
+    (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
+  many : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc →
+    x ∈ tapKeys sc → (ordX sccFuelX s.long s.jets sccs scc x).1 = tapKeys sc →
+    ¬ Drv.alone (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl)
+      (ordX sccFuelX s.long s.jets sccs scc x).1 = true →
+    ManySteps libP (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (ordX sccFuelX s.long s.jets sccs scc)
+      ((Treap.tap s.long.code).length + 1) sccs (cacheOf (wsccs s sccs).cache) U x sc
+      (fun c => classNF s.long (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) sc
+        (codeNoun s.jets.flags s.long.code) (jetsNoun s.jets pend) (A 0) drvK c.1
+        ((orderM (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (tapKeys sc)).getD []))
+      Gen.Drv.fol3 (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))) (A 0) drvK
+      (Gen.Drv.st.env Gen.Drv.«s6/comp/$/callee-compiled/$».row.f) (callsNoun s.long)
+      (den Gen.Drv.st Gen.Drv.callee_compiled_ctxK)
+      (InlJ (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) sccs)
+
+/-- **(OPEN, `+compile-scc`) the parts of `BodyLink` at the call of the gate**, under the hypotheses of
+`NaryBodyL`. -/
+def NaryPartsL : Prop :=
+  ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP RGN s → InvXN (M := FinMap) (H := Unit) libP RGN s →
+    ∀ (b : Bell) q, sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q →
+    ∀ (pend : Noun) (func : Bell), (tapKeys q.1).head? = some func →
+    Treap.get s.cache.nary b = none →
+    ∀ u, sccArmX sccFuelX (sccCFuelX sccFuelX) q.1 s.long s.jets s.hot (wsccs s q.2).cache = some u →
+    ∀ s0 : Straight TM, Treap.get u.1 b = some s0 →
+    ∀ U, B1Ctx (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) (ordX sccFuelX s.long s.jets q.2 q.1)
+        (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) U func →
+      CacheLe [] (cacheOf (wsccs s q.2).cache) U → NaryParts s q.1 q.2 pend func U
+
+/-- **`BodyLink` at the call of `+compile-scc`, from its open parts** (`bodyLink_drv`): the side conditions are
+paid from the invariant (`nary_sides`, `InvX.flags`). -/
+theorem naryBodyL_of (HP : NaryPartsL) : NaryBodyL := by
+  intro s hW hN b q hq pend func hh hg u hu s0 hs0 U hU hle
+  have hJ := hN.inv.inv.inv
+  obtain ⟨hS', hscc, hkey, hfc⟩ := nary_sides hN hq hg hu hs0 hh
+  have P := HP s hW hN b q hq pend func hh hg u hu s0 hs0 U hU hle
+  rw [Gen.Drv.compile_scc_in_hit_fol]
+  exact bodyLink_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey P.t2 P.t3 P.t4 P.t5 P.many
+
 /-! ## The top -/
 
 /-- **The top with the links of `+compiled-mono` and `+compiled-nary` put in**: `Ska.Full` from the link of
@@ -265,8 +380,20 @@ link of `+optimize` under `OptOK` (track FAST's text). -/
 theorem fullTopD (hS : SkaPokeL) (hT : MonoTrapL) (hB : NaryBodyL) (hC : Fast.OptCoreOK) : Ska.Full :=
   Fast.fullTopC3' hS (monoL hT) (naryL hB) hC
 
+/-- **A corollary of `fullTopD` with `BodyLink` opened into its parts**: `Ska.Full` from the link of `+ska-poke`,
+the trap of `+compile-unary`, the open parts of `BodyLink` at the call (`NaryPartsL`), and the link of `+optimize`.
+THIS IS A COROLLARY ON A CUT WHOSE REFUTATION FILE IS INCOMPLETE (`S/drv/r7/REFUTE-MANYSTEPS.md`: the door of
+`comp` reading `top` is not read, the debug assertions rest on file headers, the callee texts inside `ManySteps`
+are not stated): `NaryPartsL` is a working cut of track DRV, not a hypothesis of the top.  The top is `fullTopD`,
+on `NaryBodyL`. -/
+theorem fullTopParts (hS : SkaPokeL) (hT : MonoTrapL) (hP : NaryPartsL) (hC : Fast.OptCoreOK) : Ska.Full :=
+  fullTopD hS hT (naryBodyL_of hP) hC
+
 end Formalization.Link
 
+#print axioms Formalization.Link.nary_sides
+#print axioms Formalization.Link.naryBodyL_of
+#print axioms Formalization.Link.fullTopParts
 #print axioms Formalization.Link.naryL
 #print axioms Formalization.Link.monoL
 #print axioms Formalization.Link.fullTopD

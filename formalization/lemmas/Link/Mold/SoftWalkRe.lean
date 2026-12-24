@@ -1,4 +1,5 @@
 import lemmas.Link.Mold.SoftWalk
+import lemmas.Link.StdLib
 import Lean
 
 /-!
@@ -54,7 +55,33 @@ simproc_decl dropHyp (SkaModel.Comp.Gen.mk _ _ _ _ _ _ _) := fun e => do
         return .visit { expr := mkAppN e.getAppFn (args.set! i y), proof? := some (← mkCongrArg f d.toExpr) }
   return .continue
 
+/-! `+weld` of two lists of at most one element, written out as the run of `[%hed src rh]~ / ~` builds them (the simp
+set opens `listNoun`, so `weld_l2` does not meet them). -/
+section
+open Nock
+theorem weld_lit11 (lib : Lib) (x y c gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C Pill.weld.battery (C (C (C x (A 0)) (C y (A 0))) c)) Pill.weld.battery
+      = some (Tone.zero (C x (C y (A 0)))) := weld_l2 lib id [x] [y] c gul tr
+theorem weld_lit10 (lib : Lib) (x c gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C Pill.weld.battery (C (C (C x (A 0)) (A 0)) c)) Pill.weld.battery
+      = some (Tone.zero (C x (A 0))) := weld_l2 lib id [x] [] c gul tr
+theorem weld_lit01 (lib : Lib) (y c gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C Pill.weld.battery (C (C (A 0) (C y (A 0))) c)) Pill.weld.battery
+      = some (Tone.zero (C y (A 0))) := weld_l2 lib id [] [y] c gul tr
+theorem weld_lit00 (lib : Lib) (c gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C Pill.weld.battery (C (C (A 0) (A 0)) c)) Pill.weld.battery
+      = some (Tone.zero (A 0)) := weld_l2 lib id [] [] c gul tr
+end
+
+open Lean Meta in
+/-- An annotation (`mdata`) dropped.  A `have` before the induction leaves `noImplicitLambda` on the goal (`refine_lift`
+is `refine no_implicit_lambda% ..`), `fun_induction` copies it into the MIDDLE of each induction hypothesis
+(`∀ rt pt con g, .. → [mdata] ∀ r, ..`), and there `l2_rec` does not see that the hypothesis ends in a run. -/
+dsimproc_decl dropMdata (_) := fun e => do
+  if e.isMData then return .visit e.consumeMData else return .continue
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.re_if
+#print axioms Formalization.Link.weld_lit11
