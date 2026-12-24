@@ -25,10 +25,11 @@
     extra=['inlHotF_eq', 'inlGut_set', 'inlCalls_has', 'inlCalls_mem', 'Total.nommSize', 'getByB_l2', 'gutByB_l2', 'hasInB_l2', 'unitNoun_l2_none', 'unitNoun_l2_some', 'inl_cacheNoun_eta', 'Total.inlineMax'],
     # the induction hypothesis of `q` after `p` quantifies the pair `p` returned, its nomm unused (k13's lesson); the
     # test `?=([* ~ ~] s)` of 3362 on the set noun: its three shapes (`inl_one`, Mold/Inlined.lean)
-    pre=['try (simp only [inl_forall_nomm_const] at *)'],
+    # (track PS) `l2_unbind` (lemmas/Link/L2Test.lean) in the place of the lemma `inl_forall_nomm_const` written for it
+    pre=['try l2_unbind'],
     # (track PS, run three) a test of the model that the run decides is settled in the model's hypotheses too
     # (`l2_test`, `l2_settle` of `lemmas/Link/L2Test.lean`): `l2_split_if` moves the goal only
-    alts=['(simp only [inl_forall_nomm_const] at *)',
+    alts=['l2_unbind',
           '(inl_one <;> (try (l2_settle l2c [Option.bind_eq_some_iff, Option.map_eq_some_iff])))',
           '(l2_test [Option.bind_eq_some_iff, Option.map_eq_some_iff])'],
     hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)',
