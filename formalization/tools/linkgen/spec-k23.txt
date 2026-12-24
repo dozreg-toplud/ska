@@ -17,7 +17,7 @@
 # `+soft-walk-emit` (entry of track PS in spec-k3.txt; this file is merged BEFORE spec-k3.txt, so only its appended keys
 # hold): `ph` and `pt` are `if needHasNone _ then re else pure _`, opened with the test inside by `re_if`
 # (lemmas/Link/Mold/SoftWalkRe.lean); `iteHyp` settles the test by the case's fact, `dropHyp` the mode.  TABLE: `tabs.sh b`
-'s6/comp/$/soft-walk-emit/$': dict(inline=['↓re_if', 'iteHyp', 'dropHyp'], imports=['lemmas.Link.Mold.SoftWalkRe']),
+'s6/comp/$/soft-walk-emit/$': dict(inline=['↓re_if', 'iteHyp', 'dropHyp', '↓dropMdata'], extra=['Cape.toNoun', 'Sock.dunno', 'weld_lit11 lib', 'weld_lit10 lib', 'weld_lit01 lib', 'weld_lit00 lib'], imports=['lemmas.Link.Mold.SoftWalkRe']),
 # `+laze-lerf` (Hoon 4953): an arm of the door that reads `sofs.gen` (for `+laze-soft-ok`) and calls three arms of the
 # ride; stated on any context with the two hypotheses of `+laze-soft-ok` (spec-pg.txt).  `laze-want` and `laze-soft-ok`
 # are stated at `*sure-ordered`, what this one call site passes.  TABLE: `tabs.sh h`
