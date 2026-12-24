@@ -75,3 +75,25 @@
               subj='C {fol} (C (C {g} {body}) (C sb (C stop (C {row:s5/trim-trace-hints/$/^4/$} (C sstk (C (C {row:s5/trim-trace-hints/$/^3/$} (C {part:dk} (C {opened} (C {uns} {part:dc})))) (C sopn (C suns (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C sgs {ctx})))))))))))'),
     imports=['lemmas.Link.Mold.TrimTrace'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hdc : slot? 1048575 dc = some Pill.layer2)']),
+# THE BODY LOOP OF THE WALK (Hoon 9324): the trap over the body of a block inside the trap over `topo`.  The model
+# `bodyC` (lemmas/Link/Mold/TrimTrace.lean, `bodyC_eq` to the twin's `bodyK`) has the cases as the Hoon decides them;
+# `trace`, `?=(pole-not-crashing -.op)` and the test of the terminator are each ONE step.  At the end of the body it
+# calls the trap of the walk again at the rest of `topo` (`^$(topo t.topo, out ..)`): that link is the hypothesis
+# `hrec`, on any function `walk` (the walk's entry gives it at its own induction hypothesis).  The block stands
+# written out (`[par body fin]`: the walk has opened it to read the body); `blocks`, the rest of `topo` and `rev` are
+# not read here
+'s5/trim-trace-hints/$/^1/$/^3/$': dict(model='bodyC', call='bodyC walk fin o out body opn uns', partial=True,
+    binders='(walk : KOut → KSet → Option KSet) (body : List Pole) (opn : KCnt) (fin : Termin) (uns : KSet) (out : KOut) (o : Nat)',
+    extra=['↓traceR_fold', 'traceR_val', '↓notCrashR_fold', 'notCrashR_val', '↓finQuietR_fold', 'finQuietR_val', 'traceNoun_mk',
+           'gutByK_l2', 'putByK_l2', 'delByK_l2', 'putInK_l2', 'keysK_l2', 'addK_l2', 'listNoun', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    trap=dict(of='s5/trim-trace-hints/$', name='body', res='(set key)',
+              vars=[('body', '(list pole)'), ('opn', '(map key @ud)'), ('fin', 'termin'), ('uns', '(set key)'),
+                    ('out', '(map @uwoo (map key @ud))'), ('o', '@uwoo')],
+              subj='C {fol} (C {body} (C {opn} (C spre (C (C sbp (C sbb {fin})) (C {row:s5/trim-trace-hints/$/^1/$} (C (C {uns} {out}) (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C (C sblk (C (C {o} stopo) srev)) {ctx})))))))))'),
+    alts=['(l2_rw (hrec) (first | assumption | rfl))'],
+    imports=['lemmas.Link.Mold.TrimTrace'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hl1 : slot? 262143 ctx = some Pill.layer1)'],
+    assume=['(hrec : ∀ (out1 : KOut) (uns1 r : KSet), walk out1 uns1 = some r → ∀ (gul : Noun) (tr : Trace), '
+            'minkR lib gul tr (C {row:s5/trim-trace-hints/$/^1/$} (C (C (Ana.Treap.setNoun uns1) (HoonMap.toNoun (Ana.Treap.toNoun (M := FinMap) A) out1)) '
+            '(C (C tb (C ts tg)) (C {row:s5/trim-trace-hints/$} (C (C sblk (C stopo srev)) ctx))))) {row:s5/trim-trace-hints/$/^1/$} '
+            '= some (Tone.zero (Ana.Treap.setNoun r)))']),
