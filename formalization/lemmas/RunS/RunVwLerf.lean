@@ -1,5 +1,6 @@
 import lemmas.RunS.RunVwLerfGate
 import lemmas.RunS.RunLerf
+import lemmas.RunS.RunVwCopyNeed
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -17,8 +18,10 @@ registers, the hop block, the walk over the entries (the gate `lerfGate`), the m
   them); the hop block (`VwG.emitHop`); the fold of the steps of the entries (`EntSteps.vw` over
   `lerfWalk_ents`), the registers of the sure need riding.  It hands back what the step of `+copy-need` asks of
   the state behind the walk.
+* `lerf_vw`: the view law of `+lerf`: `lerf_walk_vw`, then the moves of `+copy-need` in front of the hop block
+  (`VwG.copyNeedFront` of track W, `RunVwCopyNeed.lean`).
 
-The cut of `+meet-lax` is the hypothesis `CutVw` (track V's `cut_vw`).  `#print axioms` at the end.
+`#print axioms` at the end.
 -/
 
 set_option linter.unusedSectionVars false
@@ -55,7 +58,7 @@ theorem pwMapNeL {α : Type} (f : α → Nat) : ∀ (l : List α), (l.map f).Nod
 /-- **The view of `+lerf` up to the walk**: from the side of the goal to the hop block with the registers of the
 sure need and of the one need `l`, no entry left.  Behind the walk the state is well formed and no block jumps
 to the hop block; the counters grew and the registers of before the walk kept their proxies. -/
-theorem lerf_walk_vw (HC : CutVw) {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo : NeedOrd} {l : Need}
+theorem lerf_walk_vw {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo : NeedOrd} {l : Need}
     {g1 g3 : Gen TM} (hok : StOK s) (hG : GoalN s laz th) (hns : NoSoftEnt s laz) (hkeys : KeysOK laz)
     (hlax : laxOK laz = true) (hal : needOrdAllocRegs lo s.g = some (l, g1))
     (hw : walkEnts (lerfGate l) laz.ents (hopS ⟨g1, s.soft, s.sofp⟩ th).g = some ((), g3)) :
@@ -136,7 +139,7 @@ theorem lerf_walk_vw (HC : CutVw) {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo 
       have := (hok.lab y b0 hb).2 _ hm
       omega
   have hst2 : HoonMap.get s.soft s.g.bo = none := hok.soft_none (Nat.le_refl _)
-  have ES := lerfWalk_ents HC (N := s.g.re) (l := l) (t := s.g.bo) (so := s.soft) (sp := s.sofp) laz.ents g2 g3
+  have ES := lerfWalk_ents (N := s.g.re) (l := l) (t := s.g.bo) (so := s.soft) (sp := s.sofp) laz.ents g2 g3
     hw wpre hok2 hE2 htl2 hgd2 hgr2
   -- behind the walk
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
@@ -208,6 +211,61 @@ theorem lerf_walk_vw (HC : CutVw) {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo 
       · exact Or.inr (mem_sideRegs.2 (Or.inr h)))
   exact H13.congrB (fun e => Iff.rfl) (fun r => by rw [List.mem_append, List.mem_append]; exact Or.comm)
 
+/-- **The view law of `+lerf`** (Hoon line 4896) toward a need with no entry at a soft label: from the side of
+the goal (its entries, its target, the registers of its sure need) to no entry, the hop block and the
+registers of the need handed back.  The row of `lerf_walk_vw` and the moves of `+copy-need` in front of the hop
+block (`VwG.copyNeedFront` of track W). -/
+theorem lerf_vw {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : Option (NextL LS)}
+    {g' : Gen TM} (h : lerf ⟨laz, th⟩ q r s.g = some (res, g')) (hns : NoSoftEnt s laz) (hok : StOK s)
+    (hG : GoalN s laz th) (hkeys : KeysOK laz) (hlax : laxOK laz = true) :
+    ∃ ned, res = some ⟨⟨⟨ned, laz.sure.lok⟩, []⟩, jmp0 s.g.bo⟩ ∧
+      VwG s ⟨g', s.soft, s.sofp⟩ laz.ents th.there (flattenNeed laz.sure.ned) [] s.g.bo (flattenNeed ned) := by
+  obtain ⟨lo, l, g1, g3, ned, K, g4, hlo, hal, hw, hc, ha, rfl⟩ := lerf_open h hok.nodrop
+  obtain ⟨hg1, hre1, hlnd, hlreg, hlord, hlnorm⟩ := alloc_sem lo s.g g1 l hal
+  have hbo1 : g1.bo = s.g.bo := by rw [hg1]
+  rw [hbo1] at ha
+  refine ⟨ned, by rw [hbo1], ?_⟩
+  obtain ⟨V13, hok3, hnj3, hbo3, hre3, hco3⟩ := lerf_walk_vw hok hG hns hkeys hlax hal hw
+  obtain ⟨hsnd, _, _, _⟩ := lazyRegs_parts laz hG.nodup
+  have hsnreg : ∀ y ∈ flattenNeed laz.sure.ned, y ∈ lazyRegs laz := fun y hy => mem_lazyRegs.2 (Or.inl hy)
+  have hlaxs : laxIn false laz.sure.ned = true := (laxOK_iff.1 hlax).1
+  obtain ⟨wn, la, lb, hla, hlb, hlo3⟩ := loOf_parts hlo
+  have hlx : laxIn false l = true := by rw [laxIn_ord, hlord, hlo3]; exact laxOrd_laxIn wn la lb
+  have hndsl : (flattenNeed laz.sure.ned ++ flattenNeed l).Nodup :=
+    List.nodup_append.2 ⟨hsnd, hlnd, fun a ha b hb hab => by
+      have h1 := hG.regs a (hsnreg a ha)
+      have h2 := (hlreg b hb).1
+      omega⟩
+  have hltsl : ∀ x ∈ flattenNeed laz.sure.ned ++ flattenNeed l, x < g3.re := by
+    intro x hx
+    rcases List.mem_append.1 hx with hx | hx
+    · have := hG.regs x (hsnreg x hx); omega
+    · have := (hlreg x hx).2; omega
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
+  obtain ⟨K', hK', C⟩ := copyNeed_sem laz.sure.ned l [] g3 g4 ned K hc (pairOK_of_noPNN _ _ hlnorm) hlaxs hlx
+    hndsl hltsl
+  rw [List.append_nil] at hK'
+  subst hK'
+  have C3 := VwG.copyNeedFront (s := ⟨g3, s.soft, s.sofp⟩) (s' := ⟨g', s.soft, s.sofp⟩) (o := s.g.bo) hok3 C ha
+    rfl rfl
+    (fun x hx => by
+      show HoonMap.get g3.cond x = none
+      rcases hx with hx | hx
+      · have h1 := hG.regs x (hsnreg x hx)
+        rw [hco3 x (by omega)]; exact hG.ncond x (hsnreg x hx)
+      · have h1 := hlreg x hx
+        rw [hco3 x h1.2]; exact cond_none_of_ge hok h1.1)
+    hnj3 (hok.soft_none (Nat.le_refl _))
+  exact V13.then C3 (by show s.g.bo ≤ g3.bo; omega) (by show s.g.re ≤ g3.re; omega)
+    (fun q hq' => by cases hq') (fun _ _ h => h)
+    (fun r hr => by
+      rcases mem_sideRegs.1 hr with h | ⟨q', hq', _⟩
+      · rcases List.mem_append.1 h with h | h
+        · exact Or.inr (mem_sideRegs.2 (Or.inl h))
+        · exact Or.inl (hlreg r h).1
+      · cases hq')
+
 end Formalization.SkaModel.Total
 
 #print axioms Formalization.SkaModel.Total.lerf_walk_vw
+#print axioms Formalization.SkaModel.Total.lerf_vw

@@ -105,6 +105,34 @@ def sfy(l):
     # (helper k20; applied by track PG on the coordinator's word) not after a dot: the invariant of `spin_alt` on a
     # `GenSf` gate is `fun s => s.g.drop = false` already, and `\bg` matched it (`s.g.g.drop`: the alternative never fired)
     return re.sub(r"(?<![\w.])g\.drop = false", 'g.g.drop = false', l)
+# THE FORM `RM` (track PS, run three, 2026-12-24): the arms of the `|^` of `+to-straight` (Hoon 7148 to 7420) thread
+# a state of their own, `gen=[re-gen=@uvre m=(map @uvre @uvre)]`, pushed last before the `|^`: the core of the `|^`
+# is `[bat [gen rest]]`, the state at axis 6 exactly as in the door.  The model's monad is `RM Map = StateT (Nat ×
+# Map Nat) Option` (lemmas/Run/Model/Ska/ToStraight.lean).  Such an arm is written by the door's own code and its
+# lines are then put through `rmy`: the state type, the state noun (`rmNoun`, lemmas/Link/RmForm.lean; no frame), and
+# NO MODE (`hrun`, `g.drop` are the door's; the state has no `drop`).  `pay` is `[start ren run n-in r0 ins proxies
+# unproxy blocks gate-core]`; the model's parameters are tied to it by hypotheses of the entry.  Chosen by the
+# model's type (`RM`), or by `rm=True` in the entry.  A trap of the form is written as a trap of the door (`{door}`
+# in its `subj`); its entry gives the model's parameters as `binders` (a typed hypothesis is filled by `assumption`
+# in a caller's step, which takes any `Bool` for `proxies`).  Closed with it (scratch, spec-ps.txt): `+rer`, the trap
+# and the gate of `+rewrite-input`.  NOT covered: `keeps` (there is no mode to keep), the final-cache form, a `+spin`
+# over a gate of this form (`fold=`: `spin_l2` is stated on `gen`).
+# The state noun STAYS FOLDED in the goal (`rmNoun_fold` in the place of `genNoun_fold`): the theorem of a callee is
+# stated at `rmNoun g`, and its rewrite finds the call only where the run stands at that text.
+RM_SIMPS = ['liftR']
+RM_ST = '(Nat × TreapMap Hoon.mugF Nat)'
+def rmy(l):
+    if 'Compiler.TreapMap' in l: return l
+    l = l.replace('Gen (TreapMap Hoon.mugF)', RM_ST)
+    l = re.sub(r"\{bat pay fr\b(?!')", '{bat pay', l)
+    l = re.sub(r"genNoun ((?:\([^()]*\)|[\w.'])+) fr\b(?!')", r'rmNoun \1', l)
+    l = l.replace('⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩', '⟨g_n, g_m⟩')
+    l = l.replace('; dsimp only at hrun; subst hrun', '')
+    l = l.replace(' (hrun : g.drop = false)', '')
+    l = re.sub(r"[\w']+\.drop = false → ", '', l)         # a trap's statement, the fact of a pure callee at any state
+    l = re.sub(r"^(\s*fun g' .*?) hd gul tr =>", r'\1 gul tr =>', l)
+    l = re.sub(r" hrun\b", '', l)
+    return l.replace('genNoun_fold', 'rmNoun_fold')
 # A TRAP OF THE DOOR ON `GenSf` (run ten): the state is THREE binders (`gg`, `soft`, `sofp`) and the state noun is
 # written out, in the statement itself.  With one binder `g : GenSf ..` the subject holds `genSfNoun g ..`, and a use
 # of the theorem where the run stands (an induction hypothesis at the state an earlier call returned, the gate at
@@ -171,6 +199,10 @@ def load_table(stem, lists, files=None):
                     old[key] = old.get(key, []) + [x for x in val if x not in old.get(key, [])]
                 else:
                     old[key] = val
+            # (track PS, run three) which file gave `open` and which `opaque` (None: one entry gives both, the growing
+            # form): for the note of `main` where an `open` is not used
+            for key in ('open', 'opaque'):
+                if e.get(key): old['_' + key] = None if (e.get('open') and e.get('opaque')) else os.path.basename(f)
             old.setdefault('_files', []).append(os.path.basename(f))
     return spec
 
@@ -1134,7 +1166,12 @@ def parse_subj(tmpl):
         t = toks[pos[0]]; pos[0] += 1
         if t == '(':
             e = expr()
-            if toks[pos[0]] != ')': sys.exit('subject template: ) expected in ' + tmpl)
+            # (track PS, run three; item 3(b) of run two) the usual cause, said: a leaf that is a literal or an application
+            if pos[0] >= len(toks) or toks[pos[0]] != ')':
+                sys.exit('subject template: `)` expected after `%s` in %s\n  A LEAF IS A NAME OR A `{var}`: a literal (`(A 0)`) or an application (`(f x)`) is not read.  '
+                         'Make it a variable of `vars` and give its value: `fix={\'NAME\': \'VALUE\'}` in the trap\'s dict (a constant that the bell knows; '
+                         'for an atom the value is the number, the mold writes `A`), or a variable of a mold whose encoder is the application.'
+                         % (' '.join(toks[max(0, pos[0] - 2):pos[0]]), tmpl))
             pos[0] += 1
             return e
         return t
@@ -1306,7 +1343,7 @@ def main():
     rowsimp = ', '.join('row%d_run' % r for r in rows)
     rownomm = ['«row%d/».nomm' % r for r in rows]
     owner = []; prev_arm = None    # the arm of each item of `done`
-    sf_from = None; sf_any = False; sf_fn = sfy
+    sf_from = None; sf_any = False; sf_fn = sfy; rm_any = False
     hg_any = []         # (track PG) not empty: a fact in the hg form was written (the import of its tactics)
     for arm in arms:
         if sf_from is not None:
@@ -1391,6 +1428,9 @@ def main():
         door = sp.get('door', bool(not trap and (isinstance(res, tuple) or res in ('_gen', 'gen'))))
         sf = bool(door and sp.get('sf', bool(msig and 'CMS' in msig[1])))
         sf3 = bool(sf and trap)     # a trap on `GenSf`: the state by its three binders (`sf3y`)
+        rm = bool(door and not sf and sp.get('rm', bool(msig and re.search(r'\bRM\b', msig[1]))))     # the form `RM` (`rmy`)
+        if rm and (sp.get('keeps') or sp.get('cache') or sp.get('fold')):
+            sys.exit('%s: the form `RM` has no `keeps`, no cache form and no `fold` yet (see `rmy`)' % arm)
         gst = SF3_ST if sf3 else 'g'
         if rty[1] is None and not door:
             sys.exit('%s: the product `%s` has no encoder and the arm is no arm of the door (a `GenSf` product: no form yet)' % (arm, res))
@@ -1399,6 +1439,9 @@ def main():
         fixv = trap.get('fix', {}) if trap else {}
         binders = ' '.join('(%s : %s)' % (a, t[0]) for (a, _), t in zip(args, tys) if a not in fixv)
         nlive = len([a for a, _ in args if a not in fixv])      # the variables that have a binder
+        # (track PS, run three) a trap whose entry states its binders itself (the model's parameters before the trap's
+        # variables): a caller's step gives one `_` per explicit binder of THAT text
+        if trap and 'binders' in sp: nlive = len(binder_names(sp['binders']))
         if fixv: args = [(fixv.get(a, a), mo) for a, mo in args]
         cache = sp.get('cache')
         grow = cache.get('grow') if cache is not None else None
@@ -1464,7 +1507,7 @@ def main():
         # `{row:ARM}` in `extra` is the name of that row's formula in THIS table (`fol2`): an entry never writes a
         # row number (the row of `+murn` is 1 in one table and 2 in another)
         xtra = [re.sub(r'\{row:([^}]*)\}', lambda m: 'fol%d' % row_of(links, m.group(1)), x) for x in sp.get('extra', [])]
-        simps = ['%s.nomm' % q] + rownomm + folds + simps + xtra + stdsimp + (DOOR_SIMPS if door else []) + (SF_SIMPS if sf else [])
+        simps = ['%s.nomm' % q] + rownomm + folds + simps + xtra + stdsimp + (DOOR_SIMPS if door else []) + (SF_SIMPS if sf else []) + (RM_SIMPS if rm else [])
         # a hypothesis `hl1 : slot? 131071 ctx = ..` no longer matches once the run has opened `ctx` into a cell (the
         # read stands as `slot? 65535 w`): the simproc of `slot?` at a literal axis, for the hypotheses too (L2M)
         if any(re.match(r'\(hl\w+ ', h) for h in sp.get('hyps', [])) and not door: simps.append('slotLit')
@@ -1472,6 +1515,7 @@ def main():
         sl = ', '.join(simps)
         t = short.replace('-', '_').replace('@', '_') + ('_%s' % bk_.group(1) if bk_ else '')
         if sf: sf_from = len(out); sf_any = True; sf_fn = sf3y if sf3 else sfy
+        if rm: sf_from = len(out); rm_any = True; sf_fn = rmy
         out += ['/-- What the bell of `%s` knows of the context of its gate. -/' % arm,
                 'abbrev %s_ctxK : K := K.slotP st [%s] %s.row.k' % (t, ', '.join(('true' if b else 'false') for b in dpath) if trap else 'true, true', q), '',
                 'theorem %s_fol : st.env %s.row.f = fol%d := by kernel_rfl' % (t, q, j), '',
@@ -1716,6 +1760,11 @@ def main():
             # (the conjunct keeps the model's name)
             out += ['  intro r he gul tr Q hk', '  l2_box'] + ([] if sp.get('opaque') else ['  unfold %s at he' % model])
         elif sp.get('opaque'):
+            # (track PS, run three; item 3(c) of run two) `opaque` of one spec file beside `open` of another: the `open`
+            # is NOT used.  Said here, where before it was silent (k6's `open` of the gate of `+kern-need` under
+            # k5's `opaque`).  The order is not changed: two committed tables close with it as it is.
+            if sp.get('open') and sp.get('_open') and sp.get('_opaque') and sp['_open'] != sp['_opaque']:
+                sys.stderr.write('l2gen: NOTE: %s: `opaque` (%s) and `open` (%s) come from two spec files; `opaque` wins, the `open` is NOT used (write `opaque=False` in the later entry to use its `open`)\n' % (arm, sp['_opaque'], sp['_open']))
             out += ['  intros']
         elif sp.get('open'):
             out += ['  %s; intros' % sp['open']]
@@ -1752,7 +1801,7 @@ def main():
         if door:
             # `gen` by its fields, the mode a constant: no `g.drop` is left to rewrite
             out += ['  all_goals (obtain %s := g; dsimp only at hrun; subst hrun)' % ('⟨⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩, g_soft, g_sofp⟩' if sf else '⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩'),
-                    '  all_goals (try (simp only [%s] at *))' % ', '.join(sp.get('inline', []) + CM_SIMPS + (SF_SIMPS if sf else [])),
+                    '  all_goals (try (simp only [%s] at *))' % ', '.join(sp.get('inline', []) + CM_SIMPS + (SF_SIMPS if sf else []) + (RM_SIMPS if rm else [])),
                     '  all_goals (try l2_hyps)',
                     # a callee after another gets the `gen` the first returned: its mode, by the first's model
                     '  all_goals (try l2_drops)'] + (['  all_goals (try l2_dropsS)'] if sf else [])
@@ -1760,7 +1809,7 @@ def main():
             simps = simps + [x for x in decsimps if x not in ('OrdIs', 'LayIs')]
             sl = ', '.join(simps)
         fl = ', '.join(facts + ['*'])
-        ex = ', '.join(simps[1 + len(rownomm) + len(folds):] + (sp.get('inline', []) + CM_SIMPS if door else []) + (SF_SIMPS if sf else []))     # the encoders and what the arm adds: for the hypotheses
+        ex = ', '.join(simps[1 + len(rownomm) + len(folds):] + (sp.get('inline', []) + CM_SIMPS if door else []) + (SF_SIMPS if sf else []) + (RM_SIMPS if rm else []))     # the encoders and what the arm adds: for the hypotheses
         if sp.get('partial') and not sp.get('recursive', True):
             # the model's hypothesis is opened by these (a bind of two callees, a map over the second)
             ex = ', '.join(x for x in ['Option.bind_eq_some_iff', 'Option.map_eq_some_iff', ex] if x)
@@ -1902,6 +1951,7 @@ def main():
             use = '%s lib %s %s %s %s (by den_door) (by first | rfl | assumption) (by assumption) %s' % (
                 thm, ' '.join('_' for _ in range(nlive)), ' '.join('(by first | assumption | (simp [nock_exec, *]; done)%s)' % (' | (%s)' % sp['disch'] if sp.get('disch') else '') for _ in hy),
                 '_ _ _ _' if sf3 else '_ _', ' '.join('_' for _ in args), ' '.join('(by first | rfl | (simp [%s]; done))' % ', '.join(encs + ['genNoun_fold', 'blob_fold']) for _ in args))
+            if rm: use = use.replace('(by den_door) (by first | rfl | assumption) ', '(by den_door) ', 1).replace('genNoun_fold, blob_fold', 'rmNoun_fold')
             done.append((j, thm, [], 'door', use))
         elif cache is not None:
             # DRV's TEXT, a corollary: ONE cache for every `gul`, `tr`.  With `arm` of the entry the conclusion is
@@ -1978,6 +2028,7 @@ def main():
             use = '%s lib (by den_door) (by first | rfl | assumption) %s (by assumption)%s (by first | rfl | (simp [%s]; done))' % (
                 cthm, ' '.join('(by first | assumption | (simp [nock_exec, *]; done))' for _ in hy_early),
                 ''.join(' (by first | assumption | (simp [nock_exec, *]; done))' for _ in hy_late), ', '.join(encs + ['genNoun_fold', 'blob_fold']))
+            if rm: use = use.replace('(by den_door) (by first | rfl | assumption) ', '(by den_door) ', 1).replace('genNoun_fold, blob_fold', 'rmNoun_fold')
             done.append((j, cthm, [], 'door', use))
             if sp.get('keeps'):
                 # the arm keeps the mode of `gen` (for a caller that calls another arm after it)
@@ -2069,7 +2120,7 @@ def main():
         out += ['', '-- ASSUMED: a callee with no link yet is a hypothesis of: ' + ' '.join(assumed)]
     out += ['', 'end Gen.%s' % table, 'end Link', 'end Formalization', '']
     # the modules of the molds that the arms of this table used
-    mimp = ['import lemmas.Link.SfForm'] if sf_any else []        # the Lean side of the door on `GenSf`
+    mimp = (['import lemmas.Link.SfForm'] if sf_any else []) + (['import lemmas.Link.RmForm'] if rm_any else [])        # the Lean side of the door on `GenSf`
     if hg_any: mimp.append('import lemmas.Link.Pg.HgForm')      # (track PG) a callee's context after a state edit, for a caller in the hg form
     mimp += ['import ' + m for m in STD_IMPORTS if 'import ' + m not in mimp and 'import ' + m not in out]
     for k in MOLD_USED: mimp += ['import ' + m for m in MOLDTAB[k].get('imports', []) if 'import ' + m not in mimp and 'import ' + m not in out]

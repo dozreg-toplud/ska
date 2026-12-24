@@ -18,7 +18,6 @@ step of the fold (`EntStep` of `RunVwFold.lean`).
 * `lerfGate_ent`: the step of the entry, over any soft tables, and the three side facts behind it: the block `t`
   is old, no block defines a register of `l`, no request of a soft record reads a register of `l` through the
   proxies (the clauses of `LSide` of track W, `RunVwLSide.lean`, unbundled here until that file is merged).
-  The cut of `+meet-lax` is the hypothesis `CutVw` (track V's `cut_vw`).
 * `lerfWalk_ents`: the walk over entries at blocks, as the steps `EntSteps`.
 
 `#print axioms` at the end.
@@ -123,7 +122,7 @@ theorem lerfGate_open {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure
 /-- **The step of the fold at an entry at a block** (the gate `lerfGate`), over any soft tables: the entry `e`
 is met out of the sure registers `flattenNeed l` of the block `t`; and the three side facts hold behind the
 gate. -/
-theorem lerfGate_ent (HC : CutVw) {N : Nat} {l : Need} {t : Nat} (e : LazyEnt LS) (s s1 : GenSf TM)
+theorem lerfGate_ent {N : Nat} {l : Need} {t : Nat} (e : LazyEnt LS) (s s1 : GenSf TM)
     (h : lerfGate l e.o e.sure s.g = some ((), s1.g)) (hso : s1.soft = s.soft) (hsp : s1.sofp = s.sofp)
     (hpl : HoonMap.get s.sofp e.o = none) (hok : StOK s) (pre : GPre N l s.g e.o e.sure) (hb : Bare s e.o)
     (htl : t < s.g.bo) (hgd : ∀ r ∈ flattenNeed l, NoDB s.g r)
@@ -200,7 +199,7 @@ theorem lerfGate_ent (HC : CutVw) {N : Nat} {l : Need} {t : Nat} (e : LazyEnt LS
       (fun ρ hρ => (mpre.treg ρ hρ).1)
       (fun r hr hm => hapart r hm hr)
     have M2 : MSide ⟨g2, so, sp⟩ t (flattenNeed l) := M.step S2 hb D2 (fun r hr h' => hapart r hr h')
-    have H := meet_vw HC e.o l tn g2 g' so sp hm mpre t (flattenNeed l) e' M2 hpl' hb (fun r hr => hr)
+    have H := meet_vw e.o l tn g2 g' so sp hm mpre t (flattenNeed l) e' M2 hpl' hb (fun r hr => hr)
       (fun r hr hm' => mpre.apart r hm' hr) eo' en'
     exact then_at R H S2.bo_le S2.re_le (fun q hq => by rw [List.mem_singleton.1 hq]; exact eo')
       (fun _ _ h => h)
@@ -212,7 +211,7 @@ theorem lerfGate_ent (HC : CutVw) {N : Nat} {l : Need} {t : Nat} (e : LazyEnt LS
 
 /-- **The walk of `+lerf` over entries at blocks, as the steps of the fold**: every entry is at a block that is
 no soft label and bare; the three side facts go from gate to gate. -/
-theorem lerfWalk_ents (HC : CutVw) {N : Nat} {l : Need} {t : Nat} {so : TM SoftCall} {sp : TM SoftPart} :
+theorem lerfWalk_ents {N : Nat} {l : Need} {t : Nat} {so : TM SoftCall} {sp : TM SoftPart} :
     ∀ (ents : List (LazyEnt LS)) (g g' : Gen TM), walkEnts (lerfGate l) ents g = some ((), g') →
       WPre N l g ents → StOK ⟨g, so, sp⟩ →
       (∀ e ∈ ents, HoonMap.get sp e.o = none ∧ Bare ⟨g, so, sp⟩ e.o) → t < g.bo →
@@ -226,9 +225,9 @@ theorem lerfWalk_ents (HC : CutVw) {N : Nat} {l : Need} {t : Nat} {so : TM SoftC
     exact EntSteps.nil _
   | e :: rest, g, g', h, pre, hok, hE, htl, hgd, hgr => by
     obtain ⟨u, g1, hg, hw⟩ := bindC_some h
-    obtain ⟨st, htl1, hgd1, hgr1⟩ := lerfGate_ent HC (N := N) (l := l) (t := t) e ⟨g, so, sp⟩ ⟨g1, so, sp⟩ hg
+    obtain ⟨st, htl1, hgd1, hgr1⟩ := lerfGate_ent (N := N) (l := l) (t := t) e ⟨g, so, sp⟩ ⟨g1, so, sp⟩ hg
       rfl rfl (hE e List.mem_cons_self).1 hok pre.head (hE e List.mem_cons_self).2 htl hgd hgr
-    exact EntSteps.cons st (lerfWalk_ents HC rest g1 g' hw (pre.tail hg) st.ok
+    exact EntSteps.cons st (lerfWalk_ents rest g1 g' hw (pre.tail hg) st.ok
       (fun e' he' => ⟨(hE e' (List.mem_cons_of_mem _ he')).1,
         (show Bare ⟨g1, so, sp⟩ e'.o from (hE e' (List.mem_cons_of_mem _ he')).2)⟩) htl1 hgd1 hgr1)
 
