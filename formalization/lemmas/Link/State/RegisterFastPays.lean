@@ -1,5 +1,6 @@
 import lemmas.Link.Gen.RegisterFast.L2
 import lemmas.Glue.LibPill
+import lemmas.Link.State.PokeArm
 
 /-! # `+register-fast` on the pill's core (helpers k25, k28; rows pass one)
 
@@ -10,6 +11,7 @@ is helper k25's. -/
 namespace Formalization.Link
 open Nock SkaModel Formalization.Pill Formalization.Compiler
 
+set_option maxRecDepth 100000 in
 theorem registerFast_ctx : den Gen.RegisterFast.st Gen.RegisterFast.register_fast_ctxK ana := by den_fitH
 
 theorem registerFast_pays : ∀ (h f : Sock) (r : Total.Regs) (p : Bool × Total.Regs),
