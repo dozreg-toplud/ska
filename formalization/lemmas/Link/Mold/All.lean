@@ -101,8 +101,11 @@ import lemmas.Link.Mold.SoundFar
 import lemmas.Link.Mold.SpinDrop
 import lemmas.Link.Mold.SplitInto
 import lemmas.Link.Mold.Straight
+import lemmas.Link.Mold.SwitchGate
 import lemmas.Link.Mold.SwitchMold
 import lemmas.Link.Mold.SwitchPlain
+import lemmas.Link.Mold.SwitchSet
+import lemmas.Link.Mold.SwitchWalk
 import lemmas.Link.Mold.TrimBells
 import lemmas.Link.Mold.TrimGate
 import lemmas.Link.Mold.TrimKey

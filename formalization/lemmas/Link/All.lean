@@ -100,7 +100,7 @@ import lemmas.Link.Gen.Datum.L2
 import lemmas.Link.Gen.OptDead.L2
 import lemmas.Link.Gen.SoftWalk.L2
 import lemmas.Link.Gen.WalkMede.L2
-import lemmas.Link.Gen.PgRm.L2
+import lemmas.Link.Gen.PgTs.L2
 import lemmas.Link.Gen.SoftCut.L2
 import lemmas.Link.Gen.WalkColl.L2
 import lemmas.Link.Gen.CoerceLazy.L2
