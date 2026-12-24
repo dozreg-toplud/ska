@@ -39,16 +39,20 @@ of `sure.cache` under `V` and under the view of the Nock's cache, and need it to
 the entry holds none either (`px_entry`): inside the class the Nock writes the members' entries (`member`, Hoon
 3571) and reads them back (3562), so the entry cache must start without them.  The leaf (the link of
 `+callee-compiled` inside the class, the hypothesis in the middle) says that a compile on demand leaves the members'
-entries of `sure.cache` as they were (`leaf_level` proves it from the model's step, `dem_b1`). -/
+entries of `sure.cache` as they were (`leaf_level` proves it from the model's step, `dem_b1`).  `J` is what the
+Nock's side needs of a cache at the entry of a class and the model does not read (at the instance: every entry
+of `inl.cache` is the table's nomm, `InlJ`): given of the entry cache `c`, and owed by the leaf's caller for the
+cache `c1` of an ask (inside a class it follows from `J c` by `InlI.inlTab`). -/
 def BodyLink {κ : Type} (co : κ → Drv.Cache) (T : Drv.Tab) (S : Bell → List Bell × List Bell) (c0 U : Drv.Cache)
-    (b : Bell) (NScc : κ → Bell → κ → Prop) (NLeaf : κ → Bell → NeedOrd → κ → Prop) : Prop :=
-  ∀ x, AskReach T S b x → ∀ c, PX co T S c0 U x c →
+    (b : Bell) (J : κ → Prop) (NScc : κ → Bell → κ → Prop) (NLeaf : κ → Bell → NeedOrd → κ → Prop) : Prop :=
+  ∀ x, AskReach T S b x → ∀ c, PX co T S c0 U x c → J c →
     (∀ a ∈ (S x).1, Drv.get (co c).sure a = Option.none) →
     ∀ (V : Drv.Cache) (fuel : Nat) (r : Drv.Tbl (Straight TM) × Drv.Tbl NeedOrd),
       sccE T fuel (S x).1 (S x).2 V = some r → CacheLe [] V U →
       (∀ k s, Drv.get V.nary k = some s → k ∈ asksOf T (S x)) →
       (∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) →
-      (∀ (σ : Type) (g : σ) (k : Bell) (nd : NeedOrd) (c1 : κ), PX co T S c0 U x c1 → needN V k = some nd →
+      (∀ (σ : Type) (g : σ) (k : Bell) (nd : NeedOrd) (c1 : κ), PX co T S c0 U x c1 → J c1 →
+        needN V k = some nd →
         ArmGrowK (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
           (fun C (s : σ) => (needN C k).map fun v => (v, s)) g c1 (nd, g)
           (fun c' => NLeaf c1 k nd c' ∧ ∀ a ∈ (S x).1, Drv.get (co c').sure a = Drv.get (co c1).sure a)) →
@@ -61,14 +65,14 @@ theorem closing_root {κ : Type} {co : κ → Drv.Cache} {T : Drv.Tab} {S : Bell
     {rk : Bell → Nat} {N n : Nat} {b : Bell} {c0 cm : Drv.Cache} {log : List Drv.Ev}
     (hS : ClsS S) (hr : AskRank T S rk) (hN : rk b ≤ N) (hw : WholeS S c0) (hd : SureDom c0)
     (hm : demandScc T n (plan T S N b) (S b).1 c0 = some (cm, log))
-    {NScc : κ → Bell → κ → Prop} {NLeaf : κ → Bell → NeedOrd → κ → Prop}
+    {J : κ → Prop} {NScc : κ → Bell → κ → Prop} {NLeaf : κ → Bell → NeedOrd → κ → Prop}
     (HHit : ∀ x, AskReach T S b x → ∀ c, ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true →
       NScc c x c)
     (HLeafHit : ∀ c k s, Drv.get (co c).nary k = some s → NLeaf c k s.need c)
     (HLeafMiss : ∀ k, AskReach T S b k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
-    (HBody : ∀ U, B1Ctx T S rk c0 U b → CacheLe [] c0 U → BodyLink co T S c0 U b NScc NLeaf)
-    (c : κ) (hc : co c = c0) :
+    (HBody : ∀ U, B1Ctx T S rk c0 U b → CacheLe [] c0 U → BodyLink co T S c0 U b J NScc NLeaf)
+    (c : κ) (hc : co c = c0) (hJ : J c) :
     ∃ c', NScc c b c' ∧ Reads (co c') cm := by
   have hm' := hm
   unfold demandScc at hm'
@@ -83,7 +87,7 @@ theorem closing_root {κ : Type} {co : κ → Drv.Cache} {T : Drv.Tab} {S : Bell
     rw [hc]
     exact ⟨hle0, hw, fun a h => h, fun a h => Or.inl (hd a h)⟩
   obtain ⟨c', hN', D, hD, hRd⟩ := closing (co := co) hC HHit HLeafHit HLeafMiss (HBody U hC hle0) (rk b + 1) b
-    (Nat.lt_succ_self _) (AskReach.refl b) c hpb
+    (Nat.lt_succ_self _) (AskReach.refl b) c hJ hpb
   rw [hc] at hD
   have hb := bridge hS hr hN hw hd hD hm
   exact ⟨c', hN', fun k => ⟨(hRd k).1.trans (hb k).1, (hRd k).2.trans (hb k).2⟩⟩
@@ -102,15 +106,16 @@ theorem closingX_run {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M T
     (hm : sccRunX sccFuelX L j c.sccs scc c.rest.inl func (cacheOf c) n = some (cm, log))
     {T : Drv.Tab} {S : Bell → List Bell × List Bell} (hT : T = tabX sccFuelX L j c.sccs scc c.rest.inl)
     (hSo : S = ordX sccFuelX L j c.sccs scc)
-    {κ : Type} {co : κ → Drv.Cache} {NScc : κ → Bell → κ → Prop} {NLeaf : κ → Bell → NeedOrd → κ → Prop}
+    {κ : Type} {co : κ → Drv.Cache} {J : κ → Prop} {NScc : κ → Bell → κ → Prop}
+    {NLeaf : κ → Bell → NeedOrd → κ → Prop}
     (HHit : ∀ x, AskReach T S func x → ∀ c, ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true →
       NScc c x c)
     (HLeafHit : ∀ c k s, Drv.get (co c).nary k = some s → NLeaf c k s.need c)
     (HLeafMiss : ∀ k, AskReach T S func k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
     (HBody : ∀ U, B1Ctx T S (rkOf L.code) (cacheOf c) U func → CacheLe [] (cacheOf c) U →
-      BodyLink co T S (cacheOf c) U func NScc NLeaf)
-    (cN : κ) (hc : co cN = cacheOf c) :
+      BodyLink co T S (cacheOf c) U func J NScc NLeaf)
+    (cN : κ) (hc : co cN = cacheOf c) (hJ : J cN) :
     ∃ c', NScc cN func c' ∧ Reads (co c') cm := by
   subst hT hSo
   have hs : SccIs L.code (sccX sccFuelX L c.sccs scc) := sccX_is sccFuelX_ok hS hin hscc
@@ -119,7 +124,7 @@ theorem closingX_run {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M T
     simp [sccX, hfm]
   unfold sccRunX at hm
   refine closing_root (clsS_sccOrd hs _) (askRankX hI hcov hin hS hscc hinl) (rkOf_le L.code func)
-    (wholeS_sccOrd hs _ _ hw) hd (n := n) (log := log) ?_ HHit HLeafHit HLeafMiss HBody cN hc
+    (wholeS_sccOrd hs _ _ hw) hd (n := n) (log := log) ?_ HHit HLeafHit HLeafMiss HBody cN hc hJ
   rw [show (sccOrd (tab0X L j) (sccX sccFuelX L c.sccs scc) func).fst = tapKeys scc from ef]
   exact hm
 
