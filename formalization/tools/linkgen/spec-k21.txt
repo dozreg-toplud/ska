@@ -128,10 +128,11 @@
     imports=['lemmas.Link.Mold.CoerceSure'],
     fold=dict(thm='roll_l2', gate='s6/comp/$/coerce-sure/$/^0/$', item='axe', acc=['acc']),
     open='intro r he gul tr; obtain ⟨lok, tgt, lop, g1, g2, h1, h2, (⟨hp, h3, h4⟩ | ⟨p, hp, hsn, hnil, h3, h4⟩)⟩ := coerceLazyS_cases he <;> clear he <;> rw [coerceLok_foldlM] at h1; '
-         'rotate_left; have h_ss := fun gul tr => «s6/comp/$/soft-sane».l2 lib (by den_door!) bat pay cache sofs g o sur rfl hl2 hl1 true hsn gul tr; rotate_left',
+         'rotate_left; have h_ss := fun gul tr => «s6/comp/$/soft-sane».l2 lib (by den_door!) bat pay cache sofs g o sur rfl hl2 hl1 true hsn gul tr; rotate_left; '
+         'all_goals (have hd1 : g1.drop = false := (drop_of h2).trans hrun; have hd2 : g2.drop = false := (drop_of h3).trans hd1)',
     alts=['(rw [h_ss])', '(simp only [hnil])',
-          '(l2_rw («s6/comp/$/coerce-sure/$/^1@n».l2 lib) (first | assumption | exact upOk_none | den_door | rfl | omega))',
-          '(l2_rw («s6/comp/$/coerce-sure/$/^1@s».l2 lib) (first | assumption | exact upOk_none | den_door | rfl | omega))'], extra=['unitNoun_l2_none', 'unitNoun_l2_some', 'flag', 'listNoun'],
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1@n».l2 lib 1 Option.none tgt o ned o) (first | assumption | exact upOk_none | den_door | rfl | omega))',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1@s».l2 lib 1 Option.none tgt p.o ned o p) (first | assumption | exact upOk_none | den_door | rfl | omega))'], extra=['unitNoun_l2_none', 'unitNoun_l2_some', 'flag', 'listNoun'],
     disch='first | assumption | exact upOk_none | omega | decide',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 # `+coerce-lazy` (Hoon 6891): the gate of its `+roll` (a call of `+coerce-sure` on the state it is handed), the arm (the
