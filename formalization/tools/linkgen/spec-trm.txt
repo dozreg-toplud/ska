@@ -39,3 +39,12 @@
               subj='C {fol} (C (C {op} {acc}) (C {row:s5/trim-trace-hints/$/^2/$} (C sks (C suns (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C sgs {ctx})))))))'),
     imports=['lemmas.Link.Mold.TrimLink'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# the gate of the `+roll` that makes `open`: `|=([m acc] ((~(uno by acc) m) max-gate))`
+'s5/trim-trace-hints/$/^1/$/^1/$': dict(model='joinT', call='joinT m acc', recursive=False,
+    binders='(m acc : KCnt)',
+    trap=dict(of='s5/trim-trace-hints/$', name='join', rec=False, res='(map key @ud)',
+              vars=[('m', '(map key @ud)'), ('acc', '(map key @ud)')],
+              subj='C {fol} (C (C {m} {acc}) {ctx})'),
+    alts=['(l2_rw (joinK_l2 lib m acc) (first | l2_krfl | rfl | (intro kn va vb gul tr; exact «s5/trim-trace-hints/$/^1/$/^1/$/^0».l2 lib kn va vb (by simp [nock_exec, *]) _ _ _ (by den_fit!) rfl rfl rfl gul tr)))'],
+    imports=['lemmas.Link.Mold.TrimLink'],
+    hyps=['(hl2 : slot? 16777215 ctx = some Pill.layer2)', '(hl1 : slot? 33554431 ctx = some Pill.layer1)']),

@@ -76,7 +76,20 @@ theorem addK_l2 (lib : Lib) (uns : KSet) (m : KCnt) (gul : Noun) (tr : Trace) :
       in.uni.battery = some (Tone.zero (Treap.setNoun (addT uns m))) :=
   uniInT_l2 lib uns (keysT m) (addT uns m) gul tr (has_uniT uns (keysT m))
 
+/-- The call of `+uno:by` in the join of the open hints, at the formulas as the run has them (`hG`, `hO`: they are
+the wet gate and the outer gate of `lemmas/Hoon/UnoBy.lean`), from the link of the gate of `max`. -/
+theorem joinK_l2 (lib : Lib) (m acc : KCnt) {G O MB MS MC : Noun} (hG : G = unoMegGate) (hO : O = unoOuter)
+    (hf : ∀ (kn : Noun) (va vb : Nat) (gul : Noun) (tr : Trace),
+      minkR lib gul tr (C MB (C (C kn (C (A va) (A vb))) MC)) MB = some (Tone.zero (A (max va vb))))
+    (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C G (C (C MB (C MS MC)) (C O (C (Treap.toNoun (M := FinMap) A m)
+        (C by.battery (C (Treap.toNoun (M := FinMap) A acc) layer2)))))) G
+      = some (Tone.zero (Treap.toNoun (M := FinMap) A (unoT max acc m))) := by
+  subst hG hO
+  exact unoByT_l2 lib A max acc m (unoT max acc m) (get_unoT max acc m) hf gul tr
+
 #print axioms preOne_fold
+#print axioms joinK_l2
 #print axioms gutByK_l2
 #print axioms addK_l2
 
