@@ -156,3 +156,6 @@
 # `B18` does): see lemmas/Link/Mold/Once.lean
 's6/comp/$/uses-up/$': dict(imports=['lemmas.Link.Mold.OnceUsesUp']),
 's6/comp/$/need-has-none/$': dict(imports=['lemmas.Link.Mold.OnceNeedHasNone']),
+'s6/axe-in-less-cape/$/^0/$': dict(imports=['lemmas.Link.Mold.OnceAxeInCape']),
+# (the induction of `laxOpenPath` is run in the proof file lemmas/RunS/LaxOpen.lean: its helpers are taken from there)
+'s6/comp/$/lax-open/$/^0/$/^0/$': dict(imports=['lemmas.RunS.LaxOpen']),
