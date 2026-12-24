@@ -571,6 +571,11 @@ theorem inlinedX_closing {L : LongB M} {j : JX M R} {sccs : M Bell (M Bell Unit)
       obtain ⟨sc, h1, h2, -⟩ := sccsHitX (j := j) hS hscc hkey hx
       exact ⟨sc, h1, h2⟩) hb hm I hI
 
+/-- **The binder `J` of `BodyLink` at the instance**: every entry of `inl.cache` of a cache of the Nock's side
+is the table's nomm of its bell.  At the root `inlTab_tabX` pays it; inside a class `InlI.inlTab` (`MemRun.lean`)
+carries it from the entry cache. -/
+def InlJ (T : Drv.Tab) (sccs0 : FinMap Bell (FinMap Bell Unit)) (c : KX sccs0) : Prop := InlTab T c.1.rest.inl
+
 end Formalization.Link
 
 #print axioms Formalization.Link.inlinedN_link

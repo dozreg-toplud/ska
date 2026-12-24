@@ -306,7 +306,7 @@ theorem closingX_nock {R : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R
     (hfm : func ∈ tapKeys scc)
     (hm : sccRunX sccFuelX L j c.sccs scc c.rest.inl func (cacheOf c) n = some (cm, log))
     (hkey : Treap.get c.sccs func = some scc)
-    {Q : CacheX → CacheX → Prop} (hQ : ∀ c, Q c c)
+    {Q : CacheX → CacheX → Prop} (hQ : ∀ c, Q c c) {J : KX c.sccs → Prop} (hJ : J ⟨c, rfl⟩)
     {fcc fso fin : Noun} {D Dso : Noun → Prop} {callsN outC lsN jhN : Noun}
     (hcc : CCLink lib fcc fso fin D) (hso : SOLink lib fso Dso) (hDso : Dso outC)
     (hl2o : slot? 65535 outC = some layer2)
@@ -314,7 +314,7 @@ theorem closingX_nock {R : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R
     (HBody : ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
-        func (NSccX Q lib fin lsN jhN outC c.sccs) (NLeafX Q lib fcc D callsN outC lsN jhN c.sccs)) :
+        func J (NSccX Q lib fin lsN jhN outC c.sccs) (NLeafX Q lib fcc D callsN outC lsN jhN c.sccs)) :
     ∃ (c' : CacheX) (m : FinMap Bell (Straight TM)), c'.sccs = c.sccs ∧ SccMapOf m scc c'.nary ∧
       Reads (cacheOf c') cm ∧ Q c c' ∧
       ∀ (gul : Noun) (tr : Trace),
@@ -324,7 +324,7 @@ theorem closingX_nock {R : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R
     (NScc := NSccX Q lib fin lsN jhN outC c.sccs) (NLeaf := NLeafX Q lib fcc D callsN outC lsN jhN c.sccs)
     hI hcov hin hS hscc hinl hw hd hfm hm rfl rfl
     (hitX hQ HHit (fun x hx => sccsHitX hS hscc hkey (askReachX_creach hI hcov hin hS hscc hinl hx)))
-    (leafHitX hQ hcc) (fun k _ => leafMissX hcc hso hDso hl2o k) HBody (⟨c, rfl⟩ : KX c.sccs) rfl
+    (leafHitX hQ hcc) (fun k _ => leafMissX hcc hso hDso hl2o k) HBody (⟨c, rfl⟩ : KX c.sccs) rfl hJ
   rw [hkey] at hsc
   cases hsc
   exact ⟨c'.1, m, c'.2, hmo, hRd, hq, hr⟩
