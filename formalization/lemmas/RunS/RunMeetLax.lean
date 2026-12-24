@@ -452,7 +452,12 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
             | some t =>
               have := htags ep heo (h.soft.epi k c hc hk2 ep body ha) (by rw [ht]; rfl)
               rw [hn] at this; cases this)),
-    h.soft.mono hso hsp hbol hre hkeep ?softl⟩
+    h.soft.mono hso hsp hbol hre hkeep ?softl,
+    zero_keep h.zero hbol (fun x b hb' => by
+      rcases hb x b hb' with ⟨_, h1⟩ | ⟨h2 | h2, _⟩
+      · exact Or.inl (by rw [h1]; rfl)
+      · exact Or.inl (by rw [h2, hbo]; rfl)
+      · exact Or.inr h2.1)⟩
   case acycS =>
     intro x e he hk
     rw [hso] at he

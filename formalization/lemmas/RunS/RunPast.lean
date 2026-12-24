@@ -111,7 +111,7 @@ theorem pastS_ok {s : GenSf TM} (h : StOK s) (t : Jmp) (region : List Nat) (ht :
     cases hb'
     simp [finTargets] at ht'
     subst ht'; exact hts) (fun k c hc => ⟨Nat.ne_of_lt (h.last_lt hc), h.plain_lt hc⟩)
-  refine ⟨a.nodrop, a.lab, a.acyc, a.defs, a.cond, a.uses, a.sofp, ?_, d1, ?_⟩
+  refine ⟨a.nodrop, a.lab, a.acyc, a.defs, a.cond, a.uses, a.sofp, ?_, d1, ?_, a.zero⟩
   rotate_left
   · exact ⟨a.soft.key, a.soft.out, a.soft.regs, a.soft.req, a.soft.lab, a.soft.epi⟩
   exact
