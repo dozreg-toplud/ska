@@ -52,6 +52,8 @@ import lemmas.Link.Mold.LerfOk
 import lemmas.Link.Mold.LookSet
 import lemmas.Link.Mold.MedeArm
 import lemmas.Link.Mold.Meet
+import lemmas.Link.Mold.Middle
+import lemmas.Link.Mold.MiddleEq
 import lemmas.Link.Mold.NextResolved
 import lemmas.Link.Mold.Nomm
 import lemmas.Link.Mold.Once
