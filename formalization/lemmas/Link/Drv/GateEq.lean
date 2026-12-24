@@ -4,6 +4,7 @@ import lemmas.Link.Drv.NaryInst
 import lemmas.Link.Drv.MonoInst
 import lemmas.Link.Drv.BodyPill
 import lemmas.Link.Drv.ManyParts
+import lemmas.Link.Drv.ManySw
 
 /-!
 # `+compiled-mono` and `+compiled-nary` at the pill's core, against the poke's model (track DRV, run seven)
@@ -20,9 +21,9 @@ Track GATE's top `Link.Gate.fullTopC` takes the links of the two arms as the sta
 * **`naryBodyL_of : NaryPartsL → NaryBodyL`** and **`fullTopParts : Gate.SkaPokeL → MonoTrapL → NaryPartsL →
   Fast.OptCoreOK → Ska.Full`** (a corollary on a WORKING CUT, not the top: the top stays on `NaryBodyL`,
   `fullTopD`; see its doc line): `BodyLink` at the call from its open parts (`NaryParts`: the callee links T2 to T5
-  of `member`, the text `HRS` of the gate of `+run-shape`, and two of the three member steps of a class that is
-  not alone: the roll of a sweep and the roll of `final &`, `SwStep` and `FinStep` of `ManyParts.lean`), by
-  `bodyLink_drv`; the `%may` step is `manyMay_drv`.  PAID between the two: T1 (`t1_drv`), the leaf, `ClassLaws` on the pill, the Nock's steps
+  of `member`, the text `HRS` of the gate of `+run-shape`, and one of the three member steps of a class that is
+  not alone: the roll of `final &`, `FinStep` of `ManyParts.lean`), by `bodyLink_drv`; the `%may` step is
+  `manyMay_drv`, the step of the roll of a sweep is `manySw_drv` (`ManySw.lean`).  PAID between the two: T1 (`t1_drv`), the leaf, `ClassLaws` on the pill, the Nock's steps
   between the member steps, the body of a class alone up to T2 to T5, "a bell with code has flags" (`InvX.flags`)
   and "the root has code" (`nary_sides`: the model's arm returned a straight of `b` at a miss).
 
@@ -324,9 +325,9 @@ theorem nary_sides {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b
 induction: the callee links T2 (the gate of `+run`, owner PIL), T3 (`+coerce-lazy`), T4 (`+soft-done`), T5
 (`+to-straight`) at the door of `member` of every class that the root reaches; the text `HRS` of the gate of
 `+run-shape` at the door of `member` of every such class (`rs`, `ShapeGate.lean`; owner helper k30); and of the
-three member steps of every such class that is not alone (`ManySteps`, this track) the two that no theorem pays:
-the roll of a sweep (`manySw`, `SwStep`) and the roll of `final &` (`manyFin`, `FinStep`).  The `%may` step is a
-theorem from `rs` since run eight (`manyMay_drv`, `ManyParts.lean`). -/
+three member steps of every such class that is not alone (`ManySteps`, this track) the one that no theorem pays:
+the roll of `final &` (`manyFin`, `FinStep`; track DRF).  The `%may` step and the step of the roll of a sweep are
+theorems from `rs` since run eight (`manyMay_drv`, `ManyParts.lean`; `manySw_drv`, `ManySw.lean`). -/
 structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMap Bell Unit)) (pend : Noun)
     (func : Bell) (U : Drv.Cache) : Prop where
   t2 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc →
@@ -346,24 +347,6 @@ structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMa
     HRS (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (ordX sccFuelX s.long s.jets sccs scc) x
       (FinMap.setNoun sc) (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
       (A 0) (mapN mN) (FinMap.toNoun NeedOrd.toNoun topF) b.toNoun ml top run V
-  manySw : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc →
-    x ∈ tapKeys sc → (ordX sccFuelX s.long s.jets sccs scc x).1 = tapKeys sc →
-    ¬ Drv.alone (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl)
-      (ordX sccFuelX s.long s.jets sccs scc x).1 = true →
-    ManyAt libP (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (ordX sccFuelX s.long s.jets sccs scc)
-      ((Treap.tap s.long.code).length + 1) sccs (cacheOf (wsccs s sccs).cache) U x
-      (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))) (A 0) drvK
-      (Gen.Drv.st.env Gen.Drv.«s6/comp/$/callee-compiled/$».row.f) (callsNoun s.long)
-      (den Gen.Drv.st Gen.Drv.callee_compiled_ctxK)
-      (InlJ (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) sccs)
-      (fun c V => SwStep (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl)
-        (ordX sccFuelX s.long s.jets sccs scc) ((Treap.tap s.long.code).length + 1) sccs
-        (cacheOf (wsccs s sccs).cache) U x
-        (classNF s.long (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) sc
-          (codeNoun s.jets.flags s.long.code) (jetsNoun s.jets pend) (A 0) drvK c.1
-          ((orderM (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (tapKeys sc)).getD []))
-        (manyW Gen.Drv.fol3 sc
-          (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))) (A 0) drvK c) c V)
   manyFin : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc →
     x ∈ tapKeys sc → (ordX sccFuelX s.long s.jets sccs scc x).1 = tapKeys sc →
     ¬ Drv.alone (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl)
@@ -407,7 +390,8 @@ theorem naryBodyL_of (HP : NaryPartsL) : NaryBodyL := by
   exact bodyLink_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey P.t2 P.t3 P.t4 P.t5
     (fun x sc hx hsc hmem hS1 hal => manySteps_of
       (manyMay_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.rs x sc hx hsc))
-      (P.manySw x sc hx hsc hmem hS1 hal) (P.manyFin x sc hx hsc hmem hS1 hal))
+      (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.rs x sc hx hsc))
+      (P.manyFin x sc hx hsc hmem hS1 hal))
 
 /-! ## The top -/
 
