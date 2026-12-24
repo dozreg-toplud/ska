@@ -1417,8 +1417,9 @@ def main():
             # table had such a trap before (its file did not parse).
             if short.startswith('^'):
                 short = [c for c in trap['of'].split('/') if c != '$' and not c.startswith('^')][-1] + '-' + short[1:]
-            # (run eleven) a second statement of a trap's row: its own names
-            if '@' in name: short += '@' + name.split('@')[-1]
+            # (run eleven) a second statement of a trap's row made by `like` (a case of the trap): its own names
+            # (a `@TAG` entry that is the only statement of its trap keeps the trap's names: three committed tables)
+            if '@' in name and sp.get('like'): short += '@' + name.split('@')[-1]
             args, res = list(trap['vars']), ('gen', trap['res'])
             tsub = parse_subj(trap['subj'])
             dpath = subj_path(tsub, ('{door}', '{door0}', '{ctx}'))
