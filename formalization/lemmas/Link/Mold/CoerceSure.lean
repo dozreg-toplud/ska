@@ -3,6 +3,7 @@ import lemmas.Link.ModelEq.Gate
 import lemmas.Link.SfForm
 import lemmas.Link.Mold.Soft
 import lemmas.Link.Mold.Lazy
+import lemmas.Link.Mold.OnceUsesUp
 import lemmas.Link.Mold.PoleList
 import lemmas.Link.Mold.SoftSplit
 import lemmas.Link.Mold.Meet
@@ -59,17 +60,49 @@ theorem upOk_down {up : Option (Nat × Nat × Nat)} (h : UpOk up) (a : Nat) (ha 
 /-- The test `askWhole`, by the two calls of `+uses-up` that the Hoon makes, in their order. -/
 theorem askWhole_true {sof : Option SoftPart} {h t tp tq : Need} (e : askWhole sof h t tp tq = true) :
     ∃ p, sof = some p ∧ (usesUp h tp = true ∨ (usesUp h tp = false ∧ usesUp t tq = true)) := by
+  -- (`usesUp` is generalized: a `simp` that sees it makes the constants of its `match`, which the tables make too)
+  unfold askWhole at e
+  generalize usesUp h tp = a at *
+  generalize usesUp t tq = b at *
   cases sof with
-  | none => simp [askWhole] at e
-  | some p =>
-    refine ⟨p, rfl, ?_⟩
-    cases h1 : usesUp h tp <;> simp_all [askWhole]
+  | none => cases e
+  | some p => exact ⟨p, rfl, by cases a <;> cases b <;> first | (cases e; done) | simp⟩
 
-theorem askWhole_false {sof : Option SoftPart} {h t tp tq : Need} (e : ¬ askWhole sof h t tp tq = true) :
-    sof = Option.none ∨ ∃ p, sof = some p ∧ usesUp h tp = false ∧ usesUp t tq = false := by
-  cases sof with
-  | none => exact Or.inl rfl
-  | some p => exact Or.inr ⟨p, rfl, by simpa [askWhole] using e⟩
+theorem askWhole_none {h t tp tq : Need} : ¬ askWhole Option.none h t tp tq = true := fun e => by cases e
+
+theorem askWhole_false {p : SoftPart} {h t tp tq : Need} (e : ¬ askWhole (some p) h t tp tq = true) :
+    usesUp h tp = false ∧ usesUp t tq = false := by
+  unfold askWhole at e
+  generalize usesUp h tp = a at *
+  generalize usesUp t tq = b at *
+  cases a <;> cases b <;> first | exact absurd rfl e | exact ⟨rfl, rfl⟩
+
+/-- `sure-loop` at a `%none` part of the input need, a plain label. -/
+theorem sureNoneS_none {o : Nat} {up : Option (Nat × Nat × Nat)} {tgt : Need} {s : GenSf (TreapMap Hoon.mugF)}
+    {rs : Unit × GenSf (TreapMap Hoon.mugF)} (h : sureNoneS o Option.none up tgt s = some rs) :
+    (tgt = Need.none ∧ rs = ((), s)) ∨ (tgt ≠ Need.none ∧ ∃ r a pos, up = some (r, a, pos) ∧
+      liftS (do let ops ← kernNeed r (fromPath tgt a); addOps o ops) s = some rs) := by
+  unfold sureNoneS at h
+  by_cases ht : tgt = Need.none
+  · rw [if_pos ht] at h; exact Or.inl ⟨ht, (Option.some.inj h).symm⟩
+  · rw [if_neg ht] at h
+    rcases up with _ | ⟨r, a, pos⟩
+    · cases h
+    · exact Or.inr ⟨ht, r, a, pos, rfl, h⟩
+
+/-- `sure-loop` at a `%none` part of the input need, a soft label. -/
+theorem sureNoneS_some {o : Nat} {p : SoftPart} {up : Option (Nat × Nat × Nat)} {tgt : Need}
+    {s : GenSf (TreapMap Hoon.mugF)} {rs : Unit × GenSf (TreapMap Hoon.mugF)}
+    (h : sureNoneS o (some p) up tgt s = some rs) :
+    (tgt = Need.none ∧ rs = ((), s)) ∨ (tgt ≠ Need.none ∧ ∃ r a pos, up = some (r, a, pos) ∧
+      softAsk o r (fromPath tgt a) pos s = some rs) := by
+  unfold sureNoneS at h
+  by_cases ht : tgt = Need.none
+  · rw [if_pos ht] at h; exact Or.inl ⟨ht, (Option.some.inj h).symm⟩
+  · rw [if_neg ht] at h
+    rcases up with _ | ⟨r, a, pos⟩
+    · cases h
+    · exact Or.inr ⟨ht, r, a, pos, rfl, h⟩
 
 /-- A `CM` step in `CMS`, by its result. -/
 theorem liftS_step {α : Type} {m : CM (TreapMap Hoon.mugF) α} {s s' : GenSf (TreapMap Hoon.mugF)} {a : α} :

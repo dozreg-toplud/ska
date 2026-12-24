@@ -82,9 +82,16 @@
     imports=['lemmas.Link.Mold.CoerceSure'], inline=['sureNoneS', 'crashS'],
     extra=['xDown', 'laxParts_fold'],
     # the test of the two `%both` branches (`askWhole`) as facts about its two `+uses-up`, one case at a time
-    pre=['try have hask := askWhole_true ‹askWhole _ _ _ _ _ = true›', 'try have hask := askWhole_false ‹¬ askWhole _ _ _ _ _ = true›'],
-    alts=['(rcases ‹_ ∨ _› with hq | hq <;> (try l2_hyps))'],
-    disch='first | omega | assumption | exact upOk_none | (apply upOk_mk; decide) | (apply upOk_down <;> (first | assumption | decide | exact upOk_none | (apply upOk_mk; decide))) | (exact Nat.pos_iff_ne_zero.mp (Hoon.pegF_pos _ (by omega) _ (by decide)))',
+    # and `sof`, `.up` of the `%none` case: all parted BEFORE the run (`skip)` / `all_goals (`: the lines the script
+    # writes after these stand in a block of their own, on every goal that the cases leave)
+    pre=['rcases sof with _ | sp', 'all_goals (try (rename askWhole Option.none _ _ _ _ = true => hask; exact absurd hask askWhole_none))',
+         'all_goals (try (rename askWhole _ _ _ _ _ = true => hask; rcases askWhole_true hask with ⟨_, _, hq | ⟨hq, hq2⟩⟩ <;> clear hask))',
+         'all_goals (try (rename ¬ askWhole (some _) _ _ _ _ = true => hask; obtain ⟨hq, hq2⟩ := askWhole_false hask; clear hask))',
+         'all_goals (try (rcases sureNoneS_none he with ⟨ht, hr⟩ | ⟨ht, ur, ua, us, hu, h1⟩ <;> clear he <;> subst_vars))',
+         'all_goals (try (rcases sureNoneS_some he with ⟨ht, hr⟩ | ⟨ht, ur, ua, us, hu, h1⟩ <;> clear he <;> subst_vars))',
+         'all_goals (try (have h_ua := h_up _ rfl; dsimp only at h_ua))',
+         'skip)\n  all_goals ('],
+    disch='first | omega | assumption | exact h_up _ rfl | exact upOk_none | (apply upOk_mk; decide) | (apply upOk_down <;> (first | assumption | decide | exact upOk_none | (apply upOk_mk; decide))) | (exact Nat.pos_iff_ne_zero.mp (Hoon.pegF_pos _ (by omega) _ (by decide)))',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_up : UpOk up)', '(hx0 : x ≠ 0)']),
 # `+coerce-sure` (Hoon 6903): the model by its steps (`coerceLazyS_cases`), the soft label and the plain one apart
 's6/comp/$/coerce-sure/$': dict(door=True, model='coerceLazyS', call='coerceLazyS ned o sur less', partial=True, recursive=False,
@@ -112,3 +119,7 @@
           '(first | assumption | rfl | (intro e s s1 hi h; exact (coerceLazyS_drop (fun u => inferInstance) h).trans hi) '
           '| (intro e hem s s1 hi h gul tr; refine «s6/comp/$/coerce-lazy/$/^0».l2 lib (g0 := ⟨_, _, _⟩) e ned less hl2 hl1 s.2.g s.2.soft s.2.sofp s1 _ _ _ ?_ hi h rfl rfl rfl gul tr; den_door) | (simp [lazyNoun_mk]; done)))'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# the helpers of the inductions of `usesUp` and `needHasNone`, made once (the tables of helper k21 prove these two arms as
+# `B18` does): see lemmas/Link/Mold/Once.lean
+'s6/comp/$/uses-up/$': dict(imports=['lemmas.Link.Mold.OnceUsesUp']),
+'s6/comp/$/need-has-none/$': dict(imports=['lemmas.Link.Mold.OnceNeedHasNone']),
