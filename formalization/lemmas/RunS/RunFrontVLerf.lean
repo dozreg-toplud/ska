@@ -1,4 +1,5 @@
-import lemmas.RunS.RunFrontVMede
+import lemmas.RunS.RunFrontVHalf
+import lemmas.RunS.RunLerfSoft
 import lemmas.RunS.RunMeetRd
 import lemmas.RunS.RunVwFold
 import lemmas.RunS.RunVwLSide
@@ -20,7 +21,7 @@ ops of `+meet-moves` in front of the block of the bond of the label's call and r
 2. `lerfGateS_soft_fw`: `FrontW` of the gate at an entry at a soft label, from `meetMoves_rd`: the sources are
    the registers of `l`, the registers of the entry are requests at the block of the bond, no record.
 3. `lerfSoft_entStep`: the step of the fold of track VL (`EntStep`, `RunVwFold.lean`) at such an entry, by
-   `VwG.ofFrontMS` (`RunFrontVMede.lean`: the entry read as its half at the block of the bond) with the kept
+   `VwG.ofFrontMS` (`RunFrontVHalf.lean`: the entry read as its half at the block of the bond) with the kept
    sources `flattenNeed l`, which nothing of the state defines (`LerfVI`).
 4. `lerfWalkS_steps`: the walk as `EntSteps`, with `LSide` (`RunVwLSide.lean`) kept.  The view clause of the
    step at an entry AT A BLOCK is a hypothesis of this lemma (`hplain`): it is the view law of `+meet` of track
