@@ -88,19 +88,19 @@ The links of track LIB (`lemmas/Link/Lib/TSet.lean`) are stated at any key type,
 a run has `A k` there, and no rewrite sees through the instance.  Here they are at `Nat`. -/
 
 /-- **`+gas:in`** on a set of atoms of the driver. -/
-theorem gasInN_l2 (lib : Lib) (s : FinMap Nat Unit) (l : List Nat) (gul : Noun) (tr : Trace) :
+theorem gasRegs_l2 (lib : Lib) (s : FinMap Nat Unit) (l : List Nat) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C Pill.in.gas.battery (C (listNoun A l) (C Pill.in.battery (C (Treap.setNoun s) Pill.layer2))))
       Pill.in.gas.battery = some (Tone.zero (Treap.setNoun (l.foldl Treap.ins s))) :=
   gasInT_l2 lib s l gul tr
 
 /-- **`+has:in`** on a set of atoms of the driver. -/
-theorem hasInN_l2 (lib : Lib) (s : FinMap Nat Unit) (k : Nat) (gul : Noun) (tr : Trace) :
+theorem hasRegs_l2 (lib : Lib) (s : FinMap Nat Unit) (k : Nat) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C Pill.in.has.battery (C (A k) (C Pill.in.battery (C (Treap.setNoun s) Pill.layer2))))
       Pill.in.has.battery = some (Tone.zero (flag (Treap.has s k))) :=
   hasInT_l2 lib s k gul tr
 
 /-- **`+put:in`** on a set of atoms of the driver. -/
-theorem putInN_l2 (lib : Lib) (s : FinMap Nat Unit) (k : Nat) (gul : Noun) (tr : Trace) :
+theorem putRegs_l2 (lib : Lib) (s : FinMap Nat Unit) (k : Nat) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C Pill.in.put.battery (C (A k) (C Pill.in.battery (C (Treap.setNoun s) Pill.layer2))))
       Pill.in.put.battery = some (Tone.zero (Treap.setNoun (Treap.ins s k))) :=
   putInT_l2 lib s k gul tr
@@ -117,4 +117,4 @@ end Formalization
 
 #print axioms Formalization.Link.deadWalkC_fold
 #print axioms Formalization.Link.removeDeadCodeC_eq
-#print axioms Formalization.Link.gasInN_l2
+#print axioms Formalization.Link.gasRegs_l2

@@ -9,7 +9,7 @@
     trap=dict(of='s5/remove-dead-code/$', name='body', res='[(list pole) (set @uvre)]',
               vars=[('old_body', '(list pole)'), ('new_body', '(list pole)'), ('saw', '(set @uvre)')],
               subj='C {fol} (C {new_body} (C {old_body} (C sb (C {row:s5/remove-dead-code/$/^0/$} (C {saw} (C snew (C {row:s5/remove-dead-code/$} (C ssam {ctx}))))))))'),
-    extra=['Opt.safeAssign', 'getRegsH_pole', 'gasInN_l2', 'hasInN_l2', 'listNoun'],
+    extra=['Opt.safeAssign', 'getRegsH_pole', 'gasRegs_l2', 'hasRegs_l2', 'listNoun'],
     # `+get-regs` at the op: the run keeps `(Pole.c ..).toNoun` folded at the call, so the link is stated at `op.toNoun`;
     # `poleRegs` stays closed (the model and `+gas:in` read the list as it is).  A branch of the run that the model's
     # case excludes (`has` against the case's fact) is closed where it shows
@@ -22,7 +22,7 @@
     trap=dict(of='s5/remove-dead-code/$', name='walk', res='(map @uwoo blob)',
               vars=[('rev_topo', '(list @uwoo)'), ('new', '(map @uwoo blob)'), ('saw', '(set @uvre)'), ('blocks', '(map @uwoo blob)')],
               subj='C {fol} (C {saw} (C {new} (C {row:s5/remove-dead-code/$} (C (C {blocks} {rev_topo}) {ctx}))))'),
-    extra=['blob_open', 'getRegsH_fin', 'gasInN_l2'],
+    extra=['blob_open', 'getRegsH_fin', 'gasRegs_l2'],
     pre=['have h_gf : ∀ (fin : Termin) (y : Noun), den st get_regs_ctxK y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C fin.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inr fin)))) := fun fin y hy h2 gul tr => «s7/get-regs».l2 lib hy (Sum.inr fin) h2 gul tr'],
     alts=['(l2_rw (h_gf) (first | assumption | den_fit! | den_door! | l2_part | (simp [nock_exec, *]; done)))',
           '(l2_rw (putBlob_l2 lib) (blob_fin))',

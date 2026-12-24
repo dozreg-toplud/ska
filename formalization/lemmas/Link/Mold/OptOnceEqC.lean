@@ -25,7 +25,7 @@ namespace Link
 open Nock SkaModel SkaModel.Comp SkaModel.Opt Compiler
 
 /-- A bind of two continuations that agree where the first part returns. -/
-theorem bind_on {α β : Type} {x : Option α} {f g : α → Option β} (h : ∀ a, x = some a → f a = g a) :
+theorem optG_bind_on {α β : Type} {x : Option α} {f g : α → Option β} (h : ∀ a, x = some a → f a = g a) :
     x.bind f = x.bind g := by
   cases x with
   | none => rfl
@@ -81,23 +81,23 @@ theorem optOnceG_congr (K : KeepN P)
   | some t =>
     obtain ⟨tt, rfl⟩ := bbTopoC_head h4
     simp only [structG_congr hmid _ _ _ _ hb]
-    refine bind_on fun r hr => ?_
+    refine optG_bind_on fun r hr => ?_
     have ir : Opt.NoLti r.2 := by
       rw [structG_eq K _ _ _ _ hb] at hr
       obtain ⟨r0, h0, rfl⟩ := Option.map_eq_some_iff.mp hr
       exact structLoop_keepI K _ _ _ _ _ hb h0
     rw [hali _ _ _ _ ir]
-    refine bind_on fun ra hra => ?_
+    refine optG_bind_on fun ra hra => ?_
     have ia : Opt.NoLti ra.2 := K.ali _ _ _ _ _ ir hra
     rw [htri _ _ _ ia]
-    refine bind_on fun bt hbt => ?_
+    refine optG_bind_on fun bt hbt => ?_
     have it : Opt.NoLti bt := K.tri _ _ _ _ ia hbt
     rw [hdea _ _ it]
-    refine bind_on fun bd hbd => ?_
+    refine optG_bind_on fun bd hbd => ?_
     have id : Opt.NoLti bd := kDea it hbd
-    refine bind_on fun r1 hr1 => ?_
+    refine optG_bind_on fun r1 hr1 => ?_
     have i1 : Opt.NoLti r1.2 := kHops id (by rw [← removeHopsT_eq (S := LS)]; exact hr1)
-    refine bind_on fun r2 hr2 => ?_
+    refine optG_bind_on fun r2 hr2 => ?_
     have i2 : Opt.NoLti r2.2 := kRub i1 hr2
     rw [hmid _ i2]
 
@@ -125,7 +125,7 @@ theorem optimizeG_eqC (K : KeepN P)
   unfold optimizeG optimizeF
   rw [optLoopG_eq K _ (fun s h => (optOnceG_congr K hmid hali htri hdea s h).trans
     (optOnceG_eq K s h (structLoop_keepI K))) fuel s hb]
-  refine bind_on fun s2 h2 => ?_
+  refine optG_bind_on fun s2 h2 => ?_
   rw [hswi _ (optLoop_keepI K _ _ _ hb h2)]
   rfl
 
