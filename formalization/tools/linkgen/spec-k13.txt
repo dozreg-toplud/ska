@@ -49,7 +49,7 @@
     open=('intro r he gul tr; obtain ⟨⟨⟨ned, lok⟩, ents⟩, ⟨args, there⟩⟩ := nex; dsimp only at h_snd; '
           'obtain ⟨y7, hy7, hyd7⟩ := slot_some_of_den (mkStore_ok _) (ax := 31) (by rfl) (by rfl) hctx; (try simp only [nock_exec] at hy7); '
           'rcases ls_tests lok with ⟨hs, hln⟩ | ⟨hs, hln⟩ | ⟨hs, x1, l1, r1, hln, hx⟩ | ⟨hs, l1, r1, hln, hx⟩ | ⟨hs, r1, hln, hx⟩ <;> '
-          '(first | (have hs1 : HoonSet.small lok = true := by assumption; obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (h_snd hs1); clear h_snd; cases b) | (have hb := True.intro; clear h_snd)) <;> '
+          '(first | (have hs1 : HoonSet.small lok = true := (by assumption); obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (h_snd hs1); clear h_snd; cases b) | (have hb := True.intro; clear h_snd)) <;> '
           'simp only [pastIfL, sndOf, hs, hb, Option.getD_some, true_and, false_and, and_true, and_false, Bool.false_eq_true, ↓reduceIte] at he <;> '
           # `+ent-ne` at the entry that the arm builds, its look set as the case has it
           '(have h_ne := fun (c : Noun) (hc : den st ent_ne_ctxK c) (o : Nat) (r2 : LazyEnt S) (gul : Noun) (tr : Trace) (h : Lazy.entNe ⟨o, [], ⟨ned, lok⟩⟩ = some r2) => «s6/comp/$/ent-ne».l2 lib hc ⟨o, [], ⟨ned, lok⟩⟩ r2 h gul tr; simp only [lazyEntNoun_mk, sureNoun_eq, hln, listNoun] at h_ne)'),
