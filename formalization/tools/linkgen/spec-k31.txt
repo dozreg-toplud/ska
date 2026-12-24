@@ -1,0 +1,48 @@
+# helper k31: five bells of `+switch-chains`: `plain-of` (`^4`), `plains-of` (`^5`), the inner bells of the walk
+# (`^9/^2`, `^9/^5`, `^9/^7`).  Models track L2M's (lemmas/Link/ModelEq/SwitchC.lean); the case lemmas and the tail of
+# `plainOfU` as a total function: lemmas/Link/Mold/SwitchPlain.lean.
+'s5/switch-chains/$/^9/$/^2/$': dict(model='delBlobC', call='delBlobC acc o', extra=['delBlobC'],
+    trap=dict(of='s5/switch-chains/$', name='del-tag', rec=False, res='(map @uwoo blob-out)',
+              vars=[('o', '@uwoo'), ('acc', '(map @uwoo blob-out)')],
+              subj='C {fol} (C (C {o} {acc}) {ctx})'),
+    imports=['lemmas.Link.Mold.SwitchPlain'],
+    hyps=['(hl2 : slot? 274877906943 ctx = some Pill.layer2)']),
+'s5/switch-chains/$/^9/$/^5/$': dict(model='delBlobC', call='delBlobC acc o', extra=['delBlobC'],
+    trap=dict(of='s5/switch-chains/$', name='del-plain', rec=False, res='(map @uwoo blob-out)',
+              vars=[('o', '@uwoo'), ('acc', '(map @uwoo blob-out)')],
+              subj='C {fol} (C (C {o} {acc}) {ctx})'),
+    imports=['lemmas.Link.Mold.SwitchPlain'],
+    hyps=['(hl2 : slot? 137438953471 ctx = some Pill.layer2)']),
+# the trap of `=^  ids  nex`: the walk's core is a part (its battery is known), `nex` is edited under it; the list `ids` stays
+# folded for `+lent` (mold `sw-ids`)
+'s5/switch-chains/$/^9/$/^7/$': dict(model='freshIdsC', call='freshIdsC f ids ned nex', partial=True,
+    binders='(f : Nat) (ids : List Nat) (ned : Nat) (nex : Nat)',
+    trap=dict(of='s5/switch-chains/$', name='fresh-ids', res='[sw-ids @uwoo]',
+              vars=[('ids', 'sw-ids'), ('ned', '@ud'), ('nex', '@uwoo')],
+              subj='C {fol} (C {ids} (C {ned} (C scas (C sold (C smis (C sd (C sps (C scs (C {part:swalk} (C {nex} {ctx}))))))))))'),
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.Lib.Lists'],
+    hyps=['(hl2 : slot? 1073741823 ctx = some Pill.layer2)', '(hl1 : slot? 2147483647 ctx = some Pill.layer1)']),
+# `plain-of`: the value is `plainTl` (total) at the block; the trap over the body by its link (L2M's entry `^4/^0`)
+'s5/switch-chains/$/^4/$': dict(model='plainOfU', call='plainOfU (useCnt uses) blocks p', partial=True,
+    trap=dict(of='s5/switch-chains/$', name='plain-of', rec=False, res='(unit sw-plain)',
+              vars=[('p', '@uwoo'), ('uses', '(map @uvre @ud)'), ('blocks', '(map @uwoo blob)'), ('t0', '@uwoo')], fix={'t0': '0'},
+              subj='C {fol} (C {p} (C {part:schain} (C {part:stest} (C {uses} (C srev (C (C {t0} stt) (C {part:sgate} (C {blocks} {ctx}))))))))'),
+    pre=['obtain ⟨⟨par, body, fin⟩, hb, rfl⟩ := plainOfU_cases he', 'clear he', 'cases fin', "case' eqq l r z o => rcases hm : SkaModel.TotOpt.Opt.immInto l r body with _ | ⟨c | ⟨ca, cb⟩, md⟩"],
+    extra=['plainTl', 'plainImm', 'twoEq', 'useCnt', 'blob_open', 'bex_l2', 'lth_l2', 'gutBy_l2', 'gut_enc', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any', 'Jmp.toNoun_mk', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti'],
+    alts=['(l2_rw («s5/switch-chains/$/^4/$/^0».l2 lib) (first | assumption | rfl | den_fit! | den_door!))'],
+    imports=['lemmas.Link.Mold.SwitchPlain', 'lemmas.Link.Mold.OptHops', 'lemmas.Link.Lib.Bits'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hl1 : slot? 262143 ctx = some Pill.layer1)']),
+# `plains-of`: the recursion on the fuel by hand, one step by `plainsOfU_cases`
+'s5/switch-chains/$/^5/$': dict(model='plainsOfU', call='plainsOfU (useCnt uses) blocks rev n p', partial=True,
+    binders='(n p : Nat) (uses : TreapMap Hoon.mugF Nat) (rev : TreapMap Hoon.mugF (List Nat)) (blocks : TreapMap Hoon.mugF Blob)',
+    trap=dict(of='s5/switch-chains/$', name='plains-of', rec=False, res='(list [p=@uwoo t=sw-plain])',
+              vars=[('p', '@uwoo'), ('uses', '(map @uvre @ud)'), ('rev', '(jar @uwoo @uwoo)'), ('blocks', '(map @uwoo blob)'), ('t0', '@uwoo'), ('t1', '@uwoo')], fix={'t0': '0', 't1': '0'},
+              subj='C {fol} (C {p} (C (C {row:s5/switch-chains/$/^4/$} (C {part:spp} (C {part:schain} (C {part:stest} (C {uses} (C srev0 (C (C {t1} stt0) (C {part:sgate} (C {blocks} {ctx}))))))))) (C {part:schain1} (C {part:stest1} (C {uses} (C {rev} (C (C {t0} stt) (C {part:sgate} (C {blocks} {ctx})))))))))'),
+    pre=['obtain he2 := (plainsOfU.eq_def (useCnt uses) blocks rev n p).trans he', 'clear he', 'induction n generalizing p rs gul tr', 'case zero => simp [plainsOfU] at he2', 'rename_i n ih', 'rcases plainsOfU_cases he2 with ⟨h1, rfl⟩ | ⟨t, ⟨par, body, fin⟩, tl, h1, h2, rfl, ⟨h3, rfl⟩ | ⟨h3, h4 | ⟨x, y, bt, h4⟩ | ⟨op, h4, h9⟩, rfl⟩ | ⟨h3, ⟨m, d, h4⟩, h5, rfl⟩ | ⟨h3, ⟨m, d, h4⟩, h5, h6, rfl⟩ | ⟨h3, ⟨m, d, h4⟩, h5, t2, h6, ⟨h7, rfl⟩ | ⟨h7, h8⟩⟩⟩', 'all_goals clear he2', 'all_goals (try dsimp only at h3)', 'all_goals (try dsimp only at h4)', 'all_goals (try subst h3)', 'all_goals (try subst h4)', 'all_goals (try (cases op <;> cases h9))'],
+    extra=['unitNoun_l2_none', 'unitNoun_l2_some', 'blob_open', 'isImm1', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any', 'listNoun_eq_one', 'one_eq_listNoun', 'getJaO_l2', 'SkaModel.Opt.getJa', 'Pole.toNoun_imm', 'Pole.toNoun_mov', 'Pole.toNoun_inc', 'Pole.toNoun_con', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Pole.toNoun_cel', 'Pole.toNoun_lob', 'Pole.toNoun_equ', 'Pole.toNoun_hsp', 'Pole.toNoun_hse', 'Pole.toNoun_hdp', 'Pole.toNoun_hde', 'Pole.toNoun_hmp', 'Pole.toNoun_hme', 'Pole.toNoun_hcp', 'Pole.toNoun_hce', 'Pole.toNoun_spy', 'Pole.toNoun_nok', 'Pole.toNoun_cal', 'Pole.toNoun_caf', 'Pole.toNoun_cam', 'Pole.toNoun_csl', 'Pole.toNoun_csf', 'Pole.toNoun_csm', 'Tag.imm', 'Tag.mov', 'Tag.inc', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.cel', 'Tag.lob', 'Tag.equ', 'Tag.hsp', 'Tag.hse', 'Tag.hdp', 'Tag.hde', 'Tag.hmp', 'Tag.hme', 'Tag.hcp', 'Tag.hce', 'Tag.spy', 'Tag.nok', 'Tag.cal', 'Tag.caf', 'Tag.cam', 'Tag.csl', 'Tag.csf', 'Tag.csm'],
+    # the parts by name: `kernel_rfl` is checked at the end only, so a `first` over the parts would take a wrong one
+    # the two calls, each at its own block: with `p` open an `assumption` takes the model's hypothesis of the other call
+    alts=['(l2_rw («s5/switch-chains/$/^4».l2 lib (p := p)) (first | assumption | den_fit | rfl | (simp [nock_exec, *]; done)))',
+          '(l2_rw («s5/switch-chains/$/^4».l2 lib (p := t.miss)) (first | assumption | den_fit | rfl | (simp [nock_exec, *]; done)))'],
+    imports=['lemmas.Link.Mold.SwitchPlain', 'lemmas.Link.Mold.OptHops'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hl1 : slot? 262143 ctx = some Pill.layer1)']),

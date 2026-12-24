@@ -64,12 +64,14 @@
               subj='C {fol} (C {op} (C {row:s5/trim-trace-hints/$/^5/$} (C sb (C snes (C (C {row:s5/trim-trace-hints/$/^3/$} (C {part:dk} (C {opened} (C {uns} {part:dc})))) (C sopn (C suns (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C sgs {ctx}))))))))))'),
     imports=['lemmas.Link.Mold.TrimOps'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hdc : slot? 1048575 dc = some Pill.layer2)']),
-# the trap over a body that makes `end` in `nested`
+# the trap over a body that makes `end` in `nested`.  The model `framesC` (lemmas/Link/Mold/TrimTrace.lean,
+# `framesC_eq` to the twin's `framesT`) has the cases as the Hoon decides them; the inlined `trace` and the frame of
+# an op with no key are each ONE step (`traceR`, `noKeyR`: folded downwards before the simp set opens them)
 's5/trim-trace-hints/$/^4/$/^0/$': dict(model='framesC', call='framesC uns opened body g',
     binders='(g : List (Option Opt.TKey)) (body : List Pole) (opened uns : KSet)',
-    extra=['traceKey_imm', 'traceKey_mov', 'traceKey_inc', 'traceKey_con', 'traceKey_hed', 'traceKey_tal', 'traceKey_cel', 'traceKey_lob', 'traceKey_equ', 'traceKey_hsp', 'traceKey_hse', 'traceKey_hdp', 'traceKey_hde', 'traceKey_hmp', 'traceKey_hme', 'traceKey_hcp', 'traceKey_hce', 'traceKey_spy', 'traceKey_nok', 'traceKey_cal', 'traceKey_caf', 'traceKey_cam', 'traceKey_csl', 'traceKey_csf', 'traceKey_csm', 'frameT', 'frameNoKey_imm', 'frameNoKey_mov', 'frameNoKey_inc', 'frameNoKey_con', 'frameNoKey_hed', 'frameNoKey_tal', 'frameNoKey_cel', 'frameNoKey_lob', 'frameNoKey_equ', 'frameNoKey_hsp', 'frameNoKey_hse', 'frameNoKey_hdp', 'frameNoKey_hde', 'frameNoKey_hmp', 'frameNoKey_hme', 'frameNoKey_hcp', 'frameNoKey_hce', 'frameNoKey_spy', 'frameNoKey_nok', 'frameNoKey_cal', 'frameNoKey_caf', 'frameNoKey_cam', 'frameNoKey_csl', 'frameNoKey_csf', 'frameNoKey_csm', 'frameStep', 'tkey_fold_clue', 'tkey_fold_defer', 'tkey_fold_konst'],
+    extra=['↓traceR_fold', 'traceR_val', '↓noKeyR_fold', 'noKeyR_val', 'traceNoun_mk', 'frameNoun_mk', 'ukey_inj', 'ukey_eq_some', 'ukey_eq_none'],
     trap=dict(of='s5/trim-trace-hints/$', name='frames', res='(unit (list (unit key)))',
               vars=[('g', '(list (unit key))'), ('body', '(list pole)'), ('opened', '(set key)'), ('uns', '(set key)')],
               subj='C {fol} (C (C {g} {body}) (C sb (C stop (C {row:s5/trim-trace-hints/$/^4/$} (C sstk (C (C {row:s5/trim-trace-hints/$/^3/$} (C {part:dk} (C {opened} (C {uns} {part:dc})))) (C sopn (C suns (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C sgs {ctx})))))))))))'),
-    imports=['lemmas.Link.Mold.TrimOps'],
+    imports=['lemmas.Link.Mold.TrimTrace'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hdc : slot? 1048575 dc = some Pill.layer2)']),

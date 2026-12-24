@@ -47,7 +47,12 @@ open Formalization.Tarjan Formalization.Hoon
 /-- **T2 at the door of `member`** (owner PIL): the gate of `+run` at `mono` `|`, on the walk of the member step
 of the class of `x` under the tables `ml`, `run`, driven by the cache `V`.  The door is `memDoorK GEN scN lsN jhN
 mlN bN = [memBat GEN compGate [scN lsN jhN mlN ~ bN] drvK]`, `GEN = genSfNoun g (cacheNoun c) ~`; `runFol` is the
-formula of the gate of `+run:comp` on the pill, `Gen.Cnd.fol1` the formula of the gate of `+callee-need`. -/
+formula of the gate of `+run:comp` on the pill, `Gen.Cnd.fol1` the formula of the gate of `+callee-need`.
+
+The nomm is the inlined body of a member whose bell is the door's (`T.inl b = some nm`, `b ∈ (S x).1`,
+`bN = b.toNoun`; NARROWED in run eight, 2026-12-24).  Over every nomm with `SndD` the text was false: track
+MONO's value (`S/mono/REFUTE-HT2U.md`, try 1) is a `%mean` whose bell has no code, where the model returns (its
+`konst` reads "no constant") and `+mean-konst` crashes at `(~(got by code) b)` (Hoon 4306, 4606, 1950). -/
 def HT2 (T : Drv.Tab) (S : Bell → List Bell × List Bell) (x : Bell) (scN lsN jhN mlN bN : Noun)
     (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache) : Prop :=
   ∀ (P : CacheX → Prop),
@@ -66,7 +71,8 @@ def HT2 (T : Drv.Tab) (S : Bell → List Bell × List Bell) (x : Bell) (scN lsN 
       (Drv.envOf T (S x).1 ml [] (over run (viewX cacheOf S x c1))).need b = some nd →
       (Drv.envOf T (S x).1 ml [] (over run V)).need b = some nd →
       calleeSureX c1 b = (Drv.envOf T (S x).1 ml [] (over run V)).sure b) →
-    ∀ (nm : Nomm), SndD T.code 3 nm → ∀ (c : CacheX), P c → ∀ rs,
+    ∀ (nm : Nomm) (b : Bell), b ∈ (S x).1 → bN = b.toNoun → T.inl b = some nm → SndD T.code 3 nm →
+      ∀ (c : CacheX), P c → ∀ rs,
       runLCS2 (S := LS) (Map := TM) (Drv.envOf T (S x).1 ml [] (over run V)) (sndOf T.code) Option.none nm
         CGoalL.done [] (GenSf.ofGen gen0) = some rs →
       ArmGrow (RX cacheOf T S x) P (viewX cacheOf S x) (BX cacheOf S x)
@@ -246,7 +252,7 @@ theorem ifx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
     · rw [stripS_sure_out hk, hs2 k hk]
       rfl
   obtain ⟨c', asks, hR, hP, hG, hN⟩ := hT2 mN (PM T S n sccs0 c0 U x c c1 (p ++ [b])) W (hcn mN hMl) hsur nm
-    (hsnd nm hnm) (setInl c1.1 J) hP1 rs hrs
+    b (by rw [hsplit]; exact List.mem_append_right _ List.mem_cons_self) rfl hnm (hsnd nm hnm) (setInl c1.1 J) hP1 rs hrs
   obtain ⟨hs', hPX', hsure', hinl2⟩ := id hP
   refine ⟨⟨c', hs'⟩, asks, hR, hP, hG, hinl2, fun o ho => ?_⟩
   rw [hy1] at ho
