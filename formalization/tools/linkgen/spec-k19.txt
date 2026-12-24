@@ -27,3 +27,35 @@
     alts=['l2_lib_fol'],
     fold=dict(thm='repByT_l2', gate='s8/dif-ju/$/$/^0/$', item=['p', 'q'], acc=['acc']),
     hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+# `+sect` (Hoon 5957): THE INNER BELLS.  `^0` = `inside-branch` (its context `ctx` is the subject where it is defined; `i.region-branch`
+# at 16316, layer two at 134217727), `^2`, `^4` = the gates of the two `rep:by` (made-0, made-1).  Their accumulator is
+# the whole subject `dot`, written out as `sectDot` (lemmas/Link/Mold/Sect.lean; `sectStep_dot` = the model's `sectStep`);
+# the gate puts the accumulator in the place of its context (`n10 7 (n0 13)`), so `{ctx}` is the stale one.
+'s6/comp/$/sect/$/^0/$': dict(model='insideN', call='insideN rid tag', imports=['lemmas.Link.Mold.Sect'], extra=['insideN'],
+    trap=dict(of='s6/comp/$/sect/$', name='inside', rec=False, res='?', vars=[('tag', '(list @uxid)')], subj='C {fol} (C {tag} {ctx})'),
+    fold=dict(thm='lien_l2', item=('q', '@uxid'), step='q == rid'),
+    hyps=['{rid : Nat}', '(hrid : slot? 16316 ctx = some (A rid))', '(hl2 : slot? 134217727 ctx = some Pill.layer2)']),
+'s6/comp/$/sect/$/^2/$': dict(model='sectStepN', call='sectStepN rid true k df tag y n t tars re cd (C insideFol (C ib0 ibc)) ot m1 m0 o1b o0b sf sam dbat bo id mode bl tg fr pay', imports=['lemmas.Link.Mold.Sect'],
+    extra=['sectStepN', 'insideFol', 'sectDot', 'putCond_l2', 'putTars_l2', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    trap=dict(of='s6/comp/$/sect/$', name='made0', rec=False, res='*',
+              vars=[('k', '@uvre'), ('df', '@uvre'), ('tag', '(list @uxid)'), ('y', '(list (unit @uvre))'), ('n', '(list (unit @uvre))'), ('t', '(list @uvre)'), ('tars', '(map @uvre @uvre)'), ('re', '@uvre'), ('cd', 'cond')],
+              subj='C {fol} (C (C (C {k} (C {df} {tag})) (C (C {y} (C {n} {t})) (C {tars} (C (C {row:s6/comp/$/sect/$/^0/$} (C {part:ib0} {part:ibc})) (C {part:ot} (C {part:m1} (C {part:m0} (C {part:o1b} (C {part:o0b} (C {part:sf} (C {part:sam} (C {part:dbat} (C (C {re} (C bo (C id (C {part:mode} (C bl (C tg (C {cd} {part:fr}))))))) {part:pay}))))))))))))) {ctx})'),
+    hyps=['{rid : Nat}', '(hrid : slot? 16316 ibc = some (A rid))', '(hl2i : slot? 134217727 ibc = some Pill.layer2)', '(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/sect/$/^4/$': dict(model='sectStepN', call='sectStepN rid false k df tag y n t tars re cd (C insideFol (C ib0 ibc)) ot m1 m0 o1b o0b sf sam dbat bo id mode bl tg fr pay', imports=['lemmas.Link.Mold.Sect'],
+    extra=['sectStepN', 'insideFol', 'sectDot', 'putCond_l2', 'putTars_l2', 'unitNoun_l2_none', 'unitNoun_l2_some'],
+    trap=dict(of='s6/comp/$/sect/$', name='made1', rec=False, res='*',
+              vars=[('k', '@uvre'), ('df', '@uvre'), ('tag', '(list @uxid)'), ('y', '(list (unit @uvre))'), ('n', '(list (unit @uvre))'), ('t', '(list @uvre)'), ('tars', '(map @uvre @uvre)'), ('re', '@uvre'), ('cd', 'cond')],
+              subj='C {fol} (C (C (C {k} (C {df} {tag})) (C (C {y} (C {n} {t})) (C {tars} (C (C {row:s6/comp/$/sect/$/^0/$} (C {part:ib0} {part:ibc})) (C {part:ot} (C {part:m1} (C {part:m0} (C {part:o1b} (C {part:o0b} (C {part:sf} (C {part:sam} (C {part:dbat} (C (C {re} (C bo (C id (C {part:mode} (C bl (C tg (C {cd} {part:fr}))))))) {part:pay}))))))))))))) {ctx})'),
+    hyps=['{rid : Nat}', '(hrid : slot? 16316 ibc = some (A rid))', '(hl2i : slot? 134217727 ibc = some Pill.layer2)', '(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+sect` ITSELF.  Hoon's `=>` with `dot`: the state of the two `rep:by` is the subject (`repSect_l2`, over the links of
+# `^2`, `^4`); `+dif:by` at the model's treap (`difByM_l2`); the three `+jab:by` as L2M's recipe (JabLens.lean).
+'s6/comp/$/sect/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)'],
+    imports=['lemmas.Link.Mold.Sect', 'lemmas.Link.ModelEq.JabLens'],
+    extra=['sect', 'sectThread', 'sectAccNoun', 'sectDot', 'jabBlock', 'Blob.toNoun', 'Termin.toNoun', 'Tag.hop'],
+    alts=['((try l2_lib_fol); l2_rw (difByM_l2 lib condNoun) (first | assumption | rfl))',
+          '((try l2_lib_fol); l2_rw (repSect_l2 lib true) (first | assumption | rfl | (intros; apply «s6/comp/$/sect/$/^2».l2 <;> first | rfl | assumption | den_fit! | (simp [nock_exec, *]; done))))',
+          '((try l2_lib_fol); l2_rw (repSect_l2 lib false) (first | assumption | rfl | (intros; apply «s6/comp/$/sect/$/^4».l2 <;> first | rfl | assumption | den_fit! | (simp [nock_exec, *]; done))))',
+          '(rw [wut_hoonMap Blob.toNoun _ _ _ (by assumption)])',
+          '(rw [slot4_tr Blob.toNoun _ _ _ (by assumption)])',
+          '(rw [slot5_tr Blob.toNoun _ _ _ (by assumption)])',
+          '(erw [jabBlockHop_l2 lib]; (case h => assumption); (case hf => assumption); (case hg => (intro i i2 hi gul tr; obtain ⟨t, ht, rfl⟩ := lensHop_some hi; obtain ⟨ip, ib, ifn⟩ := i; subst ht; l2_simp [slotLit, Blob.toNoun, Termin.toNoun]; done)))']),

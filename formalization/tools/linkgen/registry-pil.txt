@@ -10,3 +10,8 @@ s15/by/put | Pill.by.put.battery | simp | putBy_l2, putByT_l2
 - | Pill.by.tap.arm | simp | tapInT_l2
 - | Pill.by.wyt.arm | simp | wytInT_l2
 - | Pill.silt.battery | simp | siltT_l2, silt_cs_ls
+# HELD (run eleven): a library formula with no standing line, whose link an entry applies from its `alts` (one theorem
+# per lens: `jabSoftReq_l2`, `jabBlockPar_l2`, .. of lemmas/Link/ModelEq/JabLens.lean over `jabBy_l2`, JabLink.lean).
+# The line makes the bell "standing" for gen.py (in a grown `--alone` table it is no row `rowJ`, so no step of the
+# loop runs its Nock before the entry's alternative meets the call); l2gen.py reads nothing from it.
+- | Pill.by.jab.battery | held | the entry's alts
