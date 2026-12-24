@@ -27,6 +27,9 @@ def delBlobC (acc : BlM) (o : Nat) : BlM := HoonMap.del acc o
 /-- The Nock's test `=(2 n)`, turned so that the hypothesis of a branch rewrites the count and not the `2`. -/
 theorem twoEq (n : Nat) : (2 = n) = (n = 2) := propext eq_comm
 
+/-- One pair compared with itself turned round: as two hypotheses the equations would rewrite each other for ever. -/
+theorem swapEq (a b : Nat) : (a = b ∧ b = a) = (a = b) := propext ⟨fun h => h.1, fun h => ⟨h, h.symm⟩⟩
+
 /-- `plain-of` from the constant `[n d]` found in the body on. -/
 def plainImm (u : Nat → Nat) (l r hit miss : Nat) (mn : Noun) (md : Nat) : Option SPlain :=
   match mn with

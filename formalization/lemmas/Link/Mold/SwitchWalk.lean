@@ -108,12 +108,13 @@ theorem switchPlainC_some {bl out : BlM} {fuel o : Nat} {ps : List (Nat × SPlai
       obtain ⟨b, h3, h⟩ := Option.map_eq_some_iff.1 h
       exact ⟨p0, pl, ids, nex', nb, nf, ids', nout, b, rfl, hl, h1, h2, h3, h.symm⟩
 
-/-- **One step of the walk with both steps written out**: the form that the generated script splits by one `rcases`. -/
+/-- **One step of the walk with both steps written out**: the form that the generated script splits by one `rcases`.
+The lengths and the members of `done` are written as the run leaves them, so that its tests are settled where they stand. -/
 theorem switchWalkC_step {u : Nat → Nat} {bl : BlM} {rev : RevM} {fuel o : Nat} {rest : List Nat} {out : BlM}
     {done : S} {nex : Nat} {rs : BlM} (h : switchWalkC u bl rev fuel (o :: rest) out done nex = some rs) :
     (o ∈ HoonSet.toList done ∧ switchWalkC u bl rev fuel rest out done nex = some rs) ∨
     (¬ o ∈ HoonSet.toList done ∧ ∃ cs, chainOfU u bl rev fuel o = some cs ∧
-      ((cs.length ≥ 4 ∧ ∃ t0 tl nb nf ids' nout b, cs = t0 :: tl ∧
+      ((∃ t0 tl nb nf ids' nout b, 3 ≤ tl.length ∧ cs = t0 :: tl ∧
           stree t0.d ((t0 :: tl).getLast (List.cons_ne_nil _ _)).miss fuel
               (casesC S ((t0 :: tl).map fun t => ⟨t.c, t.hit, t.r⟩))
               (tl.map STest.y ++ (t0 :: tl).dropLast.map STest.miss)
@@ -124,10 +125,11 @@ theorem switchWalkC_step {u : Nat → Nat} {bl : BlM} {rev : RevM} {fuel o : Nat
             (HoonMap.put (HoonMap.put nout t0.y ⟨[], Pole.hed t0.s t0.d :: nb, nf⟩) o
               ⟨b.par, b.body, Termin.clq t0.s ⟨[], t0.y⟩
                 ⟨[], ((t0 :: tl).getLast (List.cons_ne_nil _ _)).miss⟩⟩)
-            ((tl.map STest.y ++ (t0 :: tl).dropLast.map STest.miss).foldl HoonSet.put done) nex = some rs) ∨
+            (((t0.miss :: tl.map STest.miss).dropLast).foldl HoonSet.put ((tl.map STest.y).foldl HoonSet.put done)) nex
+            = some rs) ∨
        (¬ cs.length ≥ 4 ∧ ∃ ps, plainsOfU u bl rev fuel o = some ps ∧
           ((ps.length < 4 ∧ switchWalkC u bl rev fuel rest out done nex = some rs) ∨
-           (¬ ps.length < 4 ∧ ∃ p0 pl ids nex' nb nf ids' nout b, ps = p0 :: pl ∧
+           (∃ p0 pl ids nex' nb nf ids' nout b, 3 ≤ pl.length ∧ ¬ pl.length + 1 < 4 ∧ ps = p0 :: pl ∧
               ¬ 2 * (casesC S ((p0 :: pl).map fun t => (⟨t.2.c, t.2.hit, t.2.r⟩ : SCase))).length < 2 ∧
               freshIdsC (2 * (casesC S ((p0 :: pl).map fun t => (⟨t.2.c, t.2.hit, t.2.r⟩ : SCase))).length - 2 + 1)
                   ((pl.map Prod.fst).take
@@ -148,12 +150,18 @@ theorem switchWalkC_step {u : Nat → Nat} {bl : BlM} {rev : RevM} {fuel o : Nat
   · exact Or.inl h
   · obtain ⟨t0, tl, nb, nf, ids', nout, b, e, hs, hb, hr⟩ := switchTagC_some h4
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj hr
-    exact Or.inr ⟨h1, cs, h2, Or.inl ⟨h3, t0, tl, nb, nf, ids', nout, b, e, hs, hb, h5⟩⟩
+    subst e
+    refine Or.inr ⟨h1, _, h2, Or.inl ⟨t0, tl, nb, nf, ids', nout, b, ?_, rfl, hs, hb, ?_⟩⟩
+    · simp only [List.length_cons] at h3; omega
+    · rw [List.foldl_append, List.map_dropLast, List.map_cons] at h5; exact h5
   · exact Or.inr ⟨h1, cs, h2, Or.inr ⟨h3, ps, h4, Or.inl h⟩⟩
   · obtain ⟨p0, pl, ids, nex2, nb, nf, ids', nout, b, e, hn, hf, hs, hb, hr⟩ := switchPlainC_some h6
     simp only [Prod.mk.injEq] at hr
     obtain ⟨rfl, rfl, rfl⟩ := hr
-    exact Or.inr ⟨h1, cs, h2, Or.inr ⟨h3, ps, h4, Or.inr ⟨h5, p0, pl, ids, _, nb, nf, ids', nout, b, e, hn, hf, hs, hb, h7⟩⟩⟩
+    subst e
+    simp only [List.length_cons] at h5
+    exact Or.inr ⟨h1, cs, h2, Or.inr ⟨h3, _, h4, Or.inr ⟨p0, pl, ids, _, nb, nf, ids', nout, b, by omega, h5, rfl, hn, hf,
+      hs, hb, h7⟩⟩⟩
 
 end sets
 

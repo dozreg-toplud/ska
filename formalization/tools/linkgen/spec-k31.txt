@@ -46,3 +46,16 @@
           '(l2_rw («s5/switch-chains/$/^4».l2 lib (p := t.miss)) (first | assumption | den_fit | rfl | (simp [nock_exec, *]; done)))'],
     imports=['lemmas.Link.Mold.SwitchPlain', 'lemmas.Link.Mold.OptHops'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hl1 : slot? 262143 ctx = some Pill.layer1)']),
+# `chain-of`: like `plains-of`; the case lemma `chainOfU_cases` and the callee `^2` are L2M's.  A negated `or`, an `or`, a
+# negated `and` decide no test of the run: all are split in `pre`
+'s5/switch-chains/$/^3/$': dict(model='chainOfU', call='chainOfU (useCnt uses) blocks rev n p', partial=True,
+    binders='(n p : Nat) (uses : TreapMap Hoon.mugF Nat) (rev : TreapMap Hoon.mugF (List Nat)) (blocks : TreapMap Hoon.mugF Blob)',
+    pre=['obtain he2 := (chainOfU.eq_def (useCnt uses) blocks rev n p).trans he', 'clear he', 'induction n generalizing p rs gul tr', 'case zero => simp [chainOfU] at he2', 'rename_i n ih', 'rcases chainOfU_cases he2 with ⟨h1, rfl⟩ | ⟨t, h1, ⟨par, body, fin⟩, h2, ⟨h3, rfl⟩ | ⟨h3, h4, ⟨hq, rfl⟩ | ⟨h5 | h5, ⟨h6, rfl⟩ | ⟨t2, h6, ⟨h7, rfl⟩ | ⟨h7, rest, h8, rfl⟩⟩⟩⟩⟩', 'all_goals clear he2', 'all_goals (try dsimp only at h3)', 'all_goals (try dsimp only at h4)', 'all_goals (try subst h3)', 'all_goals (try subst h4)', 'all_goals (try (cases par <;> cases body <;> first | (exact absurd (And.intro rfl rfl) h3) | clear h3))', 'all_goals (try simp only [SkaModel.Opt.getJa, not_or] at hq)', 'all_goals (try simp only [SkaModel.Opt.getJa] at h5)'],
+    trap=dict(of='s5/switch-chains/$', name='chain-of', rec=False, res='(list sw-test)',
+              vars=[('p', '@uwoo'), ('uses', '(map @uvre @ud)'), ('rev', '(jar @uwoo @uwoo)'), ('blocks', '(map @uwoo blob)'), ('t0', '@uwoo'), ('t1', '@uwoo')], fix={'t0': '0', 't1': '0'},
+              subj='C {fol} (C {p} (C (C {row:s5/switch-chains/$/^2/$} (C {part:s2} (C {uses} (C {rev} (C (C {t1} stt1) (C {part:sgate} (C {blocks} {ctx}))))))) (C {uses} (C {rev} (C (C {t0} stt) (C {part:sgate} (C {blocks} {ctx})))))))'),
+    extra=['swapEq', 'unitNoun_l2_none', 'unitNoun_l2_some', 'blob_open', 'getJaO_l2', 'SkaModel.Opt.getJa', 'listNoun_eq_two', 'two_eq_listNoun', 'listNoun_nil_l2', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any'],
+    alts=['(l2_rw («s5/switch-chains/$/^2».l2 lib (p := p)) (first | assumption | den_fit | rfl | (simp [nock_exec, *]; done)))',
+          '(l2_rw («s5/switch-chains/$/^2».l2 lib (p := t.miss)) (first | assumption | den_fit | rfl | (simp [nock_exec, *]; done)))'],
+    imports=['lemmas.Link.ModelEq.SwitchCases', 'lemmas.Link.Mold.SwitchPlain', 'lemmas.Link.Mold.OptHops'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hl1 : slot? 262143 ctx = some Pill.layer1)']),
