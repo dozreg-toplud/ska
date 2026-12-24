@@ -26,6 +26,7 @@
                         '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
                         '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
                         '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
+                        '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
                         '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
                         '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
                         '(hsnd_eq : snd = sndOf cod.nomm)',
@@ -60,13 +61,13 @@
     binders='(ax : Nat) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), use=[], script=[
     'intro gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q hk',
     'rw [Formalization.SkaModel.Total.runLCS2_step] at he',
-    "exact «s6/comp/$/run/$/^0@Rn0».l2k lib false ax goal region sup hl2 hl1 hjh R P E B L env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hring hkonst hsnd_eq hsnd hsup hmk gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' hG.stepS2)"]),
+    "exact «s6/comp/$/run/$/^0@Rn0».l2k lib false ax goal region sup hl2 hl1 hjh R P E B L env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hsup hmk gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' hG.stepS2)"]),
 's6/comp/$/run/$/^0/$@Bn7': dict(like='s6/comp/$/run/$/^0/$', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n7 p q)'),
     binders='(p q : Nomm) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), use=[],
     ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']), script=[
     'intro gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q hk',
     'rw [Formalization.SkaModel.Total.runLCS2_step] at he',
-    "exact «s6/comp/$/run/$/^0@Rn7».l2k lib false p q goal region sup hl2 hl1 hjh R P E B L env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hring hkonst hsnd_eq hsnd hsup hmk ih_p ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' hG.stepS2)"]),
+    "exact «s6/comp/$/run/$/^0@Rn7».l2k lib false p q goal region sup hl2 hl1 hjh R P E B L env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hsup hmk ih_p ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' hG.stepS2)"]),
 # THE TRAP AT `mono` `&`: THE BASE ENTRY `..$@M` (only `like`d).  The model is the run `runSM` (lemmas/Link/RunSM.lean:
 # the Hoon at `mono` `&` on every state; `runSM_lift`: on a state with no soft table it is `liftS (runLCHR .. true ..)`),
 # the flag is `&`, the laws are `RunLawsM`.  The binders are the generic case's without `RR` and `hRR`.
@@ -78,6 +79,7 @@
                         '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
                         '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
                         '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
+                        '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
                         '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
                         '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
                         '(hsnd_eq : snd = sndOf cod.nomm)',
@@ -94,7 +96,7 @@
     'have h2 : ∀ p q b key, Nomm.n0 ax ≠ Nomm.n2 p q (some (b, key)) := by intro _ _ _ _ h; cases h',
     'have hm : ∀ p b q body k, Nomm.n0 ax ≠ Nomm.mean p b q body k := by intro _ _ _ _ _ h; cases h',
     'rw [Formalization.SkaModel.Total.runSM_step sup (Nomm.n0 ax) goal region h2 hm] at he',
-    "exact «s6/comp/$/run/$/^0@Rn0».l2k lib true ax goal region sup hl2 hl1 hjh R P E B L env e0 W snd (fun e => Formalization.SkaModel.Total.runSM (env e) snd) (W.monoSM snd) (fun _ _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hring hkonst hsnd_eq hsnd hsup hmk gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' (hG.stepSM h2 hm))"]),
+    "exact «s6/comp/$/run/$/^0@Rn0».l2k lib true ax goal region sup hl2 hl1 hjh R P E B L env e0 W snd (fun e => Formalization.SkaModel.Total.runSM (env e) snd) (W.monoSM snd) (fun _ _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hsup hmk gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' (hG.stepSM h2 hm))"]),
 's6/comp/$/run/$/^0/$@Mn7': dict(like='s6/comp/$/run/$/^0/$@M', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n7 p q)'),
     binders='(p q : Nomm) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), use=[],
     ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']),
@@ -103,4 +105,4 @@
     'have h2 : ∀ p1 q1 b key, Nomm.n7 p q ≠ Nomm.n2 p1 q1 (some (b, key)) := by intro _ _ _ _ h; cases h',
     'have hm : ∀ p1 b q1 body k, Nomm.n7 p q ≠ Nomm.mean p1 b q1 body k := by intro _ _ _ _ _ h; cases h',
     'rw [Formalization.SkaModel.Total.runSM_step sup (Nomm.n7 p q) goal region h2 hm] at he',
-    "exact «s6/comp/$/run/$/^0@Rn7».l2k lib true p q goal region sup hl2 hl1 hjh R P E B L env e0 W snd (fun e => Formalization.SkaModel.Total.runSM (env e) snd) (W.monoSM snd) (fun _ _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hring hkonst hsnd_eq hsnd hsup hmk ih_p ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' (hG.stepSM h2 hm))"]),
+    "exact «s6/comp/$/run/$/^0@Rn7».l2k lib true p q goal region sup hl2 hl1 hjh R P E B L env e0 W snd (fun e => Formalization.SkaModel.Total.runSM (env e) snd) (W.monoSM snd) (fun _ _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hsup hmk ih_p ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' (hG.stepSM h2 hm))"]),

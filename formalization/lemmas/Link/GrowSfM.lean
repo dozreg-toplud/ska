@@ -93,7 +93,40 @@ theorem Grow.ofStepSM {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {
   rw [stepS_funM env snd sup nm goal region h2 hm]
   exact h
 
+/-- **The pure callee at mono `&`** (Hoon 3990 to 3999, read before the test of `mono`): at a direct call of a pure
+callee under a `%next` goal that needs nothing, `runSM` is `stepS` of itself (the two texts are the same four
+lines: `callLS` of `stepS`, `callDMS` of `runSM`). -/
+theorem runSM_n2p (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q : Nomm) (b : Bell)
+    (key : Option Noun) (laz : Lazy LS) (th : Jmp) (region : List Nat)
+    (hp : env.pure b = true) (hl : Lazy.noneEquivalentL laz = true) :
+    runSM env snd sup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region =
+      stepS env snd (runSM env snd) sup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region := by
+  simp only [runSM, stepS, callDMS, callLS, hp, hl, Bool.and_self, if_true]
+
+/-- **The conclusion of the generic case of the pure callee, at mono `&`.**  `pure` is read at the environment
+of the answer and at the environments of `B` (`RunLawsM.pure_ans` below gives both from `pure` at `e0`). -/
+theorem Grow.stepSMp {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell}
+    {key : Option Noun} {laz : Lazy LS} {th : Jmp} {region : List Nat} {g : GenSf TM} {t : ε} {B : ε → Prop}
+    {r : NextL LS × GenSf TM}
+    (hl : Lazy.noneEquivalentL laz = true) (ht : (env t).pure b = true) (hB : ∀ e2, B e2 → (env e2).pure b = true)
+    (h : Grow (fun e => stepS (env e) snd (runSM (env e) snd) sup (Nomm.n2 p q (some (b, key)))
+      (CGoalL.next laz th) region) g t B r) :
+    Grow (fun e => runSM (env e) snd sup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region) g t B r :=
+  ⟨(congrFun (runSM_n2p (env t) snd sup p q b key laz th region ht hl) g).trans h.1,
+   fun e2 h2 => (congrFun (runSM_n2p (env e2) snd sup p q b key laz th region (hB e2 h2) hl) g).trans (h.2 e2 h2)⟩
+
+/-- `pure` at the environments a case's conclusion speaks of is `pure` at `e0`. -/
+theorem RunLawsM.pure_ans {ι : Type} {R : κ → List ι → κ → Prop} {B : List ι → κ → ε → Prop}
+    (W : RunLawsM Le P E env e0) (L : GrowLaws Le R E B) {c c' : κ} {asks : List ι} (hP : P c) (hP' : P c')
+    (hR : R c asks c') :
+    (env (E c')).pure = (env e0).pure ∧ ∀ e2, B asks c' e2 → (env e2).pure = (env e0).pure :=
+  ⟨(W.drv c' hP').pure, fun e2 h2 => ((W.le _ _ (L.leB c asks c' e2 hR h2)).pure).trans (W.drv c hP).pure⟩
+
 end Formalization.Link
+
+#print axioms Formalization.Link.runSM_n2p
+#print axioms Formalization.Link.Grow.stepSMp
+#print axioms Formalization.Link.RunLawsM.pure_ans
 
 #print axioms Formalization.Link.RunLaws.monoRR
 #print axioms Formalization.Link.RunLawsM.monoSM
