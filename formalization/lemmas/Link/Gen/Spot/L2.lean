@@ -15,6 +15,7 @@ import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
 import lemmas.Ska.Sock
 import lemmas.Link.Mold.Raw
+import lemmas.Link.Mold.RegFast
 import lemmas.Total.RegFast
 
 /-

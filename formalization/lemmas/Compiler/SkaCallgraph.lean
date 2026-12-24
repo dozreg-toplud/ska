@@ -196,3 +196,5 @@ end
 
 end Compiler
 end Formalization
+
+#print axioms Formalization.Compiler.ska_callgraph_iff

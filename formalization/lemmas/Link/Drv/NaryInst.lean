@@ -73,7 +73,7 @@ theorem compiledNary_drv (lib : Lib) {b3 outer lsF codeN jetsN callsN jhN outC :
 
 /-- **The Nock of `+compiled-nary` returns what the poke's model returns**: on a hit of `nary.cache.state` the
 stored straight, on a miss the straight of `b` in the map of the model's arm `sccArmX`, with its cache.  Left on
-the Nock's side: `BodyLink` at `Q := StepQ`, under the miss; left of the contexts: the `den` facts of table `Drv`.
+the Nock's side: `BodyLink` at `Q := StepQ`, under the miss; left of the contexts: the `den` fact of `+compiled-nary`'s own context (`hctx`).
 `func` is the head of the set's members and `hkey` the root's entry of `sccs.cache` (as in `closingX_arm`). -/
 theorem compiledNary_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R} {c : CacheX}
     {scc : FinMap Bell Unit} {func b : Bell} {fC : UnaFuel FinMap R} {h : H} (hI : InvB lib L)
@@ -86,12 +86,11 @@ theorem compiledNary_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX Fin
     (hctx : den st compiled_nary_ctxK (C b3 (C (C (A 0) (C lsF (C jhN (Frame.cacheNoun c)))) outer)))
     (hl2 : slot? 262143 outer = some layer2) (hout : slot? 7 outer = some drvK)
     (hcode : slot? 14 lsF = some codeN) (hjets : slot? 2 lsF = some jetsN) (hcalls : slot? 30 lsF = some callsN)
-    (hDso : den st scc_of_hit_ctxK drvK) (hDin : den st compile_scc_in_hit_ctxK drvK)
     (HBody : Treap.get c.nary b = none →
       ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
-        func
+        func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) c.sccs)
         (NSccX (StepQ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc)
           ((Treap.tap L.code).length + 1)) lib (st.env «s6/compile-scc-in/$».row.f) (C codeN (C jetsN callsN)) jhN
           drvK c.sccs)
@@ -120,7 +119,7 @@ theorem compiledNary_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX Fin
     simp only [hg] at he
     obtain ⟨u, hu, he'⟩ := Option.bind_eq_some_iff.mp he
     refine compiledNary_drv lib c u.2 u.1 scc b hctx hl2 hout hcode hjets hcalls
-      (fun _ => compileScc_pill hI hcov hin hS hscc hinl hw hd hh hu hkey hDso hDin (HBody hg)) r ?_
+      (fun _ => compileScc_pill hI hcov hin hS hscc hinl hw hd hh hu hkey (HBody hg)) r ?_
     simp only [compiledNaryM, hg]
     exact he'
 

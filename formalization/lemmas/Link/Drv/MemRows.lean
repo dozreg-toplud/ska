@@ -22,8 +22,8 @@ sample of `member`, in plain `nock`.  Here the callees whose arm has a generated
 * the two library layers are at their axes (`drvK_l2`, `drvK_l1`, `pay_l2`, `pay_l1`);
 * the link of the table, run with no scry gate at the library `rpLib`, is plain `nock` (`nock_of_minkR`).
 
-`drvK_dso_den`, `drvK_din_den` are the same facts for `+scc-of` and `+compile-scc-in` (the hypotheses `hDso`,
-`hDin` of `compileScc_pill`). -/
+`drvK_dso_den`, `drvK_din_den` (`CompileScc.lean`) are the same facts for `+scc-of` and `+compile-scc-in`: with
+them `compileScc_pill` takes no `den` hypothesis. -/
 
 namespace Formalization.Link
 
@@ -64,10 +64,6 @@ set_option maxRecDepth 100000 in
 theorem nto_den : den Gen.B18.st Gen.B18.need_to_ordered_ctxK drvK := by unfold drvK; den_fit
 set_option maxRecDepth 100000 in
 theorem sur_den : den Gen.Inter.st Gen.Inter.sure_of_ctxK drvK := by unfold drvK; den_fit
-set_option maxRecDepth 100000 in
-theorem drvK_dso_den : den Gen.Drv.st Gen.Drv.scc_of_hit_ctxK drvK := by unfold drvK; den_fit
-set_option maxRecDepth 100000 in
-theorem drvK_din_den : den Gen.Drv.st Gen.Drv.compile_scc_in_hit_ctxK drvK := by unfold drvK; den_fit
 
 set_option maxRecDepth 100000 in
 theorem col_den (g : Gen (TreapMap mugF)) (cN sfN spN scN lsN jhN mlN bN : Noun) (hrun : g.drop = false) :
@@ -147,5 +143,3 @@ end Formalization.Link
 #print axioms Formalization.Link.sur_run
 #print axioms Formalization.Link.col_run
 #print axioms Formalization.Link.ao_run
-#print axioms Formalization.Link.drvK_dso_den
-#print axioms Formalization.Link.drvK_din_den

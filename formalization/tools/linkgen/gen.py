@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # usage: heavy.sh 6G python3 tools/linkgen/gen.py DUMP.jam CHECK.pickle NAME (--closed|--alone) ARM... [--pill P] [--out DIR] [--fuel N]
+#   --alone .. --shards NT NR (run eleven): the alone table in shards (NT files of rows, NR files of row theorems), for a
+#   table whose one module `Ok.lean` is too large for the kernel in one process (the trap of `+run`): see `write_wide`
 """gen.py (track LG1): the Lean files of a checked table, from a dump and the certificates of
 check.py (`--mode none --lean --out CHECK.pickle`).
 
@@ -344,10 +346,13 @@ end Formalization
 """
 
 
-def write_wide(sdir, mod, name, note, out, marks, rows, checked, fuel, nt, nr):
+def write_wide(sdir, mod, name, note, out, marks, rows, checked, fuel, nt, nr, alone=False):
     """a whole-dump table in shards (track PIL): `Tab0..` (the rows, independent files over the store),
     `Tree` (every node of the table's tree a definition; `tab`), `Rows0..` (per row: the walk passes, by the
-    kernel), `Ok` (the table closed node by node from the rows' theorems: `tab_u`, `tab_ok`, `tab_cl`)"""
+    kernel), `Ok` (the table closed node by node from the rows' theorems: `tab_u`, `tab_ok`, `tab_cl`).
+    `alone` (run eleven): an `--alone` table in shards.  Only the rows of `checked` are walked (`rowN_ok`); every
+    row has `rowN_u` and `rowN_cl` (a row without a certificate has the claim `any`), and `Ok` closes `tab_u`
+    and `tab_cl`, which is what `link_run` of the alone form takes; there is no `tab_ok`."""
     for fn in os.listdir(sdir):
         if fn.endswith('.lean') and fn[:-5].rstrip('0123456789') in ('Tab', 'Rows', 'Tree', 'Ok'):
             os.remove(os.path.join(sdir, fn))
@@ -372,7 +377,7 @@ def write_wide(sdir, mod, name, note, out, marks, rows, checked, fuel, nt, nr):
         r = node({n // 2 - 1: x for n, x in items.items() if n and n % 2 == 0})
         nm = 'tn%d' % len(defs)
         defs.append('def %s : Tr Row := Tr.node %s %s %s' % (nm, 'none' if v is None else '(some %s)' % v, l or 'Tr.nil', r or 'Tr.nil'))
-        for th, suf, pred in ((oks, 'ok', 'rowOK (st.vars base) tab fuel base'), (us, 'u', 'rowU base')):
+        for th, suf, pred in ((oks, 'cl' if alone else 'ok', '%s (st.vars base) tab fuel base' % ('rowCl' if alone else 'rowOK')), (us, 'u', 'rowU base')):
             kid = lambda x: '%s_%s' % (x, suf) if x else 'Tr.all_nil'
             th.append('theorem %s_%s : %s.all (%s) = true := %s %s %s' % (nm, suf, nm, pred,
                       'Tr.all_node_none' if v is None else 'Tr.all_node %s_%s' % (v, suf), kid(l), kid(r)))
@@ -384,6 +389,8 @@ def write_wide(sdir, mod, name, note, out, marks, rows, checked, fuel, nt, nr):
         f.write(sec + '\n'.join(defs) + '\n\ndef tab : Tr Row := %s\n\nend\n' % root)
         f.write(FOOT % name)
     # the rows' theorems
+    walked = set(checked)
+    if alone: checked = sorted(rows)
     k = (len(checked) + nr - 1) // nr
     nrs = 0
     for i in range(nr):
@@ -394,7 +401,13 @@ def write_wide(sdir, mod, name, note, out, marks, rows, checked, fuel, nt, nr):
         with open(os.path.join(sdir, 'Rows%d.lean' % i), 'w') as f:
             f.write('import %s.Tree\n\n' % mod + HEAD % (note, name))
             for j in part:
+                if alone and j not in walked:
+                    f.write('theorem row%d_cl : rowCl (st.vars base) tab fuel base row%d = true := by kernel_rfl\n' % (j, j))
+                    f.write('theorem row%d_u : rowU base row%d = true := by kernel_rfl\n\n' % (j, j))
+                    continue
                 f.write('theorem row%d_ok : rowOK (st.vars base) tab fuel base row%d = true := by kernel_rfl\n' % (j, j))
+                if alone:
+                    f.write('theorem row%d_cl : rowCl (st.vars base) tab fuel base row%d = true := by simp only [rowCl, row%d_ok, Bool.or_true]\n' % (j, j, j))
                 f.write('theorem row%d_u : rowU base row%d = true := by kernel_rfl\n\n' % (j, j))
             f.write(FOOT % name)
     with open(os.path.join(sdir, 'Ok.lean'), 'w') as f:
@@ -402,6 +415,13 @@ def write_wide(sdir, mod, name, note, out, marks, rows, checked, fuel, nt, nr):
         f.write('/-! The table closed node by node of its tree, from the theorems of the rows. -/\n\n')
         f.write('\n'.join(us) + '\n\n' + '\n'.join(oks) + '\n\n')
         f.write('theorem tab_u : tab.all (rowU base) = true := %s_u\n\n' % root)
+        if alone:
+            f.write('/-- Every row with a claim passes the walk (a row without one is not walked). -/\n')
+            f.write('theorem tab_cl : tab.all (rowCl (st.vars base) tab fuel base) = true := %s_cl\n\n' % root)
+            f.write('#print axioms tab_u\n#print axioms tab_cl\n')
+            f.write(FOOT % name)
+            print('alone in shards: tab shards', len(shards), 'row shards', nrs, 'tree nodes', len(defs))
+            return
         f.write('/-- **The table passes the test**: every row of the dump passes the walk. -/\n')
         f.write('theorem tab_ok : tabOK (st.vars base) tab fuel base = true := %s_ok\n\n' % root)
         f.write('theorem tab_cl : tab.all (rowCl (st.vars base) tab fuel base) = true := tabCl_of_tabOK tab_ok\n\n')
@@ -428,6 +448,7 @@ def main():
     if '--fuel' in args:
         i = args.index('--fuel'); fuel = int(args[i + 1]); del args[i:i + 2]
     nt, nr = 24, 10
+    sharded = '--shards' in args
     if '--shards' in args:
         i = args.index('--shards'); nt, nr = int(args[i + 1]), int(args[i + 2]); del args[i:i + 3]
     dump, pick, name, how = args[:4]
@@ -465,6 +486,32 @@ def main():
         w = a.endswith('+')
         if w: a = a[:-1]
         bs = [b for b in d.code if a in d.names.get(tail(b), ())]
+        if not bs and a.endswith('/^gate/$'):
+            # (track PG, run five) `CALLER/^gate/$`: THE GATE THAT AN ARM MAKES AND HANDS TO AN ARM OF THE LIBRARY, WHERE
+            # THE ARM TABLE GIVES IT NO NAME (the gate of the `+spin` of `+rewrite-args`, the gate of the second
+            # `rep:by` of `+to-straight`: the bunt of the sample is computed, and the walk of the arm table does not
+            # find the core).  Such a bell is called by the loop of the library arm, not by CALLER, so `CALLER+` does
+            # not reach it.  It is found by its formula: the ONE bell with no arm name whose formula stands inside the
+            # formula of a bell of CALLER, that a bell of CALLER reaches by calls (through the library's loop) and
+            # that no bell of CALLER calls directly.  It gets the name asked for, in this table only: layer one, its
+            # row and its entry go by that name.  A table that names no such root is written as before.
+            ca = a[:-len('/^gate/$')]
+            cb = [x for x in d.code if ca in d.names.get(tail(x), ())]
+            inside = set(); todo = [tail(x) for x in cb]
+            while todo and len(inside) < 4000000:
+                i = todo.pop()
+                if i in inside or is_atom(i): continue
+                inside.add(i); todo.extend(NODES[i])
+            direct = set(c for x in cb for c in d.calls.get(x, ()))
+            reach = set(); todo = list(direct)
+            while todo and len(reach) < 4000000:
+                x = todo.pop()
+                if x in reach: continue
+                reach.add(x); todo.extend(d.calls.get(x, ()))
+            bs = [x for x in d.code if tail(x) in inside and x in reach and x not in direct and x not in cb and L.bell_name(d, x) is None]
+            if len(bs) != 1:
+                sys.exit('%s: %d bells with no arm name have their formula inside the formula of %s (one expected)' % (a, len(bs), ca))
+            d.names[tail(bs[0])] = [a]
         if not bs:
             sys.exit('no bell of ' + a)
         roots += [b for b in bs if b not in roots]      # an arm named twice is one row
@@ -630,8 +677,9 @@ def main():
         out.append('/-- row %d: %s -/\ndef row%d : Row := Row.mk %s %d %s %s' % (j, nm or 'a bell with no arm name', j, kn, g.newid[tail(b)], cn, g.emit(claim_terms[b], 'K', out, 'k') if b in claim_terms else 'K.any'))
         rows[j] = 'row%d' % j
         marks.append(len(out))
-    if wide:
-        write_wide(sdir, mod, name, note, out, marks, rows, [g.index[b] for b in checked], fuel, nt, nr)
+    ashard = sharded and how == '--alone'      # (run eleven) an `--alone` table in shards
+    if wide or ashard:
+        write_wide(sdir, mod, name, note, out, marks, rows, [g.index[b] for b in checked], fuel, nt, nr, alone=ashard)
     else:
         tab = g.named(build_tr(rows), 'Tr Row', out, 't')
         with open(os.path.join(sdir, 'Tab.lean'), 'w') as f:
@@ -640,7 +688,7 @@ def main():
             f.write(FOOT % name)
     ntab = len(out)
     # Ok.lean
-    if not wide:
+    if not (wide or ashard):
       with open(os.path.join(sdir, 'Ok.lean'), 'w') as f:
         f.write('import %s.Tab\n\n' % mod + HEAD % (note, name))
         f.write('/-- The fuel of the total evaluation. -/\nabbrev fuel : Nat := %d\n\n' % fuel)

@@ -628,6 +628,12 @@ structure StOK (s : GenSf TM) : Prop where
   /-- (DOM), since the fold of 2026-12-16 (Fable 5.2): proved at every step of the compiler, no premise -/
   dom : SoftDom s
   soft : SoftInv s
+  /-- (ZERO), since 2026-12-24 (Fable 5.2, track V, ruling of the coordinator 01:38): `bo-gen` is not 0 and no
+  block is at the label 0.  The label 0 is reserved for the entry point (`bo-gen=_`@uwoo`1` in the bunt of
+  `line-short`, `desk/lib/nock-compilation.hoon`); `+oo` and `+emit` give labels from `bo-gen` up, and a block is
+  written only at a label that one of them gave.  The view of the static law hides the label 0 (`noZero`), so a
+  law about the view of a block needs the block not to be there. -/
+  zero : 0 < s.g.bo ∧ HoonMap.get s.g.blocks 0 = none
 
 /-- `StOK` without (DOM): what the steps inside `+soft-new` and `+soft-bond` keep.  Between the two the record
 of the call is at the block of the call, which `last` jumps to, so (DOM) does not hold there; it holds again when
@@ -644,12 +650,51 @@ structure StOKw (s : GenSf TM) : Prop where
   sofp : ∀ l p, HoonMap.get s.sofp l = some p → (HoonMap.get s.soft p.o).isSome = true
   tagl : ∀ o t, HoonMap.get s.g.tags o = some t → o < s.g.bo
   soft : SoftInv s
+  /-- (ZERO), as in `StOK` -/
+  zero : 0 < s.g.bo ∧ HoonMap.get s.g.blocks 0 = none
 
 theorem StOK.w {s : GenSf TM} (h : StOK s) : StOKw s :=
-  ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, h.sofp, h.tagl, h.soft⟩
+  ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, h.sofp, h.tagl, h.soft, h.zero⟩
 
 theorem StOKw.ok {s : GenSf TM} (h : StOKw s) (hd : SoftDom s) : StOK s :=
-  ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, h.sofp, h.tagl, hd, h.soft⟩
+  ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, h.sofp, h.tagl, hd, h.soft, h.zero⟩
+
+/-- `bo-gen` of a well formed state is not 0 (ZERO). -/
+theorem StOK.bo_pos {s : GenSf TM} (h : StOK s) : 0 < s.g.bo := h.zero.1
+
+/-- No block of a well formed state is at the label 0 (ZERO). -/
+theorem StOK.blk_ne_zero {s : GenSf TM} (h : StOK s) {o : Nat} {b : Blob} (hb : HoonMap.get s.g.blocks o = some b) :
+    o ≠ 0 := by
+  intro e
+  rw [e, h.zero.2] at hb
+  cases hb
+
+theorem StOKw.bo_pos {s : GenSf TM} (h : StOKw s) : 0 < s.g.bo := h.zero.1
+
+theorem StOKw.blk_ne_zero {s : GenSf TM} (h : StOKw s) {o : Nat} {b : Blob}
+    (hb : HoonMap.get s.g.blocks o = some b) : o ≠ 0 := by
+  intro e
+  rw [e, h.zero.2] at hb
+  cases hb
+
+/-- (ZERO) across a step: `bo-gen` does not fall, and a block of the new state is at a label of an old block or
+at a label from the old `bo-gen` up.  Every step of the compiler is of this kind: it writes at a label that `+oo`
+or `+emit` gave. -/
+theorem zero_keep {bo bo' : Nat} {bl bl' : TM Blob} (h : 0 < bo ∧ HoonMap.get bl 0 = none) (hbo : bo ≤ bo')
+    (hbl : ∀ o b, HoonMap.get bl' o = some b → (HoonMap.get bl o).isSome = true ∨ bo ≤ o) :
+    0 < bo' ∧ HoonMap.get bl' 0 = none := by
+  refine ⟨Nat.lt_of_lt_of_le h.1 hbo, ?_⟩
+  cases hb : HoonMap.get bl' 0 with
+  | none => rfl
+  | some b =>
+    rcases hbl 0 b hb with h0 | h0
+    · rw [h.2] at h0; cases h0
+    · exact absurd h.1 (Nat.not_lt.2 h0)
+
+/-- (ZERO) behind a `put` at a label that is not 0. -/
+theorem zero_put {bo bo' : Nat} {bl : TM Blob} (h : 0 < bo ∧ HoonMap.get bl 0 = none) (hbo : bo ≤ bo') {o : Nat}
+    (ho : o ≠ 0) (b : Blob) : 0 < bo' ∧ HoonMap.get (HoonMap.put bl o b) 0 = none :=
+  ⟨Nat.lt_of_lt_of_le h.1 hbo, by rw [HoonMap.get_put, if_neg (fun e => ho e.symm)]; exact h.2⟩
 
 /-- The block of the bond of an open soft call is below `bo-gen`. -/
 theorem StOKw.key_lt {s : GenSf TM} (h : StOKw s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e) :
@@ -767,7 +812,8 @@ theorem StOKw_emit {s : GenSf TM} (h : StOKw s) (b : Blob) (hb : ∀ t ∈ finTa
     (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re) : StOKw (emitS s b) := by
   obtain ⟨rank, hrank, hrankS⟩ := h.acyc
   refine ⟨h.nodrop, ?lab, ⟨fun x => if x = s.g.bo then ((finTargets b.fin).map rank).sum + 1 else rank x, ?rk, ?rkS⟩,
-    ?defs, h.cond, ?uses, h.sofp, fun o t ht => Nat.lt_succ_of_lt (h.tagl o t ht), ?soft⟩
+    ?defs, h.cond, ?uses, h.sofp, fun o t ht => Nat.lt_succ_of_lt (h.tagl o t ht), ?soft,
+    zero_put h.zero (Nat.le_succ _) (Nat.ne_of_gt h.zero.1) b⟩
   case soft =>
     refine h.soft.mono rfl rfl (Nat.le_succ _) (Nat.le_refl _) (fun o ho => ?_) (fun l hl hn => ?_)
     · simp only [emitS, HoonMap.get_put]

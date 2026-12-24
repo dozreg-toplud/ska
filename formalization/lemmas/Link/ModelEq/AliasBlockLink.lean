@@ -1,6 +1,7 @@
 import lemmas.Link.ModelEq.AliasWalkLink
 import lemmas.Link.ModelEq.TopoSet
 import lemmas.Link.ModelEq.MiddleLink
+import lemmas.Link.ModelEq.BindLink
 
 /-!
 # The walk of `+alias` (the arm `$` of its `|^`): the model in the Hoon's steps, and the cut of a run at a phase
@@ -15,9 +16,8 @@ its own, that the part of the run that computes the phase returns `ENC args r` w
 The model `aliasWalkL` is the twin's `aliasWalkT` with `+get-jmps` as the Nock answers (`getJmpsH`), the tests in
 the order of the Nock (one equation each), the gates of the folds as the closed bells state them.
 
-STATE (track L2M, run five, at its hand-back): this file builds; the layer-two theorem of the walk is NOT proved
-(no table was built with it), and the equation of `aliasWalkL` to the twin is not stated.  The entry is kept as a
-comment block in tools/linkgen/spec-l2m.txt.
+STATE (track L2M, run six): the entry of the walk is live in tools/linkgen/spec-l2m.txt ("THE WALK, LIVE"); the
+gate of `+alias` over it is in `AliasGateLink.lean`.  The equation of `aliasWalkL` to the twin is not stated.
 -/
 
 set_option autoImplicit false
@@ -38,20 +38,42 @@ elab "l2m_cut " ph:ident ppSpace enc:ident : tactic => withMainContext do
   let phN ← realizeGlobalConstNoOverloadWithInfo ph
   let encN ← realizeGlobalConstNoOverloadWithInfo enc
   let g ← getMainGoal
+  -- the goal of a phase (the first goal of an earlier cut, tagged `cut`) is not cut again
+  if (← g.getTag).getRoot == `cut then throwError "l2m_cut: the goal is a phase"
   let tgt ← instantiateMVars (← g.getType)
   let some (_, lhs, _) := tgt.eq? | throwError "l2m_cut: the goal is no equation"
   unless lhs.isAppOfArity ``tbind 2 do throwError "l2m_cut: the run is no push"
   let x1 := lhs.getArg! 0
   unless x1.isAppOfArity ``tbind 2 do throwError "l2m_cut: the pushed value is not running"
   let x := x1.getArg! 0
+  -- where the run stands in `x`: at a call that no step has rewritten yet, the phase has not begun (the cut would
+  -- claim the phase's value of an earlier part of the run)
+  let mut hd := x
+  while hd.isAppOfArity ``tbind 2 do hd := hd.getArg! 0
+  if hd.isAppOf ``minkR then throwError "l2m_cut: the run stands at a call"
   let mut found : Option (FVarId × Expr × Expr) := none
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let t ← instantiateMVars d.type
     if let some (_, l, r) := t.eq? then
-      if l.getAppFn.isConstOf phN && r.isAppOfArity ``Option.some 2 then
+      -- (a hypothesis named `he` is the phase being run in the first goal of an earlier cut: not cut again)
+      if l.getAppFn.isConstOf phN && r.isAppOfArity ``Option.some 2 && d.userName != `he then
         found := some (d.fvarId, l, r.getArg! 1)
   let some (h, l, r) := found | throwError "l2m_cut: no hypothesis of the phase"
+  -- the phase begins where the run first reads the phase's last argument (the end `fin.bob`, the list `t.pre`):
+  -- the next step of the run (`stuckAt`) must hold it.  A push before the phase that waits for a fact of the
+  -- context (`l2_ctx`) or for a split is not the phase.
+  let key := l.getAppArgs.back!
+  let spot ← stuckAt x
+  let env ← getEnv
+  let same (e : Expr) : Bool := e == key || (match e with
+    | .proj _ i s => (match key.getAppFn with
+        | .const n _ => (match env.getProjectionFnInfo? n with
+            | some info => info.i == i && key.getAppNumArgs == info.numParams + 1 && key.appArg! == s
+            | none => false)
+        | _ => false)
+    | _ => false)
+  unless (spot.find? same).isSome do throwError "l2m_cut: the run does not stand at the input of the phase"
   let v ← mkAppM encN (l.getAppArgs.push r)
   let rhs ← mkAppM ``Option.some #[← mkAppM ``Tone.zero #[v]]
   let hm ← mkFreshExprSyntheticOpaqueMVar (← mkEq x rhs) `cut
@@ -60,6 +82,34 @@ elab "l2m_cut " ph:ident ppSpace enc:ident : tactic => withMainContext do
   let g1 ← hm.mvarId!.rename h `he
   let g2 ← (try g2.clear h catch _ => pure g2)
   replaceMainGoal ([g1, g2] ++ rw.mvarIds)
+
+open Lean Elab Tactic in
+/-- Holds in the goal of a phase (the first goal of a cut, tag `cut`), fails elsewhere: the steps that open the
+phase's model stand behind it. -/
+elab "l2m_phase" : tactic => do
+  unless (← (← getMainGoal).getTag).getRoot == `cut do throwError "l2m_phase: the goal is no phase"
+
+open Lean Elab Tactic in
+/-- Holds outside the goals of the phases. -/
+elab "l2m_main" : tactic => do
+  if (← (← getMainGoal).getTag).getRoot == `cut then throwError "l2m_main: the goal is a phase"
+
+open Lean Elab Tactic in
+/-- (a tool of the search for a script) Runs the steps; where they fail, the error goes to the build's log under
+the label, and the failure stays a failure. -/
+elab "l2m_dbg " lbl:str " (" t:tacticSeq ")" : tactic => do
+  let s ← saveState
+  let n0 := (← getThe Core.State).messages.toList.length
+  try evalTactic t
+  catch e =>
+    let mut m ← (match e with
+      | .internal id _ => do pure s!"internal exception {← id.getName}"
+      | _ => e.toMessageData.toString)
+    for x in (← getThe Core.State).messages.toList.drop n0 do
+      m := m ++ " ¶ LOGGED: " ++ ((← x.data.toString).take 600)
+    s.restore
+    IO.eprintln s!"L2MDBG {lbl.getString}: {((m.take 3000).replace "\n" " ¶ ")}"
+    throw e
 
 open Lean Elab Tactic Meta in
 /-- The run asks whether a list that is a variable is empty (`wut (listNoun f l)`, or the test `l = []` that
@@ -130,10 +180,18 @@ theorem gotImms_l2 (lib : Lib) (m : ImmsMaps) (k : Nat) (v : FinMap Noun (FinMap
 /-- The state `gen` at the classes of the link. -/
 abbrev AGenL := AGenT (TreapMap mugF) FinMap
 
+/-- `flag` under a name of its own: the walk never tests `folded.gen`, and a script must not split it (the
+scripts split every closed test of the goal, and `flag b` is one). -/
+def flagK (b : Bool) : Noun := flag b
+
+theorem flagK_eq (b : Bool) : flagK b = flag b := rfl
+theorem flagK_true : flagK true = A 0 := rfl
+theorem flagK_false : flagK false = A 1 := rfl
+
 /-- The noun of `gen`. -/
 noncomputable def agenN (g : AGenL) : Noun :=
   C (HoonMap.toNoun Blob.toNoun g.new) (C (HoonMap.toNoun A g.old) (C (infoMapsN g.info) (C (immsMapsN g.imms)
-    (C (HoonMap.toNoun InfoRegT.toNoun g.infoLocal) (C (jugN g.immsLocal) (C (jugN g.rev) (flag g.folded)))))))
+    (C (HoonMap.toNoun InfoRegT.toNoun g.infoLocal) (C (jugN g.immsLocal) (C (jugN g.rev) (flagK g.folded)))))))
 
 /-- The refinement of the facts after a one-predecessor `%brn`, `%brz`, `%clq`, on the terminator of the
 predecessor; the tests in the order of the Nock. -/
@@ -240,18 +298,39 @@ noncomputable def finV (_g : AGenL) (_o : Nat) (_fin : Termin) (r : Termin × AG
 /-- The state of the roll over the body: `[body-new gen]` as the gate of the roll has it. -/
 abbrev BodyS := List Pole × ABodyL
 
+/-- The edges into `o`: `(turn pre gate)`, the gate `edgeStepT` (under a name: no `simp` opens the `mapM` of a
+list that is written out, so the hypothesis stays as `turnM_l2` asks for it). -/
+noncomputable def edgesL (new : TreapMap mugF Blob) (o : Nat) (pre : List Nat) :
+    Option (List (List (Nat × List (Option Nat)))) :=
+  pre.mapM (edgeStepT new o)
+
+/-- A key of the driver's treap at a register or a label is the atom. -/
+theorem tkeyEnc_nat (n : Nat) : (Ana.TKey.enc n : Noun) = A n := rfl
+
+theorem listNoun_tkey (l : List Nat) : listNoun (fun n : Nat => (Ana.TKey.enc n : Noun)) l = listNoun A l := rfl
+
+/-- The noun of the empty jug of immediates (`imms` of the entry block is `~`). -/
+theorem jugN_empty_imm : jugN (Treap.empty : FinMap Noun (FinMap Nat Unit)) = A 0 := by
+  show (FinMap.empty : FinMap Noun (FinMap Nat Unit)).toNoun FinMap.setNoun = A 0
+  unfold FinMap.toNoun
+  generalize (FinMap.empty : FinMap Noun (FinMap Nat Unit)).supp = l
+  induction l with
+  | nil => rfl
+  | cons k l ih => simpa [List.foldl, FinMap.step, FinMap.empty] using ih
+
 /-- **A live block** from the facts `inf` and the immediates `imms` at its start: the edges, the parameters, the
-body, the end, the three `+put:by`. -/
+body, the end, the three `+put:by` (into `new`, `info`, `imms` of the state AFTER the end, as the Nock reads them;
+the end changes none of the three). -/
 noncomputable def aliasLiveL (g : AGenL) (o : Nat) (b : Blob) (pre : List Nat)
     (inf : TreapMap mugF (InfoRegT FinMap)) (imms : FinMap Noun (FinMap Nat Unit)) : Option AGenL :=
-  (pre.mapM (edgeStepT g.new o)).bind fun es =>
+  (edgesL g.new o pre).bind fun es =>
   (aliasParsL g.info [] b.par es.flatten inf).bind fun rp =>
   (b.body.foldlM (fun (s : BodyS) op => aliasStepL s.1 s.2.old s.2.loc s.2.imml op)
       (([], ⟨g.old, rp.2, imms⟩) : BodyS)).bind fun rb =>
   (finL { g with old := rb.2.old, infoLocal := rb.2.loc, immsLocal := rb.2.imml } o b.fin).map fun rf =>
-    { rf.2 with new := HoonMap.put g.new o ⟨rp.1, rb.1.reverse, rf.1⟩
-                info := HoonMap.put g.info o rf.2.infoLocal
-                imms := HoonMap.put g.imms o rf.2.immsLocal }
+    { rf.2 with new := HoonMap.put rf.2.new o ⟨rp.1, rb.1.reverse, rf.1⟩
+                info := HoonMap.put rf.2.info o rf.2.infoLocal
+                imms := HoonMap.put rf.2.imms o rf.2.immsLocal }
 
 /-- **One block of `topo`**, on its list of predecessors. -/
 noncomputable def aliasBlockP (nargs : Nat) (bl : TreapMap mugF Blob) (g : AGenL) (o : Nat) :
