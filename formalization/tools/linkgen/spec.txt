@@ -363,7 +363,7 @@
 #   the leaf `hcn` (the link of `+callee-need` at a callee whose need the model read at `e0`, at any cache with `P`);
 #   the ties at `e0` to the typed tables in the slots of `pay`: `cod : CodeTab` (`code.long-ska`, slot 52: `pure`, `cod`,
 #   `konst`, `snd`), `callm` (`call.cole.jets.long-ska`, slot 6846: `ring`), no hot jet (`hjh`, slot 54);
-#   `hsur` (the sure need behind the read of the need) and `hsof` (the test `sof` is `Drv.sofTestS`) in DRV's words;
+#   `hsur` (the sure need behind the read of the need) and `hsof` (the test `sof` is `SkaModel.RunSpec.Drv.sofTestS`) in DRV's words;
 #   `hsnd` / `hsup` (the coordinator's ruling of 12-23): `SndD cod.nomm 3` of the nomm and of `sup`, from which the callee of
 #   every `%2` has code (the `got` of Hoon 3983 returns) and `+sound` returns (`soundFar_some` after `SndD.sub`).
 # Each tie is a named hypothesis whose text can be swapped without touching the rest.
@@ -384,7 +384,7 @@
                         '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
                         '(hsnd_eq : snd = sndOf cod.nomm)',
                         '(hsur : ∀ (c1 : CacheX) (b : Bell) (nd : NeedOrd), P c1 → (env (E c1)).need b = some nd → (env e0).need b = some nd → calleeSureX c1 b = (env e0).sure b)',
-                        '(hsof : ∀ e m p q b nd, (env e).sof m p q b nd = Drv.sofTestS snd (env e).cod (env e).sure m p q b nd)',
+                        '(hsof : ∀ e m p q b nd, (env e).sof m p q b nd = SkaModel.RunSpec.Drv.sofTestS snd (env e).cod (env e).sure m p q b nd)',
                         '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
                         '(hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)'],
                mono=['W.mono snd _ _ _ _', 'W.monoNeed _']),

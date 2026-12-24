@@ -1,7 +1,7 @@
 # Helper k20's entries of the SPEC table (format and keys: the head of spec.txt).
 # THE BUNT OF `lazy-ent` (called by `+copy-lazy` for the sample of its `+spin` gate): the five bells of the name
 # `s15/set/$/^0/$` have ONE formula, so the fold lemmas write the first one's name: turned back to the bell that is called
-'s7/sure/$': dict(extra=['(show {row:s15/set/$/^0/$#1} = {row:s15/set/$/^0/$#3} from rfl)', '(show needNoun Need.none = C (A 1701736302) (A 0) from rfl)']),
+'s7/sure/$': dict(extra=['(show needNoun Need.none = C (A 1701736302) (A 0) from rfl)']),
 's7/lazy-ent/$': dict(extra=['(show sureNoun (Sure.bunt : Sure S) = C (C (A 1701736302) (A 0)) (A 0) from by first | rfl | kernel_rfl)']),
 # `+copy-lazy` (k9's entry in spec-k9.txt): the alternative of its `+spin` by hand, the invariant written `(s.g).drop`
 # (the generator's `sfy` turns the text `s.g.drop` of the fold key into `s.g.g.drop`, which does not elaborate)
