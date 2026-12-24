@@ -20,6 +20,9 @@ open Nock SkaModel SkaModel.Comp
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
+/-- The state of an arm that does not read `soft.gen`, `sofp.gen` (a name for the text of the entries). -/
+abbrev GenP := Gen (Compiler.TreapMap Hoon.mugF)
+
 /-- The product of the arm `+walk-lazy` read as an arm (the core of the gate, `^=` its bunt sample): `wb` the gate's
 battery, `ctx` the door's core, `gN` the noun of `gen` in it.  The sample is `[o=0 laz=*need-lazy f=*GATE]`, the bunt of
 the mold `$-([@uwoo sure _gen] _gen)` a gate: battery `[0 15]`, sample `[0 *sure gen]`.  Every caller
