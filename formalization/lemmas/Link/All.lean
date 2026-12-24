@@ -8,8 +8,6 @@ import lemmas.Link.MoldsGen
 import lemmas.Link.StdLib
 import lemmas.Link.Lib.All
 import lemmas.Link.ModelAux
-import lemmas.Link.Gen.Lay.L2
-import lemmas.Link.Gen.Lax.L2
 import lemmas.Link.Gen.Comp.L2
 import lemmas.Link.Gen.B18.L2
 import lemmas.Link.Gen.Shp.L2
@@ -48,7 +46,6 @@ import lemmas.Link.Gen.AxeIn.L2
 import lemmas.Link.Gen.Fits.L2
 import lemmas.Link.Gen.SoftFits.L2
 import lemmas.Link.Gen.SoftMake.L2
-import lemmas.Link.Gen.Chase.L2
 import lemmas.Link.Gen.Alloc.L2
 import lemmas.Link.Gen.Forl.L2
 import lemmas.Link.Gen.SoftSf.L2
@@ -92,6 +89,20 @@ import lemmas.Link.Gen.CoerceSoft.L2
 import lemmas.Link.Gen.RegisterFast.L2
 import lemmas.Link.Gen.WalkKern.L2
 import lemmas.Link.Gen.Past.L2
+import lemmas.Link.Gen.LazeLerf.L2
+import lemmas.Link.Gen.MapRegs.L2
+import lemmas.Link.Gen.OptOnce.L2
+import lemmas.Link.Gen.Optimize.L2
+import lemmas.Link.Gen.PgEmit.L2
+import lemmas.Link.Gen.PgFree.L2
+import lemmas.Link.Gen.LazeInto.L2
+import lemmas.Link.Gen.Datum.L2
+import lemmas.Link.Gen.OptDead.L2
+import lemmas.Link.Gen.SoftWalk.L2
+import lemmas.Link.Gen.WalkMede.L2
+import lemmas.Link.Gen.PgRm.L2
+import lemmas.Link.Gen.SoftCut.L2
+import lemmas.Link.Gen.WalkColl.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All

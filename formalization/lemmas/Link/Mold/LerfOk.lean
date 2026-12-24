@@ -104,6 +104,20 @@ theorem lazyNoun_buntC (ents : List (LazyEnt S)) :
     Noun.cell (C (C (A 1701736302) (A 0)) (A 0)) (listNoun lazyEntNoun ents) = lazyNoun (⟨Sure.bunt, ents⟩ : Lazy S) :=
   lazyNoun_bunt ents
 
+/-- The model's test `?:  drop.gen` where a fact says that the mode is not dropping (a rewrite with the premise found
+by `assumption`: the fact itself stays). -/
+theorem ite_dropL {α : Type _} {d : Bool} (a b : α) (h : d = false) : (if d = true then a else b) = b := by
+  subst h; rfl
+
+/-- The encoding of a `%lax` need folded back, for a run that has opened it. -/
+theorem laxNoun_fold (g r : Nat) (h t : Need) :
+    C (A 7889260) (C (A g) (C (A r) (C (needNoun h) (needNoun t)))) = needNoun (Need.lax g r h t) := rfl
+
+/-- A state that the model has built from `g` field by field (`+re`), where a fact says that `g` is not dropping:
+the mode as the run of the Nock writes it. -/
+theorem gen_mk_drop (g : Gen (Compiler.TreapMap Hoon.mugF)) (a b c : Nat) (e) (f) (k) (h : g.drop = false) :
+    (⟨a, b, c, g.drop, e, f, k⟩ : Gen (Compiler.TreapMap Hoon.mugF)) = ⟨a, b, c, false, e, f, k⟩ := by rw [h]
+
 end Link
 end Formalization
 
@@ -112,3 +126,6 @@ end Formalization
 #print axioms Formalization.Link.lazySoftOk_eqV
 #print axioms Formalization.Link.lazyNoun_bunt
 #print axioms Formalization.Link.lazyNoun_buntC
+#print axioms Formalization.Link.ite_dropL
+#print axioms Formalization.Link.laxNoun_fold
+#print axioms Formalization.Link.gen_mk_drop
