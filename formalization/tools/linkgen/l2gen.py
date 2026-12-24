@@ -115,8 +115,8 @@ def sfy(l):
 # model's type (`RM`), or by `rm=True` in the entry.  A trap of the form is written as a trap of the door (`{door}`
 # in its `subj`); its entry gives the model's parameters as `binders` (a typed hypothesis is filled by `assumption`
 # in a caller's step, which takes any `Bool` for `proxies`).  Closed with it (scratch, spec-ps.txt): `+rer`, the trap
-# and the gate of `+rewrite-input`.  NOT covered: `keeps` (there is no mode to keep), the final-cache form, a `+spin`
-# over a gate of this form (`fold=`: `spin_l2` is stated on `gen`).
+# and the gate of `+rewrite-input`.  NOT covered: `keeps` (there is no mode to keep), the final-cache form.  A `+spin`
+# over a gate of this form (`fold=dict(thm='spin_l2', ..)`): `spin_alt` (track PG, run five).
 # The state noun STAYS FOLDED in the goal (`rmNoun_fold` in the place of `genNoun_fold`): the theorem of a callee is
 # stated at `rmNoun g`, and its rewrite finds the call only where the run stands at that text.
 RM_SIMPS = ['liftR']
@@ -965,7 +965,13 @@ def spin_alt(fo, F, sp, arms, door):
     `args=dict(VAR='LEAN TEXT')` as in `turn_alt` (run three; helper k9's first run, `+copy-lazy`: the gate's `idx` is
     a map the arm builds).  A GATE ON `GenSf` (its model in `CMS`; the arm is then on `GenSf` too and its lines go
     through `sfy`, which turns the state's type): the invariant is the mode of `s.g`, kept by `drop_ofS`; the keys
-    `cache`, `sofs` of the fold (default: the variables of those names) are the nouns of the frame in `toN`."""
+    `cache`, `sofs` of the fold (default: the variables of those names) are the nouns of the frame in `toN`.
+    A GATE OF THE FORM `RM` (track PG, run five; the gates of `+rewrite-par`, `+rewrite-body`, `+rewrite-args` in the
+    `|^` of `+to-straight`; `spin_l2` is stated for any state type): the state is `Nat × TreapMap Hoon.mugF Nat`, its
+    noun `rmNoun s`, and there is NO MODE: the invariant is `True`, and the gate's theorem takes no mode fact.  The
+    caller is of the form too, so the type and the noun are written by `rmy` from the door's text.  A gate whose entry
+    states `binders` (the model's parameters before its variables): they are given by NAME, the item in its place (the
+    caller has the parameters under the same names); the gate's `assume` hypotheses follow its `hyps`."""
     par = lambda t: '(%s)' % t if ' ' in t else t
     gsp = spec_of(fo['gate'], arms); gname = thm_name(fo['gate'])
     gtrap = gsp['trap']
@@ -973,6 +979,7 @@ def spin_alt(fo, F, sp, arms, door):
     gargs = list(gtrap['vars']); gmold = dict(gargs)
     gms = model_sig(gsp['model']) if gsp.get('model') else None
     gsf = bool(gsp.get('sf', bool(gms and 'CMS' in gms[1])))
+    grm = bool(not gsf and gsp.get('rm', bool(gms and re.search(r'\bRM\b', gms[1]))))
     items = fo['item'] if isinstance(fo['item'], list) else [fo['item']]
     tup = lambda root, k, n: root if n == 1 else root + ''.join(['.2'] * k) + ('.1' if k < n - 1 else '')
     proj = {a: tup('p', k, len(items)) for k, a in enumerate(items)}
@@ -1002,11 +1009,14 @@ def spin_alt(fo, F, sp, arms, door):
              # reads `sofs = A 0` off its bell and substitutes it: the name `sofs` is gone, and the step did not elaborate)
              '(toN := fun (s : %s) => %s)' % (Gty_, 'genSfNoun s %s %s' % (fo.get('cache', 'cache'), fo.get('sofs', 'sofs')) if gsf else 'genNoun s fr'),
              '(gf := fun (p : %s) (s : %s) => (%s) s)' % (pty, Gty_, gcall),
-             '(I := fun s => s.%sdrop = false)' % ('g.' if gsf else '')]
+             '(I := fun _ => True)' if grm else '(I := fun s => s.%sdrop = false)' % ('g.' if gsf else '')]
     hI = "(intro p s r hi h; exact (%s (m := %s) h).trans hi)" % ('drop_ofS' if gsf else 'drop_of', gcall)
+    if grm: hI = '(intro p s r hi h; exact True.intro)'
     gbind = [a for a, _ in gargs if a not in gtrap.get('fix', {})]
+    # (run five) a gate whose entry states its binders: one argument per explicit binder of that text, by name
+    if 'binders' in gsp: gbind = binder_names(gsp['binders'])
     ghy = []
-    for h in gsp.get('hyps', []):
+    for h in gsp.get('hyps', []) + gsp.get('assume', []):
         n = re.match(r'\((\w+)', h).group(1)
         ghy.append(n if h in sp.get('hyps', []) else '(by den_fit!)' if n.startswith('hk_') else '(by first | assumption | (simp [nock_exec, *]; done))')
     barg = ' '.join('(%s)' % proj.get(a, a) for a in gbind)
@@ -1015,8 +1025,8 @@ def spin_alt(fo, F, sp, arms, door):
     # left as a goal: under `exact` the block `(by den_door)` ran before the goal had fixed the context and took
     # `hctx`.  A GATE ON `GenSf`: its theorem takes the state by three binders (PIL's `sf3y`), and the stale state of
     # the door in its subject is given as a triple (the unifier does not find it)
-    ex = "intro p hp s r hi h gul tr; refine «%s».l2 lib %s%s %s %s r %s ?_ hi h %s gul tr; den_door" % (
-        gname, '(g0 := ⟨_, _, _⟩) ' if gsf and '{door0}' in gtrap['subj'] else '', barg, ' '.join(ghy), 's.g s.soft s.sofp' if gsf else 's', xs_, rf)
+    ex = "intro p hp s r hi h gul tr; refine «%s».l2 lib %s%s %s %s r %s ?_ %sh %s gul tr; den_door" % (
+        gname, '(g0 := ⟨_, _, _⟩) ' if gsf and '{door0}' in gtrap['subj'] else '', barg, ' '.join(ghy), 's.g s.soft s.sofp' if gsf else 's', xs_, '' if grm else 'hi ', rf)
     encs = list(gres[2])
     for a in items: encs += [x for x in mold(gmold[a])[2] if x not in encs]
     encs += [x for x in ('listNoun', 'genNoun_fold', 'blob_fold') if x not in encs]
@@ -1429,8 +1439,8 @@ def main():
         sf = bool(door and sp.get('sf', bool(msig and 'CMS' in msig[1])))
         sf3 = bool(sf and trap)     # a trap on `GenSf`: the state by its three binders (`sf3y`)
         rm = bool(door and not sf and sp.get('rm', bool(msig and re.search(r'\bRM\b', msig[1]))))     # the form `RM` (`rmy`)
-        if rm and (sp.get('keeps') or sp.get('cache') or sp.get('fold')):
-            sys.exit('%s: the form `RM` has no `keeps`, no cache form and no `fold` yet (see `rmy`)' % arm)
+        if rm and (sp.get('keeps') or sp.get('cache')):
+            sys.exit('%s: the form `RM` has no `keeps` and no cache form (see `rmy`)' % arm)
         gst = SF3_ST if sf3 else 'g'
         if rty[1] is None and not door:
             sys.exit('%s: the product `%s` has no encoder and the arm is no arm of the door (a `GenSf` product: no form yet)' % (arm, res))

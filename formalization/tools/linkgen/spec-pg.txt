@@ -304,3 +304,31 @@
               subj='C {fol} (C {nxt} (C {tops} (C df0 (C {fail} (C fl0 (C pes0 (C wkr0 (C kn0 (C tom0 (C {part:flg} (C lat0 (C hd0 (C tr0 (C op0 (C cu0 (C ax0 (C {row:s6/comp/$/soft-emit/$} (C os0 {door}))))))))))))))))))'),
     alts=['l2_gen_open'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# THE ARMS OF `+to-straight` BEHIND `+spin` (run five; the form `RM` of track PS, spec-ps.txt: the same binders, the
+# same context hypotheses `hren`, `hunp`).  `fold=dict(thm='spin_l2', ..)` over a gate of the form: `spin_alt` of
+# l2gen.py.  The gate of a `+spin` is made in the arm, so its context is the arm's gate `[bat [sample core]]`; its
+# sample is `[item gen]`, the state of the `|^` in its context is stale (`{door0}`), and it calls the arm of the
+# `|^` on the core with the sample's `gen` (`rer(gen gen)`).  The model's `mapM` is the `spinT` of `spin_l2` by
+# `spinT_mapM`; the Hoon's `?:  =(~ par)  [~ gen]` is settled by the cases of the list in `open`.
+# `+rewrite-par` (Hoon 7268): its gate `|=  [r=@uvre =_gen]  (rer(gen gen) r)`
+'s6/comp/$/to-straight/$/^3/rewrite-par/$/^0/$': dict(door=True, model='rer', call='rer cond proxies run ren rg', opaque=True,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (rg : Nat)',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/rewrite-par/$', name='gate', rec=False, res='@uvre', vars=[('rg', '@uvre')],
+              subj='C {fol} (C (C {rg} {gen}) (C {row:s6/comp/$/to-straight/$/^3/rewrite-par/$} (C par0 {door0})))'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+'s6/comp/$/to-straight/$/^3/rewrite-par/$': dict(model='rewritePar', recursive=False,
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (par : List Nat)', sample='(listNoun A par)', call='rewritePar (rer cond proxies run ren) par',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.RmSpin'],
+    open=("unfold rewritePar; intro r he gul tr; replace he := (spinT_mapM (rer cond proxies run ren) par g).trans he; obtain ⟨R, g'⟩ := r; "
+          "rcases par with _ | ⟨a, t⟩ <;> (try (simp only [Hoon.spinT, Option.some.injEq, Prod.mk.injEq] at he; obtain ⟨hR, hg⟩ := he; subst hR; subst hg))"),
+    fold=dict(thm='spin_l2', gate='s6/comp/$/to-straight/$/^3/rewrite-par/$/^0/$', item='rg'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
