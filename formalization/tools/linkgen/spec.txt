@@ -370,7 +370,11 @@
 #   every `%2` has code (the `got` of Hoon 3983 returns) and `+sound` returns (`soundFar_some` after `SndD.sub`).
 # Each tie is a named hypothesis whose text can be swapped without touching the rest.
 's6/comp/$/run/$/^0/$': dict(door=True, model='runLCS2', call='runLCS2 (Map := TreapMap Hoon.mugF) (env e0) snd sup nomm goal region',
-    imports=['lemmas.Link.Mold.CodeTab', 'lemmas.Link.Mold.EvalFin', 'lemmas.Link.Drv.RunForm', 'lemmas.Total.ShapeRun', 'lemmas.Fin.FinEnvDef'],
+    imports=['lemmas.Link.Mold.CodeTab', 'lemmas.Link.Mold.EvalFin', 'lemmas.Link.Drv.RunForm', 'lemmas.Total.ShapeRun', 'lemmas.Fin.FinEnvDef', 'lemmas.Link.GrowSf', 'lemmas.RunS.RunKeepsDrop'],
+    # `cases`: the trap from its per-constructor statements `..$@TAG` below (TAG, the fields, the fields that are nomms)
+    cases=[('n0', 'ax', ''), ('n7', 'p q', 'p q')],
+    # `disch`: the premise `hsup` of an induction hypothesis at `sup := some p` (the case `%7`)
+    disch='(intro s hs; cases hs; assumption)',
     trap=dict(of='s6/comp/$/run/$', name='trap', res='next',
               vars=[('mono', '?'), ('nomm', 'nomm'), ('goal', 'goal'), ('region', '(list @uxid)'), ('sup', '(unit nomm)')],
               fix={'mono': 'false'},
@@ -389,7 +393,7 @@
                         '(hsof : ∀ e m p q b nd, (env e).sof m p q b nd = SkaModel.RunSpec.Drv.sofTestS snd (env e).cod (env e).sure m p q b nd)',
                         '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
                         '(hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)'],
-               mono=['W.mono snd _ _ _ _', 'W.monoNeed _'],
+               mono=['W.mono snd _ _ _ _', 'W.monoNeed _'], growtac='l2_growS',
                kont=['hcn']),
     assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))"],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))']),
@@ -416,7 +420,26 @@
                         '(hsof : ∀ e m p q b nd, (env e).sof m p q b nd = SkaModel.RunSpec.Drv.sofTestS snd (env e).cod (env e).sure m p q b nd)',
                         '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
                         '(hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)'],
-               mono=['W.mono snd _ _ _ _', 'W.monoNeed _'],
+               mono=['W.mono snd _ _ _ _', 'W.monoNeed _'], growtac='l2_growS',
                kont=['hcn']),
     assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))"],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))']),
+# THE TRAP OF `+run` ONE CONSTRUCTOR OF THE NOMM AT A TIME (run eleven; the trap as ONE theorem over the 24 cases of
+# `fun_induction runLCS2` spends its heartbeats before the first round ends: 86 callee facts in each case).  Each
+# case is a second statement `TRAP@TAG` of the trap's row: `like` the trap, `at` the constructor, its induction
+# hypotheses `ih_X` (the trap's statement at the part X, any goal / region / sup), only the callees it reads (`use`).
+# The page: S/pil/TRAP-CASES.md.
+# `%0` (Hoon 3929 to 3933): `+bomb`, `+simple-next`, `+soft-from`, `+from`; no recursive call
+'s6/comp/$/run/$/^0/$@n0': dict(like='s6/comp/$/run/$/^0/$', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n0 ax)'),
+    binders='(ax : Nat) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False),
+    cache=dict(unfold='unfold runLCS2; (try simp (config := { decide := true }) only [↓reduceIte]); (try simp only [h0, ↓reduceIte]); (try simp only [h1, ↓reduceIte])'),
+    use=['s6/comp/$/bomb/$', 's6/comp/$/emit/$', 's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/soft-from/$', 's6/comp/$/from/$'],
+    # the three branches of the Hoon (axis 0, axis 1, another axis) are split BEFORE the run, so that the model's
+    # hypothesis is opened to its end in each; the goal is split only where the Hoon reads its tag itself (axis 0)
+    open="by_cases h0 : ax = 0 <;> by_cases h1 : ax = 1 <;> (try (exfalso; omega)) <;> (try (subst h0; cases goal)) <;> (try subst h1) <;> (try (have h0' : ¬ (0 = ax) := fun h => h0 h.symm)) <;> (try (have h1' : ¬ (1 = ax) := fun h => h1 h.symm)) <;> (try simp (config := { decide := true }) only [↓reduceIte] at he) <;> (try simp only [h0, ↓reduceIte] at he) <;> (try simp only [h1, ↓reduceIte] at he)"),
+# `%7` (Hoon 4250 to 4253): two recursive calls, the first with `sup` the head; no other callee
+'s6/comp/$/run/$/^0/$@n7': dict(like='s6/comp/$/run/$/^0/$', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n7 p q)'),
+    binders='(p q : Nomm) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False),
+    ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup']),
+    use=[],
+    open="have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; simp_all [Formalization.SkaModel.Total.infoB]); have hsup_q : ∀ s, some p = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s := fun s hs => by cases hs; exact hsnd_p"),
