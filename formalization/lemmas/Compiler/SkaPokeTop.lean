@@ -1,6 +1,6 @@
 import lemmas.Compiler.RegisterFastRegs
 import lemmas.Compiler.RoadPure
-import lemmas.Link.Gate.GateLink
+import lemmas.Link.Gate.GateTop
 
 /-!
 # The link of `+ska-poke` in the form of the gate of `+poke` (track ANA, 2026-12-24)
@@ -99,9 +99,17 @@ theorem skaPokeL (hp : Compiler.RegFastPays) (hs : SpRestPays) : Gate.SkaPokeL :
   rw [skaFol_eq]
   exact skaPoke_link hp hs s pend sub f₁ f₂ q hj hok hinv h
 
+/-- (P-RF) is GATE's `Gate.RegisterFastL`, word for word. -/
+theorem regFastPays_iff : Compiler.RegFastPays ↔ Gate.RegisterFastL := Iff.rfl
+
+/-- **The second argument of `Gate.fullTopR`**, from (SP-REST). -/
+theorem skaPokeR (hs : SpRestPays) : Gate.RegisterFastL → Gate.SkaPokeL :=
+  fun hp => skaPokeL (regFastPays_iff.2 hp) hs
+
 end Top
 end SkaModel
 end Formalization
 
 #print axioms Formalization.SkaModel.Top.skaPoke_link
 #print axioms Formalization.SkaModel.Top.skaPokeL
+#print axioms Formalization.SkaModel.Top.skaPokeR
