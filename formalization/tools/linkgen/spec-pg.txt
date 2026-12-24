@@ -199,7 +199,8 @@
 # `+soft-try` (Hoon 5662; model `softTry`): three blocks by `+emit`, fresh registers by `+need-ord-alloc-regs` and `re`,
 # then `+mono-try-call` (the model's `monoTryCall` is `monoTryLoop` at the arguments in the order of helper k6's
 # entry).  The hop arguments `(turn (flatten-need tem) some)` as in `+fork-need` (helper k11: `listNoun_some_unit`).
-'s6/comp/$/soft-try/$': dict(door=True, recursive=False, keeps=True, inline=['re', 'monoTryCall'],
-    extra=['listNoun_some_unit', 'jmp0', 'Pole.toNoun', 'Termin.toNoun', 'listNoun', 'Tag.imm', 'Tag.hop'],
-    imports=['lemmas.Link.Mold.ForkNeed', 'lemmas.Link.Mold.PoleList'],
+# (the mode of `gen` through it: the instance of lemmas/Link/Pg/SoftEmit.lean; `snoc_some_l2`: the `[~ pre]` of a hop's arguments)
+'s6/comp/$/soft-try/$': dict(door=True, recursive=False, inline=['re', 'monoTryCall'],
+    extra=['listNoun_some_unit', 'listNoun_const_unit', 'snoc_some_l2', 'jmp0', 'Pole.toNoun', 'Termin.toNoun', 'listNoun', 'Tag.imm', 'Tag.hop'],
+    imports=['lemmas.Link.Mold.ForkNeed', 'lemmas.Link.Mold.PoleList', 'lemmas.Link.Pg.SoftEmit'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),

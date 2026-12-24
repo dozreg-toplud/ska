@@ -824,9 +824,17 @@ def turn_alt(fo, F, sp, arms, door):
         barg = ' '.join('(%s)' % proj.get(a, a) for a in gbind)
         xs_ = ' '.join('_' for _ in gargs); rf = ' '.join('rfl' for _ in gargs)
         dn = '(by first | den_fit! | den_door!)'
-        tot = "exact «%s».l2 lib %s %s %s %s %s gul tr" % (gname, barg, ' '.join(ghy), xs_, dn, rf)
+        ex_ = 'exact'; after_ = ''
+        if fo.get('args'):
+            # (helper k20, `+skip` of `+copy-lazy`; track PG, run four) A GATE WITH `args`: a variable of the gate is a
+            # value the arm builds, its noun in the subject is that value's encoding only up to `rfl`, and under
+            # `exact` the blocks for the gate's hypotheses and context ran before the goal had fixed the context.
+            # `refine` with those left as goals, closed in their order after it
+            after_ = ''.join('; (· %s)' % x[4:-1] for x in ghy + [dn] if x.startswith('(by '))
+            ghy = ['?_' if x.startswith('(by ') else x for x in ghy]; dn = '?_'; ex_ = 'refine'
+        tot = "%s «%s».l2 lib %s %s %s %s %s gul tr%s" % (ex_, gname, barg, ' '.join(ghy), xs_, dn, rf, after_)
         if not F['part']: hf = '(intro p hp gul tr; %s)' % tot
-        elif gpart: hf = "(intro p hp y hy gul tr; exact «%s».l2 lib %s %s y %s %s hy %s gul tr)" % (gname, barg, ' '.join(ghy), xs_, dn, rf)
+        elif gpart: hf = "(intro p hp y hy gul tr; %s «%s».l2 lib %s %s y %s %s hy %s gul tr%s)" % (ex_, gname, barg, ' '.join(ghy), xs_, dn, rf, after_)
         else: hf = '(intro p hp y hy gul tr; injection hy with hy; subst hy; %s)' % tot
         step = gcall if (gpart or not F['part']) else 'some (%s)' % gcall
         for a in items: encs += [x for x in mold(gmold[a])[2] if x not in encs]
@@ -921,7 +929,8 @@ def spin_alt(fo, F, sp, arms, door):
     returns, is found among the hypotheses: it must stand as `spinT (fun p s => CALL p s) L g = some (R, g')`.
     `args=dict(VAR='LEAN TEXT')` as in `turn_alt` (run three; helper k9's first run, `+copy-lazy`: the gate's `idx` is
     a map the arm builds).  A GATE ON `GenSf` (its model in `CMS`; the arm is then on `GenSf` too and its lines go
-    through `sfy`, which turns the state's type and noun): the invariant is the mode of `s.g`, kept by `drop_ofS`."""
+    through `sfy`, which turns the state's type): the invariant is the mode of `s.g`, kept by `drop_ofS`; the keys
+    `cache`, `sofs` of the fold (default: the variables of those names) are the nouns of the frame in `toN`."""
     par = lambda t: '(%s)' % t if ' ' in t else t
     gsp = spec_of(fo['gate'], arms); gname = thm_name(fo['gate'])
     gtrap = gsp['trap']
@@ -953,7 +962,11 @@ def spin_alt(fo, F, sp, arms, door):
     else:
         pbs = ['(pb := fun (y : %s) => %s)' % (gres[0], gres[1].format('y'))]
     named = ['(pn := fun (p : %s) => %s)' % (pty, pn)] + pbs + [
-             '(toN := fun (s : %s) => genNoun s fr)' % Gty_, '(gf := fun (p : %s) (s : %s) => (%s) s)' % (pty, Gty_, gcall),
+             # (run four) on `GenSf` the state noun is written here, not by `sfy`: `cache` / `sofs` of the fold = the Lean
+             # text of the noun at that place of the frame where the arm's `pre` has replaced the variable (`+copy-lazy`
+             # reads `sofs = A 0` off its bell and substitutes it: the name `sofs` is gone, and the step did not elaborate)
+             '(toN := fun (s : %s) => %s)' % (Gty_, 'genSfNoun s %s %s' % (fo.get('cache', 'cache'), fo.get('sofs', 'sofs')) if gsf else 'genNoun s fr'),
+             '(gf := fun (p : %s) (s : %s) => (%s) s)' % (pty, Gty_, gcall),
              '(I := fun s => s.%sdrop = false)' % ('g.' if gsf else '')]
     hI = "(intro p s r hi h; exact (%s (m := %s) h).trans hi)" % ('drop_ofS' if gsf else 'drop_of', gcall)
     gbind = [a for a, _ in gargs if a not in gtrap.get('fix', {})]
@@ -963,7 +976,12 @@ def spin_alt(fo, F, sp, arms, door):
         ghy.append(n if h in sp.get('hyps', []) else '(by den_fit!)' if n.startswith('hk_') else '(by first | assumption | (simp [nock_exec, *]; done))')
     barg = ' '.join('(%s)' % proj.get(a, a) for a in gbind)
     xs_ = ' '.join('_' for _ in gargs); rf = ' '.join('rfl' for _ in gargs)
-    ex = "intro p hp s r hi h gul tr; exact «%s».l2 lib %s %s s r %s (by den_door) hi h %s gul tr" % (gname, barg, ' '.join(ghy), xs_, rf)
+    # (helper k20, the first `+spin` that fired: `+copy-lazy`; track PG, run four) `refine` with the gate's context
+    # left as a goal: under `exact` the block `(by den_door)` ran before the goal had fixed the context and took
+    # `hctx`.  A GATE ON `GenSf`: its theorem takes the state by three binders (PIL's `sf3y`), and the stale state of
+    # the door in its subject is given as a triple (the unifier does not find it)
+    ex = "intro p hp s r hi h gul tr; refine «%s».l2 lib %s%s %s %s r %s ?_ hi h %s gul tr; den_door" % (
+        gname, '(g0 := ⟨_, _, _⟩) ' if gsf and '{door0}' in gtrap['subj'] else '', barg, ' '.join(ghy), 's.g s.soft s.sofp' if gsf else 's', xs_, rf)
     encs = list(gres[2])
     for a in items: encs += [x for x in mold(gmold[a])[2] if x not in encs]
     encs += [x for x in ('listNoun', 'genNoun_fold', 'blob_fold') if x not in encs]
