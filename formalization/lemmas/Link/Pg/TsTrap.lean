@@ -1,4 +1,5 @@
 import lemmas.Link.Pg.RmSpin
+import lemmas.Link.Lib.Rep
 
 /-!
 # The two folds of the `|^` of `+to-straight` by their gates (track PG, run five, 2026-12-24)
@@ -31,6 +32,26 @@ theorem tsFoldl_bind {σ κ : Type} (F : Option σ → κ → Option σ) (g : σ
     cases a with
     | none => rfl
     | some s => simp only [Option.bind_some, List.foldlM_cons]; rfl
+
+/-- **A link of a gate at a sample noun**: where the run has opened the encoded sample of a call (a test before the
+call read its tag), the link stated at `enc v` does not meet the call any more.  This is the same link at a noun
+`x` with `x = enc v` as a side condition, to be closed after the model's hypothesis has fixed `v`. -/
+theorem minkR_at_sample {lib : Lib} {f s ctx : Noun} {out : Option Tone}
+    (h : ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C f (C s ctx)) f = out) (x : Noun) (hx : x = s) :
+    ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C f (C x ctx)) f = out := by
+  subst hx; exact h
+
+/-- **What the bell knows of a part that a hypothesis names**: the context fits the bell's knowledge, a hypothesis
+reads the part `y` at an axis where the knowledge has a part; then `y` fits that part of the knowledge.  (`l2_ctx`
+names a part that no hypothesis names; this is for a part named in the statement, as the sample and the context of
+the gate `ren` in the payload of the `|^` of `+to-straight`, which the gate of the renaming path asks.) -/
+theorem slot_some_of_den_at {st : Store} (hS : st.OK) {ax : Nat} {p : List Bool} {k : K} {x y : Noun}
+    (hp : axisPath ax = some p) (e : (K.slotD st p k).isSome = true) (hx : den st k x)
+    (hy : slot? ax x = some y) : den st ((K.slotD st p k).get e) y := by
+  obtain ⟨y', hy', hd⟩ := slot_some_of_den hS hp e hx
+  rw [hy] at hy'
+  cases hy'
+  exact hd
 
 /-- `+bypassable` at a block by its fields, as the tests the Nock makes one after the other (`?=(~ par.b)`,
 `?=(~ body.b)`, then the terminator).  The model's `match` on the three at once is reduced by no fact `¬par = []`
@@ -107,8 +128,47 @@ def tsBody (cond : TreapMap Hoon.mugF (Nat × List Nat)) (bs : TreapMap Hoon.mug
       else
         (mapBlocks (rer cond proxies run ren) bs p.2).map fun new => ⟨p.1, nargs, new⟩
 
+/-- **The model's `toStraightF` is the body at the first state**: the block of `then.nex` moved to the label 0, the
+state `[0 ~]` (`=|  gen`, Hoon 7147), the flags and the renaming as the gate computes them. -/
+theorem toStraightF_body (cond : TreapMap Hoon.mugF (Nat × List Nat)) (blocks : TreapMap Hoon.mugF Blob) (ned : Need)
+    (o : Nat) :
+    toStraightF cond blocks ned o =
+      (HoonMap.get blocks o).bind fun start =>
+        tsBody cond (HoonMap.put (HoonMap.del blocks o) 0 start) (hasProxies cond)
+          (isRun (flattenNeed ned) ((flattenNeed ned).headD 0) 0)
+          (renReg ((flattenNeed ned).headD 0) (flattenNeed ned).length) ned (0, HoonMap.empty) := rfl
+
+/-- A tree noun that is not `~` has a node. -/
+theorem preorder_ne_nil_of_tree {x : Noun} (ht : Hoon.Tree x) (h : x ≠ A 0) : Hoon.preorder x ≠ [] := by
+  cases ht with
+  | nil => exact absurd rfl h
+  | node _ _ => simp [Hoon.preorder]
+
+/-- **`!=(~ cond.gen)`** (Hoon 7121): the noun of a map is `~` exactly when the map has no key. -/
+theorem hasProxies_noun (f : Nat × List Nat → Noun) (cond : TreapMap Hoon.mugF (Nat × List Nat)) :
+    hasProxies cond = !decide (HoonMap.toNoun f cond = A 0) := by
+  unfold hasProxies
+  rw [treapMap_keys]
+  have hp := TreapMap.preorder_toNoun f cond
+  by_cases h : HoonMap.toNoun f cond = A 0
+  · have h0 : TreapMap.rap cond = [] := by
+      have hp' : Hoon.preorder (A 0) = (TreapMap.rap cond).map (Tr.pairNoun f) := h ▸ hp
+      simpa [Hoon.preorder] using hp'.symm
+    simp [h0, h]
+  · have hne := preorder_ne_nil_of_tree (Hoon.Tree.of_isMap (isMap_hoonMap f cond)) h
+    have h1 : TreapMap.rap cond ≠ [] := by
+      intro e; apply hne; rw [show Hoon.preorder (HoonMap.toNoun f cond) = _ from hp, e]; rfl
+    cases hr : TreapMap.rap cond with
+    | nil => exact absurd hr h1
+    | cons a t => simp [h]
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.mapBlocks_fold
 #print axioms Formalization.Link.renameBlocks_fold
+#print axioms Formalization.Link.toStraightF_body
+#print axioms Formalization.Link.hasProxies_noun
+#print axioms Formalization.Link.bypassable_mk
+#print axioms Formalization.Link.slot_some_of_den_at
+#print axioms Formalization.Link.minkR_at_sample
