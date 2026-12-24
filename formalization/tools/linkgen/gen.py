@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # usage: heavy.sh 6G python3 tools/linkgen/gen.py DUMP.jam CHECK.pickle NAME (--closed|--alone) ARM... [--pill P] [--out DIR] [--fuel N]
+#   --links ARM.. (run twelve, asked by helper k33): Links.lean also gets the layer one of the bells of ARM.. that are
+#   checked rows of the table without being roots (the list ends at the next `--` option or at the end of the line)
 #   --alone .. --shards NT NR (run eleven): the alone table in shards (NT files of rows, NR files of row theorems), for a
 #   table whose one module `Ok.lean` is too large for the kernel in one process (the trap of `+run`): see `write_wide`
 """gen.py (track LG1): the Lean files of a checked table, from a dump and the certificates of
@@ -451,6 +453,17 @@ def main():
     sharded = '--shards' in args
     if '--shards' in args:
         i = args.index('--shards'); nt, nr = int(args[i + 1]), int(args[i + 2]); del args[i:i + 3]
+    # (track PIL, run twelve; asked by helper k33) --links ARM..: LAYER ONE ALSO FOR CHECKED ROWS THAT ARE NO ROOTS.
+    # An `--alone` table grown by the callees of a failing bell holds them as checked rows (their certificates and
+    # `rowJ_ok` are theorems of the table), but Links.lean has `.run` for the roots only, so a layer two of such a
+    # callee cannot be stated on this table.  The bells of ARM.. that are checked rows and no roots get their
+    # layer one too, under the arm's name; several bells of one name are `NAME#k` in the order of the dump, as for
+    # the roots.  Nothing but Links.lean reads the key.
+    links = []
+    if '--links' in args:
+        i = args.index('--links'); j = i + 1
+        while j < len(args) and not args[j].startswith('--'): j += 1
+        links = [a[:-1] if a.endswith('+') else a for a in args[i + 1:j]]; del args[i:j]
     dump, pick, name, how = args[:4]
     # track PIL: --wide = the WHOLE dump as one closed table, written in shards and closed node by node of the
     # table's tree (one kernel evaluation of the whole table is too large); the arms are the roots of Links.lean
@@ -602,6 +615,27 @@ def main():
             label[b] = '%s#%d' % (nm, kth[nm])
     def lname(b):
         return label.get(b) or L.bell_name(d, b)
+    # --links: the bells, and their names in Links.lean (`kname`; the comment of a row in Tab keeps `lname`)
+    linked = []; llabel = {}
+    if links:
+        inrow = set(checked); isroot = set(roots)
+        linked = list(dict.fromkeys(b for a in links for b in d.code if b in inrow and b not in isroot and a in d.names.get(tail(b), ())))
+        for a in links:
+            bs = [b for b in d.code if a in d.names.get(tail(b), ())]
+            miss = [b for b in bs if b not in inrow]
+            if miss or not bs: print('--links: arm %s: %d bells, %d of them are no checked row of this table' % (a, len(bs), len(miss)))
+        nb2 = {}; k2 = {}
+        for b in roots + linked:
+            nm = L.bell_name(d, b)
+            if nm: nb2[nm] = nb2.get(nm, 0) + 1
+        for b in roots + linked:
+            nm = L.bell_name(d, b)
+            if nm and nb2[nm] > 1:
+                k2[nm] = k2.get(nm, 0) + 1
+                llabel[b] = '%s#%d' % (nm, k2[nm])
+        print('--links: layer one for %d checked rows that are no roots' % len(linked))
+    def kname(b):
+        return llabel.get(b) or lname(b)
     for b in place + checked:
         g.row(b)
     cert_terms = {}
@@ -727,9 +761,9 @@ def main():
     # (track PS: in an `--alone` table a library bell with a standing link has none, see `standing`; a closed table
     # and the whole-dump table keep theirs: tools/linkgen/wide.manifest is unchanged)
     extra = [b for b in checked if b not in roots and L.bell_name(d, b) is None and not (how == '--alone' and standing(b))]
-    for b in roots + extra:
+    for b in roots + linked + extra:
         j = g.index[b]
-        nm = lname(b) or 'row%d/' % j
+        nm = kname(b) or 'row%d/' % j
         q = '«%s»' % nm
         bells = set()
         nt = g.nomm_term(cert_terms[b], ldefs, memo, bells)
@@ -753,7 +787,7 @@ def main():
                 cb = g.rows[jj]
                 # track PIL: the formula has a name (`folJ`), so that a layer two states its theorem on it and the
                 # call sites of the nomm meet the same term
-                lout.append('/-- the formula of row %d: %s -/\ndef fol%d : Noun := %s\n\n@[link_gen] theorem bell%d_fol : (bellAt st tab %d).fol = fol%d := by kernel_rfl\n' % (jj, lname(cb), jj, g.nexpr(tail(cb), ldefs, memo), jj, jj, jj))
+                lout.append('/-- the formula of row %d: %s -/\ndef fol%d : Noun := %s\n\n@[link_gen] theorem bell%d_fol : (bellAt st tab %d).fol = fol%d := by kernel_rfl\n' % (jj, kname(cb), jj, g.nexpr(tail(cb), ldefs, memo), jj, jj, jj))
     with open(os.path.join(sdir, 'Links.lean'), 'w') as f:
         f.write('import %s.Ok\nimport lemmas.Link.Attr\n\n' % mod + HEAD % (note, name))
         chunks = [x.split()[2] for x in ldefs if x.startswith('noncomputable def n')]
