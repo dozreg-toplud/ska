@@ -1,4 +1,5 @@
 import lemmas.RunS.RunFrontVSite
+import lemmas.RunS.RunFrontVColl
 import lemmas.RunS.RunVwSplit
 import lemmas.RunS.RunMedeWalk
 
@@ -687,8 +688,8 @@ provable here: a rider naming the new register at a block below the bond refutes
 
 Route: the entries are read as their halves (`splBs`, `splRs`; `mvChain`), then the components of
 `VwG.ofFront` at the halves.  `hhome` is from `FlightApart` of the entries as they are. -/
-theorem VwG.ofFrontM {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs : List Nat} (B : Nat → Prop)
-    (fw : FrontW (fun _ => False)
+theorem VwG.ofFrontMS {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs sr : List Nat} (B : Nat → Prop)
+    (fw : FrontW (· ∈ sr)
       (fun x ρ => ((x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ ents, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned) ∨
         (FrDs s.sofp ents x ρ ∧ B ρ))
       (fun c ρ => FrDs s.sofp ents c ρ ∧ ¬ B ρ) s s')
@@ -705,8 +706,19 @@ theorem VwG.ofFrontM {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs 
         x = e.head) ∧
       ∀ c2 e2 R2 y2, HoonMap.get s.soft c2 = some e2 →
         HoonMap.get s'.soft c2 = some { e2 with req := R2 ++ e2.req } → y2 ∈ R2 →
-        y.1 ∉ flattenNeed y2.2.1) :
-    VwG s s' ents o gs [] o [] := by
+        y.1 ∉ flattenNeed y2.2.1)
+    (hsr : ∀ r ∈ sr, r ∈ gs)
+    (hnd : ∀ x b K, HoonMap.get s.g.blocks x = some b →
+      HoonMap.get s'.g.blocks x = some ⟨b.par, K ++ b.body, b.fin⟩ →
+      ∀ d ∈ K.filterMap aliasDst, d ∉ sr)
+    (hndR : ∀ c e R, HoonMap.get s.soft c = some e →
+      HoonMap.get s'.soft c = some { e with req := R ++ e.req } →
+      ∀ y ∈ R, ∀ ρ ∈ flattenNeed y.2.1, ρ ∉ sr)
+    (hsrD : ∀ r ∈ sr, NoDB s.g r ∧
+      (∀ c e, HoonMap.get s.soft c = some e → ∀ q ∈ e.req, ∀ z ∈ flattenNeed q.2.1,
+        unproxy s.g.cond z ≠ r) ∧
+      ∀ e ∈ ents, r ∉ flattenNeed e.sure.ned) :
+    VwG s s' ents o gs [] o sr := by
   classical
   obtain ⟨Es, hEs⟩ : ∃ Es, Es = splBs s B ents ++ splRs s B ents := ⟨_, rfl⟩
   have hnl : ∀ k b, HoonMap.get s.g.blocks k = some b → HoonMap.get s.sofp k = none := fun k b hb => by
@@ -774,11 +786,10 @@ theorem VwG.ofFrontM {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs 
         exact ⟨⟨e, he, p', hp', hc', h1⟩, h2⟩
     · rintro ⟨⟨e, he, p, hp, hpo, hρ⟩, hnB⟩
       exact ⟨splR B e, hinR e he p hp, p, hp, hpo, mem_splR.2 ⟨hρ, hnB⟩⟩
-  have fw0 := fw.monoS (S' := fun ρ => ρ ∈ ([] : List Nat)) (fun _ h => h.elim)
-  have fv : FrontV (· ∈ ([] : List Nat))
+  have fv : FrontV (· ∈ sr)
       (fun x ρ => (x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ Es, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned)
       (fun c ρ => ∃ e ∈ Es, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p.o = c ∧ ρ ∈ flattenNeed e.sure.ned)
-      s s' := fw0.fv.mono hCto (fun c ρ => (hD c ρ).1)
+      s s' := fw.fv.mono hCto (fun c ρ => (hD c ρ).1)
   have fa : FrontAt
       (fun x ρ => (x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ Es, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned)
       (fun c ρ => ∃ e ∈ Es, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p.o = c ∧ ρ ∈ flattenNeed e.sure.ned)
@@ -829,7 +840,7 @@ theorem VwG.ofFrontM {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs 
     · exact Or.inr ⟨h1, t, ht, (ch F).1 t r h2⟩
   · -- (ARG-ND), (ARG-NS)
     exact argOfFront fv fa fw.hsn (fw.hu hok) fw.hnpK fw.hnpR (hhome F hFo hFa) hnl (hargsV F)
-      (fun r hr => by cases hr) ((ch F).2.1 hND) ((ch F).2.2.1 o (gs ++ X) hNS)
+      (fun r hr => Or.inr (hsr r hr)) ((ch F).2.1 hND) ((ch F).2.2.1 o (gs ++ X) hNS)
   · -- (SRC-ND), (SRC-AP); the new half is free behind: nothing jumps to `o`, no block of a bond
     have hFr1 : ∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re := fun e he r hr => (hFr e he r hr).1
     have hFr' : ∀ e ∈ F, ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re ∧ r ∉ sideRegs Es gs :=
@@ -854,7 +865,7 @@ theorem VwG.ofFrontM {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs 
     -- the source of a new record is defined by nothing at or below the block of its bond
     have hmedeF : ∀ c e R y, HoonMap.get s.soft c = some e →
         HoonMap.get s'.soft c = some { e with req := R ++ e.req } → y ∈ R →
-        unproxy s'.g.cond y.1 ∉ ([] : List Nat) → ¬ DefB (viewE F s') c (unproxy s'.g.cond y.1) := by
+        unproxy s'.g.cond y.1 ∉ sr → ¬ DefB (viewE F s') c (unproxy s'.g.cond y.1) := by
       intro c e R y hc hc' hy _ hd
       obtain ⟨hge, hnc, honce, hnr⟩ := hsrcN c e R y hc hc' hy
       rw [unproxy_fix hnc] at hd
@@ -944,15 +955,50 @@ theorem VwG.ofFrontM {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs 
         · obtain ⟨e1, he1, _, hx⟩ := mem_entSoftL.1 h
           have := hFr1 e1 he1 _ hx
           omega
+    -- a kept source is defined by no block of the view: nothing of the state defines it, no entry names it
+    have hsrDF : ∀ r ∈ sr, ∀ c, (HoonMap.get s.soft c).isSome = true → ¬ DefB (viewE (Es ++ F) s) c r := by
+      intro r hr c _ hd
+      obtain ⟨z, bz, _, hz, hd⟩ := hd
+      obtain ⟨h1, h2, h3⟩ := hsrD r hr
+      exact viewE_defs_noDef h1 h2 (fun e he => (List.mem_append.1 he).elim
+        (fun h hm => by
+          obtain ⟨e0, he0, hm0⟩ := hsub e h r hm
+          exact h3 e0 he0 hm0)
+        (fun h hm => (hFr e h r hm).2 (mem_sideRegs.2 (Or.inl (hsr r hr))))) hz hd
     exact ⟨⟨srcOfFront fv fa fw.hsn (fw.hu hok) fw.hnpK fw.hnpR (hhome F hFo hFa) hnl
-        (fun _ _ _ _ _ _ _ h => by cases h) (fun _ _ _ _ _ _ _ _ _ h => by cases h)
+        hnd hndR
         (fun c e y hc hy => fw.old (hok.soft.req c e hc y hy).1)
         (fun c e y hc hy => unproxy_lt hok (hok.soft.req c e hc y hy).1)
         (fun c e y hc _ _ _ => noReach_fresh (fun h => by rw [h, hso] at hc; cases hc) hnj)
-        (fun r hr => by cases hr) hmedeF S1,
-      srcApOfFront fv fa fw.hsn fw.hnpK (hhome F hFo hFa) (fun r hr => by cases hr)
+        hsrDF hmedeF S1,
+      srcApOfFront fv fa fw.hsn fw.hnpK (hhome F hFo hFa) (fun r hr => Or.inr (hsr r hr))
         (fun c e y hc hy => fw.old (hok.soft.req c e hc y hy).1) hFr' Sa1 (fw.reqNP hok)⟩,
       SrcNS.of_noJmp hnj' (fw.soft_new o hso) _, EntFar.nil _ _ _⟩
+
+/-- **The consumer of the soft gate of `+mede`**: `VwG.ofFrontMS` with no source (nothing is handed back). -/
+theorem VwG.ofFrontM {s s' : GenSf TM} {ents : List (LazyEnt LS)} {o : Nat} {gs : List Nat} (B : Nat → Prop)
+    (fw : FrontW (fun _ => False)
+      (fun x ρ => ((x = o ∧ ρ ∈ gs) ∨ ∃ e ∈ ents, e.o = x ∧ ρ ∈ flattenNeed e.sure.ned) ∨
+        (FrDs s.sofp ents x ρ ∧ B ρ))
+      (fun c ρ => FrDs s.sofp ents c ρ ∧ ¬ B ρ) s s')
+    (hok : StOK s)
+    (hsp : ∀ l, HoonMap.get s'.sofp l = HoonMap.get s.sofp l ∨
+      (HoonMap.get s'.sofp l = none ∧ ∃ q ∈ ents, q.o = l))
+    (hso : HoonMap.get s.soft o = none)
+    (hnj : ∀ k b, HoonMap.get s.g.blocks k = some b → o ∉ finTargets b.fin)
+    (hsrcN : ∀ c e R y, HoonMap.get s.soft c = some e →
+      HoonMap.get s'.soft c = some { e with req := R ++ e.req } → y ∈ R →
+      s.g.re ≤ y.1 ∧ HoonMap.get s'.g.cond y.1 = none ∧
+      (∀ x b K, HoonMap.get s.g.blocks x = some b →
+        HoonMap.get s'.g.blocks x = some ⟨b.par, K ++ b.body, b.fin⟩ → y.1 ∈ K.filterMap aliasDst →
+        x = e.head) ∧
+      ∀ c2 e2 R2 y2, HoonMap.get s.soft c2 = some e2 →
+        HoonMap.get s'.soft c2 = some { e2 with req := R2 ++ e2.req } → y2 ∈ R2 →
+        y.1 ∉ flattenNeed y2.2.1) :
+    VwG s s' ents o gs [] o [] :=
+  VwG.ofFrontMS B (fw.monoS (S' := fun ρ => ρ ∈ ([] : List Nat)) (fun _ h => h.elim)) hok hsp hso hnj hsrcN
+    (fun r hr => by cases hr) (fun _ _ _ _ _ _ _ h => by cases h) (fun _ _ _ _ _ _ _ _ _ h => by cases h)
+    (fun r hr => by cases hr)
 
 end Formalization.SkaModel.Total
 
@@ -961,4 +1007,5 @@ end Formalization.SkaModel.Total
 #print axioms Formalization.SkaModel.RunSpec.medeWalkS_fw
 #print axioms Formalization.SkaModel.Total.MvG.oneEnt
 #print axioms Formalization.SkaModel.Total.mvChain
+#print axioms Formalization.SkaModel.Total.VwG.ofFrontMS
 #print axioms Formalization.SkaModel.Total.VwG.ofFrontM
