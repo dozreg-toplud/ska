@@ -25,7 +25,7 @@ The driver's pass is `Opt.trimGuard` (`lemmas/Ska/OptTrimGuard.lean`, over `lemm
 The one side condition is the existing `Opt.NoLti` (no block ends in `%lti`; the mold `termin` of the Hoon has no
 such case), for the `+get-jmps` inlined in the bracket check.  The join rule reads only the keys of the map `open`
 where the model reads the keys of positive count: that the walk's maps never hold a count `0` is a part of the
-relation `RC`, kept by every step from the empty `out` (it is no hypothesis).
+relation `KRC`, kept by every step from the empty `out` (it is no hypothesis).
 
 Nothing here is a link; the statements are about the model only.
 -/
@@ -77,9 +77,9 @@ abbrev KOut := TreapMap Hoon.mugF KCnt
 abbrev KStk := TreapMap Hoon.mugF (List (Option Opt.TKey))
 
 /-- Two lists related member by member. -/
-inductive Rel2 {α β : Type} (R : α → β → Prop) : List α → List β → Prop
-  | nil : Rel2 R [] []
-  | cons {a : α} {b : β} {l : List α} {l' : List β} : R a b → Rel2 R l l' → Rel2 R (a :: l) (b :: l')
+inductive KRel2 {α β : Type} (R : α → β → Prop) : List α → List β → Prop
+  | nil : KRel2 R [] []
+  | cons {a : α} {b : β} {l : List α} {l' : List β} : R a b → KRel2 R l l' → KRel2 R (a :: l) (b :: l')
 
 noncomputable section
 
@@ -171,7 +171,7 @@ theorem foldl_mem_iff {σ α κ : Type} (M : σ → κ → Prop) (f : σ → α 
 /-! ## The walk that makes `unsafe` -/
 
 /-- `(~(gut by m) k 0)`. -/
-def cntAt (m : KCnt) (k : Opt.TKey) : Nat := (Treap.get m k).getD 0
+def kcntAt (m : KCnt) (k : Opt.TKey) : Nat := (Treap.get m k).getD 0
 
 /-- The gate of the `+turn` over the predecessors: `(~(gut by out) p *(map key @ud))`. -/
 def preOneT (out : KOut) (p : Nat) : KCnt := (HoonMap.get out p).getD Treap.empty
@@ -184,7 +184,7 @@ def openT (pre : List KCnt) : KCnt := pre.foldl (fun acc m => joinT m acc) Treap
 
 /-- The gate of the `+rep:by` of the join rule: a key whose count is not that of every predecessor's map. -/
 def ruleStepT (pre : List KCnt) (k : Opt.TKey) (n : Nat) (acc : KSet) : KSet :=
-  if pre.all (fun m => decide (n = cntAt m k)) = true then acc else Treap.ins acc k
+  if pre.all (fun m => decide (n = kcntAt m k)) = true then acc else Treap.ins acc k
 
 /-- The join rule: `+rep:by` over `open`. -/
 def ruleT (pre : List KCnt) (opn : KCnt) (uns : KSet) : KSet :=
@@ -200,11 +200,11 @@ def bodyK (walk : KOut → KSet → Option KSet) (fin : Termin) (o : Nat) (out :
   | [], opn, uns => walk (HoonMap.put out o opn) (if finQuiet fin = true then uns else addT uns opn)
   | op :: body, opn, uns =>
     match traceKey op with
-    | some (true, k) => bodyK walk fin o out body (Treap.put opn k (cntAt opn k + 1)) uns
+    | some (true, k) => bodyK walk fin o out body (Treap.put opn k (kcntAt opn k + 1)) uns
     | some (false, k) =>
       bodyK walk fin o out body
-        (if cntAt opn k ≤ 1 then Treap.del opn k else Treap.put opn k (cntAt opn k - 1))
-        (if cntAt opn k = 0 then Treap.ins uns k else uns)
+        (if kcntAt opn k ≤ 1 then Treap.del opn k else Treap.put opn k (kcntAt opn k - 1))
+        (if kcntAt opn k = 0 then Treap.ins uns k else uns)
     | none =>
       if notCrashing op = true then bodyK walk fin o out body opn uns
       else bodyK walk fin o out body opn (addT uns opn)
@@ -239,12 +239,12 @@ def openedT (bl : BlM) : KSet := (HoonMapKeys.keys bl).foldl (fun acc o => opene
 /-! ## The bracket check and the result -/
 
 /-- `drop`: the hints that go, by key. -/
-def dropT (uns opened : KSet) (k : Opt.TKey) : Bool := !Treap.has uns k && Treap.has opened k
+def trimDropT (uns opened : KSet) (k : Opt.TKey) : Bool := !Treap.has uns k && Treap.has opened k
 
 /-- The gate of the `+skip`. -/
 def dropOpT (uns opened : KSet) (op : Pole) : Bool :=
   match traceKey op with
-  | some (_, k) => dropT uns opened k
+  | some (_, k) => trimDropT uns opened k
   | none => false
 
 /-- The frame of an op that is no trace hint: a `%hdp` / `%hde` of `%hunk`, `%hand`, `%lose`. -/
@@ -256,7 +256,7 @@ def frameNoKey : Pole → Option (Bool × Option Opt.TKey)
 /-- `frame`: whether the op opens a frame, and the frame: the key of a hint that goes, `~` for any other. -/
 def frameT (uns opened : KSet) (op : Pole) : Option (Bool × Option Opt.TKey) :=
   match traceKey op with
-  | some (o, k) => some (o, if dropT uns opened k = true then some k else none)
+  | some (o, k) => some (o, if trimDropT uns opened k = true then some k else none)
   | none => frameNoKey op
 
 /-- The trap over a body that makes `end`: the frames open behind the body, `~` where an epilogue does not find
@@ -317,48 +317,48 @@ def trimGuardT (bl : BlM) (topo : List Nat) (rev : RevM) : Option BlM :=
 /-! ## The relations to the model's values -/
 
 /-- A set of keys and a test with the same members. -/
-def RU (s : KSet) (u : Uns) : Prop := ∀ k, u k = Treap.has s k
+def KRU (s : KSet) (u : Uns) : Prop := ∀ k, u k = Treap.has s k
 
 /-- A map of counts and the model's counts: the same count at every key (an absent key counts `0`), and the map
 holds no `0`. -/
-def RC (m : KCnt) (c : Cnt) : Prop := (∀ k, c k = cntAt m k) ∧ ∀ k, Treap.get m k ≠ some 0
+def KRC (m : KCnt) (c : Cnt) : Prop := (∀ k, c k = kcntAt m k) ∧ ∀ k, Treap.get m k ≠ some 0
 
 /-- `out`. -/
-def RO (out : KOut) (out' : TreapMap Hoon.mugF Cnt) : Prop :=
-  ∀ p, OptRel RC (HoonMap.get out p) (HoonMap.get out' p)
+def KRO (out : KOut) (out' : TreapMap Hoon.mugF Cnt) : Prop :=
+  ∀ p, OptRel KRC (HoonMap.get out p) (HoonMap.get out' p)
 
 /-- `stk`. -/
-def RS (stk : KStk) (f : Stk) : Prop := ∀ o, HoonMap.get stk o = f o
+def KRS (stk : KStk) (f : Stk) : Prop := ∀ o, HoonMap.get stk o = f o
 
 theorem cntAt_put (m : KCnt) (k : Opt.TKey) (v : Nat) (k' : Opt.TKey) :
-    cntAt (Treap.put m k v) k' = if k' = k then v else cntAt m k' := by
-  unfold cntAt
+    kcntAt (Treap.put m k v) k' = if k' = k then v else kcntAt m k' := by
+  unfold kcntAt
   rw [Treap.get_put]
   split <;> rfl
 
 theorem cntAt_del (m : KCnt) (k k' : Opt.TKey) :
-    cntAt (Treap.del m k) k' = if k' = k then 0 else cntAt m k' := by
-  unfold cntAt
+    kcntAt (Treap.del m k) k' = if k' = k then 0 else kcntAt m k' := by
+  unfold kcntAt
   rw [Treap.get_del]
   split <;> rfl
 
-theorem RU.empty : RU Treap.empty (fun _ => false) := fun _ => rfl
+theorem KRU.empty : KRU Treap.empty (fun _ => false) := fun _ => rfl
 
-theorem RU.ins {s : KSet} {u : Uns} (h : RU s u) (k : Opt.TKey) : RU (Treap.ins s k) (u.put k) := by
+theorem KRU.ins {s : KSet} {u : Uns} (h : KRU s u) (k : Opt.TKey) : KRU (Treap.ins s k) (u.put k) := by
   intro k'
   unfold Uns.put Treap.ins Treap.has
   rw [Treap.get_put, h k']
   unfold Treap.has
   by_cases e : k' = k <;> simp [e]
 
-theorem RC.empty : RC Treap.empty Cnt.empty :=
+theorem KRC.empty : KRC Treap.empty Cnt.empty :=
   ⟨fun _ => rfl, fun _ h => by cases h⟩
 
 /-- A key is in the map exactly when its count is positive. -/
-theorem RC.pos {m : KCnt} {c : Cnt} (h : RC m c) (k : Opt.TKey) : (Treap.get m k).isSome = decide (0 < c k) := by
+theorem KRC.pos {m : KCnt} {c : Cnt} (h : KRC m c) (k : Opt.TKey) : (Treap.get m k).isSome = decide (0 < c k) := by
   have h1 := h.1 k
   have h2 := h.2 k
-  unfold cntAt at h1
+  unfold kcntAt at h1
   cases e : Treap.get m k with
   | none => rw [e] at h1; simp [h1]
   | some v =>
@@ -368,8 +368,8 @@ theorem RC.pos {m : KCnt} {c : Cnt} (h : RC m c) (k : Opt.TKey) : (Treap.get m k
     simp [h1']
     omega
 
-theorem RC.open {m : KCnt} {c : Cnt} (h : RC m c) (k : Opt.TKey) :
-    RC (Treap.put m k (cntAt m k + 1)) (c.set k (c k + 1)) := by
+theorem KRC.open {m : KCnt} {c : Cnt} (h : KRC m c) (k : Opt.TKey) :
+    KRC (Treap.put m k (kcntAt m k + 1)) (c.set k (c k + 1)) := by
   refine ⟨fun k' => ?_, fun k' => ?_⟩
   · rw [cntAt_put]
     unfold Cnt.set
@@ -381,8 +381,8 @@ theorem RC.open {m : KCnt} {c : Cnt} (h : RC m c) (k : Opt.TKey) :
       omega
     · exact h.2 k'
 
-theorem RC.close {m : KCnt} {c : Cnt} (h : RC m c) (k : Opt.TKey) :
-    RC (if cntAt m k ≤ 1 then Treap.del m k else Treap.put m k (cntAt m k - 1))
+theorem KRC.close {m : KCnt} {c : Cnt} (h : KRC m c) (k : Opt.TKey) :
+    KRC (if kcntAt m k ≤ 1 then Treap.del m k else Treap.put m k (kcntAt m k - 1))
       (if c k ≤ 1 then c.set k 0 else c.set k (c k - 1)) := by
   rw [h.1 k]
   split
@@ -405,26 +405,26 @@ theorem RC.close {m : KCnt} {c : Cnt} (h : RC m c) (k : Opt.TKey) :
         omega
       · exact h.2 k'
 
-theorem RU.closeAt {s : KSet} {u : Uns} {m : KCnt} {c : Cnt} (hu : RU s u) (hc : RC m c) (k : Opt.TKey) :
-    RU (if cntAt m k = 0 then Treap.ins s k else s) (if c k = 0 then u.put k else u) := by
+theorem KRU.closeAt {s : KSet} {u : Uns} {m : KCnt} {c : Cnt} (hu : KRU s u) (hc : KRC m c) (k : Opt.TKey) :
+    KRU (if kcntAt m k = 0 then Treap.ins s k else s) (if c k = 0 then u.put k else u) := by
   rw [hc.1 k]
   split
   · exact hu.ins k
   · exact hu
 
-theorem RU.add {s : KSet} {u : Uns} {m : KCnt} {c : Cnt} (hu : RU s u) (hc : RC m c) :
-    RU (addT s m) (u.add c) := by
+theorem KRU.add {s : KSet} {u : Uns} {m : KCnt} {c : Cnt} (hu : KRU s u) (hc : KRC m c) :
+    KRU (addT s m) (u.add c) := by
   intro k
   unfold Uns.add addT
   rw [has_uniT, has_keysT, hu k, hc.pos k]
 
-theorem RC.join {a b : KCnt} {c d : Cnt} (ha : RC a c) (hb : RC b d) : RC (unoT max a b) (c.join d) := by
+theorem KRC.join {a b : KCnt} {c d : Cnt} (ha : KRC a c) (hb : KRC b d) : KRC (unoT max a b) (c.join d) := by
   refine ⟨fun k => ?_, fun k => ?_⟩
   · have h1 := ha.1 k
     have h2 := hb.1 k
     unfold Cnt.join
     rw [h1, h2]
-    unfold cntAt
+    unfold kcntAt
     rw [get_unoT]
     cases Treap.get a k <;> cases Treap.get b k <;> simp [mergeOpt]
   · have h1 := ha.2 k
@@ -449,11 +449,11 @@ theorem RC.join {a b : KCnt} {c d : Cnt} (ha : RC a c) (hb : RC b d) : RC (unoT 
 
 theorem has_ruleStepT (pre : List KCnt) (p : Opt.TKey) (n : Nat) (s : KSet) (k : Opt.TKey) :
     Treap.has (ruleStepT pre p n s) k = true ↔
-      Treap.has s k = true ∨ (p = k ∧ (pre.all fun m => decide (n = cntAt m k)) = false) := by
+      Treap.has s k = true ∨ (p = k ∧ (pre.all fun m => decide (n = kcntAt m k)) = false) := by
   unfold ruleStepT
   by_cases e : p = k
   · subst e
-    cases ha : pre.all (fun m => decide (n = cntAt m p))
+    cases ha : pre.all (fun m => decide (n = kcntAt m p))
     · simp [Treap.has, Treap.ins, Treap.get_put]
     · simp
   · have e' : ¬ k = p := fun h => e h.symm
@@ -463,11 +463,11 @@ theorem has_ruleStepT (pre : List KCnt) (p : Opt.TKey) (n : Nat) (s : KSet) (k :
 
 theorem has_ruleT (pre : List KCnt) (opn : KCnt) (s : KSet) (k : Opt.TKey) :
     Treap.has (ruleT pre opn s) k = true ↔
-      Treap.has s k = true ∨ ∃ n, Treap.get opn k = some n ∧ (pre.all fun m => decide (n = cntAt m k)) = false := by
+      Treap.has s k = true ∨ ∃ n, Treap.get opn k = some n ∧ (pre.all fun m => decide (n = kcntAt m k)) = false := by
   unfold ruleT
   rw [foldl_mem_iff (fun (s : KSet) (k : Opt.TKey) => Treap.has s k = true)
     (fun acc (p : Opt.TKey × Nat) => ruleStepT pre p.1 p.2 acc)
-    (fun (p : Opt.TKey × Nat) k => p.1 = k ∧ (pre.all fun m => decide (p.2 = cntAt m k)) = false)
+    (fun (p : Opt.TKey × Nat) k => p.1 = k ∧ (pre.all fun m => decide (p.2 = kcntAt m k)) = false)
     (fun s p k => has_ruleStepT pre p.1 p.2 s k)]
   refine or_congr Iff.rfl ?_
   constructor
@@ -477,10 +477,10 @@ theorem has_ruleT (pre : List KCnt) (opn : KCnt) (s : KSet) (k : Opt.TKey) :
   · rintro ⟨n, hn, ha⟩
     exact ⟨(k, n), (Treap.mem_rap opn k n).2 hn, rfl, ha⟩
 
-theorem RU.rule {s : KSet} {u : Uns} {pre : List KCnt} {preC : List Cnt} {opn : KCnt} {c : Cnt}
-    (h : RU s u) (hc : RC opn c) (hp : Rel2 RC pre preC) : RU (ruleT pre opn s) (u.rule preC c) := by
+theorem KRU.rule {s : KSet} {u : Uns} {pre : List KCnt} {preC : List Cnt} {opn : KCnt} {c : Cnt}
+    (h : KRU s u) (hc : KRC opn c) (hp : KRel2 KRC pre preC) : KRU (ruleT pre opn s) (u.rule preC c) := by
   intro k
-  have hall : ∀ n, (pre.all fun m => decide (n = cntAt m k)) = (preC.all fun m => decide (m k = n)) := by
+  have hall : ∀ n, (pre.all fun m => decide (n = kcntAt m k)) = (preC.all fun m => decide (m k = n)) := by
     intro n
     induction hp with
     | nil => rfl
@@ -494,7 +494,7 @@ theorem RU.rule {s : KSet} {u : Uns} {pre : List KCnt} {preC : List Cnt} {opn : 
   refine or_congr Iff.rfl ?_
   have h1 := hc.1 k
   have h2 := hc.2 k
-  unfold cntAt at h1
+  unfold kcntAt at h1
   constructor
   · rintro ⟨hpos, ha⟩
     cases e : Treap.get opn k with
@@ -516,57 +516,57 @@ theorem RU.rule {s : KSet} {u : Uns} {pre : List KCnt} {preC : List Cnt} {opn : 
     rw [hn, ← hall n]
     exact ha
 
-theorem RO.empty : RO HoonMap.empty HoonMap.empty := fun p => by
+theorem KRO.empty : KRO HoonMap.empty HoonMap.empty := fun p => by
   rw [HoonMap.get_empty, HoonMap.get_empty]
   trivial
 
-theorem RO.put {out : KOut} {out' : TreapMap Hoon.mugF Cnt} (h : RO out out') (o : Nat) {m : KCnt} {c : Cnt}
-    (hc : RC m c) : RO (HoonMap.put out o m) (HoonMap.put out' o c) := fun p => by
+theorem KRO.put {out : KOut} {out' : TreapMap Hoon.mugF Cnt} (h : KRO out out') (o : Nat) {m : KCnt} {c : Cnt}
+    (hc : KRC m c) : KRO (HoonMap.put out o m) (HoonMap.put out' o c) := fun p => by
   rw [HoonMap.get_put, HoonMap.get_put]
   split
   · exact hc
   · exact h p
 
-theorem RO.pre {out : KOut} {out' : TreapMap Hoon.mugF Cnt} (h : RO out out') (p : Nat) :
-    RC (preOneT out p) ((HoonMap.get out' p).getD Cnt.empty) := by
+theorem KRO.pre {out : KOut} {out' : TreapMap Hoon.mugF Cnt} (h : KRO out out') (p : Nat) :
+    KRC (preOneT out p) ((HoonMap.get out' p).getD Cnt.empty) := by
   have hp := h p
   unfold preOneT
   cases e1 : HoonMap.get out p with
   | none =>
     cases e2 : HoonMap.get out' p with
-    | none => exact RC.empty
+    | none => exact KRC.empty
     | some c => rw [e1, e2] at hp; exact False.elim hp
   | some m =>
     cases e2 : HoonMap.get out' p with
     | none => rw [e1, e2] at hp; exact False.elim hp
     | some c => rw [e1, e2] at hp; exact hp
 
-theorem pre_rel {out : KOut} {out' : TreapMap Hoon.mugF Cnt} (h : RO out out') (rev : RevM) (o : Nat) :
-    Rel2 RC ((getJa rev o).map (preOneT out)) (trimPre rev out' o) := by
+theorem pre_rel {out : KOut} {out' : TreapMap Hoon.mugF Cnt} (h : KRO out out') (rev : RevM) (o : Nat) :
+    KRel2 KRC ((getJa rev o).map (preOneT out)) (trimPre rev out' o) := by
   unfold trimPre
   induction getJa rev o with
-  | nil => exact Rel2.nil
-  | cons p l ih => exact Rel2.cons (h.pre p) ih
+  | nil => exact KRel2.nil
+  | cons p l ih => exact KRel2.cons (h.pre p) ih
 
-theorem open_rel {out : KOut} {out' : TreapMap Hoon.mugF Cnt} (h : RO out out') (rev : RevM) (o : Nat) :
-    RC (openT ((getJa rev o).map (preOneT out))) (trimOpen rev out' o) := by
+theorem open_rel {out : KOut} {out' : TreapMap Hoon.mugF Cnt} (h : KRO out out') (rev : RevM) (o : Nat) :
+    KRC (openT ((getJa rev o).map (preOneT out))) (trimOpen rev out' o) := by
   unfold openT trimOpen
   rw [List.foldl_map]
-  have key : ∀ (l : List Nat) (a : KCnt) (c : Cnt), RC a c →
-      RC (l.foldl (fun acc p => joinT (preOneT out p) acc) a)
+  have key : ∀ (l : List Nat) (a : KCnt) (c : Cnt), KRC a c →
+      KRC (l.foldl (fun acc p => joinT (preOneT out p) acc) a)
         (l.foldl (fun acc p => acc.join ((HoonMap.get out' p).getD Cnt.empty)) c) := by
     intro l
     induction l with
     | nil => intro a c hac; exact hac
     | cons p l ih => intro a c hac; exact ih _ _ (hac.join (h.pre p))
-  exact key _ _ _ RC.empty
+  exact key _ _ _ KRC.empty
 
 /-- **The trap over a body against the model's walk of the body**, for any two walks of the rest that agree. -/
 theorem bodyK_rel {walk : KOut → KSet → Option KSet} {walk' : TreapMap Hoon.mugF Cnt → Uns → Option Uns}
-    (fin : Termin) (o : Nat) {out : KOut} {out' : TreapMap Hoon.mugF Cnt} (ho : RO out out')
-    (hw : ∀ out out' s u, RO out out' → RU s u → OptRel RU (walk out s) (walk' out' u)) :
-    ∀ (body : List Pole) (opn : KCnt) (c : Cnt) (s : KSet) (u : Uns), RC opn c → RU s u →
-      OptRel RU (bodyK walk fin o out body opn s)
+    (fin : Termin) (o : Nat) {out : KOut} {out' : TreapMap Hoon.mugF Cnt} (ho : KRO out out')
+    (hw : ∀ out out' s u, KRO out out' → KRU s u → OptRel KRU (walk out s) (walk' out' u)) :
+    ∀ (body : List Pole) (opn : KCnt) (c : Cnt) (s : KSet) (u : Uns), KRC opn c → KRU s u →
+      OptRel KRU (bodyK walk fin o out body opn s)
         (walk' (HoonMap.put out' o (trimBody body c u).1)
           (if finQuiet fin = true then (trimBody body c u).2 else (trimBody body c u).2.add (trimBody body c u).1))
   | [], opn, c, s, u, hc, hu => by
@@ -593,7 +593,7 @@ theorem bodyK_rel {walk : KOut → KSet → Option KSet} {walk' : TreapMap Hoon.
 
 /-- **The trap over `topo` against the model's walk.** -/
 theorem walkK_rel (bl : BlM) (rev : RevM) : ∀ (topo : List Nat) (out : KOut) (out' : TreapMap Hoon.mugF Cnt)
-    (s : KSet) (u : Uns), RO out out' → RU s u → OptRel RU (walkK bl rev topo out s) (trimWalk bl rev topo out' u)
+    (s : KSet) (u : Uns), KRO out out' → KRU s u → OptRel KRU (walkK bl rev topo out s) (trimWalk bl rev topo out' u)
   | [], _, _, s, u, _, hu => by
     simp only [walkK, trimWalk]
     exact hu
@@ -735,29 +735,29 @@ theorem stopTag_iff {n : Nat} (h : ¬ (n = Tag.spot ∨ n = Tag.mean)) :
     · exact Or.inl (Or.inl (Or.inl (Or.inr h2)))
     · exact Or.inl (Or.inl (Or.inr h3))
 
-theorem traceKey_hunk_p : traceKey (Pole.hdp Tag.hunk 0 (A 0)) = none := by decide
-theorem traceKey_hunk_e : traceKey (Pole.hde Tag.hunk 0 (A 0)) = none := by decide
+theorem trimHunk_p : traceKey (Pole.hdp Tag.hunk 0 (A 0)) = none := by decide
+theorem trimHunk_e : traceKey (Pole.hde Tag.hunk 0 (A 0)) = none := by decide
 
 /-- **The frame of an op is the model's step** on the op with the hints of the kept keys erased. -/
-theorem frameStep_brOp {E : Opt.TKey → Bool} {s od : KSet} (hE : ∀ k, E k = !dropT s od k) (op : Pole)
+theorem frameStep_brOp {E : Opt.TKey → Bool} {s od : KSet} (hE : ∀ k, E k = !trimDropT s od k) (op : Pole)
     (g : List (Option Opt.TKey)) : frameStep (frameT s od op) g = brOp g (eraseOp E op) := by
   cases e : traceKey op with
   | some p =>
     obtain ⟨b, k⟩ := p
-    cases hd : dropT s od k
+    cases hd : trimDropT s od k
     · have hk : E k = true := by rw [hE, hd]; rfl
       cases b
       · have e1 : eraseOp E op = Pole.hde Tag.hunk 0 (A 0) := by simp [eraseOp, e, hk]
         rw [e1]
         simp only [frameT, e, hd, Bool.false_eq_true, if_false]
         unfold brOp
-        rw [traceKey_hunk_e]
+        rw [trimHunk_e]
         rcases g with _ | ⟨_ | i, t⟩ <;> simp [frameStep, stopTag]
       · have e1 : eraseOp E op = Pole.hdp Tag.hunk 0 (A 0) := by simp [eraseOp, e, hk]
         rw [e1]
         simp only [frameT, e, hd, Bool.false_eq_true, if_false]
         unfold brOp
-        rw [traceKey_hunk_p]
+        rw [trimHunk_p]
         simp [frameStep, stopTag]
     · have hk : E k = false := by rw [hE, hd]; rfl
       cases b
@@ -807,7 +807,7 @@ theorem frameStep_brOp {E : Opt.TKey → Bool} {s od : KSet} (hE : ∀ k, E k = 
     | _ => rfl
 
 /-- **The trap over a body is the model's `brBody`** on the body with the hints of the kept keys erased. -/
-theorem framesT_eq {E : Opt.TKey → Bool} {s od : KSet} (hE : ∀ k, E k = !dropT s od k) :
+theorem framesT_eq {E : Opt.TKey → Bool} {s od : KSet} (hE : ∀ k, E k = !trimDropT s od k) :
     ∀ (body : List Pole) (g : List (Option Opt.TKey)), framesT s od body g = brBody g (body.map (eraseOp E))
   | [], g => rfl
   | op :: body, g => by
@@ -816,14 +816,14 @@ theorem framesT_eq {E : Opt.TKey → Bool} {s od : KSet} (hE : ∀ k, E k = !dro
     | none => rfl
     | some g' => exact framesT_eq hE body g'
 
-theorem RS.put {stk : KStk} {f : Stk} (h : RS stk f) (o : Nat) (e : List (Option Opt.TKey)) :
-    RS (HoonMap.put stk o e) (updA f o (some e)) := fun p => by
+theorem KRS.put {stk : KStk} {f : Stk} (h : KRS stk f) (o : Nat) (e : List (Option Opt.TKey)) :
+    KRS (HoonMap.put stk o e) (updA f o (some e)) := fun p => by
   rw [HoonMap.get_put]
   unfold updA
   rw [h p]
 
-theorem jumpsK_rel {walk : KStk → Bool} {walk' : Stk → Bool} (hw : ∀ stk f, RS stk f → walk stk = walk' f)
-    (e : List (Option Opt.TKey)) : ∀ (js : List Jmp) (stk : KStk) (f : Stk), RS stk f →
+theorem jumpsK_rel {walk : KStk → Bool} {walk' : Stk → Bool} (hw : ∀ stk f, KRS stk f → walk stk = walk' f)
+    (e : List (Option Opt.TKey)) : ∀ (js : List Jmp) (stk : KStk) (f : Stk), KRS stk f →
       jumpsK walk e js stk = ((brJmps e js f).map walk').getD false
   | [], stk, f, hs => by
     simp only [jumpsK, brJmps, Option.map_some, Option.getD_some]
@@ -840,8 +840,8 @@ theorem jumpsK_rel {walk : KStk → Bool} {walk' : Stk → Bool} (hw : ∀ stk f
 
 /-- **The trap `nested` against the model's check**, on blocks of the mold (`Opt.NoLti`: the Nock's `+get-jmps`
 answers `~` at `%lti`). -/
-theorem nestedK_rel {E : Opt.TKey → Bool} {s od : KSet} (hE : ∀ k, E k = !dropT s od k) (bl : BlM)
-    (hl : Opt.NoLti bl) : ∀ (topo : List Nat) (stk : KStk) (f : Stk), RS stk f →
+theorem nestedK_rel {E : Opt.TKey → Bool} {s od : KSet} (hE : ∀ k, E k = !trimDropT s od k) (bl : BlM)
+    (hl : Opt.NoLti bl) : ∀ (topo : List Nat) (stk : KStk) (f : Stk), KRS stk f →
       nestedK s od bl topo stk = brCheckGo E bl topo f
   | [], _, _, _ => by simp only [nestedK, brCheckGo]
   | o :: topo, stk, f, hs => by
@@ -888,18 +888,18 @@ theorem trimRunT_get (bl : BlM) (uns opened : KSet) (k : Nat) :
   cases hm : HoonMap.get bl k with
   | none =>
     have hk : k ∉ MapKeys.keys bl := by rw [MapKeys.mem_keys, hm]; simp
-    simp [hk, hm]
+    simp [hk]
   | some b =>
     have hk : k ∈ MapKeys.keys bl := by rw [MapKeys.mem_keys, hm]; rfl
     simp [hk]
 
-theorem dropT_kept {s od : KSet} {u : Uns} {ol : List Opt.TKey} (hu : RU s u)
-    (hod : ∀ k, Treap.has od k = decide (k ∈ ol)) (k : Opt.TKey) : keptOf u ol k = !dropT s od k := by
-  unfold keptOf dropT
+theorem dropT_kept {s od : KSet} {u : Uns} {ol : List Opt.TKey} (hu : KRU s u)
+    (hod : ∀ k, Treap.has od k = decide (k ∈ ol)) (k : Opt.TKey) : keptOf u ol k = !trimDropT s od k := by
+  unfold keptOf trimDropT
   rw [hu k, hod k]
   cases Treap.has s k <;> cases decide (k ∈ ol) <;> rfl
 
-theorem dropOpT_eq {s od : KSet} {u : Uns} {ol : List Opt.TKey} (hu : RU s u)
+theorem dropOpT_eq {s od : KSet} {u : Uns} {ol : List Opt.TKey} (hu : KRU s u)
     (hod : ∀ k, Treap.has od k = decide (k ∈ ol)) : dropOpT s od = trimDrop u ol := by
   funext op
   unfold dropOpT trimDrop
@@ -907,18 +907,18 @@ theorem dropOpT_eq {s od : KSet} {u : Uns} {ol : List Opt.TKey} (hu : RU s u)
   | none => rfl
   | some p =>
     obtain ⟨b, k⟩ := p
-    show dropT s od k = (!u k && decide (k ∈ ol))
-    unfold dropT
+    show trimDropT s od k = (!u k && decide (k ∈ ol))
+    unfold trimDropT
     rw [hu k, hod k]
 
-theorem trimRunT_eq {s od : KSet} {u : Uns} {ol : List Opt.TKey} (bl : BlM) (hu : RU s u)
+theorem trimRunT_eq {s od : KSet} {u : Uns} {ol : List Opt.TKey} (bl : BlM) (hu : KRU s u)
     (hod : ∀ k, Treap.has od k = decide (k ∈ ol)) : trimRunT bl s od = trimRun bl u ol := by
   unfold trimRunT trimRun trimBlobT
   rw [dropOpT_eq hu hod]
   rfl
 
-theorem map_rel {x : Option KSet} {y : Option Uns} (h : OptRel RU x y) (F : KSet → BlM) (G : Uns → BlM)
-    (hFG : ∀ s u, RU s u → F s = G u) : x.map F = y.map G := by
+theorem map_rel {x : Option KSet} {y : Option Uns} (h : OptRel KRU x y) (F : KSet → BlM) (G : Uns → BlM)
+    (hFG : ∀ s u, KRU s u → F s = G u) : x.map F = y.map G := by
   cases x with
   | none =>
     cases y with
@@ -935,7 +935,7 @@ theorem map_rel {x : Option KSet} {y : Option Uns} (h : OptRel RU x y) (F : KSet
 theorem trimGuardT_eq (b : BlM) (topo : List Nat) (rev : RevM) (h : Opt.NoLti b) :
     trimGuardT b topo rev = Opt.trimGuard b topo rev := by
   unfold trimGuardT trimGuard
-  refine map_rel (walkK_rel b rev topo HoonMap.empty HoonMap.empty Treap.empty (fun _ => false) RO.empty RU.empty)
+  refine map_rel (walkK_rel b rev topo HoonMap.empty HoonMap.empty Treap.empty (fun _ => false) KRO.empty KRU.empty)
     _ _ ?_
   intro s u hu
   have hod : ∀ k, Treap.has (openedT b) k = decide (k ∈ trimOpened b) := fun k =>
