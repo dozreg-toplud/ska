@@ -213,10 +213,10 @@ inductive RfLabel : Noun → Nat → Prop where
   | two (a b : Nat) : RfLabel (Noun.cell (Noun.atom a) (Noun.atom b)) (cat3 a (scotUd b))
 
 /-- The root registrations of the noun of `fore` (Hoon 1166 to 1168). -/
-inductive RfRoots (fc : Cape) (fd root : Noun) : Noun → Prop where
-  | no : hasByN root fd = some false → RfRoots fc fd root (A 0)
-  | part : hasByN root fd = some true → Ca.all fc = false → RfRoots fc fd root (A 0)
-  | yes {s : Noun} : hasByN root fd = some true → Ca.all fc = true → juGetF mugF fd root = some s → RfRoots fc fd root s
+inductive RfRoots (fc : Cape) (fd root : Noun) : Nat → Noun → Prop where
+  | no : hasByN root fd = some false → RfRoots fc fd root 5 (A 0)
+  | part : hasByN root fd = some true → Ca.all fc = false → RfRoots fc fd root 6 (A 0)
+  | yes {s : Noun} : hasByN root fd = some true → Ca.all fc = true → juGetF mugF fd root = some s → RfRoots fc fd root 7 s
 
 /-- The registrations of the battery of `fore` (Hoon 1171 to 1174). -/
 inductive RfBatts (fc : Cape) (fd batt : Noun) : Noun → Prop where
@@ -226,37 +226,37 @@ inductive RfBatts (fc : Cape) (fd batt : Noun) : Noun → Prop where
       juGetF mugF (Noun.cell h t) batt = some s → RfBatts fc fd batt s
 
 /-- The way of a registration whose label is sane (Hoon 1132 to 1195), `cl` the clue, `dad` its parent. -/
-inductive RfReg (reg : Regs) (label : Nat) (cl dad : Noun) (pc : Cape) (pd : Noun) : Bool × Regs → Prop where
-  | noDad : fastParent dad = none → RfReg reg label cl dad pc pd (false, reg)
-  | rootPart : fastParent dad = some none → Ca.all pc = false → RfReg reg label cl dad pc pd (false, reg)
-  | rootAtom {k : Nat} : fastParent dad = some none → Ca.all pc = true → pd = Noun.atom k → RfReg reg label cl dad pc pd (false, reg)
+inductive RfReg (reg : Regs) (label : Nat) (cl dad : Noun) (pc : Cape) (pd : Noun) : Nat → Bool × Regs → Prop where
+  | noDad : fastParent dad = none → RfReg reg label cl dad pc pd 2 (false, reg)
+  | rootPart : fastParent dad = some none → Ca.all pc = false → RfReg reg label cl dad pc pd 2 (false, reg)
+  | rootAtom {k : Nat} : fastParent dad = some none → Ca.all pc = true → pd = Noun.atom k → RfReg reg label cl dad pc pd 2 (false, reg)
   | rootHead {k : Nat} {t : Noun} : fastParent dad = some none → Ca.all pc = true → pd = Noun.cell (Noun.atom k) t →
-      RfReg reg label cl dad pc pd (false, reg)
+      RfReg reg label cl dad pc pd 2 (false, reg)
   | root {a b t : Noun} {g : Regs} : fastParent dad = some none → Ca.all pc = true → pd = Noun.cell (Noun.cell a b) t →
-      registerTemplateN (C (A label) (A 0)) (Sock.mk pc pd) cl reg = some g → RfReg reg label cl dad pc pd (false, g)
-  | low {ax : Nat} : fastParent dad = some (some ax) → ax ≤ 1 → RfReg reg label cl dad pc pd (false, reg)
-  | left {ax : Nat} : fastParent dad = some (some ax) → 1 < ax → cap ax ≠ 3 → RfReg reg label cl dad pc pd (false, reg)
+      registerTemplateN (C (A label) (A 0)) (Sock.mk pc pd) cl reg = some g → RfReg reg label cl dad pc pd 3 (false, g)
+  | low {ax : Nat} : fastParent dad = some (some ax) → ¬ 1 < ax → RfReg reg label cl dad pc pd 4 (false, reg)
+  | left {ax : Nat} : fastParent dad = some (some ax) → 1 < ax → cap ax ≠ 3 → RfReg reg label cl dad pc pd 4 (false, reg)
   | battAtom {ax k : Nat} {c : Cape} : fastParent dad = some (some ax) → 1 < ax → cap ax = 3 →
-      So.pullLoop pc pd 2 = Sock.mk c (Noun.atom k) → RfReg reg label cl dad pc pd (false, reg)
+      So.pullLoop pc pd 2 = Sock.mk c (Noun.atom k) → RfReg reg label cl dad pc pd 4 (false, reg)
   | battPart {ax : Nat} {c : Cape} {h t : Noun} : fastParent dad = some (some ax) → 1 < ax → cap ax = 3 →
-      So.pullLoop pc pd 2 = Sock.mk c (Noun.cell h t) → Ca.all c = false → RfReg reg label cl dad pc pd (false, reg)
-  | child {ax : Nat} {c fc : Cape} {h t fd s1 s2 u : Noun} {l : List Noun} {r : Bool × Regs} :
+      So.pullLoop pc pd 2 = Sock.mk c (Noun.cell h t) → Ca.all c = false → RfReg reg label cl dad pc pd 4 (false, reg)
+  | child {ax k : Nat} {c fc : Cape} {h t fd s1 s2 u : Noun} {l : List Noun} {r : Bool × Regs} :
       fastParent dad = some (some ax) → 1 < ax → cap ax = 3 →
       So.pullLoop pc pd 2 = Sock.mk c (Noun.cell h t) → Ca.all c = true → So.pullLoop pc pd ax = Sock.mk fc fd →
-      RfRoots fc fd reg.root s1 → RfBatts fc fd reg.batt s2 → setUniN s1 s2 = some u →
+      RfRoots fc fd reg.root k s1 → RfBatts fc fd reg.batt s2 → setUniN s1 s2 = some u →
       tapF u (A 0) = some (listNoun id l) → rfPastL label (Sock.mk fc fd) (Noun.cell h t) ax cl reg l = some r →
-      RfReg reg label cl dad pc pd r
+      RfReg reg label cl dad pc pd k r
 
 theorem rfRoots_of {fc : Cape} {fd s : Noun} {reg : Regs} (h : rfRootSet fc fd reg = some s) :
-    RfRoots fc fd reg.root s := by
+    ∃ k, RfRoots fc fd reg.root k s := by
   obtain ⟨t, h1, h⟩ := Option.bind_eq_some_iff.1 h
   cases t with
-  | false => cases h; exact .no h1
+  | false => cases h; exact ⟨_, .no h1⟩
   | true =>
     simp only [Bool.not_true, Bool.false_eq_true, if_false] at h
     split at h
-    · cases h; exact .part h1 (by rename_i hz; simpa using hz)
-    · exact .yes h1 (by rename_i hz; simpa using hz) h
+    · cases h; exact ⟨_, .part h1 (by rename_i hz; simpa using hz)⟩
+    · exact ⟨_, .yes h1 (by rename_i hz; simpa using hz) h⟩
 
 theorem rfBatts_of {fc : Cape} {fd s : Noun} {reg : Regs} (h : rfBattSet fc fd reg = some s) :
     RfBatts fc fd reg.batt s := by
@@ -280,20 +280,20 @@ theorem tapF_listNoun {a x : Noun} (h : tapF a (A 0) = some x) : ∃ l : List No
 theorem rfReg_of {label : Nat} {dh dt pd name rest : Noun} {pc cc : Cape} {reg : Regs} {r : Bool × Regs}
     (hc : Ca.all cc = true) (hl : labelOf name = some label) (hs : saneTas label = true)
     (h : registerFastN (Sock.mk cc (Noun.cell name (Noun.cell (Noun.cell dh dt) rest))) (Sock.mk pc pd) reg = some r) :
-    RfReg reg label (Noun.cell name (Noun.cell (Noun.cell dh dt) rest)) (Noun.cell dh dt) pc pd r := by
+    ∃ k, RfReg reg label (Noun.cell name (Noun.cell (Noun.cell dh dt) rest)) (Noun.cell dh dt) pc pd k r := by
   simp only [registerFastN, hc, hl, hs, Bool.not_true, Bool.false_eq_true, if_false] at h
   split at h
-  · cases h; exact .noDad ‹_›
+  · cases h; exact ⟨_, .noDad ‹_›⟩
   · rename_i hp
     split at h
-    · cases h; exact .rootPart hp (by rename_i hz; simpa using hz)
+    · cases h; exact ⟨_, .rootPart hp (by rename_i hz; simpa using hz)⟩
     · rename_i ha
       have ha : Ca.all pc = true := by simpa using ha
       rcases pd with k | ⟨k | ⟨a, b⟩, t⟩
-      · cases h; exact .rootAtom hp ha rfl
-      · cases h; exact .rootHead hp ha rfl
+      · cases h; exact ⟨_, .rootAtom hp ha rfl⟩
+      · cases h; exact ⟨_, .rootHead hp ha rfl⟩
       · obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.1 h
-        exact .root hp ha rfl hg
+        exact ⟨_, .root hp ha rfl hg⟩
   · rename_i ax hp
     by_cases h1 : 1 < ax
     · by_cases h3 : cap ax = 3
@@ -301,11 +301,11 @@ theorem rfReg_of {label : Nat} {dh dt pd name rest : Noun} {pc cc : Cape} {reg :
         obtain ⟨c, d, e⟩ := pullLoop_mk 2 pc pd
         rw [e] at h
         cases d with
-        | atom k => cases h; exact .battAtom hp h1 h3 e
+        | atom k => cases h; exact ⟨_, .battAtom hp h1 h3 e⟩
         | cell a b =>
           dsimp only at h
           split at h
-          · cases h; exact .battPart hp h1 h3 e (by rename_i hz; simpa using hz)
+          · cases h; exact ⟨_, .battPart hp h1 h3 e (by rename_i hz; simpa using hz)⟩
           · rename_i hb
             obtain ⟨fc, fd, ef⟩ := pullLoop_mk ax pc pd
             obtain ⟨past, hq, h⟩ := Option.bind_eq_some_iff.1 h
@@ -315,72 +315,81 @@ theorem rfReg_of {label : Nat} {dh dt pd name rest : Noun} {pc cc : Cape} {reg :
             obtain ⟨u, hu, ht⟩ := Option.bind_eq_some_iff.1 hq
             obtain ⟨l, rfl⟩ := tapF_listNoun ht
             rw [rfPastL_eq] at h
-            exact .child hp h1 h3 e (by simpa using hb) ef (rfRoots_of r1) (rfBatts_of r2) hu ht h
+            obtain ⟨k, hr⟩ := rfRoots_of r1
+            exact ⟨k, .child hp h1 h3 e (by simpa using hb) ef hr (rfBatts_of r2) hu ht h⟩
       · rw [if_pos (by simp [h3])] at h
-        cases h; exact .left hp h1 h3
+        cases h; exact ⟨_, .left hp h1 h3⟩
     · rw [if_pos (by simp [h1])] at h
-      cases h; exact .low hp (by omega)
+      cases h; exact ⟨_, .low hp h1⟩
 
-/-- **Which way a call of `+register-fast` went** (Hoon 1109 to 1195). -/
-inductive RfWay (reg : Regs) : Sock → Sock → Bool × Regs → Prop where
-  | clueVoid (p : Sock) : RfWay reg Sock.void p (false, reg)
-  | prodVoid (c : Cape) (d : Noun) : RfWay reg (Sock.mk c d) Sock.void (false, reg)
-  | cluePart {c pc : Cape} {d pd : Noun} : Ca.all c = false → RfWay reg (Sock.mk c d) (Sock.mk pc pd) (false, reg)
+/-- **Which way a call of `+register-fast` went** (Hoon 1109 to 1195); the number is the part of the proof
+that runs it (the variants `@w0` .. `@w7` of the entry). -/
+inductive RfWay (reg : Regs) : Nat → Sock → Sock → Bool × Regs → Prop where
+  | clueVoid (p : Sock) : RfWay reg 0 Sock.void p (false, reg)
+  | prodVoid (c : Cape) (d : Noun) : RfWay reg 0 (Sock.mk c d) Sock.void (false, reg)
+  | cluePart {c pc : Cape} {d pd : Noun} : Ca.all c = false → RfWay reg 0 (Sock.mk c d) (Sock.mk pc pd) (false, reg)
   | clueAtom {c pc : Cape} {k : Nat} {pd : Noun} : Ca.all c = true →
-      RfWay reg (Sock.mk c (Noun.atom k)) (Sock.mk pc pd) (false, reg)
+      RfWay reg 0 (Sock.mk c (Noun.atom k)) (Sock.mk pc pd) (false, reg)
   | clueShort {c pc : Cape} {n pd : Noun} {k : Nat} : Ca.all c = true →
-      RfWay reg (Sock.mk c (Noun.cell n (Noun.atom k))) (Sock.mk pc pd) (false, reg)
+      RfWay reg 0 (Sock.mk c (Noun.cell n (Noun.atom k))) (Sock.mk pc pd) (false, reg)
   | dadAtom {c pc : Cape} {n t pd : Noun} {k : Nat} : Ca.all c = true →
-      RfWay reg (Sock.mk c (Noun.cell n (Noun.cell (Noun.atom k) t))) (Sock.mk pc pd) (false, reg)
+      RfWay reg 0 (Sock.mk c (Noun.cell n (Noun.cell (Noun.atom k) t))) (Sock.mk pc pd) (false, reg)
   | nameHead {c pc : Cape} {x y z dh dt t pd : Noun} : Ca.all c = true →
-      RfWay reg (Sock.mk c (Noun.cell (Noun.cell (Noun.cell x y) z) (Noun.cell (Noun.cell dh dt) t))) (Sock.mk pc pd) (false, reg)
+      RfWay reg 0 (Sock.mk c (Noun.cell (Noun.cell (Noun.cell x y) z) (Noun.cell (Noun.cell dh dt) t))) (Sock.mk pc pd) (false, reg)
   | nameTail {c pc : Cape} {k : Nat} {y z dh dt t pd : Noun} : Ca.all c = true →
-      RfWay reg (Sock.mk c (Noun.cell (Noun.cell (Noun.atom k) (Noun.cell y z)) (Noun.cell (Noun.cell dh dt) t))) (Sock.mk pc pd) (false, reg)
+      RfWay reg 0 (Sock.mk c (Noun.cell (Noun.cell (Noun.atom k) (Noun.cell y z)) (Noun.cell (Noun.cell dh dt) t))) (Sock.mk pc pd) (false, reg)
   | insane {c pc : Cape} {n dh dt t pd : Noun} {label : Nat} : Ca.all c = true → RfLabel n label → saneTas label = false →
-      RfWay reg (Sock.mk c (Noun.cell n (Noun.cell (Noun.cell dh dt) t))) (Sock.mk pc pd) (false, reg)
-  | reg {c pc : Cape} {n dh dt t pd : Noun} {label : Nat} {r : Bool × Regs} : Ca.all c = true → RfLabel n label →
-      saneTas label = true → RfReg reg label (Noun.cell n (Noun.cell (Noun.cell dh dt) t)) (Noun.cell dh dt) pc pd r →
-      RfWay reg (Sock.mk c (Noun.cell n (Noun.cell (Noun.cell dh dt) t))) (Sock.mk pc pd) r
+      RfWay reg 1 (Sock.mk c (Noun.cell n (Noun.cell (Noun.cell dh dt) t))) (Sock.mk pc pd) (false, reg)
+  | reg {c pc : Cape} {n dh dt t pd : Noun} {label k : Nat} {r : Bool × Regs} : Ca.all c = true → RfLabel n label →
+      saneTas label = true → RfReg reg label (Noun.cell n (Noun.cell (Noun.cell dh dt) t)) (Noun.cell dh dt) pc pd k r →
+      RfWay reg k (Sock.mk c (Noun.cell n (Noun.cell (Noun.cell dh dt) t))) (Sock.mk pc pd) r
 
 theorem rfWay_of {clue prod : Sock} {reg : Regs} {r : Bool × Regs} (h : registerFastN clue prod reg = some r) :
-    RfWay reg clue prod r := by
+    ∃ k, RfWay reg k clue prod r := by
   rcases clue with _ | ⟨cc, cd⟩
-  · cases h; exact .clueVoid _
+  · cases h; exact ⟨_, .clueVoid _⟩
   rcases prod with _ | ⟨pc, pd⟩
-  · cases h; exact .prodVoid _ _
+  · cases h; exact ⟨_, .prodVoid _ _⟩
   cases hc : Ca.all cc with
-  | false => simp only [registerFastN, hc, Bool.not_false, if_true] at h; cases h; exact .cluePart hc
+  | false => simp only [registerFastN, hc, Bool.not_false, if_true] at h; cases h; exact ⟨_, .cluePart hc⟩
   | true =>
     rcases cd with k | ⟨n, k | ⟨k | ⟨dh, dt⟩, t⟩⟩
-    · simp only [registerFastN, hc, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h; exact .clueAtom hc
-    · simp only [registerFastN, hc, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h; exact .clueShort hc
-    · simp only [registerFastN, hc, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h; exact .dadAtom hc
+    · simp only [registerFastN, hc, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h; exact ⟨_, .clueAtom hc⟩
+    · simp only [registerFastN, hc, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h; exact ⟨_, .clueShort hc⟩
+    · simp only [registerFastN, hc, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h; exact ⟨_, .dadAtom hc⟩
     · have key : ∀ label, labelOf n = some label → RfLabel n label →
-          RfWay reg (Sock.mk cc (Noun.cell n (Noun.cell (Noun.cell dh dt) t))) (Sock.mk pc pd) r := by
+          ∃ k, RfWay reg k (Sock.mk cc (Noun.cell n (Noun.cell (Noun.cell dh dt) t))) (Sock.mk pc pd) r := by
         intro label hl hL
         cases hs : saneTas label with
         | false =>
           simp only [registerFastN, hc, hl, hs, Bool.not_true, Bool.not_false, Bool.false_eq_true, if_false, if_true] at h
-          cases h; exact .insane hc hL hs
-        | true => exact .reg hc hL hs (rfReg_of hc hl hs h)
+          cases h; exact ⟨_, .insane hc hL hs⟩
+        | true => obtain ⟨k, hr⟩ := rfReg_of hc hl hs h; exact ⟨k, .reg hc hL hs hr⟩
       rcases n with a | ⟨a | ⟨x, y⟩, b | ⟨y', z⟩⟩
       · exact key a rfl (.one a)
       · exact key _ rfl (.two a b)
-      · simp only [registerFastN, hc, labelOf, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h; exact .nameTail hc
-      · simp only [registerFastN, hc, labelOf, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h; exact .nameHead hc
-      · simp only [registerFastN, hc, labelOf, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h; exact .nameHead hc
+      · simp only [registerFastN, hc, labelOf, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h; exact ⟨_, .nameTail hc⟩
+      · simp only [registerFastN, hc, labelOf, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h; exact ⟨_, .nameHead hc⟩
+      · simp only [registerFastN, hc, labelOf, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h; exact ⟨_, .nameHead hc⟩
 
-/-- The cases of `RfWay` and of what it holds, one goal for each way. -/
+/-- The number is one of eight. -/
+theorem rfWay_split {clue prod : Sock} {reg : Regs} {k : Nat} {r : Bool × Regs} (h : RfWay reg k clue prod r) :
+    RfWay reg 0 clue prod r ∨ RfWay reg 1 clue prod r ∨ RfWay reg 2 clue prod r ∨ RfWay reg 3 clue prod r ∨
+    RfWay reg 4 clue prod r ∨ RfWay reg 5 clue prod r ∨ RfWay reg 6 clue prod r ∨ RfWay reg 7 clue prod r := by
+  have hk : k ≤ 7 := by
+    cases h
+    case reg hr => cases hr <;> first | decide | (cases ‹RfRoots _ _ _ _ _› <;> decide)
+    all_goals decide
+  rcases k with _ | _ | _ | _ | _ | _ | _ | _ | k <;> first | omega | simp [h]
+
+/-- The cases of `RfWay` at one number and of what it holds, one goal for each way. -/
 macro "rf_ways " h:ident : tactic => `(tactic|
-  (cases rfWay_of $h <;> clear $h
+  (cases $h:ident
    all_goals (try cases ‹RfLabel _ _›)
-   all_goals (try cases ‹RfReg _ _ _ _ _ _ _›)
-   all_goals (try cases ‹RfRoots _ _ _ _›)
+   all_goals (try cases ‹RfReg _ _ _ _ _ _ _ _›)
+   all_goals (try cases ‹RfRoots _ _ _ _ _›)
    all_goals (try cases ‹RfBatts _ _ _ _›)
    all_goals (try subst_vars)))
-
-example {clue prod : Sock} {reg : Regs} {r : Bool × Regs} (h : registerFastN clue prod reg = some r) : True := by
-  rf_ways h <;> trivial
 
 end Link
 end Formalization
