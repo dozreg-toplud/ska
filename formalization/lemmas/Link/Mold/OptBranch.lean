@@ -58,6 +58,33 @@ def rubG (bl : TreapMap Hoon.mugF Blob) (o : Nat) (b : Blob) (ch : Bool) (new : 
       if za = [] then if oa = [] then rubG2 bl o par body [] (.brz s ⟨za, zt⟩ ⟨oa, ot⟩) ch new zt ot else none else none
     | fin => some (ch, HoonMap.put new o ⟨par, body ++ [], fin⟩)
 
+/-- The gate at a two-way end, where it returns. -/
+theorem rub2_cases {bl : TreapMap Hoon.mugF Blob} {o : Nat} {par : List Nat} {body epi : List Pole} {fin : Termin}
+    {ch : Bool} {new : TreapMap Hoon.mugF Blob} {za oa : List (Option Nat)} {zt ot : Nat}
+    {r : Bool × TreapMap Hoon.mugF Blob}
+    (h : (if za = [] then if oa = [] then rubG2 bl o par body epi fin ch new zt ot else none else none) = some r) :
+    za = [] ∧ oa = [] ∧ ∃ nz, HoonMap.get bl zt = some nz ∧ ∃ no, HoonMap.get bl ot = some no ∧
+      ((nz = no ∧ r = (true, HoonMap.put new o ⟨par, body ++ epi, Termin.hop ⟨[], zt⟩⟩)) ∨
+       (nz ≠ no ∧ r = (ch, HoonMap.put new o ⟨par, body ++ [], fin⟩))) := by
+  by_cases h1 : za = []
+  · by_cases h2 : oa = []
+    · rw [if_pos h1, if_pos h2] at h
+      unfold rubG2 at h
+      cases hz : HoonMap.get bl zt with
+      | none => rw [hz] at h; cases h
+      | some nz =>
+        cases ho : HoonMap.get bl ot with
+        | none => rw [hz, ho] at h; cases h
+        | some no =>
+          rw [hz, ho] at h
+          dsimp only at h
+          refine ⟨h1, h2, nz, rfl, no, rfl, ?_⟩
+          by_cases h3 : nz = no
+          · rw [if_pos h3] at h; cases h; exact Or.inl ⟨h3, rfl⟩
+          · rw [if_neg h3] at h; cases h; exact Or.inr ⟨h3, rfl⟩
+    · rw [if_pos h1, if_neg h2] at h; cases h
+  · rw [if_neg h1] at h; cases h
+
 theorem rubG2_eq (bl : TreapMap Hoon.mugF Blob) (o : Nat) (par : List Nat) (body epi : List Pole) (fin : Termin) (ch : Bool)
     (new : TreapMap Hoon.mugF Blob) (za oa : List (Option Nat)) (zt ot : Nat) (hf : ∀ j, Termin.hop j ≠ fin) :
     (if za = [] then if oa = [] then rubG2 bl o par body epi fin ch new zt ot else none else none)

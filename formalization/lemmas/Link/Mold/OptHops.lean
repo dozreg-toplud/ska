@@ -99,6 +99,20 @@ def hopsStepG (fuel : Nat) (bl : TreapMap Hoon.mugF Blob) (rev : TreapMap Hoon.m
     | none => none
     | some b => hopChainG bl rev o new fuel o b [] saw
 
+/-- The gate where it returns. -/
+theorem hopsStepG_cases {fuel : Nat} {bl : TreapMap Hoon.mugF Blob} {rev : TreapMap Hoon.mugF (List Nat)} {o : Nat}
+    {new : TreapMap Hoon.mugF Blob} {saw : S} {r : TreapMap Hoon.mugF Blob × S}
+    (h : hopsStepG fuel bl rev o new saw = some r) :
+    (o ∈ HoonSet.toList saw ∧ r = (new, saw)) ∨
+    (¬ o ∈ HoonSet.toList saw ∧ ∃ b, HoonMap.get bl o = some b ∧ hopChainG bl rev o new fuel o b [] saw = some r) := by
+  unfold hopsStepG at h
+  by_cases hm : o ∈ HoonSet.toList saw
+  · rw [if_pos hm] at h; cases h; exact Or.inl ⟨hm, rfl⟩
+  · rw [if_neg hm] at h
+    cases hb : HoonMap.get bl o with
+    | none => rw [hb] at h; cases h
+    | some b => rw [hb] at h; exact Or.inr ⟨hm, b, rfl, h⟩
+
 theorem hopsStepG_eq (fuel : Nat) (bl : TreapMap Hoon.mugF Blob) (rev : TreapMap Hoon.mugF (List Nat))
     (acc : TreapMap Hoon.mugF Blob × S) (o : Nat) : hopsStepT fuel bl rev acc o = hopsStepG fuel bl rev o acc.1 acc.2 := by
   unfold hopsStepT hopsStepG

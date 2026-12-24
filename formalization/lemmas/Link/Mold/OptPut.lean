@@ -40,9 +40,29 @@ theorem poles_lob (s : Nat) : C (C (A 6451052) (A s)) (A 0) = listNoun Pole.toNo
 /-- The second list of `+weld` in `+remove-useless-branching`. -/
 macro "weld_poles" : tactic => `(tactic| first | exact poles_nil | exact poles_equ _ _ | exact poles_lob _ | with_reducible rfl)
 
+/-- The terminators whose edges stand opened (the arguments as `~` or as an encoded list). -/
+theorem fin_hop0 (t : Nat) : C (A 7368552) (C (A 0) (A t)) = (Termin.hop ⟨[], t⟩).toNoun := rfl
+theorem fin_clq2 (s z o : Nat) (a b : List (Option Nat)) :
+    C (A 7433315) (C (A s) (C (C (listNoun (unitNoun A) a) (A z)) (C (listNoun (unitNoun A) b) (A o))))
+      = (Termin.clq s ⟨a, z⟩ ⟨b, o⟩).toNoun := rfl
+theorem fin_eqq2 (l r z o : Nat) (a b : List (Option Nat)) :
+    C (A Tag.eqq) (C (A l) (C (A r) (C (C (listNoun (unitNoun A) a) (A z)) (C (listNoun (unitNoun A) b) (A o)))))
+      = (Termin.eqq l r ⟨a, z⟩ ⟨b, o⟩).toNoun := rfl
+theorem fin_brn2 (s z o : Nat) (a b : List (Option Nat)) :
+    C (A Tag.brn) (C (A s) (C (C (listNoun (unitNoun A) a) (A z)) (C (listNoun (unitNoun A) b) (A o))))
+      = (Termin.brn s ⟨a, z⟩ ⟨b, o⟩).toNoun := rfl
+theorem fin_brz2 (s z o : Nat) (a b : List (Option Nat)) :
+    C (A Tag.brz) (C (A s) (C (C (listNoun (unitNoun A) a) (A z)) (C (listNoun (unitNoun A) b) (A o))))
+      = (Termin.brz s ⟨a, z⟩ ⟨b, o⟩).toNoun := rfl
+
 /-- The terminator of an opened noun. -/
 macro "blob_fin" : tactic => `(tactic| first
   | with_reducible rfl
+  | exact fin_hop0 _
+  | exact fin_clq2 _ _ _ _ _
+  | exact fin_eqq2 _ _ _ _ _ _
+  | exact fin_brn2 _ _ _ _ _
+  | exact fin_brz2 _ _ _ _ _
   | exact (Termin.toNoun_hop _).symm
   | exact (Termin.toNoun_clq _ _ _).symm
   | exact (Termin.toNoun_eqq _ _ _ _).symm
