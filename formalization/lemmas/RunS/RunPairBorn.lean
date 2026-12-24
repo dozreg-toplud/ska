@@ -59,6 +59,7 @@ theorem pair_tailB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Gen
     (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned)
       (nexFol.laz.ents ++ lazP.ents) nexFol.th.there
       (flattenNeed nexFol.laz.sure.ned ++ flattenNeed lazP.sure.ned))
+    (hNJf : NoJmp s5 nexFol.th.there)
     (hK1 : s1.g.bo ≤ sK.g.bo) (hK5 : sK.g.bo ≤ s5.g.bo) (hKr : s1.g.re ≤ sK.g.re)
     (hFe : ∀ q ∈ entries (A 0) nexFol.laz whole, q.o < sK.g.bo)
     (hFp : ∀ q ∈ entries (A 0) nexFol.laz whole, ∀ p, HoonMap.get s5.sofp q.o = some p → p.o < sK.g.bo)
@@ -189,7 +190,9 @@ theorem pair_tailB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Gen
         omega)
       (fun r hr => ⟨(rFol r hr).2, fun hm => dPF r hm hr⟩)
       b56 r56 PP.entL (PP.softWas hG5) (fun r hr => (PP.regs r hr).1)
-      (fun F _ => (hT.s _ _ _ [] _).2)
+      (fun F _ => Total.EntFar.of_noJmp PP.ok.sofp
+        (PP.th_nojmp (PP.th_new.elim (fun h => NoJmp.of_ge PQ.ok h) (fun h => by rw [h]; exact hNJf))).blk
+        PP.th_soft _)
   refine ⟨VT, hpre.same L.soft hp6, ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
@@ -467,6 +470,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned)
       (nexFol.laz.ents ++ lazP.ents) nexFol.th.there
       (flattenNeed nexFol.laz.sure.ned ++ flattenNeed lazP.sure.ned))
+    (hNJf : NoJmp s5 nexFol.th.there)
     (hK1 : s1.g.bo ≤ sK.g.bo) (hK5 : sK.g.bo ≤ s5.g.bo) (hKr : s1.g.re ≤ sK.g.re)
     (hFe : ∀ q ∈ entries (A 0) nexFol.laz whole, q.o < sK.g.bo)
     (hFp : ∀ q ∈ entries (A 0) nexFol.laz whole, ∀ p, HoonMap.get s5.sofp q.o = some p → p.o < sK.g.bo)
@@ -489,7 +493,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           | some (Tone.zero vp) =>
               KS (gul := gul) w s5 (CGoalL.next lazP nexFol.th) vp fP ((nexFol.laz, subj, fc) :: rs)
           | x => x)) :=
-  (pair_tailB_core (gul := gul) env code (pre := pre) hpre (E := E) hE rp p hp region (s1 := s1) (sK := sK) (s5 := s5) (s6 := s6) (s7 := s7) (lazG := lazG) (thG := thG) (lazP := lazP) (nexFol := nexFol) PQ hQ hK1 hK5 hKr hFe hFp NP hPF gQ hride hp5 (nexSub := nexSub) h6 (nex := nex) h7 hPl hPN).2
+  (pair_tailB_core (gul := gul) env code (pre := pre) hpre (E := E) hE rp p hp region (s1 := s1) (sK := sK) (s5 := s5) (s6 := s6) (s7 := s7) (lazG := lazG) (thG := thG) (lazP := lazP) (nexFol := nexFol) PQ hQ hNJf hK1 hK5 hKr hFe hFp NP hPF gQ hride hp5 (nexSub := nexSub) h6 (nex := nex) h7 hPl hPN).2
 
 /-- **The view of the tail, with no guard**: from the base of the operand's rider form `hQ`, which may be a state with `re-gen` set back (there `StOK` and `GoalN` are false and the field `vw` of the law says nothing).  The one premise is `PQ.softWas`, the only place where the goal of the base is read. -/
 theorem pair_tailB_vw (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
@@ -501,6 +505,7 @@ theorem pair_tailB_vw (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned)
       (nexFol.laz.ents ++ lazP.ents) nexFol.th.there
       (flattenNeed nexFol.laz.sure.ned ++ flattenNeed lazP.sure.ned))
+    (hNJf : NoJmp s5 nexFol.th.there)
     (hK1 : s1.g.bo ≤ sK.g.bo) (hK5 : sK.g.bo ≤ s5.g.bo) (hKr : s1.g.re ≤ sK.g.re)
     (hFe : ∀ q ∈ entries (A 0) nexFol.laz whole, q.o < sK.g.bo)
     (hFp : ∀ q ∈ entries (A 0) nexFol.laz whole, ∀ p, HoonMap.get s5.sofp q.o = some p → p.o < sK.g.bo)
@@ -514,6 +519,6 @@ theorem pair_tailB_vw (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     (hPN : FamG s1 lazG → GFree s5 lazP ∧ PendFam s5 lazP) :
     (∀ l, l < s1.g.bo → (HoonMap.get s5.sofp l).isSome = true → (HoonMap.get s1.sofp l).isSome = true) →
       Total.VwTodo → Total.VwN s1 s7 lazG thG nex :=
-  (pair_tailB_core (gul := gul) env code (pre := pre) hpre (E := E) hE rp p hp region (s1 := s1) (sK := sK) (s5 := s5) (s6 := s6) (s7 := s7) (lazG := lazG) (thG := thG) (lazP := lazP) (nexFol := nexFol) PQ hQ hK1 hK5 hKr hFe hFp NP hPF gQ hride hp5 (nexSub := nexSub) h6 (nex := nex) h7 hPl hPN).1
+  (pair_tailB_core (gul := gul) env code (pre := pre) hpre (E := E) hE rp p hp region (s1 := s1) (sK := sK) (s5 := s5) (s6 := s6) (s7 := s7) (lazG := lazG) (thG := thG) (lazP := lazP) (nexFol := nexFol) PQ hQ hNJf hK1 hK5 hKr hFe hFp NP hPF gQ hride hp5 (nexSub := nexSub) h6 (nex := nex) h7 hPl hPN).1
 
 end Formalization.SkaModel.RunSpec
