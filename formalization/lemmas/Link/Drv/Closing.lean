@@ -250,11 +250,12 @@ theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : B1Ctx T S rk c0 U b) (
     (HLeafHit : ∀ c k s, Drv.get (co c).nary k = some s → NLeaf c k s.need c)
     (HLeafMiss : ∀ k, AskReach T S b k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
-    (IH : ∀ k, k ∈ asksOf T (S x) → ∀ c, PB T S c0 U k (co c) →
+    {J : κ → Prop}
+    (IH : ∀ k, k ∈ asksOf T (S x) → ∀ c, J c → PB T S c0 U k (co c) →
       ∃ c', NScc c k c' ∧ ∃ D, Dem T S (co c) (S k) D ∧ Reads (co c') D)
     {V : Drv.Cache} (hVU : CacheLe [] V U) (hVA : ∀ k s, Drv.get V.nary k = some s → k ∈ asksOf T (S x))
     (σ : Type) (g : σ) (k : Bell) (nd : NeedOrd) (c1 : κ) (hP1 : PX co T S c0 U x c1)
-    (hnd : needN V k = some nd) :
+    (hJ1 : J c1) (hnd : needN V k = some nd) :
     ArmGrowK (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
       (fun C (s : σ) => (needN C k).map fun v => (v, s)) g c1 (nd, g)
       (fun c' => NLeaf c1 k nd c' ∧ ∀ a ∈ (S x).1, Drv.get (co c').sure a = Drv.get (co c1).sure a) := by
@@ -279,7 +280,7 @@ theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : B1Ctx T S rk c0 U b) (
     have hsb : SameBut (S x).1 (viewX co S x c1) (co c1) :=
       ⟨fun _ => rfl, fun a ha => (stripS_sure_out ha).symm⟩
     have hpk := pb_ask hS hr hP1.1 hP1.2 hsb hkA
-    obtain ⟨c1', hN, D, hD, hRd⟩ := IH k hkA c1 hpk
+    obtain ⟨c1', hN, D, hD, hRd⟩ := IH k hkA c1 hJ1 hpk
     have hs' : SameBut (S x).1 D (viewX co S x c1') :=
       ⟨fun a => (hRd a).1, fun a ha => by
         show Drv.get (stripS (co c1') (S x).1).sure a = _
@@ -314,33 +315,36 @@ theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : B1Ctx T S rk c0 U b) (
     rw [hc1']
     exact congrArg some hndV
 
-/-- **THE CLOSING INDUCTION.**  For every class that the root reaches, from every cache with `PB`: the Nock of
+/-- **THE CLOSING INDUCTION.**  For every class that the root reaches, from every cache with `PB` and `J` (a
+binder: what the Nock's side needs of a cache at the entry of a class and that the model does not read; it is
+handed to `HBody` for the entry cache, and asked of the leaf's caller for the cache of an ask): the Nock of
 `+compile-scc-in` returns, and what the model reads of its cache is the end of a derivation `Dem` from the cache
 at the entry. -/
-theorem closing {rk : Bell → Nat} {b : Bell} (hC : B1Ctx T S rk c0 U b)
+theorem closing {rk : Bell → Nat} {b : Bell} (hC : B1Ctx T S rk c0 U b) {J : κ → Prop}
     {NScc : κ → Bell → κ → Prop} {NLeaf : κ → Bell → NeedOrd → κ → Prop}
     (HHit : ∀ x, AskReach T S b x → ∀ c, ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true →
       NScc c x c)
     (HLeafHit : ∀ c k s, Drv.get (co c).nary k = some s → NLeaf c k s.need c)
     (HLeafMiss : ∀ k, AskReach T S b k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
-    (HBody : ∀ x, AskReach T S b x → ∀ c, PX co T S c0 U x c →
+    (HBody : ∀ x, AskReach T S b x → ∀ c, PX co T S c0 U x c → J c →
       (∀ a ∈ (S x).1, Drv.get (co c).sure a = Option.none) →
       ∀ (V : Drv.Cache) (fuel : Nat) (r : Drv.Tbl (Straight TM) × Drv.Tbl NeedOrd),
         sccE T fuel (S x).1 (S x).2 V = some r → CacheLe [] V U →
         (∀ k s, Drv.get V.nary k = some s → k ∈ asksOf T (S x)) →
         (∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) →
-        (∀ (σ : Type) (g : σ) (k : Bell) (nd : NeedOrd) (c1 : κ), PX co T S c0 U x c1 → needN V k = some nd →
+        (∀ (σ : Type) (g : σ) (k : Bell) (nd : NeedOrd) (c1 : κ), PX co T S c0 U x c1 → J c1 →
+          needN V k = some nd →
           ArmGrowK (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
             (fun C (s : σ) => (needN C k).map fun v => (v, s)) g c1 (nd, g)
             (fun c' => NLeaf c1 k nd c' ∧ ∀ a ∈ (S x).1, Drv.get (co c').sure a = Drv.get (co c1).sure a)) →
         ArmGrowK (RX co T S x) (PX co T S c0 U x) (viewX co S x) (BX co S x)
           (fun C (_ : Unit) => sccE T fuel (S x).1 (S x).2 C) () c r
           (fun c' => ∃ c'', NScc c x c'' ∧ Reads (co c'') (classEnd (viewX co S x c') r))) :
-    ∀ (n : Nat) (x : Bell), rk x < n → AskReach T S b x → ∀ c, PB T S c0 U x (co c) →
+    ∀ (n : Nat) (x : Bell), rk x < n → AskReach T S b x → ∀ c, J c → PB T S c0 U x (co c) →
       ∃ c', NScc c x c' ∧ ∃ D, Dem T S (co c) (S x) D ∧ Reads (co c') D
-  | 0, _, h, _, _, _ => absurd h (Nat.not_lt_zero _)
-  | n + 1, x, hn, hx, c, hpb => by
+  | 0, _, h, _, _, _, _ => absurd h (Nat.not_lt_zero _)
+  | n + 1, x, hn, hx, c, hJc, hpb => by
     have hS := hC.cls
     have hr := hC.rank
     by_cases hall : ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true
@@ -360,17 +364,18 @@ theorem closing {rk : Bell → Nat} {b : Bell} (hC : B1Ctx T S rk c0 U b)
           rw [hout x (hS.self x)] at this
           cases this
       obtain ⟨fuel, V, r, hsc, hVU, hVA, hVS, -, -⟩ := class_drive hS hC.inv hUx hc0x
-      have IH : ∀ k, k ∈ asksOf T (S x) → ∀ c, PB T S c0 U k (co c) →
-          ∃ c', NScc c k c' ∧ ∃ D, Dem T S (co c) (S k) D ∧ Reads (co c') D := fun k hk c1 hp1 =>
+      have IH : ∀ k, k ∈ asksOf T (S x) → ∀ c, J c → PB T S c0 U k (co c) →
+          ∃ c', NScc c k c' ∧ ∃ D, Dem T S (co c) (S k) D ∧ Reads (co c') D := fun k hk c1 hJ1 hp1 =>
         closing hC HHit HLeafHit HLeafMiss HBody n k (by have := hr.down x k hk; omega)
-          (hx.trans (AskReach.step hk (AskReach.refl k))) c1 hp1
+          (hx.trans (AskReach.step hk (AskReach.refl k))) c1 hJ1 hp1
       have hcs : ∀ a ∈ (S x).1, Drv.get (co c).sure a = Option.none := fun a ha => by
         have h := stripS_sure_in (C := co c) (X := (S x).1) ha
         have e : stripS (co c) (S x).1 = co c := hfe
         rw [e] at h
         exact h
-      have hbody := HBody x hx c hPx hcs V fuel r hsc hVU hVA hVS
-        (fun σ g k nd c1 hP1 hnd => leaf_level hC hx HLeafHit HLeafMiss IH hVU hVA σ g k nd c1 hP1 hnd)
+      have hbody := HBody x hx c hPx hJc hcs V fuel r hsc hVU hVA hVS
+        (fun σ g k nd c1 hP1 hJ1 hnd =>
+          leaf_level hC hx HLeafHit HLeafMiss IH hVU hVA σ g k nd c1 hP1 hJ1 hnd)
       obtain ⟨c', -, ⟨c'', hN, hRd⟩, hDem⟩ := dem_of_class (f := viewX co S x) (so := S x)
         (by rw [hfe]; exact hmiss) (fun c' hP' => hP'.2) hbody
       rw [hfe] at hDem

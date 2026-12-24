@@ -146,19 +146,19 @@ theorem ifx_end {lib : Lib} {fin lsN jhN outC : Noun} {sc : FinMap Bell Unit}
 and the equations of the passes. -/
 theorem bodyOne_alone {lib : Lib} {fin lsN jhN outC fcc callsN : Noun} {D : Noun → Prop} {sc : FinMap Bell Unit}
     (hsc : Treap.get sccs0 x = some sc) (hmem : x ∈ tapKeys sc) (hS1 : (S x).1 = tapKeys sc)
-    (hal : Drv.alone T (S x).1 = true) (N : KX sccs0 → ClassN)
+    (hal : Drv.alone T (S x).1 = true) (N : KX sccs0 → ClassN) {J : KX sccs0 → Prop}
     (halone : ∀ c : KX sccs0, PX (coX sccs0) T S c0 U x c →
       nock (C fin (C (C (FinMap.setNoun sc) (C lsN (C jhN (Frame.cacheNoun c.1)))) outC)) fin =
         (rollB ((N c).fin false) (S x).1 (C (A 0) (Frame.cacheNoun c.1))).bind (N c).finK)
     (hfinK : ∀ (c : KX sccs0) (m : FinMap Bell (Straight TM)) (c' : CacheX), ∃ n' : FinMap Bell (Straight TM),
       (∀ a, Treap.get n' a = (Treap.get m a).or (Treap.get c'.nary a)) ∧
       (N c).finK (C (mapN m) (Frame.cacheNoun c')) = some (C (mapN m) (Frame.cacheNoun { c' with nary := n' })))
-    (hF : ∀ c : KX sccs0, PX (coX sccs0) T S c0 U x c →
+    (hF : ∀ c : KX sccs0, PX (coX sccs0) T S c0 U x c → J c →
       (∀ a ∈ (S x).1, Drv.get (coX sccs0 c).sure a = Option.none) →
       ∀ V : Drv.Cache, CacheLe [] V U → (∀ k s, Drv.get V.nary k = some s → k ∈ asksOf T (S x)) →
       (∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) →
       (∀ (σ : Type) (g : σ) (k : Bell) (nd : NeedOrd) (c1 : KX sccs0), PX (coX sccs0) T S c0 U x c1 →
-        needN V k = some nd →
+        J c1 → needN V k = some nd →
         ArmGrowK (RX (coX sccs0) T S x) (PX (coX sccs0) T S c0 U x) (viewX (coX sccs0) S x) (BX (coX sccs0) S x)
           (fun C (s : σ) => (needN C k).map fun v => (v, s)) g c1 (nd, g)
           (fun c' => NLeafX (StepQ T S n) lib fcc D callsN outC lsN jhN sccs0 c1 k nd c' ∧
@@ -171,15 +171,15 @@ theorem bodyOne_alone {lib : Lib} {fin lsN jhN outC fcc callsN : Noun} {D : Noun
           (fun C y => finalOneE T (S x).1 false C y b) y c1 y'
           (IFX T S n sccs0 (N c) (nock (C fin (C (C (FinMap.setNoun sc) (C lsN (C jhN (Frame.cacheNoun c.1))))
             outC)) fin) x c false (p ++ [b]) y')) :
-    BodyOne (coX sccs0) T S c0 U x (NSccX (StepQ T S n) lib fin lsN jhN outC sccs0)
+    BodyOne (coX sccs0) T S c0 U x J (NSccX (StepQ T S n) lib fin lsN jhN outC sccs0)
       (NLeafX (StepQ T S n) lib fcc D callsN outC lsN jhN sccs0) := by
-  intro c hPc hsure V fuel r hr hVU hVn hVs hleaf
+  intro c hPc hJc hsure V fuel r hr hVU hVn hVs hleaf
   exact armGrowK_alone (growLaws_X (coX sccs0) T S x) (fun b hb => hb) V fuel hal
     (IFX T S n sccs0 (N c) (nock (C fin (C (C (FinMap.setNoun sc) (C lsN (C jhN (Frame.cacheNoun c.1)))) outC))
       fin) x c false)
     (fun r c' => ∃ c'', NSccX (StepQ T S n) lib fin lsN jhN outC sccs0 c x c'' ∧
       Reads (coX sccs0 c'') (classEnd (viewX (coX sccs0) S x c') r))
-    (hF c hPc hsure V hVU hVn hVs hleaf)
+    (hF c hPc hJc hsure V hVU hVn hVs hleaf)
     (fun y c1 _ hI => ifx_end hsc hmem hS1 (hfinK c) hPc.2 (keep := false) (fun b => Iff.rfl) y c1 hI)
     r c hr hPc (ifx_start (halone c hPc) hsure)
 
