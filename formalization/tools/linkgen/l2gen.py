@@ -1738,6 +1738,10 @@ def main():
                     + ['  | (' + old[0]] + ['     ' + l for l in old[1:-1]] + ['     ' + old[-1] + '))'])
         kontuse = []
         for di_, (cj, hn, lines_, ds, nargs) in enumerate(done):
+            # (run eleven) the marks `/*HK<*/` .. `/*HK>*/` around the block of a callee's `hk_NAME` premise: `hkfit=True` of THIS
+            # entry closes that premise by evaluation (`den_fit!`); else the marks go and the text is the old one
+            if isinstance(nargs, str) and '/*HK<*/' in nargs:
+                nargs = re.sub(r'/\*HK<\*/.*?/\*HK>\*/', '(by den_fit!)', nargs) if sp.get('hkfit') else nargs.replace('/*HK<*/', '').replace('/*HK>*/', '')
             if cj not in callees: continue
             # a statement of the file that this arm must not use (`skip` of its entry: the other statement of a row)
             if owner[di_] in sp.get('skip', []): continue
@@ -2040,7 +2044,7 @@ def main():
             # `_` per binder (with one per variable the step did not elaborate, and the caller stopped silently at the
             # call of the trap); the nouns `x_` are one per variable, fixed or not
             use = '%s lib %s %s %s %s (by den_door) (by first | rfl | assumption) (by assumption) %s' % (
-                thm, ' '.join('_' for _ in range(nlive)), ' '.join(('(by den_fit!)' if sp.get('hkfit') and re.match(r'\(hk_', h_) else '(by first | assumption | (simp [nock_exec, *]; done)%s)' % (' | (%s)' % sp['disch'] if sp.get('disch') else '')) for h_ in hy),
+                thm, ' '.join('_' for _ in range(nlive)), ' '.join((lambda b_: '/*HK<*/' + b_ + '/*HK>*/' if re.match(r'\(hk_', h_) else b_)('(by first | assumption | (simp [nock_exec, *]; done)%s)' % (' | (%s)' % sp['disch'] if sp.get('disch') else '')) for h_ in hy),
                 '_ _ _ _' if sf3 else '_ _', ' '.join('_' for _ in args), ' '.join('(by first | rfl | (simp [%s]; done))' % ', '.join(encs + ['genNoun_fold', 'blob_fold']) for _ in args))
             if rm: use = use.replace('(by den_door) (by first | rfl | assumption) ', '(by den_door) ', 1).replace('genNoun_fold, blob_fold', 'rmNoun_fold')
             done.append((j, thm, [], 'door', use))
