@@ -1,4 +1,5 @@
 import lemmas.Link.MoldsGen
+import lemmas.Link.L2Fold
 import lemmas.Link.Lib.All
 import lemmas.Link.Lib.Rep
 import lemmas.Link.Mold.IntBy
@@ -199,6 +200,132 @@ theorem repSect_l2 (lib : Lib) (yes : Bool) {rid : Nat} {made : TM (Nat × List 
   unfold sectAccNoun
   rw [hs]
   exact h
+
+/-- **`+jab:by` at the lens `|=(blob +<(par tar.args))`** (Hoon 6035): the lens' Nock and as much of its context as it
+reads are written out, so that the rewrite fixes the parameters. -/
+theorem jabSectPar_l2 (lib : Lib) (m : TM Blob) (k : Nat) (v : Blob) (par : List Nat) (fs y n rest gul : Noun) (tr : Trace)
+    (h : HoonMap.get m k = some v) :
+    minkR lib gul tr (C by.jab.battery (C (C (A k) (C (C (A 10) (C (C (A 2) (C (A 0) (A 59))) (C (A 0) (A 6))))
+        (C fs (C (C y (C n (listNoun A par))) rest)))) (C by.battery (C (HoonMap.toNoun Blob.toNoun m) layer2)))) by.jab.battery
+      = some (Tone.zero (HoonMap.toNoun Blob.toNoun (HoonMap.put m k { v with par := par }))) :=
+  jabBlockPar_l2 lib m k v par _ fs _ gul tr h fun i gul tr => by
+    cases i; refine minkR_of_nock lib gul tr ?_; simp [nock_exec, Blob.toNoun]
+
+/-- **`+jab:by` at `lens-hop`** (Hoon 6036), as `jabSectPar_l2`. -/
+theorem jabSectHop_l2 (lib : Lib) (m : TM Blob) (k : Nat) (v v' : Blob) (args : List (Option Nat)) (fs fo rest gul : Noun)
+    (tr : Trace) (h : HoonMap.get m k = some v) (hf : lensHop args v = some v') :
+    minkR lib gul tr (C by.jab.battery (C (C (A k) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 7368552)) (C (A 0) (A 54))))
+          (C (C (A 10) (C (C (A 30) (C (A 0) (A 30))) (C (A 0) (A 6)))) (C (A 0) (A 0)))))
+        (C fs (C fo (C (listNoun (unitNoun A) args) rest))))) (C by.battery (C (HoonMap.toNoun Blob.toNoun m) layer2)))) by.jab.battery
+      = some (Tone.zero (HoonMap.toNoun Blob.toNoun (HoonMap.put m k v'))) :=
+  jabBlockHop_l2 lib m k v v' args _ fs _ gul tr h hf fun i i2 hi gul tr => by
+    obtain ⟨t, ht, rfl⟩ := lensHop_some hi
+    obtain ⟨ip, ib, ifn⟩ := i
+    subst ht
+    refine minkR_of_nock lib gul tr ?_
+    simp [nock_exec, Blob.toNoun, Termin.toNoun, Jmp.toNoun, Tag.hop]
+
+theorem foldSect_drop {rid : Nat} {yes : Bool} {made : TM (Nat × List Nat)} : ∀ (l : List Nat) {acc acc' : SectAcc TM}
+    {g g' : Gen TM}, (l.foldlM (sectStep rid yes made) acc : CM TM _) g = some (acc', g') → g'.drop = g.drop
+  | [], _, _, _, _, h => by cases h; rfl
+  | k :: l, acc, acc', g, g', h => by
+    rw [List.foldlM_cons] at h
+    change (sectStep rid yes made acc k g).bind (fun r => (l.foldlM (sectStep rid yes made) r.1 : CM TM _) r.2) = _ at h
+    obtain ⟨r, hr, h⟩ := Option.bind_eq_some_iff.1 h
+    exact (foldSect_drop l h).trans (sectStep_drop (s := (acc, g)) hr)
+
+theorem cm_bind {α β : Type} {m : CM TM α} {f : α → CM TM β} {g : Gen TM} {r : β × Gen TM} (h : (m >>= f) g = some r) :
+    ∃ p, m g = some p ∧ f p.1 p.2 = some r := Option.bind_eq_some_iff.1 h
+
+/-- **The model of `+sect` opened** where the mode is `%run` and it returns: the calls in the order of the Hoon, each
+value that the run reads written at its constructor. -/
+theorem sect_open {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0e o1e : Nat} {rb : List Nat} {cb cbw : TM (Nat × List Nat)}
+    {g : Gen TM} {r : (Lazy S × Nat × Nat) × Gen TM} (h : sect nex0 nex1 o0e o1e rb cb cbw g = some r) (hd : g.drop = false) :
+    ∃ (rid : Nat) (rest : List Nat) (th0 th1 : Nat) (l0 l1 : Lazy S) (o0b o1b : Nat) (g1 g2 g3 g4 g5 g6 : Gen TM)
+      (p0 p1 pt : List Nat) (d0 d1 dt : List Pole) (ft : Termin) (a0 a1 : List (Option Nat)) (tgt : Nat)
+      (tars1 tars2 : TM Nat) (y1 n1 y2 n2 : List (Option Nat)) (t1 t2 : List Nat) (v6 v7 v7' v8 v8' : Blob),
+      rb = rid :: rest ∧ nex0 = ⟨l0, ⟨[], th0⟩⟩ ∧ nex1 = ⟨l1, ⟨[], th1⟩⟩ ∧
+      emit ⟨[], [], Termin.hop ⟨[], th0⟩⟩ g = some (o0b, g1) ∧ g1.drop = false ∧
+      emit ⟨[], [], Termin.hop ⟨[], th1⟩⟩ g1 = some (o1b, g2) ∧ g2.drop = false ∧
+      setTag o0b (rid :: rest) g2 = some ((), g3) ∧ g3.drop = false ∧
+      setTag o1b (rid :: rest) g3 = some ((), g4) ∧ g4.drop = false ∧
+      HoonMap.get g4.blocks o0e = some ⟨p0, d0, Termin.hop ⟨a0, tgt⟩⟩ ∧
+      HoonMap.get g4.blocks o1e = some ⟨p1, d1, Termin.hop ⟨a1, tgt⟩⟩ ∧
+      HoonMap.get g4.blocks tgt = some ⟨pt, dt, ft⟩ ∧
+      ((HoonMapKeys.keys (difM g4.cond cbw)).foldlM (sectStep rid true (difM g4.cond cbw))
+        ((HoonMap.empty, a0, a1, pt) : SectAcc TM) : CM TM _) g4 = some ((tars1, y1, n1, t1), g5) ∧ g5.drop = false ∧
+      ((HoonMapKeys.keys (difM cbw cb)).foldlM (sectStep rid false (difM cbw cb))
+        ((tars1, y1, n1, t1) : SectAcc TM) : CM TM _) g5 = some ((tars2, y2, n2, t2), g6) ∧ g6.drop = false ∧
+      HoonMap.get g6.blocks tgt = some v6 ∧
+      HoonMap.get (HoonMap.put g6.blocks tgt { v6 with par := t2 }) o0e = some v7 ∧ lensHop y2 v7 = some v7' ∧
+      HoonMap.get (HoonMap.put (HoonMap.put g6.blocks tgt { v6 with par := t2 }) o0e v7') o1e = some v8 ∧
+      lensHop n2 v8 = some v8' ∧
+      r = ((⟨Sure.bunt, Lazy.side o0b true o0b l0 ++ Lazy.side o0b false o1b l1⟩, o0b, o1b),
+        { g6 with blocks := HoonMap.put (HoonMap.put (HoonMap.put g6.blocks tgt { v6 with par := t2 }) o0e v7') o1e v8' }) := by
+  unfold sect at h
+  cases rb with
+  | nil => cases h
+  | cons rid rest =>
+  obtain ⟨l0, ⟨a0, th0⟩⟩ := nex0
+  obtain ⟨l1, ⟨a1, th1⟩⟩ := nex1
+  dsimp only at h
+  obtain ⟨⟨o0b, g1⟩, e1, h⟩ := cm_bind h
+  obtain ⟨⟨o1b, g2⟩, e2, h⟩ := cm_bind h
+  obtain ⟨⟨⟨⟩, g3⟩, e3, h⟩ := cm_bind h
+  obtain ⟨⟨⟨⟩, g4⟩, e4, h⟩ := cm_bind h
+  have d1 : g1.drop = false := (drop_of e1).trans hd
+  have d2 : g2.drop = false := (drop_of e2).trans d1
+  have d3 : g3.drop = false := (drop_of e3).trans d2
+  have d4 : g4.drop = false := (drop_of e4).trans d3
+  obtain ⟨⟨gg, g4'⟩, e5, h⟩ := cm_bind h
+  cases e5
+  dsimp only at h
+  rw [d4] at h
+  simp only [Bool.false_eq_true, if_false] at h
+  obtain ⟨⟨⟨⟩, g9⟩, e6, h⟩ := cm_bind h
+  by_cases ha0 : a0 = []
+  case neg => rw [if_pos ha0] at h; exact absurd h (by simp)
+  by_cases ha1 : a1 = []
+  case neg => rw [if_neg (fun hc => hc ha0), if_pos ha1] at h; exact absurd h (by simp)
+  rw [if_neg (fun hc => hc ha0), if_neg (fun hc => hc ha1)] at h
+  have hr' := Option.some.inj h
+  subst ha0 ha1 hr'
+  unfold sectThread at e6
+  dsimp only at e6
+  obtain ⟨⟨p0, d0, f0⟩, b0, e6⟩ := Option.bind_eq_some_iff.1 e6
+  obtain ⟨⟨p1, d1', f1⟩, b1, e6⟩ := Option.bind_eq_some_iff.1 e6
+  cases f0 <;> (try (simp at e6; done))
+  cases f1 <;> (try (simp at e6; done))
+  · rename_i t0 t1
+    obtain ⟨a0, tgt⟩ := t0
+    obtain ⟨a1, tgt1⟩ := t1
+    dsimp only at e6
+    split at e6
+    · cases e6
+    rename_i ht
+    simp only [ne_eq, Decidable.not_not] at ht
+    subst ht
+    obtain ⟨⟨pt, dt, ft⟩, bt, e6⟩ := Option.bind_eq_some_iff.1 e6
+    obtain ⟨⟨⟨tars1, y1, n1, t1⟩, g5⟩, r0, e6⟩ := cm_bind e6
+    obtain ⟨⟨⟨tars2, y2, n2, t2⟩, g6⟩, r1, e6⟩ := cm_bind e6
+    obtain ⟨⟨⟨⟩, g7⟩, j1, e6⟩ := cm_bind e6
+    obtain ⟨⟨⟨⟩, g8⟩, j2, j3⟩ := cm_bind e6
+    unfold jabBlock at j1 j2 j3
+    obtain ⟨v6, k6, j1⟩ := Option.bind_eq_some_iff.1 j1
+    obtain ⟨v6', q6, j1⟩ := Option.map_eq_some_iff.1 j1
+    cases q6
+    cases j1
+    obtain ⟨v7, k7, j2⟩ := Option.bind_eq_some_iff.1 j2
+    obtain ⟨v7', q7, j2⟩ := Option.map_eq_some_iff.1 j2
+    cases j2
+    obtain ⟨v8, k8, j3⟩ := Option.bind_eq_some_iff.1 j3
+    obtain ⟨v8', q8, j3⟩ := Option.map_eq_some_iff.1 j3
+    cases j3
+    have d5 : g5.drop = false := (foldSect_drop _ r0).trans d4
+    have d6 : g6.drop = false := (foldSect_drop _ r1).trans d5
+    exact ⟨rid, rest, th0, th1, l0, l1, o0b, o1b, g1, g2, g3, g4, g5, g6, p0, p1, pt, d0, d1', dt, ft, a0, a1, tgt, tars1, tars2,
+      y1, n1, y2, n2, t1, t2, v6, v7, v7', v8, v8', rfl, rfl, rfl, e1, d1, e2, d2, e3, d3, e4, d4, b0, b1, bt, r0, d5, r1, d6,
+      k6, k7, q7, k8, q8, rfl⟩
 
 end Link
 end Formalization
