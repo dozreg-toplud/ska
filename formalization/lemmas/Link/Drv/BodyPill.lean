@@ -23,8 +23,8 @@ Here:
 * **`ManySteps`**, **`bodyOne_many_pill`**: `BodyOne` at a class that is not alone, on the pill's formula.
 * **`HT3P`**, **`HT4P`**, **`HT5P`**: the callee texts T3 (`+coerce-lazy`), T4 (`+soft-done`), T5 (`+to-straight`)
   at the door of `member` of a class `scN`, as `bodyOne_alone_door` takes them.
-* **`bodyLink_drv`**: `BodyLink` at the instance of the poke, from T2 to T5 at every class and `ManySteps` at
-  every class that is not alone.
+* **`bodyLink_drv`**: `BodyLink` at the instance of the poke, from T2 to T5 at every class that the root reaches and
+  `ManySteps` at every such class that is not alone.
 -/
 
 set_option linter.unusedSectionVars false
@@ -170,7 +170,7 @@ end ManyPill
 /-! ## `BodyLink` at the instance of the poke -/
 
 /-- **`BodyLink` on the pill**, at the instance of the poke: from the callee links T2 to T5 of `member` at every
-class (T1 is paid, `t1_drv`; the leaf is paid, `hLeaf_drv`) and the three member steps at every class that is not
+class that the root reaches (T1 is paid, `t1_drv`; the leaf is paid, `hLeaf_drv`) and the three member steps at every class that is not
 alone.  `hfl`: a bell with code has flags; `hfc`: the root has code. -/
 theorem bodyLink_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {pend : Noun}
     {sccs0 : FinMap Bell (FinMap Bell Unit)} {scc : FinMap Bell Unit} {inl : FinMap Bell Nomm} {func : Bell}
@@ -179,16 +179,16 @@ theorem bodyLink_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {
     (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code sccs0)
     (hscc : ∀ a, Treap.has scc a = true ↔ CReach L.code func a ∧ CReach L.code a func)
     (hinl : InlInv L j inl) (hkey : Treap.get sccs0 func = some scc)
-    (hT2 : ∀ (x : Bell) (sc : FinMap Bell Unit) (b : Bell) (mN : FinMap Bell (Straight TM))
-      (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache),
+    (hT2 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc →
+      ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache),
       HT2 (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) x (FinMap.setNoun sc)
         (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN) b.toNoun
         ml run V)
-    (hT3 : ∀ sc : FinMap Bell Unit, HT3P (FinMap.setNoun sc)
+    (hT3 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc → HT3P (FinMap.setNoun sc)
       (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))))
-    (hT4 : ∀ sc : FinMap Bell Unit, HT4P (FinMap.setNoun sc)
+    (hT4 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc → HT4P (FinMap.setNoun sc)
       (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))))
-    (hT5 : ∀ sc : FinMap Bell Unit, HT5P (FinMap.setNoun sc)
+    (hT5 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc → HT5P (FinMap.setNoun sc)
       (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))))
     (hMany : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc →
       x ∈ tapKeys sc → (ordX sccFuelX L j sccs0 scc x).1 = tapKeys sc →
@@ -216,7 +216,7 @@ theorem bodyLink_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {
   obtain ⟨sc, hsc, hS1, hmem⟩ := sccsHitX (j := j) hS hscc hkey hcx
   by_cases hal : Drv.alone (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc x).1 = true
   · exact bodyOne_alone_door hB hfl hfc hcov hin hS hscc hinl hkey hcx hsc hmem hS1 hal
-      (fun b cc r h => t1_drv L j pend _ b cc r h) (hT2 x sc) (hT3 sc) (hT4 sc) (hT5 sc)
+      (fun b cc r h => t1_drv L j pend _ b cc r h) (hT2 x sc hcx hsc) (hT3 x sc hcx hsc) (hT4 x sc hcx hsc) (hT5 x sc hcx hsc)
   · have hS2 : (ordX sccFuelX L j sccs0 scc x).2 =
         (orderM (tabX sccFuelX L j sccs0 scc inl) (tapKeys sc)).getD [] := by
       show (orderM (tab0X L j) (sccX sccFuelX L sccs0 scc x)).getD [] = _
