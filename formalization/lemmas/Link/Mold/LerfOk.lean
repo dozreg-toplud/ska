@@ -93,9 +93,15 @@ theorem lazySoftOk_eqV (lo : NeedOrd) (s : GenSf Map) : ∀ (L : List (LazyEnt S
     · simp only [Option.map_some, Option.bind_some, ↓reduceIte]
       exact lazySoftOk_eqV lo s rest
 
+/-- The `need-lazy` with the bunt of `sure` and some entries (`laz.nex(sure *sure)`), folded back to its encoding. -/
+theorem lazyNoun_bunt (ents : List (LazyEnt S)) :
+    C (C (C (A 1701736302) (A 0)) (A 0)) (listNoun lazyEntNoun ents) = lazyNoun (⟨Sure.bunt, ents⟩ : Lazy S) := by
+  simp [lazyNoun_mk, sureNoun, Sure.bunt, needNoun, Tag.none, HoonSet.toNoun_empty]
+
 end Link
 end Formalization
 
 #print axioms Formalization.Link.levyO_l2
 #print axioms Formalization.Link.softOkEnt_eqV
 #print axioms Formalization.Link.lazySoftOk_eqV
+#print axioms Formalization.Link.lazyNoun_bunt
