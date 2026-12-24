@@ -1,4 +1,5 @@
 import lemmas.Link.Gate.GateLink
+import lemmas.Link.Fast.OptL
 import lemmas.Link.Drv.NaryInst
 import lemmas.Link.Drv.MonoInst
 
@@ -10,12 +11,10 @@ Track GATE's top `Link.Gate.fullTopC` takes the links of the two arms as the sta
 `sccs.cache`, the Nock of the arm on the core `[corB6 state corLib]` returns the noun of what the model's
 `compiledMono` / `compiledNary` returns.  This file ends in
 
-* **`naryL : NaryBodyL → NaryLX`**,
-* **`monoL : MonoTrapL → MonoLX`**,
-
-where `MonoLX`, `NaryLX` are the texts of `Gate.MonoL`, `Gate.NaryL` with the side condition `InvXW libP RGN st`
-and `InvXN libP RGN st` (track GATE's head `a5a8110ba`; until that head is in the common line the two texts are
-written out here, and against GATE's they are `fun h => h`).
+* **`naryL : NaryBodyL → Gate.NaryL`**,
+* **`monoL : MonoTrapL → Gate.MonoL`**,
+* **`fullTopD : Gate.SkaPokeL → MonoTrapL → NaryBodyL → Fast.OptCoreOK → Ska.Full`**: track FAST's top
+  `Fast.fullTopC3'` with the two put in.
 
 THE OPEN HYPOTHESES, one for each arm, both asked under the miss of the cache only and at the state of the call:
 
@@ -55,24 +54,6 @@ open Formalization.Link.Gate
 
 /-- The library of the section is the pill's, in this file only (as in `GateLink.lean`). -/
 local instance libAtE : LibAt libP := ⟨⟩
-
-/-! ## The two targets (the texts of `Gate.MonoL`, `Gate.NaryL` at track GATE's head `a5a8110ba`) -/
-
-/-- The text of `Gate.MonoL` with the side condition `InvXW` and `InvXN`. -/
-def MonoLX : Prop :=
-  ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP RGN s → InvXN (M := FinMap) (H := Unit) libP RGN s →
-    ∀ (b : Bell) q, sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q →
-    ∀ (pend : Noun) r, compiledMono AP (wsccs s q.2) b q.1 = some r →
-      nock (C monoFol (C (C b.toNoun (FinMap.setNoun q.1)) (C corB6 (C (stNoun (wsccs s q.2) pend) corLib))))
-        monoFol = some (C (Straight.toNoun r.1) (cacheNoun r.2))
-
-/-- The text of `Gate.NaryL` with the side condition `InvXW` and `InvXN`. -/
-def NaryLX : Prop :=
-  ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP RGN s → InvXN (M := FinMap) (H := Unit) libP RGN s →
-    ∀ (b : Bell) q, sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q →
-    ∀ (pend : Noun) r, compiledNary AP (wsccs s q.2) b q.1 = some r →
-      nock (C naryFol (C (C b.toNoun (FinMap.setNoun q.1)) (C corB6 (C (stNoun (wsccs s q.2) pend) corLib))))
-        naryFol = some (C (Straight.toNoun r.1) (cacheNoun r.2))
 
 /-! ## The open hypotheses -/
 
@@ -157,7 +138,8 @@ theorem longNoun_jets (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend : Noun
 /-! ## `+compiled-nary` -/
 
 /-- **(G6) THE LINK OF `+compiled-nary`**, under `BodyLink` of the closing induction at the call. -/
-theorem naryL (HB : NaryBodyL) : NaryLX := by
+theorem naryL (HB : NaryBodyL) : NaryL := by
+  unfold NaryL
   intro s hW hN b q hq pend r hr
   have hJ := hN.inv.inv.inv
   have hctx := nary_ctx_den (C (A 0) (C (longNoun s.long s.jets pend) (C (A 0) (cacheNoun (wsccs s q.2).cache))))
@@ -247,7 +229,8 @@ theorem mono_ctx_den (sn : Noun) : den Gen.Drv.st Gen.Drv.compiled_mono_ctxK (C 
   · den_fitH
 
 /-- **(G5) THE LINK OF `+compiled-mono`**, under the trap of `+compile-unary` at the call. -/
-theorem monoL (HT : MonoTrapL) : MonoLX := by
+theorem monoL (HT : MonoTrapL) : MonoL := by
+  unfold MonoL
   intro s hW hN b q hq pend r hr
   have hctx := mono_ctx_den (C (A 0) (C (longNoun s.long s.jets pend) (C (A 0) (cacheNoun (wsccs s q.2).cache))))
   rw [monoFol_eq]
@@ -274,7 +257,16 @@ theorem monoL (HT : MonoTrapL) : MonoLX := by
     simp only [compiledMonoM, hg']
     exact congrArg some hp0
 
+/-! ## The top -/
+
+/-- **The top with the links of `+compiled-mono` and `+compiled-nary` put in**: `Ska.Full` from the link of
+`+ska-poke` (track ANA), the trap of `+compile-unary` and `BodyLink` at the call (this track, both open), and the
+link of `+optimize` under `OptOK` (track FAST's text). -/
+theorem fullTopD (hS : SkaPokeL) (hT : MonoTrapL) (hB : NaryBodyL) (hC : Fast.OptCoreOK) : Ska.Full :=
+  Fast.fullTopC3' hS (monoL hT) (naryL hB) hC
+
 end Formalization.Link
 
 #print axioms Formalization.Link.naryL
 #print axioms Formalization.Link.monoL
+#print axioms Formalization.Link.fullTopD
