@@ -34,7 +34,7 @@ THE PROOF, in the order of the Hoon (3423 to 3448):
 4. so TOT's `DemU` holds of `c2` (`demU_of_walk`), the bridge gives that the model reads `c2` as the end cache of
    `demandRun` (`bridgeUX_run`), and `c2`, the member map are those of `unaryArmX` (`armEndU_eq`);
 5. `+kerf` (3443: the row of the walk's kernel, `kerf_run`; `drop` is `|` behind the walk at `mono` `&`,
-   `runModel_true_drop_gen0`), `+to-straight` (3445: T5 of `NaryParts`), and the trap's own Nock
+   `runModel_true_drop_gen0`), `+to-straight` (3445: T5, the theorem `ht5_drv`), and the trap's own Nock
    (`cuTrap_drvK`).
 -/
 
@@ -299,7 +299,8 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
   have hk := kerf_run s1 (cacheNoun c2) (FinMap.setNoun q.1) (lsX s pend) (A 0) (mapN m) b.toNoun nex hd1 _ hkerf
   have hd2 : s2.g.drop = false :=
     ((Formalization.SkaModel.DK.ok_kerfS nex trivial).keep s1 _ s2 hkerf).trans hd1
-  have ht := nock_of_minkR (P.t5 b q.1 (CReach.refl b) hkey b m s2.g
+  have ht := nock_of_minkR (ht5_drv (FinMap.setNoun q.1)
+    (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))) b m s2.g
     (softFrame s2.soft s2.sofp (cacheNoun c2) (A 0)) (Need.this sub) o hd2 sm hts (A 0) [])
   have hr := nock_of_minkR (hnk2 (A 0) [])
   have hsN := nock_of_minkR (hnk1 (A 0) [])

@@ -122,7 +122,7 @@ theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s)
   · exact bodyOne_alone_door hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hsc hmem hS1 hal
       hR
       (fun b cc r h => t1_drv s.long s.jets pend _ b cc r h) (P.t2 x sc hcx hsc) (ht3_drv _ _)
-      (P.t4 x sc hcx hsc) (P.t5 x sc hcx hsc)
+      (P.t4 x sc hcx hsc) (ht5_drv _ _)
   · have hS2 : (OX s q x).2 = (orderM (TX s q) (tapKeys sc)).getD [] := by
       show (orderM (tab0X s.long s.jets) (sccX sccFuelX s.long q.2 q.1 x)).getD [] = _
       rw [show sccX sccFuelX s.long q.2 q.1 x = tapKeys sc from hS1]
@@ -134,7 +134,7 @@ theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s)
         (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1
           (Shape.hrs_drv hJ.scan.invB hJ.flags x sc))
         (manyFin_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (P.t2 x sc hcx hsc)
-          (ht3_drv _ _) (P.t4 x sc hcx hsc) (P.t5 x sc hcx hsc) hR))
+          (ht3_drv _ _) (P.t4 x sc hcx hsc) (ht5_drv _ _) hR))
 
 /-- **The closing induction at a root `ρ` that `b` reaches by calls.** -/
 theorem closeAt {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b : Bell}

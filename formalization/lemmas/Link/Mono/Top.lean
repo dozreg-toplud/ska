@@ -8,7 +8,8 @@ import lemmas.Compiler.AnaRestPays
 of the trap of `+compile-unary` (`monoTrapL_of`, `Cut.lean`) and of DRV's cut of the n-ary body (`naryBodyL_of`,
 `naryPartsL_of_at`, `lemmas/Link/Drv/GateEq.lean`).  The three hypotheses left:
 
-* `NaryPartsAtL` (DRV's text): the open callee links T2 to T5 of `member` and the gate of `+run-shape`, at a root;
+* `NaryPartsAtL` (DRV's text): the open callee links T2 and T4 of `member`, at a root (T3, T5 and the gate of
+  `+run-shape` are theorems: `ht3_drv`, `ht5_drv`, `Shape.hrs_drv`);
 * `MonoRunL` (`Cut.lean`): the gate of `+run` at `mono` `&` at the door of the trap of `+compile-unary`;
 * `Fast.OptCoreOK`: the optimizer's link.
 

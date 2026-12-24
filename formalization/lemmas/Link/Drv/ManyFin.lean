@@ -8,8 +8,9 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 **`manyFin_drv`: the member step of the roll of `final &` is a THEOREM at the instance of the poke**, on the
 pattern of `manyMay_drv` (`ManyParts.lean`), from
 
-* the callee texts that `NaryParts` (`GateEq.lean`) already has at the class: T2 (`HT2`, the gate of `+run` at
-  the door of `member`), T3 (`HT3P`, `+coerce-lazy`), T4 (`HT4P`, `+soft-done`), T5 (`HT5P`, `+to-straight`);
+* the callee texts at the class: T2 (`HT2`, the gate of `+run` at the door of `member`) and T4 (`HT4P`,
+  `+soft-done`), which are fields of `NaryParts` (`GateEq.lean`); T3 (`HT3P`, `+coerce-lazy`) and T5 (`HT5P`,
+  `+to-straight`), which are theorems at the caller (`ht3_drv`, `ht5_drv`);
 * ONE premise that `NaryParts` does not have, `hring`: every ring of `call.cole` of the state is the noun of a
   `ring` (`(ringOfNoun u).toNoun = u`).  It is the hypothesis `h_ring` of the row of `+coerce-soft`: the Nock
   copies the ring into `[%jsf b rub u.rin]` (Hoon 6845) and the model writes `ringOfNoun` of it.  No invariant of
