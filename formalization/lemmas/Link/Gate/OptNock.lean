@@ -5,6 +5,7 @@ import lemmas.Link.Gen.OptOnce.L2
 import lemmas.Link.Gen.Optimize.L2
 import lemmas.Link.Gen.Alias.L2
 import lemmas.Link.Gen.OptDead.L2
+import lemmas.Link.Gen.Middle.L2
 
 /-!
 # The Nock half of `Gate.OptL`: `+optimize` of the pill is `Total.optimizeH` (track OPB)
@@ -17,7 +18,9 @@ call, each in the text of helper k23's entry (`tools/linkgen/spec-k23.txt`) at t
 
 * **`optimize_core_of`**: with any `lib`, from `h_mid`, `h_ali`, `h_tri`, `h_dea`, `h_swi`;
 * **`optCoreL_of`**: `Fast.OptCoreL` at `libP`, from those of the five that are not yet theorems at the pill's
-  core (paid so far: `+alias`, `alias_core`; `+remove-dead-code`, `dead_core`).
+  core (paid so far: `+alias`, `alias_core`; `+remove-dead-code`, `dead_core`;
+  `+remove-empty-middle`, `middle_core`);
+* **`optCoreOK_of`**: `Fast.OptCoreOK`, the text the top asks for, from the same two (`h_tri`, `h_swi`).
 
 What is paid here, with no premise: the model side (`optimizeG_passes`: the glue at the five functions of the
 links IS `optimizeH` on blocks with no `%lti`), the rows of `+optimize-once` and `+optimize` (tables `OptOnce`,
@@ -142,14 +145,25 @@ theorem dead_core (lib : Lib) (b : BlM) (l : List Nat) (r : BlM) (hr : removeDea
   rw [dead_fol]
   exact Gen.OptDead.«s5/remove-dead-code».l2 lib optK_dead_den b l optK_l2 r hr gul tr
 
+set_option maxRecDepth 100000 in
+/-- What the bell of `+remove-empty-middle` knows of its context holds at `optK`. -/
+theorem optK_middle_den : den Gen.Middle.st Gen.Middle.remove_empty_middle_ctxK optK := by unfold optK; den_fit
+
+/-- The formula of `+remove-empty-middle`, as the two tables name it. -/
+theorem middle_fol : midFol = Gen.Middle.fol14 := by kernel_rfl
+
+/-- **The link of `+remove-empty-middle` at the pill's core** (helper k27's row `Middle`): the premise `h_mid`. -/
+theorem middle_core (lib : Lib) (fuel : Nat) (b : BlM) (r : Bool × BlM) (hr : removeEmptyMiddleL fuel b = some r)
+    (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C midFol (C (HoonMap.toNoun Blob.toNoun b) optK)) midFol =
+      some (Tone.zero (C (flag r.1) (HoonMap.toNoun Blob.toNoun r.2))) := by
+  rw [middle_fol]
+  exact Gen.Middle.«s5/remove-empty-middle».l2 lib optK_middle_den fuel b optK_l2 r hr gul tr
+
 /-- **The text of `Fast.OptCoreL`** (`Fast.optL : OptCoreL → Gate.OptL`), from the links at the pill's core, with the
 pill's `lib`, of the arms that are not theorems there yet.  Paid: `+alias` (`alias_core`),
-`+remove-dead-code` (`dead_core`). -/
+`+remove-dead-code` (`dead_core`), `+remove-empty-middle` (`middle_core`). -/
 theorem optCoreL_of
-    (h_mid : ∀ (fuel : Nat) (b : BlM) (r : Bool × BlM), removeEmptyMiddleL fuel b = some r →
-      ∀ (gul : Noun) (tr : Trace),
-      minkR libP gul tr (C midFol (C (HoonMap.toNoun Blob.toNoun b) optK)) midFol =
-        some (Tone.zero (C (flag r.1) (HoonMap.toNoun Blob.toNoun r.2))))
     (h_tri : ∀ (b : BlM) (topo : List Nat) (rev : RevM) (r : BlM), trimGuardT b topo rev = some r →
       ∀ (gul : Noun) (tr : Trace),
       minkR libP gul tr (C triFol (C (C (HoonMap.toNoun Blob.toNoun b)
@@ -159,7 +173,20 @@ theorem optCoreL_of
       minkR libP gul tr (C swiFol (C (HoonMap.toNoun Blob.toNoun b) optK)) swiFol =
         some (Tone.zero (HoonMap.toNoun Blob.toNoun r))) : Fast.OptCoreL :=
   fun fuel sfuel s out hb h =>
-    optimize_core_of libP fuel sfuel s out (h_mid fuel) (alias_core libP) h_tri (dead_core libP) (h_swi sfuel) hb h
+    optimize_core_of libP fuel sfuel s out (middle_core libP fuel) (alias_core libP) h_tri (dead_core libP) (h_swi sfuel) hb h
+
+/-- **`Fast.OptCoreOK`** (the link of `+optimize` asked only under `Total.OptOK`, the text the top asks for), from
+the links of `+trim-trace-hints` and `+switch-chains` at the pill's core. -/
+theorem optCoreOK_of
+    (h_tri : ∀ (b : BlM) (topo : List Nat) (rev : RevM) (r : BlM), trimGuardT b topo rev = some r →
+      ∀ (gul : Noun) (tr : Trace),
+      minkR libP gul tr (C triFol (C (C (HoonMap.toNoun Blob.toNoun b)
+        (C (listNoun A topo) (HoonMap.toNoun (listNoun A) rev))) optK)) triFol =
+        some (Tone.zero (HoonMap.toNoun Blob.toNoun r)))
+    (h_swi : ∀ (sfuel : Nat) (b : BlM) (r : BlM), switchChainsC sfuel b = some r → ∀ (gul : Noun) (tr : Trace),
+      minkR libP gul tr (C swiFol (C (HoonMap.toNoun Blob.toNoun b) optK)) swiFol =
+        some (Tone.zero (HoonMap.toNoun Blob.toNoun r))) : Fast.OptCoreOK :=
+  Fast.optCoreOK_of (optCoreL_of h_tri h_swi)
 
 end Gate
 end Link
@@ -168,4 +195,6 @@ end Formalization
 #print axioms Formalization.Link.Gate.optimize_core_of
 #print axioms Formalization.Link.Gate.alias_core
 #print axioms Formalization.Link.Gate.dead_core
+#print axioms Formalization.Link.Gate.middle_core
 #print axioms Formalization.Link.Gate.optCoreL_of
+#print axioms Formalization.Link.Gate.optCoreOK_of
