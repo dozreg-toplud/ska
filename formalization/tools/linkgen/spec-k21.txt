@@ -90,6 +90,13 @@
          'all_goals (try (rcases sureNoneS_none he with ⟨ht, hr⟩ | ⟨ht, ur, ua, us, hu, h1⟩ <;> clear he <;> subst_vars))',
          'all_goals (try (have h_ua := h_up _ rfl; dsimp only at h_ua))',
          'skip)\n  all_goals ('],
+    # `+down` at its two axes (left open, the discharger takes `x ≠ 0` for `a ≠ 0`); `ned-up` on a target opened by a case
+    alts=['(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^0».l2 lib 2) (first | omega | assumption | den_fit | rfl))',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^0».l2 lib 3) (first | omega | assumption | den_fit | rfl))',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^1».l2 lib ua (Need.this _)) (first | assumption | den_fit | rfl))',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^1».l2 lib ua (Need.both _ _ _)) (first | assumption | den_fit | rfl))',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^1».l2 lib ua (Need.pair _ _)) (first | assumption | den_fit | rfl))',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^1».l2 lib ua (Need.lax _ _ _ _)) (first | assumption | den_fit | rfl))'],
     disch='first | omega | assumption | exact h_up _ rfl | exact upOk_none | (apply upOk_mk; decide) | (apply upOk_down <;> (first | assumption | decide | exact upOk_none | (apply upOk_mk; decide))) | (exact Nat.pos_iff_ne_zero.mp (Hoon.pegF_pos _ (by omega) _ (by decide)))',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_up : UpOk up)', '(hx0 : x ≠ 0)']),
 's6/comp/$/coerce-sure/$/^1/$@s': dict(row='s6/comp/$/coerce-sure/$/^1/$', door=True, model='sureLoopS', call='sureLoopS (Map := TreapMap Hoon.mugF) o blk (some sp) up x ned tgt', partial=True, keeps=True, again=True,
@@ -107,6 +114,13 @@
          'all_goals (try (rcases sureNoneS_some he with ⟨ht, hr⟩ | ⟨ht, ur, ua, us, hu, h1⟩ <;> clear he <;> subst_vars))',
          'all_goals (try (have h_ua := h_up _ rfl; dsimp only at h_ua))',
          'skip)\n  all_goals ('],
+    # `+down` at its two axes (left open, the discharger takes `x ≠ 0` for `a ≠ 0`); `ned-up` on a target opened by a case
+    alts=['(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^0».l2 lib 2) (first | omega | assumption | den_fit | rfl))',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^0».l2 lib 3) (first | omega | assumption | den_fit | rfl))',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^1».l2 lib ua (Need.this _)) (first | assumption | den_fit | rfl))',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^1».l2 lib ua (Need.both _ _ _)) (first | assumption | den_fit | rfl))',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^1».l2 lib ua (Need.pair _ _)) (first | assumption | den_fit | rfl))',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1/$/^1».l2 lib ua (Need.lax _ _ _ _)) (first | assumption | den_fit | rfl))'],
     disch='first | omega | assumption | exact h_up _ rfl | exact upOk_none | (apply upOk_mk; decide) | (apply upOk_down <;> (first | assumption | decide | exact upOk_none | (apply upOk_mk; decide))) | (exact Nat.pos_iff_ne_zero.mp (Hoon.pegF_pos _ (by omega) _ (by decide)))',
     hyps=['(sp : SoftPart)', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_up : UpOk up)', '(hx0 : x ≠ 0)']),
 # `+coerce-sure` (Hoon 6903): the model by its steps (`coerceLazyS_cases`), the soft label and the plain one apart
@@ -115,7 +129,9 @@
     fold=dict(thm='roll_l2', gate='s6/comp/$/coerce-sure/$/^0/$', item='axe', acc=['acc']),
     open='intro r he gul tr; obtain ⟨lok, tgt, lop, g1, g2, h1, h2, (⟨hp, h3, h4⟩ | ⟨p, hp, hsn, hnil, h3, h4⟩)⟩ := coerceLazyS_cases he <;> clear he <;> rw [coerceLok_foldlM] at h1; '
          'rotate_left; have h_ss := fun gul tr => «s6/comp/$/soft-sane».l2 lib (by den_door!) bat pay cache sofs g o sur rfl hl2 hl1 true hsn gul tr; rotate_left',
-    alts=['(rw [h_ss])', '(simp only [hnil])'], extra=['unitNoun_l2_none', 'unitNoun_l2_some', 'flag', 'listNoun'],
+    alts=['(rw [h_ss])', '(simp only [hnil])',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1@n».l2 lib) (first | assumption | exact upOk_none | den_door | rfl | omega))',
+          '(l2_rw («s6/comp/$/coerce-sure/$/^1@s».l2 lib) (first | assumption | exact upOk_none | den_door | rfl | omega))'], extra=['unitNoun_l2_none', 'unitNoun_l2_some', 'flag', 'listNoun'],
     disch='first | assumption | exact upOk_none | omega | decide',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 # `+coerce-lazy` (Hoon 6891): the gate of its `+roll` (a call of `+coerce-sure` on the state it is handed), the arm (the
