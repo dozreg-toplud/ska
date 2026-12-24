@@ -383,3 +383,24 @@
           '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
     assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
             '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# THE TRAP OF `+to-straight` (Hoon 7148 to 7178): its two gates of `rep:by`, then the trap.  Twin steps of the model in
+# lemmas/Link/Pg/TsTrap.lean (`tsRenameStep`, `tsMapStep`, `renameBlocks_fold`, `mapBlocks_fold`, `tsBody`).
+# The gate of the map path (Hoon 7165), a gate with no arm name (root `../^3/$/^gate/$` of gen.py):
+# `|=  [[k=@uwoo b=blob] new=(map @uwoo blob) gen-acc=_gen]`; `=.  gen  gen-acc`: the live state is the sample's, the
+# door's is stale (`{door0}`).  Its context is `[input door]`.  `bypassable` is walked inline (as in `+chase`, spec-k3.txt)
+'s6/comp/$/to-straight/$/^3/$/^gate/$': dict(door=True, model='tsMapStep', call='tsMapStep (rer cond proxies run ren) bl k b new', rm=True,
+    inline=['rewriteBlob', 'bypassable_mk'],
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (bl : TreapMap Hoon.mugF Blob) (k : Nat) (b : Blob) (new : TreapMap Hoon.mugF Blob)',
+    imports=['lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.Pg.TsTrap', 'lemmas.Link.Mold.Jmp', 'lemmas.Link.Mold.Op', 'lemmas.Link.Mold.OptPut', 'lemmas.Link.Mold.PoleList'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/$', name='gate', rec=False, res='(map @uwoo blob)', vars=[('k', '@uwoo'), ('b', 'blob'), ('new', '(map @uwoo blob)')],
+              subj='C {fol} (C (C (C {k} {b}) (C {new} {gen})) (C inp0 {door0}))'),
+    pre=['obtain ⟨par, body, fin⟩ := b'],
+    extra=['bypassable_mk', 'blob_open', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk', 'listNoun_nil_l2', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any'],
+    alts=['(l2_rw (putBlob_l2 lib) (first | blob_fin | rfl))', '(l2_test [Option.bind_eq_some_iff, Option.map_eq_some_iff])',
+          '(simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.exists, Prod.mk.injEq] at he; (repeat l2_cases_hyp); (try subst_vars))'],
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)',
+          '(hb : slot? 1022 pay = some (HoonMap.toNoun Blob.toNoun bl))'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
