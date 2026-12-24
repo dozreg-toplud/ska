@@ -712,6 +712,8 @@ theorem forkTail_src {s s5 s6 s7 : GenSf TM} {j0 j1 : Jmp} {E0 E1 S : List (Lazy
     exact h0.1 o c hc q hq (OT.defB hd (hok.key_lt hc))
   have ap5 : SrcAp (S ++ F) s5 := by
     have a := SrcAp.eq hco5 hso5 hsp5 h0.2
+    refine ⟨?_, a.2⟩
+    have a := a.1
     intro o c hc q hq e he hh
     rcases List.mem_append.1 he with h | h
     · rcases hS.dn e h with ⟨a1, _⟩ | ⟨a1, _⟩ | ⟨e0, he0, a1, c1⟩

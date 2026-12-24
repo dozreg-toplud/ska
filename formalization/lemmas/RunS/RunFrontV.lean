@@ -845,6 +845,23 @@ theorem hnpR (h : FrontW S C D s s') : ∀ c e R, HoonMap.get s.soft c = some e 
 theorem old (h : FrontW S C D s s') {x : Nat} (hx : x < s.g.re) : unproxy s'.g.cond x = unproxy s.g.cond x :=
   unproxy_congr (h.cond_old x hx)
 
+/-- **(REQ-NP) across a gate** (track V, run six, 2026-12-24; the binder `hRq` of `VwG.ofFront`): the old
+records keep their needs, whose registers are below `re-gen` and keep their proxies (`cond_old`); the need of a
+new record names no proxy (`npR`). -/
+theorem reqNP (h : FrontW S C D s s') (hok : StOK s) : ReqNP s → ReqNP s' := fun h0 =>
+  h0.frame (fun c e he q hq => (hok.soft.req c e he q hq).2) h.cond_old (fun c e' q he' hq => by
+    cases hc : HoonMap.get s.soft c with
+    | none => rw [h.soft_new c hc] at he'; cases he'
+    | some e =>
+      obtain ⟨R, hR, _, _⟩ := h.fv.req c e hc
+      rw [hR] at he'
+      have ee := Option.some.inj he'
+      subst ee
+      have hq' : q ∈ R ++ e.req := hq
+      rcases List.mem_append.1 hq' with hqR | hqo
+      · exact Or.inr (h.npR c e R hc hR q hqR)
+      · exact Or.inl ⟨e, rfl, hqo⟩)
+
 theorem congr (h : FrontW S C D s s') (hC : ∀ x ρ, C' x ρ ↔ C x ρ) (hD : ∀ c ρ, D' c ρ ↔ D c ρ) :
     FrontW S C' D' s s' :=
   ⟨h.fv.mono (fun x ρ => (hC x ρ).1) (fun c ρ => (hD c ρ).1),
