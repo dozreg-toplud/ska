@@ -41,11 +41,19 @@
     hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),
 # `+soft-bond` (Hoon 5260).  THE BELL (the only one, `+run`'s call) KNOWS the shape of its sample: `lok.sure.laz.nex`
 # is `~`, `ents.laz.nex` is `~`, `args.then.nex` is `~`; so the statement is at such a `nex`, its sample written out
-'s6/comp/$/soft-bond/$': dict(door=True, model='softBond', partial=True, recursive=False, inline=['crashS'],
+'s6/comp/$/soft-bond/$': dict(door=True, model='softBond', partial=True, recursive=False, inline=['crashS', 'liftO'],
     binders='(ned : Need) (there : Nat) (region : List Nat)',
     sample='(C (C (A 1954047342) (C (C (C (needNoun ned) (A 0)) (A 0)) (C (A 0) (A there)))) (listNoun A region))',
     call='softBond (⟨⟨⟨ned, HoonSet.empty⟩, []⟩, ⟨[], there⟩⟩ : NextL S) region',
-    renc='(nextNoun {0})', rtype='NextL S', imports=['lemmas.Link.Mold.Lazy'],
-    extra=['jmp0', 'Sure.bunt'],
+    renc='(nextNoun {0})', rtype='NextL S', imports=['lemmas.Link.Mold.Lazy', 'lemmas.Link.SfForm'],
+    extra=['jmp0', 'Sure.bunt', 'softCall_fold_any'],
+    pre=['have hs0 : sofs = A 0 := by have h := den_from (y := sofs) (k := K.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [den] using h',
+         'subst hs0',
+         # `+soft-name` at the `gen` that the run rebuilt field by field after the edit of `soft.gen` (its mode written `false`)
+         "have h_sn : ∀ (gg : Gen (Compiler.TreapMap Hoon.mugF)) (so : TMk SoftCall) (sp : TMk SoftPart) (p : SoftPart) (r : Nat × GenSf (Compiler.TreapMap Hoon.mugF)) (xN : Noun), softName p ⟨gg, so, sp⟩ = some r → gg.drop = false → den st soft_name_sf_ctxK (C bat (C (genNoun gg (C cache (C (HoonMap.toNoun softCallNoun so) (C (HoonMap.toNoun softPartNoun sp) (A 0))))) pay)) → xN = softPartNoun p → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/soft-name/$} (C xN (C bat (C (genNoun ⟨gg.re, gg.bo, gg.id, false, gg.blocks, gg.tags, gg.cond⟩ (C cache (C (HoonMap.toNoun softCallNoun so) (C (HoonMap.toNoun softPartNoun sp) (A 0))))) pay)))) {row:s6/comp/$/soft-name/$} = some (Tone.zero (C (A r.1) (genNoun r.2.g (C cache (C (HoonMap.toNoun softCallNoun r.2.soft) (C (HoonMap.toNoun softPartNoun r.2.sofp) (A 0))))))) := by intro gg so sp p r xN h hd hc hx gul tr; have hg : (⟨gg.re, gg.bo, gg.id, false, gg.blocks, gg.tags, gg.cond⟩ : Gen (Compiler.TreapMap Hoon.mugF)) = gg := by { cases gg; simp only at hd; subst hd; rfl }; rw [hg]; exact «s6/comp/$/soft-name@sf».call lib hc hd hl2 h hx gul tr",
+         # `+ent-ne` at the entry that the arm builds, written out
+         "have h_ne := fun (c : Noun) (hc : den st ent_ne_ctxK c) (o : Nat) (r2 : LazyEnt S) (gul : Noun) (tr : Trace) (h : Lazy.entNe ⟨o, [], ⟨ned, HoonSet.empty⟩⟩ = some r2) => «s6/comp/$/ent-ne».l2 lib hc ⟨o, [], ⟨ned, HoonSet.empty⟩⟩ r2 h gul tr",
+         'simp only [lazyEntNoun_mk, sureNoun_eq, HoonSet.toNoun_empty, listNoun] at h_ne'],
+    alts=['(l2_rw (h_sn) (first | assumption | rfl | den_door | den_door!))', '(l2_rw (h_ne) (first | assumption | den_fit! | den_door!))'],
     skip=['s6/comp/$/soft-name/$'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
