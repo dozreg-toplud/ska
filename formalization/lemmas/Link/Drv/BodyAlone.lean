@@ -47,7 +47,8 @@ theorem ifx_start {N : ClassN} {W : Option Noun} {c : KX sccs0}
     (hsure : ∀ a ∈ (S x).1, Drv.get (coX sccs0 c).sure a = Option.none) :
     IFX T S n sccs0 N W x c false [] ([], [], []) c := by
   refine ⟨Treap.empty, ⟨fun a => ?_, fun a s h => (nomatch h), fun a h => (nomatch h)⟩,
-    fun a => ⟨fun h => (nomatch h), fun h => (nomatch h)⟩, ⟨⟨hsure, fun _ _ => rfl⟩, rfl, fun b h => h, [], ?_, rfl⟩,
+    fun a => ⟨fun h => (nomatch h), fun h => (nomatch h)⟩, fun _ a h => (nomatch h),
+    ⟨⟨hsure, fun _ _ => rfl⟩, rfl, fun b h => h, [], ?_, rfl⟩,
     C (A 0) (Frame.cacheNoun c.1), ?_, halone⟩
   · exact Treap.get_empty a
   · intro b
@@ -76,7 +77,7 @@ theorem ifx_end {lib : Lib} {fin lsN jhN outC : Noun} {sc : FinMap Bell Unit}
       fin) x c keep (S x).1 y c1) :
     ∃ c'', NSccX (StepQ T S n) lib fin lsN jhN outC sccs0 c x c'' ∧
       Reads (coX sccs0 c'') (classEnd (viewX (coX sccs0) S x c1) (y.2.1, y.2.2)) := by
-  obtain ⟨mN, ⟨hm1, hm2, hm3⟩, hkeys, ⟨⟨hs1, hs2⟩, hmono, hgrow, bs, hbs, hfold⟩, a0, hpre, hW⟩ := h
+  obtain ⟨mN, ⟨hm1, hm2, hm3⟩, hkeys, -, ⟨⟨hs1, hs2⟩, hmono, hgrow, bs, hbs, hfold⟩, a0, hpre, hW⟩ := h
   obtain ⟨n', hn', hfk⟩ := hfinK mN c1.1
   rw [hpre] at hW
   have hW' : nock (C fin (C (C (FinMap.setNoun sc) (C lsN (C jhN (Frame.cacheNoun c.1)))) outC)) fin =
