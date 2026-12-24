@@ -84,6 +84,7 @@ import lemmas.Link.Mold.Sock
 import lemmas.Link.Mold.SockOpen
 import lemmas.Link.Mold.Soft
 import lemmas.Link.Mold.SoftCall
+import lemmas.Link.Mold.SoftCut
 import lemmas.Link.Mold.SoftFrom
 import lemmas.Link.Mold.SoftInto
 import lemmas.Link.Mold.SoftSplit
