@@ -160,3 +160,6 @@ ColeUpd alone | s8/cole-match/$/^0/$/^0/$/^0/$ s8/cole-match/$/^0/$/^0/$ s8/cole
 # `+sound` as `|`); `+soft-from` with its two gates and the ruled premise `h0 : axe ≠ 0`
 SoftBond alone | s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/set-tag/$ s6/comp/$/ent-ne/$ s6/comp/$/soft-name/$ s6/comp/$/soft-bond/$+ | s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/set-tag/$ s6/comp/$/ent-ne/$ s6/comp/$/soft-name/$@sf s6/comp/$/soft-bond/$
 SoftFrom alone | s6/gep/$ s6/comp/$/soft-look/$ s7/need/$ s7/lazy-way/$+ s15/set/$/^0/$+ s7/sure/$ s7/lazy-ent/$ s6/comp/$/soft-sane/$ s6/comp/$/soft-end/$ s6/comp/$/soft-name/$ s6/comp/$/soft-from/$/^0/$ s6/comp/$/soft-from/$/^1/$ s6/comp/$/soft-from/$ | s6/gep/$ s6/comp/$/soft-look/$ s7/need/$ s7/lazy-way/$ s15/set/$/^0/$#of:s7/sure/$ s7/sure/$ s7/lazy-ent/$ s6/comp/$/soft-sane/$ s6/comp/$/soft-end/$ s6/comp/$/soft-name/$@sf s6/comp/$/soft-from/$/^0/$ s6/comp/$/soft-from/$/^1/$ s6/comp/$/soft-from/$
+# helper k19 (spec-k19.txt, molds-k19.txt, lemmas/Link/Mold/Sect.lean): the three inner bells of `+sect`; its GATE is open
+# (layer one: the row `Pill.by.rep.loop` is too large for one module `Ok.lean`: `gen.py --alone .. --shards`)
+SectIn alone | s6/comp/$/sect/$/^0/$ s6/comp/$/sect/$/^2/$ s6/comp/$/sect/$/^4/$ | s6/comp/$/sect/$/^0/$ s6/comp/$/sect/$/^2/$ s6/comp/$/sect/$/^4/$
