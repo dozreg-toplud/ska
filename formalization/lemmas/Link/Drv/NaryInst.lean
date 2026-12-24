@@ -90,7 +90,7 @@ theorem compiledNary_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX Fin
       ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
-        func
+        func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) c.sccs)
         (NSccX (StepQ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc)
           ((Treap.tap L.code).length + 1)) lib (st.env «s6/compile-scc-in/$».row.f) (C codeN (C jetsN callsN)) jhN
           drvK c.sccs)
