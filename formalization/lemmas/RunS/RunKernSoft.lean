@@ -729,7 +729,7 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
                 · exact (hok.soft.regs o c hc).2 hk0
               omega) (fun o c _ b hb => hb)
         (he := fun o c _ _ ep _ _ b hx hn => ⟨⟨[], hx⟩, hn⟩)),
-    ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, h.zero⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he

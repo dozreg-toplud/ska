@@ -205,6 +205,9 @@ structure WkM (N : Nat) (s s' : GenSf TM) (L : List Req) (K : Nat → List Pole)
   once : (∀ x, (HoonMap.get s.g.blocks x).isSome = true → (opDsts (K x)).Nodup) ∧
     ∀ x y r, (HoonMap.get s.g.blocks x).isSome = true → (HoonMap.get s.g.blocks y).isSome = true →
       r ∈ opDsts (K x) → r ∈ opDsts (K y) → x = y
+  /-- (REC-SRC), since 2026-12-24 (track W, run six, for the view pass): the source of a record at a call is
+  the register of an immediate in front of the head of the call (`+crash-need`, Hoon 6196..6199) -/
+  rsrc : ∀ o e, HoonMap.get s.soft o = some e → ∀ z ∈ R o, ∃ q ∈ H e.head, q.1 = z.1
 
 namespace WkM
 
@@ -314,7 +317,7 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
     fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx),
     fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx),
-    w.once⟩⟩
+    w.once, fun _ _ _ z hz => (by cases hz)⟩⟩
   · have ho : o ≠ x := fun e' => by rw [e', hxs] at he; cases he
     rw [w.nil o (hfil o ho)]
     rfl
@@ -375,7 +378,7 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
       · rw [if_neg ho] at hx'; cases hx'), (fun hNo o0 => by
       by_cases ho : o0 = sp.o
       · simp only [if_pos ho]
-        obtain ⟨ned', g1, h3, hlk, F, hpw⟩ := gsh
+        obtain ⟨ned', g1, h3, hlk, F, hpw, _⟩ := gsh
         exact ⟨hpw, fun m hm x hx => F (fun nd _ _ => NApart nd m) (halvesClosed_apart m) (fun _ => Or.inl rfl)
           (fun _ => hm _ (List.mem_singleton.2 rfl) sp hp ho.symm) x hx⟩
       · simp only [if_neg ho]
@@ -441,7 +444,16 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
         have hn := sureRequireLook_norm h3 hq.1 hq.2
         exact F (fun _ n _ => NormT n) halvesClosed_norm (fun _ => hn) (fun _ => hn) x hx'
       · rw [if_neg ho] at hx'; cases hx'),
-    ((medeGateS_once h hnd (fun x hx => Nat.lt_of_lt_of_le (hlt x hx) hN)).once g.prep rfl).1⟩⟩
+    ((medeGateS_once h hnd (fun x hx => Nat.lt_of_lt_of_le (hlt x hx) hN)).once g.prep rfl).1,
+    (fun o0 e0 he0 z hz => by
+      have hz' : z ∈ (if o0 = sp.o then R else []) := hz
+      by_cases ho : o0 = sp.o
+      · rw [if_pos ho] at hz'
+        rw [ho, hc] at he0
+        cases he0
+        obtain ⟨⟨q, hq, e⟩, _⟩ := g.recs z hz'
+        exact ⟨q, (by show q ∈ (if c.head = c.head then KH else []); rw [if_pos rfl]; exact hq), e⟩
+      · rw [if_neg ho] at hz'; cases hz')⟩⟩
   rotate_right 1
   · intro y p hp d hd
     have key : ∀ Q : List (Nat × Noun), p ∈ immOps Q →
@@ -785,7 +797,13 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
         · omega
         · simp only [regsOf, List.mem_flatMap] at c
           obtain ⟨q, hq, hrq⟩ := c
-          exact hap q hq e he r hrq hre)⟩
+          exact hap q hq e he r hrq hre),
+    (fun o e he z hz => by
+      rcases List.mem_append.1 hz with hz | hz
+      · obtain ⟨q, hq, e'⟩ := h2.rsrc o _ (by rw [h1.soft, he]; rfl) z hz
+        exact ⟨q, List.mem_append_left _ hq, e'⟩
+      · obtain ⟨q, hq, e'⟩ := h1.rsrc o e he z hz
+        exact ⟨q, List.mem_append_right _ hq, e'⟩)⟩
   rotate_right 1
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
@@ -974,7 +992,7 @@ theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) (hK0 : NoPl s K) : StOK s'
         (fun o c hc x _ b hx => ⟨b, hx, rfl, rfl⟩) (fun o c hc x _ hx => hx)
         (fun o c hc r hr hn => by rw [w.cond]; exact hn) (fun o c _ b hb => hb)
         (fun o c _ b' hb' p hp' => Or.inr ⟨b', hb', hp'⟩) (fun o c _ b hb => hb)
-        (fun o c _ _ ep _ _ b hx hn => ⟨⟨[], hx⟩, hn⟩)), ?_, ?_, ?_, ?_, ?_, ?_⟩
+        (fun o c _ _ ep _ _ b hx hn => ⟨⟨[], hx⟩, hn⟩)), ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, h.zero⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
@@ -1095,7 +1113,7 @@ theorem WkM.none (N : Nat) (s : GenSf TM) :
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
     fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx),
     fun _ _ => List.nodup_nil, fun _ x hx => (by cases hx), fun _ _ _ _ x hx => (by cases hx), fun _ _ x hx => (by cases hx),
-    OnceK.nil s.g⟩
+    OnceK.nil s.g, fun _ _ _ z hz => (by cases hz)⟩
   rw [cutAll_nil]
   exact CutRel.nil_some _ ⟨[], []⟩
 
