@@ -15,6 +15,7 @@ import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1
 import lemmas.Ska.Sock
 import lemmas.Ska.EvalFin
+import lemmas.Link.Mold.OnceHave
 import lemmas.Link.Mold.EvalFin
 import lemmas.Link.Mold.Sock
 import lemmas.Link.Mold.Nomm

@@ -9,7 +9,7 @@
          'simp only [NeedOrd.toNoun, Tag.both] at hne1 hne2'],
     # the induction hypotheses at `%10` quantify the pair of `needOrdEdit` as `∀ a b`, one of them unused
     alts=['(l2_rw (hne1) (first | assumption))', '(l2_rw (hne2) (first | assumption))', '(simp only [forall_needOrd_const] at *)'],
-    imports=['lemmas.Link.Mold.SoundFar']),
+    imports=['lemmas.Link.Mold.SoundFar', 'lemmas.Link.Mold.OnceSoundFar']),
 # `+sound` (Hoon 5226) on the code table: a second statement on the row of helper k2's entry (whose premises `h_code`,
 # `h_far` it does not have), as k10's `+mean-konst@c`: `+sound-far` is a callee in the table, its gate's context the
 # core at 31 of the door core `ctx` (`hl2` / `hl1` at 1048575 / 2097151 here); `h_code` is the slot fact of the door:

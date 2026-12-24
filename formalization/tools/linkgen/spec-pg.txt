@@ -465,3 +465,34 @@
           '(hned : slot? 65512 pay = some (needNoun ned))', '(hl1 : slot? 4294967295 pay = some Pill.layer1)'],
     assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
             '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# THE GATE OF `+to-straight` (Hoon 7112 to 7147), over helper k8's entry (spec-k8.txt: the statement, PS's form): the
+# model is read as the body of the `|^` at the first state (`toStraightF_body`, lemmas/Link/Pg/TsTrap.lean); the block
+# of `then.nex` is there (`hst`, else `+got:by` crashes and the model returns nothing), `ins` is taken by its two
+# cases up front (`?~(ins 0v0 i.ins)`).  The library calls by their links, the trap `^1` at each case of `ins`, the
+# `|^` by its link with the model's hypothesis handed first (it fixes the flags and the renaming), its context
+# hypotheses from what the gate pushed, `hren` and `hunp` from the rows `^2` and `^0`.
+# `hl1`: the layer one in the payload of the door (the bells `^1`, `^2` and `+count-args` ask it): NOT in PS's form
+'s6/comp/$/to-straight/$': dict(
+    imports=['lemmas.Run.Model.Ska.ToStraight', 'lemmas.Run.Model.Ska.CompStraightMap', 'lemmas.Link.RmForm', 'lemmas.Link.L2Test', 'lemmas.Link.Pg.TsTrap', 'lemmas.Link.Pg.HgForm', 'lemmas.Link.Mold.Straight', 'lemmas.Link.Mold.OptPut', 'lemmas.Link.Lib.Lists', 'lemmas.Link.Lib.MapOps'],
+    hyps=['(hg : ctx = C bat (C (genNoun g fr) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)'],
+    open=('subst hg; intro r he gul tr; obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; obtain ⟨ned, o⟩ := nex; dsimp only at he; '
+          'rw [toStraightF_body, Option.bind_eq_some_iff] at he; obtain ⟨start, hst, he⟩ := he; '
+          'rcases hins : flattenNeed ned with _ | ⟨i0, it⟩ <;> simp only [hins, List.headD_nil, List.headD_cons, List.length_nil, List.length_cons] at he'),
+    # `hins` (the case of `ins`) is a hypothesis: every simp of the loop rewrites with it (named in a simp set it
+    # would rewrite itself away)
+    extra=['listNoun', 'nil_eq_condNoun', 'condNoun_eq_nil'],
+    alts=['(l2_rw (gotBy_l2 lib Blob.toNoun) (assumption))',
+          '(l2_rw (delBy_l2 lib Blob.toNoun) (rfl))',
+          '(l2_rw (putBy_l2 lib Blob.toNoun) (rfl))',
+          # `+lent` on the opened list (the rewrite compares the pattern as written)
+          '(l2_rw (show ∀ (c gul : Noun) (tr : Trace), minkR lib gul tr (C Pill.lent.battery (C (C (A i0) (listNoun A it)) c)) Pill.lent.battery = some (Tone.zero (A (it.length + 1))) from fun c gul tr => lent_l2 lib A (i0 :: it) c gul tr) (rfl))',
+          '(l2_rw (show ∀ (c gul : Noun) (tr : Trace), minkR lib gul tr (C Pill.lent.battery (C (A 0) c)) Pill.lent.battery = some (Tone.zero (A 0)) from fun c gul tr => lent_l2 lib A ([] : List Nat) c gul tr) (rfl))',
+          '(l2_rw («s6/comp/$/to-straight/$/^1».l2 lib 0 (i0 :: it) i0) (first | assumption | rfl | ((repeat\' (first | exact trivial | assumption | exact den_lit (by l2_krfl) | exact rfl | den_door_edit | den_le | apply den_cellI)); done) | l2_part | (simp [nock_exec, *]; done)))',
+          '(l2_rw («s6/comp/$/to-straight/$/^1».l2 lib 0 ([] : List Nat) 0) (first | assumption | rfl | ((repeat\' (first | exact trivial | assumption | exact den_lit (by l2_krfl) | exact rfl | den_door_edit | den_le | apply den_cellI)); done) | l2_part | (simp [nock_exec, *]; done)))',
+          '(l2_rw («s6/comp/$/to-straight/$/^3».l2 lib _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by first | exact he | assumption)) '
+          '(first | assumption | rfl | (exact congrArg (fun z => C _ (C z _)) rmNoun_init.symm) '
+          '| (intro a gul tr; refine «s6/comp/$/to-straight/$/^2».l2 lib a _ _ ?_ _ _ _ ?_ rfl rfl rfl gul tr <;> (first | assumption | rfl | ((repeat\' (first | exact trivial | assumption | exact den_lit (by l2_krfl) | exact rfl | den_door_edit | den_le | apply den_cellI)); done) | (simp [nock_exec, *]; done))) '
+          '| (intro a gul tr; refine «s6/comp/$/to-straight/$/^0».l2 lib a g_cond ?_ ?_ _ ?_ rfl gul tr <;> (first | assumption | rfl | ((repeat\' (first | exact trivial | assumption | exact den_lit (by l2_krfl) | exact rfl | den_door_edit | den_le | apply den_cellI)); done) | (simp [nock_exec, *]; done))) '
+          '| ((repeat\' (first | exact trivial | assumption | exact den_lit (by l2_krfl) | exact rfl | den_door_edit | den_le | apply den_cellI)); done) '
+          '| (simp [flag, nock_exec, *]; done) '
+          '| (simp [nock_exec, *]; done)))']),

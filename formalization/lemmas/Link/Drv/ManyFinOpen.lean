@@ -186,6 +186,30 @@ theorem memDoneP_steps (b : Bell) (cape : Cape) (dat : Noun) (hless : b.less = S
 
 /-! ## From the model's `memberDone` -/
 
+/-! ## `+coerce-soft` keeps the mode of `gen` -/
+
+/-- The tries of `+coerce-soft` keep the mode of `gen`. -/
+theorem coerceTry_drop (fail : Nat) : ∀ (req : List (Nat × Need)) (k : Nat) {g : Gen (TreapMap mugF)}
+    {r : Nat × Gen (TreapMap mugF)}, coerceTry fail req k g = some r → r.2.drop = g.drop := by
+  intro req
+  induction req with
+  | nil => intro k g r h; simp [coerceTry, pure, StateT.pure] at h; subst h; rfl
+  | cons p l ih =>
+    intro k g r h
+    simp only [coerceTry, bind, StateT.bind, Option.bind_eq_some_iff] at h
+    obtain ⟨⟨k', g'⟩, h1, h2⟩ := h
+    exact (ih k' h2).trans ((keepsDrop_monoTryCallH _ _ _ _).keeps _ _ h1)
+
+/-- **`+coerce-soft` at the mode `%run` leaves the mode `%run`** (the state at which the member step calls
+`+to-straight` after it, text T5). -/
+theorem coerceSoftM_run {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned : Need} {o : Nat}
+    {g : Gen (TreapMap mugF)} {r : (Need × Nat) × Gen (TreapMap mugF)} (hd : g.drop = false)
+    (h : coerceSoftM b rin np ned o g = some r) : r.2.drop = false := by
+  obtain ⟨nd, req, g1, -, hd1, hc⟩ := coerceSoftM_cases hd h
+  rcases hc with ⟨-, rfl⟩ | ⟨p, l, ws, kon, rub, g2, fail, g3, first, g4, -, -, -, -, hd3, h4, rfl⟩
+  · exact hd1
+  · exact (coerceTry_drop fail _ _ h4).trans hd3
+
 /-- `need-new` of the record of `member` is `+need-to-ordered` of the baked need (Hoon 3558). -/
 theorem memberRes_needNew {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st : GenSf TM} (h : memberRes env snd nm (Sock.mk cape dat) = some (r, st)) :
@@ -219,7 +243,7 @@ theorem memDoneP_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
       ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) scN lsN jhN (mapN mN) b.toNoun) sdFol =
           some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0)))))
-    (hT5 : ∀ (g : Gen TM) (fr : Noun) (ned : Need) (o : Nat),
+    (hT5 : ∀ (g : Gen TM) (fr : Noun) (ned : Need) (o : Nat), g.drop = false →
       ∀ s, toStraightF g.cond g.blocks ned o = some s → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (C tsFol (C (C (A 1954047342) (C (C (C (needNoun ned) (A 0)) (A 0)) (C (A 0) (A o))))
           (memDoorK (genNoun g fr) scN lsN jhN (mapN mN) b.toNoun))) tsFol =
@@ -277,14 +301,15 @@ theorem memDoneP_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
       (fun e => by
         rw [if_pos e] at hfp
         exact nock_of_minkR (hT5 g4 (softFrame s3.soft s3.sofp (Frame.cacheNoun c2) (A 0)) r.bak.1 nex.th.there
-          str hfp (A 0) []))
+          hd4 str hfp (A 0) []))
       (fun e => by
         rw [if_neg e] at hfp
         obtain ⟨⟨⟨nd, first⟩, g5⟩, hcs, hts⟩ := Option.bind_eq_some_iff.mp hfp
         exact ⟨_, _,
           nock_of_minkR (hCS g4 (softFrame s3.soft s3.sofp (Frame.cacheNoun c2) (A 0)) np r.bak.1 nex.th.there
             hd4 _ hcs (A 0) []),
-          nock_of_minkR (hT5 g5 (softFrame s3.soft s3.sofp (Frame.cacheNoun c2) (A 0)) nd first str hts
+          nock_of_minkR (hT5 g5 (softFrame s3.soft s3.sofp (Frame.cacheNoun c2) (A 0)) nd first
+            (coerceSoftM_run hd4 hcs) str hts
             (A 0) [])⟩)
     rw [hwas] at key
     exact key

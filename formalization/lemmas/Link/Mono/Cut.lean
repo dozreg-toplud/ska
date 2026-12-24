@@ -19,7 +19,8 @@ hypotheses:
 
 Nothing else is assumed.  Of the antecedents of `MonoTrapL` the miss of `mono.cache` is not read; the ring fact of
 the state (`ColeRing s.jets.cole`, track RING's antecedent) goes to both hypotheses and to the `%done` clause of
-the n-ary compile (`manyFin_drv`).
+the n-ary compile (`manyFin_drv`); "a bell with flags has code" (`FlagsIn s.jets.flags s.long.code`, track RING's
+second antecedent, `lemmas/Link/State/FlagsIn.lean`) goes to both hypotheses and is not read here.
 
 THE PROOF, in the order of the Hoon (3423 to 3448):
 
@@ -82,10 +83,11 @@ theorem kerf_run (g : GenSf (TreapMap mugF)) (cN scN lsN jhN mlN bN : Noun) (nex
 `+compile-unary`**, at the state of the call (owner: track RUM).  `HT2U` (`RunGate.lean`) at the table and the
 classes of the state, the set that `+scc-of` returned, `long-ska` of the state, any member map and table of needs,
 and a driving cache `V` with what `NaryPartsAtL` gives of the plan's cache.  Asked where the invariants hold,
-every value of `call.cole.jets` is the noun of a ring, and the model's arm returned. -/
+every value of `call.cole.jets` is the noun of a ring, a bell with flags has code, and the model's arm returned. -/
 def MonoRunL : Prop :=
   ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP RGN s → InvXN (M := FinMap) (H := Unit) libP RGN s →
     Formalization.SkaModel.Total.ColeRing s.jets.cole →
+    Formalization.SkaModel.Total.FlagsIn s.jets.flags s.long.code →
     ∀ (b : Bell) q, sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q →
     ∀ (pend : Noun),
     ∀ w, unaryArmX sccFuelX (unaFuelX sccFuelX) b q.1 s.long s.jets s.hot (wsccs s q.2).cache = some w →
@@ -295,8 +297,10 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
   rw [enm] at hgot
   have hd1 : s1.g.drop = false := runModel_true_drop_gen0 _ _ nm nex s1 hrs
   have hk := kerf_run s1 (cacheNoun c2) (FinMap.setNoun q.1) (lsX s pend) (A 0) (mapN m) b.toNoun nex hd1 _ hkerf
+  have hd2 : s2.g.drop = false :=
+    ((Formalization.SkaModel.DK.ok_kerfS nex trivial).keep s1 _ s2 hkerf).trans hd1
   have ht := nock_of_minkR (P.t5 b q.1 (CReach.refl b) hkey b m s2.g
-    (softFrame s2.soft s2.sofp (cacheNoun c2) (A 0)) (Need.this sub) o sm hts (A 0) [])
+    (softFrame s2.soft s2.sofp (cacheNoun c2) (A 0)) (Need.this sub) o hd2 sm hts (A 0) [])
   have hr := nock_of_minkR (hnk2 (A 0) [])
   have hsN := nock_of_minkR (hnk1 (A 0) [])
   have fin := cuTrap_drvK b.toNoun (FinMap.setNoun q.1) (codeNoun s.jets.flags s.long.code)
@@ -320,11 +324,11 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
 
 /-- **THE CUT: the trap of `+compile-unary` from DRV's open callee links and the gate of `+run` at `mono` `&`.** -/
 theorem monoTrapL_of (HP : NaryPartsAtL) (HR : MonoRunL) : MonoTrapL := by
-  intro s hW hN hR b q hq pend _ w hw
+  intro s hW hN hR hF b q hq pend _ w hw
   obtain ⟨hS', hscc, hkey, hbc⟩ := mono_sides hN hq hw
   exact monoTrap_at hW hN hR hq pend hw
-    (fun U hU hle => HP s hW hN hR b q hq pend b hscc hkey hbc U hU hle)
-    (fun mN ml V hV hle => HR s hW hN hR b q hq pend w hw mN ml V hV hle)
+    (fun U hU hle => HP s hW hN hR hF b q hq pend b hscc hkey hbc U hU hle)
+    (fun mN ml V hV hle => HR s hW hN hR hF b q hq pend w hw mN ml V hV hle)
 
 end Formalization.Link
 
