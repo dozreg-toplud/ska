@@ -114,12 +114,10 @@
 # (its callee, the mold `bell` at `[[1 0] 0 0]`: `bellBunt_at` of lemmas/Link/ModelEq/PoleBunt.lean, from the two arms
 # `sock`, `cape` of the core at slot 63 of the context)
 's7/pole/$': dict(bunt='C (A 7172963) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (A 0) (A 0))))',
-    # (track PG, run five) `arm_of_denV`: in a table without the rows of `+alias` the battery of that core is one leaf
-    # of the store, where `arm_of_den` stops (lemmas/Link/Pg/ArmAt.lean)
-    imports=['lemmas.Link.ModelEq.PoleBunt', 'lemmas.Link.Pg.ArmAt'],
-    pre=['obtain ⟨z, hc, h11⟩ := arm_of_denV (mkStore_ok _) hctx 63 11 sockArm (by rfl) (by rfl) (by kernel_rfl)',
-         "obtain ⟨z', hc', h10⟩ := arm_of_denV (mkStore_ok _) hctx 63 10 capeArm (by rfl) (by rfl) (by kernel_rfl)"],
-    alts=["(rw [show {row:s9/bell/$} = Pill.ident_mold.battery from rfl, bellBunt_at lib (by assumption) hc h11 hc' h10])"]),
+    imports=['lemmas.Link.ModelEq.PoleBunt'],
+    pre=['have h11 := slot_of_den (mkStore_ok _) hctx 507 sockArm (by rfl) (by kernel_rfl)',
+         'have h10 := slot_of_den (mkStore_ok _) hctx 506 capeArm (by rfl) (by kernel_rfl)'],
+    alts=["(rw [show {row:s9/bell/$} = Pill.ident_mold.battery from rfl, bellBunt_ax lib (by assumption) h11 h10])"]),
 # the gate of the `+rep:by` that builds `readers`: `|=([[o b] acc] ..)`: `put` built, `+roll` of `put` over the
 # registers of the terminator (`getRegsH` at `Sum.inr`: `~` at `%lti`), `+roll` of the gate above over `body.b`.
 # NOT CLOSED (2026-12-23, L2M 4; S/l2m/r4/rm3-7.log): the first `+roll` is rewritten, then the run stops at the
@@ -544,7 +542,7 @@
     renc='(C (flagK {0}.1) (HoonMap.toNoun Blob.toNoun {0}.2))', rtype='Bool × TreapMap Hoon.mugF Blob',
     trap=dict(of='s5/alias/$', name='walk', res='[? (map @uwoo blob)]',
               vars=[('nargs', '@ud'), ('bl', '(map @uwoo blob)'), ('topo', '(list @uwoo)'), ('ag', 'alias-gen')],
-              subj='C {part:scb} (C {ag} (C sgb (C (C {nargs} (C {bl} (C srev0 {topo}))) {ctx})))'),
+              subj='C {part:scb} (C {ag} (C {part:sgb} (C (C {nargs} (C {bl} (C srev0 {topo}))) {ctx})))'),
     extra=['agenN', 'refineV', 'finV', 'getJuA_l2', 'listNoun_nil_l2', 'preOf_fold', 'tkeyEnc_nat', 'listNoun_tkey', 'flagK_true', 'flagK_false', 'getJmpsH', 'Blob.toNoun', 'delJuA_l2', 'putNew_l2', 'putInfo_l2', 'putImms_l2',
            'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Jmp.toNoun_mk',
            'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti',
@@ -554,19 +552,19 @@
     pre=['(try (rename_i o topo g ih; simp only [aliasBlockL] at he; rcases hpre : preOf g.rev o with _ | ⟨p, t⟩ <;> simp only [hpre, aliasBlockP, aliasLiveL] at he))'],
     alts=['(simp only [hpre])',
           # the unreachable block: `+roll` of the gate `/^0` over the jumps of its end (two, one, none)
-          '(first | (l2_rw (rollT_l2 lib Jmp.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun j acc => delJuB acc j.there o) (L := [_, _])) (first | rfl | (simp [listNoun]; done) | (intro j _ s gul tr; exact «s5/alias/$/^0/$/^0».l2 lib j s o (by simp [slotLit]) (by simp [slotLit]) _ _ (by first | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr))) '
-          '| (l2_rw (rollT_l2 lib Jmp.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun j acc => delJuB acc j.there o) (L := [_])) (first | rfl | (simp [listNoun]; done) | (intro j _ s gul tr; exact «s5/alias/$/^0/$/^0».l2 lib j s o (by simp [slotLit]) (by simp [slotLit]) _ _ (by first | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr))) '
-          '| (l2_rw (rollT_l2 lib Jmp.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun j acc => delJuB acc j.there o) (L := [])) (first | rfl | (simp [listNoun]; done) | (intro j _ s gul tr; exact «s5/alias/$/^0/$/^0».l2 lib j s o (by simp [slotLit]) (by simp [slotLit]) _ _ (by first | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr))))',
+          '(first | (l2_rw (rollT_l2 lib Jmp.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun j acc => delJuB acc j.there o) (L := [_, _])) (first | rfl | (simp [listNoun]; done) | (intro j _ s gul tr; exact «s5/alias/$/^0/$/^0».l2 lib j s o (by simp [slotLit, hl2]) (by simp [slotLit, hl2]) _ _ (by first | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr))) '
+          '| (l2_rw (rollT_l2 lib Jmp.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun j acc => delJuB acc j.there o) (L := [_])) (first | rfl | (simp [listNoun]; done) | (intro j _ s gul tr; exact «s5/alias/$/^0/$/^0».l2 lib j s o (by simp [slotLit, hl2]) (by simp [slotLit, hl2]) _ _ (by first | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr))) '
+          '| (l2_rw (rollT_l2 lib Jmp.toNoun (fun s : FinMap Nat (FinMap Nat Unit) => jugN s) (fun j acc => delJuB acc j.there o) (L := [])) (first | rfl | (simp [listNoun]; done) | (intro j _ s gul tr; exact «s5/alias/$/^0/$/^0».l2 lib j s o (by simp [slotLit, hl2]) (by simp [slotLit, hl2]) _ _ (by first | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr))))',
           # the edges: `+turn` of the gate `/^10` over `pre`, then `+zing` (a simp rule)
           '(l2_rw (turnM_l2 lib A (listNoun (fun x : Nat × List (Option Nat) => C (A x.1) (listNoun (unitNoun A) x.2))) (edgeStepT _ _)) (first | (exact ‹edgesL _ _ _ = some _›) | rfl | (simp [listNoun]; done) '
-          '| (intro e _ y hy gul tr; exact «s5/alias/$/^0/$/^10».l2 lib _ _ e (by simp [slotLit]) (by simp [slotLit, agenN]) (by simp [slotLit]) y _ (by first | den_fit! | den_door! | den_door | den_fit) hy rfl gul tr)))',
+          '| (intro e _ y hy gul tr; exact «s5/alias/$/^0/$/^10».l2 lib _ _ e (by simp [slotLit, hl2]) (by simp [slotLit, agenN, hl2]) (by simp [slotLit, hl2]) y _ (by first | den_fit! | den_door! | den_door | den_fit) hy rfl gul tr)))',
           # the joins over the other predecessors: `+got:by` of `info.gen` / `imms.gen` at the first, `+roll` of the gates `/^2`, `/^9`
           '(l2_rw (gotInfo_l2 lib) (first | assumption))',
           '(l2_rw (gotImms_l2 lib) (first | assumption))',
           '(l2_rw (roll_l2 lib A (HoonMap.toNoun InfoRegT.toNoun) (fun o1 acc => jiStepT g.info acc o1) (fun _ => True)) (first | assumption | rfl | trivial | (intros; trivial) | (simp [listNoun]; done) '
-          '| (intro o1 _ s s2 _ hs gul tr; exact «s5/alias/$/^0/$/^2».l2 lib g.info o1 s (by simp [slotLit, *]) (by simp [slotLit, agenN]) s2 _ _ (by first | den_fit! | den_door! | den_door | den_fit) hs rfl rfl gul tr)))',
+          '| (intro o1 _ s s2 _ hs gul tr; exact «s5/alias/$/^0/$/^2».l2 lib g.info o1 s (by simp [slotLit, *]) (by simp [slotLit, agenN, hl2]) s2 _ _ (by first | den_fit! | den_door! | den_door | den_fit) hs rfl rfl gul tr)))',
           '(l2_rw (roll_l2 lib A (fun s : FinMap Noun (FinMap Nat Unit) => jugN s) (fun o1 acc => jmStepT g.imms acc o1) (fun _ => True)) (first | assumption | rfl | trivial | (intros; trivial) | (simp [listNoun]; done) '
-          '| (intro o1 _ s s2 _ hs gul tr; exact «s5/alias/$/^0/$/^9».l2 lib g.imms o1 s (by simp [slotLit, *]) (by simp [slotLit, agenN]) s2 _ _ (by first | den_fit! | den_door! | den_door | den_fit) hs rfl rfl gul tr)))',
+          '| (intro o1 _ s s2 _ hs gul tr; exact «s5/alias/$/^0/$/^9».l2 lib g.imms o1 s (by simp [slotLit, *]) (by simp [slotLit, agenN, hl2]) s2 _ _ (by first | den_fit! | den_door! | den_door | den_fit) hs rfl rfl gul tr)))',
           # the body: `+roll` of the gate `/^12` over `body.bob`; the state `[body-new gen]` with the parts of `gen` that the body keeps written out
           '(l2_rw (roll_l2 lib Pole.toNoun (fun s : BodyS => C (listNoun Pole.toNoun s.1) (C (HoonMap.toNoun Blob.toNoun g.new) (C (HoonMap.toNoun A s.2.old) (C (infoMapsN g.info) (C (immsMapsN g.imms) (C (HoonMap.toNoun InfoRegT.toNoun s.2.loc) (C (jugN s.2.imml) (C (jugN g.rev) (flagK g.folded))))))))) (fun op s => aliasStepL s.1 s.2.old s.2.loc s.2.imml op) (fun _ => True)) (first | assumption | rfl | trivial | (intros; trivial) | (simp [listNoun, jugN_empty_imm]; done) '
           '| (intro op _ s s2 _ hs gul tr; exact «s5/alias/$/^0/$/^12».l2 lib op s.1 s.2.old s.2.loc s.2.imml (by simp [slotLit, *]) (by first | assumption | den_fit! | den_fit | l2_part) s2 _ _ _ _ _ (by first | den_fit! | den_door! | den_door | den_fit) hs rfl rfl rfl rfl rfl gul tr)))',
@@ -574,14 +572,14 @@
           '(rw [wut_hoonMap InfoRegT.toNoun _ _ _ (by assumption)])',
           '(rw [slot4_tr InfoRegT.toNoun _ _ _ (by assumption)])',
           '(rw [slot5_tr InfoRegT.toNoun _ _ _ (by assumption)])',
-          '(first | (erw [jabImm_l2 lib (x := A 0)]; l2m_dbg "imm0-h" (case h => assumption); l2m_dbg "imm0-hg" (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
-          '| (erw [jabImm_l2 lib (x := A 1)]; l2m_dbg "imm1-h" (case h => assumption); l2m_dbg "imm1-hg" (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
-          '| (erw [jabIsLoob_l2 lib]; l2m_dbg "loob-h" (case h => assumption); l2m_dbg "loob-hg" (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
-          '| (erw [jabIsCell_l2 lib]; l2m_dbg "cell-h" (case h => assumption); l2m_dbg "cell-hg" (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))))',
+          '(first | (erw [jabImm_l2 lib (x := A 0)]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabImm_l2 lib (x := A 1)]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabIsLoob_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))) '
+          '| (erw [jabIsCell_l2 lib]; (case h => assumption); (case hg => (intro i gul tr; cases i; l2_simp [slotLit, InfoRegT.toNoun_mk, unitNoun_l2_some, unitNoun_l2_none, flag]; done))))',
           # the end: `rn` at `old` of the body's result; `+turn` of `rn` over the arguments of a jump, of `(lift rn)` over those of a hop
           '(l2_rw («s5/alias/$/^0/rn».l2 lib (old := (‹BodyS›).2.old)) (first | assumption | den_fit! | den_door! | den_fit | den_door | (simp [nock_exec, slotLit, *]; done)))',
-          '(l2_rw (turnT_l2 lib A A (rnT (‹BodyS›).2.old)) (first | rfl | (simp [listNoun]; done) | l2m_dbg "jmp-hf" (intro x _ gul tr; exact «s5/alias/$/^0/rn».l2 lib (by first | den_fit! | den_door! | den_fit | den_door) _ x (by simp [nock_exec, slotLit, *]) (by simp [nock_exec, slotLit, *]) gul tr)))',
-          "(erw [turnT_l2 lib (unitNoun A) (unitNoun A) (Option.map (rnT (‹BodyS›).2.old)) rfl]; (case' hf => l2m_dbg \"hop-hf\" (intro x _ gul tr; exact liftGate_l2 lib A A (rnT (‹BodyS›).2.old) rfl (fun y _ gul tr => «s5/alias/$/^0/rn».l2 lib (by first | den_fit! | den_door! | den_fit | den_door) _ y (by simp [nock_exec, slotLit, *]) (by simp [nock_exec, slotLit, *]) gul tr) gul tr)))",
+          '(l2_rw (turnT_l2 lib A A (rnT (‹BodyS›).2.old)) (first | rfl | (simp [listNoun]; done) | (intro x _ gul tr; exact «s5/alias/$/^0/rn».l2 lib (by first | den_fit! | den_door! | den_fit | den_door) _ x (by simp [nock_exec, slotLit, *]) (by simp [nock_exec, slotLit, *]) gul tr)))',
+          "(erw [turnT_l2 lib (unitNoun A) (unitNoun A) (Option.map (rnT (‹BodyS›).2.old)) rfl]; (case' hf => (intro x _ gul tr; refine liftGate_l2 lib A A (rnT (‹BodyS›).2.old) rfl ?_ gul tr; intro y _ gul tr; exact «s5/alias/$/^0/rn».l2 lib (by first | den_fit! | den_door! | den_fit | den_door) _ y (by simp [nock_exec, slotLit, *]) (by simp [nock_exec, slotLit, *]) gul tr)))",
           # a fact of the context that a push before a phase waits for (the cut asks that the run stand at the phase's input)
           'l2_ctx',
           # THE CUTS: the refinement and the end are run as goals of their own
@@ -599,4 +597,15 @@
           '((l2_split_sym at he) <;> (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, reduceCtorEq] at he)) <;> (try (repeat l2_cases_hyp)) <;> (try subst_vars))',
           '(subst ‹0 = _›)'],
     imports=['lemmas.Link.ModelEq.AliasBlockLink', 'lemmas.Link.Mold.Op'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# THE GATE of `+alias` (bell 20 of 20): `rev.gen` is `(~(run by rev) (bake silt (list @uwoo)))` (`revRun_l2`: the
+# jug `revJugT rev` of the twin), then the walk from the bunt of `gen` (`agenN_init`)
+'s5/alias/$': dict(model='aliasL', call='aliasL n_args blocks rev topo', partial=True, recursive=False,
+    open='unfold aliasL; intro r he gul tr',
+    extra=['agenN_init', 'flagK_eq'],
+    # the outer gate of `+bake` (a bell with an arm name, no row); the run of the mold `(list @uwoo)` on its own
+    # sample `~` is `listMold_bunt`
+    alts=['(erw [bakeGate_l2 lib (ab := A 0) (fun gul tr => listMold_bunt lib gul tr)])',
+          '(erw [revRun_l2 lib rev])'],
+    imports=['lemmas.Link.ModelEq.AliasGateLink', 'lemmas.Link.Mold.Op'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
