@@ -16,8 +16,9 @@ Track GATE's top `Link.Gate.fullTopC` takes the links of the two arms as the sta
 * **`monoL : MonoTrapL → Gate.MonoL`**,
 * **`fullTopD : Gate.SkaPokeL → MonoTrapL → NaryBodyL → Fast.OptCoreOK → Ska.Full`**: track FAST's top
   `Fast.fullTopC3'` with the two put in;
-* **`naryBodyL_of : NaryPartsL → NaryBodyL`** and **`fullTopE : Gate.SkaPokeL → MonoTrapL → NaryPartsL →
-  Fast.OptCoreOK → Ska.Full`**: `BodyLink` at the call from its open parts (`NaryParts`: the callee links T2 to T5
+* **`naryBodyL_of : NaryPartsL → NaryBodyL`** and **`fullTopParts : Gate.SkaPokeL → MonoTrapL → NaryPartsL →
+  Fast.OptCoreOK → Ska.Full`** (a corollary on a WORKING CUT, not the top: the top stays on `NaryBodyL`,
+  `fullTopD`; see its doc line): `BodyLink` at the call from its open parts (`NaryParts`: the callee links T2 to T5
   of `member` and the three member steps of a class that is not alone, `ManySteps` of `BodyPill.lean`), by
   `bodyLink_drv`.  PAID between the two: T1 (`t1_drv`), the leaf, `ClassLaws` on the pill, the Nock's steps
   between the member steps, the body of a class alone up to T2 to T5, "a bell with code has flags" (`InvX.flags`)
@@ -379,16 +380,20 @@ link of `+optimize` under `OptOK` (track FAST's text). -/
 theorem fullTopD (hS : SkaPokeL) (hT : MonoTrapL) (hB : NaryBodyL) (hC : Fast.OptCoreOK) : Ska.Full :=
   Fast.fullTopC3' hS (monoL hT) (naryL hB) hC
 
-/-- **The top with `BodyLink` opened into its parts**: `Ska.Full` from the link of `+ska-poke`, the trap of
-`+compile-unary`, the open parts of `BodyLink` at the call (`NaryPartsL`), and the link of `+optimize`. -/
-theorem fullTopE (hS : SkaPokeL) (hT : MonoTrapL) (hP : NaryPartsL) (hC : Fast.OptCoreOK) : Ska.Full :=
+/-- **A corollary of `fullTopD` with `BodyLink` opened into its parts**: `Ska.Full` from the link of `+ska-poke`,
+the trap of `+compile-unary`, the open parts of `BodyLink` at the call (`NaryPartsL`), and the link of `+optimize`.
+THIS IS A COROLLARY ON A CUT WHOSE REFUTATION FILE IS INCOMPLETE (`S/drv/r7/REFUTE-MANYSTEPS.md`: the door of
+`comp` reading `top` is not read, the debug assertions rest on file headers, the callee texts inside `ManySteps`
+are not stated): `NaryPartsL` is a working cut of track DRV, not a hypothesis of the top.  The top is `fullTopD`,
+on `NaryBodyL`. -/
+theorem fullTopParts (hS : SkaPokeL) (hT : MonoTrapL) (hP : NaryPartsL) (hC : Fast.OptCoreOK) : Ska.Full :=
   fullTopD hS hT (naryBodyL_of hP) hC
 
 end Formalization.Link
 
 #print axioms Formalization.Link.nary_sides
 #print axioms Formalization.Link.naryBodyL_of
-#print axioms Formalization.Link.fullTopE
+#print axioms Formalization.Link.fullTopParts
 #print axioms Formalization.Link.naryL
 #print axioms Formalization.Link.monoL
 #print axioms Formalization.Link.fullTopD
