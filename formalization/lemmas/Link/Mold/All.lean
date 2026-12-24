@@ -57,6 +57,7 @@ import lemmas.Link.Mold.MiddleEq
 import lemmas.Link.Mold.NextResolved
 import lemmas.Link.Mold.Nomm
 import lemmas.Link.Mold.Once
+import lemmas.Link.Mold.OnceAxeInCape
 import lemmas.Link.Mold.OnceFolT
 import lemmas.Link.Mold.OnceNeedHasNone
 import lemmas.Link.Mold.OnceUsesUp
@@ -94,9 +95,12 @@ import lemmas.Link.Mold.SoundFar
 import lemmas.Link.Mold.SpinDrop
 import lemmas.Link.Mold.SplitInto
 import lemmas.Link.Mold.Straight
+import lemmas.Link.Mold.SwitchMold
+import lemmas.Link.Mold.TrimBells
 import lemmas.Link.Mold.TrimKey
 import lemmas.Link.Mold.TrimLib
 import lemmas.Link.Mold.TrimLink
+import lemmas.Link.Mold.TrimOps
 import lemmas.Link.Mold.TrimRule
 import lemmas.Link.Mold.WalkGates
 import lemmas.Link.Mold.WalkLazy

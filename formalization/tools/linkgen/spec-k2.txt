@@ -82,7 +82,7 @@
          "    subst hc; subst hc'",
          '    exact ⟨by den_fit, by simpa [nock_exec] using hl2, by simpa [nock_exec] using hl1⟩',
          'have h_shape := fun (c : Noun) (hc : slot? 7 pay = some c) (laz : Lazy S) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace) (he : shapeColT laz less = some r) => «s6/shape-collapse».l2 lib (ctx := c) (h_part c hc).1 laz less (h_part c hc).2.1 (h_part c hc).2.2 r he gul tr',
-         'have h_alloc := fun (ord : NeedOrd) (nd : Need) (g2 : Gen (TreapMap Hoon.mugF)) (gul : Noun) (tr : Trace) (he : needOrdAllocRegs ord g = some (nd, g2)) => «s6/comp/$/need-ord-alloc-regs».l2 lib g (by den_door) ord hrun (nd, g2) he gul tr'],
+         'have h_alloc := fun (ord : NeedOrd) (nd : Need) (g2 : Gen (TreapMap Hoon.mugF)) (gul : Noun) (tr : Trace) (he : needOrdAllocRegs ord g = some (nd, g2)) => «s6/comp/$/need-ord-alloc-regs».l2 lib (bat := bat) (pay := pay) (fr := fr) g (by den_door) ord hrun (nd, g2) he gul tr'],
     open='intro r he gul tr; obtain ⟨laz, ⟨args, th⟩⟩ := nex; by_cases ha : args = [] <;> simp only [collapseShapeS, ha, ne_eq, not_true_eq_false, not_false_eq_true, if_true, if_false, reduceCtorEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨o, h1, ⟨nf, g2⟩, h2, rfl⟩ := he; subst ha; have a1 := fun c hc gul tr => h_shape c hc laz less o gul tr h1; have a2 := fun gul tr => h_alloc o nf g2 gul tr h2; clear h_shape h_alloc h_part h1 h2'),
 # the gate of its `+turn` calls `+need-to-ordered` (a link of the same table, before it) from a core of the context
 's6/lazy-to-inter1/$': dict(model='l2i', partial=True, recursive=False, imports=['lemmas.Link.Mold.Inter1', 'lemmas.Link.Mold.Ways'],
