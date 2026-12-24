@@ -688,3 +688,36 @@
               vars=[('bod', '(list pole)'), ('l', '@uvre'), ('r', '@uvre')],
               subj='C {fol} (C {bod} (C (C spar (C sbody (C stg (C {l} (C {r} szo))))) {ctx}))'),
     imports=['lemmas.Link.ModelEq.SwitchC']),
+# `^2`, `test-of`: `|=(p=@uwoo ^-((unit test) ..))`, pinned on `[uses rev topo G]`.  The model is `testOfU` at
+# the counts `useCnt uses` (the outer `none`: a `got:by` of a missing block)
+'s5/switch-chains/$/^2/$': dict(model='testOfU', call='testOfU (useCnt uses) blocks rev p', partial=True,
+    trap=dict(of='s5/switch-chains/$', name='test-of', rec=False, res='(unit sw-test)',
+              vars=[('p', '@uwoo'), ('uses', '(map @uvre @ud)'), ('rev', '(jar @uwoo @uwoo)'), ('blocks', '(map @uwoo blob)'), ('t0', '@uwoo')], fix={'t0': '0'},
+              subj='C {fol} (C {p} (C {uses} (C {rev} (C (C {t0} stt) (C {part:sgate} (C {blocks} {ctx}))))))'),
+    extra=['testOfU', 'useCnt', 'SkaModel.Opt.getJa', 'SkaModel.TotOpt.Opt.hedOf2', 'SkaModel.TotOpt.Opt.immOf2', 'SkaModel.TotOpt.Opt.smallAtom', 'blob_open', 'Jmp.toNoun_mk', 'listNoun', 'listNoun_nil_l2', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any', 'listNoun_eq_one', 'one_eq_listNoun', 'getJaO_l2', 'bex_l2', 'lth_l2', 'gutBy_l2', 'gutByT_l2', 'gut_enc', 'gutT_enc', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Pole.toNoun_imm', 'Pole.toNoun_mov', 'Pole.toNoun_inc', 'Pole.toNoun_con', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Pole.toNoun_cel', 'Pole.toNoun_lob', 'Pole.toNoun_equ', 'Pole.toNoun_hsp', 'Pole.toNoun_hse', 'Pole.toNoun_hdp', 'Pole.toNoun_hde', 'Pole.toNoun_hmp', 'Pole.toNoun_hme', 'Pole.toNoun_hcp', 'Pole.toNoun_hce', 'Pole.toNoun_spy', 'Pole.toNoun_nok', 'Pole.toNoun_cal', 'Pole.toNoun_caf', 'Pole.toNoun_cam', 'Pole.toNoun_csl', 'Pole.toNoun_csf', 'Pole.toNoun_csm', 'Tag.imm', 'Tag.mov', 'Tag.inc', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.cel', 'Tag.lob', 'Tag.equ', 'Tag.hsp', 'Tag.hse', 'Tag.hdp', 'Tag.hde', 'Tag.hmp', 'Tag.hme', 'Tag.hcp', 'Tag.hce', 'Tag.spy', 'Tag.nok', 'Tag.cal', 'Tag.caf', 'Tag.cam', 'Tag.csl', 'Tag.csf', 'Tag.csm'],
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.Mold.OptHops'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hl1 : slot? 262143 ctx = some Pill.layer1)']),
+# `^6/^0`, the trap of `cases`: `|-  ?~  ces  (sort acc lt)  ?:  (~(has in saw) c.i.ces)  $(ces t.ces)  $(..)`
+# on `[[saw acc] cases-gate ces ctx]`; the model is `casesLoopC ces saw acc` at the look set `S`
+'s5/switch-chains/$/^6/$/^0/$': dict(model='casesLoopC', call='casesLoopC ces saw acc',
+    binders='(ces : List SkaModel.TotOpt.Opt.SCase) (saw : S) (acc : List SkaModel.TotOpt.Opt.SCase)',
+    trap=dict(of='s5/switch-chains/$', name='cases-loop', res='(list sw-case)',
+              vars=[('saw', '(set @)'), ('acc', '(list sw-case)'), ('ces', '(list sw-case)')],
+              subj='C {fol} (C (C {saw} {acc}) (C {row:s5/switch-chains/$/^6/$} (C {ces} {ctx})))'),
+    alts=['(l2_rw (sort_l2 lib (pn := swCaseN) (p := fun a b => decide (a.c < b.c))) '
+          '(first | rfl '
+          "| (intro x hx y hy gul tr; exact «s5/switch-chains/$/^6/$/^0/$/^0».l2 lib x y (by first | assumption | (simp [nock_exec, *]; done)) _ _ (by first | assumption | den_fit! | den_door! | den_door | den_fit) rfl rfl gul tr) "
+          '| (simp [listNoun]; done)))'],
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.Lib.Lists', 'lemmas.Link.Lib.SetOps'],
+    hyps=['(hl2 : slot? 67108863 ctx = some Pill.layer2)', '(hl1 : slot? 134217727 ctx = some Pill.layer1)']),
+# `^6`, `cases`: `|=(ces=(list case) =|([saw=(set @) acc=(list case)] |-(..)))`
+'s5/switch-chains/$/^6/$': dict(model='casesC', call='casesC S ces', extra=['casesC', 'HoonSet.toNoun_empty'],
+    # the call of the trap at the bunts of `saw` and `acc`
+    alts=['(l2_rw («s5/switch-chains/$/^6/$/^0».l2 lib ces (HoonSet.empty : S) [] hl2 hl1 (A 0) (A 0) (listNoun swCaseN ces)) '
+          '(first | assumption | rfl | den_fit! | (simp [HoonSet.toNoun_empty, listNoun]; done)))'],
+    binders='(ces : List SkaModel.TotOpt.Opt.SCase)',
+    trap=dict(of='s5/switch-chains/$', name='cases', rec=False, res='(list sw-case)',
+              vars=[('ces', '(list sw-case)')],
+              subj='C {fol} (C {ces} {ctx})'),
+    imports=['lemmas.Link.ModelEq.SwitchC', 'lemmas.Link.Lib.Lists', 'lemmas.Link.Lib.SetOps'],
+    hyps=['(hl2 : slot? 67108863 ctx = some Pill.layer2)', '(hl1 : slot? 134217727 ctx = some Pill.layer1)']),
