@@ -1,0 +1,8 @@
+# Helper k25's entries of the SPEC table (format and keys: the head of spec.txt): the analysis side (stages s8, s9).
+# THE BUNTS of `+$  bell` and `+$  datum` with the molds they call at their bunts (`sock` is `[| ~]`, `cape` is `|`)
+'s11/cape/$': dict(bunt='A 1'),
+'s11/sock/$': dict(bunt='C (A 1) (A 0)'),
+# the same bell on `%void` (`prod=$~(%void sock)` of `+$  datum`)
+'s11/sock/$@void': dict(row='s11/sock/$', bunt='A 1684631414'),
+'s9/bell/$': dict(bunt='C (C (A 1) (A 0)) (C (A 0) (A 0))'),
+'s9/datum/$': dict(bunt='C (A 0) (C (C (A 0) (A 0)) (C (C (A 1) (A 0)) (C (A 1) (C (A 1) (C (C (A 1684631414) (A 0)) (A 0))))))'),
