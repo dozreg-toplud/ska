@@ -79,6 +79,9 @@ import lemmas.Link.Gen.K16i.L2
 import lemmas.Link.Gen.Want.L2
 import lemmas.Link.Gen.DifJu.L2
 import lemmas.Link.Gen.SoftAsk.L2
+import lemmas.Link.Gen.Copy.L2
+import lemmas.Link.Gen.Ovum.L2
+import lemmas.Link.Gen.ColeUpd.L2
 import lemmas.Link.Gen.Entry.Links
 import lemmas.Link.Mold.All
 import lemmas.Link.ModelEq.All

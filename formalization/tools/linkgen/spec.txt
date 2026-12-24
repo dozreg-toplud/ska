@@ -134,6 +134,7 @@
 's6/movable/$': dict(imports=['lemmas.Link.Mold.Once']),      # the helpers of its induction, made once (tables Inter, Meet)
 's8/safe-nomm/$': dict(imports=['lemmas.Link.Mold.Once']),       # the same (tables Safe, K16i); helper k2's entry (spec-k2.txt) is merged over this one
 's8/safe-fol-fol/$': dict(imports=['lemmas.Link.Mold.Once']),
+'s8/cole-match/$/^0/$/^0/$/^0/$': dict(imports=['lemmas.Link.Mold.OnceFolT']),   # `folT` (tables ColeMatch, ColeUpd); helper k1's entry (spec-k1.txt) is merged over this one
 's6/lay-join/$': dict(),
 's6/lay-slot/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)'],
                       pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)'],
