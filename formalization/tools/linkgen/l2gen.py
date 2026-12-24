@@ -199,6 +199,10 @@ def load_table(stem, lists, files=None):
                     old[key] = old.get(key, []) + [x for x in val if x not in old.get(key, [])]
                 else:
                     old[key] = val
+            # (track PS, run three) which file gave `open` and which `opaque` (None: one entry gives both, the growing
+            # form): for the note of `main` where an `open` is not used
+            for key in ('open', 'opaque'):
+                if e.get(key): old['_' + key] = None if (e.get('open') and e.get('opaque')) else os.path.basename(f)
             old.setdefault('_files', []).append(os.path.basename(f))
     return spec
 
@@ -1743,6 +1747,11 @@ def main():
             # (the conjunct keeps the model's name)
             out += ['  intro r he gul tr Q hk', '  l2_box'] + ([] if sp.get('opaque') else ['  unfold %s at he' % model])
         elif sp.get('opaque'):
+            # (track PS, run three; item 3(c) of run two) `opaque` of one spec file beside `open` of another: the `open`
+            # is NOT used.  Said here, where before it was silent (k6's `open` of the gate of `+kern-need` under
+            # k5's `opaque`).  The order is not changed: two committed tables close with it as it is.
+            if sp.get('open') and sp.get('_open') and sp.get('_opaque') and sp['_open'] != sp['_opaque']:
+                sys.stderr.write('l2gen: NOTE: %s: `opaque` (%s) and `open` (%s) come from two spec files; `opaque` wins, the `open` is NOT used (write `opaque=False` in the later entry to use its `open`)\n' % (arm, sp['_opaque'], sp['_open']))
             out += ['  intros']
         elif sp.get('open'):
             out += ['  %s; intros' % sp['open']]
