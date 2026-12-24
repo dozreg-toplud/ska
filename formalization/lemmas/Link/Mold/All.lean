@@ -67,6 +67,7 @@ import lemmas.Link.Mold.OptHops
 import lemmas.Link.Mold.OptOnce
 import lemmas.Link.Mold.OptOnceEq
 import lemmas.Link.Mold.OptOnceEqC
+import lemmas.Link.Mold.OptPassesEq
 import lemmas.Link.Mold.OptPut
 import lemmas.Link.Mold.OptRev
 import lemmas.Link.Mold.OptSy
@@ -92,6 +93,10 @@ import lemmas.Link.Mold.SoundFar
 import lemmas.Link.Mold.SpinDrop
 import lemmas.Link.Mold.SplitInto
 import lemmas.Link.Mold.Straight
+import lemmas.Link.Mold.TrimKey
+import lemmas.Link.Mold.TrimLib
+import lemmas.Link.Mold.TrimLink
+import lemmas.Link.Mold.TrimRule
 import lemmas.Link.Mold.WalkGates
 import lemmas.Link.Mold.WalkLazy
 import lemmas.Link.Mold.Ways

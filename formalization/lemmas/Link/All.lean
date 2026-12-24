@@ -46,7 +46,6 @@ import lemmas.Link.Gen.AxeIn.L2
 import lemmas.Link.Gen.Fits.L2
 import lemmas.Link.Gen.SoftFits.L2
 import lemmas.Link.Gen.SoftMake.L2
-import lemmas.Link.Gen.Chase.L2
 import lemmas.Link.Gen.Alloc.L2
 import lemmas.Link.Gen.Forl.L2
 import lemmas.Link.Gen.SoftSf.L2
@@ -96,7 +95,6 @@ import lemmas.Link.Gen.OptOnce.L2
 import lemmas.Link.Gen.Optimize.L2
 import lemmas.Link.Gen.PgEmit.L2
 import lemmas.Link.Gen.PgFree.L2
-import lemmas.Link.Gen.ChaseFin.L2
 import lemmas.Link.Gen.LazeInto.L2
 import lemmas.Link.Gen.Datum.L2
 import lemmas.Link.Gen.OptDead.L2
