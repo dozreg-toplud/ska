@@ -177,7 +177,7 @@ theorem jabF_toNoun (f : ν → Noun) (m : FinMap κ ν) (k : κ) {v w : ν} (g 
       exact Or.inr ⟨fun h => e (TKey.enc_inj _ _ h), k', v', h1, rfl, rfl⟩
 
 /-- The pre-order of `+rep:in` on the noun of a set lists its `rap`. -/
-theorem preorder_setNoun' (m : FinMap κ Unit) :
+theorem preorder_setNounL (m : FinMap κ Unit) :
     preorder m.setNoun = m.rap.map fun e => TKey.enc e.1 := by
   apply map_cell_inj (A 0)
   rw [← preorder_toMap, toMap_setNoun, preorder_toNoun, List.map_map]
@@ -393,7 +393,7 @@ noncomputable def onKey (g : Bell → FinMap Bell Noun → Option (FinMap Bell N
 theorem foldO_onKey (g : Bell → FinMap Bell Noun → Option (FinMap Bell Noun)) (S : FinMap Bell Unit)
     (M : FinMap Bell Noun) :
     foldO (onKey g) (preorder S.setNoun) M = foldO g (S.rap.map Prod.fst) M := by
-  rw [FinMap.preorder_setNoun', foldO_map, foldO_map]
+  rw [FinMap.preorder_setNounL, foldO_map, foldO_map]
   congr 1
   funext x s
   simp [onKey, FinMap.decode?_enc]
@@ -401,7 +401,7 @@ theorem foldO_onKey (g : Bell → FinMap Bell Noun → Option (FinMap Bell Noun)
 theorem mem_onKey {g : Bell → FinMap Bell Noun → Option (FinMap Bell Noun)} {S : FinMap Bell Unit} {x : Noun}
     (hx : x ∈ preorder S.setNoun) {s t : FinMap Bell Noun} (h : onKey g x s = some t) :
     ∃ b, x = TKey.enc b ∧ g b s = some t := by
-  rw [FinMap.preorder_setNoun'] at hx
+  rw [FinMap.preorder_setNounL] at hx
   obtain ⟨⟨b, u⟩, _, rfl⟩ := List.mem_map.1 hx
   exact ⟨b, rfl, by simpa [onKey, FinMap.decode?_enc] using h⟩
 
