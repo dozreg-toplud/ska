@@ -129,8 +129,10 @@ theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s)
       rfl
     exact bodyOne_many_pill (tabX_calls sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) hsc hmem hS1 hS2 hal
       (manySteps_of
-        (manyMay_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (P.rs x sc hcx hsc))
-        (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (P.rs x sc hcx hsc))
+        (manyMay_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1
+          (Shape.hrs_drv hJ.scan.invB hJ.flags x sc))
+        (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1
+          (Shape.hrs_drv hJ.scan.invB hJ.flags x sc))
         (manyFin_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (P.t2 x sc hcx hsc)
           (ht3_drv _ _) (P.t4 x sc hcx hsc) (P.t5 x sc hcx hsc) hR))
 
