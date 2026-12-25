@@ -2752,11 +2752,12 @@
         [%11 p=@ q=^]
       ?:  ?=(%bare p.fol)
         ::  %bare keeps a formula out of compiled nock: it is not analyzed,
-        ::  and is run by an indirect call of the hinted formula.
+        ::  and is run by an indirect call as it is written, with the hint,
+        ::  which tells the runtime to give it to the plain interpreter.
         ::  The boundary of code that is compiled only under hints of its
         ::  own: an agent run by gall, say.
         ::
-        fol-loop(fol [%2 [%0 1] 1 q.fol], bare-call &)
+        fol-loop(fol [%2 [%0 1] 1 fol], bare-call &)
       =^  q  gen  fol-loop(fol q.fol)
       :_  gen
       :-  [%11 p.fol nomm.q q.fol]
@@ -10075,16 +10076,16 @@
 --
 ::
 |%
-::  This core with the state of an installed core of any version, at the same
-::  axis of all of them. Functions compiled by another version don't hold
+::  This core with the state of an installed core of any version. Functions
+::  compiled by another version don't hold
 ::
 ++  load      ::  +4
-  |=  old=[* * state=state-any *]
+  |=  old=state-any
   ^+  ..load
-  ?-  -.state.old
+  ?-  -.old
     %0
       %=  ..load
-        state  state.old(nary.cache ~, mono.cache ~, inl.cache ~, sure.cache ~)
+        state  old(nary.cache ~, mono.cache ~, inl.cache ~, sure.cache ~)
       ==
   ==
 ::
@@ -10221,6 +10222,11 @@
   |=  [[s=* f=*] scry=$@(~ $-(^ (unit (unit))))]
   ^-  [tone _cor]
   ?@  f  [[%2 ~] cor]
+  ::  %bare keeps a formula out of compiled Nock: the compiler answers it with
+  ::  an indirect call of the same formula, which the runtime gives to its
+  ::  plain interpreter.  Here that is +mink
+  ::
+  ?:  ?=([%11 %bare *] f)  [(mink [s f] scry) cor]
   =^  p=prod  cor  (poke %full s f)
   ?>  ?=(%ir -.p)
   =/  code=straight-out  p.p
@@ -10584,9 +10590,9 @@
 ?>  !.  =([0 3] !=(..poke))
 |%
 ++  load
-  |=  old=[* * * * state=state-any *]
+  |=  old=state-any
   ^+  ..load
-  =.  ..^load  (^load +7.old)
+  =.  ..^load  (^load old)
   ..load
 ::
 ++  peek  ^peek
