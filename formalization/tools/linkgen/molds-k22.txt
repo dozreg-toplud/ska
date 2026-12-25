@@ -1,9 +1,0 @@
-# Helper k22's entries of the MOLD table (format and keys: the head of molds.txt).
-# the ovum of a poke, on the kinds that are issued (lemmas/Link/Mold/Ovum.lean)
-'ovum': dict(type='Ovum', enc='{}.toNoun', simp=['Ovum.toNoun_full', 'Ovum.toNoun_dire', 'Ovum.toNoun_fast'],
-             imports=['lemmas.Link.Mold.Ovum']),
-# `cole.jets.long-ska`, the pair `[call back]` (the encoder is one equation at a variable: always opened)
-'k22-cole': dict(type='ColeM Bell Noun', enc='(coleMN {})', fn='coleMN', simp=['coleMN'], imports=['lemmas.Link.Mold.ColeUpd']),
-'(map bell cape)': dict(type='FinMap Bell Cape', enc='(Ana.Treap.toNoun Cape.toNoun {})', simp=[], imports=['lemmas.Link.Mold.Graph']),
-# `arms.jets.long-ska` typed (`(jug ^ path)` itself is a raw noun in the table)
-'k22-arms': dict(type='FinMap Noun (FinMap Noun Unit)', enc='(Ana.Treap.toNoun Ana.Treap.setNoun {})', simp=[], imports=['lemmas.Link.Mold.Graph']),

@@ -1,0 +1,470 @@
+import proofs.Sound.Analysis.PassMeasureN
+
+/-!
+# The pass loop of `+analyze` ends (track F, Gaps 16)
+
+The measure of a component: `next` (`B - next`, for a bound `B` on it), then
+the members' entries, each as `valE st i` (the tuple `entryM` of the entry of
+`i` if `i` is on the stack, else `none`, below every tuple), compared
+pointwise: every identity stays or falls (`OLe`), one falls (`OLt`).
+
+A pass that goes on with a change (`PassOn`: the member loop came back with
+the lowlink `index`, and `changed` or `next` grew; then the pass loop calls
+itself on the member loop's state, `passLoop_of_on`; no
+`+cull` runs between passes) raises `next`, or leaves it and lowers the entries:
+with `next` the same the member loop runs on the same stack (`allN`), each
+`+run` keeps its entry or lowers its tuple (`Ana.run_entry_step`), one run
+reported `changed` (so lowered it, `runDatum_changed`), the other members'
+entries are left alone (`Keep` of `RunP`).  `ev_const` is the fact about a bounded number that only grows: it stops
+growing.  That there is no infinite sequence of passes is `passMixed_wf` (`PassQuiet.lean`), which covers the
+passes that go on with no change too.
+
+`RunStkW` is the hypothesis that a `+run` keeps every stack member's entry `RunW` (the stack
+invariant of `PassMeasureE.lean`).  `PassMeasureW.lean` proves it at every fuel (`allPW`).  The bound on the
+functions found along the passes is the subject of `PassDepth.lean`, from Kruskal's theorem (`KruskalBT.lean`).
+-/
+
+namespace Formalization
+namespace SkaModel
+
+open Nock
+
+/-! ## 1. Orders -/
+
+theorem lex_trans {α β : Type} {ra : α → α → Prop} {rb : β → β → Prop}
+    (ha : ∀ a b c, ra a b → ra b c → ra a c) (hb : ∀ a b c, rb a b → rb b c → rb a c) :
+    ∀ a b c, Prod.Lex ra rb a b → Prod.Lex ra rb b c → Prod.Lex ra rb a c := by
+  intro a b c h1 h2
+  cases h1 with
+  | left _ _ h =>
+    cases h2 with
+    | left _ _ h' => exact Prod.Lex.left _ _ (ha _ _ _ h h')
+    | right _ _ => exact Prod.Lex.left _ _ h
+  | right _ h =>
+    cases h2 with
+    | left _ _ h' => exact Prod.Lex.left _ _ h'
+    | right _ h' => exact Prod.Lex.right _ (hb _ _ _ h h')
+
+theorem nat_lt_trans' : ∀ a b c : Nat, a < b → b < c → a < c := fun _ _ _ => Nat.lt_trans
+
+theorem lexM8_trans : ∀ a b c : M8, lexM8.rel a b → lexM8.rel b c → lexM8.rel a c :=
+  lex_trans nat_lt_trans' (lex_trans nat_lt_trans' (lex_trans nat_lt_trans' (lex_trans nat_lt_trans'
+    (lex_trans nat_lt_trans' (lex_trans nat_lt_trans' (lex_trans nat_lt_trans' nat_lt_trans'))))))
+
+theorem wf_irrefl {β : Type} {r : β → β → Prop} (wf : WellFounded r) (a : β) : ¬ r a a := by
+  have h := wf.apply a
+  induction h with
+  | intro y _ ih => exact fun hy => ih y hy hy
+
+/-- The order of a member's value: `none` (not on the stack) below every tuple. -/
+def OLt : Option M8 → Option M8 → Prop
+  | none, none => False
+  | none, some _ => True
+  | some _, none => False
+  | some x, some y => lexM8.rel x y
+
+def OLe (a b : Option M8) : Prop := a = b ∨ OLt a b
+
+theorem oLt_trans (a b c : Option M8) (h1 : OLt a b) (h2 : OLt b c) : OLt a c := by
+  cases a <;> cases b <;> cases c <;> simp only [OLt] at h1 h2 ⊢
+  exact lexM8_trans _ _ _ h1 h2
+
+theorem oLt_wf : WellFounded OLt := by
+  have hn : Acc OLt none := ⟨_, fun y h => by cases y <;> simp [OLt] at h⟩
+  have hs : ∀ x, Acc OLt (some x) := by
+    intro x
+    have hx := lexM8.wf.apply x
+    induction hx with
+    | intro x _ ih =>
+      exact ⟨_, fun y h => by
+        cases y with
+        | none => exact hn
+        | some y => exact ih y h⟩
+  exact ⟨fun a => by cases a with | none => exact hn | some x => exact hs x⟩
+
+theorem ole_trans {a b c : Option M8} (h1 : OLe a b) (h2 : OLe b c) : OLe a c := by
+  rcases h1 with rfl | h1
+  · exact h2
+  · rcases h2 with rfl | h2
+    · exact Or.inr h1
+    · exact Or.inr (oLt_trans _ _ _ h1 h2)
+
+theorem ole_lt_trans {a b c : Option M8} (h1 : OLe a b) (h2 : OLt b c) : OLt a c := by
+  rcases h1 with rfl | h1
+  · exact h2
+  · exact oLt_trans _ _ _ h1 h2
+
+theorem olt_le_trans {a b c : Option M8} (h1 : OLt a b) (h2 : OLe b c) : OLt a c := by
+  rcases h2 with rfl | h2
+  · exact h1
+  · exact oLt_trans _ _ _ h1 h2
+
+theorem olt_ne_none {a b : Option M8} (h : OLt a b) : b ≠ none := by
+  intro e; subst e; cases a <;> exact h
+
+theorem ole_ne_none {a b : Option M8} (h : OLe a b) (ha : a ≠ none) : b ≠ none := by
+  rcases h with rfl | h
+  · exact ha
+  · exact olt_ne_none h
+
+/-! ## 2. Non-increasing families in a well-founded order -/
+
+section Fam
+
+variable {β : Type} {r : β → β → Prop}
+
+/-- **A non-increasing sequence in a well-founded order is eventually constant.** -/
+theorem ev_const (wf : WellFounded r) (tr : ∀ a b c, r a b → r b c → r a c)
+    (x : Nat → β) (hx : ∀ k, x (k + 1) = x k ∨ r (x (k + 1)) (x k)) :
+    ∃ K, ∀ k, K ≤ k → x (k + 1) = x k := by
+  have le_d : ∀ K d, x (K + d) = x K ∨ r (x (K + d)) (x K) := by
+    intro K d
+    induction d with
+    | zero => exact Or.inl rfl
+    | succ d ih =>
+      show x (K + d + 1) = x K ∨ r (x (K + d + 1)) (x K)
+      rcases hx (K + d) with e | e
+      · rw [e]; exact ih
+      · rcases ih with ih | ih
+        · rw [← ih]; exact Or.inr e
+        · exact Or.inr (tr _ _ _ e ih)
+  have key : ∀ v, Acc r v → ∀ K, x K = v → ∃ K', ∀ k, K' ≤ k → x (k + 1) = x k := by
+    intro v hv
+    induction hv with
+    | intro v _ ih =>
+      intro K hK
+      by_cases h : ∀ k, K ≤ k → x (k + 1) = x k
+      · exact ⟨K, h⟩
+      · have : ∃ k, K ≤ k ∧ x (k + 1) ≠ x k := by
+          apply Classical.byContradiction
+          intro hn
+          apply h
+          intro k hk
+          apply Classical.byContradiction
+          intro hne
+          exact hn ⟨k, hk, hne⟩
+        obtain ⟨k, hk, hne⟩ := this
+        have h1 : r (x (k + 1)) (x k) := (hx k).resolve_left hne
+        obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
+        have h2 : r (x (K + d + 1)) v := by
+          rcases le_d K d with e | e
+          · rw [e, hK] at h1; exact h1
+          · rw [hK] at e; exact tr _ _ _ h1 e
+        exact ih _ h2 (K + d + 1) rfl
+  exact key _ (wf.apply _) 0 rfl
+
+end Fam
+
+/-! ## 3. The members' values -/
+
+theorem entryM_same {bus : Sock} {d old : Datum} (h : EntrySame d old) : entryM bus d = entryM bus old := by
+  obtain ⟨a, b, c, e, f⟩ := h
+  unfold entryM; rw [a, b, c, e, f]
+
+/-- **`changed` of `+run` is the change of the five fields.** -/
+theorem runDatum_changed (moved : Bool) (bus : Sock) (out : FolOut) (gen' : Gen) (old : Datum)
+    (h : (runDatum moved bus out gen' old).2.2 = true) : ¬ EntrySame (runDatum moved bus out gen' old).1 old := by
+  intro hs
+  have e : (runDatum moved bus out gen' old).2.2 = decide (((runDatum moved bus out gen' old).1.less,
+      (runDatum moved bus out gen' old).1.prod, (runDatum moved bus out gen' old).1.map,
+      (runDatum moved bus out gen' old).1.indi, (runDatum moved bus out gen' old).1.seek) ≠
+      (old.less, old.prod, old.map, old.indi, old.seek)) := rfl
+  rw [e] at h
+  obtain ⟨a, b, c, d, f⟩ := hs
+  rw [a, b, c, d, f] at h
+  simp at h
+
+namespace Ana
+
+variable {M : Type → Type → Type} [Treap M] {R : Type}
+
+/-- The value of `i` in the measure: the tuple of its entry if it is on the stack. -/
+def valE (st : SkaState M R) (i : Ident) : Option M8 :=
+  if i ∈ st.stk then (gCore st.g i).map (entryM i.1) else none
+
+theorem valE_congr {st st' : SkaState M R} (h1 : st'.g = st.g) (h2 : st'.stk = st.stk) :
+    valE st' = valE st := by
+  funext i; unfold valE; rw [h1, h2]
+
+theorem valE_mem {st : SkaState M R} {i : Ident} (h : valE st i ≠ none) : i ∈ st.stk := by
+  unfold valE at h
+  split at h
+  · assumption
+  · exact absurd rfl h
+
+/-- `st'` has fewer stack members than `st`, with the same entries. -/
+def SubSt (st' st : SkaState M R) : Prop :=
+  (∀ i ∈ st'.stk, i ∈ st.stk) ∧ ∀ i ∈ st'.stk, ∀ d, gCore st'.g i = some d → gCore st.g i = some d
+
+theorem cullFold_sub (l : List (Ident × Unit)) (st : SkaState M R) : SubSt (l.foldl cullStep st) st := by
+  obtain ⟨a1, _, _, a4, _⟩ := cullFold_ok l st
+  refine ⟨fun i hi => a1 ▸ hi, fun i _ d hd => ?_⟩
+  simp only [gCore] at hd ⊢
+  rw [a4] at hd
+  split at hd
+  · simp at hd
+  · exact hd
+
+/-- A run of `m` on the same stack: the others stay, `m` stays or falls. -/
+theorem valE_run {st st' : SkaState M R} {m : Ident} {old new : Datum} (hs : st'.stk = st.stk)
+    (hg : ∀ j, j ∈ st.stk ∧ j ≠ m → Treap.get st'.g j = Treap.get st.g j)
+    (ho : gCore st.g m = some old) (hn : gCore st'.g m = some new)
+    (hst : EntrySame new old ∨ EntryLt m.1 new old) :
+    (∀ i, OLe (valE st' i) (valE st i)) ∧ (¬ EntrySame new old → m ∈ st.stk → OLt (valE st' m) (valE st m)) := by
+  have em : m ∈ st.stk → valE st' m = some (entryM m.1 new) ∧ valE st m = some (entryM m.1 old) := by
+    intro hm
+    unfold valE; rw [hs]; simp [hm, ho, hn]
+  refine ⟨fun i => ?_, fun hne hm => ?_⟩
+  · by_cases hi : i ∈ st.stk
+    · by_cases e : i = m
+      · subst e
+        obtain ⟨e1, e2⟩ := em hi
+        rw [e1, e2]
+        rcases hst with h | h
+        · exact Or.inl (by rw [entryM_same h])
+        · exact Or.inr h
+      · left
+        unfold valE; rw [hs]; simp [hi, gCore, hg i ⟨hi, e⟩]
+    · left; unfold valE; rw [hs]; simp [hi]
+  · obtain ⟨e1, e2⟩ := em hm
+    rw [e1, e2]
+    exact hst.resolve_left hne
+
+/-! ## 4. The stack invariant, named -/
+
+/-- **The stack invariant**: every stack member's entry is `RunW`. -/
+def StkW (st : SkaState M R) : Prop := ∀ i ∈ st.stk, ∀ d, gCore st.g i = some d → RunW i.1 d
+
+theorem stkW_sub {st st' : SkaState M R} (h : StkW st) (hs : SubSt st' st) : StkW st' :=
+  fun i hi d hd => h i (hs.1 i hi) d (hs.2 i hi d hd)
+
+/-- Every entry of the graph has a normal `indi`. -/
+def GraphNI (g : Graph) : Prop := ∀ i d, g i = some d → NormCape d.indi
+
+/-- Every entry of a memo has a normal `indi`. -/
+def MemoNI (m : Memo M) : Prop :=
+  ∀ f ms s e, Treap.get m f = some ms → Treap.get ms s = some e → NormCape e.2.indi
+
+/-- **The stack invariant with what keeps it**: every entry of the graph and
+of the memo of the poke has a normal `indi`, and every stack member's entry is
+`RunW`. -/
+structure WInv (st : SkaState M R) : Prop where
+  g_ni : GraphNI (gCore st.g)
+  done_ni : MemoNI st.done
+  stk : StkW st
+
+theorem WInv.congr {st st' : SkaState M R} (h : WInv st) (h1 : st'.g = st.g) (h2 : st'.done = st.done)
+    (h3 : st'.stk = st.stk) : WInv st' :=
+  ⟨by rw [h1]; exact h.g_ni, by rw [h2]; exact h.done_ni,
+    fun i hi d hd => h.stk i (h3 ▸ hi) d (h1 ▸ hd)⟩
+
+theorem cullFold_winv (l : List (Ident × Unit)) (st : SkaState M R) (h : WInv st) :
+    WInv (l.foldl cullStep st) := by
+  obtain ⟨_, a2, _, a4, _⟩ := cullFold_ok l st
+  refine ⟨fun k d hk => ?_, by rw [a2]; exact h.done_ni, stkW_sub h.stk (cullFold_sub l st)⟩
+  simp only [gCore] at hk
+  rw [a4] at hk
+  split at hk
+  · simp at hk
+  · exact h.g_ni k d (by simp only [gCore]; exact hk)
+
+/-- **`+cull` keeps `WInv`.** -/
+theorem cull_winv {n : Nat} {id : Ident} {st st' : SkaState M R} (h : WInv st) (hc : cull n id st = some st') :
+    WInv st' := by
+  rw [cull_eq] at hc
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hc
+  obtain ⟨ab, _, live, _, hst⟩ := hc
+  split at hst
+  · subst hst; exact h
+  · subst hst
+    refine cullFold_winv _ _ ?_
+    exact ⟨h.g_ni, h.done_ni, fun i hi d hd => h.stk i (List.mem_filter.mp hi).1 d hd⟩
+
+/-- **A `+run` of a stack member keeps the stack invariant** (proved in
+`proofs/Sound/Analysis/PassMeasureW.lean`, `run_winv`). -/
+def RunStkW (run : RunGo M R) : Prop :=
+  ∀ id index st r st', SInv st → TInv st → WInv st → id ∈ st.stk → run id index st = some (r, st') → WInv st'
+
+/-- **`changed` of a run means its entry changed.** -/
+theorem run_changed (env : Env R) (memoF : Memo M) (n : Nat) {id : Ident} {index : Nat}
+    {st st' : SkaState M R} {r : Nat × Bool × Bool} (hi : SInv st) (hid : id ∈ st.stk)
+    (h : run env memoF n id index st = some (r, st')) {old new : Datum}
+    (ho : gCore st.g id = some old) (hn : gCore st'.g id = some new) (hc : r.2.2 = true) :
+    ¬ EntrySame new old := by
+  cases n with
+  | zero => rw [run_zero] at h; cases h
+  | succ n =>
+    rw [run_succ] at h
+    unfold runStep at h
+    simp only [Option.map_eq_some_iff] at h
+    obtain ⟨⟨out, gs⟩, _, e⟩ := h
+    cases e
+    obtain ⟨d0, hd0⟩ := hi.mem_g hid
+    have hgit : gitG ({ st with stats := { st.stats with runs := st.stats.runs + 1 } } : SkaState M R).g id = d0 := by
+      simp [gitG, Treap.gut, hd0]
+    have eo : old = d0.core := by simp [gCore, hd0] at ho; exact ho.symm
+    have hn' := (runEnd_get id _ out gs).symm.trans hn
+    rw [hgit] at hn'
+    have en := Option.some.inj hn'
+    have hc' : (runDatum (Treap.has gs.st.moved id) id.1 out gs.gen
+        (gitG ({ st with stats := { st.stats with runs := st.stats.runs + 1 } } : SkaState M R).g id).core).2.2 = true := hc
+    rw [hgit] at hc'
+    rw [← en, eo]
+    exact runDatum_changed _ _ _ _ _ hc'
+
+/-! ## 5. The member loop -/
+
+/-- A stack that grew twice on top and is back to its start did not grow the
+first time. -/
+theorem stk_eq_of_grow {α : Type} {a b c l l' : List α} (h1 : b = l ++ a) (h2 : c = l' ++ b) (h3 : c = a) :
+    b = a := by
+  have hl := congrArg List.length (h2.symm.trans h3)
+  rw [h1] at hl
+  simp only [List.length_append] at hl
+  rw [h1, List.eq_nil_of_length_eq_zero (show l.length = 0 by omega), List.nil_append]
+
+/-- **The member loop with the stack the same** (no new member; the functions
+it pushed have finished) keeps every member's value or lowers it, and lowers
+one when it reports `changed`; it keeps the stack invariant. -/
+theorem memberLoop_le (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF)
+    (hRW : ∀ k, RunStkW (run env memoF k)) :
+    ∀ n index pass ms (st : SkaState M R) r st', SInv st → TInv st → WInv st →
+      memberLoop env memoF n index pass ms st = some (r, st') →
+      WInv st' ∧ (st'.stk = st.stk → (∀ i, OLe (valE st' i) (valE st i)) ∧
+        (r.2 = true → ∃ i, OLt (valE st' i) (valE st i)))
+  | 0 => by
+    intro index pass ms st r st' _ _ _ h
+    rw [memberLoop_zero] at h; cases h
+  | n + 1 => by
+    intro index pass ms st r st' hi ht hw h
+    rw [memberLoop_succ] at h
+    cases ms with
+    | nil =>
+      simp only [memberStep, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨hw, fun _ => ⟨fun i => Or.inl rfl, fun h => by cases h⟩⟩
+    | cons m ms =>
+      have key : ∀ st1 : SkaState M R,
+          ((Treap.get st.order m).bind fun o => (run env memoF n m o st1).bind fun r =>
+            if r.1.1 < index then some ((r.1.1, r.1.2.2), r.2) else
+            (memberLoop env memoF n index pass ms r.2).map fun t =>
+              ((min r.1.1 t.1.1, r.1.2.2 || t.1.2), t.2)) = some (r, st') →
+          st1.g = st.g → st1.done = st.done → st1.order = st.order → st1.stk = st.stk →
+          st1.next = st.next →
+          WInv st' ∧ (st'.stk = st.stk → (∀ i, OLe (valE st' i) (valE st i)) ∧
+            (r.2 = true → ∃ i, OLt (valE st' i) (valE st i))) := by
+        intro st1 e h1 h2 h3 h4 h5
+        simp only [Option.bind_eq_some_iff] at e
+        obtain ⟨o, ho, ⟨r1, st2⟩, hr, e⟩ := e
+        have i1 : SInv st1 := hi.congr h1 h2 h3 h4
+        have t1 : TInv st1 := ht.congr h1 h2
+        have w1 : WInv st1 := hw.congr h1 h2 h4
+        have hm1 : m ∈ st1.stk := (i1.ord_stk m).mp ⟨o, by rw [h3]; exact ho⟩
+        obtain ⟨i2, _, k2⟩ := run_ok env memoF hmF n m o st1 r1 st2 i1 hm1 hr
+        have t2 := (allPT env memoF hmF hmT n n (Nat.le_refl n)).2.2.1 m o st1 r1 st2 i1 t1 hm1 hr
+        have w2 := hRW n m o st1 r1 st2 i1 t1 w1 hm1 hr
+        have v1 : valE st1 = valE st := valE_congr h1 h4
+        have runle : st2.stk = st1.stk → (∀ i, OLe (valE st2 i) (valE st1 i)) ∧
+            (r1.2.2 = true → ∃ i, OLt (valE st2 i) (valE st1 i)) := by
+          intro hs2
+          obtain ⟨old, new, ho', hn', hst⟩ := run_entry_step env memoF n i1 t1 hm1 hr (w1.stk m hm1)
+          obtain ⟨A, B⟩ := valE_run hs2 (fun j hj => k2.2.2 j hj) ho' hn' hst
+          exact ⟨A, fun hc => ⟨m, B (run_changed env memoF n i1 hm1 hr ho' hn' hc) hm1⟩⟩
+        split at e
+        · simp only [Option.some.injEq, Prod.mk.injEq] at e
+          obtain ⟨rfl, rfl⟩ := e
+          refine ⟨w2, fun en => ?_⟩
+          rw [← v1]
+          exact runle (en.trans h4.symm)
+        · simp only [Option.map_eq_some_iff] at e
+          obtain ⟨⟨t1', st3⟩, ht', e⟩ := e
+          cases e
+          obtain ⟨w3, L3⟩ := memberLoop_le env memoF hmF hmT hRW n index pass ms st2 t1' st3 i2 t2 w2 ht'
+          refine ⟨w3, fun en => ?_⟩
+          obtain ⟨_, _, k3⟩ := (allP env memoF hmF n n (Nat.le_refl n)).2.2.2.2 index pass ms st2 t1' st3
+            st2.stk (fun _ => False) i2 ⟨[], (List.nil_append _).symm⟩ (fun _ h => h.elim) (fun _ _ h => h) ht'
+          obtain ⟨l2, el2⟩ := k2.1
+          obtain ⟨l3, el3⟩ := k3.1
+          have e2 : st2.stk = st1.stk := stk_eq_of_grow el2 el3 (en.trans h4.symm)
+          have e3 : st3.stk = st2.stk := by rw [en, ← h4, e2]
+          obtain ⟨A1, B1⟩ := runle e2
+          obtain ⟨A2, B2⟩ := L3 e3
+          rw [← v1]
+          refine ⟨fun i => ole_trans (A2 i) (A1 i), fun hc => ?_⟩
+          simp only [Bool.or_eq_true] at hc
+          rcases hc with hc | hc
+          · obtain ⟨i, hlt⟩ := B1 hc
+            exact ⟨i, ole_lt_trans (A2 i) hlt⟩
+          · obtain ⟨i, hlt⟩ := B2 hc
+            exact ⟨i, olt_le_trans hlt (A1 i)⟩
+      simp only [memberStep] at h
+      split at h
+      · exact memberLoop_le env memoF hmF hmT hRW n index pass ms st r st' hi ht hw h
+      · by_cases hp : pass > 1
+        · simp only [hp, if_true] at h
+          exact key _ h rfl rfl rfl rfl rfl
+        · simp only [hp, if_false] at h
+          exact key _ h rfl rfl rfl rfl rfl
+
+/-! ## 6. The pass loop -/
+
+/-- **One pass of the component of `id` that goes on with a change**: the
+member loop came back with the lowlink `index`, and `changed` was reported or
+`next` grew.  No member is dropped between passes, so the next
+pass starts from the member loop's state.  (A pass that goes on with no
+change, because a member that `id` reaches is dirty at the end of the pass,
+is not a `PassOn`.  `PassQuiet.lean` treats those passes.) -/
+def PassOn (env : Env R) (memoF : Memo M) (n : Nat) (id : Ident) (index pass : Nat)
+    (st st' : SkaState M R) : Prop :=
+  ∃ ab members r, above id st.stk = some ab ∧ sweep n id (Treap.silt ab) st = some members ∧
+    memberLoop env memoF n index pass members
+      { st with stats := { st.stats with passes := st.stats.passes + 1 } } = some (r, st') ∧
+    r.1 = index ∧ ¬ (r.2 = false ∧ st'.next = st.next)
+
+/-- **A pass that goes on is the pass loop calling itself.** -/
+theorem passLoop_of_on {env : Env R} {memoF : Memo M} {n : Nat} {id : Ident} {index pass : Nat}
+    {st st' : SkaState M R} (h : PassOn env memoF n id index pass st st') :
+    passLoop env memoF (n + 1) id index pass st = passLoop env memoF n id index (pass + 1) st' := by
+  obtain ⟨ab, members, r, h1, h2, h3, h4, h6⟩ := h
+  rw [passLoop_succ]
+  unfold passStep
+  simp only [h1, h2, Option.bind_some, h3]
+  split
+  · rename_i hc; exact absurd h4 hc
+  · first
+    | rfl
+    | exact if_neg h6
+
+/-- The invariants along a sequence of passes. -/
+theorem passOn_inv (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF)
+    (hRW : ∀ k, RunStkW (run env memoF k)) {n : Nat} {id : Ident} {index pass : Nat}
+    {st st' : SkaState M R} (hi : SInv st) (ht : TInv st) (hw : WInv st)
+    (h : PassOn env memoF n id index pass st st') :
+    SInv st' ∧ TInv st' ∧ WInv st' ∧ st.next ≤ st'.next ∧
+      (st'.next = st.next → (∀ i, OLe (valE st' i) (valE st i)) ∧ ∃ i, OLt (valE st' i) (valE st i)) := by
+  obtain ⟨ab, members, r, _, _, h3, _, h6⟩ := h
+  have i1 : SInv ({ st with stats := { st.stats with passes := st.stats.passes + 1 } } : SkaState M R) :=
+    hi.congr rfl rfl rfl rfl
+  have t1 : TInv ({ st with stats := { st.stats with passes := st.stats.passes + 1 } } : SkaState M R) :=
+    ht.congr rfl rfl
+  obtain ⟨i2, _, _⟩ := (allP env memoF hmF n n (Nat.le_refl n)).2.2.2.2 index pass members _ r st' []
+    (fun _ => False) i1 ⟨st.stk, (List.append_nil _).symm⟩ (fun _ h => h.elim) (fun _ _ h => h) h3
+  have t2 := (allPT env memoF hmF hmT n n (Nat.le_refl n)).2.2.2.2 index pass members _ r st' i1 t1 h3
+  obtain ⟨w2, L2⟩ := memberLoop_le env memoF hmF hmT hRW n index pass members _ r st' i1 t1 (hw.congr rfl rfl rfl) h3
+  have n2 := (allN env memoF n n (Nat.le_refl n)).2.2.2.2 index pass members _ r st' h3
+  refine ⟨i2, t2, w2, n2.1, fun en => ?_⟩
+  obtain ⟨A, B⟩ := L2 (n2.2 en)
+  have hr : r.2 = true := by
+    cases e : r.2 with
+    | true => rfl
+    | false => exact absurd ⟨e, en⟩ h6
+  obtain ⟨i, hlt⟩ := B hr
+  have v1 : valE ({ st with stats := { st.stats with passes := st.stats.passes + 1 } } : SkaState M R) =
+      valE st := valE_congr rfl rfl
+  rw [v1] at A hlt
+  exact ⟨A, i, hlt⟩
+
+end Ana
+
+end SkaModel
+end Formalization

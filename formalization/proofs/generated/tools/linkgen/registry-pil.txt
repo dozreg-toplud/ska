@@ -1,0 +1,23 @@
+# More hand-written links of library arms (read by proofs/generated/tools/linkgen/secondfact.py AFTER proofs/generated/tools/linkgen/registry-lib.txt, same
+# format:  ARM | BATTERY | simp or rw | TEXT ).  A line for a battery that has a line already is tried after it.
+# `+got:by` and `+put:by` (proofs/Link/Support/StdLib.lean), each with its form
+# at a map of the driver (`FinMap κ ν`, proofs/Link/Library/MapOps.lean).
+s15/by/got | Pill.by.got.battery | rw | gotBy_link lib _ _ _ _ _ _ (by assumption)
+- | Pill.by.got.battery | rw | gotByT_link lib _ _ _ _ _ _ (by assumption)
+s15/by/put | Pill.by.put.battery | simp | putBy_link, putByT_link
+# The set arms at a SET OF THE DRIVER (`FinMap κ Unit`, proofs/Link/Library/TSet.lean);
+# `silt_cs_ls` turns the product of `silt_link` (at `CSet`) into the noun of the look set (`S := LS`).
+- | Pill.by.tap.arm | simp | tapInT_link
+- | Pill.by.wyt.arm | simp | wytInT_link
+- | Pill.silt.battery | simp | siltT_link, silt_cs_ls
+# HELD: a library formula with no standing line, whose link an entry applies from its `alts` (one theorem
+# per lens: `jabSoftReq_link`, `jabBlockPar_link`, .. of proofs/Link/Restated/JabLens.lean over `jabBy_link`, JabLink.lean).
+# The line makes the bell "standing" for firstfact.py (in a grown `--alone` table it is no row `rowJ`, so no step of the
+# loop runs its Nock before the entry's alternative meets the call); secondfact.py reads nothing from it.
+- | Pill.by.jab.battery | held | the entry's alts
+# (the gate of `+sect`) `+rep:by` and `+dif:by` where an entry applies `repSect_link` / `difByM_link` from its `alts`
+- | Pill.by.rep.battery | held | the entry's alts
+- | Pill.by.dif.battery | held | the entry's alts
+# (the gate of `+alias`) `+run:by` where an entry applies `revRun_link` (over `runByMT_link`,
+# proofs/Link/Restated/AliasGateLink.lean) from its `alts`
+- | Pill.by.run.battery | held | the entry's alts

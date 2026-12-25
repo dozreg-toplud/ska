@@ -1,0 +1,9 @@
+# This file holds the entries of arms of the table `RunTrap`.
+# Spec entries (format and keys: the head of spec.txt).
+# `+fork-need` (the entry in spec-30.txt): the arguments `(turn (flatten-need ned-i) some)` of the two hops
+# read as the model's `map some` (`listNoun_some_unit`, proofs/Link/Run/ForkNeed.lean): the side goal of `+emir`'s
+# link is then the blob of the model by `rfl`
+'s6/comp/$/fork-need/$': dict(extra=['listNoun_some_unit'], imports=['proofs.Link.Run.ForkNeed']),
+# `+fork-sure`: `+fork-need` on `ned.sur`, the look set kept; its callee needs the layer two in the door's
+# payload, as `+fork-need`'s entry
+'s6/comp/$/fork-sure/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),

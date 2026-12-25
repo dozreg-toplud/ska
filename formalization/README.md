@@ -16,30 +16,41 @@ def Full : Prop :=
 
 `core/` is the trusted part and holds no proofs: the Nock specification
 (`Nock.lean`), `cue` (`Cue.lean`), the pill as an atom (`Pill.lean`) and the
-statements (`Statement.lean`).  It imports nothing from `lemmas/`.
+statements (`Statement.lean`).  It imports nothing from `proofs/`.
 
 ## The proof
 
-`lemmas/Link/Heavy/Full.lean`:
+`proofs/Top/Full.lean`:
 
 ```lean
 theorem ska_full : Ska.Full
 ```
 
+`proofs/README.md` names the directories of the proof in the order of the
+argument and says what each one proves.  Every directory has a proof sketch of
+its own.
+
 ## How to verify
 
 ```sh
 cd formalization
-python3 tools/pill2core.py --check pill/steel.pill core/Pill.lean
-LEAN_NUM_THREADS=1 lake build lemmas.Link.Heavy.Full
+python3 proofs/generated/tools/pill2core.py --check pill/steel.pill core/Pill.lean
+lake build proofs.Top.Full
 ```
 
 The first command checks that `core/Pill.lean` is the pill file, byte for
 byte.  The second must end with exit code 0, and its output must hold the line
 
 ```
-'Formalization.Link.ska_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formalization.ska_full' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-The largest file needs 17 GB of memory, which is why the build runs one file
-at a time.
+lake builds as many files at a time as the machine has threads.  On 16 cores
+with 32 threads the build takes about 9 minutes, and the Lean processes
+together need up to 14 GB of memory; the largest file needs 2.4 GB.  (Measured
+from an empty build directory for the whole tree, `lake build`, which builds a
+few files more than `proofs.Top.Full`.)  On a machine with less memory, set
+`LEAN_NUM_THREADS`, the number of files built at a time: with
+`LEAN_NUM_THREADS=16` the build takes about 10 minutes and 9 GB, with
+`LEAN_NUM_THREADS=8` it stays under 17 minutes and 6 GB.  (These two were
+measured at an earlier state of the tree and not again.)

@@ -1,0 +1,44 @@
+# This file holds the entries of arms of the tables `ColeUpdate`, `RemoveEmptyMiddle`, `RemoveDeadCode`, `SoftEmit`, `SwitchChains` and `ToStraight`.
+# Spec entries (format and keys: the head of spec.txt).
+'s7/jmp-regs/$': dict(model='Opt.jmpRegs', recursive=False, extra=['murnSame_link', '{row:s15/murn/$}'],
+    hyps=['(hl2 : slot? 32767 ctx = some Pill.layer2)']),
+'s6/comp/$/to-straight/$/^3/rewrite-args/$': dict(model='rewriteArgs', recursive=False),
+# `open`: the bind on the block and the tests of the model are taken apart first, and the induction hypothesis is
+# used at the next jump (it is for all jumps `t`, which `link_induction_hyp` does not read).
+# `+rewrite-jump` of `+remove-empty-middle`: a loop with fuel in the model.  The arm reads `blocks` in the context of
+# its core: `hb` says that the noun there is the encoding of the model's map `bl` (the Hoon: `blocks=(map @uwoo blob)`).
+'s5/remove-empty-middle/$/^2/rewrite-jump/$': dict(model='Opt.rewriteJump', partial=True, call='Opt.rewriteJump bl k j',
+    binders='(bl : TreapMap Hoon.mugF Blob) (k : Nat) (j : Jmp)', imports=['proofs.Sound.Optimizer.OptMiddle'],
+    extra=['Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'listNoun_nil_link'],
+    open='fun_induction Opt.rewriteJump bl k j <;> (try rename_i ih) <;> intro r he gul tr <;> (try (simp only [Option.bind_eq_some_iff] at he; obtain ⟨⟨par, body, fin⟩, hn, he⟩ := he; cases fin <;> (try dsimp only at he) <;> (repeat\' split at he) <;> (try (have hih := ih _ _ he gul tr))))',
+    hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))']),
+# the product is `c`, the pair of the two maps
+'s8/cole-put/$': dict(model='colePutM', extra=['putRing_link', 'juPutRing_link'], recursive=False, call='colePutM b r ⟨call, back⟩', imports=['proofs.Link.Analysis.Ana'],
+    renc='(C (Ana.Treap.toNoun id {0}.call) (Ana.Treap.toNoun Ana.Treap.setNoun {0}.back))', rtype='ColeM Bell Noun',
+    open='simp only [colePutM_call, colePutM_back]; intros',
+    hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+# `+cole-match`: its three loops are traps in each other, `fol-loop` in `template-loop` in `path-loop`, stated by the restated functions of
+# proofs/Link/Analysis/Cole.lean on the nouns; the gate takes typed registrations (`coleMatchR_eq`: the model function is `Total.coleMatch`)
+'s8/cole-match/$/^0/$/^0/$/^0/$': dict(model='folT', call='folT b.fol tf axis', partial=False, imports=['proofs.Link.Analysis.Cole'],
+    trap=dict(of='s8/cole-match/$', name='fol-loop', res='(unit @)', vars=[('axis', '@'), ('tf', 'sock'), ('b', 'bell')],
+              subj='C {fol} (C {axis} (C {tf} (C nst (C tem (C {row:s8/cole-match/$/^0/$/^0/$} (C tps (C {row:s8/cole-match/$/^0/$} (C cnd (C {row:s8/cole-match/$} (C (C {b} (C sek (C cor (C arm hot)))) {ctx}))))))))))'),
+    disch='first | omega | (have := pegF_pos (by assumption); omega)',
+    extra=['Bell.toNoun_mk'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hlib : slot? 7 ctx = some Pill.lib)', '(h0 : 1 ≤ axis)']),
+'s8/cole-match/$/^0/$/^0/$': dict(model='tmplsT', call='tmplsT b seek hot path templates', partial=True, imports=['proofs.Link.Analysis.Cole'],
+    trap=dict(of='s8/cole-match/$', name='template-loop', res='(unit @)', vars=[('templates', 'stree'), ('b', 'bell'), ('seek', 'cape'), ('hot', '*'), ('path', '*')],
+              subj='C {fol} (C {templates} (C {row:s8/cole-match/$/^0/$} (C cnd (C {row:s8/cole-match/$} (C (C {b} (C {seek} (C (C (C {path} tps) trs) (C arm {hot})))) {ctx})))))'),
+    extra=['tmplR', 'hasInN_link', 'listNoun_eq_nil', 'nil_eq_listNoun'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),
+'s8/cole-match/$/^0/$': dict(model='pathsT', call='pathsT b seek hot cands core', partial=True, imports=['proofs.Link.Analysis.Cole'],
+    trap=dict(of='s8/cole-match/$', name='path-loop', res='(unit ring)', vars=[('core', 'ptree'), ('cands', '*'), ('b', 'bell'), ('seek', 'cape'), ('hot', '*')],
+              subj='C {fol} (C {cands} (C {row:s8/cole-match/$} (C (C {b} (C {seek} (C {core} (C arm {hot})))) {ctx})))'),
+    extra=['hasInN_link', 'id'],
+    pre=['try (have hden : fits store cole_match_template_loop_context ctx := by prove_fits)'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),
+'s8/cole-match/$': dict(model='coleMatchR', partial=True, recursive=False, imports=['proofs.Link.Analysis.Cole'], extra=['getJuN_link'],
+    binders='(b : Bell) (seek : Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit)) (hot : FinMap Noun Unit)',
+    sample='(C b.toNoun (C seek.toNoun (C (Ana.Treap.toNoun Ana.Treap.setNoun core) (C (Ana.Treap.toNoun Ana.Treap.setNoun arms) (Ana.Treap.setNoun hot)))))',
+    call='coleMatchR b seek core arms hot',
+    disch='exact (PTree.ofMap_toNoun _).symm',
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),

@@ -1,7 +1,7 @@
 .lake/
 __pycache__/
-# scratch tables of tools/linkgen/try.sh (track PIL)
-lemmas/Link/Gen/X*/
-# the whole-dump table of tools/linkgen/wide.sh (regenerated, checked against wide.manifest) and its build log
-lemmas/Link/Gen/Wide/
+# scratch tables of proofs/generated/tools/linkgen/try.sh (track PIL)
+proofs/generated/Link/X*/
+# the whole-dump table of proofs/generated/tools/linkgen/wide.sh (regenerated, checked against wide.manifest) and its build log
+proofs/generated/Link/Wide/
 out-wide-*.txt

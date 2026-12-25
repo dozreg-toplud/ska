@@ -1,0 +1,9 @@
+# The scripts of proofs/generated/tools/gen and the Lean files they write (proofs/generated/tools/gen/manifest.py runs it;
+# proofs/generated/tools/pillarms/regen.sh runs it last).  Columns: name of the script, command (from formalization/;
+# `$OUT` a fresh scratch directory, `> FILE` the standard output into FILE), files the command
+# writes itself, splices `SRC=>TARGET` (SRC a file of $OUT or `-` the standard output; its
+# text replaces the lines between `-- BEGIN gen NAME` and `-- END gen NAME` of TARGET, NAME
+# `GEN:SRC` without the extension, or GEN for the standard output).
+loopcut	python3 proofs/generated/tools/gen/loopcut.py proofs/generated/ArmParts/PokeLinkLoopCut.lean	proofs/generated/ArmParts/PokeLinkLoopCut.lean	
+rfcut	python3 proofs/generated/tools/gen/rfcut.py		-=>proofs/generated/ArmParts/RegisterFastCut.lean
+sprestcut	python3 proofs/generated/tools/gen/sprestcut.py proofs/generated/ArmParts/PokeLinkRestCut.lean	proofs/generated/ArmParts/PokeLinkRestCut.lean	

@@ -1,0 +1,40 @@
+import proofs.generated.Link.RegisterTemplate.Table
+
+/-
+The checks of this table, each by the kernel running the checker: `table_socks_normal` (every row has a normal sock over the
+store), `table_claims_checked` or `table_checked` (the rows pass the checker) and `rowN_checked` for the rows of the listed arms.
+Arms: s8/index-arms/$/^0/$+ s8/index-arms/$+ s8/register-template/$/^0/$+ s8/register-template/$+ (firstfact.py --alone).
+Written by the link script proofs/generated/tools/linkgen/firstfact.py from the dump of the compiler's analysis of itself
+(pill/skadump.jam) and the certificates that check.py found for it; do not edit.
+-/
+
+set_option maxRecDepth 100000
+
+namespace Formalization
+namespace Link
+namespace Gen.RegisterTemplate
+
+open Nock
+
+/-- The fuel of the total evaluation. -/
+abbrev fuel : Nat := 4000
+
+theorem table_socks_normal : table.all (rowU base) = true := by kernel_rfl
+
+/-- Every row with a claim passes the walk (a row without one is not walked here). -/
+theorem table_claims_checked : table.all (rowCl (store.vars base) table fuel base) = true := by kernel_rfl
+
+theorem row0_checked : rowOK (store.vars base) table fuel base row0 = true := by kernel_rfl
+
+theorem row1_checked : rowOK (store.vars base) table fuel base row1 = true := by kernel_rfl
+
+theorem row2_checked : rowOK (store.vars base) table fuel base row2 = true := by kernel_rfl
+
+theorem row3_checked : rowOK (store.vars base) table fuel base row3 = true := rowOK_of_tabCl (j := 3) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+
+theorem row6_checked : rowOK (store.vars base) table fuel base row6 = true := rowOK_of_tabCl (j := 6) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+
+
+end Gen.RegisterTemplate
+end Link
+end Formalization

@@ -1,3 +1,0 @@
-# Helper k19's molds (format: the head of molds.txt).
-# `tars=(map @uvre @uvre)` of `+sect`: the treap of the model, never opened
-'(map @uvre @uvre)': dict(type='TreapMap Hoon.mugF Nat', enc='(HoonMap.toNoun A {})', simp=[], imports=['lemmas.Compiler.TreapMap']),

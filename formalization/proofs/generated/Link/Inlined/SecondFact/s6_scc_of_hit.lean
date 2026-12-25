@@ -1,0 +1,42 @@
+import proofs.generated.Link.Inlined.SecondFact.Common
+
+/-
+Table `Inlined`, arm `s6/scc-of/$@hit`: the second fact of the arm.  Where the arm's model function returns, `+mink` on the arm's formula in the
+pill returns the noun of the same value.  Written by the link script proofs/generated/tools/linkgen/secondfact.py from the gate header
+of the Hoon, the spec entry of the arm if it has one (linkgen/spec*.txt) and the first fact of the arm; do not edit.
+-/
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+
+namespace Formalization
+namespace Link
+namespace Gen.Inlined
+open Nock SkaModel SkaModel.Comp Compiler
+
+/-- What the bell of `s6/scc-of/$@hit` knows of the context of its gate. -/
+noncomputable abbrev scc_of_hit_context : Knowledge := Knowledge.slotP store [true, true] «s6/scc-of/$».row.k
+
+theorem scc_of_hit_formula : store.env «s6/scc-of/$».row.f = formula4 := bell4_formula
+
+theorem scc_of_hit_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «s6/scc-of/$».row.k x) :
+    minkR lib gul t x formula4 = nommG lib gul t x «s6/scc-of/$».nomm := scc_of_hit_formula ▸ «s6/scc-of/$».runs_nomm lib gul t hx
+
+/-- **The second fact of `+scc-of@hit`** (generated): on the gate with the sample `[b calls sccs]`, the Nock of the pill is `sccOfHitX`. -/
+theorem «s6/scc-of@hit».link (lib : Lib) {ctx : Noun} (hctx : fits store scc_of_hit_context ctx) (sccs : FinMap Bell (FinMap Bell Unit)) (calls : Noun) (b : Bell) (hl2 : slot? 65535 ctx = some Pill.layer2) :
+    ∀ r, sccOfHitX sccs b = some r →
+    ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula4 (C (C b.toNoun (C calls (FinMap.toNoun FinMap.setNoun sccs))) ctx)) formula4 = some (Tone.zero (C (FinMap.setNoun r) (FinMap.toNoun FinMap.setNoun sccs))) := by
+  link_no_info (
+  unfold sccOfHitX; intro r he gul tr; intros
+  all_goals (try rw [scc_of_hit_runs_nomm lib _ _ (by prove_fits)])
+  all_goals (try link_simp [«s6/scc-of/$».nomm, formula0_fold, formula1_fold, formula2_fold, formula3_fold, formula4_fold, formula10_fold, formula11_fold, formula12_fold, formula5_fold, formula6_fold, formula7_fold, formula1_fold_nested, Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, getByB_link, he, unitNoun_link_none, unitNoun_link_some, formula9, getBy_link, getByT_link, formula13, formula14, slotLit])
+  link_rounds 40 (any_goals (first | link_simp [«s6/scc-of/$».nomm, formula0_fold, formula1_fold, formula2_fold, formula3_fold, formula4_fold, formula10_fold, formula11_fold, formula12_fold, formula5_fold, formula6_fold, formula7_fold, formula1_fold_nested, Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, getByB_link, he, unitNoun_link_none, unitNoun_link_some, formula9, getBy_link, getByT_link, formula13, formula14, slotLit] | (link_rw (gotBy_link lib) (first | assumption | (simp [nock_exec, *]; done))) | (link_rw (gotByT_link lib) (first | assumption | (simp [nock_exec, *]; done))) | (link_peek <;> (try link_norm [Option.bind_eq_some_iff, Option.map_eq_some_iff, Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, getByB_link, he, unitNoun_link_none, unitNoun_link_some, formula9, getBy_link, getByT_link, formula13, formula14, slotLit]) <;> try link_simp [«s6/scc-of/$».nomm, formula0_fold, formula1_fold, formula2_fold, formula3_fold, formula4_fold, formula10_fold, formula11_fold, formula12_fold, formula5_fold, formula6_fold, formula7_fold, formula1_fold_nested, Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, getByB_link, he, unitNoun_link_none, unitNoun_link_some, formula9, getBy_link, getByT_link, formula13, formula14, slotLit]) | link_context | ((link_split_sym at he) <;> (try link_norm [Option.bind_eq_some_iff, Option.map_eq_some_iff, Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, getByB_link, he, unitNoun_link_none, unitNoun_link_some, formula9, getBy_link, getByT_link, formula13, formula14, slotLit])) | (link_stuck [Option.bind_eq_some_iff, Option.map_eq_some_iff, Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, getByB_link, he, unitNoun_link_none, unitNoun_link_some, formula9, getBy_link, getByT_link, formula13, formula14, slotLit])))
+  all_goals (link_tail 25000 ((repeat' split) <;> simp_all [Bell.toNoun_mk, Bell.toNoun_wut, Bell.toNoun_ne_atom, Bell.atom_ne_toNoun, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, getByB_link, he, unitNoun_link_none, unitNoun_link_some, formula9, getBy_link, getByT_link, formula13, formula14, slotLit]))
+  all_goals (try grind)
+  )
+
+end Gen.Inlined
+end Link
+end Formalization

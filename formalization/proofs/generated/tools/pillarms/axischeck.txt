@@ -1,0 +1,247 @@
+Part A (proofs/generated/Pill/Facts.lean): 192 ok, 0 mismatched, 8 unmapped
+Part B (texts): 44 distinct (name, axis) mentions: 16 ok, 28 mismatched, 0 with no arm of that name
+
+A  ok    dec                                2398  s16/dec
+A  ok    add                                  36  s16/add
+A  ok    sub                                  79  s16/sub
+A  ok    mul                                   8  s16/mul
+A  ok    lth                                2399  s16/lth
+A  ok    lte                                 148  s16/lte
+A  ok    gth                                  75  s16/gth
+A  ok    gte                                  38  s16/gte
+A  ok    max                                 598  s16/max
+A  ok    min                                 156  s16/min
+A  ok    dvr                                 298  s16/dvr
+A  ok    div                                1198  s16/div
+A  ok    mod                                 157  s16/mod
+A  ok    cap                                  22  s16/cap
+A  ok    mas                                  47  s16/mas
+A  ok    peg                                  46  s16/peg
+A  ok    dor                                 183  s15/dor
+A  ok    gor                                 182  s15/gor
+A  ok    mor                                  90  s15/mor
+A  ok    mug                               12217  s15/mug
+A  ok    lent                             195541  s15/lent
+A  ok    weld                           12515316  s15/weld
+A  ok    snag                              48884  s15/snag
+A  ok    scag                           50061270  s15/scag
+A  ok    slag                             782174  s15/slag
+A  ok    turn                             782206  s15/turn
+A  ok    roll                            3128828  s15/roll
+A  ok    levy                              12220  s15/levy
+A  ok    lien                             195550  s15/lien
+A  ok    flop                            3128703  s15/flop
+A  ok    skip                          200245087  s15/skip
+A  ok    murn                           25030634  s15/murn
+A  ok    zing                            1564410  s15/zing
+A  ok    spin                          100122619  s15/spin
+A  ok    skim                             391099  s15/skim
+A  ok    rear                             782204  s15/rear
+A  ok    snip                           25030655  s15/snip
+A  ok    sort                            6257662  s15/sort
+A  ok    welp                             195540  s15/welp
+A  ok    skid                           12515326  s15/skid
+A  ok    homo                            1564411  s15/homo
+A  ok    need                               1502  s15/need
+A  ok    bex                                2676  s15/bex
+A  ok    rsh                               21438  s15/rsh
+A  ok    lsh                                 663  s15/lsh
+A  ok    end                               10711  s15/end
+A  ok    cut                                 668  s15/cut
+A  ok    cat                                 166  s15/cat
+A  ok    can                               42879  s15/can
+A  ok    rip                                 330  s15/rip
+A  ok    met                               10710  s15/met
+A  ok    mix                                 188  s15/mix
+A  ok    dis                                1518  s15/dis
+A  ok    con                                 756  s15/con
+A  ok    muk                               12216  s15/muk
+A  ok    fe                                  670  s15/fe
+A  ok    fe.sit                               44  s15/fe/sit
+A  ok    fe.sum                                4  s15/fe/sum
+A  ok    fe.rol                              188  s15/fe/rol
+A  ok    by                                 6103  s15/by
+A  ok    by.put                              340  s15/by/put
+A  ok    by.get                              764  s15/by/get
+A  ok    some                               5982  s15/some
+A  ok    by.has                             3061  s15/by/has
+A  ok    by.del                              190  s15/by/del
+A  ok    by.rep                              767  s15/by/rep
+A  ok    by.jab                              379  s15/by/jab
+A  ok    by.uni                              686  s15/by/uni
+A  ok    by.run                              766  s15/by/run
+A  ok    by.dif                              687  s15/by/dif
+A  ok    by.any                               20  s15/by/any
+A  ok    by.int                              341  s15/by/int
+A  ok    by.gas                              378  s15/by/gas
+A  ok    by.apt                             3060  s15/by/apt
+A  ok    by.tap                              174  s15/by/tap
+A  ok    by.key                              188  s15/by/key
+A  ok    by.got                              701  s15/by/got
+A  ok    fall                               3007  s15/fall
+A  ok    by.gut                             1531  s15/by/gut
+A  ok    in                                 6102  s15/in
+A  ok    in.put                               84  s15/in/put
+A  ok    in.gas                              187  s15/in/gas
+A  ok    in.del                               94  s15/in/del
+A  UNMAPPED  in.rep = 383: by.rep.arm in in.battery
+A  ok    in.run                              382  s15/in/run
+A  ok    in.uni                              174  s15/in/uni
+A  ok    in.int                               85  s15/in/int
+A  ok    in.dif                              175  s15/in/dif
+A  ok    in.any                                4  s15/in/any
+A  ok    in.has                              381  s15/in/has
+A  UNMAPPED  in.tap = 186: by.tap.arm in in.battery
+A  ok    ju                                  760  s15/ju
+A  ok    ja                                  761  s15/ja
+A  ok    ju.get                               46  s15/ju/get
+A  ok    ju.has                               47  s15/ju/has
+A  ok    ju.put                                4  s15/ju/put
+A  ok    ju.del                               10  s15/ju/del
+A  ok    ju.gas                               22  s15/ju/gas
+A  UNMAPPED  ja.get = 10: ju.get.arm in ja.battery
+A  ok    ja.add                                4  s15/ja/add
+A  ok    by.wyt                               86  s15/by/wyt
+A  UNMAPPED  in.wyt = 92: by.wyt.arm in in.battery
+A  ok    snoc                            1564350  s15/snoc
+A  ok    biff                                 92  s15/biff
+A  ok    mink                              22524  s13/mink
+A  ok    mink.layer1                          15  s16 in s13
+A  ok    monk                              22527  s13/monk
+A  ok    mock                               1406  s13/mock
+A  ok    mack                              22525  s13/mack
+A  ok    mook                               2810  s13/mook
+A  ok    soft                                350  s13/soft
+A  ok    tank                              48894  s15/tank
+A  ok    scow                               1498  s13/scow
+A  ok    mook.layer2                           7  s15 in s13
+A  ok    ca.con                                4  s10/ca/con
+A  ok    ca.hed                               20  s10/ca/hed
+A  ok    ca.uni                               84  s10/ca/uni
+A  ok    ca.int                              340  s10/ca/int
+A  ok    ca.app                              341  s10/ca/app
+A  ok    ca.lack                             171  s10/ca/lack
+A  ok    ca.yea                               86  s10/ca/yea
+A  ok    ca.dif                               87  s10/ca/dif
+A  ok    ca.all                               22  s10/ca/all
+A  ok    ca.pat                               46  s10/ca/pat
+A  ok    ca.tel                               94  s10/ca/tel
+A  ok    ca.lot                               95  s10/ca/lot
+A  ok    so.jibe                               4  s10/so/jibe
+A  ok    so.huge                              20  s10/so/huge
+A  ok    so.purr                              42  s10/so/purr
+A  ok    so.knit                              86  s10/so/knit
+A  ok    so.pull                             174  s10/so/pull
+A  ok    so.hed                              175  s10/so/hed
+A  ok    so.darn                              22  s10/so/darn
+A  ok    so.tel                               23  s10/so/tel
+A  ok    pi.edit                               4  s10/pi/edit
+A  ok    pi.hed                               20  s10/pi/hed
+A  ok    pi.prune                             42  s10/pi/prune
+A  ok    pi.cons                              86  s10/pi/cons
+A  ok    pi.slot                              87  s10/pi/slot
+A  ok    pi.tel                               22  s10/pi/tel
+A  ok    pi.compose                           23  s10/pi/compose
+A  UNMAPPED  ca.lib = 20  in lib = s10: no arm lib
+A  UNMAPPED  so.lib = 11  in lib = s10: no arm lib
+A  UNMAPPED  pi.lib = 42  in lib = s10: no arm lib
+A  ok    ca.lib.layer2                      2047  s15 in s10
+A  ok    ca.lib.layer1                      4095  s16 in s10
+A  ok    distribute                           43  s10/distribute
+A  ok    double_int                            4  s10/double-int
+A  ok    patch_prod                           22  s8/patch-prod
+A  ok    msg_anno                           2746  s8/msg-anno
+A  ok    knit_anno                            92  s8/knit-anno
+A  ok    knit_anno.lib                         7  s10 in s8
+A  ok    msg_sock                           5502  s8/msg-sock
+A  ok    safe_nomm                          1372  s8/safe-nomm
+A  ok    safe_fol_fol                        767  s8/safe-fol-fol
+A  ok    he_sock                            1374  s8/he-sock
+A  ok    cape_size                         22495  s8/cape-size
+A  ok    recursive_call                      342  s8/recursive-call
+A  ok    git_g                                 4  s8/git-g
+A  UNMAPPED  fol_loop.register_fast = 94: register_fast.arm in ana
+A  ok    mi                                   84  s8/mi
+A  ok    mi.git                               11  s8/mi/git
+A  ok    mi.put                                4  s8/mi/put
+A  ok    mi.gut                               10  s8/mi/gut
+A  ok    soft_spot                            86  s8/soft-spot
+A  ok    ska_cg                              341  s8/ska-callgraph
+A  ok    ident_mold                          186  s9/identity
+A  ok    msg_ca                              187  s8/msg-ca
+A  ok    silt                                767  s15/silt
+A  ok    malt                                382  s15/malt
+A  ok    molt                                766  s15/molt
+A  ok    in.bif                               86  s15/in/bif
+A  ok    prune_cg                          22007  s8/prune-callgraph
+A  ok    mfe                                 340  s8/memo-final-entry
+A  ok    ska_poke                             20  s8/ska-poke
+A  ok    comp.emit                           682  s6/comp/$/emit
+A  ok    comp.emir                          1502  s6/comp/$/emir
+A  ok    comp.add_ops                     191230  s6/comp/$/add-ops
+A  ok    comp.bomb                           350  s6/comp/$/bomb
+A  ok    comp.from                         48126  s6/comp/$/from
+A  ok    comp.from_sure                    24061  s6/comp/$/from-sure
+A  ok    comp.split                        22524  s6/comp/$/split
+A  ok    comp.split_sure                   47791  s6/comp/$/split-sure
+A  ok    comp.split_need                    5982  s6/comp/$/split-need
+A  ok    comp.must                           702  s6/comp/$/must
+A  ok    comp.re                           95743  s6/comp/$/re
+A  ok    comp.oo                             342  s6/comp/$/oo
+A  ok    comp.id                         3062775  s6/comp/$/id
+A  ok    comp.set_tag                       5972  s6/comp/$/set-tag
+A  ok    comp.copy_tag                     23934  s6/comp/$/copy-tag
+A  ok    read.layer2                     4194303  s15 in s1
+A  ok    read                                186  s1/read
+A  ok    store                                94  s1/store
+A  ok    move                                 92  s1/move
+A  ok    eval_pass                           190  s1/eval-pass
+A  ok    eval_pole                             4  s1/eval-pole
+A  ok    eval_blob                           187  s1/eval-blob
+A  ok    eval_top                             22  s1/eval-top
+A  ok    eval_rend                            10  s1/eval-rend
+A  ok    eval_mook                           191  s1/eval-mook
+B  MISS  +norm-sock                       109  table: s8/norm-sock bax 506 cax 762  (axis: proofs/Link/Analysis/AnaBakeCut.lean:174)
+B  MISS  +uni-sock                        109  table: s8/uni-sock bax 122 cax 186  (axis: proofs/Link/Analysis/AnaBakeCut.lean:176)
+B  MISS  +know                            109  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:178)
+B  MISS  +know                            254  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:182)
+B  MISS  +know                           2046  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:184)
+B  MISS  +know                          16382  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:186)
+B  MISS  +know                         131070  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:188)
+B  MISS  +know                        1048574  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:190)
+B  MISS  +know                        8388606  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:192)
+B  MISS  +know                       67108862  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:194)
+B  MISS  +know                      536870910  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:196)
+B  MISS  +know                     4294967294  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:198)
+B  MISS  +know                     34359738366  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:200)
+B  MISS  +know                     274877906942  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:202)
+B  MISS  +know                     2199023255550  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:204)
+B  MISS  +know                     2199023255551  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:206)
+B  MISS  +know                             14  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:208)
+B  MISS  +know                             15  table: s8/know bax 13814 cax 22006  (axis: proofs/Link/Analysis/AnaBakeCut.lean:210)
+B  MISS  +double-int                     4095  table: s10/double-int bax 2 cax 4  (axis: proofs/Link/Analysis/AnaBakeCut.lean:218)
+B  MISS  +mole                         524286  table: s13/mole bax 1787 cax 2811, s13/vi/mole bax 14 cax 22  (axis: proofs/Link/Analysis/AnaBakeCut.lean:220)
+B  MISS  +mole                           4061  table: s13/mole bax 1787 cax 2811, s13/vi/mole bax 14 cax 22  (axis: proofs/Link/Analysis/AnaBakeCut.lean:226)
+B  MISS  +map                              29  table: s15/map bax 8102 cax 12198  (axis: proofs/Link/Analysis/AnaBakeCut.lean:230)
+B  MISS  +tree                             29  table: s16/tree bax 892 cax 1404  (axis: proofs/Link/Analysis/AnaBakeCut.lean:234)
+B  MISS  +pair                             29  table: s16/pair bax 220 cax 348  (axis: proofs/Link/Analysis/AnaBakeCut.lean:238)
+B  ok    +bake-graph                     5622  s8/bake-graph cax  (arm: proofs/Link/Analysis/AnaRest.lean:27)
+B  ok    +tarjan                         2815  s8/tarjan cax  (arm: proofs/Link/Analysis/CompTarjanCut.lean:6)
+B  ok    +inlineable                      763  s8/inlineable cax  (axis: proofs/Link/Analysis/FolLoopCall.lean:13)
+B  ok    +analyze                          92  s8/ska-callgraph/$/^0/analyze cax  (arm: proofs/Link/Analysis/FolLoopConv.lean:107)
+B  MISS  +mi                                7  table: s8/mi bax 52 cax 84  (axis: proofs/Link/Analysis/GitMi.lean:27)
+B  ok    +patch-prod                       22  s8/patch-prod cax  (axis: proofs/Link/Analysis/GitMi.lean:28)
+B  ok    +cape-size                     22495  s8/cape-size cax  (axis: proofs/Link/Analysis/HeSock.lean:35)
+B  ok    +git-g                             4  s8/git-g cax  (axis: proofs/Link/Analysis/RecCall.lean:36)
+B  ok    +vi                            22526  s13/vi cax  (arm: proofs/Link/Analysis/RoadPure.lean:25)
+B  ok    +mean                           2558  s12/mean cax  (arm: proofs/Link/Analysis/RoadPure.lean:26)
+B  ok    +ska-callgraph                   341  s8/ska-callgraph cax  (arm: proofs/Link/Analysis/SkaCallgraph.lean:6)
+B  ok    +silt                            767  s15/silt cax  (arm: proofs/Link/Analysis/SkaCull.lean:32)
+B  ok    +memo-final-entry                340  s8/memo-final-entry cax  (arm: proofs/Link/Analysis/SkaPoke.lean:7)
+B  ok    +prune-callgraph               22007  s8/prune-callgraph cax  (arm: proofs/Link/Analysis/SkaPrune.lean:6)
+B  ok    +bif                             342  s15/by/bif cax  (axis: proofs/Link/Hoon/DifBy.lean:70)
+B  ok    +bif                              86  s15/in/bif cax  (axis: proofs/Link/Hoon/DifIn.lean:77)
+B  MISS  +by                                4  table: s15/by bax 4055 cax 6103  (axis: proofs/Link/Hoon/UnoBy.lean:32)
+B  ok    +list                           1407  s16/list cax  (axis: proofs/Link/Interpreter/ListMold.lean:6)
+B  MISS  +from-sure                         0  table: s6/comp/$/from-sure bax 15869 cax 24061  (axis: proofs/Link/Run/FromSure.lean:85)
+B  MISS  +tarjan                           15  table: s8/tarjan bax 1791 cax 2815  (axis: proofs/Link/SccOf/Miss2.lean:204)

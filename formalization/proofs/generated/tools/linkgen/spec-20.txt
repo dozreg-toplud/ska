@@ -1,0 +1,183 @@
+# This file holds the entries of arms of the tables `RegisterFast` and `RegisterTemplate`.
+# Spec entries (format and keys: the head of spec.txt): the analysis side (stages s8, s9).
+# the inductions run once in proofs/Link/Analysis/RegFast.lean (`normTrap_once`, `fastParent_once`, `safeR_once`), for every table that proves these arms
+'s8/safe/$': dict(imports=['proofs.Link.Analysis.RegFast']),
+'s8/fast-parent/$': dict(imports=['proofs.Link.Analysis.RegFast']),
+'s8/register-template/$/^0/$': dict(imports=['proofs.Link.Analysis.RegFast']),
+# `+register-fast` (Hoon 1109).  Table `RegisterFast`: `+index-arms`, `+register-template` with their traps FIRST (the entries
+# of spec-28.txt hold row numbers), `+safe`, `+fast-parent`, then the two loops and the arm.  The context is the analysis core.
+# `sock-loop` calls `past-loop` on the rest of the paths: premise `hpast`, which the loop's own induction gives
+'s8/register-fast/$/^9/$/^1/$': dict(model='rfSockK', call='rfSockK label fore battD axis cl reg p k socks', partial=True,
+    binders='(label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (cl : Noun) (reg : Total.Regs) (p : Noun) (k : Option (Bool × Total.Regs)) (socks : List Noun)',
+    imports=['proofs.Link.Analysis.RegFast'],
+    pre=['subst hmis',
+         # `print-ska`, a gate of the context (254); `formula12` is its battery in the table `RegisterFast`
+         'obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_fits (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_fits (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = formula12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := formula3_fold', 'simp only [formula2_fold] at hf3'],   # `miss.gen` is `|` in the loops (the template language has no literal)
+    hyps=['(hmis : mis = A 1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)',
+          '(hpast : ∀ r, k = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s8/register-fast/$/^9/$} (C pt (C fore.toNoun (C (C bc battD) (C (A axis) (C par (C (A label) (C cl (C (C (A 1) reg.toNoun) (C {row:s8/register-fast/$} (C smp ctx))))))))))) {row:s8/register-fast/$/^9/$} = some (Tone.zero (C (flag r.1) r.2.toNoun)))'],
+    alts=['(have e_s := sockOfNoun?_some ‹Total.sockOfNoun? _ = some _›; subst e_s)', '(link_rw (hpast) (first | assumption | rfl))', '(link_rw (rfDarn_link lib) (first | assumption))'],
+    trap=dict(of='s8/register-fast/$', name='sock-loop', res='[miss=? =regs]',
+              vars=[('socks', '(list *)'), ('label', '@'), ('p', '*'), ('fore', 'sock'), ('battD', '*'), ('axis', '@'), ('cl', '*'), ('reg', 'regs')],
+              subj='C {fol} (C {socks} (C (C {label} {p}) (C {row:s8/register-fast/$/^9/$} (C (C {p} pt) (C {fore} (C (C bc {battD}) (C {axis} (C par (C {label} (C {cl} (C (C mis {reg}) (C {row:s8/register-fast/$} (C smp {ctx})))))))))))))')),
+'s8/register-fast/$/^9/$': dict(model='rfPastL', call='rfPastL label fore battD axis cl reg past', partial=True,
+    binders='(label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (cl : Noun) (reg : Total.Regs) (past : List Noun)',
+    imports=['proofs.Link.Analysis.RegFast'], extra=['id'],
+    pre=['subst hmis',
+         # `print-ska`, a gate of the context (254); `formula12` is its battery in the table `RegisterFast`
+         'obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_fits (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_fits (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = formula12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := formula3_fold', 'simp only [formula2_fold] at hf3'],   # `miss.gen` is `|` in the loops (the template language has no literal)
+    hyps=['(hmis : mis = A 1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)'],
+    alts=['(link_rw (rfGetJu_link lib) (first | assumption))', '(link_rw (rfTap_link lib) (first | exact rfTap_list ‹tapL _ _ = some _›))',
+          # the call of `sock-loop`: its premise on `past-loop` is the induction hypothesis (split by `simp` at the flag)
+          # (`hz`, the last nameless hypothesis, or the last but one after a split of the goal)
+          '(rename_i hz; refine («s8/register-fast/$/^9/$/^1».link lib _ _ _ _ _ _ _ _ _ rfl hl2 hlib ?_ _ _ _ _ _ _ _ _ _ (by prove_fits!) he rfl rfl rfl rfl rfl rfl rfl rfl gul tr).trans ?_; (rintro ⟨_ | _, b⟩ hb gul tr <;> first | exact hz.1 b _ _ _ _ _ _ _ hb rfl rfl rfl rfl rfl rfl rfl gul tr | exact hz.2 b _ _ _ _ _ _ _ hb rfl rfl rfl rfl rfl rfl rfl gul tr | exact hz _ _ _ _ _ _ _ _ hctx hb rfl rfl rfl rfl rfl rfl rfl gul tr); (first | rfl | (simp [*, flag]; done)))', '(rename_i hz _; refine («s8/register-fast/$/^9/$/^1».link lib _ _ _ _ _ _ _ _ _ rfl hl2 hlib ?_ _ _ _ _ _ _ _ _ _ (by prove_fits!) he rfl rfl rfl rfl rfl rfl rfl rfl gul tr).trans ?_; (rintro ⟨_ | _, b⟩ hb gul tr <;> first | exact hz.1 b _ _ _ _ _ _ _ hb rfl rfl rfl rfl rfl rfl rfl gul tr | exact hz.2 b _ _ _ _ _ _ _ hb rfl rfl rfl rfl rfl rfl rfl gul tr | exact hz _ _ _ _ _ _ _ _ hctx hb rfl rfl rfl rfl rfl rfl rfl gul tr); (first | rfl | (simp [*, flag]; done)))'],
+    trap=dict(of='s8/register-fast/$', name='past-loop', res='[miss=? =regs]',
+              vars=[('past', '(list *)'), ('fore', 'sock'), ('battD', '*'), ('axis', '@'), ('label', '@'), ('cl', '*'), ('reg', 'regs')],
+              subj='C {fol} (C {past} (C {fore} (C (C bc {battD}) (C {axis} (C par (C {label} (C {cl} (C (C mis {reg}) (C {row:s8/register-fast/$} (C smp {ctx}))))))))))')),
+# the arm, in eight parts (`RfWay`, proofs/Link/Analysis/RegFast.lean: which way the call went): one goal for each way in one theorem runs out of
+# heartbeats.  The library values `(sane %tas)` and `(scot %ud)` are theorems (proofs/Link/Analysis/RegFastLib.lean).
+'s8/register-fast/$@way0': dict(row='s8/register-fast/$', model='some', call='some r0', partial=True, recursive=False,
+    binders='(clue prod : Sock) (reg : Total.Regs) (r0 : Bool × Total.Regs)', sample='(C clue.toNoun (C prod.toNoun reg.toNoun))',
+    imports=['proofs.Link.Analysis.RegFast', 'proofs.Link.Analysis.RegFastLib'], rtype='Bool × Total.Regs', renc='(C (flag {0}.1) {0}.2.toNoun)',
+    pre=['obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_fits (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_fits (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = formula12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := formula3_fold', 'simp only [formula2_fold] at hf3',
+         # the two library values (proofs/Link/Analysis/RegFastLib.lean); `formula9` is the gate `(sane %tas)` in the table `RegisterFast`
+         'have h_sane : ∀ (b : Nat) (bat gul : Noun) (tr : Trace), minkR lib gul tr (C formula9 (C (A b) (C bat (C (A 7561588) Pill.layer4)))) formula9 = some (Tone.zero (flag (Total.saneTas b))) := fun b bat gul tr => by rw [show formula9 = rfSaneIn by kernel_rfl]; exact rfSane_link lib b bat gul tr',
+         'have h_scot : ∀ (m : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s13/scot/$} (C (C (A 25717) (A m)) Pill.layer4)) {row:s13/scot/$} = some (Tone.zero (A (Total.scotUd m))) := fun m gul tr => by rw [show {row:s13/scot/$} = rfScotBat by kernel_rfl]; exact rfScot_link lib m gul tr'],
+    open='intro r he gul tr; cases he; rf_ways hw',
+    extra=['cat3_eq', 'unitNoun', 'id'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hl4 : slot? 2047 ctx = some Pill.layer4)', '(hlib : slot? 7 ctx = some Pill.lib)', '(hw : RfWay reg 0 clue prod r0)'],
+    alts=['(link_rw (rfPull_link lib) (first | assumption | omega))', '(link_rw (h_sane) (first | assumption))', '(link_rw (h_scot) (first | assumption))', '(link_rw (rfGetJu_link lib) (first | assumption))', '(link_rw (rfHasBy_link lib) (first | assumption))',
+          '(link_rw (rfUni_link lib) (first | assumption))', '(link_rw (rfTap_link lib) (first | assumption))',
+          # `+register-template` on a sock given by its two halves
+          '(have hq := «s8/register-template».link lib (ctx := ctx) (by prove_fits!) _ _ _ _ hl2 hlib _ ‹Total.registerTemplateN _ _ _ _ = some _› gul tr; exact congrArg (fun z => tbind z _) hq)']),
+'s8/register-fast/$@way1': dict(row='s8/register-fast/$', model='some', call='some r0', partial=True, recursive=False,
+    binders='(clue prod : Sock) (reg : Total.Regs) (r0 : Bool × Total.Regs)', sample='(C clue.toNoun (C prod.toNoun reg.toNoun))',
+    imports=['proofs.Link.Analysis.RegFast', 'proofs.Link.Analysis.RegFastLib'], rtype='Bool × Total.Regs', renc='(C (flag {0}.1) {0}.2.toNoun)',
+    pre=['obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_fits (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_fits (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = formula12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := formula3_fold', 'simp only [formula2_fold] at hf3',
+         # the two library values (proofs/Link/Analysis/RegFastLib.lean); `formula9` is the gate `(sane %tas)` in the table `RegisterFast`
+         'have h_sane : ∀ (b : Nat) (bat gul : Noun) (tr : Trace), minkR lib gul tr (C formula9 (C (A b) (C bat (C (A 7561588) Pill.layer4)))) formula9 = some (Tone.zero (flag (Total.saneTas b))) := fun b bat gul tr => by rw [show formula9 = rfSaneIn by kernel_rfl]; exact rfSane_link lib b bat gul tr',
+         'have h_scot : ∀ (m : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s13/scot/$} (C (C (A 25717) (A m)) Pill.layer4)) {row:s13/scot/$} = some (Tone.zero (A (Total.scotUd m))) := fun m gul tr => by rw [show {row:s13/scot/$} = rfScotBat by kernel_rfl]; exact rfScot_link lib m gul tr'],
+    open='intro r he gul tr; cases he; rf_ways hw; (all_goals (try (simp only [cat3_eq] at *)))',
+    extra=['cat3_eq', 'unitNoun', 'id'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hl4 : slot? 2047 ctx = some Pill.layer4)', '(hlib : slot? 7 ctx = some Pill.lib)', '(hw : RfWay reg 1 clue prod r0)'],
+    alts=['(link_rw (rfPull_link lib) (first | assumption | omega))', '(link_rw (h_sane) (first | assumption))', '(link_rw (h_scot) (first | assumption))', '(link_rw (rfGetJu_link lib) (first | assumption))', '(link_rw (rfHasBy_link lib) (first | assumption))',
+          '(link_rw (rfUni_link lib) (first | assumption))', '(link_rw (rfTap_link lib) (first | assumption))',
+          # `+register-template` on a sock given by its two halves
+          '(have hq := «s8/register-template».link lib (ctx := ctx) (by prove_fits!) _ _ _ _ hl2 hlib _ ‹Total.registerTemplateN _ _ _ _ = some _› gul tr; exact congrArg (fun z => tbind z _) hq)']),
+'s8/register-fast/$@way2': dict(row='s8/register-fast/$', model='some', call='some r0', partial=True, recursive=False,
+    binders='(clue prod : Sock) (reg : Total.Regs) (r0 : Bool × Total.Regs)', sample='(C clue.toNoun (C prod.toNoun reg.toNoun))',
+    imports=['proofs.Link.Analysis.RegFast', 'proofs.Link.Analysis.RegFastLib'], rtype='Bool × Total.Regs', renc='(C (flag {0}.1) {0}.2.toNoun)',
+    pre=['obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_fits (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_fits (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = formula12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := formula3_fold', 'simp only [formula2_fold] at hf3',
+         # the two library values (proofs/Link/Analysis/RegFastLib.lean); `formula9` is the gate `(sane %tas)` in the table `RegisterFast`
+         'have h_sane : ∀ (b : Nat) (bat gul : Noun) (tr : Trace), minkR lib gul tr (C formula9 (C (A b) (C bat (C (A 7561588) Pill.layer4)))) formula9 = some (Tone.zero (flag (Total.saneTas b))) := fun b bat gul tr => by rw [show formula9 = rfSaneIn by kernel_rfl]; exact rfSane_link lib b bat gul tr',
+         'have h_scot : ∀ (m : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s13/scot/$} (C (C (A 25717) (A m)) Pill.layer4)) {row:s13/scot/$} = some (Tone.zero (A (Total.scotUd m))) := fun m gul tr => by rw [show {row:s13/scot/$} = rfScotBat by kernel_rfl]; exact rfScot_link lib m gul tr'],
+    open='intro r he gul tr; cases he; rf_ways hw',
+    extra=['cat3_eq', 'unitNoun', 'id'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hl4 : slot? 2047 ctx = some Pill.layer4)', '(hlib : slot? 7 ctx = some Pill.lib)', '(hw : RfWay reg 2 clue prod r0)'],
+    alts=['(link_rw (rfPull_link lib) (first | assumption | omega))', '(link_rw (h_sane) (first | assumption))', '(link_rw (h_scot) (first | assumption))', '(link_rw (rfGetJu_link lib) (first | assumption))', '(link_rw (rfHasBy_link lib) (first | assumption))',
+          '(link_rw (rfUni_link lib) (first | assumption))', '(link_rw (rfTap_link lib) (first | assumption))',
+          # `+register-template` on a sock given by its two halves
+          '(have hq := «s8/register-template».link lib (ctx := ctx) (by prove_fits!) _ _ _ _ hl2 hlib _ ‹Total.registerTemplateN _ _ _ _ = some _› gul tr; exact congrArg (fun z => tbind z _) hq)']),
+'s8/register-fast/$@way3': dict(row='s8/register-fast/$', model='some', call='some r0', partial=True, recursive=False,
+    binders='(clue prod : Sock) (reg : Total.Regs) (r0 : Bool × Total.Regs)', sample='(C clue.toNoun (C prod.toNoun reg.toNoun))',
+    imports=['proofs.Link.Analysis.RegFast', 'proofs.Link.Analysis.RegFastLib'], rtype='Bool × Total.Regs', renc='(C (flag {0}.1) {0}.2.toNoun)',
+    pre=['obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_fits (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_fits (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = formula12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := formula3_fold', 'simp only [formula2_fold] at hf3',
+         # the two library values (proofs/Link/Analysis/RegFastLib.lean); `formula9` is the gate `(sane %tas)` in the table `RegisterFast`
+         'have h_sane : ∀ (b : Nat) (bat gul : Noun) (tr : Trace), minkR lib gul tr (C formula9 (C (A b) (C bat (C (A 7561588) Pill.layer4)))) formula9 = some (Tone.zero (flag (Total.saneTas b))) := fun b bat gul tr => by rw [show formula9 = rfSaneIn by kernel_rfl]; exact rfSane_link lib b bat gul tr',
+         'have h_scot : ∀ (m : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s13/scot/$} (C (C (A 25717) (A m)) Pill.layer4)) {row:s13/scot/$} = some (Tone.zero (A (Total.scotUd m))) := fun m gul tr => by rw [show {row:s13/scot/$} = rfScotBat by kernel_rfl]; exact rfScot_link lib m gul tr'],
+    open='intro r he gul tr; cases he; rf_ways hw',
+    extra=['cat3_eq', 'unitNoun', 'id'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hl4 : slot? 2047 ctx = some Pill.layer4)', '(hlib : slot? 7 ctx = some Pill.lib)', '(hw : RfWay reg 3 clue prod r0)'],
+    alts=['(link_rw (rfPull_link lib) (first | assumption | omega))', '(link_rw (h_sane) (first | assumption))', '(link_rw (h_scot) (first | assumption))', '(link_rw (rfGetJu_link lib) (first | assumption))', '(link_rw (rfHasBy_link lib) (first | assumption))',
+          '(link_rw (rfUni_link lib) (first | assumption))', '(link_rw (rfTap_link lib) (first | assumption))',
+          # `+register-template` on a sock given by its two halves
+          '(have hq := «s8/register-template».link lib (ctx := ctx) (by prove_fits!) _ _ _ _ hl2 hlib _ ‹Total.registerTemplateN _ _ _ _ = some _› gul tr; exact congrArg (fun z => tbind z _) hq)']),
+'s8/register-fast/$@way4': dict(row='s8/register-fast/$', model='some', call='some r0', partial=True, recursive=False,
+    binders='(clue prod : Sock) (reg : Total.Regs) (r0 : Bool × Total.Regs)', sample='(C clue.toNoun (C prod.toNoun reg.toNoun))',
+    imports=['proofs.Link.Analysis.RegFast', 'proofs.Link.Analysis.RegFastLib'], rtype='Bool × Total.Regs', renc='(C (flag {0}.1) {0}.2.toNoun)',
+    pre=['obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_fits (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_fits (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = formula12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := formula3_fold', 'simp only [formula2_fold] at hf3',
+         # the two library values (proofs/Link/Analysis/RegFastLib.lean); `formula9` is the gate `(sane %tas)` in the table `RegisterFast`
+         'have h_sane : ∀ (b : Nat) (bat gul : Noun) (tr : Trace), minkR lib gul tr (C formula9 (C (A b) (C bat (C (A 7561588) Pill.layer4)))) formula9 = some (Tone.zero (flag (Total.saneTas b))) := fun b bat gul tr => by rw [show formula9 = rfSaneIn by kernel_rfl]; exact rfSane_link lib b bat gul tr',
+         'have h_scot : ∀ (m : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s13/scot/$} (C (C (A 25717) (A m)) Pill.layer4)) {row:s13/scot/$} = some (Tone.zero (A (Total.scotUd m))) := fun m gul tr => by rw [show {row:s13/scot/$} = rfScotBat by kernel_rfl]; exact rfScot_link lib m gul tr'],
+    open='intro r he gul tr; cases he; rf_ways hw',
+    extra=['cat3_eq', 'unitNoun', 'id'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hl4 : slot? 2047 ctx = some Pill.layer4)', '(hlib : slot? 7 ctx = some Pill.lib)', '(hw : RfWay reg 4 clue prod r0)'],
+    alts=['(link_rw (rfPull_link lib) (first | assumption | omega))', '(link_rw (h_sane) (first | assumption))', '(link_rw (h_scot) (first | assumption))', '(link_rw (rfGetJu_link lib) (first | assumption))', '(link_rw (rfHasBy_link lib) (first | assumption))',
+          '(link_rw (rfUni_link lib) (first | assumption))', '(link_rw (rfTap_link lib) (first | assumption))',
+          # `+register-template` on a sock given by its two halves
+          '(have hq := «s8/register-template».link lib (ctx := ctx) (by prove_fits!) _ _ _ _ hl2 hlib _ ‹Total.registerTemplateN _ _ _ _ = some _› gul tr; exact congrArg (fun z => tbind z _) hq)']),
+'s8/register-fast/$@way5': dict(row='s8/register-fast/$', model='some', call='some r0', partial=True, recursive=False,
+    binders='(clue prod : Sock) (reg : Total.Regs) (r0 : Bool × Total.Regs)', sample='(C clue.toNoun (C prod.toNoun reg.toNoun))',
+    imports=['proofs.Link.Analysis.RegFast', 'proofs.Link.Analysis.RegFastLib'], rtype='Bool × Total.Regs', renc='(C (flag {0}.1) {0}.2.toNoun)',
+    pre=['obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_fits (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_fits (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = formula12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := formula3_fold', 'simp only [formula2_fold] at hf3',
+         # the two library values (proofs/Link/Analysis/RegFastLib.lean); `formula9` is the gate `(sane %tas)` in the table `RegisterFast`
+         'have h_sane : ∀ (b : Nat) (bat gul : Noun) (tr : Trace), minkR lib gul tr (C formula9 (C (A b) (C bat (C (A 7561588) Pill.layer4)))) formula9 = some (Tone.zero (flag (Total.saneTas b))) := fun b bat gul tr => by rw [show formula9 = rfSaneIn by kernel_rfl]; exact rfSane_link lib b bat gul tr',
+         'have h_scot : ∀ (m : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s13/scot/$} (C (C (A 25717) (A m)) Pill.layer4)) {row:s13/scot/$} = some (Tone.zero (A (Total.scotUd m))) := fun m gul tr => by rw [show {row:s13/scot/$} = rfScotBat by kernel_rfl]; exact rfScot_link lib m gul tr'],
+    open='intro r he gul tr; cases he; rf_ways hw',
+    extra=['cat3_eq', 'unitNoun', 'id'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hl4 : slot? 2047 ctx = some Pill.layer4)', '(hlib : slot? 7 ctx = some Pill.lib)', '(hw : RfWay reg 5 clue prod r0)'],
+    alts=['(link_rw (rfPull_link lib) (first | assumption | omega))', '(link_rw (h_sane) (first | assumption))', '(link_rw (h_scot) (first | assumption))', '(link_rw (rfGetJu_link lib) (first | assumption))', '(link_rw (rfHasBy_link lib) (first | assumption))',
+          '(link_rw (rfUni_link lib) (first | assumption))', '(link_rw (rfTap_link lib) (first | assumption))',
+          # `+register-template` on a sock given by its two halves
+          '(have hq := «s8/register-template».link lib (ctx := ctx) (by prove_fits!) _ _ _ _ hl2 hlib _ ‹Total.registerTemplateN _ _ _ _ = some _› gul tr; exact congrArg (fun z => tbind z _) hq)']),
+'s8/register-fast/$@way6': dict(row='s8/register-fast/$', model='some', call='some r0', partial=True, recursive=False,
+    binders='(clue prod : Sock) (reg : Total.Regs) (r0 : Bool × Total.Regs)', sample='(C clue.toNoun (C prod.toNoun reg.toNoun))',
+    imports=['proofs.Link.Analysis.RegFast', 'proofs.Link.Analysis.RegFastLib'], rtype='Bool × Total.Regs', renc='(C (flag {0}.1) {0}.2.toNoun)',
+    pre=['obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_fits (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_fits (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = formula12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := formula3_fold', 'simp only [formula2_fold] at hf3',
+         # the two library values (proofs/Link/Analysis/RegFastLib.lean); `formula9` is the gate `(sane %tas)` in the table `RegisterFast`
+         'have h_sane : ∀ (b : Nat) (bat gul : Noun) (tr : Trace), minkR lib gul tr (C formula9 (C (A b) (C bat (C (A 7561588) Pill.layer4)))) formula9 = some (Tone.zero (flag (Total.saneTas b))) := fun b bat gul tr => by rw [show formula9 = rfSaneIn by kernel_rfl]; exact rfSane_link lib b bat gul tr',
+         'have h_scot : ∀ (m : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s13/scot/$} (C (C (A 25717) (A m)) Pill.layer4)) {row:s13/scot/$} = some (Tone.zero (A (Total.scotUd m))) := fun m gul tr => by rw [show {row:s13/scot/$} = rfScotBat by kernel_rfl]; exact rfScot_link lib m gul tr'],
+    open='intro r he gul tr; cases he; rf_ways hw',
+    extra=['cat3_eq', 'unitNoun', 'id'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hl4 : slot? 2047 ctx = some Pill.layer4)', '(hlib : slot? 7 ctx = some Pill.lib)', '(hw : RfWay reg 6 clue prod r0)'],
+    alts=['(link_rw (rfPull_link lib) (first | assumption | omega))', '(link_rw (h_sane) (first | assumption))', '(link_rw (h_scot) (first | assumption))', '(link_rw (rfGetJu_link lib) (first | assumption))', '(link_rw (rfHasBy_link lib) (first | assumption))',
+          '(link_rw (rfUni_link lib) (first | assumption))', '(link_rw (rfTap_link lib) (first | assumption))',
+          # `+register-template` on a sock given by its two halves
+          '(have hq := «s8/register-template».link lib (ctx := ctx) (by prove_fits!) _ _ _ _ hl2 hlib _ ‹Total.registerTemplateN _ _ _ _ = some _› gul tr; exact congrArg (fun z => tbind z _) hq)']),
+'s8/register-fast/$@way7': dict(row='s8/register-fast/$', model='some', call='some r0', partial=True, recursive=False,
+    binders='(clue prod : Sock) (reg : Total.Regs) (r0 : Bool × Total.Regs)', sample='(C clue.toNoun (C prod.toNoun reg.toNoun))',
+    imports=['proofs.Link.Analysis.RegFast', 'proofs.Link.Analysis.RegFastLib'], rtype='Bool × Total.Regs', renc='(C (flag {0}.1) {0}.2.toNoun)',
+    pre=['obtain ⟨psc, hpsc, hdps⟩ := slot_some_of_fits (mkStore_ok _) (ax := 1019) (by rfl) (by rfl) hctx', 'obtain ⟨psf, hpsf, hdpf⟩ := slot_some_of_fits (mkStore_ok _) (ax := 508) (by rfl) (by rfl) hctx',
+         'have hfe : psf = formula12 := Eq.trans hdpf (by kernel_rfl)', 'subst hfe', 'obtain ⟨pss, hps⟩ := gate254 hpsf hpsc',
+         # the battery of `+register-template` with that of its trap folded, as the run shows it
+         'have hf3 := formula3_fold', 'simp only [formula2_fold] at hf3',
+         # the two library values (proofs/Link/Analysis/RegFastLib.lean); `formula9` is the gate `(sane %tas)` in the table `RegisterFast`
+         'have h_sane : ∀ (b : Nat) (bat gul : Noun) (tr : Trace), minkR lib gul tr (C formula9 (C (A b) (C bat (C (A 7561588) Pill.layer4)))) formula9 = some (Tone.zero (flag (Total.saneTas b))) := fun b bat gul tr => by rw [show formula9 = rfSaneIn by kernel_rfl]; exact rfSane_link lib b bat gul tr',
+         'have h_scot : ∀ (m : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s13/scot/$} (C (C (A 25717) (A m)) Pill.layer4)) {row:s13/scot/$} = some (Tone.zero (A (Total.scotUd m))) := fun m gul tr => by rw [show {row:s13/scot/$} = rfScotBat by kernel_rfl]; exact rfScot_link lib m gul tr'],
+    open='intro r he gul tr; cases he; rf_ways hw',
+    extra=['cat3_eq', 'unitNoun', 'id'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hl4 : slot? 2047 ctx = some Pill.layer4)', '(hlib : slot? 7 ctx = some Pill.lib)', '(hw : RfWay reg 7 clue prod r0)'],
+    alts=['(link_rw (rfPull_link lib) (first | assumption | omega))', '(link_rw (h_sane) (first | assumption))', '(link_rw (h_scot) (first | assumption))', '(link_rw (rfGetJu_link lib) (first | assumption))', '(link_rw (rfHasBy_link lib) (first | assumption))',
+          '(link_rw (rfUni_link lib) (first | assumption))', '(link_rw (rfTap_link lib) (first | assumption))',
+          # `+register-template` on a sock given by its two halves
+          '(have hq := «s8/register-template».link lib (ctx := ctx) (by prove_fits!) _ _ _ _ hl2 hlib _ ‹Total.registerTemplateN _ _ _ _ = some _› gul tr; exact congrArg (fun z => tbind z _) hq)']),
+'s8/register-fast/$': dict(model='Total.registerFastN', call='Total.registerFastN clue prod reg', partial=True, recursive=False,
+    imports=['proofs.Link.Analysis.RegFast', 'proofs.Link.Analysis.RegFastLib'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hl4 : slot? 2047 ctx = some Pill.layer4)', '(hlib : slot? 7 ctx = some Pill.lib)'],
+    open='intro r he gul tr; obtain ⟨k, hw⟩ := rfWay_of he; refine (if hF : False then ?_ else ?_); rotate_left; (focus (rcases rfWay_split hw with h | h | h | h | h | h | h | h; exact «s8/register-fast@way0».link lib hctx clue prod reg r hl1 hl2 hl4 hlib h r rfl gul tr; exact «s8/register-fast@way1».link lib hctx clue prod reg r hl1 hl2 hl4 hlib h r rfl gul tr; exact «s8/register-fast@way2».link lib hctx clue prod reg r hl1 hl2 hl4 hlib h r rfl gul tr; exact «s8/register-fast@way3».link lib hctx clue prod reg r hl1 hl2 hl4 hlib h r rfl gul tr; exact «s8/register-fast@way4».link lib hctx clue prod reg r hl1 hl2 hl4 hlib h r rfl gul tr; exact «s8/register-fast@way5».link lib hctx clue prod reg r hl1 hl2 hl4 hlib h r rfl gul tr; exact «s8/register-fast@way6».link lib hctx clue prod reg r hl1 hl2 hl4 hlib h r rfl gul tr; exact «s8/register-fast@way7».link lib hctx clue prod reg r hl1 hl2 hl4 hlib h r rfl gul tr))'),

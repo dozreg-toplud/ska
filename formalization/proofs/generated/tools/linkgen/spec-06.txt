@@ -1,0 +1,108 @@
+# This file holds the entries of arms of the tables `RunShape`, `RunTrap`, `Have`, `CoerceLazy`, `Inter` and `WalkKern`.
+# Spec entries (format: the head of spec.txt).
+# `+eval-finalized` (Hoon 1942): the gate pushes `sub=less.b` and `nomm:(~(got by code) b)`, then the `|^` core
+# `[[have nomm-loop] nomm sub gate]`; `$` is at 5 of the core, `{part:hv}` its arm `have` (the bell knows it).
+# The context `ctx` of the trap is the context of the gate (`..ride`): the library at 7 (255 of the core, the `hlib`
+# of `+have`), layer one at 16383 (524287 of the core).
+'s8/eval-finalized/$/^0/$': dict(model='PokeF.efGo', call='PokeF.efGo code.flags sub nomm', partial=True,
+    binders='(code : CodeTab) (sub : Sock) (nomm : Nomm)', imports=['proofs.Sound.Analysis.EvalFin', 'proofs.Link.Analysis.EvalFin'],
+    extra=['CodeTab.flags', 'Bake.hintFree', 'Sock.dunno', 'hintSafe', 'Tag.fast', 'Tag.memo', 'unitNoun_link_none', 'unitNoun_link_some', 'unitNoun'],
+    # `+got:by` on the code table at the callee's bell of a `%2`: `gotCode_link`; a split the generic steps left
+    alts=['(link_rw (gotCode_link lib) (first | assumption | (simp [nock_exec, *]; done)))', 'k10_cases'],
+    # the `?&` of the `%2` and `%5` cases taken apart into the cases of the run (`andS_eq_some`, proofs/Link/Analysis/EvalFin.lean)
+    pre=['try simp only [andS_eq_some, CodeTab.flags, Option.map_eq_some_iff, Option.bind_eq_some_iff, Option.some.injEq, reduceCtorEq] at he',
+         "try (repeat' k10_cases)", 'try subst_vars'],
+    hyps=['(hlib : slot? 7 ctx = some Pill.lib)', '(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)'],
+    trap=dict(of='s8/eval-finalized/$', name='nomm-loop', res='[s=sock pure=? total=?]',
+              vars=[('nomm', 'nomm'), ('sub', 'sock'), ('code', '(map bell code-entry)')],
+              subj='C {part:bat} (C {nomm} (C {sub} (C {row:s8/eval-finalized/$} (C (C bb {code}) {ctx}))))')),
+'s8/eval-finalized/$': dict(model='efFin', call='efFin code b', partial=True, recursive=False, imports=['proofs.Link.Analysis.EvalFin'],
+    open='unfold efFin; intro r he gul tr; simp only [CodeTab.nomm, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨n, ⟨⟨en, ep, et⟩, hg, rfl⟩, he⟩ := he',
+    # `+got:by` on the code table: the `gotCode_link` (the registry's `gotByT_link` does not see `codeTabNoun`)
+    alts=['(link_rw (gotCode_link lib) (first | assumption | (simp [nock_exec, *]; done)))'],
+    hyps=['(hlib : slot? 7 ctx = some Pill.lib)', '(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+# the gate of the mold `need-ordered` at its bunt (a part of `sure-ordered`)
+'s7/need-ordered/$': dict(bunt='C (A 1701736302) (A 0)'),
+# the gate of the mold `sure-ordered` at its bunt (a part of `laze-ent`)
+'s6/sure-ordered/$': dict(bunt='C (C (A 1701736302) (A 0)) (A 0)'),
+# `lazy-ent` (spec.txt): the run calls the gate of `sure` on `sureNoun Sure.bunt`, opened here
+'s7/lazy-ent/$': dict(extra=['sureNoun', 'Sure.bunt', 'needNoun', 'Tag.none', 'HoonSet.toNoun_empty']),
+# the gate of the mold `laze-ent` at its bunt (the sample bunt of the gate of the `+roll` of `+laze-want`):
+# `[o=0 way=~ sure=*sure-ordered]`, the same noun as the bunt of `lazy-ent` (spec.txt)
+'s6/laze-ent/$': dict(bunt='C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0)))'),
+# `+laze-want`: `=/  acc  (look-ord sure.laz)`, then `+roll` over the entries with a pure gate (`/^0/$`,
+# model `lazeWantStep`, proofs/Link/Run/LazeWant.lean); the arm's model as `foldlM` of it: `lazeWant_eq`
+'s6/laze-want/$/^0/$': dict(hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'], model='lazeWantStep', call='lazeWantStep acc e', partial=True, imports=['proofs.Link.Run.LazeWant'],
+    trap=dict(of='s6/laze-want/$', name='step', rec=False, res='need-ordered', vars=[('e', 'laze-ent'), ('acc', 'need-ordered')],
+              subj='C {fol} (C (C {e} {acc}) (C acc0 (C {row:s6/laze-want/$} (C {part:lz} {ctx}))))')),
+'s6/laze-want/$': dict(
+    # `(look-ord sure.laz)` on the literal bunt: the run has the noun written out, the link of `+look-ord` is on `sureONoun sur`
+    alts=["(rw [show (C (C (A 1701736302) (A 0)) (A 0)) = sureONoun (SureO.bunt : SureO S) from rfl]; link_rw («s6/look-ord».link lib) (first | assumption | prove_fits | rfl | (simp [nock_exec, *]; done)))"],hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'], partial=True, recursive=False, imports=['proofs.Link.Run.LazeWant'],
+    # the one call (`+laze-lerf`) gives `laz(sure *sure-ordered)`: the bell knows the sure need as that literal
+    binders='(ents : List (LazeEnt S))', sample='(lazeNoun (⟨SureO.bunt, ents⟩ : Laze S))', call='lazeWant ⟨SureO.bunt, ents⟩',
+    open='rw [lazeWant_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff] at he; obtain ⟨acc, h_acc, he⟩ := he',
+    fold=dict(thm='roll_link', gate='s6/laze-want/$/^0/$', item='e', acc=['acc'])),
+# `+lazy-want`: the same with `+need-to-ordered` of each sure need; gate model `lazyWantStep`, `lazyWant_eq`
+'s6/lazy-want/$/^0/$': dict(
+    # `(look-ord (need-to-ordered ned.sure.e) lok.sure.e)`: the run has the cell of the two written out
+    alts=['(rw [show ∀ (n : NeedOrd) (l : S), C n.toNoun (HoonSet.toNoun l) = sureONoun (⟨n, l⟩ : SureO S) from fun _ _ => rfl]; (link_rw («s6/look-ord».link lib) (first | assumption | prove_fits | rfl | (simp [nock_exec, *]; done))))'],hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'], model='lazyWantStep', call='lazyWantStep acc e', partial=True, imports=['proofs.Link.Run.LazeWant'],
+    trap=dict(of='s6/lazy-want/$', name='step', rec=False, res='need-ordered', vars=[('e', 'lazy-ent'), ('acc', 'need-ordered')],
+              subj='C {fol} (C (C {e} {acc}) (C acc0 (C {row:s6/lazy-want/$} (C {part:lz} {ctx}))))')),
+'s6/lazy-want/$': dict(
+    # the bunt `*sure`: `+need-to-ordered` on the literal `*need`, then `+look-ord` on the literal bunt sure
+    alts=['(rw [show (C (A 1701736302) (A 0)) = needNoun (Need.none : Need) from rfl, h_need_to_ordered])', '(rw [show ∀ n : NeedOrd, C n.toNoun (A 0) = sureONoun (⟨n, HoonSet.empty⟩ : SureO S) from fun _ => rfl]; (link_rw («s6/look-ord».link lib) (first | assumption | prove_fits | rfl | (simp [nock_exec, *]; done))))', '(rw [show (C (C (A 1701736302) (A 0)) (A 0)) = sureONoun (SureO.bunt : SureO S) from rfl]; (link_rw («s6/look-ord».link lib) (first | assumption | prove_fits | rfl | (simp [nock_exec, *]; done))))'],hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'], partial=True, recursive=False, imports=['proofs.Link.Run.LazeWant'],
+    # the one call (`+lerf`) gives `laz.nex(sure *sure)`: the bell knows the sure need as that literal
+    binders='(ents : List (LazyEnt S))', sample='(lazyNoun (⟨Sure.bunt, ents⟩ : Lazy S))', call='lazyWant ⟨Sure.bunt, ents⟩',
+    open='rw [lazyWant_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff] at he; obtain ⟨acc, h_acc, he⟩ := he',
+    fold=dict(thm='roll_link', gate='s6/lazy-want/$/^0/$', item='e', acc=['acc'])),
+# `+mean-konst` on the code table: the restated function `meanKonstC`
+# (proofs/Link/Analysis/EvalFin.lean; where it returns, the model's `meanKonstF` returns the same: `meanKonstC_meanKonstF`).
+# A second statement on the row of the entry (whose premise `h_ef` it does not have): `+eval-finalized` is a
+# callee in the table.  Its gate's context is the core of `..ride` at 255 of the door core `ctx` (the entry's `h_ef`), so
+# its `hlib` / `hl1` / `hl2` are at 1023 / 2097151 / 1048575 here.  `h_code` stays: the noun at 244 of the door core
+# is `code.long-ska` of the sample of `+comp` (Hoon 3884), the table the model reads.
+'s6/comp/$/mean-konst/$@with-code': dict(row='s6/comp/$/mean-konst/$', hoon='mean-konst', model='meanKonstC', partial=True, recursive=False,
+    binders='(code : CodeTab) (b : Bell)', sample='b.toNoun', call='meanKonstC code b', imports=['proofs.Link.Analysis.EvalFin'],
+    open='intro r he gul tr; unfold meanKonstC at he; simp only [Option.map_eq_some_iff] at he; obtain ⟨⟨s, p, t⟩, hq, rfl⟩ := he; rcases s with _ | ⟨cp, d⟩ <;> cases p',
+    extra=['Bake.known', 'unitNoun_link_none', 'unitNoun_link_some', 'unitNoun', 'id'],
+    # `h_code` is the fact `slot? 52 pay = some (codeTabNoun cod)` of `+past` / `+laze-past` (spec-24.txt): axis
+    # 52 of the door's payload is axis 244 of the core `ctx` (`peg 7 52 = 244`); a slot fact of the door
+    hyps=['(hlib : slot? 1023 ctx = some Pill.lib)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)', '(hl2 : slot? 1048575 ctx = some Pill.layer2)',
+          '(h_code : slot? 244 ctx = some (codeTabNoun code))']),
+# `+laze-into-sure` (proofs/Link/Run/LazeInto.lean).  Inner bells first: the gate of the roll over the looks
+# (`/^0/$`, `intoLokStep`), the gate of the roll over `tack` (`/^1/$/^0/$`, `tackStep`, total), the trap (`/^1/$`,
+# the restated function `intoGoH`: the Hoon's `%lax` step `$(ned [h.ned t.ned])` at the same axis; `intoGo_eq`), then the gate.
+'s6/comp/$/laze-into-sure/$/^0/$': dict(model='intoLokStep', call='intoLokStep axe axe_lok (lok_don, lok_rec)', partial=True,
+    imports=['proofs.Link.Run.LazeInto'],
+    # `+gep` and `+roll` through the core at 31 of `ctx` (the layers at 2097151 / 1048575 of `ctx`), as `+laze-split-sure`
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)'],
+    trap=dict(of='s6/comp/$/laze-into-sure/$', name='look', rec=False, res='[(set @) (set @)]',
+              vars=[('axe_lok', '@'), ('lok_don', '(set @)'), ('lok_rec', '(set @)'), ('axe', '@')],
+              subj='C {fol} (C (C {axe_lok} (C {lok_don} {lok_rec})) (C {row:s6/comp/$/laze-into-sure/$} (C (C {axe} sur) {ctx})))')),
+'s6/comp/$/laze-into-sure/$/^1/$/^0/$': dict(model='tackStep', call='tackStep (h, n) acc', imports=['proofs.Link.Run.LazeInto'],
+    extra=['consOrd'],
+    trap=dict(of='s6/comp/$/laze-into-sure/$', name='tack', rec=False, res='need-ordered',
+              vars=[('h', '?'), ('n', 'need-ordered'), ('acc', 'need-ordered')],
+              subj='C {fol} (C (C (C {h} {n}) {acc}) {ctx})')),
+'s6/comp/$/laze-into-sure/$/^1/$': dict(model='intoGoH', call='intoGoH axe ned tack', partial=True, imports=['proofs.Link.Run.LazeInto', 'proofs.Link.Restated.AliasLink'],
+    extra=['lazeMust'], hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)'],
+    # the roll over `tack` by hand: the generated fold writes the item's encoder with `flag`, the run has it opened
+    alts=['(link_rw (rollT_link lib (pn := fun (p : Bool × NeedOrd) => C (if p.1 = true then A 0 else A 1) p.2.toNoun) (toN := fun s : NeedOrd => s.toNoun) (f := fun p s => tackStep p s) (s := NeedOrd.none)) '
+          '(first | rfl | (intro p _ s gul tr; exact «s6/comp/$/laze-into-sure/$/^1/$/^0».link lib p.1 p.2 s _ _ _ (by first | prove_fits | prove_fits!) (by cases p.1 <;> rfl) rfl rfl gul tr) | (simp [nock_exec, *]; done)))'],
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)',
+         'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2',
+         # `link_simp` opens `flag` in the goal; the induction hypotheses must carry the same form for `link_rec`
+         'try simp only [flag, ↓reduceIte, Bool.false_eq_true] at *'],
+    disch='first | omega | assumption | (apply hmp; omega)',
+    fold=dict(thm='rollT_link', gate='s6/comp/$/laze-into-sure/$/^1/$/^0/$', item=['h', 'n'], acc=['acc']),
+    trap=dict(of='s6/comp/$/laze-into-sure/$', name='walk', res='[need-ordered need-ordered]',
+              vars=[('tack', '(list [h=? n=need-ordered])'), ('ned', 'need-ordered'), ('axe', '@')],
+              subj='C {fol} (C {tack} (C {ned} (C (C ld lr) (C {row:s6/comp/$/laze-into-sure/$} (C (C {axe} sur) {ctx})))))')),
+'s6/comp/$/laze-into-sure/$': dict(model='lazeIntoSure', partial=True, recursive=False, rounds=100,
+    alts=['(rw [if_neg (show ¬axe = 1 by omega)] at hned)', '(rw [«s6/comp/$/laze-into-sure/$/^1».link lib [] sned axe hl2 hl1 (nd, nr) (A 0) sned.toNoun (A axe) hwk hned rfl rfl rfl])'],
+    # the knowledge of the trap's context, taken before the run peeks into `ctx` (with the peeked slot in the context
+    # `prove_fits` no longer closes it)
+    pre=['have hwk : fits store laze_into_sure_walk_context ctx := by prove_fits'], imports=['proofs.Link.Run.LazeInto'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)'],
+    open='rcases sur with ⟨sned, slok⟩; unfold lazeIntoSure; intro r he gul tr; by_cases h0 : axe = 0; (simp [h0] at he); simp only [h0, if_false, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨⟨ld, lr⟩, hlok, ⟨nd, nr⟩, hned, rfl⟩ := he; rw [intoLokS_eq, Option.map_eq_some_iff] at hlok; obtain ⟨⟨d0, r0⟩, h1, hpost⟩ := hlok; unfold intoNed at hned; rw [intoGo_eq] at hned',
+    fold=dict(thm='roll_link', gate='s6/comp/$/laze-into-sure/$/^0/$', item='axe_lok', acc=['lok_don', 'lok_rec'])),

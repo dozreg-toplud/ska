@@ -1,0 +1,47 @@
+# This file holds the entries of arms of the table `ToStraight`.
+# Spec entries (format and keys: the head of spec.txt).
+# THE FORM `RM` (`rmy` of secondfact.py, proofs/Link/Support/RmForm.lean): an arm of the `|^` of
+# `+to-straight`.  Its core is `[bat [gen pay]]` with `gen=[re-gen m]` (the noun `rmNoun g`,
+# `g : Nat × TreapMap Hoon.mugF Nat`) and `pay = [start ren run n-in r0 ins proxies unproxy blocks gate-core]`:
+# `ren` at 6, `run` at 14, `proxies` at 254, `unproxy` at 510, `blocks` at 1022 of `pay`.  The model's parameters
+# are binders of the entry, tied to `pay` by hypotheses.  The gates `ren` and `unproxy` are gate VALUES in `pay`
+# with one link hypothesis each (`hren`, `hunp`: CONTEXT hypotheses, owed by the gate of `+to-straight`, which
+# pays them from the links of its bells `^2` and `^0`, spec-32.txt; both gates are total on atoms and
+# 7138 to 7143).  THE BELL KNOWS THE FORMULAS of the two gates (its calls of them are direct: the run stands at
+# `minkR .. (C b (C (A r) c)) FOL` with `FOL` the formula of the row `^2` / `^0`), so the gate values are written
+# with those formulas as their batteries (`{row:..}`); only the sample and the context of each are nouns of the entry.
+# `+rer`: the new name of a register.
+'s6/comp/$/to-straight/$/^3/rer/$': dict(model='rer', recursive=False,
+    imports=['proofs.Link.Support.RmForm', 'proofs.Link.Support.SecondFactTest', 'proofs.Model.Ska.ToStraight', 'proofs.Model.Ska.CompStraightMap'],
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (rg : Nat)',
+    sample='(A rg)', call='rer cond proxies run ren rg',
+    extra=['unitNoun_link_none', 'unitNoun_link_some'],
+    alts=['(link_test [Option.bind_eq_some_iff, Option.map_eq_some_iff])'],
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# `+rewrite-input`: the trap `|-` (model `rewriteInputGo`), its core `[fol [gate [ned core]]]`
+'s6/comp/$/to-straight/$/^3/rewrite-input/$/^0/$': dict(door=True, model='rewriteInputGo',
+    call='rewriteInputGo (rer cond proxies run ren) ned',
+    # the model's parameters are BINDERS, not typed hypotheses: a caller's step fills a hypothesis by `assumption`,
+    # which takes any `Bool` for `proxies`
+    binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (ned : Need)',
+    imports=['proofs.Link.Support.RmForm', 'proofs.Link.Support.SecondFactTest', 'proofs.Model.Ska.ToStraight', 'proofs.Model.Ska.CompStraightMap'],
+    trap=dict(of='s6/comp/$/to-straight/$/^3/rewrite-input/$', name='walk', res='need-ordered', vars=[('ned', 'need')],
+              subj='C {fol} (C {row:s6/comp/$/to-straight/$/^3/rewrite-input/$} (C {ned} {door}))'),
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),
+# the gate (`?>  =(0 re-gen.gen)`, then the trap)
+'s6/comp/$/to-straight/$/^3/rewrite-input/$': dict(model='rewriteInput', recursive=False,
+    call='rewriteInput (rer cond proxies run ren) ned', binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (ned : Need)', sample='(needNoun ned)',
+    imports=['proofs.Link.Support.RmForm', 'proofs.Link.Support.SecondFactTest', 'proofs.Model.Ska.ToStraight', 'proofs.Model.Ska.CompStraightMap'],
+    hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',
+          '(hrenS : slot? 6 pay = some (C {row:s6/comp/$/to-straight/$/^2/$} (C renS renC)))', '(hupS : slot? 510 pay = some (C {row:s6/comp/$/to-straight/$/^0/$} (C upS upC)))',
+          '(hl2 : slot? 2147483647 pay = some Pill.layer2)'],
+    assume=['(hren : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^2/$} (C (A a) renC)) {row:s6/comp/$/to-straight/$/^2/$} = some (Tone.zero (A (ren a))))',
+            '(hunp : ∀ (a : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/to-straight/$/^0/$} (C (A a) upC)) {row:s6/comp/$/to-straight/$/^0/$} = some (Tone.zero (A (unproxy cond a))))']),

@@ -1,9 +1,0 @@
-# Track DRV's molds (format: the head of molds.txt): the maps of the driver's arms, as the state bridge encodes them.
-# `sccs.cache` (Hoon 3048), the sample and the product of `+scc-of`: a map from a bell to its class
-'(map bell (set bell))': dict(type='FinMap Bell (FinMap Bell Unit)', enc='(FinMap.toNoun FinMap.setNoun {})', simp=[], imports=['lemmas.Compiler.TreapKey']),
-# `nary.cache` and the product of `+compile-scc-in` (Hoon 3466); an item of the list its `+turn` makes (3470)
-'(map bell straight)': dict(type='FinMap Bell (Straight Raw.RawStGenCheck.TM)', enc='(FinMap.toNoun Straight.toNoun {})', simp=[], imports=['lemmas.Compiler.TreapKey']),
-'[bell straight]': dict(type='Bell × Straight Raw.RawStGenCheck.TM', enc='(C ({0}).1.toNoun (Straight.toNoun ({0}).2))', simp=[], imports=['lemmas.Compiler.TreapKey']),
-# the parts of the sample of `+compile-scc-in` that its Nock at a hit does not read: free nouns
-'_[=_code =_jets =_calls]:*long-ska': dict(type='Noun', enc='{}', fn='id', simp=[]),
-'jets-comp': dict(type='Noun', enc='{}', fn='id', simp=[]),

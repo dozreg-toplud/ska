@@ -1,8 +1,0 @@
-# Helper k11's entries of the SPEC table (format and keys: the head of spec.txt).
-# `+fork-need` (helper k6's entry in spec-k6.txt): the arguments `(turn (flatten-need ned-i) some)` of the two hops
-# read as the model's `map some` (`listNoun_some_unit`, lemmas/Link/Mold/ForkNeed.lean): the side goal of `+emir`'s
-# link is then the blob of the model by `rfl`
-'s6/comp/$/fork-need/$': dict(extra=['listNoun_some_unit'], imports=['lemmas.Link.Mold.ForkNeed']),
-# `+fork-sure` (Hoon 6263): `+fork-need` on `ned.sur`, the look set kept; its callee needs the layer two in the door's
-# payload, as `+fork-need`'s entry
-'s6/comp/$/fork-sure/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),

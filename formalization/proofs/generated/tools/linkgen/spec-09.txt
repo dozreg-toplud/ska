@@ -1,0 +1,101 @@
+# This file holds the entries of arms of the tables `RunTrap` and `RunShape`, and of 4 arms that no table lists (read where a listed arm calls them).
+# Spec entries (format and keys: the head of spec.txt).
+# `+sound-far` (the entry in spec-24.txt): the test `?=(?(%none %this %lax) -.ned)` of the restated function is `sfQuiet`
+# (proofs/Link/Molds/CodeTab.lean), opened where the run has split the need.  TABLE `need-ord-edit` (its link, table
+# Edit) before the arm, the arm with `+` (the bell of the `~+` has no name)
+# `%10`: the link of `+need-ord-edit` read at the constructors the run has opened (`ned` is split before the call)
+'s6/sound-far/$': dict(extra=['sfQuiet', 'ordHalves', 'unitNoun_link_none', 'unitNoun_link_some'],
+    pre=['have hne1 := fun (axe : Nat) (p q : NeedOrd) (r : NeedOrd × NeedOrd) (h : needOrdEdit axe (NeedOrd.pair p q) = some r) (gul : Noun) (tr : Trace) => «s6/need-ord-edit».link lib (ctx := ctx) (by prove_fits!) axe (NeedOrd.pair p q) hl1 r h gul tr',
+         'have hne2 := fun (axe : Nat) (p q : NeedOrd) (r : NeedOrd × NeedOrd) (h : needOrdEdit axe (NeedOrd.both p q) = some r) (gul : Noun) (tr : Trace) => «s6/need-ord-edit».link lib (ctx := ctx) (by prove_fits!) axe (NeedOrd.both p q) hl1 r h gul tr',
+         'simp only [NeedOrd.toNoun, Tag.both] at hne1 hne2'],
+    # the induction hypotheses at `%10` quantify the pair of `needOrdEdit` as `∀ a b`, one of them unused
+    alts=['(link_rw (hne1) (first | assumption))', '(link_rw (hne2) (first | assumption))', '(simp only [forall_needOrd_const] at *)'],
+    imports=['proofs.Link.Run.SoundFar', 'proofs.Link.Support.OnceSoundFar']),
+# `+sound` on the code table: a second statement on the row of the entry (whose premises `h_code`,
+# `h_far` it does not have), as `+mean-konst@c`: `+sound-far` is a callee in the table, its gate's context the
+# core at 31 of the door core `ctx` (`hl2` / `hl1` at 1048575 / 2097151 here); `h_code` is the slot fact of the door:
+# the noun at 244 is `code.long-ska` of the sample of `+comp` (Hoon 3884), the table the model reads
+'s6/comp/$/sound/$@with-code': dict(row='s6/comp/$/sound/$', hoon='sound', model='soundFar', partial=True, recursive=False,
+    binders='(code : CodeTab) (nom : Nomm) (ned : NeedOrd)', sample='(C nom.toNoun ned.toNoun)', call='soundFar code.nomm 3 nom ned',
+    imports=['proofs.Model.Ska.SoundFar', 'proofs.Link.Molds.CodeTab'], open='intro r he gul tr',
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)', '(h_code : slot? 244 ctx = some (codeTabNoun code))']),
+# `+past-if` on the code table: the model `pastIfL` with `+sound` as `sndOf code.nomm` (a crash of `+sound`
+# read as `|`, proofs/Model/Ska/SoundFar.lean 77).  ONE premise
+# `h_snd`: `+sound` does not crash at the call the Hoon makes, on the branch where it makes it (the look set small);
+# paid by the caller (`+run`) from the closedness of the code table.  `h_code`: the noun at 52 of the
+# payload is `code.long-ska` (244 of the door core); `+sound`'s layers at 262143 / 524287 of the payload
+# (the core at `slot? 7 pay` named before the run, `ls_tests` for the look set, `+sound`'s answer `b` split)
+'s6/comp/$/past-if/$': dict(door=True, model='pastIfL', partial=True, recursive=False,
+    binders='(code : CodeTab) (nex : NextL S) (nom : Nomm) (region : List Nat)',
+    sample='(C (nextNoun nex) (C nom.toNoun (listNoun A region)))', call='pastIfL (sndOf code.nomm) nex nom region',
+    imports=['proofs.Model.Ska.SoundFar', 'proofs.Link.Molds.CodeTab', 'proofs.Link.Library.LookSet', 'proofs.Link.Support.SfForm'], extra=['jmp0', 'Sure.bunt'], inline=['liftO'],
+    open=('intro r he gul tr; obtain ⟨⟨⟨ned, lok⟩, ents⟩, ⟨args, there⟩⟩ := nex; dsimp only at h_snd; '
+          'obtain ⟨y7, hy7, hyd7⟩ := slot_some_of_fits (mkStore_ok _) (ax := 31) (by rfl) (by rfl) hctx; (try simp only [nock_exec] at hy7); '
+          'rcases ls_tests lok with ⟨hs, hln⟩ | ⟨hs, hln⟩ | ⟨hs, x1, l1, r1, hln, hx⟩ | ⟨hs, l1, r1, hln, hx⟩ | ⟨hs, r1, hln, hx⟩ <;> '
+          '(first | (have hs1 : HoonSet.small lok = true := (by assumption); obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (h_snd hs1); clear h_snd; cases b) | (have hb := True.intro; clear h_snd)) <;> '
+          'simp only [pastIfL, sndOf, hs, hb, Option.getD_some, true_and, false_and, and_true, and_false, Bool.false_eq_true, ↓reduceIte] at he <;> '
+          # `+ent-ne` at the entry that the arm builds, its look set as the case has it
+          '(have h_ne := fun (c : Noun) (hc : fits store ent_ne_context c) (o : Nat) (r2 : LazyEnt S) (gul : Noun) (tr : Trace) (h : Lazy.entNe ⟨o, [], ⟨ned, lok⟩⟩ = some r2) => «s6/comp/$/ent-ne».link lib hc ⟨o, [], ⟨ned, lok⟩⟩ r2 h gul tr; simp only [lazyEntNoun_mk, sureNoun_eq, hln, listNoun] at h_ne)'),
+    alts=['(link_rw (h_ne) (first | assumption | prove_fits! | prove_fits_door!))'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_code : slot? 52 pay = some (codeTabNoun code))',
+          '(h_snd : HoonSet.small nex.laz.sure.lok = true → (soundFar code.nomm 3 nom (needToOrd nex.laz.sure.ned)).isSome = true)']),
+# `+walk-lazy`, bell #1: the bell that `+kern` calls (`#of:s6/comp/$/kern/$`; the bells are numbered in
+# the order of the dump: #1 kern, #2 mede, #3 lerf, #4 collapse-lazy-atom).  THE BELL KNOWS the gate it is handed:
+# its battery is the formula of `+kern`'s gate `s6/comp/$/kern/$/^0/$` (the bell calls that formula directly), its
+# sample and context are known in part.  The theorem takes what the bell knows of the three places (`hk_gb`,
+# `hk_gs`, `hk_gc`; a caller closes them by `prove_fits!`), and the battery is that formula (`hgb`, by the kernel)
+'s6/comp/$/walk-lazy/$#1': dict(door=True, model='walkLazyS', partial=True, recursive=False,
+    binders='(o : Nat) (laz : Lazy S) (gb gs gc : Noun) (f : Nat → Sure S → CMS (TreapMap Hoon.mugF) Unit) (I : GenSf (TreapMap Hoon.mugF) → Prop)',
+    sample='(C (A o) (C (lazyNoun laz) (C gb (C gs gc))))', call='walkLazyS f o laz', imports=['proofs.Link.Run.WalkLazy'],
+    pre=['have hgb : gb = {row:s6/comp/$/kern/$/^0/$} := (show gb = _ from hk_gb).trans (by kernel_rfl)', 'subst hgb'],
+    open='intro r he gul tr; obtain ⟨s1, h1, h2⟩ := walkLazyS_split he; have hs1 := hI _ _ _ _ h0 h1; clear he',
+    # the bunt `*lazy-ent` of the roll gate's sample, on the core of the mold (slot 15 of the payload): its `bunt` link
+    alts=['(link_rw (hf _ _ _ _ h0 h1) (first | assumption | rfl))', '(link_rw («s7/lazy-ent».link lib) (first | rfl | prove_fits!))',
+          "(link_rw (roll_link lib (pn := lazyEntNoun) (toN := fun s => genSfNoun s cache sofs) (gf := fun e s => (f e.o e.sure s).map Prod.snd) (I := I) (hr := h2)) (first | assumption | rfl | exact walk_gf_inv hI | (intro p hp s s' hs h gul tr; have h' := walk_gf_some h; refine minkR_of_nock lib gul tr ?_; simp only [nock_exec, lazyEntNoun, sureNoun, genSfNoun]; exact nock_of_minkR (hf _ _ _ _ hs h' (A 0) []))))"],
+    hyps=['(hk_gb : fits store (Knowledge.slotP store [true, false, true, true, false] «s6/comp/$/walk-lazy/$#1».row.k) gb)',
+          '(hk_gs : fits store (Knowledge.slotP store [true, false, true, true, true, false] «s6/comp/$/walk-lazy/$#1».row.k) gs)',
+          '(hk_gc : fits store (Knowledge.slotP store [true, false, true, true, true, true] «s6/comp/$/walk-lazy/$#1».row.k) gc)',
+          '(h0 : I g)', "(hI : ∀ (o' : Nat) (sur : Sure S) (s s' : GenSf (TreapMap Hoon.mugF)), I s → f o' sur s = some ((), s') → I s')",
+          "(hf : ∀ (o' : Nat) (sur : Sure S) (s s' : GenSf (TreapMap Hoon.mugF)), I s → f o' sur s = some ((), s') → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C gb (C (C (A o') (C (C (needNoun sur.ned) (HoonSet.toNoun sur.lok)) (genSfNoun s cache sofs))) gc)) gb = some (Tone.zero (genSfNoun s' cache sofs)))"]),
+# bells #2..#4: the same entry at the bell's own row; the gate battery is the formula of the caller's gate
+'s6/comp/$/walk-lazy/$#2': dict(door=True, model='walkLazyS', partial=True, recursive=False,
+    binders='(o : Nat) (laz : Lazy S) (gb gs gc : Noun) (f : Nat → Sure S → CMS (TreapMap Hoon.mugF) Unit) (I : GenSf (TreapMap Hoon.mugF) → Prop)',
+    sample='(C (A o) (C (lazyNoun laz) (C gb (C gs gc))))', call='walkLazyS f o laz', imports=['proofs.Link.Run.WalkLazy'],
+    pre=['have hgb : gb = {row:s6/comp/$/mede/$/^0/$} := (show gb = _ from hk_gb).trans (by kernel_rfl)', 'subst hgb'],
+    open='intro r he gul tr; obtain ⟨s1, h1, h2⟩ := walkLazyS_split he; have hs1 := hI _ _ _ _ h0 h1; clear he',
+    # the bunt `*lazy-ent` of the roll gate's sample, on the core of the mold (slot 15 of the payload): its `bunt` link
+    alts=['(link_rw (hf _ _ _ _ h0 h1) (first | assumption | rfl))', '(link_rw («s7/lazy-ent».link lib) (first | rfl | prove_fits!))',
+          "(link_rw (roll_link lib (pn := lazyEntNoun) (toN := fun s => genSfNoun s cache sofs) (gf := fun e s => (f e.o e.sure s).map Prod.snd) (I := I) (hr := h2)) (first | assumption | rfl | exact walk_gf_inv hI | (intro p hp s s' hs h gul tr; have h' := walk_gf_some h; refine minkR_of_nock lib gul tr ?_; simp only [nock_exec, lazyEntNoun, sureNoun, genSfNoun]; exact nock_of_minkR (hf _ _ _ _ hs h' (A 0) []))))"],
+    hyps=['(hk_gb : fits store (Knowledge.slotP store [true, false, true, true, false] «s6/comp/$/walk-lazy/$#2».row.k) gb)',
+          '(hk_gs : fits store (Knowledge.slotP store [true, false, true, true, true, false] «s6/comp/$/walk-lazy/$#2».row.k) gs)',
+          '(hk_gc : fits store (Knowledge.slotP store [true, false, true, true, true, true] «s6/comp/$/walk-lazy/$#2».row.k) gc)',
+          '(h0 : I g)', "(hI : ∀ (o' : Nat) (sur : Sure S) (s s' : GenSf (TreapMap Hoon.mugF)), I s → f o' sur s = some ((), s') → I s')",
+          "(hf : ∀ (o' : Nat) (sur : Sure S) (s s' : GenSf (TreapMap Hoon.mugF)), I s → f o' sur s = some ((), s') → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C gb (C (C (A o') (C (C (needNoun sur.ned) (HoonSet.toNoun sur.lok)) (genSfNoun s cache sofs))) gc)) gb = some (Tone.zero (genSfNoun s' cache sofs)))"]),
+# #3 KNOWS the sure need: `+lerf` hands over `laz.nex(sure *sure)`; #4 knows its tag:
+# `laz.nex(ned.sure this+r)`.  The sample is stated at those values, `hf1` is the first call there
+'s6/comp/$/walk-lazy/$#3': dict(door=True, model='walkLazyS', partial=True, recursive=False,
+    binders='(o : Nat) (ents : List (LazyEnt S)) (gb gs gc : Noun) (f : Nat → Sure S → CMS (TreapMap Hoon.mugF) Unit) (I : GenSf (TreapMap Hoon.mugF) → Prop)',
+    sample='(C (A o) (C (C (C (C (A 1701736302) (A 0)) (A 0)) (listNoun lazyEntNoun ents)) (C gb (C gs gc))))', call='walkLazyS f o ⟨Sure.bunt, ents⟩', imports=['proofs.Link.Run.WalkLazy'],
+    pre=['have hgb : gb = {row:s6/comp/$/lerf/$/^0/$} := (show gb = _ from hk_gb).trans (by kernel_rfl)', 'subst hgb'],
+    open='intro r he gul tr; obtain ⟨s1, h1, h2⟩ := walkLazyS_split he; have hs1 := hI _ _ _ _ h0 h1; clear he; have hf1 := hf _ _ _ _ h0 h1; simp only [Sure.bunt, needNoun, Tag.none, Tag.this, HoonSet.toNoun_empty] at hf1',
+    # the bunt `*lazy-ent` of the roll gate's sample, on the core of the mold (slot 15 of the payload): its `bunt` link
+    alts=['(rw [hf1])', '(link_rw («s7/lazy-ent».link lib) (first | rfl | prove_fits!))',
+          "(link_rw (roll_link lib (pn := lazyEntNoun) (toN := fun s => genSfNoun s cache sofs) (gf := fun e s => (f e.o e.sure s).map Prod.snd) (I := I) (hr := h2)) (first | assumption | rfl | exact walk_gf_inv hI | (intro p hp s s' hs h gul tr; have h' := walk_gf_some h; refine minkR_of_nock lib gul tr ?_; simp only [nock_exec, lazyEntNoun, sureNoun, genSfNoun]; exact nock_of_minkR (hf _ _ _ _ hs h' (A 0) []))))"],
+    hyps=['(hk_gb : fits store (Knowledge.slotP store [true, false, true, true, false] «s6/comp/$/walk-lazy/$#3».row.k) gb)',
+          '(hk_gs : fits store (Knowledge.slotP store [true, false, true, true, true, false] «s6/comp/$/walk-lazy/$#3».row.k) gs)',
+          '(hk_gc : fits store (Knowledge.slotP store [true, false, true, true, true, true] «s6/comp/$/walk-lazy/$#3».row.k) gc)',
+          '(h0 : I g)', "(hI : ∀ (o' : Nat) (sur : Sure S) (s s' : GenSf (TreapMap Hoon.mugF)), I s → f o' sur s = some ((), s') → I s')",
+          "(hf : ∀ (o' : Nat) (sur : Sure S) (s s' : GenSf (TreapMap Hoon.mugF)), I s → f o' sur s = some ((), s') → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C gb (C (C (A o') (C (C (needNoun sur.ned) (HoonSet.toNoun sur.lok)) (genSfNoun s cache sofs))) gc)) gb = some (Tone.zero (genSfNoun s' cache sofs)))"]),
+'s6/comp/$/walk-lazy/$#4': dict(door=True, model='walkLazyS', partial=True, recursive=False,
+    binders='(o : Nat) (rt : Nat) (lokt : S) (ents : List (LazyEnt S)) (gb gs gc : Noun) (f : Nat → Sure S → CMS (TreapMap Hoon.mugF) Unit) (I : GenSf (TreapMap Hoon.mugF) → Prop)',
+    sample='(C (A o) (C (C (C (C (A 1936287860) (A rt)) (HoonSet.toNoun lokt)) (listNoun lazyEntNoun ents)) (C gb (C gs gc))))', call='walkLazyS f o ⟨⟨Need.this rt, lokt⟩, ents⟩', imports=['proofs.Link.Run.WalkLazy'],
+    pre=['have hgb : gb = {row:s6/comp/$/collapse-lazy-atom/$/^0/$} := (show gb = _ from hk_gb).trans (by kernel_rfl)', 'subst hgb'],
+    open='intro r he gul tr; obtain ⟨s1, h1, h2⟩ := walkLazyS_split he; have hs1 := hI _ _ _ _ h0 h1; clear he; have hf1 := hf _ _ _ _ h0 h1; simp only [Sure.bunt, needNoun, Tag.none, Tag.this, HoonSet.toNoun_empty] at hf1',
+    # the bunt `*lazy-ent` of the roll gate's sample, on the core of the mold (slot 15 of the payload): its `bunt` link
+    alts=['(rw [hf1])', '(link_rw («s7/lazy-ent».link lib) (first | rfl | prove_fits!))',
+          "(link_rw (roll_link lib (pn := lazyEntNoun) (toN := fun s => genSfNoun s cache sofs) (gf := fun e s => (f e.o e.sure s).map Prod.snd) (I := I) (hr := h2)) (first | assumption | rfl | exact walk_gf_inv hI | (intro p hp s s' hs h gul tr; have h' := walk_gf_some h; refine minkR_of_nock lib gul tr ?_; simp only [nock_exec, lazyEntNoun, sureNoun, genSfNoun]; exact nock_of_minkR (hf _ _ _ _ hs h' (A 0) []))))"],
+    hyps=['(hk_gb : fits store (Knowledge.slotP store [true, false, true, true, false] «s6/comp/$/walk-lazy/$#4».row.k) gb)',
+          '(hk_gs : fits store (Knowledge.slotP store [true, false, true, true, true, false] «s6/comp/$/walk-lazy/$#4».row.k) gs)',
+          '(hk_gc : fits store (Knowledge.slotP store [true, false, true, true, true, true] «s6/comp/$/walk-lazy/$#4».row.k) gc)',
+          '(h0 : I g)', "(hI : ∀ (o' : Nat) (sur : Sure S) (s s' : GenSf (TreapMap Hoon.mugF)), I s → f o' sur s = some ((), s') → I s')",
+          "(hf : ∀ (o' : Nat) (sur : Sure S) (s s' : GenSf (TreapMap Hoon.mugF)), I s → f o' sur s = some ((), s') → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C gb (C (C (A o') (C (C (needNoun sur.ned) (HoonSet.toNoun sur.lok)) (genSfNoun s cache sofs))) gc)) gb = some (Tone.zero (genSfNoun s' cache sofs)))"]),

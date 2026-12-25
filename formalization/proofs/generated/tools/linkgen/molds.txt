@@ -1,0 +1,354 @@
+# THE MOLDS of proofs/generated/tools/linkgen/secondfact.py (read by secondfact.py).
+# One entry per mold:    'MOLD': dict(type=.., enc=.., simp=[..], ..),     MOLD as the Hoon writes it in a gate
+# header (`sock`, `need-ordered`, `[at=@ pre=@]`).  Syntax and merge as in spec.txt: Python literals read by `ast`,
+# never executed; the files are this one, then every `molds-*.txt` beside it in the order of their
+# names; a later entry for the same mold is merged over the earlier one
+# (the lists `simp`, `imports` appended, every other key replaced).  `python3 proofs/generated/tools/linkgen/secondfact.py --mold
+# 'MOLD'..` prints what secondfact.py makes of a mold (after the merge and the derivation below) and exits.
+#
+# THE KEYS
+#   type     the Lean type of the model's values (`Sock`, `Nat × Nat`, `Sure S`; `S` is the set type of the file)
+#   enc      the encoder applied to a value, as a format: `{}` is the value (`{}.toNoun`, `(needNoun {})`,
+#            `(C (A {0}.1) (A {0}.2))`); None: the mold has no noun of its own (`gen`)
+#   fn       the encoder as a function (`Sock.toNoun`, `needNoun`, `A`), for `listNoun fn`, `unitNoun fn`; if it is
+#            left out it is read off `enc` where that is `{}.toNoun` (TYPE.toNoun) or `(f {})` (f), else it is
+#            `(fun x => ENC x)`
+#   simp     the simp lemmas of the mold, named in every script of an arm that has the mold in its sample or
+#            product: the encoder's definition (it is opened only after `link_peek` has split the value by its
+#            constructors), its tags (`Tag.void`), and its SHAPE lemmas (MOLD-KIT.md, section 2)
+#   imports  the Lean modules of the encoder and its lemmas (`proofs.Link.Molds.Sock`), imported by the
+#            generated file of every table that uses the mold
+#   dec      (rare) dict(fn=decoder, pred="is an encoding", simp=[..]): a callee whose sample is a noun that the
+#            caller BUILT is stated on nouns through the decoder (proofs/Link/Support/Molds.lean: `ordDec`, `layDec`)
+#
+# DERIVED, NO ENTRY NEEDED (an entry with the exact text wins): an aura `@xx` is `@`; `(list M)` and `(lest M)`
+# are `List T`, `(listNoun FN {})`; `(unit M)` is `Option T`, `(unitNoun FN {})`; `[a=M1 b=M2 ..]`, `[M1 M2]`,
+# `(pair M1 M2)`, `(trel ..)` are the product `T1 × T2 × ..` with the nested cell of the parts.  The simp list of a
+# derived mold is that of its parts (plus `listNoun`; `unitNoun_link_none`, `unitNoun_link_some`).  A cell mold whose
+# model type is a STRUCTURE, not a product (`sure`), needs its own entry.
+
+# `$need-inter2`, `$cape`: by their encoders, never opened (the trap of the collapse reads neither)
+'[at=@ pre=@]': dict(type='Nat × Nat', enc='(C (A {0}.1) (A {0}.2))', simp=[]),
+'(unit @)': dict(type='Option Nat', enc='(unitNoun A {})', simp=['unitNoun_link_none', 'unitNoun_link_some']),
+'need-inter2': dict(type='I2', enc='{}.toNoun', simp=[]),
+'cape': dict(type='Cape', enc='{}.toNoun', simp=['Cape.toNoun'], imports=['proofs.Link.Molds.Sock']),
+'need-ordered': dict(type='NeedOrd', enc='{}.toNoun', simp=['NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'],
+     dec=dict(fn='ordDec', pred='OrdIs', simp=['OrdIs', 'ordDec', 'ordDec_pair', 'ordDec_toNoun', 'ordIs_toNoun'])),
+'lay': dict(type='Lay', enc='(layNoun {})', simp=['layNoun'],
+     dec=dict(fn='layDec', pred='LayIs', simp=['LayIs', 'layDec', 'layDec_layNoun', 'layIs_layNoun'])),
+'?': dict(type='Bool', enc='(flag {})', simp=[]),
+'@': dict(type='Nat', enc='(A {})', simp=[]),
+'@uwoo': dict(type='Nat', enc='(A {})', simp=[]),
+'@uvre': dict(type='Nat', enc='(A {})', simp=[]),
+'@uxid': dict(type='Nat', enc='(A {})', simp=[]),
+'@ud': dict(type='Nat', enc='(A {})', simp=[]),
+'(list pole)': dict(type='List Pole', enc='(listNoun Pole.toNoun {})', simp=[]),
+'blob': dict(type='Blob', enc='{}.toNoun', simp=[]),
+'(list @uvre)': dict(type='List Nat', enc='(listNoun A {})', simp=['listNoun']),
+'(lest pole)': dict(type='List Pole', enc='(listNoun Pole.toNoun {})', simp=['listNoun', 'listNoun_map', 'listNoun_map_append', 'Pole.toNoun', 'Tag.mov', 'Tag.imm']),
+'need': dict(type='Need', enc='(needNoun {})', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+'(pair @uvre $>(?(%both %this) need))': dict(type='Nat × Need', enc='(C (A {0}.1) (needNoun {0}.2))', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+'[need (list pole)]': dict(type='Need × List Pole', enc='(C (needNoun {0}.1) (listNoun Pole.toNoun {0}.2))', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax', 'listNoun', 'Pole.toNoun', 'Tag.mov', 'Tag.imm']),
+# `+$  sure  [ned=need lok=(set @)]`: the set by the encoder of the class (`HoonSet.toNoun`)
+'sure': dict(type='Sure S', enc='(C (needNoun {0}.ned) (HoonSet.toNoun {0}.lok))', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+'[need need]': dict(type='Need × Need', enc='(C (needNoun {0}.1) (needNoun {0}.2))', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+# the product `^+  gen` of an arm of the door `+comp`: the model returns no value, the state is the product
+'gen': dict(type='Unit', enc=None, simp=[]),
+# `+$  sock  [=cape data=*]`: THE WORKED EXAMPLE OF THE KIT (proofs/Link/Molds/Sock.lean).  `Cape.toNoun` is named
+# too: the Nock reads the head of a sock (`?=(^ -.k)`), which is the noun of its cape.
+# The encoder of `sock` is NOT recursive: `simp` has its two equations by constructor, not its definition.
+'sock': dict(type='Sock', enc='{}.toNoun', simp=['Sock.toNoun_void', 'Sock.toNoun_mk', 'Cape.toNoun', 'Tag.void'], imports=['proofs.Link.Molds.Sock']),
+# the maps of the driver's arms, as the state bridge encodes them.
+# `sccs.cache` (Hoon 3048), the sample and the product of `+scc-of`: a map from a bell to its class
+'(map bell (set bell))': dict(type='FinMap Bell (FinMap Bell Unit)', enc='(FinMap.toNoun FinMap.setNoun {})', simp=[], imports=['proofs.Link.Hoon.TreapKey']),
+# `nary.cache` and the product of `+compile-scc-in` (Hoon 3466); an item of the list its `+turn` makes (3470)
+'(map bell straight)': dict(type='FinMap Bell (Straight Raw.RawStGenCheck.TM)', enc='(FinMap.toNoun Straight.toNoun {})', simp=[], imports=['proofs.Link.Hoon.TreapKey']),
+'[bell straight]': dict(type='Bell × Straight Raw.RawStGenCheck.TM', enc='(C ({0}).1.toNoun (Straight.toNoun ({0}).2))', simp=[], imports=['proofs.Link.Hoon.TreapKey']),
+# the parts of the sample of `+compile-scc-in` that its Nock at a hit does not read: free nouns
+'_[=_code =_jets =_calls]:*long-ska': dict(type='Noun', enc='{}', fn='id', simp=[]),
+'jets-comp': dict(type='Noun', enc='{}', fn='id', simp=[]),
+# `+$  jmp  [args=(list (unit @uvre)) there=@uwoo]`: a structure of the model, its encoder opened at a constructor
+'jmp': dict(type='Jmp', enc='{}.toNoun', simp=['Jmp.toNoun_mk'], imports=['proofs.Link.Molds.Jmp']),
+# `(map @uwoo blob)`: the treap of the model with the pill's `+mug`; never opened, `+got:by` / `+put:by` have their
+# links on this encoder (`gotBy_link`, `putBy_link`, proofs/Link/Support/StdLib.lean)
+'(map @uwoo blob)': dict(type='TreapMap Hoon.mugF Blob', enc='(HoonMap.toNoun Blob.toNoun {})', simp=[], imports=['proofs.Link.Hoon.TreapMap']),
+# THE STATE OF THE ANALYSIS (second task), proofs/Link/Molds/Graph.lean, at the treap `FinMap`.
+# `+$  datum`: a structure, not recursive: its equation by constructor
+'datum': dict(type='Ana.FDatum FinMap', enc='{}.toNoun', fn='Ana.FDatum.toNoun', simp=['fdatumNoun_mk', 'fdatumNoun_wut'], imports=['proofs.Link.Molds.Graph']),
+# the maps are never opened
+'callgraph': dict(type='Ana.Callgraph FinMap', enc='(Ana.Treap.toNoun Ana.FDatum.toNoun {})', simp=[], imports=['proofs.Link.Molds.Graph']),
+'memo': dict(type='Ana.Memo FinMap', enc='(Ana.Treap.toNoun (Ana.Treap.toNoun Ana.entryNoun) {})', simp=[], imports=['proofs.Link.Molds.Graph']),
+'(map sock [identity datum])': dict(type='FinMap Sock (Ana.Ident × Ana.FDatum FinMap)', enc='(Ana.Treap.toNoun Ana.entryNoun {})', simp=[], imports=['proofs.Link.Molds.Graph']),
+# an entry of the memo by the model's own encoder
+'[identity datum]': dict(type='Ana.Ident × Ana.FDatum FinMap', enc='(Ana.entryNoun {})', simp=['entryNoun_mk', 'fdatumNoun_mk', 'fdatumNoun_wut', 'identNoun_inj_iff', 'identNoun_wut'], imports=['proofs.Link.Molds.Graph']),
+# `+$  ring  (pair path @)`: the state's `cole` keeps a ring as its noun (`JX.cole : M Bell Noun`)
+'ring': dict(type='Noun', enc='{}', fn='id', simp=[]),
+'(set ring)': dict(type='FinMap Noun Unit', enc='(Ana.Treap.setNoun {})', simp=[], imports=['proofs.Link.Molds.Graph']),
+'(map bell ring)': dict(type='FinMap Bell Noun', enc='(Ana.Treap.toNoun id {})', simp=[], imports=['proofs.Link.Molds.Graph']),
+'(jug ring bell)': dict(type='FinMap Noun (FinMap Bell Unit)', enc='(Ana.Treap.toNoun Ana.Treap.setNoun {})', simp=[], imports=['proofs.Link.Molds.Graph']),
+# the faces of an entry of `~(tap by (gut m f))` (`+git:mi`)
+'(list [* id=identity d=datum])': dict(type='List (Sock × (Ana.Ident × Ana.FDatum FinMap))', enc='(listNoun gitElem {})', simp=['listNoun', 'gitElem_mk', 'fdatumNoun_mk', 'fdatumNoun_wut', 'identNoun_inj_iff', 'identNoun_wut'], imports=['proofs.Link.Molds.Graph']),
+# the answer of `+recursive-call`: `true` is `%rec`, `false` is `%he`
+'(unit [?(%rec %he) identity])': dict(type='Option (Bool × Ana.Ident)', enc='(unitNoun rcNoun {})', simp=['unitNoun_link_none', 'unitNoun_link_some'], imports=['proofs.Link.Analysis.Ana']),
+# the registrations of `+cole-match`, typed (their nouns are treaps): a path is its noun
+'(jug path sock)': dict(type='FinMap Noun (FinMap Sock Unit)', enc='(Ana.Treap.toNoun Ana.Treap.setNoun {})', simp=[], imports=['proofs.Link.Molds.Graph']),
+# the trees that the loops of `+cole-match` walk: the template set of a path and the map `core` (proofs/Link/Analysis/Cole.lean)
+'stree': dict(type='STree', enc='(STree.toNoun {})', fn='STree.toNoun', simp=['STree.toNoun_nil', 'STree.toNoun_node'], imports=['proofs.Link.Analysis.Cole']),
+'ptree': dict(type='PTree', enc='(PTree.toNoun {})', fn='PTree.toNoun', simp=['PTree.toNoun_nil', 'PTree.toNoun_node'], imports=['proofs.Link.Analysis.Cole']),
+# `+$  code-entry  [=nomm pure=? total=?]` and the code table of `+eval-finalized`'s sample: the `CodeTab`
+# (proofs/Link/Molds/CodeTab.lean), the same map as `_code:*long-ska`; never opened (`+got:by` by `gotCode_link`)
+'code-entry': dict(type='Nomm × Bool × Bool', enc='(codeEntNoun {})', fn='codeEntNoun', simp=['codeEntNoun_mk'], imports=['proofs.Link.Molds.CodeTab']),
+'(map bell code-entry)': dict(type='CodeTab', enc='(codeTabNoun {})', fn='codeTabNoun', simp=['codeEntNoun_mk'], imports=['proofs.Link.Molds.CodeTab']),
+# `cachex`: no Hoon mold, the key of a trap variable that is a `comp-cache`, typed `CacheX` (proofs/Link/Compile/Callee.lean).
+# The entry `comp-cache` of molds.txt writes `TM`, which the generated file does not resolve (an auto-bound
+# variable `TM : Type → Type`, then a type mismatch against `CacheX`).
+'cachex': dict(type='CacheX', enc='(SkaModel.Frame.cacheNoun {})', simp=['cacheNoun_mk', 'cacheNoun_wut'],
+     imports=['proofs.Link.State.Molds', 'proofs.Link.Compile.Callee']),
+# `tars=(map @uvre @uvre)` of `+sect`: the treap of the model, never opened
+'(map @uvre @uvre)': dict(type='TreapMap Hoon.mugF Nat', enc='(HoonMap.toNoun A {})', simp=[], imports=['proofs.Link.Hoon.TreapMap']),
+# `+$  bell  [less=sock fol=^]`: a structure, not recursive: its equation by constructor
+'bell': dict(type='Bell', enc='{}.toNoun', simp=['Bell.toNoun_mk', 'Bell.toNoun_wut', 'Bell.toNoun_ne_atom', 'Bell.atom_ne_toNoun', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'Cape.toNoun', 'Tag.void'],
+     imports=['proofs.Link.Molds.Bell']),
+# `+$  nomm`: recursive: the definition opens at a constructor only; every value is a cell
+'nomm': dict(type='Nomm', enc='{}.toNoun', simp=['Nomm.toNoun', 'Tag.mean', 'Nomm.toNoun_wut', 'Nomm.toNoun_ne_atom', 'Nomm.atom_ne_toNoun'],
+     imports=['proofs.Link.Molds.Nomm']),
+# `*`: a raw noun, typed `Noun`
+'*': dict(type='Noun', enc='{}', fn='id', simp=[]),
+# THE LOOK SET AND THE MOLDS THAT HOLD ONE (`S := LS`), proofs/Link/Molds/{LookSet, Lazy, Inter1}.lean.  `sure` has its
+# entry in molds.txt.  The set stays folded: `ls_cases` (a line of `open`) says what `+sure-empty` sees of it.
+'(set @)': dict(type='S', enc='(HoonSet.toNoun {})', simp=[], imports=['proofs.Link.Library.LookSet']),
+'lazy-way': dict(type='LazyWay', enc='(listNoun wayStepNoun {})', simp=['listNoun', 'wayStepNoun_mk'], imports=['proofs.Link.Molds.Lazy']),
+'laze-way': dict(type='LazeWay', enc='(listNoun wayStepNoun {})', simp=['listNoun', 'wayStepNoun_mk'], imports=['proofs.Link.Molds.Lazy']),
+'lazy-ent': dict(type='LazyEnt S', enc='(lazyEntNoun {})', simp=['lazyEntNoun_mk', 'sureNoun_eq', 'needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'], imports=['proofs.Link.Molds.Lazy']),
+'need-lazy': dict(type='Lazy S', enc='(lazyNoun {})', simp=['HoonSet.toNoun_empty', 'lazyNoun_mk', 'lazyEntNoun_mk', 'sureNoun_eq', 'listNoun', 'needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'], imports=['proofs.Link.Molds.Lazy']),
+'next': dict(type='NextL S', enc='(nextNoun {})', simp=['HoonSet.toNoun_empty', 'nextNoun_mk', 'lazyNoun_mk', 'sureNoun_eq', 'listNoun', 'Tag.next', 'Jmp.toNoun_mk', 'needNoun', 'Tag.none'], imports=['proofs.Link.Molds.Lazy']),
+'sure-ordered': dict(type='SureO S', enc='(sureONoun {})', simp=['sureONoun_mk', 'NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'], imports=['proofs.Link.Molds.Lazy']),
+'laze-ent': dict(type='LazeEnt S', enc='(lazeEntNoun {})', simp=['lazeEntNoun_mk', 'sureONoun_mk', 'NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'], imports=['proofs.Link.Molds.Lazy']),
+'laze': dict(type='Laze S', enc='(lazeNoun {})', simp=['HoonSet.toNoun_empty', 'lazeNoun_mk', 'lazeEntNoun_mk', 'sureONoun_mk', 'listNoun', 'NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'], imports=['proofs.Link.Molds.Lazy']),
+'need-inter1': dict(type='I1 S', enc='(inter1Noun {})', simp=['inter1Noun', 'inter1Forks', 'NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'], imports=['proofs.Link.Molds.Inter1']),
+# `^+  e` of `+ent-ne` (a face of the sample): secondfact.py takes the word for a mold.  RIGHT ONLY for an arm whose
+# `e` is a `lazy-ent` (`+laze-ent-ne` also says `^+  e`, of a `laze-ent`: there the statement does not type)
+'e': dict(type='LazyEnt S', enc='(lazyEntNoun {})', simp=['lazyEntNoun_mk', 'sureNoun_eq'], imports=['proofs.Link.Molds.Lazy']),
+# The bell-keyed set and jug at the instance `FinMap`; NEVER opened (`simp` has the empty jug only) (first arm: `+reverse-bell-graph`)
+'(set bell)': dict(type='FinMap Bell Unit', enc='(FinMap.setNoun {})', simp=[], imports=['proofs.Link.Hoon.TreapKey']),
+'(jug bell bell)': dict(type='FinMap Bell (FinMap Bell Unit)', enc='(FinMap.toNoun FinMap.setNoun {})', simp=['jug_empty_noun'], imports=['proofs.Link.Hoon.TreapKey', 'proofs.Link.Analysis.BellGraph']),
+# the ovum of a poke, on the kinds that are issued (proofs/Link/Molds/Ovum.lean)
+'ovum': dict(type='Ovum', enc='{}.toNoun', simp=['Ovum.toNoun_full', 'Ovum.toNoun_dire', 'Ovum.toNoun_fast'],
+             imports=['proofs.Link.Molds.Ovum']),
+# `cole.jets.long-ska`, the pair `[call back]` (the encoder is one equation at a variable: always opened)
+'cole-map': dict(type='ColeM Bell Noun', enc='(coleMN {})', fn='coleMN', simp=['coleMN'], imports=['proofs.Link.Analysis.ColeUpd']),
+'(map bell cape)': dict(type='FinMap Bell Cape', enc='(Ana.Treap.toNoun Cape.toNoun {})', simp=[], imports=['proofs.Link.Molds.Graph']),
+# `arms.jets.long-ska` typed (`(jug ^ path)` itself is a raw noun in the table)
+'arms-set': dict(type='FinMap Noun (FinMap Noun Unit)', enc='(Ana.Treap.toNoun Ana.Treap.setNoun {})', simp=[], imports=['proofs.Link.Molds.Graph']),
+# the two tables of `+soft-cut` at pair keys `[org axis]`, at the
+# types and nouns of proofs/Link/Restated/SoftCutGate.lean.  Never opened: the library links are
+# `gotGet_link`, `gotPut_link`, `chkHas_link`, `chkPut_link` of proofs/Link/Run/SoftCut.lean.
+'(map [@uvre @] @uvre)': dict(type='SoftGotL', enc='(softGotN {})', simp=[], imports=['proofs.Link.Run.SoftCut']),
+'(set [@uvre @])': dict(type='SoftChkL', enc='(softChkN {})', simp=[], imports=['proofs.Link.Run.SoftCut']),
+# The mold `*` has its entry in molds.txt.
+# `+$  identity  [more=sock fol=^]`: the model's `Ana.Ident` is the pair.  The encoder stays folded (the
+# arms hand an identity on whole and compare it whole); an arm that reads its parts names `identNoun_mk` in `extra`
+'identity': dict(type='Ana.Ident', enc='(Ana.identNoun {})', simp=['identNoun_inj_iff', 'identNoun_wut'], imports=['proofs.Link.Molds.Identity']),
+# THE SOFT CALLS (proofs/Link/Molds/Soft.lean).  `+$  soft-part  [o=@uwoo at=@ pre=@]`: a structure
+'soft-part': dict(type='SoftPart', enc='(softPartNoun {})', simp=['softPartNoun_mk'], imports=['proofs.Link.Molds.Soft']),
+# `(map @uvre @)` of `+soft-axes`: the model keeps an association list, the head put last
+'(map @uvre @)': dict(type='List (Nat × Nat)', enc='(HoonMap.toNoun A (alMap {}))', fn='(fun m => HoonMap.toNoun A (alMap m))', simp=['alMap_cons', 'alMap_nil'], imports=['proofs.Link.Molds.Soft']),
+# the kind of a soft call, its `aux` (the epilogue of a deferred `%mean`), its ring (the model keeps the noun)
+'?(%call %tail %mean)': dict(type='Nat', enc='(kinNoun {})', simp=[], imports=['proofs.Link.Molds.Soft']),
+'$@(~ [epil=@uwoo body=*])': dict(type='Option (Nat × Noun)', enc='(auxNoun {})', simp=[], imports=['proofs.Link.Molds.Soft']),
+'(unit ring)': dict(type='Option Noun', enc='(unitNoun id {})', fn='(unitNoun id)', simp=[]),
+# the code table of the driver (proofs/Link/Molds/CodeTab.lean): one map, the models take its reads (`cod.pure`, `cod.nomm`)
+'_code:*long-ska': dict(type='CodeTab', enc='(codeTabNoun {})', simp=['codeEntNoun_mk'], imports=['proofs.Link.Molds.CodeTab']),
+'soft-walk': dict(type='SoftWalk', enc='(softWalkNoun {})', simp=['softWalkNoun', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'], imports=['proofs.Link.Run.SoftWalk']),
+# `tops` of `+soft-cons`: the same map as `(map @uvre @)`
+'(map @ @uvre)': dict(type='AxMap', enc='(HoonMap.toNoun A (alMap {}))', simp=['alMap_cons', 'alMap_nil'], imports=['proofs.Link.Molds.Soft']),
+# `+$  spring  $~(~ *)`: a bare noun
+'spring': dict(type='Noun', enc='{}', fn='id', simp=[]),
+# `+$  sock-anno  [=sock src=spring]`: the model's type is the structure `Anno`, not a product
+'[=sock src=spring]': dict(type='Anno', enc='{}.toNoun', simp=['Anno.toNoun_mk', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'Cape.toNoun', 'Tag.void'],
+                          imports=['proofs.Link.Molds.Sock', 'proofs.Link.Molds.Anno']),
+# a raw noun, and a cell taken as one (`fol=^`): the models of RegFast, SoftSpot take a `Noun`
+'*': dict(type='Noun', enc='{}', fn='id', simp=[]),
+'^': dict(type='Noun', enc='{}', fn='id', simp=[]),
+# `+$  spot  [p=path q=pint]`: the model of `+soft-spot` keeps the noun that passed the test
+'spot': dict(type='Noun', enc='{}', fn='id', simp=[]),
+# the product of `+fast-parent`, `(unit (unit @))`, AS `hoon_header` READS IT: its pattern for a product ends at the
+# first `)`.  The entry goes when that pattern reads nested parentheses (the derived mold then does)
+'(unit (unit @)': dict(type='Option (Option Nat)', enc='(unitNoun (unitNoun A) {})', simp=['unitNoun_link_none', 'unitNoun_link_some']),
+# the product of `+safe`: the nomm is kept as the noun the Hoon builds
+'(unit [=nomm prod=*])': dict(type='Option (Noun × Noun)', enc='(unitNoun (fun p : Noun × Noun => C p.1 p.2) {})', simp=['unitNoun_link_none', 'unitNoun_link_some']),
+# `+$  path  (list knot)`: the models of the registration and of `+soft-spot` keep it as a noun
+'path': dict(type='Noun', enc='{}', fn='id', simp=[]),
+# the jugs of `+$  regs`: the model keeps each as its noun; `arms` is the product of `+index-arms` as the Hoon
+# writes it (`^+  arms`)
+'(jug ^ path)': dict(type='Noun', enc='{}', fn='id', simp=[]),
+'arms': dict(type='Noun', enc='{}', fn='id', simp=[]),
+'regs': dict(type='Total.Regs', enc='{}.toNoun', simp=['Regs.toNoun_mk'], imports=['proofs.Link.Molds.Regs']),
+# `+$  baked  [ned=need imm=(list [r=@uvre v=*])]` (Hoon line 2963): the model's product `Need × List (Nat × Noun)`
+# (`bakeNeed`, proofs/Model/Ska/BakeNeed.lean), the parts' encoders (the entry secondfact.py derives for the
+# written-out mold)
+'baked': dict(type='Need × List (Nat × Noun)', enc='(C (needNoun {0}.1) (listNoun (fun x => (C (A x.1) x.2)) {0}.2))',
+    fn='(fun x => (C (needNoun x.1) (listNoun (fun x => (C (A x.1) x.2)) x.2)))',
+    simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax', 'listNoun']),
+# `op=$%(pole termin)`: the sample of `+get-regs` (Hoon line 3134); the model's sum `Pole ⊕ Termin` and the encoder
+# `opNoun` (proofs/Link/Restated/Regs.lean); the parts' encoders by constructor (proofs/Link/Molds/Op.lean)
+'$%(pole termin)': dict(type='Pole ⊕ Termin', enc='(opNoun {})', fn='opNoun',
+    simp=['opNoun_pole', 'opNoun_fin', 'opNoun_wut', 'Pole.toNoun_imm', 'Pole.toNoun_mov', 'Pole.toNoun_inc', 'Pole.toNoun_con', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Pole.toNoun_cel', 'Pole.toNoun_lob', 'Pole.toNoun_equ', 'Pole.toNoun_hsp', 'Pole.toNoun_hse', 'Pole.toNoun_hdp', 'Pole.toNoun_hde', 'Pole.toNoun_hmp', 'Pole.toNoun_hme', 'Pole.toNoun_hcp', 'Pole.toNoun_hce', 'Pole.toNoun_spy', 'Pole.toNoun_nok', 'Pole.toNoun_cal', 'Pole.toNoun_caf', 'Pole.toNoun_cam', 'Pole.toNoun_csl', 'Pole.toNoun_csf', 'Pole.toNoun_csm', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.imm', 'Tag.mov', 'Tag.inc', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.cel', 'Tag.lob', 'Tag.equ', 'Tag.hsp', 'Tag.hse', 'Tag.hdp', 'Tag.hde', 'Tag.hmp', 'Tag.hme', 'Tag.hcp', 'Tag.hce', 'Tag.spy', 'Tag.nok', 'Tag.cal', 'Tag.caf', 'Tag.cam', 'Tag.csl', 'Tag.csf', 'Tag.csm', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk'],
+    imports=['proofs.Link.Molds.Op']),
+# `+$  callee-entry  [seat=(unit spot) id=identity]` (Hoon 671): the structure `Ana.CalleeEntry`, not a product
+'callee-entry': dict(type='Ana.CalleeEntry', enc='{}.toNoun', fn='Ana.CalleeEntry.toNoun',
+                     simp=['calleeEntryNoun_mk', 'calleeEntryNoun_wut', 'calleeEntry_enc', 'identNoun_mk'],
+                     imports=['proofs.Link.Molds.CalleeEntry']),
+# `(set identity)`: the set of the analysis at `FinMap` (as `(set ring)`), folded; links at identity keys and
+# the literal `[id ~ ~]` in proofs/Link/Molds/IdentSet.lean
+'(set identity)': dict(type='FinMap Ana.Ident Unit', enc='(Ana.Treap.setNoun {})', simp=['hasInI_l2', 'putInI_link'],
+                       imports=['proofs.Link.Molds.IdentSet']),
+# `index` of `+laze-copy` (`(map @uxid laze-ent)` built by `malt` from `ents.second`): the LIST of the
+# entries, encoded by the map `entIndex` of proofs/Link/Run/LazeCopyEq.lean; `get` on it is `lastE` (`entIndex_get`)
+'ent-index': dict(type='List (LazeEnt S)', enc='(HoonMap.toNoun lazeEntNoun (entIndex {}))', simp=['entIndex_get'],
+                     imports=['proofs.Link.Run.LazeCopyEq']),
+# `seen` of `+laze-copy` (`(set @uxid)` = `(silt (turn ents.first |=(e o.e)))`): the LIST of the first's
+# entries, encoded by the set of their identifiers; `has:in` on it is `any` (`silt_has_any`); the set is at the look
+# sets `S` (the run's `silt` is read at `LS` by `silt_cs_ls`; at `CSet` the skip's link does not match)
+'ent-seen': dict(type='List (LazeEnt S)', enc='(HoonSet.toNoun ((List.map (fun x => x.o) {}).foldl HoonSet.put (HoonSet.empty : S)))',
+                    simp=['silt_has_any'], imports=['proofs.Link.Run.LazeCopyEq']),
+# the items `[o.e e]` of the `turn` that makes `index` of `+laze-copy`: the pairs of `malt_link`
+'ent-pair': dict(type='Nat × LazeEnt S', enc='(Tr.pairNoun lazeEntNoun {})', fn='(Tr.pairNoun lazeEntNoun)', simp=['Tr.pairNoun'],
+                    imports=['proofs.Link.Run.LazeCopyEq']),
+#
+# `termin`, `pole`: the two parts of the `$%(pole termin)` (proofs/Link/Molds/Op.lean: the equations of
+# `Termin.toNoun`, `Pole.toNoun` by constructor).  The model's `Termin` has the `%lti` of `termin-out` too: a model
+# that refuses it (`chaseFin`, `rewriteFin`: `none`) states nothing there.
+'termin': dict(type='Termin', enc='{}.toNoun', simp=['Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk'],
+    imports=['proofs.Link.Molds.Op']),
+'pole': dict(type='Pole', enc='{}.toNoun', simp=['Pole.toNoun_imm', 'Pole.toNoun_mov', 'Pole.toNoun_inc', 'Pole.toNoun_con', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Pole.toNoun_cel', 'Pole.toNoun_lob', 'Pole.toNoun_equ', 'Pole.toNoun_hsp', 'Pole.toNoun_hse', 'Pole.toNoun_hdp', 'Pole.toNoun_hde', 'Pole.toNoun_hmp', 'Pole.toNoun_hme', 'Pole.toNoun_hcp', 'Pole.toNoun_hce', 'Pole.toNoun_spy', 'Pole.toNoun_nok', 'Pole.toNoun_cal', 'Pole.toNoun_caf', 'Pole.toNoun_cam', 'Pole.toNoun_csl', 'Pole.toNoun_csf', 'Pole.toNoun_csm', 'Tag.imm', 'Tag.mov', 'Tag.inc', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.cel', 'Tag.lob', 'Tag.equ', 'Tag.hsp', 'Tag.hse', 'Tag.hdp', 'Tag.hde', 'Tag.hmp', 'Tag.hme', 'Tag.hcp', 'Tag.hce', 'Tag.spy', 'Tag.nok', 'Tag.cal', 'Tag.caf', 'Tag.cam', 'Tag.csl', 'Tag.csf', 'Tag.csm', 'listNoun'],
+    imports=['proofs.Link.Molds.Op']),
+# `+$  cond  (map @uvre [def=@uvre tag=(list @uxid)])`: the field `cond` of the model's `Gen` and the samples of the
+# model `sect` (proofs/Model/Ska/CompLazyRun.lean): `Map (Nat × List Nat)` at the pill's treap, the encoder of
+# `genNoun` (`condNoun`, proofs/Link/Support/MoldsGen.lean); never opened
+'cond': dict(type='TreapMap Hoon.mugF (Nat × List Nat)', enc='(HoonMap.toNoun condNoun {})', simp=[],
+    imports=['proofs.Link.Support.MoldsGen', 'proofs.Link.Hoon.TreapMap']),
+# `atom=(each [%imm n=@] @uvre)` of `+crash-need`: `Sum Nat Nat` of the models `crashNeed`, `crashNeedS`
+'(each [%imm n=@] @uvre)': dict(type='Sum Nat Nat', enc='(eachImmNoun {})', simp=['eachImmNoun_inl', 'eachImmNoun_inr', 'eachImmNoun_wut', 'eachImmNoun_ne_atom', 'atom_ne_eachImmNoun', 'Tag.imm'],
+    imports=['proofs.Link.Molds.EachImm']),
+# `+$  next-resolved  [%next [[ned=need ~] ~] [~ then=@uwoo]]` (Hoon 2951): the models `coerceSoftM` and
+# `toStraightF` take it unpacked, as `ned` and `o`: the pair `Need × Nat` with the constant parts written out
+# (proofs/Link/Molds/NextResolved.lean: no encoder; the trap `coerceTry` of `+coerce-soft`)
+'next-resolved': dict(type='Need × Nat', enc='(C (A Tag.next) (C (C (C (needNoun {0}.1) (A 0)) (A 0)) (C (A 0) (A {0}.2))))',
+    fn='(fun x : Need × Nat => C (A Tag.next) (C (C (C (needNoun x.1) (A 0)) (A 0)) (C (A 0) (A x.2))))',
+    simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax', 'Tag.next'], imports=['proofs.Link.Molds.NextResolved']),
+# `+$  straight` (Hoon 2959) and `+$  straight-out`: ONE model type, `Straight` at the pill's treap
+# (proofs/Link/Molds/Straight.lean); `[again=? straight]` is derived from it
+'straight': dict(type='Straight (TreapMap Hoon.mugF)', enc='{}.toNoun', simp=['Straight.toNoun_mk', 'Straight.wut_toNoun', 'Straight.toNoun_ne_atom', 'Straight.atom_ne_toNoun', 'NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'],
+    imports=['proofs.Link.Molds.Straight']),
+'straight-out': dict(type='Straight (TreapMap Hoon.mugF)', enc='{}.toNoun', simp=['Straight.toNoun_mk', 'Straight.wut_toNoun', 'Straight.toNoun_ne_atom', 'Straight.atom_ne_toNoun', 'NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'],
+    imports=['proofs.Link.Molds.Straight']),
+# `^+  blocks` of `+remove-dead-code` and `+trim-trace-hints`: the type of the sample's face
+# `blocks=(map @uwoo blob)`, read by secondfact.py as a mold of that name (no `+$  blocks` exists): the entry of
+# `(map @uwoo blob)`
+'blocks': dict(type='TreapMap Hoon.mugF Blob', enc='(HoonMap.toNoun Blob.toNoun {})', simp=[], imports=['proofs.Link.Hoon.TreapMap']),
+# `(jar @uwoo @uwoo)`: `rev` of the optimizer, the model's `Map (List Nat)` (`Opt.revCfg`, proofs/Sound/Optimizer/OptTopo.lean;
+# `revCfgT`) at the pill's treap; never opened
+'(jar @uwoo @uwoo)': dict(type='TreapMap Hoon.mugF (List Nat)', enc='(HoonMap.toNoun (listNoun A) {})', simp=[], imports=['proofs.Link.Hoon.TreapMap']),
+# `blob-out` is the model's `Blob` (its `Termin` has `%lti`); the map of `+switch-chains`'s product
+'blob-out': dict(type='Blob', enc='{}.toNoun', simp=[]),
+'(map @uwoo blob-out)': dict(type='TreapMap Hoon.mugF Blob', enc='(HoonMap.toNoun Blob.toNoun {})', simp=[], imports=['proofs.Link.Hoon.TreapMap']),
+# `+$  soft-call` (Hoon 3010): the structure `SoftCall`, the encoder `softCallNoun` (proofs/Link/Molds/Soft.lean),
+# by constructor in proofs/Link/Molds/SoftCall.lean
+'soft-call': dict(type='SoftCall', enc='(softCallNoun {})', simp=['softCallNoun_mk', 'softCallNoun_wut', 'softCallNoun_ne_atom', 'auxNoun_none', 'auxNoun_some', 'reqNoun_mk', 'listNoun', 'unitNoun_link_none', 'unitNoun_link_some', 'needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax', 'Bell.toNoun_mk', 'Bell.toNoun_wut', 'Bell.toNoun_ne_atom', 'Bell.atom_ne_toNoun', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'Cape.toNoun', 'Tag.void'],
+    imports=['proofs.Link.Molds.SoftCall']),
+# `index=(map @uwoo lazy-ent)` of `+copy-lazy`: the treap of the model with the pill's `+mug`; never opened (the
+# links `get:by`, `malt`, `wyt:by` are stated on it)
+'(map @uwoo lazy-ent)': dict(type='TreapMap Hoon.mugF (LazyEnt S)', enc='(HoonMap.toNoun lazyEntNoun {})', simp=[],
+                             imports=['proofs.Link.Hoon.TreapMap', 'proofs.Link.Molds.Lazy']),
+# the stack `tack` of the loop of `+into-need`: a flag (the path went into the head) and the need left beside it
+'[h=? n=need]': dict(type='Bool × Need', enc='(C (flag {0}.1) (needNoun {0}.2))', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+'(list [h=? n=need])': dict(type='List (Bool × Need)', enc='(listNoun (fun p => C (flag p.1) (needNoun p.2)) {})', simp=['listNoun', 'flag', 'needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+# `$@(~ *)`: the sample `ned` of `+need-fits` (Hoon line 3816), a need or a shape read as a bare noun.  The model
+# `needFits` (proofs/Model/Ska/BakeNeed.lean) takes a `Need`: the mold is `need` under another name.
+'$@(~ *)': dict(type='Need', enc='(needNoun {})', fn='needNoun', simp=['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+# `(set @uwoo)`: `saw` of `+bb-topo`, a set of atoms at the set class of the model (as the `(set @)`)
+'(set @uwoo)': dict(type='S', enc='(HoonSet.toNoun {})', simp=['HoonSet.toNoun_empty'], imports=['proofs.Link.Library.LookSet']),
+# `readers=(jug @uvre @uwoo)` of `+remove-empty-middle`: a jug of atoms at `FinMap` (the library's `jugN`); never opened
+'(jug @uvre @uwoo)': dict(type='FinMap Nat (FinMap Nat Unit)', enc='(jugN {})', simp=[], imports=['proofs.Link.Library.All']),
+# `sub=(map @uvre (unit @uvre))` of `+rewrite-hop`: the treap of the model; never opened
+'(map @uvre (unit @uvre))': dict(type='TreapMap Hoon.mugF (Option Nat)', enc='(HoonMap.toNoun (unitNoun A) {})', simp=[], imports=['proofs.Link.Hoon.TreapMap']),
+# `+alias`: `info-reg` at the restated structure `InfoRegT FinMap` (proofs/Link/Restated/AliasT.lean; encoder
+# and its equation at the constructor in AliasLink.lean), its sets of registers at the driver's treap
+'info-reg': dict(type='InfoRegT FinMap', enc='{}.toNoun', simp=['InfoRegT.toNoun_mk', 'InfoRegT.toNoun_wut', 'InfoRegT.toNoun_ne_atom', 'InfoRegT.atom_ne_toNoun', 'unitNoun_link_none', 'unitNoun_link_some', 'unitNoun_A_eq', 'unitNoun_n_eq'],
+     imports=['proofs.Link.Restated.AliasLink']),
+'(set @uvre)': dict(type='FinMap Nat Unit', enc='(Treap.setNoun {})', simp=[], imports=['proofs.Link.Library.All']),
+# the maps of `info-reg`: at the compiler model's treap (the sample of `join-info`), and as the TREE that the loop
+# of `join-info` walks (`info-tree` is no mold of the Hoon: the name of the trap's own variables, AliasJoinLink.lean)
+'(map @uvre info-reg)': dict(type='TreapMap Hoon.mugF (InfoRegT FinMap)', enc='(HoonMap.toNoun InfoRegT.toNoun {})', simp=[], imports=['proofs.Link.Restated.AliasLink']),
+'info-tree': dict(type='InfoTree', enc='(infoTreeNoun {})', simp=['infoTreeNoun_nil', 'infoTreeNoun_node', 'infoTreeNoun_eq', 'InfoRegT.toNoun_eq', 'morT_eq', 'gorT_eq'],
+     imports=['proofs.Link.Restated.AliasJoinLink']),
+# the jug of immediates (`imms-local=(jug * @uvre)`): at the driver's treap with the keys of any noun, and as the tree
+# that the loop of `join-imms` walks (`imms-tree`: the name of the trap's own variables)
+'(jug * @uvre)': dict(type='FinMap Noun (FinMap Nat Unit)', enc='(jugN {})', simp=[], imports=['proofs.Link.Library.All']),
+'imms-tree': dict(type='ImmsTree', enc='(immsTreeNoun {})', simp=['immsTreeNoun_nil', 'immsTreeNoun_node', 'immsTreeNoun_eq', 'setNounA_eq', 'setNoun_nil_eq', 'morT_eq', 'gorT_eq'],
+     imports=['proofs.Link.Restated.AliasJoinLink']),
+# (`op=pole`: the mold of molds.txt, with the equations of the constructors; a line of this file would override it)
+# `rev.gen=(jug @uwoo @uwoo)` of `+alias`: the jug of predecessors at the driver's treap; never opened
+'(jug @uwoo @uwoo)': dict(type='FinMap Nat (FinMap Nat Unit)', enc='(jugN {})', simp=[], imports=['proofs.Link.Library.All']),
+# `info.gen`, `imms.gen` of `+alias`: maps per block, never opened (the links of `got:by` / `put:by` are stated on them)
+'(map @uwoo (map @uvre info-reg))': dict(type='InfoMaps', enc='(infoMapsN {})', simp=[], imports=['proofs.Link.Restated.AliasWalkLink']),
+'(map @uwoo (jug * @uvre))': dict(type='ImmsMaps', enc='(immsMapsN {})', simp=[], imports=['proofs.Link.Restated.AliasWalkLink']),
+# `old.gen=(map @uvre @uvre)` of `+alias`: the renaming, at the compiler model's treap; never opened
+'(map @uvre @uvre)': dict(type='TreapMap Hoon.mugF Nat', enc='(HoonMap.toNoun A {})', simp=[], imports=['proofs.Link.Hoon.TreapMap']),
+# `gen` of `+alias` as ONE value: the walk `s5/alias/$/^0/$` takes the state as one argument (`AGenL`,
+# `agenN` of proofs/Link/Restated/AliasBlockLink.lean; `alias-gen` is no mold of the Hoon: the name of the trap's variable)
+'alias-gen': dict(type='AGenL', enc='(agenN {})', simp=['agenN', 'flagK_true', 'flagK_false'], imports=['proofs.Link.Restated.AliasBlockLink']),
+# `+switch-chains`: `uses=(map @uvre @ud)`, the counts, at the compiler model's treap; never opened
+'(map @uvre @ud)': dict(type='TreapMap Hoon.mugF Nat', enc='(HoonMap.toNoun A {})', simp=[], imports=['proofs.Link.Hoon.TreapMap']),
+# the three `=*` molds of `+switch-chains` (`test`, `plain`, `case`: tuples of atoms), at the structures of the
+# driver's model; the encoders are written by the projections (proofs/Link/Molds/SwitchMold.lean), so the definitions
+# are named in `simp`
+'sw-test': dict(type='SkaModel.Opt.STest', enc='(swTestN {})', simp=['swTestN'], imports=['proofs.Link.Molds.SwitchMold']),
+'sw-plain': dict(type='SkaModel.Opt.SPlain', enc='(swPlainN {})', simp=['swPlainN'], imports=['proofs.Link.Molds.SwitchMold']),
+'sw-case': dict(type='SkaModel.Opt.SCase', enc='(swCaseN {})', simp=['swCaseN'], imports=['proofs.Link.Molds.SwitchMold']),
+# lists that the run keeps FOLDED (proofs/Link/Molds/SwitchMold.lean, `listNounF_*`): `tree` hands its lists to `+lent`,
+# `+scag`, `+slag`, whose links are stated on `listNoun f l`; the derived mold of a list would open them all
+'sw-cases': dict(type='List SkaModel.Opt.SCase', enc='(listNoun swCaseN {})', simp=['listNounF_slot', 'listNounF_wut_cons', 'listNounF_wut_nil', 'listNounF_nil', 'listNounF_one', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any', 'swCaseN'], imports=['proofs.Link.Molds.SwitchMold', 'proofs.Link.Molds.PoleList']),
+'sw-ids': dict(type='List Nat', enc='(listNoun A {})', simp=['listNounF_slot', 'listNounF_wut_cons', 'listNounF_wut_nil', 'listNounF_nil', 'listNounF_one', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any'], imports=['proofs.Link.Molds.SwitchMold', 'proofs.Link.Molds.PoleList']),
+# `termin-out` (`termin` with `%lti`): the model has one type for both, `Termin`; the equations of `termin`
+'termin-out': dict(type='Termin', enc='{}.toNoun', simp=['Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk'], imports=['proofs.Link.Molds.Op', 'proofs.Link.Molds.Jmp']),
+# `$goal` (Hoon 2931): the model's `CGoalL S`, the encoder `goalNoun` of proofs/Link/Molds/Goal.lean (not recursive:
+# the three equations at the constructors).  First reader: `+simple-next` in the `|^` core of the trap of `+run`.
+'goal': dict(type='CGoalL S', enc='(goalNoun {})',
+    simp=['goalNoun_pick', 'goalNoun_done', 'goalNoun_next', 'Tag.pick', 'Tag.done', 'Tag.next', 'lazyNoun_mk', 'sureNoun_eq',
+          'listNoun', 'Jmp.toNoun_mk', 'HoonSet.toNoun_empty', 'needNoun', 'Tag.none'],
+    imports=['proofs.Link.Molds.Goal']),
+# A jug keyed and filled by nouns (`pend.jets`, `core.jets` of the driver: `JugN` of proofs/Link/Compile/JugD.lean), and
+# its sets.  First reader: the wet gate `+uni-ju` (Hoon 1071), whose sample is `(jug)`.
+# The encoders in the words of the class `Treap` (as the `(jug ring bell)`): the library links read them so.
+'(set *)': dict(type='FinMap Noun Unit', enc='(Ana.Treap.setNoun {})', simp=[], imports=['proofs.Link.Library.JugN']),
+'(jug * *)': dict(type='FinMap Noun (FinMap Noun Unit)', enc='(Ana.Treap.toNoun Ana.Treap.setNoun {})', simp=[], imports=['proofs.Link.Library.JugN']),
+# `(set @uvre)` (`def` of `+soft-free`): the entry (molds.txt) writes `Treap.setNoun`, which a
+# generated file does not resolve (it opens `SkaModel`, not `SkaModel.Ana`; no committed table uses the mold): the
+# encoder by its name from `SkaModel`
+'(set @uvre)': dict(enc='(Ana.Treap.setNoun {})'),
+# Mold entries (format: the head of molds.txt; the Lean side: proofs/Link/State/Molds.lean).
+# NOT TRIED ON AN ARM: every field of the three is a bell-keyed or identity-keyed map or set (`FinMap`), which the
+# script does not state yet.  The entries give the type, the encoder and
+# the equation at the constructor; the simp lists of the fields are to be added when the script states such fields.
+# `+$  long-ska` (Hoon 752): a structure of three parts of the model (the long state, the jets state, `pend.jets`);
+# its encoder is the state bridge's (`Frame.longNoun`); not recursive: the equation by constructor
+'long-ska': dict(type='LongSka', enc='{}.toNoun', simp=['LongSka.toNoun_mk', 'LongSka.toNoun_wut', 'LongSka.toNoun_ne_atom', 'LongSka.atom_ne_toNoun', 'Regs.toNoun_mk'],
+     imports=['proofs.Link.State.Molds']),
+# `+$  ska-state` (Hoon 721): the model's `SkaState` at `FinMap` and `Total.Regs`, the model's encoder
+'ska-state': dict(type='Ana.SkaState Compiler.FinMap SkaModel.Total.Regs', enc='(skaStateNoun {})', simp=['skaStateNoun_mk', 'skaStateNoun_wut', 'skaStateNoun_ne_atom', 'atom_ne_skaStateNoun', 'Regs.toNoun_mk'],
+     imports=['proofs.Link.State.Molds']),
+# `+$  comp-cache` (Hoon 3044): the model's cache at `FinMap`, the state bridge's encoder
+'comp-cache': dict(type='SkaModel.PokeM.Cache Compiler.FinMap Raw.RawStGenCheck.TM (SkaModel.Total.CRX Compiler.FinMap)', enc='(SkaModel.Frame.cacheNoun {})', simp=['cacheNoun_mk', 'cacheNoun_wut'],
+     imports=['proofs.Link.State.Molds']),
+# `key`: the local mold of `+trim-trace-hints`, the model's `Opt.TKey` under `tkeyNoun`
+# (proofs/Link/Restated/TrimT.lean; the equations at the constructors in proofs/Link/Molds/TrimKey.lean)
+'key': dict(type='Opt.TKey', enc='(tkeyNoun {})', fn='tkeyNoun', simp=['tkeyNoun_clue', 'tkeyNoun_defer', 'tkeyNoun_konst', 'tkeyNoun_wut', 'tkeyNoun_ne_atom', 'atom_ne_tkeyNoun'],
+    imports=['proofs.Link.Molds.TrimKey']),
+# its sets and counted maps, at the driver's treap (`FinMap`); never opened (the library's links are stated on them)
+'(set key)': dict(type='FinMap Opt.TKey Unit', enc='(Ana.Treap.setNoun {})', simp=[], imports=['proofs.Link.Molds.TrimKey', 'proofs.Link.Library.All']),
+'(map key @ud)': dict(type='FinMap Opt.TKey Nat', enc='(Ana.Treap.toNoun (M := FinMap) A {})', simp=[], imports=['proofs.Link.Molds.TrimKey', 'proofs.Link.Library.All']),
+# `out` of the walk and `stk` of the check: maps per block at the compiler model's treap; never opened
+'(map @uwoo (map key @ud))': dict(type='TreapMap Hoon.mugF (FinMap Opt.TKey Nat)', enc='(HoonMap.toNoun (Ana.Treap.toNoun (M := FinMap) A) {})', simp=[], imports=['proofs.Link.Molds.TrimKey', 'proofs.Link.Library.All']),
+'(map @uwoo (list (unit key)))': dict(type='TreapMap Hoon.mugF (List (Option Opt.TKey))', enc='(HoonMap.toNoun (listNoun (unitNoun tkeyNoun)) {})', simp=[], imports=['proofs.Link.Molds.TrimKey']),

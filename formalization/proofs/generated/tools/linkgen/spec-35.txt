@@ -1,0 +1,101 @@
+# This file holds the entries of arms of the tables `TrimTraceHints` and `RemoveDeadCode`.
+# Spec entries of the optimizer arms `+remove-dead-code`, `+switch-chains` and `+trim-trace-hints`; format: the head of spec.txt.
+#
+# `+remove-dead-code`: three bells.  Models in proofs/Link/Optimizer/OptDead.lean (`deadWalkC`, `removeDeadCodeC`:
+# the Nock's shape, `+get-regs` answers `~` at `%lti`) over the restated function `deadBodyT` of proofs/Link/Restated/DeadSet.lean
+# (`saw` a set of the driver, as the mold `(set @uvre)` reads); `removeDeadCodeC_eq` gives the model under `Opt.NoLti`.
+# The trap over `old-body`: `+get-reg-safe-assignment` has no bell (inlined: `Opt.safeAssign`); `+get-regs` is called
+# at an op that the run has opened by then, so its row is run as Nock (no link statement fits an opened op)
+'s5/remove-dead-code/$/^0/$/^0/$': dict(model='deadBodyT', call='deadBodyT old_body new_body saw', imports=['proofs.Link.Optimizer.OptDead'], rounds=120,
+    trap=dict(of='s5/remove-dead-code/$', name='body', res='[(list pole) (set @uvre)]',
+              vars=[('old_body', '(list pole)'), ('new_body', '(list pole)'), ('saw', '(set @uvre)')],
+              subj='C {fol} (C {new_body} (C {old_body} (C sb (C {row:s5/remove-dead-code/$/^0/$} (C {saw} (C snew (C {row:s5/remove-dead-code/$} (C ssam {ctx}))))))))'),
+    extra=['Opt.safeAssign', 'getRegsH_pole', 'gasRegs_link', 'hasRegs_link', 'listNoun'],
+    # `+get-regs` at the op: the run keeps `(Pole.c ..).toNoun` folded at the call, so the link is stated at `op.toNoun`;
+    # `poleRegs` stays closed (the model and `+gas:in` read the list as it is).  A branch of the run that the model's
+    # case excludes (`has` against the case's fact) is closed where it shows
+    pre=['have h_gr : ∀ (op : Pole) (y : Noun), fits store get_regs_context y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C op.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inl op)))) := fun op y hy h2 gul tr => «s7/get-regs».link lib hy (Sum.inl op) h2 gul tr'],
+    alts=['(link_rw (h_gr) (first | assumption | prove_fits! | prove_fits_door! | link_part | (simp [nock_exec, *]; done)))',
+          '(exfalso; contradiction)'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# the trap over `rev-topo`: `+get-regs` at the terminator of the block, not opened (`finRegsH`)
+'s5/remove-dead-code/$/^0/$': dict(model='deadWalkC', call='deadWalkC blocks rev_topo new saw', partial=True, imports=['proofs.Link.Optimizer.OptDead'],
+    trap=dict(of='s5/remove-dead-code/$', name='walk', res='(map @uwoo blob)',
+              vars=[('rev_topo', '(list @uwoo)'), ('new', '(map @uwoo blob)'), ('saw', '(set @uvre)'), ('blocks', '(map @uwoo blob)')],
+              subj='C {fol} (C {saw} (C {new} (C {row:s5/remove-dead-code/$} (C (C {blocks} {rev_topo}) {ctx}))))'),
+    extra=['blob_open', 'getRegsH_fin', 'gasRegs_link'],
+    pre=['have h_gf : ∀ (fin : Termin) (y : Noun), fits store get_regs_context y → slot? 32767 y = some Pill.layer2 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s7/get-regs/$} (C fin.toNoun y)) {row:s7/get-regs/$} = some (Tone.zero (listNoun A (getRegsH (Sum.inr fin)))) := fun fin y hy h2 gul tr => «s7/get-regs».link lib hy (Sum.inr fin) h2 gul tr'],
+    alts=['(link_rw (h_gf) (first | assumption | prove_fits! | prove_fits_door! | link_part | (simp [nock_exec, *]; done)))',
+          '(link_rw (putBlob_link lib) (blob_fin))',
+          # the call of the trap over `old-body` at `new-body = ~` (a bunt: nothing in the run names the list)
+          '(link_rw («s5/remove-dead-code/$/^0/$/^0».link lib _ ([] : List Pole) _ hl2) (first | assumption | prove_fits | prove_fits_door | rfl | link_part | (simp [nock_exec, *]; done)))'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+'s5/remove-dead-code/$': dict(model='removeDeadCodeC', call='removeDeadCodeC blocks rev_topo', partial=True, recursive=False, imports=['proofs.Link.Optimizer.OptDead'],
+    # the call of the trap over `rev-topo` at the two bunts
+    alts=['(link_rw («s5/remove-dead-code/$/^0».link lib) (first | assumption | prove_fits | exact nil_eq_setN | exact nil_eq_blocks | rfl))'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# FOUR BELLS OF `+trim-trace-hints`: the models are in
+# `proofs/Link/Restated/TrimT.lean`, the molds in `molds.txt`, the entries of the inner gates and of `drop` in
+# `spec-39.txt`.  The subject of the gate is G = [fol [blocks topo rev] ctx]; `trace` runs inline on the gate in
+# the subject (`{part:tb} {part:ts} {part:tg}`), `drop` stands as `(C {row:..^3/$} (C {part:dk} (C {opened} (C {uns}
+# {part:dc}))))` with `hdc`.
+# the gate of the `+rep:by` over the blocks in `opened`: `|=([[* b=blob] acc=(set key)] (roll body.b ..))`
+'s5/trim-trace-hints/$/^2/$': dict(model='openedBlkT', call='openedBlkT b acc', recursive=False,
+    binders='(b : Blob) (acc : KSet)',
+    trap=dict(of='s5/trim-trace-hints/$', name='opnb', rec=False, res='(set key)',
+              vars=[('b', 'blob'), ('acc', '(set key)')],
+              subj='C {fol} (C (C (C sk {b}) {acc}) (C suns (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C sgs {ctx})))))'),
+    extra=['blob_open'], pre=['obtain ⟨par, body, fin⟩ := b'],
+    alts=['(link_rw (roll_link lib (pn := Pole.toNoun) (toN := Ana.Treap.setNoun) (gf := fun (op : Pole) (a : KSet) => some (openedOpT op a)) (I := fun _ => True) (hr := openedBlk_roll body acc)) (first | rfl | trivial | (intro _ _ _ _ _; trivial) | (intro p hp s s1 hs h gul tr; cases h; exact «s5/trim-trace-hints/$/^2/$/^0».link lib p s hl2 (by first | assumption | prove_fits! | prove_fits) (by first | assumption | prove_fits! | prove_fits) (by first | assumption | prove_fits! | prove_fits) _ _ (by first | assumption | prove_fits! | prove_fits_door! | prove_fits) rfl rfl gul tr)))'],
+    imports=['proofs.Link.Optimizer.TrimLink', 'proofs.Link.Optimizer.TrimBells'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
+# the gate of the `+run:by` of the result: `|=(b=blob b(body (skip body.b ..)))`
+'s5/trim-trace-hints/$/^5/$': dict(model='trimBlobT', call='trimBlobT uns opened b', recursive=False,
+    binders='(b : Blob) (opened uns : KSet)',
+    trap=dict(of='s5/trim-trace-hints/$', name='blob1', rec=False, res='blob',
+              vars=[('b', 'blob'), ('opened', '(set key)'), ('uns', '(set key)')],
+              subj='C {fol} (C {b} (C snes (C (C {row:s5/trim-trace-hints/$/^3/$} (C {part:dk} (C {opened} (C {uns} {part:dc})))) (C sopn (C suns (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C sgs {ctx}))))))))'),
+    extra=['blob_open'], pre=['obtain ⟨par, body, fin⟩ := b'],
+    alts=['(link_rw (skip_link lib Pole.toNoun (dropOpT uns opened)) (first | rfl | (intro x hx gul tr; exact «s5/trim-trace-hints/$/^5/$/^0».link lib x opened uns hl2 hdc (by first | assumption | prove_fits! | prove_fits) (by first | assumption | prove_fits! | prove_fits) (by first | assumption | prove_fits! | prove_fits) (by first | assumption | prove_fits! | prove_fits) (by first | assumption | prove_fits! | prove_fits) _ _ _ (by first | assumption | prove_fits! | prove_fits_door! | prove_fits) rfl rfl rfl gul tr)))'],
+    imports=['proofs.Link.Optimizer.TrimLink', 'proofs.Link.Optimizer.TrimBells'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)', '(hdc : slot? 1048575 dc = some Pill.layer2)']),
+# the trap over the jumps of a block in `nested`: at the end of the jumps it calls the trap of `nested`
+# again at the rest of `topo` (`^$(topo t.topo, stk stk)`): that link is the hypothesis `hrec` (the pattern of
+# `s5/bb-topo/$/^0/$/^0/$` in spec-34.txt); `end` is `[~ e]` in the subject (`u0` is the `~`)
+'s5/trim-trace-hints/$/^4/$/^1/$': dict(model='jumpsK', call='jumpsK (fun stk1 => nestedC uns opened blocks topo stk1) e jumps stk',
+    binders='(jumps : List Jmp) (e : List (Option Opt.TKey)) (stk : KStk) (blocks : TreapMap Hoon.mugF Blob) (topo : List Nat) (opened uns : KSet)',
+    trap=dict(of='s5/trim-trace-hints/$', name='jumps', res='?',
+              vars=[('jumps', '(list jmp)'), ('u0', '@'), ('e', '(list (unit key))'), ('stk', '(map @uwoo (list (unit key)))'),
+                    ('blocks', '(map @uwoo blob)'), ('topo', '(list @uwoo)'), ('opened', '(set key)'), ('uns', '(set key)')],
+              fix={'u0': '0'},
+              subj='C {fol} (C {jumps} (C (C {u0} {e}) (C sb (C stop (C {row:s5/trim-trace-hints/$/^4/$} (C {stk} (C (C {row:s5/trim-trace-hints/$/^3/$} (C {part:dk} (C {opened} (C {uns} {part:dc})))) (C sopn (C suns (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C (C {blocks} (C (C so {topo}) srev)) {ctx}))))))))))))'),
+    extra=['stkEnd_inj_iff', 'listNoun'],
+    alts=['(rw [hrec])'],
+    imports=['proofs.Link.Optimizer.TrimLink', 'proofs.Link.Optimizer.TrimBells'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)'],
+    assume=['(hrec : ∀ (stk1 : KStk) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/trim-trace-hints/$/^4/$} (C (HoonMap.toNoun (listNoun (unitNoun tkeyNoun)) stk1) '
+            '(C (C {row:s5/trim-trace-hints/$/^3/$} (C dk (C (Ana.Treap.setNoun opened) (C (Ana.Treap.setNoun uns) dc)))) (C sopn (C suns (C (C tb (C ts tg)) '
+            '(C {row:s5/trim-trace-hints/$} (C (C (HoonMap.toNoun Blob.toNoun blocks) (C (listNoun A topo) srev)) ctx)))))))) {row:s5/trim-trace-hints/$/^4/$} '
+            '= some (Tone.zero (flag (nestedC uns opened blocks topo stk1))))']),
+# the trap of `nested` over `topo`, on `nestedC` (`proofs/Link/Optimizer/TrimBells.lean`: the restated `nestedK`
+# with the walk of the rest written as a function, so that the induction has a hypothesis for it; `nestedC_eq`): `+get-jmps` runs inline (a split of the end of the block, as in
+# `+bb-topo`); the frames trap `^4/$/^0` is the hypothesis `h_frames`, on the restated `framesT`
+# (its link is on `framesC`: `framesC_eq`); the trap over the jumps gets the induction hypothesis at the rest of
+# `topo` as its `hrec`
+'s5/trim-trace-hints/$/^4/$': dict(model='nestedC', call='nestedC uns opened blocks topo stk',
+    binders='(stk : KStk) (blocks : TreapMap Hoon.mugF Blob) (topo : List Nat) (opened uns : KSet)',
+    trap=dict(of='s5/trim-trace-hints/$', name='nested', res='?',
+              vars=[('stk', '(map @uwoo (list (unit key)))'), ('blocks', '(map @uwoo blob)'), ('topo', '(list @uwoo)'),
+                    ('opened', '(set key)'), ('uns', '(set key)')],
+              subj='C {fol} (C {stk} (C (C {row:s5/trim-trace-hints/$/^3/$} (C {part:dk} (C {opened} (C {uns} {part:dc})))) (C sopn (C suns (C (C {part:tb} (C {part:ts} {part:tg})) (C {row:s5/trim-trace-hints/$} (C (C {blocks} (C {topo} srev)) {ctx})))))))'),
+    extra=['Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti',
+           'listNoun_nil_link', 'getJmpsH', 'listNoun', 'unitNoun_link_none'],
+    alts=['(rw [h_frames])', '(exfalso; contradiction)', '(simp only [unitNoun_link_some]; link_rw («s5/trim-trace-hints/$/^4/$/^1».link lib) (first | assumption | rfl | exact (rfl : _ = listNoun Jmp.toNoun [_, _]) | exact (rfl : _ = listNoun Jmp.toNoun [_]) | exact (rfl : _ = listNoun Jmp.toNoun []) | prove_fits! | prove_fits_door! | prove_fits '
+          '| (intro stk1 gul1 tr1; first | (apply_assumption <;> (first | assumption | rfl)) | ((link_rec (first | assumption | rfl)); rfl))))'],
+    imports=['proofs.Link.Optimizer.TrimLink', 'proofs.Link.Optimizer.TrimBells'],
+    hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)'],
+    assume=['(h_frames : ∀ (g : List (Option Opt.TKey)) (body : List Pole) (sb stop sstk sgs gul : Noun) (tr : Trace), '
+            'minkR lib gul tr (C {row:s5/trim-trace-hints/$/^4/$/^0/$} (C (C (listNoun (unitNoun tkeyNoun) g) (listNoun Pole.toNoun body)) (C sb (C stop (C {row:s5/trim-trace-hints/$/^4/$} (C sstk '
+            '(C (C {row:s5/trim-trace-hints/$/^3/$} (C dk (C (Ana.Treap.setNoun opened) (C (Ana.Treap.setNoun uns) dc)))) (C sopn (C suns (C (C tb (C ts tg)) '
+            '(C {row:s5/trim-trace-hints/$} (C sgs ctx)))))))))))) {row:s5/trim-trace-hints/$/^4/$/^0/$} '
+            '= some (Tone.zero (unitNoun (listNoun (unitNoun tkeyNoun)) (framesT uns opened body g))))']),

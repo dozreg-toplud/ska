@@ -1,0 +1,501 @@
+# THE SPEC TABLE of proofs/generated/tools/linkgen/secondfact.py (read by secondfact.py).
+# One entry per arm:    'ARM': dict(key=value, ..),      ARM as in the dump (`s6/lax-ord/$`).
+# The syntax is that of Python literals (strings, lists, tuples, numbers, True / False / None, `dict(k=v)`), read
+# by `ast` and never executed.  `#` starts a comment.  An arm with nothing to say: `'ARM': dict(),`.
+# THE FILES: this one, then every `spec-*.txt` beside it in the order of their names.
+# A LATER ENTRY FOR THE SAME ARM IS MERGED OVER THE EARLIER ONE, key by key:
+# the keys `extra`, `hyps`, `pre`, `inline`, `assume`, `imports` are lists and the later list is appended (an
+# item that is there already is not repeated); every other key is replaced.  `python3 proofs/generated/tools/linkgen/secondfact.py
+# --spec [ARM]` prints the merged table (or one entry) and exits: run it after an edit.
+#
+# THE DEFAULTS READ OFF THE HOON AND THE MODEL (a written key wins): `recursive` is False when the text
+# of the model does not name itself; `partial` is True when the model's result has one `Option` more than the
+# product's type; `door` is True when the product is `[x _gen]`, `_gen` or `gen`; a face with a hep is the Lean
+# name with `_` (`o-0` is `o_0`); a face `r`, `g`, .. that is a name of the theorem's own text gets a `_` behind.
+# `renc` / `rtype`: the product's noun written out, `{}` for the model's value, and the Lean type of that value,
+# for a product that no mold describes (an arm of the driver returns `[value core]`); with `binders`, `sample`,
+# `call` and `hyps` such an arm is stated by its entry alone.
+# THE KEYS.  Per arm, what the defaults do not give: model (the function), recursive (default True),
+# imports (Lean modules that the generated file of the arm's table imports besides the standing list: the file
+#   of an `X_eq`, of an `extra` lemma),
+# again (the Hoon recurses where the model does not, as `$(a b, b a)`: the first fact is applied again),
+# partial (the model returns an Option: the theorem is stated where it returns), extra (simp lemmas; `{row:ARM}`
+#   is the name of that row's formula in the table at hand, `formulaN`: never write the number),
+# pre (tactic lines before the script: the facts about callees outside the table; `{row:ARM}` as in `extra`),
+# opaque (the model is not opened: the arm only calls its trap, whose theorem speaks of the same model call),
+# trap (THE ARM IS A BELL OF ITS OWN WITH NO GATE HEADER OF ITS OWN SHAPE: a trap `|-` that calls `$`, or a gate
+#   built inside an arm and handed to `+roll`.  `of` = the gate it stands in; `vars` = the typed variables of its
+#   subject with their molds; `subj` = the subject as a template: `{fol}` its own battery, `{row:ARM}` the battery
+#   of another row, `{v}` a typed variable, `{gen}` the state where it is a part of the sample (the gate of a
+#   roll), `{door}` the core of the door with the state, `{door0}` the core of the door with a STALE state (the
+#   gate of a roll overwrites it by `=.  gen  gen-init`), `{gen1}` a state that is not read any more but of which
+#   the bell knows the mode (the `gen-init` of the roll's gate, seen from its trap), `{ctx}` the context of the
+#   gate for a trap OUTSIDE the door (no state: the statement has no `gen`), `{part:NAME}` a free noun NAME of which
+#   the theorem takes what the bell knows as a hypothesis `hk_NAME` (ONE bell that stands in two gates knows the common
+#   part of their batteries: a caller closes `hk_NAME` from its own battery by `prove_fits!`), any other name an opaque noun; `res` = the mold of the
+#   product; `call` = the model call on the variables; `rec` (default True): the theorem is by the induction of
+#   the model (`fun_induction`), else the model `unfold` is opened.  The statement is the CALL FORM, with `gen`
+#   and the nouns quantified inside, so that an induction hypothesis serves at the `gen` an earlier call
+#   returned: `link_rec`.)
+#   A TRAP ENTRY IS DERIVED where the bell is `GATE/$/^0/$` and the gate reads `|=  sample`, `^-` lines, pushes
+#   with a mold (`=|  v=mold`, `=/  v=mold  value`), assertions `?<` / `?>`, then `|-`: `of`, `vars` (the faces
+#   of the sample, then the pushed ones), `subj`, `res` need not be written (`python3 proofs/generated/tools/linkgen/secondfact.py
+#   --trap ARM` prints what is derived, or says that the form is another).  What stays to say: `call` (and
+#   `model`), and under `trap`: `fix` = {variable: Lean text} for a variable whose value THE BELL KNOWS (the
+#   theorem is stated at the constant: a `prove_fits` that fails on `fits store (Knowledge.atom 6) (A max)` says so), `name`,
+#   `rec`.  THE GATE of a derived trap with no assertion needs NO entry when every pushed variable starts plain
+#   (the bunt of an atom, a list, a unit, a flag; a face of the sample): it is `opaque`, its call the trap's at
+#   the entry values, its hypotheses the trap's.  In the table the trap stands BEFORE its gate, and both are
+#   roots of the first fact.  Outside the door the trap follows `partial` (a total model: the value is the call).
+# row (A SECOND STATEMENT ON ONE ROW: one bell, two models.  `'OTHER/$': dict(row='ARM/$')` is a second
+#   Hoon arm with the same formula (`+laze-ent-if` on the row of `+ent-if`): header and default model are read from
+#   its own name.  `'ARM/$@TAG': dict(row='ARM/$', model=.., binders=.., sample=.., call=..)` is the same arm read at
+#   another mold (`+need-fits` at need-ordered); `hoon='NAME'` names the Hoon arm of the header if it is not the
+#   name before `@`.  The first fact, the formula and the bell's knowledge are the row's; the theorem is `«NAME».link` of
+#   the entry's own name (`«s6/need-fits@need-ordered».link`).  In tables.txt the entry stands in the SECOND-FACT list only.
+#   Both statements are alternatives of a caller's loop, in table order),
+# bunt (THE `$` OF A MOLD `+$` CALLED FOR ITS BUNT: the bell knows its sample.  `bunt` = the Lean text of
+#   the bunt (the encoding of the model's default value, or the literal noun), `lit` = the same noun in `C` / `A`
+#   when `bunt` is not the literal.  No gate header is read.  The theorem: `(sam : Noun) (hs : sam = BUNT) : .. (C
+#   fol (C sam ctx)) fol = some (Tone.zero BUNT)`; a caller closes `hs` by `rfl`),
+# skip (statements of the file that this arm must not use: a list of entry names, as in the second-fact list),
+# tail (the budget, in thousands of heartbeats, of the script's last `simp_all` on a goal that still holds a
+#   run; default 25000, `TAIL_BUDGET` of secondfact.py.  An arm over it shows the warning `link_tail: the goal still holds
+#   a run ..`: nearly always an open run to read with where-stops.sh, rarely an arm that closes there and needs more),
+# norm (default True: the last alternative of the loop, `link_stuck`: where no other step moves a goal that
+#   still holds a run, the hypotheses that are no `∀` are opened once more with the arm's encoders, `inline` and the
+#   monad lemmas, then `link_hyps`, `link_drops`.  `norm=False` leaves it out),
+# assume (A CALLEE WITH NO LINK YET, AS A HYPOTHESIS of the theorem: a NAMED PREMISE;
+#   `{row:ARM}` is the callee's battery),
+# open (a tactic in place of `unfold model`: the model restated, `proofs/Link/Support/ModelAux.lean`),
+# fold (THE GATE KEY: the arm hands a gate of its own to a library arm that folds: `thm` = THE NAME OF THE
+#   LIBRARY'S THEOREM (`roll_link`; `rep_link`, `repBy_link`, `repByK_link`, `repByT_link`, `repIn_link`, `repInLS_link`,
+#   `repInCS_link` of proofs/Link/Library/Rep.lean: the rows of FOLDS in secondfact.py); `gate` = the gate's bell, a `trap`
+#   entry with `rec=False` (in the table BEFORE the arm); `item` = the gate's variable that is the item, or a list:
+#   the typed parts of a cell item, `[key, value]` for a map (`repByK_link`: the model's step takes the key only and
+#   the gate's entry has a hypothesis `get m key = some value`); `acc` = its variables that are the accumulator, in
+#   order.  Any other variable of the gate is a variable of the arm with the same name (a face of the arm's sample
+#   that the gate reads from its context: it stands in the gate's `vars` and at its place in `subj`).  A gate of the
+#   door (`door=True`) folds value and `gen`; a PURE gate is stated on any context `{ctx}`, and where its model has
+#   no `Option` (`partial` absent) the step is `some (call)`.  The model's fold must stand as `L.foldlM (fun s p =>
+#   STEP p s) s0` when the run reaches the call: `foldl_cm`, `foldl_bind` of proofs/Link/Support/ModelAux.lean and an
+#   equation per arm (`open='rw [X_eq]'`, or `inline=['X_eq']`).
+#   `roll=dict(gate, item, acc)` is the same with `thm='roll_link'`.)
+# THE FINAL-CACHE FORM, key `cache` (an arm of the door through which `cache.gen` can grow: `+callee-compiled`,
+# `+callee-need`, `+run`, `+run-shape`; the other arms of the door keep their form, with `fr` any noun).  The frame is
+# `C (Frame.cacheNoun c) fr'` with `c : CacheX` a binder, and the product's frame holds ANOTHER cache.  Two theorems:
+#   NAME.link_continuation  the continuation form, which the script proves by the run:
+#               ∀ r, CALL = some r → ∀ gul tr (Q : Option Tone → Prop),
+#                 (∀ c' asks, R c asks c' → P c' → (CONJ) → Q (some (Tone.zero OUT(c')))) → Q (minkR ..)
+#             (the witness of an `∃` text is the cache of the LAST callee, in scope only where the run reaches it);
+#   NAME.link   the `∃` text, a generated corollary:  P c → ∀ r, CALL = some r → ∃ c' asks, R c asks c' ∧ P c' ∧ (CONJ) ∧
+#             ∀ gul tr, minkR .. = some (Tone.zero OUT(c'))   (or the entry's `arm` text, which must unfold to it).
+# The entry must be `door=True, partial=True, recursive=False` (a gate whose model is opened; no trap, no induction
+# yet).  `cache=dict(..)` with:
+#   state=False   the model returns no `gen` (`r` is the value, the product is `[r gen]` with `gen` as it was);
+#   rel=[..]      the binders of the relation, in place of `(R ..) (hR0 ..) (hRt ..) (P ..)`; with them
+#   nil=, app=    the names of the two laws of `R` (`hR0`, `hRt`; with `GrowLaws`: 'L.nil', 'L.app');
+#   binders=[..]  more binders after them (they may name `R`, `P`); the `assume` lines come after these, `hP` last;
+#   conj='..'     one more conjunct, `{c}` the end cache and `{asks}` the asks (`Grow (fun e => ..) g (E {c}) (B {asks} {c}) r`);
+#   ask='..'      the tactic that closes the conjunct at the end of a branch (it is a statement about the model alone:
+#                 in the context are the model's hypothesis split along the branch and each callee's conjunct);
+#   arm='..'      the conclusion of NAME.link by a definition, `{run}` the place of `∀ gul tr, minkR .. = ..`;
+#   kont=[..]     the callees in the form: each a term (a hypothesis of the entry, a theorem) whose conclusion is the
+#                 continuation form or the `∃` text (`ArmGrow` unfolds to it; `link_continuation` turns it into the continuation
+#                 form by `link_kont_of_ex3`, or `link_kont_of_ex2` without a conjunct); the step `link_continuation` finds the call,
+#                 closes the premises in order, and the callee's facts enter the context as `hR'`, `hP'`, `hA'` (the
+#                 conjunct).  A computed value that the run splits is named by an equation that STAYS in the context
+#                 (`link_peek_continuation`), with the branch conditions (`link_case`): they are what `ask` has at the end of a branch.
+# THE GROWING FORM, key `grow` of `cache` (proofs/Link/Support/GrowForm.lean): `cache=dict(grow='(fun e => M e args)', rel=[..])`
+# with `rel` the binders (`{ε} {Le} (R ..) (P ..) (E ..) (B ..) (L : GrowLaws Le R E B)`).  The conjunct is
+# `Grow FUN g (E c') (B asks c') r` and the `∃` text the `ArmGrow R P E B FUN g c r (fun c' => run)`: `conj`, `ask`, `arm`,
+# `nil`, `app` are not written.  It is the form for
+#   A TRAP WITH A RECURSIVE MODEL (`trap=dict(..)` with `cache`): `NAME.link_continuation` only, the call form with `c` and `P c` INSIDE
+#     (`∀ g c rs xs, fits .. → g.drop = false → P c → CALL g = some rs → x = enc .. → ∀ gul tr Q, (∀ c' asks, R c asks c' →
+#     P c' → Grow .. → Q (some (Tone.zero OUT(c')))) → Q (minkR ..)`), by the induction of the model.  The continuation
+#     and the induction hypotheses are boxed (`link_box`: no `simp` reads them); a recursive call is `link_continuation_rec`;
+#   A GATE (`opaque` over its trap, or a partial model that is opened in its hypothesis): `NAME.link_continuation` and `NAME.link`.
+# THE END OF A BRANCH is one step: `link_continuation_end` (the boxed continuation at an `ArmGrow` of the whole model) and `link_grow`,
+# which composes the branch ONCE along the binds of the model's text from the PIECES in the context: a callee in the
+# form left `R c a c1`, `P c1`, `Grow p g (E c1) (B a c1) (x, g1)` (`armGrow_bind` at that piece), a callee with a
+# plain link left its equation `callee args g = some (x, g1)` (`armGrow_const`), the rest is `rfl`.  More keys of `cache`:
+#   mono=[..]    the monotony of a front part that reads the environment (`∀ e e', Le e e' → SLe (p e) (p e')`; a term:
+#                the model's own theorem for a recursive call, `W.mono snd nm sup goal region` of the `RunLaws`);
+#   unfold='..'  a tactic run on the goal `ArmGrow .. (fun e => M e args) ..` before the composition (the equation that
+#                shows the binds of the branch where the induction did not unfold the model under `fun e =>`);
+#   laws='L'     the name of the `GrowLaws` (default `L`).
+# F9: A CALLEE OF THE FILE THAT HAS ITS `.link_continuation` IS USED WITH NO `kont` IN THE CALLER'S ENTRY (the binders of `rel` and
+# `binders` are passed by NAME: the caller has them under the same names).  A callee with a PLAIN link (an arm of the
+# door that keeps the cache: its frame is any noun) is used as in any arm of the door; a pure callee's fact is stated
+# at any cache.  The worked example: `s6/comp/$/copy-need-make-ops/$/^0/$@continuation` and its gate, at the end of this file.
+# `alts=[..]`: loop steps in the entry's own text (`{row:ARM}` = the formula of the row), for a library arm that takes
+# a gate and has no key yet (`biff_link`).
+
+'s6/movable/$': dict(imports=['proofs.Link.Support.Once']),      # the helpers of its induction, made once (tables Inter, Meet)
+'s8/safe-nomm/$': dict(imports=['proofs.Link.Support.Once']),       # the same (tables Safe, K16i); the entry (spec-15.txt) is merged over this one
+'s8/safe-fol-fol/$': dict(imports=['proofs.Link.Support.Once']),
+'s8/cole-match/$/^0/$/^0/$/^0/$': dict(imports=['proofs.Link.Support.OnceFolT']),   # `folT` (tables ColeMatch, ColeUpd); the entry (spec-05.txt) is merged over this one
+'s6/lay-join/$': dict(),
+'s6/lay-slot/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)'],
+                      pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)'],
+                      disch='first | omega | (apply hmp; omega)'),
+'s6/uni-need-ord/$': dict(model='uniOrd', extra=['consOrd', 'uniBoth'], again=True),
+'s6/lax-ord/$': dict(extra=['laxSh', 'laxSt', 'ordHed', 'ordTel', 'consOrd', 'layHed', 'layTel']),
+'s6/lay-edit/$': dict(partial=True, extra=['layHed', 'layTel'], hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+# in the pill the bell of a code-emitting arm KNOWS `mode.gen = %run` (`dropping` is folded to `|`): `hrun`
+'s6/comp/$/add-ops/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/emir/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/must/$': dict(door=True, recursive=False, inline=['re'], keeps=True),
+# arms of the door that do not read `gen`: stated on any context
+'s6/comp/$/flatten-need/$': dict(hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# the Hoon takes the need whole and asserts `%lax`, the model takes its fields
+'s6/comp/$/lax-whole/$': dict(model='laxWholeOps', recursive=False, binders='(src g r : Nat) (h t : Need)',
+                             sample='(C (A src) (needNoun (Need.lax g r h t)))', call='laxWholeOps src g r h t',
+                             extra=['needNoun', 'needNoun_wut', 'Tag.lax', 'Tag.both', 'Tag.this', 'Tag.none'],
+                             hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# `oo` is an arm with no gate, inlined in the nomm: its model is opened
+'s6/comp/$/emit/$': dict(door=True, recursive=False, inline=['oo'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/must-at/$': dict(door=True, recursive=False, inline=['re'], keeps=True, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# the first arm through CLAIMS (the first fact needs what `+add-ops` and `+must-at` return); `+lax-parts` is inlined
+'s6/comp/$/split-need/$': dict(door=True, recursive=False, cases='ned', inline=['re'], extra=['laxPartsOps'], keeps=True,
+                              hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# KIND (a), a recursive door arm: the trap of `+copy-need-make-ops` (`=/ l`, `=/ r`, `=| ops`, `|-`), which
+# recurses twice with `gen` threaded between the calls; `+lax-parts`, `+cons-need` and `re` are inlined
+'s6/comp/$/copy-need-make-ops/$/^0/$': dict(door=True, model='copyNeed', call='copyNeed l r ops', inline=['re'],
+                                           extra=['consNeed', 'laxParts_fold'], keeps=True,
+                                           trap=dict(of='s6/comp/$/copy-need-make-ops/$', res='[need (list pole)]',
+                                                     vars=[('ops', '(list pole)'), ('r', 'need'), ('l', 'need')],
+                                                     subj='C {fol} (C {ops} (C {r} (C {l} (C {row:s6/comp/$/copy-need-make-ops/$} (C sam {door})))))'),
+                                           hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/copy-need-make-ops/$': dict(door=True, recursive=False, opaque=True, model='copyNeed', call='copyNeed first second []',
+                                      hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# KIND (b), `gen` THROUGH `+roll`: `+sure-require-look` rolls a gate of its own over the looks; the gate
+# (`=.  gen  gen-init`, then a trap that walks the axis) is a bell, its trap another.  The trap's model
+# `lookPath` returns at axis 0 where the Nock does not: `h0`, supplied by the gate's `?<  =(0 axe)`.
+'s6/comp/$/sure-require-look/$/^0/$/^0/$': dict(
+    door=True, model='lookPath', call='lookPath ned axe lop', inline=['re'], extra=['consNeed', 'split3', 'wrapN'], keeps=True,
+    trap=dict(of='s6/comp/$/sure-require-look/$', name='look-path', res='[need (list pole)]',
+              vars=[('axe', '@'), ('ned', 'need'), ('lop', '(list pole)')],
+              subj='C {fol} (C {row:s6/comp/$/sure-require-look/$/^0/$} (C (C {axe} (C (C {ned} {lop}) {gen1})) (C {row:s6/comp/$/sure-require-look/$} (C sur {door}))))'),
+    pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)'],
+    disch='first | omega | (apply hmp; omega)',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h0 : axe ≠ 0)']),
+'s6/comp/$/sure-require-look/$/^0/$': dict(
+    door=True, model='lookStep', call='lookStep axe ned lop', keeps=True,
+    trap=dict(of='s6/comp/$/sure-require-look/$', name='look-step', res='[need (list pole)]', rec=False,
+              vars=[('axe', '@'), ('ned', 'need'), ('lop', '(list pole)')],
+              subj='C {fol} (C (C {axe} (C (C {ned} {lop}) {gen})) (C {row:s6/comp/$/sure-require-look/$} (C sur {door0})))'),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# A HAND-WRITTEN LIBRARY LINK USED THROUGH THE REGISTRY (`peg`): `+soft-rel`, an arm of the door
+# that does not read `gen` (stated on any context the bell's knowledge fits).  Its callee `+gep` (its entry
+# is in spec-34.txt) is called on the part at slot 31 of the context: its link is used there by `link_rw`;
+# `hl1`, `hl2` are what `+gep` asks of that part (131071 and 65535 under 31).
+'s6/comp/$/soft-rel/$': dict(partial=True, recursive=False, rename={'at': 'node'}, call='softRel node pre x', extra=['unitNoun_link_none', 'unitNoun_link_some'],
+                            disch='first | omega | (exact gep_pos (by assumption))',
+                            hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)', '(hl2 : slot? 1048575 ctx = some Pill.layer2)']),
+# ARMS THAT NEED LITTLE (every mold has an entry, and no callee or library arm stops the run)
+'s6/lax-out/$': dict(call='laxOut w ned', extra=['consOrd', 'uniBoth']),
+'s6/meet-sure/$': dict(extra=['meetEnd']),
+'s6/need-to-ordered/$': dict(model='needToOrd'),
+'s6/msg-need-ord/$': dict(model='msgOrd', extra=['msgOne', 'msgNone', 'msgCap', 'consOrd']),
+'s6/msg-need-ord-fix-aware/$': dict(model='msgFix', extra=['fixEnd', 'consOrd'], imports=['proofs.Link.Support.Once']),
+'s6/comp/$/need-has-none/$': dict(),
+'s6/comp/$/uses-up/$': dict(),
+'s6/comp/$/proxy/$': dict(door=True, recursive=False, inline=['re'], rename={'r': 'src'}, call='proxy src o', extra=['link_cond_fold'],
+                          hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/need-ord-alloc-regs/$': dict(door=True, inline=['re'], keeps=True),
+'s6/comp/$/insert-hop/$': dict(door=True, recursive=False, extra=['Tag.hop', 'Termin.toNoun', 'Jmp.toNoun'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# KIND (c), A LOOP THE MODEL WRITES WITH FUEL: the trap of `+inter2-collapse` (`|-  =/  new  (inter2-fix-round
+# fix less)  ?:  =(new fix)  new  $(fix new)`) against `fixLoop less k fix`, where that returns.  A trap
+# outside the door.  Its callee `+inter2-fix-round` (a trap through `+turn` and a `+roll`) has no link yet.
+'s6/inter2-collapse/$/^0/$': dict(
+    model='fixLoop', call='fixLoop less k fix', binders='(less : Cape) (k : Nat) (fix : I2)', partial=True,
+    trap=dict(of='s6/inter2-collapse/$', res='need-inter2', vars=[('less', 'cape'), ('fix', 'need-inter2')],
+              subj='C {fol} (C {fix} (C {row:s6/inter2-collapse/$} (C (C intr {less}) {ctx})))'),
+    assume=['(h_fix_round : ∀ (prev : I2) (less : Cape) (gul : Noun) (tr : Trace), '
+            'minkR lib gul tr (C {row:s6/inter2-fix-round/$} (C (C prev.toNoun less.toNoun) ctx)) {row:s6/inter2-fix-round/$} '
+            '= some (Tone.zero (fixRound less prev NeedOrd.none).toNoun))']),
+'s6/comp/$/sure-require-look/$': dict(
+    door=True, recursive=False, open='rw [sureRequireLook_eq]',
+    roll=dict(gate='s6/comp/$/sure-require-look/$/^0/$', item='axe', acc=['ned', 'lop']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# THE MOLD `sock`: two arms that need only it.
+# `+cell-sure`, `+hed-need-ord`, `+tel-need-ord` are inlined in the nomm: their models are opened.
+'s6/sure-at/$': dict(partial=True, extra=['cellSure', 'ordHed', 'ordTel', 'So.hed', 'So.tel', 'Sock.dunno'],
+                    # the Hoon's `?-  (cap axe)` tests `%2` only: the other case is 3
+                    pre=['have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+                    disch='first | omega | assumption',
+                    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+'s6/need-soft/$': dict(partial=True, extra=['cellSure', 'ordHed', 'ordTel', 'So.hed', 'So.tel', 'Sock.dunno', 'orB'],
+                      hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+# A TRAP OUTSIDE THE DOOR WITH A TOTAL MODEL, AND ITS GATE: `+need-ord-regs` (`=|  acc=@ud`, `|-`).  The model
+# `ordRegs max n acc` is the trap.  THE TRAP'S ENTRY IS DERIVED from the Hoon (`secondfact.py --trap ARM` prints it):
+# only the model's call is said here.  THE GATE HAS NO ENTRY: it is the trap at `acc = 0` (derived: `opaque`, its
+# script only runs to the call).  Both bells KNOW `max = 6` (the one caller passes `split-max`): `fix`.
+'s6/need-ord-regs/$/^0/$': dict(model='ordRegs', call='ordRegs 6 n acc', trap=dict(fix={'max': '6'}),
+                               hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+# THE GATE KEY: `fold=dict(thm=, gate=, item=, acc=)`, the theorem's NAME as data (a row of FOLDS in
+# secondfact.py: `roll_link`, the `rep` theorems of proofs/Link/Library/Rep.lean).  The gate is a bell of its own with a `trap`
+# entry, `rec=False`; a PURE gate (no `gen`) is stated on any context `{ctx}`, also inside an arm of the door (its
+# context is then the door's core, with the state in it).  The model's fold is restated as `foldlM` of the gate's
+# model, named in proofs/Link/Support/ModelAux.lean (`X_eq`, a line of `inline` or `open`).
+# `+split-sure`: `%+  roll  (looks lok.sur)` over a pure gate, then `+split-need`.
+'s6/comp/$/split-sure/$/^0/$': dict(
+    model='splitStep', call='splitStep axe lok_h lok_t', partial=True,
+    trap=dict(of='s6/comp/$/split-sure/$', name='step', rec=False, res='[(set @) (set @)]',
+              vars=[('axe', '@'), ('lok_h', '(set @)'), ('lok_t', '(set @)')],
+              subj='C {fol} (C (C {axe} (C {lok_h} {lok_t})) (C {row:s6/comp/$/split-sure/$} (C sam {ctx})))'),
+    pre=['have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2'],
+    disch='first | omega | assumption',
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+'s6/comp/$/split-sure/$': dict(
+    door=True, recursive=False, inline=['splitLok_eq'],
+    fold=dict(thm='roll_link', gate='s6/comp/$/split-sure/$/^0/$', item='axe', acc=['lok_h', 'lok_t']),
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+
+# THE FINAL-CACHE FORM IN THE `∃` TEXT (`ArmGrow`, proofs/Link/Compile/Grow.lean), the worked example (the form: the
+# key `cache` at the head of this file).  `+callee-need` (Hoon 4574) with no hot jet (`jets-hot` is `~`: `hjh`), the
+# model a function of an ENVIRONMENT `e : ε` through `need e` (what `+callee-compiled` returns:
+# `calleeNeedX` is `calleeNeedG` at `need := calleeCompiledX`, proofs/Link/Support/CacheForm.lean).  The theorem's hypothesis is
+# the model at the DRIVING environment `e0`; the conjunct `conj` is the `Grow` at the environment of the end cache;
+# `ask` closes it at the end of a branch: from the callee's conjunct `hA'` where the run called `+callee-compiled`
+# (the branch condition is in the context), else by the law `none` (the model does not read the environment there).
+# The link of `+callee-compiled` is a hypothesis in the `ArmGrow` text (`hcc`; `link_continuation` takes either text).
+# The tables in the payload of the door `[gate-battery [scc long-ska jets-hot map-local top b] outer]`.
+'s6/comp/$/callee-need/$': dict(
+    door=True, model='calleeNeedG', recursive=False, partial=True, imports=['proofs.Link.Support.CacheForm'],
+    binders='(callm : FinMap Bell Noun) (scc : FinMap Bell Unit) (ml : FinMap Bell (Straight Raw.RawStGenCheck.TM)) (top : FinMap Bell NeedOrd) (b_callee : Bell)',
+    sample='b_callee.toNoun', call='calleeNeedG scc ml top (need e0) b_callee',
+    cache=dict(state=False,
+               rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
+                    '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)'],
+               nil='L.nil', app='L.app',
+               binders=['(need : ε → Bell → Option NeedOrd)', '(e0 : ε)'],
+               conj='Grow (readM fun e => calleeNeedG scc ml top (need e) b_callee) g (E {c}) (B {asks} {c}) (r, g)',
+               ask="first | (simp [calleeNeedG, *]; done) | (refine ⟨?_, fun e2 h2 => absurd h2 (L.none _ _)⟩; simp [readM, calleeNeedG, *]; done) | fail",
+               arm="ArmGrow R P E B (readM fun e => calleeNeedG scc ml top (need e) b_callee) g c (r, g) (fun c' => {run})",
+               kont=['hcc']),
+    extra=['getByB_link', 'gutByB_link', 'hasInB_link', 'getByN_link', 'unitNoun_link_none', 'unitNoun_link_some', 'gutNone_noun', 'bind_hot_empty'],
+    pre=['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh'],
+    alts=['((simp only [{row:s15/biff/$}]); link_rw (biff_link lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd))) (first | rfl | assumption | (intro x hx gul tr; exact getByN_link lib _ _ _ gul tr)))'],
+    assume=["(hcc : ∀ (c1 : CacheX) (nd : NeedOrd), P c1 → need e0 b_callee = some nd → ArmGrow R P E B (readM fun e => need e b_callee) g c1 (nd, g) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-compiled/$} (C b_callee.toNoun (C bat (C (genNoun g (C (Frame.cacheNoun c1) fr')) pay)))) {row:s6/comp/$/callee-compiled/$} = some (Tone.zero (C nd.toNoun (genNoun g (C (Frame.cacheNoun c') fr'))))))"],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)',
+          '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))', '(hjh : slot? 54 pay = some (A 0))',
+          '(hscc : slot? 12 pay = some (FinMap.setNoun scc))', '(hml : slot? 110 pay = some (FinMap.toNoun Straight.toNoun ml))',
+          '(htop : slot? 222 pay = some (FinMap.toNoun NeedOrd.toNoun top))']),
+
+# ONE BELL, TWO MODELS (key `row`): `+laze-ent-if` has the formula of `+ent-if` (the test
+# `+sure-empty` reads a need and a need-ordered alike), so the dump has one bell for both; the statement at the
+# molds of the shape walk, on the row of `+ent-if` (the entry of that arm is the pattern of this one)
+'s6/comp/$/laze-ent-if/$': dict(row='s6/comp/$/ent-if/$', model='lazeEntIf', recursive=False,
+    extra=['lazeEntIf', 'sureEmptyO', 'lazeEntNoun_mk', 'sureONoun_mk', 'listNoun'],
+    open='obtain ⟨ned, lok⟩ := sur; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> (try simp only [lazeEntIf, sureEmptyO, hs, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_false, Bool.and_true, reduceCtorEq, ↓reduceIte, Bool.false_eq_true]) <;> intros'),
+
+# THE MOLD GATES AT THEIR BUNT (key `bunt`).  The bell `sN/MOLD/$` of each of these
+# knows its sample (every call is a bunt: `*mold`, `=|  v=mold`, the sample of a gate), the callees are the gates
+# of the part molds at their bunts and the `list` mold on `~` (a bell of no arm name: `ARM+` in the table)
+'s7/need/$': dict(bunt='needNoun Need.none', lit='C (A 1701736302) (A 0)'),
+'s7/termin/$': dict(bunt='C (A 7171938) (A 0)'),
+'s7/jmp/$': dict(bunt='C (A 0) (A 0)'),
+'s7/lazy-way/$': dict(bunt='A 0'),
+'s6/laze-way/$': dict(bunt='A 0'),
+'s7/blob/$': dict(bunt='C (A 0) (C (A 0) (C (A 7171938) (A 0)))'),
+# the gate of `(set item)` on `~`, then the molds over it.  The name `s15/set/$/^0/$` has five
+# bells: firstfact.py names them `s15/set/$/^0/$#1` to `#5`
+'s15/set/$/^0/$': dict(bunt='A 0'),
+'s7/sure/$': dict(bunt='sureNoun (Sure.bunt : Sure S)', lit='C (C (A 1701736302) (A 0)) (A 0)', imports=['proofs.Link.Molds.Lazy']),
+'s7/lazy-ent/$': dict(bunt='C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0)))'),
+'s7/need-lazy/$': dict(bunt='C (C (C (A 1701736302) (A 0)) (A 0)) (A 0)'),
+
+# THE DOOR ON `GenSf` (proofs/Link/Support/SfForm.lean, `sfy` of secondfact.py): arms of `+comp` whose model is in `CMS`.
+# No key says so: the model's type does.  `hl2` is the layer of `+by` for the library link of `+del:by`
+'s6/comp/$/soft-end/$': dict(hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# second statements on the rows of `+soft-name`, `+soft-make` (spec-24.txt states them outside the door
+# form, with the binders and the product spelled): the same arms by the form
+'s6/comp/$/soft-name/$@door-form': dict(row='s6/comp/$/soft-name/$', door=True, model='softName', recursive=False, inline=['oo'], keeps=True,
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+'s6/comp/$/soft-make/$@door-form': dict(row='s6/comp/$/soft-make/$', door=True, model='softMake', partial=True, recursive=False, inline=['crashS'],
+    skip=['s6/comp/$/soft-name/$', 's6/comp/$/soft-make/$'], extra=['Lazy.sureEmpty', 'lazyEntNoun_mk', 'sureNoun_eq', 'needNoun', 'listNoun'],
+    open='intro r he gul tr; obtain ⟨po, pn, pp⟩ := p; obtain ⟨ned, lok⟩ := sur; rcases softMake_cases he with ⟨h0, rfl⟩ | ⟨h0, n, q, l, sf2, hrel, hq, hnm, rfl⟩ <;> clear he <;> (try (by_cases hn : n = 0 <;> simp only [hn, ↓reduceIte] at hnm hrel)) <;> rcases ls_tests lok with ⟨hs, hln⟩ | ⟨hs, hln⟩ | ⟨hs, x1, l1, r1, hln, hx⟩ | ⟨hs, l1, r1, hln, hx⟩ | ⟨hs, r1, hln, hx⟩ <;> cases ned <;> simp [Lazy.sureEmpty, hs] at h0',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hsz : s ≠ 0)']),
+# THE TRAP OF `+run` AT `mono` `|`.  It is an arm of the table `RunTrap` (tables-heavy.txt).
+# The bell `s6/comp/$/run/$/^0/$` is the `$` of the `|^` core inside the gate of `+run` (Hoon 3894): its subject is
+# `[[simple-next $] gate-battery [mono nomm goal region sup] door]`, and `$(nomm .., goal ..)` edits the gate's sample, so
+# the variables of the trap are the faces of that sample.  ONE bell for both values of `mono` (it knows nothing of the
+# sample); this statement is at `mono` `|` (`fix`), the model `runLCS2` on `GenSf` (the state
+# by its three binders: `sf3y` of secondfact.py).  The parts of the statement:
+#   `R P E B` binders with `L : GrowLaws`, `W : RunLaws Le P E env e0`; the model's hypothesis at `e0`, the conjunct
+#   `Grow (fun e => runLCS2 (env e) snd sup nomm goal region) ..`; one cache binder `c` inside the induction;
+#   the leaf `hcn` (the link of `+callee-need` at a callee whose need the model read at `e0`, at any cache with `P`);
+#     (on a `GenSf` state in its three parts with the frame `softFrame soft1 sofp1 cache sofs`; on `Gen` with any frame
+#     noun it would be a stronger premise, which the leaf does not give)
+#   the ties at `e0` to the typed tables in the slots of `pay`: `cod : CodeTab` (`code.long-ska`, slot 52: `pure`, `cod`,
+#   `konst`, `snd`), `callm` (`call.cole.jets.long-ska`, slot 6846: `ring`), no hot jet (`hjh`, slot 54);
+#   `hsur` (the sure need behind the read of the need) and `hsof` (the test `sof` is `SkaModel.RunSpec.Drv.sofTestS`) in the words;
+#   `hsnd` / `hsup`: `SndD cod.nomm 3` of the nomm and of `sup`, from which the callee of
+#   every `%2` has code (the `got` of Hoon 3983 returns) and `+sound` returns (`soundFar_some` after `SndD.sub`).
+# Each tie is a named hypothesis whose text can be swapped without touching the rest.
+'s6/comp/$/run/$/^0/$': dict(door=True, model='runLCS2', call='runLCS2 (Map := TreapMap Hoon.mugF) (env e0) snd sup nomm goal region',
+    imports=['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef', 'proofs.Link.Support.GrowFormSoft', 'proofs.Sound.Run.RunKeepsDrop'],
+    # `cases`: the trap from its per-constructor statements `..$@TAG` below (TAG, the fields, the fields that are nomms)
+    # the statements `..$@nary-<TAG>` derived from the generic cases (fourth field: the constructor); all
+    # fourteen constructors are listed: `n2` is the join
+    # `@nary-n2` of `spec-01.txt` (written by `proofs/generated/tools/linkgen/spec-call-nary.py`)
+    cases=[('nary-cons', 'p q', 'p q', 'cons'), ('nary-n0', 'ax', '', 'n0'), ('nary-n1', 'k', '', 'n1'), ('nary-n2', 'p q info', 'p q', 'n2'), ('nary-n3', 'p', 'p', 'n3'), ('nary-n4', 'p', 'p', 'n4'), ('nary-n5', 'p q', 'p q', 'n5'), ('nary-n6', 'p q r', 'p q r', 'n6'), ('nary-n7', 'p q', 'p q', 'n7'),
+           ('nary-n10', 'a v q', 'v q', 'n10'), ('nary-hint-static', 'tag q body', 'q', 'n11s'), ('nary-hint-dynamic', 'tag h q body', 'h q', 'n11d'), ('nary-n12', 'p q', 'p q', 'n12'),
+           ('nary-mean', 'p b q body k', 'p q', 'mean')],
+    # `disch`: the premise `hsup` of an induction hypothesis at `sup := some p` (the case `%7`)
+    disch='(intro s hs; cases hs; assumption)', fits_door_tactic='prove_fits_door_soft', hkfit=True,
+    trap=dict(of='s6/comp/$/run/$', name='trap', res='next',
+              vars=[('mono', '?'), ('nomm', 'nomm'), ('goal', 'goal'), ('region', '(list @uxid)'), ('sup', '(unit nomm)')],
+              fix={'mono': 'false'},
+              subj='C (C {row:s6/comp/$/run/$/^0/simple-next} {fol}) (C {row:s6/comp/$/run/$} (C (C {mono} (C {nomm} (C {goal} (C {region} {sup})))) {door}))'),
+    cache=dict(grow='(fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd sup nomm goal region)',
+               rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
+                    '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)'],
+               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLaws Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
+                        '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
+                        '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
+                        # `hcr` (for the ring of the direct call of `%2`, `%jmf` / `%caf`:
+                        # the model writes `ringOfNoun u`, the Nock copies the noun): `ColeRing callm` of
+                        # proofs/Link/State/ColeRing.lean unfolded (that file is not under the chain).  On the trap, the gate
+                        # and by inheritance every `@nary-..`; the generic `..$@both` does not have it.  Bound name `bc`: see `bm`
+                        '(hcr : ∀ (bc : Bell) (u : Noun), Ana.Treap.get callm bc = some u → (ringOfNoun u).toNoun = u)',
+                        '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
+                        '(hsnd_eq : snd = sndOf cod.nomm)',
+                        '(hsur : ∀ (c1 : CacheX) (b : Bell) (nd : NeedOrd), P c1 → (env (E c1)).need b = some nd → (env e0).need b = some nd → calleeSureX c1 b = (env e0).sure b)',
+                        '(hsof : ∀ e m p q b nd, (env e).sof m p q b nd = SkaModel.RunSpec.Drv.sofTestS snd (env e).cod (env e).sure m p q b nd)',
+                        '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
+                        '(hsup : ∀ s, sup = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)',
+                        '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)'],
+               mono=['W.mono _ _ _ _ _', 'W.monoNeed _'], growtac='link_grow_soft',
+               kont=['hcn']),
+    assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))"],
+    # `hlib` (needed at `%mean`): the library core in the door's
+    # payload, a slot fact like `hl2`, `hl1` (the link of `+mean-konst` asks it at 1023 of the door's core).  Only the
+    # entries of `%mean` read it: the generic base `..$@both` (spec-38.txt) states its own `hyps` without it
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))',
+          '(hlib : slot? 255 pay = some Pill.lib)']),
+# THE GATE OF `+run` AT `mono` `|`: `opaque` over the trap above, in the growing form; its `.link` is the text
+# of the growing form: the door's gen is `genSfNoun g (Frame.cacheNoun c) sofs`, the sample
+# `[mono=| nomm goal region sup]` (Hoon 3893), the product `[next gen]` with `nextNoun`.  Binders, ties and the leaf
+# `hcn` are the trap's, text for text.
+'s6/comp/$/run/$': dict(door=True, recursive=False, opaque=True, partial=True, model='runLCS2',
+    # THE GATE IS STATED AT `[%done ~] ~ ~`: every caller of
+    # `+run` passes that goal, region and `sup` (Hoon 3439, 3531, 3551), so the gate's bell knows the three as a
+    # constant, and a statement over variables is refused by the kernel at the gate's own first step (`fits_lit`).
+    # The trap's bell is general.  `hsup` is kept in the binders at `sup := none` (it holds of nothing)
+    call='runLCS2 (Map := TreapMap Hoon.mugF) (env e0) snd (Option.none : Option Nomm) nomm (CGoalL.done : CGoalL S) ([] : List Nat)',
+    binders='(nomm : Nomm)',
+    sample='(C (flag false) (C nomm.toNoun (C (goalNoun (CGoalL.done : CGoalL S)) (C (listNoun A ([] : List Nat)) (unitNoun Nomm.toNoun (Option.none : Option Nomm))))))',
+    imports=['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef'],
+    cache=dict(grow='(fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd (Option.none : Option Nomm) nomm (CGoalL.done : CGoalL S) ([] : List Nat))',
+               rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
+                    '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)'],
+               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLaws Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
+                        '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
+                        '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
+                        # `hcr` (for the ring of the direct call of `%2`, `%jmf` / `%caf`:
+                        # the model writes `ringOfNoun u`, the Nock copies the noun): `ColeRing callm` of
+                        # proofs/Link/State/ColeRing.lean unfolded (that file is not under the chain).  On the trap, the gate
+                        # and by inheritance every `@nary-..`; the generic `..$@both` does not have it.  Bound name `bc`: see `bm`
+                        '(hcr : ∀ (bc : Bell) (u : Noun), Ana.Treap.get callm bc = some u → (ringOfNoun u).toNoun = u)',
+                        '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
+                        '(hsnd_eq : snd = sndOf cod.nomm)',
+                        '(hsur : ∀ (c1 : CacheX) (b : Bell) (nd : NeedOrd), P c1 → (env (E c1)).need b = some nd → (env e0).need b = some nd → calleeSureX c1 b = (env e0).sure b)',
+                        '(hsof : ∀ e m p q b nd, (env e).sof m p q b nd = SkaModel.RunSpec.Drv.sofTestS snd (env e).cod (env e).sure m p q b nd)',
+                        '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
+                        '(hsup : ∀ s, (Option.none : Option Nomm) = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)',
+                        '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)'],
+               mono=['W.mono _ _ _ _ _', 'W.monoNeed _'], growtac='link_grow_soft',
+               kont=['hcn']),
+    # the trap is called BY NAME at the constants: the script has
+    # normalized the sample before the call and the unifier cannot read `goalNoun ?goal` out of `[%done ~]`; `snd` is
+    # substituted away by `hsnd_eq` before the loop (`_`, `rfl`); `hsup` at `none` is `∀ s, False → ..` in the context
+    kontargs={'s6/comp/$/run/$/^0/$': dict(goal='(CGoalL.done : CGoalL S)', region='([] : List Nat)', sup='(Option.none : Option Nomm)',
+                                           snd='_', hsnd_eq='rfl', hsup='(fun _ hs_ => by cases hs_)')},
+    assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))"],
+    # `hlib` (needed at `%mean`): the library core in the door's
+    # payload, a slot fact like `hl2`, `hl1` (the link of `+mean-konst` asks it at 1023 of the door's core).  Only the
+    # entries of `%mean` read it: the generic base `..$@both` (spec-38.txt) states its own `hyps` without it
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))',
+          '(hlib : slot? 255 pay = some Pill.lib)']),
+# THE TRAP OF `+run` ONE CONSTRUCTOR OF THE NOMM AT A TIME (the trap as ONE theorem over the 24 cases of
+# `fun_induction runLCS2` spends its heartbeats before the first round ends: 86 callee facts in each case).  Each
+# case is a second statement `TRAP@TAG` of the trap's row: `like` the trap, `at` the constructor, its induction
+# hypotheses `ih_X` (the trap's statement at the part X, any goal / region / sup), only the callees it reads (`use`).
+# THE CASES OF THE TRAP OF `+run` IN THE GENERIC FORM (the base entries `..$@both` and `..$@mono` are in spec-38.txt,
+# with the patterns `..$@both-n7`, `..$@nary-n7`).  This file has three of them; the others are in the files spec-cas*.txt, spec-27.txt and spec-38.txt.
+# `%11` static (Hoon 4267 to 4279; `mono` is not read).  The test `?=(hint-static p.nomm)` is settled before the run:
+# three branches (`%bout`, `%xray`, another tag), the tag a literal in the first two (the Nock compares it with the two
+# constants), both orientations of the two inequalities in the third; `hs` is the value of the model's test, for the
+# model's hypothesis (`open`) and for the model in the goal (`cache.unfold`).  `subst hsnd_eq`: the link of `+past-if`
+# is stated at `sndOf code.nomm`; its premise `h_snd` is `hpi` (from `hsnd` of the part by `soundFar_some`), closed by
+# the entry's own `disch`.
+'s6/comp/$/run/$/^0/$@both-hint-static': dict(like='s6/comp/$/run/$/^0/$@both', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n11s tag q body)'),
+    call='Formalization.SkaModel.Total.stepS (env e0) snd (RR e0) sup nomm goal region',
+    binders='(mono : Bool) (tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False),
+    cache=dict(grow='(fun e => Formalization.SkaModel.Total.stepS (env e) snd (RR e) sup nomm goal region)', growtac='link_grow_past',
+               unfold='unfold Formalization.SkaModel.Total.stepS; (try simp (config := { decide := true }) only [hs, Bool.not_true, Bool.not_false, ↓reduceIte])'),
+    ih=dict(vars=['q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']),
+    disch='(first | (intro s hs; cases hs; assumption) | (intro _; exact hpi _))',
+    # the cures (proofs/Link/Run/RunTrapHintsCons.lean), as `@both-hint-dynamic` of spec-27.txt has them
+    extra=['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Tag.hse', 'Tag.hsp'],
+    imports=['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef', 'proofs.Link.Support.GrowFormSoft', 'proofs.Sound.Run.RunKeepsDrop', 'proofs.Total.RetRun', 'proofs.Link.Run.RunTrapBothMono', 'proofs.Link.Run.RunTrapHintsCons'],
+    alts=['link_drop_fix', '(link_open_state; (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix))'],
+    use=['s6/comp/$/emit/$', 's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/past-if/$', 's6/comp/$/lazy-bound/$'],
+    open="haveI := hRRd; subst hsnd_eq; have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); have hpi : ∀ ned, (soundFar cod.nomm 3 q ned).isSome = true := fun ned => (by obtain ⟨r, hr⟩ := Formalization.SkaModel.Total.soundFar_some 3 q hsnd_q ned; simp [hr]); rcases (by omega : (tag = 1953853282 ∨ tag = 2036429432) ∨ (¬ (tag = 1953853282) ∧ ¬ (1953853282 = tag) ∧ ¬ (tag = 2036429432) ∧ ¬ (2036429432 = tag))) with (hb | hb) | ⟨hb, hb', hx, hx'⟩ <;> (first | (have hs : hintStatic tag = true := (by rw [hb]; decide)) | (have hs : hintStatic tag = false := (by simp [hintStatic, HintTag.bout, HintTag.xray, hb, hx]))) <;> (try simp (config := { decide := true }) only [hs, Bool.not_true, Bool.not_false, ↓reduceIte] at he) <;> (try subst hb)"),
+# the statement at `|` (the trap's, at the constructor), from the generic case at `RR := fun e => runLCS2 (env e) snd`
+'s6/comp/$/run/$/^0/$@nary-hint-static': dict(like='s6/comp/$/run/$/^0/$', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n11s tag q body)'),
+    binders='(tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), use=[],
+    ih=dict(vars=['q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']), script=[
+    'intro gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q hk',
+    'rw [Formalization.SkaModel.Total.runLCS2_step] at he',
+    "exact «s6/comp/$/run/$/^0@both-hint-static».link_continuation lib false tag q body goal region sup hl2 hl1 hjh R P E B L env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hsup hmk ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' hG.stepS2)"]),
+# `%2`, THE INDIRECT CALL (`info = ~`, Hoon 3957 to 3981; `mono` is not read): generic.  The counterpart of `%12` (the entry
+# `@both-n12` of spec-27.txt): `+simple-next`, `+kerf`, two `+re`, `+emit` of the `%nok`, `$` at the formula, `+past`, `$` at the subject, `+copy`
+'s6/comp/$/run/$/^0/$@both-call-indirect': dict(like='s6/comp/$/run/$/^0/$@both', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q Option.none)'),
+    call='Formalization.SkaModel.Total.stepS (env e0) snd (RR e0) sup nomm goal region',
+    binders='(mono : Bool) (p : Nomm) (q : Nomm) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False),
+    cache=dict(grow='(fun e => Formalization.SkaModel.Total.stepS (env e) snd (RR e) sup nomm goal region)', growtac='link_grow_past',
+               unfold='unfold Formalization.SkaModel.Total.stepS; simp only [callLS]'),
+    ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']), inline=['re'], extra=['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Lazy.ofSure', 'lazyReg', 'Sure.bunt', 'Tag.nok'],
+    imports=['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef', 'proofs.Link.Support.GrowFormSoft', 'proofs.Sound.Run.RunKeepsDrop', 'proofs.Total.RetRun', 'proofs.Link.Run.RunTrapBothMono', 'proofs.Link.Run.RunTrapHintsCons'],
+    alts=['link_drop_fix', '(link_open_state; (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix))'],
+    use=['s6/comp/$/emit/$', 's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$', 's6/comp/$/past/$', 's6/comp/$/copy/$'],
+    open="haveI := hRRd; have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_p : ∀ b ∈ Formalization.Link.meanB p, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); simp only [callLS] at he; (try simp only [hcod] at he)"),
+'s6/comp/$/run/$/^0/$@nary-call-indirect': dict(like='s6/comp/$/run/$/^0/$', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q Option.none)'),
+    binders='(p : Nomm) (q : Nomm) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), use=[],
+    ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']), script=[
+    'intro gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q hk',
+    'rw [Formalization.SkaModel.Total.runLCS2_step] at he',
+    "exact «s6/comp/$/run/$/^0@both-call-indirect».link_continuation lib false p q goal region sup hl2 hl1 hjh R P E B L env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hsup hmk ih_p ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' hG.stepS2)"]),
+# `%2`, THE DIRECT CALL OF A PURE ARM WHOSE PRODUCT IS NOT USED (Hoon 3982 to 3992; the test is made before any read of
+# `mono`): generic.  Premises (key `assume`): the goal is `%next` (`hg`), the callee is pure in the table of codes (`hpc`: so
+# it has an entry there, and `+got:by` returns: `gotCode_link`), the goal's lazy need asks nothing (`hne`).  The model reads
+# `(env e).pure b` at every environment of the conclusion: `armGrow_envM` puts the fields of `e0` there (`cache.unfold`).
+# The test `(safe-fol-fol q.nomm)` is settled before the run (`hsf`, both values)
+'s6/comp/$/run/$/^0/$@both-call-pure': dict(like='s6/comp/$/run/$/^0/$@both', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q (some (b, key)))'),
+    call='Formalization.SkaModel.Total.stepS (env e0) snd (RR e0) sup nomm goal region',
+    binders='(mono : Bool) (p : Nomm) (q : Nomm) (b : Bell) (key : Option Noun) (laz : Lazy S) (th : Jmp) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False),
+    assume=['(hg : goal = CGoalL.next laz th)', '(hpc : (cod.pure b).getD false = true)', '(hne : Lazy.noneEquivalentL laz = true)'],
+    cache=dict(grow='(fun e => Formalization.SkaModel.Total.stepS (env e) snd (RR e) sup nomm goal region)', growtac='link_grow_past',
+               unfold='refine Formalization.Link.armGrow_envM L W hP (fun en e => Formalization.SkaModel.Total.stepS en _ (RR e) _ _ _ _) ?_; dsimp only; unfold Formalization.SkaModel.Total.stepS; simp only [callLS, (show (env e0).pure b = true from by rw [hpure]; exact hpc), hne, hsf, hcod, Bool.and_self, Bool.false_eq_true, ↓reduceIte, pure_bind]'),
+    ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']), extra=['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Lazy.ofSure', 'lazyReg', 'Sure.bunt', 'codeEntNoun_mk', 'hne', 'hsf'],
+    imports=['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef', 'proofs.Link.Support.GrowFormSoft', 'proofs.Sound.Run.RunKeepsDrop', 'proofs.Total.RetRun', 'proofs.Link.Run.RunTrapBothMono', 'proofs.Link.Run.RunTrapHintsCons'],
+    alts=['(link_rw (gotCode_link lib) (first | assumption | (simp [nock_exec, *]; done)))', 'link_drop_fix', '(link_open_state; (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix))'],
+    use=['s6/none-equivalent/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$', 's6/comp/$/copy/$'],
+    open="haveI := hRRd; have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_p : ∀ b ∈ Formalization.Link.meanB p, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); subst hg; have hp0 : (env e0).pure b = true := (by rw [hpure]; exact hpc); obtain ⟨⟨en, ep, et⟩, hgb⟩ : ∃ e, Ana.Treap.get cod b = some e := (by cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.pure, hx] at hpc | some e => exact ⟨e, rfl⟩); have hep : ep = true := (by simpa [CodeTab.pure, hgb] using hpc); subst hep; cases hsf : safeFolFol q <;> simp only [callLS, hp0, hne, hsf, Bool.and_self, Bool.false_eq_true, ↓reduceIte] at he <;> (try simp only [hcod] at he)"),
+'s6/comp/$/run/$/^0/$@nary-call-pure': dict(like='s6/comp/$/run/$/^0/$', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q (some (b, key)))'),
+    binders='(p : Nomm) (q : Nomm) (b : Bell) (key : Option Noun) (laz : Lazy S) (th : Jmp) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), use=[],
+    assume=['(hg : goal = CGoalL.next laz th)', '(hpc : (cod.pure b).getD false = true)', '(hne : Lazy.noneEquivalentL laz = true)'],
+    ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk']), script=[
+    'intro gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q hk',
+    'rw [Formalization.SkaModel.Total.runLCS2_step] at he',
+    "exact «s6/comp/$/run/$/^0@both-call-pure».link_continuation lib false p q b key laz th goal region sup hl2 hl1 hjh R P E B L env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hsup hmk hg hpc hne ih_p ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' hG.stepS2)"]),

@@ -1,9 +1,0 @@
-# The generators of tools/gen and the Lean files they write (tools/gen/manifest.py runs it;
-# tools/pillarms/regen.sh runs it last).  Columns: generator, command (from formalization/;
-# `$OUT` a fresh scratch directory, `> FILE` the standard output into FILE), files the command
-# writes itself, splices `SRC=>TARGET` (SRC a file of $OUT or `-` the standard output; its
-# text replaces the lines between `-- BEGIN gen NAME` and `-- END gen NAME` of TARGET, NAME
-# `GEN:SRC` without the extension, or GEN for the standard output).
-loopcut	python3 tools/gen/loopcut.py lemmas/Compiler/PokeLinkLoopCut.lean	lemmas/Compiler/PokeLinkLoopCut.lean	
-rfcut	python3 tools/gen/rfcut.py		-=>lemmas/Compiler/RegisterFastCut.lean
-sprestcut	python3 tools/gen/sprestcut.py lemmas/Compiler/PokeLinkRestCut.lean	lemmas/Compiler/PokeLinkRestCut.lean	

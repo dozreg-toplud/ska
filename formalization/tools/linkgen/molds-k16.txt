@@ -1,6 +1,0 @@
-# Helper k16's molds (format: the head of molds.txt).
-# `cachex`: no Hoon mold, the key of a trap variable that is a `comp-cache`, typed `CacheX` (lemmas/Link/Drv/Callee.lean).
-# The entry `comp-cache` of molds-st.txt writes `TM`, which the generated file does not resolve (an auto-bound
-# variable `TM : Type → Type`, then a type mismatch against `CacheX`).
-'cachex': dict(type='CacheX', enc='(SkaModel.Frame.cacheNoun {})', simp=['cacheNoun_mk', 'cacheNoun_wut'],
-     imports=['lemmas.Link.State.Molds', 'lemmas.Link.Drv.Callee']),
