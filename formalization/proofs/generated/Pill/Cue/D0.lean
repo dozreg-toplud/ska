@@ -17,7 +17,7 @@ namespace Cue
 
 open Nock CueRel
 
-theorem d0 : Dec pill KV 0 s0 6434936 0 23598 := by cue_dec
+theorem d0 : Dec pill KV 0 s0 6435359 0 23600 := by cue_dec
 
 end Cue
 end Pill

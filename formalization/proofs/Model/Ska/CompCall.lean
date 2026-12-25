@@ -69,7 +69,7 @@ structure CallEnv where
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- **`b-ned`** (lines 4086 to 4090): `this` on a cell memo key (persistent memoization: the
+/-- **`b-ned`** (lines 4087 to 4091): `this` on a cell memo key (persistent memoization: the
 subject whole), else `+callee-need`. -/
 def memoNeed (key : Option Noun) (need : Option NeedOrd) : Option NeedOrd :=
   match key with
@@ -88,7 +88,7 @@ def callOp (b : Bell) (key : Option Noun) (pes : Option Nat) (subV : List Nat) (
   | Option.none, Option.none => Pole.cal b subV pro
   | Option.none, some s => Pole.csl b s pro
 
-/-- **The call block of a direct call with `mono` `|`** (lines 4090 to 4102, no ring): a tail
+/-- **The call block of a direct call with `mono` `|`** (lines 4091 to 4103, no ring): a tail
 `%jmp` under `%done` with no memo key, else `callOp` into the block of `+kerf` (a memo call is
 never a tail call). -/
 def callBlockL (b : Bell) (key : Option Noun) (subV : List Nat) (goal : CGoalL S) : CM Map Nat :=
@@ -100,7 +100,7 @@ def callBlockL (b : Bell) (key : Option Noun) (subV : List Nat) (goal : CGoalL S
       emit ⟨[], [callOp b key Option.none subV pro], Termin.hop (jmp0 out)⟩
 
 /-- **The direct call past `b-ned`** with `mono` `|`: the registers of `b-ned`, the call block,
-then the formula, `+past`, the subject and `+copy` (lines 4061 to 4106). -/
+then the formula, `+past`, the subject and `+copy` (lines 4062 to 4107). -/
 def callPathL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm) (b : Bell)
     (key : Option Noun) (bNed : NeedOrd) (goal : CGoalL S) (region : List Nat) : CM Map (NextL S) := do
   let subNed ← needOrdAllocRegs bNed

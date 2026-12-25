@@ -3,7 +3,7 @@ import proofs.Sound.Run.RunOpsNext
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # (RUN) at `[%12 p q]` (Hoon lines 4431 to 4443), at every scry gate
+/-! # (RUN) at `[%12 p q]` (Hoon lines 4432 to 4444), at every scry gate
 
 ```
 =^  nex  gen  simple-next

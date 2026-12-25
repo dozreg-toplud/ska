@@ -77,30 +77,30 @@ noncomputable def formula39 : Noun := Pill.by.tap.arm
 
 @[link_gen] theorem bell39_formula : (bellAt store table 39).fol = formula39 := by kernel_rfl
 
-/-- The row of `row64/`. -/
-noncomputable abbrev «row64/».row : Row := row64
+/-- The row of `row63/`. -/
+noncomputable abbrev «row63/».row : Row := row63
 
-theorem «row64/».row_at : table.get 64 = some «row64/».row := by kernel_rfl
+theorem «row63/».row_at : table.get 63 = some «row63/».row := by kernel_rfl
 
-/-- The nomm of `row64/`, as the dump has it. -/
-noncomputable def «row64/».nomm : Nomm := (Nomm.n7 (Nomm.n0 1) n2)
+/-- The nomm of `row63/`, as the dump has it. -/
+noncomputable def «row63/».nomm : Nomm := (Nomm.n7 (Nomm.n0 1) n2)
 
-theorem «row64/».nomm_eq : nommOf store table «row64/».row.c = «row64/».nomm := by kernel_rfl
+theorem «row63/».nomm_eq : nommOf store table «row63/».row.c = «row63/».nomm := by kernel_rfl
 
-/-- **The first fact of `row64/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row64/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row64/».row.k x) :
-    minkR lib gul t x (store.env «row64/».row.f) = nommG lib gul t x «row64/».nomm :=
-  «row64/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row64/».row_at row64_checked gul t hx
+/-- **The first fact of `row63/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row63/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row63/».row.k x) :
+    minkR lib gul t x (store.env «row63/».row.f) = nommG lib gul t x «row63/».nomm :=
+  «row63/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row63/».row_at row63_checked gul t hx
 
 /-- the formula of row 37: s6/need-to-ordered/$ -/
 noncomputable def formula37 : Noun := (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x628)))))
 
 @[link_gen] theorem bell37_formula : (bellAt store table 37).fol = formula37 := by kernel_rfl
 
-/-- the formula of row 64: None -/
-noncomputable def formula64 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x628)))
+/-- the formula of row 63: None -/
+noncomputable def formula63 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x628)))
 
-@[link_gen] theorem bell64_formula : (bellAt store table 64).fol = formula64 := by kernel_rfl
+@[link_gen] theorem bell63_formula : (bellAt store table 63).fol = formula63 := by kernel_rfl
 
 end Gen.SoftDone
 end Link

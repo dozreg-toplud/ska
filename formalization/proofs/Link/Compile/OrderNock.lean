@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The DFS of `order` in `+compile-scc-in`, on the pill
 
-Hoon 3761 to 3782 (`desk/lib/nock-compilation.hoon`):
+Hoon 3762 to 3783 (`desk/lib/nock-compilation.hoon`):
 
 ```hoon
 =/  order=(list bell)
@@ -366,7 +366,7 @@ theorem kids_kidsTap (L : LongB FinMap) (T : Drv.Tab) (hT : ∀ b, T.calls b = t
   rw [Bool.eq_iff_iff, has_iff_tapKeys]
   simp
 
-/-- **The Nock of `order` (Hoon 3761 to 3782) is the model's `orderM`**, on a subject `S0` of the fixed point
+/-- **The Nock of `order` (Hoon 3762 to 3783) is the model's `orderM`**, on a subject `S0` of the fixed point
 with the class at 508, `kids` at 30 and the library at 8388607, at a table whose `calls` are the state's. -/
 theorem csiOrder_run {S0 : Noun} (hl : slot? 8388607 S0 = some layer2) (L : LongB FinMap) (T : Drv.Tab)
     (hT : ∀ b, T.calls b = tapKeys (callsAt L b)) (sc : FinMap Bell Unit)

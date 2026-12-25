@@ -175,7 +175,7 @@ whose bell has no code (`got:by`) and at a `%10` at the axis 0 (`+cap`).  `SndD 
 (`proofs/Total/ShapeRun.lean`) excludes both and gives `soundFar_some`; `SndD.sub` hands it to every sub-nomm.  Here
 it is proved at the driver's table for the two nomms that the driver hands to `+run`. -/
 
-/-- **(SOUND-COD) at depth 3 of the nomm that `member` compiles** (`(inlined b ..)`, Hoon 3592): the last clause of
+/-- **(SOUND-COD) at depth 3 of the nomm that `member` compiles** (`(inlined b ..)`, Hoon 3593): the last clause of
 `sweepStatics`, by itself. -/
 theorem sndD_member {T : Drv.Tab} {order : List Bell} (ht : TabOK T) (hm : Members T order) {b : Bell}
     (hb : b ∈ order) {nm : Nomm} (hinl : T.inl b = some nm) : SndD T.code 3 nm := by
@@ -186,7 +186,7 @@ theorem sndD_member {T : Drv.Tab} {order : List Bell} (ht : TabOK T) (hm : Membe
     obtain ⟨m', hm'⟩ := hcall k (infoB_sub_callB nm k hk)
     exact ⟨m', hm', sndD_code ht 2 k m' hm'⟩⟩
 
-/-- The same of the nomm of the unary compile (`+compile-unary`, Hoon 3525: the code of the bell, not inlined). -/
+/-- The same of the nomm of the unary compile (`+compile-unary`, Hoon 3526: the code of the bell, not inlined). -/
 theorem sndD_unary {T : Drv.Tab} (ht : TabOK T) {b : Bell} {m : Nomm} (hc : T.code b = some m) :
     SndD T.code 3 m :=
   sndD_code ht 3 b m hc

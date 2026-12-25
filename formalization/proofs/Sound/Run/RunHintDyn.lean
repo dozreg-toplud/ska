@@ -6,7 +6,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # `[%11 [tag h] q]` with a tag that keeps a frame
 
-Hoon lines 4375 to 4387: a dynamic hint whose tag is in `$hint-dynamic`.
+Hoon lines 4376 to 4388: a dynamic hint whose tag is in `$hint-dynamic`.
 
 ```
 =^  nex  gen  (past-if nex q.nomm)
@@ -69,7 +69,7 @@ theorem pastIfL_re (snd : Nomm → NeedOrd → Bool) (nex : NextL LS) (nom : Nom
       · rfl
       · simp [pastS, tagS, emitS, reS, hd]
 
-/-- The model of `$` at `[%11 [tag h] q]` with `tag` in `$hint-dynamic` (Hoon lines 4375 to 4387), over the
+/-- The model of `$` at `[%11 [tag h] q]` with `tag` in `$hint-dynamic` (Hoon lines 4376 to 4388), over the
 runs `rh` of the hint formula and `rq` of the hinted formula, `mono` `|`. -/
 def hintDynS (snd : Nomm → NeedOrd → Bool) (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat)
     (q : Nomm) (body : Noun) : CGoalL LS → List Nat → CMS TM (NextL LS) := fun goal region => do

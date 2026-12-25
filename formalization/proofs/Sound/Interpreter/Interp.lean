@@ -161,13 +161,14 @@ def callBody (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (O : O
     | _ => none
 
 
-/-- `+eval-top`: the formula is compiled and run.  A formula under `%bare` has no case of its
-own here: the scan turns the hint into an indirect call of the formula under the hint. -/
-def topBody (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (O : Oracle σ)
+/-- `+eval-top`.  A formula under `%bare` is run by `+mink`, here with `k`
+levels of fuel; any other is compiled and run. -/
+def topBody (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (O : Oracle σ) (k : Nat)
     (st : σ) (s f scry : Noun) : Option (Tone × σ) :=
   match f with
   | Noun.atom _ => some (Tone.two [], st)
   | Noun.cell _ _ =>
+    if isBare f then (minkF lib scry k [] s f).map fun r => (r, st) else
     (poke st (Ovum.full s f)).bind fun (p, st') =>
       match p with
       | Prod.ir _ c _ =>
@@ -180,7 +181,7 @@ def topBody (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (O : Or
 /-- The interpreter's own oracle, with `k` levels of calls. -/
 def interp (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) : Nat → Oracle σ
   | 0 => ⟨fun _ _ _ _ _ _ => none, fun _ _ _ _ => none⟩
-  | k + 1 => ⟨callBody lib poke (interp lib poke k), topBody lib poke (interp lib poke k)⟩
+  | k + 1 => ⟨callBody lib poke (interp lib poke k), topBody lib poke (interp lib poke k) k⟩
 
 /-- `(eval-top [s f] gul)` in the state `st` returns the tone `ton` and the
 state `st'`. -/

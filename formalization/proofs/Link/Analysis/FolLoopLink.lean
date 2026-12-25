@@ -637,7 +637,7 @@ theorem fol_loop_other (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar 
   | .cell (.atom (_ + 13)) _, _ => simp [nock_exec]
 
 /-- `[%11 p=@ q=^]`: a static hint; `%bare` is analysed as the indirect call
-`[%2 [%0 1] %1 q.fol]`, on the formula under the hint, with `bare-call` set. -/
+`[%2 [%0 1] %1 fol]` with `bare-call` set. -/
 theorem fol_loop_op11s (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
     (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go) (p : Nat) (a b : Noun)
@@ -648,7 +648,8 @@ theorem fol_loop_op11s (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar 
           (folOutNoun regsNoun) := by
   by_cases hp : p = Tag.bare
   · obtain rfl : p = 0x65726162 := hp
-    have h := hgo (Nock.n3 (A 2) (Nock.slot 1) (Nock.quote (C a b))) sub seat mk true df gen
+    have h := hgo (Nock.n3 (A 2) (Nock.slot 1) (Nock.quote (C (A 11) (C (A 0x65726162) (C a b)))))
+      sub seat mk true df gen
     unfold folSubj at h ⊢
     simp only [Nock.n3, Nock.n2, Nock.slot, Nock.quote] at h
     rw [show flag true = A 0 from rfl] at h

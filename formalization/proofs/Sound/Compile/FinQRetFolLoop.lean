@@ -51,6 +51,8 @@ theorem annotK_ctag {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop
     exact AnnotK.n11c hh hf
   | crash hcr hfs => subst hF; exact AnnotK.crash (fun gul t s => (mink_ctag_iff).mpr (hcr gul t s)) hfs.ctag
   | fold hv hfs => subst hF; exact AnnotK.fold (fun x gul hx => (mink_ctag_iff).mpr (hv x gul hx)) hfs.ctag
+  | bare hb => subst hF; simp [isBare] at hb
+  | bareLit hb => subst hF; simp [isBare] at hb
   | memo => simp [n3, C, A, Tag.memo] at hF
   | mean => simp [n3, C, A, Tag.mean] at hF
   | _ => simp [n3, n2, n4, C, A, slot, quote] at hF

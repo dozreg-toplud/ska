@@ -257,6 +257,7 @@ theorem two_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
       cases this
       exact IH hq (img_of hP hxy) e2
     · exact absurd (mink_det_zero (htot x gul hP) hrc) (hnz g)
+  | bare hb => simp [isBare] at hb
   | crash hcr =>
     obtain ⟨k, hk⟩ := hcr gul t x
     have := minkF_det lib gul hrun hk
@@ -267,6 +268,7 @@ theorem two_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
   | fold hv _hfs =>
     cases mink_det_zero (hv x gul hP) hrun
     exact ⟨0, fun _ _ => rfl⟩
+  | bareLit hb => simp [isBare] at hb
 
 /-! ## The forward direction -/
 
@@ -385,15 +387,14 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
       rw [minkF_invoke]
       cases hs : slot? axis core <;> simp only [hs] at h1 ⊢ <;> exact h1
     exact two_fwd lib gul code hc (n' + 1) IH hA2 hQ hrun
-  | @bare _ f =>
-    simp only [minkStep, tbind_zero_id] at h
+  | bare hb =>
     refine ⟨n + 2, fun m hm => ?_⟩
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
     simp only [nommStep]
     rw [nommF_n0]
     simp only [slot?_one, tbind_zero]
     rw [show nommF lib gul code (k + 1) t x (Nomm.n1 f) = some (Tone.zero f) from rfl, tbind_zero]
-    exact minkF_le lib gul (by omega) _ _ _ _ h
+    exact minkF_le lib gul (by omega) _ _ _ _ h0
   | @memo _ hh f' nm' htot hA1 _hfs =>
     have hst : stopTag Tag.memo = false := by decide
     simp only [minkStep, hst, Bool.false_eq_true, if_false] at h
@@ -518,14 +519,13 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
       rw [nommF_n1, tbind_zero]
       exact e2 (k + 1) (by omega)
     · exact absurd (mink_det_zero hby hb') (hnz _)
-  | bareLit hd =>
-    simp only [minkStep, tbind_zero_id] at h
+  | bareLit hb hd =>
     obtain rfl := hd x hP
     refine ⟨n + 2, fun m hm => ?_⟩
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
     simp only [nommStep]
     rw [nommF_n1, tbind_zero, nommF_n1, tbind_zero]
-    exact minkF_le lib gul (by omega) _ _ _ _ h
+    exact minkF_le lib gul (by omega) _ _ _ _ h0
 
 /-! ## The backward direction -/
 
@@ -599,6 +599,7 @@ theorem two_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
     have ey : minkF lib gul n t y g = some r1 := e2 n (by omega)
     show tbind _ _ = _
     rw [ec, tbind_zero]; exact ey
+  | bare hb => simp [isBare] at hb
   | crash hcr =>
     simp only [nommStep] at h
     rw [show slot? 0 x = none from rfl] at h
@@ -614,6 +615,7 @@ theorem two_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
     simp only [nommStep, Option.some.injEq] at h
     subst h
     exact Ev.of_mink_nil (hv x gul hP)
+  | bareLit hb => simp [isBare] at hb
 
 /-- **What a nomm returns, `+mink` returns on its formula.** -/
 theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : CodeOK lib code) :
@@ -791,7 +793,7 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
         cases hd : scryDecode res <;> simp only [hd, Option.bind_none, Option.bind_some] at h3 ⊢
         · exact h3
         · rename_i d; cases d <;> exact h3
-  | @bare _ f' =>
+  | @bare _ f' hb =>
     intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
     simp only [nommStep] at h
     cases m with
@@ -801,8 +803,9 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
       simp only [slot?_one, tbind_zero] at h
       rw [show nommF lib gul code (k + 1) t x (Nomm.n1 f') = some (Tone.zero f') from rfl,
         tbind_zero] at h
-      simp only [minkStep, tbind_zero_id]
-      exact Ev.minkF h
+      show Ev (fun n => minkF lib gul (n + 1) t x f') r
+      obtain ⟨m0, e0⟩ := Ev.minkF h
+      exact ⟨m0, fun n hn => e0 (n + 1) (by omega)⟩
   | @memo _ hh f' nm' htot hA1 _hfs _ih1 =>
     intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
     obtain ⟨m0, e0⟩ := two_bwd lib gul code hc m IH hA1 hP h0
@@ -920,16 +923,15 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
       rw [minkF_succ_eq]; simp only [minkStep]
       rw [minkF_le lib gul (show k ≤ n' by omega) _ _ _ _ (mink_t_of_nil_zero t hk), tbind_zero]
       exact e2 n' (by omega)
-  | bareLit hd =>
+  | bareLit _ hd =>
     intro hP h
     obtain rfl := hd x hP
-    rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
+    rw [nommF_succ] at h
     simp only [nommStep] at h
     cases m with
     | zero => simp [nommF] at h
     | succ k =>
       rw [nommF_n1, tbind_zero, nommF_n1, tbind_zero] at h
-      simp only [minkStep, tbind_zero_id]
       exact Ev.minkF h
 
 /-- **A nomm that satisfies the invariant agrees with `+mink` on its

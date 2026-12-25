@@ -10,7 +10,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `+optimize`, so the poke returns only if `+optimize` does.
 
 WHAT STANDS BETWEEN THE WALK AND THE STRAIGHT at mono `|` (the compile by arguments does not pass `+kerf`), in
-the Hoon's order (`member`, Hoon 3637 to 3694):
+the Hoon's order (`member`, Hoon 3638 to 3695):
 
 1. `+collapse-shape` (`collapseShapeS`): the shape of the subject, with registers allocated for it (`ned-final`);
 2. `+bake-need` (`bakeNeed`): the need without the leaves that the sock of the bell knows, and the registers to

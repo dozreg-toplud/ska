@@ -904,7 +904,7 @@ theorem entries_softLaz (v : Noun) (l : Nat) (n : Need) (f : Form) :
 theorem lazyRegs_softLaz (l : Nat) (n : Need) : lazyRegs (softLaz l n) = flattenNeed n := by
   simp [lazyRegs, about, entries, softLaz, Sure.bunt, flattenNeed]
 
-/-- **(SURE-READ)**, the meaning of `+callee-sure` (Hoon line 4655, `sure.cache.gen` from `+sure-of`: what the
+/-- **(SURE-READ)**, the meaning of `+callee-sure` (Hoon line 4656, `sure.cache.gen` from `+sure-of`: what the
 callee reads first thing) as `+soft-cut` reads it through `+sure-at` and `+cell-sure`:
 a subject that fits the bell and is an atom at a node that the sure need of the callee knows to be a cell
 crashes the callee at once, with the trace that it was entered with.  (`EnvOK.sure` is this at the nodes of the
@@ -1008,7 +1008,7 @@ theorem born_call_vw {s1 : GenSf TM} {pl : Pole} {b : Bell} {subNed : Need} {pro
   exact Total.VwG.rewBase h rfl rfl rfl rfl rfl hR
 
 set_option maxHeartbeats 3200000 in
-/-- **The direct call that is soft, `mono` `|`, kind 0** (Hoon lines 4080 to 4192 at `sof` true and no memo key,
+/-- **The direct call that is soft, `mono` `|`, kind 0** (Hoon lines 4081 to 4193 at `sof` true and no memo key,
 the goal not `%done`), from the block of the call on: the block of the call op in the state `s1`, `+soft-new`
 and `+soft-bond` (the state `bornS`), then the ending shared by the paths of a direct call, toward the need of
 the subject `softLaz`: the callee's need as one entry at the main label.  As `call_mid`, with (BORN)
@@ -2250,7 +2250,7 @@ theorem born_newNeed {need : Bell → Option NeedOrd} {E : GenSf TM → Req → 
 
 set_option maxHeartbeats 3200000 in
 /-- **The direct call that is soft, toward `%done`, `mono` `|`** (the model `callLS` at no memo key and `sof`
-true; Hoon lines 4138 to 4144): the tail call, `+soft-new` of kind 1 at its block, `+soft-bond`, then the ending
+true; Hoon lines 4139 to 4145): the tail call, `+soft-new` of kind 1 at its block, `+soft-bond`, then the ending
 shared by the paths of a direct call toward the callee's need at the main label.  The riders of a run toward
 `%done` have their parts (`DoneRiders`), and (BORN) of a tail call (`born_law1`) is the outcome. -/
 theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
@@ -2512,7 +2512,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
 /-! ## The law of the soft direct call -/
 
 /-- **The law of the direct call that is soft, without a memo key, `mono` `|`** (`[%2 p q ~ b ~]` when `sof` of
-Hoon line 4105 is true), whatever soft calls are open, in every class of needs given entry by entry that holds
+Hoon line 4106 is true), whatever soft calls are open, in every class of needs given entry by entry that holds
 the born entry (`BornIn`): from the laws of `p` and `q`, `CodeOK`, `EnvOK` and (SURE-READ).  Toward a goal
 with a need the call is dropped when the callee is pure and the need asks nothing (`two_dropS`, as when not
 soft), and made otherwise (`two_callS_soft`); toward `%pick` it is made (`two_callS_pick_soft`); toward `%done`
@@ -2546,7 +2546,7 @@ theorem law_two_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
 
 /-! ## The soft call with a memo key that is an atom
 
-The need of the call is the callee's need (`b-ned`, Hoon lines 4086 to 4090), its block is `+key-block` of the
+The need of the call is the callee's need (`b-ned`, Hoon lines 4087 to 4091), its block is `+key-block` of the
 call op `%cam` under every goal, and when the call is soft that block gets `+soft-new` of kind 0 with the key in
 its record (`keyBlockS`): the call is never a tail call, so toward `%done` it is `soft_flat` as toward `%pick`. -/
 
@@ -2660,7 +2660,7 @@ theorem two_camS_soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
       (fun pro c hb hr hk => by simp only [softCallP, hk, hb]) hcb h hps hok hG hst
 
 /-- **The law of the soft direct call `[%2 p q ~ b ~ k]` with a memo key `k` that is an atom, `mono` `|`** (`sof`
-of Hoon line 4105 is true), whatever soft calls are open, in a class of needs given entry by entry that holds the
+of Hoon line 4106 is true), whatever soft calls are open, in a class of needs given entry by entry that holds the
 entry a soft call is born with (`BornIn`): from the laws of `p` and `q`, `CodeOK`, `EnvOK` and `SureRead`.  The
 call is dropped as `two_dropS`, or made by `%cam` toward every goal, never as a tail call. -/
 theorem law_two_cam_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

@@ -59,7 +59,7 @@ theorem Annot.mono {lib : Lib} {code : Bell → Option Nomm} :
     exact Annot.mean (ih1 hQ) (ih2 hQ) hb (fun x gul y hx => hl x gul y (hQ x hx))
       (fun x gul y hx => hc x gul y (hQ x hx)) hfc
   | n12 _ _ ih1 ih2 => intro Q hQ; exact Annot.n12 (ih1 hQ) (ih2 hQ)
-  | bare => intro Q _; exact Annot.bare
+  | bare hb => intro Q _; exact Annot.bare hb
   | memo hh _ hfs ih =>
     intro Q hQ
     exact Annot.memo (fun x gul hx => hh x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
@@ -69,7 +69,7 @@ theorem Annot.mono {lib : Lib} {code : Bell → Option Nomm} :
   | six1 hb _ hfs ih => intro Q hQ; exact Annot.six1 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
   | n8g _ _ _ ih1 ih2 ih3 => intro Q hQ; exact Annot.n8g (ih1 hQ) (ih2 hQ) (ih3 (Img8_mono hQ))
   | n8l hb _ ih => intro Q hQ; exact Annot.n8l (fun x gul hx => hb x gul (hQ x hx)) (ih (Img8_mono hQ))
-  | bareLit hd => intro Q hQ; exact Annot.bareLit (fun x hx => hd x (hQ x hx))
+  | bareLit hb hd => intro Q hQ; exact Annot.bareLit hb (fun x hx => hd x (hQ x hx))
 
 /-! ## The cases of the `?+` -/
 
@@ -400,13 +400,6 @@ theorem mink_self_call {x f p : Noun} :
         tbind_zero, show minkF lib gul (n + 1) [] x (quote f) = some (Tone.zero f) from rfl, tbind_zero]
     exact minkF_lift (Nat.le_succ n) e
 
-/-- `[11 %bare f]` returns what the call `[2 [0 1] 1 f]` returns: both return what `f` returns. -/
-theorem mink_bare_iff {x f p : Noun} :
-    Mink lib gul [] x (n3 (A 11) (A Tag.bare) f) (Tone.zero p) ↔
-      Mink lib gul [] x (n3 (A 2) (slot 1) (quote f)) (Tone.zero p) := by
-  rw [mink_self_call]
-  exact ⟨mink_inv_n11s, mink_mk_n11s _⟩
-
 /-- `[11 [%memo h] f]`, where `h` returns: what `f` returns. -/
 theorem mink_memo_iff {x h f p : Noun} (hh : ∃ c, Mink lib gul [] x h (Tone.zero c)) :
     Mink lib gul [] x (n3 (A 11) (C (A Tag.memo) h) f) (Tone.zero p) ↔
@@ -469,6 +462,8 @@ theorem annot_ctag {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop}
     exact Annot.n11c hh hf
   | crash hcr hfs => subst hF; exact Annot.crash (fun gul t s => (mink_ctag_iff).mpr (hcr gul t s)) hfs.ctag
   | fold hv hfs => subst hF; exact Annot.fold (fun x gul hx => (mink_ctag_iff).mpr (hv x gul hx)) hfs.ctag
+  | bare hb => subst hF; simp [isBare] at hb
+  | bareLit hb => subst hF; simp [isBare] at hb
   | memo => simp [n3, C, A, Tag.memo] at hF
   | mean => simp [n3, C, A, Tag.mean] at hF
   | _ => simp [n3, n2, n4, C, A, slot, quote] at hF

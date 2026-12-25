@@ -6,9 +6,9 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The leaf of the walk by subject: `+callee-need` at the door of the trap of `+compile-unary`
 
-The walk by subject asks the need of a callee through `+callee-need` (Hoon 4090).  A member of the class of
-`func` is read from `map-local`; another bell goes to `+callee-compiled` (4676), which reads `nary.cache` or
-enters `+compile-scc-in` at the class of the callee (4682).  No class is open while the walk runs.
+The walk by subject asks the need of a callee through `+callee-need` (Hoon 4091).  A member of the class of
+`func` is read from `map-local`; another bell goes to `+callee-compiled` (4677), which reads `nary.cache` or
+enters `+compile-scc-in` at the class of the callee (4683).  No class is open while the walk runs.
 
 * **`PWd`**: what holds of the cache that the driver's model reads, all along the walk: it is below the plan's cache
   `U`, every class is wholly in or wholly out, the straights of the start cache are kept, and a sure need sits only at

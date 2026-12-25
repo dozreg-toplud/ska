@@ -24,7 +24,7 @@ jug (`Total.JugOK`: a map whose values are sets).
 * `pendNext pend core core' ov p`: `pend.jets` after a poke, from `pend` and `core.jets` before it, `core.jets`
   after it, the ovum and the product.  What each issued poke does to `pend.jets`, by reading the Hoon:
   - `%fast` with reset: `~` (`+ska-cole-restore`, 1454);
-  - `%fast` without reset: `((uni-ju pend) ((dif-ju core.reg) old))` (10112): the registrations that the poke
+  - `%fast` without reset: `((uni-ju pend) ((dif-ju core.reg) old))` (10154): the registrations that the poke
     added to `core`;
   - `%full`: `((uni-ju pend) new-cores)` (1993), `new-cores` the `+gas:ju` of the pairs `[pax tem]` of `new.regs`
     (1985), which the Hoon hands to its caller in the product (`%ir`, flopped) and does not store;

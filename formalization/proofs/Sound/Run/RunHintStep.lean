@@ -7,7 +7,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The steps of a hint that are no run of `$`, as what a call hands back
 
-The forms of `[%11 p q]` that emit ops (Hoon lines 4361 to 4388) are the run of the hinted formula between steps that
+The forms of `[%11 p q]` that emit ops (Hoon lines 4362 to 4389) are the run of the hinted formula between steps that
 only re-target the goal: `+past-if` and the block `epil` before it, `+lazy-bound` and the block `prol` after it, and
 `+re` for the register of a dynamic hint.  Each such step is stated here as a call that hands back a `next` (`PostN`
 from the goal to the new `next`), so that the steps and the run compose by `PostN.then`:

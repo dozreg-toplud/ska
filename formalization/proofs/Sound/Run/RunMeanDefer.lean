@@ -3,7 +3,7 @@ import proofs.Sound.Run.RunMeanKonst
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # The deferred `[%mean p b q body k]` at `mono` `|` (Hoon lines 4389 to 4429)
+/-! # The deferred `[%mean p b q body k]` at `mono` `|` (Hoon lines 4390 to 4430)
 
 `+mean-konst` gives `~` and the arm of the trap has a need `b-ned`:
 
@@ -147,7 +147,7 @@ theorem blur_match2 {a b : Option Tone} (h : RunSpec.blur a = RunSpec.blur b) (K
       · rfl
       · exact h
 
-/-- The deferred `%mean` after `+simple-next` (Hoon lines 4403 to 4429 at `konst` `~`), over the runs `rp` of
+/-- The deferred `%mean` after `+simple-next` (Hoon lines 4404 to 4430 at `konst` `~`), over the runs `rp` of
 the trap formula and `rq` of the hinted formula. -/
 def meanDeferEnd (snd : Nomm → NeedOrd → Bool) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
     (b : Bell) (body : Noun) (bNed : NeedOrd) (subNed : Need) (nx : NextL LS) (region : List Nat) :
@@ -164,7 +164,7 @@ def meanDeferEnd (snd : Nomm → NeedOrd → Bool) (rp rq : CGoalL LS → List N
   let nexTrap ← rp (CGoalL.next nexArg.laz nexArg.th) region
   copyLS nexTrap nexFol2.laz
 
-/-- The deferred `%mean` (Hoon lines 4389 to 4429 at `konst` `~` and the need `bNed` of the arm). -/
+/-- The deferred `%mean` (Hoon lines 4390 to 4430 at `konst` `~` and the need `bNed` of the arm). -/
 def meanDeferS (snd : Nomm → NeedOrd → Bool) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
     (b : Bell) (body : Noun) (bNed : NeedOrd) : CGoalL LS → List Nat → CMS TM (NextL LS) := fun goal region => do
   let subNed ← liftS (needOrdAllocRegs bNed)

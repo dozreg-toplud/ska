@@ -30,7 +30,7 @@ soft label (the law in the class of the round, (PIECE), is `law_sixS` of `RunSix
    and `+lax-ord` (`law_layOf`, `law_laxOrd`).
 3. `lerf_mid`, `lerf_then`: the law of `+lerf` (`lerf_law`) in front of the law of the case toward the need
    without entries that `+lerf` hands back.
-4. `sixNextLC_law`: the case toward `[%next laz th]` (Hoon lines 4287 to 4293).  With no entry
+4. `sixNextLC_law`: the case toward `[%next laz th]` (Hoon lines 4288 to 4294).  With no entry
    that asks, it is the one fork (`six_next_simple`).  With one, `+lerf` answers a need without entries
    (`lerf_law`: it never answers `~` toward a need with no entry at a soft label, so the path of `+kerf` is not
    taken), and the case is the one fork toward that need.

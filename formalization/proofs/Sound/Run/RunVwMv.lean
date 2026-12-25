@@ -145,7 +145,7 @@ theorem noJmp_prepV {s s' : GenSf TM} {K : Nat → List Pole} {t : Nat}
     rw [← h]
     exact hnj y b1 hr
 
-/-- **The turn of one entry in the spin of a gate** (`+split` 6704, `+into` 6615): from the state `s` to `s'`
+/-- **The turn of one entry in the spin of a gate** (`+split` 6705, `+into` 6616): from the state `s` to `s'`
 the entry `e` gives the entries `P`.  `vw`: the three view clauses of the turn, with no sure side, at the
 target `t` (the gate's new block), in a state where no block jumps to `t` and `t` is no block of a bond (so
 the new half of `src` is free, `SrcNS.of_noJmp`, `EntFar.of_noJmp`); `nj`: no block jumps to `t` behind the turn

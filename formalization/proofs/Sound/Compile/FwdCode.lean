@@ -15,9 +15,8 @@ at the pokes of the instance:
   table.  The counterparts of `monoBornL_contractBwdT` (`BwdToneTop.lean`) and `naryBornL_contractBwdT`
   (`BwdToneNary.lean`). From `QRet.bellMJ` (the law of `+mink` at the same fuel on two subjects that agree at the need
   of a bell) and `QRet.needDetMJ` (the fall of an entry by arguments), both with no premise.
-* **`monoCodeFwdL`**, **`naryCodeFwdL`**: the two halves, at every bell.  A bell whose formula is `[11 %bare q]` is
-  no exception: its code is the indirect call of `q`, which `+mink` runs below the fuel of the whole, so the clause
-  `nok` of `OracleFwdAt` (`j < n + k`) covers it.
+* **`monoCodeFwdL`**, **`naryCodeFwdL`**: the two halves, at every bell: a bell whose formula is under `%bare` at
+  its root too (the clause `nok` of `OracleFwdAt` has the bare disjunct for it).
 
 The binders are those of the backward halves (`naryCodeBwdL`, `monoCodeBwdL`) less
 `NeedDetMJ`, which is a theorem.

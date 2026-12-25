@@ -48,9 +48,9 @@ open Nock SkaModel SkaModel.Comp Compiler
 /-- The set type of the look sets: the instance `LS`. -/
 abbrev S : Type := LS
 
-theorem row27_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row27/».row.k x) :
-    minkR lib gul t x formula27 = nommG lib gul t x «row27/».nomm :=
-  (show store.env «row27/».row.f = formula27 from bell27_formula) ▸ «row27/».runs_nomm lib gul t hx
+theorem row23_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row23/».row.k x) :
+    minkR lib gul t x formula23 = nommG lib gul t x «row23/».nomm :=
+  (show store.env «row23/».row.f = formula23 from bell23_formula) ▸ «row23/».runs_nomm lib gul t hx
 
 theorem row31_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row31/».row.k x) :
     minkR lib gul t x formula31 = nommG lib gul t x «row31/».nomm :=
@@ -79,9 +79,9 @@ theorem formula18_fold : (C (A 10) (C (C (A 30) (C (A 8) (C (C (A 8) (C (C (A 9)
 theorem formula19_fold : (C (A 7) (C (C (A 10) (C (C (A 1022) (C (A 0) (A 27))) (C (A 0) (A 1)))) (C (A 6) x524))) = formula19 := rfl
 theorem formula55_fold : (C (A 8) (C (C (A 9) (C (A 10238) (C (A 0) (A 134217727)))) (C (A 9) x8))) = formula55 := rfl
 theorem formula20_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 247)))) (C (C (C (A 0) (A 895)) (C (A 0) (A 12))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) x525) (C (A 6) x529)))))))) = formula20 := rfl
-theorem formula27_fold : (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C Pill.nhf238d0d84185 Pill.nh8805dadd8b8d))) Pill.comp.hbc3df32630ef)) = formula27 := rfl
+theorem formula23_fold : (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C Pill.nhf238d0d84185 Pill.nh8805dadd8b8d))) Pill.comp.hbc3df32630ef)) = formula23 := rfl
 theorem formula21_fold : (C (A 8) (C (C (A 1) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 1))))))))) (C (A 7) Pill.nhbdcf8f5cf723))) = formula21 := rfl
-theorem formula32_fold : (C (A 8) (C (C (A 7) (C (C (A 0) (A 13)) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 1) (C (A 8) (C (C (A 0) (A 60)) Pill.comp.hc5808a113229))) (C (A 0) (A 1))))) = formula32 := rfl
+theorem formula33_fold : (C (A 8) (C (C (A 7) (C (C (A 0) (A 13)) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 1) (C (A 8) (C (C (A 0) (A 60)) Pill.comp.hc5808a113229))) (C (A 0) (A 1))))) = formula33 := rfl
 theorem formula7_fold_nested : (C (A 8) (C (C (A 1) formula6) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) = formula7 := rfl
 theorem formula9_fold_nested : (C (A 8) (C (C (A 1) formula8) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) = formula9 := rfl
 

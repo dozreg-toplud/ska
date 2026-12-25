@@ -16,7 +16,7 @@ PROVED at `keep` `|` (**`ifx_step_run`**), from:
   Nock of `+callee-need` at the door) at the predicate `PM` of this walk, and the tie of `sure` (proved here);
 * `memDone_open` (`MemOpen.lean`) behind the walk: T3, T4, T5.
 
-`+inlined` is entered at `b` IN FRONT of the walk (Hoon 3592), so the walk starts at the cache `setInl c1 J`.
+`+inlined` is entered at `b` IN FRONT of the walk (Hoon 3593), so the walk starts at the cache `setInl c1 J`.
 The driver's model reads `nary.cache` and `sure.cache` only (`cacheOf`), so the view, `PX` and the chain `RX` at
 `setInl c1 J` are those of `c1`, by unfolding.
 
@@ -50,7 +50,7 @@ compGate [scN lsN jhN mlN ~ bN] compileSccContext]`, `GEN = genSfNoun g (cacheNo
 
 The nomm is the inlined body of a member whose bell is the door's (`T.inl b = some nm`, `b ∈ (S x).1`, `bN =
 b.toNoun`).  Over every nomm with `SndD` the text would be false: at a `%mean` whose bell has no code the model
-returns (its `konst` reads "no constant") and `+mean-konst` crashes at `(~(got by code) b)` (Hoon 4392, 4692, 2023). -/
+returns (its `konst` reads "no constant") and `+mean-konst` crashes at `(~(got by code) b)` (Hoon 4393, 4693, 2023). -/
 def HT2 (T : Drv.Tab) (S : Bell → List Bell × List Bell) (x : Bell) (scN lsN jhN mlN bN : Noun)
     (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache) : Prop :=
   ∀ (P : CacheX → Prop),

@@ -17,7 +17,6 @@ namespace Pill
 
 open Nock
 
-def nh62fed90a4a58 : Noun := C (A 9) (C (A 2398) nh2e2cf33b34c0)
 def nh59f9c10b7118 : Noun := C (A 5) nh9a1cfa4a1e3c
 def nha09c04af8f11 : Noun := C (A 9) (C (A 1518) nh2e2cf33b34c0)
 def nh81c4b2f8fecf : Noun := C nh2f8564d9a255 nh984895e75c6c

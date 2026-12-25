@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # The compile on demand as a relation, and the bridge to `demandScc`
 
 THE STATEMENTS.  `demandRun` / `demandScc` are the model of the poke; what the Hoon's walk does (`+callee-need`
-compiles a callee ON DEMAND, `+callee-compiled`, Hoon 4675) is said as a relation `Dem` that `proofs/Link/Compile`
+compiles a callee ON DEMAND, `+callee-compiled`, Hoon 4676) is said as a relation `Dem` that `proofs/Link/Compile`
 proves of the Nock run, and `Dem` ends in the cache of `demandScc`: `Bridge` is a theorem (`bridge`,
 `BridgeB2.lean`; its parts: `PlanInv.lean`, `DrvMonoA.lean`, `BridgeB1.lean`).
 

@@ -3,7 +3,7 @@ import proofs.Sound.Run.RunSeven
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # (RUN) at the hints `[%11 p q]` (Hoon lines 4353 to 4388)
+/-! # (RUN) at the hints `[%11 p q]` (Hoon lines 4354 to 4389)
 
 ```
   [%11 *]
@@ -22,9 +22,9 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 This file holds the forms of the case that emit no op of their own:
 
-* **(HINT-PLAIN)** `[%11 tag q]` with `tag` not in `$hint-static`: the code is the code of `q` (line 4355);
+* **(HINT-PLAIN)** `[%11 tag q]` with `tag` not in `$hint-static`: the code is the code of `q` (line 4356);
 * **(HINT-SAFE)** `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `(safe-nomm h)`: the code is the code
-  of `q`, and the hint formula `h` is not run at all (line 4369).  This takes **(SAFE)**: a nomm that
+  of `q`, and the hint formula `h` is not run at all (line 4370).  This takes **(SAFE)**: a nomm that
   `+safe-nomm` accepts returns on every subject (`safeNomm_zero`, proved here from the model of the plain
   interpreter), so the plain interpreter, which does run `h`, goes on to `q`; and it takes that a tag which keeps
   a frame of the trace (`stopTag`) is in `$hint-dynamic` (`stopTag_dynamic`), so the trace of `q` is the trace
@@ -247,7 +247,7 @@ theorem safeNomm_zero {code : Bell → Option Nomm} : ∀ (nm : Nomm), safeNomm 
         exact ihq hs.2 n _ s r hr
   | _ => intro hs; simp [safeNomm] at hs
 
-/-- A tag that keeps a frame of the trace is in `$hint-dynamic` (`$hint-dynamic-stop`, Hoon line 2910). -/
+/-- A tag that keeps a frame of the trace is in `$hint-dynamic` (`$hint-dynamic-stop`, Hoon line 2911). -/
 theorem stopTag_dynamic {tag : Nat} (h : hintDynamic tag = false) : stopTag tag = false := by
   simp only [hintDynamic, stopTag, Bool.or_eq_false_iff, decide_eq_false_iff_not] at h ⊢
   exact ⟨⟨⟨⟨h.1.1.1.1.1.2, h.1.1.1.1.2⟩, h.1.1.1.2⟩, h.1.1.2⟩, h.1.2⟩

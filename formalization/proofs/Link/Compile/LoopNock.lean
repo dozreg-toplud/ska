@@ -4,7 +4,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The sweep loop of `+compile-scc-in` on the pill: `ClassLaws.loop` and `ClassLaws.top`
 
-Hoon 3811 to 3848 (`desk/lib/nock-compilation.hoon`):
+Hoon 3812 to 3849 (`desk/lib/nock-compilation.hoon`):
 
 ```hoon
 |-  ^+  [map-local cache]
@@ -139,7 +139,7 @@ def loopK (again : Noun → Noun → Noun → Option Noun) (fin : Option Noun) :
   | Noun.cell (Noun.cell any st) (Noun.cell m c) => cond3 any (again st m c) fin
   | _ => none
 
-/-- **One turn of the sweep loop on its core** (Hoon 3815 to 3848), for any battery of the trap. -/
+/-- **One turn of the sweep loop on its core** (Hoon 3816 to 3849), for any battery of the trap. -/
 theorem loop_run {outC bb ps pc K : Noun} (hl2 : slot? 65535 outC = some layer2)
     (hbb : nock outC csiBellF = some bb)
     (hpr : slot? 1022 outC = some (C printBat (C ps pc))) (hK : slot? 127 pc = some K)
@@ -201,7 +201,7 @@ theorem cond3_ite (t : Noun) (y n : Option Noun) :
     cond3 t y n = if t = A 0 then y else if t = A 1 then n else none := by
   rcases t with (_ | _ | k) | ⟨a, b⟩ <;> simp [cond3]
 
-/-- **`ClassLaws.loop` of the pill** (Hoon 3815 to 3848): one turn of the loop is the roll of the gate of a sweep
+/-- **`ClassLaws.loop` of the pill** (Hoon 3816 to 3849): one turn of the loop is the roll of the gate of a sweep
 over the order, then `swK`. -/
 theorem classNF_loop {outC bb ps pc K : Noun} (hl2 : slot? 65535 outC = some layer2)
     (hbb : nock outC csiBellF = some bb)
@@ -225,7 +225,7 @@ theorem classNF_loop {outC bb ps pc K : Noun} (hl2 : slot? 65535 outC = some lay
     rw [cond3_ite]
     rfl
 
-/-- **`ClassLaws.top` of the pill** (Hoon 3807): the needs of the entries. -/
+/-- **`ClassLaws.top` of the pill** (Hoon 3808): the needs of the entries. -/
 theorem classNF_top {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
     (L : LongB FinMap) (T : Drv.Tab) (sc : FinMap Bell Unit) (codeN jetsN jhN : Noun) (c : CacheX)
     (ord : List Bell) (m : FinMap Bell (Straight TM)) : ∃ tm : FinMap Bell NeedOrd,

@@ -1,5 +1,5 @@
 Part A (proofs/generated/Pill/Facts.lean): 194 ok, 0 mismatched, 8 unmapped
-Part B (texts): 44 distinct (name, axis) mentions: 15 ok, 29 mismatched, 0 with no arm of that name
+Part B (texts): 44 distinct (name, axis) mentions: 16 ok, 28 mismatched, 0 with no arm of that name
 
 A  ok    dec                                2398  s16/dec
 A  ok    add                                  36  s16/add
@@ -229,7 +229,7 @@ B  MISS  +tree                             29  table: s16/tree bax 892 cax 1404 
 B  MISS  +pair                             29  table: s16/pair bax 220 cax 348  (axis: proofs/Link/Analysis/AnaBakeCut.lean:238)
 B  ok    +bake-graph                     5622  s8/bake-graph cax  (arm: proofs/Link/Analysis/AnaRest.lean:27)
 B  ok    +tarjan                         2815  s8/tarjan cax  (arm: proofs/Link/Analysis/CompTarjanCut.lean:6)
-B  ok    +inlineable                      763  s8/inlineable cax  (axis: proofs/Link/Analysis/FolLoopCall.lean:13)
+B  ok    +inlineable                      763  s8/inlineable cax  (axis: proofs/Link/Analysis/FolLoopCall.lean:14)
 B  ok    +analyze                          92  s8/ska-callgraph/$/^0/analyze cax  (arm: proofs/Link/Analysis/FolLoopConv.lean:107)
 B  MISS  +mi                                7  table: s8/mi bax 52 cax 84  (axis: proofs/Link/Analysis/GitMi.lean:27)
 B  ok    +patch-prod                       22  s8/patch-prod cax  (axis: proofs/Link/Analysis/GitMi.lean:28)
@@ -240,7 +240,7 @@ B  ok    +mean                           2558  s12/mean cax  (arm: proofs/Link/A
 B  ok    +ska-callgraph                   341  s8/ska-callgraph cax  (arm: proofs/Link/Analysis/SkaCallgraph.lean:6)
 B  ok    +silt                            767  s15/silt cax  (arm: proofs/Link/Analysis/SkaCull.lean:32)
 B  ok    +memo-final-entry                340  s8/memo-final-entry cax  (arm: proofs/Link/Analysis/SkaPoke.lean:7)
-B  MISS  +prune-callgraph               22007  table: s8/prune-callgraph bax 27639 cax 44023  (arm: proofs/Link/Analysis/SkaPrune.lean:6)
+B  ok    +prune-callgraph               44023  s8/prune-callgraph cax  (arm: proofs/Link/Analysis/SkaPrune.lean:6)
 B  ok    +bif                             342  s15/by/bif cax  (axis: proofs/Link/Hoon/DifBy.lean:70)
 B  ok    +bif                              86  s15/in/bif cax  (axis: proofs/Link/Hoon/DifIn.lean:77)
 B  MISS  +by                                4  table: s15/by bax 4055 cax 6103  (axis: proofs/Link/Hoon/UnoBy.lean:32)

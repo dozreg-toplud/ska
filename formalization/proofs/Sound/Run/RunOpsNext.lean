@@ -580,7 +580,7 @@ theorem inc_hop_run {s1 : GenSf TM} (hok : StOK s1) (pro t : Nat) (bt : Blob)
           · rw [if_neg hkp, if_neg hkp, if_neg (by omega)]
 
 set_option maxHeartbeats 1600000 in
-/-- **`[%4 p]` toward a goal with a need** (Hoon lines 4235 to 4245), after the step that made the one register
+/-- **`[%4 p]` toward a goal with a need** (Hoon lines 4236 to 4246), after the step that made the one register
 `pro` at the block `t` of the goal's need (`+collapse-lazy-atom`, or a new register for a need that asks
 nothing): the block `[~ [%inc arg pro]~ %hop t]` and `p` toward `arg` at it.  From the law of `p` toward
 `%next`. -/
@@ -944,7 +944,7 @@ theorem forl_riders {s1 : GenSf TM} (hok : StOK s1) (r o : Nat) (bt : Blob)
   exact ⟨key (s1.g.bo + 1) s1.g.re (A 0) (by omega) (Nat.le_refl _) F.1,
     key (s1.g.bo + 2) (s1.g.re + 1) (A 1) (by omega) (Nat.le_succ _) F.2⟩
 
-/-- (RUN) of `[%3 p]` toward a need that asks nothing is (RUN) of `p` toward it (Hoon line 4195). -/
+/-- (RUN) of `[%3 p]` toward a need that asks nothing is (RUN) of `p` toward it (Hoon line 4196). -/
 theorem RunEqNA.loob_none {env : CallEnv} {code : Bell → Option Nomm} {p : Nomm}
     {laz : Lazy LS} {th : Jmp} {sa sb : GenSf TM} {nex : NextL LS} (hok : StOK sa) (hG : GoalN sa laz th)
     (hn : noneEquivalentL laz = true) (E : RunEqNA ans gul env code p laz th sa sb nex) :
@@ -985,7 +985,7 @@ theorem RunEqNA.loob_none {env : CallEnv} {code : Bell → Option Nomm} {p : Nom
       rw [K v, K (wut v)]
 
 set_option maxHeartbeats 1600000 in
-/-- **`[%3 p]` toward a goal with a need that asks something** (Hoon lines 4211 to 4219), after the step of
+/-- **`[%3 p]` toward a goal with a need that asks something** (Hoon lines 4212 to 4220), after the step of
 `+collapse-lazy-atom` that made the one register `r` at the block `o`: the blocks of `+forl`, the block
 `[~ ~ %clq r' if0 if1]`, and `p` toward `r'` at it.  From the law of `p` toward `%next`. -/
 theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
@@ -1528,8 +1528,8 @@ theorem KS_two_new {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {th : Jmp} (hG 
 /-! ## 8. `[%5 p q]` toward a goal with a need that asks something -/
 
 set_option maxHeartbeats 3200000 in
-/-- **`[%5 p q]` toward a goal with a need that asks something** (Hoon lines 4249 to 4280, the case of lines
-4269 and 4270), after the two registers and the step of `+collapse-lazy-atom` from the state with them, which made the
+/-- **`[%5 p q]` toward a goal with a need that asks something** (Hoon lines 4250 to 4281, the case of lines
+4270 and 4271), after the two registers and the step of `+collapse-lazy-atom` from the state with them, which made the
 one register `r` at the block `o`: the blocks of `+forl`, the block `[~ ~ %eqq r-p r-q if0 if1]`, `q` toward
 `r-q` at it, `+past`, `p` toward `r-p`, `+copy`.  The two registers are below `re-gen` of the state `s1` after
 `+collapse-lazy-atom`: `pairB_core` is taken from `s1` with `re-gen` set back. -/
@@ -2024,8 +2024,8 @@ theorem viaB_riders {sa sb : GenSf TM} (hok : StOK sa)
         (by rw [fills_ridersS 0 sa.g.bo]; exact hf)
 
 set_option maxHeartbeats 1600000 in
-/-- **`[%5 p q]` toward a goal with a need that asks nothing** (Hoon lines 4249 to 4280, the case of lines 4264
-to 4268: `+collapse-lazy-atom` handed back `~`): the block `[~ [%equ r-p r-q]~ %hop then]`, `q` toward `r-q` at
+/-- **`[%5 p q]` toward a goal with a need that asks nothing** (Hoon lines 4250 to 4281, the case of lines 4265
+to 4269: `+collapse-lazy-atom` handed back `~`): the block `[~ [%equ r-p r-q]~ %hop then]`, `q` toward `r-q` at
 it, `+past`, `p` toward `r-p`, `+copy`.  The block reads the two registers and jumps to the goal's target; the
 answer of the comparison is not kept. -/
 theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)

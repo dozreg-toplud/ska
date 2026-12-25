@@ -9,7 +9,7 @@ import proofs.Link.Hoon.TreapKey
 The driver's pass is `Opt.trimGuard` (`proofs/Sound/Optimizer/OptTrimGuard.lean`, over `proofs/Sound/Optimizer/OptTrim.lean` and
 `OptTrimCheck.lean`).  It keeps the unsafe keys as a test `Uns = TKey → Bool`, the counted open keys as a function
 `Cnt = TKey → Nat`, the opened keys as a list and the stacks of the bracket check as a function.  The Hoon
-(`desk/lib/nock-compilation.hoon` 9363..9506) keeps `(set key)`, `(map key @ud)`, `(map @uwoo (map key @ud))` and
+(`desk/lib/nock-compilation.hoon` 9364..9507) keeps `(set key)`, `(map key @ud)`, `(map @uwoo (map key @ud))` and
 `(map @uwoo (list (unit key)))`, with `key` a tagged noun.  The restated function here is on those:
 
 * `tkeyNoun`, the instance `Ana.TKey Opt.TKey`: `key` as a noun (`[%clue n p]`, `[%defer bell v f]`, `[%konst n f]`).

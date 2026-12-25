@@ -7,7 +7,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (BORN): the soft call is born, `+soft-new` and `+soft-bond`
 
-Hoon lines 4140 to 4144 and 4154 (`+soft-new` at the block of the call), 4177 to 4182 (`+soft-bond` when the block is
+Hoon lines 4141 to 4145 and 4155 (`+soft-new` at the block of the call), 4178 to 4183 (`+soft-bond` when the block is
 soft), `+soft-new`, `+soft-bond`.
 
 ```

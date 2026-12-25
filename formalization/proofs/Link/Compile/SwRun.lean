@@ -8,16 +8,16 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The gate of the roll of a sweep on the pill's formula
 
-`swG` (`SwGate.lean`) is the Nock of the gate of the sweep's roll (Hoon 3817 to 3840) on the minimal core.  Here
+`swG` (`SwGate.lean`) is the Nock of the gate of the sweep's roll (Hoon 3818 to 3841) on the minimal core.  Here
 it is RUN at an accumulator `[st m c]` whose `st` is `[any tick ned ran chg]` with `ran`, `chg` maps of the model:
 
-* `swDirty kd ran chg b`: the test `dirty` (3819 to 3822): `b` was never compiled, or one of its kids in the SCC
+* `swDirty kd ran chg b`: the test `dirty` (3820 to 3823): `b` was never compiled, or one of its kids in the SCC
   changed at or after its last compile (`+any:in` over `(~(get ju kids) b)` with `+gte`);
-* `swFree ran ned b`: `free` (3829 to 3831);
+* `swFree ran ned b`: `free` (3830 to 3832);
 * **`swG_no`**: not dirty: the accumulator comes back;
 * **`swG_yes`**: dirty: where `member` on `[b %must !free m top c]` returns `[chg ray cache]` with an entry of
   `b` in `ray`, the gate returns `[[& t ?:(nee t ned) (put ran b t) ?:(chg (put chg b t) chg)] ray cache]`,
-  `t = tick + 1`, `nee` the test of 3833 to 3835 on the needs of the old and the new entry.
+  `t = tick + 1`, `nee` the test of 3834 to 3836 on the needs of the old and the new entry.
 -/
 
 set_option linter.unusedSectionVars false
@@ -80,19 +80,19 @@ theorem anyInM_set (g : Noun → Option Noun) (s : FinMap Bell Unit) (p : Bell �
 /-- The noun of a map of ticks (`ran.st`, `chg.st`). -/
 noncomputable def natMapN (m : FinMap Bell Nat) : Noun := FinMap.toNoun (fun n : Nat => A n) m
 
-/-- **`dirty`** (Hoon 3819 to 3822). -/
+/-- **`dirty`** (Hoon 3820 to 3823). -/
 noncomputable def swDirty (kd : FinMap Bell (FinMap Bell Unit)) (ran chg : FinMap Bell Nat) (b : Bell) : Bool :=
   match Treap.get ran b with
   | Option.none => true
   | some r => (Treap.rap (getJuB kd b)).any fun e => decide (r ≤ (Treap.get chg e.1).getD 0)
 
-/-- **`free`** (Hoon 3829 to 3831). -/
+/-- **`free`** (Hoon 3830 to 3832). -/
 noncomputable def swFree (ran : FinMap Bell Nat) (ned : Nat) (b : Bell) : Bool :=
   match Treap.get ran b with
   | Option.none => true
   | some l => decide (l ≤ ned)
 
-/-- **`nee`** (Hoon 3831 to 3833). -/
+/-- **`nee`** (Hoon 3832 to 3834). -/
 def swNee (old : Option (Straight TM)) (new : Straight TM) : Bool :=
   match old with
   | Option.none => true
@@ -108,7 +108,7 @@ theorem need_noun_ne {a b : NeedOrd} (h : a ≠ b) : a.toNoun ≠ b.toNoun := by
 
 /-! ## The gate -/
 
-/-- **The gate of the sweep's roll at a member that is not dirty** (Hoon 3824): the accumulator. -/
+/-- **The gate of the sweep's roll at a member that is not dirty** (Hoon 3825): the accumulator. -/
 theorem swG_no {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (mb mc topN : Noun)
     (kd : FinMap Bell (FinMap Bell Unit)) (b : Bell) (anyN : Noun) (tick ned : Nat) (ran chg : FinMap Bell Nat)
     (mlN cN : Noun) (hd : swDirty kd ran chg b = false) :
@@ -156,7 +156,7 @@ theorem swG_no {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (mb mc topN 
       by.put.arm_at, by.got.arm_at, in.any.arm_at, ju.get.arm_at, swAny_arm, any_in_gate_M, pick_bind,
       cond3_eqCode, nock_ite, Option.bind_assoc, csiSwAnyGate, hgr, unitNoun, hju, hany, flag]
 
-/-- **The gate of the sweep's roll at a dirty member** (Hoon 3825 to 3840). -/
+/-- **The gate of the sweep's roll at a dirty member** (Hoon 3826 to 3841). -/
 theorem swG_yes {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (mb mc topN : Noun)
     (kd : FinMap Bell (FinMap Bell Unit)) (b : Bell) (anyN : Noun) (tick ned : Nat) (ran chg : FinMap Bell Nat)
     (mN m' : FinMap Bell (Straight TM)) (cN cN' : Noun) (chgB : Bool) (s' : Straight TM)

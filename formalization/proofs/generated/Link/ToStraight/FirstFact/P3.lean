@@ -158,10 +158,10 @@ noncomputable def formula29 : Noun := (C (A 8) (C (C (A 8) x575) Pill.comp.hbc3d
 
 @[link_gen] theorem bell29_formula : (bellAt store table 29).fol = formula29 := by kernel_rfl
 
-/-- the formula of row 42: None -/
-noncomputable def formula42 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 127)))) (C (A 9) (C (A 3060) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))))))
+/-- the formula of row 41: None -/
+noncomputable def formula41 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 127)))) (C (A 9) (C (A 3060) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))))))
 
-@[link_gen] theorem bell42_formula : (bellAt store table 42).fol = formula42 := by kernel_rfl
+@[link_gen] theorem bell41_formula : (bellAt store table 41).fol = formula41 := by kernel_rfl
 
 /-- the formula of row 46: None -/
 noncomputable def formula46 : Noun := (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C Pill.nh440d90677668 (C (C (A 8) (C Pill.nh2341aa69350a Pill.comp.h718d5d81c994)) (C (A 8) (C Pill.nh2341aa69350a Pill.comp.h33e37faac32a)))) Pill.nh8805dadd8b8d))) Pill.comp.hbc3df32630ef))

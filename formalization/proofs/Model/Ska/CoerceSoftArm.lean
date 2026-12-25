@@ -6,13 +6,13 @@ import proofs.Model.Ska.ToStraight
 The model of the arm `+coerce-soft` (`desk/lib/nock-compilation.hoon`): the entry of a function
 whose shape is wider than its code wants.  `coerceSoftW` is its walk over the pessimized shape and the code's need
 , `coerceSoftM` the arm (with `+soft-cons`, `softConsM`, and `+mono-try-call`, `monoTryCall`, of the
-tree that builds), `finPes` the end of `finish` in `member` of `+compile-scc-in` (3689 to 3694): `+to-straight` of the
+tree that builds), `finPes` the end of `finish` in `member` of `+compile-scc-in` (3690 to 3695): `+to-straight` of the
 block at `~`, of the product of `+coerce-soft` at a pessimized shape.
 
 Crash sites (each is `none` here, at the same place):
 * `+coerce-soft`: `%lax-in-a-shape`; `?>  ?=(%none -.ned.nex)`; `?@  -.ned.nex  !!`;
-  `?<  &(?=(%none -.hed) ?=(%none -.tel))` (6798, 6817); and the sites of `+soft-cons` (5901: the sock is `%void`
-  where the need is `%none`, `%lax-in-a-shape`) and of `+mono-try-call` (7423: `%lax-in-a-shape`, `?<  =(r r.ned)`),
+  `?<  &(?=(%none -.hed) ?=(%none -.tel))` (6799, 6818); and the sites of `+soft-cons` (5902: the sock is `%void`
+  where the need is `%none`, `%lax-in-a-shape`) and of `+mono-try-call` (7424: `%lax-in-a-shape`, `?<  =(r r.ned)`),
   which are in their models. -/
 
 set_option linter.unusedSectionVars false

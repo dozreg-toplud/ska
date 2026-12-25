@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `memberDone_snorm`: the need of the straight that `member` at `%done` returns is strictly normal (`SNormO`: no
 `%lax`, no cell and no `%both` of two `%none`) when the previous shape is.  This is the hypothesis `hp` of
 `memberDone_pes_ret` on the next round: the previous shape there is `need.u.s-previous`, the need of a straight
-that an earlier round put into `map-local` (Hoon 3699 to 3706).
+that an earlier round put into `map-local` (Hoon 3700 to 3707).
 
 * `toStraightF_need`: `+to-straight` keeps the shape of the need it is given (`+rewrite-input` renames the
   registers only);

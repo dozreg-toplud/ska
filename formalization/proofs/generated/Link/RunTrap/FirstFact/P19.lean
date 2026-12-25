@@ -59,9 +59,9 @@ noncomputable def formula271 : Noun := (C (A 7) (C (C (A 10) (C (C (A 7) (C (A 0
 @[link_gen] theorem bell271_formula : (bellAt store table 271).fol = formula271 := by kernel_rfl
 
 /-- The row of `s6/comp/$/sect/$`. -/
-noncomputable abbrev «s6/comp/$/sect/$».row : Row := row139
+noncomputable abbrev «s6/comp/$/sect/$».row : Row := row134
 
-theorem «s6/comp/$/sect/$».row_at : table.get 139 = some «s6/comp/$/sect/$».row := by kernel_rfl
+theorem «s6/comp/$/sect/$».row_at : table.get 134 = some «s6/comp/$/sect/$».row := by kernel_rfl
 
 /-- The nomm of `s6/comp/$/sect/$`, as the dump has it. -/
 noncomputable def «s6/comp/$/sect/$».nomm : Nomm := (Nomm.n6 (Nomm.n3 (Nomm.n0 222)) n1972 (Nomm.n0 0))
@@ -71,37 +71,37 @@ theorem «s6/comp/$/sect/$».nomm_eq : nommOf store table «s6/comp/$/sect/$».r
 /-- **The first fact of `s6/comp/$/sect/$`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
 theorem «s6/comp/$/sect/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «s6/comp/$/sect/$».row.k x) :
     minkR lib gul t x (store.env «s6/comp/$/sect/$».row.f) = nommG lib gul t x «s6/comp/$/sect/$».nomm :=
-  «s6/comp/$/sect/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/sect/$».row_at row139_checked gul t hx
+  «s6/comp/$/sect/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/sect/$».row_at row134_checked gul t hx
 
-/-- the formula of row 156: None -/
-noncomputable def formula156 : Noun := Pill.by.rep.battery
+/-- the formula of row 148: None -/
+noncomputable def formula148 : Noun := Pill.by.jab.battery
 
-@[link_gen] theorem bell156_formula : (bellAt store table 156).fol = formula156 := by kernel_rfl
+@[link_gen] theorem bell148_formula : (bellAt store table 148).fol = formula148 := by kernel_rfl
 
-/-- the formula of row 157: None -/
-noncomputable def formula157 : Noun := Pill.by.rep.battery
+/-- the formula of row 149: None -/
+noncomputable def formula149 : Noun := Pill.by.rep.battery
 
-@[link_gen] theorem bell157_formula : (bellAt store table 157).fol = formula157 := by kernel_rfl
+@[link_gen] theorem bell149_formula : (bellAt store table 149).fol = formula149 := by kernel_rfl
 
-/-- the formula of row 158: None -/
-noncomputable def formula158 : Noun := Pill.by.jab.battery
+/-- the formula of row 150: None -/
+noncomputable def formula150 : Noun := (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C Pill.nhf238d0d84185 Pill.nh8805dadd8b8d))) Pill.comp.hbc3df32630ef))
 
-@[link_gen] theorem bell158_formula : (bellAt store table 158).fol = formula158 := by kernel_rfl
+@[link_gen] theorem bell150_formula : (bellAt store table 150).fol = formula150 := by kernel_rfl
 
-/-- the formula of row 159: None -/
-noncomputable def formula159 : Noun := (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C Pill.nhf238d0d84185 Pill.nh8805dadd8b8d))) Pill.comp.hbc3df32630ef))
+/-- the formula of row 151: None -/
+noncomputable def formula151 : Noun := Pill.by.jab.battery
 
-@[link_gen] theorem bell159_formula : (bellAt store table 159).fol = formula159 := by kernel_rfl
+@[link_gen] theorem bell151_formula : (bellAt store table 151).fol = formula151 := by kernel_rfl
 
-/-- the formula of row 160: None -/
-noncomputable def formula160 : Noun := Pill.by.jab.battery
+/-- the formula of row 152: None -/
+noncomputable def formula152 : Noun := Pill.by.dif.battery
 
-@[link_gen] theorem bell160_formula : (bellAt store table 160).fol = formula160 := by kernel_rfl
+@[link_gen] theorem bell152_formula : (bellAt store table 152).fol = formula152 := by kernel_rfl
 
-/-- the formula of row 161: None -/
-noncomputable def formula161 : Noun := Pill.by.dif.battery
+/-- the formula of row 153: None -/
+noncomputable def formula153 : Noun := Pill.by.rep.battery
 
-@[link_gen] theorem bell161_formula : (bellAt store table 161).fol = formula161 := by kernel_rfl
+@[link_gen] theorem bell153_formula : (bellAt store table 153).fol = formula153 := by kernel_rfl
 
 /-- The row of `row89/`. -/
 noncomputable abbrev «row89/».row : Row := row89

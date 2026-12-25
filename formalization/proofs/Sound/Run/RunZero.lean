@@ -8,7 +8,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (RUN) at `[%0 ax]`
 
-Hoon line 4017.  The case emits at most one block (`+bomb`, or `+simple-next` toward a goal without a need); its work
+Hoon line 4018.  The case emits at most one block (`+bomb`, or `+simple-next` toward a goal without a need); its work
 is on the need: the need of the subject is the need of the part at `ax`, put at `ax` (`+from`), and an entry at a soft
 label is named anew with a longer prefix (`+soft-from`).
 
@@ -1316,7 +1316,7 @@ theorem lazyRegs_ER {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} {laz laz2 : L
   congr 1
   exact Rel2.flatMap_eq R (fun a b hab => flatten_fromSure hax hab.2.1)
 
-/-- **The model of `$` at `[%0 ax]`, `mono` `|`** (Hoon lines 4017 to 4022): `+bomb` at axis 0, else
+/-- **The model of `$` at `[%0 ax]`, `mono` `|`** (Hoon lines 4018 to 4023): `+bomb` at axis 0, else
 `+simple-next`, and at an axis above 1 `+soft-from` and `+from` of the need. -/
 def zeroRun (ax : Nat) (goal : CGoalL LS) : CMS TM (NextL LS) :=
   if ax = 0 then liftS (bombL (match goal with | CGoalL.next _ th => some th.there | _ => Option.none))

@@ -4,7 +4,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The gate of the roll of a sweep, on the pill
 
-Hoon 3817 to 3840 (`desk/lib/nock-compilation.hoon`), the gate of the roll inside the sweep loop of
+Hoon 3818 to 3841 (`desk/lib/nock-compilation.hoon`), the gate of the roll inside the sweep loop of
 `+compile-scc-in`:
 
 ```hoon
@@ -36,7 +36,7 @@ final member done kids map-local F sam outC]`, which holds the turn's `counter`,
 (the last inside `sam`).
 
 * **`anyInM`**, **`any_in_gate_M`**: `+any:in` with a gate that may crash, on any noun (the counterpart of
-  `roll_gate_M`).  The gate of 3819 closes over the whole core of the roll's gate; with this equation its context
+  `roll_gate_M`).  The gate of 3820 closes over the whole core of the roll's gate; with this equation its context
   does not survive the call.
 * **`swG`**: the gate as a function of what it READS: the gate `member` (battery `mb`, context `mc`), `kids`,
   `top` and the outer context `outC` (the library).  It is the Nock of `csiSwGate` on the context `swLC` in which
@@ -173,7 +173,7 @@ def swLC (mb mc kdN topN outC : Noun) : Noun :=
   C (A 0) (C (A 0) (C (A 0) (C topN (C (A 0) (C (A 0) (C (A 0) (C (C mb (C (A 0) mc)) (C (A 0) (C kdN (C (A 0)
     (C (A 0) (C (A 0) outC))))))))))))
 
-/-- **The gate of the roll of a sweep** (Hoon 3817 to 3840) as a function of the gate `member` (battery `mb`,
+/-- **The gate of the roll of a sweep** (Hoon 3818 to 3841) as a function of the gate `member` (battery `mb`,
 context `mc`), `kids`, `top` and the outer context: on the accumulator `acc = [st m c]` and the bell `b`. -/
 noncomputable def swG (mb mc kdN topN outC acc b : Noun) : Option Noun :=
   nock (C (A 0) (C (C b acc) (swLC mb mc kdN topN outC))) csiSwGate

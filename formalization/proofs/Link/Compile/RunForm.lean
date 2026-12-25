@@ -111,7 +111,7 @@ theorem RunLaws.sof (W : RunLaws Le P E env e0) {c1 : κ} (hP : P c1) {b : Bell}
     (m : Sock) (p q : Nomm) (nd' : NeedOrd) : (env e).sof m p q b nd' = (env e0).sof m p q b nd' :=
   ((W.le _ _ hl).sof m p q b nd' nd h1).trans ((W.drv c1 hP).sof m p q b nd' nd h1 h0)
 
-/-- **The test `sof` at the need `this`** (a call with a cell key, Hoon 4089: no need is read): false in every
+/-- **The test `sof` at the need `this`** (a call with a cell key, Hoon 4090: no need is read): false in every
 environment in play. -/
 theorem RunLaws.sofThis (W : RunLaws Le P E env e0) {c : κ} (hP : P c) {e : ε} (hl : Le (E c) e)
     (m : Sock) (p q : Nomm) (b : Bell) : (env e).sof m p q b NeedOrd.this = (env e0).sof m p q b NeedOrd.this :=

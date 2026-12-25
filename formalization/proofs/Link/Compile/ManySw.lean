@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # The member step of the roll of a sweep
 
 The second clause of `ManySteps` (`SwStep`, `ManyParts.lean`): `member` at `%must` behind the gate of the sweep's
-roll (Hoon 3817 to 3840), against the invariant `ISX`.
+roll (Hoon 3818 to 3841), against the invariant `ISX`.
 
 * `swDirtyM`, `swFreeM`, `swNeeM`, `swNext`, `sweepOneE_eq`: the restated function `sweepOneE` in parts (by `rfl`);
   `swDirty_twin`, `swFree_twin`, `swNee_twin`: the tests of the Nock's gate (`SwRun.lean`, on the maps of the

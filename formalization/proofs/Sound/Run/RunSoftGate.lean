@@ -168,7 +168,7 @@ theorem HalfG.cut {G : List Taken} {v : Noun} {n : Need} {l : List Nat} {np : Na
 
 set_option maxHeartbeats 800000 in
 /-- **`SplitCut` for every need with no `%lax`** (`+split-need`, through `+soft-split`, line
-5452).  The whole is the noun `[x y]` for the need at the place `np`; the pieces are `x` for the head's need and
+5453).  The whole is the noun `[x y]` for the need at the place `np`; the pieces are `x` for the head's need and
 `y` for the tail's at the two halves of the place (none for a half that asks nothing); the ops are those of
 `SplitN`.  The need names no register twice and its registers are below `N`; the two halves together name no
 register twice; the looks of the whole are there exactly when those of the pieces are. -/

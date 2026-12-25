@@ -6,7 +6,7 @@ import proofs.Link.Library.Higher
 /-!
 # The mold `jmp`
 
-`+$  jmp  [args=(list (unit @uvre)) there=@uwoo]` (Hoon `desk/lib/nock-compilation.hoon:3009`).  The model's type is
+`+$  jmp  [args=(list (unit @uvre)) there=@uwoo]` (Hoon `desk/lib/nock-compilation.hoon:3010`).  The model's type is
 the structure `Jmp` (`proofs/Model/Ska/Types.lean`) with the encoder `Jmp.toNoun` (`proofs/Sound/Interpreter/Types.lean`).  The
 encoder is not recursive: the entry of `proofs/generated/tools/linkgen/molds.txt` names `Jmp.toNoun_mk`, not the definition.
 -/

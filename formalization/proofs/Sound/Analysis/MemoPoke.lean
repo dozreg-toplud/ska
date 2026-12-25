@@ -154,7 +154,7 @@ theorem Annot.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
     obtain ⟨nb, hnb⟩ := hb
     exact Annot.mean ih1 ih2 (hcc _ _ hnb) hl hc hfc
   | n12 _ _ ih1 ih2 => exact Annot.n12 ih1 ih2
-  | bare => exact Annot.bare
+  | bare hb => exact Annot.bare hb
   | memo hs _ hfs ih => exact Annot.memo hs ih hfs
   | crash hc hfs => exact Annot.crash hc hfs
   | fold hv hfs => exact Annot.fold hv hfs
@@ -162,7 +162,7 @@ theorem Annot.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
   | six1 hb _ hfs ih => exact Annot.six1 hb ih hfs
   | n8g _ _ _ ih1 ih2 ih3 => exact Annot.n8g ih1 ih2 ih3
   | n8l hb _ ih => exact Annot.n8l hb ih
-  | bareLit hd => exact Annot.bareLit hd
+  | bareLit hb hd => exact Annot.bareLit hb hd
 
 /-- `+memo-final-entry` on the entries of `Entry`: the subject of the
 identity masked down to `indi` (the callees, which `Entry` does not keep,

@@ -10,7 +10,7 @@ the first two are proved at the pill's core `compileSccContext` (`CompileScc.lea
 
 * the five arms on the core of `+compile-scc-in`'s gate: `comp` (1398, a gate with no hint), `+inlined` (1526),
   `+bake-need` (48826), `+need-to-ordered` (44780) (three gates under a `%fast` hint), `+sure-of` (11194, no hint);
-* `comp` (Hoon 3968 to 3976) is run by hand: its gate's formula is `8 [1 bunt-of-gen] [1 battery] 0 1`, so its
+* `comp` (Hoon 3969 to 3977) is run by hand: its gate's formula is `8 [1 bunt-of-gen] [1 battery] 0 1`, so its
   product on any sample `sam` is the door `[memBat memGenB compGate sam compileSccContext]`, with `memBat` the battery
   `armtab.«s6/comp/$».bat`;
 * the arms of the door: `+run` (12287), `+collapse-shape` (6134), `+coerce-lazy` (24060), `+add-ops` (191230),
@@ -91,7 +91,7 @@ theorem surArm_plain : PlainArm armtab.«s6/sure-of».arm := by unfold PlainArm 
 
 noncomputable section DoorParts
 
-/-- The formula of the gate `comp` (Hoon 3968 to 3976): it pushes the bunt of `gen` and the battery of the door. -/
+/-- The formula of the gate `comp` (Hoon 3969 to 3977): it pushes the bunt of `gen` and the battery of the door. -/
 def compGate : Noun := plainBody armtab.«s6/comp».arm
 /-- The battery of the door `comp` makes. -/
 def memBat : Noun := armtab.«s6/comp/$».bat

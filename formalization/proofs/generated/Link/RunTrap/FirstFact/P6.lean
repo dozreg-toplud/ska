@@ -58,13 +58,13 @@ noncomputable def formula49 : Noun := Pill.comp.from_sure.battery
 
 @[link_gen] theorem bell49_formula : (bellAt store table 49).fol = formula49 := by kernel_rfl
 
-/-- the formula of row 203: None -/
-noncomputable def formula203 : Noun := Pill.in.run.battery
+/-- the formula of row 203: s6/comp/$/from-sure/$/^2/$ -/
+noncomputable def formula203 : Noun := Pill.comp.from_sure.loop
 
 @[link_gen] theorem bell203_formula : (bellAt store table 203).fol = formula203 := by kernel_rfl
 
-/-- the formula of row 204: s6/comp/$/from-sure/$/^2/$ -/
-noncomputable def formula204 : Noun := Pill.comp.from_sure.loop
+/-- the formula of row 204: None -/
+noncomputable def formula204 : Noun := Pill.in.run.battery
 
 @[link_gen] theorem bell204_formula : (bellAt store table 204).fol = formula204 := by kernel_rfl
 

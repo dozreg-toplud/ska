@@ -26,7 +26,7 @@ namespace Link
 
 open Nock SkaModel SkaModel.Opt
 
-/-- **`+get-regs`** (Hoon line 3219). -/
+/-- **`+get-regs`** (Hoon line 3220). -/
 def getRegs : Pole ⊕ Termin → List Nat
   | Sum.inl p => poleRegs p
   | Sum.inr t => finRegs t

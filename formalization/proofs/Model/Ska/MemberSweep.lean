@@ -3,14 +3,14 @@ import proofs.Model.Ska.RunShape
 
 /-! # The compile of one function in a sweep
 
-`member` of `+compile-scc-in` (Hoon lines 3579 to 3723 of `desk/lib/nock-compilation.hoon`) at the modes `%must` and
-`%may`.  `dedicated-shape-pass` is defined (line 2899), so `!@` at 3615 takes its second branch: `+run-shape`, then
+`member` of `+compile-scc-in` (Hoon lines 3580 to 3724 of `desk/lib/nock-compilation.hoon`) at the modes `%must` and
+`%may`.  `dedicated-shape-pass` is defined (line 2900), so `!@` at 3616 takes its second branch: `+run-shape`, then
 `+laze-collapse` (`%must`) or `+laze-may` (`%may`), `+bake-need-ord`, and `+sure-of` of the sure need of the `laze`.
-`finish` gives `[need 0 ~]` (3680).  `shape-check` is not defined (2902 is a comment), so the two asserts under it
-(3661 to 3668, 3712 to 3717) are not compiled.
+`finish` gives `[need 0 ~]` (3681).  `shape-check` is not defined (2903 is a comment), so the two asserts under it
+(3662 to 3669, 3713 to 3718) are not compiled.
 
-Crash sites of the arm itself: `?>  ?=(^ less.b)` (3590): `none` at a `%void` sock.  The rest are those of the
-arms called (`runShape`, `lazeCollapseT`, `lazeMay`, `bakeNeedOrd`, `sureOfS`, `msgOrdKept`).  `+inlined` (3592) is
+Crash sites of the arm itself: `?>  ?=(^ less.b)` (3591): `none` at a `%void` sock.  The rest are those of the
+arms called (`runShape`, `lazeCollapseT`, `lazeMay`, `bakeNeedOrd`, `sureOfS`, `msgOrdKept`).  `+inlined` (3593) is
 not modelled here: the nomm `nm` is its product. -/
 
 namespace Formalization
@@ -19,7 +19,7 @@ namespace Comp
 
 open Nock
 
-/-- The record `res` of `member` in a sweep (Hoon lines 3627 to 3636): `need-new` (the shape) and the raw `sur`;
+/-- The record `res` of `member` in a sweep (Hoon lines 3628 to 3637): `need-new` (the shape) and the raw `sur`;
 with them the `laze` and the state of `+run-shape`, and the collapsed shape before `+bake-need-ord`. -/
 structure SweepRes where
   shape : NeedOrd
@@ -28,7 +28,7 @@ structure SweepRes where
   st : RSt LS
   col : NeedOrd
 
-/-- **The run of `member` in a sweep** (Hoon lines 3627 to 3636). -/
+/-- **The run of `member` in a sweep** (Hoon lines 3628 to 3637). -/
 def sweepRes (senv : ShapeEnv) (must : Bool) (nm : Nomm) (less : Sock) : Option SweepRes :=
   match less with
   | Sock.void => Option.none
@@ -45,7 +45,7 @@ structure SweepOut where
   need : NeedOrd
   sur : NeedOrd
 
-/-- **`member` in a sweep** (Hoon lines 3580 to 3724, `mode` `%must` or `%may`).  `was` is
+/-- **`member` in a sweep** (Hoon lines 3581 to 3725, `mode` `%must` or `%may`).  `was` is
 `(~(get by sure.cache) b)`, `prev` the need of `(~(get by map-local) b)`, `topB` is `(~(gut by top) b [%none ~])`. -/
 def memberSweep (senv : ShapeEnv) (b : Bell) (nm : Nomm) (must keep : Bool) (was prev : Option NeedOrd)
     (topB : NeedOrd) : Option SweepOut :=

@@ -109,12 +109,11 @@ theorem rgoodK_op8R {m : Nat}
       · exact absurd e hv
     · exact Or.inr (K2.kc hk hpv)
 
-/-- `[11 %bare f]`, analysed as the call `[2 [0 1] 1 f]` with `bare-call` set (`f` is the cell `[a b]`). -/
 theorem rgoodK_bareR {m : Nat} {a b : Noun}
-    (G' : RGoodK lib code bus W (n3 (A 2) (slot 1) (quote (C a b))) sub out)
-    (h : FolR P m (n3 (A 2) (slot 1) (quote (C a b))) sub mk true df gen out gen') :
+    (G' : RGoodK lib code bus W (n3 (A 2) (slot 1) (quote (C (A 11) (C (A Tag.bare) (C a b))))) sub out)
+    (h : FolR P m (n3 (A 2) (slot 1) (quote (C (A 11) (C (A Tag.bare) (C a b))))) sub mk true df gen out gen') :
     RGoodK lib code bus W (C (A 11) (C (A Tag.bare) (C a b))) sub out :=
-  ⟨by rw [bare_nommR h]; exact AnnotK.bare, G'.detK, G'.safK, G'.kc⟩
+  ⟨by rw [bare_nommR h]; exact AnnotK.bare (by simp [isBare]), G'.detK, G'.safK, G'.kc⟩
 
 end Rewritten
 

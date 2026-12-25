@@ -23,7 +23,7 @@ the state and the door of `member` with the state's `code.long-ska`, `jets.long-
     2. the model is the run `runSM` (`proofs/Link/Run/RunSM.lean`: the Hoon at `mono` `&` on every state), the flag of
        the sample is `&`;
     3. the leaf `hcn` is asked at the bells of a set `BS` only, and the binder `hin` says that the direct callees
-       of the nomm are in `BS` (`HT2U` gives the leaf at the direct callees of the code nomm only: Hoon 4090).
+       of the nomm are in `BS` (`HT2U` gives the leaf at the direct callees of the code nomm only: Hoon 4091).
   The rest (`hless`, `hmk`, `hsnd`, the ties to the tables, and the slot fact `hlib` of the library core
   that the link of `+mean-konst` reads, after `hjh`) is as in `RunGateStmt`.
 * **`ht2u_of_gate`**: `RunGateStmtM D runFol Gen.CalleeNeed.formula1 → HT2U ..` at that instance, under `InvB`, `FlagsOK`,
@@ -47,7 +47,7 @@ open Formalization.SkaModel.TotOpt
 open Formalization.Tarjan Formalization.Hoon
 
 /-- **The statement of the gate of `+run` at `mono` `&`** (see the head of the file), at the goal `%done` and the
-empty region: every caller of `+run` passes these (Hoon 3525, 3617, 3637) and the bell of the gate knows
+empty region: every caller of `+run` passes these (Hoon 3526, 3618, 3638) and the bell of the gate knows
 them as a constant, so the generated theorem exists at these values only. -/
 def RunGateStmtM (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
   ∀ (lib : Lib) {bat pay sofs : Noun} (g : GenSf (TreapMap Hoon.mugF)) (c : CacheX)

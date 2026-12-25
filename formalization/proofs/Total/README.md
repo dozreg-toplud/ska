@@ -2,7 +2,7 @@
 
 Directory: `proofs/Total/` (212 Lean files, 14 of them in `OptCarry/`). All paths below are relative to
 `formalization/`. The Hoon is `desk/lib/nock-compilation.hoon` as it stands in the same tree as this
-document (10,600 lines), and "line N" means a line of that file. The line numbers were moved by a script when the file last
+document (10,606 lines), and "line N" means a line of that file. The line numbers were moved by a script when the file last
 changed.
 
 This document is a proof sketch. The summary is enough for a first reading, and the numbered sections
@@ -49,7 +49,7 @@ shape of the code of `+run` at `mono` `&`, and `hsoft` says that `+soft-done` re
 `fullAnswersI` is one line: it is `fullAnswersN` of `FastPoke.lean` at the part `InvXO` of the
 invariant (section 8.2).
 
-**How it is proved.** By following the Hoon of the `%full` branch of `+poke` (line 10165) arm by arm:
+**How it is proved.** By following the Hoon of the `%full` branch of `+poke` (line 10166) arm by arm:
 `+ska-poke` returns, then `+scc-of`, then `+compiled-mono`, which is `+compile-unary`, which is
 `+compile-scc-in` for the callees and `+run`, `+kerf`, `+to-straight` for the function itself, then
 `+optimize`. For each arm there is a theorem "it returns, and what it returns has the property that the
@@ -101,7 +101,7 @@ That every reached state has the invariant is not a theorem of this directory. I
 `proofs/Sound/Interpreter/Statements.lean`, which needs only that the pokes keep the invariant.
 
 A premise of `direAnswersN` would surprise the author of the Hoon: "at a bell with code". A `%dire` at
-a bell with no code does not return, because `+compile-unary` reads the code of the bell (line 3525).
+a bell with no code does not return, because `+compile-unary` reads the code of the bell (line 3526).
 The proof never needs such a poke to return, for three reasons.
 
 1. The contract (`proofs/Sound/Interpreter/Contract.lean`) asks the oracle to answer a call only where
@@ -131,15 +131,15 @@ Read aloud: `+run` with `mono` `|`, toward `%done`, from the bunt of `line-short
 Each holds on real code for a reason that can be said in a line.
 
 1. `Called env nm`: the callee of every direct call has a need that is a normal shape with no `%lax`,
-   and so has the arm of every `%mean` without a constant. `+callee-need` (line 4660) answers for every
-   bell of the code table, and a need of a compiled function has that form (lines 2914 to 2916 and the
-   checks `%lax-in-a-shape`, line 3876 and below).
+   and so has the arm of every `%mean` without a constant. `+callee-need` (line 4661) answers for every
+   bell of the code table, and a need of a compiled function has that form (lines 2915 to 2917 and the
+   checks `%lax-in-a-shape`, line 3877 and below).
 2. `Hinted env.cod nm`: `+hinted` does not crash on the nomm or on a part of it. It could crash only at
    `pure:(~(got by cod) b)` of a direct callee, and a direct callee has code.
 3. `Axis10 nm`: no `%10` of the nomm has the axis 0. The comment of `+$  nomm` says so, and the analysis
    never writes one.
 4. `SndOK` and `SofOK`. `SndOK` says that `+sound` holds at a need `%none`, `%this` or `%lax`. `SofOK`
-   is about the test that makes a direct call soft (line 4106): the test says yes only where
+   is about the test that makes a direct call soft (line 4107): the test says yes only where
    `+cell-sound` fails on the callee's need and on the sock `a` that the analysis wrote into the info
    of the `%2`. For example a callee that needs `[%this %this]` under a sock whose cape is `|` gets a
    soft call, because nothing says that the argument is a cell. They are proved of the model functions
@@ -196,7 +196,7 @@ shapes, which the measure of section 4.2 uses.
 
 ### 4.2 The sweep loop ends (`SweepEnds.lean`)
 
-The loop is lines 3812 to 3848. The theorem:
+The loop is lines 3813 to 3849. The theorem:
 
     theorem sweepLoop_ends {T : Drv.Tab} {scc order : List Bell} {top : Drv.Tbl NeedOrd} {c0 : Drv.Cache}
         (hret : MemberRet T scc order top c0) (st : Drv.Tick) (x : Drv.SwSt) (ha : st.any = false)
@@ -204,7 +204,7 @@ The loop is lines 3812 to 3848. The theorem:
 
 Read aloud: if every compile of a member that the loop makes returns (`MemberRet`, from section 3.3),
 then from every state of the loop that has the loop's invariant `SwInv` and whose flag `any` is unset,
-the loop returns at some fuel. The state that the Hoon starts the loop in (line 3809, `[| 0 0 ~ ~]`
+the loop returns at some fuel. The state that the Hoon starts the loop in (line 3810, `[| 0 0 ~ ~]`
 with an empty `map-local`) is such a state.
 
 The measure has six parts, each a sum over the members, compared lexicographically:
@@ -230,7 +230,7 @@ smaller, and then the induction hypothesis gives the fuel for the rest.
    (`compileScc_ret`, `compileUnary_ret`), `SccArm.lean`, `UnaryRet.lean`, `UnaryStable.lean`.
 3. The model compiles the SCCs of a plan callees first and then keeps what was asked (`demandRun`,
    `wanted`, `pruneC` of `Demand.lean`), where the Hoon compiles a callee when `+callee-need` first asks
-   for it (`+callee-compiled`, line 4675). The files `Plan.lean`, `PlanInv.lean`, `Demand.lean`,
+   for it (`+callee-compiled`, line 4676). The files `Plan.lean`, `PlanInv.lean`, `Demand.lean`,
    `DemBridge.lean`, `DemBridgeU.lean`, `DemKeep.lean`, `BridgeB1.lean`, `BridgeB2.lean`, `BridgeU.lean`,
    `BridgeInst.lean` relate the two. The key fact is that a compile asks the need of a bell `k` exactly
    when the same compile, in the same cache without the straight of `k`, does not return (`askedScc` of
@@ -343,7 +343,7 @@ pokes keep holds at every reached state. The final theorem takes this step from 
         SkaModel.needOf pk st ≤ SkaModel.needOf pk st'
 
 Read aloud: if a `%dire` for the bell `b` would be answered with the need `n` before a poke, it is
-answered with `n` after the poke. This is "what is compiled holds" of line 10174.
+answered with `n` after the poke. This is "what is compiled holds" of line 10175.
 
 It is not immediate, because the bell need not be in `nary.cache` before the poke: the statement is
 about what a `%dire` WOULD answer. So the proof has to show that compiling the SCC of `b` now and

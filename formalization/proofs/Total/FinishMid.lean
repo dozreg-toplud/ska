@@ -18,7 +18,7 @@ blocks, the given registers (distinct, no proxies, below `re-gen`, defined by no
 (`live`, added after the first rows: `BakeMid` is false on a dropping state, where `+add-ops` does nothing), and the
 four path clauses of the view.
 
-The states and their statements, in the Hoon's order (`member`, Hoon 3637 to 3694):
+The states and their statements, in the Hoon's order (`member`, Hoon 3638 to 3695):
 
 | behind | state | entered at | given | `pre` | statement |
 |---|---|---|---|---|---|
@@ -71,7 +71,7 @@ structure MidN (g : Comp.Gen TM) (o : Nat) (giv : List Nat) (pre : Nat → List 
   regs : (∀ k b, HoonMap.get g.blocks k = some b → ∀ x ∈ b.par ++ blockDefs b, x < g.re) ∧
     (∀ k b, HoonMap.get g.blocks k = some b → ∀ x ∈ b.body.flatMap Opt.poleRegs ++ finRegs b.fin, x < g.re) ∧
     ∀ k e, HoonMap.get g.cond k = some e → k < g.re ∧ e.1 < g.re
-  /-- the state is not dropping (`mode.gen` is `%run` at the `%done` compile, Hoon line 3617): `+add-ops` and
+  /-- the state is not dropping (`mode.gen` is `%run` at the `%done` compile, Hoon line 3618): `+add-ops` and
   `+soft-done` do nothing in a dropping state, so the statements of the steps are false without it -/
   live : g.drop = false
   /-- (local) no jump passes a register that an op of `pre` defines (a register of the need of a request that is not

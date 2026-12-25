@@ -332,7 +332,7 @@ def softKno (s : SoftCall) : Sock :=
 /-- **`+soft-emit`**, the ring `rin.s` a parameter of the subject-version call of `%tail` and
 `%call`: `jumpOpR` / `callOpR` of it (`%jsp` / `%cal` / `%csl` without a ring, `%jsf` / `%caf` / `%csf` with one); the
 kind `%mean` (2) by `softEmitMean`.  The walks of `+soft-cons` go in front of the block `fail` (`softWalksM`, Hoon
-5691): the hot path is unchanged. -/
+5692): the hot path is unchanged. -/
 def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   if s.req = [] then pure () else
   match softAxes s.ned 1 [] with

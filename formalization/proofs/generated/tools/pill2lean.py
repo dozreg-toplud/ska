@@ -1412,7 +1412,7 @@ def main():
         return a
     for lname, want, avoid in (('eval_pole', ['imm', 'csm'], []),
                                ('eval_blob', ['lti', 'jsf'], []),
-                               ('eval_top', ['full'], ['imm', 'lti', 'meac', 'lose']),
+                               ('eval_top', ['bare', 'full'], ['imm', 'lti']),
                                ('eval_rend', ['meac', 'meaf'], ['imm', 'lti', 'lose']),
                                ('eval_mook', ['lose'], ['imm', 'lti', 'meac', 'full'])):
         a = tagged(want, avoid)

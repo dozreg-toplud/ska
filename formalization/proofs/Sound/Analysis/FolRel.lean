@@ -249,14 +249,13 @@ theorem bare_nommR {m : Nat} {g : Noun}
   subst hf
   exact callStep_bare h1c
 
-/-- `[11 %bare f]`, analysed as the call `[2 [0 1] 1 f]` with `bare-call` set (`f` is the cell `[a b]`). -/
 theorem rgood_bareR {m : Nat} {a b : Noun}
-    (G' : RGood lib code bus W (n3 (A 2) (slot 1) (quote (C a b))) sub out)
-    (h : FolR P m (n3 (A 2) (slot 1) (quote (C a b))) sub mk true df gen out gen') :
+    (G' : RGood lib code bus W (n3 (A 2) (slot 1) (quote (C (A 11) (C (A Tag.bare) (C a b))))) sub out)
+    (h : FolR P m (n3 (A 2) (slot 1) (quote (C (A 11) (C (A Tag.bare) (C a b))))) sub mk true df gen out gen') :
     RGood lib code bus W (C (A 11) (C (A Tag.bare) (C a b))) sub out := by
-  refine G'.transfer (fun x gul p => mink_bare_iff) ?_
+  refine G'.transfer (fun x gul p => mink_self_call.symm) ?_
   rw [bare_nommR h]
-  exact Annot.bare
+  exact Annot.bare (by simp [isBare])
 
 end Rewritten
 
@@ -390,7 +389,7 @@ theorem rprod_op8R {m : Nat}
   exact G2.prod X' (C y x) gul p hsub (minkF_up m2)
 
 theorem rprod_bareR {m : Nat} {a b : Noun}
-    (h : FolR P m (n3 (A 2) (slot 1) (quote (C a b))) sub mk true df gen out gen') :
+    (h : FolR P m (n3 (A 2) (slot 1) (quote (C (A 11) (C (A Tag.bare) (C a b))))) sub mk true df gen out gen') :
     RProd lib bus W K (C (A 11) (C (A Tag.bare) (C a b))) sub out := by
   cases m with
   | zero => exact h.elim

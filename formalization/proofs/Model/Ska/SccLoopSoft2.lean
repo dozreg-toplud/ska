@@ -55,10 +55,10 @@ open Nock Lazy
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 /-- **`+run` at `mono` `|` with soft calls, `+crash-need` asking**: `medeLS` in `%1` on `%next` and
-`collapseLazyAtomLS` in `%3`, `%4`, `%5`, and the HINT cases of `+run` (lines 4362 to 4452).  The hint cases (between the markers) follow the text of
+`collapseLazyAtomLS` in `%3`, `%4`, `%5`, and the HINT cases of `+run` (lines 4363 to 4453).  The hint cases (between the markers) follow the text of
 `runLCHR` at `mono` `|`: every step of `CM` lifted, `+kerf` of `%12` as
 `kerfS` (it reads `soft.gen` through `+kern`), nothing else of them reads `soft.gen` (`+simple-next`, `+past-if`,
-`+lazy-bound`, `+past`, `+copy`, `+re`, `+emit`).  The case `%mean` (lines 4398 to 4438) is the soft run's
+`+lazy-bound`, `+past`, `+copy`, `+re`, `+emit`).  The case `%mean` (lines 4399 to 4439) is the soft run's
 own text: the need of the trap's arm from `env.need` (`+callee-need`; `[%none ~]` with
 a constant of `+mean-konst`), `%hmp` / `%hme` with its registers (`%hcp` / `%hce` with a constant), and where the trap
 formula does not make that need by conses (`+sound`) the push is a soft call of kind `%mean`: `softNew` with `aux :=

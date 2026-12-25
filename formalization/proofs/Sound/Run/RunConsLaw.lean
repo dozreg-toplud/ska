@@ -5,14 +5,14 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The law of the cons `[p q]`
 
-Hoon lines 3986 to 4015.
+Hoon lines 3987 to 4016.
 
 `law_cons`: the cons has `LawA` in every class of needs with (PIECE), from the laws of its two parts.
 
 * toward `[%next laz th]`: `cons_next` (`RunConsN.lean`), entries at blocks and at soft labels;
 * toward `%pick`: `cons_pickS` (`RunCons.lean`);
 * toward `%done`: the cons emits the block that returns one new register and goes on toward the need of that
-  register (Hoon lines 3988 to 3992), which is what `+simple-next` does toward `%done`: `flat_of_simple`.
+  register (Hoon lines 3989 to 3993), which is what `+simple-next` does toward `%done`: `flat_of_simple`.
 
 `law_cons_H`: the same at `mono` `&` (`runH`), from a state with no soft call open, in every class of needs
 given entry by entry.  There the cons toward a goal with a need calls `+split` without `sofp.gen` (`splitL`):

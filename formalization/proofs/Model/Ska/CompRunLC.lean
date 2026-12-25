@@ -63,7 +63,7 @@ def pastIfL (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (regi
 /-- `+mean-konst` (it takes the bell alone and reads `+eval-finalized` of it; the field `k` of the nomm is not read). -/
 def meanKonst (env : CallEnv) (b : Bell) : Option Noun := env.konst b
 
-/-- **The case `%6` for a goal `%next` with no lazy entry** (Hoon lines 4294 to 4335, "No lazy needs
+/-- **The case `%6` for a goal `%next` with no lazy entry** (Hoon lines 4295 to 4336, "No lazy needs
 captured"): the sure need is forked (`+fork-sure`), the branches run toward the two blocks in a region of
 their own, `r` first, `+sect` threads the proxies and makes the need of the fork, and the test runs toward
 `%pick`.  The entries of `laz` are not read: the Hoon comes here when each asks for nothing. -/
@@ -82,7 +82,7 @@ def sixNextSimpleC [HoonMapKeys Map] (rp rq rr : CGoalL S → List Nat → CM Ma
   let nexCond ← rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
   copyL nexCond lazy
 
-/-- **The case `%6` for a goal `%next`** (Hoon lines 4287 to 4293), no soft label in the need.  Where an entry
+/-- **The case `%6` for a goal `%next`** (Hoon lines 4288 to 4294), no soft label in the need.  Where an entry
 asks for something, the blocks of the need read the product from one need (`+lerf`), and where `+lerf` gives
 `~` the product goes into one register (`+kerf`).  The Hoon then calls the case again (`$(goal u.ler)`,
 `$(goal [%next (lazy-from-need this+pro) ~ out])`) with a goal that has no entry, which takes the path of

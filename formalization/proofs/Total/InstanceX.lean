@@ -13,13 +13,13 @@ computable; the fuels are parameters (`fuel`, `bf` of the scan, `fS` of `+scc-of
 
 * The state is concrete: the rest of `long-ska` is `JX` (`ScanLoop.lean`: registrations, `call.cole`, the flags of
   the code table), the rest of the cache is `CRX`: `sure.cache` and `inl.cache`.
-* **`sccArmF`**: `+scc-of` (Hoon 3350 to 3373): a hit of `sccs.cache`, else `scoMiss` (the noun model of the miss,
+* **`sccArmF`**: `+scc-of` (Hoon 3351 to 3374): a hit of `sccs.cache`, else `scoMiss` (the noun model of the miss,
   `proofs/Sound/Analysis/TarjanSccOf.lean`) on the nouns of `calls.long-ska` and `sccs.cache`, at a fuel that is a parameter.
   The nouns it gives are read back against the bells of the state (`decSetC`, `decJugC`); `SccOfSpec.lean` shows
   that the set is the class of the bell and what `sccs.cache` gains.
-* **`unaryArmX`**: `+compile-unary` (Hoon 3501).  It TAKES THE SCC IT IS HANDED: the members of the SCC of `func`
+* **`unaryArmX`**: `+compile-unary` (Hoon 3502).  It TAKES THE SCC IT IS HANDED: the members of the SCC of `func`
   are `~(tap in scc)` of its argument (`tapKeys scc`).  The SCC of another bell (a callee compiled on demand, Hoon
-  4679; a candidate of `+inlined`, Hoon 3446) is what `+scc-of` gives on `sccs.cache` (`sccRead`).  The flags are
+  4680; a candidate of `+inlined`, Hoon 3447) is what `+scc-of` gives on `sccs.cache` (`sccRead`).  The flags are
   READ FROM THE STATE (`JX.flags`, where the SCC loop of the scan wrote them), `call.cole` from `JX.cole`,
   `nary.cache` and `sure.cache` from the cache, and written back, of the plan only what was asked (`unaryRunX`).
   The depth of `+inlined` and of the plan is the number of bells of the code table (a bound of the rank `rkOf`).
@@ -28,14 +28,14 @@ computable; the fuels are parameters (`fuel`, `bf` of the scan, `fS` of `+scc-of
 
 WHAT THE INSTANCE STILL DOES NOT FOLLOW IN THE HOON:
 
-1. The compile on demand (`+callee-compiled`, Hoon 4675) is not run in place: the SCCs of the list `planU` are
+1. The compile on demand (`+callee-compiled`, Hoon 4676) is not run in place: the SCCs of the list `planU` are
    compiled callees first, and the cache keeps of them those that a compile ASKED the need of (`demandRun`,
-   `Demand.lean`; a pure call whose product is not used is dropped before the ask, Hoon 4070).  The
+   `Demand.lean`; a pure call whose product is not used is dropped before the ask, Hoon 4071).  The
    cache is the Hoon's: that the Nock of the pill returns the noun of this cache is proved where the arm is linked
    (`proofs/Link/Mono/Cut.lean` for `+compile-unary`, `proofs/Link/Compile` for `+compile-scc-in`).
 2. `inl.cache` IS in the state (`CRX.inl`): read first by `tabX`, written by `inlWrite`.  Where
    the Hoon's `+inlined` reads its cache at a callee, the model computes the callee's nomm again (`InlInv`: one
-   nomm).  The KEYS it writes are the Hoon's (`inlEnter`: nothing at a bell that has an entry, Hoon 3418).
+   nomm).  The KEYS it writes are the Hoon's (`inlEnter`: nothing at a bell that has an entry, Hoon 3419).
 3. `+scc-of` for a bell other than `func` is not threaded through the state, and need not be: after `+scc-of` of
    `func` every bell `func` reaches is a key, so every such call is a hit that hands the cache back as it was, at
    any fuel (`sccArmF_hit`, `SccOfSpec.lean`).  No difference from the Hoon is left here.
@@ -81,7 +81,7 @@ def decJugC (cands : List Bell) (sccs : M Bell (M Bell Unit)) (SC : Noun) : M Be
   cands.foldl (fun acc c => if Treap.has sccs c then acc else
     putOpt acc c ((jugGet SC c.toNoun).map (decSetC cands))) sccs
 
-/-- **`+scc-of`** (Hoon 3351 to 3374) at the fuel `n` of the trap that builds `sub`.  A hit of `sccs` is handed
+/-- **`+scc-of`** (Hoon 3352 to 3375) at the fuel `n` of the trap that builds `sub`.  A hit of `sccs` is handed
 back; a miss is `scoMiss` on the nouns of `calls.long-ska` and `sccs.cache`, read back against the bell asked and
 the bells of the code table. -/
 def sccArmF (n : Nat) (b : Bell) (L : LongB M) (sccs : M Bell (M Bell Unit)) :
@@ -116,7 +116,7 @@ def flagX (j : JX M R) (b : Bell) : Option Bool := (Treap.get j.flags b).map (·
 state, no hot jet. -/
 def tab0X (L : LongB M) (j : JX M R) : Drv.Tab := scanTab L (flagX j) (fun b => Treap.get j.cole b)
 
-/-- The SCC of a bell with the DFS postorder of its members (`order`, Hoon 3761). -/
+/-- The SCC of a bell with the DFS postorder of its members (`order`, Hoon 3762). -/
 def ordX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) :
     Bell → List Bell × List Bell :=
   sccOrd (tab0X L j) (sccX fS L sccs scc)
@@ -127,13 +127,13 @@ def tabX0 (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Uni
   withInl (tab0X L j) (ordX fS L j sccs scc) (fun _ => (Treap.tap L.code).length)
 
 /-- **The table of the driver, read off the state**: `+inlined` of a bell is its entry of `inl.cache` when it has
-one (Hoon 3418), else the model of the arm.  (Under `InlInv`, `InlCache.lean`, the two are one: `tabX_eq`.) -/
+one (Hoon 3419), else the model of the arm.  (Under `InlInv`, `InlCache.lean`, the two are one: `tabX_eq`.) -/
 def tabX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit)
     (inl : M Bell Nomm) : Drv.Tab :=
   { tabX0 fS L j sccs scc with
     inl := fun b => (Treap.get inl b).or ((tabX0 fS L j sccs scc).inl b) }
 
-/-- The callees that the walk of `+inlined` goes into (`inlined-loop(b c)`, Hoon 3449): the direct calls that pass
+/-- The callees that the walk of `+inlined` goes into (`inlined-loop(b c)`, Hoon 3450): the direct calls that pass
 `inlTry`. -/
 def inlKids (T : Drv.Tab) (S : Bell → List Bell × List Bell) : Nomm → List Bell
   | Nomm.cons p q => inlKids T S p ++ inlKids T S q
@@ -160,10 +160,10 @@ def inlPut (T : Drv.Tab) (acc : M Bell Nomm) (x : Bell) : M Bell Nomm :=
   | some v => Treap.put acc x v
   | Option.none => acc
 
-/-- **`+inlined` entered at `b`, on `inl.cache`** (Hoon 3418 to 3449), `n` deep.  At a bell that has an entry nothing
-is written (3418: `?^ n=(~(get by inl.cache) b) [u.n cache]`).  Else the callees that the walk goes into are entered,
-in the order of the walk, each on the cache the one before left (3449: `inlined-loop(b c, cache cache)`), and the
-entry of `b` is written last (3424).  The model follows the Hoon here: before, it wrote an entry at every bell of the
+/-- **`+inlined` entered at `b`, on `inl.cache`** (Hoon 3419 to 3450), `n` deep.  At a bell that has an entry nothing
+is written (3419: `?^ n=(~(get by inl.cache) b) [u.n cache]`).  Else the callees that the walk goes into are entered,
+in the order of the walk, each on the cache the one before left (3450: `inlined-loop(b c, cache cache)`), and the
+entry of `b` is written last (3425).  The model follows the Hoon here: before, it wrote an entry at every bell of the
 walk, also under a bell that had an entry, which the Hoon does not. -/
 def inlEnter (T : Drv.Tab) (S : Bell → List Bell × List Bell) : Nat → M Bell Nomm → Bell → M Bell Nomm
   | 0, acc, _ => acc
@@ -171,14 +171,14 @@ def inlEnter (T : Drv.Tab) (S : Bell → List Bell × List Bell) : Nat → M Bel
     if Treap.has acc b then acc
     else inlPut T (((T.code b).map fun nm => (inlKids T S nm).foldl (inlEnter T S n) acc).getD acc) b
 
-/-- **`inl.cache` after the compiles of the bells `bs`** (`member` calls `+inlined` first thing, Hoon 3592): the
+/-- **`inl.cache` after the compiles of the bells `bs`** (`member` calls `+inlined` first thing, Hoon 3593): the
 arm entered at each of them, one after the other, with the nomm `T` gives a bell as its entry. -/
 def inlWrite (T : Drv.Tab) (S : Bell → List Bell × List Bell) (n : Nat) (bs : List Bell) (inl : M Bell Nomm) :
     M Bell Nomm :=
   bs.foldl (inlEnter T S n) inl
 
 /-- **The driver at the fuel `n` of its sweeps**: `+compile-unary` of `func`, with of the plan only the SCCs that a
-compile asked the need of (`demandRun`, `Demand.lean`: the compile on demand of `+callee-compiled`, Hoon 4675). -/
+compile asked the need of (`demandRun`, `Demand.lean`: the compile on demand of `+callee-compiled`, Hoon 4676). -/
 def unaryRunX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit)
     (inl : M Bell Nomm) (func : Bell) (c : Drv.Cache) (n : Nat) : Option (Straight TM × Drv.Cache × List Drv.Ev) :=
   demandRun (tabX fS L j sccs scc inl) n
@@ -199,7 +199,7 @@ def writeBack {α : Type} (l : Drv.Tbl α) (m : M Bell α) : M Bell α := l.fold
 def newBells (l : Drv.Tbl (Straight TM)) (nary : M Bell (Straight TM)) : List Bell :=
   (l.map Prod.fst).filter fun b => !(Treap.has nary b)
 
-/-- **`+compile-unary`** (Hoon 3502) in the poke model: the straight by subject, the straights of the SCC it was
+/-- **`+compile-unary`** (Hoon 3503) in the poke model: the straight by subject, the straights of the SCC it was
 handed, the cache with what was compiled: `nary.cache`, `sure.cache`, and `inl.cache` with the bells `+inlined`
 was entered at from the members compiled. -/
 def unaryArmX (fS : SccFuel M) (fU : UnaFuel M R) :

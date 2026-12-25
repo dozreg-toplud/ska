@@ -8,7 +8,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The direct call at `mono` `&`: the blocks of the call, from `+mono-try-call` to the block of `+kerf`
 
-Hoon lines 4145 to 4173 and 7576 to 7611.
+Hoon lines 4146 to 4174 and 7577 to 7612.
 
 ```
 =^  merged   gen  re
@@ -187,7 +187,7 @@ theorem blockStep_merge (O : Oracle σ) (scry : Noun) (mg pro d t o : Nat) (st :
 
 /-! ## 3. The blocks of the call after `+kerf` -/
 
-/-- **The blocks of the call at `mono` `&` after `+kerf`** (Hoon lines 4157 to 4174): the registers `merged` and
+/-- **The blocks of the call at `mono` `&` after `+kerf`** (Hoon lines 4158 to 4175): the registers `merged` and
 `sub-pes`, the block `merge`, the registers `pro-opt` and `pro-pes`, the block `opt` with the call op `plO pro-opt`,
 the block `pes` with the call op `plP sub-pes pro-pes`, then `+mono-try-call`.  Gives `sub-pes` and the block that
 `+mono-try-call` hands back. -/
@@ -1017,8 +1017,8 @@ theorem MonoNeedOKA.whole {env : CallEnv} {code : Bell → Option Nomm} {b : Bel
     exact hO.subj st b nb x t r n (by omega) hnb hfit hr
 
 set_option maxHeartbeats 3200000 in
-/-- **The direct call at `mono` `&`, from the blocks of the call on** (Hoon lines 4140 to 4176 and the ending
-4177 to 4192), from a state with no soft call open: the blocks `merge`, `opt`, `pes` and those of
+/-- **The direct call at `mono` `&`, from the blocks of the call on** (Hoon lines 4141 to 4177 and the ending
+4178 to 4193), from a state with no soft call open: the blocks `merge`, `opt`, `pes` and those of
 `+mono-try-call` in the state `s1` (`monoMidG`), then the ending shared by the paths of a direct call
 (`direct_tail`) toward the need `this sub-pes`.  `sa` is the state before `+need-ord-alloc-regs`.  (RUN) is in
 the form of `call_mid`, and the product of the subject part rides on toward `out` with the part of the need of
@@ -1676,7 +1676,7 @@ theorem two_monoH_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 
 /-! ## 8. The tail call at `mono` `&`: toward `%done` with no memo key -/
 
-/-- **The tail blocks of the call at `mono` `&`** (Hoon lines 4140 to 4155 under `%done` with no memo key): the
+/-- **The tail blocks of the call at `mono` `&`** (Hoon lines 4141 to 4156 under `%done` with no memo key): the
 register `sub-pes`, the block `opt` that is the jump op on the registers of the need, the block `pes` that is
 the jump op of the subject version on `sub-pes`, then `+mono-try-call`. -/
 def monoTailG (b : Bell) (rin : Option Noun) (subNed : Need) : CM TM (Nat × Nat) := do
@@ -2118,7 +2118,7 @@ theorem monoTail_quiet {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {
 
 set_option maxHeartbeats 3200000 in
 /-- **The direct call at `mono` `&` toward `%done` with no memo key** (the model `callDMR`, lifted; Hoon lines
-4140 to 4155): the tail call.  The registers of the need of the call, the blocks `opt` and `pes` that are jump
+4141 to 4156): the tail call.  The registers of the need of the call, the blocks `opt` and `pes` that are jump
 ops, `+mono-try-call`, then the ending shared by the paths of a direct call.  The oracle's answer to the jump of
 `opt` (when the product of the subject part has the parts of the callee's need) or of `pes` (when it does not)
 is the outcome.  The riders of a run toward `%done` have their parts (`DoneRiders`).  No (SOUND), no (SURE),

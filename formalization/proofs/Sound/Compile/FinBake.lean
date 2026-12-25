@@ -5,8 +5,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # (BAKE): the law of `+bake-need` and of the `%imm` ops that load the baked registers
 
-`member` of `+compile-scc-in` (Hoon 3674 to 3694) takes `ned-final`, cuts out of it what the sock of the bell knows
-(`+bake-need`, Hoon 3856; the model `bakeNeed`), and puts one `%imm` op per cut register in front of the body of the
+`member` of `+compile-scc-in` (Hoon 3675 to 3695) takes `ned-final`, cuts out of it what the sock of the bell knows
+(`+bake-need`, Hoon 3857; the model `bakeNeed`), and puts one `%imm` op per cut register in front of the body of the
 entry block.  This file proves `BakeLaw` (`Fin.lean`) at the states of a compile:
 
 1. `bake_fill`, free of the state: on a subject that the sock fits and that has the parts of the residual need, the

@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The view across the blocks of the call at `mono` `&`
 
-The call at `mono` `&` (Hoon `+mono-try-call`, and the blocks in front of it, lines 4140 to 4176) is
+The call at `mono` `&` (Hoon `+mono-try-call`, and the blocks in front of it, lines 4141 to 4177) is
 made by a group of blocks: the optimistic call block `opt`, the pessimistic one `pes`, toward a goal with a need
 the block `merge` that both hop into, and the blocks of the loop that take the subject apart toward `opt` and go
 to `pes` where a cell is wanted and an atom is there.  Both sites run from a state with NO OPEN SOFT CALL, so the

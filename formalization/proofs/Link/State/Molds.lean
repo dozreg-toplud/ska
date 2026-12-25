@@ -14,7 +14,7 @@ the definition) and the shape lemmas (every value is a cell).
   it).  `back.cole` is not a field: it is written as the inverse jug of `call.cole` (`Jug.backNoun`).
 * **`ska-state`** (Hoon 773): the model's `SkaState FinMap Total.Regs` with the model's `SkaState.toNoun`, the
   registrations by `Total.Regs.toNoun` (`[root core batt arms new]`).
-* **`comp-cache`** (Hoon 3130): the model's `PokeM.Cache FinMap TM (CRX FinMap)` with `Frame.cacheNoun`.
+* **`comp-cache`** (Hoon 3131): the model's `PokeM.Cache FinMap TM (CRX FinMap)` with `Frame.cacheNoun`.
 
 NOT DONE: no generated arm was tried on these entries.  Every field of the three is a bell-keyed or identity-keyed map
 or set (`FinMap`).

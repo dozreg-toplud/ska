@@ -6,7 +6,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # `[%mean p b q body k]` at `mono` `&` without a constant
 
-Hoon line 4396: when the callee of the trap is being compiled at `mono` `&` and `+mean-konst` gives no constant,
+Hoon line 4397: when the callee of the trap is being compiled at `mono` `&` and `+mean-konst` gives no constant,
 `+run` compiles the nomm as the dynamic hint `[%11 [%mean p] q]`: the trap formula `p` is run into a register, `%hdp
 %mean` pushes its product, `%hde %mean` pops it.  The plain interpreter of the model does the same at `Nomm.mean`: it
 runs `p` and pushes `[%mean product]`.  So the nomm has the law of `Nomm.n11d Tag.mean p q body` (`law_hintDyn_H`), by

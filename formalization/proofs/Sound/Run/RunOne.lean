@@ -8,13 +8,13 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (RUN) for `[%1 p]` toward a goal without a need
 
-The case `[%1 *]` of `$` of `+run` (Hoon lines 4024 to 4035 for a goal `%done` or `%pick`).  It is the base case
+The case `[%1 *]` of `$` of `+run` (Hoon lines 4025 to 4036 for a goal `%done` or `%pick`).  It is the base case
 that shows the hypotheses of `six_flat` (`RunSix.lean`) can be met: `RunLawA` and `RunLawHA` hold of `[%1 k]` for every `k`.
 
-* `%done` (4026): a new register, the block `[~ [%imm k r]~ %don r]`.  The riders' sure parts are fetched at that
+* `%done` (4027): a new register, the block `[~ [%imm k r]~ %don r]`.  The riders' sure parts are fetched at that
   block: under `%done` their nouns have the parts (`DoneRiders`), so the block returns `k`.
-* `%pick` with `k` `0` or `1` (4033, 4034): no code, `then.nex` is the goal's target `z` or `o`.
-* `%pick` with another `k` (4032): `+bomb`, the block `[~ ~ %bom ~]`.  It crashes with the trace it is entered
+* `%pick` with `k` `0` or `1` (4034, 4035): no code, `then.nex` is the goal's target `z` or `o`.
+* `%pick` with another `k` (4033): `+bomb`, the block `[~ ~ %bom ~]`.  It crashes with the trace it is entered
   with, whether a rider's fetch crashes first or not.
 
 `one_flat` is the case for `runLCX` over any call law and hint setting; `run_one_flat` (`mono` `|`) and

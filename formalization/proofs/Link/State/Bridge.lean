@@ -20,7 +20,7 @@ Hoon's treaps), `H := Unit` (`jets-hot` is `~`: `%jets` is not issued).
   `code` is `(map bell [nomm pure total])`: the model's code table (`nomm`) with the model's flags
   (`codeNoun`); `calls` and `seek` are the other two fields of the model's code entries, one map each; `memo`
   and `vars` are the model's.
-* `comp-cache` (Hoon 3130) `[nary mono sccs inl sure]`: `cacheNoun`.
+* `comp-cache` (Hoon 3131) `[nary mono sccs inl sure]`: `cacheNoun`.
 
 **`stNoun` is injective on states with `OkX`** (`stNoun_inj`): the state and the `pend` slot are read off the
 noun.  **`dec cr`** is the state `st` with `OkX` such that `cr` is `[b2 b6 (stNoun st pend) lib]` for a `pend`

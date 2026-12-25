@@ -186,9 +186,8 @@ theorem annot_run {lib : Lib} {code : Bell → Option Nomm} : ∀ {P : Noun → 
   | n12 _ _ ih1 ih2 =>
     intro gul t x hx
     rw [minkR_op12, ih1 gul t x hx, ih2 gul t x hx]; simp only [nommG]
-  | bare =>
+  | bare _ =>
     intro gul t x _
-    rw [minkR_op11]
     simp only [nommG, slot?_one, okOr_some, tbind_zero]
   | memo htot _ _hfs ih =>
     intro gul t x hx
@@ -229,10 +228,9 @@ theorem annot_run {lib : Lib} {code : Bell → Option Nomm} : ∀ {P : Noun → 
     rw [minkR_op8, zm t hb, tbind_zero]
     simp only [nommG, tbind_zero]
     exact ih gul t _ ⟨x, _, gul, hx, hb, rfl⟩
-  | bareLit h =>
+  | bareLit _ h =>
     intro gul t x hx
     cases h x hx
-    rw [minkR_op11]
     simp only [nommG, tbind_zero]
 
 /-- **The link of one row, alone**: its certificate passes the walk (`rowOK`), the rows of the table have

@@ -13,7 +13,7 @@ returns `[(put m b str) cache]`.  Here that gate is run on the pill's formula, i
 CALLEES: `csiMemBody` (the body of the gate `member`, the bell `s6/compile-scc-in/$/^2/$`, 1054 cells) is cut into its
 parts by the kernel (`csiMemBody_skel`; the nouns are written by a script from the dump's formula).
 
-Hoon (`desk/lib/nock-compilation.hoon` 3580 to 3724), at `%done`:
+Hoon (`desk/lib/nock-compilation.hoon` 3581 to 3725), at `%done`:
 
 ```hoon
 =/  done=?  ?=(%done mode)
@@ -115,7 +115,7 @@ end MemParts
 /-- The formula of `member` is the skeleton (kernel). -/
 theorem csiMemBody_skel : csiMemBody = memSkel := by kernel_rfl
 
-/-- **The body of `finish` at `%done` with no pessimized shape** (Hoon 3680 to 3689), on its core: where the four
+/-- **The body of `finish` at `%done` with no pessimized shape** (Hoon 3681 to 3690), on its core: where the four
 arms of the door return, the straight of `+to-straight`. -/
 theorem memFinish_run {outC bat pay : Noun} (hl2 : slot? 65535 outC = some layer2)
     (fb movedN surN' wasN nnewN lazN nedFN bnedN oN surN gen2N nmN s0 mb modeN keepN mlN topN c3N capeN datN folN
@@ -150,11 +150,11 @@ theorem memFinish_run {outC bat pay : Noun} (hl2 : slot? 65535 outC = some layer
   simp [nock_exec, hl2, hl1, hl2', hl3, hd1, hd3, ha1, ha2, ha3, ht1, ht2, ht3, turn.arm_at, turn_arm, hturn]
 
 
-/-- The bunt of `gen` (`line-short`) with `cache.gen` set (Hoon 3597, 3598). -/
+/-- The bunt of `gen` (`line-short`) with `cache.gen` set (Hoon 3598, 3599). -/
 def memGen0 (c1N : Noun) : Noun :=
   C (A 0) (C (A 1) (C (A 0) (C (A 7239026) (C (A 0) (C (A 0) (C (A 0) (C c1N (C (A 0) (C (A 0) (A 0))))))))))
 
-/-- **The front of `member` at `%done`** (Hoon 3589 to 3647): the door of `comp`, `+inlined`, the bunt of `gen`,
+/-- **The front of `member` at `%done`** (Hoon 3590 to 3648): the door of `comp`, `+inlined`, the bunt of `gen`,
 `+run`, `+collapse-shape`, `+bake-need`, `+sure-of`, the record `res`, and `cache` set to `cache.gen`.  Where the
 callees return, the whole is the tail on the subject with `res` and `gen` pushed. -/
 theorem memPre_run {outC : Noun} (capeN datN folN keepN mlN cN dn kd F scN lsN jhN crest0 : Noun)
@@ -195,7 +195,7 @@ theorem memPre_run {outC : Noun} (capeN datN folN keepN mlN cN dn kd F scN lsN j
   simp [nock_exec, eqCode_self, hc1, hc2, hc3, hi1, hi2, hi3, hr1, hr2, hr3, hk1, hk2, hk3, hb1, hb2, hb3, hn1, hn2, hn3, hn4,
     hs1, hs2, hs3]
 
-/-- `chg` of `member` at no previous entry (Hoon 3702 to 3705), as a noun: `moved`, or a shape that needs
+/-- `chg` of `member` at no previous entry (Hoon 3703 to 3706), as a noun: `moved`, or a shape that needs
 something (`top` is empty in the final pass, so its entry reads `[%none ~]`). -/
 def memChgV (movedN nnewN : Noun) : Noun :=
   if movedN = A 0 then A 0 else if nnewN = C (A 1701736302) (A 0) then A 1 else A 0
@@ -238,7 +238,7 @@ theorem memChg_cons (s d : Noun) : nock s (C memChgF d) =
   unfold memChgF
   exact nock_cell _ _ _ _
 
-/-- **The tail of `member` at `%done` with no previous entry of `b` in `map-local`** (Hoon 3648 to 3707): `was`,
+/-- **The tail of `member` at `%done` with no previous entry of `b` in `map-local`** (Hoon 3649 to 3708): `was`,
 `.sur` as it is kept (`keptSur`), the write of `sure.cache` at `b`, `moved`, the gate `finish`, `chg`, and the
 put of `(finish ~)` at `b`. -/
 theorem memTail_run {outC bat pay : Noun} (hl2 : slot? 65535 outC = some layer2)
@@ -334,8 +334,8 @@ theorem memTail_run {outC bat pay : Noun} (hl2 : slot? 65535 outC = some layer2)
       simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
         put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, keptSur, flag, hget, hputw, hgetm, hputm, hfin, hchg, memChg_cons]
 
-/-- **The gate of the roll of `final` on the pill's `member`, at a bell with no entry in `map-local`** (Hoon 3580 to
-3707 at `%done`, then 3740): where the Nock of each callee returns, the gate returns the map with the straight of
+/-- **The gate of the roll of `final` on the pill's `member`, at a bell with no entry in `map-local`** (Hoon 3581 to
+3708 at `%done`, then 3741): where the Nock of each callee returns, the gate returns the map with the straight of
 `+to-straight` put at `b`, and the cache of `+collapse-shape`'s `gen` with `.sur` as it is kept (`keptSur`) put at
 `b` into `sure.cache`.  Every hypothesis is one callee's Nock in plain `nock`, on nouns: the arm's formula in its
 core (`slot?`), the gate the arm builds, the gate's product on the sample that `member` hands it.

@@ -6,7 +6,7 @@ import proofs.Sound.Run.RunBlurTrace
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # `[%mean p b q body k]` with a constant (Hoon lines 4389 to 4429)
+/-! # `[%mean p b q body k]` with a constant (Hoon lines 4390 to 4430)
 
 `+mean-konst` gives `[~ n]`: the arm of the trap is pure and its product is known (known whole to
 `+eval-finalized` from the bell alone, `env.konst b`).  Then `b-ned` is `[%none ~]`, so `+need-ord-alloc-regs` makes
@@ -86,8 +86,8 @@ theorem blur_match {a b : Option Tone} (h : RunSpec.blur a = RunSpec.blur b) (K 
       · rfl
       · exact h
 
-/-- The model of `$` at `[%mean p b q body k]` when `+mean-konst` gives the constant `n` (Hoon lines 4389 to
-4429 at `konst` `[~ n]`), over the runs `rp` of the trap formula and `rq` of the hinted formula, `mono` `|`.
+/-- The model of `$` at `[%mean p b q body k]` when `+mean-konst` gives the constant `n` (Hoon lines 4390 to
+4430 at `konst` `[~ n]`), over the runs `rp` of the trap formula and `rq` of the hinted formula, `mono` `|`.
 `+need-ord-alloc-regs` of `[%none ~]` is `[%none ~]` and makes no register. -/
 def meanKonstS (snd : Nomm → NeedOrd → Bool) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
     (b : Bell) (n body : Noun) : CGoalL LS → List Nat → CMS TM (NextL LS) := fun goal region => do

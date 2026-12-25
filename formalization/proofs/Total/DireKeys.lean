@@ -13,7 +13,7 @@ with code keeps `SccsOK`.
 This file is the driver's half of that clause, with NO hypothesis on the table: whatever `Drv.compileScc`,
 `Drv.compileAll`, `Drv.compileUnary`, `demandRun` return, a bell with a straight in the `nary` they leave had one
 before, or the table gives it a nomm of `+inlined` (`KeysIn`).  The only writer of `nary` is the final pass
-(`Drv.final`, Hoon 3733), and `member` at `%done` starts with `(inlined b ..)` (`Drv.doneMember`).
+(`Drv.final`, Hoon 3734), and `member` at `%done` starts with `(inlined b ..)` (`Drv.doneMember`).
 
 No file of `proofs/Sound/Compile` is edited; of it only the model `FinEnvDef.lean` is read. -/
 

@@ -474,8 +474,10 @@ theorem chk_annot :
     have := Ref.beq_eq hg.2
     subst this
     simp only [nommOf]
+    refine Annot.bare ?_
     rw [(arg2_at hS hB hf hc).1]
-    exact Annot.bare
+    show isBare (C (A 11) (C (A Tag.bare) _)) = true
+    simp [isBare]
 
 end Annot
 

@@ -38,16 +38,16 @@ open Nock SkaModel SkaModel.Comp Compiler
 /-- The set type of the look sets: the instance `LS`. -/
 abbrev S : Type := LS
 
-theorem row64_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row64/».row.k x) :
-    minkR lib gul t x formula64 = nommG lib gul t x «row64/».nomm :=
-  (show store.env «row64/».row.f = formula64 from bell64_formula) ▸ «row64/».runs_nomm lib gul t hx
+theorem row63_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row63/».row.k x) :
+    minkR lib gul t x formula63 = nommG lib gul t x «row63/».nomm :=
+  (show store.env «row63/».row.f = formula63 from bell63_formula) ▸ «row63/».runs_nomm lib gul t hx
 
 theorem formula0_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 0) (A 30)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 8) (C (C (A 9) (C (A 1406) (C (A 0) (A 7)))) Pill.comp.h9ec1dc9ce37c))) (C (A 10) (C (C (A 6) (C (A 0) (A 13))) (C (A 0) (A 1))))))))))) = formula0 := rfl
 theorem formula2_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 57343)))) (C (C (A 0) (A 30)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 382844) (C (A 0) (A 7)))) Pill.comp.h739c3c2c8e79)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) Pill.comp.ha22606e059ed)))))))) = formula2 := rfl
 theorem formula1_fold : (C (A 6) (C (C (A 9) (C (A 12026) (C (A 0) (A 1)))) (C (C (A 0) (A 6)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 1048575)))) (C (A 9) (C (A 174) (C (A 10) (C (C (A 6) (C (A 0) (A 7678))) (C (A 0) (A 2)))))))) (C (A 8) x50)))))) = formula1 := rfl
 theorem formula37_fold : (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x628))))) = formula37 := rfl
-theorem formula64_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x628))) = formula64 := rfl
-theorem formula37_fold_nested : (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) formula64)) = formula37 := rfl
+theorem formula63_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x628))) = formula63 := rfl
+theorem formula37_fold_nested : (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) formula63)) = formula37 := rfl
 
 end Gen.SoftDone
 end Link

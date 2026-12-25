@@ -260,7 +260,7 @@ theorem emitRe_post {s1 : GenSf TM} (hok : StOK s1) (b : Blob) (rA : Nat) (hA : 
 
 /-! ## 3. `[%4 p]` toward `%done` -/
 
-/-- **`[%4 p]` toward `%done`** (Hoon lines 4222 to 4227), from the state `s1`: the block
+/-- **`[%4 p]` toward `%done`** (Hoon lines 4223 to 4228), from the state `s1`: the block
 `[~ [%inc arg pro]~ %don pro]` and `p` toward `arg` at it.  From the law of `p` toward `%next`. -/
 theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop}
@@ -527,7 +527,7 @@ theorem inc_brn_run {s1 : GenSf TM} (hok : StOK s1) (zt ot : Nat) (bz bo' : Blob
               exact (hN rd.1 (List.mem_map.2 ⟨rd, hrd, rfl⟩)).1 x (hall x hx)
             · exact ((hW.frames e h1).2 x hx).1
 
-/-- **`[%4 p]` toward `%pick`** (Hoon lines 4229 to 4233), from the state `s1`: the block
+/-- **`[%4 p]` toward `%pick`** (Hoon lines 4230 to 4234), from the state `s1`: the block
 `[~ [%inc arg pro]~ %brn pro z o]` and `p` toward `arg` at it.  From the law of `p` toward `%next`. -/
 theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop}
@@ -710,7 +710,7 @@ theorem four_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 /-! ## 6. `[%5 p q]` toward `%done` -/
 
 /-- The state of `[%5 p q]` toward `%done` before its parts are compiled: two registers, the two blocks of `%done`,
-the block that compares (Hoon lines 4249 to 4258).  The registers are taken BEFORE the blocks of `%done`, so
+the block that compares (Hoon lines 4250 to 4259).  The registers are taken BEFORE the blocks of `%done`, so
 `done_of_pick` does not apply. -/
 def fiveS (s1 : GenSf TM) : GenSf TM :=
   emitS (doneS (reS (reS s1)))

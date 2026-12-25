@@ -11,7 +11,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 What it takes of the table:
 * `CodeOK libT T.code`, as every law of the tree;
 * (CAPE-NORM): the cape of every bell of the code table is normal (as `RdHyp.norm`);
-* (INLINE), `InlAnnot T`: the nomm that `member` compiles, `T.inl b` (the product of `+inlined`, Hoon 3592, which
+* (INLINE), `InlAnnot T`: the nomm that `member` compiles, `T.inl b` (the product of `+inlined`, Hoon 3593, which
   the driver model takes as a parameter), is annotated for the formula of the bell on the subjects of the bell.
   `SureOfSweep` compiles `T.inl b` and claims about the nomm of the code table (`FinEnvRead.lean`, the note on
   (INLINE)); the two are tied through `+mink` (`nomm_agree`).  Where `T.inl b` IS the nomm of the code table this

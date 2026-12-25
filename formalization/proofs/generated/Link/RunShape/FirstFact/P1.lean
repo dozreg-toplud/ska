@@ -164,7 +164,7 @@ noncomputable def formula13 : Noun := (C (A 6) x723)
 @[link_gen] theorem bell13_formula : (bellAt store table 13).fol = formula13 := by kernel_rfl
 
 /-- the formula of row 76: None -/
-noncomputable def formula76 : Noun := (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 31)))) (C (A 9) x715)))
+noncomputable def formula76 : Noun := (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 7)))) Pill.nh2bc75d7e5a60))
 
 @[link_gen] theorem bell76_formula : (bellAt store table 76).fol = formula76 := by kernel_rfl
 
@@ -179,7 +179,7 @@ noncomputable def formula78 : Noun := (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A
 @[link_gen] theorem bell78_formula : (bellAt store table 78).fol = formula78 := by kernel_rfl
 
 /-- the formula of row 79: None -/
-noncomputable def formula79 : Noun := (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 7)))) Pill.nh2bc75d7e5a60))
+noncomputable def formula79 : Noun := (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 31)))) (C (A 9) x715)))
 
 @[link_gen] theorem bell79_formula : (bellAt store table 79).fol = formula79 := by kernel_rfl
 

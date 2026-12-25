@@ -626,7 +626,7 @@ theorem fills_this_holds (m : Regs) (o r : Nat) (v : Noun) (f : Form) (rest : Li
 
 set_option maxHeartbeats 1600000 in
 /-- **The head of `+collapse-lazy-atom` for a sure part `[%lax g r h t]` with no look into the noun** (Hoon line
-6209): with the ops of `+lax-whole` but the move in front of the target, the run from the target with the
+6210): with the ops of `+lax-whole` but the move in front of the target, the run from the target with the
 request that `r` holds the atom in place of the request of the `%lax` part is the run of the state before. -/
 theorem collapse_lax_front {s : GenSf TM} (hok : StOK s) {th g0 r : Nat} {hh t : Need} {lok : LS}
     {ents : List (LazyEnt LS)} {g3 : Gen TM}

@@ -3,7 +3,7 @@ import proofs.Sound.Run.RunPair
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # The block of the indirect call (Hoon line 4059)
+/-! # The block of the indirect call (Hoon line 4060)
 
 ```
 =^  [out=@uwoo pro=@uvre]  gen  (kerf nex)

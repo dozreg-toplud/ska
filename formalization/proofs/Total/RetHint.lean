@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # `+past-if`, `+lazy-bound` and the cases `%11` at mono `|`
 
 * `SndOK snd` (SND): `+sound` answers `&` at a need `%none`, `%this` or `%lax` (the first line of `+sound-far`, Hoon
-  8266 on: `?: ?=(?(%none %this %lax) -.ned) &`).  It is a hypothesis on the parameter `snd` of the model and is
+  8267 on: `?: ?=(?(%none %this %lax) -.ned) &`).  It is a hypothesis on the parameter `snd` of the model and is
   PROVED of the instance `sndOf cod` (`sndOK_sndOf`), so it is no premise of the final theorem.
 * `pastIfL_keeps`: `+past-if` returns under (SND): where its test is false the sure need asks
   something (an empty sure need has the need `%none`, where `+sound` holds), so `+ent-ne` does not crash, and the

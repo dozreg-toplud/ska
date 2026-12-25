@@ -6,8 +6,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # `BodyOne` at a class with several members, from the member steps and `ClassLaws`
 
-A class that is not alone (Hoon 3741, the second branch) is compiled by the `%may` roll over the DFS order, the
-sweep loop, and the final pass at `keep` `&` (3801 to 3848).  Here the Nock's steps BETWEEN the member steps are
+A class that is not alone (Hoon 3742, the second branch) is compiled by the `%may` roll over the DFS order, the
+sweep loop, and the final pass at `keep` `&` (3802 to 3849).  Here the Nock's steps BETWEEN the member steps are
 proved from the invariants of `BodyInv.lean` and the equations `ClassLaws` (which `MayNock.lean` has of the
 pill's formula with no hypothesis, `classNF_laws`):
 
@@ -71,7 +71,7 @@ theorem imx_start {N : ClassN} {W : Option Noun} {c : KX sccs0}
   · rw [mapN_empty]
     rfl
 
-/-- **`g3`**: behind the `%may` roll, the head of the loop (Hoon 3807 to 3810). -/
+/-- **`g3`**: behind the `%may` roll, the head of the loop (Hoon 3808 to 3811). -/
 theorem imx_end {N : ClassN} {W : Option Noun} {c : KX sccs0}
     (htop : ∀ m : FinMap Bell (Straight TM), ∃ tm : FinMap Bell NeedOrd,
       (∀ a, Treap.get tm a = (Treap.get m a).map (·.need)) ∧
@@ -96,7 +96,7 @@ theorem imx_end {N : ClassN} {W : Option Noun} {c : KX sccs0}
     rw [htN]
     rfl
 
-/-- **`g4`**: one turn of the loop is the roll of a sweep (Hoon 3815, 3816). -/
+/-- **`g4`**: one turn of the loop is the roll of a sweep (Hoon 3816, 3817). -/
 theorem ihx_roll {N : ClassN} {W : Option Noun} {c : KX sccs0}
     (hloop : ∀ mayN topN stN mN cN k,
       N.loop mayN topN stN mN cN k =
@@ -107,12 +107,12 @@ theorem ihx_roll {N : ClassN} {W : Option Noun} {c : KX sccs0}
   exact ⟨mN, mN, mayN, topN, stN, k, c1, hml, hml, hside, htop, htick, fun _ => ⟨rfl, rfl, rfl⟩,
     C stN (C (mapN mN) (Frame.cacheNoun c1.1)), rfl, hW.trans (hloop mayN topN stN (mapN mN) _ k)⟩
 
-/-- `swK` behind a sweep that compiled no member: `final &` at the start's map and cache (Hoon 3841). -/
+/-- `swK` behind a sweep that compiled no member: `final &` at the start's map and cache (Hoon 3842). -/
 theorem swK_none (N : ClassN) (scc : List Bell) (mayN topN m0 c0 : Noun) (k : Nat) (st m c : Noun) :
     N.swK scc mayN topN m0 c0 k (C (C (A 1) st) (C m c)) = (rollB (N.fin true) scc (C m0 c0)).bind N.finK := by
   simp [ClassN.swK]
 
-/-- `swK` behind a sweep that compiled a member: the loop again (Hoon 3844 to 3848). -/
+/-- `swK` behind a sweep that compiled a member: the loop again (Hoon 3845 to 3849). -/
 theorem swK_some (N : ClassN) (scc : List Bell) (mayN topN m0 c0 : Noun) (k : Nat) (st m c : Noun) :
     N.swK scc mayN topN m0 c0 k (C (C (A 0) st) (C m c)) = N.loop mayN topN (C (A 1) st) m c (k + 1) := by
   simp [ClassN.swK]

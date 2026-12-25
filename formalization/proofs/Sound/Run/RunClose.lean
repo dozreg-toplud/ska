@@ -98,35 +98,35 @@ inductive ClsG (gul : Noun) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   | one {m sf : Bool} (k : Noun) : ClsG gul env snd code m sf (Nomm.n1 k)
   | six {m sf : Bool} {p q r : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf q → ClsG gul env snd code m sf r → ClsG gul env snd code m sf (Nomm.n6 p q r)
-  /-- the cons (Hoon lines 3986 to 4015): toward a goal with a need it calls `+split`, whose law with entries at soft
+  /-- the cons (Hoon lines 3987 to 4016): toward a goal with a need it calls `+split`, whose law with entries at soft
   labels is `split_runS` -/
   | cons {m sf : Bool} {p q : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.cons p q)
-  /-- the edit `[%10 [a v] q]` (Hoon lines 4340 to 4352): `+simple-next`, then `+into`, whose law with entries at soft
+  /-- the edit `[%10 [a v] q]` (Hoon lines 4341 to 4353): `+simple-next`, then `+into`, whose law with entries at soft
   labels is `into_runS`; `v` is the new part, `q` the edited noun -/
   | ten {m sf : Bool} {v q : Nomm} (a : Nat) :
       ClsG gul env snd code m sf v → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n10 a v q)
-  /-- `[%12 p q]` (Hoon lines 4431 to 4443): `+simple-next`, `+kerf`, the block of the scry, `q` (the path), `+past`,
+  /-- `[%12 p q]` (Hoon lines 4432 to 4444): `+simple-next`, `+kerf`, the block of the scry, `q` (the path), `+past`,
   `p` (the reference), `+copy`.  At every scry gate: with the gate 0 the nomm crashes after its two parts (finding
   F-J); under a gate the block calls the gate on the cell of the reference and the path, as `+mink` does
   (`spy_hop_run` of `RunSpy.lean`) -/
   | twelve {m sf : Bool} {p q : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n12 p q)
-  /-- `[%3 p]` (Hoon lines 4194 to 4219): toward a goal with a need, `+collapse-lazy-atom`, `+forl` and the block of
+  /-- `[%3 p]` (Hoon lines 4195 to 4220): toward a goal with a need, `+collapse-lazy-atom`, `+forl` and the block of
   `%clq`; the law of `+collapse-lazy-atom` is `collapse_lawS` -/
   | three {m sf : Bool} {p : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf (Nomm.n3 p)
-  /-- `[%4 p]` (Hoon lines 4221 to 4245): toward a goal with a need, `+collapse-lazy-atom` and the block of `%inc` -/
+  /-- `[%4 p]` (Hoon lines 4222 to 4246): toward a goal with a need, `+collapse-lazy-atom` and the block of `%inc` -/
   | four {m sf : Bool} {p : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf (Nomm.n4 p)
-  /-- `[%5 p q]` (Hoon lines 4248 to 4280): the two registers; toward a goal with a need, `+collapse-lazy-atom`, then
+  /-- `[%5 p q]` (Hoon lines 4249 to 4281): the two registers; toward a goal with a need, `+collapse-lazy-atom`, then
   `+forl` and the block of `%eqq`, or the block of `%equ` when the need asks nothing; `q`, `+past`, `p`, `+copy` -/
   | five {m sf : Bool} {p q : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n5 p q)
   /-- `[%7 p q]`: the tail, then the head toward what the tail handed back -/
   | seven {m sf : Bool} {p q : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n7 p q)
-  /-- the indirect call: `info` is `~` (Hoon line 4048) -/
+  /-- the indirect call: `info` is `~` (Hoon line 4049) -/
   | two {m sf : Bool} {p q : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n2 p q none)
   /-- the direct call that is not soft, at `mono` `|` and without a memo key: `sof` of the case `%2` is false
@@ -137,14 +137,14 @@ inductive ClsG (gul : Noun) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       ClsG gul env snd code false sf p → ClsG gul env snd code false sf q → env.need b = some bNed →
       env.sof ka p q b bNed = false →
       ClsG gul env snd code false sf (Nomm.n2 p q (some (b, none, ka)))
-  /-- the direct call that IS soft, at `mono` `|` and without a memo key: `sof` of Hoon line 4105 is true.
+  /-- the direct call that IS soft, at `mono` `|` and without a memo key: `sof` of Hoon line 4106 is true.
   `+soft-new` at the block of the call (kind 0, or kind 1 for the tail call toward `%done`), `+soft-bond`, and
-  the subject part toward the callee's need as one entry at the main label (Hoon lines 4121 to 4192). -/
+  the subject part toward the callee's need as one entry at the main label (Hoon lines 4122 to 4193). -/
   | soft {p q : Nomm} {b : Bell} {ka : Sock} {bNed : NeedOrd} :
       ClsG gul env snd code false true p → ClsG gul env snd code false true q → env.need b = some bNed →
       env.sof ka p q b bNed = true →
       ClsG gul env snd code false true (Nomm.n2 p q (some (b, none, ka)))
-  /-- the soft direct call with a memo key that is an atom, at `mono` `|`: `sof` of Hoon line 4105 is true for
+  /-- the soft direct call with a memo key that is an atom, at `mono` `|`: `sof` of Hoon line 4106 is true for
   the callee's need.  The block of the call is `+key-block` of `%cam` with `+soft-new` (kind 0, the key in the
   record), never a tail call; `+soft-bond`, then as `ClsG.soft`. -/
   | memoSoft {p q : Nomm} {b : Bell} {ka : Sock} {bNed : NeedOrd} (a : Nat) :
@@ -152,75 +152,75 @@ inductive ClsG (gul : Noun) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       env.sof ka p q b bNed = true →
       ClsG gul env snd code false true (Nomm.n2 p q (some (b, some (Noun.atom a), ka)))
   /-- the direct call with a memo key that is an atom, at `mono` `|`, when `sof` is false: the op is `%cam` on
-  the registers of the callee's need (Hoon lines 4086 to 4090: only a cell key takes the subject whole), and the
+  the registers of the callee's need (Hoon lines 4087 to 4091: only a cell key takes the subject whole), and the
   call is never a tail call.  Dropped as any other when the callee is pure and the product is not used. -/
   | memo {sf : Bool} {p q : Nomm} {b : Bell} {ka : Sock} {bNed : NeedOrd} (a : Nat) :
       ClsG gul env snd code false sf p → ClsG gul env snd code false sf q → env.need b = some bNed →
       env.sof ka p q b bNed = false →
       ClsG gul env snd code false sf (Nomm.n2 p q (some (b, some (Noun.atom a), ka)))
   /-- the direct call with a memo key that is a cell (persistent memoization), at `mono` `|`: the op is `%csm` on one
-  register that holds the subject whole (Hoon lines 4089 to 4092), and it calls the subject version of the callee.
+  register that holds the subject whole (Hoon lines 4090 to 4093), and it calls the subject version of the callee.
   The callee's need is not read.  No side condition: `sof` is false of the need `this` (`EnvOK.sofThis`, Hoon lines
-  4089 and 8102), so the soft call with a cell key never occurs, and with this constructor `Cls` covers every `%2` at
+  4090 and 8103), so the soft call with a cell key never occurs, and with this constructor `Cls` covers every `%2` at
   `mono` `|`. -/
   | memoCell {sf : Bool} {p q : Nomm} {b : Bell} {ka : Sock} (kh kt : Noun) :
       ClsG gul env snd code false sf p → ClsG gul env snd code false sf q →
       ClsG gul env snd code false sf (Nomm.n2 p q (some (b, some (Noun.cell kh kt), ka)))
-  /-- the direct call at `mono` `&`, every memo key (Hoon lines 4069 to 4192 at `mono` `&`): dropped when the
+  /-- the direct call at `mono` `&`, every memo key (Hoon lines 4070 to 4193 at `mono` `&`): dropped when the
   callee is pure and the product is not used, the tail blocks toward `%done` with no key, the blocks `opt` and
   `pes` that merge otherwise.  No side condition: `mono` `&` does not look at `sof`, and a callee with no need in
   `env` is never called. -/
   | mono {sf : Bool} {p q : Nomm} {b : Bell} {key : Option Noun} {ka : Sock} :
       ClsG gul env snd code true sf p → ClsG gul env snd code true sf q → ClsG gul env snd code true sf (Nomm.n2 p q (some (b, key, ka)))
   /-- **(HINT-PLAIN)**: a hint with an atom tag outside `$hint-static` is compiled as the hinted formula (Hoon line
-  4355), in both modes. -/
+  4356), in both modes. -/
   | hintPlain {m sf : Bool} {tag : Nat} {q : Nomm} (body : Noun) :
       hintStatic tag = false → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n11s tag q body)
   /-- **(HINT-SAFE)**: a hint with a cell `[tag h]`, `tag` outside `$hint-dynamic` and `h` accepted by `+safe-nomm`, is
-  compiled as the hinted formula (Hoon line 4369), in both modes: `h` is not compiled, so nothing is asked of it. -/
+  compiled as the hinted formula (Hoon line 4370), in both modes: `h` is not compiled, so nothing is asked of it. -/
   | hintSafe {m sf : Bool} {tag : Nat} {h q : Nomm} (body : Noun) :
       hintDynamic tag = false → safeNomm h = true → ClsG gul env snd code m sf q →
       ClsG gul env snd code m sf (Nomm.n11d tag h q body)
   /-- **(HINT-STAT)**: a hint with an atom tag in `$hint-static` (`%bout`, `%xray`): the blocks `prol` and `epil` around
-  the code of the hinted formula (Hoon lines 4361 to 4367), in both modes.  With `ClsG.hintPlain`, every hint with an
+  the code of the hinted formula (Hoon lines 4362 to 4368), in both modes.  With `ClsG.hintPlain`, every hint with an
   atom tag over a nomm of the class is in the class. -/
   | hintStat {m sf : Bool} {tag : Nat} {q : Nomm} (body : Noun) :
       hintStatic tag = true → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n11s tag q body)
-  /-- `[%11 [tag h] q]` with `tag` in `$hint-dynamic`: a dynamic hint that keeps a frame (Hoon lines 4375 to 4387).  The
+  /-- `[%11 [tag h] q]` with `tag` in `$hint-dynamic`: a dynamic hint that keeps a frame (Hoon lines 4376 to 4388).  The
   hint formula `h` is in the class as the hinted formula is. -/
   | hintDyn {m sf : Bool} {tag : Nat} {h q : Nomm} (body : Noun) :
       hintDynamic tag = true → ClsG gul env snd code m sf h → ClsG gul env snd code m sf q →
         ClsG gul env snd code m sf (Nomm.n11d tag h q body)
   /-- `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` not accepted by `+safe-nomm`: the hint formula runs
-  and its product is dropped (Hoon lines 4370 to 4374).  With `ClsG.hintSafe` and `ClsG.hintDyn`, every hint with a
+  and its product is dropped (Hoon lines 4371 to 4375).  With `ClsG.hintSafe` and `ClsG.hintDyn`, every hint with a
   cell over nomms of the class is in the class (`Cls.hintCell`). -/
   | hintDrop {m sf : Bool} {tag : Nat} {h q : Nomm} (body : Noun) :
       hintDynamic tag = false → safeNomm h = false → ClsG gul env snd code m sf h → ClsG gul env snd code m sf q →
         ClsG gul env snd code m sf (Nomm.n11d tag h q body)
-  /-- `[%mean p b q body k]` at `mono` `&` when `+mean-konst` gives no constant (Hoon line 4396): compiled as the
+  /-- `[%mean p b q body k]` at `mono` `&` when `+mean-konst` gives no constant (Hoon line 4397): compiled as the
   dynamic hint `[%11 [%mean p] q]`. -/
   | meanMono {sf : Bool} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun} :
       meanKonst env b = none → ClsG gul env snd code true sf p → ClsG gul env snd code true sf q →
         ClsG gul env snd code true sf (Nomm.mean p b q body k)
-  /-- `[%mean p b q body k]` when `+mean-konst` gives a constant `n` (Hoon lines 4389 to 4429 at `konst` `[~ n]`), in
+  /-- `[%mean p b q body k]` when `+mean-konst` gives a constant `n` (Hoon lines 4390 to 4430 at `konst` `[~ n]`), in
   both modes: the trap formula runs toward an empty need, the ops are `%hcp n` and `%hce n`. -/
   | meanKonst {m sf : Bool} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
       (n : Noun) : meanKonst env b = some n → ClsG gul env snd code m sf p → ClsG gul env snd code m sf q →
         ClsG gul env snd code m sf (Nomm.mean p b q body k)
-  /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is sound (Hoon lines 4389 to 4429 at `konst` `~`,
+  /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is sound (Hoon lines 4390 to 4430 at `konst` `~`,
   when `+sound` of `p` and the need of the arm holds): no soft call; the trap formula runs toward the need of the arm,
   the ops are `%hmp` and `%hme` on its registers.  The class has the argument `snd` since then: `+sound` is asked of
   the trap formula itself. -/
   | meanSound {sf : Bool} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
       (bNed : NeedOrd) : meanKonst env b = none → env.need b = some bNed → snd p bNed = true →
         ClsG gul env snd code false sf p → ClsG gul env snd code false sf q → ClsG gul env snd code false sf (Nomm.mean p b q body k)
-  /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is not sound (Hoon lines 4415 to 4422, when `+sound`
+  /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is not sound (Hoon lines 4416 to 4423, when `+sound`
   of `p` and the need of the arm is false): a soft call of kind `%mean`, (BORN-MEAN).  The parts of the trap are
   fetched softly; the push never crashes.  At `sf` true: the trap formula runs toward a need with an entry at a soft
   label.  It carries two STATIC FACTS OF THE BELL, which are premises and not parts of the case: its sock is normal
   (no `[| |]` in the cape: with `CodeOK` it gives (TRAP-CELL), where the sock of the bell knows a cell the trap is no
-  atom, `trap_cell`; the bell is made from the sock of the product of `p`, Hoon lines 2785 to 2794) and its sock is
-  not `%void` (Hoon lines 2012 and 2786). -/
+  atom, `trap_cell`; the bell is made from the sock of the product of `p`, Hoon lines 2786 to 2795) and its sock is
+  not `%void` (Hoon lines 2012 and 2787). -/
   | meanSoft {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
       (bNed : NeedOrd) : meanKonst env b = none → env.need b = some bNed → snd p bNed = false →
         Drv.sockNorm b.less = true → b.less ≠ Sock.void →
@@ -702,7 +702,7 @@ theorem cls_lawRUNSP (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     subj rs fuel f hw hA hD hLA hO hF hrd hs
 
 /-- **The body of a function, `mono` `|`, soft calls included**: `cls_lawRUNSP` as `+run` is entered for a
-function body (Hoon lines 3525, 3617, 3637): toward `%done`, with no rider.  Nothing is asked
+function body (Hoon lines 3526, 3618, 3638): toward `%done`, with no rider.  Nothing is asked
 of a need or of the riders.  The soft calls that the body opens are open in `s1`: the left side is the
 reading `RunS` of the open code, which `+soft-emit` closes at the finish of the function. -/
 theorem cls_lawRUNSP_doneA (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
@@ -749,7 +749,7 @@ Since (ONCE) is a field of `GoalN`, a top that takes `GoalW s0 goal` asks, towar
 of `s0` writes a register of the goal's need.  In a state with no block and no soft call open that holds of
 every need.  But in a state with no block no goal `%next` and no goal `%pick`
 can be posed at all, since each names a block (`GoalW.first`): the goal there is `%done`, as `+run` is entered
-for a function body (Hoon lines 3525, 3617, 3637).  So the corollary of a top at the first state is the top
+for a function body (Hoon lines 3526, 3618, 3638).  So the corollary of a top at the first state is the top
 toward `%done`, with no rider, and it asks nothing of a goal: `cls_lawRUNSP_doneA` above and
 those below. -/
 

@@ -224,7 +224,7 @@ structure TabOK (T : Drv.Tab) : Prop where
   closed : ∀ b m, T.code b = some m → ∀ k, k ∈ infoB m → ∃ m', T.code k = some m'
   /-- (T-FLAG), a statement about the model: `code` and `flag` are read off one entry of `code.long-ska`. -/
   flag : ∀ b m, T.code b = some m → ∃ pu, T.flag b = some pu
-  /-- (T-LESS), from the Hoon (the assert `?>  ?=(^ less.b)`, line 3590, and `%void` is what the analysis gives a crash):
+  /-- (T-LESS), from the Hoon (the assert `?>  ?=(^ less.b)`, line 3591, and `%void` is what the analysis gives a crash):
   the sock of a bell of the code table is not `%void`. -/
   less : ∀ b m, T.code b = some m → b.less ≠ Sock.void
   /-- (T-HOT), a statement of this proof about an input of the compile (`jets-hot`): the need of a hot jet is strictly normal (no `%lax`, no

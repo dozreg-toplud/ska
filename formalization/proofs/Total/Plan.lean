@@ -4,8 +4,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The order premises of the driver go: a list of SCCs from a rank of the asks
 
-The Hoon has no list of SCCs: a callee outside the SCC is compiled ON DEMAND (`+callee-need` 4660,
-`+callee-compiled` 4675 to 4683, from inside `+run` and `+run-shape`).  The model `Drv.compileAll` takes a list,
+The Hoon has no list of SCCs: a callee outside the SCC is compiled ON DEMAND (`+callee-need` 4661,
+`+callee-compiled` 4676 to 4684, from inside `+run` and `+run-shape`).  The model `Drv.compileAll` takes a list,
 callees first, and a proof over a list needs two premises on that list:
 (L-ORDER) `ListOrder` and (U-ORDER).  (U-ORDER) can be false when the list is
 the one the Hoon's driver leaves behind a compile by arguments (a `func` whose code by subject names a callee that
@@ -21,7 +21,7 @@ This file BUILDS the list, so both premises go.  What is assumed instead is a st
 
 The list (`plan`): the SCCs of the asks of `S b`, each with its own plan in front, then `S b`: the postorder of the
 asks.  An SCC may occur more than once; at a later occurrence `Drv.compileScc` takes its first branch (every
-member is cached, Hoon 3554 to 3557), which is what `+callee-compiled` does at a second ask (4678).  The fuel of
+member is cached, Hoon 3555 to 3558), which is what `+callee-compiled` does at a second ask (4679).  The fuel of
 `plan` is the rank.
 
 Results:

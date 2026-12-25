@@ -242,7 +242,7 @@ theorem bridge_stepQ (env : Env R) (hAS : ∀ a, QA a → a.sock ≠ Sock.void �
     split at h
     · rename_i hp
       refine ⟨(hgo _ _ _ _ _ _ _ _ _ hi hsub h).1, fun γ => ?_⟩
-      refine folR_of_calls (calls := [((n3 (A 2) (slot 1) (quote (C a b)), sub, mk, true,
+      refine folR_of_calls (calls := [((n3 (A 2) (slot 1) (quote (C (A 11) (C (A p) (C a b)))), sub, mk, true,
           df, gs.at γ), (out, gs'.at (γ + 1)))]) (g' := gs'.at (γ + 1)) tabIn_none
           (by simpa using hgo.ch hi hsub h _ _) ?_ rfl
       simp only [SkaModel.folStep, hs, if_pos hp]

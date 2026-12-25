@@ -208,7 +208,7 @@ theorem coerceSoftM_run {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned : Nee
   · exact hd1
   · exact (coerceTry_drop fail _ _ h4).trans hd3
 
-/-- `need-new` of the record of `member` is `+need-to-ordered` of the baked need (Hoon 3645). -/
+/-- `need-new` of the record of `member` is `+need-to-ordered` of the baked need (Hoon 3646). -/
 theorem memberRes_needNew {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st : GenSf TM} (h : memberRes env snd nm (Sock.mk cape dat) = some (r, st)) :
     r.needNew = needToOrd r.bak.1 := by

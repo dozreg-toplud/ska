@@ -6,8 +6,8 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The ending shared by every path of `[%2 p q info]` (and by the cons)
 
-Every path of the case `%2` ends in the same four steps (Hoon lines 4062 to 4067 for the indirect call, 4075 to
-4079 for the dropped call, 4184 to 4192 for the direct call):
+Every path of the case `%2` ends in the same four steps (Hoon lines 4063 to 4068 for the indirect call, 4076 to
+4080 for the dropped call, 4185 to 4193 for the direct call):
 
 ```
 =^  nex-fol  gen  $(nomm q.nomm, goal [%next <need of the formula> <the blocks of the call>])

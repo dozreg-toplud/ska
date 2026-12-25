@@ -63,6 +63,11 @@ theorem «s15/set/$/^0/$#2».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x :
     minkR lib gul t x (store.env «s15/set/$/^0/$#2».row.f) = nommG lib gul t x «s15/set/$/^0/$#2».nomm :=
   «s15/set/$/^0/$#2».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s15/set/$/^0/$#2».row_at row17_checked gul t hx
 
+/-- the formula of row 17: s15/set/$/^0/$#2 -/
+noncomputable def formula17 : Noun := (C (A 8) (C (C (A 8) (C Pill.nh00482bf2b034 (C (A 6) (C (C (A 8) (C x549 Pill.comp.hfccb6ab58cc1)) (C (C (A 0) (A 2)) (C (A 0) (A 0))))))) Pill.comp.hbc3df32630ef))
+
+@[link_gen] theorem bell17_formula : (bellAt store table 17).fol = formula17 := by kernel_rfl
+
 /-- the formula of row 100: None -/
 noncomputable def formula100 : Noun := (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C Pill.nh440d90677668 (C (C (A 8) (C Pill.nh2341aa69350a Pill.comp.h718d5d81c994)) (C (A 8) (C Pill.nh2341aa69350a Pill.comp.h33e37faac32a)))) Pill.nh8805dadd8b8d))) Pill.comp.hbc3df32630ef))
 
@@ -82,11 +87,6 @@ theorem «s15/set/$/^0/$#3».nomm_eq : nommOf store table «s15/set/$/^0/$#3».r
 theorem «s15/set/$/^0/$#3».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «s15/set/$/^0/$#3».row.k x) :
     minkR lib gul t x (store.env «s15/set/$/^0/$#3».row.f) = nommG lib gul t x «s15/set/$/^0/$#3».nomm :=
   «s15/set/$/^0/$#3».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s15/set/$/^0/$#3».row_at row18_checked gul t hx
-
-/-- the formula of row 18: s15/set/$/^0/$#3 -/
-noncomputable def formula18 : Noun := (C (A 8) (C (C (A 8) (C Pill.nh00482bf2b034 (C (A 6) (C (C (A 8) (C x549 Pill.comp.hfccb6ab58cc1)) (C (C (A 0) (A 2)) (C (A 0) (A 0))))))) Pill.comp.hbc3df32630ef))
-
-@[link_gen] theorem bell18_formula : (bellAt store table 18).fol = formula18 := by kernel_rfl
 
 /-- the formula of row 99: None -/
 noncomputable def formula99 : Noun := (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C Pill.nh440d90677668 (C (C (A 8) (C Pill.nh2341aa69350a Pill.comp.h718d5d81c994)) (C (A 8) (C Pill.nh2341aa69350a Pill.comp.h33e37faac32a)))) Pill.nh8805dadd8b8d))) Pill.comp.hbc3df32630ef))

@@ -16,8 +16,7 @@ namespace Gen.RunTrap
 
 open Nock
 
-theorem row449_checked : rowOK (store.vars base) table fuel base row449 = true := by kernel_rfl
-theorem row449_claim_checked : rowCl (store.vars base) table fuel base row449 = true := by simp only [rowCl, row449_checked, Bool.or_true]
+theorem row449_claim_checked : rowCl (store.vars base) table fuel base row449 = true := by kernel_rfl
 theorem row449_sock_normal : rowU base row449 = true := by kernel_rfl
 
 

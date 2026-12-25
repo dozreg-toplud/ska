@@ -37,7 +37,7 @@ open Formalization.Tarjan Formalization.Hoon
 cache `V` holds no sure need of a member (`class_drive`; the member steps of `Member.lean` read the member's entry
 of `sure.cache` under `V` and under the view of the Nock's cache, and need it to be one).  The Nock's cache `c` at
 the entry holds none either (`px_entry`): inside the class the Nock writes the members' entries (`member`, Hoon
-3657) and reads them back (3648), so the entry cache must start without them.  The leaf (the link of
+3658) and reads them back (3649), so the entry cache must start without them.  The leaf (the link of
 `+callee-compiled` inside the class, the hypothesis in the middle) says that a compile on demand leaves the members'
 entries of `sure.cache` as they were (`leaf_level` proves it from the model's step, `dem_b1`).  `J` is what the
 Nock's side needs of a cache at the entry of a class and the model does not read (at the instance: every entry

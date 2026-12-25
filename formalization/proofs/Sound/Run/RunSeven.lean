@@ -33,7 +33,7 @@ Two things are needed beside the two laws, and both are said here plainly.
    not change the subject.
 2. **`GoalOK` says that the targets of a `%pick` are no blocks of a bond** (`RunLaw.lean`).  `q` toward `[%pick z o]` may hand back `then = z` (`[%1 0]` does), and `p` then runs toward
    `[%next nex z]`, of which `GoalN` asks that `z` is no block of a bond.  Every `%pick` that the Hoon makes is at
-   two blocks emitted just before (lines 4208, 4214, 4333), which are no blocks of a bond.
+   two blocks emitted just before (lines 4209, 4215, 4334), which are no blocks of a bond.
 
 Contents: `annot_cell`, `annot_seven` (the annotation of `[%7 p q]` gives one of `p` and one of `q` on the
 products of `p`), `hinted_seven`, `Post.goalN`, `PostN.goalN`, `Post.then`, `PostN.then` (what `q` and then `p`
@@ -82,7 +82,7 @@ theorem annot_cell {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop}
   | n11c h1 h2 => rename_i x y h f p q; exact ⟨_, _, Annot.n11c (x := x) (y := y) h1 h2⟩
   | mean h1 h2 h3 h4 h5 h6 => exact ⟨_, _, Annot.mean h1 h2 h3 h4 h5 h6⟩
   | n12 h1 h2 => exact ⟨_, _, Annot.n12 h1 h2⟩
-  | bare => exact ⟨_, _, Annot.indirect Annot.n0 Annot.n1⟩
+  | bare _ => exact ⟨_, _, Annot.indirect Annot.n0 Annot.n1⟩
   | memo h1 h2 h3 => exact ⟨_, _, Annot.memo h1 h2 h3⟩
   | crash _ => exact ⟨_, _, Annot.n0⟩
   | fold _ => exact ⟨_, _, Annot.n1⟩
@@ -90,7 +90,7 @@ theorem annot_cell {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop}
   | six1 h1 h2 h3 => rename_i b c d; exact ⟨_, _, Annot.six1 (c := c) h1 h2 h3⟩
   | n8g h1 h2 h3 => exact ⟨_, _, Annot.n8g h1 h2 h3⟩
   | n8l h1 h2 => exact ⟨_, _, Annot.n8l h1 h2⟩
-  | bareLit _ => exact ⟨_, _, Annot.indirect Annot.n1 Annot.n1⟩
+  | bareLit _ _ => exact ⟨_, _, Annot.indirect Annot.n1 Annot.n1⟩
 
 /-- A product of an annotated nomm under `nommF` is a product of its formula under `+mink`, for a table whose
 every nomm is annotated. -/

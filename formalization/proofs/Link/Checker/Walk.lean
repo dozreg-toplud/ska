@@ -65,7 +65,7 @@ inductive Cert where
   | mean (p : Cert) (j : Nat) (q : Cert) (body : Ref) (key : Option Ref)
   /-- `[11 [%memo clue] body]`, a direct call of the row `j` -/
   | memo (j : Nat) (key : Option Ref) (body : Ref)
-  /-- `[11 %bare g]`: an indirect call of the formula `g` under the hint -/
+  /-- `[11 %bare ...]`, the formula `g` itself given to `+mink` -/
   | bare (g : Ref)
 
 /-- A bell of the table: what its sock knows, its formula, the certificate of its nomm. -/
@@ -255,7 +255,7 @@ def chk (st : Store) (tab : Tr Row) (n base : Nat) : Cert → Knowledge → Ref 
         gd (tc.1.beq (.a Tag.memo) && hn.2.beq body && body.beq (.r row.f) && k.le st row.k)
           ((ev st n k tc.2).bind fun _ => some (Knowledge.subst st base k row.cl))
   | .bare g, _, f => (st.arg2 11 f).bind fun hn =>
-      gd (hn.1.beq (.a Tag.bare) && hn.2.beq g) (some .any)
+      gd (hn.1.beq (.a Tag.bare) && f.beq g) (some .any)
 
 /-! ## The check does not read the nouns of a store -/
 

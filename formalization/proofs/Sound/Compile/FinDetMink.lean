@@ -961,8 +961,10 @@ theorem detM_two (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu :
     | n7 i1 i2 =>
       cases hT with
       | seven hp hq => exact detM_inline hc hA1 htot hfs (hD _ _ _ _ _ _ hA1 i1 hp) (hD _ _ _ _ _ _ hA2 i2 hq)
+  | bare hb => simp [isBare] at hb
   | crash hcr hfs => exact detM_crash hcr hfs
   | fold hv hfs => exact detM_fold hv hfs
+  | bareLit hb => simp [isBare] at hb
 
 /-- **One more fuel.** -/
 theorem detM_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu : PureUM PureB)
@@ -1086,7 +1088,7 @@ theorem detM_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu 
       cases hT with
       | twelve h1 h2 t1 t2 =>
         exact detM_twelve ((hD _ _ _ _ _ _ hA1 i1 h1).mono t1) ((hD _ _ _ _ _ _ hA2 i2 h2).mono t2)
-  | bare =>
+  | bare hb =>
     cases hI with
     | two i1 i2 =>
       cases i1 with
@@ -1122,7 +1124,7 @@ theorem detM_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu 
     obtain ⟨-, e2⟩ := hb y gul py
     rw [e2, ← e1]
     exact mink_sameM ht hr
-  | bareLit hd =>
+  | bareLit hb hd =>
     intro x y t t' r px py fx fy hl ht hr
     rw [hd y py, ← hd x px]
     exact mink_sameM ht hr

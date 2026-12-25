@@ -4,7 +4,7 @@ import proofs.Sound.Run.RunBlurTrace
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # (BORN-MEAN): the soft call of kind `%mean` is born (Hoon lines 4421 to 4426)
+/-! # (BORN-MEAN): the soft call of kind `%mean` is born (Hoon lines 4422 to 4427)
 
 The deferred `[%mean p b q body k]` at `mono` `|` whose trap formula is not `+sound` for the need of the arm:
 
@@ -32,7 +32,7 @@ premises, both facts of the analysis:
 * (TRAP-CELL) at `x`: `x` is no atom where `+cell-sure` says the sock of the bell knows a cell (there the cut
   has no branch: `softCut_none_sure`);
 * the sock of the bell is not `%void` (Hoon line 2012, "by this point the sock of a bell is never %void"; the
-  trap's product sock is a cell at line 2786): `+soft-cons` takes `+.k` where the need has nothing.  For a call
+  trap's product sock is a cell at line 2787): `+soft-cons` takes `+.k` where the need has nothing.  For a call
   this comes from "the subject fits the bell" (`subjectOf_reb`); a `%mean` has no such annotation.
 
 Contents: `map_unproxy_none`, `hed_ne_void`, `tel_ne_void`, `subjectOf_some`, `born_run_eq2`, `born_kont2`, `born_law2C`.

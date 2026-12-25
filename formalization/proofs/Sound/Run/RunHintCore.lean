@@ -5,7 +5,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The bracket of a hint: `+past-if`, `epil`, the hinted formula, `+lazy-bound`, `prol`
 
-The forms of `[%11 p q]` that emit ops (Hoon lines 4361 to 4388) share this run:
+The forms of `[%11 p q]` that emit ops (Hoon lines 4362 to 4389) share this run:
 
 ```
 =^  nex=next  gen  (past-if nex q.nomm region)

@@ -10,14 +10,19 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 The forward half of the contract goes through the state-free oracle of `+mink` with a cap (`minkO need c`), cut to the
 calls the reference knows and to the traces that stand (`srcO`, `FwdSim.lean`).  The law over answers (`FinMonoAtA`,
-`FinAtA`, `BwdFinA.lean`) is stated against an oracle with `OracleAtA` at some answers.  The answers of the forward
-half are `CallAns.capM code gul c` (`FinNommAns.lean`): a direct call answered where `+mink` ends within `c`, an
-indirect call by `+mink` at the fuel handed or `c`, the lesser.  Here:
+`FinAtA`, `BwdFinA.lean`) is stated against an oracle with `OracleAtA` at some answers.  Here:
 
-* **`nommA_fwd_capM`**: what `+mink` returns with a fuel `n ≤ c + 1` on an annotated formula, the reference over
-  `capM` returns (`nommA_fwd_ans` at these answers).  A formula under `%bare` is no exception: its nomm is the
-  indirect call of the formula under the hint, which `+mink` runs within `c`.
-* **`minkO_atA`**: `OracleAtA` of `minkO need c` cut to the calls the reference knows, at the answers `capM`, at EVERY
+* **`nommA_fwd_ansB`**: `nommA_fwd_ans` WITHOUT its side condition at a formula under `%bare`, for answers that answer
+  an indirect call of such a formula within `cp + 1` (`hNB`).  The side condition is there because the nomm of a
+  formula under `%bare` at its root is one indirect call of the formula itself, at the fuel of the whole.  A formula
+  under `%bare` has five annotations (`n11s`, `bare`, `bareLit`, `crash`, `fold`); each is the case of the walk, with
+  `hNB` in the place of `hN` at `bare` and `bareLit`.
+* **`capB code gul c`**: the answers of the forward half: a direct call as `CallAns.capM code gul c` (answered where
+  `+mink` ends within `c`), an indirect call by `+mink` at the fuel handed or `c`, the lesser, and one more (`c + 1`)
+  at a formula under `%bare` at its root.
+* **`nommA_fwd_capB`**: what `+mink` returns with a fuel `n ≤ c + 1` on an annotated formula, bare or not, the
+  reference over `capB` returns.
+* **`minkO_atA`**: `OracleAtA` of `minkO need c` cut to the calls the reference knows, at the answers `capB`, at EVERY
   instance of the class `BlurAt` at which two `ToneSame` tones are alike (`hsame`) and the node facts hold (`hmean`).
   From `BellMAll code need` (`QRet.bellMJ` at the pokes, no premise).
 * **`srcO_atA`**: the same of `srcO code need N0 c` at the hybrid instance `blurStandH libT N0`
@@ -26,6 +31,75 @@ indirect call by `+mink` at the fuel handed or `c`, the lesser.  Here:
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
+
+namespace Formalization
+namespace SkaModel
+
+open Nock Formalization.SkaModel.Comp
+
+/-- **What `+mink` returns on a formula with a fuel `n ≤ cp + 1`, the reference over the answers `ans` returns**,
+at every annotated formula: the answers answer an indirect call of a formula under `%bare` that `+mink` runs
+within `cp + 1` (`hNB`), every other as `nommA_fwd_ans` asks. -/
+theorem nommA_fwd_ansB (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (ans : CallAns) (cp : Nat)
+    (hN : ∀ {n : Nat} {t : Trace} {s f : Noun} {r : Tone}, n ≤ cp → minkF lib gul n t s f = some r →
+      Ev (fun m => ans.askN m t s f) r)
+    (hNB : ∀ {n : Nat} {t : Trace} {s f : Noun} {r : Tone}, n ≤ cp + 1 → isBare f = true →
+      minkF lib gul n t s f = some r → Ev (fun m => ans.askN m t s f) r)
+    (hD : ∀ {n : Nat} {bl : Bell} {nb : Nomm} {t : Trace} {y : Noun} {r : Tone}, n ≤ cp → code bl = some nb →
+      Fits bl.less y → minkF lib gul n t y bl.fol = some r → Ev (fun m => ans.ask m t y bl) r)
+    (hfrm : ∀ b k trap, ans.frm b k trap = (Tag.mean, trap))
+    {n : Nat} {P : Noun → Prop} {f : Noun} {nm : Nomm} {t : Trace} {x : Noun} {r : Tone} (hn1 : n ≤ cp + 1)
+    (hA : Annot lib code P f nm) (hP : P x) (h : minkF lib gul n t x f = some r) :
+    Ev (fun m => nommA lib gul ans m t x nm) r := by
+  by_cases hb : isBare f = true
+  · cases n with
+    | zero => simp [minkF] at h
+    | succ n =>
+    have hn : n ≤ cp := by omega
+    have IH : ∀ {P f nm t x r}, Annot lib code P f nm → P x → minkF lib gul n t x f = some r →
+        Ev (fun m => nommA lib gul ans m t x nm) r :=
+      fun hA hP h => nommA_fwd_ans lib gul code ans cp hN hD hfrm n _ _ _ _ _ _ (by omega) (fun _ => hn) hA hP h
+    have h0 := h
+    rw [minkF_succ_eq] at h
+    apply Ev.succ
+    simp only [nommAS_succ]
+    cases hA with
+    | n11s hA1 =>
+      simp only [minkStep] at h
+      simp only [nommStepA]
+      exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => by cases h1; exact Ev.const _) h
+    | bare hb' =>
+      obtain ⟨N0, e0⟩ := hNB hn1 hb h0
+      refine ⟨N0 + 2, fun m hm => ?_⟩
+      obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+      simp only [nommStepA]
+      rw [nommAS_n0]
+      simp only [slot?_one, tbind_zero]
+      rw [show nommA lib gul ans (k + 1) t x (Nomm.n1 f) = some (Tone.zero f) from rfl, tbind_zero]
+      exact e0 (k + 1) (by omega)
+    | bareLit hb' hd =>
+      obtain rfl := hd x hP
+      obtain ⟨N0, e0⟩ := hNB hn1 hb h0
+      refine ⟨N0 + 2, fun m hm => ?_⟩
+      obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+      simp only [nommStepA]
+      rw [nommAS_n1, tbind_zero, nommAS_n1, tbind_zero]
+      exact e0 (k + 1) (by omega)
+    | crash hcr =>
+      obtain ⟨k, hk⟩ := hcr gul t x
+      have := minkF_det lib gul h0 hk
+      subst this
+      refine ⟨0, fun _ _ => ?_⟩
+      simp only [nommStepA]
+      rfl
+    | fold hv =>
+      cases mink_det_zero (hv x gul hP) h0
+      exact ⟨0, fun _ _ => rfl⟩
+    | _ => exact absurd hb (by simp [isBare])
+  · exact nommA_fwd_ans lib gul code ans cp hN hD hfrm n P f nm t x r hn1 (fun e => absurd e hb) hA hP h
+
+end SkaModel
+end Formalization
 
 namespace Formalization.SkaModel.RunSpec
 
@@ -36,23 +110,51 @@ variable {gul : Noun}
 
 /-! ## 1. The answers of the forward half -/
 
+/-- **The answers of the forward half**: a direct call as `CallAns.capM code gul c`; an indirect call by `+mink`
+at the fuel handed or `c`, the lesser, and at the fuel handed or `c + 1` at a formula under `%bare` at its root
+(the oracle `minkO need c` answers such a call with the fuel `c + 1`). -/
+def capB (code : Bell → Option Nomm) (gul : Noun) (c : Nat) : CallAns where
+  ask := (CallAns.capM code gul c).ask
+  askN := fun m t u f => minkF libT gul (if isBare f = true then min m (c + 1) else min m c) t u f
+
 section
 variable {code : Bell → Option Nomm} {c : Nat}
 
-/-- **What `+mink` returns with a fuel `n ≤ c + 1` on the formula of an annotated nomm, the reference over the
-answers of the forward half returns** at some fuel. -/
-theorem nommA_fwd_capM (hc : CodeOK libT code) {n : Nat} {P : Noun → Prop} {f : Noun} {nm : Nomm} {t : Trace}
+theorem capB_askN_bare {f : Noun} (hb : isBare f = true) (m : Nat) (t : Trace) (u : Noun) :
+    (capB code gul c).askN m t u f = minkF libT gul (min m (c + 1)) t u f := by
+  show minkF libT gul (if isBare f = true then min m (c + 1) else min m c) t u f = _
+  rw [if_pos hb]
+
+theorem capB_askN_plain {f : Noun} (hb : ¬ isBare f = true) (m : Nat) (t : Trace) (u : Noun) :
+    (capB code gul c).askN m t u f = minkF libT gul (min m c) t u f := by
+  show minkF libT gul (if isBare f = true then min m (c + 1) else min m c) t u f = _
+  rw [if_neg hb]
+
+/-- **What `+mink` returns with a fuel `n ≤ c + 1` on the formula of an annotated nomm, under `%bare` or not, the
+reference over the answers of the forward half returns** at some fuel. -/
+theorem nommA_fwd_capB (hc : CodeOK libT code) {n : Nat} {P : Noun → Prop} {f : Noun} {nm : Nomm} {t : Trace}
     {x : Noun} {r : Tone} (hn : n ≤ c + 1) (hA : Annot libT code P f nm) (hP : P x)
-    (h : minkF libT gul n t x f = some r) : ∃ m, nommA libT gul (CallAns.capM code gul c) m t x nm = some r := by
-  refine (nommA_fwd_ans libT gul code (CallAns.capM code gul c) c ?_ ?_ (fun _ _ _ => rfl) n P f nm t x r hn hA hP
-    h).exists
+    (h : minkF libT gul n t x f = some r) : ∃ m, nommA libT gul (capB code gul c) m t x nm = some r := by
+  refine (nommA_fwd_ansB libT gul code (capB code gul c) c ?_ ?_ ?_ (fun _ _ _ => rfl) hn hA hP h).exists
   · intro n' t' s' f' r' hn' h'
-    exact ev_ask hn' h'
+    refine ⟨n', fun m hm => ?_⟩
+    show (capB code gul c).askN m t' s' f' = some r'
+    by_cases hb' : isBare f' = true
+    · rw [capB_askN_bare hb']
+      exact minkF_le libT gul (Nat.le_min.2 ⟨hm, Nat.le_succ_of_le hn'⟩) _ _ _ _ h'
+    · rw [capB_askN_plain hb']
+      exact minkF_le libT gul (Nat.le_min.2 ⟨hm, hn'⟩) _ _ _ _ h'
+  · intro n' t' s' f' r' hn' hb' h'
+    refine ⟨n', fun m hm => ?_⟩
+    show (capB code gul c).askN m t' s' f' = some r'
+    rw [capB_askN_bare hb']
+    exact minkF_le libT gul (Nat.le_min.2 ⟨hm, hn'⟩) _ _ _ _ h'
   · intro n' bl nb t' y r' hn' hcode hfit h'
     have hg : (minkF libT gul c t' y bl.fol).isSome = true := by
       rw [minkF_le libT gul hn' t' y bl.fol r' h']
       rfl
-    obtain ⟨m0, e0⟩ := nomm_fwd_cap libT gul code hc c n' _ bl.fol nb t' y r' (by omega) (hc bl nb hcode) hfit h'
+    obtain ⟨m0, e0⟩ := nomm_fwd_cap libT gul code hc c n' _ bl.fol nb t' y r' (by omega) (fun _ => hn')
+      (hc bl nb hcode) hfit h'
     refine ⟨m0, fun m hm => ?_⟩
     show (CallAns.capM code gul c).ask m t' y bl = some r'
     rw [capM_ask_of hg]
@@ -89,7 +191,7 @@ theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code ne
     (hle : ∀ a nd, env.need a = some nd → need a = some nd)
     (hsame : ∀ r r' : Tone, ToneSame libT r r' → RunSpec.blur (some r') = RunSpec.blur (some r))
     (hmean : MeanFrames env code) (n k : Nat) :
-    OracleAtA (legitCut code need (minkO (σ := σ) need c)) (CallAns.capM code gul c) gul code env n k := by
+    OracleAtA (legitCut code need (minkO (σ := σ) need c)) (capB code gul c) gul code env n k := by
   have up : ∀ {b : Bell} {x : Noun} {vals : List Noun}, (env.need b).bind (fun nd => split nd x) = some vals →
       (need b).bind (fun nd => split nd x) = some vals := by
     intro b x vals hv
@@ -137,7 +239,11 @@ theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code ne
         exact ⟨hsame r r1 s1, rfl⟩
       nok := fun st u f r m _ hr => by
         show (minkO need c).nok st u f gul = some (r, st)
-        exact minkO_nok_le st (Nat.min_le_right m c) hr
+        by_cases hb : isBare f = true
+        · rw [capB_askN_bare hb] at hr
+          exact minkO_nok_bare st hb (Nat.min_le_right m (c + 1)) hr
+        · rw [capB_askN_plain hb] at hr
+          exact minkO_nok_le st (Nat.min_le_right m c) hr
       trace := fun st b m vals t t' gul' ht => by
         by_cases hL : LegitCall code need b m vals
         · rw [legitCut_call_in _ hL, legitCut_call_in _ hL]
@@ -171,12 +277,19 @@ theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code ne
         show (CallAns.capM code gul c).ask (m + 1) t x b = some r
         rw [capM_ask_of hg]
         exact (CallAns.cap_mono code gul c).ask m t x b r hcap
-      monoN := fun m t u f r hr => askNCap_succ libT gul c m t u f r hr
-      mkTr := fun m t u f => minkF_trace libT gul (min m c) t u f
+      monoN := fun m t u f r hr => by
+        by_cases hb : isBare f = true
+        · rw [capB_askN_bare hb] at hr ⊢
+          exact minkF_le libT gul
+            (Nat.le_min.2 ⟨Nat.le_succ_of_le (Nat.min_le_left m (c + 1)), Nat.min_le_right m (c + 1)⟩) _ _ _ _ hr
+        · rw [capB_askN_plain hb] at hr ⊢
+          exact minkF_le libT gul
+            (Nat.le_min.2 ⟨Nat.le_succ_of_le (Nat.min_le_left m c), Nat.min_le_right m c⟩) _ _ _ _ hr
+      mkTr := fun m t u f => minkF_trace libT gul (if isBare f = true then min m (c + 1) else min m c) t u f
       prod := fun m t x b v hr => by
         obtain ⟨nb, hb, hr'⟩ := cap_ask_some (capM_ask_some hr).2
         exact ⟨nb, m, hb, nommC_le_nommF gul code c m t x nb _ hr'⟩
-      prodN := fun m u f v hr => ⟨min m c, hr⟩
+      prodN := fun m u f v hr => ⟨if isBare f = true then min m (c + 1) else min m c, hr⟩
       tr := fun m b x t t' ht => by
         show RunSpec.blur (if (minkF libT gul c t x b.fol).isSome then (CallAns.cap code gul c).ask m t x b
             else none) =
@@ -205,10 +318,10 @@ theorem srcO_atA {N0 : Needs} {env : CallEnv} (hc : CodeOK libT code) (hB : Bell
     (hmean : @MeanFrames _ (standH libT N0) (standHO libT N0) (Stands libT N0) (blurStandH libT N0) env code)
     (n k : Nat) :
     @OracleAtA libS _ σ _ (standH libT N0) (standHO libT N0) (Stands libT N0) (blurStandH libT N0)
-      (srcO code need N0 c) (CallAns.capM code gul c) gul code env n k := by
+      (srcO code need N0 c) (capB code gul c) gul code env n k := by
   haveI I := blurStandH libT N0
   have h0 : @OracleAtA libS _ σ _ (standH libT N0) (standHO libT N0) (Stands libT N0) (blurStandH libT N0)
-      (legitCut code need (minkO (σ := σ) need c)) (CallAns.capM code gul c) gul code env n k :=
+      (legitCut code need (minkO (σ := σ) need c)) (capB code gul c) gul code env n k :=
     minkO_atA hc hB hle (fun r r' h => by
       rw [blur_eq_blurO]
       exact (alike_of_toneSame h).symm) hmean n k

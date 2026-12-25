@@ -5,8 +5,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # `BodyLink` at a class alone, from the member step and the equations of the passes
 
-A class alone (`Drv.alone`, Hoon 3572: one member that does not call itself) is compiled by the final pass at
-`keep` `|` from the empty tables (3741).  Here the Nock's steps around the roll of `final` are proved from the
+A class alone (`Drv.alone`, Hoon 3573: one member that does not call itself) is compiled by the final pass at
+`keep` `|` from the empty tables (3742).  Here the Nock's steps around the roll of `final` are proved from the
 invariant `IFX` (`BodyInv.lean`) and the equations `ClassLaws`:
 
 * **`ifx_start`** (`g1` of `armGrowK_alone`): at the entry the roll of `final` has done nothing, and the whole is

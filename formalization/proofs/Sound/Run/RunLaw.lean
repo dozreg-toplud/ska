@@ -20,9 +20,9 @@ equation is `eqRUNA` of `proofs/Sound/Run/LawRun.lean`, unchanged.
 * `NeedsOK`, `WOld`: the third clause of `stateOK` and `World.old` of `proofs/Sound/Run/Run.lean`, as Props.
   (`StOK` of `RunHop.lean` holds the first two clauses of `stateOK`.)
 * `Flat`: the goal is `%done` or `%pick`.  `GoalOK`: the targets of a `%pick` are blocks without parameters,
-  jumped to without arguments (every `%pick` of the Hoon is made so: lines 4208, 4214, 4333).
+  jumped to without arguments (every `%pick` of the Hoon is made so: lines 4209, 4215, 4334).
 * `Post`: what a call of `$` toward a goal without a need hands back.  `then.nex` is a new block or, for `[%1 0]`
-  and `[%1 1]` under `%pick` (line 4033), a target of the goal (`PickT`).  The need handed back names no register
+  and `[%1 1]` under `%pick` (line 4034), a target of the goal (`PickT`).  The need handed back names no register
   twice and no proxy; a new proxy is a new register with a tag that ends in the region of the call (`+proxy`
   takes the tag of a lazy block, and every lazy block that a call makes is in its region).
 * `RunEqA`: (RUN) at one call, for a final state with no soft call open, riders apart in registers
@@ -270,7 +270,7 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   sofp_old : ∀ l, l < sa.g.bo → HoonMap.get sb.sofp l = HoonMap.get sa.sofp l
   cond_old : ∀ k, k < sa.g.re → HoonMap.get sb.g.cond k = HoonMap.get sa.g.cond k
   /-- `then.nex` is a block without parameters, jumped to without arguments: a new block, or a target of the
-  goal `%pick` (`[%1 0]` and `[%1 1]` hand back `z.goal` and `o.goal`, line 4033) -/
+  goal `%pick` (`[%1 0]` and `[%1 1]` hand back `z.goal` and `o.goal`, line 4034) -/
   th_args : nex.th.args = []
   th_new : sa.g.bo ≤ nex.th.there ∨ PickT goal nex.th.there
   th_blk : ∃ b, HoonMap.get (unpM sb.g) nex.th.there = some b ∧ b.par = []

@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The load of the baked registers: `BakeMid`
 
-`member` (Hoon 3679 to 3683) takes the registers that `+bake-need` found known out of the entry need and loads
+`member` (Hoon 3680 to 3684) takes the registers that `+bake-need` found known out of the entry need and loads
 them at the entry block: `(add-ops o (turn imm.bak |=([r=@uvre n=*] [%imm n r])))`.  `BakeMid`
 (`FinishMid.lean`): `MidN` at the need `ned-final` gives `MidN` at the baked need behind the load.
 

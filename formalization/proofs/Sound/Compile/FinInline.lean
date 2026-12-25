@@ -161,11 +161,11 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
     exact Annot.n12 (i1 ha) (i2 hd)
-  | bare =>
+  | bare hb =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, rfl, rfl⟩ := e
-    exact Annot.bare
+    exact Annot.bare hb
   | memo hh _ hfs i => intro nm' e; exact Annot.memo hh (i e) hfs
   | crash hc hfs => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact Annot.crash hc hfs
   | fold hf hfs => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact Annot.fold hf hfs
@@ -181,11 +181,11 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, hd, rfl⟩ := e
     exact Annot.n8l hb (i hd)
-  | bareLit hd =>
+  | bareLit hb hd =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, rfl, rfl⟩ := e
-    exact Annot.bareLit hd
+    exact Annot.bareLit hb hd
 
 end walk
 
@@ -252,7 +252,7 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
   | n11c _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
   | mean _ _ _ _ _ _hfc i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
   | n12 _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
-  | bare => intro x _; simp [FolAt]
+  | bare _ => intro x _; simp [FolAt]
   | memo _ _ _hfs i => exact i
   | crash _ => intro x _; simp [FolAt]
   | fold _ => intro x _; simp [FolAt]
@@ -284,7 +284,7 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
       obtain ⟨hby, hxd⟩ := hb x gul hx
       subst hxd
       exact ⟨_, _, gul, hx, hby, rfl⟩
-  | bareLit _ => intro x _; simp [FolAt]
+  | bareLit _ _ => intro x _; simp [FolAt]
 
 /-- **(FOL) of the table from `CodeOKS`**: the premise `FolOK` of (PROG) (`FinProg.lean`) is the same fact of the
 analysis as (INLINE)'s. -/

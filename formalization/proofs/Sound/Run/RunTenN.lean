@@ -5,7 +5,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (RUN) for the edit `[%10 [a v] q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
-Hoon lines 4340 to 4352:
+Hoon lines 4341 to 4353:
 
 ```
 =^  next  gen  (simple-next goal)
@@ -86,7 +86,7 @@ theorem ridesOn_ten (cod : Bell → Option Bool) (a : Nat) (v q : Nomm) (l : Laz
 /-! ## 2. The edit toward a goal with a need -/
 
 set_option maxHeartbeats 3200000 in
-/-- **The edit `[%10 [axe v] q]` toward `[%next laz th]`** (Hoon lines 4342 to 4352), in a class of needs with
+/-- **The edit `[%10 [axe v] q]` toward `[%next laz th]`** (Hoon lines 4343 to 4353), in a class of needs with
 (PIECE) at the states of the run (`hEP`), entries at blocks and at soft labels: `+into`, `+past`, the new part `v`
 toward its need `don`, `+past`, the edited noun `q` toward its need, `+copy`.  From the laws of `v` and `q`.
 `rcp` is the need of the edited noun that `+into` hands back (the Hoon's `rec`). -/

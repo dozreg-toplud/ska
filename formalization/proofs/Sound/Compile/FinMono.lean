@@ -5,20 +5,20 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # (FIN) at `mono` `&`: the code of a function of its whole subject
 
-The finish of the code by subject is `+compile-unary` (Hoon 3501 to 3530): after `+compile-scc-in` for the n-ary
-map, `+run` with `mono` `&` toward `[%done ~]` from the bunt of `line-short` (3525), `+kerf` of the `next` handed
-back (3528), and `+to-straight` of `[%next [[this+sub ~] ~] ~ o]` (3530).  No `+coerce-lazy`, no `+bake-need`, no
+The finish of the code by subject is `+compile-unary` (Hoon 3502 to 3531): after `+compile-scc-in` for the n-ary
+map, `+run` with `mono` `&` toward `[%done ~]` from the bunt of `line-short` (3526), `+kerf` of the `next` handed
+back (3529), and `+to-straight` of `[%next [[this+sub ~] ~] ~ o]` (3531).  No `+coerce-lazy`, no `+bake-need`, no
 `+soft-done`, no pessimized shape: the function takes its subject whole, in one register.
 
 `unaryDone` is that composition, of models that exist: `runModel true` (a `liftS` of `runLCHR`), `kerfS` (the
 model of `+kerf` that reads `sofp.gen`, as the Hoon does), `toStraightF`.
 
-No soft call is opened at `mono` `&`: of the three sites of `+soft-new`, Hoon 4142 and 4154 are behind `?.  mono`,
-and 4422 is behind 4396 (`mono` with no known product: the trap is pushed as it is) and, with a known product,
+No soft call is opened at `mono` `&`: of the three sites of `+soft-new`, Hoon 4143 and 4155 are behind `?.  mono`,
+and 4423 is behind 4397 (`mono` with no known product: the trap is pushed as it is) and, with a known product,
 behind `+sound` of the need `[%none ~]`, which is `&`.  The model agrees by construction (`liftS`).
 
 The sock of the bell is not read: `+compile-unary` passes the bell to the door `comp` only, and the arms it runs
-read of it the code entry alone (`+mean-konst`, 4692, of a callee).  So (FIN) at `mono` `&` has neither
+read of it the code entry alone (`+mean-konst`, 4693, of a callee).  So (FIN) at `mono` `&` has neither
 `SkaModel.Fits` nor (CAPE-NORM), and `Cls` is not a hypothesis either (`Cls.all_H`: every nomm).
 -/
 
@@ -32,7 +32,7 @@ open Lazy
 variable {σ : Type}
 variable {gul : Noun}
 
-/-- **The finish of the code by subject** (`+compile-unary`, Hoon 3518 to 3531): `+run` with `mono` `&` toward `%done`
+/-- **The finish of the code by subject** (`+compile-unary`, Hoon 3519 to 3532): `+run` with `mono` `&` toward `%done`
 from `gen0`, `+kerf`, `+to-straight` of the need `[%this sub]` at the block of `+kerf`.  Read against the Hoon (see
 the head of the file). -/
 def unaryDone (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Option (Straight TM) :=

@@ -3,7 +3,7 @@ import proofs.Sound.Run.RunHintCore
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # (RUN) at a static hint with an effect, `[%11 tag q]` with `tag` in `$hint-static` (Hoon lines 4361 to 4367)
+/-! # (RUN) at a static hint with an effect, `[%11 tag q]` with `tag` in `$hint-static` (Hoon lines 4362 to 4368)
 
 `pastIf_step` is (PAST-IF) as a step from the goal.  `bracket_core` is the law of the run that the forms of
 `[%11 p q]` with ops share (`+past-if`, the block `epil`, the hinted formula, `+lazy-bound`, the block `prol`),
@@ -69,7 +69,7 @@ theorem pastIf_step (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 /-! ## 2. The bracket -/
 
 set_option maxHeartbeats 3200000 in
-/-- **The bracket of a hint** (Hoon lines 4362 to 4367, 4377 to 4383, 4409 to 4414): `+past-if`, the block
+/-- **The bracket of a hint** (Hoon lines 4363 to 4368, 4378 to 4384, 4410 to 4415): `+past-if`, the block
 `epil` of the op `opE`, the hinted formula `q` toward the need of the goal and `epil`, `+lazy-bound`, the block
 `prol` of the op `opP`.  From the law of `q`, for ops that define no register and read only registers of the
 state before that are no proxies:
@@ -333,7 +333,7 @@ theorem hasParts_hinted (cod : Bell → Option Bool) (nm : Nomm) (l : Lazy LS) (
   · exact h
   · cases h
 
-/-- The model of `$` at `[%11 tag q]` with `tag` in `$hint-static` (Hoon lines 4360 to 4366), over the run `rq`
+/-- The model of `$` at `[%11 tag q]` with `tag` in `$hint-static` (Hoon lines 4361 to 4367), over the run `rq`
 of the hinted formula, `mono` `|`. -/
 def hintStatS (snd : Nomm → NeedOrd → Bool) (rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (q : Nomm)
     (body : Noun) : CGoalL LS → List Nat → CMS TM (NextL LS) := fun goal region => do

@@ -7,7 +7,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The direct call `[%2 p q ~ b key a]`: the ending shared by its paths, and the dropped call
 
-Every path of a direct call ends in the same way (Hoon lines 4177 to 4192), from the state after the blocks of
+Every path of a direct call ends in the same way (Hoon lines 4178 to 4193), from the state after the blocks of
 the call with `nex-arg`, the need of the call and its block:
 
 ```
@@ -25,7 +25,7 @@ block of the call with the need of the call about `vp`.  Where `q` is `+safe-fol
 law takes that it returns ((FOL), a clause of `Fits`).  That stage of the case is the model of `[%0 1]`,
 so `direct_tail` treats the two branches alike: `q` compiled by its law, or `[%0 1]` by `zero_next`.
 
-The dropped call (Hoon lines 4069 to 4079): the callee is pure and the goal's need asks nothing, so the block of
+The dropped call (Hoon lines 4070 to 4080): the callee is pure and the goal's need asks nothing, so the block of
 the call is the goal's target and the need of the call is empty.  `drop_core` is its law, from (PURE)
 (`PureOK`, the field `pure` of `EnvOK`: a pure callee returns on every subject that fits its bell), in both modes (`two_dropS`, `two_dropH`).
 
@@ -236,7 +236,7 @@ theorem hinted_direct (cod : Bell → Option Bool) (p q : Nomm) (b : Bell) (k : 
 /-! ## 3. The ending shared by the paths of a direct call -/
 
 set_option maxHeartbeats 3200000 in
-/-- **The ending of a direct call** (Hoon lines 4177 to 4192), for a need of the call without entries.  `s1` is
+/-- **The ending of a direct call** (Hoon lines 4178 to 4193), for a need of the call without entries.  `s1` is
 the state before the blocks of the call and `s3` the state after them (`CallExt`), `thA` the block of the call,
 `surP` the need of the call, with registers made since `s1`.  From the laws of `p` and `q`: the frame facts from
 `s1`, and (RUN) in this form: the run from what `+copy` hands back is, when `p` returns `vp` and `q` returns,
@@ -494,7 +494,7 @@ theorem direct_tail_vw (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
 returns on every subject that fits its bell: when the plain
 interpreter has an outcome for its nomm on such a subject, the outcome is a product, and not a crash or a block.
 (That it leaves no trace frame and no effect is not asked: (RUN) compares outcomes.)  The flag is read twice in
-the model, as the Hoon reads it twice: `env.pure` by the case `%2` (line 4069) and `env.cod` by `+hinted`.  What
+the model, as the Hoon reads it twice: `env.pure` by the case `%2` (line 4070) and `env.cod` by `+hinted`.  What
 `pure` is computed from: `+eval-finalized`, Hoon lines 2015 to 2115. -/
 def PureOK (env : CallEnv) (code : Bell → Option Nomm) (gul : Noun := A 0) : Prop :=
   ∀ b nb, (env.pure b = true ∨ env.cod b = some true) → code b = some nb → ∀ x, SkaModel.Fits b.less x →
@@ -543,7 +543,7 @@ theorem cellSound_parts : ∀ (ned : NeedOrd) (k : Sock) (v : Noun), cellSound k
       show (hasPartsOrd h a && hasPartsOrd t b) = true
       rw [cellSound_parts h _ a hs.2.1 (fitsStrict_hed hf), cellSound_parts t _ b hs.2.2 (fitsStrict_tel hf)]; rfl
 
-/-- **(SURE) at a callee and its need** (`+need-soft`, with `+callee-sure`, line 4655): a subject
+/-- **(SURE) at a callee and its need** (`+need-soft`, with `+callee-sure`, line 4656): a subject
 that fits the bell and lacks a part of the need crashes the callee at once, with the trace that the callee was
 entered with. -/
 def SureAt (code : Bell → Option Nomm) (b : Bell) (ned : NeedOrd) (gul : Noun := A 0) : Prop :=
@@ -568,11 +568,11 @@ built from the real `long-ska`.  `snd` is the model's `+sound`, as `runLCS2` tak
   so the first conjunct of `sof` is false.  So a soft call with a cell key never
   occurs.
 * `surNoLax` ((SUR-NOLAX)): the sure need of a callee that has a need
-  holds no `%lax`.  `+callee-sure` (Hoon line 4655) is `sure.cache.gen`, made by `+sure-of` (Hoon comment at
-  8177), which gives no `%lax`, or `[%none ~]` when absent.  A field of `EnvOK`: `envOK_envOf`
+  holds no `%lax`.  `+callee-sure` (Hoon line 4656) is `sure.cache.gen`, made by `+sure-of` (Hoon comment at
+  8178), which gives no `%lax`, or `[%none ~]` when absent.  A field of `EnvOK`: `envOK_envOf`
   (`proofs/Sound/Compile/FinEnvSure.lean`) proves it for the environment of the driver.
 * `bell`: the sock of a callee that has a need is not `%void` (as the premise of the `%mean`
-  case, Hoon lines 2012 and 2786). -/
+  case, Hoon lines 2012 and 2787). -/
 structure EnvOK (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (gul : Noun := A 0) : Prop where
   pure : PureOK (gul := gul) env code
   sound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) code nom ned
@@ -596,7 +596,7 @@ theorem tbind_isSome2 (x y : Option Tone) (k : Noun → Noun → Option Tone)
     | two a => rfl
 
 set_option maxHeartbeats 1600000 in
-/-- **The dropped call** (Hoon lines 4069 to 4079): the callee is pure and the goal's need asks nothing.  The
+/-- **The dropped call** (Hoon lines 4070 to 4080): the callee is pure and the goal's need asks nothing.  The
 code is that of `p` and `q` toward a need that asks nothing, and no call is made.  From the laws of `p` and
 `q`, `CodeOK` and (PURE). -/
 theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT code) (hpu : PureOK (gul := gul) env code)

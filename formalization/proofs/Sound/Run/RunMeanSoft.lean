@@ -10,7 +10,7 @@ import proofs.Sound.Run.RunVwBorn
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # The deferred `[%mean p b q body k]` with a soft call, `mono` `|` (Hoon lines 4415 to 4429)
+/-! # The deferred `[%mean p b q body k]` with a soft call, `mono` `|` (Hoon lines 4416 to 4430)
 
 When `+sound` of the trap formula `p` and the need `b-ned` of the arm is false:
 
@@ -35,8 +35,8 @@ The parts of the trap are fetched softly: the push never crashes.  `RunMeanDefer
 
 Premises, beside `EnvOK` and the class holding the born entry (`BornIn`): `CodeOK` and a normal sock of the bell,
 which give (TRAP-CELL) at the subject of the node (`trap_cell`, `RunTrapFit.lean`), and the sock of the bell is not
-`%void`.  They are facts of the analysis (the bell is made from the sock of the product of `p`, Hoon lines 2785 to
-2794; a bell's sock is never `%void`, line 2012).
+`%void`.  They are facts of the analysis (the bell is made from the sock of the product of `p`, Hoon lines 2786 to
+2795; a bell's sock is never `%void`, line 2012).
 
 These steps are inside the proof of `defer_soft`.  Contents: `PostN.ext`, `bracket_pre`, `defer_soft`, and the law
 for a deferred `%mean` with a soft call, `law_meanDefer_soft`.
@@ -458,7 +458,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       rfl
 
 set_option maxHeartbeats 3200000 in
-/-- **The deferred `%mean` with a soft call** (`+sound` of `p` and `b-ned` false, Hoon lines 4415 to 4422): the
+/-- **The deferred `%mean` with a soft call** (`+sound` of `p` and `b-ned` false, Hoon lines 4416 to 4423): the
 law of what follows `+simple-next`.  The trap formula runs toward the need of the arm as one entry at the main
 label of a soft call of kind `%mean`; the bond fetches the parts softly; with every part there the prologue
 block pushes `[%meaf bell parts]`, with one missing the bond pushes `[%mean S]` and jumps past the prologue

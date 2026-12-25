@@ -673,7 +673,7 @@ no hot jet is in the SCC or in the cache of the start ((U-ORDER), a statement ab
 
 (U-ORDER) can be FALSE at a bell whose inlined nomm is not the nomm of the code table: the code by subject
 still names a callee that `+inlined` took out of the code by arguments, the list never compiles it, and the model's
-compile does not return there (the Hoon compiles such a callee on demand, 4680 to 4684; (ORDER) and (INLINE) of
+compile does not return there (the Hoon compiles such a callee on demand, 4681 to 4685; (ORDER) and (INLINE) of
 `proofs/Sound/Compile/FinEnvDef.lean`).  So this theorem says
 nothing at a `func` with an inlined callee: that needs the compile on demand (`DemU` and `demandRun` of
 `DemBridgeU.lean`). -/

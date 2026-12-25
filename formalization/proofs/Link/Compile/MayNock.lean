@@ -4,7 +4,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The `%may` roll and the start of the sweep loop, on the pill: `ClassLaws.may`
 
-Hoon 3801 to 3810 (`desk/lib/nock-compilation.hoon`):
+Hoon 3802 to 3811 (`desk/lib/nock-compilation.hoon`):
 
 ```hoon
 =^  may=(map bell straight)  cache
@@ -90,7 +90,7 @@ theorem run_by_gate_M (B ctx fp fs fc a : Noun) :
   nock_open by.run.battery
   simp only [nock_exec, run_by_loop_M B ctx fp fs fc (fun x => nock (C fp (C x fc)) fp) (fun _ => rfl) a]
 
-/-- **`top` (Hoon 3807) reads its map only**: on any noun `mN` and any tail `R` of the subject with the library
+/-- **`top` (Hoon 3808) reads its map only**: on any noun `mN` and any tail `R` of the subject with the library
 at 16777215, the Nock of `csiTopF` is `+run:by` of `mN` with the head of each value. -/
 theorem csiTop_frame (mN R : Noun) (hl2 : slot? 16777215 R = some layer2) :
     nock (C mN R) csiTopF = runByM (fun x => slot? 2 x) mN := by
@@ -135,7 +135,7 @@ theorem rollB_may_shape (mb mc : Noun) : ∀ (l : List Bell) (m c p : Noun),
     cases ha
     exact rollB_may_shape mb mc l x y p hp'
 
-/-- **Behind the `%may` roll** (Hoon 3806 to 3810), on its product `[may cache]`: `top` of `may`, then the trap of
+/-- **Behind the `%may` roll** (Hoon 3807 to 3811), on its product `[may cache]`: `top` of `may`, then the trap of
 the sweep loop on its first core (`counter = 0`, `st = [| 0 0 ~ ~]`, the cache of the roll). -/
 noncomputable def fixK (ordN FIN MEM dn kd ml F scN lsN jhN outC : Noun) : Noun → Option Noun
   | Noun.cell m c => (runByM (fun x => slot? 2 x) m).bind fun t =>
@@ -180,7 +180,7 @@ theorem fix_run {outC bb : Noun} (hl2 : slot? 65535 outC = some layer2) (hbb : n
 
 /-! ## `ClassLaws.may` -/
 
-/-- **`ClassLaws.may` of the pill** (Hoon 3761 to 3810): at a miss, the Nock of `+compile-scc-in` on a class that
+/-- **`ClassLaws.may` of the pill** (Hoon 3762 to 3811): at a miss, the Nock of `+compile-scc-in` on a class that
 is not alone is the roll of the gate of `%may` over the DFS order from `[~ cache]`, then `mayK` (`top`, the
 loop).  The order is the model's `orderM` at a table whose `calls` are the state's (`hT`). -/
 theorem classNF_may {outC bb : Noun} (hl2 : slot? 65535 outC = some layer2) (hbb : nock outC csiBellF = some bb)

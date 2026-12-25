@@ -6,13 +6,13 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The law of the edit `[%10 [a v] q]`
 
-Hoon lines 4340 to 4352.
+Hoon lines 4341 to 4353.
 
 `law_ten`: the edit has `LawA` in every class of needs with (PIECE), from the laws of its two parts, at
 `mono` `|` (`runLCS2`), whatever soft calls are open.
 
 * toward `[%next laz th]`: `ten_next` (`RunTenN.lean`), entries at blocks and at soft labels;
-* toward `%done` and `%pick`: the edit begins with `+simple-next` (Hoon line 4341), which makes the block that
+* toward `%done` and `%pick`: the edit begins with `+simple-next` (Hoon line 4342), which makes the block that
   returns or branches on one new register, and goes on toward the need of that register: `flat_of_simple`.
 
 `law_ten_H`: the same at `mono` `&` (`runH`), from a state with no soft call open, in every class of needs given

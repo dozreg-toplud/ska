@@ -56,7 +56,7 @@ result:
 The numbers of the committed dump, by `dumpstat.py pill/skadump.jam pill/steel.pill`: 1,838 bells with
 1,309 different formulas, 230,063 nodes of `nomm`, 6,942 calls with a known callee, 6 calls without one,
 and 50 `%mean` hints with a known trap. No bell names a callee that is missing from `code`. The file has
-1,551,621 bytes.
+1,551,617 bytes.
 
 There are more bells than formulas because one formula is analysed once for each different knowledge of
 its subject. For example, the body of `+turn` has 68 bells, because the compiler calls `+turn` with many
@@ -94,7 +94,7 @@ The command, from `formalization/`:
 
 A run on the committed pill takes 20 seconds and reproduces the committed dump byte for byte (measured:
 `sha256sum OUT.jam pill/skadump.jam` gives
-`f9d12de9dc675649be0f976dc43faf4b6d14108f065b998fded352c0d25ffbb9` twice).
+`750249f8b23d9f77c162cbff134397ec559c18f0141b23d936500c4cf9200835` twice).
 
 ## 5. Why the dump does not have to be trusted
 

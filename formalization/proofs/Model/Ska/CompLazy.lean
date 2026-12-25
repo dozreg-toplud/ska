@@ -20,17 +20,17 @@ namespace Comp
 
 open Nock
 
-/-- `$lazy-way` (Hoon line 2996): the forks that a lazy block lies under, the outermost first, each named by the
+/-- `$lazy-way` (Hoon line 2997): the forks that a lazy block lies under, the outermost first, each named by the
 block `f` of its yes branch, with the side `y` (yes or no). -/
 abbrev LazyWay := List (Nat × Bool)
 
-/-- `$lazy-ent` (Hoon line 2997): the lazy block `o`, its way, and the sure need that is met in it. -/
+/-- `$lazy-ent` (Hoon line 2998): the lazy block `o`, its way, and the sure need that is met in it. -/
 structure LazyEnt (S : Type) where
   o : Nat
   way : LazyWay
   sure : Sure S
 
-/-- `$need-lazy` (Hoon line 2998): the sure need, met at the target, and one list of entries. -/
+/-- `$need-lazy` (Hoon line 2999): the sure need, met at the target, and one list of entries. -/
 structure Lazy (S : Type) where
   sure : Sure S
   ents : List (LazyEnt S)

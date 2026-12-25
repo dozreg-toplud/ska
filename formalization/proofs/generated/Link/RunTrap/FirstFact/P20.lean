@@ -133,20 +133,20 @@ noncomputable def formula141 : Noun := (C (A 9) (C (A 97710) (C (A 0) (A 511))))
 
 @[link_gen] theorem bell141_formula : (bellAt store table 141).fol = formula141 := by kernel_rfl
 
-/-- The row of `row159/`. -/
-noncomputable abbrev «row159/».row : Row := row159
+/-- The row of `row150/`. -/
+noncomputable abbrev «row150/».row : Row := row150
 
-theorem «row159/».row_at : table.get 159 = some «row159/».row := by kernel_rfl
+theorem «row150/».row_at : table.get 150 = some «row150/».row := by kernel_rfl
 
-/-- The nomm of `row159/`, as the dump has it. -/
-noncomputable def «row159/».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n1 (A 0))))
+/-- The nomm of `row150/`, as the dump has it. -/
+noncomputable def «row150/».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n1 (A 0))))
 
-theorem «row159/».nomm_eq : nommOf store table «row159/».row.c = «row159/».nomm := by kernel_rfl
+theorem «row150/».nomm_eq : nommOf store table «row150/».row.c = «row150/».nomm := by kernel_rfl
 
-/-- **The first fact of `row159/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row159/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row159/».row.k x) :
-    minkR lib gul t x (store.env «row159/».row.f) = nommG lib gul t x «row159/».nomm :=
-  «row159/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row159/».row_at row159_checked gul t hx
+/-- **The first fact of `row150/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row150/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row150/».row.k x) :
+    minkR lib gul t x (store.env «row150/».row.f) = nommG lib gul t x «row150/».nomm :=
+  «row150/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row150/».row_at row150_checked gul t hx
 
 end Gen.RunTrap
 end Link

@@ -48,10 +48,11 @@ byte.  The second must end with exit code 0, and its output must hold the line
 lake builds as many files at a time as it has threads to run on.  Held to one
 thread of each core of a 16-core machine (16 of its 32 threads), so that it
 builds 16 files at a time, `lake build proofs.Top.Full` takes about 10 minutes
-from an empty build directory (10 min 29 s for its 3,294 jobs).  The Lean
-processes together held 8.0 GB and 10.5 GB of memory at two samples taken near
-the end of that build; their peak was not measured.  With the file cache of the
-operating system counted, the build reached 17.2 GB.  On all 32 threads the
+from an empty build directory (10 min 1 s for its 3,295 jobs).  In a build of
+the tree one change earlier, the Lean processes together held 8.0 GB and
+10.5 GB of memory at two samples taken in its second half; their peak was not
+measured.  With the file cache of the operating system counted, that build
+reached 17.2 GB.  On all 32 threads the
 build was not measured at this state of the tree.  On a machine with less
 memory, set `LEAN_NUM_THREADS`, the number of files built at a time: with
 `LEAN_NUM_THREADS=8` the build stays under 17 minutes and 6 GB.  The largest

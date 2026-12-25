@@ -439,11 +439,11 @@ end Regions
 /-! ## 5. The formulas `fol-loop` analyses -/
 
 /-- What one formula part must give: its saf value is in `G`, and so is the
-constant `fol-loop` makes of it: the formula under the hint when it is a bare `%11`
-(`[11 %bare q]` is analysed as `[2 [0 1] [1 q]]`), the body when it is a `%memo` hint
+constant `fol-loop` makes of it: the part itself when it is a bare `%11`
+(`[2 [0 1] [1 fol]]`), the body when it is a `%memo` hint
 (`[2 [0 1] [1 f]]`). -/
 def LocG (G : Noun → Prop) (fol : Noun) : Prop :=
-  (∀ v, safV fol = some v → G v) ∧ (∀ p a b, shape fol = Shape.op11s p a b → p = Tag.bare → G (C a b)) ∧
+  (∀ v, safV fol = some v → G v) ∧ (∀ p a b, shape fol = Shape.op11s p a b → p = Tag.bare → G fol) ∧
     (∀ tag h1 h2 f, shape fol = Shape.op11d tag h1 h2 f → tag = Tag.memo → G f)
 
 /-- **The formula invariant**: every part of the formula (itself included) is `LocG`. -/
@@ -468,11 +468,9 @@ theorem safC_nGood (As : List Nat) (B : Nat) : SafC (NGood As B) := fun _ _ h hf
 theorem formG_of {G : Noun → Prop} (hG : SubC G) (hS : SafC G) : ∀ f, G f → FormG G f := by
   have loc : ∀ f, G f → LocG G f := by
     intro f hf
-    refine ⟨fun v hv => hS f v hv hf, fun p a b e _ => ?_, fun tag h1 h2 g e _ => ?_⟩
-    · rw [shape_op11s e] at hf
-      exact (hG _ _ (hG _ _ hf).2).2
-    · rw [shape_op11d e] at hf
-      exact (hG _ _ (hG _ _ hf).2).2
+    refine ⟨fun v hv => hS f v hv hf, fun p a b e _ => hf, fun tag h1 h2 g e _ => ?_⟩
+    rw [shape_op11d e] at hf
+    exact (hG _ _ (hG _ _ hf).2).2
   intro f
   induction f with
   | atom k => exact loc _
@@ -528,8 +526,8 @@ theorem formG_two_quote {G : Noun → Prop} {x : Noun} (hx : G x) (hfx : FormG G
 
 /-- The bare `%11` rewrite. -/
 theorem formG_bare {G : Noun → Prop} {p : Nat} {a b : Noun} (h : FormG G (C (A 11) (C (A p) (C a b))))
-    (hp : p = Tag.bare) : FormG G (n3 (A 2) (slot 1) (quote (C a b))) :=
-  formG_two_quote ((formG_loc h).2.1 p a b (by simp [shape]) hp) h.2.2.2.2
+    (hp : p = Tag.bare) : FormG G (n3 (A 2) (slot 1) (quote (C (A 11) (C (A p) (C a b))))) :=
+  formG_two_quote ((formG_loc h).2.1 p a b (by simp [shape]) hp) h
 
 /-- The `%memo` rewrite. -/
 theorem formG_memo {G : Noun → Prop} {tag : Nat} {h1 h2 f : Noun}

@@ -12,7 +12,7 @@ need, with the need that the bracket handed back toward the goal of the hint rid
 the entry that `+soft-bond` hands back), where the need that rides was made AFTER the blocks of the call and toward a
 sure goal.
 
-The deferred `%mean` with a soft call (Hoon lines 4415 to 4429) needs both at once, in the other order:
+The deferred `%mean` with a soft call (Hoon lines 4416 to 4430) needs both at once, in the other order:
 
 ```
 =^  nex-arg  gen  ... (soft-new prol %mean ..) (soft-bond nex-arg region)

@@ -18,12 +18,12 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 
 /-- (CALLED), the static hypothesis on the callees of a formula, hereditary like (HINTED): at every direct call
-`[%2 p q [b key a]]` the need of the callee (`b-ned`, Hoon 4086 to 4090: `this` on a cell memo key, else
+`[%2 p q [b key a]]` the need of the callee (`b-ned`, Hoon 4087 to 4091: `this` on a cell memo key, else
 `+callee-need`) is defined and is a normalized shape with no `%lax` (`ShapeOK`); at every `[%mean p b q]` with no
 constant of `+mean-konst` the need of the trap's arm is.  The driver's environment has it (`called_of`,
 `DrvFinal.lean`):
 `+callee-need` is defined on a bell of the code table (A3), and a need of a compiled function is a shape of
-that form (the normalization of `$need`, Hoon 2914 to 2916; `%lax-in-a-shape`, Hoon 3876). -/
+that form (the normalization of `$need`, Hoon 2915 to 2917; `%lax-in-a-shape`, Hoon 3877). -/
 def Called (env : CallEnv) : Nomm → Prop
   | Nomm.cons p q => Called env p ∧ Called env q
   | Nomm.n0 _ => True

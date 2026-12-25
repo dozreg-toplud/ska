@@ -6,27 +6,27 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # `+inlined` as the Nock computes it: the nomm WITH the cache
 
-The arm `+inlined` (Hoon 3409 to 3499) returns `[nomm comp-cache]`.  The models before this file give one half
+The arm `+inlined` (Hoon 3410 to 3500) returns `[nomm comp-cache]`.  The models before this file give one half
 each: `inlinedM` (`proofs/Total/Inlined.lean`) the nomm, computed from the code table with no read of `inl.cache`;
 `inlEnter` / `inlEnterO` (`proofs/Total/InstanceX.lean`, `InlKeys.lean`) the map `inl.cache`, with the TABLE's
 nomm written at a bell.  Neither is the function of the Nock: at a bell with an entry in `inl.cache` the arm
-answers with the entry (3418), whatever the code table says (input: `inl.cache = {b -> [%1 0]}`,
+answers with the entry (3419), whatever the code table says (input: `inl.cache = {b -> [%1 0]}`,
 code of `b` = `[%1 1]`; the Nock answers `[%1 0]`, `inlinedM` answers `[%1 1]`).
 
 `inlinedN` is the function that follows the Nock, on the cache of the poke model:
 
-* the hit at 3418 hands the entry and the cache back;
+* the hit at 3419 hands the entry and the cache back;
 * else the walk over the nomm of `b`, the cache threaded through it in the Hoon's order (`=^`), and at a `%2`
-  with a callee `c` that passes the pure test of 3444 (no memo key, `+safe-fol-fol` of the ORIGINAL `q`, not a
-  hot jet): the class of `c` READ in `sccs.cache` (the model is `+scc-of` at a hit, 3354: `none` at a miss,
+  with a callee `c` that passes the pure test of 3445 (no memo key, `+safe-fol-fol` of the ORIGINAL `q`, not a
+  hot jet): the class of `c` READ in `sccs.cache` (the model is `+scc-of` at a hit, 3355: `none` at a miss,
   where the Hoon runs `+tarjan` and edits `sccs.cache`; in the compile on demand every bell reached has its
-  class since the `+scc-of` of the root), the tests `?=([* ~ ~] s)` and "does not call itself" (3447, 3448), the
-  arm itself at `c` on the cache so far (3449), `+nomm-size` against `inline-max` (3450);
-* the write of the walk's nomm at `b` into the `inl.cache` the walk leaves (3424).
+  class since the `+scc-of` of the root), the tests `?=([* ~ ~] s)` and "does not call itself" (3448, 3449), the
+  arm itself at `c` on the cache so far (3450), `+nomm-size` against `inline-max` (3451);
+* the write of the walk's nomm at `b` into the `inl.cache` the walk leaves (3425).
 
 The arm does not read `nary.cache`, `mono.cache`, `sure.cache`; `inlinedN` hands them back as they were.  It
 takes the three things the Nock reads of `long-ska` and `jets-hot` as functions: `code` (`nomm:(~(got by
-code.long-ska) b)`), `hot` (the gate of 3334), `calls` (`(~(gut by calls.long-ska) c ~)`).  `inlinedX L` is the
+code.long-ska) b)`), `hot` (the gate of 3420), `calls` (`(~(gut by calls.long-ska) c ~)`).  `inlinedX L` is the
 instance at the state of the bridge (`jets-hot` is `~` there, so the gate `hot` is `|`).
 
 **`inlinedN_spec`**: where the model of the nomm returns (`inlinedM T S n b = some m`), the Nock's function
@@ -52,7 +52,7 @@ Written refutation attempts (hand-built values) before the statement over all ca
 3. A callee whose class is not in `sccs.cache`: `inlinedN` is `none`, `inlEnterO` returns.  Refutes the statement
    without `hsc`; so `hsc` is a hypothesis.  A class in `sccs.cache` that differs from `S`'s (stored `{x y}`, `S`
    gives `[x]`): the Nock keeps the call, the model inlines.  Excluded by the second half of `hsc`.
-4. A callee alone in its class that calls itself: both sides keep the call (3448, `inlCand`).  Agrees.
+4. A callee alone in its class that calls itself: both sides keep the call (3449, `inlCand`).  Agrees.
 5. A bell with an entry and a fuel too small for the model: the premise `inlinedM T S n b = some m` fails;
    nothing is said.  (The statement is one-way, as every link is.)
 
@@ -86,12 +86,12 @@ variable {M : Type → Type → Type} [Treap M] {R : Type}
 
 /-! ## The function -/
 
-/-- `?=([* ~ ~] s)` (Hoon 3447) on the list of the members: one member. -/
+/-- `?=([* ~ ~] s)` (Hoon 3448) on the list of the members: one member. -/
 def oneL : List Bell → Bool
   | [_] => true
   | _ => false
 
-/-- `?=([* ~ ~] s)` (Hoon 3447) on a set of bells. -/
+/-- `?=([* ~ ~] s)` (Hoon 3448) on a set of bells. -/
 def oneB (s : M Bell Unit) : Bool := oneL (tapKeys s)
 
 /-- The cache with another `inl.cache`. -/
@@ -105,7 +105,7 @@ theorem setInl_inl (c : PokeM.Cache M TM (CRX M)) (J : M Bell Nomm) : (setInl c 
 theorem setInl_setInl (c : PokeM.Cache M TM (CRX M)) (J J' : M Bell Nomm) :
     setInl (setInl c J) J' = setInl c J' := rfl
 
-/-- **The walk of `+inlined` with the cache** (Hoon 3429 to 3499), the cache threaded in the Hoon's order;
+/-- **The walk of `+inlined` with the cache** (Hoon 3430 to 3500), the cache threaded in the Hoon's order;
 `rec c` is `inlined-loop(b c, cache cache)`. -/
 def inlWalkN (hot : Bell → Bool) (calls : Bell → List Bell)
     (rec : Bell → PokeM.Cache M TM (CRX M) → Option (Nomm × PokeM.Cache M TM (CRX M))) :
@@ -148,7 +148,7 @@ def inlWalkN (hot : Bell → Bool) (calls : Bell → List Bell)
     (inlWalkN hot calls rec p c).bind fun a => (inlWalkN hot calls rec q a.2).map fun d =>
       (Nomm.mean a.1 b d.1 body k, d.2)
 
-/-- **The body of the gate of `+inlined`, once** (Hoon 3418 to 3428): the hit of `inl.cache`, else the walk over
+/-- **The body of the gate of `+inlined`, once** (Hoon 3419 to 3429): the hit of `inl.cache`, else the walk over
 the nomm of `b` and the write of its nomm at `b`; `rec` is the arm at a callee. -/
 def inlinedStep (code : Bell → Option Nomm) (hot : Bell → Bool) (calls : Bell → List Bell)
     (rec : Bell → PokeM.Cache M TM (CRX M) → Option (Nomm × PokeM.Cache M TM (CRX M))) (b : Bell)
@@ -159,8 +159,8 @@ def inlinedStep (code : Bell → Option Nomm) (hot : Bell → Bool) (calls : Bel
     (code b).bind fun nm => (inlWalkN hot calls rec nm c).map fun r =>
       (r.1, setInl r.2 (Treap.put r.2.rest.inl b r.1))
 
-/-- **`+inlined` as the Nock computes it** (Hoon 3409 to 3499), at most `n` deep through the callees: the nomm
-and the cache.  `code b` is `nomm:(~(got by code.long-ska) b)`, `hot` the gate of 3420, `calls c` the members of
+/-- **`+inlined` as the Nock computes it** (Hoon 3410 to 3500), at most `n` deep through the callees: the nomm
+and the cache.  `code b` is `nomm:(~(got by code.long-ska) b)`, `hot` the gate of 3421, `calls c` the members of
 `(~(gut by calls.long-ska) c ~)`. -/
 def inlinedN (code : Bell → Option Nomm) (hot : Bell → Bool) (calls : Bell → List Bell) :
     Nat → Bell → PokeM.Cache M TM (CRX M) → Option (Nomm × PokeM.Cache M TM (CRX M))

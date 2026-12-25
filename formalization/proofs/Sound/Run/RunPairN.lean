@@ -6,7 +6,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The ending of a pair for a part toward a need with entries
 
-The cons `[p q]` toward `[%next laz th]` (Hoon lines 4003 to 4015) and the edit `[%10 [a v] q]` (lines 4340 to 4352)
+The cons `[p q]` toward `[%next laz th]` (Hoon lines 4004 to 4016) and the edit `[%10 [a v] q]` (lines 4341 to 4353)
 end as a call ends,
 
 ```

@@ -83,7 +83,7 @@ theorem Grow.stepSM {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {nm
   rw [stepS_funM env snd nm goal region h2 hm] at h
   exact h
 
-/-- **The pure callee at mono `&`** (Hoon 4076 to 4085, read before the test of `mono`): at a direct call of a pure
+/-- **The pure callee at mono `&`** (Hoon 4077 to 4086, read before the test of `mono`): at a direct call of a pure
 callee under a `%next` goal that needs nothing, `runSM` is `stepS` of itself (the two texts are the same four
 lines: `callLS` of `stepS`, `callDMS` of `runSM`). -/
 theorem runSM_n2p (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm) (b : Bell)
@@ -131,7 +131,7 @@ theorem Grow.stepSMk {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {p
   ⟨(congrFun (runSM_meanK p q b body k ht goal region) g).trans h.1,
    fun e2 h2 => (congrFun (runSM_meanK p q b body k (hB e2 h2) goal region) g).trans (h.2 e2 h2)⟩
 
-/-- **`%mean` with no constant at mono `&` is the run at the dynamic hint with the tag `%mean`** (Hoon 4396:
+/-- **`%mean` with no constant at mono `&` is the run at the dynamic hint with the tag `%mean`** (Hoon 4397:
 `$(nomm [%11 [%mean p.nomm] q.nomm body.nomm])`): `runSM_meanD`, then `runSM_step` backwards. -/
 theorem runSM_meanD' (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm) (b : Bell)
     (body : Noun) (k : Option Noun) (hk : meanKonst env b = Option.none) (goal : CGoalL LS) (region : List Nat) :
@@ -159,7 +159,7 @@ theorem RunLawsM.meanKonst_ans {ι : Type} {R : κ → List ι → κ → Prop} 
   obtain ⟨h1, h2⟩ := W.konst_ans L hP hP' hR
   exact ⟨by unfold meanKonst; rw [h1]; exact h0, fun e2 he2 => by unfold meanKonst; rw [h2 e2 he2]; exact h0⟩
 
-/-- **`$` of `+run` at mono `&`, re-entered at a nomm that the trap built itself** (Hoon 4396: `$(nomm [%11 [%mean
+/-- **`$` of `+run` at mono `&`, re-entered at a nomm that the trap built itself** (Hoon 4397: `$(nomm [%11 [%mean
 p.nomm] q.nomm body.nomm])`): the run `runSM` under a name of its own.  It is the model of the generated entry
 `..$@mono-mean-open` (`proofs/generated/tools/linkgen/spec-38.txt`), which opens this name and leaves `runSM` closed: the run at the new
 nomm is the entry's induction hypothesis. -/

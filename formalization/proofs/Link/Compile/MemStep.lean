@@ -11,10 +11,10 @@ link of the walk of `member` at `%done` in ONE exact form (`hrun`).  It is the f
 the roll gate is entered), with the Nock's side said: behind the walk, at the cache `c'`,
 
 * `InlI` from the entry cache of the class to `c'`, at the members entered with `b` among them (`+inlined` is
-  entered at `b` in front of the walk, Hoon 3592; the compiles on demand of the walk enter it below);
+  entered at `b` in front of the walk, Hoon 3593; the compiles on demand of the walk enter it below);
 * for the product `o` of the model's `memberDone` (the walk and the arms behind it, at the driving cache), the
   roll gate of `final` on `[b m cache(c1)]` returns `[(put m b o.str) cache(sureSet c' b o.sur)]`: the map with
-  the straight (Hoon 3706), and the cache of the walk with `sure.cache` written at `b` (3657).
+  the straight (Hoon 3707), and the cache of the walk with `sure.cache` written at `b` (3658).
 
 `P'` is the predicate at which the walk's link is taken (a binder of the theorem of the gate): it must give `PX` and
 that the members' entries of `sure.cache` are as at `c1` (the leaf of `BodyLink` hands both on).

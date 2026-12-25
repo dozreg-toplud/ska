@@ -18,9 +18,9 @@ subject (slack 0) and of an entry by arguments (slack 1) that are the model's co
   it returns, and (SIM-FWD) (`fwd_sim`, `FwdSim.lean`) gives the run under the oracle of the contract, whose
   tone stands for `rr.app tm` (`toneRel_of_alike`, `toneRel_app`, the second half of `StandsFor`).
 * **`contractFwdT_mono`**: the clause at slack 0 of the straight of a compile by subject of an annotation `nm` of
-  the formula.  The chain: `+mink` with the fuel `c + 1` returns; the reference over the answers
-  `CallAns.capM code gul c` returns the same (`nommA_fwd_capM`); the law over answers (`finMonoAtA`) at the hybrid
-  instance, against the source (`srcO_atA`); `fwd_tail`.
+  the formula, at a formula under `%bare` at its root too.  The chain: `+mink` with the fuel `c + 1` returns; the
+  reference over the answers `capB code gul c` returns the same (`nommA_fwd_capB`); the law over answers
+  (`finMonoAtA`) at the hybrid instance, against the source (`srcO_atA`); `fwd_tail`.
 * **`contractFwdT_monoB`**: the same of an entry `MonoOKBL` at a bell of the code table.
 * **`contractFwdT_nary`**: the clause at slack 1 of an entry `NaryOKBL`.  The law over answers (`finAtA_of_member`)
   decides by the subject: where the straight FALLS to its bell by subject, `contractFwd_of_fall` (with (NEED-DET-M) of
@@ -130,12 +130,12 @@ theorem contractFwdT_mono {N : Needs} (hc : CodeOK libT code) (hB : BellMAll cod
   | zero => cases hmink
   | succ c =>
     obtain ⟨rr, hrr, rfl, hti⟩ := minkF_split hmink ti
-    obtain ⟨m, hm⟩ := nommA_fwd_capM (c := c) hc (Nat.le_refl _) hA hP hti
+    obtain ⟨m, hm⟩ := nommA_fwd_capB (c := c) hc (Nat.le_refl _) hA hP hti
     haveI I := blurStandH libT (ν st)
     have law : @FinMonoAtA libS _ _ (standH libT (ν st)) (standHO libT (ν st)) (Stands libT (ν st))
-        (blurStandH libT (ν st)) (CallAns.capM code gul c) env code nm str gul := by
+        (blurStandH libT (ν st)) (capB code gul c) env code nm str gul := by
       intro σ'
-      exact finMonoAtA (ans := CallAns.capM code gul c) env snd code nm hc hen hu
+      exact finMonoAtA (ans := capB code gul c) env snd code nm hc hen hu
     have h := law (srcO (σ := Unit) code need (ν st) c) () ti s m ⟨tm, htm⟩
       (srcO_atA hc hB hlen (hmean (ν st) (hle st hI)) m 0) hf (by rw [hm]; rfl)
     rw [hm, blur_eq_blurO] at h
@@ -182,15 +182,15 @@ theorem contractFwdT_nary {N : Needs} (hc : CodeOK libT code) (hB : BellMAll cod
   | succ c =>
     haveI I := blurStandH libT (ν st)
     have h0 : @FinAtA libS _ _ (standH libT (ν st)) (standHO libT (ν st)) (Stands libT (ν st))
-        (blurStandH libT (ν st)) (CallAns.capM code gul c) env code b nm out.str gul :=
-      finAtA_of_member (ans := CallAns.capM code gul c) env snd code b nm hc (hen libS) (hsr libS) hcl hm hOw
+        (blurStandH libT (ν st)) (capB code gul c) env code b nm out.str gul :=
+      finAtA_of_member (ans := capB code gul c) env snd code b nm hc (hen libS) (hsr libS) hcl hm hOw
     rcases h0 s vals hb hs with hfall | hlaw
     · -- the straight falls to its bell by subject
       have hfall' : IsFall need b out.str s vals := ⟨hlen b _ hfall.1, hfall.2⟩
       exact contractFwd_of_fall hfall' (hNm b nmc hcb) hM hb τ Inv ν O (c + 1) gul ti tm r hle hS hO hmink st hI
         htm
     · obtain ⟨rr, hrr, rfl, hti⟩ := minkF_split hmink ti
-      obtain ⟨m, hm'⟩ := nommA_fwd_capM (c := c) hc (Nat.le_refl _) hin hb hti
+      obtain ⟨m, hm'⟩ := nommA_fwd_capB (c := c) hc (Nat.le_refl _) hin hb hti
       have h1 := hlaw (srcO (σ := Unit) code need (ν st) c) () ti m ⟨tm, htm⟩
         (srcO_atA hc hB hlen (meanFrames_standH hK.here hlen
           (fun a nd h => (show Needs.le N (ν st) from hle st hI) a false nd (hNa a nd (hlen a nd h)))

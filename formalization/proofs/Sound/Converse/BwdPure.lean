@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # (BWD), part five: (PURE-T), a bell whose flag `pure` is `&` RETURNS: the statements
 
 The compiled code emits no call of a callee whose flag `pure` is `&` when the goal needs nothing of the product
-(`+run`, Hoon 4070 to 4080; `drop_core`, `proofs/Sound/Run/RunDirect.lean`), and `+hinted` lets such a call be
+(`+run`, Hoon 4071 to 4081; `drop_core`, `proofs/Sound/Run/RunDirect.lean`), and `+hinted` lets such a call be
 moved. The forward laws take of the flag the PARTIAL promise `PureOK`: "whenever the reference of the callee returns, it
 returns a product".  The converse (BWD) needs the TOTAL promise: the reference of the callee RETURNS, on every
 subject that fits its bell.  This file has the statements:

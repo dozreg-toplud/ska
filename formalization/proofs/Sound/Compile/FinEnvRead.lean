@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 Item E, the reduction.  `SureRead env code` says of every callee: a subject that fits its bell and is an atom at
 a node that `env.sure` knows to be a cell crashes the callee at once.  For the driver's environment `env.sure`
-is `sure.cache`, and an entry of `sure.cache` is written by `member` (Hoon 3653 to 3658): the `+sure-of` of the
+is `sure.cache`, and an entry of `sure.cache` is written by `member` (Hoon 3654 to 3659): the `+sure-of` of the
 compile, or, at `keep`, what the sweeps found (the final pass) or its `+meet-sure` with what was there (a sweep).
 
 What is proved here:

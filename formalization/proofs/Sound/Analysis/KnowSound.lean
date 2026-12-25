@@ -1163,7 +1163,7 @@ theorem knowGo_sound
     have hp2 : pp.2 <:+ stF := (knowGo_suffix fold dat res q _ _ _ hq).trans hsuf
     exact ⟨AnnotWith.n12 (ih1 sub st pp hp hp2 Q hQ).1 (ih2 sub pp.2 qq hq hsuf Q hQ).1,
       fun _ _ _ _ _ _ _ => fitsStrict_dunno _⟩
-  | bare =>
+  | bare hb =>
     rename_i P f0
     intro sub st r h hsuf Q hQ
     have e2 : knowGo fold dat res (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f0) none) sub st =
@@ -1178,11 +1178,11 @@ theorem knowGo_sound
     cases hf
     refine ⟨?_, fun _ _ _ _ _ _ _ => fitsStrict_dunno _⟩
     rcases hshape with e | ⟨d, e, hd⟩
-    · show AnnotWith R' lib code' Q (n3 (A 11) (A Tag.bare) f0) (Nomm.n2 s.1.1 (Nomm.n1 f0) none)
-      rw [e]; exact AnnotWith.bare
-    · show AnnotWith R' lib code' Q (n3 (A 11) (A Tag.bare) f0) (Nomm.n2 s.1.1 (Nomm.n1 f0) none)
+    · show AnnotWith R' lib code' Q f0 (Nomm.n2 s.1.1 (Nomm.n1 f0) none)
+      rw [e]; exact AnnotWith.bare hb
+    · show AnnotWith R' lib code' Q f0 (Nomm.n2 s.1.1 (Nomm.n1 f0) none)
       rw [e]
-      exact AnnotWith.bareLit fun x hx => by
+      exact AnnotWith.bareLit hb fun x hx => by
         have := hd x hx
         simp only [slot?_one, Option.some.injEq] at this
         exact this
@@ -1262,11 +1262,11 @@ theorem knowGo_sound
       intro x hx gul t m w hm
       obtain ⟨m', hz, hzq⟩ := hsem x hx gul t m w hm
       exact K1.2 _ hz gul t m' w hzq
-  | bareLit hd =>
+  | bareLit hb hd =>
     intro sub st r h hsuf Q hQ
     simp only [knowGo, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨s, rfl, fq, rfl, rfl⟩ := h
-    exact ⟨AnnotWith.bareLit fun x hx => hd x (hQ x hx).1, fun _ _ _ _ _ _ _ => fitsStrict_dunno _⟩
+    exact ⟨AnnotWith.bareLit hb fun x hx => hd x (hQ x hx).1, fun _ _ _ _ _ _ _ => fitsStrict_dunno _⟩
 
 /-- **A variant's nomm**: `+know` of a code bell's nomm under a bake stands
 for the code bell's formula on the subjects that fit both the code

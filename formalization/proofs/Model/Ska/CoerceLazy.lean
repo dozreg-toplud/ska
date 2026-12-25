@@ -21,7 +21,7 @@ Two points of the Hoon to know:
 Crash sites (each is `none` here, at the same place):
 * `+axe-in-less-cape` and `+axe-in-need` (`AxeIn.lean`): the axis 0, read by `coerceLok`; `%lax-in-a-shape`.
 * `+coerce-sure`: `?>  |(?=(~ sof) (soft-sane o sur))`; `?>  |(?=(~ sof) =(~ lop))`;
-  `%lax-in-a-shape` (7029); `?>  ?=(^ up)` (7032); `?<  =(r.ned r.ned-target)` (7090, 7123); the `got:by` of
+  `%lax-in-a-shape` (7030); `?>  ?=(^ up)` (7033); `?<  =(r.ned r.ned-target)` (7091, 7124); the `got:by` of
   `+add-ops` at each `add-ops`; and the sites of the arms it calls (`+sure-require-look`, `+kern-need`,
   `+soft-ask`, `+soft-sane`, `+lax-parts`, `+lax-whole`), which are in their models.  `+lax-open` and `+uses-up`
   have no crash site. -/

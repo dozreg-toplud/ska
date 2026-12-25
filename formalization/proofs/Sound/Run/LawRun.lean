@@ -24,7 +24,7 @@ variable {ans : CallAns}
 /-! ## 5. (RUN) -/
 
 /-- **(FOL)** at the subject `x`: at every direct call of `nm` that a run from `x` meets, a formula part that is
-`+safe-fol-fol` returns.  The code of a direct call does not run such a formula part (Hoon line 4185: the product is
+`+safe-fol-fol` returns.  The code of a direct call does not run such a formula part (Hoon line 4186: the product is
 not used, the formula is the bell's), and the plain interpreter runs it, so (RUN) needs that it does not crash.  The
 Hoon says why it does not at line 1093: "Nomm 0 is safe for fol-fol, since all executable code is required to be
 present in the subject".  The guard `+safe-fol-fol` stays: a formula part that is not safe is run by the code too.

@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-!
-# (RUN) for the cons `[p q]` toward `%pick` (Hoon lines 3990 to 4002)
+# (RUN) for the cons `[p q]` toward `%pick` (Hoon lines 3991 to 4003)
 
 Toward the goal `%pick` the compiler makes one block that crashes (`bom`), compiles `q` toward that block with a
 need that asks nothing, calls `+past`, compiles `p` toward what that hands back with a need that asks nothing, and
@@ -67,7 +67,7 @@ theorem ridesOn_cons (cod : Bell → Option Bool) (p q : Nomm) (l : Lazy LS) (v 
       | false => rw [hp] at h; simp only [orB] at h; simp [h]
 
 set_option maxHeartbeats 3200000 in
-/-- **The cons toward `%pick`** (Hoon lines 3990 to 4002), from the state `s1`: the block that crashes, `q` toward
+/-- **The cons toward `%pick`** (Hoon lines 3991 to 4003), from the state `s1`: the block that crashes, `q` toward
 it with a need that asks nothing, `+past`, `p` toward what `+past` hands back with a need that asks nothing,
 `+copy`.  From the laws of `p` and `q`, in one class of needs given entry by entry and under one premise on the
 soft calls. -/

@@ -24,7 +24,7 @@ What is here is LESS than the laws of `[%5 p q]` and `[%3 p]`: of `[%3 p]` the g
 and `%pick`, `three_flatS`, `three_flatH`), of `[%5 p q]` the goal `%pick` only.  The goal `%next` of `%3`, `%4` and
 `%5` is in `RunOpsNext.lean` (`three_next`, `four_next`, `five_next`).
 
-Contents: `collapseS_isNone` (`?~ a !!` of `%3`, Hoon line 4212, is never taken), `RunS_reS`,
+Contents: `collapseS_isNone` (`?~ a !!` of `%3`, Hoon line 4213, is never taken), `RunS_reS`,
 `via2_run` (a new block that only branches, reached with two new registers), `annot_five`, `Fits.five`,
 `ridesOn_five`, `five_pick`, `five_pickS`, `five_pickH`, `annot_three`, `Fits.three`,
 `three_pick`, `three_pickS`, `three_pickH`, `doneS`, `doneBlocks_some`, `doneS_ext`, `doneS_blk0`,
@@ -51,7 +51,7 @@ variable {gul : Noun}
 
 /-- **`+collapse-lazy-atom`, `mono` `|`**: when the call ends, it hands back `~` exactly when
 the need is none-equivalent.  So in `[%3 p]` toward `%next`, whose need is not none-equivalent
-on that path (Hoon line 4210), `?~ a !!` (Hoon line 4212) is never taken. -/
+on that path (Hoon line 4211), `?~ a !!` (Hoon line 4213) is never taken. -/
 theorem collapseS_isNone {nex : NextL LS} {s s' : GenSf TM} {a : Option (Nat × Nat)}
     (h : collapseLazyAtomLS nex s = some (a, s')) : a.isNone = noneEquivalentL nex.laz := by
   unfold collapseLazyAtomLS at h
@@ -223,7 +223,7 @@ theorem ridesOn_five (cod : Bell → Option Bool) (p q : Nomm) (l : Lazy LS) (v 
       | false => rw [hp] at h; simp only [orB] at h; simp [h]
 
 set_option maxHeartbeats 3200000 in
-/-- **`[%5 p q]` toward `%pick`** (Hoon lines 4248 to 4284, the branch `%pick` of line 4253), from the state
+/-- **`[%5 p q]` toward `%pick`** (Hoon lines 4249 to 4285, the branch `%pick` of line 4254), from the state
 `s1`: the block `[~ ~ %eqq r-p r-q z o]`, `q` toward `r-q` at it, `+past`, `p` toward `r-p`, `+copy`.  From the
 laws of `p` and `q` toward `%next`. -/
 theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
@@ -507,7 +507,7 @@ theorem Fits.three {code : Bell → Option Nomm} {p : Nomm} {subj : Noun}
   exact ⟨⟨P, _, hAp, hP⟩, hF'⟩
 
 set_option maxHeartbeats 3200000 in
-/-- **`[%3 p]` toward `%pick`** (Hoon lines 4194 to 4220, the branch `%pick` of line 4201), from the state `s1`:
+/-- **`[%3 p]` toward `%pick`** (Hoon lines 4195 to 4221, the branch `%pick` of line 4202), from the state `s1`:
 the block `[~ ~ %clq r z o]` and `p` toward `r` at it.  From the law of `p` toward `%next`. -/
 theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop}
@@ -666,7 +666,7 @@ theorem three_pickH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 /-! ## 5. The two blocks of `%done`, and `[%3 p]` toward `%done` -/
 
 /-- The state after `doneBlocks` (the blocks `[~ [%imm 0 r0]~ %don r0]` and `[~ [%imm 1 r1]~ %don r1]` of Hoon
-lines 4202 to 4205). -/
+lines 4203 to 4206). -/
 def doneS (s : GenSf TM) : GenSf TM :=
   emitS (emitS (reS (reS s)) ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩)
     ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.don (s.g.re + 1)⟩
@@ -864,7 +864,7 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
 
 set_option maxHeartbeats 1600000 in
 /-- **A nomm whose product is a loobean, toward `%done`, from its code toward `%pick` at the two blocks of
-`%done`** (Hoon lines 4203 to 4208 and 4255 to 4260): what the call hands back and (RUN). -/
+`%done`** (Hoon lines 4204 to 4209 and 4256 to 4261): what the call hands back and (RUN). -/
 theorem done_of_pick {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     {s1 sb : GenSf TM} {nex : NextL LS} {region : List Nat} (hok : StOK s1)
     (hG2 : GoalOK (doneS s1) (CGoalL.pick (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))))
@@ -979,7 +979,7 @@ theorem loob_three (code : Bell → Option Nomm) (p : Nomm) (fuel : Nat) (tr : T
         | atom a => exact Or.inr rfl
         | cell a b => exact Or.inl rfl
 
-/-- **`[%3 p]` toward `%done`** (Hoon lines 4202 to 4206), from the state `s1`: the two blocks of `%done`, the
+/-- **`[%3 p]` toward `%done`** (Hoon lines 4203 to 4207), from the state `s1`: the two blocks of `%done`, the
 block `[~ ~ %clq r o0 o1]` and `p` toward `r` at it.  From the law of `p` toward `%next`. -/
 theorem three_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop}

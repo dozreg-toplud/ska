@@ -7,29 +7,29 @@ import proofs.Model.Ska.SccLoopSoftTry
 
 /-! # The compile of one function: `member` of `+compile-scc-in` in the final pass
 
-The model of the gate `member` of `+compile-scc-in` (Hoon lines 3579 to 3723 of `desk/lib/nock-compilation.hoon`) at
+The model of the gate `member` of `+compile-scc-in` (Hoon lines 3580 to 3724 of `desk/lib/nock-compilation.hoon`) at
 the mode `%done`, as ONE composition of the models of the arms it runs, in the Hoon's order:
 
-1. `?>  ?=(^ less.b)` (3590);
-2. `+run` of the nomm on `[%done ~]` with `mono` `|` (3638): `runModel false`, from the state
+1. `?>  ?=(^ less.b)` (3591);
+2. `+run` of the nomm on `[%done ~]` with `mono` `|` (3639): `runModel false`, from the state
    `*line-short` at the mode `%run` (`gen0`, with no soft call);
 3. `+collapse-shape`: `collapseShapeS`, which is `+shape-collapse` (`shapeColT`) and
    `+need-ord-alloc-regs` (`needOrdAllocRegs`);
-4. `+bake-need` with `less.b` (3641): `bakeNeed`;
-5. `+sure-of` of the sure part of `laz` (3643): `sureOfS`; `need-new` is `+need-to-ordered` of `ned.bak`;
-6. `.sur` as it is kept (3648 to 3658): `keptSur`;
-7. `finish` (3673 to 3693): `finishS`, which is `+coerce-lazy` (`coerceLazyLS`), `+soft-done` (`softDone softEmit`),
+4. `+bake-need` with `less.b` (3642): `bakeNeed`;
+5. `+sure-of` of the sure part of `laz` (3644): `sureOfS`; `need-new` is `+need-to-ordered` of `ned.bak`;
+6. `.sur` as it is kept (3649 to 3659): `keptSur`;
+7. `finish` (3674 to 3694): `finishS`, which is `+coerce-lazy` (`coerceLazyLS`), `+soft-done` (`softDone softEmit`),
    the load of the baked registers (`addOps`), and `+to-straight` of the block, or of the product of `+coerce-soft`
    at a pessimized shape (`finPes`);
-8. the choice of the pessimized shape (3701 to 3722): `+msg-need-ord-kept` of `need-new` with the previous shape
+8. the choice of the pessimized shape (3702 to 3723): `+msg-need-ord-kept` of `need-new` with the previous shape
    (`msgOrdKept`).
 
-The nomm is the product of `+inlined` (3592), a parameter here, as the callees are (`CallEnv`: `+callee-need`,
-`+callee-sure`, the flags of the code table, the rings).  The two debug assertions (3661 to 3668, 3712 to 3717) are
-compiled out: `shape-check` is commented at 2902, so `!@` takes its first branch.  The branch of
-`!@  dedicated-shape-pass` (3615) is the second one: the wing is defined at 2899.
+The nomm is the product of `+inlined` (3593), a parameter here, as the callees are (`CallEnv`: `+callee-need`,
+`+callee-sure`, the flags of the code table, the rings).  The two debug assertions (3662 to 3669, 3713 to 3718) are
+compiled out: `shape-check` is commented at 2903, so `!@` takes its first branch.  The branch of
+`!@  dedicated-shape-pass` (3616) is the second one: the wing is defined at 2900.
 
-Crash sites of `member` itself (each is `none` here, at the same place): `?>  ?=(^ less.b)` (3590), in `memberRes` and
+Crash sites of `member` itself (each is `none` here, at the same place): `?>  ?=(^ less.b)` (3591), in `memberRes` and
 `memberDone`; `?>  =(~ args.then.nex)` of `+collapse-shape`, in `collapseShapeS`.  The others are those of
 the arms, in their modules. -/
 
@@ -57,7 +57,7 @@ def collapseShapeS (nex : NextL S) (less : Cape) : CM Map (Need × Lazy S × Nat
   (shapeColT nex.laz less).bind fun ord =>
     (needOrdAllocRegs ord g).map fun (nedF, g') => ((nedF, nex.laz, nex.th.there), g')
 
-/-- The record `res` of `member` (Hoon lines 3607 to 3613): `need-new`, `laz`, `ned-final`, `bak`, `o`, `sur`. -/
+/-- The record `res` of `member` (Hoon lines 3608 to 3614): `need-new`, `laz`, `ned-final`, `bak`, `o`, `sur`. -/
 structure MemRes (S : Type) where
   needNew : NeedOrd
   laz : Lazy S
@@ -66,14 +66,14 @@ structure MemRes (S : Type) where
   o : Nat
   sur : NeedOrd
 
-/-- `.sur` as `member` keeps it (Hoon lines 3653 to 3657): as it was found, or, at `keep`, what the sweeps found
+/-- `.sur` as `member` keeps it (Hoon lines 3654 to 3658): as it was found, or, at `keep`, what the sweeps found
 (the final pass) or the meet with what was found before (a sweep). -/
 def keptSur (done keep : Bool) (was : Option NeedOrd) (sur : NeedOrd) : NeedOrd :=
   match was with
   | Option.none => sur
   | some w => if !keep then sur else if done then w else meetSure sur w
 
-/-- **`finish`** of `member` at `%done` (Hoon lines 3674 to 3694): `+coerce-lazy`, `+soft-done`, the load of the
+/-- **`finish`** of `member` at `%done` (Hoon lines 3675 to 3695): `+coerce-lazy`, `+soft-done`, the load of the
 baked registers, and `+to-straight` of the block (`pessimized` is `~`) or of the product of `+coerce-soft`. -/
 def finishS [HoonMapKeys Map] (ring : Bell → Option Noun) (tapS : Map SoftCall → List (Nat × SoftCall))
     (b : Bell) (cape : Cape) (r : MemRes S) (pes : Option NeedOrd) (st : GenSf Map) : Option (Straight Map) :=
@@ -91,7 +91,7 @@ structure MemOut (Map : Type → Type) where
 
 end Generic
 
-/-- **The run of `member` at `%done`** (Hoon lines 3636 to 3645) on the nomm `nm` of a bell whose sock is `less`:
+/-- **The run of `member` at `%done`** (Hoon lines 3637 to 3646) on the nomm `nm` of a bell whose sock is `less`:
 the record `res` and the state after `+collapse-shape`. -/
 def memberRes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (less : Sock) :
     Option (MemRes LS × GenSf TM) :=
@@ -104,7 +104,7 @@ def memberRes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (les
           (sureOfS (needToOrd laz.sure.ned) laz.sure.lok cape).map fun sur =>
             (⟨needToOrd bak.1, laz, nedF, bak, o, sur⟩, { g1 with g := g2 })
 
-/-- **`member` at `%done`** (Hoon lines 3580 to 3724): the compile of the function `b` whose inlined nomm is `nm`.
+/-- **`member` at `%done`** (Hoon lines 3581 to 3725): the compile of the function `b` whose inlined nomm is `nm`.
 `was` is `(~(get by sure.cache) b)`, `prev` the need of `(~(get by map-local) b)`, `topB` is
 `(~(gut by top) b [%none ~])` (the final pass gives an empty `top`, so `[%none ~]`). -/
 def memberDone (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (keep : Bool)

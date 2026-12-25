@@ -6,7 +6,7 @@ import proofs.Model.Ska.CompTop
 `runModel` takes `+sound` (its parameter `snd`) and the test `sof` of a direct call (the field `sof` of `CallEnv`) as
 parameters.  Here are the models that the compile of one function gives it: `+sound-far` of
 `desk/lib/nock-compilation.hoon` with `+need-ord-edit`, `+sound` (`+sound-far` at depth 3), and the
-test `sof` (4105 to 4111) on `+need-soft` and `+hinted`, which are modelled in `SofModel.lean` and
+test `sof` (4106 to 4112) on `+need-soft` and `+hinted`, which are modelled in `SofModel.lean` and
 `CompModel.lean`.
 
 Crash sites: `+need-ord-edit`: the `+cap` of the axis 0; `+sound-far`: `(~(got by cod) b.u.info.nom)`.

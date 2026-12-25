@@ -85,33 +85,45 @@ theorem lit_cases (n : Nomm) :
     exact if_neg fun h => nomm_toNoun_ne_atom p 1 h.symm
   | _ => exact Or.inr ⟨rfl, _, _, rfl, by simp [eqCode, Tag.mean]⟩
 
-/-- **The test `?=(hint-free tag)`** on any subject that holds the tag at `ax`. -/
-theorem hf_run (S : Noun) (ax tag : Nat) (h : slot? ax S = some (A tag)) :
-    nock S (hfF ax) = some (loob (hintFree tag)) := by
-  unfold hfF hfT
-  simp only [hintFree, hintSafe, stopTag, Tag.hunk, Tag.hand, Tag.mean, Tag.lose, Tag.spot, Tag.fast, Tag.memo]
-  by_cases h1 : tag = 0x6b6e7568
-  · subst h1; simp [nock_exec, h, eqCode_atom]
-  by_cases h2 : tag = 0x646e6168
-  · subst h2; simp [nock_exec, h, eqCode_atom]
-  by_cases h3 : tag = 0x6e61656d
-  · subst h3; simp [nock_exec, h, eqCode_atom]
-  by_cases h4 : tag = 0x65736f6c
-  · subst h4; simp [nock_exec, h, eqCode_atom]
-  by_cases h5 : tag = 0x746f7073
-  · subst h5; simp [nock_exec, h, eqCode_atom]
-  by_cases h6 : tag = 0x74736166
-  · subst h6; simp [nock_exec, h, eqCode_atom]
-  by_cases h7 : tag = 0x6f6d656d
-  · subst h7; simp [nock_exec, h, eqCode_atom]
-  · have e1 : ¬ (0x6b6e7568 = tag) := fun e => h1 e.symm
-    have e2 : ¬ (0x646e6168 = tag) := fun e => h2 e.symm
-    have e3 : ¬ (0x6e61656d = tag) := fun e => h3 e.symm
-    have e4 : ¬ (0x65736f6c = tag) := fun e => h4 e.symm
-    have e5 : ¬ (0x746f7073 = tag) := fun e => h5 e.symm
-    have e6 : ¬ (0x74736166 = tag) := fun e => h6 e.symm
-    have e7 : ¬ (0x6f6d656d = tag) := fun e => h7 e.symm
-    simp [nock_exec, h, eqCode_atom, h1, h2, h3, h4, h5, h6, h7, e1, e2, e3, e4, e5, e6, e7, loob]
+/-- A test that `hfTags` reads (a tree of `[6 x [1 0] y]` over leaves `[5 [1 t] [0 ax]]`), on any subject that holds
+the tag at `ax`: is the tag among the leaves?  The order of the leaves and the nesting of the tree do not matter. -/
+theorem hf_tags_run (S : Noun) (ax tag : Nat) (h : slot? ax S = some (A tag)) (f : Noun) :
+    ∀ l, hfTags ax f = some l → nock S f = some (loob (decide (tag ∈ l))) := by
+  fun_induction hfTags ax f <;> intro l' hl
+  case case1 t =>
+    cases hl
+    show nock S (C (A 5) (C (C (A 1) (A t)) (C (A 0) (A ax)))) = _
+    by_cases e : t = tag
+    · simp [nock_exec, h, eqCode_atom, e, loob]
+    · have e' : ¬ tag = t := fun x => e x.symm
+      simp [nock_exec, h, eqCode_atom, e, e', loob]
+  case case3 x y l r hy hx ihx ihy =>
+    cases hl
+    show nock S (C (A 6) (C x (C (C (A 1) (A 0)) y))) = _
+    rw [nock_op6, ihx l hx]
+    by_cases e : tag ∈ l
+    · simp [nock_exec, e, loob]
+    · simp [nock_exec, e, loob, ihy r hy]
+  all_goals cases hl
+
+/-- `hfList` lists the tags of the model's `hintFree`. -/
+theorem hfList_mem (tag : Nat) : tag ∈ hfList ↔ hintFree tag = true := by
+  simp [hfList, hintFree, hintSafe, stopTag, or_assoc]
+
+/-- **The test `?=(hint-free tag)`** on any subject that holds the tag at `ax`: any formula that tests the tag for
+the tags of `hint-free` (`hfSame`; the pill's two are `kwHfS_tags`, `kwHfD_tags`). -/
+theorem hf_run (S f : Noun) (ax tag : Nat) (hf : hfSame ax f = true) (h : slot? ax S = some (A tag)) :
+    nock S f = some (loob (hintFree tag)) := by
+  unfold hfSame at hf
+  cases hl : hfTags ax f with
+  | none => rw [hl] at hf; cases hf
+  | some l =>
+    rw [hl] at hf
+    simp only [Bool.and_eq_true, List.all_eq_true, List.contains_iff_mem] at hf
+    have hm : tag ∈ l ↔ hintFree tag = true :=
+      ⟨fun m => (hfList_mem tag).1 (hf.1 tag m), fun m => hf.2 tag ((hfList_mem tag).2 m)⟩
+    rw [hf_tags_run S ax tag h f l hl]
+    cases hb : hintFree tag <;> simp [hm, hb]
 
 /-- The two branches of `?:(=(new nomm) nomm new)` are the same noun. -/
 theorem ite_same_some (a b : Noun) : (if a = b then some b else some a) = some a := by
@@ -230,12 +242,12 @@ theorem kw_n11s (tag : Nat) (q : Nomm) (body : Noun) (hq : KwAt fold dat res sub
   intro s src st
   rw [kw_dispatch]
   show nock _ kwN11s = _
-  rw [kwN11s_eq, kwHfS_ax]
+  rw [kwN11s_eq]
   simp only [KwAt, kwT] at hq
   simp only [knowGo]
   rcases hr : knowGo fold dat res q ⟨s, src⟩ st with _ | ⟨⟨nq, ⟨sq, srcq⟩⟩, stq⟩
   · kw_simp [hq, hr]
-  have hh := fun S => hf_run S 2034 tag
+  have hh := fun S => hf_run S kwHfS 2034 tag kwHfS_tags
   cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hq ⊢
   · kw_simp [hq, hr]
   · cases hf : hintFree tag <;> rw [hf] at hh
@@ -252,14 +264,14 @@ theorem kw_n11d (tag : Nat) (h q : Nomm) (body : Noun) (hh' : KwAt fold dat res 
   intro s src st
   rw [kw_dispatch]
   show nock _ kwN11d = _
-  rw [kwN11d_eq, kwHfD_ax]
+  rw [kwN11d_eq]
   simp only [KwAt, kwT] at hh' hq
   simp only [knowGo]
   rcases hr : knowGo fold dat res h ⟨s, src⟩ st with _ | ⟨⟨nh, ⟨sh, srch⟩⟩, sth⟩
   · kw_simp [hh', hr]
   rcases hr2 : knowGo fold dat res q ⟨s, src⟩ sth with _ | ⟨⟨nq, ⟨sq, srcq⟩⟩, stq⟩
   · kw_simp [hh', hq, hr, hr2]
-  have hh := fun S => hf_run S 8164 tag
+  have hh := fun S => hf_run S kwHfD 8164 tag kwHfD_tags
   have hs := safe_nomm_gate ana nh
   cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hh' hq ⊢
   · kw_simp [hh', hq, hr, hr2]

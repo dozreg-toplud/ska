@@ -6,7 +6,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 /-! # The closed segment of the flag path of `+soft-emit`
 
 A call that `+soft-emit` closes with tries on the flag path (`flag`, Hoon line
-5600; the model `softFlag`) has, behind the body of its head, the ops of the cuts, the moves and the first flag,
+5601; the model `softFlag`) has, behind the body of its head, the ops of the cuts, the moves and the first flag,
 then the blocks of the tries, which go on to the block of the bond.  This file runs that segment for every kind
 of call: from the end of the body of the head to the entry of the block of the bond.
 

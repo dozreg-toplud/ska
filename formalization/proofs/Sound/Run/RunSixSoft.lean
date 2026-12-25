@@ -7,7 +7,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # `[%6 p q r]` toward a need with entries at soft labels
 
-The case `[%6 p q r]` toward `[%next laz th]` (`sixNextLCS`, Hoon lines 4287 to 4299) has three branches.
+The case `[%6 p q r]` toward `[%next laz th]` (`sixNextLCS`, Hoon lines 4288 to 4300) has three branches.
 
 1. Every entry of the need asks for nothing (`+none-equivalent`): the one fork toward the sure part, the entries
    are left where they are.  A request that asks for nothing does nothing, at a block (`sureEmpty_noop`) and at a
@@ -300,7 +300,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
 /-! ## 4. `+kerf` in front of the one fork toward the one register -/
 
 set_option maxHeartbeats 800000 in
-/-- **`+kerf` and then the case** (Hoon lines 4292 to 4293).  From the law of `+kerf` (`KerfPostS`) and (RUN) of
+/-- **`+kerf` and then the case** (Hoon lines 4293 to 4294).  From the law of `+kerf` (`KerfPostS`) and (RUN) of
 the case toward the one register that `+kerf` hands back, from the state after `+kerf`: (RUN) of the case toward
 the goal's need, from the state before `+kerf`. -/
 theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {laz : Lazy LS} {th : Jmp}

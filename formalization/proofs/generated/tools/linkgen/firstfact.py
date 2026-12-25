@@ -95,8 +95,7 @@ class Gen:
         if t == 'fold':
             return ('Cert.fold', self.ref(c[1]))
         if t == 'bare':
-            # `[11 %bare q]`: the certificate names the formula `q` under the hint
-            return ('Cert.bare', self.ref(tail(tail(f))))
+            return ('Cert.bare', self.ref(f))
         h, tl = NODES[f]
         if t == 'cons':
             return ('Cert.cons', self.conv(c[1], h), self.conv(c[2], tl))

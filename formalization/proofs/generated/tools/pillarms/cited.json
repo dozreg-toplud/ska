@@ -11,6 +11,7 @@
 "s8/inlineable",
 "s8/memo-final-entry",
 "s8/patch-prod",
+"s8/prune-callgraph",
 "s8/ska-callgraph",
 "s8/ska-callgraph/$/^0/analyze",
 "s8/tarjan"

@@ -23,6 +23,8 @@ induction over the pill's run needs:
   bell that was good is good, and whose crash trace is `TrG`.  `execPole_tr`, `execBlob_tr`: the same for one op
   and for a run of a block of a `StrG` straight.  `evalTop_tr`, `evalRend_tr`: for `+eval-top` and for one frame
   of `+eval-mook`.
+
+The trace of a `%bare` formula is `+mink`'s: its frames have the tags of `stopTag` (`minkF_good`), never `%meaf`.
 -/
 
 namespace Formalization
@@ -141,6 +143,13 @@ theorem stopTag_ne_meaf {n : Nat} (h : stopTag n = true) : n ≠ Tag.meaf := by
   rintro rfl
   revert h
   decide
+
+/-- The crash trace of `+mink` from the empty trace has no `%meaf` frame. -/
+theorem trG_of_good {Q : Bell → Prop} {tr : Trace} (h : GoodTone [] (Tone.two tr)) : TrG Q tr :=
+  fun fr hfr hm => by
+    rcases h tr rfl fr hfr with hs | hn
+    · exact absurd hm (stopTag_ne_meaf hs)
+    · cases hn
 
 section
 variable {Map : Type → Type} [HoonMap Map] {σ : Type}
@@ -426,7 +435,14 @@ theorem interpG (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {K 
         cases h
         exact ⟨hK, fun _ h => h, fun _ e => by cases e; exact TrG.nil⟩
       | cell fa fb =>
-        simp only [interp, topBody, Option.bind_eq_some_iff] at h
+        simp only [interp, topBody] at h
+        split at h
+        · obtain ⟨t, hm, h⟩ := Option.map_eq_some_iff.mp h
+          cases h
+          exact ⟨hK, fun _ h => h, fun tr e => by
+            subst e
+            exact trG_of_good (minkF_good _ _ _ _ _ _ _ hm)⟩
+        simp only [Option.bind_eq_some_iff] at h
         obtain ⟨⟨p, st1⟩, hp, h⟩ := h
         rcases p with _ | ⟨b', c, new⟩ | _
         · simp at h

@@ -11,11 +11,11 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `NScc`, `NLeaf`.  This file fixes them on `CacheX`, the cache of the poke model at the instance of the state bridge:
 
 * `KX sccs0`: the caches whose `sccs` is `sccs0` (within the compile of one root `+scc-of` is a hit that writes
-  nothing, Hoon 3354, so `sccs.cache` stays as `+scc-of` of the root left it);
+  nothing, Hoon 3355, so `sccs.cache` stays as `+scc-of` of the root left it);
 * `NSccX c x c'`: `sccs0` has the class `sc` of `x`, and the Nock of `+compile-scc-in` on the sample
-  `[sc long-ska jets-hot cache]` (Hoon 3548) with the cache `c` returns `[m cache']` with the cache `c'`, where `m`
+  `[sc long-ska jets-hot cache]` (Hoon 3549) with the cache `c` returns `[m cache']` with the cache `c'`, where `m`
   holds exactly the straights of the members of `sc` as `c'` has them (`SccMapOf`);
-* `NLeafX c k nd c'`: the Nock of `+callee-compiled` (Hoon 4675) of `k`, in a door whose `cache.gen` is `c`,
+* `NLeafX c k nd c'`: the Nock of `+callee-compiled` (Hoon 4676) of `k`, in a door whose `cache.gen` is `c`,
   returns the need `nd` and the door's `gen` with the cache `c'`; the door context is bound (any `bat`, `pay`,
   frame, state `g` that is not dropping, under the context predicate `D` and the slots of `pay` that the arm reads).
 
@@ -25,7 +25,7 @@ The statements of the link scripts' theorems enter as PARAMETERS, so that this f
 * `CCLink lib fcc fso fin D`: the text of `«s6/comp/$/callee-compiled».link` (final-cache form; `fcc`, `fso`, `fin`
   the formulas of `+callee-compiled`, `+scc-of`, `+compile-scc-in`; `D` the door context of the table);
 * `SOLink lib fso Dso`: the text of `«s6/scc-of@hit».link`;
-* `INHit lib fin lsN jhN outC`: `+compile-scc-in` at a class wholly in `nary.cache` (Hoon 3554 to 3556).
+* `INHit lib fin lsN jhN outC`: `+compile-scc-in` at a class wholly in `nary.cache` (Hoon 3555 to 3557).
 
 From the first two, **`HLeafHit` and `HLeafMiss` of `closing` are theorems** (`leafHitX`, `leafMissX`), and `HHit`
 is `INHit` at the classes of `sccs0` (`hitX`).  **`closingX_nock`**: `closingX_run` with these three discharged; the
@@ -178,7 +178,7 @@ nothing else. -/
 def SccMapOf (m : FinMap Bell (Straight TM)) (sc : FinMap Bell Unit) (nary : FinMap Bell (Straight TM)) : Prop :=
   ∀ a, Treap.get m a = if a ∈ tapKeys sc then Treap.get nary a else none
 
-/-- **`+compile-scc-in` at a class wholly in `nary.cache`** (Hoon 3554 to 3556): the map of the stored straights,
+/-- **`+compile-scc-in` at a class wholly in `nary.cache`** (Hoon 3555 to 3557): the map of the stored straights,
 the cache as it was.  (The link of one arm on one branch: the target of the script entry of `s6/compile-scc-in/$`.) -/
 def INHit (lib : Lib) (fin lsN jhN outC : Noun) : Prop :=
   ∀ (sc : FinMap Bell Unit) (c : CacheX), ((tapKeys sc).all fun a => (Treap.get c.nary a).isSome) = true →
@@ -219,7 +219,7 @@ section Side
 variable {Q : CacheX → CacheX → Prop} {lib : Lib} {fcc fso fin : Noun} {D Dso : Noun → Prop} {callsN outC lsN jhN : Noun}
   {sccs0 : FinMap Bell (FinMap Bell Unit)}
 
-/-- **`HLeafHit` is a theorem** (Hoon 4678). -/
+/-- **`HLeafHit` is a theorem** (Hoon 4679). -/
 theorem leafHitX (hQ : ∀ c, Q c c) (hcc : CCLink lib fcc fso fin D) (c : KX sccs0) (k : Bell) (s : Straight TM)
     (hg : Drv.get (coX sccs0 c).nary k = some s) :
     NLeafX Q lib fcc D callsN outC lsN jhN sccs0 c k s.need c := by
@@ -235,7 +235,7 @@ theorem leafHitX (hQ : ∀ c, Q c c) (hcc : CCLink lib fcc fso fin D) (c : KX sc
   rw [e] at hr
   exact hr gul tr
 
-/-- **`HLeafMiss` is a theorem** (Hoon 4679 to 4683): `+scc-of` is a hit (`NSccX` has the class), `+compile-scc-in`
+/-- **`HLeafMiss` is a theorem** (Hoon 4680 to 4684): `+scc-of` is a hit (`NSccX` has the class), `+compile-scc-in`
 is `NSccX`, and the read of the straight is in the map returned. -/
 theorem leafMissX (hcc : CCLink lib fcc fso fin D) (hso : SOLink lib fso Dso) (hDso : Dso outC)
     (hl2o : slot? 65535 outC = some layer2) (k : Bell) (c c' : KX sccs0) (s : Straight TM)

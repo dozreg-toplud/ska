@@ -213,7 +213,7 @@ theorem noLaxO_of_count : ∀ n : NeedOrd, (countArgs n).isSome = true → NoLax
 
 /-- **The need of a straight has no `%lax`**: `+to-straight` counts its arguments (`+count-args`, whose crash is
 `%lax-in-a-shape`).  This is the shape that `member` puts into `map-local` and reads back as the previous shape
-(`need.u.s-previous`, Hoon 3699 to 3706). -/
+(`need.u.s-previous`, Hoon 3700 to 3707). -/
 theorem toStraightF_noLax {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned : Need} {o : Nat} {str : Straight TM}
     (h : toStraightF cond blocks ned o = some str) : NoLaxO str.need := by
   unfold toStraightF at h
@@ -314,7 +314,7 @@ theorem memberFinish_ret {env : CallEnv} {code : Bell → Option Nomm}
   exact ⟨g3, ed, H.straight _ _ s3 g3 hres e3 ed⟩
 
 /-- **`member` at `%done` returns** when the function has no previous shape (`(~(get by map-local) b)` is `~`,
-Hoon 3699), at a sock that is not `%void`. -/
+Hoon 3700), at a sock that is not `%void`. -/
 theorem memberDone_first_ret {env : CallEnv} {code : Bell → Option Nomm}
     (he : SofOK env (sndOf code))
     {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}

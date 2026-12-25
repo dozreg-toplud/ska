@@ -200,7 +200,7 @@ theorem annot_siteBells {lib : Lib} {code : Bell → Option Nomm} {P : Noun → 
   | n11c _ _ ih1 ih2 => exact sites_app ih1 ih2
   | mean _ _ hb _ _ _hfc ih1 ih2 => exact sites_app (sites_app ih1 (sites_one hb)) ih2
   | n12 _ _ ih1 ih2 => exact sites_app ih1 ih2
-  | bare => intro c hc; simp [siteBells] at hc
+  | bare _ => intro c hc; simp [siteBells] at hc
   | memo _ _ _hfs ih => exact ih
   | crash _ => intro c hc; simp [siteBells] at hc
   | fold _ => intro c hc; simp [siteBells] at hc
@@ -208,7 +208,7 @@ theorem annot_siteBells {lib : Lib} {code : Bell → Option Nomm} {P : Noun → 
   | six1 _ _ _hfs ih => exact ih
   | n8g _ _ _ ih1 ih2 ih3 => exact sites_app (sites_app ih1 ih2) ih3
   | n8l _ _ ih => simp only [siteBells, List.nil_append]; exact ih
-  | bareLit _ => intro c hc; simp [siteBells] at hc
+  | bareLit _ _ => intro c hc; simp [siteBells] at hc
 
 /-- **The field `calls` of `BakeEnvOK`** of every poke from an `InvB` state:
 the root has a datum (`poke_rootDat`), and every bell a datum's nomm calls has

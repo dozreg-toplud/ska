@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The run of a function body at mono `|` returns
 
-`member` runs `+run` of the nomm of a function on `[%done ~]` from the empty state (Hoon 3637; `memberRes`,
+`member` runs `+run` of the nomm of a function on `[%done ~]` from the empty state (Hoon 3638; `memberRes`,
 `proofs/Model/Ska/Member.lean`: `runModel false env snd nm %done ~ (GenSf.ofGen gen0)`).  The invariants
 of the induction are ESTABLISHED there: `Fresh` of the empty state is `fresh_gen0` (its maps are empty), and
 the goal `%done` asks nothing (`GoalPre` is `True`).  They are KEPT by the cases (`runKeeps_of`).

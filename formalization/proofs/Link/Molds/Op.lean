@@ -5,7 +5,7 @@ import proofs.Link.Molds.Jmp
 /-!
 # The mold `$%(pole termin)`: the sample of `+get-regs`
 
-`op=$%(pole termin)` (Hoon line 3220 of `desk/lib/nock-compilation.hoon`).  The model's type is `Pole ⊕ Termin`
+`op=$%(pole termin)` (Hoon line 3221 of `desk/lib/nock-compilation.hoon`).  The model's type is `Pole ⊕ Termin`
 with the encoder `opNoun` (also used by `getRegs`, `proofs/Link/Restated/Regs.lean`).  The two encoders of the
 parts, `Pole.toNoun` and `Termin.toNoun` (`proofs/Sound/Interpreter/Types.lean`), are NOT recursive: a script names their
 equations by constructor (below), never their definitions; `opNoun` by its two
@@ -76,7 +76,7 @@ def finRegsH : Termin → List Nat
   | Termin.lti _ _ _ _ => []
   | t => Opt.finRegs t
 
-/-- `+get-regs` (Hoon line 3219) on the sum, as the Nock answers. -/
+/-- `+get-regs` (Hoon line 3220) on the sum, as the Nock answers. -/
 def getRegsH : Pole ⊕ Termin → List Nat
   | Sum.inl p => Opt.poleRegs p
   | Sum.inr t => finRegsH t

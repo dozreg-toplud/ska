@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # (T-RANK), (S-CLASS), (T-SCC-CODE) are theorems
 
-The graph that `+scc-of` walks is `calls.long-ska` (Hoon 3351 to 3374): `Calls code a c` says that `c` is in the
+The graph that `+scc-of` walks is `calls.long-ska` (Hoon 3352 to 3375): `Calls code a c` says that `c` is in the
 set `calls` of the entry of `a`.  `CReach` is its reflexive and transitive closure.  `SccIs code scc` says what
 `+scc-of` computes (`scoMiss_spec`, `proofs/Sound/Analysis/TarjanSccOfSem.lean`): the SCC of a bell is the list of the bells
 it reaches that reach it, and two bells that reach each other have one list.

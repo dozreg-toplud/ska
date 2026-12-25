@@ -5,11 +5,11 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The Nock of `member` outside `%done` on the pill's formula
 
-`member` of `+compile-scc-in` (Hoon 3580 to 3723) at the modes `%may` and `%must`: the `%may` roll and the sweeps of a
+`member` of `+compile-scc-in` (Hoon 3581 to 3724) at the modes `%may` and `%must`: the `%may` roll and the sweeps of a
 class with several members.  `MemNock.lean` runs the gate at `%done` with no previous entry; the two parts it keeps
 whole are opened here: the branch of `+run-shape` (`memShapeBr`, the second branch of `!@ dedicated-shape-pass` behind
-`?. done`, Hoon 3625 to 3635) and the branch of a previous entry of `b` in `map-local` (`memSomeBr`, Hoon 3708 to
-3723).  Both are literal nouns written by a script from the dump's formula and tied to the parts by the kernel
+`?. done`, Hoon 3626 to 3636) and the branch of a previous entry of `b` in `map-local` (`memSomeBr`, Hoon 3709 to
+3724).  Both are literal nouns written by a script from the dump's formula and tied to the parts by the kernel
 (`memShapeBr_eq`, `memSomeBr_eq`).
 
 ```hoon
@@ -92,7 +92,7 @@ def modeN (must : Bool) : Noun := if must then A 1953723757 else A 7954797
 `+laze-may` at `%may`. -/
 def colAx (must : Bool) : Nat := if must then 179126 else 195325
 
-/-- **The front of `member` outside `%done`** (Hoon 3589 to 3647 through the branch of `+run-shape`): the door of
+/-- **The front of `member` outside `%done`** (Hoon 3590 to 3648 through the branch of `+run-shape`): the door of
 `comp`, `+inlined`, the bunt of `gen`, `+run-shape`, the collapse of the laze, `+bake-need-ord`, `+sure-of`, the
 record `res`, and `cache` set to `cache.gen`. -/
 theorem memShapePre_run {outC : Noun} (must : Bool) (capeN datN folN keepN mlN topN cN dn kd F scN lsN jhN crest0 : Noun)
@@ -153,14 +153,14 @@ theorem holdS_noun (nd : NeedOrd) : Straight.toNoun (holdS nd) = C nd.toNoun (C 
   show C nd.toNoun (C (A 0) (HoonMap.toNoun Blob.toNoun (HoonMap.empty : TM Blob))) = _
   rw [HoonMap.toNoun_empty]
 
-/-- **`finish` outside `%done` at `~`** (Hoon 3680): `[need-new 0 ~]`. -/
+/-- **`finish` outside `%done` at `~`** (Hoon 3681): `[need-new 0 ~]`. -/
 theorem memFinishS_nil (fb movedN surN' wasN nnewN resR gen2N nmN D0 rest : Noun) :
     nock (C fb (C (A 0) (C movedN (C surN' (C wasN (C (C nnewN resR) (C gen2N (C nmN (C D0 (C (A 1) rest))))))))))
       memFinishF = some (C nnewN (C (A 0) (A 0))) := by
   unfold memFinishF
   simp [nock_exec, eqCode_self, eqCode]
 
-/-- **`finish` outside `%done` at a pessimized shape** (Hoon 3680): `[u.pessimized 0 ~]`. -/
+/-- **`finish` outside `%done` at a pessimized shape** (Hoon 3681): `[u.pessimized 0 ~]`. -/
 theorem memFinishS_some (fb npN movedN surN' wasN nnewN resR gen2N nmN D0 rest : Noun) :
     nock (C fb (C (C (A 0) npN) (C movedN (C surN' (C wasN (C (C nnewN resR) (C gen2N (C nmN (C D0 (C (A 1) rest))))))))))
       memFinishF = some (C npN (C (A 0) (A 0))) := by
@@ -171,7 +171,7 @@ theorem memFinishS_some (fb npN movedN surN' wasN nnewN resR gen2N nmN D0 rest :
 def memSubj (resN gen2N nmN D0 mb bN mdN keepN mlN topN cacheN ctx : Noun) : Noun :=
   C resN (C gen2N (C nmN (C D0 (C (A 1) (C mb (C (C bN (C mdN (C keepN (C mlN (C topN cacheN))))) ctx))))))
 
-/-- **The tail of `member` outside `%done` up to the test of a previous entry** (Hoon 3648 to 3701): `was`, `.sur`
+/-- **The tail of `member` outside `%done` up to the test of a previous entry** (Hoon 3649 to 3702): `was`, `.sur`
 as it is kept (`keptSur false keep`; `+meet-sure` at `keep` `&`), the write of `sure.cache` at `b`, `moved`, the
 gate `finish`, and the read of `map-local` at `b` (`sprevN`).  An equation of `Option Noun`. -/
 theorem memTailA_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
@@ -254,7 +254,7 @@ theorem memTailA_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
 
 /-! ## The two branches behind the test of a previous entry -/
 
-/-- `chg` of `member` at no previous entry (Hoon 3702 to 3705), as a noun, with the entry of `top` read. -/
+/-- `chg` of `member` at no previous entry (Hoon 3703 to 3706), as a noun, with the entry of `top` read. -/
 def memChgW (movedN nnewN tvN : Noun) : Noun :=
   if movedN = A 0 then A 0
   else if nnewN = C (A 1701736302) (A 0) then (if tvN = C (A 1701736302) (A 0) then A 1 else A 0) else A 0
@@ -302,7 +302,7 @@ theorem memChgW_flag (mv : Bool) (shape tv : NeedOrd) :
 /-- The subject of `member` at the test of a previous entry: `moved`, `.sur` as kept, `was`, then `memSubj`. -/
 def memS3 (movedN surN' wasN subj : Noun) : Noun := C movedN (C surN' (C wasN subj))
 
-/-- **The branch of no previous entry, outside `%done`** (Hoon 3702 to 3707): `chg` of the model, the map with
+/-- **The branch of no previous entry, outside `%done`** (Hoon 3703 to 3708): `chg` of the model, the map with
 `[need-new 0 ~]` put at `b`, the cache. -/
 theorem memNoneS_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (b : Bell)
     (mN : FinMap Bell (Straight TM)) (topF : FinMap Bell NeedOrd) (shape : NeedOrd) (mv : Bool)
@@ -343,7 +343,7 @@ theorem flag_or_bne (mv : Bool) (a b : NeedOrd) :
     flag (mv || a != b) = if mv then A 0 else if a.toNoun = b.toNoun then A 1 else A 0 := by
   cases mv <;> by_cases h : a = b <;> simp [flag, h]
 
-/-- **The branch of a previous entry, outside `%done`** (Hoon 3708 to 3723): `+msg-need-ord-kept` of the new shape
+/-- **The branch of a previous entry, outside `%done`** (Hoon 3709 to 3724): `+msg-need-ord-kept` of the new shape
 and the previous one, `chg` of the model, the map with `[need-pessimized 0 ~]` put at `b`, the cache. -/
 theorem memSomeS_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (b : Bell) (cape : Cape) (dat : Noun)
     (hless : b.less = Sock.mk cape dat) (mN : FinMap Bell (Straight TM)) (s : Straight TM) (shape np : NeedOrd)
@@ -411,7 +411,7 @@ def sweepChg (keep : Bool) (was : Option NeedOrd) (sur shape np : NeedOrd) (prev
     keptSur false keep was sur != was.getD NeedOrd.none || shape != NeedOrd.none || topB != NeedOrd.none
   | some p => keptSur false keep was sur != was.getD NeedOrd.none || np != p
 
-/-- **The tail of `member` outside `%done`** (Hoon 3648 to 3723): the triple `[chg map cache]`.  `np` is the need
+/-- **The tail of `member` outside `%done`** (Hoon 3649 to 3724): the triple `[chg map cache]`.  `np` is the need
 put into `map-local`: the new shape at no previous entry (`hnp`), the product of `+msg-need-ord-kept` at one
 (`hk3`). -/
 theorem memTailS_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
@@ -464,7 +464,7 @@ theorem memTailS_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
     simp
     exact hS
 
-/-- **The gate `member` outside `%done` on the pill's formula** (Hoon 3580 to 3723 at `%may`, `must = false`, or
+/-- **The gate `member` outside `%done` on the pill's formula** (Hoon 3581 to 3724 at `%may`, `must = false`, or
 `%must`): where the Nock of each callee returns, the gate on `[b mode keep map-local top cache]` returns the triple
 `[chg ray cache]`: `chg` of the model, the map with `[np 0 ~]` put at `b`, and the cache of the `gen` that
 `+run-shape` left (`c2`) with `.sur` as it is kept put at `b` into `sure.cache`.  Every hypothesis is one callee's

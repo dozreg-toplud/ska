@@ -179,7 +179,7 @@ theorem «s8/eval-finalized/$/^0/$».runs_nomm (lib : Lib) (gul : Noun) (t : Tra
   «s8/eval-finalized/$/^0/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s8/eval-finalized/$/^0/$».row_at row63_checked gul t hx
 
 /-- the formula of row 63: s8/eval-finalized/$/^0/$ -/
-noncomputable def formula63 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C Pill.nh973050ddd303 (C (C (A 8) x827) (C (A 6) (C Pill.nhefb8398fa752 (C (C (A 6) x828) (C (A 6) (C Pill.nh81492a56dd8f (C (C (C (C (A 1) (A 0)) (C (A 0) (A 13))) (C (A 1) (C (A 0) (A 0)))) (C (A 6) (C Pill.nhc6585c11e5a4 Pill.nh6f949715a81b)))))))))))))
+noncomputable def formula63 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C Pill.nh973050ddd303 (C (C (A 8) x827) (C (A 6) (C Pill.nhefb8398fa752 (C (C (A 6) x828) (C (A 6) (C Pill.nh81492a56dd8f (C (C (C (C (A 1) (A 0)) (C (A 0) (A 13))) (C (A 1) (C (A 0) (A 0)))) (C (A 6) (C Pill.nhc6585c11e5a4 Pill.nh9321e1aa89c0)))))))))))))
 
 @[link_gen] theorem bell63_formula : (bellAt store table 63).fol = formula63 := by kernel_rfl
 

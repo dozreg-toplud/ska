@@ -5,7 +5,7 @@ import proofs.Model.Ska.BakeNeed
 
 /-! # `+run-shape` and the collapses of a `laze`
 
-`++  run-shape` of `+comp` (`desk/lib/nock-compilation.hoon`, line 4483) with the arms it calls: `+laze-ent-if`,
+`++  run-shape` of `+comp` (`desk/lib/nock-compilation.hoon`, line 4484) with the arms it calls: `+laze-ent-if`,
 `+laze-ent-ne`, `+laze-side`, `+laze-bound`, `+laze-none-equivalent`,
 `+laze-must`, `+laze-split`, `+laze-split-sure`, `+laze-into`, `+laze-into-sure`,
 `+laze-from`, `+laze-from-sure`, `+laze-copy`, `+laze-sect`, `+laze-lerf`,
@@ -15,9 +15,9 @@ of `member`) run it.  Every arm follows the Hoon line by line.
 
 The types: `$sure-ordered` is `SureO S`, `$laze` is `Laze S` (`LazeEnt S`, `LazeWay`), `$goal-shape` is `GoalS S`.
 The state `RSt S` is what `+run-shape` changes of `gen`: `id-gen` (`+id`) and `sofs`.  What it reads of the door and
-of `cache.gen` is the environment `ShapeEnv`: `need b` is `+callee-need` (4660: a hot jet's need, `map-local` or
+of `cache.gen` is the environment `ShapeEnv`: `need b` is `+callee-need` (4661: a hot jet's need, `map-local` or
 `top` in the SCC, the n-ary cache, or a compile of the callee's SCC, of which the model sees only the need; `none`
-where that crashes), `sure b` is `+callee-sure` (4655), `jet b` whether `(biff rin ~(get by jets-hot))` is a cell,
+where that crashes), `sure b` is `+callee-sure` (4656), `jet b` whether `(biff rin ~(get by jets-hot))` is a cell,
 `pure b` the flag `pure` of `(~(got by code.long-ska) b)` (`none` where `got` crashes), `cod b` its nomm (for
 `+sound-far`).  The monad `SM S = StateT (RSt S) Option`: `none` is a crash.
 
@@ -31,16 +31,16 @@ named fuel in `lazeCollapseT` (`colFuel`, as `shapeColT`) and in `lazeToI1` (`wa
 
 Crash sites, each `none` at the same place:
 * `+laze-ent-ne`: `~|(%flat-ne !!)`: `lazeEntNe`, reached from `+laze-from`, `+laze-copy`,
-  `+laze-past-if`, the soft entry of `%2` (4556) and of `%mean` (4640).
+  `+laze-past-if`, the soft entry of `%2` (4557) and of `%mean` (4641).
 * `+laze-split-sure`: `?<  =(0 axe)`, `splitLokS`.
 * `+laze-into-sure`: `?<  =(0 axe)`, `lazeIntoSure`; the `+gep` of a look at axis 0 (`gep` is `none`).
 * `+laze-from-sure`: `?<  =(0 axe)`, `?<  =(1 axe)` under a `%none` need, `fromSureS`.
 * `+laze-copy`: `~|(%flat-tag-way !!)`, `lazeMergeEnt`.
-* `+run-shape`: `pure:(~(got by code.long-ska) b-callee)` (4526), `+mean-konst`'s `got`: `env.pure` is
-  `none`; `+callee-need` (4539, 4633: `(~(got by m) b-callee)` at 4683 and the compile of the callee's SCC):
-  `env.need` is `none`; `+sound` (4548, 4637) and `+laze-past-if`'s `+sound`: `soundFar` is `none` at
-  `(~(got by cod) b)` (8282) or at the `+cap` of an axis 0 (8301); `+need-soft` (4548) at a `%void` sock;
-  `+hinted` (4549, 4550, 6034) at its `got` (8337); `?>  ?=(%next -.simple)` (4595) holds always.
+* `+run-shape`: `pure:(~(got by code.long-ska) b-callee)` (4527), `+mean-konst`'s `got`: `env.pure` is
+  `none`; `+callee-need` (4540, 4634: `(~(got by m) b-callee)` at 4684 and the compile of the callee's SCC):
+  `env.need` is `none`; `+sound` (4549, 4638) and `+laze-past-if`'s `+sound`: `soundFar` is `none` at
+  `(~(got by cod) b)` (8283) or at the `+cap` of an axis 0 (8302); `+need-soft` (4549) at a `%void` sock;
+  `+hinted` (4550, 4551, 6035) at its `got` (8338); `?>  ?=(%next -.simple)` (4596) holds always.
 * `+laze-lerf`: `+laze-want` and `+laze-soft-ok` call `+look-ord`, `+lay-of` calls `+lay-slot` and `+lay-edit`:
   `none` where those are (`lookOrd`, `layOf`).
 * `+laze-to-inter1`, `+laze-may`, `+laze-collapse`: the crash sites of `+ways-to-inter1`, `+inter1-to-inter2`,
@@ -408,7 +408,7 @@ def sixBranch (rp rq rr : GoalS S → SM S (Laze S)) (gb : GoalS S) : SM S (Laze
   let lc ← rp GoalS.pick
   lazeCopyM lc lazy
 
-/-- The case `%6` under `[%next laz]` (Hoon line 4575): where the goal has entries that need something, the
+/-- The case `%6` under `[%next laz]` (Hoon line 4576): where the goal has entries that need something, the
 branches are run for the need of `+laze-lerf`, or for `this` where it gives none; the second run of the case
 is its second path with that goal as it is (the goal has no entry). -/
 def sixShape (rp rq rr : GoalS S → SM S (Laze S)) (q r : Nomm) (laz : Laze S) : SM S (Laze S) :=

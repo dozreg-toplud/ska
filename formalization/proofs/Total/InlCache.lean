@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # `inl.cache` in the state of the instance
 
-The Hoon's `+inlined` (3410 to 3499) reads `inl.cache` first (3419) and writes the nomm it makes (3425).  The
+The Hoon's `+inlined` (3410 to 3500) reads `inl.cache` first (3419) and writes the nomm it makes (3425).  The
 instance has the cache in its state (`CRX.inl`, `InstanceX.lean`): `tabX` reads it first, `inlWrite` writes it.
 
 What the cache holds was computed by an EARLIER poke, on a smaller code table.  The invariant `InlInv` says it is

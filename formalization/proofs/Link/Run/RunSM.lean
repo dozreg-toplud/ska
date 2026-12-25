@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # `+run` at `mono` `&` on every state: the run `runSM`
 
 The gate and the trap of `+run` are one bell at both values of `mono`.  The Hoon reads `mono` at three lines only
-(4139 and 4151: the direct call; 4396: `%mean`); in every other branch the Nock at `mono` `&` does what it does at
+(4140 and 4152: the direct call; 4397: `%mean`); in every other branch the Nock at `mono` `&` does what it does at
 `mono` `|`: it calls the arms that read `soft.gen` and `sofp.gen` (`+copy`, `+split`, `+kerf`, ..).  The model of the
 walk at `mono` `&`, `liftS (runLCHR env snd true ..)`, is a run in `CM` with the plain arms: it is what the Nock
 computes only from a state with no soft table.  The link of the trap is an induction on the nomm whose hypotheses
@@ -15,8 +15,8 @@ are asked at EVERY state, so it is stated of a run on every state:
 * **`runSM env snd`**: the Hoon at `mono` `&`, soft tables as they are.  In the twelve constructors that do not
   read `mono` and at the indirect call its text is the text of `runLCS2` (`stepS env snd (runSM env snd)`:
   `runSM_step`); the direct call is `callDMS` (`callDMR` with `+kerf` reading `soft.gen` and the test of
-  `soft.gen` at the call block, Hoon 4181); `%mean` with no constant is the dynamic hint at the tag `%mean` (Hoon
-  4396: `runSM_meanD`), with a constant the text of `mono` `|`.
+  `soft.gen` at the call block, Hoon 4182); `%mean` with no constant is the dynamic hint at the tag `%mean` (Hoon
+  4397: `runSM_meanD`), with a constant the text of `mono` `|`.
 * **`runSM_lift`**: from a state with no soft table (`NoSf`: no part, no soft call) `runSM` is the lifted model.  The
   proofs are `monoStep_*` (`proofs/Total/RetMono.lean`), over a run `R` that is the lifted model where `NoSf`
   (`RunLift`), in the place of `runMS`.
@@ -37,7 +37,7 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Lazy
 
-/-- **The call blocks at `mono` `&`, reading `soft.gen`** (Hoon 4138 to 4168, then `+mono-try-call` at 4173):
+/-- **The call blocks at `mono` `&`, reading `soft.gen`** (Hoon 4139 to 4169, then `+mono-try-call` at 4174):
 `monoBlocksR` (`proofs/Model/Ska/CompRingCall.lean`) step by step in `CMS`, with `+kerf` as `kerfS`. -/
 def monoBlocksRS (b : Bell) (rin key : Option Noun) (subNed : Need) (goal : CGoalL LS) : CMS TM (Nat × Nat) :=
   match key, goal with
@@ -62,8 +62,8 @@ def monoBlocksRS (b : Bell) (rin key : Option Noun) (subNed : Need) (goal : CGoa
       let o ← Comp.liftS (monoTryCall subNed opt subPes pes)
       pure (subPes, o)
 
-/-- **The direct call at `mono` `&`, on every state** (Hoon 4067 to 4192 at `mono` `&`): `callDMR` over runs in
-`CMS`, with `monoBlocksRS`, the test `(~(has by soft.gen) call-block)` of Hoon 4181 (`+soft-bond` where it says
+/-- **The direct call at `mono` `&`, on every state** (Hoon 4068 to 4193 at `mono` `&`): `callDMR` over runs in
+`CMS`, with `monoBlocksRS`, the test `(~(has by soft.gen) call-block)` of Hoon 4182 (`+soft-bond` where it says
 yes: no walk at `mono` `&` from a state with no soft call comes there) and `+copy` reading `sofp.gen`.  The need
 `sof` and the sure need `b-sur`, which the Hoon computes before it reads `mono`, are in no block. -/
 def callDMS (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
@@ -268,7 +268,7 @@ def runSM (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
   | Nomm.mean p b q body k, goal, region =>
       match meanKonst env b with
       | Option.none => do
-          -- Hoon 4396: `$(nomm [%11 [%mean p.nomm] q.nomm body.nomm])`, the dynamic hint at the tag `%mean`
+          -- Hoon 4397: `$(nomm [%11 [%mean p.nomm] q.nomm body.nomm])`, the dynamic hint at the tag `%mean`
           let nex ← liftS (simpleNextL goal)
           let nex ← liftS (pastIfL snd nex q region)
           let toke ← liftS (re)
@@ -279,7 +279,7 @@ def runSM (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
           let nexToke ← runSM env snd p (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
           copyLS nexToke nexFol2.laz
       | some n => do
-          -- Hoon 4399 to 4429 at a constant: the need of the arm is `[%none ~]`
+          -- Hoon 4400 to 4430 at a constant: the need of the arm is `[%none ~]`
           let subNed ← liftS (needOrdAllocRegs NeedOrd.none)
           let nex ← liftS (simpleNextL goal)
           let nex ← liftS (pastIfL snd nex q region)
@@ -320,7 +320,7 @@ theorem runSM_n2d (p q : Nomm) (b : Bell) (key : Option Noun) (a : Sock) (goal :
       callDMS env (runSM env snd p) (runSM env snd q) p q b key goal region := by
   simp only [runSM]
 
-/-- **`%mean` with no constant is the dynamic hint at the tag `%mean`** (Hoon 4396). -/
+/-- **`%mean` with no constant is the dynamic hint at the tag `%mean`** (Hoon 4397). -/
 theorem runSM_meanD (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun)
     (hk : meanKonst env b = Option.none) (goal : CGoalL LS) (region : List Nat) :
     runSM env snd (Nomm.mean p b q body k) goal region =

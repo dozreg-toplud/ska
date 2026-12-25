@@ -5,7 +5,7 @@ import proofs.Link.Compile.RunForm
 import proofs.Link.RunShape.Ev
 
 /-!
-# `+run-shape` (Hoon 4483) in the growing form
+# `+run-shape` (Hoon 4484) in the growing form
 
 The pill's Nock of the gate `s6/comp/$/run-shape/$` computes the model `runShape`, in the growing form (`ArmGrow`):
 the need of a callee is read through a cache that the read may extend.  One lemma per constructor of the nomm

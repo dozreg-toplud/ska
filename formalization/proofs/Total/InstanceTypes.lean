@@ -23,7 +23,7 @@ structure JX (M : Type → Type → Type) (R : Type) where
   cole : M Bell Noun
   flags : M Bell (Bool × Bool)
 
-/-- **The rest of the cache in the instance**: `sure.cache` and `inl.cache` (Hoon 3134, 3135). -/
+/-- **The rest of the cache in the instance**: `sure.cache` and `inl.cache` (Hoon 3135, 3136). -/
 structure CRX (M : Type → Type → Type) where
   sure : M Bell NeedOrd
   inl : M Bell Nomm

@@ -13,7 +13,7 @@ behind the drop test, by the kind of the key.
 
 * `soundFar_none`: `+sound-far` at the need `[%none ~]` says `&` at every nomm (Hoon: the first branch of the
   arm; model `sfAt`, first pattern).  At a `%mean` with a constant the need of the trap's arm is `[%none ~]`
-  (Hoon 4400), so the test `(sound p.nomm b-ned)` of Hoon 4420 is `&` there and the branch with `+soft-new` and
+  (Hoon 4401), so the test `(sound p.nomm b-ned)` of Hoon 4421 is `&` there and the branch with `+soft-new` and
   `+soft-bond` is not taken: the case `..$@both-mean-const` has ONE branch.
 * `armGrow_meanRead`: the model of `$` at a `%mean` with NO constant, at `mono` `|` (`runLCS2`), in the growing
   form: under every environment the conclusion of the case speaks of, `+mean-konst` gives no constant (the field
@@ -22,7 +22,7 @@ behind the drop test, by the kind of the key.
   case opens its model with this before the composition (key `cache.unfold`): the front part of the first bind is
   then the read `fun s => ((env e).need b).map fun v => (v, s)`, the piece that the leaf `hcn` (the link of
   `+callee-need`) leaves in the context, with the monotony `RunLaws.monoNeed`.
-  The test `(sound p.nomm b-ned)` (Hoon 4420) is written right behind the read, the rest of the branch under each
+  The test `(sound p.nomm b-ned)` (Hoon 4421) is written right behind the read, the rest of the branch under each
   of its values without an inner `if`: the composition splits it once, at the need the read returned, and then
   meets plain binds (`+soft-new` and `+soft-bond` as two binds of the `|` branch).
 -/
@@ -46,7 +46,7 @@ section MeanRead
 variable {ε κ ι : Type} {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonSet S]
 
 /-- **`%mean` with no constant at `mono` `|`, as the read of the need bound to the rest, in the growing form.**
-The test `(sound p.nomm b-ned)` (Hoon 4420) stands right behind the read, with the rest of the branch written out
+The test `(sound p.nomm b-ned)` (Hoon 4421) stands right behind the read, with the rest of the branch written out
 under each of its values: a case settles it once, by the need that the read returned. -/
 theorem armGrow_meanRead {Le : ε → ε → Prop} {R : κ → List ι → κ → Prop} {P : κ → Prop} {E : κ → ε}
     {B : List ι → κ → ε → Prop} (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε}
@@ -85,7 +85,7 @@ theorem armGrow_meanRead {Le : ε → ε → Prop} {R : κ → List ι → κ �
 
 end MeanRead
 
-/-! ## The direct call of `%2` at `mono` `|` (Hoon 4068 to 4193) -/
+/-! ## The direct call of `%2` at `mono` `|` (Hoon 4069 to 4194) -/
 
 section CallRead
 
@@ -188,7 +188,7 @@ theorem callLS_needReadAtom (env : CallEnv) (rp rq : CGoalL S → List Nat → C
     | none => rw [read_none_bind]
     | some v => rw [read_some_bind]
 
-/-- **The direct call with a CELL key, behind the drop test**: no need is read, `b-ned` is `this` (Hoon 4089). -/
+/-- **The direct call with a CELL key, behind the drop test**: no need is read, `b-ned` is `this` (Hoon 4090). -/
 theorem callLS_cell (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
     (b : Bell) (k1 k2 : Noun) (m : Sock) (goal : CGoalL S) (region : List Nat)
     (hd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && Lazy.noneEquivalentL laz) = false) :
@@ -363,7 +363,7 @@ theorem ite_zero (c : Prop) [Decidable c] (a b : Noun) :
     (if c then some (Tone.zero a) else some (Tone.zero b)) = some (Tone.zero (if c then a else b)) := by
   by_cases h : c <;> simp [h]
 
-/-- **The test `sof` of a direct call** (Hoon 4105 to 4111) from the four answers the Nock may ask for: `+cell-sound`,
+/-- **The test `sof` of a direct call** (Hoon 4106 to 4112) from the four answers the Nock may ask for: `+cell-sound`,
 `+need-soft`, `+hinted` at `p`, `+hinted` at `q`.  A name that no simp set opens: the loop decides the test
 `=?  gen  sof` by a case on it, not on the four. -/
 def sofB (s n x y : Bool) : Bool := !s && (n || (x || y))

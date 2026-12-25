@@ -5,7 +5,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # `[%11 [tag h] q]` without a frame, with a hint formula that may crash
 
-Hoon lines 4370 to 4374: a dynamic hint whose tag is not in `$hint-dynamic` and whose formula `h` is not accepted by
+Hoon lines 4371 to 4375: a dynamic hint whose tag is not in `$hint-dynamic` and whose formula `h` is not accepted by
 `+safe-nomm`.
 
 ```
@@ -194,8 +194,8 @@ theorem drop_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 sb
       rw [e7]
       exact hpE
 
-/-- The model of `$` at `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` not safe (Hoon lines 4370
-to 4374), over the runs `rh` of the hint formula and `rq` of the hinted formula, `mono` `|`. -/
+/-- The model of `$` at `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` not safe (Hoon lines 4371
+to 4375), over the runs `rh` of the hint formula and `rq` of the hinted formula, `mono` `|`. -/
 def hintDropS (cod : Bell → Option Bool) (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (h : Nomm) :
     CGoalL LS → List Nat → CMS TM (NextL LS) := fun goal region => do
   let nexFol ← rq goal region

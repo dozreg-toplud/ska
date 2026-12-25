@@ -2,7 +2,7 @@
 
 Directory: `proofs/Model/` (63 Lean files, about 10,000 lines). All paths below are relative to
 `formalization/`. The Hoon is `desk/lib/nock-compilation.hoon` as it stands in the same tree as this
-document (10,600 lines), and "line N" means a line of that file. The line numbers were moved by a script when the file last
+document (10,606 lines), and "line N" means a line of that file. The line numbers were moved by a script when the file last
 changed.
 
 This directory holds definitions and almost no proofs. This document says what the definitions are for,
@@ -12,7 +12,7 @@ shows one arm next to its definition, and says where the other definitions of th
 
 **What a model function is.** For an arm of the compiler, the model function is a Lean function written
 by hand after the Hoon of the arm, on Lean types written after the Hoon types. For example `fromSure`
-(`Ska/CompModel.lean`) is written after `+from-sure` (line 6453), and `Need` after `+$  need`.
+(`Ska/CompModel.lean`) is written after `+from-sure` (line 6454), and `Need` after `+$  need`.
 
 **What it is for.** The final theorem speaks of the Nock in the pill and of nothing else. A model
 function is the middle of a proof in two halves.
@@ -46,7 +46,7 @@ only definitions that the final theorem rests on are those of `core/`.
           emir o b
           pure o
 
-   is `+emit` (line 6446): `=^  o  gen  oo`, then `[o (emir o blob)]`. `Gen` has the fields `re`, `bo`,
+   is `+emit` (line 6447): `=^  o  gen  oo`, then `[o (emir o blob)]`. `Gen` has the fields `re`, `bo`,
    `id`, `drop` (for `?=(%drop mode.gen)`), `blocks`, `tags`, `cond`. `CMS` and `GenSf`
    (`Ska/CollapseSpecSoft.lean`) add the two maps `soft` and `sofp` of the soft calls.
 3. **Atoms of every aura are `Nat`.** A register `@uvre`, a label `@uwoo` and an identifier `@uxid` are
@@ -68,7 +68,7 @@ only the links read them.
 
 ## 2. One arm side by side: `+from-sure`
 
-The Hoon (lines 6453 to 6469):
+The Hoon (lines 6454 to 6470):
 
     ++  from-sure
       ~%  %comp-from-sure  ..ride  ~
@@ -253,7 +253,7 @@ functions of the other parts of the compiler are next to their proofs.
    and the numbers that were found to be off were corrected by comparing the words of the comment with
    the Hoon. For example the comment of `tagsOnce` in `proofs/Model/Ska/CompLazyArms.lean` cited the
    test `=(~(wyt by index) (lent ents.second))` of `+copy-lazy` 112 lines above its place, and cites
-   line 6523 now. A comment that quotes no word of the line it cites could not be compared in this
+   line 6524 now. A comment that quotes no word of the line it cites could not be compared in this
    way, so a number in such a comment may still be off by a few lines. The arm names are right.
 6. After the second pass, the declarations that the final theorem does not use were deleted from the
    Lean files. A third pass then looked up every path and every name in backquotes of this sketch in

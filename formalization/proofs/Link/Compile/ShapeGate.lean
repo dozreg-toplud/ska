@@ -5,8 +5,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The text of the gate of `+run-shape` at the door of `member`
 
-`member` of `+compile-scc-in` outside `%done` (the `%may` roll and the sweeps, Hoon 3625 to 3635) walks the nomm with
-`+run-shape:comp` (Hoon 4483), not with `+run`.  No link of that gate exists.  This file holds its TEXT, the
+`member` of `+compile-scc-in` outside `%done` (the `%may` roll and the sweeps, Hoon 3626 to 3636) walks the nomm with
+`+run-shape:comp` (Hoon 4484), not with `+run`.  No link of that gate exists.  This file holds its TEXT, the
 counterpart of `HT2` (`MemRun.lean`, the gate of `+run`): **`HRS`**, in the growing form, on the model `runShape`
 under the driver's environment `Drv.senvOf`.  It is a DEFINITION, not a theorem: its owner proves it; the member steps
 of a class with several members take it as a hypothesis.
@@ -14,19 +14,19 @@ of a class with several members take it as a hypothesis.
 What differs from `HT2`:
 
 * the door has `top` (`memDoorT`; `memDoorK` is the door at `top` `~`): the `%may` roll hands `~`, a sweep hands the
-  needs of the `%may` roll (Hoon 3805, 3830), and `+callee-need` reads it at a member with no shape yet (4671);
+  needs of the `%may` roll (Hoon 3806, 3831), and `+callee-need` reads it at a member with no shape yet (4672);
 * the state: `+run-shape` reads and writes `id-gen` and `sofs` of `gen` and, through `+callee-need`, `cache.gen`;
   the rest of `gen` stays the bunt.  `rsGenN st cN` is the noun of `gen` at the model's state `st` and the cache
   noun `cN`; at the start (`rsSt0`) it is `memGen0 cN` (`rsGenN_start`);
-* the sample is `[nomm [%done ~]]` (Hoon 3626) and the product `[laze gen]`;
-* the tie of `sure` has the hypothesis that the callee is no jet, as `ShapeLaws.sure` has (Hoon 4541 to 4544: a
+* the sample is `[nomm [%done ~]]` (Hoon 3627) and the product `[laze gen]`;
+* the tie of `sure` has the hypothesis that the callee is no jet, as `ShapeLaws.sure` has (Hoon 4542 to 4545: a
   hot jet reads `[%none ~]`, not `sure.cache`).
 
 As in `HT2`, the nomm is the inlined body of a member whose bell is the door's (`T.inl b = some nm`,
 `b ∈ (S x).1`, `bN = b.toNoun`).  The same narrowing is in `HT2`, where the text for every nomm is false (a `%mean`
 whose bell has no code).
 
-`rsFol` is the formula of the gate on the pill: the arm at axis 765690 of the door (Hoon 3626 on the pill's
+`rsFol` is the formula of the gate on the pill: the arm at axis 765690 of the door (Hoon 3627 on the pill's
 formula of `member`: `9 765690`), a `~%` arm.
 -/
 
@@ -70,7 +70,7 @@ the cache noun `cN`. -/
 def rsGenN (st : RSt LS) (cN : Noun) : Noun :=
   genSfNoun (GenSf.ofGen { (gen0 : Gen TM) with id := st.idg }) cN (HoonSet.toNoun st.sofs)
 
-/-- At the start of the walk `gen` is the bunt with `cache.gen` set (Hoon 3597, 3598). -/
+/-- At the start of the walk `gen` is the bunt with `cache.gen` set (Hoon 3598, 3599). -/
 theorem rsGenN_start (cN : Noun) : rsGenN rsSt0 cN = memGen0 cN := by
   rw [memGen0_eq]
   show genSfNoun _ cN (HoonSet.toNoun (HoonSet.empty : LS)) = _

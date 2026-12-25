@@ -6,15 +6,15 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The closing induction of the compile on demand, over the links of the arms
 
-`+callee-compiled` (Hoon 4675) at a miss runs `+compile-scc-in` of the class of the callee; `+compile-scc-in`
-(3546) at a miss runs `member`, whose walks reach `+callee-compiled` again.  The model compiles from a plan.  This
+`+callee-compiled` (Hoon 4676) at a miss runs `+compile-scc-in` of the class of the callee; `+compile-scc-in`
+(3547) at a miss runs `member`, whose walks reach `+callee-compiled` again.  The model compiles from a plan.  This
 file is the induction that ties the two, on the SCC order (`rk`, strong induction), with the Nock's side ABSTRACT:
 
 * `κ` is the type of the Nock's caches, `co : κ → Drv.Cache` what the model reads of one;
 * `NScc c x c'`: `+compile-scc-in` of the class of `x`, entered at the cache `c`, returns with the cache `c'`;
 * `NLeaf c k nd c'`: `+callee-compiled` of `k`, entered at `c`, returns the need `nd` with the cache `c'`;
 * the four hypotheses of `closing` are the links of the arms in the growing form: `HHit` (the class is in the cache:
-  3554), `HLeafHit` (4678), `HLeafMiss` (4679 to 4683: `+scc-of` is a hit, then `+compile-scc-in`, then the read of
+  3555), `HLeafHit` (4679), `HLeafMiss` (4680 to 4684: `+scc-of` is a hit, then `+compile-scc-in`, then the read of
   the straight; `HHit` and `HLeafMiss` are asked only at a bell that the root reaches: `+scc-of` is a hit there and
   nowhere else), and `HBody`: the passes of the class above the door, an `ArmGrowK` of the class environment `sccE`
   (`Class.lean`), which takes the link of `+callee-compiled` as ITS hypothesis at every cache with `PX` (that is how
@@ -38,7 +38,7 @@ No model of the compiler is opened.
 ## The members' entries of `sure.cache` across a compile on demand
 
 Inside the compile of the class of `x` the Nock holds the running sure needs of the members in the REAL `sure.cache`
-(`member` writes at Hoon 3657, reads at 3648, the walk reads by `+callee-sure`), and the view `viewX` strips them.  So
+(`member` writes at Hoon 3658, reads at 3649, the walk reads by `+callee-sure`), and the view `viewX` strips them.  So
 the Nock's side of `BodyLink` needs: a compile on demand inside the class (the leaf, from `c1` to `c'`) leaves the
 members' entries of the real cache as they were.  One could propose a clause `SureQ` of `Q`, `∀ a, get c'.nary a
 = none → get c'.sure a = get c.sure a`, to be proved on the Nock's side of every class.  It is NOT added: the fact is
@@ -64,7 +64,7 @@ THE WRITTEN ATTEMPT AGAINST IT, by hand-built pairs of caches (by reading; no va
    `ask_apart` inside `leaf_keeps` (no member of the outer class gets a straight: `hout'`).  On the Hoon's side the
    same pair needs `sccs.cache` wrong (`x` and `k` call each other and are two classes); with the true classes `k` is
    a member and `+callee-need` reads `map-local`, no compile on demand.
-2. A crash of the nested class between its write at 3657 and its end (3736) would leave a sure need at a bell
+2. A crash of the nested class between its write at 3658 and its end (3737) would leave a sure need at a bell
    with no straight: `c' = ⟨nary := [], sure := [(k, nk), (x, n1)]⟩`.  The clause holds at this pair (it speaks
    of the members of the OUTER class only), and no run makes it: there is no product, the hypothesis `NScc c1 k c'`
    of the leaf says the Nock returned.

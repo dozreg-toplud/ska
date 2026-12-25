@@ -487,7 +487,7 @@ theorem hasParts_fits (ned : Need) (v : Noun) (h : fits ned v = true) :
 /-- **What the proof of a direct call that is not soft takes of the need of the call and of the version of the
 callee that the op calls.**  `md` false: the op is on the registers of the need `bNed` of the call, which is the
 callee's need (`%cal`, `%caf`, `%cam`).  `md` true: the op hands the subject whole to the subject version of
-the callee, and `bNed` is `this` (`%csm` of a memo key that is a cell, Hoon lines 4087 to 4089).  The fields:
+the callee, and `bNed` is `this` (`%csm` of a memo key that is a cell, Hoon lines 4088 to 4090).  The fields:
 the need holds no `%lax`; `sof` of the case `%2` is false of it, which is `+cell-sound` of the sock `ka` of the
 call's info, or `+need-soft` false with neither part hinted; (SURE) of the callee when a noun can lack a part of the need; and
 the oracle answers the op as the code table does on a subject that fits the bell and has the parts. -/
@@ -596,7 +596,7 @@ theorem CallMid.of_kerf {sa s1 : GenSf TM} {M out pro : Nat} {laz : Lazy LS} {th
   nsoft := by rw [KF.o_eq]; exact KF.soft_keys _ (hok.soft_none (Nat.le_refl _))
 
 set_option maxHeartbeats 3200000 in
-/-- **The direct call that is not soft, `mono` `|`** (Hoon lines 4080 to 4192 at `sof` false and no memo key),
+/-- **The direct call that is not soft, `mono` `|`** (Hoon lines 4081 to 4193 at `sof` false and no memo key),
 from the block of the call on: the block of the call op in the state `s1`, then the ending shared by the paths
 of a direct call.  `sa` is the state before `+need-ord-alloc-regs`.  The frame facts are from `s1` with `re-gen`
 set back to that of `sa`.  (RUN) is in this form, for a world and riders old for `sa`: the run of the code is,
@@ -1027,14 +1027,14 @@ theorem GoalN.rew {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th
     fun x hx => NoDef.same (s := s) (s' := RunSpec.rew s M) (hG.once x hx) rfl rfl rfl,
     ⟨fun h => hG.own.th h, fun q hq => hG.own.ent q hq⟩, hG.cel.same rfl⟩
 
-/-- The block of a call that is not a tail call (Hoon lines 4122 to 4139, with no `+soft-new`): `+simple-next`,
+/-- The block of a call that is not a tail call (Hoon lines 4123 to 4140, with no `+soft-new`): `+simple-next`,
 `+kerf`, and the block of the call op `plf pro`, which hops to the block that `+kerf` made.  A name for a part of
 the model `callLS`, so that the call with a memo key and the call without one share their proofs. -/
 def callBlk (plf : Nat → Pole) (goal : CGoalL LS) : CMS TM Nat :=
   liftS (simpleNextL goal) >>= fun nx => kerfS nx >>= fun (out, pro) =>
     liftS (emit ⟨[], [plf pro], Termin.hop (jmp0 out)⟩) >>= fun o => pure o
 
-/-- What follows the block of the call in `callLS` (Hoon lines 4177 to 4192): `+soft-bond` when the block is
+/-- What follows the block of the call in `callLS` (Hoon lines 4178 to 4193): `+soft-bond` when the block is
 soft, the formula part, `+past`, the subject part toward the need of the call, `+copy`. -/
 def callEnd (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (subNed : Need)
     (region : List Nat) (callBlock : Nat) : CMS TM (NextL LS) := do
@@ -1863,7 +1863,7 @@ theorem jumpOpR_cases (b : Bell) (rin : Option Noun) (subV : List Nat) :
 
 set_option maxHeartbeats 3200000 in
 /-- **The direct call that is not soft, toward `%done`, `mono` `|`** (the model `callLS` at no memo key and
-`sof` false; Hoon lines 4138 to 4144): the tail call.  The registers of the need of the call, the block that
+`sof` false; Hoon lines 4139 to 4145): the tail call.  The registers of the need of the call, the block that
 is the jump op alone, then the ending shared by the paths of a direct call.  The oracle's answer to the jump is
 the outcome.  The riders of a run toward `%done` have their parts (`DoneRiders`), so the block is entered
 unless the product of the subject part lacks a part of the callee's need: then `sof` false is (SURE), and the
@@ -2120,7 +2120,7 @@ theorem law_two_direct (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 
 /-! ## 11. The call with a memo key that is an atom
 
-The need of the call is the callee's need (`b-ned`, Hoon lines 4086 to 4090: only a cell key takes the subject
+The need of the call is the callee's need (`b-ned`, Hoon lines 4087 to 4091: only a cell key takes the subject
 whole), the op is `%cam` on the registers of that need, and the call is never a tail call: toward `%done` the
 block of the call hops to the block of `+simple-next`, which returns.  The run does with `%cam` what it does
 with `%cal`: the memo cache is the oracle's. -/
@@ -2189,7 +2189,7 @@ theorem two_camS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
       (fun _ => Or.inr (Or.inr ⟨_, rfl⟩)) hcb h hps hok hG hst
 
 /-- **The law of the direct call `[%2 p q ~ b ~ k]` with a memo key `k` that is an atom, `mono` `|`, when the
-call is not soft** (`sof` of Hoon line 4105 is false), whatever soft calls are open, in every class of needs
+call is not soft** (`sof` of Hoon line 4106 is false), whatever soft calls are open, in every class of needs
 given entry by entry: from the laws of `p` and `q`, `CodeOK` and `EnvOK`.  Toward a goal with a need the call
 is dropped when the callee is pure and the need asks nothing (`two_dropS`); otherwise it is made by `%cam`,
 toward every goal.  What the memo cache does is the oracle's business: the run does with `%cam` what it does
@@ -2220,7 +2220,7 @@ theorem law_two_cam (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 
 /-! ## 12. The call with a memo key that is a cell: persistent memoization
 
-The need of the call is `this` (`b-ned`, Hoon lines 4087 to 4089: "persistent memoization: always %csm"): one
+The need of the call is `this` (`b-ned`, Hoon lines 4088 to 4090: "persistent memoization: always %csm"): one
 register holds the subject whole, the op is `%csm` on it, and it calls the SUBJECT VERSION of the callee.  What
 that version answers is the clause (ORACLE-S) of the oracle (the field `subj`).  No noun lacks a part of `this`, so (SURE) is not
 used, and the callee's need in `env` is not read at all. -/
@@ -2303,7 +2303,7 @@ theorem two_csmS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
       (fun _ => ⟨r, rfl, Or.inr (Or.inr ⟨_, rfl⟩)⟩) hcb h hps hok hG hst
 
 /-- **The law of the direct call `[%2 p q ~ b ~ k]` with a memo key `k` that is a cell, `mono` `|`, when the
-call is not soft** (`sof` of Hoon line 4105 is false of the need `this`), whatever soft calls are open, in every
+call is not soft** (`sof` of Hoon line 4106 is false of the need `this`), whatever soft calls are open, in every
 class of needs given entry by entry: from the laws of `p` and `q`, `CodeOK` and `EnvOK`.  The callee's need in
 `env` is not read: the call hands the subject whole to the subject version of the callee, by `%csm`.  Dropped
 as any other call when the callee is pure and the product is not used. -/

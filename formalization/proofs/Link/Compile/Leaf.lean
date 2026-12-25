@@ -147,7 +147,7 @@ theorem leaf_keeps {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bel
         exact keep ha
       · exact Or.inl (by rw [hs'.1 a]; exact h)
 
-/-- **The arm's theorem of the leaf**: a read of the need of `k` (`need.u.s` of `+callee-compiled`, Hoon 4678)
+/-- **The arm's theorem of the leaf**: a read of the need of `k` (`need.u.s` of `+callee-compiled`, Hoon 4679)
 where the cache grew from `c` to `c'` by the one compile on demand of `k`: the model's side holds at the reader
 `needN` of a cache. -/
 theorem leaf_arm {κ σ : Type} {f : κ → Drv.Cache} {T : Drv.Tab} {S : Bell → List Bell × List Bell}

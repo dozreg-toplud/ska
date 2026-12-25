@@ -13,19 +13,19 @@ the driver's state, and a model of the driver that runs the linked models of one
 
 **There was no model of the driver on the tree that builds.**  `proofs/Model/Ska` has the compile of ONE member
 (`Member.lean`, `MemberSweep.lean`, checked on records whose environment is the dump's views); the files
-`SccLoopSoft*.lean` there are the soft calls of `+run`, not the SCC loop.  The loop of `+compile-scc-in` (Hoon 3546 to
-3848 of `desk/lib/nock-compilation.hoon`) is modelled HERE, read against the Hoon.
+`SccLoopSoft*.lean` there are the soft calls of `+run`, not the SCC loop.  The loop of `+compile-scc-in` (Hoon 3547 to
+3849 of `desk/lib/nock-compilation.hoon`) is modelled HERE, read against the Hoon.
 
 What is modelled, with the Hoon lines:
 
-* `needOf`: `+callee-need` (4660 to 4671) with `+callee-compiled` (4675 to 4683) on a cache that has the callee:
+* `needOf`: `+callee-need` (4661 to 4672) with `+callee-compiled` (4676 to 4684) on a cache that has the callee:
   the need of a hot jet; of a member of the SCC, its straight in `map-local`, else `top`, else `[%none ~]`; of a
   bell outside, its straight in `nary.cache`.
-* `sureOf`: `b-sur` (4101 to 4103): `[%none ~]` at a hot jet, else `+callee-sure` (4655, `sure.cache`).
-* `envOf`: the `CallEnv` of `+run` in `comp scc long-ska jets-hot map-local top b` (3591, 3515).
-* `sweepMember`, `doneMember`: `member` (3579 to 3724) at `%may` / `%must` and at `%done`.
-* `final` (3732 to 3741), the `%may` sweep (3801 to 3807), `sweepOne` / `sweepLoop` (3808 to 3848),
-  `compileScc` (3554 to 3572, 3741, 3841), `compileUnary` (3501 to 3531).
+* `sureOf`: `b-sur` (4102 to 4104): `[%none ~]` at a hot jet, else `+callee-sure` (4656, `sure.cache`).
+* `envOf`: the `CallEnv` of `+run` in `comp scc long-ska jets-hot map-local top b` (3592, 3516).
+* `sweepMember`, `doneMember`: `member` (3580 to 3725) at `%may` / `%must` and at `%done`.
+* `final` (3733 to 3742), the `%may` sweep (3802 to 3808), `sweepOne` / `sweepLoop` (3809 to 3849),
+  `compileScc` (3555 to 3573, 3742, 3842), `compileUnary` (3502 to 3532).
 
 What is NOT modelled (each is a distance to the real driver, none is hidden in a hypothesis):
 
@@ -33,14 +33,14 @@ What is NOT modelled (each is a distance to the real driver, none is hidden in a
   `Tab.inl` here (the entry of `inl.cache`); `+compile-unary` compiles the nomm of the code table,
   `Tab.code`.  The per-function laws are about the nomm of the code table: they apply to the bells where the
   two are the same nomm.
-* (ORDER) the Hoon compiles the SCC of a callee outside the SCC ON DEMAND, inside `+run` of the caller (4679 to
-  4683).  The model takes the SCCs in a list, callees first; a callee that is not in the cache yet has no need
+* (ORDER) the Hoon compiles the SCC of a callee outside the SCC ON DEMAND, inside `+run` of the caller (4680 to
+  4684).  The model takes the SCCs in a list, callees first; a callee that is not in the cache yet has no need
   (`none`) and the model's compile does not return.
-* The order of the members (`~(tap in scc)`, the DFS postorder, 3761 to 3782) is a parameter (`scc`, `order`).
+* The order of the members (`~(tap in scc)`, the DFS postorder, 3762 to 3783) is a parameter (`scc`, `order`).
   The laws below hold for every order.
-* `shape-check` is not defined in the Hoon (2902), so its two asserts are not there.
+* `shape-check` is not defined in the Hoon (2903), so its two asserts are not there.
 
-**`sofTestS`**: the test `sof` (4105 to 4111) with a crash of `+need-soft` or of `+hinted` read as `&` (the
+**`sofTestS`**: the test `sof` (4106 to 4112) with a crash of `+need-soft` or of `+hinted` read as `&` (the
 call is soft).  Were it read as `|`, the field `EnvOK.sof` would fail where one of them crashes. -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -77,7 +77,7 @@ structure Cache where
   nary : Tbl (Straight TM)
   sure : Tbl NeedOrd
 
-/-- **`+callee-need`** (Hoon 4660). -/
+/-- **`+callee-need`** (Hoon 4661). -/
 def needOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache) (b : Bell) : Option NeedOrd :=
   match T.hot b with
   | some nd => some nd
@@ -85,11 +85,11 @@ def needOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache) (b : B
     if b ∈ scc then some ((get ml b).getD ((get top b).getD NeedOrd.none))
     else (get c.nary b).map (·.need)
 
-/-- **`b-sur`** (Hoon 4102): `[%none ~]` at a hot jet, else `+callee-sure`. -/
+/-- **`b-sur`** (Hoon 4103): `[%none ~]` at a hot jet, else `+callee-sure`. -/
 def sureOf (T : Tab) (c : Cache) (b : Bell) : NeedOrd :=
   if (T.hot b).isSome then NeedOrd.none else (get c.sure b).getD NeedOrd.none
 
-/-- **`sof`** (Hoon 4105 to 4111), a crash of `+need-soft` or of `+hinted` read as `&`. -/
+/-- **`sof`** (Hoon 4106 to 4112), a crash of `+need-soft` or of `+hinted` read as `&`. -/
 def sofTestS (cod : Bell → Option Bool) (sure : Bell → NeedOrd) :
     Sock → Nomm → Nomm → Bell → NeedOrd → Bool :=
   fun a p q c nd => !(cellSound a nd) && (orB (needSoft nd (sure c) c.less) (orB (hinted cod p) (hinted cod q))).getD true
@@ -147,7 +147,7 @@ def sweepMember (T : Tab) (scc : List Bell) (must keep : Bool) (top : Tbl NeedOr
       ((get top b).getD NeedOrd.none)).map fun o =>
       (o, put ml b o.need, { c with sure := put c.sure b o.sur })
 
-/-- **`member` at `%done`** (`top` is empty in the final pass, Hoon 3740). -/
+/-- **`member` at `%done`** (`top` is empty in the final pass, Hoon 3741). -/
 def doneMember (T : Tab) (scc : List Bell) (keep : Bool) (b : Bell) (ml : Tbl NeedOrd) (c : Cache) :
     Option (MemOut TM × Tbl NeedOrd × Cache) :=
   (T.inl b).bind fun nm =>
@@ -162,7 +162,7 @@ def finalOne (T : Tab) (scc : List Bell) (keep : Bool) (x : FinSt) (b : Bell) : 
   (doneMember T scc keep b x.1 x.2.2.1).map fun (o, ml', c') =>
     (ml', put x.2.1 b o.str, c', ⟨scc, x.1, [], x.2.2.1, b, Kind.done, keep⟩ :: x.2.2.2)
 
-/-- **`final`** (Hoon 3733): every member compiled for real; the straights go into `nary.cache`. -/
+/-- **`final`** (Hoon 3734): every member compiled for real; the straights go into `nary.cache`. -/
 def final (T : Tab) (scc : List Bell) (keep : Bool) (ml : Tbl NeedOrd) (c : Cache) (log : List Ev) :
     Option (Tbl (Straight TM) × Cache × List Ev) :=
   (scc.foldlM (finalOne T scc keep) (ml, [], c, log)).map fun (_, fin, c', log') =>
@@ -171,12 +171,12 @@ def final (T : Tab) (scc : List Bell) (keep : Bool) (ml : Tbl NeedOrd) (c : Cach
 /-- The state of a sweep: `map-local`, the cache, the compiles run. -/
 abbrev SwSt := Tbl NeedOrd × Cache × List Ev
 
-/-- One member of the `%may` sweep (Hoon 3802 to 3806). -/
+/-- One member of the `%may` sweep (Hoon 3803 to 3807). -/
 def mayOne (T : Tab) (scc : List Bell) (x : SwSt) (b : Bell) : Option SwSt :=
   (sweepMember T scc false false [] b x.1 x.2.1).map fun (_, ml', c') =>
     (ml', c', ⟨scc, x.1, [], x.2.1, b, Kind.may, false⟩ :: x.2.2)
 
-/-- `.st` of the sweep loop (Hoon 3809). -/
+/-- `.st` of the sweep loop (Hoon 3810). -/
 structure Tick where
   any : Bool
   tick : Nat
@@ -184,10 +184,10 @@ structure Tick where
   ran : Tbl Nat
   chg : Tbl Nat
 
-/-- The callees of a member in the SCC (`kids`, Hoon 3566). -/
+/-- The callees of a member in the SCC (`kids`, Hoon 3567). -/
 def kids (T : Tab) (scc : List Bell) (b : Bell) : List Bell := (T.calls b).filter fun k => decide (k ∈ scc)
 
-/-- One member of a `%must` sweep (Hoon 3816 to 3840). -/
+/-- One member of a `%must` sweep (Hoon 3817 to 3841). -/
 def sweepOne (T : Tab) (scc : List Bell) (top : Tbl NeedOrd) (x : Tick × SwSt) (b : Bell) : Option (Tick × SwSt) :=
   let st := x.1
   let dirty : Bool := match get st.ran b with
@@ -205,7 +205,7 @@ def sweepOne (T : Tab) (scc : List Bell) (top : Tbl NeedOrd) (x : Tick × SwSt) 
     (⟨true, t, if nee then t else st.ned, put st.ran b t, if o.chg then put st.chg b t else st.chg⟩,
       ml', c', ⟨scc, x.2.1, top, x.2.2.1, b, Kind.must, !free⟩ :: x.2.2.2)
 
-/-- **The sweep loop** (Hoon 3812 to 3849), `k` sweeps at most; it hands the state of the sweep that found
+/-- **The sweep loop** (Hoon 3813 to 3850), `k` sweeps at most; it hands the state of the sweep that found
 nothing to do to the final pass. -/
 def sweepLoop (T : Tab) (scc order : List Bell) (top : Tbl NeedOrd) : Nat → Tick → SwSt → Option SwSt
   | 0, _, _ => Option.none
@@ -213,13 +213,13 @@ def sweepLoop (T : Tab) (scc order : List Bell) (top : Tbl NeedOrd) : Nat → Ti
     (order.foldlM (sweepOne T scc top) (st, x)).bind fun r =>
       if !r.1.any then some x else sweepLoop T scc order top k { r.1 with any := false } r.2
 
-/-- `done` of `+compile-scc-in` (Hoon 3573): a function alone in its SCC that does not call itself. -/
+/-- `done` of `+compile-scc-in` (Hoon 3574): a function alone in its SCC that does not call itself. -/
 def alone (T : Tab) (scc : List Bell) : Bool :=
   match scc with
   | [b] => !((kids T scc b).contains b)
   | _ => false
 
-/-- **`+compile-scc-in`** (Hoon 3547): `scc` in the order of `~(tap in scc)`, `order` the DFS postorder,
+/-- **`+compile-scc-in`** (Hoon 3548): `scc` in the order of `~(tap in scc)`, `order` the DFS postorder,
 `fuel` sweeps at most. -/
 def compileScc (T : Tab) (fuel : Nat) (scc order : List Bell) (c : Cache) (log : List Ev) :
     Option (Tbl (Straight TM) × Cache × List Ev) :=
@@ -237,7 +237,7 @@ def compileAll (T : Tab) (fuel : Nat) : List (List Bell × List Bell) → Cache 
   | (scc, order) :: l, c, log =>
     (compileScc T fuel scc order c log).bind fun r => compileAll T fuel l r.2.1 r.2.2
 
-/-- **`+compile-unary`** (Hoon 3502): the SCC by arguments first, then the code by subject of `func` against the
+/-- **`+compile-unary`** (Hoon 3503): the SCC by arguments first, then the code by subject of `func` against the
 straights of its SCC. -/
 def compileUnary (T : Tab) (fuel : Nat) (scc order : List Bell) (func : Bell) (c : Cache) (log : List Ev) :
     Option (Straight TM × Cache × List Ev) :=

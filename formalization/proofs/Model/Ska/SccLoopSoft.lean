@@ -70,7 +70,7 @@ def softBond (nex : NextL S) (region : List Nat) : CMS Map (NextL S) := do
   let e ← liftS (liftO (entNe ⟨n, [], nex.laz.sure⟩))
   pure ⟨⟨Sure.bunt, [e]⟩, jmp0 h⟩
 
-/-- **The case `%6` for a goal `%next` with no lazy entry** (Hoon lines 4294 to 4335), in `CMS`:
+/-- **The case `%6` for a goal `%next` with no lazy entry** (Hoon lines 4295 to 4336), in `CMS`:
 `sixNextSimpleC` with runs that read the soft maps, and `+copy` reading `sofp.gen`. -/
 def sixNextSimpleCS [HoonMapKeys Map] (rp rq rr : CGoalL S → List Nat → CMS Map (NextL S))
     (laz : Lazy S) (th : Jmp) (region : List Nat) : CMS Map (NextL S) := do
@@ -87,7 +87,7 @@ def sixNextSimpleCS [HoonMapKeys Map] (rp rq rr : CGoalL S → List Nat → CMS 
   let nexCond ← rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
   copyLS nexCond lazy
 
-/-- **The case `%6` for a goal `%next`** (Hoon lines 4287 to 4293), reading `sofp.gen`: `+lerf`, and where it
+/-- **The case `%6` for a goal `%next`** (Hoon lines 4288 to 4294), reading `sofp.gen`: `+lerf`, and where it
 answers `~` (the entry of a soft call is not met by moves alone) `+kerf`.  As in `sixNextLC` the call of the
 case on the new goal, which has no entry, is the call of `sixNextSimpleCS`. -/
 def sixNextLCS [HoonMapKeys Map] (rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)) (q r : Nomm)
@@ -101,8 +101,8 @@ def sixNextLCS [HoonMapKeys Map] (rp rq rr : CGoalL S → List Nat → CMS Map (
         sixNextSimpleCS rp rq rr (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region
   else sixNextSimpleCS rp rq rr laz th region
 
-/-- **The block of a memo-keyed call, reading `soft.gen`**: lines 4149, 4150 and 4152
-of the Hoon, taken under EVERY goal by a call with a key (line 4138, "Memoized calls are never
+/-- **The block of a memo-keyed call, reading `soft.gen`**: lines 4150, 4151 and 4153
+of the Hoon, taken under EVERY goal by a call with a key (line 4139, "Memoized calls are never
 TCO'd": `?:  &(?=(~ key) ?=(%done -.goal))` is false at a key),
 
     =^  nex  gen  simple-next
@@ -113,7 +113,7 @@ TCO'd": `?:  &(?=(~ key) ?=(%done -.goal))` is false at a key),
 and that `+kerf` is `+kern`, which reads `soft.gen` (a lazy fork of the goal at a soft block gets
 `+soft-ask`): the step is `kerfS`, as at the call with no key.  It is `callBlockL b (some k)` of
 `proofs/Model/Ska/CompCall.lean` with `kerfS` for `kerf`.  Since the keyed fix the call has `sof`
-as any other: `+soft-new` with the key (line 4154). -/
+as any other: `+soft-new` with the key (line 4155). -/
 def keyBlockS (env : CallEnv) (sof : Bool) (b : Bell) (k : Noun) (subNed : Need) (goal : CGoalL S) :
     CMS Map Nat := do
   let nex ← liftS (simpleNextL goal)
@@ -126,7 +126,7 @@ def keyBlockS (env : CallEnv) (sof : Bool) (b : Bell) (k : Noun) (subNed : Need)
 `+soft-new` at the block of the call, then `+soft-bond` when the block is soft.  A memo-keyed call has no `sof` and is
 never a tail call: its block is `keyBlockS` under every goal (`liftS (callBlockL b (some k) ..)`, the PLAIN `kerf`,
 would be wrong when the goal's lazy need holds a fork at a soft block).  The ring `env.ring b` of the callee is a
-parameter of the direct call with no key (lines 4037, 4071 to 4092): the call block holds `jumpOpR` / `callOpR` of it
+parameter of the direct call with no key (lines 4038, 4072 to 4093): the call block holds `jumpOpR` / `callOpR` of it
 (`%jmf` / `%caf` with a ring, `%jmp` / `%cal` without), and the entry of `+soft-new` holds it as `rin`. -/
 def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
     (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat) :

@@ -5,7 +5,7 @@ import proofs.Link.Hoon.TreapMap
 /-!
 # The molds `straight`, `straight-out`
 
-    +$  straight      [need=need-ordered n-args=@ud blocks=(map @uwoo blob)]       (Hoon line 3045)
+    +$  straight      [need=need-ordered n-args=@ud blocks=(map @uwoo blob)]       (Hoon line 3046)
     +$  straight-out  [need=need-ordered n-args=@ud blocks=(map @uwoo blob-out)]  
 
 The model has ONE type for both (`proofs/Sound/Interpreter/Types.lean`): the structure `Straight Map` with the encoder

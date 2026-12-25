@@ -771,7 +771,7 @@ def BellOK (env : ShapeEnv) (b : Bell) : Prop :=
 /-- What `+run-shape` asks of the tables for the bell of a `%mean`: that `+mean-konst` returns on it (`+mean-konst`
 takes the bell alone and runs `+eval-finalized` on it; the clause was "its flag `pure`", and the field `k` of the nomm
 is not read), a sock that is not `%void`, and its need (normal) ONLY when `+mean-konst` gives nothing (no constant, or
-the bell is not pure): with a constant the Hoon takes `[%none ~]` and does not call `+callee-need` (line 4633), and
+the bell is not pure): with a constant the Hoon takes `[%none ~]` and does not call `+callee-need` (line 4634), and
 such a bell may never be compiled. -/
 def MeanOK (env : ShapeEnv) (b : Bell) (_k : Option Noun) : Prop :=
   (∃ kon, meanKonstS env b = some kon) ∧ (meanKonstS env b = some false → ∃ n, env.need b = some n ∧ NormO n) ∧

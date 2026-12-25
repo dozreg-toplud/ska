@@ -186,8 +186,7 @@ theorem folStep_G (env : Env R) (hG : SubC G) (hS : SafC G) (hL : LocalStable In
     simp only [folStep, hsh] at h
     split at h
     · rename_i hp
-      have hq : G (C a b) := (formG_loc hf).2.1 p a b (by simp [shape]) hp
-      exact hgo _ _ _ _ _ _ _ _ _ hi (formG_two_quote hq hf.2.2.2.2) hs h
+      exact hgo _ _ _ _ _ _ _ _ _ hi (formG_bare hf hp) hs h
     · simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨⟨q1, g1⟩, h1, rfl, rfl⟩ := h
       obtain ⟨i1, p1⟩ := hgo _ _ _ _ _ _ _ _ _ hi hf.2.2.2.2 hs h1

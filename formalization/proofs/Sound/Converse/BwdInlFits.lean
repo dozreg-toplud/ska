@@ -296,11 +296,11 @@ theorem inlWalk_annotS (hgo : GoOKS lib T.code go) {P f nm} (h : AnnotS lib T.co
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
     exact AnnotS.n12 (i1 ha) (i2 hd)
-  | bare =>
+  | bare hb =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, rfl, rfl⟩ := e
-    exact AnnotS.bare
+    exact AnnotS.bare hb
   | memo hh _ hfs i => intro nm' e; exact AnnotS.memo hh (i e) hfs
   | crash hc hfs => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact AnnotS.crash hc hfs
   | fold hf hfs => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact AnnotS.fold hf hfs
@@ -316,11 +316,11 @@ theorem inlWalk_annotS (hgo : GoOKS lib T.code go) {P f nm} (h : AnnotS lib T.co
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, hd, rfl⟩ := e
     exact AnnotS.n8l hb (i hd)
-  | bareLit hd =>
+  | bareLit hb hd =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, rfl, rfl⟩ := e
-    exact AnnotS.bareLit hd
+    exact AnnotS.bareLit hb hd
 
 end walk
 

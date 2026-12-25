@@ -14,8 +14,8 @@ the list of the members done:
 * **`armGrowK_foldlM_ix`**: the fold over `full`, the invariant `I pre x c` at the split `full = pre ++ rest`;
   a step at `full = p ++ b :: q` takes `I p` to `I (p ++ [b])`; the fold ends in `I full`.
 * **`armGrowK_final_ix`**: the final pass with `IF pre`.
-* **`armGrowK_alone`**: the compile of a class alone (`Drv.alone`, Hoon 3572: one member that does not call
-  itself), which is the final pass at `keep` `|` from the empty tables (Hoon 3741).
+* **`armGrowK_alone`**: the compile of a class alone (`Drv.alone`, Hoon 3573: one member that does not call
+  itself), which is the final pass at `keep` `|` from the empty tables (Hoon 3742).
 
 Everything here is about functions and options, as in `GrowK.lean`: no Nock.
 -/
@@ -76,8 +76,8 @@ theorem armGrowK_final_ix (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈ scc
     (y.2.1, y.2.2) = (y'.2.1, y'.2.2)) (fun c' _ hc' => ⟨y, hc', rfl⟩)
   exact (ArmGrowK.pre (g := x) (fun x : ESw => ((x.1, [], x.2) : EFin)) h2).congr (fun e => rfl)
 
-/-- **The compile of a class alone** (Hoon 3572, 3741): the final pass at `keep` `|` from the empty tables.  `IF`
-is the Nock's side in the roll of `final`, `IEnd` at the end; `g7` is the Nock behind the roll (Hoon 3735, 3736). -/
+/-- **The compile of a class alone** (Hoon 3573, 3742): the final pass at `keep` `|` from the empty tables.  `IF`
+is the Nock's side in the roll of `final`, `IEnd` at the end; `g7` is the Nock behind the roll (Hoon 3736, 3737). -/
 theorem armGrowK_alone (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈ scc, b ∈ X) (V : Drv.Cache) (fuel : Nat)
     (ha : Drv.alone T scc = true) (IF : List Bell → EFin → κ → Prop)
     (IEnd : Drv.Tbl (Straight TM) × Drv.Tbl NeedOrd → κ → Prop)

@@ -30,20 +30,20 @@ open Formalization.SkaModel.RunSpec.Drv (sofTestS)
 
 /-- **A test of the Nock on a flag, both of whose branches are the same value, is that value** (the matcher is that
 of `nommG`'s case `%6`).  The drop test of the direct call reads the callee's pure flag first
-(`?: &(callee-pure ?=(%next -.goal) ..)`, Hoon 4070): at the goals `%done` and `%pick` both branches are `|`, and
+(`?: &(callee-pure ?=(%next -.goal) ..)`, Hoon 4071): at the goals `%done` and `%pick` both branches are `|`, and
 without this lemma (in `extra`) the loop splits the flag and walks the rest of the call twice. -/
 theorem six_flag_same (c : Prop) [Decidable c] (x : Option Tone) (z : Noun → Option Tone) :
     nommG.match_1 (fun _ => Option Tone) (if c then A 0 else A 1) (fun _ => x) (fun _ => x) z = x := by
   split <;> rfl
 
 /-- **`+cell-sound` at the need `this` says yes at every sock** (a need that is not a pair wants no part).  At a
-CELL key the callee's need is `this` (Hoon 4089), so the Nock's test `sof` stops at its first test with `|`, as the
+CELL key the callee's need is `this` (Hoon 4090), so the Nock's test `sof` stops at its first test with `|`, as the
 model's `sof` does (`RunLaws.sofThis`). -/
 theorem cellSound_this (m : Sock) : cellSound m NeedOrd.this = true := by
   cases m <;> rfl
 
 /-- **`+need-ord-alloc-regs` at `this` is one fresh register**: at a cell key `sub-v` is that one register, and
-`%csm` takes its head (`-.sub-v`, Hoon 4120).  A loop step of the case scripts puts it in for the need the model
+`%csm` takes its head (`-.sub-v`, Hoon 4121).  A loop step of the case scripts puts it in for the need the model
 returned (`have hw := alloc_this (by assumption); subst hw`). -/
 theorem alloc_this {Map : Type → Type} [HoonMap Map] {g g' : Gen Map} {w : Need}
     (h : needOrdAllocRegs NeedOrd.this g = some (w, g')) : w = Need.this g.re := by

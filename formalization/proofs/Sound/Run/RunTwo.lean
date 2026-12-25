@@ -3,7 +3,7 @@ import proofs.Sound.Run.RunNok
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # (RUN) at the indirect call `[%2 p q ~]` (Hoon lines 4048 to 4065)
+/-! # (RUN) at the indirect call `[%2 p q ~]` (Hoon lines 4049 to 4066)
 
 ```
 ?~  info.n
@@ -59,8 +59,8 @@ theorem annot_two {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} {
       (∃ b, Annot libT code P b p) ∧ (∃ c, Annot libT code P c q) := by
   induction h with
   | indirect hb hc => intro e; cases e; exact ⟨⟨_, hb⟩, ⟨_, hc⟩⟩
-  | bare => intro e; cases e; exact ⟨⟨_, Annot.n0⟩, ⟨_, Annot.n1⟩⟩
-  | bareLit _ => intro e; cases e; exact ⟨⟨_, Annot.n1⟩, ⟨_, Annot.n1⟩⟩
+  | bare _ => intro e; cases e; exact ⟨⟨_, Annot.n0⟩, ⟨_, Annot.n1⟩⟩
+  | bareLit _ _ => intro e; cases e; exact ⟨⟨_, Annot.n1⟩, ⟨_, Annot.n1⟩⟩
   | memo _ _ _hfs ih => exact ih
   | six0 _ _ _hfs ih => exact ih
   | six1 _ _ _hfs ih => exact ih
@@ -243,7 +243,7 @@ theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1
 /-! ## 4. The case after `+kerf` -/
 
 set_option maxHeartbeats 3200000 in
-/-- **The indirect call toward the one register that `+kerf` hands back** (Hoon lines 4051 to 4058), from the
+/-- **The indirect call toward the one register that `+kerf` hands back** (Hoon lines 4052 to 4059), from the
 state `s1` after `+kerf` with the block `out` and the register `pro`: the two registers and the block of the
 call, `q` toward the register of the formula, `+past`, `p` toward the register of the subject, `+copy`.  From
 the laws of `p` and `q`, in one class of needs given entry by entry and under one premise on the soft calls. -/

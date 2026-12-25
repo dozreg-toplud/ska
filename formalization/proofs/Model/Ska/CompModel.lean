@@ -63,7 +63,7 @@ def setRun (f : Nat → Nat) (s : S) : S :=
 /-- The singleton `[x ~ ~]`. -/
 def setOne (x : Nat) : S := HoonSet.put HoonSet.empty x
 
-/-- `$need` (Hoon line 2927).  `lax g r h t`: the noun comes either whole, in `r`, or in its parts, in the
+/-- `$need` (Hoon line 2928).  `lax g r h t`: the noun comes either whole, in `r`, or in its parts, in the
 registers of `h` and `t`, and the flag `g` tells which (0 whole, 1 parts). -/
 inductive Need where
   | pair (p q : Need)
@@ -414,7 +414,7 @@ decreasing_by
 
 /-- `+sure-require-look`: the need with a register for each looked-at axis the need does not
 reach, and the ops for the `%lax` needs that a look goes into.  The fold is `%+  roll  (looks lok.sur)` (line
-7621): a look under another look is taken first, so the upper look finds a cell and leaves it. -/
+7622): a look under another look is taken first, so the upper look finds a cell and leaves it. -/
 def sureRequireLook (sur : Sure S) : CM Map (Need × List Pole) :=
   (looks sur.lok).foldl (fun acc axe => do
     let (ned, lop) ← acc

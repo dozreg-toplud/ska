@@ -65,7 +65,7 @@ inductive AnnotWith (R : (Noun → Prop) → Noun → Nomm → Prop) (lib : Lib)
       AnnotWith R lib code P (n3 (A 11) (C (A Tag.mean) h) f) (Nomm.mean p b q f k)
   | n12 {P b c p q} : AnnotWith R lib code P b p → AnnotWith R lib code P c q →
       AnnotWith R lib code P (n3 (A 12) b c) (Nomm.n12 p q)
-  | bare {P f} : AnnotWith R lib code P (n3 (A 11) (A Tag.bare) f) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) none)
+  | bare {P f} : isBare f = true → AnnotWith R lib code P f (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) none)
   | memo {P h f nm} : (∀ x gul, P x → ∃ c, Mink lib gul [] x h (Tone.zero c)) →
       AnnotWith R lib code P (n3 (A 2) (slot 1) (quote f)) nm →
       FuelSame lib P h →
@@ -85,8 +85,8 @@ inductive AnnotWith (R : (Noun → Prop) → Noun → Nomm → Prop) (lib : Lib)
   | n8l {P b c y d q} : (∀ x gul, P x → Mink lib gul [] x b (Tone.zero y) ∧ x = d) →
       AnnotWith R lib code (Img8 lib P b) c q →
       AnnotWith R lib code P (n3 (A 8) b c) (Nomm.n7 (Nomm.n1 (C y d)) q)
-  | bareLit {P f d} : (∀ x, P x → x = d) →
-      AnnotWith R lib code P (n3 (A 11) (A Tag.bare) f) (Nomm.n2 (Nomm.n1 d) (Nomm.n1 f) none)
+  | bareLit {P f d} : isBare f = true → (∀ x, P x → x = d) →
+      AnnotWith R lib code P f (Nomm.n2 (Nomm.n1 d) (Nomm.n1 f) none)
 
 
 theorem AnnotWith.toAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib : Lib} {code : Bell → Option Nomm} {P f nm}
@@ -111,7 +111,7 @@ theorem AnnotWith.toAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib 
   | n11c _ _ i1 i2 => exact Annot.n11c i1 i2
   | mean _ _ hb hl hc hfc i1 i2 => exact Annot.mean i1 i2 hb hl hc hfc
   | n12 _ _ i1 i2 => exact Annot.n12 i1 i2
-  | bare => exact Annot.bare
+  | bare hb => exact Annot.bare hb
   | memo hh _ hfs i => exact Annot.memo hh i hfs
   | crash hc hfs => exact Annot.crash hc hfs
   | fold hf hfs => exact Annot.fold hf hfs
@@ -119,7 +119,7 @@ theorem AnnotWith.toAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib 
   | six1 hb _ hfs i => exact Annot.six1 hb i hfs
   | n8g _ _ _ i1 i2 i3 => exact Annot.n8g i1 i2 i3
   | n8l hb _ i => exact Annot.n8l hb i
-  | bareLit hd => exact Annot.bareLit hd
+  | bareLit hb hd => exact Annot.bareLit hb hd
 
 
 theorem AnnotWith.ofAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib : Lib} {code : Bell → Option Nomm} {P f nm}
@@ -144,7 +144,7 @@ theorem AnnotWith.ofAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib 
   | n11c _ _ i1 i2 => exact AnnotWith.n11c i1 i2
   | mean _ _ hb hl hc hfc i1 i2 => exact AnnotWith.mean i1 i2 hb hl hc hfc
   | n12 _ _ i1 i2 => exact AnnotWith.n12 i1 i2
-  | bare => exact AnnotWith.bare
+  | bare hb => exact AnnotWith.bare hb
   | memo hh _ hfs i => exact AnnotWith.memo hh i hfs
   | crash hc hfs => exact AnnotWith.crash hc hfs
   | fold hf hfs => exact AnnotWith.fold hf hfs
@@ -152,7 +152,7 @@ theorem AnnotWith.ofAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib 
   | six1 hb _ hfs i => exact AnnotWith.six1 hb i hfs
   | n8g _ _ _ i1 i2 i3 => exact AnnotWith.n8g i1 i2 i3
   | n8l hb _ i => exact AnnotWith.n8l hb i
-  | bareLit hd => exact AnnotWith.bareLit hd
+  | bareLit hb hd => exact AnnotWith.bareLit hb hd
 
 
 /-- **The one weakening law**: fewer subjects, a table with more bells, and another premise at a direct call. -/
@@ -192,7 +192,7 @@ theorem AnnotWith.map {R R' : (Noun → Prop) → Noun → Nomm → Prop} {lib :
     exact AnnotWith.mean (ih1 hQ) (ih2 hQ) (hcc _ _ hb) (fun x gul y hx => hl x gul y (hQ x hx))
       (fun x gul y hx => hc x gul y (hQ x hx)) hfc
   | n12 _ _ ih1 ih2 => intro Q hQ; exact AnnotWith.n12 (ih1 hQ) (ih2 hQ)
-  | bare => intro Q _; exact AnnotWith.bare
+  | bare hb => intro Q _; exact AnnotWith.bare hb
   | memo hh _ hfs ih =>
     intro Q hQ
     exact AnnotWith.memo (fun x gul hx => hh x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
@@ -202,7 +202,7 @@ theorem AnnotWith.map {R R' : (Noun → Prop) → Noun → Nomm → Prop} {lib :
   | six1 hb _ hfs ih => intro Q hQ; exact AnnotWith.six1 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
   | n8g _ _ _ ih1 ih2 ih3 => intro Q hQ; exact AnnotWith.n8g (ih1 hQ) (ih2 hQ) (ih3 (Img8_mono hQ))
   | n8l hb _ ih => intro Q hQ; exact AnnotWith.n8l (fun x gul hx => hb x gul (hQ x hx)) (ih (Img8_mono hQ))
-  | bareLit hd => intro Q hQ; exact AnnotWith.bareLit (fun x hx => hd x (hQ x hx))
+  | bareLit hb hd => intro Q hQ; exact AnnotWith.bareLit hb (fun x hx => hd x (hQ x hx))
 
 end SkaModel
 end Formalization

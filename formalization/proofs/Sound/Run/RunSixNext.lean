@@ -587,7 +587,7 @@ theorem StOK_grow {s s' : GenSf TM} (h : StOK s) (hd : s'.g.drop = false) (hbo :
       · rw [hn] at h1; cases h1
       · omega
 
-/-- What `+fork-sure` leaves (lines 4298 to 4301): the state `sF` after it, from `s0`, for the goal
+/-- What `+fork-sure` leaves (lines 4299 to 4302): the state `sF` after it, from `s0`, for the goal
 `[%next laz th]`.  Three new blocks: the copies at `o0` and `o1`, which hop with their registers to the join, and
 the join, whose parameters are the registers of the sure part of `laz` and which hops to `th`.  The copies have
 the shape of the need, on new registers, none twice.  Nothing else changes. -/
@@ -1046,7 +1046,7 @@ theorem forked_of {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {n0 n1 : Need} (
     show some (renBlob (unproxy sF.g.cond) _) = _
     rw [renBlob_joinB _ _ _ hun]
 
-/-- The steps before the branches (lines 4298 to 4309): the labels `o-0` and `o-1`, `+fork-sure`, the id of the
+/-- The steps before the branches (lines 4299 to 4310): the labels `o-0` and `o-1`, `+fork-sure`, the id of the
 region of the branches. -/
 def ForkSteps (sur : Sure LS) (t : Nat) (s0 sF : GenSf TM) (o0 o1 : Nat) (sur0 sur1 : Sure LS) (rid : Nat) :
     Prop :=

@@ -12,7 +12,7 @@ import proofs.Link.State.Inj
 trap over `old-body` is `deadBodyT` of `proofs/Link/Restated/DeadSet.lean` as it stands.  The trap over `rev-topo` is
 `deadWalkC` here: the walk of the restated function `removeDeadCodeT` written as a recursion with the block opened,
 and with `+get-regs` AS THE NOCK ANSWERS at the terminator: the sample mold `$%(pole termin)` of `+get-regs` (Hoon
-3219) has no case `%lti`, and at a noun with that tag the Nock returns `~` (`finRegsH`, `proofs/Link/Molds/Op.lean`),
+3220) has no case `%lti`, and at a noun with that tag the Nock returns `~` (`finRegsH`, `proofs/Link/Molds/Op.lean`),
 where the model's `finRegs` answers the register and the arguments of the two edges.
 
 So the link is stated on `removeDeadCodeC`, and **`removeDeadCodeC_eq`** gives the model `Opt.removeDeadCode` on

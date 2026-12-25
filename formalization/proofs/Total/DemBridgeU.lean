@@ -6,27 +6,27 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # The compile BY SUBJECT with the compile on demand, and its bridge
 
 THE STATEMENTS.  `BridgeU` is a theorem (`bridgeU`, `BridgeU.lean`; the instance `bridgeUX`, `BridgeInst.lean`).
-(U3) is an inclusion: the walk drops a pure callee whose product is not used before the ask (Hoon 4070); `DemU` of the
+(U3) is an inclusion: the walk drops a pure callee whose product is not used before the ask (Hoon 4071); `DemU` of the
 Nock run is proved in `proofs/Link/Mono/DemUWalk.lean`.  `Bridge` (`DemBridge.lean`; the theorem is `bridge`) is about
 `+compile-scc-in` alone, whose model in the poke is `demandScc`.  The compile by subject, `+compile-unary` (Hoon
-3501..3531), has the model `demandRun` (`Demand.lean`): the plan `planU`, then `Drv.compileUnary`, and of the cache
+3502..3532), has the model `demandRun` (`Demand.lean`): the plan `planU`, then `Drv.compileUnary`, and of the cache
 what was wanted from the roots `scc ++ askedU ..`.  Here is the relation for it and the statement of its bridge.
 
 By reading the Hoon (`desk/lib/nock-compilation.hoon`), `+compile-unary` does two
 things in a row:
 
-1. `=^ n-ary-map cache (compile-scc-in +.args)` (3514): the SCC of `func` by arguments, WITH its compiles on
+1. `=^ n-ary-map cache (compile-scc-in +.args)` (3515): the SCC of `func` by arguments, WITH its compiles on
    demand.  This is `Dem T S c (S func) c1`, the relation of `DemBridge.lean`, unchanged.
-2. `(~(run comp gen) & nomm:(~(got by code.long-ska) func) ..)` (3525) in the door `(comp scc long-ska jets-hot
-   n-ary-map ~ func)` (3515: `map-local` is `n-ary-map`, `top` is empty), from `cache.gen = cache` (3519): the walk
-   at mono `&` of the CODE nomm of `func` (nothing is inlined: the comment at 3520..3522).  Its only way into the
-   cache is `+callee-need` (4660) at a `%2` (4090); a call with a cell key does not ask (4089); a `%mean` does not
-   ask at mono `&`: with a constant the need is `[%none ~]` (4392, 4400), without one it is re-dispatched as a hint
-   (4396).  `+callee-need` returns for a hot jet (4664) and for a member of the SCC (4665, from `map-local`), and
-   goes to `+callee-compiled` (4675) otherwise: a straight in `nary.cache.gen` is read (4678), else the class of
-   the callee is compiled ON DEMAND (`+scc-of` 4680, `+compile-scc-in` 4682).  The walk writes nothing else into
+2. `(~(run comp gen) & nomm:(~(got by code.long-ska) func) ..)` (3526) in the door `(comp scc long-ska jets-hot
+   n-ary-map ~ func)` (3516: `map-local` is `n-ary-map`, `top` is empty), from `cache.gen = cache` (3520): the walk
+   at mono `&` of the CODE nomm of `func` (nothing is inlined: the comment at 3521..3523).  Its only way into the
+   cache is `+callee-need` (4661) at a `%2` (4091); a call with a cell key does not ask (4090); a `%mean` does not
+   ask at mono `&`: with a constant the need is `[%none ~]` (4393, 4401), without one it is re-dispatched as a hint
+   (4397).  `+callee-need` returns for a hot jet (4665) and for a member of the SCC (4666, from `map-local`), and
+   goes to `+callee-compiled` (4676) otherwise: a straight in `nary.cache.gen` is read (4679), else the class of
+   the callee is compiled ON DEMAND (`+scc-of` 4681, `+compile-scc-in` 4683).  The walk writes nothing else into
    the cache: `sure.cache` is written by the member sweeps of `+compile-scc-in` only, and the product is
-   `cache.gen` as the walk leaves it (3529).
+   `cache.gen` as the walk leaves it (3530).
 
 * `DemU T S c func s c'`: `+compile-unary` of `func` from the cache `c` gives the straight `s` and ends in `c'`.
 * `BridgeU`: (DEM-BRIDGE-U).  `DemU` ends in the straight and the cache of `demandRun` on the plan by subject.
@@ -62,40 +62,40 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 
-/-- **`+compile-unary` with the compile on demand** (Hoon 3501): from the cache `c`, of the bell `func`, to the
+/-- **`+compile-unary` with the compile on demand** (Hoon 3502): from the cache `c`, of the bell `func`, to the
 straight by subject `s` and the cache `c'`. -/
 inductive DemU (T : Drv.Tab) (S : Bell → List Bell × List Bell) :
     Drv.Cache → Bell → Straight TM → Drv.Cache → Prop
   | mk {c c1 cn : Drv.Cache} {func : Bell} (asks : List Bell) (fuel : Nat) (log : List Drv.Ev)
       (u : Straight TM × Drv.Cache × List Drv.Ev) :
-      -- (U1) Hoon 3514: `(compile-scc-in +.args)`: the SCC of `func` by arguments, with its compiles on demand
-      -- (the node of `Dem`: 3592, 3617 / 3637 / 3626, and `+callee-need` at 4090, 4401, 4539, 4633).  A hit when the
-      -- cache has the SCC (3554..3557).
+      -- (U1) Hoon 3515: `(compile-scc-in +.args)`: the SCC of `func` by arguments, with its compiles on demand
+      -- (the node of `Dem`: 3593, 3618 / 3638 / 3627, and `+callee-need` at 4091, 4402, 4540, 4634).  A hit when the
+      -- cache has the SCC (3555..3558).
       Dem T S c (S func) c1 →
-      -- (U2) Hoon 3525, the walk at mono `&`: the bells `asks`, each with no straight in the cache of its moment
-      -- (4678), are compiled on demand one after the other (4680, 4682), in the order of the walk's first asks.
+      -- (U2) Hoon 3526, the walk at mono `&`: the bells `asks`, each with no straight in the cache of its moment
+      -- (4679), are compiled on demand one after the other (4681, 4683), in the order of the walk's first asks.
       -- `X := []`: no SCC is open while the walk runs, so no sure need is in flight (`SameBut []` is "the same
       -- cache"), and the last premise of `DemL.cons` is empty.
       DemL T S [] c1 asks cn →
-      -- (U3) Hoon 4090 with 4089, 4664, 4665: a bell compiled on demand by the walk is the bell of a direct call
-      -- (`%2`) of the code nomm of `func` (3525: `nomm:(~(got by code.long-ska) func)`, nothing inlined), no hot
-      -- jet, no member of the SCC.  An inclusion: a call with a cell key (4089) is in `asksU` and does not ask.
-      -- No `%mean` asks at mono `&` (4392 / 4400 with a constant, 4396 without).
+      -- (U3) Hoon 4091 with 4090, 4665, 4666: a bell compiled on demand by the walk is the bell of a direct call
+      -- (`%2`) of the code nomm of `func` (3526: `nomm:(~(got by code.long-ska) func)`, nothing inlined), no hot
+      -- jet, no member of the SCC.  An inclusion: a call with a cell key (4090) is in `asksU` and does not ask.
+      -- No `%mean` asks at mono `&` (4393 / 4401 with a constant, 4397 without).
       (∀ k ∈ asks, k ∈ asksU T S func) →
       -- (U4) ASKED, upward closed as in `Dem.miss`: the model's compile by subject returns under no cache that is
       -- above the cache with all the asks without the straight of `k` and has no straight of `k`.  Such a cache
       -- holds the SCC (`k` is no member), so the `Drv.compileScc` inside `Drv.compileUnary` is its hit branch
-      -- (3554..3557) and the clause is about the walk alone: the node at 4090 returns nowhere without the need of `k`
-      -- (4678 is its only source), and the walks in front of it return the same under every larger cache
+      -- (3555..3558) and the clause is about the walk alone: the node at 4091 returns nowhere without the need of `k`
+      -- (4679 is its only source), and the walks in front of it return the same under every larger cache
       -- (at mono `&` the walk reads the needs only: `unaryDone_le`).
       (∀ k ∈ asks, ∀ (c2 : Drv.Cache) (log2 : List Drv.Ev), CacheLe [] (delKey cn k) c2 →
         Drv.get c2.nary k = Option.none →
         Drv.compileUnary T fuel (S func).1 (S func).2 func c2 log2 = Option.none) →
-      -- (U5) the walk itself, Hoon 3525..3530, as the model's `Drv.compileUnary` on the cache with all the asks:
+      -- (U5) the walk itself, Hoon 3526..3531, as the model's `Drv.compileUnary` on the cache with all the asks:
       -- that cache holds the SCC, so `Drv.compileScc` inside is the hit branch and hands the straights of the
-      -- members (the `n-ary-map` of 3514 / 3515: the same map, the compiles on demand of (U2) keep the straights
-      -- of the cache, `dem_keep`); `+kerf` and `+to-straight` (3528, 3530) are `unaryDone`.  The cache is the
-      -- walk's (3529): `Drv.compileUnary` hands back the cache it was given when the SCC is a hit.
+      -- members (the `n-ary-map` of 3515 / 3516: the same map, the compiles on demand of (U2) keep the straights
+      -- of the cache, `dem_keep`); `+kerf` and `+to-straight` (3529, 3531) are `unaryDone`.  The cache is the
+      -- walk's (3530): `Drv.compileUnary` hands back the cache it was given when the SCC is a hit.
       Drv.compileUnary T fuel (S func).1 (S func).2 func cn log = some u →
       DemU T S c func u.1 u.2.1
 

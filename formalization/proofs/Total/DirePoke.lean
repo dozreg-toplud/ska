@@ -19,7 +19,7 @@ f]` in `+eval-top` and `[%dire b mono]` at every call of compiled code
   bell, and `+eval-mook` on a hand-made tone names any bell (`ReachI.mook` takes every tone).  At a bell with no
   code `+scc-of` would write a key of `sccs.cache` with no code (clause K4 of `SccsOK`), if the poke went on; with
   the two clauses a hit of a cache gives the bell code, and a miss makes the compile crash (`+compile-unary` reads
-  the code of the bell, Hoon 3525; `+inlined` in `member`, Hoon 3592);
+  the code of the bell, Hoon 3526; `+inlined` in `member`, Hoon 3593);
 * **`stepKeepsD`**: `+scc-of`, then `+compiled-mono` or `+compiled-nary`, then `+optimize`, at ANY bell and either
   mode, keeps `InvXD` when it returns;
 * **`fastKeepsD`**: the `%fast` poke keeps `InvXD` when it returns;

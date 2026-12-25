@@ -7,9 +7,9 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # The member steps of the class from the links of `+run` / `+run-shape`
 
 `armGrowK_many` (`ClassIx.lean`) takes an arm's theorem (`ArmGrowK`) for each member step of the compile of a class:
-`mayOneE`, `sweepOneE`, `finalOneE`.  The Nock of `member` (Hoon 3580 to 3724) calls the gate `+run` (at `%done`,
-3637) or the gate `+run-shape` (in a sweep, 3626) and reads the cache through nothing else but `(~(get by sure.cache)
-b)` behind the walk (3648).  Here the member steps are derived, on the MODEL's side, from the links of the two gates:
+`mayOneE`, `sweepOneE`, `finalOneE`.  The Nock of `member` (Hoon 3581 to 3725) calls the gate `+run` (at `%done`,
+3638) or the gate `+run-shape` (in a sweep, 3627) and reads the cache through nothing else but `(~(get by sure.cache)
+b)` behind the walk (3649).  Here the member steps are derived, on the MODEL's side, from the links of the two gates:
 
   `ArmGrow R P E B (fun C => runLCS2 (Drv.envOf T scc ml [] (over run C)) (sndOf T.code) nm CGoalL.done [])
      (GenSf.ofGen gen0) c rs (NRun nm rs)`

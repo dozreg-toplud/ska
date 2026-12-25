@@ -4,9 +4,9 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # `+compile-unary` returns
 
-The code by subject of a function (`+compile-unary`, Hoon 3501 to 3531 of `desk/lib/nock-compilation.hoon`):
-`+run` at mono `&` toward `[%done ~]` from the bunt of `line-short` (3525), `+kerf` of the `next` (3528),
-`+to-straight` of `[%next [[this+sub ~] ~] ~ o]` (3530).  The model is `unaryDone` of `proofs/Sound/Compile/FinMono.lean`;
+The code by subject of a function (`+compile-unary`, Hoon 3502 to 3532 of `desk/lib/nock-compilation.hoon`):
+`+run` at mono `&` toward `[%done ~]` from the bunt of `line-short` (3526), `+kerf` of the `next` (3529),
+`+to-straight` of `[%next [[this+sub ~] ~] ~ o]` (3531).  The model is `unaryDone` of `proofs/Sound/Compile/FinMono.lean`;
 `unaryText` below is its text (`unaryDone_eq` of `UnaryDone.lean`, by `rfl`), so that this file does not import
 `proofs/Sound/Compile`.
 

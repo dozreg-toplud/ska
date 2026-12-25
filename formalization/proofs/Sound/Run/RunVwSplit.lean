@@ -11,13 +11,13 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # The view laws of `+split` and `+into`
 
 `+split` and `+into` make the block `o = [~ ~ %hop then.nex]`, take the sure need
-apart at `o` (`+split-sure` 6640, `+into-sure` 6550) and then run ONE `spin-split` over the entries: an entry at
+apart at `o` (`+split-sure` 6641, `+into-sure` 6551) and then run ONE `spin-split` over the entries: an entry at
 a soft label goes to `+soft-split` / `+soft-into`, any other entry has its sure need taken apart at its own
 block.  The view clauses of the gate are assembled entry by entry, so that the entries at soft labels
 and the others meet in one proof:
 
-1. the ops of one front: `SplitL.opsV`, `IntoL.opsV` = (READ), (COVER), (DEFS-AT) of `+split-need` 6657 and of
-   `+into-need` 6571 in terms of the two needs handed back (`OpsV`);
+1. the ops of one front: `SplitL.opsV`, `IntoL.opsV` = (READ), (COVER), (DEFS-AT) of `+split-need` 6658 and of
+   `+into-need` 6572 in terms of the two needs handed back (`OpsV`);
 2. `OpsV.frontSure`, `OpsV.frontEnt`: one front as a step `FrontE` (`RunVwGate2.lean`), at the new block for the
    sure need, at the block of an entry that is no soft label for the entry;
 3. `Turn`, `Turns`, `Turns.vw`: the turn of one entry in the spin, and the fold of `VwG.then` / `VwG.frame`
@@ -28,7 +28,7 @@ and the others meet in one proof:
 5. `MvG`: two block graphs that differ only by where a set of registers is filled, at the end of the head of a
    soft call or in front of the block of its bond; what is live, what is defined below a block, (ARG-ND),
    (ARG-NS) and (SRC-ND) pass from one to the other;
-6. the turn of an entry at a soft label (`+soft-split` 5452, `+soft-into` 5468): `MvG.ofView`, `Turn.softVw`
+6. the turn of an entry at a soft label (`+soft-split` 5453, `+soft-into` 5469): `MvG.ofView`, `Turn.softVw`
    (the entry read as an entry at the bond block, the front there by the second consumer, the pieces read back
    at their new labels), `Turn.splitSoft`, `Turn.intoSoft`, and the gates with entries at soft labels,
    `VwG.splitS`, `VwG.intoS` (under `SoftPiece`).
@@ -986,7 +986,7 @@ are `OpsV`, `unproxy_keepV`, `map_selfV`, `OpsV.ren`, `OpsV.frontEnt`, `VwG.idV`
 `Turn.ofOps`). ## 6 goes on here: the turn of an entry at a soft label -/
 
 set_option maxHeartbeats 1600000 in
-/-- **The three view clauses of the turn of an entry at a soft label** (`+soft-split` 5452, `+soft-into` 5468).
+/-- **The three view clauses of the turn of an entry at a soft label** (`+soft-split` 5453, `+soft-into` 5469).
 The entry `e` is at a label of the call `c` at the bond block `p.o`; the step puts the ops `K` in front of that
 block (`Prep`), retires the label and gives the pieces `P` new labels of the same call.  Three steps on the
 same riders: the entry read as an entry at the bond block (`MvG.ofView`), the front at that block (the second
@@ -1267,7 +1267,7 @@ theorem softInto_partsV {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out :
         · have h3 := (mkPiece_regsV e4 ρ).2 ⟨q, h2, hqρ⟩
           simp [flattenNeed] at h3
 
-/-- **The turn of an entry of `+split` at a soft label** (`softSplit`, Hoon `+soft-split` 5452): the `hsoft`
+/-- **The turn of an entry of `+split` at a soft label** (`softSplit`, Hoon `+soft-split` 5453): the `hsoft`
 of `VwG.splitOf`.  Beside the run: the state is well formed, the target `t` is no block of a bond, the need of
 the entry holds no `%lax`, names no register twice, only registers below `re-gen`, and no proxy (the hypotheses
 of `softSplit_st`). -/
@@ -1297,7 +1297,7 @@ theorem Turn.splitSoft {sx sy : GenSf TM} {e : LazyEnt LS} {b c : List (LazyEnt 
       · rw [hkeep l hl hle] at hsm; exact hsm,
     hkeep, hso, hcd, hok'⟩
 
-/-- **The turn of an entry of `+into` at a soft label** (`softInto`, Hoon `+soft-into` 5468): the `hsoft` of
+/-- **The turn of an entry of `+into` at a soft label** (`softInto`, Hoon `+soft-into` 5469): the `hsoft` of
 `VwG.intoOf`. -/
 theorem Turn.intoSoft {sx sy : GenSf TM} {e : LazyEnt LS} {axe : Nat} {b c : List (LazyEnt LS)} (t : Nat)
     (hok : StOK sx) (ht : HoonMap.get sx.soft t = none)

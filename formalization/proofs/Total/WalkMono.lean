@@ -7,14 +7,14 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 For the links of the cache-threading arms in the final-cache form (`+callee-need`, `+callee-compiled`, the
 `+callee-need` sites of `+run` and `+run-shape`): the Nock walks with a cache that grows (a callee outside the SCC is
-compiled on demand, Hoon 4675), the model walks with ONE environment, read off the final cache.  The step of that
+compiled on demand, Hoon 4676), the model walks with ONE environment, read off the final cache.  The step of that
 induction: a sub-walk that returns under the needs of a cache returns the same under the needs of every larger cache.
 
 * `SLe f g`: the order of two computations in a state monad over `Option`: where `f` returns, `g` returns the same.
 * `runShape_le` (THEOREM): `+run-shape` (`runShape`), at every nomm, goal and state.  The two environments
   differ in `need` and `sure` alone; the needs grow (`NeedLe`), the sure needs agree where the smaller environment
   has a need (`SureAt`).  Nothing is asked where the smaller one has no need: a dropped pure call reads nothing; a
-  call with a cell key takes `this` without `+callee-need` (Hoon 4538) and reads the sure need for `+need-soft`
+  call with a cell key takes `this` without `+callee-need` (Hoon 4539) and reads the sure need for `+need-soft`
   alone, which is `|` at `this` whatever the sure need (`needSoft`); every other read of an absent need crashes.
 -/
 
@@ -80,7 +80,7 @@ variable {S : Type} [HoonSet S]
 
 /-- **The order of two environments of `+run-shape`**: they differ in `need` and `sure` alone; the needs grow, the
 sure needs agree where the smaller environment has a need and the bell is no jet (at a jet the sure need is not
-read: `b-sur` is `[%none ~]`, Hoon 4102). -/
+read: `b-sur` is `[%none ~]`, Hoon 4103). -/
 structure ShapeLe (env env' : ShapeEnv) : Prop where
   need : NeedLe env.need env'.need
   sure : ∀ b nd, env.need b = some nd → env.jet b = false → env'.sure b = env.sure b
@@ -248,7 +248,7 @@ structure CallLeM (env env' : CallEnv) : Prop where
 
 /-- **The order of two environments of `+run`** (mono `|`): the needs grow; the sure needs and the test `sof` agree
 where the smaller environment has a need; `sof` is false at the need `this` in both (a call with a cell key takes
-`this` without `+callee-need`, Hoon 4089); the rest is equal. -/
+`this` without `+callee-need`, Hoon 4090); the rest is equal. -/
 structure CallLe (env env' : CallEnv) : Prop extends CallLeM env env' where
   sure : SureAt env.need env.sure env'.sure
   sof : ∀ a p q b nd nd', env.need b = some nd' → env'.sof a p q b nd = env.sof a p q b nd

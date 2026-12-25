@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # The case `%6` toward `%next`: `+fork-sure`, `+sect`, and the case where the need has no entry
 
 
-`sixNextSimpleCS` (Hoon 4294 to 4335): two labels, `+fork-sure` (two needs of the shape of the sure need at fresh
+`sixNextSimpleCS` (Hoon 4295 to 4336): two labels, `+fork-sure` (two needs of the shape of the sure need at fresh
 registers, a join block whose parameters are the registers of the sure need, and the two labels as blocks that hop
 to the join with the registers of their need), the two branches in a region of their own toward those needs,
 `+sect`, the test toward `%pick`, `+copy`.
@@ -619,7 +619,7 @@ structure SimplePost (s : GenSf TM) (r : NextL LS) (s' : GenSf TM) : Prop where
   /-- (ENT): the block handed back is the one `+copy` has made. -/
   ent : EntN s r s'
 
-/-- **`sixNextSimpleCS` returns** (Hoon 4294 to 4335): from `Fresh`, with (LOOK-0) and the normal form of the
+/-- **`sixNextSimpleCS` returns** (Hoon 4295 to 4336): from `Fresh`, with (LOOK-0) and the normal form of the
 sure need of the goal.  Its entries are not read. -/
 theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R p)
     (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)

@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # Totality of `+run` at mono `|`: `+soft-from` returns, and the case `[%0 ax]`
 
 At mono `|` a need can have entries at SOFT LABELS (`sofp.gen`), and `[%0 ax]` goes through `+soft-from` (Hoon
-5423) before `+from`: every soft entry is named anew.  Its crash sites are `(~(got by sofp.gen) o.e)` and the
+5424) before `+from`: every soft entry is named anew.  Its crash sites are `(~(got by sofp.gen) o.e)` and the
 assertion `?>  (soft-sane o.e sure.e)` (`softSaneGot`).  The first is guarded by the test before it.  The second
 is a clause on the goal:
 

@@ -20,7 +20,7 @@ cache above it.
 * `doneMember_le`, `sweepMember_le` (THEOREMS): the driver's member compiles return the same output and
   `map-local`, and write the same sure need, so `CacheLe` is kept.
 * `compileScc_le` (THEOREM): `+compile-scc-in` returns the same straights, and `CacheLe X` is kept, where the two
-  caches agree on "the SCC is in the cache" (the hit test, Hoon 3554).
+  caches agree on "the SCC is in the cache" (the hit test, Hoon 3555).
 * `compileUnary_le` (THEOREM): `+compile-unary` returns the same straight.
 -/
 

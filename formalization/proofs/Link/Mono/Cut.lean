@@ -14,7 +14,7 @@ hypotheses.  Both are theorems (`compileSccPartsLinkAtMember` of `RunParts.lean`
 
 * `CompileSccPartsLinkAtMember` (`CompiledLinks.lean`): the callee links of the n-ary compile, here
   at the root `b` of the trap.  The closing induction of `+compile-scc` runs under it at the class of `b` (Hoon
-  3514) and at the class of every bell that the walk by subject asks (4682).
+  3515) and at the class of every bell that the walk by subject asks (4683).
 * `RunLinkInCompileUnary` (the text below): the gate of `+run` at `mono` `&` at the door of the trap
   (`HT2U` of `RunGate.lean`), at the state of the call.
 
@@ -23,19 +23,19 @@ the state (the antecedent `ColeRing s.jets.cole`) goes to both hypotheses and to
 the n-ary compile (`manyFin_drv`); "a bell with flags has code" (the antecedent `FlagsIn s.jets.flags s.long.code`,
 `proofs/Link/State/FlagsIn.lean`) goes to both hypotheses and is not read here.
 
-THE PROOF, in the order of the Hoon (3509 to 3534):
+THE PROOF, in the order of the Hoon (3510 to 3535):
 
 1. the model's arm returned, so `demandRun` returned: `unaryCtx` names the plan's cache `U` (with `B1Ctx` at
    `b`), the code nomm, the model's walk under `U`, and says the end cache is a cut of `U`;
-2. `=^  n  cache.gen  (compile-scc-in ..)` (3514): `closeAt` at the root `b`; the Nock returns the member map
+2. `=^  n  cache.gen  (compile-scc-in ..)` (3515): `closeAt` at the root `b`; the Nock returns the member map
    and a cache `c1` that the model reads as the end of a derivation `Dem`;
-3. `(run & nomm [%done ~] ~)` (3525): `RunLinkInCompileUnary` at the predicate `PU`, its leaf given by `leafU` (the closing
+3. `(run & nomm [%done ~] ~)` (3526): `RunLinkInCompileUnary` at the predicate `PU`, its leaf given by `leafU` (the closing
    induction at every ask, the two links of `+callee-compiled`); the walk returns under the cache `c2` that the
    Nock leaves and under no cut of a later cache at an ask;
 4. so `DemU` of `proofs/Total` holds of `c2` (`demU_of_walk`), the bridge gives that the model reads `c2` as the end cache of
    `demandRun` (`bridgeUX_run`), and `c2`, the member map are those of `unaryArmX` (`armEndU_eq`);
-5. `+kerf` (3528: the row of the walk's kernel, `kerf_runs_nomm`; `drop` is `|` behind the walk at `mono` `&`,
-   `runModel_true_drop_gen0`), `+to-straight` (3530: T5, the theorem `ht5_drv`), and the trap's own Nock
+5. `+kerf` (3529: the row of the walk's kernel, `kerf_runs_nomm`; `drop` is `|` behind the walk at `mono` `&`,
+   `runModel_true_drop_gen0`), `+to-straight` (3531: T5, the theorem `ht5_drv`), and the trap's own Nock
    (`cuTrap_compileSccContext`).
 -/
 

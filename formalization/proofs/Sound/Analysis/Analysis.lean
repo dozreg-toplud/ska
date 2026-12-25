@@ -430,7 +430,7 @@ def folStep (env : Env R) (res : ResGo M R) (go : FolGoS M R) (fol : Noun) (sub 
       (⟨Nomm.n10 ax dn.1.nomm rc.1.nomm, ⟨s, Pi.edit rc.1.prod.src ax dn.1.prod.src⟩, false⟩, rc.2)
   | Shape.op11s p a b =>
     if p = Tag.bare then
-      go (n3 (A 2) (slot 1) (quote (C a b))) sub seat mk true df gen
+      go (n3 (A 2) (slot 1) (quote (C (A 11) (C (A p) (C a b))))) sub seat mk true df gen
     else
     (go (C a b) sub seat mk bc df gen).bind fun q =>
     some (⟨Nomm.n11s p q.1.nomm (C a b), q.1.prod, false⟩, q.2)

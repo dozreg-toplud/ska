@@ -8,7 +8,7 @@ The gate `s6/inlined/$` of the pill on the model `inlinedX L n` of `proofs/Link/
 the cache), at the sample `[bell [code jets calls] ~ cache]`.  It is the generated gate of the table `Inlined` (stated on
 one body `inlinedStep` with the recursion `rec` a premise) closed over the depth by `inlinedN_link`: no premise about
 the recursion is left, and there is no hypothesis on the cache.  The ties: `codeN` is `Frame.codeNoun fl L.code`;
-`jets-hot` is `~`; `hcall`: `call.cole` of the sample's `jets` is the noun of a map (the gate `hot`, Hoon 3420, runs
+`jets-hot` is `~`; `hcall`: `call.cole` of the sample's `jets` is the noun of a map (the gate `hot`, Hoon 3421, runs
 `get:by` on it; at `Frame.jetsNoun` it holds by computation, the `example` below); `hctx`, `hl1`, `hl2`: the context
 of the gate (at `compileSccContext` by the kernel).
 -/

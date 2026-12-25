@@ -5,9 +5,9 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # `+need-ord-alloc-regs`, `+soft-new`, `+soft-bond` and the case `%mean` at mono `|`
 
 * `ShapeOK ord`: a shape that `+need-ord-alloc-regs` takes and that a soft entry may have: no cell of
-  two `%none` (the normalization of `$need`, Hoon 2913 to 2915: `[[%none ~] [%none ~]] --> [%none ~]`,
+  two `%none` (the normalization of `$need`, Hoon 2914 to 2916: `[[%none ~] [%none ~]] --> [%none ~]`,
   `[%both x [%none ~] [%none ~]] --> [%this x]`; the arm asserts it, `?<  &(?=(%none -.hed) ?=(%none -.tel))`),
-  and no `%lax` (a shape of a function has none: `~|(%lax-in-a-shape !!)`, Hoon 3876 on).  It is a STATIC
+  and no `%lax` (a shape of a function has none: `~|(%lax-in-a-shape !!)`, Hoon 3877 on).  It is a STATIC
   hypothesis on the need of a callee, like (HINTED).
 * `allocRegs_ret`: the arm returns on such a shape; its registers are new, each once; the need has the shape.
 * `softBond_keeps`: `+soft-bond` returns where the block of the call has its entry in `soft.gen`

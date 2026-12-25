@@ -30,10 +30,9 @@ The table of callees is a separate invariant, `CodeOK`: an inductive `Annot`
 cannot hold the callee's annotation, which for a recursive function would hold
 the caller's again.
 
-`[11 %bare f]` is an indirect call of `f`, the formula under the hint, without
-the hint: `fol-loop` analyses `[2 [0 1] 1 f]` in its place, and `+eval-top`
-has no case for `%bare`.  `[11 [%memo h] f]` is the memoized call
-`[2 [0 1] 1 f]` with the clue dropped.
+`%bare` is an indirect call of the hinted formula itself, which the fixed
+`+eval-top` gives to `+mink`; `%memo` is the memoized call `[2 [0 1] 1 f]`
+with the clue dropped.
 
 `NommAgree.lean` proves that `Annot` and `CodeOK` make `nommF` agree with
 `minkF`.

@@ -22,13 +22,13 @@ open Formalization.SkaModel.RunSpec Formalization.SkaModel.Total
 variable {ε κ : Type}
 /-! ## The direct call of `%2` at `mono` `&`, for its case entries
 
-The Hoon of the direct call (4068 to 4192) reads the callee's need from the cache (`+callee-need`: the leaf `hcn` of
+The Hoon of the direct call (4069 to 4193) reads the callee's need from the cache (`+callee-need`: the leaf `hcn` of
 the trap, a read of the environment) unless the memo key is a cell.  The case entries are stated on `callDMSk`, the
 text of `callDMS` (`proofs/Link/Run/RunSM.lean`) below that read, under the read written as `readM`, the form the leaf
 speaks of; `callDMS_read` / `callDMS_this` say that this is `callDMS` where the test "pure callee, product not used"
 says no, and `Grow.stepSMn2` / `Grow.stepSMn2c` turn a case's conclusion into the trap's. -/
 
-/-- **The direct call at `mono` `&` below the read of the callee's need** (Hoon 4097 to 4192 at `mono` `&`). -/
+/-- **The direct call at `mono` `&` below the read of the callee's need** (Hoon 4098 to 4193 at `mono` `&`). -/
 def callDMSk (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
     (b : Bell) (key : Option Noun) (goal : CGoalL LS) (region : List Nat) (bNed : NeedOrd) : CMS TM (NextL LS) := do
   let subNed ← Comp.liftS (needOrdAllocRegs bNed)
@@ -41,7 +41,7 @@ def callDMSk (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM (NextL L
   let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
   copyLS nexSub nexFol.laz
 
-/-- **The test "pure callee, product not used" (Hoon 4076) says no.** -/
+/-- **The test "pure callee, product not used" (Hoon 4077) says no.** -/
 def NoDrop (pu : Bool) (goal : CGoalL LS) : Prop :=
   ∀ laz th, goal = CGoalL.next laz th → (pu && Lazy.noneEquivalentL laz) = false
 

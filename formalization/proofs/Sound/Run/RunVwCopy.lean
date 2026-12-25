@@ -6,15 +6,15 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The view law of `+copy`
 
-`+copy` (Hoon `+copy` 6492, `+copy-lazy` 6500, `+copy-need-make-ops` 6753; model `copyL`, `copyLazyL`,
+`+copy` (Hoon `+copy` 6493, `+copy-lazy` 6501, `+copy-need-make-ops` 6754; model `copyL`, `copyLazyL`,
 `copyNeed`) makes the block `o = [~ ~ %hop then.first]`, puts the moves of the merge of the two sure needs in
 front of `o`, and at every block that holds an entry of both needs puts the moves of the merge of the two
 entries in front of that block.  `VwG.copy` is the three view clauses of that step between the side of the two
 needs and the side of the merged need:
 
 1. `copyNeed_mvIn`, `mer_mvIn`: **(READ)**.  Every op of `+copy-need-make-ops` is a `%mov` out of a register of
-   the MERGED need, or an `%imm` (the ops of `+lax-whole` 6312: `[%mov src r.ned]` with `src` the register of the
-   merged `%this` / `%both`, then immediates; `+lax-parts` 6321: immediates).  None reads a destination.
+   the MERGED need, or an `%imm` (the ops of `+lax-whole` 6313: `[%mov src r.ned]` with `src` the register of the
+   merged `%this` / `%both`, then immediates; `+lax-parts` 6322: immediates).  None reads a destination.
 2. `copy_frontE`: the merges of one `+copy`, from the state behind the hop block, are a step `FrontE`
    (`RunVwGate2.lean`): (READ) from 1, (COVER) from `cov` of `mer_law`, (DEFS-AT) from `rK`, (ENT-AT) and `sure`
    from `rN`, `softE` from `CopyMer.labs` at the soft labels with `CopyPre.apart`.

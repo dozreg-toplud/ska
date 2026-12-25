@@ -28,13 +28,34 @@ open Nock Pill Hoon
 /-- One test `=(tag t)` of `?=(hint-free tag)`, the tag at axis `ax`. -/
 def hfT (t ax : Nat) : Noun := C (A 5) (C (C (A 1) (A t)) (C (A 0) (A ax)))
 
-/-- The test `?=(hint-free tag)` of the two `%11` cases of `+know`, the tag at
-axis `ax`: `?(hint-safe %fast %memo)`, `hint-safe` being `?(%hunk %hand %lose %mean %spot)` (Hoon 1039).
-The pill tests the five of `hint-safe` first, then `%fast`, then `%memo`
-(`[6 [6 hunk [1 0] [6 hand [1 0] [6 mean [1 0] [6 lose [1 0] spot]]]] [1 0] [6 fast [1 0] memo]]`).
-`hfF`, `kwHfS_eq` and `kwHfD_eq` are that formula. -/
-def hfF (ax : Nat) : Noun :=
-  (C (A 6) (C (C (A 6) (C (hfT SkaModel.Tag.hunk ax) (C (C (A 1) (A 0)) (C (A 6) (C (hfT SkaModel.Tag.hand ax) (C (C (A 1) (A 0)) (C (A 6) (C (hfT SkaModel.Tag.mean ax) (C (C (A 1) (A 0)) (C (A 6) (C (hfT SkaModel.Tag.lose ax) (C (C (A 1) (A 0)) (hfT SkaModel.Tag.spot ax))))))))))))) (C (C (A 1) (A 0)) (C (A 6) (C (hfT SkaModel.Tag.fast ax) (C (C (A 1) (A 0)) (hfT SkaModel.Tag.memo ax)))))))
+/-- The tags that a test `?=(?(%a %b ..) tag)` asks for, the tag at axis `ax`.  The Hoon compiler writes such a
+test as a tree of `[6 x [1 0] y]` ("`x`, or else `y`") over the leaves `[5 [1 t] [0 ax]]` (`hfT`); `hfTags` reads
+the leaves of that tree from left to right, and is `none` on any other noun.  The ORDER of the leaves and the
+nesting of the tree are the compiler's choice and have moved from one pill to the next with no change of the Hoon
+of the test: in the pill of `93224bef4` the test of `+know` was
+`[6 [6 hunk [1 0] [6 hand [1 0] [6 mean [1 0] [6 lose [1 0] spot]]]] [1 0] [6 fast [1 0] memo]]`, in the pill of
+`43113203c` it is one chain `fast, memo, hunk, hand, mean, lose, spot`.  So nothing here writes the tree down: the
+pill's two tests are read by `hfTags`, and `hfSame` compares the tags as a set. -/
+def hfTags (ax : Nat) : Noun → Option (List Nat)
+  | .cell (.atom 5) (.cell (.cell (.atom 1) (.atom t)) (.cell (.atom 0) (.atom a))) => if a = ax then some [t] else none
+  | .cell (.atom 6) (.cell x (.cell (.cell (.atom 1) (.atom 0)) y)) =>
+    match hfTags ax x, hfTags ax y with
+    | some l, some r => some (l ++ r)
+    | _, _ => none
+  | _ => none
+
+/-- The tags of `hint-free`, `?(hint-safe %fast %memo)` with `hint-safe` being `?(%hunk %hand %lose %mean %spot)`
+(Hoon 1039), in the order of the Hoon text; the order is not used. -/
+def hfList : List Nat :=
+  [SkaModel.Tag.hunk, SkaModel.Tag.hand, SkaModel.Tag.lose, SkaModel.Tag.mean, SkaModel.Tag.spot,
+    SkaModel.Tag.fast, SkaModel.Tag.memo]
+
+/-- The formula `f` is a test of the tag at `ax` (`hfTags`) for exactly the tags of `hint-free`, in any order and
+any nesting.  The meaning of such a formula is `hf_run` (`AnaBakeKnow.lean`). -/
+def hfSame (ax : Nat) (f : Noun) : Bool :=
+  match hfTags ax f with
+  | some l => l.all (fun t => hfList.contains t) && hfList.all (fun t => l.contains t)
+  | none => false
 
 -- BEGIN gen bakecut
 /-- the arm `+bake-graph`: its gate under `~%`, more than 10^6 cells (it holds the print's trap). -/
@@ -324,8 +345,6 @@ theorem kwN12_eq : kwN12 = (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (
 theorem kwMean_eq : kwMean = (C (A 11) (C (C (A 0x73736f74) (C (A 6) (C (C (A 3) (C (A 0) (A 252))) (C (C (A 5) (C (C (A 1) (A 0x6e61656d)) (C (A 0) (A 504)))) (C (A 1) (A 1)))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 252) (C (A 0) (A 1010))) (C (A 0) (A 1)))))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 0) (A 10)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 4087)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0x3fe6)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))) (C (A 7) (C (C (A 10) (C (C (A 254) (C (C (C (A 0) (A 0x3fe6)) (C (A 0) (A 6))) (C (A 0) (A 254)))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 252) (C (A 0) (A 0x7fce))) (C (A 0) (A 15)))))))) (C (A 7) (C (C (A 10) (C (C (A 510) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (C (A 1) (A 0x6e61656d)) (C (C (A 0) (A 60)) (C (C (A 0) (A 6)) (C (C (A 0) (A 4)) (C (C (A 0) (A 0x1ff9e)) (C (A 0) (A 0x1ff9f))))))) (C (A 0) (A 5))) (C (A 0) (A 510))))))))))))))))))))))))))) := by kernel_rfl
 theorem kwN11s_eq : kwN11s = (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 252) (C (A 0) (A 2022))) (C (A 0) (A 1)))))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 6) (C (C (A 6) (C (C (A 0) (A 14)) (C (C (A 6) (C kwHfS (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 4))) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 8)))) (C (A 1) (A 1))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (C (C (A 0) (A 4)) (C (C (C (A 1) (A 0)) (C (A 0) (A 9))) (C (A 1) (A 0)))) (C (A 0) (A 62))) (C (C (C (C (A 1) (A 11)) (C (C (A 0) (A 2034)) (C (C (A 0) (A 4)) (C (A 0) (A 4071))))) (C (A 0) (A 5))) (C (A 0) (A 62)))))))))))))) := by kernel_rfl
 theorem kwN11d_eq : kwN11d = (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 252) (C (A 0) (A 2021))) (C (A 0) (A 1)))))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 252) (C (A 0) (A 4070))) (C (A 0) (A 3)))))))) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 6) (C (C (A 6) (C (C (A 0) (A 30)) (C (C (A 6) (C kwHfD (C (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 1372) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 4))) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 8)))) (C (A 1) (A 1))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (C (C (A 0) (A 4)) (C (C (C (A 1) (A 0)) (C (A 0) (A 9))) (C (A 1) (A 0)))) (C (A 0) (A 126))) (C (C (C (C (A 1) (A 11)) (C (C (C (A 0) (A 8164)) (C (A 0) (A 12))) (C (C (A 0) (A 4)) (C (A 0) (A 8167))))) (C (A 0) (A 5))) (C (A 0) (A 126)))))))))))))))))))))) := by kernel_rfl
-theorem kwHfS_eq : kwHfS = (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6b6e7568)) (C (A 0) (A 2034)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x646e6168)) (C (A 0) (A 2034)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6e61656d)) (C (A 0) (A 2034)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x65736f6c)) (C (A 0) (A 2034)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 0x746f7073)) (C (A 0) (A 2034)))))))))))))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x74736166)) (C (A 0) (A 2034)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 0x6f6d656d)) (C (A 0) (A 2034)))))))))) := by kernel_rfl
-theorem kwHfD_eq : kwHfD = (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6b6e7568)) (C (A 0) (A 8164)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x646e6168)) (C (A 0) (A 8164)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6e61656d)) (C (A 0) (A 8164)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x65736f6c)) (C (A 0) (A 8164)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 0x746f7073)) (C (A 0) (A 8164)))))))))))))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x74736166)) (C (A 0) (A 8164)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 0x6f6d656d)) (C (A 0) (A 8164)))))))))) := by kernel_rfl
 theorem kwN0Fold_eq : kwN0Fold = (C (A 6) (C (C (A 6) (C (C (A 0) (A 14)) (C (C (A 6) (C (C (A 3) (C (A 0) (A 4))) (C (C (A 6) (C (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 1023)))) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 24))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (C (C (C (A 1) (A 1)) (C (A 0) (A 9))) (C (C (A 0) (A 4)) (C (A 1) (A 0)))) (C (A 0) (A 62))) (C (C (C (A 0) (A 508)) (C (A 0) (A 2))) (C (A 0) (A 62)))))) := by kernel_rfl
 theorem kwN6Gen_eq : kwN6Gen = (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 252) (C (A 0) (A 4070))) (C (A 0) (A 3)))))))) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 252) (C (A 0) (A 8167))) (C (A 0) (A 7)))))))) (C (A 7) (C (C (A 10) (C (C (A 254) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (C (A 1) (A 6)) (C (C (A 0) (A 28)) (C (C (A 0) (A 12)) (C (A 0) (A 4))))) (C (A 8) (C (C (A 9) (C (A 4) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 29)) (C (A 0) (A 13)))) (C (A 0) (A 2))))))))) (C (A 0) (A 254))))))))))))))))))) := by kernel_rfl
 theorem kwN10Lit_eq : kwN10Lit = (C (A 6) (C (C (A 6) (C (C (A 0) (A 30)) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 24)))) (C (A 1) (A 1))))) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 4))) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 8)))) (C (A 1) (A 1))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C kwN10Mole (C (A 1) (A 0))))) := by kernel_rfl
@@ -339,8 +358,10 @@ theorem treeBuilder_eq : treeBuilder = (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) t
 theorem treeMold_eq : treeMold = (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 0) (A 30)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1404) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1404) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 0) (A 0)))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
 theorem pairBuilder_eq : pairBuilder = (C (A 8) (C (C (C (A 0) (A 50)) (C (A 0) (A 54))) (C (C (A 1) pairMold) (C (A 0) (A 1))))) := by kernel_rfl
 theorem pairMold_eq : pairMold = (C (A 8) (C (C (C (A 8) (C (C (A 0) (A 60)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 0) (A 61)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
-theorem kwHfS_ax : kwHfS = hfF 2034 := by kernel_rfl
-theorem kwHfD_ax : kwHfD = hfF 8164 := by kernel_rfl
+/-- The two tests `?=(hint-free ..)` of `+know` ask for the tags of `hint-free`, whatever their order in the
+pill (the tag is at axis 2034 of the subject in the static case, at 8164 in the dynamic one). -/
+theorem kwHfS_tags : hfSame 2034 kwHfS = true := by kernel_rfl
+theorem kwHfD_tags : hfSame 8164 kwHfD = true := by kernel_rfl
 theorem bgEnd_eq : bgEnd = psF 131070 0 bgPrTrap bgFin := by kernel_rfl
 theorem ana_bgArm : slot? armtab.«s8/bake-graph».cax ana = some bgArm := by kernel_rfl
 theorem ana_nmArm : slot? armtab.«s8/norm-sock».cax ana = some nmArm := by kernel_rfl

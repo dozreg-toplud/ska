@@ -7,7 +7,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 `pair_tail` of `RunPair.lean` is the ending shared by the paths of `[%2 p q info]`: the run of `p` toward a sure need,
 with the need that `q` handed back riding, then `+copy`.  It is stated for a call, whose blocks stand between the goal
-and the two runs, so the need of the goal of `q` has no entries.  A hint with a frame (Hoon lines 4384 to 4388) ends
+and the two runs, so the need of the goal of `q` has no entries.  A hint with a frame (Hoon lines 4385 to 4389) ends
 the same way,
 
 ```

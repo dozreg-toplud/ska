@@ -18,7 +18,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (RUN) for the cons `[p q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
-Hoon lines 4003 to 4015:
+Hoon lines 4004 to 4016:
 
 ```
 =^  [hed=lazy tel=lazy o=@uvar]  gen  (split nex)
@@ -190,7 +190,7 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
 /-! ## 3. The cons toward a goal with a need -/
 
 set_option maxHeartbeats 3200000 in
-/-- **The cons `[p q]` toward `[%next laz th]`** (Hoon lines 4003 to 4015), in a class of needs with (PIECE) at the states
+/-- **The cons `[p q]` toward `[%next laz th]`** (Hoon lines 4004 to 4016), in a class of needs with (PIECE) at the states
 of the run (`hEP`), entries at blocks and at soft labels: `+split`, `+past`, `q` toward the tail, `+past`, `p` toward the head, `+copy`.  From the
 laws of `p` and `q`. -/
 theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
