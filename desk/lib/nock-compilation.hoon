@@ -232,7 +232,7 @@
     ?:  |(?=(%| c) ?=(%| cape.s))  *sock
     ?:  ?=(%& c)  s
     ~+
-    %+  knit:so  $(s (hed:so s), c -.c)
+    %+  knit-fold:so  $(s (hed:so s), c -.c)
     $(s (tel:so s), c +.c)
   ::  union
   ::
@@ -375,10 +375,20 @@
       %2  $(axe lat, data.s -.data.s, cape.s -.cape.s)
       %3  $(axe lat, data.s +.data.s, cape.s +.cape.s)
     ==
-  ::  cons
+  ::  cons: the product is a cell, [| |] if nothing else is known of it
+  ::  (the analysis keeps it, +fold-dark folds it where a sock is an
+  ::  identity, +norm-sock where it is a bell)
   ::
   ++  knit
     ~/  %knit
+    |=  [one=sock two=sock]
+    ^-  sock
+    ?:  |(?=(%void one) ?=(%void two))  %void
+    [[cape.one cape.two] data.one data.two]
+  ::  cons that folds [| |] into |: for masks and for reassembling parts
+  ::  of a noun that may be an atom
+  ::
+  ++  knit-fold
     |=  [one=sock two=sock]
     ^-  sock
     ?:  |(?=(%void one) ?=(%void two))  %void
@@ -387,6 +397,28 @@
     =/  cap  (con:ca l r)
     ?:  ?=(%| cap)  *sock
     [cap data.one data.two]
+  ::  a cell is known: a cell cape, or a known cell
+  ::
+  ++  cell
+    |=  s=sock
+    ^-  ?
+    ?@  s  |
+    ?|  ?=(^ cape.s)
+        &(?=(%& cape.s) ?=(^ data.s))
+    ==
+  ::  nothing is known but that it is a cell, at some depth: +fold-dark
+  ::  makes it |
+  ::
+  ++  dark
+    |=  s=sock
+    ^-  ?
+    ?@  s  |
+    ?@  cape.s  |
+    =/  c=cape  cape.s
+    |-  ^-  ?
+    ?@  c  =(| c)
+    ~+
+    &($(c -.c) $(c +.c))
   ::  head
   ::
   ++  hed
@@ -420,6 +452,12 @@
     ?@  one  two
     ?@  two  one
     ?:  |(?=(%| cape.one) ?=(%| cape.two))  *sock
+    ::  a cell against an atom: nothing in common, not even a cell (.?
+    ::  does not narrow the type of the loop below)
+    ::
+    ?:  |(!.?(data.one) !.?(data.two))
+      ?:  &(?=(%& cape.one) ?=(%& cape.two) =(data.one data.two))  one
+      *sock
     ~+
     ?:  |(?=(^ cape.one) ?=(^ cape.two))
       %+  knit  $(one (hed one), two (hed two))
@@ -438,10 +476,13 @@
     ^-  sock
     ?:  =(1 axe)  two
     ?:  |(=(%void one) =(%void two))  %void
-    ?:  &(?=([%| *] one) ?=([%| *] two))  *sock
+    ::  an edit takes its target apart down to .axe: the product is a cell
+    ::  along the path even where nothing is known (the cells of two
+    ::  unknown halves are kept, see +knit)
+    ::
     =|  acc=(list (pair ?(%2 %3) sock))
     |-  ^-  sock
-    ?.  |(=(1 axe) &(?=([%| *] one) ?=([%| *] two)))
+    ?.  =(1 axe)
       ?-  (cap axe)
           %2  $(one (hed one), acc [[%2 (tel one)] acc], axe (mas axe))
           %3  $(one (tel one), acc [[%3 (hed one)] acc], axe (mas axe))
@@ -566,6 +607,13 @@
     [*sock *spring]
   ?.  |(?=(^ cape.sock.a) ?=(^ cape.sock.b) ?=(^ src.a) ?=(^ src.b))
     [*sock *spring]
+  ::  a cell in both is a cell; what else a side that knows only that
+  ::  would lose as | (+fold-dark) is lost here too, provenance included
+  ::
+  ?.  &((cell:so sock.a) (cell:so sock.b))  [*sock *spring]
+  =/  sure=?  &(?=(~ src.a) ?=(~ src.b))
+  ?:  |((dark:so sock.a) (dark:so sock.b))
+    ?:(sure [[[| |] 0 0] *spring] [*sock *spring])
   ~+
   =/  h
     %=  $
@@ -583,7 +631,8 @@
       src.b   (tel:pi src.b)
     ==
   ::
-  [(knit:so sock.h sock.t) (cons:pi src.h src.t)]
+  :_  (cons:pi src.h src.t)
+  ?:(sure (knit:so sock.h sock.t) (knit-fold:so sock.h sock.t))
 --
 ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 ::
@@ -640,7 +689,10 @@
 |%
 +$  identity  [more=sock fol=^]     ::  max subject
 +$  bell      [less=sock fol=^]     ::  minimized subject
-+$  info-2    [b=bell k=(unit *)]   ::  callee, maybe memoization key
+::  callee, maybe memoization key, and what the call site knows of the
+::  callee's subject (+know; the analysis leaves it unknown): [| |] kept
+::
++$  info-2    [b=bell k=(unit *) a=sock]
 +$  nomm
   $~  [%0 0]
   $^  [nomm nomm]
@@ -830,7 +882,7 @@
   ?:  ?=(%void b)  a
   ?:  |(?=(@ cape.a) ?=(@ cape.b))  |+~
   ~+
-  %+  knit:so  (msg [-.cape -.data]:a [-.cape -.data]:b)
+  %+  knit-fold:so  (msg [-.cape -.data]:a [-.cape -.data]:b)
   (msg [+.cape +.data]:a [+.cape +.data]:b)
 ::  Check if a call to "id-kid" is a recursive call to one of the functions
 ::  in progress, i.e. its transitive callers (the analysis stack, latest
@@ -893,14 +945,9 @@
   ?:  ?=(%void sock.pro)  pro
   ?@  src.pro  [(pull:so new src.pro) src.pro]
   ~+
-  %+  knit-anno
-    $(pro [(hed:so sock.pro) (hed:pi src.pro)])
-  $(pro [(tel:so sock.pro) (tel:pi src.pro)])
-::
-++  knit-anno
-  |=  [h=[=sock src=spring] t=[=sock src=spring]]
-  ^-  [=sock src=spring]
-  [(knit:so sock.h sock.t) (cons:pi src.h src.t)]
+  =/  h  $(pro [(hed:so sock.pro) (hed:pi src.pro)])
+  =/  t  $(pro [(tel:so sock.pro) (tel:pi src.pro)])
+  [(knit-fold:so sock.h sock.t) (cons:pi src.h src.t)]
 ::  MSG of $sock-anno
 ::
 ++  msg-anno
@@ -911,10 +958,16 @@
   ?:  ?=(%void sock.a)  b
   ?:  ?=(%void sock.b)  a
   ?:  |(?=(@ cape.sock.a) ?=(@ cape.sock.b))  [*sock *spring]
+  ::  as in +double-int
+  ::
+  =/  sure=?  &(?=(~ src.a) ?=(~ src.b))
+  ?:  |((dark:so sock.a) (dark:so sock.b))
+    ?:(sure [[[| |] 0 0] *spring] [*sock *spring])
   ~+
-  %+  knit-anno
-    $(a [(hed:so sock.a) (hed:pi src.a)], b [(hed:so sock.b) (hed:pi src.b)])
-  $(a [(tel:so sock.a) (tel:pi src.a)], b [(tel:so sock.b) (tel:pi src.b)])
+  =/  h  $(a [(hed:so sock.a) (hed:pi src.a)], b [(hed:so sock.b) (hed:pi src.b)])
+  =/  t  $(a [(tel:so sock.a) (tel:pi src.a)], b [(tel:so sock.b) (tel:pi src.b)])
+  :_  (cons:pi src.h src.t)
+  ?:(sure (knit:so sock.h sock.t) (knit-fold:so sock.h sock.t))
 ::  Memoization core
 ::
 ++  mi
@@ -1455,6 +1508,26 @@
   ?:  &(?=(@ cape.l) =(cape.l cape.r))  cape.l
   [cape.l cape.r]
 ::
+::  +fold-dark: [| |] folded into |, [& &] kept: the sock of a subject that
+::  is an identity of the analysis, as the analysis knew it before it kept
+::  [| |] (a cons of unknown parts is a cell)
+::
+++  fold-dark
+  |=  s=sock
+  ^-  sock
+  ?@  s  s
+  ?@  cape.s  s
+  ::  a cape is often a dag of shared nodes (+purr, +double-int): memoized
+  ::  as +norm-sock is, else the walk is exponential
+  ::
+  ~+
+  =/  l=sock  $(s [-.cape.s -.data.s])
+  =/  r=sock  $(s [+.cape.s +.data.s])
+  ?>  &(?=(^ l) ?=(^ r))
+  ?:  &(?=(%| cape.l) ?=(%| cape.r))  |+~
+  ?:  &(=(cape.l -.cape.s) =(cape.r +.cape.s))  s
+  [[cape.l cape.r] data.l data.r]
+::
 ++  uni-sock
   ~%  %uni-sock  ..ride  ~
   |=  [a=sock b=sock]
@@ -1543,7 +1616,7 @@
       ?~  d=(dat b.u.info.nomm)  dunno
       =/  p  (patch-prod [prod map]:u.d k)
       [sock.p (compose:pi src.p src.prod.s)]
-    [[[%2 nomm.s nomm.f `[v k.u.info.nomm]] prod] gen]
+    [[[%2 nomm.s nomm.f `[v k.u.info.nomm k]] prod] gen]
   ::
       [%3 *]
     =^  [n=^nomm p=sock-anno]  gen  loop(nomm p.nomm)
@@ -1954,7 +2027,9 @@
       [p=^ q=*]
     =/  p  nomm-loop(nomm p.nomm)
     =/  q  nomm-loop(nomm q.nomm)
-    :-  (knit:so s.p s.q)
+    ::  [| |] is not kept here: what is pure and total stays as it was
+    ::
+    :-  (knit-fold:so s.p s.q)
     [&(pure.p pure.q) &(total.p total.q)]
   ::
       [%0 *]
@@ -1985,7 +2060,7 @@
       [%6 *]
     =/  y  nomm-loop(nomm q.nomm)
     =/  n  nomm-loop(nomm r.nomm)
-    [(purr:so s.y s.n) | |]
+    [(fold-dark (purr:so s.y s.n)) | |]
   ::
       [%7 *]
     =/  p  nomm-loop(nomm p.nomm)
@@ -1996,7 +2071,7 @@
     =/  don  nomm-loop(nomm q.p.nomm)
     =/  rec  nomm-loop(nomm q.nomm)
     =/  got=?  (have s.rec p.p.nomm)
-    :+  (darn:so s.rec p.p.nomm s.don)
+    :+  (fold-dark (darn:so s.rec p.p.nomm s.don))
       ?&  pure.rec
           pure.don
           got
@@ -2428,11 +2503,21 @@
       ::
       =.  prod.data-new  sock.pm
       =.  map.data-new  src.pm
-      =?  moved.st  &(!?=(%void prod.data) !=(pm [prod map]:data))
+      ::  a product that changed in its [| |] alone has not moved: the
+      ::  choice of the join stays what it was before [| |] was kept
+      ::
+      =?  moved.st
+          ?&  !?=(%void prod.data)
+              !=([(fold-dark sock.pm) src.pm] [(fold-dark prod.data) map.data])
+          ==
         (~(put in moved.st) id)
       ::
+      ::  the tricks below compare products as they were before [| |]
+      ::  was kept: a change of a [| |] alone is still a change (.changed)
+      ::
+      =/  pf  |=(d=datum [less-code.d (fold-dark prod.d) map.d])
       =?  indi.data-new
-          ?&  =([less-code prod map]:data-new [less-code prod map]:data)
+          ?&  =((pf data-new) (pf data))
               !=(indi.data-new indi.data)
           ==
         ::  if new datum only differs in indi.data-new when it comes to data
@@ -2442,8 +2527,8 @@
         (lack:ca (msg-ca indi.data-new indi.data) dark)
       ::
       =?  seek.data-new
-          ?&  .=  [less-code prod map indi]:data-new
-                  [less-code prod map indi]:data
+          ?&  .=  [(pf data-new) indi.data-new]
+                  [(pf data) indi.data]
               !=(seek.data-new seek.data)
           ==
         ::  likewise for .seek, which only takes rings away
@@ -2563,7 +2648,9 @@
       |.
       ^-  [[nomm sock-anno ?] _gen]
       =^  [id-there=identity dat-there=datum]  gen
-        =/  id-there=identity  [sock.prod.s fol-new]
+        ::  an identity knows no [| |] (+fold-dark)
+        ::
+        =/  id-there=identity  [(fold-dark sock.prod.s) fol-new]
         |-  ^-  [[identity datum] _gen]
         =*  resolve  $
         ?^  d=(~(get by g.st.gen) id-there)
@@ -2615,7 +2702,7 @@
       =.  callees.gen  (~(put in callees.gen) seat id-there)
       :_  gen
       ^-  [nomm sock-anno ?]
-      :-  [%2 nomm.s nomm.f `[[less-code.dat-there fol-new] memo-key]]
+      :-  [%2 nomm.s nomm.f `[[less-code.dat-there fol-new] memo-key *sock]]
       :_  |
       :-  prod.dat-there
       (compose:pi map.dat-there src.prod.s)
@@ -2665,12 +2752,11 @@
         [%11 p=@ q=^]
       ?:  ?=(%bare p.fol)
         ::  %bare keeps a formula out of compiled nock: it is not analyzed,
-        ::  and is run by an indirect call as it is written, with the hint,
-        ::  which tells the runtime to give it to the plain interpreter.
+        ::  and is run by an indirect call of the hinted formula.
         ::  The boundary of code that is compiled only under hints of its
         ::  own: an agent run by gall, say.
         ::
-        fol-loop(fol [%2 [%0 1] 1 fol], bare-call &)
+        fol-loop(fol [%2 [%0 1] 1 q.fol], bare-call &)
       =^  q  gen  fol-loop(fol q.fol)
       :_  gen
       :-  [%11 p.fol nomm.q q.fol]
@@ -3436,7 +3522,7 @@
   ::  inlined here would push its traps whole
   ::
   =^  nex=next  gen
-    (~(run comp gen) & nomm:(~(got by code.long-ska) func) [%done ~] ~ ~)
+    (~(run comp gen) & nomm:(~(got by code.long-ska) func) [%done ~] ~)
   ::  Collapse the subject need to a single noun, finalize
   ::
   =^  [o=@uwoo sub=@uvre]  gen  (~(kerf comp gen) nex)
@@ -3528,7 +3614,7 @@
     =^  ,res  gen
       !@  dedicated-shape-pass
         =.  mode.gen  ?:(done %run %drop)
-        =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~ ~)
+        =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
         =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
           (~(collapse-shape comp gen) nex cape.less.b)
         =/  bak=baked  (bake-need ned-final less.b)
@@ -3537,7 +3623,7 @@
         ::
         [[(need-to-ordered ned.bak) laz ned-final bak o sur] gen]
       ?.  done
-        =^  l=laze  gen  (~(run-shape comp gen) nomm [%done ~] ~)
+        =^  l=laze  gen  (~(run-shape comp gen) nomm [%done ~])
         =/  shape
           =/  collapsed=need-ordered
             ?:  ?=(%must mode)  (laze-collapse l cape.less.b)
@@ -3548,7 +3634,7 @@
         :_  gen
         [shape *need-lazy *need *baked `@uwoo`0 (sure-of sure.l cape.less.b)]
       =.  mode.gen  %run
-      =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~ ~)
+      =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
       =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
         (~(collapse-shape comp gen) nex cape.less.b)
       ::
@@ -3575,7 +3661,7 @@
     =>  =*  dot  .
         !@  shape-check  dot
         ?.  done  dot
-        =/  l=laze  -:(~(run-shape comp gen) nomm [%done ~] ~)
+        =/  l=laze  -:(~(run-shape comp gen) nomm [%done ~])
         =/  shape  (bake-need-ord (laze-collapse l cape.less.b) less.b)
         ~|  [%shape-mismatch b shape need-new]
         ?>  =(shape need-new)
@@ -3890,7 +3976,7 @@
   |_  gen=line-short
   ++  run
     ~%  %comp-run  ..ride  ~
-    |=  [mono=? =nomm =goal region=(list @uxid) sup=(unit nomm)]
+    |=  [mono=? =nomm =goal region=(list @uxid)]
     |^  ^-  [next _gen]
     ?-    nomm
         [^ *]
@@ -4017,7 +4103,7 @@
         (callee-sure b-callee)
       ::
       =/  sof=?
-        ?&  !(sound (made p.nomm sup) b-ned)
+        ?&  !(cell-sound a.u.info.nomm b-ned)
             ?|  (need-soft b-ned b-sur less.b-callee)
                 (hinted p.nomm code.long-ska)
                 (hinted q.nomm code.long-ska)
@@ -4248,7 +4334,7 @@
       (copy nex-cond lazy)
     ::
         [%7 *]
-      =^  nex  gen  $(nomm q.nomm, sup `p.nomm)
+      =^  nex  gen  $(nomm q.nomm)
       $(nomm p.nomm, goal nex)
     ::
         [%10 *]
@@ -4396,7 +4482,7 @@
   ::
   ++  run-shape
     ~%  %comp-run-shape  ..ride  ~
-    |=  [=nomm goal=goal-shape sup=(unit nomm)]
+    |=  [=nomm goal=goal-shape]
     ^-  [laze _gen]
     =/  none=laze  *laze
     =/  this=laze  [[this+~ ~] ~]
@@ -4458,7 +4544,7 @@
           ?^  (biff rin ~(get by jets-hot))  [%none ~]
           (callee-sure b-callee)
         ::
-        ?.  ?&  !(sound (made p.nomm sup) ned)
+        ?.  ?&  !(cell-sound a.u.info.nomm ned)
                 ?|  (need-soft ned sur less.b-callee)
                     (hinted p.nomm code.long-ska)
                     (hinted q.nomm code.long-ska)
@@ -4502,7 +4588,7 @@
       [(laze-copy l-cond lazy) gen]
     ::
         [%7 *]
-      =^  l  gen  $(nomm q.nomm, sup `p.nomm)
+      =^  l  gen  $(nomm q.nomm)
       $(nomm p.nomm, goal [%next l])
     ::
         [%10 *]
@@ -5227,15 +5313,22 @@
     |=  [nom=nomm ned=need-ordered]
     ^-  ?
     (sound-far nom ned code.long-ska 3)
-  ::  +made: the formula that makes the product of .nom, for +sound: a
-  ::  formula that hands its subject on was given the subject by .sup, the
-  ::  head of the composition it is the tail of
+  ::  +cell-sound: no noun of unknown shape is taken apart to meet the need
+  ::  .ned of the subject of a call: where parts are wanted, the call site
+  ::  knows a cell (.k, the sock of the subject at the call site, +know)
   ::
-  ++  made
-    |=  [nom=nomm sup=(unit nomm)]
-    ^-  nomm
-    ?:  &(?=([%0 %1] nom) ?=(^ sup))  u.sup
-    nom
+  ++  cell-sound
+    |=  [k=sock ned=need-ordered]
+    ^-  ?
+    ?:  ?=(?(%none %this %lax) -.ned)  &
+    ::  no execution reaches the call
+    ::
+    ?@  k  &
+    ?.  (cell:so k)  |
+    =/  [h=need-ordered t=need-ordered]
+      ?:(?=(%both -.ned) [h.ned t.ned] [p.ned q.ned])
+    ::
+    &($(k (hed:so k), ned h) $(k (tel:so k), ned t))
   ::
   ::  +soft-new: a direct call whose callee's need is met softly, by the
   ::  block of the call; +soft-bond moves it to the block of the bond
@@ -7914,8 +8007,14 @@
 ::  and a branch that makes it of parts conses it.  Of the rest, a part
 ::  that both branches have whole is asked for whole; one that both make of
 ::  parts, in parts; any other is %lax, whichever each branch has.  Where
-::  a block wants a noun whole and its parts too, the parts are asked for,
-::  and the block conses them if it runs.
+::  a block wants a noun whole and its parts too, and both branches make it
+::  of parts, the parts are asked for, and the block conses them if it
+::  runs.  Where a branch does not make such a noun of parts, it is asked
+::  for whole, and the blocks that read its parts fetch them: a noun used
+::  whole on some path is taken whole.  As %lax it would come in parts
+::  with a flag from the other branch: every block that reads a part tests
+::  the flag, and the block that wants the noun conses it, so the cons is
+::  put off, and saved only on the paths that never want the noun.
 ::
 ++  lax-ord
   ~%  %lax-ord  ..ride  ~
@@ -7939,6 +8038,7 @@
   ?:  &(?=(^ a) ?=(^ b))
     =/  x  (cons-need $(s sh, a h.a, b h.b) $(s st, a t.a, b t.b))
     ?:(?=(%none -.x) [%this ~] x)
+  ?:  whole  [%this ~]
   :+  %lax
     $(s sh, a (lay-hed a), b (lay-hed b))
   $(s st, a (lay-tel a), b (lay-tel b))
@@ -10121,11 +10221,6 @@
   |=  [[s=* f=*] scry=$@(~ $-(^ (unit (unit))))]
   ^-  [tone _cor]
   ?@  f  [[%2 ~] cor]
-  ::  %bare keeps a formula out of compiled Nock: the compiler answers it with
-  ::  an indirect call of the same formula, which the runtime gives to its
-  ::  plain interpreter.  Here that is +mink
-  ::
-  ?:  ?=([%11 %bare *] f)  [(mink [s f] scry) cor]
   =^  p=prod  cor  (poke %full s f)
   ?>  ?=(%ir -.p)
   =/  code=straight-out  p.p
