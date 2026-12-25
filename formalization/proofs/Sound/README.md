@@ -2,7 +2,7 @@
 
 Directory: `proofs/Sound/` with six subdirectories and the file `MainTheorem.lean`, 688 Lean files. All
 paths below are relative to `formalization/`. The Hoon is `desk/lib/nock-compilation.hoon` as it stands
-in the same tree as this document (10,606 lines), and "line N" means a line of that file. The line
+in the same tree as this document (10,607 lines), and "line N" means a line of that file. The line
 numbers were moved by a script when the file last changed.
 
 This document is a proof sketch of the directory as a whole. The summary is enough for a first reading.
@@ -178,7 +178,7 @@ split of the subject by its own need (by arguments) satisfies both halves for th
           ContractFwd lib (needOf poke st') s f [s] c ∧ ContractBwd lib (needOf poke st') s f [s] c
 
 `PokeSteps` says that a `%dire` and a `%full` poke keep `InvC` and that the needs only grow:
-`needOf poke st ≤ needOf poke st'`. That is the comment of line 10175 as a statement ("what is compiled
+`needOf poke st ≤ needOf poke st'`. That is the comment of line 10176 as a statement ("what is compiled
 holds"). It matters because a straight in the cache was compiled against the needs of its callees, and a
 later poke must not answer a `%dire` for one of those callees with another need.
 

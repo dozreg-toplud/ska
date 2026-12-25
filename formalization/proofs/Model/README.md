@@ -2,7 +2,7 @@
 
 Directory: `proofs/Model/` (63 Lean files, about 10,000 lines). All paths below are relative to
 `formalization/`. The Hoon is `desk/lib/nock-compilation.hoon` as it stands in the same tree as this
-document (10,606 lines), and "line N" means a line of that file. The line numbers were moved by a script when the file last
+document (10,607 lines), and "line N" means a line of that file. The line numbers were moved by a script when the file last
 changed.
 
 This directory holds definitions and almost no proofs. This document says what the definitions are for,

@@ -1,7 +1,7 @@
 # The pill in Lean: `pill2core.py`, `pill2lean.py`, `pill2cue.py` and `nouns.py`
 
 Files: the four scripts in `proofs/generated/tools/`. Input of all of them: `pill/steel.pill`, the file of
-804,420 bytes that the theorem is about. Outputs: `core/Pill.lean` and the directory
+804,484 bytes that the theorem is about. Outputs: `core/Pill.lean` and the directory
 `proofs/generated/Pill/`.
 
 ## 1. Why the pill exists in three forms

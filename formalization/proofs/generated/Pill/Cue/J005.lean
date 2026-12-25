@@ -7,7 +7,7 @@ A piece of the proof that `cue pill = some root` (proofs/generated/tools/pill.md
 this directory holds).  Written by the script proofs/generated/tools/pill2cue.py from pill/steel.pill; do not edit.
 -/
 
-/-! The nouns named here, and the entries 18966 to 22686 of the table. -/
+/-! The nouns named here, and the entries 18967 to 22687 of the table. -/
 
 namespace Formalization
 namespace Pill
@@ -15,7 +15,7 @@ namespace Cue
 
 open Nock CueRel
 
-cue_nouns 5 18966 "k4752445 k4752534 k4753212 k4753206 k4753194 k4753278 k4753498 k4753634 k4753863 k4753857 k4754827 k4754777
+cue_nouns 5 18967 "k4752445 k4752534 k4753212 k4753206 k4753194 k4753278 k4753498 k4753634 k4753863 k4753857 k4754827 k4754777
   k4755106 k4755100 k4755347 k4755481 k4755431 k4755732 k4755792 k4755790 k4756349 k4756496 k4756446 k4756669
   k4756619 k4756444 k4756407 k4756920 k4757141 k4757420 k4757941 k4758162 k4758220 k4758482 k4758703 k4758761
   k4759081 k4759302 k4759362 k4759468 k4759360 k4759699 k4759920 k4760135 k4761221 k4761413 k4761219 k4761768

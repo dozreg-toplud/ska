@@ -234,7 +234,7 @@ import all proofs.generated.Pill.Arm.Zing
 /-
 The arms of the pill by their Hoon path.  Written by the script proofs/generated/tools/pillarms/armlean.py from
 proofs/generated/tools/pillarms/armtab.json and
-names.json; do not edit.  sha256 of the pill: 6a8f47a00d7f100229735f5f95a3373a10f705de7c556280190ce594d3c8882c (804420 bytes)
+names.json; do not edit.  sha256 of the pill: d01f02687318862552b824c84a0677bb52b5fde78fb9a0dc0787ba69cb290aae (804484 bytes)
 -/
 
 /-! The arms that the link files cite by axis, by their Hoon path:
@@ -349,7 +349,7 @@ def «s17».bat : Noun := by.hdcffa01abc8b
 
 theorem «s17».bat_at : slot? 67108862 core = some «s17».bat := by kernel_rfl
 
-def «s2».bat : Noun := nhd3337e3f0d5e
+def «s2».bat : Noun := nh3614dc32948c
 
 theorem «s2».bat_at : slot? 14 core = some «s2».bat := by kernel_rfl
 

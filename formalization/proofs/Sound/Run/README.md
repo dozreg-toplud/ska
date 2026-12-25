@@ -2,7 +2,7 @@
 
 Directory: `proofs/Sound/Run/` (271 Lean files, about 160,000 lines, the largest directory of the
 proof). All paths below are relative to `formalization/`. The Hoon is `desk/lib/nock-compilation.hoon`
-as it stands in the same tree as this document (10,606 lines), and "line N" means a line of that file.
+as it stands in the same tree as this document (10,607 lines), and "line N" means a line of that file.
 The line numbers were moved by a script when the file last changed.
 
 This document is a proof sketch. It says what is proved here, where the premises come from, and in which

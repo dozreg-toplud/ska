@@ -22,7 +22,7 @@
 "s0/peek/$": {
 "arm": [],
 "in": [
-"nhd3337e3f0d5e",
+"nh3614dc32948c",
 237
 ]
 },
@@ -14527,42 +14527,42 @@
 "s2/load": {
 "arm": [],
 "in": [
-"nhd3337e3f0d5e",
+"nh3614dc32948c",
 2
 ]
 },
 "s2/load/$": {
 "arm": [],
 "in": [
-"nhd3337e3f0d5e",
+"nh3614dc32948c",
 45
 ]
 },
 "s2/peek": {
 "arm": [],
 "in": [
-"nhd3337e3f0d5e",
+"nh3614dc32948c",
 14
 ]
 },
 "s2/poke": {
 "arm": [],
 "in": [
-"nhd3337e3f0d5e",
+"nh3614dc32948c",
 15
 ]
 },
 "s2/poke/$": {
 "arm": [],
 "in": [
-"nhd3337e3f0d5e",
+"nh3614dc32948c",
 253
 ]
 },
 "s2/poke/$/^0/$": {
 "arm": [],
 "in": [
-"nhd3337e3f0d5e",
+"nh3614dc32948c",
 32469
 ]
 },
@@ -21400,7 +21400,7 @@
 "battery": [],
 "core": [],
 "in": [
-"nhd3337e3f0d5e",
+"nh3614dc32948c",
 237
 ]
 },
@@ -27898,7 +27898,7 @@
 },
 "s2": {
 "battery": [
-"nhd3337e3f0d5e"
+"nh3614dc32948c"
 ],
 "core": [
 "cor"
@@ -27907,21 +27907,21 @@
 "s2/load": {
 "battery": [],
 "in": [
-"nhd3337e3f0d5e",
+"nh3614dc32948c",
 45
 ]
 },
 "s2/poke": {
 "battery": [],
 "in": [
-"nhd3337e3f0d5e",
+"nh3614dc32948c",
 253
 ]
 },
 "s2/poke/$/^0": {
 "battery": [],
 "in": [
-"nhd3337e3f0d5e",
+"nh3614dc32948c",
 32469
 ]
 },
@@ -32510,8 +32510,8 @@
 }
 },
 "pill": {
-"bytes": 804420,
-"sha256": "6a8f47a00d7f100229735f5f95a3373a10f705de7c556280190ce594d3c8882c"
+"bytes": 804484,
+"sha256": "d01f02687318862552b824c84a0677bb52b5fde78fb9a0dc0787ba69cb290aae"
 },
 "unlocated": {
 "s12/vast/cram/^1/parse/down/^0/$/^0/$/^0": "no battery of that shape in the arm",

@@ -12,7 +12,7 @@ in none of them; the frame bridge (`FrBridge (StX M H) OkX`) reads only such sta
 back.  One line per clause on why the frame needs it:
 
 * `new`: the stored registrations have `new = ~`.  The Hoon stores `root`, `core`, `batt`, `arms` (1988 to 1994,
-  10093 to 10099) and hands `new.regs` to its caller: `jets.long-ska` has no slot for it.
+  10142 to 10148) and hands `new.regs` to its caller: `jets.long-ska` has no slot for it.
 * `flagsIn`, `flagsOn`: a bell has flags exactly when it has code.  The Hoon keeps `pure` and `total` INSIDE the
   entry of `code.long-ska` (`[nomm pure total]`); the model keeps them in a map of their own (`JX.flags`).
 * `coleIn`: a bell with a ring has code.  `back.cole` is no part of the model's state; the frame writes it as the

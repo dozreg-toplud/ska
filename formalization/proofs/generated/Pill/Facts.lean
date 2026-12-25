@@ -234,7 +234,7 @@ import all proofs.generated.Pill.Arm.Zing
 Theorems, checked by evaluation in the kernel of Lean: the formula of the pill run on its trap gives the named
 core, and the named arms stand at their axes.  Written by the script proofs/generated/tools/pill2lean.py from
 pill/steel.pill; do not edit.
-sha256 of the pill: 6a8f47a00d7f100229735f5f95a3373a10f705de7c556280190ce594d3c8882c (804420 bytes)
+sha256 of the pill: d01f02687318862552b824c84a0677bb52b5fde78fb9a0dc0787ba69cb290aae (804484 bytes)
 -/
 
 /-! The kernel checks these facts on the bodies of the nouns, which it

@@ -16,12 +16,12 @@ namespace Cue
 open Nock CueRel
 
 /-- The table of the nouns of the pill that a reference points to, in the
-order in which their decoding ends (23600 entries): the bit where each starts
+order in which their decoding ends (23601 entries): the bit where each starts
 and the noun. -/
 noncomputable def KV (j : Nat) : Nat × Noun :=
   bif Nat.ble 11501 j then
-    bif Nat.ble 18966 j then
-      bif Nat.ble 22687 j then
+    bif Nat.ble 18967 j then
+      bif Nat.ble 22688 j then
         KV6 j
       else
         KV5 j

@@ -2,7 +2,7 @@
 
 Directory: `proofs/Total/` (212 Lean files, 14 of them in `OptCarry/`). All paths below are relative to
 `formalization/`. The Hoon is `desk/lib/nock-compilation.hoon` as it stands in the same tree as this
-document (10,606 lines), and "line N" means a line of that file. The line numbers were moved by a script when the file last
+document (10,607 lines), and "line N" means a line of that file. The line numbers were moved by a script when the file last
 changed.
 
 This document is a proof sketch. The summary is enough for a first reading, and the numbered sections
@@ -49,7 +49,7 @@ shape of the code of `+run` at `mono` `&`, and `hsoft` says that `+soft-done` re
 `fullAnswersI` is one line: it is `fullAnswersN` of `FastPoke.lean` at the part `InvXO` of the
 invariant (section 8.2).
 
-**How it is proved.** By following the Hoon of the `%full` branch of `+poke` (line 10166) arm by arm:
+**How it is proved.** By following the Hoon of the `%full` branch of `+poke` (line 10167) arm by arm:
 `+ska-poke` returns, then `+scc-of`, then `+compiled-mono`, which is `+compile-unary`, which is
 `+compile-scc-in` for the callees and `+run`, `+kerf`, `+to-straight` for the function itself, then
 `+optimize`. For each arm there is a theorem "it returns, and what it returns has the property that the
@@ -343,7 +343,7 @@ pokes keep holds at every reached state. The final theorem takes this step from 
         SkaModel.needOf pk st ≤ SkaModel.needOf pk st'
 
 Read aloud: if a `%dire` for the bell `b` would be answered with the need `n` before a poke, it is
-answered with `n` after the poke. This is "what is compiled holds" of line 10175.
+answered with `n` after the poke. This is "what is compiled holds" of line 10176.
 
 It is not immediate, because the bell need not be in `nary.cache` before the poke: the statement is
 about what a `%dire` WOULD answer. So the proof has to show that compiling the SCC of `b` now and
