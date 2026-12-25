@@ -55,7 +55,7 @@ def CelLazy : Prop :=
 /-- **(CEL) through `+coerce-soft`** (a theorem: `pesCel`, `proofs/Sound/Optimizer/CelPes.lean`): the local form of the cell guard goes from the entry
 block of the member to the entry block of the pessimized shape (the hypotheses of `PesMid`). -/
 def PesCel : Prop :=
-  ∀ (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Noun) (np : NeedOrd),
+  ∀ (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Ring) (np : NeedOrd),
     MidN g4 o (flattenNeed ned) (fun _ => []) → StraightPre g4 o →
     (∀ k bl, HoonMap.get g4.blocks k = some bl → k < g4.bo) →
     CelLocal (renView g4.blocks (unproxy g4.cond)) o →

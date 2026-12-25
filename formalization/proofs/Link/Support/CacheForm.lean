@@ -63,7 +63,8 @@ theorem hot_empty : A 0 = FinMap.toNoun NeedOrd.toNoun (Treap.empty : FinMap Nou
   (State.toNoun_empty _).symm
 
 /-- The `biff` over the empty map of hot jets. -/
-theorem bind_hot_empty (o : Option Noun) : o.bind (Treap.get (Treap.empty : FinMap Noun NeedOrd)) = none := by
+theorem bind_hot_empty (o : Option Ring) :
+    o.bind (fun r => Treap.get (Treap.empty : FinMap Noun NeedOrd) r.toNoun) = none := by
   cases o
   · rfl
   · exact Treap.get_empty _

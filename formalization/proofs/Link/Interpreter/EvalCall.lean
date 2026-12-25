@@ -7,7 +7,7 @@ import proofs.Sound.Interpreter.Interp
 import core.Statement
 import proofs.Nock.Hot
 import proofs.Nock.Spec
-import proofs.Link.Interpreter.DireG
+import proofs.Link.Interpreter.DireLaws
 
 /-!
 # The ops of `+eval-pole` that leave the function
@@ -148,7 +148,7 @@ theorem eval_pole_nok (cr : Noun) (hc : CorIn cr) (lib : Lib) (O : Oracle Noun) 
 `%fast`) the poke of `cr` IS the model `pk`, an equality of options.  On a `%dire` ovum, which only the
 interpreter issues, it is ONE-WAY: where the model returns, the Nock returns that.  (Nothing is asked of a
 `%dire` poke where the model does not return: the interpreter pokes `%dire` at the bells of the call ops of
-straights that a poke returned, where the model does return: `SkaModel.DireG`.) -/
+straights that a poke returned, where the model does return: `SkaModel.DireLaws`.) -/
 def PokeAt (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)) (cr : Noun) : Prop :=
   (∀ ov, Ska.Outer ov.toNoun → pokeN cr ov.toNoun = (pk cr ov).map fun r => C r.1.toNoun r.2) ∧
     ∀ b m r, pk cr (Ovum.dire b m) = some r → pokeN cr (Ovum.dire b m).toNoun = some (C r.1.toNoun r.2)

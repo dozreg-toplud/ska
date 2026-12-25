@@ -18,7 +18,7 @@ model-level reach.
   `InvXS`: the run of the driver by `compileAll_ok`, `compileUnary_ok`, the cut `pruneC` and the write-back
   by their definitions;
 
-Premises of the instance theorems: `env.registerFast = registerFastN`, (SOFT-RET), `WalkPre`.
+Premises of the instance theorems: (SOFT-RET), `WalkPre`.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -36,20 +36,20 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
 /-- **The invariant with `CacheOK` of the cache of the driver**: `InvXD`, and no entry of `sure.cache` holds a
 `%lax`. -/
-structure InvXS (lib : Lib) (RG : R → Prop) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
-  inv : InvXD lib RG st
+structure InvXS (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
+  inv : InvXD lib st
   sure : ∀ b nd, Treap.get st.cache.rest.sure b = some nd → ordNoLax nd = true
 
-/-- **`InvXS` holds of the empty state**, with registrations in `RG`. -/
-theorem invXS_empty (lib : Lib) {RG : R → Prop} {reg : R} (hR : RG reg) (hot : H) :
-    InvXS lib RG (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty, Treap.empty⟩, hot,
+/-- **`InvXS` holds of the empty state**. -/
+theorem invXS_empty (lib : Lib) {reg : R} (hot : H) :
+    InvXS lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty⟩, hot,
       ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
-  inv := invXD_empty lib hR hot
+  inv := invXD_empty lib hot
   sure := fun b s h => by simp [Treap.get_empty] at h
 
 /-- **`CacheOK` of the cache of the driver at a state with `InvXS`**: the premise `hc0` of the run of the driver. -/
-theorem cacheOK_of {lib : Lib} {RG : R → Prop} {st : CSt M TM (JX M R) H (CRX M)}
-    (hI : InvXS (M := M) (H := H) lib RG st) : Drv.CacheOK (cacheOf st.cache) where
+theorem cacheOK_of {lib : Lib} {st : CSt M TM (JX M R) H (CRX M)}
+    (hI : InvXS (M := M) (H := H) lib st) : Drv.CacheOK (cacheOf st.cache) where
   nary := fun k s hk => by
     have hg : Treap.get st.cache.nary k = some s := (Treap.mem_tap _ k s).mp (tbl_get_mem _ k s hk)
     refine ⟨ordNoLax_of_snorm _ (hI.inv.inv.inv.nary k s hk), ?_⟩
@@ -64,11 +64,11 @@ theorem cacheOK_of {lib : Lib} {RG : R → Prop} {st : CSt M TM (JX M R) H (CRX 
 /-! ## The compile step and the pokes -/
 
 /-- **The compile step of a poke keeps `InvXS` when it returns.** -/
-theorem stepKeepsS {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+theorem stepKeepsS {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib}
     (hsoft : SoftRetX M R lib sccFuelX) (ho : OptInvX M R lib) (opt : Straight TM → Option (Straight TM))
-    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXS (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXS (M := M) (H := H) lib st) {b : Bell} {m : Bool}
     {p : Straight TM × CSt M TM (JX M R) H (CRX M)} (h : compileStepF A opt st b m = some p) :
-    InvXS lib RG p.2 := by
+    InvXS lib p.2 := by
   refine ⟨stepKeepsD hA hsoft ho opt hI.inv h, ?_⟩
   have hc0 := cacheOK_of hI
   unfold compileStepF at h
@@ -100,11 +100,11 @@ theorem stepKeepsS {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
       rw [hA.scc] at hu
       exact sccArmX_sure (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hc0 hI.sure hu
 
-/-- **A `%fast` poke keeps `InvXS lib RGN` when it returns**: the cache is kept or dropped. -/
+/-- **A `%fast` poke keeps `InvXS lib` when it returns**: the cache is kept or dropped. -/
 theorem fastKeepsS (Ar : Arms M TM (JX M Regs) H (CRX M)) (hA : Ar.fastPoke = fastPokeN) {lib : Lib}
     (opt : Straight TM → Option (Straight TM)) {st : CSt M TM (JX M Regs) H (CRX M)} {reset : Bool} {p : Noun}
-    (hI : InvXS (M := M) (H := H) lib RGN st) {out : Prod TM} {st' : CSt M TM (JX M Regs) H (CRX M)}
-    (hp : pokeSF Ar opt st (Ovum.fast reset p) = some (out, st')) : InvXS lib RGN st' := by
+    (hI : InvXS (M := M) (H := H) lib st) {out : Prod TM} {st' : CSt M TM (JX M Regs) H (CRX M)}
+    (hp : pokeSF Ar opt st (Ovum.fast reset p) = some (out, st')) : InvXS lib st' := by
   have h0 := fastKeepsD Ar hA opt hI.inv hp
   simp only [pokeSF, hA] at hp
   obtain ⟨q, hq, hp'⟩ := Option.map_eq_some_iff.mp hp

@@ -48,7 +48,7 @@ theorem inlGraph_tabX {L : LongB M} {fS : SccFuel M} {j : JX M R} {sccs : M Bell
 
 /-- **The constants of `+mean-konst` at the table read off a state of the pokes** (the premise `KonT` of the
 walk): no premise beside `InvPS` (the flags static). -/
-theorem konT_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) (fS : SccFuel M)
+theorem konT_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L) (fS : SccFuel M)
     (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) : KonT (tabX fS L j sccs scc inl) :=
   konT_of_static (codeOKS_tabX hP.invP.invK fS j sccs scc inl).toCodeOK
     (fun c hc => pureBellN_tabX (gul := gul) hP fS sccs scc inl hc)
@@ -58,7 +58,7 @@ theorem konT_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) (fS :
 trees**, at the needs of the cache behind the run: `treeEnt_of_run_made` without `hI`, `hhot`, `hn`, `htb`.  It takes
 `InvPS` (the flags static): the clause of the tree at `%mean` reads the constant of `+mean-konst` semantically
 (`konT_tabX`). -/
-theorem treeEnt_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) {fS : SccFuel M}
+theorem treeEnt_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L) {fS : SccFuel M}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
     (hT : SccT L.code (sccX fS L sccs scc))
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Drv.Ev}
@@ -70,7 +70,7 @@ theorem treeEnt_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) 
     TreeEnt (tabX fS L j sccs scc inl).code (tabNeed c) (FlagB (tabX fS L j sccs scc inl)) b s.need :=
   treeEnt_of_run_made (inlGraph_tabX hi hT) (tabX_hot fS L j sccs scc inl) (konT_tabX hP fS sccs scc inl)
     (sockNorm_tabX hP.invP.invK.invB fS j sccs scc inl)
-    (tabOK_tabX hP.invP.invK.invB hP.invP.flags fS sccs scc inl)
+    (tabOK_tabX hP.invP.invK.invB fS sccs scc inl)
     hls hcov hpart hw hc0 h hg hnew
 
 /-- **An entry of the ghost table goes over a scan**: the code table keeps its entries and is closed under its

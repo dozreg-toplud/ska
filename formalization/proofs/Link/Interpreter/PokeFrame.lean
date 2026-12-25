@@ -76,13 +76,13 @@ theorem pokeIs_of_frame {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap 
 
 /-- **An `Outer` poke of the NOCK keeps the invariant `K` of the one-way `%dire`.**  Where the
 pill's poke returns on a `%full` or a `%fast` ovum, the model returns the same (`PokeAt` is an
-equality there), and the model's poke keeps `K` (`DireG.keep`, `DireG.fast`).  This is what
+equality there), and the model's poke keeps `K` (`DireLaws.keep`, `DireLaws.fast`).  This is what
 carries `K` along `Reach` of `core/Statement.lean` (`Assembly.reach_model`); it replaces the
 induction "every `CorIn` core has the invariant" of the two-way statement, restricted to the ova
 from outside.  Nothing is said of a Nock `%dire` poke here, and nothing needs it: the
-interpreter's own `%dire` pokes are matched by the model (`DireG.answered`). -/
+interpreter's own `%dire` pokes are matched by the model (`DireLaws.answered`). -/
 theorem outer_keeps {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)}
-    {K : Noun → Prop} {P : Noun → Bell → Prop} (hG : DireG pk K P) {cr : Noun}
+    {K : Noun → Prop} {P : Noun → Bell → Prop} (hG : DireLaws pk K P) {cr : Noun}
     (hat : PokeAt pk cr) (hK : K cr) {ov : Ovum} (hout : Ska.Outer ov.toNoun) {x : Noun}
     (h : pokeN cr ov.toNoun = some x) : ∃ r, pk cr ov = some r ∧ x = C r.1.toNoun r.2 ∧ K r.2 := by
   have e := hat.1 ov hout

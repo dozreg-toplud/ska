@@ -5,30 +5,22 @@ import proofs.Link.Hoon.UniIn
 import proofs.Sound.Analysis.Bake
 
 /-!
-# `+register-fast` and `+register-template` on the nouns of the registrations
+# The registrations: `regs`, and the gates that `+register-fast` calls
 
-Until here `+register-fast` was the field `registerFast` of `Env`, an oracle in the rows.  This is its model, arm by
-arm, on a concrete `regs` (Hoon 764): five nouns, `root` a `(jug * path)`, `core` a `(jug path sock)`, `batt` and
-`arms` a `(jug ^ path)`, `new` a list, each the noun the Hoon holds (a treap ordered by `+gor` and `+mor` of the
-real `mug`).  A crash is `none`; every definition is computable.
+`regs` (Hoon 764) as a type, and the models of the library gates and small arms that `+register-fast` (Hoon 1162)
+and `+register-template` (Hoon 1255) call.  The two arms themselves are in `RegFastTyped.lean`.
 
-* The sets and the jugs are the models of `proofs/Link/Hoon`: `putInF mugF` is `+put:in`, `hasInF mugF` `+has:in`,
-  `juGetF mugF`, `juHasF mugF`, `juPutF mugF` are `+get:ju`, `+has:ju`, `+put:ju` (`Sets.lean`, `Ju.lean`: each has
-  its spec under `IsMap` / `IsSet` and is linked to the Nock of its gate); `getF mugF`, `putF mugF` are `+get:by`,
-  `+put:by`; `tapF` (`TapBy.lean`) is `+tap:in`; `hasByN` is `+has:by`.
+* The sets and the jugs of the nouns are the models of `proofs/Link/Hoon`: `putInF mugF` is `+put:in`,
+  `hasInF mugF` `+has:in`, `juGetF mugF`, `juHasF mugF`, `juPutF mugF` are `+get:ju`, `+has:ju`, `+put:ju`
+  (`Sets.lean`, `Ju.lean`: each has its spec under `IsMap` / `IsSet` and is linked to the Nock of its gate);
+  `getF mugF`, `putF mugF` are `+get:by`, `+put:by`; `tapF` (`TapBy.lean`) is `+tap:in`; `hasByN` is `+has:by`.
 * `setUniN`: `+uni:in`; `setUniF` is its loop with fuel (the relation `UniR` of `proofs/Link/Hoon/UniIn.lean` is the same
   loop, one constructor per branch; `RegFastUni.lean` joins the two).
 * `met3`, `cat3`, `scotUd`, `saneTas`: `(met 3 a)`, `(cat 3 a b)`, `(scot %ud a)`, `((sane %tas) a)`.
 * `safeN`: `+safe` (Hoon 1043) as "is not `~`"; `fastParent`: `+fast-parent` (Hoon 1114).
-* `indexArms`: `+index-arms` (Hoon 1287).
-* `registerTemplateN`: `+register-template` (Hoon 1255); the normalization of the template (1259 to 1273) is
-  `normCD` of `proofs/Sound/Analysis/Bake.lean` (the same text as `+norm-sock`).
-* `registerFastN`: `+register-fast` (Hoon 1162): `(miss, regs)`, `miss` true where a child registration found no
-  parent.
-
-WHERE THE HOON CAN CRASH and the model is `none`: `+huge:so` on a template that is not tidy; `-.data` of the
-normalization on a cell cape over an atom; the `?>` of `+register-template` (a void template, a battery that is not
-a known cell, a root template that is not known whole); a jug that is not the noun of a treap.
+* `Pax`, `Tem`, `Regs`: a path of a registration, a template, `regs`.  Every value of `Regs` is a value the Hoon
+  can hold (the jugs are treaps, the templates are tidy socks, the paths are lists of atoms that are not empty), so
+  nothing is asked of the registrations as an invariant of the state.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -131,164 +123,128 @@ def fastParent : Noun → Option (Option Nat)
     if safeN f then fastParent p else none
   | _ => none
 
-/-! ## The registrations -/
-
-/-- `regs` (Hoon 764), each field the noun the Hoon holds. -/
-structure Regs where
-  root : Noun
-  core : Noun
-  batt : Noun
-  arms : Noun
-  new : Noun
-  deriving DecidableEq
-
-/-- The noun of `regs`. -/
-def Regs.toNoun (r : Regs) : Noun := C r.root (C r.core (C r.batt (C r.arms r.new)))
-
-/-- `regs` from its noun. -/
-def Regs.ofNoun? : Noun → Option Regs
-  | Noun.cell ro (Noun.cell c (Noun.cell b (Noun.cell a n))) => some ⟨ro, c, b, a, n⟩
-  | _ => none
-
-/-- The loop of `+index-arms` (Hoon 1291 to 1296). -/
-def indexLoop (pax : Noun) : Noun → Noun → Option Noun
-  | Noun.cell h t, arms =>
-    (juPutF mugF (C h t) pax arms).bind fun arms =>
-      match h with
-      | Noun.cell _ _ =>
-        (indexLoop pax h arms).bind fun arms =>
-          match t with
-          | Noun.cell _ _ => indexLoop pax t arms
-          | _ => some arms
-      | _ => some arms
-  | _, _ => none
-
-/-- `+index-arms` (Hoon 1287). -/
-def indexArms (batt pax arms : Noun) : Option Noun :=
-  (juHasF mugF batt pax arms).bind fun has => if has then some arms else indexLoop pax batt arms
-
-/-- `?=([* ~] pax)`: the path of a root registration. -/
-def isRootPax : Noun → Bool
-  | Noun.cell _ (Noun.atom 0) => true
-  | _ => false
-
-/-- The writes of `+register-template` (Hoon 1278 to 1284) for the normalized template `[nc nd]` with the battery
-`batt`. -/
-def regPut (pax : Noun) (nc : Cape) (nd batt clue : Noun) (reg : Regs) : Option Regs :=
-  (juPutF mugF pax (C nc.toNoun nd) reg.core).bind fun core =>
-    (indexArms batt pax reg.arms).bind fun arms =>
-      if isRootPax pax then
-        if !Ca.all nc then none else
-        (juPutF mugF nd pax reg.root).map fun root =>
-          ⟨root, core, reg.batt, arms, C (C pax (C (C nc.toNoun nd) clue)) reg.new⟩
-      else
-        (juPutF mugF batt pax reg.batt).map fun batt' =>
-          ⟨reg.root, core, batt', arms, C (C pax (C (C nc.toNoun nd) clue)) reg.new⟩
-
-/-- `+register-template` from its normalized template `[nc nd]` on (Hoon 1275 to 1284). -/
-def regTem (pax : Noun) (nc : Cape) (nd clue : Noun) (reg : Regs) : Option Regs :=
-  (juHasF mugF pax (C nc.toNoun nd) reg.core).bind fun has =>
-    if has then some reg else
-    match So.hed (Sock.mk nc nd) with
-    | Sock.mk bc (Noun.cell bh bt) => if !Ca.all bc then none else regPut pax nc nd (C bh bt) clue reg
-    | _ => none
-
-/-- `+register-template` (Hoon 1255). -/
-def registerTemplateN (pax : Noun) (tem : Sock) (clue : Noun) (reg : Regs) : Option Regs :=
-  match tem with
-  | Sock.void => none
-  | Sock.mk c d => (normCD c d).bind fun n => regTem pax n.1 n.2 clue reg
-
-/-- `sock-loop` of `+register-fast` (Hoon 1231 to 1243) on the list of the templates of a path: the template of the
-child, where a template of the parent holds of `fore`. -/
-def rfSocks (fore : Sock) (battD : Noun) (axis : Nat) : Noun → Option (Option Sock)
-  | Noun.cell s t =>
-    (sockOfNoun? s).bind fun i =>
-      (So.huge i fore).bind fun h =>
-        if h then (So.darn (Sock.mk (Cape.cell Cape.yes Cape.no) (C battD (A 0))) axis i).map some
-        else rfSocks fore battD axis t
-  | _ => some none
-
-/-- `past-loop` of `+register-fast` (Hoon 1224 to 1243) on the list of the candidate paths of the parent. -/
-def rfPast (label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (clue : Noun) (reg : Regs) :
-    Noun → Option (Bool × Regs)
-  | Noun.cell p t =>
-    (juGetF mugF p reg.core).bind fun set =>
-      (tapF set (A 0)).bind fun socks =>
-        (rfSocks fore battD axis socks).bind fun m =>
-          match m with
-          | some tem => (registerTemplateN (C (A label) p) tem clue reg).map fun r => (false, r)
-          | none => rfPast label fore battD axis clue reg t
-  | _ => some (true, reg)
-
-/-- The root registrations of the noun of `fore`, where it is known whole (Hoon 1219 to 1221). -/
-def rfRootSet (fc : Cape) (fd : Noun) (reg : Regs) : Option Noun :=
-  (hasByN reg.root fd).bind fun hasRoot =>
-    if !hasRoot then some (A 0) else if !Ca.all fc then some (A 0) else juGetF mugF fd reg.root
-
-/-- The registrations of the battery of `fore` (Hoon 1224 to 1227). -/
-def rfBattSet (fc : Cape) (fd : Noun) (reg : Regs) : Option Noun :=
-  match So.pullLoop fc fd 2 with
-  | Sock.mk bc (Noun.cell bh bt) => if Ca.all bc then juGetF mugF (C bh bt) reg.batt else some (A 0)
-  | _ => some (A 0)
-
-/-- The candidate paths of the parent, `past` of `+register-fast` (Hoon 1213 to 1227): the root registrations of
-the noun of `fore`, where it is known whole, with the registrations of its battery. -/
-def rfCands (fore : Sock) (reg : Regs) : Option Noun :=
-  match fore with
-  | Sock.void => none
-  | Sock.mk fc fd =>
-    (rfRootSet fc fd reg).bind fun s1 =>
-      (rfBattSet fc fd reg).bind fun s2 =>
-        (setUniN s1 s2).bind fun u => tapF u (A 0)
-
-/-- The root registration of `+register-fast` (Hoon 1197). -/
-def rfRoot (label : Nat) (pc : Cape) (pd cd : Noun) (reg : Regs) : Option (Bool × Regs) :=
-  (registerTemplateN (C (A label) (A 0)) (Sock.mk pc pd) cd reg).map fun r => (false, r)
-
-/-- The child registration of `+register-fast` from `fore` on (Hoon 1211 to 1248). -/
-def rfChild (label axis : Nat) (pc : Cape) (pd batt cd : Noun) (reg : Regs) : Option (Bool × Regs) :=
-  (rfCands (So.pullLoop pc pd axis) reg).bind fun past =>
-    rfPast label (So.pullLoop pc pd axis) batt axis cd reg past
-
-/-- **`+register-fast`** (Hoon 1162) on the products of the hint and of the hinted formula: whether a child
-registration missed its parent, and the registrations. -/
-def registerFastN (clue prod : Sock) (reg : Regs) : Option (Bool × Regs) :=
-  match clue, prod with
-  | Sock.void, _ => some (false, reg)
-  | _, Sock.void => some (false, reg)
-  | Sock.mk cc cd, Sock.mk pc pd =>
-    if !Ca.all cc then some (false, reg) else
-    match cd with
-    | Noun.cell name (Noun.cell (Noun.cell dh dt) _) =>
-      match labelOf name with
-      | none => some (false, reg)
-      | some label =>
-        if !saneTas label then some (false, reg) else
-        match fastParent (C dh dt) with
-        | none => some (false, reg)
-        | some none =>
-          if !Ca.all pc then some (false, reg) else
-          match pd with
-          | Noun.cell (Noun.cell _ _) _ => rfRoot label pc pd cd reg
-          | _ => some (false, reg)
-        | some (some axis) =>
-          if !(decide (axis > 1) && cap axis == 3) then some (false, reg) else
-          match So.pullLoop pc pd 2 with
-          | Sock.mk bc (Noun.cell bh bt) =>
-            if !Ca.all bc then some (false, reg) else rfChild label axis pc pd (C bh bt) cd reg
-          | _ => some (false, reg)
-    | _ => some (false, reg)
-
-/-- **The readers of the registrations** (`RegsX`, `ColeMatch.lean`) on `Regs`. -/
+/-- `+flop` on the noun of a list. -/
 def flopN : Noun → Noun → Noun
   | Noun.cell h t, acc => flopN t (C h acc)
   | _, acc => acc
 
-def XN : RegsX Regs where
-  core := Regs.core
-  arms := Regs.arms
-  new := fun r => flopN r.new (A 0)
-  fresh := fun r => { r with new := A 0 }
+/-! ## The registrations -/
+
+/-- **A path of a registration**, `(lest knot)`: `~[label]` of a root, `[label i.past]` of a child (Hoon 1197,
+1230), `pax=(lest knot)` of a `%fast` ovum.  It is never empty. -/
+structure Pax where
+  head : Nat
+  tail : List Nat
+  deriving DecidableEq, Repr
+
+/-- The path as a list, the `path` of a `ring`. -/
+def Pax.toList (p : Pax) : List Nat := p.head :: p.tail
+
+def Pax.toNoun (p : Pax) : Noun := listNoun A p.toList
+
+theorem listNoun_atoms_inj : ∀ a b : List Nat, listNoun A a = listNoun A b → a = b
+  | [], [], _ => rfl
+  | [], _ :: _, h => by simp [listNoun] at h
+  | _ :: _, [], h => by simp [listNoun] at h
+  | x :: a, y :: b, h => by
+    simp only [listNoun, Noun.cell.injEq, Noun.atom.injEq] at h
+    rw [h.1, listNoun_atoms_inj a b h.2]
+
+@[simp] theorem Pax.toNoun_mk (h : Nat) (t : List Nat) : Pax.toNoun ⟨h, t⟩ = C (A h) (listNoun A t) := rfl
+
+theorem Pax.toNoun_inj_iff {a b : Pax} : a.toNoun = b.toNoun ↔ a = b := by
+  constructor
+  · intro h
+    have e := listNoun_atoms_inj _ _ h
+    cases a; cases b
+    simp only [Pax.toList, List.cons.injEq] at e
+    rw [e.1, e.2]
+  · rintro rfl
+    rfl
+
+instance : TKey Pax := ⟨Pax.toNoun, fun _ _ h => Pax.toNoun_inj_iff.1 h⟩
+
+/-- **A template of a registration**: a tidy sock that is not `%void`, what the normalization of
+`+register-template` (Hoon 1259 to 1273) gives after `?>  ?=(^ tem)`. -/
+abbrev Tem : Type := {k : Sock // Tidy k ∧ k ≠ Sock.void}
+
+def Tem.toNoun (t : Tem) : Noun := t.1.toNoun
+
+@[simp] theorem Tem.toNoun_mk (s : Sock) (h : Tidy s ∧ s ≠ Sock.void) : Tem.toNoun ⟨s, h⟩ = s.toNoun := rfl
+
+theorem Tem.toNoun_inj_iff {a b : Tem} : a.toNoun = b.toNoun ↔ a = b :=
+  ⟨fun h => Subtype.ext (Sock.toNoun_inj _ _ h), fun h => h ▸ rfl⟩
+
+instance : TKey Tem := ⟨Tem.toNoun, fun _ _ h => Tem.toNoun_inj_iff.1 h⟩
+
+/-- `cape.tem`. -/
+def Tem.cape (t : Tem) : Cape :=
+  match t.1 with
+  | Sock.mk c _ => c
+  | Sock.void => Cape.no
+
+/-- `data.tem`. -/
+def Tem.data (t : Tem) : Noun :=
+  match t.1 with
+  | Sock.mk _ d => d
+  | Sock.void => A 0
+
+@[simp] theorem Tem.cape_mk (c : Cape) (d : Noun) (h : Tidy (Sock.mk c d) ∧ Sock.mk c d ≠ Sock.void) :
+    Tem.cape ⟨Sock.mk c d, h⟩ = c := rfl
+
+@[simp] theorem Tem.data_mk (c : Cape) (d : Noun) (h : Tidy (Sock.mk c d) ∧ Sock.mk c d ≠ Sock.void) :
+    Tem.data ⟨Sock.mk c d, h⟩ = d := rfl
+
+open Classical in
+/-- A sock as a template: `none` where it is `%void` or not tidy. -/
+noncomputable def Tem.ofSock? (k : Sock) : Option Tem := if h : Tidy k ∧ k ≠ Sock.void then some ⟨k, h⟩ else none
+
+theorem Tem.ofSock?_of {k : Sock} (h : Tidy k ∧ k ≠ Sock.void) : Tem.ofSock? k = some ⟨k, h⟩ := dif_pos h
+
+theorem Tem.ofSock?_some {k : Sock} {t : Tem} (h : Tem.ofSock? k = some t) : t.1 = k := by
+  unfold Tem.ofSock? at h
+  split at h
+  · cases h; rfl
+  · cases h
+
+/-- The noun of a jug, `(jug κ ν)`: a map of sets. -/
+noncomputable abbrev _root_.Formalization.Compiler.FinMap.jugNoun {κ ν : Type} [TKey κ] [TKey ν]
+    (a : Compiler.FinMap κ (Compiler.FinMap ν Unit)) : Noun :=
+  Treap.toNoun (fun s : Compiler.FinMap ν Unit => Treap.setNoun s) a
+
+/-- **`regs`** (Hoon 764): `root=(jug * path)`, `core=(jug path sock)`, `batt=(jug ^ path)`, `arms=(jug ^ path)`,
+`new=(list [pax=path tem=sock clue=*])`. -/
+structure Regs where
+  root : Compiler.FinMap Noun (Compiler.FinMap Pax Unit)
+  core : Compiler.FinMap Pax (Compiler.FinMap Tem Unit)
+  batt : Compiler.FinMap Noun (Compiler.FinMap Pax Unit)
+  arms : Compiler.FinMap Noun (Compiler.FinMap Pax Unit)
+  new : List (Pax × Tem × Noun)
+
+/-- An entry of `new.regs` as a noun. -/
+def newNoun (e : Pax × Tem × Noun) : Noun := C e.1.toNoun (C e.2.1.toNoun e.2.2)
+
+/-- The noun of `regs`. -/
+noncomputable def Regs.toNoun (r : Regs) : Noun :=
+  C r.root.jugNoun (C r.core.jugNoun (C r.batt.jugNoun (C r.arms.jugNoun (listNoun newNoun r.new))))
+
+/-- `regs` with nothing registered (`*regs`). -/
+def Regs.empty : Regs := ⟨Compiler.FinMap.empty, Compiler.FinMap.empty, Compiler.FinMap.empty, Compiler.FinMap.empty, []⟩
+
+/-- **The readers of the registrations** (`RegsX`, `ColeMatch.lean`): `+cole-match` walks the tree of `core` and
+the poke hands `new` out, so each is read as its noun. -/
+noncomputable def XN : RegsX Regs where
+  core := fun r => r.core.jugNoun
+  arms := fun r => r.arms.jugNoun
+  new := fun r => listNoun newNoun r.new.reverse
+  fresh := fun r => { r with new := [] }
+
+/-- **Every key of the noun of `core` is the noun of a path.** -/
+theorem XN_core_keys (r : Regs) {k s : Noun} (h : Get (XN.core r) k s) : ∃ p : Pax, k = p.toNoun := by
+  obtain ⟨p, _, -, rfl, -⟩ := (Compiler.FinMap.get_toNoun _ r.core k s).1 h
+  exact ⟨p, rfl⟩
+
+/-- The noun of a path is the noun of the list of its atoms. -/
+theorem Pax.toNoun_eq (p : Pax) : p.toNoun = listNoun A p.toList := rfl
 
 end Formalization.SkaModel.Total

@@ -220,11 +220,11 @@ theorem view_defs {c : TM (Nat × List Nat)} {b : Blob} (h : ∀ r ∈ blockDefs
   rw [blockDefs_ren]
   exact RunSpec.map_fix (fun x hx => unp_none (h x hx))
 
-theorem jumpOpR_regs {b : Bell} {rin : Option Noun} {rub r : Nat} (h : r ∈ finRegs (jumpOpR b rin (some rub) [])) :
+theorem jumpOpR_regs {b : Bell} {rin : Option Ring} {rub r : Nat} (h : r ∈ finRegs (jumpOpR b rin (some rub) [])) :
     r = rub := by
   cases rin <;> simpa [jumpOpR, finRegs] using h
 
-theorem jumpOpR_jmps (b : Bell) (rin : Option Noun) (rub : Nat) : getJmps (jumpOpR b rin (some rub) []) = [] := by
+theorem jumpOpR_jmps (b : Bell) (rin : Option Ring) (rub : Nat) : getJmps (jumpOpR b rin (some rub) []) = [] := by
   cases rin <;> rfl
 
 /-! ## `PesMid` -/

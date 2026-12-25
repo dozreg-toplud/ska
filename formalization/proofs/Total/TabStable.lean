@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # (TAB-STABLE) is a theorem
 
 **`tabStable : TabStable M`** (the statement of `NeedKeeps.lean`): over `GrowS` (the code table keeps its
-entries, the flags and the rings of the old bells stay) with the scan invariants at both states, the table of the
+entries, the rings of the old bells stay) with the scan invariants at both states, the table of the
 driver read off the new state gives an old bell the same SCC with the same two orders, and reads like the old
 table at every list of old bells (`Drv.TabAgree`).
 
@@ -273,7 +273,7 @@ theorem realOf_some_iff {code : M Bell (VarEntry M)} {b : Bell} :
 
 /-- **(TAB-STABLE).** -/
 theorem tabStable : TabStable M := by
-  intro lib L L' j j' sccs sccs' scc scc' hB hcov hin _ hB' hcov' _ _ hG hsc hsc'
+  intro lib L L' j j' sccs sccs' scc scc' hB hcov hin hB' hcov' _ hG hsc hsc'
   have hold := hG.code
   have hs : SccIs L.code (sccX sccFuelX L sccs scc) := sccT_is hsc
   have hreal : ∀ b n, realOf L.code b = some n → realOf L'.code b = some n := by
@@ -331,8 +331,9 @@ theorem tabStable : TabStable M := by
       exact h'
     · intro b hb
       obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp (hbs b hb)
-      show (Treap.get j'.flags b).map (·.1) = (Treap.get j.flags b).map (·.1)
-      rw [hG.flags b e he]
+      show flagX L' b = flagX L b
+      unfold flagX flagsOf
+      rw [hG.code b e he, he]
     · intro b hb
       obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp (hbs b hb)
       exact hG.cole b e he
@@ -348,13 +349,13 @@ theorem tabStable : TabStable M := by
         unfold realOf
         rw [he]
         rfl
-      have ef := efGo_congrB (fun c => (flagX j' c).map fun p => (p, false))
-        (fun c => (flagX j c).map fun p => (p, false)) e.nomm b.less (fun c hc => by
+      have ef := efGo_congrB (fun c => (flagX L' c).map fun p => (p, false))
+        (fun c => (flagX L c).map fun p => (p, false)) e.nomm b.less (fun c hc => by
           obtain ⟨e', he'⟩ := Option.isSome_iff_exists.mp (realOf_some_iff.mp (hcl b e.nomm hn c hc))
-          show (flagX j' c).map _ = (flagX j c).map _
-          unfold flagX
-          rw [hG.flags c e' he'])
-      show meanKonstF (realOf L'.code) (flagX j') b = meanKonstF (realOf L.code) (flagX j) b
+          show (flagX L' c).map _ = (flagX L c).map _
+          unfold flagX flagsOf
+          rw [hG.code c e' he', he'])
+      show meanKonstF (realOf L'.code) (flagX L') b = meanKonstF (realOf L.code) (flagX L) b
       unfold meanKonstF
       rw [hn, hreal b _ hn]
       simp only [Option.bind_some]

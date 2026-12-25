@@ -687,7 +687,7 @@ theorem blobAt_some {o : Nat} {g g' : Gen TM} {b : Blob} (h : blobAt o g = some 
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨rfl, rfl⟩
 
-theorem jumpOpR_leaf (b : Bell) (rin : Option Noun) (rub : Nat) :
+theorem jumpOpR_leaf (b : Bell) (rin : Option Ring) (rub : Nat) :
     jmpsOf (jumpOpR b rin (some rub) []) = [] ∧ bomLabel (jumpOpR b rin (some rub) []) = none := by
   cases rin <;> exact ⟨rfl, rfl⟩
 

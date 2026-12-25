@@ -31,7 +31,7 @@ theorem Quiet.atCollapseGateS {r o oL : Nat} {sur : Sure LS} {s s' : GenSf TM} (
     (hxr : x ≠ r) (hxs : x ∉ flattenNeed sur.ned) (h : Quiet s ep x) : Quiet s' ep x := by
   cases hp : HoonMap.get s.sofp oL with
   | none =>
-    obtain ⟨e1, e2, hg0⟩ := twin_collapseGate (D := fun z => z = oL) r o oL sur rfl s () s' hg
+    obtain ⟨e1, e2, hg0⟩ := collapseGate_noSofp (D := fun z => z = oL) r o oL sur rfl s () s' hg
       (fun z hz => by rw [hz]; exact hp)
     obtain ⟨st, U, _⟩ := collapseGate_use hg0 hok.gok hrlt hrc (hB hp) hsreg hnd
     have fa := Quiet.use hok st U hx (fun hP => hP.elim hxr hxs) (hne hp) hep h
@@ -57,7 +57,7 @@ theorem Quiet.atCollapseHeadS {r o : Nat} {lok : LS} {s s' : GenSf TM} (hok : St
     (h : Quiet s ep x) : Quiet s' ep x := by
   obtain ⟨b0, hb0⟩ := hob
   have ho : o < s.g.bo := hok.gok.unp_lt hb0
-  obtain ⟨e1, e2, hg0⟩ := twin_collapseGate (D := fun x => x = o) r o o ⟨Need.this r, lok⟩ rfl s () s' hg
+  obtain ⟨e1, e2, hg0⟩ := collapseGate_noSofp (D := fun x => x = o) r o o ⟨Need.this r, lok⟩ rfl s () s' hg
     (fun x hx => by rw [hx]; exact hno)
   obtain ⟨st, U, hbo, hcond, K, hK, hKr⟩ := collapseGate_use hg0 hok.gok hrlt hrc ho
     (fun y hy => by
@@ -171,7 +171,7 @@ theorem collapse_walk_quiet {s s' : GenSf TM} {r o : Nat} {lok : LS} {ents : Lis
   obtain ⟨u, s1, h1, h2⟩ := bind_some hw
   have hw' : WalkPre s.g.re s.g ([(⟨o, ⟨Need.this r, lok⟩, A 0, whole⟩ : Req)] ++
       ents.map fun e => ⟨e.o, e.sure, A 0, whole⟩) := hwp
-  obtain ⟨e1, e2, hk⟩ := twin_collapseGate (D := fun x => x = o) r o o ⟨Need.this r, lok⟩ rfl s () s1 h1
+  obtain ⟨e1, e2, hk⟩ := collapseGate_noSofp (D := fun x => x = o) r o o ⟨Need.this r, lok⟩ rfl s () s1 h1
     (fun x hx => by rw [hx]; exact hno)
   obtain ⟨⟨K1, wk, a1, n1⟩, hJ1⟩ := collapse_gate_head s.g.re r o 0 lok s.g s1.g hk hJ hw'.left
   have es : s1 = ⟨s1.g, s.soft, s.sofp⟩ := by

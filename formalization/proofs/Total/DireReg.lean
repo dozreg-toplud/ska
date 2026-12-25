@@ -10,7 +10,7 @@ The arms `+compile-unary` and `+compile-scc` of the instance (`unaryArmX`, `sccA
 its fuel `sccFuelX` do not take it.  So the compile step at a state with another `reg` is the same compile step,
 and the needs a `%dire` answers with are the same:
 
-* `compileStepF_reg`: the step at `{ st with jets := ⟨r, st.jets.cole, st.jets.flags⟩ }`;
+* `compileStepF_reg`: the step at `{ st with jets := ⟨r, st.jets.cole⟩ }`;
 * `needOf_reg`: `needOf` there is `needOf` at `st`.
 
 This is the congruence behind the `.fast` clause of the step of the ghost table (`GhostKeepsLT`; a `%fast` poke without `reset`, and one with
@@ -30,21 +30,21 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 
 theorem compiledMono_reg (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold frozen : Bool)
     (st : CSt M TM (JX M Regs) H (CRX M)) (r : Regs) (b : Bell) (scc : M Bell Unit) :
-    compiledMono (armsI A0 env fold frozen) { st with jets := ⟨r, st.jets.cole, st.jets.flags⟩ } b scc =
+    compiledMono (armsI A0 env fold frozen) { st with jets := ⟨r, st.jets.cole⟩ } b scc =
       compiledMono (armsI A0 env fold frozen) st b scc := rfl
 
 theorem compiledNary_reg (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold frozen : Bool)
     (st : CSt M TM (JX M Regs) H (CRX M)) (r : Regs) (b : Bell) (scc : M Bell Unit) :
-    compiledNary (armsI A0 env fold frozen) { st with jets := ⟨r, st.jets.cole, st.jets.flags⟩ } b scc =
+    compiledNary (armsI A0 env fold frozen) { st with jets := ⟨r, st.jets.cole⟩ } b scc =
       compiledNary (armsI A0 env fold frozen) st b scc := rfl
 
 /-- **The compile step does not read `reg`.** -/
 theorem compileStepF_reg (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold frozen : Bool)
     (opt : Straight TM → Option (Straight TM)) (st : CSt M TM (JX M Regs) H (CRX M)) (r : Regs) (b : Bell)
     (m : Bool) :
-    compileStepF (armsI A0 env fold frozen) opt { st with jets := ⟨r, st.jets.cole, st.jets.flags⟩ } b m =
+    compileStepF (armsI A0 env fold frozen) opt { st with jets := ⟨r, st.jets.cole⟩ } b m =
       (compileStepF (armsI A0 env fold frozen) opt st b m).map fun p =>
-        (p.1, { p.2 with jets := ⟨r, st.jets.cole, st.jets.flags⟩ }) := by
+        (p.1, { p.2 with jets := ⟨r, st.jets.cole⟩ }) := by
   unfold compileStepF
   show Option.bind ((armsI A0 env fold frozen).sccOf b st.long st.cache.sccs) _ = _
   cases (armsI A0 env fold frozen).sccOf b st.long st.cache.sccs with
@@ -70,12 +70,12 @@ theorem compileStepF_reg (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs)
 /-- **The needs a `%dire` answers with do not depend on `reg`.** -/
 theorem needOf_reg (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold frozen : Bool)
     (opt : Straight TM → Option (Straight TM)) (st : CSt M TM (JX M Regs) H (CRX M)) (r : Regs) :
-    SkaModel.needOf (pokeSF (armsI A0 env fold frozen) opt) { st with jets := ⟨r, st.jets.cole, st.jets.flags⟩ } =
+    SkaModel.needOf (pokeSF (armsI A0 env fold frozen) opt) { st with jets := ⟨r, st.jets.cole⟩ } =
       SkaModel.needOf (pokeSF (armsI A0 env fold frozen) opt) st := by
   funext b m
-  have e : pokeSF (armsI A0 env fold frozen) opt { st with jets := ⟨r, st.jets.cole, st.jets.flags⟩ }
+  have e : pokeSF (armsI A0 env fold frozen) opt { st with jets := ⟨r, st.jets.cole⟩ }
       (Ovum.dire b m) = (pokeSF (armsI A0 env fold frozen) opt st (Ovum.dire b m)).map fun p =>
-        (p.1, { p.2 with jets := ⟨r, st.jets.cole, st.jets.flags⟩ }) := by
+        (p.1, { p.2 with jets := ⟨r, st.jets.cole⟩ }) := by
     show Option.map _ (compileStepF _ opt _ b m) = Option.map _ (Option.map _ (compileStepF _ opt st b m))
     rw [compileStepF_reg]
     cases compileStepF (armsI A0 env fold frozen) opt st b m <;> rfl

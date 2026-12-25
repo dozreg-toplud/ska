@@ -1,4 +1,4 @@
-import proofs.Sound.Analysis.BridgeD
+import proofs.Sound.Analysis.BridgeAtEnd
 
 /-!
 # Facts about the datums the analysis writes

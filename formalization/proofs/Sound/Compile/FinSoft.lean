@@ -2,7 +2,7 @@ import proofs.Sound.Compile.FinSoftW
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
-/-! # (SOFT), part two: the law of `+coerce-soft`
+/-! # (SOFT): the law of `+coerce-soft`
 
 `coerceSoftM b rin np ned o` (the model of `+coerce-soft`, `proofs/Model/Ska/CoerceSoftArm.lean`): the walk
 (`coerceSoftW`, whose law is `coerceSoftW_spec` of `FinSoftW.lean`), and, when the walk made a request, the
@@ -545,19 +545,19 @@ theorem bakeGo_noLax : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (r
       · show (noLax l.1 && noLax rr.1) = true
         rw [bakeGo_noLax hh _ _ _ hp, bakeGo_noLax t _ _ _ hq]; rfl
 
-theorem jumpOpR_sub_targets (b : Bell) (rin : Option Noun) (rub : Nat) :
+theorem jumpOpR_sub_targets (b : Bell) (rin : Option Ring) (rub : Nat) :
     finTargets (jumpOpR b rin (some rub) []) = [] := by
   cases rin <;> rfl
 
-theorem jumpOpR_sub_regs (b : Bell) (rin : Option Noun) (rub : Nat) :
+theorem jumpOpR_sub_regs (b : Bell) (rin : Option Ring) (rub : Nat) :
     Opt.finRegs (jumpOpR b rin (some rub) []) = [rub] := by
   cases rin <;> rfl
 
-theorem jumpOpR_sub_ren (u : Nat → Nat) (b : Bell) (rin : Option Noun) (rub : Nat) :
+theorem jumpOpR_sub_ren (u : Nat → Nat) (b : Bell) (rin : Option Ring) (rub : Nat) :
     renFin u (jumpOpR b rin (some rub) []) = jumpOpR b rin (some (u rub)) [] := by
   cases rin <;> rfl
 
-theorem jumpOpR_sub_step (O : Oracle σ) (scry : Noun) (b : Bell) (rin : Option Noun) (rub : Nat) (st : σ)
+theorem jumpOpR_sub_step (O : Oracle σ) (scry : Noun) (b : Bell) (rin : Option Ring) (rub : Nat) (st : σ)
     (m : Regs) (tr : Trace) :
     finStep O scry (jumpOpR b rin (some rub) []) st m tr =
       (read rub m).bind fun v => (O.call st b true [v] tr scry).map .inl := by
@@ -567,7 +567,7 @@ theorem jumpOpR_sub_step (O : Oracle σ) (scry : Noun) (b : Bell) (rin : Option 
 the code at its block `o` (no `%lax`, registers apart, below `re-gen`, no proxies), `o` is not 0 and no
 terminator names 0 or `o`.  Then the product `(nd, first)` in `g'` meets `SoftLaw`, and the four facts that
 `straight_law_of` takes hold of it. -/
-theorem soft_law {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned : Need} {o : Nat} {g g' : Gen TM} {nd : Need}
+theorem soft_law {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned : Need} {o : Nat} {g g' : Gen TM} {nd : Need}
     {first : Nat} (hok : StOK (GenSf.ofGen g)) (hnl : noLax ned = true) (hnd : (flattenNeed ned).Nodup)
     (hlt : ∀ r ∈ flattenNeed ned, r < g.re) (hnp : ∀ r ∈ flattenNeed ned, HoonMap.get g.cond r = none)
     (ho : o < g.bo) (ho0 : 0 < o)

@@ -4,8 +4,8 @@ import proofs.Link.Mono.MonoRun
 /-!
 # The links of `+compiled-mono` and `+compiled-nary`, with no hypothesis
 
-The statements `CompiledMonoLinkAtRings` and `CompiledNaryLinkAtRings` are in
-`proofs/Link/State/PokeLinkAtRings.lean`.  Each is proved here by one composition of theorems of other files.
+The statements `CompiledMonoLink` and `CompiledNaryLink` are in
+`proofs/Link/State/PokeLink.lean`.  Each is proved here by one composition of theorems of other files.
 Both rest on the link of the gate of `+run`, which is a generated theorem of the table `RunTrap` under
 `proofs/generated/Link/`, once with the flag `mono` set and once without it.
 
@@ -23,11 +23,11 @@ Both rest on the link of the gate of `+run`, which is a generated theorem of the
 namespace Formalization.Link
 
 /-- **The link of `+compiled-mono`**, with no hypothesis. -/
-theorem compiledMonoLinkAtRings : CompiledMonoLinkAtRings :=
+theorem compiledMonoLink : CompiledMonoLink :=
   compiledMonoLink_of_trap (compileUnaryTrapLink_of_run_links compileSccPartsLinkAtMember runLinkInCompileUnary)
 
 /-- **The link of `+compiled-nary`**, with no hypothesis. -/
-theorem compiledNaryLinkAtRings : CompiledNaryLinkAtRings :=
+theorem compiledNaryLink : CompiledNaryLink :=
   compiledNaryLink_of_body
     (compileSccBodyLink_of_parts_at_head (compileSccPartsLinkAtHead_of_member compileSccPartsLinkAtMember))
 

@@ -25,7 +25,7 @@ reachable from `0`.  The second is chosen, as **`DInvR`** = `DInvT`,
   after maps to one that counts before (a dead fill stays one), a second
   argument per pass;
 * it says nothing about dead fills, so the invariant raw `+comp` output must give
-  is simpler to state and to prove (track C); single assignment over all
+  is simpler to state and to prove; single assignment over all
   blocks (the definitions of the whole map distinct) would imply it;
 * it holds because `+crash-need` does not fill the register it tests.
 

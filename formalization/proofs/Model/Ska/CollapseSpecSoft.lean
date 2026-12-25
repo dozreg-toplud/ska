@@ -37,7 +37,7 @@ that it is (`[src ned at pre]`, `$soft-part`). -/
 structure SoftCall where
   kin : Nat
   b : Bell
-  rin : Option Noun
+  rin : Option Ring
   ned : Need
   sur : NeedOrd
   plain : Nat
@@ -72,7 +72,7 @@ abbrev CMS (Map : Type → Type) := StateT (GenSf Map) Option
 
 /-- `+soft-new`: the entry `[kin b rin ned sur o o o pro out aux key ~]` at `o` (`aux` is
 `~` for a call, `[epil body]` for a deferred `%mean`; `key` the memo key of the call). -/
-def softNew (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat)
+def softNew (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (pro out : Nat)
     (aux : Option (Nat × Noun) := Option.none) (key : Option Noun := Option.none) : CMS Map Unit := fun s =>
   some ((), { s with soft := HoonMap.put s.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, key, []⟩ })
 

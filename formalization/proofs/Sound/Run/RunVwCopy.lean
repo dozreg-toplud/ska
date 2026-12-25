@@ -1,4 +1,4 @@
-import proofs.Sound.Run.RunVwGate2
+import proofs.Sound.Run.RunVwGateEnts
 import proofs.Sound.Run.RunCopyLaw
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -16,7 +16,7 @@ needs and the side of the merged need:
    the MERGED need, or an `%imm` (the ops of `+lax-whole` 6313: `[%mov src r.ned]` with `src` the register of the
    merged `%this` / `%both`, then immediates; `+lax-parts` 6322: immediates).  None reads a destination.
 2. `copy_frontE`: the merges of one `+copy`, from the state behind the hop block, are a step `FrontE`
-   (`RunVwGate2.lean`): (READ) from 1, (COVER) from `cov` of `mer_law`, (DEFS-AT) from `rK`, (ENT-AT) and `sure`
+   (`RunVwGateEnts.lean`): (READ) from 1, (COVER) from `cov` of `mer_law`, (DEFS-AT) from `rK`, (ENT-AT) and `sure`
    from `rN`, `softE` from `CopyMer.labs` at the soft labels with `CopyPre.apart`.
 3. `VwG.emitHop`: the hop block (`vw_emit`).
 4. `VwG.copy`: 3 then 2 (`VwG.ofFront2`, `VwG.then`).  Its binders are `StOK s`, `CopyPre s first second` and

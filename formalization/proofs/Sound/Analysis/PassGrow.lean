@@ -2,7 +2,7 @@ import proofs.Sound.Analysis.PassQuiet
 import proofs.Sound.Analysis.PassIdents
 
 /-!
-# No identity leaves the graph in a pass (track F, Gaps 16)
+# No identity leaves the graph in a pass
 
 A pass that goes on keeps every identity of `g`, and a pass that pushes
 leaves in `g` an identity that was not there: `PassG`, proved with the other

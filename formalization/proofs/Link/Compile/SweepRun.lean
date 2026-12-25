@@ -22,7 +22,7 @@ The counterpart of `MemRun.lean` and `LeafDoor.lean` for `member` outside `%done
   `BodyPill.lean`), where `N.may` is the roll's gate of the pill (`mayG` at the gate `member`).
 
 What is left of the Nock under the `%may` clause: `HRS` (a theorem at the instance of the poke: `Shape.hrs_drv`,
-`proofs/Link/RunShape/RunShapeDrv.lean`) and T1 (proved, `t1_drv`). -/
+`proofs/Link/RunShape/RunShapeDrv.lean`) and T1 (proved, `inlinedText_drv`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -76,7 +76,7 @@ theorem payT_s107 (scN codeN jetsN callsN jhN mlN topN bN : Noun) :
 
 theorem payT_s6846 (scN codeN callsN jhN mlN topN bN : Noun) (j : JX FinMap Total.Regs) (pend : Noun) :
     slot? 6846 (memPayT scN (C codeN (C (Frame.jetsNoun j pend) callsN)) jhN mlN topN bN) =
-      some (FinMap.toNoun (fun x => x) j.cole) := by
+      some (FinMap.toNoun Ring.toNoun j.cole) := by
   simp [memPayT, Frame.jetsNoun, slot?, axisPath, axisPathFuel, slotAtPath]
 
 theorem cndT_fits (g : Gen (TreapMap mugF)) (fr scN lsN jhN mlN topN bN : Noun) (hrun : g.drop = false) :

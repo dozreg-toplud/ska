@@ -1,5 +1,5 @@
 import proofs.Total.WalkMono
-import proofs.Sound.Compile.FinEnvC
+import proofs.Sound.Compile.FinEnvFields
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 

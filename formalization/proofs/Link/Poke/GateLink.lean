@@ -28,11 +28,11 @@ The test of the jetted root of a `%full` answers no, as the model's `Total.jetRo
 
 THE FIVE LARGE CALLEES of the gate enter its walk as statements, and this file states three of them:
 `SkaPokeLink` (the link of `+ska-poke`), `OptimizeLink` (the link of `+optimize`) and `FastBranchLink` (the
-`%fast` branch).  The two others, `CompiledMonoLinkAtRings` and `CompiledNaryLinkAtRings`, are stated in
-`proofs/Link/State/PokeLinkAtRings.lean`, where the link of `+poke` is proved from the five.  All five are
+`%fast` branch).  The two others, `CompiledMonoLink` and `CompiledNaryLink`, are stated in
+`proofs/Link/State/PokeLink.lean`, where the link of `+poke` is proved from the five.  All five are
 theorems: `skaPokeLink` (`proofs/Link/Analysis/SkaPokeLinkProved.lean`), `optimizeLink`
 (`proofs/Link/Poke/OptNock.lean`), `fastBranchLink` (`proofs/Link/Poke/FastBranchLink.lean`),
-`compiledMonoLinkAtRings` and `compiledNaryLinkAtRings` (`proofs/Link/Mono/CompiledLinksProved.lean`).
+`compiledMonoLink` and `compiledNaryLink` (`proofs/Link/Mono/CompiledLinksProved.lean`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -179,7 +179,7 @@ def _root_.Formalization.Link.SkaPokeLink : Prop :=
 /-- **The link of `+optimize`** (arm 2941 of `optimizeContext`), on the straight that `+compiled-mono` / `+compiled-nary` returned at a state with the two invariants (`InvXN`
 gives `OptOK`, so `Opt.NoLti`, of a straight found in `nary.cache`). -/
 def _root_.Formalization.Link.OptimizeLink : Prop :=
-  ∀ (st : SX), InvXW (M := FinMap) (H := Unit) libP RGN st → InvXN (M := FinMap) (H := Unit) libP RGN st → ∀ (b : Bell) q,
+  ∀ (st : SX), InvXW (M := FinMap) (H := Unit) libP st → InvXN (M := FinMap) (H := Unit) libP st → ∀ (b : Bell) q,
     sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q →
     ∀ (m : Bool) r, (if m then compiledMono AP (wsccs st q.2) b q.1 else compiledNary AP (wsccs st q.2) b q.1) = some r →
     ∀ out, optArm passesH r.1 = some out →
@@ -201,6 +201,6 @@ def _root_.Formalization.Link.FastBranchLink : Prop :=
     ∀ (gb ovo : Noun),
       nock (C (Ovum.toNoun (Ovum.fast rs p)) (C gb (C ovo (coreNoun corB2 corB6 corLib s pend)))) gateFastF =
         some (C (A 0) (coreNoun corB2 corB6 corLib ({ s with jets := q.1, cache := q.2 } : SX)
-          (pendNext pend s.jets.reg.core q.1.reg.core (Ovum.fast rs p) (Prod.nil : Prod TM))))
+          (pendNext pend s.jets.reg.core.jugNoun q.1.reg.core.jugNoun (Ovum.fast rs p) (Prod.nil : Prod TM))))
 
 end Formalization.Link.Gate

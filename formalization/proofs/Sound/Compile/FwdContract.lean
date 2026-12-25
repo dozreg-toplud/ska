@@ -1,5 +1,5 @@
 import proofs.Sound.Compile.FwdOracle
-import proofs.Sound.Converse.BwdToneNary
+import proofs.Sound.Backward.BwdToneNary
 import proofs.Sound.Compile.FinFallRead
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]

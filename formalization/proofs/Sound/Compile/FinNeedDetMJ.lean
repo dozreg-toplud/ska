@@ -1,14 +1,14 @@
 import proofs.Sound.Compile.FinDetMinkPoke
 import proofs.Sound.Compile.FinOracleM
 import proofs.Sound.Compile.FinOracleMOK
-import proofs.Sound.Converse.BwdToneCode
+import proofs.Sound.Backward.BwdToneCode
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-!
 # (NEED-DET-M) at the states of the pokes, in the form the code premises take
 
-`NeedDetMJ pk` (`proofs/Sound/Converse/BwdToneCode.lean`) is what the backward halves of (NARY-CODE) and
+`NeedDetMJ pk` (`proofs/Sound/Backward/BwdToneCode.lean`) is what the backward halves of (NARY-CODE) and
 (MONO-CODE), and of the fall branch of the forward half by arguments (`contractFwd_of_fall`): `NeedDetM` at every
 bell, at the needs of a joint ghost table of a state with the joint invariant.
 

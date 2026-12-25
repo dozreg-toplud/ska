@@ -1,5 +1,5 @@
 import proofs.Sound.Compile.FwdContract
-import proofs.Sound.Converse.BwdToneCode
+import proofs.Sound.Backward.BwdToneCode
 import proofs.Sound.Compile.FinNeedDetMJ
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]

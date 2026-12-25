@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The state-free oracle of `+mink` with a cap
 
-The law over answers (`FinAtA`, `FinMonoAtA`, `proofs/Sound/Converse/BwdFinA.lean`) is stated against an oracle that returns
+The law over answers (`FinAtA`, `FinMonoAtA`, `proofs/Sound/Backward/BwdFinA.lean`) is stated against an oracle that returns
 its state as it was (`OracleAtA`).  The oracle of the contract (`OracleFwdAt`,
 `proofs/Sound/Interpreter/Contract.lean`) has a state.  The forward half of the contract goes through ONE oracle between the
 two, defined here:

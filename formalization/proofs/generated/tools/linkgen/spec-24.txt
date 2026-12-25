@@ -11,7 +11,7 @@
     extra=['genSfNoun_mk', 'softFrame', 'genNoun_fold'],
     open='subst hg; intro r he gul tr; obtain ⟨⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩, soft, sofp⟩ := sf; simp only [softName, liftS, oo, bind, StateT.bind, Option.map_some, Option.bind_some, Option.some.injEq] at he; subst he'),
 's6/comp/$/soft-new/$': dict(model='softNew', door=False, partial=True, recursive=False, imports=['proofs.Link.Molds.Soft'],
-    binders='(bat pay cache sofs : Noun) (sf : GenSf (TreapMap Hoon.mugF)) (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat) (aux : Option (Nat × Noun)) (key : Option Noun)',
+    binders='(bat pay cache sofs : Noun) (sf : GenSf (TreapMap Hoon.mugF)) (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (pro out : Nat) (aux : Option (Nat × Noun)) (key : Option Noun)',
     call='softNew o kin b rin ned sur pro out aux key sf',
     renc='(genSfNoun {0}.2 cache sofs)', rtype='Unit × GenSf (TreapMap Hoon.mugF)',
     hyps=['(hg : ctx = C bat (C (genSfNoun sf cache sofs) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)'],

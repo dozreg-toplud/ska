@@ -584,7 +584,7 @@ theorem StraightPre.of_blocks {g g' : Gen TM} {o : Nat} (h : StraightPre g o) (e
 theorem coerceSoftM_pes {g : Gen TM} {o : Nat} (h : StraightPre g o)
     (hl : ∀ x b, HoonMap.get g.blocks x = some b → x < g.bo) {np : NeedOrd} {ned : Need} (hW : PesW np ned)
     (hn : noLax ned = true) (hr : ∀ x ∈ flattenNeed ned, x < g.re) (b : Bell) (hb : b.less ≠ Sock.void)
-    (rin : Option Noun) :
+    (rin : Option Ring) :
     Ret (coerceSoftM b rin np ned o : CM TM (Need × Nat)) g
       (fun out g' => StraightPre g' out.2 ∧ noLax out.1 = true) := by
   unfold coerceSoftM
@@ -634,7 +634,7 @@ theorem coerceSoftM_pes {g : Gen TM} {o : Nat} (h : StraightPre g o)
 /-- **The end of `finish` at a pessimized shape returns.** -/
 theorem finPes_some_ret {g : Gen TM} {o : Nat} (h : StraightPre g o)
     (hl : ∀ x b, HoonMap.get g.blocks x = some b → x < g.bo) {np : NeedOrd} {ned : Need} (hW : PesW np ned)
-    (hn : noLax ned = true) (hr : ∀ x ∈ flattenNeed ned, x < g.re) (ring : Bell → Option Noun) (b : Bell)
+    (hn : noLax ned = true) (hr : ∀ x ∈ flattenNeed ned, x < g.re) (ring : Bell → Option Ring) (b : Bell)
     (hb : b.less ≠ Sock.void) : (finPes ring (some (b, np)) ned o g).isSome = true := by
   obtain ⟨out, g', e, sp, nl⟩ := coerceSoftM_pes h hl hW hn hr b hb (ring b)
   obtain ⟨nd, first⟩ := out

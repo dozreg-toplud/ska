@@ -1,7 +1,7 @@
 import proofs.Link.Analysis.AnaBakeCut
 
 /-!
-# `+bake-graph`, linked piece by piece (track P)
+# `+bake-graph`, linked piece by piece
 
 The pill's `+bake-graph` against the model `bakeGraph` (`proofs/Sound/Analysis/BakeGraph.lean`),
 on the cut of `AnaBakeCut.lean`.  Each piece is its own lemma against

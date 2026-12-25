@@ -14,17 +14,15 @@ the Nock of the pill's `+poke` does not return.  With CC's `fastCrash_of_rest` t
 
 The pieces:
 
-* `Compiler.FastC.registerTemplate_crash` (`FastCrashReg.lean`): where `Total.registerTemplateN` is `none` at
-  registrations with `RGN`, `+mink` on the Nock of `+register-template` answers a crash: (R1) `?>  ?=(^ tem)`,
+* `Compiler.FastC.registerTemplate_crash` (`FastCrashReg.lean`): where `Total.Regs.registerTemplate` is `none`,
+  `+mink` on the Nock of `+register-template` answers a crash: (R1) `?>  ?=(^ tem)`,
   (R2) the normalizing trap, (R3) the `?>` on the battery, (R4) `?>  (all:ca cape.tem)` at a root path.
 * `Compiler.FastC.pokeN_fast_none` (`proofs/Link/Poke/FastCrashRun.lean`): the `%fast` branch does not return
   where the fold of the step gate's Nock over the list is `none`.
 * here: the context of the gate of `+register-template` is the pill's core `ana`, which fits the bell of table `RegisterTemplate`
   (`fits_ana`); the step gate's Nock on an element is the model where the model returns (`stepN_some`: the one-way link
   `Link.Gen.RegisterTemplate.«s8/register-template».link`) and `none` where the model is `none` (`stepN_none`:
-  `registerTemplate_crash` and the crash form `nock_none_of_minkR_two`); the induction on `Compiler.FastM.FailsAt`
-  (`fold_fails`), which carries `Total.RGN` along the roll (`registerTemplateN_keep`: the paths are cells) from its
-  start (`rgn_fastReg0`: the invariant, or `rgN_empty` on a reset).
+  `registerTemplate_crash` and the crash form `nock_none_of_minkR_two`); the induction on `Compiler.FastM.FailsAt` (`fold_fails`).
 
 **`fastRollCrashes : Top.FastRollCrashes`**, **`pokeCrashes : Top.PokeCrashes`**: `Top.full_of_pokeLink`
 (`proofs/Top/Full.lean`), which the final theorem `ska_full` uses, reads the second.
@@ -61,24 +59,24 @@ theorem ana_lib : slot? 7 ana = some Pill.lib := by kernel_rfl
 
 /-- **Where the model registers, the step gate's Nock returns the model's registrations** (the one-way link of
 `+register-template`). -/
-theorem stepN_some {pax tem : Noun} {k : Sock} {reg reg' : Regs} (hk : sockOfNoun? tem = some k)
-    (h : registerTemplateN pax k (A 0) reg = some reg') : stepN (C pax tem) reg.toNoun = some reg'.toNoun := by
+theorem stepN_some {tem : Noun} {q : Pax} {k : Sock} {reg reg' : Regs} (hk : sockOfNoun? tem = some k)
+    (h : Regs.registerTemplate q k (A 0) reg = some reg') : stepN (C q.toNoun tem) reg.toNoun = some reg'.toNoun := by
   have e : k.toNoun = tem := FastM.sockOfNoun?_some hk
-  have hm := Gen.RegisterTemplate.«s8/register-template».link (SkaModel.Glue.libP) fits_ana pax k (A 0) reg ana_layer2 ana_lib
-    reg' h (A 0) []
+  have hm := Gen.RegisterTemplate.«s8/register-template».link (SkaModel.Glue.libP) fits_ana q k (A 0) reg
+    ana_layer2 ana_lib reg' h (A 0) []
   rw [e] at hm
-  show nock (C rtBat (C (C pax (C tem (C (A 0) reg.toNoun))) ana)) rtBat = some reg'.toNoun
+  show nock (C rtBat (C (C q.toNoun (C tem (C (A 0) reg.toNoun))) ana)) rtBat = some reg'.toNoun
   rw [rtBat_fol, Gen.RegisterTemplate.register_template_formula]
   exact nock_of_minkR hm
 
-/-- **Where the model's registration is `none`, at registrations with `RGN`, the step gate's Nock does not
-return** (`registerTemplate_crash` and the crash form). -/
-theorem stepN_none {pax tem : Noun} {k : Sock} {reg : Regs} (hR : RGN reg) (hk : sockOfNoun? tem = some k)
-    (h : registerTemplateN pax k (A 0) reg = none) : stepN (C pax tem) reg.toNoun = none := by
+/-- **Where the model's registration is `none`, the step gate's Nock does not return** (`registerTemplate_crash`
+and the crash form). -/
+theorem stepN_none {tem : Noun} {q : Pax} {k : Sock} {reg : Regs} (hk : sockOfNoun? tem = some k)
+    (h : Regs.registerTemplate q k (A 0) reg = none) : stepN (C q.toNoun tem) reg.toNoun = none := by
   have e : k.toNoun = tem := FastM.sockOfNoun?_some hk
-  have hm := registerTemplate_crash (SkaModel.Glue.libP) fits_ana pax k reg ana_layer2 ana_lib hR h (A 0) []
+  have hm := registerTemplate_crash (SkaModel.Glue.libP) fits_ana q k reg ana_layer2 ana_lib h (A 0) []
   rw [e] at hm
-  show nock (C rtBat (C (C pax (C tem (C (A 0) reg.toNoun))) ana)) rtBat = none
+  show nock (C rtBat (C (C q.toNoun (C tem (C (A 0) reg.toNoun))) ana)) rtBat = none
   rw [rtBat_fol, Gen.RegisterTemplate.register_template_formula]
   exact nock_none_of_minkR_two hm
 
@@ -95,22 +93,19 @@ theorem fastShape_list : ∀ p : Noun, fastShape p = true → ∃ l, p = listN l
     obtain ⟨l, rfl⟩ := fastShape_list t h.2
     exact ⟨x :: l, rfl⟩
 
-/-- **Where the model's roll fails at an element, the fold of the step gate's Nock is `none`**, from registrations
-with `RGN`: the elements before the failing one register (the link), `RGN` is kept (the paths are cells), and at
-the failing one the gate's Nock does not return. -/
-theorem fold_fails {p : Noun} {reg : Regs} (h : FailsAt p reg) : RGN reg →
+/-- **Where the model's roll fails at an element, the fold of the step gate's Nock is `none`**: the elements
+before the failing one register (the link), and at the failing one the gate's Nock does not return. -/
+theorem fold_fails {p : Noun} {reg : Regs} (h : FailsAt p reg) :
     ∃ l, p = listN l ∧ l.foldlM (fun acc x => stepN x acc) reg.toNoun = none := by
   induction h with
-  | @here pax tem rest reg k hl hk hn hrest =>
-    intro hR
+  | @here tem rest reg q k hk hn hrest =>
     obtain ⟨l, rfl⟩ := fastShape_list rest hrest
-    refine ⟨C pax tem :: l, rfl, ?_⟩
-    rw [List.foldlM_cons, stepN_none hR hk hn]
+    refine ⟨C q.toNoun tem :: l, rfl, ?_⟩
+    rw [List.foldlM_cons, stepN_none hk hn]
     rfl
-  | @there pax tem rest reg reg' k hl hk hs _ ih =>
-    intro hR
-    obtain ⟨l, rfl, hf⟩ := ih (registerTemplateN_keep hR (isLest_cell hl) hs)
-    refine ⟨C pax tem :: l, rfl, ?_⟩
+  | @there tem rest reg reg' q k hk hs _ ih =>
+    obtain ⟨l, rfl, hf⟩ := ih
+    refine ⟨C q.toNoun tem :: l, rfl, ?_⟩
     rw [List.foldlM_cons, stepN_some hk hs]
     exact hf
 
@@ -132,25 +127,19 @@ local instance libAtRT : LibAt libP := ⟨⟩
 /-- The library under the pill's core is the core of the validating arms. -/
 theorem corLib_vcore : corLib = vcore := by kernel_rfl
 
-/-- **The registrations that the roll starts from have `RGN`**: `*regs` on a reset, else the registrations of a
-state with the invariant, `new` emptied. -/
-theorem rgn_fastReg0 {st : SX} (hI : InvP st) (r : Bool) : RGN (fastReg0 st r) := by
-  have hX := (hI.1.1.at (A 0)).n.inv.inv.inv
-  unfold fastReg0
-  cases r with
-  | true => exact rgN_empty (A 0)
-  | false => exact regsOK_N.fresh _ hX.scan.rg
-
 /-- **`FastRollCrashes`: THE REST OF `fastCrash` IS A THEOREM.**  On a well shaped list on which the model's roll is
 `none`, the Nock of the pill's `+poke` does not return. -/
 theorem fastRollCrashes : FastRollCrashes := by
   intro cr st r p hc hd hI hs hroll
-  obtain ⟨l, rfl, hf⟩ := fold_fails (fastRoll_failsAt p (fastReg0 st r) hs hroll) (rgn_fastReg0 hI r)
+  obtain ⟨l, rfl, hf⟩ := fold_fails (fastRoll_failsAt p (fastReg0 st r) hs hroll)
   obtain ⟨-, b2, b6, lib, pend, hj, rfl⟩ := shape_of_decX hd
   obtain ⟨rfl, rfl, rfl⟩ := core_of_reach hc.2.2 rfl
-  have hreg : (fastReg0 st r).toNoun = reg0N r st.jets.reg.root st.jets.reg.core st.jets.reg.batt st.jets.reg.arms := by
+  have hreg : (fastReg0 st r).toNoun = reg0N r st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun
+      st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun := by
     unfold fastReg0 reg0N
-    cases r <;> rfl
+    cases r
+    · rfl
+    · exact regs_empty_toNoun
   rw [hreg] at hf
   show pokeN (C corB2 (C corB6 (C (C (A 0) (C (C (C _ (C _ (C _ (C _ (C _ _))))) _) (C (A 0) _))) corLib))) _ = none
   rw [corLib_vcore]

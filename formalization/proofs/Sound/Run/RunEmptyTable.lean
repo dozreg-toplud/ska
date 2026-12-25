@@ -17,7 +17,7 @@ same closure AT THE EMPTY TABLE `fun _ => none`, where
 * the fields `sof`, `nolax`, `sofThis`, `surNoLax`, `bell` of `EnvOK` do not name the table (`EnvStat`);
 * ONE premise is left, `hsound`: `EnvOK.sound` at the empty table (`snd nom ned = true → SoundAt (fun _ => none)
   nom ned`).  It is a hypothesis of this file.  For the model's `snd` (`sndOf code` of the real table) it is
-  the theorem `Drv.sndOf_sound_empty` (`proofs/Sound/Compile/FinEnvC.lean`), a fact of `+sound-far`.
+  the theorem `Drv.sndOf_sound_empty` (`proofs/Sound/Compile/FinEnvFields.lean`), a fact of `+sound-far`.
 
 `closesPA_empty` is the closure itself.
 The run equation that this closure also states is about the reference over the empty table and is of no use; the

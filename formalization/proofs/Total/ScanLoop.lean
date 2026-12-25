@@ -24,20 +24,19 @@ state, and the scan arm that is `skaPokeB` followed by it:
   kids in the order of `~(rep in kids)`.  `onceK` erases a second entry of a key: nothing on a treap.
 * `newSccs`: `sccs` (Hoon 1938 to 1942): `~` on an empty `new-code` (the Hoon tests `=(~ new-code)`), else the list
   of `tarjanM`, reversed, each component as a set.
-* `sccStepT`, `sccLoopT`: the SCC loop (Hoon 1950 to 1983) on the map of flags: the members of an SCC are put with
-  `[| |]` in the order of `~(rep in scc)`, then each gets `+eval-finalized` of the table so far, in the same order.
-  The map of flags is the pair `pure`, `total` of the entries of `code.long-ska`; the nomms are those of the table
-  the scan leaves (the loop reads the nomm of the member it evaluates, which is there, and the FLAGS of its callees).
-* `scanX`: `skaPokeB` at a root identity from the registrations with `new` emptied, then `newSccs`, then `sccLoopT`
-  from the flags of the state, then `+ska-cole-update` on the new bells (`coleUpdate`, `ColeMatch.lean`); the flags
-  and the rings it leaves are WRITTEN INTO THE STATE (`JX.flags`, `JX.cole`).  `scanArmX` is `scanX` at the root
-  `[&+sub fol]` of `%full`.  `jetX` is the gate `jetted` of `+ska-poke`.
+* `flagsOf`, `setFlags`: the flags of a code table by bell, and the write of flags into the entries of a list of
+  bells (`(~(jab by acc) b ..)`, Hoon 1982).
+* `scanX`: `skaPokeB` at a root identity from the registrations with `new` emptied, then `newSccs`, then the SCC
+  loop (Hoon 1950 to 1983), then `+ska-cole-update` on the new bells (`coleUpdate`, `ColeMatch.lean`).  The loop
+  is `PokeF.sccLoop` (`proofs/Sound/Analysis/PokeFlags.lean`, the model that `sccLoop_ret` of `SccLoopRet.lean` is
+  about) on the flags by bell: it starts from the flags of the entries of the table before the poke, puts the
+  members of an SCC with `[| |]`, then gives each `+eval-finalized` of the flags so far (it reads the nomm of the
+  member it evaluates and the FLAGS of its callees, and a callee with no flag yet is the crash of `+got:by`).
+  The flags it leaves are WRITTEN INTO THE ENTRIES of the members (`setFlags`), the rings into `JX.cole`.
+  `scanArmX` is `scanX` at the root `[&+sub fol]` of `%full`.  `jetX` is the gate `jetted` of `+ska-poke`.
 
-`JX` is the rest of `long-ska` as the instance has it: the registrations of the scan model (`reg`), the rings
-`call.cole.jets` (`cole`), and the flags of the code table (`flags`).
-
-`get_sccStepT`, `get_sccLoopT`: on the lookups, the loop on the treap is `PokeF.sccStep` / `PokeF.sccLoop`
-(`proofs/Sound/Analysis/PokeFlags.lean`), the model that `sccLoop_ret` (`SccLoopRet.lean`) is about.
+`JX` is the rest of `long-ska` as the instance has it: the registrations of the scan model (`reg`) and the rings
+`call.cole.jets` (`cole`).
 -/
 
 namespace Formalization.SkaModel.Total
@@ -72,17 +71,16 @@ def newSccs (nc : M Bell (VarEntry M)) : Option (List (M Bell Unit)) :=
   if (Treap.tap nc).isEmpty then some []
   else (tarjanM (newGraph nc)).map fun L => L.reverse.map fun S => Treap.silt S
 
-/-- One SCC of the loop (Hoon 1955 to 1983) on the map of flags. -/
-def sccStepT (nm : Bell → Option Nomm) (fl : M Bell (Bool × Bool)) (scc : M Bell Unit) :
-    Option (M Bell (Bool × Bool)) :=
-  (rapKeys scc).foldl (fun acc b => acc.bind fun f =>
-      (evalFin nm (fun c => Treap.get f c) b).map fun pt => Treap.put f b pt)
-    (some ((rapKeys scc).foldl (fun acc b => Treap.put acc b (false, false)) fl))
+/-- The flags `pure`, `total` of a code table, by bell. -/
+def flagsOf (code : M Bell (VarEntry M)) : FlagTab := fun b => (Treap.get code b).map (·.flags)
 
-/-- **The SCC loop** (Hoon 1950 to 1983) on the map of flags. -/
-def sccLoopT (nm : Bell → Option Nomm) (fl : M Bell (Bool × Bool)) : List (M Bell Unit) → Option (M Bell (Bool × Bool))
-  | [] => some fl
-  | s :: l => (sccStepT nm fl s).bind fun fl' => sccLoopT nm fl' l
+/-- **The write of the flags into the entries** of the bells `bs` (`(~(jab by acc) b ..)`, Hoon 1982): the entry
+of each gets the flags that `G` has for it. -/
+def setFlags (G : FlagTab) (code : M Bell (VarEntry M)) (bs : List Bell) : M Bell (VarEntry M) :=
+  bs.foldl (fun acc b =>
+    match Treap.get acc b, G b with
+    | some e, some p => Treap.put acc b { e with flags := p }
+    | _, _ => acc) code
 
 /-- The new bells of a poke with their `seek`, in the order of `~(rep in ~(key by new-code))`. -/
 def newSeeks (old new : M Bell (VarEntry M)) : List (Bell × Cape) :=
@@ -103,17 +101,19 @@ def jetX (X : RegsX R) : H → JX M R → (Bell → Option Datum) → R → Bell
 def regX (X : RegsX R) : JX M R → R := fun j => X.fresh j.reg
 
 /-- **The scan of a poke with its tail** (`+ska-poke`, Hoon 1885 to 2008): `skaPokeB` at a root identity from the
-registrations with `new` emptied, then `+tarjan` on `new-code` (`newSccs`), the SCC loop from the flags of the state
-(`sccLoopT`), and `+ska-cole-update` on the new bells (`coleUpdate`, with no ring hot).  The flags and `call.cole`
-are written into the state; the product carries `(flop new.regs)`. -/
+registrations with `new` emptied, then `+tarjan` on `new-code` (`newSccs`), the SCC loop from the flags of the
+table before the poke (`PokeF.sccLoop`), and `+ska-cole-update` on the new bells (`coleUpdate`, with no ring hot).
+The flags are written into the entries of the code table (`setFlags`), `call.cole` into the state; the product
+carries `(flop new.regs)`. -/
 def scanX (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
     (n : Nat) (bf : BEnv M → Nat) (X : RegsX R) (root : Ident) (L : LongB M) (j : JX M R) (hot : H) :
     Option (Bell × LongB M × JX M R × Noun) :=
   (skaPokeB env (jet hot j) fold frozen n bf root L (X.fresh j.reg)).bind fun r =>
     (newSccs (newCodeOf L.code r.2.1.code)).bind fun sccs =>
-      (sccLoopT (realOf r.2.1.code) j.flags sccs).bind fun fl =>
+      (sccLoop (realOf r.2.1.code) (flagsOf L.code) (sccs.map rapKeys)).bind fun G =>
         (coleUpdate (X.core r.2.2) (X.arms r.2.2) (fun _ _ => false) (newSeeks L.code r.2.1.code) j.cole).map
-          fun cole => (r.1, r.2.1, ({ reg := X.fresh r.2.2, cole := cole, flags := fl } : JX M R), X.new r.2.2)
+          fun cole => (r.1, { r.2.1 with code := setFlags G r.2.1.code (sccs.map rapKeys).flatten },
+            ({ reg := X.fresh r.2.2, cole := cole } : JX M R), X.new r.2.2)
 
 /-- **The scan arm of `%full`**: `scanX` at the root `[&+sub fol]`, at the fuel `fuel s f L j` of the analysis.  AT AN
 ATOM FORMULA IT IS `none` (the model follows the Hoon): `+poke` starts with `+validate-ovum`, `;;(ovum n)` at the mold
@@ -151,66 +151,273 @@ theorem scanArmX_some {env : Env R} {jet : H → JX M R → (Bell → Option Dat
   | atom a => rw [scanArmX_atom] at h; cases h
   | cell a b => exact h
 
-/-! ## The loop on the treap is the loop on the lookups -/
+/-! ## The table with the flags written -/
 
-theorem get_foldl_ff : ∀ (l : List Bell) (fl : M Bell (Bool × Bool)) (c : Bell),
-    Treap.get (l.foldl (fun acc b => Treap.put acc b (false, false)) fl) c =
-      if c ∈ l then some (false, false) else Treap.get fl c
-  | [], fl, c => by simp
-  | b :: l, fl, c => by
-    simp only [List.foldl_cons]
-    rw [get_foldl_ff l _ c, Treap.get_put]
-    by_cases h1 : c ∈ l
-    · simp [h1]
-    · by_cases h2 : c = b
-      · simp [h2]
-      · simp [h1, h2]
+/-- **An entry behind `setFlags`**: the entry before, with the flags of `G` when the bell is in the list and `G`
+has flags for it. -/
+theorem get_setFlags (G : FlagTab) : ∀ (bs : List Bell) (code : M Bell (VarEntry M)) (b : Bell),
+    Treap.get (setFlags G code bs) b =
+      (Treap.get code b).map fun e => if b ∈ bs then { e with flags := (G b).getD e.flags } else e
+  | [], code, b => by simp [setFlags]
+  | b0 :: bs, code, b => by
+    show Treap.get (setFlags G (match Treap.get code b0, G b0 with
+      | some e, some p => Treap.put code b0 { e with flags := p }
+      | _, _ => code) bs) b = _
+    rw [get_setFlags G bs]
+    cases hc : Treap.get code b0 with
+    | none =>
+      by_cases hb : b = b0
+      · subst hb; simp [hc]
+      · simp [hb]
+    | some e =>
+      cases hg : G b0 with
+      | none =>
+        by_cases hb : b = b0
+        · subst hb; simp [hc, hg]
+        · simp [hb]
+      | some p =>
+        by_cases hb : b = b0
+        · subst hb
+          by_cases hm : b ∈ bs <;> simp [hc, hg, hm, Treap.get_put]
+        · simp [hb, Treap.get_put]
 
-theorem sccFold_get (nm : Bell → Option Nomm) : ∀ (l : List Bell) (a : Option (M Bell (Bool × Bool))),
-    (l.foldl (fun acc b => acc.bind fun f =>
-        (evalFin nm (fun c => Treap.get f c) b).map fun pt => Treap.put f b pt) a).map (fun f c => Treap.get f c) =
-      l.foldl (fun (acc : Option FlagTab) b => acc.bind fun f => (evalFin nm f b).map fun pt =>
-        fun c => if c = b then some pt else f c) (a.map fun f c => Treap.get f c)
-  | [], a => rfl
-  | b :: l, a => by
-    simp only [List.foldl_cons]
-    rw [sccFold_get nm l]
-    congr 1
-    cases a with
-    | none => rfl
-    | some f =>
-      simp only [Option.bind_some, Option.map_some]
-      cases evalFin nm (fun c => Treap.get f c) b with
-      | none => rfl
-      | some pt =>
-        simp only [Option.map_some]
-        congr 1
-        funext c
-        rw [Treap.get_put]
+/-- `setFlags` keeps the nomms. -/
+theorem realOf_setFlags (G : FlagTab) (code : M Bell (VarEntry M)) (bs : List Bell) :
+    realOf (setFlags G code bs) = realOf code := by
+  funext b
+  simp only [realOf, get_setFlags, Option.map_map]
+  cases Treap.get code b with
+  | none => rfl
+  | some e => by_cases hm : b ∈ bs <;> simp [hm]
 
-/-- **One SCC on the treap is `PokeF.sccStep` on the lookups.** -/
-theorem get_sccStepT (nm : Bell → Option Nomm) (fl : M Bell (Bool × Bool)) (scc : M Bell Unit) :
-    (sccStepT nm fl scc).map (fun f c => Treap.get f c) = sccStep nm (fun c => Treap.get fl c) (rapKeys scc) := by
-  unfold sccStepT sccStep
-  rw [sccFold_get]
-  congr 1
-  simp only [Option.map_some]
-  congr 1
-  funext c
-  rw [get_foldl_ff]
+/-- `setFlags` keeps the keys. -/
+theorem has_setFlags (G : FlagTab) (code : M Bell (VarEntry M)) (bs : List Bell) (b : Bell) :
+    Treap.has (setFlags G code bs) b = Treap.has code b := by
+  simp only [Treap.has, get_setFlags, Option.isSome_map]
 
-/-- **The loop on the treap is `PokeF.sccLoop` on the lookups.** -/
-theorem get_sccLoopT (nm : Bell → Option Nomm) : ∀ (l : List (M Bell Unit)) (fl : M Bell (Bool × Bool)),
-    (sccLoopT nm fl l).map (fun f c => Treap.get f c) =
-      sccLoop nm (fun c => Treap.get fl c) (l.map rapKeys)
-  | [], fl => rfl
-  | s :: l, fl => by
-    simp only [sccLoopT, List.map_cons, sccLoop]
-    rw [← get_sccStepT]
-    cases h : sccStepT nm fl s with
-    | none => rfl
-    | some fl' =>
-      simp only [Option.bind_some, Option.map_some]
-      exact get_sccLoopT nm l fl'
+/-- An entry behind `setFlags` is an entry before it with the same nomm, `calls` and `seek`, and with the flags
+of `G` when the bell is in the list. -/
+theorem setFlags_some {G : FlagTab} {code : M Bell (VarEntry M)} {bs : List Bell} {b : Bell} {e : VarEntry M}
+    (h : Treap.get (setFlags G code bs) b = some e) :
+    ∃ e0, Treap.get code b = some e0 ∧ e.nomm = e0.nomm ∧ e.calls = e0.calls ∧ e.seek = e0.seek ∧
+      e.flags = if b ∈ bs then (G b).getD e0.flags else e0.flags := by
+  rw [get_setFlags] at h
+  cases hc : Treap.get code b with
+  | none => rw [hc] at h; cases h
+  | some e0 =>
+    rw [hc] at h
+    simp only [Option.map_some, Option.some.injEq] at h
+    subst h
+    refine ⟨e0, rfl, ?_⟩
+    by_cases hm : b ∈ bs <;> simp [hm]
+
+/-- An entry before `setFlags` is an entry behind it, with the same nomm, `calls` and `seek`. -/
+theorem setFlags_of {G : FlagTab} {code : M Bell (VarEntry M)} {bs : List Bell} {b : Bell} {e0 : VarEntry M}
+    (h : Treap.get code b = some e0) :
+    ∃ e, Treap.get (setFlags G code bs) b = some e ∧ e.nomm = e0.nomm ∧ e.calls = e0.calls ∧ e.seek = e0.seek := by
+  rw [get_setFlags, h]
+  by_cases hm : b ∈ bs <;> simp [hm]
+
+/-- A bell outside the list keeps its entry. -/
+theorem get_setFlags_out (G : FlagTab) (code : M Bell (VarEntry M)) {bs : List Bell} {b : Bell} (h : b ∉ bs) :
+    Treap.get (setFlags G code bs) b = Treap.get code b := by
+  rw [get_setFlags]
+  cases Treap.get code b <;> simp [h]
+
+/-! ## Where the SCC loop writes -/
+
+private theorem foldl_bind_none {α β : Type} (g : α → β → Option α) :
+    ∀ l : List β, l.foldl (fun (acc : Option α) b => acc.bind fun f => g f b) none = none
+  | [] => rfl
+  | _ :: l => by
+    simp only [List.foldl_cons, Option.bind_none]
+    exact foldl_bind_none g l
+
+/-- The fold of one SCC of the loop writes at the bells it is folded over only. -/
+theorem sccFold_frame (nm : Bell → Option Nomm) (c : Bell) : ∀ (l : List Bell) (f f' : FlagTab), c ∉ l →
+    l.foldl (fun (acc : Option FlagTab) b => acc.bind fun f => (evalFin nm f b).map fun pt =>
+      fun c => if c = b then some pt else f c) (some f) = some f' → f' c = f c
+  | [], f, f', _, h => by
+    cases h
+    rfl
+  | b :: l, f, f', hc, h => by
+    simp only [List.foldl_cons, Option.bind_some] at h
+    cases he : evalFin nm f b with
+    | none =>
+      rw [he] at h
+      simp only [Option.map_none] at h
+      have hn := h.symm.trans (foldl_bind_none _ l)
+      cases hn
+    | some pt =>
+      rw [he] at h
+      simp only [Option.map_some] at h
+      rw [sccFold_frame nm c l _ f' (fun hm => hc (List.mem_cons_of_mem _ hm)) h]
+      exact if_neg (fun (e : c = b) => hc (by rw [e]; exact List.mem_cons_self))
+
+/-- One SCC of the loop writes at its members only. -/
+theorem sccStep_frame (nm : Bell → Option Nomm) (c : Bell) (ft ft' : FlagTab) (scc : List Bell) (hc : c ∉ scc)
+    (h : sccStep nm ft scc = some ft') : ft' c = ft c := by
+  unfold sccStep at h
+  rw [sccFold_frame nm c scc _ ft' hc h]
+  exact if_neg hc
+
+/-- **The SCC loop writes at the members of its SCCs only.** -/
+theorem sccLoop_frame (nm : Bell → Option Nomm) (c : Bell) : ∀ (l : List (List Bell)) (ft ft' : FlagTab),
+    (∀ s ∈ l, c ∉ s) → sccLoop nm ft l = some ft' → ft' c = ft c
+  | [], ft, ft', _, h => by
+    cases h
+    rfl
+  | s :: l, ft, ft', hc, h => by
+    simp only [sccLoop, Option.bind_eq_some_iff] at h
+    obtain ⟨ft1, h1, h2⟩ := h
+    rw [sccLoop_frame nm c l ft1 ft' (fun s' hs' => hc s' (List.mem_cons_of_mem _ hs')) h2]
+    exact sccStep_frame nm c ft ft1 s (hc s List.mem_cons_self) h1
+
+/-- The fold of one SCC of the loop keeps the bells that have flags. -/
+theorem sccFold_isSome (nm : Bell → Option Nomm) (c : Bell) : ∀ (l : List Bell) (f f' : FlagTab), (f c).isSome →
+    l.foldl (fun (acc : Option FlagTab) b => acc.bind fun f => (evalFin nm f b).map fun pt =>
+      fun c => if c = b then some pt else f c) (some f) = some f' → (f' c).isSome
+  | [], f, f', hc, h => by
+    cases h
+    exact hc
+  | b :: l, f, f', hc, h => by
+    simp only [List.foldl_cons, Option.bind_some] at h
+    cases he : evalFin nm f b with
+    | none =>
+      rw [he] at h
+      simp only [Option.map_none] at h
+      have hn := h.symm.trans (foldl_bind_none _ l)
+      cases hn
+    | some pt =>
+      rw [he] at h
+      simp only [Option.map_some] at h
+      refine sccFold_isSome nm c l _ f' ?_ h
+      show (if c = b then some pt else f c).isSome
+      split
+      · rfl
+      · exact hc
+
+/-- One SCC of the loop gives flags to its members and keeps the bells that have flags. -/
+theorem sccStep_isSome (nm : Bell → Option Nomm) (c : Bell) (ft ft' : FlagTab) (scc : List Bell)
+    (hc : c ∈ scc ∨ (ft c).isSome) (h : sccStep nm ft scc = some ft') : (ft' c).isSome := by
+  unfold sccStep at h
+  refine sccFold_isSome nm c scc _ ft' ?_ h
+  show (if c ∈ scc then some (false, false) else ft c).isSome
+  split
+  · rfl
+  · rename_i hn
+    exact hc.resolve_left hn
+
+/-- **The SCC loop gives flags to every member of its SCCs.** -/
+theorem sccLoop_isSome (nm : Bell → Option Nomm) (c : Bell) : ∀ (l : List (List Bell)) (ft ft' : FlagTab),
+    ((∃ s ∈ l, c ∈ s) ∨ (ft c).isSome) → sccLoop nm ft l = some ft' → (ft' c).isSome
+  | [], ft, ft', hc, h => by
+    cases h
+    rcases hc with ⟨s, hs, -⟩ | hc
+    · cases hs
+    · exact hc
+  | s :: l, ft, ft', hc, h => by
+    simp only [sccLoop, Option.bind_eq_some_iff] at h
+    obtain ⟨ft1, h1, h2⟩ := h
+    refine sccLoop_isSome nm c l ft1 ft' ?_ h2
+    rcases hc with ⟨s', hs', hcs⟩ | hc
+    · rcases List.mem_cons.mp hs' with rfl | hs'
+      · exact Or.inr (sccStep_isSome nm c ft ft1 _ (Or.inl hcs) h1)
+      · exact Or.inl ⟨s', hs', hcs⟩
+    · exact Or.inr (sccStep_isSome nm c ft ft1 s (Or.inr hc) h1)
+
+/-- **The flags of the table with the loop's flags written are the loop's flags**, when the loop started from the
+flags of a table `code0` and `code` is `code0` with entries for the members of the SCCs.  (This is the Hoon's loop:
+it puts `[nomm | |]` for the members of an SCC into `code.long-ska` and then sets their flags there.) -/
+theorem flagsOf_setFlags {nm : Bell → Option Nomm} {code0 code : M Bell (VarEntry M)} {l : List (List Bell)}
+    {G : FlagTab} (h : sccLoop nm (flagsOf code0) l = some G)
+    (hold : ∀ b e, Treap.get code0 b = some e → Treap.get code b = some e)
+    (hmem : ∀ b, b ∈ l.flatten ↔ (∃ e, Treap.get code b = some e) ∧ Treap.get code0 b = none) :
+    flagsOf (setFlags G code l.flatten) = G := by
+  funext b
+  show (Treap.get (setFlags G code l.flatten) b).map (·.flags) = G b
+  rw [get_setFlags]
+  by_cases hb : b ∈ l.flatten
+  · obtain ⟨⟨e, he⟩, -⟩ := (hmem b).mp hb
+    obtain ⟨s, hs, hbs⟩ := List.mem_flatten.mp hb
+    obtain ⟨p, hp⟩ := Option.isSome_iff_exists.mp (sccLoop_isSome nm b l _ G (Or.inl ⟨s, hs, hbs⟩) h)
+    simp [he, hb, hp]
+  · have hf : G b = flagsOf code0 b :=
+      sccLoop_frame nm b l _ G (fun s hs hbs => hb (List.mem_flatten.mpr ⟨s, hs, hbs⟩)) h
+    rw [hf]
+    cases h0 : Treap.get code0 b with
+    | some e0 => simp [hold b e0 h0, hb, flagsOf, h0]
+    | none =>
+      cases hc : Treap.get code b with
+      | none => simp [flagsOf, h0]
+      | some e => exact absurd ((hmem b).mpr ⟨⟨e, hc⟩, h0⟩) hb
+
+/-! ## The parts of a scan that returned -/
+
+/-- **Where the scan returns**: `skaPokeB` returned a long state `L'`, `+tarjan` the SCCs, the SCC loop the flags
+`G` and `+ska-cole-update` the rings; the long state of the result is `L'` with the flags `G` written into the
+entries of the members of the SCCs. -/
+theorem scanX_some {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {n : Nat} {bf : BEnv M → Nat} {X : RegsX R} {root : Ident} {L : LongB M} {j : JX M R} {hot : H}
+    {r : Bell × LongB M × JX M R × Noun} (h : scanX env jet fold frozen n bf X root L j hot = some r) :
+    ∃ (L' : LongB M) (reg' : R) (sccs : List (M Bell Unit)) (G : FlagTab) (cole : M Bell Ring),
+      skaPokeB env (jet hot j) fold frozen n bf root L (X.fresh j.reg) = some (r.1, L', reg') ∧
+      newSccs (newCodeOf L.code L'.code) = some sccs ∧
+      sccLoop (realOf L'.code) (flagsOf L.code) (sccs.map rapKeys) = some G ∧
+      coleUpdate (X.core reg') (X.arms reg') (fun _ _ => false) (newSeeks L.code L'.code) j.cole = some cole ∧
+      r.2.1 = { L' with code := setFlags G L'.code (sccs.map rapKeys).flatten } ∧
+      r.2.2.1 = ({ reg := X.fresh reg', cole := cole } : JX M R) ∧ r.2.2.2 = X.new reg' := by
+  unfold scanX at h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, G, h2, cole, h4, rfl⟩ := h
+  exact ⟨L', reg', sccs, G, cole, hk, h1, h2, h4, rfl, rfl, rfl⟩
+
+/-- The long state of `skaPokeB` with flags written into entries: the memo, `vars` and, of every entry, the nomm,
+`calls` and `seek` are those of `L'`. -/
+def FlagsWritten (L' Lr : LongB M) : Prop :=
+  Lr.memo = L'.memo ∧ Lr.vars = L'.vars ∧ ∃ (G : FlagTab) (bs : List Bell), Lr.code = setFlags G L'.code bs
+
+theorem flagsWritten_realOf {L' Lr : LongB M} (h : FlagsWritten L' Lr) : realOf Lr.code = realOf L'.code := by
+  obtain ⟨-, -, G, bs, e⟩ := h
+  rw [e, realOf_setFlags]
+
+/-- An entry behind the write is an entry before it, with the same nomm, `calls` and `seek`. -/
+theorem flagsWritten_back {L' Lr : LongB M} (h : FlagsWritten L' Lr) {b : Bell} {e : VarEntry M}
+    (hb : Treap.get Lr.code b = some e) :
+    ∃ e0, Treap.get L'.code b = some e0 ∧ e.nomm = e0.nomm ∧ e.calls = e0.calls ∧ e.seek = e0.seek := by
+  obtain ⟨-, -, G, bs, he⟩ := h
+  rw [he] at hb
+  obtain ⟨e0, h0, h1, h2, h3, -⟩ := setFlags_some hb
+  exact ⟨e0, h0, h1, h2, h3⟩
+
+/-- An entry before the write is an entry behind it, with the same nomm, `calls` and `seek`. -/
+theorem flagsWritten_fwd {L' Lr : LongB M} (h : FlagsWritten L' Lr) {b : Bell} {e0 : VarEntry M}
+    (hb : Treap.get L'.code b = some e0) :
+    ∃ e, Treap.get Lr.code b = some e ∧ e.nomm = e0.nomm ∧ e.calls = e0.calls ∧ e.seek = e0.seek := by
+  obtain ⟨-, -, G, bs, he⟩ := h
+  rw [he]
+  exact setFlags_of hb
+
+/-- **`InvB` does not read the flags.** -/
+theorem flagsWritten_invB {lib : Lib} {L' Lr : LongB M} (h : FlagsWritten L' Lr) (hB : InvB lib L') : InvB lib Lr := by
+  have hr := flagsWritten_realOf h
+  obtain ⟨hm, hv, -⟩ := h
+  obtain ⟨m, c, v⟩ := Lr
+  obtain ⟨m', c', v'⟩ := L'
+  dsimp only at hm hv hr
+  subst hm
+  subst hv
+  exact
+    { ghost := hB.ghost
+      lessKeys := hB.lessKeys
+      codeOK := by rw [hr]; exact hB.codeOK
+      vars := by rw [hr]; exact hB.vars
+      bellNorm := by rw [hr]; exact hB.bellNorm
+      bellWF := by rw [hr]; exact hB.bellWF
+      bellNV := by rw [hr]; exact hB.bellNV
+      varsSub := hB.varsSub
+      varsTidy := hB.varsTidy
+      tp := hB.tp
+      ni := hB.ni }
 
 end Formalization.SkaModel.Total

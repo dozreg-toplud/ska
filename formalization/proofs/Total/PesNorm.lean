@@ -185,7 +185,7 @@ theorem coerceSoftW_shape : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × 
     | lax gg r a b => simp only [coerceSoftW] at h; cases h
 
 /-- **The entry need of `+coerce-soft` has the pessimized shape.** -/
-theorem coerceSoftM_shape {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned : Need} {o : Nat} {g : Gen TM}
+theorem coerceSoftM_shape {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned : Need} {o : Nat} {g : Gen TM}
     {out : Need × Nat} {g' : Gen TM} (h : coerceSoftM b rin np ned o g = some (out, g')) :
     needToOrd out.1 = np := by
   unfold coerceSoftM at h

@@ -7,19 +7,17 @@ import proofs.Link.Hoon.Layer2
 import proofs.Link.Hoon.Ju
 
 /-!
-# The mold `regs` (`+$  regs`, Hoon line 764) and the jugs on raw nouns
+# The jugs on nouns, and the normalizing trap of `+register-template`
 
-The model's type is `Total.Regs` (`proofs/Total/RegFast.lean`), a structure of five NOUNS: its jugs are not opened, so
-no class of maps is needed.  `+has:ju` and `+put:ju` are the models `Hoon.juHasF`, `Hoon.juPutF` at `mugF`, which
-return on every noun that is a treap; their links are the gates of `proofs/Link/Hoon/Ju.lean` moved to `minkR`.
+`+has:ju` and `+put:ju` are the models `Hoon.juHasF`, `Hoon.juPutF` at `mugF`, which return on every noun that is a
+treap; their links are the gates of `proofs/Link/Hoon/Ju.lean` moved to `minkR`.  `normTrap` is the normalizing
+trap of `+register-template`.  The mold `regs` itself is in `RegsTyped.lean`.
 -/
 
 namespace Formalization
 namespace Link
 
 open Nock SkaModel Hoon
-
-theorem Regs.toNoun_mk (a b c d e : Noun) : (Total.Regs.mk a b c d e).toNoun = C a (C b (C c (C d e))) := rfl
 
 /-- The pill's second layer has what the jug arms read (as `Compiler.juIn_layer2`). -/
 theorem juIn_pill_layer2 : JuIn mugF Pill.layer2 :=
@@ -49,47 +47,6 @@ theorem juPut_link_s (lib : Lib) (b c a gul : Noun) (tr : Trace) (h : (juPutF mu
       = some (Tone.zero ((juPutF mugF b c a).getD (A 0))) := by
   obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp h
   rw [juPut_link lib b c a t gul tr ht, ht]; rfl
-
-/-! ## The loop of `+index-arms` -/
-
-/-- `Total.indexLoop` with the calls in `match`es (its induction then names what each call returned). -/
-def indexLoopR (pax : Noun) : Noun → Noun → Option Noun
-  | Noun.atom _, _ => none
-  | Noun.cell (Noun.atom k) t, arms => juPutF mugF (C (Noun.atom k) t) pax arms
-  | Noun.cell (Noun.cell a b) (Noun.atom k), arms =>
-    match juPutF mugF (C (Noun.cell a b) (Noun.atom k)) pax arms with
-    | none => none
-    | some a1 => indexLoopR pax (Noun.cell a b) a1
-  | Noun.cell (Noun.cell a b) (Noun.cell c d), arms =>
-    match juPutF mugF (C (Noun.cell a b) (Noun.cell c d)) pax arms with
-    | none => none
-    | some a1 =>
-      match indexLoopR pax (Noun.cell a b) a1 with
-      | none => none
-      | some a2 => indexLoopR pax (Noun.cell c d) a2
-
-theorem indexLoop_eq (pax : Noun) : ∀ batt arms : Noun, Total.indexLoop pax batt arms = indexLoopR pax batt arms
-  | Noun.atom _, _ => by simp [Total.indexLoop, indexLoopR]
-  | Noun.cell (Noun.atom k) t, arms => by
-    rw [Total.indexLoop, indexLoopR]; cases juPutF mugF (C (Noun.atom k) t) pax arms <;> rfl
-  | Noun.cell (Noun.cell a b) (Noun.atom k), arms => by
-    rw [Total.indexLoop, indexLoopR]
-    cases juPutF mugF (C (Noun.cell a b) (Noun.atom k)) pax arms with
-    | none => rfl
-    | some a1 =>
-      simp only [Option.bind_some]
-      rw [indexLoop_eq pax (Noun.cell a b) a1]
-      cases indexLoopR pax (Noun.cell a b) a1 <;> rfl
-  | Noun.cell (Noun.cell a b) (Noun.cell c d), arms => by
-    rw [Total.indexLoop, indexLoopR]
-    cases juPutF mugF (C (Noun.cell a b) (Noun.cell c d)) pax arms with
-    | none => rfl
-    | some a1 =>
-      simp only [Option.bind_some]
-      rw [indexLoop_eq pax (Noun.cell a b) a1]
-      cases indexLoopR pax (Noun.cell a b) a1 with
-      | none => rfl
-      | some a2 => simp only [Option.bind_some]; exact indexLoop_eq pax (Noun.cell c d) a2
 
 /-! ## `+register-template` -/
 
@@ -126,67 +83,6 @@ theorem normTrap_mk : ∀ (c : Cape) (d : Noun),
       | some r =>
         simp only [Option.map_some, Option.bind_some]
         split <;> rfl
-
-/-- What `Total.registerTemplateN` went through where it returns: the normalized template, the answer of `+has:ju`,
-the battery (known, a cell), the two writes that every registration makes and the one that its path chooses. -/
-theorem registerTemplate_inv {pax clue : Noun} {tem : Sock} {reg r : Total.Regs}
-    (h : Total.registerTemplateN pax tem clue reg = some r) :
-    ∃ c d nc nd, tem = Sock.mk c d ∧ normTrap (Sock.mk c d) = some (Sock.mk nc nd) ∧
-      ((juHasF mugF pax (C nc.toNoun nd) reg.core = some true ∧ r = reg) ∨
-       (juHasF mugF pax (C nc.toNoun nd) reg.core = some false ∧
-        ∃ bh bt e core arms, nd = Noun.cell (Noun.cell bh bt) e ∧
-          (nc = Cape.yes ∨ ∃ bc t, nc = Cape.cell bc t ∧ Ca.all bc = true) ∧
-          juPutF mugF pax (C nc.toNoun nd) reg.core = some core ∧
-          Total.indexArms (C bh bt) pax reg.arms = some arms ∧
-          ((∃ p root, pax = Noun.cell p (Noun.atom 0) ∧ Ca.all nc = true ∧ juPutF mugF nd pax reg.root = some root ∧
-              r = ⟨root, core, reg.batt, arms, C (C pax (C (C nc.toNoun nd) clue)) reg.new⟩) ∨
-           (Total.isRootPax pax = false ∧ ∃ b', juPutF mugF (C bh bt) pax reg.batt = some b' ∧
-              r = ⟨reg.root, core, b', arms, C (C pax (C (C nc.toNoun nd) clue)) reg.new⟩)))) := by
-  cases tem with
-  | void => cases h
-  | mk c d =>
-    simp only [Total.registerTemplateN, Option.bind_eq_some_iff] at h
-    obtain ⟨⟨nc, nd⟩, hn, h⟩ := h
-    refine ⟨c, d, nc, nd, rfl, by rw [normTrap_mk, hn]; rfl, ?_⟩
-    simp only [Total.regTem, Option.bind_eq_some_iff] at h
-    obtain ⟨has, hh, h⟩ := h
-    cases has with
-    | true => exact .inl ⟨hh, by simpa using h.symm⟩
-    | false =>
-      refine .inr ⟨hh, ?_⟩
-      simp only [Bool.false_eq_true, if_false] at h
-      split at h
-      case h_2 => cases h
-      case h_1 bc bh bt hb =>
-        split at h
-        · cases h
-        rename_i ha
-        have ha : Ca.all bc = true := by simpa using ha
-        obtain ⟨e, rfl, hc⟩ : ∃ e, nd = Noun.cell (Noun.cell bh bt) e ∧
-            (nc = Cape.yes ∨ ∃ bc t, nc = Cape.cell bc t ∧ Ca.all bc = true) := by
-          cases nc <;> cases nd <;> simp_all [So.hed, Sock.dunno, Ca.all]
-        simp only [Total.regPut, Option.bind_eq_some_iff] at h
-        obtain ⟨core, h1, arms, h2, h⟩ := h
-        refine ⟨bh, bt, e, core, arms, rfl, hc, h1, h2, ?_⟩
-        by_cases hp : Total.isRootPax pax = true
-        · rw [if_pos hp] at h
-          split at h
-          · cases h
-          rename_i hal
-          simp only [Option.map_eq_some_iff] at h
-          obtain ⟨root, h3, rfl⟩ := h
-          refine .inl ?_
-          rcases pax with k | ⟨p, _ | k⟩
-          · simp [Total.isRootPax] at hp
-          · rename_i k
-            cases k with
-            | zero => exact ⟨p, root, rfl, by simpa using hal, h3, rfl⟩
-            | succ k => simp [Total.isRootPax] at hp
-          · simp [Total.isRootPax] at hp
-        · rw [if_neg hp] at h
-          simp only [Option.map_eq_some_iff] at h
-          obtain ⟨b', h3, rfl⟩ := h
-          exact .inr ⟨by simpa using hp, b', h3, rfl⟩
 
 end Link
 end Formalization

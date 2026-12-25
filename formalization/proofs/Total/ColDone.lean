@@ -96,7 +96,7 @@ theorem StraightPre.keep {g g' : Gen TM} {o : Nat} (h : StraightPre g o) (k : GK
 
 /-- **`finish` at a shape that is not pessimized returns**: from `+coerce-lazy` returning, (SOFT-DONE) with
 `StraightPre` of the graph handed on, and a baked need with no `%lax`. -/
-theorem finishS_none_ret {ring : Bell → Option Noun} {b : Bell} {cape : Cape} {r : MemRes LS} {st : GenSf TM}
+theorem finishS_none_ret {ring : Bell → Option Ring} {b : Bell} {cape : Cape} {r : MemRes LS} {st : GenSf TM}
     (hco : Ret (coerceLazyLS r.nedFinal cape r.o r.laz : CMS TM Unit) st (fun _ s' => KeepsL st s'))
     (hsoft : ∀ s3, coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
       ∃ g3, softDone softEmit TreapMap.tap s3 = some g3 ∧ StraightPre g3 r.o)

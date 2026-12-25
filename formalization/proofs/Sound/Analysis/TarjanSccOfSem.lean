@@ -1,7 +1,7 @@
 import proofs.Sound.Analysis.TarjanSccOfTotal
 
 /-!
-# The miss of `+scc-of`: totality and what it writes (track Q)
+# The miss of `+scc-of`: totality and what it writes
 
 On top of `TarjanSccOfTotal.lean` (`sub` is `SubIs`):
 

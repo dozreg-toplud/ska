@@ -15,18 +15,19 @@ import proofs.generated.Link.ColeUpdate.SecondFact
 
 The row `Gen.ColeUpdate.«s8/ska-cole-restore».link` is against `Link.coleRestoreR`, on typed registrations, with the pair
 `[call back]` as a `ColeM`; `Link.coleRestoreR_call` says that its `call` is the model's `Total.coleRestore`.  The
-model of the `%fast` poke (`Total.fastPokeN`) has `call` only, on registrations that are nouns, and the state bridge
-writes `back.cole` as `Jug.backNoun call` (the inverse jug).  Here is the link in the form that `proofs/Link/Poke`
+model of the `%fast` poke (`Total.fastPokeN`) has `call` only, a map of bells to `Ring`, on registrations that are
+nouns, and the state bridge writes `back.cole` as `Jug.backNoun call` (the inverse jug).  Here is the link in the form that `proofs/Link/Poke`
 uses, in plain `nock` at the pill's `ana`:
 
-* `jug_ext`: two jugs with no empty set and the same members are equal; `noEmp_invJu`;
+* `jug_ext`: two jugs with no empty set and the same members are equal; `noEmp_invJu`; `invJu_enc`, `coleMN_ring`:
+  the pair `[call back]` that the Nock holds, rings as nouns, is the bridge's noun of the typed `call.cole`;
 * `BackInv`, `backInv_step`, `backInv_fold`: the fold of `+ska-cole-update` keeps "`back` is the inverse of `call`"
   (`Compiler.ColeCohM`), with no hypothesis on the list of bells: a bell met twice gets the ring it has (the
   matcher is a function of the bell and of registrations that the fold does not change), so the second
   `+cole-put` changes nothing;
 * **`back_eq_invJu`**: so `back` of the product IS `Jug.invJu call`;
 * `restore_nock`: the row at `ana`, its `fits`, `hl1`, `hl2`, `hlib` premises proved by the kernel;
-* **`coleRestore_link`**: on registrations with `Total.RGN` (their `core` and `arms` read as typed jugs,
+* **`coleRestore_link`**: on the registrations (the nouns of their `core` and `arms` read as jugs by nouns,
   `JugRead.lean`), where the model's `coleUpdate` returns `cole`, the Nock of the gate on
   `[long-ska ~]` returns the bridge's noun of the model's new `long-ska`, `pend.jets` emptied.
 -/
@@ -132,7 +133,75 @@ theorem noEmp_invFold : ∀ (l : List (ν × κ)) (a : FinMap κ (FinMap ν Unit
 theorem noEmp_invJu (c : FinMap ν κ) : NoEmp (invJu c) :=
   noEmp_invFold _ _ noEmp_empty
 
+/-- A set of the driver is determined by its members. -/
+theorem set_ext {s t : FinMap ν Unit} (h : ∀ v, s.1 v = some () ↔ t.1 v = some ()) : s = t := by
+  apply Subtype.ext
+  funext v
+  cases es : s.1 v with
+  | none =>
+    cases et : t.1 v with
+    | none => rfl
+    | some u => cases u; rw [(h v).mpr et] at es; cases es
+  | some u => cases u; exact ((h v).mp es).symm
+
+/-- **The inverse jug of a map and the inverse jug of the map of the nouns of its values are one noun.** -/
+theorem invJu_enc (c : FinMap ν κ) :
+    FinMap.toNoun FinMap.setNoun (invJu (mapV (TKey.enc : κ → Noun) c)) =
+      FinMap.toNoun FinMap.setNoun (invJu c) := by
+  have hmem : ∀ (k : κ) (v : ν),
+      memJu (invJu (mapV (TKey.enc : κ → Noun) c)) (TKey.enc k) v ↔ memJu (invJu c) k v := by
+    intro k v
+    rw [memJu_invJu, memJu_invJu]
+    show (c.1 v).map TKey.enc = some (TKey.enc k) ↔ c.1 v = some k
+    cases c.1 v with
+    | none => exact ⟨fun h => (by cases h), fun h => (by cases h)⟩
+    | some k' =>
+      exact ⟨fun h => congrArg some (TKey.enc_inj _ _ (Option.some.inj h)),
+        fun h => by rw [Option.some.inj h]; rfl⟩
+  have hkey : ∀ (kn : Noun) (s : FinMap ν Unit), (invJu (mapV (TKey.enc : κ → Noun) c)).1 kn = some s →
+      ∃ k : κ, kn = TKey.enc k := by
+    intro kn s hs
+    obtain ⟨v, hv⟩ := noEmp_invJu _ kn s hs
+    have hm := (memJu_invJu (mapV (TKey.enc : κ → Noun) c) v kn).mp ((memJu_iff _ kn v).mpr ⟨s, hs, hv⟩)
+    have hm' : (c.1 v).map TKey.enc = some kn := hm
+    obtain ⟨k, -, e⟩ := Option.map_eq_some_iff.mp hm'
+    exact ⟨k, e.symm⟩
+  have hsame : ∀ (k : κ) (s t : FinMap ν Unit), (invJu (mapV (TKey.enc : κ → Noun) c)).1 (TKey.enc k) = some s →
+      (invJu c).1 k = some t → s = t := by
+    intro k s t hs ht
+    refine set_ext fun v => ⟨fun hv => ?_, fun hv => ?_⟩
+    · obtain ⟨t', ht', hv'⟩ := (memJu_iff _ k v).mp ((hmem k v).mp ((memJu_iff _ _ v).mpr ⟨s, hs, hv⟩))
+      rw [ht] at ht'
+      cases ht'
+      exact hv'
+    · obtain ⟨s', hs', hv'⟩ := (memJu_iff _ _ v).mp ((hmem k v).mpr ((memJu_iff _ k v).mpr ⟨t, ht, hv⟩))
+      rw [hs] at hs'
+      cases hs'
+      exact hv'
+  refine isMap_ext (FinMap.isMap_toNoun _ _) (FinMap.isMap_toNoun _ _) fun kn vn => ?_
+  rw [FinMap.get_toNoun, FinMap.get_toNoun]
+  constructor
+  · rintro ⟨k0, s, hs, hk0, rfl⟩
+    obtain ⟨k, hk⟩ := hkey k0 s hs
+    subst hk
+    obtain ⟨v, hv⟩ := noEmp_invJu _ _ s hs
+    obtain ⟨t, ht, -⟩ := (memJu_iff _ k v).mp ((hmem k v).mp ((memJu_iff _ _ v).mpr ⟨s, hs, hv⟩))
+    exact ⟨k, t, ht, hk0, by rw [hsame k s t hs ht]⟩
+  · rintro ⟨k, t, ht, rfl, rfl⟩
+    obtain ⟨v, hv⟩ := noEmp_invJu _ _ t ht
+    obtain ⟨s, hs, -⟩ := (memJu_iff _ _ v).mp ((hmem k v).mpr ((memJu_iff _ k v).mpr ⟨t, ht, hv⟩))
+    exact ⟨TKey.enc k, s, hs, rfl, by rw [hsame k s t hs ht]⟩
+
 end JugExt
+
+/-- **The pair `[call back]` of the Nock, at a typed `call.cole`**: the map of the nouns of the rings with its
+inverse jug is the noun of the bridge. -/
+theorem coleMN_ring (cm : FinMap Bell Ring) :
+    coleMN ⟨mapV Ring.toNoun cm, invJu (mapV Ring.toNoun cm)⟩ = C (FinMap.toNoun Ring.toNoun cm) (backNoun cm) := by
+  have h1 : Treap.toNoun id (mapV Ring.toNoun cm) = FinMap.toNoun Ring.toNoun cm := mapV_toNoun Ring.toNoun id cm
+  have h2 : Treap.toNoun Treap.setNoun (invJu (mapV Ring.toNoun cm)) = backNoun cm := invJu_enc cm
+  show C (Treap.toNoun id (mapV Ring.toNoun cm)) (Treap.toNoun Treap.setNoun (invJu (mapV Ring.toNoun cm))) = _
+  rw [h1, h2]
 
 /-! ## The fold of `+ska-cole-update` keeps `back` the inverse of `call` -/
 
@@ -322,45 +391,47 @@ theorem coleRestoreR_mapK {ν ν' : Type} (g : Bell → ν → ν') (seek : FinM
   unfold coleRestoreR
   rw [keySetT_mapK]
 
-/-- **THE LINK OF `+ska-cole-restore`** (GATE's G9).  On registrations with the invariant, where the model's
+/-- **THE LINK OF `+ska-cole-restore`** (GATE's G9).  Where the model's
 `coleUpdate` over the bells of the code table returns `cole`, the Nock of the gate on `[long-ska ~]`, the
 `long-ska` of the state with these registrations written in, returns the bridge's noun of the `long-ska` with
 `call.cole = cole`, `back.cole` its inverse jug and `pend.jets = ~`. -/
-theorem coleRestore_link (st : SX) (pend : Noun) (reg : Regs) (cole : FinMap Bell Noun) (hR : RGN reg)
-    (hc : coleUpdate reg.core reg.arms (fun _ _ => false) (allSeeks st.long.code) Treap.empty = some cole) :
-    nock (C crFol (C (C (longNoun st.long ⟨XN.fresh reg, st.jets.cole, st.jets.flags⟩ pend) (A 0)) ana)) crFol =
-      some (longNoun st.long ⟨XN.fresh reg, cole, st.jets.flags⟩ (A 0)) := by
-  obtain ⟨coreT, hcore⟩ := exists_jugSock hR
-  obtain ⟨armsT, harms⟩ := exists_jugN hR.arms
-  obtain ⟨root, core, batt, arms, new⟩ := reg
-  have hcore' : coreT.toNoun FinMap.setNoun = core := hcore
-  have harms' : armsT.toNoun FinMap.setNoun = arms := harms
-  subst hcore' harms'
-  have hcall := coleRestoreR_call st.long.code coreT armsT (Treap.empty : FinMap Noun Unit)
+theorem coleRestore_link (st : SX) (pend : Noun) (reg : Regs) (cole : FinMap Bell Ring)
+    (hc : coleUpdate (XN.core reg) (XN.arms reg) (fun _ _ => false) (allSeeks st.long.code) Treap.empty = some cole) :
+    nock (C crFol (C (C (longNoun st.long { st.jets with reg := XN.fresh reg } pend) (A 0)) ana)) crFol =
+      some (longNoun st.long { st.jets with reg := XN.fresh reg, cole := cole } (A 0)) := by
+  obtain ⟨coreT, hcore⟩ := exists_jugSock reg
+  have hpaths : PathKeys (coreT.toNoun FinMap.setNoun) := hcore ▸ pathKeys_core reg
+  obtain ⟨armsT, harms⟩ := exists_jugN (jugOK_toNoun reg.arms)
+  have hcore' : Treap.toNoun Treap.setNoun coreT = XN.core reg := hcore
+  have harms' : Treap.toNoun Treap.setNoun armsT = XN.arms reg := harms
+  have hcall := coleRestoreR_call st.long.code coreT armsT (Treap.empty : FinMap Noun Unit) hpaths
   have hfun : (fun (p : Noun) (a : Nat) => Treap.has (Treap.empty : FinMap Noun Unit) (C p (A a))) =
       fun _ _ => false := by
     funext p a
     rfl
   rw [hfun] at hcall
   have hc' : coleRestore (Treap.toNoun Treap.setNoun coreT) (Treap.toNoun Treap.setNoun armsT) (fun _ _ => false)
-      st.long.code = some cole := hc
-  rw [hc'] at hcall
+      st.long.code = some cole := by
+    rw [hcore', harms']
+    exact hc
+  rw [hc', Option.map_some] at hcall
   obtain ⟨r, hr, hrc⟩ := Option.map_eq_some_iff.mp hcall
   have hback := coleRestoreR_back hr
   obtain ⟨rcall, rback⟩ := r
-  have hrc' : rcall = cole := hrc
+  have hrc' : rcall = mapV Ring.toNoun cole := hrc
   have hback' : rback = invJu rcall := hback
   subst hrc' hback'
-  have hr2 := (coleRestoreR_mapK (fun b (e : VarEntry FinMap) => C e.nomm.toNoun (flagsNoun (st.jets.flags.1 b)))
+  have hr2 := (coleRestoreR_mapK (fun b (e : VarEntry FinMap) => C e.nomm.toNoun (flagsNoun (some e.flags)))
     (mapV (fun e : VarEntry FinMap => e.seek) st.long.code) coreT armsT (Treap.empty : FinMap Noun Unit)
     st.long.code).trans hr
-  have hn := restore_nock root batt pend (memoNoun st.long.memo)
+  have hn := restore_nock reg.root.jugNoun reg.batt.jugNoun pend (memoNoun st.long.memo)
     (FinMap.toNoun (fun e : VarEntry FinMap => FinMap.setNoun e.calls) st.long.code)
     (FinMap.toNoun FinMap.setNoun st.long.vars)
-    (C (FinMap.toNoun (fun x => x) st.jets.cole) (backNoun st.jets.cole))
+    (C (FinMap.toNoun Ring.toNoun st.jets.cole) (backNoun st.jets.cole))
     (mapV (fun e : VarEntry FinMap => e.seek) st.long.code) coreT armsT _ _ hr2
   rw [show Treap.toNoun Cape.toNoun (mapV (fun e : VarEntry FinMap => e.seek) st.long.code) =
-      FinMap.toNoun (fun e : VarEntry FinMap => e.seek.toNoun) st.long.code from mapV_toNoun _ _ _] at hn
+      FinMap.toNoun (fun e : VarEntry FinMap => e.seek.toNoun) st.long.code from mapV_toNoun _ _ _,
+    coleMN_ring, hcore', harms'] at hn
   exact hn
 
 end Fast

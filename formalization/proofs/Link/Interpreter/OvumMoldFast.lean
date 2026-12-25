@@ -401,13 +401,11 @@ theorem fastRoll_shape : ∀ (p : Noun) (reg reg' : Regs), fastRoll p reg = some
   | Noun.cell (Noun.atom _) _, _, _, h => by simp [fastRoll] at h
   | Noun.cell (Noun.cell pax tem) rest, reg, reg', h => by
     simp only [fastRoll] at h
-    split at h
-    · rename_i hl
-      obtain ⟨k, hk, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨reg1, -, h⟩ := Option.bind_eq_some_iff.mp h
-      rw [fastShape_cell, fastRoll_shape rest reg1 reg' h]
-      simp [elemOk, hl, hk]
-    · cases h
+    obtain ⟨q, hq, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨k, hk, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨reg1, -, h⟩ := Option.bind_eq_some_iff.mp h
+    rw [fastShape_cell, fastRoll_shape rest reg1 reg' h]
+    simp [elemOk, (Pax.ofNoun?_some hq).2, hk]
 
 /-- The roll is `none` on an ill shaped list. -/
 theorem fastRoll_ill {p : Noun} (h : fastShape p = false) (reg : Regs) : fastRoll p reg = none := by
@@ -418,10 +416,10 @@ theorem fastRoll_ill {p : Noun} (h : fastShape p = false) (reg : Regs) : fastRol
 /-- **Where the roll is `none` on a well shaped list, a registration is**: the elements before it register (from
 `reg` on), and `+register-template` of that element is `none`; the elements after it are well shaped. -/
 inductive FailsAt : Noun → Regs → Prop
-  | here {pax tem rest : Noun} {reg : Regs} {k : Sock} : isLest pax = true → sockOfNoun? tem = some k →
-      registerTemplateN pax k (A 0) reg = none → fastShape rest = true → FailsAt (C (C pax tem) rest) reg
-  | there {pax tem rest : Noun} {reg reg' : Regs} {k : Sock} : isLest pax = true → sockOfNoun? tem = some k →
-      registerTemplateN pax k (A 0) reg = some reg' → FailsAt rest reg' → FailsAt (C (C pax tem) rest) reg
+  | here {tem rest : Noun} {reg : Regs} {q : Pax} {k : Sock} : sockOfNoun? tem = some k →
+      Regs.registerTemplate q k (A 0) reg = none → fastShape rest = true → FailsAt (C (C q.toNoun tem) rest) reg
+  | there {tem rest : Noun} {reg reg' : Regs} {q : Pax} {k : Sock} : sockOfNoun? tem = some k →
+      Regs.registerTemplate q k (A 0) reg = some reg' → FailsAt rest reg' → FailsAt (C (C q.toNoun tem) rest) reg
 
 theorem fastRoll_failsAt : ∀ (p : Noun) (reg : Regs), fastShape p = true → fastRoll p reg = none → FailsAt p reg
   | Noun.atom v, reg, hs, h => by
@@ -432,12 +430,15 @@ theorem fastRoll_failsAt : ∀ (p : Noun) (reg : Regs), fastShape p = true → f
     simp only [fastShape_cell, elemOk, Bool.and_eq_true] at hs
     obtain ⟨⟨hl, hk⟩, hrest⟩ := hs
     obtain ⟨k, hk⟩ := Option.isSome_iff_exists.mp hk
-    simp only [fastRoll, hl, if_true, hk, Option.bind_some] at h
-    cases hr : registerTemplateN pax k (A 0) reg with
-    | none => exact FailsAt.here hl hk hr hrest
+    rw [← Pax.ofNoun?_isSome] at hl
+    obtain ⟨q, hq⟩ := Option.isSome_iff_exists.mp hl
+    obtain ⟨rfl, -⟩ := Pax.ofNoun?_some hq
+    simp only [fastRoll, hq, hk, Option.bind_some] at h
+    cases hr : Regs.registerTemplate q k (A 0) reg with
+    | none => exact FailsAt.here hk hr hrest
     | some reg' =>
       rw [hr] at h
-      exact FailsAt.there hl hk hr (fastRoll_failsAt rest reg' hrest h)
+      exact FailsAt.there hk hr (fastRoll_failsAt rest reg' hrest h)
 
 end FastM
 end Compiler

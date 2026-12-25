@@ -2,7 +2,7 @@ import proofs.Sound.Analysis.PassFreeze
 import proofs.Sound.Analysis.ConvAna
 
 /-!
-# Quiet passes (track F, Gaps 16)
+# Quiet passes
 
 Since dab8478 a pass of the loop of `+analyze` can go on with no change and
 no push: `passEnd` finds a member that `id` reaches dirty at the end of the

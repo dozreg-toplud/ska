@@ -43,17 +43,17 @@ theorem bakeLinkAt (st : SX) (pend sub f₁ f₂ codeN callsN seekN : Noun) (n :
     (ra : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Regs) (hinv : InvP st)
     (hgr : Ana.skaCallgraph envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some gr)
     (hra : Ana.skaPoke envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some ra) :
-    BakeLinkAt (fullRoot sub f₁ f₂) st.jets.reg.root st.jets.reg.core st.jets.reg.batt st.jets.reg.arms
+    BakeLinkAt (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun
       (jRestN st.jets pend) codeN callsN (st.long.vars.toNoun FinMap.setNoun) seekN (A 0)
       (gr.1, gr.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun)
       (bakeE st sub f₁ f₂ ra) (bakeFuel (bakeE st sub f₁ f₂ ra)) := by
   obtain ⟨hE, hv, hn⟩ := bakeEnv_ok hinv hra (jetX XN st.hot st.jets (pokeDat ra.2.1 ra.2.2.1) ra.2.2.2.2)
-  have hj : JetLinkAt (fullRoot sub f₁ f₂) st.jets.reg.root st.jets.reg.core st.jets.reg.batt st.jets.reg.arms
+  have hj : JetLinkAt (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun
       (jRestN st.jets pend) codeN callsN ((bakeE st sub f₁ f₂ ra).vars.toNoun FinMap.setNoun) seekN (A 0)
       (gr.1, gr.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun) (bakeE st sub f₁ f₂ ra).jetted :=
     jetLinkAt st pend (SkaModel.Jug.backNoun st.jets.cole) sub f₁ f₂ codeN callsN
       (st.long.vars.toNoun FinMap.setNoun) seekN n rfl gr ra hinv hgr hra
-  exact bakeLinkAt_of (fullRoot sub f₁ f₂) st.jets.reg.root st.jets.reg.core st.jets.reg.batt st.jets.reg.arms
+  exact bakeLinkAt_of (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun
     (jRestN st.jets pend) codeN callsN seekN (A 0) (gr.1, gr.2.toNoun)
     (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun) (bakeE st sub f₁ f₂ ra) rfl rfl rfl rfl hn hE hv hj
 

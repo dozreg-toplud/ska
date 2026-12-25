@@ -46,12 +46,12 @@ theorem Keeps.of_g {α : Type} [Ok α] {f : CMS Map α}
   unfold callOp; repeat' split <;> rfl
 
 /-- `call-op` with a ring: every branch writes the bell it was handed. -/
-@[simp, bl_simp] theorem opOK_callOpR (b : Bell) (rin key : Option Noun) (pes : Option Nat) (subV : List Nat)
+@[simp, bl_simp] theorem opOK_callOpR (b : Bell) (rin : Option Ring) (key : Option Noun) (pes : Option Nat) (subV : List Nat)
     (pro : Nat) : opOK P (callOpR b rin key pes subV pro) = P b := by
   unfold callOpR; split <;> first | rfl | (split <;> rfl)
 
 /-- `jump-op`: every branch writes the bell it was handed. -/
-@[simp, bl_simp] theorem finOK_jumpOpR (b : Bell) (rin : Option Noun) (pes : Option Nat) (subV : List Nat) :
+@[simp, bl_simp] theorem finOK_jumpOpR (b : Bell) (rin : Option Ring) (pes : Option Nat) (subV : List Nat) :
     finOK P (jumpOpR b rin pes subV) = P b := by
   unfold jumpOpR; repeat' split <;> rfl
 

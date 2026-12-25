@@ -9,7 +9,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 PART A of the pass `par` / `two` / `arity` / `nopoi` / `dangl`: the definitions and the steps by shape, over the
 imports of `RunLaw.lean` only, so that `Post` can carry the field `shape : BlkShape sa → BlkShape sb`.  The site
-lemmas are in the files of their sites; `blkShape_preOptN` (four texts) is in `RunPreOptRead2.lean`.
+lemmas are in the files of their sites; `blkShape_preOptN` (four texts) is in `RunPreOptReadMore.lean`.
 
 It is NOT a field of `StOK`: `StOK` is also the invariant of the states of `+soft-emit`, which does pass `~` (the
 join of a deferred `%mean`).  The clauses are of the walk only. -/

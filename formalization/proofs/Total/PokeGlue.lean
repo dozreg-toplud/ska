@@ -50,10 +50,9 @@ theorem get_tap {α : Type} (m : M Bell α) (k : Bell) : Drv.get (Treap.tap m) k
       cases this
 
 /-- The totality track's statics of the table that computes `+inlined`. -/
-theorem tabOK_tabX0 {lib : Lib} {L : LongB M} (hB : InvB lib L) {j : JX M Regs}
-    (hfl : FlagsOK L.code j.flags) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) :
+theorem tabOK_tabX0 {lib : Lib} {L : LongB M} (hB : InvB lib L) {j : JX M Regs} (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) :
     TabOK (tabX0 sccFuelX L j sccs scc) :=
-  let h := QRet.tabOK_tabX hB hfl sccFuelX sccs scc (Treap.empty : M Bell Nomm)
+  let h := QRet.tabOK_tabX hB (j := j) sccFuelX sccs scc (Treap.empty : M Bell Nomm)
   { a10 := h.a10, closed := h.closed, flag := h.flag, less := h.less, hot := h.hot, wf := h.wf }
 
 /-- **A run of the driver of the instance is a `RunAt`.**  The list holds SCCs (with their two orders) of bells
@@ -75,8 +74,8 @@ theorem runAt_of {lib : Lib} {L : LongB M} {j : JX M Regs} {sccs : M Bell (M Bel
   have hs : SccIs L.code (sccX sccFuelX L sccs scc) := sccT_is hT
   rw [tabX_eq (j := j) hinl hT] at ho hrun
   have e : tabX0 sccFuelX L j sccs scc =
-      withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX j) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
+      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
     withInl_const hI hcov hs _ _ (Nat.le_refl _)
   refine ⟨sccs, scc, n, log, hT, hl, ⟨?_, ho, hn⟩, ?_, ?_, ?_, hc0, hrun⟩
   · intro so hso
@@ -100,13 +99,13 @@ theorem runAt_of {lib : Lib} {L : LongB M} {j : JX M Regs} {sccs : M Bell (M Bel
     exact hw a k (a2.trans k1) (k2.trans a1) h
 
 /-- **What a `RunAt` keeps and where its new straights are**: `compileAll_facts` of the run. -/
-theorem RunAt.facts {lib : Lib} {L : LongB M} {j : JX M Regs} (hB : InvB lib L) (hfl : FlagsOK L.code j.flags)
+theorem RunAt.facts {lib : Lib} {L : LongB M} {j : JX M Regs} (hB : InvB lib L)
     {c0 c : Drv.Cache} {l : List (List Bell × List Bell)} (h : RunAt L j c0 l c) :
     (∀ a s, Drv.get c0.nary a = some s → Drv.get c.nary a = some s ∧ Drv.get c.sure a = Drv.get c0.sure a) ∧
     (SureDom c0 → SureDom c) ∧
     ∀ x, Drv.get c0.nary x = Option.none → (Drv.get c.nary x).isSome = true → ∃ so ∈ l, x ∈ so.1 := by
   obtain ⟨sccs, scc, fuel, log, -, -, hls, hcv, hpart, hwh, -, hrun⟩ := h
-  obtain ⟨hK, hD, hM⟩ := compileAll_facts (tabOK_tabX0 hB hfl sccs scc) l c0 [] c log
+  obtain ⟨hK, hD, hM⟩ := compileAll_facts (tabOK_tabX0 hB sccs scc) l c0 [] c log
     (fun so hso => (hcv so hso).ord) hpart hwh hls hrun
   refine ⟨hK, hD, fun x hx hs => ?_⟩
   obtain ⟨so, hso, hxs, -⟩ := hM x hx hs
@@ -187,8 +186,8 @@ theorem membersX {lib : Lib} {L : LongB M} {j : JX M Regs} {sccs : M Bell (M Bel
   have hs : SccIs L.code (sccX sccFuelX L sccs scc) := sccT_is hT
   rw [tabX_eq (j := j) hinl hT]
   have e : tabX0 sccFuelX L j sccs scc =
-      withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX j) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
+      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
     withInl_const hI hcov hs _ _ (Nat.le_refl _)
   rw [e]
   refine members_inl (scan_a10 hI) (fun b => sccIs_self hs b) (downU_scan hcov hs _ _)
@@ -227,7 +226,7 @@ sure need, and a straight of it is an old one or the run's at a bell of an SCC o
 need. -/
 theorem sccArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M TM (CRX M)}
     {scc : M Bell Unit} {b : Bell} {fC : UnaFuel M Regs} (hI : InvB lib L) (hcov : CallsCover L.code)
-    (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags) (hS : SccsOK L.code c.sccs)
+    (hin : CallsIn L.code) (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code b x ∧ CReach L.code x b)
     (hbc : (Treap.get L.code b).isSome = true) (hinl : InlInv L j c.rest.inl)
     (hn : NaryOK (Treap.tap c.nary)) (hw : WholeX L.code c.nary) (hc0 : Drv.CacheOK (cacheOf c))
@@ -272,7 +271,7 @@ theorem sccArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M
         (fun a k h1 h2 h3 => isSome_tap (hw a k h1 h2 (tap_isSome h3))) hc0
         (planX_code hI hcov hin hS hscc' hinl _ hfc)
         (planX_order hI hcov hin hS hscc' hinl func _) (log := q.1.2) e
-    obtain ⟨hK, -, hN⟩ := hR.facts hI hfl
+    obtain ⟨hK, -, hN⟩ := hR.facts hI
     obtain ⟨g1, g2⟩ := prune_glue hK hN hd (wanted q.2 (tapKeys scc))
     refine ⟨_, _, hR, fun x hx => ⟨ordX sccFuelX L j c.sccs scc func, plan_last _ _ _ func, ?_⟩,
       fun x s hx => pruneC_get (readMembers_get hx), g1, g2⟩
@@ -284,7 +283,7 @@ theorem sccArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M
 with the SCC of `func` behind it. -/
 theorem unaryArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M TM (CRX M)}
     {scc : M Bell Unit} {func : Bell} {fU : UnaFuel M Regs} (hI : InvB lib L) (hcov : CallsCover L.code)
-    (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags) (hS : SccsOK L.code c.sccs)
+    (hin : CallsIn L.code) (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hfc : (Treap.get L.code func).isSome = true) (hinl : InlInv L j c.rest.inl)
     (hn : NaryOK (Treap.tap c.nary)) (hw : WholeX L.code c.nary) (hc0 : Drv.CacheOK (cacheOf c))
@@ -320,7 +319,7 @@ theorem unaryArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache
     intro x hx
     rcases List.mem_append.mp hx with hx | hx
     · obtain ⟨nm, hnm, hxi, -, -⟩ := asksU_mem hx
-      obtain ⟨m, hm⟩ := (QRet.tabOK_tabX hI hfl sccFuelX c.sccs scc c.rest.inl).closed func nm hnm x hxi
+      obtain ⟨m, hm⟩ := (QRet.tabOK_tabX hI sccFuelX c.sccs scc c.rest.inl).closed func nm hnm x hxi
       exact realOf_some_iff.mp (by rw [show realOf L.code x = some m from hm]; rfl)
     · obtain ⟨m, hm⟩ := asksOf_code hmf hx
       exact realOf_some_iff.mp (by rw [show realOf L.code x = some m from hm]; rfl)
@@ -342,7 +341,7 @@ theorem unaryArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache
         refine ⟨ordX sccFuelX L j c.sccs scc k, ?_, sccIs_self hs k⟩
         unfold planU
         exact List.mem_flatMap.mpr ⟨k, List.mem_append_right _ (mem_asksOf hm hi hk hh hsn), plan_last _ _ _ k⟩
-  obtain ⟨hK, -, hN⟩ := hR.facts hI hfl
+  obtain ⟨hK, -, hN⟩ := hR.facts hI
   obtain ⟨g1, g2⟩ := prune_glue hK hN hd (wanted q.2 (tapKeys scc ++
     askedU (tabX sccFuelX L j c.sccs scc c.rest.inl) (fU func scc L j c) (tapKeys scc)
       (ordX sccFuelX L j c.sccs scc func).2 func
@@ -356,9 +355,9 @@ theorem unaryArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache
 every straight with its sure need; and the cache is the one before, or there is a run at the state, from the cache
 before, and every straight behind is an old one or the run's at a bell of an SCC of the list, with the run's sure
 need. -/
-theorem stepRun {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : Regs → Prop}
+theorem stepRun {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : Lib}
     (opt : Straight TM → Option (Straight TM))
-    {st : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {st : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXW (M := M) (H := H) lib st) {b : Bell} {m : Bool}
     {p : Straight TM × CSt M TM (JX M Regs) H (CRX M)} (h : compileStepF A opt st b m = some p) :
     p.2.long = st.long ∧ p.2.jets = st.jets ∧
     (∀ x s, Drv.get (cacheOf st.cache).nary x = some s →
@@ -402,7 +401,7 @@ theorem stepRun {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : L
       rw [hA.unary] at hu
       obtain ⟨l, cf, hR, g1, g2⟩ := unaryArmX_run
         (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.scan.invB hJ.cover hJ.callsIn
-        hJ.flags hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
+        hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
       exact ⟨g1, Or.inr ⟨l, cf, hR, g2⟩⟩
   | false =>
     simp only [Bool.false_eq_true, if_false] at hp0
@@ -416,15 +415,15 @@ theorem stepRun {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : L
       rw [hA.scc] at hu
       obtain ⟨l, cf, hR, -, -, g1, g2⟩ := sccArmX_run
         (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.scan.invB hJ.cover hJ.callsIn
-        hJ.flags hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
+        hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
       exact ⟨g1, Or.inr ⟨l, cf, hR, g2⟩⟩
 
 /-- **The straight of a compile step by arguments.**  It is `opt` of the cached straight, or (no straight cached)
 `opt` of the straight that a run at the state, from the cache of the state, leaves at the bell, the bell in an SCC
 of the list. -/
-theorem stepNeed {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : Regs → Prop}
+theorem stepNeed {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : Lib}
     (opt : Straight TM → Option (Straight TM))
-    {st : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell}
+    {st : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXW (M := M) (H := H) lib st) {b : Bell}
     {p : Straight TM × CSt M TM (JX M Regs) H (CRX M)} (h : compileStepF A opt st b false = some p) :
     (∃ s0, Treap.get st.cache.nary b = some s0 ∧ opt s0 = some p.1) ∨
     (Treap.get st.cache.nary b = Option.none ∧ ∃ l cf s0, RunAt st.long st.jets (cacheOf st.cache) l cf ∧
@@ -461,7 +460,7 @@ theorem stepNeed {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : 
     rw [hA.scc] at hu
     obtain ⟨l, cf, hR, hroot, hhand, -, -⟩ := sccArmX_run
       (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.scan.invB hJ.cover hJ.callsIn
-      hJ.flags hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
+      hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
     have hbm : b ∈ tapKeys q.1 :=
       (mem_tapKeys q.1 b).mpr ((has_iff q.1 b).mp ((hcls b).mpr ⟨CReach.refl _, CReach.refl _⟩))
     exact Or.inr ⟨rfl, l, cf, s0, hR, hroot b hbm, hhand b s0 hs0, hs'⟩
@@ -480,10 +479,8 @@ theorem needRunI (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold f
   · exact Or.inl ⟨s0, h0, (Opt.optArm_need ho).1.symm.trans hc⟩
   · exact Or.inr ⟨h0, l, cf, s0, hR, hm, hg, (Opt.optArm_need ho).1.symm.trans hc⟩
 
-/-- **(POKE-RUN) at the instance**: the statement `PokeRun` of `NeedKeeps.lean`.  Premise: the model of
-`+register-fast` (the scan of a `%full` poke keeps the invariant). -/
-theorem pokeRunI (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
-    (hrf : env.registerFast = registerFastN) :
+/-- **(POKE-RUN) at the instance**: the statement `PokeRun` of `NeedKeeps.lean`. -/
+theorem pokeRunI (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool} :
     PokeRun (gul := gul) (pokeSF (armsI A0 env fold frozen) (optArm passesH)) := by
   intro st o p st' hI ho hp
   rcases ho with ⟨b, m, rfl⟩ | ⟨s, f, rfl⟩
@@ -492,16 +489,16 @@ theorem pokeRunI (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold f
     cases hp2
     obtain ⟨e1, e2, g1, g2⟩ := stepRun (stepArms_I A0 env fold frozen) _ hI.w hp1
     rw [e1, e2]
-    exact ⟨⟨fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl⟩, g1, g2⟩
+    exact ⟨⟨fun _ _ h => h, fun _ _ _ => rfl⟩, g1, g2⟩
   · simp only [pokeSF] at hp
     obtain ⟨r, hk, hp⟩ := Option.bind_eq_some_iff.mp hp
     have hk' : scanArmX env (jetX XN) fold frozen (anaFuel env (regX XN)) bakeFuel XN s f st.long st.jets st.hot
         = some r := hk
     have hJ := hI.w.inv.inv.inv.inv
-    have hG := scanArmX_grow hJ.scan.invB hJ.cover hJ.callsIn hJ.flags hk'
-    obtain ⟨-, -, -, -, -, hold, -, -⟩ := scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hJ.flags hk'
-    have hI1 : InvXW libT RGN ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M Regs) H (CRX M)) :=
-      ⟨⟨scanKeepsD _ (fastOK_N hrf) regsOK_N hI.w.inv.inv hk, hI.w.inv.sure⟩,
+    have hG := scanArmX_grow hJ.scan.invB hJ.cover hJ.callsIn hk'
+    obtain ⟨-, -, -, -, hold, -, -⟩ := scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hk'
+    have hI1 : InvXW libT ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M Regs) H (CRX M)) :=
+      ⟨⟨scanKeepsD _ hI.w.inv.inv hk, hI.w.inv.sure⟩,
         wholeX_scan hold hJ.callsIn hI.w.inv.inv.naryK hI.w.whole, hI.w.dom, hI.w.one⟩
     split at hp
     · cases hp

@@ -6,7 +6,7 @@ and the return of the formula part at a direct call is stated for every memo key
 every key). -/
 
 /-!
-# The bake keeps `CodeOKS` (track Q, README Gaps 27)
+# The bake keeps `CodeOKS`
 
 The proofs follow `variant_annot` (`BakeGraph.lean`) and `skaPokeB_sound` (`PokeBake.lean`).
 

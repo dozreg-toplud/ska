@@ -13,7 +13,7 @@ nomm"), stated without the table:
   `Total.efGo_retI` at the table's flags);
 
 Not here: the tie of the kit's code table `cod` to the state (`CodeTab.nomm cod`, `cod.flags` against
-`long.code`, `jets.flags`), and the list `meanB` of the kit (`meanB nm ⊆ callB nm`). -/
+the nomms and the flags of the entries of `long.code`), and the list `meanB` of the kit (`meanB nm ⊆ callB nm`). -/
 
 namespace Formalization.Link
 

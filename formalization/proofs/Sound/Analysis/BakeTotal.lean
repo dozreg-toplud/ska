@@ -3,7 +3,7 @@ import proofs.Sound.Analysis.KnowMeets
 import proofs.Sound.Analysis.RunNest
 
 /-!
-# `BakeDrops` from three facts about the poke's analysis (track Q, README Gaps 31.7)
+# `BakeDrops` from three facts about the poke's analysis
 
 `BakeDrops` (`BakeHaltNorm.lean`) asks, per poke, a finite `U` holding every
 bell whose bake changes and a set `Rs` of states from which every step of the
@@ -19,7 +19,7 @@ from what the analysis of the poke gives:
   at axis `0` (`knowGo_nf_some`, `NoAx0Dat` of `poke_datFacts`); `+huge:so`
   and `+norm-sock` return on loosely tidy socks (`huge_tidyLoose`,
   `normSockH_tidyLoose`).  A loosely tidy sock (`TidyLoose`,
-  `PassMeasureK.lean`) is a tidy one that may hold cells `[| |]`: the sock
+  `PassEntryKnow.lean`) is a tidy one that may hold cells `[| |]`: the sock
   `[[| |] 0 0]` of a cons of two unknown nouns is loosely tidy and not tidy.
   `+uni-sock`, `+purr:so`, the meet and `+know`'s products and sites
   (`knowGo_tp`, from loosely tidy datum products) keep socks loosely tidy.
@@ -564,11 +564,11 @@ theorem bakeStep_of {E : BEnv M} {cur : Bell} {rest : List Bell} {qs : M Bell Un
 structure BakeEnvOK (E : BEnv M) : Prop where
   /-- The root has a datum, and so does every bell a datum's nomm calls (a
   `%2` info or a `%mean` trap): the analysis analysed it in this poke or an
-  earlier one.  Owner: the analysis (track F, `skaPoke`'s graph and memo). -/
+  earlier one.  Owner: the analysis (`skaPoke`'s graph and memo). -/
   calls : (∃ d, E.dat E.root = some d) ∧ ∀ b d, E.dat b = some d → ∀ c ∈ siteBells d.nomm, ∃ d', E.dat c = some d'
   /-- Every bell with a datum has a tidy code requirement, and its datum a
   loosely tidy product with a normal provenance.  Owner: the analysis (track F:
-  `MemoTP`, `TInv` of `PassMeasureA.lean` carry it for the memo). -/
+  `MemoTP`, `TInv` of `PassTidyWrites.lean` carry it for the memo). -/
   tp : ∀ b d, E.dat b = some d → Tidy b.less ∧ AnnoTP ⟨d.prod, d.map⟩
 
 /-- **The states a step returns from**: every queued bell has a datum and a

@@ -21,12 +21,11 @@ def RUN(e, x): return '(%s.runSM (env %s) snd %s)' % (SK, e, x)
 def CALL(e, key): return ('(readM (fun e => (env e).need b) %s >>= fun bNed => Formalization.Link.callDMSk (env %s) %s %s p q b %s goal region bNed)'
                           % (e, e, RUN(e, 'p'), RUN(e, 'q'), key))
 BINDERS = """               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLawsM Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
-                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
-                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Ring)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))',
                         '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
                         '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
                         '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
-                        '(hcr : ∀ (bc : Bell) (u : Noun), Ana.Treap.get callm bc = some u → (ringOfNoun u).toNoun = u)',
                         '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
                         '(hsnd_eq : snd = sndOf cod.nomm)',
                         '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
@@ -46,8 +45,8 @@ USE = ['s6/comp/$/need-ord-alloc-regs/$', 's6/comp/$/flatten-need/$', 's6/comp/$
        's6/hinted/$', 's6/comp/$/emit/$', 's6/comp/$/mono-try-call/$', 's6/comp/$/soft-bond/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$',
        's6/comp/$/copy/$']
 PRE = ['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh']
-def BIFF(rin): return ("((simp only [{row:s15/biff/$}]); link_rw (biff_link lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd)) "
-                       "(" + rin + " : Option Noun)) (first | rfl | assumption | (intro x hx gul tr; exact getByN_link lib _ _ _ gul tr) | (intro x hx; cases hx)))")
+def BIFF(rin): return ("((simp only [{row:s15/biff/$}]); link_rw (biff_link lib Ring.toNoun NeedOrd.toNoun (fun r => Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd) r.toNoun) "
+                       "(" + rin + " : Option Ring)) (first | rfl | assumption | (intro x hx gul tr; exact getByN_link lib _ _ _ gul tr) | (intro x hx; cases hx)))")
 CSALT = '(link_rw («s6/comp/$/callee-sure».link lib (c := _)) (first | assumption | prove_fits_door_soft! | prove_fits! | rfl | (simp [nock_exec, *]; done)))'
 GALT = '(link_rw (gotCode_link lib) (first | assumption | (simp [nock_exec, *]; done)))'
 ALTS = ['link_drop_fix',
@@ -100,11 +99,10 @@ def leaf(k, r):
         gs = '(show (env e0).ring b = Option.none from by rw [hring]; exact hrn), ' + GS
         alts = [GALT, DROP, '(simp only [hrn, unitNoun_link_none])', BIFF('Option.none'), CSALT, NSALT]
     elif k == 'n':
-        rb = '(u : Noun) '; assume += ['(hrn : Ana.Treap.get callm b = some u)']
-        opn = (head + NEEDR + FACTS + "have hr0 : (env e0).ring b = some u := (by rw [hring]; exact hrn); have hru : (ringOfNoun u).toNoun = u := hcr b u hrn; " + (opsimp % 'hr0, ') +
-               "; generalize hgr : ringOfNoun u = rg at hru he; subst hru")
-        gs = '(show (env e0).ring b = some rg.toNoun from by rw [hring]; exact hrn), hgr, ' + GS
-        alts = [GALT, DROP, '(simp only [hrn, unitNoun_link_some])', BIFF('(some rg.toNoun)'), CSALT, NSALT]
+        rb = '(u : Ring) '; assume += ['(hrn : Ana.Treap.get callm b = some u)']
+        opn = (head + NEEDR + FACTS + "have hr0 : (env e0).ring b = some u := (by rw [hring]; exact hrn); " + (opsimp % 'hr0, '))
+        gs = '(show (env e0).ring b = some u from by rw [hring]; exact hrn), ' + GS
+        alts = [GALT, DROP, '(simp only [hrn, unitNoun_link_some])', BIFF('(some u)'), CSALT, NSALT]
     elif k == 'a':
         opn = head + NEEDR + FACTS + (opsimp % '')
         alts = [GALT, DROP, BIFF('(Ana.Treap.get callm b)'), CSALT, NSALT]
@@ -148,8 +146,7 @@ HEAD = """# `%2`, THE DIRECT CALL AT `mono` `&`, GOAL `%next` BEHIND THE DROP TE
 # tag), `hd` (the drop test of Hoon 3984 is false), and at key `~` `hrn` (the ring of the callee absent / present).
 # Nothing else is pinned: the read of the callee's need (none: the model returns nothing), the test `sof` (computed by
 # the Nock, dead at `&`), the soft test of Hoon 4095 (`withSoft`) and `(safe-fol-fol q)` are split inside each theorem.
-# The cache binders are the `&` trap's without `hin`, with `hcr` (the noun of a ring is the noun of its model value:
-# the ring-present leaf reads it at `hrn`).
+# The cache binders are the `&` trap's without `hin`.
 # WHAT THE LEAVES TOOK beside the support of the `|` side (proofs/Link/Run/RunTrapCallNary.lean, RunTrapMeanAndCall.lean):
 #   * the drop test on the noun the Nock builds: `drop_noun_next` (RunTrapCases16.lean), one step in `alts` BEFORE
 #     `link_ite_match` (without it the loop walks into the dead drop branch); `+none-equivalent` first in `use`;

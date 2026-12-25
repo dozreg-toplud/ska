@@ -332,7 +332,7 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 /-- `compileUnaryScan_stable` with a predicate of the entries of `nary.cache` in the place of `NaryOK`. -/
 theorem compileUnaryScan_q {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib : Lib} {L : LongB M} (hI : InvB lib L)
     (hcov : CallsCover L.code)
-    {fl : Bell → Option Bool} {cole : Bell → Option Noun} {scc : Bell → List Bell} {rk : Bell → Nat}
+    {fl : Bell → Option Bool} {cole : Bell → Option Ring} {scc : Bell → List Bell} {rk : Bell → Nat}
     (hflag : ∀ b m, realOf L.code b = some m → ∃ pu, fl b = some pu)
     (hr : AskRank (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) rk)
       (sccOrd (scanTab L fl cole) scc) rk)
@@ -369,7 +369,7 @@ theorem compileUnaryScan_q {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) 
 
 /-- `unaryRunP_parts` with a predicate of the entries of `nary.cache` in the place of `NaryOK`. -/
 theorem unaryRunP_q {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : LongB M} {j : JX M R}
-    (hI : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags)
+    (hI : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.code)
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {func : Bell} {nm : Nomm}
     (hfunc : realOf L.code func = some nm) (hS : SccsOK L.code sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
@@ -384,23 +384,19 @@ theorem unaryRunP_q {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib : 
   rw [tabX_eq hinl (sccX_sccT hfS hS hin hscc)]
   have hs : SccIs L.code (sccX fS L sccs scc) := sccX_is hfS hS hin hscc
   have e : tabX0 fS L j sccs scc =
-      withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX j) (fun b => Treap.get j.cole b)) (sccX fS L sccs scc)) (rkOf L.code) :=
+      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX fS L sccs scc)) (rkOf L.code) :=
     withInl_const hI hcov hs _ _ (Nat.le_refl _)
-  have hflag : ∀ b m, realOf L.code b = some m → ∃ pu, flagX j b = some pu := by
-    intro b m hb
-    obtain ⟨en, hen, -⟩ := Option.map_eq_some_iff.mp hb
-    obtain ⟨p, hp⟩ := hfl b en hen
-    exact ⟨p.1, by simp [flagX, hp]⟩
+  have hflag : ∀ b m, realOf L.code b = some m → ∃ pu, flagX L b = some pu := fun b m hb => flagX_some hb
   have hsoft' : ∀ b, (∃ m, realOf L.code b = some m) →
-      SoftRet (withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX j) (fun b => Treap.get j.cole b)) (sccX fS L sccs scc)) (rkOf L.code))
+      SoftRet (withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX fS L sccs scc)) (rkOf L.code))
         (sccX fS L sccs scc b) := by
     intro b hb
     have h := hsoft b hb
     rw [e] at h
     exact h
-  obtain ⟨fuel, hr⟩ := compileUnaryScan_q hQ hI hcov (fl := flagX j)
+  obtain ⟨fuel, hr⟩ := compileUnaryScan_q hQ hI hcov (fl := flagX L)
     (cole := fun b => Treap.get j.cole b) (scc := sccX fS L sccs scc) (rk := rkOf L.code) hflag
     (askRank_scan hI hcov hs _ _) (sccIs_cls hs) (sccIs_code hs) hsoft' hfunc (rkOf_le L.code func) c0 [] hc hco hq
   have hfm : func ∈ tapKeys scc :=
@@ -414,7 +410,7 @@ theorem unaryRunP_q {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib : 
 
 /-- `compilePlanScan_stable` with a predicate of the entries of `nary.cache`. -/
 theorem compilePlanScan_q {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
-    {fl : Bell → Option Bool} {cole : Bell → Option Noun} {scc : Bell → List Bell} {rk : Bell → Nat}
+    {fl : Bell → Option Bool} {cole : Bell → Option Ring} {scc : Bell → List Bell} {rk : Bell → Nat}
     (hflag : ∀ b m, realOf L.code b = some m → ∃ pu, fl b = some pu)
     (hr : AskRank (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) rk)
       (sccOrd (scanTab L fl cole) scc) rk)
@@ -454,7 +450,7 @@ theorem compilePlanScan_q {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {
 
 /-- `sccRunP_parts` with a predicate of the entries of `nary.cache`. -/
 theorem sccRunP_q {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : LongB M} {j : JX M R}
-    (hI : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags)
+    (hI : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.code)
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {func : Bell} {nm : Nomm}
     (hfunc : realOf L.code func = some nm) (hS : SccsOK L.code sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
@@ -468,23 +464,19 @@ theorem sccRunP_q {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib : Li
   rw [tabX_eq hinl (sccX_sccT hfS hS hin hscc)]
   have hs : SccIs L.code (sccX fS L sccs scc) := sccX_is hfS hS hin hscc
   have e : tabX0 fS L j sccs scc =
-      withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX j) (fun b => Treap.get j.cole b)) (sccX fS L sccs scc)) (rkOf L.code) :=
+      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX fS L sccs scc)) (rkOf L.code) :=
     withInl_const hI hcov hs _ _ (Nat.le_refl _)
-  have hflag : ∀ b m, realOf L.code b = some m → ∃ pu, flagX j b = some pu := by
-    intro b m hb
-    obtain ⟨en, hen, -⟩ := Option.map_eq_some_iff.mp hb
-    obtain ⟨p, hp⟩ := hfl b en hen
-    exact ⟨p.1, by simp [flagX, hp]⟩
+  have hflag : ∀ b m, realOf L.code b = some m → ∃ pu, flagX L b = some pu := fun b m hb => flagX_some hb
   have hsoft' : ∀ b, (∃ m, realOf L.code b = some m) →
-      SoftRet (withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX j) (fun b => Treap.get j.cole b)) (sccX fS L sccs scc)) (rkOf L.code))
+      SoftRet (withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX fS L sccs scc)) (rkOf L.code))
         (sccX fS L sccs scc b) := by
     intro b hb
     have h := hsoft b hb
     rw [e] at h
     exact h
-  obtain ⟨fuel, hr⟩ := compilePlanScan_q hQ hI hcov (fl := flagX j)
+  obtain ⟨fuel, hr⟩ := compilePlanScan_q hQ hI hcov (fl := flagX L)
     (cole := fun b => Treap.get j.cole b) (scc := sccX fS L sccs scc) (rk := rkOf L.code) hflag
     (askRank_scan hI hcov hs _ _) (sccIs_cls hs) (sccIs_code hs) hsoft' hfunc (rkOf_le L.code func) c0 [] hc hco hq
   refine ⟨fuel, fun k r h => ?_⟩
@@ -499,7 +491,7 @@ had. -/
 theorem naryQ_unaryRunX {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib : Lib}
     (hsoft : SoftRetX M R lib sccFuelX) {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (CRX M)}
     {scc : M Bell Unit} {func : Bell} {nm : Nomm} (hI : InvB lib L) (hcov : CallsCover L.code)
-    (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags) (hfunc : realOf L.code func = some nm)
+    (hin : CallsIn L.code) (hfunc : realOf L.code func = some nm)
     (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hinl : InlInv L j c.rest.inl) (hc : NaryOK (Treap.tap c.nary))
@@ -507,10 +499,10 @@ theorem naryQ_unaryRunX {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {li
     {u : Straight TM × Drv.Cache × List Drv.Ev}
     (hu : unaryRunX sccFuelX L j c.sccs scc c.rest.inl func ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩
         (unaFuelX (R := R) sccFuelX func scc L j c) = some u) : NaryQ Q u.2.1.nary := by
-  have hs := hsoft L j c.sccs scc hI hcov hin hfl hS
-  obtain ⟨f1, r, u1, -, h1⟩ := unaryRunP_parts sccFuelX_ok hI hcov hin hfl hfunc hS hscc hs hinl
+  have hs := hsoft L j c.sccs scc hI hcov hin hS
+  obtain ⟨f1, r, u1, -, h1⟩ := unaryRunP_parts sccFuelX_ok hI hcov hin hfunc hS hscc hs hinl
     ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc hco
-  obtain ⟨f2, h2⟩ := unaryRunP_q hQ sccFuelX_ok hI hcov hin hfl hfunc hS hscc hs hinl
+  obtain ⟨f2, h2⟩ := unaryRunP_q hQ sccFuelX_ok hI hcov hin hfunc hS hscc hs hinl
     ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc hco hq
   have hoq : NaryQ Q u1.2.1.nary :=
     h2 f1 r u1 (by rw [Nat.add_comm]; exact (h1 f2).1) (by rw [Nat.add_comm]; exact (h1 f2).2)
@@ -538,7 +530,7 @@ had. -/
 theorem naryQ_sccRunX {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib : Lib}
     (hsoft : SoftRetX M R lib sccFuelX) {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (CRX M)}
     {scc : M Bell Unit} {func : Bell} {nm : Nomm} (hI : InvB lib L) (hcov : CallsCover L.code)
-    (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags) (hfunc : realOf L.code func = some nm)
+    (hin : CallsIn L.code) (hfunc : realOf L.code func = some nm)
     (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hinl : InlInv L j c.rest.inl) (hc : NaryOK (Treap.tap c.nary))
@@ -546,10 +538,10 @@ theorem naryQ_sccRunX {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib 
     {u : Drv.Cache × List Drv.Ev}
     (hu : sccRunX sccFuelX L j c.sccs scc c.rest.inl func ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩
         (sccCFuelX (R := R) sccFuelX func scc L j c) = some u) : NaryQ Q u.1.nary := by
-  have hs := hsoft L j c.sccs scc hI hcov hin hfl hS
-  obtain ⟨N0, r, -, -, hr⟩ := sccRunP_parts sccFuelX_ok hI hcov hin hfl hfunc hS hscc hs hinl
+  have hs := hsoft L j c.sccs scc hI hcov hin hS
+  obtain ⟨N0, r, -, -, hr⟩ := sccRunP_parts sccFuelX_ok hI hcov hin hfunc hS hscc hs hinl
     ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc hco
-  obtain ⟨f2, h2⟩ := sccRunP_q hQ sccFuelX_ok hI hcov hin hfl hfunc hS hscc hs hinl
+  obtain ⟨f2, h2⟩ := sccRunP_q hQ sccFuelX_ok hI hcov hin hfunc hS hscc hs hinl
     ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc hco hq
   have qr : NaryQ Q r.1.nary := h2 N0 r (by rw [Nat.add_comm]; exact hr f2)
   obtain ⟨N, keep, -, hd⟩ := demandScc_stable (roots := tapKeys scc) hr
@@ -595,7 +587,7 @@ handed had. -/
 theorem naryQ_unaryArm {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib : Lib}
     (hsoft : SoftRetX M R lib sccFuelX) {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (CRX M)}
     {scc : M Bell Unit} {func : Bell} {nm : Nomm} (hI : InvB lib L) (hcov : CallsCover L.code)
-    (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags) (hfunc : realOf L.code func = some nm)
+    (hin : CallsIn L.code) (hfunc : realOf L.code func = some nm)
     (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hinl : InlInv L j c.rest.inl) (hc : NaryOK (Treap.tap c.nary))
@@ -606,14 +598,14 @@ theorem naryQ_unaryArm {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib
     ∀ k s, Treap.get u.2.nary k = some s → Q k s := by
   unfold unaryArmX at hu
   obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
-  exact writeBack_q hq (naryQ_unaryRunX hQ hsoft hI hcov hin hfl hfunc hS hscc hinl hc hco (naryQ_tap hq) hw)
+  exact writeBack_q hq (naryQ_unaryRunX hQ hsoft hI hcov hin hfunc hS hscc hinl hc hco (naryQ_tap hq) hw)
 
 /-- **`+compile-scc` of the instance leaves a `nary.cache` whose every entry has `Q`**, when the cache it was
 handed had; `scc` is the class of a bell `b` with code. -/
 theorem naryQ_sccArm {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib : Lib}
     (hsoft : SoftRetX M R lib sccFuelX) {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (CRX M)}
     {scc : M Bell Unit} {b : Bell} {nm : Nomm} (hI : InvB lib L) (hcov : CallsCover L.code)
-    (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags) (hb : realOf L.code b = some nm)
+    (hin : CallsIn L.code) (hb : realOf L.code b = some nm)
     (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code b x ∧ CReach L.code x b)
     (hinl : InlInv L j c.rest.inl) (hc : NaryOK (Treap.tap c.nary))
@@ -643,6 +635,6 @@ theorem naryQ_sccArm {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {lib :
     obtain ⟨nf, hfunc⟩ := sccIs_code hs b ⟨nm, hb⟩ func (by rw [ef]; exact hfm)
     simp only [htk, List.head?_cons] at hu
     obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
-    exact writeBack_q hq (naryQ_sccRunX hQ hsoft hI hcov hin hfl hfunc hS hscc' hinl hc hco (naryQ_tap hq) hw)
+    exact writeBack_q hq (naryQ_sccRunX hQ hsoft hI hcov hin hfunc hS hscc' hinl hc hco (naryQ_tap hq) hw)
 
 end Formalization.SkaModel.Total

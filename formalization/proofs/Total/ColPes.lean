@@ -139,7 +139,7 @@ theorem snormO_noLaxO : ∀ n : NeedOrd, SNormO n → NoLaxO n
 /-- **`finish` at a pessimized shape returns**: from `+coerce-lazy` returning, (SOFT-DONE) with `StraightPre` of
 the graph handed on, its blocks below `bo-gen` and `re-gen` not fallen; a baked need with no `%lax` whose
 registers are below `re-gen`; (PES-W); a sock that is not `%void`. -/
-theorem finishS_pes_ret {ring : Bell → Option Noun} {b : Bell} {cape : Cape} {r : MemRes LS} {st : GenSf TM}
+theorem finishS_pes_ret {ring : Bell → Option Ring} {b : Bell} {cape : Cape} {r : MemRes LS} {st : GenSf TM}
     (hco : Ret (coerceLazyLS r.nedFinal cape r.o r.laz : CMS TM Unit) st (fun _ s' => KeepsL st s'))
     (hsoft : ∀ s3, coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
       ∃ g3, softDone softEmit TreapMap.tap s3 = some g3 ∧ StraightPre g3 r.o ∧

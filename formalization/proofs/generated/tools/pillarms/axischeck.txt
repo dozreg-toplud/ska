@@ -246,4 +246,4 @@ B  ok    +bif                              86  s15/in/bif cax  (axis: proofs/Lin
 B  MISS  +by                                4  table: s15/by bax 4055 cax 6103  (axis: proofs/Link/Hoon/UnoBy.lean:32)
 B  ok    +list                           1407  s16/list cax  (axis: proofs/Link/Interpreter/ListMold.lean:6)
 B  MISS  +from-sure                         0  table: s6/comp/$/from-sure bax 15869 cax 24061  (axis: proofs/Link/Run/FromSure.lean:85)
-B  MISS  +tarjan                           15  table: s8/tarjan bax 1791 cax 2815  (axis: proofs/Link/SccOf/Miss2.lean:204)
+B  MISS  +tarjan                           15  table: s8/tarjan bax 1791 cax 2815  (axis: proofs/Link/SccOf/MissRoll.lean:204)

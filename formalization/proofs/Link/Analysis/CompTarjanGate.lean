@@ -1,7 +1,7 @@
 import proofs.Link.Analysis.CompTarjanConn
 
 /-!
-# `+tarjan`: the gate of the outer `+rep:by` and the whole battery (track Q)
+# `+tarjan`: the gate of the outer `+rep:by` and the whole battery
 
 * `tj_ostep`: the gate `tjOBat` of `~(rep by g)` on `[[v kids] acc]`: a
   visited `v` leaves `acc`, an unvisited one runs `connect` (`tj_connect`)

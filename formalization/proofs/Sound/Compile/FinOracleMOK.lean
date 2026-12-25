@@ -1,6 +1,6 @@
 import proofs.Sound.Compile.FinOracleM
 import proofs.Sound.Compile.FinProg
-import proofs.Sound.Converse.BwdArgs
+import proofs.Sound.Backward.BwdArgs
 import proofs.Sound.Run.RunBlurTrace
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]

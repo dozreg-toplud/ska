@@ -47,7 +47,7 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 /-- **(CODE-CLOSED) (a) on the ops of the straight, for a `%dire` and a `%full` poke.** -/
 theorem strClosedB (A0 : Arms M TM (JX M Regs) H (CRX M)) (lib : Lib) (env : Env Regs) (fold frozen : Bool)
     {st : CSt M TM (JX M Regs) H (CRX M)} {ov : Ovum} {b : Bell} {c : Straight TM} {new : Noun}
-    {st' : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXN (M := M) (H := H) lib RGN st) (hC : CacheBells st)
+    {st' : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXN (M := M) (H := H) lib st) (hC : CacheBells st)
     (hov : (∃ b m, ov = Ovum.dire b m) ∨ ∃ s f, ov = Ovum.full s f)
     (hp : pokeSF (armsI A0 env fold frozen) (optArm passesH) st ov = some (Prod.ir b c new, st')) :
     StrBells (fun a => CReach st'.long.code b a) c ∧ CacheBells st' := by
@@ -58,7 +58,7 @@ theorem strClosedB (A0 : Arms M TM (JX M Regs) H (CRX M)) (lib : Lib) (env : Env
 /-- **A `%fast` poke keeps `CacheBells`.** -/
 theorem fastKeepsB (A0 : Arms M TM (JX M Regs) H (CRX M)) (lib : Lib) (env : Env Regs) (fold frozen : Bool)
     {st : CSt M TM (JX M Regs) H (CRX M)} {r : Bool} {q : Noun} {p : Prod TM}
-    {st' : CSt M TM (JX M Regs) H (CRX M)} (_hI : InvXN (M := M) (H := H) lib RGN st) (hC : CacheBells st)
+    {st' : CSt M TM (JX M Regs) H (CRX M)} (_hI : InvXN (M := M) (H := H) lib st) (hC : CacheBells st)
     (hp : pokeSF (armsI A0 env fold frozen) (optArm passesH) st (Ovum.fast r q) = some (p, st')) :
     CacheBells st' :=
   fastBells A0 hC hp

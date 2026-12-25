@@ -1,5 +1,5 @@
-import proofs.Total.BridgeB2
-import proofs.Total.BridgeU
+import proofs.Total.DemBridgeProof
+import proofs.Total.BridgeBySubject
 import proofs.Total.PokeGlue
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The hypotheses of (DEM-BRIDGE) at the instance
 
-`Bridge` (`DemBridge.lean`; the theorem is `bridge`, `BridgeB2.lean`) takes the table of classes `ClsS S`, the rank `AskRank T S rk`
+`Bridge` (`DemBridge.lean`; the theorem is `bridge`, `DemBridgeProof.lean`) takes the table of classes `ClsS S`, the rank `AskRank T S rk`
 with `rk b ≤ N`, `WholeS S c0` and `SureDom c0`.  At the instance (the table `tabX` and the classes `ordX` read off
 the state of the poke, the cache `cacheOf c` of the poke, the depth "number of bells of the code table") each is a
 theorem:
@@ -55,8 +55,8 @@ theorem askRankX {lib : Lib} {L : LongB M} {j : JX M R} {sccs : M Bell (M Bell U
   rw [tabX_eq hinl (sccX_sccT sccFuelX_ok hS hin hscc)]
   have hs : SccIs L.code (sccX sccFuelX L sccs scc) := sccX_is sccFuelX_ok hS hin hscc
   have e : tabX0 sccFuelX L j sccs scc =
-      withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX j) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
+      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
     withInl_const hI hcov hs _ _ (Nat.le_refl _)
   unfold ordX tab0X
   rw [e]

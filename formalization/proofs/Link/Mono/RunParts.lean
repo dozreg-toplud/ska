@@ -9,7 +9,7 @@ The link of the gate of `+run` with the flag `mono` not set is the generated the
 `proofs/generated/Link/RunTrap/SecondFact/s6_comp_run.lean`, over the trap `s6_comp_run_0.lean` and the files of its
 cases).  Here:
 
-* `runGate_tab`: that theorem in the text `RunGateStmt` of `proofs/Link/Compile/RunGateT2.lean`, at the table's
+* `runGate_tab`: that theorem in the text `RunGateStmt` of `proofs/Link/Compile/RunGateText.lean`, at the table's
   formulas;
 * **`compileSccPartsLinkAtMember : CompileSccPartsLinkAtMember`**: `compileSccPartsLinkAtMember_of_gate`
   (`proofs/Link/Compile/PartsOfGate.lean`) at that gate, the two formula equalities `runFol_rt`, `cndFol_rt`,
@@ -31,7 +31,7 @@ open Formalization.SkaModel.TotOpt
 open Formalization.Tarjan Formalization.Hoon
 
 /-- **The gate of `+run` at `mono` `|`**, the generated theorem of the table `RunTrap`, in the text of
-`RunGateT2.lean`, at the table's formulas. -/
+`RunGateText.lean`, at the table's formulas. -/
 theorem runGate_tab :
     RunGateStmt (fits Gen.RunTrap.store (Knowledge.slotP Gen.RunTrap.store [true, true] Gen.RunTrap.«s6/comp/$/run/$».row.k))
       Gen.RunTrap.formula87 Gen.RunTrap.formula5 := by

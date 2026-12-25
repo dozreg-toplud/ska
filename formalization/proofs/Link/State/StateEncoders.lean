@@ -39,23 +39,24 @@ def mapK {κ ν ν' : Type} (g : κ → ν → ν') (m : FinMap κ ν) : FinMap 
     obtain ⟨l, hl⟩ := m.2
     exact ⟨l, fun k h => hl k (fun e => h (by simp [e]))⟩⟩
 
-/-- `[pure total]` of a code entry; a bell with no flags (none with `OkX`) reads `[| |]`. -/
+/-- `[pure total]` of a code entry.  (The option is for the tables inside the SCC loop of `+ska-poke`, where a
+bell may have no flags yet: `tabFlags`, `proofs/Link/Analysis/AnaRestLoop.lean`.) -/
 def flagsNoun : Option (Bool × Bool) → Noun
   | some p => C (flag p.1) (flag p.2)
   | none => C (flag false) (flag false)
 
 /-- `code.long-ska`: `(map bell [nomm pure total])`. -/
-noncomputable def codeNoun (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (VarEntry FinMap)) : Noun :=
-  (mapK (fun b e => C e.nomm.toNoun (flagsNoun (fl.1 b))) code).toNoun fun x => x
+noncomputable def codeNoun (code : FinMap Bell (VarEntry FinMap)) : Noun :=
+  (mapK (fun _ e => C e.nomm.toNoun (flagsNoun (some e.flags))) code).toNoun fun x => x
 
 /-- `jets.long-ska`: `[root core batt arms pend cole=[call back]]`. -/
 noncomputable def jetsNoun (j : JX FinMap Total.Regs) (pend : Noun) : Noun :=
-  C j.reg.root (C j.reg.core (C j.reg.batt (C j.reg.arms (C pend
-    (C (FinMap.toNoun (fun x => x) j.cole) (backNoun j.cole))))))
+  C j.reg.root.jugNoun (C j.reg.core.jugNoun (C j.reg.batt.jugNoun (C j.reg.arms.jugNoun (C pend
+    (C (FinMap.toNoun Ring.toNoun j.cole) (backNoun j.cole))))))
 
 /-- `long-ska`: `[jets memo code calls vars seek]`. -/
 noncomputable def longNoun (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend : Noun) : Noun :=
-  C (jetsNoun j pend) (C (memoNoun L.memo) (C (codeNoun j.flags L.code)
+  C (jetsNoun j pend) (C (memoNoun L.memo) (C (codeNoun L.code)
     (C (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code)
       (C (FinMap.toNoun FinMap.setNoun L.vars) (FinMap.toNoun (fun e => e.seek.toNoun) L.code)))))
 

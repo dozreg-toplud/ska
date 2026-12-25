@@ -20,7 +20,7 @@ with, or returns a product that does not have what the sure need of its goal ask
 What the law takes of the environment (`ShEnv env`): `CodeOK` of `env.cod`; a flag `pure` at `&` is right
 (`PureBell`, for (HINTED-LAW) and the calls); the sure need that a direct call reads (`[%none ~]` at a jet, else
 `env.sure`) satisfies (SURE-READ); a need of a callee holds no `%lax`.  `+sound-far` is right with no premise
-(`soundFar_sound`, `FinEnvC.lean`).  The test `+cell-sound` of a direct call is right by the annotation: every
+(`soundFar_sound`, `FinEnvFields.lean`).  The test `+cell-sound` of a direct call is right by the annotation: every
 product of the subject formula fits the sock `a` of the info `[b key a]` in the strict reading (`Ann.directStrict`),
 so where `+cell-sound` holds of `a` and the need, the product has the parts of the need (`cellSound_parts`).
 

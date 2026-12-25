@@ -25,7 +25,7 @@ soft label (the law in the class of the round, (PIECE), is `law_sixS` of `RunSix
 
 1. `+lerf` reading `sofp.gen` is `+lerf` toward a need with no entry at a soft label:
    `+lazy-soft-ok` answers yes there, and the gate of the walk is the gate without labels
-   (`twin_lerfGate`).
+   (`lerfGate_noSofp`).
 2. `six_parts`: the product of `[%6 p q r]` has the parts that `lo` names outright, from the laws of `+lay-of`
    and `+lax-ord` (`law_layOf`, `law_laxOrd`).
 3. `lerf_mid`, `lerf_then`: the law of `+lerf` (`lerf_law`) in front of the law of the case toward the need
@@ -55,17 +55,17 @@ variable {gul : Noun}
 /-! ## 1. `+lerf` reading `sofp.gen` -/
 
 /-- The gate of the walk of `+lerf` reading `sofp.gen` is the gate at a block that is no soft label. -/
-theorem twin_lerfGate {D : Nat → Prop} (l : Need) (oLaz : Nat) (sur : Sure LS) (hD : D oLaz) :
-    Twin D (lerfGateS l oLaz sur) (lerfGate l oLaz sur) := by
+theorem lerfGate_noSofp {D : Nat → Prop} (l : Need) (oLaz : Nat) (sur : Sure LS) (hD : D oLaz) :
+    NoSofpAt D (lerfGateS l oLaz sur) (lerfGate l oLaz sur) := by
   unfold lerfGateS lerfGate
-  refine Twin.sofp oLaz hD ?_
+  refine NoSofpAt.sofp oLaz hD ?_
   simp only [softLookA, pure_bind]
-  refine Twin.bind (Twin.lift _) (fun p => ?_)
+  refine NoSofpAt.bind (NoSofpAt.lift _) (fun p => ?_)
   obtain ⟨t, lop⟩ := p
   simp only
   by_cases hn : t = Need.none
-  · rw [if_pos hn, if_pos hn]; exact Twin.pure ()
-  · rw [if_neg hn, if_neg hn]; exact Twin.lift _
+  · rw [if_pos hn, if_pos hn]; exact NoSofpAt.pure ()
+  · rw [if_neg hn, if_neg hn]; exact NoSofpAt.lift _
 
 /-! ## 2. The product of the case has the parts of `lo` -/
 
@@ -397,7 +397,7 @@ structure LawA (ans : CallAns) (gul : Noun) (G : GenSf TM → Lazy LS → Prop) 
   next : RunLawNGA ans gul G pre run env code nm
 
 /-- `LawA` at the answers of the reference itself, in the text it had before the answers were a
-parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Converse` read (`proofs/Sound/Run/RunRef.lean` gives it
+parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read (`proofs/Sound/Run/RunRef.lean` gives it
 from `LawA`). -/
 structure Law (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
     (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (gul : Noun := A 0) : Prop where

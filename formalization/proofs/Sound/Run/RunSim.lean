@@ -998,7 +998,7 @@ theorem blockStep_nopar (O : Oracle σ) (scry : Noun) (b : Blob) (hpar : b.par =
   rw [blockStep_rest]
   simp [hpar, evalPass, evalPassLoop]
 
-/-! ## 7. The simulation principle for `runSoft` (Phase E)
+/-! ## 7. The simulation principle for `runSoft`
 
 The principles of section 5, and the principle of one block on each side, with `stepX` for one block: two hooks,
 one on each side. -/

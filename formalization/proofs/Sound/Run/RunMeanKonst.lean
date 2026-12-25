@@ -293,7 +293,7 @@ theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     cases ha'
     obtain ⟨nt, s6, h6, h7⟩ := bind_some h
     exact konst_core (gul := gul) env snd code PreOK.envIf hE hen hc rp rq p q b n body k hk hp hq hps hok hG hg hS h1 h2 h2q h3 h5
-      h6 ((twin_copyLS (D := fun _ => False) nt nb.laz).toLift h7)
+      h6 ((copyLS_noSofp (D := fun _ => False) nt nb.laz).toLift h7)
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem konst_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

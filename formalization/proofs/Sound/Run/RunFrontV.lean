@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The gate facts (READ), (COVER), (DEFS-AT): the lemmas, and the gate of `+kern`
 
-`FrontV S C D s s'` of `RunVwGate.lean` (track V) says of a step that puts ops in front of blocks what the ops
+`FrontV S C D s s'` of `RunVwGate.lean` says of a step that puts ops in front of blocks what the ops
 READ (a register of `S`, or the destination of an op in front of it) and that they COVER the registers of the
 requests; `FrontAt C D s s'` says that a destination of a front is new or a register of a request AT the block.
 This file proves them from the model functions alone, beside the walks: the law of a gate (`GateLaw`, `Wk`) is

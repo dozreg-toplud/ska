@@ -95,7 +95,7 @@ theorem memberRes_steps {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
           subst h1; subst h2
           exact ⟨nex, s1, g2, rfl, hc, hb, rfl, rfl, rfl⟩
 
-theorem finishS_steps {ring : Bell → Option Noun} {b : Bell} {cape : Cape} {r : MemRes LS} {pes : Option NeedOrd}
+theorem finishS_steps {ring : Bell → Option Ring} {b : Bell} {cape : Cape} {r : MemRes LS} {pes : Option NeedOrd}
     {st : GenSf TM} {str : Straight TM} (h : finishS ring TreapMap.tap b cape r pes st = some str) :
     ∃ s3 g3 g4, coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) ∧
       softDone softEmit TreapMap.tap s3 = some g3 ∧

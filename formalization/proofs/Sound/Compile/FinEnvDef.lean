@@ -68,7 +68,7 @@ structure Tab where
   code : Bell → Option Nomm
   inl : Bell → Option Nomm
   flag : Bell → Option Bool
-  cole : Bell → Option Noun
+  cole : Bell → Option Ring
   hot : Bell → Option NeedOrd
   calls : Bell → List Bell
 

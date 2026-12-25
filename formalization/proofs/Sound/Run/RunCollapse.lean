@@ -173,7 +173,7 @@ theorem gate_core {N r o oL : Nat} {v : Noun} {sur : Sure LS} {g g1 ga g2 g' : G
       rcases hcn k e hk with h' | ⟨_, _, _, e1, _⟩
       · exact Or.inl h'
       · exact Or.inr (by rw [e1, hc4, hco r (by omega)]; exact hcrk)⟩,
-    -- (ONCE), track W: the ops `K` define registers of `ned'`, the ops of the looks none of those
+    -- (ONCE): the ops `K` define registers of `ned'`, the ops of the looks none of those
     OnceK.single (o := oL) (fun x hx => by simp [at1, hx]) (fun _ => by
       have hlo := sureRequireLook_once h1 hnd (fun x hx => Nat.lt_of_lt_of_le (hw.lt x (hin x hx)) hw.re)
       have e : at1 oL (K ++ lop) oL = K ++ lop := by simp [at1]
@@ -899,32 +899,32 @@ theorem collapse_gate_soft (N r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (
 /-! ## 6. The gate at any entry, and the walk -/
 
 /-- The gate of `+collapse-lazy-atom` reading `sofp.gen` is the gate at a block that is no soft label. -/
-theorem twin_collapseGate {D : Nat → Prop} (r o oLaz : Nat) (sur : Sure LS) (hD : D oLaz) :
-    Twin D (collapseGateS r o oLaz sur) (collapseGate r o oLaz sur) := by
+theorem collapseGate_noSofp {D : Nat → Prop} (r o oLaz : Nat) (sur : Sure LS) (hD : D oLaz) :
+    NoSofpAt D (collapseGateS r o oLaz sur) (collapseGate r o oLaz sur) := by
   unfold collapseGateS collapseGate
-  refine Twin.sofp oLaz hD ?_
+  refine NoSofpAt.sofp oLaz hD ?_
   simp only [softLookA, Option.isSome_none, Bool.false_and, Bool.false_eq_true, if_false, pure_bind]
-  refine Twin.bind (Twin.lift _) (fun p => ?_)
+  refine NoSofpAt.bind (NoSofpAt.lift _) (fun p => ?_)
   obtain ⟨ned, lop⟩ := p
   simp only
   by_cases hn : ned = Need.none
-  · rw [if_pos hn, if_pos hn]; exact Twin.pure ()
+  · rw [if_pos hn, if_pos hn]; exact NoSofpAt.pure ()
   · rw [if_neg hn, if_neg hn]
-    refine Twin.bind (Twin.lift _) (fun _ => ?_)
+    refine NoSofpAt.bind (NoSofpAt.lift _) (fun _ => ?_)
     cases ned with
     | none => exact absurd rfl hn
     | this r' =>
       simp only
       by_cases hr : r = r'
-      · rw [if_pos hr, if_pos hr]; exact Twin.pure ()
-      · rw [if_neg hr, if_neg hr]; exact Twin.lift _
+      · rw [if_pos hr, if_pos hr]; exact NoSofpAt.pure ()
+      · rw [if_neg hr, if_neg hr]; exact NoSofpAt.lift _
     | lax g r' h t =>
       simp only
       by_cases hr : r = r'
-      · rw [if_pos hr, if_pos hr]; exact Twin.pure ()
-      · rw [if_neg hr, if_neg hr]; exact Twin.lift _
-    | pair p q => exact Twin.bind (Twin.lift _) (fun src => twin_crashNeed _ hD _ _ _)
-    | both r' h t => exact Twin.bind (Twin.lift _) (fun src => twin_crashNeed _ hD _ _ _)
+      · rw [if_pos hr, if_pos hr]; exact NoSofpAt.pure ()
+      · rw [if_neg hr, if_neg hr]; exact NoSofpAt.lift _
+    | pair p q => exact NoSofpAt.bind (NoSofpAt.lift _) (fun src => crashNeed_noSofp _ hD _ _ _)
+    | both r' h t => exact NoSofpAt.bind (NoSofpAt.lift _) (fun src => crashNeed_noSofp _ hD _ _ _)
 
 /-- **The gate of `+collapse-lazy-atom` at one entry whose need does not name `r`**, at a block or at a soft
 label, for an atom: a walk with records; no op defines `r` and no record names it. -/
@@ -941,7 +941,7 @@ theorem collapse_gateS (N r o n : Nat) (oL : Nat) (sur : Sure LS) (s s' : GenSf 
     obtain ⟨⟨R, w, hR⟩, hJ'⟩ := collapse_gate_soft N r o (A n) oL sur s s' p h hp hJ hw hr
     exact ⟨⟨_, R, w, fun _ p hp => (by cases hp), hR⟩, hJ'⟩
   | none =>
-    obtain ⟨h1, h2, hk⟩ := twin_collapseGate (D := fun x => x = oL) r o oL sur rfl s () s' h
+    obtain ⟨h1, h2, hk⟩ := collapseGate_noSofp (D := fun x => x = oL) r o oL sur rfl s () s' h
       (fun x hx => by rw [hx]; exact hp)
     obtain ⟨⟨K, wk⟩, hJ'⟩ := collapse_gate N r o n oL sur s.g s'.g hk hJ hw hr
     have es : s' = ⟨s'.g, s.soft, s.sofp⟩ := by
@@ -1008,7 +1008,7 @@ theorem collapse_walk (N r o n : Nat) (lok : LS) (ents : List (LazyEnt LS)) (s s
   obtain ⟨u, s1, h1, h2⟩ := bind_some h
   have hw' : WalkPre N s.g ([(⟨o, ⟨Need.this r, lok⟩, A n, whole⟩ : Req)] ++
       ents.map fun e => ⟨e.o, e.sure, A n, whole⟩) := hw
-  obtain ⟨e1, e2, hk⟩ := twin_collapseGate (D := fun x => x = o) r o o ⟨Need.this r, lok⟩ rfl s () s1 h1
+  obtain ⟨e1, e2, hk⟩ := collapseGate_noSofp (D := fun x => x = o) r o o ⟨Need.this r, lok⟩ rfl s () s1 h1
     (fun x hx => by rw [hx]; exact hno)
   obtain ⟨⟨K1, wk, a1, n1⟩, hJ1⟩ := collapse_gate_head N r o n lok s.g s1.g hk hJ hw'.left
   have es : s1 = ⟨s1.g, s.soft, s.sofp⟩ := by
@@ -1380,7 +1380,7 @@ theorem FamHome.atCollapseGateS {r o oL : Nat} {sur : Sure LS} {s s' : GenSf TM}
     FamHome s' ∧ FamFr s s' := by
   cases hp : HoonMap.get s.sofp oL with
   | none =>
-    obtain ⟨e1, e2, hg0⟩ := twin_collapseGate (D := fun x => x = oL) r o oL sur rfl s () s' hg
+    obtain ⟨e1, e2, hg0⟩ := collapseGate_noSofp (D := fun x => x = oL) r o oL sur rfl s () s' hg
       (fun x hx => by rw [hx]; exact hp)
     obtain ⟨hlt, hno, hsn⟩ := hB hp
     obtain ⟨st, U, _⟩ := collapseGate_use hg0 hok.gok hrlt hrc hlt hsreg hnd
@@ -1410,7 +1410,7 @@ theorem FamHome.atCollapseHeadS {r o : Nat} {lok : LS} {s s' : GenSf TM} (h : Fa
     FamHome s' ∧ FamFr s s' := by
   obtain ⟨b0, hb0⟩ := hob
   have ho : o < s.g.bo := hok.gok.unp_lt hb0
-  obtain ⟨e1, e2, hg0⟩ := twin_collapseGate (D := fun x => x = o) r o o ⟨Need.this r, lok⟩ rfl s () s' hg
+  obtain ⟨e1, e2, hg0⟩ := collapseGate_noSofp (D := fun x => x = o) r o o ⟨Need.this r, lok⟩ rfl s () s' hg
     (fun x hx => by rw [hx]; exact hno)
   obtain ⟨st, U, hbo, hcond, K, hK, hKr⟩ := collapseGate_use hg0 hok.gok hrlt hrc ho
     (fun y hy => by
@@ -1530,7 +1530,7 @@ theorem collapse_walk_fam {s s' : GenSf TM} {r o : Nat} {lok : LS} {ents : List 
   obtain ⟨u, s1, h1, h2⟩ := bind_some hw
   have hw' : WalkPre s.g.re s.g ([(⟨o, ⟨Need.this r, lok⟩, A 0, whole⟩ : Req)] ++
       ents.map fun e => ⟨e.o, e.sure, A 0, whole⟩) := hwp
-  obtain ⟨e1, e2, hk⟩ := twin_collapseGate (D := fun x => x = o) r o o ⟨Need.this r, lok⟩ rfl s () s1 h1
+  obtain ⟨e1, e2, hk⟩ := collapseGate_noSofp (D := fun x => x = o) r o o ⟨Need.this r, lok⟩ rfl s () s1 h1
     (fun x hx => by rw [hx]; exact hno)
   obtain ⟨⟨K1, wk, a1, n1⟩, hJ1⟩ := collapse_gate_head s.g.re r o 0 lok s.g s1.g hk hJ hw'.left
   have es : s1 = ⟨s1.g, s.soft, s.sofp⟩ := by

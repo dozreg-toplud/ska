@@ -461,7 +461,7 @@ theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen 
         simp only [List.mem_append, List.mem_flatMap]; exact Or.inl ⟨p, hpb, hx⟩)) hp.re_le
     · exact Nat.lt_of_lt_of_le (h.uses o b hb x (by simp [hx])) hp.re_le
 
-/-! ## 7. `runSoft` on a code with ops in front of its blocks (Phase E)
+/-! ## 7. `runSoft` on a code with ops in front of its blocks
 
 The principles of sections 3 and 5 for `runSoft`, with a hook on each side.  At a block the two hooks do nothing
 (then the block is as in `blockStep_pre`), or no op is put in front of the block and the two hooks respect stores
@@ -754,7 +754,7 @@ theorem runSoft_hop_prep {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : No
     exact (runSoft_tail_prep (Stable.true N) C K t bt hbt hpar hbt' hrt hXt hsucc hbl hreg
       (fun x hx st tr a a' hA' _ => hE x hx st tr a a' hA') hXC st m m1 tr (hT2 m1 hA)).symm
 
-/-! ## 8. The hooks of a state on two stores (Phase E) -/
+/-! ## 8. The hooks of a state on two stores -/
 
 /-- The registers that the cut of a noun names are registers of its need. -/
 theorem softCut_regs (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (v : Noun) (node pre : Nat) (c : Cut),

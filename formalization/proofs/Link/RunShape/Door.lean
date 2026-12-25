@@ -43,7 +43,7 @@ theorem payT_s54 (lsN : Noun) : slot? 54 (memPayT scN lsN jhN mlN topN bN) = som
   simp [memPayT, slot?, axisPath, axisPathFuel, slotAtPath]
 theorem payT_s6846 (j : JX FinMap Total.Regs) (pend : Noun) :
     slot? 6846 (memPayT scN (C codeN (C (Frame.jetsNoun j pend) callsN)) jhN mlN topN bN) =
-      some (FinMap.toNoun (fun x => x) j.cole) := by
+      some (FinMap.toNoun Ring.toNoun j.cole) := by
   simp [memPayT, Frame.jetsNoun, slot?, axisPath, axisPathFuel, slotAtPath]
 end
 
@@ -56,8 +56,8 @@ local macro "prove_fits_run_door" : tactic => `(tactic| (
 
 set_option maxHeartbeats 4000000 in
 theorem door_ok (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend scN callsN mlN topN bN : Noun) :
-    DoorOK memBat (memPayT scN (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN topN bN)
-      compileSccContext ana (gen0 : Gen TM) HoonMap.empty HoonMap.empty (codeTabOf j.flags L.code) j.cole where
+    DoorOK memBat (memPayT scN (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN topN bN)
+      compileSccContext ana (gen0 : Gen TM) HoonMap.empty HoonMap.empty (codeTabOf L.code) j.cole where
   hrun := rfl
   slp := payT_ctx _ _ _ _ _ _
   sl8 := (slot_part (payT_ctx _ _ _ _ _ _) (by rfl) (by rfl) (by rfl)).symm.trans compileSccContext_ana

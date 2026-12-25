@@ -42,9 +42,9 @@ The way through:
    `+eval-mook` on the tone that its own `+eval-top` returned.  The pill link of `+poke`
    (`PokeModel`) is an equality on `Outer` ova and one-way on a `%dire`, at the cores of
    an invariant `K` that the induction carries (`outer_keeps`, `evalTop_tr`).
-4. On such cores the statements are the model's (`meek_reach` and
-   `meek_conv_reach` for the two directions of `NockEquivalence`, the second
-   with the scry gate `~`; `weak_reach` and `converse_reach` for those of
+4. On such cores the statements are the model's (`top_of_nock_reach` and
+   `nock_of_top_reach` for the two directions of `NockEquivalence`, the second
+   with the scry gate `~`; `run_of_mock_reach` and `mock_of_run_reach` for those of
    `MockEquivalence`), through `top_iff`, `run_iff` and `mock_iff`.
 -/
 
@@ -161,7 +161,7 @@ interpreter issues: where the model returns, the Nock returns that.  (Nothing is
 a `%jets` poke, and nothing of a `%dire` poke where the model does not return: the
 compiler's author ruled that `%dire` pokes come only from the interpreter, at the bells of
 call ops of compiled code, which have code.)  With it come the invariant and the laws that
-make the one-way half enough (`SkaModel.DireG`, `proofs/Link/Interpreter/DireG.lean`): `K` holds
+make the one-way half enough (`SkaModel.DireLaws`, `proofs/Link/Interpreter/DireLaws.lean`): `K` holds
 of the pill's `cor`, the model's issued pokes keep it, and with a predicate `P cr a` ("the
 bell `a` is good at `cr`"): (G1) a `%dire` poke of the model returns at a good bell, (G2)
 the bells of the call ops, call ends and `%hmp` ops of a straight that a poke returns are
@@ -169,12 +169,12 @@ good, (G3) good bells stay good.
 
 `K` and `P` are bound by an existential in a HYPOTHESIS, so a weak choice does not make
 the assembly vacuous, it makes the hypothesis unprovable or useless: `K := fun _ => False`
-is excluded by `K cor`.  `K := (· = cor)` is excluded by `DireG.keep` and `DireG.fast`:
+is excluded by `K cor`.  `K := (· = cor)` is excluded by `DireLaws.keep` and `DireLaws.fast`:
 `K` must hold of every core that the model's `%full`, `%dire` and `%fast` pokes return
 from a core with `K`, and those change the state.  The lemma that carries `K` along
 `Reach` of `core/Statement.lean` is `Compiler.outer_keeps`
 (`proofs/Link/Interpreter/PokeFrame.lean`): where the NOCK's poke returns on an `Outer` ovum, the
-model returns the same (the equality of `PokeAt`) and `DireG.keep` / `DireG.fast` give
+model returns the same (the equality of `PokeAt`) and `DireLaws.keep` / `DireLaws.fast` give
 `K` of the new core; it replaces the induction "every `CorIn` core has the invariant" of
 the two-way statement, restricted to `Outer`.  Inside `+eval-top` and `+eval-mook`, `K`
 at the next core comes from the MODEL's run (`SkaModel.evalTop_tr`, `evalMook_keeps`).
@@ -185,7 +185,7 @@ by (G1) and the Nock returns the same.  Proved in `proofs/Top/Full.lean` (`full_
 `%fast` branch of `+poke`). -/
 def PokeModel : Prop :=
   ∃ (K : Noun → Prop) (P : Noun → Bell → Prop),
-    K cor ∧ DireG pk K P ∧ ∀ cr, CorIn cr → K cr → PokeAt pk cr
+    K cor ∧ DireLaws pk K P ∧ ∀ cr, CorIn cr → K cr → PokeAt pk cr
 
 /-- The mold `ovum` of the pill (arm `685` of `vcore`, which `+validate-ovum`
 slams on `%full`, `%jets` and `%fast`) returns on a `%full` only when its tail
@@ -311,7 +311,7 @@ model's (`outer_keeps`); at a `Reach.run` step `+eval-mook` runs on the tone
 that its own `+eval-top` returned, whose `%meaf` frames name good bells
 (`evalTop_tr`). -/
 theorem reach_model (hcue : CueRoot) (hslam : LibSlam lib) {K : Noun → Prop}
-    {P : Noun → Bell → Prop} (hK0 : K cor) (hG : DireG pk K P)
+    {P : Noun → Bell → Prop} (hK0 : K cor) (hG : DireLaws pk K P)
     (hat : ∀ cr, CorIn cr → K cr → PokeAt pk cr)
     (hpv : OvumMold) (hfmt : LibFormat lib)
     (hmf : MookFormat lib) {core₀ c : Noun} (h0 : Ska.FromPill core₀) (h : Ska.Reach core₀ c) :
@@ -374,10 +374,10 @@ structure Premises (lib : Lib) (pk : Noun → Ovum → Option (SkaModel.Prod (Tr
   libFormat : LibFormat lib
   mookFormat : MookFormat lib
 
-/-- `NockEquivalence`: from Nock to the interpreter, `meek` for every scry
-gate; back, `meek_conv` with the scry gate `~`, from the invariant at the
+/-- `NockEquivalence`: from Nock to the interpreter, `top_of_nock` for every scry
+gate; back, `nock_of_top` with the scry gate `~`, from the invariant at the
 reached state. -/
-theorem meek_of (g : Premises lib pk InvC) : Ska.NockEquivalence := by
+theorem nockEquivalence_of (g : Premises lib pk InvC) : Ska.NockEquivalence := by
   refine Ska.nockEquivalence_iff_eval.2 ?_
   intro core₀ c s f p gul h0 hr
   obtain ⟨K, P, hK0, hG, hat⟩ := g.pokeModel
@@ -387,16 +387,16 @@ theorem meek_of (g : Premises lib pk InvC) : Ska.NockEquivalence := by
   constructor
   · intro hA
     obtain ⟨st', he⟩ :=
-      meek_reach lib g.contract g.halting g.invKept (gul := gul) g.invStart hr' hA
+      top_of_nock_reach lib g.contract g.halting g.invKept (gul := gul) g.invStart hr' hA
     exact ⟨_, (top_iff lib g.libSlam pk hpk hG ob cr hc hK s f gul _ _).2 ⟨_, st', rfl, rfl, he⟩⟩
   · rintro ⟨c', ht⟩
     obtain ⟨t, cr', ht0, -, he⟩ := (top_iff lib g.libSlam pk hpk hG ob cr hc hK s f (A 0) _ _).1 ht
     have e : t = Tone.zero p := tone_toNoun_inj (b := Tone.zero p) ht0.symm
     subst e
-    exact meek_conv_reach lib g.contract g.invKept g.invStart hr' he
+    exact nock_of_top_reach lib g.contract g.invKept g.invStart hr' he
 
 /-- `MockEquivalence` from `+mock` to the interpreter. -/
-theorem weak_of (g : Premises lib pk InvC) {core₀ c s f gul toon : Noun} (h0 : Ska.FromPill core₀)
+theorem run_of_mock_pill (g : Premises lib pk InvC) {core₀ c s f gul toon : Noun} (h0 : Ska.FromPill core₀)
     (hr : Ska.Reach core₀ c) (hm : Ska.Mock core₀ s f gul toon) :
     ∃ c', Ska.Run c s f gul toon c' := by
   obtain ⟨K, P, hK0, hG, hat⟩ := g.pokeModel
@@ -411,12 +411,12 @@ theorem weak_of (g : Premises lib pk InvC) {core₀ c s f gul toon : Noun} (h0 :
   subst e0
   obtain ⟨t, rfl, ht⟩ := (mock_iff lib g.libSlam hleaf hhand hrest hst hmsg core core_layer4
     s f gul toon).1 hm
-  obtain ⟨st'', hrun⟩ := weak_reach lib g.contract g.halting g.invKept g.invStart hr' ht
+  obtain ⟨st'', hrun⟩ := run_of_mock_reach lib g.contract g.halting g.invKept g.invStart hr' ht
   exact ⟨_, (run_iff lib g.libSlam pk hpk hG hrb hst hmsg hlist hmm (fun _ hc => pokeDireBad hc) ob cr hc hK s f gul _ _).2
     ⟨t, st'', rfl, rfl, hrun⟩⟩
 
 /-- `MockEquivalence` from the interpreter to `+mock`. -/
-theorem converse_of (g : Premises lib pk InvC) {core₀ c s f gul toon c' : Noun} (h0 : Ska.FromPill core₀)
+theorem mock_of_run_pill (g : Premises lib pk InvC) {core₀ c s f gul toon c' : Noun} (h0 : Ska.FromPill core₀)
     (hr : Ska.Reach core₀ c) (hrun : Ska.Run c s f gul toon c') :
     Ska.Mock core₀ s f gul toon := by
   obtain ⟨K, P, hK0, hG, hat⟩ := g.pokeModel
@@ -431,11 +431,11 @@ theorem converse_of (g : Premises lib pk InvC) {core₀ c s f gul toon c' : Noun
   subst e0
   obtain ⟨tn, cr'', rfl, rfl, hR⟩ :=
     (run_iff lib g.libSlam pk hpk hG hrb hst hmsg hlist hmm (fun _ hc => pokeDireBad hc) ob cr hc hK s f gul _ _).1 hrun
-  have hM := converse_reach lib g.contract g.invKept g.invStart hr' hR
+  have hM := mock_of_run_reach lib g.contract g.invKept g.invStart hr' hR
   exact (mock_iff lib g.libSlam hleaf hhand hrest hst hmsg core core_layer4 s f gul _).2 ⟨tn, rfl, hM⟩
 
 theorem mockEquivalence_of (g : Premises lib pk InvC) : Ska.MockEquivalence :=
-  fun _ _ _ _ _ _ h0 hr => ⟨weak_of g h0 hr, fun ⟨_, h⟩ => converse_of g h0 hr h⟩
+  fun _ _ _ _ _ _ h0 hr => ⟨run_of_mock_pill g h0 hr, fun ⟨_, h⟩ => mock_of_run_pill g h0 hr h⟩
 
 theorem halts_of (g : Premises lib pk InvC) : Ska.Halts := by
   intro core₀ c s f₁ f₂ h0 hr
@@ -451,7 +451,7 @@ theorem halts_of (g : Premises lib pk InvC) : Ska.Halts := by
 /-- **The assembly.**  The five statements of `core/Statement.lean`, from the
 hypotheses of `Premises` and the leaf `CueLink` of `CueCorrect`. -/
 theorem full_of_premises (g : Premises lib pk InvC) (hq : CueLink) : Ska.Full :=
-  ⟨loads cueRoot, cueCorrect_of cueRoot hq, meek_of g, mockEquivalence_of g, halts_of g⟩
+  ⟨loads cueRoot, cueCorrect_of cueRoot hq, nockEquivalence_of g, mockEquivalence_of g, halts_of g⟩
 
 end
 

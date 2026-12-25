@@ -15,7 +15,7 @@ At the answers of the reference itself (`CallAns.ref`, `proofs/Sound/Run/NommAFa
 `nommF` at every fuel (`nommA_ref`).  The scry gate is a parameter, as in `nommF`.
 
 Who reads it: the walk of (RUN) after its port to answers (`proofs/Sound/Run`), the converse of the contract
-(`proofs/Sound/Converse`: two total answers), the forward induction of the assembly (`proofs/Sound/Compile`: the
+(`proofs/Sound/Backward`: two total answers), the forward induction of the assembly (`proofs/Sound/Compile`: the
 indirect calls answered by `minkF` below a bound), the reference instrumented with the frames of the code (`frm`).
 
 A definition file: no proof. -/

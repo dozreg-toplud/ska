@@ -11,7 +11,7 @@ model's scan `scanX`.  Its parts (`AnaRest.lean`, `spRest_of_parts`): `BakeLinkA
 
 * `mem_newPairs_flop`, **`gas_flop`**: the jug of the new registrations is the same from `new.regs` and from its
   flop (the pill builds `new-cores` from `new.regs`; the model's `pendFull` reads the product `(flop new.regs)`);
-* **`spRest_core`**: `spRest` on its subject, from `BakeLinkAt` and the model's `bakeGraph`, `newSccs`, `sccLoopT`
+* **`spRest_core`**: `spRest` on its subject, from `BakeLinkAt` and the model's `bakeGraph`, `newSccs`, `sccLoop`
   and `coleUpdate` returning;
 * `BakeGraphLink`: the statement of the theorem `bakeLinkAt` (`AnaBakeFinal.lean`), with the environment of
   `+bake-graph` of the scan as `pokeE` (`bakeE` of that file).  `bakeGraphLink` of `SkaPokeLinkProved.lean` proves it;
@@ -26,7 +26,7 @@ namespace AnaR
 
 set_option maxRecDepth 100000
 
-open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Bake SkaModel.PokeM SkaModel.Total SkaModel.Top SkaModel.Jug
+open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Bake SkaModel.PokeM SkaModel.PokeF SkaModel.Total SkaModel.Top SkaModel.Jug
 open SkaModel.Frame
 
 /-! ## The jug of the new registrations does not read their order -/
@@ -60,6 +60,14 @@ theorem noEmp_gasA : ∀ (l : List (Noun × Noun)) (a : FinMap Noun (FinMap Noun
   | [], _, h => h
   | p :: l, a, h => noEmp_gasA l (putJu a p.1 p.2) (Link.Fast.noEmp_putJu h p.1 p.2)
 
+/-- The flop of the noun of `new.regs` is the noun of the reversed list. -/
+theorem flopN_new (l : List (Pax × Tem × Noun)) :
+    flopN (listNoun newNoun l) (A 0) = listNoun newNoun l.reverse := by
+  rw [listNoun_map_listN, listNoun_map_listN, List.map_reverse]
+  have e := flopN_append (l.map newNoun) []
+  rw [List.append_nil] at e
+  exact e
+
 /-- **The jug of the new registrations from `(flop new.regs)` is the one from `new.regs`.** -/
 theorem gas_flop (nw : Noun) (h : NewTri nw) :
     gasJu (Treap.empty : FinMap Noun (FinMap Noun Unit)) (newPairs (flopN nw (A 0))) =
@@ -70,51 +78,89 @@ theorem gas_flop (nw : Noun) (h : NewTri nw) :
   show _ ∨ ((k, v) ∈ newPairs nw ∨ (k, v) ∈ ([] : List (Noun × Noun))) ↔ _
   simp
 
+/-! ## The nouns of the table with the flags written -/
+
+/-- A noun of the code table that does not read the flags is the same behind the write of the flags. -/
+theorem setFlags_noun (G : FlagTab) (code : FinMap Bell (VarEntry FinMap)) (bs : List Bell)
+    (g : VarEntry FinMap → Noun) (hg : ∀ e p, g { e with flags := p } = g e) :
+    FinMap.toNoun g (setFlags G code bs) = FinMap.toNoun g code := by
+  refine Link.finMap_noun_ext _ _ _ _ fun k => ?_
+  show (Treap.get (setFlags G code bs) k).map g = (Treap.get code k).map g
+  rw [get_setFlags]
+  cases Treap.get code k with
+  | none => rfl
+  | some e => by_cases hm : k ∈ bs <;> simp [hm, hg]
+
+/-- The code noun of the bridge is the code noun of the SCC loop at the flags of the entries. -/
+theorem codeNoun_flagsOf (code : FinMap Bell (VarEntry FinMap)) :
+    codeNoun (tabFlags (flagsOf code)) code = Frame.codeNoun code := by
+  rw [tabFlags_eq]
+  refine Link.finMap_noun_ext _ _ _ _ fun k => ?_
+  show ((Treap.get code k).map fun e => C e.nomm.toNoun (flagsNoun (flagsOf code k))).map _ =
+    ((Treap.get code k).map fun e => C e.nomm.toNoun (flagsNoun (some e.flags))).map _
+  unfold flagsOf
+  cases Treap.get code k with
+  | none => rfl
+  | some e => rfl
+
+/-- **The code noun of the bridge behind the write of the flags `G`** is the code noun of the SCC loop at `G`, where
+the table with the flags written has the flags `G`. -/
+theorem codeNoun_setFlags {G : FlagTab} {code : FinMap Bell (VarEntry FinMap)} {bs : List Bell}
+    (h : flagsOf (setFlags G code bs) = G) :
+    Frame.codeNoun (setFlags G code bs) = codeNoun (tabFlags G) code := by
+  rw [← codeNoun_flagsOf, h]
+  refine Link.finMap_noun_ext _ _ _ _ fun k => ?_
+  show ((Treap.get (setFlags G code bs) k).map fun e => C e.nomm.toNoun (tabFlags G (setFlags G code bs) k)).map _ =
+    ((Treap.get code k).map fun e => C e.nomm.toNoun (tabFlags G code k)).map _
+  rw [get_setFlags]
+  cases Treap.get code k with
+  | none => rfl
+  | some e => by_cases hm : k ∈ bs <;> simp [hm, tabFlags]
+
 /-! ## `spRest` from its parts, on the model's results -/
 
 /-- **`spRest` on its subject**, from `BakeLinkAt` and the model's results: the bake `bg`, the list `sccs` of
-`+tarjan`, the flags `fl'` of the SCC loop and the rings `cole'` of `+ska-cole-update`. -/
-theorem spRest_core (root : Ident) (pend : Noun) (reg0 : Regs) (cole cole' : FinMap Bell Noun)
-    (flags fl' : FinMap Bell (Bool × Bool)) (code : FinMap Bell (VarEntry FinMap))
+`+tarjan`, the flags `G` of the SCC loop and the rings `cole'` of `+ska-cole-update`. -/
+theorem spRest_core (root : Ident) (pend : Noun) (reg0 : Regs) (cole cole' : FinMap Bell Ring)
+    (G : FlagTab) (code : FinMap Bell (VarEntry FinMap))
     (vars : FinMap Bell (FinMap Bell Unit)) (gr1 : Callgraph FinMap)
     (ra : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Regs)
     (E : BEnv FinMap) (m : Nat) (bg : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit))
     (sccs : List (FinMap Bell Unit))
-    (hj : JugOK pend) (hR : RGN ra.2.2.2.2) (hT : NewTri ra.2.2.2.2.new)
-    (hF0 : ∀ c, FinMap.get code c = none → Treap.get flags c = none)
-    (hFt : ∀ c e, FinMap.get code c = some e → ∃ p, Treap.get flags c = some p)
+    (hj : JugOK pend)
     (hcole : ∀ b g, Treap.get cole b = some g → ∃ e, Treap.get code b = some e)
     (hbg : bakeGraph E m = some bg)
-    (hB : BakeLinkAt root reg0.root reg0.core reg0.batt reg0.arms
-      (C pend (C (FinMap.toNoun (fun x => x) cole) (backNoun cole)))
-      (codeNoun (tabFlags fun c => Treap.get flags c) code) (code.toNoun fun e => FinMap.setNoun e.calls)
+    (hB : BakeLinkAt root reg0.root.jugNoun reg0.core.jugNoun reg0.batt.jugNoun reg0.arms.jugNoun
+      (C pend (C (FinMap.toNoun Ring.toNoun cole) (backNoun cole)))
+      (codeNoun (tabFlags (flagsOf code)) code) (code.toNoun fun e => FinMap.setNoun e.calls)
       (vars.toNoun FinMap.setNoun) (code.toNoun fun e => e.seek.toNoun) (A 0)
       (gr1, ra.2.2.2.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun) E m)
     (hs : newSccs (newCode code bg.1) = some sccs)
-    (hl : sccLoopT (realOf (addCode code (newCode code bg.1))) flags sccs = some fl')
-    (hc : coleUpdate ra.2.2.2.2.core ra.2.2.2.2.arms (fun _ _ => false)
+    (hl : sccLoop (realOf (addCode code (newCode code bg.1))) (flagsOf code) (sccs.map rapKeys) = some G)
+    (hc : coleUpdate (XN.core ra.2.2.2.2) (XN.arms ra.2.2.2.2) (fun _ _ => false)
       ((Treap.rap (newCode code bg.1)).map fun p => (p.1, p.2.seek)) cole = some cole') :
-    nock (srS0 root reg0.root reg0.core reg0.batt reg0.arms
-        (C pend (C (FinMap.toNoun (fun x => x) cole) (backNoun cole)))
-        (codeNoun (tabFlags fun c => Treap.get flags c) code) (code.toNoun fun e => FinMap.setNoun e.calls)
+    nock (srS0 root reg0.root.jugNoun reg0.core.jugNoun reg0.batt.jugNoun reg0.arms.jugNoun
+        (C pend (C (FinMap.toNoun Ring.toNoun cole) (backNoun cole)))
+        (codeNoun (tabFlags (flagsOf code)) code) (code.toNoun fun e => FinMap.setNoun e.calls)
         (vars.toNoun FinMap.setNoun) (code.toNoun fun e => e.seek.toNoun) (A 0)
         (gr1, ra.2.2.2.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun)) spRest =
-      some (C (C (srRootN root (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun)) (flopN ra.2.2.2.2.new (A 0)))
-        (C (C ra.2.2.2.2.root (C ra.2.2.2.2.core (C ra.2.2.2.2.batt (C ra.2.2.2.2.arms
+      some (C (C (srRootN root (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun)) (flopN (listNoun newNoun ra.2.2.2.2.new) (A 0)))
+        (C (C ra.2.2.2.2.root.jugNoun (C ra.2.2.2.2.core.jugNoun (C ra.2.2.2.2.batt.jugNoun (C ra.2.2.2.2.arms.jugNoun
             (C (jugNoun (uniJu (jugOf pend)
-              (gasJu (Treap.empty : FinMap Noun (FinMap Noun Unit)) (newPairs ra.2.2.2.2.new))))
-            (C (FinMap.toNoun (fun x => x) cole') (backNoun cole')))))))
+              (gasJu (Treap.empty : FinMap Noun (FinMap Noun Unit))
+                (newPairs (listNoun newNoun ra.2.2.2.2.new)))))
+            (C (FinMap.toNoun Ring.toNoun cole') (backNoun cole')))))))
           (C (memoNoun ra.2.2.1)
-            (C (codeNoun (tabFlags fun c => Treap.get fl' c) (addCode code (newCode code bg.1)))
+            (C (codeNoun (tabFlags G) (addCode code (newCode code bg.1)))
               (C ((addCode code (newCode code bg.1)).toNoun fun e => FinMap.setNoun e.calls)
                 (C (bg.2.toNoun FinMap.setNoun)
                   ((addCode code (newCode code bg.1)).toNoun fun e => e.seek.toNoun))))))) :=
-  spRest_of_parts _ _ _ _ _ _ _ _ _ _ _ _ _ (tabFlags fun c => Treap.get fl' c) E m code bg _ _ hbg hB
-    (newCodeLinkAt _ _ _ _ _ _ _ _ _ _ _ _ (tabFlags fun c => Treap.get flags c) code bg.1
+  spRest_of_parts _ _ _ _ _ _ _ _ _ _ _ _ _ (tabFlags G) E m code bg _ _ hbg hB
+    (newCodeLinkAt _ _ _ _ _ _ _ _ _ _ _ _ (tabFlags (flagsOf code)) code bg.1
       (bg.2.toNoun FinMap.setNoun))
-    (loopLinkAt _ _ _ _ _ _ _ _ _ _ _ _ code bg.1 (bg.2.toNoun FinMap.setNoun) flags fl' sccs hF0 hFt hs hl)
-    (tailLinkAt root reg0.root reg0.core reg0.batt reg0.arms pend _ _ cole cole' gr1 ra.2.2.2.2 _ _ code bg.1
-      (bg.2.toNoun FinMap.setNoun) hR hT hj hcole hc)
+    (loopLinkAt _ _ _ _ _ _ _ _ _ _ _ _ code bg.1 (bg.2.toNoun FinMap.setNoun) G sccs hs hl)
+    (tailLinkAt root reg0.root.jugNoun reg0.core.jugNoun reg0.batt.jugNoun reg0.arms.jugNoun pend _ _ cole cole' gr1 ra.2.2.2.2 _ _ code bg.1
+      (bg.2.toNoun FinMap.setNoun) hj hcole hc)
 
 /-! ## (SP-REST) from (BAKE) -/
 
@@ -132,7 +178,7 @@ def _root_.Formalization.Link.BakeGraphLink : Prop :=
     InvP st →
     Ana.skaCallgraph envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some gr →
     Ana.skaPoke envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some ra →
-    BakeLinkAt (fullRoot sub f₁ f₂) st.jets.reg.root st.jets.reg.core st.jets.reg.batt st.jets.reg.arms
+    BakeLinkAt (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun
       (jRestN st.jets pend) codeN callsN (st.long.vars.toNoun FinMap.setNoun) seekN (A 0)
       (gr.1, gr.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun)
       (pokeE st sub f₁ f₂ ra) (bakeFuel (pokeE st sub f₁ f₂ ra))
@@ -153,47 +199,47 @@ theorem _root_.Formalization.Link.skaPokeBakingLink_of_bakeGraphLink (hB : Link.
   obtain ⟨gr1, gr2⟩ := gr
   have hreg' : ra.2.2.2.2 = gr2 := hreg
   subst hreg'
-  obtain ⟨hR, hT⟩ := tri_ana hinv rfl hra
-  unfold scanX at hs
-  obtain ⟨rb, hrb, hs⟩ := Option.bind_eq_some_iff.1 hs
-  unfold skaPokeB at hrb
-  rw [hra, Option.bind_some] at hrb
-  obtain ⟨bg, hbg, hrb⟩ := Option.map_eq_some_iff.1 hrb
-  subst hrb
-  obtain ⟨sccs, hsc, hs⟩ := Option.bind_eq_some_iff.1 hs
-  obtain ⟨fl', hfl, hs⟩ := Option.bind_eq_some_iff.1 hs
-  obtain ⟨cole', hco, hres⟩ := Option.map_eq_some_iff.1 hs
-  subst hres
+  obtain ⟨L', reg', sccs, G, cole', hk, hsc, hfl, hco, e1, e2, e3⟩ := scanX_some hs
+  have hfo := skaPokeB_flagsOf hk hsc hfl
+  unfold skaPokeB at hk
+  rw [hra, Option.bind_some] at hk
+  obtain ⟨bg, hbg, hk⟩ := Option.map_eq_some_iff.1 hk
+  simp only [Prod.mk.injEq] at hk
+  obtain ⟨hr1, rfl, rfl⟩ := hk
+  obtain ⟨r1, rL, rj, rn⟩ := res
+  dsimp only at e1 e2 e3 hr1 hsc hfl hco hfo
+  subst e1 e2 e3 hr1
   have hadd := newCodeOf_add st.long.code bg.1
   have hsc' : newSccs (newCode st.long.code bg.1) = some sccs := by
     rw [← hadd]
     exact hsc
-  have hco' : coleUpdate ra.2.2.2.2.core ra.2.2.2.2.arms (fun _ _ => false)
+  have hco' : coleUpdate (XN.core ra.2.2.2.2) (XN.arms ra.2.2.2.2) (fun _ _ => false)
       ((Treap.rap (newCode st.long.code bg.1)).map fun p => (p.1, p.2.seek)) st.jets.cole = some cole' := by
     rw [← hadd]
     exact hco
-  have hF0 : ∀ c, FinMap.get st.long.code c = none → Treap.get st.jets.flags c = none := by
-    intro c hc
-    cases hf : Treap.get st.jets.flags c with
-    | none => rfl
-    | some p =>
-      obtain ⟨e, he⟩ := hok.flagsIn c p hf
-      rw [show Treap.get st.long.code c = none from hc] at he
-      cases he
-  have hcore := spRest_core (fullRoot sub f₁ f₂) pend st.jets.reg st.jets.cole cole' st.jets.flags fl' st.long.code
-    st.long.vars gr1 ra (pokeE st sub f₁ f₂ ra) (bakeFuel (pokeE st sub f₁ f₂ ra)) bg sccs hj hR hT hF0 hok.flagsOn
+  have hcore := spRest_core (fullRoot sub f₁ f₂) pend st.jets.reg st.jets.cole cole' G st.long.code
+    st.long.vars gr1 ra (pokeE st sub f₁ f₂ ra) (bakeFuel (pokeE st sub f₁ f₂ ra)) bg sccs hj
     hok.coleIn hbg (hB st pend sub f₁ f₂ _ _ _ n (gr1, ra.2.2.2.2) ra hinv hgr hra) hsc' hfl hco'
-  have esub : spAfter Total.Regs.toNoun (fullRoot sub f₁ f₂) st.jets.reg.root st.jets.reg.core st.jets.reg.batt
-      st.jets.reg.arms (jRestN st.jets pend) (lonRestN st.long st.jets) (A 0) (gr1, ra.2.2.2.2) ra =
-      srS0 (fullRoot sub f₁ f₂) st.jets.reg.root st.jets.reg.core st.jets.reg.batt st.jets.reg.arms
-        (C pend (C (FinMap.toNoun (fun x => x) st.jets.cole) (backNoun st.jets.cole)))
-        (codeNoun (tabFlags fun c => Treap.get st.jets.flags c) st.long.code)
+  have esub : spAfter Total.Regs.toNoun (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun
+      st.jets.reg.arms.jugNoun (jRestN st.jets pend) (lonRestN st.long st.jets) (A 0) (gr1, ra.2.2.2.2) ra =
+      srS0 (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun
+        (C pend (C (FinMap.toNoun Ring.toNoun st.jets.cole) (backNoun st.jets.cole)))
+        (codeNoun (tabFlags (flagsOf st.long.code)) st.long.code)
         (st.long.code.toNoun fun e => FinMap.setNoun e.calls) (st.long.vars.toNoun FinMap.setNoun)
         (st.long.code.toNoun fun e => e.seek.toNoun) (A 0)
         (gr1, ra.2.2.2.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun) := by
-    rw [tabFlags_eq]
+    rw [codeNoun_flagsOf]
     rfl
-  rw [esub, hcore, tabFlags_eq, ← gas_flop _ hT]
+  rw [esub, hcore, ← gas_flop _ (newTri_new _), flopN_new]
+  have c1 := codeNoun_setFlags hfo
+  have c2 := setFlags_noun G (addCode st.long.code (newCode st.long.code bg.1)) (sccs.map rapKeys).flatten
+    (fun e => FinMap.setNoun e.calls) (fun _ _ => rfl)
+  have c3 := setFlags_noun G (addCode st.long.code (newCode st.long.code bg.1)) (sccs.map rapKeys).flatten
+    (fun e => e.seek.toNoun) (fun _ _ => rfl)
+  show _ = some (C _ (C _ (C _ (C (Frame.codeNoun (setFlags G _ _))
+    (C (FinMap.toNoun (fun e => FinMap.setNoun e.calls) (setFlags G _ _))
+      (C _ (FinMap.toNoun (fun e => e.seek.toNoun) (setFlags G _ _))))))))
+  rw [c1, c2, c3]
   rfl
 
 end AnaR

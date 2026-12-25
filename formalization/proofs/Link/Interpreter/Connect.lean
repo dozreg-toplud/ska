@@ -22,8 +22,8 @@ and from theorems:
 * `PokeIs pk cr` for every `cr` with `CorIn cr` and the invariant `K cr`: the
   pill's inner `+poke` computes the model `pk` (an equality on `%full` and
   `%fast`, one-way on `%dire`: where the model returns) and returns a core that
-  keeps `CorIn`; with the laws `DireG pk K P` of the one-way `%dire`
-  (`proofs/Link/Interpreter/DireG.lean`).  The Nock of `+poke` is not opened.
+  keeps `CorIn`; with the laws `DireLaws pk K P` of the one-way `%dire`
+  (`proofs/Link/Interpreter/DireLaws.lean`).  The Nock of `+poke` is not opened.
 * For `Mook` and `Run`, the formatting facts of `mock_pill_iff`
   (`RendBaseIs`, from `RendLeafIs`, `HandIs`, `RendRestIs`; `SoftTankIs`,
   `SkipMsgIs`), the list mold of layer 1 (`ListMoldIs`), the cord of
@@ -112,7 +112,7 @@ section
 variable (lib : Lib) (hslam : SlamIsNock lib)
   (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
   {K : Noun → Prop} {P : Noun → Bell → Prop}
-  (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P)
+  (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireLaws pk K P)
 include hslam hpk hG
 
 /-- `Top` of `core/Statement.lean` on a core of the pill's shape (with the
@@ -149,7 +149,7 @@ include hrb hst hm hlist hmsg hbad
 encoding of a tone whose trace has good `%meaf` bells at the core, is the
 model's `evalMook` at some level. -/
 theorem mook_iff (ob cr : Noun) (hc : CorIn cr) (hK : K cr) (t : Tone)
-    (htr : ∀ tr, t = Tone.two tr → TrG (P cr) tr) (toon core' : Noun) :
+    (htr : ∀ tr, t = Tone.two tr → TraceDire (P cr) tr) (toon core' : Noun) :
     Ska.Mook (C ob (icore cr)) t.toNoun toon core' ↔
       ∃ tn cr' m, toon = tn.toNoun ∧ core' = C ob (icore cr') ∧
         evalMook lib (SkaModel.interp lib pk m) m cr t = some (tn, cr') := by

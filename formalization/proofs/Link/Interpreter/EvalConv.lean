@@ -130,7 +130,7 @@ def TopGe (K : Noun → Prop) (k : Nat) : Prop :=
 /-- The same for `+eval-blob`, on a block and a straight whose bells (of the call ops, the call
 ends and the `%hmp` ops) are good at the core. -/
 def BlobGe (K : Noun → Prop) (P : Noun → Bell → Prop) (k : Nat) : Prop :=
-  ∀ cr, CorIn cr → K cr → ∀ regs trace b s params scry x, StrG (P cr) s → BlobG (P cr) b →
+  ∀ cr, CorIn cr → K cr → ∀ regs trace b s params scry x, StraightDire (P cr) s → BlobDire (P cr) b →
     iterN k (blobS cr regs trace b s params scry) eval_blob.battery = some x →
     ∃ r, Ev (fun m => execBlob lib (SkaModel.interp lib pk m) s scry cr regs trace b params) r
 
@@ -303,7 +303,7 @@ section
 variable (lib : Lib) (hslam : SlamIsNock lib)
   (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
   {K : Noun → Prop} {P : Noun → Bell → Prop}
-  (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P)
+  (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireLaws pk K P)
 include hslam hpk hG
 
 set_option maxHeartbeats 16000000 in
@@ -704,7 +704,7 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
         blob_simp_at h' [Blob.toNoun, eP, eval_pole.arm, Tone.toNoun, eB]
       | some y2 =>
         obtain ⟨r, m0, hm⟩ := hB cr' hc1 hK1 regs' trace' ⟨[], rest, bfin⟩ s [] scry y2 (hs.mono hP1)
-          (BlobG.mono hP1 (b := ⟨[], rest, bfin⟩)
+          (BlobDire.mono hP1 (b := ⟨[], rest, bfin⟩)
             ⟨fun q hq => hb.1 q (List.mem_cons_of_mem _ hq), hb.2⟩) eB
         refine ⟨r, max m0 m1, fun m hm' => ?_⟩
         dsimp only

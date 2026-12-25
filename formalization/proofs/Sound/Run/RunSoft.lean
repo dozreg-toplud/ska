@@ -3,7 +3,7 @@ import proofs.Sound.Run.LawRun
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # (RUN) at a state with open soft calls: the open code with the soft step (Phase E)
+/-! # (RUN) at a state with open soft calls: the open code with the soft step
 
 `Run` of `Run.lean` reads a state with open soft calls as the state that `+soft-done` would make of it.  That reading
 gives a request at a soft label no meaning of its own, and the two sides of a law close two different states.  The
@@ -239,15 +239,15 @@ def subjectOf (tom : List (Nat × Noun)) (m : Regs) : Need → Nat → Sock → 
 theorem softKno_congr {e e' : SoftCall} (hkin : e'.kin = e.kin) (hb : e'.b = e.b) : softKno e' = softKno e := by
   unfold Comp.softKno; rw [hkin, hb]
 
-theorem softKno_mk0 (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
+theorem softKno_mk0 (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
     (aux : Option (Nat × Noun)) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
     softKno (⟨0, b, rin, ned, sur, plain, hd, la, pro, out, aux, key, req⟩ : SoftCall) = b.less := rfl
 
-theorem softKno_mk1 (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
+theorem softKno_mk1 (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
     (aux : Option (Nat × Noun)) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
     softKno (⟨1, b, rin, ned, sur, plain, hd, la, pro, out, aux, key, req⟩ : SoftCall) = b.less := rfl
 
-theorem softKno_mk2 (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
+theorem softKno_mk2 (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
     (aux : Option (Nat × Noun)) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
     softKno (⟨2, b, rin, ned, sur, plain, hd, la, pro, out, aux, key, req⟩ : SoftCall) =
       So.knit (Sock.mk Cape.yes b.fol) (So.tel b.less) := rfl
@@ -343,7 +343,7 @@ def eqRUNSA (ans : CallAns) (gul : Noun) (w : World σ) (code : Bell → Option 
   | r => r
 
 /-- `eqRUNSA` at the answers of the reference itself, in the text it had before the answers were a
-parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Converse` read (`proofs/Sound/Run/RunRef.lean` gives it
+parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read (`proofs/Sound/Run/RunRef.lean` gives it
 from `eqRUNSA`). -/
 def eqRUNS (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm)
     (goal : CGoalL LS) (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) (gul : Noun := A 0) : Eqn :=

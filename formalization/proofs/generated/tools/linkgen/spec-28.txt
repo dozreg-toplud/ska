@@ -15,25 +15,32 @@
 # and (2) when secondfact.py states the fold of a formula with the folds of its parts applied (the formula of
 # `+index-arms` holds that of its trap, which `formula0_fold` rewrites first).
 # the trap of `+index-arms`: it changes `batt` and `arms` in the gate's own sample
-'s8/index-arms/$/^0/$': dict(model='indexLoopR', call='indexLoopR pax batt arms', partial=True, imports=['proofs.Link.Molds.Regs'],
-                            hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)'], extra=['formula5', 'juPut_link_s'],
-                            trap=dict(of='s8/index-arms/$', res='arms', vars=[('batt', '^'), ('pax', 'path'), ('arms', '(jug ^ path)')],
+'s8/index-arms/$/^0/$': dict(model='indexLoopT', call='indexLoopT pax batt arms', partial=True, imports=['proofs.Link.Molds.RegsTyped'],
+                            hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)'], extra=['formula5', 'putArms_link'],
+                            trap=dict(of='s8/index-arms/$', res='(jug ^ reg-path)', vars=[('batt', '^'), ('pax', 'reg-path'), ('arms', '(jug ^ reg-path)')],
                                       subj='C {fol} (C {row:s8/index-arms/$} (C (C {batt} (C {pax} {arms})) {ctx}))')),
-'s8/index-arms/$': dict(model='Total.indexArms', partial=True, imports=['proofs.Link.Molds.Regs'], extra=['formula4', 'juHas_link_s'],
+# the header says `pax=path arms=(jug ^ path)`, `^+  arms`: the entry states the sample and the product at the typed values
+'s8/index-arms/$': dict(model='indexArmsT', partial=True, imports=['proofs.Link.Molds.RegsTyped'], extra=['formula4', 'hasArms_link', 'Total.Pax.toNoun_mk', 'listNoun'],
+                       binders='(batt : Noun) (pax : Total.Pax) (arms : FinMap Noun (FinMap Total.Pax Unit))', sample='(C batt (C pax.toNoun arms.jugNoun))',
+                       call='indexArmsT batt pax arms', renc='{}.jugNoun', rtype='FinMap Noun (FinMap Total.Pax Unit)',
                        hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)'],
-                       pre=['have hloop := fun (r : Noun) (e : Total.indexLoop pax batt arms = some r) (gul : Noun) (tr : Trace) => «s8/index-arms/$/^0».link lib (ctx := ctx) batt pax arms hl2 r batt pax arms (by prove_fits) ((indexLoop_eq pax batt arms).symm.trans e) rfl rfl rfl gul tr'],
-                       open='unfold Total.indexArms; intro r he gul tr; rcases hh : Hoon.juHasF Hoon.mugF batt pax arms with _ | _ | _ <;> (try simp only [hh, Option.bind_some, Option.bind_none, reduceCtorEq, Bool.false_eq_true, if_true, if_false, Option.some.injEq] at he) <;> (try have hl := hloop _ he)'),
+                       pre=['have hloop := fun (r : FinMap Noun (FinMap Total.Pax Unit)) (e : indexLoopT pax batt arms = some r) (gul : Noun) (tr : Trace) => «s8/index-arms/$/^0».link lib (ctx := ctx) batt pax arms hl2 r batt pax.toNoun arms.jugNoun (by prove_fits) e rfl rfl rfl gul tr'],
+                       open='unfold indexArmsT; intro r he gul tr; by_cases hh : Ana.Treap.has (SkaModel.Jug.getJu arms batt) pax = true <;> simp only [hh, if_true, if_false, Bool.false_eq_true, Option.some.injEq] at he <;> (try have hl := hloop _ he)'),
 # the normalizing trap of `+register-template`: its context is `[s=tem ..sock]`
 's8/register-template/$/^0/$': dict(model='normTrap', call='normTrap s', partial=True, imports=['proofs.Link.Molds.Regs'],
                                    extra=['Cape.toNoun_eq_atom', 'Cape.atom_eq_toNoun'],
                                    trap=dict(of='s8/register-template/$', res='sock', vars=[('s', 'sock')], subj='C {fol} (C {s} {ctx})')),
-'s8/register-template/$': dict(model='Total.registerTemplateN', partial=True, imports=['proofs.Link.Molds.Regs', 'proofs.Link.Molds.Anno'],
-                              extra=['formula4', 'formula5', 'juHas_link_s', 'juPut_link_s', 'caAll_link_yes', 'caAll_link_cell', 'Total.isRootPax'],
+# the header says `pax=path`: the entry states the sample at the typed path
+'s8/register-template/$': dict(model='Total.Regs.registerTemplate', partial=True, imports=['proofs.Link.Molds.RegsTyped', 'proofs.Link.Molds.Anno'],
+                              binders='(pax : Total.Pax) (tem : Sock) (clue : Noun) (reg : Total.Regs)', sample='(C pax.toNoun (C tem.toNoun (C clue reg.toNoun)))',
+                              call='Total.Regs.registerTemplate pax tem clue reg',
+                              extra=['Total.Pax.toNoun_mk', 'listNoun', 'formula4', 'formula5', 'juHas_link_s', 'juPut_link_s', 'caAll_link_yes', 'caAll_link_cell'],
                               hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)'],
-                              pre=['have hidx := fun (batt pax arms r : Noun) (e : Total.indexArms batt pax arms = some r) (gul : Noun) (tr : Trace) => «s8/index-arms».link lib (ctx := ctx) (by prove_fits) batt pax arms hl2 r e gul tr',
+                              pre=['have hidx := fun (batt : Noun) (pax : Total.Pax) (arms r : FinMap Noun (FinMap Total.Pax Unit)) (e : indexArmsT batt pax arms = some r) (gul : Noun) (tr : Trace) => «s8/index-arms».link lib (ctx := ctx) (by prove_fits) batt pax arms hl2 r e gul tr',
                                    # the trap's context is the part at 15 of ours, of which the bell knows what the trap's bell asks
                                    'obtain ⟨y15, hy15, hd15⟩ := slot_some_of_fits (mkStore_ok _) (ax := 15) (by rfl) (by rfl) hctx',
                                    'have hd15t : fits store register_template_trap_context y15 := le_sound (mkStore_ok _) _ _ _ (by kernel_rfl) hd15',
                                    'have hnorm := fun (s r : Sock) (e : normTrap s = some r) (gul : Noun) (tr : Trace) => «s8/register-template/$/^0».link lib (ctx := y15) s r _ hd15t e rfl gul tr',
                                    'have hf := formula1_fold', 'simp only [formula0_fold] at hf'],
-                              open='intro r he gul tr; obtain ⟨c, d, nc, nd, rfl, hn, he⟩ := registerTemplate_inv he; have hn1 := hnorm _ _ hn; obtain ⟨ro, co, ba, ar, nw⟩ := reg; simp only [Sock.toNoun_mk] at hn1; rcases he with ⟨hh, rfl⟩ | ⟨hh, bh, bt, e, core, arms, rfl, hc, h1, h2, ⟨p, root, rfl, hal, h3, rfl⟩ | ⟨hp, b, h3, rfl⟩⟩ <;> (try have hi := hidx _ _ _ _ h2) <;> (try rcases hc with rfl | ⟨bc, t, rfl, hbc⟩) <;> (try simp only [Cape.toNoun] at *)'),
+                              # the template is opened to its cape and data, and the path to its label and the rest: the facts of `registerTemplateT_inv` are on the nouns
+                              open='intro r he gul tr; obtain ⟨c, d, nc, nd, rfl, hn, he⟩ := registerTemplateT_inv he; have hn1 := hnorm _ _ hn; obtain ⟨ro, co, ba, ar, nw⟩ := reg; simp only [Sock.toNoun_mk] at hn1; rcases he with ⟨hh, rfl⟩ | ⟨hh, bh, bt, e, core, arms, rfl, hc, h1, h2, ⟨ph, root, rfl, hal, h3, hr⟩ | ⟨ph, p1, pt, b, rfl, h3, hr⟩⟩ <;> (try have hi := hidx _ _ _ _ h2) <;> (try rcases hc with rfl | ⟨bc, t, rfl, hbc⟩) <;> (try simp only [Cape.toNoun, Total.Pax.toNoun_mk, listNoun] at *)'),

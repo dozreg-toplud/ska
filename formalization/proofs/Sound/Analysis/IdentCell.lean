@@ -2,7 +2,7 @@ import proofs.Sound.Analysis.RegsKeep
 import proofs.Sound.Analysis.PokeConv
 
 /-!
-# The formulas of the analysis' identities are cells (track P, README Gaps 23)
+# The formulas of the analysis' identities are cells
 
 `+ska-callgraph` analyses the root of a `%full` poke, whose formula is a cell
 (`+poke` takes `fol=^`), and the identities of direct calls, which `fol-loop`

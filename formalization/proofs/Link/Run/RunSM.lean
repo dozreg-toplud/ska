@@ -39,7 +39,7 @@ open Lazy
 
 /-- **The call blocks at `mono` `&`, reading `soft.gen`** (Hoon 4139 to 4169, then `+mono-try-call` at 4174):
 `monoBlocksR` (`proofs/Model/Ska/CompRingCall.lean`) step by step in `CMS`, with `+kerf` as `kerfS`. -/
-def monoBlocksRS (b : Bell) (rin key : Option Noun) (subNed : Need) (goal : CGoalL LS) : CMS TM (Nat × Nat) :=
+def monoBlocksRS (b : Bell) (rin : Option Ring) (key : Option Noun) (subNed : Need) (goal : CGoalL LS) : CMS TM (Nat × Nat) :=
   match key, goal with
   | Option.none, CGoalL.done => do
       let subPes ← Comp.liftS re
@@ -832,7 +832,7 @@ theorem monoStep_meanD (p q : Nomm) (b : Bell) (body : Noun)
 
 /-! ## The direct call (in `RetMono.lean` it is proved through `Ret`) -/
 
-theorem monoBlocksRS_lift (b : Bell) (rin key : Option Noun) (subNed : Need) (goal : CGoalL LS) (s : GenSf TM)
+theorem monoBlocksRS_lift (b : Bell) (rin : Option Ring) (key : Option Noun) (subNed : Need) (goal : CGoalL LS) (s : GenSf TM)
     (hs : NoSf s) :
     monoBlocksRS b rin key subNed goal s = Comp.liftS (monoBlocksR b rin key subNed goal) s := by
   unfold monoBlocksRS monoBlocksR

@@ -19,10 +19,10 @@ instance of the poke the class of `x` is in `sccs.cache` (`sccsHitX`), and it is
 
 Here:
 
-* **`t1_drv`**: T1 (`+inlined` on the model `inlinedX`) is proved at the core of the driver's arms, by
+* **`inlinedText_drv`**: T1 (`+inlined` on the model `inlinedX`) is proved at the core of the driver's arms, by
   `Gen.Inlined.inlinedX_link` (`proofs/Link/Compile/InlinedX.lean`): the formula and the context by the kernel.
 * **`ManySteps`**, **`bodyOne_many_pill`**: `BodyOne` at a class that is not alone, on the pill's formula.
-* **`HT3P`**, **`HT4P`**, **`HT5P`**: the callee texts T3 (`+coerce-lazy`), T4 (`+soft-done`), T5 (`+to-straight`)
+* **`CoerceLazyText`**, **`SoftDoneText`**, **`ToStraightText`**: the callee texts T3 (`+coerce-lazy`), T4 (`+soft-done`), T5 (`+to-straight`)
   at the door of `member` of a class `scN`, as `bodyOne_alone_door` takes them.
 * **`bodyLink_drv`**: `BodyLink` at the instance of the poke, from T2 to T5 at every class that the root reaches and
   `ManySteps` at every such class that is not alone.
@@ -50,19 +50,19 @@ theorem inl_fits : fits Gen.Inlined.store Gen.Inlined.inlined_context compileScc
 
 /-- **T1 is proved at the pill**: the gate of `+inlined` on the sample `[bell [code jets calls] ~ cache]` of the
 bridge returns the noun of the model's `inlinedX`. -/
-theorem t1_drv (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend : Noun) (n : Nat) (b : Bell) (cc : CacheX)
+theorem inlinedText_drv (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend : Noun) (n : Nat) (b : Bell) (cc : CacheX)
     (r : Nomm × CacheX) (h : inlinedX L n b cc = some r) (gul : Noun) (tr : Trace) :
-    minkR rpLib gul tr (C inlFol (C (C b.toNoun (C (C (Frame.codeNoun j.flags L.code)
+    minkR rpLib gul tr (C inlFol (C (C b.toNoun (C (C (Frame.codeNoun L.code)
       (C (Frame.jetsNoun j pend) (callsNoun L))) (C (A 0) (Frame.cacheNoun cc)))) compileSccContext)) inlFol =
       some (Tone.zero (C (Nomm.toNoun r.1) (Frame.cacheNoun r.2))) := by
   rw [inlFol_eq]
-  exact Gen.Inlined.inlinedX_link rpLib inl_fits L j.flags j.cole compileSccContext_layer1 compileSccContext_layer2
+  exact Gen.Inlined.inlinedX_link rpLib inl_fits L j.cole compileSccContext_layer1 compileSccContext_layer2
     (by simp only [Frame.jetsNoun, slotLit]) n b cc r h gul tr
 
 /-! ## The callee texts at the door of `member` -/
 
 /-- **T3** (`+coerce-lazy`) at the door of `member` of the class `scN`. -/
-def HT3P (scN lsN : Noun) : Prop :=
+def CoerceLazyText (scN lsN : Noun) : Prop :=
   ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (ned : Need) (less : Cape) (o : Nat) (laz : Lazy LS)
     (g : GenSf TM) (cN : Noun), g.g.drop = false →
     ∀ r, coerceLazyLS ned less o laz g = some r → ∀ (gul : Noun) (tr : Trace),
@@ -70,20 +70,17 @@ def HT3P (scN lsN : Noun) : Prop :=
         (memDoorK (genSfNoun g cN (A 0)) scN lsN (A 0) (mapN mN) b.toNoun))) clFol =
         some (Tone.zero (genSfNoun r.2 cN (A 0)))
 
-/-- **T4** (`+soft-done`) at the door of `member` of the class `scN`, at a gen whose soft calls hold nouns of rings
-(`SoftRing g`, `SoftRingDef.lean`; `+soft-emit` copies the ring `u.rin.s` where the model writes `ringOfNoun` of it,
-so without `SoftRing g` the text is false at a hand-built gen).  The callers supply it: `softRing_done`
-(`SoftRingRun.lean`) in `memDone_open` and `memDoneP_open`.  A theorem: `ht4_drv` (`MemT4.lean`). -/
-def HT4P (scN lsN : Noun) : Prop :=
-  ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (g : GenSf TM) (cN : Noun), g.g.drop = false → SoftRing g →
+/-- **T4** (`+soft-done`) at the door of `member` of the class `scN`.  A theorem: `softDoneText_drv` (`MemSoftDone.lean`). -/
+def SoftDoneText (scN lsN : Noun) : Prop :=
+  ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (g : GenSf TM) (cN : Noun), g.g.drop = false →
     ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
       minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) scN lsN (A 0) (mapN mN) b.toNoun) sdFol =
         some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0))))
 
 /-- **T5** (`+to-straight`) at the door of `member` of the class `scN`.  The antecedent `g.drop = false`: the bell of
 the gate knows the mode of `gen` (`%run`), as the bell of `+add-ops` does; both callers hold it by theorem
-(`memDone_open`, `memDoneP_open`).  A theorem: `ht5_drv` (`MemT5.lean`). -/
-def HT5P (scN lsN : Noun) : Prop :=
+(`memDone_open`, `memDoneP_open`).  A theorem: `toStraightText_drv` (`MemToStraight.lean`). -/
+def ToStraightText (scN lsN : Noun) : Prop :=
   ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (g : Gen TM) (fr : Noun) (ned : Need) (o : Nat), g.drop = false →
     ∀ s, toStraightF g.cond g.blocks ned o = some s → ∀ (gul : Noun) (tr : Trace),
       minkR rpLib gul tr (C tsFol (C (C (A 1954047342) (C (C (C (needNoun ned) (A 0)) (A 0)) (C (A 0) (A o))))
@@ -176,54 +173,53 @@ end ManyPill
 /-! ## `BodyLink` at the instance of the poke -/
 
 /-- **`BodyLink` on the pill**, at the instance of the poke: from the callee links T2 to T5 of `member` at every
-class that the root reaches (T1 is proved, `t1_drv`; the leaf is proved, `hLeaf_drv`) and the three member steps at every class that is not
-alone.  `hfl`: a bell with code has flags; `hfc`: the root has code. -/
+class that the root reaches (T1 is proved, `inlinedText_drv`; the leaf is proved, `hLeaf_drv`) and the three member steps at every class that is not
+alone.  `hfc`: the root has code. -/
 theorem bodyLink_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {pend : Noun}
     {sccs0 : FinMap Bell (FinMap Bell Unit)} {scc : FinMap Bell Unit} {inl : FinMap Bell Nomm} {func : Bell}
     {c0 U : Drv.Cache}
-    (hB : InvB lib L) (hfl : FlagsOK L.code j.flags) (hfc : ∃ e, Treap.get L.code func = some e)
+    (hB : InvB lib L) (hfc : ∃ e, Treap.get L.code func = some e)
     (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code sccs0)
     (hscc : ∀ a, Treap.has scc a = true ↔ CReach L.code func a ∧ CReach L.code a func)
     (hinl : InlInv L j inl) (hkey : Treap.get sccs0 func = some scc)
-    (hring : ∀ (b : Bell) (u : Noun), Treap.get j.cole b = some u → (ringOfNoun u).toNoun = u)
     (hT2 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc →
       ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache),
-      HT2 (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) x (FinMap.setNoun sc)
-        (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN) b.toNoun
+      RunGateText (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) x (FinMap.setNoun sc)
+        (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN) b.toNoun
         ml run V)
-    (hT3 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc → HT3P (FinMap.setNoun sc)
-      (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))))
-    (hT4 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc → HT4P (FinMap.setNoun sc)
-      (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))))
-    (hT5 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc → HT5P (FinMap.setNoun sc)
-      (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))))
+    (hT3 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc → CoerceLazyText (FinMap.setNoun sc)
+      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))))
+    (hT4 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc → SoftDoneText (FinMap.setNoun sc)
+      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))))
+    (hT5 : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc → ToStraightText (FinMap.setNoun sc)
+      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))))
     (hMany : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach L.code func x → Treap.get sccs0 x = some sc →
       x ∈ tapKeys sc → (ordX sccFuelX L j sccs0 scc x).1 = tapKeys sc →
       ¬ Drv.alone (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc x).1 = true →
       ManySteps lib (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc)
         ((Treap.tap L.code).length + 1) sccs0 c0 U x sc
-        (fun c => classNF L (tabX sccFuelX L j sccs0 scc inl) sc (Frame.codeNoun j.flags L.code)
+        (fun c => classNF L (tabX sccFuelX L j sccs0 scc inl) sc (Frame.codeNoun L.code)
           (Frame.jetsNoun j pend) (A 0) compileSccContext c.1
           ((orderM (tabX sccFuelX L j sccs0 scc inl) (tapKeys sc)).getD []))
-        Gen.CompileScc.formula3 (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) compileSccContext
+        Gen.CompileScc.formula3 (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) compileSccContext
         (Gen.CompileScc.store.env Gen.CompileScc.«s6/comp/$/callee-compiled/$».row.f) (callsNoun L)
         (fits Gen.CompileScc.store Gen.CompileScc.callee_compiled_context) (InlJ (tabX sccFuelX L j sccs0 scc inl) sccs0)) :
     BodyLink (coX sccs0) (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) c0 U func
       (InlJ (tabX sccFuelX L j sccs0 scc inl) sccs0)
       (NSccX (StepQ (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc)
         ((Treap.tap L.code).length + 1)) lib Gen.CompileScc.formula3
-        (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) compileSccContext sccs0)
+        (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) compileSccContext sccs0)
       (NLeafX (StepQ (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc)
         ((Treap.tap L.code).length + 1)) lib
         (Gen.CompileScc.store.env Gen.CompileScc.«s6/comp/$/callee-compiled/$».row.f) (fits Gen.CompileScc.store Gen.CompileScc.callee_compiled_context)
         (callsNoun L) compileSccContext
-        (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) sccs0) := by
+        (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) sccs0) := by
   refine (bodyLink_iff _ _ _ _ _ _ _ _ _).mpr fun x hx => ?_
   have hcx : CReach L.code func x := askReachX_creach hB hcov hin hS hscc hinl hx
   obtain ⟨sc, hsc, hS1, hmem⟩ := sccsHitX (j := j) hS hscc hkey hcx
   by_cases hal : Drv.alone (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc x).1 = true
-  · exact bodyOne_alone_door hB hfl hfc hcov hin hS hscc hinl hkey hcx hsc hmem hS1 hal hring
-      (fun b cc r h => t1_drv L j pend _ b cc r h) (hT2 x sc hcx hsc) (hT3 x sc hcx hsc) (hT4 x sc hcx hsc) (hT5 x sc hcx hsc)
+  · exact bodyOne_alone_door hB hfc hcov hin hS hscc hinl hkey hcx hsc hmem hS1 hal
+      (fun b cc r h => inlinedText_drv L j pend _ b cc r h) (hT2 x sc hcx hsc) (hT3 x sc hcx hsc) (hT4 x sc hcx hsc) (hT5 x sc hcx hsc)
   · have hS2 : (ordX sccFuelX L j sccs0 scc x).2 =
         (orderM (tabX sccFuelX L j sccs0 scc inl) (tapKeys sc)).getD [] := by
       show (orderM (tab0X L j) (sccX sccFuelX L sccs0 scc x)).getD [] = _

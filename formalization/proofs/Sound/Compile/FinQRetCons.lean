@@ -15,7 +15,7 @@ follow from `InvK libT L` (`FinQRetInv.lean`: a theorem at every state the pokes
 
 * `sockNorm_of_normSock`, `sockNorm_tabX`: (CAPE-NORM) of the bells, from the clause `bellNorm` of `InvB`.
 * `hotOK_tabX`, `tabOK_tabX` (the statics of the table: `scan_a10`, `scan_closed`, `scan_less`, (T-FLAG) from
-  `FlagsOK`).
+  `flagX_some`).
 * The fields of `RdHyp (tabX ..)`: `hot` = `hotOK_tabX`, `norm` = `sockNorm_tabX`, `sweep` =
   **`sureOfSweep_tabX`**, `done` = **`sureOfDone_tabX`** (with (T-FLAG)).  The field `pure`, and with it all five
   fields together, is in `FinQRetPure.lean` (`pureTab_tabX`, `rdHyp_tabP`).
@@ -50,16 +50,13 @@ theorem hotOK_tabX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M
   { nolax := fun b nd hb => by rw [tabX_hot] at hb; cases hb
     bell := fun b nd hb => by rw [tabX_hot] at hb; cases hb }
 
-/-- The totality track's statics of the table of the driver, from `InvB` and (T-FLAG) of the state. -/
-theorem tabOK_tabX {lib : Lib} {L : LongB M} (hB : InvB lib L) {j : JX M R} (hfl : FlagsOK L.code j.flags)
+/-- The totality track's statics of the table of the driver, from `InvB` of the state. -/
+theorem tabOK_tabX {lib : Lib} {L : LongB M} (hB : InvB lib L) {j : JX M R}
     (fS : SccFuel M) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) :
     Total.TabOK (tabX fS L j sccs scc inl) where
   a10 := scan_a10 hB
   closed := fun b m hb k hk => scan_closed hB b m hb k (infoB_sub_callB _ _ hk)
-  flag := fun b m hb => by
-    obtain ⟨e, he, -⟩ := Option.map_eq_some_iff.mp (show realOf L.code b = some m from hb)
-    obtain ⟨p, hp⟩ := hfl b e he
-    exact ⟨p.1, by show (Treap.get j.flags b).map (·.1) = some p.1; rw [hp]; rfl⟩
+  flag := fun b m hb => flagX_some (show realOf L.code b = some m from hb)
   less := scan_less hB
   wf := scan_wf hB
   hot := fun b nd h => by rw [tabX_hot] at h; cases h
@@ -76,10 +73,9 @@ theorem sureOfSweep_tabX {L : LongB M} (hK : InvK libT L) {fS : SccFuel M} {j : 
 
 /-- **(SURE-OF) of a final compile at the table of the driver.** -/
 theorem sureOfDone_tabX {L : LongB M} (hK : InvK libT L) {fS : SccFuel M} {j : JX M R}
-    (hfl : FlagsOK L.code j.flags)
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
     (hT : SccT L.code (sccX fS L sccs scc)) : SureOfDone (gul := gul) (tabX fS L j sccs scc inl) :=
-  sureOfDone_of_stat (gul := gul) (hotOK_tabX fS L j sccs scc inl) (tabOK_tabX hK.invB hfl fS sccs scc inl)
+  sureOfDone_of_stat (gul := gul) (hotOK_tabX fS L j sccs scc inl) (tabOK_tabX hK.invB fS sccs scc inl)
     (sureOfSweep_tabX hK hi hT)
 
 end QRet

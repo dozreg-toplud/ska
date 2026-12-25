@@ -5,7 +5,7 @@ and the return of the formula part at a direct call is stated for every memo key
 every key). -/
 
 /-!
-# `DetK`: what the analysis must carry for the bake (track Q, README Gaps 27)
+# `DetK`: what the analysis must carry for the bake
 
 The bake DOES leave droppable formula parts that
 are not literals.  The analysis joins the branches of a `%6` by `+double-int` with provenance; the bake's `+know`

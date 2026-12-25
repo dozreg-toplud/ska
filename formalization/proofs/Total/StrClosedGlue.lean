@@ -517,7 +517,7 @@ theorem stepBells {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {st : CSt
 /-- **A `%dire` poke keeps (BELLS)**: the bells of the straight it returns are reached from its bell, and the
 caches behind it keep `CacheBells`. -/
 theorem direBells {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : Lib}
-    {st : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXN (M := M) (H := H) lib RGN st) (hC : CacheBells st)
+    {st : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXN (M := M) (H := H) lib st) (hC : CacheBells st)
     {b0 : Bell} {m : Bool} {b : Bell} {c : Straight TM} {new : Noun} {st' : CSt M TM (JX M Regs) H (CRX M)}
     (hp : pokeSF A (optArm passesH) st (Ovum.dire b0 m) = some (Prod.ir b c new, st')) :
     StrBells (fun a => CReach st'.long.code b a) c ∧ CacheBells st' := by
@@ -533,7 +533,7 @@ theorem direBells {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib :
 /-- **A `%full` poke keeps (BELLS)**: the scan grows the code table (what was reached is reached), then the
 compile step. -/
 theorem fullBells (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
-    {st : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXN (M := M) (H := H) lib RGN st) (hC : CacheBells st)
+    {st : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXN (M := M) (H := H) lib st) (hC : CacheBells st)
     {s f : Noun} {b : Bell} {c : Straight TM} {new : Noun} {st' : CSt M TM (JX M Regs) H (CRX M)}
     (hp : pokeSF (armsI A0 env fold frozen) (optArm passesH) st (Ovum.full s f) = some (Prod.ir b c new, st')) :
     StrBells (fun a => CReach st'.long.code b a) c ∧ CacheBells st' := by
@@ -542,8 +542,8 @@ theorem fullBells (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env 
   have hk' : scanArmX env (jetX XN) fold frozen (anaFuel env (regX XN)) bakeFuel XN s f st.long st.jets st.hot
       = some r := hk
   have hJ := hI.inv.inv.inv
-  obtain ⟨hB, hcov, hin, -, -, hold, -, -⟩ :=
-    scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hJ.flags hk'
+  obtain ⟨hB, hcov, hin, -, hold, -, -⟩ :=
+    scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hk'
   have hS := sccsOK_scan hJ.sccs hold
   have hinl : InlInv r.2.1 r.2.2.1 st.cache.rest.inl :=
     inlInv_scan hJ.scan.invB hJ.callsIn hB hcov hold hJ.inl

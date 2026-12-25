@@ -18,8 +18,8 @@ constant is an atom and the entry wants parts of it (`+crash-need`).
 The law is (RUN) itself: the run of the new code from the new block, with no request for the goal's need, is the
 run of the old code from `then` with the requests of the need about the constant.
 
-1. `Twin`: a step of the compiler that reads `soft.gen` is the step that does not, when no soft call is open
-   after it.  `twin_medeL`: `medeLS` and `medeL`.
+1. `NoSofpAt`: a step of the compiler that reads `sofp.gen` is the step that does not, where `sofp.gen` has no
+   entry at the blocks it asks about.  `medeL_noSofp`: `medeLS` and `medeL`.
 2. `OpsDo`: ops that do to a store what a function says.  `medeLoop_sem`: **the loop of `+mede` puts in front of
    the block ops that fill the need from the constant**, in a need that names no register twice.
 3. `Wk`: what a walk over requests leaves: ops in front of blocks (`Prep`) that in the open code do what the
@@ -47,15 +47,15 @@ variable {gul : Noun}
 
 /-- The step `f` of `CMS` is the step `f0` of `CM` in a state where no block of `D` is a soft label: it leaves
 `soft.gen` and `sofp.gen` as they were. -/
-def Twin {α : Type} (D : Nat → Prop) (f : CMS TM α) (f0 : CM TM α) : Prop :=
+def NoSofpAt {α : Type} (D : Nat → Prop) (f : CMS TM α) (f0 : CM TM α) : Prop :=
   ∀ (s : GenSf TM) (a : α) (s' : GenSf TM), f s = some (a, s') → (∀ o, D o → HoonMap.get s.sofp o = none) →
     s'.soft = s.soft ∧ s'.sofp = s.sofp ∧ f0 s.g = some (a, s'.g)
 
-theorem Twin.lift {α : Type} {D : Nat → Prop} (m : CM TM α) : Twin D (liftS m) m :=
+theorem NoSofpAt.lift {α : Type} {D : Nat → Prop} (m : CM TM α) : NoSofpAt D (liftS m) m :=
   fun _ _ _ h _ => ⟨(liftS_soft h).1, liftS_sofp h, (liftS_soft h).2⟩
 
-theorem Twin.bind {α β : Type} {D : Nat → Prop} {f : CMS TM α} {f0 : CM TM α} {k : α → CMS TM β}
-    {k0 : α → CM TM β} (hf : Twin D f f0) (hk : ∀ a, Twin D (k a) (k0 a)) : Twin D (f >>= k) (f0 >>= k0) := by
+theorem NoSofpAt.bind {α β : Type} {D : Nat → Prop} {f : CMS TM α} {f0 : CM TM α} {k : α → CMS TM β}
+    {k0 : α → CM TM β} (hf : NoSofpAt D f f0) (hk : ∀ a, NoSofpAt D (k a) (k0 a)) : NoSofpAt D (f >>= k) (f0 >>= k0) := by
   intro s b s' h hl
   obtain ⟨a, s1, h1, h2⟩ := bind_some h
   obtain ⟨hs0, hp0, hf0⟩ := hf s a s1 h1 hl
@@ -64,22 +64,22 @@ theorem Twin.bind {α β : Type} {D : Nat → Prop} {f : CMS TM α} {f0 : CM TM 
   show (f0 s.g).bind (fun p => k0 p.1 p.2) = some (b, s'.g)
   rw [hf0]; exact hk0
 
-theorem Twin.pure {α : Type} {D : Nat → Prop} (a : α) : Twin D (Pure.pure a) (Pure.pure a) := by
+theorem NoSofpAt.pure {α : Type} {D : Nat → Prop} (a : α) : NoSofpAt D (Pure.pure a) (Pure.pure a) := by
   intro s b s' h _
   have h' : some (a, s) = some (b, s') := h
   cases h'
   exact ⟨rfl, rfl, rfl⟩
 
-theorem Twin.crash {α : Type} {D : Nat → Prop} : Twin D (crashS : CMS TM α) (fun _ => Option.none) :=
+theorem NoSofpAt.crash {α : Type} {D : Nat → Prop} : NoSofpAt D (crashS : CMS TM α) (fun _ => Option.none) :=
   fun _ _ _ h _ => by cases h
 
-theorem Twin.get {α : Type} {D : Nat → Prop} {k : GenSf TM → CMS TM α} {k0 : Gen TM → CM TM α}
-    (hk : ∀ s, Twin D (k s) (k0 s.g)) : Twin D (MonadState.get >>= k) (MonadState.get >>= k0) :=
+theorem NoSofpAt.get {α : Type} {D : Nat → Prop} {k : GenSf TM → CMS TM α} {k0 : Gen TM → CM TM α}
+    (hk : ∀ s, NoSofpAt D (k s) (k0 s.g)) : NoSofpAt D (MonadState.get >>= k) (MonadState.get >>= k0) :=
   fun s a s' h hl => hk s s a s' h hl
 
 /-- A step of unit type followed by `pure ()`. -/
-theorem Twin.unit {D : Nat → Prop} {f : CMS TM Unit} {f0 : CM TM Unit} (hf : Twin D f f0) :
-    Twin D (f >>= fun _ => (Pure.pure () : CMS TM Unit)) f0 := by
+theorem NoSofpAt.unit {D : Nat → Prop} {f : CMS TM Unit} {f0 : CM TM Unit} (hf : NoSofpAt D f f0) :
+    NoSofpAt D (f >>= fun _ => (Pure.pure () : CMS TM Unit)) f0 := by
   intro s b s' h hl
   obtain ⟨a, s1, h1, h2⟩ := bind_some h
   have h' : some ((), s1) = some (b, s') := h2
@@ -87,8 +87,8 @@ theorem Twin.unit {D : Nat → Prop} {f : CMS TM Unit} {f0 : CM TM Unit} (hf : T
   exact hf s a _ h1 hl
 
 /-- A step that reads the soft label of a block of `D` goes on as for no label. -/
-theorem Twin.sofp {α : Type} {D : Nat → Prop} (o : Nat) (hD : D o) {k : Option SoftPart → CMS TM α}
-    {k0 : CM TM α} (h0 : Twin D (k Option.none) k0) : Twin D (sofpGet o >>= k) k0 := by
+theorem NoSofpAt.sofp {α : Type} {D : Nat → Prop} (o : Nat) (hD : D o) {k : Option SoftPart → CMS TM α}
+    {k0 : CM TM α} (h0 : NoSofpAt D (k Option.none) k0) : NoSofpAt D (sofpGet o >>= k) k0 := by
   intro s a s' h hl
   have h' : k (HoonMap.get s.sofp o) s = some (a, s') := h
   rw [hl o hD] at h'
@@ -97,10 +97,10 @@ theorem Twin.sofp {α : Type} {D : Nat → Prop} (o : Nat) (hD : D o) {k : Optio
 /-- The state after `+emit` of `[~ ~ %hop th]`. -/
 def hopS (s : GenSf TM) (th : Jmp) : GenSf TM := emitS s ⟨[], [], Termin.hop th⟩
 
-/-- `+emit`, then a step that is a `Twin` where the new block and the blocks of `DL` are no soft labels: in a well
-formed state the new block is no soft label. -/
-theorem Twin.emit {α : Type} {DL : Nat → Prop} {b : Blob} {k : Nat → CMS TM α} {k0 : Nat → CM TM α}
-    (hk : ∀ o, Twin (fun x => x = o ∨ DL x) (k o) (k0 o)) {s s' : GenSf TM} {a : α} (hok : StOK s)
+/-- `+emit`, then a step that is `NoSofpAt` the new block and the blocks of `DL`: in a well formed state the new
+block is no soft label, so the whole is `NoSofpAt` the blocks of `DL` alone. -/
+theorem NoSofpAt.emit {α : Type} {DL : Nat → Prop} {b : Blob} {k : Nat → CMS TM α} {k0 : Nat → CM TM α}
+    (hk : ∀ o, NoSofpAt (fun x => x = o ∨ DL x) (k o) (k0 o)) {s s' : GenSf TM} {a : α} (hok : StOK s)
     (h : (liftS (Comp.emit b) >>= k) s = some (a, s')) (hl : ∀ x, DL x → HoonMap.get s.sofp x = none) :
     s'.soft = s.soft ∧ s'.sofp = s.sofp ∧ (Comp.emit b >>= k0) s.g = some (a, s'.g) := by
   obtain ⟨o1, s1, h1, h2⟩ := bind_some h
@@ -117,69 +117,69 @@ theorem Twin.emit {α : Type} {DL : Nat → Prop} {b : Blob} {k : Nat → CMS TM
   show (Comp.emit b s.g).bind (fun p => k0 p.1 p.2) = some (a, s'.g)
   rw [he]; exact e3
 
-theorem twin_crashNeed {D : Nat → Prop} (o : Nat) (hD : D o) (atom : Sum Nat Nat) (ned : Need) (x : Nat) :
-    Twin D (crashNeedS o atom ned x) (crashNeed o atom ned) := by
+theorem crashNeed_noSofp {D : Nat → Prop} (o : Nat) (hD : D o) (atom : Sum Nat Nat) (ned : Need) (x : Nat) :
+    NoSofpAt D (crashNeedS o atom ned x) (crashNeed o atom ned) := by
   unfold crashNeedS
-  refine Twin.sofp o hD ?_
+  refine NoSofpAt.sofp o hD ?_
   cases atom with
-  | inr p => exact Twin.lift _
+  | inr p => exact NoSofpAt.lift _
   | inl n =>
     unfold crashNeed
-    exact Twin.bind (Twin.lift re) (fun r => Twin.lift _)
+    exact NoSofpAt.bind (NoSofpAt.lift re) (fun r => NoSofpAt.lift _)
 
-theorem twin_medeLoop {D : Nat → Prop} (o : Nat) (hD : D o) : ∀ (som : Noun) (ned : Need) (x : Nat),
-    Twin D (medeLoopS o o false som ned x) (medeLoop o som ned)
-  | som, Need.none, x => by simp only [medeLoopS, medeLoop]; exact Twin.pure ()
-  | som, Need.this r, x => by simp only [medeLoopS, medeLoop]; exact Twin.lift _
-  | som, Need.lax g r h t, x => by simp only [medeLoopS, medeLoop]; exact Twin.lift _
-  | Noun.atom n, Need.pair p q, x => by simp only [medeLoopS, medeLoop]; exact twin_crashNeed _ hD _ _ _
+theorem medeLoop_noSofp {D : Nat → Prop} (o : Nat) (hD : D o) : ∀ (som : Noun) (ned : Need) (x : Nat),
+    NoSofpAt D (medeLoopS o o false som ned x) (medeLoop o som ned)
+  | som, Need.none, x => by simp only [medeLoopS, medeLoop]; exact NoSofpAt.pure ()
+  | som, Need.this r, x => by simp only [medeLoopS, medeLoop]; exact NoSofpAt.lift _
+  | som, Need.lax g r h t, x => by simp only [medeLoopS, medeLoop]; exact NoSofpAt.lift _
+  | Noun.atom n, Need.pair p q, x => by simp only [medeLoopS, medeLoop]; exact crashNeed_noSofp _ hD _ _ _
   | Noun.cell a b, Need.pair p q, x => by
     simp only [medeLoopS, medeLoop]
-    exact Twin.bind (twin_medeLoop o hD a p _) (fun _ => twin_medeLoop o hD b q _)
-  | Noun.atom n, Need.both r h t, x => by simp only [medeLoopS, medeLoop]; exact twin_crashNeed _ hD _ _ _
+    exact NoSofpAt.bind (medeLoop_noSofp o hD a p _) (fun _ => medeLoop_noSofp o hD b q _)
+  | Noun.atom n, Need.both r h t, x => by simp only [medeLoopS, medeLoop]; exact crashNeed_noSofp _ hD _ _ _
   | Noun.cell a b, Need.both r h t, x => by
     simp only [medeLoopS, medeLoop]
-    exact Twin.bind (Twin.lift _) (fun _ => Twin.bind (twin_medeLoop o hD a h _) (fun _ => twin_medeLoop o hD b t _))
+    exact NoSofpAt.bind (NoSofpAt.lift _) (fun _ => NoSofpAt.bind (medeLoop_noSofp o hD a h _) (fun _ => medeLoop_noSofp o hD b t _))
 
-theorem twin_walkEnts {D : Nat → Prop} {f : Nat → Sure LS → CMS TM Unit} {f0 : Nat → Sure LS → CM TM Unit}
-    (hf : ∀ o s, D o → Twin D (f o s) (f0 o s)) :
-    ∀ (es : List (LazyEnt LS)), (∀ e ∈ es, D e.o) → Twin D (walkEntsS f es) (walkEnts f0 es)
-  | [], _ => by simp only [walkEntsS, walkEnts]; exact Twin.pure ()
+theorem walkEnts_noSofp {D : Nat → Prop} {f : Nat → Sure LS → CMS TM Unit} {f0 : Nat → Sure LS → CM TM Unit}
+    (hf : ∀ o s, D o → NoSofpAt D (f o s) (f0 o s)) :
+    ∀ (es : List (LazyEnt LS)), (∀ e ∈ es, D e.o) → NoSofpAt D (walkEntsS f es) (walkEnts f0 es)
+  | [], _ => by simp only [walkEntsS, walkEnts]; exact NoSofpAt.pure ()
   | e :: rest, h => by
     simp only [walkEntsS, walkEnts]
-    exact Twin.bind (hf e.o e.sure (h e List.mem_cons_self))
-      (fun _ => twin_walkEnts hf rest (fun e' he' => h e' (List.mem_cons_of_mem _ he')))
+    exact NoSofpAt.bind (hf e.o e.sure (h e List.mem_cons_self))
+      (fun _ => walkEnts_noSofp hf rest (fun e' he' => h e' (List.mem_cons_of_mem _ he')))
 
-theorem twin_walkLazy {D : Nat → Prop} {f : Nat → Sure LS → CMS TM Unit} {f0 : Nat → Sure LS → CM TM Unit}
-    (hf : ∀ o s, D o → Twin D (f o s) (f0 o s)) (o : Nat) (l : Lazy LS) (ho : D o) (hl : ∀ e ∈ l.ents, D e.o) :
-    Twin D (walkLazyS f o l) (walkLazy f0 o l) := by
+theorem walkLazy_noSofp {D : Nat → Prop} {f : Nat → Sure LS → CMS TM Unit} {f0 : Nat → Sure LS → CM TM Unit}
+    (hf : ∀ o s, D o → NoSofpAt D (f o s) (f0 o s)) (o : Nat) (l : Lazy LS) (ho : D o) (hl : ∀ e ∈ l.ents, D e.o) :
+    NoSofpAt D (walkLazyS f o l) (walkLazy f0 o l) := by
   unfold walkLazyS walkLazy
-  exact Twin.bind (hf o l.sure ho) (fun _ => twin_walkEnts hf l.ents hl)
+  exact NoSofpAt.bind (hf o l.sure ho) (fun _ => walkEnts_noSofp hf l.ents hl)
 
 /-- The gate of `+mede` reading `sofp.gen` is the gate of `+mede` at a block that is no soft label. -/
-theorem twin_medeGate {D : Nat → Prop} (som : Noun) (o : Nat) (sur : Sure LS) (hD : D o) :
-    Twin D (medeGateS som o sur) (medeGate som o sur) := by
+theorem medeGate_noSofp {D : Nat → Prop} (som : Noun) (o : Nat) (sur : Sure LS) (hD : D o) :
+    NoSofpAt D (medeGateS som o sur) (medeGate som o sur) := by
   unfold medeGateS medeGate
-  refine Twin.sofp o hD ?_
+  refine NoSofpAt.sofp o hD ?_
   simp only [softLookA, Option.isSome_none, Bool.false_and, Bool.false_eq_true, if_false, pure_bind]
-  refine Twin.bind (Twin.lift _) (fun p => ?_)
+  refine NoSofpAt.bind (NoSofpAt.lift _) (fun p => ?_)
   obtain ⟨ned, lop⟩ := p
-  exact Twin.bind (Twin.lift _) (fun _ => Twin.unit (twin_medeLoop o hD som ned 1))
+  exact NoSofpAt.bind (NoSofpAt.lift _) (fun _ => NoSofpAt.unit (medeLoop_noSofp o hD som ned 1))
 
 /-- **`+mede` reading `sofp.gen` is `+mede`** toward a need with no entry at a soft label: it leaves `soft.gen`
 and `sofp.gen` as they were. -/
-theorem twin_medeL (th : Jmp) (som : Noun) (laz : Lazy LS) {s s' : GenSf TM} {o : Nat} (hok : StOK s)
+theorem medeL_noSofp (th : Jmp) (som : Noun) (laz : Lazy LS) {s s' : GenSf TM} {o : Nat} (hok : StOK s)
     (h : medeLS th som laz s = some (o, s')) (hl : NoSoftEnt s laz) :
     s'.soft = s.soft ∧ s'.sofp = s.sofp ∧ medeL th som laz s.g = some (o, s'.g) := by
   unfold medeLS at h
   unfold medeL
-  refine Twin.emit (DL := fun x => ∃ e ∈ laz.ents, e.o = x) (fun o1 => Twin.get (fun s2 => ?_)) hok h
+  refine NoSofpAt.emit (DL := fun x => ∃ e ∈ laz.ents, e.o = x) (fun o1 => NoSofpAt.get (fun s2 => ?_)) hok h
     (fun x ⟨e, he, hx⟩ => hx ▸ hl e he)
   by_cases hd : s2.g.drop = true
-  · simp only [hd, ↓reduceIte]; exact Twin.pure o1
+  · simp only [hd, ↓reduceIte]; exact NoSofpAt.pure o1
   · simp only [hd, ↓reduceIte]
-    exact Twin.bind (twin_walkLazy (fun o' sur ho => twin_medeGate som o' sur ho) o1 laz (Or.inl rfl)
-      (fun e he => Or.inr ⟨e, he, rfl⟩)) (fun _ => Twin.pure o1)
+    exact NoSofpAt.bind (walkLazy_noSofp (fun o' sur ho => medeGate_noSofp som o' sur ho) o1 laz (Or.inl rfl)
+      (fun e he => Or.inr ⟨e, he, rfl⟩)) (fun _ => NoSofpAt.pure o1)
 
 /-! ## 2. The loop of `+mede` -/
 
@@ -903,7 +903,7 @@ theorem mede_gate (N : Nat) (k : Noun) :
     simp [unproxy, hn]
   have hF : FrontCel g g' := ((FrontCel.ofBlocks (by rw [hg1])).trans
     (frontCel_addOps h2 (OpsCel.of_noSplit (sureRequireLook_noSplit h1)))).trans (medeLoop_front o k ned' g2 g' h3)
-  -- (ONCE), track W: the ops of the looks, then the immediates of the loop
+  -- (ONCE): the ops of the looks, then the immediates of the loop
   have hO := frontO_look h1 hnd (fun r hr => Nat.lt_of_lt_of_le (hw.lt r (hin r hr)) hw.re) h2 rfl
     (Nat.le_refl _) hre3 (medeLoop_once o k ned' g2 g' h3 hnd' (fun x hx => by
       rcases hreg' x hx with h' | h'

@@ -336,7 +336,7 @@ theorem Tg.foldlM {α β : Type} {Q : β → Prop} (f : β → α → CM Map β)
 
 /-! ## 3. The functions of the text of `+soft-emit` -/
 
-theorem finTargets_jumpOpR (b : Bell) (rin : Option Noun) (pes : Option Nat) (sub : List Nat) :
+theorem finTargets_jumpOpR (b : Bell) (rin : Option Ring) (pes : Option Nat) (sub : List Nat) :
     finTargets (jumpOpR b rin pes sub) = [] := by
   cases rin <;> cases pes <;> rfl
 

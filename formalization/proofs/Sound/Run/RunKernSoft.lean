@@ -384,7 +384,7 @@ theorem kern_gateS (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' : Gen
     obtain ⟨⟨R, w⟩, hJ'⟩ := kern_gate_soft r o v oL sur s s' p h hp hJ hw hcal
     exact ⟨⟨_, R, w⟩, hJ'⟩
   | none =>
-    obtain ⟨h1, h2, hk⟩ := twin_kernGate (D := fun x => x = oL) r o oL sur rfl s () s' h
+    obtain ⟨h1, h2, hk⟩ := kernGate_noSofp (D := fun x => x = oL) r o oL sur rfl s () s' h
       (fun x hx => by rw [hx]; exact hp)
     obtain ⟨⟨fe, K, hΦ, wk⟩, hJ'⟩ := kern_gate r o v oL sur s.g s'.g hk hJ hw
     have hΦ' : fe = whole := hΦ
@@ -619,7 +619,7 @@ theorem kernGateS_fw (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' : G
     Total.FrontW (· = r) (Total.FrC oL sur) (Total.FrD s.sofp oL sur) s s' ∧ Total.FrontSrc (· = r) s s' := by
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   rcases hp : HoonMap.get s.sofp oL with _ | p
-  · obtain ⟨h1, h2, hk⟩ := twin_kernGate (D := fun x => x = oL) r o oL sur rfl s () s' h
+  · obtain ⟨h1, h2, hk⟩ := kernGate_noSofp (D := fun x => x = oL) r o oL sur rfl s () s' h
       (fun x hx => by rw [hx]; exact hp)
     have es : s' = ⟨s'.g, s.soft, s.sofp⟩ := by
       cases s'; simp only at h1 h2; subst h1; subst h2; rfl
@@ -1218,7 +1218,7 @@ theorem FamHome.atKernGateS {r o oL : Nat} {sur : Sure LS} {s s' : GenSf TM} (h 
     FamHome s' ∧ FamFr s s' := by
   cases hp : HoonMap.get s.sofp oL with
   | none =>
-    obtain ⟨e1, e2, hg0⟩ := twin_kernGate (D := fun x => x = oL) r o oL sur rfl s () s' hg
+    obtain ⟨e1, e2, hg0⟩ := kernGate_noSofp (D := fun x => x = oL) r o oL sur rfl s () s' hg
       (fun x hx => by rw [hx]; exact hp)
     obtain ⟨hlt, hno, hsn⟩ := hB hp
     obtain ⟨st, U⟩ := kernGate_use hg0 hok.gok hrlt hrc hlt hsreg hnd
@@ -1626,7 +1626,7 @@ theorem Unused.atKernGateS {r o oL : Nat} {sur : Sure LS} {s s' : GenSf TM} (hok
     Unused s' x := by
   cases hp : HoonMap.get s.sofp oL with
   | none =>
-    obtain ⟨e1, e2, hg0⟩ := twin_kernGate (D := fun z => z = oL) r o oL sur rfl s () s' hg
+    obtain ⟨e1, e2, hg0⟩ := kernGate_noSofp (D := fun z => z = oL) r o oL sur rfl s () s' hg
       (fun z hz => by rw [hz]; exact hp)
     obtain ⟨st, U⟩ := kernGate_use hg0 hok.gok hrlt hrc (hB hp) hsreg hnd
     have fa := Unused.use hok st U hx (fun hP => hP.elim hxr hxs) h
@@ -2354,7 +2354,7 @@ theorem Quiet.atKernGateS {r o oL : Nat} {sur : Sure LS} {s s' : GenSf TM} (hok 
     (hxs : x ∉ flattenNeed sur.ned) (h : Quiet s ep x) : Quiet s' ep x := by
   cases hp : HoonMap.get s.sofp oL with
   | none =>
-    obtain ⟨e1, e2, hg0⟩ := twin_kernGate (D := fun z => z = oL) r o oL sur rfl s () s' hg
+    obtain ⟨e1, e2, hg0⟩ := kernGate_noSofp (D := fun z => z = oL) r o oL sur rfl s () s' hg
       (fun z hz => by rw [hz]; exact hp)
     obtain ⟨st, U⟩ := kernGate_use hg0 hok.gok hrlt hrc (hB hp) hsreg hnd
     have fa := Quiet.use hok st U hx (fun hP => hP.elim hxr hxs) (hne hp) hep h

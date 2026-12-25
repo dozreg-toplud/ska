@@ -15,7 +15,7 @@ call as `O` at a trace of `G` and has no answer elsewhere.
   of the set, by the law `same` of the class (the set does not tell apart two traces alike as trace registers).
 * `gate_same`: an answer of `O` at a trace of the set is the answer of the cut oracle (the clauses `args`, `subj`,
   `soft` of `OracleAtA`, which end with `traceG t`).
-* `gate_call_le`: the cut oracle answers less than `O` (what `OracleLe` of `proofs/Sound/Converse/BwdMono.lean`
+* `gate_call_le`: the cut oracle answers less than `O` (what `OracleLe` of `proofs/Sound/Backward/BwdMono.lean`
   asks, stated here without that file), so a run with it is a run with `O` (`runFrom_mono`, `execEntry_mono`).
 * `OracleAtA.gate`: the clauses of `OracleAtA` pass to the cut oracle (a check of the forms above against the
   fields).

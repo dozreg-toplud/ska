@@ -463,7 +463,7 @@ theorem five_pickS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
   exact five_pick (gul := gul) env code PreOK.envIf hE _ _ p q hp hq region hok hps z o hG h4 h5 h6
-    ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
+    ((copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **`[%5 p q]` toward `%pick`, `mono` `&`** (`runH`), from a state with no soft call open. -/
 theorem five_pickH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)

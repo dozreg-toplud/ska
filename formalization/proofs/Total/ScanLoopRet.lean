@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The poke's `+tarjan` and SCC loop return
 
-The tail of `+ska-poke` (Hoon 1938 to 1983), in the model `newSccs` / `sccLoopT` of `ScanLoop.lean`:
+The tail of `+ska-poke` (Hoon 1938 to 1983), in the model `newSccs` of `ScanLoop.lean` and `PokeF.sccLoop`:
 
 * `newGraph_nodup`, `mem_kids_new`: the graph of `new-code` has distinct keys, and the kids of a new bell are
   those of its `calls` that are new;
@@ -15,7 +15,6 @@ The tail of `+ska-poke` (Hoon 1938 to 1983), in the model `newSccs` / `sccLoopT`
   component with a kid in a later one, CALLEES FIRST;
 * **`scanTail_ret`**: on the table a poke leaves (`InvB`, (CALLS-COVER)), from flags that cover the old table, the SCC
   loop returns, and the flags it WROTE cover the new table: every bell of `code.long-ska` has its `pure` and `total`.
-  This is (T-FLAG) of the flags of the state.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -237,14 +236,15 @@ theorem flop_split {G : Gr Bell} {Lr l1 r0 : List (List Bell)} {S0 X : List Bell
   exact hf l1.length (l1.length + (k + 1)) (by omega) hi hj b (by rw [e1]; exact hb) c (by rw [e2]; exact hc)
 
 /-- **The SCC loop of the poke returns, and the flags it writes cover the code table.**  `old` is `code.long-ska`
-before the poke, `L'` the `LongB` the scan leaves; `fl` the flags before the loop. -/
+before the poke, `L'` the `LongB` that `skaPokeB` leaves; `fl` the flags before the loop, by bell. -/
 theorem scanTail_ret {lib : Lib} {old : M Bell (VarEntry M)} {L' : LongB M} (hB : InvB lib L')
-    (hcov : CallsCover L'.code) (fl : M Bell (Bool × Bool))
-    (hfl : ∀ b, Treap.has old b = true → ∃ p, Treap.get fl b = some p) :
-    ∃ sccs fl', newSccs (newCodeOf old L'.code) = some sccs ∧ sccLoopT (realOf L'.code) fl sccs = some fl' ∧
-      (∀ b, (∃ e, Treap.get L'.code b = some e) → ∃ p, Treap.get fl' b = some p) ∧
-      ∀ b, (∃ p, Treap.get fl' b = some p) →
-        (∃ p, Treap.get fl b = some p) ∨ ∃ e, Treap.get (newCodeOf old L'.code) b = some e := by
+    (hcov : CallsCover L'.code) (fl : FlagTab)
+    (hfl : ∀ b, Treap.has old b = true → ∃ p, fl b = some p) :
+    ∃ sccs fl', newSccs (newCodeOf old L'.code) = some sccs ∧
+      sccLoop (realOf L'.code) fl (sccs.map rapKeys) = some fl' ∧
+      (∀ b, (∃ e, Treap.get L'.code b = some e) → ∃ p, fl' b = some p) ∧
+      ∀ b, (∃ p, fl' b = some p) →
+        (∃ p, fl b = some p) ∨ ∃ e, Treap.get (newCodeOf old L'.code) b = some e := by
   have hnc := get_newCodeOf old L'.code
   rcases newSccs_ret (newCodeOf old L'.code) with ⟨hemp, hs⟩ | ⟨L, hspec, hs⟩
   · refine ⟨[], fl, hs, rfl, fun b hb => ?_, fun b hb => Or.inl hb⟩
@@ -257,8 +257,6 @@ theorem scanTail_ret {lib : Lib} {old : M Bell (VarEntry M)} {L' : LongB M} (hB 
       rw [List.isEmpty_iff.mp hemp] at hm
       cases hm
   · -- the loop on the lookups
-    have hloop := get_sccLoopT (realOf L'.code) (L.reverse.map fun S => (Treap.silt S : M Bell Unit)) fl
-    rw [List.map_map] at hloop
     have hmemf : ∀ (S : List Bell) (x : Bell),
         x ∈ ((rapKeys (M := M) (ν := Unit)) ∘ fun S => (Treap.silt S : M Bell Unit)) S ↔ x ∈ S :=
       fun S x => mem_rap_silt S x
@@ -290,7 +288,7 @@ theorem scanTail_ret {lib : Lib} {old : M Bell (VarEntry M)} {L' : LongB M} (hB 
         exact ⟨_, ⟨S, hS, rfl⟩, (hmemf S x).mpr hx⟩
     obtain ⟨Gf, hG, hGf⟩ := sccLoop_ret (realOf L'.code)
       (L.reverse.map ((rapKeys (M := M) (ν := Unit)) ∘ fun S => (Treap.silt S : M Bell Unit)))
-      (fun c => Treap.get fl c) (by
+      fl (by
         intro D S rest hsplit b hb
         obtain ⟨l1, l2, hLr, hD, hl2⟩ := List.map_eq_append_iff.mp hsplit
         obtain ⟨S0, r0, rfl, hS0, hr0⟩ := List.map_eq_cons_iff.mp hl2
@@ -328,26 +326,46 @@ theorem scanTail_ret {lib : Lib} {old : M Bell (VarEntry M)} {L' : LongB M} (hB 
                 rw [← hS0]
                 exact (hmemf X c).mpr hcX
               · exact absurd hkid (flop_split (tjSpec_flop hspec) hLr hbS0 hX hcX))
-    rw [hG] at hloop
-    cases hlt : sccLoopT (realOf L'.code) fl (L.reverse.map fun S => (Treap.silt S : M Bell Unit)) with
-    | none => rw [hlt] at hloop; cases hloop
-    | some fl' =>
-      rw [hlt] at hloop
-      simp only [Option.map_some, Option.some.injEq] at hloop
-      have hget : ∀ c, Treap.get fl' c = Gf c := fun c => congrFun hloop c
-      refine ⟨_, fl', hs, hlt, fun b hb => ?_, fun b hb => ?_⟩
-      · rw [hget]
-        refine (hGf b).mpr ?_
-        obtain ⟨e, he⟩ := hb
-        cases ho : Treap.has old b with
-        | true => exact Or.inl (hfl b ho)
-        | false =>
-          right
-          have hg : Treap.get (newCodeOf old L'.code) b = some e := by rw [hnc, ho]; simpa using he
-          exact (hmapflat _ b).mpr ((hvert b).mpr ⟨e, hg⟩)
-      · rw [hget] at hb
-        rcases (hGf b).mp hb with h | h
-        · exact Or.inl h
-        · exact Or.inr ((hvert b).mp ((hmapflat _ b).mp h))
+    refine ⟨_, Gf, hs, by rw [List.map_map]; exact hG, fun b hb => ?_, fun b hb => ?_⟩
+    · refine (hGf b).mpr ?_
+      obtain ⟨e, he⟩ := hb
+      cases ho : Treap.has old b with
+      | true => exact Or.inl (hfl b ho)
+      | false =>
+        right
+        have hg : Treap.get (newCodeOf old L'.code) b = some e := by rw [hnc, ho]; simpa using he
+        exact (hmapflat _ b).mpr ((hvert b).mpr ⟨e, hg⟩)
+    · rcases (hGf b).mp hb with h | h
+      · exact Or.inl h
+      · exact Or.inr ((hvert b).mp ((hmapflat _ b).mp h))
+
+/-- **The members of the SCCs of a poke are its new bells.** -/
+theorem newSccs_mem {nc : M Bell (VarEntry M)} {sccs : List (M Bell Unit)} (hs : newSccs nc = some sccs)
+    (b : Bell) : b ∈ (sccs.map rapKeys).flatten ↔ ∃ e, Treap.get nc b = some e := by
+  rcases newSccs_ret nc with ⟨hemp, hs'⟩ | ⟨L, hspec, hs'⟩
+  · rw [hs'] at hs
+    cases hs
+    constructor
+    · intro h; simp at h
+    · rintro ⟨e, he⟩
+      have hm := (Treap.mem_tap _ _ _).mpr he
+      rw [List.isEmpty_iff.mp hemp] at hm
+      cases hm
+  · rw [hs'] at hs
+    cases hs
+    have hc := hspec.2.1 b
+    simp only [List.map_map, List.mem_flatten, List.mem_map]
+    constructor
+    · rintro ⟨_, ⟨S, hS, rfl⟩, hx⟩
+      have hbS : b ∈ S := (mem_rap_silt S b).mp hx
+      have hpos : 0 < L.flatten.count b :=
+        List.count_pos_iff.mpr (List.mem_flatten.mpr ⟨S, List.mem_reverse.mp hS, hbS⟩)
+      by_cases hv : b ∈ tjVerts (newGraph nc)
+      · exact newGraph_vert hv
+      · rw [if_neg hv] at hc; omega
+    · rintro ⟨e, he⟩
+      rw [if_pos (newGraph_vert_of he)] at hc
+      obtain ⟨S, hS, hbS⟩ := List.mem_flatten.mp (List.count_pos_iff.mp (by omega : 0 < L.flatten.count b))
+      exact ⟨_, ⟨S, List.mem_reverse.mpr hS, rfl⟩, (mem_rap_silt S b).mpr hbS⟩
 
 end Formalization.SkaModel.Total

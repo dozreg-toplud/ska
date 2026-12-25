@@ -17,8 +17,8 @@ nouns of `tarjanM` of the jug's graph, a graph on NOUNS (`tjGraph (ncJugN nc)`).
 * `tjFin_sets`: the list noun `+tarjan` returns holds the set nouns of the model's components;
 * **`sccsLinkAt`**: push 8 returns the noun of the model's `newSccs`;
 * `cover_sccs`: the model's list covers `new-code` once (`TjSpec`, `newSccs_ret`);
-* **`loopLinkAt`**: `LoopLinkAt` (`AnaRest.lean`: pushes 8 and 9) at the flags the model's `sccLoopT` leaves, from
-  flags that are total on the old table and none elsewhere (`OkX.flagsOn`, `OkX.flagsIn`).
+* **`loopLinkAt`**: `LoopLinkAt` (`AnaRest.lean`: pushes 8 and 9) at the flags the model's `sccLoop` leaves, from
+  the flags of the entries of the old table.
 -/
 
 namespace Formalization
@@ -519,23 +519,25 @@ theorem cover_sccs (nc : FinMap Bell (VarEntry FinMap)) (sccs : List (FinMap Bel
         obtain ⟨S, hS, hbS⟩ := List.mem_flatten.mp hb
         exact List.mem_flatten.mpr ⟨_, List.mem_map.mpr ⟨S, List.mem_reverse.mpr hS, rfl⟩, (hk S b).mpr hbS⟩
 
-/-- **`LoopLinkAt` is a theorem** (pushes 8 and 9): from flags `fl` that are total on the old table and none
-elsewhere, where the model's `+tarjan` on `new-code` gives `sccs` and its SCC loop over them leaves `fl'`, the pill
-writes the code table of `addCode code (newCode code baked)` with the flags `fl'`. -/
-theorem loopLinkAt (code baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) (fl fl' : FinMap Bell (Bool × Bool))
+/-- **`LoopLinkAt` is a theorem** (pushes 8 and 9): from the flags of the entries of the old table, where the
+model's `+tarjan` on `new-code` gives `sccs` and its SCC loop over them leaves `G`, the pill writes the code table of
+`addCode code (newCode code baked)` with the flags `G`. -/
+theorem loopLinkAt (code baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) (G : FlagTab)
     (sccs : List (FinMap Bell Unit))
-    (hF0 : ∀ c, FinMap.get code c = none → Treap.get fl c = none)
-    (hFt : ∀ c e, FinMap.get code c = some e → ∃ p, Treap.get fl c = some p)
     (hs : newSccs (newCode code baked) = some sccs)
-    (hl : sccLoopT (realOf (addCode code (newCode code baked))) fl sccs = some fl') :
-    LoopLinkAt root r1 r2 r3 r4 jRest (codeNoun (tabFlags fun c => Treap.get fl c) code) callsN varsN seekN hotN gr r
-      (tabFlags fun c => Treap.get fl' c) code (newCode code baked) baked vr := by
+    (hl : sccLoop (realOf (addCode code (newCode code baked))) (flagsOf code) (sccs.map rapKeys) = some G) :
+    LoopLinkAt root r1 r2 r3 r4 jRest (codeNoun (tabFlags (flagsOf code)) code) callsN varsN seekN hotN gr r
+      (tabFlags G) code (newCode code baked) baked vr := by
   refine ⟨listNoun FinMap.setNoun sccs, sccsLinkAt root r1 r2 r3 r4 jRest _ callsN varsN seekN hotN gr r _ baked vr
     sccs hs, ?_⟩
-  have hG := get_sccLoopT (realOf (addCode code (newCode code baked))) sccs fl
-  rw [hl] at hG
-  exact loopRunAt root r1 r2 r3 r4 jRest _ callsN varsN seekN hotN gr r code baked vr hF0 hFt sccs
-    (fun c => Treap.get fl' c) (cover_sccs (newCode code baked) sccs hs) hG.symm
+  exact loopRunAt root r1 r2 r3 r4 jRest _ callsN varsN seekN hotN gr r code baked vr (F := flagsOf code)
+    (fun c hc => by
+      show (Treap.get code c).map _ = none
+      rw [show Treap.get code c = none from hc]; rfl)
+    (fun c e he => ⟨e.flags, by
+      show (Treap.get code c).map _ = _
+      rw [show Treap.get code c = some e from he]; rfl⟩)
+    sccs G (cover_sccs (newCode code baked) sccs hs) hl
 
 end Top
 

@@ -20,7 +20,7 @@ to `CelLocal` of the view through `unproxy` (`proofs/Sound/Optimizer/CelView.lea
 * `celLocalW_of_body`, **`celLocal_of_walk`** : `CelLocalW g ent E → CelLocal (renView g.blocks (unproxy g.cond)) ent`.
 
 The two facts of the walk are the fields `cel` of `PreOptN` and `PreOpt`: `run_cel_static`
-(`proofs/Sound/Run/RunPreOptRead2.lean`) and `run_cel_static_H` (`proofs/Sound/Run/RunMonoCel.lean`).
+(`proofs/Sound/Run/RunPreOptReadMore.lean`) and `run_cel_static_H` (`proofs/Sound/Run/RunMonoCel.lean`).
 -/
 
 set_option linter.unusedSectionVars false

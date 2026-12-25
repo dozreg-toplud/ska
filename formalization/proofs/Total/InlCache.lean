@@ -132,7 +132,7 @@ theorem rkOf_le (code : M Bell (VarEntry M)) (b : Bell) : rkOf code b ≤ (Treap
 
 /-- **The table at a constant depth past the ranks is the table at the rank.** -/
 theorem withInl_const {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
-    {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Noun)
+    {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Ring)
     {N : Nat} (hN : (Treap.tap L.code).length ≤ N) :
     withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (fun _ => N) =
       withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code) := by
@@ -413,9 +413,9 @@ theorem inlInv_scan {lib : Lib} {L L' : LongB M} {j j' : JX M R} {inl : M Bell N
   rw [h0] at hK
   -- the depth
   have hs' : SccIs L'.code sc' := sccT_is hsc'
-  have e1 := congrFun (congrArg Drv.Tab.inl (withInl_const hB' hcov' hs' (flagX j')
+  have e1 := congrFun (congrArg Drv.Tab.inl (withInl_const hB' hcov' hs' (flagX L')
     (fun b => Treap.get j'.cole b) (Nat.le_refl (Treap.tap L'.code).length))) b
-  have e2 := congrFun (congrArg Drv.Tab.inl (withInl_const hB' hcov' hs' (flagX j')
+  have e2 := congrFun (congrArg Drv.Tab.inl (withInl_const hB' hcov' hs' (flagX L')
     (fun b => Treap.get j'.cole b) (Nat.le_max_right (Treap.tap L.code).length (Treap.tap L'.code).length))) b
   have e3 := inlinedM_mono (tab0X L' j') (sccOrd (tab0X L' j') sc') ((Treap.tap L.code).length + 1)
     (max (Treap.tap L.code).length (Treap.tap L'.code).length - (Treap.tap L.code).length) b n hK

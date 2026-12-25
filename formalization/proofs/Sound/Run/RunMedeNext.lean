@@ -467,7 +467,7 @@ theorem mede_law (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz :
 theorem one_next_S (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun) : RunLawN0A ans gul Ev env snd code (Nomm.n1 k) := by
   intro laz th region sa sb nex h hp hok hG hns _
   simp only [runLCS2] at h
-  exact mede_law (gul := gul) env code k laz th _ PreOK.envIf (fun s s' o h hok hl => twin_medeL th k laz hok h hl)
+  exact mede_law (gul := gul) env code k laz th _ PreOK.envIf (fun s s' o h hok hl => medeL_noSofp th k laz hok h hl)
     sa sb nex h region hp hok hG hns
 
 /-- (RUN) for `[%1 k]` toward a goal with a need, for `runLCX` over any call law and hint setting. -/

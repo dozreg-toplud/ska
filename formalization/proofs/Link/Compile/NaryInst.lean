@@ -87,7 +87,7 @@ theorem compiledNary_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX Fin
     (hl2 : slot? 262143 outer = some layer2) (hout : slot? 7 outer = some compileSccContext)
     (hcode : slot? 14 lsF = some codeN) (hjets : slot? 2 lsF = some jetsN) (hcalls : slot? 30 lsF = some callsN)
     (HBody : Treap.get c.nary b = none →
-      ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
+      ∀ U, DemInPlanCtx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
         func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) c.sccs)

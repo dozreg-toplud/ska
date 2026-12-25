@@ -1,7 +1,7 @@
 import proofs.Sound.Interpreter.MinkExec
 
 /-!
-# A formula that ends in a tail call (track P)
+# A formula that ends in a tail call
 
 A Hoon loop `|-  ..  $(a b)` compiles to a chain of pushes (`8`) and
 compositions (`7`) that ends in `[9 2 c]`: the trap is pulled again on the

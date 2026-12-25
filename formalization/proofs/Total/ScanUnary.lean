@@ -35,7 +35,7 @@ open Formalization.SkaModel.Ana Formalization.SkaModel.Bake
 variable {M : Type → Type → Type} [Treap M]
 
 /-- **The table of the driver, read off a state of the scan**: no hot jet. -/
-def scanTab (L : LongB M) (fl : Bell → Option Bool) (cole : Bell → Option Noun) : Drv.Tab where
+def scanTab (L : LongB M) (fl : Bell → Option Bool) (cole : Bell → Option Ring) : Drv.Tab where
   code := realOf L.code
   inl := fun _ => Option.none
   flag := fl
@@ -57,7 +57,7 @@ theorem sockNorm_of_norm : ∀ {s : Sock}, NormSock s → Drv.sockNorm s = true
 /-- **`TabS` of the table of a scan**: it has no hot jet, and (CAPE-NORM) of its bells is the clause `bellNorm` of
 `InvB`. -/
 theorem scan_tabS {lib : Lib} {L : LongB M} (hI : InvB lib L) (fl : Bell → Option Bool)
-    (cole : Bell → Option Noun) (S : Bell → List Bell × List Bell) (rk : Bell → Nat) :
+    (cole : Bell → Option Ring) (S : Bell → List Bell × List Bell) (rk : Bell → Nat) :
     TabS (withInl (scanTab L fl cole) S rk) :=
   { hot := ⟨fun b nd h => by simp [withInl, scanTab] at h, fun b nd h => by simp [withInl, scanTab] at h⟩
     norm := fun b m h => sockNorm_of_norm (hI.bellNorm b m h) }

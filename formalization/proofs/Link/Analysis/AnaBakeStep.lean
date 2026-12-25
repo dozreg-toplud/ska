@@ -3,7 +3,7 @@ import proofs.Link.Hoon.TailCall
 import proofs.Sound.Analysis.KnowMeets
 
 /-!
-# `+bake-graph`: one evaluation of the worklist, and the worklist (track P)
+# `+bake-graph`: one evaluation of the worklist, and the worklist
 
 The pill's worklist `|-` of `+bake-graph` against the model's `bakeStep` and
 `bakeLoop` (`proofs/Sound/Analysis/BakeGraph.lean`), on the cut of `AnaBakeCut.lean` and

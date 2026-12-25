@@ -1,5 +1,5 @@
 import proofs.Sound.Run.RunS1Static
-import proofs.Sound.Compile.FinEnvC
+import proofs.Sound.Compile.FinEnvFields
 import proofs.Sound.Compile.FinEnvSure
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -11,7 +11,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 Its conclusion follows from `S1All` of the state behind `+run` (`S1All.walk`, `proofs/Sound/Compile/FinSoftPre.lean`),
 and `S1All` is a theorem under the statics by the closure of the walk at THE EMPTY CODE TABLE (the theorem
 `s1All_static`, `proofs/Sound/Run/RunS1Static.lean`) with (SOUND) of the flags of the real table at the empty one
-(`Drv.sndOf_sound_empty`, `proofs/Sound/Compile/FinEnvC.lean`).
+(`Drv.sndOf_sound_empty`, `proofs/Sound/Compile/FinEnvFields.lean`).
 
 What is here:
 

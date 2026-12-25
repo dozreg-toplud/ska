@@ -16,12 +16,11 @@ namespace Formalization.SkaModel.Total
 
 open Nock Formalization.SkaModel
 
-/-- **The rest of `long-ska` in the instance**: the registrations of the scan model, `call.cole.jets`, and the
-flags `pure`, `total` of the entries of `code.long-ska`. -/
+/-- **The rest of `long-ska` in the instance**: the registrations of the scan model and `call.cole.jets`.  (The
+flags `pure`, `total` of `code.long-ska` are in the entries of the code table, `VarEntry.flags`.) -/
 structure JX (M : Type → Type → Type) (R : Type) where
   reg : R
-  cole : M Bell Noun
-  flags : M Bell (Bool × Bool)
+  cole : M Bell Ring
 
 /-- **The rest of the cache in the instance**: `sure.cache` and `inl.cache` (Hoon 3135, 3136). -/
 structure CRX (M : Type → Type → Type) where

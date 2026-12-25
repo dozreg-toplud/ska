@@ -29,12 +29,12 @@ theorem coerce_soft_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (h
     minkR lib gul t x formula9 = nommG lib gul t x «s6/comp/$/coerce-soft/$».nomm := coerce_soft_formula ▸ «s6/comp/$/coerce-soft/$».runs_nomm lib gul t hx
 
 /-- **The second fact of `+coerce-soft`** (generated): on the gate with the sample `[need_pessimized nex]`, the Nock of the pill is `coerceSoftM`. -/
-theorem «s6/comp/$/coerce-soft».link (lib : Lib) {bat pay fr : Noun} (g : Gen (TreapMap Hoon.mugF)) (hctx : fits store coerce_soft_context (C bat (C (genNoun g fr) pay))) (need_pessimized : NeedOrd) (nex : Need × Nat) (hrun : g.drop = false) (hl2 : slot? 262143 pay = some Pill.layer2) (hl1 : slot? 524287 pay = some Pill.layer1) (callm : FinMap Bell Noun) (b : Bell) (hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm)) (hb : slot? 223 pay = some b.toNoun) (h_ring : ∀ u : Noun, Ana.Treap.get callm b = some u → (ringOfNoun u).toNoun = u) :
+theorem «s6/comp/$/coerce-soft».link (lib : Lib) {bat pay fr : Noun} (g : Gen (TreapMap Hoon.mugF)) (hctx : fits store coerce_soft_context (C bat (C (genNoun g fr) pay))) (need_pessimized : NeedOrd) (nex : Need × Nat) (hrun : g.drop = false) (hl2 : slot? 262143 pay = some Pill.layer2) (hl1 : slot? 524287 pay = some Pill.layer1) (callm : FinMap Bell Ring) (b : Bell) (hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm)) (hb : slot? 223 pay = some b.toNoun) :
     ∀ r, coerceSoftM b (Ana.Treap.get callm b) need_pessimized nex.1 nex.2 g = some r →
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula9 (C (C need_pessimized.toNoun (C (A Tag.next) (C (C (C (needNoun nex.1) (A 0)) (A 0)) (C (A 0) (A nex.2))))) (C bat (C (genNoun g fr) pay)))) formula9
       = some (Tone.zero (C (C (A Tag.next) (C (C (C (needNoun r.1.1) (A 0)) (A 0)) (C (A 0) (A r.1.2)))) (genNoun r.2 fr))) := by
   link_no_info (
-  intro r he gul tr; obtain ⟨ned, o⟩ := nex; have hless := slot_less hb; obtain ⟨nd, req, g1, h1, hd1, (⟨rfl, rfl⟩ | ⟨p, l, ws, kon, rub, g2, fail, g3, first, g4, rfl, h2, hd2, h3, hd3, h4, rfl⟩)⟩ := coerceSoftM_cases hrun he <;> clear he; rotate_left; rcases hr : Ana.Treap.get callm b with _ | u <;> simp only [hr, jumpOpR_none, jumpOpR_some] at h3; rotate_left; have hu := h_ring u hr; generalize ringOfNoun u = rng at h3 hu; subst hu; rotate_left; rotate_left; intros
+  intro r he gul tr; obtain ⟨ned, o⟩ := nex; have hless := slot_less hb; obtain ⟨nd, req, g1, h1, hd1, (⟨rfl, rfl⟩ | ⟨p, l, ws, kon, rub, g2, fail, g3, first, g4, rfl, h2, hd2, h3, hd3, h4, rfl⟩)⟩ := coerceSoftM_cases hrun he <;> clear he; rotate_left; rcases hr : Ana.Treap.get callm b with _ | u <;> simp only [hr, jumpOpR_none, jumpOpR_some] at h3; rotate_left; rotate_left; rotate_left; intros
   all_goals (obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; dsimp only at hrun; subst hrun)
   all_goals (try (simp only [bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right', true_and, and_true] at *))
   all_goals (try link_hyps)
@@ -47,11 +47,11 @@ theorem «s6/comp/$/coerce-soft».link (lib : Lib) {bat pay fr : Noun} (g : Gen 
   )
 
 theorem «s6/comp/$/coerce-soft».link_at_call (lib : Lib) {bat pay fr : Noun} {g : Gen (TreapMap Hoon.mugF)} {need_pessimized : NeedOrd} {nex : Need × Nat} {r : (Need × Nat) × Gen (TreapMap Hoon.mugF)} {x : Noun}
-    (hctx : fits store coerce_soft_context (C bat (C (genNoun g fr) pay))) (hrun : g.drop = false) (hl2 : slot? 262143 pay = some Pill.layer2) (hl1 : slot? 524287 pay = some Pill.layer1) (callm : FinMap Bell Noun) (b : Bell) (hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm)) (hb : slot? 223 pay = some b.toNoun) (h_ring : ∀ u : Noun, Ana.Treap.get callm b = some u → (ringOfNoun u).toNoun = u)
+    (hctx : fits store coerce_soft_context (C bat (C (genNoun g fr) pay))) (hrun : g.drop = false) (hl2 : slot? 262143 pay = some Pill.layer2) (hl1 : slot? 524287 pay = some Pill.layer1) (callm : FinMap Bell Ring) (b : Bell) (hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm)) (hb : slot? 223 pay = some b.toNoun)
     (he : coerceSoftM b (Ana.Treap.get callm b) need_pessimized nex.1 nex.2 g = some r) (hx : x = (C need_pessimized.toNoun (C (A Tag.next) (C (C (C (needNoun nex.1) (A 0)) (A 0)) (C (A 0) (A nex.2)))))) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C formula9 (C x (C bat (C (genNoun g fr) pay)))) formula9 = some (Tone.zero (C (C (A Tag.next) (C (C (C (needNoun r.1.1) (A 0)) (A 0)) (C (A 0) (A r.1.2)))) (genNoun r.2 fr))) := by
   link_no_info (
-  subst hx; exact «s6/comp/$/coerce-soft».link lib g hctx need_pessimized nex hrun hl2 hl1 callm b hcall hb h_ring r he gul tr
+  subst hx; exact «s6/comp/$/coerce-soft».link lib g hctx need_pessimized nex hrun hl2 hl1 callm b hcall hb r he gul tr
   )
 
 end Gen.CoerceSoft

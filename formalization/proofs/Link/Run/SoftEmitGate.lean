@@ -224,7 +224,7 @@ theorem seFree {blocks : TreapMap mugF Blob} {las n o : Nat} {dfn : List Nat} {b
   (softFreeT_eq blocks las _ dfn (softFree_silt dfn) n [o] _ [] SawOf.empty).trans h
 
 theorem seJump_none (b : Bell) (s : Nat) : jumpOpR b Option.none (some s) [] = Termin.jsp b s := rfl
-theorem seJump_some (b : Bell) (u : Noun) (s : Nat) : jumpOpR b (some u) (some s) [] = Termin.jsf b s (ringOfNoun u) := rfl
+theorem seJump_some (b : Bell) (u : Ring) (s : Nat) : jumpOpR b (some u) (some s) [] = Termin.jsf b s u := rfl
 
 /-! ## The paths as a tree: what the paths share is said once, so that the run is made once -/
 

@@ -1,7 +1,7 @@
 import proofs.Link.Analysis.AnaBakeBase
 
 /-!
-# The cut of `+bake-graph`, `+norm-sock`, `+uni-sock` and `+know` (track P)
+# The cut of `+bake-graph`, `+norm-sock`, `+uni-sock` and `+know`
 
 The parts between the markers were found by shape, the batteries of the inner
 cores were checked against the arm table, and the theorem of a part `X` whose name ends in

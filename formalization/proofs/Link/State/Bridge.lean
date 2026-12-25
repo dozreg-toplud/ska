@@ -17,9 +17,9 @@ Hoon's treaps), `H := Unit` (`jets-hot` is `~`: `%jets` is not issued).
   `jets = [root core batt arms pend cole=[call back]]`: `jetsNoun`.  `root`, `core`, `batt`, `arms` are the nouns
   of the model's registrations; `pend` is a frame slot (a parameter of the encoder); `call` is the model's
   `cole`; `back` is the frame slot written as the inverse jug of `call` (`Jug.backNoun`).
-  `code` is `(map bell [nomm pure total])`: the model's code table (`nomm`) with the model's flags
-  (`codeNoun`); `calls` and `seek` are the other two fields of the model's code entries, one map each; `memo`
-  and `vars` are the model's.
+  `code` is `(map bell [nomm pure total])`: the nomm and the flags of the model's code entries (`codeNoun`);
+  `calls` and `seek` are the other two fields of the model's code entries, one map each; `memo` and `vars` are
+  the model's.
 * `comp-cache` (Hoon 3131) `[nary mono sccs inl sure]`: `cacheNoun`.
 
 **`stNoun` is injective on states with `OkX`** (`stNoun_inj`): the state and the `pend` slot are read off the
@@ -57,9 +57,10 @@ open Formalization.Link.State Formalization.SkaModel.Jug
 theorem flag_inj {a b : Bool} (h : flag a = flag b) : a = b := by
   cases a <;> cases b <;> first | rfl | (simp [flag] at h)
 
-/-- The code table from its three nouns. -/
-theorem code_inj {fl fl' : FinMap Bell (Bool × Bool)} {c c' : FinMap Bell (VarEntry FinMap)}
-    (h1 : codeNoun fl c = codeNoun fl' c')
+/-- The code table from its three nouns: the nomm and the flags of an entry from `code`, its `calls` and `seek` from
+the other two maps. -/
+theorem code_inj {c c' : FinMap Bell (VarEntry FinMap)}
+    (h1 : codeNoun c = codeNoun c')
     (h2 : FinMap.toNoun (fun e => FinMap.setNoun e.calls) c = FinMap.toNoun (fun e => FinMap.setNoun e.calls) c')
     (h3 : FinMap.toNoun (fun e => e.seek.toNoun) c = FinMap.toNoun (fun e => e.seek.toNoun) c') : c = c' := by
   apply Subtype.ext; funext k
@@ -69,58 +70,27 @@ theorem code_inj {fl fl' : FinMap Bell (Bool × Bool)} {c c' : FinMap Bell (VarE
   simp only [mapK, Option.map_map] at p1
   cases e : c.1 k <;> cases e' : c'.1 k <;> simp_all
   rename_i v v'
-  obtain ⟨n, cl, sk⟩ := v
-  obtain ⟨n', cl', sk'⟩ := v'
+  obtain ⟨n, cl, sk, fl⟩ := v
+  obtain ⟨n', cl', sk', fl'⟩ := v'
   have e1 := nomm_inj p1.1
   have e2 := setNoun_inj p2
-  subst e1 e2 p3
+  have p4 := p1.2
+  simp only [flagsNoun, Noun.cell.injEq] at p4
+  have e4 : fl = fl' := Prod.ext (flag_inj p4.1) (flag_inj p4.2)
+  subst e1 e2 p3 e4
   rfl
-
-/-- The flags from the noun of the code table, where a bell has flags exactly when it has code. -/
-theorem flags_inj {c : FinMap Bell (VarEntry FinMap)} {fl fl' : FinMap Bell (Bool × Bool)}
-    (h : codeNoun fl c = codeNoun fl' c)
-    (ha : ∀ b p, fl.1 b = some p → ∃ e, c.1 b = some e) (ha' : ∀ b e, c.1 b = some e → ∃ p, fl.1 b = some p)
-    (hb : ∀ b p, fl'.1 b = some p → ∃ e, c.1 b = some e) (hb' : ∀ b e, c.1 b = some e → ∃ p, fl'.1 b = some p) :
-    fl = fl' := by
-  apply Subtype.ext; funext k
-  have p1 := toNoun_pairs h k
-  simp only [mapK, Option.map_map] at p1
-  cases e : c.1 k with
-  | none =>
-    have e1 : fl.1 k = none := by
-      cases hk : fl.1 k with
-      | none => rfl
-      | some p =>
-        obtain ⟨x, hx⟩ := ha k p hk
-        rw [e] at hx
-        cases hx
-    have e2 : fl'.1 k = none := by
-      cases hk : fl'.1 k with
-      | none => rfl
-      | some p =>
-        obtain ⟨x, hx⟩ := hb k p hk
-        rw [e] at hx
-        cases hx
-    rw [e1, e2]
-  | some v =>
-    obtain ⟨p, hp⟩ := ha' k v e
-    obtain ⟨p', hp'⟩ := hb' k v e
-    rw [e, hp, hp'] at p1
-    simp only [Option.map_some, Function.comp, flagsNoun, Option.some.injEq, Noun.cell.injEq, true_and] at p1
-    rw [hp, hp', Prod.ext (flag_inj p1.1) (flag_inj p1.2)]
 
 /-- **The noun of the state is injective on states with `OkX`**: the state and the `pend` slot are read off it. -/
 theorem stNoun_inj {a b : SX} {pa pb : Noun} (ha : OkX a) (hb : OkX b) (h : stNoun a pa = stNoun b pb) :
     a = b ∧ pa = pb := by
-  obtain ⟨⟨am, ac, av⟩, ⟨⟨ar, aco, ab, aa, an⟩, acl, afl⟩, ah, ⟨amo, ana, asc, ⟨asu, ain⟩⟩⟩ := a
-  obtain ⟨⟨bm, bc, bv⟩, ⟨⟨br, bco, bb, ba, bn⟩, bcl, bfl⟩, bh, ⟨bmo, bna, bsc, ⟨bsu, bin⟩⟩⟩ := b
+  obtain ⟨⟨am, ac, av⟩, ⟨⟨ar, aco, ab, aa, an⟩, acl⟩, ah, ⟨amo, ana, asc, ⟨asu, ain⟩⟩⟩ := a
+  obtain ⟨⟨bm, bc, bv⟩, ⟨⟨br, bco, bb, ba, bn⟩, bcl⟩, bh, ⟨bmo, bna, bsc, ⟨bsu, bin⟩⟩⟩ := b
   simp only [stNoun, longNoun, jetsNoun, cacheNoun, Noun.cell.injEq] at h
   obtain ⟨-, ⟨⟨hroot, hcore, hbatt, harms, hpend, hcole, -⟩, hm, hc1, hc2, hv, hc3⟩, -, hna, hmo, hsc, hin,
     hsu⟩ := h
   have ecode : ac = bc := code_inj hc1 hc2 hc3
   subst ecode
-  have efl : afl = bfl := flags_inj hc1 ha.flagsIn ha.flagsOn hb.flagsIn hb.flagsOn
-  have ecole : acl = bcl := toNoun_inj' (fun _ _ e => e) hcole
+  have ecole : acl = bcl := toNoun_inj' Ring.toNoun_inj hcole
   have em : am = bm := memo_inj hm
   have ev : av = bv := toNoun_inj' (fun _ _ e => setNoun_inj e) hv
   have ena : ana = bna := toNoun_inj' (fun _ _ e => straight_inj e) hna
@@ -129,7 +99,11 @@ theorem stNoun_inj {a b : SX} {pa pb : Noun} (ha : OkX a) (hb : OkX b) (h : stNo
   have ein : ain = bin := toNoun_inj' (fun _ _ e => nomm_inj e) hin
   have esu : asu = bsu := toNoun_inj' (fun _ _ e => Formalization.Link.NeedOrd.toNoun_inj_iff.1 e) hsu
   have en : an = bn := ha.new.trans hb.new.symm
-  subst efl ecole em ev ena emo esc ein esu en hroot hcore hbatt harms
+  have eroot : ar = br := toNoun_inj' (fun _ _ e => setNoun_inj e) hroot
+  have ecore : aco = bco := toNoun_inj' (fun _ _ e => setNoun_inj e) hcore
+  have ebatt : ab = bb := toNoun_inj' (fun _ _ e => setNoun_inj e) hbatt
+  have earms : aa = ba := toNoun_inj' (fun _ _ e => setNoun_inj e) harms
+  subst ecole em ev ena emo esc ein esu en eroot ecore ebatt earms
   exact ⟨rfl, hpend⟩
 
 /-! ## The bridge -/
@@ -180,12 +154,12 @@ batteries and the library of `cr`, the noun of `st'`, `pend` by `Jug.pendNext`. 
 noncomputable def encX (cr : Noun) (ov : Ovum) (p : Prod TM) (st' : SX) : Noun :=
   match cr with
   | Noun.cell b2 (Noun.cell b6 (Noun.cell _ lib)) =>
-    coreNoun b2 b6 lib st' (pendNext (pendOf cr) (coreOf cr) st'.jets.reg.core ov p)
+    coreNoun b2 b6 lib st' (pendNext (pendOf cr) (coreOf cr) st'.jets.reg.core.jugNoun ov p)
   | _ => A 0
 
 theorem encX_coreNoun (b2 b6 lib : Noun) (st : SX) (pend : Noun) (ov : Ovum) (p : Prod TM) (st' : SX) :
     encX (coreNoun b2 b6 lib st pend) ov p st' =
-      coreNoun b2 b6 lib st' (pendNext pend st.jets.reg.core st'.jets.reg.core ov p) := rfl
+      coreNoun b2 b6 lib st' (pendNext pend st.jets.reg.core.jugNoun st'.jets.reg.core.jugNoun ov p) := rfl
 
 /-- **THE STATE BRIDGE.** -/
 noncomputable def bridge : FrBridge SX OkX where
@@ -213,14 +187,26 @@ def bunt0 : Noun :=
 theorem cor_parts : cor = C corB2 (C corB6 (C bunt0 corLib)) := by
   kernel_rfl
 
+/-- The noun of an empty typed jug is `~`. -/
+theorem jugNoun_empty {κ ν : Type} [TKey κ] [TKey ν] :
+    (Compiler.FinMap.empty : FinMap κ (FinMap ν Unit)).jugNoun = A 0 :=
+  toNoun_of_none (fun _ => rfl)
+
+/-- The noun of the empty registrations is the bunt `*regs`. -/
+theorem regs_empty_toNoun : Regs.empty.toNoun = C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))) := by
+  show C (Compiler.FinMap.empty : FinMap Noun (FinMap Pax Unit)).jugNoun
+    (C (Compiler.FinMap.empty : FinMap Pax (FinMap Tem Unit)).jugNoun
+      (C (Compiler.FinMap.empty : FinMap Noun (FinMap Pax Unit)).jugNoun
+        (C (Compiler.FinMap.empty : FinMap Noun (FinMap Pax Unit)).jugNoun (A 0)))) = _
+  simp only [jugNoun_empty]
+
 /-- The noun of the empty state with an empty `pend` is the bunt. -/
 theorem stNoun_empty : stNoun (emptyN ()) (A 0) = bunt0 := by
   have e : ∀ {κ ν : Type} [TKey κ] (f : ν → Noun), FinMap.toNoun f (Treap.empty : FinMap κ ν) = A 0 :=
     fun f => toNoun_of_none (fun _ => rfl)
   have em : memoNoun (Treap.empty : Memo FinMap) = A 0 := e _
-  have ec : ∀ fl : FinMap Bell (Bool × Bool), codeNoun fl (Treap.empty : FinMap Bell (VarEntry FinMap)) = A 0 :=
-    fun _ => toNoun_of_none (fun _ => rfl)
-  simp only [stNoun, longNoun, jetsNoun, cacheNoun, emptyN, em, ec, e, backNoun_empty, bunt0]
+  have ec : codeNoun (Treap.empty : FinMap Bell (VarEntry FinMap)) = A 0 := toNoun_of_none (fun _ => rfl)
+  simp only [stNoun, longNoun, jetsNoun, cacheNoun, emptyN, Regs.empty, jugNoun_empty, em, ec, e, backNoun_empty, bunt0]
 
 /-- **`hd0`: the pill's inner core reads as the empty state of the model.** -/
 theorem bridge_hd0 : bridge.dec cor = some (emptyN ()) :=

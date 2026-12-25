@@ -162,11 +162,11 @@ def bornS (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat) : GenSf 
   bondS (newS (emitS s1 B) s1.g.bo c) s1.g.bo c region
 
 /-- The record of `+soft-new`: `[kin b rin ned sur o o o pro out aux key ~]`. -/
-def newRec (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat)
+def newRec (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (pro out : Nat)
     (aux : Option (Nat × Noun)) (key : Option Noun) : SoftCall :=
   ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, key, []⟩
 
-theorem softNew_eq (s : GenSf TM) (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd)
+theorem softNew_eq (s : GenSf TM) (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
     (pro out : Nat) (aux : Option (Nat × Noun)) (key : Option Noun) :
     softNew o kin b rin ned sur pro out aux key s = some ((), newS s o (newRec o kin b rin ned sur pro out aux key)) :=
   rfl
@@ -1130,7 +1130,7 @@ requests at the head (the sure parts of the riders), then the cut of the noun of
 A rider that lacks a part, or a cut that fetches a missing cell, is a crash with the trace of the entry.  With no
 try the run goes on at the block of the call with the store that the cut gives; with tries the callee is called
 in its subject version on `subjectOf`, its product put in `pro`, and the run goes on from `out`. -/
-theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin : Option Noun) (subNed : Need)
+theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin : Option Ring) (subNed : Need)
     (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
     (hnl : noLax subNed = true) (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (hF : ∀ q ∈ w.frames, q.o < s1.g.bo)
@@ -1433,7 +1433,7 @@ theorem cut_loc {sur : NeedOrd} {k : Sock} {subNed : Need} {x : Noun} {ct : Cut}
 
 /-- **A rider that lacks a part of its need crashes the head** of a born call. -/
 theorem born_riders_crash {s1 : GenSf TM} (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell)
-    (rin : Option Noun) (subNed : Need) (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun)
+    (rin : Option Ring) (subNed : Need) (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun)
     (region : List Nat) (hnl : noLax subNed = true) (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (hF : ∀ q ∈ w.frames, q.o < s1.g.bo)
     (hex : ∃ r ∈ rs, hasParts r.1.sure r.2.1 = false) :
@@ -1470,7 +1470,7 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     (bl : Bell) (pl : Pole) (subNed : Need) (hpl : CallOp pl bl (flattenNeed subNed) pro false)
     (hnlo : ordNoLax (needToOrd subNed) = true) (hnl : noLax subNed = true) (hnd : (flattenNeed subNed).Nodup)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
-    (rin : Option Noun) (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
+    (rin : Option Ring) (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
     (X : CallExt s1 (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
       (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region) region)
     (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)

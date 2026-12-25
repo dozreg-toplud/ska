@@ -950,7 +950,7 @@ theorem BornIn.piece (need : Bell → Option NeedOrd) : BornIn need (PieceE need
 /-- The block of a call and the record of `+soft-new` of a call (kind 0), born. -/
 theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo)
     (hpro : pro < s1.g.re) (pl : Pole) (bl : Bell) (subNed : Need) (hv : ∀ x ∈ flattenNeed subNed, x < s1.g.re)
-    (hpl : CallOp pl bl (flattenNeed subNed) pro false) (rin : Option Noun) (sur : NeedOrd)
+    (hpl : CallOp pl bl (flattenNeed subNed) pro false) (rin : Option Ring) (sur : NeedOrd)
     (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
     (houts : HoonMap.get s1.soft out = none) (hnd : (flattenNeed subNed).Nodup)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
@@ -1025,7 +1025,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (hnn : NoPNN subNed) (hnb : NoBNN subNed) {out pro : Nat} (MID : CallMid sa M s1 out pro) (hso : HoonMap.get s1.soft out = none)
     (hun : ∀ r ∈ flattenNeed subNed, Unused s1 r)
     (pl : Pole) (hpl : CallOp pl b (flattenNeed subNed) pro false)
-    (rin : Option Noun) (aux : Option (Nat × Noun)) (ckey : Option Noun)
+    (rin : Option Ring) (aux : Option (Nat × Noun)) (ckey : Option Noun)
     (hpl0 : ∀ c : SoftCall, c.b = b → c.rin = rin → c.key = ckey → pl = softCallP c (flattenNeed subNed) pro)
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 (s1.g.bo + 3)⟩ : CMS TM (NextL LS))
@@ -1399,7 +1399,7 @@ theorem soft_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hnn : NoPNN subNed) (hnb : NoBNN subNed) {out pro : Nat} (KF : KerfPostS (gul := gul) (rew sa M) s1 laz th out pro)
     (hun : ∀ r ∈ flattenNeed subNed, Unused s1 r)
     (pl : Pole) (hpl : CallOp pl b (flattenNeed subNed) pro false)
-    (rin : Option Noun) (aux : Option (Nat × Noun)) (ckey : Option Noun)
+    (rin : Option Ring) (aux : Option (Nat × Noun)) (ckey : Option Noun)
     (hpl0 : ∀ c : SoftCall, c.b = b → c.rin = rin → c.key = ckey → pl = softCallP c (flattenNeed subNed) pro)
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 (s1.g.bo + 3)⟩ : CMS TM (NextL LS))
@@ -1548,7 +1548,7 @@ theorem two_callS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
       (callOpR b (env.ring b) none none (flattenNeed subNed) pro)
       (callOpR_cases b (env.ring b) (flattenNeed subNed) pro) (env.ring b) none none
       (fun c hb hr hk => by simp only [softCallP, hk, hb, hr]) h4 h5 h6
-      ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
+      ((copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h7)
       (PreOK.envIf sa s1 (RecK.of_reqOld (sa := rew sa M) hok.softTop KF.soft_keys KF.req_old) hps)
     exact ⟨hpb, PP, R, gb⟩
 
@@ -1614,7 +1614,7 @@ theorem born_end (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM (Nex
     obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
     obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
     exact ⟨nexFol0, s4, nexFol, s5, nexSub, s6, h4, h5, h6,
-      (twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7⟩
+      (copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h7⟩
 
 set_option maxHeartbeats 3200000 in
 /-- **A soft direct call made by a call op, toward a goal without a need, `mono` `|`**, with or without a memo
@@ -1630,7 +1630,7 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     {subNed : Need} {M : Nat} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
     (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hneed : env.need b = some (needToOrd subNed))
     (hnn : NoPNN subNed) (hnb : NoBNN subNed) (plf : Nat → Pole) (hpl : ∀ pro, CallOp (plf pro) b (flattenNeed subNed) pro false)
-    (rin : Option Noun) (aux : Option (Nat × Noun)) (ckey : Option Noun)
+    (rin : Option Ring) (aux : Option (Nat × Noun)) (ckey : Option Noun)
     (hpl0 : ∀ pro (c : SoftCall), c.b = b → c.rin = rin → c.key = ckey →
       plf pro = softCallP c (flattenNeed subNed) pro) {callBlock : Nat}
     (hblk : (liftS (simpleNextL goal) >>= fun nx => kerfS nx >>= fun (out, pro) =>
@@ -1698,7 +1698,7 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (PreOK.envIf sx s1 (RecK.of_reqOld Pq.ok.softTop KF.soft_keys KF.req_old) hpx)
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
     exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP VS
-  -- the view of `+kerf` and the case from the set-back base (`kerf_then_vw` of track W; `Pk.vw` is vacuous there)
+  -- the view of `+kerf` and the case from the set-back base (`kerf_then_vw`; `Pk.vw` is vacuous there)
   refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT =>
     kerf_then_vw (gul := gul) (sa := rew sx sa.g.re) (s := sx) (s1' := rew s1 sa.g.re) KF Pq.ok hGz (VS hT)
       rfl rfl rfl rfl rfl (Nat.le_trans hM hrex) rfl rfl rfl rfl (by show sx.g.bo ≤ s1.g.bo; omega)
@@ -1851,7 +1851,7 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     (PreOK.envIf sx s1 (RecK.of_reqOld Pq.ok.softTop KF.soft_keys KF.req_old) hpx)
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
     exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP VS
-  -- the view of `+kerf` and the case from the set-back base (`kerf_then_vw` of track W; `Pk.vw` is vacuous there)
+  -- the view of `+kerf` and the case from the set-back base (`kerf_then_vw`; `Pk.vw` is vacuous there)
   refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT =>
     kerf_then_vw (gul := gul) (sa := rew sx sa.g.re) (s := sx) (s1' := rew s1 sa.g.re) KF Pq.ok hGz (VS hT)
       rfl rfl rfl rfl rfl (Nat.le_trans hM hrex) rfl rfl rfl rfl (by show sx.g.bo ≤ s1.g.bo; omega)
@@ -1932,7 +1932,7 @@ variable {s1 : GenSf TM}
 set_option maxHeartbeats 1600000 in
 /-- **`born_run_eq` for a tail call (kind 1)**: the block of the call is the jump op `fin` alone.  With tries the
 callee is called in its subject version on `subjectOf`, and its answer is the outcome of the run. -/
-theorem born_run_eq1 (hok : StOK s1) (fin : Termin) (bl : Bell) (rin : Option Noun) (subNed : Need)
+theorem born_run_eq1 (hok : StOK s1) (fin : Termin) (bl : Bell) (rin : Option Ring) (subNed : Need)
     (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
     (hnl : noLax subNed = true) (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (hF : ∀ q ∈ w.frames, q.o < s1.g.bo)
@@ -2067,7 +2067,7 @@ theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (su
     (hfin : fin = Termin.jmp bl (flattenNeed subNed) ∨ ∃ n, fin = Termin.jmf bl (flattenNeed subNed) n)
     (hnlo : ordNoLax (needToOrd subNed) = true) (hnl : noLax subNed = true) (hnd : (flattenNeed subNed).Nodup)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
-    (rin : Option Noun) (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
+    (rin : Option Ring) (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
     (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1)))
     (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) {code : Bell → Option Nomm} {env : CallEnv}
@@ -2626,7 +2626,7 @@ theorem two_camS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
       (Pole.cam b (flattenNeed subNed) pro (Noun.atom a))
       (Or.inr (Or.inr ⟨_, rfl⟩)) (env.ring b) none (some (Noun.atom a))
       (fun c hb hr hk => by simp only [softCallP, hk, hb]) h4 h5 h6
-      ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
+      ((copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h7)
       (PreOK.envIf sa s1 (RecK.of_reqOld (sa := rew sa M) hok.softTop KF.soft_keys KF.req_old) hps)
     exact ⟨hpb, PP, R, gb⟩
 

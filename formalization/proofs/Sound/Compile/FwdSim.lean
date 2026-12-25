@@ -1,4 +1,4 @@
-import proofs.Sound.Converse.BwdToneContract
+import proofs.Sound.Backward.BwdToneContract
 import proofs.Sound.Compile.FinOracleM
 import proofs.Sound.Run.RunGate
 import proofs.Sound.Interpreter.NokBare

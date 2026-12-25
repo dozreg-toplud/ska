@@ -435,7 +435,7 @@ theorem fills_cons (m : Regs) (q : Req) (l : List Req) : fills m (q :: l) = (fil
 theorem fills_append (m : Regs) (l l' : List Req) : fills m (l ++ l') = (fills m l).bind (fills · l') := by
   simp [fills, List.foldlM_append]
 
-/-! ## 5. One block of `runSoft` (Phase E)
+/-! ## 5. One block of `runSoft`
 
 `runSoft` of `RunSoft.lean` is `runFrom` with two hooks at a block.  `stepX` is one block of it, `runSoft_eq` and
 `runSoft_induct` are `runFrom_eq` and `runFrom_induct` for it, and the frame principle follows for two hooks

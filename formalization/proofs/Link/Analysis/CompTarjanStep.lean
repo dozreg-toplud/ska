@@ -2,7 +2,7 @@ import proofs.Link.Analysis.CompTarjanPop
 import proofs.Link.Hoon.RepBy
 
 /-!
-# `+tarjan`: `enter`, the visited kid, and `+rep` with a partial gate (track Q)
+# `+tarjan`: `enter`, the visited kid, and `+rep` with a partial gate
 
 * `TjMapIs VIS vis`: `VIS` is a map noun whose pairs are `[k idx]` for
   `vis k = some idx`;

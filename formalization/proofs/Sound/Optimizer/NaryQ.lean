@@ -11,10 +11,10 @@ The totality track's invariant `InvXN` says that every straight of `nary.cache` 
 (`NaryWire.lean`), which hold for ANY predicate `Q` that a compile by arguments gives (`MemberQ Q`).  This file is
 that proof at a general `Q`, beside `InvXN` (nothing under `proofs/Total` changes):
 
-* **`InvQ Q lib RG st`**: `InvXN lib RG st`, and every straight of `nary.cache` has `Q` at its bell.
+* **`InvQ Q lib st`**: `InvXN lib st`, and every straight of `nary.cache` has `Q` at its bell.
 * **`stepKeepsQ`**, **`direKeepsQ`**, **`fullKeepsQ`**, **`fastKeepsQ`**: the compile step and the three pokes keep
   `InvQ` (the text of `stepKeepsN` & co. with `Q` in the place of `OptOK`).
-* **`invQ_emptyN`**: the empty state has `InvQ Q lib RGN`.
+* **`invQ_emptyN`**: the empty state has `InvQ Q lib`.
 
 NOT here: the straights of `mono.cache` (the compile by subject), which are in `MonoQ.lean`.
 -/
@@ -34,16 +34,16 @@ open Formalization.Tarjan Formalization.Hoon
 variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
 /-- **`InvXN` with a predicate of the straights of `nary.cache`.** -/
-structure InvQ (Q : Bell → Straight TM → Prop) (lib : Lib) (RG : R → Prop) (st : CSt M TM (JX M R) H (CRX M)) :
+structure InvQ (Q : Bell → Straight TM → Prop) (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) :
     Prop where
-  n : InvXN lib RG st
+  n : InvXN lib st
   q : ∀ b s, Treap.get st.cache.nary b = some s → Q b s
 
 /-- **The compile step of a poke keeps `Q` of `nary.cache` when it returns** (the text of `Total.stepKeepsN`). -/
 theorem stepKeepsQ {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {A : Arms M TM (JX M R) H (CRX M)}
-    (hA : StepArms A) {lib : Lib} {RG : R → Prop} (hsoft : SoftRetX M R lib sccFuelX)
+    (hA : StepArms A) {lib : Lib} (hsoft : SoftRetX M R lib sccFuelX)
     (opt : Straight TM → Option (Straight TM))
-    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXN (M := M) (H := H) lib RG st)
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXN (M := M) (H := H) lib st)
     (hQc : ∀ b s, Treap.get st.cache.nary b = some s → Q b s) {b : Bell} {m : Bool}
     {p : Straight TM × CSt M TM (JX M R) H (CRX M)} (h : compileStepF A opt st b m = some p) :
     ∀ b' s, Treap.get p.2.cache.nary b' = some s → Q b' s := by
@@ -89,7 +89,7 @@ theorem stepKeepsQ {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {A : Arm
         rw [he0]
         rfl
       exact naryQ_unaryArm hQ hsoft
-        (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hJ.flags hnb hS'
+        (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hnb hS'
         hcls hJ.inl hJ.nary hJ.cok hQc hu
   | false =>
     simp only [Bool.false_eq_true, if_false] at hp0
@@ -115,17 +115,17 @@ theorem stepKeepsQ {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {A : Arm
         rw [he0]
         rfl
       exact naryQ_sccArm hQ hsoft
-        (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hJ.flags hnb hS'
+        (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hnb hS'
         hcls hJ.inl hJ.nary hJ.cok hQc hu
 
 /-- **A `%dire` poke keeps `InvQ` when it returns.** -/
 theorem direKeepsQ {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {A : Arms M TM (JX M R) H (CRX M)}
-    (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+    (hA : StepArms A) {lib : Lib}
     (hsoft : SoftRetX M R lib sccFuelX) (ho : OptInvX M R lib) (hN : MemberOpt)
     (opt : Straight TM → Option (Straight TM))
-    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvQ (M := M) (H := H) Q lib RG st) {b : Bell} {m : Bool}
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvQ (M := M) (H := H) Q lib st) {b : Bell} {m : Bool}
     {out : Prod TM} {st' : CSt M TM (JX M R) H (CRX M)}
-    (hp : pokeSF A opt st (Ovum.dire b m) = some (out, st')) : InvQ Q lib RG st' := by
+    (hp : pokeSF A opt st (Ovum.dire b m) = some (out, st')) : InvQ Q lib st' := by
   refine ⟨direKeepsN hA hsoft ho hN opt hI.n hp, ?_⟩
   simp only [pokeSF] at hp
   obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
@@ -135,17 +135,17 @@ theorem direKeepsQ {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {A : Arm
 /-- **A `%full` poke keeps `InvQ` when it returns.** -/
 theorem fullKeepsQ {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib}
     {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
-    {RG : R → Prop} (hfast : FastOK env RG) (hX : RegsOK RG X) (hsoft : SoftRetX M R lib sccFuelX)
+    (hsoft : SoftRetX M R lib sccFuelX)
     (ho : OptInvX M R lib) (hN : MemberOpt) (opt : Straight TM → Option (Straight TM))
-    {st : CSt M TM (JX M R) H (CRX M)} {s f : Noun} (hI : InvQ (M := M) (H := H) Q lib RG st)
+    {st : CSt M TM (JX M R) H (CRX M)} {s f : Noun} (hI : InvQ (M := M) (H := H) Q lib st)
     {out : Prod TM} {st' : CSt M TM (JX M R) H (CRX M)}
     (hp : pokeSF (armsXC A0 env jet fold frozen X) opt st (Ovum.full s f) = some (out, st'))
-    (hA : StepArms (armsXC A0 env jet fold frozen X)) : InvQ Q lib RG st' := by
-  refine ⟨fullKeepsN A0 hfast hX hsoft ho hN opt hI.n hp hA, ?_⟩
+    (hA : StepArms (armsXC A0 env jet fold frozen X)) : InvQ Q lib st' := by
+  refine ⟨fullKeepsN A0 hsoft ho hN opt hI.n hp hA, ?_⟩
   simp only [pokeSF] at hp
   obtain ⟨r, hk, hp⟩ := Option.bind_eq_some_iff.mp hp
-  have hI1 : InvXN lib RG ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M R) H (CRX M)) :=
-    ⟨scanKeepsD A0 hfast hX hI.n.inv hk, hI.n.nary⟩
+  have hI1 : InvXN lib ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M R) H (CRX M)) :=
+    ⟨scanKeepsD A0 hI.n.inv hk, hI.n.nary⟩
   split at hp
   · cases hp
     exact hI.q
@@ -153,12 +153,12 @@ theorem fullKeepsQ {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) (A0 : Ar
     cases hp2
     exact stepKeepsQ hQ hA hsoft opt hI1 hI.q hp1
 
-/-- **A `%fast` poke keeps `InvQ Q lib RGN` when it returns**: the cache is kept or dropped. -/
+/-- **A `%fast` poke keeps `InvQ Q lib` when it returns**: the cache is kept or dropped. -/
 theorem fastKeepsQ {Q : Bell → Straight TM → Prop} (Ar : Arms M TM (JX M Total.Regs) H (CRX M))
     (hA : Ar.fastPoke = fastPokeN) {lib : Lib}
     (opt : Straight TM → Option (Straight TM)) {st : CSt M TM (JX M Total.Regs) H (CRX M)} {reset : Bool} {p : Noun}
-    (hI : InvQ (M := M) (H := H) Q lib RGN st) {out : Prod TM} {st' : CSt M TM (JX M Total.Regs) H (CRX M)}
-    (hp : pokeSF Ar opt st (Ovum.fast reset p) = some (out, st')) : InvQ Q lib RGN st' := by
+    (hI : InvQ (M := M) (H := H) Q lib st) {out : Prod TM} {st' : CSt M TM (JX M Total.Regs) H (CRX M)}
+    (hp : pokeSF Ar opt st (Ovum.fast reset p) = some (out, st')) : InvQ Q lib st' := by
   refine ⟨fastKeepsN Ar hA opt hI.n hp, ?_⟩
   simp only [pokeSF, hA] at hp
   obtain ⟨q, hq, hp'⟩ := Option.map_eq_some_iff.mp hp
@@ -172,9 +172,9 @@ theorem fastKeepsQ {Q : Bell → Straight TM → Prop} (Ar : Arms M TM (JX M Tot
   · rw [e] at hb'
     simp [dropCache, Treap.get_empty] at hb'
 
-/-- **The empty state has `InvQ Q lib RGN`**, for every `Q`. -/
+/-- **The empty state has `InvQ Q lib`**, for every `Q`. -/
 theorem invQ_emptyN (Q : Bell → Straight TM → Prop) (lib : Lib) (hot : H) :
-    InvQ (M := M) Q lib RGN (emptyN hot) :=
+    InvQ (M := M) Q lib (emptyN hot) :=
   ⟨invXN_emptyN lib hot, fun b s h => by simp [emptyN, Treap.get_empty] at h⟩
 
 end Formalization.SkaModel.Opt

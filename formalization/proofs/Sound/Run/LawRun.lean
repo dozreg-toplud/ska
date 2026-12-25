@@ -75,7 +75,7 @@ def eqRUNA (ans : CallAns) (gul : Noun) (w : World σ) (code : Bell → Option N
   | r => r
 
 /-- `eqRUNA` at the answers of the reference itself, in the text it had before the answers were a
-parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Converse` read (`proofs/Sound/Run/RunRef.lean` gives it
+parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read (`proofs/Sound/Run/RunRef.lean` gives it
 from `eqRUNA`). -/
 def eqRUN (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm) (goal : CGoalL LS)
     (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) (gul : Noun := A 0) : Eqn :=

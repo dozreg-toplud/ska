@@ -13,7 +13,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 `+lerf` (model `lerfS`, `CollapseSpecSoft.lean`) takes one need `l` in new registers, emits the hop
 block, and at every entry runs its gate (`lerfGateS`): at an entry at a block the gate is that of the model
-without soft labels (`lerfGate`, `twin_lerfGate`); at an entry at a SOFT LABEL it puts the
+without soft labels (`lerfGate`, `lerfGate_noSofp`); at an entry at a SOFT LABEL it puts the
 ops of `+meet-moves` in front of the block of the bond of the label's call and retires the label.
 
 1. `FrontW.ofFronts`, `FrontW.wideC`: a step that puts fronts and files no record; more requests named, when
@@ -330,7 +330,7 @@ theorem lerfWalkS_steps {N : Nat} {l : Need} {t : Nat}
     have step : Total.EntStep t (flattenNeed l) s s1 e := by
       cases hp : HoonMap.get s.sofp e.o with
       | none =>
-        obtain ⟨e1, e2, hg0⟩ := twin_lerfGate (D := fun x => x = e.o) l e.o e.sure rfl s () s1 hg
+        obtain ⟨e1, e2, hg0⟩ := lerfGate_noSofp (D := fun x => x = e.o) l e.o e.sure rfl s () s1 hg
           (fun o ho => by rw [ho]; exact hp)
         refine ⟨fun hnj hst => hplain e s s1 hg0 e1 e2 hp pre.head vi hnj hst, w1.step.jmp t vi.tlt,
           fun h0 => by rw [w1.soft]; exact h0, w1.step.bo_le, w1.step.re_le, fun l' _ h1 => ?_, w1.ok⟩

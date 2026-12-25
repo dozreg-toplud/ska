@@ -12,7 +12,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # `HRS` proved: the gate of `+run-shape` at the door of `member`
 
 `hrs_drv` is the text `HRS` (`proofs/Link/Compile/ShapeGate.lean`) at the instance of the poke, from the hypotheses of
-`bodyLink_drv` alone (`InvB`, `FlagsOK`): the walk `walk_all` (`RunShape.lean`) at the pill's core (`Door.lean`).
+`bodyLink_drv` alone (`InvB`): the walk `walk_all` (`RunShape.lean`) at the pill's core (`Door.lean`).
 
 * `door_ok`: what the bells of the arm and of its callees know of the door holds at the pill's core (`prove_fits`), and
   the parts of the payload stand at their axes.
@@ -37,59 +37,58 @@ open Formalization.Tarjan Formalization.Hoon
 
 /-! ## The code table -/
 
-theorem codeTab_nomm (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (VarEntry FinMap)) :
-    (codeTabOf fl code).nomm = realOf code := by
+theorem codeTab_nomm (code : FinMap Bell (VarEntry FinMap)) : (codeTabOf code).nomm = realOf code := by
   funext b
-  show ((code.1 b).map fun e => (e.nomm, (fl.1 b).getD (false, false))).map Prod.fst = (code.1 b).map (·.nomm)
+  show ((code.1 b).map fun e => (e.nomm, e.flags)).map Prod.fst = (code.1 b).map (·.nomm)
   rw [Option.map_map]; rfl
 
-theorem codeTab_flags {fl : FinMap Bell (Bool × Bool)} {code : FinMap Bell (VarEntry FinMap)} (hf : FlagsOK code fl)
-    {b : Bell} {m : Nomm} (hm : realOf code b = some m) : ∃ p, (codeTabOf fl code).flags b = some p ∧
-      Treap.get fl b = some p := by
+/-- A bell with code has the flags of its entry in the table that the trap of `+run` reads. -/
+theorem codeTab_flags {code : FinMap Bell (VarEntry FinMap)}
+    {b : Bell} {m : Nomm} (hm : realOf code b = some m) : ∃ p, (codeTabOf code).flags b = some p ∧
+      flagsOf code b = some p := by
   obtain ⟨e, he, -⟩ := Option.map_eq_some_iff.mp hm
-  obtain ⟨p, hp⟩ := hf b e he
-  refine ⟨p, ?_, hp⟩
   have he' : code.1 b = some e := he
-  have hp' : fl.1 b = some p := hp
-  show ((code.1 b).map fun e => (e.nomm, (fl.1 b).getD (false, false))).map (·.2) = some p
-  rw [he', hp']; rfl
+  refine ⟨e.flags, ?_, ?_⟩
+  · show ((code.1 b).map fun e => (e.nomm, e.flags)).map (·.2) = some e.flags
+    rw [he']; rfl
+  · show (code.1 b).map (·.flags) = some e.flags
+    rw [he']; rfl
 
 /-- **Where the driver's `+mean-konst` returns, the pill's does**, with the same product. -/
-theorem konst_ret {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (hB : InvB lib L)
-    (hfl : FlagsOK L.code j.flags) {T : Drv.Tab} (hc : T.code = realOf L.code) (hg : T.flag = flagX j)
+theorem konst_ret {lib : Lib} {L : LongB FinMap} (hB : InvB lib L) {T : Drv.Tab} (hc : T.code = realOf L.code) (hg : T.flag = flagX L)
     (b : Bell) (k : Bool) (h : Drv.konS T b = some k) :
-    ∃ v, meanKonstC (codeTabOf j.flags L.code) b = some v ∧ v.isSome = k := by
+    ∃ v, meanKonstC (codeTabOf L.code) b = some v ∧ v.isSome = k := by
   obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
-  have hv' : PokeF.meanKonstF (realOf L.code) (flagX j) b = some v := by rw [← hc, ← hg]; exact hv
+  have hv' : PokeF.meanKonstF (realOf L.code) (flagX L) b = some v := by rw [← hc, ← hg]; exact hv
   obtain ⟨m, hm, hm2⟩ := Option.bind_eq_some_iff.mp hv'
   have hcl : ∀ c ∈ callB m, ∃ m', realOf L.code c = some m' := fun c hi =>
     scan_closed hB b m hm c hi
-  obtain ⟨r, hr⟩ := efGo_retI (codeTabOf j.flags L.code).flags m b.less (scan_wf hB b m hm)
+  obtain ⟨r, hr⟩ := efGo_retI (codeTabOf L.code).flags m b.less (scan_wf hB b m hm)
       (scan_a10 hB b m hm) fun c hi => by
     obtain ⟨m', hm'⟩ := hcl c (infoB_sub_callB m c hi)
-    obtain ⟨p, hp, -⟩ := codeTab_flags hfl hm'
+    obtain ⟨p, hp, -⟩ := codeTab_flags hm'
     exact ⟨p, hp⟩
-  have hC : meanKonstC (codeTabOf j.flags L.code) b = some (if r.2.1 then known r.1 else Option.none) := by
+  have hC : meanKonstC (codeTabOf L.code) b = some (if r.2.1 then known r.1 else Option.none) := by
     unfold meanKonstC efFin
     rw [codeTab_nomm, hm]
     simp only [Option.bind_some, hr, Option.map_some]
   refine ⟨_, hC, ?_⟩
   have h2 := meanKonstC_meanKonstF _ _ _ hC
-  have h3 : PokeF.meanKonstF (codeTabOf j.flags L.code).nomm (codeTabOf j.flags L.code).pure b =
-      PokeF.meanKonstF (realOf L.code) (flagX j) b := by
+  have h3 : PokeF.meanKonstF (codeTabOf L.code).nomm (codeTabOf L.code).pure b =
+      PokeF.meanKonstF (realOf L.code) (flagX L) b := by
     unfold PokeF.meanKonstF
     rw [codeTab_nomm, hm]
     simp only [Option.bind_some]
     congr 1
     refine efGo_congrB _ _ m b.less fun c hi => ?_
     obtain ⟨m', hm'⟩ := hcl c hi
-    obtain ⟨p, hp, hp2⟩ := codeTab_flags hfl hm'
-    show ((codeTabOf j.flags L.code).pure c).map _ = (flagX j c).map _
-    have e1 : (codeTabOf j.flags L.code).pure c = some p.1 := by
-      have : (codeTabOf j.flags L.code).pure c = ((codeTabOf j.flags L.code).flags c).map (·.1) := by
+    obtain ⟨p, hp, hp2⟩ := codeTab_flags hm'
+    show ((codeTabOf L.code).pure c).map _ = (flagX L c).map _
+    have e1 : (codeTabOf L.code).pure c = some p.1 := by
+      have : (codeTabOf L.code).pure c = ((codeTabOf L.code).flags c).map (·.1) := by
         simp only [CodeTab.pure, CodeTab.flags, Option.map_map]; rfl
       rw [this, hp]; rfl
-    have e2 : flagX j c = some p.1 := by unfold flagX; rw [hp2]; rfl
+    have e2 : flagX L c = some p.1 := by unfold flagX; rw [hp2]; rfl
     rw [e1, e2]
   rw [h3, hv'] at h2
   exact congrArg Option.isSome (Option.some.inj h2).symm
@@ -101,37 +100,36 @@ theorem rsGenN_sh (s : RSt LS) (cN : Noun) :
 
 attribute [local irreducible] memBat memPayT compileSccContext ana rsFol Gen.RunShape.formula68 Gen.RunShape.formula66 Gen.CalleeNeed.formula1
 
-theorem hrs_of {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (pend : Noun) (hB : InvB lib L)
-    (hfl : FlagsOK L.code j.flags) {T : Drv.Tab} (hcode : T.code = realOf L.code) (hflag : T.flag = flagX j)
+theorem hrs_of {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (pend : Noun) (hB : InvB lib L) {T : Drv.Tab} (hcode : T.code = realOf L.code) (hflag : T.flag = flagX L)
     (hhot : ∀ b, T.hot b = Option.none) (S : Bell → List Bell × List Bell) (x : Bell) (scN callsN mlN topN bN : Noun)
     (ml top run : Drv.Tbl NeedOrd) (V : Drv.Cache) :
-    HRS T S x scN (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN topN bN
+    HRS T S x scN (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN topN bN
       ml top run V := by
   intro P hW hleaf htie nm _ _ _ _ hsnd c hP rs h
   have hjet : ∀ b, (T.hot b).isSome = false := fun b => by rw [hhot]; rfl
-  have hpure : ∀ b ∈ infoB nm, T.flag b = (codeTabOf j.flags L.code).pure b := by
+  have hpure : ∀ b ∈ infoB nm, T.flag b = (codeTabOf L.code).pure b := by
     intro b hb
     obtain ⟨m, hm, -⟩ := hsnd.2 b hb
     rw [hcode] at hm
-    obtain ⟨p, hp, hp2⟩ := codeTab_flags hfl hm
-    have e1 : (codeTabOf j.flags L.code).pure b = ((codeTabOf j.flags L.code).flags b).map (·.1) := by
+    obtain ⟨p, hp, hp2⟩ := codeTab_flags hm
+    have e1 : (codeTabOf L.code).pure b = ((codeTabOf L.code).flags b).map (·.1) := by
       simp only [CodeTab.pure, CodeTab.flags, Option.map_map]; rfl
     rw [e1, hp, hflag]; unfold flagX; rw [hp2]
   let nd : Drv.Cache → Bell → Option NeedOrd := fun e => (Drv.senvOf T (S x).1 ml top (over run e)).need
   let su : Drv.Cache → Bell → NeedOrd := fun e => (Drv.senvOf T (S x).1 ml top (over run e)).sure
-  have henv : ∀ e, { Drv.senvOf T (S x).1 ml top (over run e) with pure := (codeTabOf j.flags L.code).pure } =
-      envS (codeTabOf j.flags L.code) (Drv.konS T) (nd e) (su e) := by
+  have henv : ∀ e, { Drv.senvOf T (S x).1 ml top (over run e) with pure := (codeTabOf L.code).pure } =
+      envS (codeTabOf L.code) (Drv.konS T) (nd e) (su e) := by
     intro e
     have hj : (fun b => (T.hot b).isSome) = fun _ => false := funext hjet
     show ShapeEnv.mk _ _ (fun b => (T.hot b).isSome) _ T.code _ = ShapeEnv.mk _ _ _ _ _ _
     rw [hj, hcode, codeTab_nomm]; rfl
   have key : ∀ e, runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run e)) nm GoalS.done =
-      runShape (envS (codeTabOf j.flags L.code) (Drv.konS T) (nd e) (su e)) nm GoalS.done := by
+      runShape (envS (codeTabOf L.code) (Drv.konS T) (nd e) (su e)) nm GoalS.done := by
     intro e
     rw [← henv e]
     exact (runShape_pure _ _ nm hpure GoalS.done).symm
   have W : ShapeLaws (CacheLe (S x).1) P (viewX cacheOf S x)
-      (fun e => envS (codeTabOf j.flags L.code) (Drv.konS T) (nd e) (su e)) V :=
+      (fun e => envS (codeTabOf L.code) (Drv.konS T) (nd e) (su e)) V :=
     { le := fun e e' hl =>
         { need := (hW.le e e' hl).need
           sure := fun b n h1 _ => (hW.le e e' hl).sure b n h1 (hjet b)
@@ -142,7 +140,7 @@ theorem hrs_of {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (pend :
   have G : GrowLaws (CacheLe (S x).1) (RX (κ := CacheX) cacheOf T S x) (viewX cacheOf S x) (BX cacheOf S x) :=
     growLaws_cache (viewX (κ := CacheX) cacheOf S x) T S (S x).1 (asksOf T (S x))
   have D := door_ok L j pend scN callsN mlN topN bN
-  have hk := konst_ret hB hfl hcode hflag
+  have hk := konst_ret hB hcode hflag
   have hw := walk_all D G W (lib := rpLib)
     (fun b s c ned hP hn => by
       have h1 := hleaf b s c ned hP hn
@@ -151,20 +149,20 @@ theorem hrs_of {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (pend :
     (fun c b ned hP h1 h2 => htie c b ned hP h1 h2 (hjet b))
     hk nm GoalS.done rsSt0 c rs hP (by rw [← key V]; exact h)
   have hf : (fun C => runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run C)) nm GoalS.done) =
-      fun e => runShape (envS (codeTabOf j.flags L.code) (Drv.konS T) (nd e) (su e)) nm GoalS.done :=
+      fun e => runShape (envS (codeTabOf L.code) (Drv.konS T) (nd e) (su e)) nm GoalS.done :=
     funext key
   rw [hf]
   simp only [rsFol_eq, rsGenN_sh]
   exact hw
 
-/-- **`HRS` at the instance of the poke**, under `InvB` and `FlagsOK` (two of the hypotheses of `bodyLink_drv`). -/
+/-- **`HRS` at the instance of the poke**, under `InvB` (one of the hypotheses of `bodyLink_drv`). -/
 theorem hrs_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {pend : Noun}
     {sccs0 : FinMap Bell (FinMap Bell Unit)} {scc : FinMap Bell Unit} {inl : FinMap Bell Nomm}
-    (hB : InvB lib L) (hfl : FlagsOK L.code j.flags) (x : Bell) (sc : FinMap Bell Unit) (b : Bell)
+    (hB : InvB lib L) (x : Bell) (sc : FinMap Bell Unit) (b : Bell)
     (mN : FinMap Bell (Straight TM)) (topF : FinMap Bell NeedOrd) (ml top run : Drv.Tbl NeedOrd) (V : Drv.Cache) :
     HRS (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) x (FinMap.setNoun sc)
-      (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN)
+      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN)
       (FinMap.toNoun NeedOrd.toNoun topF) b.toNoun ml top run V :=
-  hrs_of pend hB hfl rfl rfl (fun _ => rfl) _ x _ _ _ _ _ ml top run V
+  hrs_of pend hB rfl rfl (fun _ => rfl) _ x _ _ _ _ _ ml top run V
 
 end Formalization.Link.Shape

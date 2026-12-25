@@ -389,7 +389,7 @@ theorem dyn_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨prol, s5, h5, hr⟩ := bind_some hr
   obtain ⟨nt, s6, h6, h7⟩ := bind_some hr
   exact dyn_core (gul := gul) env snd code PreOK.envIf hE hen rh rq tag h q body hdy hh hq hps hok hG hg hS h1 h2 h2q h3 h5 h6
-    ((twin_copyLS (D := fun _ => False) nt nb.laz).toLift h7)
+    ((copyLS_noSofp (D := fun _ => False) nt nb.laz).toLift h7)
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem dyn_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

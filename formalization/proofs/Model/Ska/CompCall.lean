@@ -55,7 +55,7 @@ structure CallEnv where
   /-- `pure` of the callee's code entry. -/
   pure : Bell → Bool
   /-- The ring of the callee in `call.cole`, when it is a jet. -/
-  ring : Bell → Option Noun
+  ring : Bell → Option Ring
   /-- `+hinted` reads the code table through this. -/
   cod : Bell → Option Bool
   /-- `sof` of the case `%2` of `+run` (`=/  sof=?`), on `a.u.info.nomm` (the sock of the callee's subject at

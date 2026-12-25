@@ -46,9 +46,9 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
 /-- **The straight of the compile step has the input invariant of `+optimize`**: behind `+scc-of`, what
 `+compiled-mono` (at `m = &`) or `+compiled-nary` (at `m = |`) returns. -/
-theorem stepOptOK {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+theorem stepOptOK {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib}
     (hsoft : SoftRetX M R lib sccFuelX) (ho : OptInvX M R lib) (hN : MemberOpt)
-    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXN (M := M) (H := H) lib RG st) {b : Bell}
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXN (M := M) (H := H) lib st) {b : Bell}
     {q : M Bell Unit × M Bell (M Bell Unit)}
     (hq : sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q) (m : Bool)
     {p0 : Straight TM × PokeM.Cache M TM (CRX M)}
@@ -96,7 +96,7 @@ theorem stepOptOK {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Li
       obtain ⟨w, hw, e⟩ := Option.map_eq_some_iff.mp hu
       have hok : OptOK w.1 :=
         ho st.long st.jets ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) q.1 b e0.nomm hB hJ.cover
-          hJ.callsIn hJ.flags hnb hS' hcls hJ.inl hJ.nary hJ.cok w hw
+          hJ.callsIn hnb hS' hcls hJ.inl hJ.nary hJ.cok w hw
       rw [← e]
       exact hok
   | false =>
@@ -124,7 +124,7 @@ theorem stepOptOK {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Li
         rw [he0]
         rfl
       exact naryQ_sccArm (memberQ_opt hN) hsoft
-        (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hJ.flags hnb hS'
+        (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hnb hS'
         hcls hJ.inl hJ.nary hJ.cok hI.nary hu b s0 (k2 b s0 hs0)
 
 end
@@ -142,7 +142,7 @@ theorem optArm_optimizeH {s s' : Straight TM} (h : optArm passesH s = some s') :
 open Formalization.SkaModel.Top Formalization.SkaModel.Glue Formalization.SkaModel.Frame Formalization.SkaModel.QRet in
 /-- **The straight of the compile step has `OptOK`, at the data of the pill**, under the walk's two premises. -/
 theorem optOK_stepP (hW : WalkGivesOptimizerInputMono) (hWN : WalkGivesOptimizerInput) {st : SX}
-    (hI : InvXN (M := FinMap) (H := Unit) libP RGN st) {b : Bell}
+    (hI : InvXN (M := FinMap) (H := Unit) libP st) {b : Bell}
     {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)}
     (hq : sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q) (m : Bool)
     {p0 : Straight TM × PokeM.Cache FinMap TM (CRX FinMap)}
@@ -159,7 +159,7 @@ theorem optOK_stepP (hW : WalkGivesOptimizerInputMono) (hWN : WalkGivesOptimizer
 open Formalization.SkaModel.Top Formalization.SkaModel.Glue Formalization.SkaModel.Frame Formalization.SkaModel.QRet in
 /-- **The straight of the compile step has `OptOK`, at the data of the pill, with NO premise**: the walk's two
 are theorems (`Total.walkGivesOptimizerInputMono`, `Total.walkGivesOptimizerInput`). -/
-theorem optOK_step {st : SX} (hI : InvXN (M := FinMap) (H := Unit) libP RGN st) {b : Bell}
+theorem optOK_step {st : SX} (hI : InvXN (M := FinMap) (H := Unit) libP st) {b : Bell}
     {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)}
     (hq : sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q) (m : Bool)
     {p0 : Straight TM × PokeM.Cache FinMap TM (CRX FinMap)}

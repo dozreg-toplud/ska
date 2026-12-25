@@ -2,7 +2,7 @@ import proofs.Sound.Analysis.PassIdents
 import proofs.Sound.Analysis.HeBound
 
 /-!
-# No infinite sequence of pushes that stay on the stack (track F, Gaps 16)
+# No infinite sequence of pushes that stay on the stack
 
 The author's termination argument (the comment of `+recursive-call`): "an
 infinite chain has infinitely many functions with one formula (the callable

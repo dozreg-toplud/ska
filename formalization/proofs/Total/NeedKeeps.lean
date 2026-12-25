@@ -1,4 +1,4 @@
-import proofs.Sound.Compile.FinGapC
+import proofs.Sound.Compile.FinGhostTab
 import proofs.Sound.Compile.FinSccCong
 import proofs.Total.SccParts
 
@@ -58,7 +58,7 @@ structure NeedKeeps
   full : ∀ st s f p st', QRet.InvM (gul := gul) libT st → pk st (Ovum.full s f) = some (p, st') →
     SkaModel.needOf pk st ≤ SkaModel.needOf pk st'
 
-/-- `Total.NeedKeeps` is `QRet.NeedKeeps` (`proofs/Sound/Compile/FinGapC.lean`), field by field: the two texts are one. -/
+/-- `Total.NeedKeeps` is `QRet.NeedKeeps` (`proofs/Sound/Compile/FinGhostTab.lean`), field by field: the two texts are one. -/
 theorem NeedKeeps.toFin
     {pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))}
     (h : NeedKeeps (gul := gul) pk) : QRet.NeedKeeps (gul := gul) pk :=
@@ -87,10 +87,10 @@ def SccCongA : Prop :=
 /-! `SureDom` ((SURE-DOM): a bell with a sure need in the cache has a straight in it) is defined in `SccParts.lean`;
 it is the clause `dom` of `InvXW` (`StartWhole.lean`). -/
 
-/-- **What the pokes `%dire` and `%full` keep at an old bell**: its entry of the code table, its flags, its ring. -/
+/-- **What the pokes `%dire` and `%full` keep at an old bell**: its entry of the code table (the flags are in it), its
+ring. -/
 structure GrowS (L : LongB M) (j : JX M Regs) (L' : LongB M) (j' : JX M Regs) : Prop where
   code : ∀ b e, Treap.get L.code b = some e → Treap.get L'.code b = some e
-  flags : ∀ b e, Treap.get L.code b = some e → Treap.get j'.flags b = Treap.get j.flags b
   cole : ∀ b e, Treap.get L.code b = some e → Treap.get j'.cole b = Treap.get j.cole b
 
 /-- **A run of the driver at `long-ska` and the jets state `L`, `j`**, from the cache `c0`, over the list `l`, leaving
@@ -113,8 +113,8 @@ def RunAt (L : LongB M) (j : JX M Regs) (c0 : Drv.Cache) (l : List (List Bell ×
 same SCC with the same two orders, and read alike at every list of old bells. -/
 def TabStable (M : Type → Type → Type) [Treap M] : Prop :=
   ∀ (lib : Lib) (L L' : LongB M) (j j' : JX M Regs) (sccs sccs' : M Bell (M Bell Unit)) (scc scc' : M Bell Unit),
-    InvB lib L → CallsCover L.code → CallsIn L.code → FlagsOK L.code j.flags →
-    InvB lib L' → CallsCover L'.code → CallsIn L'.code → FlagsOK L'.code j'.flags →
+    InvB lib L → CallsCover L.code → CallsIn L.code →
+    InvB lib L' → CallsCover L'.code → CallsIn L'.code →
     GrowS L j L' j' →
     SccT L.code (sccX sccFuelX L sccs scc) → SccT L'.code (sccX sccFuelX L' sccs' scc') →
     (∀ b, (Treap.get L.code b).isSome = true →

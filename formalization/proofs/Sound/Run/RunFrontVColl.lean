@@ -19,7 +19,7 @@ The counterparts of `RunCollapse.lean` for the view pass, in the text of `RunFro
 2. `collapseGate_fw`, `collapseGateS_soft_fw`, `collapseGateS_fw`: `FrontW` of the gate at one entry, at a block
    or at a soft label; `CollFwI`, `collapseGateS_stepFw`: the step of the walk; **`collapseWalkS_fw`**: `FrontW`
    and `FrontSrc` of `+walk-lazy` over `[[%this r] lok]` at `o` and the entries.
-3. For the consumers (`VwG.ofFront` of `RunVwGate.lean`, `VwG.ofFront2` of `RunVwGate2.lean` on
+3. For the consumers (`VwG.ofFront` of `RunVwGate.lean`, `VwG.ofFront2` of `RunVwGateEnts.lean` on
    `OpsV.frontSure` of `RunVwSplit.lean`): `viewE_defs_noDef`, `hsrD_noDef` (no block of the view defines a
    register that nothing of the state writes: the walk hands back `[r]` toward `[r]`, where `r` may be an OLD
    register), `FrontK.ofWkS` (`FrontK [r]` from the walk's `WkS`), `sureRequireLook_opsV` and `laxTail_opsV` (the
@@ -410,7 +410,7 @@ theorem collapseGateS_fw (N r o n : Nat) (oL : Nat) (sur : Sure LS) (s s' : GenS
     Total.FrontW (· = r) (Total.FrC oL sur) (Total.FrD s.sofp oL sur) s s' ∧ Total.FrontSrc (· = r) s s' := by
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   rcases hp : HoonMap.get s.sofp oL with _ | p
-  · obtain ⟨h1, h2, hk⟩ := twin_collapseGate (D := fun x => x = oL) r o oL sur rfl s () s' h
+  · obtain ⟨h1, h2, hk⟩ := collapseGate_noSofp (D := fun x => x = oL) r o oL sur rfl s () s' h
       (fun x hx => by rw [hx]; exact hp)
     have es : s' = ⟨s'.g, s.soft, s.sofp⟩ := by
       cases s'; simp only at h1 h2; subst h1; subst h2; rfl
@@ -470,7 +470,7 @@ theorem collapseWalkS_fw (N r o : Nat) (lok : LS) (ents : List (LazyEnt LS)) (s 
   obtain ⟨u, s1, h1, h2⟩ := bind_some h
   have hw' : WalkPre N s.g ([(⟨o, ⟨Need.this r, lok⟩, A 0, whole⟩ : Req)] ++
       ents.map fun e => ⟨e.o, e.sure, A 0, whole⟩) := hw
-  obtain ⟨e1, e2, hk⟩ := twin_collapseGate (D := fun x => x = o) r o o ⟨Need.this r, lok⟩ rfl s () s1 h1
+  obtain ⟨e1, e2, hk⟩ := collapseGate_noSofp (D := fun x => x = o) r o o ⟨Need.this r, lok⟩ rfl s () s1 h1
     (fun x hx => by rw [hx]; exact hno)
   obtain ⟨⟨K1, wk, _, _⟩, hJ1⟩ := collapse_gate_head (libS := Formalization.SkaModel.Comp.libRow) N r o 0 lok
     s.g s1.g hk hJ hw'.left

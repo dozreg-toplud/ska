@@ -150,6 +150,21 @@ theorem Bell.ofNoun?_toNoun (c : Cape) (d f g : Noun) :
 
 def Ring.toNoun (r : Ring) : Noun := C (listNoun A r.path) (A r.axe)
 
+/-- A list of atoms is determined by its noun. -/
+theorem listNoun_atom_inj : ∀ a b : List Nat, listNoun A a = listNoun A b → a = b
+  | [], [], _ => rfl
+  | [], _ :: _, h => by simp [listNoun] at h
+  | _ :: _, [], h => by simp [listNoun] at h
+  | x :: a, y :: b, h => by
+    simp only [listNoun, Noun.cell.injEq, Noun.atom.injEq] at h
+    rw [h.1, listNoun_atom_inj a b h.2]
+
+/-- A ring is determined by its noun. -/
+theorem Ring.toNoun_inj (a b : Ring) (h : a.toNoun = b.toNoun) : a = b := by
+  cases a; cases b
+  simp only [Ring.toNoun, Noun.cell.injEq, Noun.atom.injEq] at h
+  rw [listNoun_atom_inj _ _ h.1, h.2]
+
 /-! ## Needs
 
     +$  need-ordered

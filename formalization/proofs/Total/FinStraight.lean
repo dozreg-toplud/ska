@@ -403,7 +403,7 @@ theorem toStraightF_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) {ned : Need
 
 /-- `finish` at a shape that is not pessimized: `+to-straight` of the block of the `next`. -/
 theorem finPes_none_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) {ned : Need} (hn : noLax ned = true)
-    (ring : Bell → Option Noun) : (finPes ring Option.none ned o g).isSome = true := by
+    (ring : Bell → Option Ring) : (finPes ring Option.none ned o g).isSome = true := by
   unfold finPes
   exact toStraightF_ret h hn
 

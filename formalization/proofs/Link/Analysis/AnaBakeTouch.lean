@@ -2,7 +2,7 @@ import proofs.Link.Analysis.AnaBakeLink
 import proofs.Sound.Analysis.BakeHalt
 
 /-!
-# `+bake-graph`: the gate of the `roll` over the touched callees (track P)
+# `+bake-graph`: the gate of the `roll` over the touched callees
 
 The pill's gate `|=([c=bell changed=(list bell) =_st] ..)` of the worklist's
 second `roll` against the model's `touchStep` (`proofs/Sound/Analysis/BakeGraph.lean`), on the

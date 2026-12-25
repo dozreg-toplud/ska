@@ -993,7 +993,7 @@ theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 
 /-- The call op of a direct call without a memo key that passes the parts of the need: `%cal`, or `%caf` when
 the callee has a ring. -/
-theorem callOpR_cases (b : Bell) (rin : Option Noun) (subV : List Nat) (pro : Nat) :
+theorem callOpR_cases (b : Bell) (rin : Option Ring) (subV : List Nat) (pro : Nat) :
     callOpR b rin none none subV pro = Pole.cal b subV pro ∨
       (∃ n, callOpR b rin none none subV pro = Pole.caf b subV pro n) ∨
       ∃ k, callOpR b rin none none subV pro = Pole.cam b subV pro k := by
@@ -1105,7 +1105,7 @@ theorem call_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     hreg hord hnn hnb KF (fun r hr => kerf_unusedS hk (StOK_rew hok hM) (hG.rew hM) hkeys (x := r) (hreg r hr).2
       (fun hl => by have h1 := hG.regs r hl; have h2 := (hreg r hr).1; omega)
       (Unused.reSet.1 (Unused.of_ge hok (hreg r hr).1))) _ (hpl pro) h4 h5 h6
-    ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
+    ((copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 set_option maxHeartbeats 1600000 in
 /-- **The direct call that is not soft, toward a goal with a need, `mono` `|`** (the model `callLS` at no memo
@@ -1522,7 +1522,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       (fun hl => by have h1 : M ≤ r := (Pq.regs r hl).1; have h2 := (hreg r hr).2; omega)
       (simple_flat_unused hflat hok0 hG0 hsn (hreg r hr).2 (Unused.reSet.1 (Unused.of_ge hok (hreg r hr).1))))
     (PreOK.envIf sx s1 (RecK.of_reqOld Pq.ok.softTop KF.soft_keys KF.req_old) hpx) _ (hpl pro) h4 h5 h6
-    ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
+    ((copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h7)
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
     exact kerf_then_rew (gul := gul) (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP VP
   refine ⟨hpb, Post.then_rew hM Pq Pk (fun hT =>
@@ -1855,7 +1855,7 @@ theorem jump_block {s0 : GenSf TM} (hok : StOK s0) (bl : Bell) (fin : Termin) (s
 
 /-- The jump op of a direct call that passes the parts of the need: `%jmp`, or `%jmf` when the callee has a
 ring. -/
-theorem jumpOpR_cases (b : Bell) (rin : Option Noun) (subV : List Nat) :
+theorem jumpOpR_cases (b : Bell) (rin : Option Ring) (subV : List Nat) :
     jumpOpR b rin none subV = Termin.jmp b subV ∨ ∃ n, jumpOpR b rin none subV = Termin.jmf b subV n := by
   cases rin with
   | none => exact Or.inl rfl
@@ -1922,7 +1922,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (fun r hr' => (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok (hreg r hr').1) rfl rfl rfl).emit _
       (by simp [Opt.blockDefs]))
     hnn hlax hnb h4 h5 h6
-    ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
+    ((copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h7)
     (fun h => absurd (show sa.g.bo < sa.g.bo from h) (Nat.lt_irrefl _))
     (fun _ _ => (Own.of_ge hok (Nat.le_refl _)).same rfl)
     (fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl) (fun hs => ChainN.ofSame hs rfl)

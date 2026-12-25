@@ -6,11 +6,11 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The closing induction at the root: the Nock's `+compile-scc-in` ends in the cache of the model
 
-`closing` (`Closing.lean`) ends in a derivation `Dem`; (DEM-BRIDGE) (`bridge`, `BridgeB2.lean`) says that such a
+`closing` (`Closing.lean`) ends in a derivation `Dem`; (DEM-BRIDGE) (`bridge`, `DemBridgeProof.lean`) says that such a
 derivation from the start cache ends in the cache of `demandScc` on the plan of the root.  Composed:
 
 * **`closing_root`**: with the hypotheses of (DEM-BRIDGE) on the table of classes and the start cache, and the four
-  links of the Nock's side (the hypotheses of `closing`, stated at every plan cache `U` with `B1Ctx`), the Nock of
+  links of the Nock's side (the hypotheses of `closing`, stated at every plan cache `U` with `DemInPlanCtx`), the Nock of
   `+compile-scc-in` of the class of the root `b`, entered at a cache that the model reads as the start cache,
   returns with a cache that the model reads as the cache of `demandScc`;
 * **`closingX_run`**: the same at the instance (the table `tabX` and the classes `ordX` read off the state of the
@@ -39,7 +39,7 @@ of `sure.cache` under `V` and under the view of the Nock's cache, and need it to
 the entry holds none either (`px_entry`): inside the class the Nock writes the members' entries (`member`, Hoon
 3658) and reads them back (3649), so the entry cache must start without them.  The leaf (the link of
 `+callee-compiled` inside the class, the hypothesis in the middle) says that a compile on demand leaves the members'
-entries of `sure.cache` as they were (`leaf_level` proves it from the model's step, `dem_b1`).  `J` is what the
+entries of `sure.cache` as they were (`leaf_level` proves it from the model's step, `dem_in_plan`).  `J` is what the
 Nock's side needs of a cache at the entry of a class and the model does not read (at the instance: every entry
 of `inl.cache` is the table's nomm, `InlJ`): given of the entry cache `c`, and supplied by the leaf's caller for the
 cache `c1` of an ask (inside a class it follows from `J c` by `InlI.inlTab`). -/
@@ -71,7 +71,7 @@ theorem closing_root {κ : Type} {co : κ → Drv.Cache} {T : Drv.Tab} {S : Bell
     (HLeafHit : ∀ c k s, Drv.get (co c).nary k = some s → NLeaf c k s.need c)
     (HLeafMiss : ∀ k, AskReach T S b k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
-    (HBody : ∀ U, B1Ctx T S rk c0 U b → CacheLe [] c0 U → BodyLink co T S c0 U b J NScc NLeaf)
+    (HBody : ∀ U, DemInPlanCtx T S rk c0 U b → CacheLe [] c0 U → BodyLink co T S c0 U b J NScc NLeaf)
     (c : κ) (hc : co c = c0) (hJ : J c) :
     ∃ c', NScc c b c' ∧ Reads (co c') cm := by
   have hm' := hm
@@ -82,7 +82,7 @@ theorem closing_root {κ : Type} {co : κ → Drv.Cache} {T : Drv.Tab} {S : Bell
     have := compileAllD_fst T n (plan T S N b) c0 []
     rw [hq] at this
     exact this.symm
-  obtain ⟨hC, hle0⟩ := b1Ctx_plan hS hr hN hw hd hU
+  obtain ⟨hC, hle0⟩ := demInPlanCtx_plan hS hr hN hw hd hU
   have hpb : PB T S c0 U b (co c) := by
     rw [hc]
     exact ⟨hle0, hw, fun a h => h, fun a h => Or.inl (hd a h)⟩
@@ -113,7 +113,7 @@ theorem closingX_run {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M T
     (HLeafHit : ∀ c k s, Drv.get (co c).nary k = some s → NLeaf c k s.need c)
     (HLeafMiss : ∀ k, AskReach T S func k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
-    (HBody : ∀ U, B1Ctx T S (rkOf L.code) (cacheOf c) U func → CacheLe [] (cacheOf c) U →
+    (HBody : ∀ U, DemInPlanCtx T S (rkOf L.code) (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink co T S (cacheOf c) U func J NScc NLeaf)
     (cN : κ) (hc : co cN = cacheOf c) (hJ : J cN) :
     ∃ c', NScc cN func c' ∧ Reads (co c') cm := by

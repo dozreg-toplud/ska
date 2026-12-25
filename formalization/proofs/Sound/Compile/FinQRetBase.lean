@@ -5,7 +5,7 @@ and the return of the formula part at a direct call is stated for every memo key
 every key). -/
 
 /-!
-# `AnnotK` and `RGoodK`: the shared definitions of the files `FinQRet*` (track Q, README Gaps 27)
+# `AnnotK` and `RGoodK`: the shared definitions of the files `FinQRet*`
 
 `AnnotK` is `Annot` with, at a direct call whose memo key is `~`, `DetK` of
 the formula part's nomm on the call's subjects: what the

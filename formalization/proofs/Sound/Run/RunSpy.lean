@@ -644,7 +644,7 @@ theorem twelve_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
   exact twelve_after_kerf env code PreOK.envIf hE _ _ p q hp hq region hok hps KF h4 h5 h6
-    ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
+    ((copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
 theorem twelve_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)

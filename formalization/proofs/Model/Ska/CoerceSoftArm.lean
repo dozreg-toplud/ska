@@ -67,7 +67,7 @@ def coerceSoftW : NeedOrd → Need → List (Nat × Need) → CM Map (Need × Li
 
 /-- **`+coerce-soft`** of `[need-pessimized [%next [[ned ~] ~ ~] ~ o]]` in the door of
 the bell `b` whose ring in `call.cole` is `rin`: the entry need and the first block. -/
-def coerceSoftM (b : Bell) (rin : Option Noun) (np : NeedOrd) (ned : Need) (o : Nat) : CM Map (Need × Nat) := do
+def coerceSoftM (b : Bell) (rin : Option Ring) (np : NeedOrd) (ned : Need) (o : Nat) : CM Map (Need × Nat) := do
   let (nd, req) ← coerceSoftW np ned []
   let g ← get
   if req = [] ∨ g.drop = true then pure (nd, o) else do
@@ -80,7 +80,7 @@ def coerceSoftM (b : Bell) (rin : Option Noun) (np : NeedOrd) (ned : Need) (o : 
 /-- **The end of `finish` at `pessimized`** (`member` of `+compile-scc-in`): `+to-straight` of the
 block at `~`, and of the product of `+coerce-soft` at a pessimized need (with the bell: the
 subject version it falls to is its own, and `+soft-cons` reads its sock). -/
-def finPes [HoonMapKeys Map] (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) (ned : Need) (o : Nat)
+def finPes [HoonMapKeys Map] (ring : Bell → Option Ring) (pes : Option (Bell × NeedOrd)) (ned : Need) (o : Nat)
     (g : Gen Map) : Option (Straight Map) :=
   match pes with
   | Option.none => toStraightF g.cond g.blocks ned o

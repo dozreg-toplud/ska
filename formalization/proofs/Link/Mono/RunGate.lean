@@ -25,7 +25,7 @@ empty list of members.
   bells of `asksU` (direct calls of the code nomm, no hot jet, no member).
 * **`runLawsM_U`**: the laws `RunLawsM` that the text takes hold at every predicate `P` (at `mono` `&` the walk
   reads the needs only, and `pure`, `ring`, `cod`, `konst` are the table's).
-* **`HT2U`**: THE TEXT of the gate of `+run` at `mono` `&` at this door.  It is the counterpart of `HT2`
+* **`RunGateMonoText`**: THE TEXT of the gate of `+run` at `mono` `&` at this door.  It is the counterpart of `RunGateText`
   (`proofs/Link/Compile/MemRun.lean`) at this instance: the model is `liftS (runLCHR ..)` (what `runModel true`
   unfolds to, and so what `unaryDone` runs), the leaf `hcn` is the Nock of `+callee-need` at the door, and there is NO
   tie of `sure` and NO tie of `sof` (the model at `mono` `&` reads neither).  A DEFINITION: nothing proves it here.
@@ -38,7 +38,7 @@ nomm of a bell of the table the bell of every `%mean` has code (`scan_closed`), 
 (`Total.konstOf_ret`), `+sound` returns (`sndD_unary`), and no callee is `%void` (`TabOK.less`).
 
 THE LEAF IS TAKEN AT THE DIRECT CALLEES OF THE CODE NOMM ONLY (`k ∈ infoB nm`).  One could take the leaf
-at every bell `k` to which the driving cache gives a need, as `HT2` does.  That leaf cannot be proved at this door:
+at every bell `k` to which the driving cache gives a need, as `RunGateText` does.  That leaf cannot be proved at this door:
 the driving cache of the walk is the plan's cache, which holds straights of bells that the walk never asks (the bell
 of a `%mean`, bells of other classes), and a compile on demand of such a bell is no step of `DemU` (its clause (U3):
 every ask is a bell of `asksU`).  No cut of the driving cache to the asks helps, since no theorem says that the
@@ -86,7 +86,7 @@ theorem runLawsM_U (T : Drv.Tab) (scc : List Bell) (ml : Drv.Tbl NeedOrd) (P : C
 `%jets` poke), `mlN` is the noun of the map that `+compile-scc-in` returned, `ml` the needs of its straights, `V` the
 cache that drives the model's walk.  `runFol` is the formula of the gate of `+run:comp` on the pill; the sample is `[&
 nomm [%done ~] ~]`. -/
-def HT2U (T : Drv.Tab) (S : Bell → List Bell × List Bell) (func : Bell) (scN lsN mlN bN : Noun)
+def RunGateMonoText (T : Drv.Tab) (S : Bell → List Bell × List Bell) (func : Bell) (scN lsN mlN bN : Noun)
     (ml : Drv.Tbl NeedOrd) (V : Drv.Cache) : Prop :=
   ∀ (P : CacheX → Prop),
     RunLawsM (CacheLe []) P (cacheOf : CacheX → Drv.Cache) (fun C => Drv.envOf T (S func).1 ml [] C) V →

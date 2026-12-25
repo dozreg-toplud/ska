@@ -14,16 +14,14 @@ roll of `final &`: the sweeps left a shape for every member).
 * `memDoneP_compileSccContext`: `memDoneP_run` (`ManyFinNock.lean`) at the pill's core.  The two arms that `memDone_compileSccContext` does
   not read: `+msg-need-ord-kept` (358254 of `compileSccContext`, `compileSccContext_mok` of `MemSweep.lean`) and `+coerce-soft` (3070 of
   the door: `door_cs_at`, `door_cs_fast`).
-* `cs_run`: **`+coerce-soft` on the door of `member`**, by its row (`Gen.CoerceSoft`, closed).  The row has ONE
-  hypothesis about the state, `h_ring`: the ring of the bell in `call.cole` is the noun of a `ring` (`(ringOfNoun
-  u).toNoun = u`).  It stays a hypothesis here (`hring`).
+* `cs_run`: **`+coerce-soft` on the door of `member`**, by its row (`Gen.CoerceSoft`, closed).
 * `memDoneP_steps`: on the model's states, the callees with a row proved (`MemRows.lean`, `mok_run`).
 * `memDoneP_open`: from ONE equation of the model, `memberDone env snd b nm keep was (some s.need) NeedOrd.none =
   some o` (`proofs/Model/Ska/Member.lean`), the roll gate of `final` returns
   `[(put m b o.str) cache(sureSet c2 b o.sur)]`.
 
 Of the Nock there is left what `memDone_open` leaves (`hi`, `hr`, `hT3`, `hT4`, `hT5`) and `hCS`, the text of
-`+coerce-soft` at the door (proved by `cs_run` at the instance of the poke, under `hring`). -/
+`+coerce-soft` at the door (proved by `cs_run` at the instance of the poke). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -61,11 +59,9 @@ theorem cs_fits (g : Gen (TreapMap mugF)) (fr scN lsN jhN mlN bN : Noun) (hrun :
 theorem memPay_s223 (scN lsN jhN mlN bN : Noun) : slot? 223 (memPay scN lsN jhN mlN bN) = some bN := by
   simp [memPay, slot?, axisPath, axisPathFuel, slotAtPath]
 
-/-- **`+coerce-soft` on the door of `member`**, at the state whose `call.cole` is `j.cole`.  `hring`: the ring of
-the bell, where `call.cole` has one, is the noun of a `ring` (the row's `h_ring`). -/
+/-- **`+coerce-soft` on the door of `member`**, at the state whose `call.cole` is `j.cole`. -/
 theorem cs_run (g : Gen (TreapMap mugF)) (fr scN codeN callsN jhN mlN : Noun) (j : JX FinMap Total.Regs)
     (pend : Noun) (b : Bell) (np : NeedOrd) (ned : Need) (o : Nat) (hrun : g.drop = false)
-    (hring : ∀ u : Noun, Treap.get j.cole b = some u → (ringOfNoun u).toNoun = u)
     (r : (Need × Nat) × Gen (TreapMap mugF)) (h : coerceSoftM b (Treap.get j.cole b) np ned o g = some r)
     (gul : Noun) (tr : Trace) :
     minkR rpLib gul tr (C csFol (C (C np.toNoun (C (A 1954047342) (C (C (C (needNoun ned) (A 0)) (A 0))
@@ -77,7 +73,7 @@ theorem cs_run (g : Gen (TreapMap mugF)) (fr scN codeN callsN jhN mlN : Noun) (j
   unfold memDoorK
   exact Gen.CoerceSoft.«s6/comp/$/coerce-soft».link rpLib g (cs_fits g fr _ _ _ _ _ hrun) np (ned, o) hrun
     (pay_layer2 _ _ _ _ _) (pay_layer1 _ _ _ _ _) j.cole b (memPay_s6846 _ _ _ _ _ _ j pend) (memPay_s223 _ _ _ _ _)
-    hring r h gul tr
+    r h gul tr
 
 /-! ## The gate of the roll at the pill's core -/
 
@@ -200,7 +196,7 @@ theorem coerceTry_drop (fail : Nat) : ∀ (req : List (Nat × Need)) (k : Nat) {
 
 /-- **`+coerce-soft` at the mode `%run` leaves the mode `%run`** (the state at which the member step calls
 `+to-straight` after it, text T5). -/
-theorem coerceSoftM_run {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned : Need} {o : Nat}
+theorem coerceSoftM_run {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned : Need} {o : Nat}
     {g : Gen (TreapMap mugF)} {r : (Need × Nat) × Gen (TreapMap mugF)} (hd : g.drop = false)
     (h : coerceSoftM b rin np ned o g = some r) : r.2.drop = false := by
   obtain ⟨nd, req, g1, -, hd1, hc⟩ := coerceSoftM_cases hd h
@@ -222,7 +218,6 @@ theorem memDoneP_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
     (was : Option NeedOrd) (o : MemOut TM)
     (mN : FinMap Bell (Straight TM)) (s : Straight TM) (hprev : Treap.get mN b = some s)
     (ho : memberDone env snd b nm keep was (some s.need) NeedOrd.none = some o)
-    (hrg : ∀ (b : Bell) (u : Noun), env.ring b = some u → (ringOfNoun u).toNoun = u)
     (cN : Noun) (c2 : CacheX)
     (hwas : Treap.get c2.rest.sure b = was)
     (dn kd F scN lsN jhN crest0 : Noun) {nmN c1N : Noun}
@@ -237,7 +232,7 @@ theorem memDoneP_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
         minkR rpLib gul tr (C clFol (C (C (needNoun ned) (C (A o) (C (lazyNoun laz) less.toNoun)))
           (memDoorK (genSfNoun g cN (A 0)) scN lsN jhN (mapN mN) b.toNoun))) clFol =
           some (Tone.zero (genSfNoun r.2 cN (A 0))))
-    (hT4 : ∀ (g : GenSf TM) (cN : Noun), g.g.drop = false → SoftRing g →
+    (hT4 : ∀ (g : GenSf TM) (cN : Noun), g.g.drop = false →
       ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) scN lsN jhN (mapN mN) b.toNoun) sdFol =
           some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0)))))
@@ -293,7 +288,7 @@ theorem memDoneP_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
     rw [hbN] at hi hr hT3 hT4 hT5 hCS
     have hl := nock_of_minkR (hT3 r.nedFinal cape nex.th.there nex.laz ⟨g2, s1.soft, s1.sofp⟩ (Frame.cacheNoun c2)
       hg2 ((), s3) hco (A 0) [])
-    have hd := nock_of_minkR (hT4 s3 (Frame.cacheNoun c2) hd3s (softRing_done hrg hrunM (st := ⟨g2, s1.soft, s1.sofp⟩) rfl hco) g3 hdn (A 0) [])
+    have hd := nock_of_minkR (hT4 s3 (Frame.cacheNoun c2) hd3s g3 hdn (A 0) [])
     have key := memDoneP_steps b cape dat hless' keep mN s hprev cN c2 dn kd F scN lsN jhN crest0 nex s1
       r.nedFinal g2 r.bak r.sur np s3 g3 g4 str hd1 hd3 hcol hbak hsur himm hnp hi hr hl hd
       (fun e => by

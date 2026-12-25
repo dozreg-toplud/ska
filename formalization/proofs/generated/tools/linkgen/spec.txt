@@ -268,7 +268,7 @@
 # The tables in the payload of the door `[gate-battery [scc long-ska jets-hot map-local top b] outer]`.
 's6/comp/$/callee-need/$': dict(
     door=True, model='calleeNeedG', recursive=False, partial=True, imports=['proofs.Link.Support.CacheForm'],
-    binders='(callm : FinMap Bell Noun) (scc : FinMap Bell Unit) (ml : FinMap Bell (Straight Raw.RawStGenCheck.TM)) (top : FinMap Bell NeedOrd) (b_callee : Bell)',
+    binders='(callm : FinMap Bell Ring) (scc : FinMap Bell Unit) (ml : FinMap Bell (Straight Raw.RawStGenCheck.TM)) (top : FinMap Bell NeedOrd) (b_callee : Bell)',
     sample='b_callee.toNoun', call='calleeNeedG scc ml top (need e0) b_callee',
     cache=dict(state=False,
                rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
@@ -281,10 +281,10 @@
                kont=['hcc']),
     extra=['getByB_link', 'gutByB_link', 'hasInB_link', 'getByN_link', 'unitNoun_link_none', 'unitNoun_link_some', 'gutNone_noun', 'bind_hot_empty'],
     pre=['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh'],
-    alts=['((simp only [{row:s15/biff/$}]); link_rw (biff_link lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd))) (first | rfl | assumption | (intro x hx gul tr; exact getByN_link lib _ _ _ gul tr)))'],
+    alts=['((simp only [{row:s15/biff/$}]); link_rw (biff_link lib Ring.toNoun NeedOrd.toNoun (fun r => Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd) r.toNoun)) (first | rfl | assumption | (intro x hx gul tr; exact getByN_link lib _ _ _ gul tr)))'],
     assume=["(hcc : ∀ (c1 : CacheX) (nd : NeedOrd), P c1 → need e0 b_callee = some nd → ArmGrow R P E B (readM fun e => need e b_callee) g c1 (nd, g) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-compiled/$} (C b_callee.toNoun (C bat (C (genNoun g (C (Frame.cacheNoun c1) fr')) pay)))) {row:s6/comp/$/callee-compiled/$} = some (Tone.zero (C nd.toNoun (genNoun g (C (Frame.cacheNoun c') fr'))))))"],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)',
-          '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))', '(hjh : slot? 54 pay = some (A 0))',
+          '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))', '(hjh : slot? 54 pay = some (A 0))',
           '(hscc : slot? 12 pay = some (FinMap.setNoun scc))', '(hml : slot? 110 pay = some (FinMap.toNoun Straight.toNoun ml))',
           '(htop : slot? 222 pay = some (FinMap.toNoun NeedOrd.toNoun top))']),
 
@@ -357,16 +357,11 @@
                rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
                     '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)'],
                binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLaws Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
-                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
-                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Ring)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))',
                         '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
                         '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
                         '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
-                        # `hcr` (for the ring of the direct call of `%2`, `%jmf` / `%caf`:
-                        # the model writes `ringOfNoun u`, the Nock copies the noun): `ColeRing callm` of
-                        # proofs/Link/State/ColeRing.lean unfolded (that file is not under the chain).  On the trap, the gate
-                        # and by inheritance every `@nary-..`; the generic `..$@both` does not have it.  Bound name `bc`: see `bm`
-                        '(hcr : ∀ (bc : Bell) (u : Noun), Ana.Treap.get callm bc = some u → (ringOfNoun u).toNoun = u)',
                         '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
                         '(hsnd_eq : snd = sndOf cod.nomm)',
                         '(hsur : ∀ (c1 : CacheX) (b : Bell) (nd : NeedOrd), P c1 → (env (E c1)).need b = some nd → (env e0).need b = some nd → calleeSureX c1 b = (env e0).sure b)',
@@ -398,16 +393,11 @@
                rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
                     '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)'],
                binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLaws Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
-                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
-                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Ring)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))',
                         '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
                         '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
                         '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
-                        # `hcr` (for the ring of the direct call of `%2`, `%jmf` / `%caf`:
-                        # the model writes `ringOfNoun u`, the Nock copies the noun): `ColeRing callm` of
-                        # proofs/Link/State/ColeRing.lean unfolded (that file is not under the chain).  On the trap, the gate
-                        # and by inheritance every `@nary-..`; the generic `..$@both` does not have it.  Bound name `bc`: see `bm`
-                        '(hcr : ∀ (bc : Bell) (u : Noun), Ana.Treap.get callm bc = some u → (ringOfNoun u).toNoun = u)',
                         '(hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v)',
                         '(hsnd_eq : snd = sndOf cod.nomm)',
                         '(hsur : ∀ (c1 : CacheX) (b : Bell) (nd : NeedOrd), P c1 → (env (E c1)).need b = some nd → (env e0).need b = some nd → calleeSureX c1 b = (env e0).sure b)',

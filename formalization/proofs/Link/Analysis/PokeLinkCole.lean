@@ -1,7 +1,7 @@
 import proofs.Link.Hoon.TreapKey
 
 /-!
-# `+cole-put` and the coherence of `cole` (track P, README Gaps 23)
+# `+cole-put` and the coherence of `cole`
 
 The maps of `cole.jets`: `call` (bell to ring) and `back` (ring to the set of
 its bells), at the level of `FinMap` (`ColeM`), with `+cole-put`

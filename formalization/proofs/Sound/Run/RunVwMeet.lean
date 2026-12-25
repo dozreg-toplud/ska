@@ -61,7 +61,7 @@ By the induction of `meet_all` (`RunMeetLax.lean`).  A step that puts ops in fro
 call of a consumer: `front1_vw` (the first consumer `VwG.ofFront`, `RunVwGate.lean`: new proxies, no entry handed
 back) or `front2_vw` (V's `Turn.ofOps` on the second consumer: no proxy, the ops may read entries handed back at
 the block).  The steps of one case are put in a row by `VwG.then`, the entries not yet met riding (`VwG.frame`).
-The cut of `+meet-lax` is `cut_vw` (track V, `RunVwCut.lean`), read as a hypothesis until that file exists.
+The cut of `+meet-lax` is `cut_vw` (`RunVwCut.lean`), read as a hypothesis until that file exists.
 -/
 
 set_option linter.unusedSectionVars false

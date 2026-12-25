@@ -28,7 +28,7 @@ generated row `Gen.ColeUpdate.«s8/ska-cole-update».link` against `Link.coleUpd
   `j'` the bridge's noun of the new jets (`pend` as `Top.pendFull`, `call.cole` the model's `coleUpdate`,
   `back.cole` its inverse jug) and `newN = (flop new.regs)`.
 
-Its hypotheses: `RGN reg` and `NewTri reg.new` (theorems about the analysis, `tri_ana`), `JugOK pend` (premise of
+Its hypotheses: `JugOK pend` (premise of
 the top), "a bell with a ring has code" (`OkX.coleIn`), and the model's `coleUpdate` returning.
 -/
 
@@ -221,27 +221,32 @@ theorem srEnd_run (nco q bkN g0 rN a b c g1 ro co ba ar nw e e0 rt bt pd mN cN c
 
 set_option maxHeartbeats 4000000 in
 /-- **`TailLinkAt` is a theorem** (pushes 10 to 13 and the end), at `nc = newCode code baked`. -/
-theorem tailLinkAt (root : Ident) (r1 r2 r3 r4 pd codeN varsN : Noun) (cole cole' : FinMap Bell Noun)
+theorem tailLinkAt (root : Ident) (r1 r2 r3 r4 pd codeN varsN : Noun) (cole cole' : FinMap Bell Ring)
     (gr1 : Callgraph FinMap) (reg : Regs)
     (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
     (fl : Flags) (code baked : FinMap Bell (VarEntry FinMap)) (vr : Noun)
-    (hR : RGN reg) (hT : NewTri reg.new) (hp : JugOK pd)
+    (hp : JugOK pd)
     (hcole : ∀ b g, Treap.get cole b = some g → ∃ e, Treap.get code b = some e)
-    (hc : coleUpdate reg.core reg.arms (fun _ _ => false)
+    (hc : coleUpdate (XN.core reg) (XN.arms reg) (fun _ _ => false)
       ((Treap.rap (newCode code baked)).map fun p => (p.1, p.2.seek)) cole = some cole') :
-    TailLinkAt root r1 r2 r3 r4 (C pd (C (FinMap.toNoun (fun x => x) cole) (backNoun cole))) codeN
+    TailLinkAt root r1 r2 r3 r4 (C pd (C (FinMap.toNoun Ring.toNoun cole) (backNoun cole))) codeN
       (code.toNoun fun e => FinMap.setNoun e.calls) varsN (code.toNoun fun e => e.seek.toNoun) (A 0)
       (gr1, reg.toNoun) r fl code (newCode code baked) baked vr
-      (C reg.root (C reg.core (C reg.batt (C reg.arms (C (jugNoun (uniJu (jugOf pd)
-        (gasJu (Treap.empty : FinMap Noun (FinMap Noun Unit)) (newPairs reg.new))))
-        (C (FinMap.toNoun (fun x => x) cole') (backNoun cole')))))))
-      (flopN reg.new (A 0)) := by
-  obtain ⟨coreT, hcore⟩ := Link.Fast.exists_jugSock hR
-  obtain ⟨armsT, harms⟩ := Link.Fast.exists_jugN hR.arms
-  obtain ⟨rroot, rcore, rbatt, rarms, rnew⟩ := reg
-  have hcore' : coreT.toNoun FinMap.setNoun = rcore := hcore
-  have harms' : armsT.toNoun FinMap.setNoun = rarms := harms
-  subst hcore' harms'
+      (C reg.root.jugNoun (C (XN.core reg) (C reg.batt.jugNoun (C (XN.arms reg) (C (jugNoun (uniJu (jugOf pd)
+        (gasJu (Treap.empty : FinMap Noun (FinMap Noun Unit)) (newPairs (listNoun newNoun reg.new)))))
+        (C (FinMap.toNoun Ring.toNoun cole') (backNoun cole')))))))
+      (flopN (listNoun newNoun reg.new) (A 0)) := by
+  rw [← Link.Fast.coleMN_ring cole, ← Link.Fast.coleMN_ring cole']
+  obtain ⟨coreT, hcore⟩ := Link.Fast.exists_jugSock reg
+  have hpaths : PathKeys (coreT.toNoun FinMap.setNoun) := hcore ▸ Link.pathKeys_core reg
+  obtain ⟨armsT, harms⟩ := Link.Fast.exists_jugN (jugOK_toNoun reg.arms)
+  have hT : NewTri (listNoun newNoun reg.new) := newTri_new reg.new
+  show TailLinkAt root r1 r2 r3 r4 _ codeN _ varsN _ (A 0)
+    (gr1, C reg.root.jugNoun (C (XN.core reg) (C reg.batt.jugNoun (C (XN.arms reg) (listNoun newNoun reg.new)))))
+    r fl code (newCode code baked) baked vr _ _
+  have harms' : armsT.toNoun FinMap.setNoun = XN.arms reg := harms
+  rw [← hcore, ← harms'] at hc ⊢
+  generalize reg.root.jugNoun = rroot, reg.batt.jugNoun = rbatt, listNoun newNoun reg.new = rnew at hT ⊢
   have hfun : (fun (p : Noun) (a : Nat) => Treap.has (Treap.empty : FinMap Noun Unit) (C p (A a))) =
       fun _ _ => false := by
     funext p a
@@ -254,37 +259,41 @@ theorem tailLinkAt (root : Ident) (r1 r2 r3 r4 pd codeN varsN : Noun) (cole cole
     show ((addCode code (newCode code baked)).1 x.1).map (fun e : VarEntry FinMap => e.seek) = some x.2.seek
     rw [show (addCode code (newCode code baked)).1 x.1 = some x.2 from (addCode_new hg).1]
     rfl
-  have hcall := Link.coleFold_call coreT armsT (Treap.empty : FinMap Noun Unit)
-    ((Treap.rap (newCode code baked)).map fun p => (p.1, p.2.seek)) ⟨cole, invJu cole⟩ hseek
+  have hcall := Link.coleFold_call coreT armsT (Treap.empty : FinMap Noun Unit) hpaths
+    ((Treap.rap (newCode code baked)).map fun p => (p.1, p.2.seek))
+    ⟨mapV Ring.toNoun cole, invJu (mapV Ring.toNoun cole)⟩ cole rfl hseek
   rw [hfun] at hcall
   have hc' : coleUpdate (Treap.toNoun Treap.setNoun coreT) (Treap.toNoun Treap.setNoun armsT) (fun _ _ => false)
       ((Treap.rap (newCode code baked)).map fun p => (p.1, p.2.seek)) cole = some cole' := hc
-  rw [hc'] at hcall
+  rw [hc', Option.map_some] at hcall
   obtain ⟨rr, hr, hrc⟩ := Option.map_eq_some_iff.mp hcall
   have hL : ((Treap.rap (newCode code baked)).map fun p => (p.1, p.2.seek)).map Prod.fst =
       (FinMap.rap (newCode code baked)).map Prod.fst := by
     rw [List.map_map]
     rfl
   rw [hL] at hr
-  have hinv := fresh_fold _ _ rr (coh_inv cole) (Link.Fast.noEmp_invJu cole) (rap_keys_nodupF (newCode code baked))
+  have hinv := fresh_fold _ _ rr (coh_inv (mapV Ring.toNoun cole)) (Link.Fast.noEmp_invJu (mapV Ring.toNoun cole))
+    (rap_keys_nodupF (newCode code baked))
     (fun b hb => by
       obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hb
       have hg := (Treap.mem_rap (newCode code baked) x.1 x.2).mp hx
       have hn := (addCode_new hg).2
-      cases hcl : Treap.get cole x.1 with
-      | none => exact hcl
+      show (cole.1 x.1).map Ring.toNoun = none
+      cases hcl : cole.1 x.1 with
+      | none => rfl
       | some g =>
         obtain ⟨e, he⟩ := hcole _ _ hcl
         rw [hn] at he
         cases he) hr
   have hback := Link.Fast.back_eq_invJu hinv.1 hinv.2
   obtain ⟨rcall, rback⟩ := rr
-  have hrc' : rcall = cole' := hrc
+  have hrc' : rcall = mapV Ring.toNoun cole' := hrc
   have hback' : rback = invJu rcall := hback
   subst hrc' hback'
   have hupd : coleUpdR (mapV (fun e : VarEntry FinMap => e.seek) (addCode code (newCode code baked))) coreT armsT
-      (Treap.empty : FinMap Noun Unit) (keySetT (newCode code baked)) ⟨cole, invJu cole⟩ =
-      some ⟨rcall, invJu rcall⟩ := by
+      (Treap.empty : FinMap Noun Unit) (keySetT (newCode code baked))
+      ⟨mapV Ring.toNoun cole, invJu (mapV Ring.toNoun cole)⟩ =
+      some ⟨mapV Ring.toNoun cole', invJu (mapV Ring.toNoun cole')⟩ := by
     have e : (Treap.rap (keySetT (newCode code baked))).map Prod.fst =
         (FinMap.rap (newCode code baked)).map Prod.fst := Link.keySetT_rap _
     rw [Link.coleUpdR_list, e]
@@ -296,8 +305,9 @@ theorem tailLinkAt (root : Ident) (r1 r2 r3 r4 pd codeN varsN : Noun) (cole cole
   refine ⟨newCoresN rnew, _, srCores_run _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hT,
     srJetsF_run _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hp, ?_⟩
   · rw [← hseekN]
-    exact srEnd_run _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ coreT armsT ⟨cole, invJu cole⟩
-      ⟨rcall, invJu rcall⟩ hT hupd
+    exact srEnd_run _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ coreT armsT
+      ⟨mapV Ring.toNoun cole, invJu (mapV Ring.toNoun cole)⟩
+      ⟨mapV Ring.toNoun cole', invJu (mapV Ring.toNoun cole')⟩ hT hupd
 
 end AnaR
 end Compiler

@@ -1008,7 +1008,7 @@ theorem coerce_gate (N : Nat) (nedF : Need) (less : Cape) (d subj : Noun) (hcn :
     split
     · rw [hpreS F hFt subj m hft, hFo]
     · rfl
-  -- (CEL), track W: the ops of `+lax-parts` and of the looks hold no split, those of `sure-loop` are guarded
+  -- (CEL): the ops of `+lax-parts` and of the looks hold no split, those of `sure-loop` are guarded
   have hFr : FrontCel g g' :=
     ((FrontCel.ofBlocks (g := g) (g' := g1) (by rw [hg1])).trans
       (frontCel_addOps h2 (OpsCel.of_noSplit (fun p hp => by
@@ -1018,7 +1018,7 @@ theorem coerce_gate (N : Nat) (nedF : Need) (less : Cape) (d subj : Noun) (hcn :
           rfl
         · exact sureRequireLook_noSplit h1 p hp)))).trans
       (sureLoopG_front o nedF none 1 ned' g2 g' h3 hI.nodup hI.tlt).1
-  -- (ONCE), track W: the ops of `+lax-parts` write registers that the opened need holds no more, those of the
+  -- (ONCE): the ops of `+lax-parts` write registers that the opened need holds no more, those of the
   -- looks registers that the need returned holds no more, those of `sure-loop` registers of that need or new
   have hOnce : OnceK g (at1 o (K ++ lop)) := by
     have hpo := laxOpen_once nedF sur.ned (looks lok) hnd

@@ -134,8 +134,8 @@ theorem Post.entAt {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {ne
 /-! ## `+copy` reading `sofp.gen` -/
 
 /-- A step that reads a soft label and crashes on one goes on as for no label. -/
-theorem Twin.sofpCrash {α : Type} {D : Nat → Prop} (o : Nat) {k : Option SoftPart → CMS TM α} {k0 : CM TM α}
-    (h0 : Twin D (k Option.none) k0) (h1 : ∀ sp s, k (some sp) s = none) : Twin D (sofpGet o >>= k) k0 := by
+theorem NoSofpAt.sofpCrash {α : Type} {D : Nat → Prop} (o : Nat) {k : Option SoftPart → CMS TM α} {k0 : CM TM α}
+    (h0 : NoSofpAt D (k Option.none) k0) (h1 : ∀ sp s, k (some sp) s = none) : NoSofpAt D (sofpGet o >>= k) k0 := by
   intro s a s' h hl
   have h' : k (HoonMap.get s.sofp o) s = some (a, s') := h
   cases hp : HoonMap.get s.sofp o with
@@ -143,40 +143,41 @@ theorem Twin.sofpCrash {α : Type} {D : Nat → Prop} (o : Nat) {k : Option Soft
   | some sp => rw [hp, h1] at h'; cases h'
 
 /-- The gate of the `spin` of `+copy-lazy` reading `sofp.gen` is the gate: on a soft label it crashes. -/
-theorem twin_mergeEntS {D : Nat → Prop} (idx : TM (LazyEnt LS)) (e : LazyEnt LS) :
-    Twin D (mergeEntS idx e) (mergeEnt idx e) := by
+theorem mergeEntS_noSofp {D : Nat → Prop} (idx : TM (LazyEnt LS)) (e : LazyEnt LS) :
+    NoSofpAt D (mergeEntS idx e) (mergeEnt idx e) := by
   unfold mergeEntS mergeEnt
   cases HoonMap.get idx e.o with
-  | none => exact Twin.pure e
-  | some m => exact Twin.sofpCrash e.o (Twin.lift _) (fun sp s => rfl)
+  | none => exact NoSofpAt.pure e
+  | some m => exact NoSofpAt.sofpCrash e.o (NoSofpAt.lift _) (fun sp s => rfl)
 
-theorem twin_mergeEntsS {D : Nat → Prop} (idx : TM (LazyEnt LS)) :
-    ∀ (l : List (LazyEnt LS)), Twin D (mergeEntsS idx l) (mergeEnts idx l)
-  | [] => Twin.pure []
-  | e :: rest => Twin.bind (twin_mergeEntS idx e) fun e' => Twin.bind (twin_mergeEntsS idx rest) fun r =>
-      Twin.pure (e' :: r)
+theorem mergeEntsS_noSofp {D : Nat → Prop} (idx : TM (LazyEnt LS)) :
+    ∀ (l : List (LazyEnt LS)), NoSofpAt D (mergeEntsS idx l) (mergeEnts idx l)
+  | [] => NoSofpAt.pure []
+  | e :: rest => NoSofpAt.bind (mergeEntS_noSofp idx e) fun e' => NoSofpAt.bind (mergeEntsS_noSofp idx rest) fun r =>
+      NoSofpAt.pure (e' :: r)
 
 /-- **`+copy` reading `sofp.gen` is `+copy`**: where a block that holds an entry of both needs is a soft label
 it crashes. -/
-theorem twin_copyLS {D : Nat → Prop} (first : NextL LS) (second : Lazy LS) :
-    Twin D (copyLS first second) (copyL first second) := by
+theorem copyLS_noSofp {D : Nat → Prop} (first : NextL LS) (second : Lazy LS) :
+    NoSofpAt D (copyLS first second) (copyL first second) := by
   unfold copyLS copyL
-  refine Twin.bind (Twin.lift _) (fun o => Twin.bind ?_ (fun laz => Twin.pure _))
+  refine NoSofpAt.bind (NoSofpAt.lift _) (fun o => NoSofpAt.bind ?_ (fun laz => NoSofpAt.pure _))
   unfold copyLazyLS copyLazyL
-  refine Twin.bind (Twin.lift _) (fun p => ?_)
+  refine NoSofpAt.bind (NoSofpAt.lift _) (fun p => ?_)
   obtain ⟨ned, ops⟩ := p
-  refine Twin.bind (Twin.lift _) (fun _ => ?_)
+  refine NoSofpAt.bind (NoSofpAt.lift _) (fun _ => ?_)
   simp only
   split
-  · exact Twin.pure _
+  · exact NoSofpAt.pure _
   · split
-    · exact Twin.pure _
+    · exact NoSofpAt.pure _
     · split
-      · exact Twin.crash
-      · exact Twin.bind (twin_mergeEntsS _ _) (fun m => Twin.pure _)
+      · exact NoSofpAt.crash
+      · exact NoSofpAt.bind (mergeEntsS_noSofp _ _) (fun m => NoSofpAt.pure _)
 
-/-- What a consumer reads off a `Twin` that reads no soft label: the step is the step of `CM`, lifted. -/
-theorem Twin.toLift {α : Type} {f : CMS TM α} {f0 : CM TM α} (hT : Twin (fun _ => False) f f0) {s s' : GenSf TM}
+/-- What a consumer reads off `NoSofpAt` at no block at all (a step that asks `sofp.gen` nothing): the step is the
+step of `CM`, lifted. -/
+theorem NoSofpAt.toLift {α : Type} {f : CMS TM α} {f0 : CM TM α} (hT : NoSofpAt (fun _ => False) f f0) {s s' : GenSf TM}
     {a : α} (h : f s = some (a, s')) : liftS f0 s = some (a, s') := by
   obtain ⟨h1, h2, h3⟩ := hT s a s' h (fun _ hf => hf.elim)
   unfold liftS
@@ -2210,7 +2211,7 @@ theorem six_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   obtain ⟨nex1, s1, nex0, s2, s5, yes, nuh, nexCond, s6, st, hb⟩ :=
     six_steps env snd p q r goal region s0 s7 nex h hflat
   exact six_main (gul := gul) env code PreOK.envIf hE _ _ _ p q r hp hq hr goal region s0 hflat hp0 hok hG st nex s7
-    ((twin_copyLS _ _).toLift hb)
+    ((copyLS_noSofp _ _).toLift hb)
 
 /-- **The same at `mono` `&`** (`runLCHR`), from a state with no soft call open. -/
 theorem six_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)

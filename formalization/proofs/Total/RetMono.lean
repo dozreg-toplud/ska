@@ -484,7 +484,7 @@ def MonoBlk (g : Gen TM) (x : Nat × Nat) (g' : Gen TM) : Prop :=
   KeepsR g g' ∧ g.re ≤ x.1 ∧ x.1 < g'.re ∧ Blk g' x.2 ∧ x.2 < g'.bo
 
 /-- The tail call at mono `&`: the two blocks and `+mono-try-call`. -/
-theorem monoJump_ret (b : Bell) (rin : Option Noun) {subNed : Need} (g : Gen TM) (hnl : noLax subNed = true)
+theorem monoJump_ret (b : Bell) (rin : Option Ring) {subNed : Need} (g : Gen TM) (hnl : noLax subNed = true)
     (hrg : ∀ x ∈ flattenNeed subNed, x < g.re) :
     Ret (do
         let subPes ← re
@@ -506,7 +506,7 @@ theorem monoJump_ret (b : Bell) (rin : Option Noun) {subNed : Need} (g : Gen TM)
     by show subPes < g4.re; omega, hb4, ho4⟩
 
 /-- The call that returns at mono `&`, past `+kerf`: the merge block, the two call blocks, `+mono-try-call`. -/
-theorem monoKerf_ret (b : Bell) (rin key : Option Noun) {subNed : Need} (out pro : Nat) (g : Gen TM)
+theorem monoKerf_ret (b : Bell) (rin : Option Ring) (key : Option Noun) {subNed : Need} (out pro : Nat) (g : Gen TM)
     (hnl : noLax subNed = true) (hrg : ∀ x ∈ flattenNeed subNed, x < g.re) (hout : Blk g out) :
     Ret (do
         let merged ← re
@@ -549,7 +549,7 @@ theorem monoKerf_ret (b : Bell) (rin key : Option Noun) {subNed : Need} (out pro
     by show g.re ≤ subPes; omega, by show subPes < g4.re; omega, hb4, ho4⟩
 
 /-- **The call blocks at mono `&` return**, from a state with no part. -/
-theorem monoBlocksR_ret (b : Bell) (rin key : Option Noun) {subNed : Need} {goal : CGoalL LS} {sA : GenSf TM}
+theorem monoBlocksR_ret (b : Bell) (rin : Option Ring) (key : Option Noun) {subNed : Need} {goal : CGoalL LS} {sA : GenSf TM}
     (hsA : NoPart sA) (hfA : Fresh sA) (h0 : GoalPre sA goal) (hnl : noLax subNed = true)
     (hrg : ∀ x ∈ flattenNeed subNed, x < sA.g.re) :
     Ret (Comp.liftS (monoBlocksR b rin key subNed goal) : CMS TM (Nat × Nat)) sA (fun x s6 => KeepsM sA s6 ∧

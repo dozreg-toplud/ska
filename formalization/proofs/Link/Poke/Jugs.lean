@@ -23,7 +23,7 @@ makes the gate has no row.  Here, in plain `nock` at the pill's `ana` (GATE's G1
   `%fast` poke with no reset: the rows speak of the nouns of treaps, `pendNext` of `Jug.jugOf` of the nouns, and
   the round trip `jugNoun_jugOf` (`JugRead.lean`) ties them;
 * `jugOK_core0`, `jugOK_core'`: the two side conditions on `core.jets` (before and after the roll) from the
-  invariant of the state; `JugOK pend` is a premise of `PokeLinkAtRings`.
+  invariant of the state; `JugOK pend` is a premise of `PokeLink`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -130,15 +130,6 @@ theorem pend_fast {Map : Type → Type} (pend core core' : Noun) (hp : JugOK pen
   · have h := ujInner (jugOf pend) (difJu (jugOf core') (jugOf core))
     rw [jugNoun_jugOf hp] at h
     exact h
-
-/-- `core.jets` of a state with the invariant is a jug. -/
-theorem jugOK_core0 {st : SX} (hI : InvP st) : JugOK st.jets.reg.core :=
-  (rgn_fastReg0 hI false).core
-
-/-- `core` of the registrations that the roll returns is a jug. -/
-theorem jugOK_core' {st : SX} (hI : InvP st) (rs : Bool) {p : Noun} {reg' : Regs}
-    (h : fastRoll p (fastReg0 st rs) = some reg') : JugOK reg'.core :=
-  (rgn_roll hI rs h).core
 
 end Fast
 end Link

@@ -15,7 +15,7 @@ set_option maxRecDepth 100000 in
 theorem registerFast_ctx : fits Gen.RegisterFast.store Gen.RegisterFast.register_fast_context ana := by prove_fits_constant
 
 theorem registerFast_link : ∀ (h f : Sock) (r : Total.Regs) (p : Bool × Total.Regs),
-    Total.registerFastN h f r = some p →
+    Total.Regs.registerFast h f r = some p →
     nock (C register_fast.battery (C (C h.toNoun (C f.toNoun r.toNoun)) ana)) register_fast.battery
       = some (C (flag p.1) p.2.toNoun) := by
   intro h f r p hp

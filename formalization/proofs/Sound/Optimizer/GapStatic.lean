@@ -1,4 +1,4 @@
-import proofs.Sound.Compile.FinGapJ
+import proofs.Sound.Compile.FinSoundJoint
 import proofs.Sound.Compile.FinSoftStatic
 import proofs.Sound.Optimizer.MonoQ
 import proofs.Sound.Optimizer.EntryStatic
@@ -13,11 +13,11 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The static side of the step from the cache entry to the optimized code
 
-`optStepGXL` (`proofs/Sound/Compile/FinGapJ.lean`) says that running `+optimize` on a cache entry keeps the two code
+`optStepGXL` (`proofs/Sound/Compile/FinSoundJoint.lean`) says that running `+optimize` on a cache entry keeps the two code
 clauses of `Sound`, at the invariant `fun st => InvGL libT pk st ∧ X st`, for a state
 predicate `X` that the pokes keep.  Here `X` is
 
-  `StaticX st := InvQM (fun _ => StaticAnn) StaticAnn libT RGN st`:
+  `StaticX st := InvQM (fun _ => StaticAnn) StaticAnn libT st`:
 
 the invariant `InvXN` of `proofs/Total`, and `StaticAnn` of every straight of `nary.cache` and of `mono.cache`:
 a poison certificate and a cell annotation, two static facts of a straight from which `EntryOK` follows.
@@ -207,7 +207,7 @@ theorem unaryP_static (hW : WalkPre) (hCel : CelPrem) : UnaryP StaticAnn :=
     ⟨unaryP_pois hW env code nm str h1 h2 h3 h4 h5 h6, hCel.mono env code nm str h1 h2 h3 h4 h5 h6⟩
 
 /-- **The state predicate beside `InvGL`**: `InvXN`, and `StaticAnn` of every straight of the two caches. -/
-def StaticX (st : StX M H) : Prop := InvQM (M := M) (H := H) (fun _ => StaticAnn) StaticAnn libT RGN st
+def StaticX (st : StX M H) : Prop := InvQM (M := M) (H := H) (fun _ => StaticAnn) StaticAnn libT st
 
 /-- **(BR)**: what `optArm passesH` returns on an entry of the two caches `Keeps` it, at the states with `InvGL` and
 `StaticX`.  A THEOREM: `QRetO.keepsCache` (`proofs/Sound/Optimizer/GuardDriver.lean`), no premise. -/

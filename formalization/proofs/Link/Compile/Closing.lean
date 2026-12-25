@@ -1,5 +1,5 @@
 import proofs.Link.Compile.Leaf
-import proofs.Total.BridgeB2
+import proofs.Total.DemBridgeProof
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -42,7 +42,7 @@ Inside the compile of the class of `x` the Nock holds the running sure needs of 
 the Nock's side of `BodyLink` needs: a compile on demand inside the class (the leaf, from `c1` to `c'`) leaves the
 members' entries of the real cache as they were.  One could propose a clause `SureQ` of `Q`, `∀ a, get c'.nary a
 = none → get c'.sure a = get c.sure a`, to be proved on the Nock's side of every class.  It is NOT added: the fact is
-a theorem of the MODEL's step already (`dem_b1`, second clause: a derivation `Dem` changes a sure need only where it
+a theorem of the MODEL's step already (`dem_in_plan`, second clause: a derivation `Dem` changes a sure need only where it
 leaves a straight), and the closing induction has `Dem` and `Reads` for every nested step.  So `leaf_level` hands it
 on in the leaf's end predicate, for the members:
 
@@ -73,7 +73,7 @@ THE WRITTEN ATTEMPT AGAINST IT, by hand-built pairs of caches (by reading; no va
    `sure := [(k, nk), (k, j), (x, n1)]`: the entry of `x` is as it was, the clause holds.
 4. The nested class is in the cache already (a hit): `c' = c1`, the clause is `rfl`.
 No counterexample under the hypotheses of `leaf_level`; the pair of try 1 is the reason why the clause is stated
-for the members and derived from `dem_b1` + `ask_apart`, not from `SureQ`.
+for the members and derived from `dem_in_plan` + `ask_apart`, not from `SureQ`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -179,7 +179,7 @@ theorem class_drive {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 U : 
     have hnot' := all_false_of_none hne hnV
     obtain ⟨cO, lO, hcO, hleO⟩ := compileScc_leA (X := (S x).1) (fun b hb => hb) (askCov_asksOf hS x)
       (hS.ord x) (log' := []) hA hnot hnot' hc
-    have e := compileScc_twin T fuel (S x).1 (S x).2 V hnot' []
+    have e := compileScc_restated T fuel (S x).1 (S x).2 V hnot' []
     rw [hcO] at e
     obtain ⟨r, hr, er⟩ := Option.map_eq_some_iff.mp e.symm
     have er1 : r.1 = r0.1 := congrArg (·.1) er
@@ -241,7 +241,7 @@ theorem px_entry {x : Bell} {c : κ} (hpb : PB T S c0 U x (co c))
 
 /-- **The link of `+callee-compiled` inside the class of `x`**, in the growing form, from the driving cache `V`
 (below the plan's cache, straights at asks of the class only) and the class statement at the asks. -/
-theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : B1Ctx T S rk c0 U b) (hx : AskReach T S b x)
+theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : DemInPlanCtx T S rk c0 U b) (hx : AskReach T S b x)
     {NScc : κ → Bell → κ → Prop} {NLeaf : κ → Bell → NeedOrd → κ → Prop}
     (HLeafHit : ∀ c k s, Drv.get (co c).nary k = some s → NLeaf c k s.need c)
     (HLeafMiss : ∀ k, AskReach T S b k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
@@ -295,9 +295,9 @@ theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : B1Ctx T S rk c0 U b) (
       rw [hUk] at this
       exact (Option.some.inj this).symm
     subst hs_eq
-    -- the model's step changes a sure need only where it leaves a straight (`dem_b1`), and no member got one
+    -- the model's step changes a sure need only where it leaves a straight (`dem_in_plan`), and no member got one
     have hkeep : ∀ a ∈ (S x).1, Drv.get (co c1').sure a = Drv.get (co c1).sure a := fun a ha => by
-      obtain ⟨-, h2, -, -, -⟩ := dem_b1 hC hD k rfl (hx.trans (AskReach.step hkA (AskReach.refl k))) hpk.le
+      obtain ⟨-, h2, -, -, -⟩ := dem_in_plan hC hD k rfl (hx.trans (AskReach.step hkA (AskReach.refl k))) hpk.le
         hpk.whole hpk.keys hpk.sure
       rcases h2 a with h | h
       · exact ((hRd a).2).trans h
@@ -316,7 +316,7 @@ binder: what the Nock's side needs of a cache at the entry of a class and that t
 handed to `HBody` for the entry cache, and asked of the leaf's caller for the cache of an ask): the Nock of
 `+compile-scc-in` returns, and what the model reads of its cache is the end of a derivation `Dem` from the cache
 at the entry. -/
-theorem closing {rk : Bell → Nat} {b : Bell} (hC : B1Ctx T S rk c0 U b) {J : κ → Prop}
+theorem closing {rk : Bell → Nat} {b : Bell} (hC : DemInPlanCtx T S rk c0 U b) {J : κ → Prop}
     {NScc : κ → Bell → κ → Prop} {NLeaf : κ → Bell → NeedOrd → κ → Prop}
     (HHit : ∀ x, AskReach T S b x → ∀ c, ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true →
       NScc c x c)

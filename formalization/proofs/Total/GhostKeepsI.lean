@@ -4,7 +4,7 @@ import proofs.Total.NommGrow
 import proofs.Sound.Compile.FinCapeNorm
 import proofs.Sound.Compile.FinDetPoke
 import proofs.Sound.Optimizer.OptArm
-import proofs.Sound.Compile.FinGapC
+import proofs.Sound.Compile.FinGhostTab
 import proofs.Sound.Compile.FinMonoPoke
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -35,7 +35,7 @@ What is proved:
 * `fast_shape`: the `.fast` clause (the empty table, or the same table with the same answers);
 * (THE SPLIT, for the joint ghost table) `ghost_poke_run`: the run of the poke and the new table, with every fact of
   them that names NO library and NO scry gate (the conclusion is free of both); `ghost_old`, `ghost_poke_same`,
-  `ghost_poke_at`: the gated facts, the run GIVEN.  `ghostKeepsLT` (`proofs/Sound/Converse/BwdGhostL.lean`) reads
+  `ghost_poke_at`: the gated facts, the run GIVEN.  `ghostKeepsLT` (`proofs/Sound/Backward/BwdGhostL.lean`) reads
   the first once and the others at every library and gate.
 -/
 
@@ -137,7 +137,7 @@ theorem RunAt.code {L : LongB M} {j : JX M Regs} {c0 c : Drv.Cache} {l : List (L
 /-- **Behind a run at a state with `InvPS`**, from a start cache with (SURE-READ): the cache behind has
 (SURE-READ); an entry the run made is an entry of the table of trees at the needs of the cache behind, and is
 `NaryOK` at those needs at every table read off the state. -/
-theorem RunAt.ghost {L : LongB M} {j : JX M Regs} (hP : InvPS (gul := gul) L j) {c0 c : Drv.Cache}
+theorem RunAt.ghost {L : LongB M} {j : JX M Regs} (hP : InvPS (gul := gul) L) {c0 c : Drv.Cache}
     {l : List (List Bell × List Bell)} (h : RunAt L j c0 l c)
     (hr0 : ∀ b sur, Drv.get c0.sure b = some sur → Drv.SureReadAt (gul := gul) (realOf L.code) b sur) :
     (∀ b sur, Drv.get c.sure b = some sur → Drv.SureReadAt (gul := gul) (realOf L.code) b sur) ∧
@@ -153,7 +153,7 @@ theorem RunAt.ghost {L : LongB M} {j : JX M Regs} (hP : InvPS (gul := gul) L j) 
     tabX_eq hi0 hT
   rw [← hE] at hls hcv hrun
   have hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2 := fun so hso => (hcv so hso).mem
-  have htb := tabOK_tabX hP.invP.invK.invB hP.invP.flags sccFuelX sccs0 scc0 (Treap.empty : M Bell Nomm)
+  have htb := tabOK_tabX hP.invP.invK.invB (j := j) sccFuelX sccs0 scc0 (Treap.empty : M Bell Nomm)
   refine ⟨?_, fun b s hg hnew => ⟨?_, ?_⟩⟩
   · exact (compileAll_rd (rdHyp_tabP hP.invP hi0 hT) htb l c0 [] c log hc0 (fun _ h => by cases h) hr0
       (fun _ h => by cases h) hsame hls hrun).2.1
@@ -175,7 +175,7 @@ theorem fast_shape (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold
     {out : Prod TM} (hp : pokeSF (armsI A0 env fold frozen) opt st (Ovum.fast reset p) = some (out, st')) :
     st'.long = st.long ∧
       (st'.cache = dropCache st.cache ∨
-        ∃ r, st' = { st with jets := ⟨r, st.jets.cole, st.jets.flags⟩ }) := by
+        ∃ r, st' = { st with jets := ⟨r, st.jets.cole⟩ }) := by
   have hp' : (fastPokeN st reset p).map (fun q => ((Prod.nil : Prod TM),
       ({ st with jets := q.1, cache := q.2 } : CSt M TM (JX M Regs) H (CRX M)))) = some (out, st') := hp
   simp only [Option.map_eq_some_iff] at hp'
@@ -208,7 +208,7 @@ theorem fast_shape (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold
 and gate: an old entry is an entry of the table of trees at the code table behind (`treeEnt_scan`), and an entry of
 `sure.cache` before the poke is (SURE-READ) at the code table behind (`sureReadAt_scan`). -/
 theorem ghost_old (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
-    (hrf : env.registerFast = registerFastN) {st st' : StX M H} {o : Ovum} {p : Prod TM}
+    {st st' : StX M H} {o : Ovum} {p : Prod TM}
     {Q : Bell → Option (Straight TM)} (hI : InvM (gul := gul) libT st)
     (hQ : GhostAt (gul := gul) (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st Q) (hRd : ReadSt (gul := gul) st)
     (ho : (∃ b m, o = Ovum.dire b m) ∨ ∃ s f, o = Ovum.full s f)
@@ -217,7 +217,7 @@ theorem ghost_old (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold 
       TreeEnt (realOf st'.long.code) (gneed Q) (PureS (realOf st'.long.code)) b s.need) ∧
     ∀ b sur, Drv.get (cacheOf st.cache).sure b = some sur →
       Drv.SureReadAt (gul := gul) (realOf st'.long.code) b sur := by
-  obtain ⟨hG, hkeep, -⟩ := pokeRunI A0 hrf st o p st' hI ho hp
+  obtain ⟨hG, hkeep, -⟩ := pokeRunI A0 st o p st' hI ho hp
   have hJ := hI.w.inv.inv.inv.inv
   have entOld : ∀ b s, Q b = some s →
       TreeEnt (realOf st'.long.code) (gneed Q) (PureS (realOf st'.long.code)) b s.need :=
@@ -239,7 +239,7 @@ clause on its needs; the side of each of its entries (an old entry, or one the r
 table are needs of the new one.  The hypotheses are read at the section's library and gate; no conclusion names
 either, so the run and the table are obtained ONCE. -/
 theorem ghost_poke_run (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
-    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs libT sccFuelX) (hW : WalkPre)
+    (hsoft : SoftRetX M Regs libT sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF : FinishOpt) {st st' : StX M H} {o : Ovum} {p : Prod TM}
     {Q : Bell → Option (Straight TM)} (hI : InvM (gul := gul) libT st)
     (hQ : GhostAt (gul := gul) (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st Q)
@@ -262,18 +262,18 @@ theorem ghost_poke_run (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {
         ∀ a nd, gneed Q a = some nd → gneed (fun b => (Drv.get c2.nary b).or (Q b)) a = some nd := by
   have hI' : InvM (gul := gul) libT st' := by
     rcases ho with ⟨b2, m2, rfl⟩ | ⟨s, f, rfl⟩
-    · exact (pokeKeepsM A0 hrf hsoft hW hWN hF _).dire st b2 m2 p st' hI hp
-    · exact (pokeKeepsM A0 hrf hsoft hW hWN hF _).full st s f p st' hI hp
-  obtain ⟨hG, hkeep, -⟩ := pokeRunI A0 hrf st o p st' hI ho hp
+    · exact (pokeKeepsM A0 hsoft hW hWN hF _).dire st b2 m2 p st' hI hp
+    · exact (pokeKeepsM A0 hsoft hW hWN hF _).full st s f p st' hI hp
+  obtain ⟨hG, hkeep, -⟩ := pokeRunI A0 st o p st' hI ho hp
   have hJ := hI.w.inv.inv.inv.inv
   have hJ' := hI'.w.inv.inv.inv.inv
   have hsub0 : ∀ b s, Drv.get (cacheOf st.cache).nary b = some s → Q b = some s :=
     fun b s h => hQ.sub b s (by rw [← h]; exact (get_tap _ _).symm)
-  obtain ⟨-, -, hrun⟩ := pokeRunM A0 hrf st o p st' hI ho hp
+  obtain ⟨-, -, hrun⟩ := pokeRunM A0 st o p st' hI ho hp
   rcases hrun with ⟨e, hms⟩ | ⟨l2, c2, R2, hnew, hmb⟩
   · exact Or.inl ⟨e, hms⟩
   · right
-    obtain ⟨hK2, -, hN2⟩ := R2.facts hJ'.scan.invB hJ'.flags
+    obtain ⟨hK2, -, hN2⟩ := R2.facts hJ'.scan.invB
     -- (NEED-SAME): a bell the run compiled again has the need the old table has
     have same : NeedSame c2.nary Q := by
       intro b s s' hs hq
@@ -286,9 +286,9 @@ theorem ghost_poke_run (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {
         · have : Drv.get (cacheOf st.cache).nary b = some s1 := by rw [← hs1]; exact get_tap _ _
           rw [h0] at this
           cases this
-        · obtain ⟨hK, -, -⟩ := R1.facts hJ.scan.invB hJ.flags
-          have := (runAt_agree hJ.scan.invB hJ.cover hJ.callsIn hJ.flags hJ'.scan.invB hJ'.cover hJ'.callsIn
-            hJ'.flags hG R1 R2 hI.w.dom hI.w.dom (fun _ _ h => ⟨h, rfl⟩)
+        · obtain ⟨hK, -, -⟩ := R1.facts hJ.scan.invB
+          have := (runAt_agree hJ.scan.invB hJ.cover hJ.callsIn hJ'.scan.invB hJ'.cover hJ'.callsIn
+            hG R1 R2 hI.w.dom hI.w.dom (fun _ _ h => ⟨h, rfl⟩)
             (fun so _ y _ s h => ⟨(hK y s h).1, (hK y s h).2.symm⟩) hm1 hm2).1
           rw [hs, hg1] at this
           cases this
@@ -369,8 +369,8 @@ theorem ghost_poke_run (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {
           · rw [h2] at hg2
             cases hg2
             exact hsn'.symm
-        · have := (runAt_agree hJ'.scan.invB hJ'.cover hJ'.callsIn hJ'.flags hJ'.scan.invB hJ'.cover
-            hJ'.callsIn hJ'.flags ⟨fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl⟩ R2 R3 hI.w.dom hI'.w.dom
+        · have := (runAt_agree hJ'.scan.invB hJ'.cover hJ'.callsIn hJ'.scan.invB hJ'.cover
+            hJ'.callsIn ⟨fun _ _ h => h, fun _ _ _ => rfl⟩ R2 R3 hI.w.dom hI'.w.dom
             hkeep
             (fun so _ y _ s h => by
               rcases hnew y s h with h1 | ⟨-, hg2, hs2⟩
@@ -384,13 +384,13 @@ theorem ghost_poke_run (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {
 /-- **The cache behind the poke is the cache before: the old table is a ghost table of the state behind**, at the
 section's library and gate. -/
 theorem ghost_poke_same (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
-    (hrf : env.registerFast = registerFastN) {st st' : StX M H} {o : Ovum} {p : Prod TM}
+    {st st' : StX M H} {o : Ovum} {p : Prod TM}
     {Q : Bell → Option (Straight TM)} (hI : InvM (gul := gul) libT st)
     (hQ : GhostAt (gul := gul) (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st Q) (hRd : ReadSt (gul := gul) st)
     (ho : (∃ b m, o = Ovum.dire b m) ∨ ∃ s f, o = Ovum.full s f)
     (hp : pokeSF (armsI A0 env fold frozen) (optArm passesH) st o = some (p, st'))
     (e : cacheOf st'.cache = cacheOf st.cache) : GhostTab (gul := gul) st' Q := by
-  obtain ⟨entOld, rdOld⟩ := ghost_old A0 hrf hI hQ hRd ho hp
+  obtain ⟨entOld, rdOld⟩ := ghost_old A0 hI hQ hRd ho hp
   refine (ghostTab_rd ?_ entOld ?_).1
   · intro b s h
     have h' : Drv.get (cacheOf st'.cache).nary b = some s := by rw [← h]; exact get_tap _ _
@@ -406,7 +406,7 @@ theorem ghost_poke_same (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} 
 `fun b => (Drv.get c2.nary b).or (Q b)` is a ghost table of the state behind; an entry the run made is BORN at the
 state behind (`QRet.NaryBorn`); an entry by subject with a certificate at the run is `QRet.MonoBorn`. -/
 theorem ghost_poke_at (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
-    (hrf : env.registerFast = registerFastN) {st st' : StX M H} {o : Ovum} {p : Prod TM}
+    {st st' : StX M H} {o : Ovum} {p : Prod TM}
     {Q : Bell → Option (Straight TM)} (hI : InvM (gul := gul) libT st) (hI' : InvM (gul := gul) libT st')
     (hQ : GhostAt (gul := gul) (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st Q) (hRd : ReadSt (gul := gul) st)
     (ho : (∃ b m, o = Ovum.dire b m) ∨ ∃ s f, o = Ovum.full s f)
@@ -426,8 +426,8 @@ theorem ghost_poke_at (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {f
       NaryBorn (gul := gul) st' (fun b => (Drv.get c2.nary b).or (Q b)) b s) ∧
     ∀ a s, MonoCert st'.long st'.jets (cacheOf st.cache) l2 c2 a s →
       MonoBorn (gul := gul) st' (fun b => (Drv.get c2.nary b).or (Q b)) a s := by
-  obtain ⟨entOld, rdOld⟩ := ghost_old A0 hrf hI hQ hRd ho hp
-  obtain ⟨hG, hkeep, -⟩ := pokeRunI A0 hrf st o p st' hI ho hp
+  obtain ⟨entOld, rdOld⟩ := ghost_old A0 hI hQ hRd ho hp
+  obtain ⟨hG, hkeep, -⟩ := pokeRunI A0 st o p st' hI ho hp
   have hJ' := hI'.w.inv.inv.inv.inv
   obtain ⟨rd2, made2⟩ := R2.ghost hI'.ps rdOld
   have hle2 : ∀ a nd, Drv.tabNeed c2 a = some nd →

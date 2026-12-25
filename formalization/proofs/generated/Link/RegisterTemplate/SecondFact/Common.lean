@@ -14,10 +14,11 @@ import proofs.Model.Ska.CoerceLazy
 import proofs.Link.Analysis.Axes
 import proofs.Link.Hoon.Layer1
 import proofs.Sound.Analysis.Sock
+import proofs.Link.Molds.RegsTyped
+import proofs.Link.Analysis.RegFastTyped
 import proofs.Link.Molds.Regs
-import proofs.Total.RegFast
-import proofs.Link.Analysis.RegFast
 import proofs.Link.Molds.Anno
+import proofs.Total.RegFastTyped
 import proofs.Link.Molds.Sock
 
 /-

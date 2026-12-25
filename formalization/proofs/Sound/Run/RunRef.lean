@@ -14,7 +14,7 @@ gives `OracleAtA` with nothing added (`OracleAtA.ofRef`: the answers grow with t
 not read the content of mean frames by `nommF_blur`, and the three guarded fields are their guards).  So every
 law in the form over answers gives the form it had before: `RunEqA.ref`, `RunEqNA.ref`, `RunLawGA.ref`,
 `RunLawNGA.ref`, `LawA.ref`.  The roots of the walk are restated under their old names from these
-(`RunClose.lean`, `RunSoftEmit.lean`); `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Converse` read those.
+(`RunClose.lean`, `RunSoftEmit.lean`); `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read those.
 
 No premise.
 -/

@@ -43,19 +43,19 @@ open Formalization.SkaModel.Opt (ReadAt)
 
 /-! ## The end `jumpOpR` -/
 
-theorem jumpOpR_jmpsA (b : Bell) (rin : Option Noun) (pes : Option Nat) (v : List Nat) :
+theorem jumpOpR_jmpsA (b : Bell) (rin : Option Ring) (pes : Option Nat) (v : List Nat) :
     getJmps (jumpOpR b rin pes v) = [] := by
   cases rin <;> cases pes <;> rfl
 
-theorem jumpOpR_two (b : Bell) (rin : Option Noun) (pes : Option Nat) (v : List Nat) :
+theorem jumpOpR_two (b : Bell) (rin : Option Ring) (pes : Option Nat) (v : List Nat) :
     twoWay (jumpOpR b rin pes v) = false := by
   cases rin <;> cases pes <;> rfl
 
-theorem jumpOpR_regs_some (b : Bell) (rin : Option Noun) (rub : Nat) :
+theorem jumpOpR_regs_some (b : Bell) (rin : Option Ring) (rub : Nat) :
     finRegs (jumpOpR b rin (some rub) []) = [rub] := by
   cases rin <;> rfl
 
-theorem jumpOpR_regs_none (b : Bell) (rin : Option Noun) (v : List Nat) :
+theorem jumpOpR_regs_none (b : Bell) (rin : Option Ring) (v : List Nat) :
     finRegs (jumpOpR b rin Option.none v) = v := by
   cases rin <;> rfl
 

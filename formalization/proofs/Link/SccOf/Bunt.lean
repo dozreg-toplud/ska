@@ -1,4 +1,4 @@
-import proofs.Link.SccOf.Miss2
+import proofs.Link.SccOf.MissRoll
 import proofs.Nock.Run
 
 /-!
@@ -8,7 +8,7 @@ import proofs.Nock.Run
 `ScoBunts sccCore`: the bunts `smB1` (`*(set bell)`, the mold `set` of the
 hoon core, arm `6098`, on the mold `bell`, arm `382` of axis `31` of the
 core) and `smB2` (`*bell`) return on the core of `+scc-of`; both by the
-kernel (`evalFuel`, as in `tailBunt_run`).  `sco_miss` (`Miss2.lean`)
+kernel (`evalFuel`, as in `tailBunt_run`).  `sco_miss` (`MissRoll.lean`)
 takes them as its hypothesis `ScoBunts`.
 -/
 

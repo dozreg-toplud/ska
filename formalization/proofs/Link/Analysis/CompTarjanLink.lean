@@ -1,7 +1,7 @@
 import proofs.Link.Analysis.CompTarjanGate
 
 /-!
-# `TarjanLinkAt`: the leaf on `+tarjan` the miss of `+scc-of` takes (track Q)
+# `TarjanLinkAt`: the leaf on `+tarjan` the miss of `+scc-of` takes
 
 `+scc-of` (`[9 2815 [0 255]]` in its miss) and `+ska-poke` slam the gate
 `tjArm` of `ana`: the gate core is `[tjBat [g ana]]` and the slam runs

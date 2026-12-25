@@ -125,7 +125,7 @@ theorem compileScc_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMa
     (hl5 : slot? 31 rpC = some L5) (hmean : slot? 2558 L5 = some rpMeanArm)
     (harm : slot? 1364 outC = some af)
     (hgate : nock outC af = some (C (store.env «s6/compile-scc-in/$».row.f) (C bunt outC)))
-    (HBody : ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
+    (HBody : ∀ U, DemInPlanCtx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
         func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) c.sccs)
@@ -202,7 +202,7 @@ theorem compileScc_pill {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinM
     (hu : sccArmX sccFuelX fC scc L j h c = some u)
     (hkey : Treap.get c.sccs func = some scc)
     {callsN lsN jhN : Noun}
-    (HBody : ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
+    (HBody : ∀ U, DemInPlanCtx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
         func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) c.sccs)

@@ -9,13 +9,13 @@ The model-level versions of the two directions of `NockEquivalence` and of
 the contract (`Sound`), and the same over every state the compiler reaches
 (`ReachI`).
 
-* `meek`: if Nock computes `p` (`Eval`), `+eval-top` returns `[%0 p]`.
+* `top_of_nock`: if Nock computes `p` (`Eval`), `+eval-top` returns `[%0 p]`.
   Needs `FullAnswers`, the model's `Halts`.
-* `meek_conv`: if `+eval-top` with no scry gate returns `[%0 p]`, Nock
+* `nock_of_top`: if `+eval-top` with no scry gate returns `[%0 p]`, Nock
   computes `p`: `+mink` with no scry gate is sound (`eval_of_minkF_nil`).
-* `weak`: what `+mock` returns, `+eval-top` then `+eval-mook` return.  Needs
+* `run_of_mock`: what `+mock` returns, `+eval-top` then `+eval-mook` return.  Needs
   `FullAnswers`.
-* `converse`: what `+eval-top` then `+eval-mook` return, `+mock` returns.
+* `mock_of_run`: what `+eval-top` then `+eval-mook` return, `+mock` returns.
 -/
 
 namespace Formalization
@@ -238,7 +238,7 @@ theorem evalMook_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
 /-- **`NockEquivalence`, for the models.**  If Nock computes `p` from `s`
 and `f`, the interpreter returns `[%0 p]`, from any state where the
 compiler's invariant holds and whatever the scry gate. -/
-theorem meek (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
+theorem top_of_nock (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) {st : σ} {s f p gul : Noun}
     (hI : InvC st) (h : Eval s f p) :
     ∃ st', EvalTop lib poke st s f gul (Tone.zero p) st' := by
@@ -248,12 +248,12 @@ theorem meek (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC 
   rw [hrel.zero_right] at hrun
   exact ⟨st', 2 * (n + 1), hrun⟩
 
-/-- **The converse of `meek`, with no scry gate.**  If the interpreter returns
+/-- **The converse of `top_of_nock`, with no scry gate.**  If the interpreter returns
 `[%0 p]` on `s` and `f` with the scry gate `~`, from a state where the
 compiler's invariant holds, Nock computes `p`: the run of `+mink` that the
 interpreter stands for returns `[%0 p]` too (`interp_bwd`), and `+mink` with
 no scry gate is sound (`eval_of_minkF_nil`). -/
-theorem meek_conv (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
+theorem nock_of_top (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC) {st st' : σ} {s f p : Noun}
     (hI : InvC st) (h : EvalTop lib poke st s f (A 0) (Tone.zero p) st') : Eval s f p := by
   obtain ⟨k, hk⟩ := h
@@ -263,7 +263,7 @@ theorem meek_conv (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {
 
 /-- **`MockEquivalence`, for the models.**  What `+mock` returns, the interpreter returns,
 rendered by `+eval-mook`. -/
-theorem weak (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
+theorem run_of_mock (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) {st : σ} {s f gul : Noun}
     {toon : Toon} (hI : InvC st) (h : Mock lib s f gul toon) :
     ∃ st'', RunI lib poke st s f gul toon st'' := by
@@ -278,7 +278,7 @@ theorem weak (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC 
 
 /-- **The other direction of `MockEquivalence`, for the models.**  What the interpreter returns, rendered,
 `+mock` returns. -/
-theorem converse (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
+theorem mock_of_run (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC) {st st'' : σ} {s f gul : Noun} {toon : Toon}
     (hI : InvC st) (h : RunI lib poke st s f gul toon st'') : Mock lib s f gul toon := by
   obtain ⟨k, ti, st', hrun, hm⟩ := h
@@ -356,37 +356,37 @@ theorem reach_inv (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {
       rw [← hm.2]
       exact evalMookLoop_inv lib hP k _ _ _ _ _ ih hloop
 
-/-- `meek` over every state the compiler reaches from `st₀`. -/
-theorem meek_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
+/-- `top_of_nock` over every state the compiler reaches from `st₀`. -/
+theorem top_of_nock_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC)
     (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
     {st₀ st : σ} {s f p gul : Noun} (h₀ : InvC st₀) (hr : ReachI lib poke st₀ st)
     (h : Eval s f p) : ∃ st', EvalTop lib poke st s f gul (Tone.zero p) st' :=
-  meek lib hS hF (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
+  top_of_nock lib hS hF (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
 
-/-- `meek_conv` over every state the compiler reaches from `st₀`. -/
-theorem meek_conv_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
+/-- `nock_of_top` over every state the compiler reaches from `st₀`. -/
+theorem nock_of_top_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC)
     (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
     {st₀ st st' : σ} {s f p : Noun} (h₀ : InvC st₀) (hr : ReachI lib poke st₀ st)
     (h : EvalTop lib poke st s f (A 0) (Tone.zero p) st') : Eval s f p :=
-  meek_conv lib hS (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
+  nock_of_top lib hS (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
 
-/-- `weak` over every state the compiler reaches from `st₀`. -/
-theorem weak_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
+/-- `run_of_mock` over every state the compiler reaches from `st₀`. -/
+theorem run_of_mock_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC)
     (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
     {st₀ st : σ} {s f gul : Noun} {toon : Toon} (h₀ : InvC st₀) (hr : ReachI lib poke st₀ st)
     (h : Mock lib s f gul toon) : ∃ st'', RunI lib poke st s f gul toon st'' :=
-  weak lib hS hF (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
+  run_of_mock lib hS hF (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
 
-/-- `converse` over every state the compiler reaches from `st₀`. -/
-theorem converse_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
+/-- `mock_of_run` over every state the compiler reaches from `st₀`. -/
+theorem mock_of_run_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC)
     (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
     {st₀ st st'' : σ} {s f gul : Noun} {toon : Toon} (h₀ : InvC st₀) (hr : ReachI lib poke st₀ st)
     (h : RunI lib poke st s f gul toon st'') : Mock lib s f gul toon :=
-  converse lib hS (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
+  mock_of_run lib hS (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
 
 end
 

@@ -30,7 +30,7 @@ with code, through entries that the scan keeps (`wholeX_scan`).
 * **`InvXW`**: `InvXS` and `WholeX`; **`stepKeepsW`**, **`direKeepsW`**, **`fullKeepsW`**, **`fastKeepsW`**:
   the pokes keep it;
 
-Premises of the instance theorems: `env.registerFast = registerFastN`, (SOFT-RET), `WalkPre`.
+Premises of the instance theorems: (SOFT-RET), `WalkPre`.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -459,8 +459,8 @@ theorem planX_order {lib : Lib} {L : LongB M} {j : JX M R} {sccs : M Bell (M Bel
   rw [tabX_eq hinl (sccX_sccT sccFuelX_ok hS hin hscc)]
   have hs : SccIs L.code (sccX sccFuelX L sccs scc) := sccX_is sccFuelX_ok hS hin hscc
   have e : tabX0 sccFuelX L j sccs scc =
-      withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX j) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
+      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
     withInl_const hI hcov hs _ _ (Nat.le_refl _)
   unfold ordX tab0X
   rw [e]
@@ -687,8 +687,8 @@ theorem unaryArmX_dom {fU : UnaFuel M R} {L : LongB M} {j : JX M R} {scc : M Bel
 /-! ## The invariant -/
 
 /-- **The invariant with `Whole`**: `InvXS`, and `nary.cache` holds whole classes of the code table. -/
-structure InvXW (lib : Lib) (RG : R → Prop) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
-  inv : InvXS lib RG st
+structure InvXW (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
+  inv : InvXS lib st
   whole : WholeX st.long.code st.cache.nary
   /-- (SURE-DOM): a bell with a sure need in `sure.cache` has a straight in `nary.cache` -/
   dom : SureDom (cacheOf st.cache)
@@ -696,10 +696,10 @@ structure InvXW (lib : Lib) (RG : R → Prop) (st : CSt M TM (JX M R) H (CRX M))
   argument (`MonoThis.lean`) -/
   one : ∀ b s, Treap.get st.cache.mono b = some s → s.need = NeedOrd.this ∧ s.nargs = 1
 
-theorem invXW_empty (lib : Lib) {RG : R → Prop} {reg : R} (hR : RG reg) (hot : H) :
-    InvXW lib RG (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty, Treap.empty⟩, hot,
+theorem invXW_empty (lib : Lib) {reg : R} (hot : H) :
+    InvXW lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty⟩, hot,
       ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
-  inv := invXS_empty lib hR hot
+  inv := invXS_empty lib hot
   whole := wholeX_empty _
   dom := fun b hb => by
     have := tap_isSome hb
@@ -707,9 +707,9 @@ theorem invXW_empty (lib : Lib) {RG : R → Prop} {reg : R} (hR : RG reg) (hot :
   one := fun b s h => by simp [Treap.get_empty] at h
 
 /-- **The compile step of a poke keeps (SURE-DOM) when it returns.** -/
-theorem stepKeepsDom {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+theorem stepKeepsDom {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib}
     (opt : Straight TM → Option (Straight TM))
-    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib st) {b : Bell} {m : Bool}
     {p : Straight TM × CSt M TM (JX M R) H (CRX M)} (h : compileStepF A opt st b m = some p) :
     SureDom (cacheOf p.2.cache) := by
   unfold compileStepF at h
@@ -759,9 +759,9 @@ theorem stepKeepsDom {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib :
 
 /-- **The compile step of a poke keeps the clause `one`**: `+compiled-mono` puts the straight of `+compile-unary`
 (`unaryArmX_this`) and nothing else into `mono.cache`; `+compiled-nary` does not write there. -/
-theorem stepKeepsOne {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+theorem stepKeepsOne {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib}
     (opt : Straight TM → Option (Straight TM))
-    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib st) {b : Bell} {m : Bool}
     {p : Straight TM × CSt M TM (JX M R) H (CRX M)} (h : compileStepF A opt st b m = some p) :
     ∀ k s, Treap.get p.2.cache.mono k = some s → s.need = NeedOrd.this ∧ s.nargs = 1 := by
   unfold compileStepF at h
@@ -807,11 +807,11 @@ theorem stepKeepsOne {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib :
         exact hI.one
 
 /-- **The compile step of a poke keeps `InvXW` when it returns.** -/
-theorem stepKeepsW {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+theorem stepKeepsW {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib}
     (hsoft : SoftRetX M R lib sccFuelX) (ho : OptInvX M R lib) (opt : Straight TM → Option (Straight TM))
-    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib st) {b : Bell} {m : Bool}
     {p : Straight TM × CSt M TM (JX M R) H (CRX M)} (h : compileStepF A opt st b m = some p) :
-    InvXW lib RG p.2 := by
+    InvXW lib p.2 := by
   refine ⟨stepKeepsS hA hsoft ho opt hI.inv h, ?_, stepKeepsDom hA opt hI h, stepKeepsOne hA opt hI h⟩
   unfold compileStepF at h
   obtain ⟨q, hq, h⟩ := Option.bind_eq_some_iff.mp h
@@ -870,11 +870,11 @@ theorem stepKeepsW {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
       exact sccArmX_whole (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hS' hcls hJ.inl hI.whole hu
 
 /-- **A `%dire` poke keeps `InvXW` when it returns.** -/
-theorem direKeepsW {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+theorem direKeepsW {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib}
     (hsoft : SoftRetX M R lib sccFuelX) (ho : OptInvX M R lib) (opt : Straight TM → Option (Straight TM))
-    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib st) {b : Bell} {m : Bool}
     {out : Prod TM} {st' : CSt M TM (JX M R) H (CRX M)}
-    (hp : pokeSF A opt st (Ovum.dire b m) = some (out, st')) : InvXW lib RG st' := by
+    (hp : pokeSF A opt st (Ovum.dire b m) = some (out, st')) : InvXW lib st' := by
   simp only [pokeSF] at hp
   obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
   cases hp2
@@ -883,20 +883,20 @@ theorem direKeepsW {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
 /-- **A `%full` poke keeps `InvXW` when it returns.** -/
 theorem fullKeepsW (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
-    {RG : R → Prop} (hfast : FastOK env RG) (hX : RegsOK RG X) (hsoft : SoftRetX M R lib sccFuelX)
+    (hsoft : SoftRetX M R lib sccFuelX)
     (ho : OptInvX M R lib) (opt : Straight TM → Option (Straight TM))
-    {st : CSt M TM (JX M R) H (CRX M)} {s f : Noun} (hI : InvXW (M := M) (H := H) lib RG st)
+    {st : CSt M TM (JX M R) H (CRX M)} {s f : Noun} (hI : InvXW (M := M) (H := H) lib st)
     {out : Prod TM} {st' : CSt M TM (JX M R) H (CRX M)}
     (hp : pokeSF (armsXC A0 env jet fold frozen X) opt st (Ovum.full s f) = some (out, st'))
-    (hA : StepArms (armsXC A0 env jet fold frozen X)) : InvXW lib RG st' := by
+    (hA : StepArms (armsXC A0 env jet fold frozen X)) : InvXW lib st' := by
   simp only [pokeSF] at hp
   obtain ⟨r, hk, hp⟩ := Option.bind_eq_some_iff.mp hp
   have hk' : scanArmX env jet fold frozen (anaFuel env (regX X)) bakeFuel X s f st.long st.jets st.hot
       = some r := hk
   have hJ := hI.inv.inv.inv.inv
-  obtain ⟨-, -, -, -, -, hold, -, -⟩ := scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hJ.flags hk'
-  have hI1 : InvXW lib RG ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M R) H (CRX M)) :=
-    ⟨⟨scanKeepsD A0 hfast hX hI.inv.inv hk, hI.inv.sure⟩,
+  obtain ⟨-, -, -, -, hold, -, -⟩ := scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hk'
+  have hI1 : InvXW lib ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M R) H (CRX M)) :=
+    ⟨⟨scanKeepsD A0 hI.inv.inv hk, hI.inv.sure⟩,
       wholeX_scan hold hJ.callsIn hI.inv.inv.naryK hI.whole, hI.dom, hI.one⟩
   split at hp
   · cases hp
@@ -905,11 +905,11 @@ theorem fullKeepsW (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     cases hp2
     exact stepKeepsW hA hsoft ho opt hI1 hp1
 
-/-- **A `%fast` poke keeps `InvXW lib RGN` when it returns**: the cache is kept or dropped. -/
+/-- **A `%fast` poke keeps `InvXW lib` when it returns**: the cache is kept or dropped. -/
 theorem fastKeepsW (Ar : Arms M TM (JX M Regs) H (CRX M)) (hA : Ar.fastPoke = fastPokeN) {lib : Lib}
     (opt : Straight TM → Option (Straight TM)) {st : CSt M TM (JX M Regs) H (CRX M)} {reset : Bool} {p : Noun}
-    (hI : InvXW (M := M) (H := H) lib RGN st) {out : Prod TM} {st' : CSt M TM (JX M Regs) H (CRX M)}
-    (hp : pokeSF Ar opt st (Ovum.fast reset p) = some (out, st')) : InvXW lib RGN st' := by
+    (hI : InvXW (M := M) (H := H) lib st) {out : Prod TM} {st' : CSt M TM (JX M Regs) H (CRX M)}
+    (hp : pokeSF Ar opt st (Ovum.fast reset p) = some (out, st')) : InvXW lib st' := by
   have h0 := fastKeepsS Ar hA opt hI.inv hp
   simp only [pokeSF, hA] at hp
   obtain ⟨q, hq, hp'⟩ := Option.map_eq_some_iff.mp hp
@@ -940,15 +940,15 @@ theorem fastKeepsW (Ar : Arms M TM (JX M Regs) H (CRX M)) (hA : Ar.fastPoke = fa
 
 /-! ## The instance, and the full model-level reach -/
 
-/-- **The two pokes that the interpreter issues keep `InvXW lib RGN`** on the instance. -/
+/-- **The two pokes that the interpreter issues keep `InvXW lib`** on the instance. -/
 theorem pokeKeepsWI (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
-    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre)
+    (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre)
     (opt : Straight TM → Option (Straight TM)) :
-    PokeKeeps (pokeSF (armsI A0 env fold frozen) opt) (InvXW (M := M) (H := H) lib RGN) where
+    PokeKeeps (pokeSF (armsI A0 env fold frozen) opt) (InvXW (M := M) (H := H) lib) where
   dire := fun _ _ _ _ _ hI hp =>
     direKeepsW (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft) opt hI hp
   full := fun _ _ _ _ _ hI hp =>
-    fullKeepsW _ (fastOK_N hrf) regsOK_N hsoft (optInvX_of_walkPre hW hsoft) opt hI hp
+    fullKeepsW _ hsoft (optInvX_of_walkPre hW hsoft) opt hI hp
       (stepArms_I A0 env fold frozen)
 
 end Formalization.SkaModel.Total

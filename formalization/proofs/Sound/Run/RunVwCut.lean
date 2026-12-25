@@ -1,4 +1,4 @@
-import proofs.Sound.Run.RunVwKit4
+import proofs.Sound.Run.RunVwLiveCut
 import proofs.Sound.Run.RunVwComb
 import proofs.Sound.Run.RunVwHint
 import proofs.Sound.Run.RunVwSix
@@ -21,8 +21,8 @@ what `o` held.
 `o` (need `t`) to the side with the two entries `e0`, `e1` at the two new blocks (needs `t0`, `t1`), the target
 `tgt` and the sure registers `gS` (among them the flag `g`, which the test reads) the same.
 
-* (LIVE-REL) is `Live.cut` of `RunVwKit4.lean` on the two views.
-* (ARG-ND) is `ArgND.home` of `RunVwKit3.lean`, the home of the five new blocks being `o`.  The two new jumps
+* (LIVE-REL) is `Live.cut` of `RunVwLiveCut.lean` on the two views.
+* (ARG-ND) is `ArgND.home` of `RunVwArg.lean`, the home of the five new blocks being `o`.  The two new jumps
   with arguments pass the new registers of `t0`, `t1` to the join; at or below the join only old registers are
   defined, because the way below the join does not come back to `o` (`StOK.acyc`), `CutV.freshND`.
 * (ARG-NS) behind is empty: no block jumps to `tgt` behind either.

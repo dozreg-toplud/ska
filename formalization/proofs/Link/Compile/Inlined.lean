@@ -21,10 +21,10 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Ana Formalization.Compil
 
 /-- **The gate `hot` of `+inlined`** (Hoon 3421), with `jets-hot` the empty map:
 `?=(^ (biff (~(get by call.cole.jets.long-ska) c) ~(get by jets-hot)))`. -/
-noncomputable def inlHotF (callm : FinMap Bell Noun) (c : Bell) : Bool :=
-  ((Treap.get callm c).bind (Treap.get (Treap.empty : FinMap Noun NeedOrd))).isSome
+noncomputable def inlHotF (callm : FinMap Bell Ring) (c : Bell) : Bool :=
+  ((Treap.get callm c).bind (fun r => Treap.get (Treap.empty : FinMap Noun NeedOrd) r.toNoun)).isSome
 
-theorem inlHotF_eq (callm : FinMap Bell Noun) (c : Bell) : inlHotF callm c = false := by
+theorem inlHotF_eq (callm : FinMap Bell Ring) (c : Bell) : inlHotF callm c = false := by
   unfold inlHotF
   rw [bind_hot_empty]
   rfl
@@ -199,10 +199,10 @@ elab "inl_one" : tactic => Lean.Elab.Tactic.withMainContext do
 
 open Formalization.Pill in
 /-- **`+got:by` on `code.long-ska`** at a bell with an entry: the entry `[nomm flags]`. -/
-theorem inl_gotCode_link (lib : Lib) (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (Bake.VarEntry FinMap))
+theorem inl_gotCode_link (lib : Lib) (code : FinMap Bell (Bake.VarEntry FinMap))
     (b : Bell) (e : Bake.VarEntry FinMap) (h : Treap.get code b = some e) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C by.got.battery (C b.toNoun (C by.battery (C (Frame.codeNoun fl code) layer2))))
-      by.got.battery = some (Tone.zero (C e.nomm.toNoun (Frame.flagsNoun (fl.1 b)))) :=
+    minkR lib gul tr (C by.got.battery (C b.toNoun (C by.battery (C (Frame.codeNoun code) layer2))))
+      by.got.battery = some (Tone.zero (C e.nomm.toNoun (Frame.flagsNoun (some e.flags)))) :=
   gotByB_link lib (fun x => x) _ b _ gul tr (by
     show (code.1 b).map _ = _
     rw [show code.1 b = some e from h]

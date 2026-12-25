@@ -12,8 +12,6 @@ where the model's roll is `none` (`FastC.fold_fails`).  Here is the returning si
 * **`fsBunt_some`**: the bunt of the sample of the step gate (`[[pax=path tem=sock] =_reg]`) returns
   `[[~ [| ~]] reg]`: the molds `path` (arm 0x2fbe of layer two) and `sock` (arm 11 of the core `FastM.k11`) on their
   own bunts.
-* `rgn_roll`: the registrations that the roll returns have `Total.RGN` (the side condition of the links of
-  `+ska-cole-restore`, `+dif-ju`, `+uni-ju`), from the invariant of the state.
 
 All in plain `nock`, at nouns of the pill.
 -/
@@ -47,44 +45,35 @@ theorem fold_some : ∀ (l : List Noun) (reg reg' : Regs), fastRoll (listN l) re
   | Noun.cell pax tem :: l, reg, reg', h => by
     have h' : fastRoll (C (C pax tem) (listN l)) reg = some reg' := h
     simp only [fastRoll] at h'
-    split at h'
-    · cases hk : sockOfNoun? tem with
-      | none => rw [hk] at h'; cases h'
-      | some k =>
-        rw [hk] at h'
-        simp only [Option.bind_some] at h'
-        cases hr : registerTemplateN pax k (A 0) reg with
-        | none => rw [hr] at h'; cases h'
-        | some r1 =>
-          rw [hr] at h'
-          simp only [Option.bind_some] at h'
-          rw [List.foldlM_cons, stepN_some hk hr]
-          exact fold_some l r1 reg' h'
-    · cases h'
+    obtain ⟨q, hq, h1⟩ := Option.bind_eq_some_iff.mp h'
+    obtain ⟨k, hk, h2⟩ := Option.bind_eq_some_iff.mp h1
+    obtain ⟨r1, hr, h3⟩ := Option.bind_eq_some_iff.mp h2
+    obtain ⟨rfl, -⟩ := Pax.ofNoun?_some hq
+    rw [List.foldlM_cons, stepN_some hk hr]
+    exact fold_some l r1 reg' h3
 
 /-- The noun of the registrations that the roll starts from is what the Nock of the branch builds. -/
 theorem fastReg0_toNoun (st : SX) (rs : Bool) :
-    (fastReg0 st rs).toNoun = reg0N rs st.jets.reg.root st.jets.reg.core st.jets.reg.batt st.jets.reg.arms := by
+    (fastReg0 st rs).toNoun = reg0N rs st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun
+      st.jets.reg.arms.jugNoun := by
   unfold fastReg0 reg0N
-  cases rs <;> rfl
+  cases rs
+  · rfl
+  · exact regs_empty_toNoun
 
 /-- **The returning roll of a `%fast` poke** (GATE's G8): from the registrations that the Nock of the branch
 builds, the fold of the step gate's Nock returns the noun of the model's registrations. -/
 theorem fold_some0 (st : SX) (rs : Bool) (l : List Noun) (reg' : Regs)
     (h : fastRoll (listN l) (fastReg0 st rs) = some reg') :
     l.foldlM (fun acc x => stepN x acc)
-      (reg0N rs st.jets.reg.root st.jets.reg.core st.jets.reg.batt st.jets.reg.arms) = some reg'.toNoun := by
+      (reg0N rs st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun
+        st.jets.reg.arms.jugNoun) = some reg'.toNoun := by
   rw [← fastReg0_toNoun]
   exact fold_some l _ reg' h
 
 /-- A list on which the roll returns is the noun of a list. -/
 theorem roll_list {p : Noun} {reg reg' : Regs} (h : fastRoll p reg = some reg') : ∃ l, p = listN l :=
   fastShape_list p (fastRoll_shape p reg reg' h)
-
-/-- **The registrations that the roll returns have `RGN`**, from the invariant of the state. -/
-theorem rgn_roll {st : SX} (hI : InvP st) (rs : Bool) {p : Noun} {reg' : Regs}
-    (h : fastRoll p (fastReg0 st rs) = some reg') : RGN reg' :=
-  fastRoll_keep p _ reg' (rgn_fastReg0 hI rs) h
 
 /-! ## The bunt of the sample of the step gate -/
 

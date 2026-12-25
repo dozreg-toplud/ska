@@ -1,7 +1,7 @@
 import proofs.Sound.Analysis.BakeHalt
 
 /-!
-# The worklist of `+bake-graph` ends with no tie hypothesis (track Q, README Gaps 31.7)
+# The worklist of `+bake-graph` ends with no tie hypothesis
 
 The pill's `+bake-graph` gives a bell that is not fixed (jetted, root) and not
 frozen the NORMAL floor `(norm-sock less.c)` (commit 59ea2b06, lines about 1804

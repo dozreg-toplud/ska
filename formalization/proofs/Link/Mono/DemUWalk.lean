@@ -10,7 +10,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
   same.
 * **`compileUnary_hit`**: under a cache that has the class, `Drv.compileUnary` is the walk by subject at the needs
   of the straights of the members.
-* **`demU_of_walk`**: the derivation `DemU` (`proofs/Total/DemBridgeU.lean`) from what the Nock's side gives: a
+* **`demU_of_walk`**: the derivation `DemU` (`proofs/Total/DemBySubject.lean`) from what the Nock's side gives: a
   derivation `Dem` of the class of `func` (U1), the chain `RDem` of the walk's asks (U2, U3), and the two halves of
   the growing form of the walk at the end cache: the walk returns there (U5), and it returns under no cache excluded
   behind the asks (U4).

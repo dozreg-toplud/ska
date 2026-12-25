@@ -486,7 +486,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   simp only [Bool.false_eq_true, if_false] at ha
   obtain ⟨nt, s6, h6, h7c⟩ := bind_some h
   have h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb) :=
-    (twin_copyLS (D := fun _ => False) nt nb.laz).toLift h7c
+    (copyLS_noSofp (D := fun _ => False) nt nb.laz).toLift h7c
   have huX : ∀ x ∈ flattenNeed subNed, x < sx.g.re ∧ HoonMap.get sx.g.cond x = none :=
     fun x hx => ⟨(hreg x hx).2, hcn x hx⟩
   have hnlo' : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hnlo

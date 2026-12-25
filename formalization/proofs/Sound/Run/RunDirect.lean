@@ -761,7 +761,7 @@ theorem two_dropS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
   exact drop_core (gul := gul) env code hc hen.pure PreOK.envIf hE rp rq p q b key hp hq region hok hps hG hpure hnone h4 h5 h6
-    ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
+    ((copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **The dropped call at `mono` `&`** (the model `callDMR`, lifted), from a state with no soft call open. -/
 theorem two_dropH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

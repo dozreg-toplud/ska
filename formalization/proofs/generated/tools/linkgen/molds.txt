@@ -81,7 +81,8 @@
 '(map sock [identity datum])': dict(type='FinMap Sock (Ana.Ident × Ana.FDatum FinMap)', enc='(Ana.Treap.toNoun Ana.entryNoun {})', simp=[], imports=['proofs.Link.Molds.Graph']),
 # an entry of the memo by the model's own encoder
 '[identity datum]': dict(type='Ana.Ident × Ana.FDatum FinMap', enc='(Ana.entryNoun {})', simp=['entryNoun_mk', 'fdatumNoun_mk', 'fdatumNoun_wut', 'identNoun_inj_iff', 'identNoun_wut'], imports=['proofs.Link.Molds.Graph']),
-# `+$  ring  (pair path @)`: the state's `cole` keeps a ring as its noun (`JX.cole : M Bell Noun`)
+# `+$  ring  (pair path @)`: the arms that write `cole` (`+cole-put`, `+cole-match`, `+ska-cole-update`) are stated on
+# the ring's noun; the state's `cole` holds rings (`JX.cole : M Bell Ring`) and the readers take `(unit ring)` typed
 'ring': dict(type='Noun', enc='{}', fn='id', simp=[]),
 '(set ring)': dict(type='FinMap Noun Unit', enc='(Ana.Treap.setNoun {})', simp=[], imports=['proofs.Link.Molds.Graph']),
 '(map bell ring)': dict(type='FinMap Bell Noun', enc='(Ana.Treap.toNoun id {})', simp=[], imports=['proofs.Link.Molds.Graph']),
@@ -156,7 +157,9 @@
 # the kind of a soft call, its `aux` (the epilogue of a deferred `%mean`), its ring (the model keeps the noun)
 '?(%call %tail %mean)': dict(type='Nat', enc='(kinNoun {})', simp=[], imports=['proofs.Link.Molds.Soft']),
 '$@(~ [epil=@uwoo body=*])': dict(type='Option (Nat × Noun)', enc='(auxNoun {})', simp=[], imports=['proofs.Link.Molds.Soft']),
-'(unit ring)': dict(type='Option Noun', enc='(unitNoun id {})', fn='(unitNoun id)', simp=[]),
+'(unit ring)': dict(type='Option Ring', enc='(unitNoun Ring.toNoun {})', fn='(unitNoun Ring.toNoun)', simp=[]),
+# the product of `+cole-match`, whose model keeps the ring as its noun
+'(unit ring-noun)': dict(type='Option Noun', enc='(unitNoun id {})', fn='(unitNoun id)', simp=[]),
 # the code table of the driver (proofs/Link/Molds/CodeTab.lean): one map, the models take its reads (`cod.pure`, `cod.nomm`)
 '_code:*long-ska': dict(type='CodeTab', enc='(codeTabNoun {})', simp=['codeEntNoun_mk'], imports=['proofs.Link.Molds.CodeTab']),
 'soft-walk': dict(type='SoftWalk', enc='(softWalkNoun {})', simp=['softWalkNoun', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'], imports=['proofs.Link.Run.SoftWalk']),
@@ -177,13 +180,19 @@
 '(unit (unit @)': dict(type='Option (Option Nat)', enc='(unitNoun (unitNoun A) {})', simp=['unitNoun_link_none', 'unitNoun_link_some']),
 # the product of `+safe`: the nomm is kept as the noun the Hoon builds
 '(unit [=nomm prod=*])': dict(type='Option (Noun × Noun)', enc='(unitNoun (fun p : Noun × Noun => C p.1 p.2) {})', simp=['unitNoun_link_none', 'unitNoun_link_some']),
-# `+$  path  (list knot)`: the models of the registration and of `+soft-spot` keep it as a noun
+# `+$  path  (list knot)`: the model of `+soft-spot` keeps it as a noun
 'path': dict(type='Noun', enc='{}', fn='id', simp=[]),
-# the jugs of `+$  regs`: the model keeps each as its noun; `arms` is the product of `+index-arms` as the Hoon
-# writes it (`^+  arms`)
+# the jug of `+$  regs` as a noun, and `arms`, the product of `+index-arms` as the Hoon writes it (`^+  arms`):
+# what the header of an arm gives; the entries of `+index-arms` and `+register-template` state their samples
+# themselves at the typed keys below
 '(jug ^ path)': dict(type='Noun', enc='{}', fn='id', simp=[]),
 'arms': dict(type='Noun', enc='{}', fn='id', simp=[]),
-'regs': dict(type='Total.Regs', enc='{}.toNoun', simp=['Regs.toNoun_mk'], imports=['proofs.Link.Molds.Regs']),
+# THE PATH OF A REGISTRATION, the model's `Total.Pax`: a path that is not empty (every path that the arms of the
+# registration are given has its label).  No header of the Hoon says it (they say `path`), so only an entry names
+# this key: the variables of a trap, the `binders` of a gate.  `(jug ^ reg-path)`: the typed jugs of `+$  regs`
+'reg-path': dict(type='Total.Pax', enc='{}.toNoun', simp=['Total.Pax.toNoun_mk', 'listNoun'], imports=['proofs.Link.Molds.RegsTyped']),
+'(jug ^ reg-path)': dict(type='FinMap Noun (FinMap Total.Pax Unit)', enc='{}.jugNoun', simp=[], imports=['proofs.Link.Molds.RegsTyped']),
+'regs': dict(type='Total.Regs', enc='{}.toNoun', simp=['Regs.toNoun_mk'], imports=['proofs.Link.Molds.RegsTyped']),
 # `+$  baked  [ned=need imm=(list [r=@uvre v=*])]` (Hoon line 2963): the model's product `Need × List (Nat × Noun)`
 # (`bakeNeed`, proofs/Model/Ska/BakeNeed.lean), the parts' encoders (the entry secondfact.py derives for the
 # written-out mold)
@@ -336,7 +345,9 @@
 # its encoder is the state bridge's (`Frame.longNoun`); not recursive: the equation by constructor
 'long-ska': dict(type='LongSka', enc='{}.toNoun', simp=['LongSka.toNoun_mk', 'LongSka.toNoun_wut', 'LongSka.toNoun_ne_atom', 'LongSka.atom_ne_toNoun', 'Regs.toNoun_mk'],
      imports=['proofs.Link.State.Molds']),
-# `+$  ska-state` (Hoon 721): the model's `SkaState` at `FinMap` and `Total.Regs`, the model's encoder
+# `+$  ska-state` (Hoon 721): the model's `SkaState` at `FinMap` and the typed `Total.Regs`, the model's encoder;
+# `Regs.toNoun_mk` in the two lists is the equation of the typed record at its constructor
+# (proofs/Link/Molds/RegsTyped.lean, which proofs/Link/State/Molds.lean imports)
 'ska-state': dict(type='Ana.SkaState Compiler.FinMap SkaModel.Total.Regs', enc='(skaStateNoun {})', simp=['skaStateNoun_mk', 'skaStateNoun_wut', 'skaStateNoun_ne_atom', 'atom_ne_skaStateNoun', 'Regs.toNoun_mk'],
      imports=['proofs.Link.State.Molds']),
 # `+$  comp-cache` (Hoon 3044): the model's cache at `FinMap`, the state bridge's encoder

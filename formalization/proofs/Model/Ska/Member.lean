@@ -75,7 +75,7 @@ def keptSur (done keep : Bool) (was : Option NeedOrd) (sur : NeedOrd) : NeedOrd 
 
 /-- **`finish`** of `member` at `%done` (Hoon lines 3675 to 3695): `+coerce-lazy`, `+soft-done`, the load of the
 baked registers, and `+to-straight` of the block (`pessimized` is `~`) or of the product of `+coerce-soft`. -/
-def finishS [HoonMapKeys Map] (ring : Bell → Option Noun) (tapS : Map SoftCall → List (Nat × SoftCall))
+def finishS [HoonMapKeys Map] (ring : Bell → Option Ring) (tapS : Map SoftCall → List (Nat × SoftCall))
     (b : Bell) (cape : Cape) (r : MemRes S) (pes : Option NeedOrd) (st : GenSf Map) : Option (Straight Map) :=
   (coerceLazyLS r.nedFinal cape r.o r.laz st).bind fun (_, g3) =>
     (softDone softEmit tapS g3).bind fun g3' =>

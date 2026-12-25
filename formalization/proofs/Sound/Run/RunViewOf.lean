@@ -1,6 +1,6 @@
 import proofs.Total.PreOptN
 import proofs.Total.PreGraph
-import proofs.Sound.Run.RunVwKit
+import proofs.Sound.Run.RunVwBasic
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 

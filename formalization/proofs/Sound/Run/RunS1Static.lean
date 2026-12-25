@@ -15,7 +15,7 @@ the walk does not read the table.  Here: `S1All` under THE STATICS, by `s1All_of
 * `hst : EnvStat env snd`, the five fields of `EnvOK` that do not name the table;
 * `hcl`, the class of the nomm at any table (`ClsG` does not read it);
 * `hsound`, that the flags of `+sound-far` are right at the empty table.  For the flags the model uses it is the
-  theorem `Drv.sndOf_sound_empty` (`proofs/Sound/Compile/FinEnvC.lean`).
+  theorem `Drv.sndOf_sound_empty` (`proofs/Sound/Compile/FinEnvFields.lean`).
 -/
 
 namespace Formalization.SkaModel.RunSpec

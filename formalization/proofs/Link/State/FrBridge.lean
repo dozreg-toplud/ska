@@ -1,4 +1,4 @@
-import proofs.Sound.Compile.FinGapC
+import proofs.Sound.Compile.FinGhostTab
 
 /-!
 # The frame bridge: the encoder of the compiler's inner core reads the ovum and the product

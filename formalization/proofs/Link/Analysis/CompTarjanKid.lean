@@ -2,7 +2,7 @@ import proofs.Link.Analysis.CompTarjanStep
 import proofs.Link.Hoon.Ju
 
 /-!
-# `+tarjan`: the unvisited kid (track Q)
+# `+tarjan`: the unvisited kid
 
 **`tj_kunvis`**: the gate `tjKBat` on a kid that `vis` lacks runs
 `connect(v kid, kids (~(get ju g) kid), acc acc)`: the trap `tjConn` on

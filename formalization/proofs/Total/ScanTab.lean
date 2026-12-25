@@ -1,4 +1,4 @@
-import proofs.Sound.Analysis.PokeLeavesF
+import proofs.Sound.Analysis.PokeLeavesAnalysis
 import proofs.Total.DrvStatic
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]

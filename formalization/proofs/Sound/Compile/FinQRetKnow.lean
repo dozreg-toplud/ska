@@ -4,7 +4,7 @@ import proofs.Sound.Compile.FinQRetBase
 direct call is stated for EVERY memo key. -/
 
 /-!
-# `+know` keeps `KC` and `DetK`, and gives `AnnotS` (track Q, README Gaps 27)
+# `+know` keeps `KC` and `DetK`, and gives `AnnotS`
 
 `knowGo_kc`: a nomm that keeps a call keeps it under `+know` (every fold
 needs a literal or a `+safe-nomm` part, which `KC` fails: `KC.not_safe`).

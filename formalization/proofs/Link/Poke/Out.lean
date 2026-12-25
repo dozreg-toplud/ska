@@ -40,13 +40,13 @@ open Formalization.SkaModel.Glue (libP)
 theorem fastPokeN_some {st : SX} {rs : Bool} {p : Noun}
     {q : JX FinMap Regs × PokeM.Cache FinMap RawStGenCheck.TM (CRX FinMap)} (h : fastPokeN st rs p = some q) :
     ∃ reg', fastRoll p (fastReg0 st rs) = some reg' ∧
-      ((rs = false ∧ q = (⟨XN.fresh reg', st.jets.cole, st.jets.flags⟩, st.cache)) ∨
-        (rs = true ∧ ∃ cole : FinMap Bell Noun,
-          coleUpdate reg'.core reg'.arms (fun _ _ => false) (allSeeks st.long.code) Treap.empty = some cole ∧
-          q = (⟨XN.fresh reg', cole, st.jets.flags⟩,
+      ((rs = false ∧ q = ({ st.jets with reg := XN.fresh reg' }, st.cache)) ∨
+        (rs = true ∧ ∃ cole : FinMap Bell Ring,
+          coleUpdate (XN.core reg') (XN.arms reg') (fun _ _ => false) (allSeeks st.long.code) Treap.empty = some cole ∧
+          q = ({ st.jets with reg := XN.fresh reg', cole := cole },
             if Treap.tap cole = Treap.tap st.jets.cole then st.cache else dropCache st.cache))) := by
   unfold fastPokeN at h
-  cases hr : fastRoll p (if rs then ⟨A 0, A 0, A 0, A 0, A 0⟩ else XN.fresh st.jets.reg) with
+  cases hr : fastRoll p (if rs then Regs.empty else XN.fresh st.jets.reg) with
   | none => rw [hr] at h; cases h
   | some reg =>
     rw [hr] at h
@@ -58,8 +58,8 @@ theorem fastPokeN_some {st : SX} {rs : Bool} {p : Noun}
       exact Or.inl ⟨rfl, h.symm⟩
     | true =>
       simp only [if_true] at h
-      cases hc : coleUpdate reg.core reg.arms (fun _ _ => false) (allSeeks st.long.code)
-          (Treap.empty : FinMap Bell Noun) with
+      cases hc : coleUpdate (XN.core reg) (XN.arms reg) (fun _ _ => false) (allSeeks st.long.code)
+          (Treap.empty : FinMap Bell Ring) with
       | none => rw [hc] at h; cases h
       | some cole =>
         rw [hc] at h
@@ -68,21 +68,20 @@ theorem fastPokeN_some {st : SX} {rs : Bool} {p : Noun}
 
 /-! ## The nouns by their parts -/
 
-/-- `long-ska` past `jets`: `[memo code calls vars seek]`.  It reads the flags of the jets state and nothing else
-of it. -/
-noncomputable def lrestNoun (L : LongB FinMap) (fl : FinMap Bell (Bool × Bool)) : Noun :=
-  C (memoNoun L.memo) (C (codeNoun fl L.code)
+/-- `long-ska` past `jets`: `[memo code calls vars seek]`. -/
+noncomputable def lrestNoun (L : LongB FinMap) : Noun :=
+  C (memoNoun L.memo) (C (codeNoun L.code)
     (C (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code)
       (C (FinMap.toNoun FinMap.setNoun L.vars) (FinMap.toNoun (fun e => e.seek.toNoun) L.code))))
 
 /-! ## The test of the caches -/
 
 /-- **The Hoon's test `=(cole call.cole..)` on the nouns is the model's test on `~(tap by)`.** -/
-theorem cole_test (c c' : FinMap Bell Noun) :
-    FinMap.toNoun (fun x => x) c = FinMap.toNoun (fun x => x) c' ↔ Treap.tap c = Treap.tap c' := by
+theorem cole_test (c c' : FinMap Bell Ring) :
+    FinMap.toNoun Ring.toNoun c = FinMap.toNoun Ring.toNoun c' ↔ Treap.tap c = Treap.tap c' := by
   constructor
   · intro h
-    have e : c = c' := toNoun_inj' (fun _ _ e => e) h
+    have e : c = c' := toNoun_inj' Ring.toNoun_inj h
     rw [e]
   · intro h
     have e : c = c' := tap_eq_ext h

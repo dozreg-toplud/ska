@@ -2,7 +2,7 @@ import proofs.Link.Analysis.AnaBakeStep
 import proofs.Sound.Analysis.BakeTotal
 
 /-!
-# `+bake-graph`: the final pass, the gate, the call (track P)
+# `+bake-graph`: the final pass, the gate, the call
 
 * `map_mold_nil`: the bunt of `(map key value)`, for any key and value molds
   that are gates: `~` (the mold runs `(tree (pair key value))` on `~`, which
@@ -202,7 +202,7 @@ theorem bg_finGate (H : BgHyp E datB datC jetB jetC datF J) (resS qsN qN frN idc
     simp [nock_exec, need.arm_at, hdt, FDatum.core, ana_kwArm, kwArm_eq, hkd, hkn, turn.arm_at, turn_arm, ht, hm,
       silt_arm_at, silt_arm]
   · have hsl := silt_bells vs
-    have hp := hput ⟨nomm, Treap.silt vs, d.seek⟩
+    have hp := hput ⟨nomm, Treap.silt vs, d.seek, (false, false)⟩
     simp only [varEntryNoun] at hp
     simp only [bstN, bgW, bgG0, Bell.toNoun, FDatum.toNoun, hc] at hdt hkd ht hp hju ⊢
     simp [nock_exec, need.arm_at, hdt, FDatum.core, ana_kwArm, kwArm_eq, hkd, hkn, turn.arm_at, turn_arm, ht, hm,

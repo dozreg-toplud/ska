@@ -5,7 +5,7 @@ import proofs.Sound.Interpreter.MinkExec
 /-!
 # The miss of `+scc-of` on any context with `ana` at axis `15`, on the nouns of the state
 
-The relocated `sco_miss` (`Miss2.lean`) is generic in the context `CTX` of the gate, under `slot? 65535 CTX`,
+The relocated `sco_miss` (`MissRoll.lean`) is generic in the context `CTX` of the gate, under `slot? 65535 CTX`,
 `slot? 15 CTX = some ana` and `ScoBunts CTX`.  Here the first and the last come from the second:
 
 * `scoSlot15`: a noun with `y` at axis `15` is `[a b c y]`;

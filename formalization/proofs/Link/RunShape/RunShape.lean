@@ -76,13 +76,13 @@ variable (lib : Lib) (bat pay lp l8 : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft
 noncomputable def doorS (s : RSt LS) (c : CacheX) : Noun := C bat (C (genShNoun g soft sofp (Frame.cacheNoun c) s) pay)
 
 /-- What the walk takes of the door: what its bells know of it, and where the parts of its payload stand. -/
-structure DoorOK (rin : FinMap Bell Noun) : Prop where
+structure DoorOK (rin : FinMap Bell Ring) : Prop where
   hrun : g.drop = false
   slp : slot? 7 pay = some lp
   sl8 : slot? 63 pay = some l8
   s52 : slot? 52 pay = some (codeTabNoun cod)
   s54 : slot? 54 pay = some (A 0)
-  s6846 : slot? 6846 pay = some (FinMap.toNoun (fun x => x) rin)
+  s6846 : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun rin)
   slib : slot? 255 pay = some Pill.lib
   s2 : slot? 262143 pay = some Pill.layer2
   s1 : slot? 524287 pay = some Pill.layer1
@@ -107,7 +107,7 @@ structure DoorOK (rin : FinMap Bell Noun) : Prop where
   safeN : fits store safe_nomm_context l8
   safeF : fits store safe_fol_fol_context l8
 
-variable {lib bat pay lp l8 g soft sofp cod} {rin : FinMap Bell Noun} (D : DoorOK bat pay lp l8 g soft sofp cod rin)
+variable {lib bat pay lp l8 g soft sofp cod} {rin : FinMap Bell Ring} (D : DoorOK bat pay lp l8 g soft sofp cod rin)
 include D
 
 local notation "𝔻" => doorS bat pay g soft sofp
@@ -244,17 +244,17 @@ theorem fput (s : LS) (x : Nat) (gul : Noun) (tr : Trace) :
       some (Tone.zero (HoonSet.toNoun (HoonSet.put s x))) := putIn_link lib s x gul tr
 
 omit D in
-theorem fgetb (m : FinMap Bell Noun) (b : Bell) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula88 (C b.toNoun (C by.battery (C (FinMap.toNoun (fun x => x) m) layer2)))) formula88 =
-      some (Tone.zero (unitNoun (fun x => x) (Treap.get m b))) := getByB_link lib _ m b gul tr
+theorem fgetb (m : FinMap Bell Ring) (b : Bell) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C formula88 (C b.toNoun (C by.battery (C (FinMap.toNoun Ring.toNoun m) layer2)))) formula88 =
+      some (Tone.zero (unitNoun Ring.toNoun (Treap.get m b))) := getByB_link lib _ m b gul tr
 
 omit D in
 /-- `(biff rin ~(get by jets-hot))` with no hot jet. -/
-theorem fbiff (a : Option Noun) (bs ctx : Noun) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula87 (C (C (unitNoun (fun x => x) a) (C by.get.battery (C bs (C by.battery (C (A 0) layer2))))) ctx))
+theorem fbiff (a : Option Ring) (bs ctx : Noun) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C formula87 (C (C (unitNoun Ring.toNoun a) (C by.get.battery (C bs (C by.battery (C (A 0) layer2))))) ctx))
       formula87 = some (Tone.zero (A 0)) := by
-  have h := biff_link lib (fun x : Noun => x) (fun x : Noun => x) (fun _ => (Option.none : Option Noun)) a
-    (xa := unitNoun (fun x => x) a) (bp := by.get.battery) (bs := bs) (bc := C by.battery (C (A 0) layer2)) (c := ctx)
+  have h := biff_link lib Ring.toNoun (fun x : Noun => x) (fun _ => (Option.none : Option Noun)) a
+    (xa := unitNoun Ring.toNoun a) (bp := by.get.battery) (bs := bs) (bc := C by.battery (C (A 0) layer2)) (c := ctx)
     rfl (fun x _ gul tr => get_n2 lib rfl gul tr) gul tr
   cases a <;> exact h
 
@@ -319,7 +319,7 @@ theorem softTest_cases {cod : CodeTab} {p q : Nomm} {b : Bell} {k : Option Noun}
 
 section
 variable {lib : Lib} {bat pay lp l8 : Noun} {g : Gen (TreapMap Hoon.mugF)} {soft : TMk SoftCall} {sofp : TMk SoftPart}
-  {cod : CodeTab} {rin : FinMap Bell Noun} {kon : Bell → Option Bool}
+  {cod : CodeTab} {rin : FinMap Bell Ring} {kon : Bell → Option Bool}
   {ε ι : Type} {Le : ε → ε → Prop} {R : CacheX → List ι → CacheX → Prop} {P : CacheX → Prop} {E : CacheX → ε}
   {B : List ι → CacheX → ε → Prop} {nd : ε → Bell → Option NeedOrd} {su : ε → Bell → NeedOrd} {e0 : ε}
 

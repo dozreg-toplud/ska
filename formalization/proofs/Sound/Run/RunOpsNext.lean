@@ -2283,7 +2283,7 @@ theorem five_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
-  have h7 := (twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7
+  have h7 := (copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h7
   have P0 : PostN sa (reS (reS sa)) laz th region ⟨laz, th⟩ :=
     PostN.same region (StOK_re (StOK_re hok)) hG hst rfl (by show sa.g.re ≤ sa.g.re + 1 + 1; omega)
       (fun _ => rfl) rfl rfl rfl rfl

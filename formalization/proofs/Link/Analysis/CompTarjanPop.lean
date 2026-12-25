@@ -3,7 +3,7 @@ import proofs.Sound.Analysis.Tarjan
 import proofs.Link.Hoon.SetFolds
 
 /-!
-# `+tarjan`: the pop loop against `popLoop` (track Q)
+# `+tarjan`: the pop loop against `popLoop`
 
 The pop loop `tjPopBat` runs on the trap core `[tjPopBat [out [lowest
 [index tcore]]]]`, with `tcore = [tjConn [tjOBat [[[v kids] acc] ctx]]]` the

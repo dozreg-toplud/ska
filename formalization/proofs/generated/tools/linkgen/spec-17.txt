@@ -11,17 +11,15 @@
               fix={'tg': 'Tag.next', 'l0': '0', 'e0': '0', 'a0': '0', 'rq0': '0'},
               subj='C {fol} (C {nxt} (C {req} (C {fail} (C kr (C rin0 (C nr (C {rq0} (C {row:s6/comp/$/coerce-soft/$} (C (C npn (C {tg} (C (C (C ndn {l0}) {e0}) (C {a0} thn)))) {door})))))))))'),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
-# the gate: `h_ring`: every value of `call.cole.jets.long-ska` is the noun of a ring (`+$  ring  [path @]`; the model
-# keeps the map as raw nouns and builds the `Ring` by `ringOfNoun`): what the map's mold says, `Comp.RingNoun`
+# the gate: it reads the ring of the callee in `call.cole.jets.long-ska` (`callm`, a map of rings)
 's6/comp/$/coerce-soft/$': dict(imports=['proofs.Link.Compile.CoerceGate', 'proofs.Link.Support.CacheForm'],
-    # (the whole list again: `h_ring` speaks of `callm`, `b`, and this file is read before spec-32.txt)
-    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(callm : FinMap Bell Noun)', '(b : Bell)',
-          '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))', '(hb : slot? 223 pay = some b.toNoun)',
-          '(h_ring : ∀ u : Noun, Ana.Treap.get callm b = some u → (ringOfNoun u).toNoun = u)'],
+    # (the whole list again: this file is read before spec-32.txt)
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(callm : FinMap Bell Ring)', '(b : Bell)',
+          '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))', '(hb : slot? 223 pay = some b.toNoun)'],
     open='intro r he gul tr; obtain ⟨ned, o⟩ := nex; have hless := slot_less hb; '
          'obtain ⟨nd, req, g1, h1, hd1, (⟨rfl, rfl⟩ | ⟨p, l, ws, kon, rub, g2, fail, g3, first, g4, rfl, h2, hd2, h3, hd3, h4, rfl⟩)⟩ := coerceSoftM_cases hrun he <;> clear he; '
          'rotate_left; rcases hr : Ana.Treap.get callm b with _ | u <;> simp only [hr, jumpOpR_none, jumpOpR_some] at h3; '
-         'rotate_left; have hu := h_ring u hr; generalize ringOfNoun u = rng at h3 hu; subst hu; rotate_left; rotate_left',
+         'rotate_left; rotate_left; rotate_left',
     extra=['getByB_link', 'unitNoun_link_none', 'unitNoun_link_some', 'alMap_nil', 'listNoun'],
     # the two traps by their links written out (secondfact.py counts the FIXED variables of a trap among the arguments of its
     # link, so the step it writes for a door trap with `fix` never fits)

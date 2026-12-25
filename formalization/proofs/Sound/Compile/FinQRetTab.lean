@@ -45,12 +45,10 @@ theorem invK_scanArmX {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell �
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R}
     {L : LongB M} {j : JX M R} {s f : Noun} {hot : H} {r : Bell × LongB M × JX M R × Noun}
     (hK : InvK lib L) (h : scanArmX env jet fold frozen fuel bf X s f L j hot = some r) : InvK lib r.2.1 := by
-  replace h := scanArmX_some h
-  unfold scanX at h
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, fl, h2, cole, h4, rfl⟩ := h
+  obtain ⟨L', reg', sccs, hk, hw, -, -⟩ := scanX_flags (scanArmX_some h)
   have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion
-  exact invK_skaPokeB env hK (wf_root s) (normSock_yes s) hroot (tidy_root s) hk
+  obtain ⟨hB, hpk, hS⟩ := invK_skaPokeB env hK (wf_root s) (normSock_yes s) hroot (tidy_root s) hk
+  exact ⟨flagsWritten_invB hw hB, by rw [hw.1]; exact hpk, by rw [flagsWritten_realOf hw]; exact hS⟩
 
 /-! ## At the tables of the driver -/
 

@@ -29,8 +29,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
-/-- A block defines a register at one place: no destination twice, and no parameter is a destination (track V's
-`BlkOnce`, word for word). -/
+/-- A block defines a register at one place: no destination twice, and no parameter is a destination
+(`BlkOnce`, word for word). -/
 def BlkOnceB (b : Blob) : Prop :=
   (b.body.filterMap Opt.aliasDst).Nodup ∧ ∀ r ∈ b.par, r ∉ b.body.filterMap Opt.aliasDst
 

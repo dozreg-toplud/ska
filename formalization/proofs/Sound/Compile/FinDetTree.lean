@@ -24,7 +24,7 @@ The law at each node (`FinDetLaw.lean`) composed over a whole nomm, over the cal
   `laze`), every bell obeys the law on two fitting subjects that agree at its need: at the same fuel, outcomes the
   same up to the content of mean frames (`BellAt`).
 * **`needDet_of_trees`**: `NeedDet code need` (`FinProg.lean`); **`needDetT_of_trees`**: the converse half, with the
-  same fuel (the statement of `NeedDetT`, `proofs/Sound/Converse/BwdDef.lean`, written out: this file cannot import
+  same fuel (the statement of `NeedDetT`, `proofs/Sound/Backward/BwdDef.lean`, written out: this file cannot import
   it).
 
 Hypotheses left, each a statement about the compile and not about the reference:
@@ -341,7 +341,7 @@ theorem needDet_of_trees (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code
   exact bellAt_all hc hfol hpu htab m b nm nd hnm hnd x y t t r hx (Reb.fits hx hreb)
     (agO_of_sameOn nd x y (Reb.sameOn hreb)) rfl hr
 
-/-- **The converse half** (the statement of `NeedDetT`, `proofs/Sound/Converse/BwdDef.lean`), with the same fuel: where
+/-- **The converse half** (the statement of `NeedDetT`, `proofs/Sound/Backward/BwdDef.lean`), with the same fuel: where
 the reference returns on the rebuilt subject it returns on the subject. -/
 theorem needDetT_of_trees (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) {need : Bell → Option NeedOrd}
     {PureB : Bell → Prop} (hpu : PureU (gul := gul) code PureB) (htab : TreeTab S code need PureB) :

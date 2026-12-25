@@ -16,7 +16,7 @@ sample `ovo=*` read as an ovum where the mold accepts it), then the model's poke
 `%full`, `%dire`, `%fast` follow the Hoon's), with `pend.jets` after the poke beside the new state (`Jug.pendNext`:
 per branch what the Hoon writes).  Product: `[prod state pend]`.
 
-The link of `s2/poke` is stated in `PokeLinkAtRings.lean` (`PokeLinkAtRings`), BY HAND in the shape of `proofs/generated/tools/linkgen/secondfact.py`
+The link of `s2/poke` is stated in `PokeLink.lean` (`PokeLink`), BY HAND in the shape of `proofs/generated/tools/linkgen/secondfact.py`
 for a pure arm with a partial model (`∀ r, model .. = some r → ∀ gul tr, minkR lib gul tr (C fol (C sample ctx))
 fol = some (Tone.zero ..)`), on the formula `formula0` of table `Entry`.  The script refuses `poke` at the gate header: the product `[prod _..poke]` has no mold
 (`_..poke` is the core itself), and it has no form for a state that is a typed binder at an axis of the context.
@@ -30,7 +30,7 @@ where the model returns.  A domain `Dom st ov` with (1) `total`: in the domain, 
 returns; (2) `refuse`: outside it the model is `none`; (3) `crash`: outside it, on an ovum from outside (`Outer`),
 the Nock of `+poke` does not return.  Nothing is asked of the Nock on a `%dire` outside the domain.
 
-`hpm_of_links_coreR` (`PokeLinkAtRings.lean`) gives `PokeModelAt` from the link and a `PokeDom`: in the domain by the
+`hpm_of_links_core` (`PokeLink.lean`) gives `PokeModelAt` from the link and a `PokeDom`: in the domain by the
 link (`link_in_dom_coreR`), outside it by `pk_out_dom`.
 
 The parts of a `PokeDom` that are theorems here: `pillPoke_full_atom` (the model at an atom formula: F1) and
@@ -114,11 +114,11 @@ theorem modelPoke_eq : modelPoke bridge pillArms pillSoftSpot pillFold pillFroze
 the product, the new state, the new `pend.jets`. -/
 noncomputable def pokeArm (s : SX) (pend ovo : Noun) : Option (Prod TM × SX × Noun) :=
   (ovumOf? ovo).bind fun ov =>
-    (pillPoke s ov).map fun r => (r.1, r.2, pendNext pend s.jets.reg.core r.2.jets.reg.core ov r.1)
+    (pillPoke s ov).map fun r => (r.1, r.2, pendNext pend s.jets.reg.core.jugNoun r.2.jets.reg.core.jugNoun ov r.1)
 
 theorem pokeArm_acc {s : SX} {pend : Noun} {ov : Ovum} (h : Accepted ov) :
     pokeArm s pend ov.toNoun =
-      (pillPoke s ov).map fun r => (r.1, r.2, pendNext pend s.jets.reg.core r.2.jets.reg.core ov r.1) := by
+      (pillPoke s ov).map fun r => (r.1, r.2, pendNext pend s.jets.reg.core.jugNoun r.2.jets.reg.core.jugNoun ov r.1) := by
   unfold pokeArm
   rw [ovumOf?_acc h]
   rfl

@@ -60,7 +60,7 @@ variable {M : Type → Type → Type} [Treap M] {R : Type}
 
 /-- An ask of a class is reached by calls from its bell (the step inside `askRank_scan`, `proofs/Total/Scc.lean`). -/
 theorem ask_creach_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
-    {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Noun)
+    {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Ring)
     {b k : Bell}
     (hk : k ∈ asksOf (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
       (sccOrd (scanTab L fl cole) scc b)) : CReach L.code b k := by
@@ -96,8 +96,8 @@ theorem askReachX_creach {lib : Lib} {L : LongB M} {j : JX M R} {sccs : M Bell (
   rw [tabX_eq hinl (sccX_sccT sccFuelX_ok hS hin hscc)] at h
   have hs : SccIs L.code (sccX sccFuelX L sccs scc) := sccX_is sccFuelX_ok hS hin hscc
   have e : tabX0 sccFuelX L j sccs scc =
-      withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX j) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
+      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
     withInl_const hI hcov hs _ _ (Nat.le_refl _)
   unfold ordX tab0X at h
   rw [e] at h
@@ -296,7 +296,7 @@ theorem closingX_nock {R : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R
     (hcc : CCLink lib fcc fso fin D) (hso : SOLink lib fso Dso) (hDso : Dso outC)
     (hl2o : slot? 65535 outC = some layer2)
     (HHit : INHit lib fin lsN jhN outC)
-    (HBody : ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
+    (HBody : ∀ U, DemInPlanCtx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
         func J (NSccX Q lib fin lsN jhN outC c.sccs) (NLeafX Q lib fcc D callsN outC lsN jhN c.sccs)) :

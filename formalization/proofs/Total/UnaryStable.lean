@@ -101,7 +101,7 @@ variable {M : Type → Type → Type} [Treap M]
 
 /-- The compile by subject on the table of a scan returns, with one result past the bound and `NaryOK` of the cache it leaves. -/
 theorem compileUnaryScan_stable {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
-    {fl : Bell → Option Bool} {cole : Bell → Option Noun} {scc : Bell → List Bell} {rk : Bell → Nat}
+    {fl : Bell → Option Bool} {cole : Bell → Option Ring} {scc : Bell → List Bell} {rk : Bell → Nat}
     (hflag : ∀ b m, realOf L.code b = some m → ∃ pu, fl b = some pu)
     (hr : AskRank (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) rk)
       (sccOrd (scanTab L fl cole) scc) rk)

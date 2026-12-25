@@ -9,7 +9,7 @@ The link of the gate of `+run` with the flag `mono` set is a generated theorem o
 `proofs/generated/tools/linkgen/spec-38.txt`).  Here:
 
 * `runGateM : RunGateStmtM DM runFol Gen.CalleeNeed.formula1` at `DM := fits Gen.RunTrap.store CTX`: the generated theorem in the
-  text of `proofs/Link/Run/RunGateT2U.lean` (with the two formula equalities of `RunDoor.lean`);
+  text of `proofs/Link/Run/RunGateMonoText.lean` (with the two formula equalities of `RunDoor.lean`);
 * `run_door_at` of `RunDoor.lean`: the context of the gate fits the knowledge of its row, in the form of `hDM`
   (and of `hD`: the gate with `mono` not set is the same row).
 
@@ -30,7 +30,7 @@ open Formalization.SkaModel.Glue (libP)
 open Formalization.SkaModel.Frame Formalization.SkaModel.Jug Formalization.SkaModel.Top
 open Formalization.Link.Gate
 
-/-- **The gate of `+run` at `mono` `&`**, in the text of `RunGateT2U.lean`. -/
+/-- **The gate of `+run` at `mono` `&`**, in the text of `RunGateMonoText.lean`. -/
 theorem runGateM :
     RunGateStmtM (fits Gen.RunTrap.store (Knowledge.slotP Gen.RunTrap.store [true, true] Gen.RunTrap.«s6/comp/$/run/$».row.k))
       runFol Gen.CalleeNeed.formula1 := by

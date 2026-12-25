@@ -407,7 +407,7 @@ def RunEqA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Option 
     ∃ f', (eqRUNSA ans gul w code fuel sa sb nm goal nex subj f f' rs).blur.holds
 
 /-- `RunEqA` at the answers of the reference itself, in the text it had before the answers were a
-parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Converse` read (`proofs/Sound/Run/RunRef.lean` gives it
+parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read (`proofs/Sound/Run/RunRef.lean` gives it
 from `RunEqA`). -/
 def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoalL LS)
     (sa sb : GenSf TM) (nex : NextL LS) (gul : Noun := A 0) : Prop :=
@@ -550,7 +550,7 @@ def RunLawGA (ans : CallAns) (gul : Noun) (G : GenSf TM → Lazy LS → Prop) (p
       pre sb ∧ Post sa sb goal region nex ∧ RunEqA ans gul env code nm goal sa sb nex ∧ G sb nex.laz
 
 /-- `RunLawGA` at the answers of the reference itself, in the text it had before the answers were a
-parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Converse` read (`proofs/Sound/Run/RunRef.lean` gives it
+parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read (`proofs/Sound/Run/RunRef.lean` gives it
 from `RunLawGA`). -/
 def RunLawG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
     (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)

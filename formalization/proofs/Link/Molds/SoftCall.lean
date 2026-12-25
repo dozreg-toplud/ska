@@ -15,10 +15,10 @@ namespace Link
 open Nock SkaModel SkaModel.Comp
 
 /-- The encoder at the constructor. -/
-theorem softCallNoun_mk (k : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd)
+theorem softCallNoun_mk (k : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
     (p h l pro out : Nat) (aux : Option (Nat × Noun)) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
     softCallNoun ⟨k, b, rin, ned, sur, p, h, l, pro, out, aux, key, req⟩ =
-      C (kinNoun k) (C b.toNoun (C (unitNoun id rin) (C (needNoun ned) (C sur.toNoun
+      C (kinNoun k) (C b.toNoun (C (unitNoun Ring.toNoun rin) (C (needNoun ned) (C sur.toNoun
         (C (A p) (C (A h) (C (A l) (C (A pro) (C (A out)
           (C (auxNoun aux) (C (unitNoun id key) (listNoun reqNoun req)))))))))))) := rfl
 

@@ -49,12 +49,12 @@ theorem slot_less {pay : Noun} {b : Bell} (hb : slot? 223 pay = some b.toNoun) :
 
 /-- The terminator of the block of the call (`?~(rin [%jsp b rub] [%jsf b rub u.rin])`), as one noun. -/
 theorem jumpOpR_none (b : Bell) (s : Nat) : jumpOpR b Option.none (some s) [] = Termin.jsp b s := rfl
-theorem jumpOpR_some (b : Bell) (u : Noun) (s : Nat) : jumpOpR b (some u) (some s) [] = Termin.jsf b s (ringOfNoun u) := rfl
+theorem jumpOpR_some (b : Bell) (u : Ring) (s : Nat) : jumpOpR b (some u) (some s) [] = Termin.jsf b s u := rfl
 
 /-! ## The model by its steps -/
 
 /-- **`+coerce-soft` by its steps**: nothing to try, or the block of the call and the tries. -/
-theorem coerceSoftM_cases {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned : Need} {o : Nat}
+theorem coerceSoftM_cases {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned : Need} {o : Nat}
     {g : Gen (TreapMap Hoon.mugF)} {r : (Need × Nat) × Gen (TreapMap Hoon.mugF)} (hd : g.drop = false)
     (h : coerceSoftM b rin np ned o g = some r) :
     ∃ nd req g1, coerceSoftW np ned [] g = some ((nd, req), g1) ∧ g1.drop = false ∧

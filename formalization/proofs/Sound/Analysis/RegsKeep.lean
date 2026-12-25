@@ -1,16 +1,11 @@
 import proofs.Sound.Analysis.AnaInv
 
 /-!
-# The arms of the analysis keep an invariant of the state (track F, Gaps 16; track P)
+# The arms of the analysis keep an invariant of the state
 
 ONE induction on the fuel, one step lemma per arm (`allKeep`), for a predicate `P` of the state and a predicate `I` of
 the identities the arms are called at, under the conditions `ArmsKeep env P I` on the places where the analysis writes
-its state.  Two instances:
-
-* `allRG` (track F): the registrations.  The analysis changes `regs` in one
-  place, the `%fast` hint of `fol-loop` (`fastHint`, `+register-fast`), so
-  every arm keeps a predicate `RG` of the registrations that every successful
-  `+register-fast` keeps (`FastKeep`);
+its state.  The instance is `armsKeep_cells` (`IdentCell.lean`).
 
 `KeepO P x`: every value of `x` is in `P`.
 -/
@@ -52,10 +47,6 @@ theorem KeepO.bindE {α β : Type} {Q : β → Prop} {x : Option α} {f : α →
   intro b e
   obtain ⟨a, ha, hb⟩ := Option.bind_eq_some_iff.1 e
   exact h a ha b hb
-
-/-- Every successful `+register-fast` keeps `RG`. -/
-def FastKeep (env : Env R) (RG : R → Prop) : Prop :=
-  ∀ h f r p, RG r → env.registerFast h f r = some p → RG p.2
 
 /-- **What a predicate `P` of the state and a predicate `I` of the identities must satisfy for
 every arm to keep `P`** when it is called at identities of `I`: one condition per place where
@@ -325,92 +316,6 @@ theorem allKeep (env : Env R) (memoF : Memo M) (hK : ArmsKeep env P I) : ∀ n, 
     · rw [memberLoop_succ]; exact fun index pass ms st hm hr => memberStep_keep hK u m index pass ms st hm hr
 
 end Keep
-
-/-! ## The registrations -/
-
-section RG
-
-variable {RG : R → Prop}
-
-def FolRG (RG : R → Prop) (go : FolGoS M R) : Prop :=
-  ∀ fol sub seat mk bc df (gs : GenS M R), RG gs.st.regs →
-    KeepO (fun p => RG p.2.st.regs) (go fol sub seat mk bc df gs)
-def ResRG (RG : R → Prop) (res : ResGo M R) : Prop :=
-  ∀ idT (gs : GenS M R), RG gs.st.regs → KeepO (fun p => RG p.2.st.regs) (res idT gs)
-def AnaRG (RG : R → Prop) (ana : AnaGo M R) : Prop :=
-  ∀ id (st : SkaState M R), RG st.regs → KeepO (fun p => RG p.2.regs) (ana id st)
-def RunRG (RG : R → Prop) (run : RunGo M R) : Prop :=
-  ∀ id index (st : SkaState M R), RG st.regs → KeepO (fun p => RG p.2.regs) (run id index st)
-def PassRG (RG : R → Prop) (pass : PassGo M R) : Prop :=
-  ∀ id index p (st : SkaState M R), RG st.regs → KeepO (fun p => RG p.2.regs) (pass id index p st)
-def MemRG (RG : R → Prop) (mem : MemGo M R) : Prop :=
-  ∀ index p ms (st : SkaState M R), RG st.regs → KeepO (fun p => RG p.2.regs) (mem index p ms st)
-
-theorem cull_regs {n : Nat} {id : Ident} {st st' : SkaState M R} (h : cull n id st = some st') :
-    st'.regs = st.regs := by
-  unfold cull at h
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨ab, _, live, _, e⟩ := h
-  subst e
-  split
-  · rfl
-  · have key : ∀ (l : List (Ident × Unit)) (s : SkaState M R),
-        (l.foldl (fun st i => { st with order := Treap.del st.order i.1, ticks := Treap.del st.ticks i.1, g := Treap.del st.g i.1 }) s).regs = s.regs := by
-      intro l
-      induction l with
-      | nil => intro s; rfl
-      | cons x l ih => intro s; exact ih _
-    exact key _ _
-
-theorem popGo_regs {id : Ident} : ∀ (l : List Ident) (st st' : SkaState M R), popGo id l st = some st' →
-    st'.regs = st.regs
-  | [], _, _, h => by cases h
-  | top :: rest, st, st', h => by
-    dsimp only [popGo] at h
-    split at h
-    · cases h; rfl
-    · have := popGo_regs rest _ _ h
-      exact this
-
-theorem runEnd_regs {id : Ident} {data : FDatum M} {out : FolOut} {gen : GenS M R}
-    {r : (Nat × Bool × Bool) × SkaState M R} (h : runEnd id data out gen = some r) :
-    r.2.regs = gen.st.regs := by
-  unfold runEnd at h
-  simp only [Option.map_eq_some_iff] at h
-  obtain ⟨rd, _, rfl⟩ := h
-  dsimp only
-  split <;> rfl
-
-/-- `ArmsKeep` of a predicate of the registrations that `+register-fast` keeps. -/
-theorem armsKeep_rg {env : Env R} (hF : FastKeep env RG) :
-    ArmsKeep env (fun st : SkaState M R => RG st.regs) (fun _ => True) where
-  fast := fun h f st p hr hp => hF h f _ p hr hp
-  stats := fun _ _ hr => hr
-  call := fun _ _ _ => trivial
-  fold := fun _ _ _ _ => trivial
-  recur := fun _ _ _ _ _ _ _ _ => trivial
-  hit := fun _ _ _ _ _ hr => hr
-  push := fun _ _ _ _ _ hr => hr
-  runEnd := fun id data out gen r _ hr h => by rw [runEnd_regs h]; exact hr
-  cull := fun n id st st' hr h => by rw [cull_regs h]; exact hr
-  pop := fun id st st' hr h => by rw [popGo_regs _ _ _ h]; exact hr
-  members := fun _ _ _ _ _ _ _ _ _ _ => trivial
-
-/-- The arms at the fuel `n` keep `RG`. -/
-def AllRG (env : Env R) (memoF : Memo M) (RG : R → Prop) (n : Nat) : Prop :=
-  FolRG RG (folLoop env memoF n) ∧ (∀ orig, ResRG RG (resolve env memoF n orig)) ∧
-    AnaRG RG (analyze env memoF n) ∧ RunRG RG (run env memoF n) ∧ PassRG RG (passLoop env memoF n) ∧
-    MemRG RG (memberLoop env memoF n)
-
-/-- **Every arm keeps `RG`**, at every fuel, when every successful
-`+register-fast` does (`allKeep` at `armsKeep_rg`). -/
-theorem allRG (env : Env R) (memoF : Memo M) (hF : FastKeep env RG) : ∀ n, AllRG env memoF RG n := fun n => by
-  obtain ⟨f, r, a, u, p, m⟩ := allKeep env memoF (armsKeep_rg (M := M) hF) n
-  exact ⟨f, fun orig idT gs hr => r orig idT gs trivial hr, fun id st hr => a id st trivial hr,
-    fun id index st hr => u id index st trivial hr, p,
-    fun index pp ms st hr => m index pp ms st (fun _ _ => trivial) hr⟩
-
-end RG
 
 end Ana
 end SkaModel

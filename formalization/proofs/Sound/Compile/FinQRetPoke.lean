@@ -5,7 +5,7 @@ import proofs.Sound.Analysis.PokeBake
 direct call is stated for EVERY memo key. -/
 
 /-!
-# A poke of the analysis with `AnnotK` (track Q, README Gaps 27)
+# A poke of the analysis with `AnnotK`
 
 The `AnnotK` strand of `PokeConv.lean` (the proofs follow `skaPoke_sound`).  `PokeInvK` is `PokeInv` with the memo's
 entries and the table's nomms satisfying `AnnotK`.  `skaPoke_soundK`: a poke

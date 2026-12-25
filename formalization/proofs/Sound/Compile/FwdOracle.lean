@@ -1,6 +1,6 @@
 import proofs.Sound.Compile.FwdSim
-import proofs.Sound.Converse.BwdToneFin
-import proofs.Sound.Converse.BwdCap
+import proofs.Sound.Backward.BwdToneFin
+import proofs.Sound.Backward.BwdCap
 import proofs.Sound.Compile.FinOracleMOK
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -163,7 +163,7 @@ theorem nommA_fwd_capB (hc : CodeOK libT code) {n : Nat} {P : Noun → Prop} {f 
     exact e0 m hm
 
 /-- **The capped answers do not tell apart two traces alike as trace registers, at every instance.** -/
-theorem cap_trG (code : Bell → Option Nomm) (gul : Noun) (c : Nat) :
+theorem cap_traceDire (code : Bell → Option Nomm) (gul : Noun) (c : Nat) :
     ∀ (m : Nat) (b : Bell) (x : Noun) (t t' : Trace), t.map blurT = t'.map blurT →
       RunSpec.blur ((CallAns.cap code gul c).ask m t x b) = RunSpec.blur ((CallAns.cap code gul c).ask m t' x b) := by
   intro m
@@ -297,7 +297,7 @@ theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code ne
             else none)
         rw [capM_guard gul c t t' x b.fol]
         split
-        · exact cap_trG code gul c m b x t t' ht
+        · exact cap_traceDire code gul c m b x t t' ht
         · rfl
       frm := fun b k trap => rfl
       pure := fun hp m b nb hpb hb x hx t r hr =>

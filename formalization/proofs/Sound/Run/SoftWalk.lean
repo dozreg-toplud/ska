@@ -894,11 +894,11 @@ theorem mem_some_args {l : List Nat} {x : Nat} (h : x ∈ (l.map some).filterMap
     · rw [h]; exact List.mem_cons_self
     · exact List.mem_cons_of_mem _ (ih h)
 
-theorem finRegs_jumpOpR_some (b : Bell) (rin : Option Noun) (s : Nat) :
+theorem finRegs_jumpOpR_some (b : Bell) (rin : Option Ring) (s : Nat) :
     Opt.finRegs (jumpOpR b rin (some s) []) = [s] := by
   cases rin <;> rfl
 
-theorem poleRegs_callP (b : Bell) (rin key : Option Noun) (v : List Nat) (d : Nat) :
+theorem poleRegs_callP (b : Bell) (rin : Option Ring) (key : Option Noun) (v : List Nat) (d : Nat) :
     ∀ r ∈ Opt.poleRegs (match key with
       | some k => Pole.cam b v d k
       | Option.none => callOpR b rin Option.none Option.none v d), r = d ∨ r ∈ v := by
@@ -907,7 +907,7 @@ theorem poleRegs_callP (b : Bell) (rin key : Option Noun) (v : List Nat) (d : Na
   | some k => simpa [Opt.poleRegs] using hr
   | none => cases rin <;> simpa [callOpR, Opt.poleRegs] using hr
 
-theorem poleRegs_callS (b : Bell) (rin key : Option Noun) (s d : Nat) :
+theorem poleRegs_callS (b : Bell) (rin : Option Ring) (key : Option Noun) (s d : Nat) :
     ∀ r ∈ Opt.poleRegs (match key with
       | some k => Pole.csm b s d k
       | Option.none => callOpR b rin Option.none (some s) [] d), r = s ∨ r = d := by

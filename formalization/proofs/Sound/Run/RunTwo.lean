@@ -639,7 +639,7 @@ theorem two_nextS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
   exact two_after_kerf (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region hok hps KF h4 h5 h6
-    ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
+    ((copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **The same at `mono` `&`** (the model `callLR`, lifted), from a state with no soft call open: `+kerf` does
 not read `sofp.gen`, and no entry of the goal's need is at a soft label. -/

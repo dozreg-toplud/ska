@@ -779,7 +779,7 @@ theorem lerfW_one {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS}
   have hok := pre.ok
   cases hp : HoonMap.get s.sofp e.o with
   | none =>
-    obtain ⟨e1, e2, hg0⟩ := twin_lerfGate (D := fun x => x = e.o) l e.o e.sure rfl s () s1 hg
+    obtain ⟨e1, e2, hg0⟩ := lerfGate_noSofp (D := fun x => x = e.o) l e.o e.sure rfl s () s1 hg
       (fun o ho => by rw [ho]; exact hp)
     obtain ⟨hlt, hso⟩ := pre.ho e hm hp
     obtain ⟨st1, S1, D1, _⟩ := lerfGate_law hg0
@@ -1077,7 +1077,7 @@ theorem FamHome.atLerfWalkS {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)
     have one : FamHome s1 ∧ FamFr s s1 := by
       cases hp : HoonMap.get s.sofp e.o with
       | none =>
-        obtain ⟨e1, e2, hg0⟩ := twin_lerfGate (D := fun x => x = e.o) l e.o e.sure rfl s () s1 hg
+        obtain ⟨e1, e2, hg0⟩ := lerfGate_noSofp (D := fun x => x = e.o) l e.o e.sure rfl s () s1 hg
           (fun o ho => by rw [ho]; exact hp)
         obtain ⟨hlt, _⟩ := pre.ho e hme hp
         have es : (⟨s1.g, s.soft, s.sofp⟩ : GenSf TM) = s1 := by
@@ -1187,7 +1187,7 @@ theorem Quiet.atLerfWalkS {N : Nat} {l : Need} {ep z : Nat} (hzl : z ∉ flatten
     have one : Quiet s1 ep z := by
       cases hp : HoonMap.get s.sofp e.o with
       | none =>
-        obtain ⟨e1, e2, hg0⟩ := twin_lerfGate (D := fun x => x = e.o) l e.o e.sure rfl s () s1 hg
+        obtain ⟨e1, e2, hg0⟩ := lerfGate_noSofp (D := fun x => x = e.o) l e.o e.sure rfl s () s1 hg
           (fun o ho => by rw [ho]; exact hp)
         obtain ⟨hlt, _⟩ := pre.ho e hme hp
         have es : (⟨s1.g, s.soft, s.sofp⟩ : GenSf TM) = s1 := by
@@ -1272,7 +1272,7 @@ theorem lerfS_open {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n 
     obtain ⟨u1, s2a, hb, hw⟩ := bind_some hw
     -- the gate at the sure part that asks for nothing does nothing
     have hs2a : s2a = emitS (⟨g1, s.soft, s.sofp⟩ : GenSf TM) ⟨[], [], Termin.hop th⟩ := by
-      obtain ⟨e1, e2, e3⟩ := twin_lerfGate (D := fun x => x = g1.bo) l g1.bo (Sure.bunt : Sure LS) rfl _ u1 s2a hb
+      obtain ⟨e1, e2, e3⟩ := lerfGate_noSofp (D := fun x => x = g1.bo) l g1.bo (Sure.bunt : Sure LS) rfl _ u1 s2a hb
         (fun o ho => by
           rw [ho]
           show HoonMap.get s.sofp g1.bo = none

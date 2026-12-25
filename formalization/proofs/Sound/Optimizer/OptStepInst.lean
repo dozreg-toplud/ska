@@ -22,7 +22,7 @@ OF THE TWO CACHES of a state with the invariant:
   entry by subject has one (`InvXW.one`, read at the invariant of the final theorem by the caller);
 * **`optAt_of_cache`**: `OptAt` from `CacheOpt` at the states with the invariant.
 
-`OptStep` of the instance at the invariant of the top is `optStepGXL` (`proofs/Sound/Compile/FinGapJ.lean`, at the
+`OptStep` of the instance at the invariant of the top is `optStepGXL` (`proofs/Sound/Compile/FinSoundJoint.lean`, at the
 joint invariant `InvGL` and one more state predicate), from `optStep_of_straight` and `optAt_of_cache`.
 
 `CacheOpt` is proved in `GapStatic.lean`.  `keeps` is `keepsCache` (`GuardDriver.lean`); `entry` is static
@@ -47,8 +47,8 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
 /-- **The straight of a compile step with no `+optimize` is the entry of its bell** in the cache the step leaves:
 of `mono.cache` by subject, of `nary.cache` by arguments. -/
-theorem step_entry {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
-    {st st' : CSt M TM (JX M R) H (CRX M)} (hI : InvXD (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+theorem step_entry {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib}
+    {st st' : CSt M TM (JX M R) H (CRX M)} (hI : InvXD (M := M) (H := H) lib st) {b : Bell} {m : Bool}
     {c : Straight TM} (h : compileStepF A some st b m = some (c, st')) :
     (if m then Treap.get st'.cache.mono b else Treap.get st'.cache.nary b) = some c := by
   unfold compileStepF at h
@@ -103,9 +103,9 @@ theorem step_entry {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
       exact (sccArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu).2 b s0 hs0
 
 /-- **`optArm passesH` returns on the straight of a compile step**, from a state with `InvXN`. -/
-theorem step_ret {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+theorem step_ret {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib}
     (hsoft : SoftRetX M R lib sccFuelX) (ho : OptInvX M R lib) (hN : MemberOpt)
-    {st st' : CSt M TM (JX M R) H (CRX M)} (hI : InvXN (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {st st' : CSt M TM (JX M R) H (CRX M)} (hI : InvXN (M := M) (H := H) lib st) {b : Bell} {m : Bool}
     {c : Straight TM} (h : compileStepF A some st b m = some (c, st')) :
     ∃ c', optArm passesH c = some c' := by
   obtain ⟨p, hp⟩ := stepAnswersN hA hsoft ho hN hI (step_code hA hI.inv h) m
@@ -123,8 +123,8 @@ structure CacheOpt (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
 
 /-- **An entry of `nary.cache` has as many arguments as the split of a subject by its need gives** (the former field
 `fit` of `CacheOpt`): `n-args` is `+count-args` of the need, the fifth conjunct of `OptOK`. -/
-theorem nary_fit {lib : Lib} {RG : R → Prop} {st : CSt M TM (JX M R) H (CRX M)}
-    (hI : InvXN (M := M) (H := H) lib RG st) {b : Bell} {c : Straight TM} {s : Noun} {args : List Noun}
+theorem nary_fit {lib : Lib} {st : CSt M TM (JX M R) H (CRX M)}
+    (hI : InvXN (M := M) (H := H) lib st) {b : Bell} {c : Straight TM} {s : Noun} {args : List Noun}
     (hm : Treap.get st.cache.nary b = some c) (ha : split c.need s = some args) : c.nargs = args.length :=
   fit_of_count (hI.nary b c hm).count ha
 
@@ -132,10 +132,10 @@ theorem nary_fit {lib : Lib} {RG : R → Prop} {st : CSt M TM (JX M R) H (CRX M)
 and that state has the invariant because the poke with `optArm passesH` returns there. -/
 theorem optAt_of_cache {A : Arms M TM (JX M Total.Regs) H (CRX M)} (hA : StepArms A) {lib : Lib}
     (hsoft : SoftRetX M Total.Regs lib sccFuelX) (ho : OptInvX M Total.Regs lib) (hN : MemberOpt)
-    {Inv : StX M H → Prop} (hInv : ∀ st, Inv st → InvXN (M := M) (H := H) lib RGN st)
+    {Inv : StX M H → Prop} (hInv : ∀ st, Inv st → InvXN (M := M) (H := H) lib st)
     (hs : PokeSteps (pokeSF A (optArm passesH)) Inv)
     (hscan : ∀ st s f r, Inv st → A.skaPoke s f st.long st.jets st.hot = some r →
-      InvXN (M := M) (H := H) lib RGN ({ st with long := r.2.1, jets := r.2.2.1 } : StX M H))
+      InvXN (M := M) (H := H) lib ({ st with long := r.2.1, jets := r.2.2.1 } : StX M H))
     (hOne : ∀ st, Inv st → ∀ b c, Treap.get st.cache.mono b = some c → c.nargs = 1)
     (hC : ∀ st, Inv st → CacheOpt lib st) : OptAt lib A Inv where
   dire := fun st b m c st' hI h => by

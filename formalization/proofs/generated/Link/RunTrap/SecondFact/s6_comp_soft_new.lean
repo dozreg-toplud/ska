@@ -25,9 +25,9 @@ theorem soft_new_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx :
     minkR lib gul t x formula63 = nommG lib gul t x «s6/comp/$/soft-new/$».nomm := soft_new_formula ▸ «s6/comp/$/soft-new/$».runs_nomm lib gul t hx
 
 /-- **The second fact of `+soft-new`** (generated): on the gate with the sample `[o kin b rin ned sur pro out aux key]`, the Nock of the pill is `softNew`. -/
-theorem «s6/comp/$/soft-new».link (lib : Lib) {ctx : Noun} (hctx : fits store soft_new_context ctx) (bat pay cache sofs : Noun) (sf : GenSf (TreapMap Hoon.mugF)) (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat) (aux : Option (Nat × Noun)) (key : Option Noun) (hg : ctx = C bat (C (genSfNoun sf cache sofs) pay)) (hl2 : slot? 262143 pay = some Pill.layer2) :
+theorem «s6/comp/$/soft-new».link (lib : Lib) {ctx : Noun} (hctx : fits store soft_new_context ctx) (bat pay cache sofs : Noun) (sf : GenSf (TreapMap Hoon.mugF)) (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (pro out : Nat) (aux : Option (Nat × Noun)) (key : Option Noun) (hg : ctx = C bat (C (genSfNoun sf cache sofs) pay)) (hl2 : slot? 262143 pay = some Pill.layer2) :
     ∀ r, softNew o kin b rin ned sur pro out aux key sf = some r →
-    ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula63 (C (C (A o) (C (kinNoun kin) (C b.toNoun (C (unitNoun id rin) (C (needNoun ned) (C sur.toNoun (C (A pro) (C (A out) (C (auxNoun aux) (unitNoun id key)))))))))) ctx)) formula63 = some (Tone.zero (genSfNoun r.2 cache sofs)) := by
+    ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula63 (C (C (A o) (C (kinNoun kin) (C b.toNoun (C (unitNoun Ring.toNoun rin) (C (needNoun ned) (C sur.toNoun (C (A pro) (C (A out) (C (auxNoun aux) (unitNoun id key)))))))))) ctx)) formula63 = some (Tone.zero (genSfNoun r.2 cache sofs)) := by
   link_no_info (
   subst hg; intro r he gul tr; obtain ⟨⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩, soft, sofp⟩ := sf; simp only [softNew, Option.some.injEq] at he; subst he; intros
   all_goals (try rw [soft_new_runs_nomm lib _ _ (by prove_fits)])

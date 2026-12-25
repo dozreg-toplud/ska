@@ -1,4 +1,4 @@
-import proofs.Sound.Analysis.PokeLeavesF
+import proofs.Sound.Analysis.PokeLeavesAnalysis
 import proofs.Sound.Analysis.PokeHalt
 import proofs.Sound.Analysis.KruskalBT
 import proofs.Sound.Interpreter.Contract
@@ -19,9 +19,9 @@ import proofs.Sound.Interpreter.Contract
 
 The scan itself is discharged by theorems of `proofs/Sound/Analysis` (put together in `ScanArmRet.lean`), at the fuels `anaFuel`, `bakeFuel`:
 
-* `+ska-callgraph` and `+prune-callgraph` return: `cgHalts_of_rg` with `Ana.kruskalBT`, then `anaHalts_of_cgHalts`
-  and `anaEndsN_of_halts`.  It takes `env.he = heSock`, `FastOK env RG` (the abstract `+register-fast` returns and
-  keeps `RG`), and of the state `ScanInv`: `InvB`, a memo with no callees, registrations in `RG`;
+* `+ska-callgraph` and `+prune-callgraph` return: `cgHalts_holds` with `Ana.kruskalBT`, then `anaHalts_of_cgHalts`
+  and `anaEndsN_of_halts`.  It takes `env.he = heSock`, `FastOK env` (the abstract `+register-fast` returns),
+  and of the state `ScanInv`: `InvB`, a memo with no callees;
 * the worklist of `+bake-graph` ends: `bakeEnds_of_drops (bakeDrops_of_ok pokeBakeOK)`, no hypothesis;
 * its final pass returns: `finalEnds_always`.
 
@@ -38,12 +38,10 @@ open Formalization.SkaModel.PokeM
 
 variable {M : Type → Type → Type} [Treap M] {Map : Type → Type} [HoonMap Map] {J H CR R : Type}
 
-/-- **What the scan takes of the state**: the invariant of the scan, a memo with no callees, registrations in
-`RG`. -/
-structure ScanInv (lib : Lib) (regOf : J → R) (RG : R → Prop) (st : CSt M Map J H CR) : Prop where
+/-- **What the scan takes of the state**: the invariant of the scan, a memo with no callees. -/
+structure ScanInv (lib : Lib) (st : CSt M Map J H CR) : Prop where
   invB : InvB lib st.long
   memo : MemoNoCallees st.long.memo
-  rg : RG (regOf st.jets)
 
 omit [HoonMap Map] in
 /-- The compile step by subject returns when `+scc-of` returns and, on a miss of `mono.cache`, `+compile-unary`

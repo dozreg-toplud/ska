@@ -3,7 +3,7 @@ import proofs.generated.ArmParts.RegisterFastCut
 import proofs.Link.Hoon.SoftTank
 
 /-!
-# `+know`, case by case (track P)
+# `+know`, case by case
 
 The trap of the pill's `+know` (`kwTrap`, cut into its cases in
 `AnaBakeCut.lean`) against the model `Bake.knowGo` (`proofs/Sound/Analysis/Know.lean`).

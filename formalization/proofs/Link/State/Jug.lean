@@ -119,14 +119,17 @@ theorem jugNoun_of_none {κ ν : Type} [TKey κ] [TKey ν] {P : FinMap κ (FinMa
 
 /-! ## The frame -/
 
+/-- A ring as a key of a treap: `back.cole` is a `(jug ring bell)`. -/
+instance ringTKey : TKey Ring := ⟨Ring.toNoun, Ring.toNoun_inj⟩
+
 /-- **`back.cole`**: the inverse jug of `call.cole`. -/
-noncomputable def backNoun (cole : FinMap Bell Noun) : Noun := jugNoun (invJu cole)
+noncomputable def backNoun (cole : FinMap Bell Ring) : Noun := jugNoun (invJu cole)
 
 /-- `back.cole` of the empty `call.cole` is `~`. -/
-theorem backNoun_empty : backNoun (Treap.empty : FinMap Bell Noun) = A 0 := by
-  have e : Treap.rap (Treap.empty : FinMap Bell Noun) = [] := by
+theorem backNoun_empty : backNoun (Treap.empty : FinMap Bell Ring) = A 0 := by
+  have e : Treap.rap (Treap.empty : FinMap Bell Ring) = [] := by
     refine List.eq_nil_iff_forall_not_mem.mpr fun p hp => ?_
-    have h := (Treap.mem_rap (Treap.empty : FinMap Bell Noun) p.1 p.2).mp hp
+    have h := (Treap.mem_rap (Treap.empty : FinMap Bell Ring) p.1 p.2).mp hp
     rw [Treap.get_empty] at h
     cases h
   unfold backNoun invJu

@@ -35,7 +35,7 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 
 /-- **`+ska-cole-restore`** (Hoon line 1448), the map `call.cole.jets` of its product: `+ska-cole-update` over all
 bells of the code table, from the empty map. -/
-def coleRestore (core arms : Noun) (hot : Noun → Nat → Bool) (code : M Bell (VarEntry M)) : Option (M Bell Noun) :=
+def coleRestore (core arms : Noun) (hot : Noun → Nat → Bool) (code : M Bell (VarEntry M)) : Option (M Bell Ring) :=
   coleUpdate core arms hot (allSeeks code) Treap.empty
 
 end Formalization.SkaModel.Total

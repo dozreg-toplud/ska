@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # The view clauses at the leaf steps of the walk
 
 What the leaf steps (`%1`, `%0`, ..) pay the field `vw` of `Post` / `PostN0` with, beside the combinators of
-`RunVwComb.lean` (track V):
+`RunVwComb.lean`:
 
 * **`VwF.same`**: a step toward a flat goal that changes no block and hands back a head of the goal with no
   need (`[%1 0]` / `[%1 1]` toward `%pick`).

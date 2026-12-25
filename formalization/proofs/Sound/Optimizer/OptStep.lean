@@ -1,5 +1,5 @@
 import proofs.Sound.Optimizer.OptInOK
-import proofs.Sound.Compile.FinGapC
+import proofs.Sound.Compile.FinGhostTab
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -8,7 +8,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 `Assembly.Premises.contract` is `Sound lib pk InvC` (`proofs/Sound/Interpreter/Contract.lean`): the contract PER CODE,
 against every oracle, at every gate, at related traces.  `QRet.OptStep lib A Inv`
-(`proofs/Sound/Compile/FinGapC.lean`) is the part of it that `+optimize` must give: the two code clauses of `Sound` at
+(`proofs/Sound/Compile/FinGhostTab.lean`) is the part of it that `+optimize` must give: the two code clauses of `Sound` at
 the poke that hands out the cache entry (`pokeSF A some`) give them at the poke that hands out `optArm passesH` of it.
 
 `Opt.Keeps c c'` is already in the form the contract needs: it speaks of THE SAME executor

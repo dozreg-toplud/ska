@@ -208,7 +208,7 @@ theorem softRetX_of {M : Type → Type → Type} [Treap M] {R : Type} (hP : Soft
       coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
       ∀ x e, HoonMap.get s3.soft x = some e → RetPre s3.g x e)
     (lib' : Lib) (fS : SccFuel M) : SoftRetX M R lib' fS :=
-  fun L j sccs scc _ _ _ _ _ b _ => softRet_of hP hWN h2a _ _
+  fun L j sccs scc _ _ _ _ b _ => softRet_of hP hWN h2a _ _
 
 end instance_
 

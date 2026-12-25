@@ -73,7 +73,7 @@ theorem closingX_drv {R : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R}
     {callsN outC lsN jhN : Noun}
     (hDso : fits store scc_of_hit_context outC) (hDin : fits store compile_scc_in_hit_context outC)
     (hl2o : slot? 65535 outC = some layer2)
-    (HBody : ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
+    (HBody : ∀ U, DemInPlanCtx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
         func J (NSccX Q lib (store.env «s6/compile-scc-in/$».row.f) lsN jhN outC c.sccs)

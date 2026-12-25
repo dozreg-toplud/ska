@@ -281,7 +281,7 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
 
 /-! ## The need of the argument -/
 
-theorem softNew_ret (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat)
+theorem softNew_ret (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (pro out : Nat)
     (aux : Option (Nat × Noun)) (key : Option Noun) (s : GenSf TM) :
     Ret (softNew o kin b rin ned sur pro out aux key : CMS TM Unit) s (fun _ s' =>
       s' = { s with soft := HoonMap.put s.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, key, []⟩ }) :=
@@ -522,7 +522,7 @@ def CallBlk (sof : Bool) (sA : GenSf TM) (goal : CGoalL LS) (cb : Nat) (s6 : Gen
       SoftBlkP s0.g c ∧ (c.kin ≠ 1 → c.plain = cb)))
 
 /-- `if sof then +soft-new`, after the block of the call. -/
-theorem softIf_ret (sof : Bool) (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd)
+theorem softIf_ret (sof : Bool) (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
     (pro out : Nat) (key : Option Noun) (s0 : GenSf TM) :
     Ret (do
         if sof then softNew o kin b rin ned sur pro out Option.none key
@@ -535,12 +535,12 @@ theorem softIf_ret (sof : Bool) (o kin : Nat) (b : Bell) (rin : Option Noun) (ne
   | true => exact ⟨o, _, rfl, rfl, Or.inr ⟨rfl, rfl⟩⟩
 
 /-- The terminator of a tail call has no jump and no label. -/
-theorem FinB.jumpOp {g : Gen TM} {par : List Nat} {body : List Pole} (b : Bell) (rin : Option Noun)
+theorem FinB.jumpOp {g : Gen TM} {par : List Nat} {body : List Pole} (b : Bell) (rin : Option Ring)
     (pes : Option Nat) (subV : List Nat) : FinB g ⟨par, body, jumpOpR b rin pes subV⟩ := by
   cases rin <;> cases pes <;> exact FinB.leaf rfl rfl
 
 /-- The block of a tail call. -/
-theorem jumpBlock_ret (blob : Blob) (sof : Bool) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd)
+theorem jumpBlock_ret (blob : Blob) (sof : Bool) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
     {sA : GenSf TM} (hfA : Fresh sA) (hfb : FinB sA.g blob) :
     Ret (do
         let o ← liftS (emit blob)
@@ -557,7 +557,7 @@ theorem jumpBlock_ret (blob : Blob) (sof : Bool) (b : Bell) (rin : Option Noun) 
       Option.none, []⟩ : SoftCall), h2, fun _ hk => absurd rfl hk, fun hk => absurd rfl hk⟩⟩
 
 /-- The block of a call that returns: `+simple-next`, `+kerf`, the block. -/
-theorem kerfBlock_ret (mkB : Nat → Nat → Blob) (sof : Bool) (b : Bell) (rin : Option Noun) (ned : Need)
+theorem kerfBlock_ret (mkB : Nat → Nat → Blob) (sof : Bool) (b : Bell) (rin : Option Ring) (ned : Need)
     (sur : NeedOrd) (key : Option Noun) {goal : CGoalL LS} {sA : GenSf TM} (hfA : Fresh sA)
     (h0 : GoalPre sA goal) (hmk : ∀ (g : Gen TM) (out pro : Nat), Blk g out → FinB g (mkB out pro))
     (hmk2 : ∀ out pro, (mkB out pro).par = [] ∧ (mkB out pro).fin = Termin.hop (jmp0 out)) :

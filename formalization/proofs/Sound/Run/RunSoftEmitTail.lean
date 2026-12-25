@@ -80,7 +80,7 @@ theorem runSoft_brz {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook σ} {
 
 /-- A block `[~ ~ (jump-op of the subject version)]`: the callee's answer. -/
 theorem runSoft_jumpS {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook σ} {rq : List Req} {x rub : Nat}
-    {b : Bell} {rin : Option Noun}
+    {b : Bell} {rin : Option Ring}
     (hb : HoonMap.get bl x = some ⟨[], [], jumpOpR b rin (some rub) []⟩) (hX : X.Inert x)
     (hrq : rq.filter (·.o == x) = [])
     (st : σ) {m : Regs} (tr : Trace) {S : Noun} (hr : read rub m = some S) :

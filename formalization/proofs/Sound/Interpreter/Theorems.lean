@@ -13,8 +13,8 @@ From `Sound` alone (and, for the forward direction, `FullAnswers`):
   subject at the fuel of the whole run (`BellContractAt`).  `interp_fwd_of_at`:
   with `2 * k` levels, every call and indirect call below `k`.
 * `interp_bwd`: whatever the interpreter's oracle answers, `+mink` returns.
-* `meek`, `weak`, `converse`: the model-level versions of the statements of
-  `core/Statement.lean`, and `meek_reach`, `weak_reach`, `converse_reach`
+* `top_of_nock`, `run_of_mock`, `mock_of_run`: the model-level versions of the statements of
+  `core/Statement.lean`, and `top_of_nock_reach`, `run_of_mock_reach`, `mock_of_run_reach`
   over every state the compiler can reach.
 -/
 

@@ -14,8 +14,8 @@ file names the model that the proof uses and proves the seven other premises for
 then left with one thing to supply, the first premise (`full_of_pokeModel` and `full_of_pokeLink` in
 `proofs/Top/Full.lean`).
 
-A model function is a Lean function written by hand after the Hoon of one arm.  For example `registerFastN`
-(`proofs/Total/RegFast.lean`) is the model function of `+register-fast`.  The model of the poke is the model
+A model function is a Lean function written by hand after the Hoon of one arm.  For example `Regs.registerFast`
+(`proofs/Total/RegFastTyped.lean`) is the model function of `+register-fast`.  The model of the poke is the model
 function of `+poke`, built from the model functions of the arms that `+poke` calls.
 
 ## 1. The definitions
@@ -103,13 +103,13 @@ local instance libAtP : LibAt libP := ⟨⟩
 variable {M : Type → Type → Type} [Treap M] {H : Type}
 
 /-- **The environment of the analysis**: the model function `Compiler.heSock` of `+he-sock`, the model function
-`registerFastN` of `+register-fast`, the threshold 32 (`he-threshold`).  The model of `+soft-spot` is the
+`Regs.registerFast` of `+register-fast`, the threshold 32 (`he-threshold`).  The model of `+soft-spot` is the
 parameter. -/
-def modelEnv (softSpot : Noun → Option Noun) : Env Total.Regs := Compiler.heEnv softSpot registerFastN
+noncomputable def modelEnv (softSpot : Noun → Option Noun) : Env Total.Regs := Compiler.heEnv softSpot Regs.registerFast
 
 theorem modelEnv_he (softSpot : Noun → Option Noun) : (modelEnv softSpot).he = Compiler.heSock := rfl
 
-theorem modelEnv_registerFast (softSpot : Noun → Option Noun) : (modelEnv softSpot).registerFast = registerFastN := rfl
+theorem modelEnv_registerFast (softSpot : Noun → Option Noun) : (modelEnv softSpot).registerFast = Regs.registerFast := rfl
 
 /-- **The model of the poke on cores**: the model of the poke at the environment `modelEnv`, with the model
 `optArm passesH` of `+optimize`, on the cores that the bridge `B` reads. -/
@@ -151,12 +151,12 @@ theorem premises_of_pokeModel (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M
   have hOk : OkKept (pokeSF (armsI A0 (modelEnv softSpot) fold frozen) (optArm passesH))
       (fun st => InvGL (M := M) (H := H) libP
         (pokeSF (armsI A0 (modelEnv softSpot) fold frozen) (optArm passesH)) st ∧ StaticX st) OkX :=
-    okKeptX A0 (modelEnv softSpot) fold frozen _ (fun st hI => (hI.1.1.at (A 0)).ps.invP.flags)
+    okKeptX A0 (modelEnv softSpot) fold frozen _
   have hS : Sound libP (modelPoke B A0 softSpot fold frozen) (coreInvariantOf B A0 softSpot fold frozen) :=
-    sound_fr B hOk (QRetO.soundOptC (libS := libP) A0 (modelEnv_registerFast softSpot) hW' hWN')
+    sound_fr B hOk (QRetO.soundOptC (libS := libP) A0 hW' hWN')
   have hF : Assembly.InvKept (modelPoke B A0 softSpot fold frozen) (coreInvariantOf B A0 softSpot fold frozen) :=
     invKept_fr B hOk (fun st r q p st' hI hp =>
-      ⟨fastKeepsGL A0 (modelEnv_registerFast softSpot) (softRetX_all hWN' sccFuelX) hW' hWN'
+      ⟨fastKeepsGL A0 (softRetX_all hWN' sccFuelX) hW' hWN'
           (finishOpt_of_softPre RunSpec.softPre) hI.1 hp,
         fastKeepsQM (armsI A0 (modelEnv softSpot) fold frozen) rfl _ hI.2 hp⟩)
   have h0 : Assembly.InvStart (coreInvariantOf B A0 softSpot fold frozen) :=

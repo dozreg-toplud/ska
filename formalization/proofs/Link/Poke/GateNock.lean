@@ -5,7 +5,7 @@ import proofs.Link.Hoon.Maps
 /-!
 # The Nock of the gate `s2/poke/$`, down to its callees
 
-`PokeLinkAtRings` (`proofs/Link/State/PokeLinkAtRings.lean`) is the link of the gate of `+poke`, formula
+`PokeLink` (`proofs/Link/State/PokeLink.lean`) is the link of the gate of `+poke`, formula
 `ipokeBat` (`proofs/Link/Interpreter/PokeFrame.lean`; it is `Gen.Entry.formula0` by `Top.ipokeBat_fol0`).  The link
 scripts do not cover this gate, so its Nock is walked here by hand, in plain `nock`, in the manner of `memDone_run`
 (`proofs/Link/Compile/MemNock.lean`): the formula is cut into its parts by the kernel (`gate_skel`; the nouns are

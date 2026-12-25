@@ -1,5 +1,5 @@
 import proofs.Sound.Compile.FinNommAns
-import proofs.Sound.Converse.BwdCap
+import proofs.Sound.Backward.BwdCap
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 

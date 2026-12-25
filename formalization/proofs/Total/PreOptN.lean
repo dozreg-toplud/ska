@@ -48,7 +48,7 @@ speaks of every block, reached or not.  A state with no soft call and no soft la
 Four clauses are there for the step of `+coerce-lazy` (`CoerceMid`, `FinishMid.lean`): `nodef` (in `PreOpt` too),
 `bond`, `qreg` (the walk's invariant has each: `GoalN.once`, `SoftShape`, `SoftInv.req`,
 `proofs/Sound/Run`), and `qsrc`, of the registers of the entries at a soft label
-(`qsrcSoft_post`, `proofs/Sound/Run/RunPreOptRead2.lean`).
+(`qsrcSoft_post`, `proofs/Sound/Run/RunPreOptReadMore.lean`).
 And `some` (in `PreOpt` too): no jump of the walk passes `~`.
 -/
 
@@ -120,7 +120,7 @@ structure PreOptN (nex : NextL LS) (s : GenSf TM) : Prop where
   soft label as the need of a new request; with a source of an old request among its registers, `rsrc` would be false
   behind it.  The clause speaks of the registers of the entries at a soft label only, the only ones the one use reads
   (`coerceMid_of_softPre`, `CoerceMid.lean`, through `CoCtx.reqOrigin`); `qsrcSoft_post`
-  (`proofs/Sound/Run/RunPreOptRead2.lean`, from (FAM-HOME)) has this conclusion; at a register of the sure part or of
+  (`proofs/Sound/Run/RunPreOptReadMore.lean`, from (FAM-HOME)) has this conclusion; at a register of the sure part or of
   an entry at a block no invariant of the walk gives it, and nothing reads it there -/
   qsrc : ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s.sofp e.o = some p → ∀ x ∈ flattenNeed e.sure.ned,
     ∀ k op r, op ∈ reqOps s.soft k → r ∈ aliasReads op → unproxy s.g.cond r ≠ x

@@ -18,7 +18,7 @@ and the others meet in one proof:
 
 1. the ops of one front: `SplitL.opsV`, `IntoL.opsV` = (READ), (COVER), (DEFS-AT) of `+split-need` 6658 and of
    `+into-need` 6572 in terms of the two needs handed back (`OpsV`);
-2. `OpsV.frontSure`, `OpsV.frontEnt`: one front as a step `FrontE` (`RunVwGate2.lean`), at the new block for the
+2. `OpsV.frontSure`, `OpsV.frontEnt`: one front as a step `FrontE` (`RunVwGateEnts.lean`), at the new block for the
    sure need, at the block of an entry that is no soft label for the entry;
 3. `Turn`, `Turns`, `Turns.vw`: the turn of one entry in the spin, and the fold of `VwG.then` / `VwG.frame`
    over the turns;

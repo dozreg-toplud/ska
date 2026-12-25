@@ -116,7 +116,7 @@ def SoftRum : Prop :=
 /-- **`+coerce-soft` keeps `FlatMid`**, with the hypotheses of `Total.PesMid`.  Proved by `pesFlat`
 (`proofs/Sound/Optimizer/PesFlatProof.lean`), which imports this file. -/
 def PesFlat : Prop :=
-  ∀ (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Noun) (np : NeedOrd),
+  ∀ (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Ring) (np : NeedOrd),
     MidN g4 o (flattenNeed ned) (fun _ => []) → StraightPre g4 o →
     (∀ k bl, HoonMap.get g4.blocks k = some bl → k < g4.bo) →
     FlatMid g4 o (flattenNeed ned) (fun _ => []) →

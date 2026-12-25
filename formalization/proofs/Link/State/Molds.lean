@@ -1,5 +1,6 @@
 import proofs.Link.Support.SecondFactBase
 import proofs.Link.State.StateEncoders
+import proofs.Link.Molds.RegsTyped
 
 /-!
 # The molds `long-ska`, `ska-state`, `comp-cache`
@@ -42,9 +43,9 @@ noncomputable def LongSka.toNoun (x : LongSka) : Noun := Frame.longNoun x.long x
 /-- THE ENCODER BY CONSTRUCTOR. -/
 theorem LongSka.toNoun_mk (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend : Noun) :
     (LongSka.mk L j pend).toNoun =
-      C (C j.reg.root (C j.reg.core (C j.reg.batt (C j.reg.arms (C pend
-          (C (FinMap.toNoun (fun x => x) j.cole) (Jug.backNoun j.cole)))))))
-        (C (memoNoun L.memo) (C (Frame.codeNoun j.flags L.code)
+      C (C j.reg.root.jugNoun (C j.reg.core.jugNoun (C j.reg.batt.jugNoun (C j.reg.arms.jugNoun (C pend
+          (C (FinMap.toNoun Ring.toNoun j.cole) (Jug.backNoun j.cole)))))))
+        (C (memoNoun L.memo) (C (Frame.codeNoun L.code)
           (C (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code)
             (C (FinMap.toNoun FinMap.setNoun L.vars) (FinMap.toNoun (fun e => e.seek.toNoun) L.code))))) := rfl
 
@@ -60,10 +61,6 @@ theorem LongSka.atom_ne_toNoun (x : LongSka) (a : Nat) : A a ≠ x.toNoun :=
 
 /-- The encoder of `ska-state` at the instance. -/
 noncomputable def skaStateNoun (st : SkaState FinMap Total.Regs) : Noun := SkaState.toNoun Total.Regs.toNoun st
-
-/-- `regs` by constructor: `[root core batt arms new]`. -/
-theorem Regs.toNoun_mk (root core batt arms new : Noun) :
-    (Total.Regs.mk root core batt arms new).toNoun = C root (C core (C batt (C arms new))) := rfl
 
 /-! ## `comp-cache` -/
 

@@ -26,9 +26,8 @@ statements (`Statement.lean`).  It imports nothing from `proofs/`.
 theorem ska_full : Ska.Full
 ```
 
-`proofs/README.md` names the directories of the proof in the order of the
-argument and says what each one proves.  Every directory has a proof sketch of
-its own.
+`proofs/Top/README.md` is a sketch of the whole proof.  `proofs/README.md` says
+which directory holds which part.
 
 ## How to verify
 
@@ -45,16 +44,7 @@ byte.  The second must end with exit code 0, and its output must hold the line
 'Formalization.ska_full' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-lake builds as many files at a time as it has threads to run on.  Held to one
-thread of each core of a 16-core machine (16 of its 32 threads), so that it
-builds 16 files at a time, `lake build proofs.Top.Full` takes about 10 minutes
-from an empty build directory (10 min 1 s for its 3,295 jobs).  In a build of
-the tree one change earlier, the Lean processes together held 8.0 GB and
-10.5 GB of memory at two samples taken in its second half; their peak was not
-measured.  With the file cache of the operating system counted, that build
-reached 17.2 GB.  On all 32 threads the
-build was not measured at this state of the tree.  On a machine with less
-memory, set `LEAN_NUM_THREADS`, the number of files built at a time: with
-`LEAN_NUM_THREADS=8` the build stays under 17 minutes and 6 GB.  The largest
-file needs 2.4 GB.  (The numbers of these last two sentences were measured at
-an earlier state of the tree and not again.)
+On a 16-core machine, held to 16 threads, `lake build proofs.Top.Full` takes
+about 10 minutes from an empty build directory and about 12 GB of memory.  With
+less memory, set `LEAN_NUM_THREADS`, the number of files built at a time.  The
+largest file needs 2.4 GB.

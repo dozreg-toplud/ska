@@ -1,6 +1,6 @@
 import proofs.Link.Compile.LeafDoor
 import proofs.Link.Mono.RunGate
-import proofs.Total.BridgeU
+import proofs.Total.BridgeBySubject
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -12,14 +12,14 @@ enters `+compile-scc-in` at the class of the callee (4683).  No class is open wh
 
 * **`PWd`**: what holds of the cache that the driver's model reads, all along the walk: it is below the plan's cache
   `U`, every class is wholly in or wholly out, the straights of the start cache are kept, and a sure need sits only at
-  a bell with a straight.  These are the four facts that `demL_b1U` (`proofs/Total/BridgeU.lean`) carries along a
+  a bell with a straight.  These are the four facts that `demL_in_planU` (`proofs/Total/BridgeBySubject.lean`) carries along a
   chain of compiles on demand at no open class.  It gives `PB` at every bell (`PWd.pb`).
 * **`PU`**: the same of a cache of the Nock's side, with `sccs.cache` fixed and the step relation `StepQ` from
   the cache `cE` at the entry of the walk (`mono.cache` kept, `inl.cache` entered at the bells that got a
   straight).
 * **`pwd_ask`**: one compile on demand at an ask keeps `PWd` and is one step of the chain `RDem` at no open
   class.
-* **`leafU`**: the leaf `hcn` that the text `HT2U` (`RunGate.lean`) takes, at a direct callee `k` of the code nomm,
+* **`leafU`**: the leaf `hcn` that the text `RunGateMonoText` (`RunGate.lean`) takes, at a direct callee `k` of the code nomm,
   from the closing induction at every ask (`hclose`), the two links of `+callee-compiled` (`HLeafHit`, `HLeafMiss`)
   and a driving cache `V` below `U`.  The members of the class of `func` have their straights from the entry of the
   walk on (`hmemE`), so a callee with no straight is no member, and is a bell of `asksU`.  It is the row of
@@ -75,7 +75,7 @@ theorem pwd_ask {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
   have hL : DemL T S [] e [k] e' :=
     DemL.cons hk (fun h => nomatch h) ⟨fun _ => rfl, fun _ _ => rfl⟩ hD
       ⟨fun a => (hRd a).1, fun a _ => (hRd a).2⟩ (fun _ h => nomatch h) DemL.nil
-  obtain ⟨h1, h2, h3, h4, -, -, -⟩ := demL_b1U hS hr hI [k] hL
+  obtain ⟨h1, h2, h3, h4, -, -, -⟩ := demL_in_planU hS hr hI [k] hL
     (fun k' hk' => by
       cases hk' with
       | head => exact hcov
@@ -109,7 +109,7 @@ theorem nary_grows {c c' : CacheX} (h : CacheLe [] (cacheOf c) (cacheOf c')) :
     exact fun h => nomatch h
 
 /-- **The leaf of the walk by subject at the door of the trap of `+compile-unary`** (the hypothesis `hcn` of
-`HT2U`), at the predicate `PU`. -/
+`RunGateMonoText`), at the predicate `PU`. -/
 theorem leafU {lib : Lib} {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {n : Nat}
     {sccs0 : FinMap Bell (FinMap Bell Unit)} {c0 U : Drv.Cache} {func : Bell} {sc : FinMap Bell Unit}
     {j : JX FinMap Total.Regs} {pend codeN callsN fin : Noun}

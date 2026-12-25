@@ -163,11 +163,16 @@ def bakeRes (E : BEnv M) (st : BSt M) : Bell → Sock → Option Bell := fun c k
     | none => (Treap.get st.bak c).map fun s => ⟨s, c.fol⟩
 
 /-- An entry of the variants to compile: the folded nomm, the variants it
-calls and the `.seek` of its function. -/
+calls and the `.seek` of its function; and, for an entry of the code table,
+the flags `pure`, `total` of `code-entry` (`+$  code-entry  [=nomm pure=?
+total=?]`).  The bake writes `(false, false)`, which is the `[nomm | |]`
+that the SCC loop of `+ska-poke` starts an entry with; the loop then sets
+the flags that `+eval-finalized` gives. -/
 structure VarEntry (M : Type → Type → Type) where
   nomm : Nomm
   calls : M Bell Unit
   seek : Cape
+  flags : Bool × Bool
 
 /-- The gate of the final `~(rep by bak.st)`. -/
 def finalStep (E : BEnv M) (st : BSt M) (acc : Option (M Bell (VarEntry M) × M Bell (M Bell Unit)))
@@ -177,7 +182,7 @@ def finalStep (E : BEnv M) (st : BSt M) (acc : Option (M Bell (VarEntry M) × M 
   (know E.fold d.nomm e.2 E.dat (bakeRes E st)).bind fun ⟨nomm, sites⟩ =>
   let v : Bell := ⟨e.2, e.1.fol⟩
   (sites.mapM fun s => bakeRes E st s.1 s.2).map fun vs =>
-  (Treap.put out v ⟨nomm, Treap.silt vs, d.seek⟩,
+  (Treap.put out v ⟨nomm, Treap.silt vs, d.seek, (false, false)⟩,
     Treap.put vars e.1 (Treap.put (Treap.gut vars e.1 Treap.empty) v ()))
 
 /-- `+bake-graph`: the variants to compile and the code bell -> variants

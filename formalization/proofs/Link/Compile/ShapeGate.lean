@@ -7,11 +7,11 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 `member` of `+compile-scc-in` outside `%done` (the `%may` roll and the sweeps, Hoon 3626 to 3636) walks the nomm with
 `+run-shape:comp` (Hoon 4484), not with `+run`.  No link of that gate exists.  This file holds its TEXT, the
-counterpart of `HT2` (`MemRun.lean`, the gate of `+run`): **`HRS`**, in the growing form, on the model `runShape`
+counterpart of `RunGateText` (`MemRun.lean`, the gate of `+run`): **`HRS`**, in the growing form, on the model `runShape`
 under the driver's environment `Drv.senvOf`.  It is a DEFINITION, not a theorem: its owner proves it; the member steps
 of a class with several members take it as a hypothesis.
 
-What differs from `HT2`:
+What differs from `RunGateText`:
 
 * the door has `top` (`memDoorT`; `memDoorK` is the door at `top` `~`): the `%may` roll hands `~`, a sweep hands the
   needs of the `%may` roll (Hoon 3806, 3831), and `+callee-need` reads it at a member with no shape yet (4672);
@@ -22,8 +22,8 @@ What differs from `HT2`:
 * the tie of `sure` has the hypothesis that the callee is no jet, as `ShapeLaws.sure` has (Hoon 4542 to 4545: a
   hot jet reads `[%none ~]`, not `sure.cache`).
 
-As in `HT2`, the nomm is the inlined body of a member whose bell is the door's (`T.inl b = some nm`,
-`b ∈ (S x).1`, `bN = b.toNoun`).  The same narrowing is in `HT2`, where the text for every nomm is false (a `%mean`
+As in `RunGateText`, the nomm is the inlined body of a member whose bell is the door's (`T.inl b = some nm`,
+`b ∈ (S x).1`, `bN = b.toNoun`).  The same narrowing is in `RunGateText`, where the text for every nomm is false (a `%mean`
 whose bell has no code).
 
 `rsFol` is the formula of the gate on the pill: the arm at axis 765690 of the door (Hoon 3627 on the pill's
@@ -80,7 +80,7 @@ theorem rsGenN_start (cN : Noun) : rsGenN rsSt0 cN = memGen0 cN := by
 /-! ## The text -/
 
 /-- **The gate of `+run-shape` at the door of `member`** (proved at the instance of the poke by `Shape.hrs_drv` of
-`proofs/Link/RunShape/RunShapeDrv.lean`, which imports this file): the counterpart of `HT2` on the model `runShape`,
+`proofs/Link/RunShape/RunShapeDrv.lean`, which imports this file): the counterpart of `RunGateText` on the model `runShape`,
 on the walk of a member step of the class of `x` under the tables `ml` (`map-local`), `top`, `run` (the running sure
 needs), driven by the cache `V`.  The door is `memDoorT GEN scN lsN jhN mlN topN bN = [memBat GEN compGate [scN lsN
 jhN mlN topN bN] compileSccContext]`, `GEN = rsGenN st (cacheNoun c)`; `Gen.CalleeNeed.formula1` is the formula of the gate of `+callee-need`. -/

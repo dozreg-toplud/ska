@@ -1,5 +1,5 @@
 import proofs.Link.Compile.Class
-import proofs.Total.BridgeB1
+import proofs.Total.DemInPlan
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -14,12 +14,12 @@ STRIPPED of the sure needs at `X` (`e`: what the chain `DemL` of the class and t
 
 * `PB T S c0 U x e`: what the induction keeps of the stripped cache: it is below the plan's cache `U`, its classes are
   whole, it holds the start cache's bells, and a sure need without a straight is not under `x`.  These are the
-  hypotheses of `dem_b1` (`proofs/Total/BridgeB1.lean`).
+  hypotheses of `dem_in_plan` (`proofs/Total/DemInPlan.lean`).
 * `pb_ask`: the WHOLE cache has them at an ask `k` of the class (the sure needs at `X` are not under `k`:
   `ask_apart`), so the nested compile may be entered.
 * **`leaf_keeps`**: behind the nested compile, the stripped cache `e'` has `PB` again, no member of `X` got a
   straight, the caches are in order (`CacheLe X e e'`), and the step is a chain of one ask (`RDem T S X e [k] e'`).
-  By `dem_b1` (the end is below `U`; a sure need changes only where a straight is left; straights are added only
+  By `dem_in_plan` (the end is below `U`; a sure need changes only where a straight is left; straights are added only
   under `k`), `dem_keep` and `ask_apart`.
 * `leaf_arm`: the arm's theorem of the leaf, on the reader `needN` of a cache.
 
@@ -35,7 +35,7 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compi
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec Formalization.SkaModel.Total
 
-/-- **What the closing induction keeps of a cache at the class of `x`** (the hypotheses of `dem_b1`). -/
+/-- **What the closing induction keeps of a cache at the class of `x`** (the hypotheses of `dem_in_plan`). -/
 structure PB (T : Drv.Tab) (S : Bell → List Bell × List Bell) (c0 U : Drv.Cache) (x : Bell) (e : Drv.Cache) :
     Prop where
   /-- every straight is the plan's, with its sure need -/
@@ -86,7 +86,7 @@ theorem pb_ask {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
 stripped cache `e'` behind it has `PB` again, no member has a straight, the caches are in order, and the step is
 a chain of one ask. -/
 theorem leaf_keeps {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {c0 U : Drv.Cache}
-    {b x k : Bell} (hC : B1Ctx T S rk c0 U b) (hx : AskReach T S b x) {e d d' e' : Drv.Cache}
+    {b x k : Bell} (hC : DemInPlanCtx T S rk c0 U b) (hx : AskReach T S b x) {e d d' e' : Drv.Cache}
     (hp : PB T S c0 U x e) (hout : ∀ a ∈ (S x).1, Drv.get e.nary a = Option.none)
     (hs : SameBut (S x).1 e d) (hk : k ∈ asksOf T (S x)) (hke : Drv.get e.nary k = Option.none)
     (hD : Dem T S d (S k) d') (hs' : SameBut (S x).1 d' e')
@@ -96,7 +96,7 @@ theorem leaf_keeps {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bel
   have hS := hC.cls
   have hr := hC.rank
   have hpd := pb_ask hS hr hp hout hs hk
-  obtain ⟨h1, h2, h3, -, -⟩ := dem_b1 hC hD k rfl (hx.trans (AskReach.step hk (AskReach.refl k))) hpd.le
+  obtain ⟨h1, h2, h3, -, -⟩ := dem_in_plan hC hD k rfl (hx.trans (AskReach.step hk (AskReach.refl k))) hpd.le
     hpd.whole hpd.keys hpd.sure
   obtain ⟨hdd, hw', -⟩ := dem_keep hS.partS hD k rfl hpd.whole
   -- no member got a straight

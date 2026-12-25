@@ -321,7 +321,7 @@ theorem medeWalkS_fw {N : Nat} (k : Noun) (o : Nat) (l : Lazy LS) (s s' : GenSf 
           fun e' he' => w1.plain_next (hpl e' (List.mem_cons_of_mem _ he'))⟩, ?_⟩
       rcases hE e List.mem_cons_self with ⟨hp0, hs0⟩ | ⟨sp, c, hp, hc, hne, _, hnl⟩
       · -- an entry at a block
-        obtain ⟨e1, e2, h0⟩ := twin_medeGate (D := fun y => y = e.o) k e.o e.sure rfl s () s1 h1
+        obtain ⟨e1, e2, h0⟩ := medeGate_noSofp (D := fun y => y = e.o) k e.o e.sure rfl s () s1 h1
           (fun o ho => by rw [ho]; exact hp0)
         have es : s1 = ⟨s1.g, s.soft, s.sofp⟩ := by
           cases s1; simp only at e1 e2; subst e1; subst e2; rfl

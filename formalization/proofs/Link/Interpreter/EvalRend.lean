@@ -161,7 +161,7 @@ list of arguments, the poke `%dire` of the bell, the arguments in registers,
 theorem eval_rend_meaf_le (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
     {K : Noun → Prop} {P : Noun → Bell → Prop}
-    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hst : SoftTankIs lib layer4) (hlist : ListMoldIs)
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireLaws pk K P) (hst : SoftTankIs lib layer4) (hlist : ListMoldIs)
     (cr : Noun) (hc : CorIn cr) (hK : K cr) (m : Nat) (hd tl : Noun) (r : Noun × Noun)
     (h : evalRend lib (SkaModel.interp lib pk m) m cr (Tag.meaf, C hd tl) = some r) :
     nock (rendS cr Tag.meaf (C hd tl)) eval_rend.battery = some (C r.1 r.2) ∧ CorIn r.2 := by
@@ -230,9 +230,9 @@ on. -/
 theorem eval_blob_to_model (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
     {K : Noun → Prop} {P : Noun → Bell → Prop}
-    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (cr : Noun) (hc : CorIn cr) (hK : K cr) (regs : TreapMap mugF (Option Noun))
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireLaws pk K P) (cr : Noun) (hc : CorIn cr) (hK : K cr) (regs : TreapMap mugF (Option Noun))
     (trace : Trace) (b : Blob) (s : Straight (TreapMap mugF)) (params : List (Option Nat))
-    (scry x : Noun) (hs : StrG (P cr) s) (hb : BlobG (P cr) b) (h : nock (blobS cr regs trace b s params scry) eval_blob.battery = some x) :
+    (scry x : Noun) (hs : StraightDire (P cr) s) (hb : BlobDire (P cr) b) (h : nock (blobS cr regs trace b s params scry) eval_blob.battery = some x) :
     ∃ r, x = resN r ∧ CorIn r.2 ∧
       Ev (fun m => execBlob lib (SkaModel.interp lib pk m) s scry cr regs trace b params) r := by
   obtain ⟨k, hk⟩ := iterN_complete h
@@ -246,7 +246,7 @@ is good at the core, the model renders from some level on. -/
 theorem eval_rend_meaf_ge (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
     {K : Noun → Prop} {P : Noun → Bell → Prop}
-    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hlist : ListMoldIs) (cr : Noun) (hc : CorIn cr)
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireLaws pk K P) (hlist : ListMoldIs) (cr : Noun) (hc : CorIn cr)
     (hK : K cr) (hbad : PokeDireBad cr) (dat x : Noun)
     (hfr : ∀ hd tl a, dat = C hd tl → Bell.ofNoun? hd = some a → P cr a)
     (h : nock (rendS cr Tag.meaf dat) eval_rend.battery = some x) :
@@ -335,7 +335,7 @@ renders, and it returns a core that keeps layers 2 and 4. -/
 theorem eval_rend_le (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
     {K : Noun → Prop} {P : Noun → Bell → Prop}
-    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireLaws pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
     (cr : Noun) (hc : CorIn cr) (hK : K cr) (m : Nat) (fr : Frame) (r : Noun × Noun)
     (h : evalRend lib (SkaModel.interp lib pk m) m cr fr = some r) :
@@ -362,7 +362,7 @@ on. -/
 theorem eval_rend_ge (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
     {K : Noun → Prop} {P : Noun → Bell → Prop}
-    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireLaws pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
     (cr : Noun) (hc : CorIn cr) (hK : K cr) (hbad : PokeDireBad cr) (fr : Frame) (x : Noun)
     (hfr : fr.1 = Tag.meaf → ∀ hd tl a, fr.2 = C hd tl → Bell.ofNoun? hd = some a → P cr a)
@@ -401,7 +401,7 @@ returns. -/
 theorem eval_mook_loop_le (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
     {K : Noun → Prop} {P : Noun → Bell → Prop}
-    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireLaws pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
     (m : Nat) (yel ton : Noun) :
     ∀ (l : Trace) (out : List Noun) (cr : Noun), CorIn cr → K cr → ∀ r,
@@ -437,10 +437,10 @@ at the core, the model's loop returns from some level on. -/
 theorem eval_mook_loop_ge (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
     {K : Noun → Prop} {P : Noun → Bell → Prop}
-    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireLaws pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
     (hbad : ∀ cr, CorIn cr → PokeDireBad cr) (yel ton : Noun) :
-    ∀ (l : Trace) (out : List Noun) (cr : Noun), CorIn cr → K cr → TrG (P cr) l → ∀ x,
+    ∀ (l : Trace) (out : List Noun) (cr : Noun), CorIn cr → K cr → TraceDire (P cr) l → ∀ x,
       nock (mookLoopS out l yel ton cr) eval_mook.loop2 = some x →
       ∃ v, Ev (fun m => evalMookLoop lib (SkaModel.interp lib pk m) m cr l out) v := by
   intro l
@@ -472,7 +472,7 @@ theorem eval_mook_loop_ge (lib : Lib) (hslam : SlamIsNock lib)
       conv => { rhs; arg 2; unfold eval_mook.loop2 }
       simp [nock_exec, listNoun, Frame.toNoun, harm, eval_rend.arm, hR]
     obtain ⟨v, m2, hm2⟩ := ih (tank :: out) cr' hc' hK'
-      (TrG.mono hP' (htr.sub fun _ h => List.mem_cons_of_mem _ h)) x h'
+      (TraceDire.mono hP' (htr.sub fun _ h => List.mem_cons_of_mem _ h)) x h'
     refine ⟨v, max m1 m2, fun m hm' => ?_⟩
     simp [evalMookLoop, hm1 m (by omega), hm2 m (by omega)]
 
@@ -502,7 +502,7 @@ returns. -/
 theorem eval_mook_le (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
     {K : Noun → Prop} {P : Noun → Bell → Prop}
-    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireLaws pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
     (hmsg : EvalMookMsgIs lib) (cr : Noun) (hc : CorIn cr) (hK : K cr) (m : Nat) (ton : Tone)
     (r : Toon × Noun)
@@ -558,10 +558,10 @@ set_option maxHeartbeats 8000000 in
 theorem eval_mook_ge (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
     {K : Noun → Prop} {P : Noun → Bell → Prop}
-    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireLaws pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
     (hmsg : EvalMookMsgIs lib) (hbad : ∀ cr, CorIn cr → PokeDireBad cr) (cr : Noun)
-    (hc : CorIn cr) (hK : K cr) (ton : Tone) (htr : ∀ tr, ton = Tone.two tr → TrG (P cr) tr)
+    (hc : CorIn cr) (hK : K cr) (ton : Tone) (htr : ∀ tr, ton = Tone.two tr → TraceDire (P cr) tr)
     (x : Noun) (h : nock (mookS cr ton) eval_mook.battery = some x) :
     ∃ v, Ev (fun m => evalMook lib (SkaModel.interp lib pk m) m cr ton) v := by
   rcases ton with p | p | tr
@@ -601,10 +601,10 @@ returns, at some level, a toon and a core that `x` encodes. -/
 theorem eval_mook_iff (lib : Lib) (hslam : SlamIsNock lib)
     (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
     {K : Noun → Prop} {P : Noun → Bell → Prop}
-    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireG pk K P) (hrb : RendBaseIs lib layer4)
+    (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hG : DireLaws pk K P) (hrb : RendBaseIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (hlist : ListMoldIs)
     (hmsg : EvalMookMsgIs lib) (hbad : ∀ cr, CorIn cr → PokeDireBad cr) (cr : Noun)
-    (hc : CorIn cr) (hK : K cr) (ton : Tone) (htr : ∀ tr, ton = Tone.two tr → TrG (P cr) tr)
+    (hc : CorIn cr) (hK : K cr) (ton : Tone) (htr : ∀ tr, ton = Tone.two tr → TraceDire (P cr) tr)
     (x : Noun) :
     nock (mookS cr ton) eval_mook.battery = some x ↔
       ∃ toon cr' m, x = C toon.toNoun cr' ∧

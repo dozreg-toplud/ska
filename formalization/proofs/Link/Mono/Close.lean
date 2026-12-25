@@ -14,10 +14,8 @@ not be reached by the asks of that compile (`AskReach` from `b`).  They are reac
 * `TX`, `OX`, `lsX`, `NSccI`, `NLeafI`: the table, the order, the noun of `long-ska` and the Nock's side of the
   closing induction at the instance (the texts of `CompileSccBodyLink`, named).
 * **`bodyOne_parts`**: `BodyOne` at EVERY class that the root reaches by calls, from the open parts `NaryParts` at the
-  root (the proof text of `bodyLink_drv`, which states it at the classes reached by asks) and the fact that every
-  value of `jets.cole` is a ring (`ColeRing`, a hypothesis `hR` here: the `%done` clause is `manyFin_drv`, which reads
-  it).
-* **`closeAt`**: the closing induction (`closing`) at any root `ρ` that `b` reaches by calls, under `B1Ctx` at
+  root (the proof text of `bodyLink_drv`, which states it at the classes reached by asks).
+* **`closeAt`**: the closing induction (`closing`) at any root `ρ` that `b` reaches by calls, under `DemInPlanCtx` at
   `ρ`: from a cache with `PB` at `ρ`, the Nock of `+compile-scc-in` of the class of `ρ` returns, and what the model
   reads of its cache is the end of a derivation `Dem`.
 -/
@@ -39,7 +37,7 @@ open Formalization.Link.Gate
 
 /-- **The side conditions at the call of `+compile-unary`**, from the invariant and the model's arm having
 returned. -/
-theorem mono_sides {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b : Bell}
+theorem mono_sides {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP s) {b : Bell}
     {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)}
     (hq : sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q)
     {w : (Straight TM × FinMap Bell (Straight TM)) × CacheX}
@@ -84,7 +82,7 @@ noncomputable abbrev OX (s : SX) (q : FinMap Bell Unit × FinMap Bell (FinMap Be
 
 /-- The noun of `long-ska` at the call. -/
 noncomputable abbrev lsX (s : SX) (pend : Noun) : Noun :=
-  C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))
+  C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))
 
 /-- The Nock of `+compile-scc-in` of a class, at the call (the text of `CompileSccBodyLink`). -/
 abbrev NSccI (s : SX) (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) (pend : Noun) :
@@ -100,12 +98,12 @@ abbrev NLeafI (s : SX) (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) 
     (callsNoun s.long) compileSccContext (lsX s pend) (A 0) q.2
 
 /-- **`BodyOne` at every class that the root reaches by calls, from the open parts `NaryParts` at the root.** -/
-theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b : Bell}
+theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP s) {b : Bell}
     {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} {pend : Noun} {U : Drv.Cache}
     (hS' : SccsOK s.long.code q.2)
     (hscc : ∀ x, Treap.has q.1 x = true ↔ CReach s.long.code b x ∧ CReach s.long.code x b)
     (hkey : Treap.get q.2 b = some q.1) (hfc : ∃ e, Treap.get s.long.code b = some e)
-    (P : NaryParts s q.1 q.2 pend b U) (hR : Formalization.SkaModel.Total.ColeRing s.jets.cole) {x : Bell}
+    (P : NaryParts s q.1 q.2 pend b U) {x : Bell}
     (hcx : CReach s.long.code b x) :
     BodyOne (coX q.2) (TX s q) (OX s q) (cacheOf (wsccs s q.2).cache) U x (InlJ (TX s q) q.2)
       (NSccI s q pend) (NLeafI s q pend) := by
@@ -116,25 +114,24 @@ theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s)
   rw [Gen.CompileScc.compile_scc_in_hit_formula]
   obtain ⟨sc, hsc, hS1, hmem⟩ := sccsHitX (j := s.jets) hS' hscc hkey hcx
   by_cases hal : Drv.alone (TX s q) (OX s q x).1 = true
-  · exact bodyOne_alone_door hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hsc hmem hS1 hal
-      hR
-      (fun b cc r h => t1_drv s.long s.jets pend _ b cc r h) (P.t2 x sc hcx hsc) (ht3_drv _ _)
-      (ht4_drv _ _) (ht5_drv _ _)
+  · exact bodyOne_alone_door hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hsc hmem hS1 hal
+      (fun b cc r h => inlinedText_drv s.long s.jets pend _ b cc r h) (P.runGate x sc hcx hsc) (coerceLazyText_drv _ _)
+      (softDoneText_drv _ _) (toStraightText_drv _ _)
   · have hS2 : (OX s q x).2 = (orderM (TX s q) (tapKeys sc)).getD [] := by
       show (orderM (tab0X s.long s.jets) (sccX sccFuelX s.long q.2 q.1 x)).getD [] = _
       rw [show sccX sccFuelX s.long q.2 q.1 x = tapKeys sc from hS1]
       rfl
     exact bodyOne_many_pill (tabX_calls sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) hsc hmem hS1 hS2 hal
       (manySteps_of
-        (manyMay_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1
-          (Shape.hrs_drv hJ.scan.invB hJ.flags x sc))
-        (manySw_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1
-          (Shape.hrs_drv hJ.scan.invB hJ.flags x sc))
-        (manyFin_drv hJ.scan.invB hJ.flags hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (P.t2 x sc hcx hsc)
-          (ht3_drv _ _) (ht4_drv _ _) (ht5_drv _ _) hR))
+        (manyMay_drv hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1
+          (Shape.hrs_drv hJ.scan.invB x sc))
+        (manySw_drv hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1
+          (Shape.hrs_drv hJ.scan.invB x sc))
+        (manyFin_drv hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (P.runGate x sc hcx hsc)
+          (coerceLazyText_drv _ _) (softDoneText_drv _ _) (toStraightText_drv _ _)))
 
 /-- **The closing induction at a root `ρ` that `b` reaches by calls.** -/
-theorem closeAt {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b : Bell}
+theorem closeAt {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP s) {b : Bell}
     {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} {pend : Noun} {U : Drv.Cache}
     (hS' : SccsOK s.long.code q.2)
     (hscc : ∀ x, Treap.has q.1 x = true ↔ CReach s.long.code b x ∧ CReach s.long.code x b)
@@ -143,7 +140,7 @@ theorem closeAt {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP RGN s) {b : 
       BodyOne (coX q.2) (TX s q) (OX s q) (cacheOf (wsccs s q.2).cache) U x (InlJ (TX s q) q.2)
         (NSccI s q pend) (NLeafI s q pend))
     {ρ : Bell} (hρ : CReach s.long.code b ρ)
-    (hC : B1Ctx (TX s q) (OX s q) (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) U ρ)
+    (hC : DemInPlanCtx (TX s q) (OX s q) (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) U ρ)
     (cN : KX q.2) (hJc : InlJ (TX s q) q.2 cN)
     (hpb : PB (TX s q) (OX s q) (cacheOf (wsccs s q.2).cache) U ρ (coX q.2 cN)) :
     ∃ c', NSccI s q pend cN ρ c' ∧ ∃ D, Dem (TX s q) (OX s q) (coX q.2 cN) (OX s q ρ) D ∧ Reads (coX q.2 c') D := by

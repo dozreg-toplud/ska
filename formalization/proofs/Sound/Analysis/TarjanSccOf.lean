@@ -9,7 +9,7 @@ import proofs.Link.Hoon.RepBy
 import proofs.Link.Hoon.Mug
 
 /-!
-# The model of the cache miss of `++  scc-of` (track Q)
+# The model of the cache miss of `++  scc-of`
 
 `desk/lib/nock-compilation.hoon`, `++  scc-of`, the branch where `sccs` has
 no entry for `b`.  The model is on nouns, with the noun models of the arms

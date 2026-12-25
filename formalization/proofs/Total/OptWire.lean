@@ -72,7 +72,7 @@ returns has the input invariant of
 `+optimize`, on a state with the facts under which the compile is proved to return (`unaryArmX_spec`). -/
 def OptInvX (M : Type → Type → Type) [Treap M] (R : Type) (lib : Lib) : Prop :=
   ∀ (L : LongB M) (j : JX M R) (c : PokeM.Cache M TM (CRX M)) (scc : M Bell Unit) (func : Bell) (nm : Nomm),
-    InvB lib L → CallsCover L.code → CallsIn L.code → FlagsOK L.code j.flags → realOf L.code func = some nm →
+    InvB lib L → CallsCover L.code → CallsIn L.code → realOf L.code func = some nm →
     SccsOK L.code c.sccs → (∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func) →
     InlInv L j c.rest.inl → NaryOK (Treap.tap c.nary) →
     RunSpec.Drv.CacheOK ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ →
@@ -81,23 +81,23 @@ def OptInvX (M : Type → Type → Type) [Treap M] (R : Type) (lib : Lib) : Prop
 
 /-- **The invariant with the clause of `mono.cache`**: `InvX`, and every straight of `mono.cache` has the input
 invariant of `+optimize`. -/
-structure InvXO (lib : Lib) (RG : R → Prop) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
-  inv : InvX lib RG st
+structure InvXO (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
+  inv : InvX lib st
   mono : ∀ b s, Treap.get st.cache.mono b = some s → OptOK s
 
-/-- **`InvXO` holds of the empty state**, with registrations in `RG`. -/
-theorem invXO_empty (lib : Lib) {RG : R → Prop} {reg : R} (hR : RG reg) (hot : H) :
-    InvXO lib RG (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty, Treap.empty⟩, hot,
+/-- **`InvXO` holds of the empty state**. -/
+theorem invXO_empty (lib : Lib) {reg : R} (hot : H) :
+    InvXO lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty⟩, hot,
       ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
-  inv := invX_empty lib hR hot
+  inv := invX_empty lib hot
   mono := fun b s h => by simp [Treap.get_empty] at h
 
 /-- **What `+compiled-mono` gives at the root of a `%full` poke**, under (OPT-INV): a straight with the input
 invariant of `+optimize`, and a `mono.cache` whose every entry has it. -/
 theorem rootMonoX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
-    {RG : R → Prop} (ho : OptInvX M R lib) {st : CSt M TM (JX M R) H (CRX M)}
-    (hI : InvXO (M := M) (H := H) lib RG st) {s f : Noun} {r : Bell × LongB M × JX M R × Noun}
+    (ho : OptInvX M R lib) {st : CSt M TM (JX M R) H (CRX M)}
+    (hI : InvXO (M := M) (H := H) lib st) {s f : Noun} {r : Bell × LongB M × JX M R × Noun}
     (hk : (armsXC A0 env jet fold frozen X).skaPoke s f st.long st.jets st.hot = some r)
     {q : M Bell Unit × M Bell (M Bell Unit)}
     (hq : (armsXC A0 env jet fold frozen X).sccOf r.1 r.2.1 st.cache.sccs = some q)
@@ -107,8 +107,8 @@ theorem rootMonoX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     OptOK p.1 ∧ ∀ b s, Treap.get p.2.mono b = some s → OptOK s := by
   have hk' : scanArmX env jet fold frozen (anaFuel env (regX X)) bakeFuel X s f st.long st.jets st.hot
       = some r := hk
-  obtain ⟨hB, hcov, hin, hfl, ⟨nb, hnb⟩, hold, -, -⟩ :=
-    scanArmX_keeps hI.inv.scan.invB hI.inv.cover hI.inv.callsIn hI.inv.flags hk'
+  obtain ⟨hB, hcov, hin, ⟨nb, hnb⟩, hold, -, -⟩ :=
+    scanArmX_keeps hI.inv.scan.invB hI.inv.cover hI.inv.callsIn hk'
   have hS := sccsOK_scan hI.inv.sccs hold
   have hinl : InlInv r.2.1 r.2.2.1 st.cache.rest.inl :=
     inlInv_scan hI.inv.scan.invB hI.inv.callsIn hB hcov hold hI.inv.inl
@@ -129,7 +129,7 @@ theorem rootMonoX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     unfold unaryArmX at hu2
     obtain ⟨w, hw, e⟩ := Option.map_eq_some_iff.mp hu2
     have hok : OptOK w.1 :=
-      ho r.2.1 r.2.2.1 ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) q.1 r.1 nb hB hcov hin hfl hnb
+      ho r.2.1 r.2.2.1 ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) q.1 r.1 nb hB hcov hin hnb
         hS' hcls hinl hI.inv.nary hI.inv.cok w hw
     subst e
     refine ⟨hok, fun b s0 hb => ?_⟩
@@ -142,17 +142,17 @@ theorem rootMonoX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
 /-- **`OptInAll` at the Hoon's passes** over `InvXO`, under (OPT-INV). -/
 theorem optInAllX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
-    {RG : R → Prop} (ho : OptInvX M R lib) :
-    OptInAll (armsXC A0 env jet fold frozen X) passesH (InvXO (M := M) (H := H) lib RG) :=
+    (ho : OptInvX M R lib) :
+    OptInAll (armsXC A0 env jet fold frozen X) passesH (InvXO (M := M) (H := H) lib) :=
   fun _ _ _ _ _ _ hI hk _ hq hp => optIn_of_ok (rootMonoX A0 ho hI hk hq hp).1
 
 /-- **Every `%full` poke returns on the model with the Hoon's `+optimize`** (the fuelled driver at `passesH`),
 from every state with `InvXO`.  Premises: those of `fullAnswersX` and (OPT-INV). -/
 theorem fullAnswersXO (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
-    {RG : R → Prop} (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG) (hX : RegsOK RG X)
+    (hhe : env.he = Compiler.heSock) (hfast : FastOK env) (hX : RegsOK X)
     (hsoft : SoftRetX M R lib sccFuelX) (ho : OptInvX M R lib) :
-    FullAnswers (pokeSF (armsXC A0 env jet fold frozen X) (optArm passesH)) (InvXO (M := M) (H := H) lib RG) :=
+    FullAnswers (pokeSF (armsXC A0 env jet fold frozen X) (optArm passesH)) (InvXO (M := M) (H := H) lib) :=
   fullAnswers_fuel _ _ (fun st s f1 f2 hI => fullAnswersX A0 hhe hfast hX hsoft st s f1 f2 hI.inv)
     (optAnswers_of_in (optInAllX A0 ho))
 

@@ -1,7 +1,7 @@
 import proofs.Link.Analysis.GitG
 
 /-!
-# The cut of `++  tarjan` (track Q)
+# The cut of `++  tarjan`
 
 `+tarjan` is the wet gate at arm `2815` of `ana` (axis `15` of `K`, the core
 of `+scc-of`: `slot? 15 compK = slot? 1 ana`), 837 cells.  The pill holds one

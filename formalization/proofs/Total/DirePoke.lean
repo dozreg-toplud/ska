@@ -24,7 +24,7 @@ f]` in `+eval-top` and `[%dire b mono]` at every call of compiled code
   mode, keeps `InvXD` when it returns;
 * **`fastKeepsD`**: the `%fast` poke keeps `InvXD` when it returns;
 
-Premises: `env.he = heSock`, `env.registerFast = registerFastN`, (SOFT-RET) on the tables of the instance
+Premises: `env.he = heSock`, `env.registerFast = Regs.registerFast`, (SOFT-RET) on the tables of the instance
 (`SoftRetX`), and for `fullAnswersI` `WalkPre`
 (`PreOpt.lean`: what the walk of `+compile-unary` hands to `+kerf`) in the place of (OPT-INV) (`OptInvX`), which is
 the theorem `optInvX_of_walkPre` (`KerfProof.lean`) under it; the layers below the instance still read `OptInvX`.  A
@@ -51,16 +51,16 @@ structure StepArms (A : Arms M TM (JX M R) H (CRX M)) : Prop where
 
 /-- **The invariant with the keys of the two caches of straights**: `InvXO`, and a bell with a straight in
 `nary.cache` or in `mono.cache` has code. -/
-structure InvXD (lib : Lib) (RG : R → Prop) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
-  inv : InvXO lib RG st
+structure InvXD (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
+  inv : InvXO lib st
   naryK : ∀ b s, Treap.get st.cache.nary b = some s → ∃ e, Treap.get st.long.code b = some e
   monoK : ∀ b s, Treap.get st.cache.mono b = some s → ∃ e, Treap.get st.long.code b = some e
 
-/-- **`InvXD` holds of the empty state**, with registrations in `RG`. -/
-theorem invXD_empty (lib : Lib) {RG : R → Prop} {reg : R} (hR : RG reg) (hot : H) :
-    InvXD lib RG (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty, Treap.empty⟩, hot,
+/-- **`InvXD` holds of the empty state**. -/
+theorem invXD_empty (lib : Lib) {reg : R} (hot : H) :
+    InvXD lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty⟩, hot,
       ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
-  inv := invXO_empty lib hR hot
+  inv := invXO_empty lib hot
   naryK := fun b s h => by simp [Treap.get_empty] at h
   monoK := fun b s h => by simp [Treap.get_empty] at h
 
@@ -69,24 +69,23 @@ theorem invXD_empty (lib : Lib) {RG : R → Prop} {reg : R} (hR : RG reg) (hot :
 /-- **The scan of a `%full` poke keeps `InvXD`**: the code table keeps its entries, the caches are not written. -/
 theorem scanKeepsD (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
-    {RG : R → Prop} (hfast : FastOK env RG) (hX : RegsOK RG X)
-    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXD (M := M) (H := H) lib RG st) {s f : Noun}
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXD (M := M) (H := H) lib st) {s f : Noun}
     {r : Bell × LongB M × JX M R × Noun}
     (hk : (armsXC A0 env jet fold frozen X).skaPoke s f st.long st.jets st.hot = some r) :
-    InvXD lib RG ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M R) H (CRX M)) := by
+    InvXD lib ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M R) H (CRX M)) := by
   have hk' : scanArmX env jet fold frozen (anaFuel env (regX X)) bakeFuel X s f st.long st.jets st.hot
       = some r := hk
   have hJ := hI.inv.inv
-  obtain ⟨hB, hcov, hin, hfl, -, hold, hTk, hsk⟩ :=
-    scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hJ.flags hk'
+  obtain ⟨hB, hcov, hin, -, hold, hTk, hsk⟩ :=
+    scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hk'
   have hT := hTk hJ.tidy
   have hS := sccsOK_scan hJ.sccs hold
   have hinl : InlInv r.2.1 r.2.2.1 st.cache.rest.inl :=
     inlInv_scan hJ.scan.invB hJ.callsIn hB hcov hold hJ.inl
-  obtain ⟨reg', hsk, hreg⟩ := hsk
-  obtain ⟨hM, hR⟩ := skaPokeB_memo_rg hfast.1 hJ.scan.memo (hX.fresh _ hJ.scan.rg) hsk
-  replace hR : RG r.2.2.1.reg := hreg ▸ hX.fresh _ hR
-  exact ⟨⟨⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS, hJ.nary, hinl, hT, hJ.cok⟩, hI.inv.mono⟩,
+  obtain ⟨L', reg', hsk, hw, hreg⟩ := hsk
+  have hM := skaPokeB_memo hJ.scan.memo hsk
+  replace hM : MemoNoCallees r.2.1.memo := hw.1 ▸ hM
+  exact ⟨⟨⟨⟨hB, hM⟩, hcov, hin, hS, hJ.nary, hinl, hT, hJ.cok⟩, hI.inv.mono⟩,
     fun b s hb => (hI.naryK b s hb).elim fun e he => ⟨e, hold b e he⟩,
     fun b s hb => (hI.monoK b s hb).elim fun e he => ⟨e, hold b e he⟩⟩
 
@@ -95,11 +94,11 @@ theorem scanKeepsD (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
 /-- **The compile step of a poke keeps `InvXD` when it returns**: `+scc-of`, then `+compiled-mono` or
 `+compiled-nary`, then `+optimize`, at any bell, by subject or by arguments.  (A step at a bell with no code does
 not return: a hit of a cache is excluded by `naryK`, `monoK`, and the compile reads the code of the bell.) -/
-theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib}
     (hsoft : SoftRetX M R lib sccFuelX) (ho : OptInvX M R lib) (opt : Straight TM → Option (Straight TM))
-    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXD (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXD (M := M) (H := H) lib st) {b : Bell} {m : Bool}
     {p : Straight TM × CSt M TM (JX M R) H (CRX M)} (h : compileStepF A opt st b m = some p) :
-    InvXD lib RG p.2 := by
+    InvXD lib p.2 := by
   unfold compileStepF at h
   obtain ⟨q, hq, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨p0, hp0, h⟩ := Option.bind_eq_some_iff.mp h
@@ -163,7 +162,7 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
-      exact ⟨⟨⟨⟨hB, hJ.scan.memo, hJ.scan.rg⟩, hJ.cover, hJ.callsIn, hJ.flags, hS', hJ.nary, hJ.inl, hJ.tidy, hJ.cok⟩,
+      exact ⟨⟨⟨⟨hB, hJ.scan.memo⟩, hJ.cover, hJ.callsIn, hS', hJ.nary, hJ.inl, hJ.tidy, hJ.cok⟩,
         hI.inv.mono⟩, hI.naryK, hI.monoK⟩
     · obtain ⟨u, hu, hp0⟩ := Option.map_eq_some_iff.mp hp0
       cases hp0
@@ -173,15 +172,15 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
       obtain ⟨w, hw, e⟩ := Option.map_eq_some_iff.mp hu
       have hok : OptOK w.1 :=
         ho st.long st.jets ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) q.1 b e0.nomm hB hJ.cover
-          hJ.callsIn hJ.flags hnb hS' hcls hJ.inl hJ.nary hJ.cok w hw
-      obtain ⟨u', hu', hn, hil, hs, hm⟩ := unaryArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hJ.flags hnb
+          hJ.callsIn hnb hS' hcls hJ.inl hJ.nary hJ.cok w hw
+      obtain ⟨u', hu', hn, hil, hs, hm⟩ := unaryArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hnb
         ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
-        (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hJ.flags hS' b hb) hJ.inl hJ.nary hJ.cok st.hot
+        (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hS' b hb) hJ.inl hJ.nary hJ.cok st.hot
       have e2 := Option.some.inj (hu'.symm.trans hu0)
       subst e2
       obtain ⟨-, hkeys⟩ :=
         unaryArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu0
-      refine ⟨⟨⟨⟨hB, hJ.scan.memo, hJ.scan.rg⟩, hJ.cover, hJ.callsIn, hJ.flags, ?_, hn, hil, hJ.tidy,
+      refine ⟨⟨⟨⟨hB, hJ.scan.memo⟩, hJ.cover, hJ.callsIn, ?_, hn, hil, hJ.tidy,
         unaryArmX_cok (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.cok hu0⟩, ?_⟩,
         ?_, ?_⟩
       · show SccsOK st.long.code u'.2.sccs
@@ -209,20 +208,20 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
     unfold compiledNary at hp0
     split at hp0
     · cases hp0
-      exact ⟨⟨⟨⟨hB, hJ.scan.memo, hJ.scan.rg⟩, hJ.cover, hJ.callsIn, hJ.flags, hS', hJ.nary, hJ.inl, hJ.tidy, hJ.cok⟩,
+      exact ⟨⟨⟨⟨hB, hJ.scan.memo⟩, hJ.cover, hJ.callsIn, hS', hJ.nary, hJ.inl, hJ.tidy, hJ.cok⟩,
         hI.inv.mono⟩, hI.naryK, hI.monoK⟩
     · obtain ⟨u, hu, hp0⟩ := Option.bind_eq_some_iff.mp hp0
       obtain ⟨s0, -, e⟩ := Option.map_eq_some_iff.mp hp0
       cases e
       rw [hA.scc] at hu
-      obtain ⟨u', hu', hn, hil, hs, hm, -⟩ := sccArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hJ.flags hnb
+      obtain ⟨u', hu', hn, hil, hs, hm, -⟩ := sccArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hnb
         ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
-        (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hJ.flags hS' b hb) hJ.inl hJ.nary hJ.cok st.hot
+        (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hS' b hb) hJ.inl hJ.nary hJ.cok st.hot
       have e2 := Option.some.inj (hu'.symm.trans hu)
       subst e2
       obtain ⟨hkeys, -⟩ :=
         sccArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu
-      refine ⟨⟨⟨⟨hB, hJ.scan.memo, hJ.scan.rg⟩, hJ.cover, hJ.callsIn, hJ.flags, ?_, hn, hil, hJ.tidy,
+      refine ⟨⟨⟨⟨hB, hJ.scan.memo⟩, hJ.cover, hJ.callsIn, ?_, hn, hil, hJ.tidy,
         sccArmX_cok (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.cok hu⟩, ?_⟩,
         ?_, ?_⟩
       · show SccsOK st.long.code u'.2.sccs
@@ -260,11 +259,11 @@ theorem fastPokeN_cache {st : CSt M TM (JX M Regs) H (CRX M)} {reset : Bool} {p 
     · right
       simp only [he, if_false]
 
-/-- **A `%fast` poke keeps `InvXD lib RGN` when it returns.** -/
+/-- **A `%fast` poke keeps `InvXD lib` when it returns.** -/
 theorem fastKeepsD (Ar : Arms M TM (JX M Regs) H (CRX M)) (hA : Ar.fastPoke = fastPokeN) {lib : Lib}
     (opt : Straight TM → Option (Straight TM)) {st : CSt M TM (JX M Regs) H (CRX M)} {reset : Bool} {p : Noun}
-    (hI : InvXD (M := M) (H := H) lib RGN st) {out : Prod TM} {st' : CSt M TM (JX M Regs) H (CRX M)}
-    (hp : pokeSF Ar opt st (Ovum.fast reset p) = some (out, st')) : InvXD lib RGN st' := by
+    (hI : InvXD (M := M) (H := H) lib st) {out : Prod TM} {st' : CSt M TM (JX M Regs) H (CRX M)}
+    (hp : pokeSF Ar opt st (Ovum.fast reset p) = some (out, st')) : InvXD lib st' := by
   have h0 := fastKeepsXON Ar hA opt hI.inv hp
   simp only [pokeSF, hA] at hp
   obtain ⟨q, hq, hp'⟩ := Option.map_eq_some_iff.mp hp
@@ -296,11 +295,11 @@ noncomputable def armsI (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) 
 theorem stepArms_I (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold frozen : Bool) :
     StepArms (armsI A0 env fold frozen) := ⟨rfl, rfl, rfl⟩
 
-/-- **Every `%full` poke of the instance returns** from every state with `InvXD lib RGN`. -/
+/-- **Every `%full` poke of the instance returns** from every state with `InvXD lib`. -/
 theorem fullAnswersI (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
-    (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
+    (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = Regs.registerFast)
     (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre) :
-    FullAnswers (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (InvXD (M := M) (H := H) lib RGN) :=
+    FullAnswers (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (InvXD (M := M) (H := H) lib) :=
   fun st s f₁ f₂ hI => fullAnswersN _ hhe hrf hsoft (optInvX_of_walkPre hW hsoft) st s f₁ f₂ hI.inv
 
 end Formalization.SkaModel.Total

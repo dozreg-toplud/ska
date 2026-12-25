@@ -10,7 +10,7 @@ The second clause of `ManySteps` (`SwStep`, `ManyParts.lean`): `member` at `%mus
 roll (Hoon 3818 to 3841), against the invariant `ISX`.
 
 * `swDirtyM`, `swFreeM`, `swNeeM`, `swNext`, `sweepOneE_eq`: the restated function `sweepOneE` in parts (by `rfl`);
-  `swDirty_twin`, `swFree_twin`, `swNee_twin`: the tests of the Nock's gate (`SwRun.lean`, on the maps of the
+  `swDirty_restated`, `swFree_restated`, `swNee_restated`: the tests of the Nock's gate (`SwRun.lean`, on the maps of the
   Nock) are the restated function's tests (on the restated function's tables), where the kids of the model are the
   kids the Nock reads.
 * **`isx_step_run`**: the step from `ISX` to `ISX`.  A member that is not dirty: the accumulator comes back
@@ -21,7 +21,7 @@ roll (Hoon 3818 to 3841), against the invariant `ISX`.
   text `HRS` of the gate of `+run-shape` as the `%may` clause (`manyMay_drv`), no further hypothesis.
 
 What is left of the Nock under the clause: `HRS` (a theorem at the instance of the poke: `Shape.hrs_drv`,
-`proofs/Link/RunShape/RunShapeDrv.lean`) and T1 (proved, `t1_drv`). -/
+`proofs/Link/RunShape/RunShapeDrv.lean`) and T1 (proved, `inlinedText_drv`). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -69,7 +69,7 @@ theorem sweepOneE_eq (T : Drv.Tab) (scc : List Bell) (top : Drv.Tbl NeedOrd) (C 
       else (sweepS T scc true (!swFreeM st b) top b C es).map (swNext st es b) := rfl
 
 /-- **`dirty` of the Nock's gate is `dirty` of the restated function**, where the kids agree. -/
-theorem swDirty_twin {T : Drv.Tab} {scc : List Bell} {st : Drv.Tick} {kd : FinMap Bell (FinMap Bell Unit)}
+theorem swDirty_restated {T : Drv.Tab} {scc : List Bell} {st : Drv.Tick} {kd : FinMap Bell (FinMap Bell Unit)}
     {ran chg : FinMap Bell Nat} {b : Bell} (hk : Drv.kids T scc b = tapKeys (getJuB kd b))
     (hran : ∀ a, Treap.get ran a = Drv.get st.ran a) (hchg : ∀ a, Treap.get chg a = Drv.get st.chg a) :
     swDirty kd ran chg b = swDirtyM T scc st b := by
@@ -96,14 +96,14 @@ theorem swDirty_twin {T : Drv.Tab} {scc : List Bell} {st : Drv.Tick} {kd : FinMa
       exact hle
 
 /-- `free` of the Nock's gate is `free` of the restated function. -/
-theorem swFree_twin {st : Drv.Tick} {ran : FinMap Bell Nat} (hran : ∀ a, Treap.get ran a = Drv.get st.ran a)
+theorem swFree_restated {st : Drv.Tick} {ran : FinMap Bell Nat} (hran : ∀ a, Treap.get ran a = Drv.get st.ran a)
     (b : Bell) : swFree ran st.ned b = swFreeM st b := by
   unfold swFree swFreeM
   rw [hran b]
   cases Drv.get st.ran b <;> rfl
 
 /-- `nee` of the Nock's gate is `nee` of the restated function. -/
-theorem swNee_twin {X : List Bell} {ml : Drv.Tbl NeedOrd} {mN : FinMap Bell (Straight TM)}
+theorem swNee_restated {X : List Bell} {ml : Drv.Tbl NeedOrd} {mN : FinMap Bell (Straight TM)}
     (hMl : MlNX X ml [] mN) (b : Bell) (nd : NeedOrd) :
     swNee (Treap.get mN b) (holdS nd) = swNeeM ml b nd := by
   have h : Treap.get mN b = (Drv.get ml b).map holdS := hMl.1 b
@@ -162,7 +162,7 @@ theorem isx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
   have hpre : rollB (N.sw mayN (FinMap.toNoun NeedOrd.toNoun tm)) p a0 =
       some (C (C (if st.any then A 0 else A 1) (C (A st.tick) (C (A st.ned) (C (natMapN ran) (natMapN chg)))))
         (C (mapN mN) (Frame.cacheNoun c1.1))) := hpre
-  have hdd := swDirty_twin (T := T) (scc := (S x).1) (st := st) hkids hran hchg
+  have hdd := swDirty_restated (T := T) (scc := (S x).1) (st := st) hkids hran hchg
   rw [sweepOneE_eq] at h
   cases hd : swDirtyM T (S x).1 st b with
   | false =>
@@ -188,8 +188,8 @@ theorem isx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
     refine (ArmGrowK.pre (g := ((st, es) : Drv.Tick × ESw)) (fun y : Drv.Tick × ESw => y.2)
       ((core.map (swNext st es b)).run ?_)).congr (fun e' => ?_)
     · rintro c'' - ⟨c', rfl, hNK, hMl', hS', hinl'⟩
-      have hfree := swFree_twin (st := st) hran b
-      have hnee := swNee_twin hMl b r.1.need
+      have hfree := swFree_restated (st := st) hran b
+      have hnee := swNee_restated hMl b r.1.need
       have hNK' : nock (C csiMemBody (C (C b.toNoun (C (A 1953723757) (C (flag (!swFree ran st.ned b))
           (C (mapN mN) (C (FinMap.toNoun NeedOrd.toNoun tm) (Frame.cacheNoun c1.1))))))
           (memCtxN dn (jugN kd) F (C scN (C lsN (C (A 0) crest0))) compileSccContext))) csiMemBody =
@@ -244,7 +244,7 @@ end Step
 theorem manySw_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {pend : Noun}
     {sccs0 : FinMap Bell (FinMap Bell Unit)} {scc : FinMap Bell Unit} {inl : FinMap Bell Nomm} {func : Bell}
     {c0 U : Drv.Cache} {x : Bell} {sc : FinMap Bell Unit}
-    (hB : InvB lib L) (hfl : FlagsOK L.code j.flags) (hfc : ∃ e, Treap.get L.code func = some e)
+    (hB : InvB lib L) (hfc : ∃ e, Treap.get L.code func = some e)
     (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code sccs0)
     (hscc : ∀ a, Treap.has scc a = true ↔ CReach L.code func a ∧ CReach L.code a func)
     (hinl : InlInv L j inl) (hkey : Treap.get sccs0 func = some scc) (hx : CReach L.code func x)
@@ -252,18 +252,18 @@ theorem manySw_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {pe
     (hRS : ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (topF : FinMap Bell NeedOrd)
       (ml top run : Drv.Tbl NeedOrd) (V : Drv.Cache),
       HRS (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) x (FinMap.setNoun sc)
-        (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN)
+        (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN)
         (FinMap.toNoun NeedOrd.toNoun topF) b.toNoun ml top run V) :
     ManyAt lib (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) ((Treap.tap L.code).length + 1)
-      sccs0 c0 U x (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) compileSccContext
+      sccs0 c0 U x (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) compileSccContext
       (Gen.CompileScc.store.env Gen.CompileScc.«s6/comp/$/callee-compiled/$».row.f) (callsNoun L)
       (fits Gen.CompileScc.store Gen.CompileScc.callee_compiled_context) (InlJ (tabX sccFuelX L j sccs0 scc inl) sccs0)
       (fun c V => SwStep (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc)
         ((Treap.tap L.code).length + 1) sccs0 c0 U x
-        (classNF L (tabX sccFuelX L j sccs0 scc inl) sc (Frame.codeNoun j.flags L.code)
+        (classNF L (tabX sccFuelX L j sccs0 scc inl) sc (Frame.codeNoun L.code)
           (Frame.jetsNoun j pend) (A 0) compileSccContext c.1
           ((orderM (tabX sccFuelX L j sccs0 scc inl) (tapKeys sc)).getD []))
-        (manyW Gen.CompileScc.formula3 sc (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L)))
+        (manyW Gen.CompileScc.formula3 sc (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L)))
           (A 0) compileSccContext c) c V) := by
   intro c hPc hJc hsure V hVU hVn hVs hleafX top e0 p b q hsplit y y' c1 hsw hPc1 hI
   have hs : SccIs L.code (sccX sccFuelX L sccs0 scc) := sccT_is (sccX_sccT sccFuelX_ok hS hin hscc)
@@ -276,7 +276,7 @@ theorem manySw_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {pe
       SndD (tabX sccFuelX L j sccs0 scc inl).code 3 nm := by
     intro nm hnm
     obtain ⟨e, he⟩ := creach_code hin hx hfc
-    exact sndD_member (QRet.tabOK_tabX hB hfl sccFuelX sccs0 scc inl)
+    exact sndD_member (QRet.tabOK_tabX hB sccFuelX sccs0 scc inl)
       (membersX hB hcov hin hS hscc hinl (b := x) (by rw [he]; rfl)) hb2 hnm
   have hkids : Drv.kids (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc x).1 b =
       tapKeys (getJuB (kidsJ L sc) b) := by
@@ -284,8 +284,8 @@ theorem manySw_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {pe
     exact kids_kidsTap L _ (tabX_calls sccFuelX L j sccs0 scc inl) sc b (hS1 ▸ hb)
   refine isx_step_run hVU hVs hb hb2 hsw hI hPc1 hJc (L := L)
     (flag (Drv.alone (tabX sccFuelX L j sccs0 scc inl) (tapKeys sc))) Gen.CompileScc.formula3
-    (FinMap.setNoun sc) (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L)))
-    (Frame.cacheNoun c.1) (kidsJ L sc) hkids rfl ?_ hsnd (t1_drv L j pend _ b)
+    (FinMap.setNoun sc) (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L)))
+    (Frame.cacheNoun c.1) (kidsJ L sc) hkids rfl ?_ hsnd (inlinedText_drv L j pend _ b)
     (fun mN topF => hRS b mN topF y.2.1 top y.2.2 V)
     (fun mN topF hMl htop k st1 cc nd hPM hnd =>
       leafS_drv (RunSpec.Drv.tabX_hot sccFuelX L j sccs0 scc inl) hS1 hJc hleafX

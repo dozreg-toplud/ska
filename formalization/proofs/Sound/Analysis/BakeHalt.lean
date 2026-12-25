@@ -2,7 +2,7 @@ import proofs.Sound.Analysis.PokeHalt
 import proofs.Sound.Analysis.BakeMeasure
 
 /-!
-# The worklist of `+bake-graph` ends: `BakeEnds` (track Q, README Gaps 31)
+# The worklist of `+bake-graph` ends: `BakeEnds`
 
 `BakeEnds` (`PokeHalt.lean`) asks that the
 worklist of `+bake-graph` return within the fuel `bf E` on every `%full`

@@ -78,7 +78,7 @@ instance keepsDropS_softHead [HoonMap Map] (o : Nat) : KeepsDropS (softHead o : 
 instance keepsDropS_softName [HoonMap Map] (p : SoftPart) : KeepsDropS (softName p : CMS Map Nat) :=
   keepsDropS_bind' inferInstance (fun _ => ⟨fun s r h => by simp only [Option.some.injEq] at h; subst h; rfl⟩)
 
-instance keepsDropS_softNew [HoonMap Map] (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd)
+instance keepsDropS_softNew [HoonMap Map] (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
     (pro out : Nat) (aux : Option (Nat × Noun)) (key : Option Noun) :
     KeepsDropS (softNew o kin b rin ned sur pro out aux key : CMS Map Unit) :=
   ⟨fun s r h => by simp only [softNew, Option.some.injEq] at h; subst h; rfl⟩
@@ -104,9 +104,9 @@ instance keepsDropS_softMake {S : Type} [HoonSet S] [HoonMap Map] (p : SoftPart)
 
 /-- An entry of `soft.gen` that the Nock rebuilt field by field (`s(head h, last l)` of `+soft-bond`), read as
 the encoder's (`softCall_fold` of `proofs/Link/Molds/Soft.lean` with any `req`). -/
-theorem softCall_fold_any (k : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd)
+theorem softCall_fold_any (k : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
     (p h l pro out : Nat) (aux : Option (Nat × Noun)) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
-    C (kinNoun k) (C b.toNoun (C (unitNoun id rin) (C (needNoun ned) (C sur.toNoun
+    C (kinNoun k) (C b.toNoun (C (unitNoun Ring.toNoun rin) (C (needNoun ned) (C sur.toNoun
       (C (A p) (C (A h) (C (A l) (C (A pro) (C (A out)
         (C (auxNoun aux) (C (unitNoun id key) (listNoun reqNoun req))))))))))))
       = softCallNoun ⟨k, b, rin, ned, sur, p, h, l, pro, out, aux, key, req⟩ := rfl

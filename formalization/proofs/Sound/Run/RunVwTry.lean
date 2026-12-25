@@ -1,5 +1,5 @@
 import proofs.Sound.Run.RunMono
-import proofs.Sound.Run.RunVwKit4
+import proofs.Sound.Run.RunVwLiveCut
 import proofs.Sound.Run.RunVwSix
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -13,7 +13,7 @@ the block `merge` that both hop into, and the blocks of the loop that take the s
 to `pes` where a cell is wanted and an atom is there.  Both sites run from a state with NO OPEN SOFT CALL, so the
 view at a new label is the block of the open code, and the three view clauses are read off the blocks:
 
-* `mono_loopG`: the blocks of `monoTryLoop` are `TryG` (`RunVwKit4.lean`) on every graph that shows the new
+* `mono_loopG`: the blocks of `monoTryLoop` are `TryG` (`RunVwLiveCut.lean`) on every graph that shows the new
   blocks of the open code, and every jump of a block of the loop passes nothing (by the recursion of
   `mono_loopU`);
 * `viewE_newAt`, `viewE_oldTry`, `gFrom_oldTry`, `DefB.oldTry`, `Live.oldTry`, `ArgND.extTry`,

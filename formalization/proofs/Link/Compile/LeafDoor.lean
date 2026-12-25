@@ -77,7 +77,7 @@ theorem memPay_s107 (scN codeN jetsN callsN jhN mlN bN : Noun) :
 
 theorem memPay_s6846 (scN codeN callsN jhN mlN bN : Noun) (j : JX FinMap Total.Regs) (pend : Noun) :
     slot? 6846 (memPay scN (C codeN (C (Frame.jetsNoun j pend) callsN)) jhN mlN bN) =
-      some (FinMap.toNoun (fun x => x) j.cole) := by
+      some (FinMap.toNoun Ring.toNoun j.cole) := by
   simp [memPay, Frame.jetsNoun, slot?, axisPath, axisPathFuel, slotAtPath]
 
 /-! ## The leaf -/
@@ -177,54 +177,53 @@ and the context of `+callee-compiled` that `compileScc_pill` has, with the leaf 
 theorem bodyOne_alone_door {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {pend : Noun}
     {sccs0 : FinMap Bell (FinMap Bell Unit)} {scc : FinMap Bell Unit} {inl : FinMap Bell Nomm} {func : Bell}
     {c0 U : Drv.Cache} {x : Bell} {sc : FinMap Bell Unit}
-    (hB : InvB lib L) (hfl : FlagsOK L.code j.flags) (hfc : ∃ e, Treap.get L.code func = some e)
+    (hB : InvB lib L) (hfc : ∃ e, Treap.get L.code func = some e)
     (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code sccs0)
     (hscc : ∀ a, Treap.has scc a = true ↔ CReach L.code func a ∧ CReach L.code a func)
     (hinl : InlInv L j inl) (hkey : Treap.get sccs0 func = some scc) (hx : CReach L.code func x)
     (hsc : Treap.get sccs0 x = some sc) (hmem : x ∈ tapKeys sc)
     (hS1 : (ordX sccFuelX L j sccs0 scc x).1 = tapKeys sc)
     (hal : Drv.alone (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc x).1 = true)
-    (hring : ∀ (b : Bell) (u : Noun), Treap.get j.cole b = some u → (ringOfNoun u).toNoun = u)
     (hT1 : ∀ (b : Bell) (cc : CacheX) (r : Nomm × CacheX),
       inlinedX L ((Treap.tap L.code).length + 1) b cc = some r → ∀ (gul : Noun) (tr : Trace),
-      minkR rpLib gul tr (C inlFol (C (C b.toNoun (C (C (Frame.codeNoun j.flags L.code)
+      minkR rpLib gul tr (C inlFol (C (C b.toNoun (C (C (Frame.codeNoun L.code)
         (C (Frame.jetsNoun j pend) (callsNoun L))) (C (A 0) (Frame.cacheNoun cc)))) compileSccContext)) inlFol =
         some (Tone.zero (C (Nomm.toNoun r.1) (Frame.cacheNoun r.2))))
     (hT2 : ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache),
-      HT2 (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) x (FinMap.setNoun sc)
-        (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN) b.toNoun
+      RunGateText (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) x (FinMap.setNoun sc)
+        (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN) b.toNoun
         ml run V)
     (hT3 : ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (ned : Need) (less : Cape) (o : Nat) (laz : Lazy LS)
       (g : GenSf TM) (cN : Noun), g.g.drop = false →
       ∀ r, coerceLazyLS ned less o laz g = some r → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (C clFol (C (C (needNoun ned) (C (A o) (C (lazyNoun laz) less.toNoun)))
           (memDoorK (genSfNoun g cN (A 0)) (FinMap.setNoun sc)
-            (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN)
+            (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN)
             b.toNoun))) clFol =
           some (Tone.zero (genSfNoun r.2 cN (A 0))))
-    (hT4 : ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (g : GenSf TM) (cN : Noun), g.g.drop = false → SoftRing g →
+    (hT4 : ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (g : GenSf TM) (cN : Noun), g.g.drop = false →
       ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) (FinMap.setNoun sc)
-          (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN) b.toNoun)
+          (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN) b.toNoun)
           sdFol =
           some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0)))))
     (hT5 : ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (g : Gen TM) (fr : Noun) (ned : Need) (o : Nat), g.drop = false →
       ∀ s, toStraightF g.cond g.blocks ned o = some s → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (C tsFol (C (C (A 1954047342) (C (C (C (needNoun ned) (A 0)) (A 0)) (C (A 0) (A o))))
           (memDoorK (genNoun g fr) (FinMap.setNoun sc)
-            (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN)
+            (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN)
             b.toNoun))) tsFol =
           some (Tone.zero (Straight.toNoun s))) :
     BodyOne (coX sccs0) (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) c0 U x
       (InlJ (tabX sccFuelX L j sccs0 scc inl) sccs0)
       (NSccX (StepQ (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc)
         ((Treap.tap L.code).length + 1)) lib Gen.CompileScc.formula3
-        (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) compileSccContext sccs0)
+        (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) compileSccContext sccs0)
       (NLeafX (StepQ (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc)
         ((Treap.tap L.code).length + 1)) lib
         (Gen.CompileScc.store.env Gen.CompileScc.«s6/comp/$/callee-compiled/$».row.f) (fits Gen.CompileScc.store Gen.CompileScc.callee_compiled_context)
         (callsNoun L) compileSccContext
-        (C (Frame.codeNoun j.flags L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) sccs0) :=
-  bodyOne_alone_drv hB hfl hfc hcov hin hS hscc hinl hkey hx hsc hmem hS1 hal hring hT1 hT2 hLeaf_drv hT3 hT4 hT5
+        (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) sccs0) :=
+  bodyOne_alone_drv hB hfc hcov hin hS hscc hinl hkey hx hsc hmem hS1 hal hT1 hT2 hLeaf_drv hT3 hT4 hT5
 
 end Formalization.Link

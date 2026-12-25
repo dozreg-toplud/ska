@@ -1,9 +1,9 @@
 import proofs.Sound.Analysis.PassDepth
-import proofs.Sound.Analysis.PassMeasureA
+import proofs.Sound.Analysis.PassTidyWrites
 import proofs.Sound.Analysis.FolWeight
 
 /-!
-# The closure invariant: finite formulas and leaves (track F, Gaps 16)
+# The closure invariant: finite formulas and leaves
 
 `passLoop_returns_ws` (`proofs/Sound/Analysis/PassDepth.lean`) asks that every stack member be
 `OkId Fs Ls`: its formula among a finite list `Fs`, its subject a shaped sock

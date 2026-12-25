@@ -15,8 +15,8 @@ the pill's `+poke` does not return.  The model's `%fast` branch (`Total.fastPoke
   **`FastRollCrashes`**; a theorem: `Top.fastRollCrashes` (`proofs/Link/State/FastCrash.lean`), so `PokeCrashes` is a theorem:
   `Top.pokeCrashes` (same file), which `Top.full_of_pokeLink` (`proofs/Top/Full.lean`) reads.
 * the roll returns and `+ska-cole-restore` (on `reset`) does not: IMPOSSIBLE at the invariant
-  (`fastPokeN_of_roll`: `Total.coleUpdate_ret` on the tidy bells of the code table and the cores of registrations
-  with `RGN`).
+  (`fastPokeN_of_roll`: `Total.coleUpdate_ret` on the tidy bells of the code table and the cores of the
+  registrations, whose templates are tidy by their type).
 
 **`fastCrash_of_rest : FastRollCrashes → <the text of PokeCrashes.fastCrash>`**.  `pillPoke_fast_ill`: the model is `none` on an ill shaped list (the two sides refuse the same lists).
 -/
@@ -44,7 +44,7 @@ local instance libAtPF : LibAt libP := ⟨⟩
 
 /-- The registrations that the roll of a `%fast` poke starts from: `*regs` on a reset, else
 the registrations of the state with `new` emptied. -/
-def fastReg0 (st : SX) (r : Bool) : Total.Regs := if r then ⟨A 0, A 0, A 0, A 0, A 0⟩ else XN.fresh st.jets.reg
+noncomputable def fastReg0 (st : SX) (r : Bool) : Total.Regs := if r then Regs.empty else XN.fresh st.jets.reg
 
 /-- The model's `%fast` poke is the `%fast` branch `fastPokeN`. -/
 theorem pillPoke_fast (st : SX) (r : Bool) (p : Noun) :
@@ -61,21 +61,20 @@ theorem pillPoke_fast_none {st : SX} {r : Bool} {p : Noun} :
 theorem fastPokeN_of_roll {st : SX} (hI : InvP st) (r : Bool) (p : Noun) {reg : Total.Regs}
     (h : fastRoll p (fastReg0 st r) = some reg) : ∃ q, fastPokeN st r p = some q := by
   have hX := (hI.1.1.at (A 0)).n.inv.inv.inv
-  have h' : fastRoll p (if r then ⟨A 0, A 0, A 0, A 0, A 0⟩ else XN.fresh st.jets.reg) = some reg := h
+  have h' : fastRoll p (if r then Regs.empty else XN.fresh st.jets.reg) = some reg := h
   unfold fastPokeN
   rw [h']
   simp only [Option.bind_some]
   cases r with
   | false => exact ⟨_, rfl⟩
   | true =>
-    have hR : RGN reg := fastRoll_keep p _ reg (rgN_empty (A 0)) h
-    obtain ⟨cole, hc⟩ := coleUpdate_ret (M := FinMap) (regsOK_N.core _ hR) reg.arms (fun _ _ => false)
+    obtain ⟨cole, hc⟩ := coleUpdate_ret (M := FinMap) (regsOK_N.core reg) (XN.arms reg) (fun _ _ => false)
       (allSeeks st.long.code) Treap.empty (fun q hq => by
         unfold allSeeks at hq
         obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hq
         exact hX.tidy x.1 x.2 ((Treap.mem_rap st.long.code x.1 x.2).mp hx))
-    have hc' : coleUpdate reg.core reg.arms (fun _ _ => false) (allSeeks st.long.code)
-        (Treap.empty : FinMap Bell Noun) = some cole := hc
+    have hc' : coleUpdate (XN.core reg) (XN.arms reg) (fun _ _ => false) (allSeeks st.long.code)
+        (Treap.empty : FinMap Bell Ring) = some cole := hc
     simp only [if_true, hc', Option.map_some]
     exact ⟨_, rfl⟩
 

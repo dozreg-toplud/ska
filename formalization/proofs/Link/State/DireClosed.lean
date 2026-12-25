@@ -1,6 +1,6 @@
 import proofs.Link.State.PokeCrash
 import proofs.Total.StrClosedDefs
-import proofs.Link.Interpreter.DireG
+import proofs.Link.Interpreter.DireLaws
 
 /-!
 # The laws of a `%dire` that is linked one way, at the pill
@@ -8,13 +8,13 @@ import proofs.Link.Interpreter.DireG
 One way means: where the model of the poke returns, the Nock returns the same, and nothing is said where the model
 does not return.  So the interpreter's lemmas must know that the model returns at every bell a run asks for, and they
 get this from an
-invariant on the straight they run.  The laws are `SkaModel.DireG` (`proofs/Link/Interpreter/DireG.lean`); here they are
+invariant on the straight they run.  The laws are `SkaModel.DireLaws` (`proofs/Link/Interpreter/DireLaws.lean`); here they are
 proved at the frame bridge (`Frame.bridge`, `pkFr`) and the data of the pill:
 
 * `HasCode cr a`: the core `cr` reads as a state whose code table has the bell `a` (the good bells);
 * **`KP`**: the invariant on cores: the core reads as a state with `InvP` (the invariant of the final theorem)
   AND `Total.CacheBells` (every straight of the two caches has its call bells reached in the call graph
-  from its key).  The pill's `cor` has it (the first part of `coreInvariant_start`, `ColeRingPoke.lean`).  `kp_poke`, `kp_fast`:
+  from its key).  The pill's `cor` has it (`coreInvariant_start`, `CoreInvariant.lean`).  `kp_poke`, `kp_fast`:
   the three issued pokes keep it.
 * **(G1) `dire_answered`**: at a core with the invariant, a `%dire` poke returns at a bell with code, in either
   mode;
@@ -23,7 +23,7 @@ proved at the frame bridge (`Frame.bridge`, `pkFr`) and the data of the pill:
   or a `%full` poke returns from a core with `KP` has code at the core the poke leaves;
 
 **`ReturnedCallsReached`** says that the bells called by a straight that a poke returns are reached in the call graph,
-at the pill's instance.  `kp_poke`, `kp_fast`, `good_of_poke` and `direG_PR` (`ColeRingPoke.lean`) take it.  It is the theorem
+at the pill's instance.  `kp_poke`, `kp_fast`, `good_of_poke` and `direLaws_PR` (`CoreInvariant.lean`) take it.  It is the theorem
 `Top.returnedCallsReached` (`proofs/Total/StrClosed.lean`), which imports this file.  Without `CacheBells` it would be
 false at a hit of a cache.
 -/
@@ -55,12 +55,12 @@ structure ReturnedCallsReached : Prop where
   end and of a `%hmp` op of the straight it returns is reached, in the call graph of the code table behind the
   poke, from the bell of the `%ir`; and the state behind has `CacheBells`. -/
   strClosedB : ∀ (st : SX) (ov : Ovum) (b : Bell) (c : Straight TM) (new : Noun) (st' : SX),
-    InvXN (M := FinMap) (H := Unit) libP RGN st → CacheBells st → DireOrFull ov →
+    InvXN (M := FinMap) (H := Unit) libP st → CacheBells st → DireOrFull ov →
     pillPoke st ov = some (Prod.ir b c new, st') →
     StrBells (fun a => CReach st'.long.code b a) c ∧ CacheBells st'
   /-- (3) A `%fast` poke keeps `CacheBells`. -/
   fastKeepsB : ∀ (st : SX) (r : Bool) (q : Noun) (p : Prod TM) (st' : SX),
-    InvXN (M := FinMap) (H := Unit) libP RGN st → CacheBells st →
+    InvXN (M := FinMap) (H := Unit) libP st → CacheBells st →
     pillPoke st (Ovum.fast r q) = some (p, st') → CacheBells st'
 
 /-- The core reads as a state whose code table has the bell. -/
@@ -81,9 +81,9 @@ theorem invP_after (hW : Total.WalkGivesOptimizerInputMono) (hWN : Total.WalkGiv
   have hW' := Total.walkPre_of_rest hW
   have hWN' := Total.walkPreN_of_rest hWN
   have hS : Sound libP pillPoke InvP :=
-    QRetO.soundOptC (libS := libP) pillArms (modelEnv_registerFast pillSoftSpot) hW' hWN'
+    QRetO.soundOptC (libS := libP) pillArms hW' hWN'
   have hOk : OkKept pillPoke InvP OkX :=
-    okKeptX pillArms (modelEnv pillSoftSpot) pillFold pillFrozen _ (fun st hI => (hI.1.1.at (A 0)).ps.invP.flags)
+    okKeptX pillArms (modelEnv pillSoftSpot) pillFold pillFrozen _
   rcases hov with ⟨b, m, rfl⟩ | ⟨s, f, rfl⟩
   · have h1 := (hS.dire st b m p st' hI hp).1
     exact ⟨h1, hOk.dire st b m p st' hok h1 hp⟩
@@ -108,7 +108,7 @@ theorem codeLe_poke {st st' : SX} {ov : Ovum} {p : Prod TM} (hI : InvP st) (hov 
     (hp : pillPoke st ov = some (p, st')) :
     CodeLe st.long.code st'.long.code ∧
       ∃ b c new, p = Prod.ir b c new ∧ ∃ e, Treap.get st'.long.code b = some e := by
-  have hN : InvXN (M := FinMap) (H := Unit) libP RGN st := (hI.1.1.at (A 0)).n
+  have hN : InvXN (M := FinMap) (H := Unit) libP st := (hI.1.1.at (A 0)).n
   rcases hov with ⟨b, m, rfl⟩ | ⟨s, f, rfl⟩
   · obtain ⟨hl, ⟨c, rfl⟩, hb⟩ := dire_code (stepArms_I pillArms (modelEnv pillSoftSpot) pillFold pillFrozen) hN hp
     rw [hl]
@@ -143,9 +143,9 @@ theorem invP_fast (hW : Total.WalkGivesOptimizerInputMono) (hWN : Total.WalkGive
   have hW' := Total.walkPre_of_rest hW
   have hWN' := Total.walkPreN_of_rest hWN
   have hOk : OkKept pillPoke InvP OkX :=
-    okKeptX pillArms (modelEnv pillSoftSpot) pillFold pillFrozen _ (fun st hI => (hI.1.1.at (A 0)).ps.invP.flags)
+    okKeptX pillArms (modelEnv pillSoftSpot) pillFold pillFrozen _
   have h1 : InvP st' :=
-    ⟨fastKeepsGL pillArms (modelEnv_registerFast pillSoftSpot) (softRetX_all hWN' sccFuelX) hW' hWN'
+    ⟨fastKeepsGL pillArms (softRetX_all hWN' sccFuelX) hW' hWN'
         (finishOpt_of_softPre RunSpec.softPre) hI.1 hp,
       fastKeepsQM (armsI pillArms (modelEnv pillSoftSpot) pillFold pillFrozen) rfl _ hI.2 hp⟩
   exact ⟨h1, hOk.fast st r q p st' hok h1 hp⟩
@@ -190,8 +190,8 @@ theorem kp_fast (hW : Total.WalkGivesOptimizerInputMono) (hWN : Total.WalkGivesO
   exact ⟨st', bridge.dec_enc cr _ p st0 st' hd0 hok', hI',
     hSC.fastKeepsB st0 r q p st' (hI0.1.1.at (A 0)).n hCB hp1⟩
 
-/-- The totality track's `StrBells` is `StrG` of the interpreter's lemmas. -/
-theorem strG_of_bells {Q : Bell → Prop} {s : Straight TM} (h : StrBells Q s) : StrG Q s := by
+/-- The totality track's `StrBells` is `StraightDire` of the interpreter's lemmas. -/
+theorem straightDire_of_bells {Q : Bell → Prop} {s : Straight TM} (h : StrBells Q s) : StraightDire Q s := by
   intro k b hb
   obtain ⟨h1, h2⟩ := h k b hb
   refine ⟨fun p hp => ⟨fun a ha => ?_, fun a ha => ?_⟩, fun a ha => ?_⟩

@@ -342,7 +342,7 @@ theorem runLCS2_agree {bs : List Bell} {env env' : CallEnv} {snd snd' : Nomm →
     simp only [hp, hq, hk, hn, hsn, hpi]
 
 /-- `finPes` reads the ring of the bell of its pessimized need. -/
-theorem finPes_agree {ring ring' : Bell → Option Noun} (b : Bell) (h : ring' b = ring b) (pes : Option NeedOrd)
+theorem finPes_agree {ring ring' : Bell → Option Ring} (b : Bell) (h : ring' b = ring b) (pes : Option NeedOrd)
     (ned : Need) (o : Nat) (g : Comp.Gen Map) :
     finPes ring' (pes.map fun np => (b, np)) ned o g = finPes ring (pes.map fun np => (b, np)) ned o g := by
   cases pes with
@@ -350,7 +350,7 @@ theorem finPes_agree {ring ring' : Bell → Option Noun} (b : Bell) (h : ring' b
   | some np => simp only [Option.map, finPes, h]
 
 /-- **`finish` of `member`** reads the ring of the function. -/
-theorem finishS_agree {ring ring' : Bell → Option Noun} (b : Bell) (h : ring' b = ring b)
+theorem finishS_agree {ring ring' : Bell → Option Ring} (b : Bell) (h : ring' b = ring b)
     (tapS : Map SoftCall → List (Nat × SoftCall)) (cape : Cape) (r : MemRes S) (pes : Option NeedOrd)
     (st : GenSf Map) :
     finishS ring' tapS b cape r pes st = finishS ring tapS b cape r pes st := by

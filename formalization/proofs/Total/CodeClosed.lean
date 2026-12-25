@@ -54,9 +54,9 @@ theorem step_long {A : Arms M TM (JX M R) H (CRX M)} {opt : Straight TM → Opti
 
 /-- **The compile step returns only at a bell with code** (a hit of a cache is excluded by the key clauses, and
 the compile reads the code of the bell). -/
-theorem step_code {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+theorem step_code {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib}
     {opt : Straight TM → Option (Straight TM)}
-    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXD (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXD (M := M) (H := H) lib st) {b : Bell} {m : Bool}
     {p : Straight TM × CSt M TM (JX M R) H (CRX M)} (h : compileStepF A opt st b m = some p) :
     ∃ e, Treap.get st.long.code b = some e := by
   unfold compileStepF at h
@@ -108,9 +108,9 @@ theorem step_code {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Li
       · exact hc
 
 /-- **A `%dire` poke that returns** leaves `long` as it is, returns an `%ir` of its bell, and its bell has code. -/
-theorem dire_code {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+theorem dire_code {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib}
     {opt : Straight TM → Option (Straight TM)}
-    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXN (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXN (M := M) (H := H) lib st) {b : Bell} {m : Bool}
     {out : Prod TM} {st' : CSt M TM (JX M R) H (CRX M)}
     (hp : pokeSF A opt st (Ovum.dire b m) = some (out, st')) :
     st'.long = st.long ∧ (∃ c, out = Prod.ir b c (Noun.atom 0)) ∧ ∃ e, Treap.get st.long.code b = some e := by
@@ -123,8 +123,8 @@ theorem dire_code {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Li
 has code behind the poke. -/
 theorem full_code (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
-    {RG : R → Prop} {opt : Straight TM → Option (Straight TM)}
-    {st : CSt M TM (JX M R) H (CRX M)} {s f : Noun} (hI : InvXN (M := M) (H := H) lib RG st)
+    {opt : Straight TM → Option (Straight TM)}
+    {st : CSt M TM (JX M R) H (CRX M)} {s f : Noun} (hI : InvXN (M := M) (H := H) lib st)
     {out : Prod TM} {st' : CSt M TM (JX M R) H (CRX M)}
     (hp : pokeSF (armsXC A0 env jet fold frozen X) opt st (Ovum.full s f) = some (out, st')) :
     CodeLe st.long.code st'.long.code ∧
@@ -134,8 +134,8 @@ theorem full_code (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
   have hk' : scanArmX env jet fold frozen (anaFuel env (regX X)) bakeFuel X s f st.long st.jets st.hot
       = some r := hk
   have hJ := hI.inv.inv.inv
-  obtain ⟨-, -, -, -, ⟨nb, hnb⟩, hold, -, -⟩ :=
-    scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hJ.flags hk'
+  obtain ⟨-, -, -, ⟨nb, hnb⟩, hold, -, -⟩ :=
+    scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hk'
   have hrb : ∃ e, Treap.get r.2.1.code r.1 = some e := by
     unfold realOf at hnb
     cases hg : Treap.get r.2.1.code r.1 with

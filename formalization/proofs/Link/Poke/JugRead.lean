@@ -4,16 +4,16 @@ import proofs.Link.Interpreter.OvumMoldFast
 /-!
 # Reading a map, a set, a jug off its noun
 
-The registrations of the model (`Total.Regs`) hold NOUNS (`root`, `core`, `batt`, `arms`), and `pend.jets` is a
-noun of the frame.  The rows of the pill link speak of typed treaps (`FinMap`) and their nouns.  Here is the way
-back from a noun with the Hoon's invariant to the treap it is the noun of:
+`pend.jets` is a noun of the frame, and the readers `Total.XN` hand the nouns of `core` and `arms` of the
+registrations to the scan.  The rows of the pill link speak of typed treaps (`FinMap`) and their nouns.  Here is
+the way back from a noun with the Hoon's invariant to the treap it is the noun of:
 
 * `readMap f n`, **`readMap_toNoun`**: a map noun (`IsMap mugF`) whose pairs are encoded keys and `f`-values is
   the noun of a `FinMap` (chosen classically; unique by the injectivity of the encoders, not needed here);
 * `readSet n`, **`readSet_setNoun`**: the same for a set (`IsSet mugF`);
 * **`exists_jug`**: a jug (`Total.JugOK`) whose members are encoded `ν` is the noun of a
-  `FinMap Noun (FinMap ν Unit)`; `exists_jugSock`: the jug `core` of registrations with `Total.RGN`
-  (`(jug path sock)`: every template is the noun of a sock, clause `tems`);
+  `FinMap Noun (FinMap ν Unit)`; `exists_jugSock`: the noun of the jug `core` of the registrations
+  (`(jug path sock)`: every template is a sock by its type);
 * **`jugNoun_jugOf`**: THE ROUND TRIP that `JugLaws.lean` left out: `Jug.jugNoun (Jug.jugOf n) = n` for a jug
   `n`.  `Jug.pendNext` is written with `jugOf`, so this is what ties the Nock's product (the noun of a treap) to
   the frame's function of the nouns.
@@ -178,12 +178,13 @@ theorem exists_jug {ν : Type} [TKey ν] {n : Noun} (h : JugOK n)
 theorem exists_jugN {n : Noun} (h : JugOK n) : ∃ a : FinMap Noun (FinMap Noun Unit), a.toNoun FinMap.setNoun = n :=
   exists_jug h fun _ _ x _ _ => ⟨x, rfl⟩
 
-/-- **The jug `core` of registrations with the invariant is the noun of a `(jug path sock)`.** -/
-theorem exists_jugSock {r : Regs} (h : RGN r) :
-    ∃ a : FinMap Noun (FinMap Sock Unit), a.toNoun FinMap.setNoun = r.core :=
-  exists_jug h.core fun k s x hg hx => by
-    obtain ⟨t, ht, -, -⟩ := h.tems k s x hg hx
-    exact ⟨t, (FastM.sockOfNoun?_some ht).symm⟩
+/-- **The noun of the jug `core` of the registrations is the noun of a jug of socks by nouns**, the form in which
+the rows of `+ska-cole-update` read it. -/
+theorem exists_jugSock (r : Regs) :
+    ∃ a : FinMap Noun (FinMap Sock Unit), a.toNoun FinMap.setNoun = XN.core r :=
+  exists_jug (jugOK_toNoun r.core) fun k s x hg hx => by
+    obtain ⟨v, rfl⟩ := jug_member r.core hg hx
+    exact ⟨v.1, rfl⟩
 
 /-! ## The round trip of `jugOf` -/
 

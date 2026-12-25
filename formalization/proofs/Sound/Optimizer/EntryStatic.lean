@@ -79,8 +79,8 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
 /-- **`CacheOpt` of a state with the invariant**, from `Keeps` and the two static clauses of every entry of the two
 caches.  The library of `EntryOK` is free: the static facts do not read it. -/
-theorem cacheOpt_of {lib lib' : Lib} {RG : R → Prop} {st : CSt M TM (JX M R) H (CRX M)}
-    (hI : InvXN (M := M) (H := H) lib RG st)
+theorem cacheOpt_of {lib lib' : Lib} {st : CSt M TM (JX M R) H (CRX M)}
+    (hI : InvXN (M := M) (H := H) lib st)
     (hK : ∀ b c c', Treap.get st.cache.mono b = some c ∨ Treap.get st.cache.nary b = some c →
       optArm passesH c = some c' → Keeps c c')
     (hS : ∀ b c, Treap.get st.cache.mono b = some c ∨ Treap.get st.cache.nary b = some c → StaticAnn c) :

@@ -62,7 +62,7 @@ theorem demandScc_keeps {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk 
     have := compileAllD_fst T n (plan T S N b) c0 []
     rw [hq] at this
     exact this.symm
-  obtain ⟨-, hle⟩ := b1Ctx_plan hS hr hN hw hd hU
+  obtain ⟨-, hle⟩ := demInPlanCtx_plan hS hr hN hw hd hU
   constructor
   · intro h
     cases h0 : Drv.get c0.nary k with
@@ -257,7 +257,7 @@ theorem closingX_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap 
     {callsN outC lsN jhN : Noun}
     (hDso : fits store scc_of_hit_context outC) (hDin : fits store compile_scc_in_hit_context outC)
     (hl2o : slot? 65535 outC = some layer2)
-    (HBody : ∀ U, B1Ctx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
+    (HBody : ∀ U, DemInPlanCtx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
         (cacheOf c) U func → CacheLe [] (cacheOf c) U →
       BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
         func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) c.sccs)

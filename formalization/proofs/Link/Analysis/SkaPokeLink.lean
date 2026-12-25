@@ -14,7 +14,7 @@ constant core `ana` of the pill, on the sample `[[&+sub fol] long-ska ~]` whose 
 
 `skaPoke_link` and `skaPokeLink_of_registerFastLink_and_bakingLink` prove it from two statements:
 
-* `RegisterFastLink`: the gate `+register-fast` returns where the model `registerFastN` does.  It is the
+* `RegisterFastLink`: the gate `+register-fast` returns where the model `Regs.registerFast` does.  It is the
   theorem `registerFastLink` below;
 * `SkaPokeBakingLink`, stated here and proved in `SkaPokeLinkProved.lean` (`skaPokeBakingLink`): the one-way
   link of the baking half `spRest` of the gate (the Hoon of `+ska-poke` after
@@ -38,18 +38,18 @@ open Formalization.Pill
 open Formalization.SkaModel.Frame Formalization.SkaModel.Jug Formalization.Link
 
 /-- The environment of the analysis at the top, without the top's own names (`modelEnv pillSoftSpot`, `rfl`). -/
-abbrev envAna : Env Total.Regs := Compiler.heEnv Link.softSpotN Total.registerFastN
+noncomputable abbrev envAna : Env Total.Regs := Compiler.heEnv Link.softSpotN Total.Regs.registerFast
 
 /-- The root identity of a `%full` poke, `[&+sub fol]`. -/
 abbrev fullRoot (sub f₁ f₂ : Noun) : Ident := (Sock.mk Cape.yes sub, C f₁ f₂)
 
 /-- `[pend cole]:jets` of the bridge's noun. -/
 noncomputable def jRestN (j : JX FinMap Total.Regs) (pend : Noun) : Noun :=
-  C pend (C (FinMap.toNoun (fun x => x) j.cole) (backNoun j.cole))
+  C pend (C (FinMap.toNoun Ring.toNoun j.cole) (backNoun j.cole))
 
 /-- `[code calls vars seek]` of the bridge's noun of `long-ska`. -/
 noncomputable def lonRestN (L : LongB FinMap) (j : JX FinMap Total.Regs) : Noun :=
-  C (codeNoun j.flags L.code) (C (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code)
+  C (codeNoun L.code) (C (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code)
     (C (FinMap.toNoun FinMap.setNoun L.vars) (FinMap.toNoun (fun e => e.seek.toNoun) L.code)))
 
 /-- `pend.jets` after a `%full` poke with the registrations `new` (`Jug.pendNext` on a `%full`). -/
@@ -67,8 +67,8 @@ def _root_.Formalization.Link.SkaPokeBakingLink : Prop :=
     Ana.skaCallgraph envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some gr →
     Ana.skaPoke envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some ra →
     scanX envAna (jetX XN) true false n bakeFuel XN (fullRoot sub f₁ f₂) st.long st.jets st.hot = some res →
-    nock (spAfter Total.Regs.toNoun (fullRoot sub f₁ f₂) st.jets.reg.root st.jets.reg.core st.jets.reg.batt
-        st.jets.reg.arms (jRestN st.jets pend) (lonRestN st.long st.jets) (A 0) gr ra) spRest
+    nock (spAfter Total.Regs.toNoun (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun
+        st.jets.reg.arms.jugNoun (jRestN st.jets pend) (lonRestN st.long st.jets) (A 0) gr ra) spRest
       = some (C (C res.1.toNoun res.2.2.2) (longNoun res.2.1 res.2.2.1 (pendFull pend res.2.2.2)))
 
 /-- **The link of `+ska-poke` in the form of the gate of `+poke`**, from the link of `+register-fast` and the

@@ -1,4 +1,4 @@
-import proofs.Sound.Run.RunPreOptRead2
+import proofs.Sound.Run.RunPreOptReadMore
 import proofs.Sound.Run.RunViewTop
 import proofs.Sound.Run.RunMonoCel
 import proofs.Sound.Compile.FinSoftStatic
@@ -12,7 +12,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 them are theorems at the state that `+run` toward `%done` hands back, under the statics (the closure of the walk at
 the empty code table):
 
-* `par`, `two`, `arity`, `some`: the pass `BlkShape` (`run_shapePreOptN_static`, `proofs/Sound/Run/RunPreOptRead2.lean`);
+* `par`, `two`, `arity`, `some`: the pass `BlkShape` (`run_shapePreOptN_static`, `proofs/Sound/Run/RunPreOptReadMore.lean`);
 * `need`, `th`, `regs`, `nreq`, `qsrc`: `run_preOptRead2_static`;
 * `rsrc`: `run_rsrc_static`;
 * `nodef`, `bond`, `qreg`: `run_preOptRead_static` (`proofs/Sound/Run/RunPreOptRead.lean`);
@@ -24,7 +24,7 @@ class from (CALLED) and the normal socks of the callees (`Drv.clsSide_of_called`
 `Drv.sndOf_sound_empty`.
 
 * `PreOptNRest`: the two fields that are left, word for word as in `PreOptN`: `view`, `psrc`.  (`args` is
-  `run_args_static`, `proofs/Sound/Run/RunPreOptRead2.lean`; `proxy` and `cel` are `run_proxy_static`,
+  `run_args_static`, `proofs/Sound/Run/RunPreOptReadMore.lean`; `proxy` and `cel` are `run_proxy_static`,
   `run_cel_static`, same file, from the field `cel : BlkCel s` of `BlkShape`.)
 * `WalkGivesOptimizerInput`: the text of `WalkPreN` with `PreOptNRest` in the place of `PreOptN`.  **A THEOREM:
   `walkGivesOptimizerInput`** at the end of this file (`run_viewN_static` of `proofs/Sound/Run/RunViewTop.lean`, the

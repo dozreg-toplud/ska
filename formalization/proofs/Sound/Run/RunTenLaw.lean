@@ -54,7 +54,7 @@ theorem ten_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨nexSub, s6, h5, h6⟩ := bind_some h
   exact ten_next (gul := gul) env code PreOK.envIf hE (fun s q _ _ h => hEP s q h) _ _ a v q hv hq region hok hps G gE hst h1 h2
     h3 h4 h5
-    ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h6)
+    ((copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h6)
 
 /-- **The law of the edit `[%10 [a v] q]`, `mono` `|`**, whatever soft calls are open, in every class of needs
 with (PIECE), from the laws of `v` and `q`. -/

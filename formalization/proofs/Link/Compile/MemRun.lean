@@ -12,7 +12,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 PROVED at `keep` `|` (**`ifx_step_run`**), from:
 
 * the model of `+inlined` at the Nock's cache (`hinlM`: `inlinedX_closing` at the state) and its link T1 (`hT1`);
-* the gate of `+run` at the cache that `+inlined` left, T2 (`hT2`, the definition **`HT2`**), with its leaf `hcn` (the
+* the gate of `+run` at the cache that `+inlined` left, T2 (`hT2`, the definition **`RunGateText`**), with its leaf `hcn` (the
   Nock of `+callee-need` at the door) at the predicate `PM` of this walk, and the tie of `sure` (proved here);
 * `memDone_open` (`MemOpen.lean`) behind the walk: T3, T4, T5.
 
@@ -51,7 +51,7 @@ compGate [scN lsN jhN mlN ~ bN] compileSccContext]`, `GEN = genSfNoun g (cacheNo
 The nomm is the inlined body of a member whose bell is the door's (`T.inl b = some nm`, `b ∈ (S x).1`, `bN =
 b.toNoun`).  Over every nomm with `SndD` the text would be false: at a `%mean` whose bell has no code the model
 returns (its `konst` reads "no constant") and `+mean-konst` crashes at `(~(got by code) b)` (Hoon 4393, 4693, 2023). -/
-def HT2 (T : Drv.Tab) (S : Bell → List Bell × List Bell) (x : Bell) (scN lsN jhN mlN bN : Noun)
+def RunGateText (T : Drv.Tab) (S : Bell → List Bell × List Bell) (x : Bell) (scN lsN jhN mlN bN : Noun)
     (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache) : Prop :=
   ∀ (P : CacheX → Prop),
     RunLaws (CacheLe (S x).1) P (viewX cacheOf S x) (fun C => Drv.envOf T (S x).1 ml [] (over run C)) V →
@@ -154,7 +154,6 @@ theorem ifx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
     {p q : List Bell} {b : Bell} (hsplit : (S x).1 = p ++ b :: q) (hbp : b ∉ p) {y y' : EFin} {c1 : KX sccs0}
     (h : finalOneE T (S x).1 false V y b = some y') (hI : IFX T S n sccs0 N W x c false p y c1)
     (hPc1 : PX (coX sccs0) T S c0 U x c1) (hJ : InlTab T c.1.rest.inl) (hhot : ∀ a, T.hot a = Option.none)
-    (hrg : ∀ (b : Bell) (u : Noun), T.cole b = some u → (ringOfNoun u).toNoun = u)
     {L : LongB FinMap} (dn kd F scN lsN crest0 : Noun)
     (hNfin : N.fin false = finG csiMemBody (memCtxN dn kd F (C scN (C lsN (C (A 0) crest0))) compileSccContext) (flag false))
     (hinlM : ∀ nm, T.inl b = some nm → ∀ I : FinMap Bell Nomm, InlTab T I →
@@ -163,7 +162,7 @@ theorem ifx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
     (hT1 : ∀ (cc : CacheX) (r : Nomm × CacheX), inlinedX L n b cc = some r → ∀ (gul : Noun) (tr : Trace),
       minkR rpLib gul tr (C inlFol (C (C b.toNoun (C lsN (C (A 0) (Frame.cacheNoun cc)))) compileSccContext)) inlFol =
         some (Tone.zero (C (Nomm.toNoun r.1) (Frame.cacheNoun r.2))))
-    (hT2 : ∀ mN : FinMap Bell (Straight TM), HT2 T S x scN lsN (A 0) (mapN mN) b.toNoun y.1 y.2.2 V)
+    (hT2 : ∀ mN : FinMap Bell (Straight TM), RunGateText T S x scN lsN (A 0) (mapN mN) b.toNoun y.1 y.2.2 V)
     (hcn : ∀ mN : FinMap Bell (Straight TM), MlNX (S x).1 y.1 y.2.1 mN →
       ∀ (k : Bell) (g1 : GenSf TM) (cc : CacheX) (nd : NeedOrd), g1.g.drop = false →
       PM T S n sccs0 c0 U x c c1 (p ++ [b]) cc →
@@ -180,7 +179,7 @@ theorem ifx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
         minkR rpLib gul tr (C clFol (C (C (needNoun ned) (C (A o) (C (lazyNoun laz) less.toNoun)))
           (memDoorK (genSfNoun g cN (A 0)) scN lsN (A 0) (mapN mN) b.toNoun))) clFol =
           some (Tone.zero (genSfNoun r.2 cN (A 0))))
-    (hT4 : ∀ (mN : FinMap Bell (Straight TM)) (g : GenSf TM) (cN : Noun), g.g.drop = false → SoftRing g →
+    (hT4 : ∀ (mN : FinMap Bell (Straight TM)) (g : GenSf TM) (cN : Noun), g.g.drop = false →
       ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) scN lsN (A 0) (mapN mN) b.toNoun) sdFol =
           some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0)))))
@@ -260,7 +259,7 @@ theorem ifx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
     exact hsure' b hb
   have hr := nock_of_minkR (hN (A 0) [])
   rw [hNfin]
-  exact memDone_open _ _ b nm false _ o ho hrg mN hprev (Frame.cacheNoun c1.1) c' hwas dn kd F scN lsN (A 0) crest0
+  exact memDone_open _ _ b nm false _ o ho mN hprev (Frame.cacheNoun c1.1) c' hwas dn kd F scN lsN (A 0) crest0
     rs.1 rs.2 hrs hi hr (hT3 mN) (hT4 mN) (hT5 mN)
 
 end Step

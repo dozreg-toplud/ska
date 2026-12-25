@@ -1,15 +1,15 @@
 import proofs.Link.Mono.Cut
-import proofs.Link.Run.RunGateT2U
+import proofs.Link.Run.RunGateMonoText
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-! # `RunLinkInCompileUnary` from the gate of `+run` at `mono` `&`
 
 **`runLinkInCompileUnary_of_gate : RunGateStmtM D runFol Gen.CalleeNeed.formula1 → (the `fits` of the gate's context at the door) →
-RunLinkInCompileUnary`**: the top's hypothesis `RunLinkInCompileUnary` (`proofs/Link/Mono/Cut.lean`) is `ht2u_of_gate`
-(`proofs/Link/Run/RunGateT2U.lean`) at the state of the call.  Every antecedent of `ht2u_of_gate` is proved from the
-antecedents of `RunLinkInCompileUnary`: `InvB` and "a bell with code has flags" from `InvXN`, "a bell with flags has code" and
-"every value of `call.cole` is a ring" are `RunLinkInCompileUnary`'s own antecedents, `TabOK` of the table by `tabOK_tabX`.
+RunLinkInCompileUnary`**: the top's hypothesis `RunLinkInCompileUnary` (`proofs/Link/Mono/Cut.lean`) is `runGateMonoText_of_gate`
+(`proofs/Link/Run/RunGateMonoText.lean`) at the state of the call.  Every antecedent of `runGateMonoText_of_gate` is proved from the
+antecedents of `RunLinkInCompileUnary`: `InvB` from `InvXN`,
+"every value of `call.cole` is a ring" is `RunLinkInCompileUnary`'s own antecedent, `TabOK` of the table by `tabOK_tabX`.
 
 What stays open after this file, and nothing else, for `RunLinkInCompileUnary` to be a theorem:
 * `H`: the gate of `+run` at `mono` `&` as a generated theorem (entry `'s6/comp/$/run/$@mono'`), at `D := fits st CTX`
@@ -40,10 +40,10 @@ theorem runLinkInCompileUnary_of_gate {D : Noun → Prop} (H : RunGateStmtM D ru
     (hD : ∀ (s : SX) (scN pend mlN bN : Noun) (c : CacheX),
       D (memDoorK (genSfNoun (GenSf.ofGen gen0) (Frame.cacheNoun c) (A 0)) scN (lsX s pend) (A 0) mlN bN)) :
     RunLinkInCompileUnary := by
-  intro s hW hN hR hF b q hq pend w hw mN ml V hB hLe
+  intro s hW hN b q hq pend w hw mN ml V hB hLe
   have hJ := hN.inv.inv.inv
-  exact ht2u_of_gate H hJ.scan.invB hJ.flags hF hR
-    (QRet.tabOK_tabX hJ.scan.invB hJ.flags sccFuelX q.2 q.1 s.cache.rest.inl)
+  exact runGateMonoText_of_gate H hJ.scan.invB
+    (QRet.tabOK_tabX hJ.scan.invB sccFuelX q.2 q.1 s.cache.rest.inl)
     (OX s q) b (FinMap.setNoun q.1) pend (callsNoun s.long) (mapN mN) b.toNoun
     (fun c => hD s (FinMap.setNoun q.1) pend (mapN mN) b.toNoun c) ml V
 

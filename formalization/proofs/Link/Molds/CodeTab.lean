@@ -37,9 +37,9 @@ noncomputable def CodeTab.pure (c : CodeTab) (b : Bell) : Option Bool := (Treap.
 /-- `nomm:(~(got by cod) b)`. -/
 noncomputable def CodeTab.nomm (c : CodeTab) (b : Bell) : Option Nomm := (Treap.get c b).map Prod.fst
 
-/-- The table that the state bridge's `code` and `flags` make. -/
-noncomputable def codeTabOf (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (VarEntry FinMap)) : CodeTab :=
-  Frame.mapK (fun b e => (e.nomm, (fl.1 b).getD (false, false))) code
+/-- The table that the state bridge's `code` makes: the nomm and the flags of each entry. -/
+noncomputable def codeTabOf (code : FinMap Bell (VarEntry FinMap)) : CodeTab :=
+  Frame.mapK (fun _ e => (e.nomm, e.flags)) code
 
 /-! ## The hint tags of `+hinted`
 
@@ -99,14 +99,12 @@ theorem finMap_noun_ext {κ ν ν' : Type} [TKey κ] (f : ν → Noun) (f' : ν'
     obtain ⟨v', h4, h5⟩ := Option.map_eq_some_iff.mp this
     exact ⟨k, v', h4, h2, h3.trans h5.symm⟩
 
-/-- The code table of the state bridge is the noun of a `CodeTab` (a bell with no flags reads `[| |]`). -/
-theorem codeNoun_tab (fl : FinMap Bell (Bool × Bool)) (code : FinMap Bell (VarEntry FinMap)) :
-    Frame.codeNoun fl code = codeTabNoun (codeTabOf fl code) := by
+/-- The code table of the state bridge is the noun of a `CodeTab`. -/
+theorem codeNoun_tab (code : FinMap Bell (VarEntry FinMap)) :
+    Frame.codeNoun code = codeTabNoun (codeTabOf code) := by
   refine finMap_noun_ext _ _ _ _ fun k => ?_
   simp only [codeTabOf, Frame.mapK, Option.map_map]
   congr 1
-  funext e
-  cases h : fl.1 k <;> simp [codeEntNoun, Frame.flagsNoun, h]
 
 /-! ## `+sound-far` in the Hoon's recursion -/
 

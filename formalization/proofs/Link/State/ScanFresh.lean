@@ -32,7 +32,7 @@ variable {M : Type → Type → Type} [Treap M] {R H : Type}
 theorem scanX_stored_new {env : Env Regs} {jet : H → JX M Regs → (Bell → Option Datum) → Regs → Bell → Bool}
     {fold frozen : Bool} {n : Nat} {bf : BEnv M → Nat} {root : Ident} {L : LongB M} {j : JX M Regs} {hot : H}
     {r : Bell × LongB M × JX M Regs × Noun} (h : scanX env jet fold frozen n bf XN root L j hot = some r) :
-    r.2.2.1.reg.new = A 0 := by
+    r.2.2.1.reg.new = [] := by
   unfold scanX at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨x, -, sccs, -, fl, -, cole, -, rfl⟩ := h

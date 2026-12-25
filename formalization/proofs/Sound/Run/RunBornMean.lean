@@ -207,7 +207,7 @@ that lacks a part, or a cut that fetches a missing cell, is a crash with the tra
 try the run goes on at the prologue block with the store that the cut gives; with one, the subject that
 `subjectOf` takes back from the pieces is pushed as the trap, `[%mean S]`, and the run goes on from `out`, past
 the prologue (`softJump` at kind 2). -/
-theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin : Option Noun) (subNed : Need)
+theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin : Option Ring) (subNed : Need)
     (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
     (hnl : noLax subNed = true) (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (hF : ∀ q ∈ w.frames, q.o < s1.g.bo)
@@ -420,7 +420,7 @@ theorem born_law2C {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     (bl : Bell) (body : Noun) (subNed : Need)
     (hnlo : ordNoLax (needToOrd subNed) = true) (hnl : noLax subNed = true) (hnd : (flattenNeed subNed).Nodup)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
-    (rin : Option Noun) (sur : NeedOrd) (pro : Nat) (aux : Option (Nat × Noun)) (key : Option Noun)
+    (rin : Option Ring) (sur : NeedOrd) (pro : Nat) (aux : Option (Nat × Noun)) (key : Option Noun)
     (region : List Nat)
     {ex : Nat → Prop}
     (X : CallExtX ex s1 (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩

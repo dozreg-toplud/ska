@@ -23,7 +23,7 @@ behind `+coerce-lazy`.
 * `retPre_s3`: the same at the state behind `+coerce-lazy`, under the hypotheses of `Total.SoftPre`, concluding
   the text that `softDone_ret_of_softPre` takes.  Its three hypotheses on `s3` ((REQ-SHAPE), the nodes apart, the
   normal needs) are theorems one file up (`proofs/Sound/Compile/FinSoftStatic.lean`, which imports the walk at the empty
-  table); `retPre2a` of `proofs/Sound/Compile/FinGapJ.lean` is half 2a with none of them.
+  table); `retPre2a` of `proofs/Sound/Compile/FinSoundJoint.lean` is half 2a with none of them.
 * `noLax_of_ordB`, `softRel_pre`: the two small facts behind `nolax` and `pre` (`+soft-ask` records what
   `softRel` gives, and the prefix it gives is never 0; `softRel_pre` has no reader since `pre` is read off
   (REQ-SHAPE)).

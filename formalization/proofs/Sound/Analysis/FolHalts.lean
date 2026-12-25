@@ -3,24 +3,22 @@ import proofs.Sound.Analysis.FolWeight
 import proofs.Sound.Analysis.KnowMeets
 
 /-!
-# `FolLocal`: `+run` and `fol-loop` return, with `resolve` as an oracle (track F, Gaps 16)
+# `FolLocal`: `+run` and `fol-loop` return, with `resolve` as an oracle
 
 `folLocal_holds`: a run from a state of the nesting (`QN`) returns when every
 `resolve` that its `fol-loop` starts at a state of `GQ` on a `ResPre`
 identity returns.  What is asked of the rest of the compiler is
-`+register-fast` alone (`FastOK`): it returns on loosely tidy socks at
-registrations in a predicate `RG` that every successful run keeps (the
-registrations of a poke are its own data, so a crash on bad registrations is
-not excluded by anything else).
+`+register-fast` alone (`FastOK`): it returns on loosely tidy socks at every
+value of the registrations.
 
 * **`Ev f`**: the fuelled `f` is defined from some fuel on, with one value.
   Every bind of `fol-loop` composes (`ev_bind`); fuel monotonicity
   (`folLoop_fuel_le`, `resolveR_fuel_le`) turns a return at one fuel into `Ev`.
 * **`FolSafe`** (`folLoop_safe`): a returning `fol-loop` keeps `GQ` and gives
   a product with `AnnoOK` (well formed, loosely tidy, good regions): the bridge
-  of `PassMeasureA.lean` over `GQB` (`CInv`, `SG`, `TInv`, `WInv`, the stack;
+  of `PassTidyWrites.lean` over `GQB` (`CInv`, `SG`, `TInv`, `WInv`, the stack;
   its `resolve` from `allP2`, `allS`, `allPT`, `allPW`), the bridge of
-  `PassClosureF.lean` for `ClInv`, and `allRG` for the registrations.  A
+  `PassClosureFolLoop.lean` for `ClInv`.  A
   product is loosely tidy and need not be normal: the product of a cons of two
   unknown nouns is `[[| |] 0 0]`.  The lookup of a call (`resolveR`) folds the
   sock of the site with `+fold-dark` before the `resolve` loop, so the loop
@@ -79,25 +77,24 @@ def CallOK (fol : Noun) (bc : Bool) : Prop :=
 theorem callOK_false (fol : Noun) : CallOK fol false := fun h => by cases h
 
 /-- **`+register-fast` returns** on a loosely tidy hint product and a loosely
-tidy formula product at registrations in `RG`, and every successful run keeps
-`RG`.  Both socks are products of `fol-loop`, so they may hold cells `[| |]`. -/
-def FastOK (env : Env R) (RG : R → Prop) : Prop :=
-  FastKeep env RG ∧ ∀ h f r, RG r → TidyLoose h → TidyLoose f → env.registerFast h f r ≠ none
+tidy formula product, at every value of the registrations.  Both socks are products of `fol-loop`, so they may hold cells `[| |]`. -/
+def FastOK (env : Env R) : Prop :=
+  ∀ h f r, TidyLoose h → TidyLoose f → env.registerFast h f r ≠ none
 
 /-- The `resolve` oracle of `FolLocal`: the loop begun with any identity
 `orig` returns at a `ResPre` identity `idT`. -/
-def ResOracle (env : Env R) (memoF : Memo M) (G : Noun → Prop) (RG : R → Prop) (S : List Ident) : Prop :=
-  ∀ orig idT (gen : GenS M R), GQ env memoF G RG S gen → ResPre G idT →
+def ResOracle (env : Env R) (memoF : Memo M) (G : Noun → Prop) (S : List Ident) : Prop :=
+  ∀ orig idT (gen : GenS M R), GQ env memoF G S gen → ResPre G idT →
     ∃ n r, resolve env memoF n orig idT gen = some r
 
 /-- A returning `fol-loop` keeps `GQ` and gives a product with `AnnoOK`. -/
-def FolSafe (env : Env R) (memoF : Memo M) (G : Noun → Prop) (RG : R → Prop) (S : List Ident) : Prop :=
-  ∀ n fol sub seat mk bc df (gs : GenS M R) out gs', GQ env memoF G RG S gs → AnnoOK G sub → FormG G fol →
-    folLoop env memoF n fol sub seat mk bc df gs = some (out, gs') → GQ env memoF G RG S gs' ∧ AnnoOK G out.prod
+def FolSafe (env : Env R) (memoF : Memo M) (G : Noun → Prop) (S : List Ident) : Prop :=
+  ∀ n fol sub seat mk bc df (gs : GenS M R) out gs', GQ env memoF G S gs → AnnoOK G sub → FormG G fol →
+    folLoop env memoF n fol sub seat mk bc df gs = some (out, gs') → GQ env memoF G S gs' ∧ AnnoOK G out.prod
 
 /-! ## 3. `FolSafe` from the bridges -/
 
-/-- The part of `GQ` the bridge of `PassMeasureA.lean` carries. -/
+/-- The part of `GQ` the bridge of `PassTidyWrites.lean` carries. -/
 def GQB (env : Env R) (memoF : Memo M) (S : List Ident) (gs : GenS M R) : Prop :=
   (∃ F, CInv memoF gs.st F) ∧ SG env gs.st ∧ TInv gs.st ∧ WInv gs.st ∧ ∃ N, gs.st.stk = N ++ S
 
@@ -130,11 +127,11 @@ theorem resOKW (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP
   exact ⟨⟨⟨fun _ => AnsW.wf (fun e he => ⟨he.2.1, he.2.2.1⟩) hans hwf, fun _ => htp⟩, hni⟩,
     ⟨⟨F', c'⟩, hsg', ht', hw', l ++ N, by rw [el, hN, List.append_assoc]⟩, hgen⟩
 
-/-- **`FolSafe` holds**, from the memo invariants and `FastKeep`. -/
+/-- **`FolSafe` holds**, from the memo invariants. -/
 theorem folLoop_safe (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF) (hmN : MemoNorm memoF)
-    (hmI : MemoNI memoF) {G : Noun → Prop} (hG : SubC G) (hS : SafC G) (hmG : MemoG G memoF) {RG : R → Prop}
-    (hF : FastKeep env RG) (S : List Ident) : FolSafe env memoF G RG S := by
-  intro n fol sub seat mk bc df gs out gs' ⟨hc, hsg, hcl, ht, hw, hstk, hrg⟩ ⟨hq, hg⟩ hf e
+    (hmI : MemoNI memoF) {G : Noun → Prop} (hG : SubC G) (hS : SafC G) (hmG : MemoG G memoF)
+    (S : List Ident) : FolSafe env memoF G S := by
+  intro n fol sub seat mk bc df gs out gs' ⟨hc, hsg, hcl, ht, hw, hstk⟩ ⟨hq, hg⟩ hf e
   obtain ⟨⟨hc', hsg', ht', hw', hstk'⟩, hR⟩ := folLoop_goOKQ env memoF qASW qpresW (gqb_stable env memoF S) n
     (fun k _ => resOKW env memoF hmF hmT hmN hmI S k) _ _ _ _ _ _ _ _ _ ⟨hc, hsg, ht, hw, hstk⟩ hq e
   have hq' := qpresW n hq (hR 0)
@@ -145,8 +142,7 @@ theorem folLoop_safe (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : 
       exact (allCl env memoF hG hS hmG k k (Nat.le_refl k)).1 idT (s, idT.2) gs r gs' hs' hi
         ⟨hf', sockG_foldDark hs' hs, foldDark_ne_void hv hs⟩ e')
     _ _ _ _ _ _ _ _ _ hcl hf hg e
-  exact ⟨⟨hc', hsg', hcl', ht', hw', hstk', (allRG env memoF hF n).1 fol sub seat mk bc df gs hrg _ e⟩,
-    hq', hg'⟩
+  exact ⟨⟨hc', hsg', hcl', ht', hw', hstk'⟩, hq', hg'⟩
 
 /-! ## 4. The answers of `resolve` have a code requirement -/
 
@@ -243,29 +239,29 @@ theorem twoSlot_n2 {env : Env R} {memoF : Memo M} {n : Nat} {sub : Anno} {seat m
 
 section Tot
 
-variable (env : Env R) (memoF : Memo M) (G : Noun → Prop) (RG : R → Prop) (S : List Ident)
+variable (env : Env R) (memoF : Memo M) (G : Noun → Prop) (S : List Ident)
 
 /-- `fol-loop` returns on the call `(fol, mk, bc, df)` from every state of
 `GQ` and every subject with `AnnoOK`. -/
 def FolTot (fol : Noun) (mk : Option Noun) (bc df : Bool) : Prop :=
-  ∀ sub seat (gs : GenS M R), GQ env memoF G RG S gs → AnnoOK G sub → FormG G fol → CallOK fol bc →
+  ∀ sub seat (gs : GenS M R), GQ env memoF G S gs → AnnoOK G sub → FormG G fol → CallOK fol bc →
     Ev (fun n => folLoop env memoF n fol sub seat mk bc df gs)
 
-variable {env memoF G RG S}
+variable {env memoF G S}
 
-theorem tot_safe (hsafe : FolSafe env memoF G RG S) {fol : Noun} {mk : Option Noun} {bc df : Bool}
-    (ht : FolTot env memoF G RG S fol mk bc df) {sub : Anno} {seat : Option Noun} {gs : GenS M R}
-    (hj : GQ env memoF G RG S gs) (ha : AnnoOK G sub) (hf : FormG G fol) (hc : CallOK fol bc) :
+theorem tot_safe (hsafe : FolSafe env memoF G S) {fol : Noun} {mk : Option Noun} {bc df : Bool}
+    (ht : FolTot env memoF G S fol mk bc df) {sub : Anno} {seat : Option Noun} {gs : GenS M R}
+    (hj : GQ env memoF G S gs) (ha : AnnoOK G sub) (hf : FormG G fol) (hc : CallOK fol bc) :
     ∃ o g N, (∀ n, N ≤ n → folLoop env memoF n fol sub seat mk bc df gs = some (o, g)) ∧
-      GQ env memoF G RG S g ∧ AnnoOK G o.prod := by
+      GQ env memoF G S g ∧ AnnoOK G o.prod := by
   obtain ⟨⟨o, g⟩, N, hN⟩ := ht sub seat gs hj ha hf hc
   exact ⟨o, g, N, hN, hsafe N _ _ _ _ _ _ _ _ _ hj ha hf (hN N (Nat.le_refl N))⟩
 
 /-- **The lookup of a call returns** at a site whose sock is well formed and
 loosely tidy: `+fold-dark` returns on it (`foldDark_some_loose`), the folded
 identity is a `ResPre`, and the oracle answers the loop begun there. -/
-theorem res_ev (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hmN : MemoNorm memoF) {idT : Ident}
-    {gen : GenS M R} (hj : GQ env memoF G RG S gen) (hk : KeyG G idT) (hwf : WellFormed idT.1)
+theorem res_ev (hor : ResOracle env memoF G S) (hmF : MemoWF memoF) (hmN : MemoNorm memoF) {idT : Ident}
+    {gen : GenS M R} (hj : GQ env memoF G S gen) (hk : KeyG G idT) (hwf : WellFormed idT.1)
     (htd : TidyLoose idT.1) :
     ∃ r N, (∀ n, N ≤ n → resolveR env memoF n idT gen = some r) ∧ r.1.2.less ≠ Sock.void := by
   obtain ⟨s, hs, ts⟩ := foldDark_some_loose htd
@@ -280,12 +276,12 @@ theorem res_ev (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hmN : Me
 
 /-- **The `%2` case returns**: no call, an inlined call (`hinl`), or a call
 answered by the oracle with a code requirement. -/
-theorem callStep_ev (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
-    (hG : SubC G) (hS : SafC G) (hsafe : FolSafe env memoF G RG S)
+theorem callStep_ev (hor : ResOracle env memoF G S) (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
+    (hG : SubC G) (hS : SafC G) (hsafe : FolSafe env memoF G S)
     {seat mk : Option Noun} {bc df : Bool} {s f : FolOut} {gen : GenS M R}
-    (hj : GQ env memoF G RG S gen) (hs : AnnoOK G s.prod) (hf : AnnoOK G f.prod)
+    (hj : GQ env memoF G S gen) (hs : AnnoOK G s.prod) (hf : AnnoOK G f.prod)
     (hinl : ∀ fa fb, mk = none → df = false → bc = false → inlineable (C fa fb) = true →
-      FolTot env memoF G RG S (C fa fb) mk bc df) :
+      FolTot env memoF G S (C fa fb) mk bc df) :
     Ev (fun n => callStep (resolveR env memoF n) (folLoop env memoF n) seat mk bc df s f gen) := by
   unfold callStep
   by_cases hv : s.prod.sock = Sock.void ∨ f.prod.sock = Sock.void
@@ -324,13 +320,13 @@ theorem callStep_ev (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hmN
 
 /-- **The `%mean` arm returns**: no call, or the call `[2 [0 1] [0 2]]` on the
 hint's product, which ends in a `%2` with an answer (`twoSlot_n2`). -/
-theorem meanArm_tot (hsafe : FolSafe env memoF G RG S) {tag : Nat} {h : FolOut} {seat mk : Option Noun}
+theorem meanArm_tot (hsafe : FolSafe env memoF G S) {tag : Nat} {h : FolOut} {seat mk : Option Noun}
     {gs : GenS M R}
-    (hcall : ∀ (sub' : Anno) (gs' : GenS M R), GQ env memoF G RG S gs' → AnnoOK G sub' →
+    (hcall : ∀ (sub' : Anno) (gs' : GenS M R), GQ env memoF G S gs' → AnnoOK G sub' →
       Ev (fun n => folLoop env memoF n (n3 (A 2) (slot 1) (slot 2)) sub' seat mk false true gs'))
-    (hj : GQ env memoF G RG S gs) (hh : AnnoOK G h.prod) :
+    (hj : GQ env memoF G S gs) (hh : AnnoOK G h.prod) :
     ∃ arm ga N, (∀ n, N ≤ n → meanArm (folLoop env memoF n) tag h seat mk false gs = some (arm, ga)) ∧
-      GQ env memoF G RG S ga := by
+      GQ env memoF G S ga := by
   by_cases hc : tag = Tag.mean ∧ h.saf = false ∧ h.prod.sock ≠ Sock.void
   · have hnc : ¬ ¬ (tag = Tag.mean ∧ h.saf = false ∧ h.prod.sock ≠ Sock.void) := fun h => h hc
     obtain ⟨bat, hpull⟩ : ∃ bat, So.pull h.prod.sock 2 = some bat := by
@@ -364,7 +360,7 @@ end Tot
 
 section Step
 
-variable {env : Env R} {memoF : Memo M} {G : Noun → Prop} {RG : R → Prop} {S : List Ident}
+variable {env : Env R} {memoF : Memo M} {G : Noun → Prop} {S : List Ident}
 
 theorem noInl_inl {fol : Noun} {mk : Option Noun} {bc df : Bool} (h : NoInl fol mk bc df)
     (hn : ∀ x, fol ≠ n3 (A 2) (slot 1) x) : inlineable fol = true :=
@@ -405,14 +401,14 @@ theorem inl_flag {x : Noun} {mk : Option Noun} {bc df : Bool} (hx : inlineable x
 /-- **One level of `fol-loop` returns**, from its calls: the calls of smaller
 weight that never inline when the level does not (`hgo1`), and the inlined
 calls (`hgo2`, only on a level that may inline). -/
-theorem folStep_ev (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
-    (hG : SubC G) (hS : SafC G) (hsafe : FolSafe env memoF G RG S) (hfast : FastOK env RG)
+theorem folStep_ev (hor : ResOracle env memoF G S) (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
+    (hG : SubC G) (hS : SafC G) (hsafe : FolSafe env memoF G S) (hfast : FastOK env)
     {fol : Noun} {mk : Option Noun} {bc df : Bool}
     (hgo1 : ∀ fol' mk' bc' df', folW fol' < folW fol → (NoInl fol mk bc df → NoInl fol' mk' bc' df') →
-      FolTot env memoF G RG S fol' mk' bc' df')
-    (hgo2 : ¬ NoInl fol mk bc df → ∀ fa fb, inlineable (C fa fb) = true → FolTot env memoF G RG S (C fa fb) mk bc df)
+      FolTot env memoF G S fol' mk' bc' df')
+    (hgo2 : ¬ NoInl fol mk bc df → ∀ fa fb, inlineable (C fa fb) = true → FolTot env memoF G S (C fa fb) mk bc df)
     {sub : Anno} {seat : Option Noun} {gs : GenS M R}
-    (hj : GQ env memoF G RG S gs) (ha : AnnoOK G sub) (hf : FormG G fol) (hc : CallOK fol bc) :
+    (hj : GQ env memoF G S gs) (ha : AnnoOK G sub) (hf : FormG G fol) (hc : CallOK fol bc) :
     Ev (fun n => folStep env (resolveR env memoF n) (folLoop env memoF n) fol sub seat mk bc df gs) := by
   cases hsh : shape fol with
   | cons a b q =>
@@ -580,7 +576,7 @@ theorem folStep_ev (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hmN 
     have hb := callOK_bc hc (by simp) (by simp) (by simp)
     subst hb
     have hi : NoInl (C (A 11) (C (C (A tag) (C h1 h2)) f)) mk false df → inlineable (C h1 h2) = true ∧ inlineable f = true := fun hN => inl_hint (noInl_inl hN (by simp))
-    have hj0 : GQ env memoF G RG S (spotHint env tag h1 h2 seat gs).2 := by
+    have hj0 : GQ env memoF G S (spotHint env tag h1 h2 seat gs).2 := by
       unfold GQ; rw [spotHint_st]; exact hj
     obtain ⟨oh, gh, Nh, hNh, jh, ah⟩ := tot_safe hsafe (hgo1 (C h1 h2) mk false df (by simp only [folW, C]; omega)
       (fun hN => Or.inl (hi hN).1)) hj0 ha hf.2.2.2.1.2.2 (callOK_false _)
@@ -607,7 +603,7 @@ theorem folStep_ev (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hmN 
         unfold fastHint
         split
         · obtain ⟨p, hp⟩ := Option.ne_none_iff_exists'.mp
-            (hfast.2 oh.prod.sock of.prod.sock gf.st.regs jf.2.2.2.2.2.2 ah.1.2.1 af.1.2.1)
+            (hfast oh.prod.sock of.prod.sock gf.st.regs ah.1.2.1 af.1.2.1)
           rw [hp]; exact ⟨_, rfl⟩
         · exact ⟨_, rfl⟩
       simp only [hg', Option.bind_some]
@@ -640,12 +636,12 @@ end Step
 
 section All
 
-variable {env : Env R} {memoF : Memo M} {G : Noun → Prop} {RG : R → Prop} {S : List Ident}
+variable {env : Env R} {memoF : Memo M} {G : Noun → Prop} {S : List Ident}
 
 /-- **The calls that never inline return**, by induction on `folW`. -/
-theorem folTot_noInl (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
-    (hG : SubC G) (hS : SafC G) (hsafe : FolSafe env memoF G RG S) (hfast : FastOK env RG) :
-    ∀ w fol mk bc df, folW fol ≤ w → NoInl fol mk bc df → FolTot env memoF G RG S fol mk bc df := by
+theorem folTot_noInl (hor : ResOracle env memoF G S) (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
+    (hG : SubC G) (hS : SafC G) (hsafe : FolSafe env memoF G S) (hfast : FastOK env) :
+    ∀ w fol mk bc df, folW fol ≤ w → NoInl fol mk bc df → FolTot env memoF G S fol mk bc df := by
   intro w
   induction w with
   | zero => intro fol _ _ _ hw; have := folW_pos fol; omega
@@ -659,9 +655,9 @@ theorem folTot_noInl (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hm
 
 /-- **Every call returns**, by induction on `folW`, with the inlined calls
 from `folTot_noInl`: inlining goes one level deep. -/
-theorem folTot_all (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
-    (hG : SubC G) (hS : SafC G) (hsafe : FolSafe env memoF G RG S) (hfast : FastOK env RG) :
-    ∀ w fol mk bc df, folW fol ≤ w → FolTot env memoF G RG S fol mk bc df := by
+theorem folTot_all (hor : ResOracle env memoF G S) (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
+    (hG : SubC G) (hS : SafC G) (hsafe : FolSafe env memoF G S) (hfast : FastOK env) :
+    ∀ w fol mk bc df, folW fol ≤ w → FolTot env memoF G S fol mk bc df := by
   intro w
   induction w with
   | zero => intro fol _ _ _ hw; have := folW_pos fol; omega
@@ -678,15 +674,15 @@ end All
 
 /-- **`FolLocal` holds**: `+run` and `fol-loop` return with `resolve` as an
 oracle, from the memo invariants and `FastOK` (`+register-fast` returns on
-loosely tidy socks at registrations in `RG`, and keeps `RG`).  The end of
+loosely tidy socks).  The end of
 `+run` returns too: its two calls of `+fold-dark` are on well-formed socks
 (`runDatum_some`). -/
 theorem folLocal_holds (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF)
     (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {G : Noun → Prop} (hG : SubC G) (hS : SafC G)
-    (hmG : MemoG G memoF) {RG : R → Prop} (hfast : FastOK env RG) : FolLocal env memoF G RG := by
+    (hmG : MemoG G memoF) (hfast : FastOK env) : FolLocal env memoF G := by
   intro S hor m o st F hc hq hm _
-  have hsafe := folLoop_safe env hmF hmT hmN hmI hG hS hmG hfast.1 S
-  have hj : GQ env memoF G RG S (genInit o { st with stats := { st.stats with runs := st.stats.runs + 1 } }) :=
+  have hsafe := folLoop_safe env hmF hmT hmN hmI hG hS hmG S
+  have hj : GQ env memoF G S (genInit o { st with stats := { st.stats with runs := st.stats.runs + 1 } }) :=
     ⟨⟨F, hc.congr rfl rfl rfl rfl rfl rfl rfl⟩, qn_stats st _ hq⟩
   obtain ⟨d0, hd0⟩ := hc.s.mem_g hm
   have hk := hq.2.1.stk_key m hm
@@ -709,22 +705,22 @@ theorem folLocal_holds (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT 
 /-! ## 9. The top theorems -/
 
 /-- **`+ska-callgraph` returns on a good root** from `KruskalBT`, `FastOK`,
-the memo invariants and initial registrations in `RG`: `analyze_halts_of` at
+the memo invariants: `analyze_halts_of` at
 the empty stack, with the runs above it from `runHalts_nest`. -/
 theorem skaCallgraph_returns (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
     (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hhe : env.he = Compiler.heSock)
-    {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF) {RG : R → Prop} (hfast : FastOK env RG)
-    (root : Ident) (reg : R) (hreg : RG reg)
+    {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF) (hfast : FastOK env)
+    (root : Ident) (reg : R)
     (hk : KeyG (NGood As B) root) (hwf : WellFormed root.1) (hnm : NormSock root.1) (htd : Tidy root.1) :
     ∃ n r, skaCallgraph env n root memoF reg = some r := by
-  obtain ⟨n, r, h⟩ := analyze_halts_of hK env hmF hmT hmN hmI hhe hmG (S := []) (RG := RG)
-    (fun S' _ => runHalts_nest hK env hmF hmT hmN hmI hhe hmG hfast.1
+  obtain ⟨n, r, h⟩ := analyze_halts_of hK env hmF hmT hmN hmI hhe hmG (S := [])
+    (fun S' _ => runHalts_nest hK env hmF hmT hmN hmI hhe hmG
       (runLocal_of (folLocal_holds env hmF hmT hmN hmI (subC_nGood As B) (safC_nGood As B) hmG hfast)
         (resLocal_of env hhe)) S')
     root (SkaState.init reg)
     ⟨⟨_, CInv.init memoF reg⟩,
       ⟨by simp [SG, SkaState.init, StkGood], clInv_init reg, TInv.init reg, WInv.init reg,
-        ⟨[], by simp [SkaState.init]⟩, hreg⟩,
+        ⟨[], by simp [SkaState.init]⟩⟩,
       by simp [SkaState.init, Treap.get_empty], by simp [recursiveCall, recLoop, SkaState.init],
       hk, hwf, hnm, htd⟩
   exact ⟨n, _, by unfold skaCallgraph; rw [h]; rfl⟩

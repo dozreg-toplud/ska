@@ -17,7 +17,7 @@ the cache of the state.  Here is `MonoOK` from a start cache, with no premise at
   `MonoOK` of the nomm of `func` in the code table, at the needs of the cache behind;
 * `monoOK_of_unary_tabP`: the same on the table read off a state of the pokes (`tabX`), from `InvP`.
 
-It is the part of the clause (M) of `GhostKeepsLT` (`proofs/Sound/Converse/BwdGhostL.lean`): with the unfolding of its
+It is the part of the clause (M) of `GhostKeepsLT` (`proofs/Sound/Backward/BwdGhostL.lean`): with the unfolding of its
 `unaryArmX` to `Drv.compileUnary (tabX ..)` it gives `MonoBorn` of the entry a poke writes into `mono.cache`, at the
 needs of the run's cache (which the ghost table behind the poke holds).  At the section gate.
 -/
@@ -149,7 +149,7 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
 /-- **`MonoOK` of the code by subject behind a run of the driver on the table read off a state of the pokes, from
 a start cache**: `monoOK_of_unary_start` with the statics of the table from the invariant. -/
-theorem monoOK_of_unary_tabP {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) L j) {fS : SccFuel M}
+theorem monoOK_of_unary_tabP {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) L) {fS : SccFuel M}
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm} (hi : InlInv L j inl)
     (hT : SccT L.code (sccX fS L sccs scc))
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Drv.Ev}
@@ -161,7 +161,7 @@ theorem monoOK_of_unary_tabP {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) 
     (hu : compileUnary (tabX fS L j sccs scc inl) fuel sc order func c log = some (s, c', log')) :
     ∃ nm, (tabX fS L j sccs scc inl).code func = some nm ∧
       MonoOK (gul := gul) (tabNeed c') (tabX fS L j sccs scc inl).code nm s :=
-  monoOK_of_unary_start (rdHyp_tabP hP hi hT) (tabOK_tabX hP.invK.invB hP.flags fS sccs scc inl)
+  monoOK_of_unary_start (rdHyp_tabP hP hi hT) (tabOK_tabX hP.invK.invB fS sccs scc inl)
     (tabX_hot fS L j sccs scc inl) hsame hls hc0 hr0 h hu
 
 end QRet

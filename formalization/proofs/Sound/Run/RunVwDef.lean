@@ -16,7 +16,7 @@ here VERBATIM, in the same namespace, so that the law can name them:
 * from `RunViewOf.lean`: `Scope`, `noZero`, `noZero_ne`, `Live`, `viewE`, `LiveEnd`, `LiveRel`, `FlightOK`,
   `FlightApart`, `LiveField`, `LiveFieldFlat`;
 * from `RunViewOfArg.lean`: `DefB`, `ArgND`, `ArgNS`, `ArgField`, `ArgFieldFlat`;
-* from `RunViewOfKit3.lean`: `SrcNDv`, `SrcField`, `SrcFieldFlat`.
+* from `RunViewOfSrc.lean`: `SrcNDv`, `SrcField`, `SrcFieldFlat`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -209,7 +209,7 @@ def ArgFieldFlat (sa sb : GenSf TM) (H : List Nat) (nex : NextL LS) : Prop :=
     ArgND (viewE (nex.laz.ents ++ F) sb) ∧
       ArgNS (viewE (nex.laz.ents ++ F) sb) nex.th.there (flattenNeed nex.laz.sure.ned ++ X)
 
-/-! ## (SRC-ND) (from `RunViewOfKit3.lean`) -/
+/-! ## (SRC-ND) (from `RunViewOfSrc.lean`) -/
 
 /-- (SRC-ND) on a graph `G` beside the state `s`: the source of a recorded request of an open soft call, read
 through the proxies, is defined by nothing at or below the block of the bond. -/

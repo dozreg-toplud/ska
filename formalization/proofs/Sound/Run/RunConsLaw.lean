@@ -55,7 +55,7 @@ theorem cons_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨nexSub, s6, h5, h6⟩ := bind_some h
   exact cons_next (gul := gul) env code PreOK.envIf hE (fun s q _ _ h => hEP s q h) _ _ p q hp hq region hok hps G gE hst h1 h2
     h3 h4 h5
-    ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h6)
+    ((copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h6)
 
 /-- **The law of the cons `[p q]`, `mono` `|`**, whatever soft calls are open, in every class of needs with
 (PIECE), from the laws of `p` and `q`. -/

@@ -1510,7 +1510,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
 
 /-- **`monoBlocksR` when the call is no tail call** (a memo key, or a goal other than `%done`): `+simple-next`,
 `+kerf`, then the blocks of `monoMidG` with the ops `callOpR` of `~` and of `sub-pes`. -/
-theorem monoBlocksR_mid (b : Bell) (rin key : Option Noun) (subNed : Need) (goal : CGoalL LS)
+theorem monoBlocksR_mid (b : Bell) (rin : Option Ring) (key : Option Noun) (subNed : Need) (goal : CGoalL LS)
     (h : ¬ (key = none ∧ goal = CGoalL.done)) :
     (monoBlocksR b rin key subNed goal : CM TM (Nat × Nat)) =
       (simpleNextL goal >>= fun nex => kerf nex >>= fun (out, pro) =>
@@ -1525,7 +1525,7 @@ theorem monoBlocksR_mid (b : Bell) (rin key : Option Noun) (subNed : Need) (goal
   | some k => rfl
 
 /-- The op of `pes`: the subject version on `sub-pes` (`%csl`, `%csf`, `%csm`). -/
-theorem callOpR_pes (b : Bell) (rin key : Option Noun) (subV : List Nat) (s d : Nat) :
+theorem callOpR_pes (b : Bell) (rin : Option Ring) (key : Option Noun) (subV : List Nat) (s d : Nat) :
     CallOp (callOpR b rin key (some s) subV d) b [s] d true := by
   refine ⟨s, rfl, ?_⟩
   cases key with
@@ -1538,7 +1538,7 @@ theorem callOpR_pes (b : Bell) (rin key : Option Noun) (subV : List Nat) (s d : 
 /-- **The op of `pes` is the mark of a call by subject when the need of the call is taken apart**:
 `%csl` with no key and no ring, `%csf` with a ring, `%csm` with an atom key; with a cell key the
 need of the callee is `this` (`memoNeed`), which `+mono-try-call` does not take apart. -/
-theorem callOpR_pes_sub (b : Bell) (rin key : Option Noun) {need : Option NeedOrd} {bNed : NeedOrd}
+theorem callOpR_pes_sub (b : Bell) (rin : Option Ring) (key : Option Noun) {need : Option NeedOrd} {bNed : NeedOrd}
     (hbn : memoNeed key need = some bNed) {subNed : Need} (hord : needToOrd subNed = bNed)
     (hsp : SplitsNeed subNed) (subV : List Nat) (s d : Nat) : SubOp (callOpR b rin key (some s) subV d) := by
   cases key with
@@ -1555,19 +1555,19 @@ theorem callOpR_pes_sub (b : Bell) (rin key : Option Noun) {need : Option NeedOr
       cases subNed <;> simp [needToOrd, SplitsNeed] at hord hsp
 
 /-- The op of `opt` with no memo key: `%cal`, or `%caf` with a ring. -/
-theorem callOpR_opt_none (b : Bell) (rin : Option Noun) (subV : List Nat) (d : Nat) :
+theorem callOpR_opt_none (b : Bell) (rin : Option Ring) (subV : List Nat) (d : Nat) :
     CallOp (callOpR b rin none none subV d) b subV d false := by
   cases rin with
   | none => exact Or.inl rfl
   | some u => exact Or.inr (Or.inl ⟨_, rfl⟩)
 
 /-- The op of `opt` with a memo key that is an atom: `%cam` on the registers of the need. -/
-theorem callOpR_opt_atom (b : Bell) (rin : Option Noun) (a : Nat) (subV : List Nat) (d : Nat) :
+theorem callOpR_opt_atom (b : Bell) (rin : Option Ring) (a : Nat) (subV : List Nat) (d : Nat) :
     CallOp (callOpR b rin (some (Noun.atom a)) none subV d) b subV d false :=
   Or.inr (Or.inr ⟨_, rfl⟩)
 
 /-- The op of `opt` with a memo key that is a cell: `%csm` on the one register of the need `this`. -/
-theorem callOpR_opt_cell (b : Bell) (rin : Option Noun) (kh kt : Noun) (l : Need) (hl : needToOrd l = NeedOrd.this)
+theorem callOpR_opt_cell (b : Bell) (rin : Option Ring) (kh kt : Noun) (l : Need) (hl : needToOrd l = NeedOrd.this)
     (d : Nat) : CallOp (callOpR b rin (some (Noun.cell kh kt)) none (flattenNeed l) d) b (flattenNeed l) d true := by
   obtain ⟨r, rfl⟩ := need_of_ord_this hl
   exact ⟨r, rfl, Or.inr (Or.inr ⟨_, rfl⟩)⟩
@@ -1679,29 +1679,29 @@ theorem two_monoH_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 /-- **The tail blocks of the call at `mono` `&`** (Hoon lines 4141 to 4156 under `%done` with no memo key): the
 register `sub-pes`, the block `opt` that is the jump op on the registers of the need, the block `pes` that is
 the jump op of the subject version on `sub-pes`, then `+mono-try-call`. -/
-def monoTailG (b : Bell) (rin : Option Noun) (subNed : Need) : CM TM (Nat × Nat) := do
+def monoTailG (b : Bell) (rin : Option Ring) (subNed : Need) : CM TM (Nat × Nat) := do
   let subPes ← re
   let opt ← emit ⟨[], [], jumpOpR b rin none (flattenNeed subNed)⟩
   let pes ← emit ⟨[], [], jumpOpR b rin (some subPes) (flattenNeed subNed)⟩
   let o ← monoTryCall subNed opt subPes pes
   pure (subPes, o)
 
-theorem monoBlocksR_tail (b : Bell) (rin : Option Noun) (subNed : Need) :
+theorem monoBlocksR_tail (b : Bell) (rin : Option Ring) (subNed : Need) :
     (monoBlocksR (S := LS) b rin none subNed CGoalL.done : CM TM (Nat × Nat)) = monoTailG b rin subNed := rfl
 
 /-- The state after the blocks `opt` and `pes` of the tail call. -/
-def monoT2 (b : Bell) (rin : Option Noun) (subNed : Need) (s0 : GenSf TM) : GenSf TM :=
+def monoT2 (b : Bell) (rin : Option Ring) (subNed : Need) (s0 : GenSf TM) : GenSf TM :=
   emitS (emitS (reS s0) ⟨[], [], jumpOpR b rin none (flattenNeed subNed)⟩)
     ⟨[], [], jumpOpR b rin (some s0.g.re) (flattenNeed subNed)⟩
 
-theorem jumpOpR_some_cases (b : Bell) (rin : Option Noun) (s : Nat) (subV : List Nat) :
+theorem jumpOpR_some_cases (b : Bell) (rin : Option Ring) (s : Nat) (subV : List Nat) :
     jumpOpR b rin (some s) subV = Termin.jsp b s ∨ ∃ n, jumpOpR b rin (some s) subV = Termin.jsf b s n := by
   cases rin with
   | none => exact Or.inl rfl
   | some u => exact Or.inr ⟨_, rfl⟩
 
 /-- (JUMPS) of the two tail blocks: they end in jump ops, which have no target. -/
-theorem monoT2_jmps (b : Bell) (rin : Option Noun) (subNed : Need) (s0 : GenSf TM) :
+theorem monoT2_jmps (b : Bell) (rin : Option Ring) (subNed : Need) (s0 : GenSf TM) :
     Jmps s0 (monoT2 b rin subNed s0) NoT := by
   intro t ht hn hj
   have j0 : NoJmp (reS s0) t := hj.same rfl rfl
@@ -1717,7 +1717,7 @@ theorem monoT2_jmps (b : Bell) (rin : Option Noun) (subNed : Need) (s0 : GenSf T
     rw [e2]; simp)
 
 /-- The tail blocks in the open code, and `+mono-try-call` after them. -/
-theorem monoTail_cases {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Noun} {subNed : Need}
+theorem monoTail_cases {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Ring} {subNed : Need}
     (hsr : ∀ r ∈ flattenNeed subNed, r < s0.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none)
     {subPes o : Nat} (h : liftS (monoTailG b rin subNed) s0 = some ((subPes, o), s3)) :
     subPes = s0.g.re ∧ MonoExt s0 (monoT2 b rin subNed s0) ∧
@@ -1790,7 +1790,7 @@ from the block that `+mono-try-call` hands back, with the noun `x` requested in 
 every rider's noun has its parts: if `x` has every part of the callee's need, the block `opt` jumps with them
 and the oracle's answer `tonO` is the outcome; otherwise the block `pes` jumps with `x` whole, and `tonP` is the
 outcome. -/
-theorem mono_tail_block {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) (bl : Bell) (rin : Option Noun) (subNed : Need)
+theorem mono_tail_block {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) (bl : Bell) (rin : Option Ring) (subNed : Need)
     (hnl : ordNoLax (needToOrd subNed) = true) (hnd : (flattenNeed subNed).Nodup)
     (hsr : ∀ r ∈ flattenNeed subNed, r < s0.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none)
     {subPes o : Nat} (h : liftS (monoTailG bl rin subNed) s0 = some ((subPes, o), s3))
@@ -1918,7 +1918,7 @@ theorem mono_tail_block {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) 
     rfl
 
 /-- (EPI-DOM) of the two tail blocks: new blocks with no target. -/
-theorem monoT2_ej {s0 : GenSf TM} (hok : StOK s0) (b : Bell) (rin : Option Noun) (subNed : Need) :
+theorem monoT2_ej {s0 : GenSf TM} (hok : StOK s0) (b : Bell) (rin : Option Ring) (subNed : Need) :
     EJ s0.g.bo s0 (monoT2 b rin subNed s0) NoT := by
   have e1 : finTargets (jumpOpR b rin none (flattenNeed subNed)) = [] := by
     rcases jumpOpR_cases b rin (flattenNeed subNed) with e | ⟨n, e⟩ <;> rw [e] <;> rfl
@@ -1939,7 +1939,7 @@ theorem monoT2_ej {s0 : GenSf TM} (hok : StOK s0) (b : Bell) (rin : Option Noun)
       · have := (hok.lab o bk hb).1; omega
 
 /-- Nothing jumps to the two tail blocks, nor to a label behind them. -/
-theorem monoT2_noJmp {s0 : GenSf TM} (hok : StOK s0) (b : Bell) (rin : Option Noun) (subNed : Need) {t : Nat}
+theorem monoT2_noJmp {s0 : GenSf TM} (hok : StOK s0) (b : Bell) (rin : Option Ring) (subNed : Need) {t : Nat}
     (ht : s0.g.bo ≤ t) : NoJmp (monoT2 b rin subNed s0) t := by
   have e1 : finTargets (jumpOpR b rin none (flattenNeed subNed)) = [] := by
     rcases jumpOpR_cases b rin (flattenNeed subNed) with e | ⟨n, e⟩ <;> rw [e] <;> rfl
@@ -1953,7 +1953,7 @@ theorem monoT2_noJmp {s0 : GenSf TM} (hok : StOK s0) (b : Bell) (rin : Option No
     rw [e2] at hm'; cases hm')
 
 /-- The tail blocks as the ending of a direct call sees them. -/
-theorem monoTail_ext {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Noun} {subNed : Need}
+theorem monoTail_ext {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Ring} {subNed : Need}
     (hsr : ∀ r ∈ flattenNeed subNed, r < s0.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none)
     {subPes o : Nat} (h : liftS (monoTailG b rin subNed) s0 = some ((subPes, o), s3)) :
     subPes = s0.g.re ∧ MonoExt s0 s3 ∧ s0.g.re + 1 ≤ s3.g.re ∧ s0.g.bo ≤ o ∧
@@ -2001,7 +2001,7 @@ theorem monoTail_ext {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b 
 /-- **The view across the tail blocks of the call at `mono` `&`** ((TRY-F)): the three view clauses from the flat side
 with no head to the side `([], o, [sub-pes])` behind the blocks `opt`, `pes` (two jump ops) and the loop of
 `+mono-try-call`.  By `Total.tryF_vw` (`RunVwTry.lean`) on the blocks of `monoTail_cases`; no scaffold. -/
-theorem mono_tail_vw {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Noun}
+theorem mono_tail_vw {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Ring}
     {subNed : Need} (hsr : ∀ r ∈ flattenNeed subNed, r < s0.g.re)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none)
     {subPes o : Nat} (h : liftS (monoTailG b rin subNed) s0 = some ((subPes, o), s3)) :
@@ -2019,7 +2019,7 @@ theorem mono_tail_vw {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b 
     NJ3
 
 /-- **(BLK-SHAPE) across the tail blocks at `mono` `&`**: the two blocks of the jump, then `+mono-try-call`. -/
-theorem monoTail_shape {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Noun}
+theorem monoTail_shape {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Ring}
     {subNed : Need} (hsr : ∀ r ∈ flattenNeed subNed, r < s0.g.re)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none)
     {subPes o : Nat} (h : liftS (monoTailG b rin subNed) s0 = some ((subPes, o), s3))
@@ -2060,7 +2060,7 @@ theorem monoTail_shape {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {
       (by intro r _; simp [Opt.blockDefs]))).1
 
 /-- **(K) and (G) across the tail blocks at `mono` `&`**. -/
-theorem monoTail_cel {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Noun}
+theorem monoTail_cel {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Ring}
     {subNed : Need} (hsr : ∀ r ∈ flattenNeed subNed, r < s0.g.re)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none)
     {subPes o : Nat} (h : liftS (monoTailG b rin subNed) s0 = some ((subPes, o), s3)) :
@@ -2088,7 +2088,7 @@ theorem monoTail_cel {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b 
 
 /-- **(NAMES) of the tail blocks of the call at `mono` `&`**: the blocks name the registers of the need of the call
 and new registers only. -/
-theorem monoTail_quiet {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Noun}
+theorem monoTail_quiet {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b : Bell} {rin : Option Ring}
     {subNed : Need}
     (hsr : ∀ r ∈ flattenNeed subNed, r < s0.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none)
     {subPes o : Nat} (h : liftS (monoTailG b rin subNed) s0 = some ((subPes, o), s3)) :

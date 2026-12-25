@@ -789,7 +789,7 @@ theorem kern_gate (r o : Nat) (v : Noun) :
       refine renPole_id _ p fun x hx => ?_
       have := hreg1 x (hlreg p hp x hx)
       exact hfix x (by omega) this.2.1
-    -- (CEL), track W: the ops of the looks hold no split, those of `+kern-need` are guarded among themselves
+    -- (CEL): the ops of the looks hold no split, those of `+kern-need` are guarded among themselves
     have hF : FrontCel g g' :=
       (((FrontCel.ofBlocks (g := g) (g' := g1) (by rw [hg1])).trans
         (frontCel_addOps ha (OpsCel.of_noSplit (sureRequireLook_noSplit h1)))).trans
@@ -798,7 +798,7 @@ theorem kern_gate (r o : Nat) (v : Noun) :
           (fun x hx => by have := (hned x hx).1; omega)).1)
     have hP0 := (((hPre0.trans hPa).trans hPre).trans (hP4.recond g.cond)).of_eq (K' := at1 oL (ops ++ lop))
       (fun x => by simp only [at1]; split <;> simp)
-    -- (ONCE), track W: the ops of the looks, then those of `+kern-need` from the source
+    -- (ONCE): the ops of the looks, then those of `+kern-need` from the source
     obtain ⟨nK, leK, dK⟩ := kernNeed_once (r := src) (ned := ned') h3 hnd'
       (fun x hx => by have := (hned x hx).1; omega)
     have hO := frontO_look h1 hnd (fun x hx => Nat.lt_of_lt_of_le (hw.lt x (hin x hx)) hw.re) ha
@@ -1271,17 +1271,17 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
 /-! ## 4. `+kern` reading `soft.gen` -/
 
 /-- The gate of `+kern` reading `sofp.gen` is the gate of `+kern` at a block that is no soft label. -/
-theorem twin_kernGate {D : Nat → Prop} (r o oLaz : Nat) (sur : Sure LS) (hD : D oLaz) :
-    Twin D (kernGateS r o oLaz sur) (kernGate r o oLaz sur) := by
+theorem kernGate_noSofp {D : Nat → Prop} (r o oLaz : Nat) (sur : Sure LS) (hD : D oLaz) :
+    NoSofpAt D (kernGateS r o oLaz sur) (kernGate r o oLaz sur) := by
   unfold kernGateS kernGate
-  refine Twin.sofp oLaz hD ?_
+  refine NoSofpAt.sofp oLaz hD ?_
   simp only [softLookA, Option.isSome_none, Bool.false_and, Bool.false_eq_true, if_false, pure_bind]
-  refine Twin.bind (Twin.lift _) (fun p => ?_)
+  refine NoSofpAt.bind (NoSofpAt.lift _) (fun p => ?_)
   obtain ⟨ned, lop⟩ := p
   simp only
   by_cases hn : ned = Need.none
-  · rw [if_pos hn, if_pos hn]; exact Twin.pure ()
-  · rw [if_neg hn, if_neg hn]; exact Twin.lift _
+  · rw [if_pos hn, if_pos hn]; exact NoSofpAt.pure ()
+  · rw [if_neg hn, if_neg hn]; exact NoSofpAt.lift _
 
 /-! ## 5. `+kerf`: a hop block and `+kern` at it -/
 

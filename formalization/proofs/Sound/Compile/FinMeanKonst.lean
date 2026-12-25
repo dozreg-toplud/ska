@@ -184,7 +184,7 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
 /-- **The node fact of `FrameRel.meac` at the table read off a state of the pokes**: no premise beside
 `InvPS`. -/
-theorem mackRel_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L j) (fS : SccFuel M)
+theorem mackRel_tabX {L : LongB M} {j : JX M R} (hP : InvPS (gul := gul) L) (fS : SccFuel M)
     (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) {sc : List Bell}
     {ml top : Tbl NeedOrd} {c : Cache} {b : Bell} {nb : Nomm} {n : Noun}
     (hk : meanKonst (envOf (tabX fS L j sccs scc inl) sc ml top c) b = some n)

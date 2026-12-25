@@ -163,7 +163,7 @@ def BakeMid : Prop :=
 
 /-- **`+coerce-soft`** at a pessimized shape: the tries in front of the entry block. -/
 def PesMid : Prop :=
-  ∀ (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Noun) (np : NeedOrd),
+  ∀ (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Ring) (np : NeedOrd),
     MidN g4 o (flattenNeed ned) (fun _ => []) → StraightPre g4 o →
     (∀ k bl, HoonMap.get g4.blocks k = some bl → k < g4.bo) →
     coerceSoftM b rin np ned o g4 = some ((nd, first), g5) →

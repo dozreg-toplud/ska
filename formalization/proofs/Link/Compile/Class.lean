@@ -18,7 +18,7 @@ needs of the members in its own state (`run`); the cache a member step reads is 
 * `mayOneE`, `sweepOneE`, `sweepLoopE`, `finalOneE`, `finalE`, `sccE`: the passes, word for word as
   `Drv.mayOne`, `Drv.sweepOne`, `Drv.sweepLoop`, `Drv.finalOne`, `Drv.final` and the miss branch of
   `Drv.compileScc`, with no log.
-* **`compileScc_twin`**: at a cache without the class, `Drv.compileScc T fuel scc order C log` returns exactly
+* **`compileScc_restated`**: at a cache without the class, `Drv.compileScc T fuel scc order C log` returns exactly
   where `sccE T fuel scc order C` does, with the same straights, and its cache is `classEnd C` of the restated
   function's product (`C` with the sure needs of the run and the straights made).  The log plays no part.
 * The restated functions are monotone in the cache (`CacheLe X`, `scc ⊆ X`): `sweepS_mono` .. `sweepLoopE_mono`.
@@ -218,7 +218,7 @@ def erFin (x : Drv.FinSt) : Drv.Tbl NeedOrd × Drv.Tbl (Straight TM) × Drv.Cach
 def embFin (C : Drv.Cache) (y : EFin) : Drv.Tbl NeedOrd × Drv.Tbl (Straight TM) × Drv.Cache :=
   (y.1, y.2.1, over y.2.2 C)
 
-theorem mayOne_twin (T : Drv.Tab) (scc : List Bell) (C : Drv.Cache) (x : Drv.SwSt) (y : ESw) (b : Bell)
+theorem mayOne_restated (T : Drv.Tab) (scc : List Bell) (C : Drv.Cache) (x : Drv.SwSt) (y : ESw) (b : Bell)
     (h : erSw x = embSw C y) : (Drv.mayOne T scc x b).map erSw = (mayOneE T scc C y b).map (embSw C) := by
   obtain ⟨ml, c, log⟩ := x
   obtain ⟨ml', run⟩ := y
@@ -231,7 +231,7 @@ theorem mayOne_twin (T : Drv.Tab) (scc : List Bell) (C : Drv.Cache) (x : Drv.SwS
   simp only [Option.map_map]
   rfl
 
-theorem sweepOne_twin (T : Drv.Tab) (scc : List Bell) (top : Drv.Tbl NeedOrd) (C : Drv.Cache)
+theorem sweepOne_restated (T : Drv.Tab) (scc : List Bell) (top : Drv.Tbl NeedOrd) (C : Drv.Cache)
     (x : Drv.Tick × Drv.SwSt) (y : Drv.Tick × ESw) (b : Bell) (h : erTk x = embTk C y) :
     (Drv.sweepOne T scc top x b).map erTk = (sweepOneE T scc top C y b).map (embTk C) := by
   obtain ⟨st, ml, c, log⟩ := x
@@ -247,7 +247,7 @@ theorem sweepOne_twin (T : Drv.Tab) (scc : List Bell) (top : Drv.Tbl NeedOrd) (C
   simp only [Option.map_map]
   rfl
 
-theorem finalOne_twin (T : Drv.Tab) (scc : List Bell) (keep : Bool) (C : Drv.Cache) (x : Drv.FinSt) (y : EFin)
+theorem finalOne_restated (T : Drv.Tab) (scc : List Bell) (keep : Bool) (C : Drv.Cache) (x : Drv.FinSt) (y : EFin)
     (b : Bell) (h : erFin x = embFin C y) :
     (Drv.finalOne T scc keep x b).map erFin = (finalOneE T scc keep C y b).map (embFin C) := by
   obtain ⟨ml, fin, c, log⟩ := x
@@ -262,14 +262,14 @@ theorem finalOne_twin (T : Drv.Tab) (scc : List Bell) (keep : Bool) (C : Drv.Cac
   simp only [Option.map_map]
   rfl
 
-theorem sweepLoop_twin (T : Drv.Tab) (scc order : List Bell) (top : Drv.Tbl NeedOrd) (C : Drv.Cache) :
+theorem sweepLoop_restated (T : Drv.Tab) (scc order : List Bell) (top : Drv.Tbl NeedOrd) (C : Drv.Cache) :
     ∀ (k : Nat) (st : Drv.Tick) (x : Drv.SwSt) (y : ESw), erSw x = embSw C y →
       (Drv.sweepLoop T scc order top k st x).map erSw = (sweepLoopE T scc order top C k st y).map (embSw C)
   | 0, _, _, _, _ => rfl
   | k + 1, st, x, y, h => by
     rw [Drv.sweepLoop, sweepLoopE]
     refine map_sim_bind (er := erTk) (emb := embTk C)
-      (foldlM_sim erTk (embTk C) order (fun b _ x y hxy => sweepOne_twin T scc top C x y b hxy) (st, x) (st, y)
+      (foldlM_sim erTk (embTk C) order (fun b _ x y hxy => sweepOne_restated T scc top C x y b hxy) (st, x) (st, y)
         (congrArg (fun p => (st, p)) h)) ?_
     intro r r' hr
     have e1 : r.1 = r'.1 := congrArg (·.1) hr
@@ -279,14 +279,14 @@ theorem sweepLoop_twin (T : Drv.Tab) (scc order : List Bell) (top : Drv.Tbl Need
     · rw [if_pos ha, if_pos ha]
       exact congrArg some h
     · rw [if_neg ha, if_neg ha]
-      exact sweepLoop_twin T scc order top C k _ r.2 r'.2 e2
+      exact sweepLoop_restated T scc order top C k _ r.2 r'.2 e2
 
-theorem final_twin (T : Drv.Tab) (scc : List Bell) (keep : Bool) (C : Drv.Cache) (ml run : Drv.Tbl NeedOrd)
+theorem final_restated (T : Drv.Tab) (scc : List Bell) (keep : Bool) (C : Drv.Cache) (ml run : Drv.Tbl NeedOrd)
     (log : List Drv.Ev) :
     (Drv.final T scc keep ml (over run C) log).map (fun r => (r.1, r.2.1)) =
       (finalE T scc keep C (ml, run)).map fun r => (r.1, classEnd C r) := by
   unfold Drv.final finalE
-  have h := foldlM_sim erFin (embFin C) scc (fun b _ x y hxy => finalOne_twin T scc keep C x y b hxy)
+  have h := foldlM_sim erFin (embFin C) scc (fun b _ x y hxy => finalOne_restated T scc keep C x y b hxy)
     (ml, [], over run C, log) (ml, [], run) rfl
   rw [Option.map_map, Option.map_map]
   refine map_sim_map h ?_
@@ -300,7 +300,7 @@ theorem final_twin (T : Drv.Tab) (scc : List Bell) (keep : Bool) (C : Drv.Cache)
 
 /-- **The compile of a class at a cache without it is the restated function**: it returns where the restated function
 does, with the same straights, and leaves `classEnd C` of the restated function's product.  The log plays no part. -/
-theorem compileScc_twin (T : Drv.Tab) (fuel : Nat) (scc order : List Bell) (C : Drv.Cache)
+theorem compileScc_restated (T : Drv.Tab) (fuel : Nat) (scc order : List Bell) (C : Drv.Cache)
     (hmiss : (scc.all fun b => (Drv.get C.nary b).isSome) = false) (log : List Drv.Ev) :
     (Drv.compileScc T fuel scc order C log).map (fun r => (r.1, r.2.1)) =
       (sccE T fuel scc order C).map fun r => (r.1, classEnd C r) := by
@@ -308,28 +308,28 @@ theorem compileScc_twin (T : Drv.Tab) (fuel : Nat) (scc order : List Bell) (C : 
   rw [if_neg (by rw [hmiss]; exact Bool.false_ne_true)]
   by_cases ha : Drv.alone T scc = true
   · rw [if_pos ha, if_pos ha]
-    exact final_twin T scc false C [] [] log
+    exact final_restated T scc false C [] [] log
   · rw [if_neg ha, if_neg ha]
     refine map_sim_bind (er := erSw) (emb := embSw C)
-      (foldlM_sim erSw (embSw C) order (fun b _ x y hxy => mayOne_twin T scc C x y b hxy) ([], C, log) ([], [])
+      (foldlM_sim erSw (embSw C) order (fun b _ x y hxy => mayOne_restated T scc C x y b hxy) ([], C, log) ([], [])
         rfl) ?_
     intro m m' hm
     have e1 : m.1 = m'.1 := congrArg (·.1) hm
     have e2 : m.2.1 = over m'.2 C := congrArg (·.2) hm
     rw [e1]
     refine map_sim_bind (er := erSw) (emb := embSw C)
-      (sweepLoop_twin T scc order m'.1 C fuel _ ([], m.2.1, m.2.2) ([], m'.2) (congrArg (fun p => ([], p)) e2)) ?_
+      (sweepLoop_restated T scc order m'.1 C fuel _ ([], m.2.1, m.2.2) ([], m'.2) (congrArg (fun p => ([], p)) e2)) ?_
     intro x x' hx
     have e3 : x.1 = x'.1 := congrArg (·.1) hx
     have e4 : x.2.1 = over x'.2 C := congrArg (·.2) hx
     rw [e3, e4]
-    exact final_twin T scc true C x'.1 x'.2 x.2.2
+    exact final_restated T scc true C x'.1 x'.2 x.2.2
 
 /-- The compile at a cache without the class returns nowhere where the restated function does not. -/
 theorem compileScc_none (T : Drv.Tab) (fuel : Nat) (scc order : List Bell) (C : Drv.Cache)
     (hmiss : (scc.all fun b => (Drv.get C.nary b).isSome) = false) (log : List Drv.Ev)
     (h : sccE T fuel scc order C = Option.none) : Drv.compileScc T fuel scc order C log = Option.none := by
-  have e := compileScc_twin T fuel scc order C hmiss log
+  have e := compileScc_restated T fuel scc order C hmiss log
   rw [h] at e
   exact Option.map_eq_none_iff.mp e
 
@@ -338,7 +338,7 @@ theorem compileScc_some (T : Drv.Tab) (fuel : Nat) (scc order : List Bell) (C : 
     (hmiss : (scc.all fun b => (Drv.get C.nary b).isSome) = false) (log : List Drv.Ev)
     {r : Drv.Tbl (Straight TM) × Drv.Tbl NeedOrd} (h : sccE T fuel scc order C = some r) :
     ∃ r', Drv.compileScc T fuel scc order C log = some r' ∧ r'.1 = r.1 ∧ r'.2.1 = classEnd C r := by
-  have e := compileScc_twin T fuel scc order C hmiss log
+  have e := compileScc_restated T fuel scc order C hmiss log
   rw [h] at e
   obtain ⟨r', hr', e'⟩ := Option.map_eq_some_iff.mp e
   exact ⟨r', hr', congrArg (·.1) e', congrArg (·.2) e'⟩

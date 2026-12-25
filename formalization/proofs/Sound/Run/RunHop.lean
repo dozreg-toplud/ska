@@ -862,7 +862,7 @@ theorem StOK_emit {s : GenSf TM} (h : StOK s) (b : Blob) (hb : ∀ t ∈ finTarg
     rw [← hg]; exact Or.inr hnb
   · exact Or.inl ⟨b', hg, rfl, id⟩
 
-/-! ## The hooks of a state (Phase E) -/
+/-! ## The hooks of a state -/
 
 /-- At a block that is not the block of the bond of an open soft call the hook does nothing. -/
 theorem softX_inert {O : Oracle σ} {scry : Noun} {s : GenSf TM} {rq : List Req} {o : Nat}

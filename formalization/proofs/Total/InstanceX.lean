@@ -11,8 +11,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `armsX` is an instance of the poke model in which NOTHING IS CHOSEN CLASSICALLY BUT FUEL.  Every definition of this file is
 computable; the fuels are parameters (`fuel`, `bf` of the scan, `fS` of `+scc-of`, `fU` of the sweeps of the driver).
 
-* The state is concrete: the rest of `long-ska` is `JX` (`ScanLoop.lean`: registrations, `call.cole`, the flags of
-  the code table), the rest of the cache is `CRX`: `sure.cache` and `inl.cache`.
+* The state is concrete: the rest of `long-ska` is `JX` (`ScanLoop.lean`: registrations, `call.cole`),
+  the rest of the cache is `CRX`: `sure.cache` and `inl.cache`.
 * **`sccArmF`**: `+scc-of` (Hoon 3351 to 3374): a hit of `sccs.cache`, else `scoMiss` (the noun model of the miss,
   `proofs/Sound/Analysis/TarjanSccOf.lean`) on the nouns of `calls.long-ska` and `sccs.cache`, at a fuel that is a parameter.
   The nouns it gives are read back against the bells of the state (`decSetC`, `decJugC`); `SccOfSpec.lean` shows
@@ -20,7 +20,7 @@ computable; the fuels are parameters (`fuel`, `bf` of the scan, `fS` of `+scc-of
 * **`unaryArmX`**: `+compile-unary` (Hoon 3502).  It TAKES THE SCC IT IS HANDED: the members of the SCC of `func`
   are `~(tap in scc)` of its argument (`tapKeys scc`).  The SCC of another bell (a callee compiled on demand, Hoon
   4680; a candidate of `+inlined`, Hoon 3447) is what `+scc-of` gives on `sccs.cache` (`sccRead`).  The flags are
-  READ FROM THE STATE (`JX.flags`, where the SCC loop of the scan wrote them), `call.cole` from `JX.cole`,
+  READ FROM THE ENTRIES OF THE CODE TABLE (where the SCC loop of the scan wrote them), `call.cole` from `JX.cole`,
   `nary.cache` and `sure.cache` from the cache, and written back, of the plan only what was asked (`unaryRunX`).
   The depth of `+inlined` and of the plan is the number of bells of the code table (a bound of the rank `rkOf`).
 * **`armsX`**: the scan `scanArmX` (`skaPokeB`, then `+tarjan`, the SCC loop and `+ska-cole-update`), `+scc-of` = `sccArmF`,
@@ -109,12 +109,18 @@ def sccRead (fS : SccFuel M) (L : LongB M) (sccs : M Bell (M Bell Unit)) (b : Be
 def sccX (fS : SccFuel M) (L : LongB M) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (b : Bell) : List Bell :=
   if b ∈ tapKeys scc then tapKeys scc else sccRead fS L sccs b
 
-/-- The flag `pure` of a bell, read from the state. -/
-def flagX (j : JX M R) (b : Bell) : Option Bool := (Treap.get j.flags b).map (·.1)
+/-- The flag `pure` of a bell, read from its entry of the code table (`pure:(~(got by code.long-ska) b)`). -/
+def flagX (L : LongB M) (b : Bell) : Option Bool := (flagsOf L.code b).map (·.1)
 
-/-- The table of the driver before `+inlined`: the code and `calls` of `long-ska`, the flags and the rings of the
-state, no hot jet. -/
-def tab0X (L : LongB M) (j : JX M R) : Drv.Tab := scanTab L (flagX j) (fun b => Treap.get j.cole b)
+/-- **A bell with code has its flag**: the flags are in the entry. -/
+theorem flagX_some {L : LongB M} {b : Bell} {m : Nomm} (h : realOf L.code b = some m) : ∃ pu, flagX L b = some pu := by
+  unfold realOf at h
+  obtain ⟨e, he, -⟩ := Option.map_eq_some_iff.mp h
+  exact ⟨e.flags.1, by simp [flagX, flagsOf, he]⟩
+
+/-- The table of the driver before `+inlined`: the code, `calls` and flags of `long-ska`, the rings of the
+jets state, no hot jet. -/
+def tab0X (L : LongB M) (j : JX M R) : Drv.Tab := scanTab L (flagX L) (fun b => Treap.get j.cole b)
 
 /-- The SCC of a bell with the DFS postorder of its members (`order`, Hoon 3762). -/
 def ordX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) :

@@ -1,8 +1,8 @@
-import proofs.Sound.Compile.FinOk4
+import proofs.Sound.Compile.FinBakedLoads
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
-/-! # (SOFT), part one: the walk of `+coerce-soft`
+/-! # (SOFT): the walk of `+coerce-soft`
 
 `coerceSoftW np ned req` (the model of the walk of `+coerce-soft`, `proofs/Model/Ska/CoerceSoftArm.lean`) walks the
 pessimized shape `np` and the need `ned` of the code together and answers the entry need `nd` and the requests:

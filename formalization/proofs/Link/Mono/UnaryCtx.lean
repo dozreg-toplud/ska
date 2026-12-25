@@ -9,14 +9,14 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 The model of `+compile-unary` (`Total.demandRun` on the plan by subject `planU`) compiles the plan, then the class of
 `func` (`Drv.compileScc` inside `Drv.compileUnary`), then walks the code nomm (`unaryDone`).  The closing induction of
 the Nock's side (`proofs/Link/Compile/Closing.lean`) needs ONE cache `U` above every cache of the Nock's run, with the
-context `B1Ctx` at every root the run enters: the class of `func` (Hoon 3515) and every bell that the walk asks
+context `DemInPlanCtx` at every root the run enters: the class of `func` (Hoon 3515) and every bell that the walk asks
 (`asksU`, Hoon 4091).
 
-* **`unaryCtx`**: from the model's run, the cache `U := r.2.1` behind the class of `func`: `B1Ctx` at `func`, the
+* **`unaryCtx`**: from the model's run, the cache `U := r.2.1` behind the class of `func`: `DemInPlanCtx` at `func`, the
   cover at every bell of `asksU` (and of `asksOf`), `CacheLe [] c0 U`, the code nomm of `func`, and the walk
   `unaryDone` at `U` with the needs of the class's straights.  It is the front of the proof of `bridgeU`
-  (`proofs/Total/BridgeU.lean`: `hCf`, `hcovK`, `hle0` there), restated so that the Nock's side can use it.
-* **`b1Ctx_ask`**: `B1Ctx` at a root `k` from `B1Ctx` at `func` and the cover at `k`.
+  (`proofs/Total/BridgeBySubject.lean`: `hCf`, `hcovK`, `hle0` there), restated so that the Nock's side can use it.
+* **`demInPlanCtx_ask`**: `DemInPlanCtx` at a root `k` from `DemInPlanCtx` at `func` and the cover at `k`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -37,7 +37,7 @@ theorem unaryCtx {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell 
     ∃ (Cp : Drv.Cache) (lgp : List Drv.Ev) (r : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev) (nm : Nomm),
       Drv.compileScc T n (S func).1 (S func).2 Cp lgp = some r ∧ T.code func = some nm ∧
       unaryDone (Drv.envOf T (S func).1 (r.1.map fun e => (e.1, e.2.need)) [] r.2.1) (sndOf T.code) nm = some sm ∧
-      B1Ctx T S rk c0 r.2.1 func ∧
+      DemInPlanCtx T S rk c0 r.2.1 func ∧
       (∀ k ∈ asksU T S func ++ asksOf T (S func), ∀ x, AskReach T S k x → ∀ a ∈ (S x).1,
         (Drv.get r.2.1.nary a).isSome = true) ∧
       CacheLe [] c0 r.2.1 ∧ (∀ b ∈ (S func).1, Drv.get r.1 b = Drv.get r.2.1.nary b) ∧
@@ -74,7 +74,7 @@ theorem unaryCtx {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell 
       (Drv.get r.2.1.nary a).isSome = true := fun k hk x hx a ha =>
     hallU.2 a (hallP.1 (S x) (List.mem_flatMap.mpr ⟨k, hk, plan_cov hr N k (by have := hrank k hk; omega) x hx⟩)
       a ha)
-  have hCf : B1Ctx T S rk c0 r.2.1 func := ⟨hS, hr, hIU, fun x hx a ha => by
+  have hCf : DemInPlanCtx T S rk c0 r.2.1 func := ⟨hS, hr, hIU, fun x hx a ha => by
     cases hx with
     | refl => exact hallU.1 a ha
     | step hk hx' => exact hcovK _ (List.mem_append_right _ hk) x hx' a ha⟩
@@ -83,10 +83,10 @@ theorem unaryCtx {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell 
   · rw [← e5]
     exact ⟨_, rfl⟩
 
-/-- **`B1Ctx` at another root**, where the plan's cache has the class of every bell that the root reaches. -/
-theorem b1Ctx_ask {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {c0 U : Drv.Cache}
-    {func k : Bell} (hC : B1Ctx T S rk c0 U func)
-    (hcov : ∀ x, AskReach T S k x → ∀ a ∈ (S x).1, (Drv.get U.nary a).isSome = true) : B1Ctx T S rk c0 U k :=
+/-- **`DemInPlanCtx` at another root**, where the plan's cache has the class of every bell that the root reaches. -/
+theorem demInPlanCtx_ask {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {c0 U : Drv.Cache}
+    {func k : Bell} (hC : DemInPlanCtx T S rk c0 U func)
+    (hcov : ∀ x, AskReach T S k x → ∀ a ∈ (S x).1, (Drv.get U.nary a).isSome = true) : DemInPlanCtx T S rk c0 U k :=
   ⟨hC.cls, hC.rank, hC.inv, hcov⟩
 
 end Formalization.Link

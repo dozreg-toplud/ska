@@ -89,7 +89,7 @@ def SoftLaw (b : Bell) (g : Gen TM) (ned : Need) (o : Nat) (g' : Gen TM) (nd : N
     | Option.none => ∃ x, Reb (needToOrd nd) b.less subj x ∧
         runFrom O (unpM g') [] scry st m' trace (jmp0 first) = O.call st b true [x] trace scry
 
-/-- **The fall of a pessimized straight, as a fact of the subject** (the text of `proofs/Sound/Converse`): `str` is
+/-- **The fall of a pessimized straight, as a fact of the subject** (the text of `proofs/Sound/Backward`): `str` is
 the entry by arguments of the bell `b`, `vals` the split of `subj` by its need.  The need of the bell in the table is
 the need of the straight, and for EVERY oracle, state, trace and scry gate the run of the straight is the call of the
 bell itself by subject on a noun rebuilt from the subject (`Reb`, per oracle as `softCons_sem` is stated).  Decided by

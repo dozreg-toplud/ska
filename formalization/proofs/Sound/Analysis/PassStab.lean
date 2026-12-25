@@ -1,4 +1,4 @@
-import proofs.Sound.Analysis.PassMeasureF
+import proofs.Sound.Analysis.PassFuel
 
 /-!
 # The fuel of `+sweep` and `+cull`

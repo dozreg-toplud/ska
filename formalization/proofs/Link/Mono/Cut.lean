@@ -16,16 +16,13 @@ hypotheses.  Both are theorems (`compileSccPartsLinkAtMember` of `RunParts.lean`
   at the root `b` of the trap.  The closing induction of `+compile-scc` runs under it at the class of `b` (Hoon
   3515) and at the class of every bell that the walk by subject asks (4683).
 * `RunLinkInCompileUnary` (the text below): the gate of `+run` at `mono` `&` at the door of the trap
-  (`HT2U` of `RunGate.lean`), at the state of the call.
+  (`RunGateMonoText` of `RunGate.lean`), at the state of the call.
 
-Nothing else is assumed.  Of the antecedents of `CompileUnaryTrapLink` the miss of `mono.cache` is not read; the ring fact of
-the state (the antecedent `ColeRing s.jets.cole`) goes to both hypotheses and to the `%done` clause of
-the n-ary compile (`manyFin_drv`); "a bell with flags has code" (the antecedent `FlagsIn s.jets.flags s.long.code`,
-`proofs/Link/State/FlagsIn.lean`) goes to both hypotheses and is not read here.
+Nothing else is assumed.  Of the antecedents of `CompileUnaryTrapLink` the miss of `mono.cache` is not read.
 
 THE PROOF, in the order of the Hoon (3510 to 3535):
 
-1. the model's arm returned, so `demandRun` returned: `unaryCtx` names the plan's cache `U` (with `B1Ctx` at
+1. the model's arm returned, so `demandRun` returned: `unaryCtx` names the plan's cache `U` (with `DemInPlanCtx` at
    `b`), the code nomm, the model's walk under `U`, and says the end cache is a cut of `U`;
 2. `=^  n  cache.gen  (compile-scc-in ..)` (3515): `closeAt` at the root `b`; the Nock returns the member map
    and a cache `c1` that the model reads as the end of a derivation `Dem`;
@@ -35,7 +32,7 @@ THE PROOF, in the order of the Hoon (3510 to 3535):
 4. so `DemU` of `proofs/Total` holds of `c2` (`demU_of_walk`), the bridge gives that the model reads `c2` as the end cache of
    `demandRun` (`bridgeUX_run`), and `c2`, the member map are those of `unaryArmX` (`armEndU_eq`);
 5. `+kerf` (3529: the row of the walk's kernel, `kerf_runs_nomm`; `drop` is `|` behind the walk at `mono` `&`,
-   `runModel_true_drop_gen0`), `+to-straight` (3531: T5, the theorem `ht5_drv`), and the trap's own Nock
+   `runModel_true_drop_gen0`), `+to-straight` (3531: T5, the theorem `toStraightText_drv`), and the trap's own Nock
    (`cuTrap_compileSccContext`).
 -/
 
@@ -78,40 +75,38 @@ theorem kerf_run (g : GenSf (TreapMap mugF)) (cN scN lsN jhN mlN bN : Noun) (nex
 /-! ## The texts -/
 
 /-- **The hypothesis of the walk: the gate of `+run` at `mono` `&` at the door of the trap of
-`+compile-unary`**, at the state of the call (a theorem: `runLinkInCompileUnary`, `MonoRun.lean`).  `HT2U` (`RunGate.lean`) at the table and the
+`+compile-unary`**, at the state of the call (a theorem: `runLinkInCompileUnary`, `MonoRun.lean`).  `RunGateMonoText` (`RunGate.lean`) at the table and the
 classes of the state, the set that `+scc-of` returned, `long-ska` of the state, any member map and table of needs,
-and a driving cache `V` with what `CompileSccPartsLinkAtMember` gives of the plan's cache.  Asked where the invariants hold,
-every value of `call.cole.jets` is the noun of a ring, a bell with flags has code, and the model's arm returned. -/
+and a driving cache `V` with what `CompileSccPartsLinkAtMember` gives of the plan's cache.  Asked where the invariants hold
+and the model's arm returned. -/
 def RunLinkInCompileUnary : Prop :=
-  ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP RGN s → InvXN (M := FinMap) (H := Unit) libP RGN s →
-    Formalization.SkaModel.Total.ColeRing s.jets.cole →
-    Formalization.SkaModel.Total.FlagsIn s.jets.flags s.long.code →
+  ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP s → InvXN (M := FinMap) (H := Unit) libP s →
     ∀ (b : Bell) q, sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q →
     ∀ (pend : Noun),
     ∀ w, unaryArmX sccFuelX (unaFuelX sccFuelX) b q.1 s.long s.jets s.hot (wsccs s q.2).cache = some w →
     ∀ (mN : FinMap Bell (Straight TM)) (ml : Drv.Tbl NeedOrd) (V : Drv.Cache),
-      B1Ctx (TX s q) (OX s q) (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) V b →
+      DemInPlanCtx (TX s q) (OX s q) (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) V b →
       CacheLe [] (cacheOf (wsccs s q.2).cache) V →
-      HT2U (TX s q) (OX s q) b (FinMap.setNoun q.1) (lsX s pend) (mapN mN) b.toNoun ml V
+      RunGateMonoText (TX s q) (OX s q) b (FinMap.setNoun q.1) (lsX s pend) (mapN mN) b.toNoun ml V
 
 /-! ## The instance -/
 
 set_option maxHeartbeats 1600000 in
 /-- **The trap of `+compile-unary` at one call**, from the part of the n-ary compile at the root and the gate of `+run` at
 `mono` `&` at the door. -/
-theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
-    (hN : InvXN (M := FinMap) (H := Unit) libP RGN s)
-    (hR : Formalization.SkaModel.Total.ColeRing s.jets.cole) {b : Bell}
+theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP s)
+    (hN : InvXN (M := FinMap) (H := Unit) libP s)
+    {b : Bell}
     {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)}
     (hq : sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q) (pend : Noun)
     {w : (Straight TM × FinMap Bell (Straight TM)) × CacheX}
     (hw : unaryArmX sccFuelX (unaFuelX sccFuelX) b q.1 s.long s.jets s.hot (wsccs s q.2).cache = some w)
-    (HP : ∀ U, B1Ctx (TX s q) (OX s q) (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) U b →
+    (HP : ∀ U, DemInPlanCtx (TX s q) (OX s q) (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) U b →
       CacheLe [] (cacheOf (wsccs s q.2).cache) U → NaryParts s q.1 q.2 pend b U)
     (HR : ∀ (mN : FinMap Bell (Straight TM)) (ml : Drv.Tbl NeedOrd) (V : Drv.Cache),
-      B1Ctx (TX s q) (OX s q) (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) V b →
+      DemInPlanCtx (TX s q) (OX s q) (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) V b →
       CacheLe [] (cacheOf (wsccs s q.2).cache) V →
-      HT2U (TX s q) (OX s q) b (FinMap.setNoun q.1) (lsX s pend) (mapN mN) b.toNoun ml V) :
+      RunGateMonoText (TX s q) (OX s q) b (FinMap.setNoun q.1) (lsX s pend) (mapN mN) b.toNoun ml V) :
     minkR libP (A 0) [] (C cuTrapBat
       (C (C b.toNoun (C (FinMap.setNoun q.1) (C (lsX s pend) (C (A 0) (cacheNoun (wsccs s q.2).cache)))))
         (C (cuFolOf cuTrapBat)
@@ -153,7 +148,7 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
   obtain ⟨Cp, lgp, r, nm, hr0, hnm, hdone, hC, hcovK, hle0, htbl, Wc, hcm⟩ :=
     unaryCtx hcl hrk (rkOf_le s.long.code b) hwS hd hm'
   have P := HP r.2.1 hC hle0
-  have hBody := fun (x : Bell) (hcx : CReach s.long.code b x) => bodyOne_parts hN hS' hscc hkey hbc P hR hcx
+  have hBody := fun (x : Bell) (hcx : CReach s.long.code b x) => bodyOne_parts hN hS' hscc hkey hbc P hcx
   -- 2. `+compile-scc-in` at the class of the root
   have hP0 : PWd (OX s q) (cacheOf (wsccs s q.2).cache) r.2.1 (cacheOf (wsccs s q.2).cache) :=
     ⟨hle0, hwS, fun _ h => h, hd⟩
@@ -165,7 +160,7 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
   subst esc
   have hD1' : Dem (TX s q) (OX s q) (cacheOf (wsccs s q.2).cache) (OX s q b) D1 := hD1
   have hRd1' : Reads (cacheOf c1.1) D1 := hRd1
-  obtain ⟨b1, b4, -, -, -⟩ := dem_b1 hC hD1' b rfl (AskReach.refl b) hle0 hwS (fun _ h => h)
+  obtain ⟨b1, b4, -, -, -⟩ := dem_in_plan hC hD1' b rfl (AskReach.refl b) hle0 hwS (fun _ h => h)
     (fun a ha => Or.inl (hd a ha))
   obtain ⟨k1, k2, k3⟩ := dem_keep hcl.partS hD1' b rfl hwS
   have start1 : ∀ a, (Drv.get (cacheOf (wsccs s q.2).cache).nary a).isSome = true →
@@ -227,10 +222,10 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
       (runLawsM_U _ _ _ _ _) nm hnm
       (fun k g1 cc nd hk hdrop hPc hnd =>
         leafU (lib := libP) (rk := rkOf s.long.code) (sc := q.1) (j := s.jets) (pend := pend)
-          (codeN := codeNoun s.jets.flags s.long.code) (callsN := callsNoun s.long)
+          (codeN := codeNoun s.long.code) (callsN := callsNoun s.long)
           (fin := Gen.CompileScc.store.env Gen.CompileScc.«s6/compile-scc-in/$».row.f)
           (fun _ => rfl) ef hcl hrk hC.inv hcovU
-          (fun k hk c hJc hPc => closeAt hN hS' hscc hkey hBody (hreachU k hk) (b1Ctx_ask hC (hcovU k hk)) c hJc
+          (fun k hk c hJc hPc => closeAt hN hS' hscc hkey hBody (hreachU k hk) (demInPlanCtx_ask hC (hcovU k hk)) c hJc
             (hPc.pb k))
           (leafHitX (StepQ.refl _ _ _) (ccLink_drv libP))
           (leafMissX (ccLink_drv libP) (soLink_drv libP) compileSccContext_dso_fits compileSccContext_layer2)
@@ -291,18 +286,18 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
     have h : (Treap.get s.long.code b).map (·.nomm) = some nm := hnm
     rw [he] at h
     exact Option.some.inj h
-  have hgot := nock_of_minkR (inl_gotCode_link libP s.jets.flags s.long.code b e he (A 0) [])
+  have hgot := nock_of_minkR (inl_gotCode_link libP s.long.code b e he (A 0) [])
   rw [enm] at hgot
   have hd1 : s1.g.drop = false := runModel_true_drop_gen0 _ _ nm nex s1 hrs
   have hk := kerf_run s1 (cacheNoun c2) (FinMap.setNoun q.1) (lsX s pend) (A 0) (mapN m) b.toNoun nex hd1 _ hkerf
   have hd2 : s2.g.drop = false :=
     ((Formalization.SkaModel.DK.ok_kerfS nex trivial).keep s1 _ s2 hkerf).trans hd1
-  have ht := nock_of_minkR (ht5_drv (FinMap.setNoun q.1)
-    (C (codeNoun s.jets.flags s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))) b m s2.g
+  have ht := nock_of_minkR (toStraightText_drv (FinMap.setNoun q.1)
+    (C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))) b m s2.g
     (softFrame s2.soft s2.sofp (cacheNoun c2) (A 0)) (Need.this sub) o hd2 sm hts (A 0) [])
   have hr := nock_of_minkR (hnk2 (A 0) [])
   have hsN := nock_of_minkR (hnk1 (A 0) [])
-  have fin := cuTrap_compileSccContext b.toNoun (FinMap.setNoun q.1) (codeNoun s.jets.flags s.long.code)
+  have fin := cuTrap_compileSccContext b.toNoun (FinMap.setNoun q.1) (codeNoun s.long.code)
     (C (jetsNoun s.jets pend) (callsNoun s.long)) (cacheNoun (wsccs s q.2).cache) hsN hgot hr hk ht
   subst em
   subst ec
@@ -323,10 +318,10 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
 
 /-- **The trap of `+compile-unary` from the callee links of the n-ary compile and the gate of `+run` at `mono` `&`.** -/
 theorem compileUnaryTrapLink_of_run_links (HP : CompileSccPartsLinkAtMember) (HR : RunLinkInCompileUnary) : CompileUnaryTrapLink := by
-  intro s hW hN hR hF b q hq pend _ w hw
+  intro s hW hN b q hq pend _ w hw
   obtain ⟨hS', hscc, hkey, hbc⟩ := mono_sides hN hq hw
-  exact monoTrap_at hW hN hR hq pend hw
-    (fun U hU hle => HP s hW hN hR hF b q hq pend b hscc hkey hbc U hU hle)
-    (fun mN ml V hV hle => HR s hW hN hR hF b q hq pend w hw mN ml V hV hle)
+  exact monoTrap_at hW hN hq pend hw
+    (fun U hU hle => HP s hW hN b q hq pend b hscc hkey hbc U hU hle)
+    (fun mN ml V hV hle => HR s hW hN b q hq pend w hw mN ml V hV hle)
 
 end Formalization.Link

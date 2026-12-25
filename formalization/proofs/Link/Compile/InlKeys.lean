@@ -305,7 +305,7 @@ theorem demandScc_new_inl {T : Drv.Tab} {S : Bell → List Bell × List Bell} {r
     have := compileAllD_fst T n (plan T S N b) c0 []
     rw [hq] at this
     exact this.symm
-  obtain ⟨hC, -⟩ := b1Ctx_plan hS hr hN hw hd hU
+  obtain ⟨hC, -⟩ := demInPlanCtx_plan hS hr hN hw hd hU
   have hx' : (Drv.get (U.nary.filter fun p => (Drv.get c0.nary p.1).isSome ||
       decide (p.1 ∈ wanted E (S b).1)) x).isSome = true := hx
   rw [get_filter_key (fun y => (Drv.get c0.nary y).isSome || decide (y ∈ wanted E (S b).1)) U.nary x] at hx'

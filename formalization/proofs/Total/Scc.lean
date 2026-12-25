@@ -166,7 +166,7 @@ theorem inlinedM_retC {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : 
 
 /-- The clauses `InlOK` of the table read off the scan, from `SccIs`, `InvB` and (CALLS-COVER). -/
 theorem inlOK_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
-    {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Noun) :
+    {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Ring) :
     InlOK (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) where
   cls := fun b k hk => sccIs_cls hs b k hk
   self := by
@@ -180,7 +180,7 @@ theorem inlOK_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCove
 
 /-- The clause `downU` of (T-RANK) on the table read off the scan. -/
 theorem downU_scan {L : LongB M} (hcov : CallsCover L.code) {scc : Bell → List Bell} (hs : SccIs L.code scc)
-    (fl : Bell → Option Bool) (cole : Bell → Option Noun) :
+    (fl : Bell → Option Bool) (cole : Bell → Option Ring) :
     ∀ b k, k ∈ asksU (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) b → rkOf L.code k < rkOf L.code b := by
   intro b k hk
   unfold asksU at hk
@@ -198,7 +198,7 @@ theorem downU_scan {L : LongB M} (hcov : CallsCover L.code) {scc : Bell → List
 /-- **(T-RANK) is a theorem**: `AskRank` at the rank `rkOf`, on the table read off the scan with the model of
 `+inlined`, from `InvB`, (CALLS-COVER) and `SccIs`. -/
 theorem askRank_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
-    {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Noun) :
+    {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Ring) :
     AskRank (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
       (sccOrd (scanTab L fl cole) scc) (rkOf L.code) where
   self := fun b => sccIs_self hs b

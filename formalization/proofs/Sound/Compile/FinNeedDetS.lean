@@ -1,5 +1,5 @@
 import proofs.Sound.Compile.FinFallRead
-import proofs.Sound.Converse.BwdNeedDetS
+import proofs.Sound.Backward.BwdNeedDetS
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # (NEED-DET-M) gives `NeedDetS`
 
 `NeedDetM lib need b` (`FinFallRead.lean`) is (NEED-DET) said of `+mink` on the formula of the bell, within the
-fuel of the run.  `NeedDetS code need gul` (`proofs/Sound/Converse/BwdNeedDetS.lean`) is what the backward
+fuel of the run.  `NeedDetS code need gul` (`proofs/Sound/Backward/BwdNeedDetS.lean`) is what the backward
 direction takes: the same of the reference on the nomm of the code table, the fuel not kept.  The second
 follows from the first at every bell: a nomm with `Annot` returns what `+mink` returns on its formula
 (`nomm_agree`, which keeps no fuel: so the fuel of `NeedDetS` is existential), on `x` and on the rebuilt `y`

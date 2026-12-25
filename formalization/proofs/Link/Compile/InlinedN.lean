@@ -68,7 +68,7 @@ at every depth.  The two generated links are of the gate with `inlinedStep` and 
 with `rec` abstract.
 
 The Nock's side (the link of `s6/inlined/$` and of its trap `^1`) is in `InlinedX.lean`, and the use
-in `BodyLink` is `t1_drv` (`BodyPill.lean`).
+in `BodyLink` is `inlinedText_drv` (`BodyPill.lean`).
 -/
 
 set_option linter.unusedSectionVars false

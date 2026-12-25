@@ -331,13 +331,13 @@ theorem law_hintDrop (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     obtain ⟨nf, s5, h5, hr⟩ := bind_some hr
     obtain ⟨nt, s6, h6, h7⟩ := bind_some hr
     exact drop_coreF (gul := gul) env code PreOK.envIf hE _ _ tag hh q body hd hp.next hq.flat hflat hps hok hG hst hrq h5 h6
-      ((twin_copyLS (D := fun _ => False) nt nf.laz).toLift h7)
+      ((copyLS_noSofp (D := fun _ => False) nt nf.laz).toLift h7)
   · unfold hintDropS at hr
     obtain ⟨nq, s1, hrq, hr⟩ := bind_some hr
     obtain ⟨nf, s5, h5, hr⟩ := bind_some hr
     obtain ⟨nt, s6, h6, h7⟩ := bind_some hr
     exact drop_coreN (gul := gul) env code PreOK.envIf hE _ _ tag hh q body hd hp.next hq.next hps hok hG hg hS hrq h5 h6
-      ((twin_copyLS (D := fun _ => False) nt nf.laz).toLift h7)
+      ((copyLS_noSofp (D := fun _ => False) nt nf.laz).toLift h7)
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem law_hintDrop_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun)

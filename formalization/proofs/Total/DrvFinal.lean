@@ -676,7 +676,7 @@ still names a callee that `+inlined` took out of the code by arguments, the list
 compile does not return there (the Hoon compiles such a callee on demand, 4681 to 4685; (ORDER) and (INLINE) of
 `proofs/Sound/Compile/FinEnvDef.lean`).  So this theorem says
 nothing at a `func` with an inlined callee: that needs the compile on demand (`DemU` and `demandRun` of
-`DemBridgeU.lean`). -/
+`DemBySubject.lean`). -/
 theorem compileUnary_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
     {c : Drv.Cache} (ho : OrderOK T scc order c.nary) (htl : SoftRet T scc) (hsame : ∀ b, b ∈ scc → b ∈ order)
     (hn : NaryOK c.nary) (hts : TabS T) (hco : Drv.CacheOK c) (log : List Drv.Ev) {func : Bell} {nm : Nomm}

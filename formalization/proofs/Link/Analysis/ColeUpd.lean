@@ -8,8 +8,12 @@ import proofs.Link.Restated.Jets
 # `+ska-cole-update` (Hoon 1409) and `+ska-cole-restore` (Hoon 1448) on typed registrations
 
 The arms fold `+cole-match` and `+cole-put` over a set of bells.  The model `Total.coleUpdate` folds the same over a
-LIST of bells with their capes, on registrations that are nouns, and keeps `call.cole` only.  Here the fold is stated on
-what the Nock is given: typed maps `seek`, `core`, `arms`, sets `bells`, `hot`, and the pair `[call back]` (`ColeM`).
+LIST of bells with their capes, on registrations that are nouns, and keeps `call.cole` only, a map of bells to
+`Ring`.  Here the fold is stated on what the Nock is given: typed maps `seek`, `core`, `arms`, sets `bells`, `hot`,
+and the pair `[call back]` (`ColeM`) with the rings as nouns.  `coleStepR_call`, `coleFold_call` and
+`coleRestoreR_call` say that `call` of the product is the map of the nouns of the model's rings (`mapV Ring.toNoun`),
+where the keys of `core` are nouns of paths (`Total.PathKeys`); `pathKeys_core`: they are, at the noun of typed
+registrations.
 
 * **`coleStepR`**: the gate `|=([b=bell c=_cole] ..)`: `none` where the bell has no entry in `seek` (`+got:by`
   crashes, `%ska-seek`) or `+cole-match` crashes;  **`coleUpdR`**: the fold over `~(rep in bells)`;
@@ -88,6 +92,14 @@ theorem keySetT_rap (m : FinMap κ ν) : (FinMap.rap (keySetT m)).map Prod.fst =
         | some k' => cases h : m.1 k' <;> simp [h]
     cases h2 : m.entry x <;> cases h3 : (keySetT m).entry x <;> simp_all [List.filterMap_cons]
 
+/-- `+put:by` under a map over the values. -/
+theorem mapV_put {ν' : Type} (g : ν → ν') (m : FinMap κ ν) (k : κ) (v : ν) :
+    mapV g (Treap.put m k v) = Treap.put (mapV g m) k (g v) := by
+  apply Subtype.ext
+  funext x
+  show (if x = k then some v else m.1 x).map g = if x = k then some (g v) else (m.1 x).map g
+  split <;> rfl
+
 theorem keySetT_has (m : FinMap κ ν) (k : κ) : Treap.has (keySetT m) k = (Treap.get m k).isSome := by
   show ((m.1 k).map fun _ => ()).isSome = (m.1 k).isSome
   cases m.1 k <;> rfl
@@ -125,6 +137,12 @@ theorem gotBy_bell (lib : Lib) {ν : Type} (f : ν → Noun) (m : FinMap Bell ν
 
 /-! ## The product and the model -/
 
+/-- **The keys of the noun of `core` are nouns of paths**: the registrations are typed, a key of `core` is a `Pax`. -/
+theorem pathKeys_core (r : Regs) : PathKeys (XN.core r) :=
+  pathKeys_of_lists fun p _ hg => by
+    obtain ⟨x, rfl⟩ := XN_core_keys r hg
+    exact ⟨x.toList, rfl⟩
+
 /-- `+ska-cole-restore`: the fold from the empty maps over the bells of the code table. -/
 noncomputable def coleRestoreR {ν : Type} (seek : FinMap Bell Cape) (core : FinMap Noun (FinMap Sock Unit))
     (arms : FinMap Noun (FinMap Noun Unit)) (hot : FinMap Noun Unit) (code : FinMap Bell ν) : Option (ColeM Bell Noun) :=
@@ -137,33 +155,49 @@ theorem coleMN_empty : coleMN ⟨Treap.empty, Treap.empty⟩ = C (A 0) (A 0) := 
 
 theorem coleStepR_call {seek : FinMap Bell Cape} {b : Bell} {sek : Cape} (h : Treap.get seek b = some sek)
     (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit)) (hot : FinMap Noun Unit)
-    (c : ColeM Bell Noun) :
+    (hpaths : PathKeys (Treap.toNoun Treap.setNoun core)) (c : ColeM Bell Noun) (cm : FinMap Bell Ring)
+    (hc : c.call = mapV Ring.toNoun cm) :
     (coleStepR seek core arms hot b c).map ColeM.call =
-      coleStep (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
-        (fun p a => Treap.has hot (C p (A a))) c.call (b, sek) := by
+      (coleStep (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
+        (fun p a => Treap.has hot (C p (A a))) cm (b, sek)).map (mapV Ring.toNoun) := by
   unfold coleStepR coleStep
   rw [h]
-  simp only [Option.bind_some, coleMatchR_eq, Option.map_map]
+  simp only [Option.bind_some, coleMatchR_eq b sek core arms hot hpaths, Option.map_map]
   congr 1
   funext r
-  cases r <;> rfl
+  cases r with
+  | none => exact hc
+  | some rg =>
+    show (colePutM b rg.toNoun c).call = mapV Ring.toNoun (Treap.put cm b rg)
+    rw [mapV_put, ← hc]
+    rfl
 
 /-- **`call` of the product is the model's `coleUpdate`** over any list of bells that have a cape. -/
 theorem coleFold_call {seek : FinMap Bell Cape} (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit))
-    (hot : FinMap Noun Unit) : ∀ (L : List (Bell × Cape)) (c : ColeM Bell Noun), (∀ p ∈ L, Treap.get seek p.1 = some p.2) →
+    (hot : FinMap Noun Unit) (hpaths : PathKeys (Treap.toNoun Treap.setNoun core)) :
+    ∀ (L : List (Bell × Cape)) (c : ColeM Bell Noun) (cm : FinMap Bell Ring), c.call = mapV Ring.toNoun cm →
+    (∀ p ∈ L, Treap.get seek p.1 = some p.2) →
     ((L.map Prod.fst).foldlM (fun s b => coleStepR seek core arms hot b s) c).map ColeM.call =
-      coleUpdate (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
-        (fun p a => Treap.has hot (C p (A a))) L c.call
-  | [], c, _ => rfl
-  | p :: L, c, h => by
-    have h1 := coleStepR_call (h p (by simp)) core arms hot c
+      (coleUpdate (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
+        (fun p a => Treap.has hot (C p (A a))) L cm).map (mapV Ring.toNoun)
+  | [], c, cm, hc, _ => congrArg some hc
+  | (b, sek) :: L, c, cm, hc, h => by
+    have h1 := coleStepR_call (h (b, sek) (by simp)) core arms hot hpaths c cm hc
     simp only [List.map_cons, List.foldlM_cons, coleUpdate, bind]
-    rw [← h1]
-    cases coleStepR seek core arms hot p.1 c with
-    | none => rfl
+    generalize coleStep _ _ _ cm (b, sek) = o at h1 ⊢
+    cases hs : coleStepR seek core arms hot b c with
+    | none =>
+      rw [hs] at h1
+      cases o with
+      | none => rfl
+      | some _ => cases h1
     | some c' =>
-      simp only [Option.bind_some, Option.map_some]
-      exact coleFold_call core arms hot L c' fun q hq => h q (by simp [hq])
+      rw [hs] at h1
+      cases o with
+      | none => cases h1
+      | some cm' =>
+        simp only [Option.bind_some]
+        exact coleFold_call core arms hot hpaths L c' cm' (Option.some.inj h1) fun q hq => h q (by simp [hq])
 
 theorem coleUpdR_list (seek : FinMap Bell Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit))
     (hot : FinMap Noun Unit) (bells : FinMap Bell Unit) (c : ColeM Bell Noun) :
@@ -174,10 +208,11 @@ theorem coleUpdR_list (seek : FinMap Bell Cape) (core : FinMap Noun (FinMap Sock
 
 /-- **`+ska-cole-restore` is the model's `coleRestore`** (its `call`), the capes `seek` of the table's own entries. -/
 theorem coleRestoreR_call (code : FinMap Bell (VarEntry FinMap)) (core : FinMap Noun (FinMap Sock Unit))
-    (arms : FinMap Noun (FinMap Noun Unit)) (hot : FinMap Noun Unit) :
+    (arms : FinMap Noun (FinMap Noun Unit)) (hot : FinMap Noun Unit)
+    (hpaths : PathKeys (Treap.toNoun Treap.setNoun core)) :
     (coleRestoreR (mapV (fun e => e.seek) code) core arms hot code).map ColeM.call =
-      coleRestore (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
-        (fun p a => Treap.has hot (C p (A a))) code := by
+      (coleRestore (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
+        (fun p a => Treap.has hot (C p (A a))) code).map (mapV Ring.toNoun) := by
   unfold coleRestoreR coleRestore
   rw [coleUpdR_list]
   have e : (Treap.rap (keySetT code)).map Prod.fst = (allSeeks code).map Prod.fst := by
@@ -187,7 +222,7 @@ theorem coleRestoreR_call (code : FinMap Bell (VarEntry FinMap)) (core : FinMap 
     rw [List.map_map]
     rfl
   rw [e]
-  refine coleFold_call core arms hot (allSeeks code) _ fun p hp => ?_
+  refine coleFold_call core arms hot hpaths (allSeeks code) _ Treap.empty (Subtype.ext rfl) fun p hp => ?_
   unfold allSeeks at hp
   obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
   have hg := (Treap.mem_rap code q.1 q.2).mp hq

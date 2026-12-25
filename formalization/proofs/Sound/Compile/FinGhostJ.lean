@@ -1,4 +1,4 @@
-import proofs.Sound.Converse.BwdGhostJ
+import proofs.Sound.Backward.BwdGhostJ
 import proofs.Total.GhostKeepsI
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -7,8 +7,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # The step of the joint ghost table at the instance: the `.fast` clause and the needs of the code
 
 The joint ghost table is one table for EVERY library and EVERY scry gate (`GhostTabJ`,
-`proofs/Sound/Converse/BwdGhostJ.lean`).  Its step over a `%dire` or a `%full` poke, and the step over every poke, are
-`ghost_pokeL` and `ghostKeepsLT` (`proofs/Sound/Converse/BwdGhostL.lean`).  This file has the facts they take of a
+`proofs/Sound/Backward/BwdGhostJ.lean`).  Its step over a `%dire` or a `%full` poke, and the step over every poke, are
+`ghost_pokeL` and `ghostKeepsLT` (`proofs/Sound/Backward/BwdGhostL.lean`).  This file has the facts they take of a
 `%fast` poke.
 
 The `.fast` clause comes from the gate-free dichotomy (`Total.fast_needOf`, `Total.fast_shape`) and the

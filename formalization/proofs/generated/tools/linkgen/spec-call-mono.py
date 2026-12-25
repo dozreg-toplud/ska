@@ -43,8 +43,8 @@ SK = 'Formalization.SkaModel.Total'
 FL = 'Formalization.Link'
 def RUN(e, x, snd='snd'): return '(%s.runSM (env %s) %s %s)' % (SK, e, snd, x)
 BINDERS = """               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLawsM Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
-                        '(cod : CodeTab)', '(callm : FinMap Bell Noun)',
-                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+                        '(cod : CodeTab)', '(callm : FinMap Bell Ring)',
+                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))',
                         '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
                         '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
                         '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
@@ -77,8 +77,8 @@ USE = ['s6/comp/$/need-ord-alloc-regs/$', 's6/comp/$/flatten-need/$',
        's6/comp/$/emit/$', 's6/comp/$/mono-try-call/$', 's6/comp/$/soft-bond/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$', 's6/comp/$/copy/$']
 PRE = ['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh']
 # (`some`: the ring is present, the gate of `biff` runs: no alternative may leave its goal half done)
-def BIFF(rin, some=False): return ("((simp only [{row:s15/biff/$}]); link_rw (biff_link lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd)) "
-                       "(" + rin + " : Option Noun)) (first | rfl | assumption | " + ("" if some else "(intro x hx; cases hx) | ") + "(intro x hx gul tr; exact getByN_link lib _ _ _ gul tr)))")
+def BIFF(rin, some=False): return ("((simp only [{row:s15/biff/$}]); link_rw (biff_link lib Ring.toNoun NeedOrd.toNoun (fun r => Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd) r.toNoun) "
+                       "(" + rin + " : Option Ring)) (first | rfl | assumption | " + ("" if some else "(intro x hx; cases hx) | ") + "(intro x hx gul tr; exact getByN_link lib _ _ _ gul tr)))")
 CSALT = '(link_rw («s6/comp/$/callee-sure».link lib (c := _)) (first | assumption | prove_fits_door_soft! | prove_fits! | rfl | (simp [nock_exec, *]; done)))'
 GALT = '(link_rw (gotCode_link lib) (first | assumption | (simp [nock_exec, *]; done)))'
 ALLOC = '(have hw := Formalization.Link.alloc_this (by assumption); subst hw)'      # cell key: `sub-v` is one register
@@ -118,10 +118,9 @@ def leaf(g, k, r):
     assume = ['(hg : goal = %s)' % goal]; rb = ''; fin = ''; ring = ''; rs = ''; gx = ''; xr = []
     if k == 'n':
         if r:
-            rb = '(u : Noun) '; assume += ['(hrn : Ana.Treap.get callm b = some u)', '(hru : (ringOfNoun u).toNoun = u)']
+            rb = '(u : Ring) '; assume += ['(hrn : Ana.Treap.get callm b = some u)']
             ring = "have hr0 : (env e0).ring b = some u := (by rw [hring]; exact hrn); "; rs = 'hr0, '
-            fin = "; generalize hgr : ringOfNoun u = rg at hru he; subst hru"; gx = 'hgr, '
-            ualt = ['(simp only [hrn, unitNoun_link_some])', BIFF('(some rg.toNoun)', True)]
+            ualt = ['(simp only [hrn, unitNoun_link_some])', BIFF('(some u)', True)]
             xr = ['Ana.Treap.get_empty']     # else the loop splits the `get` of the empty `jets-hot` and walks the absurd case
         else:
             assume += ['(hrn : Ana.Treap.get callm b = Option.none)']
@@ -179,7 +178,6 @@ def jcall(tg, own, hk):
 def jleaf(g, k, r, ind):
     goal = JG[g][0]; key = KEYS[k][0]; N = g == 'N'; h0, ht, hb = NDS[N]
     own = [('goal', goal), ('hg', 'rfl')] + ([('hd', 'hd')] if N else []) + ([('hrn', 'hrn')] if k == 'n' else [])
-    if k == 'n' and r and not N: own.append(('hru', '(hcr b u hrn)'))      # (the leaves of `%next` take `hcr` whole)
     if k == 'c':
         rw = "rw [%s.runSM_n2d, %s.callDMS_this (env e0) _ _ p q b k1 k2 %s region %s] at he" % (SK, FL, goal, h0)
         step = "%s.Grow.stepSMn2c %s %s hG" % (FL, ht, hb)
@@ -204,12 +202,9 @@ def join(nxt):
         L += jkeys('N', '    ')
     else:
         L += ['· sorry']
-    bj = BINDERS.replace("'(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',",
-                         "'(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',\n                        "
-                         "'(hcr : ∀ (bc : Bell) (u : Noun), Ana.Treap.get callm bc = some u → (ringOfNoun u).toNoun = u)',")
-    assert bj != BINDERS
+    bj = BINDERS
     return ("# THE CASE `%2` AT A BELL, mono `&`: the drop (`@mono-call-pure`) and the leaves of the direct call, by cases; no\n"
-      "# premise but the binders of the trap at `&` is left (`hcn` at `BS`, `hbs`: the trap pays it by `hin`; `hcr`)\n"
+      "# premise but the binders of the trap at `&` is left (`hcn` at `BS`, `hbs`: the trap pays it by `hin`)\n"
       "'" + T + "@mono-call': dict(like='" + T + "@mono', row='" + T + "', at=dict(nomm='(Nomm.n2 p q (some (b, key, sk)))'),\n"
       "    binders='(p : Nomm) (q : Nomm) (b : Bell) (key : Option Noun) (sk : Sock) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), use=[],\n"
       "    cache=dict(\n" + bj + "\n               kont=['hcn']),\n"

@@ -52,12 +52,12 @@ theorem Keeps.of_g {α : Type} [Ok α] {f : CMS Map α}
   | some k => cases k <;> rfl
 
 /-- `call-op` with a ring, no memo key and no pessimistic register: `%cal` or `%caf`. -/
-@[ns_simp] theorem opOK_callOpR (b : Bell) (rin : Option Noun) (subV : List Nat) (pro : Nat) :
+@[ns_simp] theorem opOK_callOpR (b : Bell) (rin : Option Ring) (subV : List Nat) (pro : Nat) :
     opOK (callOpR b rin Option.none Option.none subV pro) = true := by
   cases rin <;> rfl
 
 /-- `jump-op` with no pessimistic register: `%jmp` or `%jmf`. -/
-@[ns_simp] theorem finOK_jumpOpR (b : Bell) (rin : Option Noun) (subV : List Nat) :
+@[ns_simp] theorem finOK_jumpOpR (b : Bell) (rin : Option Ring) (subV : List Nat) :
     finOK (jumpOpR b rin Option.none subV) = true := by
   cases rin <;> rfl
 

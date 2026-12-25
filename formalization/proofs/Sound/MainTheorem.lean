@@ -36,12 +36,12 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 /-- **`Sound` of the instance at `InvGL` and `StaticX`, without the code premises**: `soundOpt` at
 `naryCodeFwdL`, `monoCodeFwdL`. -/
 theorem soundOptC (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
-    {fold frozen : Bool} (hrf : env.registerFast = registerFastN)
+    {fold frozen : Bool}
     (hW : WalkPre) (hWN : WalkPreN) :
     Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
       (fun st => InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧
         StaticX st) :=
-  soundOpt A0 hrf hW hWN
+  soundOpt A0 hW hWN
     (naryCodeFwdL A0 (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre))
     (monoCodeFwdL A0 (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre))
 

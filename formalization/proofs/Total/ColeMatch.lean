@@ -1,4 +1,4 @@
-import proofs.Sound.Analysis.PokeLeavesF
+import proofs.Sound.Analysis.PokeLeavesAnalysis
 import proofs.Sound.Analysis.RunNest
 import proofs.Link.Hoon.Maps
 import proofs.Link.Hoon.Axis
@@ -21,8 +21,9 @@ Every definition is computable, and written arm by arm; a crash is `none`.
 * `cmFolD`: `fol-loop` (Hoon 1396 to 1403) on the data of a sock known whole.
 * `cmTemplate`: the body of `template-loop` for one template (Hoon 1378 to 1395).  ITS ONE CRASH is `+huge:so`.
 * `cmTemplates`: `template-loop`, the set of templates in the order node, left, right.
-* `cmPaths`: `path-loop`, the map of the cores in the order node, left, right.
-* `coleMatch`: `+cole-match`.  `some none` is `~`, `some (some [path axis])` a ring.
+* `pathOfNoun`: the path that a key of `core` is.  `cmPaths`: `path-loop`, the map of the cores in the order node,
+  left, right.
+* `coleMatch`: `+cole-match`.  `some none` is `~`, `some (some ⟨path, axis⟩)` a ring.
 * `coleUpdate`: `+ska-cole-update` on the new bells with their `seek`, in the order of `~(rep in new-bells)`;
   `+cole-put` writes `call.cole` (`back.cole` is not in the state of the instance: a `%full` poke does not read it).
 
@@ -34,8 +35,8 @@ the bells it is given have tidy socks and every template of `core` is the noun o
 
 * `CodeTidy`: every bell of the code table has a tidy sock.  `skaPokeB_codeTidy`: the scan keeps it (a new bell is
   `[bake fol]`, and a bake is the code requirement of a bell with a datum, or a `+norm-sock`).
-* `RegsOK RG X`: what the readers `X` of the registrations need of the invariant `RG` of the registrations: emptying
-  `new` keeps `RG`, and under `RG` every template of `core` is the noun of a tidy sock.  It is a statement about
+* `RegsOK X`: what is asked of the readers `X` of the registrations: every template of `core` is the noun of a tidy
+  sock.  It is a statement about
   `+register-fast` (`+register-template` normalizes the template it stores), proved by `regsOK_N`
   (`RegFastRet.lean`).
 -/
@@ -116,12 +117,33 @@ def cmTemplates (b : Bell) (seek : Cape) (hot : Noun → Nat → Bool) (path : N
             | none => cmTemplates b seek hot path r
   | _ => some none
 
+/-- The path that a key of `core` is: the atoms of a list noun.  `core` is a `(jug path sock)`, so a key is the noun
+of a list of atoms, and this reads it back (on any other noun: a head that is a cell reads `0`). -/
+def pathOfNoun : Noun → List Nat
+  | Noun.cell (Noun.atom a) t => a :: pathOfNoun t
+  | Noun.cell (Noun.cell _ _) t => 0 :: pathOfNoun t
+  | Noun.atom _ => []
+
+/-- **Every key of the map noun is the noun of a path.**  The link of `+cole-match` needs it of `core`: the Nock gives
+the key as it is in the jug, the model the path that it reads off it. -/
+def PathKeys (a : Noun) : Prop := ∀ p q, Get a p q → listNoun A (pathOfNoun p) = p
+
+theorem pathOfNoun_listNoun : ∀ l : List Nat, pathOfNoun (listNoun A l) = l
+  | [] => rfl
+  | a :: l => congrArg (a :: ·) (pathOfNoun_listNoun l)
+
+/-- Keys that are nouns of lists of atoms are nouns of paths. -/
+theorem pathKeys_of_lists {a : Noun} (h : ∀ p q, Get a p q → ∃ l : List Nat, p = listNoun A l) : PathKeys a := by
+  intro p q hg
+  obtain ⟨l, rfl⟩ := h p q hg
+  rw [pathOfNoun_listNoun]
+
 /-- **`path-loop`** (Hoon 1359 to 1368) on the noun of `core`. -/
-def cmPaths (b : Bell) (seek : Cape) (hot : Noun → Nat → Bool) (cands : Noun) : Noun → Option (Option Noun)
+def cmPaths (b : Bell) (seek : Cape) (hot : Noun → Nat → Bool) (cands : Noun) : Noun → Option (Option Ring)
   | Noun.cell (Noun.cell p q) (Noun.cell l r) =>
     (if setHasN p cands then cmTemplates b seek hot p q else some none).bind fun m =>
       match m with
-      | some a => some (some (C p (A a)))
+      | some a => some (some ⟨pathOfNoun p, a⟩)
       | none =>
         (cmPaths b seek hot cands l).bind fun x =>
           match x with
@@ -131,14 +153,14 @@ def cmPaths (b : Bell) (seek : Cape) (hot : Noun → Nat → Bool) (cands : Noun
 
 /-- **`+cole-match`** (Hoon 1347): the ring of the arm a bell is, by the registered cores.  Outer `none` is a
 crash, `some none` is `~`. -/
-def coleMatch (b : Bell) (seek : Cape) (core arms : Noun) (hot : Noun → Nat → Bool) : Option (Option Noun) :=
+def coleMatch (b : Bell) (seek : Cape) (core arms : Noun) (hot : Noun → Nat → Bool) : Option (Option Ring) :=
   match getF mugF b.fol arms with
   | some (Noun.cell _ cands) => if cands = A 0 then some none else cmPaths b seek hot cands core
   | _ => some none
 
 /-- One step of `+ska-cole-update` (Hoon 1414 to 1421): `+cole-match` of a new bell, and `+cole-put`. -/
-def coleStep (core arms : Noun) (hot : Noun → Nat → Bool) (c : M Bell Noun) (p : Bell × Cape) :
-    Option (M Bell Noun) :=
+def coleStep (core arms : Noun) (hot : Noun → Nat → Bool) (c : M Bell Ring) (p : Bell × Cape) :
+    Option (M Bell Ring) :=
   (coleMatch p.1 p.2 core arms hot).map fun r =>
     match r with
     | none => c
@@ -146,7 +168,7 @@ def coleStep (core arms : Noun) (hot : Noun → Nat → Bool) (c : M Bell Noun) 
 
 /-- **`+ska-cole-update`** (Hoon 1409) on the new bells with their `seek`. -/
 def coleUpdate (core arms : Noun) (hot : Noun → Nat → Bool) :
-    List (Bell × Cape) → M Bell Noun → Option (M Bell Noun)
+    List (Bell × Cape) → M Bell Ring → Option (M Bell Ring)
   | [], c => some c
   | p :: l, c => (coleStep core arms hot c p).bind fun c' => coleUpdate core arms hot l c'
 
@@ -162,10 +184,9 @@ def CoreOK : Noun → Prop
   | Noun.cell (Noun.cell _ q) (Noun.cell l r) => TemsOK q ∧ CoreOK l ∧ CoreOK r
   | _ => True
 
-/-- **What the readers of the registrations owe their invariant.** -/
-structure RegsOK (RG : R → Prop) (X : RegsX R) : Prop where
-  fresh : ∀ r, RG r → RG (X.fresh r)
-  core : ∀ r, RG r → CoreOK (X.core r)
+/-- **What is asked of the readers of the registrations.** -/
+structure RegsOK (X : RegsX R) : Prop where
+  core : ∀ r, CoreOK (X.core r)
 
 theorem cmTemplate_ret {b : Bell} (hb : Tidy b.less) (seek : Cape) (hot : Noun → Nat → Bool) (path : Noun)
     {tem : Sock} (ht : Tidy tem) : ∃ r, cmTemplate b seek hot path tem = some r := by
@@ -221,7 +242,7 @@ theorem coleMatch_ret {b : Bell} (hb : Tidy b.less) (seek : Cape) {core : Noun} 
 
 /-- **`+ska-cole-update` returns** on bells with tidy socks. -/
 theorem coleUpdate_ret {core : Noun} (hc : CoreOK core) (arms : Noun) (hot : Noun → Nat → Bool) :
-    ∀ (l : List (Bell × Cape)) (c : M Bell Noun), (∀ p ∈ l, Tidy p.1.less) →
+    ∀ (l : List (Bell × Cape)) (c : M Bell Ring), (∀ p ∈ l, Tidy p.1.less) →
       ∃ c', coleUpdate core arms hot l c = some c'
   | [], c, _ => ⟨c, rfl⟩
   | p :: l, c, h => by

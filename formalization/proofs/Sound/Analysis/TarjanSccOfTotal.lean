@@ -3,7 +3,7 @@ import proofs.Sound.Analysis.TarjanSound
 import proofs.Link.Hoon.TapIn
 
 /-!
-# The miss of `+scc-of` returns, and what it writes (track Q)
+# The miss of `+scc-of` returns, and what it writes
 
 On the noun model `scoMiss` (`TarjanSccOf.lean`), with `calls` and `sccs`
 maps whose values are sets (`IsMap mugF`, set values) and `b` not a key of

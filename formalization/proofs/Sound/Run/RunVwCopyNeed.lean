@@ -12,7 +12,7 @@ registers of the two needs at `o`, the side behind the registers of the merged n
 
 It is stated over `GenSf` with any soft calls and labels (they are kept), from `CopyOut` (`copyNeed_sem`,
 `RunCopyNeed.lean`), so that the model without soft labels and the model with them both read it.  The proof is
-`FrontE` (`RunVwGate2.lean`) and `VwG.ofFront2`, as in `VwG.copy`.
+`FrontE` (`RunVwGateEnts.lean`) and `VwG.ofFront2`, as in `VwG.copy`.
 -/
 
 set_option linter.unusedSectionVars false

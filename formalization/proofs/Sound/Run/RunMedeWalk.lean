@@ -282,7 +282,7 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
     (h : medeGateS k x su s = some ((), s')) (hx : HoonMap.get s.sofp x = none) (hxs : HoonMap.get s.soft x = none)
     (hw : WalkPre N s.g [⟨x, su, k, whole⟩]) :
     ∃ K, WkM N s s' [⟨x, su, k, whole⟩] K (fun _ => []) (fun _ => []) (fun _ => []) := by
-  obtain ⟨e1, e2, h0⟩ := twin_medeGate (D := fun y => y = x) k x su rfl s () s' h (fun o ho => by rw [ho]; exact hx)
+  obtain ⟨e1, e2, h0⟩ := medeGate_noSofp (D := fun y => y = x) k x su rfl s () s' h (fun o ho => by rw [ho]; exact hx)
   obtain ⟨⟨fe, K, hfe, w⟩, -⟩ := mede_gate N k x su s.g s'.g h0 trivial hw
   subst hfe
   have hcond : ∀ k0, HoonMap.get s'.g.cond k0 = HoonMap.get s.g.cond k0 := by
@@ -1683,7 +1683,7 @@ theorem FamHome.atMedeWalkS {N : Nat} (k : Noun) : ∀ (es : List (LazyEnt LS)) 
     have hg1 : FamHome s1 ∧ FamFr s s1 := by
       rcases hE e hme with ⟨hp, _⟩ | ⟨sp, c, hp, hc, hne, hhs, hnl⟩
       · have hp' : HoonMap.get s.sofp e.o = none := hp
-        obtain ⟨e1, e2, h0⟩ := twin_medeGate (D := fun y => y = e.o) k e.o e.sure rfl s () s1 h1
+        obtain ⟨e1, e2, h0⟩ := medeGate_noSofp (D := fun y => y = e.o) k e.o e.sure rfl s () s1 h1
           (fun o ho => by rw [ho]; exact hp')
         obtain ⟨b1, b2, b3⟩ := pre.blk e hme hp'
         have G := medeGate_leaf k e.o e.sure s s1.g h0 hok h

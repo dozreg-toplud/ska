@@ -8,7 +8,7 @@ import proofs.Sound.Compile.FinSoftStatic
 /-!
 # The domain of the pill's poke
 
-`hpm_of_links_coreR` (`PokeLinkAtRings.lean`) asks for a `PokeDom`: where the model's poke returns, that outside it the model
+`hpm_of_links_core` (`PokeLink.lean`) asks for a `PokeDom`: where the model's poke returns, that outside it the model
 does not, and that outside it the Nock does not on an ovum from outside (`%full`, `%fast`).  Here the domain of the
 pill (`DomP`) and its fields, kind by kind:
 

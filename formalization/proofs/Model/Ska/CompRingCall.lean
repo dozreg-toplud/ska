@@ -48,23 +48,11 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- The atoms of a list noun (a cell head that is not an atom reads `0`). -/
-def ringAtoms : Noun → List Nat
-  | Noun.cell (Noun.atom a) t => a :: ringAtoms t
-  | Noun.cell (Noun.cell _ _) t => 0 :: ringAtoms t
-  | Noun.atom _ => []
-
-/-- **The `Ring` of the noun `u.rin`**: `[path axe]`. -/
-def ringOfNoun : Noun → Ring
-  | Noun.cell p (Noun.atom a) => ⟨ringAtoms p, a⟩
-  | Noun.cell p (Noun.cell _ _) => ⟨ringAtoms p, 0⟩
-  | Noun.atom _ => ⟨[], 0⟩
-
 /-- **`call-op`** of `[pes pro]`: with a memo key `k`, `%cam b sub-v pro k` on an atom key,
 `%csm b -.sub-v pro k` on a cell key (whose `b-ned` is `this`: `sub-v` is one register; the Hoon
 crashes on `-.~`, which no call reaches), `%csm b pes pro k` with `pes`; with none, `%cal` /
 `%csl` without a ring, `%caf` / `%csf` with one. -/
-def callOpR (b : Bell) (rin key : Option Noun) (pes : Option Nat) (subV : List Nat) (pro : Nat) : Pole :=
+def callOpR (b : Bell) (rin : Option Ring) (key : Option Noun) (pes : Option Nat) (subV : List Nat) (pro : Nat) : Pole :=
   match key, pes with
   | some (Noun.atom a), Option.none => Pole.cam b subV pro (Noun.atom a)
   | some (Noun.cell h t), Option.none => Pole.csm b (subV.headD 0) pro (Noun.cell h t)
@@ -73,16 +61,16 @@ def callOpR (b : Bell) (rin key : Option Noun) (pes : Option Nat) (subV : List N
     match rin, pes with
     | Option.none, Option.none => Pole.cal b subV pro
     | Option.none, some s => Pole.csl b s pro
-    | some u, Option.none => Pole.caf b subV pro (ringOfNoun u)
-    | some u, some s => Pole.csf b s pro (ringOfNoun u)
+    | some u, Option.none => Pole.caf b subV pro u
+    | some u, some s => Pole.csf b s pro u
 
 /-- **`jump-op`** of `pes`: `%jmp` / `%jsp` without a ring, `%jmf` / `%jsf` with one. -/
-def jumpOpR (b : Bell) (rin : Option Noun) (pes : Option Nat) (subV : List Nat) : Termin :=
+def jumpOpR (b : Bell) (rin : Option Ring) (pes : Option Nat) (subV : List Nat) : Termin :=
   match rin, pes with
   | Option.none, Option.none => Termin.jmp b subV
   | Option.none, some s => Termin.jsp b s
-  | some u, Option.none => Termin.jmf b subV (ringOfNoun u)
-  | some u, some s => Termin.jsf b s (ringOfNoun u)
+  | some u, Option.none => Termin.jmf b subV u
+  | some u, some s => Termin.jsf b s u
 
 /-- **The case `%2` of `run` for `mono` `|`, rings and memo keys included**: `callL` whose direct
 call (`b-ned` by `memoNeed`, `sof` false or a key) emits `jumpOpR b (env.ring b) ~ sub-v` under
@@ -134,7 +122,7 @@ def callLR (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) 
 
 /-- **The call blocks with `mono` `&`, rings and memo keys included**: the calls are
 `jumpOpR` / `callOpR` of `rin` and `key`, the tail blocks under `%done` with no key only. -/
-def monoBlocksR (b : Bell) (rin key : Option Noun) (subNed : Need) (goal : CGoalL S) : CM Map (Nat × Nat) :=
+def monoBlocksR (b : Bell) (rin : Option Ring) (key : Option Noun) (subNed : Need) (goal : CGoalL S) : CM Map (Nat × Nat) :=
   let subV := flattenNeed subNed
   match key, goal with
   | Option.none, CGoalL.done => do

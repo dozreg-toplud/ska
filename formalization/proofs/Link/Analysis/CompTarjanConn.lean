@@ -1,7 +1,7 @@
 import proofs.Link.Analysis.CompTarjanKid
 
 /-!
-# `+tarjan`: the trap `connect` against the model's `connect` (track Q)
+# `+tarjan`: the trap `connect` against the model's `connect`
 
 * `TjFinIs`, `TjStIs`: the noun of `fin` (a list of sets) and of the whole
   state `gen` against `St Noun`;

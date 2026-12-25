@@ -265,7 +265,7 @@ theorem softCons_nosplit (tom : List (Nat × Nat)) :
           · exact softCons_nosplit tom t _ _ g1 g2 wt ot rt e2 p hp u
         · rw [List.mem_singleton.1 hp]; rfl
 
-theorem callOpR_nosplit (u : Nat → Nat) (b : Bell) (rin key : Option Noun) (pes : Option Nat) (v : List Nat)
+theorem callOpR_nosplit (u : Nat → Nat) (b : Bell) (rin : Option Ring) (key : Option Noun) (pes : Option Nat) (v : List Nat)
     (d : Nat) : Glue.splitReg (renPole u (callOpR b rin key pes v d)) = none := by
   unfold callOpR
   cases key with

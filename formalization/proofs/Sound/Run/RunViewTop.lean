@@ -1,7 +1,7 @@
 import proofs.Sound.Run.RunViewOfArg
-import proofs.Sound.Run.RunViewOfKit3
+import proofs.Sound.Run.RunViewOfSrc
 import proofs.Sound.Run.RunOnceBEq
-import proofs.Sound.Run.RunVwKit3
+import proofs.Sound.Run.RunVwArg
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -15,7 +15,7 @@ the top run, and to nothing else.  When the sweep of the sites is over and `VwTo
 `⟨⟩`.
 
 * `run_viewN_static`: mono `|`.  The two fields, word for word, at the state that `+run` toward `%done` hands
-  back from the first state `gen0`, under the statics of the counterparts of `RunPreOptRead2.lean` (`EnvStat`, (SOUND)
+  back from the first state `gen0`, under the statics of the counterparts of `RunPreOptReadMore.lean` (`EnvStat`, (SOUND)
   at the empty table, the class `Cls`) and (TERM) of the end state.
 * `run_view_static_H`: mono `&`.  The field `view`, under `EnvStat`, (SOUND) and (TERM) of the end state.
 

@@ -760,7 +760,7 @@ theorem Forked.shape {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat}
     intro l hm
     obtain ⟨x, _, hx⟩ := List.mem_map.1 hm
     cases hx
-  -- (BLK-CEL), track W: the three new blocks have no op; the parameters of the join are no proxies
+  -- (BLK-CEL): the three new blocks have no op; the parameters of the join are no proxies
   have hC : BlkCel sF := h.cel.fresh F.cond
     (fun o b hb => by
       have := (hok o b hb).1
@@ -1891,7 +1891,7 @@ theorem six_next_simple (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
   obtain ⟨o0, o1, sur0, sur1, rid, sF, nex1, s2, nex0, s3, res, s5, nexCond, s6, st, hb⟩ :=
     sixN_steps rp rq rr laz th region s0 s7 nex h
   exact six_next_main (gul := gul) env code PreOK.envIf hE rp rq rr p q r hp hq hr laz th region hnone st nex s7
-    ((twin_copyLS _ _).toLift hb) hp0 hok0 hG hns hst
+    ((copyLS_noSofp _ _).toLift hb) hp0 hok0 hG hns hst
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem six_next_simple_H (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}

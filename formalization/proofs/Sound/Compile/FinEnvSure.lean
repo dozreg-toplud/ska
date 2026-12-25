@@ -1,4 +1,4 @@
-import proofs.Sound.Compile.FinEnvC
+import proofs.Sound.Compile.FinEnvFields
 import proofs.Sound.Run.RunTrapFit
 import proofs.Sound.Compile.FinProgDef
 

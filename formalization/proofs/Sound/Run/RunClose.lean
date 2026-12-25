@@ -799,7 +799,7 @@ end blurGen
 /-! ## The roots at the answers of the reference, under their names -/
 
 /-- `closesPA` at the answers of the reference itself (`CallAns.ref`, `RunRef.lean`): the statement as it
-was before the answers were a parameter, which `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Converse` read. -/
+was before the answers were a parameter, which `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read. -/
 theorem closesP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code)
     {sf : Bool} {nm : Nomm} (h : Cls (gul := gul) env snd code false sf nm) :
@@ -807,14 +807,14 @@ theorem closesP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
   LawA.ref (gul := gul) (closesPA env snd code hc hen hsr h)
 
 /-- `closes_HA` at the answers of the reference itself (`CallAns.ref`, `RunRef.lean`): the statement as it
-was before the answers were a parameter, which `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Converse` read. -/
+was before the answers were a parameter, which `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read. -/
 theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {E : GenSf TM → Req → Prop} (hE : EntClass E) {m sf : Bool} {nm : Nomm} (h : Cls (gul := gul) env snd code m sf nm) :
     m = true → Law (gul := gul) (Ents E) SoftNone (runH env snd nm) env code nm :=
   fun hm => LawA.ref (gul := gul) (closes_HA env snd code hc hen hE h hm)
 
 /-- `cls_lawRUNSP_doneA` at the answers of the reference itself (`CallAns.ref`, `RunRef.lean`): the statement as it
-was before the answers were a parameter, which `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Converse` read. -/
+was before the answers were a parameter, which `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read. -/
 theorem cls_lawRUNSP_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
@@ -837,7 +837,7 @@ theorem cls_lawRUNSP_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
   exact he
 
 /-- `all_lawRUN_H_doneA` at the answers of the reference itself (`CallAns.ref`, `RunRef.lean`): the statement as it
-was before the answers were a parameter, which `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Converse` read. -/
+was before the answers were a parameter, which `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read. -/
 theorem all_lawRUN_H_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)

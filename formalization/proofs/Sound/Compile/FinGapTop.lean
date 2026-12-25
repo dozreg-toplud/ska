@@ -1,4 +1,4 @@
-import proofs.Sound.Compile.FinGapC
+import proofs.Sound.Compile.FinGhostTab
 import proofs.Sound.Compile.FinRoot
 import proofs.Total.NeedKeepsI
 import proofs.Total.GhostKeepsI
@@ -14,7 +14,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 * `DireCode.imp`, `FullCode.imp`: a code clause holds at a stronger invariant;
 * `pokeSteps_and`: `PokeSteps` at an invariant and a predicate that the two pokes keep by itself.
 
-The statements about the instance are at the joint invariant of `proofs/Sound/Compile/FinGapJ.lean`.
+The statements about the instance are at the joint invariant of `proofs/Sound/Compile/FinSoundJoint.lean`.
 -/
 
 set_option linter.unusedVariables false

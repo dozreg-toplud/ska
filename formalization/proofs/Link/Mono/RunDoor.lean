@@ -11,11 +11,11 @@ itself (`runLinkInCompileUnary_of_gate` of `proofs/Link/Mono/RunOfGate.lean` at 
 * `runFol_rt : runFol = Gen.RunTrap.formula87`: the formula of the gate of `+run:comp` (`proofs/Link/Compile/MemLink.lean`)
   is the one the table's gate runs;
 * `cndFol_rt : Gen.CalleeNeed.formula1 = Gen.RunTrap.formula5`: the formula of the gate of `+callee-need:comp` of the table `CalleeNeed`
-  (the leaf `hcn` of the texts `HT2`, `HT2U`) is this table's;
+  (the leaf `hcn` of the texts `RunGateText`, `RunGateMonoText`) is this table's;
 * `run_door_fits`: the `fits` of the gate's context at the door of `comp` WITH THE FIRST `gen`.  The bell of the gate
   knows the `gen` of the door as a constant (`re = 0`, `bo = 1`, `id = 0`, no block, no tag, no condition, no soft
   call: `+run` is entered on a fresh door, Hoon 3526, 3618, 3638), so the fact holds at `gen0` and at no other
-  `gen`; the texts `HT2`, `HT2U` ask it there.  The context is written as the row's knowledge below the sample
+  `gen`; the texts `RunGateText`, `RunGateMonoText` ask it there.  The context is written as the row's knowledge below the sample
   (`Knowledge.slotP st [true, true] ROW.k`): the generated gate tables name it by an `abbrev` of this term
   (`run_mono_context` at `mono` `&`), so the fact applies to each of them as it stands;
 * `run_door_at`: the same fact in the exact form of the hypothesis `hD` of `runLinkInCompileUnary_of_gate`

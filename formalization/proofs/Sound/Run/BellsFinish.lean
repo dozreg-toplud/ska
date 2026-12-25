@@ -311,7 +311,7 @@ theorem ok_collapseShapeS : Ok.ok P (@Comp.collapseShapeS S _ Map) := fun nex _ 
 
 /-- The end of `finish`: `+to-straight`, behind `+coerce-soft` at a pessimized need (the jump to the function
 itself). -/
-theorem finPes_bells [HoonMapKeys Map] (ring : Bell → Option Noun) {pes : Option (Bell × NeedOrd)}
+theorem finPes_bells [HoonMapKeys Map] (ring : Bell → Option Ring) {pes : Option (Bell × NeedOrd)}
     (hp : ∀ x, pes = some x → P x.1) (ned : Need) (o : Nat) {g : Gen Map} {s : Straight Map}
     (h : BellsB P g.blocks) (e : finPes ring pes ned o g = some s) : BellsB P s.blocks := by
   unfold finPes at e
@@ -323,7 +323,7 @@ theorem finPes_bells [HoonMapKeys Map] (ring : Bell → Option Noun) {pes : Opti
       ((ok_coerceSoftM b (hp _ rfl) (ring b) (OkTriv.triv _ _) np trivial ned trivial o trivial).keep g _ g' hc h).1 e
 
 /-- **`finish` of `member` keeps the bells**; the pessimized finish adds a jump to `b`. -/
-theorem finishS_bells [HoonMapKeys Map] (ring : Bell → Option Noun) {tapS : Map SoftCall → List (Nat × SoftCall)}
+theorem finishS_bells [HoonMapKeys Map] (ring : Bell → Option Ring) {tapS : Map SoftCall → List (Nat × SoftCall)}
     (htap : ∀ m o c, (o, c) ∈ tapS m → HoonMap.get m o = some c) {b : Bell} (hb : P b) (cape : Cape)
     (r : MemRes S) (pes : Option NeedOrd) {st : GenSf Map} {s : Straight Map} (hi : InvS P st)
     (e : finishS ring tapS b cape r pes st = some s) : BellsB P s.blocks := by

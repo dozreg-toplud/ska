@@ -1,8 +1,8 @@
 import proofs.Sound.Analysis.BakeImp
 import proofs.Sound.Analysis.PokeConv
 import proofs.Sound.Analysis.BakeMeasure
-import proofs.Sound.Analysis.PassMeasureK
-import proofs.Sound.Analysis.PokeTP
+import proofs.Sound.Analysis.PassEntryKnow
+import proofs.Sound.Analysis.PokeMemoTidy
 
 /-!
 # `+ska-poke` with its baking, across pokes
@@ -14,9 +14,11 @@ gate (`pokeDat`: this poke's datums by code bell, then the memo), the
 `BakeGraph.lean`), `new-code` (`newCode`: the variants not already in
 `code.lon`) and the write of `new-code` into `code.lon` (`addCode`).  The
 SCC loop writes one entry per bell of `new-code`, with the variant's nomm and
-the flags of `+eval-finalized`, which this file does not model (the flags do
-not change what a bell's nomm stands for); `seek.lon` and `calls.lon` are the
-`seek` and `calls` of the same entries, so the table keeps whole `VarEntry`s.
+the flags of `+eval-finalized`.  This file writes the entries with the flags
+`(false, false)` that the loop starts from; the loop itself is
+`proofs/Total/ScanLoop.lean` (the flags do not change what a bell's nomm
+stands for).  `seek.lon` and `calls.lon` are the `seek` and `calls` of the
+same entries, so the table keeps whole `VarEntry`s.
 
 The state across pokes (`LongB`) is the memo, the code table and `vars.lon`.
 The invariant `InvB` holds of it before the first poke and after every poke

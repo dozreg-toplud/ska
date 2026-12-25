@@ -115,7 +115,7 @@ theorem Quiet.atMedeWalkS {N : Nat} (k : Noun) {ep x : Nat} : ∀ (es : List (La
     have hg1 : Quiet s1 ep x := by
       rcases hE e hme with ⟨hp, _⟩ | ⟨sp, c, hp, hc, hne', hhs, hnl⟩
       · have hp' : HoonMap.get s.sofp e.o = none := hp
-        obtain ⟨e1, e2, h0⟩ := twin_medeGate (D := fun y => y = e.o) k e.o e.sure rfl s () s1 h1
+        obtain ⟨e1, e2, h0⟩ := medeGate_noSofp (D := fun y => y = e.o) k e.o e.sure rfl s () s1 h1
           (fun o ho => by rw [ho]; exact hp')
         obtain ⟨b1, b2⟩ := pre e hme hp'
         have G := medeGate_quiet k e.o e.sure s s1.g h0 hok

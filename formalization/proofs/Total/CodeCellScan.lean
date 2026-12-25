@@ -119,10 +119,12 @@ theorem scanX_codeCell {env : Env R} {jet : H → JX M R → (Bell → Option Da
     {hot : H} {r : Bell × LongB M × JX M R × Noun} (hr : FCell root) (hm : MemoCells L.memo)
     (hc : CodeCell L.code) (h : scanX env jet fold frozen n bf X root L j hot = some r) :
     MemoCells r.2.1.memo ∧ CodeCell r.2.1.code := by
-  unfold scanX at h
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, fl, h2, cole, h4, rfl⟩ := h
-  exact skaPokeB_codeCell env hr hm hc hk
+  obtain ⟨L', reg', sccs, G, cole, hk, h1, h2, h4, e1, e2, e3⟩ := scanX_some h
+  obtain ⟨hm', hc'⟩ := skaPokeB_codeCell env hr hm hc hk
+  rw [e1]
+  exact ⟨hm', fun bl ve hb => by
+    obtain ⟨e0, h0, -⟩ := setFlags_some hb
+    exact hc' bl e0 h0⟩
 
 /-- **The scan arm of `%full` keeps `MemoCells` and `CodeCell`**: it returns at a cell formula only (F1). -/
 theorem scanArmX_codeCell {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool}

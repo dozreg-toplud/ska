@@ -287,16 +287,18 @@ theorem tmplsR_eq (b : Bell) (seek : Cape) (hot : FinMap Noun Unit) (path : Noun
         | some x => cases x <;> rfl
 
 theorem pathsR_eq (b : Bell) (seek : Cape) (hot : FinMap Noun Unit) (cands : Noun) (hc : Tree cands) : ∀ a : Noun, IsMap mugF a →
-    (∀ p q, Get a p q → ∃ t : FinMap Sock Unit, q = Treap.setNoun t) →
-    pathsR b seek (Treap.setNoun hot) cands a = cmPaths b seek (fun p a => Treap.has hot (C p (A a))) cands a := by
+    (∀ p q, Get a p q → ∃ t : FinMap Sock Unit, q = Treap.setNoun t) → PathKeys a →
+    pathsR b seek (Treap.setNoun hot) cands a =
+      (cmPaths b seek (fun p a => Treap.has hot (C p (A a))) cands a).map (Option.map Ring.toNoun) := by
   intro a h
   induction h with
-  | nil => intro _; rfl
+  | nil => intro _ _; rfl
   | @node p q l r _ _ _ _ il ir =>
-    intro hs
+    intro hs hk
     obtain ⟨t, e⟩ := hs p q Get.here
-    have il := il fun x y hx => hs x y (Get.left hx)
-    have ir := ir fun x y hx => hs x y (Get.right hx)
+    have hp : listNoun A (pathOfNoun p) = p := hk p q Get.here
+    have il := il (fun x y hx => hs x y (Get.left hx)) (fun x y hx => hk x y (Get.left hx))
+    have ir := ir (fun x y hx => hs x y (Get.right hx)) (fun x y hx => hk x y (Get.right hx))
     have ht := tmplsR_eq b seek hot p q (e ▸ Tree.of_isSet (fs_isSet t)) (fun x hx => by
       rw [e, fs_has] at hx
       obtain ⟨k, -, rfl⟩ := hx
@@ -308,24 +310,27 @@ theorem pathsR_eq (b : Bell) (seek : Cape) (hot : FinMap Noun Unit) (cands : Nou
     | none => rfl
     | some m =>
       cases m with
-      | some a => rfl
+      | some a =>
+        show some (some (Noun.cell p (Noun.atom a))) = some (some (Noun.cell (listNoun A (pathOfNoun p)) (Noun.atom a)))
+        rw [hp]
       | none =>
         simp only [Option.bind_some]
         cases cmPaths b seek (fun p a => Treap.has hot (Noun.cell p (A a))) cands l with
         | none => rfl
         | some x => cases x <;> rfl
 
-/-- **The restated function equals the model function** on the nouns of the typed registrations. -/
+/-- **The restated function gives the noun of what the model function gives** on the nouns of the typed
+registrations, where the keys of `core` are nouns of paths. -/
 theorem coleMatchN_eq (b : Bell) (seek : Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit))
-    (hot : FinMap Noun Unit) :
-    coleMatchN b seek core arms hot = coleMatch b seek (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
-      (fun p a => Treap.has hot (C p (A a))) := by
+    (hot : FinMap Noun Unit) (hpaths : PathKeys (Treap.toNoun Treap.setNoun core)) :
+    coleMatchN b seek core arms hot = (coleMatch b seek (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
+      (fun p a => Treap.has hot (C p (A a)))).map (Option.map Ring.toNoun) := by
   have hg : getF mugF b.fol (Treap.toNoun Treap.setNoun arms) = some (unitNoun Treap.setNoun (Treap.get arms b.fol)) :=
     FinMap.getF_toNoun Treap.setNoun arms b.fol
   have hp := fun cands hc => pathsR_eq b seek hot cands hc (Treap.toNoun Treap.setNoun core) (FinMap.isMap_toNoun Treap.setNoun core)
     (fun p q h => by
       obtain ⟨k, v, -, -, rfl⟩ := (FinMap.get_toNoun Treap.setNoun core p q).1 h
-      exact ⟨v, rfl⟩)
+      exact ⟨v, rfl⟩) hpaths
   unfold coleMatchN coleMatch
   rw [hg, show getJuB arms b.fol = (Treap.get arms b.fol).getD Treap.empty from rfl]
   cases Treap.get arms b.fol with
@@ -466,12 +471,13 @@ theorem PTree.ofMap_toNoun (core : FinMap Noun (FinMap Sock Unit)) :
   rw [hpt]
   exact PTree.ofNoun?_some hpt
 
-/-- **The restated function equals the model function** on typed registrations. -/
+/-- **The restated function gives the noun of what the model function gives** on typed registrations, where the
+keys of `core` are nouns of paths. -/
 theorem coleMatchR_eq (b : Bell) (seek : Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit))
-    (hot : FinMap Noun Unit) :
-    coleMatchR b seek core arms hot = coleMatch b seek (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
-      (fun p a => Treap.has hot (C p (A a))) := by
-  rw [← coleMatchN_eq]
+    (hot : FinMap Noun Unit) (hpaths : PathKeys (Treap.toNoun Treap.setNoun core)) :
+    coleMatchR b seek core arms hot = (coleMatch b seek (Treap.toNoun Treap.setNoun core) (Treap.toNoun Treap.setNoun arms)
+      (fun p a => Treap.has hot (C p (A a)))).map (Option.map Ring.toNoun) := by
+  rw [← coleMatchN_eq b seek core arms hot hpaths]
   unfold coleMatchR coleMatchN
   split
   · rfl

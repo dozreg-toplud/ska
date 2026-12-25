@@ -10,7 +10,7 @@
 's6/comp/$/coerce-soft/$': dict(model='coerceSoftM', partial=True, recursive=False, imports=['proofs.Model.Ska.CoerceSoftArm'],
     call='coerceSoftM b (Ana.Treap.get callm b) need_pessimized nex.1 nex.2',
     # `callm`, `b` as hypotheses (not `binders`): the generated `.call` passes the hypotheses by name
-    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(callm : FinMap Bell Noun)', '(b : Bell)', '(hcall : slot? 6846 pay = some (FinMap.toNoun (fun x => x) callm))',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(callm : FinMap Bell Ring)', '(b : Bell)', '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))',
           '(hb : slot? 223 pay = some b.toNoun)']),
 # `+to-straight`: the product is a bare `straight` (no `gen`), the arm reads `blocks.gen` and `cond.gen`
 # of the door: the model `toStraightF cond blocks ned o` (proofs/Model/Ska/ToStraight.lean), `nex` unpacked

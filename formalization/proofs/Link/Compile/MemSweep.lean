@@ -19,7 +19,7 @@ builds a gate, its formula IS the formula of the table (kernel), and the context
 product `(l, st)`: the gate `member` on `[b mode keep map-local top cache]` returns
 `[o.chg (put map-local b [o.need 0 ~]) cache(sureSet c2 b o.sur)]`.
 
-Of the Nock there is left, as hypotheses in plain `nock`: `hi`, the product of `+inlined` (T1, proved by `t1_drv`),
+Of the Nock there is left, as hypotheses in plain `nock`: `hi`, the product of `+inlined` (T1, proved by `inlinedText_drv`),
 and `hr`, the product of the gate of `+run-shape` at the door with `top` (the Nock side of `HRS`, `ShapeGate.lean`; a
 theorem at the instance of the poke: `Shape.hrs_drv`, `proofs/Link/RunShape/RunShapeDrv.lean`). -/
 

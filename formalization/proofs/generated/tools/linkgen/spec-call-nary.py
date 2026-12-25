@@ -59,8 +59,8 @@ PRE = ['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap
 TAIL = ["link_drop_fix", "(link_open_state; (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix))"]
 # the loop steps, in the order of `alts`
 GALT = "(link_rw (gotCode_link lib) (first | assumption | (simp [nock_exec, *]; done)))"                       # `+got:by` of the code table
-def BIFF(rin): return ("((simp only [{row:s15/biff/$}]); link_rw (biff_link lib (fun x => x) NeedOrd.toNoun (Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd)) "
-                       "(" + rin + " : Option Noun)) (first | rfl | assumption | (intro x hx gul tr; exact getByN_link lib _ _ _ gul tr)))")  # `biff` over `jets-hot`
+def BIFF(rin): return ("((simp only [{row:s15/biff/$}]); link_rw (biff_link lib Ring.toNoun NeedOrd.toNoun (fun r => Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd) r.toNoun) "
+                       "(" + rin + " : Option Ring)) (first | rfl | assumption | (intro x hx gul tr; exact getByN_link lib _ _ _ gul tr)))")  # `biff` over `jets-hot`
 CSURE = "(link_rw («s6/comp/$/callee-sure».link lib (c := _)) (first | assumption | prove_fits_door_soft! | prove_fits! | rfl | (simp [nock_exec, *]; done)))"
 PIECE = "(rw [Formalization.Link.sure_of_piece hsur (by assumption) (by assumption) (by assumption)])"   # the tie `hsur` at the piece of `hcn`
 ALLOC = '(have hw := Formalization.Link.alloc_this (by assumption); subst hw)'                              # cell key: `sub-v` is one register
@@ -69,7 +69,7 @@ STHIS = ('((rw [show (C (A 1936287860) (A 0) : Noun) = NeedOrd.toNoun NeedOrd.th
 def SOFTNEW(kin, ki, rinlit, rinm, keylit, keym):
     # the sample of `+soft-new` folded to the nouns of the link, the link, the `softNew` piece and the soft test behind it
     return ("((rw [show ∀ (o : Nat) (bN nN sN : Noun) (pro out : Nat), C (A o) (C (A %d) (C bN (C %s (C nN (C sN (C (A pro) (C (A out) (C (A 0) %s)))))))) = "
-            "C (A o) (C (kinNoun %d) (C bN (C (unitNoun id (%s : Option Noun)) (C nN (C sN (C (A pro) (C (A out) (C (auxNoun (Option.none : Option (Nat × Noun))) (unitNoun id (%s : Option Noun)))))))))) "
+            "C (A o) (C (kinNoun %d) (C bN (C (unitNoun Ring.toNoun (%s : Option Ring)) (C nN (C sN (C (A pro) (C (A out) (C (auxNoun (Option.none : Option (Nat × Noun))) (unitNoun id (%s : Option Noun)))))))))) "
             "from fun _ _ _ _ _ _ => rfl]); (link_rw («s6/comp/$/soft-new».link lib (sf := ⟨_, _, _⟩)) (first | assumption | prove_fits! | prove_fits_door_soft! | rfl | (simp [nock_exec, *]; done))); link_soft_put)"
             ) % (kin, rinlit, keylit, ki, rinm, keym)
 CASES = ['link_case_open', 'link_ite_match', 'link_context_any']
@@ -120,10 +120,10 @@ def leaf(g, k, r):
     kin = (1818845556, 1) if (g, k) == ('D', 'n') else (1819042147, 0)          # `%tail` at the tail call, else `%call`
     if k == 'n':
         if r:
-            rb = '(u : Noun) '; assume.append('(hrn : Ana.Treap.get callm b = some u)')
-            ring = "have hr0 : (env e0).ring b = some u := (by rw [hring]; exact hrn); have hru : (ringOfNoun u).toNoun = u := hcr b u hrn; "
-            fin = "; generalize hgr : ringOfNoun u = rg at hru he; subst hru"
-            ualt = ['(simp only [hrn, unitNoun_link_some])', BIFF('(some rg.toNoun)')]; rin = ('(C (A 0) rg.toNoun)', 'some rg.toNoun'); gx = ', hgr'
+            rb = '(u : Ring) '; assume.append('(hrn : Ana.Treap.get callm b = some u)')
+            ring = "have hr0 : (env e0).ring b = some u := (by rw [hring]; exact hrn); "
+            fin = ''
+            ualt = ['(simp only [hrn, unitNoun_link_some])', BIFF('(some u)')]; rin = ('(C (A 0) u.toNoun)', 'some u'); gx = ''
         else:
             assume.append('(hrn : Ana.Treap.get callm b = Option.none)')
             ring = "have hr0 : (env e0).ring b = Option.none := (by rw [hring]; exact hrn); "; fin = ''
@@ -136,7 +136,7 @@ def leaf(g, k, r):
         opn = (head + "simp only [callLS, memoNeed" + dm + "] at he; " + NEED + SOF +
                "simp (config := { decide := true }) only [hso, hring, " + ops + ", bind_assoc, pure_bind, " + BOOLS + "] at he; (try simp only [hcod] at he)")
         unfold = ("refine " + grow + " (" + hd + ") ?_; simp only [Formalization.Link.ite_bindS, bind_assoc, pure_bind, hring, hcod, " + gops + ", " + BOOLS + "]")
-        rs = '(unitNoun (fun x => x) (Ana.Treap.get callm b))'
+        rs = '(unitNoun Ring.toNoun (Ana.Treap.get callm b))'
         alts = [GALT, BIFF('(Ana.Treap.get callm b)'), CSURE, PIECE] + CASES + [SOFTNEW(1819042147, 0, rs, 'Ana.Treap.get callm b', '(C (A 0) (A a))', 'some (Noun.atom a)')] + TAIL
     else:
         # the need is `this`: `+cell-sound` says yes, `sof` is dead (no premise); no read of the callee's need, no leaf `hcn`

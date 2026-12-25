@@ -167,7 +167,7 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 /-- `compileUnaryScan_stable` with (OPT-INV). -/
 theorem compileUnaryScan_opt (hU : UnaryOpt) {lib : Lib} {L : LongB M} (hI : InvB lib L)
     (hcov : CallsCover L.code)
-    {fl : Bell → Option Bool} {cole : Bell → Option Noun} {scc : Bell → List Bell} {rk : Bell → Nat}
+    {fl : Bell → Option Bool} {cole : Bell → Option Ring} {scc : Bell → List Bell} {rk : Bell → Nat}
     (hflag : ∀ b m, realOf L.code b = some m → ∃ pu, fl b = some pu)
     (hr : AskRank (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) rk)
       (sccOrd (scanTab L fl cole) scc) rk)
@@ -204,7 +204,7 @@ theorem compileUnaryScan_opt (hU : UnaryOpt) {lib : Lib} {L : LongB M} (hI : Inv
 
 /-- `unaryRunP_parts` with (OPT-INV). -/
 theorem unaryRunP_opt (hU : UnaryOpt) {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : LongB M} {j : JX M R}
-    (hI : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags)
+    (hI : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.code)
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {func : Bell} {nm : Nomm}
     (hfunc : realOf L.code func = some nm) (hS : SccsOK L.code sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
@@ -218,23 +218,19 @@ theorem unaryRunP_opt (hU : UnaryOpt) {lib : Lib} {fS : SccFuel M} (hfS : SccFue
   rw [tabX_eq hinl (sccX_sccT hfS hS hin hscc)]
   have hs : SccIs L.code (sccX fS L sccs scc) := sccX_is hfS hS hin hscc
   have e : tabX0 fS L j sccs scc =
-      withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX j) (fun b => Treap.get j.cole b)) (sccX fS L sccs scc)) (rkOf L.code) :=
+      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX fS L sccs scc)) (rkOf L.code) :=
     withInl_const hI hcov hs _ _ (Nat.le_refl _)
-  have hflag : ∀ b m, realOf L.code b = some m → ∃ pu, flagX j b = some pu := by
-    intro b m hb
-    obtain ⟨en, hen, -⟩ := Option.map_eq_some_iff.mp hb
-    obtain ⟨p, hp⟩ := hfl b en hen
-    exact ⟨p.1, by simp [flagX, hp]⟩
+  have hflag : ∀ b m, realOf L.code b = some m → ∃ pu, flagX L b = some pu := fun b m hb => flagX_some hb
   have hsoft' : ∀ b, (∃ m, realOf L.code b = some m) →
-      SoftRet (withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX j) (fun b => Treap.get j.cole b)) (sccX fS L sccs scc)) (rkOf L.code))
+      SoftRet (withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX fS L sccs scc)) (rkOf L.code))
         (sccX fS L sccs scc b) := by
     intro b hb
     have h := hsoft b hb
     rw [e] at h
     exact h
-  obtain ⟨fuel, hr⟩ := compileUnaryScan_opt hU hI hcov (fl := flagX j)
+  obtain ⟨fuel, hr⟩ := compileUnaryScan_opt hU hI hcov (fl := flagX L)
     (cole := fun b => Treap.get j.cole b) (scc := sccX fS L sccs scc) (rk := rkOf L.code) hflag
     (askRank_scan hI hcov hs _ _) (sccIs_cls hs) (sccIs_code hs) hsoft' hfunc (rkOf_le L.code func) c0 [] hc hco
   have hfm : func ∈ tapKeys scc :=
@@ -250,11 +246,11 @@ theorem unaryRunP_opt (hU : UnaryOpt) {lib : Lib} {fS : SccFuel M} (hfS : SccFue
 `unaFuelX` is the one stable result past the bound, whose straight is the `unaryText` of an environment with the
 statics. -/
 theorem optInvX_of (hU : UnaryOpt) {lib : Lib} (hsoft : SoftRetX M R lib sccFuelX) : OptInvX M R lib := by
-  intro L j c scc func nm hI hcov hin hfl hfunc hS hscc hinl hc hco u hu
-  have hs := hsoft L j c.sccs scc hI hcov hin hfl hS
-  obtain ⟨f1, r, u1, -, h1⟩ := unaryRunP_parts sccFuelX_ok hI hcov hin hfl hfunc hS hscc hs hinl
+  intro L j c scc func nm hI hcov hin hfunc hS hscc hinl hc hco u hu
+  have hs := hsoft L j c.sccs scc hI hcov hin hS
+  obtain ⟨f1, r, u1, -, h1⟩ := unaryRunP_parts sccFuelX_ok hI hcov hin hfunc hS hscc hs hinl
     ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc hco
-  obtain ⟨f2, h2⟩ := unaryRunP_opt hU sccFuelX_ok hI hcov hin hfl hfunc hS hscc hs hinl
+  obtain ⟨f2, h2⟩ := unaryRunP_opt hU sccFuelX_ok hI hcov hin hfunc hS hscc hs hinl
     ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc hco
   have ho : OptOK u1.1 := h2 f1 r u1 (by rw [Nat.add_comm]; exact (h1 f2).1) (by rw [Nat.add_comm]; exact (h1 f2).2)
   obtain ⟨N, keep, hd⟩ := demandRun_stable

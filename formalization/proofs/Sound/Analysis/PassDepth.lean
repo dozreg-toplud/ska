@@ -2,7 +2,7 @@ import proofs.Sound.Analysis.PassStack
 import proofs.Sound.Analysis.PassGrow
 
 /-!
-# Good stacks: the depth of `+analyze`, the members of a pass loop, and the width (track F, Gaps 16)
+# Good stacks: the depth of `+analyze`, the members of a pass loop, and the width
 
 `noStackSeq_heSock` (`proofs/Sound/Analysis/PassStack.lean`) is about a sequence of pushes;
 here it is turned into a fact about the stack itself, so that no push log is
@@ -556,7 +556,7 @@ theorem passGoOn_s (env : Env R) (memoF : Memo M) {n : Nat} {id : Ident} {index 
 
 /-- **`ChainStk` from a good start**: with `env.he` the `+he-sock` of the
 compiler, a good stack at the loop's entry, and `OkId` members (from the closure
-invariant, `PassClosureA.lean`) at every state the passes reach. -/
+invariant, `PassClosureArm.lean`) at every state the passes reach. -/
 theorem chainStk_of (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF)
     (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {id : Ident} {index : Nat} {rest : List Ident}
     {x : Nat × SkaState M R} (hc : ChainInv memoF id index rest x.2) (hhe : env.he = Compiler.heSock)

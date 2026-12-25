@@ -1,5 +1,5 @@
 import proofs.Total.ScanArmRet
-import proofs.Total.RegFastRet
+import proofs.Total.RegFastTyped
 import proofs.Link.State.PokeArm
 import proofs.Link.State.Jug
 import proofs.Link.Hoon.Basic
@@ -13,18 +13,14 @@ The tail of `+ska-poke` reads `new.regs` twice (Hoon 1986, 2007):
     (flop new.regs)                                     ::  the product
 
 The gate of the `turn` crashes on an element that is no `[p [s c]]`, and `+flop` crashes on a noun that does not
-end in `~`.  The model reads the same noun with total functions (`Jug.newPairs`, `Total.flopN`).  Here is the fact
-that makes the two agree, as a theorem about the model: `+register-fast` only conses `[pax [tem clue]]` onto
-`new` (`Total.regPut`, Hoon 1278), and the analysis of a poke starts from `new = ~` (`XN.fresh`, Hoon 1892), so
+end in `~`.  The model reads the noun of `new` with total functions (`Jug.newPairs`, `Total.flopN`).  The two agree
+because `new` of the typed registrations is a list of triples `[pax tem clue]`:
 
-* `NewTri`: a noun that is a list of triples;
-* `registerFastN_tri`: `+register-fast` keeps `NewTri` of `new`;
-* **`tri_ana`**: the registrations that `Ana.skaPoke` returns, from those of a state with the invariant with `new`
-  emptied, have `RGN` and `NewTri` of `new` (`Total.skaPoke_rg` at the conjunction);
+* `NewTri`: a noun that is a list of triples; `newTri_new`: the noun of a typed `new` is one;
 * `newTri_list`, `flopN_list`, `newPairs_list`: what `NewTri` gives the Nock: the noun is `listN l`, `flopN` of it
   is `listN l.reverse`, and the pairs of `newPairs` are those the gate of the `turn` reads.
 
-Nothing here reads any Nock.  No condition on the state beyond `InvP st`.
+Nothing here reads any Nock.
 -/
 
 namespace Formalization
@@ -52,92 +48,10 @@ theorem newTri_cons (pax tem clue t : Noun) : NewTri (C (C pax (C tem clue)) t) 
 theorem newTri_nil : NewTri (A 0) := by
   simp only [NewTri]
 
-/-! ## `+register-fast` keeps it -/
-
-theorem regPut_tri {reg r : Regs} {pax nd batt clue : Noun} {nc : Cape} (hn : NewTri reg.new)
-    (h : regPut pax nc nd batt clue reg = some r) : NewTri r.new := by
-  unfold regPut at h
-  obtain ⟨core, -, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨arms, -, h⟩ := Option.bind_eq_some_iff.mp h
-  split at h
-  · split at h
-    · cases h
-    · obtain ⟨root, -, e⟩ := Option.map_eq_some_iff.mp h
-      subst e
-      exact (newTri_cons _ _ _ _).mpr hn
-  · obtain ⟨batt', -, e⟩ := Option.map_eq_some_iff.mp h
-    subst e
-    exact (newTri_cons _ _ _ _).mpr hn
-
-theorem registerTemplateN_tri {reg r : Regs} {pax clue : Noun} {tem : Sock} (hn : NewTri reg.new)
-    (h : registerTemplateN pax tem clue reg = some r) : NewTri r.new := by
-  unfold registerTemplateN at h
-  split at h
-  · cases h
-  · obtain ⟨n, -, h⟩ := Option.bind_eq_some_iff.mp h
-    unfold regTem at h
-    obtain ⟨has, -, h⟩ := Option.bind_eq_some_iff.mp h
-    split at h
-    · cases h
-      exact hn
-    · split at h
-      · split at h
-        · cases h
-        · exact regPut_tri hn h
-      · cases h
-
-theorem rfPast_tri (label : Nat) (fore : Sock) (b : Noun) (axis : Nat) (clue : Noun) {reg : Regs}
-    (hn : NewTri reg.new) :
-    ∀ (past : Noun) (q : Bool × Regs), rfPast label fore b axis clue reg past = some q → NewTri q.2.new
-  | Noun.atom _, q, h => by
-    simp only [rfPast, Option.some.injEq] at h
-    subst h
-    exact hn
-  | Noun.cell p t, q, h => by
-    unfold rfPast at h
-    obtain ⟨set, -, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨socks, -, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨m, -, h⟩ := Option.bind_eq_some_iff.mp h
-    cases m with
-    | none => exact rfPast_tri label fore b axis clue hn t q h
-    | some tem =>
-      obtain ⟨r, hr, e⟩ := Option.map_eq_some_iff.mp h
-      subst e
-      exact registerTemplateN_tri hn hr
-
-/-- **`+register-fast` keeps `new` a list of triples**, whatever its products. -/
-theorem registerFastN_tri {reg : Regs} (hn : NewTri reg.new) (clue prod : Sock) {p : Bool × Regs}
-    (h : registerFastN clue prod reg = some p) : NewTri p.2.new := by
-  unfold registerFastN at h
-  repeat' split at h
-  all_goals first
-    | (simp only [Option.some.injEq] at h; subst h; exact hn)
-    | (unfold rfRoot at h
-       obtain ⟨r, hr, e⟩ := Option.map_eq_some_iff.mp h
-       subst e
-       exact registerTemplateN_tri hn hr)
-    | (unfold rfChild at h
-       obtain ⟨past, -, h⟩ := Option.bind_eq_some_iff.mp h
-       exact rfPast_tri _ _ _ _ _ hn past p h)
-
-/-- The invariant of the registrations with the shape of `new`. -/
-def RGT (r : Regs) : Prop := RGN r ∧ NewTri r.new
-
-theorem fastKeep_tri {env : Env Regs} (he : env.registerFast = registerFastN) : FastKeep env RGT := by
-  intro h f r p hR hp
-  rw [he] at hp
-  exact ⟨registerFastN_keep hR.1 h f hp, registerFastN_tri hR.2 h f hp⟩
-
-/-- `InvP` gives `RGN` of the registrations of the state. -/
-theorem rgn_st {st : SX} (hI : InvP st) : RGN st.jets.reg :=
-  (hI.1.1.at (A 0)).n.inv.inv.inv.scan.rg
-
-/-- **The registrations after the analysis of a poke**: `RGN`, and `new` a list of triples. -/
-theorem tri_ana {st : SX} (hI : InvP st) {env : Env Regs} (he : env.registerFast = registerFastN) {n : Nat}
-    {root : Ident} {ra : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Regs}
-    (hra : Ana.skaPoke env n root st.long.memo (XN.fresh st.jets.reg) = some ra) :
-    RGN ra.2.2.2.2 ∧ NewTri ra.2.2.2.2.new :=
-  skaPoke_rg (RG := RGT) (fastKeep_tri he) ⟨regsOK_N.fresh _ (rgn_st hI), newTri_nil⟩ hra
+/-- **The noun of `new.regs` is a list of triples**, by the type of `new`. -/
+theorem newTri_new : ∀ l : List (Pax × Tem × Noun), NewTri (listNoun newNoun l)
+  | [] => newTri_nil
+  | _ :: l => (newTri_cons _ _ _ _).mpr (newTri_new l)
 
 /-! ## What a list of triples gives the Nock -/
 

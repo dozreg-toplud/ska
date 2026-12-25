@@ -8,7 +8,7 @@ grow), changes nothing it must not (`Keep`, `Frame`), and returns what its
 caller needs to know of the members it leaves on the stack: they have run and
 read nothing below the `low` it returns (`Pushed`, `LowB`).  A run (`RunP2`)
 moreover leaves its own identity `MemOK`: its answers, judged at the end of
-its `fol-loop` (`BridgeD.lean`, with the family `PfR`), come from finalized
+its `fol-loop` (`BridgeAtEnd.lean`, with the family `PfR`), come from finalized
 entries and from its callees on the stack as they are when the run ends.
 
 Proved here: `runStep_ok2` (from `ResP2`), `resolveStep_ok2` (from `ResP2`
